@@ -41,7 +41,7 @@ func _unit(code: String, arm: String, count: int) -> Dictionary:
 			"crew_per_element": int(repo.world_row("military", "unit_types", arm)["crew"])}]}
 
 func _legacy() -> void:
-	state.army_roster["old_unit"] = _unit("old_unit", "cavalry", 200)
+	state.army_roster["old_unit"] = Unit.from_row(_unit("old_unit", "cavalry", 200))
 	state.regiments["old_unit"] = Regiment.from_dict({"dead": 10, "wounded": 20, "deserted": 5,
 		"x_m": 123, "y_m": 456, "supplies": 237, "order": "march", "dest_x_m": 999,
 		"route_m": [[123, 456], [999, 456]], "loot": {"grain": 17}})
@@ -57,7 +57,7 @@ func _count(status: String, field := "", value := "") -> int:
 
 func test_saved_cavalry_losses_are_people_not_equipment_crews() -> void:
 	_legacy()
-	var units := state.army_roster.duplicate(true)
+	var units := StateRecord.save_table(state.army_roster)
 	var live := StateRecord.save_table(state.regiments)
 	var world := state.world.duplicate(true)
 	assert_true(_migrate().is_ok())
@@ -66,7 +66,7 @@ func test_saved_cavalry_losses_are_people_not_equipment_crews() -> void:
 	assert_eq(_count("wounded"), 20)
 	assert_eq(_count("dead"), 10)
 	assert_eq(_count("released"), 5)
-	assert_eq(state.army_roster, units)
+	assert_eq(StateRecord.save_table(state.army_roster), units)
 	assert_eq(StateRecord.save_table(state.regiments), live)
 	assert_eq(state.world, world, "historical deaths never get charged to population again")
 	assert_eq(_count("initial", "person_id", "char_captain_hale"), 1)
@@ -125,23 +125,23 @@ func test_late_invalid_source_does_not_publish_earlier_cohorts_or_people() -> vo
 	state.characters.erase("char_captain_hale")
 	var bad := _unit("zz_invalid", "infantry", 100)
 	bad["source_parts"][0]["province_code"] = "unknown_province"
-	state.army_roster["zz_invalid"] = bad
+	state.army_roster["zz_invalid"] = Unit.from_row(bad)
 	var before := SaveLoad.state_hash(state)
 	assert_false(_migrate().is_ok())
 	assert_eq(SaveLoad.state_hash(state), before)
 
 func test_missing_source_uses_known_parent_not_current_station() -> void:
 	_legacy()
-	state.army_roster["old_unit"].erase("source_parts")
-	state.army_roster["old_unit"]["parent_code"] = "saved_parent"
+	_without_parts(state, "old_unit")
+	Unit.edit_of(state, "old_unit").parent_code = "saved_parent"
 	var original := _unit("saved_parent", "cavalry", 400)
 	original["province_code"] = second
 	repo.world_table("military", "regiments")["saved_parent"] = original
 	assert_true(_migrate().is_ok())
 	assert_eq(_count("initial", "source_province", second), 400)
 	assert_eq(_count("initial", "source_province", province), 0)
-	assert_eq(int(state.army_roster["old_unit"]["cavalry"]), 200)
-	assert_eq(state.army_roster["old_unit"]["province_code"], province)
+	assert_eq(int(state.army_roster["old_unit"].cavalry), 200)
+	assert_eq(state.army_roster["old_unit"].province_code, province)
 
 func test_pooled_saved_guns_reconstruct_proportions_without_adding_pack_guns() -> void:
 	var originals := repo.world_table("military", "regiments")
@@ -157,22 +157,22 @@ func test_pooled_saved_guns_reconstruct_proportions_without_adding_pack_guns() -
 	var train := _unit(train_code, "artillery", 3)
 	train.erase("source_parts")
 	train["is_royal"] = "0"
-	state.army_roster[train_code] = train
+	state.army_roster[train_code] = Unit.from_row(train)
 	assert_true(_migrate().is_ok())
 	assert_eq(_count("initial"), 24)
 	assert_eq(_count("initial", "source_province", province), 8)
 	assert_eq(_count("initial", "source_province", second), 16)
-	assert_eq(int(state.army_roster[train_code]["artillery"]), 3)
+	assert_eq(int(state.army_roster[train_code].artillery), 3)
 
 func test_unknown_source_refuses_instead_of_claiming_current_station() -> void:
 	_legacy()
-	state.army_roster["old_unit"].erase("source_parts")
+	_without_parts(state, "old_unit")
 	var before := SaveLoad.state_hash(state)
 	assert_false(_migrate().is_ok())
 	assert_eq(SaveLoad.state_hash(state), before)
 
 func test_population_conflict_keeps_soldiers_and_uses_documented_pack_weights() -> void:
-	state.army_roster["old_unit"] = _unit("old_unit", "cavalry", 90)
+	state.army_roster["old_unit"] = Unit.from_row(_unit("old_unit", "cavalry", 90))
 	state.world[_path(province, "rural_population")] = 0
 	state.world[_path(province, "urban_population")] = 0
 	var opening := repo.world_row("economy", "provinces", province)
@@ -206,7 +206,7 @@ func test_current_version_marker_does_not_hide_broken_personnel_conservation() -
 	assert_eq(SaveLoad.state_hash(state), before)
 
 func test_zero_eligible_urban_origin_uses_pack_weights_even_with_rural_residents() -> void:
-	state.army_roster["old_unit"] = _unit("old_unit", "artillery", 5)
+	state.army_roster["old_unit"] = Unit.from_row(_unit("old_unit", "artillery", 5))
 	state.world[_path(province, "urban_population")] = 0
 	assert_true(_migrate().is_ok())
 	assert_eq(_count("initial", "source_population_field", "urban_population"), 40)
@@ -231,12 +231,12 @@ func test_completed_marker_checks_origin_and_commander_integrity() -> void:
 
 func test_source_equipment_totals_cannot_hide_a_changed_arm_or_crew() -> void:
 	_legacy()
-	state.army_roster["old_unit"]["source_parts"][0]["crew_per_element"] = 1
+	Unit.edit_of(state, "old_unit").source_parts[0].crew_per_element = 1
 	var before := SaveLoad.state_hash(state)
 	assert_false(_migrate().is_ok())
 	assert_eq(SaveLoad.state_hash(state), before)
-	state.army_roster["old_unit"]["source_parts"][0]["crew_per_element"] = 2
-	state.army_roster["old_unit"]["source_parts"][0]["equipment_count"] = 199
+	Unit.edit_of(state, "old_unit").source_parts[0].crew_per_element = 2
+	Unit.edit_of(state, "old_unit").source_parts[0].equipment_count = 199
 	before = SaveLoad.state_hash(state)
 	assert_false(_migrate().is_ok())
 	assert_eq(SaveLoad.state_hash(state), before)
@@ -259,22 +259,24 @@ func test_actual_legacy_equipment_roster_migrates_all_realms_without_reorganizin
 	cavalry["crew"] = crew
 	ArmySplit.forget()
 	var saved_ids := state.army_roster.keys()
-	for unit: Dictionary in state.army_roster.values(): unit.erase("source_parts")
-	var saved_equipment := state.army_roster.duplicate(true)
+	for code: String in state.army_roster.keys(): _without_parts(state, code)
+	var saved_equipment := StateRecord.save_table(state.army_roster)
 	var migrated := _migrate()
 	assert_true(migrated.is_ok(), str(migrated.error))
 	if not migrated.is_ok(): return
 	assert_eq(state.army_roster.keys(), saved_ids)
 	var assigned: Dictionary = {}
 	for code: String in saved_ids:
-		assert_eq(Roster.fit(state, code), Roster.personnel_capacity(repo, saved_equipment[code]))
+		assert_eq(Roster.fit(state, code), Roster.unit_capacity(repo, Unit.from_row(saved_equipment[code])))
 		var person := UnitRoster.commander_of(state, code)
 		assert_ne(person, "", code)
 		assert_false(assigned.has(person), "one officer per saved unit")
 		assigned[person] = true
-		var after: Dictionary = state.army_roster[code].duplicate(true)
+		var after: Dictionary = state.army_roster[code].to_dict()
 		after.erase("source_parts")
-		assert_eq(after, saved_equipment[code], "only reconstructed provenance may be added")
+		var was: Dictionary = saved_equipment[code].duplicate()
+		was.erase("source_parts")
+		assert_eq(after, was, "only reconstructed provenance may be added")
 	assert_true(bool(state.military_migration.get("organization_pending", false)))
 
 
@@ -295,15 +297,16 @@ func _compat_fixture(elements: int = 200, crew: int = 2) -> Dictionary:
 	var province: String = provinces[0]
 	state.world["economy.provinces.%s.rural_population" % province] = 1000
 	state.world["economy.provinces.%s.urban_population" % province] = 500
-	state.army_roster = {"saved": {"regiment_code": "saved", "kingdom_code": repo.resolve_realm("player_realm"),
+	state.army_roster = {"saved": Unit.from_row({"regiment_code": "saved", "kingdom_code": repo.resolve_realm("player_realm"),
 		"province_code": province, "parent_code": "ancestor", "is_naval": "0", "is_royal": "0",
-		"cavalry": str(elements), "x": "0", "y": "0", "camp_town": "", "label": "Saved"}}
-	var land: Array = ArmySplit.roster_of(repo).values().filter(func(r: Dictionary) -> bool: return String(r.get("is_naval", "0")) != "1")
-	state.army_roster.saved.x = String(land[0].x)
-	state.army_roster.saved.y = String(land[0].y)
-	state.army_roster.saved.camp_town = String(land[0].get("camp_town", ""))
+		"cavalry": str(elements), "x": "0", "y": "0", "camp_town": "", "label": "Saved"})}
+	var land: Array = ArmySplit.roster_of(repo).values().filter(func(r: Unit) -> bool: return not r.is_naval)
+	var saved := Unit.edit_of(state, "saved")
+	saved.x = land[0].x
+	saved.y = land[0].y
+	saved.camp_town = land[0].camp_town
 	repo.world_table("military", "unit_types")["cavalry"]["crew"] = str(crew)
-	state.army_roster.saved.source_parts = [{"regiment_code": "ancestor", "province_code": province, "arm": "cavalry", "equipment_count": elements, "crew_per_element": crew}]
+	saved.set_parts([{"regiment_code": "ancestor", "province_code": province, "arm": "cavalry", "equipment_count": elements, "crew_per_element": crew}])
 	state.characters = CharacterFactory.build_roster(repo)
 	repo.balance["recruitment_eligible_permille"] = 1000
 	state.regiments.clear()
@@ -312,7 +315,7 @@ func _compat_fixture(elements: int = 200, crew: int = 2) -> Dictionary:
 
 ## A saved regiment as the game makes one: at its roster home, then the fields the test names.
 func _placed(repo: DataRepository, state: GameState, code: String, fields: Dictionary) -> Regiment:
-	var reg: Dictionary = state.army_roster[code]
+	var reg: Unit = state.army_roster[code]
 	var home := ArmyRoute.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
 	var row := {"x_m": home.x, "y_m": home.y, "dest_x_m": home.x, "dest_y_m": home.y}
 	row.merge(fields, true)
@@ -326,7 +329,7 @@ func test_main_crew_and_old_losses_are_personnel_once() -> void:
 	assert_eq(Personnel.count(s, "saved", "wounded"), 20)
 	assert_eq(Personnel.count(s, "saved", "dead"), 10)
 	assert_eq(Personnel.count(s, "saved", "released"), 5)
-	assert_eq(s.army_roster.saved.cavalry, "200")
+	assert_eq(s.army_roster.saved.cavalry, 200)
 	assert_eq(s.world["economy.provinces.%s.rural_population" % f.province], 1000)
 	var snapshot := s.to_dict()
 	assert_true(_compat_ensure(f.repo, s).is_ok())
@@ -434,7 +437,7 @@ func test_main_invalid_crew_and_small_remnant_do_not_drop_equipment() -> void:
 	var f := _compat_fixture(1, 0)
 	var s: GameState = f.state
 	assert_false(_compat_ensure(f.repo, s).is_ok())
-	assert_eq(s.army_roster.saved.cavalry, "1")
+	assert_eq(s.army_roster.saved.cavalry, 1)
 	assert_true(s.military_cohorts.is_empty())
 	f = _compat_fixture(1, 2)
 	s = f.state
@@ -442,19 +445,19 @@ func test_main_invalid_crew_and_small_remnant_do_not_drop_equipment() -> void:
 	assert_true(_compat_ensure(f.repo, s).is_ok())
 	assert_eq(MilitaryRoster.fit(s, "saved"), 1)
 	assert_eq(Personnel.count(s, "saved", "wounded"), 1)
-	assert_eq(s.army_roster.saved.cavalry, "1")
+	assert_eq(s.army_roster.saved.cavalry, 1)
 
 func test_main_legacy_train_estimates_saved_garrison_once_and_records_it() -> void:
 	for pending: bool in [false, true]:
 		var f := _compat_fixture()
 		var s: GameState = f.state
 		f.repo.world_table("military", "unit_types").artillery.crew = "8"
-		var train: Dictionary = s.army_roster.saved.duplicate(true)
+		var train: Unit = s.army_roster.saved.clone()
 		train.regiment_code = "old_train"
-		train.cavalry = "0"
-		train.artillery = "2"
-		train.erase("source_parts")
+		train.cavalry = 0
+		train.artillery = 2
 		s.army_roster.old_train = train
+		_without_parts(s, "old_train")
 		s.regiments["old_train"] = Regiment.from_dict({"dead": 2, "wounded": 3, "deserted": 1, "captured_current": 1, "supplies": 17})
 		s.metrics.treasury = 87
 		var world := s.world.duplicate(true)
@@ -477,14 +480,14 @@ func test_main_legacy_train_estimates_saved_garrison_once_and_records_it() -> vo
 			restored.day_resolution = null
 			assert_true(_compat_ensure(f.repo, s).is_ok())
 			assert_true(_compat_ensure(f.repo, restored).is_ok())
-		var part: Dictionary = s.army_roster.old_train.source_parts[0]
+		var part: Unit.Part = s.army_roster.old_train.source_parts[0]
 		assert_eq(part.province_code, f.province)
 		assert_eq(part.origin_basis, "estimated_saved_garrison")
 		assert_eq(part.origin_reason, Msg.diag("army_split.origin_estimated_from_garrison", {"province": f.province}))
 		assert_eq(s.military_migration.get("origin_estimates", []), [part.origin_reason])
 		assert_eq(part.equipment_count, 2)
 		assert_eq(part.crew_per_element, 8)
-		assert_eq(s.army_roster.old_train.artillery, "2")
+		assert_eq(s.army_roster.old_train.artillery, 2)
 		assert_eq(s.regiments.old_train.supplies, 17)
 		assert_eq(s.metrics.treasury, 87)
 		assert_eq(s.world, world, "saved deaths and estimated service do not debit population again")
@@ -498,15 +501,15 @@ func test_main_legacy_train_estimates_saved_garrison_once_and_records_it() -> vo
 func test_main_legacy_train_without_valid_saved_garrison_remains_a_conflict() -> void:
 	var f := _compat_fixture()
 	var s: GameState = f.state
-	s.army_roster.saved.cavalry = "0"
-	s.army_roster.saved.artillery = "2"
-	s.army_roster.saved.province_code = ""
-	s.army_roster.saved.camp_town = ""
-	s.army_roster.saved.erase("source_parts")
-	var before := s.army_roster.duplicate(true)
+	Unit.edit_of(s, "saved").cavalry = 0
+	Unit.edit_of(s, "saved").artillery = 2
+	Unit.edit_of(s, "saved").province_code = ""
+	Unit.edit_of(s, "saved").camp_town = ""
+	_without_parts(s, "saved")
+	var before := StateRecord.save_table(s.army_roster)
 	assert_false(_compat_ensure(f.repo, s).is_ok())
 	assert_true(s.military_migration.is_empty(), "failed import publishes no markers")
-	assert_eq(s.army_roster, before)
+	assert_eq(StateRecord.save_table(s.army_roster), before)
 	assert_true(s.military_cohorts.is_empty())
 
 func test_main_authored_multi_source_train_never_moves_all_crew_to_capital() -> void:
@@ -517,20 +520,20 @@ func test_main_authored_multi_source_train_never_moves_all_crew_to_capital() -> 
 	var other: String = provinces[1]
 	s.world["economy.provinces.%s.rural_population" % other] = 1000
 	s.world["economy.provinces.%s.urban_population" % other] = 500
-	var row: Dictionary = s.army_roster.saved
-	row.artillery = "2"
+	var row := Unit.edit_of(s, "saved")
+	row.artillery = 2
 	f.repo.world_table("military", "unit_types").artillery.crew = "8"
-	row.source_parts = [{"regiment_code": "a", "province_code": f.province, "arm": "artillery", "equipment_count": 1, "crew_per_element": 8},
-		{"regiment_code": "b", "province_code": other, "arm": "artillery", "equipment_count": 1, "crew_per_element": 8}]
+	row.set_parts([{"regiment_code": "a", "province_code": f.province, "arm": "artillery", "equipment_count": 1, "crew_per_element": 8},
+		{"regiment_code": "b", "province_code": other, "arm": "artillery", "equipment_count": 1, "crew_per_element": 8}])
 	s.regiments["saved"] = _placed(f.repo, s, "saved", {})
 	assert_true(_compat_ensure(f.repo, s).is_ok())
 	assert_eq(MilitaryRoster.fit(s, "saved"), 16)
 	assert_eq(MilitaryPopulation.occupied(s, f.province), 8)
 	assert_eq(MilitaryPopulation.occupied(s, other), 8)
-	assert_eq(s.army_roster.saved.artillery, "2")
+	assert_eq(s.army_roster.saved.artillery, 2)
 	assert_eq(s.military_events[s.military_migration.event_id].reason["params"]["estimates"], [])
-	for part: Dictionary in s.army_roster.saved.source_parts:
-		assert_false(part.has("origin_basis"), "recorded source provenance stays recorded")
+	for part: Unit.Part in s.army_roster.saved.source_parts:
+		assert_false(part.holds("origin_basis"), "recorded source provenance stays recorded")
 
 func test_main_new_campaign_gives_every_unit_a_unique_commander_among_its_own_people() -> void:
 	var repo := SuiteData.repo()
@@ -539,8 +542,8 @@ func test_main_new_campaign_gives_every_unit_a_unique_commander_among_its_own_pe
 	var named: Dictionary = {}
 	var checked := 0
 	for code: String in state.army_roster:
-		var row: Dictionary = state.army_roster[code]
-		if String(row.kingdom_code) not in [repo.resolve_realm("player_realm"), repo.resolve_realm("raider_realm")]: continue
+		var row: Unit = state.army_roster[code]
+		if row.kingdom_code not in [repo.resolve_realm("player_realm"), repo.resolve_realm("raider_realm")]: continue
 		checked += 1
 		var commander := UnitRoster.commander_of(state, code)
 		assert_ne(commander, "", code)
@@ -574,12 +577,12 @@ func test_main_one_ship_crew_hundred_preserves_one_ship_and_personnel() -> void:
 	var f := _compat_fixture(0, 2)
 	var s: GameState = f.state
 	f.repo.world_table("military", "unit_types")["fleet"] = {"crew": "100", "rural_rate": "0.12", "urban_rate": "0.03"}
-	s.army_roster.saved.is_naval = "1"
-	s.army_roster.saved.fleet = "1"
-	s.army_roster.saved.source_parts = [{"regiment_code": "ancestor", "province_code": f.province, "arm": "fleet", "equipment_count": 1, "crew_per_element": 100}]
+	Unit.edit_of(s, "saved").is_naval = true
+	Unit.edit_of(s, "saved").fleet = 1
+	Unit.edit_of(s, "saved").set_parts([{"regiment_code": "ancestor", "province_code": f.province, "arm": "fleet", "equipment_count": 1, "crew_per_element": 100}])
 	s.regiments["saved"] = _placed(f.repo, s, "saved", {})
 	assert_true(_compat_ensure(f.repo, s).is_ok())
-	assert_eq(s.army_roster.saved.fleet, "1")
+	assert_eq(s.army_roster.saved.fleet, 1)
 	assert_eq(MilitaryRoster.fit(s, "saved"), 100)
 	var snapshot := s.to_dict()
 	assert_true(_compat_ensure(f.repo, s).is_ok())
@@ -635,13 +638,13 @@ func test_main_v7_import_preserves_identity_receipts_and_completed_organization(
 	var receipt := {"kind": "transition", "payload": StateRecord.save_list(changes), "reason": "recorded battle loss", "tick": 1}
 	saved.military_events["saved-loss"] = GameState.encode_values(receipt)
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(saved)))
-	var equipment: Dictionary = GameState.whole(state.army_roster)
+	var equipment := StateRecord.save_table(state.army_roster)
 	var cohorts := StateRecord.save_table(state.military_cohorts)
 	var treasury: float = state.metrics.treasury
 	var result := _migrate()
 	assert_true(result.is_ok(), str(result.error))
 	if not result.is_ok(): return
-	assert_eq(state.army_roster, equipment)
+	assert_eq(StateRecord.save_table(state.army_roster), equipment)
 	assert_eq(StateRecord.save_table(state.military_cohorts), cohorts, "derive appointment reference without enlisting another officer")
 	assert_false(state.military_migration.get("organization_pending", true))
 	assert_eq(state.military_migration.get("unit_mapping"), {"ancestor": ["old_unit"]})
@@ -788,3 +791,10 @@ func test_main_v7_receipt_with_a_damaged_result_still_stands_for_its_event() -> 
 	assert_eq(state.to_dict(), before)
 	assert_false(Roster.transition(repo, state, "empty", changes, "saved loss").is_ok())
 	assert_eq(state.to_dict(), before)
+
+
+## The unit `code` as a save from before source parts were kept: no source_parts key.
+func _without_parts(s: GameState, code: String) -> void:
+	var d := s.army_roster[code].to_dict()
+	d.erase("source_parts")
+	s.army_roster[code] = Unit.from_row(d)

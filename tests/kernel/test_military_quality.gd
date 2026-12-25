@@ -17,13 +17,13 @@ func before_each() -> void:
 	var codes := state.regiments.keys()
 	codes.sort()
 	for c: String in codes:
-		if String(Units.row(repo, c, state).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, c, state):
 			code = c
 			break
-	var row: Dictionary = state.army_roster[code]
+	var row := Unit.edit_of(state, code)
 	for arm: String in repo.world_table("military", "unit_types"):
-		row[arm] = "0"
-	row["infantry"] = "600"
+		row.set_men(arm, 0)
+	row.infantry = 600
 	repo.world_table("military", "unit_types")["infantry"]["crew"] = "1"
 	province = MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm"))[0]
 	state.world["economy.provinces.%s.rural_population" % province] = 10000
@@ -101,13 +101,13 @@ func test_supply_rounds_only_after_identity_per_head_and_terrain_factors() -> vo
 	assert_eq(ArmyStores.supply_use(repo, state.army_roster[code], state), 0)
 
 func test_identity_power_does_not_multiply_ship_crews_or_artillery_crews() -> void:
-	var row: Dictionary = state.army_roster[code]
-	row["infantry"] = "0"
-	row["fleet"] = "20"
+	var row := Unit.edit_of(state, code)
+	row.infantry = 0
+	row.fleet = 20
 	repo.world_table("military", "unit_types")["fleet"]["crew"] = "30"
 	assert_eq(ArmyPower.power_on(repo, state, code, "attack", "", ""), 21, "20 equipment power * 1050 / 1000, never 630 crew power")
-	row["fleet"] = "0"
-	row["artillery"] = "20"
+	row.fleet = 0
+	row.artillery = 20
 	repo.world_table("military", "unit_types")["artillery"]["crew"] = "30"
 	assert_eq(ArmyPower.power_on(repo, state, code, "attack", "", ""), 21)
 

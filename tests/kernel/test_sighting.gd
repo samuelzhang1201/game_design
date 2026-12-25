@@ -77,9 +77,9 @@ func _land_unit(i: int = 0) -> String:
 
 
 func _fleet() -> String:
-	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
-		if String(reg.get("is_naval", "0")) == "1" and s.regiments.has(String(reg["regiment_code"])):
-			return String(reg["regiment_code"])
+	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+		if reg.is_naval and s.regiments.has(reg.regiment_code):
+			return reg.regiment_code
 	return ""
 
 
@@ -343,5 +343,5 @@ func test_a_ghosts_card_stands_at_the_ghost() -> void:
 	assert_eq(fields["sighted"], "Last seen 4 days ago — about %s men" % Intel.num(s.sightings[foe].men))
 	assert_eq(fields["under_arms"], "about " + Intel.num(s.sightings[foe].men))
 	assert_eq(MapTarget.regiment(Sighting.GHOST_CODE + foe).label(repo, s),
-		String(Units.row(repo, foe, s)["label"]))
+		Units.label_of(repo, foe, s))
 	assert_eq(MapRegiments.army_card(repo, Sighting.GHOST_CODE + "nobody", s), {}, "no such ghost: no card")

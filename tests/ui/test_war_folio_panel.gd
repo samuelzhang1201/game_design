@@ -14,9 +14,9 @@ func before_each() -> void:
 	panel = load("res://scenes/war_room/war_folio.tscn").instantiate()
 	panel.size = Vector2(1000, 640)
 	add_child_autofree(panel)
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1":
-			code = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval:
+			code = r.regiment_code
 			break
 
 
@@ -332,9 +332,9 @@ func test_a_changed_order_replays_the_current_drill_without_a_reload() -> void:
 
 ## A crown land regiment with the given arm among its men ("" when none).
 func _code_with(arm: String) -> String:
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1" and int(float(r.get(arm, 0))) > 0:
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval and r.men(arm) > 0:
+			return r.regiment_code
 	return ""
 
 

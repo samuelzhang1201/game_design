@@ -27,9 +27,9 @@ func _near(v: Vector2, want: Vector2, what := "") -> void:
 
 
 func _mine() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, r) > 0:
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval and ArmyRoute.base_pace_km(repo, r) > 0:
+			return r.regiment_code
 	return ""
 
 

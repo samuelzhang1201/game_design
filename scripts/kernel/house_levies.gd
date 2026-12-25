@@ -87,9 +87,11 @@ static func engaged(repo: DataRepository, state: GameState, code: String) -> boo
 ## town of the province it was raised from.
 static func home_town(repo: DataRepository, state: GameState, code: String) -> String:
 	var r := Units.row(repo, code, state)
-	var town := String(r.get("camp_town", ""))
+	if r == null:
+		return ""
+	var town := r.camp_town
 	if town == "":
-		town = String((repo.provinces.get(String(r.get("province_code", "")), {}) as Dictionary).get("capital_burg", ""))
+		town = String((repo.provinces.get(r.province_code, {}) as Dictionary).get("capital_burg", ""))
 	return town
 
 ## The day of the house regiments (ECONOMY_SYSTEM.md §5.4), after ArmyPay's
@@ -232,7 +234,7 @@ static func regiments_of(repo: DataRepository, state: GameState, family: String)
 	for code: String in state.regiments:
 		var entry: Regiment = state.regiments[code]
 		if house_of(repo, state, code) == family and not entry.tie.captured \
-				and String(Units.row(repo, code, state).get("is_naval", "0")) != "1" \
+				and not Units.is_naval(repo, code, state) \
 				and ArmySystem.living_count(repo, state, code) > 0:
 			out.append(code)
 	return ArmySystem.ordered(repo, state, out)
@@ -277,7 +279,7 @@ static func settle_owners(repo: DataRepository, state: GameState) -> void:
 		if __pinned(repo, state, code):
 			continue
 		var holder := MapManors.controller_of(repo, state,
-			String(Units.row(repo, code, state).get("province_code", "")))
+			Units.province_of(repo, code, state))
 		if not (holder == crown or holder in houses):
 			continue
 		var service := Regiment.edit_of(state, code).house_service
@@ -316,7 +318,7 @@ static func __house_for(repo: DataRepository, state: GameState, code: String) ->
 	var crown := MapManors.crown(state)
 	if __pinned(repo, state, code):
 		return crown
-	var province := String(Units.row(repo, code, state).get("province_code", ""))
+	var province := Units.province_of(repo, code, state)
 	var holder := MapManors.controller_of(repo, state, province)
 	if holder == crown or holder in HouseContract.houses(repo, state):
 		return holder
@@ -329,8 +331,7 @@ static func __pinned(repo: DataRepository, state: GameState, code: String) -> bo
 	var r := Units.row(repo, code, state)
 	return TownMilitia.town_of(state, code) != "" \
 		or (state.regiments.has(code) and (state.regiments[code] as Regiment).house_service.crown_raised) \
-		or String(r.get("is_royal", "0")) == "1" or String(r.get("is_naval", "0")) == "1" \
-		or String(r.get("parent_code", "")) == ""
+		or r == null or r.is_royal or r.is_naval or r.parent_code == ""
 
 ## A house's men defend its land by themselves (ECONOMY_SYSTEM.md §5.2), in
 ## AI_AND_SCOUT after the enemy thinks. A house's free regiments are those
@@ -350,7 +351,7 @@ static func defend_day(repo: DataRepository, state: GameState) -> void:
 		return not BattleRetreat.homeward(state, c))
 	var stance := func(c: String) -> String: return BattleSystem.stance_of(state, c)
 	var in_lands := func(c: String, lands: Array) -> bool:
-		return LedgerLinks.province_now(repo, state, {"regiment_code": c}) in lands
+		return LedgerLinks.province_of_unit(repo, state, c) in lands
 	# a quiet realm asks no house for its provinces: they are dear to work out
 	var ground: MarchGround = null   # made for the first regiment cut off
 	var held := {} if seen.is_empty() else HouseContract.provinces_by_holder(repo, state)

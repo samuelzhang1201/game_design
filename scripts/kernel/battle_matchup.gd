@@ -16,10 +16,12 @@ static func factor(repo: DataRepository, state: GameState, code: String, enemies
 	var foes: Array = []
 	var fit: Array = []
 	for enemy: Variant in enemies:
-		foes.append(Units.row(repo, String(enemy), state))
+		var foe := Units.row(repo, String(enemy), state)
+		foes.append(foe.arms() if foe != null else {})
 		fit.append(ArmySystem.fit_permille(repo, state, String(enemy)))
+	var own := Units.row(repo, code, state)
 	return {"source": "matchup:arms", "category": "formation_terrain",
-		"permille": permille(repo, Units.row(repo, code, state), foes, attacking, fit),
+		"permille": permille(repo, own.arms() if own != null else {}, foes, attacking, fit),
 		"reason": Msg.make("battle.reason.matchup")}
 
 

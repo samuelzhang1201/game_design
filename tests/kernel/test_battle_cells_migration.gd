@@ -38,7 +38,7 @@ func before_each() -> void:
 
 func __first_two(table: Dictionary) -> Array:
 	var codes := table.keys().filter(func(code: String) -> bool:
-		return String(Units.row(repo, code, state).get("is_naval", "0")) != "1")
+		return not Units.is_naval(repo, code, state))
 	codes.sort()
 	return codes.slice(0, 2)
 

@@ -169,7 +169,7 @@ static func capture(repo: DataRepository, state: GameState, taking: Capture) -> 
 			people[cohort.person_id] = cohort.id
 		if not sources.has(cohort.id):
 			sources[cohort.id] = __Source.new()
-			sources[cohort.id].realm = Units.row(repo, cohort.unit_code, state)["kingdom_code"]
+			sources[cohort.id].realm = Units.realm_of(repo, cohort.unit_code, state)
 		sources[cohort.id].count += move.count
 		if move.from == "wounded":
 			sources[cohort.id].wounded += move.count
@@ -249,7 +249,7 @@ static func __source_refusal(repo: DataRepository, state: GameState, taking: Cap
 		return Msg.diag("prisoner_system.capture_source_inactive_missing_insufficient", {"detail": move.cohort_id})
 	if taking.receivers.has(cohort.unit_code):
 		return Msg.diag("prisoner_system.capture_receiver_cannot_capture_own")
-	if cohort.stage != "active" or String(Units.row(repo, cohort.unit_code, state).get("kingdom_code", "")).is_empty() \
+	if cohort.stage != "active" or Units.realm_of(repo, cohort.unit_code, state).is_empty() \
 			or not cohort.identity in ["commoner", "noble"] \
 			or not repo.provinces.has(cohort.source_province) \
 			or not cohort.source_population_field in MilitaryPopulation.FIELDS \
@@ -312,7 +312,7 @@ static func holder_defeated(repo: DataRepository, state: GameState, holder: Stri
 	for code in codes:
 		if code == holder or not live_holder(repo, state, code):
 			return Answer.refused(Msg.diag("prisoner_system.battlefield_controller_another_fit_live"))
-	var realms := codes.map(func(code: String) -> String: return String(Units.row(repo, code, state).get("kingdom_code", "")))
+	var realms := codes.map(func(code: String) -> String: return Units.realm_of(repo, code, state))
 	var reason := Msg.make("army.personnel.prisoners_unguarded" if codes.is_empty() else "army.personnel.prisoners_accounted", {"regiment": holder})
 	var lost := CustodyEvent.Handover.new()
 	lost.holder = holder
@@ -437,7 +437,7 @@ static func nearest(repo: DataRepository, state: GameState, holder: String, code
 
 static func live_holder(repo: DataRepository, state: GameState, code: String) -> bool:
 	var unit := Units.row(repo, code, state)
-	return not unit.is_empty() and String(unit.get("is_naval", "0")) != "1" \
+	return unit != null and not unit.is_naval \
 		and (state.regiments.has(code) or state.foes.has(code)) and MilitaryRoster.fit(state, code) > 0
 
 
@@ -489,10 +489,10 @@ static func migrate_legacy(repo: DataRepository, state: GameState) -> Answer:
 				return Answer.refused(Msg.diag("prisoner_system.legacy_capture_holder_no_longer"))
 			var cohort := state.military_cohorts[id]
 			var unit := Units.row(repo, cohort.unit_code, state)
-			if unit.is_empty() or cohort.stage != "active" or not cohort.identity in ["commoner", "noble"] \
+			if unit == null or cohort.stage != "active" or not cohort.identity in ["commoner", "noble"] \
 					or not __can_be_captive(state, cohort):
 				return Answer.refused(Msg.diag("prisoner_system.legacy_capture_invalid_source_provenance"))
-			var batch := PrisonerBatch.taken(taking.id, cohort, String(unit.get("kingdom_code", "")), holder, sources[id].count,
+			var batch := PrisonerBatch.taken(taking.id, cohort, unit.kingdom_code, holder, sources[id].count,
 				sources[id].wounded, taking.battle_id, taking.reason)
 			if state.prisoner_batches.has(batch.id):
 				return Answer.refused(Msg.diag("prisoner_system.legacy_capture_batch_id_conflicts"))

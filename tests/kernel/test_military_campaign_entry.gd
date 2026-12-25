@@ -52,10 +52,10 @@ func test_opening_all_arms_preserve_source_people_equipment_and_seed() -> void:
 		var royals := 0
 		for code: String in state.army_roster:
 			sizes.append(MilitaryRoster.living(state, code))
-			equipment += int(state.army_roster[code].get(example[0], 0))
-			for part: Dictionary in state.army_roster[code].source_parts: provenance += int(part.equipment_count)
+			equipment += int(state.army_roster[code].men(example[0]))
+			for part: Unit.Part in state.army_roster[code].source_parts: provenance += int(part.equipment_count)
 			if state.military_rosters[code].commander_id != "": officers += 1
-			if state.army_roster[code].get("is_royal", "0") == "1": royals += 1
+			if state.army_roster[code].is_royal: royals += 1
 		assert_eq(sizes, example[3])
 		assert_eq(equipment, int(example[1]))
 		assert_eq(provenance, equipment)

@@ -173,7 +173,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_styles/panel = ExtResource("4_ef5a2")
-metadata/paper_ground = Color(0.7882353, 0.7058824, 0.52156866, 1)
+metadata/paper_ground = Color(0.8627451, 0.78431374, 0.6313726, 1)
 
 [node name="Letter" type="VBoxContainer" parent="Frame/Col/Body/Desk" unique_id=207404099]
 unique_name_in_owner = true

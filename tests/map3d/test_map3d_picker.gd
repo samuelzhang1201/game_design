@@ -155,7 +155,7 @@ func test_a_town_is_still_clickable_with_no_dot_shown_in_the_no_dot_gap() -> voi
 func test_a_courier_behind_the_camera_asks_for_no_redraw() -> void:
 	var v := _view()
 	var code: String = MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state) \
-		.filter(func(r: Dictionary) -> bool: return CourierSystem.carries_orders(r))[0]["regiment_code"]
+		.filter(func(r: Unit) -> bool: return CourierSystem.carries_orders(r))[0]["regiment_code"]
 	session.fixture(func(st: GameState) -> void: CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
 		CourierOrder.new("ARMY_GARRISON")))
 	var layer := v.get_node("Viewport/World/Couriers") as Map3DLayerCouriers
@@ -176,7 +176,7 @@ func test_a_courier_behind_the_camera_asks_for_no_redraw() -> void:
 func test_couriers_are_not_placed_while_the_map_is_out_of_the_tree() -> void:
 	var v := _view()
 	var code: String = MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state) \
-		.filter(func(r: Dictionary) -> bool: return CourierSystem.carries_orders(r))[0]["regiment_code"]
+		.filter(func(r: Unit) -> bool: return CourierSystem.carries_orders(r))[0]["regiment_code"]
 	session.fixture(func(st: GameState) -> void: CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
 		CourierOrder.new("ARMY_GARRISON")))
 	var layer := v.get_node("Viewport/World/Couriers") as Map3DLayerCouriers
@@ -200,9 +200,9 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 	var v := _view()
 	v.set_military(false)  # this comparison is courier versus town; symbol picking has its own test
 	var code := ""
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if CourierSystem.carries_orders(r):
-			code = String(r["regiment_code"])
+			code = r.regiment_code
 			break
 	var c: Courier = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
 		CourierOrder.new("ARMY_GARRISON")))
@@ -279,7 +279,7 @@ func test_a_figure_clicked_picks_its_own_regiment_round_a_town() -> void:
 	var units := v.get("_units") as Map3DLayerUnits
 	var me := session.kernel.data.resolve_realm("player_realm")
 	var towns: Array = session.kernel.state.town_seat.keys().filter(func(t: String) -> bool:
-		return String(Units.row(session.kernel.data, String(session.kernel.state.town_seat[t]), session.kernel.state).get("kingdom_code", "")) == me)
+		return Units.realm_of(session.kernel.data, String(session.kernel.state.town_seat[t]), session.kernel.state) == me)
 	towns.sort()
 	var camped := 0
 	var clicked := 0
@@ -302,7 +302,7 @@ func _click_figures(v: Map3DView, me: String, cam: Camera3D, sc: float, units: M
 	var clicked := 0
 	for code: String in rects:
 		var town := ArmyGround.camped_by(session.kernel.data, session.kernel.state, code)
-		if town == "" or String(Units.row(session.kernel.data, code, session.kernel.state).get("kingdom_code", "")) != me:
+		if town == "" or Units.realm_of(session.kernel.data, code, session.kernel.state) != me:
 			continue
 		camped += 1
 		for mi: MeshInstance3D in Map3DUnits.meshes(units.built_piece(code).build.node):

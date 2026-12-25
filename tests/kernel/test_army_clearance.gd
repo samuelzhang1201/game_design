@@ -34,10 +34,10 @@ func _pace(km: int) -> void:
 ## pair of them clears at 2 x 1140).
 func _mine() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1" and MapRegiments.regiment_arm(repo, r) == "infantry" \
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval and MapRegiments.regiment_arm(repo, r) == "infantry" \
 				and ArmySystem.headcount(repo, r) >= 400:
-			out.append(String(r["regiment_code"]))
+			out.append(r.regiment_code)
 	out.sort()
 	return out
 
@@ -47,7 +47,7 @@ func _foe_codes() -> Array:
 	for h: Dictionary in repo.raid_hosts:
 		for c: String in EnemyAi.host_units(repo, null, h):
 			var reg := Units.row(repo, c)
-			if String(reg.get("is_naval", "0")) != "1" and ArmySystem.headcount(repo, reg) >= 400:
+			if not reg.is_naval and ArmySystem.headcount(repo, reg) >= 400:
 				out.append(c)
 	out.sort()
 	return out
@@ -76,7 +76,7 @@ func _alone(keep: Array) -> GameState:
 ## The origin the cases are laid out from: the first unit's opening ground.
 func _o() -> Vector2i:
 	var r := Units.row(repo, _mine()[0])
-	return ArmyRoute.pack_to_metres(repo, Vector2(float(r["x"]), float(r["y"])))
+	return ArmyRoute.pack_to_metres(repo, Vector2(float(r.x), float(r.y)))
 
 
 func _stand(s: GameState, code: String, at: Vector2i) -> void:
@@ -291,7 +291,7 @@ func test_a_regiment_marches_out_from_among_its_own_sides_camps() -> void:
 func test_a_forecast_goes_round_its_own_sides_camps_alone() -> void:
 	var repo2 := Play.open_on_invasion(SuiteData.repo())
 	var s := SuiteData.campaign(repo2, 42)
-	var own: Array = MarchGround.of(repo2, s).units.filter(func(u: MarchGround.Unit) -> bool: return s.regiments.has(u.code))
+	var own: Array = MarchGround.of(repo2, s).units.filter(func(u: MarchGround.Holder) -> bool: return s.regiments.has(u.code))
 	assert_gt(own.size(), 4)
 	var code: String = own[0].code
 	var marches: String = own[1].code
@@ -303,12 +303,12 @@ func test_a_forecast_goes_round_its_own_sides_camps_alone() -> void:
 	var all := MarchGround.of(repo2, s)
 	assert_null(all.unit(fallen))
 	var beside := MarchGround.camps_beside(repo2, s, code)
-	var want: Array = all.units.filter(func(u: MarchGround.Unit) -> bool:
+	var want: Array = all.units.filter(func(u: MarchGround.Holder) -> bool:
 		return u.realm == all.unit(code).realm and not u.code in [marches, fights])
-	var row := func(u: MarchGround.Unit) -> Array: return [u.code, u.realm, u.at, u.radius, u.marching, u.battle_id]
+	var row := func(u: MarchGround.Holder) -> Array: return [u.code, u.realm, u.at, u.radius, u.marching, u.battle_id]
 	assert_eq(beside.units.map(row), want.map(row))
 	assert_gt(all.units.size(), want.size() + 2, "there are others it leaves out")
-	assert_eq(beside.widest, want.map(func(u: MarchGround.Unit) -> int: return u.radius).max())
+	assert_eq(beside.widest, want.map(func(u: MarchGround.Holder) -> int: return u.radius).max())
 	for moving: String in [marches, fights]:
 		assert_not_null(MarchGround.camps_beside(repo2, s, moving).unit(moving), "itself is always there")
 	assert_eq(MarchGround.camps_beside(repo2, s, fallen).units.size(), 0, "the dead go nowhere")
@@ -373,8 +373,8 @@ func test_the_raiders_standing_units_are_enemies_too() -> void:
 	var q := ""
 	var all := SuiteData.campaign(repo, 7)
 	for c: String in all.army_roster.keys():
-		var reg: Dictionary = all.army_roster[c]
-		if String(reg.get("kingdom_code", "")) == raider and not all.foes.has(c) and String(reg.get("is_naval", "0")) != "1" \
+		var reg: Unit = all.army_roster[c]
+		if reg.kingdom_code == raider and not all.foes.has(c) and not reg.is_naval \
 				and ArmySystem.headcount(repo, reg) > 0:
 			q = c
 			break

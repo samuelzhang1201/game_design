@@ -76,8 +76,8 @@ func test_a_characters_ties_touch_him() -> void:
 		assert_eq(l.flow, absi(l.sentiment))
 
 func test_a_regiment_stands_in_the_province_it_has_reached() -> void:
-	var reg: Dictionary = MapRegiments.regiments_of(data, data.resolve_realm("player_realm"), s)[0]
-	var code := String(reg["regiment_code"])
+	var reg: Unit = MapRegiments.regiments_of(data, data.resolve_realm("player_realm"), s)[0]
+	var code := reg.regiment_code
 	var got := LedgerResolvers.run(_row("based_in"), data, s, "regiment:" + code)
 	assert_eq(got.size(), 1)
 	assert_eq(got[0].flow, ArmySystem.headcount(data, reg))

@@ -157,7 +157,7 @@ static func settle_regiments(repo: DataRepository, state: GameState) -> Array:
 	for c in codes:
 		var code := String(c)
 		var reg := Units.row(repo, code, state)
-		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1" or not state.military_rosters.has(code):
+		if reg == null or reg.is_naval or not state.military_rosters.has(code):
 			continue
 		for id: String in at_point(repo, state, ArmyRoute.position_of(repo, state, reg)):
 			var marker := "hazard:" + code + ":" + id

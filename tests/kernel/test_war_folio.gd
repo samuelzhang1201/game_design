@@ -13,10 +13,10 @@ func before_each() -> void:
 	repo = SuiteData.repo()
 	state = SuiteData.campaign(repo, 42)
 	WarSheets.forget()
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, r) > 0 \
-				and int(float(r.get("infantry", 0))) > 0:
-			code = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if not r.is_naval and ArmyRoute.base_pace_km(repo, r) > 0 \
+				and r.infantry > 0:
+			code = r.regiment_code
 			break
 
 
@@ -47,7 +47,7 @@ func test_composition_counts_each_arm_and_the_figures() -> void:
 	assert_eq(rows["Wounded"], "0", "a new campaign has none")
 	assert_eq(rows["Fit"], WarRoom.group(ArmySystem.headcount(repo, reg)), "fit = headcount less the wounded")
 	assert_eq(rows["Formation"], "9 figures — full strength")
-	var infantry := int(float(reg.get("infantry", 0)))
+	var infantry := reg.infantry
 	assert_gt(infantry, 0, "the fixture regiment has infantry")
 	assert_eq(rows["Infantry"], WarRoom.group(infantry))
 
@@ -114,7 +114,7 @@ func _foreign() -> String:
 	var codes := army.keys()
 	codes.sort()
 	for c: String in codes:
-		if String(army[c]["kingdom_code"]) != repo.resolve_realm("player_realm"):
+		if army[c].kingdom_code != repo.resolve_realm("player_realm"):
 			return c
 	return ""
 
@@ -153,8 +153,8 @@ func test_march_under_orders_names_destination_and_arrival() -> void:
 
 func test_garrison_adds_its_morale_row() -> void:
 	var held := ""   # the unit holding the seat of a town the crown holds
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		var c := String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		var c := r.regiment_code
 		if ArmyGround.seated_in(repo, state, c) != "":
 			held = c
 			break
@@ -177,8 +177,8 @@ func test_garrison_adds_its_morale_row() -> void:
 ## A unit camped round its realm town (not on the seat) is
 ## topped up by it, and the folio says so.
 func test_a_standing_regiment_reads_the_town_that_tops_it_up() -> void:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		var c := String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		var c := r.regiment_code
 		var held := SupplyLines.home_town(repo, state, c)
 		if held == "" or ArmyGround.seated_in(repo, state, c) != "":
 			continue
@@ -199,9 +199,9 @@ func test_the_order_row_tells_the_seat_from_the_camp_and_the_field() -> void:
 	var seated := ""
 	var camped := ""
 	ArmySystem.ensure(repo, state)
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		var c := String(r["regiment_code"])
-		if String(r.get("is_naval", "0")) == "1":
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		var c := r.regiment_code
+		if r.is_naval:
 			continue
 		Regiment.edit_of(state, c).order = ArmySystem.ORDER_GARRISON   # as an arrival leaves it
 		if seated == "" and ArmyGround.seated_in(repo, state, c) != "":
@@ -337,7 +337,7 @@ func _brief_rows(c: String) -> Dictionary:
 func test_the_brief_names_the_regiment_and_carries_its_glance_rows_in_order() -> void:
 	var reg := Units.row(repo, code)
 	var b := WarFolio.brief(repo, state, code)
-	assert_eq(String(b["title"]), String(reg["label"]))
+	assert_eq(String(b["title"]), reg.label)
 	var labels: Array = (b["rows"] as Array).map(func(r: Dictionary) -> String: return _said(r["label"]))
 	assert_eq(labels, ["Under arms", "Arms", "Morale", "Supplies", "Line", "Ground", "Order", "Pace"])
 

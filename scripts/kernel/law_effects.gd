@@ -204,8 +204,8 @@ static func _round_div(a: int, b: int) -> int:
 ## (never a foe in the field, GameState.foes).
 static func _bound(repo: DataRepository, state: GameState, code: String) -> bool:
 	var reg := Units.row(repo, code, state)
-	return not reg.is_empty() and not ArmySystem.is_foe(state, code) and String(reg.get("is_naval", "0")) != "1" \
-		and String(reg.get("kingdom_code", "")) == repo.resolve_realm("player_realm")
+	return reg != null and not ArmySystem.is_foe(state, code) and not reg.is_naval \
+		and reg.kingdom_code == repo.resolve_realm("player_realm")
 
 
 ## The morale mark the camp laws add to `code`'s: the sum of its `morale_mark`
@@ -241,11 +241,11 @@ static func _host(repo: DataRepository, state: GameState, law: String) -> Dictio
 	var men := {}
 	var units := {}
 	var total := 0
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_naval", "0")) == "1":
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if r.is_naval:
 			continue
 		var n := int(MapRegiments.regiment_personnel(repo, r))
-		var v := LawSystem.value(repo, state, law, String(r["regiment_code"]))
+		var v := LawSystem.value(repo, state, law, r.regiment_code)
 		men[v] = int(men.get(v, 0)) + n
 		units[v] = int(units.get(v, 0)) + 1
 		total += n

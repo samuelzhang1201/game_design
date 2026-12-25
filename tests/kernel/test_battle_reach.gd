@@ -22,8 +22,8 @@ func _fixture(apart_m := 4000, standoff := false) -> Dictionary:
 		"actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})
 	for code: String in [a, enemy]:
 		for arm: String in repo.world_table("military", "unit_types"):
-			state.army_roster[code][arm] = "0"
-		state.army_roster[code].infantry = "500"
+			Unit.edit_of(state, code).set_men(arm, 0)
+		Unit.edit_of(state, code).infantry = 500
 		assert_true(Personnel.replace(repo, state, code, 100).is_ok())
 		var entry := Regiment.edit_of(state, code)
 		entry.supplies = 100000
@@ -153,8 +153,8 @@ func test_a_bounded_pursuit_stops_at_its_farthest() -> void:
 
 func test_pursuing_archers_stop_within_their_reach() -> void:
 	var f := _fixture()
-	f.state.army_roster[f.a].infantry = "0"
-	f.state.army_roster[f.a].archers = "500"
+	Unit.edit_of(f.state, f.a).infantry = 0
+	Unit.edit_of(f.state, f.a).archers = 500
 	assert_eq(BattleRanged.share(f.repo, f.state, f.a), 1000)
 	_held_withdrawal(f)
 	for i in 4:

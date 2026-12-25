@@ -14,6 +14,6 @@ static func move(repo: DataRepository, state: GameState, code: String, from: Str
 	return Roster.transfer_units(repo, state, token, [MenMove.OfUnit.new(code, from, to, count_value)], "Personnel fixture: " + token)
 
 static func enlist(repo: DataRepository, state: GameState, code: String, people: int, token: String) -> Answer:
-	var unit: Dictionary = state.army_roster[code]
-	return Roster.mobilize(repo, state, token, [MilitaryCohort.of(token + ":cohort", code, String(unit["province_code"]), "rural_population",
+	var unit: Unit = state.army_roster[code]
+	return Roster.mobilize(repo, state, token, [MilitaryCohort.of(token + ":cohort", code, unit.province_code, "rural_population",
 			"commoner", people)], "Personnel fixture: " + token)

@@ -75,7 +75,7 @@ func __named(said: Dictionary) -> Dictionary:
 		if Msg.is_message(params[name]):
 			params[name] = __named(params[name])
 		elif name == "regiment":
-			params[name] = Units.row(session.kernel.data, String(params[name]), session.kernel.state).get("label", params[name])
+			params[name] = Units.label_of(session.kernel.data, String(params[name]), session.kernel.state, String(params[name]))
 		elif params[name] is Array:
 			params[name] = (params[name] as Array).map(func(v: Variant) -> Variant: return __named(v) if Msg.is_message(v) else v)
 	return out

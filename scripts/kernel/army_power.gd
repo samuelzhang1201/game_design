@@ -33,7 +33,7 @@ static func arm_base(repo: DataRepository, code: String, arm: String, tick: int)
 ## without state.
 static func power(repo: DataRepository, state: GameState, code: String, stance: String) -> int:
 	var reg := Units.row(repo, code, state)
-	if reg.is_empty():
+	if reg == null:
 		return 0
 	return power_on(repo, state, code, stance, ArmyTerrain.terrain_of(repo, reg, state), ArmyTerrain.works_of(repo, reg, state))
 
@@ -45,11 +45,11 @@ static func power_on(repo: DataRepository, state: GameState, code: String, stanc
 		terrain: String, works: String) -> int:
 	var reg := Units.row(repo, code, state)
 	var st := Units.record_or_start(repo, state, code)
-	if reg.is_empty() or st == null:
+	if reg == null or st == null:
 		return 0
 	var fit := ArmySystem.fit_count(repo, state, code) - PrisonerBurden.guard_count(repo, state, code)
 	var realm := ArmySystem.realm_of(repo, code, state)
-	var base := power_of_arms(repo, reg, fit, st.training, st.morale, stance, terrain, works,
+	var base := power_of_arms(repo, reg.arms(), fit, st.training, st.morale, stance, terrain, works,
 		code, 0 if state == null else state.tick, DevelopmentSystem.arm_permille(repo, state, realm))
 	# Identity modifies the equipment-based result once, never the crew count.
 	var quality := 1000 if state == null else int(MilitaryQuality.profile(repo, state, code)["power_permille"])
@@ -68,7 +68,7 @@ static func power_on(repo: DataRepository, state: GameState, code: String, stanc
 static func power_of_arms(repo: DataRepository, arms: Dictionary, fit: int, training: int, morale: int,
 		stance: String, terrain: String, works: String, float_code := "", tick := 0,
 		dev_permille: Dictionary = {}) -> int:
-	return _power_of_counts(repo, arms, ArmySystem.personnel_capacity(repo, arms), fit, training, morale,
+	return _power_of_counts(repo, arms, MilitaryRoster.personnel_capacity(repo, arms), fit, training, morale,
 		stance, terrain, works, float_code, tick, dev_permille)
 
 

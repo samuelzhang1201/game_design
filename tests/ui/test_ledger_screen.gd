@@ -236,7 +236,7 @@ func test_a_strand_opens_its_links_card() -> void:
 	var codes: Array = session.kernel.state.regiments.keys()
 	codes.sort()
 	for c in codes:
-		if String(Units.row(session.kernel.data, String(c)).get("is_naval", "0")) != "1":
+		if not Units.is_naval(session.kernel.data, String(c)):
 			session.fixture(func(st: GameState) -> void: st.supply_lines[c] = SupplyLines.new_record(
 				TownStores.realm_towns(session.kernel.data, session.kernel.state)[0], 1000, 1))
 			session.fixture(func(s: GameState) -> void: SupplyLine.edit_of(s, c).state = SupplyLines.FLOWING)

@@ -34,7 +34,7 @@ static func of_length(repo: DataRepository, km: int) -> int:
 ## fleet's road is no road they can rob.
 static func of(repo: DataRepository, state: GameState, code: String, route: PackedVector2Array) -> RoadLoss:
 	var out := RoadLoss.new()
-	if String(Units.row(repo, code, state).get("is_naval", "0")) == "1":
+	if Units.is_naval(repo, code, state):
 		return out
 	out.add_marks(repo, route)
 	out.add_hazards(repo, state, route)

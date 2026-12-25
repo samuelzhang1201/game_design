@@ -30,7 +30,7 @@ func _field(ours: int, theirs: int, town := "") -> Dictionary:
 	var foes: Array = []
 	for host: Dictionary in repo.raid_hosts:
 		for code: String in EnemyAi.host_units(repo, s, host):
-			if String(Units.row(repo, code, s).get("is_naval", "0")) != "1" and not code in foes and foes.size() < theirs:
+			if not Units.is_naval(repo, code, s) and not code in foes and foes.size() < theirs:
 				foes.append(code)
 	assert_eq([mine.size(), foes.size()], [ours, theirs], "enough units for the field")
 	Play.park_army(repo, s, AT)
@@ -54,9 +54,9 @@ func _field(ours: int, theirs: int, town := "") -> Dictionary:
 
 func _foot(s: GameState, code: String, at: Vector2i, men := 1000) -> void:
 	for arm: String in repo.world_table("military", "unit_types"):
-		s.army_roster[code][arm] = "0"
-	s.army_roster[code]["infantry"] = str(men)
-	s.army_roster[code]["organization_arm"] = "infantry"
+		Unit.edit_of(s, code).set_men(arm, 0)
+	Unit.edit_of(s, code).infantry = men
+	Unit.edit_of(s, code).organization_arm = "infantry"
 	Personnel.replace(repo, s, code, men)
 	Play.place(repo, s, code, at, ArmySystem.ORDER_STANDBY)
 	var entry := Regiment.edit_of(s, code)

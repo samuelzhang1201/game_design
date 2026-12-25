@@ -63,8 +63,8 @@ func test_champions_are_the_side_commanders_never_the_king() -> void:
 	var royal: String = f.battle.side(foe).units[0]
 	var man := UnitRoster.commander_of(f.state, royal)
 	assert_true(BattleParley.champions(f.repo, f.state, f.battle, foe).has(man))
-	Units.row(f.repo, royal, f.state)["is_royal"] = "1"
-	assert_eq(String(Units.row(f.repo, royal, f.state).get("is_royal")), "1")
+	Unit.edit_of(f.state, royal).is_royal = true
+	assert_true(Units.is_royal(f.repo, royal, f.state))
 	assert_false(BattleParley.champions(f.repo, f.state, f.battle, foe).has(man))
 
 

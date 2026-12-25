@@ -18,7 +18,7 @@ static func eat_day(repo: DataRepository, state: GameState) -> void:
 static func _eat(repo: DataRepository, state: GameState, host_code: String) -> void:
 	for c: String in EnemyAi.regiments_of(state, host_code):
 		var reg := Units.row(repo, c, state)
-		if not reg.is_empty():
+		if reg != null:
 			ArmyStores.eat_one(repo, state, reg, Regiment.edit_of(state, c))
 
 ## Stop only arrived columns; distant frozen routes keep their daily budget.
@@ -83,7 +83,7 @@ static func stands_halted(repo: DataRepository, state: GameState, code: String, 
 	if not EnemyAi.within_m(here, be.at(), reach):
 		return false
 	# A displaced enemy releases the march; friendly camps hold their target slot.
-	var theirs := String(Units.row(repo, b, state).get("kingdom_code", ""))
+	var theirs := Units.realm_of(repo, b, state)
 	if theirs != repo.resolve_realm("raider_realm"):
 		var radius := ArmyGround.unit_radius(repo, Units.row(repo, code, state)) \
 			+ ArmyGround.unit_radius(repo, Units.row(repo, b, state))

@@ -23,9 +23,9 @@ func after_all() -> void:
 
 
 func _code() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1":
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval:
+			return r.regiment_code
 	return ""
 
 
@@ -41,7 +41,7 @@ func test_the_card_says_what_he_carries_and_when() -> void:
 	var code := _code()
 	var c := CourierSystem.dispatch(repo, s, "ordinary", code, CourierOrder.new("ARMY_GARRISON"))
 	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, c.id))
-	var label := String(Units.row(repo, code)["label"])
+	var label := Units.label_of(repo, code)
 	assert_eq(String(card["title"]), "Courier to " + label)
 	assert_eq(String(card["known"]), "courier")
 	assert_eq(_field(card, "carrying"), "Orders to stand", "short: the title names the regiment")

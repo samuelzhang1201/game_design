@@ -14,7 +14,7 @@ func _fixture() -> Dictionary:
 	var province := String(repo.provinces.keys()[0])
 	for code: String in ["source", "u_a", "u_b", "rescue", "other"]:
 		var realm := "origin" if code in ["source", "rescue"] else "captor"
-		state.army_roster[code] = {"code": code, "kingdom_code": realm, "is_naval": "0"}
+		state.army_roster[code] = Unit.from_row({"code": code, "kingdom_code": realm, "is_naval": "0"})
 		state.regiments[code] = Regiment.new()
 		var id := code + "_cohort"
 		state.military_rosters[code] = UnitRoster.from_dict({"cohort_ids": [id], "commander_id": ""})
@@ -130,7 +130,7 @@ func test_receivers_must_be_fit_live_land_units() -> void:
 		if invalid == "dead":
 			s.military_cohorts.u_a_cohort.fit = 0
 		elif invalid == "fleet":
-			s.army_roster.u_a.is_naval = "1"
+			Unit.edit_of(s, "u_a").is_naval = true
 		elif invalid == "removed":
 			s.regiments.erase("u_a")
 		var request := _request()

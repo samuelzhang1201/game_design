@@ -18,9 +18,9 @@ func before_each() -> void:
 				and not campaign.military_migration.get("living_unit_mapping", {}).has(unit):
 			code = unit
 			break
-	var row: Dictionary = campaign.army_roster[code]
-	row["cavalry"] = str(int(row["cavalry"]) + 600)
-	row["source_parts"][0]["equipment_count"] = int(row["source_parts"][0]["equipment_count"]) + 600
+	var row := Unit.edit_of(campaign, code)
+	row.cavalry = int(row.cavalry) + 600
+	row.source_parts[0]["equipment_count"] = int(row.source_parts[0]["equipment_count"]) + 600
 	var id: String = campaign.military_rosters[code].cohort_ids.filter(func(cohort_id: String) -> bool:
 		return not campaign.military_cohorts[cohort_id].has_person() and campaign.military_cohorts[cohort_id].identity == "commoner")[0]
 	campaign.military_cohorts[id].fit += 1001

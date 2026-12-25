@@ -14,9 +14,9 @@ func before_each() -> void:
 
 func _land_codes() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1":
-			out.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval:
+			out.append(r.regiment_code)
 	out.sort()
 	return out
 
@@ -248,9 +248,9 @@ func test_a_tie_goes_to_the_earlier_code_whatever_order_the_side_is_listed_in() 
 	s.military_events.clear()
 	s.military_migration.clear()
 	for c: String in two:
-		var reg := Units.row(repo, c, s)
+		var reg := Unit.edit_of(s, c)
 		for arm: String in repo.world_table("military", "unit_types"):
-			reg[arm] = 500 if arm == "infantry" else 0
+			reg.set_men(arm, 500 if arm == "infantry" else 0)
 		assert_true(People.enlist(repo, s, c, 500, "tie:" + c).is_ok())
 		assert_eq(ArmySystem.fit_count(repo, s, c), 500)
 	# 1000 fit x 1 / 1000 = ONE man lost, all dead: two equal shares of 0.5

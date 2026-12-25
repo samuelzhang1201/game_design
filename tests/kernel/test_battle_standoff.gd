@@ -32,9 +32,9 @@ func _fixture(apart_m := 4000) -> Dictionary:
 ## `code` made 500 people of one arm, fed and in good heart.
 func _arm(f: Dictionary, code: String, arm: String) -> void:
 	for other: String in f.repo.world_table("military", "unit_types"):
-		f.state.army_roster[code][other] = "0"
-	f.state.army_roster[code].is_royal = "0"
-	f.state.army_roster[code][arm] = "500"
+		Unit.edit_of(f.state, code).set_men(other, 0)
+	Unit.edit_of(f.state, code).is_royal = false
+	Unit.edit_of(f.state, code).set_men(arm, 500)
 	assert_true(Personnel.replace(f.repo, f.state, code, 500).is_ok())
 	var unit := Regiment.edit_of(f.state, code)
 	unit.supplies = 100000

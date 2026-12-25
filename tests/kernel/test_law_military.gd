@@ -43,9 +43,9 @@ func before_each() -> void:
 
 func _land_units(state: GameState = s) -> Array:
 	var out: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, realm, state):
-		if String(r.get("is_naval", "0")) != "1":
-			out.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(repo, realm, state):
+		if not r.is_naval:
+			out.append(r.regiment_code)
 	return out
 
 
@@ -61,11 +61,10 @@ func _entry(state: GameState, key: String, law: String) -> LawVersion:
 ## infantry), every other land unit none.
 func _set_men(sizes: Dictionary) -> void:
 	for code: String in _land_units():
-		var row: Dictionary = s.army_roster[code]
+		var row := Unit.edit_of(s, code)
 		for arm: String in repo.world_table("military", "unit_types"):
-			if row.has(arm):
-				row[arm] = "0"
-		row["infantry"] = str(int(sizes.get(code, 0)))
+			row.set_men(arm, 0)
+		row.infantry = int(sizes.get(code, 0))
 		assert_true(Personnel.replace(repo, s, code, int(sizes.get(code, 0))).is_ok())
 
 
@@ -464,9 +463,9 @@ func test_reconcile_drops_a_gone_units_entry_and_gives_none_to_a_foreign_one() -
 	for k: String in kingdoms:
 		if k == realm or foreign != "":
 			continue
-		for reg: Dictionary in MapRegiments.regiments_of(repo, k, s):
-			if String(reg.get("is_naval", "0")) != "1":
-				foreign = String(reg["regiment_code"])
+		for reg: Unit in MapRegiments.regiments_of(repo, k, s):
+			if not reg.is_naval:
+				foreign = reg.regiment_code
 				s.regiments[foreign] = ArmySystem.starting_state(repo, reg)
 				break
 	assert_ne(foreign, "", "another kingdom has a land column")

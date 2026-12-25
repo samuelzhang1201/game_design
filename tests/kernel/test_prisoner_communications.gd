@@ -193,7 +193,7 @@ func test_batching_pays_one_rider_and_ordinary_foe_orders_stay_forbidden() -> vo
 	assert_eq(_view("one").status, "accepted")
 	assert_eq(_view("two").status, "accepted")
 	state.foes["holder2"] = Regiment.from_dict({"x_m": 1000, "y_m": 0})
-	state.army_roster.holder2 = {"regiment_code": "holder2", "kingdom_code": buyer}
+	state.army_roster.holder2 = Unit.from_row({"regiment_code": "holder2", "kingdom_code": buyer})
 	assert_null(CourierSystem.dispatch(repo, state, "ordinary", "holder2", CourierOrder.new("ARMY_GARRISON")))
 
 func test_invalid_capital_or_unaffordable_postage_publishes_nothing() -> void:

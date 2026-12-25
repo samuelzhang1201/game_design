@@ -108,7 +108,7 @@ offset_bottom = -12.0
 grow_vertical = 2
 theme = ExtResource("5_paper")
 theme_override_styles/panel = ExtResource("6_sheet")
-metadata/paper_ground = Color(0.8235294, 0.7411765, 0.5647059, 1)
+metadata/paper_ground = Color(0.8666667, 0.7921569, 0.63529414, 1)
 
 [node name="Card" parent="CardColumn" unique_id=1184195503 instance=ExtResource("7_card")]
 unique_name_in_owner = true

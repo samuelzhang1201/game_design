@@ -109,19 +109,19 @@ func test_an_exact_figure_plays_the_rate_over_its_stature() -> void:
 
 ## The infantry's piece stands its figures at their statures, and keeps them.
 func test_an_exact_regiment_stands_its_figures_at_their_statures() -> void:
-	var reg := {}
+	var reg: Unit = null
 	var all := ArmySystem.roster(repo, null)
 	for c: String in all:
 		if MapRegiments.army_piece(repo, all[c]) == "infantry":
 			reg = all[c]
 			break
-	assert_false(reg.is_empty(), "the suite has an infantry regiment")
+	assert_not_null(reg, "the suite has an infantry regiment")
 	var built := Map3DFormation.of_regiment(repo, reg,
 		3, 1.0)
 	var spread := repo.bal("map3d_march_stature_spread")
 	var figs: Array = built.build.figs
 	for i in figs.size():
-		var s := Map3DMarchLag.stature(String(reg["regiment_code"]), i, spread)
+		var s := Map3DMarchLag.stature(reg.regiment_code, i, spread)
 		assert_almost_eq((figs[i] as Node3D).scale.x, s, 0.0001)
 		assert_almost_eq(float(built.build.statures[i]), s, 0.0001)
 	built.build.node.free()

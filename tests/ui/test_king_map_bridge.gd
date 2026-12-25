@@ -47,7 +47,7 @@ func test_camps_hide_unseen_enemies_and_keep_attacked_packing_progress() -> void
 	assert_true(snapshot.camps.has(code))
 	assert_eq(snapshot.camps[code].stands.phase, "packing")
 	assert_true(snapshot.camps[code].under_attack)
-	var visible: Array = Map3DSight.new().regiments(repo, state, false).map(func(r: Dictionary) -> String: return String(r["regiment_code"]))
+	var visible: Array = Map3DSight.new().regiments(repo, state, false).map(func(r: Unit) -> String: return r.regiment_code)
 	for shown: String in snapshot.camps:
 		assert_true(shown in visible)
 
@@ -255,7 +255,7 @@ func test_mounted_king_follow_menu_lists_field_armies_not_fleets() -> void:
 		if String(row.get("action", "")) == "KING_FOLLOW":
 			follows += 1
 			var reg := Units.row(session.kernel.data, row["params"]["regiment"], session.kernel.state)
-			assert_ne(String(reg.get("is_naval", "0")), "1", "mounted travel offers land rendezvous")
+			assert_false(reg.is_naval, "mounted travel offers land rendezvous")
 	assert_gt(follows, 0)
 
 

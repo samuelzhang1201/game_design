@@ -15,10 +15,13 @@ func _process(_delta: float) -> void:
 	visible = depth > 0.0 and more and scroll.is_visible_in_tree()
 	if not visible:
 		return
-	var at := scroll.global_position + Vector2(0.0, scroll.size.y - depth)
+	# through the parent's own transform, so it lies right on a card drawn at any scale
+	var over: Control = get_parent()
+	var at: Vector2 = over.get_global_transform().affine_inverse() * scroll.get_global_transform() \
+		* Vector2(0.0, scroll.size.y - depth)
 	var room := Vector2(scroll.size.x - bar.size.x, depth)
-	if global_position != at or size != room:
-		global_position = at
+	if position != at or size != room:
+		position = at
 		size = room
 		queue_redraw()
 

@@ -97,11 +97,11 @@ func test_deployed_columns_can_be_attacked_in_the_field() -> void:
 	assert_false(BattleSystem.battle_of(s, relief) == null)
 
 func _plain_power(code: String, men: int) -> void:
-	var row: Dictionary = s.army_roster[code]
+	var row := Unit.edit_of(s, code)
 	for arm: String in repo.world_table("military", "unit_types"):
-		row[arm] = "0"
-	row["infantry"] = str(men)
-	var source: Dictionary = row.source_parts[0].duplicate(true)
+		row.set_men(arm, 0)
+	row.infantry = men
+	var source := row.source_parts[0].clone() as Unit.Part
 	source.arm = "infantry"
 	source.equipment_count = men
 	source.crew_per_element = int(repo.world_row("military", "unit_types", "infantry").crew)
@@ -135,8 +135,8 @@ func test_only_arrived_personnel_contribute_and_late_reinforcements_do_not_reset
 	assert_eq(SiegeSystem.record_of(s, host).progress, 93)
 	var deployment: Dictionary = s.ai_hosts[host].deployment.to_dict()
 	var reserve := "deployment_reinforcement"
-	s.army_roster[reserve] = s.army_roster[first].duplicate(true)
-	s.army_roster[reserve]["regiment_code"] = reserve
+	s.army_roster[reserve] = s.army_roster[first].clone()
+	Unit.edit_of(s, reserve).regiment_code = reserve
 	s.foes[reserve] = s.foes[first].clone()
 	_plain_power(reserve, 1000)
 	Play.place(repo, s, reserve, Play.town_m(repo, town) + Vector2i(46000, 0), ArmySystem.ORDER_STANDBY)

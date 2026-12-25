@@ -2,9 +2,13 @@
 
 [ext_resource type="PackedScene" uid="uid://2at4ejtg8hu7" path="res://assets/3D/buildings/pier_cliff/pier_cliff.glb" id="glb"]
 [ext_resource type="Material" path="res://assets/3D/buildings/pier_cliff/pier_cliff_wall.tres" id="wall"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/turf_cliff.tres" id="turf"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/rock_cliff.tres" id="rock"]
 
 [node name="PierCliff" instance=ExtResource("glb")]
-editor_description = "One house type of the 3D map, a PIER: a capital's cliff harbour: a castle on its own rock, three flights of steps to a slanting stone quay, a boarded arm to a round head with a fire basket. Map3DLayerHouses draws every one as ONE MultiMesh of this mesh with this surface material (house_surface.gdshader) and seats its origin, the deck, over the sea (role pier). The mesh is built by tools/map3d/piers/build_pier_cliff.py, which lays it on the merchants' atlas; +x is out to sea. The material lifts the atlas with an albedo_color, and the vertex colour gives each board and stone its share of it. Its sizes are data/screens/map3d/map3d_houses.csv."
+editor_description = "One house type of the 3D map, a PIER: a capital's cliff harbour: a castle on its own rock, three flights of steps to a slanting stone quay, a boarded arm to a round head with a fire basket. Map3DLayerHouses draws every one as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader) and seats its origin, the deck, over the sea (role pier). The mesh is built by tools/map3d/piers/build_pier_cliff.py, which lays its masonry and timber on the merchants' atlas and its rock (rock.py) in the pictures of the land's own cliffs and high grass; +x is out to sea. The material lifts the atlas with an albedo_color, and the vertex colour gives each board and stone its share of it. Its sizes are data/screens/map3d/map3d_houses.csv."
 
 [node name="pier_cliff_export" parent="." index="0"]
 surface_material_override/0 = ExtResource("wall")
+surface_material_override/1 = ExtResource("turf")
+surface_material_override/2 = ExtResource("rock")

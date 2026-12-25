@@ -109,7 +109,7 @@ func _outside(s: GameState, family: String) -> bool:
 func _note_foes(s: GameState, disturbed: Dictionary) -> void:
 	for code: String in s.foes:
 		if ArmySystem.living_count(repo, s, code) > 0:
-			var province := LedgerLinks.province_now(repo, s, {"regiment_code": code})
+			var province := LedgerLinks.province_now(repo, s, Unit.from_row({"regiment_code": code}))
 			if province != "":
 				disturbed[MapManors.controller_of(repo, s, province)] = true
 

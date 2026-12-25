@@ -13,9 +13,9 @@ func before_each() -> void:
 
 
 func _land() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1":
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval:
+			return r.regiment_code
 	return ""
 
 
@@ -47,7 +47,7 @@ func test_supplies_are_a_figure_with_the_days_in_brackets() -> void:
 func test_one_regiments_slip_names_it_and_says_its_figures() -> void:
 	var code := _land()
 	var lines: Array = Words.worded(repo, state, WarPieceSlip.lines(repo, WarPieceSlip.reading(repo, state, [code])))
-	assert_eq(String(lines[0]["text"]), String(Units.row(repo, code)["label"]))
+	assert_eq(String(lines[0]["text"]), Units.label_of(repo, code))
 	assert_eq(String(lines[0]["kind"]), "title")
 	var texts: Array = lines.map(func(l: Dictionary) -> String: return String(l["text"]))
 	assert_true(texts.any(func(t: String) -> bool: return t.begins_with("Defend ")), str(texts))
@@ -57,9 +57,9 @@ func test_one_regiments_slip_names_it_and_says_its_figures() -> void:
 
 func test_a_garrisons_slip_lists_each_regiment_briefly() -> void:
 	var codes: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1" and codes.size() < 2:
-			codes.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval and codes.size() < 2:
+			codes.append(r.regiment_code)
 	var town := String(repo.burgs.keys()[0])
 	var lines: Array = Words.worded(repo, state, WarPieceSlip.lines(repo, WarPieceSlip.reading(repo, state, codes), town))
 	assert_eq(String(lines[0]["text"]), "Garrison of %s" % String(repo.burgs[town]["label"]))

@@ -17,18 +17,18 @@ func _xy(code: String) -> Vector2:
 
 ## A regiment dict of `kingdom` standing at a pack point (no state: the pack's
 ## own position).
-func _reg_at(at: Vector2, kingdom: String) -> Dictionary:
-	return {"regiment_code": "t", "kingdom_code": kingdom, "x": str(at.x), "y": str(at.y),
-		"is_naval": "0", "infantry": "100", "cavalry": "100"}
+func _reg_at(at: Vector2, kingdom: String) -> Unit:
+	return Unit.from_row({"regiment_code": "t", "kingdom_code": kingdom, "x": at.x, "y": at.y,
+		"is_naval": false, "infantry": 100, "cavalry": 100})
 
 ## `town`'s seat given, in campaign `s`, to a stand-in unit of `kingdom` on
 ## the town's point (the works
 ## are the seat's). Returns the stand-in's row.
-func _seat_at(s: GameState, town: String, kingdom: String) -> Dictionary:
+func _seat_at(s: GameState, town: String, kingdom: String) -> Unit:
 	var reg := _reg_at(_xy(town), kingdom)
-	reg["regiment_code"] = "t_" + kingdom
-	s.army_roster[String(reg["regiment_code"])] = reg
-	s.town_seat[town] = String(reg["regiment_code"])
+	reg.regiment_code = "t_" + kingdom
+	s.army_roster[reg.regiment_code] = reg
+	s.town_seat[town] = reg.regiment_code
 	return reg
 
 func _works(code: String) -> String:
@@ -89,7 +89,7 @@ func test_the_nearer_town_wins_where_two_reaches_meet() -> void:
 func test_a_fleet_is_in_no_town() -> void:
 	var town: String = repo.burgs.keys()[0]
 	var reg := _reg_at(_xy(town), String(repo.burgs[town]["kingdom_code"]))
-	reg["is_naval"] = "1"
+	reg.is_naval = true
 	assert_eq(ArmyTerrain.town_of(repo, reg), "")
 
 # --- the town's works -------------------------------------------------------
@@ -160,9 +160,9 @@ func test_the_works_follow_the_regiment() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var realm := repo.resolve_realm("player_realm")
 	var code := ""
-	for r: Dictionary in MapRegiments.regiments_of(repo, realm):
-		if String(r.get("is_naval", "0")) != "1":
-			code = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, realm):
+		if not r.is_naval:
+			code = r.regiment_code
 			break
 	var reg := Units.row(repo, code, s)
 	var put := func(at: Vector2) -> void:
@@ -192,9 +192,9 @@ func test_the_works_follow_the_regiment() -> void:
 # --- the garrison -------------------------------------------------------------
 
 func _player_land(_s: GameState) -> String:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1":
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval:
+			return r.regiment_code
 	return ""
 
 ## A land point of the realm with no town within reach, by cell.
@@ -289,7 +289,7 @@ func test_a_road_is_found_within_its_reach_and_not_beyond() -> void:
 	assert_true(far.x >= 0.0, "open country beside the road")
 
 func test_the_ground_sets_the_pace() -> void:
-	var reg := {"regiment_code": "t", "kingdom_code": "t", "is_naval": "0"}
+	var reg := Unit.from_row({"regiment_code": "t", "kingdom_code": "t", "is_naval": false})
 	var p := _a_road_point()
 	var id := MapEconomy.cell_at(repo, p)
 	var tier := String(Elevation.tier_of(repo, float(repo.cells[id]["height"]))["tier"])
@@ -370,7 +370,7 @@ func test_the_days_out_are_the_days_it_takes() -> void:
 	var want := 5.0 * float(ArmyRoute.day_step_m(repo, s, code)) / float(ArmyRoute.metres_per_pack_px(repo))
 	var dest := home
 	for b: String in repo.burgs:
-		if String(repo.burgs[b]["kingdom_code"]) == String(reg["kingdom_code"]) \
+		if String(repo.burgs[b]["kingdom_code"]) == reg.kingdom_code \
 				and absf(_xy(b).distance_to(home) - want) < absf(dest.distance_to(home) - want):
 			dest = _xy(b)
 	ArmyRoute.set_march(repo, s, code, dest)
@@ -394,13 +394,13 @@ func test_every_land_regiment_starts_in_a_town_its_kingdom_holds() -> void:
 	var codes := rows.keys()
 	codes.sort()
 	for code: String in codes:
-		var reg: Dictionary = rows[code]
-		if String(reg.get("is_naval", "0")) == "1":
+		var reg := Unit.from_row(rows[code])
+		if reg.is_naval:
 			continue
 		var town := ArmyTerrain.held_town_of(repo, reg)
 		assert_ne(town, "", code + " stands in a town of its own")
 		assert_true(_land_at(ArmyRoute.position_of(repo, null, reg)), code + " stands on land")
-		assert_eq(ArmyTerrain.province_of(repo, null, reg), String(reg["province_code"]), code + " in its province")
+		assert_eq(ArmyTerrain.province_of(repo, null, reg), reg.province_code, code + " in its province")
 
 ## The LIVE units the split made of them: every land unit whose regiment stood
 ## in a held town camps by that town (a royal train by its capital), and every
@@ -414,25 +414,25 @@ func test_every_live_land_unit_starts_camped_by_a_town_its_kingdom_holds() -> vo
 	codes.sort()
 	var land := 0
 	for code: String in codes:
-		var unit: Dictionary = roster[code]
-		if String(unit.get("is_naval", "0")) == "1":
+		var unit: Unit = roster[code]
+		if unit.is_naval:
 			continue
 		land += 1
-		var parent := String(unit.get("parent_code", ""))
+		var parent := unit.parent_code
 		var want := ""
 		if parent != "":
-			want = ArmyTerrain.held_town_of(repo, parents[parent])
+			want = ArmyTerrain.held_town_of(repo, Unit.from_row(parents[parent]))
 		else:
-			want = String(repo.kingdoms[String(unit["kingdom_code"])]["capital_burg"])
+			want = String(repo.kingdoms[unit.kingdom_code]["capital_burg"])
 		assert_ne(want, "", code + ": its regiment stood in a held town")
-		assert_eq(String(unit.get("camp_town", "")), want, code + " was placed by that town")
-		var camp := String(unit.get("camp_town", ""))
+		assert_eq(unit.camp_town, want, code + " was placed by that town")
+		var camp := unit.camp_town
 		if camp != "" and ArmySystem.is_foe(s, code):
 			# a raid host raised it: it left its camp (EnemyAi.spawn)
 			assert_eq(ArmyGround.camped_by(repo, s, code), "", code + " raised: camps by no town")
 		elif camp != "":
 			assert_eq(ArmyGround.camped_by(repo, s, code), camp, code + " camps by it")
-			assert_true(ArmyGround.holds(repo, s, String(unit["kingdom_code"]), camp), code + ": its kingdom holds it")
+			assert_true(ArmyGround.holds(repo, s, unit.kingdom_code, camp), code + ": its kingdom holds it")
 	assert_gt(land, 0)
 
 ## The crown's banner flies over the roster's household (`is_royal`), one unit
@@ -442,8 +442,8 @@ func test_the_household_camps_by_the_capital() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	var capital := String(repo.kingdoms[realm]["capital_burg"])
 	var crowned: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, realm):
-		if String(r.get("is_royal", "0")) == "1":
+	for r: Unit in MapRegiments.regiments_of(repo, realm):
+		if r.is_royal:
 			crowned.append(r)
 	assert_eq(crowned.size(), 1, "one household a crown")
-	assert_eq(String(crowned[0]["camp_town"]), capital)
+	assert_eq(String(crowned[0].camp_town), capital)

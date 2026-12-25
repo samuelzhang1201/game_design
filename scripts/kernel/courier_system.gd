@@ -57,8 +57,8 @@ class Ahead:
 
 ## Whether a regiment's orders ride by courier: every land regiment; a fleet
 ## takes its orders directly.
-static func carries_orders(reg: Dictionary) -> bool:
-	return String(reg.get("is_naval", "0")) != "1"
+static func carries_orders(reg: Unit) -> bool:
+	return not reg.is_naval
 
 
 static func fee_gold(repo: DataRepository, kind: String) -> int:
@@ -310,7 +310,7 @@ static func spy_eta_days(repo: DataRepository, state: GameState, to_px: Vector2)
 ## first — the route and his first day's weather held. 0 for no regiment.
 static func eta_days(repo: DataRepository, state: GameState, kind: String, code: String) -> int:
 	var reg := Units.row(repo, code, state)
-	if reg.is_empty():
+	if reg == null:
 		return 0
 	var from := origin(repo, state)
 	var path := path_between(repo, from, ArmyRoute.position_of(repo, state, reg))
@@ -338,7 +338,7 @@ static func eta_days_to(repo: DataRepository, state: GameState, kind: String, to
 static func arrival_days(repo: DataRepository, state: GameState, code: String, dest_px: Vector2,
 		from_px := Vector2(-1, -1), ride := -1, waypoints: Array = [], carry := -1) -> int:
 	var reg := Units.row(repo, code, state)
-	if reg.is_empty() or ArmyRoute.day_march_m(repo, state, code) <= 0:
+	if reg == null or ArmyRoute.day_march_m(repo, state, code) <= 0:
 		return 0
 	if ride < 0:
 		ride = eta_days(repo, state, ORDINARY, code) if carries_orders(reg) \
@@ -417,7 +417,7 @@ static func ride_one(repo: DataRepository, state: GameState, c: Courier, today: 
 
 ## Whether the unit he rides for is gone.
 static func __lost_his_unit(repo: DataRepository, state: GameState, c: Courier) -> bool:
-	return c.chases() and (Units.row(repo, c.target, state).is_empty() or ArmySystem.is_foe(state, c.target)
+	return c.chases() and (Units.row(repo, c.target, state) == null or ArmySystem.is_foe(state, c.target)
 		or Units.record_or_start(repo, state, c.target) == null)
 
 

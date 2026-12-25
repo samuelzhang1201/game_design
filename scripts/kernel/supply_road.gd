@@ -57,7 +57,7 @@ static func months(repo: DataRepository, p_state: GameState) -> Array[Month]:
 	codes.sort()
 	for unit: String in codes:
 		var reg := Units.row(repo, unit, p_state)
-		if reg.is_empty():
+		if reg == null:
 			continue
 		var month := Month.new()
 		month.code = unit

@@ -24,7 +24,7 @@ static func position(state: GameState) -> Vector2i:
 ## battle it fights in.
 static func can_command(repo: DataRepository, state: GameState, code: String) -> bool:
 	var reg := Units.row(repo, code, state)
-	if reg.is_empty() or ArmySystem.is_foe(state, code) or not state.regiments.has(code):
+	if reg == null or ArmySystem.is_foe(state, code) or not state.regiments.has(code):
 		return false
 	var target := ArmyRoute.pack_to_metres(repo,
 		ArmyRoute.position_of(repo, state, reg))
@@ -54,10 +54,10 @@ static func set_route(repo: DataRepository, state: GameState, route: Array, reas
 ## Travel to a field regiment, then follow its actual position each day.
 static func follow(repo: DataRepository, state: GameState, code: String) -> Answer:
 	var reg := Units.row(repo, code, state)
-	if reg.is_empty() or ArmySystem.is_foe(state, code) or not state.army_roster.has(code):
+	if reg == null or ArmySystem.is_foe(state, code) or not state.army_roster.has(code):
 		return Answer.refused(Msg.make("order.refused.king_follow_not_friendly"))
 	var entry: Regiment = state.regiments.get(code)
-	if (entry.camp_town if entry != null else String(reg.get("camp_town", ""))) != "":
+	if (entry.camp_town if entry != null else reg.camp_town) != "":
 		return Answer.refused(Msg.make("order.refused.king_follow_not_in_field"))
 	var target := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg))
 	King.edit_of(state).set_out(ArmyRoute.route_m_of(repo, position(state), [], target),
@@ -138,8 +138,8 @@ static func step_substep(repo: DataRepository, state: GameState) -> void:
 
 static func _advance(repo: DataRepository, state: GameState, step: int) -> void:
 	var king := King.edit_of(state)
-	var follow_reg := Units.row(repo, king.follow_code, state) if king.follow_code != "" else {}
-	if not follow_reg.is_empty() and state.army_roster.has(king.follow_code):
+	var follow_reg := Units.row(repo, king.follow_code, state) if king.follow_code != "" else null
+	if follow_reg != null and state.army_roster.has(king.follow_code):
 		var target := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, follow_reg))
 		if king.travel_state == King.FOLLOWING:
 			king.stand(target)
@@ -207,7 +207,7 @@ static func __within(repo: DataRepository, state: GameState, codes: Array, at: V
 ## Derived on read, never stored.
 static func morale_support(repo: DataRepository, state: GameState, code: String) -> int:
 	var reg := Units.row(repo, code, state)
-	if reg.is_empty() or ArmySystem.is_foe(state, code):
+	if reg == null or ArmySystem.is_foe(state, code):
 		return 0
 	var battle := BattleSystem.battle_of(state, code)
 	if battle == null or not __within(repo, state, battle.att.units + battle.def.units, battle.at(), false, int(repo.bal("king_command_radius_m"))):

@@ -33,7 +33,7 @@ func _walled(defenders: int) -> Dictionary:
 	assert_ne(town, "", "a walled raider town")
 	var code := ""
 	for c: String in Play.land_regiments(repo, 300):
-		if int(float(Units.row(repo, c).get("artillery", 0))) == 0:
+		if Units.row(repo, c).artillery == 0:
 			code = c
 			break
 	assert_ne(code, "", "a crown unit with no guns")
@@ -204,7 +204,7 @@ func test_an_open_town_is_not_bombarded() -> void:
 func test_fit_guns() -> void:
 	var code := ""
 	for c: String in Play.land_regiments(repo, 1):
-		if int(float(Units.row(repo, c).get("artillery", 0))) > 0:
+		if Units.row(repo, c).artillery > 0:
 			code = c
 			break
 	if code == "":
@@ -212,7 +212,7 @@ func test_fit_guns() -> void:
 		return
 	var s := SuiteData.campaign(repo, 7)
 	var reg := Units.row(repo, code, s)
-	var guns := int(float(reg["artillery"]))
+	var guns := reg.artillery
 	assert_eq(SiegeTactics.fit_guns(repo, s, code), guns, "every gun crewed at full strength")
 	var cap := ArmySystem.personnel_capacity(repo, reg)
 	_trim(s, code, cap / 2)

@@ -322,7 +322,7 @@ func test_a_fled_unit_enters_no_battle_until_its_day() -> void:
 ## BattleRetreat.fall_back's choice in its plain form: EVERY town the kingdom holds beyond the
 ## battle's reach tested for a way through, the nearest of those kept (ties: the town code).
 func _fall_back_reference(repo: DataRepository, state: GameState, code: String, place: Vector2i) -> Variant:
-	var kingdom := String(Units.row(repo, code, state).get("kingdom_code", ""))
+	var kingdom := Units.realm_of(repo, code, state)
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
 	var here := Units.at_m(repo, state, code)
 	var grid := MarchPath.of_pack(repo)

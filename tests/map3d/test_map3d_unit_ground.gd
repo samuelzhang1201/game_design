@@ -18,7 +18,7 @@ class FakeUnits extends Map3DLayerUnits:
 
 
 func _piece(at: Vector2, figures := 2, k := 10.0) -> Map3DPiece:
-	var piece := Map3DFormation.of_regiment(SuiteData.repo(), {"regiment_code": "r", "type": "infantry"},
+	var piece := Map3DFormation.of_regiment(SuiteData.repo(), Unit.from_row({"regiment_code": "r", "type": "infantry"}),
 		figures, 1.0)
 	add_child_autofree(piece.build.node)
 	piece.build.node.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * k), Vector3(at.x, 0, at.y))

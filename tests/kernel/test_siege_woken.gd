@@ -21,10 +21,10 @@ func before_each() -> void:
 func _standing(s: GameState, town: String, k: String) -> Array:
 	var out: Array = []
 	for c: String in s.army_roster:
-		var r: Dictionary = s.army_roster[c]
-		if String(r["kingdom_code"]) != k or s.foes.has(c) or s.regiments.has(c) or String(r.get("is_naval", "0")) == "1":
+		var r: Unit = s.army_roster[c]
+		if r.kingdom_code != k or s.foes.has(c) or s.regiments.has(c) or r.is_naval:
 			continue
-		if String(s.town_seat.get(town, "")) == c or String(r.get("camp_town", "")) == town:
+		if String(s.town_seat.get(town, "")) == c or r.camp_town == town:
 			out.append(c)
 	out.sort()
 	return out

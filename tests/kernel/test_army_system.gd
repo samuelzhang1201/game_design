@@ -20,18 +20,18 @@ func _other_code() -> String:
 	var codes := army.keys()
 	codes.sort()
 	for c: String in codes:
-		if String(army[c]["kingdom_code"]) != mine:
+		if army[c].kingdom_code != mine:
 			return c
 	return ""
 
 func test_a_new_campaign_seeds_only_the_players_regiments() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	assert_eq(s.regiments.size(), _mine().size())
-	var r: Dictionary = _mine()[0]
-	var entry: Regiment = s.regiments[String(r["regiment_code"])]
+	var r: Unit = _mine()[0]
+	var entry: Regiment = s.regiments[r.regiment_code]
 	assert_eq(entry.morale, 70)
 	assert_eq(entry.training, 10)
-	assert_eq(ArmySystem.wounded_count(repo, s, String(r["regiment_code"])), 0)
+	assert_eq(ArmySystem.wounded_count(repo, s, r.regiment_code), 0)
 	# heads x 100 / 1000 a month (scaled by the cell's height tier), times
 	# army_start_supply_days (20) of the 30 days of a month, in a 20-day load
 	@warning_ignore("integer_division")
@@ -44,10 +44,10 @@ func test_a_new_campaign_seeds_only_the_players_regiments() -> void:
 func test_a_fresh_regiment_has_the_days_it_was_given() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var n := 0
-	for r: Dictionary in _mine():
-		var code := String(r["regiment_code"])
+	for r: Unit in _mine():
+		var code := r.regiment_code
 		var use := ArmyStores.supply_use(repo, r, s)
-		if String(r.get("is_naval", "0")) == "1" or use < 30:
+		if r.is_naval or use < 30:
 			continue
 		n += 1
 		assert_eq(ArmyStores.days_in_hand(s.regiments[code].supplies, use), 20, code)
@@ -60,14 +60,14 @@ func test_wound_recovery_is_a_share_with_a_floor_of_one() -> void:
 
 func test_the_month_returns_wounded_and_the_days_eat_the_supplies() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	var r: Dictionary = _mine().filter(func(unit: Dictionary) -> bool: return String(unit.get("is_naval", "0")) != "1" and ArmySystem.headcount(repo, unit) >= 250)[0]
-	var code := String(r["regiment_code"])
+	var r: Unit = _mine().filter(func(unit: Unit) -> bool: return not unit.is_naval and ArmySystem.headcount(repo, unit) >= 250)[0]
+	var code := r.regiment_code
 	var use := ArmyStores.supply_use(repo, r, s)
 	assert_true(Personnel.move(repo, s, code, "fit", "wounded", 250).is_ok())
 	Regiment.edit_of(s, code).supplies = use + 5
 	# Morale follows the stores in hand as the month turns; the month itself
 	# is eaten a day at a time.
-	var naval := String(r.get("is_naval", "0")) == "1"
+	var naval := r.is_naval
 	var mark1 := ArmyStores.morale_mark(repo, ArmyStores.supply_score(repo, use + 5, use), false)
 	var morale1 := 70 if naval else ArmyStores.drift_morale(70, mark1, int(repo.bal("army_morale_drift_per_month")))
 	var mark2 := ArmyStores.morale_mark(repo, ArmyStores.supply_score(repo, 5, use), false)
@@ -107,13 +107,13 @@ func test_a_day_bites_its_share_and_the_month_sums_exactly() -> void:
 func test_the_yellow_bar_falls_day_by_day() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	# the first land unit that eats at least a unit every day
-	var r: Dictionary = {}
-	for u: Dictionary in _mine():
-		if String(u.get("is_naval", "0")) != "1" and ArmyStores.supply_use(repo, u) >= Calendar.DAYS_PER_TICK:
+	var r: Unit = null
+	for u: Unit in _mine():
+		if not u.is_naval and ArmyStores.supply_use(repo, u) >= Calendar.DAYS_PER_TICK:
 			r = u
 			break
-	assert_false(r.is_empty(), "the realm has a unit that eats every day")
-	var code := String(r["regiment_code"])
+	assert_not_null(r, "the realm has a unit that eats every day")
+	var code := r.regiment_code
 	var use := ArmyStores.supply_use(repo, r, s)
 	# the carried days in whole units, rounded UP so the bar reads full
 	@warning_ignore("integer_division")
@@ -126,7 +126,7 @@ func test_the_yellow_bar_falls_day_by_day() -> void:
 
 
 func test_supply_use_is_the_base_scaled_by_the_cells_height_tier() -> void:
-	var r: Dictionary = _mine()[0]
+	var r: Unit = _mine()[0]
 	var heads := int(MapRegiments.regiment_size(repo, r))
 	@warning_ignore("integer_division")  # the formula's own whole per-mille
 	assert_eq(ArmyStores.supply_use(repo, r),
@@ -134,8 +134,8 @@ func test_supply_use_is_the_base_scaled_by_the_cells_height_tier() -> void:
 
 func test_wounded_never_exceed_the_headcount() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	var r: Dictionary = _mine()[0]
-	var code := String(r["regiment_code"])
+	var r: Unit = _mine()[0]
+	var code := r.regiment_code
 	var heads := int(MapRegiments.regiment_size(repo, r))
 	var before := StateRecord.save_table(s.military_cohorts)
 	assert_false(Personnel.move(repo, s, code, "fit", "wounded", heads * 10).is_ok())

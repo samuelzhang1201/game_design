@@ -25,9 +25,9 @@ func test_the_host_opens_from_a_regiments_card_and_closes_back() -> void:
 	assert_false(screen.military_panel().visible, "nothing chosen: the column is hidden")
 	assert_false(screen.dashboard().visible)
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	var first: Dictionary = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
+	var first: Unit = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
 	var detail: MapDetailPanel = screen.find_child("DetailPanel", true, false)
-	detail.show_target(MapTarget.regiment(String(first["regiment_code"])))
+	detail.show_target(MapTarget.regiment(first.regiment_code))
 	await wait_process_frames(1)
 	var host: Button = detail.find_child("TheHost", true, false)
 	assert_not_null(host, "a regiment's card offers the whole host")
@@ -73,9 +73,9 @@ func test_the_regiments_are_on_every_screens_map() -> void:
 func test_the_column_follows_the_state_while_it_is_up() -> void:
 	var r: GameRoot = await _court()
 	var code := ""
-	for row: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for row: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if MapRegiments.regiment_arm(session.kernel.data, row) == "infantry":
-			code = String(row["regiment_code"])
+			code = row.regiment_code
 			break
 	var cohort_id := ""
 	for id: String in session.kernel.state.military_rosters[code]["cohort_ids"]:
@@ -89,9 +89,9 @@ func test_the_column_follows_the_state_while_it_is_up() -> void:
 	await wait_process_frames(2)
 	var panel: MilitaryPanel = r.current_screen.military_panel()
 	var infantry := 0
-	for row: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for row: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if MapRegiments.regiment_arm(session.kernel.data, row) == "infantry":
-			infantry += ArmySystem.living_count(session.kernel.data, session.kernel.state, String(row["regiment_code"]))
+			infantry += ArmySystem.living_count(session.kernel.data, session.kernel.state, row.regiment_code)
 	var before := -1.0
 	for row in panel.arms_chart().rows:
 		if row.dimension == "infantry":

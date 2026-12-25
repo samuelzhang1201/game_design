@@ -79,7 +79,7 @@ func __pending_line(c: Courier) -> PendingLine:
 	if march == null:
 		return null
 	var reg := Units.row(ctx.repo, c.target, src.game.state())
-	if reg.is_empty():
+	if reg == null:
 		return null
 	var from: Variant = _screen_of(ArmyRoute.position_of(ctx.repo, src.game.state(), reg))
 	var to: Variant = _screen_of_m(march.dest())
