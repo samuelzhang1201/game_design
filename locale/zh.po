@@ -13264,6 +13264,18 @@ msgstr "派出信使"
 msgid "letter.label.days"
 msgstr "在途天数"
 
+msgid "letter.label.debate_axis"
+msgstr "分歧所在"
+
+msgid "letter.label.debate_favours"
+msgstr "赞成者"
+
+msgid "letter.label.debate_opposes"
+msgstr "反对者"
+
+msgid "letter.label.debate_over"
+msgstr "所争之事"
+
 msgid "letter.label.decree"
 msgstr "法令"
 
@@ -13501,6 +13513,12 @@ msgstr "进攻{foe}"
 msgid "letter.order.carry"
 msgstr "携带 {days_as_days}补给"
 
+msgid "letter.order.debate_neither"
+msgstr "两边都不支持"
+
+msgid "letter.order.debate_side"
+msgstr "支持{character}"
+
 msgid "letter.order.loan_repay"
 msgstr "偿还 {gold} 金"
 
@@ -13585,6 +13603,9 @@ msgstr "{town}的存粮已空：驻军改由{from}供给。"
 msgid "letter.supply.town_low"
 msgstr "{town}只能再供给{regiment} {days_as_days}。"
 
+msgid "letter.text.debate_axis"
+msgstr "{axis}"
+
 msgid "letter.text.faction_lays_aside"
 msgstr "扣留 {percent}% 的税，在自家各省搁置你的法令，应召出兵也十分迟缓"
 
@@ -13596,6 +13617,9 @@ msgstr "若势力继续壮大，最早在{date}发展为{next}"
 
 msgid "letter.text.faction_slow"
 msgstr "应召出兵十分迟缓"
+
+msgid "letter.text.person"
+msgstr "{character}"
 
 msgid "letter.the_field"
 msgstr "战场"
@@ -13611,6 +13635,9 @@ msgstr "Louthton 之约"
 
 msgid "letter.title.conduct"
 msgstr "元帅的报告"
+
+msgid "letter.title.debate"
+msgstr "{character}与{character_to}在议会上争执起来"
 
 msgid "letter.title.decree_in_force"
 msgstr "法令已生效 — {law_label}"
@@ -14311,6 +14338,24 @@ msgstr "你向此人吐露了心事"
 msgid "opinion.reason.crown_in_debt"
 msgstr "王室负债 {gold} 金"
 
+msgid "opinion.reason.debate_argued"
+msgstr "{label}：曾在国王面前针锋相对"
+
+msgid "opinion.reason.debate_beaten_by"
+msgstr "{label}：国王听了对方的，争论输了"
+
+msgid "opinion.reason.debate_neither"
+msgstr "{label}：其与{character}相争，你两边都不支持"
+
+msgid "opinion.reason.debate_overruled"
+msgstr "{label}：你支持了{character}，驳回其主张"
+
+msgid "opinion.reason.debate_unheard"
+msgstr "{label}：其与{character}相争，你一直没有裁决"
+
+msgid "opinion.reason.debate_upheld"
+msgstr "{label}：你支持其主张，没有听{character}的"
+
 msgid "opinion.reason.decreed_development"
 msgstr "颁布{law}（{stance}{dev_axis}发展）"
 
@@ -14606,6 +14651,9 @@ msgstr "“{action_lower}”为时过早：{tick}之前不能再下此令"
 msgid "order.refused.courier_fee"
 msgstr "文书院付不起派信使前往{regiment}的费用"
 
+msgid "order.refused.debate_bad_side"
+msgstr "请选择支持{character}、支持{character_to}，或两边都不支持"
+
 msgid "order.refused.decree_reserved_rewards"
 msgstr "国库不能把预留的战场赏金用于这道法令。"
 
@@ -14767,6 +14815,9 @@ msgstr "你的私库买不起{manor}（{house}家族要价 {price} 金）"
 
 msgid "order.refused.house_keeps_province"
 msgstr "{house}家族不肯出让{manor}：那会使它失去{province}，而它的兵就驻在那里。"
+
+msgid "order.refused.no_debate"
+msgstr "议会中没有等你裁决的争执"
 
 msgid "order.refused.no_such_faction"
 msgstr "你不知道有这样一个党派：{named}"

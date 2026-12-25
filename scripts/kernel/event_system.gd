@@ -205,6 +205,7 @@ func apply_choice(choice_id: String, state: GameState) -> OrderOutcome.OfEvent:
 					all_zero = false
 			if not all_zero:
 				answered.drift = OpinionDrift.apply(data, state, sig, DataRepository.authored(c, "label"))
+				CouncilDebates.open(data, state, answered.action_code, DataRepository.authored(c, "label"), sig, answered.drift)
 			state.pending_event = null
 			__open_next(state, answered.effects)
 			return answered

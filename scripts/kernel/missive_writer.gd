@@ -162,6 +162,19 @@ static func court_tie(state: GameState, pair: CourtTies.Pair) -> Missive:
 		Msg.make("letter.title.rivals" if pair.kind == Tie.RIVAL else "letter.title.friends", who), facts)
 
 
+## Two ministers have fallen out over what the king did (CouncilDebates): who speaks for it, who
+## against, and what it is about to them. Its orders are the king's three answers, while the
+## debate stands (MissiveLog.orders_of). About the LEDGER's people.
+static func council_debate(debate: CouncilDebate) -> Missive:
+	var facts: Array[Missive.Fact] = [
+		Missive.Said.new("over", Msg.make("letter.label.debate_over"), debate.label),
+		Missive.Said.new("favours", Msg.make("letter.label.debate_favours"), Msg.make("letter.text.person", {"character": debate.favours})),
+		Missive.Said.new("opposes", Msg.make("letter.label.debate_opposes"), Msg.make("letter.text.person", {"character": debate.opposes})),
+		Missive.Said.new("axis", Msg.make("letter.label.debate_axis"), Msg.make("letter.text.debate_axis", {"axis": debate.axis}))]
+	return Missive.new("debate", "truth", debate.since_day, MapTarget.ledger("character"),
+		Msg.make("letter.title.debate", {"character": debate.favours, "character_to": debate.opposes}), facts)
+
+
 ## The marshal's letter while the crown owes its men pay (ArmyPay.settle_arrears):
 ## the gold owed, the regiments owed it and, when given, the day the houses
 ## take theirs home (`home_day`, a date). About the realm's home province.

@@ -13646,6 +13646,18 @@ msgstr "Couriers sent"
 msgid "letter.label.days"
 msgstr "Days on the road"
 
+msgid "letter.label.debate_axis"
+msgstr "What divides them"
+
+msgid "letter.label.debate_favours"
+msgstr "Speaks for it"
+
+msgid "letter.label.debate_opposes"
+msgstr "Speaks against it"
+
+msgid "letter.label.debate_over"
+msgstr "Over"
+
 msgid "letter.label.decree"
 msgstr "Decree"
 
@@ -13953,6 +13965,12 @@ msgstr "Offer {gold} gold — then: {answer}"
 msgid "letter.order.counter_manor"
 msgstr "Offer {manor} — then: {answer}"
 
+msgid "letter.order.debate_neither"
+msgstr "Take neither side"
+
+msgid "letter.order.debate_side"
+msgstr "Take the side of {character}"
+
 msgid "letter.order.loan_repay"
 msgstr "Repay {gold} gold"
 
@@ -14094,6 +14112,9 @@ msgstr "{now}, under its line of {line}"
 msgid "letter.text.bond_under_not"
 msgstr "{now}, and it must stay under {line}: {by} too high"
 
+msgid "letter.text.debate_axis"
+msgstr "{axis}"
+
 msgid "letter.text.faction_lays_aside"
 msgstr "holds back {percent}% of its dues, lays your decrees aside in its provinces, and is slow to answer a summons"
 
@@ -14105,6 +14126,9 @@ msgstr "{next}, no sooner than {date}, if it grows"
 
 msgid "letter.text.faction_slow"
 msgstr "is slow to answer a summons"
+
+msgid "letter.text.person"
+msgstr "{character}"
 
 msgid "letter.the_field"
 msgstr "the field"
@@ -14124,6 +14148,9 @@ msgstr "Marshal's report"
 
 msgid "letter.title.cut_off"
 msgstr "House {house}'s men are stopped on their way home"
+
+msgid "letter.title.debate"
+msgstr "{character} and {character_to} have fallen out in council"
 
 msgid "letter.title.decree_in_force"
 msgstr "Decree in force — {law_label}"
@@ -14864,6 +14891,24 @@ msgstr "you confided in them"
 msgid "opinion.reason.crown_in_debt"
 msgstr "the crown owes {gold} gold"
 
+msgid "opinion.reason.debate_argued"
+msgstr "{label}: argued against them before the king"
+
+msgid "opinion.reason.debate_beaten_by"
+msgstr "{label}: had the king's ear, and won the argument"
+
+msgid "opinion.reason.debate_neither"
+msgstr "{label}: you took neither side between them and {character}"
+
+msgid "opinion.reason.debate_overruled"
+msgstr "{label}: you took the side of {character} against them"
+
+msgid "opinion.reason.debate_unheard"
+msgstr "{label}: you left their quarrel with {character} unanswered"
+
+msgid "opinion.reason.debate_upheld"
+msgstr "{label}: you took their side against {character}"
+
 msgid "opinion.reason.decreed_development"
 msgstr "decreed {law} ({stance} development towards {dev_axis})"
 
@@ -15176,6 +15221,9 @@ msgstr "House {house} gave you no short answer to bargain over, or its answer al
 msgid "order.refused.courier_fee"
 msgstr "The chancery cannot pay a courier to ride for {regiment}"
 
+msgid "order.refused.debate_bad_side"
+msgstr "Rule for {character}, for {character_to}, or for neither"
+
 msgid "order.refused.decree_reserved_rewards"
 msgstr "The treasury cannot spend the reserved battlefield rewards on this decree."
 
@@ -15383,6 +15431,9 @@ msgstr "There is no {building} at {manor}"
 
 msgid "order.refused.no_choice_awaits"
 msgstr "no such choice awaits"
+
+msgid "order.refused.no_debate"
+msgstr "No quarrel in the council waits for your ruling"
 
 msgid "order.refused.no_flow"
 msgstr "No such flow: {flow}"

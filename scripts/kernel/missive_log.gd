@@ -69,6 +69,8 @@ static func orders_of(repo: DataRepository, state: GameState, m: Missive) -> Arr
 		# one of an older save is about the realm's home
 		if m.subject.kind == MapTarget.Kind.FACTION:
 			out = FactionOrders.offers(repo, state, m.subject.code)
+	elif m.kind == "debate":
+		out = CouncilDebates.offers(state, m.day)
 	elif m.supply != null:
 		out = SupplyLetters.offers(repo, state, m.supply)
 	else:
