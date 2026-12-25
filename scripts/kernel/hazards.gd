@@ -28,7 +28,7 @@ static func seed_pack(repo: DataRepository, state: GameState, start_tick: int) -
 		if cells.is_empty():
 			continue
 		var months := int(k["months"])
-		add(state, code, String(row["type"]), String(row.get("label", code)), cells, start_tick,
+		add(state, code, String(row["type"]), DataRepository.authored(row, "label"), cells, start_tick,
 			start_tick + months if months > 0 else -1, "pack")
 	state.hazards_seeded = true
 
@@ -120,9 +120,8 @@ static func known(repo: DataRepository, state: GameState, id: String) -> bool:
 	var h := state.hazards[id]
 	if bool(kind_of(repo, h.kind).get("public", false)):
 		return true
-	var realm := repo.resolve_realm("player_realm")
 	for c in h.cells:
-		if MapOwnership.owner_of(repo, state, MapManors.province_of(repo, c, state)) == realm:
+		if __on_crown_land(repo, state, c):
 			return true
 	return false
 
@@ -132,6 +131,37 @@ static func touches_province(repo: DataRepository, state: GameState, id: String,
 		if MapManors.province_of(repo, c, state) == province:
 			return true
 	return false
+
+
+## What a new reign is told of the land it takes up: a line (a message) for each active hazard
+## lying on the crown's own land whose kind has an `opening_rank`, the worst first (lowest rank,
+## then most of the crown's cells, then id). Past hazard_opening_news_lines the worst are named
+## and the last line stands for the rest.
+static func opening_news(repo: DataRepository, state: GameState) -> Array[Dictionary]:
+	var found: Array = []   # [rank, -cells of the crown's, id]
+	for id: String in active_ids(state):
+		var h := state.hazards[id]
+		var rank := int(kind_of(repo, h.kind).get("opening_rank", 0))
+		if rank == 0:
+			continue
+		var own := h.cells.filter(func(c: int) -> bool: return __on_crown_land(repo, state, c)).size()
+		if own > 0:
+			found.append([rank, -own, id])
+	found.sort()
+	var most := int(repo.bal("hazard_opening_news_lines"))
+	var named := found.size() if found.size() <= most else most - 1
+	var news: Array[Dictionary] = []
+	for row: Array in found.slice(0, named):
+		var h := state.hazards[String(row[2])]
+		news.append(Msg.make("hazard.news.began", {"hazard": h.label,
+			"hazard_kind": DataRepository.authored(kind_of(repo, h.kind), "label")}))
+	if found.size() > named:
+		news.append(Msg.make("hazard.news.more", {"places": found.size() - named}))
+	return news
+
+
+static func __on_crown_land(repo: DataRepository, state: GameState, cell: int) -> bool:
+	return MapOwnership.owner_of(repo, state, MapManors.province_of(repo, cell, state)) == repo.resolve_realm("player_realm")
 
 
 ## After the tick turns: the hazards ending this tick, as news (messages), id order.

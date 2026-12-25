@@ -252,3 +252,23 @@ func test_a_toll_from_a_hazard_we_do_not_know_does_not_name_it() -> void:
 	var news := Array(Words.each(repo, state, Hazards.settle_regiments(repo, state)))
 	assert_gt(news.size(), 0, "the loss is still felt")
 	assert_eq(news.filter(func(n: String) -> bool: return n.contains("Secret Plague")), [], "but the hazard is not named")
+
+
+## More hazards on the crown's land than the strip takes: the worst are named and one line
+## stands for the rest.
+func test_the_opening_news_of_many_hazards_ends_in_one_line_for_the_rest() -> void:
+	var state := SuiteData.campaign(repo, 42)
+	var most := int(repo.bal("hazard_opening_news_lines"))
+	var own: Array = state.hazards["dearth"].cells.slice(0, 3)
+	for i in most:
+		Hazards.add(state, "flood_%d" % i, "Flood", "Flood %d" % i, own, state.tick, -1, "event")
+	Hazards.add(state, "zz_raiders", "Invasion", "Raiders", [own[0]], state.tick, -1, "event")
+	var there := Hazards.active_ids(state).filter(func(id: String) -> bool:
+		return int(Hazards.kind_of(repo, state.hazards[id].kind)["opening_rank"]) > 0 \
+			and state.hazards[id].cells.any(func(c: int) -> bool:
+				return MapOwnership.owner_of(repo, state, MapManors.province_of(repo, c, state)) == repo.resolve_realm("player_realm")))
+	var news := Hazards.opening_news(repo, state)
+	assert_eq(news.size(), most)
+	assert_eq(String(news[0]["params"]["hazard"]), "Raiders", "the worst first")
+	assert_eq(news[-1]["key"], "hazard.news.more")
+	assert_eq(int(news[-1]["params"]["places"]), there.size() - (most - 1))
