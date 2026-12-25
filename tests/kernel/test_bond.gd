@@ -25,9 +25,9 @@ func __realm(figures: Dictionary) -> void:
 ## The answers to `event_id`, id -> its effects.
 func __answers(event_id: String) -> Dictionary:
 	var out := {}
-	for c: Dictionary in data.chapter_event_choices:
-		if c["event_id"] == event_id:
-			out[c["choice_id"]] = String(c["effects"])
+	for c in data.chapter_event_choices:
+		if c.event_id == event_id:
+			out[c.choice_id] = c.effects
 	return out
 
 

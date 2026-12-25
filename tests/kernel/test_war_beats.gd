@@ -190,8 +190,8 @@ func test_a_column_that_gave_itself_up_is_turned_back() -> void:
 ## council, and only the one with a saddlebag to turn out plants the silver.
 func test_every_variant_plays_to_every_answer() -> void:
 	for id: String in VARIANTS:
-		var ids: Array = repo.chapter_event_choices.filter(func(c: Dictionary) -> bool: return c["event_id"] == id) \
-			.map(func(c: Dictionary) -> String: return String(c["choice_id"]))
+		var ids: Array = repo.chapter_event_choices.filter(func(c: EventChoice) -> bool: return c.event_id == id) \
+			.map(func(c: EventChoice) -> String: return c.choice_id)
 		assert_eq(ids, ["pay", "patrols", "lords"], id)
 		for choice: String in ids:
 			var t := s.copy()

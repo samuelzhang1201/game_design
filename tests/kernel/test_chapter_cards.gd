@@ -13,13 +13,14 @@ var s: GameState
 
 func before_each() -> void:
 	data = SuiteData.repo()
-	for row: Dictionary in data.chapter_cards:
-		row["picture"] = PICTURE
+	for row in data.chapter_cards:
+		row.picture = PICTURE
 	s = SuiteData.campaign(data, 42)
 
 
 func __due() -> String:
-	return String(ChapterCards.due(data, s).get("card_id", ""))
+	var card := ChapterCards.due(data, s)
+	return card.card_id if card != null else ""
 
 
 func __flag(name: String) -> void:
@@ -48,8 +49,8 @@ func test_every_ending_of_act_one_has_its_line() -> void:
 		assert_eq(__due(), "", "the act has not ended")
 		__flag("c0_end_" + ending)
 		var row := ChapterCards.due(data, s)
-		assert_eq([row.get("card_id"), row.get("variant")], ["act1", ending])
-		lines[row.get("line")] = true
+		assert_eq([row.card_id, row.variant], ["act1", ending])
+		lines[row.line] = true
 		ChapterCards.mark_seen(data, s, "act1")
 		assert_eq(__due(), "", ending)
 	assert_eq(lines.size(), ENDINGS.size(), "each says its own")
@@ -73,8 +74,8 @@ func test_a_save_keeps_what_was_seen() -> void:
 
 
 func test_a_card_without_a_picture_is_never_due() -> void:
-	for row: Dictionary in data.chapter_cards:
-		row["picture"] = ""
+	for row in data.chapter_cards:
+		row.picture = ""
 	assert_eq(__due(), "")
 
 
@@ -87,9 +88,9 @@ func test_a_card_the_table_lacks_is_not_marked() -> void:
 func test_the_table_stands() -> void:
 	var fresh := SuiteData.repo()
 	assert_gt(fresh.chapter_cards.size(), 0)
-	for row: Dictionary in fresh.chapter_cards:
-		assert_ne(String(row["title"]), "", str(row))
-		assert_ne(String(row["line"]), "", str(row))
-		TriggerDsl.evaluate(String(row["requires"]), s, fresh)
-		if row["picture"] != "":
-			assert_true(ResourceLoader.exists("res://assets/2D/" + String(row["picture"])), str(row))
+	for row in fresh.chapter_cards:
+		assert_ne(row.title, "", str(row))
+		assert_ne(row.line, "", str(row))
+		TriggerDsl.evaluate(row.requires, s, fresh)
+		if row.picture != "":
+			assert_true(ResourceLoader.exists("res://assets/2D/" + row.picture), str(row))

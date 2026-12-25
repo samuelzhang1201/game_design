@@ -55,8 +55,8 @@ func _init() -> void:
 
 func __print_events(repo: DataRepository, runs: Array) -> void:
 	print("\nevent,cooldown,once,fired,campaigns,repeats,shortest_repeat")
-	for row: Dictionary in repo.events:
-		var id := String(row["event_id"])
+	for row in repo.events:
+		var id := row.event_id
 		var fired := 0
 		var campaigns := 0
 		var gaps: Array = []
@@ -67,7 +67,7 @@ func __print_events(repo: DataRepository, runs: Array) -> void:
 			for g: Array in AmbientRun.repeats(r["fired"]):
 				if g[1] == id:
 					gaps.append(g[0])
-		print("%s,%s,%s,%d,%d,%d,%s" % [id, row["cooldown_ticks"], row["once"], fired, campaigns, gaps.size(),
+		print("%s,%s,%s,%d,%d,%d,%s" % [id, row.cooldown_ticks, int(row.once), fired, campaigns, gaps.size(),
 			str(gaps.min()) if not gaps.is_empty() else "-"])
 
 

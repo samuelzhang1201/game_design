@@ -15,8 +15,7 @@ func test_every_event_in_events_csv_has_a_scene() -> void:
 	assert_eq(data.event_scenes.size(), data.events.size() + data.chapter_events.size() + data.battle_events.size(),
 		"every authored event has a parsed scene, and nothing else is in there")
 	assert_eq(data.events.size(), 30, "the random pool: 20 starter events and 10 development ones")
-	for row in data.events + data.chapter_events + data.battle_events.values():
-		var id := String(row["event_id"])
+	for id: String in data.events_by_id.keys() + data.battle_events.keys():
 		assert_true(data.event_scenes.has(id), id + " has authored scene text")
 		assert_ne(String(data.event_scenes[id]).strip_edges(), "",
 			id + "'s scene is not blank")

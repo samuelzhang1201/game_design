@@ -19,12 +19,12 @@ func show_due() -> void:
 	var kernel := host.session.kernel
 	if host.state != GameShell.State.COURT or kernel.state == null:
 		return
-	var row := ChapterCards.due(kernel.data, kernel.state)
-	if row.is_empty():
+	var due := ChapterCards.due(kernel.data, kernel.state)
+	if due == null:
 		return
 	if __card == null:
 		__make()
-	__card.open(kernel.data, row)
+	__card.open(kernel.data, due)
 	host.raise_from(__card)
 
 

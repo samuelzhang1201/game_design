@@ -67,12 +67,12 @@ func test_a_law_is_argued_over_by_its_own_name() -> void:
 
 
 func test_an_answer_in_council_is_argued_over_too() -> void:
-	for row: Dictionary in data.event_choices_all():
-		if float(row["militarism"]) >= data.bal("debate_weight") and absf(float(row["centralism"])) + absf(float(row["orthodoxy"])) \
-				+ absf(float(row["tax_incidence"])) == 0.0 and String(row["requires"]) == "":
-			state.pending_event = PendingEvent.of(row["event_id"])
-			state.pending_event.offer(row["choice_id"])
-			EventSystem.new(data).apply_choice(row["choice_id"], state)
+	for row in data.event_choices_all():
+		if row.leaning["militarism"] >= data.bal("debate_weight") and absf(row.leaning["centralism"]) + absf(row.leaning["orthodoxy"]) \
+				+ absf(row.leaning["tax_incidence"]) == 0.0 and row.requires == "":
+			state.pending_event = PendingEvent.of(row.event_id)
+			state.pending_event.offer(row.choice_id)
+			EventSystem.new(data).apply_choice(row.choice_id, state)
 			assert_eq([state.debate.favours, state.debate.opposes, state.debate.order], [MARSHAL, STEWARD, "EVENT_CHOICE"])
 			return
 	fail_test("no choice of the chapter speaks for the army alone")

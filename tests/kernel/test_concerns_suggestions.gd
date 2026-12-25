@@ -136,8 +136,8 @@ func test_the_bond_is_measured_by_where_the_month_leads() -> void:
 ## The bond's lines are those its reckoning reads (chapter_branches.csv, c0_br_ending).
 func test_the_bonds_lines_are_the_reckonings() -> void:
 	var asked := {}
-	for rule: Dictionary in data.chapter_branches["c0_br_ending"]:
-		for clause: String in String(rule["requires"]).split("&"):
+	for rule: BranchRule in data.chapter_branches["c0_br_ending"]:
+		for clause: String in rule.requires.split("&"):
 			for sign: String in [">", "<"]:
 				if sign in clause and not "=" in clause:
 					asked[clause.get_slice(sign, 0) + ":" + clause.get_slice(sign, 1)] = true

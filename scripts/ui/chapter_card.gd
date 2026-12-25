@@ -12,7 +12,7 @@ const ART_DIR := "res://assets/2D/"
 
 ## What may stand over the card (the pause menu): while one of these shows, the keys are its.
 var above: Array[Control] = []
-var __row: Dictionary = {}
+var __shown: TitleCard
 var __data: DataRepository
 
 
@@ -20,10 +20,10 @@ func _ready() -> void:
 	%Continue.pressed.connect(__go_on)
 
 
-func open(data: DataRepository, row: Dictionary) -> void:
+func open(data: DataRepository, card: TitleCard) -> void:
 	__data = data
-	__row = row
-	%Picture.texture = UiPalette.load_art(ART_DIR + String(row["picture"]))
+	__shown = card
+	%Picture.texture = UiPalette.load_art(ART_DIR + card.picture)
 	__reword()
 	visible = true
 
@@ -38,17 +38,17 @@ func _notification(what: int) -> void:
 
 
 func __reword() -> void:
-	if __row.is_empty():
+	if __shown == null:
 		return
-	%Title.text = Words.data_line(__data, __row, "title")
-	%Line.text = Words.data_line(__data, __row, "line")
+	%Title.text = Words.text(__data, null, __shown.titled())
+	%Line.text = Words.text(__data, null, __shown.told())
 
 
 func __go_on() -> void:
 	if not visible:
 		return
 	close()
-	passed.emit(String(__row["card_id"]))
+	passed.emit(__shown.card_id)
 
 
 ## Space and Enter go on. Esc opens the pause menu over the card; no other key reaches what
