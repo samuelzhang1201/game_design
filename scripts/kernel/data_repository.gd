@@ -272,33 +272,21 @@ var development_tier_effects: Array[TierEffect] = []
 ## data/realm/honour_bound_options.csv: law_code -> [values] a realm at the
 ## `honour_bound` flag may not decree.
 var honour_bound_options: Dictionary = {}
-## The LEDGER's ontology:
-## rows as read, in file order.
-var ledger_lenses: Array = []
-var ledger_types: Array = []
-var ledger_links: Array = []
-var ledger_actions: Array = []
-var ledger_loops: Array = []
-## data/ledger/ledger_clusters.csv, in file order: {cluster, label, colour (a
-## ledger_palette.csv key), at (Vector3, the anchor), lens (the lens chip it
-## answers to)}.
-var ledger_clusters: Array = []
+## The LEDGER (Ledger), each table in its file's order: the lenses, the types of star and of
+## thread, the orders they offer, the loops, the galaxies, and the single stars and threads
+## that are written down.
+var ledger_lenses: Array[LedgerLens] = []
+var ledger_types: Array[LedgerType] = []
+var ledger_links: Array[LedgerLinkType] = []
+var ledger_actions: Array[LedgerOrder] = []
+var ledger_loops: Array[LedgerLoop] = []
+var ledger_clusters: Array[LedgerCluster] = []
+var ledger_static_nodes: Array[LedgerStaticNode] = []
+var ledger_static_links: Array[LedgerStaticLink] = []
 ## key -> Color (data/screens/ledger/ledger_palette.csv).
 var ledger_palette: Dictionary = {}
-## data/ledger/ledger_governance.csv: flow_type -> {seat, skill, base_permille,
-## skill_mid, skill_step_permille, min_permille, max_permille, label, books,
-## ledger_type} (Governance). `books`: whether the flow keeps books
-## an audit can read (LEDGER_AUDIT refuses one without);
-## `ledger_type`: the LEDGER type its instances are drawn as (the flow's own
-## name when empty; the works are drawn on the artisans).
-var ledger_governance: Dictionary = {}
-## data/ledger/ledger_static_nodes.csv:
-## single nodes written down — {node_id, type_id, label, note}; the type's
-## row names the instance list `static`.
-var ledger_static_nodes: Array = []
-## data/ledger/ledger_static_links.csv: single edges written down — {link_id, from,
-## to, flow (-1 when blank), note}; the link type's row names the reader `static`.
-var ledger_static_links: Array = []
+## data/ledger/ledger_governance.csv by flow_type (Governance).
+var ledger_governance: Dictionary[String, GovernedFlow] = {}
 ## data/screens/map3d/courier_art.csv: kind -> its row (size, stride_m); its model and its
 ## painting are GameArt's tables.
 var courier_art: Dictionary = {}

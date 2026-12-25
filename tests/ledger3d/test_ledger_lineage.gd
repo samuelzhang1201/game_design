@@ -10,8 +10,8 @@ var looks := {}
 
 func before_all() -> void:
 	repo = SuiteData.repo()
-	for r: Dictionary in repo.ledger_links:
-		looks[String(r["link_id"])] = String(r["look"])
+	for r in repo.ledger_links:
+		looks[r.link_id] = r.look
 
 
 func _look(l: LedgerLink) -> String:

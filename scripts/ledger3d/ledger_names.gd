@@ -74,8 +74,8 @@ func update_hud() -> void:
 	var members := {}   # cluster -> its stars in view, in their order
 	for id: String in seen:
 		(members.get_or_add(host.cluster_of(id), []) as Array).append(id)
-	for row: Dictionary in host.st.repo.ledger_clusters:
-		var c := String(row["cluster"])
+	for row in host.st.repo.ledger_clusters:
+		var c := row.cluster
 		var n := 0
 		var sum := Vector2.ZERO
 		var left := INF
@@ -92,7 +92,7 @@ func update_hud() -> void:
 		if n == 0:
 			continue
 		var out := (sum / float(n) - middle).normalized()
-		var title := "%s  ·  %d" % [Words.data_line(host.st.repo, row, "label"), n]
+		var title := "%s  ·  %d" % [Words.text(host.st.repo, null, row.named()), n]
 		var place := Vector2((left + right) * 0.5, top - lift - label_px - title_px * 0.5)
 		place += Vector2(out.x, minf(out.y, 0.0)) * title_px
 		var half := title_width(title, title_px) * 0.5
@@ -173,7 +173,8 @@ func may_be_hub(id: String) -> bool:
 ## card and the tooltip keep the full label.
 func drawn_name(id: String) -> String:
 	var label := String(host.st.stars[id].label)
-	var rule := Words.data_line(host.st.repo, Ledger.type_row(host.st.repo, host.st.stars[id].type), "short_name")
+	var type := Ledger.type_row(host.st.repo, host.st.stars[id].type)
+	var rule := Words.text(host.st.repo, null, type.shortened()) if type != null else ""
 	var pattern := rule.get_slice(" -> ", 0)
 	var template := rule.get_slice(" -> ", 1) if rule.contains(" -> ") else "*"
 	var star := pattern.find("*")

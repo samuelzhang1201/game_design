@@ -167,9 +167,9 @@ func set_lens(lens_id: String) -> void:
 
 
 func _cluster_for(lens_id: String) -> String:
-	for c: Dictionary in session.kernel.data.ledger_clusters:
-		if String(c["lens"]) == lens_id:
-			return String(c["cluster"])
+	for c in session.kernel.data.ledger_clusters:
+		if c.lens == lens_id:
+			return c.cluster
 	return "all"
 
 
@@ -268,9 +268,9 @@ static func worded(data: DataRepository, state: GameState, picture: LedgerPictur
 
 func _crumb() -> void:
 	var parts: Array[String] = [Words.say(session.kernel.data, session.kernel.state, "ui.ledger.realm")]
-	for c: Dictionary in session.kernel.data.ledger_clusters:
-		if String(c["cluster"]) == _view.cluster():
-			parts.append(Words.data_line(session.kernel.data, c, "label"))
+	for c in session.kernel.data.ledger_clusters:
+		if c.cluster == _view.cluster():
+			parts.append(Words.text(session.kernel.data, session.kernel.state, c.named()))
 	for code: String in _open_order:
 		parts.append(Words.text(session.kernel.data, session.kernel.state,
 			LedgerResolvers.label_of(session.kernel.data, session.kernel.state, "province:" + code)))
@@ -395,9 +395,9 @@ func _place_search_list() -> void:
 
 ## One flat tab per data/screens/ledger/ledger_lenses.csv row, so a new lens needs no scene edit.
 func _build_lenses() -> void:
-	for row: Dictionary in session.kernel.data.ledger_lenses:
+	for row in session.kernel.data.ledger_lenses:
 		var b := Button.new()
-		var lens_id := String(row["lens"])
+		var lens_id := row.lens
 		b.name = "Lens_" + lens_id
 		b.toggle_mode = true
 		b.button_pressed = lens_id == _lens
@@ -425,8 +425,8 @@ func reword() -> void:
 
 
 func __word_lenses() -> void:
-	for row: Dictionary in session.kernel.data.ledger_lenses:
-		(%Lenses.get_node("Lens_" + String(row["lens"])) as Button).text = Words.data_line(session.kernel.data, row, "label")
+	for row in session.kernel.data.ledger_lenses:
+		(%Lenses.get_node("Lens_" + row.lens) as Button).text = Words.text(session.kernel.data, session.kernel.state, row.named())
 
 
 ## A star's card; empty sky closes it.
@@ -461,14 +461,14 @@ func _on_orders(id: String, at: Vector2) -> void:
 ## closes the LEDGER and shows its subject on the map — only that: its label
 ## says "Show on the map to …", and the player gives the order there (arming the
 ## march aim from here is left for later); any other runs at once.
-func _on_order(node_id: String, row: Dictionary) -> void:
-	if bool(row["needs_map"]):
+func _on_order(node_id: String, order: LedgerOrder) -> void:
+	if order.needs_map:
 		var place := LedgerCards.place_of(session.kernel.data, session.kernel.state, node_id)
 		if place == null:
 			return
 		close()
 		show_requested.emit(place)
 		return
-	var outcome: OrderOutcome = await session.ask(&"try_execute", [ActionRequest.make(String(row["code"]), Ledger.params_of(row, node_id))])
+	var outcome: OrderOutcome = await session.ask(&"try_execute", [ActionRequest.make(order.action_code, order.params_on(node_id))])
 	if not outcome.ok:
-		_show_card(LineCard.new(Words.text(session.kernel.data, session.kernel.state, Ledger.order_text(session.kernel.data, row, node_id)), [Words.text(session.kernel.data, session.kernel.state, outcome.error)]))
+		_show_card(LineCard.new(Words.text(session.kernel.data, session.kernel.state, order.line_on(session.kernel.data, node_id)), [Words.text(session.kernel.data, session.kernel.state, outcome.error)]))

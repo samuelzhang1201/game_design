@@ -14,22 +14,20 @@ static func rest(id: String) -> String:
 ## A link type whose links are written down
 ## (data/ledger/ledger_static_links.csv): the crown's own figure, no Intel
 ## subject.
-static func static_links(row: Dictionary, repo: DataRepository, id: String) -> Array[LedgerLink.Reading]:
+static func static_links(link_id: String, repo: DataRepository, id: String) -> Array[LedgerLink.Reading]:
 	var out: Array[LedgerLink.Reading] = []
-	for l: Dictionary in repo.ledger_static_links:
-		if String(l["link_id"]) != String(row["link_id"]):
-			continue
-		if id == String(l["from"]) or id == String(l["to"]):
-			out.append(LedgerLink.Reading.between(String(l["from"]), String(l["to"]), int(l["flow"]), "count"))
+	for l in repo.ledger_static_links:
+		if l.link_id == link_id and (id == l.from or id == l.to):
+			out.append(LedgerLink.Reading.between(l.from, l.to, l.flow, "count"))
 	return out
 
 
-## The written-down node `id` (data/ledger/ledger_static_nodes.csv), or {}.
-static func static_node(repo: DataRepository, id: String) -> Dictionary:
-	for n: Dictionary in repo.ledger_static_nodes:
-		if String(n["node_id"]) == id:
+## The written-down node `id` (data/ledger/ledger_static_nodes.csv), or null.
+static func static_node(repo: DataRepository, id: String) -> LedgerStaticNode:
+	for n in repo.ledger_static_nodes:
+		if n.node_id == id:
 			return n
-	return {}
+	return null
 
 
 ## A manor's Intel subject, from ONE build per cell per memo — a galaxy asks

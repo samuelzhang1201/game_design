@@ -25,7 +25,7 @@ func before_each() -> void:
 
 func _ties() -> Array:
 	return view.segments().filter(func(seg: Dictionary) -> bool:
-		return String(Ledger.link_row(repo, String(seg["link"]).get_slice("|", 0))["look"]) in ["tie", "kin"])
+		return Ledger.link_row(repo, String(seg["link"]).get_slice("|", 0)).look in ["tie", "kin"])
 
 
 func test_a_court_tie_is_a_thin_cord_by_its_feeling() -> void:

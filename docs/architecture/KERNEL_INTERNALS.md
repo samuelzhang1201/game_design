@@ -48,6 +48,10 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   a `WorkshopRate`. A faction is a `FactionRule` (`repo.factions[id]`) and a stage it can stand
   at a `FactionStage`; what gives it power, what it asks and what it brings before the council
   are lists of `FactionLeverage`, `FactionDemand` and `FactionBeat`.
+  Of the LEDGER, a type of star is a `LedgerType` and a type of thread a `LedgerLinkType`
+  (`Ledger.type_row`, `Ledger.link_row`, null for one the tables do not name), an order they offer
+  a `LedgerOrder`; the rest are `LedgerLens`, `LedgerCluster`, `LedgerLoop`, `LedgerStaticNode` and
+  `LedgerStaticLink`. A flow that a seat of the council runs is a `GovernedFlow`.
 - `data/maps/<id>/` is the map pack: provinces, burgs, kingdoms, manor cells, roads,
   elevation, the starting border. Towns, provinces, kingdoms and arms are objects
   (`repo.burgs[code]` is a `Burg`, `repo.provinces[code]` a `Province`,

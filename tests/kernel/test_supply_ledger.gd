@@ -23,8 +23,8 @@ func _flow() -> void:
 	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
 
 func _run(link_id: String, id: String) -> Array[LedgerLink.Reading]:
-	for row: Dictionary in repo.ledger_links:
-		if String(row["link_id"]) == link_id:
+	for row in repo.ledger_links:
+		if row.link_id == link_id:
 			return LedgerResolvers.run(row, repo, s, id)
 	return []
 
@@ -44,9 +44,9 @@ func test_a_line_is_one_row_projecting_its_month() -> void:
 
 func test_the_link_types_are_the_new_chain() -> void:
 	var live: Array = []
-	for row: Dictionary in repo.ledger_links:
-		if String(row["status"]) == "live":
-			live.append(String(row["link_id"]))
+	for row in repo.ledger_links:
+		if row.status == "live":
+			live.append(row.link_id)
 	for id in ["stocks", "dispatches", "sells_to", "supplies_out"]:
 		assert_true(live.has(id), id)
 	assert_false(live.has("supplies_in"))

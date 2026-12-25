@@ -179,9 +179,9 @@ static func has_instances(name: String) -> bool:
 	return name in INSTANCE_LISTS
 
 
-static func run(row: Dictionary, repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
-	var to_t := String(row["to_type"])
-	match String(row["resolver"]):
+static func run(row: LedgerLinkType, repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
+	var to_t := row.to_type
+	match row.resolver:
 		"works":
 			return LedgerLinks.works(repo, state, id)
 		"part_of":
@@ -211,9 +211,9 @@ static func run(row: Dictionary, repo: DataRepository, state: GameState, id: Str
 		"spies_on":
 			return LedgerLinks.couriers(repo, state, id, true)
 		"describes":
-			return LedgerLinks.describes(state, id, String(row["link_id"]))
+			return LedgerLinks.describes(state, id, row.link_id)
 		"court_relations":
-			return LedgerLinks.relations(state, id, String(row["link_id"]))
+			return LedgerLinks.relations(state, id, row.link_id)
 		"converts_in":
 			return LedgerFlows.workshops(repo, state, id, true)
 		"converts_out":
@@ -243,7 +243,7 @@ static func run(row: Dictionary, repo: DataRepository, state: GameState, id: Str
 		"dues":
 			return LedgerFlows.dues(repo, state, id)
 		"static":
-			return LedgerLinks.static_links(row, repo, id)
+			return LedgerLinks.static_links(row.link_id, repo, id)
 	return []
 
 
@@ -341,9 +341,9 @@ static func instances(name: String, repo: DataRepository, state: GameState, type
 			for r: Dictionary in routes(repo, state):
 				out.append({"id": "trade_route:" + String(r["kingdom"]), "strain": int(r["value"])})
 		"static":
-			for n: Dictionary in repo.ledger_static_nodes:
-				if String(n["type_id"]) == type_id:
-					out.append({"id": String(n["node_id"]), "strain": 0})
+			for n in repo.ledger_static_nodes:
+				if n.type_id == type_id:
+					out.append({"id": n.node_id, "strain": 0})
 	for row: Dictionary in out:
 		row["label"] = label_of(repo, state, String(row["id"]))
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -379,16 +379,14 @@ static func label_of(repo: DataRepository, state: GameState, id: String) -> Vari
 
 static func _label_of_raw(repo: DataRepository, state: GameState, id: String) -> Variant:
 	var written := LedgerLinks.static_node(repo, id)
-	if not written.is_empty():
-		return DataRepository.authored(written, "label")
+	if written != null:
+		return written.label
 	var kind := id.get_slice(":", 0)
 	var rest := LedgerLinks.rest(id)
 	match kind:
 		"type":
-			for r: Dictionary in repo.ledger_types:
-				if String(r["type_id"]) == rest:
-					return DataRepository.authored(r, "label")
-			return ""
+			var type := Ledger.type_row(repo, rest)
+			return type.named() if type != null else ""
 		"manor":
 			return MapManors.label_of(repo, int(rest)) if repo.manors.has(int(rest)) else ""
 		"province":

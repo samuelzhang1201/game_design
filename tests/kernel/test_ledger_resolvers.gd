@@ -12,21 +12,18 @@ func before_each() -> void:
 	assert_not_null(data, DataRepository.last_error)
 	s = SuiteData.campaign(data, 42)
 
-func _row(link_id: String) -> Dictionary:
-	for r: Dictionary in data.ledger_links:
-		if String(r["link_id"]) == link_id:
-			return r
-	return {}
+func _row(link_id: String) -> LedgerLinkType:
+	return Ledger.link_row(data, link_id)
 
 func _home_manor() -> int:
 	var home := MapManors.home_province(data, s)
 	return int(MapManors.manors_of_province(data, home, s)[0])
 
 func test_every_live_link_has_a_reader() -> void:
-	for r: Dictionary in data.ledger_links:
-		if String(r["status"]) != "live":
+	for r in data.ledger_links:
+		if r.status != "live":
 			continue
-		assert_true(LedgerResolvers.has(String(r["resolver"])), String(r["link_id"]))
+		assert_true(LedgerResolvers.has(r.resolver), r.link_id)
 
 func test_the_ration_reader_is_the_ticks_ration() -> void:
 	var people := TickEngine.court_people(data, s)
@@ -191,7 +188,7 @@ func test_the_tax_and_the_dues_add_up_to_the_months_income() -> void:
 func test_a_house_pays_one_link_of_its_own_dues() -> void:
 	var p := RealmEconomy.purses(data, s)
 	var row := _row("pays_dues")
-	assert_false(row.is_empty(), "the link type is written")
+	assert_not_null(row, "the link type is written")
 	for family in p.houses:
 		var got := LedgerResolvers.run(row, data, s, "house:" + family)
 		var paid := p.houses[family].paid
