@@ -302,28 +302,25 @@ func test_a_piece_no_longer_drawn_is_freed() -> void:
 	assert_true(units.has_piece(key), "back again, it is built anew")
 
 
-## A ghost shows the men the crown reckons, not the unit's own number.
-func test_a_ghost_is_as_strong_as_it_was_reckoned() -> void:
-	session.kernel.data.balance["map3d_piece_figures"] = 100.0
+## A ghost is a whole piece whatever the crown reckons him at: his strength is on his card.
+func test_a_ghost_is_a_whole_piece_whatever_it_was_reckoned_at() -> void:
 	var v := _view()
 	v.set_military(true)
 	var foes: Array = session.kernel.state.foes.keys()
 	foes.sort()
 	var foe := String(foes[0])
 	var units := v._units as Map3DLayerUnits
-	for reckoned: Array in [[0, 1], [100, 1], [350, 4]]:  # men (0: nobody knows), figures
+	for reckoned: int in [0, 100, 350]:  # 0: nobody knows
 		session.fixture(func(st: GameState) -> void:
-			Sighting.record(st, "unit:" + foe, Sighting.unit_entry(st, foe, "spy", int(reckoned[0]))))
+			Sighting.record(st, "unit:" + foe, Sighting.unit_entry(st, foe, "spy", reckoned)))
 		units.refresh()
-		assert_eq((units._build.pieces[Sighting.GHOST_CODE + "unit:" + foe] as Map3DPiece).build.figures, int(reckoned[1]))
-	session.kernel.data.balance["map3d_piece_figures"] = 1.0
+		assert_eq((units._build.pieces[Sighting.GHOST_CODE + "unit:" + foe] as Map3DPiece).build.figures, 12, "%d men" % reckoned)
 
 
 ## The drawn set is cut once per change of the state it reads, not per camera
 ## move — but men lost on a stopped clock, with the camera still and the day
-## unchanged, still take a figure off the map, and its other figures stay where they stood.
-func test_men_lost_on_a_stopped_clock_take_a_figure_with_the_camera_still() -> void:
-	session.kernel.data.balance["map3d_piece_figures"] = 100.0
+## unchanged, are seen: a hundred move no figure, the last fit man takes the piece off the map.
+func test_men_lost_on_a_stopped_clock_are_seen_with_the_camera_still() -> void:
 	var v := _view()
 	v.set_military(true)
 	var r := _first_regiment()
@@ -331,15 +328,15 @@ func test_men_lost_on_a_stopped_clock_take_a_figure_with_the_camera_still() -> v
 	_look_at_regiment(v, r, 2500.0)
 	var units := v._units as Map3DLayerUnits
 	units.step(0.0)
-	var was: Array = (units._build.pieces[code] as Map3DPiece).build.slots
-	var size := int(session.kernel.data.bal("battle_group_size"))
-	session.fixture(func(s: GameState) -> void:
-		assert_true(People.move(session.kernel.data, s, code, "fit", "wounded", size, "one_figure").is_ok()))
-	units.step(0.0)
-	var now: Array = (units._build.pieces[code] as Map3DPiece).build.slots
-	assert_eq(now.size(), was.size() - 1, "a figure fewer, no pan needed")
-	assert_eq(now, was.slice(0, now.size()), "the rest keep their places")
-	session.kernel.data.balance["map3d_piece_figures"] = 1.0
+	var was: Map3DPiece = units._build.pieces[code]
+	var lose := func(men: int, why: String) -> void:
+		session.fixture(func(s: GameState) -> void:
+			assert_true(People.move(session.kernel.data, s, code, "fit", "wounded", men, why).is_ok()))
+		units.step(0.0)
+	lose.call(100, "a_hundred")
+	assert_same(units._build.pieces[code], was, "the same figures in the same places")
+	lose.call(ArmySystem.fit_count(session.kernel.data, session.kernel.state, code), "the_rest")
+	assert_false(units.has_piece(code), "nobody fit, nobody drawn, no pan needed")
 
 
 ## A standing piece keeps its facing when the camera moves:

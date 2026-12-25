@@ -42,7 +42,7 @@ static func roster_key(ctx: Map3DContext, game: Map3DGameView) -> Array:
 	return [st, game.per_revision(&"units", func() -> Array: return [st.absolute_day(), StateRecord.revision_of(st.regiments), StateRecord.revision_of(st.foes),
 		st.sightings.hash(), StateRecord.revision_of(st.sightings), st.army_roster.hash(), st.military_rosters.hash(), StateRecord.revision_of(st.military_rosters),
 		st.military_cohorts.hash(), StateRecord.revision_of_list(st.battles), st.province_owner.hash(), st.manor_owner.hash(), st.ai_hosts.hash(), StateRecord.revision_of(st.ai_hosts)]),
-		ctx.repo.bal("battle_group_size"), game.weighed, game.dev] if st != null else [null, game.dev]
+		game.weighed, game.dev] if st != null else [null, game.dev]
 
 
 ## Re-cut the drawn set when the state it reads moved; true when it did.
@@ -72,13 +72,10 @@ func _cut(ctx: Map3DContext, game: Map3DGameView) -> void:
 		if not walk.has_position(code):
 			walk.settle(ctx, cam, game, code, piece)
 	# the GHOSTS (Map3DGameView.ghosts): where the crown last knew a foe, its unit's
-	# piece (a host's: its first column's) as strong as it was reckoned then (one figure when
-	# nobody knew), see-through, standing still
+	# piece (a host's: its first column's), whole whatever it was reckoned at, see-through, standing still
 	for g: Dictionary in game.ghosts():
 		var key := Sighting.GHOST_CODE + String(g["key"])
-		var men := maxi(1, Map3DFormation.figures_of(ctx.repo, int(g["men"])))
-		if pieces.has(key) and pieces[key].build.figures != men:
-			drop(key)
+		var men := Map3DBlock.full(ctx.repo)
 		if not pieces.has(key) and build(ctx, key, Units.row(ctx.repo, Sighting.model_unit(
 				game.state(), String(g["kind"]), String(g["code"])), game.state()), men) != null:
 			Map3DCourierRide.fade((pieces[key] as Map3DPiece).build.node, ghost_alpha)

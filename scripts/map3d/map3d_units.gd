@@ -25,7 +25,7 @@ static func symbol_mode(previous: bool, distance_m: float, enter_m: float, leave
 
 
 ## The world height one battle figure is drawn at (whoever is on the map outside a battle stands
-## `map3d_piece_size` times as high, a piece on a board): `map3d_unit_ref_px` of SCREEN as
+## `map3d_piece_size` times as high): `map3d_unit_ref_px` of SCREEN as
 ## seen from `ref_m` — the opening view's distance — and from there ONE world
 ## height at every zoom, so a piece grows and shrinks with the camera exactly
 ## as the ground and the houses do while near models are shown.

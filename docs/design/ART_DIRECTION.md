@@ -136,13 +136,13 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **A far figure wears a faint rim of sky light.** It parts him from ground as
   dark as himself, grows with distance and is gone up close. It is pale and cool,
   never the selection's amber, and never strong enough to whiten a horse.
-- **An army is a piece on a board.** Outside a battle a unit is one large figure of
-  its arm, its commander one more before it, the king and a courier of the same
-  size: far larger than the houses, like a chessman on a painted board. Its
-  strength is on its card. In a battle the piece breaks up into its men, small and
-  many, and they become the piece again when they leave the field: a beaten unit
-  as soon as it has given up its place and nobody strikes it. A king who rides with
-  it stands behind its rear rank then, as small as its men.
+- **A regiment is always its men.** A unit has the same twelve figures outside a battle
+  as when it enters one, of the same size, whatever its headcount: its strength is on its
+  card. It is never drawn as one figure. Quartered or on the march they stand and walk
+  loosely, without ranks; a battle draws them up in its block, and they fall out of it
+  again when they leave the field: a beaten unit as soon as it has given up its place and
+  nobody strikes it. The commander, the king and a courier are as tall as the men; a king
+  who rides with a unit in a battle stands behind its rear rank.
 - **A piece never stands on a roof.** A unit quartered in a town stands on the open
   ground before its walls, facing out, no piece inside another. The town stays whole
   and visible behind it.

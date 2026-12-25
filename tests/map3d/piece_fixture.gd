@@ -72,7 +72,7 @@ static func group(figure: Map3DPiece, slot := 0) -> Map3DPiece.Group:
 ## A figure's art from the cells a test names, in the table's own words; the others are empty.
 static func art(cells: Dictionary) -> FigureArt:
 	var row := {"piece": "", "stand_deg": "0", "size": "1", "stride_m": "0", "rank_depth": "", "exact_pace": "0", "steps": "",
-		"spacing": "", "chains": "", "phase_map": "", "duel": "", "contact": "", "reach": "", "commander_gallops": "",
+		"spacing": "", "crowd_spacing": "", "chains": "", "phase_map": "", "duel": "", "contact": "", "reach": "", "commander_gallops": "",
 		"pivot": "", "torch": ""}
 	row.merge(cells, true)
 	var line := CsvLine.new("a test's art", PackedStringArray(row.keys()))

@@ -275,6 +275,11 @@ func lead_ahead_m() -> float:
 	return lead_m(_half.y, _repo.bal("map3d_commander_gap"), _scale_m(false))
 
 
+## How far he and his horse reach from his place outside a battle, world metres.
+func reach_m() -> float:
+	return maxf(_half.x, _half.y) * _scale_m(false)
+
+
 ## Whether he is on a ride (or still turning to his facing at its end).
 func riding() -> bool:
 	return _moving

@@ -41,43 +41,45 @@ func test_a_block_fills_from_its_front_and_each_rank_from_its_middle() -> void:
 	assert_eq(Map3DBlock.spot(shape, Map3DBlock.place_of(repo, "", 11)), Vector2(18, -35), "the rightmost file, two ranks behind")
 
 
-## The large figure a unit is outside a battle breaks up where it stands: its men are in their files
-## and ranks from the first frame, and the block walks to its place whole, no man coming nearer another.
-func test_a_piece_breaks_up_into_its_whole_block() -> void:
+## A unit has the same men in a battle as before it: each walks from where he stood to his own
+## place in the block, and nobody comes or goes.
+func test_a_unit_s_own_men_walk_into_its_block() -> void:
 	var repo := SuiteData.open_country(Play.open_on_invasion(SuiteData.repo()))
 	var state := Scenario.contact(repo, 10)
 	var foe := String(state.foes.keys()[0])
 	var layer := _layer(repo, state, Units.at_m(repo, state, foe))
 	var piece := layer.built_piece(foe)
 	assert_false(piece.in_battle())
-	assert_eq(piece.build.figs.size(), 1, "one figure outside a battle")
-	var stood := layer.shown_positions()[foe] as Vector2
+	var stood := PackedVector2Array(piece.build.figs.map(func(fig: Node3D) -> Vector2:
+		return Vector2(fig.global_position.x, fig.global_position.z)))
+	var tall: float = piece.build.height_m * piece.build.node.scale.y
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	layer.refresh()
 	piece = layer.built_piece(foe)
 	assert_true(piece.in_battle())
-	var men := __stood(piece)
-	assert_eq(men.size(), 12)
+	assert_eq(__stood(piece).size(), stood.size(), "as many men as before")
+	var figure := piece.battle.groups[0].figure.build
+	assert_almost_eq(figure.height_m * figure.node.scale.y, tall, tall * repo.bal("map3d_march_stature_spread"), "and as tall, each his own height")
+	var from := Array(stood)
+	for at in __stood(piece):
+		var own := from.filter(func(spot: Vector2) -> bool: return spot.distance_to(at) < 0.1)
+		assert_eq(own.size(), 1, "each starts where one of them stood")
+		from.erase(own[0] if not own.is_empty() else Vector2.INF)
 	var laid := piece.battle.groups.map(func(group: Map3DPiece.Group) -> Vector2:
 		return Map3DBattleGroups.stand_xz(layer.ctx, piece, group))
-	assert_lt(__middle(men.slice(0, 4)).distance_to(stood), 0.1, "the front rank on the spot the piece stood on")
-	assert_gt(__middle(PackedVector2Array(laid)).distance_to(stood), 10.0, "its place in the battle is elsewhere")
 	var frames := 0
 	while piece.battle.easing and frames < 2000:
 		frames += 1
-		var now := __stood(piece)
-		for i in now.size():
-			if (now[i] - now[0]).distance_to(laid[i] - laid[0]) > 0.1:
-				fail_test("man %d is out of his file or rank in frame %d" % [i, frames])
-				return
 		layer.step(DT)
-	assert_between(frames, 2, 1999, "it walked there")
-	assert_lt(__stood(piece)[0].distance_to(laid[0]), 0.1)
+	assert_between(frames, 2, 1999, "they walked there")
+	for i: int in laid.size():
+		assert_lt(__stood(piece)[i].distance_to(laid[i]), 0.1, "man %d is in his place" % i)
 
 
 ## The day's steps take both units one way, so one falls back to its line and turns about first while
 ## the other marches the same way behind it: they step off together, and neither walks into the
-## other's back.
+## other's back. Two units met as near as 2,500 m stood with the edges of their crowds in each other;
+## those men part, and nobody goes back in.
 func test_two_blocks_forming_up_never_pass_through_each_other() -> void:
 	var repo := SuiteData.with_standoff(SuiteData.open_country(Play.open_on_invasion(SuiteData.repo())))
 	for apart_m: int in [2500, 3500, 4900]:  # a day's march brings two units this near when their battle begins
@@ -95,14 +97,19 @@ func test_two_blocks_forming_up_never_pass_through_each_other() -> void:
 				blocks.append(layer.built_piece(code))
 			var what := "%d m apart, %d m to their lines" % [apart_m, aside_m]
 			var frames := 0
+			var apart := not __mixed(blocks[0], blocks[1])
+			assert_true(apart or apart_m == 2500, "%s: their men stand apart as they meet" % what)
 			_hold_state(layer, true)
 			while blocks.any(func(piece: Map3DPiece) -> bool: return piece.battle.easing) and frames < 2000:
 				frames += 1
-				if __mixed(blocks[0], blocks[1]):
+				var mixed := __mixed(blocks[0], blocks[1])
+				apart = apart or not mixed
+				if apart and mixed:
 					fail_test("%s: a man of one block is in the other in frame %d" % [what, frames])
 					break
 				layer.step(DT)
 			assert_between(frames, 2, 1999, "%s: they walked" % what)
+			assert_true(apart, "%s: their blocks stand apart" % what)
 
 
 ## A tactic weighed in the stand-off is seen on the field at once: the men walk into its places, no two
@@ -331,7 +338,7 @@ func _battle(att: Array, def: Array) -> void:
 	assert_true(fight.def in f.battle.def.units, "the battle lists it")
 	var piece := layer.built_piece(fight.def)
 	assert_false(piece.in_battle(), "no block")
-	assert_eq(piece.build.figures, 1, "one large figure")
+	assert_eq(piece.build.figures, 12, "its twelve men")
 	_check(_play(f, layer, 2.0), "flight")
 
 
@@ -356,7 +363,7 @@ func test_a_block_that_loses_men_as_it_closes_keeps_its_commander_clear() -> voi
 
 
 ## A unit that has given up its cell stays in its battle's lists until it is apart. It is drawn as a
-## block while a pursuer strikes it, and as one figure on its road once nobody does.
+## block while a pursuer strikes it, and as its men on their road once nobody does.
 func test_a_unit_on_its_way_out_is_drawn_on_its_road() -> void:
 	var repo := SuiteData.with_standoff(SuiteData.repo())
 	var f := DrawnUp.draw_up(DrawnUp.field(repo, 7, ["infantry", "infantry"], ["infantry", "infantry"], 400))
@@ -384,8 +391,8 @@ func test_a_unit_on_its_way_out_is_drawn_on_its_road() -> void:
 	assert_true(code in f.battle.att.units, "the battle lists it")
 	var piece := layer.built_piece(code)
 	assert_false(piece.in_battle(), "no block")
-	assert_eq(piece.build.figures, 1, "one large figure")
-	assert_not_null(piece.rally, "its men close into it")
+	assert_eq(piece.build.figures, 12, "its twelve men")
+	assert_not_null(piece.rally, "its men walk into it")
 	var road := Vector2(0, 1)
 	for i in 20:
 		layer.step(DT)

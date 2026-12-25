@@ -180,7 +180,7 @@ class InBattle:
 	var easing := false  ## a figure is on its way
 	var marching := false  ## the block walks, not only a man stepping up in it
 	var ends := 0.0  ## when that walk ends, on `clock`: it goes on though every man left has stepped up in it
-	var forming := false  ## its piece has just broken up into it (Map3DBattleGroups.set_off_together)
+	var forming := false  ## its men have just been called into it (Map3DBattleGroups.set_off_together)
 	var facing_deg := 0  ## the saved facing
 	var lay_deg := 0  ## the way the block's front lies (Map3DBattleGroups.sample)
 	var tactic := ""  ## the one its figures stand in (Map3DBlock.place_of); "" the plain block

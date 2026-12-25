@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A unit's piece as a loose crowd, at most map3d_piece_figures
+## A unit's piece as a loose crowd, as many as its block in a battle
 ## (Map3DFormation.crowd), and the WAR ROOM's tin pieces in their tiers'
 ## slots (data/army/army_formations.csv).
 
@@ -13,18 +13,13 @@ func before_all() -> void:
 	repo = SuiteData.repo()
 
 
-func test_a_unit_outside_a_battle_is_one_piece() -> void:
-	for pair: Array in [[0, 0], [1, 1], [1000, 1]]:
-		assert_eq(Map3DFormation.figures_of(repo, int(pair[0])), int(pair[1]))
-
-
-func test_a_figure_shows_a_hundred_men_and_a_remainder_its_own() -> void:
-	assert_eq(int(repo.bal("battle_group_size")), 100)
-	var was: Variant = repo.balance["map3d_piece_figures"]
-	repo.balance["map3d_piece_figures"] = 100.0
-	for pair: Array in [[0, 0], [1, 1], [100, 1], [101, 2], [900, 9], [1000, 10]]:
-		assert_eq(Map3DFormation.figures_of(repo, int(pair[0])), int(pair[1]))
-	repo.balance["map3d_piece_figures"] = was
+## A unit has as many figures outside a battle as when it enters one, whatever its headcount.
+func test_a_unit_has_its_block_s_figures_outside_a_battle() -> void:
+	assert_eq(Map3DBlock.full(repo), 12)
+	assert_eq(Map3DFormation.figures_of(repo, 0), 0, "nobody fit, nobody drawn")
+	for men: int in [1, 100, 450, 1000]:
+		assert_eq(Map3DFormation.figures_of(repo, men), 12, "%d men" % men)
+		assert_eq(Map3DFormation.figures_of(repo, men), Map3DBlock.figures(repo, men, men), "as its battle begins")
 
 
 func test_no_figure_of_a_crowd_stands_in_another_s_room() -> void:
@@ -76,6 +71,21 @@ func test_slots_are_spaced_by_the_figure() -> void:
 	assert_eq(offs, PackedVector2Array([Vector2(0, -3.75), Vector2(-0.625, 0), Vector2(1.25, 3.75)]))
 	# the farthest slot plus one figure's own half: (1.25 + 0.5, 3.75 + 1.5)
 	assert_eq(Map3DFormation.half_extent(offs, Vector2(0.5, 1.5)), Vector2(1.75, 5.25))
+
+
+func test_a_crowds_own_spacing_leaves_the_battles_ranks_alone() -> void:
+	var repo := SuiteData.repo()
+	var art: FigureArt = repo.army_art["archers"]
+	var scene: PackedScene = load(GameArt.path(GameArt.ARMY_MODELS, "archers"))
+	var was := art.crowd_spacing
+	var close := Map3DFormation.piece(repo, scene, art, "x", 12, 1.6)
+	art.crowd_spacing = art.spacing
+	var wide := Map3DFormation.piece(repo, scene, art, "x", 12, 1.6)
+	art.crowd_spacing = was
+	assert_lt(close.build.half_w_m, wide.build.half_w_m, "closer together outside a battle")
+	assert_eq(close.build.pitch, wide.build.pitch, "and the ranks of a battle's block as they were")
+	(close.build.node as Node).free()
+	(wide.build.node as Node).free()
 
 
 func test_rank_depth_spreads_the_ranks_only() -> void:

@@ -1,6 +1,6 @@
 class_name Map3DFormation
 extends RefCounted
-## A unit's piece: one large figure, or a loose CROWD of up to `map3d_piece_figures`
+## A unit's piece outside a battle: a loose CROWD of as many figures as its block has in one
 ## (`figures_of`), each on a spot of its own (`crowd`). The maths is pure and the one
 ## scene-tree function, build(), only instances and places figures. Never reaches for
 ## the session.
@@ -10,20 +10,10 @@ const LOOSE := 0.05  ## the most a figure stands off past its own room, a share 
 const LEVEL := 0.2  ## nearer than this share of its room to abreast of another, or behind him, is level
 
 
-## How many figures show `men` people outside a battle: one per `battle_group_size`, a remainder
-## its own, never more than `map3d_piece_figures`.
+## How many figures show `men` people outside a battle: the full block they enter one with
+## (Map3DBlock.figures), whatever the headcount, so a battle's start adds and takes nobody.
 static func figures_of(repo: DataRepository, men: int) -> int:
-	return mini(counts(men, int(repo.bal("battle_group_size"))).size(), int(repo.bal("map3d_piece_figures")))
-
-
-## The people each figure stands for, `men` in all: `size` each, the last one the remainder.
-static func counts(men: int, size: int) -> Array[int]:
-	var out: Array[int] = []
-	var left := men
-	while left > 0:
-		out.append(mini(size, left))
-		left -= size
-	return out
+	return Map3DBlock.figures(repo, men, men)
 
 
 ## Where the `count` figures of unit `code` stand round its middle, in the model's own metres
@@ -142,7 +132,7 @@ static func piece(repo: DataRepository, scene: PackedScene, art: FigureArt, code
 	var span := Map3DUnits.model_size(one)
 	var ext := Map3DUnits.stand_extent(one)
 	var pitch := Vector2(ext.x, ext.y * art.rank_depth) * 2.0 * gap * art.spacing
-	var offs := crowd(code, figures, pitch)
+	var offs := crowd(code, figures, pitch * art.crowd_spacing / art.spacing)
 	var node := build(scene, offs, one)
 	var anims := anims_of(node)
 	var half := half_extent(offs, ext)

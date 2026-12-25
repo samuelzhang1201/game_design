@@ -45,11 +45,11 @@ func test_no_two_units_stand_in_each_other() -> void:
 func test_a_commander_stands_clear_of_the_town_too() -> void:
 	__town()
 	var inward := func(at: Vector2) -> Vector2: return -at.normalized()
-	__stands.of(__ctx, "a", Vector2(10, 0), 30.0, 80.0, inward)
+	__stands.of(__ctx, "a", Vector2(10, 0), 30.0, 80.0, 12.0, inward)
 	var spots := __stands.__stands["a"].spots
 	assert_eq(spots.size(), 2)
-	for at in spots:
-		assert_gte(maxf(absf(at.x), absf(at.y)), 130.0)
+	assert_gte(maxf(absf(spots[0].x), absf(spots[0].y)), 130.0, "his men by their own room")
+	assert_gte(maxf(absf(spots[1].x), absf(spots[1].y)), 112.0, "he by his")
 
 
 func test_nobody_stands_in_the_shallows() -> void:

@@ -258,7 +258,6 @@ func test_a_unit_starts_as_twelve_figures_whatever_its_headcount() -> void:
 		var piece := Map3DBattleGroups.build(repo, Units.row(repo, code, state), sample)
 		autofree(piece.build.node)
 		assert_eq(piece.build.figures, wants[i])
-	assert_eq(Map3DFormation.counts(10000, 100).size(), 100, "the count is not bound by the most men a unit may hold")
 	# a unit past that most is never made, so no block is drawn larger than its cell
 	var origin: MilitaryCohort = state.military_cohorts[state.military_rosters[code].cohort_ids[0]]
 	var path := MilitaryPopulation.path(origin.source_province, origin.source_population_field)
@@ -608,7 +607,6 @@ func test_physical_groups_keep_informed_attack_chains_and_slot_keys() -> void:
 
 func test_nonbattle_fit_count_and_same_day_recovery_rebuild() -> void:
 	var repo := SuiteData.repo()
-	repo.balance["map3d_piece_figures"] = 100.0
 	var state := SuiteData.campaign(repo, 7)
 	var reg: Unit = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state)[0]
 	var code := String(reg.regiment_code)
@@ -619,7 +617,7 @@ func test_nonbattle_fit_count_and_same_day_recovery_rebuild() -> void:
 	layer.ctx = ctx
 	layer.cam = ctx.cam
 	layer.game = ctx.game
-	var want := [0, 1, 1, 2, 9, 10]
+	var want := [0, 12, 12, 12, 12, 12]
 	var ns := [0, 1, 100, 101, 900, 1000]
 	for i: int in ns.size():
 		Personnel.replace(repo, state, code, ns[i])
@@ -630,7 +628,7 @@ func test_nonbattle_fit_count_and_same_day_recovery_rebuild() -> void:
 	var key: Array = Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game).duplicate(true)
 	Personnel.move(repo, state, code, "wounded", "fit", 100)
 	assert_ne(Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game), key, "same-day fit changes invalidate ordinary formations")
-	assert_eq(int(layer._build.piece_of(layer.ctx, layer.ctx.game, code).build.figures), 10)
+	assert_eq(int(layer._build.piece_of(layer.ctx, layer.ctx.game, code).build.figures), 12)
 
 
 func test_zero_fit_has_no_model_hit_box_and_fleet_keeps_counter_path() -> void:

@@ -25,7 +25,6 @@ func _span(points: Array) -> float:
 
 func test_entering_a_battle_keeps_the_figures_spacing() -> void:
 	var repo := SuiteData.open_country(SuiteData.repo())
-	repo.balance["map3d_piece_figures"] = 100.0
 	repo.balance["map3d_piece_size"] = 1.0
 	var state := preload("res://tests/fixtures/battle_scenario.gd").contact(repo, 10)
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})

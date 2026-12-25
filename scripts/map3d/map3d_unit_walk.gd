@@ -205,7 +205,8 @@ func _stand(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: 
 		var yaw := Map3DUnits.facing_yaw(heading, piece.build.stand_deg)
 		return Vector2(-sin(yaw), -cos(yaw))
 	return _stands.of(ctx, code, here, piece.build.half_w_m * k,
-		piece.build.extent.y * k + rider.lead_ahead_m() if rider != null else 0.0, ahead)
+		piece.build.extent.y * k + rider.lead_ahead_m() if rider != null else 0.0,
+		rider.reach_m() if rider != null else 0.0, ahead)
 
 
 ## Stand a marching piece where it is SHOWN, at the camera's scale, facing its

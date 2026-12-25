@@ -149,6 +149,9 @@ pieces abreast at four phases of each clip, the infantry beside the STANDBY row,
   (`data/army/army_clearance.csv`, the widest the camp lattice holds; 2026-12-02), 0.8 m clear standing
   and firing, but on the MARCH the muzzle behind is at the gunner's heels (0.06 m at stature 1 with every figure on its
   slot; a taller figure, or the lag spring's trail of up to 0.18 m, overlaps it).
+- `crowd_spacing` 0.52: outside a battle a gun's room is 2.25 m across and 2.81 m back, the most with which twelve stay
+  inside the clearance radius and one gun's length (`test_map3d_unit_clearance.gd`). Standing, nobody meets another; on the
+  MARCH a muzzle straight behind a gunner reaches past his heels.
 - `chains` ATTACK:ATTACK;ATTACK_2;ATTACK_3 (`Map3DClipChain`): each gunner plays the shot clips by turns with a
   GARRISON pause between. `duel` HIT:HIT|DEATH:DEATH: an arrow that lands plays HIT (`Map3DVolleys`), a lost
   crew plays DEATH and its gun fades with it. No `contact`: without HIT's share the guns are never gathered into the
