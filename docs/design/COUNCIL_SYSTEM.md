@@ -72,7 +72,7 @@ An answer that is already the law, or that the crown cannot give or pay for, is 
 
 ## Filling a seat
 
-A minister who leaves the court or dies leaves an empty seat, and what it costs the crown (`vacancy_penalty`) lasts until somebody sits there. `RECRUIT_COURTIER` (`seat`, `candidate`; `CouncilSeats`) fills it. Who can be asked to which seat are the rows of `data/council/candidates.csv`: people the court already has, each with the first month they can be asked, a condition (`requires`), what they ask for, and the minister who puts them forward.
+A minister who leaves the court or dies leaves an empty seat, and what it costs the crown (without a Chancellor, `chancellor_vacancy_penalty` of its administrative capacity) lasts until somebody sits there. `RECRUIT_COURTIER` (`seat`, `candidate`; `CouncilSeats`) fills it. Who can be asked to which seat are the rows of `data/council/candidates.csv`: people the court already has, each with the first month they can be asked, a condition (`requires`), what they ask for, and the minister who puts them forward.
 
 | Candidate for Chancellor | Asks for | Put forward by | Cannot be asked |
 |---|---:|---|---|

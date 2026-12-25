@@ -122,7 +122,21 @@ func test_the_council_raises_the_empty_chair() -> void:
 	assert_eq(ConcernScanner.scan(state, data), [])
 
 
-## Who sits in the chair speaks for it, is found at the table, and ends what its emptiness cost.
+## The council speaks of the chair at each month's end until it is taken, and what its emptiness
+## cost the crown ends with it.
+func test_a_month_with_the_chair_empty_and_one_with_it_taken() -> void:
+	var kept := state.copy()
+	var spoken := func(report: TickReport) -> bool: return report.concerns.any(
+		func(c: Dictionary) -> bool: return c["metric"] == ConcernScanner.EMPTY_SEATS)
+	assert_true(spoken.call(TickEngine.new(data).advance(state)), "empty")
+	assert_eq(ActionSystem.new(data).execute(__ask(QUEEN), kept).ok, true)
+	assert_false(spoken.call(TickEngine.new(data).advance(kept)), "taken")
+	var skill := float((kept.characters[QUEEN] as Character).skills["sk_admin"]) * data.seats[SEAT].capacity_per_skill
+	assert_almost_eq(float(kept.metrics["admin_capacity"]) - float(state.metrics["admin_capacity"]),
+		data.bal("chancellor_vacancy_penalty") + skill, 0.001)
+
+
+## Who sits in the chair speaks for it and is found at the table.
 func test_the_new_one_speaks_from_the_chair() -> void:
 	assert_ne(ConcernScanner.speaker(state, data, SEAT), SEAT)
 	__fill(TESSA)
