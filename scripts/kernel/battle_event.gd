@@ -8,7 +8,7 @@ const KIND := "battle_event"
 
 const ALWAYS: Array[String] = ["token", "battle_id", "day", "event_id", "selected", "received_day"]
 const SOMETIMES: Array[String] = ["kind", "of_round", "draw", "unit", "side", "food_source",
-	"evidence", "phase", "known_context", "authority", "commander_id", "choices", "reason", "receipt"]
+	"phase", "known_context", "authority", "commander_id", "choices", "reason", "receipt"]
 
 var token := ""
 var kind := ""              ## KIND, as a waiting decision names it
@@ -22,7 +22,6 @@ var draw := -1              ## the draw that picked it
 var unit := ""              ## whom it is about, on `side`
 var side := ""
 var food_source := ""       ## the abandoned supplies it speaks of
-var evidence: Trigger = null
 var phase := ""
 var known_context: Known = null
 var authority := ""         ## "king" or "commander"
@@ -30,22 +29,6 @@ var commander_id := ""      ## the unit's commander, "" for none
 var choices: Array[String] = []   ## those that could be taken when it came
 var reason: Variant = ""    ## why the choice was taken, a message
 var receipt: Receipt = null ## what the choice did
-
-
-## What the event came from: a unit, its side and, for food, the supplies.
-class Trigger:
-	extends StateRecord
-	const ALWAYS: Array[String] = ["unit", "side"]
-	const SOMETIMES: Array[String] = ["food_source"]
-	var unit := ""
-	var side := ""
-	var food_source := ""
-
-	func _always() -> Array[String]:
-		return ALWAYS
-
-	func _sometimes() -> Array[String]:
-		return SOMETIMES
 
 
 ## What was known when it came: the unit's morale and the crown's sight of the enemy.
@@ -108,8 +91,6 @@ func _sometimes() -> Array[String]:
 
 func _new_part(field: String) -> StateRecord:
 	match field:
-		"evidence":
-			return Trigger.new()
 		"known_context":
 			return Known.new()
 		"receipt":
@@ -130,6 +111,13 @@ func read(d: Dictionary) -> void:
 	if row.has("round"):
 		row["of_round"] = row["round"]
 		row.erase("round")
+	# A save may say under `evidence` whom the event is about, beside or instead of its own keys.
+	var told: Variant = row.get("evidence")
+	if told is Dictionary:
+		for key: String in ["unit", "side", "food_source"]:
+			if not row.has(key) and (told as Dictionary).has(key):
+				row[key] = told[key]
+	row.erase("evidence")
 	super(row)
 
 

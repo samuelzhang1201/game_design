@@ -16,6 +16,13 @@ class Reply:
 	var receipt: BattleEvent.Receipt = null
 
 
+## What an event would come from: a unit, its side and, for food, the supplies.
+class Trigger:
+	var unit := ""
+	var side := ""
+	var food_source := ""
+
+
 
 static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Offer:
 	var event := _offer_record(repo, state, battle_id)
@@ -75,9 +82,9 @@ static func _offer_record(repo: DataRepository, state: GameState, battle_id: int
 				cooling = true
 		if cooling:
 			continue
-		var evidence := _trigger(repo, state, battle, row)
-		if evidence != null:
-			candidates.append({"row": row, "evidence": evidence})
+		var trigger := _trigger(repo, state, battle, row)
+		if trigger != null:
+			candidates.append({"row": row, "trigger": trigger})
 	if candidates.is_empty():
 		return null
 	# One shared-stream draw picks both occurrence and weighted event.
@@ -94,11 +101,10 @@ static func _offer_record(repo: DataRepository, state: GameState, battle_id: int
 		if draw < cursor + band:
 			if draw - cursor >= int(row.weight) * int(row.chance_permille):
 				return null
-			var evidence: BattleEvent.Trigger = candidate.evidence
-			record.unit = evidence.unit
-			record.side = evidence.side
-			record.food_source = evidence.food_source
-			record.evidence = evidence
+			var trigger: Trigger = candidate.trigger
+			record.unit = trigger.unit
+			record.side = trigger.side
+			record.food_source = trigger.food_source
 			record.event_id = row.event_id
 			record.phase = row.phase
 			check.event_id = row.event_id
@@ -292,7 +298,7 @@ static func factors(state: GameState, battle: Battle, unit: String) -> Array[Dic
 	return out
 
 
-static func _trigger(repo: DataRepository, state: GameState, battle: Battle, row: Dictionary) -> BattleEvent.Trigger:
+static func _trigger(repo: DataRepository, state: GameState, battle: Battle, row: Dictionary) -> Trigger:
 	for side: String in BattleSystem.SIDES:
 		var codes: Array = battle.side(side).codes()
 		codes.sort()
@@ -318,7 +324,7 @@ static func _trigger(repo: DataRepository, state: GameState, battle: Battle, row
 					# The siege's engineering owns the real trigger; a field battle never invents one.
 					matches = false
 			if matches:
-				var out := BattleEvent.Trigger.new()
+				var out := Trigger.new()
 				out.unit = code
 				out.side = side
 				if row.trigger == "supplies":
