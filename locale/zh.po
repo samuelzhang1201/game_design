@@ -1783,6 +1783,9 @@ msgstr "{province}已被搜刮一空，任何军队都无法在此取食。"
 msgid "council.faction.half_brother.label"
 msgstr "公爵党"
 
+msgid "council.faction_leverage.half_brother.flag_aymer_held.label"
+msgstr "公爵的儿子在你手里"
+
 msgid "council.faction_leverage.half_brother.flag_c0_warden_crown.label"
 msgstr "你从公爵手中收走了 Louthton 的钥匙"
 
@@ -1794,6 +1797,9 @@ msgstr "公爵掌着 Louthton 的钥匙"
 
 msgid "council.faction_leverage.half_brother.flag_obstruction_bought.label"
 msgstr "领主们有了怕丢的职位"
+
+msgid "council.faction_leverage.half_brother.flag_offer_exposed.label"
+msgstr "公爵许给公主的事，国王已经知道"
 
 msgid "council.faction_leverage.half_brother.flag_petition_granted.label"
 msgstr "领主们已得到所求"
@@ -2539,11 +2545,59 @@ msgstr "你去了，披着一件厚斗篷，早饭时你说，文书的事你知
 msgid "council.template.event_c0_32q_strike.any.0.text"
 msgstr "三个晚上就办完了，没有人受伤，只有 Harrow 的一个管家被狗绊了一跤。Corina 夫人穿着她第二好的那件长裙接见你的军官，好让他们明白自己是什么分量。第四天晚上，你兄长坐下来吃饭，桌上摆了十一副餐具。每一道菜他都吃了，一个客人也没有来。"
 
+msgid "council.template.event_c0_33_ask.any.0.text"
+msgstr "从前没有人这样问过他，他得想一想。要是你不介意，他想留下来，他说。他想要一间没有第二扇门的屋子。不到一个星期，你的信件就被他理得井井有条，从来没有这么整齐过；他进门的时候，也一次都没有回头看过。"
+
+msgid "council.template.event_c0_33_ask_chair.any.0.text"
+msgstr "从前没有人这样问过他，他得想一想。然后他说，他想让父亲的椅子摆回去。椅子撤走的那天他在场，他说，从那以后他每天都在想这件事。只要摆回去，他愿意留在你说的任何地方。晚饭之前，椅子抬进来了。好几个人绕着它走了一圈，才有人肯开口提起它。"
+
+msgid "council.template.event_c0_33_hold.any.0.text"
+msgstr "信是你亲笔写的。Aymer 分到了烟囱最好的那间屋子，还有一个会下棋的卫兵。你兄长当天就回了信，也是亲笔。他感谢你照看他的儿子，又问那孩子穿得够不够暖。你收到过他许多信，这是最短的一封。Nora 对这件事一句话也没有说。只是从此以后，你请她坐，她不再坐了。"
+
+msgid "council.template.event_c0_33_home.any.0.text"
+msgstr "你告诉他，他可以走了。他向你鞠了一躬，问有没有回话。没有。Nora 陪他一直走到城门口，站在那里，直到看不见他。她回来以后说，他十岁的时候，箭射得一塌糊涂。你兄长还没坐下来吃晚饭，就有人告诉了他，那个提议是什么下场。"
+
+msgid "council.template.event_c0_33d_ask.any.0.text"
+msgstr "从前没有人这样问过他，他得想一想。要是你不介意，他想留下来，他说。他想要一间没有第二扇门的屋子。不到一个星期，你的信件就被他理得井井有条，从来没有这么整齐过；他进门的时候，也一次都没有回头看过。"
+
+msgid "council.template.event_c0_33d_ask_chair.any.0.text"
+msgstr "从前没有人这样问过他，他得想一想。然后他说，他想让父亲的椅子摆回去。椅子撤走的那天他在场，他说，从那以后他每天都在想这件事。只要摆回去，他愿意留在你说的任何地方。晚饭之前，椅子抬进来了。好几个人绕着它走了一圈，才有人肯开口提起它。"
+
+msgid "council.template.event_c0_33d_hold.any.0.text"
+msgstr "信是你亲笔写的。Aymer 分到了烟囱最好的那间屋子，还有一个会下棋的卫兵。你兄长当天就回了信，也是亲笔。他感谢你照看他的儿子，又问那孩子穿得够不够暖。你收到过他许多信，这是最短的一封。Nora 对这件事一句话也没有说。只是从此以后，你请她坐，她不再坐了。"
+
+msgid "council.template.event_c0_33d_home.any.0.text"
+msgstr "你告诉他，他可以走了。他向你鞠了一躬，问有没有回话。没有。Nora 陪他一直走到城门口，站在那里，直到看不见他。她回来以后说，他十岁的时候，箭射得一塌糊涂。你兄长还没坐下来吃晚饭，就有人告诉了他，那个提议是什么下场。"
+
+msgid "council.template.event_c0_33n_ask.any.0.text"
+msgstr "从前没有人这样问过他，他得想一想。要是你不介意，他想留下来，他说。他想要一间没有第二扇门的屋子。不到一个星期，你的信件就被他理得井井有条，从来没有这么整齐过；他进门的时候，也一次都没有回头看过。"
+
+msgid "council.template.event_c0_33n_ask_chair.any.0.text"
+msgstr "从前没有人这样问过他，他得想一想。然后他说，他想让父亲的椅子摆回去。椅子撤走的那天他在场，他说，从那以后他每天都在想这件事。只要摆回去，他愿意留在你说的任何地方。晚饭之前，椅子抬进来了。好几个人绕着它走了一圈，才有人肯开口提起它。"
+
+msgid "council.template.event_c0_33n_hold.any.0.text"
+msgstr "信是你亲笔写的。Aymer 分到了烟囱最好的那间屋子，还有一个会下棋的卫兵。你兄长当天就回了信，也是亲笔。他感谢你照看他的儿子，又问那孩子穿得够不够暖。你收到过他许多信，这是最短的一封。"
+
+msgid "council.template.event_c0_33n_home.any.0.text"
+msgstr "你告诉他，他可以走了。他向你鞠了一躬，问那封信有没有回话。你想了很久。没有；或者说，没有一句是他带得走的。他从她离开的那道城门出去了。总该有人把那把剑收起来。到了晚上它还在桌上，谁也不愿意来问你该放到哪里。"
+
+msgid "council.template.event_c0_33s_ask.any.0.text"
+msgstr "从前没有人这样问过他，他得想一想。要是你不介意，他想留下来，他说。他想要一间没有第二扇门的屋子。不到一个星期，你的信件就被他理得井井有条，从来没有这么整齐过；他进门的时候，也一次都没有回头看过。"
+
+msgid "council.template.event_c0_33s_ask_chair.any.0.text"
+msgstr "从前没有人这样问过他，他得想一想。然后他说，他想让父亲的椅子摆回去。椅子撤走的那天他在场，他说，从那以后他每天都在想这件事。只要摆回去，他愿意留在你说的任何地方。晚饭之前，椅子抬进来了。好几个人绕着它走了一圈，才有人肯开口提起它。"
+
+msgid "council.template.event_c0_33s_hold.any.0.text"
+msgstr "信是你亲笔写的。Aymer 分到了烟囱最好的那间屋子，还有一个会下棋的卫兵。你兄长当天就回了信，也是亲笔。他感谢你照看他的儿子，又问那孩子穿得够不够暖。你收到过他许多信，这是最短的一封。Nora 对这件事一句话也没有说。只是从此以后，你请她坐，她不再坐了。"
+
+msgid "council.template.event_c0_33s_home.any.0.text"
+msgstr "你告诉他，他可以走了。他向你鞠了一躬，问有没有回话。没有。Nora 陪他一直走到城门口，站在那里，直到看不见他。她回来以后说，他十岁的时候，箭射得一塌糊涂。你兄长还没坐下来吃晚饭，就有人告诉了他，那个提议是什么下场。"
+
 msgid "council.template.event_c0_36_council.any.0.text"
 msgstr "第二天早上，他站着又说了一遍。满屋子的人本来是来听燕麦价钱的，他说得相当好。Corina 夫人在手套里找什么东西。Edgar 勋爵问，这是不是说他可以回家了。散了以后，你兄长在你的椅子旁边停下来，说还是对着蜡烛容易些。"
 
 msgid "council.template.event_c0_36_finish.any.0.text"
-msgstr "你把蜡烛往旁边挪了挪，好看得见他。后来你们谁也没有说多少话。快到半夜，他想起你们从前一起养过的一条狗，想起它对一位主教做过什么，笑得只好扶住桌子。下一个星期四，他家的饭桌上除了他儿子，没有别人。"
+msgstr "你把蜡烛往旁边挪了挪，好看得见他。后来你们谁也没有说多少话。快到半夜，他想起你们从前一起养过的一条狗，想起它对一位主教做过什么，笑得只好扶住桌子。下一个星期四，他家的饭桌上除了他自己，没有别人。"
 
 msgid "council.template.event_c0_36_refuse.any.0.text"
 msgstr "他点点头，好像你只是告诉了他现在几点钟。蜡烛他留下了，他说楼梯上有灯，而你坐在这里，总得有点亮。他很轻地带上了门。他这辈子从没有轻轻关过一扇门。你听着他下楼，听得比你原本打算的要久。"
@@ -2552,7 +2606,7 @@ msgid "council.template.event_c0_36k_council.any.0.text"
 msgstr "第二天早上，他站着又说了一遍，连那把刀也说了。满屋子的人本来是来听燕麦价钱的。没有人问他是怎么知道的，他就自己说了出来。Corina 夫人在手套里找什么东西。Edgar 勋爵问，这是不是说他可以回家了。散了以后，你兄长在你的椅子旁边停下来，说还是对着蜡烛容易些。"
 
 msgid "council.template.event_c0_36k_finish.any.0.text"
-msgstr "你把蜡烛往旁边挪了挪，桌上有地方。他问，要是那个星期他就来找你，你会不会信他。你想了想，对他说了实话：不会。他听了，倒像是得了些安慰。他下楼时已经过了半夜，手套忘在了桌上。下一个星期四，他家的饭桌上除了他儿子，没有别人。"
+msgstr "你把蜡烛往旁边挪了挪，桌上有地方。他问，要是那个星期他就来找你，你会不会信他。你想了想，对他说了实话：不会。他听了，倒像是得了些安慰。他下楼时已经过了半夜，手套忘在了桌上。下一个星期四，他家的饭桌上除了他自己，没有别人。"
 
 msgid "council.template.event_c0_36k_refuse.any.0.text"
 msgstr "他点点头，好像早就知道说出来要付什么代价。蜡烛他留下了，他说楼梯上有灯，而你坐在这里，总得有点亮。他很轻地带上了门。他这辈子从没有轻轻关过一扇门。你听着他下楼，听得比你原本打算的要久。"
@@ -5184,6 +5238,9 @@ msgstr "河谷看见王室惩处了自己的亲人"
 msgid "data.chapter_choice.c0_13.on.effects.4"
 msgstr "在议会面前被罢免"
 
+msgid "data.chapter_choice.c0_13.on.effects.5"
+msgstr "他看见父亲当着议会倒了下来"
+
 msgid "data.chapter_choice.c0_13.on.label"
 msgstr "统治仍在继续"
 
@@ -5195,6 +5252,9 @@ msgstr "河谷看见王室惩处了自己的亲人"
 
 msgid "data.chapter_choice.c0_13k.on.effects.4"
 msgstr "在议会面前失去了座椅"
+
+msgid "data.chapter_choice.c0_13k.on.effects.5"
+msgstr "他看见父亲当着议会倒了下来"
 
 msgid "data.chapter_choice.c0_13k.on.label"
 msgstr "统治仍在继续"
@@ -7038,6 +7098,9 @@ msgstr "公爵坐到了国王身边，正如她一向所说"
 msgid "data.chapter_choice.c0_32.concede.effects.5"
 msgstr "如今有人喊一声国王，会有两个人答应"
 
+msgid "data.chapter_choice.c0_32.concede.effects.6"
+msgstr "再没有人要她站在父亲的对面"
+
 msgid "data.chapter_choice.c0_32.concede.label"
 msgstr "分他一半权柄，把文书烧了"
 
@@ -7161,6 +7224,9 @@ msgstr "公爵坐到了国王身边，正如她一向所说"
 msgid "data.chapter_choice.c0_32c.concede.effects.5"
 msgstr "如今有人喊一声国王，会有两个人答应"
 
+msgid "data.chapter_choice.c0_32c.concede.effects.6"
+msgstr "再没有人要她站在父亲的对面"
+
 msgid "data.chapter_choice.c0_32c.concede.label"
 msgstr "分他一半权柄，把文书烧了"
 
@@ -7242,6 +7308,9 @@ msgstr "公爵坐到了国王身边，正如她一向所说"
 msgid "data.chapter_choice.c0_32q.concede.effects.5"
 msgstr "如今有人喊一声国王，会有两个人答应"
 
+msgid "data.chapter_choice.c0_32q.concede.effects.6"
+msgstr "再没有人要她站在父亲的对面"
+
 msgid "data.chapter_choice.c0_32q.concede.label"
 msgstr "分他一半权柄，把文书烧了"
 
@@ -7289,6 +7358,312 @@ msgstr "夜里闯进两家宅邸，却没有宣读罪名"
 
 msgid "data.chapter_choice.c0_32q.strike.label"
 msgstr "先拿下 Ashvale 和 Harrow，留他一个人坐在桌边"
+
+msgid "data.chapter_choice.c0_33.ask.effects.2"
+msgstr "总算有人问了她堂弟一声"
+
+msgid "data.chapter_choice.c0_33.ask.effects.3"
+msgstr "给公爵的儿子另立一份家用"
+
+msgid "data.chapter_choice.c0_33.ask.effects.4"
+msgstr "那个提议直接送到了国王面前"
+
+msgid "data.chapter_choice.c0_33.ask.effects.5"
+msgstr "从前没有人问过他"
+
+msgid "data.chapter_choice.c0_33.ask.effects.6"
+msgstr "他自己的儿子留在了国王的桌边"
+
+msgid "data.chapter_choice.c0_33.ask.label"
+msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.2"
+msgstr "总算有人问了她堂弟一声"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.3"
+msgstr "给公爵的儿子另立一份家用"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.4"
+msgstr "那个提议直接送到了国王面前"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.5"
+msgstr "他父亲的椅子摆回去了"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.6"
+msgstr "因为儿子的缘故，他的椅子摆回去了"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.7"
+msgstr "当着议会撤走的椅子，又一声不响地摆了回去"
+
+msgid "data.chapter_choice.c0_33.ask_chair.label"
+msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33.hold.effects.2"
+msgstr "她对堂弟说过的话没有算数"
+
+msgid "data.chapter_choice.c0_33.hold.effects.3"
+msgstr "儿子被扣在国王的宫里"
+
+msgid "data.chapter_choice.c0_33.hold.effects.4"
+msgstr "因为父亲的缘故被扣下"
+
+msgid "data.chapter_choice.c0_33.hold.effects.5"
+msgstr "公爵的儿子在国王手里"
+
+msgid "data.chapter_choice.c0_33.hold.effects.6"
+msgstr "为父亲做的事扣下一个孩子"
+
+msgid "data.chapter_choice.c0_33.hold.label"
+msgstr "他留在这里，我来给他父亲写信"
+
+msgid "data.chapter_choice.c0_33.home.effects.2"
+msgstr "她对堂弟说过的话算数了"
+
+msgid "data.chapter_choice.c0_33.home.effects.3"
+msgstr "儿子平安送回了他身边"
+
+msgid "data.chapter_choice.c0_33.home.effects.4"
+msgstr "他没有料到会放他走"
+
+msgid "data.chapter_choice.c0_33.home.effects.5"
+msgstr "那个提议直接送到了国王面前"
+
+msgid "data.chapter_choice.c0_33.home.label"
+msgstr "让他回到他父亲那里去"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.2"
+msgstr "总算有人问了她堂弟一声"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.3"
+msgstr "给公爵的儿子另立一份家用"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.4"
+msgstr "那个提议直接送到了国王面前"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.5"
+msgstr "从前没有人问过他"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.6"
+msgstr "他自己的儿子留在了国王的桌边"
+
+msgid "data.chapter_choice.c0_33d.ask.label"
+msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.2"
+msgstr "总算有人问了她堂弟一声"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.3"
+msgstr "给公爵的儿子另立一份家用"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.4"
+msgstr "那个提议直接送到了国王面前"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.5"
+msgstr "他父亲的椅子摆回去了"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.6"
+msgstr "因为儿子的缘故，他的椅子摆回去了"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.7"
+msgstr "当着议会撤走的椅子，又一声不响地摆了回去"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.label"
+msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.2"
+msgstr "她对堂弟说过的话没有算数"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.3"
+msgstr "儿子被扣在国王的宫里"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.4"
+msgstr "因为父亲的缘故被扣下"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.5"
+msgstr "公爵的儿子在国王手里"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.6"
+msgstr "为父亲做的事扣下一个孩子"
+
+msgid "data.chapter_choice.c0_33d.hold.label"
+msgstr "他留在这里，我来给他父亲写信"
+
+msgid "data.chapter_choice.c0_33d.home.effects.2"
+msgstr "她对堂弟说过的话算数了"
+
+msgid "data.chapter_choice.c0_33d.home.effects.3"
+msgstr "儿子平安送回了他身边"
+
+msgid "data.chapter_choice.c0_33d.home.effects.4"
+msgstr "他没有料到会放他走"
+
+msgid "data.chapter_choice.c0_33d.home.effects.5"
+msgstr "那个提议直接送到了国王面前"
+
+msgid "data.chapter_choice.c0_33d.home.label"
+msgstr "让他回到他父亲那里去"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.2"
+msgstr "她父亲知道，却让她一直等着"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.3"
+msgstr "父亲没有告诉她的事，伯父告诉了她"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.4"
+msgstr "她留下了剑，骑马投奔公爵去了"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.6"
+msgstr "给公爵的儿子另立一份家用"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.7"
+msgstr "从前没有人问过他"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.8"
+msgstr "他自己的儿子留在了国王的桌边"
+
+msgid "data.chapter_choice.c0_33n.ask.label"
+msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.2"
+msgstr "她父亲知道，却让她一直等着"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.3"
+msgstr "父亲没有告诉她的事，伯父告诉了她"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.4"
+msgstr "她留下了剑，骑马投奔公爵去了"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.6"
+msgstr "给公爵的儿子另立一份家用"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.7"
+msgstr "他父亲的椅子摆回去了"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.8"
+msgstr "因为儿子的缘故，他的椅子摆回去了"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.9"
+msgstr "当着议会撤走的椅子，又一声不响地摆了回去"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.label"
+msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.2"
+msgstr "她父亲知道，却让她一直等着"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.3"
+msgstr "父亲没有告诉她的事，伯父告诉了她"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.4"
+msgstr "她留下了剑，骑马投奔公爵去了"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.6"
+msgstr "儿子被扣在国王的宫里"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.7"
+msgstr "因为父亲的缘故被扣下"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.8"
+msgstr "公爵的儿子在国王手里"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.9"
+msgstr "为父亲做的事扣下一个孩子"
+
+msgid "data.chapter_choice.c0_33n.hold.label"
+msgstr "他留在这里，我来给他父亲写信"
+
+msgid "data.chapter_choice.c0_33n.home.effects.2"
+msgstr "她父亲知道，却让她一直等着"
+
+msgid "data.chapter_choice.c0_33n.home.effects.3"
+msgstr "父亲没有告诉她的事，伯父告诉了她"
+
+msgid "data.chapter_choice.c0_33n.home.effects.4"
+msgstr "她留下了剑，骑马投奔公爵去了"
+
+msgid "data.chapter_choice.c0_33n.home.effects.6"
+msgstr "儿子平安送回了他身边"
+
+msgid "data.chapter_choice.c0_33n.home.effects.7"
+msgstr "他没有料到会放他走"
+
+msgid "data.chapter_choice.c0_33n.home.effects.8"
+msgstr "公爵的信使被放了回去，好像什么事也没有发生"
+
+msgid "data.chapter_choice.c0_33n.home.label"
+msgstr "让他回到他父亲那里去"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.2"
+msgstr "总算有人问了她堂弟一声"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.3"
+msgstr "给公爵的儿子另立一份家用"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.4"
+msgstr "那个提议直接送到了国王面前"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.5"
+msgstr "从前没有人问过他"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.6"
+msgstr "他自己的儿子留在了国王的桌边"
+
+msgid "data.chapter_choice.c0_33s.ask.label"
+msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.2"
+msgstr "总算有人问了她堂弟一声"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.3"
+msgstr "给公爵的儿子另立一份家用"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.4"
+msgstr "那个提议直接送到了国王面前"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.5"
+msgstr "他父亲的椅子摆回去了"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.6"
+msgstr "因为儿子的缘故，他的椅子摆回去了"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.7"
+msgstr "当着议会撤走的椅子，又一声不响地摆了回去"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.label"
+msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.2"
+msgstr "她对堂弟说过的话没有算数"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.3"
+msgstr "儿子被扣在国王的宫里"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.4"
+msgstr "因为父亲的缘故被扣下"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.5"
+msgstr "公爵的儿子在国王手里"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.6"
+msgstr "为父亲做的事扣下一个孩子"
+
+msgid "data.chapter_choice.c0_33s.hold.label"
+msgstr "他留在这里，我来给他父亲写信"
+
+msgid "data.chapter_choice.c0_33s.home.effects.2"
+msgstr "她对堂弟说过的话算数了"
+
+msgid "data.chapter_choice.c0_33s.home.effects.3"
+msgstr "儿子平安送回了他身边"
+
+msgid "data.chapter_choice.c0_33s.home.effects.4"
+msgstr "他没有料到会放他走"
+
+msgid "data.chapter_choice.c0_33s.home.effects.5"
+msgstr "那个提议直接送到了国王面前"
+
+msgid "data.chapter_choice.c0_33s.home.label"
+msgstr "让他回到他父亲那里去"
 
 msgid "data.chapter_choice.c0_36.council.effects.1"
 msgstr "他叫自己的朋友都回家去"
@@ -13410,6 +13785,12 @@ msgstr "搜索"
 msgid "data.task_kind.siege.label"
 msgstr "围城"
 
+msgid "data.tie.char_aymer.char_duke_tomas.reason"
+msgstr "父亲一向知道自己要什么，却从来没有问过他"
+
+msgid "data.tie.char_aymer.char_princess.reason"
+msgstr "教他骑马、又笑话他的堂姐"
+
 msgid "data.tie.char_bard_corvin.char_lady_ysolde.reason"
 msgstr "为她的沙龙谱写歌谣"
 
@@ -13433,6 +13814,9 @@ msgstr "她手里的账簿足以送他上绞架"
 
 msgid "data.tie.char_chaplain.char_prophet_cassian.reason"
 msgstr "一个让他的长椅空了大半的赤脚异端"
+
+msgid "data.tie.char_duke_tomas.char_aymer.reason"
+msgstr "他的独子，也是他做这一切时嘴上说的理由"
 
 msgid "data.tie.char_duke_tomas.char_chancellor.reason"
 msgstr "河谷粮食与北上河道生意的合伙人"
@@ -13499,6 +13883,9 @@ msgstr "兄长，Harrow 家族的家主"
 
 msgid "data.tie.char_marshal.char_princess.reason"
 msgstr "他麾下最勇猛的年轻将领"
+
+msgid "data.tie.char_princess.char_aymer.reason"
+msgstr "她的堂弟，从来没有故意让她赢过"
 
 msgid "data.tie.char_princess.char_captain_hale.reason"
 msgstr "第一个把剑交到她手里的人"

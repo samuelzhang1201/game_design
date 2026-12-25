@@ -215,7 +215,7 @@ func test_effect_ops_are_known_and_of_the_right_arity() -> void:
 	var arity := {"metric": 3, "gold": 3, "opinion": 4, "schedule": 3, "flag": 2,
 		"promise": 4, "world": 4, "rel": 5, "attribute": 5, "branch": 2, "leave_court": 3, "clear_flag": 2, "hazard": 2,
 		"manor_work": 2, "show_manor": 2, "harvest_works": 2, "decree": 3, "learn": 4,
-		"return_court": 3, "die": 3, "king_rides": 1, "bond": 2,
+		"return_court": 3, "go_over": 5, "die": 3, "king_rides": 1, "bond": 2,
 		"faction_found": 5, "faction_join": 5, "faction_commit": 5, "faction_leave": 4, "faction_end": 3}
 	for c in data.chapter_event_choices:
 		for raw in String(c["effects"]).split(";", false):
@@ -266,7 +266,7 @@ func test_opinion_and_relationship_targets_resolve() -> void:
 			var targets: Array = []
 			if parts[0] == "learn":
 				assert_true(s.knowledge.has(parts[2]), "%s/%s teaches %s" % [c["event_id"], c["choice_id"], raw])
-			if parts[0] in ["opinion", "promise", "leave_court", "return_court", "die", "learn"]:
+			if parts[0] in ["opinion", "promise", "leave_court", "return_court", "go_over", "die", "learn"]:
 				targets = [String(parts[1])]
 			elif parts[0] == "rel":
 				targets = [String(parts[1]), String(parts[2])]
@@ -396,6 +396,7 @@ const PENDING_INSTALL: Array[String] = ["c0_20j", "c0_20jn", "c0_20c", "c0_20cn"
 	"c0_25", "c0_25g", "c0_25l", "c0_25m", "c0_25u", "c0_26", "c0_26h", "c0_30", "c0_31", "c0_31n",
 	"c0_31t", "c0_31tn", "c0_31s", "c0_31sn", "c0_31f", "c0_31g", "c0_31c", "c0_31q", "c0_39", "c0_39c", "c0_39s",
 	"c0_23", "c0_23c", "c0_23p", "c0_24", "c0_24w", "c0_27", "c0_27w", "c0_32", "c0_32c", "c0_32q",
+	"c0_33", "c0_33s", "c0_33d", "c0_33n",
 	"c0_36", "c0_36k", "c0_37", "c0_37s",
 	"c0_38f", "c0_38fh", "c0_38g", "c0_38b", "c0_38d", "c0_38s", "c0_38sh", "c0_38w",
 	"c0_40j", "c0_40c", "c0_40i", "c0_40w", "c0_40tr", "c0_40tc", "c0_40th", "c0_40td", "c0_40tg", "c0_40tu",
@@ -1376,7 +1377,7 @@ func _walk(event_id: String, facts: Dictionary, road: String, bond_kept: bool, s
 				next_flags.known[op.split(":")[1]] = true
 			elif op.begins_with("clear_flag:"):
 				next_flags.known.erase(op.split(":")[1])
-			elif op.begins_with("leave_court:") or op.begins_with("die:"):
+			elif op.begins_with("leave_court:") or op.begins_with("go_over:") or op.begins_with("die:"):
 				next_flags.known["gone:" + op.split(":")[1]] = true
 			elif op.begins_with("return_court:"):
 				next_flags.known.erase("gone:" + op.split(":")[1])
