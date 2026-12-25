@@ -10,7 +10,7 @@ static func of(repo: DataRepository, state: GameState) -> Array:
 		for place: PackPlace in places.values():
 			out[place.label.to_lower()] = true
 	for rows: Dictionary in [repo.manors, repo.rivers, repo.routes, repo.markers,
-			repo.world_table("society", "cultures"), repo.world_table("society", "religions"), repo.world_table("society", "zones")]:
+			repo.world_table("society", "cultures"), repo.world_table("society", "religions")]:
 		for row: Dictionary in rows.values():
 			out[String(row.get("label", "")).to_lower()] = true
 	for unit: Unit in state.army_roster.values():
@@ -21,14 +21,19 @@ static func of(repo: DataRepository, state: GameState) -> Array:
 	# Chinese table leaves as they are
 	var zh: Translation = load("res://locale/zh.po")
 	var latin := RegEx.create_from_string("[A-Za-z][A-Za-z' \\-]*[A-Za-z]")
+	var lines: Array = []   # the Chinese lines whose Latin parts are names
 	for id: String in state.characters:
-		var c: Character = state.characters[id]
 		var person := repo.authored_person(id)
-		var key := person.words_key if person != null else ""
-		var said := String(zh.get_message(StringName(key + ".display_name")))
+		if person != null:
+			lines.append(person.words_key + ".display_name")
+		out[(state.characters[id] as Character).family_name.to_lower()] = true
+	# a hazard zone's label is a name and what it is: only the name stays
+	for row: Dictionary in repo.world_table("society", "zones").values():
+		lines.append(String(row.get(DataRepository.WORDS_KEY, "")) + ".label")
+	for line: String in lines:
+		var said := String(zh.get_message(StringName(line)))
 		for run: RegExMatch in latin.search_all(RegEx.create_from_string("\\{\\w+\\}").sub(said, "", true)):
 			out[run.get_string().to_lower()] = true
-		out[c.family_name.to_lower()] = true
 	out.erase("")
 	var names := out.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
