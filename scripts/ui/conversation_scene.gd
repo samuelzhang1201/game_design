@@ -20,7 +20,7 @@ extends ReignScreen
 
 
 signal finished
-## A councillor's miniature by the seal was clicked while they bring an event:
+## A councillor's miniature by the seal was clicked while they bring an event or a quarrel:
 ## the shell opens it in an audience with them.
 signal audience_requested(id: String)
 
@@ -76,7 +76,9 @@ var _left_shown: Control
 var _continue_btn: Button
 var _panel: PanelContainer
 var _scroll: ScrollContainer
-var _resolved_event := false
+var _resolved_event := false     ## whether the event or the debate on the stage has had its answer
+## The council debates' part of the stage.
+var _debate := TalkDebate.new(self)
 var _speech_to_newest := false  ## the sheet keeps to its newest line (_render_history), not to a scene's first word
 ## The manor the answer just given sends the player to (manor_requested), -1 for none.
 var _manor_to_show := -1
@@ -118,6 +120,8 @@ func _ready() -> void:
 	seal.council_requested.connect(enter_council)
 	seal.councillor_chosen.connect(func(id: String) -> void:
 		if session.kernel.state != null and id == ConversationBeats.event_presenter(session.kernel.state, session.kernel.data):
+			audience_requested.emit(id)
+		elif not authored_scene_on() and __quarrels(id):
 			audience_requested.emit(id)
 		else:
 			seek(id))
@@ -180,7 +184,8 @@ func _ready() -> void:
 	session.on(&"revision", func() -> void:
 		if is_inside_tree():
 			_refresh_location()
-			_refresh_event_costs())
+			_refresh_event_costs()
+			_debate.check.call_deferred())   # a ruling in the king's own words is told first
 	_refresh_location()
 	_map_right = %MapPanel.offset_right
 	_set_right("")
@@ -305,7 +310,7 @@ func __place_stage() -> void:
 func _fit_sheet() -> void:
 	var sheet: Control = %TalkSheet
 	var height := sheet_height
-	if current_beat() is ConversationBeats.OfEvent:
+	if current_beat() is ConversationBeats.OfEvent or current_beat() is ConversationBeats.OfDebate:
 		var round_the_words: float = sheet.size.y - %SpeechScroll.size.y
 		height = clampf(ceilf(round_the_words + _speech_label.get_content_height()), sheet_height, event_sheet_height)
 	sheet.custom_minimum_size = Vector2(0.0, height)
@@ -355,6 +360,7 @@ func start(beats: Array[ConversationBeats.Beat], report: TickReport) -> void:
 	_history = []
 	_said = 0
 	_beat_start = 0
+	_debate.begin()
 	# A council the game opens by itself (the reign's first, the summary
 	# beats) hears its ministers as surely as one entered through the seal,
 	# so the seal stops marking them as waiting.
@@ -451,7 +457,9 @@ func _render_history() -> void:
 	# said after that block (an answer's outcome, a typed word) is the newest
 	# line again.
 	var beat := current_beat() as ConversationBeats.OfEvent
-	var block := 1 if beat == null or beat.event.note.is_empty() else 2   # the note stands over its scene
+	var debate := current_beat() as ConversationBeats.OfDebate
+	# an event's note stands over its scene, and who has fallen out over the first one's words
+	var block := 2 if (beat != null and not beat.event.note.is_empty()) or (debate != null and not debate.is_answer) else 1
 	var one_block := speech.size() <= block and authored_scene_on()
 	_speech_to_newest = not one_block
 	%SpeechScroll.set_deferred("scroll_vertical", 0 if one_block else 1000000)
@@ -481,7 +489,7 @@ func _notification(what: int) -> void:
 ## keeps every line that has passed as it was heard (docs/design/I18N.md §4).
 func reword() -> void:
 	dossier.reword()
-	_continue_btn.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.wave_on")
+	__word_continue()
 	if session.kernel.state == null:
 		return
 	var page := current_beat() as OpeningNarration.Page
@@ -524,7 +532,7 @@ static func speaker_color(speaker: String) -> Color:
 func current_beat() -> ConversationBeats.Beat:
 	return null if _index < 0 or _index >= _beats.size() else _beats[_index]
 
-## Whether an event or the opening narration is on the stage.
+## Whether an event, a debate or the opening narration is on the stage.
 func authored_scene_on() -> bool:
 	var b := current_beat()
 	return b != null and b.is_authored()
@@ -914,6 +922,9 @@ func seek(id: String, address := true) -> bool:
 ## everyone. The window follows the click so you still see who you are
 ## dealing with.
 func _toggle_target(id: String) -> void:
+	if current_beat() is ConversationBeats.OfDebate:
+		_refresh_location()   # the two hold the sheet: nobody else is singled out
+		return
 	if id in _selected_ids:
 		_selected_ids.erase(id)
 	else:
@@ -948,7 +959,27 @@ func _update_reply_relevance() -> void:
 	_replies_box.visible = _selected_ids.is_empty() or minister.portrait_id in _selected_ids
 
 func _on_continue() -> void:
+	__drop_the_answer()   # a quarrel left for now is left whole
 	_advance()
+
+## Takes the second of a debate's two off the stage's queue when the first is on the sheet.
+func __drop_the_answer() -> void:
+	while current_beat() is ConversationBeats.OfDebate and _index + 1 < _beats.size() \
+			and _beats[_index + 1] is ConversationBeats.OfDebate:
+		_beats.remove_at(_index + 1)
+
+func __word_continue() -> void:
+	var leaves := current_beat() is ConversationBeats.OfDebate and matter_open()
+	_continue_btn.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.debate_later" if leaves else "ui.talk.wave_on")
+
+## Whether `id` is one of two who have fallen out and wait for the king.
+func __quarrels(id: String) -> bool:
+	var debate := CouncilDebates.standing(session.kernel.state) if session.kernel.state != null else null
+	return debate != null and debate.has(id)
+
+## Whether the event or the debate on the stage still waits for its answer.
+func matter_open() -> bool:
+	return not _resolved_event
 
 ## Everyone the next typed line reaches: the explicit selection, or the whole
 ## room when nothing is selected. Filtered against who is actually here, so a
@@ -958,6 +989,12 @@ func audience() -> Array:
 		return []
 	var present := LocationSystem.occupants(
 		session.kernel.data, session.kernel.state, session.kernel.state.current_location)
+	# the two of a debate have come before the king, wherever he stands
+	var debate := current_beat() as ConversationBeats.OfDebate
+	if debate != null:
+		for id: String in [debate.debate.favours, debate.debate.opposes]:
+			if not id in present:
+				present.append(id)
 	if _selected_ids.is_empty():
 		return present
 	var out: Array = []
@@ -1074,11 +1111,19 @@ func _advance() -> void:
 		finished.emit()
 		manor_requested.emit(cell)
 		return
+	var opened := _debate.newly_opened()
+	for i in opened.size():
+		_beats.insert(_index + 1 + i, opened[i])
 	_index += 1
 	if _index >= _beats.size():
 		finished.emit()
 		return
 	var b := current_beat()
+	if b is ConversationBeats.OfDebate:
+		if not _debate.stands(b):   # settled while something else was said
+			_advance()
+			return
+		_selected_ids.clear()
 	# Location gating: a minister who is not where
 	# the player stands cannot hold this conversation — their beat is skipped
 	# with a note (their advice still waits in the court's side panel).
@@ -1093,7 +1138,6 @@ func _advance() -> void:
 	_note_presenter(b)
 	_render_history()
 	dossier.show_speaker(b.portrait_id, b.speaker)
-	_continue_btn.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.wave_on")
 	# queue_free(), never free(): a reply button may be the one whose press
 	# is running now. The fresh reply buttons added below coexist with
 	# the outgoing (pending-delete) ones for at most one frame, so a test
@@ -1108,6 +1152,7 @@ func _advance() -> void:
 		%AudienceLayer.visible = true
 		_lay_sheet()
 	_resolved_event = false
+	__word_continue()
 	_replies_box.visible = true
 	# The narration has nobody standing at the sheet; a person or an event's
 	# presenter does.
@@ -1121,6 +1166,8 @@ func _advance() -> void:
 	_show_event_art(b)
 	if b is ConversationBeats.OfEvent:
 		_play_event(b as ConversationBeats.OfEvent)
+	elif b is ConversationBeats.OfDebate:
+		_debate.play(b as ConversationBeats.OfDebate)
 	elif b is OpeningNarration.Page:
 		_play_page(b as OpeningNarration.Page)
 	elif b is ConversationBeats.OfMinister:
@@ -1345,6 +1392,20 @@ func _on_event_choice(choice_id: String) -> void:
 		return
 	_resolve_event(out, since)
 
+## The event or the debate on the stage has its answer: its options go, and the king may move
+## and wave the council on. The talk box stays: he can keep talking to the room before that.
+func close_matter() -> void:
+	for child in _replies_box.get_children():
+		child.queue_free()
+	for child in %PopupChoices.get_children():
+		child.queue_free()
+	__drop_the_answer()
+	_resolved_event = true
+	__word_continue()
+	_continue_btn.visible = true
+	%EventPopup.visible = false
+	%MoveButton.disabled = false
+
 ## Shared by the choice-button path (_on_event_choice) and the free-text path
 ## (_on_free_text) so both resolve an event
 ## identically: clear the choice buttons, mark resolved (also guards the
@@ -1353,20 +1414,11 @@ func _on_event_choice(choice_id: String) -> void:
 ## (the choice's authored `pose`, else the change of opinion since
 ## `since`: _react). `out` is the kernel's reply to the answer.
 func _resolve_event(out: OrderOutcome.OfEvent, since: int) -> void:
-	for child in _replies_box.get_children():
-		child.queue_free()
-	for child in %PopupChoices.get_children():
-		child.queue_free()
-	_resolved_event = true
-	_continue_btn.visible = true
+	close_matter()
 	for effect in out.effects:
 		var deed := effect as EventEffects.Deed
 		if deed != null and deed.kind == "show_manor":
 			_manor_to_show = deed.manor
-	# The box stays after resolution: the player
-	# can keep talking to the room before waving the council on.
-	%EventPopup.visible = false
-	%MoveButton.disabled = false
 	# A war beat the answer opened is the same council's next matter.
 	var next := session.kernel.state.pending_event
 	if next != null:
@@ -1392,7 +1444,7 @@ func _on_free_text(text: String) -> void:
 	# player addressed someone else (see CourtSpeech.speaker_for).
 	var facing := ""
 	var beat := current_beat()
-	if beat is ConversationBeats.OfMinister:
+	if beat is ConversationBeats.OfMinister or beat is ConversationBeats.OfDebate:
 		facing = beat.portrait_id
 	# An explicit selection overrides the beat's speaker: typed words go to
 	# whoever the player picked out of the room.
@@ -1400,16 +1452,16 @@ func _on_free_text(text: String) -> void:
 	if not _selected_ids.is_empty() and not addressed.is_empty():
 		facing = String(addressed[0])
 	_say("You", text)
-	# Stale-callback bookkeeping: only text aimed at a then-UNRESOLVED event
+	# Stale-callback bookkeeping: only text aimed at a then-UNRESOLVED event or debate
 	# can go stale (a button click resolving it while the parse flies).
-	var aimed_at_open_event := beat is ConversationBeats.OfEvent and not _resolved_event
+	var aimed_at_open_matter := (beat is ConversationBeats.OfEvent or beat is ConversationBeats.OfDebate) and matter_open()
 	var since := _opinion_mark()
 	session.submit_free_text(text, func(res: Session.OrderReply) -> void:
 		_free_text.editable = true
 		_free_text.clear()
 		# Swallow ONLY the genuinely stale case above: chat typed AFTER
 		# the event was resolved on this beat must display normally.
-		if aimed_at_open_event and _resolved_event:
+		if aimed_at_open_matter and _resolved_event:
 			return
 		if not res.is_ok():
 			_say("herald", Msg.make("ui.talk.not_followed", {"why": res.error}))
@@ -1424,6 +1476,11 @@ func _on_free_text(text: String) -> void:
 		for outcome in res.done.executed:
 			if outcome is OrderOutcome.OfEvent:
 				_resolve_event(outcome, since)
+				return
+			if outcome.action_code == CouncilDebates.RULE and current_beat() is ConversationBeats.OfDebate and matter_open():
+				await _debate.ruled(outcome, since, res.said)
+				for line: Variant in res.done.ledger:
+					_say("Ledger", line)
 				return
 		var spoken: Array = []
 		for outcome in res.done.executed:

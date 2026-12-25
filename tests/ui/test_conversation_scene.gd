@@ -742,6 +742,7 @@ func test_the_speaker_opens_speaking_and_the_face_answers_the_cost() -> void:
 	assert_ne(change, 0, "the granary moved her")
 	assert_eq(c.figure_pose(), TalkPose.banded(session.kernel.data, change))
 	assert_not_null(c.get_node("%FigureArt").get_node_or_null("FullArt"))
+	session.fixture(func(s: GameState) -> void: s.debate = null)   # the Marshal's quarrel with her over it would come next
 	c.continue_button().pressed.emit()
 	await wait_process_frames(2)
 	assert_eq(c.figure_pose(), "scheming", "the chancellor is a schemer")

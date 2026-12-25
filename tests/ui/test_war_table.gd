@@ -115,6 +115,7 @@ func test_the_seal_shows_who_waits_until_the_council_is_entered() -> void:
 	session.run(&"next_tick")
 	if session.kernel.state.pending_event != null:
 		session.run(&"apply_event_choice", [session.kernel.state.pending_event.choices[0].choice_id])
+	session.fixture(func(s: GameState) -> void: s.debate = null)   # a quarrel over the answer would wait on past this
 	var waiting := ConversationBeats.waiting(session.kernel.current_report, session.kernel.state, session.kernel.data)
 	gut.p("waiting at tick %d: %s" % [session.kernel.state.tick, waiting])
 	assert_false(waiting.is_empty(), "some month brings a minister with a matter")

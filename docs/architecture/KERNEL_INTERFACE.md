@@ -294,6 +294,9 @@ ledger lines that actually applied. The screen prints the narrative and then tho
 lines, so an overreaching narrative shows as such. Low-stakes minister lines use
 `TemplateVoicer` (no call). Without an API key the game runs offline.
 
+A council debate has a call of its own, `Session.voice_debate` → `Voicer.debate`: it returns the words of the two
+ministers (`DebateLines`), which the screen posts as `hear`, and nothing that changes the state.
+
 ## 5. The day and the month
 
 `TickEngine.resolve_day(state)` runs one day as a saved, resumable transaction
