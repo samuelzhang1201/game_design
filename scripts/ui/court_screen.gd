@@ -255,10 +255,13 @@ func _render_suggestions(report: TickReport) -> void:
 	for child in suggestions_box.get_children():
 		child.queue_free()
 	_suggestion_buttons = []
-	for sug: Dictionary in report.suggestions:
-		var taken := __taken(sug["request"])   # one given stands, shown as taken
-		if not taken and not SuggestionGenerator.holds(session.kernel.data, session.kernel.state, sug):
+	var today := SuggestionGenerator.today(session.kernel.data, session.kernel.state, report)
+	for made: Dictionary in report.suggestions:
+		var taken := __taken(made["request"])   # one given stands, shown as taken
+		var key := SuggestionGenerator.order_key(made["request"])
+		if not taken and not today.has(key):
 			continue
+		var sug: Dictionary = made if taken else today[key]
 		var i := _suggestion_buttons.size()
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
@@ -306,10 +309,15 @@ func __word_suggestion(b: Button, i: int) -> void:
 
 
 ## Whether this order was already given this month, here or in a talk: its
-## suggestion shows as taken. The kernel keeps the month's orders.
+## suggestion shows as taken, for whatever gold it was given: the sum follows the purse and
+## the stores through the month. The kernel keeps the month's orders.
 func __taken(request: ActionRequest) -> bool:
+	var but_the_gold := func(params: Dictionary) -> Dictionary:
+		var rest := params.duplicate()
+		rest.erase("gold")
+		return rest
 	return session.kernel.state.recent_outcomes.any(func(o: OrderOutcome) -> bool:
-		return o.action_code == request.action_code and o.params == request.params)
+		return o.action_code == request.action_code and but_the_gold.call(o.params) == but_the_gold.call(request.params))
 
 
 func _on_suggestion(sug: Dictionary, btn: Button) -> void:

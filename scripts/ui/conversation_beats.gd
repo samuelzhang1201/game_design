@@ -31,6 +31,7 @@ class OfEvent extends Beat:
 class OfMinister extends Beat:
 	var text: Variant             ## messages, a list of them said together; the stage words it
 	var suggestions: Array = []   ## the reply options
+	var is_matter := false        ## what the month gives them to say, worked out again as it comes up (as_it_stands)
 
 	static func of(id: String, p_text: Variant, p_suggestions: Array = []) -> OfMinister:
 		var beat := OfMinister.new()
@@ -81,7 +82,7 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 		beats.append(OfMinister.of(pid,
 			TemplateVoicer.line(data, "promise_" + pe.status, pc.traits, report.tick)))
 	var per_minister: Dictionary[String, OfMinister] = {}   # by character id; each text is a list
-	for c in report.concerns:
+	for c: Dictionary in ConcernScanner.today(state, data, report):
 		var id := _seat_char(c["seat"], state)
 		if id == "":
 			continue
@@ -95,11 +96,11 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 			vars["faction"] = data.factions[String(c["faction"])].named()
 		(__beat_of(id, per_minister).text as Array).append(TemplateVoicer.line(data, "concern_" + String(c["told"]),
 			state.characters[id].traits, report.tick, vars))
-	for sug in report.suggestions:
+	for sug: Dictionary in SuggestionGenerator.today(data, state, report).values():
 		# Standing-menu fillers raise no topic of their own, so they neither
 		# speak a pitch line nor render a reply option here;
 		# they stay available on the court screen's order bar.
-		if String(sug.get("source", "concern")) == "standing" or not SuggestionGenerator.holds(data, state, sug):
+		if String(sug.get("source", "concern")) == "standing":
 			continue
 		var id := _seat_char(sug["seat"], state)
 		if id == "":
@@ -114,13 +115,13 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 	beats.append(OfSummary.new())
 	return beats
 
-## `beat` as it can still be said: itself while every offer in it holds, else that
-## minister's beat built again from `report`; null when nothing is left for them to say.
+## `beat` as it can be said now: a minister's matter is built again from the realm as it is,
+## null when nothing is left for them to say; anything else is itself.
 static func as_it_stands(beat: OfMinister, report: TickReport, state: GameState, data: DataRepository) -> OfMinister:
-	if beat.suggestions.all(func(s: Dictionary) -> bool: return SuggestionGenerator.holds(data, state, s)):
+	if not beat.is_matter:
 		return beat
 	for b in build(report, state, data):
-		if b is OfMinister and b.portrait_id == beat.portrait_id:
+		if b is OfMinister and b.is_matter and b.portrait_id == beat.portrait_id:
 			return b
 	return null
 
@@ -133,6 +134,7 @@ static func of_debate(debate: CouncilDebate) -> Array[Beat]:
 static func __beat_of(id: String, begun: Dictionary[String, OfMinister]) -> OfMinister:
 	if not begun.has(id):
 		begun[id] = OfMinister.of(id, [])
+		begun[id].is_matter = true
 	return begun[id]
 
 

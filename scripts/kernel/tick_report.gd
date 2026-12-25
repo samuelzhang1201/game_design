@@ -6,7 +6,7 @@ extends StateRecord
 
 const ALWAYS: Array[String] = ["tick", "season", "year", "metric_deltas", "purses", "relationship_deltas",
 	"concerns", "outcomes", "promise_events", "status"]
-const SOMETIMES: Array[String] = ["event", "finished_works", "pending_decision"]
+const SOMETIMES: Array[String] = ["event", "finished_works", "pending_decision", "incomes"]
 ## Lists whose rows hold what is no record: a suggestion's order, a claim's reckoning.
 const BY_HAND: Array[String] = ["suggestions", "claim_resolutions"]
 
@@ -20,6 +20,10 @@ var relationship_deltas: Array[Change.OfRelationship] = []
 var claim_resolutions: Array[Claim.Reckoning] = []
 var concerns: Array = []
 var suggestions: Array = []
+## What the month that closed brought the crown, by metric: the treasury's before the men's pay
+## (TickEngine.treasury_income) and the stores'. The council's figures are worked out from them
+## whenever they are said (ConcernScanner.today). Empty in a save older than the field.
+var incomes: Dictionary[String, int] = {}
 var outcomes: Array[OrderOutcome] = []
 var promise_events: Array[RoyalPromise] = []
 var event: PendingEvent = null   ## the event the month opened, null for none

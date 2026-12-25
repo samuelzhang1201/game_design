@@ -6,7 +6,7 @@ extends RefCounted
 ## (TriggerDsl) holds is the one that counts. `unit` month_bill counts the line in months
 ## of pay and salaries; `warn` is how many points before the line the minister speaks;
 ## with `by_tick`, what is weighed is not the figure today but where this month's income
-## leaves it on that tick.
+## leaves it on that tick (__ahead).
 
 ## The one metric of the table that is no figure of GameState.metrics: how many empty seats
 ## somebody can be asked to (CouncilSeats).
@@ -20,11 +20,10 @@ const EMPTY_SEATS := "empty_seats"
 ## line in templates.csv without `concern_`}.
 static func scan(state: GameState, data: DataRepository, treasury_income: Variant = null, grain_income: Variant = null) -> Array:
 	var out: Array = []
-	if treasury_income != null:
-		out.append_array(treasury_months(state, data, int(treasury_income)))
 	var a_month := {}
 	if treasury_income != null:
-		a_month["treasury"] = int(treasury_income) - ArmyPay.month_bill(data, state)
+		out.append_array(treasury_months(state, data, int(treasury_income)))
+		a_month["treasury"] = __left_of(state, data, int(treasury_income))
 	if grain_income != null:
 		a_month["grain"] = int(grain_income)
 	var weighed := {}
@@ -37,7 +36,7 @@ static func scan(state: GameState, data: DataRepository, treasury_income: Varian
 			continue   # the Steward speaks of the purse once
 		var value := float(CouncilSeats.to_fill(data, state).size() if metric == EMPTY_SEATS else state.metrics[metric])
 		if row.by_tick > 0 and a_month.has(metric):
-			value += float(a_month[metric]) * float(maxi(row.by_tick - state.tick, 0))
+			value = __ahead(row, state, int(a_month[metric]))
 		if __past(row, value, state, data):
 			var speaks_at := __speaks_at(row, state, data)
 			out.append({"seat": speaker(state, data, row.seat), "metric": metric, "value": value,
@@ -47,6 +46,47 @@ static func scan(state: GameState, data: DataRepository, treasury_income: Varian
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return a["severity"] > b["severity"] if a["severity"] != b["severity"] else String(a["metric"]) < String(b["metric"]))
 	return out
+
+
+## The concerns as they stand now, from the realm as it is and the incomes of the month that
+## closed: what the council says is worked out when it is said. `report` is that month's; one
+## without its incomes (TickReport.incomes) is told as it was written.
+static func today(state: GameState, data: DataRepository, report: TickReport) -> Array:
+	if report.incomes.is_empty():
+		return report.concerns
+	return scan(state, data, report.incomes["treasury"], report.incomes["grain"])
+
+
+## The gold the bond asks for: where a month's `income` leaves the purse on the day it falls
+## due, and its line. Null while no bond's line for the purse counts.
+static func bond_purse(state: GameState, data: DataRepository, income: int) -> BondPurse:
+	for row: ConcernRule in data.concerns:
+		if row.metric == "treasury" and __counts(row, state, data):
+			if row.by_tick == 0:
+				return null
+			var out := BondPurse.new()
+			out.gold = int(__ahead(row, state, __left_of(state, data, income)))
+			out.line = int(__line(row, state, data))
+			return out
+	return null
+
+
+class BondPurse extends RefCounted:
+	var gold := 0
+	var line := 0
+
+
+## Where `a_month` more each month leaves the row's metric on its `by_tick`. Once the bond's
+## figures are noted (Bond.open_month), the one noted.
+static func __ahead(row: ConcernRule, state: GameState, a_month: int) -> float:
+	if Bond.is_noted(state):
+		return state.event_state.reckoning.figures[row.metric]
+	return float(state.metrics[row.metric]) + float(a_month) * float(maxi(row.by_tick - state.tick, 0))
+
+
+## What a month leaves the treasury: its `income` less the men's pay.
+static func __left_of(state: GameState, data: DataRepository, income: int) -> int:
+	return income - ArmyPay.month_bill(data, state)
 
 
 ## Who speaks for `seat`: its own minister, or with the chair empty the first filled seat
