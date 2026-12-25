@@ -274,6 +274,25 @@ func test_badges_are_cut_once_per_pose() -> void:
 	assert_false(is_same(a, v._hud.badges().badges()), "a new pose, a new cut")
 
 
+## A drag asks nothing of the realm: every pose of it chooses its badges from the one list of manors
+## the crown sees in full, which only a change of the realm makes anew.
+func test_a_drag_chooses_the_badges_from_one_list() -> void:
+	var v := _view()
+	v.set_manor_theme("manors")
+	var cell := _busiest_manor()
+	_look_at_manor(v, cell, 12000.0)
+	var badges := v._hud.badges()
+	assert_gt(badges.badges().size(), 0)
+	var open := badges._open_manors()
+	for i in 5:
+		var before := badges.badges()
+		v._rig.pan_by(Vector2(40, 16))
+		assert_false(is_same(badges.badges(), before), "the drag cut the badges anew")
+		assert_true(is_same(badges._open_manors(), open), "from the list it had")
+	session.fixture(func(st: GameState) -> void: st.metrics = st.metrics.duplicate())
+	assert_false(is_same(badges._open_manors(), open), "a change of the realm makes another")
+
+
 ## Which land the crown sees in full is asked once a kernel revision, not once a
 ## pose; so a province that changes hands must still put its badges on and off.
 func test_badges_come_and_go_with_the_land() -> void:
