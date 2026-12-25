@@ -24,7 +24,11 @@ const SERMONS := "c0_br_sermons"
 ## The counting-house opens beside the chain and leads nowhere: its table asks for the
 ## treasury, short or not. Its beats read of the road only the riders of C0-16.
 const COUNTING := "c0_br_counting"
-const COUNTING_BEATS := ["c0_27", "c0_27w"]
+const COUNTING_BEATS := ["c0_27", "c0_27w", "c0_27k"]
+## What the king may know of the Queen by then: that she stands with his brother, and that
+## he has bought her away since.
+const QUEEN_SEEN := "faction_seen=half_brother:char_queen"
+const QUEEN_LEFT := "faction_left=half_brother:char_queen"
 
 ## The sermons answer the gap and lead nowhere: C0-30 is the gap's to schedule.
 const PREACHED := ["c0_26", "c0_26h"]
@@ -300,6 +304,12 @@ func test_triggers_and_requires_parse() -> void:
 
 # --- the chain ------------------------------------------------------------
 
+## The beats that `event_id` may open as: those of the branch of its own name, or itself.
+func __scenes_of(event_id: String) -> Array:
+	return data.chapter_branches.get(event_id, []).map(func(rule: BranchRule) -> String: return rule.event_id) \
+		.filter(func(id: String) -> bool: return id != "") if data.chapter_branches.has(event_id) else [event_id]
+
+
 func _targets_of(effects: String) -> Array:
 	var out: Array = []
 	for raw in effects.split(";", false):
@@ -309,7 +319,7 @@ func _targets_of(effects: String) -> Array:
 		elif op.begins_with("branch:"):
 			for rule: BranchRule in data.chapter_branches.get(op.split(":")[1], []):
 				if rule.event_id != "":
-					out.append(rule.event_id)
+					out.append_array(__scenes_of(rule.event_id))
 	return out
 
 func test_every_schedule_and_branch_target_exists() -> void:
@@ -397,7 +407,7 @@ const PENDING_INSTALL: Array[String] = ["c0_20j", "c0_20jn", "c0_20c", "c0_20cn"
 	"c0_20w", "c0_20wn", "c0_20k", "c0_20kc", "c0_21", "c0_21s", "c0_22",
 	"c0_25", "c0_25g", "c0_25l", "c0_25m", "c0_25u", "c0_26", "c0_26h", "c0_30", "c0_31", "c0_31n",
 	"c0_31t", "c0_31tn", "c0_31s", "c0_31sn", "c0_31f", "c0_31g", "c0_31c", "c0_31q", "c0_39", "c0_39c", "c0_39s",
-	"c0_23", "c0_23c", "c0_23p", "c0_24", "c0_24w", "c0_27", "c0_27w", "c0_32", "c0_32c", "c0_32q",
+	"c0_23", "c0_23c", "c0_23p", "c0_24", "c0_24w", "c0_27", "c0_27w", "c0_27k", "c0_32", "c0_32c", "c0_32q",
 	"c0_33", "c0_33s", "c0_33d", "c0_33n",
 	"c0_36", "c0_36k", "c0_37", "c0_37s",
 	"c0_38f", "c0_38fh", "c0_38g", "c0_38b", "c0_38d", "c0_38s", "c0_38sh", "c0_38w",
@@ -1411,7 +1421,7 @@ func _walk(event_id: String, facts: Dictionary, road: String, bond_kept: bool, s
 				for rule: BranchRule in data.chapter_branches[COUNTING]:
 					if _holds(rule.requires, next_flags, short, s):
 						if rule.event_id != "":
-							_walk(rule.event_id, {"coup_pending": true} if next_flags.has("coup_pending") else {}, way, bond_kept, s, walked, depth + 1)
+							__walk_the_counting_house(rule.event_id, next_flags.has("coup_pending"), way, bond_kept, s, walked, depth + 1)
 						break
 		if event_id in PREACHED:
 			nexts[""] = true
@@ -1435,6 +1445,22 @@ func _walk(event_id: String, facts: Dictionary, road: String, bond_kept: bool, s
 	__expect(offered > 0, event_id + " offers nothing in this state", road)
 	walked[here] = closed
 	return closed
+
+## The counting-house, for all that the king may know of the Queen when it opens.
+func __walk_the_counting_house(beat: String, coup: bool, way: String, bond_kept: bool, s: GameState,
+		walked: Dictionary, depth: int) -> void:
+	for knows: Array in [[], [QUEEN_SEEN], [QUEEN_SEEN, QUEEN_LEFT]]:
+		var facts := {"coup_pending": true} if coup else {}
+		for fact: String in knows:
+			facts[fact] = true
+		var scene := beat
+		for rule: BranchRule in data.chapter_branches.get(beat, []):
+			if _holds(rule.requires, Facts.new(facts, {}), bond_kept, s):
+				scene = rule.event_id
+				break
+		if scene != "":
+			_walk(scene, facts, way, bond_kept, s, walked, depth)
+
 
 ## The close behind the letter, for every way the three stories can have ended by then.
 func __walk_the_close(letter: String, flags: Facts, way: String, bond_kept: bool, s: GameState,
@@ -1491,6 +1517,12 @@ func _false_for(event_id: String, flags: Facts) -> String:
 			or __did(flags, "c0_12/settle") or __did(flags, "c0_12p/resign") 
 			or flags.has("c0_end_just") or flags.has("tomas_retired")):
 		return "Tomas is still the Warden"
+	# Her day-book is news of the rider to every king, and of her dinners to one who had not heard.
+	if event_id in ["c0_27w", "c0_27k"]:
+		if __names(event_id, "You know already whose table she dines at") != flags.has(QUEEN_SEEN):
+			return "the king does not know what he knows of the Queen"
+		if flags.has(QUEEN_LEFT):
+			return "a matter he has settled is still open"
 	if __names(event_id, "Chancellor") and gone:
 		return "the Chancellor is still at court"
 	if __names(event_id, "Aldwin Reeve's chair is empty") and not gone:
@@ -1778,7 +1810,7 @@ func _holds(expr: String, flags: Facts, bond_kept: bool, s: GameState) -> bool:
 			got = flags.has(c.substr(5))
 		elif c.begins_with("arc="):
 			got = flags.has("arc:" + c.substr(4))
-		elif c.begins_with("town_held="):
+		elif c.begins_with("town_held=") or c in [QUEEN_SEEN, QUEEN_LEFT]:
 			got = flags.has(c)
 		elif c.begins_with("seat_filled="):
 			got = not flags.has("gone:char_" + c.substr(12))

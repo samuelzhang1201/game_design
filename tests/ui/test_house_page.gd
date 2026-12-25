@@ -594,3 +594,27 @@ func test_a_house_in_a_faction_says_so_and_can_be_bought_away() -> void:
 	await wait_process_frames(2)
 	assert_false(_state().factions["half_brother"].members.has("char_lord_edgar"))
 	assert_null(_order(p, "FACTION_SPLIT"), "the page drawn again")
+
+
+## The page offers to set the Spymaster on each of the house's people at court, greyed with the
+## reason while the seat stands empty; the order given, the other is greyed.
+func test_the_spymaster_can_be_set_on_the_houses_people() -> void:
+	var p := await _panel()
+	session.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 20000.0)
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	var edgar := _order(p, "CHARACTER_INVESTIGATE")
+	assert_not_null(edgar)
+	assert_false(edgar.disabled, edgar.tooltip_text)
+	edgar.pressed.emit()
+	await wait_process_frames(2)
+	assert_not_null(_state().inquiry)
+	assert_eq(_state().characters[_state().inquiry.who].family_name, HOUSE)
+	assert_true(_order(p, "CHARACTER_INVESTIGATE").disabled, "one person at a time")
+	session.fixture(func(s: GameState) -> void:
+		s.inquiry = null
+		s.cooldowns.clear()
+		s.council.erase("spymaster"))
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	assert_string_contains(_order(p, "CHARACTER_INVESTIGATE").tooltip_text, "no Spymaster")

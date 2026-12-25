@@ -381,6 +381,45 @@ func test_the_queen_chooses() -> void:
 	assert_eq(__party().left.size(), 0, "one asked back is off the list")
 
 
+## What the king has learned of the Queen since the scene was scheduled decides how it opens:
+## a variant where he has seen her in the faction, though she has cooled and left it since;
+## nothing once she has been bought away, and the month is free for whatever else is due.
+func test_the_queens_scene_knows_what_the_king_knows() -> void:
+	var opens := func(one: GameState) -> String:
+		one.tick = 20
+		EventState.edit_of(one).scheduled = [EventState.Beat.new("c0_27w", 20)]
+		return PendingEvent.id_of(EventSystem.new(data).roll(one))
+	FactionSystem.found(data, s, PARTY, "petition", 75, [CORINA, EDGAR, "?" + QUEEN])
+	assert_eq(opens.call(s.copy()), "c0_27w")
+	var unseen := s.copy()
+	unseen.factions[PARTY].members[QUEEN].commitment = 0
+	unseen.characters[QUEEN].opinion = 100
+	FactionSystem.settle_month(data, unseen)
+	assert_false(unseen.factions[PARTY].members.has(QUEEN))
+	assert_eq(opens.call(unseen), "c0_27w", "she left it, and he never knew that she had stood in it")
+	FactionSystem.find_out(data, s, PARTY, QUEEN, "x")
+	assert_eq(opens.call(s.copy()), "c0_27k")
+	var cooled := s.copy()
+	cooled.factions[PARTY].members[QUEEN].commitment = 0
+	cooled.characters[QUEEN].opinion = 100
+	FactionSystem.settle_month(data, cooled)
+	assert_eq(opens.call(cooled), "c0_27k")
+	FactionSystem.leave(data, s, PARTY, QUEEN, "bought")
+	s.tick = 20
+	EventState.edit_of(s).scheduled = [EventState.Beat.new("c0_27w", 20), EventState.Beat.new("c0_30", 20)]
+	assert_eq(EventSystem.new(data).roll(s).event_id, "c0_30")
+	assert_eq(s.event_state.scheduled.size(), 0, "the settled matter does not wait for another month")
+
+
+## Her answers do the same in the variant.
+func test_the_queen_chooses_the_same_where_the_king_knew() -> void:
+	for choice in data.event_choices_all().filter(func(c: EventChoice) -> bool: return c.event_id == "c0_27k"):
+		var same := data.event_choices_all().filter(func(c: EventChoice) -> bool:
+			return c.event_id == "c0_27w" and c.choice_id == choice.choice_id)
+		assert_eq(same.size(), 1)
+		assert_eq([choice.effects, choice.leaning], [same[0].effects, same[0].leaning], choice.choice_id)
+
+
 ## C0-27 opens two months after the second gap, by the money or the third rider.
 func test_the_counting_house_opens_where_it_should() -> void:
 	for case: Array in [[["coup_pending"], 9000.0, "c0_27w"], [[], 3999.0, "c0_27"], [[], 4000.0, ""]]:
