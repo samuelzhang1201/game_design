@@ -173,6 +173,10 @@ func test_every_mirrored_data_cell_is_a_line_of_the_table() -> void:
 				as_written = row.get("_authored", {})
 			elif row is AuthoredPerson:
 				as_written = {"display_name": row.authored_name}
+			elif row is AuthoredTie:
+				as_written = {"reason": row.authored_reason}
+			elif row is TemplateLine:
+				as_written = {"text": row.authored_text}
 			var key_of_row: String = row.words_key if row is WordedRow else row[DataRepository.WORDS_KEY]
 			var op_col := String(m["ops"])
 			if op_col != "":
@@ -246,9 +250,9 @@ func test_an_ops_own_reason_travels_as_its_line() -> void:
 
 
 func test_a_template_line_reads_its_table_line() -> void:
-	var row: Dictionary = repo.templates.filter(func(r: Dictionary) -> bool:
-		return r["key"] == "concern_grain" and r["trait"] == "")[0]
-	assert_eq(String(row[DataRepository.WORDS_KEY]), "council.template.concern_grain.any.0")
+	var row: TemplateLine = repo.templates.filter(func(r: TemplateLine) -> bool:
+		return r.key == "concern_grain" and r.trait_code == "")[0]
+	assert_eq(row.words_key, "council.template.concern_grain.any.0")
 	assert_eq(TemplateVoicer.line_for(repo, "concern_grain", [], 0, {"value": 12}),
 		"Grain stores stand at 12 — thinner than I would like with winter ahead.")
 	var fixture := {"key": "concern_grain", "trait": "", "text": "as the fixture says"}
@@ -412,8 +416,8 @@ func test_every_code_word_is_in_the_table() -> void:
 	for kind: String in repo.task_kinds:
 		for lim: Array in repo.task_kinds[kind].get("law_limits", []):
 			want.append("order.limit." + String(lim[2]))
-	for row: Dictionary in repo.relationships:
-		want.append("opinion.tie.type." + String(row["rel_type"]))
+	for row: AuthoredTie in repo.relationships:
+		want.append("opinion.tie.type." + row.rel_type)
 	for kind: String in [Tie.MET, Tie.FRIEND, Tie.RIVAL]:
 		if not want.has("opinion.tie.type." + kind):
 			want.append("opinion.tie.type." + kind)

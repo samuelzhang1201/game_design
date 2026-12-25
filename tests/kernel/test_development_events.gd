@@ -176,11 +176,11 @@ func test_no_prose_names_a_kingdom() -> void:
 					if n != "":
 						assert_eq(text.to_lower().find(n), -1, "%s names %s" % [id, n])
 	for t in repo.templates:
-		if String(t["key"]).begins_with("event_ev_2") or String(t["key"]).begins_with("event_ev_30"):
-			var authored := String(t.get("_authored", {}).get("text", t["text"]))
+		if t.key.begins_with("event_ev_2") or t.key.begins_with("event_ev_30"):
+			var authored: String = t.authored_text
 			for n: String in names:
 				if n != "":
-					assert_eq(authored.to_lower().find(n), -1, "%s names %s" % [t["key"], n])
+					assert_eq(authored.to_lower().find(n), -1, "%s names %s" % [t.key, n])
 
 
 ## The shipped roster, no injected traits: twelve real months lift the

@@ -30,7 +30,7 @@ func test_no_event_is_model_voiced() -> void:
 func test_every_event_has_authored_scene_and_outcome_lines() -> void:
 	var keys := {}
 	for t in data.templates:
-		keys[String(t["key"])] = true
+		keys[t.key] = true
 	for row in data.events:
 		var id := String(row["event_id"])
 		assert_true(data.event_scenes.has(id), "missing authored scene for " + id)

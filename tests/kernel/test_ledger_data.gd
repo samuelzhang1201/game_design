@@ -26,8 +26,8 @@ func test_every_court_relation_type_has_a_link_row() -> void:
 	var links := {}
 	for r in data.ledger_links:
 		links[r.link_id] = r
-	for e: Dictionary in data.relationships:
-		var t := String(e["rel_type"])
+	for e: AuthoredTie in data.relationships:
+		var t := e.rel_type
 		assert_true(links.has(t), "relationships.csv type %s has a ledger link row" % t)
 		assert_eq(links[t].resolver, "court_relations")
 

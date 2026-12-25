@@ -179,7 +179,7 @@ func test_chapter_beats_are_not_in_the_random_pool() -> void:
 func test_every_beat_has_an_authored_scene_a_title_and_an_outcome_line() -> void:
 	var keys := {}
 	for t in data.templates:
-		keys[String(t["key"])] = true
+		keys[t.key] = true
 	for id: String in _all_ids():
 		assert_true(data.event_scenes.has(id), "missing authored scene for " + id)
 		assert_ne(String(data.event_scenes.get(id, "")).strip_edges(), "", id + " scene is blank")
@@ -1679,9 +1679,9 @@ func __speaks_of_knife(event_id: String) -> bool:
 	for c in data.event_choices_all():
 		if String(c["event_id"]) == event_id:
 			texts.append(String(c["label"]))
-	for line: Dictionary in data.templates:
-		if String(line["key"]).begins_with("event_%s_" % event_id):
-			texts.append(String(line["text"]))
+	for line: TemplateLine in data.templates:
+		if line.key.begins_with("event_%s_" % event_id):
+			texts.append(line.text)
 	for text: String in texts:
 		for word: String in ["knife", "blade"]:
 			if text.to_lower().contains(word):
@@ -1751,9 +1751,9 @@ func test_the_pool_respects_what_the_chapter_left() -> void:
 	for row in data.events:
 		var id := String(row["event_id"])
 		var says := __names(id, "Chancellor")
-		for line: Dictionary in data.templates:
-			if String(line["key"]).begins_with("event_%s_" % id):
-				says = says or String(line["text"]).contains("Chancellor")
+		for line: TemplateLine in data.templates:
+			if line.key.begins_with("event_%s_" % id):
+				says = says or line.text.contains("Chancellor")
 		if says:
 			assert_string_contains(String(row["trigger"]), "seat_filled=chancellor", id + " speaks of the Chancellor")
 		# A king who never summoned Cassian never saw the knife (§3.7).

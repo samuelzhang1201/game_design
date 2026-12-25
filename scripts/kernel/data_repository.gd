@@ -13,10 +13,10 @@ var roles: Array[AuthoredPerson] = []
 ## Explicit military eligibility, separate from a character's presentation category.
 var commissions: Dictionary[String, Commission] = {}
 var noble_quality: Dictionary = {}
-var relationships: Array[Dictionary] = []
+var relationships: Array[AuthoredTie] = []
 var regions: Dictionary = {}
 var locations: Dictionary = {}
-var templates: Array[Dictionary] = []
+var templates: Array[TemplateLine] = []
 var signatures: Array[ActionSignature] = []
 ## data/realm/world_schema.csv: every field the world ledger can address, its type,
 ## range, polarity, and the cap the model may move it by (WorldLedger).
@@ -340,7 +340,7 @@ var chapter_arcs: Array[Dictionary] = []
 var chapter_cards: Array[Dictionary] = []
 ## The rows of data/council/concerns.csv in file order: when a minister worries about a
 ## figure (ConcernScanner).
-var concerns: Array[Dictionary] = []
+var concerns: Array[ConcernRule] = []
 ## The rows of data/story/arc_beats.csv: the branch an ended story brings before the
 ## council, and the first month it may come (ChapterArcs).
 var arc_beats: Array[Dictionary] = []
@@ -683,6 +683,10 @@ func realm_vars() -> Dictionary:
 func resolve_realm_slots() -> void:
 	for person: AuthoredPerson in founding + roles:
 		person.settle_in(self)
+	for tie: AuthoredTie in relationships:
+		tie.settle_in(self)
+	for line: TemplateLine in templates:
+		line.settle_in(self)
 	for r in facts:
 		r["subject_slot"] = r.get("subject_slot", r.get("subject", ""))
 		r["subject"] = resolve_realm(String(r["subject_slot"]))
@@ -690,7 +694,7 @@ func resolve_realm_slots() -> void:
 	# reaches the player rather than listing columns — a new prose column
 	# should not have to be remembered here. Cells with no "{" are untouched,
 	# so ids and numbers cannot be caught by this.
-	for rows in [facts, relationships, templates, events,
+	for rows in [facts, events,
 			event_choices, chapter_events, chapter_event_choices, battle_event_choices]:
 		for r: Dictionary in rows:
 			_fill_row_realms(r)

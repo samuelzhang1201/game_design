@@ -16,9 +16,8 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 			["identity", "power_permille", "discipline_permille", "supply_permille", "wage_per_1000_per_month"],
 			func(r): repo.noble_quality[r["identity"]] = r):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "relationships"),
-			["from_id", "to_id", "rel_type", "sentiment", "reason"],
-			func(r): repo.relationships.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "relationships"), func(line: CsvLine) -> void:
+			repo.relationships.append(AuthoredTie.of(line))):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "world_rules"),
 			["rule_code", "kind", "verdict"],
@@ -38,8 +37,8 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 			["location_code", "region_code", "label", "kind", "occupants"],
 			func(r): repo.locations[r["location_code"]] = r):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "templates"), ["key", "trait", "text"],
-			func(r): repo.templates.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "templates"), func(line: CsvLine) -> void:
+			repo.templates.append(TemplateLine.of(line))):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "events"),
 			["event_id", "category", "trigger", "weight", "cooldown_ticks", "once",
@@ -94,8 +93,8 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 		return false
 	if not __load_factions(repo, dir):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "concerns"), ["metric", "seat", "way", "line", "unit", "warn",
-			"from_tick", "to_tick", "by_tick", "requires", "told"], func(r): repo.concerns.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "concerns"), func(line: CsvLine) -> void:
+			repo.concerns.append(ConcernRule.of(line))):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "world_schema"),
 			["path", "type", "good_direction", "llm_cap"],

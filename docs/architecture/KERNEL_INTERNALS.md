@@ -51,7 +51,9 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   Of the LEDGER, a type of star is a `LedgerType` and a type of thread a `LedgerLinkType`
   (`Ledger.type_row`, `Ledger.link_row`, null for one the tables do not name), an order they offer
   a `LedgerOrder`; the rest are `LedgerLens`, `LedgerCluster`, `LedgerLoop`, `LedgerStaticNode` and
-  `LedgerStaticLink`. A flow that a seat of the council runs is a `GovernedFlow`.
+  `LedgerStaticLink`. A flow that a seat of the council runs is a `GovernedFlow`. A tie the story starts with
+  is an `AuthoredTie` (`repo.relationships`), a line a minister may say a `TemplateLine`
+  (`repo.templates`) and a line past which one worries a `ConcernRule` (`repo.concerns`).
 - `data/maps/<id>/` is the map pack: provinces, burgs, kingdoms, manor cells, roads,
   elevation, the starting border. Towns, provinces, kingdoms and arms are objects
   (`repo.burgs[code]` is a `Burg`, `repo.provinces[code]` a `Province`,
