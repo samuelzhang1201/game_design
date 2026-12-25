@@ -61,14 +61,13 @@ static func __route_battle(repo: DataRepository, state: GameState, id: int, toda
 	if there:
 		var report := __report(repo, state, id, today if unseen.is_empty() else fold(unseen + today))
 		if writes:
-			report["event_tokens"] = __tokens(told)
+			report.event_tokens.assign(__tokens(told))
 			var letter := MissiveWriter.battle_report(repo, state, told)
 			letter.battle = Missive.Fought.of_report(report)
 			MissiveLog.add(repo, state, letter)
 		BattleEvents.receive_report(state, report)
 	elif writes:
-		place["report"] = __report(repo, state, id, told)
-		CourierSystem.dispatch_king_report(repo, state, id, place)
+		CourierSystem.dispatch_king_report(repo, state, id, __report(repo, state, id, told), place)
 
 
 ## Keeps `today` for battle `id`'s next letter, after what was `held` already.
@@ -90,11 +89,11 @@ static func __king_there(repo: DataRepository, state: GameState, id: int, today:
 	return placed.any(func(event: Dictionary) -> bool: return KingSystem.attends_event(repo, state, event))
 
 
-static func __report(repo: DataRepository, state: GameState, id: int, events: Array) -> Dictionary:
+static func __report(repo: DataRepository, state: GameState, id: int, events: Array) -> KingReport:
 	var report := MissiveWriter.king_report_payload(repo, state, events)
-	report["battle_id"] = id
-	report["day"] = state.absolute_day()
-	report["event_tokens"] = __tokens(events)
+	report.battle_id = id
+	report.day = state.absolute_day()
+	report.event_tokens.assign(__tokens(events))
 	return report
 
 

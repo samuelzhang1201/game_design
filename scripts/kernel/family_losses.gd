@@ -13,8 +13,27 @@ const PART_WORDS := {"cadre": "opinion.reason.family_loss_cadre", "named": "opin
 class Charged:
 	extends Answer
 
-	## [{family, person, delta, reason}]; empty for a loss charged before.
-	var rows: Array = []
+	var rows: Array[Grief] = []   ## empty for a loss charged before
+
+
+## What one of the crown's people thinks of it that their family lost men: a row of a battle's
+## report (BattleRecord.family_changes).
+class Grief:
+	extends StateRecord
+	const ALWAYS: Array[String] = ["family", "person", "delta", "reason"]
+	var family := ""
+	var person := ""
+	var delta := 0
+	var reason: Variant = ""
+
+	func _init(p_family := "", p_person := "", p_delta := 0, p_reason: Variant = "") -> void:
+		family = p_family
+		person = p_person
+		delta = p_delta
+		reason = p_reason
+
+	func _always() -> Array[String]:
+		return ALWAYS
 
 
 ## `moves` are the men lost; `context` names
@@ -31,15 +50,15 @@ static func consume(repo: DataRepository, state: GameState, loss_id: String, mov
 		charged.error = repeated.error
 		return charged
 	charged.rows = rows_for(repo, state, moves, context)
-	for row: Dictionary in charged.rows:
-		(state.characters[String(row["person"])] as Character).change_opinion(int(row["delta"]), row["reason"], state.tick)
+	for row in charged.rows:
+		(state.characters[row.person] as Character).change_opinion(row.delta, row.reason, state.tick)
 	PersonnelReceipt.file(state, key, request)
 	return charged
 
 
-## What `consume` would charge for `moves` now, without charging it: the rows
-## [{family, person, delta, reason}], by family, then person, then the kind of loss. Pure.
-static func rows_for(repo: DataRepository, state: GameState, moves: Array[MenMove.OfCohort], context: Dictionary) -> Array:
+## What `consume` would charge for `moves` now, without charging it: by family, then person, then
+## the kind of loss. Pure.
+static func rows_for(repo: DataRepository, state: GameState, moves: Array[MenMove.OfCohort], context: Dictionary) -> Array[Grief]:
 	# family -> "cause|kind" -> heads
 	var tally: Dictionary = {}
 	for move in moves:
@@ -57,7 +76,7 @@ static func rows_for(repo: DataRepository, state: GameState, moves: Array[MenMov
 	ids.sort()
 	var families: Array = tally.keys()
 	families.sort()
-	var rows: Array = []
+	var rows: Array[Grief] = []
 	for family: String in families:
 		var slots: Array = tally[family].keys()
 		slots.sort()
@@ -78,7 +97,7 @@ static func rows_for(repo: DataRepository, state: GameState, moves: Array[MenMov
 					said["kind"] = Msg.make(CAUSE_WORDS[String(parts[0])])
 					said["order"] = __order(repo, context.get("order", Msg.make("battle.reason.no_order")))
 					reason = Msg.make("opinion.reason.family_losses", said)
-				rows.append({"family": family, "person": person, "delta": delta, "reason": reason})
+				rows.append(Grief.new(family, person, delta, reason))
 	return rows
 
 

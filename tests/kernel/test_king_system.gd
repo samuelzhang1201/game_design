@@ -90,7 +90,7 @@ func test_king_report_courier_tracks_king_and_survives_save_restore() -> void:
 	var battle_place := Vector2i(120000, 85000)
 	state.king_state.x_m = 0
 	state.king_state.y_m = 0
-	var report := CourierSystem.dispatch_king_report(repo, state, battle_id,
+	var report := CourierSystem.dispatch_king_report(repo, state, battle_id, KingReport.new(),
 		{"battle_id": battle_id, "place_x_m": battle_place.x, "place_y_m": battle_place.y})
 	assert_eq(report.at(), battle_place)
 	assert_eq(report.kind, CourierSystem.KING_REPORT)
@@ -129,7 +129,7 @@ func test_king_report_dispatch_uses_battle_event_after_battle_is_removed() -> vo
 	var battle_id := 78
 	var place := Vector2i(180000, 90000)
 	state.battles.assign([])
-	var courier := CourierSystem.dispatch_king_report(repo, state, battle_id,
+	var courier := CourierSystem.dispatch_king_report(repo, state, battle_id, KingReport.new(),
 		{"battle_id": battle_id, "place_x_m": place.x, "place_y_m": place.y})
 	assert_eq(courier.at(), place,
 		"finished battle coordinates carried by the day's events remain usable")
@@ -141,9 +141,9 @@ func test_king_report_carries_authored_facts_without_dispatch_fee() -> void:
 	var state := SuiteData.campaign(repo, 42)
 	var facts := [Missive.Exact.new("casualties", "Our losses", 3).to_dict()]
 	var courier := CourierSystem.dispatch_king_report(repo, state, 82,
-		{"battle_id": 82, "place_x_m": 100000, "place_y_m": 100000,
-		"report": {"title": "Battle of the Ford", "facts": facts}})
-	assert_eq((courier.first() as CourierOrder.Report).report["facts"], facts)
+		KingReport.from_dict({"title": "Battle of the Ford", "facts": facts}),
+		{"battle_id": 82, "place_x_m": 100000, "place_y_m": 100000})
+	assert_eq(StateRecord.save_list((courier.first() as CourierOrder.Report).report.facts), facts)
 	var treasury := float(state.metrics["treasury"])
 	CourierSystem.deliver(repo, state, courier)
 	assert_eq(float(state.metrics["treasury"]), treasury, "report delivery has no automatic fee")

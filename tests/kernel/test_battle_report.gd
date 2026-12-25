@@ -130,7 +130,7 @@ func _told(facts: Array[Missive.Fact]) -> String:
 
 ## The last report the king was handed at his battle.
 func _king_was_told(s: GameState) -> String:
-	return _told(Missive.Fact.of_rows(s.king_state.battle_reports.back()["facts"]))
+	return _told(s.king_state.battle_reports.back().facts)
 
 
 func _round_events(events: Array) -> Array:
@@ -258,7 +258,7 @@ func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
 	var expected: Array = []
 	for courier: Courier in couriers:
 		expected.append(courier.first().battle_id)
-		assert_eq(int(courier.first().report["battle_id"]), expected.back())
+		assert_eq(courier.first().report.battle_id, expected.back())
 	for day: int in int(repo.bal("courier_max_days")):
 		if s.couriers.is_empty():
 			break
@@ -271,7 +271,7 @@ func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
 	assert_true(s.couriers.is_empty(), "the actual report rides arrived")
 	var letters := Play.letters(s, "king_report")
 	assert_eq(letters.size(), 2, "two separate delivered battlefield reports")
-	var received: Array = s.king_state.battle_reports.map(func(report: Dictionary) -> int: return int(report["battle_id"]))
+	var received: Array = s.king_state.battle_reports.map(func(report: KingReport) -> int: return report.battle_id)
 	expected.sort()
 	received.sort()
 	assert_eq(received, expected, "neither battlefield borrows the other's report route")
@@ -564,7 +564,7 @@ func test_delivered_battle_reports_share_battle_cap_and_preserve_general_letters
 	for i: int in 4:
 		var payload := {"battle_id": 700 + i, "day": s.absolute_day(), "event_tokens": [],
 			"title": "Remote battle %d" % i, "facts": [Missive.Said.new("report", "Report", "The commander's battlefield report.").to_dict()]}
-		CourierSystem.dispatch_king_report(repo, s, 700 + i, {"place_x_m": at.x, "place_y_m": at.y, "report": payload})
+		CourierSystem.dispatch_king_report(repo, s, 700 + i, KingReport.from_dict(payload), {"place_x_m": at.x, "place_y_m": at.y})
 		CourierSystem.ride_day(repo, s)
 	assert_true(s.couriers.is_empty(), "Reports were physically delivered beside the king")
 	assert_not_null(MissiveLog.find(s, spy), "Remote battle reports cannot evict spy intelligence")

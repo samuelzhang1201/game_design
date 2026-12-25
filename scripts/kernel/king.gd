@@ -26,7 +26,7 @@ var travel_state := STATIONARY
 var last_advanced_day := 0
 var reason: Variant = ""  ## why he travels, a message
 ## The battle reports he has, as they reached him (BattleEvents.receive_report).
-var battle_reports: Array = []
+var battle_reports: Array[KingReport] = []
 ## Battle id -> its events since its last letter (BattleLetters).
 var battle_untold: Dictionary = {}
 

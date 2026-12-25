@@ -34,7 +34,7 @@ static func __attended_end(m: Missive) -> int:
 	if m.kind != "battle" or m.battle == null:
 		return -1
 	var details := m.battle.details
-	if details.is_empty() or String((details.get("outcome", {}) as Dictionary).get("why", "")) in BattleEnvoys.ENDS.values():
+	if details == null or details.outcome.why in BattleEnvoys.ENDS.values():
 		return -1
 	return m.battle.battle_id
 

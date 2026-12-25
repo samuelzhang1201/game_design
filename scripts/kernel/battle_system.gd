@@ -465,7 +465,7 @@ static func settle_family_losses(repo: DataRepository, state: GameState, b: Batt
 		if b.book.family_loss_ids.has(loss_id):
 			continue
 		b.book.family_loss_ids.append(loss_id)
-		b.book.family_changes = b.book.family_changes + charged.rows
+		b.book.family_changes.append_array(charged.rows)
 	return refused
 
 

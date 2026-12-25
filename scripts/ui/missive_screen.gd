@@ -248,7 +248,7 @@ func _fill_desk() -> void:
 	%LetterHint.visible = false
 	var m := MissiveLog.find(session.kernel.state, _selected)
 	%ShowOnMap.visible = m != null
-	%OpenResult.visible = m != null and m.battle != null and not m.battle.details.is_empty()
+	%OpenResult.visible = m != null and m.battle != null and m.battle.details != null
 	if m == null:
 		%LetterTitle.text = Words.say(session.kernel.data, session.kernel.state, "ui.missive.choose")
 		%LetterMeta.text = ""

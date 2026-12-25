@@ -78,8 +78,8 @@ func test_an_own_unit_far_from_the_king_stands_as_last_reported() -> void:
 	Regiment.edit_of(state, own).morale = 21
 	var known := KnownStrength.of(repo, state, battle, own)
 	assert_eq([known.men, known.brought, known.stale, known.shaken], [900, 900, true, false], "as it came, and no word of its heart")
-	state.king_state.battle_reports = [{"unit_readings": {own: {"fit": 640, "wounded": 0, "morale": 25, "supplies": 3, "day": state.absolute_day() - 1}}}]
+	state.king_state.battle_reports = [KingReport.from_dict({"unit_readings": {own: {"fit": 640, "wounded": 0, "morale": 25, "supplies": 3, "day": state.absolute_day() - 1}}})]
 	known = KnownStrength.of(repo, state, battle, own)
 	assert_eq([known.men, known.brought, known.stale, known.shaken], [640, 900, true, true], "as the rider told it")
-	state.king_state.battle_reports[0]["unit_readings"][own]["day"] = state.absolute_day()
+	state.king_state.battle_reports[0].unit_readings[own].day = state.absolute_day()
 	assert_false(KnownStrength.of(repo, state, battle, own).stale, "word of the last round is no old word")

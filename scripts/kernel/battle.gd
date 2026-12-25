@@ -375,7 +375,7 @@ class Book:
 	var unit_entries: Dictionary[String, BattleRecord.UnitEntry] = {}             ## by unit
 	var report_events: Array = []
 	var report_outcome: BattleRecord.Outcome = null   ## null while it is fought
-	var family_changes: Array = []
+	var family_changes: Array[FamilyLosses.Grief] = []
 	var family_loss_ids: Array[String] = []
 	## The commanders chosen when two sides of a battle merged (BattleCommand).
 	var command_unions: Array = []

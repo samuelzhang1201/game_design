@@ -339,14 +339,14 @@ func test_reports_route_each_battle_and_only_arrival_publishes_frozen_receipts()
 	assert_eq(state.missives.size(), 0, "remote decisions do not file immediate battle letters")
 	assert_eq(state.king_state.battle_reports, [])
 	for courier in state.couriers:
-		var payload: Dictionary = courier.first().report
+		var payload: KingReport = courier.first().report
 		assert_eq(payload.event_tokens.size(), 1)
-		assert_eq(int(payload.battle_id), int(courier.first().battle_id))
+		assert_eq(payload.battle_id, int(courier.first().battle_id))
 		assert_eq(payload.facts.size(), 2, "no other battlefield's fact rides on this courier")
 	# Mutation after dispatch cannot rewrite the letter already on the road.
 	fights[0].receipt.reason = "CHANGED AFTER DISPATCH"
-	var frozen: Dictionary = state.couriers[0].first().report
-	assert_false(str(frozen).contains("CHANGED AFTER DISPATCH"))
+	var frozen: KingReport = state.couriers[0].first().report
+	assert_false(str(frozen.to_dict()).contains("CHANGED AFTER DISPATCH"))
 	var courier: Courier = state.couriers[0]
 	state.day = 12
 	CourierSystem.deliver(f.repo, state, courier)
@@ -404,8 +404,8 @@ func test_report_rides_two_real_days_and_json_resume_does_not_publish_early() ->
 	var token := "two-day-report"
 	state.battle_events[token] = BattleEvent.from_dict({"received_day": -1, "selected": "organize", "event_id": "ev_32", "receipt": {"reason": "The commander held the nobles."}})
 	var payload := {"battle_id": 430, "day": 10, "event_tokens": [token], "title": "Frozen report", "facts": [Missive.Said.new("decision", "Decision", "The commander held the nobles.").to_dict()]}
-	var courier := CourierSystem.dispatch_king_report(f.repo, state, 430,
-		{"place_x_m": 200000, "place_y_m": 0, "report": payload})
+	var courier := CourierSystem.dispatch_king_report(f.repo, state, 430, KingReport.from_dict(payload),
+		{"place_x_m": 200000, "place_y_m": 0})
 	courier.path = [[0, 0, "sea"]]
 	assert_eq(CourierSystem.days_left(f.repo, state, courier), 2)
 	state.day = 11

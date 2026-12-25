@@ -435,15 +435,16 @@ static func _consume_reinforcement(battle: Battle, unit: String) -> void:
 
 
 ## Called only at local observation or physical report arrival. Payload stays frozen.
-static func receive_report(state: GameState, payload: Dictionary) -> void:
-	var key := "%d:%d" % [int(payload.get("battle_id", -1)), int(payload.get("day", -1))]
-	for prior: Dictionary in state.king_state.battle_reports:
-		if prior.get("key", "") == key:
+static func receive_report(state: GameState, payload: KingReport) -> void:
+	var key := "%d:%d" % [payload.battle_id, payload.day]
+	for prior in state.king_state.battle_reports:
+		if prior.key == key:
 			return
-	var received := payload.duplicate(true)
-	received["key"] = key
-	received["received_day"] = state.absolute_day()
+	var received := payload.clone() as KingReport
+	received.key = key
+	received.received_day = state.absolute_day()
+	received.keep("received_day")
 	King.edit_of(state).battle_reports.append(received)
-	for token: String in payload.get("event_tokens", []):
+	for token in payload.event_tokens:
 		if state.battle_events.has(token):
 			BattleEvent.edit_of(state, token).received_day = state.absolute_day()

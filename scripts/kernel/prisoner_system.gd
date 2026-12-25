@@ -236,7 +236,7 @@ static func capture(repo: DataRepository, state: GameState, taking: Capture) -> 
 	if charged.is_ok() and battle != null and not battle.book.family_loss_ids.has(loss_id):
 		battle = BattleSystem.edit_by_id(state, taking.battle_id)
 		battle.book.family_loss_ids.append(loss_id)
-		battle.book.family_changes = battle.book.family_changes + charged.rows
+		battle.book.family_changes.append_array(charged.rows)
 	state.prisoner_batches.merge(batches)
 	CustodyEvent.file(state, taking.id, request, batches.keys())
 	return __captured(state, taking.id)

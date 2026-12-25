@@ -155,27 +155,34 @@ class SupplyNews:
 		return SOMETIMES
 
 
-## The battle a report tells of: its `details` (BattleReport.for_realm, {} until it is over) and
+## The battle a report tells of: its `details` (BattleReport.for_realm, null until it is over) and
 ## what was settled after it, already only what the crown may know.
 class Fought:
 	extends StateRecord
-	const ALWAYS: Array[String] = ["battle_id", "details", "settlements"]
+	const ALWAYS: Array[String] = ["battle_id", "settlements"]
+	const SOMETIMES: Array[String] = ["details"]
 
 	var battle_id := -1
-	var details: Dictionary = {}
-	var settlements: Array = []
+	var details: KingReport.Told = null
+	var settlements: Array[KingReport.Settlement] = []
 
 	func _always() -> Array[String]:
 		return ALWAYS
 
-	## What a report's payload (MissiveWriter.king_report_payload) says of it.
-	static func of_report(report: Dictionary) -> Fought:
-		var known := {}
-		for key in ALWAYS:
-			if report.has(key):
-				known[key] = report[key]
+	func _sometimes() -> Array[String]:
+		return SOMETIMES
+
+	func _new_part(field: String) -> StateRecord:
+		return KingReport.Told.new() if field == "details" else super._new_part(field)
+
+	## What a report (MissiveWriter.king_report_payload) says of it.
+	static func of_report(report: KingReport) -> Fought:
 		var fought := Fought.new()
-		fought.read(known)
+		fought.battle_id = report.battle_id
+		if report.details != null:
+			fought.details = report.details.clone() as KingReport.Told
+		for settlement in report.settlements:
+			fought.settlements.append(settlement.clone() as KingReport.Settlement)
 		return fought
 
 

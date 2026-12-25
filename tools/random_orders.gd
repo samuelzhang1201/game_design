@@ -197,26 +197,27 @@ func __recruits(state: GameState, id: String, unit: String) -> Dictionary:
 
 
 func __proposal(state: GameState, id: String) -> Dictionary:
-	var held := BattlePresentation.custody_observations(repo, state, realm).filter(func(b: Dictionary) -> bool: return int(b["count"]) > 0)
+	var held := BattlePresentation.custody_observations(repo, state, realm).filter(
+		func(b: KingReport.CustodyReading) -> bool: return b.count > 0)
 	if held.is_empty():
 		return {}
-	var first: Dictionary = of(held)
+	var first: KingReport.CustodyReading = of(held)
 	var kind: String = of(["ransom", "exchange", "release"])
 	var given: Array = [__some_of(first)]
 	if kind == "exchange":
-		var others := held.filter(func(b: Dictionary) -> bool: return b["origin_realm"] != first["origin_realm"])
+		var others := held.filter(func(b: KingReport.CustodyReading) -> bool: return b.origin_realm != first.origin_realm)
 		if others.is_empty():
 			return {}
 		given.append(__some_of(of(others)))
 	return {"id": id, "kind": kind, "batches": given, "money": rng.randi_range(1, 500) if kind == "ransom" else 0,
-		"parties": {"proposer": realm, "payer": first["origin_realm"] if kind == "ransom" else ""},
+		"parties": {"proposer": realm, "payer": first.origin_realm if kind == "ransom" else ""},
 		"terms": {"no_fighting_until_day": state.absolute_day() + rng.randi_range(1, 60)} if chance(0.5) else {}, "reason": "random"}
 
 
 ## All of a batch of prisoners or, where none is named, a part of it.
-func __some_of(batch: Dictionary) -> Dictionary:
-	var all := int(batch["count"])
-	var named: Array = (batch["named"] as Array).map(func(n: Dictionary) -> String: return String(n["id"]))
+func __some_of(batch: KingReport.CustodyReading) -> Dictionary:
+	var all := batch.count
+	var named: Array = batch.named.map(func(n: BattleRecord.Named) -> String: return n.id)
 	var count := all if chance(0.5) or not named.is_empty() else rng.randi_range(1, all)
-	var wounded := int(batch["wounded_count"])
-	return {"batch_id": String(batch["id"]), "count": count, "named_ids": named, "wounded_count": maxi(0, count - (all - wounded))}
+	return {"batch_id": batch.id, "count": count, "named_ids": named,
+		"wounded_count": maxi(0, count - (all - batch.wounded_count))}
