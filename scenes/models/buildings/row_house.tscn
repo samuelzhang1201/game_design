@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/3D/buildings/row_house/row_house.glb" id="glb"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/roof_dwellings.tres" id="roof"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/wall_dwellings.tres" id="wall"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/window_town.tres" id="window"]
+
+[node name="RowHouse" instance=ExtResource("glb")]
+editor_description = "One house type of the 3D map: a narrow row house, its gable to the street, a plastered ground storey and a framed upper storey jettied over the door. Map3DLayerHouses draws every house of this type as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader, shared by the family, in assets/3D/buildings/town_kit/). The mesh is built by tools/map3d/row_house/build_row_house.py, which lays it on the dwellings' atlas; its door faces +z. The Houses node adds its colour variants and the weather to its own copies at run time; its sizes are data/screens/map3d/map3d_houses.csv."
+
+[node name="row_house_export" parent="." index="0"]
+surface_material_override/0 = ExtResource("roof")
+surface_material_override/1 = ExtResource("wall")
+surface_material_override/2 = ExtResource("window")

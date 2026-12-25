@@ -202,6 +202,13 @@
   "source": "tools/map3d/street",
   "tris": 2502
  },
+ "galleried_inn": {
+  "footing_m": 18.0,
+  "footprint_m": 22.8,
+  "height_m": 18.6,
+  "source": "tools/map3d/galleried_inn",
+  "tris": 4440
+ },
  "garden": {
   "footing_m": 18.0,
   "footprint_m": 18.24,
@@ -321,6 +328,20 @@
   "source": "tools/map3d/build_town_houses.py",
   "tris": 3314
  },
+ "merchant_d": {
+  "footing_m": 18.0,
+  "footprint_m": 18.88,
+  "height_m": 24.2,
+  "source": "tools/map3d/merchant_d",
+  "tris": 4568
+ },
+ "minster": {
+  "footing_m": 22.0,
+  "footprint_m": 114.7,
+  "height_m": 113.0,
+  "source": "tools/map3d/churches",
+  "tris": 31625
+ },
  "palace": {
   "footing_m": 28.92,
   "footprint_m": 110.0,
@@ -370,6 +391,13 @@
   "source": "tools/map3d/build_town_houses.py",
   "tris": 2068
  },
+ "row_house": {
+  "footing_m": 18.0,
+  "footprint_m": 13.2,
+  "height_m": 20.2,
+  "source": "tools/map3d/row_house",
+  "tris": 2054
+ },
  "sacks": {
   "footing_m": 0.309,
   "footprint_m": 4.26,
@@ -384,12 +412,26 @@
   "source": "tools/map3d/shipyard",
   "tris": 6952
  },
+ "shop": {
+  "footing_m": 18.0,
+  "footprint_m": 16.8,
+  "height_m": 19.9,
+  "source": "tools/map3d/shop",
+  "tris": 3608
+ },
  "smithy": {
   "footing_m": 18.0,
   "footprint_m": 17.69,
   "height_m": 13.8,
   "source": "tools/map3d/street",
   "tris": 2614
+ },
+ "stable": {
+  "footing_m": 18.0,
+  "footprint_m": 19.4,
+  "height_m": 11.7,
+  "source": "tools/map3d/stable",
+  "tris": 1556
  },
  "stall_blue": {
   "footing_m": 0.313,

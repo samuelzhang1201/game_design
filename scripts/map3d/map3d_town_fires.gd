@@ -18,7 +18,7 @@ const TRIES := 20
 ## nearer than this many of them to the market's edge.
 const MARKET_CELLS := 16
 const MARKET_EDGE := 4
-## It burns among the houses, no farther than this from the nearest, inside the wall, and on
+## It burns among the houses, no farther than this from the nearest, inside the town's wall, and on
 ## ground about as high as the first building's: not on the river running by.
 const NEAR_M := 32.0
 const LEVEL_M := 3.5
@@ -83,6 +83,8 @@ static func in_the_open(rows: Array, group: String, repo: DataRepository, height
 		var reach := float((repo.map3d_houses.get(kind, {}) as Dictionary).get("footprint_m", 0.0)) * h.scale * 0.5
 		round.append(Body.new(at, reach, small_m - float(own["clear_m"]), great_m - float(own["great_clear_m"])))
 	var middle := round[0].at
+	if not wall.is_empty() and not Geometry2D.is_point_in_polygon(middle, wall):
+		wall.clear()   # a castle's own wall, with the place outside it
 	var level := float(height_at.call(middle))
 	var place := func(great: bool, first_m: float, rings: int) -> Vector2:
 		var clear_m := great_m if great else small_m

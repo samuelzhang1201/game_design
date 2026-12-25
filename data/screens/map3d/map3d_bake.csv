@@ -171,13 +171,13 @@ pier_root_rise_m,1.0,piers: how far the ground under and behind a pier's landwar
 pier_root_out_max_m,20,"piers: the furthest a pier's landward end may walk out along its deck past the waterline (beyond its pier_root_m) to clear a steep bank or reach open water; past it the bearing is passed over (a root never floats)"
 pier_side_clear_m,16,"piers: the ground this far either side of a pier's outer half must lie under the sea, as must the ground under that half"
 pier_max_skew_deg,35,"piers: a pier whose bearing is more than this many degrees off the ground's fall at its landward end (probed pier_root_back_m either side) is turned down the fall, its root kept where the bearing found it"
-pier_cliff_landings,0,"cliff landings: 1 = a cliff port may take pier_cliff / pier_stair (pier_cliff_*, pier_stair_*); 0 = never — every port takes the timber pier, a cliff port lowered onto a plain landing first (port_plain_*). The cliff models stay in the repo unused"
+pier_cliff_landings,1,"cliff landings: 1 = a cliff port may take pier_cliff / pier_stair (pier_cliff_*, pier_stair_*); 0 = never: every port takes the timber pier"
 wall_shore_m,10,"3D bake WALLS: the wall's line keeps back from the sea until every vertex within this far is land (bake_houses.wall_ring) — less than a house's house_shore_min_m, so a wall closes along the shore OUTSIDE the houses that come down to it"
 wall_river_pull_m,40,walls: a wall's line is pulled back to a river's near bank when that is no more than this far in; a river further in runs through the town: the wall crosses a stream no wider than a gate and stops at the banks of a wider one (bake_houses.open_at_water)
 wall_max_slope,0.9,"walls: the wall's line keeps back from ground steeper than this (rise over run) — a cliff's edge, where a wall would hang down the drop"
-pier_cliff_min_shore_m,20,"3D bake CLIFF HARBOURS: a port's shore whose ground stands this many metres or more over the sea is a cliff, and takes pier_cliff (data/map3d_houses.csv) — the rock, its stair and castle, the quay at its foot"
+pier_cliff_min_shore_m,20,"3D bake CLIFF HARBOURS: ground this many metres or more over the sea is a cliff. A port with a citadel whose ground stands so pier_cliff_back_m behind the shore takes pier_cliff (data/map3d_houses.csv), castle and harbour in one: the rock, its stair and castle, the quay at its foot"
+pier_cliff_back_m,100,"cliff harbours: the cliff is read this far behind the shore, which itself is eased and low"
 pier_cliff_root_m,-25,"cliff harbours: the model's centre this far inland of the shore — NEGATIVE, out to sea: its rock's seaward face, gate and stair stand proud of the shore, its back against the terrain's own cliff"
-pier_cliff_capital_first,1,"cliff harbours: 1 = a capital with a cliff shore takes the cliff harbour even where it also has a low one (the capital on its cliff); any other port only when it has no low shore"
 pier_cliff_scale,1.0,"cliff harbours: its scale — its own proportions, its castle's towers a house or so tall"
 pier_cliff_height_scale,1.0,cliff harbours: its height against its spread (1: never stretched)
 pier_cliff_root_max_m,-65,"cliff harbours: the furthest out to sea its centre is walked (pier_cliff_root_m, then by pier_cliff_root_step_m) to stand clear of a cliff taller than its rock — at most this, or the shore is passed over"
@@ -278,6 +278,10 @@ street_wall_margin_m,3,3D bake streets: how far a town's wall stands outside its
 street_wall_dilate_bins,1,3D bake streets: the wall's ring spreads each house over this many bearings either way (wall_dilate_bins for a street town)
 street_wall_smooth_passes,3,3D bake streets: wall_smooth_passes for a street town
 street_suburb_m,170,3D bake streets: houses line a road outside its gate as far as this
+castle_court_m,16,"3D bake castles (bake_castles.py): the court between the keep and the barracks"
+castle_wall_off_m,16,"3D bake castles: the wall of a castle whose place has none stands this far off its buildings"
+castle_wall_side_m,30,"3D bake castles: that wall's wall_min_r_m and wall_side_min_m, both smaller than a town's"
+castle_reach_m,140,"3D bake castles: how much farther out than its houses a place with a castle may take ground (so that neighbours are laid in one process, in order)"
 street_main_half_m,7,3D bake streets: half the width of a main street
 street_side_half_m,5,3D bake streets: half the width of a side street
 street_lane_half_m,3,3D bake streets: half the width of a back lane
@@ -408,6 +412,7 @@ thing_smithy_merchant_m,30,"3D bake things: a town's smithy stands at the end of
 thing_garden_share,0.33,3D bake things: the share of the merchants' houses with free ground behind them that have a walled garden there
 thing_manor_from_m,40,"3D bake things: the manor house of a village that is a province's seat stands at the village's edge, from this far from its middle outward, facing it"
 thing_manor_clear_m,6,3D bake things: ...and keeps this far from every building
+thing_stable_yard_m,8,"3D bake things: the stable behind a galleried inn stands this far off the inn's back wall, its doors to the inn: the yard between them. A manor house's stable stands as far off one end of the house (bake_things.py)"
 thing_shipyard_reach_m,220,"3D bake things: a larger harbour (a port that is a city, a capital or has two cranes) has its shipyard on the shore within this of its middle"
 thing_shipyard_slip_m,13,"3D bake things: the length of the shipyard's slip, the end of its box that stands in the water"
 thing_shipyard_deep_m,0.3,3D bake things: the sea is at least this deep at the slip's foot

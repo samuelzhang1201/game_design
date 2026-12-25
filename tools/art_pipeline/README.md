@@ -31,6 +31,13 @@ A model's **name** is `<category>__<object>`, a `/` in the category written as `
 4. **Rename each model you keep to its batch file's name** (`buildings__cottage_a`). Studio names a model itself (`building #12`); the Bridge gives the Blender object the name Studio shows, so an unrenamed model is never filed.
 5. Send To → Blender (the Tripo DCC Bridge add-on). For a recipe marked "download", download the GLB instead; it lands in `~/Downloads/<name>.glb`.
 
+## A batch of single pictures (the 3D workbench)
+
+The canvas's image input takes one picture: it has no batch input. A batch of single pictures runs in Studio's 3D workbench instead (3D 工作台 → 生成 → the image input's batch mode, 批量图片转3D).
+
+- Fetch each result by download: 资产 → the model → 导出 → the file name set to the model's name (`buildings__dovecote`) → GLB, 4K. It lands in `~/Downloads/<name>.glb`, about 200 MB, and intake files it. The file's name is what intake reads, so Studio's own name for the model may stay.
+- The export dialog's 发送至 (the Bridge) exists only in the workbench, not on the asset page.
+
 ## Recipes
 
 | recipe | canvas workflow | send |
@@ -57,4 +64,4 @@ It returns `{"filed": [(name, glb, "bridge" | "download")], "unmatched": [names]
 - One fused mesh with one UV map and one PBR material: base colour 4096, normal 2048, roughness and metallic 4096 (a single-image `building`: 52,165 triangles).
 - Normalised to 1 m on its longest side, Z up, origin at the centre of the base; not real-world scale (the kind's pipeline fits it).
 - The Bridge sends FBX, roughness and metallic as separate JPGs, and deletes its temp file after import; the exported GLB packs them into one metal-roughness texture. Studio's GLB download has the same geometry and is one conversion fewer.
-- Open: whether the canvas can name each output after its input file (then step 4's rename goes away), and the credit cost per model of a batch run.
+- A high-detail (H3.5) model from the workbench is another thing: about 5 million triangles in a few thousand loose parts, base colour, roughness and metallic at 4096, and a normal map that is flat, because every joint and tile is geometry. A building is not made from it: it is built by hand with this model as the picture for size and proportion (`docs/art_team/建筑模型验收标准.md`, 「怎么做」).

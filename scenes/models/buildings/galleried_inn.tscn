@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/3D/buildings/galleried_inn/galleried_inn.glb" id="glb"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/roof_trades.tres" id="roof"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/wall_trades.tres" id="wall"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/window_town.tres" id="window"]
+
+[node name="GalleriedInn" instance=ExtResource("glb")]
+editor_description = "One house type of the 3D map: a galleried inn, a stone ground storey with an arch through to the yard, a framed upper storey, a gallery with its stair under the roof on the yard's side. Map3DLayerHouses draws every house of this type as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader, shared by the family, in assets/3D/buildings/town_kit/). The mesh is built by tools/map3d/galleried_inn/build_galleried_inn.py, which lays it on the trades' atlas; its arch faces +z. The Houses node adds its colour variants and the weather to its own copies at run time; its sizes are data/screens/map3d/map3d_houses.csv."
+
+[node name="galleried_inn_export" parent="." index="0"]
+surface_material_override/0 = ExtResource("roof")
+surface_material_override/1 = ExtResource("wall")
+surface_material_override/2 = ExtResource("window")

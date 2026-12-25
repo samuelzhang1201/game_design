@@ -299,8 +299,8 @@ def test_a_port_runs_its_pier_from_the_shore_out_to_sea():
 
 
 # -- cliff harbours and ships ----------------------------------------
-SHIP_RULES = dict(WALL_RULES, pier_cliff_min_shore_m=20, pier_cliff_root_m=-25,
-                  pier_cliff_capital_first=1, pier_cliff_scale=1.0, pier_cliff_height_scale=1.0,
+SHIP_RULES = dict(WALL_RULES, pier_cliff_min_shore_m=20, pier_cliff_back_m=20, pier_cliff_root_m=-25,
+                  pier_cliff_scale=1.0, pier_cliff_height_scale=1.0,
                   pier_cliff_root_max_m=-65, pier_cliff_root_step_m=10, pier_gate_reach_m=100,
                   pier_stair_town_rise_m=30, pier_stair_root_m=-10, pier_stair_root_max_m=-40,
                   pier_stair_root_step_m=10,
@@ -357,23 +357,27 @@ def test_a_port_moors_ships_by_its_size_on_the_water():
         assert [r["rank"] for r in out] == list(range(len(rows), len(rows) + len(out)))
 
 
+def citadel(group):
+    return dict(burg(port=1, group=group), features="citadel")
+
+
 def test_a_cliff_shore_takes_the_cliff_harbour_with_its_rock_to_the_land():
     sea, height = _west_sea(shore_h=40.0)
     rows = _toy_town()
-    out = bake_houses.harbour(burg(port=1, group="town"), rows, SHIP_RULES, sea, height, K, VW, VH, 5.0,
+    out = bake_houses.harbour(citadel("town"), rows, SHIP_RULES, sea, height, K, VW, VH, 5.0,
                               types=SHIP_TYPES)
     assert out[0]["type"] == "pier_cliff", "a 35 m cliff takes the cliff harbour, never the timber pier"
     yaw = math.radians(out[0]["yaw_deg"])
     assert math.cos(yaw) < -0.9, "its quay (+X) runs west, out to the sea; its rock to the land"
     assert all(_hull_on_water(s, sea) for s in out[1:]), "its ship rides on the water"
     # a village may not raise a cliff harbour: its boat rides off the open shore
-    out = bake_houses.harbour(burg(port=1, group="village"), rows, SHIP_RULES, sea, height, K, VW, VH, 5.0,
+    out = bake_houses.harbour(citadel("village"), rows, SHIP_RULES, sea, height, K, VW, VH, 5.0,
                               types=SHIP_TYPES)
     assert [r["type"] for r in out] == ["fishing_boat"]
     assert _hull_on_water(out[0], sea)
 
 
-def test_a_capital_takes_its_cliff_over_a_nearer_low_shore():
+def test_a_citadel_takes_its_cliff_over_a_nearer_low_shore():
     sea, height = _west_sea()                    # a low shore 160 m west ...
     sea[: CENTRE_COL - 12, :] = 0.0              # ... and a sea 240 m north
     height[: CENTRE_COL - 12, :] = 0.0
@@ -381,11 +385,19 @@ def test_a_capital_takes_its_cliff_over_a_nearer_low_shore():
     rows = _toy_town()
     town = bake_houses.harbour(burg(port=1, group="town"), rows, SHIP_RULES, sea, height, K, VW, VH, 5.0,
                                types=SHIP_TYPES)
-    assert town[0]["type"] == "pier", "a town takes its nearer low shore"
-    cap = bake_houses.harbour(burg(port=1, group="capital"), rows, SHIP_RULES, sea, height, K, VW, VH, 5.0,
+    assert town[0]["type"] == "pier", "a town without a citadel takes its nearer low shore"
+    cap = bake_houses.harbour(citadel("capital"), rows, SHIP_RULES, sea, height, K, VW, VH, 5.0,
                               types=SHIP_TYPES)
-    assert cap[0]["type"] == "pier_cliff", "the capital takes its cliff (pier_cliff_capital_first)"
+    assert cap[0]["type"] == "pier_cliff", "the citadel is the cliff harbour"
     assert math.sin(math.radians(cap[0]["yaw_deg"])) > 0.9, "out to the north sea (+X onto -z)"
+
+
+def test_a_port_whose_castle_is_a_keep_takes_no_cliff_harbour_as_well():
+    sea, height = _west_sea(shore_h=40.0)
+    where = dict(rules=SHIP_RULES, land=sea, height=height, k=K, vw=VW, vh=VH, sea_y=5.0, types=SHIP_TYPES)
+    assert bake_houses.takes_cliff(citadel("town"), **where) and not bake_houses.takes_cliff(burg(port=1, group="town"), **where)
+    out = bake_houses.harbour(dict(citadel("town"), cliff_castle=False), _toy_town(), **where)
+    assert "pier_cliff" not in [r["type"] for r in out]
 
 
 def test_a_ship_lies_alongside_its_pier():
@@ -432,7 +444,7 @@ def test_a_cliff_harbour_keeps_its_proportions_clear_of_a_taller_cliff():
     lowest course."""
     sea, height = _west_sea(shore_h=170.0)
     rows = _toy_town()
-    p = bake_houses.harbour(burg(port=1, group="capital"), rows, SHIP_RULES, sea, height, K, VW, VH, 5.0,
+    p = bake_houses.harbour(citadel("capital"), rows, SHIP_RULES, sea, height, K, VW, VH, 5.0,
                             types=SHIP_TYPES)[0]
     assert p["type"] == "pier_cliff" and p["scale"] == 1.0 and p["height_scale"] == 1.0
     d = bake_houses._frame(p)
@@ -442,7 +454,7 @@ def test_a_cliff_harbour_keeps_its_proportions_clear_of_a_taller_cliff():
     assert p["x_m"] < -160.0 - 50.0, "walked out past its first root, off the 170 m cliff"
     # on a 40 m cliff its castle clears at once: it stands at its first root
     sea, height = _west_sea(shore_h=40.0)
-    q = bake_houses.harbour(burg(port=1, group="town"), rows, SHIP_RULES, sea, height, K, VW, VH, 5.0,
+    q = bake_houses.harbour(citadel("town"), rows, SHIP_RULES, sea, height, K, VW, VH, 5.0,
                             types=SHIP_TYPES)[0]
     assert -160.0 - 70.0 < q["x_m"] < -160.0, "just off the low cliff, its rock against it"
     assert q["x_m"] > p["x_m"] + 20.0, "further out off the taller cliff"
@@ -454,7 +466,7 @@ def test_a_walled_capital_closes_its_wall_with_its_cliff_harbour_below():
     ranks stay dense from the landmark."""
     sea, height = _west_sea(shore_h=40.0)
     rows = _toy_town()
-    b = dict(burg(port=1, group="capital"), features="walls")
+    b = dict(burg(port=1, group="capital"), features="walls|citadel")
     laid = bake_houses.harbour(b, rows, SHIP_RULES, sea, height, K, VW, VH, 5.0, types=SHIP_TYPES)
     walls = bake_houses.fortify(b, rows, SHIP_RULES, SHIP_TYPES, sea, K, VW, VH)
     merged = bake_houses.clear_under(rows + walls, laid, SHIP_TYPES, SHIP_RULES)
@@ -485,8 +497,8 @@ STAIR_TYPES = dict(SHIP_TYPES, pier_stair={"role": "pier", "weight": 1.0, "footp
 
 def test_a_cliff_top_town_takes_the_small_landing_its_gate_clear():
     """A town on a 40 m cliff top takes pier_stair off its cliff, its quay out
-    to sea, no cliff burying its gate, its ship alongside on the water; the
-    capital still takes its cliff harbour."""
+    to sea, no cliff burying its gate, its ship alongside on the water; a
+    citadel still takes its cliff harbour."""
     sea, height = _west_sea(shore_h=40.0)
     rows = _toy_town()
     out = bake_houses.harbour(burg(port=1, group="town"), rows, SHIP_RULES, sea, height, K, VW, VH, 5.0,
@@ -500,7 +512,7 @@ def test_a_cliff_top_town_takes_the_small_landing_its_gate_clear():
         assert height[vy, vx] <= 5.0 + bake_houses._HEADS["pier_stair"][4], "no cliff buries its gate"
     ships = out[1:]
     assert ships and all(_hull_on_water(s, sea) for s in ships)
-    cap = bake_houses.harbour(burg(port=1, group="capital"), rows, SHIP_RULES, sea, height, K, VW, VH, 5.0,
+    cap = bake_houses.harbour(citadel("capital"), rows, SHIP_RULES, sea, height, K, VW, VH, 5.0,
                               types=STAIR_TYPES)
     assert cap[0]["type"] == "pier_cliff"
 

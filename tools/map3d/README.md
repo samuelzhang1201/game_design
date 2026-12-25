@@ -109,6 +109,14 @@ shared by every pack and built once. The steps one by one:
    of the same form (`burg_code` is `manor_<cell>`), tuned by `map3d_bake.csv`'s `farmstead_*` keys. `bake_world.py`
    lays them after the fields; run by itself it lays them on the committed bake, says how many found a place, and
    writes the rows where `--to` asks.
+   **The castles**: `tools/map3d/bake_castles.py` gives every settlement that has `citadel` in `burgs.csv` a keep at its edge
+   on the highest free ground, its front to the market (the square keep in a city or a capital, there across the town from the
+   palace; the round one elsewhere), beside it across a court the barracks (not in a village), at the back of the court a stable
+   where the ground allows, and a street down to the main street. The town's wall is drawn round it; where the place has no wall,
+   the castle has one of its own. A port with a citadel whose ground is a cliff has `pier_cliff` instead, castle and harbour in one
+   (`bake_houses.harbour`). Every city has a belfry by its market, where there is a plot for it beside the minster's front: before that front stands nothing but the market. Tuned by `map3d_bake.csv`'s `castle_*` and `pier_cliff_*` keys.
+   The **minster** stands in place of the church in two places of the map: the capital of the player's realm and the greatest
+   city that is no capital (`bake_streets.minsters`).
    **The works that stand by themselves**: `tools/map3d/bake_works.py` places the ports' cranes (rows of their
    town), the watermills and the windmills (rows under a code of their own, `mill_<settlement or manor>_<which>`),
    tuned by `map3d_bake.csv`'s `crane_*`, `watermill_*` and `windmill_*` keys. A type without a row in
@@ -117,7 +125,8 @@ shared by every pack and built once. The steps one by one:
    **What furnishes a place**: `tools/map3d/bake_things.py` lays, last of all and each place by a seed of its own
    (so nothing laid before it moves), a market's cross, well and stalls (a capital's fountain), the heaps of goods on
    the markets and behind the quays' walks, a town's smithy at the end of a street, the walled gardens behind some
-   merchants' houses, the manor house of a village that is a province's seat, the shipyard of a larger harbour, and the
+   merchants' houses, the manor house of a village that is a province's seat, a stable across the yard behind each galleried inn and
+   at one end of a manor house, the shipyard of a larger harbour, and the
    haystacks, hay carts and woodpiles of the farmyards, the byres and the mown fields' edges, tuned by `map3d_bake.csv`'s
    `thing_*` keys. They are rows of the place they stand in. The small ones follow the ground (`seat` `ground`): they
    stand only where it falls less than `ground_max_drop_m` across them, and a place with no such spot goes without. A
@@ -157,7 +166,8 @@ By hand, each by a script with one mason, `palaces/hand_house.py`: four levels o
 | --- | --- |
 | `palaces/build_palaces.py` | the three palaces |
 | `churches/build_churches.py` | the four churches; their dressed stone is a surface of its own, `dressed` |
-| `town_hall/`, `market_hall/`, `manor_house/`, `cottages/` | the two halls, the manor house, the three cottages and the byre |
+| `churches/build_minster.py` | the minster, of the churches' pieces: two towers at its front, a high nave on flying buttresses, transepts, a square-ended choir. `bake_streets.minsters` says which two places have it |
+| `town_hall/`, `market_hall/`, `manor_house/`, `cottages/`, `shop/`, `row_house/`, `galleried_inn/`, `merchant_d/`, `stable/` | the two halls, the manor house, the three cottages and the byre, the shop, the row house, the galleried inn, the merchant's house with two gables, the stable |
 | `harbour_crane/`, `watermill/`, `windmill/` | the crane and the mills; treadwheels, wheel and sails are a surface `wheel`, which the house shader turns |
 | `castle/` | the two keeps, the barracks, the belfry; their dressed stone is a surface `trim` (`castle/stonework.py`) |
 | `street/` | smithy, fountain, walled garden, well, stalls, market cross, barrels, sacks, crates, handcart; one material for all (`street/yard.py`) |

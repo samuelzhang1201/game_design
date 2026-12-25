@@ -50,7 +50,7 @@ _shader_parameters = {
 world_background = 0
 dual_scaling = true
 
-[node name="Terrain_beria" type="Node3D" unique_id=567585524]
+[node name="Terrain_beria" type="Node3D" unique_id=1683487344]
 metadata/map3d_world = {
 "format_version": 2,
 "m_per_px": 50.0,
@@ -59,7 +59,7 @@ metadata/map3d_world = {
 "sea_y": 5.0
 }
 
-[node name="Terrain3D" type="Terrain3D" parent="." unique_id=1810836919]
+[node name="Terrain3D" type="Terrain3D" parent="." unique_id=1580158824]
 data_directory = "res://assets/3D/terrain/beria/terrain"
 material = SubResource("Terrain3DMaterial_bj4bi")
 assets = ExtResource("1_bijye")

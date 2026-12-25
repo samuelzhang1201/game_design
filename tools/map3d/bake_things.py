@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The things that furnish a place, in the rows of houses.csv: a market's cross, well, stalls and goods,
 the goods behind a quay's walk, a town's smithy, a garden behind a merchant's house, a capital's fountain,
-the manor house of a village that is a province's seat, a larger harbour's shipyard, and the ricks, carts
+the manor house of a village that is a province's seat, the stable in an inn's yard and beside a manor
+house, a larger harbour's shipyard, and the ricks, carts
 and woodpiles of the farmyards, the villages' byres and the mown fields' edges.
 
 lay() furnishes the whole country after everything else stands: it is given the rows as they are, the
@@ -27,6 +28,7 @@ from bake_quays import WALK_M
 from taken_ground import BUILDING, RIVER, ROAD, STREET, axes, drawn_half, half_extents, rects_too_close
 
 WELL, CROSS, FOUNTAIN, SMITHY, GARDEN, MANOR, SHIPYARD = "well", "market_cross", "fountain", "smithy", "garden", "manor_house", "shipyard"
+STABLE, INN = "stable", "galleried_inn"
 STALLS = ("stall_red", "stall_blue", "stall_gold")
 GOODS = ("barrels", "sacks", "crates")
 HANDCART = "handcart"
@@ -287,6 +289,31 @@ def manor_house(site, place, reach):
                 return
 
 
+def inn_stables(site):
+    """A stable across the yard behind each galleried inn that has the room, its doors to the inn."""
+    if STABLE not in site.types:
+        return
+    r = site.rules
+    deep = site.half(STABLE)[0]
+    for q in [q for q in site.rows if q["type"] == INN]:
+        ox, oz = _turn(-(drawn_half(q, site.types)[0] + r["thing_stable_yard_m"] + deep), 0.0, q["yaw_deg"])
+        site.put(STABLE, q["x_m"] + ox, q["z_m"] + oz, q["yaw_deg"], r["house_gap_m"])
+
+
+def manor_stable(site):
+    """A stable at the side of the yard round the manor house the site was given, its doors to the house:
+    across the yard from one of the house's ends, the first that is free."""
+    manors = [q for q in site.out if q["type"] == MANOR]
+    if STABLE not in site.types or not manors:
+        return
+    r, q = site.rules, manors[0]
+    off = drawn_half(q, site.types)[1] + r["thing_stable_yard_m"] + site.half(STABLE)[0]
+    for side in (1.0, -1.0):
+        ox, oz = _turn(0.0, side * off, q["yaw_deg"])
+        if site.put(STABLE, q["x_m"] + ox, q["z_m"] + oz, q["yaw_deg"] - side * 90.0, r["house_gap_m"]):
+            return
+
+
 def shipyard(site):
     """A larger harbour's shipyard on the shore by the town, outside its quay (whose walk is taken): the
     slip's end in the sea with water beyond it, the yard on dry ground. The model's +x looks to the water."""
@@ -445,12 +472,14 @@ def lay(burgs, settled, farms, streets, seats, meadow, rules, types, country):
             furnish_quay(site)
             smithy(site, ways_of, (x, z), m, reach)
             gardens(site)
+            inn_stables(site)
             if int(b.get("is_port") or 0) and (group != "town" or bake_works.crane_count(b, rules) > 1):
                 shipyard(site)
         else:
             furnish_byres(site)
             if code in seats:
                 manor_house(site, (x, z), reach)
+                manor_stable(site)
         sites.append((site, group not in TOWNS))
     for code, farm in farms.items():
         site = Site(code, farm, rules, types, country)
@@ -472,6 +501,6 @@ def _reach(rows, place):
 def tally(rows):
     """The things among `rows` in words, for the bake's print."""
     kinds = [r["type"] for r in rows]
-    names = (CROSS, WELL, FOUNTAIN, SMITHY, GARDEN, MANOR, SHIPYARD, RICK, CART, PILE, HANDCART)
+    names = (CROSS, WELL, FOUNTAIN, SMITHY, GARDEN, MANOR, STABLE, SHIPYARD, RICK, CART, PILE, HANDCART)
     return ", ".join(["%s %d" % (k.replace("_", " "), kinds.count(k)) for k in names]
                      + ["stalls %d" % sum(kinds.count(k) for k in STALLS), "heaps of goods %d" % sum(kinds.count(k) for k in GOODS)])
