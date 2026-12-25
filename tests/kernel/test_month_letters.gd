@@ -80,6 +80,19 @@ func test_the_dues_letters_figures_are_what_the_orders_bring() -> void:
 		assert_false(offer.allowed(), "nothing is owed any more")
 
 
+## A letter opened later: what an order takes is what is owed on the day it is given.
+func test_an_old_letters_order_takes_what_is_owed_that_day() -> void:
+	var letter := _withholds(HOUSE)
+	HouseBook.edit_of(s, HOUSE).unpaid = 40
+	HouseBook.edit_of(s, HOUSE).purse = 500
+	s.metrics["treasury"] = 1000.0
+	var press := MissiveLog.orders_of(data, s, letter)[0]
+	ActionSystem.new(data).execute(press.request, s)
+	assert_eq([HouseBook.of(s, HOUSE).unpaid, HouseBook.of(s, HOUSE).purse], [0, 460])
+	for offer in MissiveLog.orders_of(data, s, letter):
+		assert_eq(Msg.key_of(offer.error), "order.refused.nothing_owed", "and then the letter says why not")
+
+
 func test_a_house_with_an_empty_purse_offers_nothing_to_press_for() -> void:
 	_withholds(HOUSE)
 	HouseBook.edit_of(s, HOUSE).purse = 0
@@ -143,7 +156,7 @@ func test_a_good_month_of_the_stewards_says_so_in_one_sentence() -> void:
 	assert_string_contains(_said(letter, "well"), "Nothing here needs you this month")
 	assert_string_contains(_said(letter, "well"), "200,000 gold")
 	TranslationServer.set_locale("zh")
-	assert_string_contains(_said(letter, "well"), "没有要您操心的事")
+	assert_string_contains(_said(letter, "well"), "本月没有要您操心的事")
 	_whole(letter)
 
 
@@ -247,6 +260,16 @@ func test_a_bad_month_of_the_marshals_names_the_regiments_in_trouble_first() -> 
 	assert_string_contains(_said(letter, "needs_2"), "lies ahead of them")
 	TranslationServer.set_locale("zh")
 	assert_string_contains(_said(letter, "needs_0"), "要您拿主意")
+	_whole(letter)
+
+
+func test_a_regiment_with_nothing_left_is_told_of_before_one_that_runs_low() -> void:
+	var codes := _regiments()
+	Regiment.edit_of(s, codes[1]).supplies = 0
+	var letter := MonthLetters.marshal(data, s, 1, [_row(codes[0], 2), _row(codes[1], 0)])
+	assert_string_contains(_said(letter, "needs_0"), "nothing left to eat")
+	assert_string_contains(_said(letter, "needs_1"), "under 5 days")
+	assert_eq(_keys(letter).slice(2, 4), ["days@" + codes[1], "days@" + codes[0]])
 	_whole(letter)
 
 

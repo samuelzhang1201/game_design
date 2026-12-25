@@ -15656,13 +15656,13 @@ msgid "letter.dues.party"
 msgstr "陛下，{house}家族本月该缴 {dues} 金的税，扣下了 {gold} 金。它这样做，是与对抗王室的贵族们同进退。"
 
 msgid "letter.dues.press"
-msgstr "催缴可收回 {gold} 金，它对您的态度降 {lost}。"
+msgstr "今日催缴可收回 {gold} 金，它对您的态度降 {lost}。"
 
 msgid "letter.dues.press_empty"
 msgstr "它家财已空，眼下催不出什么。"
 
 msgid "letter.dues.regard"
-msgstr "陛下，{house}家族本月该缴 {dues} 金的税，扣下了 {gold} 金。这一家对您的态度是 {regard_signed}。"
+msgstr "陛下，{house}家族本月该缴 {dues} 金的税，扣下了 {gold} 金，缘由是对您心存不满（{regard_signed}）。"
 
 msgid "letter.dues.talk"
 msgstr "您也可以先听听{character}怎么说：此人在您的御前，替这一家说话。"
@@ -15965,7 +15965,7 @@ msgid "letter.label.tax_change"
 msgstr "与上月相比"
 
 msgid "letter.label.tax_total"
-msgstr "你所有省份的税收（金）"
+msgstr "您所有省份的税收（金）"
 
 msgid "letter.label.tie_side"
 msgstr "{character}"
@@ -16006,6 +16006,9 @@ msgstr "{town}的岁入，每月一笔，直到还清"
 msgid "letter.marshal.cut"
 msgstr "通往{regiments}的补给路断了，打通之前什么也送不到。"
 
+msgid "letter.marshal.empty"
+msgstr "{regiments}已经断粮，士气正在急速下滑。"
+
 msgid "letter.marshal.fed_in"
 msgstr "由{town}就地供给"
 
@@ -16013,7 +16016,7 @@ msgid "letter.marshal.front"
 msgstr "{regiments}的补给城镇落在了他们前头，车队已停。请在他们后方另选一座城镇。"
 
 msgid "letter.marshal.hungry"
-msgstr "{regiments}的补给已不足 {days_as_days}，挨饿的人一天比一天泄气。"
+msgstr "{regiments}的补给已不足 {days_as_days}，士气已经在一天天往下掉。"
 
 msgid "letter.marshal.loss"
 msgstr " · 途中损耗 {lost}%"
@@ -16022,7 +16025,7 @@ msgid "letter.marshal.loss_robbed"
 msgstr " · 途中损耗 {lost}%（{items}）"
 
 msgid "letter.marshal.no_mouths"
-msgstr "陛下，本月没有要您操心的事。眼下没有要供养的团。"
+msgstr "陛下，军中本月没有要您操心的事。眼下没有要供养的团。"
 
 msgid "letter.marshal.row"
 msgstr "携带 {carry} 天中尚余 {days_as_days} · {where}{loss} · 到达 {arrived} 单位 · 运费 {fee} 金"
@@ -16040,7 +16043,7 @@ msgid "letter.marshal.unfed"
 msgstr "没有城镇供给{regiments}，随身的补给 {days_as_days}后就会吃完。请指定一座城镇供给，或让他们进驻我们的城镇。"
 
 msgid "letter.marshal.well"
-msgstr "陛下，本月没有要您操心的事。各团都有饭吃，手头的补给最少的也够 {days_as_days}。"
+msgstr "陛下，军中本月没有要您操心的事。各团都不缺粮，手头的补给最少的也够 {days_as_days}。"
 
 msgid "letter.marshal.where"
 msgstr "{town} · {times}× · {km} 公里"
@@ -16127,7 +16130,7 @@ msgid "letter.steward.treasury_months"
 msgstr "军饷比进账多，照这样下去，到{day}国库就空了。"
 
 msgid "letter.steward.well"
-msgstr "陛下，本月没有要您操心的事。国库有 {gold} 金，王室粮仓存粮 {grain}，都够用。"
+msgstr "陛下，钱粮上本月没有要您操心的事。国库有 {gold} 金，王室粮仓存粮 {grain}，都够用。"
 
 msgid "letter.supply.and_more"
 msgstr "{items}及另外 {count} 个"

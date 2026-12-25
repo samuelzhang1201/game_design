@@ -16038,13 +16038,13 @@ msgid "letter.dues.party"
 msgstr "My lord, House {house} has kept back {gold} of the {dues} gold it owes this month, with the lords who stand against the crown."
 
 msgid "letter.dues.press"
-msgstr "Press, and {gold} gold comes in, but its regard falls by {lost}."
+msgstr "Press today, and {gold} gold comes in, but its regard falls by {lost}."
 
 msgid "letter.dues.press_empty"
 msgstr "Its purse is empty: there is nothing to press for yet."
 
 msgid "letter.dues.regard"
-msgstr "My lord, House {house} has kept back {gold} of the {dues} gold it owes this month. Its regard for you is {regard_signed}."
+msgstr "My lord, House {house} has kept back {gold} of the {dues} gold it owes this month. The cause is its ill will toward you ({regard_signed})."
 
 msgid "letter.dues.talk"
 msgstr "You may first hear {character}, who sits at your council and speaks for the house."
@@ -16448,6 +16448,9 @@ msgstr "the revenue of {town}, each month until the debt is cleared"
 msgid "letter.marshal.cut"
 msgstr "the supply road to {regiments} is cut, and nothing reaches them until it is open."
 
+msgid "letter.marshal.empty"
+msgstr "there is nothing left to eat with {regiments}, and their morale falls fast."
+
 msgid "letter.marshal.fed_in"
 msgstr "fed in {town}"
 
@@ -16455,7 +16458,7 @@ msgid "letter.marshal.front"
 msgstr "the supply town of {regiments} lies ahead of them, so no wagons go. Choose a town behind them."
 
 msgid "letter.marshal.hungry"
-msgstr "under {days_as_days} of supplies are left with {regiments}, and hungry men lose heart by the day."
+msgstr "under {days_as_days} of supplies are left with {regiments}, and their morale already falls by the day."
 
 msgid "letter.marshal.loss"
 msgstr " · {lost}% lost on the road"

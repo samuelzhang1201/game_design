@@ -21,11 +21,13 @@ const KIN := {"char_princess": "letter.kin.char_princess", "char_queen": "letter
 const KINSFOLK := "family"
 
 ## What the Marshal's report says of a regiment in trouble, the gravest first.
+const EMPTY := "empty"
 const HUNGRY := "hungry"
 const CUT := "cut"
 const FRONT := "front"
 const UNFED := "unfed"
 const MARSHAL_MATTERS := {
+	EMPTY: "letter.marshal.empty",
 	HUNGRY: "letter.marshal.hungry",
 	CUT: "letter.marshal.cut",
 	FRONT: "letter.marshal.front",
@@ -228,14 +230,17 @@ static func __fewest_days(rows: Array) -> int:
 	return rows.reduce(func(least: int, row: Dictionary) -> int: return mini(least, int(row["days"])), ArmyStores.NO_ONE_EATS)
 
 
-## What is wrong with a regiment's food, one of MARSHAL_MATTERS, or "": under army_supply_low_days
-## in hand; its line stopped; or it stands where no town feeds it, on no line, with less than
+## What is wrong with a regiment's food, one of MARSHAL_MATTERS, or "": nothing left, or under
+## army_supply_low_days in hand (ArmyStores.hunger_day takes morale for both); its line stopped; or it stands where no town feeds it, on no line, with less than
 ## lasts to the next report.
 static func __trouble_of(repo: DataRepository, state: GameState, row: Dictionary) -> String:
 	var code := String(row["code"])
 	var days := int(row["days"])
 	if days == ArmyStores.NO_ONE_EATS:
 		return ""
+	var entry := Regiment.of(state, code)
+	if entry.supplies <= 0:
+		return EMPTY
 	if days < int(repo.bal("army_supply_low_days")):
 		return HUNGRY
 	match SupplyLines.state_of(state, code):
@@ -243,7 +248,6 @@ static func __trouble_of(repo: DataRepository, state: GameState, row: Dictionary
 			return CUT
 		SupplyLines.FRONT:
 			return FRONT
-	var entry := Regiment.of(state, code)
 	if row["town"] == "" and days < Calendar.DAYS_PER_TICK and SupplyLines.home_town(repo, state, code) == "" \
 			and entry.order != ArmySystem.ORDER_MARCH and not entry.tie.captured:
 		return UNFED
