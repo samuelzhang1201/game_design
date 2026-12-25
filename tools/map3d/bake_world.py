@@ -1043,7 +1043,7 @@ def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph,
           % tuple(np.percentile(moved, [50, 90, 100])))
     # after the shelves, which are fitted to the valleys as they were carved
     inland = box(land.astype(np.float32), int(round(rules["coast_ramp_m"] / VERTEX_M))) > 0.999
-    landform.dry_land(height, inland, line, rules)
+    landform.dry_land(height, land, inland, line, rules)
     half_wall = 2.0 * float(rules["wall_clear_m"]) + 40.0
     # A river is water too, and `land_gate` is the coast's mask alone: a house keeps
     # house_shore_min_m from the sea, and only house_river_clear_m (by the taken
@@ -1065,6 +1065,14 @@ def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph,
                 if types[r["type"]]["role"] == "landmark":   # on a level terrace, not on a tower of its own footing
                     bake_houses.level_pad(height, float(b["x"]) * k + r["x_m"] / VERTEX_M, float(b["y"]) * k + r["z_m"] / VERTEX_M,
                                           bake_houses.half_extents(types[r["type"]]), r["yaw_deg"], rules, land=land, wet=wet)
+        # a church's terrace runs out under the castle beside it: its court is levelled after
+        of_court = dict(rules, house_plaza_m=rules["castle_level_margin_m"], house_pad_blend_m=rules["castle_level_blend_m"])
+        for (b, *_at), (rows, *_rest) in zip(burgs, laid_out):
+            found = bake_castles.court(rows, types)
+            if found:
+                x, z, half, yaw = found
+                bake_houses.level_pad(height, float(b["x"]) * k + x / VERTEX_M, float(b["y"]) * k + z / VERTEX_M, half, yaw, of_court,
+                                      land=land, wet=wet)
     laid_out = lay(range(len(burgs)))
     banks = quay_banks(burgs, reaches, laid_out, lay, ground, height, rivers, origin, rules, types, terraces)
     house_rows, streets, middles, quay_rows = [], [], [], []

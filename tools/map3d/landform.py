@@ -368,11 +368,12 @@ def creep(z, share):
     return out
 
 
-def dry_land(height, inland, line, rules):
+def dry_land(height, land, inland, line, rules):
     """The low ground lifted over the water, in place: `inland` ground (past the shore's fringe) stands
     bank_over_sea_m over the sea, and beside a river it rises from the water's edge by river_bank_rise
     a metre until it is river_bank_over_m over the water. Out from the edge into the bed the same
     slope runs on, one vertex far, so that the water's edge is a line and not the vertices' stairs.
+    In the shore's fringe (`land` that is not `inland`) only a river's banks are laid so, down to its mouth.
     `line`: the rivers' water by vertex (n x 4: x, y in vertices, the water's height, half its width
     in metres)."""
     vh, vw = height.shape
@@ -401,8 +402,9 @@ def dry_land(height, inland, line, rules):
     by_river = np.isfinite(off)
     bank = water + np.minimum(off * rules["river_bank_rise"], rules["river_bank_over_m"])
     sea = np.where(by_river & (off < VERTEX_M), -np.inf, rules["sea_y_m"] + rules["bank_over_sea_m"])
-    floor = np.maximum(np.where(by_river & (off > -VERTEX_M), bank, -np.inf), sea)
-    np.copyto(height, floor.astype(height.dtype), where=inland & (height < floor))
+    bank = np.where(by_river & (off > -VERTEX_M), bank, -np.inf)
+    floor = np.where(inland, np.maximum(bank, sea), np.where(land, bank, -np.inf))
+    np.copyto(height, floor.astype(height.dtype), where=height < floor)
 
 
 def erode(height, land, wet, rules, rough=None):

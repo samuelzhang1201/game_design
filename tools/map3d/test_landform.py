@@ -131,7 +131,7 @@ def test_dry_land_stands_over_the_water_and_leaves_the_bed():
         inland = np.zeros(height.shape, bool)
         inland[:, :28] = True
         line = np.stack([np.arange(0.0, 28.0), np.full(28, 20.0), np.linspace(9.0, 5.2, 28), np.full(28, half)], 1)
-        landform.dry_land(height, inland, line, rules)
+        landform.dry_land(height, inland, inland, line, rules)
         edge = half / 20.0
         for y in range(40):
             off = (abs(y - 20) - edge) * 20.0
@@ -142,3 +142,17 @@ def test_dry_land_stands_over_the_water_and_leaves_the_bed():
             elif off > 15.0:
                 assert (height[y, 2:26] > 5.99).all() and (off > 40.0 or (height[y, 2:26] > line[2:26, 2] + 0.9).all())
         assert (height[:, 28:30] == 2.0).all() and (height[:, 30:] == -8.0).all()
+
+
+def test_a_rivers_banks_run_on_through_the_shores_fringe():
+    """The bed of a mouth and the land beside it stand metres apart in one square, which draws the edge in steps."""
+    rules = {"sea_y_m": 5.0, "bank_over_sea_m": 1.5, "river_bank_over_m": 1.0, "river_bank_rise": 0.07}
+    height = np.full((40, 40), 2.0, np.float32)
+    land, inland = np.zeros(height.shape, bool), np.zeros(height.shape, bool)
+    land[:, :28], inland[:, :22] = True, True
+    line = np.stack([np.arange(0.0, 28.0), np.full(28, 20.0), np.full(28, 5.3), np.full(28, 50.0)], 1)
+    landform.dry_land(height, land, inland, line, rules)
+    assert (height[18, 23:27] > 3.5).all() and (height[18, 23:27] < 5.3).all()   # 10 m inside the edge: under the water, off the bed
+    assert (height[17, 23:27] > 5.3).all()
+    assert (height[10, 23:27] == 2.0).all() and (height[:, 28:] == 2.0).all()   # the strand and the sea are not its own
+

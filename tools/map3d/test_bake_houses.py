@@ -91,6 +91,21 @@ def test_a_landmark_stands_on_a_levelled_terrace():
     assert np.array_equal(height[:, far:], before[:, far:]), "past the blend the hill is as it was"
 
 
+def test_a_landmarks_terrace_leaves_the_shore_its_strand():
+    """By the water the terrace falls to the strand and does not run level to the last vertex on land:
+    ground that stands high one vertex from the water draws its edge along the grid's corners."""
+    inland = np.maximum(np.arange(VW, dtype=np.float32) - (CENTRE - 3.0), 0.0)   # vertices from the water
+    height = np.tile(np.where(inland > 0.0, np.minimum(2.0 * inland ** 2, 30.0), -4.0).astype(np.float32), (VH, 1))
+    land = np.tile((inland > 0.0).astype(np.float32), (VH, 1))
+    before = height.copy()
+    rules = dict(RULES, sea_y_m=0.0, shore_m=4.0, coast_ramp_m=40.0, house_pad_shore_rise=1.0)
+    bake_houses.level_pad(height, CENTRE, CENTRE, bake_houses.half_extents(TYPES["palace"]), 0.0, rules, land=land)
+    first = int(np.argmax(land[0] > 0.0))
+    row = height[int(CENTRE)]
+    assert row[first] <= max(before[int(CENTRE), first], rules["shore_m"]) and row[first] < 5.0
+    assert row[int(CENTRE)] > 12.0, "the terrace itself keeps its height"
+
+
 def test_landmark_variants_of_one_rank_are_picked_per_settlement():
     """The church and the palace keep every Tripo version as
     a VARIANT of the same rank. A capital still shows a palace (never a lower
