@@ -57,7 +57,7 @@ flowchart TB
 | 宫廷人物 | `founding_council`（5）、`roles`（584）、`character_traits`（45）、`council_seats`（9）、`relationships`（58）、`templates`（599）、`concerns`（14）、`candidates`（3） | `id` / `trait_code` / `seat_code` | `CharacterFactory`、`OpinionDrift`、`RelationshipGraph`、对白模板、`ConcernScanner`、`CouncilSeats` |
 | 命令与成本 | `policy_actions_court_additions`（28）、`policy_actions_domain`（8）、`action_signatures`（34）、`order_costs`（38）、`metric_polarity`（17） | `action_code` / `metric` | `ActionRule`、`OrderCost`、`ActionSignature`（类）；`ActionSystem`、`OrderCosts`、`OrderPipeline` |
 | 世界账本与认知 | `world_schema`（44）、`world_rules`（8）、`facts`（9）、`intel_facts`（9） | `path` / `fact_code` | `WorldLedger`（LLM 能改什么、改多少）、`ClaimLedger`、`Intel` |
-| 事件 | `events`（30）、`event_choices`（90）、`chapter_events`（131）、`chapter_event_choices`（355）、`chapter_branches`（149）、`chapter_arcs`（20）、`arc_beats`（2）、`chapter_cards`（7）、`faction_escalation`（6）、`factions`（1）、`faction_leverage`（8）、`faction_beats`（6）、`faction_demands`（2） | `event_id` / `choice_id` / `branch_id` | `EventSystem`、`EventEffects`、`TriggerDsl` |
+| 事件 | `events`（30）、`event_choices`（90）、`chapter_events`（134）、`chapter_event_choices`（364）、`chapter_branches`（153）、`chapter_arcs`（20）、`arc_beats`（2）、`chapter_cards`（7）、`faction_escalation`（6）、`factions`（1）、`faction_leverage`（8）、`faction_beats`（6）、`faction_demands`（2） | `event_id` / `choice_id` / `branch_id` | `EventSystem`、`EventEffects`、`TriggerDsl` |
 | 家族的兵 | `summons_answers`（5） | 行序（第一行 `min_score` 被分数达到的即为回答） | `HouseSummons` |
 | 外国的态度 | `standing_bands`（5） | 行序（从最高的 `min_standing` 往下；第一行被名望达到的即为所在档） | `ForeignCourts`、`Intel.stance_of` |
 | 庄园与经济 | `manor_focus`（12）、`manor_buildings`（23）、`building_inputs`（8）、`manor_estates`（36）、`goods_economy`（71）、`goods_economy_defaults`（16）、`workshop_rates`（3） | `focus_code` / `building_code` / `good_code` | `MapManors`、`ManorEconomy`、`RealmEconomy`、`IndustrySystem`、`WorkshopSystem` |
@@ -143,6 +143,7 @@ erDiagram
 | `couriers` / `next_courier_id` | `Courier` 的数组 | 路上的信使（编号越大命令越新） | `CourierSystem` | 是 |
 | `missives` / `next_missive_id` | `Missive` 的数组（见 `KERNEL_INTERNALS.md` §4） | 收到的信：回执、月报、密探报告、审计；一封信可带 `actions`（它提供的命令 `{action_code, params, label}`，屏幕按当时的状态校验后画成按钮）；元帅的信（补给、逃亡、劫掠）带 `about`（`<事件>@<城镇、省或军团>`），补给信的命令按读信时的状态现算；还没核对的约定那一页带 `bond`（`{branches, due_tick}`），内容按当时的状态读出（`MissiveLog.facts_of`） | `MissiveLog`、`ArmyLetters` | 是 |
 | `debate` | 一条记录或 `{}` | 两位大臣正在争的事（`CouncilDebate`）：赞成者、反对者、命令及其名称、分歧的轴、从哪天起；国王裁决或满一个月后清空 | `CouncilDebates` | 是 |
+| `inquiry` | 一条记录或 `{}` | 密探总管正在查的那个人（`Inquiry`）：`who`、来信的日子 `due_day`；写信那天才掷骰，信写完即清空。旧存档没有此键，读作没有在查 | `Inquiries` | 是 |
 | `month_report` | 一条记录或 `{}`（`TickReport`） | 上一个结算月的月报：六个池的进出、各项变化、议会要说的事和提议（`concerns`、`suggestions`）、兑现或食言的承诺、当月开出的事件。月末整体替换；读档后议会照旧。旧存档没有此键，下个月末之前没有月报 | `Kernel`（月末） | 是 |
 | `heard_ids` / `heard_all` | 人物 id 数组 / bool | 本月哪些大臣的事已经听过，或整个议会已经开过；月末清空 | `mark_matters_heard` | 是 |
 | `wealth_tiers` | province → 0/1/2 | 各省贫富三档，每月结算后定格 | `Intel.settle_wealth_tiers` | 是 |
