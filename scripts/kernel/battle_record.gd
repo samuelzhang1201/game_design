@@ -28,8 +28,8 @@ var reinforcements: Array[Battle.Arrival] = []
 var prisoners: Array[Captive] = []
 ## Those captives and who held them, kept although empty (`keep`): an older record has none.
 var custody: Array[BattleReport.Custody] = []
-var formations: Dictionary = {}   ## {side: how it was drawn up}
-var hint: Dictionary = {}   ## the commander's word on one unit (Battle.Conduct)
+var formations: Dictionary[String, Battle.Formation] = {}   ## by side
+var hint: Battle.Hint = null   ## the commander's word on one unit (Battle.Conduct)
 var orders: Array[BattleOrder] = []
 var equipment: Array[Gear] = []
 var supplies: Array[Stores] = []
@@ -192,7 +192,12 @@ func _sometimes() -> Array[String]:
 
 
 func _new_part(field: String) -> StateRecord:
-	return Outcome.new() if field == "outcome" else super._new_part(field)
+	match field:
+		"outcome":
+			return Outcome.new()
+		"hint":
+			return Battle.Hint.new()
+	return super._new_part(field)
 
 
 static func from_dict(d: Dictionary) -> BattleRecord:

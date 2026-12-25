@@ -154,8 +154,8 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Battle, gon
 			survivor.sources[key] = gone.sources[key].clone() as Battle.Absorbed
 	for code: String in moved:   # an absorbed unit keeps the formation it stood in
 		var side_old: String = moved[code]
-		if not (gone.conduct.unit_formations as Dictionary).has(code) and not gone.side(side_old).formation.is_empty():
-			survivor.conduct.unit_formations[code] = _copy(gone.side(side_old).formation)
+		if not gone.conduct.unit_formations.has(code) and gone.side(side_old).formation != null:
+			survivor.conduct.unit_formations[code] = gone.side(side_old).formation.clone() as Battle.Formation
 	for side: String in BattleSystem.SIDES:
 		survivor.side(side).units.assign(_dedupe(survivor.side(side).units))
 	# a unit that broke in one of the two and has since come to stand in the other fights on
@@ -204,10 +204,10 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Battle, gon
 	fold_standoff(survivor, gone, moved)
 	if gone.ground.joined_day >= 0 and not survivor.ground.joined_day >= 0:   # one line already fights: both do
 		survivor.ground.joined_day = int(gone.ground.joined_day)
-	if survivor.talk.rites.is_empty() and not gone.talk.rites.is_empty():   # one parley a battle: a survivor without one takes the absorbed's
-		survivor.talk.rites = _copy(gone.talk.rites)
-	if survivor.conduct.hint.is_empty() and not gone.conduct.hint.is_empty():
-		survivor.conduct.hint = _copy(gone.conduct.hint)
+	if survivor.talk.rites == null and gone.talk.rites != null:   # one parley a battle: a survivor without one takes the absorbed's
+		survivor.talk.rites = gone.talk.rites.clone() as BattleRite
+	if survivor.conduct.hint == null and gone.conduct.hint != null:
+		survivor.conduct.hint = gone.conduct.hint.clone() as Battle.Hint
 	survivor.start_day = mini(survivor.start_day, gone.start_day)
 	survivor.rounds = maxi(survivor.rounds, gone.rounds)
 	if survivor.last_resolved_day >= 0 or gone.last_resolved_day >= 0:
@@ -237,7 +237,7 @@ static func __kept(gone: Battle) -> Battle.Absorbed:
 	var kept := Battle.Absorbed.new()
 	kept.start_day = gone.start_day
 	kept.spot = gone.spot.clone() as Battle.Spot if gone.spot != null else null
-	kept.talk.parley = gone.talk.parley.duplicate(true)
+	kept.talk.parley = gone.talk.parley.clone() as ParleyTerms if gone.talk.parley != null else null
 	kept.flight.routed_side = gone.flight.routed_side
 	for side: String in BattleSystem.SIDES:
 		var had := gone.side(side).clone() as Battle.Side

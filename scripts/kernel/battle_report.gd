@@ -176,9 +176,9 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 	record.participants.sort_custom(func(a: BattleRecord.Participant, b: BattleRecord.Participant) -> bool:
 		return a.code < b.code if a.side == b.side else a.side < b.side)
 	for side: String in BattleSystem.SIDES:
-		if not battle.side(side).formation.is_empty():
-			record.formations[side] = battle.side(side).formation.duplicate(true)
-	record.hint = battle.conduct.hint.duplicate()
+		if battle.side(side).formation != null:
+			record.formations[side] = battle.side(side).formation.clone() as Battle.Formation
+	record.hint = battle.conduct.hint.clone() as Battle.Hint if battle.conduct.hint != null else null
 	for unit in record.participants:
 		var stores := BattleRecord.Stores.new()
 		stores.unit_code = unit.code
@@ -289,7 +289,8 @@ static func for_realm(repo: DataRepository, record: BattleRecord, realm: String,
 		out.personnel.own.fled = out.participants.reduce(func(men: int, unit: BattleRecord.Participant) -> int: return men + int(unit.fled), 0)
 	for identity: String in record.identities:
 		out.identities[identity] = record.identities[identity].side(side).clone() as BattleRecord.Count
-	out.formations = {side: record.formations.get(side, {}).duplicate(true)}
+	if record.formations.has(side):
+		out.formations[side] = record.formations[side].clone() as Battle.Formation
 	for arrival in record.reinforcements:
 		if arrival.side == side:
 			out.reinforcements.append(arrival.clone() as Battle.Arrival)
@@ -365,11 +366,11 @@ static func __tactics_seen(record: BattleRecord, side: String, other: String, ki
 		seen[used[code]] = true
 	out.foe_tactics.assign(seen.keys())
 	var hint := record.hint
-	if used.has(hint.get("unit", "")):
+	if hint != null and used.has(hint.unit):
 		out.hint = KingReport.Hint.new()
-		out.hint.name = names.get(hint["by"], Msg.make("battle.report.field_officers"))
-		out.hint.tactic = String(hint["tactic"])
-		out.hint.did = String(used[hint["unit"]])
+		out.hint.name = names.get(hint.by, Msg.make("battle.report.field_officers"))
+		out.hint.tactic = hint.tactic
+		out.hint.did = String(used[hint.unit])
 
 
 ## The label of the choice a battle event was answered with, "" for one not answered.

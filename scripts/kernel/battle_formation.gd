@@ -5,10 +5,10 @@ const DEFAULT := "double_rank"
 
 static func ensure(battle: Battle) -> void:
 	for side: String in BattleSystem.SIDES:
-		if battle.side(side).formation.is_empty():
-			battle.side(side).formation = {"current": DEFAULT, "previous": DEFAULT, "target": DEFAULT,
-				"progress": 0, "required_progress": 0, "disorder_until": 0,
-				"last_progress_day": -1, "reason": Msg.make("battle.reason.first_deployment"), "order_id": -1}
+		if battle.side(side).formation == null:
+			battle.side(side).formation = Battle.Formation.from_dict({"current": DEFAULT, "previous": DEFAULT,
+				"target": DEFAULT, "progress": 0, "required_progress": 0, "disorder_until": 0,
+				"last_progress_day": -1, "reason": Msg.make("battle.reason.first_deployment"), "order_id": -1})
 
 
 static func of_unit(state: GameState, code: String) -> String:
@@ -17,11 +17,12 @@ static func of_unit(state: GameState, code: String) -> String:
 		return ""
 	for side: String in BattleSystem.SIDES:
 		if code in battle.side(side).units:
-			return String(_deployment(battle, side, code).get("current", DEFAULT))
+			var drawn := _deployment(battle, side, code)
+			return drawn.current if drawn != null and drawn.holds("current") else DEFAULT
 	return ""
 
 
-static func _deployment(battle: Battle, side: String, unit := "") -> Dictionary:
+static func _deployment(battle: Battle, side: String, unit := "") -> Battle.Formation:
 	return battle.conduct.unit_formations.get(unit, battle.side(side).formation)
 
 

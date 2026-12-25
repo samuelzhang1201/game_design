@@ -75,7 +75,7 @@ func test_map_projection_obeys_our_delivered_law_and_omits_hidden_armies() -> vo
 	assert_false(map_view.map_units.has(enemy))
 	var refusals := func(flag: BattleMapView.Flag) -> bool: return flag.kind == "refusal"
 	assert_eq(map_view.battle_signals.filter(refusals).size(), 0)
-	battle.talk.parley["agreed"].erase("surrender")
+	battle.talk.parley.agreed.erase("surrender")
 	LawSystem.impose(repo, state, "quarter", "refuse")
 	map_view = presentation.map_snapshot(repo, state, repo.resolve_realm("player_realm"))
 	assert_eq(map_view.battle_signals.filter(refusals).size(), 1)
@@ -206,16 +206,16 @@ func test_map_snapshot_carries_the_duel_only_on_its_day() -> void:
 	var b := _parley_battle()
 	var realm := repo.resolve_realm("player_realm")
 	assert_eq(BattlePresentation.map_snapshot(repo, state, realm).duel_shows.size(), 0)
-	b.talk.rites = {"day": state.absolute_day(), "token": "t", "duel": {"called_by": "def", "crown": "a", "enemy": "b",
+	b.talk.rites = BattleRite.from_dict({"day": state.absolute_day(), "token": "t", "duel": {"called_by": "def", "crown": "a", "enemy": "b",
 		"crown_code": String(b.def.units[0]), "enemy_code": String(b.att.units[0]), "refused_by": "", "winner": "def", "fate": "wounded",
-		"passes": 2, "lapsed": false, "effects": []}}
+		"passes": 2, "lapsed": false, "effects": []}})
 	var shows := BattlePresentation.map_snapshot(repo, state, realm).duel_shows
 	assert_eq(shows.size(), 1)
 	assert_eq(Rows.of(shows[0]), {"key": "duel:%d" % b.id, "crown_code": String(b.def.units[0]), "enemy_code": String(b.att.units[0]),
 		"crown_side": "def", "winner": "def", "fate": "wounded", "passes": 2})
-	b.talk.rites["day"] = state.absolute_day() - 1
+	b.talk.rites.day = state.absolute_day() - 1
 	assert_eq(BattlePresentation.map_snapshot(repo, state, realm).duel_shows.size(), 0)
-	b.talk.rites["day"] = state.absolute_day()
+	b.talk.rites.day = state.absolute_day()
 	b["rounds"] = 1
 	assert_eq(BattlePresentation.map_snapshot(repo, state, realm).duel_shows.size(), 0)
 
@@ -225,8 +225,8 @@ func test_snapshot_battle_carries_the_duel_with_names() -> void:
 	assert_null(BattlePresentation.snapshot(repo, state, repo.resolve_realm("player_realm")).battles[0].duel)
 	var mine := String(BattleParley.champions(repo, state, b, "def")[0])
 	var theirs := String(BattleParley.champions(repo, state, b, "att")[0])
-	b.talk.rites = {"day": state.absolute_day(), "token": "t", "duel": {"called_by": "def", "crown": mine, "enemy": theirs,
-		"crown_code": "", "enemy_code": "", "refused_by": "", "winner": "def", "fate": "wounded", "passes": 1, "lapsed": false, "effects": []}}
+	b.talk.rites = BattleRite.from_dict({"day": state.absolute_day(), "token": "t", "duel": {"called_by": "def", "crown": mine, "enemy": theirs,
+		"crown_code": "", "enemy_code": "", "refused_by": "", "winner": "def", "fate": "wounded", "passes": 1, "lapsed": false, "effects": []}})
 	var duel := BattlePresentation.snapshot(repo, state, repo.resolve_realm("player_realm")).battles[0].duel
 	assert_eq(duel.crown.name, Msg.person(mine))
 	assert_eq(duel.enemy.name, Msg.person(theirs))

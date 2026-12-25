@@ -2,6 +2,7 @@ extends GutTest
 ## Tactics in a battle: the king chooses once, in the stand-off, and each choice counts in the fights
 ## that follow; nobody is told what the foe chose; nothing changes a tactic afterwards.
 const SuiteData := preload("res://tests/suite_data.gd")
+const Rows := preload("res://tests/view_rows.gd")
 const Drawn := preload("res://tests/fixtures/battle_drawn_up.gd")
 
 const SEED := 9471
@@ -76,14 +77,14 @@ func test_without_the_king_the_commanders_choose_and_no_day_stops() -> void:
 	for code: String in [f.att[0], f.att[1], f.def[0]]:
 		assert_eq(f.repo.battle_tactics[BattleTacticUse.of(f.battle, code)]["arm"], BattleTacticUse.arm_of(f.repo, f.state, code))
 	assert_false(f.battle.conduct.tactics.has(f.att[2]), "guns have none")
-	assert_false(not f.battle.conduct.hint.is_empty(), "nobody is there to hear it")
+	assert_null(f.battle.conduct.hint, "nobody is there to hear it")
 
 
 func test_the_king_is_never_told_the_foes_tactic() -> void:
 	var f := _field(["infantry"], ["cavalry"])
 	var decision: Dictionary = _offer(f).decision
 	var truth := BattleTacticUse.of(f.battle, f.def[0])
-	f.battle.conduct.hint = {}
+	f.battle.conduct.hint = null
 	var told := JSON.stringify([decision, (BattlePresentation.decision(f.repo, f.state, decision) as DecisionView.Tactics).units.map(
 		func(unit: DecisionView.TacticUnit) -> Array: return [unit.code, unit.pick])])
 	assert_false(truth in told, told)
@@ -93,12 +94,12 @@ func test_the_king_is_never_told_the_foes_tactic() -> void:
 func test_the_choice_survives_a_save() -> void:
 	var f := _field(["infantry", "cavalry"], ["cavalry"])
 	_offer(f)
-	assert_true(not f.battle.conduct.hint.is_empty())
+	assert_not_null(f.battle.conduct.hint)
 	var back := Drawn.roundtrip(f.state)
 	assert_eq(back.to_dict(), f.state.to_dict())
 	var asked := BattleTacticChoice.offer(f.repo, back, Drawn.ID)
 	assert_eq(asked.decision, _offer(f).decision, "the same question, with no new draw for the hint")
-	assert_eq(back.battles[0].conduct.hint, f.battle.conduct.hint)
+	assert_eq(Rows.of(back.battles[0].conduct.hint), Rows.of(f.battle.conduct.hint))
 
 
 func test_a_battle_begun_before_tactics_is_fought_without_them() -> void:
@@ -159,7 +160,7 @@ func test_the_record_names_each_units_tactic_and_the_hint() -> void:
 		for code: String in f.battle.side(side).units:
 			BattleReport.enroll(f.state, f.battle, code, side)
 	var record := BattleReport.snapshot(f.repo, f.state, Drawn.ID)
-	assert_eq(record.hint, f.battle.conduct.hint)
+	assert_eq(Rows.of(record.hint), Rows.of(f.battle.conduct.hint))
 	for unit in record.participants:
 		assert_eq(unit.tactic, f.battle.conduct.tactics[unit.code])
 	var realm := String(f.repo.resolve_realm("player_realm"))
@@ -167,7 +168,7 @@ func test_the_record_names_each_units_tactic_and_the_hint() -> void:
 	record.rounds = 3
 	var told := BattleReport.for_realm(f.repo, record, realm, true)
 	assert_eq(told.foe_tactics, [f.battle.conduct.tactics[f.def[0]]] as Array[String])
-	assert_eq(told.hint.did, f.battle.conduct.tactics[f.battle.conduct.hint["unit"]], "his word stands beside what they did")
+	assert_eq(told.hint.did, f.battle.conduct.tactics[f.battle.conduct.hint.unit], "his word stands beside what they did")
 
 
 ## Two foes, of whom our one unit meets the nearer: the courier's letter knows nothing of the other,
@@ -179,7 +180,7 @@ func test_a_report_from_afar_tells_only_the_tactics_our_men_met() -> void:
 			BattleReport.enroll(f.state, f.battle, code, side)
 	var met: String = f.def[0]
 	var unmet: String = f.def[1]
-	f.battle.conduct.hint = {"by": "", "unit": unmet, "tactic": "raid_rear", "sure": 0}
+	f.battle.conduct.hint = Battle.Hint.from_dict({"by": "", "unit": unmet, "tactic": "raid_rear", "sure": 0})
 	f.battle["rounds"] = 1
 	var fights := BattlePairs.plan(f.battle, [f.att[0], met] as Array[String], [f.att[0]] as Array[String], [] as Array[String])
 	BattleReport.note(f.battle, [{"kind": "round", "battle_id": Drawn.ID, "pairs": StateRecord.save_list(fights)}])

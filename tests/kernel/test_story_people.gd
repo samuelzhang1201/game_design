@@ -150,7 +150,7 @@ func test_a_surrender_reports_only_the_taken() -> void:
 	var place := __place_of(who)
 	var men := MilitaryRoster.living(s, __command_of(who))
 	var battle: Battle = s.battles[0]
-	battle.talk.parley = {"agreed": {"surrender": {"policy": "accept"}}}
+	battle.talk.parley = ParleyTerms.from_dict({"agreed": {"surrender": {"policy": "accept"}}})
 	var side := "att" if __command_of(who) in battle.att.units else "def"
 	var out := BattleOrders.surrender(data, s, battle, side, "yield")
 	assert_true(out.is_ok() and out.handoff.accepted, str(out.error))

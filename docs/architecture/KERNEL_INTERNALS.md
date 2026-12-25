@@ -271,13 +271,20 @@ A `Battle` (`battle.gd`) is a record in the list `battles`. Whoever writes one t
 `battle_by_id`; each is null when there is no such battle. A variable taken before a
 transaction committed battles still holds the old one. What a side has is a `Battle.Side`,
 `att` and `def` (`side(which)` and `opposite(which)` where the side is a value): its units,
-its `Battle.Order` (null before one), commander and nominee, formation, inspiration and the
+its `Battle.Order` (null before one), commander and nominee, `Battle.Formation` (null before
+it was drawn up), inspiration and the
 units it brought (null while none is counted: a side that brought nobody is real). What is
 kept by a unit's code stays a table. The other groups (`ground`, `conduct`, `talk`, `flight`,
 `happenings`, `book`) are flat parts and always there; `spot`, the place of a battle, is null
 when the save names none. `conduct.tactics` is null until the choice was offered; `chosen()`
 reads it. An older save keeps a side's things by side under keys of their own;
 `Battle.by_side` turns them round as a row is read.
+
+What was said before blows is `talk`, both null until there is something to say: `parley`, the
+`ParleyTerms` frozen at contact (each side's `LawVersion` and `ParleyTerms.Term` per clause,
+what they agreed, a `Split` for what they did not, and the units bound), and `rites`, a
+`BattleRite` (the king's waiting `Choice`, or the day's `Duel`). `conduct.hint` is a
+`Battle.Hint`. `pending_decision` and the report's lines keep a choice and a duel as plain rows.
 
 A round drawn and priced but not yet written is the battle's `pending_round`, a `PendingRound`
 (null between rounds): its fights are `LinePair`s and each unit's action a `UnitAction`, so

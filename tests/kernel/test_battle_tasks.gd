@@ -72,14 +72,14 @@ func test_general_can_assign_b_but_cannot_replace_player_task_a() -> void:
 
 func test_law_membership_and_authority_are_rechecked_at_delivery() -> void:
 	var f := _fixture()
-	f.battle.talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
+	f.battle.talk.parley = ParleyTerms.from_dict({"agreed": {"ceasefire": {"policy": "protect"}}})
 	assert_false(BattleTaskSystem.issue_task(f.repo, f.state, _order(f, "blocked")).is_ok())
-	f.battle.talk.parley = {}
+	f.battle.talk.parley = null
 	BattleTaskSystem.issue_task(f.repo, f.state, _order(f, "later-law"))
-	f.battle.talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
+	f.battle.talk.parley = ParleyTerms.from_dict({"agreed": {"ceasefire": {"policy": "protect"}}})
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, "later-law").status, "invalid")
 	assert_null(BattleTaskSystem.current(f.state, f.a))
-	f.battle.talk.parley = {}
+	f.battle.talk.parley = null
 	BattleTaskSystem.issue_task(f.repo, f.state, _order(f, "left"))
 	f.battle.att.units.erase(f.a)
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, "left").status, "invalid")

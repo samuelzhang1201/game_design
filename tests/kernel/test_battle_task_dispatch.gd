@@ -121,7 +121,7 @@ func test_receipt_rechecks_law_and_missing_unit_and_deadline_lapse_pending_task(
 		if not out.ok: continue
 		var courier: Courier = f.state.couriers[0]
 		if problem == "law":
-			f.state.battles[0].talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
+			f.state.battles[0].talk.parley = ParleyTerms.from_dict({"agreed": {"ceasefire": {"policy": "protect"}}})
 			assert_eq(CourierSystem.deliver(f.repo, f.state, courier).type, "lapsed")
 		else:
 			if problem == "missing":
@@ -269,7 +269,7 @@ func test_cancel_can_arrive_under_ceasefire_without_executing_old_attack() -> vo
 	var actions := ActionSystem.new(f.repo)
 	assert_true(actions.execute(_request(f, "attack"), f.state).ok)
 	BattleTaskSystem.deliver_task(f.repo, f.state, "attack")
-	f.state.battles[0].talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
+	f.state.battles[0].talk.parley = ParleyTerms.from_dict({"agreed": {"ceasefire": {"policy": "protect"}}})
 	assert_eq(actions.validate(_cancel(f, "stop"), f.state), Msg.ok())
 	if not Msg.is_ok(actions.validate(_cancel(f, "stop"), f.state)): return
 	assert_true(actions.execute(_cancel(f, "stop"), f.state).ok)
