@@ -20,8 +20,8 @@ extends ReignScreen
 
 
 signal finished
-## A councillor's miniature by the seal was clicked while they bring an event or a quarrel:
-## the shell opens it in an audience with them.
+## A councillor's miniature by the seal was clicked: the shell gives them an
+## audience (GameShell.audience_with).
 signal audience_requested(id: String)
 
 ## The answer just given sends the player to a manor on the map (an event's
@@ -118,13 +118,7 @@ func _ready() -> void:
 	_handle = %CouncilHandle
 	var seal := _handle as WaxSeal
 	seal.council_requested.connect(enter_council)
-	seal.councillor_chosen.connect(func(id: String) -> void:
-		if session.kernel.state != null and id == ConversationBeats.event_presenter(session.kernel.state, session.kernel.data):
-			audience_requested.emit(id)
-		elif not authored_scene_on() and __quarrels(id):
-			audience_requested.emit(id)
-		else:
-			seek(id))
+	seal.councillor_chosen.connect(func(id: String) -> void: audience_requested.emit(id))
 	%LeaveButton.pressed.connect(leave_council)
 	# %MinisterPanel is the LEFT column — the facts column.
 	# Hovering a country swaps the column to its card and back
@@ -361,17 +355,39 @@ func start(beats: Array[ConversationBeats.Beat], report: TickReport) -> void:
 	_said = 0
 	_beat_start = 0
 	_debate.begin()
-	# A council the game opens by itself (the reign's first, the summary
-	# beats) hears its ministers as surely as one entered through the seal,
-	# so the seal stops marking them as waiting.
-	if session.kernel.state != null:
-		var spoke: Array = []
-		for b in beats:
-			if b is ConversationBeats.OfMinister:
-				spoke.append(b.portrait_id)
-		if not spoke.is_empty():
-			WaxSeal.hear(session, session.kernel.state.tick, spoke)
+	__hear(beats)
 	_advance()
+
+## An audience with `id` while the talk is open: the player goes to them and
+## `beats`, theirs, are taken up next, before what was still to be heard. With
+## their matter already on the sheet, and no event or quarrel new to it, the talk only turns
+## back to them.
+func take_up(id: String, beats: Array[ConversationBeats.Beat]) -> void:
+	var on_sheet := current_beat() as ConversationBeats.OfMinister
+	var turns_back := on_sheet != null and on_sheet.portrait_id == id and beats[0] is ConversationBeats.OfMinister
+	await seek(id)
+	if turns_back:
+		return
+	for i in range(_beats.size() - 1, _index, -1):
+		if (_beats[i] is ConversationBeats.OfMinister and _beats[i].portrait_id == id) \
+				or (_beats[i] is ConversationBeats.OfDebate and beats.any(func(b: ConversationBeats.Beat) -> bool: return b is ConversationBeats.OfDebate)):
+			_beats.remove_at(i)
+	for i in beats.size():
+		_beats.insert(_index + 1 + i, beats[i])
+	__hear(beats)
+	_advance()
+
+## The ministers of `beats` are heard, however the talk came to them, so the
+## seal stops marking them as waiting.
+func __hear(beats: Array[ConversationBeats.Beat]) -> void:
+	if session.kernel.state == null:
+		return
+	var spoke: Array = []
+	for b in beats:
+		if b is ConversationBeats.OfMinister:
+			spoke.append(b.portrait_id)
+	if not spoke.is_empty():
+		WaxSeal.hear(session, session.kernel.state.tick, spoke)
 
 ## Appends one line to the transcript and re-renders it, scrolled to the
 ## newest line. Every piece of dialogue routes through here. Speaker names
@@ -962,6 +978,10 @@ func _on_continue() -> void:
 	__drop_the_answer()   # a quarrel left for now is left whole
 	_advance()
 
+## Whether a debate is among what is still to be heard.
+func __debate_ahead() -> bool:
+	return _beats.slice(_index + 1).any(func(b: ConversationBeats.Beat) -> bool: return b is ConversationBeats.OfDebate)
+
 ## Takes the second of a debate's two off the stage's queue when the first is on the sheet.
 func __drop_the_answer() -> void:
 	while current_beat() is ConversationBeats.OfDebate and _index + 1 < _beats.size() \
@@ -971,11 +991,6 @@ func __drop_the_answer() -> void:
 func __word_continue() -> void:
 	var leaves := current_beat() is ConversationBeats.OfDebate and matter_open()
 	_continue_btn.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.debate_later" if leaves else "ui.talk.wave_on")
-
-## Whether `id` is one of two who have fallen out and wait for the king.
-func __quarrels(id: String) -> bool:
-	var debate := CouncilDebates.standing(session.kernel.state) if session.kernel.state != null else null
-	return debate != null and debate.has(id)
 
 ## Whether the event or the debate on the stage still waits for its answer.
 func matter_open() -> bool:
@@ -1112,8 +1127,9 @@ func _advance() -> void:
 		manor_requested.emit(cell)
 		return
 	var opened := _debate.newly_opened()
-	for i in opened.size():
-		_beats.insert(_index + 1 + i, opened[i])
+	if not __debate_ahead():   # their own click may have called them already
+		for i in opened.size():
+			_beats.insert(_index + 1 + i, opened[i])
 	_index += 1
 	if _index >= _beats.size():
 		finished.emit()
@@ -1123,7 +1139,6 @@ func _advance() -> void:
 		if not _debate.stands(b):   # settled while something else was said
 			_advance()
 			return
-		_selected_ids.clear()
 	# Location gating: a minister who is not where
 	# the player stands cannot hold this conversation — their beat is skipped
 	# with a note (their advice still waits in the court's side panel).
@@ -1136,6 +1151,11 @@ func _advance() -> void:
 	_beat_start = _said
 	_sheet_speaker = b.speaker
 	_note_presenter(b)
+	# whoever speaks next is heard: a matter from someone the player had not
+	# picked out widens the talk to the whole room again, and so does a quarrel of two
+	if not _selected_ids.is_empty() and (b is ConversationBeats.OfDebate or not b.portrait_id in _selected_ids):
+		_selected_ids.clear()
+		_refresh_location()
 	_render_history()
 	dossier.show_speaker(b.portrait_id, b.speaker)
 	# queue_free(), never free(): a reply button may be the one whose press

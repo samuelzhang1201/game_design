@@ -1952,7 +1952,7 @@ msgid "council.template.debate_centralism_more_against.any.0.text"
 msgstr "给领主一项权利，他会记成三项。您松开了手，陛下，没有人会把东西还回来。"
 
 msgid "council.template.debate_centralism_more_against.paranoid.0.text"
-msgstr "他们只要一点点，是想看您给不给。现在他们知道了。换了我，夜里会把门闩上。"
+msgstr "他们只要一点点，是想看您给不给。现在他们知道了。换了我，夜里会把门锁好。"
 
 msgid "council.template.debate_centralism_more_against.schemer.0.text"
 msgstr "您这是一片好意。如今我得去打听他们打算拿它做什么，那花费可比当初回绝要大。"
@@ -2015,7 +2015,7 @@ msgid "council.template.debate_orthodoxy_less_against.any.0.text"
 msgstr "让给讲坛一寸，日后总得有人去拿回来。讲坛自己是不会还的。"
 
 msgid "council.template.debate_orthodoxy_less_against.schemer.0.text"
-msgstr "他们向宫廷神父忏悔，对我撒谎。您刚刚告诉了他们，您听谁的。"
+msgstr "他们对宫廷神父说真话，对我撒谎。您刚刚告诉了他们，您听谁的。"
 
 msgid "council.template.debate_orthodoxy_less_for.any.0.text"
 msgstr "祭坛由着自己的性子够久了。有人管着，它祷告起来也不会差。"
@@ -2036,7 +2036,7 @@ msgid "council.template.debate_orthodoxy_more_for.pious.0.text"
 msgstr "我为这件事祷告过，没想到这么快就得了回应。愿上帝为此保佑您，陛下。"
 
 msgid "council.template.debate_overruled.any.0.text"
-msgstr "谨遵圣意，陛下。我的谏言已经说了。说过这一条，也记下来了。"
+msgstr "谨遵圣意，陛下。我的意见已经说了。说过这一条，也记下来了。"
 
 msgid "council.template.debate_overruled.blunt.0.text"
 msgstr "您错了，而我照您说的办。这两样，我希望都有人记得。"

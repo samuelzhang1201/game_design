@@ -158,6 +158,25 @@ func test_a_quarrel_waits_by_the_seal_until_he_rules() -> void:
 	assert_false(stage.current_beat() is ConversationBeats.OfDebate, "left whole")
 
 
+func test_a_click_on_one_of_the_two_brings_an_open_talk_to_the_quarrel_once() -> void:
+	var root: GameRoot = load("res://scenes/game_root.tscn").instantiate()
+	add_child_autofree(root)
+	await wait_process_frames(2)
+	root._switch_to(GameShell.State.COURT)
+	root.current_screen.enter_court(null)
+	root.audience_with(STEWARD)
+	await wait_until(func() -> bool: return root.current_screen is ConversationScene \
+		and (root.current_screen as ConversationScene).figure_id() == STEWARD, 1.0)
+	var stage := root.current_screen as ConversationScene
+	session.run(&"try_execute", [ActionRequest.make("LEVY_RAISE")])
+	root.audience_with(STEWARD)
+	await wait_until(func() -> bool: return stage.current_beat() is ConversationBeats.OfDebate, 1.0)
+	assert_eq(stage.figure_id(), MARSHAL)
+	assert_string_contains(stage.speech_text(), "have fallen out", "the talk is no longer with her alone")
+	var ahead := stage._beats.slice(stage._index).filter(func(b: ConversationBeats.Beat) -> bool: return b is ConversationBeats.OfDebate)
+	assert_eq(ahead.size(), 2, "the two pages, not twice")
+
+
 func test_a_quarrel_that_ends_under_the_open_sheet_closes_its_page() -> void:
 	var stage := _debate()
 	await wait_until(func() -> bool: return _options(stage).size() == 1, 2.0)

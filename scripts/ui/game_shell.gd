@@ -490,13 +490,19 @@ func _switch_to(new_state: State) -> void:
 		_settle_overlay(o, new_state)
 	battles.refresh_encounter()
 
-## An audience with councillor `id` from the court (a click
-## on their miniature by the seal): the conversation stage opens on them —
-## their own matter from this month's report if they have one (then they are
-## heard), else they greet the crown — and the player is taken to where they
-## stand. Waving them on returns to the court.
+## An audience with councillor `id` (a click on their miniature by the seal):
+## they are heard — their own matter from this month's report if they have one,
+## else they greet the crown — and the player is taken to where they stand.
+## From the court the conversation stage opens on them, and waving them on
+## returns to it. A stage already open takes their matter up next. While an
+## event, a debate or the narration holds the stage only the event's presenter is heard,
+## on a stage of their own.
 func audience_with(id: String) -> void:
 	if session.kernel.state == null or not session.kernel.state.characters.has(id):
+		return
+	var stage := current_screen as ConversationScene
+	if stage != null and stage.authored_scene_on() \
+			and id != ConversationBeats.event_presenter(session.kernel.state, session.kernel.data):
 		return
 	if tools.room_must_ask():
 		tools.leave_war_room(audience_with.bind(id))
@@ -518,10 +524,15 @@ func audience_with(id: String) -> void:
 	if beats.is_empty():
 		beats.append(ConversationBeats.OfMinister.of(id,
 			TemplateVoicer.line(session.kernel.data, "audience_open", c.traits, session.kernel.state.tick)))
+	if stage != null and not stage.authored_scene_on():
+		stage.take_up(id, beats)
+		return
 	_switch_to(State.CONVERSATION)
-	var stage := current_screen as ConversationScene
-	stage.seek(id, beats[0] is ConversationBeats.OfMinister)
-	stage.start(beats, session.kernel.current_report if session.kernel.current_report != null else TickReport.new())
+	stage = current_screen as ConversationScene
+	# the walk to another room is answered on a later frame: the talk starts there
+	await stage.seek(id, beats[0] is ConversationBeats.OfMinister)
+	if is_instance_valid(stage) and stage == current_screen:
+		stage.start(beats, session.kernel.current_report if session.kernel.current_report != null else TickReport.new())
 
 ## The conversation stage already spoke the
 ## event/concerns/pitches/outcomes; COURT re-entered after it shows only
