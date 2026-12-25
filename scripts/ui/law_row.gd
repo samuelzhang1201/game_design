@@ -58,7 +58,7 @@ func setup(law_id: String, titled: bool, gapped := false) -> void:
 	var repo := session.kernel.data
 	var d := LawSystem.def(repo, law_id)
 	%Label.text = Words.law_label(repo, law_id)
-	var group := String(d.get("group", ""))
+	var group := d.group
 	%GroupTitle.visible = titled and group != ""
 	%GroupGap.visible = titled and gapped and group != ""
 	%GroupTitle.text = _word("group_" + group) if group != "" else ""
@@ -67,7 +67,7 @@ func setup(law_id: String, titled: bool, gapped := false) -> void:
 	var menu: OptionButton = %Choice
 	menu.get_popup().theme_type_variation = &"CardMenuPopup"
 	menu.clear()
-	for v: String in _values(d):
+	for v: String in d.values():
 		menu.add_item(Words.value_word(v))
 		menu.set_item_metadata(menu.item_count - 1, v)
 
@@ -87,19 +87,6 @@ func reword() -> void:
 	_delivery_key = ""
 	_preview_key = ""
 	refresh()
-
-
-## A law's values as Strings: a range's levels from min to max by its step
-## (1 when the row gives none), a toggle's or a choice's names.
-static func _values(d: Dictionary) -> Array:
-	var vals: Array = d["values"]
-	if String(d["kind"]) != "range":
-		return vals.map(func(v: Variant) -> String: return String(v))
-	var step := int(vals[2]) if vals.size() > 2 and int(vals[2]) > 0 else 1
-	var out: Array = []
-	for n in range(int(vals[0]), int(vals[1]) + 1, step):
-		out.append(str(n))
-	return out
 
 
 ## Forget the chosen value and the kept preview and delivery (the screen
@@ -167,7 +154,7 @@ func _delivery_words(d: LawSystem.Reach) -> String:
 			parts.append("%d / %d %s" % [told[0], told[1],
 				{"province": _word("provinces"), "town": _word("camps"), "unit": _word("units_in_the_field")}[kind]])
 	var text := (" %s " % _word("and")).join(parts) if not parts.is_empty() \
-		else "0 / 0 %s" % (_word("provinces") if String(LawSystem.def(session.kernel.data, _law)["scope"]) == "province" else _word("camps"))
+		else "0 / 0 %s" % (_word("provinces") if not LawSystem.def(session.kernel.data, _law).for_camps else _word("camps"))
 	var riding := d.riding.size()
 	if riding > 0:
 		var last := d.last_days

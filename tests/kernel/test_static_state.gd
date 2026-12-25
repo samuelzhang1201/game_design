@@ -25,7 +25,6 @@ const DATA := [
 	"kernel/elevation.gd:_landmarks_computed",
 	"kernel/enemy_targets.gd:_town_cells",
 	"kernel/forage.gd:cache",
-	"kernel/law_effects.gd:_cache",
 	"kernel/manor_economy.gd:_growth",
 	"kernel/map_economy.gd:_output_cache", "kernel/map_economy.gd:_burg_cell_cache",
 	"kernel/map_economy.gd:_manor_cache", "kernel/map_economy.gd:_land_grid_cache",

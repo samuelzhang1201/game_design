@@ -173,7 +173,7 @@ static func icon_label(data: DataRepository, key: String, fallback: String = "")
 ## code for a law the data does not hold.
 static func law_label(data: DataRepository, law: String) -> String:
 	var d := LawSystem.def(data, law)
-	return data_line(data, d, "label") if not d.is_empty() else law
+	return text(data, null, d.named()) if d != null else law
 
 
 ## A law value's word (law.value_<v>: "On", "Protect"), else the value
@@ -191,7 +191,7 @@ static func law_phrase(data: DataRepository, law: String, value: String) -> Stri
 		return String(TranslationServer.translate(own))
 	var d := LawSystem.def(data, law)
 	var p := {"law": law_label(data, law).to_lower(), "value": value_word(value).to_lower()}
-	if String(d.get("kind", "")) == "toggle":
+	if d != null and d.kind == LawRule.TOGGLE:
 		return String(TranslationServer.translate("law.phrase_toggle_on" if value == "on" else "law.phrase_toggle")).format(p)
 	return String(TranslationServer.translate("law.phrase_choice")).format(p)
 

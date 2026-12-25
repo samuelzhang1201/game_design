@@ -140,7 +140,7 @@ func test_no_data_op_moves_a_law_mirror() -> void:
 	for c: Dictionary in repo.event_choices_all():
 		sources.append(["%s/%s" % [c["event_id"], c["choice_id"]], String(c["effects"])])
 	for law: String in repo.laws:
-		sources.append(["laws.csv " + law, String(repo.laws[law].get("cost_ops", ""))])
+		sources.append(["laws.csv " + law, repo.laws[law].cost_ops])
 	for code: String in repo.order_costs:
 		sources.append(["order_costs.csv " + code, repo.order_costs[code].cost])
 	assert_gt(sources.size(), 20, "the scan reads the tables")

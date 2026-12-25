@@ -218,8 +218,8 @@ func test_a_building_a_focus_a_flow_and_a_law_are_named_from_their_mirrored_rows
 	assert_eq(Words.say(repo, null, "card.focus", {"focus": "grain"}), "Grain fields")
 	assert_eq(String(repo.ledger_governance["workshop"][DataRepository.WORDS_KEY]), "data.flow.workshop")
 	assert_eq(Words.law_label(repo, "tax_rate"), "Tax rate")
-	var row: Dictionary = repo.law_effects.filter(func(r: Dictionary) -> bool: return r["law_code"] == "justice_severity")[0]
-	var why: Variant = DataRepository.authored(row, "reason")
+	var row: LawEffect = repo.law_effects.filter(func(r: LawEffect) -> bool: return r.law_code == "justice_severity")[0]
+	var why: Variant = row.explained()
 	assert_true(Msg.is_message(why), "a mirrored cell travels as its line's key")
 	assert_eq(Words.text(repo, null, why), "the villages weigh the courts")
 
@@ -476,11 +476,10 @@ func test_every_code_word_is_in_the_table() -> void:
 		want.append("ui.speaker." + speaker.to_lower())
 	for band: String in ConversationScene.OPINION_BANDS:
 		want.append("ui.talk.opinion_word." + band)
-	for law: Dictionary in repo.laws.values():
-		if String(law.get("kind", "")) in ["choice", "toggle"]:
-			for v: String in law.get("values", []):
-				if not want.has("law.value_" + v):
-					want.append("law.value_" + v)
+	for law: LawRule in repo.laws.values():
+		for v in law.options:
+			if not want.has("law.value_" + v):
+				want.append("law.value_" + v)
 	for tier: String in (repo.intel_facts["wealth"] as Dictionary)["tiers"]:
 		want.append("intel.wealth." + tier)
 	var table := _table()

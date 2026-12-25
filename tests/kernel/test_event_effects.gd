@@ -165,7 +165,7 @@ func test_a_decree_is_not_refused_by_the_cooldown() -> void:
 	assert_ne(LawSystem.refusal(data, s, "grain_ration", "release"), Msg.ok(), "an order would be refused")
 	EventEffects.apply("decree:grain_ration:release", s, data)
 	assert_eq(LawSystem.decreed(data, s, "grain_ration"), "release")
-	assert_eq(int(s.law_cooldown["grain_ration"]), s.tick + int(LawSystem.def(data, "grain_ration")["cooldown_ticks"]))
+	assert_eq(int(s.law_cooldown["grain_ration"]), s.tick + data.laws["grain_ration"].cooldown_ticks)
 
 
 func test_a_decree_of_no_law_or_no_value_changes_nothing() -> void:

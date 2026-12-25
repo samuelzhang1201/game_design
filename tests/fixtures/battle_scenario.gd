@@ -61,8 +61,8 @@ static func moving_contact(repo: DataRepository, day: int) -> GameState:
 		repo.army_ground_speed[ground] = 1000
 	for key: String in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1}
-	repo.law_effects = repo.law_effects.filter(func(row: Dictionary) -> bool:
-		return String(row.get("channel", "")) != "pace")
+	repo.law_effects = repo.law_effects.filter(func(row: LawEffect) -> bool:
+		return row.channel != LawEffect.PACE)
 	repo.balance["army_clearance_on"] = 0.0
 	repo.balance["battle_contact_km"] = 0.0
 	state.foes.clear()

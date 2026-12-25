@@ -153,31 +153,30 @@ static func _flag(repo: DataRepository, state: GameState, realm: String, axis: S
 static func law_drift(repo: DataRepository, state: GameState, axis: String) -> Array[Step]:
 	var out: Array[Step] = []
 	var player := repo.resolve_realm("player_realm")
-	var channel := LawEffects.DEV_PREFIX + axis
-	for row: Dictionary in repo.law_effects:
-		if String(row["channel"]) != channel or String(row["timing"]) != LawEffects.MONTHLY:
+	for row in repo.law_effects:
+		if not row.on_axis(axis) or row.once:
 			continue
-		var law := String(row["law_code"])
+		var law := row.law_code
 		var d := LawSystem.def(repo, law)
-		if d.is_empty():
+		if d == null:
 			continue
-		var v := String(row["value"])
+		var v := row.value
 		# Only a law the crown has actually decreed counts: a law at its seeded
 		# default (decree_id 0) is no policy yet, so a fresh reign drifts nothing.
 		if LawDecree.id_of(state, law) <= 0:
 			continue
 		var held := LawSystem.decreed(repo, state, law)
-		var amount := LawEffects.amount_of(repo, String(row["amount"]))
+		var amount := row.worth(repo)
 		var delta := 0
 		var reason: Variant = Msg.ok()
-		if v == "" and String(d["kind"]) == "range":
-			var steps := int(held) - int(String(d["default"]))
+		if v == "" and d.is_range():
+			var steps := int(held) - int(d.default_value)
 			delta = roundi(amount * float(steps))
 			reason = Msg.make("law.reason.development_range", {"law": law, "held": held, "steps": steps,
-				"default": String(d["default"]), "per_point_figure_tenths": roundi(amount * 10.0), "why": DataRepository.authored(row, "reason")})
+				"default": d.default_value, "per_point_figure_tenths": roundi(amount * 10.0), "why": row.explained()})
 		elif v == held:
 			delta = roundi(amount)
-			reason = Msg.make("law.reason.development", {"law_phrase": "%s:%s" % [law, v], "why": DataRepository.authored(row, "reason")})
+			reason = Msg.make("law.reason.development", {"law_phrase": "%s:%s" % [law, v], "why": row.explained()})
 		if delta != 0:
 			out.append(Step.new(player, axis, delta, reason))
 	return out
@@ -198,18 +197,16 @@ static func preference(repo: DataRepository, character: Character, axis: String)
 ## counts amount x (value - default)).
 static func decree_sign(repo: DataRepository, law: String, value: String, axis: String) -> int:
 	var d := LawSystem.def(repo, law)
-	if d.is_empty():
+	if d == null:
 		return 0
-	var channel := LawEffects.DEV_PREFIX + axis
 	var sum := 0.0
-	for row: Dictionary in repo.law_effects:
-		if String(row["law_code"]) != law or String(row["channel"]) != channel \
-				or String(row["timing"]) != LawEffects.MONTHLY:
+	for row in repo.law_effects:
+		if row.law_code != law or not row.on_axis(axis) or row.once:
 			continue
-		var amount := LawEffects.amount_of(repo, String(row["amount"]))
-		if String(row["value"]) == "" and String(d["kind"]) == "range":
-			sum += amount * float(int(value) - int(String(d["default"])))
-		elif String(row["value"]) == value:
+		var amount := row.worth(repo)
+		if row.value == "" and d.is_range():
+			sum += amount * float(int(value) - int(d.default_value))
+		elif row.value == value:
 			sum += amount
 	return signi(roundi(sum))
 
@@ -417,7 +414,7 @@ static func month_lines(repo: DataRepository, state: GameState) -> Array[Change.
 	var player := repo.resolve_realm("player_realm")
 	var out: Array[Change.OfMetric] = []
 	for r: Dictionary in repo.development_tier_effects:
-		if String(r["timing"]) != LawEffects.MONTHLY or int(r["tier"]) != tier(state, player, String(r["axis"])):
+		if String(r["timing"]) != "monthly" or int(r["tier"]) != tier(state, player, String(r["axis"])):
 			continue
 		var delta := roundf(LawEffects.amount_of(repo, String(r["amount"])) * 10.0) / 10.0
 		if delta != 0.0:

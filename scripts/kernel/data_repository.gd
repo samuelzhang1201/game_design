@@ -264,14 +264,12 @@ var workshop_rates: Array = []
 var building_inputs: Dictionary = {}
 ## data/intel/courier_kinds.csv: kind -> {speed_permille, fee_gold, offered}.
 var courier_kinds: Dictionary = {}
-## data/realm/laws.csv: law_code -> {law_code,
-## tab, group, label, kind, values (a range's is [min, max] ints), default,
-## scope, gold_cost, cooldown_ticks, cost_ops}; `law_order` is the file order.
-var laws: Dictionary = {}
-var law_order: Array = []
-## data/realm/law_effects.csv: rows as read, in file order (law_code, value, channel,
-## target, amount, timing, share, reason).
-var law_effects: Array = []
+## data/realm/laws.csv by law_code, in file order: the order the pages and the couriers go by.
+var laws: Dictionary[String, LawRule] = {}
+## data/realm/law_effects.csv in file order, the order the months pay them in.
+var law_effects: Array[LawEffect] = []
+## The rows a unit pays, by law and value (LawEffects.unit_rows).
+var law_unit_cache: LawEffects.UnitRows = null
 ## data/realm/development_axes.csv: rows
 ## as read (axis, tier, min_score, hysteresis, label).
 var development_axes: Array = []
@@ -893,22 +891,6 @@ func add_weather_odds(r: Dictionary) -> void:
 		w[kind] = int(r.get(kind, "0"))
 	weather_odds["%s|%s" % [String(r["season"]), String(r["tier"])]] = w
 
-## One laws.csv row: `values` is parsed by `kind` (a range's "min|max" becomes
-## two ints; a toggle's and a choice's are the allowed names in order).
-func add_law(r: Dictionary) -> void:
-	var code := String(r["law_code"])
-	var kind := String(r["kind"])
-	var parts := String(r["values"]).split("|")
-	var values: Array = []
-	for p: String in parts:
-		values.append((int(p) as Variant) if kind == "range" else p)
-	laws[code] = {"law_code": code, "tab": String(r["tab"]), "group": String(r["group"]),
-		"label": String(r["label"]), "kind": kind, "values": values,
-		"default": String(r["default"]), "scope": String(r["scope"]),
-		"gold_cost": int(r["gold_cost"]), "cooldown_ticks": int(r["cooldown_ticks"]),
-		"cost_ops": String(r["cost_ops"])}
-	law_order.append(code)
-
 ## Loads a live-gameplay CSV that is nonetheless allowed to be genuinely
 ## absent (future saves/mods may not ship it yet). A missing file is not an
 ## error. A present-but-malformed file is:
@@ -987,7 +969,6 @@ static func forget_derived() -> void:
 	MarchPath.forget()
 	ArmyTerrain.forget_grids()
 	ArmySplit.forget()
-	LawEffects.forget()
 	WarSheets.forget()
 	WarEconomy.forget()
 	MapObjects.forget()

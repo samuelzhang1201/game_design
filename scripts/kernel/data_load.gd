@@ -362,11 +362,12 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 
 
 static func laws_and_ledger(repo: DataRepository, dir: String) -> bool:
-	if not repo.load_if_present(DataCsv.table_path(dir, "laws"), ["law_code", "tab", "group", "label", "kind", "values", "default",
-			"scope", "gold_cost", "cooldown_ticks", "cost_ops"], repo.add_law):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "laws"), func(line: CsvLine) -> void:
+			var law := LawRule.of(line)
+			repo.laws[law.law_code] = law):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "law_effects"), ["law_code", "value", "channel", "target", "amount",
-			"timing", "share", "reason"], func(r): repo.law_effects.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "law_effects"), func(line: CsvLine) -> void:
+			repo.law_effects.append(LawEffect.of(line))):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "development_axes"), ["axis", "tier", "min_score", "hysteresis",
 			"label"], func(r): repo.development_axes.append(r)):

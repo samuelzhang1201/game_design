@@ -721,15 +721,15 @@ func _send_decree() -> void:
 	if _decree == "":
 		return
 	var d := LawSystem.def(session.kernel.data, _decree)
-	if d.is_empty():
+	if d == null:
 		push_error("bench: no law " + _decree)
 		return
 	var was := LawSystem.decreed(session.kernel.data, session.kernel.state, _decree)
 	var to := ""
-	if String(d["kind"]) == "range":
-		to = str(int(was) + 1 if int(was) < int(d["values"][1]) else int(was) - 1)
+	if d.is_range():
+		to = str(int(was) + 1 if int(was) < d.highest else int(was) - 1)
 	else:
-		for v: String in d["values"]:
+		for v in d.options:
 			if v != was:
 				to = v
 				break

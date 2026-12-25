@@ -45,7 +45,7 @@ func test_invalid_share_row_and_received_value_refuse() -> void:
 	for value: String in ["-1", "1001", "abc", "30.5"]:
 		LawsHeld.follow(state, "unit:" + holder, "ransom_captor_share", LawVersion.new(value, 99))
 		assert_false(LawSystem.prisoner_share(repo, state, holder).is_ok())
-	repo.laws["ransom_captor_share"]["kind"] = "choice"
+	repo.laws["ransom_captor_share"].kind = LawRule.CHOICE
 	assert_false(LawSystem.prisoner_share(repo, state, holder).is_ok())
 	repo.laws.erase("ransom_captor_share")
 	assert_false(LawSystem.prisoner_share(repo, state, holder).is_ok())
