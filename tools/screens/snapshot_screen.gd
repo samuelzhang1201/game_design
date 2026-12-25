@@ -1110,12 +1110,10 @@ func _minister_beat(id: String) -> ConversationBeats.OfMinister:
 		print("snapshot: %s has no beat this month; these do: %s; options by seat: %s"
 			% [id, ", ".join(speakers), ", ".join(seats)])
 	var st := session.kernel.state
-	var who := id
 	var texts: Array = []
 	var sugs: Array = []
 	if st != null and st.characters.has(id):
 		var pc: Character = st.characters[id]
-		who = pc.display_name
 		# the stand-in raises the courtier's standing options, so the sheet
 		# shows its options and their costs even in a quiet month
 		var report: TickReport = session.kernel.current_report
@@ -1125,7 +1123,7 @@ func _minister_beat(id: String) -> ConversationBeats.OfMinister:
 			sugs.append(sug)
 			texts.append(TemplateVoicer.line(session.kernel.data, "pitch_" + String(sug["pitch_key"]),
 				pc.traits, report.tick, {"tradeoff": sug["tradeoff"]}))
-	return ConversationBeats.OfMinister.of(id, who,
+	return ConversationBeats.OfMinister.of(id,
 		texts if not texts.is_empty() else "Your Grace, the accounts are before you.", sugs)
 
 

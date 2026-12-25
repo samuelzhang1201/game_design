@@ -8,7 +8,7 @@ func test_the_reply_is_named_from_the_speaker_id() -> void:
 	var state := SuiteData.campaign(repo, 7)
 	var id: String = state.characters.keys()[0]
 	var said := CourtWords.said_by(state, id, "Aye.")
-	assert_eq(said.speaker, (state.characters[id] as Character).display_name)
+	assert_eq(said.speaker, id, "by id: the screen words the name")
 	assert_eq(said.text, "Aye.")
 	var absent := CourtWords.nobody_here(repo, state)
 	assert_eq(absent.speaker, "herald", "only the absent were named: the herald answers")

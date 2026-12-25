@@ -146,10 +146,7 @@ func __shortened(line: Variant) -> Variant:
 		for seat: String in state.council:
 			if not state.council[seat] in principals:
 				principals.append(state.council[seat])
-	var named: Array = principals.map(func(id: String) -> String:
-		if state != null and state.characters.has(id):
-			return (state.characters[id] as Character).display_name
-		return String((roles.filter(func(role: Dictionary) -> bool: return String(role["id"]) == id)[0] as Dictionary)["display_name"]))
+	var named: Array = principals.map(func(id: String) -> Dictionary: return Msg.person(id))
 	var others := court.size() - roles.filter(func(role: Dictionary) -> bool: return String(role["id"]) in principals).size()
 	if principals.is_empty():
 		named = court.slice(0, int(data.bal("country_card_court_names")))

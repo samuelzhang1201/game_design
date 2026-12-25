@@ -125,7 +125,7 @@ func _selection_changed(_index: int) -> void:
 	var ids: Array = RecruitmentSystem.available_commanders(session.kernel.data, session.kernel.state, _chosen(%Arm), code)
 	for id: String in ids:
 		var person: Character = session.kernel.state.characters[id]
-		_add(%Commander, "%s · %s" % [person.display_name, person.family_name], id)
+		_add(%Commander, "%s · %s" % [Words.person_name(session.kernel.data, session.kernel.state, id), person.family_name], id)
 		if id == previous:
 			%Commander.select(%Commander.item_count - 1)
 	var serving := UnitRoster.commander_of(session.kernel.state, code)

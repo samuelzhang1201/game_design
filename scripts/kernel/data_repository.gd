@@ -766,6 +766,18 @@ func _fill_row_realms(r: Dictionary) -> void:
 	for col: String in authored:
 		r[col] = fill_realms(String(authored[col]))
 
+## A person's authored row (founding_council.csv, roles.csv), {} for an id neither holds.
+func person_row(id: String) -> Dictionary:
+	if __person_rows.is_empty():
+		for rows: Array in [founding, roles]:
+			for r: Dictionary in rows:
+				__person_rows[String(r["id"])] = r
+	return __person_rows.get(id, {})
+
+
+var __person_rows: Dictionary = {}
+
+
 ## The authored columns the translation table mirrors (data/words/words.csv: table,
 ## field — the repository's member holding its rows, a list or a dictionary by
 ## code — key, columns, prefix; I18N.md §4, "Data"). Each row of a listed table gets

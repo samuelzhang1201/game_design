@@ -108,7 +108,7 @@ func _selected(index: int) -> void:
 	lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.section.prisoners"))
 	for batch: Dictionary in _report.get("prisoners", []):
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.captured", {"count": _number(batch.get("initial_count", batch.get("count"))), "holder": batch.get("holder_label", _unit(String(batch.get("holder_code", "")))), "wounded": _number(batch.get("wounded_subset", batch.get("wounded_count")))}))
-		for person: Dictionary in batch.get("named", []): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.named_captive", {"name": String(person.get("name", ""))}))
+		for person: Dictionary in batch.get("named", []): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.named_captive", {"name": person.get("name", "")}))
 	for equipment: Dictionary in _report.get("equipment", []):
 		for kind: String in equipment.get("equipment", {}):
 			lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.equipment", {"count": _number(equipment.equipment[kind]), "kind": Words.icon_label(session.kernel.data, kind, _words(kind)), "why": equipment.get("reason", "")}))
