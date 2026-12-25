@@ -282,7 +282,7 @@ func test_a_house_that_obstructs_holds_back_half_its_dues() -> void:
 	assert_eq(after["Harrow"], before["Harrow"])
 	HouseContract.ensure(data, s)
 	HouseContract.settle_month(data, s, after)
-	assert_eq((s.houses["Ashvale"]["log"] as Array).back()["reason"]["key"], "house.reason.withheld_for_party")
+	assert_eq(s.houses["Ashvale"].log[-1].reason["key"], "house.reason.withheld_for_party")
 
 
 func test_a_house_that_obstructs_answers_a_summons_worse() -> void:

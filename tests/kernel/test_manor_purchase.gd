@@ -159,17 +159,17 @@ func test_a_bought_manor_pays_its_house() -> void:
 	var seller := MapManors.owner_of(data, s, cell)
 	var price := int(MapManors.price_of(data, s, cell))
 	s.metrics["lord_gold"] = price + 100.0
-	var before := int(s.houses[seller]["purse"])
+	var before := s.houses[seller].purse
 	sys.execute(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)
-	assert_eq(int(s.houses[seller]["purse"]), before + price)
+	assert_eq(s.houses[seller].purse, before + price)
 
 func test_a_manor_bought_across_the_border_moves_no_realm_purse() -> void:
 	var cell := _manor_of_kind("foreign", 0)
 	assert_gt(cell, -1)
 	s.metrics["treasury"] = 1000000.0
-	var before := s.houses.duplicate(true)
+	var before := StateRecord.save_table(s.houses)
 	sys.execute(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)
-	assert_eq(s.houses, before)
+	assert_eq(StateRecord.save_table(s.houses), before)
 
 func test_a_house_buys_back_only_what_it_can_pay() -> void:
 	var cell := _manor_of_kind("domestic")
@@ -178,12 +178,12 @@ func test_a_house_buys_back_only_what_it_can_pay() -> void:
 	var buyer := MapManors.default_owner(data, s, cell)
 	var price := int(MapManors.sell_price_of(data, s, cell))
 	var sell := ActionRequest.make("MANOR_SELL", {"manor": cell})
-	s.houses[buyer]["purse"] = price - 1
+	HouseBook.edit_of(s, buyer).purse = price - 1
 	assert_eq(Msg.key_of(sys.validate(sell, s)), "order.refused.house_cannot_pay")
-	s.houses[buyer]["purse"] = price
+	HouseBook.edit_of(s, buyer).purse = price
 	assert_eq(sys.validate(sell, s), Msg.ok())
 	sys.execute(sell, s)
-	assert_eq(int(s.houses[buyer]["purse"]), 0)
+	assert_eq(s.houses[buyer].purse, 0)
 
 # ---- a house keeps the land its soldiers stand on (ECONOMY_SYSTEM.md §5.1) ----
 
@@ -209,8 +209,8 @@ func _contested() -> Dictionary:
 	return {}
 
 func _set_regard(family: String, regard: int) -> void:
-	s.houses[family]["memory"] = 0
-	s.houses[family]["memory"] = regard - HouseContract.regard(data, s, family)
+	HouseBook.edit_of(s, family).memory = 0
+	HouseBook.edit_of(s, family).memory = regard - HouseContract.regard(data, s, family)
 
 func _buy_refusal(cell: int) -> String:
 	s.metrics["lord_gold"] = 1000000.0
@@ -233,9 +233,9 @@ func test_a_house_that_owes_over_a_year_of_dues_sells_anyway() -> void:
 	var tax := int((RealmEconomy.realm(data, s)["by_house"] as Dictionary).get(family, 0))
 	var dues := int(HouseContract.month(data, tax, 0, 0)["dues"])
 	var months := int(data.bal("house_sell_keep_dues_months"))
-	s.houses[family]["unpaid"] = dues * months
+	HouseBook.edit_of(s, family).unpaid = dues * months
 	assert_eq(_buy_refusal(c["cell"]), "order.refused.house_keeps_province", "a year's dues exactly is not past it")
-	s.houses[family]["unpaid"] = dues * months + 1
+	HouseBook.edit_of(s, family).unpaid = dues * months + 1
 	assert_ne(_buy_refusal(c["cell"]), "order.refused.house_keeps_province")
 
 func test_a_manor_that_leaves_control_unchanged_is_bought_as_before() -> void:

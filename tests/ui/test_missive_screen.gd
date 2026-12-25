@@ -477,7 +477,7 @@ func test_a_letters_orders_go_through_the_session() -> void:
 	assert_eq(press.tooltip_text, Words.say(data, null, "order.refused.nothing_owed", {"house": "Harrow"}))
 	summon.pressed.emit()
 	await wait_process_frames(3)
-	assert_true((session.kernel.state.houses["Harrow"] as Dictionary).has("summons"), "the kernel sent the summons")
+	assert_not_null(session.kernel.state.houses["Harrow"].summons, "the kernel sent the summons")
 	summon = ms.find_child("LetterOrder_0", true, false) as Button
 	assert_true(summon.disabled, "drawn again: one summons at a time")
 	assert_ne(summon.tooltip_text, "")
@@ -493,7 +493,7 @@ func test_a_letters_refused_order_says_why() -> void:
 	var ids: Array = []
 	for i in 2:
 		ids.append(session.fixture(func(st: GameState) -> Variant:
-			st.houses["Harrow"]["unpaid"] = 90
+			HouseBook.edit_of(st, "Harrow").unpaid = 90
 			return MissiveLog.add(data, st, Missive.new("rumour", "rumour", 3,
 				MapTarget.point(Vector2(500, 300)), "Riders", [],
 				[OrderOffer.make("DUES_PRESS", {"house": "Harrow"}, Msg.make("card.order.dues_press"))]))))
@@ -508,7 +508,7 @@ func test_a_letters_refused_order_says_why() -> void:
 	assert_false(hint.visible, "nothing refused yet")
 	var press := ms.find_child("LetterOrder_0", true, false) as Button
 	assert_false(press.disabled)
-	session.fixture(func(st: GameState) -> void: st.houses["Harrow"]["unpaid"] = 0)
+	session.fixture(func(st: GameState) -> void: HouseBook.edit_of(st, "Harrow").unpaid = 0)
 	press.pressed.emit()
 	await wait_process_frames(3)
 	assert_true(hint.visible)

@@ -139,7 +139,7 @@ func test_a_concession_the_chancery_cannot_send_is_refused() -> void:
 func test_a_member_who_is_bought_leaves_and_his_house_has_the_gold() -> void:
 	HouseContract.ensure(data, s)
 	var price := FactionOrders.price_of(data, s, PARTY, EDGAR)
-	var purse := int(s.houses["Harrow"]["purse"])
+	var purse := s.houses["Harrow"].purse
 	var chest := float(s.metrics["treasury"])
 	var tie := RelationshipGraph.feeling(s, DUKE, EDGAR)
 	var his := int(s.characters[EDGAR].opinion)
@@ -147,7 +147,7 @@ func test_a_member_who_is_bought_leaves_and_his_house_has_the_gold() -> void:
 	var out := sys.execute(__split(EDGAR), s)
 	assert_false(__party().members.has(EDGAR))
 	assert_has(__party().left, EDGAR, "they will not have him back")
-	assert_eq(int(s.houses["Harrow"]["purse"]), purse + price)
+	assert_eq(s.houses["Harrow"].purse, purse + price)
 	assert_eq(float(s.metrics["treasury"]), chest - price - 30, "the price and the go-between")
 	assert_gt(int(s.characters[EDGAR].opinion), his)
 	assert_lt(int(s.characters[DUKE].opinion), duke)

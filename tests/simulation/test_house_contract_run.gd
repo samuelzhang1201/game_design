@@ -40,7 +40,7 @@ func test_the_purses_over_thirty_six_months() -> void:
 		var withholding := 0
 		var most := 0.0
 		for family: String in s.houses:
-			var purse := int(s.houses[family]["purse"])
+			var purse := s.houses[family].purse
 			var m: Dictionary = months.get(family, {})
 			var tax := int(m.get("tax", 0))
 			sum += purse
@@ -84,14 +84,14 @@ func _check_settlement(s: GameState, month: int, crown: String) -> void:
 		assert_true(family == crown or p["houses"].has(family) or _outside(t, family),
 			"month %d: the tax of '%s' reaches nobody" % [month, family])
 	assert_eq(tax, int(e["realm"]["tax"]), "month %d: the realm's tax" % month)
-	var before := t.houses.duplicate(true)
+	var before := StateRecord.save_table(t.houses)
 	TickEngine.new(repo)._settle_economy(t, TickReport.new())
 	var paid := 0
 	for family: String in t.houses:
 		var m: Dictionary = p["houses"].get(family, {"paid": 0, "household": 0, "withheld": 0})
-		var moved := int(t.houses[family]["purse"]) - int(before[family]["purse"])
+		var moved := t.houses[family].purse - int(before[family]["purse"])
 		assert_eq(int(by.get(family, 0)), moved + int(m["paid"]) + int(m["household"]), "month %d: %s" % [month, family])
-		assert_eq(int(t.houses[family]["unpaid"]), int(before[family]["unpaid"]) + int(m["withheld"]),
+		assert_eq(t.houses[family].unpaid, int(before[family]["unpaid"]) + int(m["withheld"]),
 			"month %d: what %s owes" % [month, family])
 		paid += int(m["paid"])
 	assert_eq(int(t.metrics["tax_income"]), int(by.get(crown, 0)) + paid, "month %d: what reached the crown" % month)

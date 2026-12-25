@@ -91,7 +91,7 @@ static func set_stance(repo: DataRepository, state: GameState, kingdom: String, 
 	row["stance"] = stance
 	table[key] = row
 	if state.realms.has(kingdom):
-		state.realms[kingdom]["band"] = stance
+		ForeignRealm.edit_of(state, kingdom).band = stance
 
 
 ## A province the crown holds that has a burg.

@@ -248,14 +248,11 @@ var manor_province: Dictionary = {}
 ## One line per transfer, building, work or focus, about the cell; its `kind` is one of MapManors'
 ## (OWNER, BUILT, …): a manor that changed must say why.
 var manor_log: Array[Change.Entry] = []
-## The player's realm's houses (HouseContract): family -> {purse, unpaid,
-## memory, enemy_days, log, and from its first summons `summons` (HouseSummons)};
-## the crown's house has no record.
-var houses: Dictionary = {}
-## Each foreign realm's standing toward the crown (ForeignCourts): kingdom ->
-## {standing, band, host_day, gifts, tribute, tribute_row, log}; the player's
-## realm has no record.
-var realms: Dictionary = {}
+## What stands between the crown and each house of the player's realm, by family (HouseContract); the
+## crown's house has none.
+var houses: Dictionary[String, HouseBook] = {}
+## How each foreign realm stands toward the crown, by kingdom (ForeignCourts); the player's has none.
+var realms: Dictionary[String, ForeignRealm] = {}
 ## The crown's open loans (CrownLoans), by id order; loan_next_id is the id the next one takes.
 var loans: Array[CrownLoan] = []
 var loan_next_id: int = 0
@@ -490,8 +487,8 @@ func to_dict() -> Dictionary:
 		"records": encode_values(records.duplicate(true)),
 		"manor_works": encode_values(ManorWork.save(manor_works)),
 		"manor_log": encode_values(StateRecord.save_list(manor_log)),
-		"houses": encode_values(houses.duplicate(true)),
-		"realms": encode_values(realms.duplicate(true)),
+		"houses": encode_values(StateRecord.save_table(houses)),
+		"realms": encode_values(StateRecord.save_table(realms)),
 		"loans": encode_values(StateRecord.save_list(loans)),
 		"loan_next_id": loan_next_id,
 		"aids_asked": aids_asked.duplicate(),
@@ -567,7 +564,7 @@ const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "militar
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event", "debate",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
 	"battle_orders", "unit_tasks", "army_tasks",
-	"loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state", "couriers", "missives",
+	"houses", "realms", "loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state", "couriers", "missives",
 	"knowledge", "source_trust", "claims", "agent_memory", "scout_log",
 	"event_state", "law_decree", "law_in_force", "day_resolution", "military_migration",
 	"territory_log", "world_log", "manor_log", "development_log", "army_group_log", "army_roster"]
@@ -772,9 +769,9 @@ static func from_dict(d: Dictionary) -> GameState:
 	if s.loaded_save_version < 10:
 		ChangeLog.keep_sentences(s.manor_log)
 	# Saves from before the house purses carry none: HouseContract.ensure seeds them on load.
-	s.houses = decode_values(d.get("houses", {}))
+	StateRecord.load_table(decode_values(d.get("houses", {})), s.houses)
 	# Saves from before the foreign standing carry none: ForeignCourts.ensure seeds them on load.
-	s.realms = decode_values(d.get("realms", {}))
+	StateRecord.load_table(decode_values(d.get("realms", {})), s.realms)
 	# Saves from before the crown's loans carry none: it owes nothing.
 	StateRecord.load_list(decode_values(d.get("loans", [])), s.loans)
 	s.loan_next_id = int(d.get("loan_next_id", 0))

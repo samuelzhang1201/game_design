@@ -52,7 +52,7 @@ func _order(p: MapDetailPanel, code: String) -> Button:
 	return null
 
 func _owe(gold: int) -> void:
-	session.fixture(func(s: GameState) -> void: s.houses[HOUSE]["unpaid"] = gold)
+	session.fixture(func(s: GameState) -> void: HouseBook.edit_of(s, HOUSE).unpaid = gold)
 
 func _report(facts: Array[Missive.Fact], column := "truth") -> void:
 	session.fixture(func(s: GameState) -> void:
@@ -114,7 +114,7 @@ func test_a_province_and_a_town_lead_to_their_house() -> void:
 
 func test_the_page_says_how_the_house_stands() -> void:
 	var p := await _panel()
-	session.fixture(func(s: GameState) -> void: s.houses[HOUSE]["memory"] = -15)
+	session.fixture(func(s: GameState) -> void: HouseBook.edit_of(s, HOUSE).memory = -15)
 	p.show_target(MapTarget.house(HOUSE))
 	await wait_process_frames(1)
 	var data := session.kernel.data
@@ -169,7 +169,7 @@ func test_the_summons_from_the_page() -> void:
 	assert_false(summon.disabled)
 	summon.pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(String(_state().houses[HOUSE]["summons"]["answer"]), "", "its courier rides")
+	assert_eq(_state().houses[HOUSE].summons.answer, "", "its courier rides")
 	assert_eq(p.shown_house(), HOUSE, "the page drawn again")
 	summon = _order(p, "HOUSE_SUMMON")
 	assert_true(summon.disabled, "one summons at a time")
@@ -232,7 +232,7 @@ func test_a_house_regiments_card_names_its_house_and_offers_its_summons() -> voi
 	assert_false(summon.disabled)
 	summon.pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(_state().houses[HOUSE]["summons"]["regiments"], [code], "that regiment only")
+	assert_eq(_state().houses[HOUSE].summons.regiments, [code], "that regiment only")
 	link.pressed.emit()
 	await wait_process_frames(1)
 	assert_eq(p.shown_house(), HOUSE)
@@ -329,8 +329,8 @@ func test_the_newest_six_entries_stand_newest_first() -> void:
 		for i in 7:
 			s.tick = i + 1
 			HouseContract.remember(session.kernel.data, s, HOUSE, -i, Msg.make("house.reason.undefended"))
-		s.houses[HOUSE]["log"].append({"tick": 8, "kind": "dues", "delta": 30,
-			"reason": Msg.make("house.reason.withheld", {"gold": 30, "regard_signed": -12})}))
+		HouseBook.edit_of(s, HOUSE).log.append(Change.Entry.of(8, "", HouseBook.DUES,
+			Msg.make("house.reason.withheld", {"gold": 30, "regard_signed": -12})).by(30, true)))
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	var told := _log(p)
@@ -388,7 +388,7 @@ func test_a_refused_order_says_why_on_the_page() -> void:
 func test_an_empty_coffer_refuses_a_press_without_a_figure() -> void:
 	var p := await _panel()
 	_owe(90)
-	session.fixture(func(s: GameState) -> void: s.houses[HOUSE]["purse"] = 0)
+	session.fixture(func(s: GameState) -> void: HouseBook.edit_of(s, HOUSE).purse = 0)
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	assert_eq(_value(p, "purse"), "poor")
@@ -529,7 +529,7 @@ func test_the_page_fits_the_left_column() -> void:
 ## worth the sum, [Repay] once a loan stands.
 func test_the_page_shows_what_the_crown_owes_and_offers_borrow_and_repay() -> void:
 	var p := await _panel()
-	session.fixture(func(s: GameState) -> void: s.houses[HOUSE]["purse"] = 100000)
+	session.fixture(func(s: GameState) -> void: HouseBook.edit_of(s, HOUSE).purse = 100000)
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	assert_null(_order(p, "LOAN_REPAY"), "nothing to repay")
@@ -559,7 +559,7 @@ func test_the_page_shows_what_the_crown_owes_and_offers_borrow_and_repay() -> vo
 ## A house that has nothing to lend greys the order with its refusal.
 func test_a_house_with_nothing_to_lend_greys_borrow() -> void:
 	var p := await _panel()
-	session.fixture(func(s: GameState) -> void: s.houses[HOUSE]["purse"] = 0)
+	session.fixture(func(s: GameState) -> void: HouseBook.edit_of(s, HOUSE).purse = 0)
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	var borrow := _order(p, "LOAN_BORROW")

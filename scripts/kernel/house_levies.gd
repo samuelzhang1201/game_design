@@ -190,9 +190,9 @@ static func send_home(repo: DataRepository, state: GameState, family: String, co
 		if repo.burgs.has(town):
 			ArmyRoute.set_march(repo, state, code, SupplyLines.burg_px(repo, town))
 		Regiment.edit_of(state, code).house_service.going_home = true
-	var rec: Dictionary = (state.houses.get(family, {}) as Dictionary).get("summons", {})
-	if early_ok and early and not rec.is_empty() and not bool(rec.get("sent_early", false)):
-		rec["sent_early"] = true
+	var summons := HouseBook.of(state, family).summons
+	if early_ok and early and summons != null and not summons.sent_early:
+		HouseBook.edit_of(state, family).summons.sent_early = true
 		HouseContract.remember(repo, state, family, int(repo.bal("house_memory_sent_early")),
 			Msg.make("house.reason.sent_early"))
 	return sent

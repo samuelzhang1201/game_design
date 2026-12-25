@@ -207,7 +207,7 @@ static func borrow(repo: DataRepository, state: GameState, lender: String, gold:
 	match lender_kind(repo, state, lender):
 		"house":
 			HouseContract.pay_out(repo, state, lender, gold)
-			HouseContract.log_line(repo, state, lender, "loan", -gold, why)
+			HouseContract.log_line(repo, state, lender, HouseBook.LOAN, -gold, why)
 		"realm":
 			WorldLedger.apply(repo, state, __treasury_path(lender), -float(gold), why, "loan:" + lender)
 	var loan := CrownLoan.new()
@@ -407,7 +407,7 @@ static func __pay_lender(repo: DataRepository, state: GameState, lender: String,
 	match lender_kind(repo, state, lender):
 		"house":
 			HouseContract.pay_in(repo, state, lender, gold)
-			HouseContract.log_line(repo, state, lender, "loan", gold, why)
+			HouseContract.log_line(repo, state, lender, HouseBook.LOAN, gold, why)
 		"realm":
 			WorldLedger.apply(repo, state, __treasury_path(lender), float(gold), why, "loan:" + lender)
 

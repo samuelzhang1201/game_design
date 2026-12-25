@@ -658,19 +658,19 @@ func test_a_raid_takes_the_rest_from_the_house() -> void:
 	var cell := _manor(s, false, 100)
 	var holder := MapManors.owner_of(repo, s, cell)
 	assert_true(s.houses.has(holder))
-	s.houses[holder]["purse"] = 1000000
+	HouseBook.edit_of(s, holder).purse = 1000000
 	_raid(s, h, cell)
 	var t0 := float(s.metrics["treasury"])
-	var p0 := int(s.houses[holder]["purse"])
+	var p0 := s.houses[holder].purse
 	var total := 0
 	for d in 5:
 		total += RaidSystem.day_take(repo, s, h)
 	assert_gt(total, 0)
 	var crown := int(t0 - float(s.metrics["treasury"]))
-	assert_eq(crown + (p0 - int(s.houses[holder]["purse"])), total, "the crown and the house together bear the take")
-	assert_gt(p0 - int(s.houses[holder]["purse"]), 0)
+	assert_eq(crown + (p0 - s.houses[holder].purse), total, "the crown and the house together bear the take")
+	assert_gt(p0 - s.houses[holder].purse, 0)
 	# a poor house never goes below nothing
-	s.houses[holder]["purse"] = 0
+	HouseBook.edit_of(s, holder).purse = 0
 	for d in 5:
 		RaidSystem.day_take(repo, s, h)
-	assert_eq(int(s.houses[holder]["purse"]), 0)
+	assert_eq(s.houses[holder].purse, 0)
