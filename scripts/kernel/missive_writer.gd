@@ -730,9 +730,12 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 
 
 ## The courier carries the authored battle facts, not a second empty report.
-static func king_report_payload(repo: DataRepository, state: GameState, events: Array) -> Dictionary:
+static func king_report_payload(repo: DataRepository, state: GameState, events: Array) -> KingReport:
 	var letter := battle_report(repo, state, events)
-	var payload := {"facts": StateRecord.save_list(letter.facts), "title": letter.title, "details": {}, "settlements": [], "custody": [], "unit_readings": {}}
+	var payload := KingReport.new()
+	payload.title = letter.title
+	for fact in letter.facts:
+		payload.facts.append(fact.clone() as Missive.Fact)
 	var realm := repo.resolve_realm("player_realm")
 	for event: Dictionary in events:
 		var id := int(event.get("battle_id", -1))
@@ -740,7 +743,13 @@ static func king_report_payload(repo: DataRepository, state: GameState, events: 
 		if event.get("kind", "") == "end" and state.battle_records.has(str(id)):
 			payload.details = BattleReport.for_realm(repo, state.battle_records[str(id)], realm, KingSystem.attends_event(repo, state, event))
 		if event.get("kind", "") == "raid_spoils":
-			payload.settlements.append({"battle_id": id, "kind": "spoils", "strategic": int(event.get("spoils", 0)), "reason": Msg.make("letter.battle_spoils_at", {"place": event.get("place", Msg.make("letter.the_field"))})})
+			var spoils := KingReport.Settlement.new()
+			spoils.battle_id = id
+			spoils.kind = "spoils"
+			spoils.strategic = int(event.get("spoils", 0))
+			spoils.keep("strategic")
+			spoils.reason = Msg.make("letter.battle_spoils_at", {"place": event.get("place", Msg.make("letter.the_field"))})
+			payload.settlements.append(spoils)
 		var active := BattleSystem.battle_by_id(state, id)
 		var codes := {}
 		var participants: Array = []
@@ -753,8 +762,13 @@ static func king_report_payload(repo: DataRepository, state: GameState, events: 
 		for code: String in codes:
 			if ArmySystem.realm_of(repo, code, state) != realm: continue
 			var unit := Units.record_or_start(repo, state, code)
-			payload.unit_readings[code] = {"fit": MilitaryRoster.fit(state, code), "wounded": MilitaryRoster.living(state, code) - MilitaryRoster.fit(state, code),
-				"morale": unit.morale if unit != null else 0, "supplies": unit.supplies if unit != null else 0, "day": state.absolute_day()}
+			var reading := KingReport.UnitReading.new()
+			reading.fit = MilitaryRoster.fit(state, code)
+			reading.wounded = MilitaryRoster.living(state, code) - reading.fit
+			reading.morale = unit.morale if unit != null else 0
+			reading.supplies = unit.supplies if unit != null else 0
+			reading.day = state.absolute_day()
+			payload.unit_readings[code] = reading
 		payload.custody = BattlePresentation.custody_observations(repo, state, realm, id)
 	return payload
 

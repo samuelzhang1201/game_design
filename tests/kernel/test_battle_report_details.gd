@@ -58,7 +58,8 @@ func test_result_is_visible_on_delivery() -> void:
 	_capture()
 	BattleReport.snapshot(repo, state, 53)
 	var payload := MissiveWriter.king_report_payload(repo, state, [{"kind": "end", "rounds": 2, "battle_id": 53, "why": "emptied", "winner": "att", "att": ["home"], "def": [], "town": "", "place_x_m": 1000000, "place_y_m": 1000000}])
-	payload.merge({"battle_id": 53, "day": state.absolute_day()})
+	payload.battle_id = 53
+	payload.day = state.absolute_day()
 	var before := BattlePresentation.snapshot(repo, state, player)
 	assert_eq(before.get("detailed_reports", []).size(), 0)
 	assert_eq(before.get("prisoners", {}).get("current_count", -1), 0, "Remote custody must not reveal the result")
@@ -66,13 +67,13 @@ func test_result_is_visible_on_delivery() -> void:
 	var after := BattlePresentation.snapshot(repo, state, player)
 	assert_eq(after.get("detailed_reports", []).size(), 1)
 	if after.get("detailed_reports", []).is_empty(): return
-	var detail: Dictionary = after.detailed_reports[0]
+	var detail: KingReport.Told = after.detailed_reports[0].told
 	assert_eq(detail.personnel.own.participants, 600)
-	assert_false(detail.personnel.enemy.has("fit"), "No enemy exact survivors")
-	assert_true(detail.personnel.enemy.dead is Dictionary)
+	assert_false(detail.personnel.enemy.to_dict().has("fit"), "No enemy exact survivors")
+	assert_eq(detail.personnel.enemy.dead.to_dict().keys(), ["lo", "hi"])
 	assert_eq(after.prisoners.current_count, 60)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
-	assert_eq(BattlePresentation.snapshot(repo, restored, player).detailed_reports, after.detailed_reports)
+	assert_eq(_results(BattlePresentation.snapshot(repo, restored, player).detailed_reports), _results(after.detailed_reports))
 	PrisonerBatch.edit_of(state, state.prisoner_batches.keys()[0]).holder_code = "away"
 	var stale := BattlePresentation.snapshot(repo, state, player)
 	assert_eq(stale.prisoners.batches[0].holder_code, "home", "An unreported transfer does not leak")
@@ -83,7 +84,11 @@ func test_result_is_visible_on_delivery() -> void:
 func test_received_custody_tracks_actual_fulfilled_release_once() -> void:
 	_capture()
 	BattleReport.snapshot(repo, state, 53)
-	BattleEvents.receive_report(state, {"battle_id": 53, "day": state.absolute_day(), "custody": BattlePresentation.custody_observations(repo, state, player, 53)})
+	var sent := KingReport.new()
+	sent.battle_id = 53
+	sent.day = state.absolute_day()
+	sent.custody = BattlePresentation.custody_observations(repo, state, player, 53)
+	BattleEvents.receive_report(state, sent)
 	var batch: PrisonerBatch = state.prisoner_batches.values()[0]
 	var proposal := {"id": "p53-release", "kind": "release", "money": 0, "batches": [{"batch_id": batch.id, "count": 10, "wounded_count": 0}],
 		"parties": {"proposer": player, "payer": ""}, "terms": {}, "reason": "Ten return to civilian life"}
@@ -96,7 +101,7 @@ func test_received_custody_tracks_actual_fulfilled_release_once() -> void:
 	assert_eq(view.historical_captured, 60)
 	assert_eq(view.proposals[0].status, "fulfilled")
 	assert_true(PrisonerDisposition.settle(repo, state, "p53-release").is_ok())
-	assert_eq(BattlePresentation.prisoner_view(repo, state, player), view)
+	assert_eq(_prisoners(BattlePresentation.prisoner_view(repo, state, player)), _prisoners(view))
 	assert_eq(state.battle_records["53"].personnel.def.captured, 60)
 
 func test_enemy_precision_is_an_estimate_and_snapshot_copies_are_detached() -> void:
@@ -106,8 +111,8 @@ func test_enemy_precision_is_an_estimate_and_snapshot_copies_are_detached() -> v
 	repo.intel_facts.foe_losses.round_to = 10
 	var record := BattleReport.snapshot(repo, state, 53)
 	var detail := BattleReport.for_realm(repo, record, player)
-	assert_eq(detail.personnel.enemy.dead, {"lo": 110, "hi": 140})
-	assert_false(detail.personnel.enemy.has("participants"))
+	assert_eq(detail.personnel.enemy.dead.to_dict(), {"lo": 110, "hi": 140})
+	assert_false(detail.personnel.enemy.to_dict().has("participants"))
 	assert_eq(detail.participants.size(), 1)
 	record.personnel.att.fit = -1
 	assert_eq(BattleReport.snapshot(repo, state, 53).personnel.att.fit, 600)
@@ -131,15 +136,15 @@ func test_a_record_without_the_fled_tells_only_what_it_holds() -> void:
 	var record := BattleReport.snapshot(repo, state, 53)
 	for unit in record.participants:
 		unit.unset("fled")
-	var told: Dictionary = BattleReport.for_realm(repo, record, player).personnel
+	var told := BattleReport.for_realm(repo, record, player).personnel
 	assert_eq(told.enemy.brought, 500)
-	assert_false(told.enemy.has("fled"))
-	assert_false(told.own.has("fled"))
+	assert_false(told.enemy.to_dict().has("fled"))
+	assert_false(told.own.to_dict().has("fled"))
 
 func test_remote_live_figures_are_private_and_prisoners_have_no_map_models() -> void:
 	_capture()
 	assert_true(BattlePresentation.awaits_report(repo, state, "home"))
-	assert_eq(BattlePresentation.known_unit(repo, state, "home"), {})
+	assert_null(BattlePresentation.known_unit(repo, state, "home"))
 	assert_eq(BattlePresentation.map_snapshot(repo, state, player).map_units.home.get("prisoners", {}), {})
 	state.king_state.x_m = 1000000
 	state.king_state.y_m = 1000000
@@ -174,7 +179,7 @@ func test_rejoining_unit_supplies_follow_its_returned_service() -> void:
 	Regiment.edit_of(state, "home").supplies = 5
 	assert_eq(BattleReport.snapshot(repo, state, 53).supplies[0].to_dict(), {"unit_code": "home", "before": 100, "after": 15})
 
-func _later_holder_defeat(controller_realm: String) -> Dictionary:
+func _later_holder_defeat(controller_realm: String) -> KingReport:
 	_capture()
 	BattleReport.snapshot(repo, state, 53)
 	var first := _terminal_payload(53)
@@ -195,22 +200,23 @@ func _later_holder_defeat(controller_realm: String) -> Dictionary:
 	var payload := _terminal_payload(54)
 	assert_eq(BattlePresentation.prisoner_view(repo, state, player).batches[0].holder_code, "home", "Remote defeat remains unknown until delivery")
 	assert_eq(payload.custody.size(), 1, "B must report its change to A's captive batch")
-	if payload.custody.is_empty(): return {}
+	if payload.custody.is_empty(): return null
 	assert_eq(payload.custody[0].battle_id, 53, "Capture attribution stays with A")
 	assert_eq(payload.custody[0].origin_label, repo.realm_label(enemy))
 	BattleEvents.receive_report(state, payload)
 	assert_eq(JSON.stringify(state.battle_records["53"].to_dict()), original)
 	return payload
 
-func _terminal_payload(id: int) -> Dictionary:
+func _terminal_payload(id: int) -> KingReport:
 	var payload := MissiveWriter.king_report_payload(repo, state, [{"kind": "end", "rounds": 0, "battle_id": id,
 		"why": "emptied", "winner": "def", "att": [], "def": ["away"], "town": "", "place_x_m": 1000000, "place_y_m": 1000000}])
-	payload.merge({"battle_id": id, "day": state.absolute_day()})
+	payload.battle_id = id
+	payload.day = state.absolute_day()
 	return payload
 
 func test_later_remote_holder_defeat_delivers_release_of_earlier_captives() -> void:
 	var payload := _later_holder_defeat(enemy)
-	if payload.is_empty(): return
+	if payload == null: return
 	assert_eq(payload.custody[0].count, 0)
 	assert_eq(payload.custody[0].released_count, 60)
 	assert_eq(BattlePresentation.prisoner_view(repo, state, player).current_count, 0)
@@ -224,22 +230,24 @@ func test_later_remote_holder_defeat_delivers_transfer_and_freezes_its_observati
 			break
 	assert_ne(third, "")
 	var payload := _later_holder_defeat(third)
-	if payload.is_empty(): return
+	if payload == null: return
 	assert_eq(payload.custody[0].holder_code, "away")
 	assert_eq(payload.custody[0].holder_realm_label, repo.realm_label(third))
 	assert_eq(BattlePresentation.prisoner_view(repo, state, player).batches[0].holder_code, "away")
-	var frozen: Array = payload.custody.duplicate(true)
+	var frozen := StateRecord.save_list(payload.custody)
 	PrisonerBatch.edit_of(state, state.prisoner_batches.keys()[0]).holder_code = "home"
 	state.day += 1
-	assert_eq(_terminal_payload(54).custody, frozen, "B's terminal custody cannot reread a later transfer")
+	assert_eq(StateRecord.save_list(_terminal_payload(54).custody), frozen, "B's terminal custody cannot reread a later transfer")
 	assert_eq(BattlePresentation.prisoner_view(repo, state, player).batches[0].holder_code, "away")
 
 func test_remote_fulfillment_is_hidden_until_its_receipt_arrives() -> void:
 	_capture()
 	BattleReport.snapshot(repo, state, 53)
-	var payload := {"details":BattleReport.for_realm(repo, state.battle_records["53"], player),
-		"custody":BattlePresentation.custody_observations(repo, state, player, 53)}
-	payload.merge({"battle_id":53,"day":state.absolute_day()})
+	var payload := KingReport.new()
+	payload.details = BattleReport.for_realm(repo, state.battle_records["53"], player)
+	payload.custody = BattlePresentation.custody_observations(repo, state, player, 53)
+	payload.battle_id = 53
+	payload.day = state.absolute_day()
 	BattleEvents.receive_report(state, payload)
 	var batch: PrisonerBatch = state.prisoner_batches.values()[0]
 	var request := {"id":"receipt-gate","kind":"release","money":0,
@@ -252,8 +260,17 @@ func test_remote_fulfillment_is_hidden_until_its_receipt_arrives() -> void:
 	assert_eq(view.prisoners.current_count, 60, "Remote execution has not yet been reported")
 	assert_eq(view.prisoners.proposals[0].status, "fulfilling")
 	assert_eq(view.prisoners.proposals[0].result, {})
-	assert_eq(view.detailed_reports[0].settlements, [])
+	assert_eq(view.detailed_reports[0].settlements.size(), 0)
 	PrisonerProposal.edit_of(state, request.id).communications.visible_status = "fulfilled"
 	view = BattlePresentation.snapshot(repo, state, player)
 	assert_eq(view.prisoners.current_count, 50)
 	assert_eq(view.detailed_reports[0].settlements.size(), 1)
+
+## The results and the prisoners of a view as rows, to be compared by what they say.
+static func _results(results: Array) -> Array:
+	return results.map(func(result: BattlePresentation.Result) -> Array:
+		return [result.told.to_dict(), result.received_day, StateRecord.save_list(result.settlements)])
+
+
+static func _prisoners(view: Dictionary) -> Dictionary:
+	return view.merged({"batches": StateRecord.save_list(view.batches)}, true)

@@ -70,7 +70,8 @@ func test_reports_only_become_visible_on_receipt_and_never_expose_payload_state(
 	var view := _view()
 	if view.is_empty(): return
 	assert_eq(view["reports"], [])
-	state.king_state.battle_reports = [{"battle_id":1,"day":8,"received_day":10,"title":"A report", "secret":55,"facts":[Missive.Said.new("round", "Result", "Our line held.").to_dict()]}]
+	state.king_state.battle_reports = [KingReport.from_dict({"battle_id":1,"day":8,"received_day":10,"title":"A report", "secret":55,
+		"facts":[Missive.Said.new("round", "Result", "Our line held.").to_dict()]})]
 	view = _view()
 	assert_eq(view["reports"].size(), 1)
 	assert_string_contains("\n".join(Words.each(repo, state, view["reports"][0]["lines"])), "Our line held")
@@ -129,7 +130,7 @@ func test_remote_missing_reading_is_unknown_and_received_reading_is_frozen() -> 
 	var unit: Dictionary = _view().battles[0].units[0]
 	assert_false(unit.get("known", true))
 	assert_false(unit.has("fit"), "Unknown is not a fabricated zero")
-	state.king_state.battle_reports = [{"unit_readings": {code: {"fit": 321, "wounded": 12, "morale": 70, "supplies": 89, "day": 8}}}]
+	state.king_state.battle_reports = [KingReport.from_dict({"unit_readings": {code: {"fit": 321, "wounded": 12, "morale": 70, "supplies": 89, "day": 8}}})]
 	unit = _view().battles[0].units[0]
 	assert_true(unit.get("known", false))
 	assert_eq(unit.fit, 321)
@@ -139,20 +140,21 @@ func test_later_received_settlements_and_fulfilled_receipts_join_by_battle_witho
 	var realm := repo.resolve_realm("player_realm")
 	var frozen := {"battle_id": 7, "personnel": {"own": {"captured": 60, "released": 0}}, "prisoners": [{"id": "batch"}]}
 	var spoils := {"battle_id": 7, "kind": "spoils", "strategic": 20, "reason": "Stores arrived"}
-	state.king_state.battle_reports = [{"battle_id": 7, "details": frozen, "received_day": 8},
-		{"battle_id": 7, "settlements": [spoils], "received_day": 9},
-		{"battle_id": 7, "settlements": [spoils], "received_day": 9}]
+	for row: Dictionary in [{"battle_id": 7, "details": frozen, "received_day": 8},
+			{"battle_id": 7, "settlements": [spoils], "received_day": 9},
+			{"battle_id": 7, "settlements": [spoils], "received_day": 9}]:
+		state.king_state.battle_reports.append(KingReport.from_dict(row))
 	StateRecord.load_table({
 		"paid": {"status": "fulfilled", "request": {"id": "paid", "kind": "ransom", "reason": "Agreed ransom"}, "frozen": {"required_parties": [realm]},
 			"result": {"id": "paid", "released": 10, "reason": "Ransom paid", "civilians": [{"batch_id": "batch", "count": 10}]}},
 		"waiting": {"status": "accepted", "request": {"id": "waiting", "kind": "ransom", "reason": "Pending ransom"}, "frozen": {"required_parties": [realm]}}},
 		state.prisoner_proposals)
 	var before := SaveLoad.state_hash(state)
-	var reports: Array = _view().detailed_reports
+	var reports: Array[BattlePresentation.Result] = _view().detailed_reports
 	assert_eq(reports.size(), 1)
 	assert_eq(reports[0].settlements.size(), 2)
-	assert_eq(reports[0].personnel, frozen.personnel)
-	assert_eq(reports[0].settlements[0], spoils)
+	assert_eq([reports[0].told.personnel.own.captured, reports[0].told.personnel.own.released], [60, 0])
+	assert_eq(reports[0].settlements[0].to_dict(), spoils)
 	assert_eq(reports[0].settlements[1].released, 10)
 	reports[0].settlements[0].strategic = 0
 	assert_eq(SaveLoad.state_hash(state), before)
@@ -255,17 +257,17 @@ func test_a_duel_reaches_the_kings_report() -> void:
 		"crown_code": String(b.def.units[0]), "enemy_code": String(b.att.units[0]), "refused_by": "", "winner": "def", "fate": "killed",
 		"passes": 1, "lapsed": false, "effects": []}
 	var keys: Array = []
-	for fact: Dictionary in MissiveWriter.king_report_payload(repo, state, [line]).get("facts", []):
-		keys.append(Msg.key_of(fact.get("text", {})))
+	for fact in MissiveWriter.king_report_payload(repo, state, [line]).facts:
+		keys.append(Msg.key_of(fact.told()))
 	assert_has(keys, "letter.battle.duel_fought")
 	var missive := ""
-	for fact: Dictionary in MissiveWriter.king_report_payload(repo, state, [line]).get("facts", []):
-		missive += Words.text(repo, state, fact.get("text", {}))
+	for fact in MissiveWriter.king_report_payload(repo, state, [line]).facts:
+		missive += Words.text(repo, state, fact.told())
 	assert_string_contains(missive, "slain", "the missive has no ledger beside it, so it states the fate")
 	line["refused_by"] = "def"
 	keys.clear()
-	for fact: Dictionary in MissiveWriter.king_report_payload(repo, state, [line]).get("facts", []):
-		keys.append(Msg.key_of(fact.get("text", {})))
+	for fact in MissiveWriter.king_report_payload(repo, state, [line]).facts:
+		keys.append(Msg.key_of(fact.told()))
 	assert_has(keys, "letter.battle.duel_refused_crown")
 	var words := Words.text(repo, state, Msg.make("battle.reason.duel_fate", {"character": mine, "fate": "killed"}))
 	assert_string_contains(words, "slain")

@@ -257,9 +257,10 @@ func _battle_letter(kind: String, battle_id: int, outcome := {"why": "rout_defen
 				"enemy": {"dead": {"lo": 20, "hi": 40}, "wounded": {"lo": 0, "hi": 0}, "captured": 5, "brought": 750, "fled": 500}},
 			"participants": [{"side": "att", "code": "x", "label": "First Foot", "commander": "A", "joined_day": 0}],
 			"outcome": outcome}
-		BattleEvents.receive_report(st, {"battle_id": battle_id, "day": 1, "details": details})
+		var told := KingReport.from_dict({"battle_id": battle_id, "day": 1, "details": details})
+		BattleEvents.receive_report(st, told)
 		var letter := Missive.new(kind, "truth", 1, MapTarget.point(Vector2(500, 300)), "The ford", [])
-		letter.battle = Missive.Fought.of_report({"battle_id": battle_id, "details": details})
+		letter.battle = Missive.Fought.of_report(told)
 		return MissiveLog.add(session.kernel.data, st, letter))
 
 

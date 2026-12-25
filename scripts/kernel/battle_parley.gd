@@ -462,8 +462,8 @@ static func fall_price(repo: DataRepository, state: GameState, battle: Battle, m
 	var rows := FamilyLosses.rows_for(repo, state, __fall_changes(state, code, "dead"), {})
 	if rows.is_empty():
 		return []
-	var amount := -int((rows[0] as Dictionary)["delta"]) + int(repo.bal("duel_killed_chosen_opinion"))
-	return [Msg.make("battle.duel.price.house", {"house": String(rows[0]["family"]), "amount": amount})]
+	var amount := -rows[0].delta + int(repo.bal("duel_killed_chosen_opinion"))
+	return [Msg.make("battle.duel.price.house", {"house": rows[0].family, "amount": amount})]
 
 
 ## The roster change of a fate `to` on the named cohort of the unit `code`.
@@ -535,18 +535,18 @@ static func __fate(repo: DataRepository, state: GameState, battle: Battle, token
 			{"place": BattleSystem.place_label(repo, state, battle.town, battle.at()), "order": Msg.make("battle.duel.order")})
 		if charged.is_ok() and not battle.book.family_loss_ids.has(loss_id):
 			battle.book.family_loss_ids.append(loss_id)
-			battle.book.family_changes = battle.book.family_changes + charged.rows
-	var mourners: Array = battle.book.family_changes.slice(houses)
-	for row: Dictionary in mourners:
-		effects.append({"kind": "opinion", "who": String(row["person"]), "delta": int(row["delta"]), "reason": row["reason"]})
+			battle.book.family_changes.append_array(charged.rows)
+	var mourners := battle.book.family_changes.slice(houses)
+	for row in mourners:
+		effects.append({"kind": "opinion", "who": row.person, "delta": row.delta, "reason": row.reason})
 	if fate == "killed" and kings_man:
 		# the house takes it a little worse, because the king chose him
 		var worse := Msg.make("battle.reason.duel_killed_chosen", {"character": loser})
 		var charged: Array = []
-		for row: Dictionary in mourners:
-			if not String(row["person"]) in charged:
-				charged.append(String(row["person"]))
-				__opinion(state, String(row["person"]), -int(repo.bal("duel_killed_chosen_opinion")), worse, effects)
+		for row in mourners:
+			if not row.person in charged:
+				charged.append(row.person)
+				__opinion(state, row.person, -int(repo.bal("duel_killed_chosen_opinion")), worse, effects)
 	return fate
 
 

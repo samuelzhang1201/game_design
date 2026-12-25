@@ -200,7 +200,7 @@ static func dispatch_spy(repo: DataRepository, state: GameState, to_px: Vector2)
 ## A battle report rides from the battle to the king's current position. Its
 ## route is refreshed at each day-end from the courier's actual current point.
 static func dispatch_king_report(repo: DataRepository, state: GameState, battle_id: int,
-		battle_event: Dictionary = {}) -> Courier:
+		report: KingReport, battle_event: Dictionary = {}) -> Courier:
 	var battle := BattleSystem.battle_by_id(state, battle_id)
 	var told := battle_event.has("place_x_m")
 	if not told and battle == null:
@@ -208,7 +208,7 @@ static func dispatch_king_report(repo: DataRepository, state: GameState, battle_
 	var from := Vector2i(int(battle_event.get("place_x_m", 0)), int(battle_event.get("place_y_m", 0))) if told else battle.at()
 	var place: Variant = BattleSystem.place_label(repo, state, String(battle_event.get("town", "")) if told else battle.town, from)
 	return __set_out(repo, state, KING_REPORT, "",
-		CourierOrder.Report.new(battle_id, battle_event.get("report", {}).duplicate(true), place),
+		CourierOrder.Report.new(battle_id, report.clone() as KingReport, place),
 		ArmyRoute.metres_to_pack(repo, from), ArmyRoute.metres_to_pack(repo, KingSystem.position(state)))
 
 
@@ -607,15 +607,16 @@ static func deliver(repo: DataRepository, state: GameState, c: Courier) -> Dicti
 	return ev
 
 
-static func __hand_over_report(repo: DataRepository, state: GameState, told: Dictionary) -> void:
-	var report := told.duplicate(true)
+static func __hand_over_report(repo: DataRepository, state: GameState, report: KingReport) -> void:
 	BattleEvents.receive_report(state, report)
-	var facts := Missive.Fact.of_rows(report.get("facts", []))
+	var facts: Array[Missive.Fact] = []
+	for fact in report.facts:
+		facts.append(fact.clone() as Missive.Fact)
 	if facts.is_empty():
 		facts.append(Missive.Said.new("battle_report", Msg.make("letter.label.report"), Msg.make("letter.battle_report_reached")))
 	var letter := Missive.new("king_report", "credible", state.absolute_day(),
 		MapTarget.king().placed(ArmyRoute.metres_to_pack(repo, KingSystem.position(state))),
-		report.get("title", Msg.make("letter.title.king_report")), facts)
+		report.title if report.holds("title") else Msg.make("letter.title.king_report"), facts)
 	letter.battle = Missive.Fought.of_report(report)
 	MissiveLog.add(repo, state, letter)
 

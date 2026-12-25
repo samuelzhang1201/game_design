@@ -183,7 +183,7 @@ func test_story_cast_only_wounded() -> void:
 	var cohort: MilitaryCohort = f.state.military_cohorts[cohort_id]
 	assert_eq(cohort.count_of("wounded"), 1)
 	assert_eq(cohort.count_of("dead"), 0)
-	assert_eq(f.battle.book.family_changes, [], "no house mourns a wound")
+	assert_eq(f.battle.book.family_changes.size(), 0, "no house mourns a wound")
 
 
 func test_killed_noble_costs_his_house() -> void:
@@ -203,14 +203,14 @@ func test_killed_noble_costs_his_house() -> void:
 	var duel: Dictionary = BattleParley.choose(f.repo, f.state, token, "champion:" + String(f.crown[0])).duel
 	assert_eq(duel.fate, "killed")
 	assert_eq((f.state.military_cohorts[cohort_id] as MilitaryCohort).count_of("dead"), 1)
-	var rows: Array = f.battle.book.family_changes
+	var rows: Array[FamilyLosses.Grief] = f.battle.book.family_changes
 	assert_false(rows.is_empty(), "his house feels it")
 	assert_has(f.battle.book.family_loss_ids, token + ":family")
 	var kin := {}
-	for row: Dictionary in rows:
+	for row in rows:
 		assert_eq(row.family, (f.state.characters[f.crown[0]] as Character).family_name)
 		assert_eq(row.reason.params.order, Msg.make("battle.duel.order"))
-		kin[row.person] = int(kin.get(row.person, 0)) + int(row.delta)
+		kin[row.person] = int(kin.get(row.person, 0)) + row.delta
 	# the king chose him: each of his kin takes it a little worse
 	for person: String in kin:
 		assert_eq(_opinion(f, person), int(before[person]) + int(kin[person]) - 5, person)

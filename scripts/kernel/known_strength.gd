@@ -26,16 +26,16 @@ static func of(repo: DataRepository, state: GameState, battle: Battle, code: Str
 		return out
 	out.brought = __brought(battle.book.personnel_entries, code, ["fit"])
 	var remote := not ArmySystem.is_foe(state, code) and out.brought > 0 and BattlePresentation.awaits_report(repo, state, code)
-	var known := BattlePresentation.known_unit(repo, state, code) if remote else {}
+	var known := BattlePresentation.known_unit(repo, state, code) if remote else null
 	# a round fought since the last word of it: what the king knows is no longer what stands
-	out.stale = remote and battle.rounds > 0 and int(battle.last_resolved_day) > int(known.get("day", -1))
-	if remote and known.is_empty():
+	out.stale = remote and battle.rounds > 0 and int(battle.last_resolved_day) > (known.day if known != null else -1)
+	if remote and known == null:
 		out.men = out.brought
 		return out
-	out.men = int(known["fit"]) if remote else ArmySystem.fit_count(repo, state, code)
+	out.men = known.fit if remote else ArmySystem.fit_count(repo, state, code)
 	out.brought = maxi(out.men, out.brought)
 	var record := Units.record_or_start(repo, state, code)
-	var morale := int(known["morale"]) if remote else (record.morale if record != null else 0)
+	var morale := known.morale if remote else (record.morale if record != null else 0)
 	out.shaken = morale <= int(repo.bal("battle_break_morale")) + int(repo.bal("battle_shaken_margin"))
 	return out
 

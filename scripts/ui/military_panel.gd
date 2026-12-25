@@ -84,12 +84,12 @@ func refresh() -> void:
 		var code := row.regiment_code
 		var reading := BattlePresentation.known_unit(data, state, code)
 		readings[code] = reading
-		if reading.is_empty():
+		if reading == null:
 			unknown += 1
 			unknown_arms[MapRegiments.regiment_arm(data, row)] = true
 			continue
 		dated = dated or BattlePresentation.awaits_report(data, state, code)
-		var count := int(reading.fit) + int(reading.wounded)
+		var count := reading.fit + reading.wounded
 		counts[MapRegiments.regiment_arm(data, row)] += count
 		total += count
 	for u: String in units:
@@ -116,15 +116,15 @@ func refresh() -> void:
 		func(r: Unit) -> String: return r.regiment_code)
 	for code: String in ArmySystem.ordered(data, state, mine_codes):
 		var r := Units.row(data, code, state)
-		var reading: Dictionary = readings[code]
-		var reg_size := 0 if reading.is_empty() else int(reading.fit) + int(reading.wounded)
+		var reading: KingReport.UnitReading = readings[code]
+		var reg_size := 0 if reading == null else reading.fit + reading.wounded
 		var main_arm := MapRegiments.regiment_arm(data, r)
 		reg_top = maxf(reg_top, reg_size)
 		var said := Words.say(data, state, "ui.military.awaiting")
-		if not reading.is_empty():
+		if reading != null:
 			said = Words.say(data, state, "ui.military.people", {"count": RealmDashboard.compact(reg_size)})
 			if BattlePresentation.awaits_report(data, state, code):
-				said += Words.say(data, state, "ui.military.observed", {"day": int(reading.day)})
+				said += Words.say(data, state, "ui.military.observed", {"day": reading.day})
 			else:
 				said += _equipment_note(data, r, main_arm)
 		var reg_row := BarChart.Row.new(short(r.label), reg_size, said,

@@ -275,9 +275,15 @@ row keeps the receipt as a plain row.
 
 `book` is what the report is written from: a `BattleRecord.PersonnelEntry` per cohort and a
 `BattleRecord.UnitEntry` per unit as they entered, the `Outcome` once it ended, and the day rows
-and family rows as plain lists. When the battle is over, `BattleReport.snapshot` writes it down
-as a `BattleRecord` in the table `battle_records`, under the battle's id; it is not changed
-after. What a realm's king is told of it is a filtered plain copy (`BattleReport.for_realm`).
+as plain lists, with a `FamilyLosses.Grief` per opinion a family lost. When the battle is over,
+`BattleReport.snapshot` writes it down as a `BattleRecord` in the table `battle_records`, under
+the battle's id; it is not changed after.
+
+What a realm is told of it is a filtered copy, a `KingReport.Told` (`BattleReport.for_realm`).
+It travels in a `KingReport`: the day's facts, what the crown saw of its own units and captives,
+and what was settled. A rider carries that to the king (`CourierOrder.Report`), and he keeps it
+in `king_state.battle_reports`. `BattlePresentation` reads the screens' views from the reports
+he has, never from the kernel's record.
 
 Derived indexes are never saved and are rebuilt when stale:
 

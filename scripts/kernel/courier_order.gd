@@ -279,13 +279,14 @@ class Report:
 	const OF: Array[String] = ["action_code", "battle_id", "report"]
 	const SOMETIMES: Array[String] = ["place"]
 	var battle_id := 0
-	var report: Dictionary = {}   ## as BattleLetters writes it
+	var report := KingReport.new()   ## as BattleLetters writes it
 	var place: Variant = ""   ## where the battle is, in words; "" in a report that set out before it was named
 
-	func _init(p_battle_id := 0, p_report := {}, p_place: Variant = "") -> void:
+	func _init(p_battle_id := 0, p_report: KingReport = null, p_place: Variant = "") -> void:
 		super("KING_REPORT")
 		battle_id = p_battle_id
-		report = p_report
+		if p_report != null:
+			report = p_report
 		place = p_place
 
 	func _always() -> Array[String]:

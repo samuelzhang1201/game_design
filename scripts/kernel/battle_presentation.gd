@@ -2,6 +2,14 @@ class_name BattlePresentation
 extends RefCounted
 ## The view receives copied facts and delivered estimates, never battle truth.
 
+## One battle's result as the crown has it: what it was told, the day it heard, and what was settled
+## since.
+class Result:
+	extends RefCounted
+	var told: KingReport.Told
+	var received_day := 0
+	var settlements: Array[KingReport.Settlement] = []
+
 static func snapshot(repo: DataRepository, state: GameState, realm: String) -> Dictionary:
 	var out := {"battles": [], "decision": {}, "enemies": [], "reports": [], "detailed_reports": [], "prisoners": {}}
 	if state == null or realm != repo.resolve_realm("player_realm"):
@@ -17,11 +25,11 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 				var reading := known_unit(repo, state, code)
 				var commander := UnitRoster.commander_of(state, code)
 				var unit := {"code": code, "label": Units.label_of(repo, code, state, code),
-					"known": not reading.is_empty(),
+					"known": reading != null,
 					"commander": Msg.person(commander) if state.characters.has(commander) else Msg.make("battle.field_officers")}
-				if not reading.is_empty():
-					for key: String in ["fit", "wounded", "morale", "supplies"]: unit[key] = int(reading[key])
-					unit["observed_day"] = int(reading.day)
+				if reading != null:
+					unit.merge({"fit": reading.fit, "wounded": reading.wounded, "morale": reading.morale,
+						"supplies": reading.supplies, "observed_day": reading.day})
 				units.append(unit)
 		if units.is_empty():
 			continue
@@ -42,14 +50,13 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 	var pending := state.day_resolution.pending_decision if state.day_resolution != null else {}
 	if not pending.is_empty() and String(pending.get("selected", "")) == "":
 		out["decision"] = decision(repo, state, pending)
-	for report: Dictionary in state.king_state.battle_reports:
+	for report in state.king_state.battle_reports:
 		# the report's title and its facts' texts, each a message or a sentence: the
 		# battle panel words and joins them
-		var lines: Array = [report.get("title", Msg.make("letter.title.king_report"))]
-		for fact: Dictionary in report.get("facts", []):
-			lines.append(fact.get("text", ""))
-		out["reports"].append({"battle_id": int(report.get("battle_id", -1)),
-			"day": int(report.get("day", 0)), "received_day": int(report.get("received_day", 0)),
+		var lines: Array = [report.title if report.holds("title") else Msg.make("letter.title.king_report")]
+		for fact in report.facts:
+			lines.append(fact.told())
+		out["reports"].append({"battle_id": report.battle_id, "day": report.day, "received_day": report.received_day,
 			"lines": lines})
 	out.detailed_reports = detailed_reports(state, realm)
 	out["prisoners"] = prisoner_view(repo, state, realm)
@@ -81,36 +88,32 @@ static func unit_phase(repo: DataRepository, state: GameState, battle: Battle, c
 		if code in event.get("att", []) or code in event.get("def", []): return "fight"
 	return "standoff" if journaled else "fight"
 
-## How the battle ended is told once, in the outcome, and in words (BattleReport.end_words) whether
-## or not the report was filed with them.
-static func __word_ending(report: Dictionary) -> void:
-	report["events"] = (report.get("events", []) as Array).filter(func(row: Dictionary) -> bool: return row.get("kind", "") != "end")
-	var outcome: Dictionary = report.get("outcome", {})
-	outcome.merge(BattleReport.end_words(outcome))
-
-
-## Frozen battle totals and subsequent received transactions have separate histories.
-static func detailed_reports(state: GameState, realm: String) -> Array:
-	var reports := {}
+## Frozen battle totals and subsequent received transactions have separate histories. A report an
+## older save filed without the ending's words is given them here.
+static func detailed_reports(state: GameState, realm: String) -> Array[Result]:
+	var reports: Dictionary[int, Result] = {}
 	var batch_battles := {}
-	var received: Array = state.king_state.battle_reports
-	for report: Dictionary in received:
-		var detail: Dictionary = report.get("details", {})
-		if not detail.is_empty() and not reports.has(int(detail.battle_id)):
-			var copy := detail.duplicate(true)
-			copy["received_day"] = int(report.get("received_day", 0))
-			copy["settlements"] = []
-			__word_ending(copy)
-			reports[int(detail.battle_id)] = copy
-		for batch: Dictionary in detail.get("prisoners", []):
-			batch_battles[String(batch.id)] = int(detail.battle_id)
-		for batch: Dictionary in report.get("custody", []):
-			batch_battles[String(batch.id)] = int(batch.battle_id)
-	for report: Dictionary in received:
-		for settlement: Dictionary in report.get("settlements", []):
-			var id := int(settlement.get("battle_id", report.get("battle_id", -1)))
-			if reports.has(id) and not settlement in reports[id].settlements:
-				reports[id].settlements.append(settlement.duplicate(true))
+	var received := state.king_state.battle_reports
+	for report in received:
+		var detail := report.details
+		if detail != null:
+			if not reports.has(detail.battle_id):
+				var result := Result.new()
+				result.told = detail.clone() as KingReport.Told
+				result.received_day = report.received_day
+				var words: Variant = BattleReport.end_words(result.told.outcome.why)
+				if words != null:
+					result.told.outcome.reason = words
+				reports[detail.battle_id] = result
+			for captive in detail.prisoners:
+				batch_battles[captive.id] = detail.battle_id
+		for reading in report.custody:
+			batch_battles[reading.id] = reading.battle_id
+	for report in received:
+		for settlement in report.settlements:
+			var result: Result = reports.get(settlement.battle_id)
+			if result != null and not result.settlements.any(func(had: KingReport.Settlement) -> bool: return had.same_as(settlement)):
+				result.settlements.append(settlement.clone() as KingReport.Settlement)
 	for proposal: PrisonerProposal in __known_settlements(state, realm):
 		var freed := {}   # battle id -> how many of its captives went home
 		for some in proposal.result.civilians:
@@ -118,9 +121,18 @@ static func detailed_reports(state: GameState, realm: String) -> Array:
 			if reports.has(id):
 				freed[id] = int(freed.get(id, 0)) + some.count
 		for id: int in freed:
-			reports[id].settlements.append({"battle_id": id, "kind": proposal.request.kind, "released": freed[id],
-				"payments": StateRecord.save_list(proposal.result.payments), "reason": proposal.result.reason})
-	return reports.values()
+			var settlement := KingReport.Settlement.new()
+			settlement.battle_id = id
+			settlement.kind = proposal.request.kind
+			settlement.released = freed[id]
+			settlement.keep("released")
+			settlement.reason = proposal.result.reason
+			for payment in proposal.result.payments:
+				settlement.payments.append(payment.clone() as PrisonerProposal.Payment)
+			reports[id].settlements.append(settlement)
+	var out: Array[Result] = []
+	out.assign(reports.values())
+	return out
 
 ## The proposals of `realm` that were carried out, and it knows it.
 static func __known_settlements(state: GameState, realm: String) -> Array[PrisonerProposal]:
@@ -434,8 +446,9 @@ static func local_unit(repo: DataRepository, state: GameState, code: String) -> 
 		or KingSystem.attends_battle_of(repo, state, code))
 
 ## Copied observations travel with a report. Reading an own holder is not delivery.
-static func custody_observations(repo: DataRepository, state: GameState, realm: String, battle_id := -1) -> Array:
-	var out: Array = []
+static func custody_observations(repo: DataRepository, state: GameState, realm: String,
+		battle_id := -1) -> Array[KingReport.CustodyReading]:
+	var out: Array[KingReport.CustodyReading] = []
 	var batches: Array[PrisonerBatch] = []
 	var observed_day := state.absolute_day()
 	if battle_id < 0:
@@ -457,58 +470,73 @@ static func custody_observations(repo: DataRepository, state: GameState, realm: 
 		if holder_realm != realm and batch.origin_realm != realm and not (told_of != null and realm in told_of.previous_holder_realms) \
 				and not local_unit(repo, state, holder):
 			continue
-		var named: Array = []
+		var reading := KingReport.CustodyReading.new()
+		reading.id = batch.id
+		reading.holder_code = holder
+		reading.holder_label = Units.label_of(repo, holder, state, holder) if holder != "" else Msg.make("battle.prisoner.released")
+		reading.holder_realm = holder_realm
+		reading.holder_realm_label = repo.realm_label(holder_realm) if holder_realm != "" else ""
+		reading.captor_code = batch.captor_code
+		reading.origin_realm = batch.origin_realm
+		reading.origin_label = repo.realm_label(batch.origin_realm)
+		reading.count = batch.held()
+		reading.commoners = batch.commoners
+		reading.nobles = batch.nobles
+		reading.wounded_count = batch.wounded_subset
 		for person in batch.named_ids:
 			var character: Character = state.characters.get(person) as Character
 			if person == "you" or (character != null and character.category == "player"): continue
-			named.append({"id": person, "name": Msg.person(person)})
-		out.append({"id": batch.id, "holder_code": holder, "holder_label": Units.label_of(repo, holder, state, holder) if holder != "" else Msg.make("battle.prisoner.released"),
-			"holder_realm": holder_realm, "holder_realm_label": repo.realm_label(holder_realm) if holder_realm != "" else "",
-			"captor_code": batch.captor_code, "origin_realm": batch.origin_realm,
-			"origin_label": repo.realm_label(batch.origin_realm), "count": batch.held(),
-			"commoners": batch.commoners, "nobles": batch.nobles, "wounded_count": batch.wounded_subset,
-			"named": named, "battle_id": batch.battle_id, "historical_count": batch.initial_count,
-			"released_count": batch.released_count, "observed_day": observed_day, "current_verified": false, "reason": batch.reason})
+			var named := BattleRecord.Named.new()
+			named.id = person
+			named.name = Msg.person(person)
+			reading.named.append(named)
+		reading.battle_id = batch.battle_id
+		reading.historical_count = batch.initial_count
+		reading.released_count = batch.released_count
+		reading.observed_day = observed_day
+		reading.reason = batch.reason
+		out.append(reading)
 	return out
 
 static func prisoner_view(repo: DataRepository, state: GameState, realm: String) -> Dictionary:
-	var known := {}
-	for report: Dictionary in state.king_state.battle_reports:
-		for row: Dictionary in report.get("custody", []):
-			if not known.has(row.id) or int(row.observed_day) > int(known[row.id].observed_day): known[row.id] = row.duplicate(true)
+	var known: Dictionary[String, KingReport.CustodyReading] = {}
+	for report in state.king_state.battle_reports:
+		for row in report.custody:
+			if not known.has(row.id) or row.observed_day > known[row.id].observed_day:
+				known[row.id] = row.clone() as KingReport.CustodyReading
 	# Only a local fulfillment or a received receipt updates remote custody.
 	for proposal: PrisonerProposal in __known_settlements(state, realm):
 		for some in proposal.result.civilians:
-			if not known.has(some.batch_id) or some.released_total <= int(known[some.batch_id].get("released_count", 0)):
+			if not known.has(some.batch_id) or some.released_total <= known[some.batch_id].released_count:
 				continue
-			var row: Dictionary = known[some.batch_id]
+			var row := known[some.batch_id]
 			row.count = some.remaining_count
 			row.released_count = some.released_total
 			row.wounded_count = some.remaining_wounded
-			row.named = row.named.filter(func(person: Dictionary) -> bool: return not person.id in some.named_ids)
-	for row: Dictionary in custody_observations(repo, state, realm):
-		var observing := String(row.holder_code) if String(row.holder_code) != "" else String(row.captor_code)
+			row.named.assign(row.named.filter(func(person: BattleRecord.Named) -> bool: return not person.id in some.named_ids))
+	for row in custody_observations(repo, state, realm):
+		var observing := row.holder_code if row.holder_code != "" else row.captor_code
 		if not local_unit(repo, state, observing): continue
 		row.current_verified = true
 		known[row.id] = row
 	# A holder gone from the roster, a militia sent home, is never near the king again: its town tells who has them now.
-	for row: Dictionary in known.values():
-		if row.holder_code == "" or Units.row(repo, String(row.holder_code), state) != null: continue
+	for row: KingReport.CustodyReading in known.values():
+		if row.holder_code == "" or Units.row(repo, row.holder_code, state) != null: continue
 		var batch: PrisonerBatch = state.prisoner_batches[row.id]
 		row.holder_code = batch.holder_code
 		var holder := Units.row(repo, row.holder_code, state)
 		row.holder_label = holder.label if holder != null else Msg.make("battle.prisoner.released")
 		row.count = batch.held()
-	var batches: Array = []
+	var batches: Array[KingReport.CustodyReading] = []
 	var current := 0
 	var historical := 0
 	var ids := known.keys()
 	ids.sort()
 	for id: String in ids:
-		var row: Dictionary = known[id]
-		current += int(row.count)
-		historical += int(row.historical_count)
-		if int(row.count) > 0: batches.append(row)
+		var row := known[id]
+		current += row.count
+		historical += row.historical_count
+		if row.count > 0: batches.append(row)
 	var proposals: Array = []
 	for id: String in state.prisoner_proposals:
 		var proposal: PrisonerProposal = state.prisoner_proposals[id]
@@ -541,18 +569,26 @@ static func awaits_report(repo: DataRepository, state: GameState, code: String) 
 			if row.code == code: involved = true
 		if not involved: continue
 		var received := false
-		for report: Dictionary in state.king_state.battle_reports:
-			if int(report.get("details", {}).get("battle_id", -1)) == record.battle_id: received = true
+		for report in state.king_state.battle_reports:
+			if report.details != null and report.details.battle_id == record.battle_id: received = true
 		if not received: return true
 	return false
 
-static func known_unit(repo: DataRepository, state: GameState, code: String) -> Dictionary:
+## What the king knows of `code`: how it stands, or, while its report has not come, the last
+## reading he has of it; null for none.
+static func known_unit(repo: DataRepository, state: GameState, code: String) -> KingReport.UnitReading:
 	var entry := Units.record_or_start(repo, state, code)
 	if not awaits_report(repo, state, code):
-		return {"fit": MilitaryRoster.fit(state, code), "wounded": MilitaryRoster.living(state, code) - MilitaryRoster.fit(state, code),
-			"morale": entry.morale if entry != null else 0, "supplies": entry.supplies if entry != null else 0, "day": state.absolute_day()}
-	var known := {}
-	for report: Dictionary in state.king_state.battle_reports:
-		var reading: Dictionary = report.get("unit_readings", {}).get(code, {})
-		if not reading.is_empty() and int(reading.day) > int(known.get("day", -1)): known = reading.duplicate(true)
+		var now := KingReport.UnitReading.new()
+		now.fit = MilitaryRoster.fit(state, code)
+		now.wounded = MilitaryRoster.living(state, code) - now.fit
+		now.morale = entry.morale if entry != null else 0
+		now.supplies = entry.supplies if entry != null else 0
+		now.day = state.absolute_day()
+		return now
+	var known: KingReport.UnitReading = null
+	for report in state.king_state.battle_reports:
+		var reading: KingReport.UnitReading = report.unit_readings.get(code)
+		if reading != null and (known == null or reading.day > known.day):
+			known = reading.clone() as KingReport.UnitReading
 	return known

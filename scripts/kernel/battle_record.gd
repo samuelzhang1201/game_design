@@ -34,7 +34,7 @@ var orders: Array[BattleOrder] = []
 var equipment: Array[Gear] = []
 var supplies: Array[Stores] = []
 var events: Array = []   ## the rows of its days, then of its events
-var family_changes: Array = []
+var family_changes: Array[FamilyLosses.Grief] = []
 var outcome: Outcome = null   ## how it ended
 
 

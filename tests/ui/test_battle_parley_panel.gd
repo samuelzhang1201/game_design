@@ -287,12 +287,22 @@ func test_an_open_battle_window_follows_a_change_of_language() -> void:
 	battles.orders.hide()
 	battles.open_prisoners()
 	await _follows(battles.prisoner_panel, func() -> void: battles.prisoner_panel.show_view({"player_realm": "home",
-		"current_count": 60, "historical_captured": 100, "proposals": [], "batches": [{"id": "batch", "holder_label": "H",
-		"holder_realm": "home", "origin_realm": "away", "count": 60, "wounded_count": 20, "named": [], "current_verified": true}]}))
+		"current_count": 60, "historical_captured": 100, "proposals": [], "batches": [_batch()]}))
 	battles.prisoner_panel.hide()
 	battles.open_reports()
-	await _follows(battles.report_panel, func() -> void: battles.report_panel.show_view({"detailed_reports": [
-		{"battle_id": 7, "place": Msg.make("letter.the_field"), "duration_days": 3, "outcome": {}}]}))
+	var result := BattlePresentation.Result.new()
+	result.told = KingReport.Told.new()
+	result.told.battle_id = 7
+	result.told.place = Msg.make("letter.the_field")
+	result.told.duration_days = 3
+	await _follows(battles.report_panel, func() -> void: battles.report_panel.show_view({"detailed_reports": [result]}))
+
+
+static func _batch() -> KingReport.CustodyReading:
+	var out := KingReport.CustodyReading.new()
+	out.read({"id": "batch", "holder_label": "H", "holder_realm": "home", "origin_realm": "away", "count": 60,
+		"wounded_count": 20, "current_verified": true})
+	return out
 
 
 ## Opens `window` in English, switches to Chinese, and compares it with one opened in Chinese.

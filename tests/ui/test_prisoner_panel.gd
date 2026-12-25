@@ -11,9 +11,20 @@ func _panel() -> Control:
 
 func _view() -> Dictionary:
 	return {"player_realm":"home", "next_proposal_id":"ui:1", "current_count":60, "historical_captured":100,
-		"batches":[{"id":"batch", "holder_code":"actual", "holder_label":"The actual captor", "holder_realm":"home", "origin_realm":"away", "count":60, "wounded_count":20, "named":[], "observed_day":8, "current_verified":true},
-			{"id":"reciprocal", "holder_label":"Their host", "holder_realm":"away", "origin_realm":"home", "count":10, "wounded_count":2, "named":[]}],
+		"batches":[_batch({"id":"batch", "holder_code":"actual", "holder_label":"The actual captor", "holder_realm":"home", "origin_realm":"away", "count":60, "wounded_count":20, "named":[], "observed_day":8, "current_verified":true}),
+			_batch({"id":"reciprocal", "holder_label":"Their host", "holder_realm":"away", "origin_realm":"home", "count":10, "wounded_count":2, "named":[]})],
 		"proposals":[]}
+
+static func _batch(row: Dictionary) -> KingReport.CustodyReading:
+	var out := KingReport.CustodyReading.new()
+	out.read(row)
+	return out
+
+static func _result(told: Dictionary) -> BattlePresentation.Result:
+	var out := BattlePresentation.Result.new()
+	out.told = KingReport.Told.new()
+	out.told.read(told)
+	return out
 
 func test_custody_history_and_actual_holder_are_separate() -> void:
 	var panel := _panel()
@@ -39,7 +50,10 @@ func test_exchange_selects_both_sides_and_named_link_is_identity() -> void:
 	var panel := _panel()
 	if panel == null: return
 	var view := _view()
-	view.batches[0].named = [{"id":"person-original", "name":"The captive"}]
+	var captive := BattleRecord.Named.new()
+	captive.id = "person-original"
+	captive.name = "The captive"
+	view.batches[0].named.append(captive)
 	panel.show_view(view)
 	watch_signals(panel)
 	panel.get_node("%People").meta_clicked.emit("person-original")
@@ -89,9 +103,9 @@ func test_report_panel_only_renders_delivered_rows() -> void:
 	add_child_autofree(panel)
 	panel.show_view({"detailed_reports":[]})
 	assert_string_contains(panel.get_node("%Summary").text, "No report of a battle has reached you")
-	panel.show_view({"detailed_reports":[{"battle_id":7,"place":"The ford", "duration_days":3,
+	panel.show_view({"detailed_reports":[_result({"battle_id":7,"place":"The ford", "duration_days":3,
 		"personnel":{"own":{"participants":600,"fit":430,"wounded":70,"dead":40,"captured":60,"released":0},"enemy":{"dead":{"lo":20,"hi":40}}},
-		"participants":[],"reinforcements":[],"formations":{"att":{"current":"wedge"}},"orders":[],"events":[],"prisoners":[],"equipment":[],"supplies":[],"family_changes":[{"reason":"Rescued the heir"}],"outcome":{"result":"victory"}}]})
+		"participants":[],"reinforcements":[],"formations":{"att":{"current":"wedge"}},"orders":[],"events":[],"prisoners":[],"equipment":[],"supplies":[],"family_changes":[{"reason":"Rescued the heir"}],"outcome":{"why":"routed"}})]})
 	assert_eq(panel.get_node("%OwnBrought").text, "600")
 	assert_eq(panel.get_node("%FoeDead").text, "≈ 20–40")
 	assert_eq(panel.get_node("%FoeFled").text, "not reported", "what a record does not hold is said to be missing")
@@ -175,7 +189,7 @@ func test_host_bars_and_summary_use_only_received_remote_readings() -> void:
 	assert_string_contains(panel.get_node("Scroll/Body/Summary").text.to_lower(), "unknown")
 	var unknown: Array = panel.regiments_chart().rows.filter(func(row: BarChart.Row) -> bool: return row.text.to_lower().contains("unknown"))
 	assert_eq(unknown.size(), 1)
-	session.fixture(func(s: GameState) -> void: s.king_state.battle_reports = [{"unit_readings": {code: {"fit": 321, "wounded": 12, "morale": 70, "supplies": 89, "day": 8}}}])
+	session.fixture(func(s: GameState) -> void: s.king_state.battle_reports = [KingReport.from_dict({"unit_readings": {code: {"fit": 321, "wounded": 12, "morale": 70, "supplies": 89, "day": 8}}})])
 	panel.refresh()
 	var arms := _shown(panel.arms_chart())
 	var regs := _shown(panel.regiments_chart())
