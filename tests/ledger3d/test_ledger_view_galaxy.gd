@@ -838,7 +838,8 @@ func test_a_supply_line_is_drawn_short_and_is_no_hub() -> void:
 		assert_false(h.begins_with("supply_line:"), h)
 
 
-## No drawn name lies on ANOTHER star's disc — the
+## No drawn name lies on ANOTHER star's disc, but for those of the selected star's own ties, which may
+## cross a star the selection dims, so each of them is named — the
 ## court with the player selected and his web framed (court+you).
 func test_ordinary_names_avoid_stars_and_the_selected_name_stays_nearby() -> void:
 	_one_unit_a_regiment()  # the density the names are tuned for; the opening regiments crowd them out
@@ -870,13 +871,17 @@ func test_ordinary_names_avoid_stars_and_the_selected_name_stays_nearby() -> voi
 			var dy := maxf(0.0, absf(centre.y - box.get_center().y) - box.size.y * 0.5)
 			assert_lte(Vector2(dx, dy).length() - float(e["ring"]), px * 1.05, "selected label remains at its nearest ring")
 			continue
+		var own_tie := int(view.st.near.get(String(e["id"]), 0)) == LedgerLineage.FULL
 		for id: String in discs:
-			if id != String(e["id"]):
+			if id != String(e["id"]) and not (own_tie and not view.st.near.has(id)):
 				assert_false((discs[id] as Rect2).intersects(box), "%s lies on %s" % [e["text"], id])
 	var names: Array = view._hud._entries.map(func(e: Dictionary) -> String: return String(e.get("id", "")))
 	assert_true(names.has("character:you"), "the selected star is named")
 	var house := "house:" + (s.characters["you"] as Character).family_name
 	assert_true(names.has(house), "and the house he is of, beside him")
+	for id: String in view.st.near:
+		if int(view.st.near[id]) == LedgerLineage.FULL and discs.has(id):
+			assert_true(names.has(id), "%s, a tie of his own, is named" % id)
 
 
 ## A ghost keeps most of its cluster's

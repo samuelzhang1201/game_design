@@ -86,7 +86,7 @@ The arcs of §7 can be played into Year 3 and each comes to an ending; the scene
 |---|---|---:|---:|---|
 | Base loop, council core, ambient events | BG, Steps 1–2, EV | 12 | 95% | Handlers and tests in place; CS-1.5 scaffolding phases missing |
 | Council politics | Steps 3–5, HE | 13 | 50% | The houses' purses, service, loans and gifts are built; Tomas's faction is built with the king's two orders against it. The debates have no scene yet (#1242); no recruitment (#1240), no blood feuds, no other faction (#1247) |
-| Chapter story | Steps 6, 7, 9 | 22 | 65% | Act I, Act II and Act III as far as the conspiracy, the hungry crowd's last scene (C0-38), the chapter's close (C0-40), the faction's stages 1–4 and the arcs' outcomes are built; C0-33 to C0-35, stages 5–6, the cards' pictures and the CHRONICLE are not (Steps 6, 7 and 9 name their issues) |
+| Chapter story | Steps 6, 7, 9 | 22 | 65% | Act I, Act II and Act III as far as the conspiracy, the hungry crowd's last scene (C0-38), the chapter's close (C0-40), the faction's stages 1–4 and the arcs' outcomes are built; C0-34, C0-35, stages 5–6, the cards' pictures and the CHRONICLE are not (Steps 6, 7 and 9 name their issues) |
 | Military | Step 8 | 20 | 75% | The invasion, field battles with orders, tactics and envoys, the enemy's sieges, garrisons and raids are built. The player cannot besiege a town, and of the area tasks only the search is built; an attacked host does not call its other columns (#1307) |
 | Intelligence and LEDGER | L0, M1–M6 | 8 | 90% | Reports, belief, spies, missives; supply, workshop, governors, audit, industry and trade all execute. The Spymaster cannot be set on one person (#1245) |
 | 3D map look | AR-4, look route | 8 | 85% | The map, its towns, weather, day and night are built; five more town buildings (#1297), the castles (#1272) and new soldiers (#1306) are open |
@@ -197,7 +197,7 @@ Full design in `game_story/RANDOM_EVENTS.md`.
 - **EC-2** Chain events reference arc stage in their triggers (via the trigger DSL) so story beats land in order and react to how the player has treated the arc so far.
 - **EC-3** All chain prose is authored, never model-written — unchanged hard rule.
 
-*Status: built as far as the revolt (`data/story/chapter_events.csv`, `chapter_branches.csv`, `data/council/faction_beats.csv`): Act I's 22 beats with their eight variants; of Acts II and III, C0-20 to C0-32 and C0-36 to C0-40; the war's beats W-01 to W-05, among them C0-28 and C0-29. EC-2: a faction's beats come by its stage, the hungry crowd's last by how its story ended, the chapter's close when all three have, the others by the story's flags and the realm's figures. Not built: C0-33 (#1230), C0-34 and C0-35 (#1233).*
+*Status: built as far as the revolt (`data/story/chapter_events.csv`, `chapter_branches.csv`, `data/council/faction_beats.csv`): Act I's 22 beats with their eight variants; of Acts II and III, C0-20 to C0-33 and C0-36 to C0-40; the war's beats W-01 to W-05, among them C0-28 and C0-29. EC-2: a faction's beats come by its stage, the hungry crowd's last by how its story ended, the chapter's close when all three have, the others by the story's flags and the realm's figures. Not built: C0-34 and C0-35 (#1233).*
 
 ### Step 10 — Art integration pass
 

@@ -3,6 +3,7 @@ you,King Aldric Valorin,,75,100,55,55,40,50,45,40,55,8,7,5,8,6,30,10,0,0,20,0,vi
 char_queen,Queen Victoria,,60,55,45,40,30,45,45,25,75,9,1,8,11,13,10,-40,0,-30,-10,45,merchant_family|shrewd_trader|silver_tongued|patient,40,family,Weighhouse,player_realm,76,95,75,75,36
 char_princess,Princess Nora O-kala,,50,60,60,65,25,40,30,60,35,3,11,3,4,2,10,50,-10,0,30,55,born_soldier|bold|master_duelist|wrathful,-5,family,O-kala,player_realm,92,35,60,45,19
 char_duke_tomas,Duke Tomas Valorin,,65,25,40,50,25,30,50,40,70,10,5,9,9,6,-40,10,-10,-30,10,70,kin_of_king|amb_ruthless|learned|silver_tongued,-30,relative,Valorin,player_realm,74,80,70,75,44
+char_aymer,Lord Aymer Valorin,,5,50,50,60,30,35,30,60,55,3,5,5,5,4,-10,0,0,-10,0,30,kin_of_king|cautious|patient,-10,relative,Valorin,player_realm,90,30,40,15,18
 char_lady_ysolde,Lady Ysolde Valorin,,35,55,45,40,35,50,55,35,45,3,1,5,9,5,0,-10,0,-20,0,30,vain|beloved_of_crowds|trusting,30,relative,Valorin,player_realm,80,60,55,45,27
 char_captain_hale,Captain Hale Fenwick,,15,60,65,55,45,45,20,45,50,4,12,4,2,2,30,40,10,20,0,30,veteran|loyal_devoted|blunt|humble,50,officer,Fenwick,player_realm,68,25,45,35,52
 char_lady_corina,Lady Corina Ashvale,,55,40,40,40,30,35,50,25,75,8,2,10,11,8,-50,0,10,-40,0,65,noble_born|silver_tongued|schemer|patient,10,noble,Ashvale,player_realm,70,85,70,75,43
