@@ -198,23 +198,10 @@ static func walk_figure(repo: DataRepository, piece: Map3DPiece, child: Map3DPie
 	return fig.at
 
 
-## Where the men of a piece of one figure start from, per target: the figure breaks up into the whole
-## block, the front rank's middle where it stood and the others behind, and the block walks to its
-## place as one: no man starts inside another, nor in the block of a foe the piece stood clear of.
-static func _broken_up(piece: Map3DPiece.Stand, targets: PackedVector2Array, abreast: int) -> Array[Map3DPiece.Stand]:
-	var front := targets.slice(0, abreast)
-	var middle := Vector2.ZERO
-	for target in front:
-		middle += target / front.size()
-	var out: Array[Map3DPiece.Stand] = []
-	for target in targets:
-		out.append(Map3DPiece.Stand.new(piece.xz + target - middle, piece.yaw))
-	return out
-
-
-## The blocks that form up at one refresh for the same battle step off at one moment, when the last of
-## them has turned into its way, and keep the pace of their slowest arm: two lines that will stand
-## apart never pass through each other, though one of them walks back from the foe.
+## The men of the blocks that form up at one refresh for the same battle step off at one moment, when
+## the last of them has turned into his way, and keep the pace of their slowest arm; those of one block
+## are as long on their way as its farthest man. So a crowd closes into its block evenly, and two lines
+## that will stand apart never pass through each other, though one of them walks back from the foe.
 static func set_off_together(state: GameState, pieces: Dictionary) -> void:
 	if state == null:
 		return
@@ -230,15 +217,18 @@ static func set_off_together(state: GameState, pieces: Dictionary) -> void:
 			slowest = minf(slowest, _pace(piece))
 		var turned := 0.0  # seconds until the last of them has turned into its way
 		for piece in blocks:
+			var on_foot := 0.0  # seconds its farthest man walks, his turns left out
 			for group in piece.battle.groups:
 				var walk := group.figure.figure.walk
-				var share := Map3DBattleWalk.walk_share(walk.from, walk.to.xz, walk.to.yaw, group.figure.build.stand_deg)
-				walk.s = maxf(walk.s, walk.from.xz.distance_to(walk.to.xz) / slowest / share if slowest > 0.0 else 0.0)
-			turned = maxf(turned, _turning_s(piece))
+				on_foot = maxf(on_foot, maxf(walk.s * __walks(group.figure),
+					walk.from.xz.distance_to(walk.to.xz) / slowest if slowest > 0.0 else 0.0))
+			for group in piece.battle.groups:
+				group.figure.figure.walk.s = on_foot / __walks(group.figure)
+				turned = maxf(turned, _turning_s(group.figure))
 		for piece in blocks:
-			var wait := turned - _turning_s(piece)
 			for group in piece.battle.groups:
 				var walk := group.figure.figure.walk
+				var wait := turned - _turning_s(group.figure)
 				walk.s += wait
 				walk.from.delay = wait / walk.s if walk.s > 0.0 else 0.0
 
@@ -249,11 +239,14 @@ static func _pace(piece: Map3DPiece) -> float:
 	return figure.stride_m * figure.node.scale.x / figure.clip_s if figure != null and figure.clip_s > 0.0 else 0.0
 
 
-## The seconds `piece`'s men, who all go the same way, turn in place before they step off.
-static func _turning_s(piece: Map3DPiece) -> float:
-	if piece.battle.groups.is_empty():
-		return 0.0
-	var child := piece.battle.groups[0].figure
+## The share of the man `child`'s walk that he walks, his turns in place left out.
+static func __walks(child: Map3DPiece) -> float:
+	var walk := child.figure.walk
+	return Map3DBattleWalk.walk_share(walk.from, walk.to.xz, walk.to.yaw, child.build.stand_deg)
+
+
+## The seconds the man `child` turns in place before he steps off.
+static func _turning_s(child: Map3DPiece) -> float:
 	var walk := child.figure.walk
 	if walk.from.xz.is_equal_approx(walk.to.xz):
 		return 0.0
@@ -404,12 +397,10 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, an
 		var targets := PackedVector2Array(battle.groups.map(
 			func(group: Map3DPiece.Group) -> Vector2: return stand_xz(ctx, piece, group)))
 		var heading := WarFront.facing_vector(battle.lay_deg)
-		var paired := _broken_up(battle.starts[0], targets, battle.groups.filter(
-			func(group: Map3DPiece.Group) -> bool: return group.role == "front").size()) if battle.starts.size() == 1 \
-			else Map3DBattleWalk.lanes(battle.starts, targets, Vector2(-heading.y, heading.x))
+		var paired := Map3DBattleWalk.lanes(battle.starts, targets, Vector2(-heading.y, heading.x))
 		for i in paired.size():
 			battle.groups[i].figure.figure.at = paired[i]
-		battle.forming = battle.starts.size() == 1
+		battle.forming = true
 		battle.starts = []
 	for group: Map3DPiece.Group in battle.groups:
 		var child := group.figure

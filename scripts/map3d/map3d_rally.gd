@@ -4,8 +4,8 @@ extends RefCounted
 ## replaces its battle groups stands (or marches) at once, and each of its figures starts where a
 ## man of the battle stood and walks to his own place in it. He moves only the way he faces
 ## (he wheels as he goes, so he never slides), faster than his piece marches, so a unit that
-## leaves the field gathers on the road. A piece of a single figure starts from the man nearest the
-## middle, and every figure grows from the size he fought at to his piece's. His player is held from the piece's (meta `duel`,
+## leaves the field gathers on the road. The fallen's places are filled by men who start where another
+## does, and every figure grows from the size he fought at to his piece's. His player is held from the piece's (meta `duel`,
 ## Map3DAnimator.act) until he is in his place. A unit drawn no more when its battle ends (beaten
 ## and gone out of sight) has no block to walk to: its men turn their backs on the foe, walk away
 ## and fade (`leave`); one with no man left falls. View-only; real seconds, no RNG.
@@ -37,15 +37,6 @@ static func begin(piece: Map3DPiece, starts: Array[Map3DPiece.Stand]) -> void:
 		return
 	piece.rally = Map3DPiece.Rally.new()
 	piece.rally.starts = starts
-	if piece.build.figs.size() == 1:
-		var middle := Vector2.ZERO
-		for start in starts:
-			middle += start.xz / starts.size()
-		var nearest := starts[0]
-		for start in starts:
-			if start.xz.distance_to(middle) < nearest.xz.distance_to(middle):
-				nearest = start
-		piece.rally.starts = [nearest]
 	for fig: Node3D in piece.build.figs:
 		piece.rally.sizes.append(fig.scale)
 	for anim: AnimationPlayer in piece.build.anims:

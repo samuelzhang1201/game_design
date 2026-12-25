@@ -59,7 +59,6 @@ battle_substeps,10,"fixed integer movement and contact substeps in one calendar 
 battle_disengage_days,2,"battles: whole days after it fled a battle, or was sent off by a draw, in which a unit enters no battle (BattleBreak.let_go); still in contact after them, a new battle starts"
 battle_search_days,2,unit tasks: days a flank or pursuit unit that lost its target searches at the last point it saw before the task ends in search_failed
 battle_search_range_m,8000,unit tasks: whole metres from the last known point within which a fresh sighting of the lost target resumes the follow; farther sightings leave the search running
-battle_group_size,100,"battle blocks: fit people one drawn figure of a unit in battle stands for, the last the remainder"
 battle_line_gap_m,100,"battle cells: whole metres between the edges of the two sides' front cells once the lines have closed; centre to centre it is battle_cell_m more"
 battle_cell_m,3000,"battle cells: whole metres across and deep of the one cell every unit in a battle holds, whatever its arm or headcount (BattleCells); about the size of the largest drawn block"
 battle_flanked_permille,800,"battle pairs: permille of its strength a unit fights at while a foe strikes its flank or rear (BattlePairs)"
