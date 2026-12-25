@@ -94,20 +94,6 @@ static func offsets(slots: Array, extent: Vector2, gap: float, depth := 1.0) -> 
 	return out
 
 
-## An arm's army_art.csv rank_depth, 1 when it names none.
-static func rank_depth(art: Dictionary) -> float:
-	var d := String(art.get("rank_depth", ""))
-	return float(d) if d != "" else 1.0
-
-
-## An arm's army_art.csv spacing, 1 when it names none: its figures stand
-## this share of the formation gap apart. A figure whose rest pose reaches wide
-## for its height (a guard stance, a shield held out) closes up by it.
-static func spacing(art: Dictionary) -> float:
-	var d := String(art.get("spacing", ""))
-	return float(d) if d != "" else 1.0
-
-
 ## The whole piece's half extents (model metres): the farthest figure's place plus
 ## one figure's own half extent, each way.
 static func half_extent(offs: PackedVector2Array, extent: Vector2) -> Vector2:
@@ -148,14 +134,14 @@ static func anims_of(root: Node) -> Array:
 ## `art`, `figures` strong with `gap` (Map3DLayerUnits' formation_gap): one
 ## figure measured, then the crowd built round it (its node not yet in the
 ## tree, no owner); null when the scene makes no Node3D.
-static func piece(repo: DataRepository, scene: PackedScene, art: Dictionary, code: String, figures: int,
+static func piece(repo: DataRepository, scene: PackedScene, art: FigureArt, code: String, figures: int,
 		gap: float) -> Map3DPiece:
 	var one := scene.instantiate() as Node3D
 	if one == null:
 		return null
 	var span := Map3DUnits.model_size(one)
 	var ext := Map3DUnits.stand_extent(one)
-	var pitch := Vector2(ext.x, ext.y * rank_depth(art)) * 2.0 * gap * spacing(art)
+	var pitch := Vector2(ext.x, ext.y * art.rank_depth) * 2.0 * gap * art.spacing
 	var offs := crowd(code, figures, pitch)
 	var node := build(scene, offs, one)
 	var anims := anims_of(node)
@@ -174,13 +160,13 @@ static func piece(repo: DataRepository, scene: PackedScene, art: Dictionary, cod
 	b.figure_extent = ext
 	b.pitch = pitch
 	b.lag_cap = repo.bal("map3d_march_lag_cap_share") * minf(ext.x, ext.y)
-	b.stand_deg = float(art.get("stand_deg", "0"))
-	b.size = float(art.get("size", "1"))
-	b.stride_m = float(art.get("stride_m", "0"))
-	b.exact_pace = String(art.get("exact_pace", "0")) == "1"
-	b.steps = Map3DUnitSettle.steps_of(art)
-	b.chains = Map3DClipChain.of_art(art)
-	b.phase_map = Map3DMarchPhase.of_art(art)
+	b.stand_deg = art.stand_deg
+	b.size = art.size
+	b.stride_m = art.stride_m
+	b.exact_pace = art.exact_pace
+	b.steps = art.steps
+	b.chains = art.chains
+	b.phase_map = art.phase_map
 	b.clip_s = (anims[0] as AnimationPlayer).get_animation(clip).length if clip != "" else 0.0
 	return Map3DPiece.new(b)
 
@@ -206,12 +192,12 @@ static func of_regiment(repo: DataRepository, reg: Unit, figures: int, gap: floa
 		Map3DWorldLoader.warn_once("units:" + path, "map3d units: no model at " + path)
 	if scene == null:
 		return null
-	var built := piece(repo, scene, repo.army_art.get(model, {}), reg.regiment_code, figures, gap)
+	var built := piece(repo, scene, repo.figure_art(model), reg.regiment_code, figures, gap)
 	if built == null:
 		return null
 	var b := built.build
 	b.model = model  # keys its march's sound (Map3DUnitSound)
-	b.footprint = MapRegiments.army_piece(repo, reg)  # its kernel bodies' unit_footprints.csv row
+	b.footprint = MapRegiments.army_piece(repo, reg)
 	if b.exact_pace:  # each man his own height and cadence (Map3DMarchLag.stature)
 		var spread := repo.bal("map3d_march_stature_spread")
 		b.statures = range(b.figs.size()).map(func(i: int) -> float:

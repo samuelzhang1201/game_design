@@ -7,7 +7,7 @@ extends GutTest
 ## 0.5, end 1.0.
 
 const Fixture := preload("res://tests/map3d/piece_fixture.gd")
-const ART := {"duel": "STRIKE:ATTACK|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH", "contact": "ATTACK:0.5;BLOCK:0.5;HIT:0.5"}
+static var ART := Fixture.art({"duel": "STRIKE:ATTACK|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH", "contact": "ATTACK:0.5;BLOCK:0.5;HIT:0.5"})
 var tune := _tune()
 const SuiteData := preload("res://tests/suite_data.gd")
 const DT := 0.0625

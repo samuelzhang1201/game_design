@@ -5,8 +5,8 @@ const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 
 const SuiteData := preload("res://tests/suite_data.gd")
 
-const ART := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
-	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1"}
+static var ART := Fixture.art({"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
+	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1"})
 var tune := _tune()
 
 

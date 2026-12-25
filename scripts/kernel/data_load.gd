@@ -272,9 +272,6 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path("res://data", "graphics_quality"), ["tier", "render_scale"],
 			func(r): repo.graphics_quality[String(r["tier"])] = r):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "army_art"), ["piece", "stand_deg"],
-			func(r): repo.army_art[String(r["piece"])] = r):
-		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "army_terrain_biomes"), ["biome_id", "terrain"],
 			func(r): repo.army_terrain_biomes[int(r["biome_id"])] = String(r["terrain"])):
 		return false
@@ -341,9 +338,6 @@ static func laws_and_ledger(repo: DataRepository, dir: String) -> bool:
 
 
 static func intel_and_battle(repo: DataRepository, dir: String) -> bool:
-	if not repo.load_if_present(DataCsv.table_path(dir, "courier_art"), ["kind", "size"],
-			func(r): repo.courier_art[String(r["kind"])] = r):
-		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "road_speed"), ["key", "permille"],
 			func(r): repo.road_speed[String(r["key"])] = int(r["permille"])):
 		return false
@@ -454,37 +448,25 @@ static func __load_battle(repo: DataRepository, dir: String) -> bool:
 	return true
 
 
+## What the figures on the 3D map are drawn and moved by.
+static func __load_figures(repo: DataRepository, dir: String) -> bool:
+	return DataCsv.read_lines(DataCsv.table_path(dir, "army_art"), func(line: CsvLine) -> void:
+			var art := FigureArt.of(line)
+			repo.army_art[art.piece] = art) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "courier_art"), func(line: CsvLine) -> void:
+			var art := FigureArt.of_rider(line)
+			repo.courier_art[art.piece] = art) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "unit_locomotion"), func(line: CsvLine) -> void:
+			var gait := ArmGait.of(line)
+			repo.arm_gaits[gait.arm] = gait)
+
+
 static func army_and_world(repo: DataRepository, dir: String) -> bool:
-	if not __load_army(repo, dir) or not __load_war_room(repo, dir):
+	if not __load_army(repo, dir) or not __load_war_room(repo, dir) or not __load_figures(repo, dir):
 		return false
 	repo.siege_entries.clear()
 	if not repo.load_if_present(DataCsv.table_path(dir, "siege_entries"), ["group", "entry_share"],
 			func(r): repo.siege_entries[String(r["group"])] = int(r["entry_share"])):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "unit_footprints"),
-			["arm", "radius_m", "pitch_m", "width_m", "depth_m", "files", "ranks"],
-			func(r):
-				var row: Dictionary = r.duplicate()
-				for key: String in ["radius_m", "pitch_m", "width_m", "depth_m", "files", "ranks"]:
-					row[key] = int(r[key])
-				repo.unit_footprints[String(r.arm)] = row):
-		return false
-	# unit_locomotion.csv: each arm's locomotion policy, read by
-	# Map3DLocomotionPolicy.policy (the 3D map) as footprint.locomotion.
-	var bad: Array[String] = []
-	var seen: Dictionary = {}
-	if not repo.load_if_present(DataCsv.table_path(dir, "unit_locomotion"), DataRepository.LOCOMOTION_COLUMNS,
-			func(r):
-				var arm := String(r.arm)
-				var row := DataRepository.locomotion_row(r)
-				if not repo.unit_footprints.has(arm) or seen.has(arm) or row.is_empty():
-					bad.append(arm)
-				else:
-					seen[arm] = true
-					repo.unit_footprints[arm].locomotion = row):
-		return false
-	if not bad.is_empty():
-		DataRepository.last_error = "unit_locomotion.csv rows unknown, repeated or malformed: %s" % ", ".join(bad)
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "army_camp_blocked"), ["terrain"],
 			func(r): repo.army_camp_blocked[String(r["terrain"])] = true):

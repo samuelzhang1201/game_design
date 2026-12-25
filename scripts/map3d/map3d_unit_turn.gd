@@ -88,7 +88,7 @@ static func pivot(repo: DataRepository, piece: Map3DPiece, yaw: float, want: flo
 ## whose army_art.csv `pivot` is `own` (the artillery: its policy row is still the stand-in
 ## infantry's and does not cover its gun crew) — its model's own PIVOT clips (Map3DOwnPivot).
 static func _provider(repo: DataRepository, piece: Map3DPiece, rule: Map3DLocomotionPolicy.Policy) -> Callable:
-	var own := String(repo.army_art.get(piece.build.model, {}).get("pivot", "")) == "own"
+	var own := repo.figure_art(piece.build.model).own_pivot
 	return Map3DOwnPivot.solve if own else rule.solve
 
 

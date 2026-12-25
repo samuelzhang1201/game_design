@@ -282,7 +282,7 @@ static func sync(repo: DataRepository, reg: Unit, piece: Map3DPiece, sampled: Sa
 		var files := PackedInt32Array(range(Map3DBlock.full(repo)).map(
 			func(slot: int) -> int: return Map3DBlock.place_of(repo, battle.tactic, slot).file))
 		duels.lose(Map3DFall.step_up(previous, sampled.groups.size(), files),
-			repo.army_art.get(piece.build.model, {}), Map3DDuelTune.of(repo), battle.id)
+			repo.figure_art(piece.build.model), Map3DDuelTune.of(repo), battle.id)
 	var groups: Array[Map3DPiece.Group] = []
 	var anims: Array = []
 	for group in sampled.groups:
@@ -352,7 +352,7 @@ static func lane_m(ctx: Map3DContext) -> float:
 static func shape_of(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, tactic := "") -> Map3DBlock.Shape:
 	var figure := piece.battle.groups[0].figure.build
 	var rider := Map3DCommanderRider.of_piece(piece)
-	return Map3DBlock.shape_of(ctx.repo, figure, ctx.repo.army_art.get(piece.build.model, {}),
+	return Map3DBlock.shape_of(ctx.repo, figure, ctx.repo.figure_art(piece.build.model),
 		scale_of(ctx, cam, figure.reference_height_m, figure.size), lane_m(ctx), rider.room_m() if rider != null else 0.0,
 		piece.battle.closed, tactic if tactic != "" else piece.battle.tactic)
 

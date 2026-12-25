@@ -10,7 +10,7 @@ var slot := 0  ## its battle group's saved slot
 var child: Map3DPiece  ## the group's figure
 var anim: AnimationPlayer  ## the figure's player
 var piece: Map3DPiece  ## the battle piece it stands in
-var art: Dictionary = {}  ## its arm's army_art.csv row
+var art := FigureArt.new()  ## its arm's
 var xz := Vector2.ZERO  ## where it stands, world XZ
 var h := 0.0  ## its height as drawn, world metres
 var yaw := 0.0  ## the way it faces

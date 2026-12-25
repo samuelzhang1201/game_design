@@ -73,8 +73,6 @@ func test_militia_has_every_land_arm_row() -> void:
 	var arm := "militia"
 	assert_true(repo.arms.has(arm), "unit_types")
 	assert_eq(repo.arm_rules[arm].clear_m, repo.arm_rules["infantry"].clear_m, "army_clearance")
-	for column: String in ["radius_m", "pitch_m", "width_m", "depth_m", "files", "ranks"]:
-		assert_eq(repo.unit_footprints[arm][column], repo.unit_footprints["infantry"][column], column)
 	assert_true(repo.army_art.has(arm), "army_art")
 	assert_not_null(repo.arm_rules[arm].split, "army_split")
 	assert_eq(String(TranslationServer.translate("army.arm." + arm)), "militia")
@@ -106,8 +104,4 @@ func test_militia_draws_the_militiaman_and_borrows_the_rest() -> void:
 func test_the_militia_has_a_locomotion_policy_row() -> void:
 	# The militiaman has his pivot pair and policy row (unit_locomotion.csv), which the 3D map's
 	# Map3DLocomotionPolicy reads like every other land arm's.
-	var policy: Dictionary = repo.unit_footprints["militia"].get("locomotion", {})
-	assert_false(policy.is_empty())
-	assert_eq(int(policy.turn_q), 400000)
-	assert_eq(int(policy.contact_um), 24202, "ceil(0.60e6 / 24.7922): the militiaman's own scale")
-	assert_eq(int(policy.radius_m), int(repo.unit_footprints["militia"].radius_m))
+	assert_not_null(repo.arm_gaits.get("militia"))

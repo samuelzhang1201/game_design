@@ -73,13 +73,13 @@ func step(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, pieces: 
 
 
 ## The men a unit lost at once fall one after the other, `tune.fall.apart_s` seconds between them.
-func lose(men: Array[Map3DPiece], art: Dictionary, tune: Map3DDuelTune, battle: int) -> void:
+func lose(men: Array[Map3DPiece], art: FigureArt, tune: Map3DDuelTune, battle: int) -> void:
 	for i in men.size():
 		fall(men[i], art, tune, battle, i * tune.fall.apart_s)
 
 
 ## A body falls (Map3DDuelFalls.fall); a man shot down outside a duel is struck by an arrow as he falls.
-func fall(child: Map3DPiece, art: Dictionary, tune: Map3DDuelTune, battle := -1, wait_s := 0.0) -> void:
+func fall(child: Map3DPiece, art: FigureArt, tune: Map3DDuelTune, battle := -1, wait_s := 0.0) -> void:
 	var duelled := _pairs.values().any(func(p: Map3DDuelBout.Pair) -> bool:
 		return p.figs.any(func(f: Map3DDuellist) -> bool: return is_same(f.child, child)))
 	if falls.fall(child, art, tune, battle, wait_s) and not duelled:
@@ -107,7 +107,7 @@ static func gather(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary) -
 				for code: String in pair.fighters(side):
 					var storms: bool = pair.kind == "storm" and side == "att"
 					var mute: bool = code == pair.main(side) and pieces.has(code) \
-						and not Map3DDuel.strikes(ctx.repo.army_art.get((pieces[code] as Map3DPiece).build.model, {}))
+						and not ctx.repo.figure_art((pieces[code] as Map3DPiece).build.model).strikes()
 					if (storms or mute) and pieces.has(code) and not BattleLines.is_shooter(ctx.repo, st, code):
 						fight.loose.append_array(__front(ctx.repo, pieces, code, false))
 			out.append(fight)
@@ -137,7 +137,7 @@ static func __standing(repo: DataRepository, pieces: Dictionary, code: String, d
 	var piece: Map3DPiece = pieces.get(code)
 	if piece == null or not piece.in_battle():
 		return out
-	var art: Dictionary = repo.army_art.get(piece.build.model, {})
+	var art := repo.figure_art(piece.build.model)
 	for group: Map3DPiece.Group in piece.battle.groups:
 		var child := group.figure
 		var fig := child.figure
@@ -228,7 +228,7 @@ func __fight_on(key: String, figs: Array[Map3DDuellist], tune: Map3DDuelTune) ->
 
 
 ## Whether a figure can duel, worked out once per AnimationPlayer and kept on its group child.
-static func can_duel(child: Map3DPiece, art: Dictionary, anim: AnimationPlayer) -> bool:
+static func can_duel(child: Map3DPiece, art: FigureArt, anim: AnimationPlayer) -> bool:
 	var fig := child.figure
 	if fig.duels_for != anim.get_instance_id():
 		fig.duels_for = anim.get_instance_id()

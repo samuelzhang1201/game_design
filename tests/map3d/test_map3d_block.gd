@@ -241,7 +241,7 @@ func __commander(piece: Map3DPiece, seen: Seen, code: String) -> void:
 
 
 func __blows(f: Dictionary, piece: Map3DPiece, fights: Array[LinePair], seen: Seen, code: String) -> void:
-	var strikes: Array = Map3DClipChain.of_column(f.repo.army_art[piece.build.model], "duel").get("STRIKE", [])
+	var strikes: Array = f.repo.army_art[piece.build.model].duel.get("STRIKE", [])
 	for group in piece.battle.groups:
 		if String(group.figure.build.anims[0].current_animation).get_file() in strikes:
 			seen.blows[code] = int(seen.blows.get(code, 0)) + 1

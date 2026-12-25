@@ -84,6 +84,9 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   `BattleEventRule`, an answer to it a `BattleChoice`; a `FormationRule` is only what an older
   save may name. Where a figure of a tactic's block stands is a `BlockPlace` (`repo.places_of`),
   a host the raider raises a `RaidHost` (`EnemyAi.row_of`).
+  How a figure of the map is drawn, an arm's and a courier's, is a `FigureArt`
+  (`repo.figure_art`, `repo.courier_figure`), where it may stop, start and turn an `ArmGait`; the
+  3D map alone reads the two.
 - `data/maps/<id>/` is the map pack: provinces, burgs, kingdoms, manor cells, roads,
   elevation, the starting border. Towns, provinces, kingdoms and arms are objects
   (`repo.burgs[code]` is a `Burg`, `repo.provinces[code]` a `Province`,

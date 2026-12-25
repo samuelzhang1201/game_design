@@ -125,8 +125,8 @@ func test_the_artillery_arm_wears_the_piece_at_the_infantrys_scale() -> void:
 	var repo := SuiteData.repo()
 	var foot: Node3D = (load(GameArt.path(GameArt.ARMY_MODELS, "infantry")) as PackedScene).instantiate()
 	add_child_autofree(foot)
-	var gun_k := float(repo.army_art["artillery"]["size"]) / Map3DUnits.model_size(_piece() as Node3D).y
-	var foot_k := float(repo.army_art["infantry"]["size"]) / Map3DUnits.model_size(foot).y
+	var gun_k := repo.army_art["artillery"].size / Map3DUnits.model_size(_piece() as Node3D).y
+	var foot_k := repo.army_art["infantry"].size / Map3DUnits.model_size(foot).y
 	assert_almost_eq(gun_k / foot_k, 1.0, 0.002, "a gunner is drawn as tall as the foot soldier beside him")
 
 
@@ -135,11 +135,11 @@ func test_the_artillery_arm_wears_the_piece_at_the_infantrys_scale() -> void:
 func test_the_march_stride_is_one_turn_of_the_wheel() -> void:
 	var node := _piece()
 	var skeleton: Skeleton3D = node.find_child("Skeleton3D", true, false)
-	var art: Dictionary = SuiteData.repo().army_art["artillery"]
+	var art: FigureArt = SuiteData.repo().army_art["artillery"]
 	var to_piece := (node as Node3D).global_transform.affine_inverse() * skeleton.global_transform
 	for wheel: String in ["wheel_F.l", "wheel_F.r", "wheel_B.l", "wheel_B.r"]:
 		var axle := (to_piece * skeleton.get_bone_global_rest(skeleton.find_bone(wheel)).origin).y
-		assert_almost_eq(TAU * axle, float(art["stride_m"]), 0.001, wheel + " rolls the stride in one turn")
+		assert_almost_eq(TAU * axle, art.stride_m, 0.001, wheel + " rolls the stride in one turn")
 	var anim := Map3DUnits.find_anim(node)
 	var bone := skeleton.find_bone("wheel_F.l")
 	anim.play("MARCH")
@@ -148,23 +148,23 @@ func test_the_march_stride_is_one_turn_of_the_wheel() -> void:
 	anim.seek(anim.get_animation("MARCH").length / 8.0, true)
 	assert_almost_eq(rad_to_deg(from.angle_to(skeleton.get_bone_pose_rotation(bone))), 45.0, 0.1,
 		"an eighth of the loop is an eighth of a turn")
-	assert_eq(String(art["exact_pace"]), "1", "never held or jittered: the rim keeps the ground at any clock")
-	assert_eq(Map3DUnitSettle.steps_of(art), [0.1625, 0.6625], "the left and the right foot down (README)")
+	assert_true(art.exact_pace, "never held or jittered: the rim keeps the ground at any clock")
+	assert_eq(art.steps, [0.1625, 0.6625], "the left and the right foot down (README)")
 
 
 ## The shot is a chain of the three shot clips; the duel row names the HIT an
 ## arrow plays and the fall; no contact share, so the guns are never gathered into the mixed fight
 ## (and a contact ATTACK share looses the archers' arrows, Map3DVolleys).
 func test_the_shot_is_chained_and_nothing_else_is_claimed() -> void:
-	var art: Dictionary = SuiteData.repo().army_art["artillery"]
-	var chain: Array = Map3DClipChain.of_art(art).get("ATTACK", [])
+	var art: FigureArt = SuiteData.repo().army_art["artillery"]
+	var chain: Array = art.chains.get("ATTACK", [])
 	assert_eq(chain, ["ATTACK", "ATTACK_2", "ATTACK_3"])
 	var anim := Map3DUnits.find_anim(_piece())
 	for clip: String in chain:
 		assert_eq(anim.get_animation(clip).loop_mode, Animation.LOOP_NONE, clip + " plays once, then the guard pause")
-	assert_eq(Map3DClipChain.of_column(art, "duel"), {"HIT": ["HIT"], "DEATH": ["DEATH"]}, "an arrow strikes a crew, a lost one falls")
+	assert_eq(art.duel, {"HIT": ["HIT"], "DEATH": ["DEATH"]}, "an arrow strikes a crew, a lost one falls")
 	assert_false(Map3DDuel.duels(art, anim), "with no contact share the guns never join the mixed fight")
-	assert_true(Map3DDuel.contact_of(art).is_empty(), "no contact share: no arrow leaves a gun")
+	assert_true(art.contact.is_empty(), "no contact share: no arrow leaves a gun")
 
 
 ## A gun's room is set from the piece's SKINNED box (the rest box only sizes it): no gun or
@@ -174,7 +174,7 @@ func test_the_shot_is_chained_and_nothing_else_is_claimed() -> void:
 ## its 3.24 m at stature 1 only, and a taller gunner's heels reach the muzzle behind.
 func test_files_and_ranks_clear_the_piece_in_every_stance() -> void:
 	var repo := SuiteData.repo()
-	var art: Dictionary = repo.army_art["artillery"]
+	var art: FigureArt = repo.army_art["artillery"]
 	var layer := Map3DLayerUnits.new()
 	var gap := layer.formation_gap
 	layer.free()

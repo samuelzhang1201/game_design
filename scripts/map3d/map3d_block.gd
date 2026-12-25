@@ -65,10 +65,10 @@ static func spot(shape: Shape, place: BlockPlace) -> Vector2:
 ## How far from the middle of the ground between two fronts an arm's front rank stands: half its
 ## longest blow (its reach and the `skin_m` it stops short by), so two blocks stand a weapon's
 ## length apart; never nearer than `skin_m` clear of what its own body reaches ahead. Model metres.
-static func hold_of(b: Map3DPieceBuild, art: Dictionary, skin_m: float) -> float:
-	var reach := Map3DDuel.reach_of(art)
+static func hold_of(b: Map3DPieceBuild, art: FigureArt, skin_m: float) -> float:
+	var reach := art.reach
 	var longest := 0.0
-	for clip: String in Map3DClipChain.of_column(art, "duel").get("STRIKE", []):
+	for clip: String in art.duel.get("STRIKE", []):
 		if reach.has(clip):
 			longest = maxf(longest, (reach[clip] as Vector2).length() + skin_m)
 	return maxf(longest / 2.0, skin_m - b.bounds_model.position.z)
@@ -82,11 +82,11 @@ static func hold_of(b: Map3DPieceBuild, art: Dictionary, skin_m: float) -> float
 ## ranks share the depth that is left, never nearer than a figure's length. Riders who strike to one
 ## side stand off to the other by their blows' bearing, so each has his foe on his weapon's hand and
 ## nobody turns.
-static func shape_of(repo: DataRepository, b: Map3DPieceBuild, art: Dictionary, k: float, lane: float, rider: float,
+static func shape_of(repo: DataRepository, b: Map3DPieceBuild, art: FigureArt, k: float, lane: float, rider: float,
 		closed: bool, tactic := "") -> Shape:
 	var out := Shape.new()
 	var hold := hold_of(b, art, repo.bal("map3d_melee_skin_m")) * k
-	var bearing := Map3DDuel.bearing(art)
+	var bearing := art.bearing()
 	out.side = -hold * sin(bearing)
 	var near := lane / 2.0 - hold * cos(bearing)
 	out.front = near if closed else 0.0

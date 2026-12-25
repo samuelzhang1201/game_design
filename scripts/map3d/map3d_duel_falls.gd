@@ -14,10 +14,10 @@ var _state: GameState  ## the game they fell in
 ## `battle` is over (-1: none, he only holds and fades). A front man falls by the first of them, which
 ## leaves his place to the man stepping up; one behind by the last, away from the man ahead of him. No DEATH
 ## clip: freed now, and the men stepping up do not wait. True when it lies as a body.
-func fall(child: Map3DPiece, art: Dictionary, tune: Map3DDuelTune, battle := -1, wait_s := 0.0) -> bool:
+func fall(child: Map3DPiece, art: FigureArt, tune: Map3DDuelTune, battle := -1, wait_s := 0.0) -> bool:
 	var anim: AnimationPlayer = child.build.anims[0] if not child.build.anims.is_empty() else null
 	var row := tune.clips.row(Map3DSituations.FALLEN)
-	var deaths: Array = Map3DClipChain.of_column(art, "duel").get(String(row.get("action", "")), [])
+	var deaths: Array = art.duel.get(String(row.get("action", "")), [])
 	var clip := ""
 	if is_instance_valid(anim) and not deaths.is_empty():
 		clip = Map3DAnimator.clip_named(anim, String(deaths[0] if child.figure.fell_ahead else deaths[-1]))
