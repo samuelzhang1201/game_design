@@ -15,7 +15,7 @@ func before_each() -> void:
 	s.tick = int(data.bal("aid_knight_from_tick"))
 
 func _tax(family: String) -> int:
-	return int((RealmEconomy.realm(data, s)["by_house"] as Dictionary).get(family, 0))
+	return RealmEconomy.tax_of_house(data, s, family)
 
 func _rich_houses() -> void:
 	for family: String in HouseContract.houses(data, s):

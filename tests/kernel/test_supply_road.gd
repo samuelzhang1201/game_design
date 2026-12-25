@@ -65,11 +65,8 @@ func _arrive_at_home(code: String, seated: bool) -> Dictionary:
 	assert_eq(ArmyGround.camped_by(data, s, code), town)
 	return p
 
-func _card_stat(code: String, key: String) -> Dictionary:
-	for st: Dictionary in MapRegiments.army_card(data, code, s)["stats"]:
-		if String(st["key"]) == key:
-			return st
-	return {}
+func _card_stat(code: String, key: String) -> FactCard.Stat:
+	return MapRegiments.army_card(data, code, s).stat(key)
 
 func test_the_loss_grows_with_the_road_and_is_capped() -> void:
 	var per := int(data.bal("army_supply_loss_permille_per_100km"))
@@ -105,8 +102,8 @@ func test_a_garrison_reads_in_garrison_at_its_town() -> void:
 	var p := _arrive_at_home(code, true)
 	var town := String(data.burgs[String(p["capital_burg"])]["label"])
 	assert_ne(ArmyGround.seated_in(data, s, code), "")
-	assert_eq(Words.text(data, s, _card_stat(code, "army_supply_line")["text"]), "Own stores", "no line ordered")
-	assert_string_contains(Words.text(data, s, _card_stat(code, "army_supply_line")["tooltip"]).to_lower(),
+	assert_eq(Words.text(data, s, _card_stat(code, "army_supply_line").text), "Own stores", "no line ordered")
+	assert_string_contains(Words.text(data, s, _card_stat(code, "army_supply_line").tooltip).to_lower(),
 		(town + " tops it up").to_lower())
 
 ## A unit CAMPED round its realm town (not on its seat) is
@@ -116,7 +113,7 @@ func test_a_standing_regiment_reads_that_its_town_tops_it_up() -> void:
 	var p := _arrive_at_home(code, false)
 	var town := String(data.burgs[String(p["capital_burg"])]["label"])
 	assert_eq(ArmyGround.seated_in(data, s, code), "", "not on the seat")
-	var tip := Words.text(data, s, _card_stat(code, "army_supply_line")["tooltip"])
+	var tip := Words.text(data, s, _card_stat(code, "army_supply_line").tooltip)
 	assert_string_contains(tip.to_lower(), (town + " tops it up").to_lower())
 
 ## A regiment whose own town has run dry reads the depot
@@ -128,7 +125,7 @@ func test_a_regiment_whose_town_is_dry_reads_the_depot_that_feeds_it() -> void:
 		if held == "" or held == dep:
 			continue
 		Regiment.edit_of(s, code).provisions.supply_dry = held
-		var tip := Words.text(data, s, _card_stat(code, "army_supply_line")["tooltip"])
+		var tip := Words.text(data, s, _card_stat(code, "army_supply_line").tooltip)
 		assert_string_contains(tip, "%s's stores are empty" % String(data.burgs[held]["label"]))
 		assert_string_contains(tip, "fed from %s" % String(data.burgs[dep]["label"]))
 		return
@@ -151,7 +148,7 @@ func test_a_month_in_a_stocked_town_leaves_the_ranks_well_fed() -> void:
 	var score := ArmyStores.supply_score(data, int(s.regiments[code].supplies), use)
 	assert_eq(score, 1000, "a full train after the month")
 	assert_eq(ArmyStores.morale_band(data, score), "well_fed")
-	assert_eq(_card_stat(code, "army_morale")["tooltip"]["params"]["band"], "well_fed")
+	assert_eq((_card_stat(code, "army_morale").tooltip as Dictionary)["params"]["band"], "well_fed")
 
 ## Supply use and the card's height row read the ground the regiment stands
 ## on NOW.
@@ -186,11 +183,7 @@ func test_a_regiment_on_the_mountains_uses_more_than_at_home() -> void:
 	var up_there := ArmyStores.supply_use(data, reg, s)
 	assert_gt(up_there, at_home)
 	assert_eq(ArmyStores.supply_use(data, reg), pack_preview, "no state: commoner-capacity preview at the pack's own quarters")
-	var height_text := ""
-	for st: Dictionary in Words.worded(data, s, MapRegiments.army_card(data, code, s))["stats"]:
-		if String(st["key"]) == "army_height":
-			height_text = String(st["tooltip"])
-	assert_string_contains(height_text, String(there["tier"]))
+	assert_string_contains(Words.text(data, s, MapRegiments.army_card(data, code, s).stat("army_height").tooltip), String(there["tier"]))
 
 ## Only the seat earns the garrison's morale; a unit camped round the town is
 ## fed, not behind its walls.

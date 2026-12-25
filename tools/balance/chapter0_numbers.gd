@@ -37,10 +37,10 @@ func _init() -> void:
 	print("  %-20s %s" % ["lord_civil", state.metrics.get("lord_civil", "-")])
 	print("  %-20s %s" % ["lord_strategic", state.metrics.get("lord_strategic", "-")])
 	var purses := RealmEconomy.purses(repo, state)
-	print("  month's purses  lord %s / crown share %s" % [purses["lord"], purses["realm_share"]])
+	print("  month's purses  lord %s / crown share %s" % [purses.lord, purses.crown])
 	var e := RealmEconomy.realm(repo, state)
-	print("  realm month     %s" % [e["realm"]])
-	print("  crown month     %s" % [e["crown"]])
+	print("  realm month     %s" % [e.whole])
+	print("  crown month     %s" % [e.crown])
 	print("  controls        %s" % [MapManors.controlled_provinces(repo, state)])
 	print("")
 	print("PROVINCE %s" % province)
@@ -100,7 +100,7 @@ func _play_day(repo: DataRepository, engine: TickEngine, state: GameState, month
 		var token := String(decision["token"])
 		var choice := Play.unattended_choice(repo, state, decision)
 		if choice == "":
-			choice = BattleEvents.commander_choice(repo, state, state.battle_events.get(token, {}))
+			choice = BattleEvents.commander_choice(repo, state, state.battle_events.get(token))
 		var answered := engine.resolve_decision(state, token, choice)
 		if answered.status != DecisionReply.ACCEPTED:
 			print("Answer not taken: ", answered.status, " ", answered.error)

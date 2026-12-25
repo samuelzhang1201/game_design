@@ -54,10 +54,8 @@ func test_the_link_types_are_the_new_chain() -> void:
 func test_the_regiment_card_names_the_supply_point() -> void:
 	s.supply_lines[code] = SupplyLines.new_record(town, 800, 1)
 	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
-	var card: Dictionary = Words.worded(repo, s, MapRegiments.army_card(repo, code, s))
-	var stat: Dictionary = (card["stats"] as Array).filter(func(x: Dictionary) -> bool:
-		return String(x["key"]) == "army_supply_line")[0]
-	assert_true(String(stat["tooltip"]).contains(String(repo.burgs[town]["label"])))
+	var stat := MapRegiments.army_card(repo, code, s).stat("army_supply_line")
+	assert_true(Words.text(repo, s, stat.tooltip).contains(String(repo.burgs[town]["label"])))
 
 func test_dispatches_runs_town_to_line() -> void:
 	_flow()
@@ -124,12 +122,9 @@ func test_the_supply_line_is_named_from_its_town() -> void:
 
 func test_the_town_card_shows_its_stores() -> void:
 	_flow()
-	var card: Dictionary = Words.worded(repo, s, MapCards.burg_card(repo, s, town))
-	var rows := {}
-	for f: Array in card["fields"]:
-		rows[String(f[0])] = String(f[1])
-	assert_true(rows.has("in_store"), "a realm town reads its stores")
-	assert_eq(rows["supply_lines"], "1 from here")
+	var card := MapCards.burg_card(repo, s, town)
+	assert_not_null(card.fact("in_store"), "a realm town reads its stores")
+	assert_eq(Words.text(repo, s, card.fact("supply_lines").text), "1 from here")
 
 func _a_family() -> String:
 	for c: Character in s.characters.values():
@@ -186,13 +181,7 @@ func test_the_town_card_says_how_long_its_stores_last() -> void:
 		if month.road.town == town:
 			draw += month.need
 	assert_gt(draw, 0)
-	var rows := {}
-	for f: Array in Words.worded(repo, s, MapCards.burg_card(repo, s, town))["fields"]:
-		rows[String(f[0])] = String(f[1])
 	@warning_ignore("integer_division")
-	assert_eq(rows["stores_last"], "%d days at today's draw" % (1000 * Calendar.DAYS_PER_TICK / draw))
+	assert_eq(Words.text(repo, s, MapCards.burg_card(repo, s, town).fact("stores_last").text), "%d days at today's draw" % (1000 * Calendar.DAYS_PER_TICK / draw))
 	s.supply_lines.clear()
-	rows = {}
-	for f: Array in Words.worded(repo, s, MapCards.burg_card(repo, s, town))["fields"]:
-		rows[String(f[0])] = String(f[1])
-	assert_false(rows.has("stores_last"), "no draw, no line to read")
+	assert_null(MapCards.burg_card(repo, s, town).fact("stores_last"), "no draw, no line to read")

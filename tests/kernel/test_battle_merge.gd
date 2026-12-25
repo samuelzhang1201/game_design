@@ -109,10 +109,11 @@ func test_records_migrate_without_loss_or_doubling() -> void:
 	var f := _fixture()
 	var n1: int = f.b1.book.personnel_entries.size()
 	var n2: int = f.b2.book.personnel_entries.size()
-	f.b1.happenings.event_checks = {"6": {"token": "a", "event_id": ""}}
-	f.b2.happenings.event_checks = {"6": {"token": "b", "event_id": ""}, "5": {"token": "c", "event_id": ""}}
-	f.b2.happenings.event_reinforcements_consumed = [f.p2]
-	f.b1.happenings.event_reinforcements_consumed = [f.p2]
+	StateRecord.load_table({"6": {"token": "a", "event_id": ""}}, f.b1.happenings.event_checks)
+	StateRecord.load_table({"6": {"token": "b", "event_id": ""}, "5": {"token": "c", "event_id": ""}},
+		f.b2.happenings.event_checks)
+	f.b2.happenings.event_reinforcements_consumed.assign([f.p2])
+	f.b1.happenings.event_reinforcements_consumed.assign([f.p2])
 	f.b2.flight.withdrawal_costs = [{"code": f.f2, "morale": -1}]
 	f.b2.ground.reserves = {f.f2: {"since_day": 3, "reason": "r"}}
 	f.b2.flight.broken = {f.f2: 36}

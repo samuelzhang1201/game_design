@@ -180,9 +180,9 @@ func test_the_tax_and_the_dues_add_up_to_the_months_income() -> void:
 	var manors := 0
 	for held: int in MapManors.manors_of_house(data, s, mine):
 		manors += LedgerResolvers.run(_row("taxed"), data, s, "manor:%d" % held)[0].flow
-	assert_eq(manors, int(RealmEconomy.realm(data, s)["by_house"][mine]), "the king's own manors")
+	assert_eq(manors, RealmEconomy.tax_of_house(data, s, mine), "the king's own manors")
 	var flows := manors
-	for family: String in RealmEconomy.purses(data, s)["houses"]:
+	for family: String in RealmEconomy.purses(data, s).houses:
 		for due in LedgerResolvers.run(_row("pays_dues"), data, s, "house:" + family):
 			flows += due.flow
 	TickEngine.new(data)._settle_economy(s, TickReport.new())
@@ -192,9 +192,9 @@ func test_a_house_pays_one_link_of_its_own_dues() -> void:
 	var p := RealmEconomy.purses(data, s)
 	var row := _row("pays_dues")
 	assert_false(row.is_empty(), "the link type is written")
-	for family: String in p["houses"]:
+	for family in p.houses:
 		var got := LedgerResolvers.run(row, data, s, "house:" + family)
-		var paid := int(p["houses"][family]["paid"])
+		var paid := p.houses[family].paid
 		if paid == 0:
 			assert_eq(got, [], "a house that paid nothing has no link")
 			continue

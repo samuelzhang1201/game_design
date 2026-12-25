@@ -222,8 +222,7 @@ func test_a_town_bound_courier_is_named_by_its_town() -> void:
 	var tl := String(repo.burgs[town]["label"])
 	var rl := Units.label_of(repo, code)
 	assert_eq(Words.text(repo, s, CourierCard.title(repo, s, c.id)), "Courier to " + tl)
-	var fields: Array = CourierCard.card(repo, s, c.id)["fields"]
-	assert_eq(Words.text(repo, s, fields[0][1]), "Supply orders for " + rl)
+	assert_eq(Words.text(repo, s, CourierCard.card(repo, s, c.id).fact("carrying").text), "Supply orders for " + rl)
 	var e := CourierSystem.setting_out(repo, s, 0)[0] as Dictionary
 	assert_eq(String(e["town"]), town)
 	assert_eq(Words.text(repo, s, CourierSystem.headline(repo, e)), "A courier %s %s with supply orders for %s." % [
@@ -232,7 +231,7 @@ func test_a_town_bound_courier_is_named_by_its_town() -> void:
 	assert_eq(Words.text(repo, s, CourierSystem.headline(repo, CourierSystem.event_of("delivered", c))), "Supply orders for %s delivered at %s." % [rl, tl])
 	actions.execute(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": 25}), s)
 	var carry: Courier = s.couriers[s.couriers.size() - 1]
-	assert_eq(Words.text(repo, s, CourierCard.card(repo, s, carry.id)["fields"][0][1]), "Orders to carry 25 days")
+	assert_eq(Words.text(repo, s, CourierCard.card(repo, s, carry.id).fact("carrying").text), "Orders to carry 25 days")
 
 ## A new rate from the town the line already draws on keeps
 ## the wagons rolling — only the rate (and the order) change, no fresh ride.

@@ -19,7 +19,7 @@ func before_each() -> void:
 	sys = ActionSystem.new(data)
 
 func _tax(family: String) -> int:
-	return int((RealmEconomy.realm(data, s)["by_house"] as Dictionary).get(family, 0))
+	return RealmEconomy.tax_of_house(data, s, family)
 
 ## Harrow's regard without its memory: its voice's opinion.
 func _opinion() -> int:

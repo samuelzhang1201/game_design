@@ -88,16 +88,17 @@ moves.
 | Value (price) | see §5 | `balance.csv` |
 | Actions | BUY / SELL / BUILD / HURRY / DEMOLISH / WORK (focus) / SEIZE buttons, shown by legality (§5) | — |
 
-The card is `MapCards.manor_card(repo, state, cell_id)` returning the same
-`{kind, code, title, subtitle, kingdom_code, fields, features, production,
-center, ask, known, actions}` shape `province_card` returns, plus
-`buildings`, `works`, `slots`, `slot_actions`, `stats`, `rates` and
-`painting` (`actions` and `slot_actions` hold `OrderOffer`s), so `MapDetailPanel.show_card` renders it with a slot row (the
-buildings' `bld_*` art from `resource_icons.csv`, §5b) and an action row.
+The card is `MapCards.manor_card(repo, state, cell_id)`, a `FactCard.Manor`: a
+land card (`FactCard.Land`, which a province's and a town's are too) with the
+manor's cell, its estate, its icons (`stats`), the goods of its month (`rates`)
+and its building slots (`slot_count`, and `slots`: what stands or is being built
+in each, and the order that pulls it down). `MapDetailPanel.show_card` draws it
+with a slot row (the buildings' `bld_*` art from `resource_icons.csv`, §5b) and an
+action row.
 `known == "basic"` for manors outside the player's realm, as for provinces;
 a `foreign` border manor's basic card still offers its one BUY (§5c).
 
-**The card's face** (2026-09-14): over the card, a third of its height, the painting of the manor's estate (library `B-`, the same industry × size row as its map drawing, `data/economy/manor_estates.csv` `painting`); below the title the attributes above as icons (`resource_icons.csv` `manor_*`) — owner, province, seat, terrain, land, area, people, tax, strategic and civil goods a month, chief good, estate size, defence, slots, value, price — a short value beside each and the full fact in its tooltip (`manor_card.stats`); then **Output a month**, one row per good the manor makes with `+N / mo` and, in the tooltip, what the units are worth and to which pool (`manor_card.rates`, from `ManorEconomy.line_of`).
+**The card's face** (2026-09-14): over the card, a third of its height, the painting of the manor's estate (library `B-`, the same industry × size row as its map drawing, `data/economy/manor_estates.csv` `painting`); below the title the attributes above as icons (`resource_icons.csv` `manor_*`) — owner, province, seat, terrain, land, area, people, tax, strategic and civil goods a month, chief good, estate size, defence, slots, value, price — a short value beside each and the full fact in its tooltip (`FactCard.Manor.stats`); then **Output a month**, one row per good the manor makes with `+N / mo` and, in the tooltip, what the units are worth and to which pool (`FactCard.Manor.rates`, from `ManorEconomy.line_of`).
 
 ## 4. Province tie-in
 

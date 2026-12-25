@@ -307,17 +307,62 @@ class Happenings:
 	extends StateRecord
 	const SOMETIMES: Array[String] = ["event_checks", "event_modifiers", "event_reinforcements",
 		"event_reinforcements_consumed", "reinforcement_evidence"]
-	var event_checks: Dictionary = {}
-	var event_modifiers: Array = []
-	var event_reinforcements: Array = []
-	var event_reinforcements_consumed: Array = []
-	var reinforcement_evidence: Array = []
+	## {the day, as a string: what was checked that day}.
+	var event_checks: Dictionary[String, Battle.Check] = {}
+	var event_modifiers: Array[Battle.Modifier] = []
+	var event_reinforcements: Array[String] = []
+	var event_reinforcements_consumed: Array[String] = []
+	var reinforcement_evidence: Array[Battle.Arrival] = []
 
 	func _always() -> Array[String]:
 		return []
 
 	func _sometimes() -> Array[String]:
 		return SOMETIMES
+
+
+## A day's check for an event (BattleEvents): `event_id` "" when none came.
+class Check:
+	extends StateRecord
+	const ALWAYS: Array[String] = ["token", "event_id"]
+	const SOMETIMES: Array[String] = ["draw"]
+	var token := ""
+	var event_id := ""
+	var draw := -1
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+	func _sometimes() -> Array[String]:
+		return SOMETIMES
+
+
+## What an event's choice does to a unit's strength and exposure until a day.
+class Modifier:
+	extends StateRecord
+	const ALWAYS: Array[String] = ["token", "unit", "until_day", "permille", "exposure_permille", "reason"]
+	var token := ""
+	var unit := ""
+	var until_day := 0
+	var permille := 1000
+	var exposure_permille := 1000
+	var reason: Variant = ""
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+
+## A unit that came to a battle under way.
+class Arrival:
+	extends StateRecord
+	const ALWAYS: Array[String] = ["unit", "side", "day", "reason"]
+	var unit := ""
+	var side := ""
+	var day := 0
+	var reason: Variant = ""
+
+	func _always() -> Array[String]:
+		return ALWAYS
 
 
 ## What the report is written from.

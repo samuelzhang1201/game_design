@@ -166,14 +166,14 @@ func _offer_battle_event(state: GameState, id: int) -> Progress:
 		DayResolution.edit_of(state).pending_decision = offer.decision
 		return offer
 	if offer.status == Progress.COMPLETE:
-		var event: Dictionary = offer.event
+		var event := offer.event
 		var battle := BattleSystem.battle_by_id(state, id)
 		if battle == null:
 			battle = Battle.new()
 		var today := DayResolution.edit_of(state)
 		if not today.journal.has_battle_token(event.token):
 			today.journal.battles.append({"kind": "battle_event", "battle_id": id,
-				"token": event.token, "event_id": event.event_id, "receipt": event.receipt.duplicate(true),
+				"token": event.token, "event_id": event.event_id, "receipt": event.receipt.to_dict() if event.receipt != null else {},
 				"unit": event.unit, "att": battle.att.codes(), "def": battle.def.codes(),
 				"town": battle.town, "place_x_m": battle.at().x, "place_y_m": battle.at().y})
 		today.pending_decision = {}
@@ -648,7 +648,7 @@ var newly_idle: Array = []
 ## The families that began to withhold dues in the month last settled
 ## (HouseContract.settle_month), read by _settle_month after the tick has moved;
 ## never saved.
-var began_withholding: Array = []
+var began_withholding: Array[String] = []
 
 ## What the month last settled put into the treasury from the houses' dues and
 ## the crown's share, less the ministers' salaries, and the trade tolls: the
@@ -852,27 +852,25 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 	var m := state.metrics
 	HouseContract.ensure(data, state)
 	var p := RealmEconomy.purses(data, state)
-	began_withholding = HouseContract.settle_month(data, state, p["houses"])
-	var lord: Dictionary = p["lord"]
-	var crown_share: Dictionary = p["realm_share"]
+	began_withholding = HouseContract.settle_month(data, state, p.houses)
 	# Two purses. The LORD's: the tax of the manors the player's house holds and
 	# the goods of the provinces it controls, in full.
-	_apply(r, state, "lord_gold", float(int(lord["tax"])), Msg.make("world.month.lord_tax"))
-	_apply(r, state, "lord_strategic", float(int(lord["strategic"])), Msg.make("world.month.lord_strategic"))
-	_apply(r, state, "lord_civil", float(int(lord["civil"])), Msg.make("world.month.lord_civil"))
+	_apply(r, state, "lord_gold", float(p.lord.tax), Msg.make("world.month.lord_tax"))
+	_apply(r, state, "lord_strategic", float(p.lord.strategic), Msg.make("world.month.lord_strategic"))
+	_apply(r, state, "lord_civil", float(p.lord.civil), Msg.make("world.month.lord_civil"))
 	# The CROWN's treasury and stores: the houses' dues, and its share of every
 	# other province's goods.
-	_apply(r, state, "treasury", float(int(crown_share["tax"])), Msg.make("world.month.crown_tax"))
-	_apply(r, state, "strategic", float(int(crown_share["strategic"])),
+	_apply(r, state, "treasury", float(p.crown.tax), Msg.make("world.month.crown_tax"))
+	_apply(r, state, "strategic", float(p.crown.strategic),
 		Msg.make("world.month.crown_strategic"))
-	_apply(r, state, "grain", float(int(crown_share["civil"])), Msg.make("world.month.crown_civil"))
+	_apply(r, state, "grain", float(p.crown.civil), Msg.make("world.month.crown_civil"))
 	# ...and the same goods into the towns that hold them: the metrics just
 	# raised are the towns' sums.
 	TownStores.deposit_month(data, state)
-	_set_metric(r, m, "tax_income", float(int(lord["tax"]) + int(crown_share["tax"])), Msg.make("world.month.tax_income"))
+	_set_metric(r, m, "tax_income", float(p.lord.tax + p.crown.tax), Msg.make("world.month.tax_income"))
 	# The court is the crown's: its ministers and its table.
 	var paid := salaries(data, state)
-	treasury_income = int(crown_share["tax"]) - paid
+	treasury_income = p.crown.tax - paid
 	# Loans due are paid before the ministers (ECONOMY_SYSTEM.md §8), weighed
 	# against the month's income for the church.
 	r.metric_deltas.append_array(CrownLoans.settle_month(data, state, treasury_income))
@@ -880,7 +878,7 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 	var people := court_people(data, state)
 	var ration := ration_of(data, state)
 	_apply(r, state, "grain", float(-ration), Msg.make("world.month.ration"))
-	grain_income = int(crown_share["civil"]) - ration
+	grain_income = p.crown.civil - ration
 	# The harvest and the buildings are the lord's own fields and walls.
 	if Calendar.season_name(state.tick + 1) == "Autumn":
 		_apply(r, state, "lord_civil", float(int(roundf(float(people) / 1000.0 * data.bal("harvest_civil_per_1000")))),

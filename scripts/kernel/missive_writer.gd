@@ -78,14 +78,14 @@ static func monthly(repo: DataRepository, state: GameState, tick: int) -> Missiv
 	var facts: Array[Missive.Fact] = []
 	var total := 0
 	for code: String in MapManors.controlled_provinces(repo, state):
-		var p: Dictionary = RealmEconomy.province(repo, state, code)
+		var p := RealmEconomy.province(repo, state, code)
 		var label := String(repo.provinces.get(code, {}).get("label", code))
 		var people := RealmEconomy.figure(repo, state, "economy.provinces.%s.rural_population" % code) \
 			+ RealmEconomy.figure(repo, state, "economy.provinces.%s.urban_population" % code)
-		total += int(p["tax"])
-		facts.append(Missive.Exact.new("tax@" + code, Msg.make("letter.label.province_tax", {"province": code}), int(p["tax"])))
-		facts.append(Missive.Exact.new("strategic@" + code, Msg.make("letter.label.province_strategic", {"province": code}), int(p["strategic"])))
-		facts.append(Missive.Exact.new("civil@" + code, Msg.make("letter.label.province_civil", {"province": code}), int(p["civil"])))
+		total += p.tax
+		facts.append(Missive.Exact.new("tax@" + code, Msg.make("letter.label.province_tax", {"province": code}), p.tax))
+		facts.append(Missive.Exact.new("strategic@" + code, Msg.make("letter.label.province_strategic", {"province": code}), p.strategic))
+		facts.append(Missive.Exact.new("civil@" + code, Msg.make("letter.label.province_civil", {"province": code}), p.civil))
 		facts.append(Missive.Exact.new("people@" + code, Msg.make("letter.label.province_people", {"province": code}), people))
 	facts.push_front(Missive.Exact.new("tax_total", Msg.make("letter.label.tax_total"), total))
 	var last := _last_total(state)
@@ -326,19 +326,19 @@ const SUMMONS_UNPAID_WORDS := {"half": "letter.summons.half_unpaid", "money": "l
 ## answer in words (`answer@<family>`), the shield money it pays
 ## (`shield@<family>`) and the points to the next better answer (`gap@<family>`);
 ## while the king may counter it, the counter-offers (HouseSummons.counter_offers).
-static func summons_answer(repo: DataRepository, state: GameState, family: String, result: Dictionary) -> Missive:
+static func summons_answer(repo: DataRepository, state: GameState, family: String, result: HouseSummons.Reply) -> Missive:
 	var house := {"house": family}
 	var facts: Array[Missive.Fact] = []
-	for p: Dictionary in result["score"]["parts"]:
-		facts.append(Missive.Exact.new("summons_%s@%s" % [String(p["key"]), family],
-			Msg.make(String(SUMMONS_PART_LABELS[String(p["key"])]), house), int(p["value"])))
+	for part: String in result.score:
+		facts.append(Missive.Exact.new("summons_%s@%s" % [part, family],
+			Msg.make(String(SUMMONS_PART_LABELS[part]), house), result.score[part]))
 	facts.append(Missive.Said.new("answer@" + family, Msg.make("letter.label.summons_answer", house),
 		summons_said(state, family, result)))
-	facts.append(Missive.Exact.new("shield@" + family, Msg.make("letter.label.summons_shield", house), int(result["shield_gold"])))
-	facts.append(Missive.Exact.new("gap@" + family, Msg.make("letter.label.summons_gap", house), int(result["next_gap"])))
+	facts.append(Missive.Exact.new("shield@" + family, Msg.make("letter.label.summons_shield", house), result.shield_gold))
+	facts.append(Missive.Exact.new("gap@" + family, Msg.make("letter.label.summons_gap", house), result.next_gap))
 	var actions: Array[OrderOffer] = []
 	if Msg.is_ok(HouseSummons.counter_refusal(repo, state, family)):
-		actions = HouseSummons.counter_offers(repo, state, family, int(result["next_gap"]))
+		actions = HouseSummons.counter_offers(repo, state, family, result.next_gap)
 	return Missive.new("summons", "truth", state.absolute_day(),
 		__house_subject(repo, state, family), Msg.make("letter.title.summons", house), facts, actions)
 
@@ -346,13 +346,13 @@ static func summons_answer(repo: DataRepository, state: GameState, family: Strin
 ## A house's answer to a summons (HouseSummons.answer's `result`) in words: the
 ## regiments it sends now and the gold it pays for the rest. A house with no
 ## regiment left to ask says so, unless it refuses; one that pays nothing says no gold.
-static func summons_said(state: GameState, family: String, result: Dictionary) -> Dictionary:
-	var answer := String(result["answer"])
-	var sent := (result["sent"] as Array).size()
-	var gold := int(result["shield_gold"])
-	if answer != "refuse" and int(result["asked"]) == 0:
+static func summons_said(state: GameState, family: String, result: HouseSummons.Reply) -> Dictionary:
+	var answer := result.answer
+	var sent := result.sent.size()
+	var gold := result.shield_gold
+	if answer != "refuse" and result.asked == 0:
 		return Msg.make("letter.summons.none_left", {"house": family})
-	var said := {"house": family, "day": Calendar.date_of_day(state.absolute_day() + int(result["delay_days"]))}
+	var said := {"house": family, "day": Calendar.date_of_day(state.absolute_day() + result.delay_days)}
 	if sent > 0:
 		said["n"] = sent
 	if gold == 0 and SUMMONS_UNPAID_WORDS.has(answer):

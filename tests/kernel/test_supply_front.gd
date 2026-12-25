@@ -213,11 +213,10 @@ func test_the_cards_the_slip_and_the_news_say_it_plainly() -> void:
 	var label := String(repo.burgs[town]["label"])
 	var reg := Units.label_of(repo, code, s)
 	var broken := "Broken: %s lies ahead of the column, on the frontier side — choose a supply town behind it" % label
-	var stat: Dictionary = (MapRegiments.army_card(repo, code, s)["stats"] as Array).filter(
-		func(x: Dictionary) -> bool: return String(x["key"]) == "army_supply_line")[0]
-	assert_eq(Words.text(repo, s, stat["text"]), "Line broken: town ahead")
-	assert_eq(Words.text(repo, s, stat["tooltip"]), broken)
-	assert_eq(String(stat.get("tone", "")), "warn", "the card writes a broken line in its warning ink")
+	var stat := MapRegiments.army_card(repo, code, s).stat("army_supply_line")
+	assert_eq(Words.text(repo, s, stat.text), "Line broken: town ahead")
+	assert_eq(Words.text(repo, s, stat.tooltip), broken)
+	assert_true(stat.warns, "the card writes a broken line in its warning ink")
 	var brief: Array = ((Words.worded(repo, s, WarFolio.brief(repo, s, code)) as Dictionary)["rows"] as Array).filter(
 		func(r: Dictionary) -> bool: return String(r["label"]) == "Line")
 	assert_eq(String(brief[0]["text"]), broken)

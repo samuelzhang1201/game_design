@@ -54,13 +54,13 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 	out.detailed_reports = detailed_reports(state, realm)
 	out["prisoners"] = prisoner_view(repo, state, realm)
 	for token: String in state.battle_events:
-		var record: Dictionary = state.battle_events[token]
-		if int(record.get("received_day", -1)) < 0 or String(record.get("selected", "")) == "": continue
-		var receipt: Dictionary = record.get("receipt", {})
-		out["reports"].append({"token": token, "battle_id": int(record.get("battle_id", -1)),
-			"day": int(record.get("day", 0)), "received_day": int(record["received_day"]),
-			"lines": [Msg.make("battle.report_line", {"title": StorySource.title_of(repo, String(record.get("event_id", "")), Msg.make("battle.title.report")),
-				"choice": BattleEvents.choice_label(repo, String(record.get("event_id", "")), String(record["selected"])), "reason": receipt.get("reason", "")})]})
+		var record := state.battle_events[token]
+		if record.received_day < 0 or record.selected == "": continue
+		out["reports"].append({"token": token, "battle_id": record.battle_id,
+			"day": record.day, "received_day": record.received_day,
+			"lines": [Msg.make("battle.report_line", {"title": StorySource.title_of(repo, record.event_id, Msg.make("battle.title.report")),
+				"choice": BattleEvents.choice_label(repo, record.event_id, record.selected),
+				"reason": record.receipt.reason if record.receipt != null else ""})]})
 	return out
 
 ## A unit's place in its battle's sequence, for the view and any text: "forming" (walking to its
@@ -156,13 +156,13 @@ static func decision(repo: DataRepository, state: GameState, pending: Dictionary
 	if out["kind"] == "encounter":
 		out["choices"] = ["continue"]
 	elif out["kind"] == "battle_event":
-		var record: Dictionary = state.battle_events.get(out["token"], {})
-		var id := String(record.get("event_id", ""))
+		var record: BattleEvent = state.battle_events.get(out["token"])
+		var id := record.event_id if record != null else ""
 		out["event_id"] = id
 		out["title"] = StorySource.title_of(repo, id, Msg.make("battle.title.decision"))   # a data title, or a message
 		out["scene"] = StorySource.scene_of(repo, id)
 		out["art_key"] = String(repo.battle_events.get(id, {}).get("art_key", ""))
-		out["options"] = BattleEvents.choices_for(repo, state, record)
+		out["options"] = BattleEvents.choices_for(repo, state, record) if record != null else []
 	elif out["kind"] == BattleParley.KIND:
 		__parley_view(repo, state, pending, out)
 	elif out["kind"] == BattleTacticChoice.KIND:

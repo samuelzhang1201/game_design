@@ -96,13 +96,9 @@ func test_the_regiments_detail_card_carries_its_march() -> void:
 	session.run(&"start_campaign", [42])
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var code := String(MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]["regiment_code"])
-	var card: Dictionary = Words.worded(session.kernel.data, session.kernel.state, MapRegiments.army_card(session.kernel.data, code, session.kernel.state))
-	var march: Dictionary = {}
-	for s: Dictionary in card["stats"]:
-		if String(s["key"]) == "army_march":
-			march = s
-	assert_false(march.is_empty(), "the card's icons include the march")
-	assert_eq(String(march["text"]), "%d km a day" % roundi(ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code)))
+	var march := MapRegiments.army_card(session.kernel.data, code, session.kernel.state).stat("army_march")
+	assert_not_null(march, "the card's icons include the march")
+	assert_eq(Words.text(session.kernel.data, session.kernel.state, march.text), "%d km a day" % roundi(ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code)))
 	assert_true(session.kernel.data.resource_icons.has("army_march"), "with its icon row")
 
 

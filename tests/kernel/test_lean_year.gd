@@ -61,7 +61,7 @@ func test_the_lean_year_takes_the_yield_of_food_land_and_gives_it_back() -> void
 	assert_ne(field, -1, "the realm grows grain")
 	var full := int(ManorEconomy.focus_units(repo, s, field, MapManors.people_of(repo, s, field), s.tick)["units"])
 	var timber := int(ManorEconomy.focus_units(repo, s, wood, MapManors.people_of(repo, s, wood), s.tick)["units"])
-	var before := int(RealmEconomy.realm(repo, s)["realm"]["civil"])
+	var before := RealmEconomy.realm(repo, s).whole.civil
 	EventEffects.apply("hazard:Dearth", s, repo)
 	var lean := int(ManorEconomy.focus_units(repo, s, field, MapManors.people_of(repo, s, field), s.tick)["units"])
 	var permille := int(Hazards.kind_of(repo, "Dearth")["yield_permille"])
@@ -69,7 +69,7 @@ func test_the_lean_year_takes_the_yield_of_food_land_and_gives_it_back() -> void
 	if wood != -1:
 		assert_eq(int(ManorEconomy.focus_units(repo, s, wood, MapManors.people_of(repo, s, wood), s.tick)["units"]),
 			timber, "timber is not food")
-	assert_lt(int(RealmEconomy.realm(repo, s)["realm"]["civil"]), before,
+	assert_lt(RealmEconomy.realm(repo, s).whole.civil, before,
 		"the realm's month sees it at once, in the same tick")
 	assert_eq(Hazards.yield_permille(repo, s, field, "grain"), permille)
 	s.tick = s.hazards["dearth"].end

@@ -162,12 +162,12 @@ static func ration_parts(repo: DataRepository, state: GameState) -> Dictionary:
 	return parts
 
 
-## RealmEconomy.purses()["houses"], read once per memo: a galaxy asks once per house.
-static func house_months(repo: DataRepository, state: GameState) -> Dictionary:
+## RealmEconomy.purses().houses, read once per memo: a galaxy asks once per house.
+static func house_months(repo: DataRepository, state: GameState) -> Dictionary[String, HouseContract.Month]:
 	if not memo_active():
-		return RealmEconomy.purses(repo, state)["houses"]
+		return RealmEconomy.purses(repo, state).houses
 	if not memo_has("house_months"):
-		memo_put("house_months", RealmEconomy.purses(repo, state)["houses"])
+		memo_put("house_months", RealmEconomy.purses(repo, state).houses)
 	return memo_value("house_months")
 
 
@@ -280,7 +280,7 @@ static func _stock(repo: DataRepository, state: GameState, pool: String, metrics
 	var n := 0
 	for m: String in metrics:
 		n += maxi(int(state.metrics.get(m, 0.0)), 0)
-	var cap := maxi(int(LedgerLinks.intake(repo, state)[pool]) * int(repo.bal("ledger_gauge_stock_months")), 1)
+	var cap := maxi(LedgerLinks.intake(repo, state).of(pool) * int(repo.bal("ledger_gauge_stock_months")), 1)
 	return LedgerPicture.Gauge.new("stock", Msg.make("ledger.gauge.stock"), n, cap)
 
 

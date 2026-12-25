@@ -340,6 +340,6 @@ static func rations(repo: DataRepository, state: GameState, id: String) -> Array
 static func dues(repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	var months := LedgerResolvers.house_months(repo, state)
 	var family := LedgerLinks.rest(id)
-	if id != "house:" + family or not months.has(family) or int((months[family] as Dictionary)["paid"]) <= 0:
+	if id != "house:" + family or not months.has(family) or months[family].paid <= 0:
 		return []
-	return [LedgerLink.Reading.between(id, "type:gold", int((months[family] as Dictionary)["paid"]), "gold")]
+	return [LedgerLink.Reading.between(id, "type:gold", months[family].paid, "gold")]
