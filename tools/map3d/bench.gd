@@ -298,14 +298,14 @@ func _ready() -> void:
 				overrides[kv[0]] = kv[1]
 		v.set_quality(tier, overrides)
 	var row := Map3DQuality.row(session.kernel.data, tier)
-	var budget := Map3DQuality.num(row, "bench_budget_ms", BUDGET_MS)
-	if "%dx%d" % [size.x, size.y] != String(row.get("bench_size", "")):
-		print("WARNING: tier %s is gated at %s, not %dx%d" % [tier, String(row.get("bench_size", "")), size.x, size.y])
+	var budget := row.bench_budget_ms
+	if "%dx%d" % [size.x, size.y] != row.bench_size:
+		print("WARNING: tier %s is gated at %s, not %dx%d" % [tier, row.bench_size, size.x, size.y])
 	RenderingServer.viewport_set_measure_render_time(v._viewport.get_viewport_rid(), true)
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	print("renderer %s / %s, window %s, tier %s render_scale %.2f, camera %s, sky %s" % [RenderingServer.get_current_rendering_method(),
 		RenderingServer.get_current_rendering_driver_name(), get_window().size, tier,
-		Map3DQuality.num(Map3DQuality.merged(session.kernel.data, tier, overrides), "render_scale", 1.0),
+		Map3DQuality.merged(session.kernel.data, tier, overrides).render_scale,
 		"PANNING (per-move CPU priced)" if _pan else "still (per-move CPU NOT priced)",
 		"held at %.1f h" % hour if hi >= 0 or not (args.has("--days") or args.has("--load")) else "turning"])
 	if args.has("--zoom"):
@@ -356,7 +356,7 @@ func _ready() -> void:
 			# tier does not actually pay for.
 			var restore := true
 			if layer == "Shadows":
-				restore = Map3DQuality.num(row, "sun_shadows", 1.0) != 0.0
+				restore = row.sun_shadows
 			v.set_layer_visible(layer, restore)
 	print("WORST %.2f ms (%.0f fps), budget %.2f ms (%s, %s)" % [worst, 1000.0 / worst, budget,
 		tier, "pan" if _pan else "still"])

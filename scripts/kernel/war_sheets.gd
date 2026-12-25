@@ -121,7 +121,7 @@ static func _land_centres(repo: DataRepository) -> Array:
 		var cell: Dictionary = repo.cells[id]
 		if MapTerrain.is_water(cell) or (cell["vertex_ids"] as PackedInt32Array).size() < 3:
 			continue
-		var prov := String((repo.manors.get(id, {}) as Dictionary).get("province_code", ""))
+		var prov := repo.manor(id).province_code
 		var kd := MapOwnership.owner_of(repo, null, prov)
 		# unclaimed land is land too (a sheet for every cell with land); it
 		# names no kingdom, so it only counts toward having a sheet

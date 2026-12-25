@@ -118,18 +118,18 @@ static func trade_flows(repo: DataRepository) -> Dictionary:
 	for m: Dictionary in markets(repo):
 		centre[String(m["id"])] = String(m["burg"])
 	var pairs: Dictionary = {}   # market id -> {town: gold}
-	for d: Dictionary in repo.deals:
+	for d in repo.deals:
 		var market := ""
 		var other := ""
 		var other_type := ""
-		if String(d["seller_type"]) == "market":
-			market = String(d["seller"])
-			other = String(d["buyer"])
-			other_type = String(d["buyer_type"])
-		elif String(d["buyer_type"]) == "market":
-			market = String(d["buyer"])
-			other = String(d["seller"])
-			other_type = String(d["seller_type"])
+		if d.seller_type == TradeDeal.MARKET:
+			market = d.seller
+			other = d.buyer
+			other_type = d.buyer_type
+		elif d.buyer_type == TradeDeal.MARKET:
+			market = d.buyer
+			other = d.seller
+			other_type = d.seller_type
 		if not centre.has(market):
 			continue
 		var town := String(centre.get(other, "")) if other_type == "market" else other
@@ -137,7 +137,7 @@ static func trade_flows(repo: DataRepository) -> Dictionary:
 			continue
 		if not pairs.has(market):
 			pairs[market] = {}
-		pairs[market][town] = float((pairs[market] as Dictionary).get(town, 0.0)) + float(d["units"]) * float(d["price"])
+		pairs[market][town] = float((pairs[market] as Dictionary).get(town, 0.0)) + d.worth()
 	var g := RoadGraph.of_pack(repo)
 	var reach := repo.bal("courier_offroad_max_km") * 1000.0
 	var node_of: Dictionary = {}   # town -> node, -1 off the roads

@@ -90,7 +90,7 @@ static func _key(repo: DataRepository, open_water: bool) -> String:
 
 
 static func load_pack(repo: DataRepository, open_water := false) -> MarchPath:
-	var dir := String((repo.maps.get(repo.map_id, {}) as Dictionary).get("data_dir", ""))
+	var dir := repo.pack().data_dir
 	var path := dir + "/geography/march_grid.png"
 	if dir == "" or not FileAccess.file_exists(path):
 		return null

@@ -24,7 +24,7 @@ static func score(data: DataRepository, state: GameState, listener: String,
 	var out := Score.new()
 	out.rule_code = WorldRules.broken_by(data, said)
 	if out.rule_code != "":
-		out.reason = "impossible on its face: " + String(data.world_rules[out.rule_code].get("notes", ""))
+		out.reason = "impossible on its face: " + data.world_rules[out.rule_code].notes
 		return out
 	var trust := SourceTrust.get_trust(data, state, speaker, listener)
 	out.corroboration = _corroboration(state, listener, speaker, said)

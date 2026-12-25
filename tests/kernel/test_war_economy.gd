@@ -94,8 +94,8 @@ func test_a_pairs_gold_lies_on_every_segment_of_its_path_and_nowhere_else() -> v
 	var m: Dictionary = WarEconomy.markets(repo)[0]
 	var town := _reachable_town(m)
 	assert_ne(town, "")
-	repo.deals = [{"seller_type": "market", "seller": String(m["id"]), "buyer_type": "burg", "buyer": town,
-		"good": "grain", "units": 10.0, "price": 3.0}]
+	repo.deals = [SuiteData.filled(TradeDeal.new(), {"seller_type": "market", "seller": String(m["id"]), "buyer_type": "burg", "buyer": town,
+		"good": "grain", "units": 10.0, "price": 3.0})]
 	var flows := WarEconomy.trade_flows(repo)
 	var g := RoadGraph.of_pack(repo)
 	var tree := g.shortest(g.nearest(ArmyRoute.pack_to_metres(repo, m["at"])))
@@ -110,8 +110,8 @@ func test_a_pairs_gold_lies_on_every_segment_of_its_path_and_nowhere_else() -> v
 func test_a_towns_sale_to_its_market_runs_the_same_road() -> void:
 	var m: Dictionary = WarEconomy.markets(repo)[0]
 	var town := _reachable_town(m)
-	repo.deals = [{"seller_type": "burg", "seller": town, "buyer_type": "market", "buyer": String(m["id"]),
-		"good": "grain", "units": 2.0, "price": 2.6}]
+	repo.deals = [SuiteData.filled(TradeDeal.new(), {"seller_type": "burg", "seller": town, "buyer_type": "market", "buyer": String(m["id"]),
+		"good": "grain", "units": 2.0, "price": 2.6})]
 	var flows := WarEconomy.trade_flows(repo)
 	assert_gt(flows.size(), 0)
 	for seg: Vector2i in flows:
@@ -120,10 +120,10 @@ func test_a_towns_sale_to_its_market_runs_the_same_road() -> void:
 
 func test_a_market_to_market_deal_runs_between_their_centres() -> void:
 	var ms := WarEconomy.markets(repo)
-	repo.deals = [{"seller_type": "market", "seller": String(ms[0]["id"]), "buyer_type": "market", "buyer": String(ms[1]["id"]),
-		"good": "grain", "units": 10.0, "price": 1.0},
-		{"seller_type": "market", "seller": String(ms[0]["id"]), "buyer_type": "burg", "buyer": String(ms[0]["burg"]),
-		"good": "grain", "units": 10.0, "price": 1.0}]
+	repo.deals = [SuiteData.filled(TradeDeal.new(), {"seller_type": "market", "seller": String(ms[0]["id"]), "buyer_type": "market", "buyer": String(ms[1]["id"]),
+		"good": "grain", "units": 10.0, "price": 1.0}),
+		SuiteData.filled(TradeDeal.new(), {"seller_type": "market", "seller": String(ms[0]["id"]), "buyer_type": "burg", "buyer": String(ms[0]["burg"]),
+		"good": "grain", "units": 10.0, "price": 1.0})]
 	var flows := WarEconomy.trade_flows(repo)
 	for seg: Vector2i in flows:
 		assert_eq(int(flows[seg]), 10, "the market's own centre town adds nothing")

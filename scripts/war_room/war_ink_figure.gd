@@ -63,7 +63,7 @@ func _fit_viewport() -> void:
 
 ## The graphics tier's MSAA and anisotropy on the figure's viewport (a
 ## graphics_quality.csv row).
-func set_tier_row(row: Dictionary) -> void:
+func set_tier_row(row: GraphicsTier) -> void:
 	Map3DEnvironment.apply_viewport_quality(_viewport, row)
 
 

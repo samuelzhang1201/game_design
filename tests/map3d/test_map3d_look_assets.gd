@@ -84,12 +84,12 @@ const DATA_BITMAPS := ["index_texture", "province_texture", "biome_texture", "se
 
 func test_a_packs_bitmaps_are_data_and_are_never_recompressed() -> void:
 	for id: String in session.kernel.data.maps:
-		var row: Dictionary = session.kernel.data.maps[id]
+		var row := session.kernel.data.maps[id]
 		var paths: Array = []
 		for col: String in DATA_BITMAPS:
-			if String(row.get(col, "")) != "":
-				paths.append(String(row[col]))
-		var weights := String(row.get("biome_weights", ""))
+			if String(row.get(col)) != "":
+				paths.append(String(row.get(col)))
+		var weights := row.biome_weights
 		for i in (4 if weights != "" else 0):
 			paths.append("%s_%d.png" % [weights, i])
 		for path: String in paths:

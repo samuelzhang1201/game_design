@@ -177,12 +177,6 @@ func test_the_fires_found_are_said_when_the_view_goes_on() -> void:
 	assert_eq(said, [known.size()] as Array[int])
 
 
-func test_every_tier_says_how_many_fires_cast_light() -> void:
-	var tiers: Dictionary = SuiteData.repo().graphics_quality
-	for tier: String in tiers:
-		assert_true(tiers[tier].has("fire_lights"), tier)
-
-
 ## Every fire of the nearest settlements has its light; one that would go over the tier's number
 ## lies in a single glow instead of being half lit.
 func test_a_settlement_is_lit_whole_or_lies_in_one_glow() -> void:
@@ -190,7 +184,8 @@ func test_a_settlement_is_lit_whole_or_lies_in_one_glow() -> void:
 	ctx.height_fn = __ground
 	var layer := Map3DLayerFires.new()
 	add_child_autofree(layer)
-	layer.bind(ctx, ctx.cam, Map3DQualityView.new(ctx.repo, {"fire_lights": "10"}), null, null)
+	layer.bind(ctx, ctx.cam, Map3DQualityView.new(ctx.repo,
+		SuiteData.filled(GraphicsTier.new(), {"tier": "low", "fire_lights": 10}) as GraphicsTier), null, null)
 	layer.set_process(false)
 	var near := __town(8, ctx.cam.target)
 	var far := __town(8, ctx.cam.target + Vector2(900, 0))

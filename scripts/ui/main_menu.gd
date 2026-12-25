@@ -166,10 +166,10 @@ func _fill_living_title() -> void:
 	reword()
 	# black until the title enters (the scene keeps it off so the editor shows the title)
 	$Curtain.visible = true
-	for entry_row: Dictionary in session.kernel.data.title_entrance:
-		var node := get_node_or_null(NodePath(String(entry_row["node"]))) as CanvasItem
-		if node != null and String(entry_row["kind"]) != "curtain":
-			for item: CanvasItem in _entrance_items(node, String(entry_row["kind"])):
+	for step in session.kernel.data.title_entrance:
+		var node := get_node_or_null(NodePath(step.node)) as CanvasItem
+		if node != null and step.kind != "curtain":
+			for item: CanvasItem in _entrance_items(node, step.kind):
 				item.modulate.a = 0.0
 
 ## The living map, made once the boot's loads are in and the black has been
@@ -210,9 +210,9 @@ func _show_realm() -> void:
 	t.finished.connect(func() -> void: page.visible = false)
 
 func _curtain_s() -> float:
-	for entry_row: Dictionary in session.kernel.data.title_entrance:
-		if String(entry_row["kind"]) == "curtain":
-			return float(entry_row["duration_ms"]) / 1000.0
+	for step in session.kernel.data.title_entrance:
+		if step.kind == "curtain":
+			return step.duration_s
 	return 0.0
 
 ## The entrance (data/screens/ui/title_entrance.csv, after the web hero): the
@@ -223,33 +223,29 @@ func _curtain_s() -> float:
 func _enter() -> void:
 	_entered = true
 	_entrance = create_tween().set_parallel(true)
-	for entry_row: Dictionary in session.kernel.data.title_entrance:
-		var node := get_node_or_null(NodePath(String(entry_row["node"]))) as CanvasItem
+	for step in session.kernel.data.title_entrance:
+		var node := get_node_or_null(NodePath(step.node)) as CanvasItem
 		if node == null:
 			continue
-		var kind := String(entry_row["kind"])
-		var delay := float(entry_row["delay_ms"]) / 1000.0
-		var dur := float(entry_row["duration_ms"]) / 1000.0
-		var lift := float(entry_row["lift_px"])
-		var trans := Tween.TRANS_QUART if String(entry_row["ease"]) == "quart" else Tween.TRANS_EXPO
-		if kind == "curtain":
-			_entrance.tween_property(node, "modulate:a", 0.0, dur).set_delay(delay) \
+		var trans := Tween.TRANS_QUART if step.easing == "quart" else Tween.TRANS_EXPO
+		if step.kind == "curtain":
+			_entrance.tween_property(node, "modulate:a", 0.0, step.duration_s).set_delay(step.delay_s) \
 				.set_trans(trans).set_ease(Tween.EASE_OUT)
-			_entrance.tween_callback(node.hide).set_delay(delay + dur)
+			_entrance.tween_callback(node.hide).set_delay(step.delay_s + step.duration_s)
 			continue
 		var i := 0
-		for item: CanvasItem in _entrance_items(node, kind):
-			var at := delay + float(entry_row["step_ms"]) / 1000.0 * i
+		for item: CanvasItem in _entrance_items(node, step.kind):
+			var at := step.delay_s + step.step_s * i
 			i += 1
-			_entrance.tween_property(item, "modulate:a", 1.0, dur * (0.15 if kind == "rise" else 0.6)) \
+			_entrance.tween_property(item, "modulate:a", 1.0, step.duration_s * (0.15 if step.kind == "rise" else 0.6)) \
 				.set_delay(at).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-			if kind == "fade" or not item is Control:
+			if step.kind == "fade" or not item is Control:
 				continue
 			var c := item as Control
 			var rest := c.position.y
-			var from := rest + (c.size.y * lift / 100.0 if kind == "rise" else lift)
+			var from := rest + (c.size.y * step.lift_px / 100.0 if step.kind == "rise" else step.lift_px)
 			c.position.y = from
-			_entrance.tween_property(c, "position:y", rest, dur).from(from).set_delay(at) \
+			_entrance.tween_property(c, "position:y", rest, step.duration_s).from(from).set_delay(at) \
 				.set_trans(trans).set_ease(Tween.EASE_OUT)
 	_entrance.finished.connect(func() -> void:
 		# the static design again: every container lays its children out afresh

@@ -182,7 +182,7 @@ func test_a_new_graphics_tier_reaches_the_room_and_the_folio() -> void:
 	var want := {0: Viewport.MSAA_DISABLED, 2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X, 8: Viewport.MSAA_8X}
 	for tier: String in ["low", "ultra"]:
 		screen.set_tier(tier)
-		var msaa: int = want[int(Map3DQuality.num(Map3DQuality.row(session.kernel.data, tier), "msaa", 0.0))]
+		var msaa: int = want[Map3DQuality.row(session.kernel.data, tier).msaa]
 		assert_eq((screen.view().get_node("%Viewport") as SubViewport).msaa_3d, msaa, tier + ": the room")
 		assert_eq((screen.get_node("%Folio").get_node("%FigViewport") as SubViewport).msaa_3d, msaa, tier + ": the figure")
 

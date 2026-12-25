@@ -194,7 +194,7 @@ func _raise(code: String, col: Column, piece: Map3DPiece, run: float, xz: Vector
 	var across := ahead.orthogonal()
 	var back := 0.0  # the rear rank and the two flanks, from the middle
 	var wide := Vector2.ZERO
-	var share := Map3DQuality.num(qual.q(), "march_dust_feet")
+	var share := qual.q().march_dust_feet
 	var figs := Map3DUnitGround.figures(piece) if piece != null else []
 	for i in figs.size():
 		var fig: Node3D = figs[i]

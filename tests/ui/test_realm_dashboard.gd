@@ -55,9 +55,9 @@ func test_every_shown_resource_and_unit_has_an_icon_with_a_tooltip() -> void:
 	session.run(&"start_campaign", [42])
 	for key in RealmDashboard.RESOURCES + RealmDashboard.TEMPER + TopBar.ORDER \
 			+ session.kernel.data.arms.keys():
-		var row: Dictionary = session.kernel.data.resource_icons.get(String(key), {})
-		assert_false(row.is_empty(), "%s has a resource_icons.csv row" % key)
-		assert_ne(String(row["tooltip"]), "", "%s explains itself" % key)
+		var row: ResourceName = session.kernel.data.resource_icons.get(String(key))
+		assert_not_null(row, "%s has a resource_icons.csv row" % key)
+		assert_ne(row.tooltip, "", "%s explains itself" % key)
 	var icon := ResourceIcon.create("treasury")
 	add_child_autofree(icon)
 	await wait_process_frames(1)

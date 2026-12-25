@@ -108,7 +108,7 @@ func tile_count() -> int:
 func _process(_delta: float) -> void:
 	if _bare == null or cam.camera == null:
 		return
-	var grain := Map3DQuality.num(qual.q(), "ground_grain", 1.0)
+	var grain := qual.q().ground_grain
 	if grain != _grain:
 		_grain = grain
 		_themes.apply_quality(qual.q())  # the ground under them

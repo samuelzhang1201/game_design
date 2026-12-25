@@ -188,7 +188,7 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_qual: Map3DQualityView
 		Map3DWorldLoader.warn_once("trees:" + path,
 			"Map3DView: no bake/trees.bin — no woods (tools/map3d/bake_trees.py)")
 		return
-	var density := clampf(repo.bal("map3d_tree_density"), 0.0, 1.0) * Map3DQuality.num(qual.q(), "tree_density", 1.0)
+	var density := clampf(repo.bal("map3d_tree_density"), 0.0, 1.0) * qual.q().tree_density
 	# photo cards (the 3D crowns read fake below a 20 km scale):
 	# drawn out to map3d_tree_card_far_m, then thinned
 	var cards := repo.bal("map3d_tree_cards") > 0.0 and ResourceLoader.exists(CROWN_ATLAS) \
@@ -426,7 +426,7 @@ const SMOOTH_SHADER := preload("res://scripts/map3d/tree_card_smooth.gdshader")
 ## Whether the cards smooth their cut-out edges (alpha to coverage): only where the view
 ## wears MSAA, a high or ultra tier nearer than map3d_close_effects_m; with none the
 ## smoothing has no samples to spread over, so low and medium keep the hard cut.
-static func smooth_edge(repo: DataRepository, quality: Dictionary, distance_m: float) -> bool:
+static func smooth_edge(repo: DataRepository, quality: GraphicsTier, distance_m: float) -> bool:
 	return Map3DCloseEffects.msaa(repo, quality, distance_m) > 1
 
 

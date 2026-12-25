@@ -201,7 +201,8 @@ func _label(unit: String) -> String:
 	return Words.icon_label(session.kernel.data, unit, unit.capitalize())
 
 func _glyph(unit: String) -> String:
-	return String((session.kernel.data.resource_icons.get(unit, {}) as Dictionary).get("icon", ""))
+	var named: ResourceName = session.kernel.data.resource_icons.get(unit)
+	return named.icon if named != null else ""
 
 ## "3rd (Stotreso) Regiment" -> "3rd Stotreso".
 static func short(label: String) -> String:

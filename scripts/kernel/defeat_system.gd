@@ -84,12 +84,11 @@ static func _morale(repo: DataRepository, state: GameState, town: String) -> int
 	var points := float(int(repo.bal("battle_defeat_morale")))
 	var now: Variant = WorldLedger.value_of(repo, state, path)
 	var row := WorldLedger.schema_for(repo, path)
-	if now == null or row.is_empty():
+	if now == null or row == null:
 		return 0
 	# what the schema's floor lets fall: the reason names THAT, and nothing
 	# that cannot fall writes a line
-	var floor_at := float(row["min"]) if String(row.get("min", "")) != "" else -INF
-	var lose := minf(points, float(now) - floor_at)
+	var lose := minf(points, float(now) - row.lowest)
 	if lose <= 0.0:
 		return 0
 	var out := WorldLedger.apply(repo, state, path, -lose,

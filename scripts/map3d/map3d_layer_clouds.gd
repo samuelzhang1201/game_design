@@ -255,6 +255,6 @@ func set_quality(cap_n: int, shadows: bool) -> void:
 
 ## A tier's sky (graphics_quality clouds, cloud_shadows), never more clouds
 ## than the deck's own `max_clouds`.
-func apply_quality(row: Dictionary) -> void:
-	set_quality(mini(max_clouds, int(Map3DQuality.num(row, "clouds"))),
-		Map3DQuality.num(row, "cloud_shadows") > 0.0)
+func apply_quality(row: GraphicsTier) -> void:
+	set_quality(mini(max_clouds, row.clouds),
+		row.cloud_shadows)

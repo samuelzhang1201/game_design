@@ -869,8 +869,8 @@ func test_town_cells_follow_the_map() -> void:
 		if MapManors.burg_of(r, c) == "" and c != cell:
 			other = c
 			break
-	r.manors[cell]["burg_code"] = ""
-	r.manors[other]["burg_code"] = town
+	r.manors[cell].burg_code = ""
+	r.manors[other].burg_code = town
 	r.map_id = r.map_id + "_other"
 	assert_eq(EnemyTargets.target_cell(r, s, "town", town), other, "not the old map's cell")
 

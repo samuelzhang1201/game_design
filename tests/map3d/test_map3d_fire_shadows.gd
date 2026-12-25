@@ -63,7 +63,8 @@ func test_the_layer_gives_shadows_to_open_fires_alone_and_none_when_off() -> voi
 	ctx.cam.distance = 100.0
 	var layer := Map3DLayerFires.new()
 	add_child_autofree(layer)
-	layer.bind(ctx, ctx.cam, Map3DQualityView.new(ctx.repo, {"fire_lights": "10", "fire_shadows": "4"}), null, null)
+	layer.bind(ctx, ctx.cam, Map3DQualityView.new(ctx.repo,
+		SuiteData.filled(GraphicsTier.new(), {"tier": "low", "fire_lights": 10, "fire_shadows": 4}) as GraphicsTier), null, null)
 	layer.set_process(false)
 	var town := Map3DLayerFires.Town.new()
 	for k in 3:

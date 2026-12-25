@@ -56,7 +56,7 @@ func _assert_told(card: FactCard.Army) -> void:
 	panel.show_card(card)
 	await wait_process_frames(1)
 	var placed: Array = []
-	for sec: Dictionary in data.fact_card_sections:
+	for sec in data.fact_card_sections:
 		if (sec["cards"] as Array).has("army"):
 			placed.append_array(sec["fields"])
 	var texts: Array = panel.fields().find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)

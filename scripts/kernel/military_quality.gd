@@ -26,11 +26,11 @@ static func from_counts(repo: DataRepository, commoner_fit: int, noble_fit: int,
 	var wage_milli := 0
 	var breakdown: Array = []
 	for identity: String in ["commoner", "noble"]:
-		var row: Dictionary = repo.noble_quality[identity]
-		var power := int(fit[identity]) * int(row["power_permille"])
-		var discipline := int(fit[identity]) * int(row["discipline_permille"])
-		var supply := int(living[identity]) * int(row["supply_permille"])
-		var wage := int(living[identity]) * int(row["wage_per_1000_per_month"])
+		var row := repo.noble_quality[identity]
+		var power := int(fit[identity]) * row.power_permille
+		var discipline := int(fit[identity]) * row.discipline_permille
+		var supply := int(living[identity]) * row.supply_permille
+		var wage := int(living[identity]) * row.wage_per_1000_per_month
 		power_milli += power
 		discipline_milli += discipline
 		supply_milli += supply

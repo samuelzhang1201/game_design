@@ -79,12 +79,12 @@ func fill_rows(stats: Array[FactCard.Stat], rates: Array[FactCard.Output]) -> vo
 	grid_node.columns = 1
 	# Rows sit tighter than the icon grid: more of the card above the fold.
 	grid_node.add_theme_constant_override("v_separation", 1)
-	var sections: Array = host.session.kernel.data.manor_card_sections
+	var sections := host.session.kernel.data.manor_card_sections
 	var placed := {}
 	var by_section: Array = []
-	for sec: Dictionary in sections:
+	for sec in sections:
 		var mine: Array[FactCard.Stat] = []
-		for want: String in sec["keys"]:
+		for want: String in sec.keys:
 			for st in stats:
 				if placed.has(st.code):
 					continue
@@ -96,32 +96,30 @@ func fill_rows(stats: Array[FactCard.Stat], rates: Array[FactCard.Output]) -> vo
 		if not placed.has(st.code):
 			(by_section[by_section.size() - 1] as Array[FactCard.Stat]).append(st)
 	for i in sections.size():
-		var sec: Dictionary = sections[i]
+		var sec := sections[i]
 		var mine: Array[FactCard.Stat] = by_section[i]
-		var show_rates: bool = sec["rates"] and not rates.is_empty()
+		var show_rates: bool = sec.rates and not rates.is_empty()
 		if show_rates:
 			# The goods rows carry what these rows would repeat:
 			# each good's tooltip names its worth and pool.
-			var dropped: Array = sec.get("drop_if_rates", [])
-			mine = mine.filter(func(st: FactCard.Stat) -> bool: return not dropped.has(st.code))
+			mine = mine.filter(func(st: FactCard.Stat) -> bool: return not sec.drop_if_rates.has(st.code))
 		if mine.is_empty() and not show_rates:
 			continue
 		var head := Label.new()
-		head.name = "Section_" + String(sec["section"])
-		head.text = Words.data_line(host.session.kernel.data, sec, "label")
+		head.name = "Section_" + sec.section
+		head.text = Words.text(host.session.kernel.data, host.session.kernel.state, sec.named())
 		head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		head.theme_type_variation = &"CardSection"
 		grid_node.add_child(head)
-		var per_month: bool = sec.get("per_month", false)
 		for st in mine:
-			grid_node.add_child(__row(st, per_month))
+			grid_node.add_child(__row(st, sec.per_month))
 		if show_rates:
 			var box := VBoxContainer.new()
 			box.name = "SectionRates"
 			box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			box.add_theme_constant_override("separation", 2)
 			grid_node.add_child(box)
-			fill_rates(rates, box, false, per_month)
+			fill_rates(rates, box, false, sec.per_month)
 
 
 ## One named fact: art, name, value right-aligned in tabular figures. Under a

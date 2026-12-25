@@ -6,8 +6,8 @@ static func supply_milli(repo: DataRepository, state: GameState, holder: String)
 	if state == null:
 		return 0
 	var counts := PrisonerSystem.held_counts(state, holder)
-	return counts.commoners * int(repo.noble_quality["commoner"]["supply_permille"]) \
-		+ counts.nobles * int(repo.noble_quality["noble"]["supply_permille"])
+	return counts.commoners * repo.noble_quality["commoner"].supply_permille \
+		+ counts.nobles * repo.noble_quality["noble"].supply_permille
 
 ## Guards stay fit in the personnel ledger but cannot contribute to combat.
 static func guard_count(repo: DataRepository, state: GameState, holder: String) -> int:

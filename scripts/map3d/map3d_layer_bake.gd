@@ -54,17 +54,17 @@ static func made(ctx: Map3DContext, scene_dir: String, qual: Map3DQualityView) -
 	return out
 
 
-static func step_set(row: Dictionary) -> String:
-	return "r%d_v%d" % [roundi(Map3DQuality.num(row, "road_step_mul") * 100.0),
-		roundi(Map3DQuality.num(row, "river_step_mul") * 100.0)]
+static func step_set(row: GraphicsTier) -> String:
+	return "r%d_v%d" % [roundi(row.road_step_mul * 100.0),
+		roundi(row.river_step_mul * 100.0)]
 
 
-static func key(repo: DataRepository, scene_dir: String, row: Dictionary) -> String:
+static func key(repo: DataRepository, scene_dir: String, row: GraphicsTier) -> String:
 	var parts: Array = [FORMAT, step_set(row)]
 	for k: String in KEYS:
 		parts.append(repo.bal(k))
 	parts.append(FileAccess.get_md5(scene_dir.path_join("rivers.json")))
-	var data_dir := String((repo.maps.get(repo.map_id, {}) as Dictionary).get("data_dir", ""))
+	var data_dir := repo.pack().data_dir
 	parts.append(FileAccess.get_md5(data_dir.path_join("geography/routes.csv")))
 	var built := ""
 	var man := scene_dir.path_join("manifest.json")
@@ -76,7 +76,7 @@ static func key(repo: DataRepository, scene_dir: String, row: Dictionary) -> Str
 	return var_to_str(parts).md5_text()
 
 
-static func file(scene_dir: String, layer: String, row: Dictionary) -> String:
+static func file(scene_dir: String, layer: String, row: GraphicsTier) -> String:
 	return scene_dir.path_join("layers/%s_%s.res" % [layer, step_set(row)])
 
 
@@ -88,7 +88,7 @@ static func _manifest(scene_dir: String) -> Dictionary:
 	return m if m is Dictionary else {}
 
 
-static func complete(scene_dir: String, row: Dictionary, bake_key: String) -> bool:
+static func complete(scene_dir: String, row: GraphicsTier, bake_key: String) -> bool:
 	if String(_manifest(scene_dir).get(step_set(row), "")) != bake_key:
 		return false
 	for layer: String in LAYERS:
@@ -97,7 +97,7 @@ static func complete(scene_dir: String, row: Dictionary, bake_key: String) -> bo
 	return true
 
 
-static func load_all(scene_dir: String, row: Dictionary) -> Meshes:
+static func load_all(scene_dir: String, row: GraphicsTier) -> Meshes:
 	var out := Meshes.new()
 	out.rivers = load(file(scene_dir, "rivers", row))
 	out.roads = load(file(scene_dir, "roads", row))
@@ -106,7 +106,7 @@ static func load_all(scene_dir: String, row: Dictionary) -> Meshes:
 	return out
 
 
-static func save(scene_dir: String, row: Dictionary, bake_key: String, meshes: Meshes) -> Error:
+static func save(scene_dir: String, row: GraphicsTier, bake_key: String, meshes: Meshes) -> Error:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(scene_dir.path_join("layers")))
 	var by_layer := meshes.by_layer()
 	for layer in by_layer:

@@ -291,7 +291,7 @@ func share_with(p_armies: Map3DUnitFires) -> void:
 ## beyond them; no more of either than the tier allows.
 func __seat_lights(lamps: float) -> void:
 	__lit.clear()
-	var most := int(Map3DQuality.num(qual.q(), "fire_lights"))
+	var most := qual.q().fire_lights
 	if lamps > 0.0 and most > 0:
 		var eye := cam.target
 		var far := func(p: Vector3) -> float: return Vector2(p.x, p.z).distance_squared_to(eye)
@@ -328,7 +328,7 @@ func __seat_lights(lamps: float) -> void:
 	for seat in __lit:
 		if seat.ground != "":
 			may[seat.ground] = seat.at
-	__shadows.choose(may, cam.target, cam.distance, int(Map3DQuality.num(qual.q(), "fire_shadows", 0.0)), ctx.repo.bal("map3d_fire_shadow_m"))
+	__shadows.choose(may, cam.target, cam.distance, qual.q().fire_shadows, ctx.repo.bal("map3d_fire_shadow_m"))
 	if ctx.terrain != null and "render_layers" in ctx.terrain and __lights.is_empty():
 		ctx.terrain.set("render_layers", GROUND_LAYERS)
 	while __lights.size() < __lit.size():

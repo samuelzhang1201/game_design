@@ -92,7 +92,7 @@ func test_wages_count_the_active_living_not_captives_released_or_assembling() ->
 func test_supply_rounds_only_after_identity_per_head_and_terrain_factors() -> void:
 	_move("release_common", "common", "fit", "released", 569)
 	_move("release_nobles", "noble", "fit", "released", 29)
-	repo.noble_quality["noble"]["supply_permille"] = "1500"
+	repo.noble_quality["noble"].supply_permille = 1500
 	repo.balance["army_supply_per_head_permille"] = 1500
 	assert_eq(ArmyStores.supply_use(repo, state.army_roster[code], state), 3, "(1000 + 1500) * 1500 * 1000 / 1e9 = 3.75, floor once")
 	repo.balance["army_supply_per_head_permille"] = 100

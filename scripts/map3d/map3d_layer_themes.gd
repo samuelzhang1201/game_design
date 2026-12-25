@@ -110,7 +110,7 @@ func lay_ahead() -> void:
 
 
 ## A graphics tier's ground up close (Map3DGroundGrain).
-func apply_quality(row: Dictionary) -> void:
+func apply_quality(row: GraphicsTier) -> void:
 	Map3DGroundGrain.set_quality(_tint_mat, look, row)
 
 

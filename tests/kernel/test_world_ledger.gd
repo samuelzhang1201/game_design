@@ -27,10 +27,10 @@ func test_slots_resolve_to_the_bound_kingdom() -> void:
 
 func test_the_most_specific_schema_row_wins() -> void:
 	var mine := WorldLedger.schema_for(data, "economy.kingdoms.player_realm.treasury")
-	assert_eq(String(mine["alias_to"]), "metrics.treasury", "the player's row aliases the metric")
+	assert_eq(mine.alias_to, "metrics.treasury", "the player's row aliases the metric")
 	var theirs := WorldLedger.schema_for(data, "economy.kingdoms.%s.treasury" % _other_kingdom())
-	assert_eq(String(theirs["alias_to"]), "", "a foreign treasury is its own field")
-	assert_true(WorldLedger.schema_for(data, "no.such.path.here").is_empty())
+	assert_eq(theirs.alias_to, "", "a foreign treasury is its own field")
+	assert_null(WorldLedger.schema_for(data, "no.such.path.here"))
 
 func test_reads_fall_through_from_override_to_pack() -> void:
 	var men := data.kingdoms[_player()].men
