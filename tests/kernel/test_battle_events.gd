@@ -201,6 +201,19 @@ func test_local_decision_revalidates_before_consuming_day_token() -> void:
 	assert_true(event.token in f.state.day_resolution.consumed_tokens)
 	assert_eq(engine.resolve_decision(f.state, event.token, "contract").status, "duplicate")
 
+## Who meets the foe on the day of contact came with the rest: only a later one is a reinforcement.
+func test_nobody_reinforces_on_the_day_of_contact() -> void:
+	var f := _fixture()
+	SuiteData.open_country(f.repo)
+	_only(f, "ev_33")
+	f.battle.start_day = f.state.absolute_day()
+	var others: Array = f.state.regiments.keys().filter(func(code: String) -> bool:
+		return code != f.code and ArmySystem.fit_count(f.repo, f.state, code) > 0)
+	assert_true(BattleContacts.join(f.repo, f.state, 430, others[0], "att"))
+	assert_eq(BattleEvents.offer(f.repo, f.state, 430).status, "none")
+	assert_eq(f.battle.happenings.event_reinforcements, [])
+
+
 ## The unit that joined, kept in reserve, holds: it strikes nobody and still defends itself. An order
 ## to attack commits it.
 func test_a_joiner_kept_in_reserve_holds_until_it_is_committed() -> void:
@@ -213,6 +226,7 @@ func test_a_joiner_kept_in_reserve_holds_until_it_is_committed() -> void:
 			other = code
 			break
 	assert_ne(other, "")
+	f.battle.start_day = f.state.absolute_day() - 1
 	assert_true(BattleContacts.join(f.repo, f.state, 430, other, "att"))
 	assert_eq(f.battle.happenings.reinforcement_evidence[0].unit, other)
 	var event: Dictionary = BattleEvents.offer(f.repo, f.state, 430).decision

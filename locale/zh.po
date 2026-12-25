@@ -18627,6 +18627,18 @@ msgstr "{choice} — {gold} 金"
 msgid "ui.battle.contact_at"
 msgstr "{place}的接触"
 
+msgid "ui.battle.contact_ours"
+msgstr "我军（{items}）"
+
+msgid "ui.battle.contact_theirs"
+msgstr "已知敌军（{items}）"
+
+msgid "ui.battle.contact_they_attack"
+msgstr "{items}的军队向我军进攻。开战之前，请先察看战场。"
+
+msgid "ui.battle.contact_we_attack"
+msgstr "我军向{items}的军队进攻。开战之前，请先察看战场。"
+
 msgid "ui.battle.cooldown"
 msgid_plural "ui.battle.cooldown"
 msgstr[0] "{n} 天后可再次使用。"
@@ -18667,6 +18679,9 @@ msgstr "{order}：{status_lower}。{why}"
 msgid "ui.battle.parley.called"
 msgstr "{house}家族的{name}策马驰入两军之间，叫阵求战。"
 
+msgid "ui.battle.parley.champion"
+msgstr "{name}：{odds}"
+
 msgid "ui.battle.parley.duel_won"
 msgstr "{character}单挑击败了{character_to}。"
 
@@ -18679,6 +18694,10 @@ msgstr "正统性 {delta_signed} — {reason}"
 msgid "ui.battle.parley.effect_morale"
 msgstr "{regiment}：士气 {delta_signed} — {reason}"
 
+msgid "ui.battle.parley.effect_morale_many"
+msgid_plural "ui.battle.parley.effect_morale_many"
+msgstr[0] "{n} 个军团：士气 {delta_signed} — {reason}"
+
 msgid "ui.battle.parley.effect_opinion"
 msgstr "{character}：好感 {delta_signed} — {reason}"
 
@@ -18686,7 +18705,7 @@ msgid "ui.battle.parley.effect_prestige"
 msgstr "{character}：威望 {delta_signed} — {reason}"
 
 msgid "ui.battle.parley.man"
-msgstr "{house}家族，军事 {martial}，胆识 {boldness}。{odds}。最坏结局：{worst_lower}"
+msgstr "{name}，{house}家族：军事 {martial}，胆识 {boldness}。最坏结局：{worst_lower}"
 
 msgid "ui.battle.parley.no_duel"
 msgstr "无人出阵；两军向前推进。"
@@ -18696,9 +18715,6 @@ msgstr "挥军前进"
 
 msgid "ui.battle.parley.refuse"
 msgstr "拒绝挑战"
-
-msgid "ui.battle.parley.send"
-msgstr "派{name}出阵"
 
 msgid "ui.battle.parley.title"
 msgstr "两军对阵于{place}"
@@ -18734,7 +18750,7 @@ msgid "ui.battle.tactics.strong"
 msgstr "克制：{items}"
 
 msgid "ui.battle.tactics.title"
-msgstr "{place}之战：各部队怎么打"
+msgstr "{place}：选定战术"
 
 msgid "ui.battle.tactics.weak"
 msgstr "怕：{items}"

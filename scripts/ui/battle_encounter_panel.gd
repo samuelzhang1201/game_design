@@ -40,16 +40,24 @@ func open(repo: DataRepository, state: GameState, decision: DecisionView) -> voi
 		return
 	var own: Array[String] = []
 	var enemy: Array[String] = []
+	var own_realms: Array[String] = []
+	var enemy_realms: Array[String] = []
 	for side: String in BattleSystem.SIDES:
 		for code: String in battle.side(side).units:
 			var brief: Dictionary = Words.worded(repo, state, WarFolio.brief(repo, state, code))
 			var rows: Array = brief.get("rows", [])
 			var strength := Words.text(repo, state, rows[0]["text"]) if not rows.is_empty() else Words.say(repo, state, "ui.battle.strength_unknown")
 			var line := "%s — %s" % [String(brief.get("title", Words.say(repo, state, "ui.battle.troops"))), strength]
-			if state.regiments.has(code):
-				own.append(line)
-			else:
-				enemy.append(line)
+			var ours := state.regiments.has(code)
+			(own if ours else enemy).append(line)
+			var realm := MarketSystem.label_of(repo, ArmySystem.realm_of(repo, code, state))
+			var realms := own_realms if ours else enemy_realms
+			if not realm in realms:
+				realms.append(realm)
+	%OwnHeading.text = Words.say(repo, state, "ui.battle.contact_ours", {"items": own_realms})
+	%EnemyHeading.text = Words.say(repo, state, "ui.battle.contact_theirs", {"items": enemy_realms})
+	%Notice.text = Words.say(repo, state, "ui.battle.contact_we_attack" if state.regiments.has(battle.att.units[0]) \
+		else "ui.battle.contact_they_attack", {"items": enemy_realms})
 	%OwnForces.text = "\n".join(own)
 	%EnemyForces.text = "\n".join(enemy)
 	var field := BattlePresentation.snapshot(repo, state, repo.resolve_realm("player_realm")).field_of(battle.id)

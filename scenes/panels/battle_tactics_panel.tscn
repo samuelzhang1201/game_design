@@ -51,7 +51,7 @@ script = ExtResource("2_script")
 [node name="Window" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 editor_description = "GameRoot stands this at the left edge of the active map (fit_to)."
-custom_minimum_size = Vector2(350, 0)
+custom_minimum_size = Vector2(390, 0)
 layout_mode = 0
 offset_left = 16.0
 offset_top = 100.0
@@ -61,7 +61,7 @@ theme_override_styles/panel = SubResource("StyleBox_window")
 
 [node name="Body" type="VBoxContainer" parent="Window"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="Window/Body"]
 unique_name_in_owner = true
@@ -77,7 +77,7 @@ theme_override_constants/separation = 10
 [node name="Portrait" type="TextureRect" parent="Window/Body/Hint"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(48, 60)
+custom_minimum_size = Vector2(40, 50)
 expand_mode = 1
 stretch_mode = 5
 
@@ -115,7 +115,7 @@ horizontal_scroll_mode = 0
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="Name" type="Label" parent="Window/Body"]
 unique_name_in_owner = true
