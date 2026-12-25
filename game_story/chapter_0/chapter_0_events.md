@@ -464,7 +464,7 @@ The endings close the act and not the chain. The next council sits in month 13, 
 **Choices:** ① Send him home (`tomas_sent_home`; he leaves the court, Tomas −8, legitimacy +3). ② Keep him at court (`tomas_kept_near`; his influence −15, Tomas +4, legitimacy +1). ③ Set him to mend the valley's bridges (`tomas_put_to_work`; 800 gold, Tomas +14, contentment +2, legitimacy −1). Whatever the answer, the faction is over and the first arc is settled (`arc1_marginalized`).
 
 ### C0-37S · The Duke Alone — `chapter · template`
-**Trigger:** the first council from month 27 to month 35 at which Tomas's faction stands in name only: nobody is in it but himself, or it has fallen back to grumbling (`c0_br_alone`), the king having struck first (`struck_first`). **Scene:** Since your men sat down to breakfast in their halls, Lady Corina and Lord Edgar have come to court every week, so that they may be seen here. They sit at the two ends of one bench. When your brother comes in, each of them finds something to look at. He wishes them good morning, by name, as he always has, and nobody takes the chair next to his. This evening your brother asks you for an hour. He has brought no paper, and nobody with him. He would like to know what you mean to do with him, he says, because he finds that there is no longer anybody else he can ask.
+**Trigger:** the first council from month 27 to month 35 at which Tomas's faction stands in name only: nobody is in it but himself, or it has fallen back to grumbling (`c0_br_alone`), the king having struck first (`struck_first`), and Lady Corina not Chancellor. **Scene:** Since your men sat down to breakfast in their halls, Lady Corina and Lord Edgar have come to court every week, so that they may be seen here. They sit at the two ends of one bench. When your brother comes in, each of them finds something to look at. He wishes them good morning, by name, as he always has, and nobody takes the chair next to his. This evening your brother asks you for an hour. He has brought no paper, and nobody with him. He would like to know what you mean to do with him, he says, because he finds that there is no longer anybody else he can ask.
 **Choices:** as C0-37.
 
 ### C0-38F · The Valley's Answer — `chapter · template`
@@ -644,7 +644,7 @@ The endings close the act and not the chain. The next council sits in month 13, 
 | | `flag=c0_end_iron` | C0-20I |
 | | `flag=c0_betrothal` | C0-20WN |
 | | `always` | C0-20W |
-| `c0_br_knife` (C0-20) | `flag=c0_knife_hunt` **and** `seat_filled=chancellor` | C0-20K, in the same council |
+| `c0_br_knife` (C0-20) | `flag=c0_knife_hunt` **and** `holds=chancellor:char_chancellor` | C0-20K, in the same council |
 | | `flag=c0_knife_hunt` | C0-20KC, in the same council |
 | | `flag=foray_silver_seen` | C0-21S, the next month |
 | | `always` | C0-21, the next month |
@@ -668,7 +668,8 @@ The endings close the act and not the chain. The next council sits in month 13, 
 | `c0_br_brothers` (Tomas's faction, asked again each month until a scene opens) | `opinion>=char_duke_tomas:20` **and** `promises_kept=char_duke_tomas` **and** `flag=c0_attempt` **and not** `flag=knife_answered`, `flag=nora_defected` | C0-36K, in the same council |
 | | `opinion>=char_duke_tomas:20` **and** `promises_kept=char_duke_tomas` **and not** `flag=nora_defected` | C0-36, in the same council |
 | | `always` | nothing |
-| `c0_br_alone` (Tomas's faction, asked again each month until a scene opens) | `faction_spent=half_brother` **and** `flag=struck_first` **and not** `flag=nora_defected` | C0-37S, in the same council |
+| `c0_br_alone` (Tomas's faction, asked again each month until a scene opens) | `faction_spent=half_brother` **and** `flag=struck_first` **and not** `flag=nora_defected`, `holds=chancellor:char_lady_corina` | C0-37S, in the same council |
+| | `faction_spent=half_brother` **and** `flag=struck_first` **and not** `flag=nora_defected` | C0-37, in the same council |
 | | `faction_spent=half_brother` **and** `flag=petition_granted`, `petition_split` or `petition_refused` **and not** `flag=nora_defected` | C0-37, in the same council |
 | | `always` | nothing |
 | `c0_br_valley` (the hungry crowd's story, once, when it has ended) | `arc=hungry_crowd:fed` **and** `flag=c0_cassian_held` | C0-38FH, in the same council |

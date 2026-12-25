@@ -99,6 +99,10 @@ static func _clause(c: String, state: GameState, data: DataRepository, figures: 
 		return String(parts[1]) in state.characters[who].traits
 	if c.begins_with("seat_filled="):
 		return state.council.has(c.substr(12))
+	if c.begins_with("holds="):
+		# holds=<seat>:<character id>: that very person sits there, for a scene that
+		# means the person and not whoever has the seat
+		return state.council.get(c.substr(6).get_slice(":", 0), "") == c.get_slice(":", 1)
 	if c.begins_with("opinion>="):
 		# opinion>=<seat or character id>:<n> — what that person thinks of the
 		# king; false for an empty seat

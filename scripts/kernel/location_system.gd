@@ -33,7 +33,8 @@ static func reachable(data: DataRepository, state: GameState) -> Array:
 
 ## Character ids present at a location — only those alive in the roster, so
 ## content can list ids that a given campaign no longer has, and only those who
-## have not left the court.
+## have not left the court. The council chamber holds whoever has a seat, listed there or not
+## (CouncilSeats).
 static func occupants(data: DataRepository, state: GameState, code: String) -> Array:
 	var out: Array = []
 	var place := location(data, code)
@@ -42,4 +43,8 @@ static func occupants(data: DataRepository, state: GameState, code: String) -> A
 	for id: String in place.occupants:
 		if state.characters.has(id) and not Character.LEFT_COURT in (state.characters[id] as Character).flags:
 			out.append(id)
+	if code == DEFAULT_LOCATION:
+		for id: String in state.council.values():
+			if not id in out:
+				out.append(id)
 	return out

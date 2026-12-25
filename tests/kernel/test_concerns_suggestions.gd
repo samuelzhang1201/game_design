@@ -112,8 +112,9 @@ func test_an_empty_seats_concern_is_spoken_by_another() -> void:
 	s.council.erase("chancellor")
 	s.metrics["unrest"] = 37.0
 	var concerns := ConcernScanner.scan(s, data)
-	assert_eq(__metrics(concerns), ["unrest"])
-	assert_eq(String(concerns[0]["seat"]), "marshal")
+	assert_eq(__metrics(concerns), ["unrest", "empty_seats"])
+	for concern: Dictionary in concerns:
+		assert_eq(String(concern["seat"]), "marshal")
 	for sug: Dictionary in gen.generate(s, concerns):
 		assert_true(s.council.has(String(sug["seat"])), "%s is spoken by someone at the table" % sug["pitch_key"])
 
@@ -176,6 +177,8 @@ func test_every_concern_and_order_has_its_words() -> void:
 	var pitches: Array = gen._standing_menu(s)
 	for metric: String in ["grain", "treasury", "unrest", "peasant_contentment", "church_opinion", "army_quality", "legitimacy"]:
 		pitches += gen._candidates_for({"metric": metric, "value": 1000.0, "line": 5000.0}, s)
+	s.council.erase("chancellor")
+	pitches += gen._candidates_for({"metric": ConcernScanner.EMPTY_SEATS}, s)
 	for sug: Dictionary in pitches:
 		for kind: String in ["pitch_", "reply_"]:
 			assert_true(words.has(kind + String(sug["pitch_key"])), kind + String(sug["pitch_key"]))
@@ -190,6 +193,9 @@ func test_every_proposal_costs_what_it_says() -> void:
 	var pitches: Array = gen._standing_menu(s)
 	for metric: String in ["grain", "treasury", "unrest", "peasant_contentment", "church_opinion", "army_quality", "legitimacy"]:
 		pitches += gen._candidates_for({"metric": metric, "value": 1000.0, "line": 5000.0}, s)
+	s.council.erase("chancellor")   # and those who can be asked to an empty seat, from month 14
+	s.tick = 14
+	pitches += gen._candidates_for({"metric": ConcernScanner.EMPTY_SEATS}, s)
 	var bought := false
 	for sug: Dictionary in pitches:
 		var request: ActionRequest = sug["request"]

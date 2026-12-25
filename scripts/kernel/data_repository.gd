@@ -342,6 +342,8 @@ var concerns: Array[ConcernRule] = []
 ## The rows of data/story/arc_beats.csv: the branch an ended story brings before the
 ## council, and the first month it may come (ChapterArcs).
 var arc_beats: Array[ArcBeat] = []
+## Who can be asked to which empty seat (CouncilSeats), in the order they are put forward.
+var candidates: Array[SeatCandidate] = []
 ## The factions (FactionSystem), by faction_id, and the stages one can stand at, by stage_code,
 ## the first first.
 var factions: Dictionary[String, FactionRule] = {}

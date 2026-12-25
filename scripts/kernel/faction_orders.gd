@@ -94,7 +94,7 @@ static func concede(repo: DataRepository, state: GameState, params: Dictionary) 
 		if moved.has(who):
 			out.append(Change.OfCommitment.new(who, int(moved[who]), why))
 		if who != __leader(repo, faction) and (all or moderate):
-			out.append(__opinion(state, who, int(repo.bal("faction_concede_all_opinion" if all else "faction_concede_part_opinion")),
+			out.append(OpinionDrift.move(state, who, int(repo.bal("faction_concede_all_opinion" if all else "faction_concede_part_opinion")),
 				Msg.make("opinion.reason.faction_conceded" if all else "opinion.reason.faction_conceded_half")))
 	return out
 
@@ -147,8 +147,8 @@ static func buy(repo: DataRepository, state: GameState, params: Dictionary, gold
 	RelationshipGraph.adjust(state, leader, who, tie, why, state.tick)
 	return [EventEffects.Deed.new("departure", "", who,
 			Msg.make("outcome.faction.bought", {"character": who, "faction": __label(repo, faction)})),
-		__opinion(state, who, int(repo.bal("faction_split_opinion")), Msg.make("opinion.reason.bought")),
-		__opinion(state, leader, int(repo.bal("faction_split_leader_opinion")), Msg.make("opinion.reason.friend_bought", {"character": who})),
+		OpinionDrift.move(state, who, int(repo.bal("faction_split_opinion")), Msg.make("opinion.reason.bought")),
+		OpinionDrift.move(state, leader, int(repo.bal("faction_split_leader_opinion")), Msg.make("opinion.reason.friend_bought", {"character": who})),
 		Change.OfRelationship.new(leader, who, tie, why, true)]
 
 
@@ -235,10 +235,3 @@ static func __leader(repo: DataRepository, faction: String) -> String:
 
 static func __label(repo: DataRepository, faction: String) -> Variant:
 	return repo.factions[faction].named()
-
-
-static func __opinion(state: GameState, who: String, delta: int, reason: Dictionary) -> Change.OfOpinion:
-	(state.characters[who] as Character).change_opinion(delta, reason, state.tick)
-	var change := Change.OfOpinion.new(who, delta, reason)
-	change.kind = "opinion"
-	return change

@@ -41,6 +41,14 @@ static func distance(one: Dictionary, other: Dictionary) -> float:
 	return sqrt(sum)
 
 
+## Moves what `who` thinks of the king by an order's own effect; the ledger line.
+static func move(state: GameState, who: String, delta: int, reason: Dictionary) -> Change.OfOpinion:
+	(state.characters[who] as Character).change_opinion(delta, reason, state.tick)
+	var change := Change.OfOpinion.new(who, delta, reason)
+	change.kind = "opinion"
+	return change
+
+
 ## How strongly one councillor feels a signature, -1..1: its alignment with
 ## his ideology, x his policy_sensitivity, x (1 - his pragmatism). apply scales
 ## it by opinion_drift_scale; DefeatSystem scales a lost town's blow by it.

@@ -62,6 +62,9 @@ static func action_catalog(state: GameState, data: DataRepository) -> String:
 			var span := "%d..%d" % [d.lowest, d.highest] if d.is_range() else "|".join(PackedStringArray(d.options))
 			catalog += "  %s: %s, %s, now %s\n" % [law, d.label, span,
 				LawSystem.decreed(data, state, law)]
+	for seat: String in CouncilSeats.to_fill(data, state):
+		catalog += "Candidates for %s, seat %s: %s\n" % [CouncilSeats.RECRUIT, seat, ", ".join(PackedStringArray(
+			CouncilSeats.open_rows(data, state, seat).map(func(row: SeatCandidate) -> String: return row.candidate)))]
 	return catalog
 
 ## The model's language (I18N.md §6): its narrative and reasons
