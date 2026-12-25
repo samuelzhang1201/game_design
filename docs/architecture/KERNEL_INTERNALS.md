@@ -137,8 +137,8 @@ each column is in, and answers what its readers would work out from it (`Burg.wo
   `get`, and the code itself from `repo.burg_label`, `province_label` and `realm_label`.
 - A column no code asks for is a note to whoever writes the table; it is not kept.
 - A row whose text the translation table mirrors extends `WordedRow`. It gets its line's key
-  from `DataRepository.key_words`, by properties named as the manifest's key columns, and
-  hands a cell on as a message (`ActionRule.named`).
+  from `DataRepository.key_words`, by properties named as the key columns of the table's
+  `MirroredTable` (a row of the manifest), and hands a cell on as a message (`ActionRule.named`).
 
 A test that changes a row changes its own: `SuiteData.repo()` copies the objects too.
 
