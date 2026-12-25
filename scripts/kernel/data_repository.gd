@@ -258,10 +258,6 @@ var war_folio_sections: Array = []
 ## rate first — the rates WORKSHOP_RATE accepts and how each is said
 ## (WorkshopSystem).
 var workshop_rates: Array = []
-## data/economy/building_inputs.csv: building code -> [{good, units}] in file order,
-## what one standing building eats a month (IndustrySystem). A building with no rows
-## eats nothing.
-var building_inputs: Dictionary = {}
 ## data/intel/courier_kinds.csv: kind -> {speed_permille, fee_gold, offered}.
 var courier_kinds: Dictionary = {}
 ## data/realm/laws.csv by law_code, in file order: the order the pages and the couriers go by.
@@ -270,12 +266,10 @@ var laws: Dictionary[String, LawRule] = {}
 var law_effects: Array[LawEffect] = []
 ## The rows a unit pays, by law and value (LawEffects.unit_rows).
 var law_unit_cache: LawEffects.UnitRows = null
-## data/realm/development_axes.csv: rows
-## as read (axis, tier, min_score, hysteresis, label).
-var development_axes: Array = []
-## data/realm/development_tier_effects.csv: rows as read (axis, tier, channel,
-## target, amount, timing, reason); `amount` as `LawEffects.amount_of`.
-var development_tier_effects: Array = []
+## data/realm/development_axes.csv in file order, the tiers of an axis from 0 up.
+var development_axes: Array[DevelopmentTier] = []
+## data/realm/development_tier_effects.csv in file order, the order the month's ledger names them.
+var development_tier_effects: Array[TierEffect] = []
 ## data/realm/honour_bound_options.csv: law_code -> [values] a realm at the
 ## `honour_bound` flag may not decree.
 var honour_bound_options: Dictionary = {}
@@ -322,25 +316,18 @@ var weather_kinds: Dictionary = {}
 var weather_odds: Dictionary = {}
 ## data/world/landmark_names.csv: kind ("high"|"low") -> patterns in file order.
 var landmark_names: Dictionary = {}
-## data/economy/manor_buildings.csv: building_code -> {label, tier, land, prereq, cost_gold, civil_cost,
-## build_days, tax_bonus, output_bonus, defence_bonus, church_bonus,
-## *_per_tick, produce_good, produce_units} — what a manor can raise, what
-## the work takes in civil goods, how long it takes and what it does once it
-## stands.
-var manor_buildings: Dictionary = {}
+## data/economy/manor_buildings.csv by building_code, with what each eats (building_inputs.csv).
+var manor_buildings: Dictionary[String, BuildingRule] = {}
 ## data/economy/goods_economy.csv: good_code -> {pool, price_gold, growth_permille};
 ## goods_economy_defaults.csv: tag -> the same, for a
 ## good the table does not name.
 var goods_economy: Dictionary = {}
 var goods_economy_defaults: Dictionary = {}
-## data/economy/manor_focus.csv: focus_code -> {label, good_code, biomes, coast,
-## yield_per_1000, switch_cost_gold, transition_ticks} — the
-## chief goods a manor may work at, in file order.
-var manor_focus: Dictionary = {}
-## data/economy/manor_estates.csv rows, in file order then ascending by min_people:
-## the estate a manor is by its industry (focus_code) and its people 
-## — the manor card's size; its painting is GameArt's.
-var manor_estates: Array[Dictionary] = []
+## data/economy/manor_focus.csv by focus_code, in file order: a tie between two goods goes by it.
+var manor_focus: Dictionary[String, FocusRule] = {}
+## data/economy/manor_estates.csv in file order; MapObjects.estate_rows picks an industry's.
+var manor_estates: Array[ManorEstate] = []
+var estate_rows_cache: Dictionary = {}   ## focus code -> its estates, by people
 ## data/screens/ui/goods_palette.csv: a good's first tag -> the colour its province wears
 ## in the ECONOMY view.
 var goods_palette: Dictionary = {}
@@ -971,6 +958,5 @@ static func forget_derived() -> void:
 	ArmySplit.forget()
 	WarSheets.forget()
 	WarEconomy.forget()
-	MapObjects.forget()
 	EnemyTargets.forget()
 	Forage.forget()

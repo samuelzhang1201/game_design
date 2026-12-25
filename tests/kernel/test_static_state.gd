@@ -29,7 +29,6 @@ const DATA := [
 	"kernel/map_economy.gd:_output_cache", "kernel/map_economy.gd:_burg_cell_cache",
 	"kernel/map_economy.gd:_manor_cache", "kernel/map_economy.gd:_land_grid_cache",
 	"kernel/map_manors.gd:_cache",
-	"kernel/map_objects.gd:_estate_rows_cache",
 	"kernel/march_path.gd:_cached",
 	"kernel/market_system.gd:_goods_by_market", "kernel/market_system.gd:_goods_key",
 	"kernel/road_graph.gd:_cached", "kernel/road_graph.gd:_cached_map",

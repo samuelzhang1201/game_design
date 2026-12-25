@@ -337,7 +337,7 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 	var begun := MapCards.manor_card(real, state, own)
 	assert_eq(begun.slots.size(), 1)
 	assert_true(begun.slot("mill").is_work())
-	assert_eq(begun.slot("mill").days_left, int(float(real.manor_buildings["mill"]["build_days"])))
+	assert_eq(begun.slot("mill").days_left, real.manor_buildings["mill"].build_days)
 	assert_eq(begun.slot("mill").pull_down.request.action_code, "MANOR_DEMOLISH")
 	assert_true(begun.slot("mill").pull_down.allowed())
 	var begun_fields := _fields(state, begun)
@@ -396,7 +396,7 @@ func test_the_manor_card_prices_a_build_in_civil_goods_and_offers_to_hurry_it() 
 		if a.request.action_code == "MANOR_BUILD" and String(a.request.params["building"]) == "mill":
 			build = a
 	assert_not_null(build, "a mill is offered")
-	assert_string_contains(Words.text(real, state, build.label), "%d civil" % int(float(real.manor_buildings["mill"]["civil_cost"])),
+	assert_string_contains(Words.text(real, state, build.label), "%d civil" % real.manor_buildings["mill"].civil_cost,
 		"the BUILD button prices the work in civil goods")
 	assert_does_not_have(card.actions.map(func(a: OrderOffer) -> String: return a.request.action_code),
 		"MANOR_RUSH", "nothing to hurry before a work is begun")

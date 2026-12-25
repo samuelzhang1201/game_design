@@ -235,20 +235,23 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 			["tag", "pool", "price_gold", "growth_permille"],
 			func(r): repo.goods_economy_defaults[String(r["tag"])] = r):
 		return false
-	if not repo.load_if_present(DataCsv.table_path("res://data", "manor_buildings"),
-			["building_code", "label", "cost_gold", "civil_cost", "build_days", "tax_bonus", "output_bonus",
-			"defence_bonus", "church_bonus", "gold_per_tick", "grain_per_tick",
-			"contentment_per_tick", "unrest_per_tick", "produce_good", "produce_units"],
-			func(r): repo.manor_buildings[String(r["building_code"])] = r):
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "manor_buildings"), func(line: CsvLine) -> void:
+			var building := BuildingRule.of(line)
+			repo.manor_buildings[building.building_code] = building):
 		return false
-	if not repo.load_if_present(DataCsv.table_path("res://data", "manor_focus"),
-			["focus_code", "label", "good_code", "biomes", "coast", "yield_per_1000",
-			"switch_cost_gold", "transition_ticks"],
-			func(r): repo.manor_focus[String(r["focus_code"])] = r):
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "building_inputs"), func(line: CsvLine) -> void:
+			var eater: BuildingRule = repo.manor_buildings.get(line.text("building_code"))
+			if eater == null:
+				line.wrong("building_code", "no manor raises a \"%s\"" % line.text("building_code"))
+			else:
+				eater.eat(line)):
 		return false
-	if not repo.load_if_present(DataCsv.table_path("res://data", "manor_estates"),
-			["focus_code", "tier", "min_people"],
-			func(r): repo.manor_estates.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "manor_focus"), func(line: CsvLine) -> void:
+			var focus := FocusRule.of(line)
+			repo.manor_focus[focus.focus_code] = focus):
+		return false
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "manor_estates"), func(line: CsvLine) -> void:
+			repo.manor_estates.append(ManorEstate.of(line))):
 		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_settlements"),
 			["group", "dot_px", "ring_px", "line_px", "color", "max_view_m"],
@@ -369,11 +372,11 @@ static func laws_and_ledger(repo: DataRepository, dir: String) -> bool:
 	if not DataCsv.read_lines(DataCsv.table_path(dir, "law_effects"), func(line: CsvLine) -> void:
 			repo.law_effects.append(LawEffect.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "development_axes"), ["axis", "tier", "min_score", "hysteresis",
-			"label"], func(r): repo.development_axes.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "development_axes"), func(line: CsvLine) -> void:
+			repo.development_axes.append(DevelopmentTier.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "development_tier_effects"), ["axis", "tier", "channel", "target",
-			"amount", "timing", "reason"], func(r): repo.development_tier_effects.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "development_tier_effects"), func(line: CsvLine) -> void:
+			repo.development_tier_effects.append(TierEffect.of(line))):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "honour_bound_options"), ["law_code", "value", "notes"],
 			func(r): repo.honour_bound_options[String(r["law_code"])] = repo.honour_bound_options.get(String(r["law_code"]), []) + [String(r["value"])]):
@@ -685,13 +688,6 @@ static func army_and_world(repo: DataRepository, dir: String) -> bool:
 		return false
 	repo.workshop_rates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a["rate_permille"]) < int(b["rate_permille"]))
-	if not repo.load_if_present(DataCsv.table_path(dir, "building_inputs"), ["building_code", "good_code", "units"],
-			func(r):
-				var code := String(r["building_code"])
-				if not repo.building_inputs.has(code):
-					repo.building_inputs[code] = []
-				(repo.building_inputs[code] as Array).append({"good": String(r["good_code"]), "units": int(r["units"])})):
-		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "landmark_names"), ["kind", "pattern"],
 			func(r):
 				var k := String(r["kind"])

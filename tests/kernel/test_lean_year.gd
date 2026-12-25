@@ -12,7 +12,8 @@ func before_each() -> void:
 
 
 func _good_of(s: GameState, cell: int) -> String:
-	return String((repo.manor_focus.get(ManorFocus.focus_of(repo, s, cell), {}) as Dictionary).get("good_code", ""))
+	var focus: FocusRule = repo.manor_focus.get(ManorFocus.focus_of(repo, s, cell))
+	return focus.good_code if focus != null else ""
 
 
 ## A crown-realm manor whose chief good is `good`, or -1.

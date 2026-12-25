@@ -224,9 +224,19 @@ static func __own_row(row: Object) -> Object:
 		var held: Variant = row.get(field)
 		if held is Object:
 			held = __own_row(held)
+		elif __holds_objects(held):
+			held = __own_rows(held)
 		elif held is Dictionary or held is Array:
 			held = held.duplicate(true)
 		out.set(field, held)
+	return out
+
+
+## A table or a list of rows with rows of its own.
+static func __own_rows(rows: Variant) -> Variant:
+	var out: Variant = rows.duplicate()
+	for key: Variant in (out if out is Dictionary else range(out.size())):
+		out[key] = __own_row(out[key])
 	return out
 
 
@@ -258,10 +268,7 @@ static func _copy(src: DataRepository, out := DataRepository.new()) -> DataRepos
 		if name == "provinces_by_id":
 			continue   # the copy finds its own provinces again
 		if __holds_objects(v):
-			var table: Variant = v.duplicate()
-			for key: Variant in (table if table is Dictionary else range(table.size())):
-				table[key] = __own_row(table[key])
-			out.set(name, table)
+			out.set(name, __own_rows(v))
 		elif v is Dictionary or v is Array:
 			out.set(name, v.duplicate(true))
 		else:

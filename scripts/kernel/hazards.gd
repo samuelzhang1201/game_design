@@ -243,8 +243,8 @@ static func lay_over_goods(repo: DataRepository, state: GameState, kind: String)
 	provinces.sort()
 	for province: String in provinces:
 		for cell: int in MapManors.manors_of_province(repo, province, state):
-			var focus: Dictionary = repo.manor_focus.get(ManorFocus.focus_of(repo, state, cell), {})
-			if String(focus.get("good_code", "")) in goods and not cells.has(cell):
+			var focus: FocusRule = repo.manor_focus.get(ManorFocus.focus_of(repo, state, cell))
+			if focus != null and focus.good_code in goods and not cells.has(cell):
 				cells.append(cell)
 	if cells.is_empty():
 		return ""

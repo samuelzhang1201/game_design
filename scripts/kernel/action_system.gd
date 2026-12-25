@@ -544,13 +544,13 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 		"MANOR_BUILD":
 			var cell := ActionValidators.manor_of(data, req)
 			var building := String(req.params["building"])
-			var row_b: Dictionary = data.manor_buildings[building]
+			var rises := data.manor_buildings[building]
 			var label := MapManors.label_of(data, cell)
-			_apply(state, effects, "lord_civil", -float(int(float(row_b.get("civil_cost", 0)))),
+			_apply(state, effects, "lord_civil", -float(rises.civil_cost),
 				Msg.make("outcome.manor.build_paid", {"building": building, "manor": cell}))
 			ManorBuildings.start_work(data, state, cell, building, Msg.make("manor.reason.begun"))
 			effects.append(Effect.Note.new("manor", Msg.make("outcome.manor.build_begun", {"building": building, "manor": cell,
-					"days": int(float(row_b.get("build_days", 0)))})))
+					"days": rises.build_days})))
 		"MANOR_RUSH":
 			var cell := ActionValidators.manor_of(data, req)
 			var building := String(req.params["building"])
@@ -563,7 +563,6 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 		"MANOR_DEMOLISH":
 			var cell := ActionValidators.manor_of(data, req)
 			var building := String(req.params["building"])
-			var row_d: Dictionary = data.manor_buildings[building]
 			var label := MapManors.label_of(data, cell)
 			var stood := ManorBuildings.has_building(state, cell, building)
 			var refund := ManorBuildings.demolish(data, state, cell, building,
@@ -576,11 +575,11 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 		"MANOR_FOCUS":
 			var cell := ActionValidators.manor_of(data, req)
 			var focus := String(req.params["focus"])
-			var row_f: Dictionary = data.manor_focus[focus]
-			_apply(state, effects, "lord_gold", -float(row_f["switch_cost_gold"]),
+			var works := data.manor_focus[focus]
+			_apply(state, effects, "lord_gold", -float(works.switch_cost_gold),
 				Msg.make("outcome.manor.focus_paid", {"manor": cell, "focus": focus}))
 			ManorFocus.set_focus(data, state, cell, focus, Msg.make("manor.reason.focus_turned", {"focus_from": ManorFocus.focus_of(data, state, cell), "focus": focus}))
-			effects.append(Effect.Note.new("manor", Msg.make("outcome.manor.focus_turns", {"manor": cell, "focus": focus, "ticks": int(float(row_f["transition_ticks"]))})))
+			effects.append(Effect.Note.new("manor", Msg.make("outcome.manor.focus_turns", {"manor": cell, "focus": focus, "ticks": works.transition_ticks})))
 		"WORKSHOP_RATE":
 			var cell := ActionValidators.manor_of(data, req)
 			var rate := int(req.params["rate"])

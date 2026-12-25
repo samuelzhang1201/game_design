@@ -1173,7 +1173,7 @@ func test_the_steward_builds_a_mill_from_the_lords_stores() -> void:
 	var purse := float(s.metrics["treasury"])
 	EventSystem.new(data).apply_choice("see_to_it", s)
 	assert_true(ManorBuildings.is_building(s, site, "mill"))
-	assert_eq(float(s.metrics["lord_civil"]), stores - float(data.manor_buildings["mill"]["civil_cost"]))
+	assert_eq(float(s.metrics["lord_civil"]), stores - float(data.manor_buildings["mill"].civil_cost))
 	assert_eq(float(s.metrics["treasury"]), purse, "the treasury pays nothing")
 
 

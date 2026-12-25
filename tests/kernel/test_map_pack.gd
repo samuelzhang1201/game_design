@@ -201,14 +201,12 @@ func test_the_manor_focus_table_fits_the_pack() -> void:
 	var repo := _fresh()
 	assert_gt(repo.manor_focus.size(), 5, "a real choice of chief goods")
 	for code: String in repo.manor_focus:
-		var row: Dictionary = repo.manor_focus[code]
-		assert_false(repo.world_row("economy", "goods", String(row["good_code"])).is_empty(),
-			"%s: the pack trades %s" % [code, String(row["good_code"])])
-		var biomes := String(row["biomes"])
-		if biomes != "any":
-			for b: String in biomes.split("|"):
-				assert_true(repo.biomes.has(int(b)), "%s: biome %s exists" % [code, b])
-		assert_gt(float(row["yield_per_1000"]), 0.0)
+		var focus := repo.manor_focus[code]
+		assert_false(repo.world_row("economy", "goods", focus.good_code).is_empty(),
+			"%s: the pack trades %s" % [code, focus.good_code])
+		for b in focus.biomes:
+			assert_true(repo.biomes.has(b), "%s: biome %d exists" % [code, b])
+		assert_gt(focus.yield_per_1000, 0.0)
 	var state := SuiteData.campaign(repo, 42)
 	for province: String in MapManors.controlled_provinces(repo, state):
 		for cell: int in MapManors.manors_of_province(repo, province):

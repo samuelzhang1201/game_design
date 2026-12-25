@@ -142,9 +142,9 @@ func test_a_newly_idle_building_is_announced() -> void:
 	# hold (a negative pool does not last the month: the day's supply step
 	# settles the pools into the towns every day)
 	var need: Array = []
-	for inp: Dictionary in session.kernel.data.building_inputs["smithy"]:
-		need.append(int(inp["units"]))
-		inp["units"] = 1000000000
+	for inp in session.kernel.data.manor_buildings["smithy"].inputs:
+		need.append(inp.units)
+		inp.units = 1000000000
 	session.kernel.state.cache.drop(&"realm_economy")   # the data changed under the cached lines
 	session.fixture(func(s: GameState) -> void: s.day = Calendar.DAYS_PER_TICK)
 	var tick := session.kernel.state.tick
@@ -162,7 +162,7 @@ func test_a_newly_idle_building_is_announced() -> void:
 	session.kernel.data.balance["time_day_seconds"] = 1.0
 	session.news_published.disconnect(handler)
 	for i in need.size():
-		(session.kernel.data.building_inputs["smithy"][i] as Dictionary)["units"] = int(need[i])
+		session.kernel.data.manor_buildings["smithy"].inputs[i].units = int(need[i])
 	session.kernel.state.cache.drop(&"realm_economy")
 	var joined := "\n".join(got)
 	assert_string_contains(joined, "The smithy at %s stands idle: no iron." % MapManors.label_of(session.kernel.data, cell))
