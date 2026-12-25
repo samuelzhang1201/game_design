@@ -4,4 +4,6 @@ half_brother,flag=c0_warden_split,2,The Duke holds half of the Louthton's keys,h
 half_brother,flag=c0_warden_crown,-3,You took the Louthton's keys from the Duke,the crown took the keys from him
 half_brother,flag=tomas_retired,-4,The Duke sits on his estates and has to be visited,he sits on his estates and has to be visited
 half_brother,flag=petition_granted,-10,The lords have what they asked for,the lords have what they asked for
+half_brother,flag=offer_exposed,-6,The king knows what the Duke offered his daughter,what he offered the princess is known to the king
+half_brother,flag=aymer_held,-6,The Duke's son is in your keeping,his son is in the king's keeping
 half_brother,flag=obstruction_bought,-8,The lords have places to lose,the lords have places to lose

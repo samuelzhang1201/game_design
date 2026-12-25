@@ -73,7 +73,7 @@ Beyond the King's Words — Chapter 0 Design Doc
 | 罗兰（侍卫统领） | **海尔上尉** | `char_captain_hale` | 他的 `veteran` 特质决定玩家**有没有**"先清场"这个选项（见 §9）|
 | （原稿没有） | **马尔文领主**，71 岁 | `char_lord_malvern` | `sickly`、忠诚、好感 70：教学关需要一个教官，而他活不到第三幕（C0-30） |
 | 东马克的求婚方 | **北方女王**（`{neighbor_realm}`），使节**佩特拉·科列夫** | `char_envoy_petra` | 地图包已经绑好的邻国和使节；`schemer`、`silver_tongued` |
-| 堂兄（叔父之子） | 托马斯之子**埃默**（王的侄子），17 岁 | — | 只在"明君之始"的散文和插图里出现，留一个 `aymer_resentful` 标志给第三幕（C0-33）；CSV 行随第三幕加（`docs/design/PROLOGUE_ACTS.md` §7.5） |
+| 堂兄（叔父之子） | 托马斯之子**埃默**（王的侄子），17 岁 | `char_aymer` | 第一幕里只在"明君之始"出现，留下 `aymer_resentful` 标志；第三幕（C0-33）替父亲去找 Nora |
 
 **没有"乳母"了。** 卡西安不是王的乳母，他是王童年household里见过的那个孩子长大后的样子——情感重量保留，但挂在一个游戏里真实存在、内核会追踪好感的人身上。
 
