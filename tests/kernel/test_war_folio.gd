@@ -311,10 +311,10 @@ func test_the_supply_row_names_a_brigand_on_the_road() -> void:
 ## with one a courier has landed for tomorrow beside it; never for a foe.
 func test_the_battle_stance_is_on_the_march_page() -> void:
 	Regiment.edit_of(state, code).stance = "hold"
-	assert_eq(_rows("march").get("Battle stance", ""), String(repo.battle_stances["hold"]["label"]))
+	assert_eq(_rows("march").get("Battle stance", ""), repo.battle_stances["hold"].label)
 	Regiment.edit_of(state, code).stance_next = "evade"
 	assert_eq(_rows("march").get("Battle stance", ""), "%s, %s from tomorrow" % [
-		String(repo.battle_stances["hold"]["label"]), String(repo.battle_stances["evade"]["label"])])
+		repo.battle_stances["hold"].label, repo.battle_stances["evade"].label])
 	var foe: String = (state.foes.keys() as Array)[0]
 	Intel.dev_all = true
 	var rows := {}

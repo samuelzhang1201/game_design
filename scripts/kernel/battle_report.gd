@@ -338,7 +338,7 @@ static func __choice(repo: DataRepository, row: Dictionary) -> KingReport.Choice
 	out.title = StorySource.title_of(repo, out.event_id, Msg.make("battle.report.event"))
 	out.day = int(row.get("day", 0))
 	out.selected = String(row.get("selected", ""))
-	out.choice = _choice_label(repo, row)
+	out.choice = BattleEvents.choice_label(repo, out.event_id, out.selected)
 	var receipt: Dictionary = row.get("receipt", {})
 	if not receipt.is_empty():
 		out.receipt = BattleEvent.Receipt.new()
@@ -374,14 +374,6 @@ static func __tactics_seen(record: BattleRecord, side: String, other: String, ki
 		out.hint.name = names.get(hint.by, Msg.make("battle.report.field_officers"))
 		out.hint.tactic = hint.tactic
 		out.hint.did = String(used[hint.unit])
-
-
-## The label of the choice a battle event was answered with, "" for one not answered.
-static func _choice_label(repo: DataRepository, event: Dictionary) -> Variant:
-	for row: Dictionary in repo.battle_event_choices:
-		if row["event_id"] == event["event_id"] and row["choice_id"] == event.get("selected", ""):
-			return DataRepository.authored(row, "label")
-	return ""
 
 
 ## How a battle ended, in words (BattleSystem.ENDS); null for a code with none.

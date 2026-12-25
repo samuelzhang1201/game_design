@@ -208,13 +208,14 @@ static func _arms(repo: DataRepository, state: GameState, code: String, _reg: Un
 		var good: Array = []
 		var holds: Array = []
 		var wary: Array = []
-		for m: Dictionary in repo.army_matchups.get(arm, []):
-			var vs := Msg.make("war.folio.arm_lower", {"arm_label_lower": arm_label(repo, String(m["vs"]))})
-			if int(m["attack"]) > 1000:
+		var met := BattleMatchup.of_arm(repo, arm)
+		for foe: String in met:
+			var vs := Msg.make("war.folio.arm_lower", {"arm_label_lower": arm_label(repo, foe)})
+			if met[foe].attack > 1000:
 				good.append(vs)
-			if int(m["defense"]) > 1000:
+			if met[foe].defend > 1000:
 				holds.append(vs)
-			if int(m["defense"]) < 1000:
+			if met[foe].defend < 1000:
 				wary.append(vs)
 		var parts: Array = []
 		if not good.is_empty():

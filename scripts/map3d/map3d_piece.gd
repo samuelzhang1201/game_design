@@ -162,7 +162,7 @@ class Rider:
 ## One group of a battle piece: the men it stands for and its figure.
 class Group:
 	var slot := 0
-	var place: Map3DBlock.Place  ## where it stands in the block
+	var place: BlockPlace  ## where it stands in the block
 	var count := 0
 	var role := ""  ## "front" or "reserve"
 	var x_m := 0

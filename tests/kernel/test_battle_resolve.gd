@@ -40,11 +40,11 @@ func test_eff_permille() -> void:
 
 
 func test_tier_edges() -> void:
-	assert_eq(BattleRounds.tier_of(repo, 0)["tier"], repo.battle_outcomes[0]["tier"])
-	assert_eq(BattleRounds.tier_of(repo, 199)["tier"], repo.battle_outcomes[0]["tier"])
-	assert_eq(BattleRounds.tier_of(repo, 200)["tier"], repo.battle_outcomes[1]["tier"])
-	assert_eq(BattleRounds.tier_of(repo, 999)["tier"], repo.battle_outcomes[4]["tier"])
-	assert_eq(BattleRounds.tier_of(repo, 1000)["tier"], repo.battle_outcomes[4]["tier"],
+	assert_eq(BattleRounds.tier_of(repo, 0).tier, repo.battle_outcomes[0].tier)
+	assert_eq(BattleRounds.tier_of(repo, 199).tier, repo.battle_outcomes[0].tier)
+	assert_eq(BattleRounds.tier_of(repo, 200).tier, repo.battle_outcomes[1].tier)
+	assert_eq(BattleRounds.tier_of(repo, 999).tier, repo.battle_outcomes[4].tier)
+	assert_eq(BattleRounds.tier_of(repo, 1000).tier, repo.battle_outcomes[4].tier,
 		"1000 belongs to the last tier")
 
 
@@ -95,7 +95,7 @@ func test_side_power_sums_and_stance_scales_the_defender_only() -> void:
 	var held := 0
 	for c: String in codes:
 		@warning_ignore("integer_division")
-		held += int(BattleStrength.unit(repo, s, c, false)["power"]) * int(repo.battle_stances["hold"]["defence_permille"]) / 1000
+		held += int(BattleStrength.unit(repo, s, c, false)["power"]) * repo.battle_stances["hold"].defence_permille / 1000
 	assert_eq(BattleRounds.side_power(repo, s, codes, hold, false), held)
 	assert_eq(BattleRounds.side_power(repo, s, codes, hold, true), sum_att, "the attacker's power ignores the stance")
 

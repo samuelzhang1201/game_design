@@ -101,9 +101,8 @@ var map3d_houses: Dictionary = {}
 ## {situation, arm, action, priority, blend_s}: which clip the 3D map's figures
 ## play in each situation it resolves (Map3DSituations, Map3DAnimator.pick).
 var map3d_animation: Dictionary = {}
-## data/screens/map3d/tactic_places.csv: tactic -> its rows in the order of their slots,
-## {file, rank, across, back, turn_deg} (Map3DBlock.place_of).
-var tactic_places: Dictionary = {}
+## tactic -> Array[BlockPlace], in the order of their slots (places_of).
+var tactic_places: Dictionary[String, Array] = {}
 ## data/screens/map3d/map3d_tree_crowns.csv rows (cell, kind, ...): which cell of the woods'
 ## crown atlas shows which kind of tree (0 broadleaf, 1 conifer, 2 lone) —
 ## the photo cards (tree_card.gdshader).
@@ -145,8 +144,8 @@ var army_town_defence: Dictionary[String, FightFactor] = {}
 ## data/army/army_ground_speed.csv: key -> per mille of a march's pace (road, trail,
 ## tier_<tier>, and each terrain of army_terrain_biomes).
 var army_ground_speed: Dictionary = {}
-## data/army/army_matchups.csv: arm -> [{vs, attack, defense}] per mille, in file order.
-var army_matchups: Dictionary = {}
+## arm -> Dictionary[String, FightFactor] by the arm it meets (BattleMatchup.of_arm).
+var army_matchups: Dictionary[String, Dictionary] = {}
 ## In the file's order, the first match wins.
 var army_training_grades: Array[TrainingGrade] = []
 ## In the order the menu shows them (ArmyOrderMenu).
@@ -158,31 +157,24 @@ var army_carry_loads: Array[CarryLoad] = []
 var army_group_names: Array[String] = []
 ## data/army/army_hostile_stances.csv: the stances whose regiments cut supply lines.
 var army_hostile_stances: Array[String] = []
-## data/battle/battle_outcomes.csv: the five
-## result tiers in ascending eff_min, {tier, eff_min, eff_max,
-## attacker_loss_permille, defender_loss_permille, wounded_share_permille,
-## attacker_morale, defender_morale, rout, siege} — whole numbers; rout is
-## "attacker" / "defender" / "none"; siege (optional column) is what an
-## assault's round of the tier does to the siege: "repulsed", "breach" or "".
-var battle_outcomes: Array[Dictionary] = []
-## data/battle/battle_stances.csv: stance -> {label, defence_permille,
-## morale_decay_permille, retreat_odds_permille, retreats_on_contact (bool)}.
-var battle_stances: Dictionary = {}
+## How a round can end, by what its eff begins at (BattleRounds.tier_of).
+var battle_outcomes: Array[RoundTier] = []
+## By stance (BattleSystem.stance_rule).
+var battle_stances: Dictionary[String, StanceRule] = {}
 ## By clause, in the file's order.
 var parley_clauses: Dictionary[String, ParleyClause] = {}
 ## In the file's order, which the draw goes by.
 var duel_fates: Array[DuelFate] = []
 ## By kind: ransom, exchange, release.
 var prisoner_terms: Dictionary[String, PrisonerTerm] = {}
-var battle_formations: Dictionary = {}
-var battle_orders: Dictionary = {}
-var battle_behaviors: Dictionary = {}
-## data/battle/tactics.csv: tactic -> its row, in the order they are offered.
-var battle_tactics: Dictionary = {}
-## data/battle/tactic_matchups.csv: tactic -> foe's tactic -> its attack per mille.
-var battle_tactic_matchups: Dictionary = {}
-var battle_events: Dictionary = {}
-var battle_event_choices: Array[Dictionary] = []
+var battle_formations: Dictionary[String, FormationRule] = {}
+## By the order's kind (BattleOrders.rule_of).
+var battle_orders: Dictionary[String, BattleOrderRule] = {}
+var battle_behaviors: Dictionary[String, BattleTaskKind] = {}
+## In the order they are offered.
+var battle_tactics: Dictionary[String, TacticRule] = {}
+var battle_events: Dictionary[String, BattleEventRule] = {}
+var battle_event_choices: Array[BattleChoice] = []
 ## By a host's role (EnemyAi.doctrine_of).
 var ai_doctrines: Dictionary[String, AiDoctrine] = {}
 ## In the file's order (TownMilitia.size).
@@ -192,11 +184,8 @@ var siege_tactics: Dictionary[String, TownWorks] = {}
 ## data/battle/siege_entries.csv: route group (or "countryside") -> the
 ## raw share of a town's food an entry of it carries.
 var siege_entries: Dictionary = {}
-## The pack's military/raid_hosts.csv in file order: [{host_code,
-## regiments (Array of regiment codes), camp_day, appear_day, role, start_x, start_y,
-## stays_if_flag (optional column, "" when absent)}].
-## Cleared by MapPackLoader.load_map.
-var raid_hosts: Array[Dictionary] = []
+## The pack's, in the file's order. Cleared by MapPackLoader.load_map.
+var raid_hosts: Array[RaidHost] = []
 ## data/story/event_presenters.csv: an event id or an event category -> the council
 ## seat whose holder brings that event before the crown
 ## (every event waits on the table as a minister's matter); an id wins.
@@ -660,18 +649,17 @@ func resolve_realm_slots() -> void:
 		line.settle_in(self)
 	for fact: AuthoredFact in facts:
 		fact.settle_in(self)
-	# Any authored cell may name a realm by slot, so fill every table that
-	# reaches the player rather than listing columns — a new prose column
-	# should not have to be remembered here. Cells with no "{" are untouched,
-	# so ids and numbers cannot be caught by this.
-	for rows in [battle_event_choices]:
-		for r: Dictionary in rows:
-			_fill_row_realms(r)
 	# game_story/RANDOM_EVENTS.md scenes are loaded before any map is, so they are filled
 	# here rather than at parse time — and from the authored copy, so swapping
 	# packs mid-session re-fills rather than compounding.
 	for id: String in event_scenes_authored:
 		event_scenes[id] = fill_realms(String(event_scenes_authored[id]))
+
+## The places of `tactic`'s block, none for one the table lacks.
+func places_of(tactic: String) -> Array[BlockPlace]:
+	var none: Array[BlockPlace] = []
+	return tactic_places.get(tactic, none)
+
 
 ## Every choice the kernel may resolve — the random pool's and the scripted
 ## chapters'. Concatenated on the spot rather than cached, so a test fixture
@@ -686,23 +674,6 @@ func branch_opens(branch: String, event_id: String) -> bool:
 	return event_id != "" and (chapter_branches.get(branch, []) as Array).any(func(rule: BranchRule) -> bool:
 		return rule.event_id == event_id)
 
-
-## Fills realm tokens in every string cell of one row, keeping the authored
-## text under "_authored" so a second load_map re-fills from the original
-## rather than substituting into already-substituted text.
-func _fill_row_realms(r: Dictionary) -> void:
-	var authored: Dictionary = r.get("_authored", {})
-	if authored.is_empty():
-		for col: String in r:
-			if col == "_authored" or not (r[col] is String):
-				continue
-			if String(r[col]).find("{") >= 0:
-				authored[col] = String(r[col])
-		if authored.is_empty():
-			return
-		r["_authored"] = authored
-	for col: String in authored:
-		r[col] = fill_realms(String(authored[col]))
 
 ## Somebody of founding_council.csv or roles.csv; null for an id neither holds.
 func authored_person(id: String) -> AuthoredPerson:
@@ -794,19 +765,6 @@ func action_named(code: String) -> Variant:
 	return actions[code].named() if actions.has(code) else code
 
 
-## The label of `code`'s row in `table` (code -> row, mirrored), as authored
-## hands it on; the code itself for one the table lacks.
-static func label_of_code(table: Dictionary, code: String) -> Variant:
-	return authored(table[code], "label") if table.has(code) else code
-
-
-## The key the reasons of a mirrored cell of effect ops stand under (words.csv's
-## `ops` column; EventEffects.apply adds the op's place): "" for a row with no key.
-static func ops_line(row: Dictionary, column: String) -> String:
-	var key := String(row.get(WORDS_KEY, ""))
-	return "" if key == "" else key + "." + column
-
-
 ## A key column's value as a part of a line's key: lower case, every other
 ## character than a-z, 0-9 and _ as _, "any" when empty.
 static func words_part(value: String) -> String:
@@ -817,14 +775,6 @@ static func words_part(value: String) -> String:
 		out += ch if (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9") or ch == "_" else "_"
 	return out
 
-
-## Sink for data/army/army_matchups.csv: appends one {vs, attack, defense} row
-## under its arm in army_matchups, in file order.
-func add_matchup(r: Dictionary) -> void:
-	if not army_matchups.has(String(r["arm"])):
-		army_matchups[String(r["arm"])] = []
-	(army_matchups[String(r["arm"])] as Array).append({"vs": String(r["vs_arm"]),
-		"attack": int(r["attack_permille"]), "defense": int(r["defense_permille"])})
 
 func add_weather_odds(line: CsvLine) -> void:
 	var w: Dictionary[String, int] = {}

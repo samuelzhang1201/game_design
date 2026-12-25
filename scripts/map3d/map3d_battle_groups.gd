@@ -594,7 +594,7 @@ static func stand_xz(ctx: Map3DContext, piece: Map3DPiece, group: Map3DPiece.Gro
 
 
 ## Where `place` of a block of `shape` lies round `battle`'s unit, world XZ.
-static func spot_xz(battle: Map3DPiece.InBattle, shape: Map3DBlock.Shape, place: Map3DBlock.Place) -> Vector2:
+static func spot_xz(battle: Map3DPiece.InBattle, shape: Map3DBlock.Shape, place: BlockPlace) -> Vector2:
 	var face := WarFront.facing_vector(battle.lay_deg)
 	var spot := Map3DBlock.spot(shape, place)
 	return battle.centre + Vector2(-face.y, face.x) * spot.x + face * spot.y

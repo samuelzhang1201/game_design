@@ -256,10 +256,10 @@ func test_a_beaten_side_takes_no_joiner() -> void:
 
 ## A battle about to fight its last round, every one of them costing nobody anything.
 func _last_round(f: Dictionary) -> void:
-	f.repo.battle_outcomes.assign([{"tier": "stalemate", "eff_min": 0, "eff_max": 1000, "attacker_loss_permille": 0,
-		"defender_loss_permille": 0, "wounded_share_permille": 0, "attacker_morale": 0, "defender_morale": 0, "rout": "none"}])
-	for stance: Dictionary in f.repo.battle_stances.values():
-		stance["retreat_odds_permille"] = 0
+	f.repo.battle_outcomes.assign([SuiteData.filled(RoundTier.new(), {"tier": "stalemate", "eff_min": 0, "eff_max": 1000, "attacker_loss_permille": 0,
+		"defender_loss_permille": 0, "wounded_share_permille": 0, "attacker_morale": 0, "defender_morale": 0, "rout": "none"})])
+	for stance: StanceRule in f.repo.battle_stances.values():
+		stance.retreat_odds_permille = 0
 	f.battle.att.order = Battle.Order.new("attack")
 	_day(f)
 	f.battle.rounds = int(f.repo.bal("battle_max_rounds")) - 1

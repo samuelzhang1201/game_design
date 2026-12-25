@@ -125,7 +125,7 @@ func test_new_campaign_load_contains_its_live_identity_weighted_start_days() -> 
 
 func test_foe_spawn_load_contains_its_live_identity_weighted_start_days() -> void:
 	assert_false(repo.raid_hosts.is_empty())
-	var host: Dictionary = repo.raid_hosts[0]
+	var host := repo.raid_hosts[0]
 	var opening := SuiteData.campaign(repo, 19)
 	EnemyAi.spawn(repo, opening, host)
 	for unit: String in EnemyAi.host_units(repo, opening, host):

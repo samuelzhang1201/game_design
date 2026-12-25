@@ -13,27 +13,13 @@ class Shape:
 	var back := 0.0  ## how far behind the point its ground ends, its commander's included
 
 
-## Where one figure of a block stands in it.
-class Place:
-	var file := 0  ## who steps up behind whom
-	var rank := 0  ## 0 the front
-	var across := 0.0  ## files' rooms to the unit's right of the block's middle
-	var back := 0.0  ## ranks' rooms behind its front rank
-	var turn_deg := 0  ## how far he looks to the right of the way the block looks
-
-
 ## The place of `slot` under `tactic` (tactic_places.csv), or in the plain block of files and ranks
 ## for a unit with none ("").
-static func place_of(repo: DataRepository, tactic: String, slot: int) -> Place:
-	var out := Place.new()
-	var rows: Array = repo.tactic_places.get(tactic, [])
+static func place_of(repo: DataRepository, tactic: String, slot: int) -> BlockPlace:
+	var rows := repo.places_of(tactic)
 	if slot < rows.size():
-		out.file = rows[slot]["file"]
-		out.rank = rows[slot]["rank"]
-		out.across = rows[slot]["across"]
-		out.back = rows[slot]["back"]
-		out.turn_deg = rows[slot]["turn_deg"]
-		return out
+		return rows[slot]
+	var out := BlockPlace.new()
 	var files := int(repo.bal("map3d_block_files"))
 	out.file = file_of(slot, files)
 	out.rank = rank_of(slot, files)
@@ -72,7 +58,7 @@ static func file_of(slot: int, files: int) -> int:
 
 
 ## Where the figure of `place` stands: across the block and ahead of its unit's point.
-static func spot(shape: Shape, place: Place) -> Vector2:
+static func spot(shape: Shape, place: BlockPlace) -> Vector2:
 	return Vector2(shape.side + place.across * shape.pitch.x, shape.front - place.back * shape.pitch.y)
 
 

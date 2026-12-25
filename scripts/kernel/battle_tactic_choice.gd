@@ -86,7 +86,7 @@ static func options(repo: DataRepository, state: GameState, battle: Battle, code
 	var legal := BattleRules.legal_actions(repo, state, battle.id, BattleRules.side_of(battle, code), code)
 	for tactic: String in BattleTactics.of_arm(repo, BattleTacticUse.arm_of(repo, state, code)):
 		var reason := Msg.ok()
-		if repo.battle_tactics[tactic]["needs_open_side"] and not open:
+		if repo.battle_tactics[tactic].needs_open_side and not open:
 			reason = Msg.make("battle.tactic.refused.no_open_side")
 		elif tactic == "charge" and not "charge" in legal:
 			reason = Msg.make("battle.tactic.refused.charge_barred")

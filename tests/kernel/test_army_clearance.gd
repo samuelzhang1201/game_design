@@ -44,7 +44,7 @@ func _mine() -> Array:
 
 func _foe_codes() -> Array:
 	var out: Array = []
-	for h: Dictionary in repo.raid_hosts:
+	for h: RaidHost in repo.raid_hosts:
 		for c: String in EnemyAi.host_units(repo, null, h):
 			var reg := Units.row(repo, c)
 			if not reg.is_naval and ArmySystem.headcount(repo, reg) >= 400:
@@ -601,8 +601,8 @@ func test_the_opening_campaign_has_every_land_unit_clear_of_the_rest() -> void:
 func test_a_raised_host_is_spread_round_its_assembly_point() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var checked := 0
-	for h: Dictionary in repo.raid_hosts:
-		var start := ArmyRoute.pack_to_metres(repo, Vector2(float(h.get("start_x", 0)), float(h.get("start_y", 0))))
+	for h: RaidHost in repo.raid_hosts:
+		var start := ArmyRoute.pack_to_metres(repo, h.start_px)
 		var units := EnemyAi.host_units(repo, s, h)
 		if units.size() < 2:
 			continue
@@ -617,8 +617,8 @@ func test_a_raised_host_is_spread_round_its_assembly_point() -> void:
 func test_spawn_stacks_when_the_rule_is_off() -> void:
 	SuiteData.no_clearance(repo)
 	var s := SuiteData.campaign(repo, 7)
-	for h: Dictionary in repo.raid_hosts:
-		var start := ArmyRoute.pack_to_metres(repo, Vector2(float(h.get("start_x", 0)), float(h.get("start_y", 0))))
+	for h: RaidHost in repo.raid_hosts:
+		var start := ArmyRoute.pack_to_metres(repo, h.start_px)
 		for u: String in EnemyAi.host_units(repo, s, h):
 			assert_eq(_at(s, u), start, "stacked on the assembly point, as before")
 
@@ -718,12 +718,12 @@ func test_each_seed_establishes_a_siege_with_only_physically_deployed_columns() 
 func test_a_besieging_host_stands_at_the_town_within_days_of_sitting_down() -> void:
 	_pace(100)
 	var host := Play.host(repo, "main")
-	var definition: Dictionary = {}
-	for row: Dictionary in repo.raid_hosts:
-		if String(row["host_code"]) == host:
+	var definition: RaidHost = null
+	for row: RaidHost in repo.raid_hosts:
+		if row.host_code == host:
 			definition = row
-	assert_false(definition.is_empty())
-	if definition.is_empty():
+	assert_not_null(definition)
+	if definition == null:
 		return
 	var cavalry: Array = []
 	for code: String in EnemyAi.host_units(repo, null, definition):

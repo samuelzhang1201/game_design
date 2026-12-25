@@ -70,7 +70,8 @@ func test_same_round_replay_applies_and_appends_nothing_twice() -> void:
 	var rows_before := StateRecord.save_list(b.book.family_changes)
 	# Replay the round as a failed-and-retried settlement would: pending kept, round not counted.
 	var pending := PendingRound.from_dict({"day": 10, "round": 1, "att": b.att.units.duplicate(), "def": b.def.units.duplicate(),
-		"tier": repo.battle_outcomes[0].duplicate(true), "reason": "r", "contexts": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})
+		"tier": {"tier": "attacker_routed", "attacker_loss_permille": 150, "defender_loss_permille": 30, "wounded_share_permille": 600,
+			"attacker_morale": -20, "defender_morale": 5}, "reason": "r", "contexts": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})
 	BattleSystem.settle_family_losses(repo, state, b, pending, 1)
 	assert_eq((state.characters["h1"] as Character).opinion, opinion)
 	assert_eq(StateRecord.save_list(b.book.family_changes), rows_before)

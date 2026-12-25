@@ -930,8 +930,8 @@ static func _crown_lifted(_repo: DataRepository, state: GameState, id: String, w
 static func _assault_day(repo: DataRepository, state: GameState, town: String, hosts: Array, units: Array,
 		battle_events: Array) -> Dictionary:
 	var effect: Dictionary = {}
-	for row: Dictionary in repo.battle_outcomes:
-		effect[String(row["tier"])] = String(row.get("siege", ""))
+	for tier in repo.battle_outcomes:
+		effect[tier.tier] = tier.siege
 	var out := {"fought": false, "checks": 0, "breach": false}
 	for e: Dictionary in battle_events:
 		var kind := String(e.get("kind", ""))

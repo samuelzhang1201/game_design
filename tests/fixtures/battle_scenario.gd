@@ -17,19 +17,19 @@ static func contact(repo: DataRepository, day: int) -> GameState:
 	s.foes.clear()
 	Play.place(repo, s, String(mine[0]), at, ArmySystem.ORDER_STANDBY)
 	var foes: Array = []
-	for host: Dictionary in repo.raid_hosts:
+	for host: RaidHost in repo.raid_hosts:
 		foes.append_array(EnemyAi.host_units(repo, s, host))
 	foes.sort()
 	var code := String(foes[0])
 	s.foes[code] = ArmySystem.starting_state(repo, Units.row(repo, code, s))
 	Regiment.edit_of(s, code).extra["battle_plan"] = "attack"
 	Play.place(repo, s, code, at + Vector2i(1000, 0), ArmySystem.ORDER_STANDBY)
-	repo.battle_outcomes = [{"tier": "fixture", "eff_min": 0, "eff_max": 1000,
+	repo.battle_outcomes = [SuiteData.filled(RoundTier.new(), {"tier": "fixture", "eff_min": 0, "eff_max": 1000,
 		"attacker_loss_permille": 100, "defender_loss_permille": 100,
 		"wounded_share_permille": 500, "attacker_morale": 0, "defender_morale": 0,
-		"rout": "none"}]
-	for stance: Dictionary in repo.battle_stances.values():
-		stance["retreat_odds_permille"] = 0
+		"rout": "none"})]
+	for stance: StanceRule in repo.battle_stances.values():
+		stance.retreat_odds_permille = 0
 	return s
 
 static func roundtrip(state: GameState) -> GameState:
@@ -41,7 +41,7 @@ static func two_battles(repo: DataRepository, day: int) -> GameState:
 	var first: Regiment = s.regiments[String(mine[0])]
 	var at := Vector2i(first.x_m, first.y_m) + Vector2i(0, 100000)
 	Play.place(repo, s, String(mine[1]), at, ArmySystem.ORDER_STANDBY)
-	for host: Dictionary in repo.raid_hosts:
+	for host: RaidHost in repo.raid_hosts:
 		for code: String in EnemyAi.host_units(repo, s, host):
 			if not s.foes.has(code):
 				s.foes[code] = ArmySystem.starting_state(repo, Units.row(repo, code, s))
@@ -67,7 +67,7 @@ static func moving_contact(repo: DataRepository, day: int) -> GameState:
 	repo.balance["battle_contact_km"] = 0.0
 	state.foes.clear()
 	state.ai_hosts.clear()
-	var host: Dictionary = repo.raid_hosts[0]
+	var host := repo.raid_hosts[0]
 	var enemies: Array = EnemyAi.host_units(repo, state, host)
 	var player_code := String(mine[0])
 	var foe_code := String(enemies[0])
@@ -110,7 +110,7 @@ static func moving_two_battles(repo: DataRepository, day: int) -> GameState:
 		state.regiments[alias_player] = state.regiments[source_player].clone() as Regiment
 		mine.append(alias_player)
 	var enemy_codes: Array = []
-	for host: Dictionary in repo.raid_hosts:
+	for host: RaidHost in repo.raid_hosts:
 		enemy_codes.append_array(EnemyAi.host_units(repo, state, host))
 	enemy_codes = enemy_codes.filter(func(code: String) -> bool: return not state.foes.has(code))
 	enemy_codes.sort()

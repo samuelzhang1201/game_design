@@ -11,14 +11,13 @@ static func eff_permille(odds_permille_value: int, roll_value: int, variance_per
 	return clampi(odds_permille_value + (roll_value - 500) * variance_permille / 1000, 0, 1000)
 
 
-## The outcome row (`data/battle/battle_outcomes.csv`) with eff_min <= eff < eff_max;
-## 1000 belongs to the last row. {} with no table.
-static func tier_of(repo: DataRepository, eff: int) -> Dictionary:
-	var rows := repo.battle_outcomes
-	for row: Dictionary in rows:
-		if eff >= int(row["eff_min"]) and eff < int(row["eff_max"]):
-			return row
-	return {} if rows.is_empty() else rows.back()
+## How a round of `eff` ends: the tier with eff_min <= eff < eff_max; 1000 belongs to the last. A
+## blank one with no table.
+static func tier_of(repo: DataRepository, eff: int) -> RoundTier:
+	for tier in repo.battle_outcomes:
+		if eff >= tier.eff_min and eff < tier.eff_max:
+			return tier
+	return RoundTier.new() if repo.battle_outcomes.is_empty() else repo.battle_outcomes[-1]
 
 
 ## The attacker's share of the two sides' power, per mille; 500 when neither
@@ -72,7 +71,7 @@ static func can_attack(repo: DataRepository, state: GameState, code: String) -> 
 
 static func attack_supply(repo: DataRepository, bite: int) -> int:
 	@warning_ignore("integer_division")
-	return (bite * int(repo.battle_orders["attack"]["extra_supply_permille"]) + 999) / 1000
+	return (bite * repo.battle_orders["attack"].extra_supply_permille + 999) / 1000
 
 
 ## One side's power: each regiment's ArmyPower.power in the attack or defend
@@ -117,18 +116,18 @@ static func unit_strength(repo: DataRepository, state: GameState, code: String, 
 	if not attacking:
 		var stance := String(stance_fn.call(code)) if stance_fn.is_valid() else BattleSystem.stance_of(state, code)
 		factors.append({"source": "stance:defence", "category": "formation_terrain",
-			"permille": int(BattleSystem.stance_row(repo, stance).get("defence_permille", 1000)), "reason": Msg.make("battle.reason.stance_defence")})
+			"permille": BattleSystem.stance_rule(repo, stance).defence_permille, "reason": Msg.make("battle.reason.stance_defence")})
 		factors.append({"source": "camp:defence", "category": "formation_terrain",
 			"permille": CampSystem.defence_factor(repo, state, code), "reason": Msg.make("battle.reason.camp")})
 	if battle != null:
 		factors.append_array(BattleEvents.factors(state, battle, code))
 		var kind := action.kind
-		var row: Dictionary = repo.battle_orders.get(kind, {})
 		if BattleTacticUse.of(battle, code) != "" and kind != "retreat" and not enemy_codes.is_empty():
 			factors.append(BattleTacticUse.factor(repo, state, battle, code, String(enemy_codes[0])))
 		else:
+			var rule := BattleOrders.rule_of(repo, kind)
 			factors.append({"source": "order:" + kind, "category": "action",
-				"permille": int(row.get("attack_permille" if attacking else "defence_permille", 1000)),
+				"permille": rule.attack_permille if attacking else rule.defence_permille,
 				"reason": action.reason})
 	return BattleStrength.unit(repo, state, code, attacking, factors)
 
@@ -237,15 +236,15 @@ static func __plan_group(repo: DataRepository, state: GameState, codes: Array, l
 			fall = fall * int(unit_morale[code]) / 1000
 		if fall < 0 and stance_fn.is_valid():
 			@warning_ignore("integer_division")
-			fall = fall * int(BattleSystem.stance_row(repo, String(stance_fn.call(code))).get("morale_decay_permille", 1000)) / 1000
+			fall = fall * BattleSystem.stance_rule(repo, String(stance_fn.call(code))).morale_decay_permille / 1000
 		var battle := BattleSystem.battle_of(state, code)
 		if fall < 0 and battle != null:
-			var row: Dictionary = repo.battle_orders.get(unit_action(repo, state, battle, code).kind, {})
+			var rule := BattleOrders.rule_of(repo, unit_action(repo, state, battle, code).kind)
 			@warning_ignore("integer_division")
-			fall = fall * int(row.get("morale_decay_permille", 1000)) / 1000
+			fall = fall * rule.morale_decay_permille / 1000
 			if state.absolute_day() < battle.side(BattleRules.side_of(battle, code)).inspire_until:
 				@warning_ignore("integer_division")
-				fall = fall * int(repo.battle_orders.get("inspire", {}).get("inspire_morale_decay_permille", 1000)) / 1000
+				fall = fall * BattleOrders.rule_of(repo, "inspire").inspire_morale_decay_permille / 1000
 		out[code] = {"dead": dead, "wounded": wounded,
 			"morale": clampi(before + fall, 0, 100) - before, "reason": reason}
 	return {"status": "planned"}

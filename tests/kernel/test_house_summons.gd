@@ -33,8 +33,8 @@ func _keep(codes: Array) -> int:
 func _foe_in(province: String) -> void:
 	var prov := data.provinces[province]
 	var m := ArmyRoute.pack_to_metres(data, prov.at)
-	var host: Dictionary = data.raid_hosts[0]
-	host["appear_day"] = s.absolute_day() - 10
+	var host := data.raid_hosts[0]
+	host.appear_day = s.absolute_day() - 10
 	EnemyAi.spawn(data, s, host)
 	for c: String in s.foes:
 		Regiment.edit_of(s, c).x_m = m.x
@@ -404,9 +404,9 @@ func test_an_answer_of_all_offers_no_counter() -> void:
 ## host gathers before: the realm's town nearest the rumour's point.
 func test_the_raid_rumour_offers_the_summons_of_the_threatened_march() -> void:
 	var host := ""
-	for row: Dictionary in data.raid_hosts:
-		if String(row["role"]) == EnemyAi.ROLE_RAIDER:
-			host = String(row["host_code"])
+	for row: RaidHost in data.raid_hosts:
+		if row.role == EnemyAi.ROLE_RAIDER:
+			host = row.host_code
 	var letter := MissiveWriter.raid_rumour(data, s, EnemyAi.home_m(data, s, host))
 	var actions: Array = letter.orders
 	assert_eq(actions.size(), 1)

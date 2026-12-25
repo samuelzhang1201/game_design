@@ -17,9 +17,9 @@ func _state() -> GameState:
 
 
 func _foray() -> String:
-	for row: Dictionary in session.kernel.data.raid_hosts:
-		if String(row["role"]) == EnemyAi.ROLE_RAIDER:
-			return String(row["host_code"])
+	for row: RaidHost in session.kernel.data.raid_hosts:
+		if row.role == EnemyAi.ROLE_RAIDER:
+			return row.host_code
 	return ""
 
 

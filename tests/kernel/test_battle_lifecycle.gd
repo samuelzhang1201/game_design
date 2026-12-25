@@ -14,12 +14,10 @@ var repo: DataRepository
 func before_each() -> void:
 	repo = SuiteData.open_country(SuiteData.repo())
 	# Lifecycle fixtures isolate tier/retreat arithmetic; deployment factors have their own hand tests.
-	for formation: Dictionary in repo.battle_formations.values():
-		for key: String in ["attack_permille", "defence_permille", "flank_permille", "missile_permille"]:
-			formation[key] = 1000
-	for order: Dictionary in repo.battle_orders.values():
-		for key: String in ["attack_permille", "defence_permille", "morale_decay_permille"]:
-			order[key] = 1000
+	for order: BattleOrderRule in repo.battle_orders.values():
+		order.attack_permille = 1000
+		order.defence_permille = 1000
+		order.morale_decay_permille = 1000
 	for context: String in ["ranged", "shock", "withdrawal", "pursuit"]:
 		repo.balance["battle_context_" + context + "_permille"] = 1000
 	Weather.forget()
@@ -38,7 +36,7 @@ func _mine() -> Array:
 ## The raider hosts' units (EnemyAi.host_units) of 400 men or more, in code order.
 func _theirs() -> Array:
 	var out: Array = []
-	for h: Dictionary in repo.raid_hosts:
+	for h: RaidHost in repo.raid_hosts:
 		for c: String in EnemyAi.host_units(repo, null, h):
 			var reg := Units.row(repo, c)
 			if not reg.is_naval and ArmySystem.headcount(repo, reg) >= 400:
@@ -109,13 +107,13 @@ func _st(s: GameState, code: String) -> Regiment:
 func _one_tier(att_loss: int, def_loss: int, share: int, att_morale: int, def_morale: int,
 		rout := "none") -> void:
 	repo.battle_outcomes.clear()
-	repo.battle_outcomes.append({"tier": "hand_made", "eff_min": 0, "eff_max": 1000,
+	repo.battle_outcomes.append(SuiteData.filled(RoundTier.new(), {"tier": "hand_made", "eff_min": 0, "eff_max": 1000,
 		"attacker_loss_permille": att_loss, "defender_loss_permille": def_loss,
 		"wounded_share_permille": share, "attacker_morale": att_morale,
-		"defender_morale": def_morale, "rout": rout})
+		"defender_morale": def_morale, "rout": rout}))
 	repo.balance["battle_variance_permille"] = 0.0
 	for k: String in repo.battle_stances:
-		repo.battle_stances[k]["retreat_odds_permille"] = 0
+		repo.battle_stances[k].retreat_odds_permille = 0
 
 
 func _in_battle(s: GameState, code: String) -> bool:
@@ -302,7 +300,7 @@ func test_round_uses_the_outcome_table_tier_of_the_odds() -> void:
 	var s := _campaign(7)
 	repo.balance["battle_variance_permille"] = 0.0   # eff = odds
 	for k: String in repo.battle_stances:
-		repo.battle_stances[k]["retreat_odds_permille"] = 0
+		repo.battle_stances[k].retreat_odds_permille = 0
 	var p: String = _mine()[0]
 	var f: String = _theirs()[0]
 	_place(s, p, _spot(s))
@@ -315,13 +313,13 @@ func test_round_uses_the_outcome_table_tier_of_the_odds() -> void:
 	var tier := BattleRounds.tier_of(repo, odds)
 	var fit_f := ArmySystem.fit_count(repo, s, f)
 	var fit_p := ArmySystem.fit_count(repo, s, p)
-	var lost_f := BattleRounds.split_losses(fit_f, int(tier["attacker_loss_permille"]), int(tier["wounded_share_permille"]))
-	var lost_p := BattleRounds.split_losses(fit_p, int(tier["defender_loss_permille"]), int(tier["wounded_share_permille"]))
+	var lost_f := BattleRounds.split_losses(fit_f, tier.attacker_loss_permille, tier.wounded_share_permille)
+	var lost_p := BattleRounds.split_losses(fit_p, tier.defender_loss_permille, tier.wounded_share_permille)
 	var events := BattleSystem.settle_day(repo, s)
 	var round_ev: Dictionary = _kinds(events, "round")[0]
 	assert_eq(int(round_ev["odds"]), odds)
 	assert_eq(int(round_ev["eff"]), odds, "no dice")
-	assert_eq(String(round_ev["tier"]), String(tier["tier"]))
+	assert_eq(String(round_ev["tier"]), tier.tier)
 	assert_eq(int(round_ev["att_power"]), a)
 	assert_eq(int(round_ev["def_power"]), d)
 	assert_eq(People.count(s, f, "wounded"), int(lost_f["wounded"]))
@@ -342,7 +340,7 @@ func test_hold_loses_heart_slower() -> void:
 	var before: int = s.regiments[p].morale
 	BattleSystem.settle_day(repo, s)
 	# -8 x morale_decay_permille / 1000, toward zero
-	var decay := int(repo.battle_stances["hold"]["morale_decay_permille"])
+	var decay := repo.battle_stances["hold"].morale_decay_permille
 	@warning_ignore("integer_division")
 	assert_eq(s.regiments[p].morale, before + (-8 * decay / 1000))
 	assert_eq(s.regiments[p].morale, before - 4, "hold: 500 per mille of the fall")
@@ -415,7 +413,7 @@ func test_both_hold_preserves_round_zero_and_rng() -> void:
 func test_evade_stance_starts_its_route_on_contact_and_leaves_once_apart() -> void:
 	var s := _campaign(7)
 	_one_tier(50, 50, 600, 0, 0)
-	assert_true(bool(repo.battle_stances["evade"]["retreats_on_contact"]), "the table says evade leaves at once")
+	assert_true(repo.battle_stances["evade"].retreats_on_contact, "the table says evade leaves at once")
 	var mine := _mine()
 	var p: String = mine[0]
 	var q: String = mine[1]
@@ -441,15 +439,15 @@ func test_evade_stance_starts_its_route_on_contact_and_leaves_once_apart() -> vo
 
 
 func test_hold_stance_never_retreats() -> void:
-	assert_eq(int(repo.battle_stances["hold"]["retreat_odds_permille"]), 0, "the table: hold never retreats")
-	assert_false(bool(repo.battle_stances["hold"]["retreats_on_contact"]))
+	assert_eq(repo.battle_stances["hold"].retreat_odds_permille, 0, "the table: hold never retreats")
+	assert_false(repo.battle_stances["hold"].retreats_on_contact)
 	for stance: String in ["hold", "steady"]:
 		var s := _campaign(7)
 		repo.balance["battle_variance_permille"] = 0.0
 		repo.battle_outcomes.clear()
-		repo.battle_outcomes.append({"tier": "hand_made", "eff_min": 0, "eff_max": 1000,
+		repo.battle_outcomes.append(SuiteData.filled(RoundTier.new(), {"tier": "hand_made", "eff_min": 0, "eff_max": 1000,
 			"attacker_loss_permille": 0, "defender_loss_permille": 0, "wounded_share_permille": 600,
-			"attacker_morale": 0, "defender_morale": 0, "rout": "none"})
+			"attacker_morale": 0, "defender_morale": 0, "rout": "none"}))
 		var p: String = _mine()[0]
 		var f: String = _theirs()[0]
 		_place(s, p, _spot(s))
@@ -482,7 +480,7 @@ func test_steady_retreats_below_retreat_odds() -> void:
 		var a := BattleRounds.side_power(repo, s, [f], steady, true, [p])
 		var d := BattleRounds.side_power(repo, s, [p], steady, false, [f])
 		var mine_odds := 1000 - BattleRounds.odds_permille(a, d)   # the defender's share
-		repo.battle_stances["steady"]["retreat_odds_permille"] = mine_odds + margin
+		repo.battle_stances["steady"].retreat_odds_permille = mine_odds + margin
 		BattleSystem.settle_day(repo, s)
 		outcomes[margin] = s.regiments[p].tie.battle_retreat
 	assert_true(bool(outcomes[1]), "odds one below retreat_odds_permille: withdrawal starts")

@@ -134,7 +134,7 @@ func test_it_ends_with_the_foe() -> void:
 
 ## The home of a garrison driven out of a town is that of the host that left it.
 func test_it_ends_when_he_is_home() -> void:
-	var host := String(repo.raid_hosts[0]["host_code"])
+	var host := repo.raid_hosts[0].host_code
 	var garrison := EnemyGarrison.key_of(host, "castleton")
 	s.ai_hosts[host] = HostMind.from_dict({"mode": EnemyAi.MODE_RETREAT})
 	s.ai_hosts[garrison] = HostMind.from_dict({"parent": host, "mode": EnemyAi.MODE_RETREAT})

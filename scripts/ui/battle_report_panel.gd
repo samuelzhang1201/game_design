@@ -102,7 +102,7 @@ func _selected(index: int) -> void:
 		lines.append(__line("ui.report.reinforcement", {"who": _unit(arrival.unit), "day": _number(arrival.day), "why": arrival.reason}))
 	lines.append(__line("ui.report.section.command"))
 	for order in _report.orders:
-		lines.append(__line("ui.report.order", {"order": _label(session.kernel.data.battle_orders, order.request.kind if order.request.kind != "" else "Order"),
+		lines.append(__line("ui.report.order", {"order": _order_name(order.request.kind),
 			"status": Words.word("battle.warrant_status", order.status if order.status != "" else "unreported"), "why": order.reason}))
 	for event in _report.events:
 		lines.append(__line("ui.report.event", {"event": event.title, "choice": event.choice, "why": event.receipt.reason if event.receipt != null else ""}))
@@ -195,9 +195,11 @@ func _number(value: Variant) -> String:
 func _said(reason: Variant) -> String:
 	return Words.text(session.kernel.data, session.kernel.state, reason) if session != null else str(reason)
 
-## A code's mirrored label from its table, the code as words for one it does not hold.
-func _label(rows: Dictionary, code: String) -> String:
-	return Words.data_line(session.kernel.data, rows[code], "label") if rows.has(code) else _words(code)
+## An order's name, its kind as words for one the table does not hold.
+func _order_name(kind: String) -> String:
+	var orders := session.kernel.data.battle_orders
+	return Words.text(session.kernel.data, session.kernel.state, orders[kind].named()) if orders.has(kind) \
+		else _words(kind if kind != "" else "Order")
 
 ## A settlement's kind: its term's label, "Settlement" for one that names none.
 func __settlement(kind: String) -> String:

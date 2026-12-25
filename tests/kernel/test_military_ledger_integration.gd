@@ -111,7 +111,7 @@ func test_crew_power_uses_equipment_scaled_by_fit_people() -> void:
 	repo.balance["army_training_step_permille"] = 0
 	repo.balance["army_morale_base_permille"] = 1000
 	repo.balance["army_morale_step_permille"] = 0
-	repo.army_matchups["artillery"] = []
+	repo.army_matchups.erase("artillery")
 	var guns := {"artillery": 2}
 	var full := ArmyPower.power_of_arms(repo, guns, 16, 50, 100, "attack", "plains", "")
 	var half := ArmyPower.power_of_arms(repo, guns, 8, 50, 100, "attack", "plains", "")

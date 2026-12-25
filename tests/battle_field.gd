@@ -19,7 +19,7 @@ static func meet(repo: DataRepository, seed_value: int, ours: int, theirs: int, 
 	var spot := ground(repo, riverside)
 	Play.park_army(repo, s, spot)
 	var foes: Array = []
-	for host: Dictionary in repo.raid_hosts:
+	for host: RaidHost in repo.raid_hosts:
 		for code: String in EnemyAi.host_units(repo, null, host):
 			if not Units.is_naval(repo, code) and not code in foes:
 				foes.append(code)

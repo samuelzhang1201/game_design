@@ -26,7 +26,7 @@ static func arm_of(repo: DataRepository, state: GameState, code: String) -> Stri
 ## attack goes forward in the tactics it has, or the lines would stand for ever.
 static func action(repo: DataRepository, state: GameState, battle: Battle, code: String) -> UnitAction:
 	var tactic := of(battle, code)
-	var kind := String(repo.battle_tactics[tactic]["stance"])
+	var kind := repo.battle_tactics[tactic].stance
 	var reason := Msg.make("battle.reason.tactic", {"tactic": tactic})
 	if kind == "hold" and code in battle.att.units and __nobody_attacks(repo, state, battle):
 		kind = "attack"
@@ -41,7 +41,7 @@ static func __nobody_attacks(repo: DataRepository, state: GameState, battle: Bat
 	for code: String in battle.att.units + battle.def.units:
 		var tactic := of(battle, code)
 		var stance := BattleOrders.kind(battle, BattleRules.side_of(battle, code)) if tactic == "" \
-			else String(repo.battle_tactics[tactic]["stance"])
+			else repo.battle_tactics[tactic].stance
 		if stance == "attack" and __can_strike(repo, state, battle, code):
 			return false
 	return true
@@ -79,7 +79,7 @@ static func rides(repo: DataRepository, state: GameState, battle: Battle) -> Dic
 	for code: String in battle.conduct.chosen():
 		var cell := BattleLines.cell_of(battle, code)
 		if not code in battle.att.units + battle.def.units or cell.is_empty() or int(cell["line"]) != BattleCells.SECOND \
-				or not repo.battle_tactics[of(battle, code)]["needs_open_side"]:
+				or not repo.battle_tactics[of(battle, code)].needs_open_side:
 			continue
 		var target := __open_foe(repo, state, battle, code, int(cell["file"]))
 		if target != "" and acts(repo, state, battle, code, target):
@@ -109,7 +109,7 @@ static func riding_out(repo: DataRepository, state: GameState, battle: Battle, f
 			for code in pair.fighters(side):
 				var tactic := of(met, code)
 				var rides_at := BattleCharge.charging(repo, state, met, code, foe) if tactic in ["", "charge"] \
-					else bool(repo.battle_tactics[tactic]["needs_open_side"]) and acts(repo, state, met, code, foe)
+					else repo.battle_tactics[tactic].needs_open_side and acts(repo, state, met, code, foe)
 				if rides_at:
 					out[code] = foe
 	return out

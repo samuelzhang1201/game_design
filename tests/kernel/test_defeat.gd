@@ -45,9 +45,9 @@ func _day(engine: TickEngine, s: GameState) -> TickEngine.Day:
 
 
 func _host(role: String) -> String:
-	for h: Dictionary in repo.raid_hosts:
-		if String(h["role"]) == role:
-			return String(h["host_code"])
+	for h: RaidHost in repo.raid_hosts:
+		if h.role == role:
+			return h.host_code
 	return ""
 
 
