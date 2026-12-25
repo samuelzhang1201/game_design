@@ -19,6 +19,19 @@ func before_each() -> void:
 	add_child_autofree(_share)
 
 
+## Works out a seven, once `gate`, if there is one, lets it through.
+class __Seven extends FrameLabour:
+	var __gate: Semaphore
+
+	func _init(gate: Semaphore = null) -> void:
+		__gate = gate
+
+	func work() -> int:
+		if __gate != null:
+			__gate.wait()
+		return 7
+
+
 ## A work of `steps` steps that writes its name down at each.
 func _work(what: String, what_for: FrameWork.For, steps := 1, uploads := false) -> FrameWork:
 	var left := [steps]
@@ -115,9 +128,7 @@ func test_a_dropped_work_and_one_whose_owner_is_gone_are_not_done() -> void:
 func test_what_a_thread_made_is_taken_in_a_frame_after_it_is_done() -> void:
 	var gate := Semaphore.new()
 	var taken := []
-	var job := FrameJob.new(FrameWork.For.NOW, func() -> int:
-		gate.wait()
-		return 7, func(made: int) -> void: taken.append(made))
+	var job := FrameJob.new(FrameWork.For.NOW, __Seven.new(gate), func(made: int) -> void: taken.append(made))
 	FrameShare.soon(_share, job)
 	FrameShare.soon(_share, _work("day", FrameWork.For.DAY))
 	_frames(1)
@@ -133,7 +144,7 @@ func test_what_a_thread_made_is_taken_in_a_frame_after_it_is_done() -> void:
 
 func test_who_cannot_wait_has_the_thread_waited_for() -> void:
 	var taken := []
-	var job := FrameJob.new(FrameWork.For.AHEAD, func() -> int: return 7, func(made: int) -> void: taken.append(made))
+	var job := FrameJob.new(FrameWork.For.AHEAD, __Seven.new(), func(made: int) -> void: taken.append(made))
 	FrameShare.soon(_share, job)
 	job.finish()
 	assert_eq(taken, [7])

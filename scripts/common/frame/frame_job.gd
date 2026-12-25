@@ -1,24 +1,22 @@
 class_name FrameJob
 extends FrameWork
-## A FrameWork whose labour a background thread does: it starts when it is handed over, and its one
-## step, once the thread is done, takes what it made. The labour runs beside the main thread, so it
-## may touch only what nobody else changes meanwhile, and never the scene tree.
+## A FrameWork whose labour (FrameLabour) a background thread does: it starts when it is handed over,
+## and its one step, once the thread is done, takes what it made.
 
 ## What the thread hands back.
 class __Box:
 	var made: Variant
 
 
-var __labour: Callable
+var __labour: FrameLabour
 var __take: Callable
 var __what: String
 var __box: __Box
 var __task := -1
 
 
-## `labour() -> Variant` runs on the thread, `take(made)` on the main thread. `what` names the job
-## for the engine's debugger.
-func _init(p_what_for: For, labour: Callable, take: Callable, what := "", p_uploads := false) -> void:
+## `take(made)` runs on the main thread. `what` names the job for the engine's debugger.
+func _init(p_what_for: For, labour: FrameLabour, take: Callable, what := "", p_uploads := false) -> void:
 	super(p_what_for, Callable(), p_uploads)
 	__labour = labour
 	__take = take
@@ -30,7 +28,7 @@ func begin() -> void:
 	var box := __Box.new()
 	var labour := __labour
 	__box = box
-	__task = WorkerThreadPool.add_task(func() -> void: box.made = labour.call(), false, __what)
+	__task = WorkerThreadPool.add_task(func() -> void: box.made = labour.work(), false, __what)
 
 
 func ready() -> bool:

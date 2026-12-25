@@ -37,6 +37,20 @@ var _owed: Array[String] = []
 var _upload := FrameWork.new(FrameWork.For.DAY, _upload_next, true)
 
 
+## The next spell's field on its way. It holds no layer, so one let go meanwhile is still freed.
+class __NextField extends FrameLabour:
+	var __field: Map3DWeatherField
+	var __repo: DataRepository
+	var __kinds: Dictionary[String, String]
+
+	func _init(p_field: Map3DWeatherField, repo: DataRepository, kinds: Dictionary[String, String]) -> void:
+		__field = p_field
+		__repo = repo
+		__kinds = kinds
+
+	func work() -> Map3DWeatherField.Drawn: return __field.build_kinds(__repo, __kinds)
+
+
 ## The falling rain and snow (the scene's World/Precip), stepped with the
 ## field, and the houses, whose roofs take the snow.
 var precip: Map3DLayerPrecip
@@ -187,13 +201,9 @@ func step() -> void:
 		_mat.call("set_shader_param", "weather_blend", _blend)
 
 
-## Builds the next spell's field from `kinds` on a worker. The labour holds the field and the
-## repository, never this layer, so a layer let go mid-build is still freed.
+## Builds the next spell's field from `kinds` on a worker.
 func _start_next(kinds: Dictionary[String, String]) -> void:
-	var f := field
-	var repo := ctx.repo
-	_job = FrameJob.new(FrameWork.For.DAY, func() -> Map3DWeatherField.Drawn: return f.build_kinds(repo, kinds),
-		_take_next, "map3d weather field")
+	_job = FrameJob.new(FrameWork.For.DAY, __NextField.new(field, ctx.repo, kinds), _take_next, "map3d weather field")
 	FrameShare.soon(ctx.share, _job)
 
 
