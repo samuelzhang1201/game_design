@@ -52,6 +52,7 @@ func test_a_new_reign_tells_what_already_lies_on_the_land() -> void:
 	add_child_autofree(root)
 	root.set_process(false)
 	await wait_process_frames(2)
+	TranslationServer.set_locale("zh")   # the root took the player's own setting
 	root.begin_new_reign()
 	await wait_until(func() -> bool: return root.current_screen is ConversationScene, 5.0)
 	await wait_process_frames(2)
