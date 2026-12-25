@@ -79,10 +79,10 @@ func test_raid_hosts_name_real_regiments() -> void:
 			assert_false(units.is_empty(), "regiment " + code + " raises units")
 			for u: String in units:
 				var reg := Units.row(repo, u)
-				assert_true(code in [u, String(reg.get("parent_code", ""))], u + " is, or is split from, " + code)
+				assert_true(code in [u, reg.parent_code], u + " is, or is split from, " + code)
 				if String(h["role"]) == "raider":
 					assert_eq(MapRegiments.regiment_arm(repo, reg), "cavalry", u + ": the foray is horse only")
-				assert_eq(String(reg.get("kingdom_code", "")), raiders, u + " is the raider realm's")
+				assert_eq(reg.kingdom_code, raiders, u + " is the raider realm's")
 	assert_eq(days, [595, 105, 598], "the foray in the first summer, the main hosts in month 20")
 
 func test_state_of_reads_foes() -> void:

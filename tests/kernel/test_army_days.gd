@@ -13,7 +13,7 @@ func _land() -> String:
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
-		if String(Units.row(repo, String(c)).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, String(c)):
 			return String(c)
 	return ""
 

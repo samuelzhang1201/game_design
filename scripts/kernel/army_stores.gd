@@ -12,11 +12,11 @@ extends RefCounted
 ## (data/army/army_height_supply.csv) — a fleet is not scaled. ONE rounding,
 ## at the end: two per-mille divisions in a row lost heads a first regiment's
 ## worth of supply to truncation twice.
-static func supply_use(repo: DataRepository, reg: Dictionary, state: GameState = null) -> int:
+static func supply_use(repo: DataRepository, reg: Unit, state: GameState = null) -> int:
 	var supply_milli := ArmySystem.personnel_capacity(repo, reg) * 1000 if state == null else int(
-		MilitaryQuality.profile(repo, state, String(reg.get("regiment_code", "")))["supply_milli"])
+		MilitaryQuality.profile(repo, state, reg.regiment_code)["supply_milli"])
 	if state != null:
-		supply_milli += PrisonerBurden.supply_milli(repo, state, String(reg.get("regiment_code", "")))
+		supply_milli += PrisonerBurden.supply_milli(repo, state, reg.regiment_code)
 	var per_head := int(repo.bal("army_supply_per_head_permille"))
 	var terrain := int(ArmyTerrain.height_tier(repo, reg, state)["supply_permille"])
 	if supply_milli <= 0 or per_head <= 0 or terrain <= 0:
@@ -46,7 +46,7 @@ static func eat_day(repo: DataRepository, state: GameState) -> void:
 	for c in codes:
 		var code := String(c)
 		var reg := Units.row(repo, code, state)
-		if reg.is_empty():
+		if reg == null:
 			continue
 		eat_one(repo, state, reg, Regiment.edit_of(state, code))
 
@@ -54,7 +54,7 @@ static func eat_day(repo: DataRepository, state: GameState) -> void:
 ## One regiment's meal of the day now running, written to its record `entry`, taken with
 ## Regiment.edit_of (a player's or a foe's — EnemyAi feeds its hosts through this): today's
 ## share (day_bite) of the month's use where it stands now, never below 0.
-static func eat_one(repo: DataRepository, state: GameState, reg: Dictionary, entry: Regiment) -> void:
+static func eat_one(repo: DataRepository, state: GameState, reg: Unit, entry: Regiment) -> void:
 	entry.supplies = maxi(0, entry.supplies - day_bite(supply_use(repo, reg, state), state.day))
 
 
@@ -105,7 +105,7 @@ static func hunger_day(repo: DataRepository, state: GameState) -> void:
 	for c in codes:
 		var code := String(c)
 		var reg := Units.row(repo, code, state)
-		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
+		if reg == null or reg.is_naval:
 			continue
 		var use := supply_use(repo, reg, state)
 		if use <= 0:
@@ -166,7 +166,7 @@ static func any_hungry(repo: DataRepository, state: GameState) -> bool:
 	var low := int(repo.bal("army_supply_low_days"))
 	for code: String in state.regiments:
 		var reg := Units.row(repo, code, state)
-		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
+		if reg == null or reg.is_naval:
 			continue
 		if days_in_hand(state.regiments[code].supplies, supply_use(repo, reg, state)) < low:
 			return true

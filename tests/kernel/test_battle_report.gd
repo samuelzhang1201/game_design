@@ -18,9 +18,9 @@ func before_each() -> void:
 ## The player's land units of 400 men or more, in code order.
 func _mine() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1" and ArmySystem.headcount(repo, r) >= 400:
-			out.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval and ArmySystem.headcount(repo, r) >= 400:
+			out.append(r.regiment_code)
 	out.sort()
 	return out
 
@@ -31,7 +31,7 @@ func _theirs() -> Array:
 	for h: Dictionary in repo.raid_hosts:
 		for c: String in EnemyAi.host_units(repo, null, h):
 			var reg := Units.row(repo, c)
-			if String(reg.get("is_naval", "0")) != "1" and ArmySystem.headcount(repo, reg) >= 400:
+			if not reg.is_naval and ArmySystem.headcount(repo, reg) >= 400:
 				out.append(c)
 	out.sort()
 	return out
@@ -40,7 +40,7 @@ func _theirs() -> Array:
 ## A unit's opening ground, in metres (where the tests meet the enemy).
 func _spot(_s: GameState, code: String) -> Vector2i:
 	var r := Units.row(repo, code)
-	return ArmyRoute.pack_to_metres(repo, Vector2(float(r["x"]), float(r["y"])))
+	return ArmyRoute.pack_to_metres(repo, Vector2(float(r.x), float(r.y)))
 
 
 ## A suite campaign with the player's army parked out of the way
@@ -187,7 +187,7 @@ func test_the_next_letter_tells_the_days_between() -> void:
 	var letters := _battle_letters(s)
 	assert_eq(letters.size(), 2)
 	var text := _text_of(letters.filter(func(l: Missive) -> bool: return "breaks and flees" in _text_of(l))[0])
-	var label := String(Units.row(repo, m[1], s)["label"])
+	var label := Units.label_of(repo, m[1], s)
 	assert_string_contains(text, "Days 2 to 3 at")
 	assert_string_contains(text, "%s: %d dead, %d wounded" % [label, int(between["dead"]), int(between["wounded"])])
 	assert_true(s.king_state.battle_untold.is_empty(), "nothing is told again")
@@ -326,7 +326,7 @@ func test_report_numbers_come_from_the_engine() -> void:
 		assert_gt(int(r["dead"]) + int(r["wounded"]), 0, "the hand-made tier costs men")
 	# our own regiment's losses exactly, the kernel's own numbers
 	var pr: Dictionary = results[p]
-	var p_label := String(Units.row(repo, p, s)["label"])
+	var p_label := Units.label_of(repo, p, s)
 	assert_string_contains(text, "%s: %d dead, %d wounded" % [p_label, int(pr["dead"]), int(pr["wounded"])])
 	# the enemy's as our men's count: the fog's estimate of its dead and wounded
 	var fr: Dictionary = results[f]
@@ -353,7 +353,7 @@ func test_every_morale_change_carries_a_reason_the_letter_leaves_out() -> void:
 			continue
 		changed += 1
 		assert_ne(Words.text(repo, s, r["reason"]), "", "the engine gave a reason")
-		var label := String(Units.row(repo, code, s)["label"])
+		var label := Units.label_of(repo, code, s)
 		assert_string_contains(text, "%s: %d dead, %d wounded, morale %s." % [label,
 			int(r["dead"]), int(r["wounded"]), ("%+d" % int(r["morale"])).replace("-", "−")])
 	assert_eq(changed, 1, "our side lost heart, and the letter says how much")
@@ -371,10 +371,10 @@ func test_a_regiment_that_leaves_is_named_with_why() -> void:
 	var round_ev: Dictionary = _round_events(engine.day_battles)[0]
 	assert_false((round_ev["left"] as Array).is_empty())
 	for l: Dictionary in round_ev["left"]:
-		assert_string_contains(text, String(Units.row(repo, String(l["code"]), s)["label"]))
+		assert_string_contains(text, Units.label_of(repo, String(l["code"]), s))
 		assert_eq(String(l["why"]), "broken")
 		assert_string_contains(text, Words.text(repo, null, MissiveWriter.letter_words("battle_left_broken",
-			{"unit": String(Units.row(repo, String(l["code"]), s)["label"])})))
+			{"unit": Units.label_of(repo, String(l["code"]), s)})))
 	assert_false(text.contains("[missing template"), text)
 
 
@@ -395,7 +395,7 @@ func test_the_letter_gives_no_exact_foe_figure() -> void:
 	var round_ev: Dictionary = _round_events(engine.day_battles)[0]
 	var fr: Dictionary = round_ev["results"][f]
 	var text := _text_of(_battle_letters(s)[0])
-	var f_label := String(Units.row(repo, f, s)["label"])
+	var f_label := Units.label_of(repo, f, s)
 	assert_false(text.contains("%s: %d dead" % [f_label, int(fr["dead"])]), "no foe regiment's exact dead")
 	var fr_why := Words.text(repo, s, fr["reason"])
 	assert_false(text.contains(fr_why) and fr_why != Words.text(repo, s, round_ev["results"][m[1]]["reason"]),
@@ -448,8 +448,8 @@ func test_report_text_uses_templates_and_no_realm_names() -> void:
 	var place := Words.text(repo, s, BattleSystem.event_place_label(repo, s, start))
 	assert_string_contains(text, place)
 	assert_string_contains(Words.text(repo, null, letter.title), place)
-	var p_label := String(Units.row(repo, String(m[1]), s)["label"])
-	var f_label := String(Units.row(repo, String(m[2]), s)["label"])
+	var p_label := Units.label_of(repo, String(m[1]), s)
+	var f_label := Units.label_of(repo, String(m[2]), s)
 	assert_string_contains(Words.text(repo, null, letter.facts[0].told()), f_label)
 	assert_string_contains(Words.text(repo, null, letter.facts[0].told()), p_label)
 

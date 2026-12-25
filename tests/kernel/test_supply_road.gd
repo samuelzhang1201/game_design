@@ -27,7 +27,7 @@ func _able_honest_governors() -> void:
 func _land_codes() -> Array:
 	var out: Array = []
 	for c in s.regiments.keys():
-		if String(Units.row(data, String(c)).get("is_naval", "0")) != "1":
+		if not Units.is_naval(data, String(c)):
 			out.append(String(c))
 	out.sort()
 	return out

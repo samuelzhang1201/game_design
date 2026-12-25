@@ -14,9 +14,9 @@ func before_each() -> void:
 
 
 func _land_code() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, r) > 0:
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if not r.is_naval and ArmyRoute.base_pace_km(repo, r) > 0:
+			return r.regiment_code
 	return ""
 
 
@@ -30,7 +30,7 @@ func _marching_code() -> String:
 
 
 func test_the_table_believes_the_truth_until_intel_p2() -> void:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		assert_eq(WarRoom.believed_position(repo, state, r), ArmyRoute.position_of(repo, state, r))
 	assert_eq(WarRoom.believed_hosts(repo, state), [], "no enemy is on the table before P2")
 
@@ -224,9 +224,9 @@ func test_every_unit_round_a_town_is_its_own_piece() -> void:
 	var seat := ArmyGround.seat_of(repo, state, capital)
 	assert_ne(seat, "", "the capital's seat is held")
 	var around: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, realm, state):
-		if ArmyGround.camped_by(repo, state, String(r["regiment_code"])) == capital:
-			around.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(repo, realm, state):
+		if ArmyGround.camped_by(repo, state, r.regiment_code) == capital:
+			around.append(r.regiment_code)
 	assert_gt(around.size(), 1, "more than one unit stands round the capital")
 	var pieces: Dictionary = {}
 	for p: Dictionary in WarRoom.pieces(repo, state):

@@ -69,10 +69,10 @@ var _men: Dictionary[int, Vector2] = {}  ## where his block's men stood when he 
 
 ## Whether a unit's piece gets the figure: a commander is appointed and it is not the king's own
 ## unit, whose rider is the king himself.
-static func leads(reg: Dictionary, state: GameState) -> bool:
-	if state == null or String(reg.get("is_royal", "0")) == "1":
+static func leads(reg: Unit, state: GameState) -> bool:
+	if state == null or reg.is_royal:
 		return false
-	return UnitRoster.commander_of(state, String(reg.get("regiment_code", ""))) != ""
+	return UnitRoster.commander_of(state, reg.regiment_code) != ""
 
 
 ## How far ahead of the first rank's front his centre stands, world metres at his scale `k`:
@@ -128,7 +128,7 @@ static func march_rate(pace: float, arm_stride: float, arm_clip_s: float, arm_k:
 
 ## Hangs, keeps or frees the commander of `piece` (a piece of the Units layer, in the tree) for
 ## its roster row `reg`; `flags` is the layer's realm flag table.
-static func sync(repo: DataRepository, piece: Map3DPiece, reg: Dictionary, flags: ArtTable) -> void:
+static func sync(repo: DataRepository, piece: Map3DPiece, reg: Unit, flags: ArtTable) -> void:
 	var root := piece.build.node
 	var layer := root.get_parent() as Map3DLayerUnits if root != null else null
 	if layer == null or layer.ctx == null:
@@ -160,7 +160,7 @@ static func sync(repo: DataRepository, piece: Map3DPiece, reg: Dictionary, flags
 		# frame ends: its rider says where he stood, and this one rides on from there
 		for old: Node in layer.get_children():
 			var was := old.get_node_or_null(NAME) as Map3DCommanderRider if old.is_queued_for_deletion() else null
-			if was != null and was._drawn and was._code == String(reg.get("regiment_code", "")) and was.is_visible_in_tree():
+			if was != null and was._drawn and was._code == reg.regiment_code and was.is_visible_in_tree():
 				rider._from = Stand.new(Vector2(was.global_position.x, was.global_position.z), was.global_rotation.y)
 				rider._state = was._state
 	rider._repo = repo
@@ -168,14 +168,14 @@ static func sync(repo: DataRepository, piece: Map3DPiece, reg: Dictionary, flags
 	rider._game = layer.game
 	rider._cam = layer.cam
 	rider._piece = piece
-	rider._code = String(reg.get("regiment_code", ""))
+	rider._code = reg.regiment_code
 	rider._turn = deg_to_rad(layer.turn_deg_per_s)
 	rider._gallops = String(repo.army_art.get(piece.build.model, {}).get("commander_gallops", "")) == "1"
 	rider._stood = []
 	rider._rest = []
 	Map3DCommanderFigure.set_flag(rider._figure,
-		Map3DNationalFlag.texture_for(repo, flags, String(reg.get("kingdom_code", ""))))
-	Map3DCommanderFigure.set_tint(rider._figure, repo, String(reg.get("kingdom_code", "")))
+		Map3DNationalFlag.texture_for(repo, flags, reg.kingdom_code))
+	Map3DCommanderFigure.set_tint(rider._figure, repo, reg.kingdom_code)
 
 
 ## The commander of `piece`, null when it has none (tests, the bench).

@@ -65,11 +65,11 @@ func __layer() -> Map3DLayerUnits:
 
 
 func __one(layer: Map3DLayerUnits) -> String:
-	for reg: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		var piece := layer.built_piece(String(reg["regiment_code"]))
+	for reg: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		var piece := layer.built_piece(reg.regiment_code)
 		if piece != null and Map3DCommanderRider.of_piece(piece) != null \
-				and String(reg["regiment_code"]) not in __marched:
-			return String(reg["regiment_code"])
+				and reg.regiment_code not in __marched:
+			return reg.regiment_code
 	return ""
 
 

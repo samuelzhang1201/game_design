@@ -873,7 +873,7 @@ static func _crown_hold_day(repo: DataRepository, state: GameState, town: String
 	if cell >= 0 and occ.took_cell(cell) and MapManors.owner_of(repo, state, cell) != occ.house:
 		why = "the town was taken back"
 	elif not state.regiments.keys().any(func(c: Variant) -> bool:
-			return String(Units.row(repo, String(c), state).get("is_naval", "0")) != "1" \
+			return not Units.is_naval(repo, String(c), state) \
 				and ArmySystem.fit_count(repo, state, String(c)) > 0 and at_town(repo, state, String(c), town)):
 		why = "no unit left in the town"
 	if why == "":
@@ -1001,7 +1001,7 @@ static func _of_side(state: GameState, code: String, hosts: Array, units: Array)
 ## raider realm's.
 static func kingdom_of(repo: DataRepository, state: GameState, host_code: String) -> String:
 	for c: String in EnemyAi.regiments_of(state, host_code):
-		var k := String(Units.row(repo, c, state).get("kingdom_code", ""))
+		var k := Units.realm_of(repo, c, state)
 		if k != "" and repo.kingdoms.has(k):
 			return k
 	return repo.resolve_realm("raider_realm")

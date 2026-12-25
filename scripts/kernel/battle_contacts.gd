@@ -52,7 +52,7 @@ static func town_contact_at(repo: DataRepository, state: GameState, town: String
 		if roundi(away * float(scan["metres_per_px"])) > int(scan["touch_bound_m"]):
 			return ""
 		var seat := Units.row(repo, ArmyGround.seat_of(repo, state, town), state)
-		var r_seat := ArmyGround.max_radius(repo) if seat.is_empty() else ArmyGround.unit_radius(repo, seat)
+		var r_seat := ArmyGround.max_radius(repo) if seat == null else ArmyGround.unit_radius(repo, seat)
 		var limit := r_seat + ArmyGround.unit_radius(repo, Units.row(repo, f, state)) \
 			+ int(repo.bal("army_clearance_touch_m"))
 		if roundi(away * float(ArmyRoute.metres_per_pack_px(repo))) <= limit:

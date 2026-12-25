@@ -155,7 +155,7 @@ func label(repo: DataRepository, state: GameState = null) -> Variant:
 			if code.begins_with(Sighting.GHOST_CODE) and state != null:
 				var g: Sighting = state.sightings.get(code.trim_prefix(Sighting.GHOST_CODE))
 				return "" if g == null else Sighting.label_of(repo, state, g)
-			return String(Units.row(repo, code, state).get("label", ""))
+			return Units.label_of(repo, code, state)
 		Kind.MANOR:
 			return MapManors.label_of(repo, cell)
 		Kind.LANDMARK:
@@ -184,7 +184,7 @@ func realm_in(repo: DataRepository, state: GameState) -> String:
 		Kind.KING:
 			return repo.resolve_realm("player_realm")
 		Kind.REGIMENT, Kind.STACK:
-			realm = String(Units.row(repo, code, state).get("kingdom_code", ""))
+			realm = Units.realm_of(repo, code, state)
 		Kind.BURG, Kind.PROVINCE, Kind.MANOR, Kind.LANDMARK:
 			var prov := province_in(repo, state)
 			realm = MapOwnership.owner_of(repo, state, prov) if prov != "" else ""

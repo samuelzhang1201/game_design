@@ -248,8 +248,8 @@ func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 	var unrelated := ""
 	for code: String in state.regiments:
 		var regiment := Units.row(repo, code, state)
-		if code != first_march and not regiment.is_empty() \
-				and String(regiment.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, regiment) > 0:
+		if code != first_march and regiment != null \
+				and not regiment.is_naval and ArmyRoute.base_pace_km(repo, regiment) > 0:
 			unrelated = code
 			break
 	var unrelated_start := Vector2i(1000000, 1000000)
@@ -682,11 +682,11 @@ func test_saved_battle_cursor_past_end_is_refused_atomically_in_v3_and_v4() -> v
 
 
 func _infantry_equipment(repo: DataRepository, state: GameState, code: String, men: int) -> void:
-	var row: Dictionary = state.army_roster[code]
+	var row := Unit.edit_of(state, code)
 	for arm: String in repo.world_table("military", "unit_types"):
-		row[arm] = "0"
-	row.infantry = str(men)
-	var source: Dictionary = row.source_parts[0].duplicate(true)
+		row.set_men(arm, 0)
+	row.infantry = men
+	var source := row.source_parts[0].clone() as Unit.Part
 	source.arm = "infantry"
 	source.equipment_count = men
 	source.crew_per_element = int(repo.world_row("military", "unit_types", "infantry").crew)

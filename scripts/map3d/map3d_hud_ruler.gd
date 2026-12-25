@@ -29,7 +29,7 @@ func _process(_delta: float) -> void:
 func _courier_eta(code: String) -> int:
 	var st := src.game.state()
 	var reg := Units.row(ctx.repo, code, src.game.state())
-	if st == null or reg.is_empty() or not CourierSystem.carries_orders(reg):
+	if st == null or reg == null or not CourierSystem.carries_orders(reg):
 		return 0
 	var key := "%s|%s|%d" % [code, ArmyRoute.position_of(ctx.repo, st, reg), st.absolute_day()]
 	if key != _eta_key:
@@ -72,7 +72,7 @@ func _draw_aim() -> void:
 	var wps := src.aim.waypoints
 	# from where the piece is DRAWN, along the ground it will walk
 	var world: Array = []
-	for p: Vector2 in ArmyRoute.curve_px(repo, from, Array(wps), to_px, String(reg.get("is_naval", "0")) == "1"):
+	for p: Vector2 in ArmyRoute.curve_px(repo, from, Array(wps), to_px, reg.is_naval):
 		world.append(ctx.to_world(p))
 	var path := PackedVector2Array()
 	for i in range(1, world.size()):
@@ -103,7 +103,7 @@ func _draw_aim() -> void:
 	var text := MapRuler.reading(total, Map3DGeometry.map_unit(ctx.repo.map_info, ctx.meta))
 	if days > 0:
 		text += " · " + Words.say(repo, null, "words.days", {"n": days})
-	var ink := MapPalette.color_of(repo, String(reg.get("kingdom_code", "")))
+	var ink := MapPalette.color_of(repo, reg.kingdom_code)
 	MapRuler.draw(self, repo, path[0], path[path.size() - 1], ticks, text, 1.0, ink, true, path)
 	var r := repo.bal("map3d_route_handle_px")
 	for w: Vector2 in wps:
@@ -118,7 +118,7 @@ func _draw_aim() -> void:
 func _draw_places() -> void:
 	for code: String in src.aim.places:
 		var reg := Units.row(ctx.repo, code, src.game.state())
-		var ink := MapPalette.color_of(ctx.repo, String(reg.get("kingdom_code", "")))
+		var ink := MapPalette.color_of(ctx.repo, reg.kingdom_code)
 		var place := src.aim.places[code]
 		_draw_way(code, place, Color(ink, way_opacity))
 		var reach := float(ArmyGround.unit_radius(ctx.repo, reg)) / float(ArmyRoute.metres_per_pack_px(ctx.repo))

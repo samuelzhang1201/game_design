@@ -48,19 +48,19 @@ func _raised_in(province: String) -> String:
 	codes.sort()
 	for code: String in codes:
 		var r := Units.row(data, code, s)
-		if String(r.get("province_code", "")) == province and String(r.get("is_royal", "0")) == "0" \
-				and String(r.get("is_naval", "0")) == "0" and String(r.get("parent_code", "")) != "" \
+		if r.province_code == province and not r.is_royal \
+				and not r.is_naval and r.parent_code != "" \
 				and TownMilitia.town_of(s, code) == "":
 			return code
 	return ""
 
 ## `n` commoners and `nobles` nobles under `code`'s banner, in `arm`.
 func _men(code: String, n: int, nobles := 0, arm := "infantry") -> void:
-	var row: Dictionary = s.army_roster[code]
+	var row := Unit.edit_of(s, code)
 	for a: String in data.world_table("military", "unit_types"):
-		row[a] = "0"
+		row.set_men(a, 0)
 	data.world_table("military", "unit_types")[arm]["crew"] = "1"
-	row[arm] = str(n + nobles)
+	row.set_men(arm, n + nobles)
 	s.world["economy.provinces.%s.rural_population" % crown_home] = 100000
 	var recruits: Array[MilitaryCohort] = [MilitaryCohort.of("c_" + code, code, crown_home, "rural_population", "commoner", n)]
 	if nobles > 0:
@@ -208,7 +208,7 @@ func test_a_regiment_with_no_men_counts_no_days() -> void:
 func test_a_crown_fleet_at_sea_costs_the_field_rate() -> void:
 	var fleet := ""
 	for code: String in s.regiments:
-		if String(Units.row(data, code, s).get("is_naval", "0")) == "1":
+		if Units.is_naval(data, code, s):
 			fleet = code
 			break
 	assert_ne(fleet, "")
@@ -231,7 +231,7 @@ func test_one_payer_is_floored_once_a_month() -> void:
 	for code: String in codes:
 		var r := Units.row(data, code, s)
 		if code != crown_reg and HouseLevies.house_of(data, s, code) == MapManors.crown(s) \
-				and String(r.get("is_naval", "0")) == "0" and String(r.get("parent_code", "")) != "":
+				and not r.is_naval and r.parent_code != "":
 			second = code
 			break
 	assert_ne(second, "")
@@ -256,7 +256,7 @@ func test_house_days_are_charged_to_the_house_that_kept_the_regiment() -> void:
 	s.tick = 1
 	s.day = Calendar.DAYS_PER_TICK
 	_days(Calendar.DAYS_PER_TICK - 1)
-	var raised := String(Units.row(data, harrow_reg, s).get("province_code", ""))
+	var raised := Units.province_of(data, harrow_reg, s)
 	for cell: int in MapManors.manors_of_province(data, raised, s):
 		MapManors.set_owner(data, s, cell, MapManors.crown(s), "a test conquest")
 	TickEngine.new(data).advance(s)

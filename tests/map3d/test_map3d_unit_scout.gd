@@ -37,9 +37,9 @@ func _view() -> Map3DView:
 
 func _crown() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1" and ArmySystem.headcount(session.kernel.data, r) > 0:
-			out.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval and ArmySystem.headcount(session.kernel.data, r) > 0:
+			out.append(r.regiment_code)
 	return out
 
 
@@ -71,11 +71,11 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	assert_gt(codes.size(), 1)
 	var code: String = codes[0]
 	var r := Units.row(session.kernel.data, code, session.kernel.state)
-	v.look_at_pack(Vector2(float(r["x"]), float(r["y"])), Map3DGeometry.distance_for_bar(session.kernel.data, v._ctx.meta, session.kernel.data.bal("map3d_unit_symbol_leave_scale") * 0.5, v._ctx.cam.view_size.y))
+	v.look_at_pack(Vector2(float(r.x), float(r.y)), Map3DGeometry.distance_for_bar(session.kernel.data, v._ctx.meta, session.kernel.data.bal("map3d_unit_symbol_leave_scale") * 0.5, v._ctx.cam.view_size.y))
 	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, code).order = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [], "a standing crown unit sweeps nothing")
-	var here := ArmyRoute.pack_to_metres(session.kernel.data, Vector2(float(r["x"]), float(r["y"])))
+	var here := ArmyRoute.pack_to_metres(session.kernel.data, Vector2(float(r.x), float(r.y)))
 	session.fixture(func(st: GameState) -> void: ArmyRoute.set_march_m(session.kernel.data, st, code, here + Vector2i(40000, 0)))
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [code], "a marching one has its fan, and only it")
@@ -105,7 +105,7 @@ func test_a_seen_foe_gets_no_fan() -> void:
 	var units := v._units as Map3DLayerUnits
 	var crown := _crown()
 	var r := Units.row(session.kernel.data, crown[0], session.kernel.state)
-	v.look_at_pack(Vector2(float(r["x"]), float(r["y"])), 2500.0)
+	v.look_at_pack(Vector2(float(r.x), float(r.y)), 2500.0)
 	session.fixture(func(st: GameState) -> void:
 		for code: Variant in st.foes:
 			Regiment.edit_of(st, code).order = ArmySystem.ORDER_MARCH)

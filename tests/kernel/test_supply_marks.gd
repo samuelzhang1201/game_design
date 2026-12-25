@@ -80,7 +80,7 @@ func _flowing_line(state: GameState) -> Array:
 	codes.sort()
 	for c in codes:
 		var reg := Units.row(repo, String(c))
-		if String(reg.get("is_naval", "0")) == "1" or ArmyGround.seated_in(repo, state, String(c)) != "":
+		if reg.is_naval or ArmyGround.seated_in(repo, state, String(c)) != "":
 			continue
 		var camp := String(state.regiments[c].camp_town)
 		var home := ArmyRoute.position_of(repo, state, reg)
@@ -174,7 +174,7 @@ func test_a_fleet_pays_no_mark_toll() -> void:
 	codes.sort()
 	for code: String in codes:
 		var reg := Units.row(repo, code)
-		if String(reg.get("is_naval", "0")) != "1":
+		if not reg.is_naval:
 			continue
 		var at := ArmyRoute.position_of(repo, state, reg)
 		var m := _mark_of("pirates")

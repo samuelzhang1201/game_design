@@ -25,9 +25,9 @@ static func reading(repo: DataRepository, state: GameState, at: Vector2, code: S
 		if town_holder == repo.resolve_realm("player_realm"):
 			var seat := ArmyGround.seat_of(repo, state, town)
 			if seat != "" and ArmyGround.seated_in(repo, state, seat) == town:
-				garrison.append(String(Units.row(repo, seat, state).get("label", seat)))
-			for r: Dictionary in MapRegiments.regiments_of(repo, town_holder, state):
-				var c := String(r["regiment_code"])
+				garrison.append(Units.label_of(repo, seat, state, seat))
+			for r: Unit in MapRegiments.regiments_of(repo, town_holder, state):
+				var c := r.regiment_code
 				if c != seat and ArmyGround.camped_by(repo, state, c) == town:
 					camped += 1
 	var out := {
@@ -78,15 +78,15 @@ static func reading(repo: DataRepository, state: GameState, at: Vector2, code: S
 
 static func _for_regiment(repo: DataRepository, state: GameState, at: Vector2, code: String, g: Dictionary) -> Dictionary:
 	var reg := Units.row(repo, code, state)
-	var naval := String(reg.get("is_naval", "0")) == "1"
-	var out := {"code": code, "label": String(reg.get("label", code)), "ashore": naval and not bool(g["sea"]),
+	var naval := reg.is_naval
+	var out := {"code": code, "label": reg.label, "ashore": naval and not bool(g["sea"]),
 		"afloat": not naval and bool(g["sea"])}   # ARMY_MARCH refuses the sea: no pace, no days
 	if bool(out["ashore"]) or bool(out["afloat"]):
 		return out
 	# the town's works are the seat's alone: the unit on it, or one
 	# that would take it empty on arrival; a camp fights on the field
 	var works := ""
-	if String(g["town"]) != "" and String(g["town_holder"]) == String(reg.get("kingdom_code", "")):
+	if String(g["town"]) != "" and String(g["town_holder"]) == reg.kingdom_code:
 		var seat := ArmyGround.seat_of(repo, state, String(g["town"]))
 		if seat == "" or seat == code:
 			works = String(g["works"])
@@ -341,7 +341,7 @@ static func plan_reading(repo: DataRepository, state: GameState, arm: String, he
 	if code == "" or bool(out["sea"]):
 		return out
 	var reg := Units.row(repo, code, state)
-	if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
+	if reg == null or reg.is_naval:
 		return out
 	var delta := ArmyTerrain.elevation_of(repo, reg, state) - int(out["metres"])
 	var fit := ArmySystem.fit_count(repo, state, code)
@@ -350,7 +350,7 @@ static func plan_reading(repo: DataRepository, state: GameState, arm: String, he
 	@warning_ignore("integer_division")  # whole men, per-mille height
 	var theirs := defend * ArmyTerrain.height_factor(repo, -delta) / 1000
 	var step := ArmyRoute.day_march_at(repo, state, code, at)
-	out["regiment"] = {"code": code, "label": String(reg.get("label", code)), "delta_m": delta,
+	out["regiment"] = {"code": code, "label": reg.label, "delta_m": delta,
 		"height": ArmyTerrain.height_factor(repo, delta), "ours": ours, "theirs": theirs,
 		"days": ArmyRoute.march_days_between(repo, state, code, ArmyRoute.position_of(repo, state, reg), at) if step > 0 else 0}
 	return out

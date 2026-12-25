@@ -212,8 +212,8 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 	var army_codes := army.keys()
 	army_codes.sort()
 	for c: String in army_codes:
-		if String(army[c].get("province_code", "")) == code:
-			regs.append(String(army[c]["label"]))
+		if army[c].province_code == code:
+			regs.append(army[c].label)
 	if not regs.is_empty():
 		fields.append(["regiments", LIST_SEP.join(regs)])
 	if state != null:   # the hazards in play there that the crown knows

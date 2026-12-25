@@ -132,7 +132,7 @@ func test_new_child_without_a_task_holds_under_an_attacking_side() -> void:
 
 
 func test_unrelated_idle_units_migrate_while_a_frozen_round_waits() -> void:
-	var frozen_unit: Dictionary = state.army_roster[original].duplicate(true)
+	var frozen_unit: Unit = state.army_roster[original].clone()
 	frozen_unit.regiment_code = "frozen"
 	state.army_roster.frozen = frozen_unit
 	state.military_rosters.frozen = UnitRoster.from_dict({"commander_id": "", "cohort_ids": ["frozen"]})

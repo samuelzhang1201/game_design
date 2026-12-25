@@ -19,7 +19,7 @@ func before_each() -> void:
 	var codes := state.regiments.keys()
 	codes.sort()
 	for unit: String in codes:
-		if String(Units.row(repo, unit, state).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, unit, state):
 			code = unit
 			break
 	var ids := repo.commanders.keys()

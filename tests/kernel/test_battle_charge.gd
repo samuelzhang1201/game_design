@@ -136,13 +136,13 @@ func test_horse_that_holds_or_is_captured_charges_nobody() -> void:
 
 func test_a_unit_charges_when_half_of_its_people_ride() -> void:
 	var f := _field(["cavalry"], ["infantry"])
-	var row: Dictionary = f.state.army_roster[f.att[0]]
-	row["cavalry"] = "25"
-	row["infantry"] = "25"
+	var row := Unit.edit_of(f.state, f.att[0])
+	row.cavalry = 25
+	row.infantry = 25
 	assert_eq(BattleCharge.mounted_share(f.repo, f.state, f.att[0]), 500)
 	assert_true(_charging(f, f.att[0]))
-	row["cavalry"] = "24"
-	row["infantry"] = "26"
+	row.cavalry = 24
+	row.infantry = 26
 	assert_false(_charging(f, f.att[0]))
 
 

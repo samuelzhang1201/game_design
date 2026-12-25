@@ -34,8 +34,8 @@ func _foreign_regiment() -> String:
 	var codes := army.keys()
 	codes.sort()
 	for code: String in codes:
-		var r: Dictionary = army[code]
-		if String(r["kingdom_code"]) != realm and int(MapRegiments.regiment_size(repo, r)) >= 100:
+		var r: Unit = army[code]
+		if r.kingdom_code != realm and int(MapRegiments.regiment_size(repo, r)) >= 100:
 			return code
 	return ""
 
@@ -89,7 +89,7 @@ func test_a_foreign_burg_card_is_fogged() -> void:
 func test_a_foreign_regiments_army_card_carries_no_exact_headcount() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _foreign_regiment()
-	var r: Dictionary = Units.row(repo, code, s)
+	var r: Unit = Units.row(repo, code, s)
 	var total := int(MapRegiments.regiment_size(repo, r))
 	var card: Dictionary = Words.worded(repo, s, MapRegiments.army_card(repo, code, s))
 	assert_false(_leaks(_texts(card), total), "headcount")
@@ -98,7 +98,7 @@ func test_a_foreign_regiments_army_card_carries_no_exact_headcount() -> void:
 func test_a_foes_army_card_shows_words_not_figures() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
-	var r: Dictionary = Units.row(repo, code, s)
+	var r: Unit = Units.row(repo, code, s)
 	var total := int(MapRegiments.regiment_size(repo, r))
 	assert_true(s.foes.has(code), "a spawned foe")
 	assert_true(People.move(repo, s, code, "fit", "dead", 123, "fog_dead").is_ok())

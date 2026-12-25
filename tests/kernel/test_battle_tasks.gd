@@ -110,8 +110,8 @@ func _ready_for_wedge(f: Dictionary) -> void:
 	Regiment.edit_of(f.state, f.a).morale = 100
 	Regiment.edit_of(f.state, f.a).training = 100
 	for arm: String in f.repo.world_table("military", "unit_types"):
-		f.state.army_roster[f.a][arm] = "0"
-	f.state.army_roster[f.a].infantry = "600"
+		Unit.edit_of(f.state, f.a).set_men(arm, 0)
+	Unit.edit_of(f.state, f.a).infantry = 600
 
 func test_seven_tasks_are_received_and_any_formation_is_refused() -> void:
 	var f := _fixture()

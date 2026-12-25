@@ -45,7 +45,7 @@ func test_v1_complete_splits_living_not_equipment_and_anchors_history() -> void:
 func test_the_parts_of_a_split_regiment_are_numbered() -> void:
 	state.military_cohorts.common.wounded = 2499
 	state.military_cohorts.common.initial = 2499 + 120
-	var name := String(state.army_roster[original].label)
+	var name := state.army_roster[original].label
 	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
 	assert_eq(children.map(func(code: String) -> String: return state.army_roster[code].label),
@@ -54,7 +54,7 @@ func test_the_parts_of_a_split_regiment_are_numbered() -> void:
 	MilitaryReorganization.ensure_part_labels(state)
 	assert_eq(SaveLoad.state_hash(state), hash_before, "a load numbers nothing twice")
 	# a save from before the numbers, in which one part has been lost since
-	for code: String in children: state.army_roster[code].label = name
+	for code: String in children: Unit.edit_of(state, code).label = name
 	state.army_roster.erase(children[1])
 	MilitaryReorganization.ensure_part_labels(state)
 	assert_eq([0, 2, 3].map(func(i: int) -> String: return state.army_roster[children[i]].label),
@@ -63,7 +63,7 @@ func test_the_parts_of_a_split_regiment_are_numbered() -> void:
 func test_a_new_campaign_has_no_two_regiments_of_one_name_in_a_realm() -> void:
 	var campaign := SuiteData.campaign(repo, 42)
 	var seen := {}
-	for row: Dictionary in campaign.army_roster.values():
+	for row: Unit in campaign.army_roster.values():
 		var name := "%s|%s" % [row.kingdom_code, row.label]
 		assert_false(seen.has(name), name)
 		seen[name] = true
@@ -105,7 +105,7 @@ func test_id_and_cohort_collision_and_bad_origin_are_atomic() -> void:
 	for kind: String in ["unit", "cohort", "origin", "camp", "cap"]:
 		before_each()
 		match kind:
-			"unit": state.army_roster[original + ":living:v2:1"] = state.army_roster[original].duplicate(true)
+			"unit": state.army_roster[original + ":living:v2:1"] = state.army_roster[original].clone()
 			"cohort": state.military_cohorts["common:living:v2:1"] = state.military_cohorts.common.clone()
 			"origin": state.military_cohorts.common.source_province = "unknown"
 			"camp": repo.balance.army_slot_max_rings = 0
@@ -146,7 +146,7 @@ func test_live_intent_and_sighting_stay_on_original_laws_and_host_expand() -> vo
 func test_two_small_units_are_not_consolidated_and_wounded_only_is_valid() -> void:
 	state.military_cohorts.common.wounded = 399
 	state.military_cohorts.common.initial -= 601
-	var unit: Dictionary = state.army_roster[original].duplicate(true)
+	var unit: Unit = state.army_roster[original].clone()
 	unit.regiment_code = "second"
 	state.army_roster.second = unit
 	state.military_rosters.second = UnitRoster.from_dict({"commander_id": "", "cohort_ids": ["second"]})
@@ -166,12 +166,12 @@ func test_two_small_units_are_not_consolidated_and_wounded_only_is_valid() -> vo
 	assert_eq(Roster.fit(state, "second"), 0)
 
 func test_one_ship_larger_than_cap_keeps_water_point_and_empty_fleet_child() -> void:
-	state.army_roster[original].cavalry = "0"
-	state.army_roster[original].fleet = "1"
-	state.army_roster[original].is_naval = "1"
-	state.army_roster[original].source_parts[0].arm = "fleet"
-	state.army_roster[original].source_parts[0].equipment_count = 1
-	state.army_roster[original].source_parts[0].crew_per_element = int(repo.world_row("military", "unit_types", "fleet").crew)
+	Unit.edit_of(state, original).cavalry = 0
+	Unit.edit_of(state, original).fleet = 1
+	Unit.edit_of(state, original).is_naval = true
+	Unit.edit_of(state, original).source_parts[0].arm = "fleet"
+	Unit.edit_of(state, original).source_parts[0].equipment_count = 1
+	Unit.edit_of(state, original).source_parts[0].crew_per_element = int(repo.world_row("military", "unit_types", "fleet").crew)
 	var at := Vector2i.ZERO
 	for cell: Dictionary in repo.cells.values():
 		if MapTerrain.is_sea(cell):
@@ -189,8 +189,8 @@ func test_one_ship_larger_than_cap_keeps_water_point_and_empty_fleet_child() -> 
 	assert_eq(state.army_roster[child].source_parts, [])
 	assert_eq(state.regiments[child].x_m, at.x)
 	assert_eq(state.regiments[child].y_m, at.y)
-	assert_eq(Roster.personnel_capacity(repo, state.army_roster[child]), 0)
-	assert_eq(ArmyPower.power_of_arms(repo, state.army_roster[child], 500, 100, 100, "steady", "plains", ""), 0)
+	assert_eq(Roster.unit_capacity(repo, state.army_roster[child]), 0)
+	assert_eq(ArmyPower.power_of_arms(repo, state.army_roster[child].arms(), 500, 100, 100, "steady", "plains", ""), 0)
 	assert_true(ArmySplit.saved_sources(repo, state.army_roster[child]).is_ok())
 
 func test_completed_frozen_day_migrates_at_its_first_empty_boundary() -> void:
@@ -233,14 +233,14 @@ func test_custody_proposal_and_release_still_resolve_original_cohort() -> void:
 	assert_eq(SaveLoad.state_hash(state), before)
 
 func test_paid_legacy_assembly_completes_once_after_json_and_split() -> void:
-	var row: Dictionary = state.army_roster[original]
+	var row := Unit.edit_of(state, original)
 	var realm: String = row.kingdom_code
 	var town: String = repo.kingdoms[realm].capital_burg
 	var origin: String = repo.burgs[town].province_code
 	var at := ArmyGround.town_point_m(repo, town)
 	repo.world_table("military", "unit_types").cavalry.crew = "2"
-	row.cavalry = "599"
-	row.source_parts = [{"regiment_code": "saved_source", "province_code": origin, "arm": "cavalry", "equipment_count": 599, "crew_per_element": 2}]
+	row.cavalry = 599
+	row.set_parts([{"regiment_code": "saved_source", "province_code": origin, "arm": "cavalry", "equipment_count": 599, "crew_per_element": 2}])
 	ArmySplit.put(repo, row, at)
 	row.camp_town = town
 	Regiment.edit_of(state, original).x_m = at.x

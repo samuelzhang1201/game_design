@@ -145,9 +145,9 @@ func _offences(root: Node) -> Array:
 ## The first land regiment of the player's realm, by code.
 func _land_regiment() -> String:
 	var repo := session.kernel.data
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1":
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval:
+			return r.regiment_code
 	return ""
 
 

@@ -31,7 +31,7 @@ func _bank_a_supply_month() -> void:
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
-		if String(Units.row(data, String(c)).get("is_naval", "0")) != "1":
+		if not Units.is_naval(data, String(c)):
 			s.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(data, s)[0], 1000, 1)
 			SupplyLine.edit_of(s, c).state = SupplyLines.FLOWING
 			SupplyLine.edit_of(s, c).m_skim = 100000

@@ -212,7 +212,7 @@ func __begin(row: Dictionary, crown: Map3DPiece, enemy: Map3DPiece) -> void:
 ## A champion's own piece: one figure of the cavalry's knight, built as every piece is; null when
 ## its model is missing.
 static func __new_champion(repo: DataRepository) -> Map3DPiece:
-	return Map3DFormation.of_regiment(repo, {"regiment_code": NAME, "figure": ARM}, 1, 1.0)
+	return Map3DFormation.of_regiment(repo, Unit.from_row({"regiment_code": NAME, "figure": ARM}), 1, 1.0)
 
 
 ## The champion `champion` of `block`'s side, in the block's colours and his crest, not yet

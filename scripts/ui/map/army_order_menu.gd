@@ -225,8 +225,8 @@ func _supply_row(key: String, id: int, why: Dictionary) -> void:
 func _add_supply_rows(code: String) -> void:
 	var reg := Units.row(session.kernel.data, code, session.kernel.state)
 	# supply orders are the map's: the war room's orders are drafts
-	if drafting or reg.is_empty() or String(reg.get("is_naval", "0")) == "1" \
-			or String(reg["kingdom_code"]) != session.kernel.data.resolve_realm("player_realm"):
+	if drafting or reg == null or reg.is_naval \
+			or reg.kingdom_code != session.kernel.data.resolve_realm("player_realm"):
 		return
 	add_separator()
 	var has_line := SupplyLines.line(session.kernel.state, code) != null
@@ -375,7 +375,7 @@ func confirm_panel() -> MarchConfirmPanel:
 func _plan() -> Dictionary:
 	var code := _aiming
 	var reg := Units.row(session.kernel.data, code, session.kernel.state)
-	var naval := String(reg.get("is_naval", "0")) == "1"
+	var naval := reg.is_naval
 	var rows: Array[MarchLoad] = []
 	if not naval:
 		rows = MarchLoad.of(session.kernel.data, session.kernel.state, code, _place_of(code), _waypoints)
@@ -1048,7 +1048,7 @@ func _open_supply() -> void:
 	_supply_ok = {}
 	var land := not many.is_empty() and many.all(func(c: String) -> bool:
 		var reg := Units.row(session.kernel.data, c, session.kernel.state)
-		return String(reg.get("is_naval", "0")) != "1" and String(reg["kingdom_code"]) == session.kernel.data.resolve_realm("player_realm"))
+		return not reg.is_naval and reg.kingdom_code == session.kernel.data.resolve_realm("player_realm"))
 	if not land:
 		_panel.show_supply([], "", "")
 		_aim.supply_towns = {}

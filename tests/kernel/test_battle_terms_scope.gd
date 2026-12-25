@@ -24,8 +24,8 @@ func _fixture(merge := true) -> Dictionary:
 		e.y_m = at[code].y
 		# Isolate agreement/power-share arithmetic from ranged fire.
 		for arm: String in repo.world_table("military", "unit_types"):
-			state.army_roster[code][arm] = "0"
-		state.army_roster[code]["infantry"] = "40"
+			Unit.edit_of(state, code).set_men(arm, 0)
+		Unit.edit_of(state, code).infantry = 40
 		Personnel.replace(repo, state, code, 40)
 	var term := {"policy": "protect", "scope": "battle", "until_day": 0, "end_condition": "battle_end", "conditions": {}}
 	var b1 := Battle.from_dict({"id": 1, "att": [f1], "def": [p1], "rounds": 1, "start_day": 5, "town": "",

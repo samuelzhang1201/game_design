@@ -23,8 +23,8 @@ func before_each() -> void:
 
 func _codes(rows: Array) -> Array:
 	var out: Array = []
-	for reg: Dictionary in rows:
-		out.append(String(reg["regiment_code"]))
+	for reg: Unit in rows:
+		out.append(reg.regiment_code)
 	out.sort()
 	return out
 
@@ -76,7 +76,7 @@ func test_a_foe_that_moves_out_of_sight_leaves_the_map_and_becomes_a_ghost() -> 
 	assert_eq(gs.size(), 1)
 	assert_eq([String(gs[0]["key"]), int(gs[0]["x_m"]), int(gs[0]["y_m"]), String(gs[0]["source"])],
 		[foes[0], was.x, was.y, "seen"])
-	assert_eq(String(gs[0]["label"]), String(Units.row(repo, foes[0], s)["label"]))
+	assert_eq(String(gs[0]["label"]), Units.label_of(repo, foes[0], s))
 
 
 func test_same_day_personnel_loss_removes_a_seen_foe_without_a_move() -> void:

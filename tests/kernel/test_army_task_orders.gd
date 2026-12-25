@@ -127,9 +127,9 @@ func test_cancel_is_a_revision_delivered_like_any_other() -> void:
 
 func test_a_refused_preview_changes_nothing_and_pays_nothing() -> void:
 	var fleet := ""
-	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
-		if String(reg.get("is_naval", "0")) == "1" and s.regiments.has(String(reg["regiment_code"])):
-			fleet = String(reg["regiment_code"])
+	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+		if reg.is_naval and s.regiments.has(reg.regiment_code):
+			fleet = reg.regiment_code
 	if fleet == "":
 		pending("no fleet in this pack")
 		return

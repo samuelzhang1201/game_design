@@ -12,17 +12,17 @@ func before_all() -> void:
 
 func _land_codes() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1":
-			out.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval:
+			out.append(r.regiment_code)
 	out.sort()
 	return out
 
 func _naval_codes() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) == "1":
-			out.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if r.is_naval:
+			out.append(r.regiment_code)
 	out.sort()
 	return out
 
@@ -101,8 +101,8 @@ func test_a_lone_kind_is_average() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var realm := repo.resolve_realm("player_realm")
 	var fleets: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, realm, s):
-		if String(r.get("is_naval", "0")) == "1":
+	for r: Unit in MapRegiments.regiments_of(repo, realm, s):
+		if r.is_naval:
 			fleets.append(r)
 	assert_gt(fleets.size(), 0, "the player's realm has a fleet")
 	for i in range(1, fleets.size()):
@@ -158,9 +158,9 @@ func test_power_reads_the_ground_the_regiment_stands_on_now() -> void:
 	var moved := ArmyPower.power(repo, s, code, "defend")
 	# The same unit quartered there by the roster, with the same state.
 	var s2 := SuiteData.campaign(repo, 7)
-	var row2: Dictionary = s2.army_roster[code]
-	row2["x"] = str(at.x)
-	row2["y"] = str(at.y)
+	var row2 := Unit.edit_of(s2, code)
+	row2.x = at.x
+	row2.y = at.y
 	s2.regiments.erase(code)   # no record: it stands where the roster quarters it
 	_seat(s2, code, target)
 	assert_eq(moved, ArmyPower.power(repo, s2, code, "defend"))
@@ -186,10 +186,10 @@ func test_archers_alone_on_hills_by_the_terrain_table() -> void:
 	var r := SuiteData.repo()
 	var s := SuiteData.campaign(r, 7)
 	var code: String = _land_codes()[0]
-	var row: Dictionary = s.army_roster[code]
+	var row := Unit.edit_of(s, code)
 	for arm in ["infantry", "cavalry", "artillery", "fleet"]:
-		row[arm] = "0"
-	row["archers"] = "800"
+		row.set_men(arm, 0)
+	row.archers = 800
 	assert_true(Personnel.replace(r, s, code, 800).is_ok())
 	var plains_d := ArmyPower.power_on(r, s, code, "defend", "plains", "")
 	var plains_a := ArmyPower.power_on(r, s, code, "attack", "plains", "")
@@ -207,10 +207,10 @@ func test_fit_permille_and_power_count_the_dead() -> void:
 	var code: String = _land_codes()[0]
 	# a regiment of exactly 1000 heads, whatever the pack gave it (the
 	# campaign's own roster row: the kernel reads the state's)
-	var reg := Units.row(repo, code, s)
+	var reg := Unit.edit_of(s, code)
 	for arm: String in repo.world_table("military", "unit_types"):
-		reg[arm] = 0
-	reg["infantry"] = 1000
+		reg.set_men(arm, 0)
+	reg.infantry = 1000
 	assert_true(Personnel.replace(repo, s, code, 1000).is_ok())
 	assert_eq(ArmySystem.personnel_capacity(repo, reg), 1000)
 	var other := GameState.from_dict(s.to_dict())
@@ -270,5 +270,5 @@ func test_power_on_is_power_of_arms_with_the_regiments_own_state() -> void:
 		var st: Regiment = s.regiments[code]
 		var fit := ArmySystem.fit_count(repo, s, code)
 		assert_eq(ArmyPower.power_on(repo, s, code, "attack", "hills", "walls"),
-			ArmyPower.power_of_arms(repo, reg, fit, st.training, st.morale, "attack", "hills", "walls", code, s.tick))
+			ArmyPower.power_of_arms(repo, reg.arms(), fit, st.training, st.morale, "attack", "hills", "walls", code, s.tick))
 	repo.noble_quality["noble"]["power_permille"] = noble_power
