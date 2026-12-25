@@ -311,7 +311,8 @@ row keeps the receipt as a plain row.
 `BattleRecord.UnitEntry` per unit as they entered, the `Outcome` once it ended, and the day rows
 as plain lists, with a `FamilyLosses.Grief` per opinion a family lost. When the battle is over,
 `BattleReport.snapshot` writes it down as a `BattleRecord` in the table `battle_records`, under
-the battle's id; it is not changed after.
+the battle's id; it is not changed after. It keeps the parleys that still bind (`agreements`),
+which `LawSystem.prisoner_refusal` reads once the battle is gone.
 
 What a realm is told of it is a filtered copy, a `KingReport.Told` (`BattleReport.for_realm`).
 It travels in a `KingReport`: the day's facts, what the crown saw of its own units and captives,

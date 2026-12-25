@@ -74,7 +74,7 @@ static func __members(battle: Battle) -> ParleyTerms.Parties:
 
 
 ## Every agreement the battle carries: its own, then each absorbed source's (in id order).
-static func _agreements(battle: Battle) -> Array[ParleyTerms]:
+static func agreements(battle: Battle) -> Array[ParleyTerms]:
 	var out: Array[ParleyTerms] = []
 	if battle == null:
 		return out
@@ -103,7 +103,12 @@ static func __with_parties(battle: Battle) -> ParleyTerms:
 ## True when an agreement that sets `clause` to `policy` binds one of `members`. With a `target` the target
 ## must be a party on the agreement's other side; without one the object cannot be confirmed, so it applies.
 static func binds(battle: Battle, clause: String, policy: String, today: int, members: Array, target: String) -> bool:
-	for parley in _agreements(battle):
+	return binds_in(agreements(battle), clause, policy, today, members, target)
+
+
+## `binds` over the agreements themselves, as a battle's record keeps them.
+static func binds_in(parleys: Array[ParleyTerms], clause: String, policy: String, today: int, members: Array, target: String) -> bool:
+	for parley in parleys:
 		if _policy(parley, clause, today) != policy or parley.parties == null:
 			continue
 		for code: String in members:
