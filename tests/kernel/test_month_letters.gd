@@ -52,10 +52,10 @@ func test_the_dues_letter_says_what_was_kept_whose_house_it_is_and_the_two_answe
 	var letter := _withholds(HOUSE)
 	var book := HouseBook.of(s, HOUSE)
 	var first := _said(letter, "withheld@" + HOUSE)
-	assert_string_contains(first, "House O-kala has kept back %s gold" % Intel.num(book.unpaid))
+	assert_string_contains(first, "House O-kala has kept back %s of the " % Intel.num(book.unpaid))
 	assert_eq(letter.facts[0].key, "withheld@" + HOUSE)
-	assert_string_contains(first, "your own daughter, Princess Nora O-kala")
-	assert_string_contains(_said(letter, "choice@" + HOUSE), "costs you %d of its regard" % absi(int(data.bal("house_memory_press"))))
+	assert_string_contains(first, "your daughter, Princess Nora O-kala")
+	assert_string_contains(_said(letter, "choice@" + HOUSE), "falls by %d" % absi(int(data.bal("house_memory_press"))))
 	assert_null(letter.fact("talk@" + HOUSE), "nobody of the house sits at the council")
 	TranslationServer.set_locale("zh")
 	assert_string_contains(_said(letter, "withheld@" + HOUSE), "扣下了")
@@ -107,7 +107,7 @@ func test_a_house_with_a_councillor_can_be_heard_first_and_one_not_of_the_family
 	assert_ne(seated, "")
 	var letter := MonthLetters.dues_withheld(data, s, [seated, "Harrow"])
 	assert_string_contains(_said(letter, "talk@" + seated), "sits at your council")
-	assert_false(_said(letter, "withheld@Harrow").contains("your own"))
+	assert_false(_said(letter, "withheld@Harrow").contains("It is the house"))
 	_whole(letter)
 
 

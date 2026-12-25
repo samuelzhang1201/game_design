@@ -16026,25 +16026,25 @@ msgid "letter.dues.choice"
 msgstr "{press} {forgive}"
 
 msgid "letter.dues.forgive"
-msgstr "Forgiving strikes the debt out and wins you {worth}."
+msgstr "Forgive, and its regard rises by {worth}."
 
 msgid "letter.dues.forgive_small"
-msgstr "Forgiving strikes the debt out; so small a sum wins you nothing."
+msgstr "Forgive, and so small a sum wins you nothing."
 
 msgid "letter.dues.of_kin"
 msgstr "{kept} {kin}"
 
 msgid "letter.dues.party"
-msgstr "My lord, House {house} has kept back {gold} gold of the {dues} it owes you this month. It does so with the lords who stand against the crown."
+msgstr "My lord, House {house} has kept back {gold} of the {dues} gold it owes this month, with the lords who stand against the crown."
 
 msgid "letter.dues.press"
-msgstr "Pressing brings in {gold} gold and costs you {lost} of its regard."
+msgstr "Press, and {gold} gold comes in, but its regard falls by {lost}."
 
 msgid "letter.dues.press_empty"
 msgstr "Its purse is empty: there is nothing to press for yet."
 
 msgid "letter.dues.regard"
-msgstr "My lord, House {house} has kept back {gold} gold of the {dues} it owes you this month. Its regard for you stands at {regard_signed}."
+msgstr "My lord, House {house} has kept back {gold} of the {dues} gold it owes this month. Its regard for you is {regard_signed}."
 
 msgid "letter.dues.talk"
 msgstr "You may first hear {character}, who sits at your council and speaks for the house."
@@ -16057,7 +16057,7 @@ msgid "letter.house"
 msgstr "House {house}"
 
 msgid "letter.kin.char_princess"
-msgstr "It is the house of your own daughter, {character}, through her mother."
+msgstr "It is the house of your daughter, {character}."
 
 msgid "letter.kin.char_queen"
 msgstr "It is the house your wife, {character}, was born to."
@@ -16166,7 +16166,7 @@ msgid "letter.label.duel"
 msgstr "Single combat"
 
 msgid "letter.label.dues_owed"
-msgstr "Dues the houses still owe you (gold)"
+msgstr "Houses' unpaid dues (gold)"
 
 msgid "letter.label.enemy"
 msgstr "The enemy"
@@ -16512,10 +16512,10 @@ msgid "letter.order.debate_side"
 msgstr "Take the side of {character}"
 
 msgid "letter.order.dues_forgive"
-msgstr "FORGIVE HOUSE {house} THE DUES"
+msgstr "FORGIVE HOUSE {house}"
 
 msgid "letter.order.dues_press"
-msgstr "PRESS HOUSE {house} FOR THE DUES"
+msgstr "PRESS HOUSE {house}"
 
 msgid "letter.order.loan_repay"
 msgstr "Repay {gold} gold"
@@ -16744,7 +16744,7 @@ msgid "letter.title.deserting_big"
 msgstr "Mass desertion: {who}"
 
 msgid "letter.title.dues"
-msgstr "Steward's letter — dues withheld"
+msgstr "The Steward: dues withheld"
 
 msgid "letter.title.faction"
 msgstr "Report on a faction — {faction}"
