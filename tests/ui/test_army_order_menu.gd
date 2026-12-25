@@ -49,9 +49,9 @@ func after_each() -> void:
 
 
 func _marcher() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if ArmyRoute.base_pace_km(session.kernel.data, r) > 0 and String(r.get("is_naval", "0")) != "1":
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if ArmyRoute.base_pace_km(session.kernel.data, r) > 0 and not r.is_naval:
+			return r.regiment_code
 	return ""
 
 
@@ -61,6 +61,21 @@ func _land_near(from: Vector2) -> Vector2:
 		if MapEconomy.cell_at(session.kernel.data, probe) >= 0:
 			return probe
 	return Vector2.ZERO
+
+
+func test_a_regiment_on_the_shore_may_be_given_a_march() -> void:
+	var code := "kelvarn_1st_heavy_walbover_heavy"
+	var data := session.kernel.data
+	var here := ArmyRoute.position_of(data, session.kernel.state, Units.row(data, code, session.kernel.state))
+	var wet := Vector2(-1, -1)
+	for i in range(1, 40):
+		if wet.x < 0.0 and not MapEconomy.is_dry(data, here + Vector2(0, i)):
+			wet = here + Vector2(0, i)
+	assert_gt(wet.x, 0.0, "premise: the sea lies south of Walbover")
+	var shore := ArmyRoute.pack_to_metres(data, ArmyRoute.march_end(data, Unit.from_row({}), wet))
+	session.fixture(func(s: GameState) -> void: ArmyGround.put(s.regiments[code], shore))
+	session.clock.set_speed(0)
+	assert_eq(ArmyOrderChecks.refusal(session, false, "ARMY_MARCH", code), Msg.ok(), "it may march from the shore")
 
 
 ## Days run until every courier has delivered (or the fuse has taken him).
@@ -100,8 +115,8 @@ func test_the_menu_offers_exactly_the_rows_in_the_table() -> void:
 
 ## A land unit of the realm camped by a town but not seated in it, "" for none.
 func _camper() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		var c := String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		var c := r.regiment_code
 		if ArmyGround.camped_by(session.kernel.data, session.kernel.state, c) != "" and ArmyGround.seated_in(session.kernel.data, session.kernel.state, c) == "":
 			return c
 	return ""
@@ -211,7 +226,7 @@ func test_the_next_click_on_the_ground_sends_it_on_commit() -> void:
 	assert_false(_map.aim.aiming)
 	assert_eq(session.kernel.state.couriers.size(), 1)
 	_deliver_all()
-	assert_eq(session.kernel.state.couriers, [], "delivered")
+	assert_true(session.kernel.state.couriers.is_empty(), "delivered")
 	var dest := ArmyRoute.destination_of(session.kernel.data, session.kernel.state, code)
 	assert_almost_eq(dest.x, there.x, 0.002)
 	assert_almost_eq(dest.y, there.y, 0.002)
@@ -381,9 +396,9 @@ func test_the_route_menu_is_paused_only() -> void:
 
 
 func _fleet() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if not CourierSystem.carries_orders(r):
-			return String(r["regiment_code"])
+			return r.regiment_code
 	return ""
 
 
@@ -460,7 +475,7 @@ func test_aim_for_then_ground_then_commit_runs_the_march() -> void:
 	assert_eq(_menu.pending(), to)
 	_commit()
 	assert_eq(_menu.aiming(), "")
-	assert_false(CourierSystem.pending_for(session.kernel.state, code).is_empty(), "a courier rides with the order")
+	assert_false(CourierSystem.pending_for(session.kernel.state, code) == null, "a courier rides with the order")
 
 
 ## A map that is hidden never takes Escape (the closed WAR ROOM's view).
@@ -501,9 +516,9 @@ func test_a_unit_round_a_town_opens_its_own_orders_not_a_list() -> void:
 	var seated := ArmyGround.seat_of(session.kernel.data, session.kernel.state, town)
 	assert_ne(seated, "", "the town's seat is held")
 	var labels: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if ArmyGround.camped_by(session.kernel.data, session.kernel.state, String(r["regiment_code"])) == town:
-			labels.append(String(r["label"]))
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if ArmyGround.camped_by(session.kernel.data, session.kernel.state, r.regiment_code) == town:
+			labels.append(r.label)
 	assert_gt(labels.size(), 1, "more than one unit stands round the town")
 	var map := ClickMap.new()
 	add_child_autofree(map)
@@ -541,8 +556,8 @@ func test_add_waypoint_aims_on_and_confirm_sends_the_route() -> void:
 	_map.ground_clicked.emit(to, Vector2(-1, -1))
 	assert_eq(_menu.pending(), to)
 	_commit()
-	var order: Dictionary = CourierSystem.march_order(CourierSystem.pending_for(session.kernel.state, code))
-	assert_eq((order["waypoints_m"] as Array).size(), 1, "the courier carries the route")
+	var order := CourierSystem.riding_march(session.kernel.state, code)
+	assert_eq(order.waypoints_m.size(), 1, "the courier carries the route")
 	assert_eq(_map.aim.waypoints, PackedVector2Array(), "the plan is spent")
 
 
@@ -569,8 +584,8 @@ func test_a_load_chosen_on_the_confirm_rides_before_the_march() -> void:
 	panel.select_supply("")   # no supply point: the load and the march alone
 	_commit()
 	assert_eq(session.kernel.state.couriers.size(), 1, "one courier carries both")
-	var kinds: Array = CourierSystem.orders_of(session.kernel.state.couriers[0]).map(
-		func(o: Dictionary) -> String: return String(o["action_code"]))
+	var kinds: Array = session.kernel.state.couriers[0].orders.map(
+		func(o: CourierOrder) -> String: return o.action_code)
 	assert_eq(kinds, ["SUPPLY_CARRY_SET", "ARMY_MARCH"])
 
 
@@ -626,11 +641,11 @@ func test_a_supply_town_chosen_on_the_confirm_rides_before_the_march() -> void:
 	assert_eq(_menu.pending(), to, "and the march's end stayed")
 	_commit()
 	assert_eq(session.kernel.state.couriers.size(), 1, "one courier for the target")
-	var c: Dictionary = session.kernel.state.couriers[0]
-	var kinds: Array = CourierSystem.orders_of(c).map(func(o: Dictionary) -> String: return String(o["action_code"]))
+	var c: Courier = session.kernel.state.couriers[0]
+	var kinds: Array = c.orders.map(func(o: CourierOrder) -> String: return o.action_code)
 	assert_eq(kinds, ["SUPPLY_POINT_SET", "ARMY_MARCH"], "the supply point runs first")
-	assert_eq(String(c["target"]), code, "he rides for the regiment, not the town")
-	assert_eq(String(CourierSystem.first_order(c).get("to_town", "")), "")
+	assert_eq(c.target, code, "he rides for the regiment, not the town")
+	assert_eq(c.to_town(), "")
 
 
 ## A town AHEAD of the column is greyed with its reason; the town
@@ -718,7 +733,7 @@ func test_a_march_no_unit_could_make_is_not_offered() -> void:
 	var reg := Units.row(session.kernel.data, fleet, session.kernel.state)
 	var inland: Vector2 = ArmyRoute.position_of(session.kernel.data, session.kernel.state,
 		Units.row(session.kernel.data, _marcher(), session.kernel.state))
-	assert_eq(String(reg["is_naval"]), "1")
+	assert_true(reg.is_naval)
 	_map.army_menu_requested.emit(fleet, Vector2(10.0, 10.0))
 	assert_false(_menu.is_item_disabled(0), "the ground is not chosen yet: " + _menu.get_item_tooltip(0))
 	_menu.hide()

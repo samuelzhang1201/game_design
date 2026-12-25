@@ -1,293 +1,386 @@
 class_name PrisonerDisposition
 extends RefCounted
-## A proposal freezes the exact custody and terms. Consent is separate from
+## A proposal freezes the exact custody and terms (PrisonerProposal). Consent is separate from
 ## fulfillment; only the latter moves money or releases civilian personnel.
 
-static func propose(repo: DataRepository, state: GameState, raw: Dictionary) -> Dictionary:
-	var request := normalize(raw)
-	if request.has("error"):
-		return request
-	var id := String(request.id)
-	if state.prisoner_proposals.has(id):
-		var old: Dictionary = state.prisoner_proposals[id]
-		return old.proposal_result.duplicate(true) if old.request == request else {"error": Msg.make("order.refused.prisoner_id_reused")}
-	var checked := inspect(repo, state, request)
-	if checked.has("error"):
-		return checked
-	var valuation := valuation_of(repo, state, request, checked)
-	if valuation.has("error"):
-		return valuation
-	var consents := {request.parties.proposer: true}
-	var status := "accepted" if checked.required_parties.size() == 1 else "proposed"
-	var result := {"id": id, "status": status, "required_parties": checked.required_parties.duplicate(), "valuation": valuation}
-	state.prisoner_proposals[id] = {"request": request.duplicate(true), "frozen": checked,
-		"consents": consents, "status": status, "proposal_result": result.duplicate(true)}
-	return result
+const KINDS: Array[String] = ["ransom", "exchange", "release"]
 
-static func respond(_repo: DataRepository, state: GameState, id: String, party: String, accepted: bool) -> Dictionary:
-	if not state.prisoner_proposals.has(id):
-		return {"error": Msg.make("order.refused.prisoner_no_proposal")}
-	var proposal: Dictionary = state.prisoner_proposals[id]
+
+## The terms an order asked for, read and checked for their shape.
+class Asked:
+	extends Answer
+	var terms: PrisonerProposal.Terms
+
+
+## Who and what the terms are about, now.
+class Inspected:
+	extends Answer
+	var custody: PrisonerProposal.Custody
+
+
+class Valued:
+	extends Answer
+	var valuation: PrisonerProposal.Valuation
+
+
+## Done, and the lines of it for the order's ledger.
+class Done:
+	extends Answer
+	var effects: Array[Effect] = []
+
+
+## One part of a ransom, moved.
+class __Moved:
+	extends Answer
+	var effect: Effect
+
+
+static func propose(repo: DataRepository, state: GameState, raw: Dictionary) -> Answer:
+	var asked := normalize(raw)
+	if not asked.is_ok():
+		return asked
+	var terms := asked.terms
+	var old: PrisonerProposal = state.prisoner_proposals.get(terms.id)
+	if old != null:
+		return Answer.new() if old.request.to_dict() == terms.to_dict() \
+			else Answer.refused(Msg.make("order.refused.prisoner_id_reused"))
+	var checked := inspect(repo, state, terms)
+	if not checked.is_ok():
+		return checked
+	var proposal := PrisonerProposal.new()
+	if terms.kind == "ransom":
+		var valued := valuation_of(repo, state, terms, checked.custody)
+		if not valued.is_ok():
+			return valued
+		proposal.valuation = valued.valuation
+	proposal.request = terms
+	proposal.frozen = checked.custody
+	proposal.answer(terms.proposer, true)
+	state.prisoner_proposals[terms.id] = proposal
+	return Answer.new()
+
+
+static func respond(state: GameState, id: String, party: String, accepted: bool) -> Answer:
+	var proposal: PrisonerProposal = state.prisoner_proposals.get(id)
+	if proposal == null:
+		return Answer.refused(Msg.make("order.refused.prisoner_no_proposal"))
 	if not party in proposal.frozen.required_parties:
-		return {"error": Msg.make("order.refused.prisoner_not_a_party")}
+		return Answer.refused(Msg.make("order.refused.prisoner_not_a_party"))
 	if proposal.consents.has(party):
-		if proposal.consents[party] != accepted:
-			return {"error": Msg.make("order.refused.prisoner_response_recorded")}
-		return {"id": id, "status": proposal.status}
+		return Answer.new() if proposal.consents[party] == accepted \
+			else Answer.refused(Msg.make("order.refused.prisoner_response_recorded"))
 	if proposal.status in ["rejected", "fulfilled"]:
-		return {"error": Msg.make("order.refused.prisoner_proposal_closed")}
-	proposal.consents[party] = accepted
-	proposal.status = "rejected" if not accepted else "accepted" if proposal.consents.size() == proposal.frozen.required_parties.size() else "proposed"
-	return {"id": id, "status": proposal.status}
+		return Answer.refused(Msg.make("order.refused.prisoner_proposal_closed"))
+	PrisonerProposal.edit_of(state, id).answer(party, accepted)
+	return Answer.new()
 
-static func settle(repo: DataRepository, state: GameState, id: String) -> Dictionary:
-	if not state.prisoner_proposals.has(id):
-		return {"error": Msg.make("order.refused.prisoner_no_proposal")}
-	var proposal: Dictionary = state.prisoner_proposals[id]
+
+## Carries the terms out, once: the ransom is paid, the captives go home and their houses remember
+## it. What was done stands in the proposal's `result`.
+static func settle(repo: DataRepository, state: GameState, id: String) -> Done:
+	var done := Done.new()
+	var proposal: PrisonerProposal = state.prisoner_proposals.get(id)
+	if proposal == null:
+		done.error = Msg.make("order.refused.prisoner_no_proposal")
+		return done
 	if proposal.status == "fulfilled":
-		return proposal.result.duplicate(true)
+		return done
 	if proposal.status != "accepted":
-		return {"error": Msg.make("order.refused.prisoner_all_must_accept")}
-	var request: Dictionary = proposal.request
-	var checked := inspect(repo, state, request)
-	if checked.has("error"):
-		return checked
-	if checked != proposal.frozen:
-		return {"error": Msg.make("order.refused.prisoner_terms_changed")}
+		done.error = Msg.make("order.refused.prisoner_all_must_accept")
+		return done
+	var checked := inspect(repo, state, proposal.request)
+	if not checked.is_ok():
+		done.error = checked.error
+		return done
+	if not checked.custody.same_as(proposal.frozen):
+		done.error = Msg.make("order.refused.prisoner_terms_changed")
+		return done
 	var tx := StateTx.begin(state)
-	var candidate := tx.work
-	var effects: Array = []
-	var payments: Array = []
-	if request.kind == "ransom":
-		var payer := String(request.parties.payer)
-		var money := int(request.money)
-		var path := treasury(repo, payer)
-		var funds: Variant = WorldLedger.value_of(repo, candidate, path)
-		if funds == null or float(funds) < money \
-				or (payer == repo.resolve_realm("player_realm") and BattleOrders.available_gold(candidate) < money):
-			return {"error": Msg.make("order.refused.prisoner_ransom_unaffordable")}
-		var debit := _pay(repo, candidate, path, -money, request.reason, id)
-		if debit.has("error"):
-			return debit
-		effects.append(debit)
-		var holders: Array = checked.holders.keys()
-		holders.sort()
-		var weights: Array = []
-		for holder: String in holders:
-			weights.append(checked.holders[holder].count)
-		var gross := BattleRounds.apportion(weights, money)
-		for i: int in holders.size():
-			var holder := String(holders[i])
-			var received: Dictionary = checked.holders[holder]
-			@warning_ignore("integer_division")
-			var prize := int(gross[i]) * int(received.share) / 1000
-			var crown := int(gross[i]) - prize
-			var credit := _pay(repo, candidate, treasury(repo, received.realm), crown, request.reason, id)
-			if credit.has("error"):
-				return credit
-			effects.append(credit)
-			candidate.unit_prize_gold[holder] = int(candidate.unit_prize_gold.get(holder, 0)) + prize
-			payments.append({"holder_code": holder, "realm": received.realm, "gross": int(gross[i]),
-				"captor_gold": prize, "crown_gold": crown, "share_permille": received.share, "reason": request.reason})
-	var released := PrisonerSystem.release(repo, candidate, "disposition:" + id, request.batches, request.reason)
-	if released.has("error"):
-		return released
-	var family_changes: Array[Change.OfOpinion] = []
-	var families := {}
-	var evidence: Array = []
-	for selection: Dictionary in request.batches:
-		var original: Dictionary = checked.batches[selection.batch_id]
-		var cohort: MilitaryCohort = candidate.military_cohorts[original.source_cohort]
-		if request.terms.has("no_fighting_until_day"):
-			cohort = cohort.clone()   # replaced, never edited in place
-			candidate.military_cohorts[original.source_cohort] = cohort
-			cohort.add_promise({"count": int(selection.count), "until_day": int(request.terms.no_fighting_until_day),
-				"reason": Msg.make("prisoner.agreed_not_to_fight", {"reason": request.reason}), "proposal_id": id})
-		var family := cohort.family_name
-		if family != "":
-			if not families.has(family):
-				families[family] = {}
-			if not families[family].has(original.origin_realm):
-				families[family][original.origin_realm] = {}
-			families[family][original.origin_realm][ArmySystem.realm_of(repo, original.holder_code, candidate)] = true
-		evidence.append({"batch_id": selection.batch_id, "source_cohort": original.source_cohort,
-			"origin_realm": original.origin_realm, "source_province": cohort.source_province,
-			"source_population_field": cohort.source_population_field,
-			"owner_now": MapOwnership.owner_of(repo, candidate, cohort.source_province),
-			"capture_id": original.capture_id, "captor_code": PrisonerSystem.captor_of(original),
-			"holder_code": original.holder_code, "count": int(selection.count), "wounded_count": int(selection.wounded_count),
-			"named_ids": selection.named_ids.duplicate(), "civilian": true, "reason": request.reason,
-			"released_total": int(candidate.prisoner_batches[selection.batch_id].get("released_count", 0)),
-			"remaining_count": int(candidate.prisoner_batches[selection.batch_id].commoners) + int(candidate.prisoner_batches[selection.batch_id].nobles),
-			"remaining_wounded": int(candidate.prisoner_batches[selection.batch_id].wounded_subset)})
-	var row: Dictionary = repo.prisoner_terms[request.kind]
-	var person_ids := candidate.characters.keys()
-	person_ids.sort()
-	for person: String in person_ids:
-		var character: Character = candidate.characters[person]
-		if not families.has(character.family_name) or not families[character.family_name].has(character.kingdom):
-			continue
-		var realms: Array = families[character.family_name][character.kingdom].keys()
+	var terms := proposal.request
+	var result := PrisonerProposal.Settlement.new()
+	result.id = id
+	result.day = state.absolute_day()
+	result.reason = terms.reason
+	if terms.kind == "ransom":
+		done.error = __pay_ransom(repo, tx.work, proposal, result, done.effects)
+		if not done.is_ok():
+			return done
+	var released := PrisonerSystem.release(repo, tx.work, "disposition:" + id, terms.batches, terms.reason)
+	if not released.is_ok():
+		done.error = released.error
+		return done
+	for some in terms.batches:
+		result.released += some.count
+		result.civilians.append(__freed(some, tx.work.prisoner_batches[some.batch_id]))
+	if terms.binds_them():
+		__take_promise(tx.work, proposal)
+	__tell_houses(repo, tx.work, proposal)
+	var written := PrisonerProposal.edit_of(tx.work, id)
+	written.status = "fulfilled"
+	written.result = result
+	tx.commit(["prisoner_batches", "prisoner_events", "prisoner_proposals", "unit_prize_gold",
+		"military_cohorts", "military_rosters", "military_events", "metrics", "purse_month", "world", "world_log", "relationships"])
+	# Retain character object identity for callers holding references.
+	for person: String in tx.work.characters:
+		(state.characters[person] as Character).opinion = (tx.work.characters[person] as Character).opinion
+		(state.characters[person] as Character).opinion_log = (tx.work.characters[person] as Character).opinion_log
+	return done
+
+
+## The payer pays, and each holder's part is split between the regiment and its crown. The answer is
+## why it cannot be, or Msg.ok().
+static func __pay_ransom(repo: DataRepository, work: GameState, proposal: PrisonerProposal,
+		result: PrisonerProposal.Settlement, effects: Array[Effect]) -> Variant:
+	var terms := proposal.request
+	if purse_of(repo, work, terms.payer) < terms.money:
+		return Msg.make("order.refused.prisoner_ransom_unaffordable")
+	var debit := __move(repo, work, terms.payer, -terms.money, terms)
+	if not debit.is_ok():
+		return debit.error
+	effects.append(debit.effect)
+	var codes := proposal.frozen.holder_codes()
+	var weights: Array = codes.map(func(code: String) -> int: return proposal.frozen.holders[code].count)
+	var gross := BattleRounds.apportion(weights, terms.money)
+	for i in codes.size():
+		var holder := proposal.frozen.holders[codes[i]]
+		var payment := PrisonerProposal.Payment.new()
+		payment.holder_code = codes[i]
+		payment.realm = holder.realm
+		payment.gross = int(gross[i])
+		@warning_ignore("integer_division")
+		payment.captor_gold = payment.gross * holder.share / 1000
+		payment.crown_gold = payment.gross - payment.captor_gold
+		payment.share_permille = holder.share
+		payment.reason = terms.reason
+		var credit := __move(repo, work, holder.realm, payment.crown_gold, terms)
+		if not credit.is_ok():
+			return credit.error
+		effects.append(credit.effect)
+		work.unit_prize_gold[codes[i]] = int(work.unit_prize_gold.get(codes[i], 0)) + payment.captor_gold
+		result.payments.append(payment)
+	return Msg.ok()
+
+
+static func __freed(some: PrisonerBatch.Selection, batch: PrisonerBatch) -> PrisonerProposal.Freed:
+	var freed := PrisonerProposal.Freed.new()
+	freed.batch_id = some.batch_id
+	freed.count = some.count
+	freed.wounded_count = some.wounded_count
+	freed.named_ids = some.named_ids.duplicate()
+	freed.released_total = batch.released_count
+	freed.remaining_count = batch.commoners + batch.nobles
+	freed.remaining_wounded = batch.wounded_subset
+	return freed
+
+
+## Those who go home have given their word not to fight for a time.
+static func __take_promise(work: GameState, proposal: PrisonerProposal) -> void:
+	var terms := proposal.request
+	for some in terms.batches:
+		var source := proposal.frozen.batches[some.batch_id].source_cohort
+		var cohort: MilitaryCohort = work.military_cohorts[source].clone()   # replaced, never edited in place
+		work.military_cohorts[source] = cohort
+		cohort.add_promise({"count": some.count, "until_day": terms.no_fighting_until_day,
+			"reason": Msg.make("prisoner.agreed_not_to_fight", {"reason": terms.reason}), "proposal_id": terms.id})
+
+
+## The kin of those who go home think better or worse of whoever held them.
+static func __tell_houses(repo: DataRepository, work: GameState, proposal: PrisonerProposal) -> void:
+	var held_by := {}   # [house, its realm] -> {the realms that held its people}
+	for some in proposal.request.batches:
+		var batch := proposal.frozen.batches[some.batch_id]
+		var house := work.military_cohorts[batch.source_cohort].family_name
+		if house != "":
+			held_by.get_or_add([house, batch.origin_realm], {})[proposal.frozen.holders[batch.holder_code].realm] = true
+	var row: Dictionary = repo.prisoner_terms[proposal.request.kind]
+	var points := int(row["family_opinion"])
+	var said := Msg.make("opinion.reason.prisoner_terms",
+		{"label": DataRepository.authored(row, "reason"), "said": proposal.request.reason})
+	var people := work.characters.keys()
+	people.sort()
+	for id: String in people:
+		var person: Character = work.characters[id]
+		var realms: Array = held_by.get([person.family_name, person.kingdom], {}).keys()
 		realms.sort()
 		for realm: String in realms:
-			var said := Msg.make("opinion.reason.prisoner_terms", {"label": DataRepository.authored(row, "reason"), "said": String(request.reason)})
 			if realm == repo.resolve_realm("player_realm"):
-				var old := character.opinion
-				character.change_opinion(int(row.family_opinion), said, candidate.tick)
-				family_changes.append(Change.OfOpinion.new(person, character.opinion - old, said))
-			else:
-				var ruler := DevelopmentSystem.ruler_of(repo, candidate, realm)
-				if ruler != null and ruler.id != person:
-					RelationshipGraph.adjust(candidate, person, ruler.id, int(row.family_opinion), said, candidate.tick)
-					var between := Change.OfOpinion.new(person, int(row.family_opinion), said)
-					between.to = ruler.id
-					family_changes.append(between)
+				person.change_opinion(points, said, work.tick)
+				continue
+			var ruler := DevelopmentSystem.ruler_of(repo, work, realm)
+			if ruler != null and ruler.id != id:
+				RelationshipGraph.adjust(work, id, ruler.id, points, said, work.tick)
 
-	var result := {"id": id, "status": "fulfilled", "day": state.absolute_day(), "released": int(released.released),
-		"payments": payments, "effects": effects, "family_changes": StateRecord.save_list(family_changes), "civilians": evidence,
-		"reason": request.reason, "forgone_ransom": request.kind == "release"}
-	candidate.prisoner_proposals[id].status = "fulfilled"
-	candidate.prisoner_proposals[id]["result"] = result.duplicate(true)
-	tx.commit(["prisoner_batches", "prisoner_events", "prisoner_proposals", "unit_prize_gold",
-		"military_cohorts", "military_rosters", "military_events", "metrics", "world", "world_log", "relationships"])
-	# Retain character object identity for callers holding references.
-	for person: String in person_ids:
-		(state.characters[person] as Character).opinion = (candidate.characters[person] as Character).opinion
-		(state.characters[person] as Character).opinion_log = (candidate.characters[person] as Character).opinion_log
-	return result.duplicate(true)
 
 ## The reference informs negotiation; a consensual price remains independent.
-static func valuation_of(repo: DataRepository, state: GameState, request: Dictionary, checked: Dictionary) -> Dictionary:
-	if request.kind != "ransom":
-		return {}
-	var row: Dictionary = repo.prisoner_terms.ransom
+static func valuation_of(repo: DataRepository, state: GameState, terms: PrisonerProposal.Terms,
+		custody: PrisonerProposal.Custody) -> Valued:
+	var valued := Valued.new()
+	var row: Dictionary = repo.prisoner_terms["ransom"]
 	for key: String in ["base_gold", "wealth_gold_per_point", "unnamed_wealth"]:
-		if not _whole(row.get(key)):
-			return {"error": Msg.make("order.refused.prisoner_bad_valuation", {"field": key})}
+		if not __whole(row.get(key)):
+			valued.error = Msg.make("order.refused.prisoner_bad_valuation", {"field": key})
+			return valued
 	var asking := 0
-	for selection: Dictionary in request.batches:
-		var batch: Dictionary = checked.batches[selection.batch_id]
-		var wealth := int(row.unnamed_wealth)
-		if not batch.named_ids.is_empty():
-			var person: Character = state.characters.get(batch.named_ids[0]) as Character
+	for some in terms.batches:
+		var named := custody.batches[some.batch_id].named_ids
+		var wealth := int(row["unnamed_wealth"])
+		if not named.is_empty():
+			var person := state.characters.get(named[0]) as Character
 			if person == null:
-				return {"error": Msg.make("order.refused.prisoner_captive_unknown")}
+				valued.error = Msg.make("order.refused.prisoner_captive_unknown")
+				return valued
 			wealth = int(person.attributes.get("wealth", wealth))
-		asking += int(selection.count) * (int(row.base_gold) + wealth * int(row.wealth_gold_per_point))
-	var payer := String(request.parties.payer)
-	var funds: Variant = WorldLedger.value_of(repo, state, treasury(repo, payer))
-	if funds == null:
-		return {"error": Msg.make("order.refused.prisoner_no_treasury")}
-	var available := BattleOrders.available_gold(state) if payer == repo.resolve_realm("player_realm") else int(funds)
-	return {"asking_gold": asking, "affordable_gold": mini(asking, maxi(0, int(available)))}
+		asking += some.count * (int(row["base_gold"]) + wealth * int(row["wealth_gold_per_point"]))
+	if not __has_purse(repo, state, terms.payer):
+		valued.error = Msg.make("order.refused.prisoner_no_treasury")
+		return valued
+	valued.valuation = PrisonerProposal.Valuation.new()
+	valued.valuation.asking_gold = asking
+	valued.valuation.affordable_gold = mini(asking, maxi(0, purse_of(repo, state, terms.payer)))
+	return valued
 
-static func treasury(repo: DataRepository, realm: String) -> String:
+
+## What `realm` could pay today, nothing where it has no purse; of the crown's gold, what no order has reserved.
+static func purse_of(repo: DataRepository, state: GameState, realm: String) -> int:
+	if realm == repo.resolve_realm("player_realm"):
+		return BattleOrders.available_gold(state)
+	return floori(float(WorldLedger.value_of(repo, state, __treasury(repo, realm)))) if __has_purse(repo, state, realm) else 0
+
+
+## Whether the world holds a treasury of `realm`; a purse below nothing is one too.
+static func __has_purse(repo: DataRepository, state: GameState, realm: String) -> bool:
+	return WorldLedger.value_of(repo, state, __treasury(repo, realm)) != null
+
+
+static func __treasury(repo: DataRepository, realm: String) -> String:
 	return "metrics.treasury" if realm == repo.resolve_realm("player_realm") else "economy.kingdoms.%s.treasury" % realm
 
-static func _pay(repo: DataRepository, state: GameState, path: String, amount: int, reason: String, id: String) -> Dictionary:
-	var line := WorldLedger.apply(repo, state, path, amount, reason, "prisoner:" + id)
-	if not line.moved() or line.delta != amount:
-		return {"error": Msg.make("order.refused.prisoner_transfer_failed")}
-	return line.in_order(true).to_dict()
 
-static func normalize(raw: Dictionary) -> Dictionary:
+static func __move(repo: DataRepository, work: GameState, realm: String, amount: int, terms: PrisonerProposal.Terms) -> __Moved:
+	var moved := __Moved.new()
+	var line := WorldLedger.apply(repo, work, __treasury(repo, realm), amount, terms.reason, "prisoner:" + terms.id, true)
+	if not line.moved() or line.delta != amount:
+		moved.error = Msg.make("order.refused.prisoner_transfer_failed")
+	moved.effect = line.in_order(true)
+	return moved
+
+
+## Reads the terms an order asked for, {id, kind, reason, batches, money, parties, terms}: the
+## player's or a model's words, so nothing in them is taken for granted.
+static func normalize(raw: Dictionary) -> Asked:
+	var asked := Asked.new()
+	asked.error = __misshapen(raw)
+	if not asked.is_ok():
+		return asked
+	var terms := PrisonerProposal.Terms.new()
+	terms.id = raw["id"]
+	terms.kind = raw["kind"]
+	terms.reason = raw["reason"]
+	terms.money = int(raw.get("money", 0))
+	terms.proposer = raw["parties"].get("proposer", "")
+	terms.payer = raw["parties"].get("payer", "")
+	terms.no_fighting_until_day = int(raw.get("terms", {}).get("no_fighting_until_day", PrisonerProposal.Terms.NO_PROMISE))
+	StateRecord.load_list(raw["batches"], terms.batches)
+	for some in terms.batches:
+		some.named_ids.sort()
+		some.extra.clear()
+	terms.batches.sort_custom(func(a: PrisonerBatch.Selection, b: PrisonerBatch.Selection) -> bool: return a.batch_id < b.batch_id)
+	asked.terms = terms
+	return asked
+
+
+static func __misshapen(raw: Dictionary) -> Variant:
 	for key: String in ["id", "kind", "reason"]:
 		if not raw.get(key) is String or String(raw[key]).strip_edges().is_empty():
-			return {"error": Msg.make("order.refused.prisoner_needs_id_kind_reason")}
-	if not raw.kind in ["ransom", "exchange", "release"] or not raw.get("batches") is Array \
-			or raw.batches.is_empty() or not raw.get("parties") is Dictionary or not raw.get("terms", {}) is Dictionary:
-		return {"error": Msg.make("order.refused.prisoner_needs_terms")}
+			return Msg.make("order.refused.prisoner_needs_id_kind_reason")
+	if not raw["kind"] in KINDS or not raw.get("batches") is Array or raw["batches"].is_empty() \
+			or not raw.get("parties") is Dictionary or not raw.get("terms", {}) is Dictionary:
+		return Msg.make("order.refused.prisoner_needs_terms")
 	for key: String in ["proposer", "payer"]:
-		if not raw.parties.get(key, "") is String:
-			return {"error": Msg.make("order.refused.prisoner_parties_not_realms")}
+		if not raw["parties"].get(key, "") is String:
+			return Msg.make("order.refused.prisoner_parties_not_realms")
 	var money: Variant = raw.get("money", 0)
-	if not _whole(money) or (int(money) <= 0 if raw.kind == "ransom" else int(money) != 0):
-		return {"error": Msg.make("order.refused.prisoner_price_only_ransom")}
-	var batches: Array = []
+	if not __whole(money) or (int(money) <= 0 if raw["kind"] == "ransom" else int(money) != 0):
+		return Msg.make("order.refused.prisoner_price_only_ransom")
 	var seen := {}
-	for selection: Variant in raw.batches:
-		if not selection is Dictionary or not selection.get("batch_id") is String \
-				or seen.has(selection.batch_id) or not _whole(selection.get("count")) or int(selection.count) <= 0 \
-				or not _whole(selection.get("wounded_count", 0)) or not selection.get("named_ids", []) is Array:
-			return {"error": Msg.make("order.refused.prisoner_bad_batches")}
-		var names: Array = selection.get("named_ids", []).duplicate()
-		for name: Variant in names:
-			if not name is String:
-				return {"error": Msg.make("order.refused.prisoner_named_needs_ids")}
-		names.sort()
-		seen[selection.batch_id] = true
-		batches.append({"batch_id": selection.batch_id, "count": int(selection.count),
-			"wounded_count": int(selection.get("wounded_count", 0)), "named_ids": names})
-	batches.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.batch_id < b.batch_id)
-	var terms: Dictionary = raw.get("terms", {}).duplicate(true)
-	for key: Variant in terms:
-		if key != "no_fighting_until_day" or not _whole(terms[key]):
-			return {"error": Msg.make("order.refused.prisoner_bad_promise")}
-		terms[key] = int(terms[key])
-	return {"id": raw.id, "kind": raw.kind, "reason": raw.reason, "batches": batches, "money": int(money),
-		"parties": {"proposer": raw.parties.get("proposer", ""), "payer": raw.parties.get("payer", "")}, "terms": terms}
+	for some: Variant in raw["batches"]:
+		if not some is Dictionary or not some.get("batch_id") is String or seen.has(some["batch_id"]) \
+				or not __whole(some.get("count")) or int(some["count"]) <= 0 \
+				or not __whole(some.get("wounded_count", 0)) or not some.get("named_ids", []) is Array:
+			return Msg.make("order.refused.prisoner_bad_batches")
+		if not some.get("named_ids", []).all(func(id: Variant) -> bool: return id is String):
+			return Msg.make("order.refused.prisoner_named_needs_ids")
+		seen[some["batch_id"]] = true
+	for key: Variant in raw.get("terms", {}):
+		if key != "no_fighting_until_day" or not __whole(raw["terms"][key]):
+			return Msg.make("order.refused.prisoner_bad_promise")
+	return Msg.ok()
 
-static func _whole(value: Variant) -> bool:
+
+static func __whole(value: Variant) -> bool:
 	return (value is int or value is float) and is_finite(value) and value >= 0 and value == floor(value)
 
-static func inspect(repo: DataRepository, state: GameState, request: Dictionary) -> Dictionary:
-	if not repo.prisoner_terms.has(request.kind):
-		return {"error": Msg.make("order.refused.prisoner_no_terms")}
-	if request.terms.has("no_fighting_until_day") and int(request.terms.no_fighting_until_day) > 0 \
-			and int(request.terms.no_fighting_until_day) < state.absolute_day():
-		return {"error": Msg.make("order.refused.prisoner_promise_expired")}
-	var frozen := {"batches": {}, "holders": {}, "required_parties": []}
-	var holders := {}
+
+## Whether the terms can be carried out today, and the custody they are about.
+static func inspect(repo: DataRepository, state: GameState, terms: PrisonerProposal.Terms) -> Inspected:
+	var found := Inspected.new()
+	found.custody = PrisonerProposal.Custody.new()
+	found.error = __look(repo, state, terms, found.custody)
+	return found
+
+
+static func __look(repo: DataRepository, state: GameState, terms: PrisonerProposal.Terms,
+		custody: PrisonerProposal.Custody) -> Variant:
+	if not repo.prisoner_terms.has(terms.kind):
+		return Msg.make("order.refused.prisoner_no_terms")
+	if terms.no_fighting_until_day > 0 and terms.no_fighting_until_day < state.absolute_day():
+		return Msg.make("order.refused.prisoner_promise_expired")
+	var holding := {}
 	var origins := {}
-	for selection: Dictionary in request.batches:
-		var batch: Dictionary = state.prisoner_batches.get(selection.batch_id, {})
-		var count := int(selection.count)
-		var wounds := int(selection.wounded_count)
-		var held := int(batch.get("commoners", 0)) + int(batch.get("nobles", 0))
-		if batch.get("disposition", "") != "held" or count > held or wounds > count \
-				or wounds > int(batch.get("wounded_subset", 0)) or count - wounds > held - int(batch.get("wounded_subset", 0)):
-			return {"error": Msg.make("order.refused.prisoner_people_gone")}
-		var names: Array = batch.get("named_ids", []).duplicate()
+	for some in terms.batches:
+		var batch: PrisonerBatch = state.prisoner_batches.get(some.batch_id)
+		if batch == null or not batch.has_people(some):
+			return Msg.make("order.refused.prisoner_people_gone")
+		var names := batch.named_ids.duplicate()
 		names.sort()
-		if names != selection.named_ids or (not names.is_empty() and (count != held or count != names.size())):
-			return {"error": Msg.make("order.refused.prisoner_named_once")}
-		var source: MilitaryCohort = state.military_cohorts.get(String(batch.get("source_cohort", "")))
-		if source == null or source.captured_current < count:
-			return {"error": Msg.make("order.refused.prisoner_source_gone")}
-		var holder := String(batch.get("holder_code", ""))
-		if not PrisonerSystem.live_holder(repo, state, holder):
-			return {"error": Msg.make("order.refused.prisoner_holder_cannot")}
-		var realm := ArmySystem.realm_of(repo, holder, state)
-		var origin := String(batch.get("origin_realm", ""))
-		if not repo.kingdoms.has(realm) or not repo.kingdoms.has(origin) or realm == origin:
-			return {"error": Msg.make("order.refused.prisoner_same_realm")}
-		var refusal := LawSystem.prisoner_refusal(repo, state, batch, request.kind)
+		if names != some.named_ids or (not names.is_empty() and (some.count != batch.held() or some.count != names.size())):
+			return Msg.make("order.refused.prisoner_named_once")
+		var source: MilitaryCohort = state.military_cohorts.get(batch.source_cohort)
+		if source == null or source.captured_current < some.count:
+			return Msg.make("order.refused.prisoner_source_gone")
+		var code := batch.holder_code
+		if not PrisonerSystem.live_holder(repo, state, code):
+			return Msg.make("order.refused.prisoner_holder_cannot")
+		var realm := ArmySystem.realm_of(repo, code, state)
+		if not repo.kingdoms.has(realm) or not repo.kingdoms.has(batch.origin_realm) or realm == batch.origin_realm:
+			return Msg.make("order.refused.prisoner_same_realm")
+		var refusal := LawSystem.prisoner_refusal(repo, state, batch, terms.kind)
 		if not Msg.is_ok(refusal):
-			return {"error": refusal}
-		var share := LawSystem.prisoner_share(repo, state, holder)
-		if share.has("error"):
-			return share
-		frozen.batches[selection.batch_id] = batch.duplicate(true)
-		if not frozen.holders.has(holder):
-			frozen.holders[holder] = {"realm": realm, "share": int(share.permille), "count": 0}
-		frozen.holders[holder].count += count
-		holders[realm] = true
-		origins[origin] = true
-	var required := holders.duplicate()
-	if request.kind == "ransom":
-		if origins.size() != 1 or not origins.has(request.parties.payer):
-			return {"error": Msg.make("order.refused.prisoner_wrong_payer")}
-		required[request.parties.payer] = true
-	elif request.parties.payer != "":
-		return {"error": Msg.make("order.refused.prisoner_no_payer_needed")}
-	if request.kind == "exchange":
-		if holders.size() != 2 or holders != origins:
-			return {"error": Msg.make("order.refused.prisoner_exchange_one_sided")}
+			return refusal
+		var share := LawSystem.prisoner_share(repo, state, code)
+		if not share.is_ok():
+			return share.error
+		custody.batches[some.batch_id] = batch.clone()
+		if not custody.holders.has(code):
+			custody.holders[code] = PrisonerProposal.Holder.new()
+		custody.holders[code].realm = realm
+		custody.holders[code].share = share.permille
+		custody.holders[code].count += some.count
+		holding[realm] = true
+		origins[batch.origin_realm] = true
+	var required := holding.duplicate()
+	if terms.kind == "ransom":
+		if origins.size() != 1 or not origins.has(terms.payer):
+			return Msg.make("order.refused.prisoner_wrong_payer")
+		required[terms.payer] = true
+	elif terms.payer != "":
+		return Msg.make("order.refused.prisoner_no_payer_needed")
+	if terms.kind == "exchange" and (holding.size() != 2 or holding != origins):
+		return Msg.make("order.refused.prisoner_exchange_one_sided")
+	if terms.binds_them():
 		required.merge(origins)
-	if request.terms.has("no_fighting_until_day"):
-		required.merge(origins)
-	if not holders.has(request.parties.proposer):
-		return {"error": Msg.make("order.refused.prisoner_not_holder")}
-	frozen.required_parties = required.keys()
-	frozen.required_parties.sort()
-	return frozen
+	if not holding.has(terms.proposer):
+		return Msg.make("order.refused.prisoner_not_holder")
+	custody.required_parties.assign(required.keys())
+	custody.required_parties.sort()
+	return Msg.ok()

@@ -23,11 +23,39 @@ const DEFAULT_SPLIT_RISE_M := 10.0
 const DEFAULT_END_FADE_M := 80.0
 
 
-## rivers.json text -> [{code, pos: PackedVector3Array, width, mouth:
-## PackedFloat32Array, true_mouth: bool}, plus on a river's final strip that
-## does not reach the sea joined_end: true and — when another river's
-## course lies at its tip — end_fade_m, that river's local half-width
-## (_fit_joined_ends)]; [] for anything unreadable.
+## One strip of a river's water, source to mouth: a value for each of its points.
+class Course:
+	var code := ""  ## the river's; its second strip and later are "code#2" and so on
+	var pos := PackedVector3Array()  ## world metres; y is the water's height
+	var width := PackedFloat32Array()  ## metres
+	var mouth := PackedFloat32Array()  ## 0..1, how far the water is the sea's
+	var true_mouth := false  ## it ends at the sea
+	var joined_end := false  ## it carries the river's last sample, and that is not at the sea
+	var end_fade_m := NAN  ## what its end fades over (_fit_joined_ends); NAN: as the others do
+	var run_out_m := 0.0  ## the length added past a true mouth (_run_out)
+
+	func copy() -> Course:
+		var out := Course.new()
+		out.code = code
+		out.pos = pos.duplicate()
+		out.width = width.duplicate()
+		out.mouth = mouth.duplicate()
+		out.true_mouth = true_mouth
+		out.joined_end = joined_end
+		out.end_fade_m = end_fade_m
+		out.run_out_m = run_out_m
+		return out
+
+
+## A river's whole course on the ground, for the ends of others that join it.
+class Bed:
+	var code := ""
+	var xz := PackedVector2Array()
+	var width := PackedFloat32Array()
+	var box := Rect2()  ## round the course, grown by twice its widest point
+
+
+## The strips of every river in rivers.json's text; none for anything unreadable.
 ##
 ## A course is split into separate strips wherever water_y rises by more
 ## than split_rise_m between consecutive points — a river leaving or
@@ -42,11 +70,11 @@ const DEFAULT_END_FADE_M := 80.0
 ## river, with mouth == 0 throughout, and must NOT be read as a sea mouth:
 ## it has to fade out into the water it joins like any other cut end, not
 ## stay at full opacity as if it ran into the coast).
-static func parse(text: String, split_rise_m: float = DEFAULT_SPLIT_RISE_M) -> Array:
+static func parse(text: String, split_rise_m: float = DEFAULT_SPLIT_RISE_M) -> Array[Course]:
 	var data: Variant = JSON.parse_string(text)
 	if not (data is Dictionary) or not (data as Dictionary).has("rivers"):
 		return []
-	var out: Array = []
+	var out: Array[Course] = []
 	for r: Variant in (data as Dictionary)["rivers"]:
 		var pts: Array = (r as Dictionary).get("points", [])
 		if pts.size() < 2:
@@ -67,8 +95,7 @@ static func parse(text: String, split_rise_m: float = DEFAULT_SPLIT_RISE_M) -> A
 			prev_y = y
 		var reaches_sea := float((pts[last_idx] as Array)[4]) > 0.0
 		var last := _strip(pts, code, part, start, last_idx, reaches_sea)
-		if not reaches_sea:
-			last["joined_end"] = true
+		last.joined_end = not reaches_sea
 		out.append(last)
 	_fit_joined_ends(out, data["rivers"])
 	return out
@@ -80,43 +107,38 @@ static func parse(text: String, split_rise_m: float = DEFAULT_SPLIT_RISE_M) -> A
 ## a band of wet dirt; left at full opacity its tip would run on to the main
 ## river's centreline and draw a bright sliver inside the main water. So it fades over the main river's LOCAL
 ## half-width instead: full strength at the bank, gone at the centreline.
-## Sets "end_fade_m" on each joined strip whose neighbour lies within twice
+## Sets end_fade_m on each joined strip whose neighbour lies within twice
 ## that neighbour's width (else the caller's end_fade_m stands), and inserts
 ## a sample at that distance from the end when none is near, so the water
 ## is at full strength right AT the bank rather than ramping from the
 ## previous sample (the bake's samples are ~50-60 m apart).
-static func _fit_joined_ends(strips: Array, rivers: Array) -> void:
-	# Every river's course in the ground plane with its widths, and a box
-	# grown by twice its widest point to skip far rivers cheaply.
-	var courses: Array = []
+static func _fit_joined_ends(strips: Array[Course], rivers: Array) -> void:
+	var beds: Array[Bed] = []
 	for r: Variant in rivers:
 		var pts: Array = (r as Dictionary).get("points", [])
-		var xz := PackedVector2Array()
-		var w := PackedFloat32Array()
-		var box := Rect2()
+		var bed := Bed.new()
+		bed.code = String((r as Dictionary).get("code", ""))
 		var max_w := 0.0
 		for i in pts.size():
 			var p: Array = pts[i]
 			var q := Vector2(float(p[0]), float(p[1]))
-			xz.append(q)
-			w.append(float(p[3]))
+			bed.xz.append(q)
+			bed.width.append(float(p[3]))
 			max_w = maxf(max_w, float(p[3]))
-			box = Rect2(q, Vector2.ZERO) if i == 0 else box.expand(q)
-		courses.append({"code": String((r as Dictionary).get("code", "")), "xz": xz,
-			"w": w, "box": box.grow(max_w * 2.0)})
-	for s: Dictionary in strips:
-		if not s.get("joined_end", false):
+			bed.box = Rect2(q, Vector2.ZERO) if i == 0 else bed.box.expand(q)
+		bed.box = bed.box.grow(max_w * 2.0)
+		beds.append(bed)
+	for s in strips:
+		if not s.joined_end:
 			continue
-		var pos: PackedVector3Array = s["pos"]
-		var tip := Vector2(pos[-1].x, pos[-1].z)
-		var own := String(s["code"]).get_slice("#", 0)
+		var tip := Vector2(s.pos[-1].x, s.pos[-1].z)
+		var own := s.code.get_slice("#", 0)
 		var best_d := INF
 		var best_w := 0.0
-		for c: Dictionary in courses:
-			if c["code"] == own or not (c["box"] as Rect2).has_point(tip):
+		for bed in beds:
+			if bed.code == own or not bed.box.has_point(tip):
 				continue
-			var xz: PackedVector2Array = c["xz"]
-			var w: PackedFloat32Array = c["w"]
+			var xz := bed.xz
 			for i in range(1, xz.size()):
 				var seg := xz[i] - xz[i - 1]
 				var t := 0.0
@@ -125,20 +147,17 @@ static func _fit_joined_ends(strips: Array, rivers: Array) -> void:
 				var d := tip.distance_to(xz[i - 1] + seg * t)
 				if d < best_d:
 					best_d = d
-					best_w = lerpf(w[i - 1], w[i], t)
+					best_w = lerpf(bed.width[i - 1], bed.width[i], t)
 		if best_w <= 0.0 or best_d > best_w * 2.0:
 			continue
-		var fade := best_w * 0.5
-		s["end_fade_m"] = fade
-		_insert_at_distance_from_end(s, fade)
+		s.end_fade_m = best_w * 0.5
+		_insert_at_distance_from_end(s, s.end_fade_m)
 
 
 ## Inserts an interpolated sample `dist` metres of arc before the strip's
 ## end unless a sample already lies within a metre of that spot.
-static func _insert_at_distance_from_end(s: Dictionary, dist: float) -> void:
-	var pos: PackedVector3Array = s["pos"]
-	var width: PackedFloat32Array = s["width"]
-	var mouth: PackedFloat32Array = s["mouth"]
+static func _insert_at_distance_from_end(s: Course, dist: float) -> void:
+	var pos := s.pos
 	var from_end := 0.0
 	for i in range(pos.size() - 1, 0, -1):
 		var seg := Vector2(pos[i].x - pos[i - 1].x, pos[i].z - pos[i - 1].z).length()
@@ -149,27 +168,24 @@ static func _insert_at_distance_from_end(s: Dictionary, dist: float) -> void:
 			return
 		var t := (dist - from_end) / seg  # measured back from pos[i]
 		pos.insert(i, pos[i].lerp(pos[i - 1], t))
-		width.insert(i, lerpf(width[i], width[i - 1], t))
-		mouth.insert(i, lerpf(mouth[i], mouth[i - 1], t))
-		s["pos"] = pos
-		s["width"] = width
-		s["mouth"] = mouth
+		s.pos = pos
+		s.width.insert(i, lerpf(s.width[i], s.width[i - 1], t))
+		s.mouth.insert(i, lerpf(s.mouth[i], s.mouth[i - 1], t))
 		return
 
 
-## pts[from_i..to_i] (inclusive, always >= 2 points) as one course dict.
+## pts[from_i..to_i] (inclusive, always >= 2 points) as one course.
 static func _strip(pts: Array, code: String, part: int, from_i: int, to_i: int,
-		true_mouth: bool) -> Dictionary:
-	var pos := PackedVector3Array()
-	var width := PackedFloat32Array()
-	var mouth := PackedFloat32Array()
+		true_mouth: bool) -> Course:
+	var out := Course.new()
+	out.code = code if part == 1 else "%s#%d" % [code, part]
+	out.true_mouth = true_mouth
 	for i in range(from_i, to_i + 1):
 		var p: Array = pts[i]
-		pos.append(Vector3(float(p[0]), float(p[2]), float(p[1])))
-		width.append(float(p[3]))
-		mouth.append(float(p[4]))
-	return {"code": code if part == 1 else "%s#%d" % [code, part], "pos": pos,
-		"width": width, "mouth": mouth, "true_mouth": true_mouth}
+		out.pos.append(Vector3(float(p[0]), float(p[2]), float(p[1])))
+		out.width.append(float(p[3]))
+		out.mouth.append(float(p[4]))
+	return out
 
 
 ## The unit side at point i, left of the flow — shared by ribbon_arrays (to
@@ -201,16 +217,16 @@ static func _side_at(pos: PackedVector3Array, i: int) -> Vector2:
 ## are returned unchanged when height_fn is invalid (pure tests carry no
 ## Terrain3D); the real caller is Map3DLayerRivers, which passes the context's
 ## own height_at, at build time only.
-static func clear_terrain(courses: Array, height_fn: Callable, margin: float) -> Array:
+static func clear_terrain(courses: Array[Course], height_fn: Callable, margin: float) -> Array[Course]:
 	if not height_fn.is_valid():
 		return courses
-	var out: Array = []
-	for c: Dictionary in courses:
-		var pos: PackedVector3Array = (c["pos"] as PackedVector3Array).duplicate()
-		var width: PackedFloat32Array = c["width"]
+	var out: Array[Course] = []
+	for c in courses:
+		var lifted := c.copy()
+		var pos := lifted.pos
 		for i in pos.size():
 			var side := _side_at(pos, i)
-			var half_w := width[i] * 0.5
+			var half_w := c.width[i] * 0.5
 			var xz := Vector2(pos[i].x, pos[i].z)
 			var centre_h: float = height_fn.call(xz)
 			var left_h: float = height_fn.call(xz + side * half_w)
@@ -218,8 +234,7 @@ static func clear_terrain(courses: Array, height_fn: Callable, margin: float) ->
 			var need := maxf(centre_h, maxf(left_h, right_h)) + margin
 			if need > pos[i].y:
 				pos[i].y = need
-		var lifted := c.duplicate()
-		lifted["pos"] = pos
+		lifted.pos = pos
 		out.append(lifted)
 	return out
 
@@ -245,17 +260,17 @@ static func clear_terrain(courses: Array, height_fn: Callable, margin: float) ->
 ## `sea_y` (the sea's water height), at full strength over its first half
 ## and fading to nothing at its tip (_run_out), so the river reaches the
 ## sea; 0 stops it at the sample. A NAN sea_y keeps the sample's own height.
-static func ribbon_arrays(courses: Array, end_fade_m: float = DEFAULT_END_FADE_M,
+static func ribbon_arrays(courses: Array[Course], end_fade_m: float = DEFAULT_END_FADE_M,
 		mesh_step_m: float = 0.0, mouth_extend_w: float = 0.0, sea_y: float = NAN) -> Array:
 	if mesh_step_m > 0.0:
-		var dense: Array = []
-		for c: Dictionary in courses:
+		var dense: Array[Course] = []
+		for c in courses:
 			dense.append(densify(c, mesh_step_m))
 		courses = dense
 	if mouth_extend_w > 0.0:
-		var run_on: Array = []
-		for c: Dictionary in courses:
-			run_on.append(_run_out(c, mouth_extend_w, sea_y) if c.get("true_mouth", false) else c)
+		var run_on: Array[Course] = []
+		for c in courses:
+			run_on.append(_run_out(c, mouth_extend_w, sea_y) if c.true_mouth else c)
 		courses = run_on
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -264,15 +279,10 @@ static func ribbon_arrays(courses: Array, end_fade_m: float = DEFAULT_END_FADE_M
 	var colors := PackedColorArray()
 	var index := PackedInt32Array()
 	var fade_span := maxf(end_fade_m, 0.001)
-	for c: Dictionary in courses:
+	for c in courses:
 		# A joined end fades over its main river's half-width.
-		var tail_span := maxf(float(c.get("end_fade_m", end_fade_m)), 0.001)
-		var pos: PackedVector3Array = c["pos"]
-		var width: PackedFloat32Array = c["width"]
-		var mouth: PackedFloat32Array = c["mouth"]
-		var true_mouth: bool = bool(c.get("true_mouth", false))
-		# A run-out (_run_out) holds to its halfway point, then fades to its tip.
-		var run_out_m := float(c.get("run_out_m", 0.0))
+		var tail_span := maxf(end_fade_m if is_nan(c.end_fade_m) else c.end_fade_m, 0.001)
+		var pos := c.pos
 		var arcs := PackedFloat32Array()
 		arcs.resize(pos.size())
 		var total := 0.0
@@ -285,15 +295,16 @@ static func ribbon_arrays(courses: Array, end_fade_m: float = DEFAULT_END_FADE_M
 			var side := Vector3(side2d.x, 0.0, side2d.y)
 			var start_fade := clampf(arcs[i] / fade_span, 0.0, 1.0)
 			var end_fade := clampf((total - arcs[i]) / tail_span, 0.0, 1.0)
-			if true_mouth:
-				end_fade = clampf((total - arcs[i]) / (run_out_m * 0.5), 0.0, 1.0) if run_out_m > 0.0 else 1.0
+			if c.true_mouth:
+				# A run-out (_run_out) holds to its halfway point, then fades to its tip.
+				end_fade = clampf((total - arcs[i]) / (c.run_out_m * 0.5), 0.0, 1.0) if c.run_out_m > 0.0 else 1.0
 			var fade := minf(start_fade, end_fade)
 			var base := verts.size()
 			for s: int in [0, 1]:
 				verts.append(pos[i])
 				normals.append(side * (1.0 if s == 0 else -1.0))
 				uv.append(Vector2(float(s), arcs[i]))
-				uv2.append(Vector2(width[i], mouth[i]))
+				uv2.append(Vector2(c.width[i], c.mouth[i]))
 				colors.append(Color(1.0, 1.0, 1.0, fade))
 			# Clockwise seen from above, Godot's front face: wound the other
 			# way the camera sees the ribbon's back, and the double-sided
@@ -316,33 +327,29 @@ static func ribbon_arrays(courses: Array, end_fade_m: float = DEFAULT_END_FADE_M
 ## The course with two points added past its last sample, along the final
 ## segment's ground-plane direction: halfway, at `sea_y` (NAN: the last
 ## sample's height), and the tip, `extend_w` × the last width on, at the
-## same height — the same width, wholly the mouth's water. "run_out_m"
+## same height — the same width, wholly the mouth's water. run_out_m
 ## records the run-out's length: ribbon_arrays holds it at full strength to
 ## the halfway point and fades it to the tip, so it reaches the waterline
 ## whole and ends out over the water, where the river's shader already draws
 ## it as the sea's own (water_river.gdshader).
-static func _run_out(course: Dictionary, extend_w: float, sea_y: float) -> Dictionary:
-	var pos: PackedVector3Array = (course["pos"] as PackedVector3Array).duplicate()
-	var width: PackedFloat32Array = (course["width"] as PackedFloat32Array).duplicate()
-	var mouth: PackedFloat32Array = (course["mouth"] as PackedFloat32Array).duplicate()
+static func _run_out(course: Course, extend_w: float, sea_y: float) -> Course:
+	var pos := course.pos
 	var n := pos.size()
 	if n < 2:
 		return course
 	var dir := Vector2(pos[n - 1].x - pos[n - 2].x, pos[n - 1].z - pos[n - 2].z)
-	var run := width[n - 1] * extend_w
+	var width := course.width[n - 1]
+	var run := width * extend_w
 	if dir.length_squared() < 0.0000001 or run <= 0.0:
 		return course
 	var y := pos[n - 1].y if is_nan(sea_y) else sea_y
+	var out := course.copy()
 	for f: float in [0.5, 1.0]:
 		var at := Vector2(pos[n - 1].x, pos[n - 1].z) + dir.normalized() * run * f
-		pos.append(Vector3(at.x, y, at.y))
-		width.append(width[n - 1])
-		mouth.append(1.0)
-	var out := course.duplicate()
-	out["pos"] = pos
-	out["width"] = width
-	out["mouth"] = mouth
-	out["run_out_m"] = run
+		out.pos.append(Vector3(at.x, y, at.y))
+		out.width.append(width)
+		out.mouth.append(1.0)
+	out.run_out_m = run
 	return out
 
 
@@ -355,12 +362,12 @@ static func _run_out(course: Dictionary, extend_w: float, sea_y: float) -> Dicti
 ## neighbour). The water height, width and mouth are interpolated LINEARLY
 ## between samples: a curve on the water height could dip below the level
 ## clear_terrain lifted each sample to. The ends are extended by mirroring,
-## so a strip's first and last segments curve too. Every other key of the
+## so a strip's first and last segments curve too. The rest of the
 ## course is kept as it is.
-static func densify(course: Dictionary, step_m: float) -> Dictionary:
-	var pos: PackedVector3Array = course["pos"]
-	var width: PackedFloat32Array = course["width"]
-	var mouth: PackedFloat32Array = course["mouth"]
+static func densify(course: Course, step_m: float) -> Course:
+	var pos := course.pos
+	var width := course.width
+	var mouth := course.mouth
 	var n := pos.size()
 	if n < 2 or step_m <= 0.0:
 		return course
@@ -382,10 +389,10 @@ static func densify(course: Dictionary, step_m: float) -> Dictionary:
 	out_pos.append(pos[n - 1])
 	out_w.append(width[n - 1])
 	out_m.append(mouth[n - 1])
-	var out := course.duplicate()
-	out["pos"] = out_pos
-	out["width"] = out_w
-	out["mouth"] = out_m
+	var out := course.copy()
+	out.pos = out_pos
+	out.width = out_w
+	out.mouth = out_m
 	return out
 
 

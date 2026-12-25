@@ -28,9 +28,7 @@ func _held() -> Array:
 
 func _set_in_force(code: String, law: String, value: String) -> void:
 	var key := LawSystem.PROVINCE_PREFIX + code
-	var here: Dictionary = s.law_in_force.get(key, {})
-	here[law] = {"value": value, "decree_id": int((s.law_decree[law] as Dictionary)["decree_id"])}
-	s.law_in_force[key] = here
+	LawsHeld.follow(s, key, law, LawVersion.new(value, s.law_decree[law].decree_id))
 
 ## A manor's tax at `rate`, by the formula, without its tariff.
 func _hand_tax(cell: int, rate: int) -> int:
@@ -99,12 +97,12 @@ func test_the_first_month_after_a_change_mixes_rates() -> void:
 			other = code
 			break
 	var reached := [home, other]
-	for courier: Dictionary in s.couriers.duplicate():
-		var key := String(CourierSystem.first_order(courier).get("scope_key", ""))
+	for courier: Courier in s.couriers.duplicate():
+		var key := (courier.first() as CourierOrder.Decree).scope_key
 		if key.trim_prefix(LawSystem.PROVINCE_PREFIX) in reached:
 			LawSystem.deliver(data, s, courier)
-	s.couriers = s.couriers.filter(func(cc: Dictionary) -> bool:
-		return String(CourierSystem.first_order(cc).get("action_code", "")) != LawSystem.ACTION)
+	s.couriers = s.couriers.filter(func(cc: Courier) -> bool:
+		return cc.first().action_code != LawSystem.ACTION)
 	assert_eq(float(s.metrics["tax_rate"]), float(new_rate), "the mirror moved at the decree")
 	var crown := MapManors.crown(s)
 	var by_holder := {}

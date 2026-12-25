@@ -183,8 +183,8 @@ func box_codes(r: Rect2, add := false) -> Array:
 	for code: String in rects:
 		if (rects[code] as Rect2).intersects(r) and not codes.has(code):
 			codes.append(code)
-	codes = codes.filter(func(c: String) -> bool: return _mine(c) and String(Units.row(
-		ctx.repo, c, game.state()).get("is_naval", "0")) != "1")
+	codes = codes.filter(func(c: String) -> bool: return _mine(c) and not Units.is_naval(
+		ctx.repo, c, game.state()))
 	codes.sort()
 	return codes
 
@@ -227,7 +227,7 @@ func group_with(code: String) -> Array:
 	if id == "":
 		return [code]
 	var codes: Array = [code]
-	for c: String in state.army_groups[id]["members"]:
+	for c in state.army_groups[id].members:
 		if c != code and ArmyGroups.eligible(ctx.repo, state, c):   # one fallen today is gone already
 			codes.append(c)
 	return codes
@@ -239,7 +239,7 @@ func select_armies(codes: Array) -> void:
 
 
 func _mine(code: String) -> bool:
-	return String(Units.row(ctx.repo, code, game.state()).get("kingdom_code", "")) \
+	return Units.realm_of(ctx.repo, code, game.state()) \
 		== ctx.repo.resolve_realm("player_realm")
 
 

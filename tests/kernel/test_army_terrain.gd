@@ -11,10 +11,10 @@ func before_all() -> void:
 
 ## A regiment dict standing at a cell's centre (the pack is generated, so the
 ## test finds its cells by what they are, never by id).
-func _at_cell(id: int, naval: bool = false) -> Dictionary:
+func _at_cell(id: int, naval: bool = false) -> Unit:
 	var c := MapTerrain.cell_center(repo, repo.cells[id])
-	return {"regiment_code": "t", "kingdom_code": "t", "x": str(c.x), "y": str(c.y),
-		"is_naval": "1" if naval else "0"}
+	return Unit.from_row({"regiment_code": "t", "kingdom_code": "t", "x": c.x, "y": c.y,
+		"is_naval": naval})
 
 func _land_cell(pred: Callable) -> int:
 	var ids := repo.cells.keys()
@@ -113,14 +113,14 @@ func test_the_modifier_table() -> void:
 func test_a_regiment_is_in_the_province_it_marched_into() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var realm := repo.resolve_realm("player_realm")
-	var reg: Dictionary = {}
+	var reg: Unit = null
 	# a unit holding its town's seat stands on the town's point, in the pack's province
-	for r: Dictionary in MapRegiments.regiments_of(repo, realm):
-		if String(r.get("is_naval", "0")) != "1" and ArmyGround.seated_in(repo, s, String(r["regiment_code"])) != "":
+	for r: Unit in MapRegiments.regiments_of(repo, realm):
+		if not r.is_naval and ArmyGround.seated_in(repo, s, r.regiment_code) != "":
 			reg = r
 			break
-	var code := String(reg["regiment_code"])
-	var home := String(reg["province_code"])
+	var code := reg.regiment_code
+	var home := reg.province_code
 	assert_eq(ArmyTerrain.province_of(repo, s, reg), home, "at its quarters, the pack's province")
 	var cell := _land_cell(func(c: Dictionary) -> bool:
 		var p := MapManors.province_of(repo, int(c["cell_id"]), s)
@@ -128,17 +128,17 @@ func test_a_regiment_is_in_the_province_it_marched_into() -> void:
 	assert_ne(cell, -1)
 	var there := MapManors.province_of(repo, cell, s)
 	var m := ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
-	var entry: Dictionary = s.regiments[code]
-	entry["x_m"] = m.x
-	entry["y_m"] = m.y
+	var entry := Regiment.edit_of(s, code)
+	entry.x_m = m.x
+	entry.y_m = m.y
 	assert_eq(ArmyTerrain.province_of(repo, s, reg), there)
 	var label := String(repo.provinces[there]["label"])
 	assert_has(MapRegiments.army_card(repo, code, s)["fields"], ["quartered_in", label],
 		"the card names the province it is in now")
 
 func test_a_fleet_keeps_its_home_province() -> void:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) == "1":
-			assert_eq(ArmyTerrain.province_of(repo, null, r), String(r["province_code"]))
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if r.is_naval:
+			assert_eq(ArmyTerrain.province_of(repo, null, r), r.province_code)
 			return
 	pending("the realm has no fleet")

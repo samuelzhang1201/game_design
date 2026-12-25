@@ -33,7 +33,7 @@ static func found(repo: DataRepository, state: GameState, faction: String, stage
 	__enter(state, f, String(row["leader"]), commitment, false, why)
 	for named: String in members:
 		var who := named.trim_prefix("?")
-		if who != "" and at_court(state, who):
+		if who != "" and __may_stand(state, who):
 			__enter(state, f, who, commitment, named.begins_with("?"), why)
 	return true
 
@@ -47,7 +47,7 @@ static func stands(state: GameState, faction: String) -> bool:
 ## faction does not stand or the person is dead or gone from the court.
 static func join(state: GameState, faction: String, who: String,
 		commitment: int, reason: Variant) -> bool:
-	if not stands(state, faction) or who == "" or not at_court(state, who):
+	if not stands(state, faction) or who == "" or not __may_stand(state, who):
 		return false
 	var f := state.factions[faction]
 	if f.members.has(who):
@@ -118,7 +118,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 			continue
 		var f := state.factions[faction]
 		var leader := String(repo.factions[faction]["leader"])
-		if not at_court(state, leader):
+		if not __may_stand(state, leader):
 			end(repo, state, faction, Msg.make("faction.reason.leaderless"))
 			continue
 		__move_members(repo, state, f, leader)
@@ -219,6 +219,12 @@ static func at_court(state: GameState, who: String) -> bool:
 		and not MilitaryRoster.is_dead(state, who)
 
 
+## Whether `who` may stand with a faction: a person at court, or one who left it to do so.
+static func __may_stand(state: GameState, who: String) -> bool:
+	return at_court(state, who) or (state.characters.has(who) and not MilitaryRoster.is_dead(state, who)
+		and Character.WENT_OVER in (state.characters[who] as Character).flags)
+
+
 static func __enter(state: GameState, f: Faction, who: String, commitment: int, hidden: bool, reason: Variant) -> void:
 	var member := Faction.Member.new()
 	member.commitment = clampi(commitment, 0, 100)
@@ -273,7 +279,7 @@ static func __move_members(repo: DataRepository, state: GameState, f: Faction, l
 	var step := int(repo.bal("faction_commit_step"))
 	for who: String in f.member_ids():
 		var member := f.members[who]
-		if not at_court(state, who):
+		if not __may_stand(state, who):
 			__go(state, f, who, Msg.make("faction.reason.gone"))
 			continue
 		member.commitment = int(move_toward(float(member.commitment), float(resolve_of(state, who, leader)), float(step)))
@@ -295,7 +301,7 @@ static func __draw_in(repo: DataRepository, state: GameState, f: Faction, leader
 		if f.members.has(who) or who in f.left or not c.category in __SETTLED_BY or c.kingdom != realm \
 				or int(c.attributes.get("loyalty", 100)) > int(repo.bal("faction_join_max_loyalty")) \
 				or int(c.attributes.get("ambition", 0)) < int(repo.bal("faction_join_min_ambition")) \
-				or not at_court(state, who) \
+				or not __may_stand(state, who) \
 				or (c.seat == "" and RelationshipGraph.edge(state, who, leader) == null):
 			continue
 		var resolve := resolve_of(state, who, leader)
@@ -452,9 +458,9 @@ static func __unheard(repo: DataRepository, state: GameState, faction: String, s
 ## Each beat goes before the council once, when the faction first stands at its
 ## stage or past it and no earlier than the story allows; one a month. A secret one
 ## is looked for every month the faction stands at that very stage, until its branch
-## opens a scene. An ending (a beat without a stage) is looked for the same way at
-## every stage, but not while the faction keeps a secret at its own. None is brought
-## while an earlier one still waits for its council.
+## opens a scene. A beat without a stage is looked for the same way at every stage; an
+## ending, which closes the faction's story, not while the faction keeps a secret at
+## its own. None is brought while an earlier one still waits for its council.
 static func __bring(repo: DataRepository, state: GameState, faction: String) -> void:
 	if __in_council(repo, state):
 		return
@@ -462,18 +468,17 @@ static func __bring(repo: DataRepository, state: GameState, faction: String) -> 
 	var stands_at := int(repo.faction_stages[f.stage]["stage"])
 	for beat: Dictionary in repo.faction_beats:
 		var stage := String(beat["stage"])
-		var ending := stage == ""
-		var named := String(beat["branch"]) if ending else stage   # what `heard` keeps it by
+		var named := String(beat["branch"]) if stage == "" else stage   # what `heard` keeps it by
 		if String(beat["faction_id"]) != faction or f.heard.has(named) or state.tick < int(beat["from_tick"]):
 			continue
 		if String(beat["to_tick"]) != "" and state.tick > int(beat["to_tick"]):
 			continue
 		var secret := String(beat["secret"]) == "yes"
-		if ending and __hidden(repo, state, faction, f.stage):
+		if String(beat["ending"]) == "yes" and __hidden(repo, state, faction, f.stage):
 			continue
-		if not ending and (stands_at < int(repo.faction_stages[stage]["stage"]) or (secret and stage != f.stage)):
+		if stage != "" and (stands_at < int(repo.faction_stages[stage]["stage"]) or (secret and stage != f.stage)):
 			continue
-		if EventEffects.apply("branch:" + String(beat["branch"]), state, repo).is_empty() and (secret or ending):
+		if EventEffects.apply("branch:" + String(beat["branch"]), state, repo).is_empty() and (secret or stage == ""):
 			continue
 		f.heard[named] = state.tick
 		return
@@ -482,4 +487,4 @@ static func __bring(repo: DataRepository, state: GameState, faction: String) -> 
 ## Whether a beat that a faction brought has yet to be answered.
 static func __in_council(repo: DataRepository, state: GameState) -> bool:
 	return is_beat(repo, PendingEvent.id_of(state.pending_event)) \
-		or state.event_state["scheduled"].any(func(e: Dictionary) -> bool: return is_beat(repo, String(e["event_id"])))
+		or state.event_state.scheduled.any(func(beat: EventState.Beat) -> bool: return is_beat(repo, beat.event_id))

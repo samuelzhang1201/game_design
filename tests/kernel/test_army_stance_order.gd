@@ -26,9 +26,9 @@ func after_all() -> void:
 
 
 func _mine() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, r) > 0:
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval and ArmyRoute.base_pace_km(repo, r) > 0:
+			return r.regiment_code
 	return ""
 
 
@@ -65,7 +65,7 @@ func test_a_foe_takes_no_stance() -> void:
 		"another realm's regiment")
 	# the player's own code standing in the foes' table: only is_foe refuses it
 	var code := _mine()
-	s.foes[code] = {"morale": 80, "wounded": 0, "supplies": 40, "x_m": 1, "y_m": 1}
+	s.foes[code] = Regiment.from_dict({"morale": 80, "wounded": 0, "supplies": 40, "x_m": 1, "y_m": 1})
 	assert_eq(actions.validate(_stance(code, "hold"), s), Msg.make("order.refused.not_yours", {"regiment": code}))
 	assert_eq(Msg.key_of(actions.validate(_stance("no_such_regiment", "hold"), s)), "order.refused.no_regiment")
 
@@ -85,38 +85,38 @@ func test_the_stance_rides_by_courier_and_waits_for_the_day_to_end() -> void:
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var code := _mine()
-	assert_eq(String(s.regiments[code]["stance"]), "steady", "a regiment starts steady")
+	assert_eq(s.regiments[code].stance, "steady", "a regiment starts steady")
 	var before: float = s.metrics["treasury"]
 	var out := actions.execute(_stance(code, "hold"), s)
 	assert_eq(s.couriers.size(), 1, "one courier rides")
-	var c: Dictionary = s.couriers[0]
-	assert_eq(String(CourierSystem.first_order(c)["action_code"]), "ARMY_STANCE")
-	assert_eq(String(CourierSystem.first_order(c)["stance"]), "hold")
+	var c: Courier = s.couriers[0]
+	assert_eq(c.first().action_code, "ARMY_STANCE")
+	assert_eq(c.first().stance, "hold")
 	assert_lt(float(s.metrics["treasury"]), before)
 	var fee := false
 	for reason: Variant in out.reasons_under("treasury"):
 		if Words.text(repo, s, reason).begins_with("a courier rides for"):
 			fee = true
 	assert_true(fee, "the fee is a ledger line with its reason")
-	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(c["id"])))
+	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, c.id))
 	assert_eq(Words.text(repo, s, card["fields"][0][1]), "Stance orders: " + String(repo.battle_stances["hold"]["label"]),
 		"his card says what he carries")
-	assert_eq(String(s.regiments[code]["stance"]), "steady", "nothing changes until he arrives")
+	assert_eq(s.regiments[code].stance, "steady", "nothing changes until he arrives")
 	# a standing order is not a halt: the march's arrival day ignores him
-	assert_eq(CourierSystem.pending_for(s, code), {}, "not a march or halt courier")
+	assert_null(CourierSystem.pending_for(s, code), "not a march or halt courier")
 	for day in int(repo.bal("courier_max_days")):
 		CourierSystem.ride_day(repo, s)
 		if s.couriers.is_empty():
 			break
 	assert_true(s.couriers.is_empty(), "delivered")
-	assert_eq(String(s.regiments[code]["stance"]), "steady", "the day he lands still runs on the old stance")
-	assert_eq(String(s.regiments[code]["stance_next"]), "hold")
-	var receipt: Dictionary = s.missives.back()
-	assert_string_contains(str(Words.worded(repo, s, receipt["facts"])), String(repo.battle_stances["hold"]["label"]),
+	assert_eq(s.regiments[code].stance, "steady", "the day he lands still runs on the old stance")
+	assert_eq(s.regiments[code].stance_next, "hold")
+	var receipt: Missive = s.missives.back()
+	assert_string_contains(str(receipt.facts.map(func(f: Missive.Fact) -> String: return Words.text(repo, s, f.told()))), String(repo.battle_stances["hold"]["label"]),
 		"the receipt names the stance")
 	BattleSystem.settle_day(repo, s)
-	assert_eq(String(s.regiments[code]["stance"]), "hold", "from the next day on")
-	assert_false(s.regiments[code].has("stance_next"))
+	assert_eq(s.regiments[code].stance, "hold", "from the next day on")
+	assert_false(s.regiments[code].holds("stance_next"))
 
 
 ## The day's order as TickEngine runs it:
@@ -144,19 +144,19 @@ func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
 	# Isolate stance timing from whether ranged personnel have a legal shot.
 	var fit := ArmySystem.fit_count(repo, s, p)
 	for arm: String in repo.world_table("military", "unit_types"):
-		s.army_roster[p][arm] = "0"
-	s.army_roster[p]["infantry"] = str(fit)
-	var e: Dictionary = s.regiments[p]
-	var at := Vector2i(int(e["x_m"]), int(e["y_m"]))
+		Unit.edit_of(s, p).set_men(arm, 0)
+	Unit.edit_of(s, p).infantry = fit
+	var e: Regiment = s.regiments[p]
+	var at := Vector2i(e.x_m, e.y_m)
 	# the rest of the army out of the way (its camp would join), the column back
 	Play.park_army(repo, s, at)
 	Play.place(repo, s, p, at, ArmySystem.ORDER_STANDBY)
 	var st := ArmySystem.starting_state(repo, Units.row(repo, f))
-	st["x_m"] = at.x + 1000
-	st["y_m"] = at.y
-	st["dest_x_m"] = at.x + 1000
-	st["dest_y_m"] = at.y
-	st["battle_plan"] = "attack"
+	st.x_m = at.x + 1000
+	st.y_m = at.y
+	st.dest_x_m = at.x + 1000
+	st.dest_y_m = at.y
+	st.extra["battle_plan"] = "attack"
 	s.foes[f] = st
 	BattleContacts.detect_contacts(repo, s)
 	actions.execute(_stance(p, "hold"), s)
@@ -172,7 +172,7 @@ func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
 		landed = s.couriers.is_empty()
 		var rounds: Array = BattleSystem.settle_day(repo, s).filter(func(x: Dictionary) -> bool:
 			return String(x["kind"]) == "round")
-		assert_eq((s.battles[0]["def"] as Array), [p], "the column defends")
+		assert_eq((s.battles[0].def.units as Array), [p], "the column defends")
 		assert_eq(int(rounds[0]["def_power"]), d_steady,
 			"day %d (courier %s): the old stance fights" % [n + 1, "lands" if landed else "rides"])
 		s.day = mini(s.day + 1, Calendar.DAYS_PER_TICK)
@@ -190,11 +190,11 @@ func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
 func test_an_old_save_regiment_is_steady() -> void:
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var code := _mine()
-	s.regiments[code].erase("stance")
+	Regiment.edit_of(s, code).unset("stance")
 	assert_eq(BattleSystem.stance_of(s, code), "steady", "read as steady")
 	var back := GameState.from_dict(s.to_dict())
 	ArmySystem.ensure(repo, back)
-	assert_eq(String(back.regiments[code]["stance"]), "steady", "and seeded steady")
+	assert_eq(back.regiments[code].stance, "steady", "and seeded steady")
 
 
 func test_stance_orders_are_not_manual_map_menu_choices() -> void:

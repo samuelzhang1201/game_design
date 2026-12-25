@@ -24,7 +24,7 @@ static func level(repo: DataRepository, state: GameState, about: MapTarget) -> S
 	var realm := repo.resolve_realm("player_realm")
 	if about.kind == MapTarget.Kind.REGIMENT:
 		var reg := Units.row(repo, about.code, state)
-		return "full" if String(reg.get("kingdom_code", "")) == realm else "basic"
+		return "full" if reg != null and reg.kingdom_code == realm else "basic"
 	var prov := about.province_in(repo, state)
 	if prov == "":
 		return "basic"
@@ -212,36 +212,18 @@ static func _show(repo: DataRepository, key: String, v: Variant) -> Variant:
 	return num(int(v)) if v is int else String(v)
 
 
-## A fact dictionary's own words: an exact number, a span as "≈ lo–hi", or
-## its own text (a String, or the message of a words fact, which the screen
-## words). Public — panels outside this file render a report's fact
-## the same way `fact()` does.
-static func text_of(f: Dictionary) -> Variant:
-	if f.has("exact"):
-		# an audit's fact carries the governor's word too (AuditWriter): the
-		# letter names it when the truth is not what he said
-		if f.has("claimed") and int(f["claimed"]) != int(f["exact"]):
-			return Msg.make("intel.reported", {"exact": num(int(f["exact"])), "claimed": num(int(f["claimed"]))})
-		return num(int(f["exact"]))
-	if f.has("lo"):
-		# no width: one number, and a count of nobody is "none" (not "≈ 0–0")
-		if int(f["lo"]) == int(f["hi"]):
-			return Msg.make("intel.none") if int(f["lo"]) == 0 else Msg.make("intel.about", {"figure": num(int(f["lo"]))})
-		return Msg.make("intel.span", {"lo": num(int(f["lo"])), "hi": num(int(f["hi"]))})
-	return f.get("text", "—")
-
-
 ## The newest report carrying `key` about `about` (see `_latest`'s own
 ## matching rules), rendered as `fact()` would: {text, source, day, column},
 ## or {} when no report answers. Public — a caller that already knows its
 ## subject is not `full` (a table row, say) can ask for a report's estimate
-## directly rather than reaching into `_latest` and `text_of` itself.
+## directly rather than reaching into `_latest` itself.
 static func estimate(repo: DataRepository, state: GameState, about: MapTarget, key: String) -> Dictionary:
-	var m := _latest(repo, state, about, key)
-	if m.is_empty():
+	var found := _latest(repo, state, about, key)
+	if found == null:
 		return {}
-	return {"text": text_of(m["fact"]), "source": Msg.make(String(REPORT_WORDS.get(String(m["kind"]), "intel.source.letter"))), "day": int(m["day"]),
-		"column": String(m["column"])}
+	var letter := found.letter
+	return {"text": found.fact.told(), "source": Msg.make(String(REPORT_WORDS.get(letter.kind, "intel.source.letter"))), "day": letter.day,
+		"column": letter.column}
 
 
 ## The newest letter carrying `key` about this subject:
@@ -263,37 +245,24 @@ static func estimate(repo: DataRepository, state: GameState, about: MapTarget, k
 ## A words fact that reads "unclear" (a poor spy's holder, stance or wealth)
 ## answers nothing: those are always given, so the next report or common
 ## knowledge speaks instead (the letter itself still says it).
-static func _latest(repo: DataRepository, state: GameState, about: MapTarget, key: String) -> Dictionary:
+static func _latest(repo: DataRepository, state: GameState, about: MapTarget, key: String) -> Missive.Found:
 	if state == null:
-		return {}
+		return null
 	var prov := about.province_in(repo, state)
 	var its_cell := about.cell
 	if about.kind == MapTarget.Kind.BURG:
 		its_cell = int(MapEconomy.burg_cells(repo).get(about.code, -1))
 	var reach := repo.bal("intel_match_km") * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
-	var best: Dictionary = {}
-	for m: Dictionary in state.missives:
-		if not best.is_empty() and int(m["id"]) < int(best["id"]):
-			continue
-		var f: Dictionary = {}
-		for x: Dictionary in m["facts"]:
-			if String(x["key"]) == key and not is_unclear(x.get("text", "")):
-				f = x
-		if f.is_empty():
-			continue
+	return MissiveLog.newest_with(state, key, func(letter: Missive, fact: Missive.Fact) -> bool:
+		if is_unclear(fact.told()):
+			return false
 		# an audit is about a flow of the LEDGER: it lies in no province, so it answers for no place
-		var told := MissiveLog.subject_of(m)
-		var hit := false
+		var told := letter.subject
 		if about.kind in [MapTarget.Kind.MANOR, MapTarget.Kind.BURG] and told.kind == MapTarget.Kind.MANOR \
 				and its_cell >= 0 and told.cell == its_cell:
-			hit = true
-		elif about.kind == MapTarget.Kind.PROVINCE and prov != "" and told.province_in(repo, state) == prov \
-				and (told.kind != MapTarget.Kind.MANOR or key in PROVINCE_KEYS):
-			hit = true
-		elif told.kind == MapTarget.Kind.POINT and prov != "" and told.province_in(repo, state) == prov \
-				and Vector2(about.at).distance_to(Vector2(told.at)) <= reach:
-			hit = true
-		if hit:
-			best = {"id": int(m["id"]), "kind": String(m["kind"]), "day": int(m["day"]),
-				"column": String(m["column"]), "fact": f}
-	return best
+			return true
+		if prov == "" or told.province_in(repo, state) != prov:
+			return false
+		if about.kind == MapTarget.Kind.PROVINCE and (told.kind != MapTarget.Kind.MANOR or key in PROVINCE_KEYS):
+			return true
+		return told.kind == MapTarget.Kind.POINT and Vector2(about.at).distance_to(Vector2(told.at)) <= reach)

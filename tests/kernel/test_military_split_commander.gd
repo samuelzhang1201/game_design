@@ -11,7 +11,7 @@ func before_each() -> void:
 	super()
 	officer = state.military_rosters[original].commander_id
 	leaf = original + ":living:v2:1"
-	var realm := String(state.army_roster[original].kingdom_code)
+	var realm := state.army_roster[original].kingdom_code
 	spare = Commanders.pick(repo, state, realm, "cavalry", {officer: true})
 	# the fixture's 1,000 wounded become 996 fit commoners and 4 fit anonymous nobles: 1,001 living
 	state.military_cohorts.erase("common")
@@ -36,7 +36,7 @@ func _initial() -> int:
 
 func test_leaf_names_one_of_its_own_nobles_and_adds_no_head() -> void:
 	assert_ne(spare, "", "the realm has a second cavalry officer")
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	assert_eq(_children(), [original, leaf])
 	# 1,001 living halve to 501 and 500. Leaf zero keeps the officer and 500 commoners; the leaf
 	# takes the other 496 commoners and the 4 nobles, and one of those 4 is the new officer.
@@ -69,7 +69,7 @@ func test_leaf_without_a_noble_names_a_commoners_place() -> void:
 	state.military_rosters[original].cohort_ids.erase("gentry")
 	state.military_cohorts.common.fit = 1000
 	state.military_cohorts.common.initial = 1000
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	assert_eq(state.military_rosters[leaf].commander_id, spare)
 	# 500 commoners reached the leaf; one place is now the named noble: 499 + 1, still 500
 	assert_eq(int(state.military_cohorts["common:living:v2:1"].fit), 499)
@@ -80,7 +80,7 @@ func test_leaf_without_a_noble_names_a_commoners_place() -> void:
 
 func test_no_free_officer_leaves_the_leaf_vacant() -> void:
 	_pool([officer])
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	assert_eq(state.military_rosters[leaf].commander_id, "")
 	assert_eq(state.military_rosters[leaf].vacancy_reason, Msg.make("army.personnel.awaiting_noble"))
 	assert_false(state.military_cohorts.has("living:v2:commander:" + leaf))
@@ -89,17 +89,17 @@ func test_no_free_officer_leaves_the_leaf_vacant() -> void:
 
 func test_an_officer_of_another_arm_or_already_serving_is_not_taken() -> void:
 	repo.commanders[spare].unit_kinds = "infantry"
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	assert_eq(state.military_rosters[leaf].commander_id, "", "not qualified for cavalry")
 	assert_eq(state.military_rosters[original].commander_id, officer, "the serving officer stays where he is")
 
 func test_save_and_replay_leave_the_appointment_as_it_is() -> void:
 	var twin := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var hash_before := SaveLoad.state_hash(state)
-	assert_eq(MilitaryReorganization.reconcile(repo, twin).status, "complete")
+	assert_eq(MilitaryReorganization.reconcile(repo, twin).status, Progress.COMPLETE)
 	assert_eq(SaveLoad.state_hash(twin), hash_before, "identical inputs, identical state")
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	assert_eq(SaveLoad.state_hash(state), hash_before)
 	assert_eq(state.military_rosters[leaf].commander_id, spare)

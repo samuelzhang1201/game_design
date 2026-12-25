@@ -32,9 +32,13 @@ func test_the_levels_overlap() -> void:
 
 ## A zoom in lays the levels it can see first, and a jump lays at once only what stands in sight.
 func test_the_levels_are_laid_as_the_eye_comes_down_to_them() -> void:
-	var levels: Array[Dictionary] = [{"to": 220.0}, {"to": 540.0}, {"to": 1150.0}]
+	var levels: Array[Map3DLayerSward.Level] = []
+	for to: float in [220.0, 540.0, 1150.0]:
+		var level := Map3DLayerSward.Level.new()
+		level.to = to
+		levels.append(level)
 	var order := func(height: float) -> Array:
-		return Map3DLayerSward.by_need(levels, height).map(func(l: Dictionary) -> float: return l["to"])
+		return Map3DLayerSward.by_need(levels, height).map(func(l: Map3DLayerSward.Level) -> float: return l.to)
 	assert_eq(order.call(1100.0), [1150.0, 220.0, 540.0])
 	assert_eq(order.call(300.0), [540.0, 1150.0, 220.0])
 	assert_eq(order.call(50.0), [220.0, 540.0, 1150.0])
@@ -62,6 +66,42 @@ func test_a_road_is_bare_and_the_field_beside_it_is_not() -> void:
 	assert_eq(px.call(Vector2(1000.0, -3000.0)), 1.0)
 	assert_eq(px.call(Vector2(1014.0, -2990.0)), 1.0)
 	assert_eq(px.call(Vector2(1040.0, -3000.0)), 0.0)
+
+
+## Turned any way, a market leaves no texel of grass inside it, and the field beside it stays.
+func test_a_market_is_bare_all_over_however_it_is_turned() -> void:
+	var mid := Vector2(35381.0, 11381.0)
+	for turn_deg: float in [0.0, 11.0, 23.0, 30.0, 45.0, 58.0, 77.0]:
+		var market := Map3DStreets.Street.new()
+		market.rank = Map3DStreets.Rank.MARKET
+		for corner: Vector2 in [Vector2(-37.0, -23.0), Vector2(37.0, -23.0), Vector2(37.0, 23.0), Vector2(-37.0, 23.0)]:
+			market.points.append(mid + corner.rotated(deg_to_rad(turn_deg)))
+		var spots: Dictionary = {}
+		for s in Map3DSwardBare.market_spots(market):
+			var key := Vector2i((Vector2(s.x, s.y) / Map3DSwardBare.BUCKET_M).floor())
+			var got: PackedVector3Array = spots.get(key, PackedVector3Array())
+			got.append(s)
+			spots[key] = got
+		var from := Map3DSwardBare.corner_for(mid)
+		var img := Map3DSwardBare.drawn(spots, from)
+		var ring := Map3DStreets.ring(market)
+		var grass := 0
+		var bare_outside := 0
+		var lo := Vector2i(((mid - from) / Map3DSwardBare.M_PER_PX).floor()) - Vector2i.ONE * 20
+		for y in range(lo.y, lo.y + 40):
+			for x in range(lo.x, lo.x + 40):
+				var centre := from + (Vector2(x, y) + Vector2(0.5, 0.5)) * Map3DSwardBare.M_PER_PX
+				var white := img.get_pixel(x, y).r > 0.5
+				# a blade is asked of the texel it stands in: every texel that touches the market
+				var touches := false
+				for corner: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5), Vector2.ZERO]:
+					touches = touches or Geometry2D.is_point_in_polygon(centre + corner * Map3DSwardBare.M_PER_PX * 0.999, ring)
+				if touches and not white:
+					grass += 1
+				if white and centre.distance_to(mid) > 44.0 + 12.0:
+					bare_outside += 1
+		assert_eq(grass, 0, "texels of grass on a market turned %s degrees" % turn_deg)
+		assert_eq(bare_outside, 0, "the field 12 m beyond the corners of a market turned %s degrees" % turn_deg)
 
 
 ## The square moves by whole texels, so a road's edge never crawls under a pan.
@@ -122,7 +162,9 @@ func test_a_lay_without_a_device_lays_nothing() -> void:
 	assert_eq(lay.take(), -1, "two tiles at once, no more")
 	lay.give_back(a)
 	assert_eq(lay.take(), a)
-	lay.lay([[Vector2.ZERO, 0.0, a, Vector2.ZERO]])
+	var tile := Map3DSwardLay.Tile.new()
+	tile.slot = a
+	lay.lay([tile] as Array[Map3DSwardLay.Tile])
 	assert_eq(lay.textures.size(), Map3DSwardLay.FORMATS.size())
 
 

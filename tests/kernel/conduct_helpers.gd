@@ -59,7 +59,7 @@ static func set_food(repo: DataRepository, province: String, units: int) -> void
 static func land_units(_repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	for c: String in state.regiments.keys():
-		if String(Units.row(_repo, c, state).get("is_naval", "0")) != "1":
+		if not Units.is_naval(_repo, c, state):
 			out.append(c)
 	out.sort()
 	return out
@@ -91,7 +91,7 @@ static func set_stance(repo: DataRepository, state: GameState, kingdom: String, 
 	row["stance"] = stance
 	table[key] = row
 	if state.realms.has(kingdom):
-		state.realms[kingdom]["band"] = stance
+		ForeignRealm.edit_of(state, kingdom).band = stance
 
 
 ## A province the crown holds that has a burg.

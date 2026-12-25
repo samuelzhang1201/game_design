@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" uid="uid://df10qlt7iekp8" path="res://scripts/map3d/house_surface.gdshader" id="house"]
+[ext_resource type="Texture2D" path="res://assets/3D/buildings/town_kit/rock_cliff.jpg" id="rock"]
+[ext_resource type="Texture2D" path="res://assets/3D/terrain/textures/p3_rock_face_nrm_rgh.png" id="nrm"]
+
+[resource]
+resource_name = "hh_trim_cliff"
+render_priority = 0
+shader = ExtResource("house")
+shader_parameter/albedo_color = Color(0.68, 0.74, 0.82, 1)
+shader_parameter/use_vertex_color = true
+shader_parameter/role = 3
+shader_parameter/wall_count = 0
+shader_parameter/roof_count = 0
+shader_parameter/albedo_tex = ExtResource("rock")
+shader_parameter/normal_tex = ExtResource("nrm")
+shader_parameter/use_normal = true
+shader_parameter/normal_depth = 1.0
+shader_parameter/roughness = 0.92
+shader_parameter/lamp_share = 0.0

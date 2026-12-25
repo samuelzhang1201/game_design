@@ -23,18 +23,18 @@ func before_each() -> void:
 	repo.events = repo.events.filter(func(r: Dictionary) -> bool: return IDS.has(String(r["event_id"])))
 	repo.balance["event_base_chance"] = 1.0
 	s.pending_event = null
-	s.event_state["scheduled"] = []
-	s.event_state["flags"] = []
+	EventState.edit_of(s).scheduled.clear()
+	EventState.edit_of(s).flags.clear()
 	es = EventSystem.new(repo)
 
 
 func _flags() -> Array:
-	return s.event_state.get("flags", [])
+	return s.event_state.flags
 
 
 func _roll() -> String:
 	s.pending_event = null
-	s.event_state["pity"] = 99
+	EventState.edit_of(s).pity = 99
 	return PendingEvent.id_of(es.roll(s))
 
 
@@ -77,7 +77,7 @@ func test_each_event_has_a_reachable_trigger_flag() -> void:
 	var made := {}
 	for realm: String in [player, neighbor, repo.resolve_realm("raider_realm")]:
 		for axis: String in DevelopmentSystem.AXES:
-			s.event_state["flags"] = []
+			EventState.edit_of(s).flags.clear()
 			DevelopmentSystem.move(repo, s, realm, axis, 1000, "up")
 			DevelopmentSystem.move(repo, s, realm, axis, -1000, "down")
 			for f: String in _flags():
@@ -91,15 +91,15 @@ func test_crossing_makes_the_event_eligible_once() -> void:
 	s.development[player]["renaissance"] = 240
 	DevelopmentSystem.move(repo, s, player, "renaissance", 20, "a school")
 	assert_eq(_roll(), "ev_21")
-	assert_true("ev_21" in s.event_state["once"])
+	assert_true("ev_21" in s.event_state.once)
 	assert_eq(_roll(), "", "spent")
 
 
 func test_each_tier_up_event_follows_its_own_flag() -> void:
 	var want := {"renaissance": ["ev_21", "ev_22", "ev_23"], "chivalry": ["ev_25", "ev_26", "ev_27"]}
 	for axis: String in want:
-		s.event_state["flags"] = []
-		s.event_state["once"] = []
+		EventState.edit_of(s).flags.clear()
+		EventState.edit_of(s).once.clear()
 		DevelopmentSystem.move(repo, s, player, axis, 1000, "to the top")
 		var fired: Array = []
 		for i in 3:
@@ -121,7 +121,7 @@ func test_oscillation_inside_hysteresis_does_not_refire() -> void:
 	assert_false(_flags().has("dev_renaissance_down_1"))
 	assert_eq(_roll(), "ev_21")
 	assert_eq(_roll(), "")
-	assert_eq(s.event_state["once"].count("ev_21"), 1)
+	assert_eq(s.event_state.once.count("ev_21"), 1)
 
 
 func test_decline_event_fires_on_fall() -> void:

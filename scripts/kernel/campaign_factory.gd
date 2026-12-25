@@ -45,8 +45,8 @@ static func default_metrics(data: DataRepository = null) -> Dictionary:
 static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	last_error = ""
 	var split := ArmySplit.opening_sources(data)
-	if split.has("error"):
-		last_error = split["error"]
+	if not split.is_ok():
+		last_error = split.error
 		return null
 	var s := GameState.new()
 	s.map_id = data.map_id
@@ -62,11 +62,11 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	HouseContract.ensure(data, s)
 	ForeignCourts.ensure(data, s)
 	# The validated army as its units.
-	s.army_roster = split["roster"]
-	s.town_seat = split["seats"]
+	s.army_roster = split.roster
+	s.town_seat = split.seats
 	var personnel := MilitaryBootstrap.initialize(data, s)
-	if personnel.has("error"):
-		last_error = personnel["error"]
+	if not personnel.is_ok():
+		last_error = personnel.error
 		return null
 	ArmySystem.ensure(data, s)
 	HouseLevies.ensure(data, s)
@@ -77,6 +77,7 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 			EnemyAi.spawn(data, s, host)
 	# The pools as each town holds them.
 	TownStores.seed_from_pools(data, s)
+	Purses.close_month(s)   # the founding is no month's gain
 	# The laws start as the metrics and the pack's economy row left them.
 	LawSystem.seed(data, s)
 	DevelopmentSystem.seed(data, s)
@@ -90,8 +91,7 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	for row: Dictionary in data.chapter_events:
 		var start := String(row.get("start_tick", "")).strip_edges()
 		if start != "":
-			s.event_state["scheduled"].append(
-				{"event_id": String(row["event_id"]), "due_tick": int(start)})
+			EventState.edit_of(s).schedule(String(row["event_id"]), int(start))
 	s.relationships = RelationshipGraph.init_from_data(data)
 	s.knowledge = KnowledgeBase.init_from_data(data, s)
 	s.source_trust = SourceTrust.init_from_relationships(data, s)
@@ -99,4 +99,6 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	Hazards.seed_pack(data, s, 0)
 	# The reign opens with its provinces' wealth already settled.
 	Intel.settle_wealth_tiers(data, s)
+	# The lean year takes from the months to come, not from what the reign opens with.
+	Hazards.open_reign(data, s)
 	return s

@@ -37,6 +37,23 @@ var person_id: String = ""
 var civilian_promises: Array = []
 
 
+## `count` fit people of one origin for unit `code`. A named officer has a cohort of his own.
+static func of(p_id: String, code: String, province: String, field: String, p_identity: String, count: int,
+		p_stage := "active", family := "", person := "") -> MilitaryCohort:
+	var c := MilitaryCohort.new()
+	c.id = p_id
+	c.unit_code = code
+	c.source_province = province
+	c.source_population_field = field
+	c.identity = p_identity
+	c.initial = count
+	c.fit = count
+	c.stage = p_stage
+	c.family_name = family
+	c.person_id = person
+	return c
+
+
 func _always() -> Array[String]:
 	return ALWAYS
 
@@ -48,6 +65,13 @@ func _sometimes() -> Array[String]:
 ## Whether this cohort holds a named person (or was saved as one, with no name).
 func has_person() -> bool:
 	return person_id != "" or holds("person_id")
+
+
+## The cohort as the request that enlists it says it (MilitaryRoster.mobilize).
+func enlistment() -> Dictionary:
+	return {"id": id, "unit_code": unit_code, "source_province": source_province,
+		"source_population_field": source_population_field, "identity": identity, "family_name": family_name,
+		"stage": stage, "person_id": person_id, "count": initial}
 
 
 func add_promise(promise: Dictionary) -> void:

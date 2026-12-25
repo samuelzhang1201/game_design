@@ -68,8 +68,9 @@ func params_of(code: String, state: GameState) -> Dictionary:
 			return {"x_m": at.x, "y_m": at.y}
 		"KING_FOLLOW", "SUPPLY_POINT_CLEAR": return {"regiment": unit}
 		"KING_SAFE_DEPARTURE":
-			var beside := state.battles.filter(func(b: Dictionary) -> bool: return KingSystem.present(repo, state, int(b["id"])))
-			return {"battle_id": int(of(beside, {"id": battle})["id"])}
+			var beside := state.battles.filter(func(b: Battle) -> bool: return KingSystem.present(repo, state, b.id))
+			var near: Battle = of(beside, null)
+			return {"battle_id": near.id if near != null else battle}
 		"ARMY_MARCH":
 			var seen := Sighting.seen_foes(repo, state)
 			if not seen.is_empty() and chance(0.5): return {"regiment": unit, "foe": of(seen)}
@@ -118,12 +119,14 @@ func params_of(code: String, state: GameState) -> Dictionary:
 		"LOAN_BORROW":
 			return {"lender": of(["guild", "church", "char_guildmaster_tessa"] + state.houses.keys()), "gold": rng.randi_range(1, 200),
 				"security": {"manor": cell} if chance(0.7) else {"tariff": of(repo.burgs.keys())}}
-		"LOAN_REPAY": return {"loan": int(of(state.loans, {"id": 0})["id"])}
+		"LOAN_REPAY": return {"loan": of(state.loans.map(func(l: CrownLoan) -> int: return l.id), 0)}
 		"AID_ASK": return {"occasion": of(["knight", "ransom", "marriage", "other"])}
 		"GOODS_BUY", "GOODS_SELL": return {"pool": of(["strategic", "civil"]), "gold": rng.randi_range(10, 400)}
 		"DUES_PRESS", "DUES_FORGIVE", "HOUSE_SUMMON", "HOUSE_SEND_HOME": return {"house": of(state.houses.keys())}
 		"HOUSE_COUNTER":
 			return {"house": of(state.houses.keys()), "offer": of(["gold", "manor", "forgive"]), "gold": rng.randi_range(10, 500), "manor": cell}
+		"COUNCIL_DEBATE_RULE":
+			return {"side": of([state.debate.favours, state.debate.opposes, CouncilDebates.NEITHER])} if state.debate != null else {}
 		"FACTION_NEGOTIATE": return {"faction": of(state.factions.keys()), "terms": of([FactionOrders.ALL, FactionOrders.PART])}
 		"FACTION_SPLIT":
 			var party: String = of(state.factions.keys())
@@ -137,8 +140,8 @@ func params_of(code: String, state: GameState) -> Dictionary:
 			var built := int(str(of(stands.keys(), cell)))
 			return {"cell": built, "building": of(stands.get(str(built), []))}
 		"MANOR_RUSH":
-			var site := int(str(of(state.manor_works.keys(), cell)))
-			return {"cell": site, "building": of(ManorBuildings.works_of(state, site), {"building": ""})["building"], "days": rng.randi_range(1, 20)}
+			var work: ManorWork = of(state.manor_works, ManorWork.new(int(str(cell))))
+			return {"cell": work.cell, "building": work.building, "days": rng.randi_range(1, 20)}
 		"MANOR_SELL":
 			var bought := crown_manors.filter(func(c: int) -> bool:
 				return not MapManors.default_owner(repo, state, c) in ["", MapManors.crown(state)])
@@ -150,17 +153,17 @@ func params_of(code: String, state: GameState) -> Dictionary:
 ## A crown unit, half the time one in a battle.
 func __unit(state: GameState) -> String:
 	if chance(0.5) and not state.battles.is_empty():
-		var battle: Dictionary = of(state.battles)
-		var fighting: Array = (battle["att"] + battle["def"]).filter(func(c: String) -> bool: return ArmySystem.realm_of(repo, c, state) == realm)
+		var battle: Battle = of(state.battles)
+		var fighting: Array = (battle.att.units + battle.def.units).filter(func(c: String) -> bool: return ArmySystem.realm_of(repo, c, state) == realm)
 		if not fighting.is_empty():
 			return of(fighting)
 	return of(state.regiments.keys().filter(func(c: String) -> bool: return ArmySystem.realm_of(repo, c, state) == realm))
 
 
 func __battle_of(state: GameState, unit: String) -> int:
-	for battle: Dictionary in state.battles:
-		if unit in battle["att"] or unit in battle["def"]:
-			return int(battle["id"])
+	for battle: Battle in state.battles:
+		if unit in battle.att.units or unit in battle.def.units:
+			return battle.id
 	return -1
 
 

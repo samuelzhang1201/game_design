@@ -21,14 +21,14 @@ static func meet(repo: DataRepository, seed_value: int, ours: int, theirs: int, 
 	var foes: Array = []
 	for host: Dictionary in repo.raid_hosts:
 		for code: String in EnemyAi.host_units(repo, null, host):
-			if String(Units.row(repo, code).get("is_naval", "0")) != "1" and not code in foes:
+			if not Units.is_naval(repo, code) and not code in foes:
 				foes.append(code)
 	foes.sort()
 	foes = foes.slice(0, theirs)
 	var mine: Array = Play.land_regiments(repo, 400).slice(0, ours)
 	for i: int in foes.size():
 		s.foes[foes[i]] = ArmySystem.starting_state(repo, Units.row(repo, foes[i], s), s)
-		s.foes[foes[i]]["battle_plan"] = "attack"
+		Regiment.edit_of(s, foes[i]).extra["battle_plan"] = "attack"
 		__set_down(repo, s, foes[i], spot, 1, i, foes.size())
 	for i: int in mine.size():
 		__set_down(repo, s, mine[i], spot, -1, i, mine.size())
@@ -39,10 +39,10 @@ static func __set_down(repo: DataRepository, s: GameState, code: String, spot: V
 	@warning_ignore("integer_division")
 	var from := spot + Vector2i(side * APART_M / 2, (index * 2 - count + 1) * ABREAST_M / 2)
 	Play.place(repo, s, code, from, ArmySystem.ORDER_MARCH)
-	var entry := Units.record(s, code)
-	entry["dest_x_m"] = spot.x - side * APART_M
-	entry["dest_y_m"] = from.y
-	entry["supplies"] = 400000
+	var entry := Regiment.edit_of(s, code)
+	entry.dest_x_m = spot.x - side * APART_M
+	entry.dest_y_m = from.y
+	entry.supplies = 400000
 
 
 ## The first ground of the pack with nothing in the way for a battle of two full sides, off every
@@ -92,7 +92,7 @@ static func play(repo: DataRepository, scene: Dictionary) -> Dictionary:
 		if day.status != "complete":
 			push_error("battle_field: the day failed: %s" % day.error)
 			break
-		for event: Dictionary in day.journal["battles"]:
+		for event: Dictionary in day.journal.battles:
 			__note(out, opened, scene, event, today)
 	return out
 

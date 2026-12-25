@@ -19,16 +19,16 @@ func before_each() -> void:
 
 
 func _land_code() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_naval", "0")) != "1":
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if not r.is_naval:
+			return r.regiment_code
 	return ""
 
 
 func _naval_code() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_naval", "0")) == "1":
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if r.is_naval:
+			return r.regiment_code
 	return ""
 
 
@@ -73,7 +73,7 @@ func test_a_chosen_regiment_reads_its_factors_against_open_plains() -> void:
 	# a town's works only for the unit on its seat, or one that would take an
 	# empty seat
 	var seat := ArmyGround.seat_of(repo, state, town) if town != "" else ""
-	var works := String(r["works"]) if town != "" and String(r["town_holder"]) == String(Units.row(repo, code)["kingdom_code"]) \
+	var works := String(r["works"]) if town != "" and String(r["town_holder"]) == Units.realm_of(repo, code) \
 		and (seat == "" or seat == code) else ""
 	var plains := ArmyPower.power_on(repo, state, code, "defend", "plains", "")
 	@warning_ignore("integer_division")
@@ -97,10 +97,10 @@ func test_a_fleet_cannot_go_ashore() -> void:
 func test_an_empty_banner_reads_no_power_no_pace_and_no_days() -> void:
 	var code := _land_code()
 	var at := _land_point() + Vector2(3, 3)
-	var row: Dictionary = state.army_roster[code]
+	var row := Unit.edit_of(state, code)
 	for arm in ["infantry", "archers", "cavalry", "artillery", "fleet"]:
-		row[arm] = "0"   # day_step_m is 0 only for an empty banner (base_pace_km 0)
-	assert_false(Personnel.replace(repo, state, code, 0).has("error"))
+		row.set_men(arm, 0)   # day_step_m is 0 only for an empty banner (base_pace_km 0)
+	assert_true(Personnel.replace(repo, state, code, 0).is_ok())
 	var r := WarGround.reading(repo, state, at, code)
 	var g: Dictionary = r["regiment"]
 	assert_eq(int(g["defend"]), 0)
@@ -130,8 +130,8 @@ func _capital_camp() -> Dictionary:
 	var town := String(repo.kingdoms[realm]["capital_burg"])
 	var seat := ArmyGround.seat_of(repo, state, town)
 	var camped: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, realm, state):
-		var c := String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, realm, state):
+		var c := r.regiment_code
 		if c != seat and ArmyGround.camped_by(repo, state, c) == town:
 			camped.append(c)
 	var b: Dictionary = repo.burgs[town]
@@ -150,10 +150,10 @@ func test_the_garrison_is_the_seat_and_the_camp_a_count() -> void:
 	var through := String((cap["camped"] as Array)[0])
 	ArmySystem.ensure(repo, state)
 	ArmyRoute.set_march(repo, state, through, (cap["at"] as Vector2) + Vector2(40.0, 0.0))
-	state.regiments[through]["x_m"] = ArmyRoute.pack_to_metres(repo, cap["at"]).x
-	state.regiments[through]["y_m"] = ArmyRoute.pack_to_metres(repo, cap["at"]).y
+	Regiment.edit_of(state, through).x_m = ArmyRoute.pack_to_metres(repo, cap["at"]).x
+	Regiment.edit_of(state, through).y_m = ArmyRoute.pack_to_metres(repo, cap["at"]).y
 	var r := WarGround.reading(repo, state, cap["at"], "")
-	var label := String(Units.row(repo, seat, state)["label"])
+	var label := Units.label_of(repo, seat, state)
 	assert_eq(r["garrison"], [label], "one name: the seat's")
 	assert_eq(int(r["camped"]), n - 1, "the camp, less the column on the march")
 	var texts := WarGround.lines(repo, r).map(func(l: Dictionary) -> String: return Words.text(repo, state, l["text"]))

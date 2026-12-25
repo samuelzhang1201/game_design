@@ -195,7 +195,7 @@ func test_relief_requires_an_open_route() -> void:
 	assert_eq(rec.entries["zz_road"].closed_by, String(f["unit"]), "still closed")
 	assert_eq(rec.open_share(), 667)
 	# only when the closing unit is driven off (it falls back) does the road open
-	s.regiments[f["unit"]]["disengaging"] = 1
+	Regiment.edit_of(s, f["unit"]).tie.disengaging = 1
 	SiegeBlockade.close(repo, s, f["id"])
 	assert_eq(rec.entries["zz_road"].closed_by, "", "reopened")
 	assert_eq(rec.open_share(), 1000)
@@ -229,11 +229,11 @@ func test_a_foreign_town_opens_with_its_stores_and_starves() -> void:
 	Siege.edit_of(s, f["id"]).set_stores(0)
 	var morale := {}
 	for c: String in defs:
-		morale[c] = int(s.foes[c]["morale"])
+		morale[c] = int(s.foes[c].morale)
 	SiegeBlockade.day(repo, s, f["id"])
 	assert_true(SiegeSystem.starving(repo, s, town), "no stores, defenders standing")
 	for c: String in defs:
-		assert_eq(int(s.foes[c]["morale"]), maxi(0, int(morale[c]) - int(repo.bal("army_morale_starving_day"))),
+		assert_eq(int(s.foes[c].morale), maxi(0, int(morale[c]) - int(repo.bal("army_morale_starving_day"))),
 			c + " goes hungry")
 
 
@@ -245,7 +245,7 @@ func test_a_starving_town_yields_under_quarter() -> void:
 	var men := 0
 	for c: String in defs:
 		men += ArmySystem.living_count(repo, s, c)
-		s.foes[c]["morale"] = 10
+		Regiment.edit_of(s, c).morale = 10
 	Siege.edit_of(s, f["id"]).set_stores(0)
 	var events := SiegeSystem.settle_day(repo, s)
 	var taken := events.filter(func(e: Dictionary) -> bool: return String(e.get("kind", "")) == "siege_ours_taken")
@@ -253,9 +253,9 @@ func test_a_starving_town_yields_under_quarter() -> void:
 	assert_eq(int(taken[0].get("yielded", 0)), 1, "by hunger")
 	assert_eq(s.occupations[town].occupier, repo.resolve_realm("player_realm"))
 	var held := 0
-	for b: String in s.prisoner_batches:
-		if String(s.prisoner_batches[b]["holder_code"]) == String(f["unit"]):
-			held += int(s.prisoner_batches[b]["commoners"]) + int(s.prisoner_batches[b]["nobles"])
+	for batch: PrisonerBatch in s.prisoner_batches.values():
+		if batch.holder_code == f["unit"]:
+			held += batch.commoners + batch.nobles
 	assert_gt(held, 0)
 	assert_eq(held, men, "the garrison, fit and wounded, are the besieger's captives")
 
@@ -265,9 +265,9 @@ func test_no_yield_under_refused_quarter() -> void:
 	var s: GameState = f["s"]
 	var town: String = f["town"]
 	for c: String in SiegeSystem.defenders_of(repo, s, town):
-		s.foes[c]["morale"] = 10
+		Regiment.edit_of(s, c).morale = 10
 	Siege.edit_of(s, f["id"]).set_stores(0)
-	s.law_in_force["unit:" + String(f["unit"])] = {"quarter": {"value": "refuse", "decree_id": 1}}
+	s.law_in_force["unit:" + String(f["unit"])] = LawsHeld.new({"quarter": LawVersion.new("refuse", 1)})
 	assert_eq(LawSystem.value(repo, s, "quarter", f["unit"]), "refuse")
 	SiegeSystem.settle_day(repo, s)
 	assert_false(s.occupations.has(town), "no yield is accepted")
@@ -301,8 +301,8 @@ func _crown_besieged() -> Dictionary:
 			s.ai_hosts.erase(h)
 	Play.place(repo, s, guard, at, ArmySystem.ORDER_GARRISON)
 	Play.place(repo, s, first, at + Vector2i(3000, 0), ArmySystem.ORDER_STANDBY)
-	s.foes[first]["supplies"] = 100000
-	s.foes[first]["morale"] = 100
+	Regiment.edit_of(s, first).supplies = 100000
+	Regiment.edit_of(s, first).morale = 100
 	s.ai_hosts[host].mode = "ADVANCE"
 	s.ai_hosts[host].target_kind = "town"
 	s.ai_hosts[host].target_id = town
@@ -327,19 +327,19 @@ func test_a_crown_towns_month_comes_in_by_its_open_share() -> void:
 	var outside := TownStores.nearest_unbesieged(repo, s, town)
 	assert_ne(outside, town, "another realm town takes what is kept out")
 	var inflow := TownStores.month_inflow(repo, s)
-	var row: Dictionary = inflow.get(town, {"lord": 0, "crown": 0, "house": 0})
-	var other: Dictionary = inflow.get(outside, {"lord": 0, "crown": 0, "house": 0})
-	assert_gt(int(row["lord"]) + int(row["crown"]), 0, "the town has a month")
+	var row: TownStock = inflow.get(town, TownStock.new())
+	var other: TownStock = inflow.get(outside, TownStock.new())
+	assert_gt(row.lord + row.crown, 0, "the town has a month")
 	var upg := TownStores.units_per_gold(repo)
-	var was := TownStores.stock_of(s, town).duplicate()
-	var was_out := TownStores.stock_of(s, outside).duplicate()
+	var was := TownStores.stock_of(s, town).clone() as TownStock
+	var was_out := TownStores.stock_of(s, outside).clone() as TownStock
 	TownStores.deposit_month(repo, s)
 	for pool: String in ["lord", "crown"]:
 		@warning_ignore("integer_division")
-		var got := int(row[pool]) * share / 1000
-		assert_eq(int(TownStores.stock_of(s, town)[pool]) - int(was[pool]), got * upg, pool + " at the open share")
-		assert_eq(int(TownStores.stock_of(s, outside)[pool]) - int(was_out[pool]),
-			(int(other[pool]) + int(row[pool]) - got) * upg, pool + ": the rest lands outside")
+		var got := row.held(pool) * share / 1000
+		assert_eq(TownStores.stock_of(s, town).held(pool) - was.held(pool), got * upg, pool + " at the open share")
+		assert_eq(TownStores.stock_of(s, outside).held(pool) - was_out.held(pool),
+			(other.held(pool) + row.held(pool) - got) * upg, pool + ": the rest lands outside")
 
 
 func test_a_line_is_cut_only_through_a_closed_entry() -> void:

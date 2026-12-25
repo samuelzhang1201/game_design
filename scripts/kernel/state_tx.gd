@@ -18,15 +18,12 @@ extends RefCounted
 ##
 ## A what-if run that is never meant to commit takes trial().
 
-## On in the test suite: a transaction that ends finds every record it shared as it was.
-static var check_shared := false
-
 var live: GameState
 var work: GameState
 var __done := false
 ## The live state's `commits` as this one began.
 var __at := 0
-## With check_shared: each shared record -> its fingerprint as the transaction began.
+## With StateRecord.on_shared_write: each shared record -> its fingerprint as the transaction began.
 var __began: Dictionary = {}
 
 
@@ -36,7 +33,7 @@ static func begin(state: GameState) -> StateTx:
 	tx.__at = state.commits
 	tx.work = state.copy()
 	tx.work.cache = state.cache   # warm reads; kept whatever the end (StateCache)
-	if check_shared:
+	if StateRecord.on_shared_write.is_valid():
 		for field in GameState.RECORDS:
 			for record: StateRecord in StateRecord.records_in(state.get(field)):
 				tx.__began[record] = record.fingerprint()
@@ -75,7 +72,7 @@ func rollback() -> void:
 func __end() -> void:
 	__done = true
 	for name in changed(__began):
-		push_error("StateTx: a %s that the live state shares was written (StateRecord.edit)" % name)
+		StateRecord.report_shared_write("StateTx: a %s that the live state shares was written (StateRecord.edit)" % name)
 
 
 ## The classes of the records in `began` (record -> its fingerprint then) that have changed.

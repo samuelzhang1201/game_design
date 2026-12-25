@@ -52,11 +52,11 @@ func _order(p: MapDetailPanel, code: String) -> Button:
 	return null
 
 func _owe(gold: int) -> void:
-	session.fixture(func(s: GameState) -> void: s.houses[HOUSE]["unpaid"] = gold)
+	session.fixture(func(s: GameState) -> void: HouseBook.edit_of(s, HOUSE).unpaid = gold)
 
-func _report(facts: Array, column := "truth") -> void:
+func _report(facts: Array[Missive.Fact], column := "truth") -> void:
 	session.fixture(func(s: GameState) -> void:
-		MissiveLog.add(session.kernel.data, s, MissiveLog.make("dues", column, 5,
+		MissiveLog.add(session.kernel.data, s, Missive.new("dues", column, 5,
 			MapTarget.province("maldock").placed(Vector2.ZERO), Msg.make("letter.title.dues"), facts)))
 
 
@@ -114,7 +114,7 @@ func test_a_province_and_a_town_lead_to_their_house() -> void:
 
 func test_the_page_says_how_the_house_stands() -> void:
 	var p := await _panel()
-	session.fixture(func(s: GameState) -> void: s.houses[HOUSE]["memory"] = -15)
+	session.fixture(func(s: GameState) -> void: HouseBook.edit_of(s, HOUSE).memory = -15)
 	p.show_target(MapTarget.house(HOUSE))
 	await wait_process_frames(1)
 	var data := session.kernel.data
@@ -143,8 +143,8 @@ func test_the_page_counts_the_houses_men() -> void:
 	for code: String in own:
 		men += ArmySystem.living_count(data, _state(), code)
 	session.fixture(func(s: GameState) -> void:
-		s.regiments[own[0]]["service"] = {"from_day": s.absolute_day()}
-		s.regiments[own[1]]["free_days"] = 12)
+		Regiment.edit_of(s, own[0]).house_service.service = Regiment.Service.new(s.absolute_day())
+		Regiment.edit_of(s, own[1]).house_service.free_days = 12)
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	assert_not_null(p.fields().get_node_or_null("Section_men"))
@@ -169,7 +169,7 @@ func test_the_summons_from_the_page() -> void:
 	assert_false(summon.disabled)
 	summon.pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(String(_state().houses[HOUSE]["summons"]["answer"]), "", "its courier rides")
+	assert_eq(_state().houses[HOUSE].summons.answer, "", "its courier rides")
 	assert_eq(p.shown_house(), HOUSE, "the page drawn again")
 	summon = _order(p, "HOUSE_SUMMON")
 	assert_true(summon.disabled, "one summons at a time")
@@ -183,7 +183,7 @@ func test_a_house_with_no_one_to_summon_greys_the_summons() -> void:
 	var data := session.kernel.data
 	session.fixture(func(s: GameState) -> void:
 		for code: String in HouseLevies.regiments_of(data, s, HOUSE):
-			s.regiments[code]["service"] = {"from_day": s.absolute_day() + 5})
+			Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(s.absolute_day() + 5))
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	var summon := _order(p, "HOUSE_SUMMON")
@@ -194,14 +194,14 @@ func test_a_house_with_no_one_to_summon_greys_the_summons() -> void:
 func test_send_home_from_the_page() -> void:
 	var p := await _panel()
 	var code := String(HouseLevies.regiments_of(session.kernel.data, _state(), HOUSE)[0])
-	session.fixture(func(s: GameState) -> void: s.regiments[code]["service"] = {"from_day": s.absolute_day() + 5})
+	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(s.absolute_day() + 5))
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	var home := _order(p, "HOUSE_SEND_HOME")
 	assert_false(home.disabled)
 	home.pressed.emit()
 	await wait_process_frames(2)
-	assert_false((_state().regiments[code] as Dictionary).has("service"), "not yet come: it stays home")
+	assert_false(_state().regiments[code].house_service.service != null, "not yet come: it stays home")
 	assert_eq(_value(p, "serving"), "0 serving")
 
 
@@ -232,7 +232,7 @@ func test_a_house_regiments_card_names_its_house_and_offers_its_summons() -> voi
 	assert_false(summon.disabled)
 	summon.pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(_state().houses[HOUSE]["summons"]["regiments"], [code], "that regiment only")
+	assert_eq(_state().houses[HOUSE].summons.regiments, [code], "that regiment only")
 	link.pressed.emit()
 	await wait_process_frames(1)
 	assert_eq(p.shown_house(), HOUSE)
@@ -279,8 +279,8 @@ func test_a_reported_purse_shows_its_day_and_its_month() -> void:
 	var p := await _panel()
 	var change := int(RealmEconomy.purses(session.kernel.data, _state())["houses"][HOUSE]["change"])
 	var month := Words.say(session.kernel.data, null, "card.signed", {"figure_signed": change}) + " gold a month"
-	for case: Array in [[MissiveLog.exact("purse@" + HOUSE, "x", 2140), "2,140"],
-			[MissiveLog.span("purse@" + HOUSE, "x", 1200, 1800), "≈ 1,200–1,800"]]:
+	for case: Array in [[Missive.Exact.new("purse@" + HOUSE, "x", 2140), "2,140"],
+			[Missive.Span.new("purse@" + HOUSE, "x", 1200, 1800), "≈ 1,200–1,800"]]:
 		_report([case[0]])
 		p.show_house(HOUSE)
 		await wait_process_frames(1)
@@ -295,7 +295,7 @@ func test_a_reported_purse_shows_its_day_and_its_month() -> void:
 func test_a_reported_purse_says_how_far_it_is_to_be_believed() -> void:
 	var p := await _panel()
 	for column: String in ["truth", "rumour", "credible"]:
-		_report([MissiveLog.span("purse@" + HOUSE, "x", 1200, 1800)], column)
+		_report([Missive.Span.new("purse@" + HOUSE, "x", 1200, 1800)], column)
 		p.show_house(HOUSE)
 		await wait_process_frames(1)
 		assert_string_ends_with(_value(p, "purse"), "as of Spring 5, Year 1 · " + Words.word("ui.missive.column", column))
@@ -329,8 +329,8 @@ func test_the_newest_six_entries_stand_newest_first() -> void:
 		for i in 7:
 			s.tick = i + 1
 			HouseContract.remember(session.kernel.data, s, HOUSE, -i, Msg.make("house.reason.undefended"))
-		s.houses[HOUSE]["log"].append({"tick": 8, "kind": "dues", "delta": 30,
-			"reason": Msg.make("house.reason.withheld", {"gold": 30, "regard_signed": -12})}))
+		HouseBook.edit_of(s, HOUSE).log.append(Change.Entry.of(8, "", HouseBook.DUES,
+			Msg.make("house.reason.withheld", {"gold": 30, "regard_signed": -12})).by(30, true)))
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	var told := _log(p)
@@ -388,7 +388,7 @@ func test_a_refused_order_says_why_on_the_page() -> void:
 func test_an_empty_coffer_refuses_a_press_without_a_figure() -> void:
 	var p := await _panel()
 	_owe(90)
-	session.fixture(func(s: GameState) -> void: s.houses[HOUSE]["purse"] = 0)
+	session.fixture(func(s: GameState) -> void: HouseBook.edit_of(s, HOUSE).purse = 0)
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	assert_eq(_value(p, "purse"), "poor")
@@ -488,13 +488,13 @@ func test_any_other_card_forgets_the_house() -> void:
 	var p := await _panel()
 	var data := session.kernel.data
 	var spy := MapObjects.spy_send_action(data, _state(), MapTerrain.cell_center(data, data.cells[_harrow_manor()]))
-	var sent: Dictionary = session.run(&"try_execute", [spy.request])
-	assert_true(bool(sent["ok"]), "a courier rides")
+	var sent: OrderOutcome = session.run(&"try_execute", [spy.request])
+	assert_true(sent.ok, "a courier rides")
 	var regiment := String(MapRegiments.regiments_of(data, _realm(), _state())[0]["regiment_code"])
 	var home := MapManors.home_province(data, _state())
 	var others := {
 		"army": func() -> void: p.show_target(MapTarget.regiment(regiment)),
-		"courier": func() -> void: p.show_target(MapTarget.courier(int(_state().couriers[0]["id"]))),
+		"courier": func() -> void: p.show_target(MapTarget.courier(_state().couriers[0].id)),
 		"town": func() -> void: p.show_target(MapTarget.burg(String(data.provinces[home]["capital_burg"]))),
 		"province": func() -> void: p.show_province(home),
 		"manor": func() -> void: p.show_manor(_harrow_manor()),
@@ -516,7 +516,7 @@ func test_any_other_card_forgets_the_house() -> void:
 func test_the_page_fits_the_left_column() -> void:
 	var p := await _panel()
 	_owe(12345)
-	_report([MissiveLog.span("purse@" + HOUSE, "x", 112000, 118000)])
+	_report([Missive.Span.new("purse@" + HOUSE, "x", 112000, 118000)])
 	session.fixture(func(s: GameState) -> void:
 		HouseContract.remember(session.kernel.data, s, HOUSE, -5, Msg.make("house.reason.undefended")))
 	p.show_house(HOUSE)
@@ -529,7 +529,7 @@ func test_the_page_fits_the_left_column() -> void:
 ## worth the sum, [Repay] once a loan stands.
 func test_the_page_shows_what_the_crown_owes_and_offers_borrow_and_repay() -> void:
 	var p := await _panel()
-	session.fixture(func(s: GameState) -> void: s.houses[HOUSE]["purse"] = 100000)
+	session.fixture(func(s: GameState) -> void: HouseBook.edit_of(s, HOUSE).purse = 100000)
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	assert_null(_order(p, "LOAN_REPAY"), "nothing to repay")
@@ -539,13 +539,13 @@ func test_the_page_shows_what_the_crown_owes_and_offers_borrow_and_repay() -> vo
 	borrow.pressed.emit()
 	await wait_process_frames(2)
 	assert_eq(_state().loans.size(), 1)
-	var loan: Dictionary = _state().loans[0]
-	assert_eq(String(loan["lender"]), HOUSE)
-	assert_eq(String(loan["security"]["kind"]), "manor", "a house takes a manor")
+	var loan := _state().loans[0]
+	assert_eq(loan.to, HOUSE)
+	assert_eq(loan.security.kind, "manor", "a house takes a manor")
 	assert_eq(p.shown_house(), HOUSE, "the page is drawn again")
-	assert_eq(_value(p, "you_owe"), "%s gold" % MapRegiments.grouped(int(loan["repay"])))
+	assert_eq(_value(p, "you_owe"), "%s gold" % MapRegiments.grouped(loan.repay))
 	assert_eq(_value(p, "due"), Words.say(session.kernel.data, _state(), "card.loan_due",
-		{"date": Calendar.date(int(loan["due_tick"]))}))
+		{"date": Calendar.date(loan.due_tick)}))
 	var repay := _order(p, "LOAN_REPAY")
 	assert_not_null(repay)
 	session.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 1000000.0)
@@ -559,7 +559,7 @@ func test_the_page_shows_what_the_crown_owes_and_offers_borrow_and_repay() -> vo
 ## A house that has nothing to lend greys the order with its refusal.
 func test_a_house_with_nothing_to_lend_greys_borrow() -> void:
 	var p := await _panel()
-	session.fixture(func(s: GameState) -> void: s.houses[HOUSE]["purse"] = 0)
+	session.fixture(func(s: GameState) -> void: HouseBook.edit_of(s, HOUSE).purse = 0)
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	var borrow := _order(p, "LOAN_BORROW")

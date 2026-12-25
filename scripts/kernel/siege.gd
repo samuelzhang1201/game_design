@@ -17,15 +17,13 @@ extends StateRecord
 ##
 ## An old save lacks the plan, the bombardment and the blockade; such a record reads them at
 ## rest and saves them once they are set. A new record holds all of them from its opening.
-## The flags are saved as 0 or 1. A host's mind keeps only `siege_id`, set until the siege's
+## The flags are saved as true or false. A host's mind keeps only `siege_id`, set until the siege's
 ## end has been told.
 
 const ALWAYS: Array[String] = ["town", "attacker", "defender", "hosts", "units", "task_id", "opened_day", "days",
 	"integrity", "progress", "assault", "assault_due", "starved", "militia", "woken"]
 const SOMETIMES: Array[String] = ["alloc", "history", "engines_built", "engine_work", "engine_wear", "breach",
 	"entries", "stores"]
-## The fields saved as 0 or 1.
-const FLAGS: Array[String] = ["assault", "assault_due", "starved", "breach"]
 ## The figures an old save kept on the host minds (migrate erases them).
 const LEGACY := ["siege_progress", "siege_days", "siege_town", "assault", "assault_due", "starved"]
 
@@ -148,24 +146,6 @@ func _sometimes() -> Array[String]:
 	return SOMETIMES
 
 
-func to_dict() -> Dictionary:
-	var d := super()
-	for f: String in FLAGS:
-		if d.has(f):
-			d[f] = 1 if d[f] else 0
-	return d
-
-
-func read(d: Dictionary) -> void:
-	var saved := d
-	if FLAGS.any(func(f: String) -> bool: return d.has(f)):
-		saved = d.duplicate()
-		for f: String in FLAGS:
-			if saved.has(f):
-				saved[f] = int(saved[f]) == 1
-	super(saved)
-
-
 static func from_dict(d: Dictionary) -> Siege:
 	var s := Siege.new()
 	s.read(d)
@@ -286,7 +266,7 @@ static func open_units(repo: DataRepository, state: GameState, town_code: String
 ## mind's occupation (`occupied`: cell string -> house before, and `occupied_house`) becomes
 ## GameState.occupations[its target town], `host` that host, `day` the day it converts (the
 ## capture's day was not saved), and the two keys go. Logged in
-## military_migration["siege_record"] (and ["occupation"]); a second run changes nothing.
+## GameState.military_migration (`siege_record`, `occupation`); a second run changes nothing.
 static func migrate(repo: DataRepository, state: GameState) -> void:
 	var minds := 0
 	var occupied := 0
@@ -318,11 +298,13 @@ static func migrate(repo: DataRepository, state: GameState) -> void:
 			HostMind.edit_of(state, h).join_siege(id)
 			minds += 1
 	if occupied > 0:
-		state.military_migration["occupation"] = {"day": state.absolute_day(), "towns": occupied,
-			"reason": Msg.diag("siege_record.occupations_moved")}
+		var moved := MilitaryMigration.Moved.new(state.absolute_day(), Msg.diag("siege_record.occupations_moved"))
+		moved.towns = occupied
+		MilitaryMigration.edit_of(state).occupation = moved
 	if minds > 0:
-		state.military_migration["siege_record"] = {"day": state.absolute_day(), "minds": minds,
-			"reason": Msg.diag("siege_record.siege_figures_moved")}
+		var moved := MilitaryMigration.Moved.new(state.absolute_day(), Msg.diag("siege_record.siege_figures_moved"))
+		moved.minds = minds
+		MilitaryMigration.edit_of(state).siege_record = moved
 
 
 ## Opens `town_code`'s record for `side`; with `levy`, a foreign town's standing garrison

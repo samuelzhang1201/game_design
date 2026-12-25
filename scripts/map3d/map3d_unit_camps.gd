@@ -6,30 +6,29 @@ extends RefCounted
 
 const FACILITIES := ["CommandTent", "TentA", "TentB", "SupplyCart", "Stores", "Watch"]
 var camps: Dictionary = {}  ## code -> unowned runtime camp root
-var _snapshot: Dictionary = {}
+var _snapshot := Map3DSnapshot.new()
 var _ground: Map3DCampGround  ## what the camps keep off, null until it is worked out
 
 
-func apply_snapshot(snapshot: Dictionary) -> void:
-	_snapshot = snapshot.duplicate(true)
+func apply_snapshot(snapshot: Map3DSnapshot) -> void:
+	_snapshot = snapshot
 
 
-static func asset_key(camp: Dictionary) -> String:
-	var phase := String(camp.get("phase", "none"))
+static func asset_key(phase: String) -> String:
 	return phase if phase in ["building", "camped", "packing"] else ""
 
 
 ## Share of facilities still standing; packing never consults battle state.
-static func progress(camp: Dictionary, day: int, share: float, build_days: int) -> float:
-	var built := clampf(float(camp.get("build_progress", 0)) / 1000.0, 0.0, 1.0)
-	match asset_key(camp):
+static func progress(camp: Map3DSnapshot.Camp, day: int, share: float, build_days: int) -> float:
+	var built := clampf(float(camp.stands.build_progress) / 1000.0, 0.0, 1.0)
+	match asset_key(camp.stands.phase):
 		"camped":
 			return 1.0
 		"building":
-			return minf(1.0, built + (0.0 if bool(camp.get("under_attack", false)) else share / maxi(build_days, 1)))
+			return minf(1.0, built + (0.0 if camp.under_attack else share / maxi(build_days, 1)))
 		"packing":
-			var start := int(camp.get("pack_start_day", day))
-			var end := int(camp.get("move_not_before_day", start + 1))
+			var start := camp.stands.pack_start_day if camp.stands.pack_start_day >= 0 else day
+			var end := camp.stands.move_not_before_day if camp.stands.move_not_before_day >= 0 else start + 1
 			return built * (1.0 - clampf((float(day - start) + share) / maxi(end - start, 1), 0.0, 1.0))
 	return 0.0
 
@@ -59,9 +58,9 @@ static func behind(xz: Vector2, yaw: float, d: float) -> Vector2:
 
 func sync(layer: Node3D, ctx: Map3DContext, game: Map3DGameView, road_step: float, code: String, _piece: Map3DPiece, _xz: Vector2,
 		_yaw: float, k: float, back_m: float) -> void:
-	var state: Dictionary = (_snapshot.get("camps", {}) as Dictionary).get(code, {})
-	var key := asset_key(state) if not code.begins_with(Sighting.GHOST_CODE) else ""
-	if key == "" or not state.has("site"):
+	var camped: Map3DSnapshot.Camp = _snapshot.camps.get(code)
+	var key := asset_key(camped.stands.phase) if camped != null and not code.begins_with(Sighting.GHOST_CODE) else ""
+	if key == "" or camped.stands.site == null:
 		_drop(code)
 		return
 	if _ground == null:
@@ -80,9 +79,7 @@ func sync(layer: Node3D, ctx: Map3DContext, game: Map3DGameView, road_step: floa
 		layer.add_child(camp)  # no owner: never saved into the authored scene
 		camps[code] = camp
 	var node: Node3D = camps[code]
-	var site: Dictionary = state["site"]
-	var at := ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo,
-		Vector2i(int(site["x_m"]), int(site["y_m"]))))
+	var at := ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, camped.stands.site.at()))
 	# A turn by the regiment must not move an already pitched camp either.
 	var layout_key := [at, k]
 	if node.get_meta("layout_key", []) != layout_key:
@@ -90,8 +87,8 @@ func sync(layer: Node3D, ctx: Map3DContext, game: Map3DGameView, road_step: floa
 		node.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * k), Vector3(anchor.x, 0.0, anchor.y))
 		_layout(ctx, node)
 		node.set_meta("layout_key", layout_key)
-	var share := 1.0 if bool(_snapshot.get("day_committed", false)) else game.day_share()
-	var standing := progress(state, int(_snapshot.get("absolute_day", 0)), share,
+	var share := 1.0 if _snapshot.day_committed else game.day_share()
+	var standing := progress(camped, _snapshot.absolute_day, share,
 		int(ctx.repo.bal("army_camp_build_days")))
 	var facilities: Array = node.get_meta("facilities", [])
 	for i: int in facilities.size():
@@ -158,13 +155,13 @@ func _layout(ctx: Map3DContext, root: Node3D) -> void:
 		var yaw := node.global_rotation.y
 		var original := node.scale
 		var at := Vector2(node.global_position.x, node.global_position.z)
-		var h := {"at": at, "scale": scale, "yaw_deg": rad_to_deg(yaw)}
+		var h := Map3DHouse.new("", at, scale, rad_to_deg(yaw))
 		var step := maxf(box.size.x, box.size.z) * scale
 		var found: Variant = clear_site(at, step, func(p: Vector2) -> bool:
-			h["at"] = p
+			h.at = p
 			return _clear(ctx, h, box, placed))
 		if found != null:
-			h["at"] = found
+			h.at = found
 			var ground := Map3DHouses.ground_under(h, box, ctx.repo.bal("map3d_house_ground_inset"),
 				int(ctx.repo.bal("map3d_house_ground_samples")), ctx.height_at)
 			node.global_position = Vector3(found.x,
@@ -174,9 +171,9 @@ func _layout(ctx: Map3DContext, root: Node3D) -> void:
 	root.set_meta("facilities", facilities)
 
 
-## Whether a facility of bounds `box` may stand at `h` ({at, scale, yaw_deg}): level enough, off
+## Whether a facility of bounds `box` may stand at `h`: level enough, off
 ## the ground's obstacles and the `placed` footprints, on dry land with no trees.
-func _clear(ctx: Map3DContext, h: Dictionary, box: AABB, placed: Array) -> bool:
+func _clear(ctx: Map3DContext, h: Map3DHouse, box: AABB, placed: Array) -> bool:
 	var footprint := Map3DHouseApron.corners(h, box, 0.0)
 	if not _ground.clear(footprint) or placed.any(func(other: PackedVector2Array) -> bool:
 			return not Geometry2D.intersect_polygons(footprint, other).is_empty()):

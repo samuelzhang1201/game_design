@@ -10,8 +10,8 @@ extends RefCounted
 ##   regiment, manor, building, focus, flow, kingdom, market, town, province,
 ##     law — an id, shown as its name (a building's, a focus's and a law's in
 ##     lower case, as they stand mid-sentence in English);
-##   character — a character id, shown as his name in the state (the id
-##     itself when the state does not hold him);
+##   character — a character id, shown as that person's name in the current
+##     language (person_name);
 ##   prereq — a building id, shown like building (the one that must stand
 ##     first);
 ##   land — a building's land tokens ("coast|town|focus:<id>|<biome id>"), each
@@ -118,6 +118,18 @@ static func data_line(data: DataRepository, row: Dictionary, column: String) -> 
 	if key == "" or not __has(key + "." + column):
 		return String(row.get(column, ""))
 	return data.fill_realms(String(TranslationServer.translate(key + "." + column)))
+
+
+## A person's name in the current language. The authored name is a mirrored cell
+## (data/words/words.csv), so a title or an epithet in it reads in the player's
+## language; a name the state holds that the data did not author (an older
+## save's, a fixture's) is shown as it stands; the id for someone neither holds.
+static func person_name(data: DataRepository, state: GameState, id: String) -> String:
+	var held: Character = state.characters.get(id) as Character if state != null else null
+	var row := data.person_row(id)
+	if not row.is_empty() and (held == null or held.display_name == String(row.get("display_name", ""))):
+		return data_line(data, row, "display_name")
+	return held.display_name if held != null else id
 
 
 ## An event's title from the story documents in the current language: the
@@ -294,9 +306,9 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		return __signed_tenths(int(value), false)
 	match name:
 		"regiment":
-			return String(Units.row(data, id, state).get("label", id))
+			return Units.label_of(data, id, state, id)
 		"character":
-			return (state.characters[id] as Character).display_name if state != null and state.characters.has(id) else id
+			return person_name(data, state, id)
 		"manor":
 			return MapManors.label_of(data, int(value))
 		"building", "prereq":

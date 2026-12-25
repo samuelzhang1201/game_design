@@ -66,74 +66,69 @@ func test_cooldown_is_per_law() -> void:
 func test_an_unchanged_value_is_allowed_while_places_are_missing() -> void:
 	var value := _other_tax()
 	actions.execute(_law("tax_rate", value), s)
-	var id := int(s.law_decree["tax_rate"]["decree_id"])
+	var id := s.law_decree["tax_rate"].decree_id
 	assert_eq(actions.validate(_law("tax_rate", value), s), Msg.make("order.refused.law_unchanged", {"law_label": "tax_rate", "value_word_lower": value}),
 		"every courier still rides: nothing is missing")
 	# one province's courier is lost on the road
-	var gone: Dictionary = s.couriers[0]
+	var gone: Courier = s.couriers[0]
 	s.couriers.remove_at(0)
-	var missing: Array = LawSystem.delivery(repo, s, "tax_rate")["missing"]
-	assert_eq(missing, [String(CourierSystem.first_order(gone)["scope_key"])])
+	var missing := LawSystem.delivery(repo, s, "tax_rate").missing
+	assert_eq(missing, [gone.first().scope_key])
 	assert_eq(actions.validate(_law("tax_rate", value), s), Msg.ok(), "the same decree may ride again")
 	var before := s.couriers.size()
 	actions.execute(_law("tax_rate", value), s)
 	assert_eq(s.couriers.size(), before + 1, "exactly one courier, to the missing place")
-	var again: Dictionary = s.couriers[s.couriers.size() - 1]
-	assert_eq(String(CourierSystem.first_order(again)["scope_key"]), String(CourierSystem.first_order(gone)["scope_key"]))
-	assert_eq(int(CourierSystem.first_order(again)["decree_id"]), id, "the same decree, not a new one")
-	assert_eq(int(s.law_decree["tax_rate"]["decree_id"]), id)
+	var again: Courier = s.couriers[s.couriers.size() - 1]
+	assert_eq(again.first().scope_key, gone.first().scope_key)
+	assert_eq(again.first().decree_id, id, "the same decree, not a new one")
+	assert_eq(s.law_decree["tax_rate"].decree_id, id)
 
 
 func test_the_cost_is_the_order_the_law_and_the_couriers() -> void:
 	var value := _other_tax()
 	var preview := LawSystem.preview(repo, s, "tax_rate", value)
-	assert_eq(preview["refusal"], Msg.ok())
+	assert_true(preview.is_ok())
 	var n := MapOwnership.provinces_of(repo, s, realm).size()
-	assert_eq(int(preview["couriers"]), n)
-	assert_eq(int(preview["fee"]), n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
-	assert_eq(int(preview["gold"]), int(OrderCosts.gold_of(repo, "LAW_SET"))
+	assert_eq(preview.couriers, n)
+	assert_eq(preview.fee, n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
+	assert_eq(preview.gold, int(OrderCosts.gold_of(repo, "LAW_SET"))
 		+ int(LawSystem.def(repo, "tax_rate")["gold_cost"]))
-	assert_gt(int(preview["max_days"]), 0)
+	assert_gt(preview.max_days, 0)
 	var before := float(s.metrics["treasury"])
 	actions.execute(_law("tax_rate", value), s)
 	var spent := before - float(s.metrics["treasury"])
 	assert_eq(int(round(spent)), int(OrderCosts.gold_of(repo, "LAW_SET"))
 		+ int(LawSystem.def(repo, "tax_rate")["gold_cost"]) + n * 2, "the order, the law and n fees")
-	assert_eq(int(round(spent)), int(preview["gold"]) + int(preview["fee"]), "the preview quoted it exactly")
+	assert_eq(int(round(spent)), preview.gold + preview.fee, "the preview quoted it exactly")
 
 
 func test_the_preview_counts_a_military_laws_couriers() -> void:
 	var preview := LawSystem.preview(repo, s, "plunder", "allow")
-	assert_eq(int(preview["couriers"]), LawSystem.recipients(repo, s, "plunder").size())
+	assert_eq(preview.couriers, LawSystem.recipients(repo, s, "plunder").size())
 	var before := float(s.metrics["treasury"])
 	actions.execute(_law("plunder", "allow"), s)
-	assert_eq(int(round(before - float(s.metrics["treasury"]))), int(preview["gold"]) + int(preview["fee"]))
+	assert_eq(int(round(before - float(s.metrics["treasury"]))), preview.gold + preview.fee)
 
 
 ## The laws screen previews every row on each refresh; a row whose chosen
 ## value is the decree's (most rows, most of the time) is refused before any
-## ride is worked out: no courier counted, no fee, no day — the same shape.
+## ride is worked out: no courier counted, no fee, no day.
 func test_an_unchanged_laws_preview_rides_nothing() -> void:
 	var p := LawSystem.preview(repo, s, "tax_rate", LawSystem.decreed(repo, s, "tax_rate"))
-	assert_eq(String(p["refusal_key"]), "unchanged")
-	assert_eq(p["refusal"], LawSystem.refusal(repo, s, "tax_rate", LawSystem.decreed(repo, s, "tax_rate")))
-	assert_eq(int(p["couriers"]), 0, "no recipients counted")
-	assert_eq(int(p["fee"]), 0)
-	assert_eq(int(p["gold"]), 0)
-	assert_eq(int(p["max_days"]), 0, "no ride worked out")
-	assert_eq(int(p["wait_days"]), 0)
-	var shape: Array = LawSystem.preview(repo, s, "tax_rate", _other_tax()).keys()
-	shape.sort()
-	var keys: Array = p.keys()
-	keys.sort()
-	assert_eq(keys, shape, "the preview's shape is kept")
+	assert_eq(p.key, "unchanged")
+	assert_eq(p.error, LawSystem.refusal(repo, s, "tax_rate", LawSystem.decreed(repo, s, "tax_rate")))
+	assert_eq(p.couriers, 0, "no recipients counted")
+	assert_eq(p.fee, 0)
+	assert_eq(p.gold, 0)
+	assert_eq(p.max_days, 0, "no ride worked out")
+	assert_eq(p.days, 0)
 
 
 func test_the_chest_must_pay_every_courier() -> void:
 	var preview := LawSystem.preview(repo, s, "tax_rate", _other_tax())
-	s.metrics["treasury"] = float(int(preview["gold"]) + int(preview["fee"]) - 1)
+	s.metrics["treasury"] = float(preview.gold + preview.fee - 1)
 	assert_eq(actions.validate(_law("tax_rate", _other_tax()), s), Msg.make("order.refused.law_no_gold"))
-	s.metrics["treasury"] = float(int(preview["gold"]) + int(preview["fee"]))
+	s.metrics["treasury"] = float(preview.gold + preview.fee)
 	assert_eq(actions.validate(_law("tax_rate", _other_tax()), s), Msg.ok())
 
 
@@ -211,9 +206,9 @@ func _resend_moves_no_opinion(law: String, value: String) -> void:
 	var out := actions.execute(_law(law, value), s)
 	assert_eq(out.drift.size(), 0, law + ": a re-send drifts no one")
 	assert_eq(OrderCosts.snapshot_opinions(s), before, law + ": every councillor's opinion unchanged")
-	assert_eq(int(round(gold - float(s.metrics["treasury"]))), int(preview["gold"]) + int(preview["fee"]),
+	assert_eq(int(round(gold - float(s.metrics["treasury"]))), preview.gold + preview.fee,
 		law + ": the preview quotes the re-send")
-	assert_eq(int(preview["gold"]), int(OrderCosts.gold_of(repo, "LAW_SET")), "the order's row alone")
+	assert_eq(preview.gold, int(OrderCosts.gold_of(repo, "LAW_SET")), "the order's row alone")
 
 
 func test_a_resend_of_a_choice_law_drifts_no_one() -> void:
@@ -233,9 +228,9 @@ func test_a_wrong_typed_law_param_is_refused_not_a_crash() -> void:
 	var answer := CourtAnswer.new()
 	answer.actions = [ActionRequest.make("LAW_SET", {"law": 5, "value": null})]
 	var out := OrderPipeline.apply_order(repo, s, TickEngine.new(repo), answer, "order")
-	assert_eq(out["executed"].size(), 0)
-	assert_eq(out["rejected"].size(), 1)
-	assert_eq(out["rejected"][0]["error"], Msg.make("order.refused.law_unknown", {"law_id": "5"}))
+	assert_eq(out.executed.size(), 0)
+	assert_eq(out.rejected.size(), 1)
+	assert_eq(out.rejected[0].error, Msg.make("order.refused.law_unknown", {"law_id": "5"}))
 
 
 func test_a_range_value_is_stored_in_plain_digits() -> void:
@@ -244,13 +239,13 @@ func test_a_range_value_is_stored_in_plain_digits() -> void:
 	var padded := "0%d" % to
 	assert_eq(actions.validate(_law("tax_rate", padded), s), Msg.ok())
 	actions.execute(_law("tax_rate", padded), s)
-	assert_eq(String(s.law_decree["tax_rate"]["value"]), str(to), "stored as its digits")
-	assert_eq(String(CourierSystem.first_order(s.couriers[0])["value"]), str(to), "and carried so")
+	assert_eq(s.law_decree["tax_rate"].value, str(to), "stored as its digits")
+	assert_eq(s.couriers[0].first().value, str(to), "and carried so")
 	assert_eq(actions.validate(_law("tax_rate", str(to)), s), Msg.make("order.refused.law_unchanged", {"law_label": "tax_rate", "value_word_lower": str(to)}),
 		"the plain digits are the same value")
 	assert_eq(actions.validate(_law("tax_rate", "+%d" % to), s), Msg.make("order.refused.law_unchanged", {"law_label": "tax_rate", "value_word_lower": str(to)}))
 	assert_eq(LawSystem.decree(repo, s, "justice_severity", "04").size() > 0, true)
-	assert_eq(String(s.law_decree["justice_severity"]["value"]), "4")
+	assert_eq(s.law_decree["justice_severity"].value, "4")
 
 
 ## The laws screen words a refusal by its key (locale law.refusal_<key>);
@@ -258,13 +253,13 @@ func test_a_range_value_is_stored_in_plain_digits() -> void:
 ## the running day first — up to the month `law_cooldown` names, never ticks.
 func test_each_refusal_has_its_key_and_a_cooldown_its_days() -> void:
 	var now := LawSystem.decreed(repo, s, "tax_rate")
-	assert_eq(LawSystem.refusal_of(repo, s, "tax_rate", now)["key"], "unchanged")
-	assert_eq(LawSystem.refusal_of(repo, s, "tax_rate", "11")["key"], "invalid")
-	assert_eq(LawSystem.refusal_of(repo, s, "tax_rate", _other_tax())["key"], "")
+	assert_eq(LawSystem.refusal_of(repo, s, "tax_rate", now).key, "unchanged")
+	assert_eq(LawSystem.refusal_of(repo, s, "tax_rate", "11").key, "invalid")
+	assert_eq(LawSystem.refusal_of(repo, s, "tax_rate", _other_tax()).key, "")
 	var p := LawSystem.preview(repo, s, "tax_rate", _other_tax())
-	assert_eq(String(p["refusal_key"]), "")
+	assert_eq(p.key, "")
 	s.metrics["treasury"] = 0.0
-	assert_eq(LawSystem.preview(repo, s, "tax_rate", _other_tax())["refusal_key"], "gold")
+	assert_eq(LawSystem.preview(repo, s, "tax_rate", _other_tax()).key, "gold")
 	s.metrics["treasury"] = 5000.0
 	var v := _other_tax()
 	actions.execute(_law("tax_rate", v), s)
@@ -273,16 +268,16 @@ func test_each_refusal_has_its_key_and_a_cooldown_its_days() -> void:
 	# hand-computed: cooldown 2 ticks, decreed on day d of tick t → the law may
 	# change once tick t+2 begins: (t+2 − t − 1) × 30 + (30 − d + 1) days
 	var r := LawSystem.refusal_of(repo, s, "tax_rate", back)
-	assert_eq(r["key"], "cooldown")
+	assert_eq(r.key, "cooldown")
 	assert_eq(until - s.tick, 2)
-	assert_eq(int(r["days"]), 30 + 30 - s.day + 1)
+	assert_eq(r.days, 30 + 30 - s.day + 1)
 	var pv := LawSystem.preview(repo, s, "tax_rate", back)
-	assert_eq(String(pv["refusal_key"]), "cooldown")
-	assert_eq(int(pv["wait_days"]), int(r["days"]))
+	assert_eq(pv.key, "cooldown")
+	assert_eq(pv.days, r.days)
 	s.day = 30
 	s.tick = until - 1
-	assert_eq(int(LawSystem.refusal_of(repo, s, "tax_rate", back)["days"]), 1, "the last day of the month before")
+	assert_eq(LawSystem.refusal_of(repo, s, "tax_rate", back).days, 1, "the last day of the month before")
 	s.tick = until
-	assert_eq(LawSystem.refusal_of(repo, s, "tax_rate", back)["key"], "", "the named month: free again")
+	assert_eq(LawSystem.refusal_of(repo, s, "tax_rate", back).key, "", "the named month: free again")
 	assert_eq(LawSystem.refusal(repo, s, "tax_rate", v), Msg.make("order.refused.law_unchanged", {"law_label": "tax_rate", "value_word_lower": v}),
 		"the order's own message names the law and the value (the model and the news read its words)")

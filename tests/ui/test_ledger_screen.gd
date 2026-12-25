@@ -83,7 +83,7 @@ func test_a_double_clicked_person_opens_their_card_and_is_selected() -> void:
 	screen.view().drill_requested.emit("character:you")
 	await wait_process_frames(1)
 	var detail := screen.card()
-	assert_eq(detail.title_label().text, LedgerResolvers.label_of(session.kernel.data, session.kernel.state, "character:you"))
+	assert_eq(detail.title_label().text, Words.text(session.kernel.data, session.kernel.state, LedgerResolvers.label_of(session.kernel.data, session.kernel.state, "character:you")))
 	assert_eq(screen.view().selected(), "character:you")
 
 
@@ -132,12 +132,12 @@ func test_refreshes_and_an_order_are_drawn_once_on_the_next_frame() -> void:
 func test_a_vanished_selection_takes_its_card() -> void:
 	var r: GameRoot = await _court()
 	session.fixture(func(st: GameState) -> void: MissiveLog.add(session.kernel.data, st, MissiveWriter.monthly(session.kernel.data, st, st.tick)))
-	var rid := int((session.kernel.state.missives[session.kernel.state.missives.size() - 1] as Dictionary)["id"])
+	var rid := session.kernel.state.missives[-1].id
 	var screen := await _open(r)
 	screen.drill("report:%d" % rid)
 	var detail := screen.card()
 	assert_true(detail.has_content(), "the report's card")
-	session.fixture(func(s: GameState) -> void: s.missives = session.kernel.state.missives.filter(func(m: Dictionary) -> bool: return int(m["id"]) != rid))
+	session.fixture(func(s: GameState) -> void: s.missives = session.kernel.state.missives.filter(func(m: Missive) -> bool: return m.id != rid))
 	var before := screen._rebuilds
 	screen.refresh()
 	# drained in _process: wait for a process frame, not a count of physics
@@ -230,16 +230,16 @@ func test_a_strand_opens_its_links_card() -> void:
 		m.opinion = 50)
 	session.fixture(func(s: GameState) -> void: s.metrics["strategic"] = 1000000.0)
 	for c in session.kernel.state.regiments.keys():
-		session.fixture(func(s: GameState) -> void: s.regiments[c]["supplies"] = 0)
+		session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, c).supplies = 0)
 	# the supply lines are the regiments' own now: the first land regiment
 	# runs one
 	var codes: Array = session.kernel.state.regiments.keys()
 	codes.sort()
 	for c in codes:
-		if String(Units.row(session.kernel.data, String(c)).get("is_naval", "0")) != "1":
+		if not Units.is_naval(session.kernel.data, String(c)):
 			session.fixture(func(st: GameState) -> void: st.supply_lines[c] = SupplyLines.new_record(
 				TownStores.realm_towns(session.kernel.data, session.kernel.state)[0], 1000, 1))
-			session.fixture(func(s: GameState) -> void: s.supply_lines[c]["state"] = SupplyLines.FLOWING)
+			session.fixture(func(s: GameState) -> void: SupplyLine.edit_of(s, c).state = SupplyLines.FLOWING)
 			break
 	var screen := await _open(r)
 	var link: LedgerLink = screen.picture().links.filter(func(l: LedgerLink) -> bool:

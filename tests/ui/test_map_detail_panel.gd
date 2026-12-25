@@ -110,11 +110,11 @@ func test_a_regiment_opens_its_painted_card() -> void:
 	var p := _panel()
 	await wait_process_frames(1)
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	var r: Dictionary = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
-	p.show_target(MapTarget.regiment(String(r["regiment_code"])))
+	var r: Unit = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
+	p.show_target(MapTarget.regiment(r.regiment_code))
 	await wait_process_frames(1)
 	assert_true(p.visible)
-	assert_eq(p.title_label().text, String(r["label"]))
+	assert_eq(p.title_label().text, r.label)
 	assert_eq(p.rows().get_child_count(), 0, "no plain lines")
 	assert_false(p.preview().visible, "no window onto the map")
 	assert_same(p.shield().texture, HouseArms.texture_of_kingdom(session.kernel.data, mine))
@@ -142,20 +142,20 @@ func test_a_broken_supply_line_is_written_in_the_warning_ink() -> void:
 	await wait_process_frames(1)
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var code := ""
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1" and session.kernel.state.regiments.has(String(r["regiment_code"])):
-			code = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
+		if not r.is_naval and session.kernel.state.regiments.has(r.regiment_code):
+			code = r.regiment_code
 			break
 	var town := String(TownStores.realm_towns(session.kernel.data, session.kernel.state)[0])
 	var rec := SupplyLines.new_record(town, 1000, 1)
-	rec["state"] = SupplyLines.FRONT
+	rec.state = SupplyLines.FRONT
 	session.fixture(func(s: GameState) -> void: s.supply_lines[code] = rec)
 	p.show_target(MapTarget.regiment(code))
 	await wait_process_frames(1)
 	var cell: Label = p.fields().find_child("Stat_army_supply_line", true, false)
 	assert_not_null(cell)
 	assert_eq(cell.theme_type_variation, &"CardWarn")
-	session.fixture(func(_s: GameState) -> void: rec["state"] = SupplyLines.FLOWING)   # rec is the state's own line
+	session.fixture(func(st: GameState) -> void: SupplyLine.edit_of(st, code).state = SupplyLines.FLOWING)
 	p.show_target(MapTarget.regiment(code))
 	await wait_process_frames(1)
 	cell = p.fields().find_child("Stat_army_supply_line", true, false)
@@ -169,16 +169,16 @@ func test_a_courier_flies_his_kingdoms_arms() -> void:
 	await wait_process_frames(1)
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var code := ""
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1":
-			code = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
+		if not r.is_naval:
+			code = r.regiment_code
 			break
-	var c: Dictionary = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
-		{"action_code": "ARMY_GARRISON"}))
-	p.show_target(MapTarget.courier(int(c["id"])))
+	var c: Courier = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
+		CourierOrder.new("ARMY_GARRISON")))
+	p.show_target(MapTarget.courier(c.id))
 	await wait_process_frames(1)
 	assert_true(p.visible)
-	assert_eq(p.title_label().text, Words.text(session.kernel.data, session.kernel.state, CourierCard.title(session.kernel.data, session.kernel.state, int(c["id"]))))
+	assert_eq(p.title_label().text, Words.text(session.kernel.data, session.kernel.state, CourierCard.title(session.kernel.data, session.kernel.state, c.id)))
 	assert_not_null(HouseArms.texture_of_kingdom(session.kernel.data, mine), "the realm has arms to fly")
 	assert_same(p.shield().texture, HouseArms.texture_of_kingdom(session.kernel.data, mine))
 
@@ -212,7 +212,7 @@ func test_a_manor_card_buys_the_manor_from_its_button() -> void:
 	for province: String in MapOwnership.provinces_of(session.kernel.data, session.kernel.state, realm):
 		for c: int in MapManors.manors_of_province(session.kernel.data, province):
 			if not MapManors.is_crowns(session.kernel.data, session.kernel.state, c) \
-					and String(MapManors.purchase_kind(session.kernel.data, session.kernel.state, c)["kind"]) == "domestic":
+					and MapManors.purchase_of(session.kernel.data, session.kernel.state, c).kind == "domestic":
 				cell = c
 				break
 		if cell >= 0:
@@ -476,7 +476,7 @@ func test_a_foreign_manor_card_offers_its_spy_first_and_wastes_no_room() -> void
 	for c: int in ids:
 		var prov := MapManors.province_of(session.kernel.data, c, session.kernel.state)
 		if prov != "" and MapOwnership.owner_of(session.kernel.data, session.kernel.state, prov) != realm \
-				and String(MapManors.purchase_kind(session.kernel.data, session.kernel.state, c)["kind"]) != "":
+				and MapManors.purchase_of(session.kernel.data, session.kernel.state, c).kind != "":
 			cell = c
 			break
 	assert_gt(cell, -1, "a foreign manor with an order besides the spy")
@@ -511,7 +511,7 @@ func test_the_buy_button_fits_the_column_and_keeps_its_full_text_as_a_tooltip() 
 	for c: int in ids:
 		var prov := MapManors.province_of(session.kernel.data, c, session.kernel.state)
 		if prov != "" and MapOwnership.owner_of(session.kernel.data, session.kernel.state, prov) != realm \
-				and String(MapManors.purchase_kind(session.kernel.data, session.kernel.state, c)["kind"]) == "foreign":
+				and MapManors.purchase_of(session.kernel.data, session.kernel.state, c).kind == "foreign":
 			cell = c
 			break
 	assert_gt(cell, -1, "a manor the crown may buy across the border")
@@ -537,9 +537,9 @@ func test_the_buy_button_fits_the_column_and_keeps_its_full_text_as_a_tooltip() 
 ## tier-3 "point" match hits a manor, province or burg query alike (distance
 ## 0, same province).
 func _point_report(centre: Vector2) -> void:
-	session.fixture(func(st: GameState) -> void: MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", st.absolute_day(),
+	session.fixture(func(st: GameState) -> void: MissiveLog.add(session.kernel.data, st, Missive.new("spy", "credible", st.absolute_day(),
 		MapTarget.point(centre), "A spy report",
-		[MissiveLog.span("people", "People", 9600, 18800)])))
+		[Missive.Span.new("people", "People", 9600, 18800)])))
 
 
 ## The fogged/reported cards' fact LABELS (_intel_rows' row["label"], e.g.

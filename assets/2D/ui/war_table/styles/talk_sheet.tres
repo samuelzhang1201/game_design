@@ -1,23 +1,31 @@
-[gd_resource type="StyleBox" script_class="PaperStyle" format=3]
+[gd_resource type="StyleBox" script_class="ScaledNineSlice" format=3]
 
-[ext_resource type="Script" uid="uid://bc5sd3g0mtq6o" path="res://scripts/ui/table/paper_style.gd" id="1_tsh01"]
-[ext_resource type="Texture2D" uid="uid://cqk8fxup7pk4v" path="res://assets/2D/ui/missive_board/letter_aged.png" id="2_tsh02"]
+[ext_resource type="Script" uid="uid://d17mapyjoo8um" path="res://scripts/ui/scaled_nine_slice.gd" id="1_tsh01"]
+[ext_resource type="Texture2D" path="res://assets/2D/ui/war_table/leather_frame.png" id="2_tsh02"]
+[ext_resource type="Script" uid="uid://bc5sd3g0mtq6o" path="res://scripts/ui/table/paper_style.gd" id="3_tsh03"]
+[ext_resource type="Texture2D" path="res://assets/2D/ui/war_table/vellum.jpg" id="4_tsh04"]
+
+[sub_resource type="StyleBox" id="StyleBox_page"]
+script = ExtResource("3_tsh03")
+texture = ExtResource("4_tsh04")
+place = Vector2(0.12, 0.42)
+edge_px = 0.0
+rim_px = 0.0
+shadow_offset = Vector2(5, 9)
+shadow_alpha = 0.45
+shadow_soft = 9.0
 
 [resource]
 resource_local_to_scene = false
 resource_name = ""
-content_margin_left = 300.0
-content_margin_top = 24.0
-content_margin_right = 34.0
-content_margin_bottom = 16.0
+content_margin_left = 50.0
+content_margin_top = 34.0
+content_margin_right = 44.0
+content_margin_bottom = 30.0
 script = ExtResource("1_tsh01")
 texture = ExtResource("2_tsh02")
-tint = Color(0.9019608, 0.8392157, 0.6901961, 1)
-deckle_px = 3.5
-deckle_step = 9.0
-seed = 53
-shadow_offset = Vector2(4, 8)
-shadow_alpha = 0.42
-shadow_soft = 9.0
-uv_inset = Vector2(0.06, 0.08)
-lift = Color(0.9647059, 0.93333334, 0.8627451, 0.32156864)
+source_inset = 98.0
+scale = 2.58
+repeat_sides = true
+fill = SubResource("StyleBox_page")
+fill_inset = 10.0

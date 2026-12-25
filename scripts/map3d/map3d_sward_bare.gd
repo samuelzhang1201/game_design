@@ -10,6 +10,7 @@ const M_PER_PX := 4.0     ## a trail is 16 m wide
 const SIDE := PX * M_PER_PX
 const BUCKET_M := 512.0   ## the spots are filed by squares of this
 const STEP_M := 8.0       ## a road or a river is a row of spots this far apart
+const MARKET_STEP_M := 4.0  ## a market is a lattice of spots this far apart
 
 var texture: ImageTexture
 ## The square's corner, world XZ.
@@ -27,9 +28,9 @@ func _init(ctx: Map3DContext) -> void:
 				__file(p, repo.bal(pair[1]) * 0.5)
 	var rivers := Map3DWorldLoader.data_dir(repo.map3d_scene()).path_join("rivers.json")
 	if FileAccess.file_exists(rivers):
-		for course: Dictionary in Map3DRivers.parse(FileAccess.get_file_as_string(rivers)):
-			var pos: PackedVector3Array = course["pos"]
-			var width: PackedFloat32Array = course["width"]
+		for course in Map3DRivers.parse(FileAccess.get_file_as_string(rivers)):
+			var pos := course.pos
+			var width := course.width
 			for i in pos.size() - 1:
 				var n := maxi(ceili(pos[i].distance_to(pos[i + 1]) / STEP_M), 1)
 				for s in n:
@@ -39,15 +40,8 @@ func _init(ctx: Map3DContext) -> void:
 	for code in streets:
 		for street: Map3DStreets.Street in streets[code]:
 			if street.rank == Map3DStreets.Rank.MARKET:
-				var c := Map3DStreets.ring(street)
-				var row := Map3DStreets.Street.new()
-				row.half = STEP_M * 0.5
-				var n := maxi(ceili(c[1].distance_to(c[2]) / STEP_M), 1)
-				for k in n:
-					var t := (k + 0.5) / n
-					row.points = PackedVector2Array([c[0].lerp(c[3], t), c[1].lerp(c[2], t)])
-					for p in Map3DStreets.walk(row, STEP_M):
-						__file(p, row.half)
+				for s in market_spots(street):
+					__file(Vector2(s.x, s.y), s.z)
 				continue
 			for p in Map3DStreets.walk(street, STEP_M * 0.5):
 				__file(p, street.half)
@@ -60,15 +54,33 @@ func _init(ctx: Map3DContext) -> void:
 		__file_houses(repo, houses)
 
 
+## A market as spots (x, z, half width): a lattice of the market's own turn, MARKET_STEP_M apart
+## at most. Each spot is drawn as a square along the map's axes, so its half width is the lattice's
+## half diagonal, which reaches every point of the market however it is turned, and half a texel
+## more, since a blade is asked of the texel it stands in.
+static func market_spots(market: Map3DStreets.Street) -> PackedVector3Array:
+	var c := Map3DStreets.ring(market)
+	var along := maxi(ceili(maxf(c[0].distance_to(c[1]), c[3].distance_to(c[2])) / MARKET_STEP_M), 1)
+	var across := maxi(ceili(maxf(c[0].distance_to(c[3]), c[1].distance_to(c[2])) / MARKET_STEP_M), 1)
+	var half := MARKET_STEP_M * sqrt(0.5) + M_PER_PX * 0.5
+	var out := PackedVector3Array()
+	for k in across:
+		var t := (k + 0.5) / across
+		for i in along:
+			var p := c[0].lerp(c[3], t).lerp(c[1].lerp(c[2], t), (i + 0.5) / along)
+			out.append(Vector3(p.x, p.y, half))
+	return out
+
+
 func __file_houses(repo: DataRepository, houses: Dictionary) -> void:
 	for code: String in houses:
 		var paved := Map3DHouseApron.kind_of(String(repo.burgs.get(code, {}).get("group", "")), repo) == "brick"
 		var yard := repo.bal("map3d_sward_yard_paved_m" if paved else "map3d_sward_yard_m")
-		for h: Dictionary in houses[code]:
-			var row: Dictionary = repo.map3d_houses.get(h["type"], {})
+		for h: Map3DHouse in houses[code]:
+			var row: Dictionary = repo.map3d_houses.get(h.type, {})
 			if String(row.get("role", "")) == "wall":
 				continue  # it grows up to the stone
-			__file(h["at"], float(row.get("footprint_m", 0.0)) * float(h["scale"]) * 0.5 + yard)
+			__file(h.at, float(row.get("footprint_m", 0.0)) * h.scale * 0.5 + yard)
 
 
 func __file(p: Vector2, half: float) -> void:

@@ -28,8 +28,8 @@ func _label(town: String) -> String:
 
 ## The last manor_log line of `cell`.
 func _last_reason(s: GameState, cell: int) -> String:
-	var lines: Array = s.manor_log.filter(func(m: Dictionary) -> bool: return int(m["cell"]) == cell)
-	return "" if lines.is_empty() else Words.text(repo, s, (lines[-1] as Dictionary)["reason"])
+	var lines: Array = s.manor_log.filter(func(m: Change.Entry) -> bool: return int(m.about) == cell)
+	return "" if lines.is_empty() else Words.text(repo, s, lines[-1].reason)
 
 
 ## A land unit of the crown's, not `but`, with men.
@@ -124,7 +124,7 @@ func test_old_mind_occupation_migrates_once() -> void:
 	Siege.migrate(repo, s)
 	assert_eq(StateRecord.save_table(s.occupations), {town: occ}, "the mind's occupation, as capture writes it")
 	assert_false(mind.extra.has("occupied") or mind.extra.has("occupied_house"), "the old keys go")
-	assert_true(s.military_migration.has("occupation"), "logged")
+	assert_not_null(s.military_migration.occupation, "logged")
 	Siege.migrate(repo, s)
 	assert_eq(StateRecord.save_table(s.occupations), {town: occ}, "a second run changes nothing")
 
@@ -226,7 +226,7 @@ func test_foe_held_town_is_retaken_through_the_shared_path() -> void:
 	assert_true(s.town_takes.is_empty(), "a retake is no capture: it pays nothing (step 3b)")
 	if taken.size() == 1:
 		assert_eq(taken[0].get("opinion", []), [], "no seat moves for a retake")
-	assert_eq(s.battles.filter(func(b: Dictionary) -> bool: return String(b["town"]) == town), [])
+	assert_eq(s.battles.filter(func(b: Battle) -> bool: return b.town == town), [])
 
 
 func test_crown_occupation_and_liberation_reasons() -> void:
@@ -290,9 +290,9 @@ func test_crown_besieger_does_not_fight_the_defenders_before_the_assault() -> vo
 	BattleContacts.detect_contacts(repo, s)
 	assert_eq(s.battles.size(), 1, "a unit outside the record fights them")
 	if s.battles.size() == 1:
-		var b: Dictionary = s.battles[0]
-		assert_eq(String(b["town"]), "", "in the field")
-		assert_false(f.crown in (b["att"] as Array) or f.crown in (b["def"] as Array), "the besieger stays out")
+		var b: Battle = s.battles[0]
+		assert_eq(b.town, "", "in the field")
+		assert_false(f.crown in (b.att.units as Array) or f.crown in (b.def.units as Array), "the besieger stays out")
 
 
 func test_raised_flag_gives_the_town_battle_with_the_crown_attacking() -> void:
@@ -305,10 +305,10 @@ func test_raised_flag_gives_the_town_battle_with_the_crown_attacking() -> void:
 	BattleContacts.detect_contacts(repo, s)
 	assert_eq(s.battles.size(), 1, "one battle a town")
 	if s.battles.size() == 1:
-		var b: Dictionary = s.battles[0]
-		assert_eq(String(b["town"]), town, "the town battle")
-		assert_eq(b["att"], [f.crown], "the crown storms")
-		assert_false((b["def"] as Array).is_empty())
-		for c: String in b["def"]:
+		var b: Battle = s.battles[0]
+		assert_eq(b.town, town, "the town battle")
+		assert_eq(b.att.units, [f.crown], "the crown storms")
+		assert_false((b.def.units as Array).is_empty())
+		for c: String in b.def.units:
 			assert_true(c in SiegeSystem.defenders_of(repo, s, town), c + " holds the works")
-		assert_eq(String((b["actions"] as Dictionary)["att"]["kind"]), "attack", "the ordered assault")
+		assert_eq(b.att.order.kind, "attack", "the ordered assault")

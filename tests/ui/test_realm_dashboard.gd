@@ -116,17 +116,17 @@ func test_the_host_counts_live_people() -> void:
 	var realm := session.kernel.data.resolve_realm("player_realm")
 	var fleet_code := ""
 	var fleet_people := 0
-	for regiment: Dictionary in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
-		var code := String(regiment.regiment_code)
-		fleet_people += int(float(regiment.get("fleet", 0))) * int(session.kernel.data.world_row("military", "unit_types", "fleet").crew)
-		if int(float(regiment.get("fleet", 0))) > 0 and fleet_code == "":
+	for regiment: Unit in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
+		var code := regiment.regiment_code
+		fleet_people += regiment.fleet * int(session.kernel.data.world_row("military", "unit_types", "fleet").crew)
+		if regiment.fleet > 0 and fleet_code == "":
 			fleet_code = code
 	assert_ne(fleet_code, "")
 	assert_eq(int(dashboard._host_of().fleet), fleet_people, "the realm card counts crew, not ships")
 	var changes: Array[MenMove.OfUnit] = [
 		MenMove.OfUnit.new(fleet_code, "fit", "wounded", 3), MenMove.OfUnit.new(fleet_code, "fit", "dead", 2),
 		MenMove.OfUnit.new(fleet_code, "fit", "captured_current", 4), MenMove.OfUnit.new(fleet_code, "fit", "released", 5)]
-	assert_false(session.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transfer_units(session.kernel.data, st, "dashboard:casualties", changes, "dashboard casualty fixture")).has("error"))
+	assert_true(session.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transfer_units(session.kernel.data, st, "dashboard:casualties", changes, "dashboard casualty fixture")).is_ok())
 	session.fixture()
 	var expected := fleet_people - 11
 	assert_eq(int(dashboard._host_of().fleet), expected, "wounded remain under arms; captives and terminal states do not")
@@ -139,7 +139,7 @@ func test_the_host_counts_live_people() -> void:
 	assert_string_contains(dashboard.host_line().text, "%s\u00a0%s" % [Words.icon_label(session.kernel.data, "fleet", "fleet"),
 		RealmDashboard.compact(expected)])
 	var total := 0
-	for regiment: Dictionary in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
-		var code := String(regiment.regiment_code)
+	for regiment: Unit in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
+		var code := regiment.regiment_code
 		total += ArmySystem.living_count(session.kernel.data, session.kernel.state, code)
 	assert_eq(dashboard.resource_text("army"), RealmDashboard.compact(total))

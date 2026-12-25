@@ -14,6 +14,12 @@ func before_each() -> void:
 	cell = int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
 	ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
 
+## What audits have caught him at, in order: each a flow, a day and an amount.
+func __caught(who: String) -> Array:
+	return s.caught.filter(func(once: CaughtSkim) -> bool: return once.who == who).map(
+		func(once: CaughtSkim) -> Array: return [once.flow, once.day, once.amount])
+
+
 func _steward() -> Character:
 	return s.characters[String(s.council["steward"])]
 
@@ -25,10 +31,10 @@ func _bank_a_supply_month() -> void:
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
-		if String(Units.row(data, String(c)).get("is_naval", "0")) != "1":
+		if not Units.is_naval(data, String(c)):
 			s.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(data, s)[0], 1000, 1)
-			s.supply_lines[c]["state"] = SupplyLines.FLOWING
-			s.supply_lines[c]["m_skim"] = 100000
+			SupplyLine.edit_of(s, c).state = SupplyLines.FLOWING
+			SupplyLine.edit_of(s, c).m_skim = 100000
 			break
 	SupplyLines.settle_month(data, s)
 
@@ -41,7 +47,7 @@ func test_giving_a_flow_to_another_councillor() -> void:
 	sys.execute(req, s)
 	assert_eq(Governance.governor_of(data, s, "workshop"), other)
 	assert_eq(was.opinion, was_opinion + int(data.bal("gov_passed_over_opinion")))
-	assert_string_contains(Words.text(data, s, was.opinion_log[-1]["reason"]), "war workshops")
+	assert_string_contains(Words.text(data, s, was.opinion_log[-1].reason), "war workshops")
 
 func test_giving_it_refusals() -> void:
 	assert_ne(sys.validate(ActionRequest.make("GOVERNOR_SET", {"flow": "workshop",
@@ -62,15 +68,15 @@ func test_an_audit_catches_a_skimmer() -> void:
 	var op := st.opinion
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "workshop"}), s)
 	assert_eq(s.missives.size(), n + 1)
-	var m: Dictionary = s.missives[-1]
-	assert_eq(String(m["kind"]), "audit")
-	assert_eq(String(m["column"]), "truth", "the crown's own audit is ground truth (2026-10-10)")
-	assert_eq(int(s.caught[st.id][0]["amount"]), skimmed)
+	var m: Missive = s.missives[-1]
+	assert_eq(m.kind, "audit")
+	assert_eq(m.column, "truth", "the crown's own audit is ground truth (2026-10-10)")
+	assert_eq(__caught(st.id)[0][2], skimmed)
 	assert_eq(Governance.skimmed_on(s, st.id, "workshop"), 0, "the count starts again")
 	var record := Words.text(data, s, s.records[st.id][0])
 	assert_string_contains(record, "Caught skimming the war workshops")
 	assert_string_contains(record, "(%d gold)" % skimmed)
-	assert_has(st.opinion_log, {"tick": s.tick, "delta": int(data.bal("gov_caught_opinion")),
+	assert_has(StateRecord.save_list(st.opinion_log), {"tick": s.tick, "delta": int(data.bal("gov_caught_opinion")),
 		"reason": Msg.make("opinion.reason.caught_skimming", {"flow_lower": "workshop"})})
 	assert_eq(st.opinion, op + int(data.bal("gov_audited_opinion")) + int(data.bal("gov_caught_opinion")))
 
@@ -79,7 +85,7 @@ func test_an_audit_of_an_honest_man_finds_nothing() -> void:
 	st.traits = ["honest"]
 	var op := st.opinion
 	var out := sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "workshop"}), s)
-	assert_false(s.caught.has(st.id))
+	assert_eq(__caught(st.id), [])
 	assert_eq(st.opinion, op + int(data.bal("gov_audited_opinion")))
 	var reasons: Array = out.effects.map(func(e: Effect) -> String: return Words.text(data, s, e.reason))
 	assert_has(reasons, "The books on the war workshops are in order", "M2: the audit says it found nothing")
@@ -110,7 +116,7 @@ func test_an_audit_catches_a_skimmer_the_flow_was_taken_from() -> void:
 	ch.traits = ["honest"]
 	s.metrics["strategic"] = 1000000.0
 	for c in s.regiments.keys():
-		s.regiments[c]["supplies"] = 0
+		Regiment.edit_of(s, c).supplies = 0
 	_bank_a_supply_month()
 	var skimmed := Governance.skimmed_on(s, ma.id, "supply_line")
 	assert_gt(skimmed, 0)
@@ -118,20 +124,20 @@ func test_an_audit_catches_a_skimmer_the_flow_was_taken_from() -> void:
 	var ma_log := ma.opinion_log.size()
 	var ch_log := ch.opinion_log.size()
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "supply_line"}), s)
-	assert_eq(s.caught[ma.id], [{"flow": "supply_line", "day": s.absolute_day(), "amount": skimmed}])
+	assert_eq(__caught(ma.id), [["supply_line", s.absolute_day(), skimmed]])
 	var caught_entry := {"tick": s.tick, "delta": int(data.bal("gov_caught_opinion")),
 		"reason": Msg.make("opinion.reason.caught_skimming", {"flow_lower": "supply_line"})}
 	var audited_entry := {"tick": s.tick, "delta": int(data.bal("gov_audited_opinion")),
 		"reason": Msg.make("opinion.reason.audited", {"flow_lower": "supply_line"})}
-	var ma_new := ma.opinion_log.slice(ma_log)
+	var ma_new := StateRecord.save_list(ma.opinion_log.slice(ma_log))
 	assert_has(ma_new, caught_entry, "caught, with its reason")
 	assert_does_not_have(ma_new, audited_entry, "not audited: he no longer keeps the books")
 	var record := Words.text(data, s, s.records[ma.id][0])
 	assert_string_contains(record, "Caught skimming the supply lines")
 	assert_string_contains(record, "(%d gold)" % skimmed)
 	assert_false(s.skims.has(ma.id), "his count starts again")
-	assert_false(s.caught.has(ch.id), "the honest chancellor is not caught")
-	var ch_new := ch.opinion_log.slice(ch_log)
+	assert_eq(__caught(ch.id), [], "the honest chancellor is not caught")
+	var ch_new := StateRecord.save_list(ch.opinion_log.slice(ch_log))
 	assert_has(ch_new, audited_entry, "the governor now is the one audited")
 	assert_does_not_have(ch_new, caught_entry)
 
@@ -144,7 +150,7 @@ func test_a_man_holding_two_flows_is_caught_per_flow() -> void:
 	s.metrics["lord_civil"] = 100.0
 	s.metrics["strategic"] = 1000000.0
 	for c in s.regiments.keys():
-		s.regiments[c]["supplies"] = 0
+		Regiment.edit_of(s, c).supplies = 0
 	WorkshopSystem.settle_month(data, s)
 	_bank_a_supply_month()
 	var goods := Governance.skimmed_on(s, st.id, "workshop")
@@ -152,12 +158,12 @@ func test_a_man_holding_two_flows_is_caught_per_flow() -> void:
 	assert_gt(goods, 0)
 	assert_gt(gold, 0)
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "workshop"}), s)
-	assert_eq((s.caught[st.id] as Array).size(), 1)
-	assert_eq(int(s.caught[st.id][0]["amount"]), goods)
+	assert_eq(__caught(st.id).size(), 1)
+	assert_eq(__caught(st.id)[0][2], goods)
 	assert_eq(Governance.skimmed_on(s, st.id, "supply_line"), gold, "the supply books were not opened")
 	assert_eq(Governance.skimmed_on(s, st.id, "workshop"), 0)
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "supply_line"}), s)
-	assert_eq(s.caught[st.id][1], {"flow": "supply_line", "day": s.absolute_day(), "amount": gold})
+	assert_eq(__caught(st.id)[1], ["supply_line", s.absolute_day(), gold])
 	assert_false(s.skims.has(st.id))
 	assert_eq((s.records[st.id] as Array).size(), 2)
 	var record := Words.text(data, s, s.records[st.id][1])
@@ -171,8 +177,8 @@ func test_an_audit_catches_every_skimmer_of_the_flow() -> void:
 	s.skims[st.id] = {"workshop": 4}
 	s.skims[other] = {"workshop": 7, "supply_line": 3}
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "workshop"}), s)
-	assert_eq(int(s.caught[st.id][0]["amount"]), 4)
-	assert_eq(int(s.caught[other][0]["amount"]), 7)
+	assert_eq(__caught(st.id)[0][2], 4)
+	assert_eq(__caught(other)[0][2], 7)
 	assert_eq(s.skims, {other: {"supply_line": 3}})
 
 ## A governor id missing from the characters is refused.

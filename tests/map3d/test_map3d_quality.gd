@@ -132,14 +132,14 @@ func test_picks_round_trip_at_any_render_scale() -> void:
 		v.set_quality(tier)
 		var c := v.context()
 		var checked := 0
-		for e: Dictionary in c.cam.projected_settlements():
-			var p: Vector2 = e["screen"]
-			if not bool(e["shown"]) or not Rect2(Vector2.ZERO, v.size).has_point(p):
+		for mark: Map3DCameraView.SettlementMark in c.cam.shown_settlements():
+			var p := mark.screen
+			if not Rect2(Vector2.ZERO, v.size).has_point(p):
 				continue
 			var hit: Variant = c.cam.ground_at(p)
 			assert_not_null(hit)
-			var w: Vector3 = e["world"]
-			assert_almost_eq((hit as Vector3).x, w.x, 1.0, "%s at %s" % [e["code"], tier])
+			var w := mark.world
+			assert_almost_eq((hit as Vector3).x, w.x, 1.0, "%s at %s" % [mark.code, tier])
 			assert_almost_eq((hit as Vector3).z, w.z, 1.0)
 			checked += 1
 			if checked >= 8:

@@ -1,7 +1,7 @@
 class_name Map3DDuelBout
 extends RefCounted
 ## A duelling pair's turns (Map3DDuelDriver's bout): each turn's strike and reply
-## (Map3DDuel.turn / cast / timing), the contact and its hit-stop, the guard
+## (Map3DDuel.turn / timing), the contact and its hit-stop, the guard
 ## after, then the next turn. Both stand in their places through it. Static: it
 ## works on the pair Map3DDuelDriver keeps; the contacts go into the driver's `impacts`.
 
@@ -26,16 +26,21 @@ class Turn:
 	var strike := ""  ## the striker's clip
 	var reply := ""  ## the target's; "" when it has none and holds its guard
 	var kind := ""  ## the reply's: BLOCK or HIT
-	var strike_at := 0.0
-	var reply_at := 0.0
-	var contact_at := 0.0  ## when the blow meets
-	var end := 0.0  ## when the later clip ends
+	var timing := Map3DDuel.Timing.new()  ## when its clips start and meet
 	var total := 0.0  ## the guard after it included
 	var swung := false  ## its whoosh is told
 	var struck := false  ## the strike has begun
 	var replied := false  ## the reply has begun
 	var contacted := false  ## the blow has met
 	var guarded := false  ## both are back on guard
+
+	## Says who strikes whom of `figs` in it, as `choice` has it: one that only takes blows (the
+	## archers) is struck every turn; one with no BLOCK takes a HIT.
+	func cast(figs: Array[Map3DDuellist], choice: Map3DDuel.Choice) -> void:
+		var by := choice.striker if Map3DDuel.strikes(figs[choice.striker].art) else 1 - choice.striker
+		striker = figs[by]
+		target = figs[1 - by]
+		kind = choice.reply if Map3DClipChain.of_column(target.art, "duel").has(choice.reply) else "HIT"
 
 
 ## A blow told to the sounds: a strike about to land, or one that has met.
@@ -56,31 +61,24 @@ class Blow:
 static func begin(p: Pair, key: String, tune: Map3DDuelTune) -> void:
 	var figs := p.figs
 	var kinds := Map3DClipChain.of_column(figs[0 if Map3DDuel.strikes(figs[0].art) else 1].art, "duel")
-	var picked := Map3DDuel.turn(key, p.n, (kinds["STRIKE"] as Array).size(), Map3DDuel.reply_count(figs),
+	var choice := Map3DDuel.turn(key, p.n, (kinds["STRIKE"] as Array).size(), Map3DDuel.reply_count(figs),
 		tune.steal, tune.double, tune.hit)
-	var c := Map3DDuel.cast(figs, picked)
-	if Map3DDuel.strikes_from(c["s"], c["d"]).is_empty():  # his blows do not reach from where he stands: the other's turn
-		picked["striker"] = "b" if is_same(c["s"], figs[0]) else "a"
-		c = Map3DDuel.cast(figs, picked)
-	var s: Map3DDuellist = c["s"]
-	var d: Map3DDuellist = c["d"]
-	var strikes := Map3DDuel.strikes_from(s, d)
 	var turn := Turn.new()
-	turn.striker = s
-	turn.target = d
-	turn.kind = String(c["kind"])
+	turn.cast(figs, choice)
+	if Map3DDuel.strikes_from(turn.striker, turn.target).is_empty():  # his blows do not reach from where he stands: the other's turn
+		choice.striker = 1 if is_same(turn.striker, figs[0]) else 0
+		turn.cast(figs, choice)
+	var s := turn.striker
+	var d := turn.target
+	var strikes := Map3DDuel.strikes_from(s, d)
 	var replies: Array = Map3DClipChain.of_column(d.art, "duel").get(turn.kind, [])
-	turn.strike = String(strikes[int(picked["strike"]) % strikes.size()])
-	turn.reply = "" if replies.is_empty() else String(replies[int(picked["reply_variant"]) % replies.size()])
+	turn.strike = String(strikes[choice.strike % strikes.size()])
+	turn.reply = "" if replies.is_empty() else String(replies[choice.variant % replies.size()])
 	turn.replied = turn.reply == ""  # no reply clip: it holds its guard
-	var timing := Map3DDuel.timing(Map3DDuelPace.length(s.anim, turn.strike), float(Map3DDuel.contact_of(s.art)[turn.strike]),
+	turn.timing = Map3DDuel.timing(Map3DDuelPace.length(s.anim, turn.strike), float(Map3DDuel.contact_of(s.art)[turn.strike]),
 		0.0 if turn.replied else Map3DDuelPace.length(d.anim, turn.reply),
 		0.0 if turn.replied else float(Map3DDuel.contact_of(d.art)[turn.reply]))
-	turn.strike_at = timing["strike_at"]
-	turn.reply_at = timing["reply_at"]
-	turn.contact_at = timing["contact_at"]
-	turn.end = timing["end"]
-	turn.total = maxf(turn.end + tune.rest_s(float(picked["rest_u"])), 0.05)
+	turn.total = maxf(turn.timing.end + tune.rest_s(choice.rest_u), 0.05)
 	p.current = turn
 
 
@@ -99,22 +97,22 @@ static func advance(p: Pair, key: String, delta: float, running: bool, tune: Map
 		var turn := p.current
 		var t := p.t
 		Map3DDuelMelee.swing(turn, t, tune, swings)
-		if not turn.contacted and t >= turn.contact_at:
+		if not turn.contacted and t >= turn.timing.contact_at:
 			turn.contacted = true  # the blow meets: the hit-stop holds from here, the overshoot spent on it
-			var over := t - turn.contact_at
+			var over := t - turn.timing.contact_at
 			Map3DDuelMelee.contact(turn, tune, impacts, bursts)
 			hold = tune.hitstop_s
 			use = minf(hold, over)
 			hold -= use
 			t -= use
 			p.t = t
-		if not turn.struck and t >= turn.strike_at:
+		if not turn.struck and t >= turn.timing.strike_at:
 			turn.struck = true
-			Map3DDuelPace.start(turn.striker.anim, turn.strike, t - turn.strike_at)
-		if not turn.replied and t >= turn.reply_at:
+			Map3DDuelPace.start(turn.striker.anim, turn.strike, t - turn.timing.strike_at)
+		if not turn.replied and t >= turn.timing.reply_at:
 			turn.replied = true
-			Map3DDuelPace.start(turn.target.anim, turn.reply, t - turn.reply_at)
-		if not turn.guarded and t >= turn.end:
+			Map3DDuelPace.start(turn.target.anim, turn.reply, t - turn.timing.reply_at)
+		if not turn.guarded and t >= turn.timing.end:
 			turn.guarded = true
 			for anim: AnimationPlayer in anims:
 				Map3DDuelPace.guard(anim, tune.clips)

@@ -101,13 +101,12 @@ func _of(events: Array, kind: String) -> Array:
 
 
 func _log_of(s: GameState, path: String, source: String) -> Array:
-	return s.world_log.filter(func(e: Dictionary) -> bool:
-		return String(e["path"]) == path and String(e["source"]) == source)
+	return s.world_log.filter(func(e: Change.Entry) -> bool: return e.about == path and e.source == source)
 
 
 func _scheduled(s: GameState, id: String) -> Array:
-	return (s.event_state["scheduled"] as Array).filter(func(e: Dictionary) -> bool:
-		return String(e["event_id"]) == id)
+	return s.event_state.scheduled.filter(func(e: EventState.Beat) -> bool:
+		return e.event_id == id)
 
 
 func _opinions(s: GameState) -> Dictionary:
@@ -131,8 +130,8 @@ func test_treasury_hit() -> void:
 	assert_eq(int(s.metrics["treasury"]), 8500, "10000 - 10000 x 150 / 1000")
 	var lines := _log_of(s, "metrics.treasury", "defeat")
 	assert_eq(lines.size(), 1, "one ledger line")
-	assert_eq(int(float(lines[0]["delta"])), -1500)
-	assert_eq(Words.text(repo, s, lines[0]["reason"]), "lost %s to %s" % [_label(town), Words.text(repo, s, SiegeSystem.host_label(repo, s, host))])
+	assert_eq(int(lines[0].delta), -1500)
+	assert_eq(Words.text(repo, s, lines[0].reason), "lost %s to %s" % [_label(town), Words.text(repo, s, SiegeSystem.host_label(repo, s, host))])
 	assert_eq(_of(ev, "defeat_town_lost").size(), 1, "one event for the loss")
 	assert_eq(int(_of(ev, "defeat_town_lost")[0]["gold"]), 1500, "the event carries the gold lost")
 
@@ -175,8 +174,8 @@ func test_morale_hit_has_a_reason() -> void:
 	assert_eq(int(s.metrics["peasant_contentment"]), 42, "50 - 8")
 	var lines := _log_of(s, "metrics.peasant_contentment", "defeat")
 	assert_eq(lines.size(), 1)
-	assert_eq(int(float(lines[0]["delta"])), -8)
-	assert_eq(Words.text(repo, s, lines[0]["reason"]), "−8: lost %s to the raiders" % _label(town))
+	assert_eq(int(lines[0].delta), -8)
+	assert_eq(Words.text(repo, s, lines[0].reason), "−8: lost %s to the raiders" % _label(town))
 	# clamped at the schema's floor: the reason names what fell
 	var s2 := SuiteData.campaign(repo, 7)
 	s2.metrics["peasant_contentment"] = 5.0
@@ -184,7 +183,7 @@ func test_morale_hit_has_a_reason() -> void:
 	assert_eq(int(s2.metrics["peasant_contentment"]), 0, "5 - 8 clamps to the schema's 0")
 	var lines2 := _log_of(s2, "metrics.peasant_contentment", "defeat")
 	assert_eq(lines2.size(), 1)
-	assert_eq(Words.text(repo, s2, lines2[0]["reason"]), "−5: lost %s to the raiders" % _label(town), "the 5 that fell")
+	assert_eq(Words.text(repo, s2, lines2[0].reason), "−5: lost %s to the raiders" % _label(town), "the 5 that fell")
 	assert_eq(int(ev2[0]["morale"]), 5)
 	# nothing left to fall: no line at all
 	var s3 := SuiteData.campaign(repo, 7)
@@ -225,9 +224,9 @@ func test_every_councillor_opinion_change_has_a_reason() -> void:
 		var c: Character = s.characters[s.council[seat]]
 		var fresh: Array = c.opinion_log.slice(int(before[seat][1]))
 		assert_eq(fresh.size(), 1, seat + " has one opinion change for the loss")
-		for e: Dictionary in fresh:
-			assert_lt(int(e["delta"]), 0, seat + " is not pleased by a lost town")
-			var said := Words.text(repo, s, e["reason"])
+		for e: Change.Entry in fresh:
+			assert_lt(e.delta, 0.0, seat + " is not pleased by a lost town")
+			var said := Words.text(repo, s, e.reason)
 			assert_true(said.begins_with("lost %s to the raiders (opposes, " % _label(town)),
 				seat + "'s change carries its reason: " + said)
 	var told: Array = _of(ev, "defeat_town_lost")[0]["opinion"]
@@ -238,12 +237,12 @@ func test_every_councillor_opinion_change_has_a_reason() -> void:
 
 func test_loss_event_is_scheduled_and_text_names_no_realm() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	s.pending_event = null
 	DefeatSystem.on_town_lost(repo, s, String(_town_and_garrison(s)[0]), _host("main"))
 	var due := _scheduled(s, DefeatSystem.EVENT_ID)
 	assert_eq(due.size(), 1, "the beat is scheduled once")
-	assert_eq(int(due[0]["due_tick"]), s.tick, "for the next roll")
+	assert_eq(due[0].due_tick, s.tick, "for the next roll")
 	# a chapter beat: chained only, never the random pool's
 	assert_true(repo.events_by_id.has(DefeatSystem.EVENT_ID), "findable by id")
 	for row: Dictionary in repo.events:
@@ -300,7 +299,7 @@ func test_every_war_beat_is_one_the_engine_schedules() -> void:
 func test_a_lost_town_never_delays_the_chain() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var sys := EventSystem.new(repo)
-	s.event_state["scheduled"] = [{"event_id": "c0_12", "due_tick": s.tick}]
+	EventState.edit_of(s).scheduled = [EventState.Beat.new("c0_12", s.tick)]
 	s.pending_event = null
 	assert_eq(PendingEvent.id_of(sys.roll(s)), "c0_12", "the last reckoning waits for its answer")
 	DefeatSystem.on_town_lost(repo, s, String(_town_and_garrison(s)[0]), _host("main"))
@@ -317,7 +316,7 @@ func test_a_lost_town_never_delays_the_chain() -> void:
 
 func test_triggers_once_per_loss() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	s.metrics["treasury"] = 10000.0
 	var town := String(_town_and_garrison(s)[0])
 	var host := _host("main")
@@ -340,7 +339,7 @@ func test_capture_pays_the_cost_of_the_loss() -> void:
 	var main := _host("main")
 	var s := SuiteData.campaign(repo, 7)
 	s.metrics["treasury"] = 10000.0
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	var town := _besiege(s, main)
 	Siege.ensure_for(repo, s, main).set_progress(1000)
 	var ev := SiegeSystem.settle_day(repo, s, [])
@@ -354,7 +353,7 @@ func test_capture_pays_the_cost_of_the_loss() -> void:
 	assert_eq(_scheduled(s, DefeatSystem.EVENT_ID).size(), 1, "the beat waits for the next roll")
 	# the battle letter gives the cost a line, with the event's own figure
 	var letter := MissiveWriter.battle_report(repo, s, SiegeSystem.news(ev))
-	var text := "\n".join((letter["facts"] as Array).map(func(f: Dictionary) -> String: return Words.text(repo, null, f["text"])))
+	var text := "\n".join(letter.facts.map(func(f: Missive.Fact) -> String: return Words.text(repo, null, f.told())))
 	assert_false(text.contains("[missing template"), text)
 	assert_true(text.contains("1500"), "the gold lost is told: " + text)
 	assert_true(text.contains(_label(town)), text)
@@ -371,7 +370,7 @@ func test_letter_line_drops_a_zero_figure() -> void:
 		var e := {"kind": "defeat_town_lost", "town": town, "host": _host("main"), "day": s.absolute_day(),
 			"gold": case[0], "morale": case[1], "opinion": [], "event_id": ""}
 		var letter := MissiveWriter.battle_report(repo, s, [e])
-		var text := "\n".join((letter["facts"] as Array).map(func(f: Dictionary) -> String: return Words.text(repo, null, f["text"])))
+		var text := "\n".join(letter.facts.map(func(f: Missive.Fact) -> String: return Words.text(repo, null, f.told())))
 		assert_false(text.contains("[missing template"), text)
 		assert_true(text.contains(_label(town)), text)
 		assert_false(text.contains(" 0 "), "no zero figure: " + text)
@@ -408,7 +407,7 @@ func test_campaign_continues_after_losing_a_town() -> void:
 	if s.tick == 0:
 		engine.advance(s)               # the reign's opening tick, as a new reign plays it
 	# the prologue's own queue cleared, so the loss's beat is the next due
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	s.pending_event = null
 	_besiege(s, main)
 	Siege.ensure_for(repo, s, main).set_progress(1000)

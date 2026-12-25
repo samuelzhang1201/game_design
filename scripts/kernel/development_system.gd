@@ -91,40 +91,39 @@ static func tier_for(repo: DataRepository, axis: String, score_value: int, confi
 	return t
 
 
+## What `development_log` calls a realm's score on an axis.
+static func path_of(realm: String, axis: String) -> String:
+	return realm + "." + axis
+
+
 ## Move a score by `delta` (clamped to 0..1000) for a reason. Returns the
-## applied move {axis, realm, delta, reason, from_tier, to_tier}, {} when
+## line it wrote in the log, between the tiers before and after; null when
 ## nothing moved. A tier change sets its crossing flag.
 ## `reason` is a message (Msg); a String is shown as written.
 static func move(repo: DataRepository, state: GameState, realm: String, axis: String,
-		delta: int, reason: Variant) -> Dictionary:
+		delta: int, reason: Variant) -> Change.Entry:
 	DevelopmentSystem.seed(repo, state)
 	if not state.development.has(realm):
-		return {}
+		return null
 	var before := score(state, realm, axis)
 	var after := clampi(before + delta, 0, SCORE_MAX)
 	var applied := after - before
 	if applied == 0:
-		return {}
+		return null
 	var from_tier := tier(state, realm, axis)
 	var to_tier := tier_for(repo, axis, after, from_tier)
 	state.development[realm][axis] = after
 	state.development[realm]["tier_" + axis] = to_tier
 	if to_tier != from_tier:
 		_flag(repo, state, realm, axis, from_tier, to_tier)
-	var result := {"axis": axis, "realm": realm, "delta": applied, "reason": reason,
-		"from_tier": from_tier, "to_tier": to_tier}
-	var entry := result.duplicate()
-	entry["tick"] = state.tick
-	state.development_log.append(entry)
-	var keep := maxi(int(repo.bal("dev_log_keep")), 1)
-	if state.development_log.size() > keep:
-		state.development_log = state.development_log.slice(state.development_log.size() - keep)
-	return result
+	var entry := Change.Entry.of(state.tick, path_of(realm, axis), "", reason).by(applied, true).between(str(from_tier), str(to_tier))
+	ChangeLog.add(state.development_log, entry, maxi(int(repo.bal("dev_log_keep")), 1))
+	return entry
 
 
 static func _flag(repo: DataRepository, state: GameState, realm: String, axis: String,
 		from_tier: int, to_tier: int) -> void:
-	var flags: Array = state.event_state.get("flags", [])
+	var story := EventState.edit_of(state)
 	var up := to_tier > from_tier
 	var prefixes: Array = []
 	if realm == repo.resolve_realm("player_realm"):
@@ -144,9 +143,7 @@ static func _flag(repo: DataRepository, state: GameState, realm: String, axis: S
 		while n != to_tier:
 			n += 1 if up else -1
 			var name := "%s_%s_%d" % [prefix, "up" if up else "down", n if up else n + 1]
-			if not flags.has(name):
-				flags.append(name)
-	state.event_state["flags"] = flags
+			story.raise_flag(name)
 
 
 ## The player realm's drift lines on `axis` from the laws: every law_effects row whose channel is
@@ -167,7 +164,7 @@ static func law_drift(repo: DataRepository, state: GameState, axis: String) -> A
 		var v := String(row["value"])
 		# Only a law the crown has actually decreed counts: a law at its seeded
 		# default (decree_id 0) is no policy yet, so a fresh reign drifts nothing.
-		if int(state.law_decree.get(law, {}).get("decree_id", 0)) <= 0:
+		if LawDecree.id_of(state, law) <= 0:
 			continue
 		var held := LawSystem.decreed(repo, state, law)
 		var amount := LawEffects.amount_of(repo, String(row["amount"]))
@@ -335,8 +332,8 @@ static func _take_step(repo: DataRepository, state: GameState, step: Step, out: 
 	if step == null:
 		return
 	var applied := DevelopmentSystem.move(repo, state, step.realm, step.axis, int(step.delta), step.reason)
-	if not applied.is_empty():
-		out.append(Step.new(step.realm, step.axis, int(applied["delta"]), step.reason))
+	if applied != null:
+		out.append(Step.new(step.realm, step.axis, int(applied.delta), step.reason))
 
 
 static func _file(state: GameState, steps: Array[Step]) -> void:
@@ -405,8 +402,8 @@ static func unlocked(repo: DataRepository, state: GameState, realm: String) -> A
 ## The cavalry heads of the player realm's regiments.
 static func cavalry_heads(repo: DataRepository, state: GameState) -> int:
 	var heads := 0
-	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		heads += int(float(reg.get("cavalry", 0)))
+	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		heads += reg.cavalry
 	return heads
 
 

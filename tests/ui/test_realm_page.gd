@@ -32,7 +32,7 @@ func _province_of(kingdom: String) -> String:
 
 func _title_of(kingdom: String) -> String:
 	var k: Dictionary = _data().kingdoms[kingdom]
-	return String(k.get("full_name", k.get("label", kingdom)))
+	return String(k["full_name"])
 
 func _value(p: MapDetailPanel, code: String) -> String:
 	var row := p.fields().get_node_or_null("Field_" + code)
@@ -104,14 +104,14 @@ func test_the_realm_page_offers_gift_tribute_and_borrow() -> void:
 	_rich()
 	tribute.pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(_state().realms[k]["tribute"], {"gold": each, "months_left": int(_data().bal("tribute_default_months"))})
+	assert_eq(_state().realms[k].tribute.to_dict(), {"gold": each, "months_left": int(_data().bal("tribute_default_months"))})
 	assert_eq(p.shown_realm(), k, "the page is drawn again")
 	assert_string_contains(_value(p, "tribute"), MapRegiments.grouped(each))
 	var end := _order(p, "TRIBUTE_SET")
 	assert_not_null(end, "a tribute set can be ended")
 	end.pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(_state().realms[k]["tribute"], {})
+	assert_null(_state().realms[k].tribute)
 
 
 func test_a_gift_from_the_page_moves_standing() -> void:
@@ -145,14 +145,14 @@ func test_the_own_realm_page_lists_the_loans_and_offers_the_guilds() -> void:
 	borrow.pressed.emit()
 	await wait_process_frames(2)
 	assert_eq(_state().loans.size(), 1)
-	var loan: Dictionary = _state().loans[0]
-	assert_eq(String(loan["lender"]), CrownLoans.GUILDS)
-	assert_eq(String(loan["security"]["kind"]), "tariff", "the guilds take a tariff only")
+	var loan := _state().loans[0]
+	assert_eq(loan.to, CrownLoans.GUILDS)
+	assert_eq(loan.security.kind, "tariff", "the guilds take a tariff only")
 	assert_eq(_rows(p), ["owed", "loan", "guild_stock"])
 	assert_string_contains(_value(p, "loan"), "the guilds")
-	assert_string_contains(_value(p, "loan"), MapRegiments.grouped(int(loan["repay"])))
-	assert_eq(_value(p, "owed"), "%s gold" % MapRegiments.grouped(int(loan["repay"])))
-	var repay := _order(p, "LOAN_REPAY_%d" % int(loan["id"]))
+	assert_string_contains(_value(p, "loan"), MapRegiments.grouped(loan.repay))
+	assert_eq(_value(p, "owed"), "%s gold" % MapRegiments.grouped(loan.repay))
+	var repay := _order(p, "LOAN_REPAY_%d" % loan.id)
 	assert_not_null(repay, "each loan its own repay")
 	repay.pressed.emit()
 	await wait_process_frames(2)

@@ -20,11 +20,11 @@ func after_all() -> void:
 	RoadGraph.forget()
 
 
-func _marcher() -> Dictionary:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if ArmyRoute.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1":
+func _marcher() -> Unit:
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if ArmyRoute.base_pace_km(repo, r) > 0 and not r.is_naval:
 			return r
-	return {}
+	return null
 
 
 ## The first land (or sea, `sea` true) point `dir` px steps from `from`, from 3 steps out.
@@ -36,7 +36,7 @@ func _probe(from: Vector2, dir: Vector2, sea := false) -> Vector2:
 	return Vector2(-1, -1)
 
 
-func _route(s: GameState, r: Dictionary) -> Dictionary:
+func _route(s: GameState, r: Unit) -> Dictionary:
 	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
 	return {"wp": _probe(home, Vector2(0.7, 0.7)), "to": _probe(home, Vector2(1, 0))}
 
@@ -52,7 +52,7 @@ func test_waypoints_are_checked_as_the_end_is() -> void:
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var rt := _route(s, r)
 	assert_true(rt["wp"].x >= 0.0 and rt["to"].x >= 0.0, "land about the regiment")
 	assert_eq(actions.validate(_march(code, rt["to"], [rt["wp"]]), s), Msg.ok())
@@ -77,13 +77,13 @@ func test_the_courier_carries_the_waypoints_and_delivers_the_route() -> void:
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var rt := _route(s, r)
 	actions.execute(_march(code, rt["to"], [rt["wp"]]), s)
 	assert_eq(s.couriers.size(), 1)
-	var order: Dictionary = CourierSystem.first_order(s.couriers[0])
+	var order: CourierOrder.March = s.couriers[0].first()
 	var wm := ArmyRoute.pack_to_metres(repo, rt["wp"])
-	assert_eq(order["waypoints_m"], [[wm.x, wm.y]], "whole metres on the courier")
+	assert_eq(order.waypoints_m, [[wm.x, wm.y]], "whole metres on the courier")
 	var promised := CourierSystem.days_to_arrival(repo, s, code)
 	assert_eq(promised, CourierSystem.arrival_days(repo, s, code, rt["to"], Vector2(-1, -1), -1, [rt["wp"]]),
 		"the arrival read off a riding order counts its route")
@@ -94,23 +94,23 @@ func test_the_courier_carries_the_waypoints_and_delivers_the_route() -> void:
 			break
 		engine.advance_day(s)
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_MARCH)
-	assert_true(s.regiments[code].has("route_m"), "delivered, it marches its route")
+	assert_true(s.regiments[code].march.holds("route_m"), "delivered, it marches its route")
 
 
 func test_a_march_without_waypoints_carries_none() -> void:
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var rt := _route(s, r)
 	actions.execute(ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": rt["to"].x, "y": rt["to"].y}), s)
-	assert_false(CourierSystem.first_order(s.couriers[0]).has("waypoints_m"))
+	assert_eq(s.couriers[0].first().waypoints_m, [])
 
 
 func test_a_draft_keeps_its_waypoints_and_its_load() -> void:
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var rt := _route(s, r)
 	var carry := ArmyStores.carry_of(repo, s.regiments[code])
 	var other := 30 if carry != 30 else 10

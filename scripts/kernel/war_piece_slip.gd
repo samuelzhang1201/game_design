@@ -14,21 +14,21 @@ static func reading(repo: DataRepository, state: GameState, codes: Array) -> Arr
 	for c: Variant in codes:
 		var code := String(c)
 		var reg := Units.row(repo, code, state)
-		if reg.is_empty():
+		if reg == null:
 			continue
 		var st := Units.record_or_start(repo, state, code)
-		if st.is_empty():
+		if st == null:
 			st = ArmySystem.starting_state(repo, reg)
 		var heads := ArmySystem.living_count(repo, state, code)
-		var supplies := int(st.get("supplies", 0))
+		var supplies := st.supplies
 		var use := ArmyStores.supply_use(repo, reg, state)
-		out.append({"code": code, "label": String(reg.get("label", code)),
-			"arm": MapRegiments.regiment_arm(repo, reg), "naval": String(reg.get("is_naval", "0")) == "1",
+		out.append({"code": code, "label": reg.label,
+			"arm": MapRegiments.regiment_arm(repo, reg), "naval": reg.is_naval,
 			"heads": heads, "fit": ArmySystem.fit_count(repo, state, code),
 			"defend": ArmyPower.power(repo, state, code, "defend"),
 			"attack": ArmyPower.power(repo, state, code, "attack"),
 			"readiness": ArmySystem.bars_of(repo, state, code).x,
-			"morale": int(st.get("morale", 0)), "supplies": supplies,
+			"morale": st.morale, "supplies": supplies,
 			"days": ArmyStores.days_in_hand(supplies, use) if use > 0 else -1,
 			"line_broken": SupplyLines.slip_words(repo, state, code)})
 	return out

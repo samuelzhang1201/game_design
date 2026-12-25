@@ -4,23 +4,31 @@ extends RefCounted
 ## on its margin key (library M-14):
 ## alternating filled and open segments under a bracketing line, the
 ## distance right-aligned above it, in terrain_palette scale_bar ink.
-## `data` gives its ink and sizes, `bar` is {width_px, text}; `area` the
-## drawing's size in its own px.
+
+
+class Bar:
+	var distance := 0.0  ## in the pack's own unit
+	var text := ""
+	var width_px := 0.0
+
+
+## `data` gives its ink and sizes; nothing is drawn for a null `bar`; `area` is the drawing's size
+## in its own px.
 ##
 ## `halo`: with alpha > 0, every stroke is
 ## laid first 2 px wider in this colour and the label gets a matching
 ## draw_string_outline, so the bar reads over bright ground (snow, sea). The
 ## war room's paper needs none.
-static func draw(ci: CanvasItem, data: DataRepository, bar: Dictionary, area: Vector2,
+static func draw(ci: CanvasItem, data: DataRepository, bar: Bar, area: Vector2,
 		halo: Color = Color(0, 0, 0, 0)) -> void:
-	if bar.is_empty():
+	if bar == null:
 		return
 	var color := TerrainPaint.palette_color(data, "scale_bar", TerrainPaint.FALLBACK)
 	color.a = data.bal("map_scale_bar_alpha")
 	if color.a <= 0.0:
 		return
 	var glow := halo if halo.a > 0.0 else Color(0, 0, 0, 0)
-	var w: float = bar["width_px"]
+	var w := bar.width_px
 	var h := data.bal("map_scale_bar_height_px")
 	var margin := data.bal("map_scale_bar_margin_px")
 	var right := area.x - margin
@@ -46,7 +54,7 @@ static func draw(ci: CanvasItem, data: DataRepository, bar: Dictionary, area: Ve
 	if font == null:
 		return
 	var font_px := int(data.bal("map_scale_bar_font_px"))
-	var text := String(bar["text"])
+	var text := bar.text
 	var text_w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px).x
 	var pos := Vector2(right - text_w, brow - 6.0)
 	if glow.a > 0.0:

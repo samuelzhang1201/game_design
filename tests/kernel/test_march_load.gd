@@ -20,14 +20,14 @@ func after_all() -> void:
 	RoadGraph.forget()
 
 
-func _marcher() -> Dictionary:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if ArmyRoute.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1":
+func _marcher() -> Unit:
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if ArmyRoute.base_pace_km(repo, r) > 0 and not r.is_naval:
 			return r
-	return {}
+	return null
 
 
-func _far(s: GameState, r: Dictionary) -> Vector2:
+func _far(s: GameState, r: Unit) -> Vector2:
 	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
 	for i in range(80, 3, -1):
 		var p := home + Vector2(float(i), 0.0)
@@ -39,7 +39,7 @@ func _far(s: GameState, r: Dictionary) -> Vector2:
 func test_one_row_a_load_in_the_tables_order() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var rows := MarchLoad.of(repo, s, code, _far(s, r), [])
 	assert_eq(rows.size(), repo.army_carry_loads.size())
 	for i in rows.size():
@@ -52,7 +52,7 @@ func test_one_row_a_load_in_the_tables_order() -> void:
 func test_a_loads_supplies_and_their_days_are_the_refills_own_sums() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var use := ArmyStores.supply_use(repo, r, s)
 	for row: MarchLoad in MarchLoad.of(repo, s, code, _far(s, r), []):
 		var n := row.days
@@ -65,7 +65,7 @@ func test_a_loads_supplies_and_their_days_are_the_refills_own_sums() -> void:
 func test_the_arrival_is_the_ride_and_the_march_at_the_loads_pace() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var to := _far(s, r)
 	var rows := MarchLoad.of(repo, s, code, to, [])
 	for row: MarchLoad in rows:
@@ -79,10 +79,10 @@ func test_the_arrival_is_the_ride_and_the_march_at_the_loads_pace() -> void:
 func test_local_command_march_rows_do_not_add_a_courier_day() -> void:
 	var s := SuiteData.campaign(repo, 8)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var pos := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, r))
-	s.king_state["x_m"] = pos.x
-	s.king_state["y_m"] = pos.y
+	s.king_state.x_m = pos.x
+	s.king_state.y_m = pos.y
 	var to := _far(s, r)
 	for row: MarchLoad in MarchLoad.of(repo, s, code, to, []):
 		assert_eq(row.arrive, CourierSystem.arrival_days(repo, s, code, to,
@@ -95,8 +95,8 @@ func test_local_command_march_rows_do_not_add_a_courier_day() -> void:
 func test_short_counts_the_days_the_stores_will_not_cover() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
-	s.regiments[code]["supplies"] = 0
+	var code := r.regiment_code
+	Regiment.edit_of(s, code).supplies = 0
 	var to := _far(s, r)
 	var in_town := SupplyLines.home_town(repo, s, code) != ""
 	for row: MarchLoad in MarchLoad.of(repo, s, code, to, []):

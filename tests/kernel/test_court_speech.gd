@@ -51,5 +51,5 @@ func test_words_heard_are_remembered_by_every_listener() -> void:
 	var heard: Array = [String(ids[0]), String(ids[1])]
 	assert_true(CourtSpeech.hear(repo, state, "you", "Raise the levy.", heard))
 	for id: String in heard:
-		assert_eq(String((state.agent_memory[id] as Array).back()["text"]), "Raise the levy.")
+		assert_eq(state.agent_memory[id].exchanges.back().text, "Raise the levy.")
 	assert_false(CourtSpeech.hear(repo, state, "", "a herald's note", heard), "the herald is not remembered")

@@ -163,7 +163,7 @@ func test_set_owner_needs_a_manor_a_known_house_a_change_and_a_reason() -> void:
 	assert_true(MapManors.is_crowns(r, s, 1))
 	assert_eq(s.manor_owner, {"1": "Rex"}, "sparse: only the moved manor")
 	assert_eq(s.manor_log.size(), 1)
-	assert_eq(s.manor_log[0], {"tick": 3, "cell": 1, "from": "Valorin", "to": "Rex",
+	assert_eq(s.manor_log[0].to_dict(), {"tick": 3, "delta": 0.0, "about": "1", "kind": MapManors.OWNER, "from": "Valorin", "to": "Rex",
 		"reason": "bought from House Valorin for 81 gold"})
 	assert_eq(MapManors.holdings_of_province(r, s, "p"), {"Valorin": 1, "Rex": 1})
 	assert_eq(MapManors.manors_of_house(r, s, "Rex"), [1])
@@ -285,7 +285,7 @@ func test_buildings_rent_and_defence() -> void:
 	assert_almost_eq(ManorFocus.defence_of(r, s, 2), 20.0, 0.0001)
 	assert_eq(s.manor_buildings, {"2": ["mill", "palisade"]})
 	assert_eq(s.manor_log.size(), 2)
-	assert_eq(String(s.manor_log[0]["building"]), "mill")
+	assert_eq(String(s.manor_log[0].to), "mill")
 
 ## Ashcombe: 1 500 people -> 60; no output, no buildings; land 0.8 ->
 ## x 1.18 = 70.8. House Valorin's steward sits on the council with opinion
@@ -317,7 +317,7 @@ func test_manor_state_survives_a_save() -> void:
 	assert_eq(back.manor_owner, {"1": "Rex"})
 	assert_eq(back.manor_buildings, {"1": ["mill"]})
 	assert_eq(back.manor_log.size(), 2)
-	assert_eq(int(back.manor_log[0]["cell"]), 1)
+	assert_eq(int(back.manor_log[0].about), 1)
 	assert_eq(MapManors.owner_of(r, back, 1), "Rex")
 	var before := s.to_dict()
 	before.erase("manor_owner")
@@ -392,7 +392,7 @@ func test_a_manor_works_a_chief_good_its_land_allows() -> void:
 	assert_false(ManorFocus.set_focus(r, s, 1, "fish", ""), "no reason")
 	assert_true(ManorFocus.set_focus(r, s, 1, "fish", "turned to the sea"))
 	assert_eq(s.manor_focus, {"1": {"focus": "fish", "since": 3}})
-	assert_eq(String(s.manor_log[0]["focus"]), "fish")
+	assert_eq(String(s.manor_log[0].to), "fish")
 	assert_almost_eq(ManorFocus.focus_ramp(r, s, 1), 0.0, 0.001, "nothing on the tick it turns")
 	assert_eq(int(_focus_units(r, s, 1)["units"]), 0)
 	s.tick = 4
@@ -444,15 +444,16 @@ func test_works_take_days_and_slots_and_can_be_pulled_down() -> void:
 	assert_eq(ManorBuildings.buildings_of(s, 1), [], "not standing yet")
 	assert_eq(ManorBuildings.free_slots(r, s, 1), 1)
 	assert_eq(ManorBuildings.work_days_left(r, s, 1, "mill"), 4)
-	assert_almost_eq(ManorBuildings.work_progress(s, 1, "mill"), 0.0, 0.001)
+	assert_almost_eq(s.manor_works[0].progress(s.absolute_day()), 0.0, 0.001)
 	assert_true(ManorBuildings.start_work(r, s, 1, "chapel", "begun"))
 	assert_eq(ManorBuildings.free_slots(r, s, 1), 0)
 	assert_false(ManorBuildings.start_work(r, s, 1, "palisade", "begun"), "no room")
-	assert_eq(int(s.manor_log[0]["begun"]), 4)
+	assert_eq(s.manor_log[0].kind, MapManors.BEGUN)
+	assert_eq(s.manor_log[0].delta, 4.0)
 	# Two days on: half a mill.
 	s.day = 3
 	assert_eq(ManorBuildings.advance_works(r, s), [], "nothing done yet")
-	assert_almost_eq(ManorBuildings.work_progress(s, 1, "mill"), 0.5, 0.001)
+	assert_almost_eq(s.manor_works[0].progress(s.absolute_day()), 0.5, 0.001)
 	assert_eq(ManorBuildings.work_days_left(r, s, 1, "mill"), 2)
 	# advance_works is a once-a-day step (its "done" permille-days only
 	# accrue one day's speed a call), so day 4 must be stepped through too,
@@ -464,7 +465,7 @@ func test_works_take_days_and_slots_and_can_be_pulled_down() -> void:
 	assert_eq(ManorBuildings.buildings_of(s, 1), ["mill"])
 	assert_false(ManorBuildings.is_building(s, 1, "mill"))
 	assert_true(ManorBuildings.is_building(s, 1, "chapel"), "the chapel still rises")
-	assert_eq(s.manor_log[2]["reason"], Msg.make("manor.reason.finished", {"days": 4}))
+	assert_eq(s.manor_log[2].reason, Msg.make("manor.reason.finished", {"days": 4}))
 	# A work with no days stands the day it is begun.
 	assert_true(ManorBuildings.start_work(r, s, 2, "palisade", "dug"))
 	assert_eq(ManorBuildings.advance_works(r, s), [{"cell": 2, "building": "palisade"}])
@@ -477,14 +478,14 @@ func test_works_take_days_and_slots_and_can_be_pulled_down() -> void:
 	assert_almost_eq(ManorBuildings.demolish(r, s, 1, "chapel", "stopped"), 5.0, 0.001)
 	assert_eq(ManorBuildings.works_of(s, 1), [])
 	assert_eq(ManorBuildings.free_slots(r, s, 1), 2)
-	assert_almost_eq(float(s.manor_log[-1]["demolished"]), 5.0, 0.001)
+	assert_eq(s.manor_log[-1].kind, MapManors.DEMOLISHED)
+	assert_eq(s.manor_log[-1].delta, 5.0)
 	# It all survives a save.
 	assert_true(ManorBuildings.start_work(r, s, 1, "chapel", "begun again"))
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_eq(back.day, 5)
-	assert_eq(back.manor_works.keys(), ["1"])
-	assert_eq(String(back.manor_works["1"][0]["building"]), "chapel")
-	assert_eq(int(back.manor_works["1"][0]["start"]), 65)
+	assert_eq(back.manor_works.size(), 1)
+	assert_eq([back.manor_works[0].cell, back.manor_works[0].building, back.manor_works[0].start], [1, "chapel", 65])
 	assert_eq(ManorBuildings.work_days_left(r, back, 1, "chapel"), 10)
 
 ## What buildings do each tick: the *_per_tick columns

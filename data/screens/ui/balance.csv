@@ -4,6 +4,7 @@ prompt_calls_per_tick,6,LLM parse calls allowed per tick (resource limit)
 news_ticker_speed,36,pixels per second the bottom chronicle strip crawls
 news_build_milestone_1,0.3,news bar: a work in progress is announced when it passes this share done
 news_build_milestone_2,0.7,news bar: and again when it passes this one; completion has its own line
+top_purse_lines,6,top bar: the most lines a purse's tooltip lists for each of the month and the king's orders; the rest stand as one
 map_manor_ring_px,2,economy view: width of the badge's ring in the produce's category colour (data/goods_palette.csv) in screen px
 map_manor_icon_frac,0.82,economy view: the produce icon's height as a fraction of the badge
 map_manor_label_font_px,14,economy view: size of the units chip under a badge in screen px
@@ -12,6 +13,7 @@ map_label_tracking,0.05,"world map: extra letter spacing on kingdom labels as a 
 map_label_halo_frac,0.12,world map: the halo's outline width as a share of the label's height
 province_card_max_towns,5,province panel: how many town names to list
 province_card_max_goods,4,province panel: how many produced goods to list
+country_card_court_names,5,"country card: how many of the court to name where the realm has no ruler or great office to name; the rest are counted"
 map_scale_bar_divisions,4,world map: alternating filled and open segments along the scale bar (library M-14)
 map_scale_bar_height_px,8.0,world map: height of the scale bar in screen px
 map_scale_bar_margin_px,20.0,world map: inset of the scale bar from the bottom-right corner in screen px

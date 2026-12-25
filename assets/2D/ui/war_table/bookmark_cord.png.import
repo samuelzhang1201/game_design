@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bhh61drw6qpqc"
-path="res://.godot/imported/letter.png-77a34fbcc76599d0563b19985ad4c055.ctex"
+uid="uid://btgt60gj5p738"
+path="res://.godot/imported/bookmark_cord.png-5c80c06fed29868bac33b6bb174314b0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/2D/ui/missive_board/letter.png"
-dest_files=["res://.godot/imported/letter.png-77a34fbcc76599d0563b19985ad4c055.ctex"]
+source_file="res://assets/2D/ui/war_table/bookmark_cord.png"
+dest_files=["res://.godot/imported/bookmark_cord.png-5c80c06fed29868bac33b6bb174314b0.ctex"]
 
 [params]
 

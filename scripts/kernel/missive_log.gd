@@ -1,8 +1,7 @@
 class_name MissiveLog
 extends RefCounted
 ## The crown's letters: GameState.missives, the one writer. Each column keeps
-## missive_keep_per_column letters; the oldest leaves when one more arrives. Whole numbers and
-## strings only.
+## missive_keep_per_column letters; the oldest leaves when one more arrives.
 
 const COLUMNS := ["truth", "credible", "consult", "rumour"]
 ## The marshal's letters: capped apart (missive_keep_supply), so a campaign's
@@ -61,111 +60,89 @@ static func _keep_key(group: String) -> String:
 	return "missive_keep_per_column"
 
 
-## What a letter is about. The letter keeps it as the save does; this and `make` are the only readers and writers of that form.
-static func subject_of(m: Dictionary) -> MapTarget:
-	return MapTarget.from_dict(m["subject"])
-
-
-static func exact(key: String, label: Variant, value: int) -> Dictionary:
-	return {"key": key, "label": label, "exact": value}
-
-
-static func span(key: String, label: Variant, lo: int, hi: int) -> Dictionary:
-	return {"key": key, "label": label, "lo": lo, "hi": hi}
-
-
-## A letter's title and a fact's label are messages (letter.title.*, letter.label.*),
-## or a data table's label as it stands; the screens word them.
-
-## A fact in words: `text` is a sentence, or a message (Msg) the screen words.
-static func words(key: String, label: Variant, text: Variant) -> Dictionary:
-	return {"key": key, "label": label, "text": text}
-
-
-## A letter about `subject`. `actions` are the orders it offers, kept as OrderOffer.to_dict
-## writes them; a letter that offers none has no `actions` field.
-static func make(kind: String, col: String, day: int, subject: MapTarget, title: Variant,
-		facts: Array, actions: Array[OrderOffer] = []) -> Dictionary:
-	var m := {"kind": kind, "column": col, "day": day, "subject": subject.to_dict(), "title": title,
-		"facts": facts.duplicate(true)}
-	if not actions.is_empty():
-		m["actions"] = actions.map(func(offer: OrderOffer) -> Dictionary: return offer.to_dict())
-	return m
-
-
 ## A letter's orders as the screen draws them, each checked against the
 ## state now. A letter about a faction keeps no orders: who stands in
 ## it and at what price changes, so they are the faction's now; so are the supply letter's.
-static func actions_of(repo: DataRepository, state: GameState, m: Dictionary) -> Array[OrderOffer]:
+static func orders_of(repo: DataRepository, state: GameState, m: Missive) -> Array[OrderOffer]:
 	var out: Array[OrderOffer] = []
-	if String(m["kind"]) == "faction":
-		var about := subject_of(m)   # one of an older save is about the realm's home
-		if about.kind == MapTarget.Kind.FACTION:
-			out = FactionOrders.offers(repo, state, about.code)
-	elif m.has("about"):
-		out = ArmyLetters.offers(repo, state, m)
+	if m.kind == "faction":
+		# one of an older save is about the realm's home
+		if m.subject.kind == MapTarget.Kind.FACTION:
+			out = FactionOrders.offers(repo, state, m.subject.code)
+	elif m.kind == "debate":
+		out = CouncilDebates.offers(state, m.day)
+	elif m.supply != null:
+		out = ArmyLetters.offers(repo, state, m.supply)
 	else:
-		for kept: Dictionary in m.get("actions", []):
-			out.append(OrderOffer.from_dict(kept))
+		for kept in m.orders:
+			out.append(kept.copy())
 	OrderOffer.check_all(out, repo, state)
 	return out
 
 
 ## What a letter says, its facts as the screens show them: the letter's own, but for the page of a
 ## bond that stands, whose figures are the realm's now (Bond.facts).
-static func facts_of(repo: DataRepository, state: GameState, m: Dictionary) -> Array:
-	return Bond.facts(repo, state, m) if m.has("bond") else m["facts"]
+static func facts_of(repo: DataRepository, state: GameState, m: Missive) -> Array[Missive.Fact]:
+	return Bond.facts(repo, state, m.bond) if m.bond != null else m.facts
 
 
-## File a letter: a fresh id, unread, then the column's cap. Returns the id.
-static func add(repo: DataRepository, state: GameState, m: Dictionary) -> int:
+## File a new letter: a fresh id, then the column's cap. Returns the id.
+static func add(repo: DataRepository, state: GameState, m: Missive) -> int:
 	state.next_missive_id += 1
-	var entry := m.duplicate(true)
-	entry["id"] = state.next_missive_id
-	entry["read"] = false
-	state.missives.append(entry)
+	m.id = state.next_missive_id
+	state.missives.append(m)
 	# The cap counts the new letter's own sort (keep_group), each against its
 	# own balance row (_keep_key).
-	var group := keep_group(String(entry["kind"]))
+	var group := keep_group(m.kind)
 	var keep := maxi(1, int(repo.bal(_keep_key(group))))
-	var mine := column(state, String(entry["column"])).filter(
-		func(lt: Dictionary) -> bool: return keep_group(String(lt["kind"])) == group)
+	var mine := column(state, m.column).filter(func(one: Missive) -> bool: return keep_group(one.kind) == group)
 	for i in range(keep, mine.size()):
 		state.missives.erase(mine[i])
 	return state.next_missive_id
 
 
-## A column's letters, newest (highest id) first.
-static func column(state: GameState, col: String) -> Array:
-	var out: Array = state.missives.filter(func(m: Dictionary) -> bool: return String(m["column"]) == col)
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) > int(b["id"]))
+## A column's letters, newest first.
+static func column(state: GameState, col: String) -> Array[Missive]:
+	return newest_first(state, func(m: Missive) -> bool: return m.column == col)
+
+
+## The letters of which `wanted` (a letter -> bool) holds, newest (highest id) first.
+static func newest_first(state: GameState, wanted: Callable) -> Array[Missive]:
+	var out := state.missives.filter(wanted)
+	out.sort_custom(func(a: Missive, b: Missive) -> bool: return a.id > b.id)
 	return out
 
 
-static func find(state: GameState, id: int) -> Dictionary:
-	for m: Dictionary in state.missives:
-		if int(m["id"]) == id:
+## The letter `id`, or null.
+static func find(state: GameState, id: int) -> Missive:
+	for m in state.missives:
+		if m.id == id:
 			return m
-	return {}
+	return null
+
+
+## The newest letter with a line `key` that `answers` (a letter, a fact -> bool), and that line; null for none.
+static func newest_with(state: GameState, key: String, answers := Callable()) -> Missive.Found:
+	var best: Missive.Found = null
+	for m in state.missives:
+		if best != null and m.id < best.letter.id:
+			continue
+		var fact := m.fact(key)
+		if fact != null and (answers.is_null() or answers.call(m, fact)):
+			best = Missive.Found.new(m, fact)
+	return best
 
 
 static func unread(state: GameState) -> int:
-	var n := 0
-	for m: Dictionary in state.missives:
-		if not bool(m.get("read", false)):
-			n += 1
-	return n
+	return state.missives.filter(func(m: Missive) -> bool: return not m.opened).size()
 
 
 ## The letters the player has not yet SEEN: ids above
 ## GameState.missives_seen_id not marked `seen` one by one. The MISSIVE
-## tab's count; `read` is the note's own gold edge, apart.
+## tab's count; `opened` is the note's own gold edge, apart.
 static func unseen(state: GameState) -> int:
-	var n := 0
-	for m: Dictionary in state.missives:
-		if int(m["id"]) > state.missives_seen_id and not bool(m.get("seen", false)):
-			n += 1
-	return n
+	return state.missives.filter(func(m: Missive) -> bool:
+		return m.id > state.missives_seen_id and not m.seen).size()
 
 
 ## Mark letters seen: every letter so far (id < 0: the board was shown), or
@@ -176,23 +153,18 @@ static func mark_seen(state: GameState, id := -1) -> bool:
 		if state.missives_seen_id >= state.next_missive_id:
 			return false
 		state.missives_seen_id = state.next_missive_id
-		for m: Dictionary in state.missives:
-			m.erase("seen")   # the mark covers them now
+		for i in state.missives.size():
+			if state.missives[i].seen:
+				Missive.edit_of(state, state.missives[i].id).seen = false   # the mark covers it now
 		return true
 	var m := find(state, id)
-	if m.is_empty() or id <= state.missives_seen_id or bool(m.get("seen", false)):
+	if m == null or id <= state.missives_seen_id or m.seen:
 		return false
-	m["seen"] = true
+	Missive.edit_of(state, id).seen = true
 	return true
 
 
 static func mark_read(state: GameState, id: int) -> void:
 	var m := find(state, id)
-	if not m.is_empty():
-		m["read"] = true
-
-## Only already-filtered report data is attached to a local or delivered missive.
-static func battle_payload(letter: Dictionary, payload: Dictionary) -> Dictionary:
-	for key: String in ["battle_id", "details", "settlements"]:
-		if payload.has(key): letter[key] = payload[key].duplicate(true) if payload[key] is Dictionary or payload[key] is Array else payload[key]
-	return letter
+	if m != null and not m.opened:
+		Missive.edit_of(state, id).opened = true

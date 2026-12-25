@@ -34,11 +34,11 @@ func test_a_king_who_does_nothing_owes_no_pay_in_year_one() -> void:
 		_month(k)
 		var s := k.state
 		for code: String in s.regiments:
-			var entry: Dictionary = s.regiments[code]
-			assert_eq([int(entry.get("owed", 0)), int(entry.get("owed_months", 0))], [0, 0],
+			var entry: Regiment = s.regiments[code]
+			assert_eq([entry.house_service.owed, entry.house_service.owed_months], [0, 0],
 				"month %d: the crown owes %s" % [month, code])
 		for family: String in HouseContract.houses(repo, s):
-			assert_gt(int(s.houses[family]["purse"]), 0, "month %d: %s's purse" % [month, family])
+			assert_gt(s.houses[family].purse, 0, "month %d: %s's purse" % [month, family])
 		gut.p("month %d: treasury %d" % [month, int(s.metrics["treasury"])])
 
 
@@ -55,10 +55,10 @@ func test_summoned_and_kept_the_houses_go_home_unpaid() -> void:
 		var s := k.state
 		var owed_months := 0
 		for code: String in s.regiments:
-			owed_months = maxi(owed_months, int((s.regiments[code] as Dictionary).get("owed_months", 0)))
+			owed_months = maxi(owed_months, s.regiments[code].house_service.owed_months)
 		if behind < 0 and owed_months >= 1:
 			behind = month
-		if left < 0 and s.missives.any(func(m: Dictionary) -> bool: return String(m["kind"]) == "left_unpaid"):
+		if left < 0 and s.missives.any(func(m: Missive) -> bool: return m.kind == "left_unpaid"):
 			left = month
 		gut.p("month %d: treasury %d, longest owed %d months, serving %d" % [month, int(s.metrics["treasury"]),
 			owed_months, _serving(s)])
@@ -133,13 +133,13 @@ func _summoned_at(regard: int) -> Kernel:
 func _hold(k: Kernel, regard: int) -> void:
 	_run(k, &"fixture", [func(s: GameState) -> void:
 		for family: String in HouseContract.houses(repo, s):
-			var rec: Dictionary = (s.houses[family] as Dictionary).get("summons", {})
-			if rec.is_empty() or String(rec["answer"]) == "":
-				s.houses[family]["memory"] = int(s.houses[family]["memory"]) + regard \
+			var summons := s.houses[family].summons
+			if summons == null or not summons.is_answered():
+				HouseBook.edit_of(s, family).memory += regard \
 					- HouseContract.regard(repo, s, family)])
 	for family: String in HouseContract.houses(repo, k.state):
-		var rec: Dictionary = (k.state.houses[family] as Dictionary).get("summons", {})
-		if rec.is_empty() or String(rec["answer"]) == "":
+		var summons := k.state.houses[family].summons
+		if summons == null or not summons.is_answered():
 			assert_eq(HouseContract.regard(repo, k.state, family), regard, family)
 
 
@@ -149,8 +149,8 @@ func _summon_all(k: Kernel) -> int:
 	for family: String in HouseContract.houses(repo, k.state):
 		if HouseLevies.regiments_of(repo, k.state, family).is_empty():
 			continue
-		var result: Dictionary = _run(k, &"try_execute", [ActionRequest.make("HOUSE_SUMMON", {"house": family})])
-		assert_eq(result["error"], Msg.ok(), family)
+		var result: OrderOutcome = _run(k, &"try_execute", [ActionRequest.make("HOUSE_SUMMON", {"house": family})])
+		assert_eq(result.error, Msg.ok(), family)
 		asked += 1
 	return asked
 
@@ -158,12 +158,12 @@ func _summon_all(k: Kernel) -> int:
 ## Whether every summons is answered and no regiment sent is still to come.
 func _all_come(s: GameState) -> bool:
 	for family: String in s.houses:
-		var rec: Dictionary = (s.houses[family] as Dictionary).get("summons", {})
-		if not rec.is_empty() and String(rec["answer"]) == "":
+		var summons := s.houses[family].summons
+		if summons != null and not summons.is_answered():
 			return false
 	for code: String in s.regiments:
-		var entry: Dictionary = s.regiments[code]
-		if entry.has("service") and int(entry["service"]["from_day"]) > s.absolute_day():
+		var entry: Regiment = s.regiments[code]
+		if entry.house_service.service != null and int(entry.house_service.service.from_day) > s.absolute_day():
 			return false
 	return true
 
@@ -183,7 +183,7 @@ func _kings_share(s: GameState) -> Vector2i:
 
 ## The regiments serving now.
 func _serving(s: GameState) -> int:
-	return s.regiments.values().filter(func(e: Dictionary) -> bool: return e.has("service")).size()
+	return s.regiments.values().filter(func(e: Regiment) -> bool: return e.house_service.service != null).size()
 
 
 ## One month of days; the month's beat is left unanswered, as nobody is at the

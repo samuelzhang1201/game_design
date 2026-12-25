@@ -9,17 +9,19 @@ func test_personnel_and_pending_recruitment_survive_json() -> void:
 		"military_cohorts": {"cohort": {"id": "cohort", "unit_code": "unit", "source_province": "p",
 			"source_population_field": "rural_population", "identity": "commoner", "family_name": "",
 			"initial": 210, "fit": 80, "wounded": 20, "captured_current": 60, "dead": 40, "released": 10, "stage": "active"}},
-		"military_events": {"battle:1:loss": {"changes": [{"count": 40}], "result": {"status": "applied"}}},
+		"military_events": {"battle:1:loss": {"request_digest": "d", "reason": "a loss",
+			"moves": [{"cohort_id": "cohort", "from": "fit", "to": "dead", "count": 40}]}},
 		"recruitment_projects": {"project": __levy().to_dict()},
-		"military_migration": {"version": 1, "pending": true, "unit_map": {"unit": ["unit", "unit_2"]}},
+		"military_migration": {"version": 1, "status": "main_v7_imported", "organization_version": 0,
+			"organization_pending": true, "unit_mapping": {"unit": ["unit", "unit_2"]}, "a_later_key": {"n": 1}},
 	}
 	for key: String in fields:
 		raw[key] = fields[key]
 	var loaded := GameState.from_dict(JSON.parse_string(JSON.stringify(raw)))
 	assert_not_null(loaded)
 	for key: String in fields:
-		var held: Variant = StateRecord.save_table(loaded.get(key)) if key in GameState.RECORDS else loaded.get(key)
-		assert_eq(held, fields[key], key)
+		var held: Variant = loaded.get(key)
+		assert_eq(held.to_dict() if held is StateRecord else StateRecord.save_table(held), fields[key], key)
 		assert_eq(loaded.to_dict().get(key), fields[key], key + " serializes")
 
 func test_old_save_starts_with_empty_personnel_facts() -> void:
@@ -27,8 +29,9 @@ func test_old_save_starts_with_empty_personnel_facts() -> void:
 	for key: String in ["military_rosters", "military_cohorts", "military_events", "recruitment_projects", "military_migration"]:
 		raw.erase(key)
 	var loaded := GameState.from_dict(raw)
-	for key: String in ["military_rosters", "military_cohorts", "military_events", "recruitment_projects", "military_migration"]:
+	for key: String in ["military_rosters", "military_cohorts", "military_events", "recruitment_projects"]:
 		assert_eq(loaded.get(key), {}, key + " awaits repository-aware migration")
+	assert_null(loaded.military_migration)
 
 
 ## A levy with something in every field: paid for, split in two while it waited, and over.

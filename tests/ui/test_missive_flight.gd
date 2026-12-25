@@ -36,9 +36,9 @@ func _flown(r: GameRoot) -> bool:
 
 
 func _spy_letter() -> int:
-	return session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
+	return session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, Missive.new("spy", "credible", 3,
 		MapTarget.point(Vector2(500, 300)), "Spy report — X",
-		[MissiveLog.span("people", "People", 2800, 3200)])))
+		[Missive.Span.new("people", "People", 2800, 3200)])))
 
 
 func test_an_envelope_lands_on_the_tab() -> void:
@@ -61,10 +61,10 @@ func test_a_spy_report_stops_the_clock_and_opens_the_dialog() -> void:
 	r.reports.on_new_missives([id])
 	assert_eq(session.clock.speed, 0, "the clock stopped")
 	assert_true(r.report_popup().visible)
-	assert_true(bool(MissiveLog.find(session.kernel.state, id).get("seen", false)),
+	assert_true(MissiveLog.find(session.kernel.state, id).seen,
 		"a report opened in its dialog is seen (2026-10-10)")
 	var before := MissiveLog.unseen(session.kernel.state)
-	var receipt: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("receipt", "truth", 3,
+	var receipt: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, Missive.new("receipt", "truth", 3,
 		MapTarget.point(Vector2(500, 300)), "Receipt", [])))
 	assert_gt(receipt, id)
 	r.report_popup().seal_button().pressed.emit()
@@ -112,7 +112,7 @@ func test_two_spy_reports_in_one_frame_open_in_turn() -> void:
 func test_a_receipt_flies_without_stopping_the_clock() -> void:
 	var r: GameRoot = await _root()
 	session.clock.set_speed(1)
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("receipt", "credible", 3,
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, Missive.new("receipt", "credible", 3,
 		MapTarget.regiment("x").placed(Vector2(500, 300)), "Receipt — X", [])))
 	r.reports.on_new_missives([id])
 	assert_eq(session.clock.speed, 1)
@@ -178,7 +178,7 @@ func test_a_load_mid_report_discards_a_stale_id_without_crashing() -> void:
 	session.menu_requested.emit()
 	_menu_btn(r, "LoadGame").pressed.emit()
 	await wait_process_frames(2)
-	assert_true(MissiveLog.find(session.kernel.state, b).is_empty(), "the loaded realm never had this letter")
+	assert_null(MissiveLog.find(session.kernel.state, b), "the loaded realm never had this letter")
 	assert_false(r.report_popup().visible)
 	assert_eq(r.reports.pending, [])
 	r.report_popup().seal_button().pressed.emit()
@@ -243,7 +243,7 @@ func test_the_news_bar_says_the_stewards_report_is_in() -> void:
 	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveWriter.monthly(session.kernel.data, st, 3)))
 	watch_signals(session)
 	r.reports.on_new_missives([id])
-	var title: Dictionary = MissiveLog.find(session.kernel.state, id)["title"]
+	var title: Dictionary = MissiveLog.find(session.kernel.state, id).title
 	var said: Dictionary = get_signal_parameters(session, "news_published")[0]
 	assert_eq(Words.text(session.kernel.data, session.kernel.state, said),
 		"The steward's report for %s is in." % Words.text(session.kernel.data, session.kernel.state, title).get_slice(" — ", 1))
@@ -258,8 +258,8 @@ func _battle_letter(kind: String, battle_id: int, outcome := {"why": "rout_defen
 			"participants": [{"side": "att", "code": "x", "label": "First Foot", "commander": "A", "joined_day": 0}],
 			"outcome": outcome}
 		BattleEvents.receive_report(st, {"battle_id": battle_id, "day": 1, "details": details})
-		var letter := MissiveLog.make(kind, "truth", 1, MapTarget.point(Vector2(500, 300)), "The ford", [])
-		letter.merge({"battle_id": battle_id, "details": details})
+		var letter := Missive.new(kind, "truth", 1, MapTarget.point(Vector2(500, 300)), "The ford", [])
+		letter.battle = Missive.Fought.of_report({"battle_id": battle_id, "details": details})
 		return MissiveLog.add(session.kernel.data, st, letter))
 
 

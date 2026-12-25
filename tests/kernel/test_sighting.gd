@@ -77,9 +77,9 @@ func _land_unit(i: int = 0) -> String:
 
 
 func _fleet() -> String:
-	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
-		if String(reg.get("is_naval", "0")) == "1" and s.regiments.has(String(reg["regiment_code"])):
-			return String(reg["regiment_code"])
+	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+		if reg.is_naval and s.regiments.has(reg.regiment_code):
+			return reg.regiment_code
 	return ""
 
 
@@ -109,11 +109,11 @@ func test_a_unit_with_no_man_under_arms_sees_nothing_and_is_not_seen() -> void:
 	Play.place(repo, s, u, far, ArmySystem.ORDER_STANDBY)
 	Play.place(repo, s, foe, far + Vector2i(6000, 0), ArmySystem.ORDER_STANDBY)
 	var before_loss := s.to_dict()
-	assert_false(People.move(repo, s, foe, "fit", "dead", ArmySystem.fit_count(repo, s, foe), "enemy_destroyed").has("error"))
+	assert_true(People.move(repo, s, foe, "fit", "dead", ArmySystem.fit_count(repo, s, foe), "enemy_destroyed").is_ok())
 	assert_eq(Sighting.seen_foes(repo, s), [], "a destroyed column is no one to see")
 	# The second scenario starts independently; dead soldiers never revive.
 	s = GameState.from_dict(before_loss)
-	assert_false(People.move(repo, s, u, "fit", "dead", ArmySystem.fit_count(repo, s, u), "observer_destroyed").has("error"))
+	assert_true(People.move(repo, s, u, "fit", "dead", ArmySystem.fit_count(repo, s, u), "observer_destroyed").is_ok())
 	assert_eq(Sighting.seen_foes(repo, s), [], "a unit with every man dead sees nothing")
 
 
@@ -242,7 +242,7 @@ func test_the_rumour_leaves_a_host_ghost_at_its_assembly_point() -> void:
 
 
 func test_a_units_ghost_takes_its_hosts_rumour_away() -> void:
-	var host := String(s.foes[foe]["host"])
+	var host := String(s.foes[foe].host)
 	var home := EnemyAi.home_m(repo, s, host)
 	Sighting.record(s, Sighting.HOST_KEY + host, Sighting.from_dict({"kind": "host", "code": host, "x_m": home.x, "y_m": home.y,
 		"day": s.absolute_day(), "source": "rumour", "men": 0}))
@@ -272,7 +272,7 @@ func test_a_destroyed_unit_takes_its_ghost_with_it() -> void:
 	_seen_now()
 	Sighting.update(repo, s)
 	Play.place(repo, s, foe, far + Vector2i(3 * r, 0), ArmySystem.ORDER_STANDBY)
-	assert_false(People.move(repo, s, foe, "fit", "dead", ArmySystem.fit_count(repo, s, foe), "ghost_destroyed").has("error"))
+	assert_true(People.move(repo, s, foe, "fit", "dead", ArmySystem.fit_count(repo, s, foe), "ghost_destroyed").is_ok())
 	assert_eq(Sighting.ghosts(repo, s), [], "not drawn the moment it is gone")
 	Sighting.update(repo, s)
 	assert_false(s.sightings.has(foe), "forgotten at the day's end")
@@ -343,5 +343,5 @@ func test_a_ghosts_card_stands_at_the_ghost() -> void:
 	assert_eq(fields["sighted"], "Last seen 4 days ago — about %s men" % Intel.num(s.sightings[foe].men))
 	assert_eq(fields["under_arms"], "about " + Intel.num(s.sightings[foe].men))
 	assert_eq(MapTarget.regiment(Sighting.GHOST_CODE + foe).label(repo, s),
-		String(Units.row(repo, foe, s)["label"]))
+		Units.label_of(repo, foe, s))
 	assert_eq(MapRegiments.army_card(repo, Sighting.GHOST_CODE + "nobody", s), {}, "no such ghost: no card")

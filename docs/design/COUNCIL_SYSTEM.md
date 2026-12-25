@@ -3,9 +3,9 @@
 > **Status.** Built: the five founding
 > seats, the concern scan, suggestions, opinion drift, tone and promises,
 > the relationship graph's shocks and healing, the rivals and friends that
-> form by themselves, the random events, and Tomas's faction as far as
-> conspiracy.
-> **Not yet built:** scaffolding decay, council debates, recruitment,
+> form by themselves, the council debates (the kernel's half and a letter),
+> the random events, and Tomas's faction as far as conspiracy.
+> **Not yet built:** scaffolding decay, the debate's scene, recruitment,
 > factions that form by themselves, the revolt and deposition,
 > assassination, aging and succession — those sections below are design
 > intent, marked where they stand; PRD §6 names the issue of each. Time: a tick
@@ -135,7 +135,31 @@ A pious Chaplain with `orthodoxy +80` loses opinion every time you tax the clerg
 
 This is what generates genuine disagreement without the LLM deciding anything. It also means **council conflict is fully reproducible in a save**, which matters for your determinism requirement.
 
-*Not yet built:* two ministers with opposing signs on the same axis and both high `temper` produce a **council debate**: the kernel detects the clash, both voice their position, and the player rules via `COUNCIL_DEBATE_RULE`. Picking a side swings opinion both ways. Refusing to pick costs a little with both — realistic, and prevents debate-dodging as a free strategy.
+### Council debates
+
+Two ministers who want opposite things fall out over what the king has just done, and he rules (`CouncilDebates`; `GameState.debate`). The numbers are the `debate_*` rows of `data/council/balance.csv`; no random number decides anything.
+
+**The clash.** After an order, or an answer the king gives in council, the kernel looks at whom it moved. Two seated ministers clash when
+
+- it moved one's opinion up and the other's down, and for both the axis that weighed most is the same;
+- on that axis their ideologies lie at least `debate_distance` (50) apart;
+- the decision's own signature on that axis is at least `debate_weight` (20). The drift does not see how heavy a decision is, so without this line two ministers would quarrel over where one regiment stands;
+- both have a `temper` of at least `debate_temper` (30), traits counted.
+
+Of several pairs the one farthest apart argues. In the founding council that makes four standing quarrels: the Marshal and the Steward over the army, the Spymaster and the Marshal over the crown's power, the Chaplain and the Spymaster over the church, the Chaplain and the Marshal over who pays the tax. The Chancellor (25) keeps his temper.
+
+**One debate stands at a time**, and when it is over the council rests: no new one for the `cooldown_ticks` of `COUNCIL_DEBATE_RULE` (2 months). With these lines a reign played by random orders has about one debate in a season when the king gives an order a day or more, and about one in five months when he gives eight a month.
+
+**The ruling.** A letter tells the king who speaks for the decision, who against it and what divides them, and offers his three answers. The decision itself stands whatever he answers: he rules on the quarrel, so he may soothe the one he has offended, at the price of the one he pleased.
+
+| `side` | Opinion of the king | What they feel for each other |
+|---|---|---|
+| one of the two | that one +4, the other −6 | the other −8 for the one upheld, who feels −3 for him |
+| `neither` | −2 each | −4 each |
+
+A debate left alone settles itself as `neither` at the first month's turn that finds it 30 days old or more, with a reason that says the king did not answer. A minister who leaves the council takes the debate with him, at no cost. Every change has its reason in the opinion's log or the tie's, with the name of the decision.
+
+*Not yet built (#1242):* the scene on the talk sheet, where both are heard and a typed answer is read as a ruling.
 
 ## How player prompts change people
 
@@ -189,7 +213,7 @@ Once a month, after the opinions have moved, a faction goes up one stage if it h
 
 A beat may be **secret** (`faction_beats.csv`, `secret`), as the conspiracy's is. The faction does not wait for the king to hear it. Its branch is asked each month while the faction stands at that very stage, and the beat comes when a rule of the branch finds somebody who has found it out; until then the king has no letter about the stage either. An event may also end a faction (`faction_end`).
 
-A row of `faction_beats.csv` without a stage is an **ending**: a way the faction's story may close without a war. Its branch is asked each month from its `from_tick` to its `to_tick`, at whatever stage the faction stands, until a rule of it opens a scene; it comes once. It is not asked while the faction keeps a secret at its stage that nobody has found out. A faction brings nothing while the council has yet to answer what it brought before.
+The branch of a beat without a stage is asked each month from its `from_tick` to its `to_tick`, at whatever stage the faction stands, until a rule of it opens a scene; it comes once. A beat marked `ending` is a way the faction's story may close without a war, and is not asked while the faction keeps a secret at its stage that nobody has found out. A faction brings nothing while the council has yet to answer what it brought before.
 
 A faction keeps a log, each line with its reason: who joined and who left, what an answer of the king's really moved a member's commitment by, each stage, and the end. The monthly drift of commitment is not in it; what the person thinks of the king and of the leader explains it where it is shown. A line about a member the king does not see is marked `hidden`, so that the member's leaving does not give them away.
 
@@ -257,7 +281,7 @@ The concern scan, suggestion generation, opinion drift, faction power, and escal
 
 **Template-voiced, no API call:** the council briefing — concerns, pitches, promise news, the council summary (`TemplateVoicer`, `data/council/templates.csv`, trait-tinted). **Never model-written:** event stories, which are the authored `**Scene:**` prose of `game_story/RANDOM_EVENTS.md` (`Voicer.voice_event` has no path to the API). Clicked suggestions and event choice buttons cost nothing.
 
-Designed but not built: a debate scene (one call, both sides), faction petition text, and confrontation / betrayal scenes on the flagship tier — the `model_flagship` tier is configured but nothing calls it yet.
+Designed but not built: a debate's scene (one call, both sides, #1242), faction petition text, and confrontation / betrayal scenes on the flagship tier — the `model_flagship` tier is configured but nothing calls it yet.
 
 ## Data tables
 
@@ -309,7 +333,7 @@ Don't build all of this at once. Order (the authoritative build order is PRD §6
 
 1. **Five founding seats, fixed starting characters, briefing + clickable suggestions.** This alone validates the guidance concept and is the highest-value piece. — *built*
 2. **Opinion drift from ideology distance.** Ministers start visibly agreeing and disagreeing. — *built*
-3. **Council debates and `COUNCIL_DEBATE_RULE`.** — *not yet built*
+3. **Council debates and `COUNCIL_DEBATE_RULE`.** — *built, but for the scene (#1242)*
 4. **Recruitment pool and `RECRUIT_COURTIER`** at year 1. — *not yet built* (the action row and its cost exist; `ActionSystem` does not execute it)
 5. **Factions through stage 3 (obstruction).** Stop here for the first playable build. — *built, for Tomas's, with the king's two orders against it, and stage 4*
 6. Stages 4–6, conspiracies, assassination, succession. — *not yet built*

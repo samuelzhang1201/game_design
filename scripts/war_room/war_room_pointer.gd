@@ -311,10 +311,8 @@ func _order_ink(groups: Array[WarOrderArrows.Arrow], mm: float) -> WarPlanInk:
 func _pennant_waypoints(code: String, pen: Dictionary) -> Array:
 	var state := _view.state()
 	if String(pen.get("status", "")) == "riding":
-		var c := CourierSystem.pending_for(state, code)
-		if not c.is_empty():
-			return CourierSystem.waypoints_px(_repo, CourierSystem.march_order(c))
-		return []
+		var riding := CourierSystem.riding_march(state, code)
+		return riding.waypoints_px(_repo) if riding != null else []
 	return Array(ArmyRoute.waypoints_of(_repo, state, code))
 
 

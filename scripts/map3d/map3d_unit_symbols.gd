@@ -22,8 +22,8 @@ const MAX_CARDS := 4
 @export var font_px := 0
 
 
-func arm_of(repo: DataRepository, reg: Dictionary) -> String:
-	var arm := "fleet" if String(reg.get("is_naval", "0")) == "1" else String(reg.get("organization_arm", MapRegiments.regiment_arm(repo, reg)))
+func arm_of(repo: DataRepository, reg: Unit) -> String:
+	var arm := "fleet" if reg.is_naval else (reg.organization_arm if reg.organization_arm != "" else MapRegiments.regiment_arm(repo, reg))
 	return arm if glyphs.has(arm) else "unknown"
 
 
@@ -33,18 +33,30 @@ func hue_of(repo: DataRepository, realm: String) -> Color:
 
 
 ## What a unit's symbol is grouped, drawn and picked by, its frame in `hue`; never its men.
-func point_of(repo: DataRepository, reg: Dictionary, pos: Vector2, hue: Color) -> Dictionary:
-	var realm := String(reg.get("kingdom_code", ""))
-	var frame := "own" if realm == repo.resolve_realm("player_realm") else "hostile"
-	return {"code": String(reg.get("regiment_code", "")), "pos": pos, "arm": arm_of(repo, reg), "frame": frame,
-		"side": frame + ":" + realm, "royal": String(reg.get("is_royal", "0")) == "1",
-		"naval": String(reg.get("is_naval", "0")) == "1",
-		"ink": hue}
+func point_of(repo: DataRepository, reg: Unit, pos: Vector2, hue: Color) -> Map3DSymbolPoint:
+	var realm := reg.kingdom_code
+	var out := Map3DSymbolPoint.new()
+	out.code = reg.regiment_code
+	out.pos = pos
+	out.arm = arm_of(repo, reg)
+	out.frame = "own" if realm == repo.resolve_realm("player_realm") else "hostile"
+	out.side = out.frame + ":" + realm
+	out.royal = reg.is_royal
+	out.naval = reg.is_naval
+	out.ink = hue
+	return out
 
 
 ## A last-known unit: no arm, and no realm's hue, for neither is known to stand there now.
-func ghost_of(code: String, pos: Vector2) -> Dictionary:
-	return {"code": code, "pos": pos, "arm": "unknown", "frame": "ghost", "side": "ghost", "royal": false, "naval": false, "ink": ink}
+func ghost_of(code: String, pos: Vector2) -> Map3DSymbolPoint:
+	var out := Map3DSymbolPoint.new()
+	out.code = code
+	out.pos = pos
+	out.arm = "unknown"
+	out.frame = "ghost"
+	out.side = "ghost"
+	out.ink = ink
+	return out
 
 
 ## The ground one stack keeps to itself, design px: its cards and the gap round them.
@@ -57,44 +69,46 @@ func cell(repo: DataRepository) -> Vector2:
 ## hostile, then last known, each later one takes the nearest clear place within
 ## map3d_unit_stack_nudge_px, on land where `on_land` finds any. All of them step
 ## off `taken`, the boxes of what the player asked to read there (MANORS' badges).
-func layout(repo: DataRepository, stacks: Array, on_land := Callable(), taken: Array = []) -> Array:
+func layout(repo: DataRepository, stacks: Array[Map3DSymbolStack], on_land := Callable(),
+		taken: Array = []) -> Array[Map3DSymbolMarker]:
 	var rank := {"own": 0, "hostile": 1, "ghost": 2}
 	var order := stacks.duplicate()
-	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var x: Dictionary = a["lead"]
-		var y: Dictionary = b["lead"]
-		return rank[x["frame"]] < rank[y["frame"]] if x["frame"] != y["frame"] else String(x["code"]) < String(y["code"]))
+	order.sort_custom(func(a: Map3DSymbolStack, b: Map3DSymbolStack) -> bool:
+		var x := a.lead
+		var y := b.lead
+		return rank[x.frame] < rank[y.frame] if x.frame != y.frame else x.code < y.code)
 	var size := cell(repo)
-	var boxes := order.map(func(s: Dictionary) -> Rect2: return Rect2((s["lead"]["pos"] as Vector2) - size * 0.5, size))
-	var afloat := order.map(func(s: Dictionary) -> bool: return s["lead"]["naval"])
-	var never := order.map(func(_s: Dictionary) -> bool: return false)
+	var boxes := order.map(func(s: Map3DSymbolStack) -> Rect2: return Rect2(s.lead.pos - size * 0.5, size))
+	var afloat := order.map(func(s: Map3DSymbolStack) -> bool: return s.lead.naval)
+	var never := order.map(func(_s: Map3DSymbolStack) -> bool: return false)
 	var offsets := Map3DDeclutter.place(boxes, never, taken, repo.bal("map3d_declutter_step_px"),
 		repo.bal("map3d_unit_stack_nudge_px"), on_land, afloat)
-	var out: Array = []
+	var out: Array[Map3DSymbolMarker] = []
 	for i: int in order.size():
-		out.append(marker(order[i]["members"], order[i]["lead"]["pos"], offsets[i]))
+		var stack: Map3DSymbolStack = order[i]
+		out.append(marker(stack, stack.lead.pos, offsets[i]))
 	return out
 
 
-## The symbol of `members` (point_of, ghost_of), `offset` from their place `at`.
-func marker(members: Array, at: Vector2, offset := Vector2.ZERO) -> Map3DSymbolMarker:
-	var top := Map3DUnitStacks.top(members)
-	var cards := mini(members.size(), MAX_CARDS)
+## The symbol of `stack`, `offset` from its place `at`.
+func marker(stack: Map3DSymbolStack, at: Vector2, offset := Vector2.ZERO) -> Map3DSymbolMarker:
+	var top := Map3DUnitStacks.top(stack.members)
+	var cards := mini(stack.members.size(), MAX_CARDS)
 	var symbol_rect := Rect2(at + offset - marker_size * 0.5, marker_size)
 	var rect := symbol_rect.merge(Rect2(symbol_rect.position + card_step * (cards - 1), marker_size))
-	if top["royal"]:
+	if top.royal:
 		for path: PackedVector2Array in (glyphs.get("royal", {}) as Dictionary).get("lines", []):
 			for point: Vector2 in _points(path, symbol_rect): rect = rect.expand(point)
 	var out := Map3DSymbolMarker.new()
-	out.code = String(top["code"])
-	out.codes.assign(members.map(func(m: Dictionary) -> String: return String(m["code"])))
+	out.code = top.code
+	out.codes = stack.codes()
 	out.cards = cards
 	out.pos = rect.get_center()
 	out.anchor = at
-	out.arm = String(top["arm"])
-	out.frame = String(top["frame"])
-	out.royal = bool(top["royal"])
-	out.ink = top["ink"]
+	out.arm = top.arm
+	out.frame = top.frame
+	out.royal = top.royal
+	out.ink = top.ink
 	out.symbol_rect = symbol_rect
 	out.rect = rect
 	return out

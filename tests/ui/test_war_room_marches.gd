@@ -130,7 +130,7 @@ func test_a_march_drawn_for_two_pencils_two_drafts_with_their_supply_town() -> v
 	for c: String in codes:
 		var d := WarDrafts.of(session.kernel.state, c)
 		assert_true(d.is_march(), c)
-		if String(SupplyLines.line(session.kernel.state, c).get("town", "")) != town:
+		if SupplyLines.town_of(session.kernel.state, c) != town:
 			assert_eq(d.supply_town, town, "the supply town rides on " + c)
 	assert_true(view.aim.supply_road.is_empty(), "the road is put away with the confirm")
 
@@ -208,7 +208,7 @@ func test_a_click_on_a_riding_pennant_offers_edit_and_a_pencilled_cancel() -> vo
 	var p := _land_piece(screen)
 	var code := String(p["code"])
 	var to := _land_near(screen, p["drawn"])
-	assert_true(bool(session.run(&"try_execute", [ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": to.x, "y": to.y})])["ok"]),
+	assert_true((session.run(&"try_execute", [ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": to.x, "y": to.y})]) as OrderOutcome).ok,
 		"a march sent from the 3D map")
 	await wait_process_frames(2)
 	var hit: Dictionary = (view.get_node("%Pennants") as WarPennants).screen_hits(

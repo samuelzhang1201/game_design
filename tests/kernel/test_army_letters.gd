@@ -13,7 +13,7 @@ func before_each() -> void:
 	repo = SuiteData.repo()
 	s = SuiteData.campaign(repo, 42)
 	s.missives.clear()
-	codes = s.regiments.keys().filter(func(c: String) -> bool: return String(Units.row(repo, c, s).get("is_naval", "0")) != "1")
+	codes = s.regiments.keys().filter(func(c: String) -> bool: return not Units.is_naval(repo, c, s))
 	codes = codes.filter(func(c: String) -> bool: return HouseLevies.is_kings(repo, s, c))
 	codes.sort()
 	towns = TownStores.realm_towns(repo, s)
@@ -25,11 +25,11 @@ func _event(type: String, regiment := 0, town := 0) -> Dictionary:
 
 
 func _titles() -> Array:
-	return s.missives.map(func(m: Dictionary) -> String: return Words.text(repo, s, m["title"]))
+	return s.missives.map(func(m: Missive) -> String: return Words.text(repo, s, m.title))
 
 
 func _label(regiment: int) -> String:
-	return String(Units.row(repo, codes[regiment], s)["label"])
+	return Units.label_of(repo, codes[regiment], s)
 
 
 func _town(i: int) -> String:
@@ -49,15 +49,15 @@ func _wait(days: int) -> void:
 
 func test_a_week_of_news_is_one_letter_that_grows() -> void:
 	ArmyLetters.file(repo, s, [_event("town_low", 0, 0)])
-	var id := int(s.missives[0]["id"])
+	var id := int(s.missives[0].id)
 	MissiveLog.mark_read(s, id)
 	_wait(int(repo.bal("army_letter_days")) - 1)
 	ArmyLetters.file(repo, s, [_event("low", 1, 0)])
 	assert_eq(_titles(), ["Supplies: %s and %s" % [_town(0), _label(1)]])
 	var letter := MissiveLog.find(s, id)
-	assert_eq((letter["facts"] as Array).size(), 2)
-	assert_false(bool(letter["read"]), "what was added has not been read")
-	assert_string_starts_with(Words.text(repo, s, letter["facts"][1]["label"]),
+	assert_eq(letter.facts.size(), 2)
+	assert_false(letter.opened, "what was added has not been read")
+	assert_string_starts_with(Words.text(repo, s, letter.facts[1].label),
 		Words.text(repo, s, Calendar.date_of_day(s.absolute_day())))
 	_wait(1)
 	ArmyLetters.file(repo, s, [_event("low", 2, 0)])
@@ -80,9 +80,9 @@ func test_deserters_and_plunder_gather_apart_from_supplies() -> void:
 	ArmyLetters.file(repo, s, [_event("deserting", 3), _event("stripped_bare", 2)])
 	assert_eq(_titles(), ["Desertion: %s and %s" % [_label(1), _label(3)],
 		"Plunder: %s and %s" % [_label(2), _province()], "Supplies: %s" % _label(0)])
-	assert_eq(s.missives.map(func(m: Dictionary) -> int: return m["facts"].size()), [2, 2, 1])
-	assert_eq(String(s.missives[0]["column"]), "credible", "the Marshal's word, not a count")
-	assert_eq(MissiveLog.actions_of(repo, s, s.missives[0]), [], "a supply order is no answer to deserters")
+	assert_eq(s.missives.map(func(m: Missive) -> int: return m.facts.size()), [2, 2, 1])
+	assert_eq(s.missives[0].column, "credible", "the Marshal's word, not a count")
+	assert_eq(MissiveLog.orders_of(repo, s, s.missives[0]), [], "a supply order is no answer to deserters")
 
 
 func test_mass_desertion_and_havoc_write_at_once() -> void:
@@ -90,19 +90,19 @@ func test_mass_desertion_and_havoc_write_at_once() -> void:
 	_wait(1)
 	ArmyLetters.file(repo, s, [_event("deserting_big", 0)])
 	assert_eq(_titles(), ["Havoc: %s" % _province(), "Desertion: %s" % _label(0), "Mass desertion: %s" % _label(0)])
-	var target := MissiveLog.subject_of(s.missives[0])
+	var target := s.missives[0].subject
 	assert_eq([target.kind, target.code], [MapTarget.Kind.PROVINCE, repo.provinces.keys()[0]])
 
 
 ## The same trouble of the same regiment again: its letter grows, and the next one waits for the week.
 func test_no_title_stands_twice_in_a_week() -> void:
 	ArmyLetters.file(repo, s, [_event("empty", 0), _event("forage_havoc")])
-	MissiveLog.mark_read(s, int(s.missives[0]["id"]))
+	MissiveLog.mark_read(s, s.missives[0].id)
 	_wait(int(repo.bal("army_letter_days")) - 1)
 	ArmyLetters.file(repo, s, [_event("empty", 0), _event("forage_havoc")])
 	assert_eq(_titles(), ["Out of supplies: %s" % _label(0), "Havoc: %s" % _province()])
-	assert_eq((s.missives[0]["facts"] as Array).size(), 2)
-	assert_false(bool(s.missives[0]["read"]), "what was added has not been read")
+	assert_eq(s.missives[0].facts.size(), 2)
+	assert_false(s.missives[0].opened, "what was added has not been read")
 	ArmyLetters.file(repo, s, [_event("empty", 1)])
 	assert_eq(s.missives.size(), 3, "another regiment's hunger is a letter of its own")
 	_wait(1)
@@ -113,8 +113,8 @@ func test_no_title_stands_twice_in_a_week() -> void:
 ## What a title keeps is codes, so that a saved letter follows the language and the data.
 func test_a_title_keeps_no_finished_name() -> void:
 	ArmyLetters.file(repo, s, [_event("deserting", 0), _event("town_low", 0, 1)])
-	assert_eq(s.missives[0]["title"]["params"]["who"], Msg.make("words.regiment", {"regiment": codes[0]}))
-	assert_eq(s.missives[1]["title"]["params"]["who"], Msg.make("words.town", {"town": towns[1]}))
+	assert_eq(s.missives[0].title["params"]["who"], Msg.make("words.regiment", {"regiment": codes[0]}))
+	assert_eq(s.missives[1].title["params"]["who"], Msg.make("words.town", {"town": towns[1]}))
 
 
 func test_a_long_title_counts_the_rest() -> void:
@@ -135,7 +135,7 @@ func test_an_empty_town_is_told_of_once_a_season() -> void:
 
 func test_a_letter_about_a_town_leads_to_the_town() -> void:
 	ArmyLetters.file(repo, s, [_event("low", 0, 1), _event("town_low", 1, 2)])
-	var target := MissiveLog.subject_of(s.missives[0])
+	var target := s.missives[0].subject
 	assert_eq(target.kind, MapTarget.Kind.BURG)
 	assert_eq(target.code, towns[2])
 
@@ -146,23 +146,23 @@ func test_a_hungry_regiment_in_the_field_is_offered_a_town_that_feeds_it() -> vo
 	var at := ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
 	ArmyLetters.file(repo, s, [_event("empty")])
 	if SupplyLines.home_town(repo, s, code) != "":
-		assert_eq(MissiveLog.actions_of(repo, s, s.missives[0]), [], "its town feeds it")
+		assert_eq(MissiveLog.orders_of(repo, s, s.missives[0]), [], "its town feeds it")
 	for d: Vector2 in [Vector2(40, 0), Vector2(-40, 0), Vector2(0, 40), Vector2(0, -40)]:
 		if MapEconomy.is_dry(repo, at + d):
 			ArmyRoute.set_march(repo, s, code, at + d)
 			var m := ArmyRoute.pack_to_metres(repo, at + d)
-			for k: String in ["x_m", "dest_x_m"]: s.regiments[code][k] = m.x
-			for k: String in ["y_m", "dest_y_m"]: s.regiments[code][k] = m.y
+			for k: String in ["x_m", "dest_x_m"]: Regiment.edit_of(s, code).set(k, m.x)
+			for k: String in ["y_m", "dest_y_m"]: Regiment.edit_of(s, code).set(k, m.y)
 			break
 	assert_eq(SupplyLines.home_town(repo, s, code), "")
-	var offered := MissiveLog.actions_of(repo, s, s.missives[0])
+	var offered := MissiveLog.orders_of(repo, s, s.missives[0])
 	assert_eq(offered.size(), 1)
 	assert_true(offered[0].allowed(), Words.text(repo, s, offered[0].error))
 	assert_string_starts_with(Words.text(repo, s, offered[0].label), "Supply %s from " % _label(0))
 	var params := offered[0].request.params
 	ActionSystem.new(repo).execute(offered[0].request, s)
-	assert_eq(MissiveLog.actions_of(repo, s, s.missives[0]), [], "the order is on its way")
+	assert_eq(MissiveLog.orders_of(repo, s, s.missives[0]), [], "the order is on its way")
 	s.supply_lines[code] = SupplyLines.new_record(params["town"], 1000, 0)
-	s.supply_lines[code]["state"] = SupplyLines.FLOWING
-	offered = MissiveLog.actions_of(repo, s, s.missives[0])
+	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
+	offered = MissiveLog.orders_of(repo, s, s.missives[0])
 	assert_eq(int(offered[0].request.params["rate"]), 1200, "more from the town that feeds it")

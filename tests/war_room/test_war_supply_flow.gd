@@ -16,7 +16,7 @@ func before_each() -> void:
 func _land_codes() -> Array:
 	var out: Array = []
 	for c in state.regiments.keys():
-		if String(Units.row(repo, String(c)).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, String(c)):
 			out.append(String(c))
 	out.sort()
 	return out
@@ -25,7 +25,7 @@ func _land_codes() -> Array:
 func _supply_all(st: String) -> void:
 	for c: String in _land_codes():
 		state.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(repo, state)[0], 1000, 1)
-		state.supply_lines[c]["state"] = st
+		SupplyLine.edit_of(state, c).state = st
 
 
 func _everywhere() -> Rect2:
@@ -34,7 +34,7 @@ func _everywhere() -> Rect2:
 
 func test_only_our_flowing_lines_are_drawn() -> void:
 	var ours: Array = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")).map(
-		func(r: Dictionary) -> String: return String(r["regiment_code"]))
+		func(r: Unit) -> String: return r.regiment_code)
 	for st: String in [SupplyLines.ORDERED, SupplyLines.RIDING, SupplyLines.CUT, SupplyLines.FRONT, SupplyLines.FLOWING]:
 		_supply_all(st)
 		var routes := WarSupplyFlow.routes(repo, state, _everywhere())
@@ -54,7 +54,7 @@ func test_a_line_runs_from_its_town_and_ends_where_the_piece_stands_now() -> voi
 	var routes := WarSupplyFlow.routes(repo, state, _everywhere())
 	var r: Dictionary = routes[0]
 	var route: PackedVector2Array = r["route"]
-	var town := String(SupplyLines.line(state, String(r["code"]))["town"])
+	var town := String(SupplyLines.line(state, String(r["code"])).town)
 	assert_almost_eq(route[0].distance_to(Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"]))), 0.0, 0.01,
 		"it starts at its town")
 	var pushed := route[route.size() - 1] + Vector2(3, 4)   # the piece pushed a step on

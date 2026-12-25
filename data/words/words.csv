@@ -1,6 +1,8 @@
 table,field,key,columns,prefix,ops
 templates,templates,key|trait|#,text,council.template,
 council_seats,seats,seat_code,label,council.seat,
+founding_council,founding,id,display_name,data.councillor,
+roles,roles,id,display_name,data.role,
 character_traits,traits,trait_code,label|notes,council.trait,
 laws,laws,law_code,label,data.law,cost_ops
 law_effects,law_effects,law_code|value|channel|#,reason,data.law_effect,
@@ -10,6 +12,7 @@ ledger_governance,ledger_governance,flow_type,label,data.flow,
 event_choices,event_choices,event_id|choice_id,label,data.event_choice,effects
 chapter_event_choices,chapter_event_choices,event_id|choice_id,label,data.chapter_choice,effects
 chapter_arcs,chapter_arcs,arc_id|order,reason,data.chapter_arc,
+chapter_cards,chapter_cards,card_id|variant,title|line,data.chapter_card,
 battle_event_choices,battle_event_choices,event_id|choice_id,label|effects_text|reason,data.battle_choice,
 ledger_actions,ledger_actions,target|action_code|#,label|hint,data.ledger_action,
 ledger_object_types,ledger_types,type_id,label|short_name|label_one,data.ledger_type,

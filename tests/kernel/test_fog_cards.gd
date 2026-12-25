@@ -34,8 +34,8 @@ func _foreign_regiment() -> String:
 	var codes := army.keys()
 	codes.sort()
 	for code: String in codes:
-		var r: Dictionary = army[code]
-		if String(r["kingdom_code"]) != realm and int(MapRegiments.regiment_size(repo, r)) >= 100:
+		var r: Unit = army[code]
+		if r.kingdom_code != realm and int(MapRegiments.regiment_size(repo, r)) >= 100:
 			return code
 	return ""
 
@@ -89,7 +89,7 @@ func test_a_foreign_burg_card_is_fogged() -> void:
 func test_a_foreign_regiments_army_card_carries_no_exact_headcount() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _foreign_regiment()
-	var r: Dictionary = Units.row(repo, code, s)
+	var r: Unit = Units.row(repo, code, s)
 	var total := int(MapRegiments.regiment_size(repo, r))
 	var card: Dictionary = Words.worded(repo, s, MapRegiments.army_card(repo, code, s))
 	assert_false(_leaks(_texts(card), total), "headcount")
@@ -98,11 +98,11 @@ func test_a_foreign_regiments_army_card_carries_no_exact_headcount() -> void:
 func test_a_foes_army_card_shows_words_not_figures() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
-	var r: Dictionary = Units.row(repo, code, s)
+	var r: Unit = Units.row(repo, code, s)
 	var total := int(MapRegiments.regiment_size(repo, r))
 	assert_true(s.foes.has(code), "a spawned foe")
-	assert_false(People.move(repo, s, code, "fit", "dead", 123, "fog_dead").has("error"))
-	assert_false(People.move(repo, s, code, "fit", "wounded", 321, "fog_wounded").has("error"))
+	assert_true(People.move(repo, s, code, "fit", "dead", 123, "fog_dead").is_ok())
+	assert_true(People.move(repo, s, code, "fit", "wounded", 321, "fog_wounded").is_ok())
 	var card: Dictionary = Words.worded(repo, s, MapRegiments.army_card(repo, code, s))
 	var army := ""
 	for st: Dictionary in card["stats"]:
@@ -210,15 +210,12 @@ func test_a_spy_sent_to_a_town_answers_its_card() -> void:
 		if reports.is_empty():
 			return
 		var m := MissiveLog.find(s, int(reports[0]["missive"]))
-		var town_people: Dictionary = {}
-		for f: Dictionary in m["facts"]:
-			if String(f["key"]) == "town_people":
-				town_people = f
-		assert_false(town_people.is_empty(), "a report from a town's cell carries the town's people")
+		var town_people := m.fact("town_people")
+		assert_not_null(town_people, "a report from a town's cell carries the town's people")
 		var card: Dictionary = Words.worded(repo, s, MapCards.burg_card(repo, s, code))
 		var row: Dictionary = (card["intel"] as Array).filter(
 			func(r: Dictionary) -> bool: return String(r["label"]) == "People")[0]
-		assert_eq(Words.text(repo, s, row["text"]), Words.text(repo, s, Intel.text_of(town_people)), "the card reads the town's own estimate")
+		assert_eq(Words.text(repo, s, row["text"]), Words.text(repo, s, town_people.told()), "the card reads the town's own estimate")
 		assert_string_contains(String(row["tag"]), "spy")
 		assert_false(_leaks(_texts(card), int(float(b.get("population", 0)))), "still no true figure")
 		return
@@ -300,13 +297,12 @@ func test_the_cards_output_is_the_chief_good_the_spy_reports() -> void:
 	var at := MapTerrain.cell_center(repo, repo.cells[cell])
 	var m := SpySystem.report(repo, s, at, 1000, 0)
 	MissiveLog.add(repo, s, m)
-	var said: Dictionary = (m["facts"] as Array).filter(
-		func(f: Dictionary) -> bool: return String(f["key"]) == "output")[0]
-	assert_eq(Words.text(repo, s, said["label"]), label, "the report names the same good")
-	assert_true(int(said["lo"]) <= int(chief["units"]) and int(chief["units"]) <= int(said["hi"]),
+	var said := m.fact("output") as Missive.Span
+	assert_eq(Words.text(repo, s, said.label), label, "the report names the same good")
+	assert_true(said.lo <= int(chief["units"]) and int(chief["units"]) <= said.hi,
 		"the estimate brackets the chief good's units")
 	rows = (MapCards.manor_card(repo, s, cell)["intel"] as Array).filter(
 		func(r: Dictionary) -> bool: return Words.text(repo, s, r["label"]) == label)
 	assert_eq(rows.size(), 1)
 	if not rows.is_empty():
-		assert_eq(Words.text(repo, s, rows[0]["text"]), Words.text(repo, s, Intel.text_of(said)), "the card shows the report's estimate")
+		assert_eq(Words.text(repo, s, rows[0]["text"]), Words.text(repo, s, said.told()), "the card shows the report's estimate")

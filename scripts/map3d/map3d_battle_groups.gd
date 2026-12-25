@@ -3,78 +3,99 @@ extends RefCounted
 ## A battle's units as the map draws them: each a compact block of figures (Map3DBlock) in the cell
 ## the kernel holds for it, admitted through the ordinary player-map sight.
 
-## How a unit's figures stand today: `{mode, rows, facing_deg, lay_deg, closed, tactic, key}`. `mode` is
-## "groups" for a unit in a battle, "fallback" for any other and for one that left its battle's lines
-## (`_left`); a row is one figure, `{slot, count, role, x_m, y_m}`, the last two its unit's point.
-## `facing_deg` is the way the figures look, `lay_deg` the way the block's front lies: a unit that
-## turns to leave keeps its files and ranks and turns about in them.
-## `closed`: the lines have met (a storm forms none), so its front stands at a weapon's length.
-## `battle` is the battle's id, -1 outside one. `tactic`: the one it is drawn in (tactic_of).
-static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dictionary:
+## How a unit's figures stand in its battle today, before they have their models.
+class Sample:
+	var battle := -1  ## the battle's id
+	var groups: Array[Map3DPiece.Group] = []  ## a figure each, at its unit's point; `figure` is still null
+	var facing_deg := 0  ## the way the figures look
+	## The way the block's front lies: a unit that turns to leave keeps its files and ranks and turns
+	## about in them.
+	var lay_deg := 0
+	var closed := true  ## the lines have met (a storm forms none), so its front stands at a weapon's length
+	var tactic := ""  ## the one it is drawn in (tactic_of)
+
+	func men() -> int:
+		return groups.reduce(func(sum: int, group: Map3DPiece.Group) -> int: return sum + group.count, 0)
+
+	## What its block is built anew for when it changes (Map3DPiece.InBattle.sample_key).
+	func key() -> Array:
+		var out: Array = [facing_deg, lay_deg, closed, tactic]
+		for group in groups:
+			out.append([group.slot, group.count, group.role, group.x_m, group.y_m])
+		return out
+
+
+## `code`'s figures today; null for a unit in no battle the crown sees, and for one that left its
+## battle's lines (`_left`): those are drawn as any other piece.
+static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Sample:
 	var state := game.state()
 	if state == null or code.begins_with(Sighting.GHOST_CODE):
-		return _result("fallback")
+		return null
 	var battle := BattleSystem.battle_of(state, code)
-	if battle.is_empty() or _left(ctx, game, battle, code) or not game.regiments().any(
-			func(reg: Dictionary) -> bool: return String(reg["regiment_code"]) == code):
-		return _result("fallback")
-	var facing := BattleDeployment.facing(ctx.repo, state, battle, code)
-	var lay := facing
-	if battle.has("deployment_axis_deg"):
+	if battle == null or _left(ctx, game, battle, code) or not game.regiments().any(
+			func(reg: Unit) -> bool: return reg.regiment_code == code):
+		return null
+	var out := Sample.new()
+	out.battle = battle.id
+	out.facing_deg = BattleDeployment.facing(ctx.repo, state, battle, code)
+	out.lay_deg = out.facing_deg
+	if battle.ground.deployment_axis_deg >= 0:
 		var axis := BattleDeployment.axis_of(battle)
-		lay = WarFront.facing_deg(-axis if code in battle["att"] else axis)
-	var tactic := tactic_of(game, battle, code)
-	return _result("groups", _block(ctx.repo, state, battle, code, tactic), facing, lay,
-		battle.has("joined_day") or not BattleDeployment.standoff_on(ctx.repo, battle), int(battle.get("id", -1)), tactic)
+		out.lay_deg = WarFront.facing_deg(-axis if code in battle.att.units else axis)
+	out.tactic = tactic_of(game, battle, code)
+	out.groups = _block(ctx.repo, state, battle, code, out.tactic)
+	out.closed = battle.ground.joined_day >= 0 or not BattleDeployment.standoff_on(ctx.repo, battle)
+	return out
 
 
 ## The tactic `code` is drawn in: one the player is weighing for it (`Map3DGameView.weighed`), else its
 ## own. A foe's shows only once the lines have closed: until then he stands in the plain block.
-static func tactic_of(game: Map3DGameView, battle: Dictionary, code: String) -> String:
-	if game.fogged(code) and not battle.has("joined_day"):
+static func tactic_of(game: Map3DGameView, battle: Battle, code: String) -> String:
+	if game.fogged(code) and not battle.ground.joined_day >= 0:
 		return ""
 	return String(game.weighed.get(code, BattleTacticUse.of(battle, code)))
 
 
 ## Whether `code` is on its way out of `battle`, which lists it still: it has given up its cell and
 ## nobody strikes it today. It is drawn as any unit on its road, or in the town it has reached.
-static func _left(ctx: Map3DContext, game: Map3DGameView, battle: Dictionary, code: String) -> bool:
+static func _left(ctx: Map3DContext, game: Map3DGameView, battle: Battle, code: String) -> bool:
 	return BattleLines.cell_of(battle, code).is_empty() and BattleEngagement.leaving(game.state(), battle, code) \
-		and not fights(ctx, game, battle).any(func(fight: Dictionary) -> bool:
-			return BattleSystem.SIDES.any(func(side: String) -> bool: return code in BattlePairs.fighters(fight, side)))
+		and not fights(ctx, game, battle).any(func(fight: LinePair) -> bool:
+			return BattleSystem.SIDES.any(func(side: String) -> bool: return code in fight.fighters(side)))
 
 
 ## The fights of `battle` today (BattleEngagement.pairs), worked out once a revision.
-static func fights(ctx: Map3DContext, game: Map3DGameView, battle: Dictionary) -> Array[Dictionary]:
-	return game.per_revision(StringName("battle_fights|%d" % int(battle.get("id", 0))),  # a hand-built battle may carry none
-		func() -> Array[Dictionary]: return BattleEngagement.pairs(ctx.repo, game.state(), battle))
-
-
-static func _result(mode: String, rows: Array = [], facing := 0, lay := 0, closed := false, battle := -1, tactic := "") -> Dictionary:
-	return {"mode": mode, "rows": rows, "facing_deg": facing, "lay_deg": lay, "closed": closed, "battle": battle, "tactic": tactic,
-		"key": [mode, rows.duplicate(true), facing, lay, closed, tactic]}
+static func fights(ctx: Map3DContext, game: Map3DGameView, battle: Battle) -> Array[LinePair]:
+	return game.per_revision(StringName("battle_fights|%d" % battle.id),  # a hand-built battle may carry none
+		func() -> Array[LinePair]: return BattleEngagement.pairs(ctx.repo, game.state(), battle))
 
 
 ## The figures of `code`: a full block for the men it brought to the battle, thinned from the back
 ## as it loses them (Map3DBlock.figures), its men shared out among them; both as the crown knows
 ## them (KnownStrength), so the block tells no more than the unit's bar.
-static func _block(repo: DataRepository, state: GameState, battle: Dictionary, code: String, tactic: String) -> Array:
+static func _block(repo: DataRepository, state: GameState, battle: Battle, code: String, tactic: String) -> Array[Map3DPiece.Group]:
 	var known := KnownStrength.of(repo, state, battle, code)
 	var men := known.men
 	var figures := Map3DBlock.figures(repo, men, known.brought)
 	var at := Units.at_m(repo, state, code)
-	var rows: Array = []
+	var groups: Array[Map3DPiece.Group] = []
 	for slot in figures:
 		@warning_ignore("integer_division")
 		var count := men * (slot + 1) / figures - men * slot / figures
-		rows.append({"slot": slot, "count": count, "role": "front" if Map3DBlock.place_of(repo, tactic, slot).rank == 0 else "reserve",
-			"x_m": at.x, "y_m": at.y})
-	return rows
+		var group := Map3DPiece.Group.new()
+		group.slot = slot
+		group.count = count
+		group.place = Map3DBlock.place_of(repo, tactic, slot)
+		group.role = "front" if group.place.rank == 0 else "reserve"
+		group.x_m = at.x
+		group.y_m = at.y
+		groups.append(group)
+	return groups
 
 
 ## `starts` (starts_of the piece it replaces): where each group's figure walks in from; one alone
 ## breaks up into the block (_broken_up).
-static func build(repo: DataRepository, reg: Dictionary, sampled: Dictionary,
+static func build(repo: DataRepository, reg: Unit, sampled: Sample,
 		starts: Array[Map3DPiece.Stand] = []) -> Map3DPiece:
 	var b := Map3DPieceBuild.new()
 	b.node = Node3D.new()
@@ -82,7 +103,7 @@ static func build(repo: DataRepository, reg: Dictionary, sampled: Dictionary,
 	b.footprint = MapRegiments.army_piece(repo, reg)
 	b.node.top_level = true
 	var piece := Map3DPiece.new(b)
-	piece.battle = Map3DPiece.Battle.new()
+	piece.battle = Map3DPiece.InBattle.new()
 	sync(repo, reg, piece, sampled)
 	if not starts.is_empty():
 		piece.battle.starts = starts   # paired to the groups at their first placing (Map3DBattleWalk.lanes)
@@ -197,9 +218,9 @@ static func _broken_up(piece: Map3DPiece.Stand, targets: PackedVector2Array, abr
 static func set_off_together(state: GameState, pieces: Dictionary) -> void:
 	if state == null:
 		return
-	for battle: Dictionary in state.battles:
+	for battle: Battle in state.battles:
 		var blocks: Array[Map3DPiece] = []
-		for code: String in battle["att"] + battle["def"]:
+		for code: String in battle.att.units + battle.def.units:
 			var piece: Map3DPiece = pieces.get(code)
 			if piece != null and piece.in_battle() and piece.battle.forming:
 				piece.battle.forming = false
@@ -241,7 +262,7 @@ static func _turning_s(piece: Map3DPiece) -> float:
 
 ## Nobody of a block on the march waits for the man who fell ahead of him: the men stepping up set
 ## off from where they are and stand in their places when the block stands.
-static func _take_along(battle: Map3DPiece.Battle) -> void:
+static func _take_along(battle: Map3DPiece.InBattle) -> void:
 	for group in battle.groups:
 		var fig := group.figure.figure
 		if fig.step_up:
@@ -252,7 +273,7 @@ static func _take_along(battle: Map3DPiece.Battle) -> void:
 ## Slots retain their model and animation player across removal/refresh. With `duels`
 ## (Map3DDuelDriver; none after a state swap) a LOSS is shown: the front man of a lost figure's
 ## file falls and the men behind him step up (Map3DFall.step_up).
-static func sync(repo: DataRepository, reg: Dictionary, piece: Map3DPiece, sampled: Dictionary, duels: Map3DDuelDriver = null) -> void:
+static func sync(repo: DataRepository, reg: Unit, piece: Map3DPiece, sampled: Sample, duels: Map3DDuelDriver = null) -> void:
 	var battle := piece.battle
 	var previous: Dictionary = {}  # slot -> its figure
 	for group: Map3DPiece.Group in battle.groups:
@@ -260,29 +281,22 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Map3DPiece, sampl
 	if duels != null and Map3DFall.is_loss(piece, sampled):
 		var files := PackedInt32Array(range(Map3DBlock.full(repo)).map(
 			func(slot: int) -> int: return Map3DBlock.place_of(repo, battle.tactic, slot).file))
-		duels.lose(Map3DFall.step_up(previous, sampled["rows"].size(), files),
+		duels.lose(Map3DFall.step_up(previous, sampled.groups.size(), files),
 			repo.army_art.get(piece.build.model, {}), Map3DDuelTune.of(repo), battle.id)
 	var groups: Array[Map3DPiece.Group] = []
 	var anims: Array = []
-	for row: Dictionary in sampled["rows"]:
-		var child: Map3DPiece = previous.get(row["slot"])
+	for group in sampled.groups:
+		var child: Map3DPiece = previous.get(group.slot)
 		if child == null:
 			child = figure_of(repo, reg)
 			if child == null:
 				continue
-			child.build.node.name = "Group%d" % int(row["slot"])
+			child.build.node.name = "Group%d" % group.slot
 			piece.build.node.add_child(child.build.node)
 			child.build.node.top_level = true
 			if not piece.clip.action.is_empty():
-				Map3DAnimator.act(child.build.anims, piece.clip.action, 0.0, String(reg["regiment_code"]) + ":" + str(row["slot"]))
-		previous.erase(row["slot"])
-		var group := Map3DPiece.Group.new()
-		group.slot = int(row["slot"])
-		group.place = Map3DBlock.place_of(repo, String(sampled.get("tactic", "")), group.slot)
-		group.count = int(row["count"])
-		group.role = String(row["role"])
-		group.x_m = int(row["x_m"])
-		group.y_m = int(row["y_m"])
+				Map3DAnimator.act(child.build.anims, piece.clip.action, 0.0, reg.regiment_code + ":" + str(group.slot))
+		previous.erase(group.slot)
 		group.figure = child
 		groups.append(group)
 		anims.append_array(child.build.anims)
@@ -297,14 +311,14 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Map3DPiece, sampl
 			if groups.is_empty():
 				ref_piece.build.node.free()
 	battle.groups = groups
-	battle.id = int(sampled.get("battle", -1))
+	battle.id = sampled.battle
 	piece.build.anims = anims
 	piece.build.figures = groups.size()
-	battle.facing_deg = int(sampled.get("facing_deg", 0))
-	battle.lay_deg = int(sampled.get("lay_deg", battle.facing_deg))
-	battle.closed = bool(sampled.get("closed", true))
-	battle.tactic = String(sampled.get("tactic", ""))
-	battle.sample_key = sampled["key"].duplicate(true) if sampled.has("key") else []
+	battle.facing_deg = sampled.facing_deg
+	battle.lay_deg = sampled.lay_deg
+	battle.closed = sampled.closed
+	battle.tactic = sampled.tactic
+	battle.sample_key = sampled.key()
 
 
 ## Hands `piece` its unit's place, world XZ, which its block is laid out round, each time the layer
@@ -357,7 +371,7 @@ static func halt(child: Map3DPiece) -> void:
 
 ## One group's figure, built alone and measured by its meshes' box (`model_bounds`): its
 ## `height_m` and `extent` are the box's, its model's own height kept as `reference_height_m`.
-static func figure_of(repo: DataRepository, reg: Dictionary) -> Map3DPiece:
+static func figure_of(repo: DataRepository, reg: Unit) -> Map3DPiece:
 	var child := Map3DFormation.of_regiment(repo, reg, 1, 1.0)
 	if child == null:
 		return null
@@ -422,8 +436,8 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, an
 			# seated as a marching piece is (Map3DUnitRig.seat): tilted with its own ground, never
 			# raised to the highest point under its footprint
 			var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, child.build.extent, yaw, k)
-			var y := float(sit["y"]) + child.build.height_m * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
-			node.global_transform = Transform3D(seat_basis(sit["normal"], yaw).scaled(Vector3.ONE * k), Vector3(xz.x, y, xz.y))
+			var y := sit.y + child.build.height_m * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
+			node.global_transform = Transform3D(seat_basis(sit.up, yaw).scaled(Vector3.ONE * k), Vector3(xz.x, y, xz.y))
 			Map3DUnitRig.planted(child, node.position, y - ctx.height_at(xz))
 			var round_it := Rect2(xz, Vector2.ZERO)
 			for i in 8:
@@ -503,8 +517,8 @@ static func __seat_moving(ctx: Map3DContext, child: Map3DPiece, k: float, slot: 
 	var ground := ctx.height_at(xz)
 	if stops or (Engine.get_process_frames() + slot) % maxi(int(repo.bal("map3d_seat_moving_frames")), 1) == 0:
 		var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, child.build.extent, fig.at.yaw, k)
-		fig.up = sit["normal"]
-		fig.rise = float(sit["y"]) - ground
+		fig.up = sit.up
+		fig.rise = sit.y - ground
 	var lift := fig.rise + child.build.height_m * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
 	node.global_transform = Transform3D(seat_basis(fig.up, fig.at.yaw).scaled(Vector3.ONE * k), Vector3(xz.x, ground + lift, xz.y))
 	Map3DUnitRig.planted(child, node.position, lift)
@@ -580,7 +594,7 @@ static func stand_xz(ctx: Map3DContext, piece: Map3DPiece, group: Map3DPiece.Gro
 
 
 ## Where `place` of a block of `shape` lies round `battle`'s unit, world XZ.
-static func spot_xz(battle: Map3DPiece.Battle, shape: Map3DBlock.Shape, place: Map3DBlock.Place) -> Vector2:
+static func spot_xz(battle: Map3DPiece.InBattle, shape: Map3DBlock.Shape, place: Map3DBlock.Place) -> Vector2:
 	var face := WarFront.facing_vector(battle.lay_deg)
 	var spot := Map3DBlock.spot(shape, place)
 	return battle.centre + Vector2(-face.y, face.x) * spot.x + face * spot.y

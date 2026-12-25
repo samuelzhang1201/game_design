@@ -17,7 +17,7 @@ static func route_row(session: Session, key: String, fee := 0) -> Dictionary:
 ## its COMMIT and Cancel march read the rows that promise none.
 static func row_key(session: Session, key: String, code: String) -> String:
 	var reg := Units.row(session.kernel.data, code, session.kernel.state)
-	if not reg.is_empty() and not CourierSystem.carries_orders(reg) \
+	if reg != null and not CourierSystem.carries_orders(reg) \
 			and key in ArmyOrderMenu.FLEET_ROWS:
 		return key + "_fleet"
 	return key
@@ -41,26 +41,26 @@ static func refusal(session: Session, drafting: bool, action_code: String, code:
 		var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state,
 			Units.row(session.kernel.data, code, session.kernel.state))
 		req.params["x"] = here.x
-		req.params["y"] = here.y + 1.0   # anywhere but here, so "already there" is not the answer
+		req.params["y"] = here.y   # where it stands: "already there" is no reason against a march
 	# a draft costs nothing until sealed: in the war room only the place can refuse it
 	var err := session.kernel.engine.actions.validate_place(req, session.kernel.state) if drafting \
 		else session.kernel.engine.actions.validate(req, session.kernel.state)
 	# The one refusal a MARCH cannot answer yet is about the ground it has not
 	# been aimed at; everything else is a real reason to grey the row out.
-	if action_code == "ARMY_MARCH" and Msg.key_of(err) in ["order.refused.march_into_sea", "order.refused.fleet_inland", "order.refused.off_map"]:
+	if action_code == "ARMY_MARCH" and Msg.key_of(err) in ["order.refused.march_into_sea", "order.refused.fleet_inland", "order.refused.off_map",
+			"order.refused.already_there"]:
 		return Msg.ok()
 	return err
 
 
 static func name_of(session: Session, code: String) -> String:
-	return String(Units.row(session.kernel.data, code, session.kernel.state).get("label", code))
+	return Units.label_of(session.kernel.data, code, session.kernel.state, code)
 
 
 ## The rate a new supply point runs at: the line's own, else supply_rate_default.
 static func rate_of(session: Session, code: String) -> int:
 	var line := SupplyLines.line(session.kernel.state, code)
-	return int(line.get("rate", session.kernel.data.bal("supply_rate_default"))) if not line.is_empty() \
-		else int(session.kernel.data.bal("supply_rate_default"))
+	return line.rate if line != null else int(session.kernel.data.bal("supply_rate_default"))
 
 
 static func place_why(session: Session, code: String, to: Vector2, wps: Array) -> Dictionary:
@@ -98,7 +98,7 @@ static func march_reqs(session: Session, c: String, to: Vector2, pairs: Array, c
 	if not pairs.is_empty():
 		params["waypoints"] = pairs.duplicate(true)
 	var out: Array = []
-	if town != "" and town != String(SupplyLines.line(session.kernel.state, c).get("town", "")):
+	if town != "" and town != SupplyLines.town_of(session.kernel.state, c):
 		# the warrant rides with the march's courier to the column
 		out.append(ActionRequest.make("SUPPLY_POINT_SET", {"regiment": c, "town": town, "rate": rate_of(session, c),
 			"with_column": true}))

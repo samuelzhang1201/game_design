@@ -15,7 +15,7 @@ func _unbounded(repo: DataRepository, state: GameState, town: String, f: String)
 		return town
 	if ArmyGround.clearance_on(repo):
 		var seat := Units.row(repo, ArmyGround.seat_of(repo, state, town), state)
-		var r_seat := ArmyGround.max_radius(repo) if seat.is_empty() else ArmyGround.unit_radius(repo, seat)
+		var r_seat := ArmyGround.max_radius(repo) if seat == null else ArmyGround.unit_radius(repo, seat)
 		var limit := r_seat + ArmyGround.unit_radius(repo, Units.row(repo, f, state)) \
 			+ int(repo.bal("army_clearance_touch_m"))
 		if roundi(away * float(ArmyRoute.metres_per_pack_px(repo))) <= limit:
@@ -51,7 +51,7 @@ func test_a_foe_just_past_the_town_reach_still_touches_within_the_radii() -> voi
 	var reach_m := ArmyTerrain.town_reach_px(repo, b) * mpp
 	for extra_m: float in [1.0, 10.0, 100.0, 1000.0]:
 		var place := ArmyRoute.pack_to_metres(repo, centre + Vector2((reach_m + extra_m) / mpp, 0.0))
-		s.foes[f]["x_m"] = place.x
-		s.foes[f]["y_m"] = place.y
+		Regiment.edit_of(s, f).x_m = place.x
+		Regiment.edit_of(s, f).y_m = place.y
 		var at := ArmyRoute.position_of(repo, s, Units.row(repo, f, s))
 		assert_eq(BattleContacts.town_contact_at(repo, s, town, f, at), _unbounded(repo, s, town, f), "%d m past the reach" % extra_m)

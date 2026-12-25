@@ -9,8 +9,8 @@ func _fixture() -> Dictionary:
 	codes.sort()
 	var enemy := String(state.foes.keys()[0])
 	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, String(codes[0]), state)))
-	state.battles = [{"id": 944, "att": [codes[0], codes[1]], "def": [enemy], "rounds": 0,
-		"town": "", "place_x_m": at.x, "place_y_m": at.y}]
+	state.battles = [Battle.from_dict({"id": 944, "att": [codes[0], codes[1]], "def": [enemy], "rounds": 0,
+		"town": "", "place_x_m": at.x, "place_y_m": at.y})]
 	state.king_state.x_m = 100000000
 	state.king_state.y_m = 100000000
 	state.metrics.treasury = 100
@@ -49,7 +49,7 @@ func test_remote_quote_is_what_executing_it_spends_and_status_turns_received() -
 	var view: Dictionary = Words.worded(f.repo, f.state, BattlePresentation.task_view(f.repo, f.state, f.a))
 	assert_eq(view.pending.size(), 1)
 	assert_eq([view.pending[0].task, view.pending[0].target, view.pending[0].status],
-		["Flank attack", String(Units.row(f.repo, f.enemy, f.state).label), "pending"])
+		["Flank attack", Units.label_of(f.repo, f.enemy, f.state), "pending"])
 	# a second task the same day joins the waiting courier: filing only, a fresh request id
 	var again := BattlePresentation.task_quote(f.repo, f.state, f.a, "defend")
 	assert_ne(again.params.request_id, quote.params.request_id)
@@ -92,7 +92,7 @@ func test_quote_reason_is_action_system_validate_for_every_formation() -> void:
 func test_lapsed_task_shows_its_reason() -> void:
 	var f := _fixture()
 	assert_true(_send(f, BattlePresentation.task_quote(f.repo, f.state, f.a, "flank", f.enemy)).ok)
-	f.state.battles[0]["parley"] = {"agreed": {"ceasefire": {"policy": "protect"}}}
+	f.state.battles[0].talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
 	assert_eq(CourierSystem.deliver(f.repo, f.state, f.state.couriers[0]).type, "lapsed")
 	var view: Dictionary = Words.worded(f.repo, f.state, BattlePresentation.task_view(f.repo, f.state, f.a))
 	assert_eq(view.refused.status, "invalid")

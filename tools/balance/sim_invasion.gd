@@ -172,8 +172,7 @@ func _init() -> void:
 				# town's is its TownStores, any other's the record's stores)
 				var food := int(e.get("stores", 0))
 				if SiegeSystem.holder_of(repo, s, String(e["town"])) == repo.resolve_realm("player_realm"):
-					var st := TownStores.stock_of(s, String(e["town"]))
-					food = int(st["crown"]) + int(st["lord"]) + int(st["house"])
+					food = TownStores.stock_of(s, String(e["town"])).total()
 				lines.append("  SIEGE  %s: attack %d defend %d gain %d -> %d/1000, open %d/1000, stores %d%s" % [
 					e["town"], int(e["attack"]), int(e["defend"]), int(e["gain"]), int(e["progress"]),
 					int(e.get("open_share", 1000)), food, " STARVING" if bool(e["starving"]) else ""])
@@ -195,9 +194,9 @@ func _init() -> void:
 						int(e["food"]), int(e["plunder"]), e["purse"], int(e["debit"])])
 				"raid_spoils":
 					lines.append("  SPOILS %d strategic from %s at %s" % [int(e["spoils"]), e["host"], e["place"]])
-		for m: Dictionary in s.missives:
-			if int(m["day"]) == today and String(m["kind"]) in ["rumour", "host_news"]:
-				lines.append("  LETTER %s (%s): %s" % [m["kind"], m["column"], m["title"]])
+		for m in s.missives:
+			if m.day == today and m.kind in ["rumour", "host_news"]:
+				lines.append("  LETTER %s (%s): %s" % [m.kind, m.column, m.title])
 		var sight := _sight(repo, s)
 		if sight != "":
 			lines.append(sight)
@@ -208,8 +207,8 @@ func _init() -> void:
 		print("day %3d %-16s %s" % [today, _date_of(today), _hosts(repo, s)])
 		for l: String in lines:
 			print(l)
-	sums["letters"] = s.missives.filter(func(m: Dictionary) -> bool:
-		return String(m["kind"]) in ["battle", "host_news", "rumour"]).size()
+	sums["letters"] = s.missives.filter(func(m: Missive) -> bool:
+		return m.kind in ["battle", "host_news", "rumour"]).size()
 	_summary(repo, s, start, sums)
 	print("  cost: think_day mean %.2f ms, worst %.2f ms (day %d); whole day mean %.1f ms, worst %.1f ms" % [
 		_mean(think_us) / 1000.0, float(think_us.max()) / 1000.0, think_us.find(think_us.max()) + 1,
@@ -239,14 +238,14 @@ func _garrison(repo: DataRepository, s: GameState, town: String, defence: String
 		ArmyTerrain.forget_grids()
 	var men: Dictionary = {}     # parent regiment -> its units' men
 	var units: Dictionary = {}   # parent regiment -> its units
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
-		var parent := String(r.get("parent_code", ""))
-		if parent == "" or String(r.get("is_naval", "0")) == "1":
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+		var parent := r.parent_code
+		if parent == "" or r.is_naval:
 			continue
 		men[parent] = int(men.get(parent, 0)) + ArmySystem.headcount(repo, r)
 		if not units.has(parent):
 			units[parent] = []
-		(units[parent] as Array).append(String(r["regiment_code"]))
+		(units[parent] as Array).append(r.regiment_code)
 	var weak := defence == "weak"
 	var parents := men.keys()
 	parents.sort_custom(func(a: String, b: String) -> bool:
@@ -259,9 +258,9 @@ func _garrison(repo: DataRepository, s: GameState, town: String, defence: String
 	var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 	for c: String in picked:
 		ArmyRoute.set_march_m(repo, s, c, at)
-		var e: Dictionary = s.regiments[c]
-		e["x_m"] = at.x
-		e["y_m"] = at.y
+		var e := Regiment.edit_of(s, c)
+		e.x_m = at.x
+		e.y_m = at.y
 		ArmyRoute.set_garrison(repo, s, c)
 	return picked
 
@@ -275,8 +274,7 @@ func _hosts(repo: DataRepository, s: GameState) -> String:
 		var live := EnemyAi.live_regiments(repo, s, h)
 		var where := "gone"
 		if not live.is_empty():
-			var f: Dictionary = s.foes[live[0]]
-			var at := Vector2i(int(f["x_m"]), int(f["y_m"]))
+			var at: Vector2i = s.foes[live[0]].at()
 			where = "(%d,%d)km x%d" % [roundi(at.x / 1000.0), roundi(at.y / 1000.0), live.size()]
 			if m.target_id != "":
 				var to := EnemyTargets.target_point_m(repo, m.target_kind, m.target_id)
@@ -295,7 +293,7 @@ func _sight(repo: DataRepository, s: GameState) -> String:
 		return ""
 	var by_host: Dictionary = {}
 	for c: String in seen:
-		var h := String(s.foes[c]["host"]).trim_prefix("raid_")
+		var h: String = s.foes[c].host.trim_prefix("raid_")
 		by_host[h] = int(by_host.get(h, 0)) + 1
 	var parts: Array = []
 	for h: String in by_host:
@@ -354,9 +352,8 @@ func _summary(repo: DataRepository, s: GameState, start: Dictionary, sums: Dicti
 			"FELL on day %d" % int(sums["fell"]) if int(sums["fell"]) > 0 else "HELD",
 			int(sums["best"])])
 		for c: String in sums["garrison"]:
-			var e: Dictionary = s.regiments[c]
-			print("  garrison %s: dead %d wounded %d morale %d" % [c, int(e.get("dead", 0)),
-				int(e.get("wounded", 0)), int(e.get("morale", 0))])
+			var e: Regiment = s.regiments[c]
+			print("  garrison %s: dead %d wounded %d morale %d" % [c, e.dead, e.wounded, e.morale])
 	print("  battles %d (crown won %d, lost %d, neither %d); manors moved %d; town losses %d" % [
 		int(sums["battles"]), int(sums["won"]), int(sums["lost"]), int(sums["drawn"]), s.manor_log.size(),
 		s.town_losses.size()])

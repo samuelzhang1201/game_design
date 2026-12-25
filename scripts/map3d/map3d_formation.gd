@@ -188,16 +188,16 @@ static func piece(repo: DataRepository, scene: PackedScene, art: Dictionary, cod
 ## The figure a regiment is drawn with, an army_models.tres / army_art.csv key:
 ## its roster row's `figure` when the art has that row (a town militia's,
 ## TownMilitia.FIGURE), else its piece (MapRegiments.army_piece).
-static func figure_of(repo: DataRepository, reg: Dictionary) -> String:
-	var figure := String(reg.get("figure", ""))
+static func figure_of(repo: DataRepository, reg: Unit) -> String:
+	var figure := reg.figure
 	return figure if repo.army_art.has(figure) else MapRegiments.army_piece(repo, reg)
 
 
 ## A regiment's piece (piece) from its figure's model (army_models.tres, loaded once
 ## and kept between views) and army_art.csv row, `figures` strong; null for an
 ## empty row, no figures or an arm with no model (a fleet).
-static func of_regiment(repo: DataRepository, reg: Dictionary, figures: int, gap: float) -> Map3DPiece:
-	if reg.is_empty() or figures <= 0:
+static func of_regiment(repo: DataRepository, reg: Unit, figures: int, gap: float) -> Map3DPiece:
+	if reg == null or figures <= 0:
 		return null
 	var model := figure_of(repo, reg)
 	var path := GameArt.path(GameArt.ARMY_MODELS, model)
@@ -206,7 +206,7 @@ static func of_regiment(repo: DataRepository, reg: Dictionary, figures: int, gap
 		Map3DWorldLoader.warn_once("units:" + path, "map3d units: no model at " + path)
 	if scene == null:
 		return null
-	var built := piece(repo, scene, repo.army_art.get(model, {}), String(reg.get("regiment_code", "")), figures, gap)
+	var built := piece(repo, scene, repo.army_art.get(model, {}), reg.regiment_code, figures, gap)
 	if built == null:
 		return null
 	var b := built.build
@@ -215,7 +215,7 @@ static func of_regiment(repo: DataRepository, reg: Dictionary, figures: int, gap
 	if b.exact_pace:  # each man his own height and cadence (Map3DMarchLag.stature)
 		var spread := repo.bal("map3d_march_stature_spread")
 		b.statures = range(b.figs.size()).map(func(i: int) -> float:
-			return Map3DMarchLag.stature(String(reg.get("regiment_code", "")), i, spread))
+			return Map3DMarchLag.stature(reg.regiment_code, i, spread))
 		for i in b.figs.size():
 			(b.figs[i] as Node3D).scale = Vector3.ONE * float(b.statures[i])
 		b.figure_extent *= float(b.statures.max())

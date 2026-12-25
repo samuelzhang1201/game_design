@@ -153,7 +153,7 @@ func test_the_spell_after_next_is_built_off_the_main_thread_and_lands_whole() ->
 	w.finish_next()
 	assert_false(w.building_next())
 	var want := Map3DWeatherField.new(repo).build(repo, state, w.spell() + 1)
-	assert_true(w.next_ground().get_data() == (want["ground"] as Image).get_data(),
+	assert_true(w.next_ground().get_data() == want.ground.get_data(),
 		"the worker's field is the synchronous one")
 
 
@@ -168,7 +168,7 @@ func test_a_blend_never_turns_toward_a_field_still_being_built() -> void:
 	w.step()
 	assert_false(w.building_next(), "the blend waited for its field")
 	var want := Map3DWeatherField.new(repo).build(repo, state, w.spell() + 1)
-	assert_true(w.next_ground().get_data() == (want["ground"] as Image).get_data())
+	assert_true(w.next_ground().get_data() == want.ground.get_data())
 
 
 func test_off_leaves_the_ground_alone() -> void:

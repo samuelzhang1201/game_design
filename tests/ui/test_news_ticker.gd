@@ -101,7 +101,7 @@ func test_works_are_announced_at_their_milestones() -> void:
 		cell = c
 		break
 	assert_true(session.fixture(func(st: GameState) -> Variant: return ManorBuildings.start_work(session.kernel.data, st, cell, "chapel", "test")))
-	session.fixture(func(st: GameState) -> void: (st.manor_works[str(cell)] as Array)[0]["days"] = 10)
+	session.fixture(func(st: GameState) -> void: ManorWork.edit_of(st, 0).days = 10)
 	var got: Array = []
 	var handler := func(m: Dictionary) -> void: got.append(Words.text(session.kernel.data, session.kernel.state, m))
 	session.news_published.connect(handler)
@@ -209,8 +209,9 @@ func test_a_headline_keeps_the_name_of_a_regiment_since_disbanded() -> void:
 	await wait_process_frames(1)
 	TranslationServer.set_locale("en")
 	session.fixture(func(s: GameState) -> void:
-		var row: Dictionary = (s.army_roster.values()[0] as Dictionary).duplicate(true)
-		row.merge({"regiment_code": "militia_test", "label": "Castleton militia"}, true)
+		var row := (s.army_roster.values()[0] as Unit).clone()
+		row.regiment_code = "militia_test"
+		row.label = "Castleton militia"
 		s.army_roster["militia_test"] = row)
 	var waits := Msg.make("ui.map.army.awaits_orders", {"regiment": "militia_test"})
 	session.publish_news(Msg.make("ui.map.army.refused_one", {"regiment": "militia_test", "why": waits}))

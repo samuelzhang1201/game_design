@@ -96,7 +96,7 @@ func _batch_selected(_index: int) -> void:
 	%People.clear()
 	for person: Dictionary in batch.get("named", []):
 		%People.push_meta(String(person.id))
-		%People.add_text(String(person.name))
+		%People.add_text(Words.text(session.kernel.data, session.kernel.state, person.name))
 		%People.pop()
 		%People.add_text("\n")
 
@@ -110,7 +110,7 @@ func _fill_selection(batch: Dictionary, count: SpinBox, wounded: SpinBox, names:
 	wounded.value = wounded.max_value
 	names.clear()
 	for person: Dictionary in batch.get("named", []):
-		names.add_item(String(person.name))
+		names.add_item(Words.text(session.kernel.data, session.kernel.state, person.name))
 		names.set_item_metadata(names.item_count - 1, String(person.id))
 		names.select(names.item_count - 1, false)
 	names.visible = names.item_count > 0
@@ -177,9 +177,8 @@ func _proposal_selected(_index: int) -> void:
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.consent", {"realm": label, "answer": Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.accepted") if bool(consents[party]) else Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.rejected")}) if consents.has(party) else Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.awaiting", {"realm": label}))
 	for selection: Dictionary in request.get("batches", []):
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.selected", {"people": _people(int(selection.get("count", 0))), "wounded": UiPalette.format_int(int(selection.get("wounded_count", 0))), "named": UiPalette.format_int(selection.get("named_ids", []).size())}))
-	var terms: Dictionary = request.get("terms", {})
-	if terms.has("no_fighting_until_day"):
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.promise_forever") if int(terms.no_fighting_until_day) == 0 else Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.promise_until", {"date": Calendar.date_of_day(int(terms.no_fighting_until_day))}))
+	if request.has("no_fighting_until_day"):
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.promise_forever") if int(request.no_fighting_until_day) == 0 else Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.promise_until", {"date": Calendar.date_of_day(int(request.no_fighting_until_day))}))
 	var valuation: Dictionary = proposal.get("valuation", {})
 	if not valuation.is_empty(): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.valuation", {"asking": UiPalette.format_int(int(valuation.get("asking_gold", 0))), "affordable": UiPalette.format_int(int(valuation.get("affordable_gold", 0)))}))
 	if status == "fulfilled":
@@ -193,9 +192,9 @@ func _respond(accepted: bool) -> void:
 	if (%Accept.disabled if accepted else %Reject.disabled): return
 	action_requested.emit("PRISONER_RESPOND", {"proposal_id":_proposal_id(), "accepted":accepted})
 
-func show_result(result: Dictionary) -> void:
+func show_result(outcome: OrderOutcome) -> void:
 	%Status.text = Words.text(session.kernel.data, session.kernel.state,
-		result.get("reason", result.get("error", result.get("status", Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.recorded")))))
+		Msg.make("ui.prisoner.recorded") if outcome.ok else outcome.error)
 
 static func _people(count: int) -> String:
 	return Words.say(null, null, "ui.prisoner.people", {"n": count, "count": UiPalette.format_int(count)})

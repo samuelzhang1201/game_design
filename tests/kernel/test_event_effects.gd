@@ -18,33 +18,33 @@ func test_metric_gold_and_opinion_ops() -> void:
 	assert_eq(s.metrics["treasury"], t0 - 30.0)
 	assert_eq(s.characters["char_chaplain"].opinion, o0 + 4)
 	assert_string_contains(
-		s.characters["char_chaplain"].opinion_log[-1]["reason"], "blessed the gift")
+		s.characters["char_chaplain"].opinion_log[-1].reason, "blessed the gift")
 	assert_eq(res.size(), 3)
 
 ## A branch rule that names no event opens nothing: neither a beat on the
 ## schedule nor a line in the answer's results.
 func test_a_branch_may_open_nothing() -> void:
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	s.metrics["unrest"] = 0.0
 	s.metrics["peasant_contentment"] = 90.0
 	assert_eq(StateRecord.save_list(EventEffects.apply("branch:c0_br_sermons", s, data)), [])
-	assert_eq(s.event_state["scheduled"], [])
+	assert_eq(s.event_state.scheduled, [])
 	s.metrics["unrest"] = 90.0
 	assert_eq(EventEffects.apply("branch:c0_br_sermons", s, data).size(), 1)
-	assert_eq(s.event_state["scheduled"], [{"event_id": "c0_26", "due_tick": 4}])
+	assert_eq(StateRecord.save_list(s.event_state.scheduled), [{"event_id": "c0_26", "due_tick": 4}])
 
 func test_schedule_flag_promise_ops() -> void:
 	# A new campaign already carries the prologue's opener on its schedule
 	# (CampaignFactory.new_campaign); this test is about what the ops append.
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	EventEffects.apply("schedule:ev_test_followup:12; flag:omen_seen; promise:marshal:LEVY_RAISE:8", s, data)
-	assert_eq(s.event_state["scheduled"].size(), 1)
-	assert_eq(String(s.event_state["scheduled"][0]["event_id"]), "ev_test_followup")
-	assert_eq(int(s.event_state["scheduled"][0]["due_tick"]), 15)
-	assert_true("omen_seen" in s.event_state["flags"])
+	assert_eq(s.event_state.scheduled.size(), 1)
+	assert_eq(s.event_state.scheduled[0].event_id, "ev_test_followup")
+	assert_eq(s.event_state.scheduled[0].due_tick, 15)
+	assert_true("omen_seen" in s.event_state.flags)
 	assert_eq(s.promises.size(), 1)
-	assert_eq(String(s.promises[0]["character_id"]), "char_marshal")
-	assert_eq(int(s.promises[0]["tick_due"]), 11)
+	assert_eq(s.promises[0].to, "char_marshal")
+	assert_eq(s.promises[0].due_tick, 11)
 
 ## The optional reason_label param stamps metric/gold results with a
 ## human reason (used by EventSystem.apply_choice to pass the choice label);
@@ -90,8 +90,8 @@ func test_learn_teaches_a_fact() -> void:
 
 func test_clear_flag_ends_a_standing_fact() -> void:
 	EventEffects.apply("flag:held; flag:other; clear_flag:held; clear_flag:never_set", s, data)
-	assert_does_not_have(s.event_state["flags"], "held")
-	assert_has(s.event_state["flags"], "other")
+	assert_does_not_have(s.event_state.flags, "held")
+	assert_has(s.event_state.flags, "other")
 
 func test_unknown_op_is_loud_but_safe() -> void:
 	var res := EventEffects.apply("frobnicate:9", s, data)
@@ -101,7 +101,7 @@ func test_event_state_round_trip() -> void:
 	EventEffects.apply("schedule:ev_x:5; flag:f1", s, data)
 	var s2 := GameState.from_dict(s.to_dict())
 	assert_eq(SaveLoad.state_hash(s2), SaveLoad.state_hash(s))
-	assert_true("f1" in s2.event_state["flags"])
+	assert_true("f1" in s2.event_state.flags)
 
 ## Ledger ops: events reach the same fields orders do.
 func test_world_and_attribute_ops_go_through_the_ledger() -> void:
@@ -114,7 +114,7 @@ func test_world_and_attribute_ops_go_through_the_ledger() -> void:
 	assert_true(results[0] is Change.OfWorld)
 	assert_eq(String(results[0].reason), "a plague in the barracks")
 	assert_true(results[1] is Change.OfAttribute)
-	assert_eq(String(s.characters["you"].attribute_log[-1]["reason"]), "the court whispers")
+	assert_eq(String(s.characters["you"].attribute_log[-1].reason), "the court whispers")
 
 func test_gold_and_metric_ops_take_an_optional_reason() -> void:
 	var results := EventEffects.apply("gold:-5:the clerks;metric:grain:3:a gift", s, data)
@@ -131,17 +131,17 @@ func test_a_decree_is_the_laws_screens_order() -> void:
 	var purse := float(s.metrics["treasury"])
 	var res := EventEffects.apply("decree:grain_ration:release", s, data)
 	ActionSystem.new(data).execute(ActionRequest.make("LAW_SET", {"law": "grain_ration", "value": "release"}), twin)
-	assert_eq(purse - float(s.metrics["treasury"]), float(int(quote["gold"]) + int(quote["fee"])), "the quoted price")
+	assert_eq(purse - float(s.metrics["treasury"]), float(quote.gold + quote.fee), "the quoted price")
 	assert_eq(s.metrics["treasury"], twin.metrics["treasury"])
-	assert_eq(s.law_decree, twin.law_decree)
+	assert_eq(StateRecord.save_table(s.law_decree), StateRecord.save_table(twin.law_decree))
 	assert_eq(s.law_cooldown, twin.law_cooldown)
-	assert_eq(s.couriers, twin.couriers)
-	assert_eq(s.law_in_force, twin.law_in_force, "nothing is in force before a courier arrives")
+	assert_eq(StateRecord.save_list(s.couriers), StateRecord.save_list(twin.couriers))
+	assert_eq(StateRecord.save_table(s.law_in_force), StateRecord.save_table(twin.law_in_force), "nothing is in force before a courier arrives")
 	for code: String in MapOwnership.provinces_of(data, s, data.resolve_realm("player_realm")):
 		assert_eq(LawSystem.value(data, s, "grain_ration", code), "market", code)
 	var law: EventEffects.LawSet = res.filter(func(e: Effect) -> bool: return e is EventEffects.LawSet)[0]
 	assert_eq([law.law, law.value, law.was, law.couriers], ["grain_ration", "release", "market", s.couriers.size()])
-	assert_eq(law.days, int(quote["max_days"]))
+	assert_eq(law.days, quote.max_days)
 	assert_eq(Msg.key_of(law.reason), "law.reason.decreed")
 
 
@@ -202,7 +202,7 @@ func test_die_takes_a_person_from_court_and_command() -> void:
 	var c: Character = s.characters[who]
 	assert_true(c.is_dead())
 	assert_has(c.flags, Character.LEFT_COURT)
-	assert_eq(c.attribute_log[-1]["reason"], "he was old")
+	assert_eq(c.attribute_log[-1].reason, "he was old")
 	assert_eq((s.military_rosters[code] as UnitRoster).commander_id, "", "the regiment has no commander")
 	assert_eq(s.military_cohorts[id].dead, 1)
 	assert_eq(__people_of(s.military_cohorts[id]), people - 1, "his province counts him")
@@ -216,11 +216,11 @@ func test_die_takes_a_person_from_court_and_command() -> void:
 func test_a_captive_who_dies_leaves_no_prisoner_behind() -> void:
 	var who := "char_lord_malvern"
 	var foe := __take_prisoner(who)
-	var batch: Dictionary = s.prisoner_batches.values()[0]
+	var batch: PrisonerBatch = s.prisoner_batches.values()[0]
 	EventEffects.apply("die:%s:he was old" % who, s, data)
-	assert_eq(PrisonerSystem.held_counts(s, foe).total, 0, "nobody holds a dead man")
-	batch = s.prisoner_batches[batch["id"]]
-	assert_eq([batch["disposition"], batch["holder_code"], batch["named_ids"], batch["initial_count"]], ["dead", "", [], 1])
+	assert_eq(PrisonerSystem.held_counts(s, foe).total(), 0, "nobody holds a dead man")
+	batch = s.prisoner_batches[batch.id]
+	assert_eq([batch.disposition, batch.holder_code, batch.named_ids.size(), batch.initial_count], ["dead", "", 0, 1])
 	assert_eq(TickEngine.new(data).resolve_day(s).status, "complete", "the next day ends")
 	assert_eq(SaveLoad.state_hash(GameState.from_dict(s.to_dict())), SaveLoad.state_hash(s))
 
@@ -234,11 +234,11 @@ func test_a_ransom_for_a_captive_who_died_is_refused() -> void:
 	var asked := PrisonerDisposition.propose(data, s, {"id": "ransom", "kind": "ransom", "reason": "agreed", "money": 1,
 		"batches": [{"batch_id": s.prisoner_batches.keys()[0], "count": 1, "named_ids": [who]}],
 		"parties": {"proposer": realm, "payer": ours}})
-	assert_false(asked.has("error"), str(asked))
-	PrisonerDisposition.respond(data, s, "ransom", ours, true)
+	assert_true(asked.is_ok(), str(asked.error))
+	PrisonerDisposition.respond(s, "ransom", ours, true)
 	EventEffects.apply("die:%s:he was old" % who, s, data)
 	var before := SaveLoad.state_hash(s)
-	assert_true(PrisonerDisposition.settle(data, s, "ransom").has("error"))
+	assert_false(PrisonerDisposition.settle(data, s, "ransom").is_ok())
 	assert_eq(SaveLoad.state_hash(s), before, "nothing was paid")
 	assert_eq(TickEngine.new(data).resolve_day(s).status, "complete")
 
@@ -249,7 +249,7 @@ func test_a_captive_who_leaves_the_court_stays_a_prisoner() -> void:
 	var foe := __take_prisoner(who)
 	for op: String in ["leave_court", "return_court"]:
 		EventEffects.apply("%s:%s:his place is elsewhere" % [op, who], s, data)
-		assert_eq(PrisonerSystem.held_counts(s, foe).total, 1, op)
+		assert_eq(PrisonerSystem.held_counts(s, foe).total(), 1, op)
 		assert_eq(TickEngine.new(data).resolve_day(s).status, "complete", op)
 
 
@@ -258,7 +258,7 @@ func test_a_captive_who_leaves_the_court_stays_a_prisoner() -> void:
 func test_a_commander_who_fell_is_dead() -> void:
 	var who := "char_lord_malvern"
 	var place := (s.military_rosters[__command_of(who)] as UnitRoster).commander_cohort_id
-	assert_false(MilitaryRoster.transition(data, s, "battle", [MenMove.OfCohort.new(place, "fit", "dead", 1)], "he fell").has("error"))
+	assert_true(MilitaryRoster.transition(data, s, "battle", [MenMove.OfCohort.new(place, "fit", "dead", 1)], "he fell").is_ok())
 	assert_true(MilitaryRoster.is_dead(s, who))
 	assert_ne(MapManors.house_voice(data, s, "Malvern"), who)
 	assert_eq(StateRecord.save_list(EventEffects.apply("leave_court:%s:he fell; die:%s:again; return_court:%s:walks again" % [who, who, who], s, data)),
@@ -277,7 +277,7 @@ func test_a_save_that_still_holds_a_dead_man_plays_on() -> void:
 	var kernel := Kernel.new(data)
 	kernel.post(&"load_campaign", [path])
 	kernel.step()
-	assert_eq(kernel.state.prisoner_batches.values()[0]["disposition"], "dead")
+	assert_eq(kernel.state.prisoner_batches.values()[0].disposition, "dead")
 	assert_eq(TickEngine.new(data).resolve_day(GameState.from_dict(kernel.state.to_dict())).status, "complete")
 	DirAccess.remove_absolute(path)
 
@@ -290,10 +290,9 @@ func __take_prisoner(who: String) -> String:
 		return ArmySystem.realm_of(data, c, s) == raiders and MilitaryRoster.fit(s, c) > 100)[0]
 	s.foes[foe] = ArmySystem.starting_state(data, s.army_roster[foe], s)
 	var place := (s.military_rosters[__command_of(who)] as UnitRoster).commander_cohort_id
-	var taken := PrisonerSystem.capture(data, s, {"capture_id": "taken", "battle_id": 900001, "participants": {foe: 1},
-		"named_holders": {who: foe}, "reason": "taken",
-		"changes": [MenMove.OfCohort.new(place, "fit", "captured_current", 1)]})
-	assert_false(taken.has("error"), str(taken))
+	var taken := PrisonerSystem.capture(data, s, PrisonerSystem.Capture.new("taken", 900001, {foe: 1},
+		[MenMove.OfCohort.new(place, "fit", "captured_current", 1)], "taken", {who: foe}))
+	assert_true(taken.is_ok(), str(taken.error))
 	return foe
 
 

@@ -87,6 +87,21 @@ static func kingdom_card(repo: DataRepository, code: String, state: GameState = 
 static func label_in(table: Dictionary, code: String) -> String:
 	return String(table.get(code, {}).get("label", code))
 
+## A province with what it is ("Stotreso County"), a message that holds its name.
+static func province_title(prov: Dictionary) -> Variant:
+	return __title(prov, "map.province_form.")
+
+## A realm with what it is ("Kingdom of Corwyn"), a message that holds its name.
+static func realm_title(kingdom: Dictionary) -> Variant:
+	return __title(kingdom, "map.realm_form.")
+
+## The line under `prefix` for a pack row's form. The form is the first word its
+## `full_name` has beside its `label`; a row without one is its label alone.
+static func __title(row: Dictionary, prefix: String) -> Variant:
+	var label := String(row.get("label", ""))
+	var form := String(row.get("full_name", "")).replace(label, "").strip_edges().get_slice(" ", 0)
+	return label if label == "" or form == "" else Msg.make(prefix + form.to_lower(), {"name": label})
+
 ## "where — holder", collapsed: no "Wickhampia — Wickhampia" when the
 ## holder's house wears the province's own name, no leading " — " when
 ## there is no province to name (an off-pack cell) but a holder still
@@ -127,13 +142,11 @@ static func landmark_lines(repo: DataRepository, state: GameState, cell: int) ->
 ## The king's card: how he travels, whom he rides with, the days of road left.
 static func king_lines(repo: DataRepository, state: GameState) -> Array:
 	var king := state.king_state
-	var lines: Array = [Msg.make("card.king.travel." + String(king.get("travel_state", "stationary")))]
-	var follow := String(king.get("follow_code", ""))
-	if follow != "":
-		lines.append(Msg.make("card.king.with", {"who": MapTarget.regiment(follow).label(repo, state)}))
-	var route: Array = king.get("route", [])
-	if not route.is_empty():
-		lines.append(Msg.make("card.king.on_road", {"n": route.size()}))
+	var lines: Array = [Msg.make("card.king.travel." + king.travel_state)]
+	if king.follow_code != "":
+		lines.append(Msg.make("card.king.with", {"who": MapTarget.regiment(king.follow_code).label(repo, state)}))
+	if not king.route.is_empty():
+		lines.append(Msg.make("card.king.on_road", {"n": king.route.size()}))
 	return lines
 
 ## The kingdom overview lines:
@@ -155,10 +168,10 @@ static func kingdom_lines(repo: DataRepository, row: Dictionary,
 	var neighbors: Array[String] = []
 	for n: String in String(row.get("neighbor_codes", "")).split("|", false):
 		neighbors.append(label_in(repo.kingdoms, n))
-	var court: Array[String] = []
+	var court: Array = []
 	for role: Dictionary in repo.roles:
 		if String(role.get("kingdom", "")) == code:
-			court.append(String(role["display_name"]))
+			court.append(Msg.person(String(role["id"])))
 	# A foreign kingdom's population is a word, not a figure — but its
 	# provinces and towns stay exact: the map draws every border and every
 	# town for all to see, so counting them leaks nothing a spyglass would

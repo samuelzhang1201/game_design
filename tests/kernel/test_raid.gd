@@ -57,9 +57,9 @@ func _manor(s: GameState, controlled: bool, least: int, far_km := 0.0) -> int:
 func _near_mine(s: GameState, at: Vector2i, km: float) -> bool:
 	var r := int(km * 1000.0)
 	for c: Variant in s.regiments:
-		var e: Dictionary = s.regiments[c]
-		var p := Vector2i(int(e.get("x_m", 0)), int(e.get("y_m", 0)))
-		if not e.has("x_m"):
+		var e: Regiment = s.regiments[c]
+		var p := Vector2i(int(e.x_m), int(e.y_m))
+		if not e.holds("x_m"):
 			p = ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, String(c))))
 		if (p - at).length_squared() <= r * r:
 			return true
@@ -67,12 +67,12 @@ func _near_mine(s: GameState, at: Vector2i, km: float) -> bool:
 
 
 func _place(s: GameState, code: String, at: Vector2i, order: String) -> void:
-	var e: Dictionary = s.foes.get(code, s.regiments.get(code, {}))
-	e["x_m"] = at.x
-	e["y_m"] = at.y
-	e["dest_x_m"] = at.x
-	e["dest_y_m"] = at.y
-	e["order"] = order
+	var e := Regiment.edit_of(s, code)
+	e.x_m = at.x
+	e.y_m = at.y
+	e.dest_x_m = at.x
+	e.dest_y_m = at.y
+	e.order = order
 
 
 ## `host` in RAID on manor `cell`, every column of it standing on the manor.
@@ -89,7 +89,7 @@ func _raid(s: GameState, host: String, cell: int) -> void:
 func _supplies(s: GameState, host: String) -> int:
 	var n := 0
 	for c: String in EnemyAi.regiments_of(s, host):
-		n += int(s.foes[c]["supplies"])
+		n += int(s.foes[c].supplies)
 	return n
 
 
@@ -102,8 +102,8 @@ func _modes(events: Array, host: String, mode: String) -> Array:
 		return String(e.get("type", "")) == "host_mode" and String(e["host"]) == host and String(e["mode"]) == mode)
 
 
-func _last_log(s: GameState) -> Dictionary:
-	return {} if s.world_log.is_empty() else s.world_log[s.world_log.size() - 1]
+func _last_log(s: GameState) -> Change.Entry:
+	return Change.Entry.new() if s.world_log.is_empty() else s.world_log[-1]
 
 
 ## --- the take (whole gold, capped) ---------------------------------------------
@@ -166,13 +166,13 @@ func test_no_take_off_the_target_or_in_a_battle_or_out_of_raid() -> void:
 	assert_eq(RaidSystem.day_take(repo, s, h), 0, "only a raiding host takes")
 	_raid(s, h, cell)
 	var c0: String = EnemyAi.regiments_of(s, h)[0]
-	s.battles.append({"id": 99, "att": [c0], "def": [], "start_day": 1, "rounds": 1,
-		"place_x_m": 0, "place_y_m": 0, "town": ""})
+	s.battles.append(Battle.from_dict({"id": 99, "att": [c0], "def": [], "start_day": 1, "rounds": 1,
+		"place_x_m": 0, "place_y_m": 0, "town": ""}))
 	assert_eq(RaidSystem.day_take(repo, s, h), 0, "a host fighting takes nothing")
 	s.battles.clear()
-	s.foes[c0]["disengaging"] = 1
+	Regiment.edit_of(s, c0).tie.disengaging = 1
 	assert_eq(RaidSystem.day_take(repo, s, h), 0, "nor one falling back beaten")
-	s.foes[c0]["disengaging"] = 0
+	Regiment.edit_of(s, c0).tie.disengaging = 0
 	assert_gt(RaidSystem.day_take(repo, s, h), 0, "at the manor, raiding, free: it takes")
 
 
@@ -194,7 +194,7 @@ func test_plunder_feeds_the_host() -> void:
 	assert_gt(cell, 0)
 	_raid(s, h, cell)
 	for c: String in EnemyAi.regiments_of(s, h):
-		s.foes[c]["supplies"] = 0
+		Regiment.edit_of(s, c).supplies = 0
 	var t := RaidSystem.day_take(repo, s, h)
 	assert_gt(t, 0)
 	@warning_ignore("integer_division")
@@ -207,7 +207,7 @@ func test_plunder_feeds_the_host() -> void:
 	var room := 0
 	for c: String in EnemyAi.regiments_of(s, h):
 		var use := ArmyStores.supply_use(repo, Units.row(repo, c), s)
-		s.foes[c]["supplies"] = ArmyStores.max_units(repo, use) - 1
+		Regiment.edit_of(s, c).supplies = ArmyStores.max_units(repo, use) - 1
 		room += 1
 	var before := _supplies(s, h)
 	var plunder := int(s.ai_hosts[h].plunder)
@@ -216,7 +216,7 @@ func test_plunder_feeds_the_host() -> void:
 	assert_eq(_supplies(s, h), before + room, "filled to the carry cap and no further")
 	for c: String in EnemyAi.regiments_of(s, h):
 		var use := ArmyStores.supply_use(repo, Units.row(repo, c), s)
-		assert_lte(int(s.foes[c]["supplies"]), ArmyStores.max_units(repo, use), c + " within its carry")
+		assert_lte(int(s.foes[c].supplies), ArmyStores.max_units(repo, use), c + " within its carry")
 	@warning_ignore("integer_division")
 	var food2 := (room * 100 + 999) / 1000
 	assert_eq(int(s.ai_hosts[h].plunder), plunder + t2 - food2, "what is not carried as food stays plunder")
@@ -240,10 +240,10 @@ func test_the_take_is_a_ledger_line_off_the_controlling_purse() -> void:
 	assert_eq(float(s.metrics["lord_gold"]), lord - float(t), "the lord's purse loses the take")
 	assert_eq(float(s.metrics["treasury"]), treasury, "the treasury is untouched")
 	var line := _last_log(s)
-	assert_eq(String(line.get("path", "")), "metrics.lord_gold")
-	assert_eq(float(line.get("delta", 0.0)), -float(t))
+	assert_eq(line.about, "metrics.lord_gold")
+	assert_eq(line.delta, -float(t))
 	var label := MapManors.label_of(repo, own)
-	assert_eq(Words.text(repo, s, line.get("reason", "")), "raided by %s: %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, s, h)), label],
+	assert_eq(Words.text(repo, s, line.reason), "raided by %s: %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, s, h)), label],
 		"the line carries its reason")
 	# a manor of another house's province: the crown loses its share of the take,
 	# on the running sum (hand: 200 per mille of the total, rounded down once)
@@ -276,11 +276,11 @@ func test_hazard_added_once_and_known() -> void:
 		return
 	var hid := String(added[0])
 	assert_true(hid.contains(str(cell)), "the hazard's id names the manor's cell: " + hid)
-	var hz: Dictionary = s.hazards[hid]
-	assert_eq(String(hz["kind"]), "Raided")
-	assert_eq(hz["cells"], [cell])
-	assert_eq(int(hz["start"]), s.tick)
-	assert_eq(int(hz["end"]), s.tick + int(Hazards.kind_of(repo, "Raided")["months"]))
+	var hz := s.hazards[hid]
+	assert_eq(hz.kind, "Raided")
+	assert_eq(hz.cells, [cell])
+	assert_eq(hz.start, s.tick)
+	assert_eq(hz.end, s.tick + int(Hazards.kind_of(repo, "Raided")["months"]))
 	assert_true(Hazards.is_active(s, hid), "in force now")
 	assert_true(Hazards.known(repo, s, hid), "the crown knows its land is raided")
 	assert_true(bool(Hazards.kind_of(repo, "Raided")["public"]), "a public kind")
@@ -314,8 +314,8 @@ func test_spoils_into_strategic_with_reason() -> void:
 	assert_eq(got, 900)
 	assert_eq(float(s.metrics["strategic"]), strategic + 900.0, "into the crown's strategic stores")
 	var line := _last_log(s)
-	assert_eq(String(line.get("path", "")), "metrics.strategic")
-	assert_eq(Words.text(repo, s, line.get("reason", "")), "spoils: %s routed at Foxbridge" % Words.text(repo, s, SiegeSystem.host_label(repo, s, h)))
+	assert_eq(line.about, "metrics.strategic")
+	assert_eq(Words.text(repo, s, line.reason), "spoils: %s routed at Foxbridge" % Words.text(repo, s, SiegeSystem.host_label(repo, s, h)))
 	assert_eq(int(s.ai_hosts[h].plunder), 0, "the plunder is gone once paid out")
 	assert_eq(RaidSystem.spoils(repo, s, h, repo.resolve_realm("player_realm"), "Foxbridge"), 0, "never twice")
 	assert_eq(float(s.metrics["strategic"]), strategic + 900.0)
@@ -339,7 +339,7 @@ func _rout_the_raiders(s: GameState, h: String) -> Array:
 	# The two sides draw up on open ground.
 	repo = SuiteData.open_country(repo)
 	var mine := String(Play.land_regiments(repo, 400)[0])
-	var at := Vector2i(int(s.regiments[mine]["x_m"]), int(s.regiments[mine]["y_m"]))
+	var at := Vector2i(int(s.regiments[mine].x_m), int(s.regiments[mine].y_m))
 	# the rest of the army out of the way: a camp round the spot would join
 	Play.park_army(repo, s, at)
 	Play.place(repo, s, mine, at, ArmySystem.ORDER_STANDBY)
@@ -348,7 +348,7 @@ func _rout_the_raiders(s: GameState, h: String) -> Array:
 		_place(s, c, at + Vector2i(500 if c == host[0] else 100000, 0), ArmySystem.ORDER_GARRISON)
 	s.ai_hosts[h].mode = "RAID"
 	for c: String in EnemyAi.regiments_of(s, h):
-		s.foes[c]["battle_plan"] = "attack"
+		Regiment.edit_of(s, c).extra["battle_plan"] = "attack"
 	var events := BattleSystem.settle_day(repo, s)
 	# Spoils pass only after this routed host physically yields the field.
 	for c: String in EnemyAi.regiments_of(s, h):
@@ -374,8 +374,8 @@ func test_routed_raider_pays_spoils_once_on_the_day() -> void:
 		return
 	assert_eq(int(paid[0]["spoils"]), 900, "1800 x 500 / 1000")
 	assert_eq(float(s.metrics["strategic"]), strategic + 900.0)
-	var place := Words.text(repo, s, BattleSystem.place_label(repo, s, ends[0]))
-	assert_eq(Words.text(repo, s, _last_log(s).get("reason", "")), "spoils: %s routed at %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, s, h)), place])
+	var place := Words.text(repo, s, BattleSystem.event_place_label(repo, s, ends[0]))
+	assert_eq(Words.text(repo, s, _last_log(s).reason), "spoils: %s routed at %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, s, h)), place])
 	assert_eq(int(s.ai_hosts[h].plunder), 0)
 	var again := RaidSystem.settle_day(repo, s, events)
 	assert_eq(_of(again, "raid_spoils").size(), 0, "the same defeat pays once")
@@ -456,13 +456,13 @@ func test_a_raid_on_the_day_loop_is_told_in_the_field_report() -> void:
 	Play.day(engine, s, true)
 	assert_eq(_of(engine.day_raid, "raid_begin").size(), 1, "the raid begins: TickEngine.day_raid")
 	assert_gt(int(s.ai_hosts[h].plunder) + _supplies(s, h), 0, "it took something")
-	var letters: Array = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "battle")
+	var letters: Array = s.missives.filter(func(m: Missive) -> bool: return m.kind == "battle")
 	assert_eq(letters.size(), 1, "one field report")
 	if letters.is_empty():
 		return
 	var text := ""
-	for f: Dictionary in letters[0]["facts"]:
-		text += Words.text(repo, null, f.get("text", "")) + "\n"
+	for f: Missive.Fact in letters[0].facts:
+		text += Words.text(repo, null, f.told()) + "\n"
 	assert_true(text.contains(MapManors.label_of(repo, cell)), "it names the manor: " + text)
 	assert_false(text.contains("[missing template"), text)
 	assert_false(text.contains("{"), "every slot filled: " + text)
@@ -658,19 +658,19 @@ func test_a_raid_takes_the_rest_from_the_house() -> void:
 	var cell := _manor(s, false, 100)
 	var holder := MapManors.owner_of(repo, s, cell)
 	assert_true(s.houses.has(holder))
-	s.houses[holder]["purse"] = 1000000
+	HouseBook.edit_of(s, holder).purse = 1000000
 	_raid(s, h, cell)
 	var t0 := float(s.metrics["treasury"])
-	var p0 := int(s.houses[holder]["purse"])
+	var p0 := s.houses[holder].purse
 	var total := 0
 	for d in 5:
 		total += RaidSystem.day_take(repo, s, h)
 	assert_gt(total, 0)
 	var crown := int(t0 - float(s.metrics["treasury"]))
-	assert_eq(crown + (p0 - int(s.houses[holder]["purse"])), total, "the crown and the house together bear the take")
-	assert_gt(p0 - int(s.houses[holder]["purse"]), 0)
+	assert_eq(crown + (p0 - s.houses[holder].purse), total, "the crown and the house together bear the take")
+	assert_gt(p0 - s.houses[holder].purse, 0)
 	# a poor house never goes below nothing
-	s.houses[holder]["purse"] = 0
+	HouseBook.edit_of(s, holder).purse = 0
 	for d in 5:
 		RaidSystem.day_take(repo, s, h)
-	assert_eq(int(s.houses[holder]["purse"]), 0)
+	assert_eq(s.houses[holder].purse, 0)

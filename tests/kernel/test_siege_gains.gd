@@ -63,7 +63,7 @@ func _take(f: Dictionary, allow := false) -> Array:
 	var s: GameState = f.s
 	Play.place(repo, s, String(f.unit), Play.town_m(repo, String(f.town)), ArmySystem.ORDER_GARRISON)
 	if allow:
-		assert_false(LawSystem.impose(repo, s, "plunder", "allow").has("error"))
+		assert_true(LawSystem.impose(repo, s, "plunder", "allow").is_ok())
 		assert_eq(LawSystem.value(repo, s, "plunder", String(f.unit)), "allow", "the unit reads it")
 	Siege.open_units(repo, s, String(f.town), repo.resolve_realm("player_realm"), [String(f.unit)], "task_test")
 	var ev := SiegeSystem.settle_day(repo, s, [])
@@ -112,7 +112,7 @@ func test_council_gain_is_hand_computed() -> void:
 		var c: Character = s.characters[s.council[seat]]
 		var fresh: Array = c.opinion_log.slice(int(before[seat][1]))
 		assert_eq(fresh.size(), 1, seat + " has one change for the capture")
-		var said := Words.text(repo, s, fresh[0]["reason"])
+		var said := Words.text(repo, s, fresh[0].reason)
 		assert_true(said.begins_with(what), seat + ": " + said)
 	assert_eq((_of(ev, "siege_ours_taken")[0]["opinion"] as Array).size(), s.council.size(), "the event lists them")
 

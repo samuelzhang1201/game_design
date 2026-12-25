@@ -44,15 +44,15 @@ static func file(repo: DataRepository, state: GameState, events: Array) -> void:
 		var letter := MissiveWriter.conduct_dispatch(repo, state, news) if MissiveWriter.CONDUCT_KEYS.has(news[0]["type"]) \
 			else MissiveWriter.supply_dispatch(repo, state, news)
 		var open := __open_letter(repo, state, letter, news[0]["type"] in AT_ONCE)
-		if open.is_empty():
+		if open == null:
 			MissiveLog.add(repo, state, letter)
 		else:
-			__grow(open, letter)
+			__grow(state, open, letter)
 
 
 ## What the events are about, each once: "<type>@<town, province or regiment>". The letter keeps it as `about`.
-static func about(events: Array) -> Array:
-	var out: Array = []
+static func about(events: Array) -> Array[String]:
+	var out: Array[String] = []
 	for e: Dictionary in events:
 		var of := "%s@%s" % [e["type"], e[OF_PLACES.get(e["type"], "regiment")]]
 		if not of in out:
@@ -88,13 +88,13 @@ static func subject(repo: DataRepository, state: GameState, of: Array) -> MapTar
 	return MapTarget.regiment(String(of[0]).get_slice("@", 1)).on_map(repo, state)
 
 
-## The supply orders that would help the regiments of letter `m` as they stand now, unchecked
-## (MissiveLog.actions_of checks them). None for one that a town feeds, whose order is on its way, or that
+## The supply orders that would help the regiments of a letter of `news` as they stand now, unchecked
+## (MissiveLog.orders_of checks them). None for one that a town feeds, whose order is on its way, or that
 ## is not the king's to command.
-static func offers(repo: DataRepository, state: GameState, m: Dictionary) -> Array[OrderOffer]:
+static func offers(repo: DataRepository, state: GameState, news: Missive.SupplyNews) -> Array[OrderOffer]:
 	var out: Array[OrderOffer] = []
 	var codes: Array = []
-	for one: String in m["about"]:
+	for one in news.about:
 		var code := one.get_slice("@", 1)
 		if one.get_slice("@", 0) in HELPED and not code in codes and state.regiments.has(code):
 			codes.append(code)
@@ -113,14 +113,14 @@ static func __order_for(repo: DataRepository, state: GameState, code: String) ->
 	if SupplyLines.home_town(repo, state, code) != "" or not HouseLevies.is_kings(repo, state, code):
 		return null
 	var line := SupplyLines.line(state, code)
-	var how := String(line.get("state", ""))
-	if how in [SupplyLines.ORDERED, SupplyLines.RIDING] or line.has("pending"):
+	var how := SupplyLines.state_of(state, code)
+	if how in [SupplyLines.ORDERED, SupplyLines.RIDING] or (line != null and line.pending != null):
 		return null
 	if how == SupplyLines.FLOWING:
 		var most := int(SupplyLines.RATES.max())
-		if int(line["rate"]) >= most:
+		if line.rate >= most:
 			return null
-		return __order(code, String(line["town"]), most, "letter.order.supply_more")
+		return __order(code, line.town, most, "letter.order.supply_more")
 	var towns := SupplyLines.mark_ahead(repo, state, code, SupplyLines.eligibility(repo, state, code))
 	for town: String in SupplyLines.rear_order(repo, state, code, towns):
 		if not Msg.is_ok(towns[town]):
@@ -140,33 +140,34 @@ static func __order(code: String, town: String, rate: int, label: String) -> Ord
 ## are empty again days later, while the realm feeds its regiments all the time.
 static func __told(repo: DataRepository, state: GameState, e: Dictionary) -> bool:
 	var since := state.absolute_day() - int(repo.bal("supply_told_days"))
-	return e["type"] == "town_dry" and state.missives.any(func(m: Dictionary) -> bool:
-		return int(m["day"]) > since and "town_dry@%s" % e["town"] in m.get("about", []))
+	return e["type"] == "town_dry" and state.missives.any(func(m: Missive) -> bool:
+		return m.supply != null and m.day > since and "town_dry@%s" % e["town"] in m.supply.about)
 
 
-## The letter that `news` goes into, {} for none: one of the last days with the same title, whole for a
+## The letter that `news` goes into, null for none: one of the last days with the same title, whole for a
 ## letter that is `urgent`, by its key alone for one that gathers.
-static func __open_letter(repo: DataRepository, state: GameState, news: Dictionary, urgent: bool) -> Dictionary:
+static func __open_letter(repo: DataRepository, state: GameState, news: Missive, urgent: bool) -> Missive:
 	var since := state.absolute_day() - int(repo.bal("army_letter_days"))
-	for m: Dictionary in state.missives:
-		if int(m["day"]) > since and m.has("about") \
-				and (m["title"] == news["title"] if urgent else m["title"]["key"] == news["title"]["key"]):
+	for m in state.missives:
+		if m.day > since and m.supply != null \
+				and (m.title == news.title if urgent else m.title["key"] == news.title["key"]):
 			return m
-	return {}
+	return null
 
 
 ## Adds a later day's news to the open letter, each line with its date, and marks it unread.
-static func __grow(letter: Dictionary, news: Dictionary) -> void:
-	for fact: Dictionary in news["facts"]:
-		var line := fact.duplicate(true)
-		line["key"] = "%s_%d" % [String(fact["key"]).get_slice("_", 0), (letter["facts"] as Array).size()]
-		line["label"] = Msg.make("letter.label.on_date", {"date": Calendar.date_of_day(int(news["day"])), "label": fact["label"]})
-		letter["facts"].append(line)
-	for one: String in news["about"]:
-		if not one in letter["about"]:
-			letter["about"].append(one)
-	letter["title"] = title(letter["about"])
-	letter["read"] = false
+static func __grow(state: GameState, open: Missive, news: Missive) -> void:
+	var letter := Missive.edit_of(state, open.id)
+	for fact in news.facts:
+		var line := fact.clone() as Missive.Fact
+		line.key = "%s_%d" % [fact.key.get_slice("_", 0), letter.facts.size()]
+		line.label = Msg.make("letter.label.on_date", {"date": Calendar.date_of_day(news.day), "label": fact.label})
+		letter.facts.append(line)
+	for one in news.supply.about:
+		if not one in letter.supply.about:
+			letter.supply.about.append(one)
+	letter.title = title(letter.supply.about)
+	letter.opened = false
 
 
 static func __title_key(type: String) -> String:

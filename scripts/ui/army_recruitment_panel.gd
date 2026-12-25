@@ -6,7 +6,7 @@ extends Control
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
 signal closed
-signal recruited(result: Dictionary)
+signal recruited(outcome: OrderOutcome)
 var above: Array[Control] = []
 var _quote := RecruitmentProject.Quote.new()
 var _request_id := ""
@@ -45,8 +45,8 @@ func open() -> void:
 		if ArmyGround.holds(session.kernel.data, session.kernel.state, realm, code):
 			_add(%Town, String(session.kernel.data.burgs[code]["label"]), code)
 	_add(%Target, "", "")
-	for row: Dictionary in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
-		_add(%Target, "", String(row["regiment_code"]))
+	for row: Unit in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
+		_add(%Target, "", row.regiment_code)
 	for arm: String in session.kernel.data.recruitment:
 		_add(%Arm, "", arm)
 	__word_menus()
@@ -125,7 +125,7 @@ func _selection_changed(_index: int) -> void:
 	var ids: Array = RecruitmentSystem.available_commanders(session.kernel.data, session.kernel.state, _chosen(%Arm), code)
 	for id: String in ids:
 		var person: Character = session.kernel.state.characters[id]
-		_add(%Commander, "%s · %s" % [person.display_name, person.family_name], id)
+		_add(%Commander, "%s · %s" % [Words.person_name(session.kernel.data, session.kernel.state, id), person.family_name], id)
 		if id == previous:
 			%Commander.select(%Commander.item_count - 1)
 	var serving := UnitRoster.commander_of(session.kernel.state, code)
@@ -205,13 +205,13 @@ func confirm() -> void:
 	refresh_quote()
 	if not Msg.is_ok(_quote.error):
 		return
-	var result: Dictionary = await session.ask(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request().to_dict())])
-	if bool(result.get("ok", false)):
+	var outcome: OrderOutcome = await session.ask(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request().to_dict())])
+	if outcome.ok:
 		session.publish_news(Msg.make("ui.recruit.paid", {"gold": UiPalette.format_int(_quote.gold)}))
-		recruited.emit(result)
+		recruited.emit(outcome)
 		close()
 	else:
-		%Refusal.text = Words.text(session.kernel.data, session.kernel.state, result["error"])
+		%Refusal.text = Words.text(session.kernel.data, session.kernel.state, outcome.error)
 		%Refusal.visible = true
 		%Confirm.disabled = true
 
@@ -227,7 +227,7 @@ func _project_name(project: RecruitmentProject) -> String:
 	var state := session.kernel.state
 	var code := project.quote.unit_code
 	if state.army_roster.has(code):
-		return String(state.army_roster[code]["label"])
+		return state.army_roster[code].label
 	var town: Dictionary = repo.burgs.get(project.request.assembly_town, {})
 	var arm: Dictionary = repo.world_table("military", "unit_types").get(project.request.arm, {})
 	return "%s · %s" % [String(town.get("label", Words.say(repo, state, "ui.recruit.assembly"))), String(arm.get("label", Words.say(repo, state, "ui.recruit.new_unit_short")))]

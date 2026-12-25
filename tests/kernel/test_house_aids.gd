@@ -19,7 +19,7 @@ func _tax(family: String) -> int:
 
 func _rich_houses() -> void:
 	for family: String in HouseContract.houses(data, s):
-		s.houses[family]["purse"] = 100 * (_tax(family) + 1) * Calendar.TICKS_PER_YEAR
+		HouseBook.edit_of(s, family).purse = 100 * (_tax(family) + 1) * Calendar.TICKS_PER_YEAR
 
 func _ask(occasion: String) -> ActionRequest:
 	return ActionRequest.make("AID_ASK", {"occasion": occasion})
@@ -28,7 +28,7 @@ func _refused(occasion: String) -> String:
 	return String(sys.validate(_ask(occasion), s).get("key", ""))
 
 func _memory(family: String) -> int:
-	return int(s.houses[family]["memory"])
+	return s.houses[family].memory
 
 func test_a_knighting_aid_takes_a_tenth_of_each_houses_year_and_costs_no_memory() -> void:
 	_rich_houses()
@@ -82,14 +82,13 @@ func test_an_aid_outside_custom_costs_every_house_fifteen() -> void:
 func test_a_house_pays_only_what_its_purse_holds() -> void:
 	_rich_houses()
 	var family: String = HouseContract.houses(data, s)[0]
-	s.houses[family]["purse"] = 7
+	HouseBook.edit_of(s, family).purse = 7
 	var treasury := int(s.metrics["treasury"])
 	var gold := HouseContract.ask_aid(data, s, "other")
 	assert_eq(HouseContract.purse_of(s, family), 0)
 	assert_eq(int(s.metrics["treasury"]), treasury + gold)
-	var line: Dictionary = (s.houses[family]["log"] as Array).filter(
-		func(e: Dictionary) -> bool: return e["kind"] == "aid")[0]
-	assert_eq(int(line["delta"]), -7)
+	var lines := s.houses[family].log.filter(func(e: Change.Entry) -> bool: return e.kind == HouseBook.AID)
+	assert_eq(lines[0].delta, -7.0)
 
 ## What leaves a purse is what reaches the treasury: the ledger holds the chest
 ## to its range, and the houses keep what does not fit.
@@ -105,8 +104,8 @@ func test_an_aid_takes_from_the_purses_only_what_the_treasury_receives() -> void
 	var told := 0
 	for family: String in HouseContract.houses(data, s):
 		after += HouseContract.purse_of(s, family)
-		for e: Dictionary in s.houses[family]["log"]:
-			told += int(e["delta"]) if String(e["kind"]) == "aid" else 0
+		for e in s.houses[family].log:
+			told += int(e.delta) if e.kind == HouseBook.AID else 0
 	assert_eq(before - after, 10, "no gold vanishes on the way")
 	assert_eq(told, -10, "and the houses' logs say what they gave")
 	assert_eq(float(s.metrics["treasury"]), most)

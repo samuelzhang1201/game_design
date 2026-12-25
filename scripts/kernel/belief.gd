@@ -8,44 +8,41 @@ extends RefCounted
 ##
 ## Pure and deterministic: no RNG, no Nodes, no state mutation.
 
-## `claim`: {"claim_type", "subject", "text", "magnitude", "truth"}.
-## `plausibility`: 0..100 from the judge (or a test).
-## Returns {"belief", "vetoed", "rule_code", "corroboration", "reason"}.
-static func score(data: DataRepository, state: GameState, listener: String,
-		speaker: String, claim: Dictionary, plausibility: float) -> Dictionary:
-	var veto := WorldRules.veto(data, String(claim["claim_type"]),
-		String(claim["text"]), float(claim.get("magnitude", 0.0)))
-	if bool(veto["vetoed"]):
-		return {"belief": 0.0, "vetoed": true,
-			"rule_code": String(veto["rule_code"]), "corroboration": 0,
-			"reason": "impossible on its face: " + String(veto["reason"])}
-	var trust := SourceTrust.get_trust(data, state, speaker, listener)
-	var corroboration := _corroboration(state, listener, speaker, claim)
-	var trait_mod := _trait_modifier(data, state, listener)
-	var raw := plausibility * (trust / 100.0) \
-		+ trait_mod \
-		+ float(corroboration) * data.bal("belief_corroboration_bonus")
-	return {
-		"belief": clampf(raw, 0.0, 100.0), "vetoed": false, "rule_code": "",
-		"corroboration": corroboration,
-		"reason": "plausibility %d, trust %d, corroboration %d" % [
-			int(plausibility), int(trust), corroboration],
-	}
+## How far a listener believes what they were told.
+class Score:
+	extends RefCounted
 
-## Net count of the listener's known facts on the same claim_type and subject
+	var belief := 0.0  ## 0..100
+	var rule_code := ""  ## the rule of the world that makes it impossible, "" for none
+	var corroboration := 0
+	var reason := ""
+
+
+## `plausibility`: 0..100 from the judge (or a test).
+static func score(data: DataRepository, state: GameState, listener: String,
+		speaker: String, said: Statement, plausibility: float) -> Score:
+	var out := Score.new()
+	out.rule_code = WorldRules.broken_by(data, said)
+	if out.rule_code != "":
+		out.reason = "impossible on its face: " + String(data.world_rules[out.rule_code].get("notes", ""))
+		return out
+	var trust := SourceTrust.get_trust(data, state, speaker, listener)
+	out.corroboration = _corroboration(state, listener, speaker, said)
+	out.belief = clampf(plausibility * (trust / 100.0) + _trait_modifier(data, state, listener)
+		+ float(out.corroboration) * data.bal("belief_corroboration_bonus"), 0.0, 100.0)
+	out.reason = "plausibility %d, trust %d, corroboration %d" % [int(plausibility), int(trust), out.corroboration]
+	return out
+
+## Net count of the listener's known facts about the same thing
 ## that did not come from this same speaker: +1 each when their truth agrees
 ## with the claim, -1 each when it does not. A speaker's own earlier claims on
 ## the same subject are excluded — corroboration must come from an independent
 ## source, or a speaker could corroborate himself by repetition.
-static func _corroboration(state: GameState, listener: String, speaker: String,
-		claim: Dictionary) -> int:
+static func _corroboration(state: GameState, listener: String, speaker: String, said: Statement) -> int:
 	var net := 0
-	var claim_truth := bool(claim.get("truth", true))
-	for fact in KnowledgeBase.facts_about(state, listener,
-			String(claim["claim_type"]), String(claim["subject"])):
-		if String(fact.get("source", "")) == speaker:
-			continue
-		net += 1 if bool(fact["truth"]) == claim_truth else -1
+	for fact: KnownFact in KnowledgeBase.facts_about(state, listener, said).values():
+		if fact.source != speaker:
+			net += 1 if fact.said.truth == said.truth else -1
 	return net
 
 static func _trait_modifier(data: DataRepository, state: GameState, listener: String) -> float:

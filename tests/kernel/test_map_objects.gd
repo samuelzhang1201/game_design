@@ -163,15 +163,15 @@ func test_goods_are_shown_under_a_tag_with_a_glyph() -> void:
 func test_a_regiment_card_paints_its_piece_and_lists_its_arms() -> void:
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var checked := 0
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
-		var code := String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
+		var code := r.regiment_code
 		var card: Dictionary = Words.worded(session.kernel.data, session.kernel.state, MapRegiments.army_card(session.kernel.data, code, session.kernel.state))
 		assert_eq(String(card["kind"]), "army")
-		assert_eq(String(card["title"]), String(r["label"]))
+		assert_eq(String(card["title"]), r.label)
 		var piece := MapRegiments.army_piece(session.kernel.data, r)
-		if String(r.get("is_naval", "0")) == "1":
+		if r.is_naval:
 			assert_eq(piece, "fleet")
-		elif String(r.get("is_royal", "0")) == "1":
+		elif r.is_royal:
 			assert_eq(piece, "royal")
 		else:
 			assert_eq(piece, MapRegiments.regiment_arm(session.kernel.data, r))
@@ -183,10 +183,10 @@ func test_a_regiment_card_paints_its_piece_and_lists_its_arms() -> void:
 			keys[String(st["key"])] = String(st["text"])
 		var arms := 0
 		for unit: String in session.kernel.data.world_table("military", "unit_types"):
-			if int(float(r.get(unit, 0))) > 0:
+			if r.men(unit) > 0:
 				arms += 1
 		for unit: String in session.kernel.data.world_table("military", "unit_types"):
-			var n := int(float(r.get(unit, 0)))
+			var n := r.men(unit)
 			assert_eq(keys.has(unit), n > 0 and arms > 1, "%s: %s shown only when mustered beside another arm" % [code, unit])
 			if keys.has(unit):
 				assert_eq(keys[unit], MapRegiments.grouped(n))
@@ -208,14 +208,14 @@ func test_a_regiment_card_paints_its_piece_and_lists_its_arms() -> void:
 func test_a_regiment_card_names_its_battle_stance() -> void:
 	var s := SuiteData.campaign(session.kernel.data, 7)
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	var code := String((MapRegiments.regiments_of(session.kernel.data, mine)[0] as Dictionary)["regiment_code"])
-	s.regiments[code]["stance"] = "hold"
+	var code := MapRegiments.regiments_of(session.kernel.data, mine)[0].regiment_code
+	Regiment.edit_of(s, code).stance = "hold"
 	var fields := {}
 	for f: Array in MapRegiments.army_card(session.kernel.data, code, s)["fields"]:
 		fields[String(f[0])] = Words.text(session.kernel.data, s, f[1])
 	assert_eq(fields.get("battle_stance", ""), String(session.kernel.data.battle_stances["hold"]["label"]))
 	assert_false(fields.has("Stance"), "the diplomatic word is not used")
-	s.regiments[code]["stance_next"] = "steady"
+	Regiment.edit_of(s, code).stance_next = "steady"
 	fields = {}
 	for f: Array in MapRegiments.army_card(session.kernel.data, code, s)["fields"]:
 		fields[String(f[0])] = Words.text(session.kernel.data, s, f[1])
@@ -236,10 +236,10 @@ func test_a_regiment_card_names_its_battle_stance() -> void:
 func test_a_regiment_card_shows_its_state() -> void:
 	var s := SuiteData.campaign(session.kernel.data, 7)
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	var r: Dictionary = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
-	var code := String(r["regiment_code"])
+	var r: Unit = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
+	var code := r.regiment_code
 	var heads := int(MapRegiments.regiment_size(session.kernel.data, r))
-	assert_false(People.move(session.kernel.data, s, code, "fit", "wounded", 120, "card_wounded").has("error"))
+	assert_true(People.move(session.kernel.data, s, code, "fit", "wounded", 120, "card_wounded").is_ok())
 	var card: Dictionary = Words.worded(session.kernel.data, s, MapRegiments.army_card(session.kernel.data, code, s))
 	var order: Array = []
 	var text: Dictionary = {}
@@ -252,10 +252,10 @@ func test_a_regiment_card_shows_its_state() -> void:
 	assert_true(text.has("army_height"))
 	assert_true(order.find("army_terrain") < order.find("army_strength"), "the state reads in order")
 	assert_eq(text["army"], "%s (120 wounded)" % MapRegiments.grouped(heads))
-	assert_eq(text["army_morale"], "%d of 100" % int(s.regiments[code]["morale"]))
+	assert_eq(text["army_morale"], "%d of 100" % int(s.regiments[code].morale))
 	assert_eq(text["army_wounded"], "%d a month" % ArmySystem.wound_recovery(session.kernel.data, 120))
 	var use := ArmyStores.supply_use(session.kernel.data, r, s)
-	var held := ArmyStores.days_in_hand(int(s.regiments[code]["supplies"]), use)
+	var held := ArmyStores.days_in_hand(int(s.regiments[code].supplies), use)
 	var in_hand := mini(held, 999)
 	assert_eq(text["army_supply"], "%d day%s in hand" % [in_hand, "" if in_hand == 1 else "s"],
 		"the days the stores last, in words (AR-4: no multiplier, no ≈)")
@@ -265,7 +265,7 @@ func test_a_regiment_card_shows_its_state() -> void:
 		if String(st["key"]) == "army_supply":
 			supply_tip = Words.text(session.kernel.data, s, st["tooltip"])
 	assert_string_contains(supply_tip, "it carries %d days" % ArmyStores.carry_of(session.kernel.data, s.regiments[code]))
-	assert_eq(text["army_training"], Words.text(session.kernel.data, s, ArmySystem.training_grade(session.kernel.data, int(s.regiments[code]["training"]))))
+	assert_eq(text["army_training"], Words.text(session.kernel.data, s, ArmySystem.training_grade(session.kernel.data, int(s.regiments[code].training))))
 	assert_true(text["army_strength"] in ["Strong", "Average", "Weak"])
 	assert_eq(text["army_terrain"], Words.text(session.kernel.data, s, ArmyTerrain.terrain_label(session.kernel.data, r)))
 	# No number leaks for the hidden values.
@@ -471,8 +471,8 @@ func test_the_crown_is_the_household() -> void:
 	var data := SuiteData.repo()
 	var s := SuiteData.campaign(data, 1)
 	var crowned: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(data, data.resolve_realm("player_realm"), s):
+	for r: Unit in MapRegiments.regiments_of(data, data.resolve_realm("player_realm"), s):
 		if MapRegiments.army_piece(data, r) == "royal":
-			crowned.append(String(r["regiment_code"]))
+			crowned.append(r.regiment_code)
 	assert_eq(crowned.size(), 1)
-	assert_eq(String(Units.row(data, String(crowned[0]), s)["is_royal"]), "1")
+	assert_true(Units.is_royal(data, String(crowned[0]), s))

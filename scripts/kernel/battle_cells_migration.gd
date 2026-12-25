@@ -8,27 +8,29 @@ const OLD_KEYS: Array[String] = ["groups", "group_facing", "group_anchor_m", "gr
 	"group_size_reason", "group_size_regroup_pending", "geometry_version", "geometry_reason", "geometry_deferred_reason", "line_slot_m"]
 
 
-## `{status}`: "complete", or "deferred" while a day is being resolved or the battle's round is
-## still being written, since that round belongs to the old layout.
-static func lay_out_old(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:
-	if battle.has("cells_version"):
-		return {"status": "complete"}
-	if not state.day_resolution.is_empty() or not (battle.get("pending_round", {}) as Dictionary).is_empty():
-		return {"status": "deferred"}
+## Whether the battle stands in cells now: false while a day is being resolved or the battle's
+## round is still being written, since that round belongs to the old layout.
+static func lay_out_old(repo: DataRepository, state: GameState, battle: Battle) -> bool:
+	if battle.ground.cells_version > 0:
+		return true
+	if state.day_resolution != null or battle.pending_round != null:
+		return false
 	for key: String in OLD_KEYS:
-		battle.erase(key)
+		battle.extra.erase(key)
 	for side: String in BattleSystem.SIDES:
-		for code: String in battle[side]:
+		for code: String in battle.side(side).units:
 			BattleBreak.bring(battle, side, code)
 			var entry := Units.record(state, code)
-			entry.erase("group_next_slot")
-			entry.erase("charge")
-			if entry.get("withdrawal_cause", "") == "rout":
-				battle.get_or_add("broken", {})[code] = state.absolute_day()
-	var formed: Dictionary = battle.get("formed_day", {}).duplicate()
+			if entry != null and (entry.extra.has("group_next_slot") or entry.tie.charge != null):
+				entry = Regiment.edit_of(state, code)
+				entry.extra.erase("group_next_slot")
+				entry.tie.charge = null
+			if entry != null and entry.tie.withdrawal_cause == "rout":
+				battle.flight.broken[code] = state.absolute_day()
+	var formed: Dictionary = battle.ground.formed_day.duplicate()
 	BattleDeployment.choose_ground(repo, state, battle)
-	if int(battle["rounds"]) > 0 and String(battle["town"]) == "":   # it already fights: its lines have closed
-		battle["joined_day"] = state.absolute_day()
+	if battle.rounds > 0 and battle.town == "":   # it already fights: its lines have closed
+		battle.ground.joined_day = state.absolute_day()
 	elif not formed.is_empty():
-		battle["formed_day"] = formed
-	return {"status": "complete"}
+		battle.ground.formed_day = formed
+	return true

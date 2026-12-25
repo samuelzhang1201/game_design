@@ -17,6 +17,10 @@ placeholders and checks are in `docs/design/I18N.md`.
 - **Names stay in Latin letters**: people, houses, towns, provinces, realms, cultures and
   regiments (I18N.md §11, question 3). In prose a space stands between a name and Chinese
   text (Malvern 勋爵); around a placeholder there is none (`{house}家族`).
+- **A title in a person's name is Chinese** and follows the name (Edgar Harrow 勋爵), except
+  使节, 行会会长, 赤足者 and 战争首领, which stand before it (使节 Petra Kolev). "of" turns
+  round: Harrow 的 Brandt 爵士, {raider_realm}的战争首领 Osric. The names of the court and
+  the roster are worded one by one (`data.role.*`, `data.councillor.*`).
 - **Figures.** `{gold} 金`, never 金币; a space around the figure; `{n} 个月`, `{n} 天`,
   `{n} 个军团`. A date is 第 {year} 年{Season}第 {day} 日.
 - **Punctuation** is full width (，。：；（）), the pause in a list is 、, a quotation is “”.
@@ -45,6 +49,14 @@ placeholders and checks are in `docs/design/I18N.md`.
 | reeve | 庄头 | a workshop's: 管事 |
 | the chancery | 文书院 | its clerk: 书记官; the clerk who speaks at court: 宫廷书记 |
 | Warchief (Osric's title) | 战争首领 | |
+| King / Queen / Princess | 国王 / 王后 / 公主 | a queen who rules: 女王 |
+| Emperor | 皇帝 | |
+| Ser / Dame (a knight's) | 爵士 / 女爵士 | |
+| Lady (before a name) | 女士 | the head of a house or a lord's wife: 夫人 |
+| Captain | 队长 | |
+| Master (a bard's) | 大师 | |
+| Father (a priest) | 神父 | |
+| Cassian the Barefoot | 赤足者 Cassian | |
 | envoy / herald | 使节 / 传令官 | not 使者 |
 | courier | 信使 | |
 | preacher | 布道者 | |
@@ -99,6 +111,8 @@ placeholders and checks are in `docs/design/I18N.md`.
 | English | Chinese | Use |
 |---|---|---|
 | province / manor / town | 省份 / 庄园 / 城镇 | town kinds: 都城、城市、要塞、镇、村 |
+| Province / County, Shire / Earldom / Barony / Prefecture (in a province's title) | 省 / 郡 / 伯爵领 / 男爵领 / 府 | after the name with no space: Treton省 |
+| Kingdom of / Empire of (in a realm's title) | 王国 / 帝国 | after the name: Kelvarn王国 |
 | capital | 都城 | not 首都 |
 | seat | 治所 | of a province or a house; a chair at the council is 席位 |
 | estate | 产业 | what a manor lives on |

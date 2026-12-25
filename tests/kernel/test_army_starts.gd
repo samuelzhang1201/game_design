@@ -234,7 +234,7 @@ func test_a_new_campaign_raises_them() -> void:
 				pack += 1
 		assert_between(pack, int(rule["units_min"]), int(rule["units_max"]), "the player's kingdom opens with " + arm)
 		var units := 0
-		for reg: Dictionary in MapRegiments.regiments_of(repo, realm, state):
+		for reg: Unit in MapRegiments.regiments_of(repo, realm, state):
 			if MapRegiments.regiment_arm(repo, reg) == arm:
 				units += 1
 		assert_gt(units, 0, "and its roster has %s units" % arm)
@@ -253,9 +253,9 @@ func test_an_old_save_gains_none() -> void:
 	var repo := SuiteData.repo()
 	var loaded := GameState.from_dict(data)
 	var personnel := MilitaryBootstrap.migrate(repo, loaded)
-	assert_false(personnel.has("error"), str(personnel))
+	assert_true(personnel.is_ok(), str(personnel.error))
 	var organization := MilitaryReorganization.reconcile(repo, loaded)
-	assert_ne(organization.get("status", "error"), "error", str(organization))
+	assert_true(organization.is_ok(), str(organization.error))
 	ArmySystem.ensure(repo, loaded)
-	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), loaded):
-		assert_false(arms.has(MapRegiments.regiment_arm(repo, reg)), String(reg.get("regiment_code", "")))
+	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), loaded):
+		assert_false(arms.has(MapRegiments.regiment_arm(repo, reg)), reg.regiment_code)

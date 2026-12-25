@@ -6,11 +6,13 @@ extends RefCounted
 
 static func mounted_share(repo: DataRepository, state: GameState, code: String) -> int:
 	var row := Units.row(repo, code, state)
+	if row == null:
+		return 0
 	var total := 0
 	var mounted := 0
 	for arm: String in repo.world_table("military", "unit_types"):
 		var definition: Dictionary = repo.world_table("military", "unit_types")[arm]
-		var people := int(row.get(arm, 0)) * int(definition["crew"])
+		var people := row.men(arm) * int(definition["crew"])
 		total += people
 		if definition["type"] == "mounted":
 			mounted += people
@@ -20,25 +22,28 @@ static func mounted_share(repo: DataRepository, state: GameState, code: String) 
 
 ## Whether `code` charges `foe` today, the block it faces in the line. Where units have tactics, only
 ## those whose tactic is the charge do.
-static func charging(repo: DataRepository, state: GameState, battle: Dictionary, code: String, foe: String) -> bool:
-	if not battle.has("joined_day") or String(battle.get("town", "")) != "" \
+static func charging(repo: DataRepository, state: GameState, battle: Battle, code: String, foe: String) -> bool:
+	if not battle.ground.joined_day >= 0 or battle.town != "" \
 			or mounted_share(repo, state, code) < int(repo.bal("battle_context_arm_threshold_permille")) \
 			or BattleLines.cell_of(battle, code).get("line", BattleCells.SECOND) != BattleCells.FRONT \
 			or state.absolute_day() < ready_day(state, battle, code) or not BattleTacticUse.of(battle, code) in ["", "charge"]:
 		return false
 	var action := BattleRounds.unit_action(repo, state, battle, code)
-	return action["kind"] == "attack" and not action.has("pursuit_target") \
-		and "charge" in BattleRules.legal_actions(repo, state, int(battle["id"]), BattleRules.side_of(battle, code), code, foe)
+	return action.kind == "attack" and action.pursuit == null \
+		and "charge" in BattleRules.legal_actions(repo, state, battle.id, BattleRules.side_of(battle, code), code, foe)
 
 
 ## The first day `code` may charge: the day the lines closed for horse that stood in them, the day
 ## after it formed for horse that came up later, and never sooner than its last charge lets it.
-static func ready_day(state: GameState, battle: Dictionary, code: String) -> int:
-	var joined := int(battle["joined_day"])
-	var formed := int(battle.get("formed_day", {}).get(code, joined))
-	return maxi(joined if formed <= joined else formed + 1, int(Units.record(state, code).get("charge", {}).get("ready_day", 0)))
+static func ready_day(state: GameState, battle: Battle, code: String) -> int:
+	var joined := int(battle.ground.joined_day)
+	var formed := int(battle.ground.formed_day.get(code, joined))
+	var r := Units.record(state, code)
+	return maxi(joined if formed <= joined else formed + 1, (r.tie.charge.ready_day if r.tie.charge != null else 0) if r != null else 0)
 
 
 ## `code` charged on `day`: it regroups the next, and may charge the day after.
 static func spent(repo: DataRepository, state: GameState, code: String, day: int) -> void:
-	Units.record(state, code)["charge"] = {"ready_day": BattleTactics.ready_after(repo, "charge", day)}
+	var r := Regiment.edit_of(state, code)
+	if r != null:
+		r.tie.charge = Regiment.Charge.new(BattleTactics.ready_after(repo, "charge", day))

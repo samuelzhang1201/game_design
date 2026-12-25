@@ -66,7 +66,7 @@ func watch(state: GameState) -> void:
 				body.child.build.node.queue_free()
 		_bodies.clear()
 	for body in _bodies:
-		if body.fight >= 0 and BattleSystem.battle_by_id(state, body.fight).is_empty():
+		if body.fight >= 0 and BattleSystem.battle_by_id(state, body.fight) == null:
 			body.fight = -1
 			body.over_t = body.t
 

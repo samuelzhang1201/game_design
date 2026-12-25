@@ -117,14 +117,15 @@ static func __leaders(repo: DataRepository, state: GameState, end: Dictionary, s
 		var person := UnitRoster.commander_of(state, code)
 		if not code in left and state.regiments.has(code) and person != "" and not person in out:
 			out.append(person)
-	if KingSystem.attends(repo, state, end):
+	if KingSystem.attends_event(repo, state, end):
 		out.append("you")
 	return out
 
 
 ## The host the foe's unit `code` marches with, "" for any other unit.
 static func __host_of(state: GameState, code: String) -> String:
-	return String((state.foes.get(code, {}) as Dictionary).get("host", ""))
+	var foe: Regiment = state.foes.get(code)
+	return foe.host if foe != null else ""
 
 
 ## The side that kept the field of the battle `end` closes, "" for neither. No field is lost where no
@@ -155,7 +156,7 @@ static func gone(repo: DataRepository, state: GameState, host: String) -> bool:
 		return false
 	var player := repo.resolve_realm("player_realm")
 	for c: String in live:
-		if not BattleSystem.battle_of(state, c).is_empty() or MapOwnership.owner_of(repo, state,
+		if BattleSystem.battle_of(state, c) != null or MapOwnership.owner_of(repo, state,
 				ArmyTerrain.province_of(repo, state, Units.row(repo, c, state))) == player:
 			return false
 	return true

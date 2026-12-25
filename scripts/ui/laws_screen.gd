@@ -15,7 +15,7 @@ var session: Session
 
 signal closed
 ## A decree was given (Decree or Send again): the result of the kernel's try_execute.
-signal decreed(result: Dictionary)
+signal decreed(outcome: OrderOutcome)
 
 const ROW := preload("res://scenes/panels/law_row.tscn")
 const PAGES := ["economy", "politics", "military"]
@@ -154,8 +154,8 @@ func _places_signature() -> String:
 	var repo := session.kernel.data
 	var realm := repo.resolve_realm("player_realm")
 	var land := 0
-	for r: Dictionary in MapRegiments.regiments_of(repo, realm, session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1":
+	for r: Unit in MapRegiments.regiments_of(repo, realm, session.kernel.state):
+		if not r.is_naval:
 			land += 1
 	return "%d|%d" % [MapOwnership.provinces_of(repo, session.kernel.state, realm).size(), land]
 
@@ -179,10 +179,10 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Give the order; a refusal is said in the news bar. A decree given is said
 ## once, by its couriers as they set out (CourierSystem.news), not here.
 func _decree(law: String, value: String) -> void:
-	var out: Dictionary = await session.ask(&"try_execute", [ActionRequest.make(LawSystem.ACTION, {"law": law, "value": value})])
-	if not bool(out.get("ok", false)):
-		session.publish_news(out["error"])
-	decreed.emit(out)
+	var outcome: OrderOutcome = await session.ask(&"try_execute", [ActionRequest.make(LawSystem.ACTION, {"law": law, "value": value})])
+	if not outcome.ok:
+		session.publish_news(outcome.error)
+	decreed.emit(outcome)
 
 
 func _show_places(law: String) -> void:
@@ -198,18 +198,18 @@ func _fill_detail() -> void:
 	%DetailTitle.text = "%s — %s" % [_word("not_told"), Words.law_label(session.kernel.data, _detail_law)]
 	var lines: PackedStringArray = []
 	var any_lost := false
-	for u: Dictionary in LawSystem.untold(session.kernel.data, session.kernel.state, _detail_law):
-		if bool(u["lost"]):
+	for place in LawSystem.untold(session.kernel.data, session.kernel.state, _detail_law):
+		if place.lost:
 			any_lost = true
-			lines.append("%s — %s" % [String(u["label"]), _word("laid_aside") if bool(u["laid_aside"])
-				else _word("lost" if bool(u["sent"]) else "not_sent")])
+			lines.append("%s — %s" % [place.label, _word("laid_aside") if place.laid_aside
+				else _word("lost" if place.sent else "not_sent")])
 		else:
-			var d := int(u["days"])
-			lines.append("%s — %d %s" % [String(u["label"]), d, _word("day") if d == 1 else _word("days")])
+			var d := place.days
+			lines.append("%s — %d %s" % [place.label, d, _word("day") if d == 1 else _word("days")])
 	%DetailList.text = "\n".join(lines) if not lines.is_empty() else _word("all_told")
 	var again := LawSystem.preview(session.kernel.data, session.kernel.state, _detail_law,
 		LawSystem.decreed(session.kernel.data, session.kernel.state, _detail_law))
-	%SendAgain.disabled = not any_lost or not Msg.is_ok(again["refusal"])
+	%SendAgain.disabled = not any_lost or not again.is_ok()
 
 
 func _send_again() -> void:

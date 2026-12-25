@@ -37,9 +37,9 @@ func _view() -> Map3DView:
 
 func _crown() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1" and ArmySystem.headcount(session.kernel.data, r) > 0:
-			out.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval and ArmySystem.headcount(session.kernel.data, r) > 0:
+			out.append(r.regiment_code)
 	return out
 
 
@@ -71,11 +71,11 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	assert_gt(codes.size(), 1)
 	var code: String = codes[0]
 	var r := Units.row(session.kernel.data, code, session.kernel.state)
-	v.look_at_pack(Vector2(float(r["x"]), float(r["y"])), Map3DGeometry.distance_for_bar(session.kernel.data, v._ctx.meta, session.kernel.data.bal("map3d_unit_symbol_leave_scale") * 0.5, v._ctx.cam.view_size.y))
-	session.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
+	v.look_at_pack(Vector2(float(r.x), float(r.y)), Map3DGeometry.distance_for_bar(session.kernel.data, v._ctx.meta, session.kernel.data.bal("map3d_unit_symbol_leave_scale") * 0.5, v._ctx.cam.view_size.y))
+	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, code).order = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [], "a standing crown unit sweeps nothing")
-	var here := ArmyRoute.pack_to_metres(session.kernel.data, Vector2(float(r["x"]), float(r["y"])))
+	var here := ArmyRoute.pack_to_metres(session.kernel.data, Vector2(float(r.x), float(r.y)))
 	session.fixture(func(st: GameState) -> void: ArmyRoute.set_march_m(session.kernel.data, st, code, here + Vector2i(40000, 0)))
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [code], "a marching one has its fan, and only it")
@@ -90,7 +90,7 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	assert_null(fan.owner, "never saved")
 	assert_almost_eq(float(fan.get_instance_shader_parameter("half_arc")), deg_to_rad(60.0), 0.0001)
 	assert_eq(float(fan.get_instance_shader_parameter("phase")), Map3DUnitScout.phase_of(code), "phase hashed from the code")
-	session.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
+	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, code).order = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [], "it stops, the fan goes")
 	session.fixture(func(st: GameState) -> void: ArmyRoute.set_march_m(session.kernel.data, st, code, here + Vector2i(40000, 0)))
@@ -105,10 +105,10 @@ func test_a_seen_foe_gets_no_fan() -> void:
 	var units := v._units as Map3DLayerUnits
 	var crown := _crown()
 	var r := Units.row(session.kernel.data, crown[0], session.kernel.state)
-	v.look_at_pack(Vector2(float(r["x"]), float(r["y"])), 2500.0)
+	v.look_at_pack(Vector2(float(r.x), float(r.y)), 2500.0)
 	session.fixture(func(st: GameState) -> void:
 		for code: Variant in st.foes:
-			(st.foes[code] as Dictionary)["order"] = ArmySystem.ORDER_MARCH)
+			Regiment.edit_of(st, code).order = ArmySystem.ORDER_MARCH)
 	units.step(0.0)
 	for code: String in units.scout_codes():
 		assert_false(session.kernel.state.foes.has(code), "%s is a foe" % code)
@@ -120,17 +120,20 @@ func test_a_fan_goes_with_its_piece_and_keeps_its_mesh() -> void:
 	var host := Node3D.new()
 	add_child_autofree(host)
 	var s := Map3DUnitScout.new()
-	var want := {"A": {"at": Vector2(0, 0), "yaw": 0.0, "r_m": 15000, "arc_deg": 120},
-		"B": {"at": Vector2(0, 0), "yaw": 0.0, "r_m": 30000, "arc_deg": 120}}
+	var want: Dictionary[String, Map3DUnitScout.Fan] = {}
+	for code: String in ["A", "B"]:
+		want[code] = Map3DUnitScout.Fan.new()
+		want[code].r_m = 15000 if code == "A" else 30000
+		want[code].arc_deg = 120
 	s.sync(host, repo, WORLD, want, 6, 24)
 	var node := s.fan_node("A")
 	var mesh := node.mesh
 	assert_same(s.fan_node("B").mesh, mesh, "one lattice for all")
-	want["A"]["at"] = Vector2(3, 4)
-	want["A"]["yaw"] = 0.5
+	want["A"].at = Vector2(3, 4)
+	want["A"].yaw = 0.5
 	s.sync(host, repo, WORLD, want, 6, 24)
 	assert_eq(node.position, Vector3(3, 0, 4))
 	assert_almost_eq(node.rotation.y, 0.5, 0.0001)
 	assert_same(node.mesh, mesh, "the shader lays it on the ground: nothing is built again")
-	s.sync(host, repo, WORLD, {}, 6, 24)
+	s.sync(host, repo, WORLD, {} as Dictionary[String, Map3DUnitScout.Fan], 6, 24)
 	assert_eq(s.codes(), [], "a unit no longer wanted loses its fan")

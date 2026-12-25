@@ -87,7 +87,7 @@ func show_burgs(codes: Array, near: Array, houses: Dictionary, eye: Vector2) -> 
 	var reach := ctx.repo.bal("map3d_wall_detail_m")
 	for code in __shown:
 		var rows: Array = houses.get(code, [])
-		if not rows.is_empty() and (rows[0]["at"] as Vector2).distance_to(eye) <= reach:
+		if not rows.is_empty() and (rows[0] as Map3DHouse).at.distance_to(eye) <= reach:
 			__close[code] = true
 	for code in __walls:
 		var wall := __walls[code]
@@ -131,7 +131,7 @@ func node_of(code: String) -> MeshInstance3D:
 ## The fires that burn on a settlement's wall; none before it is built.
 func fires_of(code: String) -> Array[Map3DTownFires.Fire]:
 	var wall: Wall = __walls.get(code)
-	return wall.fires if wall != null else [] as Array[Map3DTownFires.Fire]
+	return wall.fires if wall != null else ([] as Array[Map3DTownFires.Fire])
 
 
 ## Every wall asked for, built at once (tests, a still picture).
@@ -153,7 +153,7 @@ func _process(_delta: float) -> void:
 			__jobs.erase(job)
 			__landing = Landing.new(job)
 			return
-	if not __settled and __jobs.size() < WORKERS:
+	if not __settled and __jobs.size() < WORKERS and not (houses_layer != null and houses_layer.is_busy()):
 		__settled = not __next()
 
 

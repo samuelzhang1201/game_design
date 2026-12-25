@@ -27,17 +27,17 @@ func _able_honest_governors() -> void:
 func _land_codes() -> Array:
 	var out: Array = []
 	for c in s.regiments.keys():
-		if String(Units.row(data, String(c)).get("is_naval", "0")) != "1":
+		if not Units.is_naval(data, String(c)):
 			out.append(String(c))
 	out.sort()
 	return out
 
 func _place(code: String, px: Vector2) -> void:
 	var m := ArmyRoute.pack_to_metres(data, px)
-	s.regiments[code]["x_m"] = m.x
-	s.regiments[code]["y_m"] = m.y
-	s.regiments[code]["dest_x_m"] = m.x
-	s.regiments[code]["dest_y_m"] = m.y
+	Regiment.edit_of(s, code).x_m = m.x
+	Regiment.edit_of(s, code).y_m = m.y
+	Regiment.edit_of(s, code).dest_x_m = m.x
+	Regiment.edit_of(s, code).dest_y_m = m.y
 
 ## Marches a unit into the crown's home province's capital town and has it
 ## arrive: SEATED — the seat
@@ -55,8 +55,8 @@ func _arrive_at_home(code: String, seated: bool) -> Dictionary:
 		# (a seat is taken only while no unit stands within clearance of the point)
 		var holder := ArmyGround.seat_of(data, s, town)
 		if holder != "" and holder != code and s.regiments.has(holder):
-			s.regiments[holder]["x_m"] = int(s.regiments[holder]["x_m"]) + 40000
-			s.regiments[holder]["dest_x_m"] = int(s.regiments[holder]["x_m"])
+			Regiment.edit_of(s, holder).x_m = int(s.regiments[holder].x_m) + 40000
+			Regiment.edit_of(s, holder).dest_x_m = int(s.regiments[holder].x_m)
 		s.town_seat.erase(town)
 	assert_true(seated or ArmyGround.seat_of(data, s, town) != "", "another holds the seat")
 	_place(code, at)
@@ -127,7 +127,7 @@ func test_a_regiment_whose_town_is_dry_reads_the_depot_that_feeds_it() -> void:
 		var held := SupplyLines.home_town(data, s, code)
 		if held == "" or held == dep:
 			continue
-		s.regiments[code]["supply_dry"] = held
+		Regiment.edit_of(s, code).provisions.supply_dry = held
 		var tip := Words.text(data, s, _card_stat(code, "army_supply_line")["tooltip"])
 		assert_string_contains(tip, "%s's stores are empty" % String(data.burgs[held]["label"]))
 		assert_string_contains(tip, "fed from %s" % String(data.burgs[dep]["label"]))
@@ -140,15 +140,15 @@ func test_a_regiment_whose_town_is_dry_reads_the_depot_that_feeds_it() -> void:
 func test_a_month_in_a_stocked_town_leaves_the_ranks_well_fed() -> void:
 	var code: String = _land_codes()[0]
 	var p := _arrive_at_home(code, true)
-	s.regiments[code]["supplies"] = 0
-	s.town_stock[String(p["capital_burg"])] = {"crown": 1000000, "lord": 0, "house": 0}
+	Regiment.edit_of(s, code).supplies = 0
+	s.town_stock[String(p["capital_burg"])] = TownStock.new(1000000, 0, 0)
 	TownStores.sync_metrics(data, s)
 	var engine := TickEngine.new(data)
 	for d in Calendar.DAYS_PER_TICK - 1:
 		engine.advance_day(s)
 	engine.advance(s)
 	var use := ArmyStores.supply_use(data, Units.row(data, code), s)
-	var score := ArmyStores.supply_score(data, int(s.regiments[code]["supplies"]), use)
+	var score := ArmyStores.supply_score(data, int(s.regiments[code].supplies), use)
 	assert_eq(score, 1000, "a full train after the month")
 	assert_eq(ArmyStores.morale_band(data, score), "well_fed")
 	assert_eq(_card_stat(code, "army_morale")["tooltip"]["params"]["band"], "well_fed")
@@ -206,9 +206,9 @@ func test_only_the_seat_earns_the_garrison_morale() -> void:
 	for pair: Array in [[holding, true], [standing, false]]:
 		var c: String = pair[0]
 		_arrive_at_home(c, bool(pair[1]))
-		s.regiments[c]["morale"] = fed - 1
-		s.regiments[c]["supplies"] = ArmyStores.supply_use(data, Units.row(data, c), s) * 4
+		Regiment.edit_of(s, c).morale = fed - 1
+		Regiment.edit_of(s, c).supplies = ArmyStores.supply_use(data, Units.row(data, c), s) * 4
 	ArmySystem.settle_month(data, s)
-	assert_eq(int(s.regiments[standing]["morale"]), fed, "camped round the town: the fed mark")
-	assert_eq(int(s.regiments[holding]["morale"]), mini(fed + bonus, fed - 1 + drift),
+	assert_eq(int(s.regiments[standing].morale), fed, "camped round the town: the fed mark")
+	assert_eq(int(s.regiments[holding].morale), mini(fed + bonus, fed - 1 + drift),
 		"on the seat: toward the fed mark and the bonus")

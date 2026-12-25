@@ -12,8 +12,8 @@ const TURNS_DEG: Array[int] = [0, 45, -45, 90, -90, 135, -135]
 
 ## The waypoints of `code`'s road to `to`; [] when no cell of a foe who holds his ground lies across
 ## the plain road, and when no way round is open, by the ground or because foes stand on every side:
-## it then breaks through on the plain road. `battle`: the one it leaves, {} when it is out of it.
-static func waypoints(repo: DataRepository, state: GameState, battle: Dictionary, code: String, to: Vector2i) -> Array:
+## it then breaks through on the plain road. `battle`: the one it leaves, null when it is out of it.
+static func waypoints(repo: DataRepository, state: GameState, battle: Battle, code: String, to: Vector2i) -> Array:
 	var foes := foes_about(repo, state, code)
 	var here := Units.at_m(repo, state, code)
 	var grid := MarchPath.of_pack(repo)
@@ -40,16 +40,17 @@ static func waypoints(repo: DataRepository, state: GameState, battle: Dictionary
 ## are the way round it is on, or the ones its own march order gave it.
 static func look_ahead(repo: DataRepository, state: GameState, code: String) -> void:
 	var entry := Units.record(state, code)
-	if int(entry.get("disengaging", 0)) != 1 or String(entry.get("order", "")) != ArmySystem.ORDER_MARCH \
-			or not (entry.get("waypoints_m", []) as Array).is_empty() or ArmyRoute.is_naval(repo, state, code):
+	if entry == null or entry.tie.disengaging != 1 or entry.order != ArmySystem.ORDER_MARCH \
+			or not entry.march.waypoints_m.is_empty() or ArmyRoute.is_naval(repo, state, code):
 		return
 	var way := waypoints(repo, state, BattleSystem.battle_of(state, code), code,
-		Vector2i(int(entry["dest_x_m"]), int(entry["dest_y_m"])))
+		Vector2i(entry.dest_x_m, entry.dest_y_m))
 	if way.is_empty():
 		return
-	entry["waypoints_m"] = MarchRoute.to_pairs(way)
-	if entry.has("departure"):
-		entry["departure"]["waypoints_m"] = MarchRoute.to_pairs(way)
+	var march := Regiment.edit_of(state, code).march
+	march.waypoints_m = MarchRoute.to_pairs(way)
+	if march.departure != null:
+		march.departure.waypoints_m = MarchRoute.to_pairs(way)
 	ArmyRoute.resume_road(repo, state, code)
 
 
@@ -79,17 +80,17 @@ static func foes_about(repo: DataRepository, state: GameState, code: String) -> 
 
 static func __holds(repo: DataRepository, state: GameState, foe: String) -> bool:
 	var battle := BattleSystem.battle_of(state, foe)
-	if not battle.is_empty():
+	if battle != null:
 		return BattleEngagement.stands(repo, state, battle, foe)
 	var entry := Units.record(state, foe)
-	return Units.can_fight(repo, state, foe) and not bool(entry.get("captured", false)) \
-		and String(entry.get("order", "")) != ArmySystem.ORDER_MARCH
+	return Units.can_fight(repo, state, foe) and not entry.tie.captured \
+		and entry.order != ArmySystem.ORDER_MARCH
 
 
 ## The way back from the foe: behind its own line in a field battle, from the middle of the foes elsewhere.
-static func __back(battle: Dictionary, code: String, here: Vector2i, foes: Dictionary) -> Vector2:
+static func __back(battle: Battle, code: String, here: Vector2i, foes: Dictionary) -> Vector2:
 	var side := BattleRules.side_of(battle, code)
-	if side != "" and battle.has("deployment_axis_deg"):
+	if side != "" and battle.ground.deployment_axis_deg >= 0:
 		var axis := BattleDeployment.axis_of(battle)
 		return axis if side == "att" else -axis
 	var sum := Vector2.ZERO

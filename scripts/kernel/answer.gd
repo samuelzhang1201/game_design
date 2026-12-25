@@ -9,3 +9,9 @@ var error: Variant = Msg.ok()
 
 func is_ok() -> bool:
 	return Msg.is_ok(error)
+
+
+static func refused(why: Variant) -> Answer:
+	var answer := Answer.new()
+	answer.error = why
+	return answer

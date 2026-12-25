@@ -1,0 +1,27 @@
+name: art-apart
+
+# For the time of the move to typed records (#1179): art and the kernel are not changed in one PR.
+# Goes out again when that is done.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  art-apart:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Art or the kernel, not both
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100
+        run: |
+          gh api --paginate "$FILES" --jq '.[] | .filename, .previous_filename // empty' | sort -u > files
+          kernel=$(grep -E '^scripts/kernel/' files || true)
+          art=$(grep -E '^assets/(2D|3D)/|\.(gdshader|gdshaderinc|glsl)$|^tools/map3d/.*\.py$|^(scripts/ui|data/screens|scenes/screens)/opening' files || true)
+          if [ -n "$kernel" ] && [ -n "$art" ]; then
+            printf 'This PR changes art and the kernel. Make two of it, or leave the kernel alone.\n\nArt:\n%s\n\nKernel:\n%s\n' "$art" "$kernel"
+            exit 1
+          fi

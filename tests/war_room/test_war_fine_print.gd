@@ -93,7 +93,7 @@ func test_contour_figures_keep_off_the_roads_trails_and_rivers() -> void:
 	var clear := repo.bal("war_fine_figure_px") * repo.bal("war_ink_char_w") * 2.0 + repo.bal("war_fine_figure_px") * 0.5
 	var checked := 0
 	var sheets: Dictionary = {}
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		sheets[WarSheets.sheet_of(repo, ArmyRoute.position_of(repo, state, r))] = true
 	for si: int in sheets:
 		var s: Dictionary = WarSheets.series(repo)[si]

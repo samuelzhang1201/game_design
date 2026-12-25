@@ -720,33 +720,33 @@ func _fact_row(f: Array) -> HBoxContainer:
 ## the ARMY's: its name is the
 ## title and the regiment shown is named over its own stats below.
 func _fill_army_group(card: Dictionary) -> void:
-	var group: Dictionary = card.get("group", {})
+	var group: ArmyGroups.Summary = card.get("group")
 	# the selection only belongs to the card the map just showed (a card shown otherwise has none)
 	var picked: Array = _army.codes if _army != null and _army.code == String(card.get("code", "")) else []
 	var mine := picked.filter(func(c: String) -> bool: return ArmyGroups.eligible(session.kernel.data, session.kernel.state, c))
-	var same := not group.is_empty() and mine.size() == (group["codes"] as Array).size() \
-		and mine.all(func(c: String) -> bool: return (group["codes"] as Array).has(c))
+	var same := group != null and mine.size() == group.codes.size() \
+		and mine.all(func(c: String) -> bool: return c in group.codes)
 	if mine.size() >= int(session.kernel.data.bal("army_group_min_members")) and not same:
 		_army_button("FormArmy", Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.form", {"n": mine.size()}), func() -> void:
-			var out: Dictionary = await session.ask(&"form_army_group", [mine])
-			if not bool(out["ok"]):
-				_hint.text = Words.text(session.kernel.data, session.kernel.state, out["error"])
+			var out: ArmyGroups.Formed = await session.ask(&"form_army_group", [mine])
+			if not out.is_ok():
+				_hint.text = Words.text(session.kernel.data, session.kernel.state, out.error)
 				_hint.visible = true
 				return
 			_redraw_army(String(card["code"])), _fields)   # at the top, by the selection it acts on
-	if group.is_empty():
+	if group == null:
 		return
 	if same:
-		_title.text = String(group["name"])
+		_title.text = group.name
 		_subtitle.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.army_of", {"name": String((session.kernel.data.kingdoms.get(String(card.get("kingdom_code", "")), {})
 			as Dictionary).get("label", ""))})
 		_subtitle.visible = true
-	var head := _section_head({"section": "army_group", "label": Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.regiments") if same else String(group["name"])})
-	head.text += " (%d)" % (group["codes"] as Array).size()
-	_fields.add_child(_field_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.men"), card_line(UiPalette.format_int(int(group["men"]))), "men"))
-	_fields.add_child(_field_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.slowest"), card_line(Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.km_day", {"km": roundi(float(group["slowest_km"]))})), "slowest"))
-	for n in (group["labels"] as Array).size():
-		var l := card_line(String(group["labels"][n]))
+	var head := _section_head({"section": "army_group", "label": Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.regiments") if same else group.name})
+	head.text += " (%d)" % group.codes.size()
+	_fields.add_child(_field_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.men"), card_line(UiPalette.format_int(group.men)), "men"))
+	_fields.add_child(_field_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.slowest"), card_line(Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.km_day", {"km": roundi(group.slowest_km)})), "slowest"))
+	for n in group.labels.size():
+		var l := card_line(group.labels[n])
 		l.name = "Member_%d" % n
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		l.clip_text = true
@@ -758,9 +758,9 @@ func _fill_army_group(card: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	row.name = "ArmyCommands"
 	_fields.add_child(row)
-	var codes: Array = group["codes"]
+	var codes := group.codes
 	_army_button("SelectArmy", Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.select"), func() -> void: armies_requested.emit(codes), row)
-	var id := String(group["id"])
+	var id := group.id
 	_army_button("DisbandArmy", Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.disband"), func() -> void:
 		session.send(&"disband_army_group", [id])
 		_redraw_army(String(card["code"])), row)
@@ -887,13 +887,13 @@ func _set_preview(center: Vector2) -> void:
 ## A card button's order: through the session to the kernel, which validates and executes it
 ## and announces the state change; then the card is drawn again.
 func _give_order(request: ActionRequest) -> void:
-	var result: Dictionary = await session.ask(&"try_execute", [request])
-	if not bool(result.get("ok", false)):
+	var outcome: OrderOutcome = await session.ask(&"try_execute", [request])
+	if not outcome.ok:
 		if _on_a_page():
 			_redraw_page()   # what refused it has moved since the page was drawn
 			if not _open:
 				return
-		_hint.text = Words.text(session.kernel.data, session.kernel.state, result.get("error", ""))
+		_hint.text = Words.text(session.kernel.data, session.kernel.state, outcome.error)
 		_hint.visible = _hint.text != ""
 		await get_tree().process_frame   # laid out, then brought into the scroll
 		_scroll.ensure_control_visible(_hint)
@@ -902,7 +902,7 @@ func _give_order(request: ActionRequest) -> void:
 		# A spy is sent from any land card — manor, province or burg — and
 		# _shown_manor may be stale from an earlier manor card, so a refresh
 		# here would silently swap the shown card for the wrong manor's.
-		for reason: Variant in (result["outcome"] as OrderOutcome).reasons_under("intel"):
+		for reason: Variant in outcome.reasons_under("intel"):
 			session.publish_news(reason)
 		return
 	if _on_a_page():

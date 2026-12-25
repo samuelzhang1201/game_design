@@ -143,7 +143,7 @@ func test_its_strength_is_said_by_what_it_is_enough_for() -> void:
 
 
 func test_what_the_king_did_for_or_against_it_is_named() -> void:
-	s.event_state["flags"] = ["c0_warden_tomas", "petition_granted"]
+	EventState.edit_of(s).flags = ["c0_warden_tomas", "petition_granted"]
 	assert_eq(__rows("faction_helped").size(), 1)
 	assert_string_contains(__rows("faction_helped")[0], "keys")
 	assert_string_contains(__rows("faction_hurt")[0], "asked for")
@@ -178,8 +178,8 @@ func test_nothing_comes_next_for_a_king_who_was_told_nothing() -> void:
 
 
 func test_the_letter_is_about_the_faction() -> void:
-	var letter: Dictionary = MissiveWriter.faction_stage(data, s, PARTY)
-	var kept: MapTarget = MissiveLog.subject_of(JSON.parse_string(JSON.stringify(letter)))
+	var letter := MissiveWriter.faction_stage(data, s, PARTY)
+	var kept := Missive.from_dict(JSON.parse_string(JSON.stringify(letter.to_dict()))).subject
 	assert_eq([kept.kind, kept.code, kept.at], [MapTarget.Kind.FACTION, PARTY, MapTarget.NOWHERE])
 
 

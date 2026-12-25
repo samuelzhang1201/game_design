@@ -23,28 +23,28 @@ func before_each() -> void:
 
 
 func _reports() -> Array:
-	return state.missives.filter(func(m: Dictionary) -> bool: return m["title"]["key"] in ["letter.title.plunder", "letter.title.deserting"])
+	return state.missives.filter(func(m: Missive) -> bool: return m.title["key"] in ["letter.title.plunder", "letter.title.deserting"])
 
 
 func _place(c: String, province: String) -> void:
 	var cells: Array = MapManors.manors_of_province(repo, province, state)
 	var m := ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[int(cells[0])]))
-	state.regiments[c]["x_m"] = m.x
-	state.regiments[c]["y_m"] = m.y
+	Regiment.edit_of(state, c).x_m = m.x
+	Regiment.edit_of(state, c).y_m = m.y
 
 
 ## Stand `c` in the province, camped by no town (a town would feed it).
 func _place_in_field(c: String, province: String) -> void:
 	_place(c, province)
-	state.regiments[c]["camp_town"] = ""
+	Regiment.edit_of(state, c).camp_town = ""
 	assert_eq(ArmyGround.camped_by(repo, state, c), "")
 
 
 func _fed(c: String) -> void:
 	var use := ArmyStores.supply_use(repo, Units.row(repo, c, state), state)
-	state.regiments[c]["supplies"] = ArmyStores.max_units(repo, use)
-	state.regiments[c]["morale"] = 90
-	state.regiments[c]["training"] = 90
+	Regiment.edit_of(state, c).supplies = ArmyStores.max_units(repo, use)
+	Regiment.edit_of(state, c).morale = 90
+	Regiment.edit_of(state, c).training = 90
 
 
 func test_letter_for_each_event_type() -> void:
@@ -59,16 +59,16 @@ func test_letter_for_each_event_type() -> void:
 		{"type": "deserting", "regiment": c, "lost": 3},
 		{"type": "deserting_big", "regiment": c}]
 	var m := MissiveWriter.conduct_dispatch(repo, state, events)
-	assert_eq(String(m["kind"]), "supply")
-	assert_eq(m["about"], ["forage_unlawful@" + c, "forage_incident@" + c, "forage_havoc@" + prov, "stripped_bare@" + prov,
+	assert_eq(m.kind, "supply")
+	assert_eq(m.supply.about, ["forage_unlawful@" + c, "forage_incident@" + c, "forage_havoc@" + prov, "stripped_bare@" + prov,
 		"deserting@" + c, "deserting_big@" + c])
-	assert_eq((m["facts"] as Array).size(), 6)
-	assert_eq(m["facts"][0]["text"], Msg.make("conduct.forage_unlawful", {"regiment": c, "province": prov}))
-	assert_eq(m["facts"][1]["text"], Msg.make("conduct.forage_incident", {"regiment": c, "province": prov, "kingdom": kingdom}))
-	assert_eq(m["facts"][2]["text"], Msg.make("conduct.forage_havoc", {"province": prov}))
-	assert_eq(m["facts"][3]["text"], Msg.make("conduct.stripped_bare", {"province": prov}))
-	assert_eq(m["facts"][4]["text"], Msg.make("conduct.deserting", {"regiment": c}))
-	assert_eq(m["facts"][5]["text"], Msg.make("conduct.deserting_big", {"regiment": c}), "no number in the message")
+	assert_eq(m.facts.size(), 6)
+	assert_eq(m.facts[0].told(), Msg.make("conduct.forage_unlawful", {"regiment": c, "province": prov}))
+	assert_eq(m.facts[1].told(), Msg.make("conduct.forage_incident", {"regiment": c, "province": prov, "kingdom": kingdom}))
+	assert_eq(m.facts[2].told(), Msg.make("conduct.forage_havoc", {"province": prov}))
+	assert_eq(m.facts[3].told(), Msg.make("conduct.stripped_bare", {"province": prov}))
+	assert_eq(m.facts[4].told(), Msg.make("conduct.deserting", {"regiment": c}))
+	assert_eq(m.facts[5].told(), Msg.make("conduct.deserting_big", {"regiment": c}), "no number in the message")
 
 
 ## The crown's name falls once a month for plunder: the letter says so, by how much and for whom.
@@ -78,13 +78,13 @@ func test_the_letter_says_why_the_crowns_name_fell() -> void:
 	var was := float(state.metrics["legitimacy"])
 	var events: Array = []
 	for c: String in units:
-		state.regiments[c]["supplies"] = 0
+		Regiment.edit_of(state, c).supplies = 0
 		events.append_array(ArmyConduct.switch(repo, state, c, prov, Forage.GREY)
 			.filter(func(e: Dictionary) -> bool: return e["type"] == "forage_incident"))
 	assert_eq(events.size(), 2, "both plunder")
-	var said: Array = MissiveWriter.conduct_dispatch(repo, state, events)["facts"].filter(
-		func(f: Dictionary) -> bool: return f["text"]["key"] == "conduct.crown_answers")
-	assert_eq(said.map(func(f: Dictionary) -> Dictionary: return f["text"]["params"]),
+	var said: Array = MissiveWriter.conduct_dispatch(repo, state, events).facts.filter(
+		func(f: Missive.Fact) -> bool: return f.told()["key"] == "conduct.crown_answers")
+	assert_eq(said.map(func(f: Missive.Fact) -> Dictionary: return f.told()["params"]),
 		[{"regiment": units[0], "legitimacy": int(was - float(state.metrics["legitimacy"]))}])
 
 
@@ -93,16 +93,15 @@ func test_stripped_bare_event_names_the_last_taker() -> void:
 	var first := String(units[0])
 	var last := String(units[1])
 	var prov := H.home_province(repo, state)
-	var row: Dictionary = state.army_roster[first]
+	var row := Unit.edit_of(state, first)
 	for arm: String in repo.world_table("military", "unit_types"):
-		if row.has(arm):
-			row[arm] = "0"
-	row["infantry"] = "1000"
+		row.set_men(arm, 0)
+	row.infantry = 1000
 	repo.balance["army_supply_per_head_permille"] = 10000 # 1000 commoners use 10000 a month.
-	assert_false(Personnel.replace(repo, state, first, 1000).has("error"))
-	state.regiments[first]["supplies"] = 0
-	state.regiments[first]["carry_days"] = 30
-	state.regiments[first]["forage"] = "desperate"
+	assert_true(Personnel.replace(repo, state, first, 1000).is_ok())
+	Regiment.edit_of(state, first).supplies = 0
+	Regiment.edit_of(state, first).carry_days = 30
+	Regiment.edit_of(state, first).provisions.forage = "desperate"
 	_fed(last)   # no need: takes nothing, but is a taker of the day all the same
 	H.set_food(repo, prov, 90)
 	state.forage_stripped[prov] = 899
@@ -125,17 +124,15 @@ func test_engine_files_the_days_plunder() -> void:
 	engine.advance_day(state)
 	assert_eq(_reports().size(), 0, "a quiet day files none")
 	_place_in_field(a, prov)
-	var row: Dictionary = state.law_in_force.get(LawSystem.UNIT_PREFIX + a, {})
-	row["plunder"] = {"value": "forbid", "decree_id": 1}
-	state.law_in_force[LawSystem.UNIT_PREFIX + a] = row
-	state.regiments[a]["supplies"] = 0
-	state.regiments[a]["morale"] = 50
-	state.regiments[a]["training"] = 50
+	LawsHeld.follow(state, LawSystem.UNIT_PREFIX + a, "plunder", LawVersion.new("forbid", 1))
+	Regiment.edit_of(state, a).supplies = 0
+	Regiment.edit_of(state, a).morale = 50
+	Regiment.edit_of(state, a).training = 50
 	H.set_food(repo, prov, 9)
 	engine.advance_day(state)
 	assert_eq(_reports().size(), 1, "one letter for the day")
-	assert_eq(String(_reports()[0]["kind"]), "supply")
-	assert_eq(String(_reports()[0]["subject"]["code"]), a)
+	assert_eq(_reports()[0].kind, "supply")
+	assert_eq(_reports()[0].subject.code, a)
 	assert_false(engine.day_conduct.is_empty())
 
 
@@ -158,4 +155,4 @@ func test_old_save_plays_a_month() -> void:
 	assert_eq(old.tick, state.tick + 1)
 	assert_true(old.forage_stripped is Dictionary)
 	for c: String in old.regiments:
-		assert_gte(int(old.regiments[c].get("supplies", 0)), 0)
+		assert_gte(int(old.regiments[c].supplies), 0)

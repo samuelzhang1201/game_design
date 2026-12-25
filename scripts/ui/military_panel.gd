@@ -80,8 +80,8 @@ func refresh() -> void:
 	var unknown_arms := {}
 	for u: String in units:
 		counts[u] = 0
-	for row: Dictionary in _regiments_of(mine):
-		var code := String(row["regiment_code"])
+	for row: Unit in _regiments_of(mine):
+		var code := row.regiment_code
 		var reading := BattlePresentation.known_unit(data, state, code)
 		readings[code] = reading
 		if reading.is_empty():
@@ -113,7 +113,7 @@ func refresh() -> void:
 	var reg_rows: Array[BarChart.Row] = []
 	var reg_top := 1.0
 	var mine_codes: Array = _regiments_of(mine).map(
-		func(r: Dictionary) -> String: return String(r["regiment_code"]))
+		func(r: Unit) -> String: return r.regiment_code)
 	for code: String in ArmySystem.ordered(data, state, mine_codes):
 		var r := Units.row(data, code, state)
 		var reading: Dictionary = readings[code]
@@ -127,7 +127,7 @@ func refresh() -> void:
 				said += Words.say(data, state, "ui.military.observed", {"day": int(reading.day)})
 			else:
 				said += _equipment_note(data, r, main_arm)
-		var reg_row := BarChart.Row.new(short(String(r["label"])), reg_size, said,
+		var reg_row := BarChart.Row.new(short(r.label), reg_size, said,
 			UiPalette.chart_color("cat_%d" % (units.find(main_arm) + 1)))
 		reg_row.glyph = _glyph(main_arm)
 		reg_rows.append(reg_row)
@@ -156,18 +156,18 @@ func refresh() -> void:
 	var marshal_id := String(state.council.get("marshal", ""))
 	if state.characters.has(marshal_id):
 		var m: Character = state.characters[marshal_id]
-		lines.append(Words.say(data, state, "ui.military.marshal", {"name": m.display_name,
+		lines.append(Words.say(data, state, "ui.military.marshal", {"name": Msg.person(marshal_id),
 			"martial": int(m.skills["sk_martial"]), "quality": int(state.metrics["army_quality"])}))
 	var hale: Character = state.characters.get("char_captain_hale")
 	if hale != null:
-		lines.append(Words.say(data, state, "ui.military.guard_captain", {"name": hale.display_name}))
+		lines.append(Words.say(data, state, "ui.military.guard_captain", {"name": Msg.person(hale.id)}))
 	# The threat: the raider king's opinion of us.
 	var osric: Character = state.characters.get("char_king_osric")
 	if osric != null:
 		lines.append(Words.say(data, state, "ui.military.hostile", {"realm": data.realm_label("raider_realm"), "opinion": osric.opinion}))
 	_officers.text = "\n".join(lines)
 
-func _regiments_of(kingdom_code: String) -> Array:
+func _regiments_of(kingdom_code: String) -> Array[Unit]:
 	return MapRegiments.regiments_of(session.kernel.data, kingdom_code, session.kernel.state)
 
 ## A plain text row for the neighbours block.
@@ -183,27 +183,19 @@ func _row(text: String) -> Label:
 ## strength: the kingdom's row keeps its common-talk magnitude, and this
 ## line beneath says what was seen, where and when. This is a KINGDOM-level
 ## match (any missive whose subject's province belongs to `code`), which
-## Intel.estimate() cannot express; text_of() renders the fact the same way.
+## Intel.estimate() cannot express.
 static func sighting(repo: DataRepository, state: GameState, code: String) -> String:
-	var best: Dictionary = {}
-	for m: Dictionary in state.missives:
-		if not best.is_empty() and int(m["id"]) < int(best["id"]):
-			continue
-		if String(m["kind"]) != "spy":
-			continue
-		var about := MissiveLog.subject_of(m)
-		var prov := about.province_in(repo, state)
-		if prov == "" or MapOwnership.owner_of(repo, state, prov) != code:
-			continue
-		for f: Dictionary in m["facts"]:
-			if String(f["key"]) == "troops_foreign":
-				best = {"id": int(m["id"]), "fact": f, "day": int(m["day"]), "at": about.at}
-	if best.is_empty():
+	var found := MissiveLog.newest_with(state, "troops_foreign", func(m: Missive, _fact: Missive.Fact) -> bool:
+		if m.kind != "spy":
+			return false
+		var prov := m.subject.province_in(repo, state)
+		return prov != "" and MapOwnership.owner_of(repo, state, prov) == code)
+	if found == null:
 		return ""
-	var place := Words.text(repo, state, Intel.place_label(repo, state, Vector2(best["at"])))
-	var f: Dictionary = best["fact"]
-	var count := Words.say(repo, state, "ui.military.no_count") if int(f.get("hi", -1)) == 0 else Words.text(repo, state, Intel.text_of(f))
-	return Words.say(repo, state, "ui.military.spy_seen", {"count": count, "place": place, "date": Calendar.date_of_day(int(best["day"]))})
+	var place := Words.text(repo, state, Intel.place_label(repo, state, Vector2(found.letter.subject.at)))
+	var men := found.fact as Missive.Span
+	var count := Words.say(repo, state, "ui.military.no_count") if men.hi == 0 else Words.text(repo, state, men.told())
+	return Words.say(repo, state, "ui.military.spy_seen", {"count": count, "place": place, "date": Calendar.date_of_day(found.letter.day)})
 
 func _label(unit: String) -> String:
 	return Words.icon_label(session.kernel.data, unit, unit.capitalize())
@@ -227,9 +219,9 @@ func neighbours_chart() -> VBoxContainer:
 
 
 ## Ships and guns remain equipment, separately named from their crews.
-func _equipment_note(repo: DataRepository, row: Dictionary, arm: String) -> String:
+func _equipment_note(repo: DataRepository, row: Unit, arm: String) -> String:
 	if arm == "fleet":
-		return Words.say(repo, null, "ui.military.ships", {"count": UiPalette.format_int(int(row.get(arm, 0)))})
+		return Words.say(repo, null, "ui.military.ships", {"count": UiPalette.format_int(row.men(arm))})
 	if int(repo.world_table("military", "unit_types").get(arm, {}).get("crew", 1)) > 1:
-		return Words.say(repo, null, "ui.military.equipment", {"count": UiPalette.format_int(int(row.get(arm, 0)))})
+		return Words.say(repo, null, "ui.military.equipment", {"count": UiPalette.format_int(row.men(arm))})
 	return ""

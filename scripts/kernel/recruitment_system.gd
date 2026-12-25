@@ -8,6 +8,21 @@ const People := RecruitmentProject.People
 ## only effective day-ends activate them, through the same personnel ledger.
 ## The record is RecruitmentProject. A levy whose regiment is lost for good ends (__lost).
 
+
+## The regiments that are assembling and have no equipment yet.
+class Pending:
+	extends Answer
+
+	## Unit code -> the id of its levy.
+	var units: Dictionary[String, String] = {}
+
+
+	static func broken(why: Dictionary) -> Pending:
+		var pending := Pending.new()
+		pending.error = why
+		return pending
+
+
 ## The levy `request` has already paid for, null when it is a new order.
 static func paid_for(state: GameState, request: Request) -> RecruitmentProject:
 	return state.recruitment_projects.get(request.request_id)
@@ -21,9 +36,10 @@ static func form_refusal(state: GameState, request: Request) -> Dictionary:
 	return Msg.ok() if paid == null or paid.request.says_the_same_as(request) \
 		else Msg.make("order.refused.recruit_request_reused")
 
-## Pending new units own assembling personnel before any equipment unit exists.
-static func pending_new_units(repo: DataRepository, state: GameState) -> Dictionary:
-	var units: Dictionary = {}
+## The new units still assembling, or what is wrong with one a save holds: it has people before any
+## equipment, so what was paid for must account for every one of them.
+static func pending_new_units(repo: DataRepository, state: GameState) -> Pending:
+	var pending := Pending.new()
 	for id: String in state.recruitment_projects:
 		var project := state.recruitment_projects[id]
 		if not project.is_open(): continue
@@ -32,46 +48,46 @@ static func pending_new_units(repo: DataRepository, state: GameState) -> Diction
 		var quoted := project.quote
 		var codes := project.units()
 		if request.request_id != id or quoted.unit_code == "" or not quoted.unit_code in codes or project.cohort_ids.is_empty():
-			return {"error": Msg.diag("recruitment_system.saved_new_assembly_needs_original")}
+			return Pending.broken(Msg.diag("recruitment_system.saved_new_assembly_needs_original"))
 		var types := repo.world_table("military", "unit_types")
 		if not project.status in [RecruitmentProject.ASSEMBLING, RecruitmentProject.PAUSED] or not types.has(request.arm) \
 				or not ArmySplit.is_whole_count(types[request.arm].get("crew", 0)) or int(types[request.arm].get("crew", 0)) <= 0 \
 				or quoted.arm != request.arm or not quoted.needs_commander or request.commander_id == "" \
 				or quoted.equipment <= 0 or not quoted.is_priced() or quoted.build_days <= 0 or project.worked_days < 0:
-			return {"error": Msg.diag("recruitment_system.saved_new_assembly_needs_complete")}
+			return Pending.broken(Msg.diag("recruitment_system.saved_new_assembly_needs_complete"))
 		if (codes.size() > 1 or project.holds("equipment_by_unit")) and project.equipment_by_unit.size() != codes.size():
-			return {"error": Msg.diag("recruitment_system.saved_split_assembly_needs_paid")}
+			return Pending.broken(Msg.diag("recruitment_system.saved_split_assembly_needs_paid"))
 		var equipment := 0
 		for code in codes:
 			equipment += project.equipment_of(code)
 		if equipment != quoted.equipment:
-			return {"error": Msg.diag("recruitment_system.saved_new_assembly_conserve_paid")}
+			return Pending.broken(Msg.diag("recruitment_system.saved_new_assembly_conserve_paid"))
 		var referenced: Dictionary = {}
 		var total := 0
 		var officers := 0
 		for code in codes:
-			if code == "" or units.has(code) or not state.military_rosters.has(code):
-				return {"error": Msg.diag("recruitment_system.saved_new_assembly_invalid_multiply")}
+			if code == "" or pending.units.has(code) or not state.military_rosters.has(code):
+				return Pending.broken(Msg.diag("recruitment_system.saved_new_assembly_invalid_multiply"))
 			var roster: UnitRoster = state.military_rosters[code]
 			if roster.cohort_ids.is_empty():
-				return {"error": Msg.diag("recruitment_system.saved_new_assembly_no_reserved")}
+				return Pending.broken(Msg.diag("recruitment_system.saved_new_assembly_no_reserved"))
 			for cohort_id: String in roster.cohort_ids:
 				var cohort: MilitaryCohort = state.military_cohorts.get(cohort_id)
 				if referenced.has(cohort_id) or not cohort_id in project.cohort_ids or cohort == null or cohort.id != cohort_id \
 						or cohort.unit_code != code or cohort.stage != "assembling" or cohort.initial < 0:
-					return {"error": Msg.diag("recruitment_system.saved_new_assembly_inconsistent_reserved")}
+					return Pending.broken(Msg.diag("recruitment_system.saved_new_assembly_inconsistent_reserved"))
 				if cohort.source_province != request.source_province or cohort.source_population_field != request.source_population_field:
-					return {"error": Msg.diag("recruitment_system.saved_new_assembly_changed_paid")}
+					return Pending.broken(Msg.diag("recruitment_system.saved_new_assembly_changed_paid"))
 				if cohort.person_id != "":
 					if cohort.person_id != request.commander_id or cohort.initial != 1:
-						return {"error": Msg.diag("recruitment_system.saved_new_assembly_changed_named")}
+						return Pending.broken(Msg.diag("recruitment_system.saved_new_assembly_changed_named"))
 					officers += 1
 				referenced[cohort_id] = true
 				total += cohort.initial
-			units[code] = id
+			pending.units[code] = id
 		if referenced.size() != project.cohort_ids.size() or total != request.total or officers != 1:
-			return {"error": Msg.diag("recruitment_system.saved_new_assembly_conserve_paid_2")}
-	return {"units": units}
+			return Pending.broken(Msg.diag("recruitment_system.saved_new_assembly_conserve_paid_2"))
+	return pending
 
 ## The price of a levy, or why it is refused; an order paid for already has the price it was given at.
 static func quote(repo: DataRepository, state: GameState, request: Request) -> Quote:
@@ -82,9 +98,9 @@ static func quote(repo: DataRepository, state: GameState, request: Request) -> Q
 	return paid.quote if paid != null else __quote_anew(repo, state, request)
 
 static func __quote_anew(repo: DataRepository, state: GameState, request: Request) -> Quote:
-	if not state.day_resolution.is_empty():
+	if state.day_resolution != null:
 		return Quote.refused(Msg.make("order.refused.recruit_day_pending"))
-	if bool(state.military_migration.get("recruitment_blocked", false)) or bool(state.military_migration.get("organization_pending", false)):
+	if MilitaryMigration.blocks_recruitment(state) or MilitaryMigration.is_pending(state):
 		return Quote.refused(Msg.make("order.refused.recruit_migration_pending"))
 	var realm := repo.resolve_realm("player_realm")
 	var province := request.source_province
@@ -99,7 +115,7 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 	if holder in HouseContract.houses(repo, state) and HouseContract.regard(repo, state, holder) < int(repo.bal("recruit_house_min_regard")):
 		return Quote.refused(Msg.make("order.refused.recruit_house_regard", {"house": holder, "province": province}))
 	var code := "recruited:" + request.request_id if request.is_new() else request.unit_code
-	var unit: Dictionary = state.army_roster.get(code, {})
+	var unit: Unit = state.army_roster.get(code)
 	var arm := request.arm
 	var living := 0
 	var existing_nobles := 0
@@ -108,7 +124,7 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 		if state.army_roster.has(code) or state.military_rosters.has(code):
 			return Quote.refused(Msg.make("order.refused.recruit_identity_in_use"))
 	else:
-		if unit.is_empty() or String(unit.get("kingdom_code", "")) != realm or not state.regiments.has(code) or bool(state.regiments.get(code, {}).get("captured", false)):
+		if unit == null or unit.kingdom_code != realm or not state.regiments.has(code) or state.regiments[code].tie.captured:
 			return Quote.refused(Msg.make("order.refused.recruit_no_unit"))
 		arm = MapRegiments.regiment_arm(repo, unit)
 		if request.arm != "" and request.arm != arm:
@@ -145,10 +161,10 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 		if split["arm"] == arm:
 			pooled = bool(split.get("pooled", false))
 	if request.is_new() and pooled:
-		for other: Dictionary in state.army_roster.values():
-			if String(other["kingdom_code"]) == realm and MapRegiments.regiment_arm(repo, other) == arm:
+		for other: Unit in state.army_roster.values():
+			if other.kingdom_code == realm and MapRegiments.regiment_arm(repo, other) == arm:
 				return Quote.refused(Msg.make("order.refused.recruit_reinforce_train"))
-	var capacity := MilitaryRoster.personnel_capacity(repo, unit)
+	var capacity := MilitaryRoster.unit_capacity(repo, unit) if unit != null else 0
 	@warning_ignore("integer_division")
 	var equipment := maxi(0, (living + total - capacity + crew - 1) / crew)
 	var composition := MilitaryRoster.composition(living + total, request.noble_permille, int(repo.bal("army_noble_cap_permille")))
@@ -181,7 +197,8 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 	var alive: Dictionary = old_quality["living_by_identity"]
 	var quality := Quality.from_counts(repo, int(fit["commoner"]) + total - added_nobles, int(fit["noble"]) + added_nobles,
 		int(alive["commoner"]) - int(fit["commoner"]), int(alive["noble"]) - int(fit["noble"]))
-	var at := {"regiment_code": code, "x": repo.burgs[town]["x"], "y": repo.burgs[town]["y"], "is_naval": "1" if arm == "fleet" else "0"}
+	var at := Unit.from_row({"regiment_code": code, "x": float(repo.burgs[town]["x"]), "y": float(repo.burgs[town]["y"]),
+		"is_naval": arm == "fleet"})
 	var food_product := int(quality["supply_milli"]) * int(repo.bal("army_supply_per_head_permille")) * int(ArmyTerrain.height_tier(repo, at)["supply_permille"])
 	@warning_ignore("integer_division")
 	var food_month := maxi(1, food_product / 1_000_000_000) if food_product > 0 else 0
@@ -230,39 +247,40 @@ static func available_commanders(repo: DataRepository, state: GameState, arm: St
 			out.append(id)
 	return out
 
-## Take the payment and call the people up: Msg.ok(), the levy then stands under its id, or why
-## not. An order paid for already changes nothing.
-static func recruit(repo: DataRepository, state: GameState, request: Request) -> Variant:
+## Take the payment and call the people up; the levy then stands under its id. An order paid for
+## already changes nothing.
+static func recruit(repo: DataRepository, state: GameState, request: Request) -> Answer:
 	var offer := quote(repo, state, request)
-	if not Msg.is_ok(offer.error) or paid_for(state, request) != null:
-		return offer.error
+	if not Msg.is_ok(offer.error):
+		return Answer.refused(offer.error)
+	if paid_for(state, request) != null:
+		return Answer.new()
 	var tx := StateTx.begin(state)
 	var candidate := tx.work
 	var id := request.request_id
 	var family := (state.characters[request.commander_id] as Character).family_name
-	var rows: Array = []
+	var recruits: Array[MilitaryCohort] = []
 	for kind: String in People.ALWAYS:
 		var count: int = offer.composition.get(kind)
 		if count == 0:
 			continue
-		rows.append({"id": "recruit:" + id + ":" + kind, "unit_code": offer.unit_code, "count": count,
-			"source_province": request.source_province, "source_population_field": request.source_population_field,
-			"identity": "commoner" if kind == "commoners" else "noble", "stage": "assembling",
-			"family_name": "" if kind == "commoners" else family,
-			"person_id": request.commander_id if kind == "commander" else ""})
-	var enlisted := MilitaryRoster.mobilize(repo, candidate, "recruit:" + id, rows, Msg.make("army.personnel.assembly_enlisted", {"town": request.assembly_town}))
-	if enlisted.has("error"):
-		return enlisted["error"]
+		recruits.append(MilitaryCohort.of("recruit:" + id + ":" + kind, offer.unit_code, request.source_province,
+			request.source_population_field, "commoner" if kind == "commoners" else "noble", count, "assembling",
+			"" if kind == "commoners" else family, request.commander_id if kind == "commander" else ""))
+	var enlisted := MilitaryRoster.mobilize(repo, candidate, "recruit:" + id, recruits, Msg.make("army.personnel.assembly_enlisted", {"town": request.assembly_town}))
+	if not enlisted.is_ok():
+		return enlisted
 	# a new unit has no name before it is mustered: the town stands for it
 	var why := Msg.make("world.reason.recruitment_paid_new", {"town": request.assembly_town}) if request.is_new() \
 		else Msg.make("world.reason.recruitment_paid", {"regiment": offer.unit_code})
-	var paid := WorldLedger.apply(repo, candidate, "metrics.treasury", -offer.gold, why, "recruit:" + id)
+	var paid := WorldLedger.apply(repo, candidate, "metrics.treasury", -offer.gold, why, "recruit:" + id, true)
 	if not paid.moved() or int(paid.delta) != -offer.gold:
-		return Msg.make("order.refused.recruit_treasury_failed")
-	candidate.recruitment_projects[id] = RecruitmentProject.of(request, offer, enlisted["cohort_ids"], state.absolute_day(),
+		return Answer.refused(Msg.make("order.refused.recruit_treasury_failed"))
+	candidate.recruitment_projects[id] = RecruitmentProject.of(request, offer,
+		recruits.map(func(cohort: MilitaryCohort) -> String: return cohort.id), state.absolute_day(),
 		Change.OfMetric.new("treasury", -offer.gold, paid.reason, true))
 	_commit(tx)
-	return Msg.ok()
+	return Answer.new()
 
 ## The day's end for every levy: one more day of mustering, or why it waits.
 static func step_day(repo: DataRepository, state: GameState) -> void:
@@ -276,12 +294,12 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 		var lost := __lost(repo, state, project)
 		if not Msg.is_ok(lost) and __end(repo, state, id, lost):
 			continue
-		var refusal: Variant = _progress_refusal(repo, state, project)
+		var refusal := __progress_refusal(repo, state, project)
 		if Msg.is_ok(refusal) and project.worked_days + 1 >= project.quote.build_days:
 			# Only the last day changes more than the project itself: a
 			# completion that fails must not publish partial units or activation.
 			var tx := StateTx.begin(state)
-			refusal = _complete(repo, tx.work, id)
+			refusal = __complete(repo, tx.work, id).error
 			if Msg.is_ok(refusal):
 				_commit(tx)
 				continue
@@ -292,7 +310,7 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 		levy.close_day(today, refusal)
 
 ## Msg.ok(), or why the assembly pauses, a message.
-static func _progress_refusal(repo: DataRepository, state: GameState, project: RecruitmentProject) -> Variant:
+static func __progress_refusal(repo: DataRepository, state: GameState, project: RecruitmentProject) -> Dictionary:
 	var request := project.request
 	var realm := repo.resolve_realm("player_realm")
 	var town := request.assembly_town
@@ -316,20 +334,20 @@ static func _progress_refusal(repo: DataRepository, state: GameState, project: R
 			var elsewhere := __place_refusal(repo, state, code, town)
 			if not Msg.is_ok(elsewhere):
 				return elsewhere
-			for battle: Dictionary in state.battles:
-				if code in battle.get("att", []) or code in battle.get("def", []):
+			for battle: Battle in state.battles:
+				if code in battle.att.units or code in battle.def.units:
 					return Msg.make("order.refused.recruit_unit_in_battle")
 	return Msg.ok()
 
 ## Msg.ok() when the regiment stands where its recruits muster, in `town` or at
 ## its berth, else why not.
 static func __place_refusal(repo: DataRepository, state: GameState, code: String, town: String) -> Dictionary:
-	var entry: Dictionary = state.regiments[code]
-	if entry.get("order", "") == ArmySystem.ORDER_MARCH:
+	var entry: Regiment = state.regiments[code]
+	if entry.order == ArmySystem.ORDER_MARCH:
 		return Msg.make("order.refused.recruit_unit_absent")
 	if ArmyRoute.is_naval(repo, state, code):
 		var berth := _port_berth(repo, town)
-		var here := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
+		var here := entry.at()
 		var reach := int(repo.bal("recruitment_port_reach_m"))
 		if berth == ArmyGround.NONE or MarchClearance.dist2(here, berth) > reach * reach:
 			return Msg.make("order.refused.recruit_fleet_off_berth")
@@ -350,7 +368,7 @@ static func __lost(repo: DataRepository, state: GameState, project: RecruitmentP
 		if not state.army_roster.has(code) or not state.regiments.has(code) \
 				or ArmySystem.realm_of(repo, code, state) != repo.resolve_realm("player_realm"):
 			return Msg.make("order.refused.recruit_unit_gone")
-		if bool((state.regiments[code] as Dictionary).get("captured", false)):
+		if (state.regiments[code] as Regiment).tie.captured:
 			return Msg.make("order.refused.regiment_surrendered")
 		# one that brings its own commander may still raise the regiment anew where it stands
 		if MilitaryRoster.living(state, code) == 0 and (not project.quote.needs_commander \
@@ -376,8 +394,8 @@ static func __end(repo: DataRepository, state: GameState, id: String, why: Dicti
 		var cohort: MilitaryCohort = state.military_cohorts.get(cohort_id)
 		if cohort != null:   # a unit that stood down sent its people home with it (TownMilitia)
 			home -= cohort.captured_current + cohort.dead
-	if MilitaryRoster.send_home(repo, state, "recruit:ended:" + id, project.cohort_ids,
-			Msg.make("army.personnel.assembly_ended", {"town": town})).has("error"):
+	if not MilitaryRoster.send_home(repo, state, "recruit:ended:" + id, project.cohort_ids,
+			Msg.make("army.personnel.assembly_ended", {"town": town})).is_ok():
 		return false
 	var gear := project.quote.equipment * int(repo.recruitment[project.quote.arm]["equipment_gold_per_element"])
 	var kept := TownStores.is_realm_town(repo, state, town) \
@@ -390,9 +408,9 @@ static func __end(repo: DataRepository, state: GameState, id: String, why: Dicti
 	MissiveLog.add(repo, state, MissiveWriter.levy_ended(repo, state, ended, home, gear, kept))
 	return true
 
-## The levy's last day: its people take up their equipment and stand in their regiments. Msg.ok(),
-## or why it cannot be; `state` is then not to be kept.
-static func _complete(repo: DataRepository, state: GameState, id: String) -> Variant:
+## The levy's last day: its people take up their equipment and stand in their regiments. `state` is
+## not to be kept when it is refused.
+static func __complete(repo: DataRepository, state: GameState, id: String) -> Answer:
 	var project := state.recruitment_projects[id]
 	var request := project.request
 	var code := project.quote.unit_code
@@ -405,53 +423,51 @@ static func _complete(repo: DataRepository, state: GameState, id: String) -> Var
 		for i: int in codes.size():
 			var target := codes[i]
 			if state.army_roster.has(target):
-				return Msg.make("army.assembly.identity_in_use")
-			var row := {"regiment_code": target, "label": label if codes.size() == 1 else ArmySplit.part_label(label, i),
+				return Answer.refused(Msg.make("army.assembly.identity_in_use"))
+			var row := Unit.from_row({"regiment_code": target, "label": label if codes.size() == 1 else ArmySplit.part_label(label, i),
 				"kingdom_code": realm, "province_code": request.source_province, "parent_code": code,
-				"organization_arm": arm, "is_royal": "0", "is_naval": "1" if arm == "fleet" else "0", "camp_town": town,
-				"x": String(repo.burgs[town]["x"]), "y": String(repo.burgs[town]["y"]), "source_parts": []}
-			for kind: String in repo.world_table("military", "unit_types"):
-				row[kind] = "0"
+				"organization_arm": arm, "is_naval": arm == "fleet", "camp_town": town,
+				"x": float(repo.burgs[town]["x"]), "y": float(repo.burgs[town]["y"]), "source_parts": []})
 			if arm == "fleet":
 				var berth := _port_berth(repo, town)
 				if berth == ArmyGround.NONE:
-					return Msg.make("army.assembly.no_berth")
-				var at := ArmyRoute.metres_to_pack(repo, berth)
-				row["x"] = str(at.x)
-				row["y"] = str(at.y)
+					return Answer.refused(Msg.make("army.assembly.no_berth"))
+				row.put_px(ArmyRoute.metres_to_pack(repo, berth))
 			state.army_roster[target] = row
 			var entry := ArmySystem.starting_state(repo, row)
-			entry["supplies"] = 0
+			entry.supplies = 0
 			# a regiment the crown recruited is the king's for good (ECONOMY_SYSTEM.md §5.1)
-			entry["house"] = MapManors.crown(state)
-			entry["crown_raised"] = true
-			entry["free_days"] = int(repo.bal("house_free_days"))
+			var service := entry.house_service
+			service.house = MapManors.crown(state)
+			service.crown_raised = true
+			service.free_days = int(repo.bal("house_free_days"))
 			state.regiments[target] = entry
 	for target in codes:
 		var refusal := MilitaryRoster.capacity_error(repo, state, target)
-		if not Msg.is_ok(refusal): return refusal
-		var row: Dictionary = state.army_roster[target]
+		if not Msg.is_ok(refusal):
+			return Answer.refused(refusal)
+		var row := Unit.edit_of(state, target)
 		var pieces := project.equipment_of(target)
-		row[arm] = str(int(row.get(arm, 0)) + pieces)
+		row.set(arm, row.men(arm) + pieces)
 		if pieces > 0:
-			row.get_or_add("source_parts", []).append({"regiment_code": "recruit:" + id, "province_code": request.source_province,
-				"arm": arm, "equipment_count": pieces, "crew_per_element": int(repo.world_table("military", "unit_types")[arm]["crew"])})
+			row.source_parts.append(Unit.Part.of({"regiment_code": "recruit:" + id, "province_code": request.source_province,
+				"arm": arm, "equipment_count": pieces, "crew_per_element": int(repo.world_table("military", "unit_types")[arm]["crew"])}))
 	var activated := MilitaryRoster.activate(state, "recruit:complete:" + id, project.cohort_ids, Msg.make("army.personnel.assembly_completed", {"town": town}), repo)
-	if activated.has("error"):
-		return activated["error"]
+	if not activated.is_ok():
+		return activated
 	if project.quote.needs_commander:
 		var appointed := MilitaryRoster.assign_commander(repo, state, code, request.commander_id, Msg.make("army.personnel.assembly_command"))
-		if appointed.has("error"):
-			return appointed["error"]
+		if not appointed.is_ok():
+			return appointed
 	if request.is_new() and arm != "fleet":
 		for target in codes:
 			var centre := ArmyGround.town_point_m(repo, town)
 			var taken := ArmyGround.held_taken(repo, state, target)
 			var point := ArmyGround.free_slot(repo, centre, arm, taken, town)
 			if point == ArmyGround.NONE:
-				return Msg.make("army.assembly.no_camp_space")
-			ArmyGround.put(state.regiments[target], point)
-			state.regiments[target]["camp_town"] = town
+				return Answer.refused(Msg.make("army.assembly.no_camp_space"))
+			ArmyGround.put(Regiment.edit_of(state, target), point)
+			Regiment.edit_of(state, target).camp_town = town
 			LawSystem.on_settle(repo, state, target)
 	# The paid composition stays fixed. Subsequent casualties may change the
 	# survivors' ratio; record the actual result rather than the old quote.
@@ -463,7 +479,7 @@ static func _complete(repo: DataRepository, state: GameState, id: String) -> Var
 	var levy := RecruitmentProject.edit_of(state, id)
 	levy.work_a_day()
 	levy.complete(state.absolute_day(), there)
-	return Msg.ok()
+	return Answer.new()
 
 ## A port's adjoining sea cell, never a teleport to a distant ocean.
 static func _port_berth(repo: DataRepository, town: String) -> Vector2i:
@@ -496,5 +512,5 @@ static func _nobles(state: GameState, code: String) -> int:
 	return total
 
 static func _commit(tx: StateTx) -> void:
-	tx.commit(["military_rosters", "military_cohorts", "military_events", "recruitment_projects", "metrics", "world", "world_log", "army_roster", "regiments", "town_seat"])
+	tx.commit(["military_rosters", "military_cohorts", "military_events", "recruitment_projects", "metrics", "purse_month", "world", "world_log", "army_roster", "regiments", "town_seat"])
 	LawSystem.commit_scopes(tx.live, tx.work)

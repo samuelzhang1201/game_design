@@ -24,17 +24,17 @@ static func field(repo: DataRepository, seed_value: int, att: Array, def: Array,
 	state.ai_hosts.clear()
 	for arm: Dictionary in repo.world_table("military", "unit_types").values():
 		arm["crew"] = "1"
-	var battle := {"id": ID, "att": __units(repo, state, state.regiments, att, 1, people),
+	var battle := Battle.from_dict({"id": ID, "att": __units(repo, state, state.regiments, att, 1, people),
 		"def": __units(repo, state, state.foes, def, -1, people), "rounds": 0, "start_day": state.absolute_day(), "town": "",
-		"actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}}
-	state.battles = [battle]
+		"actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})
+	state.battles.assign([battle])
 	for side: String in BattleSystem.SIDES:
-		for code: String in battle[side]:
+		for code: String in battle.side(side).units:
 			BattleBreak.bring(battle, side, code)
 	BattleFormation.ensure(battle)
 	BattleRules.freeze(repo, state, battle)
 	BattleDeployment.choose_ground(repo, state, battle)
-	return {"repo": repo, "state": state, "battle": battle, "att": battle["att"].duplicate(), "def": battle["def"].duplicate()}
+	return {"repo": repo, "state": state, "battle": battle, "att": battle.att.units.duplicate(), "def": battle.def.units.duplicate()}
 
 
 static func __units(repo: DataRepository, state: GameState, table: Dictionary, arms: Array, side: int, people: int) -> Array:
@@ -46,29 +46,35 @@ static func __units(repo: DataRepository, state: GameState, table: Dictionary, a
 		set_arm(repo, state, codes[i], arms[i], people)
 		@warning_ignore("integer_division")
 		stand(state, codes[i], PLACE + Vector2i(side * (APART_M / 2 - i * RANK_STEP_M), 0))
-		Units.record(state, codes[i]).merge({"supplies": 100000, "morale": 100, "stance": "hold"}, true)
+		var drawn := Regiment.edit_of(state, codes[i])
+		drawn.supplies = 100000
+		drawn.morale = 100
+		drawn.stance = "hold"
 	return codes
 
 
 ## `code` is `people` fit men of one arm.
 static func set_arm(repo: DataRepository, state: GameState, code: String, arm: String, people: int) -> void:
-	var row: Dictionary = state.army_roster[code]
-	row["is_royal"] = "0"
+	var row := Unit.edit_of(state, code)
+	row.is_royal = false
 	for other: String in repo.world_table("military", "unit_types"):
-		row[other] = "0"
-	row[arm] = str(people)
+		row.set_men(other, 0)
+	row.set_men(arm, people)
 	var raised := Personnel.replace(repo, state, code, people)
-	if raised.has("error"):
+	if not raised.is_ok():
 		push_error("battle_drawn_up: %s" % raised["error"])
 
 
 static func stand(state: GameState, code: String, at: Vector2i) -> void:
-	var entry := Units.record(state, code)
-	entry.merge({"x_m": at.x, "y_m": at.y, "dest_x_m": at.x, "dest_y_m": at.y, "order": ArmySystem.ORDER_STANDBY}, true)
-	for key: String in ["camp_town", "camp_state", "departure", "facing_deg"]:
-		entry.erase(key)
-
-
+	var entry := Regiment.edit_of(state, code)
+	entry.x_m = at.x
+	entry.y_m = at.y
+	entry.dest_x_m = at.x
+	entry.dest_y_m = at.y
+	entry.order = ArmySystem.ORDER_STANDBY
+	for key: String in ["camp_town", "camp_state", "facing_deg"]:
+		entry.unset(key)
+	entry.march.departure = null
 ## The next day's deployment.
 static func next_day(f: Dictionary) -> void:
 	f.state.day += 1
@@ -79,26 +85,26 @@ static func next_day(f: Dictionary) -> void:
 static func draw_up(f: Dictionary) -> Dictionary:
 	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	for i: int in 4:
-		if f.battle["cells"].keys().all(func(code: String) -> bool: return BattleDeployment.formed(f.battle, code)):
+		if f.battle.ground.cells.keys().all(func(code: String) -> bool: return BattleDeployment.formed(f.battle, code)):
 			return f
 		next_day(f)
 	push_error("battle_drawn_up: the lines never formed")
 	return f
 
 
-static func pairs(f: Dictionary) -> Array[Dictionary]:
+static func pairs(f: Dictionary) -> Array[LinePair]:
 	return BattleEngagement.pairs(f.repo, f.state, f.battle)
 
 
-## The fight `code` is in today, {} when it is in none.
-static func pair_of(f: Dictionary, code: String) -> Dictionary:
+## The fight `code` is in today, null when it is in none.
+static func pair_of(f: Dictionary, code: String) -> LinePair:
 	return BattleEngagement.pair_of(pairs(f), code)
 
 
-## What scales `code`'s losses today, {} when nobody strikes it.
-static func context(f: Dictionary, code: String) -> Dictionary:
+## What scales `code`'s losses today, null when nobody strikes it.
+static func context(f: Dictionary, code: String) -> PendingRound.Context:
 	var pair := pair_of(f, code)
-	return {} if pair.is_empty() else BattleEngagement.context(f.repo, f.state, f.battle, pair, code)
+	return null if pair == null else BattleEngagement.context(f.repo, f.state, f.battle, pair, code)
 
 
 ## The battle's day: its round event, {} when nobody fought.
@@ -123,7 +129,7 @@ static func fixed_losses(repo: DataRepository, permille: int) -> void:
 static func order(f: Dictionary, id: String, code: String, task: String, target := "") -> void:
 	var issued := BattleTaskSystem.issue_task(f.repo, f.state, {"id": id, "unit": code,
 		"battle_id": int(f.battle["id"]), "task": task, "target_unit": target})
-	if issued["status"] != "pending" or BattleTaskSystem.deliver_task(f.repo, f.state, id)["status"] != "received":
+	if not issued.is_ok() or BattleTaskSystem.deliver_task(f.repo, f.state, id).status != UnitTask.RECEIVED:
 		push_error("battle_drawn_up: %s refused" % id)
 
 

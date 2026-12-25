@@ -11,9 +11,9 @@ func before_each() -> void:
 	session.run(&"start_campaign", [44])
 	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	codes.clear()
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
-			codes.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
+			codes.append(r.regiment_code)
 	codes.sort()
 	assert_gte(codes.size(), 2, "draft tests need two march-capable land regiments")
 
@@ -135,8 +135,8 @@ func test_a_draft_with_a_new_load_seals_the_load_then_the_march() -> void:
 	var out: WarDrafts.Outcome = session.run(&"deploy_drafts")
 	assert_eq(out.done, [code] as Array[String])
 	assert_eq(session.kernel.state.couriers.size(), riders + 1, "one courier carries the load and the march (2026-10-10)")
-	var kinds: Array = CourierSystem.orders_of(session.kernel.state.couriers.back()).map(
-		func(o: Dictionary) -> String: return String(o["action_code"]))
+	var kinds: Array = session.kernel.state.couriers.back().orders.map(
+		func(o: CourierOrder) -> String: return o.action_code)
 	assert_eq(kinds, ["SUPPLY_CARRY_SET", "ARMY_MARCH"], "the load first")
-	assert_eq((CourierSystem.march_order(session.kernel.state.couriers.back())["waypoints_m"] as Array).size(), 1,
+	assert_eq(session.kernel.state.couriers.back().march_order().waypoints_m.size(), 1,
 		"the march keeps its route")

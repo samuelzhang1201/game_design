@@ -294,7 +294,7 @@ func show_speaker(portrait_id: String, speaker: String) -> void:
 	if host.session.kernel.state != null and host.session.kernel.state.characters.has(portrait_id):
 		c = host.session.kernel.state.characters[portrait_id]
 	show(c != null)
-	host.get_node("%MinisterName").text = c.display_name if c != null else ConversationScene.speaker_name(host.session.kernel.data, host.session.kernel.state, speaker)
+	host.get_node("%MinisterName").text = Words.person_name(host.session.kernel.data, host.session.kernel.state, c.id) if c != null else ConversationScene.speaker_name(host.session.kernel.data, host.session.kernel.state, speaker)
 	var arms := HouseArms.texture_of_house(host.session.kernel.data, host.session.kernel.state, c.family_name) if c != null else null
 	plate_arms.set_texture(arms)
 	plate_arms.visible = arms != null

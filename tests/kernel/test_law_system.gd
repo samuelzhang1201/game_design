@@ -115,11 +115,11 @@ func test_a_fresh_campaign_follows_the_defaults_and_the_metrics() -> void:
 	assert_eq(LawSystem.number(repo, s, "obey_command", unit), 0)
 	for law: String in repo.law_order:
 		assert_true(s.law_decree.has(law), law)
-		assert_eq(int(s.law_decree[law]["decree_id"]), 0)
+		assert_eq(s.law_decree[law].decree_id, 0)
 
 func test_value_falls_back_to_metrics_without_law_state() -> void:
-	s.law_decree = {}
-	s.law_in_force = {}
+	s.law_decree.clear()
+	s.law_in_force.clear()
 	s.metrics["tax_rate"] = 7.0
 	s.metrics["grain_ration"] = 1.0
 	var code: String = MapOwnership.provinces_of(repo, s, realm)[0]
@@ -133,16 +133,16 @@ func test_a_province_without_an_entry_reads_the_default() -> void:
 
 func test_the_law_state_round_trips_the_save() -> void:
 	var code: String = MapOwnership.provinces_of(repo, s, realm)[0]
-	s.law_decree["tax_rate"] = {"value": "8", "decree_id": 3, "day": 12}
-	s.law_in_force[LawSystem.PROVINCE_PREFIX + code]["tax_rate"] = {"value": "8", "decree_id": 3}
-	s.law_in_force[LawSystem.UNIT_PREFIX + "u1"] = {"plunder": {"value": "allow", "decree_id": 2}}
+	s.law_decree["tax_rate"] = LawDecree.new("8", 3, 12)
+	LawsHeld.follow(s, LawSystem.PROVINCE_PREFIX + code, "tax_rate", LawVersion.new("8", 3))
+	s.law_in_force[LawSystem.UNIT_PREFIX + "u1"] = LawsHeld.new({"plunder": LawVersion.new("allow", 2)})
 	s.law_cooldown["tax_rate"] = 9
 	var before := SaveLoad.state_hash(s)
 	var d: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict()))
 	var back := GameState.from_dict(d)
 	assert_eq(SaveLoad.state_hash(back), before)
-	assert_eq(back.law_decree["tax_rate"]["decree_id"], 3)
-	assert_eq(typeof(back.law_decree["tax_rate"]["decree_id"]), TYPE_INT)
+	assert_eq(back.law_decree["tax_rate"].decree_id, 3)
+	assert_eq(typeof(back.law_decree["tax_rate"].decree_id), TYPE_INT)
 	assert_eq(back.law_cooldown["tax_rate"], 9)
 	assert_eq(LawSystem.value(repo, back, "tax_rate", code), "8")
 
@@ -158,7 +158,7 @@ func test_an_older_save_is_seeded_from_the_metrics() -> void:
 	var code: String = MapOwnership.provinces_of(repo, back, realm)[0]
 	assert_eq(LawSystem.value(repo, back, "tax_rate", code), str(int(back.metrics["tax_rate"])))
 	# ensure leaves a state that already has laws alone
-	back.law_decree["tax_rate"]["value"] = "9"
+	back.law_decree["tax_rate"].value = "9"
 	LawSystem.ensure(repo, back)
 	assert_eq(LawSystem.decreed(repo, back, "tax_rate"), "9")
 
@@ -169,7 +169,7 @@ func test_weighted_number_is_the_people_weighted_mean() -> void:
 	for i in range(held.size()):
 		var code: String = held[i]
 		var v := 2 if i == 0 else 8
-		s.law_in_force[LawSystem.PROVINCE_PREFIX + code]["tax_rate"]["value"] = str(v)
+		LawsHeld.follow(s, LawSystem.PROVINCE_PREFIX + code, "tax_rate", LawVersion.new(str(v)))
 		var here := int(roundf(float(WorldLedger.value_of(repo, s, "economy.provinces.%s.rural_population" % code)))) \
 			+ int(roundf(float(WorldLedger.value_of(repo, s, "economy.provinces.%s.urban_population" % code))))
 		weighted += here * v
