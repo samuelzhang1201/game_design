@@ -219,7 +219,6 @@ func __recut_step() -> bool:
 	if not __can_follow():
 		return true
 	__cut()
-	_duels.volleys.make_node(_build.pieces)
 	__owe_days()
 	if shown:
 		for code: String in _build.live:
@@ -242,6 +241,8 @@ func __follow_step() -> bool:
 			_place(next, piece)
 		else:
 			_walk.ready_ahead(ctx, cam, game, next, piece)
+	if next == "":
+		_duels.volleys.make_node(_build.pieces)
 	return next == ""
 
 

@@ -520,7 +520,7 @@ func test_a_camera_at_rest_near_enough_has_the_figures_made_ready() -> void:
 	var target := view._ctx.to_pack(view.context().cam.target)
 	var today := view._ctx.game.state()
 	for far: bool in [true, false]:
-		view.look_at_pack(target, 5000.0 if far else 2400.0)
+		view.look_at_pack(target, 9000.0 if far else 2400.0)
 		assert_false(units.shown)
 		today.day += 1
 		for piece: Map3DPiece in units._build.pieces.values():
