@@ -163,11 +163,11 @@ func test_the_record_names_each_units_tactic_and_the_hint() -> void:
 	for unit in record.participants:
 		assert_eq(unit.tactic, f.battle.conduct.tactics[unit.code])
 	var realm := String(f.repo.resolve_realm("player_realm"))
-	assert_false(BattleReport.for_realm(f.repo, record, realm).has("foe_tactics"), "the lines never closed: nobody saw the foe's tactic")
-	record["rounds"] = 3
+	assert_eq(BattleReport.for_realm(f.repo, record, realm).foe_tactics.size(), 0, "the lines never closed: nobody saw the foe's tactic")
+	record.rounds = 3
 	var told := BattleReport.for_realm(f.repo, record, realm, true)
-	assert_eq(told["foe_tactics"], [f.battle.conduct.tactics[f.def[0]]])
-	assert_eq(told.hint["did"], f.battle.conduct.tactics[f.battle.conduct.hint["unit"]], "his word stands beside what they did")
+	assert_eq(told.foe_tactics, [f.battle.conduct.tactics[f.def[0]]] as Array[String])
+	assert_eq(told.hint.did, f.battle.conduct.tactics[f.battle.conduct.hint["unit"]], "his word stands beside what they did")
 
 
 ## Two foes, of whom our one unit meets the nearer: the courier's letter knows nothing of the other,
@@ -186,11 +186,11 @@ func test_a_report_from_afar_tells_only_the_tactics_our_men_met() -> void:
 	var end := {"kind": "end", "battle_id": Drawn.ID, "rounds": 1, "why": "", "winner": "", "town": "",
 		"place_x_m": Drawn.PLACE.x, "place_y_m": Drawn.PLACE.y}
 	BattleReport.snapshot(f.repo, f.state, Drawn.ID)
-	var letter: Dictionary = MissiveWriter.king_report_payload(f.repo, f.state, [end])["details"]
-	assert_eq(letter["foe_tactics"], ["turtle"])
-	assert_false(letter.has("hint"))
+	var letter := MissiveWriter.king_report_payload(f.repo, f.state, [end]).details
+	assert_eq(letter.foe_tactics, ["turtle"] as Array[String])
+	assert_null(letter.hint)
 	f.state.king_state.x_m = Drawn.PLACE.x
 	f.state.king_state.y_m = Drawn.PLACE.y
-	var seen: Dictionary = MissiveWriter.king_report_payload(f.repo, f.state, [end])["details"]
-	assert_eq(seen["foe_tactics"], ["turtle", "charge"])
-	assert_eq(seen.hint["did"], "charge")
+	var seen := MissiveWriter.king_report_payload(f.repo, f.state, [end]).details
+	assert_eq(seen.foe_tactics, ["turtle", "charge"] as Array[String])
+	assert_eq(seen.hint.did, "charge")

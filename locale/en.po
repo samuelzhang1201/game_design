@@ -934,9 +934,6 @@ msgstr "the {works} of {place} at {integrity}/1000"
 msgid "battle.refused.commander_unavailable"
 msgstr "The nominated battlefield commander is unavailable or absent"
 
-msgid "battle.report.ended"
-msgstr "The battle ended"
-
 msgid "battle.report.event"
 msgstr "Battlefield event"
 
@@ -19795,9 +19792,6 @@ msgstr "Urban people"
 
 msgid "ui.report.battle_at"
 msgstr "The battle at {place}"
-
-msgid "ui.report.battlefield_event"
-msgstr "Battlefield event"
 
 msgid "ui.report.captured"
 msgstr "{count} captured, held by {holder}; {wounded} of them wounded."

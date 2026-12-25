@@ -51,17 +51,17 @@ func test_replay_and_roundtrip_apply_once() -> void:
 	var again := FamilyLosses.consume(repo, state, "L1", _loss("noble_h"), CTX)
 	assert_eq(first.rows.size(), 1)
 	assert_true(again.is_ok())
-	assert_eq(again.rows, [], "charged before")
+	assert_eq(again.rows.size(), 0, "charged before")
 	assert_eq((state.characters["h1"] as Character).opinion, 8)
 	var saved := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	var third := FamilyLosses.consume(repo, saved, "L1", _loss("noble_h"), CTX)
 	assert_true(third.is_ok())
-	assert_eq(third.rows, [])
+	assert_eq(third.rows.size(), 0)
 	assert_eq((saved.characters["h1"] as Character).opinion, 8)
 
 func test_commoner_and_wounded_do_nothing() -> void:
-	assert_eq(FamilyLosses.consume(repo, state, "L2", _loss("commoner_h"), CTX).rows, [])
-	assert_eq(FamilyLosses.consume(repo, state, "L3", _loss("noble_h", "fit", "wounded"), CTX).rows, [])
+	assert_eq(FamilyLosses.consume(repo, state, "L2", _loss("commoner_h"), CTX).rows.size(), 0)
+	assert_eq(FamilyLosses.consume(repo, state, "L3", _loss("noble_h", "fit", "wounded"), CTX).rows.size(), 0)
 	assert_eq((state.characters["h1"] as Character).opinion, 10)
 
 func test_every_family_member_in_id_order_scaled_by_count() -> void:

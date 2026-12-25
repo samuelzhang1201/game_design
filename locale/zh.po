@@ -898,9 +898,6 @@ msgstr "{place}的{works}，完好度 {integrity}/1000"
 msgid "battle.refused.commander_unavailable"
 msgstr "提名的战场指挥官无法到任或不在场"
 
-msgid "battle.report.ended"
-msgstr "战斗结束"
-
 msgid "battle.report.event"
 msgstr "战场事件"
 
@@ -19050,9 +19047,6 @@ msgstr "城镇居民"
 
 msgid "ui.report.battle_at"
 msgstr "{place}之战"
-
-msgid "ui.report.battlefield_event"
-msgstr "战场事件"
 
 msgid "ui.report.captured"
 msgstr "俘虏 {count} 人，由{holder}看管；其中 {wounded} 人负伤。"
