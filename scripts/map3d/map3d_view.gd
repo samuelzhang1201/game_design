@@ -326,7 +326,7 @@ func _apply_quality() -> void:
 
 func context() -> Map3DContext: return _ctx
 
-## Redraw the borders if ownership moved (a worker works them out first), and the theme, names and selection.
+## Redraw the borders if ownership moved (worked out in the background first), and the theme, names and selection.
 func refresh_borders() -> void:
 	if not _loaded:
 		return
@@ -371,7 +371,7 @@ func _process(delta: float) -> void:
 	# each part already knows of it (Map3DGameView.settling), and the parts below `live` wait
 	var live := _loaded and not _ctx.game.settling()
 	_border_clock += delta
-	if live and (_border_clock >= _repo.bal("map3d_border_refresh_s") or _borders.ready()):
+	if live and (_border_clock >= _repo.bal("map3d_border_refresh_s") or _borders.drawn_anew()):
 		_border_clock = 0.0
 		refresh_borders()
 	if _loaded:

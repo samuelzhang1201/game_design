@@ -4,8 +4,8 @@ extends RefCounted
 ## drawn as ribbons through Map3DLayerLines
 ## (Lines/KingdomBand, KingdomHalo, Kingdoms, Seams, Hover, and RealmGlow round
 ## the player's own realm) from the live
-## MapOwnership outlines, and redrawn only when ownership moves. A worker works
-## the new lines out (Map3DBorderDraft); the old ones stay until they are ready.
+## MapOwnership outlines, and redrawn only when ownership moves. The new lines are
+## worked out in the background (Map3DBorderDraft, a FrameJob); the old ones stay until then.
 
 var ctx: Map3DContext
 ## The game this part draws (Map3DGameView), given at bind.
@@ -15,8 +15,8 @@ var qual: Map3DQualityView
 var lines: Map3DLayerLines
 ## The ownership drawn, or being worked out.
 var _sig := 0
-var _draft: Map3DBorderDraft
-var _job_id := -1  ## the worker's task, -1 for none
+var __job: FrameJob
+var __anew := false  ## drawn since `refresh` last said so
 ## The hovered kingdom ("" none), each kingdom's outline as last worked out,
 ## and the meshes made of them so far.
 var _hover := ""
@@ -31,35 +31,41 @@ func bind(p_ctx: Map3DContext, p_game: Map3DGameView, p_lines: Map3DLayerLines, 
 	lines = p_lines
 
 
-## Sends a worker for the new borders when ownership moved since the ones drawn,
-## and draws them once it is back: whether they were drawn now. With none drawn
-## yet it waits for them.
+## Has the new borders worked out when ownership moved since the ones drawn; they are drawn when the
+## frame's share comes to it (FrameShare). With none drawn yet it waits for them. Whether new ones
+## were drawn since it was last asked.
 func refresh() -> bool:
 	var drawn := lines.line_mesh("Kingdoms") != null
-	if _job_id < 0:
+	if not __waits():
 		var st := game.state()
 		var sig := 0 if st == null else hash([st.province_owner.hash(), st.manor_province.hash()])
-		if sig == _sig and drawn:
-			return false
-		_sig = sig
-		_draft = Map3DBorderDraft.new(ctx, qual, st)
-		_job_id = WorkerThreadPool.add_task(_draft.work, false, "map3d borders")
-	if drawn and not ready():
-		return false
-	settle()
-	return true
+		if sig != _sig or not drawn:
+			_sig = sig
+			__job = FrameJob.new(FrameWork.For.NOW, Map3DBorderDraft.new(ctx, qual, st), __draw, "map3d borders", true)
+			FrameShare.soon(ctx.share, __job)
+	if not drawn:
+		settle()
+	var anew := __anew
+	__anew = false
+	return anew
 
 
-## Whether new borders wait to be drawn.
-func ready() -> bool:
-	return _job_id >= 0 and WorkerThreadPool.is_task_completed(_job_id)
+## Whether new borders were drawn that `refresh` has not told of yet.
+func drawn_anew() -> bool:
+	return __anew
+
+
+func __waits() -> bool:
+	return __job != null and __job.pending
 
 
 ## Draws the borders being worked out, waiting for them.
 func settle() -> void:
-	if _job_id < 0:
-		return
-	var draft := _joined()
+	if __waits():
+		__job.finish()
+
+
+func __draw(draft: Map3DBorderDraft) -> void:
 	# the looks are Map3DLayerLines' line .tres (the inspector's)
 	lines.lay("KingdomBand", draft.band, Map3DLayerLines.KINGDOM_BAND, Map3DPriority.KINGDOM_BAND)
 	lines.lay("KingdomHalo", draft.ink, Map3DLayerLines.KINGDOM_HALO, Map3DPriority.KINGDOM_HALO)
@@ -69,27 +75,15 @@ func settle() -> void:
 	_outlines = draft.outlines
 	_hover_meshes.clear()
 	draw_hover(_hover)
+	__anew = true
 
 
-## Calls the worker back and drops what it did, before the world is given back:
+## Calls the thread back and drops what it did, before the world is given back:
 ## it reads the world's ground.
 func release() -> void:
-	if _job_id >= 0:
-		_joined()
+	if __waits():
+		__job.drop()
 		_sig = 0  # worked out again when the map is next shown
-
-
-func _joined() -> Map3DBorderDraft:
-	WorkerThreadPool.wait_for_task_completion(_job_id)
-	_job_id = -1
-	var draft := _draft
-	_draft = null
-	return draft
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _job_id >= 0:
-		WorkerThreadPool.wait_for_task_completion(_job_id)
 
 
 ## The hovered kingdom's outline in the border's own ink, wider

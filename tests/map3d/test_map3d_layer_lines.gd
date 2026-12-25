@@ -136,8 +136,11 @@ func test_ownership_change_invalidates_cached_hover_geometry() -> void:
 	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, raider, "test: hover conquest undone"))
 
 
-func test_the_old_borders_stay_until_a_worker_has_the_new_ones() -> void:
+func test_the_old_borders_stay_until_a_thread_has_the_new_ones() -> void:
 	var lines := _lines()
+	session.kernel.data.balance["frame_share_ms"] = 6.0
+	lines.ctx.share = add_child_autofree(FrameShare.new(session.kernel.data))
+	lines.ctx.share.set_process(false)
 	lines.ctx.game.state_fn = func() -> GameState: return session.kernel.state
 	var borders := Map3DLayerBorders.new()
 	borders.bind(lines.ctx, lines.ctx.game, lines)
@@ -147,22 +150,25 @@ func test_the_old_borders_stay_until_a_worker_has_the_new_ones() -> void:
 	var raider := session.kernel.data.resolve_realm("raider_realm")
 	var province: String = MapOwnership.provinces_of(session.kernel.data, session.kernel.state, raider)[0]
 	var gate := Semaphore.new()
-	var waited := [false]  # the worker's first height waits at the gate
+	var waited := [false]  # the thread's first height waits at the gate
 	lines.ctx.height_fn = func(_xz: Vector2) -> float:
 		if not waited[0]:
 			waited[0] = true
 			gate.wait()
 		return 5.0
 	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, mine, "test: conquest"))
-	assert_false(borders.refresh(), "the worker sets out")
+	assert_false(borders.refresh(), "the thread sets out")
 	assert_false(borders.refresh())
 	assert_same(lines.line_mesh("Kingdoms"), before)
-	# taken back while the worker is out: it draws the moment it was sent, then goes again
+	# taken back while the thread is out: it draws the moment it was sent, then goes again
 	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, raider, "test: conquest undone"))
 	gate.post()
 	borders.settle()
+	assert_true(borders.drawn_anew(), "the view hears of it")
 	assert_not_same(lines.line_mesh("Kingdoms"), before)
 	assert_ne(lines.line_mesh("Kingdoms").surface_get_array_len(0), before.surface_get_array_len(0))
-	borders.refresh()
+	assert_true(borders.refresh(), "...once")
+	assert_false(borders.drawn_anew())
 	borders.settle()
 	assert_eq(lines.line_mesh("Kingdoms").surface_get_array_len(0), before.surface_get_array_len(0))
+	session.kernel.data.balance["frame_share_ms"] = 0.0

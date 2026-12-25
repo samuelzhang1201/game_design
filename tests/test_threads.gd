@@ -12,7 +12,6 @@ const SourceCode := preload("res://tests/source_code.gd")
 
 const HOME := "scripts/common/frame/frame_job.gd"
 const LEFT: Array[String] = [
-	"scripts/map3d/map3d_layer_borders.gd",
 	"scripts/map3d/map3d_sward_bare.gd",
 	"scripts/war_room/war_pictures.gd",
 	"scripts/war_room/war_relief.gd",
