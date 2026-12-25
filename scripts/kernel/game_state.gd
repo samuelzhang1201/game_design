@@ -14,14 +14,14 @@ var characters: Dictionary = {}
 var council: Dictionary = {}
 ## What people feel for each other (Tie), found and changed through RelationshipGraph.
 var relationships: Array[Tie] = []
-## Facts and who knows them; shape and API in KnowledgeBase.
-var knowledge: Dictionary = {}
-## "speaker>listener" -> {"value", "log"}; API in SourceTrust.
-var source_trust: Dictionary = {}
-## Claim records; shape and API in ClaimLedger.
-var claims: Array = []
-## What each character remembers being told; shape and API in AgentMemory.
-var agent_memory: Dictionary = {}
+## Fact code -> the fact and who knows it (KnowledgeBase).
+var knowledge: Dictionary[String, KnownFact] = {}
+## "speaker>listener" -> how much the one's word is worth to the other.
+var source_trust: Dictionary[String, SourceTrust] = {}
+## What was said to whom, and what came of it (ClaimLedger).
+var claims: Array[Claim] = []
+## Character id -> what they remember being told.
+var agent_memory: Dictionary[String, AgentMemory] = {}
 ## A save's chosen identity from the days of character creation
 ## ({"first_name", "family_name", "house_was"}): the realm and the ruler are
 ## no longer customised, so a new reign leaves it empty,
@@ -323,10 +323,9 @@ var town_takes: Array[TownTake] = []
 ## ("seen" | "spy" | "rumour"), men (an estimate, 0 unknown)}. Ints and
 ## strings.
 var sightings: Dictionary[String, Sighting] = {}
-## The scouts' and contact letters already sent (Sighting.scout_day): a foe unit's code -> {scout, contact}
-## (the absolute day of the last letter of each kind; a key is absent until that
-## kind has been sent). Ints. An old save has none.
-var scout_log: Dictionary = {}
+## A foe unit's code -> when it was last touched and last in the scouts' sight (Sighting.scout_day).
+## An old save has none.
+var scout_log: Dictionary[String, ScoutedOn] = {}
 ## The last id handed to a foe or a battle (a higher id is a newer one).
 var foe_next_id := 0
 ## Every kingdom's army as UNITS: unit code -> its Unit. Split from the pack once, as the
@@ -461,10 +460,10 @@ func to_dict() -> Dictionary:
 		"purse_month": encode_values(StateRecord.save_table(purse_month)),
 		"characters": chars, "council": council.duplicate(),
 		"relationships": encode_values(StateRecord.save_list(relationships)),
-		"knowledge": encode_values(knowledge.duplicate(true)),
-		"source_trust": encode_values(source_trust.duplicate(true)),
-		"claims": encode_values(claims.duplicate(true)),
-		"agent_memory": encode_values(agent_memory.duplicate(true)),
+		"knowledge": encode_values(StateRecord.save_table(knowledge)),
+		"source_trust": encode_values(StateRecord.save_table(source_trust)),
+		"claims": encode_values(StateRecord.save_list(claims)),
+		"agent_memory": encode_values(AgentMemory.save_all(agent_memory)),
 		"player_setup": player_setup.duplicate(true),
 		"king_state": encode_values(king_state.to_dict()),
 		"current_location": current_location,
@@ -526,7 +525,7 @@ func to_dict() -> Dictionary:
 		"town_losses": encode_values(StateRecord.save_list(town_losses)),
 		"town_takes": encode_values(StateRecord.save_list(town_takes)),
 		"sightings": encode_values(StateRecord.save_table(sightings)),
-		"scout_log": encode_values(scout_log.duplicate(true)),
+		"scout_log": encode_values(StateRecord.save_table(scout_log)),
 		"foe_next_id": encode_values(foe_next_id),
 		"army_roster": encode_values(StateRecord.save_table(army_roster)), "town_seat": town_seat.duplicate(true),
 		"couriers": encode_values(StateRecord.save_list(couriers)),
@@ -569,6 +568,7 @@ const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "militar
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
 	"battle_orders", "unit_tasks", "army_tasks",
 	"loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state", "couriers", "missives",
+	"knowledge", "source_trust", "claims", "agent_memory", "scout_log",
 	"event_state", "law_decree", "law_in_force", "day_resolution",
 	"territory_log", "world_log", "manor_log", "development_log", "army_group_log", "army_roster"]
 
@@ -706,10 +706,10 @@ static func from_dict(d: Dictionary) -> GameState:
 			(s.characters[id] as Character).wrap_old_reasons()
 	s.council = d["council"].duplicate()
 	StateRecord.load_list(decode_values(d.get("relationships", [])), s.relationships)
-	s.knowledge = decode_values(d.get("knowledge", {}))
-	s.source_trust = decode_values(d.get("source_trust", {}))
-	s.claims = decode_values(d.get("claims", []))
-	s.agent_memory = decode_values(d.get("agent_memory", {}))
+	StateRecord.load_table(decode_values(d.get("knowledge", {})), s.knowledge)
+	StateRecord.load_table(decode_values(d.get("source_trust", {})), s.source_trust)
+	StateRecord.load_list(decode_values(d.get("claims", [])), s.claims)
+	AgentMemory.load_all(decode_values(d.get("agent_memory", {})), s.agent_memory)
 	s.player_setup = d.get("player_setup", {}).duplicate(true)
 	# Saves before the king's physical journey carry no location; the kernel's load_campaign
 	# seeds that missing state from the saved world's bound capital.
@@ -808,7 +808,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	StateRecord.load_list(decode_values(d.get("town_takes", [])), s.town_takes)
 	# Saves from before the crown's sight carry no ghosts.
 	StateRecord.load_table(decode_values(d.get("sightings", {})), s.sightings)
-	s.scout_log = decode_values(d.get("scout_log", {}))
+	StateRecord.load_table(decode_values(d.get("scout_log", {})), s.scout_log)
 	s.foe_next_id = int(decode_values(d.get("foe_next_id", 0)))
 	# An old save kept the rows as the pack's text; Unit reads it as the type of each field.
 	StateRecord.load_table(decode_values(d.get("army_roster", {})), s.army_roster)

@@ -45,30 +45,28 @@ func test_learn_adds_a_knower_at_the_given_credibility() -> void:
 	KnowledgeBase.learn(state, "char_marshal", "fact_chancellor_graft", 42.0)
 	assert_true(KnowledgeBase.knows(state, "char_marshal", "fact_chancellor_graft"))
 	assert_eq(KnowledgeBase.credibility_of(state, "char_marshal", "fact_chancellor_graft"), 42.0)
-	# Learning again does not duplicate the knower.
+	# Learning again moves how firmly they hold it.
 	KnowledgeBase.learn(state, "char_marshal", "fact_chancellor_graft", 50.0)
-	assert_eq(state.knowledge["fact_chancellor_graft"]["knowers"].count("char_marshal"), 1)
+	assert_eq(KnowledgeBase.credibility_of(state, "char_marshal", "fact_chancellor_graft"), 50.0)
 
 func test_credibility_of_unknown_fact_is_zero() -> void:
 	assert_eq(KnowledgeBase.credibility_of(state, "char_marshal", "fact_chancellor_graft"), 0.0)
 
 func test_add_fact_creates_a_runtime_fact() -> void:
-	KnowledgeBase.add_fact(state, "fact_test_lie", {
-		"kind": "secret", "subject": "you", "claim_type": "loyalty",
-		"text": "The king lied about the granaries.", "truth": true})
+	KnowledgeBase.add_fact(state, "fact_test_lie", KnownFact.new(KnownFact.SECRET,
+		Statement.new("loyalty", "you", "The king lied about the granaries.")))
 	KnowledgeBase.learn(state, "char_chaplain", "fact_test_lie", 90.0)
 	assert_true(KnowledgeBase.knows(state, "char_chaplain", "fact_test_lie"))
-	assert_eq(String(state.knowledge["fact_test_lie"]["text"]),
+	assert_eq(state.knowledge["fact_test_lie"].said.text,
 		"The king lied about the granaries.")
 
 func test_facts_about_filters_by_type_and_subject_for_one_knower() -> void:
 	# Not a literal kingdom: the muster fact names the raider_realm slot, so
 	# this follows whatever kingdom the loaded map binds it to.
 	var raider := data.resolve_realm("raider_realm")
-	var found := KnowledgeBase.facts_about(state, "char_spymaster", "army_size", raider)
-	assert_eq(found.size(), 1)
-	assert_eq(String(found[0]["code"]), "fact_raider_muster")
-	assert_eq(KnowledgeBase.facts_about(state, "char_chaplain", "army_size", raider).size(), 0,
+	var asked := Statement.new("army_size", raider)
+	assert_eq(KnowledgeBase.facts_about(state, "char_spymaster", asked).keys(), ["fact_raider_muster"])
+	assert_eq(KnowledgeBase.facts_about(state, "char_chaplain", asked).size(), 0,
 		"the chaplain knows nothing of the raiders' muster")
 
 ## What a character knows must reach their voice.
@@ -99,10 +97,8 @@ func test_describe_for_marks_a_believed_claim_as_hearsay() -> void:
 	# The shape ClaimLedger.record mints for a believed claim: a rumor-kind
 	# fact taught to the listener. A swallowed lie must read as hearsay, at
 	# the listener's credibility — never as firsthand knowledge.
-	KnowledgeBase.add_fact(state, "claim_test", {"kind": "rumor",
-		"subject": "eastmarch", "claim_type": "grain",
-		"text": "The granaries of Eastmarch are full.", "truth": false,
-		"source": "char_chancellor"})
+	KnowledgeBase.add_fact(state, "claim_test", KnownFact.new(KnownFact.RUMOUR,
+		Statement.new("grain", "eastmarch", "The granaries of Eastmarch are full.", false), "char_chancellor"))
 	KnowledgeBase.learn(state, "char_marshal", "claim_test", 60.0)
 	var text := KnowledgeBase.describe_for(data, state, "char_marshal")
 	assert_string_contains(text, "You believe: The granaries of Eastmarch are full.")
@@ -114,7 +110,7 @@ func test_knowledge_survives_save_round_trip() -> void:
 	var restored := GameState.from_dict(state.to_dict())
 	assert_true(KnowledgeBase.knows(restored, "char_marshal", "fact_chancellor_graft"))
 	assert_eq(KnowledgeBase.credibility_of(restored, "char_marshal", "fact_chancellor_graft"), 42.0)
-	assert_eq(bool(restored.knowledge["fact_chancellor_graft"]["truth"]), true)
+	assert_eq(restored.knowledge["fact_chancellor_graft"].said.truth, true)
 
 func test_pre_feature_save_loads_with_empty_knowledge() -> void:
 	var d := state.to_dict()
@@ -131,13 +127,25 @@ func test_a_save_without_a_fact_is_given_it() -> void:
 		var old := GameState.from_dict(state.to_dict())
 		old.knowledge.erase(code)
 		KnowledgeBase.ensure(data, old)
-		assert_eq(old.knowledge, state.knowledge, code)
+		assert_eq(StateRecord.save_table(old.knowledge), StateRecord.save_table(state.knowledge), code)
 
 ## What the reign has learned, been caught out in or made up since stays as it is.
 func test_the_facts_a_save_holds_are_left_alone() -> void:
 	KnowledgeBase.learn(state, "you", "fact_raider_muster", 85.0)
 	KnowledgeBase.unlearn(state, "char_marshal", "fact_raider_muster")
-	KnowledgeBase.add_fact(state, "claim_test", {"text": "The granaries are full.", "truth": false})
-	var before := state.knowledge.duplicate(true)
+	KnowledgeBase.add_fact(state, "claim_test", KnownFact.new(KnownFact.SECRET,
+		Statement.new("", "", "The granaries are full.", false)))
+	var before := StateRecord.save_table(state.knowledge)
 	KnowledgeBase.ensure(data, state)
-	assert_eq(state.knowledge, before)
+	assert_eq(StateRecord.save_table(state.knowledge), before)
+
+## An older save lists who knows a fact beside how firmly each holds it. One it lists without a
+## firmness still knows it, and one it does not list does not.
+func test_an_older_save_keeps_who_knows_what() -> void:
+	var saved := state.to_dict()
+	var row: Dictionary = saved.knowledge["fact_chancellor_graft"]
+	row["knowers"] = ["char_steward", "char_marshal"]
+	row["credibility"] = {"char_steward": 80.0, "char_spymaster": 90.0}
+	var restored := GameState.from_dict(saved)
+	assert_eq(restored.knowledge["fact_chancellor_graft"].credibility, {"char_steward": 80.0, "char_marshal": 0.0})
+	assert_does_not_have(restored.to_dict().knowledge["fact_chancellor_graft"], "knowers")
