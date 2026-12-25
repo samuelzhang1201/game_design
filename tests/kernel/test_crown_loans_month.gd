@@ -15,7 +15,7 @@ func before_each() -> void:
 	sys = ActionSystem.new(data)
 
 func _tax(family: String) -> int:
-	return int((RealmEconomy.realm(data, s)["by_house"] as Dictionary).get(family, 0))
+	return RealmEconomy.tax_of_house(data, s, family)
 
 func _rich_harrow() -> void:
 	var opinion := HouseContract.regard(data, s, "Harrow", -s.houses["Harrow"].memory)
@@ -234,7 +234,7 @@ func test_loans_are_paid_before_the_ministers() -> void:
 	var engine := TickEngine.new(data)
 	s.tick = 0
 	var loan := _harrow_loan_due()
-	var crown_tax := int(RealmEconomy.purses(data, s)["realm_share"]["tax"])
+	var crown_tax := RealmEconomy.purses(data, s).crown.tax
 	s.metrics["treasury"] = float(440 - crown_tax)
 	var r := engine.advance(s)
 	assert_eq(s.loans, [], "repaid whole")

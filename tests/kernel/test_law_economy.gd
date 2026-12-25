@@ -74,9 +74,9 @@ func test_a_province_pays_its_own_rate() -> void:
 	for code: String in held:
 		var p := RealmEconomy.province(data, s, code)
 		var rate := 8 if code == a else (2 if code == b else 5)
-		assert_eq(int(p["tax"]), _province_tax(code, rate), "province %s sums at %d" % [code, rate])
+		assert_eq(p["tax"], _province_tax(code, rate), "province %s sums at %d" % [code, rate])
 		expected += _province_tax(code, rate)
-	assert_eq(int(RealmEconomy.realm(data, s)["realm"]["tax"]), expected, "the realm is the sum")
+	assert_eq(RealmEconomy.realm(data, s).whole.tax, expected, "the realm is the sum")
 
 func test_the_first_month_after_a_change_mixes_rates() -> void:
 	var held := _held()
@@ -118,8 +118,8 @@ func test_the_first_month_after_a_change_mixes_rates() -> void:
 	var expected := 0
 	for holder: String in by_holder:
 		# A house pays its dues less what its regard of the crown makes it withhold.
-		expected += int(by_holder[holder]) if holder == crown else int(HouseContract.month(
-			data, int(by_holder[holder]), 0, HouseContract.regard(data, s, holder))["paid"])
+		expected += int(by_holder[holder]) if holder == crown else HouseContract.month(
+			data, int(by_holder[holder]), 0, HouseContract.regard(data, s, holder)).paid
 	var lord := int(by_holder.get(crown, 0))
 	var tick := TickEngine.new(data)
 	tick._settle_economy(s, TickReport.new())
@@ -222,10 +222,10 @@ func test_older_fixtures_still_work() -> void:
 	assert_eq(ManorEconomy.line_of(r, st, 1, 0)["tax"], 30)
 	assert_eq(ManorEconomy.line_of(r, st, 2, 0)["tax"], 51)
 	assert_eq(ManorEconomy.line_of(r, st, 2, 0)["tariff"], 1)
-	assert_eq(int(RealmEconomy.province(r, st, "p")["tax"]), 81)
+	assert_eq(RealmEconomy.province(r, st, "p").tax, 81)
 	st.metrics["tax_rate"] = 10.0
 	assert_eq(ManorEconomy.line_of(r, st, 1, 0)["tax"], 60)
-	assert_eq(int(RealmEconomy.province(r, st, "p")["tax"]), 161, "the key follows the metric")
+	assert_eq(RealmEconomy.province(r, st, "p").tax, 161, "the key follows the metric")
 	st.metrics["tariff_rate"] = 0.0
 	assert_eq(ManorEconomy.line_of(r, st, 2, 0)["tariff"], 0)
 	MapManors.invalidate()

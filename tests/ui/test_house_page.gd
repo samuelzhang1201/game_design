@@ -127,8 +127,8 @@ func test_the_page_says_how_the_house_stands() -> void:
 	assert_eq(_value(p, "memory"), "−15")
 	assert_eq(_value(p, "opinion"), Words.say(data, null, "card.signed", {"figure_signed": MapManors.house_opinion(data, _state(), HOUSE)}))
 	assert_eq(_value(p, "regard"), Words.say(data, null, "card.signed", {"figure_signed": HouseContract.regard(data, _state(), HOUSE)}))
-	var month: Dictionary = RealmEconomy.purses(data, _state())["houses"][HOUSE]
-	assert_eq(_value(p, "dues_month"), "%d gold" % int(month["dues"]))
+	var month := RealmEconomy.purses(data, _state()).houses[HOUSE]
+	assert_eq(_value(p, "dues_month"), "%d gold" % month.dues)
 	assert_eq(_value(p, "owes_you"), "0 gold")
 	assert_eq(_value(p, "you_owe"), "0 gold", "and no term with no loan")
 
@@ -270,14 +270,14 @@ func test_the_page_hides_the_purse_until_reported() -> void:
 	await wait_process_frames(1)
 	assert_eq(_value(p, "purse"), "poor")
 	var said := _all_words(p)
-	var change := int(RealmEconomy.purses(session.kernel.data, _state())["houses"][HOUSE]["change"])
+	var change := RealmEconomy.purses(session.kernel.data, _state()).houses[HOUSE].change
 	for figure: String in ["1,507", "1507", "%d" % change, UiPalette.format_int(change)]:
 		assert_false(figure in said, "%s is not for the king to know" % figure)
 
 
 func test_a_reported_purse_shows_its_day_and_its_month() -> void:
 	var p := await _panel()
-	var change := int(RealmEconomy.purses(session.kernel.data, _state())["houses"][HOUSE]["change"])
+	var change := RealmEconomy.purses(session.kernel.data, _state()).houses[HOUSE].change
 	var month := Words.say(session.kernel.data, null, "card.signed", {"figure_signed": change}) + " gold a month"
 	for case: Array in [[Missive.Exact.new("purse@" + HOUSE, "x", 2140), "2,140"],
 			[Missive.Span.new("purse@" + HOUSE, "x", 1200, 1800), "≈ 1,200–1,800"]]:
@@ -397,7 +397,7 @@ func test_an_empty_coffer_refuses_a_press_without_a_figure() -> void:
 	assert_eq(press.tooltip_text, Words.say(session.kernel.data, null, "order.refused.house_purse_empty", {"house": HOUSE}))
 	assert_null(RegEx.create_from_string("[0-9]").search(press.tooltip_text), "no figure")
 	assert_false(_order(p, "DUES_FORGIVE").disabled, "what is owed can still be forgiven")
-	var change := int(RealmEconomy.purses(session.kernel.data, _state())["houses"][HOUSE]["change"])
+	var change := RealmEconomy.purses(session.kernel.data, _state()).houses[HOUSE].change
 	assert_false(UiPalette.format_int(change) in _all_words(p))
 
 
@@ -477,7 +477,7 @@ func test_the_crowns_house_is_no_link_and_has_no_page() -> void:
 	await wait_process_frames(1)
 	assert_null(p.find_child("HouseLink_manor_owner", true, false))
 	for family: String in [MapManors.crown(_state()), "Nobody", ""]:
-		assert_eq(MapCards.house_card(session.kernel.data, _state(), family), {}, family)
+		assert_null(MapCards.house_card(session.kernel.data, _state(), family), family)
 		p.show_house(family)
 		assert_false(p.has_content(), "no page for '%s'" % family)
 		assert_eq(p.shown_house(), "")

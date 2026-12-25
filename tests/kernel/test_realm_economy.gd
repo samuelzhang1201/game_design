@@ -15,12 +15,10 @@ func test_a_province_is_the_sum_of_its_manors_lines() -> void:
 	var codes: Array = Array(MapOwnership.provinces_of(data, s, data.resolve_realm("player_realm")))
 	codes.sort()
 	for code: String in codes.slice(0, 3):
-		var sum := {"tax": 0, "strategic": 0, "civil": 0}
+		var sum := MonthYield.new()
 		for cell: int in MapManors.manors_of_province(data, code):
 			var line := ManorEconomy.line_of(data, s, cell, s.tick)
-			sum["tax"] += int(line["tax"])
-			sum["strategic"] += int(line["strategic"])
-			sum["civil"] += int(line["civil"])
+			sum.add(MonthYield.new(int(line["tax"]), int(line["strategic"]), int(line["civil"])))
 			var cached := RealmEconomy.line_of(data, s, cell)
 			var units := 0
 			for good: String in (line["units"] as Dictionary):
@@ -28,25 +26,25 @@ func test_a_province_is_the_sum_of_its_manors_lines() -> void:
 			assert_eq(cached, {"people": line["people"], "tax": line["tax"],
 				"strategic": line["strategic"], "civil": line["civil"], "units": units},
 				"the cache keeps the line of %d" % cell)
-		assert_eq(RealmEconomy.province(data, s, code), sum, "province %s ties out" % code)
+		_assert_same(RealmEconomy.province(data, s, code), sum, "province %s ties out" % code)
+
+func _assert_same(got: MonthYield, want: MonthYield, why: String) -> void:
+	assert_true(got.same_as(want), "%s: %s, not %s" % [why, got, want])
 
 func test_the_realm_is_the_sum_of_its_provinces_and_the_crown_of_its_own() -> void:
 	var e := RealmEconomy.realm(data, s)
-	var realm := {"tax": 0, "strategic": 0, "civil": 0}
-	var crown := {"tax": 0, "strategic": 0, "civil": 0}
+	var realm := MonthYield.new()
+	var crown := MonthYield.new()
 	var mine := MapManors.controlled_provinces(data, s)
 	assert_gt(mine.size(), 0, "the crown controls a province")
-	for code: String in e["per_province"]:
-		var p: Dictionary = e["per_province"][code]
-		for k in ["tax", "strategic", "civil"]:
-			realm[k] += int(p[k])
-			if code in mine:
-				crown[k] += int(p[k])
-	assert_eq(e["realm"], realm)
-	assert_eq(e["crown"], crown)
-	assert_gt(int(realm["tax"]), int(crown["tax"]), "the realm is more than the crown's provinces")
-	for k in ["tax", "strategic", "civil"]:
-		assert_typeof(e["realm"][k], TYPE_INT, "%s is whole gold" % k)
+	for code: String in MapOwnership.provinces_of(data, s, data.resolve_realm("player_realm")):
+		var p := RealmEconomy.province(data, s, code)
+		realm.add(p)
+		if code in mine:
+			crown.add(p)
+	_assert_same(e.whole, realm, "the realm")
+	_assert_same(e.crown, crown, "the crown")
+	assert_gt(realm.tax, crown.tax, "the realm is more than the crown's provinces")
 
 func test_the_cache_recomputes_only_what_changed() -> void:
 	var base := RealmEconomy.compute_count   # a process-wide counter: s's cache starts cold
@@ -119,15 +117,13 @@ func test_a_conquest_moves_a_province_into_the_realms_sum() -> void:
 			target = code
 			break
 	assert_ne(target, "", "a foreign province with manors exists")
-	assert_false(before["per_province"].has(target), "not yet the realm's")
 	var n := RealmEconomy.compute_count
 	assert_true(MapOwnership.set_owner(data, s, target, realm_code, "test: conquest"))
 	var after := RealmEconomy.realm(data, s)
-	assert_true(after["per_province"].has(target), "the conquest is in the realm's sum")
-	var added := RealmEconomy.province(data, s, target)
-	for k in ["tax", "strategic", "civil"]:
-		assert_eq(int(after["realm"][k]), int(before["realm"][k]) + int(added[k]),
-			"%s grew by exactly the conquered province's" % k)
+	var grown := MonthYield.new()
+	grown.add(before.whole)
+	grown.add(RealmEconomy.province(data, s, target))
+	_assert_same(after.whole, grown, "the realm grew by exactly the conquered province")
 	assert_eq(RealmEconomy.compute_count, n + 1, "only the new province was computed")
 
 ## The Manor Master reads a whole table at a time: one key check per
@@ -152,7 +148,7 @@ func test_the_tax_table_groups_its_cells_by_province() -> void:
 	RealmEconomy.realm(data, s)
 	var n := RealmEconomy.compute_count
 	for cell: int in table:
-		assert_eq(int(table[cell]), int(RealmEconomy.line_of(data, s, cell)["tax"]))
+		assert_eq(int(table[cell]), RealmEconomy.line_of(data, s, cell)["tax"])
 	assert_eq(RealmEconomy.compute_count, n, "the table left the cache warm")
 	assert_eq(RealmEconomy.tax_table(data, s, []), {})
 

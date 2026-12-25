@@ -129,12 +129,7 @@ func test_failed_round_keeps_day_transaction_at_same_battle() -> void:
 
 func test_visible_unit_readers_use_survivors_and_wounds_from_cohorts() -> void:
 	assert_false(_round().has("error"))
-	var card := MapRegiments.army_card(repo, "a", state)
-	var card_count := ""
-	for row: Array in card["fields"]:
-		if row[0] == "under_arms":
-			card_count = row[1]
-	assert_eq(card_count, "576")
+	assert_eq(MapRegiments.army_card(repo, "a", state).fact("under_arms").text, "576")
 	var brief: Dictionary = Words.worded(repo, state, WarFolio.brief(repo, state, "a"))
 	var brief_count := ""
 	for row: Dictionary in brief["rows"]:

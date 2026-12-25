@@ -23,29 +23,17 @@ func _init(panel: MapDetailPanel, row: HBoxContainer, give_order: Callable) -> v
 	give = give_order
 
 
-## One box per slot of a manor card; nothing for cards with no slots.
-func fill(card: Dictionary) -> void:
-	var total := int(card.get("slots", 0))
-	if total <= 0:
-		return
-	var demolish: Dictionary = {}
-	for offer: OrderOffer in card.get("slot_actions", []):
-		demolish[String(offer.request.params["building"])] = offer
-	var filled: Array = []
-	for b: String in card.get("buildings", []):
-		filled.append({"building": b, "work": false})
-	for w: Dictionary in card.get("works", []):
-		filled.append({"building": String(w["building"]), "work": true, "days_left": int(w["days_left"]),
-			"artisan_pct": int(w.get("artisan_pct", 0))})
-	for i in total:
+## One box per slot of a manor card.
+func fill(card: FactCard.Manor) -> void:
+	for i in card.slot_count:
 		var column := VBoxContainer.new()
 		column.add_theme_constant_override("separation", 2)
 		var box := PanelContainer.new()
 		box.custom_minimum_size = Vector2(SLOT_PX, SLOT_PX)
 		box.add_theme_stylebox_override("panel", SLOT_STYLE)
-		if i < filled.size():
-			var entry: Dictionary = filled[i]
-			var code := String(entry["building"])
+		if i < card.slots.size():
+			var slot := card.slots[i]
+			var code := slot.building
 			box.name = "Slot_" + code
 			var icon := ResourceIcon.create("bld_" + code)
 			icon.custom_minimum_size = Vector2(SLOT_PX - 8.0, SLOT_PX - 8.0)
@@ -54,7 +42,7 @@ func fill(card: Dictionary) -> void:
 			box.add_child(centre)
 			var row: Dictionary = host.session.kernel.data.manor_buildings.get(code, {})
 			var label := Words.data_line(host.session.kernel.data, row, "label") if not row.is_empty() else code
-			if bool(entry["work"]):
+			if slot.is_work():
 				# A work in progress is a GHOST of the building:
 				# a see-through box with a dashed edge and the
 				# building's art faint inside it, until the days are up.
@@ -63,18 +51,17 @@ func fill(card: Dictionary) -> void:
 				icon.modulate.a = host.session.kernel.data.bal("ui_slot_work_alpha")
 				var days := Label.new()
 				days.name = "Days"
-				days.text = Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.slot.days_short", {"days": int(entry["days_left"])})
+				days.text = Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.slot.days_short", {"days": slot.days_left})
 				days.theme_type_variation = &"CardSmall"
 				days.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				column.add_child(box)
 				column.add_child(days)
-				var artisan_pct := int(entry.get("artisan_pct", 0))
-				box.tooltip_text = Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.slot.building_artisans", {"name": label, "n": int(entry["days_left"]), "pct": artisan_pct}) if artisan_pct > 0 else Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.slot.building", {"name": label, "n": int(entry["days_left"])})
-			elif (card.get("idle", {}) as Dictionary).has(code):
+				box.tooltip_text = Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.slot.building_artisans", {"name": label, "n": slot.days_left, "pct": slot.artisan_pct}) if slot.artisan_pct > 0 else Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.slot.building", {"name": label, "n": slot.days_left})
+			elif not Msg.is_blank(slot.idle):
 				# An idle building (its inputs went unpaid) is its
 				# art dimmed with the word under it, like a work's days, and
 				# why in the tooltip ("idle: no iron").
-				var why := String(card["idle"][code])
+				var why := Words.text(host.session.kernel.data, host.session.kernel.state, slot.idle)
 				icon.modulate.a = host.session.kernel.data.bal("ui_slot_idle_alpha")
 				var word := Label.new()
 				word.name = "Idle"
@@ -89,8 +76,8 @@ func fill(card: Dictionary) -> void:
 			else:
 				column.add_child(box)
 				box.tooltip_text = label
-			if demolish.has(code):
-				var offer: OrderOffer = demolish[code]
+			if slot.pull_down != null:
+				var offer := slot.pull_down
 				var cross := Button.new()
 				cross.name = "DEMOLISH_" + code
 				cross.text = "x"

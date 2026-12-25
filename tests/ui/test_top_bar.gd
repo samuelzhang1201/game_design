@@ -110,8 +110,8 @@ func test_the_months_figures_wait_a_frame_after_the_settlement() -> void:
 		assert_eq(bar.metric_text(m), UiPalette.format_int(int(session.kernel.state.metrics[m])), "%s shows at once" % m)
 	await wait_process_frames(2)
 	var p := RealmEconomy.purses(session.kernel.data, session.kernel.state)
-	assert_eq(bar.monthly_text("treasury"), "+%d" % int(p["realm_share"]["tax"]), "and the month's figures follow")
-	assert_eq(bar.monthly_text("lord_gold"), "+%d" % int(p["lord"]["tax"]))
+	assert_eq(bar.monthly_text("treasury"), "+%d" % p.crown.tax, "and the month's figures follow")
+	assert_eq(bar.monthly_text("lord_gold"), "+%d" % p.lord.tax)
 
 
 ## Two purses: the crown's row — treasury, strategic and
@@ -125,11 +125,11 @@ func test_the_bar_shows_the_crowns_pools_and_the_lords_purse() -> void:
 	var p := RealmEconomy.purses(session.kernel.data, session.kernel.state)
 	for m in ["treasury", "strategic", "grain", "lord_gold", "lord_strategic", "lord_civil"]:
 		assert_eq(bar.metric_text(m), UiPalette.format_int(int(session.kernel.state.metrics[m])), m)
-	assert_eq(bar.monthly_text("treasury"), "+%d" % int(p["realm_share"]["tax"]))
-	assert_eq(bar.monthly_text("strategic"), "+%d" % int(p["realm_share"]["strategic"]))
-	assert_eq(bar.monthly_text("grain"), "+%d" % int(p["realm_share"]["civil"]))
-	assert_eq(bar.monthly_text("lord_gold"), "+%d" % int(p["lord"]["tax"]))
-	assert_eq(bar.monthly_text("lord_civil"), "+%d" % int(p["lord"]["civil"]))
+	assert_eq(bar.monthly_text("treasury"), "+%d" % p.crown.tax)
+	assert_eq(bar.monthly_text("strategic"), "+%d" % p.crown.strategic)
+	assert_eq(bar.monthly_text("grain"), "+%d" % p.crown.civil)
+	assert_eq(bar.monthly_text("lord_gold"), "+%d" % p.lord.tax)
+	assert_eq(bar.monthly_text("lord_civil"), "+%d" % p.lord.civil)
 	assert_gt(int(session.kernel.state.metrics["lord_gold"]), 0, "the lord starts with what his towns hold")
 	assert_not_null(bar.crown_mark(), "a crown marks the realm's pools")
 	assert_not_null(bar.lord_crest(), "the house's arms mark the lord's purse")

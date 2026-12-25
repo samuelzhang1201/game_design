@@ -24,13 +24,6 @@ var session: Session
 const ORDER := ["treasury", "strategic", "grain"]
 ## The lord's own purse, in the same order, so each column is one good.
 const LORD := ["lord_gold", "lord_strategic", "lord_civil"]
-## metric -> [purse, figure] in RealmEconomy.purses: what the month brings.
-const MONTHLY := {
-	"treasury": ["realm_share", "tax"], "strategic": ["realm_share", "strategic"],
-	"grain": ["realm_share", "civil"],
-	"lord_gold": ["lord", "tax"], "lord_strategic": ["lord", "strategic"],
-	"lord_civil": ["lord", "civil"],
-}
 
 var _value_labels: Dictionary = {}
 var _delta_labels: Dictionary = {}
@@ -158,11 +151,11 @@ func __a_month(amount: int) -> String:
 
 ## The month's figures beside each pool, and the tooltips naming both months.
 func _fill_monthly(deltas: Dictionary, settled: bool) -> void:
-	var purses := RealmEconomy.purses(session.kernel.data, session.kernel.state)
+	var split := RealmEconomy.purses(session.kernel.data, session.kernel.state)
+	_monthly = {"treasury": split.crown.tax, "strategic": split.crown.strategic, "grain": split.crown.civil,
+		"lord_gold": split.lord.tax, "lord_strategic": split.lord.strategic, "lord_civil": split.lord.civil}
 	for m: String in _value_labels:
-		var src: Array = MONTHLY[m]
-		var monthly := int((purses[String(src[0])] as Dictionary)[String(src[1])])
-		_monthly[m] = monthly
+		var monthly := int(_monthly[m])
 		var delta := int(deltas.get(m, 0.0))
 		var dl: Label = _delta_labels[m]
 		if not settled:

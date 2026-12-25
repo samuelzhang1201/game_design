@@ -1,9 +1,5 @@
 extends GutTest
 
-const TimeBudget := preload("res://tests/time_budget.gd")
-## A reading's worst case, in TimeBudget references, past which it trips:
-## twice the ratio measured when the wire was set (0.25–0.27).
-const HOVER_TRIPWIRE_REFS := 0.55
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The WAR ROOM slip's facts: the
@@ -191,20 +187,24 @@ func test_raking_leaves_the_days_out() -> void:
 	assert_false(texts.any(func(t: String) -> bool: return t.contains("away")))
 
 
-func test_a_reading_stays_inside_its_budget() -> void:
+## The slip is read again wherever the pointer rests, so it must stay cheap. Its dearest part
+## is the march it walks to the point: it walks that once, and reads little beside it.
+func test_a_reading_walks_its_march_once() -> void:
+	var counted := SuiteData.counting(repo)
 	var code := _land_code()
-	var far := _land_point() + Vector2(60, 40)   # a long march
-	WarGround.reading(repo, state, far, code)   # warm the grids
-	var ms := INF
-	for i in 3:
-		var t0 := Time.get_ticks_usec()
-		WarGround.reading(repo, state, far, code)
-		ms = minf(ms, float(Time.get_ticks_usec() - t0) / 1000.0)
-	# a regression tripwire in TimeBudget references: the balance's
-	# war_hover_budget_ms is the budget on a quiet machine
-	var ref := TimeBudget.reference_ms()
-	gut.p("hover: %.2f ms = %.2f references of %.2f ms" % [ms, ms / ref, ref])
-	assert_lt(ms / ref, HOVER_TRIPWIRE_REFS, "%.2f ms, %.2f references" % [ms, ms / ref])
+	var from := _land_point()
+	var far := from + Vector2(60, 40)
+	WarGround.reading(counted, state, far, code)   # warm the grids
+	counted.asked = 0
+	var days := ArmyRoute.march_days_between(counted, state, code, from, far)
+	var march := counted.asked
+	counted.asked = 0
+	var r := WarGround.reading(counted, state, far, code)
+	gut.p("%d days: the march reads %d balance values, the reading %d" % [days, march, counted.asked])
+	assert_eq(int(r["regiment"]["days"]), days)
+	assert_gt(days, 3, "a long march")
+	assert_lt(march, 100 * days, "a day of the march reads few values")
+	assert_lt(counted.asked, march + march / 2, "the march is walked once")
 
 
 func test_a_land_regiment_cannot_march_into_the_sea() -> void:

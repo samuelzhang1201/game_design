@@ -253,7 +253,7 @@ func test_tolls_are_a_modest_share_of_the_crowns_tax() -> void:
 	for r: Dictionary in MarketSystem.routes(data, s):
 		tolls += int(r["toll"])
 	var p := RealmEconomy.purses(data, s)
-	var tax := int(p["lord"]["tax"]) + int(p["realm_share"]["tax"])
+	var tax := p.lord.tax + p.crown.tax
 	gut.p("tolls %d a month against %d of tax" % [tolls, tax])
 	assert_between(float(tolls) / float(maxi(tax, 1)), 0.05, 0.25)
 

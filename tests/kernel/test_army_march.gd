@@ -355,21 +355,15 @@ func test_in_rain_the_card_the_days_out_and_the_ruler_agree() -> void:
 	var left := 37.0 * float(ArmyRoute.metres_per_pack_px(repo))
 	assert_eq(ArmyRoute.days_out(repo, s, code), ArmyRoute.march_days(repo, s, code, left),
 		"the card's days out is the ruler's figure")
-	var card: Dictionary = Words.worded(repo, s, MapRegiments.army_card(repo, code, s))
-	var weather: Dictionary = {}
-	var march: Dictionary = {}
-	for st: Dictionary in card["stats"]:
-		if String(st["key"]) == "army_weather":
-			weather = st
-		if String(st["key"]) == "army_march":
-			march = st
+	var card := MapRegiments.army_card(repo, code, s)
+	var march := card.stat("army_march")
 	var days := ArmyRoute.days_out(repo, s, code)
-	assert_eq(String(march.get("text", "")), "%d day%s out" % [days, "" if days == 1 else "s"])
-	var tip := String(march.get("tooltip", ""))
+	assert_eq(Words.text(repo, s, march.text), "%d day%s out" % [days, "" if days == 1 else "s"])
+	var tip := Words.text(repo, s, march.tooltip)
 	assert_string_contains(tip, "clear weather")
 	assert_string_contains(tip, "over the ground and the weather on the way")
 	assert_true(tip.ends_with("clear weather"), "a whole sentence: " + tip)
-	assert_eq(String(weather.get("text", "")), Words.text(repo, s, Weather.label_of(repo, "rain")), "the weather is its own line, in a word")
+	assert_eq(Words.text(repo, s, card.stat("army_weather").text), Words.text(repo, s, Weather.label_of(repo, "rain")), "the weather is its own line, in a word")
 	assert_string_contains(String(weather.get("tooltip", "")), Words.text(repo, s, Weather.describe_kind(repo, "rain")), "what it does, in its tooltip")
 	assert_true(repo.resource_icons.has("army_weather"), "with its icon row")
 	repo.weather_odds = saved

@@ -148,7 +148,7 @@ func _ready() -> void:
 	# The host opens from a regiment's card and closes back
 	# (the regiments are always on the map).
 	_detail.host_requested.connect(func() -> void:
-		_detail.show_card({})
+		_detail.show_card(null)
 		set_military_view(true))
 	_military.closed.connect(func() -> void: set_military_view(false))
 	session.realm_card_requested.connect(toggle_realm_card)
@@ -249,7 +249,7 @@ func toggle_person_card() -> void:
 func show_person_card(on: bool) -> void:
 	_person_view = on and dossier.up
 	if _person_view and _detail.has_content():
-		_detail.show_card({})
+		_detail.show_card(null)
 	_refresh_left()
 
 func person_card_open() -> bool:

@@ -104,7 +104,7 @@ func test_buying_across_the_border_pays_from_the_treasury_and_annexes_the_manor(
 		var p := MapManors.province_of(data, n, s)
 		if MapOwnership.owner_of(data, s, p) != _realm():
 			continue
-		var tax := int(RealmEconomy.province(data, s, p)["tax"])
+		var tax := RealmEconomy.province(data, s, p).tax
 		if tax > best_tax or (tax == best_tax and p < best):
 			best = p
 			best_tax = tax
@@ -230,8 +230,8 @@ func test_a_house_that_owes_over_a_year_of_dues_sells_anyway() -> void:
 	var c := _contested()
 	var family: String = c["house"]
 	_set_regard(family, 0)
-	var tax := int((RealmEconomy.realm(data, s)["by_house"] as Dictionary).get(family, 0))
-	var dues := int(HouseContract.month(data, tax, 0, 0)["dues"])
+	var tax := RealmEconomy.tax_of_house(data, s, family)
+	var dues := HouseContract.month(data, tax, 0, 0).dues
 	var months := int(data.bal("house_sell_keep_dues_months"))
 	HouseBook.edit_of(s, family).unpaid = dues * months
 	assert_eq(_buy_refusal(c["cell"]), "order.refused.house_keeps_province", "a year's dues exactly is not past it")

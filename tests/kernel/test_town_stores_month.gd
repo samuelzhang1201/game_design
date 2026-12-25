@@ -17,8 +17,8 @@ func test_the_inflow_sums_to_the_purses() -> void:
 	for b: String in inflow:
 		lord += inflow[b].lord
 		crown += inflow[b].crown
-	assert_eq(lord, int(p["lord"]["strategic"]))
-	assert_eq(crown, int(p["realm_share"]["strategic"]))
+	assert_eq(lord, p.lord.strategic)
+	assert_eq(crown, p.crown.strategic)
 
 func test_a_new_campaign_seeds_the_towns_from_the_pools() -> void:
 	assert_false(s.town_stock.is_empty())
