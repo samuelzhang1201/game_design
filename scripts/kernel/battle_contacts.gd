@@ -127,7 +127,7 @@ static func join(repo: DataRepository, state: GameState, battle_id: int, code: S
 	(b.side(side).units as Array).append(code)
 	BattleBreak.bring(b, side, code)
 	BattleReport.enroll(state, b, code, side)
-	if state.absolute_day() > b.start_day:   # those who meet the foe together on the first day relieve nobody
+	if state.absolute_day() > b.start_day or b.rounds > 0:   # those who meet the foe together, before a blow, relieve nobody
 		b.happenings.event_reinforcements.append(code)
 	var arrival := Battle.Arrival.new()
 	arrival.unit = code

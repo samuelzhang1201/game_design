@@ -201,7 +201,8 @@ func test_local_decision_revalidates_before_consuming_day_token() -> void:
 	assert_true(event.token in f.state.day_resolution.consumed_tokens)
 	assert_eq(engine.resolve_decision(f.state, event.token, "contract").status, "duplicate")
 
-## Who meets the foe on the day of contact came with the rest: only a later one is a reinforcement.
+## Who meets the foe on the day of contact came with the rest: only one who joins later, or once blows
+## have been struck, is a reinforcement.
 func test_nobody_reinforces_on_the_day_of_contact() -> void:
 	var f := _fixture()
 	SuiteData.open_country(f.repo)
@@ -212,6 +213,9 @@ func test_nobody_reinforces_on_the_day_of_contact() -> void:
 	assert_true(BattleContacts.join(f.repo, f.state, 430, others[0], "att"))
 	assert_eq(BattleEvents.offer(f.repo, f.state, 430).status, "none")
 	assert_eq(f.battle.happenings.event_reinforcements, [])
+	f.battle.rounds = 1
+	assert_true(BattleContacts.join(f.repo, f.state, 430, others[1], "att"))
+	assert_eq(f.battle.happenings.event_reinforcements, [others[1]])
 
 
 ## The unit that joined, kept in reserve, holds: it strikes nobody and still defends itself. An order
