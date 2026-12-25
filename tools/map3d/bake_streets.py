@@ -12,6 +12,7 @@ import math
 
 import numpy as np
 
+import bake_castles
 import bake_houses
 import landform
 import taken_ground
@@ -80,6 +81,17 @@ class Street:
             gone += length
 
 
+MINSTER = "minster"
+
+
+def minsters(burgs, realm):
+    """The codes of the settlements that have the minster, a tier above every church and so the rarest
+    building of the map: the capital of `realm`, the player's own, and the greatest city that is no capital."""
+    seats = [b for b in burgs if b["kingdom_code"] == realm and b["group"] == "capital"]
+    cities = sorted((b for b in burgs if b["group"] == "city"), key=lambda b: (-float(b["population"] or 0), b["burg_code"]))
+    return {b["burg_code"] for b in seats[:1] + cities[:1]}
+
+
 def _turn(x, z, yaw):
     """(ahead, across) of a yaw to an offset."""
     (ax, az), (bx, bz) = taken_ground.axes(yaw)
@@ -99,7 +111,7 @@ class Plan:
         self.ground = ground
         self.rng = np.random.default_rng(bake_houses._seed(self.code + "|streets"))
         self.streets, self.rows, self.wall, self.market = [], [], [], None
-        self.__land, self.__height, self.__vw, self.__vh = land, height, vw, vh
+        self.__land, self.__height, self.__vw, self.__vh, self.__k = land, height, vw, vh, k
         self.__cx, self.__cy = float(burg["x"]) * k, float(burg["y"]) * k
         self.__shore = rules["house_port_shore_min_m" if int(burg.get("is_port", 0) or 0) else "house_shore_min_m"]
         people = float(burg.get("population") or 0)
@@ -110,6 +122,7 @@ class Plan:
         self.rural = self.group in ("village", "fort")
         self.reach = 60.0 + (self.target * 6.5 if self.rural else 15.5 * math.sqrt(self.target))
         self.castle, self.mid = None, (0.0, 0.0)
+        self.__whole = []   # the streets that stay whole whether houses stand on them or not
 
     # -- the ground ------------------------------------------------------------
 
@@ -355,6 +368,29 @@ class Plan:
                     out.append(Street(part, half, 0))
         return out
 
+    def nearest_main(self, x, z):
+        """The point of the main streets nearest a spot; the spot itself where there is none."""
+        main = [s for s in self.streets if s.rank == 0]
+        return self.__nearest_on(main, x, z) if main else (x, z)
+
+    def lead_up(self, gate):
+        """A side street from a castle's `gate` to the main street, by the shortest line that meets
+        no building and no river; it stays whole."""
+        main = sorted({p for s in self.streets if s.rank == 0 for p in s.points}, key=lambda p: (math.dist(p, gate), p))
+        half = self.rules["street_side_half_m"]
+        for to in main:
+            n = max(int(math.dist(gate, to) // 12.0), 1)
+            way = [(gate[0] + (to[0] - gate[0]) * i / n, gate[1] + (to[1] - gate[1]) * i / n) for i in range(n + 1)]
+            if all(self.ground.clear(x, z, (half, half), 0.0, {BUILDING: 0.5, RIVER: 0.0, SQUARE: 0.0}) for x, z in way[1:]):
+                self.streets.append(Street(way, half, 1))
+                self.__whole.append(self.streets[-1])
+                return
+
+    def fortified(self, rules, rows, centre, within=()):
+        """The wall round `rows`, by `rules` (bake_houses.fortify), whatever the place's features say."""
+        return bake_houses.fortify(dict(self.burg, features="walls"), rows, rules, self.types, self.__land, self.__k, self.__vw, self.__vh,
+                                   self.ground, height=self.__height, centre=centre, within=within)
+
     def __nearest_on(self, arms, x, z):
         return min((p for a in arms for p in a.points), key=lambda p: math.hypot(p[0] - x, p[1] - z))
 
@@ -368,13 +404,19 @@ class Plan:
     # -- what stands on them ---------------------------------------------------
 
     def lay_market(self):
-        """The market beside the main street at the middle, and the church (or the
-        palace) on its far side, its front to the market."""
-        r = self.rules
+        """The market beside the main street at the middle, and the church on its far side, its
+        front to the market: the minster where the place is to have it (`minster`, minsters) and
+        it finds the room."""
         # a capital's market has a city's church; its palace stands apart (lay_castle)
         name = bake_houses._pick_landmark(self.types, "city" if self.group == "capital" else self.group, self.code)
         if name is None:
             return False
+        return bool(self.burg.get("minster") and self.__lay_church(MINSTER, False)) or self.__lay_church(name, True)
+
+    def __lay_church(self, name, anywhere):
+        """The church `name` and its market. `anywhere`: off every street, and without a market,
+        rather than not at all."""
+        r = self.rules
         half = bake_houses.half_extents(self.types[name])
         size = float(r["street_market_%s_m" % ("village" if self.rural else "town" if self.group == "town" else "city")]) * 0.5
         if self.__has("square"):
@@ -396,6 +438,8 @@ class Plan:
         # it never goes without its church.
         for room, allow, near in ((1.0, fall, 0.45), (1.0, 2.5 * fall, 0.45), (0.5, 2.5 * fall, 0.45),
                                   (0.5, 2.5 * fall, 1.0), (0.0, 2.5 * fall, 1.0), (0.0, 6.0 * fall, 1.0)):
+            if not (room or anywhere):
+                break
             deep, long = size * room * 0.72, size * room
             for away, x, z, yaw, side, wide in spots:
                 if away > near * self.reach:
@@ -410,8 +454,10 @@ class Plan:
                 if room:
                     self.ground.add_rect(SQUARE, x + mx, z + mz, (deep, long), face)
                     self.market = (x + mx, z + mz, deep, long, face)
-                self.__add(name, x + lx, z + lz, face, 1.0, bake_houses.landmark_height_scale(self.types[name], r), half)
+                self.add(name, x + lx, z + lz, face, 1.0, bake_houses.landmark_height_scale(self.types[name], r), half)
                 return True
+        if not anywhere:
+            return False
         # no room on any street (a spit, a strip between a road and a river): the nearest free
         # ground, its front to the middle
         for r_m in np.arange(half[0], self.reach * 1.4, 12.0):
@@ -419,7 +465,7 @@ class Plan:
                 x, z = _turn(float(r_m), 0.0, float(turn))
                 x, z = x + self.mid[0], z + self.mid[1]
                 if self.buildable(x, z, half, turn + 180.0, {ROAD: 1.0, RIVER: 4.0, BUILDING: 6.0}, 6.0 * fall):
-                    self.__add(name, x, z, turn + 180.0, 1.0, bake_houses.landmark_height_scale(self.types[name], r), half)
+                    self.add(name, x, z, turn + 180.0, 1.0, bake_houses.landmark_height_scale(self.types[name], r), half)
                     return True
         return False
 
@@ -450,7 +496,7 @@ class Plan:
             for ahead, across, yaw, h in spots:
                 ox, oz = _turn(ahead, across, face)
                 if self.buildable(x + ox, z + oz, half, yaw, {ROAD: 0.3, RIVER: r["house_river_clear_m"], BUILDING: 2.0, SQUARE: 0.5}, allow):
-                    self.__add(name, x + ox, z + oz, yaw, 1.0, 1.0, half)
+                    self.add(name, x + ox, z + oz, yaw, 1.0, 1.0, half)
                     head = h
                     break
         name = bake_houses._pick(rng, self.build, "house", self.group, "square") if self.__has("square") else None
@@ -460,7 +506,7 @@ class Plan:
         for h in (-head, head):
             ox, oz = _turn(0.0, h * (hw - r["street_square_edge_m"] - half[0]), face)
             if self.buildable(x + ox, z + oz, half, face - 90.0 * h, {ROAD: 2.0, RIVER: 6.0, BUILDING: 6.0}, allow):
-                self.__add(name, x + ox, z + oz, face - 90.0 * h, 1.0, 1.0, half)
+                self.add(name, x + ox, z + oz, face - 90.0 * h, 1.0, 1.0, half)
                 return
 
     def lay_lone(self):
@@ -482,7 +528,7 @@ class Plan:
                 ox, oz = _turn(-(back + yard), across, q["yaw_deg"])
                 x, z = q["x_m"] + ox, q["z_m"] + oz
                 if self.buildable(x, z, half, q["yaw_deg"], {ROAD: 3.0, RIVER: 8.0, BUILDING: 4.0, SQUARE: 2.0}):
-                    self.__add(name, x, z, q["yaw_deg"], 1.0, 1.0, half)
+                    self.add(name, x, z, q["yaw_deg"], 1.0, 1.0, half)
                     return
 
     def lay_castle(self):
@@ -501,7 +547,7 @@ class Plan:
         for allow in (r * self.rules["house_landmark_max_drop_m"] for r in (1.0, 2.5, 5.0)):
             for _up, x, z, face in sorted(spots, reverse=True):
                 if self.buildable(x, z, half, face, {ROAD: 6.0, RIVER: 10.0, BUILDING: 14.0, SQUARE: 10.0}, allow):
-                    self.__add(name, x, z, face, 1.0, bake_houses.landmark_height_scale(self.types[name], self.rules), half)
+                    self.add(name, x, z, face, 1.0, bake_houses.landmark_height_scale(self.types[name], self.rules), half)
                     self.castle = self.rows[-1]
                     fx, fz = _turn(half[0] + 4.0, 0.0, face)
                     gate = (x + fx, z + fz)
@@ -517,7 +563,7 @@ class Plan:
                         q["rank"] = i
                     return
 
-    def __add(self, name, x, z, yaw, scale, tall, half, stretch=1.0):
+    def add(self, name, x, z, yaw, scale, tall, half, stretch=1.0):
         self.ground.add_rect(BUILDING, x, z, half, yaw)
         self.rows.append({"burg_code": self.code, "rank": len(self.rows), "x_m": round(float(x), 2), "z_m": round(float(z), 2),
                           "yaw_deg": round(float(yaw) % 360.0, 2), "type": name, "stretch": round(float(stretch), 3),
@@ -608,7 +654,7 @@ class Plan:
                 continue
             last[(id(s), side)] = name
             tall = 1.05 - 0.1 * t + float(self.rng.uniform(-0.05, 0.05))
-            self.__add(name, x + hx, z + hz, face + turn, 1.0, float(np.clip(tall, r["house_height_min"], r["house_height_max"])), (hd, hw), stretch)
+            self.add(name, x + hx, z + hz, face + turn, 1.0, float(np.clip(tall, r["house_height_min"], r["house_height_max"])), (hd, hw), stretch)
             count += 1
             if self.rng.random() < (0.55 if self.rural else 0.04 + 0.5 * max(t - 0.45, 0.0)):
                 edge[(id(s), side)] = (x, z, hw + float(self.rng.uniform(10.0, 26.0)))
@@ -625,7 +671,7 @@ class Plan:
         used = {id(s): [] for s in self.streets}   # the points each street is needed at
         keep = []
         for s in reversed(self.streets):   # a street stands before those that join it
-            if s.rank > 0:
+            if s.rank > 0 and s not in self.__whole:
                 on = used[id(s)] + [i for i, (x, z) in enumerate(s.points)
                                     if any(math.hypot(x - hx, z - hz) < s.half + 17.0 for hx, hz in homes)]
                 if len(on) < 2:
@@ -666,7 +712,7 @@ class Plan:
                     face = yaw - side * 90.0
                     hx, hz = _turn(-(s.half + hd + 2.0), 0.0, face)
                     if self.buildable(x + hx, z + hz, (hd, hw), face, {ROAD: 0.3, RIVER: 4.0, BUILDING: 2.0, SQUARE: 0.2}):
-                        self.__add(name, x + hx, z + hz, face + float(self.rng.normal(0, 3)), 0.95, 0.85, (hd, hw))
+                        self.add(name, x + hx, z + hz, face + float(self.rng.normal(0, 3)), 0.95, 0.85, (hd, hw))
                         free = far + 2 * hw + float(self.rng.uniform(2.0, 10.0 + 0.3 * far))
         return self.rows[first:]
 
@@ -680,7 +726,7 @@ class Plan:
         for yard in ((26.0, 18.0) if self.rural else (14.0, 8.0)):
             sx, sz = _turn(-(front + yard + half[0]), 0.0, face)
             if self.buildable(x + sx, z + sz, half, face, {ROAD: 2.0, RIVER: 4.0, BUILDING: 1.5, SQUARE: 1.0}):
-                self.__add(name, x + sx, z + sz, face + 90.0, scale, 0.9, (hd * scale, hw * scale))
+                self.add(name, x + sx, z + sz, face + 90.0, scale, 0.9, (hd * scale, hw * scale))
                 return
 
 
@@ -789,21 +835,23 @@ def place(burg, rules, types, land, height, k, vw, vh, ground):
     plan.lay_main()
     plan.lay_market()
     plan.lay_halls()
+    bake_castles.lay_belfry(plan)
     plan.lay_castle()
+    bake_castles.lay_castle(plan)
     plan.lay_lanes()
     plan.lay_houses()
     plan.lay_lone()
     plan.trim_lanes()
-    wall = []
-    if plan.rows:
+    if plan.rows and "walls" in plan.features:
         tight = dict(rules, wall_margin_m=rules["street_wall_margin_m"], wall_dilate_bins=rules["street_wall_dilate_bins"],
                      wall_smooth_passes=rules["street_wall_smooth_passes"])
-        wall = bake_houses.fortify(burg, plan.rows, tight, types, land, k, vw, vh, ground, height=height, centre=plan.middle(),
-                                   within=[(x, z, s.half + rules["wall_clear_m"]) for s in plan.streets if s.rank > 0 for x, z in s.points])
-        if wall:
-            plan.lay_suburb(wall)
+        plan.wall = bake_houses.fortify(burg, plan.rows, tight, types, land, k, vw, vh, ground, height=height, centre=plan.middle(),
+                                        within=[(x, z, s.half + rules["wall_clear_m"]) for s in plan.streets if s.rank > 0 for x, z in s.points])
+        if plan.wall:
+            plan.lay_suburb(plan.wall)
     bake_houses.assign_variants(plan.rows, plan.code, rules, types, burg.get("people"))
-    plan.wall = wall
+    for i, q in enumerate(plan.wall):   # after every house, whichever was laid first
+        q["rank"] = len(plan.rows) + i
     return plan
 
 

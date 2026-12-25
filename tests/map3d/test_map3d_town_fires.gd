@@ -49,6 +49,16 @@ func test_a_walled_place_has_one_great_fire_with_room_round_it() -> void:
 	assert_false(squeezed[0].great)
 
 
+## A wall that stands round a castle alone, at the place's edge, keeps no fire from the church.
+func test_a_castles_own_wall_is_not_the_places() -> void:
+	var rows := __village()
+	for k in 6:
+		rows.append(Map3DHouse.new(Map3DTownWall.CURTAIN, Vector2(260, 0) + Vector2.from_angle(TAU * k / 6.0) * 45.0))
+	var fires := Map3DTownFires.in_the_open(rows, "village", SuiteData.repo(), __ground, __free)
+	assert_eq(fires.size(), 1)
+	assert_lt(Vector2(fires[0].at.x, fires[0].at.z).length(), 110.0, "by the church, not in the castle")
+
+
 ## A church with a market before it, and one thing of `kind` in the market's middle, so large that
 ## no place on the market is farther than 8 m from its edge.
 func __market_with(kind: String, repo: DataRepository) -> Array[Map3DTownFires.Fire]:

@@ -661,7 +661,7 @@ def fortify(burg, rows, rules, types, land, k, vw, vh, ground=None, height=None,
 
 
 # A cliff harbour (pier_cliff, while pier_cliff_landings is 1) where a port's shore is a
-# cliff — the capital's first — and SHIPS moored in every port, one or two by
+# cliff and the port has a citadel, and SHIPS moored in every port, one or two by
 # the town's size: rows of role `ship` the runtime floats and rocks on the sea.
 # The harbour is part of the town: a pier stands on the shore NEAREST THE
 # HOUSES and a ship lies square alongside it. A cliff harbour keeps its own
@@ -801,10 +801,11 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
     its shore within pier_search_m. A LOW shore — its ground no more than
     pier_max_shore_m over the sea, the next pier_len_m out all water — takes
     the timber `pier`, its landward end pier_root_m inland. A CLIFF shore —
-    pier_cliff_min_shore_m or more over the sea — takes `pier_cliff` (when
-    `types` has it and the group allows it): a capital takes the cliff when it
-    has one (pier_cliff_capital_first), any other port only when it has no low
-    shore. A cliff harbour keeps its own proportions (pier_cliff_scale,
+    pier_cliff_min_shore_m or more over the sea — may take a cliff landing (when
+    `types` has it and the group allows it). `pier_cliff` is a castle and a
+    harbour in one: a port with a citadel takes it, whatever low shore it has
+    too, where the ground pier_cliff_back_m behind the shore is that high (the
+    shore itself is eased). A cliff harbour keeps its own proportions (pier_cliff_scale,
     pier_cliff_height_scale: a castle
     grown to the plateau would stand three houses tall): its rock stands out from
     the shore, its centre pier_cliff_root_m inland (negative: out to sea),
@@ -838,6 +839,7 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
     max_shore = float(rules["pier_max_shore_m"])
     group = str(burg.get("group", "village"))
     cliff_min = float(rules.get("pier_cliff_min_shore_m", 1e9))
+    cliff_back = float(rules.get("pier_cliff_back_m", 0.0))
     sc = float(rules.get("pier_cliff_scale", 1.0))
     hs = float(rules.get("pier_cliff_height_scale", 1.0))
     # each cliff landing the group allows: its scale, height scale, the roots
@@ -847,8 +849,10 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
     # cliff landing — bake_houses.port_plain lowers a cliff port instead
     cliff_kinds = (("pier_cliff", (sc, hs)), ("pier_stair", (1.0, 1.0))) \
         if int(rules.get("pier_cliff_landings", 1)) else ()
+    # once takes_cliff has said which castle a port has, the houses do not change it
+    citadel = burg.get("cliff_castle", "citadel" in str(burg.get("features") or "").split("|"))
     for kind, (s_k, h_k) in cliff_kinds:
-        if kind not in types or not _group_allows(group, types[kind]["min_group"]):
+        if kind == "pier_cliff" and not citadel or kind not in types or not _group_allows(group, types[kind]["min_group"]):
             continue
         r0 = float(rules.get(kind + "_root_m", 0.0))
         roots = np.arange(r0, float(rules.get(kind + "_root_max_m", r0)) - 1e-6,
@@ -1049,7 +1053,12 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
                 root = pier_root(dx, dz, shore, 0.0)
                 if root is not None and (low is None or nearness(root, gap, shore) < low[0]):
                     low = (nearness(root, gap, shore), (root[0] + root[2] * plen / 2, root[1] + root[3] * plen / 2)) + root[2:]
-            for kind, (s_k, _h, roots, front, _f) in landings.items() if rise >= cliff_min else ():
+            # the shore itself is eased and low, so the cliff harbour's cliff is read behind it
+            behind = land_at(cx + dx * (shore - cliff_back), cz + dz * (shore - cliff_back))
+            lofty_by = {"pier_stair": rise, "pier_cliff": behind[1] - sea_y if behind and behind[0] else 0.0}
+            for kind, (s_k, _h, roots, front, _f) in landings.items():
+                if lofty_by[kind] < cliff_min:
+                    continue
                 for root in roots:
                     mid = shore - root * s_k
                     at = (cx + dx * mid, cz + dz * mid)
@@ -1085,14 +1094,12 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
         - sea_y >= float(rules.get("pier_stair_town_rise_m", 1e9))
     pick = None
     cliff, stair = best.get("pier_cliff"), best.get("pier_stair")
-    if cliff is not None and group == "capital" and int(rules.get("pier_cliff_capital_first", 0)):
+    if cliff is not None:
         pick = ("pier_cliff", sc, hs) + cliff[1:]
     elif stair is not None and (lofty or low is None):
         pick = ("pier_stair", 1.0, 1.0) + stair[1:]
     elif low is not None:
         pick = ("pier", 1.0, 1.0) + low[1:]
-    elif cliff is not None:
-        pick = ("pier_cliff", sc, hs) + cliff[1:]
     rank = max((int(r["rank"]) for r in rows), default=0) + 1
     out = []
     if pick is not None:
@@ -1110,6 +1117,13 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
         shore, dx, dz = anywhere[1:4]
         out += _moor(burg, types, rules, rank, water_at, (cx + dx * shore, cz + dz * shore), (dx, dz), None, 1.0)
     return out
+
+
+def takes_cliff(burg, **where):
+    """Whether a port's castle is the cliff harbour (`where`: harbour's arguments but `rows`), asked
+    before anything of it stands: read from the settlement's own point."""
+    stub = [{"rank": 0, "x_m": 0.0, "z_m": 0.0, "type": ""}]
+    return any(r["type"] == "pier_cliff" for r in harbour(burg, stub, **where))
 
 
 def _frame(p):

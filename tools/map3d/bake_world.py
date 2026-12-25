@@ -25,6 +25,7 @@ import math
 import multiprocessing
 import os
 import pickle
+import statistics
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -37,6 +38,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from packs import default_pack, map3d_dir  # noqa: E402
 import data_index  # noqa: E402
+import bake_castles  # noqa: E402
 import bake_farmsteads  # noqa: E402
 import bake_quays  # noqa: E402
 import bake_things  # noqa: E402
@@ -970,6 +972,12 @@ def quay_banks(burgs, reaches, laid_out, lay, ground, height, rivers, origin, ru
     return out
 
 
+def home_realm(MAP):
+    """The kingdom the pack gives the player (realm_bindings.csv)."""
+    with open(os.path.join(ROOT, "data", "maps", MAP, "realm_bindings.csv")) as f:
+        return next(r["kingdom_code"] for r in csv.DictReader(f) if r["slot"] == "player_realm")
+
+
 def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph, origin, fray_n, rivers, jobs=1):
     """The settlements of the map, laid on the taken ground (taken_ground.py)
     its roads and `rivers` (rivers.json's) begin: the ground under each is eased
@@ -1021,6 +1029,7 @@ def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph,
     with open(os.path.join(ROOT, "data", "maps", MAP, "political", "burgs.csv")) as f:
         table = [dict(b) for b in csv.DictReader(f)]
         peoples = sorted({b["culture_code"] for b in table})
+        great = bake_streets.minsters(table, home_realm(MAP))
         for b in table:
             b["people"] = peoples.index(b["culture_code"])
             b["population"] = float(b["population"] or 0)
@@ -1028,6 +1037,7 @@ def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph,
             b["place"] = places[bake_streets.place_of(b, at, lives_on(float(b["x"]), float(b["y"])), rules)]
             reach = bake_streets.reach_m(b, rules)
             moved.append(bake_streets.ease_ground(b, rules, land_gate, height, k, 0.9 * reach, wet, line))
+            b["minster"] = b["burg_code"] in great
             burgs.append((b, origin[0] + float(b["x"]) * M_PER_PX, origin[1] + float(b["y"]) * M_PER_PX, reach))
     print("bake_world: the ground under the settlements cut or filled by %.0f m at the median, %.0f m at the 90th percentile, %.0f m at most"
           % tuple(np.percentile(moved, [50, 90, 100])))
@@ -1038,7 +1048,12 @@ def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph,
     # A river is water too, and `land_gate` is the coast's mask alone: a house keeps
     # house_shore_min_m from the sea, and only house_river_clear_m (by the taken
     # ground) from the river its town stands on.
-    reaches = [max(1.35 * r, r + rules["street_suburb_m"]) + half_wall for *_b, r in burgs]
+    reaches = [max(1.35 * r, r + rules["street_suburb_m"]) + half_wall + (rules["castle_reach_m"] if bake_castles.wants(b) else 0.0)
+               for b, *_at, r in burgs]
+    for b, *_at in burgs:
+        b["cliff_castle"] = bake_houses.takes_cliff(b, rules=rules, land=land_gate, height=height, k=k, vw=vw, vh=vh, sea_y=rules["sea_y_m"],
+                                                    water=open_water, types=types, sea_cells=~has_cell)
+    print("bake_world: the castle is a cliff harbour at", ", ".join(b["burg_code"] for b, *_at in burgs if b["cliff_castle"]) or "no port")
 
     def lay(which):
         return lay_out([burgs[i][:3] for i in which], [burgs[i][1:3] for i in which], [reaches[i] for i in which], jobs,
@@ -1068,8 +1083,11 @@ def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph,
                 stamp_foot(foot, bx + r["x_m"] / VERTEX_M, by + r["z_m"] / VERTEX_M,
                            (math.hypot(*taken_ground.drawn_half(r, types)) + rules["street_yard_m"]) / VERTEX_M)
             if wall:   # inside the wall it is yards, lanes and trodden earth
+                # by their bearing from the middle of what they stand round: the town, or its castle alone
+                mx, my = (cx, cy) if "walls" in b["features"].split("|") else \
+                    (bx + statistics.fmean(q["x_m"] for q in wall) / VERTEX_M, by + statistics.fmean(q["z_m"] for q in wall) / VERTEX_M)
                 ring = sorted(((q["x_m"], q["z_m"]) for q in wall), key=lambda p: math.atan2(
-                    by + p[1] / VERTEX_M - cy, bx + p[0] / VERTEX_M - cx))
+                    by + p[1] / VERTEX_M - my, bx + p[0] / VERTEX_M - mx))
                 ox, oy, n = int(bx) - 60, int(by) - 60, 120
                 yard = Image.new("L", (4 * n, 4 * n), 0)
                 ImageDraw.Draw(yard).polygon([(4 * (bx + px / VERTEX_M - ox), 4 * (by + pz / VERTEX_M - oy)) for px, pz in ring], fill=255)

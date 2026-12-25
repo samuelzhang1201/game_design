@@ -103,8 +103,8 @@ func test_every_type_used_is_in_the_table() -> void:
 			String(r["type"]) + " is a known house type")
 
 
-## Every settlement with a wall has `walls` in its features and at least one
-## gate. Houses may stand outside it, along the roads from its gates.
+## Every settlement with a wall has `walls` in its features, or a castle of its own (`citadel`)
+## that the wall stands round, and at least one gate. Houses may stand outside it, along the roads from its gates.
 func test_a_walled_town_wears_a_wall_with_a_gate() -> void:
 	if _skip():
 		return
@@ -121,8 +121,8 @@ func test_a_walled_town_wears_a_wall_with_a_gate() -> void:
 		if walls.is_empty():
 			continue
 		walled += 1
-		assert_true(session.kernel.data.burgs[code].features.has("walls"),
-			code + " has walls only because its features say so")
+		var features: Array[String] = session.kernel.data.burgs[code].features
+		assert_true("walls" in features or "citadel" in features, code + " has walls only because its features say so")
 		assert_true(walls.any(func(r): return String(r["type"]) == "wall_gate"), code + "'s wall has a gate")
 	assert_gt(walled, 20, "the pack's walled towns are walled")
 
@@ -178,30 +178,26 @@ func test_ships_ride_on_the_water_at_ports_one_or_two_by_size() -> void:
 	assert_gt(per_port.size(), 50, "the pack's ports moor ships")
 
 
-## No `pier_cliff` or `pier_stair` is laid (`pier_cliff_landings` 0), and every
-## port with sea in reach takes exactly one timber `pier`. Sea in reach: the
+## Every port with sea in reach takes exactly one landing: a timber `pier`, or off a cliff `pier_stair`,
+## or `pier_cliff`, which is a citadel's castle too. Sea in reach: the
 ## game's sea (the picker's cells, the bake's own water) within
 ## `pier_search_fallback_m` of the settlement's centre along a bearing; a port
-## whose nearest sea lies beyond it has no sea to build on (at most one pier
+## whose nearest sea lies beyond it has no sea to build on (at most one landing
 ## is allowed there).
-func test_every_port_has_one_normal_pier() -> void:
+func test_every_port_has_one_landing() -> void:
 	if _skip():
 		return
 	var rules: Dictionary = session.kernel.data.map3d_bake
 	var reach := float(rules.get("pier_search_fallback_m", 2000.0))
 	var piers: Dictionary = {}
 	var centre: Dictionary = {}
-	var cliff := 0
 	for r: Dictionary in _rows:
 		var code := String(r["burg_code"])
 		var kind := String(r["type"])
-		if kind == "pier_cliff" or kind == "pier_stair":
-			cliff += 1
-		elif kind == "pier":
+		if kind in ["pier", "pier_stair", "pier_cliff"]:
 			piers[code] = int(piers.get(code, 0)) + 1
 		elif not _laid(r) and not centre.has(code):
 			centre[code] = Vector2(float(r["x_m"]), float(r["z_m"]))
-	assert_eq(cliff, 0, "no pier_cliff / pier_stair (pier_cliff_landings 0)")
 	var ports := 0
 	var wet := 0
 	for code: String in centre:
@@ -211,11 +207,28 @@ func test_every_port_has_one_normal_pier() -> void:
 		var n := int(piers.get(code, 0))
 		if _sea_within(centre[code], reach):
 			wet += 1
-			assert_eq(n, 1, code + " has sea in reach: one timber pier")
+			assert_eq(n, 1, code + " has sea in reach: one landing")
 		else:
-			assert_lte(n, 1, code + " has no sea in reach: at most one pier")
+			assert_lte(n, 1, code + " has no sea in reach: at most one landing")
 	assert_gt(ports, 20, "the pack's ports built houses")
 	assert_gt(wet, 20, "the pack's ports have sea in reach")
+
+
+## Every citadel has its castle, one of them: a keep, or the cliff harbour; no other place has one.
+func test_a_castle_stands_where_the_pack_has_a_citadel() -> void:
+	if _skip():
+		return
+	var castles: Dictionary = {}
+	for r: Dictionary in _rows:
+		if String(r["type"]) in ["keep_square", "keep_round", "pier_cliff"]:
+			var code := String(r["burg_code"])
+			castles[code] = int(castles.get(code, 0)) + 1
+	var seats := 0
+	for code: String in session.kernel.data.burgs:
+		var seat := "citadel" in session.kernel.data.burgs[code].features
+		seats += int(seat)
+		assert_eq(int(castles.get(code, 0)), int(seat), code)
+	assert_gt(seats, 50, "the pack's citadels")
 
 
 ## True when the game's sea lies within `reach_m` of `at` (a 50 m walk along
