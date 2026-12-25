@@ -92,13 +92,13 @@ func test_the_cost_is_the_order_the_law_and_the_couriers() -> void:
 	assert_eq(preview.couriers, n)
 	assert_eq(preview.fee, n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
 	assert_eq(preview.gold, int(OrderCosts.gold_of(repo, "LAW_SET"))
-		+ int(LawSystem.def(repo, "tax_rate")["gold_cost"]))
+		+ repo.laws["tax_rate"].gold_cost)
 	assert_gt(preview.max_days, 0)
 	var before := float(s.metrics["treasury"])
 	actions.execute(_law("tax_rate", value), s)
 	var spent := before - float(s.metrics["treasury"])
 	assert_eq(int(round(spent)), int(OrderCosts.gold_of(repo, "LAW_SET"))
-		+ int(LawSystem.def(repo, "tax_rate")["gold_cost"]) + n * 2, "the order, the law and n fees")
+		+ repo.laws["tax_rate"].gold_cost + n * 2, "the order, the law and n fees")
 	assert_eq(int(round(spent)), preview.gold + preview.fee, "the preview quoted it exactly")
 
 
@@ -155,16 +155,16 @@ func test_the_outcome_says_what_was_decreed() -> void:
 ## Every law, decreed to a value other than its own on a fresh campaign,
 ## leaves a cost on the record (invariant 8).
 func test_every_executed_law_set_leaves_a_cost() -> void:
-	for law: String in repo.law_order:
+	for law in repo.laws:
 		var c := SuiteData.campaign(repo, 42)
 		c.metrics["treasury"] = 5000.0
 		var d := LawSystem.def(repo, law)
 		var now := LawSystem.decreed(repo, c, law)
 		var value := ""
-		if String(d["kind"]) == "range":
-			value = str(int(now) + 1 if int(now) < int(d["values"][1]) else int(now) - 1)
+		if d.is_range():
+			value = str(int(now) + 1 if int(now) < d.highest else int(now) - 1)
 		else:
-			for v: String in d["values"]:
+			for v: String in d.options:
 				if v != now:
 					value = v
 					break

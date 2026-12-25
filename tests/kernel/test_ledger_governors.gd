@@ -156,7 +156,7 @@ func test_a_given_flows_thread_names_its_new_governor() -> void:
 	var out := _link(Ledger.galaxy(data, s, {}), "supplies_out", "regiment:" + code)
 	assert_eq(out.governor, odo.id)
 	assert_has(Array(Words.each(data, s, LedgerCards.thread_entry(data, s, out).lines)), "Governed by " + odo.display_name)
-	var chaplain := String(data.seats["chaplain"]["label"])
+	var chaplain := data.seats["chaplain"].label
 	assert_string_contains(Words.text(data, s, out.accounts[0].source),
 		"%s: %s (given the supply lines)" % [chaplain, odo.display_name])
 

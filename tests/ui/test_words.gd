@@ -171,6 +171,8 @@ func test_every_mirrored_data_cell_is_a_line_of_the_table() -> void:
 			var as_written: Dictionary = {}
 			if row is Dictionary:
 				as_written = row.get("_authored", {})
+			elif row is AuthoredPerson:
+				as_written = {"display_name": row.authored_name}
 			var key_of_row: String = row.words_key if row is WordedRow else row[DataRepository.WORDS_KEY]
 			var op_col := String(m["ops"])
 			if op_col != "":
@@ -206,8 +208,8 @@ func test_a_seat_and_a_trait_are_named_from_their_mirrored_rows() -> void:
 	assert_eq(Words.text(repo, null, Msg.make("ledger.source.office", {"seat": "chancellor", "character": "nobody"})),
 		"Chancellor: nobody")
 	assert_eq(Words.say(repo, null, "ledger.label.seat", {"seat": "marshal"}), "Marshal")
-	assert_eq(String(repo.traits["amb_content"][DataRepository.WORDS_KEY]), "council.trait.amb_content")
-	assert_eq(Words.data_line(repo, repo.traits["amb_content"], "label"), "Content")
+	assert_eq(repo.traits["amb_content"].words_key, "council.trait.amb_content")
+	assert_eq(Words.text(repo, null, repo.traits["amb_content"].named()), "Content")
 
 
 func test_a_building_a_focus_a_flow_and_a_law_are_named_from_their_mirrored_rows() -> void:
@@ -216,8 +218,8 @@ func test_a_building_a_focus_a_flow_and_a_law_are_named_from_their_mirrored_rows
 	assert_eq(Words.say(repo, null, "card.focus", {"focus": "grain"}), "Grain fields")
 	assert_eq(String(repo.ledger_governance["workshop"][DataRepository.WORDS_KEY]), "data.flow.workshop")
 	assert_eq(Words.law_label(repo, "tax_rate"), "Tax rate")
-	var row: Dictionary = repo.law_effects.filter(func(r: Dictionary) -> bool: return r["law_code"] == "justice_severity")[0]
-	var why: Variant = DataRepository.authored(row, "reason")
+	var row: LawEffect = repo.law_effects.filter(func(r: LawEffect) -> bool: return r.law_code == "justice_severity")[0]
+	var why: Variant = row.explained()
 	assert_true(Msg.is_message(why), "a mirrored cell travels as its line's key")
 	assert_eq(Words.text(repo, null, why), "the villages weigh the courts")
 
@@ -474,11 +476,10 @@ func test_every_code_word_is_in_the_table() -> void:
 		want.append("ui.speaker." + speaker.to_lower())
 	for band: String in ConversationScene.OPINION_BANDS:
 		want.append("ui.talk.opinion_word." + band)
-	for law: Dictionary in repo.laws.values():
-		if String(law.get("kind", "")) in ["choice", "toggle"]:
-			for v: String in law.get("values", []):
-				if not want.has("law.value_" + v):
-					want.append("law.value_" + v)
+	for law: LawRule in repo.laws.values():
+		for v in law.options:
+			if not want.has("law.value_" + v):
+				want.append("law.value_" + v)
 	for tier: String in (repo.intel_facts["wealth"] as Dictionary)["tiers"]:
 		want.append("intel.wealth." + tier)
 	var table := _table()

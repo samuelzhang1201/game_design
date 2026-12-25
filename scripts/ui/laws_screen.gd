@@ -86,7 +86,7 @@ func _build_rows() -> void:
 	for pg: String in PAGES:
 		var last := ""
 		for law: String in LawSystem.codes_on(repo, pg):
-			var group := String(LawSystem.def(repo, law).get("group", ""))
+			var group := LawSystem.def(repo, law).group
 			var rw: LawRow = ROW.instantiate()
 			rw.name = "Law_" + law
 			%Rows.add_child(rw)
@@ -118,7 +118,7 @@ func show_page(pg: String) -> void:
 	for p: String in PAGES:
 		page_button(p).set_pressed_no_signal(p == pg)
 	for rw: LawRow in _rows:
-		rw.visible = String(LawSystem.def(session.kernel.data, rw.law())["tab"]) == pg
+		rw.visible = LawSystem.def(session.kernel.data, rw.law()).tab == pg
 	_close_detail()
 	if visible:
 		_refresh()

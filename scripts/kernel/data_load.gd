@@ -8,27 +8,9 @@ extends RefCounted
 
 
 static func court_and_story(repo: DataRepository, dir: String) -> bool:
-	var trait_rows := DataCsv.parse_csv(DataCsv.table_path(dir, "character_traits"), ["trait_code"])
-	if trait_rows.is_empty():
-		return false
-	for r in trait_rows:
-		repo.traits[r["trait_code"]] = r
-	var seat_rows := DataCsv.parse_csv(DataCsv.table_path(dir, "council_seats"), ["seat_code"])
-	if seat_rows.is_empty():
-		return false
-	for r in seat_rows:
-		repo.seats[r["seat_code"]] = r
 	if not __load_orders(repo, dir):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "founding_council"), ["id", "display_name", "seat"],
-			func(r): repo.founding.append(r)):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "roles"), ["id", "display_name", "seat"],
-			func(r): repo.roles.append(r)):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "commanders"),
-			["character_id", "realm_slot", "eligible", "unit_kinds", "portrait_key", "reserve_priority"],
-			func(r): repo.commanders[r["character_id"]] = r):
+	if not __load_people(repo, dir):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "noble_quality"),
 			["identity", "power_permille", "discipline_permille", "supply_permille", "wage_per_1000_per_month"],
@@ -152,6 +134,29 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	return true
 
 ## The orders, what each always costs and what the council thinks of it.
+## The council's seats, the traits, the people the story has, and who of them may command. No
+## campaign can be without the first two.
+static func __load_people(repo: DataRepository, dir: String) -> bool:
+	if not (DataCsv.read_lines(DataCsv.table_path(dir, "character_traits"), func(line: CsvLine) -> void:
+			var one := CharacterTrait.of(line)
+			repo.traits[one.trait_code] = one) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "council_seats"), func(line: CsvLine) -> void:
+			var one := CouncilSeat.of(line)
+			repo.seats[one.seat_code] = one) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "founding_council"), func(line: CsvLine) -> void:
+			repo.founding.append(AuthoredPerson.of(line))) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "roles"), func(line: CsvLine) -> void:
+			repo.roles.append(AuthoredPerson.of(line))) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "commanders"), func(line: CsvLine) -> void:
+			var one := Commission.of(line)
+			repo.commissions[one.character_id] = one)):
+		return false
+	if repo.traits.is_empty() or repo.seats.is_empty():
+		DataRepository.last_error = "no traits or no seats of the council in " + dir
+		return false
+	return true
+
+
 static func __load_orders(repo: DataRepository, dir: String) -> bool:
 	if not DataCsv.read_lines(DataCsv.table_path(dir, "policy_actions_court_additions"), func(line: CsvLine) -> void:
 			var rule := ActionRule.of(line)
@@ -357,11 +362,12 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 
 
 static func laws_and_ledger(repo: DataRepository, dir: String) -> bool:
-	if not repo.load_if_present(DataCsv.table_path(dir, "laws"), ["law_code", "tab", "group", "label", "kind", "values", "default",
-			"scope", "gold_cost", "cooldown_ticks", "cost_ops"], repo.add_law):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "laws"), func(line: CsvLine) -> void:
+			var law := LawRule.of(line)
+			repo.laws[law.law_code] = law):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "law_effects"), ["law_code", "value", "channel", "target", "amount",
-			"timing", "share", "reason"], func(r): repo.law_effects.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "law_effects"), func(line: CsvLine) -> void:
+			repo.law_effects.append(LawEffect.of(line))):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "development_axes"), ["axis", "tier", "min_score", "hysteresis",
 			"label"], func(r): repo.development_axes.append(r)):

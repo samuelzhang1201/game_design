@@ -153,15 +153,15 @@ static func inherit_unit_scopes(state: GameState, source: String, children: Arra
 ## metric is the law's initial value and its display mirror.
 const METRIC_OF := {"tax_rate": "tax_rate", "tariff_rate": "tariff_rate", "grain_ration": "grain_ration"}
 
-## A law's row; {} for a code that is no law.
-static func def(repo: DataRepository, law: String) -> Dictionary:
-	return repo.laws.get(law, {})
+## A law; null for a code that is none.
+static func def(repo: DataRepository, law: String) -> LawRule:
+	return repo.laws.get(law)
 
 ## The laws on one page (economy | politics | military), in file order.
 static func codes_on(repo: DataRepository, tab: String) -> Array:
 	var out: Array = []
-	for code: String in repo.law_order:
-		if String(repo.laws[code]["tab"]) == tab:
+	for code in repo.laws:
+		if repo.laws[code].tab == tab:
 			out.append(code)
 	return out
 
@@ -179,13 +179,13 @@ static func metric_value(law: String, state: GameState, fallback: String) -> Str
 ## state) the metric stands in; a law with no entry reads its default.
 static func decreed(repo: DataRepository, state: GameState, law: String) -> String:
 	var d := def(repo, law)
-	if d.is_empty():
+	if d == null:
 		return ""
 	if state.law_decree.has(law):
 		return state.law_decree[law].value
 	if state.law_decree.is_empty():
-		return metric_value(law, state, String(d["default"]))
-	return String(d["default"])
+		return metric_value(law, state, d.default_value)
+	return d.default_value
 
 ## The value in force in one place: a province code for a province-scoped law,
 ## a unit code for a camp-scoped one. The place's own entry; else the metric
@@ -194,11 +194,11 @@ static func decreed(repo: DataRepository, state: GameState, law: String) -> Stri
 ## law (a hand-built test one) reads the metric, else "".
 static func value(repo: DataRepository, state: GameState, law: String, scope_code: String) -> String:
 	var d := def(repo, law)
-	if d.is_empty():
+	if d == null:
 		# a hand-built repository with no law tables: the metric
 		return metric_value(law, state, "")
 	var entry: LawVersion = null
-	if String(d["scope"]) == "province":
+	if not d.for_camps:
 		entry = LawsHeld.at(state, PROVINCE_PREFIX + scope_code, law)
 	else:
 		# A unit camped by a held town follows the newer of the town's entry
@@ -208,8 +208,8 @@ static func value(repo: DataRepository, state: GameState, law: String, scope_cod
 	if entry != null:
 		return entry.value
 	if state.law_decree.is_empty():
-		return metric_value(law, state, String(d["default"]))
-	return String(d["default"])
+		return metric_value(law, state, d.default_value)
+	return d.default_value
 
 ## Snapshot exactly the version received here, never a decree still riding.
 static func received(repo: DataRepository, state: GameState, law: String, code: String) -> LawVersion:
@@ -218,14 +218,16 @@ static func received(repo: DataRepository, state: GameState, law: String, code: 
 		# Foreign columns have independent received policies; crown decrees do not bind them.
 		var foe: Regiment = state.foes.get(code)
 		entry = foe.received_laws.get(law) if foe != null else null
-	return entry if entry != null else LawVersion.new(String(def(repo, law).get("default", "")))
+	if entry != null:
+		return entry
+	var d := def(repo, law)
+	return LawVersion.new(d.default_value if d != null else "")
 
 
 ## The captor follows the division delivered to its own column.
 static func prisoner_share(repo: DataRepository, state: GameState, holder: String) -> CaptorShare:
-	var row := def(repo, "ransom_captor_share")
-	if String(row.get("kind", "")) != "range" or String(row.get("scope", "")) != "camp" \
-			or row.get("values", []) != [0, 1000] or not allowed(repo, "ransom_captor_share", String(row.get("default", ""))):
+	var d := def(repo, "ransom_captor_share")
+	if d == null or not d.is_range() or not d.for_camps or d.lowest != 0 or d.highest != 1000:
 		return CaptorShare.refused(Msg.diag("law_system.ransom_share_law_invalid"))
 	var told := received(repo, state, "ransom_captor_share", holder).value
 	if not allowed(repo, "ransom_captor_share", told):
@@ -278,8 +280,8 @@ static func _camp_read(state: GameState, town: String, code: String, law: String
 static func _take_camp(repo: DataRepository, state: GameState, code: String, town: String) -> void:
 	if town == "":
 		return
-	for law: String in repo.law_order:
-		if String(repo.laws[law]["scope"]) != "camp":
+	for law in repo.laws:
+		if not repo.laws[law].for_camps:
 			continue
 		var read := _camp_read(state, town, code, law)
 		if read != null and not read.same_as(LawsHeld.at(state, UNIT_PREFIX + code, law)):
@@ -362,11 +364,11 @@ static func reconcile(repo: DataRepository, state: GameState) -> void:
 ## (a hand-built repository) whole digits are their int, anything else 0.
 static func as_number(repo: DataRepository, law: String, text: String) -> int:
 	var d := def(repo, law)
-	if d.is_empty():
+	if d == null:
 		return int(text) if text.is_valid_int() else 0
-	if String(d["kind"]) == "range":
+	if d.is_range():
 		return int(text)
-	return maxi((d["values"] as Array).find(text), 0)
+	return maxi(d.options.find(text), 0)
 
 ## `value` as a number.
 static func number(repo: DataRepository, state: GameState, law: String, scope_code: String) -> int:
@@ -401,18 +403,18 @@ static func seed(repo: DataRepository, state: GameState) -> void:
 	state.law_decree.clear()
 	state.law_in_force.clear()
 	state.law_cooldown = {}
-	for law: String in repo.law_order:
-		state.law_decree[law] = LawDecree.new(metric_value(law, state, String(repo.laws[law]["default"])))
+	for law in repo.laws:
+		state.law_decree[law] = LawDecree.new(metric_value(law, state, repo.laws[law].default_value))
 	for code: String in state.foes:
 		var received_laws: Dictionary[String, LawVersion] = {}
-		for law: String in repo.law_order:
-			if String(repo.laws[law]["scope"]) == "camp":
-				received_laws[law] = LawVersion.new(String(repo.laws[law]["default"]))
+		for law in repo.laws:
+			if repo.laws[law].for_camps:
+				received_laws[law] = LawVersion.new(repo.laws[law].default_value)
 		Regiment.edit_of(state, code).received_laws = received_laws
 	for code: String in MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm")):
 		var entry: Dictionary[String, LawVersion] = {}
-		for law: String in repo.law_order:
-			if String(repo.laws[law]["scope"]) == "province":
+		for law in repo.laws:
+			if not repo.laws[law].for_camps:
 				entry[law] = LawVersion.new(state.law_decree[law].value)
 		state.law_in_force[PROVINCE_PREFIX + code] = LawsHeld.new(entry)
 
@@ -442,7 +444,8 @@ static func value_text(raw: Variant) -> String:
 ## spelling and an unchanged value reads as unchanged.
 static func canonical(repo: DataRepository, law: String, raw: Variant) -> String:
 	var text := value_text(raw)
-	if String(def(repo, law).get("kind", "")) == "range" and text.is_valid_int():
+	var d := def(repo, law)
+	if d != null and d.is_range() and text.is_valid_int():
 		return str(int(text))
 	return text
 
@@ -451,11 +454,7 @@ static func canonical(repo: DataRepository, law: String, raw: Variant) -> String
 ## its bounds, a toggle's or a choice's name.
 static func allowed(repo: DataRepository, law: String, text: String) -> bool:
 	var d := def(repo, law)
-	if d.is_empty():
-		return false
-	if String(d["kind"]) == "range":
-		return text.is_valid_int() and int(text) >= int(d["values"][0]) and int(text) <= int(d["values"][1])
-	return (d["values"] as Array).has(text)
+	return d != null and d.allows(text)
 
 
 ## Where a letter to a province goes: its capital town, else its centre (pack px).
@@ -508,10 +507,10 @@ static func has_camp(repo: DataRepository, state: GameState, town: String) -> bo
 static func recipients(repo: DataRepository, state: GameState, law: String, only_missing := false) -> Array:
 	var d := def(repo, law)
 	var out: Array = []
-	if d.is_empty():
+	if d == null:
 		return out
 	var realm := repo.resolve_realm("player_realm")
-	if String(d["scope"]) == "province":
+	if not d.for_camps:
 		for code: String in MapOwnership.provinces_of(repo, state, realm):
 			out.append({"scope_key": PROVINCE_PREFIX + code, "kind": "province",
 				"target": PROVINCE_PREFIX + code, "to_px": province_px(repo, code)})
@@ -560,7 +559,7 @@ static func order_gold(repo: DataRepository, law: String, resend := false) -> in
 	var d := def(repo, law)
 	if resend:
 		return int(OrderCosts.gold_of(repo, ACTION))
-	return int(OrderCosts.gold_of(repo, ACTION)) + int(d.get("gold_cost", 0)) + _ops_gold(String(d.get("cost_ops", "")))
+	return int(OrderCosts.gold_of(repo, ACTION)) + (d.gold_cost + _ops_gold(d.cost_ops) if d != null else 0)
 
 
 ## Whether a decree of `value` would re-send the standing decree.
@@ -579,7 +578,7 @@ static func refusal(repo: DataRepository, state: GameState, law: String, val: St
 static func refusal_of(repo: DataRepository, state: GameState, law: String, val: String) -> Refusal:
 	val = canonical(repo, law, val)
 	var d := def(repo, law)
-	if d.is_empty():
+	if d == null:
 		return Refusal.make(Msg.make("order.refused.law_unknown", {"law_id": law}), "invalid")
 	if not allowed(repo, law, val):
 		return Refusal.make(Msg.make("order.refused.law_bad_value", {"value": val, "law_label": law}), "invalid")
@@ -639,7 +638,8 @@ static func decree(repo: DataRepository, state: GameState, law: String, val: Str
 	if not resend:
 		var raised := as_number(repo, law, val) > as_number(repo, law, decreed(repo, state, law))
 		state.law_decree[law] = LawDecree.new(val, LawDecree.id_of(state, law) + 1, state.absolute_day())
-		var cd := int(def(repo, law).get("cooldown_ticks", 0))
+		var d := def(repo, law)
+		var cd := d.cooldown_ticks if d != null else 0
 		if cd > 0:
 			state.law_cooldown[law] = state.tick + cd
 		_mirror(state, law, val)
@@ -712,13 +712,13 @@ static func _mirror(state: GameState, law: String, val: String) -> void:
 ## range. No cooldown and no stamp: it is no order of the crown's.
 static func impose(repo: DataRepository, state: GameState, law: String, raw: String) -> Imposed:
 	var d := def(repo, law)
-	if d.is_empty():
+	if d == null:
 		return Imposed.refused(Msg.diag("law_system.no_such_law", {"law_code": law}))
 	var was := decreed(repo, state, law)
 	var text := raw.strip_edges()
-	if String(d["kind"]) == "range" and (text.begins_with("+") or text.begins_with("-")) \
+	if d.is_range() and (text.begins_with("+") or text.begins_with("-")) \
 			and text.substr(1).is_valid_int():
-		text = str(clampi(int(was) + int(text), int(d["values"][0]), int(d["values"][1])))
+		text = d.nearest(int(was) + int(text))
 	text = canonical(repo, law, text)
 	if not allowed(repo, law, text):
 		return Imposed.refused(Msg.diag("law_system.not_a_value", {"value": text, "law_code": law}))
@@ -859,7 +859,7 @@ static func _tally(repo: DataRepository, state: GameState, law: String) -> Reach
 	for c in _riders(state, law):
 		riding[(c.first() as CourierOrder.Decree).scope_key] = true
 	var out := Reach.new()
-	var campers := _campers(repo, state) if String(def(repo, law).get("scope", "")) == "camp" else {}
+	var campers := _campers(repo, state) if repo.laws.has(law) and repo.laws[law].for_camps else {}
 	for r: Dictionary in recipients(repo, state, law):
 		var key := String(r["scope_key"])
 		var kind := String(r["kind"])

@@ -133,7 +133,7 @@ func test_three_pages_show_their_laws() -> void:
 	for row: LawRow in screen.rows():
 		if not row.is_visible_in_tree():
 			continue
-		var group := String(session.kernel.data.laws[row.law()]["group"])
+		var group := session.kernel.data.laws[row.law()].group
 		assert_eq(row.group_title().visible, group != last, row.law() + ": a title only over its group's first row")
 		assert_eq((row.get_node("%GroupGap") as Control).visible, group != last and last != "",
 			row.law() + ": a gap above every title but the first")
@@ -231,7 +231,7 @@ func test_a_decree_is_one_news_line_at_send() -> void:
 	await wait_process_frames(2)
 	session.clock.set_speed(0)
 	session.news_published.disconnect(hear)
-	var label := String(LawSystem.def(session.kernel.data, "tax_rate")["label"])
+	var label := session.kernel.data.laws["tax_rate"].label
 	var about := said.filter(func(t: String) -> bool: return t.to_lower().contains(label.to_lower()))
 	assert_eq(about, ["The decree on %s is sent: %d couriers." % [label, n]], "one line: %s" % [said])
 

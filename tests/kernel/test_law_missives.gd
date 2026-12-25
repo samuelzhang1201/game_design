@@ -213,7 +213,7 @@ func test_an_event_over_a_riding_decree_is_said_once_a_day() -> void:
 	var sent := LawSystem.decree(repo, s, "tariff_rate", str(was + 1 if was < 10 else was - 1))
 	assert_gt(sent.size(), 1)
 	EventEffects.apply("law:tariff_rate:+1", s, repo, "test")
-	var label := String(LawSystem.def(repo, "tariff_rate")["label"])
+	var label := repo.laws["tariff_rate"].label
 	var stale := 0
 	var crowded := false
 	for i in int(repo.bal("courier_max_days")) + 2:

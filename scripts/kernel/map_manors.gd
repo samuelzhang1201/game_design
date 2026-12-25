@@ -599,10 +599,10 @@ static func house_voices(repo: DataRepository, state: GameState, families: Array
 	var out := {}
 	for seat: String in repo.seats:
 		__let_speak(state, String(state.council.get(seat, "")), families, out)
-	for role: Dictionary in repo.roles:
+	for role in repo.roles:
 		if out.size() == families.size():
 			return out
-		__let_speak(state, String(role["id"]), families, out)
+		__let_speak(state, role.id, families, out)
 	var first := {}
 	for id: String in state.characters:
 		if MilitaryRoster.is_dead(state, id):

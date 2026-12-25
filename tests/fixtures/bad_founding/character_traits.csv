@@ -1,2 +1,2 @@
-trait_code,category,label
-honest,personality,Honest
+trait_code,category,label,ambition,loyalty,integrity,boldness,piety,compassion,vanity,temper,sk_admin,sk_martial,sk_intrigue,sk_diplomacy,sk_steward,special_flag,exclusive_group,incompatible_with,inherit_chance,notes,dev_renaissance,dev_chivalry
+honest,personality,Honest,0,10,30,0,5,5,-5,0,1,0,-2,0,1,truthful_advice,,venal,0.25,Advice never conceals bad news. Corruption gain near zero.,0,5

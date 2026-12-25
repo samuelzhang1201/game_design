@@ -129,10 +129,10 @@ func test_opinion_and_promise_targets_resolve() -> void:
 	var founding_ids := {}
 	var founding_seats := {}
 	for f in data.founding:
-		founding_ids[String(f["id"])] = true
-		founding_seats[String(f["seat"])] = true
+		founding_ids[f.id] = true
+		founding_seats[f.seat] = true
 	for r in data.roles:
-		founding_ids[String(r["id"])] = true
+		founding_ids[r.id] = true
 	for c in data.event_choices:
 		for raw in String(c["effects"]).split(";", false):
 			var op := raw.strip_edges()

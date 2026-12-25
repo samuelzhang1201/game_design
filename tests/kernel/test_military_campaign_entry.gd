@@ -16,7 +16,7 @@ func test_new_campaign_initializes_real_personnel_before_deploying() -> void:
 
 func test_missing_commander_pool_refuses_campaign_without_partial_armies() -> void:
 	var repo := SuiteData.repo()
-	repo.commanders.clear()
+	repo.commissions.clear()
 	assert_null(CampaignFactory.new_campaign(repo, 42))
 	assert_false(CampaignFactory.last_error.is_empty())
 

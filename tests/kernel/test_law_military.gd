@@ -71,9 +71,9 @@ func _set_men(sizes: Dictionary) -> void:
 ## The sum of `law_effects.csv`'s `channel` rows for `law` at `value`.
 func _rows_sum(law: String, value: String, channel: String) -> float:
 	var sum := 0.0
-	for row: Dictionary in repo.law_effects:
-		if String(row["law_code"]) == law and String(row["value"]) == value and String(row["channel"]) == channel:
-			sum += float(row["amount"])
+	for row in repo.law_effects:
+		if row.law_code == law and row.value == value and row.channel == channel:
+			sum += row.worth(repo)
 	return sum
 
 
@@ -442,7 +442,7 @@ func test_reconcile_forgets_a_lost_province_and_a_campless_town() -> void:
 	LawSystem.reconcile(repo, s)
 	assert_false(s.law_in_force.has(LawSystem.PROVINCE_PREFIX + other), "a lost province is forgotten")
 	MapOwnership.set_owner(repo, s, other, realm, "test: retaken")
-	assert_eq(LawSystem.value(repo, s, "tax_rate", other), String(repo.laws["tax_rate"]["default"]))
+	assert_eq(LawSystem.value(repo, s, "tax_rate", other), repo.laws["tax_rate"].default_value)
 	# the camp's town is lost: its units keep what they read, the town is forgotten
 	MapOwnership.set_owner(repo, s, province, _another_kingdom(), "test: the camp's town lost")
 	LawSystem.reconcile(repo, s)

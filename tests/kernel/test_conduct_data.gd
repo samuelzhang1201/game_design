@@ -30,10 +30,10 @@ var repo: DataRepository
 func before_each() -> void:
 	repo = SuiteData.repo()
 
-func _rows(law: String, value: String) -> Array:
-	var out: Array = []
+func _rows(law: String, value: String) -> Array[LawEffect]:
+	var out: Array[LawEffect] = []
 	for r in repo.law_effects:
-		if String(r["law_code"]) == law and String(r["value"]) == value:
+		if r.law_code == law and r.value == value:
 			out.append(r)
 	return out
 
@@ -46,32 +46,32 @@ func test_balance_keys_exist() -> void:
 
 func test_desertion_penalty_is_in_the_military_law_catalog() -> void:
 	assert_eq(LawSystem.codes_on(repo, "military").size(), 23)
-	var d: Dictionary = LawSystem.def(repo, "desertion_penalty")
-	assert_eq(d["values"], ["fine", "lenient", "hanging"])
-	assert_eq(d["default"], "fine")
-	assert_eq(d["kind"], "choice")
-	assert_eq(d["group"], "discipline")
-	assert_eq(d["scope"], "camp")
+	var d := LawSystem.def(repo, "desertion_penalty")
+	assert_eq(d.options, ["fine", "lenient", "hanging"])
+	assert_eq(d.default_value, "fine")
+	assert_eq(d.kind, LawRule.CHOICE)
+	assert_eq(d.group, "discipline")
+	assert_true(d.for_camps)
 
 func test_effect_rows() -> void:
 	assert_eq(_rows("desertion_penalty", "fine").size(), 0)
 	var len_rows := _rows("desertion_penalty", "lenient")
 	assert_eq(len_rows.size(), 1)
-	assert_eq(String(len_rows[0]["channel"]), "morale_mark")
-	assert_eq(float(len_rows[0]["amount"]), 1.0)
+	assert_eq(len_rows[0].channel, "morale_mark")
+	assert_eq(len_rows[0].worth(repo), 1.0)
 	var hang := _rows("desertion_penalty", "hanging")
 	assert_eq(hang.size(), 3)
-	var by: Dictionary = {}
+	var by: Dictionary[String, LawEffect] = {}
 	for r in hang:
-		by[String(r["channel"])] = r
-	assert_eq(float(by["peasant_contentment"]["amount"]), -0.3)
-	assert_eq(float(by["legitimacy"]["amount"]), -0.2)
-	assert_eq(float(by["morale_mark"]["amount"]), -1.0)
+		by[r.channel] = r
+	assert_eq(by["peasant_contentment"].worth(repo), -0.3)
+	assert_eq(by["legitimacy"].worth(repo), -0.2)
+	assert_eq(by["morale_mark"].worth(repo), -1.0)
 	for r in len_rows + hang:
-		assert_eq(String(r["timing"]), "monthly")
-		assert_false(Msg.is_blank(r["reason"]), "every effect has a reason")
-		var want := "unit" if String(r["channel"]) == "morale_mark" else "army"
-		assert_eq(String(r["share"]), want)
+		assert_false(r.once)
+		assert_false(Msg.is_blank(r.reason), "every effect has a reason")
+		var want := "unit" if r.channel == "morale_mark" else "army"
+		assert_eq(r.share, want)
 
 func test_every_conduct_word_has_its_placeholders() -> void:
 	for k: String in WORDS:

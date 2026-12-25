@@ -165,7 +165,7 @@ func test_a_decree_is_not_refused_by_the_cooldown() -> void:
 	assert_ne(LawSystem.refusal(data, s, "grain_ration", "release"), Msg.ok(), "an order would be refused")
 	EventEffects.apply("decree:grain_ration:release", s, data)
 	assert_eq(LawSystem.decreed(data, s, "grain_ration"), "release")
-	assert_eq(int(s.law_cooldown["grain_ration"]), s.tick + int(LawSystem.def(data, "grain_ration")["cooldown_ticks"]))
+	assert_eq(int(s.law_cooldown["grain_ration"]), s.tick + data.laws["grain_ration"].cooldown_ticks)
 
 
 func test_a_decree_of_no_law_or_no_value_changes_nothing() -> void:
@@ -284,7 +284,7 @@ func test_a_save_that_still_holds_a_dead_man_plays_on() -> void:
 
 ## Gives `who` as a prisoner to a raider regiment that stands on the map; its code.
 func __take_prisoner(who: String) -> String:
-	data.commanders[who]["needed_until"] = ""   # as in a reign from before the story kept its people (StoryPeople)
+	data.commissions[who].needed_until = ""   # as in a reign from before the story kept its people (StoryPeople)
 	var raiders := data.resolve_realm("raider_realm")
 	var foe: String = s.army_roster.keys().filter(func(c: String) -> bool:
 		return ArmySystem.realm_of(data, c, s) == raiders and MilitaryRoster.fit(s, c) > 100)[0]

@@ -126,9 +126,9 @@ static func data_line(data: DataRepository, row: Dictionary, column: String) -> 
 ## save's, a fixture's) is shown as it stands; the id for someone neither holds.
 static func person_name(data: DataRepository, state: GameState, id: String) -> String:
 	var held: Character = state.characters.get(id) as Character if state != null else null
-	var row := data.person_row(id)
-	if not row.is_empty() and (held == null or held.display_name == String(row.get("display_name", ""))):
-		return data_line(data, row, "display_name")
+	var person := data.authored_person(id)
+	if person != null and (held == null or held.display_name == person.display_name):
+		return text(data, state, person.named())
 	return held.display_name if held != null else id
 
 
@@ -173,7 +173,7 @@ static func icon_label(data: DataRepository, key: String, fallback: String = "")
 ## code for a law the data does not hold.
 static func law_label(data: DataRepository, law: String) -> String:
 	var d := LawSystem.def(data, law)
-	return data_line(data, d, "label") if not d.is_empty() else law
+	return text(data, null, d.named()) if d != null else law
 
 
 ## A law value's word (law.value_<v>: "On", "Protect"), else the value
@@ -191,7 +191,7 @@ static func law_phrase(data: DataRepository, law: String, value: String) -> Stri
 		return String(TranslationServer.translate(own))
 	var d := LawSystem.def(data, law)
 	var p := {"law": law_label(data, law).to_lower(), "value": value_word(value).to_lower()}
-	if String(d.get("kind", "")) == "toggle":
+	if d != null and d.kind == LawRule.TOGGLE:
 		return String(TranslationServer.translate("law.phrase_toggle_on" if value == "on" else "law.phrase_toggle")).format(p)
 	return String(TranslationServer.translate("law.phrase_choice")).format(p)
 
@@ -375,9 +375,9 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		"story_scene":
 			return story_scene(data, id)
 		"seat":
-			return data_line(data, data.seats.get(id, {"label": id}), "label")
+			return text(data, state, data.seats[id].named()) if data.seats.has(id) else id
 		"trait":
-			return data_line(data, data.traits.get(id, {"label": id}), "label")
+			return text(data, state, data.traits[id].named()) if data.traits.has(id) else id
 		"rates":
 			var words: Array = []
 			for r: String in id.split(",", false):

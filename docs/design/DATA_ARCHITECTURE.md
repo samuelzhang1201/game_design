@@ -63,7 +63,7 @@ flowchart TB
 | 庄园与经济 | `manor_focus`（12）、`manor_buildings`（23）、`building_inputs`（8）、`manor_estates`（36）、`goods_economy`（71）、`goods_economy_defaults`（16）、`workshop_rates`（3） | `focus_code` / `building_code` / `good_code` | `MapManors`、`ManorEconomy`、`RealmEconomy`、`IndustrySystem`、`WorkshopSystem` |
 | 治理（LEDGER） | `ledger_governance`（4）及 `ledger_*` 其余 9 张 | `flow_type` / `type_id` / `link_id` | `Governance`、`Ledger`、`LedgerResolvers` |
 | 军事、信使、天气 | `army_*`（11 张）、`duel_fates`（战前决斗败者的结局与权重，`fate,weight`，按文件顺序；`commanders.csv` 的 `story_cast` 列：1 = 剧情角色，败了只受伤；`needed_until` 列：`TriggerDsl` 表达式，成立之前此人在战争中只会受伤，不会阵亡或被俘，空 = 不受此保护，`never` = 一直，见 `StoryPeople`）、`unit_models`、`courier_kinds`、`road_speed`、`spy_difficulty`、`weather`、`weather_odds` | `arm` / `tier` / `kind` | `ArmySystem`、`SupplyLines`、`CourierSystem`、`SpySystem`、`Weather` |
-| 法律 | `laws`（18）、`law_effects` | `law_code` | `LawSystem`（状态：`law_decree`、`law_in_force`、`law_cooldown`） |
+| 法律 | `laws`（31）、`law_effects` | `law_code` | `LawSystem`（状态：`law_decree`、`law_in_force`、`law_cooldown`） |
 | 3D 地图外观 | `map3d_bake`（150）、`map3d_fields`（37）、`map3d_farm_zones`、`map3d_houses`（17）、`map3d_house_variants`、`map3d_trees`、`map3d_tree_crowns`、`map3d_settlements`、`map3d_animation`（情境 → 动作，见下）、`graphics_quality`（4）、`terrain_palette`（68） | `key` / `type` / `tier` | 构建脚本 `tools/map3d/` 和 `scripts/map3d/` |
 | 界面外观 | `political_palette`（62）、`chart_palette`、`ui_table_palette`、`ui_bookmarks`、`ui_fonts`、`resource_icons`（104）、`manor_card_sections`、`goods_palette`、`goods_art`、`*_art.csv`、`talk_poses`（7）、`talk_pose_bands`、`talk_pose_traits` | `key` / `pose` / `trait_code` | `UiPalette`、`MapPalette`、`TalkPose`、各面板 |
 | 地图包注册 | `maps.csv`（1） | `map_id` | `DataRepository.default_pack_id()`、`tools/packs.py` |
@@ -382,7 +382,7 @@ LEDGER 星图（`Ledger.galaxy`）同样只画认知：官员报给你的数字�
 
 | 你改了 | 还要做 |
 | --- | --- |
-| `data/*.csv` 的数值或新行 | 重启游戏；`./run_tests.sh`。新加的列要在 `DataRepository` 里读；城镇、省、王国、兵种的列由 `Burg`、`Province`、`Kingdom`、`Arm` 和 `ArmRule` 读（`KERNEL_INTERNALS.md` §2） |
+| `data/*.csv` 的数值或新行 | 重启游戏；`./run_tests.sh`。新加的列要在 `DataRepository` 里读；城镇、省、王国、兵种的列由 `Burg`、`Province`、`Kingdom`、`Arm` 和 `ArmRule` 读，人物、任命、席位、特质的列由 `AuthoredPerson`、`Commission`、`CouncilSeat` 和 `CharacterTrait` 读，法律的列由 `LawRule` 和 `LawEffect` 读（`KERNEL_INTERNALS.md` §2） |
 | `GameState` 加字段 | 加进 `to_dict` / `from_dict`（浮点要过 `_encode_values`），给旧存档一个默认值；需要时提高 `SAVE_VERSION` |
 | 一种新的状态变化 | 写一本带 `reason` 的日志（`Array[Change.Entry]`，见 `ChangeLog`），或复用现有的（`manor_log`、`territory_log`、`world_log`、`opinion_log`） |
 | 参与 `RealmEconomy.province_key` 的东西 | 新的经济输入必须进缓存键，否则缓存不会失效。`economy_check_full` 设为 1 可以每月全量核对缓存 |

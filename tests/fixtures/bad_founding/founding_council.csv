@@ -1,2 +1,2 @@
-id,display_name,seat
+id,display_name,seat,ambition,loyalty,integrity,boldness,piety,compassion,vanity,temper,pragmatism,sk_admin,sk_martial,sk_intrigue,sk_diplomacy,sk_steward,centralism,militarism,orthodoxy,tax_incidence,expansionism,policy_sensitivity,traits,opinion,category,family_name,kingdom,health,wealth,prestige,influence,age
 char_chancellor,Aldwin Reeve

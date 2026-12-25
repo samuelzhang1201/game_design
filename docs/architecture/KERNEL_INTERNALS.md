@@ -36,6 +36,11 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
 - `data/tables.csv` indexes the CSV tables by scene folder (`army`, `battle`,
   `council`, `economy`, `intel`, `ledger`, `realm`, `screens`, `story`, `world`).
   Each folder has a `balance.csv` of named numbers; read them with `repo.bal(key)`.
+  The people of the story and what they may be are objects: `repo.authored_person(id)` is an
+  `AuthoredPerson`, `repo.commissions[id]` a `Commission` (who may command, and which arms),
+  `repo.seats[code]` a `CouncilSeat`, `repo.traits[code]` a `CharacterTrait`.
+  A law is a `LawRule` (`repo.laws[code]`, in the file's order) and what it does a list of
+  `LawEffect` (`repo.law_effects`).
 - `data/maps/<id>/` is the map pack: provinces, burgs, kingdoms, manor cells, roads,
   elevation, the starting border. Towns, provinces, kingdoms and arms are objects
   (`repo.burgs[code]` is a `Burg`, `repo.provinces[code]` a `Province`,

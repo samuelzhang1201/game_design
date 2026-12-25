@@ -88,12 +88,12 @@ static func order_key(req: ActionRequest) -> String:
 func _law_sug(state: GameState, seat: String, law: String, step: int, value: String,
 		pitch_key: String) -> Array:
 	var d := LawSystem.def(data, law)
-	if d.is_empty():
+	if d == null:
 		return []
 	var now := LawSystem.decreed(data, state, law)
 	var to := value
-	if String(d["kind"]) == "range":
-		to = str(clampi(int(now) + step, int(d["values"][0]), int(d["values"][1])))
+	if d.is_range():
+		to = d.nearest(int(now) + step)
 	if to == now:
 		return []
 	return [_sug(seat, ActionRequest.make(LawSystem.ACTION, {"law": law, "value": to}), pitch_key)]

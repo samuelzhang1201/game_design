@@ -91,7 +91,7 @@ static func best_against(repo: DataRepository, state: GameState, battle: Battle,
 
 ## A story character (`story_cast` in commanders.csv) is only ever wounded in a duel.
 static func is_story_cast(repo: DataRepository, id: String) -> bool:
-	return String((repo.commanders.get(id, {}) as Dictionary).get("story_cast", "0")) == "1"
+	return repo.commissions.has(id) and repo.commissions[id].story_cast
 
 
 ## The champion `side`'s commander sends out unasked, "" for none. The foe's best man is

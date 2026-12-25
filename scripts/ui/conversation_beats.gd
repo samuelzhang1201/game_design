@@ -134,7 +134,7 @@ static func presenter_of(event: PendingEvent, state: GameState, data: DataReposi
 		if holder != "" and state.characters.has(holder):
 			return holder
 	for seat: String in data.seats:
-		if String(data.seats[seat].get("presents_events", "0")) != "1":
+		if not data.seats[seat].presents_events:
 			continue
 		var id := _seat_char(seat, state)
 		if id != "" and state.characters.has(id):

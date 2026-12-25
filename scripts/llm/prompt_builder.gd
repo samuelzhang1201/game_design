@@ -12,7 +12,7 @@ static func persona_context(id: String, state: GameState, data: DataRepository) 
 	var c: Character = state.characters[id]
 	var trait_labels: Array = []
 	for t in c.traits:
-		trait_labels.append(String(data.traits[t]["label"]) if data.traits.has(t) else String(t))
+		trait_labels.append(data.traits[t].label if data.traits.has(t) else String(t))
 	var attrs: Array = []
 	for a in ["ambition","loyalty","integrity","boldness","piety","compassion",
 			"vanity","temper","pragmatism","health","wealth","prestige","influence"]:
@@ -55,14 +55,12 @@ static func action_catalog(state: GameState, data: DataRepository) -> String:
 		if ActionSystem.executes(data, code):
 			catalog += "- %s: %s\n" % [code, data.actions[code].notes]
 	catalog += "Kinds for ARMY_TASK: %s\n" % "|".join(PackedStringArray(ActionSystem.task_kinds(data)))
-	if data.actions.has(LawSystem.ACTION) and not data.law_order.is_empty():
+	if data.actions.has(LawSystem.ACTION) and not data.laws.is_empty():
 		catalog += "Laws for %s (law: label, values, decreed now):\n" % LawSystem.ACTION
-		for law: String in data.law_order:
-			var d: Dictionary = data.laws[law]
-			var values: Array = d["values"]
-			var span := "%s..%s" % [values[0], values[1]] if String(d["kind"]) == "range" \
-				else "|".join(PackedStringArray(values))
-			catalog += "  %s: %s, %s, now %s\n" % [law, String(d["label"]), span,
+		for law in data.laws:
+			var d := data.laws[law]
+			var span := "%d..%d" % [d.lowest, d.highest] if d.is_range() else "|".join(PackedStringArray(d.options))
+			catalog += "  %s: %s, %s, now %s\n" % [law, d.label, span,
 				LawSystem.decreed(data, state, law)]
 	return catalog
 

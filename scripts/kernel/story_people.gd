@@ -8,7 +8,7 @@ extends RefCounted
 
 
 static func needed(repo: DataRepository, state: GameState, person: String) -> bool:
-	var until := String((repo.commanders.get(person, {}) as Dictionary).get("needed_until", ""))
+	var until := repo.commissions[person].needed_until if repo.commissions.has(person) else ""
 	return until != "" and not TriggerDsl.evaluate(until, state, repo)
 
 

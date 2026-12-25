@@ -153,7 +153,7 @@ func test_the_tariff_event_moves_the_law() -> void:
 		return c.first().action_code == "LAW_SET").is_empty(),
 		"an event is not a courier")
 	# Clamped to the law's range.
-	var top := int(LawSystem.def(repo, "tariff_rate")["values"][1])
+	var top := repo.laws["tariff_rate"].highest
 	EventEffects.apply("law:tariff_rate:%d" % top, s, repo, "test")
 	EventEffects.apply("law:tariff_rate:+1", s, repo, "test")
 	assert_eq(int(LawSystem.decreed(repo, s, "tariff_rate")), top)
@@ -166,7 +166,7 @@ func test_the_trigger_reads_the_law_stamp() -> void:
 	s.tick = 40
 	assert_false(TriggerDsl.evaluate("action_since=LAW_tariff_rate:12", s, repo))
 	var now := int(LawSystem.decreed(repo, s, "tariff_rate"))
-	var other := now + 1 if now < int(LawSystem.def(repo, "tariff_rate")["values"][1]) else now - 1
+	var other := now + 1 if now < repo.laws["tariff_rate"].highest else now - 1
 	engine.actions.execute(_law("tariff_rate", str(other)), s)
 	assert_eq(int(s.event_state.last_action_tick["LAW_tariff_rate"]), 40)
 	assert_true(TriggerDsl.evaluate("action_since=LAW_tariff_rate:12", s, repo))

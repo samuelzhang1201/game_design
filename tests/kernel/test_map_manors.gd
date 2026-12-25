@@ -12,8 +12,8 @@ const SuiteData := preload("res://tests/suite_data.gd")
 
 func _repo() -> DataRepository:
 	var r := DataRepository.new()
-	r.seats = {"steward": {}}
-	r.roles = [{"id": "steward"}, {"id": "cousin"}]
+	r.seats = {"steward": CouncilSeat.new()}
+	r.roles = [SuiteData.filled(AuthoredPerson.new(), {"id": "steward"}), SuiteData.filled(AuthoredPerson.new(), {"id": "cousin"})]
 	r.balance = {"manor_tax_per_1000": 20.0, "tax_rate_base": 5.0,
 		"tariff_per_sales_tax": 2.0, "manor_price_per_1000": 40.0,
 		"manor_price_per_unit": 2.0, "manor_price_building_ratio": 0.5,

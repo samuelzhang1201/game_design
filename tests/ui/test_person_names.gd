@@ -34,9 +34,9 @@ func _authored() -> Array:
 func test_in_english_every_name_reads_as_authored() -> void:
 	TranslationServer.set_locale("en")
 	var wrong: Array = []
-	for row: Dictionary in _authored():
-		if _name(String(row["id"])) != String(row["display_name"]):
-			wrong.append(row["id"])
+	for person: AuthoredPerson in _authored():
+		if _name(person.id) != person.display_name:
+			wrong.append(person.id)
 	assert_eq(wrong, [])
 
 
@@ -47,11 +47,11 @@ func test_in_chinese_a_title_reads_in_chinese() -> void:
 	var chinese := RegEx.create_from_string("\\p{Han}")
 	var titled := 0
 	var english: Array = []
-	for row: Dictionary in _authored():
-		if title.search(String(row["display_name"])) == null:
+	for person: AuthoredPerson in _authored():
+		if title.search(person.display_name) == null:
 			continue
 		titled += 1
-		var said := _name(String(row["id"]))
+		var said := _name(person.id)
 		if title.search(said) != null or chinese.search(said) == null:
 			english.append(said)
 	assert_gt(titled, 400, "the roster's knights and the court")

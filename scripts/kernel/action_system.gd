@@ -1003,7 +1003,7 @@ func _decree(state: GameState, effects: Array[Effect], req: ActionRequest) -> Di
 	if again:
 		return {"law": law, "resend": 1}
 	var out := {"law": law, "value": value}
-	if String(LawSystem.def(data, law)["kind"]) == "range":
+	if LawSystem.def(data, law).is_range():
 		out["delta"] = int(value) - int(sent.was)
 	return out
 
@@ -1019,11 +1019,11 @@ static func send_decree(repo: DataRepository, state: GameState, effects: Array[E
 	var d := LawSystem.def(repo, law)
 	var was := LawSystem.decreed(repo, state, law)
 	var again := LawSystem.is_resend(repo, state, law, value)
-	if int(d["gold_cost"]) > 0 and was != value:
-		_apply(state, effects, "treasury", -float(int(d["gold_cost"])), Msg.make("outcome.decree.cost", {"law": law}))
-	if String(d["cost_ops"]) != "" and was != value:
-		effects.append_array(EventEffects.apply(String(d["cost_ops"]), state, repo,
-			Msg.make("outcome.decree.cost", {"law": law}), DataRepository.ops_line(d, "cost_ops")))
+	if d.gold_cost > 0 and was != value:
+		_apply(state, effects, "treasury", -float(d.gold_cost), Msg.make("outcome.decree.cost", {"law": law}))
+	if d.cost_ops != "" and was != value:
+		effects.append_array(EventEffects.apply(d.cost_ops, state, repo,
+			Msg.make("outcome.decree.cost", {"law": law}), d.line_of("cost_ops")))
 	var sent := LawSystem.decree(repo, state, law, value)
 	var n := sent.size()
 	_apply(state, effects, "treasury", -float(n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)),

@@ -204,7 +204,7 @@ static func __conceded(asked: Demand, terms: String) -> String:
 
 ## Half of the way to a range law's value, never more than half; a choice and a last step have none.
 static func __half(repo: DataRepository, state: GameState, asked: Demand) -> String:
-	if String(LawSystem.def(repo, asked.law)["kind"]) != "range":
+	if not LawSystem.def(repo, asked.law).is_range():
 		return ""
 	var now := int(LawSystem.decreed(repo, state, asked.law))
 	@warning_ignore("integer_division")  # whole steps

@@ -5,8 +5,8 @@ func test_the_duel_data_loads() -> void:
 	var repo := SuiteData.loaded()
 	assert_eq(repo.duel_fates.map(func(r): return r.fate), ["unhorsed", "wounded", "captured", "killed"])
 	assert_eq(repo.duel_fates.map(func(r): return r.weight), [400, 350, 150, 100])
-	assert_eq(String(repo.commanders["char_duke_tomas"]["story_cast"]), "1")
-	assert_eq(String(repo.commanders["char_raider_alaric_blackreed"]["story_cast"]), "0")
+	assert_true(repo.commissions["char_duke_tomas"].story_cast)
+	assert_false(repo.commissions["char_raider_alaric_blackreed"].story_cast)
 	var want := {"parley_min_fit_men": 500, "parley_cooldown_days": 10,
 		"duel_odds_base_permille": 500, "duel_odds_per_martial_permille": 25,
 		"duel_odds_per_boldness_permille": 2, "duel_odds_per_health_permille": 2,
