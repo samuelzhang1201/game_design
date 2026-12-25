@@ -62,6 +62,19 @@ func _batches() -> Dictionary:
 	return out
 
 
+func after_each() -> void:
+	_repo.balance["frame_share_ms"] = 0.0
+
+
+## The farms' work shared out over frames, `steps` of it in each (FrameShare).
+func _shared(steps: int) -> FrameShare:
+	_repo.balance["frame_share_ms"] = 6.0
+	_ctx.share = add_child_autofree(FrameShare.new(_repo))
+	_ctx.share.set_process(false)
+	_ctx.share.steps_a_frame = steps
+	return _ctx.share
+
+
 ## The farms round `at`, all of them ready.
 func _show(at: Vector2) -> void:
 	_farms.refresh(at)
@@ -130,13 +143,49 @@ func test_farms_are_made_ready_before_the_camera_is_near() -> void:
 	_ctx.cam.distance = _repo.bal("map3d_farm_lod_m") + 1.0
 	_ctx.cam.camera_moved.emit()
 	_houses.build()
+	_houses.set_process(false)
 	_houses.may_go_near = true
+	var share := _shared(1)
 	for i in 20:
 		_farms._process(0.0)
+		share.share_out()
 	assert_true(_batches().is_empty(), "none is drawn yet")
 	_ctx.cam.distance = 1000.0
 	_ctx.cam.camera_moved.emit()
-	assert_eq(_batches().size(), 4, "all of them stand in the first frame")
+	assert_true(_farms.is_drawing())
+	_farms.finish()
+	assert_eq(_batches().size(), 4)
+
+
+## The camera carried on: what stands of the farms still in reach is not filled again, the others
+## come and go a batch at a time.
+func test_only_the_batches_with_other_farms_are_filled_again() -> void:
+	_show(Vector2.ZERO)
+	var stays := _farms.get_node("farm_cottage_a_0_0") as MultiMeshInstance3D
+	var filled := stays.multimesh.buffer
+	var share := _shared(1)
+	_farms.refresh(Vector2(_repo.bal("map3d_farm_view_m") - 100.0, 0.0))  # manor_8 is out of reach, manor_9 in
+	assert_eq(_batches().size(), 4, "the old ones stand until the new are drawn")
+	for i in 20:
+		share.share_out()
+	assert_eq(_farms.shown(), ["manor_7", "manor_9"] as Array[String])
+	assert_same(_farms.get_node("farm_cottage_a_0_0"), stays)
+	assert_eq(stays.multimesh.buffer, filled)
+	assert_false(_farms.has_node("farm_barn_b_-1_0"), "no batch is left of a farm out of reach")
+
+
+## A zoom out while they are being drawn, and in again: they are drawn all the same.
+func test_farms_left_half_drawn_are_drawn_when_the_camera_is_back() -> void:
+	var share := _shared(1)
+	_ctx.cam.camera_moved.emit()
+	share.share_out()
+	_ctx.cam.distance = _repo.bal("map3d_farm_lod_m") + 1.0
+	_ctx.cam.camera_moved.emit()
+	_ctx.cam.distance = 1000.0
+	_ctx.cam.camera_moved.emit()
+	for i in 20:
+		share.share_out()
+	assert_eq(_batches().size(), 4)
 
 
 func test_the_yard_is_the_villages_dirt() -> void:

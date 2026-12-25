@@ -46,11 +46,16 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_houses: Map3DLayerHouse
 
 
 func _on_camera_moved() -> void:
-	_lod_shown = Map3DGeometry.lod_shown(_lod_shown, cam.distance, ctx.repo.bal("map3d_lod_houses_m"),
-		ctx.repo.bal("map3d_lod_margin_m"))
 	for kind: String in _mats:
 		_scale(kind)
-	_apply()
+	var shown := Map3DGeometry.lod_shown(_lod_shown, cam.distance, ctx.repo.bal("map3d_lod_houses_m"),
+		ctx.repo.bal("map3d_lod_margin_m"))
+	if shown == _lod_shown:
+		return
+	_lod_shown = shown
+	for code: String in _shown:
+		if _nodes[code] != null:
+			(_nodes[code] as MultiMeshInstance3D).visible = _lod_shown
 
 
 ## Show the aprons of `codes` (the settlements Houses shows), from `houses`
@@ -58,10 +63,19 @@ func _on_camera_moved() -> void:
 func show_burgs(codes: Array, houses: Dictionary, boxes: Dictionary) -> void:
 	if ctx == null:
 		return
+	if not is_same(_of, houses):
+		clear()
+		_of = houses
+	var before := _shown
 	_shown = {}
 	for code: String in codes:
-		show_burg(code, houses, boxes)
-	_apply()
+		if before.erase(code):
+			_shown[code] = true
+		else:
+			show_burg(code, houses, boxes)
+	for code: String in before:
+		if _nodes.get(code) != null:
+			(_nodes[code] as MultiMeshInstance3D).hide()
 
 
 ## Settlement `code`'s apron, hidden until it is shown.
@@ -95,13 +109,6 @@ func clear() -> void:
 	_shown.clear()
 	_mats.clear()
 	_of = null
-
-
-func _apply() -> void:
-	for code: String in _nodes:
-		var node := _nodes[code] as MultiMeshInstance3D
-		if node != null:
-			node.visible = _lod_shown and _shown.has(code)
 
 
 func _build(code: String, rows: Array, boxes: Dictionary) -> MultiMeshInstance3D:

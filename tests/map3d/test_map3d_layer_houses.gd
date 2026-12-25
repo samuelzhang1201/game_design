@@ -40,6 +40,25 @@ func before_each() -> void:
 	_layer.bind(_ctx, _ctx.cam, _ctx.game)
 
 
+func after_each() -> void:
+	session.kernel.data.balance["frame_share_ms"] = 0.0
+
+
+## The layer's work shared out over frames, `steps` of it in each (FrameShare).
+func _shared(steps: int) -> FrameShare:
+	session.kernel.data.balance["frame_share_ms"] = 6.0
+	_ctx.share = add_child_autofree(FrameShare.new(session.kernel.data))
+	_ctx.share.set_process(false)
+	_ctx.share.steps_a_frame = steps
+	return _ctx.share
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		_layer._process(0.0)
+		_ctx.share.share_out()
+
+
 func test_each_type_keeps_its_total_count() -> void:
 	_layer.refresh(_home())
 	var counts := _layer.counts()
@@ -359,6 +378,7 @@ func test_the_far_batch_follows_the_settlements_in_sight() -> void:
 ## Crossing map3d_house_shadow_view_m on the way in, every settlement's own batches are there already.
 func test_the_near_batches_are_made_before_the_camera_is_near() -> void:
 	_layer.set_process(false)
+	_shared(1000)
 	var stands := __villages_in_sight(1)
 	var line := session.kernel.data.bal("map3d_house_shadow_view_m")
 	_ctx.cam.target = _home()
@@ -366,10 +386,10 @@ func test_the_near_batches_are_made_before_the_camera_is_near() -> void:
 	_layer._on_camera_moved()
 	_layer.finish()
 	var far_out := _layer.get_child_count()
-	_layer.batch_ahead(1000000)
+	_frames(3)
 	assert_eq(_layer.get_child_count(), far_out, "too far out to need them yet")
 	_ctx.cam.distance = line * 1.1
-	_layer.batch_ahead(1000000)
+	_frames(3)
 	var made := _layer.get_child_count()
 	assert_gt(made, far_out)
 	assert_true(_drawn_batches("chapel", true).is_empty(), "made, not shown")
@@ -384,6 +404,7 @@ func test_the_near_batches_are_made_before_the_camera_is_near() -> void:
 ## frame, the others are made in the frames after, the nearest first, each drawn once it is.
 func test_a_new_place_is_made_the_nearest_first() -> void:
 	_layer.set_process(false)
+	_shared(1)
 	var stands := __villages_in_sight(HOUSES)
 	_ctx.cam.target = _home()
 	_layer._on_camera_moved()
@@ -391,7 +412,7 @@ func test_a_new_place_is_made_the_nearest_first() -> void:
 	for i in 10000:
 		if drawn[-1] == HOUSES * stands.size():
 			break
-		_layer._process(0.0)
+		_frames(1)
 		drawn.append(_layer.transforms_of("chapel").size())
 		assert_gte(drawn[-1], drawn[-2], "what stands stays")
 	assert_eq(drawn[-1], HOUSES * stands.size(), "all of them in the end")
@@ -402,11 +423,11 @@ func test_a_new_place_is_made_the_nearest_first() -> void:
 	assert_eq(order, sorted)
 
 
-## The settlement the camera looks at stands in the frame of the jump, even on a machine so slow that
-## the frame has no time for it.
+## The settlement the camera looks at stands in the frame of the jump, before the share has given
+## anything of a frame.
 func test_the_place_looked_at_stands_at_once() -> void:
 	_layer.set_process(false)
-	_layer.ready_usec = 0
+	_shared(1)
 	__villages_in_sight(HOUSES)
 	_ctx.cam.target = _home()
 	_layer._on_camera_moved()
@@ -417,6 +438,7 @@ func test_the_place_looked_at_stands_at_once() -> void:
 ## they shared stay until the last has: no house is missing in between.
 func test_no_house_goes_missing_while_the_near_batches_are_made() -> void:
 	_layer.set_process(false)
+	_shared(1)
 	var stands := __villages_in_sight(HOUSES)
 	_ctx.cam.target = _home()
 	_ctx.cam.distance = session.kernel.data.bal("map3d_house_shadow_view_m") + 1.0
@@ -429,7 +451,7 @@ func test_no_house_goes_missing_while_the_near_batches_are_made() -> void:
 		assert_eq(_layer.transforms_of("chapel").size(), HOUSES * stands.size())
 		if _drawn_batches("chapel", true).size() + _drawn_batches("chapel", false).size() == stands.size():
 			break
-		_layer._process(0.0)
+		_frames(1)
 	assert_eq(_drawn_batches("chapel", true).size() + _drawn_batches("chapel", false).size(), stands.size(), "each its own in the end")
 
 
@@ -540,6 +562,7 @@ func test_replacing_house_source_refreshes_even_without_camera_movement() -> voi
 ## and stand where a view's own asking would have put them.
 func test_houses_out_of_sight_are_seated_ahead_the_nearest_first() -> void:
 	_layer.set_process(false)
+	_shared(1)
 	var codes: Array = session.kernel.data.burgs.keys()
 	codes.sort()
 	var houses := {}
@@ -555,7 +578,7 @@ func test_houses_out_of_sight_are_seated_ahead_the_nearest_first() -> void:
 	order.sort_custom(near)
 	var seated: Array = []
 	for i in 10000:
-		_layer.seat_ahead(1)
+		_frames(1)
 		for code: String in houses:
 			if houses[code][0].seat.is_finite() and not code in seated:
 				seated.append(code)
