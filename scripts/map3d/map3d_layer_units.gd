@@ -60,8 +60,9 @@ var mode := Map3DDisplayMode.new()
 var shown := false
 ## Hidden, with the camera so near that a zoom in would soon show the pieces: they follow the state all the same.
 var soon := false
-## The pieces' following of a moved state, a piece a step: the [state, revision] they follow, and
-## whether who is drawn is still to be cut for it.
+## The pieces' following of a moved state, first the cut of who is drawn, then a piece a step: the
+## [state, revision] they follow, and whether the cut is still to be made for it.
+var __recut := FrameWork.new(FrameWork.For.DAY, __recut_step)
 var __follow := FrameWork.new(FrameWork.For.DAY, __follow_step)
 var __followed: Array = []
 var __cut_due := false
@@ -191,33 +192,48 @@ func __follow_state() -> void:
 	if now == __followed and not __cut_due:
 		return
 	__followed = now
+	__recut.what_for = FrameWork.For.DAY if shown else FrameWork.For.AHEAD
+	__follow.what_for = __recut.what_for
 	__owe_days()
-	__follow.what_for = FrameWork.For.DAY if shown else FrameWork.For.AHEAD
-	FrameShare.soon(ctx.share, __follow)
+	if __cut_due:
+		FrameShare.soon(ctx.share, __recut)
 
 
 ## The pieces outside a battle want the state's day, one after the other.
 func __owe_days() -> void:
 	_walk.owe(_build.live.filter(func(code: String) -> bool: return not _build.pieces[code].in_battle()), cam.target)
+	if not __cut_due:
+		FrameShare.soon(ctx.share, __follow)
 
 
-## One step of it: first who is drawn is cut, the battles' blocks with it, then each other piece
-## gets its day and its place. A hidden one gets them too, so that the frame which shows it has
-## only to put it on the screen.
-func __follow_step() -> bool:
+## Whether the pieces can be stood; when they cannot, the next step begins anew.
+func __can_follow() -> bool:
 	if game.state() == null or cam.camera == null or not is_inside_tree():
 		__followed = []
-		return true
-	if __cut_due:
-		__cut()
-		_duels.volleys.make_node(_build.pieces)
-		__owe_days()
-		if shown:
-			for code: String in _build.live:
-				if _build.pieces[code].in_battle():
-					_place(code, _build.pieces[code])
-			BattleGroupsView.set_off_together(game.state(), _build.pieces)
 		return false
+	return true
+
+
+## Who is drawn is cut, the battles' blocks with it; the others follow (__follow_step).
+func __recut_step() -> bool:
+	if not __can_follow():
+		return true
+	__cut()
+	_duels.volleys.make_node(_build.pieces)
+	__owe_days()
+	if shown:
+		for code: String in _build.live:
+			if _build.pieces[code].in_battle():
+				_place(code, _build.pieces[code])
+		BattleGroupsView.set_off_together(game.state(), _build.pieces)
+	return true
+
+
+## The next piece gets its day and its place. A hidden one gets them too, so that the frame which
+## shows it has only to put it on the screen.
+func __follow_step() -> bool:
+	if not __can_follow():
+		return true
 	var next := _walk.next_owed()
 	var piece: Map3DPiece = _build.pieces.get(next)
 	if piece != null and not piece.in_battle():
