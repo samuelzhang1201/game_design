@@ -31,11 +31,11 @@ func ticks() -> Array:
 	var top_m := repo.bal("elevation_m_per_unit") * (100.0 - repo.bal("elevation_sea_level"))
 	var out: Array = []
 	for i in range(repo.army_height_supply.size() - 1, -1, -1):
-		var r: Dictionary = repo.army_height_supply[i]
-		var metres := Elevation.metres_of_height(repo, float(r["min_height"]))
+		var tier := repo.army_height_supply[i]
+		var metres := Elevation.metres_of_height(repo, tier.min_height)
 		if metres <= 0 or top_m <= 0.0:
 			continue
-		out.append({"label": Words.say(repo, null, "card.height_line", {"terrain": ArmyTerrain.word(String(r["tier"])), "metres": metres}),
+		out.append({"label": Words.say(repo, null, "card.height_line", {"terrain": ArmyTerrain.word(tier.tier), "metres": metres}),
 			"y": box.end.y - box.size.y * clampf(float(metres) / top_m, 0.0, 1.0)})
 	return out
 

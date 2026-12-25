@@ -151,12 +151,12 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		card.stats.append(FactCard.Stat.new("army_terrain", ground, Msg.make("card.tip.quartered_on", {"ground_lower": ground})))
 		var metres := ArmyTerrain.elevation_of(repo, r, state)
 		var tier := ArmyTerrain.height_tier(repo, r, state)
-		var mult := float(int(tier["supply_permille"])) / 1000.0
+		var mult := float(tier.supply_permille) / 1000.0
 		@warning_ignore("integer_division")  # whole percent from per-mille
 		# the metres alone; the supply multiplier is the tooltip's (no ×1.0 on the card)
 		card.stats.append(FactCard.Stat.new("army_height", "%s m" % grouped(metres),
 			Msg.make("card.tip.height", {
-				"metres": metres, "tier_lower": ArmyTerrain.word(String(tier["tier"])), "times": "%.1f" % mult,
+				"metres": metres, "tier_lower": ArmyTerrain.word(tier.tier), "times": "%.1f" % mult,
 				"pct": int(repo.bal("army_height_bonus_permille_per_100m")) / 10,
 				"cap": int(repo.bal("army_height_bonus_cap_permille")) / 10})))
 		var use := ArmyStores.supply_use(repo, r, state)

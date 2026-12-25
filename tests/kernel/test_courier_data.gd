@@ -32,8 +32,8 @@ func test_the_road_speeds() -> void:
 
 func test_every_season_and_tier_has_odds() -> void:
 	for season in ["spring", "summer", "autumn", "winter"]:
-		for row: Dictionary in repo.army_height_supply:
-			var key := "%s|%s" % [season, String(row["tier"])]
+		for row: HeightTier in repo.army_height_supply:
+			var key := "%s|%s" % [season, row.tier]
 			assert_true(repo.weather_odds.has(key), key)
 			var total := 0
 			for kind: String in repo.weather_odds[key]:

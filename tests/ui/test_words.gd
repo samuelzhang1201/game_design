@@ -410,8 +410,8 @@ func test_every_code_word_is_in_the_table() -> void:
 			want.append("ui.talk.costs_from." + pool)
 	for arm: String in repo.arms:
 		want.append("army.arm." + arm)
-	for row: Dictionary in repo.army_morale_bands:
-		want.append("army.morale." + String(row["band"]))
+	for row: MoraleBand in repo.army_morale_bands:
+		want.append("army.morale." + row.band)
 	for kind: String in repo.task_kinds:
 		for narrowed in repo.task_kinds[kind].law_limits:
 			want.append("order.limit." + narrowed.limit)
@@ -426,8 +426,8 @@ func test_every_code_word_is_in_the_table() -> void:
 			want.append("hazard.label." + kind.to_lower())
 	for terrain: String in repo.army_terrain_biomes.values():
 		want.append("army.terrain." + terrain)
-	for row: Dictionary in repo.army_height_supply:
-		want.append("army.terrain." + String(row["tier"]))
+	for row: HeightTier in repo.army_height_supply:
+		want.append("army.terrain." + row.tier)
 	for row: Dictionary in repo.battle_outcomes:
 		want.append("battle.outcome." + String(row["tier"]))
 	for tactic: String in repo.battle_tactics:

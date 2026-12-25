@@ -41,7 +41,7 @@ static func tier_of_province(repo: DataRepository, province: String) -> String:
 		cell = int(ids[0]) if not ids.is_empty() else -1
 	var tier := "plains"
 	if repo.cells.has(cell):
-		tier = String(Elevation.tier_of(repo, float(repo.cells[cell]["height"]))["tier"])
+		tier = Elevation.tier_of(repo, float(repo.cells[cell]["height"])).tier
 	_tiers[province] = tier
 	return tier
 

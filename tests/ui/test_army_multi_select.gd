@@ -320,7 +320,7 @@ func test_one_march_sends_a_courier_to_each() -> void:
 	assert_eq(menu.selected_codes(), [a, b], "the orders go to the selection")
 	var march := -1
 	for i in session.kernel.data.army_orders.size():
-		if String(session.kernel.data.army_orders[i]["action_code"]) == "ARMY_MARCH":
+		if session.kernel.data.army_orders[i].action_code == "ARMY_MARCH":
 			march = i
 	_choose(menu, march)
 	assert_eq(menu.aiming(), a)

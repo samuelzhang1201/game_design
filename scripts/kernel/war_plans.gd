@@ -303,7 +303,7 @@ func stroke_refusal(repo: DataRepository, kind: String, colour: String, pts_px: 
 
 
 static func __shape_refusal(repo: DataRepository, kind: String, pts_px: PackedVector2Array, r_px: float) -> Variant:
-	match String(repo.war_plan_kinds[kind]["gesture"]):
+	match repo.war_plan_kinds[kind].gesture:
 		"ring":
 			if pts_px.size() != 1 or r_px <= 0.0:
 				return Msg.make("war.plan.refused.ring")
@@ -439,7 +439,7 @@ func restyle(repo: DataRepository, id: String, changes: Dictionary) -> bool:
 ## The first default name of a kind no stroke carries yet ("Line II",
 ## "Obj. B", "3"); "" for a kind with none.
 func next_name(repo: DataRepository, kind: String) -> String:
-	var pattern := String((repo.war_plan_kinds.get(kind, {}) as Dictionary).get("name_default", ""))
+	var pattern := repo.war_plan_kinds[kind].name_default if repo.war_plan_kinds.has(kind) else ""
 	if pattern == "":
 		return ""
 	var used := {}

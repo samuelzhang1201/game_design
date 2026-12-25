@@ -37,24 +37,24 @@ func test_the_palette_has_every_ink_the_room_draws() -> void:
 func test_every_drill_names_a_known_clip_and_real_arms() -> void:
 	var arms: Dictionary = repo.arms
 	assert_gt(repo.war_drills.size(), 0)
-	for row: Dictionary in repo.war_drills:
-		assert_true(String(row["clip"]) in ["MARCH", "STANDBY", "GARRISON", "ATTACK", "DEFEND"], String(row["key"]))
-		for arm: String in row["arms"]:
-			assert_true(arms.has(arm), "%s names arm %s" % [row["key"], arm])
+	for row: DrillKind in repo.war_drills:
+		assert_true(row.clip in ["MARCH", "STANDBY", "GARRISON", "ATTACK", "DEFEND"], row.key)
+		for arm: String in row.arms:
+			assert_true(arms.has(arm), "%s names arm %s" % [row.key, arm])
 
 
 func test_every_equipment_row_names_a_real_arm() -> void:
 	var arms: Dictionary = repo.arms
 	assert_gt(repo.war_equipment.size(), 0)
-	for row: Dictionary in repo.war_equipment:
-		assert_true(arms.has(String(row["arm"])), String(row["part"]))
-		assert_ne(String(row["label"]), "")
+	for row: KitPiece in repo.war_equipment:
+		assert_true(arms.has(row.arm), row.part)
+		assert_ne(row.label, "")
 		# shown to the player: a plain description, never empty, never a design note
-		assert_ne(String(row["note"]), "", "%s %s has no note" % [row["arm"], row["part"]])
-		assert_false(String(row["note"]).contains("stands in"), String(row["part"]))
-		assert_false(String(row["note"]).contains("WAR ROOM"), String(row["part"]))
+		assert_ne(row.note, "", "%s %s has no note" % [row.arm, row.part])
+		assert_false(row.note.contains("stands in"), row.part)
+		assert_false(row.note.contains("WAR ROOM"), row.part)
 
 
 func test_the_folio_sections_are_the_six_of_the_spec_in_order() -> void:
-	var keys: Array = repo.war_folio_sections.map(func(r: Dictionary) -> String: return String(r["key"]))
+	var keys: Array = repo.war_folio_sections.map(func(r: FolioSection) -> String: return r.key)
 	assert_eq(keys, ["composition", "arms", "morale", "supply", "ground", "march"])

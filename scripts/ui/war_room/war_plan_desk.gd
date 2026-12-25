@@ -44,10 +44,10 @@ func bind(screen: Control, view: WarRoomView, menu: PopupMenu, form: WarPlanForm
 		orders.drafts_planting.connect(_on_drafts_planting)
 		orders.drafts_planted.connect(_on_drafts_planted)
 	for k: String in session.kernel.data.war_plan_kinds:
-		if int(session.kernel.data.war_plan_kinds[k]["cut"]) == 1:
+		if session.kernel.data.war_plan_kinds[k].cut == 1:
 			_kinds.append(k)
 	_kinds.sort_custom(func(a: String, b: String) -> bool:
-		return String(session.kernel.data.war_plan_kinds[a]["tool_key"]) < String(session.kernel.data.war_plan_kinds[b]["tool_key"]))
+		return session.kernel.data.war_plan_kinds[a].tool_key < session.kernel.data.war_plan_kinds[b].tool_key)
 	_menu.id_pressed.connect(_on_row)
 	_form.setup(session.kernel.data)
 	_form.reading_fn = _form_lines
@@ -171,8 +171,8 @@ func _open_plan_menu(id: String, at: Vector2) -> void:
 	var s: WarPlans.Stroke = session.kernel.state.war_plans.strokes.get(id)
 	if s == null:
 		return
-	var kind: Dictionary = session.kernel.data.war_plan_kinds[s.kind]
-	if String(kind["name_default"]) != "":
+	var kind := session.kernel.data.war_plan_kinds[s.kind]
+	if kind.name_default != "":
 		_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.name"), NAME)
 	var keys := COLOURS
 	for i in keys.size():
@@ -180,7 +180,7 @@ func _open_plan_menu(id: String, at: Vector2) -> void:
 		_menu.set_item_checked(_menu.get_item_index(COLOUR + i), s.colour == String(keys[i]))
 	_menu.add_check_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.dashed"), DASHED)
 	_menu.set_item_checked(_menu.get_item_index(DASHED), s.dashed)
-	if bool(kind["teeth"]):
+	if kind.teeth:
 		_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.flip_teeth"), FLIP)
 		_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.face_enemy"), FACE)
 	_menu.add_separator()
@@ -281,7 +281,7 @@ func _on_placed(arm: String, heads: int, side: String) -> void:
 
 func _on_drawn(d: WarPlanTool.Drawn) -> void:
 	var name := session.kernel.state.war_plans.next_name(session.kernel.data, d.kind)
-	var flip := _facing(d.colour, d.shape.pts) if bool(session.kernel.data.war_plan_kinds[d.kind]["teeth"]) else -1
+	var flip := _facing(d.colour, d.shape.pts) if session.kernel.data.war_plan_kinds[d.kind].teeth else -1
 	_write(&"draw_plan", [d.kind, d.colour, d.shape.pts, d.shape.r, name, false, flip, d.of],
 		func(done: Variant) -> void: _on_stroke_drawn(String(done), d, name))
 
@@ -414,7 +414,7 @@ func key(event: InputEventKey) -> bool:
 		_remove(_input.chosen_id)
 		return true
 	for k: String in _kinds:
-		if String(session.kernel.data.war_plan_kinds[k]["tool_key"]) == OS.get_keycode_string(event.keycode):
+		if session.kernel.data.war_plan_kinds[k].tool_key == OS.get_keycode_string(event.keycode):
 			_input.pick_kind(k)   # on the side in hand; none yet: the news says to choose one
 			return true
 	return false

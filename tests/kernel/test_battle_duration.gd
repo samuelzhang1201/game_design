@@ -164,9 +164,9 @@ func _benchmark(label: String, size: int, morale: int, reinforce := false) -> Di
 	repo.battle_outcomes = outcomes
 	repo.balance["battle_variance_permille"] = 0
 	repo.balance["army_height_bonus_cap_permille"] = 0
-	for row: Dictionary in repo.army_terrain.values():
-		row["attack"] = 1000
-		row["defend"] = 1000
+	for row: FightFactor in repo.army_terrain.values():
+		row.attack = 1000
+		row.defend = 1000
 	for row: Dictionary in repo.battle_formations.values():
 		for key: String in ["attack_permille", "defence_permille", "flank_permille", "missile_permille"]:
 			row[key] = 1000

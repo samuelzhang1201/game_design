@@ -21,12 +21,12 @@ static func inked(repo: DataRepository, layer: String) -> Array:
 	codes.sort()
 	for code: String in codes:
 		var m: Dictionary = repo.markers[code]
-		var row: Dictionary = repo.war_marks.get(String(m.get("type", "")), {})
-		if row.is_empty() or (layer != "" and String(row["layer"]) != layer):
+		var kind: MarkKind = repo.war_marks.get(String(m.get("type", "")))
+		if kind == null or (layer != "" and kind.layer != layer):
 			continue
-		out.append({"code": code, "label": String(m.get("label", code)), "type": String(m["type"]),
-			"at": Vector2(float(m["x"]), float(m["y"])), "glyph": String(row["glyph"]),
-			"note": DataRepository.authored(row, "note"), "legend": String(m.get("legend", ""))})
+		out.append({"code": code, "label": String(m.get("label", code)), "type": kind.type,
+			"at": Vector2(float(m["x"]), float(m["y"])), "glyph": kind.glyph,
+			"note": kind.noted(), "legend": String(m.get("legend", ""))})
 	return out
 
 

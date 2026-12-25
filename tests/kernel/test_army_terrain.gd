@@ -71,8 +71,8 @@ func test_cell_at_agrees_with_an_uncached_search_everywhere() -> void:
 	assert_eq(checked, 64 * 24)
 
 func test_height_makes_mountains_and_hills() -> void:
-	var peak := float(repo.army_height_supply.filter(func(r: Dictionary) -> bool: return r["tier"] == "mountains")[0]["min_height"])
-	var high := float(repo.army_height_supply.filter(func(r: Dictionary) -> bool: return r["tier"] == "hills")[0]["min_height"])
+	var peak := float(repo.army_height_supply.filter(func(r: HeightTier) -> bool: return r.tier == "mountains")[0].min_height)
+	var high := float(repo.army_height_supply.filter(func(r: HeightTier) -> bool: return r.tier == "hills")[0].min_height)
 	var m := _land_cell(func(c: Dictionary) -> bool: return float(c["height"]) >= peak)
 	if m >= 0:
 		assert_eq(ArmyTerrain.terrain_of(repo, _at_cell(m)), "mountains")
@@ -81,7 +81,7 @@ func test_height_makes_mountains_and_hills() -> void:
 	assert_eq(ArmyTerrain.terrain_of(repo, _at_cell(h)), "hills")
 
 func test_low_ground_takes_its_biomes_terrain() -> void:
-	var high := float(repo.army_height_supply.filter(func(r: Dictionary) -> bool: return r["tier"] == "hills")[0]["min_height"])
+	var high := float(repo.army_height_supply.filter(func(r: HeightTier) -> bool: return r.tier == "hills")[0].min_height)
 	var f := _land_cell(func(c: Dictionary) -> bool: return float(c["height"]) < high and int(c["biome_id"]) == 6)
 	assert_gte(f, 0, "the pack has low deciduous forest")
 	assert_eq(ArmyTerrain.terrain_of(repo, _at_cell(f)), "forest")
@@ -92,14 +92,14 @@ func test_a_fleet_is_at_sea() -> void:
 	assert_eq(ArmyTerrain.terrain_of(repo, _at_cell(id, true)), "sea")
 
 func _row(key: String, stance: String) -> int:
-	return int((repo.army_terrain[key] as Dictionary)[stance])
+	return repo.army_terrain[key].by(stance)
 
 func test_the_modifier_table() -> void:
 	assert_eq(ArmyTerrain.terrain_factor(repo, "mountains", "cavalry", "defend", ""), _row("mountains|cavalry", "defend"))
 	assert_eq(ArmyTerrain.terrain_factor(repo, "mountains", "cavalry", "attack", ""), _row("mountains|cavalry", "attack"))
 	assert_false(repo.army_terrain.has("plains|cavalry"))
 	assert_eq(ArmyTerrain.terrain_factor(repo, "plains", "cavalry", "attack", ""), 1000, "a missing row is 1000")
-	var walls := int((repo.army_town_defence["walls|infantry"] as Dictionary)["defend"])
+	var walls := repo.army_town_defence["walls|infantry"].defend
 	assert_gt(walls, 1000, "walls help")
 	assert_eq(ArmyTerrain.terrain_factor(repo, "plains", "infantry", "defend", "walls"), walls, "walls on open ground")
 	var jungle := _row("jungle|infantry", "defend")
