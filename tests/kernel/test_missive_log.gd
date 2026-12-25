@@ -9,9 +9,9 @@ func before_each() -> void:
 	repo = SuiteData.repo()
 
 
-func _m(column: String, day: int) -> Dictionary:
-	return MissiveLog.make("spy", column, day, MapTarget.point(Vector2(10.4, 20.6)),
-		"A letter", [MissiveLog.exact("people", "People", 3000)])
+func _m(column: String, day: int) -> Missive:
+	return Missive.new("spy", column, day, MapTarget.point(Vector2(10.4, 20.6)),
+		"A letter", [Missive.Exact.new("people", "People", 3000)])
 
 
 func test_add_gives_ids_and_starts_unread() -> void:
@@ -20,9 +20,9 @@ func test_add_gives_ids_and_starts_unread() -> void:
 	assert_eq(MissiveLog.add(repo, s, _m("rumour", 4)), 2)
 	assert_eq(MissiveLog.unread(s), 2)
 	var one := MissiveLog.find(s, 1)
-	assert_eq(String(one["column"]), "credible")
-	assert_eq(int(one["subject"]["x"]), 10, "pack px are whole")
-	assert_eq(int(one["subject"]["y"]), 21)
+	assert_eq(one.column, "credible")
+	assert_eq(one.subject.at.x, 10, "pack px are whole")
+	assert_eq(one.subject.at.y, 21)
 	MissiveLog.mark_read(s, 1)
 	assert_eq(MissiveLog.unread(s), 1)
 
@@ -32,7 +32,7 @@ func test_a_column_lists_newest_first() -> void:
 	for d in [1, 2, 3]:
 		MissiveLog.add(repo, s, _m("credible", d))
 	MissiveLog.add(repo, s, _m("truth", 9))
-	var ids: Array = MissiveLog.column(s, "credible").map(func(m: Dictionary) -> int: return int(m["id"]))
+	var ids: Array = MissiveLog.column(s, "credible").map(func(m: Missive) -> int: return m.id)
 	assert_eq(ids, [3, 2, 1])
 
 
@@ -43,13 +43,13 @@ func test_each_column_is_capped_on_its_own() -> void:
 	for d in [1, 2, 3]:
 		MissiveLog.add(repo, s, _m("credible", d))
 	assert_eq(MissiveLog.column(s, "credible").size(), 2)
-	assert_eq(MissiveLog.find(s, 2), {}, "the oldest credible letter left")
+	assert_null(MissiveLog.find(s, 2), "the oldest credible letter left")
 	assert_eq(MissiveLog.column(s, "truth").size(), 1, "another column is untouched")
 
 
-func _supply(day: int) -> Dictionary:
-	return MissiveLog.make("supply", "credible", day, MapTarget.regiment("r").placed(Vector2.ZERO),
-		"Supply dispatch", [MissiveLog.words("supply_0", "Low", "x")])
+func _supply(day: int) -> Missive:
+	return Missive.new("supply", "credible", day, MapTarget.regiment("r").placed(Vector2.ZERO),
+		"Supply dispatch", [Missive.Said.new("supply_0", "Low", "x")])
 
 
 ## the marshal's letters have a cap of their own and never push another kind
@@ -59,11 +59,11 @@ func test_supply_letters_never_evict_a_spy_report() -> void:
 	var spy := MissiveLog.add(repo, s, _m("credible", 1))
 	for d in 45:
 		MissiveLog.add(repo, s, _supply(d))
-	assert_ne(MissiveLog.find(s, spy), {}, "the spy's report stays")
+	assert_not_null(MissiveLog.find(s, spy), "the spy's report stays")
 	var supply: Array = MissiveLog.column(s, "credible").filter(
-		func(m: Dictionary) -> bool: return String(m["kind"]) == "supply")
+		func(m: Missive) -> bool: return m.kind == "supply")
 	assert_eq(supply.size(), int(repo.bal("missive_keep_supply")))
-	assert_eq(int(supply[0]["day"]), 44, "the newest stay")
+	assert_eq(supply[0].day, 44, "the newest stay")
 
 
 func test_other_letters_are_capped_without_counting_supply() -> void:
@@ -73,10 +73,10 @@ func test_other_letters_are_capped_without_counting_supply() -> void:
 	for d in 41:
 		MissiveLog.add(repo, s, _m("credible", d))
 	var spy: Array = MissiveLog.column(s, "credible").filter(
-		func(m: Dictionary) -> bool: return String(m["kind"]) == "spy")
+		func(m: Missive) -> bool: return m.kind == "spy")
 	assert_eq(spy.size(), int(repo.bal("missive_keep_per_column")))
 	var supply: Array = MissiveLog.column(s, "credible").filter(
-		func(m: Dictionary) -> bool: return String(m["kind"]) == "supply")
+		func(m: Missive) -> bool: return m.kind == "supply")
 	assert_eq(supply.size(), 5, "the supply letters are untouched")
 
 
@@ -85,7 +85,7 @@ func test_the_log_survives_a_save() -> void:
 	MissiveLog.add(repo, s, _m("rumour", 5))
 	var copy := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_eq(copy.next_missive_id, 1)
-	assert_eq(JSON.stringify(copy.missives), JSON.stringify(s.missives))
+	assert_eq(StateRecord.save_list(copy.missives), StateRecord.save_list(s.missives))
 
 
 func test_an_old_save_has_an_empty_board() -> void:
@@ -114,7 +114,7 @@ func test_unseen_counts_letters_above_the_seen_mark() -> void:
 	assert_true(MissiveLog.mark_seen(s))
 	assert_eq(s.missives_seen_id, b)
 	assert_eq(MissiveLog.unseen(s), 0)
-	assert_false(bool(MissiveLog.find(s, a)["read"]), "seen is not read: the gold edge stays")
+	assert_false(bool(MissiveLog.find(s, a).opened), "seen is not read: the gold edge stays")
 	assert_false(MissiveLog.mark_seen(s), "nothing new to see")
 	MissiveLog.add(repo, s, _m("truth", 5))
 	assert_eq(MissiveLog.unseen(s), 1)
@@ -154,10 +154,10 @@ func test_receipts_never_push_the_monthly_report_off_the_truth_column() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	s.missives = []
 	var subj := MapTarget.province("x").placed(Vector2.ZERO)
-	var monthly := MissiveLog.add(repo, s, MissiveLog.make("monthly", "truth", 1, subj, "Steward", []))
+	var monthly := MissiveLog.add(repo, s, Missive.new("monthly", "truth", 1, subj, "Steward", []))
 	for i in 6:
-		MissiveLog.add(repo, s, MissiveLog.make("receipt", "truth", 1, subj, "r%d" % i, []))
-	assert_false(MissiveLog.find(s, monthly).is_empty(), "the monthly report stays")
-	var kinds: Array = MissiveLog.column(s, "truth").map(func(m: Dictionary) -> String: return String(m["kind"]))
+		MissiveLog.add(repo, s, Missive.new("receipt", "truth", 1, subj, "r%d" % i, []))
+	assert_not_null(MissiveLog.find(s, monthly), "the monthly report stays")
+	var kinds: Array = MissiveLog.column(s, "truth").map(func(m: Missive) -> String: return m.kind)
 	assert_eq(kinds.count("receipt"), 3, "missive_keep_receipt caps the receipts")
 	assert_true(repo.balance.has("missive_keep_receipt"))

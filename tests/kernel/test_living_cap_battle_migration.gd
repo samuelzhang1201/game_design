@@ -25,11 +25,11 @@ func test_a_split_unit_keeps_the_cell_its_children_wait() -> void:
 	state.battles = [_old_battle(original, {"pending_round": {}, "rounds": 3,
 		"unit_formations": {original: {"current": "line"}}, "reports": [{"unit": original, "loss": 9}]})]
 	state.battle_aliases = {"6": 7}
-	state.unit_tasks = {original: {"current_id": "charge", "received": {"charge": {"status": "received", "request": {"task": "charge"}}}}}
+	StateRecord.load_table({original: {"current_id": "charge", "orders": {"charge": {"status": "received", "request": {"task": "charge"}}}}}, state.unit_tasks)
 	Regiment.edit_of(state, original).tie.charge = Regiment.Charge.new()
 	Regiment.edit_of(state, original).extra["group_next_slot"] = 90
 	state.king_state.follow_code = original
-	var tasks := state.unit_tasks.duplicate(true)
+	var tasks := StateRecord.save_table(state.unit_tasks)
 	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
 	assert_eq(children.size(), 2)
@@ -40,7 +40,7 @@ func test_a_split_unit_keeps_the_cell_its_children_wait() -> void:
 	assert_eq(battle.rounds, 3)
 	assert_eq(battle.extra["reports"], [{"unit": original, "loss": 9}])
 	assert_eq(state.battle_aliases, {"6": 7})
-	assert_eq(state.unit_tasks, tasks)
+	assert_eq(StateRecord.save_table(state.unit_tasks), tasks)
 	assert_eq(state.king_state.follow_code, original)
 	for code: String in children:
 		assert_false(state.regiments[code].tie.charge != null)
@@ -118,13 +118,13 @@ func test_new_child_without_a_task_holds_under_an_attacking_side() -> void:
 	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
 	if children.size() != 2: return
-	assert_true(BattleTaskSystem.current(state, children[1]).is_empty())
+	assert_null(BattleTaskSystem.current(state, children[1]))
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], children[1]).kind, "hold", "New detachment receives no inherited side attack")
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], original).kind, "attack")
 	var events := StateRecord.save_table(state.military_events)
 	var child: String = children[1]
-	state.unit_tasks[child] = {"current_id": "received-advance", "orders": {"received-advance": {
-		"status": "received", "request": {"id": "received-advance", "battle_id": 7, "task": "advance", "target_unit": "", "source": "player"}}}}
+	StateRecord.load_table({child: {"current_id": "received-advance", "orders": {"received-advance": {
+		"status": "received", "request": {"id": "received-advance", "battle_id": 7, "task": "advance"}}}}}, state.unit_tasks)
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], child).kind, "attack", "A genuine received task overrides migration hold")
 	state.battles[0].att.order.kind = "retreat"
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], child).kind, "retreat", "Rout and actual withdrawal still take precedence")
@@ -173,7 +173,7 @@ func test_migration_hold_follows_saved_battle_alias_without_a_task() -> void:
 	# A merged survivor retains unit state and aliases, not arbitrary source battle fields.
 	state.battles.assign([Battle.from_dict({"id": 1, "att": state.battles[0].att.units, "def": [], "actions": {"att": {"kind": "attack"}}})])
 	state.battle_aliases["7"] = 1
-	assert_true(BattleTaskSystem.current(state, children[1]).is_empty())
+	assert_null(BattleTaskSystem.current(state, children[1]))
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], children[1]).kind, "hold")
 
 func test_no_task_child_uses_defensive_strength_under_attacking_side() -> void:
@@ -190,4 +190,4 @@ func test_no_task_child_uses_defensive_strength_under_attacking_side() -> void:
 	var defence := BattleRounds.unit_strength(repo, state, child, Callable(), false)
 	assert_eq(strength, defence, "A held child's strength cannot inherit its side's attack flag")
 	assert_eq(BattleRounds.side_power(repo, state, [child], Callable(), true), defence.power)
-	assert_true(BattleTaskSystem.current(state, child).is_empty(), "No synthetic task is needed for defence")
+	assert_null(BattleTaskSystem.current(state, child), "No synthetic task is needed for defence")

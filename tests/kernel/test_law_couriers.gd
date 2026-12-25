@@ -118,7 +118,7 @@ func test_a_camp_law_sends_one_per_camp_and_one_per_field_unit() -> void:
 	assert_false(towns.is_empty(), "the realm has camps")
 	var recips := LawSystem.recipients(repo, s, "plunder")
 	assert_eq(recips.size(), towns.size() + field.size())
-	var keys: Array = recips.map(func(r: LawSystem.Untold) -> String: return r.scope_key)
+	var keys: Array = recips.map(func(r: Dictionary) -> String: return r["scope_key"])
 	var sorted_keys := keys.duplicate()
 	sorted_keys.sort()
 	assert_eq(keys, sorted_keys, "recipients come sorted by scope key")
@@ -268,7 +268,7 @@ func test_the_card_says_decree_not_stand_and_no_receipt_is_filed() -> void:
 	s.missives = []
 	assert_eq(String(CourierSystem.deliver(repo, s, c)["type"]), "delivered")
 	assert_eq(String(CourierSystem.deliver(repo, s, c)["type"]), "stale")
-	assert_true(s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "receipt").is_empty(),
+	assert_true(s.missives.filter(func(m: Missive) -> bool: return m.kind == "receipt").is_empty(),
 		"no receipt for a decree's courier")
 	var u_sent := LawSystem.decree(repo, s, "plunder", "allow")
 	var unit: Array = u_sent.filter(func(x: Courier) -> bool: return not x.target.begins_with("town:"))

@@ -251,10 +251,17 @@ func _context_fixture(reason: String, martial := 10, boldness := 50, supplies :=
 		Regiment.edit_of(f.state, f.code).tie.disengaging = 1
 	else:
 		# A received, authorized pursuit's known-target phase; no hidden target lookup.
-		f.state.unit_tasks[f.code] = {"current_id": "gait:pursue", "orders": {
-			"gait:pursue": {"status": "received", "request": {"task": "pursue", "target_unit": "unseen"},
-				"track": {"phase": "follow"}}}}
+		f.state.unit_tasks[f.code] = _pursuit()
 	return f
+
+## The tasks of a unit that follows a foe it has seen.
+func _pursuit() -> UnitTasks:
+	var tasks := UnitTasks.new()
+	var task := tasks.give(UnitTask.Request.of_row({"id": "gait:pursue", "task": "pursue", "target_unit": "unseen"}), "", 0)
+	task.status = UnitTask.RECEIVED
+	task.track = UnitTask.Track.new()
+	tasks.current_id = "gait:pursue"
+	return tasks
 
 func test_pursuit_and_withdrawal_use_the_live_commander_score() -> void:
 	for reason: String in ["pursuit", "withdrawal"]:
@@ -317,7 +324,7 @@ func test_context_eligibility_and_known_phase_exclude_hidden_truth() -> void:
 	f.state.foes["unseen"] = Regiment.from_dict({"x_m": -999999, "y_m": -999999, "supplies": 0})
 	UnitGait.refresh(f.repo, f.state, f.code, entry)
 	assert_eq(String(entry.gait.reason), "pursuit")
-	f.state.unit_tasks[f.code]["orders"]["gait:pursue"]["track"]["phase"] = "search"
+	f.state.unit_tasks[f.code].current().track.phase = UnitTask.Track.SEARCH
 	UnitGait.refresh(f.repo, f.state, f.code, entry)
 	assert_false(entry.holds("gait"), "a hidden target does not create a new run reason")
 
@@ -442,9 +449,7 @@ func test_key_point_yields_to_new_higher_priority_contexts() -> void:
 		match reason:
 			"withdrawal": entry.tie.disengaging = 1
 			"pursuit":
-				f.state.unit_tasks[f.code] = {"current_id": "gait:pursue", "orders": {
-					"gait:pursue": {"status": "received", "request": {"task": "pursue", "target_unit": "unseen"},
-						"track": {"phase": "follow"}}}}
+				f.state.unit_tasks[f.code] = _pursuit()
 			"join_battle":
 				f.state.battles.append(Battle.from_dict({"id": 7, "att": [f.other], "def": [],
 					"place_x_m": entry.dest_x_m, "place_y_m": entry.dest_y_m}))

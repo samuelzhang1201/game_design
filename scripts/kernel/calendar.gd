@@ -34,11 +34,14 @@ static func season_of_day(abs_day: int) -> String:
 static func day_of_season(tick: int, day_in_tick: int = DAYS_PER_TICK) -> int:
 	return ((absolute_day(tick, day_in_tick) - 1) % DAYS_PER_SEASON) + 1
 
+## The tick an absolute day lies in.
+static func tick_of_day(abs_day: int) -> int:
+	@warning_ignore("integer_division")  # whole months
+	return (maxi(abs_day, 1) - 1) / DAYS_PER_TICK + 1
+
 ## The date of an absolute day, a message ("Spring 5, Year 1").
 static func date_of_day(abs_day: int) -> Dictionary:
-	var d := maxi(abs_day, 1) - 1
-	@warning_ignore("integer_division")  # whole months
-	return date(d / DAYS_PER_TICK + 1, d % DAYS_PER_TICK + 1)
+	return date(tick_of_day(abs_day), (maxi(abs_day, 1) - 1) % DAYS_PER_TICK + 1)
 
 ## The date of a tick's day, a message: the season's code, its day and the year.
 static func date(tick: int, day_in_tick: int = DAYS_PER_TICK) -> Dictionary:

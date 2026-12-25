@@ -239,15 +239,13 @@ static func couriers(repo: DataRepository, state: GameState, id: String, spy: bo
 
 static func describes(state: GameState, id: String, link_id: String) -> Array[LedgerLink.Reading]:
 	var kind: int = LedgerResolvers.REPORT_KINDS.get(link_id, -1)
-	var about: Array = []
-	for i in range(state.missives.size() - 1, -1, -1):  # newest first
-		var m: Dictionary = state.missives[i]
-		if MissiveLog.subject_of(m).kind == kind:
-			about.append(m)
 	var out: Array[LedgerLink.Reading] = []
-	for m: Dictionary in about:
-		var rid := "report:%d" % int(m["id"])
-		var node := MissiveLog.subject_of(m).ledger_node()
+	for i in range(state.missives.size() - 1, -1, -1):  # newest first
+		var m := state.missives[i]
+		if m.subject.kind != kind:
+			continue
+		var rid := "report:%d" % m.id
+		var node := m.subject.ledger_node()
 		if id == rid or id == node:
 			out.append(LedgerLink.Reading.tie(rid, node))
 	return out

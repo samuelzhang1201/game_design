@@ -187,17 +187,17 @@ static func __battles(repo: DataRepository, state: GameState, out: Array[String]
 
 static func __orders(_repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	for id: String in state.battle_orders:
-		var record: Dictionary = state.battle_orders[id]
-		__want(out, int(record.get("reserved_gold", 0)) >= 0 and (record["status"] == "pending" or int(record.get("reserved_gold", 0)) == 0),
-			"warrant %s is %s and keeps %s gold" % [id, record["status"], record.get("reserved_gold")])
-		if record["status"] == "pending":
-			__want(out, BattleSystem.battle_by_id(state, int(record["request"]["battle_id"])) != null, "warrant %s waits for a battle that is over" % id)
+		var order: BattleOrder = state.battle_orders[id]
+		__want(out, order.reserved_gold >= 0 and (order.status == BattleOrder.PENDING or order.reserved_gold == 0),
+			"warrant %s is %s and keeps %d gold" % [id, order.status, order.reserved_gold])
+		if order.status == BattleOrder.PENDING:
+			__want(out, BattleSystem.battle_by_id(state, order.request.battle_id) != null, "warrant %s waits for a battle that is over" % id)
 	for unit: String in state.unit_tasks:
-		var ledger: Dictionary = state.unit_tasks[unit]
-		__want(out, ledger["current_id"] == "" or ledger["orders"].has(ledger["current_id"]), "%s has the unknown task %s" % [unit, ledger["current_id"]])
+		var tasks: UnitTasks = state.unit_tasks[unit]
+		__want(out, tasks.current_id == "" or tasks.current() != null, "%s has the unknown task %s" % [unit, tasks.current_id])
 		__want(out, state.army_roster.has(unit) or __is_militia(unit), "a task of %s, which is no unit" % unit)   # the receipts outlive a militia
 	for id: String in state.army_tasks:
-		for unit: String in state.army_tasks[id]["unit_codes"]:
+		for unit: String in (state.army_tasks[id] as ArmyTask).units:
 			__want(out, state.army_roster.has(unit), "task %s is of %s, which is no unit" % [id, unit])
 
 

@@ -212,11 +212,11 @@ func test_the_letter_offers_what_can_be_done_now() -> void:
 	FactionSystem.leave(data, s, PARTY, CORINA, "not yet")
 	var letter := MissiveWriter.faction_stage(data, s, PARTY)
 	FactionSystem.join(s, PARTY, CORINA, 50, "she signed")
-	var orders := MissiveLog.actions_of(data, s, letter)
+	var orders := MissiveLog.orders_of(data, s, letter)
 	assert_eq(orders.size(), 4)
 	assert_true(orders.all(func(o: OrderOffer) -> bool: return o.allowed()))
 	FactionSystem.end(data, s, PARTY, "over")
-	assert_eq(MissiveLog.actions_of(data, s, letter), [])
+	assert_eq(MissiveLog.orders_of(data, s, letter), [])
 
 
 ## By orders alone, month by month: the king gives half, then all, and buys both.

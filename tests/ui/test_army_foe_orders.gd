@@ -105,8 +105,8 @@ func test_pursue_and_retreat_are_offered_only_in_a_battle_and_are_sent() -> void
 		assert_string_contains(_menu.get_item_text(_row(ArmyOrderMenu.FOE_BASE + i)), "gold")
 		_menu.id_pressed.emit(ArmyOrderMenu.FOE_BASE + i)
 		await wait_process_frames(2)
-	var orders: Dictionary = session.kernel.state.unit_tasks[code]["orders"]
-	assert_eq(orders.values().map(func(r: Dictionary) -> String: return r["request"]["task"]), ["pursue", "retreat"])
+	var orders := session.kernel.state.unit_tasks[code].orders
+	assert_eq(orders.values().map(func(task: UnitTask) -> String: return task.request.task), ["pursue", "retreat"])
 
 
 func test_an_empty_chest_greys_them_with_the_reason() -> void:
@@ -140,9 +140,9 @@ func test_the_news_and_a_letter_say_why_an_attack_ended() -> void:
 		Units.row(data, _foe, session.kernel.state)["label"]]
 	var news := DayNews.lines(data, session.kernel.state, out).map(func(m: Dictionary) -> String: return Words.text(data, session.kernel.state, m))
 	assert_true(news.any(func(line: String) -> bool: return line.contains(why)), str(news))
-	var letters := session.kernel.state.missives.filter(func(m: Dictionary) -> bool: return Msg.key_of(m["title"]) == "letter.title.attack_ended")
+	var letters := session.kernel.state.missives.filter(func(m: Missive) -> bool: return Msg.key_of(m.title) == "letter.title.attack_ended")
 	assert_eq(letters.size(), 1)
-	assert_string_contains(Words.text(data, session.kernel.state, letters[0]["facts"][0]["text"]), why)
+	assert_string_contains(Words.text(data, session.kernel.state, letters[0].facts[0].told()), why)
 
 
 ## A town's militia leaves the roster when it is gone: what is written of it never shows its code.

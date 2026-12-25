@@ -22,7 +22,7 @@ func _fixture() -> Dictionary:
 func _issue(f: Dictionary, id: String, task: String, unit := "") -> void:
 	var result := BattleTaskSystem.issue_task(f.repo, f.state, {"id": id,
 		"unit": f.a if unit == "" else unit, "battle_id": Drawn.ID, "task": task})
-	assert_eq(result.get("status"), "pending", str(result))
+	assert_true(result.is_ok(), str(result.error))
 
 ## Takes `other` off the field: `b`, with nobody opposite it, joins `a`'s fight with `enemy`.
 func _one_foe(f: Dictionary) -> void:
@@ -30,7 +30,7 @@ func _one_foe(f: Dictionary) -> void:
 	BattleLines.release(f.battle, f.other)
 
 func _receive(f: Dictionary, id: String) -> void:
-	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, id).get("status"), "received")
+	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, id).status, "received")
 
 func _action_factor(f: Dictionary, code: String) -> Dictionary:
 	var strength := BattleRounds.unit_strength(f.repo, f.state, code, Callable(), false)
@@ -179,15 +179,15 @@ func test_missing_or_captured_target_suspends_attack_without_mutating_task() -> 
 	var f := _fixture()
 	var sent := BattleTaskSystem.issue_task(f.repo, f.state, {"id": "target", "unit": f.a,
 		"battle_id": Drawn.ID, "task": "flank", "target_unit": f.enemy})
-	assert_eq(sent.status, "pending")
+	assert_true(sent.is_ok(), str(sent.error))
 	_receive(f, "target")
-	var before: Dictionary = f.state.unit_tasks.duplicate(true)
+	var before: Dictionary = StateRecord.save_table(f.state.unit_tasks)
 	Regiment.edit_of(f.state, f.enemy).tie.captured = true
 	assert_eq(_action_factor(f, f.a).source, "order:hold")
 	Regiment.edit_of(f.state, f.enemy).tie.captured = false
 	f.battle.def.units.clear()
 	assert_eq(_action_factor(f, f.a).source, "order:hold")
-	assert_eq(f.state.unit_tasks, before)
+	assert_eq(StateRecord.save_table(f.state.unit_tasks), before)
 
 func test_actual_retreat_cannot_resume_attack_from_a_task() -> void:
 	var f := _fixture()
@@ -310,7 +310,7 @@ func test_designated_pursuit_does_not_chase_another_withdrawing_enemy() -> void:
 	var f := _fixture()
 	var sent := BattleTaskSystem.issue_task(f.repo, f.state, {"id": "target-pursue", "unit": f.a,
 		"battle_id": Drawn.ID, "task": "pursue", "target_unit": f.enemy})
-	assert_eq(sent.status, "pending")
+	assert_true(sent.is_ok(), str(sent.error))
 	_receive(f, "target-pursue")
 	Regiment.edit_of(f.state, f.other).tie.battle_retreat = true
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
@@ -346,7 +346,7 @@ func test_targeted_pursuit_freezes_its_loss_rate_and_costs_after_failed_commit()
 	Regiment.edit_of(f.state, f.a).stance = "hold" # Isolate frozen costs from autonomous low-odds retreat.
 	var sent := BattleTaskSystem.issue_task(f.repo, f.state, {"id": "pursue-one", "unit": f.a,
 		"battle_id": Drawn.ID, "task": "pursue", "target_unit": f.enemy})
-	assert_eq(sent.status, "pending")
+	assert_true(sent.is_ok(), str(sent.error))
 	_receive(f, "pursue-one")
 	f.battle.def.order.kind = "retreat"
 	for tier: Dictionary in f.repo.battle_outcomes:

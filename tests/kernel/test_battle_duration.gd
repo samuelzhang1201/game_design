@@ -329,8 +329,8 @@ func test_empty_attack_stores_hold_without_free_bonus_or_draw() -> void:
 	BattleSystem.settle_day(repo, state)
 	for code: String in b.att.units:
 		var action := BattleRounds.unit_action(repo, state, b, code)
-		assert_eq(action["kind"], "hold")
-		assert_eq(action["reason"], Msg.make("battle.reason.task_holds"))
+		assert_eq(action.kind, "hold")
+		assert_eq(action.reason, Msg.make("battle.reason.task_holds"))
 	assert_eq(b.rounds, 0)
 	assert_eq(state.rng.to_dict(), before)
 

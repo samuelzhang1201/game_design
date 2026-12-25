@@ -59,7 +59,7 @@ func _ready() -> void:
 	%Close.pressed.connect(func() -> void: visible = false)
 	%ShowOnMap.pressed.connect(_show_on_map)
 	%OpenResult.pressed.connect(func() -> void:
-		result_requested.emit(int(MissiveLog.find(session.kernel.state, _selected)["battle_id"])))
+		result_requested.emit(MissiveLog.find(session.kernel.state, _selected).battle.battle_id))
 	# The desk's painting follows its OWN width at
 	# ui_missive_desk_painting_aspect, recomputed live as the column changes.
 	%DeskPainting.resized.connect(_fit_desk_painting)
@@ -69,7 +69,10 @@ func _ready() -> void:
 			refresh())
 	# the bond's page tells the realm as it stands (MissiveLog.facts_of)
 	session.on(&"revision", func() -> void:
-		if visible and session.kernel.state != null and MissiveLog.find(session.kernel.state, _selected).has("bond"):
+		if not visible or session.kernel.state == null:
+			return
+		var m := MissiveLog.find(session.kernel.state, _selected)
+		if m != null and m.bond != null:
 			_fill_desk())
 
 
@@ -126,23 +129,24 @@ func set_top_inset(top_bar_bottom: float) -> void:
 
 
 func refresh() -> void:
-	if MissiveLog.find(session.kernel.state, _selected).is_empty():
+	if MissiveLog.find(session.kernel.state, _selected) == null:
 		_selected = -1
 	for col: String in _columns:
 		var box: VBoxContainer = _columns[col]
 		for c in box.get_children():
 			box.remove_child(c)  # gone now, not at the frame's end
 			c.queue_free()
-		for m: Dictionary in __board_order(MissiveLog.column(session.kernel.state, col)):
+		for m in __board_order(MissiveLog.column(session.kernel.state, col)):
 			box.add_child(_note(m))
 	_fill_desk()
 
 
 ## A column's notes as they hang: the page of a bond that stands first, so that newer
 ## letters never sink it; the rest as they came, newest first.
-func __board_order(letters: Array) -> Array:
-	var standing := func(m: Dictionary) -> bool: return m.has("bond")
-	return letters.filter(standing) + letters.filter(func(m: Dictionary) -> bool: return not standing.call(m))
+func __board_order(letters: Array[Missive]) -> Array[Missive]:
+	var hung := letters.filter(func(m: Missive) -> bool: return m.bond != null)
+	hung.append_array(letters.filter(func(m: Missive) -> bool: return m.bond == null))
+	return hung
 
 
 ## A language change words this again: Godot tells every node in the tree
@@ -189,17 +193,17 @@ func desk_painting() -> TextureRect:
 	return %DeskPainting
 
 
-func _note(m: Dictionary) -> Button:
+func _note(m: Missive) -> Button:
 	var b := Button.new()
-	b.name = "Note%d" % int(m["id"])
+	b.name = "Note%d" % m.id
 	# the date is one unbreakable unit: a narrow column breaks it "Year / 1"
-	b.text = "%s\n%s" % [Words.text(session.kernel.data, session.kernel.state, m["title"]), Words.text(session.kernel.data, session.kernel.state, Calendar.date_of_day(int(m["day"]))).replace(" ", "\u00a0")]
+	b.text = "%s\n%s" % [Words.text(session.kernel.data, session.kernel.state, m.title), Words.text(session.kernel.data, session.kernel.state, Calendar.date_of_day(m.day)).replace(" ", "\u00a0")]
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.custom_minimum_size.x = NOTE_WIDTH
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.focus_mode = Control.FOCUS_NONE
-	var id := int(m["id"])
+	var id := m.id
 	# Every note is an AGED SLIP with its own ruled border:
 	# the one on the desk wears the gold-ruled
 	# slip, hover and press a shade darker, all in the letter's dark ink.
@@ -243,9 +247,9 @@ func _fill_desk() -> void:
 			c.queue_free()
 	%LetterHint.visible = false
 	var m := MissiveLog.find(session.kernel.state, _selected)
-	%ShowOnMap.visible = not m.is_empty()
-	%OpenResult.visible = not (m.get("details", {}) as Dictionary).is_empty()
-	if m.is_empty():
+	%ShowOnMap.visible = m != null
+	%OpenResult.visible = m != null and m.battle != null and not m.battle.details.is_empty()
+	if m == null:
 		%LetterTitle.text = Words.say(session.kernel.data, session.kernel.state, "ui.missive.choose")
 		%LetterMeta.text = ""
 		%DeskPainting.visible = false
@@ -253,35 +257,35 @@ func _fill_desk() -> void:
 	# A letter about the LEDGER's books (an audit) has no place on the map:
 	# its button opens the LEDGER instead; one about a faction, the faction's page.
 	var opens := "ui.missive.show_on_map"
-	match MissiveLog.subject_of(m).kind:
+	match m.subject.kind:
 		MapTarget.Kind.LEDGER:
 			opens = "ui.missive.open_ledger"
 		MapTarget.Kind.FACTION:
 			opens = "ui.missive.open_faction"
 	%ShowOnMap.text = Words.say(session.kernel.data, session.kernel.state, opens)
-	%LetterTitle.text = Words.text(session.kernel.data, session.kernel.state, m["title"])
-	%LetterMeta.text = "%s · %s" % [Words.text(session.kernel.data, session.kernel.state, Calendar.date_of_day(int(m["day"]))), Words.say(session.kernel.data, session.kernel.state, "ui.missive.column." + String(m["column"]))]
+	%LetterTitle.text = Words.text(session.kernel.data, session.kernel.state, m.title)
+	%LetterMeta.text = "%s · %s" % [Words.text(session.kernel.data, session.kernel.state, Calendar.date_of_day(m.day)), Words.say(session.kernel.data, session.kernel.state, "ui.missive.column." + m.column)]
 	var tex: Texture2D = GameArt.table(GameArt.COURIER_PAINTINGS).of("delivered") as Texture2D \
-		if String(m.get("kind", "")) == "receipt" else null
+		if m.kind == "receipt" else null
 	%DeskPainting.texture = tex
 	%DeskPainting.visible = tex != null
 	# the facts in the letter's dark ink (the MissiveFact kind)
-	for f: Dictionary in MissiveLog.facts_of(session.kernel.data, session.kernel.state, m):
+	for f in MissiveLog.facts_of(session.kernel.data, session.kernel.state, m):
 		var l := Label.new()
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.text = "%s: %s" % [Words.text(session.kernel.data, session.kernel.state, f["label"]), Words.text(session.kernel.data, session.kernel.state, Intel.text_of(f))]
+		l.text = "%s: %s" % [Words.text(session.kernel.data, session.kernel.state, f.label), Words.text(session.kernel.data, session.kernel.state, f.told())]
 		l.theme_type_variation = &"MissiveFact"
 		%LetterFacts.add_child(l)
 	_fill_orders(m)
 
 
-## The letter's orders (MissiveLog.actions_of), a button each below its facts on the same scroll, as a card's
+## The letter's orders (MissiveLog.orders_of), a button each below its facts on the same scroll, as a card's
 ## orders are drawn (MapDetailPanel._fill_orders): grey with the refusal as its
 ## tooltip when the kernel would refuse it now.
-func _fill_orders(m: Dictionary) -> void:
+func _fill_orders(m: Missive) -> void:
 	var data := session.kernel.data
 	var state := session.kernel.state
-	var offers := MissiveLog.actions_of(data, state, m)
+	var offers := MissiveLog.orders_of(data, state, m)
 	for i in offers.size():
 		var offer := offers[i]
 		var b := Button.new()
@@ -311,7 +315,7 @@ func _give_order(request: ActionRequest) -> void:
 
 func _show_on_map() -> void:
 	var m := MissiveLog.find(session.kernel.state, _selected)
-	if m.is_empty():
+	if m == null:
 		return
 	visible = false
-	show_requested.emit(MissiveLog.subject_of(m))
+	show_requested.emit(m.subject)

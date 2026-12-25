@@ -57,7 +57,7 @@ func _fixture(path: Array, extra: Dictionary) -> Dictionary:
 	if bounds.get("region", "") == "inside":
 		bounds["region"] = inside
 	order.merge(bounds)
-	assert_eq(BattleTaskSystem.issue_task(repo, state, order).status, "pending")
+	assert_true(BattleTaskSystem.issue_task(repo, state, order).is_ok())
 	assert_eq(BattleTaskSystem.deliver_task(repo, state, "route").status, "received")
 	state.battles.clear()
 	return {"repo": repo, "state": state, "code": code, "inside": inside, "outside": outside, "enemy": enemy}
@@ -77,8 +77,8 @@ func _assert_stop(f: Dictionary, at: Vector2i, metres: int) -> void:
 	assert_eq(e.order, ArmySystem.ORDER_GARRISON)
 	var task := BattleTaskSystem.current(f.state, f.code)
 	assert_eq(task.status, "bounded")
-	assert_eq(int(task.pursuit.route_m), metres)
-	assert_eq(String(f.state.unit_tasks[f.code].current_id), "route")
+	assert_eq(task.pursuit.route_m, metres)
+	assert_eq(f.state.unit_tasks[f.code].current_id, "route")
 
 func test_distance_clips_before_substep_overshoot() -> void:
 	var f := _fixture([Vector2i(900,100)], {"max_route_m": 250})
@@ -112,7 +112,7 @@ func test_later_route_leg_cannot_exit_before_inside_destination() -> void:
 func test_midpoint_json_retry_and_same_meaning_reissue_keep_distance() -> void:
 	var f := _fixture([Vector2i(900,100)], {"max_route_m": 350})
 	_step(f, 800, 0, 4)
-	assert_eq(int(BattleTaskSystem.current(f.state, f.code).pursuit.route_m), 200)
+	assert_eq(BattleTaskSystem.current(f.state, f.code).pursuit.route_m, 200)
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	var replay := f.duplicate()
 	replay.state = back
@@ -131,9 +131,9 @@ func test_same_meaning_reissue_keeps_partial_and_completed_budget() -> void:
 	var battle := Battle.from_dict({"id": 9460, "att": [f.code], "def": [f.enemy], "rounds": 0, "town": ""})
 	for id: String in ["partial", "completed"]:
 		f.state.battles.assign([battle])
-		var order: Dictionary = BattleTaskSystem.current(f.state, f.code).request.duplicate()
+		var order: Dictionary = BattleTaskSystem.current(f.state, f.code).request.to_dict()
 		order.id = id
-		assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, order).status, "pending")
+		assert_true(BattleTaskSystem.issue_task(f.repo, f.state, order).is_ok())
 		var received := BattleTaskSystem.deliver_task(f.repo, f.state, id)
 		assert_eq(int(received.pursuit.route_m), 200 if id == "partial" else 350)
 		assert_eq(received.status, "received" if id == "partial" else "bounded")
@@ -173,7 +173,7 @@ func test_packing_does_not_walk_or_spend_pursuit_distance() -> void:
 		"pack_start_day": f.state.absolute_day(), "move_not_before_day": f.state.absolute_day() + 2})
 	_step(f, 800)
 	assert_eq(int(f.state.regiments[f.code].x_m), 100)
-	assert_eq(int(BattleTaskSystem.current(f.state, f.code).pursuit.route_m), 0)
+	assert_eq(BattleTaskSystem.current(f.state, f.code).pursuit.route_m, 0)
 	assert_eq(BattleTaskSystem.current(f.state, f.code).status, "received")
 
 func test_actual_withdrawal_can_cross_pursuit_limit() -> void:
@@ -182,7 +182,7 @@ func test_actual_withdrawal_can_cross_pursuit_limit() -> void:
 	Regiment.edit_of(f.state, f.code).tie.battle_retreat = true
 	_step(f, 800)
 	assert_eq(int(f.state.regiments[f.code].x_m), 900)
-	assert_eq(int(BattleTaskSystem.current(f.state, f.code).pursuit.route_m), 0)
+	assert_eq(BattleTaskSystem.current(f.state, f.code).pursuit.route_m, 0)
 
 func test_diagonal_rounding_never_exceeds_distance() -> void:
 	var f := _fixture([Vector2i(900,900)], {"max_route_m": 250})
@@ -239,7 +239,7 @@ func test_earlier_real_contact_keeps_membership_and_credits_the_approach() -> vo
 	# D=20+20, halt is D+1 west of x600: 559, walk459.
 	assert_eq(int(f.state.regiments[f.code].x_m), 559)
 	assert_eq(String(f.state.regiments[f.code].march.halted_by), f.enemy)
-	assert_eq(int(BattleTaskSystem.current(f.state, f.code).pursuit.route_m), 459)
+	assert_eq(BattleTaskSystem.current(f.state, f.code).pursuit.route_m, 459)
 	assert_eq(BattleTaskSystem.current(f.state, f.code).status, "received")
 
 func test_clearance_detour_is_charged_before_distance_stop() -> void:
@@ -250,7 +250,7 @@ func test_clearance_detour_is_charged_before_distance_stop() -> void:
 	_isolate_clearance(f, String(codes[0]), Vector2i(600,100))
 	_step(f, 1000)
 	var e: Regiment = f.state.regiments[f.code]
-	var progress := int(BattleTaskSystem.current(f.state, f.code).pursuit.route_m)
+	var progress := BattleTaskSystem.current(f.state, f.code).pursuit.route_m
 	assert_eq(BattleTaskSystem.current(f.state, f.code).status, "bounded")
 	assert_lte(progress, 600)
 	assert_gte(progress, 599)
@@ -316,7 +316,7 @@ func test_short_diagonal_destination_arrives_without_spending_a_bound() -> void:
 	assert_eq(e.order, ArmySystem.ORDER_GARRISON)
 	var task := BattleTaskSystem.current(f.state, f.code)
 	assert_eq(task.status, "received")
-	assert_eq(int(task.pursuit.route_m), 2)
+	assert_eq(task.pursuit.route_m, 2)
 
 func _camp(saved: Dictionary) -> Regiment.Camp:
 	var camp := Regiment.Camp.new()

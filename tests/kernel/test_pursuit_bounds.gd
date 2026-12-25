@@ -26,8 +26,8 @@ func _order(f: Dictionary, id: String, extra := {}, task := "pursue") -> Diction
 	o.merge(extra)
 	return o
 
-func _receive(f: Dictionary, id: String, extra := {}) -> Dictionary:
-	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, _order(f, id, extra)).get("status"), "pending")
+func _receive(f: Dictionary, id: String, extra := {}) -> UnitTask:
+	assert_true(BattleTaskSystem.issue_task(f.repo, f.state, _order(f, id, extra)).is_ok())
 	return BattleTaskSystem.deliver_task(f.repo, f.state, id)
 
 func test_format_refusals_and_canonical_region() -> void:
@@ -39,14 +39,14 @@ func test_format_refusals_and_canonical_region() -> void:
 	provs.sort()
 	var a := String(provs[0])
 	var b := String(provs[1])
-	var r := BattleTaskSystem.issue_task(f.repo, f.state, _order(f, "ok", {"region": b + "|" + a + "|" + a}))
+	var r := BattleTaskSystem.issue_task(f.repo, f.state, _order(f, "ok", {"region": b + "|" + a + "|" + a})).task
 	assert_eq(r.request.region, a + "|" + b)
 	assert_eq(r.request.max_route_m, 0)
 
 func test_route_bound_ends_the_task_and_halts_the_march() -> void:
 	var f := _fixture()
 	var rec := _receive(f, "p", {"max_route_m": 1000})
-	assert_eq(rec.pursuit, {"start_x_m": 5000, "start_y_m": 7000, "route_m": 0})
+	assert_eq(rec.pursuit.to_dict(), {"start_x_m": 5000, "start_y_m": 7000, "route_m": 0})
 	var e := Regiment.edit_of(f.state, f.a)
 	e.order = ArmySystem.ORDER_MARCH
 	e.dest_x_m = 9000
@@ -149,14 +149,16 @@ func test_march_day_saved_stops_the_walk_at_the_bound() -> void:
 func test_an_old_saved_request_without_bounds_still_retries_by_id() -> void:
 	var f := _fixture()
 	var rec := BattleTaskSystem.issue_task(f.repo, f.state, _order(f, "old", {}, "defend"))
-	assert_eq(rec.status, "pending")
+	assert_true(rec.is_ok())
 	# an older save's request has no bound fields
-	for ledger: Dictionary in f.state.unit_tasks.values():
-		var request: Dictionary = ledger["orders"]["old"]["request"]
+	var saved := f.state.to_dict() as Dictionary
+	for tasks: Dictionary in saved["unit_tasks"].values():
+		var request: Dictionary = tasks["orders"]["old"]["request"]
 		request.erase("max_route_m")
 		request.erase("region")
+	f.state = GameState.from_dict(saved)
 	var again := BattleTaskSystem.issue_task(f.repo, f.state, _order(f, "old", {}, "defend"))
-	assert_eq(again.get("status"), "pending", "the exact retry returns the saved record")
+	assert_eq(again.task.status, UnitTask.PENDING, "the exact retry returns the saved record")
 
 ## The crown's unit `a` face to face with `enemy`, whose side leaves, under an order to pursue inside
 ## one province. The province's edge runs across the field `inside_m` before the unit, toward the foe;
@@ -227,12 +229,12 @@ func test_a_pursuit_in_battle_stops_at_the_edge_of_its_region() -> void:
 func test_region_does_not_block_self_defence_or_change_the_receipt() -> void:
 	var f := _region_fixture(-10)
 	f.battle.def.order.kind = "attack"
-	var receipt := BattleTaskSystem.current(f.state, f.a)
+	var receipt := BattleTaskSystem.current(f.state, f.a).to_dict()
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 	var pair := Drawn.pair_of(f, f.a)
 	assert_eq([pair.kind, pair.def], ["line", f.enemy])
 	assert_gt(int(BattleEngagement.powers(f.repo, f.state, f.battle, pair)[f.a]), 0)
-	assert_eq(BattleTaskSystem.current(f.state, f.a), receipt)
+	assert_eq(BattleTaskSystem.current(f.state, f.a).to_dict(), receipt)
 
 func test_region_contact_json_replay_preserves_positions_and_receipts() -> void:
 	var f := _region_fixture(10)
@@ -241,7 +243,7 @@ func test_region_contact_json_replay_preserves_positions_and_receipts() -> void:
 	var pairs := Drawn.pairs(f)
 	assert_eq(pairs.size(), 1)
 	assert_eq(StateRecord.save_list(BattleEngagement.pairs(f.repo, back, back.battles[0])), StateRecord.save_list(pairs))
-	assert_eq(BattleTaskSystem.current(back, f.a), BattleTaskSystem.current(f.state, f.a))
+	assert_eq(BattleTaskSystem.current(back, f.a).to_dict(), BattleTaskSystem.current(f.state, f.a).to_dict())
 	assert_eq(Units.at_m(f.repo, back, f.a), Units.at_m(f.repo, f.state, f.a))
 	assert_eq(JSON.stringify(f.state.to_dict()), before, "eligibility queries are read-only, including the RNG")
 

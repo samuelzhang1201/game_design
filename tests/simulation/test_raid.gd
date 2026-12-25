@@ -125,10 +125,10 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 	var seen := _played(func(_seen: Dictionary) -> void:
 		var data := session.kernel.data
 		if String(run["house"]) == "":
-			for m: Dictionary in _state().missives:
-				if String(m["kind"]) != "rumour":
+			for m in _state().missives:
+				if m.kind != "rumour":
 					continue
-				for offer in MissiveLog.actions_of(data, _state(), m):
+				for offer in MissiveLog.orders_of(data, _state(), m):
 					var out: OrderOutcome = session.run(&"try_execute",
 						[offer.request])
 					assert_true(out.ok, str(out.error))

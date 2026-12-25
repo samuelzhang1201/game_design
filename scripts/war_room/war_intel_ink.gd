@@ -82,22 +82,21 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 			"text": Words.text(repo, state, h.label) if left < 0 \
 				else Words.say(repo, state, "ui.war.hazard_left", {"name": h.label, "count": left})})
 	var seen: Dictionary = {}
-	var spies: Array = state.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "spy")
-	spies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) > int(b["id"]))
-	for m: Dictionary in spies:
-		var key := MissiveLog.subject_of(m).at
+	for m in MissiveLog.newest_first(state, func(one: Missive) -> bool: return one.kind == "spy"):
+		var key := m.subject.at
 		var at := Vector2(key)
 		if seen.has(key) or not r.has_point(at):
 			continue
 		seen[key] = true   # the newest report about a place stands for it
 		var spread := 0.0
-		var text := Words.text(repo, state, m["title"])
-		for f: Dictionary in m["facts"]:
-			if f.has("lo"):
-				spread = float(int(f["hi"]) - int(f["lo"])) / maxf(float(f["hi"]), 1.0)
-				text = "%s ≈ %s–%s" % [Words.text(repo, state, f["label"]), WarRoom.group(int(f["lo"])), WarRoom.group(int(f["hi"]))]
+		var text := Words.text(repo, state, m.title)
+		for f in m.facts:
+			var span := f as Missive.Span
+			if span != null:
+				spread = float(span.hi - span.lo) / maxf(float(span.hi), 1.0)
+				text = "%s ≈ %s–%s" % [Words.text(repo, state, span.label), WarRoom.group(span.lo), WarRoom.group(span.hi)]
 				break
-		text += " · " + Words.word("ui.missive.column", String(m["column"])) + " · " + Words.text(repo, state, Calendar.date_of_day(int(m["day"])))
+		text += " · " + Words.word("ui.missive.column", m.column) + " · " + Words.text(repo, state, Calendar.date_of_day(m.day))
 		(out["spies"] as Array).append({"at": (at - r.position) * k,
 			"radius": repo.bal("war_intel_spy_ring_px") * (1.0 + spread * repo.bal("war_intel_spy_spread_k")), "text": text})
 	return out

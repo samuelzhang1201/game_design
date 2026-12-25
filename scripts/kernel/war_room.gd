@@ -40,18 +40,15 @@ static func intel_hints(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	var least := int(repo.bal("war_intel_hint_min_heads"))
 	var seen: Dictionary = {}
-	var spies: Array = state.missives.filter(func(m: Dictionary) -> bool: return String(m.get("kind", "")) == "spy")
-	spies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) > int(b["id"]))
-	for m: Dictionary in spies:
-		var key := MissiveLog.subject_of(m).at
-		var at := Vector2(key)
+	for m in MissiveLog.newest_first(state, func(one: Missive) -> bool: return one.kind == "spy"):
+		var key := m.subject.at
 		if seen.has(key):
 			continue
 		seen[key] = true   # the newest report about a place stands for it
-		for f: Dictionary in m["facts"]:
-			if String(f.get("key", "")) == "troops_foreign" and f.has("hi") and int(f["hi"]) >= maxi(least, 1):
-				out.append({"id": "h%d_%d" % [key.x, key.y], "at": at, "lo": int(f["lo"]), "hi": int(f["hi"]),
-					"day": int(m["day"]), "title": m["title"]})
+		var men := m.fact("troops_foreign") as Missive.Span
+		if men != null and men.hi >= maxi(least, 1):
+			out.append({"id": "h%d_%d" % [key.x, key.y], "at": Vector2(key), "lo": men.lo, "hi": men.hi,
+				"day": m.day, "title": m.title})
 	for h: Dictionary in believed_hosts(repo, state):
 		out.append({"id": "b" + String(h["code"]), "at": h["at"], "lo": int(h.get("low", 0)),
 			"hi": int(h.get("high", 0)), "day": int(h.get("day", 0)), "title": String(h.get("source", ""))})

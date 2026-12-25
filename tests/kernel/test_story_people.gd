@@ -153,12 +153,12 @@ func test_a_surrender_reports_only_the_taken() -> void:
 	battle.talk.parley = {"agreed": {"surrender": {"policy": "accept"}}}
 	var side := "att" if __command_of(who) in battle.att.units else "def"
 	var out := BattleOrders.surrender(data, s, battle, side, "yield")
-	assert_true(out.get("accepted", false), str(out))
+	assert_true(out.is_ok() and out.handoff.accepted, str(out.error))
 	var named := 0
-	for row: Dictionary in out["personnel"]:
-		assert_ne(row["cohort_id"], place)
-		named += int(row["count"])
-	assert_eq([named, PrisonerSystem.held_counts(s, out["captor_unit"]).total()], [men - 1, men - 1])
+	for men_moved in out.handoff.personnel:
+		assert_ne(men_moved.cohort_id, place)
+		named += men_moved.count
+	assert_eq([named, PrisonerSystem.held_counts(s, out.handoff.captor_unit).total()], [men - 1, men - 1])
 	assert_eq(s.military_cohorts[place].released, 1)
 
 

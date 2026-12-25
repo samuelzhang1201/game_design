@@ -219,11 +219,10 @@ func _quarter(f: Dictionary, unit: String, value: String) -> void:
 	else:
 		f.state.law_in_force["unit:" + unit] = LawsHeld.new({"quarter": law})
 
-func _offer(f: Dictionary, unit: String, id: String) -> Dictionary:
+func _offer(f: Dictionary, unit: String, id: String) -> BattleOrders.Issued:
 	var b := BattleSystem.battle_of(f.state, unit)
-	var order := {"id": id, "battle_id": b.id, "side": BattleRules.side_of(b, unit),
-		"kind": "surrender", "issued_day": f.state.absolute_day(), "params": {"regiment": unit}}
-	return BattleOrders.issue(f.repo, f.state, order)
+	return BattleOrders.issue(f.repo, f.state, BattleOrder.Request.new(id, b.id, BattleRules.side_of(b, unit), "surrender",
+		f.state.absolute_day(), {"regiment": unit}))
 
 func test_surrender_obligation_survives_either_survivor_and_both_directions() -> void:
 	for survivor: int in [1, 2]:
@@ -235,7 +234,7 @@ func test_surrender_obligation_survives_either_survivor_and_both_directions() ->
 			b.side(BattleRules.side_of(b, f.p2)).units.erase(f.p2)
 			b.side(BattleRules.side_of(b, f.f2)).units.erase(f.f2)
 			_quarter(f, receiver, "refuse")
-			assert_eq(_offer(f, unit, "bound").status, "pending")
+			assert_true(_offer(f, unit, "bound").is_ok())
 			var result := BattleOrders.deliver(f.repo, f.state, "bound")
 			assert_eq(result.status, "delivered", "original parties remain bound in either survivor orientation")
 			assert_eq(MilitaryRoster.living(f.state, unit), 0)
@@ -250,7 +249,7 @@ func test_surrender_obligation_does_not_spread_to_allies_or_new_opponents() -> v
 				_quarter(f, f.f2, "refuse")
 			else:
 				_quarter(f, f.f1, "refuse")
-			assert_eq(_offer(f, f.p1, "unbound").status, "pending")
+			assert_true(_offer(f, f.p1, "unbound").is_ok())
 			var before := SaveLoad.state_hash(f.state)
 			assert_eq(BattleOrders.deliver(f.repo, f.state, "unbound").status, "refused")
 			assert_eq(MilitaryRoster.living(f.state, f.p1), 40, "whole-side surrender cannot partially capture")
@@ -264,11 +263,11 @@ func test_surrender_expiry_and_live_quarter_are_checked_on_delivery() -> void:
 		var b: Battle = f.state.battles[0]
 		b.side(BattleRules.side_of(b, f.p2)).units.erase(f.p2)
 		b.side(BattleRules.side_of(b, f.f2)).units.erase(f.f2)
-		assert_eq(_offer(f, f.p1, "expires").status, "pending")
+		assert_true(_offer(f, f.p1, "expires").is_ok())
 		f.state.day += 1
 		_quarter(f, f.f1, "refuse")
 		assert_eq(BattleOrders.deliver(f.repo, f.state, "expires").status, "refused")
-		assert_eq(_offer(f, f.p1, "law-gives").status, "pending")
+		assert_true(_offer(f, f.p1, "law-gives").is_ok())
 		_quarter(f, f.f1, "give")
 		assert_eq(BattleOrders.deliver(f.repo, f.state, "law-gives").status, "delivered")
 
@@ -280,7 +279,7 @@ func test_absorbed_surrender_saves_atomic_failure_and_replays_once() -> void:
 	var cohort := String(f.state.military_rosters[f.p1].cohort_ids.back())
 	assert_true(MilitaryRoster.transition(f.repo, f.state, "wound", [
 		MenMove.OfCohort.new(cohort, "fit", "wounded", 7)], "Wounded before surrender.").is_ok())
-	assert_eq(_offer(f, f.p1, "saved").status, "pending")
+	assert_true(_offer(f, f.p1, "saved").is_ok())
 	var twin := preload("res://tests/fixtures/battle_scenario.gd").roundtrip(f.state)
 	var original := String(f.state.military_cohorts[cohort].source_population_field)
 	f.state.military_cohorts[cohort].source_population_field = "invalid"
@@ -292,7 +291,7 @@ func test_absorbed_surrender_saves_atomic_failure_and_replays_once() -> void:
 	assert_eq(f.state.prisoner_batches.size(), 0)
 	assert_true(f.p1 in b.side(BattleRules.side_of(b, f.p1)).units)
 	f.state.military_cohorts[cohort].source_population_field = original
-	assert_eq(_offer(f, f.p1, "retry").status, "pending")
+	assert_true(_offer(f, f.p1, "retry").is_ok())
 	var result := BattleOrders.deliver(f.repo, f.state, "retry")
 	assert_eq(result.status, "delivered")
 	assert_eq(MilitaryRoster.living(f.state, f.p1), 0)
@@ -300,5 +299,5 @@ func test_absorbed_surrender_saves_atomic_failure_and_replays_once() -> void:
 	assert_eq(BattleOrders.deliver(f.repo, twin, "saved").status, "delivered", "saved source agreement still accepts")
 	var saved := preload("res://tests/fixtures/battle_scenario.gd").roundtrip(f.state)
 	var after := SaveLoad.state_hash(saved)
-	assert_eq(BattleOrders.deliver(f.repo, saved, "retry"), result)
+	assert_eq(BattleOrders.deliver(f.repo, saved, "retry").to_dict(), result.to_dict())
 	assert_eq(SaveLoad.state_hash(saved), after, "terminal receipt replays without capturing twice")

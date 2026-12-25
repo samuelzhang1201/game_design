@@ -132,12 +132,12 @@ func test_refreshes_and_an_order_are_drawn_once_on_the_next_frame() -> void:
 func test_a_vanished_selection_takes_its_card() -> void:
 	var r: GameRoot = await _court()
 	session.fixture(func(st: GameState) -> void: MissiveLog.add(session.kernel.data, st, MissiveWriter.monthly(session.kernel.data, st, st.tick)))
-	var rid := int((session.kernel.state.missives[session.kernel.state.missives.size() - 1] as Dictionary)["id"])
+	var rid := session.kernel.state.missives[-1].id
 	var screen := await _open(r)
 	screen.drill("report:%d" % rid)
 	var detail := screen.card()
 	assert_true(detail.has_content(), "the report's card")
-	session.fixture(func(s: GameState) -> void: s.missives = session.kernel.state.missives.filter(func(m: Dictionary) -> bool: return int(m["id"]) != rid))
+	session.fixture(func(s: GameState) -> void: s.missives = session.kernel.state.missives.filter(func(m: Missive) -> bool: return m.id != rid))
 	var before := screen._rebuilds
 	screen.refresh()
 	# drained in _process: wait for a process frame, not a count of physics

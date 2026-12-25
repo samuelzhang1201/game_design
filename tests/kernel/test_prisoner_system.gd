@@ -163,9 +163,9 @@ func _legacy_capture(f: Dictionary) -> void:
 	var s: GameState = f.state
 	var given_up := request.moves
 	assert_true(MilitaryRoster.transition(f.repo, s, "battle_surrender:old_order", given_up, request.reason).is_ok())
-	s.battle_orders.old_order = {"status": "delivered", "result": {"capture_handoff": {
+	StateRecord.load_table({"old_order": {"status": "delivered", "result": {"capture_handoff": {
 		"accepted": true, "captor_unit": "u_a", "battle_id": 1, "personnel": StateRecord.save_list(given_up),
-		"reason": request.reason}}}
+		"reason": request.reason}}}}, s.battle_orders)
 
 func test_legacy_capture_migrates_without_recapturing_and_replays() -> void:
 	var f := _fixture()

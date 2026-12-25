@@ -619,13 +619,14 @@ static func deliver(repo: DataRepository, state: GameState, c: Courier) -> Dicti
 static func __hand_over_report(repo: DataRepository, state: GameState, told: Dictionary) -> void:
 	var report := told.duplicate(true)
 	BattleEvents.receive_report(state, report)
-	var facts: Array = report.get("facts", []).duplicate(true)
+	var facts := Missive.Fact.of_rows(report.get("facts", []))
 	if facts.is_empty():
-		facts.append(MissiveLog.words("battle_report", Msg.make("letter.label.report"), Msg.make("letter.battle_report_reached")))
-	var letter := MissiveLog.make("king_report", "credible", state.absolute_day(),
+		facts.append(Missive.Said.new("battle_report", Msg.make("letter.label.report"), Msg.make("letter.battle_report_reached")))
+	var letter := Missive.new("king_report", "credible", state.absolute_day(),
 		MapTarget.king().placed(ArmyRoute.metres_to_pack(repo, KingSystem.position(state))),
 		report.get("title", Msg.make("letter.title.king_report")), facts)
-	MissiveLog.add(repo, state, MissiveLog.battle_payload(letter, report))
+	letter.battle = Missive.Fought.of_report(report)
+	MissiveLog.add(repo, state, letter)
 
 
 ## What a courier whose orders newer ones overtook says (a receipt's line), a message.
@@ -699,14 +700,18 @@ static func __deliver_warrant(repo: DataRepository, state: GameState, code: Stri
 				return Delivery.new(Delivery.DELIVERED, got.said)
 		return Delivery.new(Delivery.LAPSED, got.said)
 	if order is CourierOrder.BattleWarrant:
+		if not state.battle_orders.has(order.battle_order_id):
+			return Delivery.new(Delivery.LAPSED, Msg.make("order.refused.warrant_unknown"))
 		var fought := BattleOrders.deliver(repo, state, order.battle_order_id)
-		return Delivery.new(Delivery.DELIVERED if fought["status"] == "delivered" else Delivery.LAPSED, fought["reason"])
+		return Delivery.new(Delivery.DELIVERED if fought.status == BattleOrder.DELIVERED else Delivery.LAPSED, fought.reason)
 	var id: String = (order as CourierOrder.UnitWarrant).unit_task_id
-	var record := BattleTaskSystem.task_by_id(state, id)
-	if not record.is_empty() and record["request"]["unit"] != code:
+	var task := BattleTaskSystem.task_by_id(state, id)
+	if task == null:
+		return Delivery.new(Delivery.LAPSED, Msg.make("order.refused.unit_task_unknown_warrant"))
+	if task.request.unit != code:
 		return Delivery.new(Delivery.LAPSED, Msg.make("order.refused.unit_task_other_recipient"))
-	var result := BattleTaskSystem.deliver_task(repo, state, id)
-	return Delivery.new(Delivery.DELIVERED if result["status"] == "received" else Delivery.LAPSED, result["reason"])
+	task = BattleTaskSystem.deliver_task(repo, state, id)
+	return Delivery.new(Delivery.DELIVERED if task.status == UnitTask.RECEIVED else Delivery.LAPSED, task.reason)
 
 
 ## A standing battle order (ARMY_STANCE) has its own newest-wins count

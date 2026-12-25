@@ -63,9 +63,13 @@ static func __shoots_at(repo: DataRepository, state: GameState, battle: Battle, 
 		and BattleEngagement.stands(repo, state, battle, code) and Units.can_fight(repo, state, foe) \
 		and not battle.ground.reserves.has(code) and not Units.record(state, foe).tie.captured \
 		and BattleRounds.unit_action(repo, state, battle, code).kind == "attack" \
-		and String(BattleTaskSystem.current(state, code).get("request", {}).get("target_unit", "")) in ["", foe] \
+		and __may_name(BattleTaskSystem.current(state, code), foe) \
 		and BattleEngagement.lawful(repo, state, battle, code, foe) \
 		and not __spared(state, other, code, foe)
+
+
+static func __may_name(task: UnitTask, foe: String) -> bool:
+	return task == null or task.request.target_unit in ["", foe]
 
 
 ## Whether the terms agreed in `battle`, where `foe` is, keep `code` of another field from striking him.
@@ -270,19 +274,19 @@ static func _remap_warrants(state: GameState, gid: int, side_map: Dictionary) ->
 	var ids: Array = state.battle_orders.keys()
 	ids.sort()
 	for id: String in ids:
-		var record: Dictionary = state.battle_orders[id]
-		var request: Dictionary = record.get("request", {})
-		if record.get("status", "") != "pending" or BattleSystem.canonical(state, int(request.get("battle_id", -1))) != gid:
+		var order: BattleOrder = state.battle_orders[id]
+		if order.status != BattleOrder.PENDING or BattleSystem.canonical(state, order.request.battle_id) != gid:
 			continue
-		var from := String(request.get("side", ""))
+		var from := order.request.side
 		var into := String(side_map.get(from, from))
 		if into == from:
 			continue
-		request["side"] = into
-		var note: Dictionary = record.get("merge_remap", {"from_battle": int(request["battle_id"]), "from_side": from})
-		note["to_side"] = into
-		note["reason"] = Msg.make("army.warrant.side_moved", {"battle_id": gid, "side_from": from, "side_to": into})
-		record["merge_remap"] = note
+		order = BattleOrder.edit_of(state, id)
+		order.request.side = into
+		if order.merge_remap == null:
+			order.merge_remap = BattleOrder.Remap.new(order.request.battle_id, from)
+		order.merge_remap.to_side = into
+		order.merge_remap.reason = Msg.make("army.warrant.side_moved", {"battle_id": gid, "side_from": from, "side_to": into})
 
 
 static func _copy(value: Variant) -> Variant:

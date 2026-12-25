@@ -456,13 +456,13 @@ func test_a_raid_on_the_day_loop_is_told_in_the_field_report() -> void:
 	Play.day(engine, s, true)
 	assert_eq(_of(engine.day_raid, "raid_begin").size(), 1, "the raid begins: TickEngine.day_raid")
 	assert_gt(int(s.ai_hosts[h].plunder) + _supplies(s, h), 0, "it took something")
-	var letters: Array = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "battle")
+	var letters: Array = s.missives.filter(func(m: Missive) -> bool: return m.kind == "battle")
 	assert_eq(letters.size(), 1, "one field report")
 	if letters.is_empty():
 		return
 	var text := ""
-	for f: Dictionary in letters[0]["facts"]:
-		text += Words.text(repo, null, f.get("text", "")) + "\n"
+	for f: Missive.Fact in letters[0].facts:
+		text += Words.text(repo, null, f.told()) + "\n"
 	assert_true(text.contains(MapManors.label_of(repo, cell)), "it names the manor: " + text)
 	assert_false(text.contains("[missing template"), text)
 	assert_false(text.contains("{"), "every slot filled: " + text)

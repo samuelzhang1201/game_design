@@ -267,15 +267,15 @@ func test_prepare_day_runs_the_merge() -> void:
 func test_merge_keeps_an_absorbed_units_place_pursuit_and_charge() -> void:
 	var f := _fixture()
 	Regiment.edit_of(f.state, f.p2).tie.charge = Regiment.Charge.new(39)
-	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, {"id": "merged-pursuit", "unit": f.p2,
-		"battle_id": 2, "task": "pursue", "target_unit": f.f2, "max_route_m": 1000}).status, "pending")
+	assert_true(BattleTaskSystem.issue_task(f.repo, f.state, {"id": "merged-pursuit", "unit": f.p2,
+		"battle_id": 2, "task": "pursue", "target_unit": f.f2, "max_route_m": 1000}).is_ok())
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, "merged-pursuit").status, "received")
 	BattleTaskSystem.credit_pursuit(f.repo, f.state, f.p2, 77)
 	var at := Units.at_m(f.repo, f.state, f.p2)
 	BattleMerge.day(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1)
 	assert_eq(Units.at_m(f.repo, f.state, f.p2), at, "the merge moves nobody")
-	assert_eq(int(BattleTaskSystem.current(f.state, f.p2).pursuit.route_m), 77)
+	assert_eq(BattleTaskSystem.current(f.state, f.p2).pursuit.route_m, 77)
 	assert_eq(f.state.regiments[f.p2].tie.charge.ready_day, 39)
 
 

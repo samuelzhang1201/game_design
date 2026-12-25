@@ -90,7 +90,8 @@ func test_player_payer_needs_ransom_plus_fee_and_unreserved_gold() -> void:
 	assert_false(_act("PRISONER_SETTLE", {"proposal_id": proposal.id}).ok)
 	assert_eq(state.to_dict(), before)
 	state.metrics.treasury = 101
-	state.battle_orders["reserved"] = {"reserved_gold": 1}
+	state.battle_orders["reserved"] = BattleOrder.new()
+	state.battle_orders["reserved"].reserved_gold = 1
 	before = state.to_dict()
 	assert_false(_act("PRISONER_SETTLE", {"proposal_id": proposal.id}).ok)
 	assert_eq(state.to_dict(), before)

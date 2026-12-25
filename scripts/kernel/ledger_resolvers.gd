@@ -318,8 +318,8 @@ static func instances(name: String, repo: DataRepository, state: GameState, type
 			for seat: String in repo.seats:
 				out.append({"id": "seat:" + seat, "strain": 0 if state.council.has(seat) else 1})
 		"reports":
-			for m: Dictionary in state.missives:
-				out.append({"id": "report:%d" % int(m["id"]), "strain": int(m["day"])})
+			for m in state.missives:
+				out.append({"id": "report:%d" % m.id, "strain": m.day})
 		"couriers":
 			for c in state.couriers:
 				out.append({"id": "courier:%d" % c.id, "strain": c.days})
@@ -455,5 +455,6 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 						else Msg.make("ledger.label.courier", {"id": rest})
 			return ""
 		"report":
-			return MissiveLog.find(state, int(rest)).get("title", "")
+			var letter := MissiveLog.find(state, int(rest))
+			return letter.title if letter != null else ""
 	return ""
