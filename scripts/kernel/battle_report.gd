@@ -204,6 +204,9 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 			record.events.append(event.to_dict())
 	for change in battle.book.family_changes:
 		record.family_changes.append(change.clone() as FamilyLosses.Grief)
+	for parley: ParleyTerms in BattleRules.agreements(battle):
+		if not parley.agreed.is_empty():
+			record.agreements.append(parley.clone() as ParleyTerms)
 	if battle.book.report_outcome != null:
 		record.outcome = battle.book.report_outcome.clone() as BattleRecord.Outcome
 	state.battle_records[key] = record
