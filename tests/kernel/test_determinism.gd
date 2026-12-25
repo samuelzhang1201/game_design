@@ -53,11 +53,11 @@ func test_save_load_mid_run_changes_nothing() -> void:
 func test_a_save_keeps_the_order_of_every_table() -> void:
 	var s := CampaignFactory.new_campaign(data, 1234)
 	for day: int in [98, 99, 100]:
-		s.battle_events["battle-event:1:%d" % day] = {"token": "battle-event:1:%d" % day, "day": day, "battle_id": 1}
+		s.battle_events["battle-event:1:%d" % day] = BattleEvent.from_dict({"token": "battle-event:1:%d" % day, "day": day, "battle_id": 1})
 	var path := RunDir.dir("determinism").path_join("order.json")
 	SaveLoad.save_game(s, path)
 	var back := SaveLoad.load_game(path)
-	assert_eq(back.battle_events.values().map(func(e: Dictionary) -> int: return int(e["day"])), [98, 99, 100])
+	assert_eq(back.battle_events.values().map(func(e: BattleEvent) -> int: return e.day), [98, 99, 100])
 	var was := s.to_dict()
 	var is_now := back.to_dict()
 	for table: String in was:

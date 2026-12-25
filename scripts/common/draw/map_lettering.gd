@@ -4,6 +4,28 @@ extends RefCounted
 ## (Map3DHudLabels): blackletter in the name's own case
 ## (UiPalette.map_label_font), map_label_tracking between the glyphs, in the
 ## coast ink at map_label_alpha.
+##
+## The engine cuts a font's letters and their halo once a size, some milliseconds for the names of the
+## map. A name that grows with the ground would ask for another size in every frame of a zoom, so it is
+## cut in the next larger of a few sizes (cut_px) and drawn that much smaller.
+
+## Each of those sizes is this much larger than the one before it.
+const CUT_STEP := 1.15
+
+
+## The size a name `px` tall is cut in, of the sizes that begin at `least_px`.
+static func cut_px(px: float, least_px: float) -> int:
+	return ceili(least_px * pow(CUT_STEP, ceilf(log(maxf(px / least_px, 1.0)) / log(CUT_STEP) - 0.001)))
+
+
+## The sizes the names between `least_px` and `most_px` tall are cut in.
+static func cuts(least_px: float, most_px: float) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var px := least_px
+	while out.is_empty() or out[-1] < cut_px(most_px, least_px):
+		out.append(cut_px(px, least_px))
+		px *= CUT_STEP
+	return out
 
 
 ## Parchment, its alpha the row's own (terrain_palette map_label_ink, #rrggbbaa).
@@ -48,26 +70,30 @@ static func tracked_width(font: Font, text: String, font_px: int, tracking: floa
 
 ## Letter `text` centred on `at` (its x the word's middle, its y the anchor)
 ## at `px`, its ink and halo at `fade` of their alpha, unless its box misses
-## `frame`. Returns whether it was drawn.
+## `frame`; its letters are cut `cut` tall (cut_px), or with 0 as tall as they are drawn. Returns
+## whether it was drawn.
 static func draw_centred(ci: CanvasItem, repo: DataRepository, font: Font, text: String,
-		at: Vector2, px: float, frame: Rect2, fade := 1.0) -> bool:
-	var font_px := int(px)
-	var tracking := px * repo.bal("map_label_tracking")
-	var box := box_centred(repo, font, text, at, px)
+		at: Vector2, px: float, frame: Rect2, fade := 1.0, cut := 0) -> bool:
+	var box := box_centred(repo, font, text, at, px, cut)
 	if not frame.intersects(box):
 		return false
+	var font_px := cut if cut > 0 else int(px)
+	var shrunk := px / cut if cut > 0 else 1.0
 	var ink_c := ink(repo)
 	var halo_c := halo(repo)
 	ink_c.a *= fade
 	halo_c.a *= fade
-	draw_tracked(ci, font, text, box.position + Vector2(0, px), font_px, tracking, ink_c, halo_c,
-		int(round(px * repo.bal("map_label_halo_frac"))))
+	ci.draw_set_transform(box.position + Vector2(0, px), 0.0, Vector2.ONE * shrunk)
+	draw_tracked(ci, font, text, Vector2.ZERO, font_px, px / shrunk * repo.bal("map_label_tracking"), ink_c, halo_c,
+		int(round(px / shrunk * repo.bal("map_label_halo_frac"))))
+	ci.draw_set_transform(Vector2.ZERO)
 	return true
 
 
 ## The box draw_centred letters `text` in: its width, from a cap height above
 ## the baseline to below the descenders.
-static func box_centred(repo: DataRepository, font: Font, text: String, at: Vector2, px: float) -> Rect2:
-	var width := tracked_width(font, text, int(px), px * repo.bal("map_label_tracking"))
+static func box_centred(repo: DataRepository, font: Font, text: String, at: Vector2, px: float, cut := 0) -> Rect2:
+	var shrunk := px / cut if cut > 0 else 1.0
+	var width := tracked_width(font, text, cut if cut > 0 else int(px), px / shrunk * repo.bal("map_label_tracking")) * shrunk
 	var origin := at - Vector2(width * 0.5, -px * 0.35)
 	return Rect2(origin - Vector2(0, px), Vector2(width, px * 1.4))

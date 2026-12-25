@@ -11,22 +11,23 @@ var cell := -1
 func before_each() -> void:
 	data = SuiteData.repo()
 	s = SuiteData.campaign(data, 42)
+	s.tick = 1   # orders are given from the reign's first month on
 	sys = ActionSystem.new(data)
 	cell = int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
 	ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
 	s.metrics["lord_civil"] = 100.0
 	s.metrics["strategic"] = 1000000.0
 	for c in s.regiments.keys():
-		s.regiments[c]["supplies"] = 0
+		Regiment.edit_of(s, c).supplies = 0
 	# the supply lines are the regiments' own: the first two land
 	# regiments run one each
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	var given := 0
 	for c in codes:
-		if given < 2 and String(Units.row(data, String(c)).get("is_naval", "0")) != "1":
+		if given < 2 and not Units.is_naval(data, String(c)):
 			s.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(data, s)[0], 1000, 1)
-			s.supply_lines[c]["state"] = SupplyLines.FLOWING
+			SupplyLine.edit_of(s, c).state = SupplyLines.FLOWING
 			given += 1
 
 ## The picture's first link of `type` (that touches `id`, when one is given), or null.
@@ -122,7 +123,7 @@ func test_skims_are_drawn_only_once_caught() -> void:
 	assert_eq(skims.size(), 1, "one link to the flow, not one per workshop")
 	assert_eq(skims[0].from, "character:" + st.id)
 	assert_eq(skims[0].to, "type:workshop")
-	assert_eq(skims[0].flow(), int(s.caught[st.id][0]["amount"]))
+	assert_eq(skims[0].flow(), s.caught[0].amount)
 
 ## A skim caught stays his after the flow is given away.
 func test_a_caught_skim_survives_a_handover() -> void:
@@ -133,7 +134,7 @@ func test_a_caught_skim_survives_a_handover() -> void:
 	sys.execute(ActionRequest.make("GOVERNOR_SET", {"flow": "workshop", "character": String(s.council["marshal"])}), s)
 	var skims := _link(Ledger.galaxy(data, s, {}), "skims", "character:" + st.id)
 	assert_eq(skims.from, "character:" + st.id)
-	assert_eq(skims.flow(), int(s.caught[st.id][0]["amount"]))
+	assert_eq(skims.flow(), s.caught[0].amount)
 
 func test_the_governor_is_drawn() -> void:
 	var st := String(s.council["steward"])
@@ -155,7 +156,7 @@ func test_a_given_flows_thread_names_its_new_governor() -> void:
 	var out := _link(Ledger.galaxy(data, s, {}), "supplies_out", "regiment:" + code)
 	assert_eq(out.governor, odo.id)
 	assert_has(Array(Words.each(data, s, LedgerCards.thread_entry(data, s, out).lines)), "Governed by " + odo.display_name)
-	var chaplain := String(data.seats["chaplain"]["label"])
+	var chaplain := data.seats["chaplain"].label
 	assert_string_contains(Words.text(data, s, out.accounts[0].source),
 		"%s: %s (given the supply lines)" % [chaplain, odo.display_name])
 
@@ -186,7 +187,7 @@ func test_a_picture_leaves_no_plan_memo_behind() -> void:
 	var code := SupplyRoad.months(data, s)[0].code
 	var a := Ledger.galaxy(data, s, {})
 	assert_false(LedgerResolvers.memo_active())
-	s.supply_lines[code]["rate"] = 1200   # the line's month moves with its rate
+	SupplyLine.edit_of(s, code).rate = 1200   # the line's month moves with its rate
 	var b := Ledger.galaxy(data, s, {})
 	var line := "supply_line:" + code
 	assert_ne(_link(a, "supplies_out", line).flow(), _link(b, "supplies_out", line).flow(), "read afresh")
@@ -247,7 +248,7 @@ func test_an_audit_of_an_honest_marshal_drops_once_the_line_moves() -> void:
 	_marshal(["honest"])
 	var code := SupplyRoad.months(data, s)[0].code
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "supply_line"}), s)
-	s.supply_lines[code]["rate"] = 1200
+	SupplyLine.edit_of(s, code).rate = 1200
 	var out := _link(Ledger.galaxy(data, s, {}), "supplies_out", "regiment:" + code)
 	assert_eq(out.accounts.size(), 1, "his word and the count, one account")
 	assert_false(Words.text(data, s, out.accounts[0].source).contains("audit"))
@@ -263,11 +264,10 @@ func test_an_audit_of_a_venal_man_stands_beside_his_word() -> void:
 	assert_eq(out.accounts[0].value, int(row["claimed"]))
 	assert_eq(out.accounts[1].value, int(row["make"]))
 	assert_string_contains(Words.text(data, s, out.accounts[1].source), "audit")
-	var m: Dictionary = s.missives[-1]
-	var fact: Dictionary = (m["facts"] as Array).filter(
-		func(f: Dictionary) -> bool: return String(f["key"]) == "workshop:%d" % cell)[0]
-	assert_eq(int(fact["claimed"]), int(row["claimed"]), "the letter keeps his word beside the truth")
-	assert_eq(Words.text(data, s, Intel.text_of(fact)), "%s (he reported %s)" % [Intel.num(int(row["make"])), Intel.num(int(row["claimed"]))])
+	var m: Missive = s.missives[-1]
+	var fact := m.fact("workshop:%d" % cell) as Missive.Audited
+	assert_eq(fact.claimed, int(row["claimed"]), "the letter keeps his word beside the truth")
+	assert_eq(Words.text(data, s, fact.told()), "%s (he reported %s)" % [Intel.num(int(row["make"])), Intel.num(int(row["claimed"]))])
 
 ## An audit of the other flow never lends its figures to this one.
 func test_an_audit_speaks_only_for_its_own_flow() -> void:

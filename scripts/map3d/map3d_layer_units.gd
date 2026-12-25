@@ -12,6 +12,9 @@ extends Node3D
 const GARRISON := "GARRISON"
 const STANDBY := "STANDBY"
 const MARCH := "MARCH"
+## The tables of sounds and effects the figures' first step reads.
+const ART: Array[String] = [GameArt.UNIT_SOUNDS, GameArt.UNIT_SETTLE_SOUNDS, GameArt.UNIT_IMPACT_SOUNDS,
+	GameArt.VOLLEY_SOUNDS, GameArt.PARLEY_SOUNDS, GameArt.IMPACT_BURSTS]
 
 ## Figure spacing, × a figure's footprint.
 @export var formation_gap := 1.6
@@ -55,6 +58,14 @@ var qual: Map3DQualityView
 var mode := Map3DDisplayMode.new()
 ## Whether the pieces show; Map3DView sets it from set_military.
 var shown := false
+## Hidden, with the camera so near that a zoom in would soon show the pieces: they follow the state all the same.
+var soon := false
+## The pieces' following of a moved state, first the cut of who is drawn, then a piece a step: the
+## [state, revision] they follow, and whether the cut is still to be made for it.
+var __recut := FrameWork.new(FrameWork.For.DAY, __recut_step)
+var __follow := FrameWork.new(FrameWork.For.DAY, __follow_step)
+var __followed: Array = []
+var __cut_due := false
 ## The parts, each owning its state: the pieces and the drawn set, where each
 ## stands and turns, what it plays; the front ranks' duels.
 var _build := Map3DUnitBuild.new()
@@ -85,9 +96,9 @@ func _init() -> void:
 	_build.dropped.connect(_forget)
 
 
-func apply_snapshot(snapshot: Dictionary) -> void:
+func apply_snapshot(snapshot: Map3DSnapshot) -> void:
 	_camps.apply_snapshot(snapshot)
-	refresh()
+	__followed = []  # the next step has every piece placed again
 
 ## Map3DView.weigh_tactics.
 func weigh(weighed: Dictionary, pointed: Dictionary) -> void:
@@ -132,6 +143,8 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 		add_child(envoy_show)
 	if not cam.camera_moved.is_connected(_on_camera_moved):
 		cam.camera_moved.connect(_on_camera_moved)
+	for table: String in ART:
+		GameArt.table(table)  # read with the map, not in the frame that first shows the figures
 
 
 ## Shown or hidden (built on the first showing, then only hidden).
@@ -169,6 +182,70 @@ func preview_build(p_ctx: Map3DContext) -> void:
 	refresh()
 
 
+## Has the pieces follow the state when it moved. Until they have, they walk on in the day they know.
+func __follow_state() -> void:
+	var now := [game.state(), game.revision()]
+	__cut_due = Map3DUnitBuild.roster_key(ctx, game) != _build.roster_was
+	if now[0] == null:
+		refresh()  # between two reigns nobody is drawn
+		return
+	if now == __followed and not __cut_due:
+		return
+	__followed = now
+	__recut.what_for = FrameWork.For.DAY if shown else FrameWork.For.AHEAD
+	__follow.what_for = __recut.what_for
+	__owe_days()
+	if __cut_due:
+		FrameShare.soon(ctx.share, __recut)
+
+
+## The pieces outside a battle want the state's day, one after the other.
+func __owe_days() -> void:
+	_walk.owe(_build.live.filter(func(code: String) -> bool: return not _build.pieces[code].in_battle()), cam.target)
+	if not __cut_due:
+		FrameShare.soon(ctx.share, __follow)
+
+
+## Whether the pieces can be stood; when they cannot, the next step begins anew.
+func __can_follow() -> bool:
+	if game.state() == null or cam.camera == null or not is_inside_tree():
+		__followed = []
+		return false
+	return true
+
+
+## Who is drawn is cut, the battles' blocks with it; the others follow (__follow_step).
+func __recut_step() -> bool:
+	if not __can_follow():
+		return true
+	__cut()
+	__owe_days()
+	if shown:
+		for code: String in _build.live:
+			if _build.pieces[code].in_battle():
+				_place(code, _build.pieces[code])
+		BattleGroupsView.set_off_together(game.state(), _build.pieces)
+	return true
+
+
+## The next piece gets its day and its place. A hidden one gets them too, so that the frame which
+## shows it has only to put it on the screen.
+func __follow_step() -> bool:
+	if not __can_follow():
+		return true
+	var next := _walk.next_owed()
+	var piece: Map3DPiece = _build.pieces.get(next)
+	if piece != null and not piece.in_battle():
+		if shown:
+			_walk.day_of(ctx, cam, game, next, piece)
+			_place(next, piece)
+		else:
+			_walk.ready_ahead(ctx, cam, game, next, piece)
+	if next == "":
+		_duels.volleys.make_node(_build.pieces)
+	return next == ""
+
+
 ## The camera moved: no piece does, only where it lies on screen. The drawn set is `step`'s to re-cut.
 func _on_camera_moved() -> void:
 	if not _placeable():
@@ -187,17 +264,23 @@ func _placeable() -> bool: return ctx != null and shown and cam.camera != null a
 func refresh() -> void:
 	if not _placeable():
 		return
-	# the layer's look (its exports, edited on the node) for the pieces it builds
-	_build.formation_gap = formation_gap
-	_build.ghost_alpha = ghost_alpha
-	_build.realm_flags = realm_flags
-	_build.national_standard = national_standard
-	_build.recut(ctx, game)
+	__cut()
 	_placed_size = cam.view_size
 	_rects.clear()
 	_unboxed.clear()
 	for code: String in _build.live: _place(code, _build.pieces[code])
 	BattleGroupsView.set_off_together(game.state(), _build.pieces)
+
+
+## The pieces to draw cut anew when the state they read moved; true when it did.
+func __cut() -> bool:
+	# the layer's look (its exports, edited on the node) for the pieces it builds
+	_build.formation_gap = formation_gap
+	_build.ghost_alpha = ghost_alpha
+	_build.realm_flags = realm_flags
+	_build.national_standard = national_standard
+	__cut_due = false
+	return _build.recut(ctx, game)
 
 
 ## A freed piece: its held halt, its fan, its box and where it stood are forgotten.
@@ -277,10 +360,12 @@ func step(delta: float) -> bool:
 	var found := _walk.find_ground(ctx, cam, game, _build.pieces, qual.road_step())
 	if found != "" and _placeable(): _place(found, _build.pieces[found])
 	if not shown:
+		if soon and not game.settling():
+			__follow_state()
 		return false
-	var settling := game.settling()  # the pieces end their day's march; what they do next waits
-	if not settling and Map3DUnitBuild.roster_key(ctx, game) != _build.roster_was:
-		refresh()  # a day turned or a unit came or went: the drawn set follows with the camera still
+	if not game.settling():
+		__follow_state()  # a day turned or a unit came or went: the drawn set follows with the camera still
+	var settling := game.settling() or __cut_due  # the pieces end their day's march; what they do next waits
 	var repo := ctx.repo
 	var moved := false
 	var pieces := _build.pieces
@@ -308,9 +393,10 @@ func step(delta: float) -> bool:
 		var played := piece.clip.action
 		if _walk.step_piece(ctx, cam, game, code, pieces[code], delta, _place):
 			moved = true
-		if not settling: _sync_action(code)
+		var owed := _walk.owes(code)  # still in the day before: what he does next waits too
+		if not settling and not owed: _sync_action(code)
 		_walk.turn_piece(ctx, game, code, pieces[code], delta, turn_deg_per_s, _place)
-		if not settling and piece.clip.action == played and _walk.at_rest(code, piece): _resting[code] = true
+		if not settling and not owed and piece.clip.action == played and _walk.at_rest(code, piece): _resting[code] = true
 	# Stage progress changes even when every soldier and the camera stand still.
 	for code: String in pieces:
 		if _resting.has(code) and not _camps.camps.has(code):
@@ -346,8 +432,8 @@ func symbol_positions() -> Dictionary:
 	if ctx == null:
 		return {}
 	var positions: Dictionary = {}
-	for reg: Dictionary in game.regiments():
-		positions[String(reg["regiment_code"])] = ctx.to_world(ArmyRoute.position_of(ctx.repo, game.state(), reg))
+	for reg: Unit in game.regiments():
+		positions[reg.regiment_code] = ctx.to_world(ArmyRoute.position_of(ctx.repo, game.state(), reg))
 	return positions
 
 
@@ -417,6 +503,6 @@ func group_geometry() -> Dictionary:
 	for code: String in _build.pieces:
 		var piece: Map3DPiece = _build.pieces[code]
 		if piece.in_battle() and piece.build.node.visible \
-				and BattleGroupsView.sample(ctx, game, code)["mode"] == "groups":
+				and BattleGroupsView.sample(ctx, game, code) != null:
 			out[code] = BattleGroupsView.evidence(piece)
 	return out

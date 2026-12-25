@@ -30,16 +30,13 @@ func test_default_pack_loads_with_its_world_and_art() -> void:
 ## kernel sees downstream is a concrete kingdom_code from the loaded pack.
 func test_authored_realms_resolve_through_the_pack() -> void:
 	var repo := _fresh()
-	var player := {}
-	for r in repo.roles:
-		if String(r["id"]) == "you":
-			player = r
-	assert_false(player.is_empty(), "roles.csv has the player")
-	assert_eq(String(player["kingdom_slot"]), "player_realm",
+	var player := repo.authored_person("you")
+	assert_not_null(player, "roles.csv has the player")
+	assert_eq(player.kingdom_slot, "player_realm",
 		"the authored value is a slot, not a map's kingdom code")
-	assert_eq(String(player["kingdom"]), repo.resolve_realm("player_realm"),
+	assert_eq(player.kingdom, repo.resolve_realm("player_realm"),
 		"what the engine reads is the resolved code")
-	assert_true(repo.kingdoms.has(String(player["kingdom"])),
+	assert_true(repo.kingdoms.has(player.kingdom),
 		"and that code is a real kingdom on this map")
 
 ## Regression guard. If someone re-introduces a literal kingdom code into an
@@ -62,13 +59,10 @@ func test_no_authored_csv_names_a_map_kingdom_directly() -> void:
 func test_reloading_a_pack_re_resolves_from_the_authored_slot() -> void:
 	var repo := _fresh()
 	assert_true(MapPackLoader.load_map(repo, repo.map_id), "same pack reloads")
-	var player := {}
-	for r in repo.roles:
-		if String(r["id"]) == "you":
-			player = r
-	assert_eq(String(player["kingdom_slot"]), "player_realm",
+	var player := repo.authored_person("you")
+	assert_eq(player.kingdom_slot, "player_realm",
 		"the slot survives resolution and stays re-resolvable")
-	assert_true(repo.kingdoms.has(String(player["kingdom"])),
+	assert_true(repo.kingdoms.has(player.kingdom),
 		"and still resolves to a real kingdom")
 	# Filling must start from the authored text every time, or a second pack
 	# would substitute into map one's already-substituted prose.
@@ -159,7 +153,7 @@ func test_the_pack_names_every_land_cell_as_a_manor() -> void:
 		assert_eq(repo.manor_by_label[label], id)
 		var burg := String(row["burg_code"])
 		if burg != "":
-			assert_true(String(row["label"]).begins_with(String(repo.burgs[burg]["label"])),
+			assert_true(String(row["label"]).begins_with(repo.burgs[burg].label),
 				"%s is named after its burg" % row["label"])
 	assert_eq(repo.manor_by_code.size(), repo.manors.size(), "codes are unique")
 
@@ -186,8 +180,8 @@ func test_the_cell_index_finds_each_land_cell_under_its_centre() -> void:
 func test_the_crown_starts_with_the_capitals_province_only() -> void:
 	var repo := _fresh()
 	var state := SuiteData.campaign(repo, 42)
-	var realm: Dictionary = repo.kingdoms[repo.resolve_realm("player_realm")]
-	var capital_province := String(repo.burgs[String(realm["capital_burg"])]["province_code"])
+	var realm := repo.kingdoms[repo.resolve_realm("player_realm")]
+	var capital_province := repo.burgs[realm.capital_burg].province_code
 	assert_eq(MapManors.controlled_provinces(repo, state), [capital_province])
 	assert_gt(MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm")).size(), 1,
 		"the realm itself is larger")

@@ -898,9 +898,6 @@ msgstr "{place}的{works}，完好度 {integrity}/1000"
 msgid "battle.refused.commander_unavailable"
 msgstr "提名的战场指挥官无法到任或不在场"
 
-msgid "battle.report.ended"
-msgstr "战斗结束"
-
 msgid "battle.report.event"
 msgstr "战场事件"
 
@@ -1059,9 +1056,6 @@ msgstr "当日结算中止：{why}"
 
 msgid "campaign.invalid"
 msgstr "无法开始这一朝：{why}"
-
-msgid "campaign.invalid_organization"
-msgstr "编制无效"
 
 msgid "campaign.no_save"
 msgstr "没有找到存档。"
@@ -1438,6 +1432,10 @@ msgstr "都城：{town}"
 msgid "card.kingdom.court"
 msgstr "宫廷：{items}"
 
+msgid "card.kingdom.court_more"
+msgid_plural "card.kingdom.court_more"
+msgstr[0] "宫廷：{items}，另有 {n} 人"
+
 msgid "card.kingdom.neighbors"
 msgstr "邻国：{items}"
 
@@ -1782,6 +1780,9 @@ msgstr "{province}已被搜刮一空，任何军队都无法在此取食。"
 msgid "council.faction.half_brother.label"
 msgstr "公爵党"
 
+msgid "council.faction_leverage.half_brother.flag_aymer_held.label"
+msgstr "公爵的儿子在你手里"
+
 msgid "council.faction_leverage.half_brother.flag_c0_warden_crown.label"
 msgstr "你从公爵手中收走了 Louthton 的钥匙"
 
@@ -1793,6 +1794,9 @@ msgstr "公爵掌着 Louthton 的钥匙"
 
 msgid "council.faction_leverage.half_brother.flag_obstruction_bought.label"
 msgstr "领主们有了怕丢的职位"
+
+msgid "council.faction_leverage.half_brother.flag_offer_exposed.label"
+msgstr "公爵许给公主的事，国王已经知道"
 
 msgid "council.faction_leverage.half_brother.flag_petition_granted.label"
 msgstr "领主们已得到所求"
@@ -2538,11 +2542,59 @@ msgstr "你去了，披着一件厚斗篷，早饭时你说，文书的事你知
 msgid "council.template.event_c0_32q_strike.any.0.text"
 msgstr "三个晚上就办完了，没有人受伤，只有 Harrow 的一个管家被狗绊了一跤。Corina 夫人穿着她第二好的那件长裙接见你的军官，好让他们明白自己是什么分量。第四天晚上，你兄长坐下来吃饭，桌上摆了十一副餐具。每一道菜他都吃了，一个客人也没有来。"
 
+msgid "council.template.event_c0_33_ask.any.0.text"
+msgstr "从前没有人这样问过他，他得想一想。要是你不介意，他想留下来，他说。他想要一间没有第二扇门的屋子。不到一个星期，你的信件就被他理得井井有条，从来没有这么整齐过；他进门的时候，也一次都没有回头看过。"
+
+msgid "council.template.event_c0_33_ask_chair.any.0.text"
+msgstr "从前没有人这样问过他，他得想一想。然后他说，他想让父亲的椅子摆回去。椅子撤走的那天他在场，他说，从那以后他每天都在想这件事。只要摆回去，他愿意留在你说的任何地方。晚饭之前，椅子抬进来了。好几个人绕着它走了一圈，才有人肯开口提起它。"
+
+msgid "council.template.event_c0_33_hold.any.0.text"
+msgstr "信是你亲笔写的。Aymer 分到了烟囱最好的那间屋子，还有一个会下棋的卫兵。你兄长当天就回了信，也是亲笔。他感谢你照看他的儿子，又问那孩子穿得够不够暖。你收到过他许多信，这是最短的一封。Nora 对这件事一句话也没有说。只是从此以后，你请她坐，她不再坐了。"
+
+msgid "council.template.event_c0_33_home.any.0.text"
+msgstr "你告诉他，他可以走了。他向你鞠了一躬，问有没有回话。没有。Nora 陪他一直走到城门口，站在那里，直到看不见他。她回来以后说，他十岁的时候，箭射得一塌糊涂。你兄长还没坐下来吃晚饭，就有人告诉了他，那个提议是什么下场。"
+
+msgid "council.template.event_c0_33d_ask.any.0.text"
+msgstr "从前没有人这样问过他，他得想一想。要是你不介意，他想留下来，他说。他想要一间没有第二扇门的屋子。不到一个星期，你的信件就被他理得井井有条，从来没有这么整齐过；他进门的时候，也一次都没有回头看过。"
+
+msgid "council.template.event_c0_33d_ask_chair.any.0.text"
+msgstr "从前没有人这样问过他，他得想一想。然后他说，他想让父亲的椅子摆回去。椅子撤走的那天他在场，他说，从那以后他每天都在想这件事。只要摆回去，他愿意留在你说的任何地方。晚饭之前，椅子抬进来了。好几个人绕着它走了一圈，才有人肯开口提起它。"
+
+msgid "council.template.event_c0_33d_hold.any.0.text"
+msgstr "信是你亲笔写的。Aymer 分到了烟囱最好的那间屋子，还有一个会下棋的卫兵。你兄长当天就回了信，也是亲笔。他感谢你照看他的儿子，又问那孩子穿得够不够暖。你收到过他许多信，这是最短的一封。Nora 对这件事一句话也没有说。只是从此以后，你请她坐，她不再坐了。"
+
+msgid "council.template.event_c0_33d_home.any.0.text"
+msgstr "你告诉他，他可以走了。他向你鞠了一躬，问有没有回话。没有。Nora 陪他一直走到城门口，站在那里，直到看不见他。她回来以后说，他十岁的时候，箭射得一塌糊涂。你兄长还没坐下来吃晚饭，就有人告诉了他，那个提议是什么下场。"
+
+msgid "council.template.event_c0_33n_ask.any.0.text"
+msgstr "从前没有人这样问过他，他得想一想。要是你不介意，他想留下来，他说。他想要一间没有第二扇门的屋子。不到一个星期，你的信件就被他理得井井有条，从来没有这么整齐过；他进门的时候，也一次都没有回头看过。"
+
+msgid "council.template.event_c0_33n_ask_chair.any.0.text"
+msgstr "从前没有人这样问过他，他得想一想。然后他说，他想让父亲的椅子摆回去。椅子撤走的那天他在场，他说，从那以后他每天都在想这件事。只要摆回去，他愿意留在你说的任何地方。晚饭之前，椅子抬进来了。好几个人绕着它走了一圈，才有人肯开口提起它。"
+
+msgid "council.template.event_c0_33n_hold.any.0.text"
+msgstr "信是你亲笔写的。Aymer 分到了烟囱最好的那间屋子，还有一个会下棋的卫兵。你兄长当天就回了信，也是亲笔。他感谢你照看他的儿子，又问那孩子穿得够不够暖。你收到过他许多信，这是最短的一封。"
+
+msgid "council.template.event_c0_33n_home.any.0.text"
+msgstr "你告诉他，他可以走了。他向你鞠了一躬，问那封信有没有回话。你想了很久。没有；或者说，没有一句是他带得走的。他从她离开的那道城门出去了。总该有人把那把剑收起来。到了晚上它还在桌上，谁也不愿意来问你该放到哪里。"
+
+msgid "council.template.event_c0_33s_ask.any.0.text"
+msgstr "从前没有人这样问过他，他得想一想。要是你不介意，他想留下来，他说。他想要一间没有第二扇门的屋子。不到一个星期，你的信件就被他理得井井有条，从来没有这么整齐过；他进门的时候，也一次都没有回头看过。"
+
+msgid "council.template.event_c0_33s_ask_chair.any.0.text"
+msgstr "从前没有人这样问过他，他得想一想。然后他说，他想让父亲的椅子摆回去。椅子撤走的那天他在场，他说，从那以后他每天都在想这件事。只要摆回去，他愿意留在你说的任何地方。晚饭之前，椅子抬进来了。好几个人绕着它走了一圈，才有人肯开口提起它。"
+
+msgid "council.template.event_c0_33s_hold.any.0.text"
+msgstr "信是你亲笔写的。Aymer 分到了烟囱最好的那间屋子，还有一个会下棋的卫兵。你兄长当天就回了信，也是亲笔。他感谢你照看他的儿子，又问那孩子穿得够不够暖。你收到过他许多信，这是最短的一封。Nora 对这件事一句话也没有说。只是从此以后，你请她坐，她不再坐了。"
+
+msgid "council.template.event_c0_33s_home.any.0.text"
+msgstr "你告诉他，他可以走了。他向你鞠了一躬，问有没有回话。没有。Nora 陪他一直走到城门口，站在那里，直到看不见他。她回来以后说，他十岁的时候，箭射得一塌糊涂。你兄长还没坐下来吃晚饭，就有人告诉了他，那个提议是什么下场。"
+
 msgid "council.template.event_c0_36_council.any.0.text"
 msgstr "第二天早上，他站着又说了一遍。满屋子的人本来是来听燕麦价钱的，他说得相当好。Corina 夫人在手套里找什么东西。Edgar 勋爵问，这是不是说他可以回家了。散了以后，你兄长在你的椅子旁边停下来，说还是对着蜡烛容易些。"
 
 msgid "council.template.event_c0_36_finish.any.0.text"
-msgstr "你把蜡烛往旁边挪了挪，好看得见他。后来你们谁也没有说多少话。快到半夜，他想起你们从前一起养过的一条狗，想起它对一位主教做过什么，笑得只好扶住桌子。下一个星期四，他家的饭桌上除了他儿子，没有别人。"
+msgstr "你把蜡烛往旁边挪了挪，好看得见他。后来你们谁也没有说多少话。快到半夜，他想起你们从前一起养过的一条狗，想起它对一位主教做过什么，笑得只好扶住桌子。下一个星期四，他家的饭桌上除了他自己，没有别人。"
 
 msgid "council.template.event_c0_36_refuse.any.0.text"
 msgstr "他点点头，好像你只是告诉了他现在几点钟。蜡烛他留下了，他说楼梯上有灯，而你坐在这里，总得有点亮。他很轻地带上了门。他这辈子从没有轻轻关过一扇门。你听着他下楼，听得比你原本打算的要久。"
@@ -2551,7 +2603,7 @@ msgid "council.template.event_c0_36k_council.any.0.text"
 msgstr "第二天早上，他站着又说了一遍，连那把刀也说了。满屋子的人本来是来听燕麦价钱的。没有人问他是怎么知道的，他就自己说了出来。Corina 夫人在手套里找什么东西。Edgar 勋爵问，这是不是说他可以回家了。散了以后，你兄长在你的椅子旁边停下来，说还是对着蜡烛容易些。"
 
 msgid "council.template.event_c0_36k_finish.any.0.text"
-msgstr "你把蜡烛往旁边挪了挪，桌上有地方。他问，要是那个星期他就来找你，你会不会信他。你想了想，对他说了实话：不会。他听了，倒像是得了些安慰。他下楼时已经过了半夜，手套忘在了桌上。下一个星期四，他家的饭桌上除了他儿子，没有别人。"
+msgstr "你把蜡烛往旁边挪了挪，桌上有地方。他问，要是那个星期他就来找你，你会不会信他。你想了想，对他说了实话：不会。他听了，倒像是得了些安慰。他下楼时已经过了半夜，手套忘在了桌上。下一个星期四，他家的饭桌上除了他自己，没有别人。"
 
 msgid "council.template.event_c0_36k_refuse.any.0.text"
 msgstr "他点点头，好像早就知道说出来要付什么代价。蜡烛他留下了，他说楼梯上有灯，而你坐在这里，总得有点亮。他很轻地带上了门。他这辈子从没有轻轻关过一扇门。你听着他下楼，听得比你原本打算的要久。"
@@ -2657,6 +2709,69 @@ msgstr "她把信折好，收进袖子里。她说，她的女王会很感动。
 
 msgid "council.template.event_c0_39s_silence.any.0.text"
 msgstr "她等了合乎礼数的那么久，然后行了一礼，比必要的低了一点，问她可不可以告诉她的女王，这封信你读了两遍。不到中午，大车就出了城门。"
+
+msgid "council.template.event_c0_40c_next.any.0.text"
+msgstr "她把头一张翻过去放下，用手掌的侧边抹平。"
+
+msgid "council.template.event_c0_40i_next.any.0.text"
+msgstr "她把头一张翻过去放下，用手掌的侧边抹平。"
+
+msgid "council.template.event_c0_40j_next.any.0.text"
+msgstr "她把头一张翻过去放下，用手掌的侧边抹平。"
+
+msgid "council.template.event_c0_40ne_on.any.0.text"
+msgstr "她用红带子把卷册扎好，夹在胳膊底下。走到门口她才想起来，楼下有个人为了阴沟的事要见你，从九点等到现在。"
+
+msgid "council.template.event_c0_40np_on.any.0.text"
+msgstr "她用红带子把卷册扎好，夹在胳膊底下。走到门口她才想起来，楼下有个人为了阴沟的事要见你，从九点等到现在。"
+
+msgid "council.template.event_c0_40ns_on.any.0.text"
+msgstr "她用红带子把卷册扎好，夹在胳膊底下。走到门口她才想起来，楼下有个人为了阴沟的事要见你，从九点等到现在。"
+
+msgid "council.template.event_c0_40tc_next.any.0.text"
+msgstr "她等了一会儿，怕你有什么地方想改。然后她把它同头一张放在一起。"
+
+msgid "council.template.event_c0_40td_next.any.0.text"
+msgstr "她等了一会儿，怕你有什么地方想改。然后她把它同头一张放在一起。"
+
+msgid "council.template.event_c0_40tg_next.any.0.text"
+msgstr "她等了一会儿，怕你有什么地方想改。然后她把它同头一张放在一起。"
+
+msgid "council.template.event_c0_40th_next.any.0.text"
+msgstr "她等了一会儿，怕你有什么地方想改。然后她把它同头一张放在一起。"
+
+msgid "council.template.event_c0_40tr_next.any.0.text"
+msgstr "她等了一会儿，怕你有什么地方想改。然后她把它同头一张放在一起。"
+
+msgid "council.template.event_c0_40tu_next.any.0.text"
+msgstr "她等了一会儿，怕你有什么地方想改。然后她把它同头一张放在一起。"
+
+msgid "council.template.event_c0_40vf_next.any.0.text"
+msgstr "她先喝了一口水。"
+
+msgid "council.template.event_c0_40vg_next.any.0.text"
+msgstr "她先喝了一口水。"
+
+msgid "council.template.event_c0_40vs_next.any.0.text"
+msgstr "她先喝了一口水。"
+
+msgid "council.template.event_c0_40w_next.any.0.text"
+msgstr "她把头一张翻过去放下，用手掌的侧边抹平。"
+
+msgid "council.template.event_c0_40wb_next.any.0.text"
+msgstr "还有一张，她说，墨还没有干。"
+
+msgid "council.template.event_c0_40wl_next.any.0.text"
+msgstr "还有一张，她说，墨还没有干。"
+
+msgid "council.template.event_c0_40wn_next.any.0.text"
+msgstr "还有一张，她说，墨还没有干。"
+
+msgid "council.template.event_c0_40wr_next.any.0.text"
+msgstr "还有一张，她说，墨还没有干。"
+
+msgid "council.template.event_c0_40wt_next.any.0.text"
+msgstr "还有一张，她说，墨还没有干。"
 
 msgid "council.template.event_ev_01_accept.any.0.text"
 msgstr "你道谢收下。大厅里某个地方，有人认定你是谦和之人。"
@@ -4364,6 +4479,48 @@ msgstr "敌人到了边境，又回去了"
 msgid "data.chapter_arc.spears.5.reason"
 msgstr "三年过去，敌军始终没有来"
 
+msgid "data.chapter_card.act1.compromise.line"
+msgstr "河谷吃饱了，桌边没有人提起粮食。"
+
+msgid "data.chapter_card.act1.compromise.title"
+msgstr "第一幕 · Louthton 之约"
+
+msgid "data.chapter_card.act1.iron.line"
+msgstr "储备是满的，河谷安静无声。"
+
+msgid "data.chapter_card.act1.iron.title"
+msgstr "第一幕 · Louthton 之约"
+
+msgid "data.chapter_card.act1.just.line"
+msgstr "账簿沿着长桌传了下去，河谷里敲响了磨坊的钟。"
+
+msgid "data.chapter_card.act1.just.title"
+msgstr "第一幕 · Louthton 之约"
+
+msgid "data.chapter_card.act1.winter.line"
+msgstr "约定是四个数字，而王室没有凑够。"
+
+msgid "data.chapter_card.act1.winter.title"
+msgstr "第一幕 · Louthton 之约"
+
+msgid "data.chapter_card.close.any.line"
+msgstr "卷册已经订好，统治仍在继续。"
+
+msgid "data.chapter_card.close.any.title"
+msgstr "序章终"
+
+msgid "data.chapter_card.lost.any.line"
+msgstr "你的兄长坐在你的椅子上，满堂的人都为他起立。"
+
+msgid "data.chapter_card.lost.any.title"
+msgstr "王冠易主"
+
+msgid "data.chapter_card.title.any.line"
+msgstr "Louthton 之约"
+
+msgid "data.chapter_card.title.any.title"
+msgstr "序章"
+
 msgid "data.chapter_choice.c0_01.hear.effects.1"
 msgstr "王座开口之前先听了发言"
 
@@ -4596,7 +4753,7 @@ msgid "data.chapter_choice.c0_06.accept.effects.2"
 msgstr "守护者从河谷抽走自己的一份"
 
 msgid "data.chapter_choice.c0_06.accept.label"
-msgstr "继续做你的守护者——明年秋天给我看一本更好的账"
+msgstr "继续做你的守护者——今年秋收时给我看一本更好的账"
 
 msgid "data.chapter_choice.c0_06.revoke.effects.1"
 msgstr "在河谷安置王室自己的官员"
@@ -4644,7 +4801,7 @@ msgid "data.chapter_choice.c0_06p.accept.effects.3"
 msgstr "守护者从河谷抽走自己的一份"
 
 msgid "data.chapter_choice.c0_06p.accept.label"
-msgstr "继续做你的守护者——明年秋天给我看一本更好的账"
+msgstr "继续做你的守护者——今年秋收时给我看一本更好的账"
 
 msgid "data.chapter_choice.c0_06p.revoke.effects.1"
 msgstr "在河谷安置王室自己的官员"
@@ -5078,6 +5235,9 @@ msgstr "河谷看见王室惩处了自己的亲人"
 msgid "data.chapter_choice.c0_13.on.effects.4"
 msgstr "在议会面前被罢免"
 
+msgid "data.chapter_choice.c0_13.on.effects.5"
+msgstr "他看见父亲当着议会倒了下来"
+
 msgid "data.chapter_choice.c0_13.on.label"
 msgstr "统治仍在继续"
 
@@ -5089,6 +5249,9 @@ msgstr "河谷看见王室惩处了自己的亲人"
 
 msgid "data.chapter_choice.c0_13k.on.effects.4"
 msgstr "在议会面前失去了座椅"
+
+msgid "data.chapter_choice.c0_13k.on.effects.5"
+msgstr "他看见父亲当着议会倒了下来"
 
 msgid "data.chapter_choice.c0_13k.on.label"
 msgstr "统治仍在继续"
@@ -6932,6 +7095,9 @@ msgstr "公爵坐到了国王身边，正如她一向所说"
 msgid "data.chapter_choice.c0_32.concede.effects.5"
 msgstr "如今有人喊一声国王，会有两个人答应"
 
+msgid "data.chapter_choice.c0_32.concede.effects.6"
+msgstr "再没有人要她站在父亲的对面"
+
 msgid "data.chapter_choice.c0_32.concede.label"
 msgstr "分他一半权柄，把文书烧了"
 
@@ -7055,6 +7221,9 @@ msgstr "公爵坐到了国王身边，正如她一向所说"
 msgid "data.chapter_choice.c0_32c.concede.effects.5"
 msgstr "如今有人喊一声国王，会有两个人答应"
 
+msgid "data.chapter_choice.c0_32c.concede.effects.6"
+msgstr "再没有人要她站在父亲的对面"
+
 msgid "data.chapter_choice.c0_32c.concede.label"
 msgstr "分他一半权柄，把文书烧了"
 
@@ -7136,6 +7305,9 @@ msgstr "公爵坐到了国王身边，正如她一向所说"
 msgid "data.chapter_choice.c0_32q.concede.effects.5"
 msgstr "如今有人喊一声国王，会有两个人答应"
 
+msgid "data.chapter_choice.c0_32q.concede.effects.6"
+msgstr "再没有人要她站在父亲的对面"
+
 msgid "data.chapter_choice.c0_32q.concede.label"
 msgstr "分他一半权柄，把文书烧了"
 
@@ -7183,6 +7355,312 @@ msgstr "夜里闯进两家宅邸，却没有宣读罪名"
 
 msgid "data.chapter_choice.c0_32q.strike.label"
 msgstr "先拿下 Ashvale 和 Harrow，留他一个人坐在桌边"
+
+msgid "data.chapter_choice.c0_33.ask.effects.2"
+msgstr "总算有人问了她堂弟一声"
+
+msgid "data.chapter_choice.c0_33.ask.effects.3"
+msgstr "给公爵的儿子另立一份家用"
+
+msgid "data.chapter_choice.c0_33.ask.effects.4"
+msgstr "那个提议直接送到了国王面前"
+
+msgid "data.chapter_choice.c0_33.ask.effects.5"
+msgstr "从前没有人问过他"
+
+msgid "data.chapter_choice.c0_33.ask.effects.6"
+msgstr "他自己的儿子留在了国王的桌边"
+
+msgid "data.chapter_choice.c0_33.ask.label"
+msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.2"
+msgstr "总算有人问了她堂弟一声"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.3"
+msgstr "给公爵的儿子另立一份家用"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.4"
+msgstr "那个提议直接送到了国王面前"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.5"
+msgstr "他父亲的椅子摆回去了"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.6"
+msgstr "因为儿子的缘故，他的椅子摆回去了"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.7"
+msgstr "当着议会撤走的椅子，又一声不响地摆了回去"
+
+msgid "data.chapter_choice.c0_33.ask_chair.label"
+msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33.hold.effects.2"
+msgstr "她对堂弟说过的话没有算数"
+
+msgid "data.chapter_choice.c0_33.hold.effects.3"
+msgstr "儿子被扣在国王的宫里"
+
+msgid "data.chapter_choice.c0_33.hold.effects.4"
+msgstr "因为父亲的缘故被扣下"
+
+msgid "data.chapter_choice.c0_33.hold.effects.5"
+msgstr "公爵的儿子在国王手里"
+
+msgid "data.chapter_choice.c0_33.hold.effects.6"
+msgstr "为父亲做的事扣下一个孩子"
+
+msgid "data.chapter_choice.c0_33.hold.label"
+msgstr "他留在这里，我来给他父亲写信"
+
+msgid "data.chapter_choice.c0_33.home.effects.2"
+msgstr "她对堂弟说过的话算数了"
+
+msgid "data.chapter_choice.c0_33.home.effects.3"
+msgstr "儿子平安送回了他身边"
+
+msgid "data.chapter_choice.c0_33.home.effects.4"
+msgstr "他没有料到会放他走"
+
+msgid "data.chapter_choice.c0_33.home.effects.5"
+msgstr "那个提议直接送到了国王面前"
+
+msgid "data.chapter_choice.c0_33.home.label"
+msgstr "让他回到他父亲那里去"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.2"
+msgstr "总算有人问了她堂弟一声"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.3"
+msgstr "给公爵的儿子另立一份家用"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.4"
+msgstr "那个提议直接送到了国王面前"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.5"
+msgstr "从前没有人问过他"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.6"
+msgstr "他自己的儿子留在了国王的桌边"
+
+msgid "data.chapter_choice.c0_33d.ask.label"
+msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.2"
+msgstr "总算有人问了她堂弟一声"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.3"
+msgstr "给公爵的儿子另立一份家用"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.4"
+msgstr "那个提议直接送到了国王面前"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.5"
+msgstr "他父亲的椅子摆回去了"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.6"
+msgstr "因为儿子的缘故，他的椅子摆回去了"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.7"
+msgstr "当着议会撤走的椅子，又一声不响地摆了回去"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.label"
+msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.2"
+msgstr "她对堂弟说过的话没有算数"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.3"
+msgstr "儿子被扣在国王的宫里"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.4"
+msgstr "因为父亲的缘故被扣下"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.5"
+msgstr "公爵的儿子在国王手里"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.6"
+msgstr "为父亲做的事扣下一个孩子"
+
+msgid "data.chapter_choice.c0_33d.hold.label"
+msgstr "他留在这里，我来给他父亲写信"
+
+msgid "data.chapter_choice.c0_33d.home.effects.2"
+msgstr "她对堂弟说过的话算数了"
+
+msgid "data.chapter_choice.c0_33d.home.effects.3"
+msgstr "儿子平安送回了他身边"
+
+msgid "data.chapter_choice.c0_33d.home.effects.4"
+msgstr "他没有料到会放他走"
+
+msgid "data.chapter_choice.c0_33d.home.effects.5"
+msgstr "那个提议直接送到了国王面前"
+
+msgid "data.chapter_choice.c0_33d.home.label"
+msgstr "让他回到他父亲那里去"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.2"
+msgstr "她父亲知道，却让她一直等着"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.3"
+msgstr "父亲没有告诉她的事，伯父告诉了她"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.4"
+msgstr "她留下了剑，骑马投奔公爵去了"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.6"
+msgstr "给公爵的儿子另立一份家用"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.7"
+msgstr "从前没有人问过他"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.8"
+msgstr "他自己的儿子留在了国王的桌边"
+
+msgid "data.chapter_choice.c0_33n.ask.label"
+msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.2"
+msgstr "她父亲知道，却让她一直等着"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.3"
+msgstr "父亲没有告诉她的事，伯父告诉了她"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.4"
+msgstr "她留下了剑，骑马投奔公爵去了"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.6"
+msgstr "给公爵的儿子另立一份家用"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.7"
+msgstr "他父亲的椅子摆回去了"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.8"
+msgstr "因为儿子的缘故，他的椅子摆回去了"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.9"
+msgstr "当着议会撤走的椅子，又一声不响地摆了回去"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.label"
+msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.2"
+msgstr "她父亲知道，却让她一直等着"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.3"
+msgstr "父亲没有告诉她的事，伯父告诉了她"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.4"
+msgstr "她留下了剑，骑马投奔公爵去了"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.6"
+msgstr "儿子被扣在国王的宫里"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.7"
+msgstr "因为父亲的缘故被扣下"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.8"
+msgstr "公爵的儿子在国王手里"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.9"
+msgstr "为父亲做的事扣下一个孩子"
+
+msgid "data.chapter_choice.c0_33n.hold.label"
+msgstr "他留在这里，我来给他父亲写信"
+
+msgid "data.chapter_choice.c0_33n.home.effects.2"
+msgstr "她父亲知道，却让她一直等着"
+
+msgid "data.chapter_choice.c0_33n.home.effects.3"
+msgstr "父亲没有告诉她的事，伯父告诉了她"
+
+msgid "data.chapter_choice.c0_33n.home.effects.4"
+msgstr "她留下了剑，骑马投奔公爵去了"
+
+msgid "data.chapter_choice.c0_33n.home.effects.6"
+msgstr "儿子平安送回了他身边"
+
+msgid "data.chapter_choice.c0_33n.home.effects.7"
+msgstr "他没有料到会放他走"
+
+msgid "data.chapter_choice.c0_33n.home.effects.8"
+msgstr "公爵的信使被放了回去，好像什么事也没有发生"
+
+msgid "data.chapter_choice.c0_33n.home.label"
+msgstr "让他回到他父亲那里去"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.2"
+msgstr "总算有人问了她堂弟一声"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.3"
+msgstr "给公爵的儿子另立一份家用"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.4"
+msgstr "那个提议直接送到了国王面前"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.5"
+msgstr "从前没有人问过他"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.6"
+msgstr "他自己的儿子留在了国王的桌边"
+
+msgid "data.chapter_choice.c0_33s.ask.label"
+msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.2"
+msgstr "总算有人问了她堂弟一声"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.3"
+msgstr "给公爵的儿子另立一份家用"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.4"
+msgstr "那个提议直接送到了国王面前"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.5"
+msgstr "他父亲的椅子摆回去了"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.6"
+msgstr "因为儿子的缘故，他的椅子摆回去了"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.7"
+msgstr "当着议会撤走的椅子，又一声不响地摆了回去"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.label"
+msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.2"
+msgstr "她对堂弟说过的话没有算数"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.3"
+msgstr "儿子被扣在国王的宫里"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.4"
+msgstr "因为父亲的缘故被扣下"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.5"
+msgstr "公爵的儿子在国王手里"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.6"
+msgstr "为父亲做的事扣下一个孩子"
+
+msgid "data.chapter_choice.c0_33s.hold.label"
+msgstr "他留在这里，我来给他父亲写信"
+
+msgid "data.chapter_choice.c0_33s.home.effects.2"
+msgstr "她对堂弟说过的话算数了"
+
+msgid "data.chapter_choice.c0_33s.home.effects.3"
+msgstr "儿子平安送回了他身边"
+
+msgid "data.chapter_choice.c0_33s.home.effects.4"
+msgstr "他没有料到会放他走"
+
+msgid "data.chapter_choice.c0_33s.home.effects.5"
+msgstr "那个提议直接送到了国王面前"
+
+msgid "data.chapter_choice.c0_33s.home.label"
+msgstr "让他回到他父亲那里去"
 
 msgid "data.chapter_choice.c0_36.council.effects.1"
 msgstr "他叫自己的朋友都回家去"
@@ -7804,6 +8282,69 @@ msgstr "被她的女王召回国"
 
 msgid "data.chapter_choice.c0_39s.silence.label"
 msgstr "没有回信"
+
+msgid "data.chapter_choice.c0_40c.next.label"
+msgstr "我兄长呢？"
+
+msgid "data.chapter_choice.c0_40i.next.label"
+msgstr "我兄长呢？"
+
+msgid "data.chapter_choice.c0_40j.next.label"
+msgstr "我兄长呢？"
+
+msgid "data.chapter_choice.c0_40ne.on.label"
+msgstr "统治仍在继续"
+
+msgid "data.chapter_choice.c0_40np.on.label"
+msgstr "统治仍在继续"
+
+msgid "data.chapter_choice.c0_40ns.on.label"
+msgstr "统治仍在继续"
+
+msgid "data.chapter_choice.c0_40tc.next.label"
+msgstr "河谷呢？"
+
+msgid "data.chapter_choice.c0_40td.next.label"
+msgstr "河谷呢？"
+
+msgid "data.chapter_choice.c0_40tg.next.label"
+msgstr "河谷呢？"
+
+msgid "data.chapter_choice.c0_40th.next.label"
+msgstr "河谷呢？"
+
+msgid "data.chapter_choice.c0_40tr.next.label"
+msgstr "河谷呢？"
+
+msgid "data.chapter_choice.c0_40tu.next.label"
+msgstr "河谷呢？"
+
+msgid "data.chapter_choice.c0_40vf.next.label"
+msgstr "西境呢？"
+
+msgid "data.chapter_choice.c0_40vg.next.label"
+msgstr "西境呢？"
+
+msgid "data.chapter_choice.c0_40vs.next.label"
+msgstr "西境呢？"
+
+msgid "data.chapter_choice.c0_40w.next.label"
+msgstr "我兄长呢？"
+
+msgid "data.chapter_choice.c0_40wb.next.label"
+msgstr "北方呢？"
+
+msgid "data.chapter_choice.c0_40wl.next.label"
+msgstr "北方呢？"
+
+msgid "data.chapter_choice.c0_40wn.next.label"
+msgstr "北方呢？"
+
+msgid "data.chapter_choice.c0_40wr.next.label"
+msgstr "北方呢？"
+
+msgid "data.chapter_choice.c0_40wt.next.label"
+msgstr "北方呢？"
 
 msgid "data.chapter_choice.war_01.blame.effects.0"
 msgstr "因城镇陷落在议会面前受责"
@@ -9022,6 +9563,21 @@ msgstr "全国最好的证据拿去发了军饷"
 
 msgid "data.chapter_choice.war_05.spend.label"
 msgstr "拆开封蜡，拿它来付军饷"
+
+msgid "data.councillor.char_chancellor.display_name"
+msgstr "Aldwin Reeve"
+
+msgid "data.councillor.char_chaplain.display_name"
+msgstr "Odo 神父"
+
+msgid "data.councillor.char_marshal.display_name"
+msgstr "Harrow 的 Brandt 爵士"
+
+msgid "data.councillor.char_spymaster.display_name"
+msgstr "Quill"
+
+msgid "data.councillor.char_steward.display_name"
+msgstr "Weighhouse 的 Mirella"
 
 msgid "data.drill.attack.label"
 msgstr "冲锋"
@@ -11456,6 +12012,1758 @@ msgstr "家人感谢俘获者放人并免去赎金。"
 msgid "data.region.crown_district.label"
 msgstr "王冠区"
 
+msgid "data.role.char_adela_ashvale.display_name"
+msgstr "Adela Ashvale"
+
+msgid "data.role.char_adela_blackthorn.display_name"
+msgstr "Adela Blackthorn"
+
+msgid "data.role.char_adela_fenwick.display_name"
+msgstr "Adela Fenwick"
+
+msgid "data.role.char_adela_harrow.display_name"
+msgstr "Adela Harrow"
+
+msgid "data.role.char_adela_redwater.display_name"
+msgstr "Adela Redwater"
+
+msgid "data.role.char_adela_stonehelm.display_name"
+msgstr "Adela Stonehelm"
+
+msgid "data.role.char_adela_wolfmere.display_name"
+msgstr "Adela Wolfmere"
+
+msgid "data.role.char_aymer.display_name"
+msgstr "Aymer Valorin 勋爵"
+
+msgid "data.role.char_baldwin_ashvale.display_name"
+msgstr "Baldwin Ashvale"
+
+msgid "data.role.char_baldwin_blackthorn.display_name"
+msgstr "Baldwin Blackthorn"
+
+msgid "data.role.char_baldwin_fenwick.display_name"
+msgstr "Baldwin Fenwick"
+
+msgid "data.role.char_baldwin_harrow.display_name"
+msgstr "Baldwin Harrow"
+
+msgid "data.role.char_baldwin_redwater.display_name"
+msgstr "Baldwin Redwater"
+
+msgid "data.role.char_baldwin_stonehelm.display_name"
+msgstr "Baldwin Stonehelm"
+
+msgid "data.role.char_baldwin_wolfmere.display_name"
+msgstr "Baldwin Wolfmere"
+
+msgid "data.role.char_bard_corvin.display_name"
+msgstr "Corvin Lute 大师"
+
+msgid "data.role.char_captain_hale.display_name"
+msgstr "Hale Fenwick 队长"
+
+msgid "data.role.char_celia_ashvale.display_name"
+msgstr "Celia Ashvale"
+
+msgid "data.role.char_celia_blackthorn.display_name"
+msgstr "Celia Blackthorn"
+
+msgid "data.role.char_celia_fenwick.display_name"
+msgstr "Celia Fenwick"
+
+msgid "data.role.char_celia_harrow.display_name"
+msgstr "Celia Harrow"
+
+msgid "data.role.char_celia_redwater.display_name"
+msgstr "Celia Redwater"
+
+msgid "data.role.char_celia_stonehelm.display_name"
+msgstr "Celia Stonehelm"
+
+msgid "data.role.char_celia_wolfmere.display_name"
+msgstr "Celia Wolfmere"
+
+msgid "data.role.char_coast_alaric_saltmere.display_name"
+msgstr "Alaric Saltmere 爵士"
+
+msgid "data.role.char_coast_ansel_durnwick.display_name"
+msgstr "Ansel Durnwick 爵士"
+
+msgid "data.role.char_coast_berengar_seabrook.display_name"
+msgstr "Berengar Seabrook 爵士"
+
+msgid "data.role.char_coast_cedric_bellhaven.display_name"
+msgstr "Cedric Bellhaven 爵士"
+
+msgid "data.role.char_coast_dorian_tideford.display_name"
+msgstr "Dorian Tideford 爵士"
+
+msgid "data.role.char_coast_edric_marrick.display_name"
+msgstr "Edric Marrick 爵士"
+
+msgid "data.role.char_coast_emrys_oakhaven.display_name"
+msgstr "Emrys Oakhaven 爵士"
+
+msgid "data.role.char_coast_florian_windmere.display_name"
+msgstr "Florian Windmere 爵士"
+
+msgid "data.role.char_coast_gareth_saltmere.display_name"
+msgstr "Gareth Saltmere 爵士"
+
+msgid "data.role.char_coast_hadrian_tideford.display_name"
+msgstr "Hadrian Tideford 爵士"
+
+msgid "data.role.char_coast_ivo_seabrook.display_name"
+msgstr "Ivo Seabrook 爵士"
+
+msgid "data.role.char_coast_jory_bellhaven.display_name"
+msgstr "Jory Bellhaven 爵士"
+
+msgid "data.role.char_coast_kester_marrick.display_name"
+msgstr "Kester Marrick 爵士"
+
+msgid "data.role.char_coast_lucan_oakhaven.display_name"
+msgstr "Lucan Oakhaven 爵士"
+
+msgid "data.role.char_dorian_ashvale.display_name"
+msgstr "Dorian Ashvale"
+
+msgid "data.role.char_dorian_blackthorn.display_name"
+msgstr "Dorian Blackthorn"
+
+msgid "data.role.char_dorian_fenwick.display_name"
+msgstr "Dorian Fenwick"
+
+msgid "data.role.char_dorian_harrow.display_name"
+msgstr "Dorian Harrow"
+
+msgid "data.role.char_dorian_redwater.display_name"
+msgstr "Dorian Redwater"
+
+msgid "data.role.char_dorian_stonehelm.display_name"
+msgstr "Dorian Stonehelm"
+
+msgid "data.role.char_dorian_wolfmere.display_name"
+msgstr "Dorian Wolfmere"
+
+msgid "data.role.char_duke_tomas.display_name"
+msgstr "Tomas Valorin 公爵"
+
+msgid "data.role.char_elin_ashvale.display_name"
+msgstr "Elin Ashvale"
+
+msgid "data.role.char_elin_blackthorn.display_name"
+msgstr "Elin Blackthorn"
+
+msgid "data.role.char_elin_fenwick.display_name"
+msgstr "Elin Fenwick"
+
+msgid "data.role.char_elin_harrow.display_name"
+msgstr "Elin Harrow"
+
+msgid "data.role.char_elin_redwater.display_name"
+msgstr "Elin Redwater"
+
+msgid "data.role.char_elin_stonehelm.display_name"
+msgstr "Elin Stonehelm"
+
+msgid "data.role.char_elin_wolfmere.display_name"
+msgstr "Elin Wolfmere"
+
+msgid "data.role.char_emperor.display_name"
+msgstr "Constans 皇帝"
+
+msgid "data.role.char_empire_adelina_marcellan.display_name"
+msgstr "Adelina Marcellan 女爵士"
+
+msgid "data.role.char_empire_alaric_aurelian.display_name"
+msgstr "Alaric Aurelian 爵士"
+
+msgid "data.role.char_empire_alaric_constans.display_name"
+msgstr "Alaric Constans 爵士"
+
+msgid "data.role.char_empire_ansel_severin.display_name"
+msgstr "Ansel Severin 爵士"
+
+msgid "data.role.char_empire_ansel_valerius.display_name"
+msgstr "Ansel Valerius 爵士"
+
+msgid "data.role.char_empire_beatrice_aurelian.display_name"
+msgstr "Beatrice Aurelian 女爵士"
+
+msgid "data.role.char_empire_berengar_cassivar.display_name"
+msgstr "Berengar Cassivar 爵士"
+
+msgid "data.role.char_empire_berengar_marcellan.display_name"
+msgstr "Berengar Marcellan 爵士"
+
+msgid "data.role.char_empire_cecily_severin.display_name"
+msgstr "Cecily Severin 女爵士"
+
+msgid "data.role.char_empire_cedric_aurelian.display_name"
+msgstr "Cedric Aurelian 爵士"
+
+msgid "data.role.char_empire_cedric_dravik.display_name"
+msgstr "Cedric Dravik 爵士"
+
+msgid "data.role.char_empire_delphine_cassivar.display_name"
+msgstr "Delphine Cassivar 女爵士"
+
+msgid "data.role.char_empire_dorian_bellacor.display_name"
+msgstr "Dorian Bellacor 爵士"
+
+msgid "data.role.char_empire_dorian_severin.display_name"
+msgstr "Dorian Severin 爵士"
+
+msgid "data.role.char_empire_edric_cassivar.display_name"
+msgstr "Edric Cassivar 爵士"
+
+msgid "data.role.char_empire_edric_constans.display_name"
+msgstr "Edric Constans 爵士"
+
+msgid "data.role.char_empire_eleanor_dravik.display_name"
+msgstr "Eleanor Dravik 女爵士"
+
+msgid "data.role.char_empire_emrys_dravik.display_name"
+msgstr "Emrys Dravik 爵士"
+
+msgid "data.role.char_empire_emrys_valerius.display_name"
+msgstr "Emrys Valerius 爵士"
+
+msgid "data.role.char_empire_florian_bellacor.display_name"
+msgstr "Florian Bellacor 爵士"
+
+msgid "data.role.char_empire_florian_marcellan.display_name"
+msgstr "Florian Marcellan 爵士"
+
+msgid "data.role.char_empire_freya_bellacor.display_name"
+msgstr "Freya Bellacor 女爵士"
+
+msgid "data.role.char_empire_gareth_aurelian.display_name"
+msgstr "Gareth Aurelian 爵士"
+
+msgid "data.role.char_empire_gareth_constans.display_name"
+msgstr "Gareth Constans 爵士"
+
+msgid "data.role.char_empire_gisela_constans.display_name"
+msgstr "Gisela Constans 女爵士"
+
+msgid "data.role.char_empire_hadrian_severin.display_name"
+msgstr "Hadrian Severin 爵士"
+
+msgid "data.role.char_empire_hadrian_valerius.display_name"
+msgstr "Hadrian Valerius 爵士"
+
+msgid "data.role.char_empire_helena_valerius.display_name"
+msgstr "Helena Valerius 女爵士"
+
+msgid "data.role.char_empire_isolde_marcellan.display_name"
+msgstr "Isolde Marcellan 女爵士"
+
+msgid "data.role.char_empire_ivo_cassivar.display_name"
+msgstr "Ivo Cassivar 爵士"
+
+msgid "data.role.char_empire_ivo_marcellan.display_name"
+msgstr "Ivo Marcellan 爵士"
+
+msgid "data.role.char_empire_jasper_aurelian.display_name"
+msgstr "Jasper Aurelian 爵士"
+
+msgid "data.role.char_empire_jasper_dravik.display_name"
+msgstr "Jasper Dravik 爵士"
+
+msgid "data.role.char_empire_johanna_aurelian.display_name"
+msgstr "Johanna Aurelian 女爵士"
+
+msgid "data.role.char_empire_kateryn_severin.display_name"
+msgstr "Kateryn Severin 女爵士"
+
+msgid "data.role.char_empire_leofric_bellacor.display_name"
+msgstr "Leofric Bellacor 爵士"
+
+msgid "data.role.char_empire_leofric_severin.display_name"
+msgstr "Leofric Severin 爵士"
+
+msgid "data.role.char_empire_leonora_cassivar.display_name"
+msgstr "Leonora Cassivar 女爵士"
+
+msgid "data.role.char_empire_lucan_cassivar.display_name"
+msgstr "Lucan Cassivar 爵士"
+
+msgid "data.role.char_empire_maelis_dravik.display_name"
+msgstr "Maelis Dravik 女爵士"
+
+msgid "data.role.char_empire_merek_dravik.display_name"
+msgstr "Merek Dravik 爵士"
+
+msgid "data.role.char_empire_nerissa_bellacor.display_name"
+msgstr "Nerissa Bellacor 女爵士"
+
+msgid "data.role.char_empire_odette_constans.display_name"
+msgstr "Odette Constans 女爵士"
+
+msgid "data.role.char_empire_odo_bellacor.display_name"
+msgstr "Odo Bellacor 爵士"
+
+msgid "data.role.char_empire_percival_constans.display_name"
+msgstr "Percival Constans 爵士"
+
+msgid "data.role.char_empire_philippa_valerius.display_name"
+msgstr "Philippa Valerius 女爵士"
+
+msgid "data.role.char_empire_quentin_valerius.display_name"
+msgstr "Quentin Valerius 爵士"
+
+msgid "data.role.char_empire_roderic_marcellan.display_name"
+msgstr "Roderic Marcellan 爵士"
+
+msgid "data.role.char_empire_rosamund_marcellan.display_name"
+msgstr "Rosamund Marcellan 女爵士"
+
+msgid "data.role.char_empire_sabina_aurelian.display_name"
+msgstr "Sabina Aurelian 女爵士"
+
+msgid "data.role.char_empire_silas_aurelian.display_name"
+msgstr "Silas Aurelian 爵士"
+
+msgid "data.role.char_empire_sybilla_severin.display_name"
+msgstr "Sybilla Severin 女爵士"
+
+msgid "data.role.char_empire_theobald_severin.display_name"
+msgstr "Theobald Severin 爵士"
+
+msgid "data.role.char_empire_theodora_cassivar.display_name"
+msgstr "Theodora Cassivar 女爵士"
+
+msgid "data.role.char_empire_tristan_cassivar.display_name"
+msgstr "Tristan Cassivar 爵士"
+
+msgid "data.role.char_empire_ulric_dravik.display_name"
+msgstr "Ulric Dravik 爵士"
+
+msgid "data.role.char_empire_ursula_dravik.display_name"
+msgstr "Ursula Dravik 女爵士"
+
+msgid "data.role.char_empire_valerian_bellacor.display_name"
+msgstr "Valerian Bellacor 爵士"
+
+msgid "data.role.char_empire_verena_bellacor.display_name"
+msgstr "Verena Bellacor 女爵士"
+
+msgid "data.role.char_empire_wilhelma_constans.display_name"
+msgstr "Wilhelma Constans 女爵士"
+
+msgid "data.role.char_empire_wulfric_constans.display_name"
+msgstr "Wulfric Constans 爵士"
+
+msgid "data.role.char_empire_ysabel_valerius.display_name"
+msgstr "Ysabel Valerius 女爵士"
+
+msgid "data.role.char_empire_ysarn_valerius.display_name"
+msgstr "Ysarn Valerius 爵士"
+
+msgid "data.role.char_envoy_petra.display_name"
+msgstr "使节 Petra Kolev"
+
+msgid "data.role.char_florian_ashvale.display_name"
+msgstr "Florian Ashvale"
+
+msgid "data.role.char_florian_blackthorn.display_name"
+msgstr "Florian Blackthorn"
+
+msgid "data.role.char_florian_fenwick.display_name"
+msgstr "Florian Fenwick"
+
+msgid "data.role.char_florian_harrow.display_name"
+msgstr "Florian Harrow"
+
+msgid "data.role.char_florian_redwater.display_name"
+msgstr "Florian Redwater"
+
+msgid "data.role.char_florian_stonehelm.display_name"
+msgstr "Florian Stonehelm"
+
+msgid "data.role.char_florian_wolfmere.display_name"
+msgstr "Florian Wolfmere"
+
+msgid "data.role.char_gareth_ashvale.display_name"
+msgstr "Gareth Ashvale"
+
+msgid "data.role.char_gareth_blackthorn.display_name"
+msgstr "Gareth Blackthorn"
+
+msgid "data.role.char_gareth_fenwick.display_name"
+msgstr "Gareth Fenwick"
+
+msgid "data.role.char_gareth_harrow.display_name"
+msgstr "Gareth Harrow"
+
+msgid "data.role.char_gareth_redwater.display_name"
+msgstr "Gareth Redwater"
+
+msgid "data.role.char_gareth_stonehelm.display_name"
+msgstr "Gareth Stonehelm"
+
+msgid "data.role.char_gareth_wolfmere.display_name"
+msgstr "Gareth Wolfmere"
+
+msgid "data.role.char_guildmaster_tessa.display_name"
+msgstr "行会会长 Tessa Marden"
+
+msgid "data.role.char_helena_ashvale.display_name"
+msgstr "Helena Ashvale"
+
+msgid "data.role.char_helena_blackthorn.display_name"
+msgstr "Helena Blackthorn"
+
+msgid "data.role.char_helena_fenwick.display_name"
+msgstr "Helena Fenwick"
+
+msgid "data.role.char_helena_harrow.display_name"
+msgstr "Helena Harrow"
+
+msgid "data.role.char_helena_redwater.display_name"
+msgstr "Helena Redwater"
+
+msgid "data.role.char_helena_stonehelm.display_name"
+msgstr "Helena Stonehelm"
+
+msgid "data.role.char_helena_wolfmere.display_name"
+msgstr "Helena Wolfmere"
+
+msgid "data.role.char_highland_adelina_falkenholt.display_name"
+msgstr "Adelina Falkenholt 女爵士"
+
+msgid "data.role.char_highland_alaric_voss.display_name"
+msgstr "Alaric Voss 爵士"
+
+msgid "data.role.char_highland_ansel_eldenmark.display_name"
+msgstr "Ansel Eldenmark 爵士"
+
+msgid "data.role.char_highland_beatrice_norvik.display_name"
+msgstr "Beatrice Norvik 女爵士"
+
+msgid "data.role.char_highland_berengar_falkenholt.display_name"
+msgstr "Berengar Falkenholt 爵士"
+
+msgid "data.role.char_highland_cecily_stenwald.display_name"
+msgstr "Cecily Stenwald 女爵士"
+
+msgid "data.role.char_highland_cedric_norvik.display_name"
+msgstr "Cedric Norvik 爵士"
+
+msgid "data.role.char_highland_delphine_wulden.display_name"
+msgstr "Delphine Wulden 女爵士"
+
+msgid "data.role.char_highland_dorian_stenwald.display_name"
+msgstr "Dorian Stenwald 爵士"
+
+msgid "data.role.char_highland_edric_wulden.display_name"
+msgstr "Edric Wulden 爵士"
+
+msgid "data.role.char_highland_eleanor_arkenfell.display_name"
+msgstr "Eleanor Arkenfell 女爵士"
+
+msgid "data.role.char_highland_emrys_arkenfell.display_name"
+msgstr "Emrys Arkenfell 爵士"
+
+msgid "data.role.char_highland_florian_ravensholt.display_name"
+msgstr "Florian Ravensholt 爵士"
+
+msgid "data.role.char_highland_freya_ravensholt.display_name"
+msgstr "Freya Ravensholt 女爵士"
+
+msgid "data.role.char_highland_gareth_voss.display_name"
+msgstr "Gareth Voss 爵士"
+
+msgid "data.role.char_highland_gisela_voss.display_name"
+msgstr "Gisela Voss 女爵士"
+
+msgid "data.role.char_highland_hadrian_eldenmark.display_name"
+msgstr "Hadrian Eldenmark 爵士"
+
+msgid "data.role.char_highland_helena_eldenmark.display_name"
+msgstr "Helena Eldenmark 女爵士"
+
+msgid "data.role.char_highland_isolde_falkenholt.display_name"
+msgstr "Isolde Falkenholt 女爵士"
+
+msgid "data.role.char_highland_ivo_falkenholt.display_name"
+msgstr "Ivo Falkenholt 爵士"
+
+msgid "data.role.char_highland_jasper_norvik.display_name"
+msgstr "Jasper Norvik 爵士"
+
+msgid "data.role.char_highland_johanna_norvik.display_name"
+msgstr "Johanna Norvik 女爵士"
+
+msgid "data.role.char_highland_kateryn_stenwald.display_name"
+msgstr "Kateryn Stenwald 女爵士"
+
+msgid "data.role.char_highland_leofric_stenwald.display_name"
+msgstr "Leofric Stenwald 爵士"
+
+msgid "data.role.char_highland_leonora_wulden.display_name"
+msgstr "Leonora Wulden 女爵士"
+
+msgid "data.role.char_highland_lucan_wulden.display_name"
+msgstr "Lucan Wulden 爵士"
+
+msgid "data.role.char_highland_merek_arkenfell.display_name"
+msgstr "Merek Arkenfell 爵士"
+
+msgid "data.role.char_highland_odo_ravensholt.display_name"
+msgstr "Odo Ravensholt 爵士"
+
+msgid "data.role.char_highland_percival_voss.display_name"
+msgstr "Percival Voss 爵士"
+
+msgid "data.role.char_highland_quentin_eldenmark.display_name"
+msgstr "Quentin Eldenmark 爵士"
+
+msgid "data.role.char_highland_roderic_falkenholt.display_name"
+msgstr "Roderic Falkenholt 爵士"
+
+msgid "data.role.char_highland_silas_norvik.display_name"
+msgstr "Silas Norvik 爵士"
+
+msgid "data.role.char_highland_theobald_stenwald.display_name"
+msgstr "Theobald Stenwald 爵士"
+
+msgid "data.role.char_highland_tristan_wulden.display_name"
+msgstr "Tristan Wulden 爵士"
+
+msgid "data.role.char_highland_ulric_arkenfell.display_name"
+msgstr "Ulric Arkenfell 爵士"
+
+msgid "data.role.char_highland_valerian_ravensholt.display_name"
+msgstr "Valerian Ravensholt 爵士"
+
+msgid "data.role.char_highland_wulfric_voss.display_name"
+msgstr "Wulfric Voss 爵士"
+
+msgid "data.role.char_highland_ysarn_eldenmark.display_name"
+msgstr "Ysarn Eldenmark 爵士"
+
+msgid "data.role.char_ivor_ashvale.display_name"
+msgstr "Ivor Ashvale"
+
+msgid "data.role.char_ivor_blackthorn.display_name"
+msgstr "Ivor Blackthorn"
+
+msgid "data.role.char_ivor_fenwick.display_name"
+msgstr "Ivor Fenwick"
+
+msgid "data.role.char_ivor_harrow.display_name"
+msgstr "Ivor Harrow"
+
+msgid "data.role.char_ivor_redwater.display_name"
+msgstr "Ivor Redwater"
+
+msgid "data.role.char_ivor_stonehelm.display_name"
+msgstr "Ivor Stonehelm"
+
+msgid "data.role.char_ivor_wolfmere.display_name"
+msgstr "Ivor Wolfmere"
+
+msgid "data.role.char_joanna_ashvale.display_name"
+msgstr "Joanna Ashvale"
+
+msgid "data.role.char_joanna_blackthorn.display_name"
+msgstr "Joanna Blackthorn"
+
+msgid "data.role.char_joanna_fenwick.display_name"
+msgstr "Joanna Fenwick"
+
+msgid "data.role.char_joanna_harrow.display_name"
+msgstr "Joanna Harrow"
+
+msgid "data.role.char_joanna_redwater.display_name"
+msgstr "Joanna Redwater"
+
+msgid "data.role.char_joanna_stonehelm.display_name"
+msgstr "Joanna Stonehelm"
+
+msgid "data.role.char_joanna_wolfmere.display_name"
+msgstr "Joanna Wolfmere"
+
+msgid "data.role.char_kieran_ashvale.display_name"
+msgstr "Kieran Ashvale"
+
+msgid "data.role.char_kieran_blackthorn.display_name"
+msgstr "Kieran Blackthorn"
+
+msgid "data.role.char_kieran_fenwick.display_name"
+msgstr "Kieran Fenwick"
+
+msgid "data.role.char_kieran_harrow.display_name"
+msgstr "Kieran Harrow"
+
+msgid "data.role.char_kieran_redwater.display_name"
+msgstr "Kieran Redwater"
+
+msgid "data.role.char_kieran_stonehelm.display_name"
+msgstr "Kieran Stonehelm"
+
+msgid "data.role.char_kieran_wolfmere.display_name"
+msgstr "Kieran Wolfmere"
+
+msgid "data.role.char_king_osric.display_name"
+msgstr "{raider_realm}的战争首领 Osric"
+
+msgid "data.role.char_lady_corina.display_name"
+msgstr "Corina Ashvale 夫人"
+
+msgid "data.role.char_lady_ysolde.display_name"
+msgstr "Ysolde Valorin 女士"
+
+msgid "data.role.char_lord_edgar.display_name"
+msgstr "Edgar Harrow 勋爵"
+
+msgid "data.role.char_lord_malvern.display_name"
+msgstr "Malvern 勋爵"
+
+msgid "data.role.char_lucia_ashvale.display_name"
+msgstr "Lucia Ashvale"
+
+msgid "data.role.char_lucia_blackthorn.display_name"
+msgstr "Lucia Blackthorn"
+
+msgid "data.role.char_lucia_fenwick.display_name"
+msgstr "Lucia Fenwick"
+
+msgid "data.role.char_lucia_harrow.display_name"
+msgstr "Lucia Harrow"
+
+msgid "data.role.char_lucia_redwater.display_name"
+msgstr "Lucia Redwater"
+
+msgid "data.role.char_lucia_stonehelm.display_name"
+msgstr "Lucia Stonehelm"
+
+msgid "data.role.char_lucia_wolfmere.display_name"
+msgstr "Lucia Wolfmere"
+
+msgid "data.role.char_march_adelina_brynden.display_name"
+msgstr "Adelina Brynden 女爵士"
+
+msgid "data.role.char_march_adelina_ironmere.display_name"
+msgstr "Adelina Ironmere 女爵士"
+
+msgid "data.role.char_march_adelina_redmont.display_name"
+msgstr "Adelina Redmont 女爵士"
+
+msgid "data.role.char_march_alaric_gildenford.display_name"
+msgstr "Alaric Gildenford 爵士"
+
+msgid "data.role.char_march_alaric_ironmere.display_name"
+msgstr "Alaric Ironmere 爵士"
+
+msgid "data.role.char_march_alaric_rookmere.display_name"
+msgstr "Alaric Rookmere 爵士"
+
+msgid "data.role.char_march_ansel_greybarrow.display_name"
+msgstr "Ansel Greybarrow 爵士"
+
+msgid "data.role.char_march_ansel_hartwyck.display_name"
+msgstr "Ansel Hartwyck 爵士"
+
+msgid "data.role.char_march_ansel_westervale.display_name"
+msgstr "Ansel Westervale 爵士"
+
+msgid "data.role.char_march_beatrice_gildenford.display_name"
+msgstr "Beatrice Gildenford 女爵士"
+
+msgid "data.role.char_march_beatrice_rookmere.display_name"
+msgstr "Beatrice Rookmere 女爵士"
+
+msgid "data.role.char_march_beatrice_westervale.display_name"
+msgstr "Beatrice Westervale 女爵士"
+
+msgid "data.role.char_march_berengar_brynden.display_name"
+msgstr "Berengar Brynden 爵士"
+
+msgid "data.role.char_march_berengar_ironmere.display_name"
+msgstr "Berengar Ironmere 爵士"
+
+msgid "data.role.char_march_berengar_redmont.display_name"
+msgstr "Berengar Redmont 爵士"
+
+msgid "data.role.char_march_cecily_greybarrow.display_name"
+msgstr "Cecily Greybarrow 女爵士"
+
+msgid "data.role.char_march_cecily_hartwyck.display_name"
+msgstr "Cecily Hartwyck 女爵士"
+
+msgid "data.role.char_march_cecily_redmont.display_name"
+msgstr "Cecily Redmont 女爵士"
+
+msgid "data.role.char_march_cedric_gildenford.display_name"
+msgstr "Cedric Gildenford 爵士"
+
+msgid "data.role.char_march_cedric_rookmere.display_name"
+msgstr "Cedric Rookmere 爵士"
+
+msgid "data.role.char_march_cedric_westervale.display_name"
+msgstr "Cedric Westervale 爵士"
+
+msgid "data.role.char_march_delphine_brynden.display_name"
+msgstr "Delphine Brynden 女爵士"
+
+msgid "data.role.char_march_delphine_gildenford.display_name"
+msgstr "Delphine Gildenford 女爵士"
+
+msgid "data.role.char_march_delphine_ironmere.display_name"
+msgstr "Delphine Ironmere 女爵士"
+
+msgid "data.role.char_march_dorian_greybarrow.display_name"
+msgstr "Dorian Greybarrow 爵士"
+
+msgid "data.role.char_march_dorian_hartwyck.display_name"
+msgstr "Dorian Hartwyck 爵士"
+
+msgid "data.role.char_march_dorian_redmont.display_name"
+msgstr "Dorian Redmont 爵士"
+
+msgid "data.role.char_march_edric_brynden.display_name"
+msgstr "Edric Brynden 爵士"
+
+msgid "data.role.char_march_edric_gildenford.display_name"
+msgstr "Edric Gildenford 爵士"
+
+msgid "data.role.char_march_edric_ironmere.display_name"
+msgstr "Edric Ironmere 爵士"
+
+msgid "data.role.char_march_eleanor_hartwyck.display_name"
+msgstr "Eleanor Hartwyck 女爵士"
+
+msgid "data.role.char_march_eleanor_rookmere.display_name"
+msgstr "Eleanor Rookmere 女爵士"
+
+msgid "data.role.char_march_eleanor_westervale.display_name"
+msgstr "Eleanor Westervale 女爵士"
+
+msgid "data.role.char_march_emrys_hartwyck.display_name"
+msgstr "Emrys Hartwyck 爵士"
+
+msgid "data.role.char_march_emrys_rookmere.display_name"
+msgstr "Emrys Rookmere 爵士"
+
+msgid "data.role.char_march_emrys_westervale.display_name"
+msgstr "Emrys Westervale 爵士"
+
+msgid "data.role.char_march_florian_brynden.display_name"
+msgstr "Florian Brynden 爵士"
+
+msgid "data.role.char_march_florian_greybarrow.display_name"
+msgstr "Florian Greybarrow 爵士"
+
+msgid "data.role.char_march_florian_redmont.display_name"
+msgstr "Florian Redmont 爵士"
+
+msgid "data.role.char_march_freya_brynden.display_name"
+msgstr "Freya Brynden 女爵士"
+
+msgid "data.role.char_march_freya_greybarrow.display_name"
+msgstr "Freya Greybarrow 女爵士"
+
+msgid "data.role.char_march_freya_redmont.display_name"
+msgstr "Freya Redmont 女爵士"
+
+msgid "data.role.char_march_gareth_gildenford.display_name"
+msgstr "Gareth Gildenford 爵士"
+
+msgid "data.role.char_march_gareth_ironmere.display_name"
+msgstr "Gareth Ironmere 爵士"
+
+msgid "data.role.char_march_gareth_rookmere.display_name"
+msgstr "Gareth Rookmere 爵士"
+
+msgid "data.role.char_march_gisela_gildenford.display_name"
+msgstr "Gisela Gildenford 女爵士"
+
+msgid "data.role.char_march_gisela_ironmere.display_name"
+msgstr "Gisela Ironmere 女爵士"
+
+msgid "data.role.char_march_gisela_rookmere.display_name"
+msgstr "Gisela Rookmere 女爵士"
+
+msgid "data.role.char_march_hadrian_greybarrow.display_name"
+msgstr "Hadrian Greybarrow 爵士"
+
+msgid "data.role.char_march_hadrian_hartwyck.display_name"
+msgstr "Hadrian Hartwyck 爵士"
+
+msgid "data.role.char_march_hadrian_westervale.display_name"
+msgstr "Hadrian Westervale 爵士"
+
+msgid "data.role.char_march_helena_greybarrow.display_name"
+msgstr "Helena Greybarrow 女爵士"
+
+msgid "data.role.char_march_helena_hartwyck.display_name"
+msgstr "Helena Hartwyck 女爵士"
+
+msgid "data.role.char_march_helena_westervale.display_name"
+msgstr "Helena Westervale 女爵士"
+
+msgid "data.role.char_march_isolde_brynden.display_name"
+msgstr "Isolde Brynden 女爵士"
+
+msgid "data.role.char_march_isolde_ironmere.display_name"
+msgstr "Isolde Ironmere 女爵士"
+
+msgid "data.role.char_march_isolde_redmont.display_name"
+msgstr "Isolde Redmont 女爵士"
+
+msgid "data.role.char_march_ivo_brynden.display_name"
+msgstr "Ivo Brynden 爵士"
+
+msgid "data.role.char_march_ivo_ironmere.display_name"
+msgstr "Ivo Ironmere 爵士"
+
+msgid "data.role.char_march_ivo_redmont.display_name"
+msgstr "Ivo Redmont 爵士"
+
+msgid "data.role.char_march_jasper_gildenford.display_name"
+msgstr "Jasper Gildenford 爵士"
+
+msgid "data.role.char_march_jasper_rookmere.display_name"
+msgstr "Jasper Rookmere 爵士"
+
+msgid "data.role.char_march_jasper_westervale.display_name"
+msgstr "Jasper Westervale 爵士"
+
+msgid "data.role.char_march_johanna_gildenford.display_name"
+msgstr "Johanna Gildenford 女爵士"
+
+msgid "data.role.char_march_johanna_rookmere.display_name"
+msgstr "Johanna Rookmere 女爵士"
+
+msgid "data.role.char_march_kateryn_greybarrow.display_name"
+msgstr "Kateryn Greybarrow 女爵士"
+
+msgid "data.role.char_march_kateryn_hartwyck.display_name"
+msgstr "Kateryn Hartwyck 女爵士"
+
+msgid "data.role.char_march_leofric_greybarrow.display_name"
+msgstr "Leofric Greybarrow 爵士"
+
+msgid "data.role.char_march_leofric_hartwyck.display_name"
+msgstr "Leofric Hartwyck 爵士"
+
+msgid "data.role.char_march_leofric_redmont.display_name"
+msgstr "Leofric Redmont 爵士"
+
+msgid "data.role.char_march_leonora_brynden.display_name"
+msgstr "Leonora Brynden 女爵士"
+
+msgid "data.role.char_march_leonora_ironmere.display_name"
+msgstr "Leonora Ironmere 女爵士"
+
+msgid "data.role.char_march_lucan_brynden.display_name"
+msgstr "Lucan Brynden 爵士"
+
+msgid "data.role.char_march_lucan_gildenford.display_name"
+msgstr "Lucan Gildenford 爵士"
+
+msgid "data.role.char_march_lucan_ironmere.display_name"
+msgstr "Lucan Ironmere 爵士"
+
+msgid "data.role.char_march_maelis_rookmere.display_name"
+msgstr "Maelis Rookmere 女爵士"
+
+msgid "data.role.char_march_maelis_westervale.display_name"
+msgstr "Maelis Westervale 女爵士"
+
+msgid "data.role.char_march_merek_hartwyck.display_name"
+msgstr "Merek Hartwyck 爵士"
+
+msgid "data.role.char_march_merek_rookmere.display_name"
+msgstr "Merek Rookmere 爵士"
+
+msgid "data.role.char_march_merek_westervale.display_name"
+msgstr "Merek Westervale 爵士"
+
+msgid "data.role.char_march_nerissa_greybarrow.display_name"
+msgstr "Nerissa Greybarrow 女爵士"
+
+msgid "data.role.char_march_nerissa_redmont.display_name"
+msgstr "Nerissa Redmont 女爵士"
+
+msgid "data.role.char_march_odette_gildenford.display_name"
+msgstr "Odette Gildenford 女爵士"
+
+msgid "data.role.char_march_odette_ironmere.display_name"
+msgstr "Odette Ironmere 女爵士"
+
+msgid "data.role.char_march_odo_brynden.display_name"
+msgstr "Odo Brynden 爵士"
+
+msgid "data.role.char_march_odo_greybarrow.display_name"
+msgstr "Odo Greybarrow 爵士"
+
+msgid "data.role.char_march_odo_redmont.display_name"
+msgstr "Odo Redmont 爵士"
+
+msgid "data.role.char_march_percival_gildenford.display_name"
+msgstr "Percival Gildenford 爵士"
+
+msgid "data.role.char_march_percival_ironmere.display_name"
+msgstr "Percival Ironmere 爵士"
+
+msgid "data.role.char_march_percival_rookmere.display_name"
+msgstr "Percival Rookmere 爵士"
+
+msgid "data.role.char_march_philippa_hartwyck.display_name"
+msgstr "Philippa Hartwyck 女爵士"
+
+msgid "data.role.char_march_philippa_westervale.display_name"
+msgstr "Philippa Westervale 女爵士"
+
+msgid "data.role.char_march_quentin_greybarrow.display_name"
+msgstr "Quentin Greybarrow 爵士"
+
+msgid "data.role.char_march_quentin_hartwyck.display_name"
+msgstr "Quentin Hartwyck 爵士"
+
+msgid "data.role.char_march_quentin_westervale.display_name"
+msgstr "Quentin Westervale 爵士"
+
+msgid "data.role.char_march_roderic_brynden.display_name"
+msgstr "Roderic Brynden 爵士"
+
+msgid "data.role.char_march_roderic_ironmere.display_name"
+msgstr "Roderic Ironmere 爵士"
+
+msgid "data.role.char_march_roderic_redmont.display_name"
+msgstr "Roderic Redmont 爵士"
+
+msgid "data.role.char_march_rosamund_brynden.display_name"
+msgstr "Rosamund Brynden 女爵士"
+
+msgid "data.role.char_march_rosamund_redmont.display_name"
+msgstr "Rosamund Redmont 女爵士"
+
+msgid "data.role.char_march_sabina_gildenford.display_name"
+msgstr "Sabina Gildenford 女爵士"
+
+msgid "data.role.char_march_sabina_rookmere.display_name"
+msgstr "Sabina Rookmere 女爵士"
+
+msgid "data.role.char_march_silas_gildenford.display_name"
+msgstr "Silas Gildenford 爵士"
+
+msgid "data.role.char_march_silas_rookmere.display_name"
+msgstr "Silas Rookmere 爵士"
+
+msgid "data.role.char_march_silas_westervale.display_name"
+msgstr "Silas Westervale 爵士"
+
+msgid "data.role.char_march_sybilla_greybarrow.display_name"
+msgstr "Sybilla Greybarrow 女爵士"
+
+msgid "data.role.char_march_sybilla_hartwyck.display_name"
+msgstr "Sybilla Hartwyck 女爵士"
+
+msgid "data.role.char_march_theobald_greybarrow.display_name"
+msgstr "Theobald Greybarrow 爵士"
+
+msgid "data.role.char_march_theobald_hartwyck.display_name"
+msgstr "Theobald Hartwyck 爵士"
+
+msgid "data.role.char_march_theobald_redmont.display_name"
+msgstr "Theobald Redmont 爵士"
+
+msgid "data.role.char_march_theodora_brynden.display_name"
+msgstr "Theodora Brynden 女爵士"
+
+msgid "data.role.char_march_theodora_ironmere.display_name"
+msgstr "Theodora Ironmere 女爵士"
+
+msgid "data.role.char_march_tristan_brynden.display_name"
+msgstr "Tristan Brynden 爵士"
+
+msgid "data.role.char_march_tristan_gildenford.display_name"
+msgstr "Tristan Gildenford 爵士"
+
+msgid "data.role.char_march_tristan_ironmere.display_name"
+msgstr "Tristan Ironmere 爵士"
+
+msgid "data.role.char_march_ulric_hartwyck.display_name"
+msgstr "Ulric Hartwyck 爵士"
+
+msgid "data.role.char_march_ulric_rookmere.display_name"
+msgstr "Ulric Rookmere 爵士"
+
+msgid "data.role.char_march_ulric_westervale.display_name"
+msgstr "Ulric Westervale 爵士"
+
+msgid "data.role.char_march_ursula_rookmere.display_name"
+msgstr "Ursula Rookmere 女爵士"
+
+msgid "data.role.char_march_ursula_westervale.display_name"
+msgstr "Ursula Westervale 女爵士"
+
+msgid "data.role.char_march_valerian_brynden.display_name"
+msgstr "Valerian Brynden 爵士"
+
+msgid "data.role.char_march_valerian_greybarrow.display_name"
+msgstr "Valerian Greybarrow 爵士"
+
+msgid "data.role.char_march_valerian_redmont.display_name"
+msgstr "Valerian Redmont 爵士"
+
+msgid "data.role.char_march_verena_greybarrow.display_name"
+msgstr "Verena Greybarrow 女爵士"
+
+msgid "data.role.char_march_verena_redmont.display_name"
+msgstr "Verena Redmont 女爵士"
+
+msgid "data.role.char_march_wilhelma_gildenford.display_name"
+msgstr "Wilhelma Gildenford 女爵士"
+
+msgid "data.role.char_march_wilhelma_ironmere.display_name"
+msgstr "Wilhelma Ironmere 女爵士"
+
+msgid "data.role.char_march_wulfric_gildenford.display_name"
+msgstr "Wulfric Gildenford 爵士"
+
+msgid "data.role.char_march_wulfric_ironmere.display_name"
+msgstr "Wulfric Ironmere 爵士"
+
+msgid "data.role.char_march_wulfric_rookmere.display_name"
+msgstr "Wulfric Rookmere 爵士"
+
+msgid "data.role.char_march_ysabel_hartwyck.display_name"
+msgstr "Ysabel Hartwyck 女爵士"
+
+msgid "data.role.char_march_ysabel_westervale.display_name"
+msgstr "Ysabel Westervale 女爵士"
+
+msgid "data.role.char_march_ysarn_greybarrow.display_name"
+msgstr "Ysarn Greybarrow 爵士"
+
+msgid "data.role.char_march_ysarn_hartwyck.display_name"
+msgstr "Ysarn Hartwyck 爵士"
+
+msgid "data.role.char_march_ysarn_westervale.display_name"
+msgstr "Ysarn Westervale 爵士"
+
+msgid "data.role.char_merek_ashvale.display_name"
+msgstr "Merek Ashvale"
+
+msgid "data.role.char_merek_blackthorn.display_name"
+msgstr "Merek Blackthorn"
+
+msgid "data.role.char_merek_fenwick.display_name"
+msgstr "Merek Fenwick"
+
+msgid "data.role.char_merek_harrow.display_name"
+msgstr "Merek Harrow"
+
+msgid "data.role.char_merek_redwater.display_name"
+msgstr "Merek Redwater"
+
+msgid "data.role.char_merek_stonehelm.display_name"
+msgstr "Merek Stonehelm"
+
+msgid "data.role.char_merek_wolfmere.display_name"
+msgstr "Merek Wolfmere"
+
+msgid "data.role.char_neighbor_adelina_alderwick.display_name"
+msgstr "Adelina Alderwick 女爵士"
+
+msgid "data.role.char_neighbor_alaric_kolev.display_name"
+msgstr "Alaric Kolev 爵士"
+
+msgid "data.role.char_neighbor_ansel_greyfell.display_name"
+msgstr "Ansel Greyfell 爵士"
+
+msgid "data.role.char_neighbor_beatrice_rookford.display_name"
+msgstr "Beatrice Rookford 女爵士"
+
+msgid "data.role.char_neighbor_berengar_alderwick.display_name"
+msgstr "Berengar Alderwick 爵士"
+
+msgid "data.role.char_neighbor_cecily_veyne.display_name"
+msgstr "Cecily Veyne 女爵士"
+
+msgid "data.role.char_neighbor_cedric_rookford.display_name"
+msgstr "Cedric Rookford 爵士"
+
+msgid "data.role.char_neighbor_delphine_highbrook.display_name"
+msgstr "Delphine Highbrook 女爵士"
+
+msgid "data.role.char_neighbor_dorian_veyne.display_name"
+msgstr "Dorian Veyne 爵士"
+
+msgid "data.role.char_neighbor_edric_highbrook.display_name"
+msgstr "Edric Highbrook 爵士"
+
+msgid "data.role.char_neighbor_eleanor_wintermere.display_name"
+msgstr "Eleanor Wintermere 女爵士"
+
+msgid "data.role.char_neighbor_emrys_wintermere.display_name"
+msgstr "Emrys Wintermere 爵士"
+
+msgid "data.role.char_neighbor_florian_stoneleigh.display_name"
+msgstr "Florian Stoneleigh 爵士"
+
+msgid "data.role.char_neighbor_freya_stoneleigh.display_name"
+msgstr "Freya Stoneleigh 女爵士"
+
+msgid "data.role.char_neighbor_gareth_kolev.display_name"
+msgstr "Gareth Kolev 爵士"
+
+msgid "data.role.char_neighbor_gisela_kolev.display_name"
+msgstr "Gisela Kolev 女爵士"
+
+msgid "data.role.char_neighbor_hadrian_greyfell.display_name"
+msgstr "Hadrian Greyfell 爵士"
+
+msgid "data.role.char_neighbor_helena_greyfell.display_name"
+msgstr "Helena Greyfell 女爵士"
+
+msgid "data.role.char_neighbor_isolde_alderwick.display_name"
+msgstr "Isolde Alderwick 女爵士"
+
+msgid "data.role.char_neighbor_ivo_alderwick.display_name"
+msgstr "Ivo Alderwick 爵士"
+
+msgid "data.role.char_neighbor_jasper_rookford.display_name"
+msgstr "Jasper Rookford 爵士"
+
+msgid "data.role.char_neighbor_johanna_rookford.display_name"
+msgstr "Johanna Rookford 女爵士"
+
+msgid "data.role.char_neighbor_leofric_veyne.display_name"
+msgstr "Leofric Veyne 爵士"
+
+msgid "data.role.char_neighbor_lucan_highbrook.display_name"
+msgstr "Lucan Highbrook 爵士"
+
+msgid "data.role.char_neighbor_merek_wintermere.display_name"
+msgstr "Merek Wintermere 爵士"
+
+msgid "data.role.char_neighbor_odo_stoneleigh.display_name"
+msgstr "Odo Stoneleigh 爵士"
+
+msgid "data.role.char_neighbor_percival_kolev.display_name"
+msgstr "Percival Kolev 爵士"
+
+msgid "data.role.char_neighbor_quentin_greyfell.display_name"
+msgstr "Quentin Greyfell 爵士"
+
+msgid "data.role.char_neighbor_roderic_alderwick.display_name"
+msgstr "Roderic Alderwick 爵士"
+
+msgid "data.role.char_neighbor_silas_rookford.display_name"
+msgstr "Silas Rookford 爵士"
+
+msgid "data.role.char_neighbor_theobald_veyne.display_name"
+msgstr "Theobald Veyne 爵士"
+
+msgid "data.role.char_neighbor_tristan_highbrook.display_name"
+msgstr "Tristan Highbrook 爵士"
+
+msgid "data.role.char_neighbor_ulric_wintermere.display_name"
+msgstr "Ulric Wintermere 爵士"
+
+msgid "data.role.char_neighbor_valerian_stoneleigh.display_name"
+msgstr "Valerian Stoneleigh 爵士"
+
+msgid "data.role.char_neighbor_wulfric_kolev.display_name"
+msgstr "Wulfric Kolev 爵士"
+
+msgid "data.role.char_neighbor_ysarn_greyfell.display_name"
+msgstr "Ysarn Greyfell 爵士"
+
+msgid "data.role.char_nerida_ashvale.display_name"
+msgstr "Nerida Ashvale"
+
+msgid "data.role.char_nerida_blackthorn.display_name"
+msgstr "Nerida Blackthorn"
+
+msgid "data.role.char_nerida_fenwick.display_name"
+msgstr "Nerida Fenwick"
+
+msgid "data.role.char_nerida_harrow.display_name"
+msgstr "Nerida Harrow"
+
+msgid "data.role.char_nerida_redwater.display_name"
+msgstr "Nerida Redwater"
+
+msgid "data.role.char_nerida_stonehelm.display_name"
+msgstr "Nerida Stonehelm"
+
+msgid "data.role.char_nerida_wolfmere.display_name"
+msgstr "Nerida Wolfmere"
+
+msgid "data.role.char_owen_ashvale.display_name"
+msgstr "Owen Ashvale"
+
+msgid "data.role.char_owen_blackthorn.display_name"
+msgstr "Owen Blackthorn"
+
+msgid "data.role.char_owen_fenwick.display_name"
+msgstr "Owen Fenwick"
+
+msgid "data.role.char_owen_harrow.display_name"
+msgstr "Owen Harrow"
+
+msgid "data.role.char_owen_redwater.display_name"
+msgstr "Owen Redwater"
+
+msgid "data.role.char_owen_stonehelm.display_name"
+msgstr "Owen Stonehelm"
+
+msgid "data.role.char_owen_wolfmere.display_name"
+msgstr "Owen Wolfmere"
+
+msgid "data.role.char_philippa_ashvale.display_name"
+msgstr "Philippa Ashvale"
+
+msgid "data.role.char_philippa_blackthorn.display_name"
+msgstr "Philippa Blackthorn"
+
+msgid "data.role.char_philippa_fenwick.display_name"
+msgstr "Philippa Fenwick"
+
+msgid "data.role.char_philippa_harrow.display_name"
+msgstr "Philippa Harrow"
+
+msgid "data.role.char_philippa_redwater.display_name"
+msgstr "Philippa Redwater"
+
+msgid "data.role.char_philippa_stonehelm.display_name"
+msgstr "Philippa Stonehelm"
+
+msgid "data.role.char_philippa_wolfmere.display_name"
+msgstr "Philippa Wolfmere"
+
+msgid "data.role.char_player_adelina_ashvale.display_name"
+msgstr "Adelina Ashvale 女爵士"
+
+msgid "data.role.char_player_alaric_fenwick.display_name"
+msgstr "Alaric Fenwick 爵士"
+
+msgid "data.role.char_player_alaric_valorin.display_name"
+msgstr "Alaric Valorin 爵士"
+
+msgid "data.role.char_player_ansel_harrow.display_name"
+msgstr "Ansel Harrow 爵士"
+
+msgid "data.role.char_player_ansel_malvern.display_name"
+msgstr "Ansel Malvern 爵士"
+
+msgid "data.role.char_player_beatrice_valorin.display_name"
+msgstr "Beatrice Valorin 女爵士"
+
+msgid "data.role.char_player_berengar_ashvale.display_name"
+msgstr "Berengar Ashvale 爵士"
+
+msgid "data.role.char_player_berengar_o_kala.display_name"
+msgstr "Berengar O-kala 爵士"
+
+msgid "data.role.char_player_cecily_malvern.display_name"
+msgstr "Cecily Malvern 女爵士"
+
+msgid "data.role.char_player_cedric_reeve.display_name"
+msgstr "Cedric Reeve 爵士"
+
+msgid "data.role.char_player_cedric_valorin.display_name"
+msgstr "Cedric Valorin 爵士"
+
+msgid "data.role.char_player_delphine_o_kala.display_name"
+msgstr "Delphine O-kala 女爵士"
+
+msgid "data.role.char_player_dorian_malvern.display_name"
+msgstr "Dorian Malvern 爵士"
+
+msgid "data.role.char_player_dorian_weighhouse.display_name"
+msgstr "Dorian Weighhouse 爵士"
+
+msgid "data.role.char_player_edric_fenwick.display_name"
+msgstr "Edric Fenwick 爵士"
+
+msgid "data.role.char_player_edric_o_kala.display_name"
+msgstr "Edric O-kala 爵士"
+
+msgid "data.role.char_player_eleanor_reeve.display_name"
+msgstr "Eleanor Reeve 女爵士"
+
+msgid "data.role.char_player_emrys_harrow.display_name"
+msgstr "Emrys Harrow 爵士"
+
+msgid "data.role.char_player_emrys_reeve.display_name"
+msgstr "Emrys Reeve 爵士"
+
+msgid "data.role.char_player_florian_ashvale.display_name"
+msgstr "Florian Ashvale 爵士"
+
+msgid "data.role.char_player_florian_weighhouse.display_name"
+msgstr "Florian Weighhouse 爵士"
+
+msgid "data.role.char_player_freya_weighhouse.display_name"
+msgstr "Freya Weighhouse 女爵士"
+
+msgid "data.role.char_player_gareth_fenwick.display_name"
+msgstr "Gareth Fenwick 爵士"
+
+msgid "data.role.char_player_gareth_valorin.display_name"
+msgstr "Gareth Valorin 爵士"
+
+msgid "data.role.char_player_gisela_fenwick.display_name"
+msgstr "Gisela Fenwick 女爵士"
+
+msgid "data.role.char_player_hadrian_harrow.display_name"
+msgstr "Hadrian Harrow 爵士"
+
+msgid "data.role.char_player_hadrian_malvern.display_name"
+msgstr "Hadrian Malvern 爵士"
+
+msgid "data.role.char_player_helena_harrow.display_name"
+msgstr "Helena Harrow 女爵士"
+
+msgid "data.role.char_player_isolde_ashvale.display_name"
+msgstr "Isolde Ashvale 女爵士"
+
+msgid "data.role.char_player_ivo_ashvale.display_name"
+msgstr "Ivo Ashvale 爵士"
+
+msgid "data.role.char_player_jasper_valorin.display_name"
+msgstr "Jasper Valorin 爵士"
+
+msgid "data.role.char_player_johanna_valorin.display_name"
+msgstr "Johanna Valorin 女爵士"
+
+msgid "data.role.char_player_kateryn_malvern.display_name"
+msgstr "Kateryn Malvern 女爵士"
+
+msgid "data.role.char_player_leofric_malvern.display_name"
+msgstr "Leofric Malvern 爵士"
+
+msgid "data.role.char_player_leonora_o_kala.display_name"
+msgstr "Leonora O-kala 女爵士"
+
+msgid "data.role.char_player_lucan_o_kala.display_name"
+msgstr "Lucan O-kala 爵士"
+
+msgid "data.role.char_player_maelis_reeve.display_name"
+msgstr "Maelis Reeve 女爵士"
+
+msgid "data.role.char_player_merek_reeve.display_name"
+msgstr "Merek Reeve 爵士"
+
+msgid "data.role.char_player_nerissa_weighhouse.display_name"
+msgstr "Nerissa Weighhouse 女爵士"
+
+msgid "data.role.char_player_odette_fenwick.display_name"
+msgstr "Odette Fenwick 女爵士"
+
+msgid "data.role.char_player_odo_weighhouse.display_name"
+msgstr "Odo Weighhouse 爵士"
+
+msgid "data.role.char_player_percival_fenwick.display_name"
+msgstr "Percival Fenwick 爵士"
+
+msgid "data.role.char_player_philippa_harrow.display_name"
+msgstr "Philippa Harrow 女爵士"
+
+msgid "data.role.char_player_quentin_harrow.display_name"
+msgstr "Quentin Harrow 爵士"
+
+msgid "data.role.char_player_roderic_ashvale.display_name"
+msgstr "Roderic Ashvale 爵士"
+
+msgid "data.role.char_player_rosamund_ashvale.display_name"
+msgstr "Rosamund Ashvale 女爵士"
+
+msgid "data.role.char_player_sabina_valorin.display_name"
+msgstr "Sabina Valorin 女爵士"
+
+msgid "data.role.char_player_silas_valorin.display_name"
+msgstr "Silas Valorin 爵士"
+
+msgid "data.role.char_player_sybilla_malvern.display_name"
+msgstr "Sybilla Malvern 女爵士"
+
+msgid "data.role.char_player_theobald_malvern.display_name"
+msgstr "Theobald Malvern 爵士"
+
+msgid "data.role.char_player_theodora_o_kala.display_name"
+msgstr "Theodora O-kala 女爵士"
+
+msgid "data.role.char_player_tristan_o_kala.display_name"
+msgstr "Tristan O-kala 爵士"
+
+msgid "data.role.char_player_ulric_reeve.display_name"
+msgstr "Ulric Reeve 爵士"
+
+msgid "data.role.char_player_ursula_reeve.display_name"
+msgstr "Ursula Reeve 女爵士"
+
+msgid "data.role.char_player_valerian_weighhouse.display_name"
+msgstr "Valerian Weighhouse 爵士"
+
+msgid "data.role.char_player_verena_weighhouse.display_name"
+msgstr "Verena Weighhouse 女爵士"
+
+msgid "data.role.char_player_wilhelma_fenwick.display_name"
+msgstr "Wilhelma Fenwick 女爵士"
+
+msgid "data.role.char_player_wulfric_fenwick.display_name"
+msgstr "Wulfric Fenwick 爵士"
+
+msgid "data.role.char_player_ysabel_harrow.display_name"
+msgstr "Ysabel Harrow 女爵士"
+
+msgid "data.role.char_player_ysarn_harrow.display_name"
+msgstr "Ysarn Harrow 爵士"
+
+msgid "data.role.char_princess.display_name"
+msgstr "Nora O-kala 公主"
+
+msgid "data.role.char_prophet_cassian.display_name"
+msgstr "赤足者 Cassian"
+
+msgid "data.role.char_queen.display_name"
+msgstr "Victoria 王后"
+
+msgid "data.role.char_queen_isabeau.display_name"
+msgstr "{neighbor_realm}的 Isabeau 女王"
+
+msgid "data.role.char_quentin_ashvale.display_name"
+msgstr "Quentin Ashvale"
+
+msgid "data.role.char_quentin_blackthorn.display_name"
+msgstr "Quentin Blackthorn"
+
+msgid "data.role.char_quentin_fenwick.display_name"
+msgstr "Quentin Fenwick"
+
+msgid "data.role.char_quentin_harrow.display_name"
+msgstr "Quentin Harrow"
+
+msgid "data.role.char_quentin_redwater.display_name"
+msgstr "Quentin Redwater"
+
+msgid "data.role.char_quentin_stonehelm.display_name"
+msgstr "Quentin Stonehelm"
+
+msgid "data.role.char_quentin_wolfmere.display_name"
+msgstr "Quentin Wolfmere"
+
+msgid "data.role.char_raider_adelina_crowhurst.display_name"
+msgstr "Adelina Crowhurst 女爵士"
+
+msgid "data.role.char_raider_adelina_duskfen.display_name"
+msgstr "Adelina Duskfen 女爵士"
+
+msgid "data.role.char_raider_alaric_blackreed.display_name"
+msgstr "Alaric Blackreed 爵士"
+
+msgid "data.role.char_raider_alaric_wychford.display_name"
+msgstr "Alaric Wychford 爵士"
+
+msgid "data.role.char_raider_ansel_merewick.display_name"
+msgstr "Ansel Merewick 爵士"
+
+msgid "data.role.char_raider_ansel_thornmere.display_name"
+msgstr "Ansel Thornmere 爵士"
+
+msgid "data.role.char_raider_beatrice_reedmere.display_name"
+msgstr "Beatrice Reedmere 女爵士"
+
+msgid "data.role.char_raider_beatrice_wychford.display_name"
+msgstr "Beatrice Wychford 女爵士"
+
+msgid "data.role.char_raider_berengar_crowhurst.display_name"
+msgstr "Berengar Crowhurst 爵士"
+
+msgid "data.role.char_raider_berengar_duskfen.display_name"
+msgstr "Berengar Duskfen 爵士"
+
+msgid "data.role.char_raider_cecily_ashenholt.display_name"
+msgstr "Cecily Ashenholt 女爵士"
+
+msgid "data.role.char_raider_cecily_merewick.display_name"
+msgstr "Cecily Merewick 女爵士"
+
+msgid "data.role.char_raider_cedric_reedmere.display_name"
+msgstr "Cedric Reedmere 爵士"
+
+msgid "data.role.char_raider_cedric_wychford.display_name"
+msgstr "Cedric Wychford 爵士"
+
+msgid "data.role.char_raider_delphine_blackreed.display_name"
+msgstr "Delphine Blackreed 女爵士"
+
+msgid "data.role.char_raider_delphine_crowhurst.display_name"
+msgstr "Delphine Crowhurst 女爵士"
+
+msgid "data.role.char_raider_dorian_ashenholt.display_name"
+msgstr "Dorian Ashenholt 爵士"
+
+msgid "data.role.char_raider_dorian_merewick.display_name"
+msgstr "Dorian Merewick 爵士"
+
+msgid "data.role.char_raider_edric_blackreed.display_name"
+msgstr "Edric Blackreed 爵士"
+
+msgid "data.role.char_raider_edric_crowhurst.display_name"
+msgstr "Edric Crowhurst 爵士"
+
+msgid "data.role.char_raider_eleanor_reedmere.display_name"
+msgstr "Eleanor Reedmere 女爵士"
+
+msgid "data.role.char_raider_eleanor_thornmere.display_name"
+msgstr "Eleanor Thornmere 女爵士"
+
+msgid "data.role.char_raider_emrys_reedmere.display_name"
+msgstr "Emrys Reedmere 爵士"
+
+msgid "data.role.char_raider_emrys_thornmere.display_name"
+msgstr "Emrys Thornmere 爵士"
+
+msgid "data.role.char_raider_florian_ashenholt.display_name"
+msgstr "Florian Ashenholt 爵士"
+
+msgid "data.role.char_raider_florian_duskfen.display_name"
+msgstr "Florian Duskfen 爵士"
+
+msgid "data.role.char_raider_freya_ashenholt.display_name"
+msgstr "Freya Ashenholt 女爵士"
+
+msgid "data.role.char_raider_gareth_blackreed.display_name"
+msgstr "Gareth Blackreed 爵士"
+
+msgid "data.role.char_raider_gareth_wychford.display_name"
+msgstr "Gareth Wychford 爵士"
+
+msgid "data.role.char_raider_gisela_blackreed.display_name"
+msgstr "Gisela Blackreed 女爵士"
+
+msgid "data.role.char_raider_hadrian_merewick.display_name"
+msgstr "Hadrian Merewick 爵士"
+
+msgid "data.role.char_raider_hadrian_thornmere.display_name"
+msgstr "Hadrian Thornmere 爵士"
+
+msgid "data.role.char_raider_helena_thornmere.display_name"
+msgstr "Helena Thornmere 女爵士"
+
+msgid "data.role.char_raider_isolde_duskfen.display_name"
+msgstr "Isolde Duskfen 女爵士"
+
+msgid "data.role.char_raider_ivo_crowhurst.display_name"
+msgstr "Ivo Crowhurst 爵士"
+
+msgid "data.role.char_raider_ivo_duskfen.display_name"
+msgstr "Ivo Duskfen 爵士"
+
+msgid "data.role.char_raider_jasper_reedmere.display_name"
+msgstr "Jasper Reedmere 爵士"
+
+msgid "data.role.char_raider_jasper_wychford.display_name"
+msgstr "Jasper Wychford 爵士"
+
+msgid "data.role.char_raider_johanna_wychford.display_name"
+msgstr "Johanna Wychford 女爵士"
+
+msgid "data.role.char_raider_kateryn_merewick.display_name"
+msgstr "Kateryn Merewick 女爵士"
+
+msgid "data.role.char_raider_leofric_ashenholt.display_name"
+msgstr "Leofric Ashenholt 爵士"
+
+msgid "data.role.char_raider_leofric_merewick.display_name"
+msgstr "Leofric Merewick 爵士"
+
+msgid "data.role.char_raider_leonora_crowhurst.display_name"
+msgstr "Leonora Crowhurst 女爵士"
+
+msgid "data.role.char_raider_lucan_blackreed.display_name"
+msgstr "Lucan Blackreed 爵士"
+
+msgid "data.role.char_raider_lucan_crowhurst.display_name"
+msgstr "Lucan Crowhurst 爵士"
+
+msgid "data.role.char_raider_maelis_reedmere.display_name"
+msgstr "Maelis Reedmere 女爵士"
+
+msgid "data.role.char_raider_merek_reedmere.display_name"
+msgstr "Merek Reedmere 爵士"
+
+msgid "data.role.char_raider_merek_thornmere.display_name"
+msgstr "Merek Thornmere 爵士"
+
+msgid "data.role.char_raider_nerissa_ashenholt.display_name"
+msgstr "Nerissa Ashenholt 女爵士"
+
+msgid "data.role.char_raider_odette_blackreed.display_name"
+msgstr "Odette Blackreed 女爵士"
+
+msgid "data.role.char_raider_odo_ashenholt.display_name"
+msgstr "Odo Ashenholt 爵士"
+
+msgid "data.role.char_raider_odo_duskfen.display_name"
+msgstr "Odo Duskfen 爵士"
+
+msgid "data.role.char_raider_percival_blackreed.display_name"
+msgstr "Percival Blackreed 爵士"
+
+msgid "data.role.char_raider_percival_wychford.display_name"
+msgstr "Percival Wychford 爵士"
+
+msgid "data.role.char_raider_philippa_thornmere.display_name"
+msgstr "Philippa Thornmere 女爵士"
+
+msgid "data.role.char_raider_quentin_merewick.display_name"
+msgstr "Quentin Merewick 爵士"
+
+msgid "data.role.char_raider_quentin_thornmere.display_name"
+msgstr "Quentin Thornmere 爵士"
+
+msgid "data.role.char_raider_roderic_crowhurst.display_name"
+msgstr "Roderic Crowhurst 爵士"
+
+msgid "data.role.char_raider_roderic_duskfen.display_name"
+msgstr "Roderic Duskfen 爵士"
+
+msgid "data.role.char_raider_rosamund_duskfen.display_name"
+msgstr "Rosamund Duskfen 女爵士"
+
+msgid "data.role.char_raider_sabina_wychford.display_name"
+msgstr "Sabina Wychford 女爵士"
+
+msgid "data.role.char_raider_silas_reedmere.display_name"
+msgstr "Silas Reedmere 爵士"
+
+msgid "data.role.char_raider_silas_wychford.display_name"
+msgstr "Silas Wychford 爵士"
+
+msgid "data.role.char_raider_sybilla_merewick.display_name"
+msgstr "Sybilla Merewick 女爵士"
+
+msgid "data.role.char_raider_theobald_ashenholt.display_name"
+msgstr "Theobald Ashenholt 爵士"
+
+msgid "data.role.char_raider_theobald_merewick.display_name"
+msgstr "Theobald Merewick 爵士"
+
+msgid "data.role.char_raider_theodora_crowhurst.display_name"
+msgstr "Theodora Crowhurst 女爵士"
+
+msgid "data.role.char_raider_tristan_blackreed.display_name"
+msgstr "Tristan Blackreed 爵士"
+
+msgid "data.role.char_raider_tristan_crowhurst.display_name"
+msgstr "Tristan Crowhurst 爵士"
+
+msgid "data.role.char_raider_ulric_reedmere.display_name"
+msgstr "Ulric Reedmere 爵士"
+
+msgid "data.role.char_raider_ulric_thornmere.display_name"
+msgstr "Ulric Thornmere 爵士"
+
+msgid "data.role.char_raider_ursula_reedmere.display_name"
+msgstr "Ursula Reedmere 女爵士"
+
+msgid "data.role.char_raider_valerian_ashenholt.display_name"
+msgstr "Valerian Ashenholt 爵士"
+
+msgid "data.role.char_raider_valerian_duskfen.display_name"
+msgstr "Valerian Duskfen 爵士"
+
+msgid "data.role.char_raider_verena_ashenholt.display_name"
+msgstr "Verena Ashenholt 女爵士"
+
+msgid "data.role.char_raider_wilhelma_blackreed.display_name"
+msgstr "Wilhelma Blackreed 女爵士"
+
+msgid "data.role.char_raider_wulfric_blackreed.display_name"
+msgstr "Wulfric Blackreed 爵士"
+
+msgid "data.role.char_raider_wulfric_wychford.display_name"
+msgstr "Wulfric Wychford 爵士"
+
+msgid "data.role.char_raider_ysabel_thornmere.display_name"
+msgstr "Ysabel Thornmere 女爵士"
+
+msgid "data.role.char_raider_ysarn_merewick.display_name"
+msgstr "Ysarn Merewick 爵士"
+
+msgid "data.role.char_raider_ysarn_thornmere.display_name"
+msgstr "Ysarn Thornmere 爵士"
+
+msgid "data.role.char_rosamund_ashvale.display_name"
+msgstr "Rosamund Ashvale"
+
+msgid "data.role.char_rosamund_blackthorn.display_name"
+msgstr "Rosamund Blackthorn"
+
+msgid "data.role.char_rosamund_fenwick.display_name"
+msgstr "Rosamund Fenwick"
+
+msgid "data.role.char_rosamund_harrow.display_name"
+msgstr "Rosamund Harrow"
+
+msgid "data.role.char_rosamund_redwater.display_name"
+msgstr "Rosamund Redwater"
+
+msgid "data.role.char_rosamund_stonehelm.display_name"
+msgstr "Rosamund Stonehelm"
+
+msgid "data.role.char_rosamund_wolfmere.display_name"
+msgstr "Rosamund Wolfmere"
+
+msgid "data.role.char_silas_ashvale.display_name"
+msgstr "Silas Ashvale"
+
+msgid "data.role.char_silas_blackthorn.display_name"
+msgstr "Silas Blackthorn"
+
+msgid "data.role.char_silas_fenwick.display_name"
+msgstr "Silas Fenwick"
+
+msgid "data.role.char_silas_harrow.display_name"
+msgstr "Silas Harrow"
+
+msgid "data.role.char_silas_redwater.display_name"
+msgstr "Silas Redwater"
+
+msgid "data.role.char_silas_stonehelm.display_name"
+msgstr "Silas Stonehelm"
+
+msgid "data.role.char_silas_wolfmere.display_name"
+msgstr "Silas Wolfmere"
+
+msgid "data.role.char_tamsin_ashvale.display_name"
+msgstr "Tamsin Ashvale"
+
+msgid "data.role.char_tamsin_blackthorn.display_name"
+msgstr "Tamsin Blackthorn"
+
+msgid "data.role.char_tamsin_fenwick.display_name"
+msgstr "Tamsin Fenwick"
+
+msgid "data.role.char_tamsin_harrow.display_name"
+msgstr "Tamsin Harrow"
+
+msgid "data.role.char_tamsin_redwater.display_name"
+msgstr "Tamsin Redwater"
+
+msgid "data.role.char_tamsin_stonehelm.display_name"
+msgstr "Tamsin Stonehelm"
+
+msgid "data.role.char_tamsin_wolfmere.display_name"
+msgstr "Tamsin Wolfmere"
+
+msgid "data.role.you.display_name"
+msgstr "Aldric Valorin 国王"
+
 msgid "data.stance.evade.label"
 msgstr "避战"
 
@@ -11476,6 +13784,12 @@ msgstr "搜索"
 
 msgid "data.task_kind.siege.label"
 msgstr "围城"
+
+msgid "data.tie.char_aymer.char_duke_tomas.reason"
+msgstr "父亲一向知道自己要什么，却从来没有问过他"
+
+msgid "data.tie.char_aymer.char_princess.reason"
+msgstr "教他骑马、又笑话他的堂姐"
 
 msgid "data.tie.char_bard_corvin.char_lady_ysolde.reason"
 msgstr "为她的沙龙谱写歌谣"
@@ -11500,6 +13814,9 @@ msgstr "她手里的账簿足以送他上绞架"
 
 msgid "data.tie.char_chaplain.char_prophet_cassian.reason"
 msgstr "一个让他的长椅空了大半的赤脚异端"
+
+msgid "data.tie.char_duke_tomas.char_aymer.reason"
+msgstr "他的独子，也是他做这一切时嘴上说的理由"
 
 msgid "data.tie.char_duke_tomas.char_chancellor.reason"
 msgstr "河谷粮食与北上河道生意的合伙人"
@@ -11566,6 +13883,9 @@ msgstr "兄长，Harrow 家族的家主"
 
 msgid "data.tie.char_marshal.char_princess.reason"
 msgstr "他麾下最勇猛的年轻将领"
+
+msgid "data.tie.char_princess.char_aymer.reason"
+msgstr "她的堂弟，从来没有故意让她赢过"
 
 msgid "data.tie.char_princess.char_captain_hale.reason"
 msgstr "第一个把剑交到她手里的人"
@@ -13095,6 +15415,18 @@ msgstr "派出信使"
 msgid "letter.label.days"
 msgstr "在途天数"
 
+msgid "letter.label.debate_axis"
+msgstr "分歧所在"
+
+msgid "letter.label.debate_favours"
+msgstr "赞成者"
+
+msgid "letter.label.debate_opposes"
+msgstr "反对者"
+
+msgid "letter.label.debate_over"
+msgstr "所争之事"
+
 msgid "letter.label.decree"
 msgstr "法令"
 
@@ -13332,6 +15664,12 @@ msgstr "进攻{foe}"
 msgid "letter.order.carry"
 msgstr "携带 {days_as_days}补给"
 
+msgid "letter.order.debate_neither"
+msgstr "两边都不支持"
+
+msgid "letter.order.debate_side"
+msgstr "支持{character}"
+
 msgid "letter.order.loan_repay"
 msgstr "偿还 {gold} 金"
 
@@ -13416,6 +15754,9 @@ msgstr "{town}的存粮已空：驻军改由{from}供给。"
 msgid "letter.supply.town_low"
 msgstr "{town}只能再供给{regiment} {days_as_days}。"
 
+msgid "letter.text.debate_axis"
+msgstr "{axis}"
+
 msgid "letter.text.faction_lays_aside"
 msgstr "扣留 {percent}% 的税，在自家各省搁置你的法令，应召出兵也十分迟缓"
 
@@ -13427,6 +15768,9 @@ msgstr "若势力继续壮大，最早在{date}发展为{next}"
 
 msgid "letter.text.faction_slow"
 msgstr "应召出兵十分迟缓"
+
+msgid "letter.text.person"
+msgstr "{character}"
 
 msgid "letter.the_field"
 msgstr "战场"
@@ -13443,6 +15787,9 @@ msgstr "Louthton 之约"
 msgid "letter.title.conduct"
 msgstr "元帅的报告"
 
+msgid "letter.title.debate"
+msgstr "{character}与{character_to}在议会上争执起来"
+
 msgid "letter.title.decree_in_force"
 msgstr "法令已生效 — {law_label}"
 
@@ -13452,8 +15799,17 @@ msgstr "法令已送达 {total} 处中的 {reached} 处 — {law_label}"
 msgid "letter.title.decree_sent"
 msgstr "法令已发出 — {law_label}"
 
+msgid "letter.title.deserting"
+msgstr "逃亡：{who}"
+
+msgid "letter.title.deserting_big"
+msgstr "大批逃亡：{who}"
+
 msgid "letter.title.faction"
 msgstr "派系密报：{faction}"
+
+msgid "letter.title.forage_havoc"
+msgstr "纵兵劫掠：{who}"
 
 msgid "letter.title.friends"
 msgstr "{character}与{character_to}成了朋友"
@@ -13472,6 +15828,9 @@ msgstr "{lender}：借款将到期"
 
 msgid "letter.title.monthly"
 msgstr "总管的报告 — 第 {year} 年{Season} {month}"
+
+msgid "letter.title.plunder"
+msgstr "劫掠：{who}"
 
 msgid "letter.title.receipt"
 msgstr "回执 — {regiment}"
@@ -13845,6 +16204,69 @@ msgstr "葡萄酒"
 msgid "map.good.wood.label"
 msgstr "木材"
 
+msgid "map.province_form.barony"
+msgstr "{name}男爵领"
+
+msgid "map.province_form.captaincy"
+msgstr "{name}统领区"
+
+msgid "map.province_form.clan"
+msgstr "{name}氏族领"
+
+msgid "map.province_form.colony"
+msgstr "{name}殖民地"
+
+msgid "map.province_form.county"
+msgstr "{name}郡"
+
+msgid "map.province_form.department"
+msgstr "{name}辖区"
+
+msgid "map.province_form.earldom"
+msgstr "{name}伯爵领"
+
+msgid "map.province_form.islands"
+msgstr "{name}群岛"
+
+msgid "map.province_form.land"
+msgstr "{name}领地"
+
+msgid "map.province_form.landgrave"
+msgstr "{name}方伯领"
+
+msgid "map.province_form.margrave"
+msgstr "{name}边境伯领"
+
+msgid "map.province_form.prefecture"
+msgstr "{name}府"
+
+msgid "map.province_form.province"
+msgstr "{name}省"
+
+msgid "map.province_form.region"
+msgstr "{name}地区"
+
+msgid "map.province_form.republic"
+msgstr "{name}共和国"
+
+msgid "map.province_form.shire"
+msgstr "{name}郡"
+
+msgid "map.province_form.state"
+msgstr "{name}邦"
+
+msgid "map.province_form.territory"
+msgstr "{name}属地"
+
+msgid "map.province_form.tribe"
+msgstr "{name}部落"
+
+msgid "map.realm_form.empire"
+msgstr "{name}帝国"
+
+msgid "map.realm_form.kingdom"
+msgstr "{name}王国"
+
 msgid "map.town_group.capital"
 msgstr "都城"
 
@@ -13913,6 +16335,9 @@ msgstr "步兵"
 
 msgid "map.unit_type.militia.label"
 msgstr "民兵"
+
+msgid "map.within"
+msgstr "{outer}，{inner}"
 
 msgid "model.text"
 msgstr "{text}"
@@ -14075,6 +16500,24 @@ msgstr "你向此人吐露了心事"
 
 msgid "opinion.reason.crown_in_debt"
 msgstr "王室负债 {gold} 金"
+
+msgid "opinion.reason.debate_argued"
+msgstr "{label}：曾在国王面前针锋相对"
+
+msgid "opinion.reason.debate_beaten_by"
+msgstr "{label}：国王听了对方的，争论输了"
+
+msgid "opinion.reason.debate_neither"
+msgstr "{label}：其与{character}相争，你两边都不支持"
+
+msgid "opinion.reason.debate_overruled"
+msgstr "{label}：你支持了{character}，驳回其主张"
+
+msgid "opinion.reason.debate_unheard"
+msgstr "{label}：其与{character}相争，你一直没有裁决"
+
+msgid "opinion.reason.debate_upheld"
+msgstr "{label}：你支持其主张，没有听{character}的"
 
 msgid "opinion.reason.decreed_development"
 msgstr "颁布{law}（{stance}{dev_axis}发展）"
@@ -14371,6 +16814,9 @@ msgstr "“{action_lower}”为时过早：{tick}之前不能再下此令"
 msgid "order.refused.courier_fee"
 msgstr "文书院付不起派信使前往{regiment}的费用"
 
+msgid "order.refused.debate_bad_side"
+msgstr "请选择支持{character}、支持{character_to}，或两边都不支持"
+
 msgid "order.refused.decree_reserved_rewards"
 msgstr "国库不能把预留的战场赏金用于这道法令。"
 
@@ -14532,6 +16978,9 @@ msgstr "你的私库买不起{manor}（{house}家族要价 {price} 金）"
 
 msgid "order.refused.house_keeps_province"
 msgstr "{house}家族不肯出让{manor}：那会使它失去{province}，而它的兵就驻在那里。"
+
+msgid "order.refused.no_debate"
+msgstr "议会中没有等你裁决的争执"
 
 msgid "order.refused.no_such_faction"
 msgstr "你不知道有这样一个党派：{named}"
@@ -14763,9 +17212,6 @@ msgstr "赎金付款方必须代表所选战俘的原属王国。"
 
 msgid "order.refused.recruit_already_assembling"
 msgstr "该部队已有一次付清的集结正在进行。"
-
-msgid "order.refused.recruit_bad_contract"
-msgstr "无效的募兵契约：{field}"
 
 msgid "order.refused.recruit_bad_origin"
 msgstr "募兵需要明确的城镇或乡村来源。"
@@ -15513,12 +17959,6 @@ msgstr "卖出{pool}物资"
 
 msgid "outcome.goods.sold"
 msgstr "卖出 {gold} 金的{pool}物资{market}"
-
-msgid "outcome.king.cannot_follow"
-msgstr "国王不能随那个军团同行。"
-
-msgid "outcome.king.cannot_leave"
-msgstr "国王无法安全离开。"
 
 msgid "outcome.king.journey"
 msgstr "国王从当前位置启程"
@@ -16605,9 +19045,6 @@ msgstr "城镇居民"
 msgid "ui.report.battle_at"
 msgstr "{place}之战"
 
-msgid "ui.report.battlefield_event"
-msgstr "战场事件"
-
 msgid "ui.report.captured"
 msgstr "俘虏 {count} 人，由{holder}看管；其中 {wounded} 人负伤。"
 
@@ -17283,6 +19720,9 @@ msgstr "¶ 王国民情"
 msgid "ui.scene.panels.realm_dashboard.scroll.body.title.text"
 msgstr "王国"
 
+msgid "ui.scene.screens.chapter_card.col.continue.text"
+msgstr "继续"
+
 msgid "ui.scene.screens.conversation.audiencelayer.stage.talksheet.sheetrow.choicesside.continuebutton.text"
 msgstr "示意继续"
 
@@ -17847,6 +20287,15 @@ msgstr "尚未结算"
 
 msgid "ui.top.play"
 msgstr "播放：每 {seconds} 秒一天"
+
+msgid "ui.top.purse_line"
+msgstr "{amount_signed} {reason}"
+
+msgid "ui.top.purse_ordered"
+msgstr "你自己的命令和答复（不计入每月数字）："
+
+msgid "ui.top.purse_rest"
+msgstr "{amount_signed} 其余 {count} 笔小额"
 
 msgid "ui.war.deploy.gold"
 msgstr "{gold} 金"
@@ -18602,6 +21051,12 @@ msgstr[0] "{n} 个月"
 msgid "words.or"
 msgstr "或"
 
+msgid "words.person"
+msgstr "{character}"
+
+msgid "words.province"
+msgstr "{province}"
+
 msgid "words.regiment"
 msgstr "{regiment}"
 
@@ -18611,8 +21066,17 @@ msgstr "；"
 msgid "words.sep"
 msgstr " · "
 
+msgid "words.town"
+msgstr "{town}"
+
 msgid "world.month.admin"
 msgstr "议会政务"
+
+msgid "world.month.army_supply"
+msgstr "军队每日的补给"
+
+msgid "world.month.carters"
+msgstr "补给线的车夫费"
 
 msgid "world.month.chapels"
 msgstr "王室的礼拜堂"
@@ -18659,6 +21123,9 @@ msgstr "对王室的记忆渐渐平复"
 msgid "world.month.mills"
 msgstr "你的磨坊与粮仓"
 
+msgid "world.month.paid_to_house"
+msgstr "付给你家族的钱"
+
 msgid "world.month.ration"
 msgstr "宫廷口粮"
 
@@ -18671,11 +21138,20 @@ msgstr "大臣们的薪俸"
 msgid "world.month.sermons_soften"
 msgstr "布道渐趋温和"
 
+msgid "world.month.stock_bought"
+msgstr "为士兵买下领主家的存粮"
+
+msgid "world.month.stores_counted"
+msgstr "各城存货重新清点"
+
 msgid "world.month.tax_income"
 msgstr "本月所收税款"
 
 msgid "world.month.tax_pressure"
 msgstr "税负与村庄的情绪"
+
+msgid "world.month.town_lost"
+msgstr "随城镇一起丢失的存货"
 
 msgid "world.month.walls"
 msgstr "王室的城墙"

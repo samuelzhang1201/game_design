@@ -1,2 +1,2 @@
-seat_code,label
-chancellor,Chancellor
+seat_code,label,domain,primary_skill,secondary_skill,unlock_year,unlock_req,advises_on,capacity_bonus_per_skill,vacancy_penalty,salary_gold,obstruction_effect,can_be_regent,notes,topics,presents_events
+chancellor,Chancellor,administration,sk_admin,sk_diplomacy,0,,LAW_SET|ADMIN_REFORM|APPOINT_OFFICIAL|PURGE_CORRUPTION,0.10,admin_capacity_-3.0,8,admin_capacity_-2.0,yes,Your primary voice. Runs the tutorial briefings in year one.,law|laws|court|courts|justice|unrest|administration|officials|corruption|chancery,1

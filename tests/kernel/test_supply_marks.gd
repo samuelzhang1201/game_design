@@ -80,31 +80,31 @@ func _flowing_line(state: GameState) -> Array:
 	codes.sort()
 	for c in codes:
 		var reg := Units.row(repo, String(c))
-		if String(reg.get("is_naval", "0")) == "1" or ArmyGround.seated_in(repo, state, String(c)) != "":
+		if reg.is_naval or ArmyGround.seated_in(repo, state, String(c)) != "":
 			continue
-		var camp := String(state.regiments[c].get("camp_town", ""))
+		var camp := String(state.regiments[c].camp_town)
 		var home := ArmyRoute.position_of(repo, state, reg)
 		for step: Vector2 in [Vector2.ZERO, Vector2(40.0, 0.0), Vector2(-40.0, 0.0), Vector2(0.0, 40.0), Vector2(0.0, -40.0)]:
 			var cell := MapEconomy.cell_at(repo, home + step)
 			if cell < 0 or MapTerrain.is_water(repo.cells[cell]):
 				continue
 			var mm := ArmyRoute.pack_to_metres(repo, home + step)
-			state.regiments[c]["x_m"] = mm.x
-			state.regiments[c]["y_m"] = mm.y
-			state.regiments[c]["camp_town"] = ""
+			Regiment.edit_of(state, c).x_m = mm.x
+			Regiment.edit_of(state, c).y_m = mm.y
+			Regiment.edit_of(state, c).camp_town = ""
 			var town := _eligible_town(state, String(c)) if ArmyTerrain.held_town_of(repo, reg, state) == "" else ""
 			if town != "":
 				state.supply_lines[String(c)] = SupplyLines.new_record(town, 1000, 1)
-				state.supply_lines[String(c)]["state"] = SupplyLines.FLOWING
+				SupplyLine.edit_of(state, String(c)).state = SupplyLines.FLOWING
 				for o in codes:
 					if o != c:
 						var use := ArmyStores.supply_use(repo, Units.row(repo, String(o)), state)
-						state.regiments[o]["supplies"] = ArmyStores.max_units(repo, use) + use
+						Regiment.edit_of(state, o).supplies = ArmyStores.max_units(repo, use) + use
 				return [String(c), town]
 		var back := ArmyRoute.pack_to_metres(repo, home)
-		state.regiments[c]["x_m"] = back.x
-		state.regiments[c]["y_m"] = back.y
-		state.regiments[c]["camp_town"] = camp
+		Regiment.edit_of(state, c).x_m = back.x
+		Regiment.edit_of(state, c).y_m = back.y
+		Regiment.edit_of(state, c).camp_town = camp
 	return []
 
 
@@ -123,7 +123,7 @@ func test_every_line_has_its_road_and_no_line_has_none() -> void:
 	var fed := _flowing_line(state)
 	for code: String in state.regiments:
 		var road := SupplyRoad.of(repo, state, code)
-		assert_eq(road == null, SupplyLines.line(state, code).is_empty(), code)
+		assert_eq(road == null, SupplyLines.line(state, code) == null, code)
 		if road != null:
 			assert_not_null(road.robbed, code)
 	assert_false(fed.is_empty(), "a regiment in the field with a town in reach")
@@ -155,15 +155,15 @@ func test_a_brigand_on_a_regiments_road_shows_in_its_line_and_robs_its_day() -> 
 	assert_eq(road.loss_permille, robbed.whole(repo, road.length_km))
 	# one day's delivery is thinned by the whole loss, the brigands' share included
 	state.day = 5
-	state.regiments[target]["supplies"] = 0
-	state.town_stock[town] = {"crown": 100000, "lord": 0, "house": 0}
+	Regiment.edit_of(state, target).supplies = 0
+	state.town_stock[town] = TownStock.new(100000, 0, 0)
 	TownStores.sync_metrics(repo, state)
 	var send := ArmyStores.day_bite(ArmyStores.supply_use(repo, Units.row(repo, target), state), 5)
 	SupplyLines.day_step(repo, state)
 	@warning_ignore("integer_division")
-	assert_eq(int(state.regiments[target]["supplies"]), send * (1000 - road.loss_permille) / 1000)
+	assert_eq(int(state.regiments[target].supplies), send * (1000 - road.loss_permille) / 1000)
 	# in thousandths, exact: the carried remainder holds the rest of send × keep
-	assert_eq(int(state.supply_lines[target]["arrive_milli"]), send * (1000 - road.loss_permille) % 1000)
+	assert_eq(int(state.supply_lines[target].arrive_milli), send * (1000 - road.loss_permille) % 1000)
 	assert_true(road.loss_permille > RoadLoss.of_length(repo, road.length_km),
 		"the brigands' share is on top of the road's")
 
@@ -174,7 +174,7 @@ func test_a_fleet_pays_no_mark_toll() -> void:
 	codes.sort()
 	for code: String in codes:
 		var reg := Units.row(repo, code)
-		if String(reg.get("is_naval", "0")) != "1":
+		if not reg.is_naval:
 			continue
 		var at := ArmyRoute.position_of(repo, state, reg)
 		var m := _mark_of("pirates")
@@ -243,7 +243,7 @@ func test_a_roads_hazards_are_those_every_sample_finds() -> void:
 				var n := maxi(1, ceili(route[i].distance_to(route[i + 1]) / step))
 				for j in n + 1:
 					for id: String in Hazards.at_point(repo, state, route[i].lerp(route[i + 1], float(j) / float(n))):
-						if int(Hazards.kind_of(repo, String(state.hazards[id]["kind"])).get("supply_loss_permille", 0)) > 0:
+						if int(Hazards.kind_of(repo, state.hazards[id].kind).get("supply_loss_permille", 0)) > 0:
 							want[id] = true
 			var ids: Array = want.keys()
 			ids.sort()

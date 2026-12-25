@@ -78,6 +78,7 @@ func test_a_venal_steward_splits_the_route() -> void:
 func test_a_same_month_audit_stands_beside_the_venal_stewards_word() -> void:
 	var st := _able_honest_steward()
 	st.traits = ["venal"]
+	s.tick = 1   # orders are given from the reign's first month on
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "trade_route"}), s)
 	var r := _first_route()
 	var l := _link(Ledger.galaxy(data, s, {}), "routes", "trade_route:" + String(r["kingdom"]))
@@ -152,8 +153,8 @@ func test_closing_a_route_angers_the_guildmaster_with_a_reason() -> void:
 	sys.execute(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": k, "open": 0}), s)
 	assert_eq(g.opinion, was + int(data.bal("trade_close_opinion")))
 	var label := MarketSystem.label_of(data, k)
-	assert_true(g.opinion_log.any(func(e: Dictionary) -> bool:
-		return Words.text(data, s, e["reason"]) == "the crown closed the trade with " + label), str(g.opinion_log))
+	assert_true(g.opinion_log.any(func(e: Change.Entry) -> bool:
+		return Words.text(data, s, e.reason) == "the crown closed the trade with " + label), str(StateRecord.save_list(g.opinion_log)))
 
 func test_a_closed_route_pays_nothing_on_the_ledger() -> void:
 	var k := String(_first_route()["kingdom"])
@@ -202,7 +203,7 @@ func test_a_route_and_a_market_are_named_by_the_live_labels() -> void:
 	var m := String(MarketSystem.realm_markets(data, s)[0])
 	var town := String(data.world_table("economy", "markets")[m]["center_burg"])
 	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, "market:" + m)),
-		"Market of " + String(data.burgs[town]["label"]))
+		"Market of " + data.burgs[town].label)
 
 func test_a_market_trades_its_value() -> void:
 	var m := String(MarketSystem.realm_markets(data, s)[0])
@@ -242,7 +243,7 @@ func test_the_artisans_build_their_provinces_buildings() -> void:
 	assert_eq(b.from, "artisans:" + home)
 	assert_eq(b.flow(), ManorBuildings.work_speed_permille(data, s, home) - 1000)
 	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, "artisans:" + home)),
-		"Artisans of " + String(data.provinces[home]["label"]))
+		"Artisans of " + data.provinces[home].label)
 
 ## An artisans card for a province the crown does
 ## not control carries no "Works go N% faster" head — it matches

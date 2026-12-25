@@ -139,7 +139,7 @@ func test_location_panel_shows_occupants_and_moves_freely() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
 	var scene := _stage()
-	scene.start([ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt", "hm")], report)
+	scene.start([ConversationBeats.OfMinister.of("char_marshal", "hm")], report)
 	await wait_process_frames(2)
 	# The upper right container names where you stand and who is present.
 	var slot: Control = scene.find_child("LocationSlot", true, false)
@@ -174,7 +174,7 @@ func test_minister_beats_skip_when_minister_is_elsewhere() -> void:
 	var scene := _stage()
 	session.fixture(func(s: GameState) -> void: s.current_location = "malvern_study")
 	scene.start([
-		ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt", "The levies!"),
+		ConversationBeats.OfMinister.of("char_marshal", "The levies!"),
 		ConversationBeats.OfSummary.new(),
 	], report)
 	await wait_process_frames(2)
@@ -189,7 +189,7 @@ func _conversation_at(location: String) -> ConversationScene:
 	var report: TickReport = session.run(&"next_tick")
 	session.fixture(func(s: GameState) -> void: s.current_location = location)
 	var scene := _stage()
-	scene.start([ConversationBeats.OfMinister.of("char_chancellor", "Aldwin Reeve", "My lord.")], report)
+	scene.start([ConversationBeats.OfMinister.of("char_chancellor", "My lord.")], report)
 	await wait_process_frames(2)
 	return scene
 
@@ -229,7 +229,7 @@ func test_transcript_names_are_colored_per_speaker() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
 	var scene := _stage()
-	scene.start([ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt of Harrow", "The border holds.")], report)
+	scene.start([ConversationBeats.OfMinister.of("char_marshal", "The border holds.")], report)
 	await wait_process_frames(2)
 	# The record holds what has passed: the beat joins it once the sheet no
 	# longer shows it.

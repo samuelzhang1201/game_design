@@ -39,7 +39,7 @@ func test_a_right_click_on_the_ground_offers_a_spy_and_sends_him() -> void:
 	_menu.hide()
 	_menu.id_pressed.emit(SpyOrderMenu.SEND)
 	assert_eq(session.kernel.state.couriers.size(), 1)
-	assert_eq(String(session.kernel.state.couriers[0]["kind"]), "spy")
+	assert_eq(session.kernel.state.couriers[0].kind, "spy")
 
 
 func test_every_land_card_offers_a_spy() -> void:
@@ -52,10 +52,10 @@ func test_every_land_card_offers_a_spy() -> void:
 		if MapManors.province_of(session.kernel.data, c, s) != "":
 			cell = c
 			break
-	for card: Dictionary in [MapCards.manor_card(session.kernel.data, s, cell),
+	for card: FactCard in [MapCards.manor_card(session.kernel.data, s, cell),
 			MapCards.province_card(session.kernel.data, s, MapManors.province_of(session.kernel.data, cell, s))]:
-		var codes: Array = (card.get("actions", []) as Array).map(func(offer: OrderOffer) -> String: return offer.request.action_code)
-		assert_has(codes, "SPY_SEND", String(card["kind"]))
+		var codes: Array = card.actions.map(func(offer: OrderOffer) -> String: return offer.request.action_code)
+		assert_has(codes, "SPY_SEND", card.kind)
 
 
 class AimMap extends "res://tests/ui/fake_order_map.gd":

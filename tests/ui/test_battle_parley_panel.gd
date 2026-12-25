@@ -64,7 +64,7 @@ func test_choosing_a_champion_shows_the_result_and_holds_the_clock() -> void:
 		return
 	var winner: Dictionary = duel["crown"] if String(duel["winner"]) == String(duel["crown_side"]) else duel["enemy"]
 	var text := String((parley.find_child("Call", true, false) as Label).text)
-	assert_string_contains(text, String(winner["name"]), "the result names the winner")
+	assert_string_contains(text, Words.text(session.kernel.data, session.kernel.state, winner["name"]), "the result names the winner")
 	assert_string_contains(text, tr("battle.duel.fate." + String(duel["fate"])), "and the loser's fate")
 	assert_eq(session.clock.speed, 0, "the clock waits on the result")
 	# whatever befalls the loser is told: a harm by its effect, a fall that harms nobody all the same
@@ -209,7 +209,7 @@ func test_a_refusal_and_a_passed_parley_each_have_their_line() -> void:
 	panel.show_result({"winner": "", "crown_side": "def", "called_by": "att", "refused_by": "def", "lapsed": false,
 		"crown": {}, "enemy": enemy, "fate": "", "effects": [{"kind": "morale", "who": code, "delta": -5, "reason": reason}]})
 	var call: Label = panel.find_child("Call", true, false)
-	assert_string_contains(call.text, String(enemy["name"]), "the refusal names the caller")
+	assert_string_contains(call.text, Words.text(session.kernel.data, session.kernel.state, enemy["name"]), "the refusal names the caller")
 	assert_string_contains(call.text, reason, "and its price, with its reason")
 	assert_string_contains(call.text, "−5")
 	panel.show_result({"winner": "", "crown_side": "def", "called_by": "", "refused_by": "", "lapsed": false,
@@ -287,12 +287,22 @@ func test_an_open_battle_window_follows_a_change_of_language() -> void:
 	battles.orders.hide()
 	battles.open_prisoners()
 	await _follows(battles.prisoner_panel, func() -> void: battles.prisoner_panel.show_view({"player_realm": "home",
-		"current_count": 60, "historical_captured": 100, "proposals": [], "batches": [{"id": "batch", "holder_label": "H",
-		"holder_realm": "home", "origin_realm": "away", "count": 60, "wounded_count": 20, "named": [], "current_verified": true}]}))
+		"current_count": 60, "historical_captured": 100, "proposals": [], "batches": [_batch()]}))
 	battles.prisoner_panel.hide()
 	battles.open_reports()
-	await _follows(battles.report_panel, func() -> void: battles.report_panel.show_view({"detailed_reports": [
-		{"battle_id": 7, "place": Msg.make("letter.the_field"), "duration_days": 3, "outcome": {}}]}))
+	var result := BattlePresentation.Result.new()
+	result.told = KingReport.Told.new()
+	result.told.battle_id = 7
+	result.told.place = Msg.make("letter.the_field")
+	result.told.duration_days = 3
+	await _follows(battles.report_panel, func() -> void: battles.report_panel.show_view({"detailed_reports": [result]}))
+
+
+static func _batch() -> KingReport.CustodyReading:
+	var out := KingReport.CustodyReading.new()
+	out.read({"id": "batch", "holder_label": "H", "holder_realm": "home", "origin_realm": "away", "count": 60,
+		"wounded_count": 20, "current_verified": true})
+	return out
 
 
 ## Opens `window` in English, switches to Chinese, and compares it with one opened in Chinese.
@@ -332,7 +342,7 @@ func _with_envoys(role: String, takes: bool) -> void:
 	var host := Play.host(repo, role)
 	session.fixture(func(s: GameState) -> void:
 		for code: String in s.foes:
-			s.foes[code]["host"] = host
+			Regiment.edit_of(s, code).host = host
 		s.ai_hosts[host] = HostMind.from_dict({"mode": EnemyAi.MODE_ADVANCE, "target_kind": "", "target_id": "", "think_day": 0, "plunder": 0}))
 
 

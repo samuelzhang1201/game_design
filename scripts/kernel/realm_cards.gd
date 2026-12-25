@@ -1,33 +1,31 @@
 class_name RealmCards
 extends RefCounted
 ## A realm's page in the LEFT column (docs/design/ECONOMY_SYSTEM.md §7, §9),
-## the same shape as MapCards.house_card with kind "realm": fields of codes and
-## messages, its orders each validated. A foreign realm's page says how it
+## a FactCard of kind "realm", its orders each validated. A foreign realm's page says how it
 ## stands with the crown and offers a gift, a tribute and a loan from it; the
 ## player's own realm's page is the crown's credit: its open loans, the guilds'
 ## stock, the aids. Read only.
 
-## A card's `realm_links` for its stance: {stance: kingdom} when the kingdom
-## has a page (the player's own, or a foreign realm with a record), else {}.
-static func links(repo: DataRepository, state: GameState, kingdom: String) -> Dictionary:
-	return {"stance": kingdom} if has_page(repo, state, kingdom) else {}
+## The page of a kingdom, for the value that names it (a card's stance): the
+## player's own, or a foreign realm with a record; null for one without a page.
+static func page_of(repo: DataRepository, state: GameState, kingdom: String) -> MapTarget:
+	return MapTarget.realm(kingdom) if has_page(repo, state, kingdom) else null
 
 static func has_page(repo: DataRepository, state: GameState, kingdom: String) -> bool:
 	return state != null and (kingdom == repo.resolve_realm("player_realm") or state.realms.has(kingdom))
 
-## The realm's page; {} for a kingdom without one.
-static func card(repo: DataRepository, state: GameState, kingdom: String) -> Dictionary:
+## The realm's page; null for a kingdom without one.
+static func card(repo: DataRepository, state: GameState, kingdom: String) -> FactCard:
 	if not has_page(repo, state, kingdom):
-		return {}
-	var own := kingdom == repo.resolve_realm("player_realm")
-	var page := __own_page(repo, state) if own else __foreign_page(repo, state, kingdom)
-	OrderOffer.check_all(page["actions"], repo, state)
-	var k: Dictionary = repo.kingdoms.get(kingdom, {})
-	var title := String(k.get("full_name", k.get("label", kingdom)))
-	return {"kind": "realm", "code": kingdom, "title": title, "subtitle": "",
-		"kingdom_code": kingdom, "initial": title.substr(0, 1),
-		"fields": page["fields"], "actions": page["actions"], "known": "full",
-		"ask": Msg.make("card.ask.what_known", {"name": title})}
+		return null
+	var page := FactCard.new("realm", kingdom, MapObjects.realm_title(repo, kingdom), kingdom, repo.realm_label(kingdom))
+	page.ask = Msg.make("card.ask.what_known", {"name": page.title})
+	if kingdom == repo.resolve_realm("player_realm"):
+		__fill_own(page, repo, state)
+	else:
+		__fill_foreign(page, repo, state)
+	OrderOffer.check_all(page.actions, repo, state)
+	return page
 
 ## A foreign realm: its standing and band, this month's toll on the crown's
 ## trade with it (MarketSystem.routes), its treasury as a word (the figure is
@@ -36,55 +34,53 @@ static func card(repo: DataRepository, state: GameState, kingdom: String) -> Dic
 ## of one month of its income, a tribute of tribute_default_permille of that
 ## for tribute_default_months (or the end of the one set), and a loan.
 @warning_ignore("integer_division")  # whole gold, floored once
-static func __foreign_page(repo: DataRepository, state: GameState, kingdom: String) -> Dictionary:
+static func __fill_foreign(page: FactCard, repo: DataRepository, state: GameState) -> void:
+	var kingdom := page.code
 	var toll: Variant = Msg.make("card.none")
 	for r: Dictionary in MarketSystem.routes(repo, state):
 		if String(r["kingdom"]) == kingdom:
 			toll = Msg.make("card.gold", {"gold": MapRegiments.grouped(int(r["toll"]))})
-	var t: Dictionary = state.realms[kingdom]["tribute"]
-	var fields: Array = [
-		["standing", MapCards.signed(ForeignCourts.standing(state, kingdom))],
-		["band", Intel.stance_word(Intel.stance_of(repo, state, kingdom))],
-		["toll", toll],
-		["treasury", Intel.wealth_word(repo, Intel.kingdom_wealth_tier(repo, state, kingdom))],
-		["you_owe", __gold(CrownLoans.owed_to(state, kingdom))],
-		["tribute", Msg.make("card.realm.tribute", {"gold": MapRegiments.grouped(int(t["gold"])),
-			"n": int(t["months_left"])}) if not t.is_empty() else Msg.make("card.none")]]
+	var t := ForeignRealm.of(state, kingdom).tribute
+	page.say("standing", MapCards.signed(ForeignCourts.standing(state, kingdom)))
+	page.say("band", Intel.stance_word(Intel.stance_of(repo, state, kingdom)))
+	page.say("toll", toll)
+	page.say("treasury", Intel.wealth_word(repo, Intel.kingdom_wealth_tier(repo, state, kingdom)))
+	page.say("you_owe", __gold(CrownLoans.owed_to(state, kingdom)))
+	page.say("tribute", Msg.make("card.realm.tribute", {"gold": MapRegiments.grouped(t.gold),
+		"n": t.months_left}) if t != null else Msg.make("card.none"))
 	var buys := ForeignCourts.tribute_buys(repo, state, kingdom)
 	if not Msg.is_ok(buys):
-		fields.append(["tribute_buys", buys])
+		page.say("tribute_buys", buys)
 	var income := ForeignCourts.month_income(repo, state, kingdom)
 	var each := income * int(repo.bal("tribute_default_permille")) / 1000
 	var months := int(repo.bal("tribute_default_months"))
 	var tribute := OrderOffer.make("TRIBUTE_SET", {"kingdom": kingdom, "gold": each, "months": months},
 		Msg.make("card.order.tribute_set", {"gold": MapRegiments.grouped(each), "n": months}))
-	if not t.is_empty():
+	if t != null:
 		tribute = OrderOffer.make("TRIBUTE_SET", {"kingdom": kingdom, "gold": 0, "months": 0},
 			Msg.make("card.order.tribute_end"))
-	var actions: Array[OrderOffer] = [
+	page.actions = [
 		OrderOffer.make("REALM_GIFT", {"kingdom": kingdom, "gold": income},
 			Msg.make("card.order.realm_gift", {"gold": MapRegiments.grouped(income)})),
 		tribute, borrow_action(repo, state, kingdom)]
-	return {"fields": fields, "actions": actions}
 
 ## The crown's own realm: what it owes in all, each open loan a row (its
 ## lender, what is owed, its term, its security), what the guilds can still
 ## lend; its orders a loan from the guilds, the aids of the knighting and of
 ## no custom, and the repayment of each open loan.
-static func __own_page(repo: DataRepository, state: GameState) -> Dictionary:
-	var fields: Array = [["owed", __gold(CrownLoans.owed_total(state))]]
-	var actions: Array[OrderOffer] = [borrow_action(repo, state, CrownLoans.GUILDS)]
+static func __fill_own(page: FactCard, repo: DataRepository, state: GameState) -> void:
+	page.say("owed", __gold(CrownLoans.owed_total(state)))
+	page.actions.append(borrow_action(repo, state, CrownLoans.GUILDS))
 	for occasion: String in ["knight", "other"]:
-		actions.append(OrderOffer.make("AID_ASK", {"occasion": occasion},
+		page.actions.append(OrderOffer.make("AID_ASK", {"occasion": occasion},
 			Msg.make("card.order.aid_ask", {"occasion": HouseContract.aid_occasion_word(occasion)})))
-	for loan: Dictionary in state.loans:
-		fields.append(["loan", Msg.make("card.realm.loan", {
-			"lender": CrownLoans.lender_word(repo, state, String(loan["lender"])),
-			"gold": MapRegiments.grouped(CrownLoans.owed(loan)), "date": Calendar.date(int(loan["due_tick"])),
-			"security": MissiveWriter.security_said(loan["security"])})])
-		actions.append(repay_action(loan))
-	fields.append(["guild_stock", __gold(CrownLoans.can_lend(repo, state, CrownLoans.GUILDS))])
-	return {"fields": fields, "actions": actions}
+	for loan in state.loans:
+		page.say("loan", Msg.make("card.realm.loan", {
+			"lender": CrownLoans.lender_word(repo, state, loan.to),
+			"gold": MapRegiments.grouped(loan.owed()), "date": Calendar.date(loan.due_tick),
+			"security": MissiveWriter.security_said(loan.security)}))
+		page.actions.append(repay_action(loan))
+	page.say("guild_stock", __gold(CrownLoans.can_lend(repo, state, CrownLoans.GUILDS)))
 
 ## The order to borrow from the lender: all it can lend, capped to the worth
 ## of the security offered: CrownLoans.default_security for that sum, else the
@@ -94,26 +90,26 @@ static func borrow_action(repo: DataRepository, state: GameState, lender: String
 	var gold := CrownLoans.can_lend(repo, state, lender)
 	var security := CrownLoans.default_security(repo, state, lender, gold)
 	if security.is_empty():
-		var best := {}
-		for e: Dictionary in CrownLoans.securities(repo, state, lender):
-			if best.is_empty() or int(e["worth"]) > int(best["worth"]):
+		var best: CrownLoans.Pledge = null
+		for e in CrownLoans.securities(repo, state, lender):
+			if best == null or e.worth > best.worth:
 				best = e
-		if not best.is_empty():
-			security = best["security"]
-			gold = mini(gold, int(best["worth"]))
+		if best != null:
+			security = best.security.words()
+			gold = mini(gold, best.worth)
 	return OrderOffer.make("LOAN_BORROW", {"lender": lender, "gold": gold, "security": security},
 		Msg.make("card.order.loan_borrow", {"gold": MapRegiments.grouped(gold)}) if gold > 0 else Msg.make("card.order.loan_borrow_none"))
 
 ## The order to repay the loan, all the crown owes on it.
-static func repay_action(loan: Dictionary) -> OrderOffer:
-	return OrderOffer.make("LOAN_REPAY", {"loan": int(loan["id"])},
-		Msg.make("card.order.loan_repay", {"gold": MapRegiments.grouped(CrownLoans.owed(loan))}))
+static func repay_action(loan: CrownLoan) -> OrderOffer:
+	return OrderOffer.make("LOAN_REPAY", {"loan": loan.id},
+		Msg.make("card.order.loan_repay", {"gold": MapRegiments.grouped(loan.owed())}))
 
-## The lender's open loan of least id, {} for none.
-static func oldest_loan(state: GameState, lender: String) -> Dictionary:
-	var oldest := {}
-	for loan: Dictionary in state.loans:
-		if String(loan["lender"]) == lender and (oldest.is_empty() or int(loan["id"]) < int(oldest["id"])):
+## The lender's open loan of least id, null for none.
+static func oldest_loan(state: GameState, lender: String) -> CrownLoan:
+	var oldest: CrownLoan = null
+	for loan in state.loans:
+		if loan.to == lender and (oldest == null or loan.id < oldest.id):
 			oldest = loan
 	return oldest
 

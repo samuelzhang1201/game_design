@@ -268,13 +268,13 @@ static func town_boxes(repo: DataRepository, sheet: Dictionary, around: Rect2) -
 	var codes: Array = repo.burgs.keys()
 	codes.sort()
 	for code: String in codes:
-		var b: Dictionary = repo.burgs[code]
-		var at := Vector2(float(b["x"]), float(b["y"]))
+		var b := repo.burgs[code]
+		var at := b.at
 		if not reach.has_point(at) or not r.has_point(at):
 			continue
-		var tier := 3 if String(b.get("is_capital", "0")) == "1" else int(WarSheetInk.TOWN_TIERS.get(String(b.get("group", "")), 0))
-		var t := {"at": (at - r.position) * k, "tier": tier, "label": String(b["label"]) if tier >= name_tier else "",
-			"name_dx": WarSheetInk.name_dx(repo, tier, 1.0, sheet), "walls": String(b.get("features", "")).split("|").has("walls")}
+		var tier := WarSheetInk.tier_of(b)
+		var t := {"at": (at - r.position) * k, "tier": tier, "label": b.label if tier >= name_tier else "",
+			"name_dx": WarSheetInk.name_dx(repo, tier, 1.0, sheet), "walls": b.has_walls()}
 		t.merge(WarSheetInk.town_marks(repo, code))
 		var box := WarSheetInk.town_label_box(repo, t)
 		out.append(Rect2(box.position / k + r.position, box.size / k))

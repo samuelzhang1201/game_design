@@ -37,14 +37,27 @@ var _wind: Map3DLayerWind
 var _bare: Map3DSwardBare
 var _kinds := PackedVector4Array()
 var _grain := -1.0
-## The levels drawn, nearest first: {node, mat, mesh, lay: Map3DSwardLay, min_h, side, from, to,
-## tiles: Vector2i -> its MeshInstance3D, null where nothing grows; at: the eye's tile, whole: every
-## tile laid; new: the tiles to lay this frame}
-var _levels: Array[Dictionary] = []
+var _levels: Array[Level] = []  ## nearest first
 var _eye := Vector3.INF
 var _turns := -1
 ## The weather's `maps()` as the grass last took them.
 var _maps := -1
+
+
+## One level of the blades by distance.
+class Level:
+	var node: Node3D
+	var mat: ShaderMaterial
+	var mesh: ArrayMesh  ## every tile's
+	var lay: Map3DSwardLay
+	var min_h := 0.0  ## no blade lower than this
+	var side := 0.0  ## a tile's, metres
+	var from := 0.0  ## metres from the eye
+	var to := 0.0
+	var tiles: Dictionary[Vector2i, MeshInstance3D] = {}  ## null where nothing grows
+	var eye := Vector2i.ZERO  ## the tile the eye was over when they were laid
+	var whole := false  ## every tile in reach of it is laid
+	var fresh: Array[Map3DSwardLay.Tile] = []  ## to lay this frame
 
 
 func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, themes: Map3DLayerThemes, weather: Map3DLayerWeather,
@@ -67,8 +80,9 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, themes: Map3DLayerThemes
 ## The tiles standing, with something growing on them.
 func tile_count() -> int:
 	var n := 0
-	for level: Dictionary in _levels:
-		n += (level["tiles"] as Dictionary).values().filter(func(t: Variant) -> bool: return t != null).size()
+	for level in _levels:
+		for tile: MeshInstance3D in level.tiles.values():
+			n += int(tile != null)
 	return n
 
 
@@ -81,11 +95,11 @@ func _process(_delta: float) -> void:
 		_themes.apply_quality(qual.q())  # the ground under them
 		__make_levels()
 	var eye := cam.camera.global_position
-	var reach: float = 0.0 if _levels.is_empty() else _levels[-1]["to"]
+	var reach := 0.0 if _levels.is_empty() else _levels[-1].to
 	var height := eye.y - ctx.height_at(cam.target)
 	var on := mode.theme == "" and height < reach
-	for level: Dictionary in _levels:
-		(level["node"] as Node3D).visible = on
+	for level in _levels:
+		level.node.visible = on
 	if not on:
 		_eye = Vector3.INF
 		return
@@ -103,26 +117,25 @@ func _process(_delta: float) -> void:
 				weather = {"weather_blend": _weather.blend()}
 			_maps = _weather.maps()
 	var left := TILES_A_FRAME
-	for level: Dictionary in by_need(_levels, height):
-		if jumped and in_sight(level["to"], height):
+	for level in by_need(_levels, height):
+		if jumped and in_sight(level.to, height):
 			__lay(level, Vector2(eye.x, eye.z), 1 << 30)
 		else:
 			left = __lay(level, Vector2(eye.x, eye.z), left)
-		var mat: ShaderMaterial = level["mat"]
+		var mat := level.mat
 		if _wind != null:
 			mat.set_shader_parameter("wind_time", _wind.live_time() if _wind.wind_on else 0.0)
 			mat.set_shader_parameter("wind_dir", _wind.direction())
 		for key: String in weather:
 			mat.set_shader_parameter(key, weather[key])
-		var lay: Map3DSwardLay = level["lay"]
 		if bare_moved:  # every tile standing is laid again on the new square
-			lay.set_bare(_bare.texture.get_rid())
-			level["new"] = []
-			for node: Variant in (level["tiles"] as Dictionary).values():
+			level.lay.set_bare(_bare.texture.get_rid())
+			level.fresh.clear()
+			for node: MeshInstance3D in level.tiles.values():
 				if node != null:
-					(level["new"] as Array).append(__job(node))
-		lay.lay(level["new"])
-		(level["new"] as Array).clear()
+					level.fresh.append(__to_lay(node))
+		level.lay.lay(level.fresh)
+		level.fresh.clear()
 
 
 ## Whether blades drawn out to `to` metres stand at their full height on level ground under an
@@ -133,16 +146,16 @@ static func in_sight(to: float, height: float) -> bool:
 
 ## The levels in the order they are laid: nearest first, but those the eye is still too high for
 ## last, so a zoom in lays first what it shows first.
-static func by_need(levels: Array[Dictionary], height: float) -> Array[Dictionary]:
-	var out := levels.filter(func(l: Dictionary) -> bool: return height < float(l["to"]))
-	out.append_array(levels.filter(func(l: Dictionary) -> bool: return height >= float(l["to"])))
+static func by_need(levels: Array[Level], height: float) -> Array[Level]:
+	var out := levels.filter(func(l: Level) -> bool: return height < l.to)
+	out.append_array(levels.filter(func(l: Level) -> bool: return height >= l.to))
 	return out
 
 
 ## The tier's levels, empty of tiles; the nearest one drawn comes right up to the eye.
 func __make_levels() -> void:
-	for level: Dictionary in _levels:
-		(level["node"] as Node3D).queue_free()
+	for level in _levels:
+		level.node.queue_free()
 	_levels.clear()
 	_eye = Vector3.INF
 	_turns = -1
@@ -163,11 +176,17 @@ func __make_levels() -> void:
 		mat.set_shader_parameter("cols", Map3DSwardLay.COLS)
 		mat.set_shader_parameter("pack_origin", __pack_origin())
 		mat.set_shader_parameter("m_per_px", float(ctx.meta.get("m_per_px", 50.0)))
-		var mesh := carpet(int(r["blades"]), int(r["segments"]), float(r["half_m"]))
-		var node := Node3D.new()
-		add_child(node)
-		_levels.append({"node": node, "mat": mat, "mesh": mesh, "lay": lay, "min_h": min_h, "side": gap * ROWS,
-			"from": 0.0 if _levels.is_empty() else float(r["from_m"]) * 0.8, "to": to, "tiles": {}, "new": []})
+		var level := Level.new()
+		level.node = Node3D.new()
+		add_child(level.node)
+		level.mat = mat
+		level.mesh = carpet(int(r["blades"]), int(r["segments"]), float(r["half_m"]))
+		level.lay = lay
+		level.min_h = min_h
+		level.side = gap * ROWS
+		level.from = 0.0 if _levels.is_empty() else float(r["from_m"]) * 0.8
+		level.to = to
+		_levels.append(level)
 
 
 ## A level's lay: what it reads of the world (Terrain3D's maps, the table, the fields' strips,
@@ -206,32 +225,31 @@ func __pack_origin() -> Vector2:
 
 ## Lay the `level`'s tiles within its reach of `eye` (world XZ), nearest first and `left` new ones
 ## at most, and take up those out of it; what is left of `left`.
-func __lay(level: Dictionary, eye: Vector2, left: int) -> int:
-	var side: float = level["side"]
-	var at := Vector2i((eye / side).floor())
-	if level.get("at") == at and level.get("whole", false):
+func __lay(level: Level, eye: Vector2, left: int) -> int:
+	var at := Vector2i((eye / level.side).floor())
+	if level.eye == at and level.whole:
 		return left
-	level["at"] = at
-	var tiles: Dictionary = level["tiles"]
-	var want := wanted(eye, side, level["to"])
+	level.eye = at
+	var want := wanted(eye, level.side, level.to)
 	var keep := {}
 	for key: Vector2i in want:
 		keep[key] = true
-	for key: Vector2i in tiles.keys():
+	for key: Vector2i in level.tiles.keys():
 		if not keep.has(key):
-			if tiles[key] != null:
-				(level["lay"] as Map3DSwardLay).give_back(int((tiles[key] as Node).get_meta("slot")))
-				(tiles[key] as Node).queue_free()
-			tiles.erase(key)
-	level["whole"] = true
+			var gone := level.tiles[key]
+			if gone != null:
+				level.lay.give_back(int(gone.get_meta("slot")))
+				gone.queue_free()
+			level.tiles.erase(key)
+	level.whole = true
 	for key: Vector2i in want:
-		if tiles.has(key):
+		if level.tiles.has(key):
 			continue
 		if left <= 0:
-			level["whole"] = false
+			level.whole = false
 			break
 		left -= 1
-		tiles[key] = __tile(level, key)
+		level.tiles[key] = __tile(level, key)
 	return left
 
 
@@ -252,8 +270,8 @@ static func wanted(eye: Vector2, side: float, to: float) -> Array[Vector2i]:
 
 
 ## One tile, its box on the ground under it; null where nothing grows.
-func __tile(level: Dictionary, key: Vector2i) -> MeshInstance3D:
-	var side: float = level["side"]
+func __tile(level: Level, key: Vector2i) -> MeshInstance3D:
+	var side := level.side
 	var from := Vector2(key) * side
 	var data: Object = ctx.terrain.get("data")
 	var low := INF
@@ -272,15 +290,15 @@ func __tile(level: Dictionary, key: Vector2i) -> MeshInstance3D:
 				if is_nan(id.x):
 					continue
 				var kind := _kinds[int(id.x)].lerp(_kinds[int(id.y)], id.z)
-				grows = kind.x > maxf(float(level["min_h"]), 0.15) and kind.y > 0.02
-	var slot := (level["lay"] as Map3DSwardLay).take() if grows and high >= float(ctx.meta.get("sea_y", 0.0)) else -1
+				grows = kind.x > maxf(level.min_h, 0.15) and kind.y > 0.02
+	var slot := level.lay.take() if grows and high >= float(ctx.meta.get("sea_y", 0.0)) else -1
 	if slot < 0:
 		return null
 	var node := MeshInstance3D.new()
 	node.set_meta("slot", slot)
 	node.set_instance_shader_parameter("slot", slot)
-	node.mesh = level["mesh"]
-	node.material_override = level["mat"]
+	node.mesh = level.mesh
+	node.material_override = level.mat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.position = Vector3(from.x, low, from.y)
 	# the ground may rise and fall a little more between two probes
@@ -289,16 +307,20 @@ func __tile(level: Dictionary, key: Vector2i) -> MeshInstance3D:
 		Vector3(side + BLADE_M * 2.0, high - low + slack * 2.0 + BLADE_M, side + BLADE_M * 2.0))
 	# no work for a tile wholly nearer or farther than its level is drawn at
 	var half := node.custom_aabb.size.length() * 0.5
-	node.visibility_range_begin = maxf(float(level["from"]) - half, 0.0)
-	node.visibility_range_end = float(level["to"]) + half
-	(level["node"] as Node3D).add_child(node)
-	(level["new"] as Array).append(__job(node))
+	node.visibility_range_begin = maxf(level.from - half, 0.0)
+	node.visibility_range_end = level.to + half
+	level.node.add_child(node)
+	level.fresh.append(__to_lay(node))
 	return node
 
 
-## What laying the tile `node` takes (Map3DSwardLay.lay).
-func __job(node: MeshInstance3D) -> Array:
-	return [Vector2(node.position.x, node.position.z), node.position.y, int(node.get_meta("slot")), _bare.at]
+func __to_lay(node: MeshInstance3D) -> Map3DSwardLay.Tile:
+	var out := Map3DSwardLay.Tile.new()
+	out.corner = Vector2(node.position.x, node.position.z)
+	out.base_y = node.position.y
+	out.slot = int(node.get_meta("slot"))
+	out.bare_at = _bare.at
+	return out
 
 
 ## The mesh every tile is: ROWS x ROWS of one tuft, `blades` of `segments` bends, `half` metres

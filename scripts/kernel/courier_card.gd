@@ -1,8 +1,7 @@
 class_name CourierCard
 extends RefCounted
 ## A courier's fact card for the left column
-## (invariant 10), shaped like MapObjects' cards: title, subtitle, painting,
-## fields. The painting is CardArt's, by courier kind.
+## (invariant 10): a FactCard.Rider. The painting is CardArt's, by courier kind.
 
 ## The ground a rider is on, by its code: the key of its words.
 const GROUND := {"road": "courier.ground.road", "trail": "courier.ground.trail", "offroad": "courier.ground.offroad",
@@ -11,87 +10,67 @@ const GROUND := {"road": "courier.ground.road", "trail": "courier.ground.trail",
 const KINDS := {"ordinary": "courier.kind.ordinary", "secret": "courier.kind.secret"}
 
 
-static func courier(state: GameState, id: int) -> Dictionary:
-	if state == null:
-		return {}
-	for c: Dictionary in state.couriers:
-		if int(c["id"]) == id:
-			return c
-	return {}
-
-
 ## A courier's title, a message: where he rides and for what.
 static func title(repo: DataRepository, state: GameState, id: int) -> Dictionary:
-	var c := courier(state, id)
-	if c.is_empty():
+	var c := Courier.find(state, id) if state != null else null
+	if c == null:
 		return Msg.make("courier.title.unknown")
-	if String(c["kind"]) == CourierSystem.SPY:
-		return Msg.make("courier.title.spy", {"place": Intel.place_label(repo, state, ArmyRoute.metres_to_pack(repo,
-			Vector2i(int(c["aim_x_m"]), int(c["aim_y_m"]))))})
-	if String(CourierSystem.first_order(c).get("action_code", "")) == LawSystem.ACTION:
-		return Msg.make("courier.title.decree", {"place": LawSystem.place_label(repo, state, String(c["target"]))})
-	var to_town := String(CourierSystem.first_order(c).get("to_town", ""))
-	if to_town != "":
-		return Msg.make("courier.title.to_town", {"town": to_town})
-	if CourierSystem.house_bound(c):
-		return Msg.make("courier.title.to_house", {"house": String(CourierSystem.first_order(c).get("house", ""))})
-	if not Msg.is_blank(CourierSystem.report_place(c)):
-		return Msg.make("courier.title.report", {"place": CourierSystem.report_place(c)})
-	return Msg.make("courier.title.to_regiment", {"regiment": CourierSystem.recipient(String(c["target"]))})
+	if c.is_spy():
+		return Msg.make("courier.title.spy", {"place": Intel.place_label(repo, state, ArmyRoute.metres_to_pack(repo, c.aim()))})
+	if c.first() is CourierOrder.Decree:
+		return Msg.make("courier.title.decree", {"place": LawSystem.place_label(repo, state, c.target)})
+	if c.to_town() != "":
+		return Msg.make("courier.title.to_town", {"town": c.to_town()})
+	if c.house_bound():
+		return Msg.make("courier.title.to_house", {"house": (c.first() as CourierOrder.Summons).house})
+	if not Msg.is_blank(c.report_place()):
+		return Msg.make("courier.title.report", {"place": c.report_place()})
+	return Msg.make("courier.title.to_regiment", {"regiment": CourierSystem.recipient(c.target)})
 
 
 ## What a courier carries, an order after another in the sequence they run
 ## ("Supply orders for … · Orders to carry 10 days · Orders to march"): a
 ## message whose `orders` the screen words and joins.
-static func carrying_words(repo: DataRepository, state: GameState, c: Dictionary) -> Dictionary:
+static func carrying_words(repo: DataRepository, state: GameState, c: Courier) -> Dictionary:
 	var out: Array = []
-	for o: Dictionary in CourierSystem.orders_of(c):
-		out.append(__order_words(repo, state, c, o))
+	for order in c.orders:
+		out.append(__order_words(repo, state, c, order))
 	return Msg.make("courier.carrying", {"orders": out})
 
 
 ## One of his orders in words: an order, a warrant with what it commands, or the letter he bears.
-static func __order_words(repo: DataRepository, state: GameState, c: Dictionary, o: Dictionary) -> Dictionary:
-	match String(o.get("action_code", "")):
-		"ARMY_MARCH":
-			if o.has("foe"):
-				return Msg.make("courier.order.attack", {"foe": ArmyAttack.name_of(repo, state, String(o["foe"]))})
-			return Msg.make("courier.order.march")
-		"ARMY_STANCE":
-			return Msg.make("courier.order.stance", {"stance_label": BattleSystem.stance_label(repo, String(o.get("stance", "")))})
-		"ARMY_SEAT":
-			return Msg.make("courier.order.seat")
-		"ARMY_TASK":
-			var task := ArmyTasks.task_of(state, String(o.get("army_task_id", "")))
-			var snap: Dictionary = task.get("revisions", {}).get(str(int(o.get("revision", 0))), {})
-			return Msg.make("courier.order.area_recall") if bool(snap.get("cancel", false)) \
-				else Msg.make("courier.order.area_task", {"kind": ArmyTasks.kind_label(repo, task)})
-		"BATTLE_ORDER":
-			var warrant: Dictionary = state.battle_orders.get(String(o.get("battle_order_id", "")), {}).get("request", {})
-			return Msg.make("courier.order.warrant", {"kind": BattleOrders.word(repo, String(warrant.get("kind", "")))})
-		"BATTLE_TASK":
-			var request: Dictionary = BattleTaskSystem.task_by_id(state, String(o.get("unit_task_id", ""))).get("request", {})
-			return Msg.make("courier.order.unit_recall") if String(request.get("task", "")) == "cancel" \
-				else Msg.make("courier.order.unit_task", {"task": BattleOrders.word(repo, String(request.get("task", "")))})
-		"SUPPLY_CARRY_SET":
-			return Msg.make("courier.order.carry", {"n": int(o.get("days", 0))})
-		"SUPPLY_POINT_SET", "SUPPLY_POINT_CLEAR":
-			return Msg.make("courier.order.supply", {"regiment": String(c["target"])})
-		"KING_REPORT":
-			return Msg.make("courier.order.battle_report")
-		PrisonerCommunications.ACTION:
-			return Msg.make("courier.order.hand_over" if String(o.get("phase", "")) == "fulfill" else "courier.order.prisoner_letter")
-		HouseSummons.ACTION:
-			return Msg.make("courier.order.summons")
-		LawSystem.ACTION:
-			return decree_words(o)
-	return Msg.make("courier.order.stand")
-
-
-## What a decree's courier carries: "Decree: <law> → <value>", as a message.
-static func decree_words(order: Dictionary) -> Dictionary:
-	return Msg.make("courier.decree", {"law_label": String(order.get("law", "")),
-		"value_word": String(order.get("value", ""))})
+static func __order_words(repo: DataRepository, state: GameState, c: Courier, order: CourierOrder) -> Dictionary:
+	if order is CourierOrder.March:
+		return Msg.make("courier.order.march") if order.foe == "" \
+			else Msg.make("courier.order.attack", {"foe": ArmyAttack.name_of(repo, state, order.foe)})
+	if order is CourierOrder.Stance:
+		return Msg.make("courier.order.stance", {"stance_label": BattleSystem.stance_label(repo, order.stance)})
+	if order is CourierOrder.AreaWarrant:
+		var task := ArmyTasks.task_of(state, order.army_task_id)
+		var given := task.numbered(order.task_revision) if task != null else null
+		return Msg.make("courier.order.area_recall") if given != null and given.cancel \
+			else Msg.make("courier.order.area_task", {"kind": task.label(repo) if task != null else ""})
+	if order is CourierOrder.BattleWarrant:
+		var warrant: BattleOrder = state.battle_orders.get(order.battle_order_id)
+		return Msg.make("courier.order.warrant", {"kind": BattleOrders.word(repo, warrant.request.kind if warrant != null else "")})
+	if order is CourierOrder.UnitWarrant:
+		var task := BattleTaskSystem.task_by_id(state, order.unit_task_id)
+		var what := task.request.task if task != null else ""
+		return Msg.make("courier.order.unit_recall") if what == "cancel" \
+			else Msg.make("courier.order.unit_task", {"task": BattleOrders.word(repo, what)})
+	if order is CourierOrder.Carry:
+		return Msg.make("courier.order.carry", {"n": order.days})
+	if order is CourierOrder.Supply:
+		return Msg.make("courier.order.supply", {"regiment": c.target})
+	if order is CourierOrder.Report:
+		return Msg.make("courier.order.battle_report")
+	if order is CourierOrder.Letter:
+		return Msg.make("courier.order.hand_over" if order.phase == "fulfill" else "courier.order.prisoner_letter")
+	if order is CourierOrder.Summons:
+		return Msg.make("courier.order.summons")
+	if order is CourierOrder.Decree:   # "Decree: <law> → <value>"
+		return Msg.make("courier.decree", {"law_label": order.law, "value_word": order.value})
+	return Msg.make("courier.order.seat" if order.action_code == "ARMY_SEAT" else "courier.order.stand")
 
 
 ## "Rain ×0.85", or just "Clear": the province and manor cards say what the
@@ -114,37 +93,26 @@ static func foul_weather(repo: DataRepository, weather: String) -> bool:
 		and int(row.get("speed_permille", 1000)) <= int(repo.bal("courier_paint_foul_permille"))
 
 
-static func card(repo: DataRepository, state: GameState, id: int) -> Dictionary:
-	var c := courier(state, id)
-	if c.is_empty():
-		return {}
+## The card; null for a courier who rides no more.
+static func card(repo: DataRepository, state: GameState, id: int) -> FactCard.Rider:
+	var c := Courier.find(state, id) if state != null else null
+	if c == null:
+		return null
 	var realm := repo.resolve_realm("player_realm")
-	var kind := String(c["kind"])
-	var here := Vector2i(int(c["x_m"]), int(c["y_m"]))
-	var wx := Weather.at(repo, state, ArmyRoute.metres_to_pack(repo, here), state.absolute_day())
-	var path: Array = c["path"]
-	var ground := String(path[0][2]) if not path.is_empty() else "offroad"
-	var days := CourierSystem.days_left(repo, state, c)
-	var is_spy := kind == CourierSystem.SPY
-	var carrying := carrying_words(repo, state, c)
-	return {
-		"kind": "courier", "id": int(c["id"]), "title": title(repo, state, id),
-		"subtitle": Msg.make("courier.card.spy_of", {"kingdom_label": String((repo.kingdoms.get(realm, {}) as Dictionary).get("label", ""))}) if is_spy \
-			else Msg.make("courier.card.courier_of", {"kind": Msg.make(String(KINDS.get(kind, "courier.kind.ordinary"))),
-			"kingdom_label": String((repo.kingdoms.get(realm, {}) as Dictionary).get("label", ""))}),
-		"kingdom_code": realm, "initial": "C",
-		"courier_kind": kind, "foul_weather": foul_weather(repo, wx),
-		"stats": [], "rates": [], "features": [], "production": [], "actions": [],
-		"fields": [
-			# short: the fixed left column wraps a long value line by line, and
-			# the title already names the regiment
-			["carrying", Msg.make("courier.card.spy_errand") if is_spy else carrying],
-			["ordered", Calendar.date_of_day(int(c["issued"]))],
-			["arrives", Msg.make("courier.card.arrives", {"n": days})],
-			["ground", Msg.make(String(GROUND[ground])) if GROUND.has(ground) else ground],
-			["weather", weather_short(repo, wx)],
-		],
-		"known": "courier",
-		"center": ArmyRoute.metres_to_pack(repo, here),
-		"ask": "",
-	}
+	var realm_label := repo.realm_label(realm)
+	var wx := Weather.at(repo, state, ArmyRoute.metres_to_pack(repo, c.at()), state.absolute_day())
+	var ground := String(c.path[0][2]) if not c.path.is_empty() else "offroad"
+	var out := FactCard.Rider.new("courier", "", title(repo, state, id), realm, "C")
+	out.subtitle = Msg.make("courier.card.spy_of", {"kingdom_label": realm_label}) if c.is_spy() \
+		else Msg.make("courier.card.courier_of", {"kind": Msg.make(String(KINDS.get(c.kind, "courier.kind.ordinary"))),
+			"kingdom_label": realm_label})
+	out.courier_kind = c.kind
+	out.foul_weather = foul_weather(repo, wx)
+	# short: the fixed left column wraps a long value line by line, and
+	# the title already names the regiment
+	out.say("carrying", Msg.make("courier.card.spy_errand") if c.is_spy() else carrying_words(repo, state, c))
+	out.say("ordered", Calendar.date_of_day(c.issued))
+	out.say("arrives", Msg.make("courier.card.arrives", {"n": CourierSystem.days_left(repo, state, c)}))
+	out.say("ground", Msg.make(String(GROUND[ground])) if GROUND.has(ground) else ground)
+	out.say("weather", weather_short(repo, wx))
+	return out

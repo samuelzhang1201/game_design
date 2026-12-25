@@ -33,7 +33,7 @@ func _walled(defenders: int) -> Dictionary:
 	assert_ne(town, "", "a walled raider town")
 	var code := ""
 	for c: String in Play.land_regiments(repo, 300):
-		if int(float(Units.row(repo, c).get("artillery", 0))) == 0:
+		if Units.row(repo, c).artillery == 0:
 			code = c
 			break
 	assert_ne(code, "", "a crown unit with no guns")
@@ -61,7 +61,7 @@ func _trim(s: GameState, code: String, men: int) -> void:
 			changes.append(MenMove.OfCohort.new(cid, "fit", "wounded", take))
 			extra -= take
 	if not changes.is_empty():
-		assert_false(MilitaryRoster.transition(repo, s, "trim:%s:%d" % [code, men], changes, "test trim").has("error"))
+		assert_true(MilitaryRoster.transition(repo, s, "trim:%s:%d" % [code, men], changes, "test trim").is_ok())
 	assert_eq(ArmySystem.fit_count(repo, s, code), men)
 
 
@@ -204,7 +204,7 @@ func test_an_open_town_is_not_bombarded() -> void:
 func test_fit_guns() -> void:
 	var code := ""
 	for c: String in Play.land_regiments(repo, 1):
-		if int(float(Units.row(repo, c).get("artillery", 0))) > 0:
+		if Units.row(repo, c).artillery > 0:
 			code = c
 			break
 	if code == "":
@@ -212,7 +212,7 @@ func test_fit_guns() -> void:
 		return
 	var s := SuiteData.campaign(repo, 7)
 	var reg := Units.row(repo, code, s)
-	var guns := int(float(reg["artillery"]))
+	var guns := reg.artillery
 	assert_eq(SiegeTactics.fit_guns(repo, s, code), guns, "every gun crewed at full strength")
 	var cap := ArmySystem.personnel_capacity(repo, reg)
 	_trim(s, code, cap / 2)
@@ -249,7 +249,7 @@ func test_the_works_factor_follows_the_walls() -> void:
 	var def: String = f["def"]
 	var rec: Siege = s.sieges[f["id"]]
 	assert_true(_works_factor(s, def).is_empty(), "no battle at the town: no factor")
-	s.battles.append({"id": 9999, "att": [f["code"]], "def": [def], "town": f["town"]})
+	s.battles.append(Battle.from_dict({"id": 9999, "att": [f["code"]], "def": [def], "town": f["town"]}))
 	assert_ne(ArmyTerrain.works_of(repo, Units.row(repo, def, s), s), "", "the militia holds the seat")
 	var whole := _works_factor(s, def)
 	assert_eq(int(whole.get("permille", -1)), 1000, "whole walls: the seat's works as they are")

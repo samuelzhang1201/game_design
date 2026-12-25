@@ -19,24 +19,26 @@ func _seed_hold_line() -> void:
 	view._units.refresh()
 	view._units.camp_size_ratio = 0.3
 	var code := String(_war_spread_codes[0])
-	var entry: Dictionary = session.kernel.state.regiments[code]   # read only: the fixture below writes
-	var origin := ArmyRoute.metres_to_pack(session.kernel.data, Vector2i(int(entry["x_m"]), int(entry["y_m"])))
+	var entry: Regiment = session.kernel.state.regiments[code]   # read only: the fixture below writes
+	var origin := ArmyRoute.metres_to_pack(session.kernel.data, entry.at())
 	var at := _site(context, origin, case, view, code)
 	var metres := ArmyRoute.pack_to_metres(session.kernel.data, at)
 	var king_px := at + Vector2(-3, 0)
 	var king_at := ArmyRoute.pack_to_metres(session.kernel.data, king_px)
 	session.fixture(func(st: GameState) -> void:
-		var e: Dictionary = st.regiments[code]
-		e["x_m"] = metres.x
-		e["y_m"] = metres.y
-		e["dest_x_m"] = metres.x
-		e["dest_y_m"] = metres.y
-		e["camp_town"] = ""
-		e["camp_state"] = {"phase": phase, "idle_days": 3, "build_progress": 1000 if phase != "building" else 0,
+		var e := Regiment.edit_of(st, code)
+		e.x_m = metres.x
+		e.y_m = metres.y
+		e.dest_x_m = metres.x
+		e.dest_y_m = metres.y
+		e.camp_town = ""
+		var camp := Regiment.Camp.new()
+		camp.read({"phase": phase, "idle_days": 3, "build_progress": 1000 if phase != "building" else 0,
 			"pack_start_day": st.absolute_day(), "move_not_before_day": st.absolute_day() + 1,
-			"last_updated_day": st.absolute_day(), "site": {"x_m": metres.x, "y_m": metres.y}}
-		st.king_state = {"x_m": king_at.x, "y_m": king_at.y, "route": [], "follow_code": "",
-			"travel_state": "stationary", "last_advanced_day": st.absolute_day() - 1})
+			"last_updated_day": st.absolute_day(), "site": {"x_m": metres.x, "y_m": metres.y}})
+		e.camp_state = camp
+		st.king_state = King.from_dict({"x_m": king_at.x, "y_m": king_at.y, "route": [], "follow_code": "",
+			"travel_state": "stationary", "last_advanced_day": st.absolute_day() - 1}))
 	session.clock.set_day_progress(share)
 	view._units._walk.reset()
 	view._units.refresh()
@@ -59,8 +61,8 @@ func _site(ctx: Map3DContext, origin: Vector2, case: String, view: Map3DView, co
 			var cell := MapEconomy.cell_at(ctx.repo, p)
 			if cell < 0 or MapTerrain.is_water(ctx.repo.cells[cell]): continue
 			var near_town := false
-			for burg: Dictionary in ctx.repo.burgs.values():
-				near_town = near_town or p.distance_to(Vector2(float(burg["x"]), float(burg["y"]))) < 7.0
+			for burg: Burg in ctx.repo.burgs.values():
+				near_town = near_town or p.distance_to(burg.at) < 7.0
 			if near_town: continue
 			var w := ctx.to_world(p)
 			if bool(sea_test.call(w)): continue
@@ -77,8 +79,8 @@ func _site(ctx: Map3DContext, origin: Vector2, case: String, view: Map3DView, co
 				var wet := false
 				for d: Vector2 in [Vector2(10, 0), Vector2(-10, 0), Vector2(0, 10), Vector2(0, -10)]:
 					wet = wet or bool(sea_test.call(ctx.to_world(p + d))) or not MapEconomy.contains_land(ctx.repo, p + d)
-				for river: Dictionary in rivers:
-					var points: PackedVector3Array = river["pos"]
+				for river in rivers:
+					var points := river.pos
 					for i: int in range(1, points.size()):
 						var closest := Geometry2D.get_closest_point_to_segment(w, Vector2(points[i-1].x,points[i-1].z),Vector2(points[i].x,points[i].z))
 						wet = wet or w.distance_to(closest) < 400.0
@@ -99,7 +101,11 @@ func _site(ctx: Map3DContext, origin: Vector2, case: String, view: Map3DView, co
 	var shown_best := -1
 	for candidate: Dictionary in candidates.slice(0, 180):
 		var metres := ArmyRoute.pack_to_metres(ctx.repo, candidate["at"])
-		presenter.apply_snapshot({"absolute_day": session.kernel.state.absolute_day(), "camps": {"review": {"phase": "camped", "build_progress": 1000, "site": {"x_m": metres.x, "y_m": metres.y}}}})
+		var camp := Regiment.Camp.new()
+		camp.read({"phase": "camped", "build_progress": 1000, "site": {"x_m": metres.x, "y_m": metres.y}})
+		var snapshot := Map3DSnapshot.new(null, [], session.kernel.state.absolute_day())
+		snapshot.camps["review"] = Map3DSnapshot.Camp.new(camp)
+		presenter.apply_snapshot(snapshot)
 		presenter.sync(view._units, ctx, ctx.game, view._qual.road_step(), "review",piece,Vector2.ZERO,0.0,scale_m,view._units.camp_back_m)
 		var facilities: Array = (presenter.camps["review"] as Node3D).get_meta("facilities", [])
 		var shown := facilities.filter(func(f: Dictionary) -> bool: return bool(f["placed"])).size()
@@ -118,7 +124,7 @@ func _process(delta: float) -> void:
 		session.clock.set_day_progress(clampf(float(_frames - 12) / 60.0, 0.0, 1.0))
 	super(delta)
 	if _frames == 10 and OS.get_cmdline_user_args().has("--p33-before"):
-		_root.current_screen.map3d_view().apply_snapshot({})
+		_root.current_screen.map3d_view().apply_snapshot(Map3DSnapshot.new())
 	if _frames == 20 and OS.get_cmdline_user_args().has("--p33-select"):
 		var view: Map3DView = _root.current_screen.map3d_view()
 		var at := view._king.screen_rect().get_center()

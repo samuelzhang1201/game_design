@@ -6,7 +6,7 @@ extends StateRecord
 ## (to_dict, of_row). Only here a row becomes an effect again (effects_of).
 
 const ALWAYS: Array[String] = ["action_code", "ok", "effects", "notes", "target", "params", "drift"]
-const SOMETIMES: Array[String] = ["prisoner_result", "error"]
+const SOMETIMES: Array[String] = ["error"]
 
 var action_code := ""
 var ok := true
@@ -18,8 +18,6 @@ var target := ""
 var params := {}
 ## What the council thinks of it.
 var drift: Array[Change.OfOpinion] = []
-## What became of a prisoner proposal, as its receipt says it.
-var prisoner_result := {}
 ## Why nothing was done, a message; Msg.ok() when it was. A refused order is not kept, so no save has it.
 var error := Msg.ok()
 
@@ -82,6 +80,7 @@ static func effects_of(rows: Array) -> Array[Effect]:
 func read(row: Dictionary) -> void:
 	var plain := row.duplicate()
 	plain.erase("effects")
+	plain.erase("prisoner_result")   # an older save says here again what the proposal has
 	super(plain)
 	effects = effects_of(row.get("effects", []))
 

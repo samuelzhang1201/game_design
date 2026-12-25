@@ -4,12 +4,13 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 
 
-func _phase(battle: Dictionary, code := "u1") -> String:
+func _phase(row: Dictionary, code := "u1") -> String:
 	var repo := SuiteData.with_standoff(SuiteData.repo())
 	var state := GameState.new()
 	state.tick = 3
 	state.day = 10
-	battle.merge({"id": 1, "att": ["u1", "u3"], "def": ["f1"], "town": "", "rounds": 0}, false)
+	row.merge({"id": 1, "att": ["u1", "u3"], "def": ["f1"], "town": "", "rounds": 0}, false)
+	var battle := Battle.from_dict(row)
 	return BattlePresentation.unit_phase(repo, state, battle, code)
 
 
@@ -53,4 +54,4 @@ func test_an_old_save_or_a_town_battle_fights_once_a_round_is_fought() -> void:
 
 
 func test_no_battle_is_no_fight() -> void:
-	assert_ne(BattlePresentation.unit_phase(SuiteData.repo(), GameState.new(), {}, "u1"), "fight")
+	assert_ne(BattlePresentation.unit_phase(SuiteData.repo(), GameState.new(), null, "u1"), "fight")

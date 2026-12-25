@@ -55,28 +55,28 @@ func test_militia_has_no_terrain_row_and_holds_works_as_the_infantry() -> void:
 
 func test_militia_marches_and_scouts_as_the_infantry() -> void:
 	# A regiment marches at its SLOWEST arm (army_speed.csv: militia 20, heavy infantry 16).
-	assert_eq(ArmyRoute.base_pace_km(repo, {"militia": 500}), 20)
-	assert_eq(ArmyRoute.base_pace_km(repo, {"militia": 500, "heavy_infantry": 100}), 16)
-	assert_eq(int(repo.army_scouting["militia"]["scout_km"]), 15)
-	assert_eq(int(repo.army_scouting["militia"]["arc_deg"]), 120)
+	assert_eq(ArmyRoute.base_pace_km(repo, Unit.from_row({"militia": 500})), 20)
+	assert_eq(ArmyRoute.base_pace_km(repo, Unit.from_row({"militia": 500, "heavy_infantry": 100})), 16)
+	assert_eq(repo.arm_rules["militia"].scout_km, 15)
+	assert_eq(repo.arm_rules["militia"].arc_deg, 120)
 
 
 func test_militia_is_cheap_and_quick_to_raise() -> void:
-	var row: Dictionary = repo.recruitment["militia"]
-	assert_eq(int(row["build_days"]), 3)
-	assert_lt(int(row["build_days"]), int(repo.recruitment["infantry"]["build_days"]))
-	for column: String in ["commoner_gold", "noble_gold", "commander_gold", "equipment_gold_per_element", "requires_port"]:
-		assert_eq(int(row[column]), int(repo.recruitment["infantry"][column]), column + " as the infantry's")
+	var hire := repo.arm_rules["militia"].hire
+	assert_eq(hire.build_days, 3)
+	assert_lt(hire.build_days, repo.arm_rules["infantry"].hire.build_days)
+	for column: String in ["commoner_gold", "noble_gold", "commander_gold", "equipment_gold", "requires_port"]:
+		assert_eq(hire.get(column), repo.arm_rules["infantry"].hire.get(column), column + " as the infantry's")
 
 
 func test_militia_has_every_land_arm_row() -> void:
 	var arm := "militia"
-	assert_true(repo.world_table("military", "unit_types").has(arm), "unit_types")
-	assert_eq(int(repo.army_clearance[arm]), int(repo.army_clearance["infantry"]), "army_clearance")
+	assert_true(repo.arms.has(arm), "unit_types")
+	assert_eq(repo.arm_rules[arm].clear_m, repo.arm_rules["infantry"].clear_m, "army_clearance")
 	for column: String in ["radius_m", "pitch_m", "width_m", "depth_m", "files", "ranks"]:
 		assert_eq(repo.unit_footprints[arm][column], repo.unit_footprints["infantry"][column], column)
 	assert_true(repo.army_art.has(arm), "army_art")
-	assert_true(repo.army_split.any(func(r: Dictionary) -> bool: return String(r["arm"]) == arm), "army_split")
+	assert_not_null(repo.arm_rules[arm].split, "army_split")
 	assert_eq(String(TranslationServer.translate("army.arm." + arm)), "militia")
 	assert_eq(WarFolio.kit_of(repo, arm).size(), 4, "kettle hat, tunic, round shield, short sword")
 
@@ -84,17 +84,20 @@ func test_militia_has_every_land_arm_row() -> void:
 func test_the_pack_carries_a_militia_column() -> void:
 	# A whole number in every row; the opening regiments that fill it
 	# (data/army/game_arm_starts.csv, checked in test_army_starts.gd).
-	for table: String in ["regiments", "kingdoms"]:
-		var rows: Dictionary = SuiteData.repo().world_table("military", table)
-		assert_gt(rows.size(), 0, table)
-		for code: String in rows:
-			assert_true(String(rows[code].get("militia", "")).is_valid_int(), "%s %s" % [table, code])
+	var repo := SuiteData.repo()
+	var rows := repo.world_table("military", "regiments")
+	assert_gt(rows.size(), 0, "regiments")
+	for code: String in rows:
+		assert_true(String(rows[code].get("militia", "")).is_valid_int(), code)
+	assert_gt(repo.kingdoms.size(), 0, "kingdoms")
+	for code: String in repo.kingdoms:
+		assert_true(repo.kingdoms[code].men.has("militia"), code)
 
 
 func test_militia_draws_the_militiaman_and_borrows_the_rest() -> void:
 	# The arm's piece is the installed figure a raised town militia also wears (TownMilitia.FIGURE).
 	assert_eq(GameArt.path(GameArt.ARMY_MODELS, "militia"), "res://scenes/models/units/militia.tscn")
-	assert_eq(MapRegiments.army_piece(repo, {"organization_arm": "militia", "is_royal": "0", "is_naval": "0"}), "militia")
+	assert_eq(MapRegiments.army_piece(repo, Unit.from_row({"organization_arm": "militia", "is_royal": false, "is_naval": false})), "militia")
 	for table: String in [GameArt.ARMY_PAINTINGS, GameArt.WAR_PIECES, GameArt.UNIT_SOUNDS, GameArt.UNIT_SETTLE_SOUNDS]:
 		assert_ne(GameArt.path(table, "infantry"), "", table + " has infantry")
 		assert_eq(GameArt.path(table, "militia"), GameArt.path(table, "infantry"), table)

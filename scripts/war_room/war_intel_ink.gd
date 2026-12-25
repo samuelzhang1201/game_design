@@ -9,8 +9,8 @@ extends RefCounted
 
 ## `sheet` is the laid sheet's key (WarSheets.union) or a sheet index.
 static func cache_key(state: GameState, sheet: Variant) -> int:
-	var couriers: Array = state.couriers.map(func(c: Dictionary) -> Array: return [c["id"], c["x_m"], c["y_m"]])
-	return hash([sheet, state.absolute_day(), couriers, state.next_missive_id, state.regiments.hash(),
+	var couriers: Array = state.couriers.map(func(c: Courier) -> Array: return [c.id, c.at()])
+	return hash([sheet, state.absolute_day(), couriers, state.next_missive_id, StateRecord.revision_of(state.regiments),
 		state.manor_owner.hash(), state.manor_province.hash(), state.hazards_rev, state.hazards.size(), state.forage_stripped.hash()])
 
 
@@ -19,19 +19,18 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 	var k := float(tex_px) / r.size.x
 	# the supply lines are not inked: they move with the pieces (WarSupplyFlow)
 	var out := {"couriers": [], "weather": [], "spies": [], "hazards": [], "stripped": []}
-	for c: Dictionary in state.couriers:
-		var pts := PackedVector2Array([ArmyRoute.metres_to_pack(repo, Vector2i(int(c["x_m"]), int(c["y_m"])))])
-		for p: Array in c.get("path", []):
+	for c in state.couriers:
+		var pts := PackedVector2Array([ArmyRoute.metres_to_pack(repo, c.at())])
+		for p: Array in c.path:
 			pts.append(ArmyRoute.metres_to_pack(repo, Vector2i(int(p[0]), int(p[1]))))
 		if WarSheetInk.touches(r, pts):
 			(out["couriers"] as Array).append({"poly": WarSheetInk.to_tex(r, k, pts), "at": (pts[0] - r.position) * k,
-				"spy": String(c.get("kind", "")) == CourierSystem.SPY})
+				"spy": c.is_spy()})
 	var day := state.absolute_day()
 	var codes: Array = repo.provinces.keys()
 	codes.sort()
 	for code: String in codes:
-		var row: Dictionary = repo.provinces[code]
-		var at := Vector2(float(row.get("center_x", 0)), float(row.get("center_y", 0)))
+		var at := repo.provinces[code].at
 		if not r.has_point(at):
 			continue
 		var kind := Weather.of(repo, state, code, day)
@@ -45,8 +44,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 			"overcast": overcast, "label": Weather.label_of(repo, kind)})
 	# a province foraged bare is named so at its centre
 	for code: String in Forage.stripped_bare(repo, state):
-		var row: Dictionary = repo.provinces.get(code, {})
-		var at := Vector2(float(row.get("center_x", 0)), float(row.get("center_y", 0)))
+		var at := repo.provinces[code].at
 		if r.has_point(at):
 			(out["stripped"] as Array).append({"at": (at - r.position) * k,
 				"text": Words.word("conduct", "ink_stripped")})
@@ -55,14 +53,14 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 	for id: String in Hazards.active_ids(state):
 		if not Hazards.known(repo, state, id):
 			continue
-		var h: Dictionary = state.hazards[id]
-		var ink := String(Hazards.kind_of(repo, String(h["kind"])).get("ink", "none"))
+		var h := state.hazards[id]
+		var ink := String(Hazards.kind_of(repo, h.kind).get("ink", "none"))
 		if ink == "none":
 			continue
 		var polys: Array = []
 		var centres: Array[Vector2] = []
 		var centre := Vector2.ZERO
-		for c in h["cells"]:
+		for c in h.cells:
 			var cell: Dictionary = repo.cells[int(c)]
 			var poly := PackedVector2Array()
 			for v in (cell["vertex_ids"] as PackedInt32Array):
@@ -75,29 +73,28 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 		if not polys.any(func(p: PackedVector2Array) -> bool: return Geometry2D.intersect_polygons(p,
 				PackedVector2Array([tex_rect.position, Vector2(tex_rect.end.x, 0), tex_rect.end, Vector2(0, tex_rect.end.y)])).size() > 0):
 			continue
-		var left := Hazards.months_left(state, id)
+		var left := state.hazards[id].months_left(state)
 		(out["hazards"] as Array).append({"ink": ink, "lines": hatch_lines(polys, ink, gap),
 			"dots": hatch_dots(polys, ink, gap * repo.bal("war_hazard_dot_ratio")), "edges": outline(polys),
 			"at": name_at(centres, centre, tex_rect, repo.bal("war_intel_hazard_label_px")),
-			"text": Words.text(repo, state, h["label"]) if left < 0 \
-				else Words.say(repo, state, "ui.war.hazard_left", {"name": h["label"], "count": left})})
+			"text": Words.text(repo, state, h.label) if left < 0 \
+				else Words.say(repo, state, "ui.war.hazard_left", {"name": h.label, "count": left})})
 	var seen: Dictionary = {}
-	var spies: Array = state.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "spy")
-	spies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) > int(b["id"]))
-	for m: Dictionary in spies:
-		var key := MissiveLog.subject_of(m).at
+	for m in MissiveLog.newest_first(state, func(one: Missive) -> bool: return one.kind == "spy"):
+		var key := m.subject.at
 		var at := Vector2(key)
 		if seen.has(key) or not r.has_point(at):
 			continue
 		seen[key] = true   # the newest report about a place stands for it
 		var spread := 0.0
-		var text := Words.text(repo, state, m["title"])
-		for f: Dictionary in m["facts"]:
-			if f.has("lo"):
-				spread = float(int(f["hi"]) - int(f["lo"])) / maxf(float(f["hi"]), 1.0)
-				text = "%s ≈ %s–%s" % [Words.text(repo, state, f["label"]), WarRoom.group(int(f["lo"])), WarRoom.group(int(f["hi"]))]
+		var text := Words.text(repo, state, m.title)
+		for f in m.facts:
+			var span := f as Missive.Span
+			if span != null:
+				spread = float(span.hi - span.lo) / maxf(float(span.hi), 1.0)
+				text = "%s ≈ %s–%s" % [Words.text(repo, state, span.label), WarRoom.group(span.lo), WarRoom.group(span.hi)]
 				break
-		text += " · " + Words.word("ui.missive.column", String(m["column"])) + " · " + Words.text(repo, state, Calendar.date_of_day(int(m["day"])))
+		text += " · " + Words.word("ui.missive.column", m.column) + " · " + Words.text(repo, state, Calendar.date_of_day(m.day))
 		(out["spies"] as Array).append({"at": (at - r.position) * k,
 			"radius": repo.bal("war_intel_spy_ring_px") * (1.0 + spread * repo.bal("war_intel_spy_spread_k")), "text": text})
 	return out

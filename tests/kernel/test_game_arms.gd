@@ -13,22 +13,29 @@ func test_game_arms_are_in_the_pack() -> void:
 	var repo := SuiteData.repo()
 	var rows := DataCsv.parse_csv("res://data/army/game_arms.csv", COLUMNS)
 	assert_gt(rows.size(), 0, "game_arms.csv has rows")
-	var types := repo.world_table("military", "unit_types")
+	var types := repo.arms
+	var pack_rows := {}
+	for row in DataCsv.parse_csv("res://data/maps/%s/military/unit_types.csv" % repo.map_id, ["unit_code"]):
+		pack_rows[row["unit_code"]] = row
 	for row: Dictionary in rows:
 		var code := String(row["unit_code"])
 		assert_true(types.has(code), code + " is in the pack's unit_types")
 		if not types.has(code):
 			continue
 		for column: String in COLUMNS:
-			assert_eq(str(types[code].get(column, "")), str(row[column]), "%s %s" % [code, column])
+			assert_eq(str(pack_rows[code].get(column, "")), str(row[column]), "%s %s" % [code, column])
 		var starts := DataCsv.parse_csv(DataCsv.table_path("res://data", "game_arm_starts"), ["arm"])
 		var opens := starts.any(func(r: Dictionary) -> bool: return String(r["arm"]) == code)
-		for table: String in ["regiments", "kingdoms"]:
-			for key: String in repo.world_table("military", table):
-				var value: Variant = repo.world_table("military", table)[key].get(code, null)
-				assert_true(value != null, "%s %s has a %s column" % [table, key, code])
-				if value != null and not opens:
-					assert_eq(int(float(value)), 0, "%s %s has a 0 %s" % [table, key, code])
+		var regiments := repo.world_table("military", "regiments")
+		for key: String in regiments:
+			var value: Variant = regiments[key].get(code, null)
+			assert_true(value != null, "regiment %s has a %s column" % [key, code])
+			if value != null and not opens:
+				assert_eq(int(float(value)), 0, "regiment %s has a 0 %s" % [key, code])
+		for key: String in repo.kingdoms:
+			assert_true(repo.kingdoms[key].men.has(code), "kingdom %s has a %s column" % [key, code])
+			if not opens:
+				assert_eq(repo.kingdoms[key].men.get(code, 0), 0, "kingdom %s has a 0 %s" % [key, code])
 
 
 func test_importer_reads_the_game_arms_or_fails() -> void:

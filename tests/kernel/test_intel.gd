@@ -53,11 +53,11 @@ func _nearby_province_pair() -> Array:
 	var codes := repo.provinces.keys()
 	codes.sort()
 	for i in codes.size():
-		var a: Dictionary = repo.provinces[codes[i]]
-		var pa := Vector2(float(a["center_x"]), float(a["center_y"]))
+		var a := repo.provinces[codes[i]]
+		var pa := a.at
 		for j in range(i + 1, codes.size()):
-			var b: Dictionary = repo.provinces[codes[j]]
-			var pb := Vector2(float(b["center_x"]), float(b["center_y"]))
+			var b := repo.provinces[codes[j]]
+			var pb := b.at
 			if pa.distance_to(pb) <= reach:
 				return [String(codes[i]), String(codes[j])]
 	return []
@@ -101,8 +101,8 @@ func test_the_newest_report_wins_and_says_where_it_came_from() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _foreign(s)
 	var f := _subj(code)
-	MissiveLog.add(repo, s, MissiveLog.make("spy", "rumour", 5, f, "old", [MissiveLog.span("people", "People", 1000, 2000)]))
-	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 9, f, "new", [MissiveLog.span("people", "People", 2800, 3200)]))
+	MissiveLog.add(repo, s, Missive.new("spy", "rumour", 5, f, "old", [Missive.Span.new("people", "People", 1000, 2000)]))
+	MissiveLog.add(repo, s, Missive.new("spy", "credible", 9, f, "new", [Missive.Span.new("people", "People", 2800, 3200)]))
 	var got := Intel.fact(repo, s, f, "people", 2837)
 	assert_eq(Words.text(repo, s, got["text"]), "≈ 2,800–3,200")
 	assert_eq(String(got["column"]), "credible")
@@ -110,12 +110,12 @@ func test_the_newest_report_wins_and_says_where_it_came_from() -> void:
 	assert_eq(Words.text(repo, s, got["source"]), "spy")
 
 
-func test_estimate_wraps_latest_and_text_of() -> void:
+func test_estimate_says_the_newest_reports_words() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var f := _subj(_foreign(s))
 	assert_eq(Intel.estimate(repo, s, f, "people"), {}, "no report yet")
-	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 9, f, "new",
-		[MissiveLog.span("people", "People", 2800, 3200)]))
+	MissiveLog.add(repo, s, Missive.new("spy", "credible", 9, f, "new",
+		[Missive.Span.new("people", "People", 2800, 3200)]))
 	var got := Intel.estimate(repo, s, f, "people")
 	assert_eq(Words.text(repo, s, got["text"]), "≈ 2,800–3,200")
 	assert_eq(String(got["column"]), "credible")
@@ -127,14 +127,14 @@ func test_a_report_counts_by_distance_for_a_nearby_point() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var f := _subj(_foreign(s))
 	var near := MapTarget.point(Vector2(f.at) + Vector2(3.0, 0.0))
-	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 4, near, "near", [MissiveLog.span("people", "People", 500, 700)]))
+	MissiveLog.add(repo, s, Missive.new("spy", "credible", 4, near, "near", [Missive.Span.new("people", "People", 500, 700)]))
 	assert_eq(Words.text(repo, s, Intel.fact(repo, s, f, "people", 600)["text"]), "≈ 500–700")
 
 
 func test_full_knowledge_beats_a_report() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var h := _subj(MapManors.home_province(repo, s))
-	MissiveLog.add(repo, s, MissiveLog.make("spy", "rumour", 4, h, "x", [MissiveLog.span("people", "People", 1, 2)]))
+	MissiveLog.add(repo, s, Missive.new("spy", "rumour", 4, h, "x", [Missive.Span.new("people", "People", 1, 2)]))
 	var got := Intel.fact(repo, s, h, "people", 2837)
 	assert_eq(Words.text(repo, s, got["text"]), "2,837")
 	assert_eq(String(got["column"]), "truth")
@@ -168,7 +168,7 @@ func test_a_report_never_answers_a_different_nearby_province() -> void:
 		return
 	var a := _subj(String(pair[0]))
 	var b := _subj(String(pair[1]))
-	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 4, a, "x", [MissiveLog.span("people", "People", 500, 700)]))
+	MissiveLog.add(repo, s, Missive.new("spy", "credible", 4, a, "x", [Missive.Span.new("people", "People", 500, 700)]))
 	var got := Intel.fact(repo, s, b, "people", 999)
 	assert_ne(Words.text(repo, s, got["text"]), "≈ 500–700", "a's report must never answer for its neighbour b")
 	assert_ne(Words.text(repo, s, got["source"]), "spy")
@@ -182,7 +182,7 @@ func test_a_report_never_answers_a_different_manor_of_the_same_province() -> voi
 		return
 	var a := _manor_subj(int(pair[0]))
 	var b := _manor_subj(int(pair[1]))
-	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 4, a, "x", [MissiveLog.span("people", "People", 500, 700)]))
+	MissiveLog.add(repo, s, Missive.new("spy", "credible", 4, a, "x", [Missive.Span.new("people", "People", 500, 700)]))
 	var got := Intel.fact(repo, s, b, "people", 999)
 	assert_ne(Words.text(repo, s, got["text"]), "≈ 500–700", "a's report must never answer for manor b, same province or not")
 	assert_ne(Words.text(repo, s, got["source"]), "spy")
@@ -211,7 +211,7 @@ func test_place_label_names_the_manor_and_its_province() -> void:
 		return
 	var cell: int = int(cells[0])
 	var px := MapTerrain.cell_center(repo, repo.cells[cell])
-	var want := "%s (%s)" % [MapManors.label_of(repo, cell), String(repo.provinces[home].get("label", home))]
+	var want := "%s (%s)" % [MapManors.label_of(repo, cell), repo.provinces[home].label]
 	assert_eq(Intel.place_label(repo, s, px), want)
 
 
@@ -224,9 +224,9 @@ func test_place_label_names_the_open_sea() -> void:
 ## An estimate with no width is one number, and nothing is "none", never
 ## "≈ 0–0".
 func test_an_estimate_with_no_width_reads_as_one_number() -> void:
-	assert_eq(Words.text(repo, null, Intel.text_of({"lo": 0, "hi": 0})), "none")
-	assert_eq(Words.text(repo, null, Intel.text_of({"lo": 1500, "hi": 1500})), "≈ " + Intel.num(1500))
-	assert_eq(Words.text(repo, null, Intel.text_of({"lo": 1500, "hi": 3100})), "≈ %s–%s" % [Intel.num(1500), Intel.num(3100)])
+	assert_eq(Words.text(repo, null, Missive.Span.new("", "", 0, 0).told()), "none")
+	assert_eq(Words.text(repo, null, Missive.Span.new("", "", 1500, 1500).told()), "≈ " + Intel.num(1500))
+	assert_eq(Words.text(repo, null, Missive.Span.new("", "", 1500, 3100).told()), "≈ %s–%s" % [Intel.num(1500), Intel.num(3100)])
 
 
 ## A manor of a foreign province, else -1.
@@ -243,8 +243,8 @@ func test_a_manor_report_answers_the_same_manor() -> void:
 	var cell := _foreign_manor_cell(s)
 	assert_gt(cell, -1, "a foreign manor exists on this pack")
 	var a := _manor_subj(cell)
-	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 4, a, "x",
-		[MissiveLog.span("people", "People", 500, 700)]))
+	MissiveLog.add(repo, s, Missive.new("spy", "credible", 4, a, "x",
+		[Missive.Span.new("people", "People", 500, 700)]))
 	var got := Intel.fact(repo, s, a, "people", 600)
 	assert_eq(Words.text(repo, s, got["text"]), "≈ 500–700")
 	assert_eq(Words.text(repo, s, got["source"]), "spy")
@@ -259,13 +259,13 @@ func test_a_point_report_answers_a_manor_query_by_distance_alone() -> void:
 	var a := _manor_subj(cell)
 	var near := MapTarget.point(Vector2(float(a.at.x) + 0.5, float(a.at.y)))
 	assert_eq(near.province_in(repo, s), a.province_in(repo, s), "the point lies in the same province")
-	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 4, near, "near",
-		[MissiveLog.span("troops_foreign", "Foreign troops nearby", 100, 300)]))
+	MissiveLog.add(repo, s, Missive.new("spy", "credible", 4, near, "near",
+		[Missive.Span.new("troops_foreign", "Foreign troops nearby", 100, 300)]))
 	assert_eq(Words.text(repo, s, Intel.fact(repo, s, a, "troops_foreign", 200)["text"]), "≈ 100–300")
 	var far := MapTarget.point(Vector2(float(a.at.x) + _reach() * 50.0, float(a.at.y)))
 	var s2 := SuiteData.campaign(repo, 7)
-	MissiveLog.add(repo, s2, MissiveLog.make("spy", "credible", 4, far, "far",
-		[MissiveLog.span("troops_foreign", "Foreign troops nearby", 100, 300)]))
+	MissiveLog.add(repo, s2, Missive.new("spy", "credible", 4, far, "far",
+		[Missive.Span.new("troops_foreign", "Foreign troops nearby", 100, 300)]))
 	assert_ne(Words.text(repo, s, Intel.fact(repo, s2, a, "troops_foreign", 200)["source"]), "spy",
 		"out of reach, a point report says nothing of the manor")
 
@@ -277,13 +277,13 @@ func test_a_manor_report_answers_its_province_only_for_stance_and_wealth() -> vo
 	var s := SuiteData.campaign(repo, 7)
 	var cell := _foreign_manor_cell(s)
 	var code := MapManors.province_of(repo, cell, s)
-	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 4, _manor_subj(cell), "x", [
-		MissiveLog.span("people", "People", 500, 700),
-		MissiveLog.span("tax", "Tax a month", 10, 20),
-		MissiveLog.span("output", "Goods a month", 30, 40),
-		MissiveLog.words("holder", "Held by", "House Spyglass"),
-		MissiveLog.words("stance", "Stance", "Wary"),
-		MissiveLog.words("wealth", "Wealth", "rich")]))
+	MissiveLog.add(repo, s, Missive.new("spy", "credible", 4, _manor_subj(cell), "x", [
+		Missive.Span.new("people", "People", 500, 700),
+		Missive.Span.new("tax", "Tax a month", 10, 20),
+		Missive.Span.new("output", "Goods a month", 30, 40),
+		Missive.Said.new("holder", "Held by", "House Spyglass"),
+		Missive.Said.new("stance", "Stance", "Wary"),
+		Missive.Said.new("wealth", "Wealth", "rich")]))
 	var p := _subj(code)
 	var stance := Intel.fact(repo, s, p, "stance", "Neutral")
 	assert_eq(Words.text(repo, s, stance["text"]), "Wary", "the province's stance comes from the report")
@@ -304,10 +304,10 @@ func test_an_unclear_word_never_overrides_what_is_always_given() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var cell := _foreign_manor_cell(s)
 	var m := _manor_subj(cell)
-	MissiveLog.add(repo, s, MissiveLog.make("spy", "rumour", 4, m, "x", [
-		MissiveLog.words("holder", "Held by", "unclear"),
-		MissiveLog.words("stance", "Stance", "unclear"),
-		MissiveLog.words("wealth", "Wealth", "unclear")]))
+	MissiveLog.add(repo, s, Missive.new("spy", "rumour", 4, m, "x", [
+		Missive.Said.new("holder", "Held by", "unclear"),
+		Missive.Said.new("stance", "Stance", "unclear"),
+		Missive.Said.new("wealth", "Wealth", "unclear")]))
 	assert_eq(Words.text(repo, s, Intel.fact(repo, s, m, "holder", "House Vane")["text"]), "House Vane")
 	assert_eq(Words.text(repo, s, Intel.fact(repo, s, m, "stance", "Neutral")["text"]), "Neutral")
 	var w := Intel.fact(repo, s, m, "wealth", 2)
@@ -315,10 +315,10 @@ func test_an_unclear_word_never_overrides_what_is_always_given() -> void:
 	assert_eq(Words.text(repo, s, w["source"]), "common knowledge")
 	# an older CLEAR word still stands behind a newer unclear one
 	var s2 := SuiteData.campaign(repo, 7)
-	MissiveLog.add(repo, s2, MissiveLog.make("spy", "credible", 3, m, "old",
-		[MissiveLog.words("stance", "Stance", "Wary")]))
-	MissiveLog.add(repo, s2, MissiveLog.make("spy", "rumour", 5, m, "new",
-		[MissiveLog.words("stance", "Stance", "unclear")]))
+	MissiveLog.add(repo, s2, Missive.new("spy", "credible", 3, m, "old",
+		[Missive.Said.new("stance", "Stance", "Wary")]))
+	MissiveLog.add(repo, s2, Missive.new("spy", "rumour", 5, m, "new",
+		[Missive.Said.new("stance", "Stance", "unclear")]))
 	assert_eq(Words.text(repo, s, Intel.fact(repo, s2, m, "stance", "Neutral")["text"]), "Wary")
 
 
@@ -335,7 +335,7 @@ func _tiers_by_hand(s: GameState) -> Dictionary:
 		if people <= 0:
 			continue
 		@warning_ignore("integer_division")
-		var rate := int(RealmEconomy.province(repo, s, c)["tax"]) * 1000 / people
+		var rate := RealmEconomy.province(repo, s, c).tax * 1000 / people
 		per[c] = rate
 		rates.append(rate)
 	rates.sort()
@@ -352,10 +352,8 @@ func _tiers_by_hand(s: GameState) -> Dictionary:
 func _mid_month_change(s: GameState) -> void:
 	for c: String in repo.provinces:
 		var key := LawSystem.PROVINCE_PREFIX + c
-		var here: Dictionary = s.law_in_force.get(key, {})
-		here["tax_rate"] = {"value": "1", "decree_id": 0}
-		here["tariff_rate"] = {"value": "10", "decree_id": 0}
-		s.law_in_force[key] = here
+		LawsHeld.follow(s, key, "tax_rate", LawVersion.new("1"))
+		LawsHeld.follow(s, key, "tariff_rate", LawVersion.new("10"))
 
 
 ## The wealth tiers are STATE, settled with the month —
@@ -389,10 +387,10 @@ func test_opening_a_card_mid_month_never_changes_a_report() -> void:
 	var prov := MapManors.province_of(repo, cell, a)
 	MapCards.province_card(repo, a, prov)  # the player looks, early in the month
 	_mid_month_change(a)
-	var report_a := JSON.stringify(SpySystem.report(repo, a, at, 900, 0))
+	var report_a := JSON.stringify(SpySystem.report(repo, a, at, 900, 0).to_dict())
 	MapPackLoader.load_map(repo, repo.map_id)  # the game is reloaded mid-month
 	_mid_month_change(b)
-	var report_b := JSON.stringify(SpySystem.report(repo, b, at, 900, 0))
+	var report_b := JSON.stringify(SpySystem.report(repo, b, at, 900, 0).to_dict())
 	assert_eq(report_a, report_b, "what a spy files never depends on when a card was opened")
 
 

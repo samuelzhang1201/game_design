@@ -12,7 +12,7 @@ static func persona_context(id: String, state: GameState, data: DataRepository) 
 	var c: Character = state.characters[id]
 	var trait_labels: Array = []
 	for t in c.traits:
-		trait_labels.append(String(data.traits[t]["label"]) if data.traits.has(t) else String(t))
+		trait_labels.append(data.traits[t].label if data.traits.has(t) else String(t))
 	var attrs: Array = []
 	for a in ["ambition","loyalty","integrity","boldness","piety","compassion",
 			"vanity","temper","pragmatism","health","wealth","prestige","influence"]:
@@ -53,16 +53,14 @@ static func action_catalog(state: GameState, data: DataRepository) -> String:
 	var catalog := ""
 	for code: String in data.actions:
 		if ActionSystem.executes(data, code):
-			catalog += "- %s: %s\n" % [code, data.actions[code].get("notes", "")]
+			catalog += "- %s: %s\n" % [code, data.actions[code].notes]
 	catalog += "Kinds for ARMY_TASK: %s\n" % "|".join(PackedStringArray(ActionSystem.task_kinds(data)))
-	if data.actions.has(LawSystem.ACTION) and not data.law_order.is_empty():
+	if data.actions.has(LawSystem.ACTION) and not data.laws.is_empty():
 		catalog += "Laws for %s (law: label, values, decreed now):\n" % LawSystem.ACTION
-		for law: String in data.law_order:
-			var d: Dictionary = data.laws[law]
-			var values: Array = d["values"]
-			var span := "%s..%s" % [values[0], values[1]] if String(d["kind"]) == "range" \
-				else "|".join(PackedStringArray(values))
-			catalog += "  %s: %s, %s, now %s\n" % [law, String(d["label"]), span,
+		for law in data.laws:
+			var d := data.laws[law]
+			var span := "%d..%d" % [d.lowest, d.highest] if d.is_range() else "|".join(PackedStringArray(d.options))
+			catalog += "  %s: %s, %s, now %s\n" % [law, d.label, span,
 				LawSystem.decreed(data, state, law)]
 	return catalog
 
@@ -90,8 +88,8 @@ static func realm_facts(state: GameState) -> String:
 ## one reply, bound by the correlation rules below; the validator and the
 ## ledger clamp everything the model proposes, and the model may only move
 ## the fields WorldLedger.prompt_catalog offers.
-static func order_prompts(player_text: String, speaker_id: String, report: TickReport,
-		state: GameState, data: DataRepository) -> Dictionary:
+static func order_prompts(player_text: String, speaker_id: String, state: GameState,
+		data: DataRepository) -> Dictionary:
 	var persona := persona_context(speaker_id, state, data) if speaker_id != "" else \
 		"the court herald — a neutral clerk who records the ruler's orders and answers plainly."
 	var catalog := action_catalog(state, data)
@@ -126,7 +124,7 @@ tone is one of respectful|neutral|curt|flattering|threatening|dismissive.%s
 promise_code in promises MUST be one of the legal action codes above.
 %s
 Current tick: %d.""" % [persona, realm_facts(state), catalog,
-		WorldLedger.prompt_catalog(data, state), ids, event_ctx, language_line(), report.tick]
+		WorldLedger.prompt_catalog(data, state), ids, event_ctx, language_line(), state.tick]
 	return {"system": system, "user": player_text}
 
 # No event prompt exists by design. Event stories

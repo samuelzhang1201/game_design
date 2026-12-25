@@ -27,23 +27,25 @@ static func lines(repo: DataRepository, state: GameState, code: String) -> Dicti
 
 static func _days_of(repo: DataRepository, state: GameState, code: String) -> int:
 	var reg := Units.row(repo, code, state)
-	var entry: Dictionary = state.regiments.get(code, {})
-	return ArmyStores.days_in_hand(int(entry.get("supplies", 0)), ArmyStores.supply_use(repo, reg, state))
+	var entry: Regiment = state.regiments.get(code)
+	return ArmyStores.days_in_hand(entry.supplies if entry != null else 0, ArmyStores.supply_use(repo, reg, state))
 
 
 ## The unit's new `forage` value from its current one on land of `kind`.
 static func wants(repo: DataRepository, state: GameState, code: String, kind: String) -> String:
 	if kind != Forage.ENEMY and kind != Forage.GREY:
 		return ""
-	var entry: Dictionary = state.regiments.get(code, {})
-	var cur := String(entry.get("forage", ""))
+	var entry: Regiment = state.regiments.get(code)
+	if entry == null:
+		entry = Regiment.new()
+	var cur := entry.provisions.forage
 	var plunder := LawSystem.value(repo, state, "plunder", code)
 	if kind == Forage.ENEMY and plunder == "allow":
 		return LAW
 	if cur == LAW:
 		cur = ""   # the licence is gone (or the land is not an enemy's): judged as off
 	var days := _days_of(repo, state, code)
-	var morale := int(entry.get("morale", 0))
+	var morale := entry.morale
 	if cur == DESPERATE:
 		if days >= int(repo.bal("forage_stop_days")) and morale >= int(repo.bal("forage_stop_morale")):
 			return ""
@@ -51,7 +53,7 @@ static func wants(repo: DataRepository, state: GameState, code: String, kind: St
 	if kind == Forage.GREY:
 		return DESPERATE if days <= 0 else ""
 	var l := lines(repo, state, code)
-	if days < int(l["days"]) or morale < int(l["morale"]) or int(entry.get("training", 0)) < int(l["training"]):
+	if days < int(l["days"]) or morale < int(l["morale"]) or entry.training < int(l["training"]):
 		return DESPERATE
 	return ""
 
@@ -78,7 +80,7 @@ static func lay_hazard(repo: DataRepository, state: GameState, province: String)
 
 
 static func _label(repo: DataRepository, state: GameState, code: String) -> String:
-	return String(Units.row(repo, code, state).get("label", code))
+	return Units.label_of(repo, code, state, code)
 
 
 ## Apply `wants` to a unit on land of `kind` in `province`. Returns the events
@@ -88,17 +90,17 @@ static func _label(repo: DataRepository, state: GameState, code: String) -> Stri
 static func switch(repo: DataRepository, state: GameState, code: String, province: String,
 		kind: String, converted: Array = []) -> Array:
 	var out: Array = []
-	var entry: Dictionary = state.regiments.get(code, {})
-	if entry.is_empty():
+	var entry: Regiment = state.regiments.get(code)
+	if entry == null:
 		return out
-	var before := String(entry.get("forage", ""))
+	var before := entry.provisions.forage
 	var after := wants(repo, state, code, kind)
-	entry["forage"] = after
+	Regiment.edit_of(state, code).provisions.forage = after
 	if after != DESPERATE or before == DESPERATE:
 		return out
 	var kingdom := MapOwnership.owner_of(repo, state, province)
 	if mark_once(repo, state, "incident:" + code):
-		var plain := String((repo.provinces.get(province, {}) as Dictionary).get("label", province))
+		var plain := repo.province_label(province)
 		# the crown answers for the men it commands, once a month however many plunder
 		var fell := 0
 		if HouseLevies.is_kings(repo, state, code) and mark_once(repo, state, "crown_answers"):
@@ -129,15 +131,14 @@ static func _havoc(repo: DataRepository, state: GameState, starter: String, prov
 	for c: String in codes:
 		if c == starter or state.foes.has(c):
 			continue
-		var follower: Dictionary = state.regiments[c]
-		if String(follower.get("forage", "")) != "":
+		if state.regiments[c].provisions.forage != "":
 			continue
 		var reg := Units.row(repo, c, state)
-		if String(reg.get("is_naval", "0")) == "1":
+		if reg.is_naval:
 			continue
 		if ArmyTerrain.province_of(repo, state, reg) != province:
 			continue
-		follower["forage"] = DESPERATE
+		Regiment.edit_of(state, c).provisions.forage = DESPERATE
 		converted.append(c)
 		n += 1
 	return n
@@ -159,16 +160,16 @@ static func take_day(repo: DataRepository, state: GameState, province: String, c
 	var shares := Forage.shares(repo, state, province, sorted, state.day)
 	var protected := false
 	for c: String in sorted:
-		var entry: Dictionary = state.regiments.get(c, {})
-		if entry.is_empty():
+		if not state.regiments.has(c):
 			continue
 		var reg := Units.row(repo, c, state)
 		var cap := ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, state))
-		var have := int(entry.get("supplies", 0))
+		var entry := Regiment.edit_of(state, c)
+		var have := entry.supplies
 		var got := maxi(0, mini(int(shares.get(c, 0)), cap - have))
-		entry["supplies"] = have + got
+		entry.supplies = have + got
 		if got > 0:   # a day that took nothing is no day of foraging
-			entry["forage_days"] = int(entry.get("forage_days", 0)) + 1
+			entry.provisions.forage_days += 1
 		Forage.strip(repo, state, province, got)   # per taker, floored each
 		if LawSystem.value(repo, state, "protect_church", c) == "on":
 			protected = true
@@ -196,27 +197,27 @@ static func settle_units(repo: DataRepository, state: GameState) -> void:
 		var marker := "forage_month:" + c
 		if not state.military_rosters.has(c) or int(state.conduct_marks.get(marker, -1)) == state.tick:
 			continue
-		var entry: Dictionary = state.regiments[c]
-		var d := int(entry.get("forage_days", 0))
+		var d := state.regiments[c].provisions.forage_days
 		var fit := ArmySystem.fit_count(repo, state, c)
 		@warning_ignore("integer_division")  # whole people; transfer preserves source cohorts
 		var hurt := mini(fit, fit * int(repo.bal("forage_harass_permille")) * d / (Calendar.DAYS_PER_TICK * 1000))
 		if hurt > 0:
 			var result := MilitaryRoster.transfer_units(repo, state, "forage:%d:%s" % [state.tick, c],
 				[MenMove.OfUnit.new(c, "fit", "wounded", hurt)], Msg.make("army.personnel.forage_harassment", {"regiment": c}))
-			if result.has("error"):
+			if not result.is_ok():
 				continue
 		state.conduct_marks[marker] = state.tick
 		if d <= 0:
 			continue
 		@warning_ignore("integer_division")
-		entry["morale"] = mini(100, int(entry.get("morale", 0)) + int(repo.bal("forage_morale_month")) * d / Calendar.DAYS_PER_TICK)
-		var training := int(entry.get("training", 0))
+		var entry := Regiment.edit_of(state, c)
+		entry.morale = mini(100, entry.morale + int(repo.bal("forage_morale_month")) * d / Calendar.DAYS_PER_TICK)
+		var training := entry.training
 		# A unit already below the training floor keeps its existing training.
 		@warning_ignore("integer_division")
-		entry["training"] = maxi(training - int(repo.bal("forage_training_month")) * d / Calendar.DAYS_PER_TICK,
+		entry.training = maxi(training - int(repo.bal("forage_training_month")) * d / Calendar.DAYS_PER_TICK,
 			mini(training, int(repo.bal("forage_training_floor"))))
-		entry["forage_days"] = 0
+		entry.provisions.forage_days = 0
 
 
 ## The month's last day (day 30, in day_step): the stripped lands recover and
@@ -253,16 +254,15 @@ static func day_step(repo: DataRepository, state: GameState) -> Array:
 	for c: String in codes:
 		if state.foes.has(c):
 			continue
-		var entry: Dictionary = state.regiments[c]
 		var reg := Units.row(repo, c, state)
-		if entry.is_empty() or reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
+		if reg == null or reg.is_naval:
 			continue
 		if ArmySystem.fit_count(repo, state, c) <= 0:
 			continue
 		var province := ArmyTerrain.province_of(repo, state, reg)
 		var kind := Forage.land_kind(repo, state, province)
 		if kind == Forage.HOME:
-			entry["forage"] = ""
+			Regiment.edit_of(state, c).provisions.forage = ""
 			var lost := Desertion.daily_loss(repo, state, c)
 			if lost > 0 and mark_once(repo, state, "desert_news:" + c):
 				out.append({"type": "deserting", "regiment": c, "lost": lost})
@@ -278,7 +278,7 @@ static func day_step(repo: DataRepository, state: GameState) -> Array:
 		out.append_array(switch(repo, state, c, province, kind, converted))
 	var foragers: Dictionary = {}   # province -> [codes]
 	for c: String in codes:
-		if places.has(c) and String((state.regiments[c] as Dictionary).get("forage", "")) != "":
+		if places.has(c) and state.regiments[c].provisions.forage != "":
 			var p := String(places[c])
 			if not foragers.has(p):
 				foragers[p] = []

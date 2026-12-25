@@ -13,9 +13,9 @@ func before_each() -> void:
 
 
 func _land() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1":
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval:
+			return r.regiment_code
 	return ""
 
 
@@ -23,8 +23,8 @@ func test_a_regiments_reading_is_its_own_figures_and_days_in_hand() -> void:
 	var code := _land()
 	var reg := Units.row(repo, code)
 	ArmySystem.ensure(repo, state)
-	state.regiments[code]["supplies"] = 600
-	assert_false(People.move(repo, state, code, "fit", "wounded", 10, "slip_wounded").has("error"))
+	Regiment.edit_of(state, code).supplies = 600
+	assert_true(People.move(repo, state, code, "fit", "wounded", 10, "slip_wounded").is_ok())
 	var r: Dictionary = WarPieceSlip.reading(repo, state, [code])[0]
 	var use := ArmyStores.supply_use(repo, reg, state)
 	assert_gt(use, 0)
@@ -47,7 +47,7 @@ func test_supplies_are_a_figure_with_the_days_in_brackets() -> void:
 func test_one_regiments_slip_names_it_and_says_its_figures() -> void:
 	var code := _land()
 	var lines: Array = Words.worded(repo, state, WarPieceSlip.lines(repo, WarPieceSlip.reading(repo, state, [code])))
-	assert_eq(String(lines[0]["text"]), String(Units.row(repo, code)["label"]))
+	assert_eq(String(lines[0]["text"]), Units.label_of(repo, code))
 	assert_eq(String(lines[0]["kind"]), "title")
 	var texts: Array = lines.map(func(l: Dictionary) -> String: return String(l["text"]))
 	assert_true(texts.any(func(t: String) -> bool: return t.begins_with("Defend ")), str(texts))
@@ -57,11 +57,11 @@ func test_one_regiments_slip_names_it_and_says_its_figures() -> void:
 
 func test_a_garrisons_slip_lists_each_regiment_briefly() -> void:
 	var codes: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1" and codes.size() < 2:
-			codes.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval and codes.size() < 2:
+			codes.append(r.regiment_code)
 	var town := String(repo.burgs.keys()[0])
 	var lines: Array = Words.worded(repo, state, WarPieceSlip.lines(repo, WarPieceSlip.reading(repo, state, codes), town))
-	assert_eq(String(lines[0]["text"]), "Garrison of %s" % String(repo.burgs[town]["label"]))
+	assert_eq(String(lines[0]["text"]), "Garrison of %s" % repo.burgs[town].label)
 	assert_eq(lines.filter(func(l: Dictionary) -> bool: return String(l["kind"]) == "rubric").size(), 2, "a heading per regiment")
 	assert_eq(lines.filter(func(l: Dictionary) -> bool: return String(l["text"]).contains("Supplies ")).size(), 2)

@@ -6,39 +6,12 @@ const AXES := ["centralism", "militarism", "orthodoxy", "tax_incidence", "expans
 ## The key of the reason a decision leaves in the log of a minister it moved (CourtTies reads it).
 const REASON := "opinion.reason.drift"
 
+## What a decision stands for on the five axes, {} for one no row speaks of.
 static func signature_for(data: DataRepository, code: String, params: Dictionary) -> Dictionary:
 	for row in data.signatures:
-		if row["action_code"] != code:
-			continue
-		if _variant_matches(String(row.get("variant", "")), params):
-			var sig := {}
-			for ax in AXES:
-				sig[ax] = float(row[ax])
-			return sig
+		if row.action_code == code and row.fits(params):
+			return row.leaning
 	return {}
-
-static func _variant_matches(variant: String, params: Dictionary) -> bool:
-	if variant == "":
-		return true
-	# "a&b": every part must match (LAW_SET's `law=<code>&delta_pos`)
-	if "&" in variant:
-		for part: String in variant.split("&"):
-			if not _variant_matches(part, params):
-				return false
-		return true
-	if variant == "delta_pos":
-		return float(params.get("delta", 0)) > 0.0
-	if variant == "delta_neg":
-		return float(params.get("delta", 0)) < 0.0
-	# "k=v": the param's text is v; a whole number matches its integer
-	# spelling, so a typed order's 0.0 (JSON) matches "gold=0" as 0 does
-	if "=" in variant:
-		var kv := variant.split("=")
-		var value: Variant = params.get(kv[0], "")
-		if value is float and is_equal_approx(value, roundf(value)):
-			value = int(value)
-		return str(value) == kv[1]
-	return false
 
 static func alignment(sig: Dictionary, ideology: Dictionary) -> float:
 	var dot := 0.0

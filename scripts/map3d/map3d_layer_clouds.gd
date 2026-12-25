@@ -61,7 +61,7 @@ var game: Map3DGameView
 ## and darken there.
 var weather: Map3DLayerWeather
 var _field: Map3DCloudField
-var _params: Dictionary
+var _sky := Map3DCloudField.Drift.new()
 var _depth_ratio := 0.6
 var _ground_cache := Rect2()
 var _ground_cache_target := Vector2.ZERO
@@ -110,10 +110,18 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p
 	game = p_game
 	weather = p_weather
 	_field = Map3DCloudField.new(cloud_seed)
-	_params = {"max": max_clouds, "size_min": size_min_m, "size_max": size_max_m,
-		"speed_m_s": speed_m_s, "wind_deg": _wind_deg(),
-		"fade_s": fade_s, "interval_s": interval_s, "min_gap_m": min_gap_m, "spread": true,
-		"candidates": candidates, "weight_pull": weather_pull, "wrap": true}
+	_sky.most = max_clouds
+	_sky.size_min = size_min_m
+	_sky.size_max = size_max_m
+	_sky.speed_m_s = speed_m_s
+	_sky.wind_deg = _wind_deg()
+	_sky.fade_s = fade_s
+	_sky.interval_s = interval_s
+	_sky.min_gap_m = min_gap_m
+	_sky.spread = true
+	_sky.candidates = candidates
+	_sky.weight_pull = weather_pull
+	_sky.wrap = true
 	_depth_ratio = depth_ratio
 	var quad := PlaneMesh.new()
 	quad.size = Vector2.ONE
@@ -121,7 +129,7 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.mesh = quad
-	mm.instance_count = int(_params["max"])
+	mm.instance_count = _sky.most
 	mm.visible_instance_count = 0
 	self.multimesh = mm
 	var shape := Map3DCloudField.cloud_texture(cloud_seed)
@@ -187,23 +195,20 @@ func step(delta: float) -> void:
 	if _field == null:
 		return
 	var wet := weather != null and weather.on()
-	if wet:
-		_params["weight_fn"] = func(xz: Vector2) -> float: return weather.look_at(xz).a
-	else:
-		_params.erase("weight_fn")
-	_field.step(delta, game.clock_speed() > 0, game.clock_speed(), _sky_rect(), _params)
+	_sky.weight_fn = (func(xz: Vector2) -> float: return weather.look_at(xz).a) if wet else Callable()
+	_field.step(delta, game.clock_speed() > 0, game.clock_speed(), _sky_rect(), _sky)
 	var h := height_m
 	var dark := weather_dark
 	var thick := weather_thick
 	var n := _field.clouds.size()
 	multimesh.visible_instance_count = n
 	for i in n:
-		var c: Dictionary = _field.clouds[i]
-		var s := float(c["size"])
-		var puff := Basis(Vector3.UP, float(c["rot"])).scaled(Vector3(s, 1.0, s * _depth_ratio))
-		var p := c["pos"] as Vector2
+		var c := _field.clouds[i]
+		var s := c.size
+		var puff := Basis(Vector3.UP, c.rot).scaled(Vector3(s, 1.0, s * _depth_ratio))
+		var p := c.pos
 		multimesh.set_instance_transform(i, Transform3D(puff, Vector3(p.x, h, p.y)))
-		var a := float(c["life"]) * _field.fade
+		var a := c.life * _field.fade
 		var storm := _overcast_under(p, s * 0.3) * dark if wet else 0.0  # its overcast greys and thickens it
 		multimesh.set_instance_color(i, Color(storm, 0.0, 0.0, minf(a * (1.0 + storm * thick), 1.0)))
 
@@ -239,7 +244,7 @@ func count() -> int:
 func set_quality(cap_n: int, shadows: bool) -> void:
 	if multimesh == null:
 		return
-	_params["max"] = cap_n
+	_sky.most = cap_n
 	if _field != null and _field.clouds.size() > cap_n:
 		_field.clouds.resize(cap_n)  # a lower tier drops the extra clouds now
 	if multimesh.instance_count != cap_n:

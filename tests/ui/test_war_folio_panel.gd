@@ -14,9 +14,9 @@ func before_each() -> void:
 	panel = load("res://scenes/war_room/war_folio.tscn").instantiate()
 	panel.size = Vector2(1000, 640)
 	add_child_autofree(panel)
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1":
-			code = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval:
+			code = r.regiment_code
 			break
 
 
@@ -70,11 +70,11 @@ func test_the_docked_page_reads_the_brief_and_follows_the_state() -> void:
 	for row: Dictionary in b["rows"]:
 		want[Words.text(session.kernel.data, session.kernel.state, row["label"])] = Words.text(session.kernel.data, session.kernel.state, row["text"])
 	assert_eq(panel.brief_rows(), want)
-	var st := Units.record_or_start(session.kernel.data, session.kernel.state, code).duplicate()
-	st["morale"] = int(st["morale"]) - 7
+	var st := Units.record_or_start(session.kernel.data, session.kernel.state, code).clone() as Regiment
+	st.morale -= 7
 	session.fixture(func(s: GameState) -> void: s.regiments[code] = st)
 	panel.refresh()
-	assert_true(String(panel.brief_rows()["Morale"]).begins_with("%d / 100" % int(st["morale"])))
+	assert_true(String(panel.brief_rows()["Morale"]).begins_with("%d / 100" % st.morale))
 
 
 func test_the_docked_pages_plus_or_a_click_on_it_holds_the_whole_book_up() -> void:
@@ -182,11 +182,11 @@ func test_the_page_is_laid_again_when_the_state_moves_under_it() -> void:
 	var st := Units.record_or_start(session.kernel.data, session.kernel.state, code)
 	var before := _row_text("Morale")
 	assert_ne(before, "")
-	session.fixture(func(s: GameState) -> void: s.regiments[code] = st.duplicate())
-	session.fixture(func(s: GameState) -> void: s.regiments[code]["morale"] = int(st["morale"]) - 7)
+	session.fixture(func(s: GameState) -> void: s.regiments[code] = st.clone() as Regiment)
+	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, code).morale = st.morale - 7)
 	panel.refresh()
 	assert_ne(_row_text("Morale"), before)
-	assert_true(_row_text("Morale").begins_with(str(int(st["morale"]) - 7)))
+	assert_true(_row_text("Morale").begins_with(str(st.morale - 7)))
 
 
 func _row_text(label: String) -> String:
@@ -254,8 +254,8 @@ func test_the_screens_refresh_lays_an_open_folio_again() -> void:
 	var c := _own_code()
 	screen.view().select(c)
 	await wait_process_frames(1)
-	var st := Units.record_or_start(session.kernel.data, session.kernel.state, c).duplicate()
-	st["morale"] = int(st["morale"]) - 9
+	var st := Units.record_or_start(session.kernel.data, session.kernel.state, c).clone() as Regiment
+	st.morale -= 9
 	session.fixture(func(s: GameState) -> void: s.regiments[c] = st)
 	screen.refresh()
 	await wait_process_frames(2)
@@ -263,7 +263,7 @@ func test_the_screens_refresh_lays_an_open_folio_again() -> void:
 	for sec in folio.section_nodes():
 		for line in sec.get_node("Rows").get_children():
 			if (line.get_child(0) as Label).text == "Morale":
-				found = (line.get_child(1) as Label).text.begins_with(str(int(st["morale"])))
+				found = (line.get_child(1) as Label).text.begins_with(str(st.morale))
 	assert_true(found)
 
 
@@ -319,8 +319,8 @@ func test_a_changed_order_replays_the_current_drill_without_a_reload() -> void:
 	panel.open_for(code)
 	var fig: WarInkFigure = panel.get_node("%Figure")
 	var before := fig.loads()
-	var st := Units.record_or_start(session.kernel.data, session.kernel.state, code).duplicate()
-	st["order"] = ArmySystem.ORDER_MARCH
+	var st := Units.record_or_start(session.kernel.data, session.kernel.state, code).clone() as Regiment
+	st.order = ArmySystem.ORDER_MARCH
 	session.fixture(func(s: GameState) -> void: s.regiments[code] = st)
 	panel.refresh()
 	assert_eq(fig.loads(), before)
@@ -332,9 +332,9 @@ func test_a_changed_order_replays_the_current_drill_without_a_reload() -> void:
 
 ## A crown land regiment with the given arm among its men ("" when none).
 func _code_with(arm: String) -> String:
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1" and int(float(r.get(arm, 0))) > 0:
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval and r.men(arm) > 0:
+			return r.regiment_code
 	return ""
 
 
@@ -536,7 +536,7 @@ func test_closing_puts_the_kit_back_together() -> void:
 func _on_battlefield() -> String:
 	var enemy := String(session.kernel.state.foes.keys()[0])
 	var at := ArmyRoute.pack_to_metres(session.kernel.data, ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state)))
-	session.fixture(func(s: GameState) -> void: s.battles = [{"id": 77, "att": [code], "def": [enemy], "rounds": 0, "town": "", "place_x_m": at.x, "place_y_m": at.y}])
+	session.fixture(func(s: GameState) -> void: s.battles = [Battle.from_dict({"id": 77, "att": [code], "def": [enemy], "rounds": 0, "town": "", "place_x_m": at.x, "place_y_m": at.y})])
 	session.fixture(func(s: GameState) -> void: s.king_state.x_m = 100000000)
 	session.fixture(func(s: GameState) -> void: s.king_state.y_m = 100000000)
 	session.fixture(func(s: GameState) -> void: s.metrics.treasury = 500)

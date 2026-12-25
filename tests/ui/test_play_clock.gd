@@ -20,8 +20,7 @@ func _run(seconds: float) -> void:
 
 ## Where a piece on a 100 m march today is drawn now.
 func _piece_at() -> float:
-	return Map3DUnits.along_day({"from": Vector2.ZERO, "to": Vector2(100.0, 0.0), "s0": 0.0},
-		session.clock.day_progress).x
+	return Map3DDayMarch.new(Vector2.ZERO, Vector2(100.0, 0.0)).at(session.clock.day_progress).x
 
 
 func test_a_piece_on_the_march_stands_still_on_a_pause_and_a_resume() -> void:

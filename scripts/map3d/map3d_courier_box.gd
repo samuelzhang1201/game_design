@@ -7,5 +7,5 @@ extends RefCounted
 
 var rect := Rect2()
 var counter := false
-var lead: Array = []
+var lead: Array[Vector2] = []
 var waiting := false

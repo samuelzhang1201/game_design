@@ -19,6 +19,7 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 	repo.kingdoms.clear()
 	repo.provinces.clear()
 	repo.burgs.clear()
+	repo.arms.clear()
 	repo.borders.clear()
 	repo.province_borders.clear()
 	repo.provinces_by_id.clear()
@@ -42,17 +43,7 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 	repo.deals.clear()
 	repo.raid_hosts.clear()
 	MarketSystem.forget()
-	if not repo.load_if_present(dir + "/political/kingdoms.csv",
-			["kingdom_code", "state_id", "label", "capital_burg"],
-			func(r): repo.kingdoms[r["kingdom_code"]] = r):
-		return false
-	if not repo.load_if_present(dir + "/political/provinces.csv",
-			["province_code", "label", "kingdom_code"],
-			func(r): __add_province(repo, r)):
-		return false
-	if not repo.load_if_present(dir + "/political/burgs.csv",
-			["burg_code", "label", "province_code", "kingdom_code"],
-			func(r): repo.burgs[r["burg_code"]] = r):
+	if not __load_places(repo, dir):
 		return false
 	if not repo.load_if_present(dir + "/political/borders.csv", ["kingdom_code", "loop", "points"],
 			func(r): __add_border_loop(repo, r)):
@@ -91,9 +82,6 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 			func(r): repo.map_info[r["key"]] = r["value"]):
 		return false
 	# The named tables above and the domain store are one set of rows.
-	repo.register_table("political", "kingdoms", repo.kingdoms)
-	repo.register_table("political", "provinces", repo.provinces)
-	repo.register_table("political", "burgs", repo.burgs)
 	repo.register_table("geography", "routes", repo.routes)
 	repo.register_table("geography", "rivers", repo.rivers)
 	repo.register_table("geography", "markers", repo.markers)
@@ -110,6 +98,8 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 					table[sep.join(parts)] = r):
 			return false
 		repo.register_table(String(spec[0]), String(spec[1]), table)
+	if not __muster(repo, dir):
+		return false
 	if not repo.load_if_present(dir + "/economy/deals.csv",
 			["seller_type", "seller", "buyer_type", "buyer", "good_code", "units", "price"],
 			func(r: Dictionary) -> void:
@@ -170,9 +160,54 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 	return true
 
 
-static func __add_province(repo: DataRepository, r: Dictionary) -> void:
-	repo.provinces[r["province_code"]] = r
-	repo.provinces_by_id[int(r.get("province_id", -1))] = r
+## The kingdoms, the provinces and the towns: each an object of its political and its economy row.
+static func __load_places(repo: DataRepository, dir: String) -> bool:
+	if not DataCsv.read_lines(dir + "/political/kingdoms.csv", func(line: CsvLine) -> void:
+			repo.kingdoms[line.text("kingdom_code")] = Kingdom.of(line)):
+		return false
+	if not DataCsv.read_lines(dir + "/political/provinces.csv", func(line: CsvLine) -> void:
+			var province := Province.of(line)
+			repo.provinces[province.code] = province
+			repo.provinces_by_id[province.id] = province):
+		return false
+	if not DataCsv.read_lines(dir + "/political/burgs.csv", func(line: CsvLine) -> void:
+			repo.burgs[line.text("burg_code")] = Burg.of(line)):
+		return false
+	if not DataCsv.read_lines(dir + "/economy/kingdoms.csv", func(line: CsvLine) -> void:
+			var kingdom: Kingdom = __named(repo.kingdoms, line, "kingdom_code")
+			if kingdom != null:
+				kingdom.read_economy(line)):
+		return false
+	if not DataCsv.read_lines(dir + "/economy/provinces.csv", func(line: CsvLine) -> void:
+			var province: Province = __named(repo.provinces, line, "province_code")
+			if province != null:
+				province.read_economy(line)):
+		return false
+	return DataCsv.read_lines(dir + "/economy/burgs.csv", func(line: CsvLine) -> void:
+			var burg: Burg = __named(repo.burgs, line, "burg_code")
+			if burg != null:
+				burg.read_economy(line))
+
+
+## The pack's arms, and what each kingdom musters of them.
+static func __muster(repo: DataRepository, dir: String) -> bool:
+	if not DataCsv.read_lines(dir + "/military/unit_types.csv", func(line: CsvLine) -> void:
+			var arm := Arm.of(line)
+			repo.arms[arm.unit_code] = arm):
+		return false
+	var arms := repo.arms.keys()
+	return DataCsv.read_lines(dir + "/military/kingdoms.csv", func(line: CsvLine) -> void:
+		var kingdom: Kingdom = __named(repo.kingdoms, line, "kingdom_code")
+		if kingdom != null:
+			kingdom.read_military(line, arms))
+
+
+## The place a line of a second table is about; one the first table does not have ends the loading.
+static func __named(places: Dictionary, line: CsvLine, column: String) -> PackPlace:
+	var code := line.text(column)
+	if not places.has(code):
+		line.wrong(column, "the pack has no \"%s\"" % code)
+	return places.get(code)
 
 
 static func __add_province_border_loop(repo: DataRepository, r: Dictionary) -> void:

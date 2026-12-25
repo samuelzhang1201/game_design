@@ -1,0 +1,12 @@
+type,clear_m,great_clear_m,notes
+default,5,10,"3D MAP town fires (Map3DTownFires): how far a fire on open ground keeps from the edge of a building (half its footprint_m), and how far the great bonfire of a walled place does. This row is every building that has no row of its own; a row below names a thing a fire may stand nearer to"
+market_cross,2,3,"stone, which cannot burn"
+well,2.5,3.5,"stone under a small roof"
+fountain,2,3,"stone and water"
+stall_red,4,7,"a small thing that burns: canvas on poles"
+stall_blue,4,7,"as stall_red"
+stall_gold,4,7,"as stall_red"
+barrels,4,7,"a heap of goods: small, and it burns"
+sacks,4,7,"as barrels"
+crates,4,7,"as barrels"
+handcart,4,7,"as barrels"

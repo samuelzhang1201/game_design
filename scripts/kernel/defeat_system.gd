@@ -124,8 +124,8 @@ static func _council(repo: DataRepository, state: GameState, town: String) -> Ar
 
 
 static func _schedule(state: GameState) -> String:
-	for sc: Dictionary in state.event_state["scheduled"]:
-		if String(sc["event_id"]) == EVENT_ID:
+	for beat in state.event_state.scheduled:
+		if beat.event_id == EVENT_ID:
 			return ""
-	state.event_state["scheduled"].append({"event_id": EVENT_ID, "due_tick": state.tick})
+	EventState.edit_of(state).schedule(EVENT_ID, state.tick)
 	return EVENT_ID

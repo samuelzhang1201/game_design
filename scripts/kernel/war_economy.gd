@@ -75,8 +75,7 @@ static func markets(repo: DataRepository) -> Array:
 		var burg := String((table[id] as Dictionary).get("center_burg", ""))
 		if not repo.burgs.has(burg):
 			continue
-		var b: Dictionary = repo.burgs[burg]
-		out.append({"id": String(id), "burg": burg, "at": Vector2(float(b["x"]), float(b["y"]))})
+		out.append({"id": String(id), "burg": burg, "at": repo.burgs[burg].at})
 	return out
 
 
@@ -170,8 +169,7 @@ static func trade_flows(repo: DataRepository) -> Dictionary:
 static func _node_of(repo: DataRepository, g: RoadGraph, town: String, reach: float, memo: Dictionary) -> int:
 	if memo.has(town):
 		return int(memo[town])
-	var b: Dictionary = repo.burgs[town]
-	var at := ArmyRoute.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"])))
+	var at := ArmyGround.town_point_m(repo, town)
 	var node := g.nearest(at)
 	if node >= 0 and Vector2(at).distance_to(Vector2(g.nodes[node])) > reach:
 		node = -1

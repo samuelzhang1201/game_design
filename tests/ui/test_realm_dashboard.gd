@@ -12,7 +12,7 @@ func test_shows_the_realm_and_its_resources() -> void:
 	var d := _dashboard()
 	await wait_process_frames(1)
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	assert_eq(d.title_label().text, String(session.kernel.data.kingdoms[mine]["label"]))
+	assert_eq(d.title_label().text, session.kernel.data.kingdoms[mine].label)
 	assert_eq(d.resource_text("treasury"), UiPalette.format_int(int(session.kernel.state.metrics["treasury"])))
 	assert_eq(d.resource_text("grain"), UiPalette.format_int(int(session.kernel.state.metrics["grain"])))
 	assert_ne(d.resource_text("population"), "", "the people are counted")
@@ -36,7 +36,7 @@ func test_charts_carry_engine_truth() -> void:
 		"economy.kingdoms.player_realm.rural_population"))
 	assert_eq(d.resource_text("population"), RealmDashboard.compact(people), "the crown's own people are counted")
 	assert_lt(people, realm_rural, "the crown's people are fewer than the realm's")
-	assert_eq(d.host_line().text.split(" · ").size(), session.kernel.data.world_table("military", "unit_types").size(),
+	assert_eq(d.host_line().text.split(" · ").size(), session.kernel.data.arms.size(),
 		"the host's line names every unit type")
 	var provs := d.provinces_chart().rows
 	assert_eq(provs.size(), mini(own.size(), int(session.kernel.data.bal("dashboard_max_provinces"))))
@@ -54,7 +54,7 @@ func test_refreshes_on_state_change() -> void:
 func test_every_shown_resource_and_unit_has_an_icon_with_a_tooltip() -> void:
 	session.run(&"start_campaign", [42])
 	for key in RealmDashboard.RESOURCES + RealmDashboard.TEMPER + TopBar.ORDER \
-			+ session.kernel.data.world_table("military", "unit_types").keys():
+			+ session.kernel.data.arms.keys():
 		var row: Dictionary = session.kernel.data.resource_icons.get(String(key), {})
 		assert_false(row.is_empty(), "%s has a resource_icons.csv row" % key)
 		assert_ne(String(row["tooltip"]), "", "%s explains itself" % key)
@@ -116,17 +116,17 @@ func test_the_host_counts_live_people() -> void:
 	var realm := session.kernel.data.resolve_realm("player_realm")
 	var fleet_code := ""
 	var fleet_people := 0
-	for regiment: Dictionary in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
-		var code := String(regiment.regiment_code)
-		fleet_people += int(float(regiment.get("fleet", 0))) * int(session.kernel.data.world_row("military", "unit_types", "fleet").crew)
-		if int(float(regiment.get("fleet", 0))) > 0 and fleet_code == "":
+	for regiment: Unit in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
+		var code := regiment.regiment_code
+		fleet_people += regiment.fleet * session.kernel.data.arms["fleet"].crew
+		if regiment.fleet > 0 and fleet_code == "":
 			fleet_code = code
 	assert_ne(fleet_code, "")
 	assert_eq(int(dashboard._host_of().fleet), fleet_people, "the realm card counts crew, not ships")
 	var changes: Array[MenMove.OfUnit] = [
 		MenMove.OfUnit.new(fleet_code, "fit", "wounded", 3), MenMove.OfUnit.new(fleet_code, "fit", "dead", 2),
 		MenMove.OfUnit.new(fleet_code, "fit", "captured_current", 4), MenMove.OfUnit.new(fleet_code, "fit", "released", 5)]
-	assert_false(session.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transfer_units(session.kernel.data, st, "dashboard:casualties", changes, "dashboard casualty fixture")).has("error"))
+	assert_true(session.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transfer_units(session.kernel.data, st, "dashboard:casualties", changes, "dashboard casualty fixture")).is_ok())
 	session.fixture()
 	var expected := fleet_people - 11
 	assert_eq(int(dashboard._host_of().fleet), expected, "wounded remain under arms; captives and terminal states do not")
@@ -139,7 +139,7 @@ func test_the_host_counts_live_people() -> void:
 	assert_string_contains(dashboard.host_line().text, "%s\u00a0%s" % [Words.icon_label(session.kernel.data, "fleet", "fleet"),
 		RealmDashboard.compact(expected)])
 	var total := 0
-	for regiment: Dictionary in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
-		var code := String(regiment.regiment_code)
+	for regiment: Unit in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
+		var code := regiment.regiment_code
 		total += ArmySystem.living_count(session.kernel.data, session.kernel.state, code)
 	assert_eq(dashboard.resource_text("army"), RealmDashboard.compact(total))

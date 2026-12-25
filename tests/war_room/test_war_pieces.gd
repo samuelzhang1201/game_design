@@ -51,8 +51,8 @@ func _corner_ys(xz: Vector2, naval: bool) -> Array:
 func _move_to(code: String, pack_px: Vector2) -> void:
 	ArmySystem.ensure(repo, state)
 	var m := ArmyRoute.pack_to_metres(repo, pack_px)
-	state.regiments[code]["x_m"] = m.x
-	state.regiments[code]["y_m"] = m.y
+	Regiment.edit_of(state, code).x_m = m.x
+	Regiment.edit_of(state, code).y_m = m.y
 
 
 ## Stand `code` on the home sheet's point farthest from every other piece:
@@ -166,9 +166,9 @@ func test_the_war_pieces_table_draws_artillery_as_the_trebuchet_and_has_no_fleet
 ## The crown's piece is the household's (the roster's `is_royal`).
 func test_the_household_stands_as_the_royal_piece() -> void:
 	var royal := ""
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_royal", "0")) == "1":
-			royal = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if r.is_royal:
+			royal = r.regiment_code
 	assert_ne(royal, "", "the crown has a household")
 	var sheet := -1
 	for p: Dictionary in WarRoom.pieces(repo, state):
@@ -186,7 +186,7 @@ func test_the_plinth_wears_the_realms_colour_as_its_lacquer() -> void:
 	await wait_process_frames(2)
 	var pieces: WarPieces = view.get_node("%Pieces")
 	var code := _land_code()
-	var want := MapPalette.color_of(repo, String(Units.row(repo, code)["kingdom_code"])) \
+	var want := MapPalette.color_of(repo, Units.realm_of(repo, code)) \
 		.darkened(repo.bal("war_base_darken"))
 	var checked := 0
 	for m: MeshInstance3D in Map3DUnits.meshes(pieces.piece(code).get_node("Piece")):
@@ -227,8 +227,8 @@ func test_a_moved_regiment_is_pushed_to_its_new_place() -> void:
 			p = q
 	var to: Vector2 = (p["at"] as Vector2) + Vector2(5.0, 0.0)
 	var m := ArmyRoute.pack_to_metres(repo, to)
-	state.regiments[code]["x_m"] = m.x
-	state.regiments[code]["y_m"] = m.y
+	Regiment.edit_of(state, code).x_m = m.x
+	Regiment.edit_of(state, code).y_m = m.y
 	view.refresh()
 	assert_ne(pieces.piece(code).position.x, view.table_point(to).x, "the push takes time")
 	pieces.settle()
@@ -244,7 +244,7 @@ func test_a_changed_order_keeps_the_wooden_piece() -> void:
 	var before := pieces.piece(code)
 	ArmySystem.ensure(repo, state)
 	var now := ArmyRoute.order_of(repo, state, code)
-	state.regiments[code]["order"] = ArmySystem.ORDER_MARCH if now != ArmySystem.ORDER_MARCH else ArmySystem.ORDER_GARRISON
+	Regiment.edit_of(state, code).order = ArmySystem.ORDER_MARCH if now != ArmySystem.ORDER_MARCH else ArmySystem.ORDER_GARRISON
 	view.refresh()
 	await wait_process_frames(1)
 	assert_eq(pieces.piece(code), before, "a solid piece has no pose to change")
@@ -418,7 +418,7 @@ func test_a_regiment_that_loses_men_keeps_its_piece_and_its_tag_says_so() -> voi
 	var before := pieces.piece(code)
 	ArmySystem.ensure(repo, state)
 	@warning_ignore("integer_division")
-	assert_false(Personnel.move(repo, state, code, "fit", "wounded", ArmySystem.fit_count(repo, state, code) * 4 / 10).has("error"))
+	assert_true(Personnel.move(repo, state, code, "fit", "wounded", ArmySystem.fit_count(repo, state, code) * 4 / 10).is_ok())
 	view.refresh()
 	assert_eq(pieces.piece(code), before, "one piece a regiment, whatever its strength")
 	assert_eq((before.get_node("Tag") as Label3D).text, Words.text(repo, state, WarRoom.tag_text(repo, state, code)))
@@ -482,8 +482,8 @@ func test_the_selection_glow_lies_under_a_pushed_piece() -> void:
 	ArmySystem.ensure(repo, state)
 	var to: Vector2 = (p["at"] as Vector2) + Vector2(20.0, 0.0)
 	var m := ArmyRoute.pack_to_metres(repo, to)
-	state.regiments[code]["x_m"] = m.x
-	state.regiments[code]["y_m"] = m.y
+	Regiment.edit_of(state, code).x_m = m.x
+	Regiment.edit_of(state, code).y_m = m.y
 	view.refresh()
 	assert_true(pieces.pushing())
 	await wait_seconds(repo.bal("war_plot_push_s") * 0.5)

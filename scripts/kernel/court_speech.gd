@@ -39,7 +39,7 @@ static func speaker_for(repo: DataRepository, state: GameState, text: String, hi
 		var holder := String(state.council.get(seat, ""))
 		if holder == "" or not holder in present:
 			continue
-		for word in String(repo.seats[seat].get("topics", "")).split("|", false):
+		for word in repo.seats[seat].topics:
 			if mentions(lower, word):
 				return holder
 	var chancellor := String(state.council.get("chancellor", ""))

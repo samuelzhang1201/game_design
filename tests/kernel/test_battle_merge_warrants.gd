@@ -20,63 +20,61 @@ func _fixture(flip: bool) -> Dictionary:
 	var f2 := String(foes[1])
 	var at := {p1: Vector2i(0, 0), f1: Vector2i(0, 3100), p2: Vector2i(6100, 0), f2: Vector2i(3000, 0)}
 	for code: String in at:
-		var e: Dictionary = state.foes.get(code, state.regiments.get(code, {}))
-		e["x_m"] = at[code].x
-		e["y_m"] = at[code].y
+		var e := Regiment.edit_of(state, code)
+		e.x_m = at[code].x
+		e.y_m = at[code].y
 		Personnel.replace(repo, state, code, 40)
-	var b1 := {"id": 1, "att": [p1], "def": [f1], "rounds": 1, "start_day": 5, "town": "",
-		"place_x_m": 0, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 1, "agreed": {}}}
-	var b2 := {"id": 2, "att": [f2] if flip else [p2], "def": [p2] if flip else [f2], "rounds": 3, "start_day": 3,
-		"town": "", "place_x_m": 80, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 2, "agreed": {}}}
-	state.battles = [b1, b2]
+	var b1 := Battle.from_dict({"id": 1, "att": [p1], "def": [f1], "rounds": 1, "start_day": 5, "town": "",
+		"place_x_m": 0, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 1, "agreed": {}}})
+	var b2 := Battle.from_dict({"id": 2, "att": [f2] if flip else [p2], "def": [p2] if flip else [f2], "rounds": 3, "start_day": 3,
+		"town": "", "place_x_m": 80, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 2, "agreed": {}}})
+	state.battles.assign([b1, b2])
 	state.tick = 1
 	state.day = 7
 	state.metrics.treasury = 100
 	state.king_state.x_m = 100000000
 	state.king_state.y_m = 100000000
-	for b: Dictionary in state.battles:
+	for b: Battle in state.battles:
 		BattleFormation.ensure(b)
-		BattleReport.enroll(state, b, String(b["att"][0]), "att")
-		BattleReport.enroll(state, b, String(b["def"][0]), "def")
+		BattleReport.enroll(state, b, String(b.att.units[0]), "att")
+		BattleReport.enroll(state, b, String(b.def.units[0]), "def")
 		BattleDeployment.choose_ground(repo, state, b)
 	return {"repo": repo, "state": state, "p1": p1, "p2": p2, "f1": f1, "f2": f2}
 
 func _warrant(f: Dictionary, side: String) -> void:
-	var order := {"id": "w2", "battle_id": 2, "side": side, "kind": "hold",
-		"issued_day": f.state.absolute_day(), "params": {"regiment": f.p2}}
-	assert_eq(BattleOrders.issue(f.repo, f.state, order).status, "pending")
+	var order := BattleOrder.Request.new("w2", 2, side, "hold", f.state.absolute_day(), {"regiment": f.p2})
+	assert_true(BattleOrders.issue(f.repo, f.state, order).is_ok())
 
 func test_opposite_orientation_remaps_the_side_and_delivers() -> void:
 	var f := _fixture(true)
 	_warrant(f, "def")
 	BattleMerge.day(f.repo, f.state)
-	var rec: Dictionary = f.state.battle_orders["w2"]
+	var rec: BattleOrder = f.state.battle_orders["w2"]
 	assert_eq(rec.request.side, "att")
 	assert_eq(rec.merge_remap.from_side, "def")
 	assert_eq(rec.merge_remap.to_side, "att")
-	assert_eq(int(rec.merge_remap.from_battle), 2)
+	assert_eq(rec.merge_remap.from_battle, 2)
 	assert_false(Msg.is_blank(rec.merge_remap.reason))
 	assert_eq(rec.targets, [f.p2])
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "w2").status, "delivered")
-	assert_eq(f.state.battles[0].actions.att.order_id, "w2")
-	assert_false(f.state.battles[0].actions.has("def"))
+	assert_eq(f.state.battles[0].att.order.order_id, "w2")
+	assert_null(f.state.battles[0].def.order)
 
 func test_same_orientation_changes_nothing() -> void:
 	var f := _fixture(false)
 	_warrant(f, "att")
 	BattleMerge.day(f.repo, f.state)
-	var rec: Dictionary = f.state.battle_orders["w2"]
+	var rec: BattleOrder = f.state.battle_orders["w2"]
 	assert_eq(rec.request.side, "att")
-	assert_false(rec.has("merge_remap"))
+	assert_null(rec.merge_remap)
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "w2").status, "delivered")
 
 func test_retry_of_a_remapped_warrant_is_still_the_same_warrant() -> void:
 	var f := _fixture(true)
 	_warrant(f, "def")
 	BattleMerge.day(f.repo, f.state)
-	var again := {"id": "w2", "battle_id": 2, "side": "def", "kind": "hold",
-		"issued_day": f.state.absolute_day(), "params": {"regiment": f.p2}}
-	assert_eq(BattleOrders.issue(f.repo, f.state, again).status, "pending")
+	var again := BattleOrder.Request.new("w2", 2, "def", "hold", f.state.absolute_day(), {"regiment": f.p2})
+	assert_true(BattleOrders.issue(f.repo, f.state, again).is_ok())
 
 func test_presentation_reads_stored_ids_canonically() -> void:
 	var f := _fixture(true)

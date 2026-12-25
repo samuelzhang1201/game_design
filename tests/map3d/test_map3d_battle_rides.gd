@@ -20,12 +20,12 @@ func after_each() -> void:
 func _field(tactic: String, att := ["cavalry"], def := ["infantry"], losses := 1) -> Dictionary:
 	var f := Drawn.field(SuiteData.with_standoff(SuiteData.repo()), SEED, att, def, 400)
 	f.horse = f.att[-1]
-	f.battle["tactics"] = {f.horse: tactic}
+	f.battle.conduct.tactics = {f.horse: tactic}
 	while not BattleDeployment.closes_today(f.repo, f.state, f.battle):
 		_settle(f)
-	for entry: Dictionary in f.battle.get("personnel_entries", {}).values():
-		if entry["unit_code"] == f.def[0]:
-			entry["counts"]["fit"] = int(entry["counts"]["fit"]) * losses
+	for entry: BattleRecord.PersonnelEntry in f.battle.book.personnel_entries.values():
+		if entry.unit_code == f.def[0]:
+			entry.counts["fit"] = int(entry.counts["fit"]) * losses
 	var ctx := Map3DContext.new(f.repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
 	ctx.game.state_fn = func() -> GameState: return f.state
 	ctx.game.clock_fn = func() -> int: return 1
@@ -183,9 +183,9 @@ func test_a_stopped_clock_stops_them_where_they_are() -> void:
 
 
 func test_a_raid_strikes_the_unit_behind_and_one_that_is_struck_stays() -> void:
-	var battle := {"att": ["a", "b"], "def": ["x", "y"], "tactics": {"a": "raid_rear", "x": "strike_flank"},
-		"cells": {"a": {"line": 0, "file": 0}, "x": {"line": 0, "file": 0}, "y": {"line": 1, "file": 0}}}
+	var battle := Battle.from_dict({"att": ["a", "b"], "def": ["x", "y"], "tactics": {"a": "raid_rear", "x": "strike_flank"},
+		"cells": {"a": {"line": 0, "file": 0}, "x": {"line": 0, "file": 0}, "y": {"line": 1, "file": 0}}})
 	assert_eq(Map3DBattleRides.drawn_out(battle, {"a": "x"}), {"a": ["x", "y"]})
-	battle["cells"].erase("y")
+	battle.ground.cells.erase("y")
 	assert_eq(Map3DBattleRides.drawn_out(battle, {"a": "x"}), {"a": ["x", "x"]}, "nobody behind: his own back")
 	assert_eq(Map3DBattleRides.drawn_out(battle, {"a": "x", "x": "a"}), {"a": ["x", "x"]}, "he meets them where he stands")

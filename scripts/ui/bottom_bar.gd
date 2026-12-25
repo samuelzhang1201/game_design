@@ -42,7 +42,7 @@ func _enter_tree() -> void:
 
 
 ## The strip is the scene's (the look lives in the editor —
-## scenes/hud/bottom_bar.tscn): every tab a silk bookmark of
+## scenes/hud/bottom_bar.tscn): every tab a cloth bookmark of
 ## assets/2D/ui/war_table/styles/ribbons/ in its group's colour (lens green;
 ## FAMILIES and LAWS blue; RELIGION and MISSIVE purple; WAR ROOM and LEDGER
 ## red), the gap between the groups where the news slip lies

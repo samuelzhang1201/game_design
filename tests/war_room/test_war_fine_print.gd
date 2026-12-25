@@ -49,15 +49,16 @@ func test_a_town_note_says_size_works_souls_and_height() -> void:
 	var r: Rect2 = sheet["rect"]
 	var expected: Array = []
 	for code: String in repo.burgs:
-		var b: Dictionary = repo.burgs[code]
-		if r.has_point(Vector2(float(b["x"]), float(b["y"]))):
+		var b := repo.burgs[code]
+		if r.has_point(b.at):
 			expected.append(WarFinePrint.town_note(b))
 	var notes: Array = (fine["notes"] as Array).map(func(n: Dictionary) -> String: return String(n["text"]))
 	for t: String in notes:
 		assert_true(expected.has(t) or t.begins_with("works: "), t)
-	assert_eq(WarFinePrint.town_note({"group": "city", "features": "walls|citadel", "population": "14061", "elevation_m": "961"}),
+	assert_eq(WarFinePrint.town_note(SuiteData.filled(Burg.new(), {"group": "city",
+			"features": ["walls", "citadel"] as Array[String], "population": 14061, "elevation_m": 961})),
 		"city · citadel · 14,061 souls · 961 m")
-	assert_eq(WarFinePrint.town_note({"group": "village", "features": "", "population": "1644", "elevation_m": "729"}),
+	assert_eq(WarFinePrint.town_note(SuiteData.filled(Burg.new(), {"group": "village", "population": 1644, "elevation_m": 729})),
 		"village · open · 1,644 souls · 729 m")
 
 
@@ -93,7 +94,7 @@ func test_contour_figures_keep_off_the_roads_trails_and_rivers() -> void:
 	var clear := repo.bal("war_fine_figure_px") * repo.bal("war_ink_char_w") * 2.0 + repo.bal("war_fine_figure_px") * 0.5
 	var checked := 0
 	var sheets: Dictionary = {}
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		sheets[WarSheets.sheet_of(repo, ArmyRoute.position_of(repo, state, r))] = true
 	for si: int in sheets:
 		var s: Dictionary = WarSheets.series(repo)[si]
@@ -144,14 +145,14 @@ func test_a_works_town_says_what_it_makes_under_its_note() -> void:
 		names.append(Words.text(repo, null, MapEconomy.good_label(repo, String(g["good"]))).to_lower())
 	var expected := "works: " + ", ".join(names)   # the slip's own list
 	assert_eq(WarFinePrint.works_note(repo, w), expected)
-	var b: Dictionary = repo.burgs[code]
-	var sheet: Dictionary = WarSheets.series(repo)[WarSheets.sheet_of(repo, Vector2(float(b["x"]), float(b["y"])))]
+	var b := repo.burgs[code]
+	var sheet: Dictionary = WarSheets.series(repo)[WarSheets.sheet_of(repo, b.at)]
 	var fine := WarFinePrint.strokes(repo, state, sheet, int(repo.bal("war_sheet_texture_px")), null)
 	var texts: Array = (fine["notes"] as Array).map(func(n: Dictionary) -> String: return String(n["text"]))
 	var works_here := 0
 	for c: String in works:
-		var wb: Dictionary = repo.burgs[c]
-		if (sheet["rect"] as Rect2).has_point(Vector2(float(wb["x"]), float(wb["y"]))):
+		var wb := repo.burgs[c]
+		if (sheet["rect"] as Rect2).has_point(wb.at):
 			works_here += 1
 	assert_gt(texts.filter(func(t: String) -> bool: return t.begins_with("works: ")).size(), 0, "of %d works here" % works_here)
 

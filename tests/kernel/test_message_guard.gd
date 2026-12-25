@@ -25,6 +25,10 @@ func test_the_engine_translates_nothing() -> void:
 	assert_eq(offences, [], "only scripts/ui/ turns a message into words")
 
 
+## A sentence in an answer (Answer): set as its `error`, or handed to a static that makes a refusal.
+const ANSWERED := "\\.error\\s*=\\s*\"[^\"]* [^\"]*\"|\\.(refused|refused_for|none|unknown|broken|stopped)\\([^\"]*\"[^\"]* [^\"]*\""
+
+
 ## The validators are validate, validate_place, every validate_* (ActionValidators'),
 ## the place refusal, the request replays and the prisoner commands' checks.
 static func _is_validator(name: String) -> bool:
@@ -35,7 +39,7 @@ static func _is_validator(name: String) -> bool:
 func test_the_validators_return_no_sentence() -> void:
 	var func_re := RegEx.create_from_string("^(?:static\\s+)?func\\s+(\\w+)")
 	# a sentence (a literal with a space in it) returned, or set as an "error"
-	var re := RegEx.create_from_string("return\\s+\"[^\"]* [^\"]*\"|\"error\"\\]?\\s*[:=]\\s*\"[^\"]* [^\"]*\"")
+	var re := RegEx.create_from_string("return\\s+\"[^\"]* [^\"]*\"|\"error\"\\]?\\s*[:=]\\s*\"[^\"]* [^\"]*\"|" + ANSWERED)
 	var offences: Array = []
 	var seen: Array = []
 	var current := ""
@@ -61,22 +65,26 @@ func test_the_validators_return_no_sentence() -> void:
 const MOVED := {
 	"battle_task_system.gd": ["_format_error", "_refusal", "refusal_of"],
 	"battle_formation.gd": ["refusal"],
-	"battle_orders.gd": ["refusal", "preview"],
-	"map_manors.gd": ["purchase_kind"],
+	"battle_orders.gd": ["refusal", "preview", "issue", "surrender"],
+	"map_manors.gd": ["purchase_of"],
 	"manor_buildings.gd": ["building_blocked"],
 	"supply_lines.gd": ["eligibility", "march_eligibility", "mark_ahead"],
-	"recruitment_system.gd": ["form_refusal", "quote", "__quote_anew", "_progress_refusal"],
+	"recruitment_system.gd": ["form_refusal", "quote", "__quote_anew", "__progress_refusal"],
 	"military_roster.gd": ["composition", "capacity_error"],
 	"military_commanders.gd": ["candidate_error"],
 	"military_population.gd": ["service_refusal"],
 	"law_system.gd": ["prisoner_refusal"],
-	"prisoner_disposition.gd": ["propose", "respond", "settle", "valuation_of", "_pay", "normalize", "inspect"],
-	"prisoner_communications.gd": ["_capital", "_send"],
+	"prisoner_disposition.gd": ["propose", "respond", "settle", "__pay_ransom", "valuation_of", "__move", "__misshapen", "__look"],
+	"prisoner_communications.gd": ["__court", "__send", "__stands", "__decision"],
 }
 
 func test_the_moved_refusals_return_no_sentence() -> void:
 	var func_re := RegEx.create_from_string("^(?:static\\s+)?func\\s+(\\w+)")
-	var re := RegEx.create_from_string("return\\s+\"[^\"]* [^\"]*\"|\\bwhy\\s*=\\s*\"[^\"]* [^\"]*\"|\"(reason|error)\"\\s*:\\s*\"[^\"]* [^\"]*\"")
+	var re := RegEx.create_from_string("return\\s+\"[^\"]* [^\"]*\"|\\bwhy\\s*=\\s*\"[^\"]* [^\"]*\"|\"(reason|error)\"\\s*:\\s*\"[^\"]* [^\"]*\"|" + ANSWERED)
+	for sentence: String in ["valued.error = \"no such captive\"", "return Answer.refused(\"no such captive\")",
+			"return Done.none(\"no such captive\")", "return OrderOutcome.refused(req.action_code, \"no such captive\")"]:
+		assert_not_null(re.search(sentence), sentence)
+	assert_null(re.search("return Answer.refused(Msg.make(\"order.refused.no_captive\", {\"who\": \"a b\"}))"))
 	var offences: Array = []
 	for file: String in MOVED:
 		var seen: Array = []
@@ -169,24 +177,24 @@ func test_ledger_labels_are_never_sentences() -> void:
 
 
 ## A letter's title and a fact's label are messages,
-## and so is a fact's text: no MissiveLog.make (its 5th argument),
-## MissiveLog.words (its 2nd and 3rd) or exact / span (its 2nd) in the kernel
+## and so is a fact's text: no Missive (its 5th argument),
+## Missive.Said (its 2nd and 3rd), Exact, Audited or Span (their 2nd) in the kernel
 ## hands over a sentence of its own: a string literal
 ## with a space, or a "%"-format. A data table's label is a variable, so it passes.
 func test_letter_titles_and_labels_are_never_sentences() -> void:
 	var offences: Array = []
 	var d := DirAccess.open(ENGINE_DIR)
 	for f: String in d.get_files():
-		if not f.ends_with(".gd") or f == "missive_log.gd":
+		if not f.ends_with(".gd") or f == "missive.gd":
 			continue
 		var code := SourceCode.of(ENGINE_DIR + "/" + f)
-		for call: String in ["MissiveLog.make(", "MissiveLog.words(", "MissiveLog.exact(", "MissiveLog.span(", "_fact(", "_sighting_letter("]:
-			var which := 4 if call == "MissiveLog.make(" else (5 if call == "_sighting_letter(" else 1)
+		for call: String in ["Missive.new(", "Missive.Said.new(", "Missive.Exact.new(", "Missive.Span.new(", "Missive.Audited.new(", "_sighting_letter("]:
+			var which := 4 if call == "Missive.new(" else (5 if call == "_sighting_letter(" else 1)
 			var at := code.find(call)
 			while at >= 0:
 				var args := _args_of(code, at + call.length())
-				# a fact's text (MissiveLog.words' 3rd argument) too
-				var checked: Array = [which, 2] if call == "MissiveLog.words(" else [which]
+				# a fact's text (Missive.Said's 3rd argument) too
+				var checked: Array = [which, 2] if call == "Missive.Said.new(" else [which]
 				for k: int in checked:
 					if args.size() <= k:
 						continue
@@ -278,7 +286,7 @@ func test_the_kernel_never_reads_a_mirrored_label() -> void:
 		var n := 0
 		for code: String in SourceCode.of(ENGINE_DIR + "/" + path).split("\n"):
 			n += 1
-			if code.contains("\"label\"") and MIRRORED_READS.any(func(s: String) -> bool: return code.contains(s)):
+			if (code.contains("\"label\"") or code.contains("].label")) and MIRRORED_READS.any(func(s: String) -> bool: return code.contains(s)):
 				offences.append("%s:%d  %s" % [path, n, code.strip_edges()])
 	assert_eq(offences, [], "hand the code (a building, focus, flow, law, seat or trait param), not the label")
 
@@ -415,9 +423,9 @@ func test_a_message_field_is_never_read_as_text() -> void:
 ## field in English, and fact_card_sections.csv lists codes, which the screens
 ## word as card.field.<code>.
 func test_card_field_names_are_codes() -> void:
-	var named := RegEx.create_from_string("(fields\\.append\\(\\[|\"fields\": \\[\\[|\\], \\[)\"[A-Z]")
+	var named := RegEx.create_from_string("\\b(say|Stat\\.new|Stat\\.month)\\(\"[^\"]*[A-Z ]")
 	var offences: Array = []
-	for f: String in ["map_objects.gd", "map_cards.gd", "map_regiments.gd", "courier_card.gd", "sighting.gd"]:
+	for f: String in ["map_cards.gd", "map_regiments.gd", "courier_card.gd", "sighting.gd", "realm_cards.gd", "faction_cards.gd"]:
 		var n := 0
 		for line: String in SourceCode.of(ENGINE_DIR + "/" + f).split("\n"):
 			n += 1
@@ -428,7 +436,7 @@ func test_card_field_names_are_codes() -> void:
 		for field: String in line.get_slice(",", 2).split("|", false):
 			if code.search(field) == null:
 				offences.append("fact_card_sections.csv: " + field)
-	assert_eq(offences, [], "a card's field is [\"<code>\", value]; its words are card.field.<code>")
+	assert_eq(offences, [], "a card's fact is said by its code; its words are card.field.<code>")
 	assert_false(SourceCode.of(ENGINE_DIR + "/intel.gd").contains("\"the open sea\""), "intel.open_sea")
 
 

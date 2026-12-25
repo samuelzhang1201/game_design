@@ -49,8 +49,8 @@ static func governor_of(repo: DataRepository, state: GameState, flow: String) ->
 
 static func skim_of(repo: DataRepository, c: Character) -> int:
 	var flags: Array = []
-	for t in c.traits:
-		flags.append(String((repo.traits.get(String(t), {}) as Dictionary).get("special_flag", "")))
+	for code: String in c.traits:
+		flags.append(repo.traits[code].special_flag if repo.traits.has(code) else "")
 	if "truthful_advice" in flags:
 		return 0
 	if "skims_treasury" in flags:

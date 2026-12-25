@@ -33,10 +33,9 @@ static func tier_of_province(repo: DataRepository, province: String) -> String:
 	if _tiers.has(province):
 		return _tiers[province]
 	var cell := -1
-	var burg := String((repo.provinces.get(province, {}) as Dictionary).get("capital_burg", ""))
-	if repo.burgs.has(burg):
-		var b: Dictionary = repo.burgs[burg]
-		cell = MapEconomy.cell_at(repo, Vector2(float(b["x"]), float(b["y"])))
+	var seat: Burg = repo.burgs.get(repo.provinces[province].capital_burg) if repo.provinces.has(province) else null
+	if seat != null:
+		cell = MapEconomy.cell_at(repo, seat.at)
 	if not repo.cells.has(cell):
 		var ids := MapManors.manors_of_province(repo, province)
 		cell = int(ids[0]) if not ids.is_empty() else -1

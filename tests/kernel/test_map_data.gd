@@ -12,24 +12,24 @@ func before_all() -> void:
 
 func test_every_province_kingdom_resolves() -> void:
 	for code: String in repo.provinces:
-		var row: Dictionary = repo.provinces[code]
-		assert_true(repo.kingdoms.has(row["kingdom_code"]),
-			"%s -> %s" % [code, row["kingdom_code"]])
+		var row := repo.provinces[code]
+		assert_true(repo.kingdoms.has(row.kingdom_code),
+			"%s -> %s" % [code, row.kingdom_code])
 
 func test_every_burg_reference_resolves() -> void:
 	for code: String in repo.burgs:
-		var row: Dictionary = repo.burgs[code]
-		assert_true(repo.provinces.has(row["province_code"]),
-			"%s province %s" % [code, row["province_code"]])
-		assert_true(repo.kingdoms.has(row["kingdom_code"]),
-			"%s kingdom %s" % [code, row["kingdom_code"]])
+		var row := repo.burgs[code]
+		assert_true(repo.provinces.has(row.province_code),
+			"%s province %s" % [code, row.province_code])
+		assert_true(repo.kingdoms.has(row.kingdom_code),
+			"%s kingdom %s" % [code, row.kingdom_code])
 
 func test_every_kingdom_capital_and_neighbors_resolve() -> void:
 	for code: String in repo.kingdoms:
-		var row: Dictionary = repo.kingdoms[code]
-		assert_true(repo.burgs.has(row["capital_burg"]),
-			"%s capital %s" % [code, row["capital_burg"]])
-		for n: String in String(row["neighbor_codes"]).split("|", false):
+		var row := repo.kingdoms[code]
+		assert_true(repo.burgs.has(row.capital_burg),
+			"%s capital %s" % [code, row.capital_burg])
+		for n: String in row.neighbor_codes:
 			assert_true(repo.kingdoms.has(n), "%s neighbor %s" % [code, n])
 
 ## The cast's realms (roles.csv kingdom column) must exist on the map.
@@ -42,10 +42,10 @@ func test_fiction_kingdoms_are_on_the_map() -> void:
 		assert_true(repo.kingdoms.has(code),
 			"slot %s binds to %s, a map kingdom" % [slot, code])
 	for role in repo.roles:
-		var kingdom := String(role.get("kingdom", ""))
+		var kingdom := role.kingdom
 		if kingdom != "":
 			assert_true(repo.kingdoms.has(kingdom),
-				"%s's kingdom %s is on the map" % [role["id"], kingdom])
+				"%s's kingdom %s is on the map" % [role.id, kingdom])
 
 func test_index_bitmap_decodes_each_kingdom_at_its_center() -> void:
 	# Paths come from the loaded map pack, so this test follows whichever
@@ -54,9 +54,9 @@ func test_index_bitmap_decodes_each_kingdom_at_its_center() -> void:
 	assert_not_null(idx_tex)
 	var img: Image = idx_tex.get_image()
 	for code: String in repo.kingdoms:
-		var row: Dictionary = repo.kingdoms[code]
-		var px := Vector2i(int(float(row["center_x"])), int(float(row["center_y"])))
-		assert_eq(MapIndex.state_at(img, px), int(row["state_id"]),
+		var row := repo.kingdoms[code]
+		var px := Vector2i(row.at.x, row.at.y)
+		assert_eq(MapIndex.state_at(img, px), row.id,
 			"%s center pixel decodes to its state_id" % code)
 
 ## Border loops (borders.csv, from tools/map_import/import_azgaar.gd): every kingdom has
@@ -72,7 +72,7 @@ func test_every_kingdom_has_border_loops() -> void:
 func test_border_points_hug_their_kingdom_in_the_bitmap() -> void:
 	var img: Image = (load(repo.index_texture_path) as Texture2D).get_image()
 	for code: String in repo.kingdoms:
-		var sid := int(repo.kingdoms[code]["state_id"])
+		var sid := repo.kingdoms[code].id
 		var off := 0
 		var total := 0
 		for loop: PackedVector2Array in repo.borders.get(code, []):
@@ -103,10 +103,10 @@ func test_map_object_tables_load() -> void:
 func test_burgs_carry_type_and_features() -> void:
 	# The capital of whichever realm the pack binds the player to — Azgaar
 	# always gives a capital a type and some walls or a citadel.
-	var realm: Dictionary = repo.kingdoms[repo.resolve_realm("player_realm")]
-	var k: Dictionary = repo.burgs[String(realm["capital_burg"])]
-	assert_ne(String(k["type"]), "", "the capital has a settlement type")
-	var features := String(k["features"]).split("|", false)
+	var realm := repo.kingdoms[repo.resolve_realm("player_realm")]
+	var k := repo.burgs[realm.capital_burg]
+	assert_ne(k.type, "", "the capital has a settlement type")
+	var features := k.features
 	assert_gt(features.size(), 0, "the capital carries features")
 	for f: String in features:
 		assert_true(f in ["walls", "citadel", "temple", "plaza", "shanty"],
@@ -171,9 +171,9 @@ func test_province_bitmap_decodes_each_province_at_its_center() -> void:
 	var state_img: Image = (load(repo.index_texture_path) as Texture2D).get_image()
 	assert_eq(img.get_size(), state_img.get_size(), "province bitmap matches the state bitmap")
 	for code: String in repo.provinces:
-		var p: Dictionary = repo.provinces[code]
-		var px := Vector2i(int(float(p["center_x"])), int(float(p["center_y"])))
-		assert_eq(MapIndex.id_at(img, px), int(p["province_id"]),
+		var p := repo.provinces[code]
+		var px := Vector2i(p.at.x, p.at.y)
+		assert_eq(MapIndex.id_at(img, px), p.id,
 			"%s center pixel decodes to its province_id" % code)
 
 func test_biome_bitmap_marks_land_with_a_real_biome() -> void:
@@ -181,8 +181,8 @@ func test_biome_bitmap_marks_land_with_a_real_biome() -> void:
 	var state_img: Image = (load(repo.index_texture_path) as Texture2D).get_image()
 	assert_eq(img.get_size(), state_img.get_size(), "biome bitmap matches the state bitmap")
 	for code: String in repo.kingdoms:
-		var row: Dictionary = repo.kingdoms[code]
-		var px := Vector2i(int(float(row["center_x"])), int(float(row["center_y"])))
+		var row := repo.kingdoms[code]
+		var px := Vector2i(row.at.x, row.at.y)
 		var biome := MapIndex.biome_at(img, px)
 		assert_true(biome > 0 and repo.biomes.has(biome),
 			"%s center is land with a named biome, got %d" % [code, biome])

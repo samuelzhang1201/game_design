@@ -21,9 +21,9 @@ func _root() -> GameRoot:
 
 
 func _letter(column: String) -> int:
-	return session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", column, 3,
+	return session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, Missive.new("spy", column, 3,
 		MapTarget.point(Vector2(500, 300)), "A letter",
-		[MissiveLog.span("people", "People", 2800, 3200)])))
+		[Missive.Span.new("people", "People", 2800, 3200)])))
 
 
 func _enter(r: GameRoot) -> void:
@@ -170,13 +170,13 @@ func test_showing_the_board_sees_the_letters_and_selecting_reads_one() -> void:
 	r.tools.toggle_missives()
 	assert_eq(r.bottom_bar().badge("MISSIVE"), 0, "the board shown: every letter seen")
 	assert_eq(r.bottom_bar().button("MISSIVE").text, "MISSIVE", "no count at none")
-	assert_false(bool(MissiveLog.find(session.kernel.state, id)["read"]), "seen is not read")
+	assert_false(bool(MissiveLog.find(session.kernel.state, id).opened), "seen is not read")
 	var more := _letter("credible")
 	r.tools.refresh_missive_badge()
 	assert_eq(r.bottom_bar().badge("MISSIVE"), 0, "a letter landing on the open board is seen")
-	assert_false(bool(MissiveLog.find(session.kernel.state, more)["read"]))
+	assert_false(bool(MissiveLog.find(session.kernel.state, more).opened))
 	r.missive_screen().select(id)
-	assert_true(bool(MissiveLog.find(session.kernel.state, id)["read"]))
+	assert_true(bool(MissiveLog.find(session.kernel.state, id).opened))
 	r.tools.toggle_missives()
 	_letter("rumour")
 	r.tools.refresh_missive_badge()
@@ -260,7 +260,7 @@ func test_an_open_board_takes_in_a_letter_as_it_lands() -> void:
 	await wait_process_frames(1)
 	var ms := r.missive_screen()
 	assert_true(ms.visible)
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("receipt", "credible", 3,
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, Missive.new("receipt", "credible", 3,
 		MapTarget.regiment("x").placed(Vector2(500, 300)), "Receipt — X", [])))
 	r.reports.on_new_missives([id])
 	await wait_until(func() -> bool: return ms.find_child("Note%d" % id, true, false) != null, 2.0)
@@ -278,7 +278,7 @@ func test_reading_a_letter_goes_through_game() -> void:
 	await _enter(r)
 	r.tools.toggle_missives()
 	r.missive_screen().select(id)
-	assert_true(bool(MissiveLog.find(session.kernel.state, id)["read"]), "the kernel's mark_missive_read ran")
+	assert_true(bool(MissiveLog.find(session.kernel.state, id).opened), "the kernel's mark_missive_read ran")
 
 
 ## The board and the spy's report FLOAT, so they are windows, titled in the title face; once plaque
@@ -331,9 +331,9 @@ func test_a_receipt_on_the_desk_wears_the_delivered_painting() -> void:
 	session.run(&"start_campaign", [42])
 	var subj := MapTarget.point(Vector2(500, 300))
 	var receipt: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st,
-		MissiveLog.make("receipt", "credible", 3, subj, "Receipt", [])))
+		Missive.new("receipt", "credible", 3, subj, "Receipt", [])))
 	var monthly: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st,
-		MissiveLog.make("monthly", "truth", 3, subj, "Steward's report", [])))
+		Missive.new("monthly", "truth", 3, subj, "Steward's report", [])))
 	var r := _root()
 	await _enter(r)
 	r.tools.toggle_missives()
@@ -354,7 +354,7 @@ func test_the_desk_paintings_height_follows_its_width_at_the_aspect_key() -> voi
 	session.run(&"start_campaign", [42])
 	var subj := MapTarget.point(Vector2(500, 300))
 	var receipt: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st,
-		MissiveLog.make("receipt", "credible", 3, subj, "Receipt", [])))
+		Missive.new("receipt", "credible", 3, subj, "Receipt", [])))
 	var r := _root()
 	await _enter(r)
 	r.tools.toggle_missives()
@@ -378,7 +378,7 @@ func test_the_desk_painting_leaves_the_letter_its_room_on_an_ultrawide_screen() 
 	session.run(&"start_campaign", [42])
 	var subj := MapTarget.point(Vector2(500, 300))
 	var receipt: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st,
-		MissiveLog.make("receipt", "credible", 3, subj, "Receipt", [])))
+		Missive.new("receipt", "credible", 3, subj, "Receipt", [])))
 	var r := _root()
 	await _enter(r)
 	r.tools.toggle_missives()
@@ -397,9 +397,9 @@ func test_the_desk_painting_leaves_the_letter_its_room_on_an_ultrawide_screen() 
 ## not a place — its button opens the LEDGER on a lens that draws the flow.
 func test_an_audit_letter_opens_the_ledger() -> void:
 	session.run(&"start_campaign", [42])
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("audit", "credible", 3,
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, Missive.new("audit", "credible", 3,
 		MapTarget.ledger("supply_line"), "Audit — The supply lines",
-		[MissiveLog.exact("total", "In all, this month", 5)])))
+		[Missive.Exact.new("total", "In all, this month", 5)])))
 	var r := _root()
 	await _enter(r)
 	r.tools.toggle_missives()
@@ -422,12 +422,12 @@ func test_an_audit_letter_opens_the_ledger() -> void:
 ## drawn again.
 func test_the_bonds_page_on_the_desk_follows_the_realm() -> void:
 	session.run(&"start_campaign", [42])
-	session.fixture(func(st: GameState) -> void: Bond.write(session.kernel.data, st, ["c0_br_ending"], 11))
+	session.fixture(func(st: GameState) -> void: Bond.write(session.kernel.data, st, ["c0_br_ending"]))
 	var r := _root()
 	await _enter(r)
 	r.tools.toggle_missives()
 	var ms := r.missive_screen()
-	ms.select(int(Bond.standing(session.kernel.state)["id"]))
+	ms.select(Bond.standing(session.kernel.state).id)
 	session.fixture(func(st: GameState) -> void: st.metrics["treasury"] = 9200.0)
 	await wait_process_frames(1)
 	assert_string_contains(ms.desk_text(), "4,300 short")
@@ -438,11 +438,25 @@ func test_the_bonds_page_on_the_desk_follows_the_realm() -> void:
 		assert_string_contains(ms.desk_text(), figure)
 
 
+func test_the_page_of_a_standing_bond_hangs_first_under_newer_letters() -> void:
+	session.run(&"start_campaign", [42])
+	session.fixture(func(st: GameState) -> void: Bond.write(session.kernel.data, st, ["c0_br_ending"]))
+	var page := Bond.standing(session.kernel.state).id
+	var older := _letter("truth")
+	var newer := _letter("truth")
+	var r := _root()
+	await _enter(r)
+	r.tools.toggle_missives()
+	var notes := r.missive_screen().find_child("TruthNotes", true, false).get_children()
+	assert_eq(notes.map(func(n: Node) -> String: return String(n.name)).slice(0, 3),
+		["Note%d" % page, "Note%d" % newer, "Note%d" % older])
+
+
 func test_a_letters_orders_go_through_the_session() -> void:
 	session.run(&"start_campaign", [44])
 	var data := session.kernel.data
 	var id: int = session.fixture(func(st: GameState) -> Variant:
-		var m := MissiveLog.make("rumour", "rumour", 3, MapTarget.point(Vector2(500, 300)),
+		var m := Missive.new("rumour", "rumour", 3, MapTarget.point(Vector2(500, 300)),
 			"Riders", [], [
 				OrderOffer.make("HOUSE_SUMMON", {"house": "Harrow"}, Msg.make("letter.order.summon", {"house": "Harrow"})),
 				OrderOffer.make("DUES_PRESS", {"house": "Harrow"}, Msg.make("card.order.dues_press"))])
@@ -463,7 +477,7 @@ func test_a_letters_orders_go_through_the_session() -> void:
 	assert_eq(press.tooltip_text, Words.say(data, null, "order.refused.nothing_owed", {"house": "Harrow"}))
 	summon.pressed.emit()
 	await wait_process_frames(3)
-	assert_true((session.kernel.state.houses["Harrow"] as Dictionary).has("summons"), "the kernel sent the summons")
+	assert_not_null(session.kernel.state.houses["Harrow"].summons, "the kernel sent the summons")
 	summon = ms.find_child("LetterOrder_0", true, false) as Button
 	assert_true(summon.disabled, "drawn again: one summons at a time")
 	assert_ne(summon.tooltip_text, "")
@@ -479,8 +493,8 @@ func test_a_letters_refused_order_says_why() -> void:
 	var ids: Array = []
 	for i in 2:
 		ids.append(session.fixture(func(st: GameState) -> Variant:
-			st.houses["Harrow"]["unpaid"] = 90
-			return MissiveLog.add(data, st, MissiveLog.make("rumour", "rumour", 3,
+			HouseBook.edit_of(st, "Harrow").unpaid = 90
+			return MissiveLog.add(data, st, Missive.new("rumour", "rumour", 3,
 				MapTarget.point(Vector2(500, 300)), "Riders", [],
 				[OrderOffer.make("DUES_PRESS", {"house": "Harrow"}, Msg.make("card.order.dues_press"))]))))
 	var r := _root()
@@ -494,7 +508,7 @@ func test_a_letters_refused_order_says_why() -> void:
 	assert_false(hint.visible, "nothing refused yet")
 	var press := ms.find_child("LetterOrder_0", true, false) as Button
 	assert_false(press.disabled)
-	session.fixture(func(st: GameState) -> void: st.houses["Harrow"]["unpaid"] = 0)
+	session.fixture(func(st: GameState) -> void: HouseBook.edit_of(st, "Harrow").unpaid = 0)
 	press.pressed.emit()
 	await wait_process_frames(3)
 	assert_true(hint.visible)
@@ -541,11 +555,11 @@ func test_a_factions_letter_offers_the_orders_against_it() -> void:
 ## parchment until the end is reached. A letter that fits has no fade.
 func test_a_letter_that_goes_on_fades_at_the_desks_foot() -> void:
 	session.run(&"start_campaign", [44])
-	var facts: Array = []
+	var facts: Array[Missive.Fact] = []
 	for i in 30:
-		facts.append(MissiveLog.exact("n%d" % i, "Men", i))
+		facts.append(Missive.Exact.new("n%d" % i, "Men", i))
 	var long: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st,
-		MissiveLog.make("spy", "truth", 3, MapTarget.point(Vector2(500, 300)), "A long letter", facts)))
+		Missive.new("spy", "truth", 3, MapTarget.point(Vector2(500, 300)), "A long letter", facts)))
 	var short := _letter("credible")
 	var r := _root()
 	await _enter(r)

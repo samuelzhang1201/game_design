@@ -79,28 +79,28 @@ func test_raid_hosts_name_real_regiments() -> void:
 			assert_false(units.is_empty(), "regiment " + code + " raises units")
 			for u: String in units:
 				var reg := Units.row(repo, u)
-				assert_true(code in [u, String(reg.get("parent_code", ""))], u + " is, or is split from, " + code)
+				assert_true(code in [u, reg.parent_code], u + " is, or is split from, " + code)
 				if String(h["role"]) == "raider":
 					assert_eq(MapRegiments.regiment_arm(repo, reg), "cavalry", u + ": the foray is horse only")
-				assert_eq(String(reg.get("kingdom_code", "")), raiders, u + " is the raider realm's")
+				assert_eq(reg.kingdom_code, raiders, u + " is the raider realm's")
 	assert_eq(days, [595, 105, 598], "the foray in the first summer, the main hosts in month 20")
 
 func test_state_of_reads_foes() -> void:
 	var s := SuiteData.campaign(repo, 11)
 	var code := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
 	s.foes.erase(code)   # the campaign spawns every host's regiments (EnemyAi.spawn)
-	assert_eq(Units.record_or_start(repo, s, code), {}, "not a foe yet, not the player's: nothing")
+	assert_null(Units.record_or_start(repo, s, code), "not a foe yet, not the player's: nothing")
 	assert_false(ArmySystem.is_foe(s, code))
-	var entry := {"morale": 80, "wounded": 0, "supplies": 40, "x_m": 5, "y_m": 6}
+	var entry := Regiment.from_dict({"morale": 80, "wounded": 0, "supplies": 40, "x_m": 5, "y_m": 6})
 	s.foes[code] = entry
 	assert_true(ArmySystem.is_foe(s, code))
-	assert_eq(Units.record_or_start(repo, s, code), entry)
-	assert_eq(Units.record_or_start(repo, s, "no_such_regiment"), {})
+	assert_same(Units.record_or_start(repo, s, code), entry)
+	assert_null(Units.record_or_start(repo, s, "no_such_regiment"))
 
 func test_foes_never_in_player_iteration() -> void:
 	var s := SuiteData.campaign(repo, 11)
 	var code := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
-	s.foes[code] = {"morale": 80}
+	s.foes[code] = Regiment.from_dict({"morale": 80})
 	assert_false(s.regiments.has(code))
 
 func test_foe_fields_survive_the_save() -> void:
@@ -111,21 +111,21 @@ func test_foe_fields_survive_the_save() -> void:
 	s.ai_hosts.clear()
 	assert_eq(s.battles, [])
 	assert_eq(s.foe_next_id, 0)
-	s.foes["a"] = {"morale": 80, "x_m": 12}
+	s.foes["a"] = Regiment.from_dict({"morale": 80, "x_m": 12})
 	s.ai_hosts["h"] = HostMind.from_dict({"mode": "ADVANCE", "plunder": 3})
-	s.battles.append({"id": 1, "rounds": 2})
+	s.battles.append(Battle.from_dict({"id": 1, "rounds": 2}))
 	s.foe_next_id = 4
 	var back := GameState.from_dict(s.to_dict())
-	assert_eq(back.foes, s.foes)
+	assert_eq(StateRecord.save_table(back.foes), StateRecord.save_table(s.foes))
 	assert_eq(StateRecord.save_table(back.ai_hosts), StateRecord.save_table(s.ai_hosts))
-	assert_eq(back.battles, s.battles)
+	assert_eq(StateRecord.save_list(back.battles), StateRecord.save_list(s.battles))
 	assert_eq(back.foe_next_id, 4)
 	# an old save with none of the keys
 	var d := s.to_dict()
 	for k: String in ["foes", "ai_hosts", "battles", "foe_next_id"]:
 		d.erase(k)
 	var old := GameState.from_dict(d)
-	assert_eq(old.foes, {})
+	assert_true(old.foes.is_empty())
 	assert_eq(old.ai_hosts, {})
 	assert_eq(old.battles, [])
 	assert_eq(old.foe_next_id, 0)

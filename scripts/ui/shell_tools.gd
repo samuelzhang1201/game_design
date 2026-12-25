@@ -278,7 +278,7 @@ func on_missive_show(subject: MapTarget) -> void:
 		MapTarget.Kind.MANOR, MapTarget.Kind.PROVINCE, MapTarget.Kind.BURG:
 			view.object_selected.emit(subject)
 		MapTarget.Kind.REGIMENT:  # a receipt: its regiment's card
-			if not Units.row(host.session.kernel.data, subject.code, host.session.kernel.state).is_empty():
+			if Units.row(host.session.kernel.data, subject.code, host.session.kernel.state) != null:
 				view.object_selected.emit(subject)
 
 

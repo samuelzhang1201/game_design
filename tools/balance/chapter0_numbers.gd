@@ -37,17 +37,17 @@ func _init() -> void:
 	print("  %-20s %s" % ["lord_civil", state.metrics.get("lord_civil", "-")])
 	print("  %-20s %s" % ["lord_strategic", state.metrics.get("lord_strategic", "-")])
 	var purses := RealmEconomy.purses(repo, state)
-	print("  month's purses  lord %s / crown share %s" % [purses["lord"], purses["realm_share"]])
+	print("  month's purses  lord %s / crown share %s" % [purses.lord, purses.crown])
 	var e := RealmEconomy.realm(repo, state)
-	print("  realm month     %s" % [e["realm"]])
-	print("  crown month     %s" % [e["crown"]])
+	print("  realm month     %s" % [e.whole])
+	print("  crown month     %s" % [e.crown])
 	print("  controls        %s" % [MapManors.controlled_provinces(repo, state)])
 	print("")
 	print("PROVINCE %s" % province)
-	var row: Dictionary = repo.provinces.get(province, {})
-	if not row.is_empty():
-		print("  %s, %s, population %s, area %s" % [row.get("full_name", ""),
-			row.get("kingdom_code", ""), row.get("population", ""), row.get("area", "")])
+	var row: Province = repo.provinces.get(province)
+	if row != null:
+		print("  %s, %s, population %s, area %s" % [row.full_name,
+			row.kingdom_code, row.population, row.area])
 	print("  house           %s" % MapObjects.house_name_of(repo, province))
 	print("  controller      %s" % MapManors.controller_of(repo, state, province))
 	print("  month           %s" % [RealmEconomy.province(repo, state, province)])
@@ -100,7 +100,7 @@ func _play_day(repo: DataRepository, engine: TickEngine, state: GameState, month
 		var token := String(decision["token"])
 		var choice := Play.unattended_choice(repo, state, decision)
 		if choice == "":
-			choice = BattleEvents.commander_choice(repo, state, state.battle_events.get(token, {}))
+			choice = BattleEvents.commander_choice(repo, state, state.battle_events.get(token))
 		var answered := engine.resolve_decision(state, token, choice)
 		if answered.status != DecisionReply.ACCEPTED:
 			print("Answer not taken: ", answered.status, " ", answered.error)

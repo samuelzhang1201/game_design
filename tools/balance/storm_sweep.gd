@@ -14,7 +14,7 @@ extends SceneTree
 
 const Play := preload("res://tests/invasion_play.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-const FEATURES := {"open": "", "walls": "walls", "citadel": "walls|citadel"}
+const FEATURES: Dictionary[String, Array] = {"open": [], "walls": ["walls"], "citadel": ["walls", "citadel"]}
 const DAYS := 60
 
 var __args := OS.get_cmdline_user_args()
@@ -47,7 +47,7 @@ func __repo(work: String) -> DataRepository:
 					repo.army_town_defence[key]["defend"] = int(pair[1])
 	repo.balance["ai_think_days"] = 999.0
 	for town: String in repo.burgs:
-		repo.burgs[town]["features"] = FEATURES[work]
+		repo.burgs[town].features.assign(FEATURES[work])
 	ArmyTerrain.forget_grids()
 	Weather.forget()
 	return repo
@@ -97,7 +97,7 @@ func __play(repo: DataRepository, units: int, seed_value: int) -> Dictionary:
 			for code: String in EnemyAi.live_regiments(repo, state, main):
 				out["host"] += ArmySystem.fit_count(repo, state, code)
 				if "--feed" in __args:
-					state.foes[code]["supplies"] = 1000000
+					Regiment.edit_of(state, code).supplies = 1000000
 		if today > cross and out["why"] == "":
 			out["why"] = EnemyAi.should_retreat(repo, state, main)
 		for event: Dictionary in engine.day_siege:

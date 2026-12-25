@@ -11,7 +11,21 @@ extends RefCounted
 ## map_army_*.
 
 
-## The counters for `points` ([{reg, pos}], pos in the map's screen px) at
+## A unit to give a counter: its row and where it is drawn.
+class Point:
+	var reg: Unit = null  ## the roster row
+	var pos := Vector2.ZERO  ## the map's screen px
+	var text := ""  ## what the counter says; "": its headcount
+
+	static func at(p_reg: Unit, p_pos: Vector2, p_text := "") -> Point:
+		var out := Point.new()
+		out.reg = p_reg
+		out.pos = p_pos
+		out.text = p_text
+		return out
+
+
+## The counters for `points` at
 ## height `h`: an ArmyCounter a unit. Spread by Map3DDeclutter in priority order — `first` (the
 ## selected codes), the royal household, then by men, then by code — so no
 ## counter covers an obstacle (a settlement mark, a 3D piece) or another: the
@@ -19,25 +33,25 @@ extends RefCounted
 ## map3d_declutter_max_px, else the clearest it found (never hidden). Two
 ## counters stand at least map_army_stack_gap_px apart, rim to rim: each box is
 ## grown by its drawn rim (outline_px) and half the gap for the spreading.
-static func layout(repo: DataRepository, points: Array, h: float, obstacles: Array,
+static func layout(repo: DataRepository, points: Array[Point], h: float, obstacles: Array,
 		first: Array = []) -> Array:
 	var mine := repo.resolve_realm("player_realm")
 	var pad := repo.bal("map_army_count_pad_px")
 	var font := UiPalette.body_font()
 	var out: Array = []
 	var colors: Dictionary = {}  # kingdom -> count_color, once a layout
-	for p: Dictionary in points:
-		var r: Dictionary = p["reg"]
-		var sp: Vector2 = p["pos"]
-		var code := String(r["regiment_code"])
+	for p: Point in points:
+		var r := p.reg
+		var sp := p.pos
+		var code := r.regiment_code
 		var strength := MapRegiments.regiment_personnel(repo, r)
-		var naval := String(r.get("is_naval", "0")) == "1"
-		var royal := String(r.get("is_royal", "0")) == "1"
-		var text := String(p.get("text", str(int(strength))))  # a fogged foe's: an estimate (Map3DHudArmies)
+		var naval := r.is_naval
+		var royal := r.is_royal
+		var text := p.text if p.text != "" else str(int(strength))  # a fogged foe's: an estimate (Map3DHudArmies)
 		var font_px := maxi(int(round(h * repo.bal("map_army_font_frac"))), 1)
 		var count_w := maxf(h, ManorBadges.text_width(font, text, font_px) + pad * 2.0)
 		var w := h + count_w
-		var kingdom := String(r.get("kingdom_code", mine))
+		var kingdom := r.kingdom_code if r.kingdom_code != "" else mine
 		if not colors.has(kingdom):
 			colors[kingdom] = count_color(repo, kingdom)
 		var c := ArmyCounter.new()

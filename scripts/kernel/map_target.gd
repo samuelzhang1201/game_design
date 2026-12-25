@@ -6,7 +6,7 @@ extends RefCounted
 ## `on_map` right after it, where its place matters) and not changed
 ## afterwards, so it may be kept and shared.
 
-enum Kind { MANOR, PROVINCE, BURG, REGIMENT, STACK, COURIER, KING, BATTLE, ROUTE, LANDMARK, HOUSE, POINT, LEDGER, FACTION }
+enum Kind { MANOR, PROVINCE, BURG, REGIMENT, STACK, COURIER, KING, BATTLE, ROUTE, LANDMARK, HOUSE, POINT, LEDGER, FACTION, REALM }
 
 ## No place on the map: a target that was only named, or a flow of the LEDGER.
 const NOWHERE := Vector2i(-1, -1)
@@ -19,7 +19,7 @@ const SAVED_KINDS := {"manor": Kind.MANOR, "province": Kind.PROVINCE, "burg": Ki
 
 var kind: Kind = Kind.POINT
 ## A manor's, province's, burg's or regiment's code, a house's family, a LEDGER
-## flow, a faction's id, the first regiment of a stack or a march; "" when the kind has none.
+## flow, a faction's id, a realm's kingdom, the first regiment of a stack or a march; "" when the kind has none.
 var code := ""
 ## The cell of a manor or a landmark, -1 for any other kind.
 var cell := -1
@@ -107,6 +107,11 @@ static func faction(faction_id: String) -> MapTarget:
 	return __of(Kind.FACTION, faction_id)
 
 
+## A realm as a power the crown deals with: its page, not its land.
+static func realm(kingdom: String) -> MapTarget:
+	return __of(Kind.REALM, kingdom)
+
+
 ## This target, standing at `px`.
 func placed(px: Vector2) -> MapTarget:
 	at = Vector2i(roundi(px.x), roundi(px.y))
@@ -123,13 +128,11 @@ func on_map(repo: DataRepository, state: GameState = null) -> MapTarget:
 			if repo.cells.has(cell):
 				placed(MapTerrain.cell_center(repo, repo.cells[cell]))
 		Kind.PROVINCE:
-			var row: Dictionary = repo.provinces.get(code, {})
-			if not row.is_empty():
-				placed(Vector2(float(row.get("center_x", 0.0)), float(row.get("center_y", 0.0))))
+			if repo.provinces.has(code):
+				placed(repo.provinces[code].at)
 		Kind.BURG:
-			var row: Dictionary = repo.burgs.get(code, {})
-			if not row.is_empty():
-				placed(Vector2(float(row["x"]), float(row["y"])))
+			if repo.burgs.has(code):
+				placed(repo.burgs[code].at)
 		Kind.REGIMENT:
 			placed(ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
 	return self
@@ -150,12 +153,12 @@ func key() -> Array:
 func label(repo: DataRepository, state: GameState = null) -> Variant:
 	match kind:
 		Kind.BURG:
-			return String(repo.burgs.get(code, {}).get("label", ""))
+			return repo.burgs[code].label if repo.burgs.has(code) else ""
 		Kind.REGIMENT:
 			if code.begins_with(Sighting.GHOST_CODE) and state != null:
 				var g: Sighting = state.sightings.get(code.trim_prefix(Sighting.GHOST_CODE))
 				return "" if g == null else Sighting.label_of(repo, state, g)
-			return String(Units.row(repo, code, state).get("label", ""))
+			return Units.label_of(repo, code, state)
 		Kind.MANOR:
 			return MapManors.label_of(repo, cell)
 		Kind.LANDMARK:
@@ -172,7 +175,7 @@ func province_in(repo: DataRepository, state: GameState) -> String:
 		Kind.MANOR, Kind.LANDMARK:
 			return MapManors.province_of(repo, cell, state)
 		Kind.BURG:
-			return String((repo.burgs.get(code, {}) as Dictionary).get("province_code", ""))
+			return repo.province_of_burg(code)
 	var ground := MapEconomy.cell_at(repo, Vector2(at)) if at != NOWHERE else -1
 	return MapManors.province_of(repo, ground, state) if ground >= 0 else ""
 
@@ -184,7 +187,7 @@ func realm_in(repo: DataRepository, state: GameState) -> String:
 		Kind.KING:
 			return repo.resolve_realm("player_realm")
 		Kind.REGIMENT, Kind.STACK:
-			realm = String(Units.row(repo, code, state).get("kingdom_code", ""))
+			realm = Units.realm_of(repo, code, state)
 		Kind.BURG, Kind.PROVINCE, Kind.MANOR, Kind.LANDMARK:
 			var prov := province_in(repo, state)
 			realm = MapOwnership.owner_of(repo, state, prov) if prov != "" else ""

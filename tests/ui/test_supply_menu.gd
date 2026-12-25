@@ -22,9 +22,9 @@ func before_each() -> void:
 	_menu.follow(_map)
 
 func _land() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1":
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval:
+			return r.regiment_code
 	return ""
 
 func _row(label_key: String) -> int:
@@ -56,14 +56,14 @@ func test_clicking_a_lit_town_then_a_rate_sends_the_order() -> void:
 		if Msg.is_ok(_map.aim.supply_towns[t]):
 			town = t
 			break
-	var b: Dictionary = session.kernel.data.burgs[town]
-	_map.ground_clicked.emit(Vector2(float(b["x"]), float(b["y"])), Vector2(20, 20))
+	var b := session.kernel.data.burgs[town]
+	_map.ground_clicked.emit(b.at, Vector2(20, 20))
 	assert_eq(_menu.supply_town(), town)
 	assert_true(_map.aim.supply_road.size() >= 2, "the road is drawn while the rate is asked")
 	_menu.hide()
 	_menu.id_pressed.emit(ArmyOrderMenu.RATE_BASE + 2)   # 1.2x
-	assert_eq(String(SupplyLines.line(session.kernel.state, code).get("state", "")), SupplyLines.ORDERED)
-	assert_eq(int(SupplyLines.line(session.kernel.state, code)["rate"]), 1200)
+	assert_eq(SupplyLines.state_of(session.kernel.state, code), SupplyLines.ORDERED)
+	assert_eq(int(SupplyLines.line(session.kernel.state, code).rate), 1200)
 	assert_eq(_map.aim.supply_towns, {}, "pick mode ends")
 	assert_eq(_menu.supply_picking(), "")
 	assert_false(_map.aim.aiming)
@@ -77,16 +77,16 @@ func test_the_rate_rows_carry_the_fee_and_the_road() -> void:
 		if Msg.is_ok(_map.aim.supply_towns[t]):
 			town = t
 			break
-	var b: Dictionary = session.kernel.data.burgs[town]
-	_map.ground_clicked.emit(Vector2(float(b["x"]), float(b["y"])), Vector2(20, 20))
+	var b := session.kernel.data.burgs[town]
+	_map.ground_clicked.emit(b.at, Vector2(20, 20))
 	var first := _menu.get_item_index(ArmyOrderMenu.RATE_BASE)
 	assert_string_contains(_menu.get_item_text(first), "0.8")
-	assert_string_contains(_menu.get_item_tooltip(first), String(b["label"]))
+	assert_string_contains(_menu.get_item_tooltip(first), b.label)
 	# tenths of a gold a day; the courier's ride to the TOWN
 	var re := RegEx.create_from_string("— \\d+\\.\\d gold a day$")
 	assert_not_null(re.search(_menu.get_item_text(first)), _menu.get_item_text(first))
 	var ride := CourierSystem.eta_days_to(session.kernel.data, session.kernel.state, CourierSystem.ORDINARY,
-		Vector2(float(b["x"]), float(b["y"])))
+		b.at)
 	assert_string_contains(_menu.get_item_tooltip(first), "the courier rides %d days" % ride)
 	assert_ne(_menu.get_item_index(ArmyOrderMenu.CANCEL), -1, "and a Cancel row")
 
@@ -96,9 +96,9 @@ func test_a_greyed_town_says_why_and_keeps_picking() -> void:
 	_menu.id_pressed.emit(_row("add"))
 	for t: String in _map.aim.supply_towns:
 		if not Msg.is_ok(_map.aim.supply_towns[t]):
-			var b: Dictionary = session.kernel.data.burgs[t]
+			var b := session.kernel.data.burgs[t]
 			watch_signals(session)
-			_map.ground_clicked.emit(Vector2(float(b["x"]), float(b["y"])), Vector2(20, 20))
+			_map.ground_clicked.emit(b.at, Vector2(20, 20))
 			assert_eq(_menu.supply_town(), "")
 			assert_eq(_menu.supply_picking(), code)
 			assert_signal_emitted_with_parameters(session, "news_published", [_map.aim.supply_towns[t]])
@@ -125,13 +125,13 @@ func test_cancel_in_the_rate_menu_leaves_pick_mode() -> void:
 		if Msg.is_ok(_map.aim.supply_towns[t]):
 			town = t
 			break
-	var b: Dictionary = session.kernel.data.burgs[town]
-	_map.ground_clicked.emit(Vector2(float(b["x"]), float(b["y"])), Vector2(20, 20))
+	var b := session.kernel.data.burgs[town]
+	_map.ground_clicked.emit(b.at, Vector2(20, 20))
 	_menu.hide()
 	_menu.id_pressed.emit(ArmyOrderMenu.CANCEL)
 	assert_eq(_menu.supply_picking(), "")
 	assert_eq(_map.aim.supply_road.size(), 0)
-	assert_true(SupplyLines.line(session.kernel.state, code).is_empty(), "nothing was ordered")
+	assert_true(SupplyLines.line(session.kernel.state, code) == null, "nothing was ordered")
 
 func test_clicking_away_from_the_rates_gives_it_up() -> void:
 	var code := _land()
@@ -142,8 +142,8 @@ func test_clicking_away_from_the_rates_gives_it_up() -> void:
 		if Msg.is_ok(_map.aim.supply_towns[t]):
 			town = t
 			break
-	var b: Dictionary = session.kernel.data.burgs[town]
-	_map.ground_clicked.emit(Vector2(float(b["x"]), float(b["y"])), Vector2(20, 20))
+	var b := session.kernel.data.burgs[town]
+	_map.ground_clicked.emit(b.at, Vector2(20, 20))
 	_menu.hide()   # closed with no row chosen
 	await wait_process_frames(2)
 	assert_eq(_menu.supply_picking(), "")
@@ -178,7 +178,7 @@ func test_the_menu_greys_withdraw_while_time_runs() -> void:
 	var code := _land()
 	var town: String = TownStores.realm_towns(session.kernel.data, session.kernel.state)[0]
 	session.fixture(func(s: GameState) -> void: s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1))
-	session.fixture(func(s: GameState) -> void: s.supply_lines[code]["state"] = SupplyLines.FLOWING)
+	session.fixture(func(s: GameState) -> void: SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING)
 	session.clock.set_speed(1)
 	_map.army_menu_requested.emit(code, Vector2(10, 10))
 	var why := Words.say(session.kernel.data, session.kernel.state, "order.route.paused_only.hint")
@@ -199,9 +199,9 @@ func test_the_menu_greys_withdraw_while_time_runs() -> void:
 		assert_false(_menu.is_item_disabled(_menu.get_item_index(id)), "paused, row %d is offered" % id)
 
 func test_a_fleet_has_no_supply_rows() -> void:
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) == "1":
-			_map.army_menu_requested.emit(String(r["regiment_code"]), Vector2(10, 10))
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if r.is_naval:
+			_map.army_menu_requested.emit(r.regiment_code, Vector2(10, 10))
 			assert_eq(_row("add"), -1)
 			return
 	pending("no fleet in the realm")
@@ -225,10 +225,10 @@ func test_escape_ends_the_pick_before_it_lets_the_selection_go() -> void:
 	assert_eq(_map.picked, "", "the next Escape lets it go")
 
 func _other_land(not_code: String) -> String:
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1" and String(r["regiment_code"]) != not_code \
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval and r.regiment_code != not_code \
 				and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
-			return String(r["regiment_code"])
+			return r.regiment_code
 	return ""
 
 func test_opening_another_regiments_menu_ends_the_pick() -> void:

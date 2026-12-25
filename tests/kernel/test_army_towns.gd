@@ -12,27 +12,27 @@ func before_all() -> void:
 	repo = SuiteData.open_country(SuiteData.repo())
 
 func _xy(code: String) -> Vector2:
-	var b: Dictionary = repo.burgs[code]
-	return Vector2(float(b["x"]), float(b["y"]))
+	var b := repo.burgs[code]
+	return b.at
 
 ## A regiment dict of `kingdom` standing at a pack point (no state: the pack's
 ## own position).
-func _reg_at(at: Vector2, kingdom: String) -> Dictionary:
-	return {"regiment_code": "t", "kingdom_code": kingdom, "x": str(at.x), "y": str(at.y),
-		"is_naval": "0", "infantry": "100", "cavalry": "100"}
+func _reg_at(at: Vector2, kingdom: String) -> Unit:
+	return Unit.from_row({"regiment_code": "t", "kingdom_code": kingdom, "x": at.x, "y": at.y,
+		"is_naval": false, "infantry": 100, "cavalry": 100})
 
 ## `town`'s seat given, in campaign `s`, to a stand-in unit of `kingdom` on
 ## the town's point (the works
 ## are the seat's). Returns the stand-in's row.
-func _seat_at(s: GameState, town: String, kingdom: String) -> Dictionary:
+func _seat_at(s: GameState, town: String, kingdom: String) -> Unit:
 	var reg := _reg_at(_xy(town), kingdom)
-	reg["regiment_code"] = "t_" + kingdom
-	s.army_roster[String(reg["regiment_code"])] = reg
-	s.town_seat[town] = String(reg["regiment_code"])
+	reg.regiment_code = "t_" + kingdom
+	s.army_roster[reg.regiment_code] = reg
+	s.town_seat[town] = reg.regiment_code
 	return reg
 
 func _works(code: String) -> String:
-	var feats := String(repo.burgs[code].get("features", "")).split("|")
+	var feats := repo.burgs[code].features
 	return "citadel" if "citadel" in feats else ("walls" if "walls" in feats else "town")
 
 ## A town with no other burg within three of its reaches, by code.
@@ -60,13 +60,13 @@ func _land_at(at: Vector2) -> bool:
 # --- the town a regiment is in ------------------------------------------------
 
 func test_a_regiment_is_in_a_town_within_its_reach() -> void:
-	var town := _lonely_town(func(c: String) -> bool: return String(repo.burgs[c]["group"]) == "town")
+	var town := _lonely_town(func(c: String) -> bool: return repo.burgs[c].group == "town")
 	assert_ne(town, "", "the pack has a town standing alone")
 	var reach := ArmyTerrain.town_reach_px(repo, repo.burgs[town])
 	var km := float(repo.army_town_reach["town"])
 	assert_almost_eq(reach * float(ArmyRoute.metres_per_pack_px(repo)), km * 1000.0, 0.01,
 		"the reach is the table's km on the pack's measure")
-	var k := String(repo.burgs[town]["kingdom_code"])
+	var k := repo.burgs[town].kingdom_code
 	assert_eq(ArmyTerrain.town_of(repo, _reg_at(_xy(town), k)), town, "at its point")
 	assert_eq(ArmyTerrain.town_of(repo, _reg_at(_xy(town) + Vector2(reach * 0.9, 0.0), k)), town, "just inside")
 	assert_eq(ArmyTerrain.town_of(repo, _reg_at(_xy(town) + Vector2(reach * 1.1, 0.0), k)), "", "just outside")
@@ -77,10 +77,10 @@ func test_a_capital_reaches_further_than_a_village() -> void:
 func test_the_nearer_town_wins_where_two_reaches_meet() -> void:
 	# the pack's towns stand apart, so a copy gets a second town beside one
 	var other := SuiteData.repo()
-	var town := _lonely_town(func(c: String) -> bool: return String(repo.burgs[c]["group"]) == "town")
+	var town := _lonely_town(func(c: String) -> bool: return repo.burgs[c].group == "town")
 	var reach := ArmyTerrain.town_reach_px(other, other.burgs[town])
-	var near := (other.burgs[town] as Dictionary).duplicate()
-	near["x"] = str(_xy(town).x + reach)
+	var near: Burg = SuiteData.filled(Burg.new(), {"code": "zz_test_town", "group": other.burgs[town].group,
+		"at": _xy(town) + Vector2(reach, 0.0)})
 	other.burgs["zz_test_town"] = near
 	var at := _xy(town) + Vector2(reach * 0.4, 0.0)
 	assert_eq(ArmyTerrain.town_at(other, at), town, "0.4 of a reach from it, 0.6 from the other")
@@ -88,8 +88,8 @@ func test_the_nearer_town_wins_where_two_reaches_meet() -> void:
 
 func test_a_fleet_is_in_no_town() -> void:
 	var town: String = repo.burgs.keys()[0]
-	var reg := _reg_at(_xy(town), String(repo.burgs[town]["kingdom_code"]))
-	reg["is_naval"] = "1"
+	var reg := _reg_at(_xy(town), repo.burgs[town].kingdom_code)
+	reg.is_naval = true
 	assert_eq(ArmyTerrain.town_of(repo, reg), "")
 
 # --- the town's works -------------------------------------------------------
@@ -103,7 +103,7 @@ func test_the_works_are_the_best_the_town_has() -> void:
 		var w := _works(code)
 		if seen.has(w):
 			continue
-		var reg := _seat_at(s, code, String(repo.burgs[code]["kingdom_code"]))
+		var reg := _seat_at(s, code, repo.burgs[code].kingdom_code)
 		if ArmyTerrain.town_of(repo, reg) != code:
 			continue   # another burg's point sits nearer
 		assert_eq(ArmyTerrain.works_of(repo, reg, s), w, code)
@@ -113,7 +113,7 @@ func test_the_works_are_the_best_the_town_has() -> void:
 func test_only_the_side_that_holds_the_town_gets_its_works() -> void:
 	var town := _lonely_town(func(c: String) -> bool: return _works(c) == "walls")
 	assert_ne(town, "")
-	var mine := String(repo.burgs[town]["kingdom_code"])
+	var mine := repo.burgs[town].kingdom_code
 	var theirs := ""
 	for k: String in repo.kingdoms:
 		if k != mine:
@@ -128,18 +128,18 @@ func test_only_the_side_that_holds_the_town_gets_its_works() -> void:
 	var own := _seat_at(s, town, mine)
 	assert_eq(ArmyTerrain.works_of(repo, own, s), "walls")
 	assert_eq(Words.text(repo, s, ArmyTerrain.terrain_label(repo, own, s)), "%s — behind the walls of %s" % [
-		ArmyTerrain.terrain_of(repo, own, s).capitalize(), String(repo.burgs[town]["label"])])
+		ArmyTerrain.terrain_of(repo, own, s).capitalize(), repo.burgs[town].label])
 
 func test_a_town_follows_its_province_when_it_changes_hands() -> void:
 	var town := _lonely_town(func(c: String) -> bool: return _works(c) == "walls")
-	var mine := String(repo.burgs[town]["kingdom_code"])
+	var mine := repo.burgs[town].kingdom_code
 	var theirs := ""
 	for k: String in repo.kingdoms:
 		if k != mine:
 			theirs = k
 			break
 	var s := SuiteData.campaign(repo, 7)
-	MapOwnership.set_owner(repo, s, String(repo.burgs[town]["province_code"]), theirs, "test: taken")
+	MapOwnership.set_owner(repo, s, repo.burgs[town].province_code, theirs, "test: taken")
 	assert_eq(ArmyTerrain.works_of(repo, _seat_at(s, town, theirs), s), "walls", "the new holder's")
 	assert_eq(ArmyTerrain.works_of(repo, _seat_at(s, town, mine), s), "", "no longer the old one's")
 
@@ -160,9 +160,9 @@ func test_the_works_follow_the_regiment() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var realm := repo.resolve_realm("player_realm")
 	var code := ""
-	for r: Dictionary in MapRegiments.regiments_of(repo, realm):
-		if String(r.get("is_naval", "0")) != "1":
-			code = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, realm):
+		if not r.is_naval:
+			code = r.regiment_code
 			break
 	var reg := Units.row(repo, code, s)
 	var put := func(at: Vector2) -> void:
@@ -171,13 +171,13 @@ func test_the_works_follow_the_regiment() -> void:
 		ArmyRoute.set_march(repo, s, code, at)
 		s.town_seat.erase(ArmyTerrain.town_at(repo, at))
 		var m := ArmyRoute.pack_to_metres(repo, at)
-		s.regiments[code]["x_m"] = m.x
-		s.regiments[code]["y_m"] = m.y
+		Regiment.edit_of(s, code).x_m = m.x
+		Regiment.edit_of(s, code).y_m = m.y
 		ArmyMarch.march_day(repo, s)
 	var walled := ""
 	var open := ""
 	for b: String in repo.burgs:
-		if String(repo.burgs[b]["kingdom_code"]) != realm or ArmyTerrain.town_at(repo, _xy(b)) != b:
+		if repo.burgs[b].kingdom_code != realm or ArmyTerrain.town_at(repo, _xy(b)) != b:
 			continue
 		if walled == "" and _works(b) == "walls":
 			walled = b
@@ -187,14 +187,14 @@ func test_the_works_follow_the_regiment() -> void:
 	assert_eq(ArmyTerrain.works_of(repo, reg, s), "walls")
 	put.call(_xy(open))
 	assert_eq(ArmyTerrain.works_of(repo, reg, s), "town")
-	assert_string_contains(Words.text(repo, s, ArmyTerrain.terrain_label(repo, reg, s)), " — in " + String(repo.burgs[open]["label"]))
+	assert_string_contains(Words.text(repo, s, ArmyTerrain.terrain_label(repo, reg, s)), " — in " + repo.burgs[open].label)
 
 # --- the garrison -------------------------------------------------------------
 
 func _player_land(_s: GameState) -> String:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1":
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval:
+			return r.regiment_code
 	return ""
 
 ## A land point of the realm with no town within reach, by cell.
@@ -220,15 +220,15 @@ func test_a_garrison_is_the_held_town_it_stands_in() -> void:
 	var code := _player_land(s)
 	var town := ""
 	for b: String in repo.burgs:
-		if String(repo.burgs[b]["kingdom_code"]) == repo.resolve_realm("player_realm") \
+		if repo.burgs[b].kingdom_code == repo.resolve_realm("player_realm") \
 				and ArmyTerrain.town_at(repo, _xy(b)) == b:
 			town = b
 			break
 	ArmyRoute.set_march(repo, s, code, _xy(town))
 	s.town_seat.erase(town)
 	var m := ArmyRoute.pack_to_metres(repo, _xy(town))
-	s.regiments[code]["x_m"] = m.x
-	s.regiments[code]["y_m"] = m.y
+	Regiment.edit_of(s, code).x_m = m.x
+	Regiment.edit_of(s, code).y_m = m.y
 	assert_eq(ArmyMarch.march_day(repo, s), [code], "it arrives")
 	assert_eq(ArmyGround.seated_in(repo, s, code), town, "it garrisons THAT town")
 
@@ -240,8 +240,8 @@ func test_a_halt_in_the_open_is_a_field_camp() -> void:
 	# marched out of its town and halted on the road in the open
 	ArmyRoute.set_march(repo, s, code, field)
 	var m := ArmyRoute.pack_to_metres(repo, field)
-	s.regiments[code]["x_m"] = m.x
-	s.regiments[code]["y_m"] = m.y
+	Regiment.edit_of(s, code).x_m = m.x
+	Regiment.edit_of(s, code).y_m = m.y
 	ArmyRoute.set_garrison(repo, s, code)
 	assert_eq(ArmyGround.seated_in(repo, s, code), "", "no garrison in the open")
 	assert_eq(ArmyGround.camped_by(repo, s, code), "", "nor a camp by a town")
@@ -256,7 +256,7 @@ func test_a_halt_in_the_open_is_a_field_camp() -> void:
 	# the morale mark: no garrison bonus in a field camp
 	var reg := Units.row(repo, code)
 	var use := ArmyStores.supply_use(repo, reg, s)
-	var score := ArmyStores.supply_score(repo, int(s.regiments[code]["supplies"]), use)
+	var score := ArmyStores.supply_score(repo, s.regiments[code].supplies, use)
 	assert_eq(ArmyStores.morale_mark(repo, score, ArmyGround.seated_in(repo, s, code) != ""),
 		ArmyStores.morale_mark(repo, score, false))
 
@@ -289,7 +289,7 @@ func test_a_road_is_found_within_its_reach_and_not_beyond() -> void:
 	assert_true(far.x >= 0.0, "open country beside the road")
 
 func test_the_ground_sets_the_pace() -> void:
-	var reg := {"regiment_code": "t", "kingdom_code": "t", "is_naval": "0"}
+	var reg := Unit.from_row({"regiment_code": "t", "kingdom_code": "t", "is_naval": false})
 	var p := _a_road_point()
 	var id := MapEconomy.cell_at(repo, p)
 	var tier := String(Elevation.tier_of(repo, float(repo.cells[id]["height"]))["tier"])
@@ -365,12 +365,12 @@ func test_the_days_out_are_the_days_it_takes() -> void:
 	var reg := Units.row(repo, code)
 	var home := ArmyRoute.position_of(repo, s, reg)
 	# a full train, so the stores stay above the low mark however the use moves with the ground
-	s.regiments[code]["supplies"] = ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, s))
+	Regiment.edit_of(s, code).supplies = ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, s))
 	# a town of the realm some five days' clear march away
 	var want := 5.0 * float(ArmyRoute.day_step_m(repo, s, code)) / float(ArmyRoute.metres_per_pack_px(repo))
 	var dest := home
 	for b: String in repo.burgs:
-		if String(repo.burgs[b]["kingdom_code"]) == String(reg["kingdom_code"]) \
+		if repo.burgs[b].kingdom_code == reg.kingdom_code \
 				and absf(_xy(b).distance_to(home) - want) < absf(dest.distance_to(home) - want):
 			dest = _xy(b)
 	ArmyRoute.set_march(repo, s, code, dest)
@@ -394,13 +394,13 @@ func test_every_land_regiment_starts_in_a_town_its_kingdom_holds() -> void:
 	var codes := rows.keys()
 	codes.sort()
 	for code: String in codes:
-		var reg: Dictionary = rows[code]
-		if String(reg.get("is_naval", "0")) == "1":
+		var reg := Unit.from_row(rows[code])
+		if reg.is_naval:
 			continue
 		var town := ArmyTerrain.held_town_of(repo, reg)
 		assert_ne(town, "", code + " stands in a town of its own")
 		assert_true(_land_at(ArmyRoute.position_of(repo, null, reg)), code + " stands on land")
-		assert_eq(ArmyTerrain.province_of(repo, null, reg), String(reg["province_code"]), code + " in its province")
+		assert_eq(ArmyTerrain.province_of(repo, null, reg), reg.province_code, code + " in its province")
 
 ## The LIVE units the split made of them: every land unit whose regiment stood
 ## in a held town camps by that town (a royal train by its capital), and every
@@ -414,25 +414,25 @@ func test_every_live_land_unit_starts_camped_by_a_town_its_kingdom_holds() -> vo
 	codes.sort()
 	var land := 0
 	for code: String in codes:
-		var unit: Dictionary = roster[code]
-		if String(unit.get("is_naval", "0")) == "1":
+		var unit: Unit = roster[code]
+		if unit.is_naval:
 			continue
 		land += 1
-		var parent := String(unit.get("parent_code", ""))
+		var parent := unit.parent_code
 		var want := ""
 		if parent != "":
-			want = ArmyTerrain.held_town_of(repo, parents[parent])
+			want = ArmyTerrain.held_town_of(repo, Unit.from_row(parents[parent]))
 		else:
-			want = String(repo.kingdoms[String(unit["kingdom_code"])]["capital_burg"])
+			want = repo.kingdoms[unit.kingdom_code].capital_burg
 		assert_ne(want, "", code + ": its regiment stood in a held town")
-		assert_eq(String(unit.get("camp_town", "")), want, code + " was placed by that town")
-		var camp := String(unit.get("camp_town", ""))
+		assert_eq(unit.camp_town, want, code + " was placed by that town")
+		var camp := unit.camp_town
 		if camp != "" and ArmySystem.is_foe(s, code):
 			# a raid host raised it: it left its camp (EnemyAi.spawn)
 			assert_eq(ArmyGround.camped_by(repo, s, code), "", code + " raised: camps by no town")
 		elif camp != "":
 			assert_eq(ArmyGround.camped_by(repo, s, code), camp, code + " camps by it")
-			assert_true(ArmyGround.holds(repo, s, String(unit["kingdom_code"]), camp), code + ": its kingdom holds it")
+			assert_true(ArmyGround.holds(repo, s, unit.kingdom_code, camp), code + ": its kingdom holds it")
 	assert_gt(land, 0)
 
 ## The crown's banner flies over the roster's household (`is_royal`), one unit
@@ -440,10 +440,10 @@ func test_every_live_land_unit_starts_camped_by_a_town_its_kingdom_holds() -> vo
 ## capital.
 func test_the_household_camps_by_the_capital() -> void:
 	var realm := repo.resolve_realm("player_realm")
-	var capital := String(repo.kingdoms[realm]["capital_burg"])
+	var capital := repo.kingdoms[realm].capital_burg
 	var crowned: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, realm):
-		if String(r.get("is_royal", "0")) == "1":
+	for r: Unit in MapRegiments.regiments_of(repo, realm):
+		if r.is_royal:
 			crowned.append(r)
 	assert_eq(crowned.size(), 1, "one household a crown")
-	assert_eq(String(crowned[0]["camp_town"]), capital)
+	assert_eq(String(crowned[0].camp_town), capital)

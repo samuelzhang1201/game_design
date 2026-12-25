@@ -23,9 +23,9 @@ func before_each() -> void:
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
-		if String(Units.row(data, String(c)).get("is_naval", "0")) != "1":
+		if not Units.is_naval(data, String(c)):
 			s.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(data, s)[0], 1000, 1)
-			s.supply_lines[c]["state"] = SupplyLines.FLOWING
+			SupplyLine.edit_of(s, c).state = SupplyLines.FLOWING
 			break
 
 func after_each() -> void:
@@ -74,26 +74,26 @@ func test_a_regiments_supply_line_is_its_plan() -> void:
 func test_a_garrison_stands_in_its_town() -> void:
 	var code := SupplyRoad.months(data, s)[0].code
 	var home := MapManors.home_province(data, s)
-	var p: Dictionary = data.provinces[home]
+	var p := data.provinces[home]
 	# the garrison is the unit holding the seat of a town its kingdom holds:
 	# it marches in and, the seat empty, takes it on arrival
-	var town := String(p["capital_burg"])
-	var b: Dictionary = data.burgs[town]
-	var at := Vector2(float(b["x"]), float(b["y"]))
+	var town := p.capital_burg
+	var b := data.burgs[town]
+	var at := b.at
 	ArmyRoute.set_march(data, s, code, at)
 	# the seat is emptied for it: the holder that stood on the town's point leaves it (a seat
 	# is taken only while no unit stands within clearance of the point)
 	var holder := ArmyGround.seat_of(data, s, town)
 	if holder != "" and holder != code and s.regiments.has(holder):
-		s.regiments[holder]["x_m"] = int(s.regiments[holder]["x_m"]) + 40000
-		s.regiments[holder]["dest_x_m"] = int(s.regiments[holder]["x_m"])
+		Regiment.edit_of(s, holder).x_m = int(s.regiments[holder].x_m) + 40000
+		Regiment.edit_of(s, holder).dest_x_m = int(s.regiments[holder].x_m)
 	s.town_seat.erase(town)
 	var m := ArmyRoute.pack_to_metres(data, at)
-	s.regiments[code]["x_m"] = m.x
-	s.regiments[code]["y_m"] = m.y
+	Regiment.edit_of(s, code).x_m = m.x
+	Regiment.edit_of(s, code).y_m = m.y
 	ArmyMarch.march_day(data, s)
 	var g := _link(Ledger.galaxy(data, s, {home: true}), "garrisons", "regiment:" + code)
-	assert_eq(g.to, "town:" + String(p["capital_burg"]))
+	assert_eq(g.to, "town:" + p.capital_burg)
 
 func test_a_workshop_takes_its_rate_orders() -> void:
 	var codes := Ledger.actions_for(data, "workshop:%d" % cell).map(func(a: Dictionary) -> String: return Words.text(data, s, a["label"]))
@@ -103,7 +103,7 @@ func test_a_workshop_takes_its_rate_orders() -> void:
 
 func test_the_hungry_host_loop_runs_when_the_ranks_go_hungry() -> void:
 	for c in s.regiments.keys():
-		s.regiments[c]["supplies"] = 0
+		Regiment.edit_of(s, c).supplies = 0
 	var running := false
 	for lp in Ledger.galaxy(data, s, {}).loops:
 		if lp.id == "hungry_host":
@@ -126,7 +126,7 @@ func test_the_instances_are_the_plans_rows() -> void:
 
 func test_a_regiment_carries_its_supplies_and_morale() -> void:
 	var code := SupplyRoad.months(data, s)[0].code
-	s.regiments[code]["morale"] = 42
+	Regiment.edit_of(s, code).morale = 42
 	var star := Ledger.galaxy(data, s, {}).star("regiment:" + code)
 	var sup := _gauge(star, "supplies")
 	assert_eq(sup.value, ArmySystem.bars_of(data, s, code).y)
@@ -145,11 +145,11 @@ func test_a_pool_carries_its_stock_against_a_year_of_intake() -> void:
 	var months := int(data.bal("ledger_gauge_stock_months"))
 	var civ := _gauge(g.star("type:civil_goods"), "stock")
 	assert_eq(civ.value, 100)
-	var intake := LedgerLinks.intake_of(data, s)
-	assert_eq(civ.most, maxi(int(intake["civil"]) * months, 1))
+	var intake := LedgerLinks.intake(data, s)
+	assert_eq(civ.most, maxi(intake.civil * months, 1))
 	var strat := _gauge(g.star("type:strategic_goods"), "stock")
 	assert_eq(strat.value, 11)
-	assert_eq(strat.most, maxi(int(intake["strategic"]) * months, 1))
+	assert_eq(strat.most, maxi(intake.strategic * months, 1))
 
 func test_a_star_without_a_property_carries_none() -> void:
 	var g := Ledger.galaxy(data, s, {})
@@ -162,7 +162,7 @@ func test_a_foreign_regiment_shows_no_gauge_unless_in_dev_mode() -> void:
 	var codes: Array = ArmySystem.roster(data, s).keys()
 	codes.sort()
 	for c in codes:
-		if String(Units.row(data, String(c), s).get("kingdom_code", "")) != realm:
+		if Units.realm_of(data, String(c), s) != realm:
 			foreign = String(c)
 			break
 	if foreign == "":
@@ -176,11 +176,11 @@ func test_a_foreign_regiment_shows_no_gauge_unless_in_dev_mode() -> void:
 
 func test_a_supply_lines_card_states_its_road() -> void:
 	var code := SupplyRoad.months(data, s)[0].code
-	s.regiments[code]["order"] = ArmySystem.ORDER_MARCH
+	Regiment.edit_of(s, code).order = ArmySystem.ORDER_MARCH
 	var id := "supply_line:" + code
 	var road := SupplyRoad.of(data, s, code)
 	var card := LedgerCards.entry(data, s, id, Ledger.galaxy(data, s, {}))
-	var from := String(data.burgs[road.town]["label"])
+	var from := data.burgs[road.town].label
 	@warning_ignore("integer_division")
 	assert_eq(Words.text(data, s, card.lines[0]), "from %s, %d km, %d%% lost on the way — %s" % [from,
 		road.length_km, road.loss_permille / 10, road.state])

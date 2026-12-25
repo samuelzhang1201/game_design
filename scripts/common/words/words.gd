@@ -10,8 +10,8 @@ extends RefCounted
 ##   regiment, manor, building, focus, flow, kingdom, market, town, province,
 ##     law — an id, shown as its name (a building's, a focus's and a law's in
 ##     lower case, as they stand mid-sentence in English);
-##   character — a character id, shown as his name in the state (the id
-##     itself when the state does not hold him);
+##   character — a character id, shown as that person's name in the current
+##     language (person_name);
 ##   prereq — a building id, shown like building (the one that must stand
 ##     first);
 ##   land — a building's land tokens ("coast|town|focus:<id>|<biome id>"), each
@@ -120,6 +120,18 @@ static func data_line(data: DataRepository, row: Dictionary, column: String) -> 
 	return data.fill_realms(String(TranslationServer.translate(key + "." + column)))
 
 
+## A person's name in the current language. The authored name is a mirrored cell
+## (data/words/words.csv), so a title or an epithet in it reads in the player's
+## language; a name the state holds that the data did not author (an older
+## save's, a fixture's) is shown as it stands; the id for someone neither holds.
+static func person_name(data: DataRepository, state: GameState, id: String) -> String:
+	var held: Character = state.characters.get(id) as Character if state != null else null
+	var person := data.authored_person(id)
+	if person != null and (held == null or held.display_name == person.display_name):
+		return text(data, state, person.named())
+	return held.display_name if held != null else id
+
+
 ## An event's title from the story documents in the current language: the
 ## language's document (game_story/<lang>/…, StorySource) when it holds the entry,
 ## else the English; "" for an event with no title.
@@ -161,7 +173,7 @@ static func icon_label(data: DataRepository, key: String, fallback: String = "")
 ## code for a law the data does not hold.
 static func law_label(data: DataRepository, law: String) -> String:
 	var d := LawSystem.def(data, law)
-	return data_line(data, d, "label") if not d.is_empty() else law
+	return text(data, null, d.named()) if d != null else law
 
 
 ## A law value's word (law.value_<v>: "On", "Protect"), else the value
@@ -179,7 +191,7 @@ static func law_phrase(data: DataRepository, law: String, value: String) -> Stri
 		return String(TranslationServer.translate(own))
 	var d := LawSystem.def(data, law)
 	var p := {"law": law_label(data, law).to_lower(), "value": value_word(value).to_lower()}
-	if String(d.get("kind", "")) == "toggle":
+	if d != null and d.kind == LawRule.TOGGLE:
 		return String(TranslationServer.translate("law.phrase_toggle_on" if value == "on" else "law.phrase_toggle")).format(p)
 	return String(TranslationServer.translate("law.phrase_choice")).format(p)
 
@@ -294,9 +306,9 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		return __signed_tenths(int(value), false)
 	match name:
 		"regiment":
-			return String(Units.row(data, id, state).get("label", id))
+			return Units.label_of(data, id, state, id)
 		"character":
-			return (state.characters[id] as Character).display_name if state != null and state.characters.has(id) else id
+			return person_name(data, state, id)
 		"manor":
 			return MapManors.label_of(data, int(value))
 		"building", "prereq":
@@ -311,11 +323,11 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 			return MarketSystem.label_of(data, id)
 		"market":
 			var burg := String((data.world_table("economy", "markets").get(id, {}) as Dictionary).get("center_burg", ""))
-			return String((data.burgs.get(burg, {}) as Dictionary).get("label", burg))
+			return data.burg_label(burg)
 		"town":
-			return String((data.burgs.get(id, {}) as Dictionary).get("label", id))
+			return data.burg_label(id)
 		"province":
-			return String((data.provinces.get(id, {}) as Dictionary).get("label", id))
+			return data.province_label(id)
 		"law":
 			return law_label(data, id).to_lower()
 		"arm":
@@ -363,9 +375,9 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		"story_scene":
 			return story_scene(data, id)
 		"seat":
-			return data_line(data, data.seats.get(id, {"label": id}), "label")
+			return text(data, state, data.seats[id].named()) if data.seats.has(id) else id
 		"trait":
-			return data_line(data, data.traits.get(id, {"label": id}), "label")
+			return text(data, state, data.traits[id].named()) if data.traits.has(id) else id
 		"rates":
 			var words: Array = []
 			for r: String in id.split(",", false):

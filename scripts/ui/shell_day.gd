@@ -51,21 +51,49 @@ func refresh_king_map() -> void:
 		view.apply_battle_snapshot(battles)
 		host.battles.show_fields(battles["fields"])
 		view.set_meta("battle_snapshot_revision", host.battles.view_revision)
-	if view.context() != null: __king_bridge.sight = view.context().game.sight
-	var snapshot := __king_bridge.make(host.session.kernel.data, host.session.kernel.state, host.game_settings.dev_mode(), host.session.kernel.revision)
+	# A view that has none yet gets the king's at once; it stands meanwhile in the day before.
+	if not view.has_meta("king_snapshot_revision"):
+		__king_step()
+	elif not host.session.clock.settling \
+			and __king_bridge.is_stale(host.session.kernel.state, host.game_settings.dev_mode(), host.session.kernel.revision):
+		FrameShare.soon(host.session.frame_share, __king_work)
+	else:
+		__show_king(view)
+
+
+## The king's snapshot made again for a state that moved: a day's preview, several milliseconds.
+var __king_work := FrameWork.new(FrameWork.For.DAY, __king_step)
+
+
+func __king_step() -> bool:
+	var screen := host.reign_screen()
+	var view: Map3DView = screen.map3d_view() if screen != null else null
+	if view == null or host.session.kernel.state == null:
+		return true
+	if view.context() != null:
+		__king_bridge.sight = view.context().game.sight
+	__king_bridge.make(host.session.kernel.data, host.session.kernel.state, host.game_settings.dev_mode(), host.session.kernel.revision)
+	__show_king(view)
+	return true
+
+
+## The snapshot last made on `view`, when it is not that view's already.
+func __show_king(view: Map3DView) -> void:
 	if int(view.get_meta("king_snapshot_revision", -1)) != __king_bridge.revision:
-		view.apply_snapshot(snapshot)
+		view.apply_snapshot(__king_bridge.snapshot())
 		view.set_meta("king_snapshot_revision", __king_bridge.revision)
 
 
 ## Time runs on the court or the conversation, on a running clock, with the
-## pause menu shut and no spy's report open or waiting (a sealed one may still
+## pause menu shut, no card of the chapter standing and no spy's report open or waiting (a sealed one may still
 ## be flying to the tab): no time banks behind it, or the days it held back
 ## would all run the frame after its Seal.
 func time_may_run() -> bool:
 	if not host.state in [GameShell.State.COURT, GameShell.State.CONVERSATION] or host.session.kernel.state == null or host.session.clock.speed <= 0:
 		return false
 	if host.pause_menu() != null and host.pause_menu().visible:
+		return false
+	if host.cards.stands():
 		return false
 	return host.reports.none_waiting()
 
@@ -74,8 +102,7 @@ func time_may_run() -> bool:
 ## the one begun), its new letters, and on the month's end the report and the
 ## waiting matter.
 func on_day_ended(out: DayReply) -> void:
-	var notices := out.day_start
-	var before := works_progress(notices)
+	var before := __progress_of(out.day_start.works, Calendar.absolute_day(out.day_start.tick, out.day_start.day))
 	host.session.news_day = out.ended
 	# The news bar: a work's progress at each milestone,
 	# then the day's own lines.
@@ -109,19 +136,15 @@ func on_day_stopped(error: Variant) -> void:
 
 
 ## Every work in progress's share done: "cell|building" -> 0..1.
-func works_progress(snapshot: Dictionary = {}) -> Dictionary:
+func works_progress() -> Dictionary:
+	var state := host.session.kernel.state
+	return __progress_of(state.manor_works, state.absolute_day()) if state != null else {}
+
+
+static func __progress_of(works: Array[ManorWork], today: int) -> Dictionary:
 	var out: Dictionary = {}
-	if host.session.kernel.state == null:
-		return out
-	var observed: GameState = host.session.kernel.state
-	if not snapshot.is_empty():
-		observed = GameState.new()
-		observed.tick = int(snapshot["tick"])
-		observed.day = int(snapshot["day"])
-		observed.manor_works = snapshot["works"]
-	for key: String in observed.manor_works:
-		for w: Dictionary in observed.manor_works[key]:
-			out["%s|%s" % [key, String(w["building"])]] = ManorBuildings.work_progress(observed, int(key), String(w["building"]))
+	for work in works:
+		out["%d|%s" % [work.cell, work.building]] = work.progress(today)
 	return out
 
 
@@ -143,20 +166,14 @@ func announce_milestones(before: Dictionary, now: Dictionary) -> void:
 					{"building": code, "manor": cell, "pct": roundi(mark * 100.0)}))
 
 
-## The month's close as news: what the crown's treasury and the lord's purse
-## took, and an event if one waits. (This is where other important news of
+## The month's close as news: what the month brought the crown's treasury and the
+## lord's purse, without what the king's own orders moved, and an event if one waits. (This is where other important news of
 ## the month goes.)
 func announce_month(report: TickReport) -> void:
 	if report == null:
 		return
-	var crown := 0.0
-	var lord := 0.0
-	for d in report.metric_deltas:
-		match d.metric:
-			"treasury":
-				crown += d.delta
-			"lord_gold":
-				lord += d.delta
+	var crown := report.purses["treasury"].gained() if report.purses.has("treasury") else 0.0
+	var lord := report.purses["lord_gold"].gained() if report.purses.has("lord_gold") else 0.0
 	host.session.publish_news(Msg.make("ui.shell.month_closes", {"crown_signed": roundi(crown), "lord_signed": roundi(lord)}))
 	announce_waiting_matter()
 

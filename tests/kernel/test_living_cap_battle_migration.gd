@@ -7,12 +7,12 @@ func _legacy_rows(at: Vector2i) -> Array:
 
 
 ## A battle of an older save with `unit` alone on the attacking side.
-func _old_battle(unit: String, more := {}) -> Dictionary:
+func _old_battle(unit: String, more := {}) -> Battle:
 	var at := Units.at_m(repo, state, original)
-	var battle := {"id": 7, "place_x_m": at.x, "place_y_m": at.y, "town": "", "att": [unit], "def": [], "rounds": 0,
+	var row := {"id": 7, "place_x_m": at.x, "place_y_m": at.y, "town": "", "att": [unit], "def": [], "rounds": 0,
 		"actions": {}, "groups": {unit: _legacy_rows(at)}, "group_facing": {unit: 37}, "group_anchor_m": {unit: [at.x, at.y]}}
-	battle.merge(more, true)
-	return battle
+	row.merge(more, true)
+	return Battle.from_dict(row)
 
 
 func _all_fit() -> void:
@@ -25,52 +25,52 @@ func test_a_split_unit_keeps_the_cell_its_children_wait() -> void:
 	state.battles = [_old_battle(original, {"pending_round": {}, "rounds": 3,
 		"unit_formations": {original: {"current": "line"}}, "reports": [{"unit": original, "loss": 9}]})]
 	state.battle_aliases = {"6": 7}
-	state.unit_tasks = {original: {"current_id": "charge", "received": {"charge": {"status": "received", "request": {"task": "charge"}}}}}
-	state.regiments[original].charge = {"phase": "impact", "target": "foe"}
-	state.regiments[original].group_next_slot = 90
-	state.king_state.follow_unit = original
-	var tasks := state.unit_tasks.duplicate(true)
-	assert_eq(_reconcile().status, "complete")
+	StateRecord.load_table({original: {"current_id": "charge", "orders": {"charge": {"status": "received", "request": {"task": "charge"}}}}}, state.unit_tasks)
+	Regiment.edit_of(state, original).tie.charge = Regiment.Charge.new()
+	Regiment.edit_of(state, original).extra["group_next_slot"] = 90
+	state.king_state.follow_code = original
+	var tasks := StateRecord.save_table(state.unit_tasks)
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
 	assert_eq(children.size(), 2)
 	if children.size() != 2: return
-	var battle: Dictionary = state.battles[0]
-	assert_eq(battle.att, children)
-	assert_eq(battle.brought.att, children)
-	assert_eq(int(battle.rounds), 3)
-	assert_eq(battle.reports, [{"unit": original, "loss": 9}])
+	var battle: Battle = state.battles[0]
+	assert_eq(battle.att.units, children)
+	assert_eq(battle.att.brought, children)
+	assert_eq(battle.rounds, 3)
+	assert_eq(battle.extra["reports"], [{"unit": original, "loss": 9}])
 	assert_eq(state.battle_aliases, {"6": 7})
-	assert_eq(state.unit_tasks, tasks)
-	assert_eq(state.king_state.follow_unit, original)
+	assert_eq(StateRecord.save_table(state.unit_tasks), tasks)
+	assert_eq(state.king_state.follow_code, original)
 	for code: String in children:
-		assert_false(state.regiments[code].has("charge"))
-		assert_false(state.regiments[code].has("group_next_slot"))
+		assert_false(state.regiments[code].tie.charge != null)
+		assert_false(state.regiments[code].extra.has("group_next_slot"))
 	for key: String in BattleCellsMigration.OLD_KEYS:
-		assert_false(battle.has(key), key)
+		assert_false(battle.to_dict().has(key), key)
 	assert_eq(BattleLines.cell_of(battle, original), {"line": BattleCells.FRONT, "file": 0})
 	var hash_before := SaveLoad.state_hash(state)
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	assert_eq(SaveLoad.state_hash(state), hash_before)
 
 
 func test_a_battle_laid_out_in_cells_keeps_them_when_its_unit_splits() -> void:
 	_all_fit()
-	state.battles = [{"id": 7, "place_x_m": 0, "place_y_m": 0, "town": "", "att": [original], "def": [], "rounds": 2,
+	state.battles = [Battle.from_dict({"id": 7, "place_x_m": 0, "place_y_m": 0, "town": "", "att": [original], "def": [], "rounds": 2,
 		"actions": {}, "cells_version": 1, "cells": {original: {"line": BattleCells.FRONT, "file": 0}},
-		"brought": {"att": [original], "def": []}, "formed_day": {original: 1}}]
-	assert_eq(_reconcile().status, "complete")
+		"brought": {"att": [original], "def": []}, "formed_day": {original: 1}})]
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
 	assert_eq(children.size(), 2)
 	if children.size() != 2: return
-	var battle: Dictionary = state.battles[0]
-	assert_eq(battle.cells, {original: {"line": BattleCells.FRONT, "file": 0}}, "the child waits for a cell")
-	assert_eq(battle.brought.att, children, "both count in what the side brought")
+	var battle: Battle = state.battles[0]
+	assert_eq(battle.ground.cells, {original: {"line": BattleCells.FRONT, "file": 0}}, "the child waits for a cell")
+	assert_eq(battle.att.brought, children, "both count in what the side brought")
 	assert_eq(BattleTaskSystem.combat_action(repo, state, battle, children[1]).kind, "hold")
 
 
 func test_a_wounded_only_child_takes_no_cell() -> void:
-	state.battles = [_old_battle(original)]
-	assert_eq(_reconcile().status, "complete")
+	state.battles.assign([_old_battle(original)])
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
 	assert_eq(children.size(), 2)
 	if children.size() != 2: return
@@ -93,7 +93,7 @@ func test_paid_assembling_reservations_partition_without_receipt_or_gear_replay(
 	project.cohort_ids = ["paid"]
 	var paid := [project.request.to_dict(), project.quote.to_dict()]
 	state.recruitment_projects["paid"] = project
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
 	if children.size() != 2: return
 	var totals := [0, 0]
@@ -109,34 +109,34 @@ func test_paid_assembling_reservations_partition_without_receipt_or_gear_replay(
 	for pieces: int in project.equipment_by_unit.values(): gear += pieces
 	assert_eq(gear, 5)
 	var before := state.to_dict()
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	assert_eq(state.to_dict(), before)
 
 func test_new_child_without_a_task_holds_under_an_attacking_side() -> void:
 	_all_fit()
-	state.battles = [_old_battle(original, {"actions": {"att": {"kind": "attack"}}})]
-	assert_eq(_reconcile().status, "complete")
+	state.battles.assign([_old_battle(original, {"actions": {"att": {"kind": "attack"}}})])
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
 	if children.size() != 2: return
-	assert_true(BattleTaskSystem.current(state, children[1]).is_empty())
+	assert_null(BattleTaskSystem.current(state, children[1]))
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], children[1]).kind, "hold", "New detachment receives no inherited side attack")
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], original).kind, "attack")
-	var events := state.military_events.duplicate(true)
+	var events := StateRecord.save_table(state.military_events)
 	var child: String = children[1]
-	state.unit_tasks[child] = {"current_id": "received-advance", "orders": {"received-advance": {
-		"status": "received", "request": {"id": "received-advance", "battle_id": 7, "task": "advance", "target_unit": "", "source": "player"}}}}
+	StateRecord.load_table({child: {"current_id": "received-advance", "orders": {"received-advance": {
+		"status": "received", "request": {"id": "received-advance", "battle_id": 7, "task": "advance"}}}}}, state.unit_tasks)
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], child).kind, "attack", "A genuine received task overrides migration hold")
-	state.battles[0].actions.att.kind = "retreat"
+	state.battles[0].att.order.kind = "retreat"
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], child).kind, "retreat", "Rout and actual withdrawal still take precedence")
-	assert_eq(state.military_events, events)
+	assert_eq(StateRecord.save_table(state.military_events), events)
 
 
 func test_unrelated_idle_units_migrate_while_a_frozen_round_waits() -> void:
-	var frozen_unit: Dictionary = state.army_roster[original].duplicate(true)
+	var frozen_unit: Unit = state.army_roster[original].clone()
 	frozen_unit.regiment_code = "frozen"
 	state.army_roster.frozen = frozen_unit
 	state.military_rosters.frozen = UnitRoster.from_dict({"commander_id": "", "cohort_ids": ["frozen"]})
-	state.regiments.frozen = state.regiments[original].duplicate(true)
+	state.regiments.frozen = state.regiments[original].clone() as Regiment
 	var source := state.military_cohorts.common.clone()
 	source.id = "frozen"
 	source.unit_code = "frozen"
@@ -147,37 +147,39 @@ func test_unrelated_idle_units_migrate_while_a_frozen_round_waits() -> void:
 	source.released = 0
 	source.initial = 1001
 	state.military_cohorts.frozen = source
-	var round_input := {"att": ["frozen"], "roll": 99, "costs": {"frozen": 17}}
-	state.battles = [_old_battle("frozen", {"pending_round": round_input.duplicate(true)})]
-	assert_eq(_reconcile().status, "deferred")
+	var round_input := {"att": ["frozen"], "roll": 99, "costs": [{"code": "frozen", "supplies": 17, "reason": ""}]}
+	state.battles.assign([_old_battle("frozen", {"pending_round": round_input.duplicate(true)})])
+	assert_eq(_reconcile().status, Progress.RUNNING)
 	assert_eq(_children().size(), 2)
-	assert_eq(state.battles[0].pending_round, round_input)
+	assert_eq(state.battles[0].pending_round.att, ["frozen"] as Array[String])
+	assert_eq(state.battles[0].pending_round.roll, 99)
+	assert_eq(state.battles[0].pending_round.extra, {})
 	assert_eq(Roster.living(state, "frozen"), 1001)
-	assert_eq(int(state.military_migration.get("living_cap_version", 0)), 0)
+	assert_eq(state.military_migration.living_cap_version, 0)
 	var before := SaveLoad.state_hash(state)
-	assert_eq(_reconcile().status, "deferred")
+	assert_eq(_reconcile().status, Progress.RUNNING)
 	assert_eq(SaveLoad.state_hash(state), before)
-	state.battles[0].erase("pending_round")
-	assert_eq(_reconcile().status, "complete")
+	state.battles[0].pending_round = null
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	assert_eq(state.military_migration.living_cap_version, 2)
-	assert_eq(state.battles[0].att, ["frozen", "frozen:living:v2:1"])
+	assert_eq(state.battles[0].att.units, ["frozen", "frozen:living:v2:1"])
 
 func test_migration_hold_follows_saved_battle_alias_without_a_task() -> void:
 	_all_fit()
-	state.battles = [_old_battle(original, {"actions": {"att": {"kind": "attack"}}})]
-	assert_eq(_reconcile().status, "complete")
+	state.battles.assign([_old_battle(original, {"actions": {"att": {"kind": "attack"}}})])
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
 	if children.size() != 2: return
 	# A merged survivor retains unit state and aliases, not arbitrary source battle fields.
-	state.battles = [{"id": 1, "att": state.battles[0].att, "def": [], "actions": {"att": {"kind": "attack"}}}]
+	state.battles.assign([Battle.from_dict({"id": 1, "att": state.battles[0].att.units, "def": [], "actions": {"att": {"kind": "attack"}}})])
 	state.battle_aliases["7"] = 1
-	assert_true(BattleTaskSystem.current(state, children[1]).is_empty())
+	assert_null(BattleTaskSystem.current(state, children[1]))
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], children[1]).kind, "hold")
 
 func test_no_task_child_uses_defensive_strength_under_attacking_side() -> void:
 	_all_fit()
-	state.battles = [_old_battle(original, {"actions": {"att": {"kind": "attack"}}})]
-	assert_eq(_reconcile().status, "complete")
+	state.battles.assign([_old_battle(original, {"actions": {"att": {"kind": "attack"}}})])
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
 	if children.size() != 2: return
 	var child: String = children[1]
@@ -188,4 +190,4 @@ func test_no_task_child_uses_defensive_strength_under_attacking_side() -> void:
 	var defence := BattleRounds.unit_strength(repo, state, child, Callable(), false)
 	assert_eq(strength, defence, "A held child's strength cannot inherit its side's attack flag")
 	assert_eq(BattleRounds.side_power(repo, state, [child], Callable(), true), defence.power)
-	assert_true(BattleTaskSystem.current(state, child).is_empty(), "No synthetic task is needed for defence")
+	assert_null(BattleTaskSystem.current(state, child), "No synthetic task is needed for defence")

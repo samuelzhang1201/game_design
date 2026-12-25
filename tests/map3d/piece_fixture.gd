@@ -22,7 +22,7 @@ static func figure(node: Node3D, anims: Array = []) -> Map3DPiece:
 ## A battle piece of `node` holding `figures` (Map3DPiece figures), one group each, slots 0, 1, ...
 static func battle(node: Node3D, figures: Array = [], facing_deg := 0) -> Map3DPiece:
 	var p := piece(node)
-	p.battle = Map3DPiece.Battle.new()
+	p.battle = Map3DPiece.InBattle.new()
 	p.battle.facing_deg = facing_deg
 	for i in figures.size():
 		var g := Map3DPiece.Group.new()
@@ -34,6 +34,22 @@ static func battle(node: Node3D, figures: Array = [], facing_deg := 0) -> Map3DP
 		p.build.anims.append_array((figures[i] as Map3DPiece).build.anims)
 	p.build.figures = figures.size()
 	return p
+
+
+## What Map3DBattleGroups.sample gives for figures `[slot, men, role]` whose unit stands at `at_m`.
+static func sample(figures: Array[Array], facing_deg := 0, at_m := Vector2i.ZERO) -> Map3DBattleGroups.Sample:
+	var out := Map3DBattleGroups.Sample.new()
+	out.facing_deg = facing_deg
+	out.lay_deg = facing_deg
+	for row in figures:
+		var g := group(null, row[0])
+		g.place = Map3DBlock.place_of(preload("res://tests/suite_data.gd").repo(), "", g.slot)
+		g.count = row[1]
+		g.role = row[2]
+		g.x_m = at_m.x
+		g.y_m = at_m.y
+		out.groups.append(g)
+	return out
 
 
 ## A bare piece of model `model` (what the sound, dress and turn read by its model).

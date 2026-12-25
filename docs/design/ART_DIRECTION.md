@@ -195,7 +195,9 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   flicker. The night is the shorter part of it.
 - **Fire lights the towns at night.** Torches at the gates, along the walk and on
   the wall's outer face, fire baskets on the open towers, small fires on the open
-  ground, and by the church of a walled place one great bonfire, a crib of whole logs. They keep
+  ground, and in a walled place one great bonfire, a crib of whole logs: on its market where there
+  is room among the stalls, by the church where there is none. A fire stands nearer to stone, which
+  cannot burn, than to a house, and keeps a small burning thing's distance from a stall. They keep
   the one scale of the land: a torch is a torch beside a door, and only the great fire towers. They come up at dusk one by one, throw warm light on
   stone and earth, and still glimmer from afar. Few and small against the dark:
   a town is never so bright that it seems to burn. Close to a fire on the ground, men,
@@ -250,15 +252,25 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **The play screens are a war table under one lamp.** Every element is a real
   object lying on it — paper, wood, brass, wax — under one light. What is held
   up to the eye (windows, menus, the council) is dark leather.
-- **Speech is a sheet on the table.** The talk, an event and the opening
-  narration are one paper sheet laid along the foot of the map. The speaker
-  stands behind it at its left, cut at the waist by its top edge, in no frame
-  of their own; an event's painting lies above it beside them. The sheet holds
-  only what is said and what can be answered: the name, one ink line for the
-  opinion (its reasons on hover), the words, the options as ¶ lines with their
-  cost written under them, and a ruled line to write an order in your own
-  hand. The person's record (traits, skills, the opinion bar, the pages) is a
+- **Speech is a page in a leather border.** The talk, an event and the opening
+  narration are one vellum page set in a border of dark stamped leather with worn
+  brass corners, standing near the foot of the map. It never takes the whole foot
+  of the screen: the map shows on every side of it, and only longer prose makes it
+  taller. The speaker stands behind it at its left, cut at the waist by its top
+  edge, in no frame of their own; an event's painting lies above it beside them.
+  The page holds only what is said and what can be answered: the name, one ink
+  line for the opinion (its reasons on hover), the words, the options as ¶ lines
+  with their cost written under them, and a ruled line to write an order in your
+  own hand. The person's record (traits, skills, the opinion bar, the pages) is a
   fact, so it is the left column's card, opened by a click on the name.
+- **Paper is one calfskin, and it is never stretched.** Every sheet on the table is
+  a piece of the same vellum, its mottling, veins and grain one size on a slip and
+  on the map's sheet. Its edge is cut by hand and thumbed darker, in long soft waves:
+  never torn into teeth, never burnt or curled like a prop. No pale wash is laid
+  over it, since that takes away what makes it a skin.
+- **The bookmarks are cloth.** Woven and creased, a gold cord sewn round them,
+  dyed in their group's colour and matte; the creases show at the size they are
+  drawn. A gradient on a flat shape is not cloth.
 - **The face answers first.** The speaker has one whole picture per pose,
   head to waist, the motion and the face drawn together (listening, speaking,
   pleased, displeased, angry, afraid, scheming), never a face pasted on a

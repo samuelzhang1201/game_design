@@ -42,13 +42,13 @@ func _field(gap_m := 3000) -> Dictionary:
 	var foe := String(state.foes.keys()[0])
 	var own := ""
 	for code: String in state.regiments:
-		if Vector2(int(state.regiments[code]["x_m"]), int(state.regiments[code]["y_m"])).distance_to(
-				Vector2(int(state.foes[foe]["x_m"]), int(state.foes[foe]["y_m"]))) < 2000:
+		if Vector2(state.regiments[code].x_m, state.regiments[code].y_m).distance_to(
+				Vector2(state.foes[foe].x_m, state.foes[foe].y_m)) < 2000:
 			own = code
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	state.day += 1
 	BattleDeployment.deploy_day(repo, state, state.battles[0])
-	assert_eq((state.battles[0]["formed_day"] as Dictionary).size(), 2, "both are drawn up")
+	assert_eq((state.battles[0].ground.formed_day as Dictionary).size(), 2, "both are drawn up")
 	var ctx := _ctx(repo, state)
 	var at := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, own, state)))
 	ctx.cam.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
@@ -266,10 +266,10 @@ func test_the_fate_is_shown() -> void:
 		var anim := Map3DUnits.find_anim(lost)
 		var skeleton := Map3DLocomotionPolicy.skeleton(anim)
 		var bones := Map3DRiderFall.rider(f["repo"], skeleton)
-		assert_false(bones.is_empty(), "the champion's rider and horse are separate bones")
+		assert_not_null(bones, "the champion's rider and horse are separate bones")
 		# the rider's seat and the horse's saddle, high over the figure's feet
-		var heights := func() -> Vector2: return Vector2(skeleton.get_bone_global_pose(bones["roots"][0]).origin.y,
-			skeleton.get_bone_global_pose(int(bones["saddle"])).origin.y)
+		var heights := func() -> Vector2: return Vector2(skeleton.get_bone_global_pose(bones.roots[0]).origin.y,
+			skeleton.get_bone_global_pose(bones.saddle).origin.y)
 		var first: Vector2 = heights.call()
 		var reach := 3.0 * 2.0 * _half(won.global_basis.get_scale().x).y  # three horse lengths
 		var seen: Array = []
@@ -307,21 +307,21 @@ func test_the_kernels_winner_wins_on_the_field() -> void:
 	var f := _field()
 	var repo: DataRepository = f["repo"]
 	var state: GameState = f["state"]
-	var battle: Dictionary = state.battles[0]
+	var battle: Battle = state.battles[0]
 	repo.balance["battle_standoff_days"] = 1
 	repo.balance["parley_min_fit_men"] = 300  # the fixture's foe is 306 men
 	var formed := {}
 	for side: String in BattleSystem.SIDES:
-		for code: String in battle[side]:
+		for code: String in battle.side(side).units:
 			formed[code] = state.absolute_day()
-	battle["formed_day"] = formed
+	battle.ground.formed_day = formed
 	var at := Units.at_m(repo, state, String(f["own"]))
-	state.king_state["x_m"] = at.x
-	state.king_state["y_m"] = at.y
+	state.king_state.x_m = at.x
+	state.king_state.y_m = at.y
 	repo.balance["duel_odds_min_permille"] = 1000  # the crown's champion wins
 	repo.balance["duel_odds_max_permille"] = 1000
 	repo.duel_fates = [{"fate": "killed", "weight": 1}]
-	var offer := BattleParley.offer(repo, state, int(battle["id"]))
+	var offer := BattleParley.offer(repo, state, battle.id)
 	assert_eq(offer.status, "blocked", "the king is asked")
 	var crown := BattleParley.champions(repo, state, battle, BattleParley.crown_side(state, battle))
 	var duel: Dictionary = BattleParley.choose(repo, state, String(offer.decision.token), "champion:" + crown[0]).duel
@@ -467,11 +467,14 @@ func test_the_king_stands_behind_the_line_he_rides_with() -> void:
 	king.model = load("res://scenes/models/characters/king.tscn")
 	add_child_autofree(king)
 	king.bind(ctx, ctx.cam, ctx.game, layer)
-	var alone := {"x_m": at.x, "y_m": at.y, "travel_state": "stationary"}
-	king.apply_snapshot({"king": alone, "king_path": []})
+	var alone := King.from_dict({"x_m": at.x, "y_m": at.y, "travel_state": "stationary"})
+	king.apply_snapshot(Map3DSnapshot.new(alone))
 	king.step(STEP)
 	var tall := king.scale.y
-	king.apply_snapshot({"king": alone.merged({"follow_code": f["own"], "travel_state": "following"}, true), "king_path": []})
+	var with_it := alone.clone()
+	with_it.follow_code = f["own"]
+	with_it.travel_state = King.FOLLOWING
+	king.apply_snapshot(Map3DSnapshot.new(with_it))
 	king.step(STEP)
 	var face := WarFront.facing_vector(block.battle.facing_deg)
 	for group: Map3DPiece.Group in block.battle.groups:

@@ -145,9 +145,9 @@ func _offences(root: Node) -> Array:
 ## The first land regiment of the player's realm, by code.
 func _land_regiment() -> String:
 	var repo := session.kernel.data
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1":
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval:
+			return r.regiment_code
 	return ""
 
 
@@ -188,7 +188,7 @@ func test_the_cards_write_no_english_of_their_own() -> void:
 	var mine := repo.resolve_realm("player_realm")
 	var foreign := ""
 	for code: String in repo.provinces:
-		if foreign == "" and String(repo.provinces[code]["kingdom_code"]) != mine:
+		if foreign == "" and repo.provinces[code].kingdom_code != mine:
 			foreign = code
 	for code: String in [MapManors.home_province(repo, state), foreign]:
 		p.show_province(code)
@@ -199,8 +199,8 @@ func test_the_cards_write_no_english_of_their_own() -> void:
 			p.show_manor(cell)
 			await wait_process_frames(1)
 			found.append_array(_offences(p))
-	for realm: String in [mine, String(repo.provinces[foreign]["kingdom_code"])]:
-		p.show_card(MapCards.burg_card(repo, state, String(repo.kingdoms[realm]["capital_burg"])))
+	for realm: String in [mine, repo.provinces[foreign].kingdom_code]:
+		p.show_card(MapCards.burg_card(repo, state, repo.kingdoms[realm].capital_burg))
 		await wait_process_frames(1)
 		found.append_array(_offences(p))
 	var code := _land_regiment()
@@ -271,7 +271,7 @@ func test_an_open_screen_follows_a_change_of_language() -> void:
 	await wait_process_frames(2)
 	var found: Array = []
 	var tab := func(name: String) -> void: r.bottom_bar().button(name).pressed.emit()
-	var letter: Dictionary = session.kernel.state.missives[0]
+	var letter: Missive = session.kernel.state.missives[0]
 	var card := r.reign_screen().detail_panel()
 	var cell := int(MapManors.manors_of_province(session.kernel.data, MapManors.home_province(session.kernel.data, session.kernel.state), session.kernel.state)[0])
 	var opens := {"COURT": func() -> void: pass,
@@ -281,7 +281,7 @@ func test_an_open_screen_follows_a_change_of_language() -> void:
 		"REGIMENT": func() -> void: card.show_target(MapTarget.regiment(_land_regiment())),
 		"MANORS": tab.bind("MANORS"), "FAMILIES": tab.bind("FAMILIES"),
 		"LAWS": tab.bind("LAWS"), "RELIGION": tab.bind("RELIGION"), "MISSIVE": tab.bind("MISSIVE"),
-		"LETTER": func() -> void: r.missive_screen().select(int(letter["id"])),
+		"LETTER": func() -> void: r.missive_screen().select(letter.id),
 		"SPY REPORT": func() -> void: (r.find_child("MissiveReportPopup", true, false) as MissiveReportPopup).open(letter),
 		"WAR ROOM": r.tools.toggle_war_room, "FOLIO": func() -> void: r.war_room_screen().view().piece_selected.emit(_land_regiment()),
 		"FOLIO HELD UP": func() -> void: (r.war_room_screen().get_node("%Folio") as WarFolioPanel).set_full(true),
@@ -413,7 +413,7 @@ func test_the_windows_write_no_english_of_their_own() -> void:
 		r.tools.toggle_war_room()
 		await wait_process_frames(2)
 		_offences(r)
-		r.tools.open_missive_over_war_room(int(session.kernel.state.missives[0]["id"]))
+		r.tools.open_missive_over_war_room(int(session.kernel.state.missives[0].id))
 		await wait_process_frames(3)
 		found.append_array(_offences(r).map(func(o: String) -> String: return "MISSIVE OVER WAR ROOM / " + o))
 	_print(found)
@@ -441,7 +441,7 @@ func test_a_battle_writes_no_english_of_its_own() -> void:
 	session.clock.set_speed(1)
 	r._process(8.0)  # the day runs into the contact: the encounter's choice comes up
 	await wait_process_frames(3)
-	var pending: Dictionary = session.kernel.state.day_resolution.get("pending_decision", {})
+	var pending := session.kernel.state.day_resolution.pending_decision
 	assert_false(pending.is_empty(), "the fixture meets the enemy")
 	found.append_array(_offences(r).map(func(o: String) -> String: return "ENCOUNTER / " + o))
 	if not pending.is_empty():

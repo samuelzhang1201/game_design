@@ -1,5 +1,5 @@
 arm,km_per_day,notes
-infantry,20,"each arm's own march in km a day on a road-less day of good order — a regiment marches at its SLOWEST arm (ArmyRoute.base_pace_km), then scaled by readiness (supplies, morale, training; balance.csv army_speed_*). After medieval foot armies' 15-25 km"
+infantry,20,"each arm's own march in km a day on a road-less day of good order — a regiment marches at its SLOWEST arm (ArmyRoute.base_pace_km), then scaled by readiness (supplies, morale, training; balance.csv army_speed_*). Every arm has a row here, and the arms' order in the lists and in a regiment's split is this file's (ArmRule). After medieval foot armies' 15-25 km"
 archers,22,"lighter kit than the spear line"
 cavalry,40,"a mounted host alone; with foot it waits for them"
 artillery,12,"the siege train: oxen and guns, the slowest thing on the road"

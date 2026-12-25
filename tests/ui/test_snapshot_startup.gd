@@ -53,9 +53,9 @@ func test_frozen_save_flags_reject_writers_and_missing_values() -> void:
 		ProjectSettings.globalize_path("user://screen_snapshot.png")])).get("error", ""), "", "output aliases must not overwrite each other")
 
 ## A field battle of the one unit `code`, which holds the middle of its front and faces 90 degrees.
-func _battle_of(code: String) -> Dictionary:
-	return {"town": "", "place_x_m": 200, "place_y_m": 300, "att": [], "def": [code], "deployment_axis_deg": 90,
-		"cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1}
+func _battle_of(code: String) -> Battle:
+	return Battle.from_dict({"town": "", "place_x_m": 200, "place_y_m": 300, "att": [], "def": [code], "deployment_axis_deg": 90,
+		"cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1})
 
 
 func test_frozen_capture_checks_actual_nodes_and_unchanged_state() -> void:
@@ -68,9 +68,9 @@ func test_frozen_capture_checks_actual_nodes_and_unchanged_state() -> void:
 	var state := preload("res://tests/suite_data.gd").campaign(repo, 7)
 	var code := String(state.regiments.keys()[0])
 	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, code, 1)
-	state.regiments[code]["x_m"] = 200
-	state.regiments[code]["y_m"] = 300
-	state.battles = [_battle_of(code)]
+	Regiment.edit_of(state, code).x_m = 200
+	Regiment.edit_of(state, code).y_m = 300
+	state.battles.assign([_battle_of(code)])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [-100, 50], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	var piece := Map3DBattleGroups.build(repo, Units.row(repo, code, state), Map3DBattleGroups.sample(ctx, ctx.game, code))
@@ -86,9 +86,9 @@ func test_frozen_capture_checks_actual_nodes_and_unchanged_state() -> void:
 	measured[code][0]["yaw_rad"] += 0.1
 	assert_ne(shot.battle_capture_check(ctx, measured, "same", "same", {code: piece}).get("error", ""), "")
 	measured = {code: Map3DBattleGroups.evidence(piece)}
-	state.regiments[code]["x_m"] = 230
+	Regiment.edit_of(state, code).x_m = 230
 	assert_ne(shot.battle_capture_check(ctx, measured, "same", "same", {code: piece}).get("error", ""), "", "the figures stand where the unit no longer is")
-	state.battles = []
+	state.battles.assign([])
 	assert_ne(shot.battle_capture_check(ctx, {}, "same", "same", {code: piece}).get("error", ""), "")
 
 func test_a_save_with_no_battle_figure_is_rejected_before_world_startup() -> void:
@@ -104,7 +104,7 @@ func test_a_save_with_no_battle_figure_is_rejected_before_world_startup() -> voi
 	var ctx := Map3DContext.new(repo, {})
 	ctx.game.state_fn = func() -> GameState: return state
 	assert_ne(shot.battle_capture_source(ctx).get("error", ""), "")
-	state.battles = [_battle_of(code)]
+	state.battles.assign([_battle_of(code)])
 	assert_eq(shot.battle_capture_source(ctx).get("error", ""), "")
 	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, code, 0)
 	assert_ne(shot.battle_capture_source(ctx).get("error", ""), "", "a battle whose only unit has no fit man draws no figure")

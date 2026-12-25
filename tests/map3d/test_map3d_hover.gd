@@ -35,7 +35,7 @@ func _view() -> Map3DView:
 
 
 func _capital() -> String:
-	return String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
+	return session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")].capital_burg
 
 
 func _province_of(realm_slot: String) -> String:
@@ -86,7 +86,7 @@ func test_a_settlement_shows_its_name_beside_the_cursor() -> void:
 	var v := _view()
 	var code := _capital()
 	v._picker.hover_pick(MapTarget.burg(code), Vector2(200, 150))
-	assert_eq(v._picker.hover_tooltip(), String(session.kernel.data.burgs[code]["label"]))
+	assert_eq(v._picker.hover_tooltip(), session.kernel.data.burgs[code].label)
 	assert_true(v._picker.tooltip_rect().position.x > 200.0, "beside the cursor, not under it")
 	v._picker.hover_pick(MapTarget.province(_province_of("player_realm")), Vector2(200, 150))
 	assert_eq(v._picker.hover_tooltip(), "", "open land names nothing, as on the 2D map")
@@ -134,9 +134,9 @@ func test_the_hovered_kingdom_is_outlined_from_its_live_outline() -> void:
 func test_a_real_pointer_move_hovers_on_the_next_frame() -> void:
 	var v := _view()
 	var code := _capital()
-	var burg: Dictionary = session.kernel.data.burgs[code]
+	var burg := session.kernel.data.burgs[code]
 	v.set_military(false)  # the fleet lies at the capital; this is the town's hover
-	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])))
+	v.look_at_pack(burg.at)
 	watch_signals(v)
 	var mm := InputEventMouseMotion.new()
 	mm.position = v.size * 0.5
@@ -144,7 +144,7 @@ func test_a_real_pointer_move_hovers_on_the_next_frame() -> void:
 	assert_signal_not_emitted(v, "country_hovered", "resolved once a frame, not per event")
 	await wait_process_frames(2)
 	assert_eq(v._picker.hovered_kingdom(), session.kernel.data.resolve_realm("player_realm"))
-	assert_eq(v._picker.hover_tooltip(), String(burg["label"]))
+	assert_eq(v._picker.hover_tooltip(), burg.label)
 
 
 func test_leaving_or_hiding_the_view_clears_the_hover() -> void:

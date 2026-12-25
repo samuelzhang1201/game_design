@@ -20,10 +20,10 @@ func test_invalid_composition_inputs_are_refused() -> void:
 
 func test_capacity_counts_crews_without_changing_equipment() -> void:
 	var repo := SuiteData.repo()
-	var units := repo.world_table("military", "unit_types")
-	units["fleet"]["crew"] = "100"
-	units["artillery"]["crew"] = "8"
-	units["infantry"]["crew"] = "1"
+	var units := repo.arms
+	units["fleet"].crew = 100
+	units["artillery"].crew = 8
+	units["infantry"].crew = 1
 	var equipment := {"fleet": 1, "artillery": 2, "infantry": 30, "regiment_code": "test", "wounded": 3}
 	var before := equipment.duplicate(true)
 	assert_eq(Roster.personnel_capacity(repo, {"fleet": 1}), 100)

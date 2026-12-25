@@ -82,8 +82,8 @@ func _init() -> void:
 		var prov := repo.province_by_id(MapIndex.id_at(province_img, Vector2i(centre.floor())))
 		var burg := String(burg_in.get(id, ""))
 		specs.append({"cell_id": id, "bank": int(culture_bank.get(culture, 0)),
-			"burg_label": String(repo.burgs.get(burg, {}).get("label", "")) if burg != "" else "",
-			"province_code": String(prov.get("province_code", "")), "burg_code": burg,
+			"burg_label": repo.burgs[burg].label if burg != "" else "",
+			"province_code": prov.code if prov != null else "", "burg_code": burg,
 			"culture_code": String(culture_code.get(culture, ""))})
 		polys.append(MapEconomy.cell_polygon(repo, cell))
 		ids.append(id)

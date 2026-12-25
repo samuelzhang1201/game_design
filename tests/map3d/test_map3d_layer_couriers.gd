@@ -18,7 +18,7 @@ func test_a_day_within_one_stretch_passes_no_waypoint() -> void:
 
 
 func test_he_walks_along_the_corners_not_across_them() -> void:
-	var queue: Array = [Vector2(10, 0), Vector2(10, 10)]
+	var queue: Array[Vector2] = [Vector2(10, 0), Vector2(10, 10)]
 	var at := Map3DCourierRide.walk_along(Vector2.ZERO, queue, 5.0)
 	assert_eq(at, Vector2(5, 0), "half the first stretch")
 	assert_eq(queue.size(), 2)
@@ -51,8 +51,8 @@ func test_a_courier_fades_out_the_moment_he_delivers() -> void:
 	add_child_autofree(node)
 	var pieces := {7: Map3DCourierRide.Fading.new(node)}
 	var ghosts: Dictionary = {}
-	assert_false(Map3DCourierRide.ghost(ghosts, 7, {"ends": false}, pieces[7], 0.0), "lost: no ghost")
-	assert_true(Map3DCourierRide.ghost(ghosts, 7, {"ends": true}, pieces[7], 0.0), "delivered: he fades there")
+	assert_false(Map3DCourierRide.ghost(ghosts, 7, false, pieces[7], 0.0), "lost: no ghost")
+	assert_true(Map3DCourierRide.ghost(ghosts, 7, true, pieces[7], 0.0), "delivered: he fades there")
 	Map3DCourierRide.fade_ghosts(ghosts, pieces, 0.3, 0.6)
 	assert_almost_eq(pieces[7].alpha, 0.5, 0.0001, "half way through the fade")
 	Map3DCourierRide.fade_ghosts(ghosts, pieces, 0.3, 0.6)
@@ -62,7 +62,7 @@ func test_a_courier_fades_out_the_moment_he_delivers() -> void:
 	var hidden := Node3D.new()
 	add_child_autofree(hidden)
 	hidden.visible = false
-	assert_false(Map3DCourierRide.ghost({}, 8, {"ends": true}, Map3DCourierRide.Fading.new(hidden), 0.0), "not drawn: nothing to fade")
+	assert_false(Map3DCourierRide.ghost({}, 8, true, Map3DCourierRide.Fading.new(hidden), 0.0), "not drawn: nothing to fade")
 	assert_eq(Map3DCourierRide.alpha(-1.0, 0.6), 1.0, "not delivered: whole")
 	assert_almost_eq(Map3DCourierRide.alpha(0.3, 0.6), 0.5, 0.0001, "half way through the fade")
 	assert_eq(Map3DCourierRide.alpha(0.6, 0.6), 0.0, "gone")

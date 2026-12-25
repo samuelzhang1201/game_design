@@ -28,16 +28,16 @@ func _locals(anim: AnimationPlayer) -> Array:
 
 ## An L road: 100 m east, then 100 m south. Hand-computed: the heading spans `reach` either side.
 func test_walk_heading_wheels_round_a_corner() -> void:
-	var day := {"from": Vector2.ZERO, "via": PackedVector2Array([Vector2(100, 0)]), "to": Vector2(100, 100), "s0": 0.0}
+	var day := Map3DDayMarch.new(Vector2.ZERO, Vector2(100, 100), 0.0, PackedVector2Array([Vector2(100, 0)]))
 	# share 0.25 = 50 m along: 40..60 m, all on the first leg -> east
-	assert_almost_eq(Map3DUnitTurn.walk_heading(day, 0.25, 10.0), Vector2(1, 0), Vector2.ONE * 1e-5)
+	assert_almost_eq(day.heading(0.25, 10.0), Vector2(1, 0), Vector2.ONE * 1e-5)
 	# share 0.5 = at the corner: (90,0) -> (100,10), half way round -> (1,1)/sqrt2
-	assert_almost_eq(Map3DUnitTurn.walk_heading(day, 0.5, 10.0), Vector2(1, 1).normalized(), Vector2.ONE * 1e-5)
+	assert_almost_eq(day.heading(0.5, 10.0), Vector2(1, 1).normalized(), Vector2.ONE * 1e-5)
 	# share 0.475 = 95 m: (85,0) -> (100,5): (15,5)/|..| — still turning, not yet half
-	assert_almost_eq(Map3DUnitTurn.walk_heading(day, 0.475, 10.0), Vector2(15, 5).normalized(), Vector2.ONE * 1e-5)
+	assert_almost_eq(day.heading(0.475, 10.0), Vector2(15, 5).normalized(), Vector2.ONE * 1e-5)
 	# past it: south
-	assert_almost_eq(Map3DUnitTurn.walk_heading(day, 0.75, 10.0), Vector2(0, 1), Vector2.ONE * 1e-5)
-	assert_eq(Map3DUnitTurn.walk_heading({"from": Vector2.ONE, "to": Vector2.ONE, "s0": 0.0}, 0.5, 10.0), Vector2.ZERO)
+	assert_almost_eq(day.heading(0.75, 10.0), Vector2(0, 1), Vector2.ONE * 1e-5)
+	assert_eq(Map3DDayMarch.new(Vector2.ONE, Vector2.ONE).heading(0.5, 10.0), Vector2.ZERO)
 
 
 func test_every_arm_steps_a_standing_turn() -> void:
@@ -129,7 +129,7 @@ func test_the_gun_crews_own_pivot_is_scaled_to_the_turn() -> void:
 	var first: Dictionary = Map3DOwnPivot.solve(anim, skeleton, "PIVOT_RIGHT", 90000000, 0.0).pose
 	var rolled := func(pose: Dictionary, bone: String) -> float:
 		return (first[bone] as Transform3D).basis.get_rotation_quaternion().angle_to((pose[bone] as Transform3D).basis.get_rotation_quaternion())
-	var quarter: Dictionary = Map3DOwnPivot.solve(anim, skeleton, "PIVOT_RIGHT", 90000000, 0.5)
+	var quarter: Map3DPivotPose = Map3DOwnPivot.solve(anim, skeleton, "PIVOT_RIGHT", 90000000, 0.5)
 	assert_true(quarter.ok)
 	assert_almost_eq(rolled.call(quarter.pose, "wheel_F.l"), out * (PI / 4) / up, 0.01, "half of a quarter turn: 2.22 rad")
 	assert_almost_eq(rolled.call(quarter.pose, "wheel_F.r"), out * (PI / 4) / up, 0.01, "the right wheel as far")

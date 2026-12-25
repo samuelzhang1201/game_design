@@ -13,7 +13,7 @@ func _scene_with(beats: Array[ConversationBeats.Beat], report: TickReport) -> Co
 func test_one_portrait_per_beat_and_continue_advances() -> void:
 	session.run(&"start_campaign", [42])
 	var beats: Array[ConversationBeats.Beat] = [
-		ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt of Harrow", "The levies grow soft."),
+		ConversationBeats.OfMinister.of("char_marshal", "The levies grow soft."),
 		ConversationBeats.OfSummary.new(),
 	]
 	var c := _scene_with(beats, TickReport.new())
@@ -43,7 +43,7 @@ func test_quick_reply_executes_suggestion_and_speaks_prose() -> void:
 		session.run(&"apply_event_choice", [session.kernel.state.pending_event.choices[0].choice_id])
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling."}
-	var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt of Harrow", "Fresh levies, my lord?", [sug])]
+	var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfMinister.of("char_marshal", "Fresh levies, my lord?", [sug])]
 	var c := _scene_with(beats, report)
 	await wait_process_frames(2)
 	assert_gt(c.reply_buttons().size(), 0)
@@ -79,7 +79,7 @@ func test_a_war_beat_follows_the_answer_in_the_same_council() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
 	session.fixture(func(st: GameState) -> void:
-		st.event_state["scheduled"] = [{"event_id": "war_01", "due_tick": st.tick}]
+		EventState.edit_of(st).scheduled = [EventState.Beat.new("war_01", st.tick)]
 		st.pending_event = null
 		session.kernel.engine.events._fire("ev_01", st))
 	var c := _scene_with([ConversationBeats.OfEvent.of(session.kernel.state.pending_event)], report)
@@ -105,7 +105,7 @@ func test_the_presenter_stays_until_waved_on() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
 	session.fixture(func(st: GameState) -> void:
-		st.event_state["scheduled"] = [{"event_id": "war_01", "due_tick": st.tick}]
+		EventState.edit_of(st).scheduled = [EventState.Beat.new("war_01", st.tick)]
 		st.pending_event = null
 		session.kernel.engine.events._fire("c0_06m", st))
 	var c := _scene_with([ConversationBeats.OfEvent.of(session.kernel.state.pending_event)], report)
@@ -134,7 +134,7 @@ func test_an_answer_that_decrees_a_law_says_that_it_rides() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
 	session.fixture(func(st: GameState) -> void:
-		st.event_state["scheduled"] = []
+		EventState.edit_of(st).scheduled.clear()
 		st.pending_event = null
 		session.kernel.engine.events._fire("c0_07", st))
 	var c := _scene_with([ConversationBeats.OfEvent.of(session.kernel.state.pending_event)], report)
@@ -150,7 +150,7 @@ func test_the_sheet_goes_to_what_the_answer_brought() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
 	session.fixture(func(st: GameState) -> void:
-		st.event_state["scheduled"] = []
+		EventState.edit_of(st).scheduled.clear()
 		st.pending_event = null
 		session.kernel.engine.events._fire("c0_07", st))
 	var c := _scene_with([ConversationBeats.OfEvent.of(session.kernel.state.pending_event)], report)
@@ -174,7 +174,7 @@ func test_an_answer_about_a_loan_says_what_became_of_it() -> void:
 		st.metrics["treasury"] = 9000.0
 		CrownLoans.borrow(repo, st, CrownLoans.GUILDS, 1000,
 			CrownLoans.default_security(repo, st, CrownLoans.GUILDS, 1000))
-		st.event_state["scheduled"] = []
+		EventState.edit_of(st).scheduled.clear()
 		st.pending_event = null
 		session.kernel.engine.events._fire("ev_18", st))
 	var owed := CrownLoans.owed_total(session.kernel.state)
@@ -196,7 +196,7 @@ func test_selection_gates_the_beats_reply_options() -> void:
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling.",
 		"source": "concern"}
-	var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt of Harrow", "Fresh levies, my lord?", [sug])]
+	var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfMinister.of("char_marshal", "Fresh levies, my lord?", [sug])]
 	var c := _scene_with(beats, report)
 	await wait_process_frames(2)
 	var box: Control = c.find_child("RepliesBox", true, false)
@@ -227,11 +227,11 @@ func test_transcript_narrows_to_the_selected_person() -> void:
 	var report: TickReport = session.run(&"next_tick")
 	if session.kernel.state.pending_event != null:
 		session.run(&"apply_event_choice", [session.kernel.state.pending_event.choices[0].choice_id])
-	var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfMinister.of("char_chancellor", "Aldwin Reeve", "The ledgers weigh heavy, my lord.")]
+	var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfMinister.of("char_chancellor", "The ledgers weigh heavy, my lord.")]
 	var c := _scene_with(beats, report)
 	await wait_process_frames(2)
 	c._say("You", "how stand the borders?")
-	c._say("Ser Brandt of Harrow", "The border holds.")
+	c._say("char_marshal", "The border holds.")
 	assert_string_contains(c.said_text(), "ledgers")
 	c.find_child("Occupant_char_marshal", true, false).pressed.emit()
 	await wait_process_frames(1)
@@ -251,7 +251,7 @@ func test_transcript_narrows_to_the_selected_person() -> void:
 ## human-readable, kingdom operations in gold and personal tools in teal.
 func test_skills_tab_lists_tools_with_kind_colors() -> void:
 	session.run(&"start_campaign", [42])
-	var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt of Harrow", "My lord.")]
+	var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfMinister.of("char_marshal", "My lord.")]
 	var c := _scene_with(beats, TickReport.new())
 	await wait_process_frames(2)
 	var tools: VBoxContainer = c.find_child("ToolsList", true, false)
@@ -301,11 +301,10 @@ func test_right_slot_is_empty_until_the_council_or_a_map_click_takes_it() -> voi
 		c.dialogue_panel().get_global_rect().position.x + 1.0, "and never runs under it")
 	# the fact card belongs to the LEFT column, so a
 	# map click never displaces the council on the right.
-	var capital: Dictionary = session.kernel.data.burgs[String(
-		session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])]
+	var capital := session.kernel.data.capital_of(session.kernel.data.resolve_realm("player_realm"))
 	# What the map sends for a click on the town (a headless run does not load
 	# the 3D world, so the view's signal stands in for the click).
-	c.map3d_view().object_selected.emit(MapTarget.burg(String(capital["burg_code"])))
+	c.map3d_view().object_selected.emit(MapTarget.burg(capital.code))
 	await wait_process_frames(2)
 	assert_true(c.detail_panel().visible, "a map click opens the card")
 	assert_true(c.dialogue_panel().visible, "and the council stays where it is")
@@ -337,7 +336,7 @@ func test_long_event_content_scrolls_inside_fixed_box() -> void:
 	var c := _scene_with(beats, report)
 	# A second stage showing only a one-line minister beat: the box height
 	# must be content-independent, so both must measure identical.
-	var small := _scene_with([ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt of Harrow", "Aye.")],
+	var small := _scene_with([ConversationBeats.OfMinister.of("char_marshal", "Aye.")],
 		TickReport.new())
 	await wait_process_frames(3)
 	assert_almost_eq(c.dialogue_panel().size.y, small.dialogue_panel().size.y, 1.0,
@@ -345,16 +344,42 @@ func test_long_event_content_scrolls_inside_fixed_box() -> void:
 	var scroll := c.dialogue_scroll()
 	assert_not_null(scroll,
 		"dialogue lives in a ScrollContainer: overflow scrolls, never grows")
-	assert_almost_eq(c.audience_window().size.y, c.event_sheet_height, 1.0,
-		"the event's sheet is its own height, whatever the prose")
+	var box := c.audience_window()
+	assert_between(box.size.y, c.sheet_height - 1.0, c.event_sheet_height + 1.0,
+		"the event's box grows with its prose, to its limit")
+	c._say("", "[p]A long account of the harvest and the roads.[/p]".repeat(40))
+	await wait_process_frames(4)
+	assert_almost_eq(box.size.y, c.event_sheet_height, 1.0, "and scrolls from there on")
+	c.speech_scroll().scroll_vertical = 0
+	await wait_process_frames(2)
+	assert_true((c.find_child("SpeechFade", true, false) as ScrollFade).visible, "whose foot shows that more lies below")
 	assert_not_null(c.speech_scroll(), "and its prose scrolls on it")
 	# (the figure's art is test_one_portrait_per_beat_and_continue_advances')
+
+## The map shows on every side of the talk box, and the facts column laid over
+## the map never covers its words.
+func test_the_talk_box_leaves_the_map_round_it() -> void:
+	session.run(&"start_campaign", [42])
+	var c := _scene_with([ConversationBeats.OfMinister.of("char_marshal", "Aye.")], TickReport.new())
+	await wait_process_frames(3)
+	var map := c.map_panel().get_global_rect()
+	var box := c.audience_window().get_global_rect()
+	assert_almost_eq(box.size.x, c.sheet_width, 1.0)
+	assert_almost_eq(box.position.x - map.position.x, map.end.x - box.end.x, 1.0, "centred on the map")
+	assert_lt(box.end.y, map.end.y, "clear of the map's foot")
+	c.toggle_realm_card()
+	await wait_process_frames(3)
+	var column: Control = c.get_node("%MinisterPanel")
+	box = c.audience_window().get_global_rect()
+	assert_gte(box.position.x, ScreenLayout.resting_left(column) + column.size.x, "beside the open column")
+	assert_lte(box.end.x, map.end.x, "and still on the map")
+	assert_true((c.get_node("%FigureArt") as Control).is_visible_in_tree(), "the speaker stands on, clear of the column")
 
 ## The name plate wears the speaker's house arms; a
 ## person whose family holds no seat shows none.
 func test_the_name_plate_wears_the_speakers_house_arms() -> void:
 	session.run(&"start_campaign", [42])
-	var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt of Harrow", "The levies grow soft.")]
+	var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfMinister.of("char_marshal", "The levies grow soft.")]
 	var c := _scene_with(beats, TickReport.new())
 	await wait_process_frames(2)
 	var arms: HeraldicShield = c.find_child("PlateArms", true, false)
@@ -382,7 +407,7 @@ func test_top_bar_and_dossier_reflect_speaker_and_order() -> void:
 		session.run(&"apply_event_choice", [session.kernel.state.pending_event.choices[0].choice_id])
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling."}
-	var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt of Harrow", "Fresh levies, my lord?", [sug])]
+	var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfMinister.of("char_marshal", "Fresh levies, my lord?", [sug])]
 	var c := _scene_with(beats, report)
 	await wait_process_frames(2)
 	assert_lt(c.top_bar().global_position.y, 5.0, "TopBar hugs the top edge")
@@ -390,7 +415,7 @@ func test_top_bar_and_dossier_reflect_speaker_and_order() -> void:
 	assert_eq(name_label.text, session.kernel.state.characters["char_marshal"].display_name,
 		"the dossier names the speaking minister")
 	var title_label: Label = c.find_child("MinisterTitle", true, false)
-	assert_eq(title_label.text, String(session.kernel.data.seats["marshal"]["label"]),
+	assert_eq(title_label.text, session.kernel.data.seats["marshal"].label,
 		"the dossier shows the seat title, in its own case under the name (2026-09-28)")
 	assert_gt(c.find_child("TraitChips", true, false).get_child_count(), 0,
 		"the dossier shows the minister's trait chips")
@@ -418,7 +443,7 @@ func test_summary_shows_this_session_resolution_after_quick_reply() -> void:
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling."}
 	var beats: Array[ConversationBeats.Beat] = [
-		ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt of Harrow", "Fresh levies, my lord?", [sug]),
+		ConversationBeats.OfMinister.of("char_marshal", "Fresh levies, my lord?", [sug]),
 		ConversationBeats.OfSummary.new(),
 	]
 	var c := _scene_with(beats, report)
@@ -436,11 +461,10 @@ func test_summary_shows_this_session_resolution_after_quick_reply() -> void:
 ## ...") must reach the spoken dialogue.
 func test_quick_reply_narrates_kept_promise_effect() -> void:
 	session.run(&"start_campaign", [42])
-	session.fixture(func(st: GameState) -> void: st.promises.append({"character_id": "char_marshal", "promise_code": "LEVY_RAISE",
-		"made_tick": 0, "tick_due": 999, "status": "open"}))
+	session.fixture(func(st: GameState) -> void: st.promises.append(RoyalPromise.new("char_marshal", "LEVY_RAISE", 0, 999)))
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling."}
-	var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt of Harrow", "Fresh levies, my lord?", [sug])]
+	var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfMinister.of("char_marshal", "Fresh levies, my lord?", [sug])]
 	var c := _scene_with(beats, TickReport.new())
 	await wait_process_frames(2)
 	c.reply_buttons()[0].pressed.emit()
@@ -469,17 +493,16 @@ func test_map_ask_fills_the_talk_box() -> void:
 	var report: TickReport = session.run(&"next_tick")
 	var c := _scene_with([ConversationBeats.OfSummary.new()], report)
 	await wait_process_frames(2)
-	var capital: Dictionary = session.kernel.data.burgs[String(
-		session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])]
+	var capital := session.kernel.data.capital_of(session.kernel.data.resolve_realm("player_realm"))
 	# What the map sends for a click on the town (a headless run does not load
 	# the 3D world, so the view's signal stands in for the click).
-	c.map3d_view().object_selected.emit(MapTarget.burg(String(capital["burg_code"])))
+	c.map3d_view().object_selected.emit(MapTarget.burg(capital.code))
 	await wait_process_frames(1)
 	assert_true(c.detail_panel().ask_button().visible, "the stage owns a talk box, so Ask shows")
 	c.detail_panel().ask_button().pressed.emit()
 	await wait_process_frames(1)
 	assert_true(c.council_open(), "Ask brings the council up to send from")
-	assert_eq(c.free_text_field().text, "What do we know of %s?" % String(capital["label"]))
+	assert_eq(c.free_text_field().text, "What do we know of %s?" % capital.label)
 	assert_false(c.dialogue_text().contains("What do we know"), "nothing was sent")
 ## The left column is hidden until something is chosen,
 ## the Crown opens the realm's card, and a person's card is there only once
@@ -489,7 +512,7 @@ func test_left_column_is_the_dashboard_unless_a_person_is_asked_for() -> void:
 	var report: TickReport = session.run(&"next_tick")
 	var c := _scene_with([
 		ConversationBeats.OfSummary.new(),
-		ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt", "hm"),
+		ConversationBeats.OfMinister.of("char_marshal", "hm"),
 	], report)
 	await wait_process_frames(2)
 	assert_false(c.dashboard().visible, "nothing chosen: the column is hidden")
@@ -520,7 +543,7 @@ func test_left_column_is_the_dashboard_unless_a_person_is_asked_for() -> void:
 func test_the_person_card_holds_the_pages_and_the_speech_stays() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
-	var c := _scene_with([ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt", "hm")], report)
+	var c := _scene_with([ConversationBeats.OfMinister.of("char_marshal", "hm")], report)
 	c.enter_council()
 	c.show_person_card(true)
 	await wait_process_frames(2)
@@ -540,23 +563,22 @@ func test_the_person_card_holds_the_pages_and_the_speech_stays() -> void:
 	await wait_process_frames(2)
 	assert_false(pages.visible, "the same tab closes it")
 	# a click on the map takes the column back
-	c.detail_panel().show_card({"title": "x", "fields": []})
+	c.detail_panel().show_card(FactCard.new("house", "", "x", "", ""))
 	await wait_process_frames(2)
 	assert_false(c.person_card_open(), "a clicked object's card wins the column")
 
-## The sheet lies along the foot of the map, inside it, and the speaker stands
-## over its left end, cut at the waist by its top edge.
-func test_the_sheet_lies_along_the_foot_of_the_map() -> void:
+## The talk box stands near the foot of the map, inside it, and the speaker
+## behind its left end, cut at the waist by its top edge.
+func test_the_talk_box_stands_near_the_foot_of_the_map() -> void:
 	session.run(&"start_campaign", [42])
-	var c := _scene_with([ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt", "The levies grow soft.")],
+	var c := _scene_with([ConversationBeats.OfMinister.of("char_marshal", "The levies grow soft.")],
 		TickReport.new())
 	await wait_process_frames(3)
 	var sheet := c.audience_window().get_global_rect()
 	var map := c.map_panel().get_global_rect()
 	assert_true(c.audience_window().is_visible_in_tree(), "a person on stage lays the sheet")
 	assert_true(map.grow(1.0).encloses(sheet), "on the map, inside it")
-	assert_almost_eq(sheet.end.y, map.end.y, 16.0, "along its foot")
-	assert_gt(sheet.size.x, map.size.x * 0.9, "the map's width")
+	assert_almost_eq(sheet.end.y, map.end.y, 32.0, "near its foot")
 	var fig: Rect2 = (c.get_node("%Figure") as Control).get_global_rect()
 	assert_lt(fig.position.y, sheet.position.y, "the speaker stands above the sheet")
 	assert_gt(fig.end.y, sheet.position.y, "and behind it: the sheet's edge cuts the figure")
@@ -573,7 +595,7 @@ func test_the_sheet_lies_along_the_foot_of_the_map() -> void:
 ## with the council column narrowing it: the opinion goes under the name.
 func test_a_long_name_keeps_the_sheet_on_the_map() -> void:
 	session.run(&"start_campaign", [42])
-	var c := _scene_with([ConversationBeats.OfMinister.of("char_steward", "Mirella", "Coin.")], TickReport.new())
+	var c := _scene_with([ConversationBeats.OfMinister.of("char_steward", "Coin.")], TickReport.new())
 	c.enter_council()
 	await wait_process_frames(3)
 	assert_true(c.map_panel().get_global_rect().grow(1.0).encloses(c.audience_window().get_global_rect()),
@@ -585,8 +607,8 @@ func test_a_long_name_keeps_the_sheet_on_the_map() -> void:
 func test_the_speech_is_this_beat_and_the_record_is_all() -> void:
 	session.run(&"start_campaign", [42])
 	var c := _scene_with([
-		ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt", "The levies grow soft."),
-		ConversationBeats.OfMinister.of("char_chancellor", "Aldwin Reeve", "The ledgers weigh heavy."),
+		ConversationBeats.OfMinister.of("char_marshal", "The levies grow soft."),
+		ConversationBeats.OfMinister.of("char_chancellor", "The ledgers weigh heavy."),
 	], TickReport.new())
 	await wait_process_frames(2)
 	c.continue_button().pressed.emit()
@@ -599,8 +621,8 @@ func test_the_speech_is_this_beat_and_the_record_is_all() -> void:
 func test_opinion_tooltip_gives_the_reasons() -> void:
 	session.run(&"start_campaign", [42])
 	var m: Character = session.kernel.state.characters["char_marshal"]
-	session.fixture(func(_s: GameState) -> void: m.opinion_log.append({"delta": -8, "reason": "revoked the noble tax exemption"}))
-	var c := _scene_with([ConversationBeats.OfMinister.of("char_marshal", m.display_name, "hm")], TickReport.new())
+	session.fixture(func(_s: GameState) -> void: m.opinion_log.append(Change.Entry.new(1, -8, "revoked the noble tax exemption", true)))
+	var c := _scene_with([ConversationBeats.OfMinister.of("char_marshal", "hm")], TickReport.new())
 	await wait_process_frames(2)
 	for name: String in ["OpinionLine", "OpinionValue"]:
 		var value: Label = c.find_child(name, true, false)
@@ -652,7 +674,7 @@ func test_an_option_tells_its_tradeoff() -> void:
 	session.run(&"start_campaign", [42])
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling."}
-	var c := _scene_with([ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt", "Fresh levies?", [sug])], TickReport.new())
+	var c := _scene_with([ConversationBeats.OfMinister.of("char_marshal", "Fresh levies?", [sug])], TickReport.new())
 	await wait_process_frames(2)
 	var btn: Button = c.reply_buttons()[0]
 	btn.visible = true
@@ -693,7 +715,7 @@ func test_a_cost_to_the_speakers_goodwill_is_written_in_rubric() -> void:
 		"pitch_key": "raise_levies", "tradeoff": "The treasury frets."}
 	var plain := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling."}
-	var c := _scene_with([ConversationBeats.OfMinister.of("char_steward", "The Steward", "Coin?", [dear, plain])], TickReport.new())
+	var c := _scene_with([ConversationBeats.OfMinister.of("char_steward", "Coin?", [dear, plain])], TickReport.new())
 	await wait_process_frames(2)
 	var costs: Array = []
 	for b: Button in c.reply_buttons():
@@ -707,8 +729,8 @@ func test_the_speaker_opens_speaking_and_the_face_answers_the_cost() -> void:
 	var sug := {"seat": "steward", "request": ActionRequest.make("BUILD_ECONOMIC", {"project": "granary"}),
 		"pitch_key": "raise_levies", "tradeoff": "The treasury frets."}
 	var c := _scene_with([
-		ConversationBeats.OfMinister.of("char_steward", "The Steward", "Coin?", [sug]),
-		ConversationBeats.OfMinister.of("char_chancellor", "The Chancellor", "A word.")], TickReport.new())
+		ConversationBeats.OfMinister.of("char_steward", "Coin?", [sug]),
+		ConversationBeats.OfMinister.of("char_chancellor", "A word.")], TickReport.new())
 	await wait_process_frames(2)
 	assert_eq(c.figure_pose(), "speaking")
 	assert_eq(c.figure_drawn_pose(), String(TalkPose.picture(session.kernel.data,
@@ -738,7 +760,7 @@ func test_the_face_changes_before_the_outcome_line() -> void:
 		UiPalette.art_cache[path] = ImageTexture.create_from_image(img)
 	var sug := {"seat": "steward", "request": ActionRequest.make("BUILD_ECONOMIC", {"project": "granary"}),
 		"pitch_key": "raise_levies", "tradeoff": "The treasury frets."}
-	var c := _scene_with([ConversationBeats.OfMinister.of("char_steward", "The Steward", "Coin?", [sug])], TickReport.new())
+	var c := _scene_with([ConversationBeats.OfMinister.of("char_steward", "Coin?", [sug])], TickReport.new())
 	await wait_process_frames(2)
 	assert_eq(c.figure_drawn_pose(), "speaking", "her speaking picture")
 	var said0 := c.said_text()
@@ -768,7 +790,7 @@ func test_a_law_option_quotes_the_whole_decree() -> void:
 	assert_gt(int(pv["fee"]), 0, "couriers ride with a decree")
 	var sug := {"seat": "chancellor", "request": req,
 		"pitch_key": "harsh_justice", "tradeoff": "Order through fear."}
-	var c := _scene_with([ConversationBeats.OfMinister.of("char_chancellor", "The Chancellor", "The courts?", [sug])], TickReport.new())
+	var c := _scene_with([ConversationBeats.OfMinister.of("char_chancellor", "The courts?", [sug])], TickReport.new())
 	await wait_process_frames(2)
 	assert_string_contains(c.option_cost(c.reply_buttons()[0]),
 		"Costs %d gold" % (int(pv["gold"]) + int(pv["fee"])))
@@ -800,14 +822,14 @@ func test_the_stage_follows_a_change_of_language() -> void:
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"), "pitch_key": "raise_levies",
 		"tradeoff": Msg.make("order.tradeoff.raise_levies"), "source": "concern"}
 	var c := _scene_with([
-		ConversationBeats.OfMinister.of("char_steward", "The Steward", greeting),
-		ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt of Harrow", [pitch], [sug]),
+		ConversationBeats.OfMinister.of("char_steward", greeting),
+		ConversationBeats.OfMinister.of("char_marshal", [pitch], [sug]),
 	], TickReport.new())
 	await wait_process_frames(1)
 	c.continue_button().pressed.emit()
 	await wait_process_frames(2)
 	c._say("You", "How stand the borders?")
-	c._say("Ser Brandt of Harrow", "The border holds, as the model wrote it.")
+	c._say("char_marshal", "The border holds, as the model wrote it.")
 	var heard := Words.text(data, session.kernel.state, greeting)
 	var english := Words.text(data, session.kernel.state, pitch)
 	assert_string_contains(c.dialogue_text(), heard)
@@ -874,8 +896,7 @@ func test_the_story_on_the_sheet_follows_a_change_of_language() -> void:
 func test_an_event_says_its_note_before_its_scene() -> void:
 	session.run(&"start_campaign", [42])
 	session.fixture(func(st: GameState) -> void:
-		st.event_state["scheduled"] = [{"event_id": "c0_16", "due_tick": st.tick,
-			"note": Msg.make("outcome.bond.kept")}]
+		EventState.edit_of(st).scheduled = [EventState.Beat.new("c0_16", st.tick, Msg.make("outcome.bond.kept"))]
 		st.pending_event = null
 		EventSystem.new(session.kernel.data).roll(st))
 	var c := _scene_with([ConversationBeats.OfEvent.of(session.kernel.state.pending_event)], TickReport.new())

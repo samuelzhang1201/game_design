@@ -16,8 +16,7 @@ const SEA := "searoutes"
 ## the town's point. Raw shares (siege_entries.csv by group) normalised to 1000.
 static func entries_of(repo: DataRepository, town: String) -> Dictionary[String, Siege.Entry]:
 	var home := ArmyGround.town_point_m(repo, town)
-	var b: Dictionary = repo.burgs.get(town, {})
-	var town_px := Vector2(float(b.get("x", 0)), float(b.get("y", 0)))
+	var town_px := repo.burgs[town].at
 	var raw := {COUNTRYSIDE: int(repo.siege_entries.get(COUNTRYSIDE, 0))}
 	var points := {COUNTRYSIDE: [COUNTRYSIDE, home]}
 	var codes: Array = repo.routes.keys()
@@ -62,7 +61,7 @@ static func need(repo: DataRepository, state: GameState, town: String) -> int:
 	for c: String in SiegeSystem.defenders_of(repo, state, town):
 		total += ArmyStores.day_bite(ArmyStores.supply_use(repo, Units.row(repo, c, state), state), state.day)
 	@warning_ignore("integer_division")  # whole supply units
-	total += int((repo.burgs.get(town, {}) as Dictionary).get("population", 0)) * int(repo.bal("siege_civil_need_permille")) / 1000
+	total += (repo.burgs[town].population if repo.burgs.has(town) else 0) * int(repo.bal("siege_civil_need_permille")) / 1000
 	return total
 
 
@@ -173,25 +172,26 @@ static func _holds(repo: DataRepository, state: GameState, code: String, entry: 
 ## never while it fights a battle; else it
 ## stays where it stands and the entry waits for it.
 static func _camp(repo: DataRepository, state: GameState, code: String, entry: Siege.Entry, town: String) -> void:
-	if _holds(repo, state, code, entry, town) or not BattleSystem.battle_of(state, code).is_empty():
+	if _holds(repo, state, code, entry, town) or BattleSystem.battle_of(state, code) != null:
 		return
 	var e := Units.record(state, code)
-	if e.is_empty():
+	if e == null:
 		return
 	var point := Vector2i(int(entry.x_m), int(entry.y_m))
 	var arm := MapRegiments.regiment_arm(repo, Units.row(repo, code, state))
 	var taken := ArmyGround.held_taken(repo, state, code)
 	var reach := int(repo.bal("siege_entry_reach_m"))
-	var at := Vector2i(int(e["x_m"]), int(e["y_m"]))
+	var at := e.at()
 	var slot := ArmyGround.free_slot(repo, point, arm, taken, "", false, at, 0, reach)
 	if slot == ArmyGround.NONE:
 		slot = ArmyGround.free_slot(repo, point, arm, taken, "", true, at, 0, reach)
 	if slot == ArmyGround.NONE:
 		return
-	e["x_m"] = slot.x
-	e["y_m"] = slot.y
-	e["dest_x_m"] = slot.x
-	e["dest_y_m"] = slot.y
+	e = Regiment.edit_of(state, code)
+	e.x_m = slot.x
+	e.y_m = slot.y
+	e.dest_x_m = slot.x
+	e.dest_y_m = slot.y
 
 
 ## Record `id`'s blockade day (SiegeSystem._siege_day, after the assault):
@@ -212,7 +212,8 @@ static func day(repo: DataRepository, state: GameState, id: String) -> Dictionar
 			var loss := int(repo.bal("army_morale_starving_day"))
 			for c: String in SiegeSystem.defenders_of(repo, state, town):
 				if state.foes.has(c):
-					state.foes[c]["morale"] = maxi(0, int(state.foes[c].get("morale", 0)) - loss)
+					var e := Regiment.edit_of(state, c)
+					e.morale = maxi(0, e.morale - loss)
 	return {"open_share": share, "stores": rec.stores}
 
 
@@ -223,7 +224,7 @@ static func mean_morale(repo: DataRepository, state: GameState, town: String) ->
 	for c: String in SiegeSystem.defenders_of(repo, state, town):
 		var fit := ArmySystem.fit_count(repo, state, c)
 		men += fit
-		sum += fit * int(Units.record(state, c).get("morale", 0))
+		sum += fit * Units.record(state, c).morale
 	@warning_ignore("integer_division")  # whole morale
 	return sum / men if men > 0 else 0
 
@@ -247,15 +248,14 @@ static func yields(repo: DataRepository, state: GameState, id: String) -> bool:
 ## The hand-over with no terms: every defender's fit and wounded become
 ## captives of the first stationed besieger (PrisonerSystem.capture, reason
 ## "<town> yielded to hunger"), and the prisoners they held pass to it.
-## Returns the capture's result ({error} when it cannot be made; then nothing
-## moved).
-static func hand_over(repo: DataRepository, state: GameState, id: String) -> Dictionary:
+## Nothing moves when the capture cannot be made.
+static func hand_over(repo: DataRepository, state: GameState, id: String) -> Answer:
 	var town: String = state.sieges[id].town
 	var besiegers := SiegeSystem.stationed(repo, state, id)
 	besiegers.sort()
 	var defs := SiegeSystem.defenders_of(repo, state, town)
 	if besiegers.is_empty() or defs.is_empty():
-		return {"error": Msg.diag("siege_blockade.no_one_to_yield_to")}
+		return Answer.refused(Msg.diag("siege_blockade.no_one_to_yield_to"))
 	var captor := String(besiegers[0])
 	var changes: Array[MenMove.OfCohort] = []
 	for code: String in defs:
@@ -265,11 +265,10 @@ static func hand_over(repo: DataRepository, state: GameState, id: String) -> Dic
 				if cohort.count_of(from) > 0:
 					changes.append(MenMove.OfCohort.new(cohort_id, from, "captured_current", cohort.count_of(from)))
 	if changes.is_empty():
-		return {"error": Msg.diag("siege_blockade.no_one_left_to_yield")}
-	var label := String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
-	var out := PrisonerSystem.capture(repo, state, {"capture_id": "siege_yield:%s:%d" % [id, state.absolute_day()],
-		"participants": {captor: 1}, "changes": changes, "reason": Msg.make("army.personnel.siege_yield", {"town": town})})
-	if out.has("error"):
+		return Answer.refused(Msg.diag("siege_blockade.no_one_left_to_yield"))
+	var out := PrisonerSystem.capture(repo, state, PrisonerSystem.Capture.new("siege_yield:%s:%d" % [id, state.absolute_day()], 0,
+		{captor: 1}, changes, Msg.make("army.personnel.siege_yield", {"town": town})))
+	if not out.is_ok():
 		return out
 	var controllers: Array[String] = [captor]
 	for code: String in defs:

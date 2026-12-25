@@ -16,10 +16,10 @@ static func kingdom_tools(data: DataRepository, c: Character) -> Array:
 	var out: Array = []
 	if c == null or not data.seats.has(c.seat):
 		return out
-	for code in String(data.seats[c.seat]["advises_on"]).split("|", false):
+	for code in data.seats[c.seat].advises_on:
 		if ActionSystem.executes(data, code):
-			var row: Dictionary = data.actions[code]
-			out.append({"code": String(code), "label": DataRepository.authored(row, "label")})
+			var rule := data.actions[code]
+			out.append({"code": String(code), "label": rule.named()})
 	return out
 
 ## Same for every courtier; a code already listed among the character's
@@ -32,7 +32,7 @@ static func personal_tools(data: DataRepository, c: Character) -> Array:
 	for t in kingdom_tools(data, c):
 		taken[t["code"]] = true
 	for code in data.actions:
-		var row: Dictionary = data.actions[code]
-		if String(row.get("personal", "")) == "yes" and not taken.has(code) and ActionSystem.executes(data, code):
-			out.append({"code": String(code), "label": DataRepository.authored(row, "label")})
+		var rule := data.actions[code]
+		if rule.personal and not taken.has(code) and ActionSystem.executes(data, code):
+			out.append({"code": code, "label": rule.named()})
 	return out

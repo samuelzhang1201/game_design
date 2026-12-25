@@ -13,7 +13,7 @@
 // would draw, unoccluded (no depth test) — hundreds of far ones. Each tier
 // carries max_view_m (camera-to-settlement distance): the mark fades out from
 // fade_start x max_view_m (settlement_ring.tres, which
-// Map3DCameraView.projected_settlements reads too, so a mark that has begun
+// Map3DCameraView.shown_settlements reads too, so a mark that has begun
 // to fade is not picked) and the vertex stage collapses the quad to zero size
 // at/beyond it, so a culled mark costs no fill at all, not just zero alpha.
 //

@@ -81,8 +81,8 @@ func test_a_forced_sky_covers_every_province() -> void:
 	var w := _layer()
 	w.set_override("snow")
 	w.step()
-	var p: Dictionary = repo.provinces[repo.provinces.keys()[0]]
-	var xz := ctx.to_world(Vector2(float(p["center_x"]), float(p["center_y"])))
+	var p := repo.provinces[repo.provinces.keys()[0]]
+	var xz := ctx.to_world(p.at)
 	assert_gt(w.look_at(xz).b, 0.5, "snow under a forced snowfall")
 	w.set_override("snow,rain")
 	w.step()
@@ -92,7 +92,7 @@ func test_a_forced_sky_covers_every_province() -> void:
 	assert_eq(kinds.keys().size(), 2, "a list is shared out among the provinces")
 
 
-func test_a_blend_moves_the_turns_but_uploads_no_maps() -> void:
+func test_neither_a_blend_nor_a_turned_spell_makes_other_maps_to_be_bound() -> void:
 	var w := _layer()
 	var days := int(repo.bal("weather_spell_days"))
 	state.day = days  # the spell's last day: its blend under way
@@ -106,10 +106,12 @@ func test_a_blend_moves_the_turns_but_uploads_no_maps() -> void:
 		w.step()
 	assert_gt(w.turns(), turns, "the ground follows the blend")
 	assert_eq(w.maps(), maps, "the woods' maps were set again on every frame of a blend (~30 ms each)")
+	var worn := w.texture("ground_now")
 	state.day = days + 1  # the next spell
 	share = 0.0
 	w.step()
-	assert_gt(w.maps(), maps, "a turned spell uploads its maps")
+	assert_eq(w.maps(), maps, "a turned spell fills the maps there are")
+	assert_same(w.texture("ground_now"), worn)
 
 
 ## A map set on a material makes the renderer take up again every house that wears it: with it in
@@ -137,13 +139,50 @@ func test_the_houses_follow_a_blend_without_being_handed_the_maps_again() -> voi
 	state.day = days + 1
 	share = 0.0
 	w.step()
-	assert_ne(roof.get_shader_parameter("weather_now"), mark, "a turned spell hands its maps over")
+	assert_eq(roof.get_shader_parameter("weather_now"), mark, "nor does a turned spell: it fills the maps they wear")
+	w.set_override("snow")
+	w.step()
+	assert_ne(roof.get_shader_parameter("weather_now"), mark, "another sky altogether hands them over")
+
+
+## Frames with something to share out: one step in each.
+func _shared() -> FrameShare:
+	repo.balance["frame_share_ms"] = 6.0
+	var out: FrameShare = add_child_autofree(FrameShare.new(repo))
+	out.set_process(false)
+	out.steps_a_frame = 1
+	ctx.share = out
+	return out
+
+
+## A turned spell's maps go to the graphics card one a frame, and nobody sees them go: until both of
+## this spell's are there the ground wears the slot that has them, the next one's.
+func test_a_turned_spells_maps_come_one_a_frame_and_the_sky_does_not_flicker() -> void:
+	var frames := _shared()
+	var w := _layer()
+	var days := int(repo.bal("weather_spell_days"))
+	state.day = days
+	share = 1.0
+	w.step()
+	assert_almost_eq(w.blend(), 1.0, 0.001)
+	var at := ctx.to_world(Vector2(300.0, 300.0))
+	var before := w.look_at(at)
+	state.day = days + 1
+	share = 0.0
+	var blends: Array[float] = []
+	for i in 3:
+		w.step()
+		blends.append(w.blend())
+		assert_eq(w.look_at(at), before, "the sky is the one the last spell turned to")
+		frames.share_out()
+	assert_eq(blends, [1.0, 1.0, 0.0] as Array[float])
 
 
 ## When a spell turns, the field after it is built OFF the main thread (it
 ## costs ~13 ms); once it lands it is exactly the field a
 ## synchronous build gives.
 func test_the_spell_after_next_is_built_off_the_main_thread_and_lands_whole() -> void:
+	_shared()
 	var w := _layer()
 	w.step()
 	var days := int(repo.bal("weather_spell_days"))
@@ -153,11 +192,12 @@ func test_the_spell_after_next_is_built_off_the_main_thread_and_lands_whole() ->
 	w.finish_next()
 	assert_false(w.building_next())
 	var want := Map3DWeatherField.new(repo).build(repo, state, w.spell() + 1)
-	assert_true(w.next_ground().get_data() == (want["ground"] as Image).get_data(),
+	assert_true(w.next_ground().get_data() == want.ground.get_data(),
 		"the worker's field is the synchronous one")
 
 
 func test_a_blend_never_turns_toward_a_field_still_being_built() -> void:
+	_shared()
 	var w := _layer()
 	w.step()
 	var days := int(repo.bal("weather_spell_days"))
@@ -168,7 +208,7 @@ func test_a_blend_never_turns_toward_a_field_still_being_built() -> void:
 	w.step()
 	assert_false(w.building_next(), "the blend waited for its field")
 	var want := Map3DWeatherField.new(repo).build(repo, state, w.spell() + 1)
-	assert_true(w.next_ground().get_data() == (want["ground"] as Image).get_data())
+	assert_true(w.next_ground().get_data() == want.ground.get_data())
 
 
 func test_off_leaves_the_ground_alone() -> void:

@@ -20,6 +20,11 @@ static func make(code: String, params: Dictionary, p_label: Dictionary) -> Order
 	return OrderOffer.new(ActionRequest.make(code, params), p_label)
 
 
+## One of its own to check, of an offer that others hold.
+func copy() -> OrderOffer:
+	return make(request.action_code, request.params.duplicate(true), label.duplicate(true))
+
+
 func allowed() -> bool:
 	return Msg.is_ok(error)
 

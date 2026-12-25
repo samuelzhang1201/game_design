@@ -217,7 +217,7 @@ func _rebuild() -> void:
 		# figure beside the fogged text that replaces it would invite a leak.
 		table_rows.append({"cell": cell, "label": MapManors.label_of(repo, cell),
 			"house": Words.say(session.kernel.data, session.kernel.state, "ui.manors.the_crown") if crowns else house, "family": house, "crowns": crowns,
-			"province": String(repo.provinces.get(MapManors.province_of(repo, cell, session.kernel.state), {}).get("label", "")),
+			"province": repo.province_label(MapManors.province_of(repo, cell, session.kernel.state)),
 			"people_text": people_text, "rent": rent_shown,
 			"value": value_shown, "full": full,
 			"buildings": ManorBuildings.buildings_of(state, cell).size(),

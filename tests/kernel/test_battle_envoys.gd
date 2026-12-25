@@ -17,14 +17,14 @@ func _field(role: String, king := true) -> Dictionary:
 	var foe := String(s.foes.keys()[0])
 	var own := String(Play.land_regiments(repo, 400)[0])
 	var host := Play.host(repo, role)
-	s.foes[foe]["host"] = host
+	Regiment.edit_of(s, foe).host = host
 	s.ai_hosts[host] = HostMind.from_dict({"mode": EnemyAi.MODE_ADVANCE, "target_kind": "", "target_id": "", "think_day": 0, "plunder": 0})
 	repo.balance["envoys_price_permille"] = 0   # whatever its target yields, it asks the least
 	repo.balance["envoys_price_min"] = PRICE
 	s.metrics["treasury"] = 1000.0
 	var at := Units.at_m(repo, s, own) if king else Units.at_m(repo, s, own) + Vector2i(200000, 0)
-	s.king_state["x_m"] = at.x
-	s.king_state["y_m"] = at.y
+	s.king_state.x_m = at.x
+	s.king_state.y_m = at.y
 	return {"repo": repo, "state": s, "engine": TickEngine.new(repo), "own": own, "foe": foe, "host": host}
 
 
@@ -117,12 +117,12 @@ func test_a_foray_paid_goes_home_loaded_and_the_court_remembers() -> void:
 	assert_almost_eq(float(f.state.metrics["legitimacy"]), float(before[2]) - 2.0, 0.001)
 	var end := (f.engine as TickEngine).resolve_day(f.state)
 	assert_eq(end.status, "complete", "the day goes on")
-	var kinds: Array = (end.journal["battles"] as Array).map(func(e: Dictionary) -> String: return String(e["kind"]))
+	var kinds: Array = end.journal.battles.map(func(e: Dictionary) -> String: return String(e["kind"]))
 	assert_has(kinds, "envoys")
 	assert_has(kinds, "end")
 	assert_does_not_have(kinds, "round", "nobody fought")
 	assert_false(f.state.ai_hosts[f.host].holds("field_lost_day"), "terms are no lost field")
-	assert_eq(JSON.stringify(Scenario.roundtrip(f.state).battle_records), JSON.stringify(f.state.battle_records),
+	assert_eq(JSON.stringify(StateRecord.save_table(Scenario.roundtrip(f.state).battle_records)), JSON.stringify(StateRecord.save_table(f.state.battle_records)),
 		"the record reads back from a save as it was written")
 
 
@@ -183,11 +183,12 @@ func test_the_crown_leaves_with_honour_whole_and_unpursued() -> void:
 	var cautious := _seat(f, "chancellor", 20)
 	var before := [bold.opinion, cautious.opinion]
 	var out := _to_parley(f)
-	var unit: Dictionary = f.state.regiments[f.own]
-	var kept := [unit["morale"], unit["supplies"]]
+	var unit: Regiment = f.state.regiments[f.own]
+	var kept := [unit.morale, unit.supplies]
 	(f.engine as TickEngine).resolve_decision(f.state, String(out.decision["token"]), "accept")
-	assert_eq([unit["morale"], unit["supplies"]], kept, "with nothing lost")
-	assert_eq(String(unit["order"]), ArmySystem.ORDER_MARCH, "they march off")
+	unit = f.state.regiments[f.own]
+	assert_eq([unit.morale, unit.supplies], kept, "with nothing lost")
+	assert_eq(unit.order, ArmySystem.ORDER_MARCH, "they march off")
 	assert_eq(bold.opinion, int(before[0]) - 5)
 	assert_eq(cautious.opinion, int(before[1]) + 2)
 	assert_eq(String(f.state.ai_hosts[f.host].mode), EnemyAi.MODE_ADVANCE, "the enemy goes on")
@@ -210,13 +211,13 @@ func test_an_absent_kings_commander_grants_nothing_and_the_letter_says_what_was_
 	for i: int in 8:
 		var out := Play.day(f.engine, f.state, true)
 		assert_eq(out.status, "complete")
-		var told: Array = (out.journal["battles"] as Array).filter(func(e: Dictionary) -> bool: return e["kind"] == "envoys")
+		var told: Array = out.journal.battles.filter(func(e: Dictionary) -> bool: return e["kind"] == "envoys")
 		if told.is_empty():
 			continue
 		assert_eq(float(f.state.metrics["treasury"]), 1000.0)
 		assert_eq(String(f.state.ai_hosts[f.host].mode), EnemyAi.MODE_ADVANCE)
 		var letter := MissiveWriter.battle_report(f.repo, f.state, told)
-		var said := Words.text(f.repo, f.state, letter["facts"][0]["text"])
+		var said := Words.text(f.repo, f.state, letter.facts[0].told())
 		assert_string_contains(said, str(PRICE))
 		assert_string_contains(said, "may grant no terms")
 		return
@@ -228,17 +229,17 @@ func test_an_absent_kings_commander_grants_nothing_and_the_letter_says_what_was_
 func test_a_starving_weak_enemy_asks_a_truce_and_a_strong_bold_one_offers_nothing() -> void:
 	var f := _field(EnemyAi.ROLE_MAIN)
 	_to_parley(f)
-	var battle: Dictionary = f.state.battles[0]
+	var battle: Battle = f.state.battles[0]
 	var chief: Character = f.state.characters[BattleEnvoys.speaker(f.repo, f.state, battle, BattleParley.other_side(BattleParley.crown_side(f.state, battle)))]
-	battle.erase("rites")
-	var theirs: Dictionary = f.state.foes[f.foe]
-	theirs["supplies"] = 0
-	theirs["morale"] = 30
+	battle.talk.rites = {}
+	var theirs := Regiment.edit_of(f.state, f.foe)
+	theirs.supplies = 0
+	theirs.morale = 30
 	chief.attributes["boldness"] = 20
 	assert_eq(BattleEnvoys.opening(f.repo, f.state, battle), "truce")
-	theirs["morale"] = 100
-	f.state.regiments[f.own]["morale"] = 5
-	theirs["supplies"] = ArmyStores.supply_use(f.repo, Units.row(f.repo, f.foe, f.state), f.state) * 30
+	theirs.morale = 100
+	Regiment.edit_of(f.state, f.own).morale = 5
+	theirs.supplies = ArmyStores.supply_use(f.repo, Units.row(f.repo, f.foe, f.state), f.state) * 30
 	chief.attributes["boldness"] = 100
 	chief.attributes["temper"] = 100
 	assert_eq(BattleEnvoys.opening(f.repo, f.state, battle), "defiance")
@@ -246,7 +247,7 @@ func test_a_starving_weak_enemy_asks_a_truce_and_a_strong_bold_one_offers_nothin
 
 ## The letters about battles the king has had.
 func _battle_letters(s: GameState) -> Array:
-	return s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "battle")
+	return s.missives.filter(func(m: Missive) -> bool: return m.kind == "battle")
 
 
 ## Finishes the day, every question answered as the crown's men on the spot would.
@@ -267,8 +268,8 @@ func test_a_talk_that_ends_in_no_terms_waits_for_the_battles_next_letter() -> vo
 	_answer(f, "refuse")
 	_finish_day(f)
 	assert_eq(_battle_letters(f.state).size(), had, "the parley window has told the king: no letter for it")
-	var told := func(m: Dictionary) -> bool:
-		return (m["facts"] as Array).any(func(fact: Dictionary) -> bool: return String(fact["label"].get("key", "")) == "letter.label.envoys")
+	var told := func(m: Missive) -> bool:
+		return m.facts.any(func(fact: Missive.Fact) -> bool: return Msg.key_of(fact.label) == "letter.label.envoys")
 	for i: int in 25:
 		if _battle_letters(f.state).size() > had:
 			break
@@ -285,7 +286,7 @@ func test_an_agreement_writes_one_letter_that_opens_no_result() -> void:
 	_finish_day(f)
 	var letters := _battle_letters(f.state)
 	assert_eq(letters.size(), had + 1)
-	assert_eq(letters.back()["details"]["outcome"]["why"], "truce", "ShellReports knows by the code that nobody fought")
+	assert_eq(letters.back().battle.details["outcome"]["why"], "truce", "ShellReports knows by the code that nobody fought")
 
 
 ## A truce ends the battle before anyone has chosen a tactic; when they meet again after it, that is a
@@ -297,15 +298,15 @@ func test_a_truce_leaves_no_tactic_and_the_next_battle_asks_again() -> void:
 	var done := _answer(f, "accept")
 	assert_eq(done["reply"]["talk"]["agreed"], "truce")
 	var first := int(done["decision"]["battle_id"])
-	var record: Dictionary = f.state.battle_records[str(first)]
+	var record: Dictionary = f.state.battle_records[str(first)].to_dict()
 	assert_false((record["participants"] as Array).any(func(unit: Dictionary) -> bool: return unit.has("tactic")), "nobody chose one")
 	var engine: TickEngine = f.engine
-	var until := int(Units.record(f.state, f.foe)["let_go_until"])
+	var until := Units.record(f.state, f.foe).tie.let_go_until
 	while f.state.absolute_day() <= until:
 		assert_ne(String(engine.resolve_day(f.state).status), "blocked", "no question while the truce runs")
 	Play.place(f.repo, f.state, f.own, met[0], ArmySystem.ORDER_STANDBY)
 	Play.place(f.repo, f.state, f.foe, met[1], ArmySystem.ORDER_STANDBY)
-	Units.record(f.state, f.foe)["battle_plan"] = "attack"
+	Regiment.edit_of(f.state, f.foe).extra["battle_plan"] = "attack"
 	var asked := _through_the_parley(f)
 	assert_eq(asked.get("kind", ""), "tactics")
 	assert_ne(int(asked.get("battle_id", first)), first, "another battle")

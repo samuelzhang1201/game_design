@@ -110,7 +110,7 @@ static func first_appear(repo: DataRepository) -> int:
 
 ## The letters of `kind` filed so far.
 static func letters(s: GameState, kind: String) -> Array:
-	return s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == kind)
+	return s.missives.filter(func(m: Missive) -> bool: return m.kind == kind)
 
 
 ## The actual campaign's commandable land units of at least
@@ -118,10 +118,10 @@ static func letters(s: GameState, kind: String) -> Array:
 static func land_regiments(repo: DataRepository, min_heads: int = 1) -> Array:
 	var out: Array = []
 	var state := SuiteData.campaign(repo, 42)
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_naval", "0")) != "1" and MilitaryRoster.living(state, String(r["regiment_code"])) >= min_heads \
-				and MilitaryCommanders.eligible_for_unit(repo, state, String(r["regiment_code"]), UnitRoster.commander_of(state, r["regiment_code"])):
-			out.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if not r.is_naval and MilitaryRoster.living(state, r.regiment_code) >= min_heads \
+				and MilitaryCommanders.eligible_for_unit(repo, state, r.regiment_code, UnitRoster.commander_of(state, r.regiment_code)):
+			out.append(r.regiment_code)
 	out.sort()
 	return out
 
@@ -149,14 +149,14 @@ static func regiment_units(repo: DataRepository, smallest: bool, n: int) -> Arra
 	var men: Dictionary = {}
 	var units: Dictionary = {}
 	var state := SuiteData.campaign(repo, 42)
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		var parent := String(r.get("parent_code", ""))
-		if parent == "" or String(r.get("is_naval", "0")) == "1" or MapRegiments.regiment_arm(repo, r) == "militia":
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		var parent := r.parent_code
+		if parent == "" or r.is_naval or MapRegiments.regiment_arm(repo, r) == "militia":
 			continue
-		men[parent] = int(men.get(parent, 0)) + MilitaryRoster.living(state, String(r["regiment_code"]))
+		men[parent] = int(men.get(parent, 0)) + MilitaryRoster.living(state, r.regiment_code)
 		if not units.has(parent):
 			units[parent] = []
-		(units[parent] as Array).append(String(r["regiment_code"]))
+		(units[parent] as Array).append(r.regiment_code)
 	var parents := men.keys()
 	parents.sort_custom(func(a: String, b: String) -> bool:
 		var ha := int(men[a])
@@ -176,9 +176,9 @@ static func regiment_units(repo: DataRepository, smallest: bool, n: int) -> Arra
 ## empty seat of a town there, else a camp slot round it).
 static func arrive(repo: DataRepository, s: GameState, code: String, at: Vector2i) -> void:
 	ArmyRoute.set_march_m(repo, s, code, at)
-	var e: Dictionary = s.regiments[code]
-	e["x_m"] = at.x
-	e["y_m"] = at.y
+	var e := Regiment.edit_of(s, code)
+	e.x_m = at.x
+	e.y_m = at.y
 	ArmyRoute.set_garrison(repo, s, code)
 
 
@@ -196,7 +196,7 @@ static func park_army(repo: DataRepository, s: GameState, away_from: Vector2i) -
 			far_d = d
 	var at := town_m(repo, far)
 	for c: String in s.regiments:
-		if String(Units.row(repo, c, s).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, c, s):
 			place(repo, s, c, at, ArmySystem.ORDER_STANDBY)
 
 
@@ -207,9 +207,9 @@ static func town_m(repo: DataRepository, town: String) -> Vector2i:
 
 ## Sets unit `code` `by` metres from where it stands, its orders and its road untouched.
 static func shift(s: GameState, code: String, by: Vector2i) -> void:
-	var entry := Units.record(s, code)
-	entry["x_m"] = int(entry["x_m"]) + by.x
-	entry["y_m"] = int(entry["y_m"]) + by.y
+	var entry := Regiment.edit_of(s, code)
+	entry.x_m = entry.x_m + by.x
+	entry.y_m = entry.y_m + by.y
 
 
 ## Stands a unit (the player's or a foe) at `at` under `order`, as an order
@@ -218,25 +218,27 @@ static func shift(s: GameState, code: String, by: Vector2i) -> void:
 ## the crown holds whose seat is empty, it takes the seat (ArmyGround: one
 ## unit per town holds it), as an arrival there does.
 static func place(repo: DataRepository, s: GameState, code: String, at: Vector2i, order: String) -> void:
-	var e: Dictionary = s.foes.get(code, s.regiments.get(code, {}))
-	e["x_m"] = at.x
-	e["y_m"] = at.y
-	e["dest_x_m"] = at.x
-	e["dest_y_m"] = at.y
-	e["order"] = order
+	var e := Regiment.edit_of(s, code)
+	if e == null:
+		return
+	e.x_m = at.x
+	e.y_m = at.y
+	e.dest_x_m = at.x
+	e.dest_y_m = at.y
+	e.order = order
 	if ArmySystem.is_foe(s, code) or not s.regiments.has(code):
 		return
-	e["camp_town"] = ""
+	e.camp_town = ""
 	for t: Variant in s.town_seat.keys():
 		if String(s.town_seat[t]) == code:
 			s.town_seat.erase(t)
 	if order != ArmySystem.ORDER_GARRISON:
 		return
 	var town := ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, at))
-	var k := String(Units.row(repo, code, s).get("kingdom_code", ""))
+	var k := Units.realm_of(repo, code, s)
 	if town != "" and ArmyGround.holds(repo, s, k, town) and ArmyGround.seat_of(repo, s, town) == "":
 		s.town_seat[town] = code
-		e["camp_town"] = town
+		e.camp_town = town
 
 
 ## Every float under `v`, by path (the save holds none in the war's state).

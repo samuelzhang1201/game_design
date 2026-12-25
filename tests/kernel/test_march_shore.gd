@@ -125,7 +125,7 @@ func test_a_march_sent_to_the_water_ends_on_the_nearest_shore() -> void:
 		var near := wet + Vector2(maxf(0.0, wet.distance_to(end) - 2.0 * inset), 0).rotated(TAU * d / 64.0)
 		assert_false(MapEconomy.is_dry(repo, near), "no shore is nearer, %s" % near)
 	assert_eq(ArmyRoute.march_end(repo, reg, end), end, "a point on land stays")
-	assert_eq(ArmyRoute.march_end(repo, {"is_naval": "1"}, wet), wet, "and a fleet's")
+	assert_eq(ArmyRoute.march_end(repo, Unit.from_row({"is_naval": "1"}), wet), wet, "and a fleet's")
 	assert_eq(ArmyRoute.march_end(repo, reg, Vector2(1, 1)), Vector2(1, 1), "and the open sea, which the order check refuses")
 
 
@@ -139,7 +139,7 @@ func test_the_order_carries_the_shore_not_the_water() -> void:
 	var out := ActionSystem.new(repo).execute(ActionRequest.make("ARMY_MARCH",
 		{"regiment": code, "x": wet.x, "y": wet.y, "waypoints": [[wet.x, wet.y]]}), s)
 	assert_true(out.ok, str(out.error))
-	var order := CourierSystem.march_order(CourierSystem.pending_for(s, code))
+	var order := CourierSystem.riding_march(s, code)
 	var end := ArmyRoute.pack_to_metres(repo, ArmyRoute.march_end(repo, reg, wet))
-	assert_eq(Vector2i(int(order.get("dest_x_m", 0)), int(order.get("dest_y_m", 0))), end)
-	assert_eq(MarchRoute.from_pairs(order.get("waypoints_m", [])), [end], "its waypoint too")
+	assert_eq(order.dest(), end)
+	assert_eq(order.waypoints(), [end], "its waypoint too")

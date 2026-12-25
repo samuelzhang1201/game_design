@@ -77,7 +77,7 @@ static func _head(repo: DataRepository, state: GameState, kind: String, rest: St
 	match kind:
 		"supply_line":
 			if not state.regiments.has(rest) \
-					or String(Units.row(repo, rest, state).get("is_naval", "0")) == "1":
+					or Units.is_naval(repo, rest, state):
 				return ""  # a fleet has no supply line
 			var road := SupplyRoad.of(repo, state, rest)
 			if road == null:
@@ -214,7 +214,7 @@ static func place_of(repo: DataRepository, state: GameState, node_id: String) ->
 		"town":
 			return MapTarget.burg(rest).on_map(repo) if repo.burgs.has(rest) else null
 		"regiment":
-			return null if Units.row(repo, rest, state).is_empty() else MapTarget.regiment(rest).on_map(repo, state)
+			return null if Units.row(repo, rest, state) == null else MapTarget.regiment(rest).on_map(repo, state)
 	return null
 
 

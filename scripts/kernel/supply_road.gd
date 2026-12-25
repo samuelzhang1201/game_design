@@ -34,12 +34,12 @@ var loss_permille := 0
 ## The regiment's line, `null` when it has none.
 static func of(repo: DataRepository, p_state: GameState, code: String) -> SupplyRoad:
 	var ln := SupplyLines.line(p_state, code)
-	if ln.is_empty():
+	if ln == null:
 		return null
 	var out := SupplyRoad.new()
-	out.town = String(ln["town"])
-	out.state = String(ln["state"])
-	out.rate = int(ln["rate"])
+	out.town = ln.town
+	out.state = ln.state
+	out.rate = ln.rate
 	var route := SupplyLines.road_px(repo, p_state, code, out.town)
 	out.length_km = SupplyLines.road_km(repo, route)
 	out.robbed = RoadLoss.of(repo, p_state, code, route)
@@ -57,7 +57,7 @@ static func months(repo: DataRepository, p_state: GameState) -> Array[Month]:
 	codes.sort()
 	for unit: String in codes:
 		var reg := Units.row(repo, unit, p_state)
-		if reg.is_empty():
+		if reg == null:
 			continue
 		var month := Month.new()
 		month.code = unit
@@ -80,6 +80,6 @@ static func months(repo: DataRepository, p_state: GameState) -> Array[Month]:
 ## where it stands (the WAR ROOM's ink, the 3D map's line); empty with none.
 static func route_px(repo: DataRepository, p_state: GameState, code: String) -> PackedVector2Array:
 	var ln := SupplyLines.line(p_state, code)
-	if ln.is_empty():
+	if ln == null:
 		return PackedVector2Array()
-	return SupplyLines.road_px(repo, p_state, code, String(ln["town"]))
+	return SupplyLines.road_px(repo, p_state, code, ln.town)

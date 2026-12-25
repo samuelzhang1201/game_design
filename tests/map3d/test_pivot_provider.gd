@@ -45,7 +45,7 @@ func test_set_pose_sets_known_bones_and_ignores_unknown_ones() -> void:
 func test_locals_keep_a_missing_bones_own_local() -> void:
 	var root := Transform3D(Basis(), Vector3(1, 2, 3))
 	var out := Provider.locals(_player, _skeleton, "MARCH", 0.0,
-		[{"name": "rig_root_not_in_skeleton", "local": root}, {"name": _skeleton.get_bone_name(0), "local": Transform3D()}])
+		{"rig_root_not_in_skeleton": root, _skeleton.get_bone_name(0): Transform3D()})
 	assert_eq(out.rig_root_not_in_skeleton, root)
 	assert_true(out[_skeleton.get_bone_name(0)].is_equal_approx(_skeleton.get_bone_pose(0)))
 

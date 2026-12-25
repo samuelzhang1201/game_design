@@ -13,6 +13,18 @@ extends RefCounted
 ## centre. How it is drawn — the texel, the blur, the cells — is the map's
 ## Map3DWeatherLook (scenes/map3d/weather_look.tres, edited in the inspector).
 
+## One spell's field, drawn.
+class Drawn:
+	var ground: Image
+	var fall: Image
+	var kinds: Dictionary[String, String] = {}  ## each province's kind of weather
+
+
+class Moment:
+	var spell := 0
+	var turned := 0.0  ## 0..1, how far the field has turned to the next spell's
+
+
 var look: Map3DWeatherLook
 var step_px := 16
 var size := Vector2i.ONE
@@ -77,23 +89,24 @@ static func first_day_of(repo: DataRepository, spell: int) -> int:
 	return spell * maxi(1, int(repo.bal("weather_spell_days"))) + 1
 
 
-## {spell, t}: the spell a moment falls in and how far its field has turned to
-## the NEXT spell's — 0 until the last `blend_days` of the spell (`p_look`'s,
-## else the map's),
-## then eased to 1 at its end (a front arriving, not a switch).
+## Where a moment lies among the spells: the one it falls in and how far its field has turned to the
+## NEXT one's: 0 until the last `blend_days` of the spell (`p_look`'s, else the map's), then eased
+## to 1 at its end (a front arriving, not a switch).
 static func blend_of(repo: DataRepository, abs_day: int, day_share: float,
-		p_look: Map3DWeatherLook = null) -> Dictionary:
+		p_look: Map3DWeatherLook = null) -> Moment:
 	var days := maxi(1, int(repo.bal("weather_spell_days")))
 	var spell := Weather.spell_of(repo, abs_day)
 	var pos := float(maxi(abs_day, 1) - 1 - spell * days) + clampf(day_share, 0.0, 1.0)
 	var span := clampf((p_look if p_look != null else Map3DWeatherLook.shared()).blend_days, 0.0, float(days))
 	var t := 0.0 if span <= 0.0 else smoothstep(float(days) - span, float(days), pos)
-	return {"spell": spell, "t": t}
+	var out := Moment.new()
+	out.spell = spell
+	out.turned = t
+	return out
 
 
-## The field for a spell: {ground: Image, fall: Image, kinds: {province: kind}}.
-## `kind_of` (province -> kind) stands in for Weather.of — a tool's forced sky.
-func build(repo: DataRepository, state: GameState, spell: int, kind_of: Callable = Callable()) -> Dictionary:
+## The field for a spell. `kind_of` (province -> kind) stands in for Weather.of — a tool's forced sky.
+func build(repo: DataRepository, state: GameState, spell: int, kind_of: Callable = Callable()) -> Drawn:
 	return build_kinds(repo, kinds_for(repo, state, spell, kind_of))
 
 
@@ -101,10 +114,10 @@ func build(repo: DataRepository, state: GameState, spell: int, kind_of: Callable
 ## build() that reads the STATE, so it stays on the main thread; build_kinds()
 ## is pure and may run on a worker (Map3DLayerWeather builds
 ## the next spell's field there).
-func kinds_for(repo: DataRepository, state: GameState, spell: int, kind_of: Callable = Callable()) -> Dictionary:
+func kinds_for(repo: DataRepository, state: GameState, spell: int, kind_of: Callable = Callable()) -> Dictionary[String, String]:
 	var day := first_day_of(repo, spell)
 	_index_provinces(repo, state)
-	var kinds: Dictionary = {}
+	var kinds: Dictionary[String, String] = {}
 	for code: String in _prov_codes:
 		kinds[code] = String(kind_of.call(code)) if kind_of.is_valid() else Weather.of(repo, state, code, day)
 	return kinds
@@ -113,7 +126,7 @@ func kinds_for(repo: DataRepository, state: GameState, spell: int, kind_of: Call
 ## The field for `kinds` (kinds_for's) over the provinces as last indexed: no
 ## state read, only this field's own tables and the repository's — safe off
 ## the main thread while nothing re-indexes it.
-func build_kinds(repo: DataRepository, kinds: Dictionary) -> Dictionary:
+func build_kinds(repo: DataRepository, kinds: Dictionary[String, String]) -> Drawn:
 	# each province's look as bytes: premultiplied by land, so the blur below is
 	# a land-weighted one — RGBA (wet, mud, snow, overcast) and RGBA (rainfall,
 	# snowfall, gust, land); every texel takes its share of its province's cell
@@ -163,8 +176,11 @@ func build_kinds(repo: DataRepository, kinds: Dictionary) -> Dictionary:
 			g[t * 4 + c] = mini(255, int(float(g[t * 4 + c]) * k + 0.5))
 		for c in 3:
 			out_f[t * 3 + c] = mini(255, int(float(fb[t * 4 + c]) * k + 0.5))
-	return {"ground": Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, g),
-		"fall": Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGB8, out_f), "kinds": kinds}
+	var out := Drawn.new()
+	out.ground = Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, g)
+	out.fall = Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGB8, out_f)
+	out.kinds = kinds
+	return out
 
 
 ## Texel → province ordinal (-1 water) under the state's holdings: annexed
@@ -211,8 +227,8 @@ func _cut_cells(repo: DataRepository) -> void:
 	var radius := PackedFloat32Array()
 	var phase := PackedFloat32Array()
 	for p in _prov_codes.size():
-		var row: Dictionary = repo.provinces.get(_prov_codes[p], {})
-		centre.append(Vector2(float(row.get("center_x", 0.0)), float(row.get("center_y", 0.0))))
+		var province: Province = repo.provinces.get(_prov_codes[p])
+		centre.append(province.at if province != null else Vector2.ZERO)
 		radius.append(sqrt(float(count[p]) * step_px * step_px / PI))
 		phase.append(float(posmod(String(_prov_codes[p]).hash(), 6283)) / 1000.0)
 	var core := look.cell_core

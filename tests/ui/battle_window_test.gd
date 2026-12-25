@@ -45,8 +45,8 @@ func before_each() -> void:
 	session.run(&"adopt_state", [session.kernel.state])
 	var at := Units.at_m(repo, session.kernel.state, String(Play.land_regiments(repo, 400)[0]))
 	session.fixture(func(s: GameState) -> void:
-		s.king_state["x_m"] = at.x
-		s.king_state["y_m"] = at.y)
+		s.king_state.x_m = at.x
+		s.king_state.y_m = at.y)
 
 
 func after_each() -> void:

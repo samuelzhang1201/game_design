@@ -14,7 +14,7 @@ func test_the_lines_of_the_highest_landmark() -> void:
 	assert_string_contains(lines[0], "%d m" % int(m["metres"]))
 	assert_string_contains(lines[0], String(tier["tier"]).capitalize())
 	var province := MapManors.province_of(session.kernel.data, id, session.kernel.state)
-	assert_string_contains(lines[1], String(session.kernel.data.provinces[province].get("label", province)))
+	assert_string_contains(lines[1], session.kernel.data.provinces[province].label)
 	assert_string_contains(lines[2], "×%.1f" % (float(int(tier["supply_permille"])) / 1000.0))
 	var edge := Elevation.local_edge_m(session.kernel.data, id)
 	@warning_ignore("integer_division")  # whole percent from per-mille, as the card does it

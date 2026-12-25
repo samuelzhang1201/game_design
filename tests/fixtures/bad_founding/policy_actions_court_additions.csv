@@ -1,2 +1,2 @@
-action_code,domain,label
-COUNCIL_CONSULT,court,Ask the council for advice
+action_code,label,target_type,gold_cost_formula,cooldown_ticks,personal,notes
+COUNCIL_CONSULT,Ask the council for advice,none,none,0,no,
