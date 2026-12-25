@@ -487,7 +487,8 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Test | Fails when |
 |---|---|
 | `tests/test_layers.gd` | a script under `scripts/` names a class or script of a higher layer (`CLAUDE.md`, "Layers") — by `class_name` in its code, by `preload`/`load` of a script, or through the scripts a preloaded scene or resource attaches — and the pair is not in its sorted `KNOWN` list; or a `KNOWN` entry no longer occurs |
-| `test_kernel_access.gd` | code outside the kernel writes its state or steps it; the kernel starts a thread; a war class is not `RefCounted` |
+| `test_kernel_access.gd` | code outside the kernel writes its state or steps it; a war class is not `RefCounted` |
+| `tests/test_threads.gd` | a script under `scripts/` but `FrameJob` starts a thread, or what a thread works on (`FrameLabour`) holds or leads to the session, the kernel, its state or a node |
 | `test_no_private_reach.gd` | a class uses another class's `__member` |
 | `test_static_state.gd` | a `static var` under `scripts/` that is not listed with its reason (§4.1), or a listed one that is gone |
 | `tests/test_suite_memory.gd` | a finished test file is still held (`tests/pre_run.gd` frees each one as it ends, with the repository and campaign in its fields) |

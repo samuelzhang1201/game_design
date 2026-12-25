@@ -1,8 +1,8 @@
 extends GutTest
 ## The kernel's own access rules (KERNEL_INTERFACE.md §1–§3), as source scans:
-## nothing outside scripts/kernel/ writes its state or steps it, the kernel
-## starts no thread, and the war's classes are RefCounted. What the kernel may
-## name is the layer guard's (tests/test_layers.gd).
+## nothing outside scripts/kernel/ writes its state or steps it, and the war's
+## classes are RefCounted. What the kernel may name is the layer guard's
+## (tests/test_layers.gd), who may start a thread tests/test_threads.gd's.
 
 const SourceCode := preload("res://tests/source_code.gd")
 
@@ -88,11 +88,6 @@ func _no_direct_write(dirs: Array, reach: String) -> void:
 	var mutate := reach + "[\\w\\[\\]\"'.()]*\\.(append|append_array|erase|clear|merge|push_back|push_front|pop_back|pop_front|remove_at|insert|sort|sort_custom|resize|fill|assign)\\("
 	assert_eq(_offences(dirs, assign), [], "a direct write to kernel state outside scripts/kernel/")
 	assert_eq(_offences(dirs, mutate), [], "a mutating call on kernel state outside scripts/kernel/")
-
-## The kernel runs on the main thread only.
-func test_the_kernel_starts_no_thread() -> void:
-	assert_eq(_offences([ENGINE_DIR], "\\b(Thread|Mutex|Semaphore|WorkerThreadPool)\\b"), [],
-		"a thread primitive in scripts/kernel/")
 
 ## Two places step the kernel: Session.pump and Session.run; in scripts/, only the
 ## play clock calls session.run. The fixture command is for tests and tools.
