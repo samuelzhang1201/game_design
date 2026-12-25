@@ -20704,7 +20704,7 @@ msgid "ui.talk.debate_costs_neither"
 msgstr "两人都会对你稍有不满，彼此也更疏远。"
 
 msgid "ui.talk.debate_costs_side"
-msgstr "{name}满意。{other}会对你们两人都心怀怨恨。"
+msgstr "{name}满意。{other}会怨你，也会怨{name}。"
 
 msgid "ui.talk.debate_hear"
 msgstr "听{name}怎么说"
