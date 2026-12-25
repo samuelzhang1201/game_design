@@ -7,8 +7,8 @@ extends Progress
 var ticked := false
 ## The day that ended, counted from the reign's first.
 var ended := 0
-## Where the day began: {tick, day, missive_id, works}.
-var day_start := {}
+## Where the day began.
+var day_start: DayStart = null
 ## The last letter there was before it.
 var missives_from := 0
 ## Works finished: {cell, building}.

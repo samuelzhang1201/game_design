@@ -192,7 +192,7 @@ func test_tick_transaction_does_not_repeat_king_movement_after_encounter_pause()
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	state = restored
 	engine = TickEngine.new(repo)
-	engine.resolve_decision(state, String(restored.day_resolution["pending_decision"]["token"]), "continue")
+	engine.resolve_decision(state, String(restored.day_resolution.pending_decision["token"]), "continue")
 	engine.resolve_day(state)
 	assert_eq(KingSystem.position(state), pos + Vector2i(daily_budget, 0), "resume spends the remaining substeps exactly once")
 

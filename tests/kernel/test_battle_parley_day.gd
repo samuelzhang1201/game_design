@@ -49,7 +49,7 @@ func test_the_day_stops_on_the_parley_once_lines_stand() -> void:
 	for code: String in battle.att.units + battle.def.units:
 		assert_true((battle.ground.formed_day as Dictionary).has(code), "%s stands formed" % code)
 	assert_eq(battle.rounds, 0, "no round before the parley")
-	assert_eq(s.day_resolution["pending_decision"], decision)
+	assert_eq(s.day_resolution.pending_decision, decision)
 	assert_eq(engine.resolve_decision(s, String(decision["token"]), "nonsense").status, "invalid")
 	var choice := "pass" if "pass" in decision["choices"] else "refuse"
 	assert_eq(engine.resolve_decision(s, String(decision["token"]), choice).status, "accepted")
@@ -78,7 +78,7 @@ func test_an_absent_kings_commander_answers_and_the_day_tells_it() -> void:
 		assert_eq(out.status, "complete", "day %d never stops on the parley" % s.absolute_day())
 		if out.status != "complete":
 			return
-		told.append_array((out.journal["battles"] as Array).filter(func(e: Dictionary) -> bool:
+		told.append_array(out.journal.battles.filter(func(e: Dictionary) -> bool:
 			return String(e.get("kind", "")) == "duel"))
 	var battle: Battle = s.battles[0] if not s.battles.is_empty() else {}
 	assert_true(not battle.talk.rites.is_empty(), "the commander answered the parley")
@@ -170,7 +170,7 @@ func test_unattended_invasion_runs_through_parleys() -> void:
 			return
 		for battle: Battle in s.battles:
 			parleys += 1 if not battle.talk.rites.is_empty() else 0
-	assert_true(s.day_resolution.is_empty(), "no decision waits")
+	assert_null(s.day_resolution, "no decision waits")
 	assert_gt(s.absolute_day(), last, "the run reached its last day")
 	gut.p("battle-days with a parley's record: %d" % parleys)
 	# the invasion's hosts may meet no field line unordered: the king's own parley, unattended

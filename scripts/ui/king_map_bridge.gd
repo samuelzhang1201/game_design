@@ -14,10 +14,9 @@ func make(repo: DataRepository, state: GameState, dev: bool = false, kernel_revi
 	if kernel_revision >= 0 and revised == _revised:
 		return _snapshot
 	_revised = revised
-	var journal: Dictionary = state.day_resolution.get("journal", {})
-	var phase := String(state.day_resolution.get("phase", ""))
-	var committed := bool(journal.get("king_advanced", false)) or phase in ["encounters", "battles", "finish"] \
-		or int(state.day_resolution.get("king_substep_index", -1)) >= 0
+	var today := state.day_resolution
+	var phase := today.phase if today != null else ""
+	var committed := today != null and today.king_has_gone()
 	var key := [state.get_instance_id(), state.absolute_day(), state.king_state.get_instance_id(), state.king_state.revision,
 		StateRecord.revision_of(state.regiments), StateRecord.revision_of(state.foes), StateRecord.revision_of_list(state.battles),
 		state.province_owner.hash(), state.manor_owner.hash(), phase, committed, dev]

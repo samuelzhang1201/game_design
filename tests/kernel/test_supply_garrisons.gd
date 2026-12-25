@@ -36,7 +36,7 @@ func _advance_day_auto(engine: TickEngine, state: GameState) -> void:
 	var result := engine.resolve_day(state)
 	while String(result.status) == "blocked":
 		var decision: Dictionary = result.decision
-		DayResolution.acknowledge(state.day_resolution, String(decision["token"]), "continue")
+		state.day_resolution.acknowledge(String(decision["token"]), "continue")
 		result = engine.resolve_day(state)
 
 func test_a_year_with_no_orders_starves_no_home_garrison() -> void:

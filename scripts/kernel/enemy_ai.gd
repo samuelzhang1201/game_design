@@ -222,7 +222,7 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 
 ## Apply physical arrivals after a tactical movement substep. Daily feeding,
 ## retreat checks and thinking remain in step_day.
-static func arrival_substep(repo: DataRepository, state: GameState, march_entries: Dictionary = {}) -> Array:
+static func arrival_substep(repo: DataRepository, state: GameState, march_entries: Dictionary[String, DayColumn] = {}) -> Array:
 	var events: Array = []
 	for code: String in host_codes(state):
 		var mind := HostMind.edit_of(state, code)
@@ -248,7 +248,7 @@ static func arrival_substep(repo: DataRepository, state: GameState, march_entrie
 			occupation = EnemyHostMarch.occupation_column(repo, state, code, EnemyTargets.target_point_m(repo, KIND_TOWN, town))
 		for c: String in live_regiments(repo, state, code):
 			if EnemyHostMarch.station_at_town(repo, state, c, town, occupation) and march_entries.has(c):
-				ArmyMarch.retire_saved_march(march_entries[c], state.foes[c])
+				ArmyMarch.retire_column(march_entries[c], state.foes[c])
 		if mode == MODE_DEPLOYING:
 			EnemyHostMarch.update_deployment(repo, state, code, events)
 	return events

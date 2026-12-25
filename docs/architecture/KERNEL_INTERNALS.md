@@ -157,6 +157,9 @@ a clone (`StateRecord`, section 4). Unsaved caches start empty, the `StateCache`
 | `LawDecree` | `law_decree.gd` | `law_decree` | a `LawVersion` as the crown decreed it: the day, and the places its couriers set out for. Written by `LawSystem` and by `LawDecree.send`. |
 | `LawsHeld` | `laws_held.gd` | `law_in_force` | the laws one place or unit follows, each a `LawVersion` by the law's code; `at` (null for none) and `follow`. A `StateRecord` whose row in the save is the laws themselves. |
 | `EventState` | `event_state.gd` | `event_state` (one record) | what the story remembers: the beats that wait for their month (`EventState.Beat`), its flags, the cooldowns, the events that come once, the months since the last, when each order was last given, and the bond's `reckoning` (`Bond.Reckoning`, null until its month has opened). A `StateRecord`, written through its methods after `EventState.edit_of`. |
+| `DayResolution` | `day_resolution.gd` | `day_resolution` (one record, `null` between days, saved as `{}`) | the day under way (section 5): its cursor, what it waits on, the regiments on the march (`DayColumn`), what the king may still travel and its `journal`. A `StateRecord`, written by `TickEngine` and `KingSystem` after `DayResolution.edit_of`. A saved day this build cannot read keeps its row untouched, and `refusal` says why. |
+| `DayColumn` | `day_column.gd` | `DayResolution.march_entries` | a `Regiment` as the day's movement phase found it, with what it may walk today and has walked: it keeps to the order it set out with. Written by `ArmyMarch.march_day_saved` as it walks. |
+| `DayJournal`, `DayStart` | `day_journal.gd`, `day_start.gd` | `DayResolution.journal`; the reply to a day that ended | what each phase of the day did, by phase, and where the day began (the date, the next letter, how far each work was). The rows in the journal's lists belong to whoever makes them. |
 | `PurseMonth` | `purse_month.gd` | `purse_month`; `TickReport.purses` | what one of the six purses gained and paid since the month began: `lines` (a `Change.OfMetric` a reason, summed) and, apart, `ordered`, what the king's own orders and answers moved. A `StateRecord`, written by `Purses`. |
 | `Rng` | `rng.gd` | `rng` | the one seeded stream |
 
@@ -275,10 +278,10 @@ fifth.
    bootstrap.
 2. **The day transaction** (`day_resolution.gd`): the day is a saved cursor
    (`phase_cursor`, `substep_index`, `battle_ids`, `battle_index`, `battle_step`,
-   `pending_decision`, `consumed_tokens`) and an output `journal`. A day that blocks
+   `pending_decision`, `consumed_tokens`) and its `journal`. A day that blocks
    on a decision is saved half-done and resumes exactly there, across a save. Phase
    names and order are part of the save protocol (`protocol_version` 4; 3 is still
-   read); `incompatibility_reason` refuses a cursor this build cannot interpret.
+   read); `DayResolution.refusal` says why this build cannot go on with a saved day.
 3. **Receipts** (replay logs): an operation that spends or reserves saves its request
    (or the request's digest) and result under an id. A repeat returns the result; a
    different request under the same id is refused. `military_events`
@@ -303,7 +306,7 @@ fifth.
 | Phase | What runs |
 |---|---|
 | `WORKS` | `ManorBuildings.advance_works` (manor construction) |
-| `MARCH_ORDERS_AND_ROUTE_SETUP` | `ArmySystem.ensure`, `ArmyAttack.follow_day` (a regiment after a foe is aimed at him anew, or its attack ends), `BattleTaskSystem.track_day`, `ArmyTasks.step_day`; withdrawals resume; each marching unit's day budget and route entry are fixed for the day |
+| `MARCH_ORDERS_AND_ROUTE_SETUP` | `ArmySystem.ensure`, `ArmyAttack.follow_day` (a regiment after a foe is aimed at him anew, or its attack ends), `BattleTaskSystem.track_day`, `ArmyTasks.step_day`; withdrawals resume; each marching unit's budget and road are fixed for the day (`DayColumn`) |
 | `COURIERS` | `CourierSystem.ride_day`: couriers move; a delivered order takes effect |
 | `AI_AND_SCOUT` | `EnemyAi.step_day`, `EnemyAi.think_day`, `HouseLevies.defend_day` (a house's free regiments march on a foe seen in its land, or home; one cut off from home goes where `HouseWayHome.goal_m` says), warnings as letters |
 | `SIGHTING_AND_INTEL_REFRESH` | `Sighting.scout_day` |
@@ -338,7 +341,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 
 | Domain | Files | Responsibility |
 |---|---|---|
-| Kernel of the day | `tick_engine`, `day_resolution`, `answer`, `progress` and `decision_reply` (what a call answers), `day_reply` (a day, as the screens hear it), `tick_report`, `calendar` | the day and the month |
+| Kernel of the day | `tick_engine`, `day_resolution` (with `day_column`, `day_journal`, `day_start`), `answer`, `progress` and `decision_reply` (what a call answers), `day_reply` (a day, as the screens hear it), `tick_report`, `calendar` | the day and the month |
 | State and saves | `game_state`, `save_load`, `campaign_factory`, `character_factory`, `rng`, `state_tx` | the state, its copies and transactions |
 | Orders | `action_system` (validate and execute: the dispatch), `action_validators` (the per-kind checks, warrants and replays), `action_request`, `court_answer` (what the model answered to a typed order, as `ResponseValidator` lets it in), `order_pipeline`, `order_outcome` (what an order did), `effect` and `change` (one line of it), `order_costs`, `world_ledger`, `world_rules`, `suggestion_generator`, `concern_scanner`, `court_speech` | validating and executing orders; the world ledger |
 | Council and people | `character`, `opinion_drift`, `relationship_graph`, `tie`, `court_ties`, `council_debate`, `council_debates` (who clashes over a decision, the king's ruling), `knowledge`, `source_trust`, `claims`, `agent_memory`, `belief`, `character_tools`, `family_losses`, `faction`, `faction_system`, `faction_orders`, `faction_cards` (a faction's page: what the king knows of it) | opinions, relationships, who knows what, the factions |

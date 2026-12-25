@@ -97,18 +97,18 @@ func step(delta: float, may_run: Callable, on_day: Callable) -> void:
 		__settled_s += delta
 	else:
 		__say_couriers_setting_out()
-	if __spends if settling else __session.kernel.state.day_resolution.is_empty():
+	if __spends if settling else __session.kernel.state.day_resolution == null:
 		__banked += delta * days_per_s
 		if settling:
 			__banked = minf(__banked, 2.0)   # a day slower to settle than to pass leaves one behind it, no more
 	var steps := 0
 	var due := 1.0 - minf(__settle_takes_s * LEAD * days_per_s, MAX_LEAD)
-	while settling or ((__banked >= due or not __session.kernel.state.day_resolution.is_empty()) \
+	while settling or ((__banked >= due or __session.kernel.state.day_resolution != null) \
 			and steps < MAX_DAYS_PER_FRAME and __speed > 0 and may_run.call()):
 		if not settling:
 			__settling = true
 			__settled_s = 0.0
-			__spends = __session.kernel.state.day_resolution.is_empty()
+			__spends = __session.kernel.state.day_resolution == null
 			steps += 1
 		if not settle(on_day):
 			return

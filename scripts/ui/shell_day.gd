@@ -76,8 +76,7 @@ func time_may_run() -> bool:
 ## the one begun), its new letters, and on the month's end the report and the
 ## waiting matter.
 func on_day_ended(out: DayReply) -> void:
-	var notices := out.day_start
-	var before := works_progress(notices)
+	var before := __progress_of(out.day_start.works, Calendar.absolute_day(out.day_start.tick, out.day_start.day))
 	host.session.news_day = out.ended
 	# The news bar: a work's progress at each milestone,
 	# then the day's own lines.
@@ -111,18 +110,15 @@ func on_day_stopped(error: Variant) -> void:
 
 
 ## Every work in progress's share done: "cell|building" -> 0..1.
-func works_progress(snapshot: Dictionary = {}) -> Dictionary:
+func works_progress() -> Dictionary:
+	var state := host.session.kernel.state
+	return __progress_of(state.manor_works, state.absolute_day()) if state != null else {}
+
+
+static func __progress_of(works: Array[ManorWork], today: int) -> Dictionary:
 	var out: Dictionary = {}
-	if host.session.kernel.state == null:
-		return out
-	var observed: GameState = host.session.kernel.state
-	if not snapshot.is_empty():
-		observed = GameState.new()
-		observed.tick = int(snapshot["tick"])
-		observed.day = int(snapshot["day"])
-		ManorWork.load_saved(snapshot["works"], observed.manor_works)
-	for work in observed.manor_works:
-		out["%d|%s" % [work.cell, work.building]] = work.progress(observed.absolute_day())
+	for work in works:
+		out["%d|%s" % [work.cell, work.building]] = work.progress(today)
 	return out
 
 

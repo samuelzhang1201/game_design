@@ -43,7 +43,7 @@ func _confirm_encounter() -> void:
 	assert_true(session.kernel.command_kinds().has(&"resolve_battle_decision"), "the session owns encounter acknowledgements")
 	if not session.kernel.command_kinds().has(&"resolve_battle_decision"):
 		return
-	var pending: Dictionary = session.kernel.state.day_resolution.get("pending_decision", {})
+	var pending := session.kernel.state.day_resolution.pending_decision
 	assert_false(pending.is_empty())
 	if pending.is_empty():
 		return
@@ -70,7 +70,7 @@ func test_encounter_stops_catchup() -> void:
 		return
 	root._process(0.0)
 	assert_eq(session.kernel.state.day, 11, "resume the paid-for day immediately")
-	assert_true(session.kernel.state.day_resolution.is_empty())
+	assert_null(session.kernel.state.day_resolution)
 	root._process(7.9)
 	assert_eq(session.kernel.state.day, 11)
 	root._process(0.1)
@@ -81,7 +81,7 @@ func test_encounter_preserves_selected_speed(speed = use_parameters([1, 2, 4])) 
 	session.clock.set_speed(speed)
 	var seconds := 8.0 / float(speed)
 	root._process(seconds - 0.1)
-	assert_true(session.kernel.state.day_resolution.is_empty())
+	assert_null(session.kernel.state.day_resolution)
 	root._process(0.1)
 	assert_eq(session.clock.speed, 0)
 	_confirm_encounter()
@@ -114,12 +114,12 @@ func test_encounter_load_restores_pending_decision() -> void:
 	var root := _battle_root()
 	session.clock.set_speed(4)
 	root._process(2.0)
-	var pending: Dictionary = session.kernel.state.day_resolution["pending_decision"].duplicate(true)
+	var pending: Dictionary = session.kernel.state.day_resolution.pending_decision.duplicate(true)
 	assert_true(session.run(&"save_campaign", [session.save_path, session.clock.resume_speed]))
 	session.run(&"restart")
 	session.clock.set_resume_speed(1)  # a fresh process has no in-memory speed preference
 	assert_eq(session.run(&"load_campaign", [session.save_path]), Kernel.Result.OK)
-	assert_eq(session.kernel.state.day_resolution["pending_decision"], pending)
+	assert_eq(session.kernel.state.day_resolution.pending_decision, pending)
 	assert_true(session.clock.is_holding("battle_decision"))
 	assert_eq(session.clock.speed, 0)
 	assert_not_null(session.kernel.engine, "load can resume without an earlier campaign engine")
@@ -130,12 +130,12 @@ func test_multiple_first_encounters_each_require_confirmation() -> void:
 	var root := _battle_root(true)
 	session.clock.set_speed(1)
 	root._process(40.0)
-	var first: String = session.kernel.state.day_resolution["pending_decision"]["token"]
+	var first: String = session.kernel.state.day_resolution.pending_decision["token"]
 	_confirm_encounter()
 	if not session.kernel.command_kinds().has(&"resolve_battle_decision"):
 		return
 	root._process(0.0)
-	var second: String = session.kernel.state.day_resolution["pending_decision"]["token"]
+	var second: String = session.kernel.state.day_resolution.pending_decision["token"]
 	assert_ne(first, second)
 	assert_eq(session.clock.speed, 0)
 	assert_eq(session.kernel.state.day, 10)
@@ -166,7 +166,7 @@ func test_encounter_refuses_stale_invalid_and_repeated_choices() -> void:
 	var root := _battle_root()
 	session.clock.set_speed(1)
 	root._process(8.0)
-	var token: String = session.kernel.state.day_resolution["pending_decision"]["token"]
+	var token: String = session.kernel.state.day_resolution.pending_decision["token"]
 	var before := SaveLoad.state_hash(session.kernel.state)
 	assert_eq(session.run(&"resolve_battle_decision", ["wrong", "continue"]).status, "stale")
 	assert_eq(session.run(&"resolve_battle_decision", [token, "wrong"]).status, "invalid")
@@ -206,7 +206,7 @@ func test_manual_pause_keeps_the_partial_day() -> void:
 	ClockControls.toggle(session.clock)
 	root._process(1.0)
 	assert_eq(session.clock.day_progress, 0.875, "the day runs on from there")
-	assert_true(session.kernel.state.day_resolution.is_empty())
+	assert_null(session.kernel.state.day_resolution)
 	assert_eq(session.clock.speed, 1)
 
 func test_compatibility_tick_resumes_day_without_publishing_empty_month() -> void:

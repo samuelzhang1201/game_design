@@ -21,8 +21,8 @@ func _initialize() -> void:
 		var s := Corpus.build(name)
 		var h0 := SaveLoad.state_hash(s)
 		var engine := TickEngine.new(repo)
-		if not s.day_resolution.is_empty():
-			engine.resolve_decision(s, String(s.day_resolution["pending_decision"]["token"]), "continue")
+		if s.day_resolution != null:
+			engine.resolve_decision(s, String(s.day_resolution.pending_decision["token"]), "continue")
 		for i in days:
 			engine.resolve_day(s)
 		print("%s\t%s\t%s" % [name, h0, SaveLoad.state_hash(s)])

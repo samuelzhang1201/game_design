@@ -25,7 +25,7 @@ func test_saved_second_encounter_resumes_then_upgrades_once() -> void:
 	var first := engine.resolve_day(state)
 	assert_eq(first.status, "blocked")
 	if first.status != "blocked": return
-	DayResolution.acknowledge(state.day_resolution, state.day_resolution.pending_decision.token, "continue")
+	state.day_resolution.acknowledge(state.day_resolution.pending_decision.token, "continue")
 	var second := engine.resolve_day(state)
 	assert_eq(second.status, "blocked")
 	if second.status != "blocked": return
@@ -36,16 +36,16 @@ func test_saved_second_encounter_resumes_then_upgrades_once() -> void:
 	state.military_cohorts.clear()
 	state.military_events.clear()
 	state.military_migration.clear()
-	var tx := state.day_resolution.duplicate(true)
+	var tx := state.day_resolution.to_dict()
 	var chest: float = state.metrics.treasury
 	var a := Scenario.roundtrip(state)
 	var b := Scenario.roundtrip(state)
 	for loaded: GameState in [a, b]:
 		assert_true(MilitaryBootstrap.migrate(repo, loaded).is_ok())
-		assert_eq(loaded.day_resolution, tx)
+		assert_eq(loaded.day_resolution.to_dict(), tx)
 		assert_true(bool(loaded.military_migration.get("organization_pending", false)))
 		assert_eq(int(loaded.military_migration.get("organization_version", 0)), 0)
-		DayResolution.acknowledge(loaded.day_resolution, loaded.day_resolution.pending_decision.token, "continue")
+		DayResolution.edit_of(loaded).acknowledge(loaded.day_resolution.pending_decision.token, "continue")
 		var result := TickEngine.new(repo).resolve_day(loaded)
 		assert_eq(result.status, "complete")
 		assert_true(MilitaryReorganization.reconcile(repo, loaded).is_ok())

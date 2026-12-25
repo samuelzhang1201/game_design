@@ -92,7 +92,7 @@ static func play(repo: DataRepository, scene: Dictionary) -> Dictionary:
 		if day.status != "complete":
 			push_error("battle_field: the day failed: %s" % day.error)
 			break
-		for event: Dictionary in day.journal["battles"]:
+		for event: Dictionary in day.journal.battles:
 			__note(out, opened, scene, event, today)
 	return out
 
