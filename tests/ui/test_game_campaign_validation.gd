@@ -147,7 +147,7 @@ func test_failed_legacy_personnel_import_does_not_replace_current_reign() -> voi
 	old_save.military_rosters.clear()
 	old_save.military_cohorts.clear()
 	old_save.military_events.clear()
-	old_save.military_migration.clear()
+	old_save.military_migration = null
 	var code := old_save.army_roster.keys()[0] as String
 	old_save.army_roster[code]["source_parts"] = [{"province_code": "missing-origin", "arm": "infantry", "equipment_count": 1, "crew_per_element": 1}]
 	var path := "user://invalid_personnel_import.json"

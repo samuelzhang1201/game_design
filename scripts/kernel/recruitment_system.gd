@@ -100,7 +100,7 @@ static func quote(repo: DataRepository, state: GameState, request: Request) -> Q
 static func __quote_anew(repo: DataRepository, state: GameState, request: Request) -> Quote:
 	if state.day_resolution != null:
 		return Quote.refused(Msg.make("order.refused.recruit_day_pending"))
-	if bool(state.military_migration.get("recruitment_blocked", false)) or bool(state.military_migration.get("organization_pending", false)):
+	if MilitaryMigration.blocks_recruitment(state) or MilitaryMigration.is_pending(state):
 		return Quote.refused(Msg.make("order.refused.recruit_migration_pending"))
 	var realm := repo.resolve_realm("player_realm")
 	var province := request.source_province

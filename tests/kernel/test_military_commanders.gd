@@ -14,7 +14,7 @@ func before_each() -> void:
 	state.military_rosters.clear()
 	state.military_cohorts.clear()
 	state.military_events.clear()
-	state.military_migration.clear()
+	state.military_migration = null
 	repo.balance["recruitment_eligible_permille"] = 1000
 	for unit: String in state.army_roster:
 		var row: Dictionary = state.army_roster[unit]

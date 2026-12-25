@@ -27,8 +27,10 @@ func before_each() -> void:
 	state.town_seat.clear()
 	state.military_cohorts.clear()
 	state.military_rosters = {original: UnitRoster.from_dict({"commander_id": officer, "commander_cohort_id": "officer", "cohort_ids": []})}
-	state.military_migration = {"version": 1, "organization_version": 1, "organization_pending": false,
-		"unit_mapping": {"historical": [original]}}
+	state.military_migration = MilitaryMigration.new()
+	state.military_migration.version = 1
+	state.military_migration.organization_version = 1
+	state.military_migration.unit_mapping = {"historical": [original]}
 	for arm: String in repo.world_table("military", "unit_types"):
 		unit[arm] = "0"
 	unit.cavalry = "1001"
@@ -53,4 +55,4 @@ func _reconcile() -> Progress:
 	return MilitaryReorganization.reconcile(repo, state)
 
 func _children() -> Array:
-	return state.military_migration.get("living_unit_mapping", {}).get(original, [])
+	return state.military_migration.living_unit_mapping.get(original, [])

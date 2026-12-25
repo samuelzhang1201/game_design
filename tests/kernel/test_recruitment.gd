@@ -26,7 +26,7 @@ func before_each() -> void:
 	state.military_rosters.clear()
 	state.military_cohorts.clear()
 	state.military_events.clear()
-	state.military_migration.clear()
+	state.military_migration = null
 	state.recruitment_projects.clear()
 	state.battles.clear()
 	var ids := repo.commanders.keys()
@@ -484,8 +484,8 @@ func test_legacy_paid_new_fleet_is_partitioned_and_completes_once() -> void:
 	assert_eq(state.recruitment_projects[request.request_id].quote.gold, 2711, "2375 commoners +125 nobles×2 +25 ships×3 +11 officer fee")
 	var gold := int(state.metrics.treasury)
 	var residents := state.world.duplicate(true)
-	state.military_migration.erase("living_cap_version")
-	state.military_migration.organization_pending = true
+	MilitaryMigration.edit_of(state).living_cap_version = 0
+	MilitaryMigration.edit_of(state).organization_pending = true
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	state.day_resolution = DayResolution.begin(state.day, false, state.absolute_day(), int(repo.bal("battle_substeps")))
 	var frozen := SaveLoad.state_hash(state)

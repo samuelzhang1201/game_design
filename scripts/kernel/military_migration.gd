@@ -70,11 +70,6 @@ static func is_pending(state: GameState) -> bool:
 	return state.military_migration != null and state.military_migration.organization_pending
 
 
-## The codes of the parts `unit` was divided into, itself the first; it alone when it was not.
-static func parts_of(state: GameState, unit: String) -> Array:
-	return state.military_migration.living_unit_mapping.get(unit, [unit]) if state.military_migration != null else [unit]
-
-
 ## What a version-7 save says of its own ledger.
 class OldLedger:
 	extends StateRecord

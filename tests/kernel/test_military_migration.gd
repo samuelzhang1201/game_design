@@ -15,7 +15,7 @@ func before_each() -> void:
 	state.military_cohorts.clear()
 	state.military_rosters.clear()
 	state.military_events.clear()
-	state.military_migration.clear()
+	state.military_migration = null
 	state.army_roster.clear()
 	state.regiments.clear()
 	state.foes.clear()
@@ -71,7 +71,7 @@ func test_saved_cavalry_losses_are_people_not_equipment_crews() -> void:
 	assert_eq(state.world, world, "historical deaths never get charged to population again")
 	assert_eq(_count("initial", "person_id", "char_captain_hale"), 1)
 	assert_eq(_count("fit", "person_id", "char_captain_hale"), 1)
-	assert_true(bool(state.military_migration.get("organization_pending", false)))
+	assert_true(state.military_migration.organization_pending)
 
 func test_no_fit_survivor_means_no_invented_living_commander() -> void:
 	_legacy()
@@ -98,7 +98,7 @@ func test_pending_transaction_and_legacy_ids_are_untouched() -> void:
 	assert_eq(state.day, day)
 	assert_eq(state.tick, tick)
 	assert_eq(state.army_roster.keys(), ["old_unit"])
-	assert_true(bool(state.military_migration.get("organization_pending", false)))
+	assert_true(state.military_migration.organization_pending)
 
 func test_json_repeat_validates_without_reimporting_or_reappointing() -> void:
 	_legacy()
@@ -182,8 +182,8 @@ func test_population_conflict_keeps_soldiers_and_uses_documented_pack_weights() 
 	assert_eq(_count("initial"), 180)
 	assert_eq(_count("initial", "source_population_field", "rural_population"), 160)
 	assert_eq(_count("initial", "source_population_field", "urban_population"), 20)
-	assert_true(bool(state.military_migration.get("recruitment_blocked", false)))
-	assert_gt((state.military_migration.get("conflicts", []) as Array).size(), 0)
+	assert_true(state.military_migration.recruitment_blocked)
+	assert_gt(state.military_migration.conflicts.size(), 0)
 	assert_eq(int(WorldLedger.value_of(repo, state, _path(province, "rural_population"))), 0)
 
 func test_missing_pool_people_are_added_without_resetting_existing_characters() -> void:
@@ -211,7 +211,7 @@ func test_zero_eligible_urban_origin_uses_pack_weights_even_with_rural_residents
 	assert_true(_migrate().is_ok())
 	assert_eq(_count("initial", "source_population_field", "urban_population"), 40)
 	assert_eq(_count("initial", "source_population_field", "rural_population"), 0)
-	assert_true(bool(state.military_migration.get("recruitment_blocked", false)))
+	assert_true(state.military_migration.recruitment_blocked)
 
 func test_completed_marker_checks_origin_and_commander_integrity() -> void:
 	_legacy()
@@ -247,7 +247,7 @@ func test_actual_legacy_equipment_roster_migrates_all_realms_without_reorganizin
 	state.military_rosters.clear()
 	state.military_cohorts.clear()
 	state.military_events.clear()
-	state.military_migration.clear()
+	state.military_migration = null
 	state.regiments.clear()
 	state.foes.clear()
 	# Old saves split cavalry equipment at the same cap as infantry.
@@ -275,7 +275,7 @@ func test_actual_legacy_equipment_roster_migrates_all_realms_without_reorganizin
 		var after: Dictionary = state.army_roster[code].duplicate(true)
 		after.erase("source_parts")
 		assert_eq(after, saved_equipment[code], "only reconstructed provenance may be added")
-	assert_true(bool(state.military_migration.get("organization_pending", false)))
+	assert_true(state.military_migration.organization_pending)
 
 
 # Main-save acceptance uses the canonical import and reorganization boundaries.
@@ -364,7 +364,7 @@ func test_main_split_preserves_first_id_inventory_and_typed_references() -> void
 	s.metrics.treasury = 87
 	s.ai_hosts = {"host": HostMind.from_dict({"unit_codes": ["saved"], "target_id": "town"})}
 	assert_true(_compat_ensure(f.repo, s).is_ok())
-	var ids: Array = s.military_migration.get("living_unit_mapping", {}).get("saved", ["saved"])
+	var ids: Array = s.military_migration.living_unit_mapping.get("saved", ["saved"])
 	assert_eq(ids.size(), 2)
 	assert_eq(ids[0], "saved")
 	assert_eq(int(s.army_roster[ids[0]].cavalry), 301)
@@ -396,7 +396,7 @@ func test_main_transaction_preserves_cursor_then_reorganizes_once() -> void:
 	assert_true(_compat_ensure(f.repo, s).is_ok())
 	assert_eq(s.army_roster.keys(), ["saved"])
 	assert_eq(s.day_resolution.to_dict(), transaction)
-	assert_true(bool(s.military_migration.get("organization_pending", false)))
+	assert_true(s.military_migration.organization_pending)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_true(_compat_ensure(f.repo, restored).is_ok())
 	assert_eq(restored.day_resolution.to_dict(), transaction)
@@ -408,15 +408,15 @@ func test_main_transaction_preserves_cursor_then_reorganizes_once() -> void:
 	var after := restored.to_dict()
 	for key: String in kept:
 		assert_eq(after[key], kept[key], key)
-	assert_eq(s.military_migration.get("organization_version", 0), 1)
-	assert_false(bool(s.military_migration.get("organization_pending", false)))
+	assert_eq(s.military_migration.organization_version, 1)
+	assert_false(s.military_migration.organization_pending)
 
 func test_main_handcomputed_large_split_preserves_capacity_and_nobles() -> void:
 	var f := _compat_fixture(1268, 2)
 	var s: GameState = f.state
 	s.regiments["saved"] = _placed(f.repo, s, "saved", {})
 	assert_true(_compat_ensure(f.repo, s).is_ok())
-	var ids: Array = s.military_migration.get("living_unit_mapping", {}).get("saved", ["saved"])
+	var ids: Array = s.military_migration.living_unit_mapping.get("saved", ["saved"])
 	var elements: Array = []
 	var people: Array = []
 	for id: String in ids:
@@ -481,7 +481,7 @@ func test_main_legacy_train_estimates_saved_garrison_once_and_records_it() -> vo
 		assert_eq(part.province_code, f.province)
 		assert_eq(part.origin_basis, "estimated_saved_garrison")
 		assert_eq(part.origin_reason, Msg.diag("army_split.origin_estimated_from_garrison", {"province": f.province}))
-		assert_eq(s.military_migration.get("origin_estimates", []), [part.origin_reason])
+		assert_eq(s.military_migration.origin_estimates, [part.origin_reason])
 		assert_eq(part.equipment_count, 2)
 		assert_eq(part.crew_per_element, 8)
 		assert_eq(s.army_roster.old_train.artillery, "2")
@@ -505,7 +505,7 @@ func test_main_legacy_train_without_valid_saved_garrison_remains_a_conflict() ->
 	s.army_roster.saved.erase("source_parts")
 	var before := s.army_roster.duplicate(true)
 	assert_false(_compat_ensure(f.repo, s).is_ok())
-	assert_true(s.military_migration.is_empty(), "failed import publishes no markers")
+	assert_null(s.military_migration, "failed import publishes no markers")
 	assert_eq(s.army_roster, before)
 	assert_true(s.military_cohorts.is_empty())
 
@@ -535,7 +535,7 @@ func test_main_authored_multi_source_train_never_moves_all_crew_to_capital() -> 
 func test_main_new_campaign_gives_every_unit_a_unique_commander_among_its_own_people() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 42)
-	assert_eq(state.military_migration.get("organization_version", 0), 1)
+	assert_eq(state.military_migration.organization_version, 1)
 	var named: Dictionary = {}
 	var checked := 0
 	for code: String in state.army_roster:
@@ -564,7 +564,7 @@ func test_main_living_halves_are_independent_of_equipment_crews() -> void:
 	assert_true(_compat_ensure(f.repo, s).is_ok())
 	var elements: Array = []
 	var people: Array = []
-	for id: String in s.military_migration.get("living_unit_mapping", {}).get("saved", ["saved"]):
+	for id: String in s.military_migration.living_unit_mapping.get("saved", ["saved"]):
 		elements.append(int(s.army_roster[id].cavalry))
 		people.append(MilitaryRoster.fit(s, id))
 	assert_eq(elements, [2, 2, 2, 1])
@@ -597,7 +597,7 @@ func test_main_pending_supply_metadata_and_desertion_remainder_are_conserved() -
 	state.couriers = [Courier.from_dict({"id": 7, "target": "saved", "orders": [{"action_code": "SUPPLY_POINT_SET"}]})]
 	assert_true(_compat_ensure(f.repo, state).is_ok())
 	var remainder := 0
-	for code: String in state.military_migration.get("living_unit_mapping", {}).get("saved", ["saved"]):
+	for code: String in state.military_migration.living_unit_mapping.get("saved", ["saved"]):
 		remainder += int(state.regiments[code].desertion.desert_rem)
 		assert_eq(state.couriers.size(), 1)
 		if code == "saved":
@@ -643,8 +643,8 @@ func test_main_v7_import_preserves_identity_receipts_and_completed_organization(
 	if not result.is_ok(): return
 	assert_eq(state.army_roster, equipment)
 	assert_eq(StateRecord.save_table(state.military_cohorts), cohorts, "derive appointment reference without enlisting another officer")
-	assert_false(state.military_migration.get("organization_pending", true))
-	assert_eq(state.military_migration.get("unit_mapping"), {"ancestor": ["old_unit"]})
+	assert_false(state.military_migration.organization_pending)
+	assert_eq(state.military_migration.unit_mapping, {"ancestor": ["old_unit"]})
 	assert_eq(state.metrics.treasury, treasury)
 	var before := state.to_dict()
 	assert_true(Roster.transition(repo, state, "saved-loss", changes, "recorded battle loss").is_ok())
