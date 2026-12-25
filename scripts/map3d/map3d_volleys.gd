@@ -180,6 +180,12 @@ static func _targets(pieces: Dictionary, foes: Array, at: Vector3, repo: DataRep
 	return out
 
 
+## Whether nobody shoots, nobody is struck and no arrow is drawn.
+func idle() -> bool:
+	return is_instance_valid(node) and _arrows.is_empty() and _claimed.is_empty() and _hits.is_empty() and _cool.is_empty() \
+		and _pierce.is_empty() and _was.is_empty() and _under_fire.is_empty() and sounds.is_empty()
+
+
 ## One frame from Map3DDuelDriver.step: the MultiMesh made on first use beside the pieces, then fly and draw.
 func step(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, pieces: Dictionary, delta: float) -> void:
 	make_node(pieces)

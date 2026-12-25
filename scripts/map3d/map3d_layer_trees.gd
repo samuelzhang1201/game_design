@@ -34,6 +34,7 @@ var _ground := Map3DUnitGround.new()
 ## The boxes last handed to the material, as the shader takes them (clear_box, clear_turn).
 var __clear_box := PackedVector4Array()
 var __clear_turn := PackedVector4Array()
+var __cleared: Array = []  ## what they were worked out from: who stands where, and the camera
 var _far_m := 0.0  ## the farthest a crown is drawn from the camera
 var __squares: Dictionary[Vector2i, Array] = {}  ## square -> its nodes that may cast
 var __casting: Dictionary[Vector2i, bool] = {}  ## the squares whose nodes do
@@ -88,8 +89,13 @@ func _process(delta: float) -> void:
 			material.shader = want
 	if _units == null or material == null or cam.camera == null or not woods_shown():
 		return
+	var frame := cam.camera.get_frustum()
+	var now := [_units, _units.stands(), _units.shown, frame, material, _far_m]
+	if now == __cleared:
+		return
+	__cleared = now
 	var eye := Vector2(cam.camera.global_position.x, cam.camera.global_position.z)
-	var rows := _ground.boxes(_units, ctx.repo, eye, _far_m, delta, cam.camera.get_frustum())
+	var rows := _ground.boxes(_units, ctx.repo, eye, _far_m, delta, frame)
 	var box := PackedVector4Array()
 	var turn := PackedVector4Array()
 	for r in rows:
@@ -166,6 +172,7 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_qual: Map3DQualityView
 	_units = get_node_or_null("../Units") as Map3DLayerUnits
 	__clear_box = PackedVector4Array()
 	__clear_turn = PackedVector4Array()
+	__cleared = []
 	for c in get_children():
 		if c.owner == null:
 			c.queue_free()

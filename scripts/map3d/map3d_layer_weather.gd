@@ -150,7 +150,7 @@ func step() -> void:
 	var b := Map3DWeatherField.blend_of(ctx.repo, st.absolute_day(), game.day_share(), look)
 	var now_spell := b.spell
 	var key := [ctx.repo.map_id, st.rng.seed_value() if st.rng != null else 0, override,
-		st.manor_province.hash()]
+		game.per_revision(&"weather_land", func() -> int: return st.manor_province.hash())]
 	if key != _key or now_spell != _spell:
 		var kinds := override.split(",", false)
 		var pick_kind := Callable() if kinds.is_empty() else func(p: String) -> String:

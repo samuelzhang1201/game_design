@@ -23,6 +23,8 @@ func action_of(code: String) -> String:
 ## taken down, so its signals stand again off its new edge.
 func follow(pieces: Dictionary, scenes: Dictionary, height_ratio: float, gap: float,
 		repo: DataRepository, height_at: Callable) -> void:
+	if _signals.is_empty() and _nodes.is_empty():
+		return
 	var unchanged := pieces.duplicate()
 	var resized := false
 	for code: String in pieces:
