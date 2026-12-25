@@ -206,7 +206,7 @@ static func province_loops(data: DataRepository, state: GameState, code: String)
 	for key: String in state.manor_province:
 		var cell := int(key)
 		var to := String(state.manor_province[key])
-		var from := String((data.manors.get(cell, {}) as Dictionary).get("province_code", ""))
+		var from := data.manor(cell).province_code
 		if to != code and from != code:
 			continue
 		var row: Dictionary = data.cells.get(cell, {})

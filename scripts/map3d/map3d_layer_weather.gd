@@ -72,7 +72,7 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, ti
 
 
 ## A graphics tier's share of the falling drops.
-func apply_quality(row: Dictionary) -> void:
+func apply_quality(row: GraphicsTier) -> void:
 	if precip != null:
 		precip.apply_quality(row)
 

@@ -20,14 +20,14 @@ func _repo() -> DataRepository:
 			"water": "", "neighbor_ids": PackedInt32Array([1])},
 	}
 	r.manors = {
-		1: {"cell_id": 1, "manor_code": "ashcombe", "label": "Ashcombe", "province_code": "p",
-			"burg_code": "", "culture_code": "c"},
-		2: {"cell_id": 2, "manor_code": "shole_manor", "label": "Shole Manor", "province_code": "p",
-			"burg_code": "shole", "culture_code": "c"},
+		1: SuiteData.filled(ManorPlace.new(), {"cell_id": 1, "manor_code": "ashcombe", "label": "Ashcombe", "province_code": "p",
+			"burg_code": ""}),
+		2: SuiteData.filled(ManorPlace.new(), {"cell_id": 2, "manor_code": "shole_manor", "label": "Shole Manor", "province_code": "p",
+			"burg_code": "shole"}),
 	}
 	for id: int in r.manors:
-		r.manor_by_code[String(r.manors[id]["manor_code"])] = id
-		r.manor_by_label[String(r.manors[id]["label"]).to_lower()] = id
+		r.manor_by_code[r.manors[id].manor_code] = id
+		r.manor_by_label[r.manors[id].label.to_lower()] = id
 	r.provinces = {"p": SuiteData.filled(Province.new(), {"code": "p", "label": "Prov", "kingdom_code": "k",
 		"capital_burg": "shole", "rural_population": 3000, "urban_population": 1000})}
 	r.burgs = {"shole": SuiteData.filled(Burg.new(), {"code": "shole", "label": "Shole", "province_code": "p",
@@ -48,12 +48,10 @@ func _repo() -> DataRepository:
 		"iron": SuiteData.filled(GoodWorth.new(), {"pool": "strategic", "price_gold": 4, "growth_permille": 3}),
 	}
 	r.world_schema = [
-		{"path": "economy.provinces.*.rural_population", "type": "int", "min": "0",
-			"max": "100000000", "enum_values": "", "good_direction": "1", "llm_cap": "2000",
-			"alias_to": "", "alias_scale_key": ""},
-		{"path": "economy.provinces.*.urban_population", "type": "int", "min": "0",
-			"max": "100000000", "enum_values": "", "good_direction": "1", "llm_cap": "1000",
-			"alias_to": "", "alias_scale_key": ""},
+		SuiteData.filled(WorldField.new(), {"path": "economy.provinces.*.rural_population", "type": "int",
+			"lowest": 0.0, "highest": 100000000.0, "good_direction": 1, "llm_cap": 2000.0}),
+		SuiteData.filled(WorldField.new(), {"path": "economy.provinces.*.urban_population", "type": "int",
+			"lowest": 0.0, "highest": 100000000.0, "good_direction": 1, "llm_cap": 1000.0}),
 	]
 	r.register_table("economy", "goods", {
 		"grain": {"good_code": "grain", "label": "Grain", "tags": "food"},

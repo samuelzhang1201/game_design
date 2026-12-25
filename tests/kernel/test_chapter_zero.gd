@@ -239,7 +239,7 @@ func test_world_paths_are_schema_listed() -> void:
 			if not op.begins_with("world:"):
 				continue
 			var path := String(op.split(":")[1])
-			assert_false(WorldLedger.schema_for(data, WorldLedger.resolve(data, path)).is_empty(),
+			assert_not_null(WorldLedger.schema_for(data, WorldLedger.resolve(data, path)),
 				"%s/%s writes unlisted path %s" % [c.event_id, c.choice_id, path])
 			assert_not_null(WorldLedger.value_of(data, s, WorldLedger.resolve(data, path)),
 				"%s has no value behind it" % path)

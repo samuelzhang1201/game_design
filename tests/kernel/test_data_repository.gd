@@ -44,5 +44,5 @@ func test_house_service_data() -> void:
 		"house_sell_keep_regard": 50, "house_sell_keep_dues_months": 12, "recruit_house_min_regard": 0}
 	for key: String in values:
 		assert_eq(repo.bal(key), float(values[key]), key)
-	assert_eq(int(repo.noble_quality["commoner"]["wage_per_1000_per_month"]), 125)
-	assert_eq(int(repo.noble_quality["noble"]["wage_per_1000_per_month"]), 625)
+	assert_eq(repo.noble_quality["commoner"].wage_per_1000_per_month, 125)
+	assert_eq(repo.noble_quality["noble"].wage_per_1000_per_month, 625)

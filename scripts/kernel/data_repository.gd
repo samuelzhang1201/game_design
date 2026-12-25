@@ -12,22 +12,22 @@ var founding: Array[AuthoredPerson] = []
 var roles: Array[AuthoredPerson] = []
 ## Explicit military eligibility, separate from a character's presentation category.
 var commissions: Dictionary[String, Commission] = {}
-var noble_quality: Dictionary = {}
+## By identity: "commoner" or "noble".
+var noble_quality: Dictionary[String, SoldierQuality] = {}
 var relationships: Array[AuthoredTie] = []
 var regions: Dictionary[String, Region] = {}
 var locations: Dictionary[String, Location] = {}
 var templates: Array[TemplateLine] = []
 var signatures: Array[ActionSignature] = []
-## data/realm/world_schema.csv: every field the world ledger can address, its type,
-## range, polarity, and the cap the model may move it by (WorldLedger).
-var world_schema: Array[Dictionary] = []
-## path -> the world_schema row governing it, memoised by
+## Every field the world ledger can address (WorldLedger).
+var world_schema: Array[WorldField] = []
+## path -> the field of world_schema that governs it, null for none, memoised by
 ## WorldLedger.schema_for (matching a path walks the whole
 ## table, splitting and realm-resolving every row: unmemoised, on EVERY ledger
 ## read, that is 75 of the 87 us a manor's month costs). Pure of game state: the pack's
 ## schema and realm bindings are loaded once and never rewritten. Code
 ## that does rewrite `world_schema` after load must clear this.
-var schema_cache: Dictionary = {}
+var schema_cache: Dictionary[String, WorldField] = {}
 ## MilitaryCommanders.pick's order of officers per "realm|arm" (a pure function of
 ## `commanders` and the realm bindings; sorting the pool on every pick was most of
 ## a new campaign's officer appointments). Checked against both on every use.
@@ -53,30 +53,21 @@ var chart_palette: Dictionary = {}
 ## data/screens/ui/ui_table_palette.csv: key -> "#rrggbb[aa]" for the WAR TABLE chrome
 ## (paper ink, brass, wax, the tally board, the table's light).
 var ui_table_palette: Dictionary = {}
-## data/screens/ui/ui_fonts.csv: role -> the row (size_scale, title_case); the faces
-## themselves are assets/fonts/roles/<role>.tres.
-var ui_fonts: Dictionary = {}
-## data/screens/ui/title_entrance.csv: the title's entrance after the black of launch,
-## in file order, each {node, kind, delay_ms, duration_ms, lift_px, ease,
-## step_ms} (MainMenu._enter).
-var title_entrance: Array = []
-## data/screens/ui/manor_card_sections.csv: the manor card's named sections in order,
-## each {section, label, keys (Array), rates (bool), per_month (bool),
-## drop_if_rates (Array)}.
-var manor_card_sections: Array = []
-## data/screens/ui/fact_card_sections.csv: a province's and a town's card
-## fields under named headings, in order, each {section, label, fields
-## (Array of field labels), list (bool), cards (Array of card kinds)}.
-var fact_card_sections: Array = []
+## By role; the faces themselves are assets/fonts/roles/<role>.tres.
+var ui_fonts: Dictionary[String, FontRole] = {}
+## The title's entrance after the black of launch, in its table's order (MainMenu._enter).
+var title_entrance: Array[EntranceStep] = []
+## The headings of the manor's card, and of a province's, a town's and a regiment's, in order.
+var manor_card_sections: Array[ManorCardSection] = []
+var fact_card_sections: Array[FactCardSection] = []
 ## The talk sheet's poses by code (data/screens/ui/talk_poses.csv), the pose a beat's change
 ## of opinion shows (talk_pose_bands.csv, in order) and the traits that turn one pose into
 ## another (talk_pose_traits.csv, in order). TalkPose reads them.
 var talk_poses: Dictionary[String, PoseRule] = {}
 var talk_pose_bands: Array[PoseBand] = []
 var talk_pose_traits: Array[PoseTrait] = []
-## data/screens/ui/resource_icons.csv: key -> {label, icon, tooltip} for every resource
-## and unit the UI shows as a glyph with a floating tooltip.
-var resource_icons: Dictionary = {}
+## By key: every resource, stat and arm the screens show as a glyph with a tooltip.
+var resource_icons: Dictionary[String, ResourceName] = {}
 ## data/screens/map3d/map3d_settlements.csv rows keyed by burg group: the 3D MAP's
 ## placeholder marker for each settlement (Map3DView).
 var map3d_settlements: Dictionary = {}
@@ -117,9 +108,8 @@ var map3d_tree_species: Array = []
 ## it too for the settlements' house clusters, so the two can never disagree
 ## about where a cluster ends.
 var map3d_bake: Dictionary = {}
-## data/screens/ui/graphics_quality.csv rows keyed by tier (low/medium/high/ultra): the
-## 3D map's graphics tiers (Map3DQuality).
-var graphics_quality: Dictionary = {}
+## By tier: low, medium, high, ultra (Map3DQuality).
+var graphics_quality: Dictionary[String, GraphicsTier] = {}
 ## An arm's piece, or a figure of its own (Map3DFormation.figure_of), -> its art (figure_art).
 var army_art: Dictionary[String, FigureArt] = {}
 ## data/army/army_terrain_biomes.csv: biome id -> the terrain a regiment on it
@@ -310,8 +300,8 @@ var faction_stages: Dictionary[String, FactionStage] = {}
 var faction_leverage: Array[FactionLeverage] = []
 var faction_demands: Array[FactionDemand] = []
 var faction_beats: Array[FactionBeat] = []
-var world_rules: Dictionary = {}
-var claim_types: Dictionary = {}
+## The claims nobody believes, by rule_code, in the order they are asked (WorldRules).
+var world_rules: Dictionary[String, WorldRule] = {}
 ## event_id -> scene prose from game_story/RANDOM_EVENTS.md (see StorySource), with
 ## {player_realm}-style tokens filled from the loaded pack. Read this one.
 var event_scenes: Dictionary = {}
@@ -359,8 +349,8 @@ var cells: Dictionary = {}
 ## geography/coasts.csv rows (kind land|lake, feature_id, loop, points) with
 ## polyline and bbox set at load, like routes and rivers.
 var coasts: Array[Dictionary] = []
-## Available map packs from data/world/maps.csv, keyed by map_id.
-var maps: Dictionary = {}
+## The worlds there are, by map_id; the loaded one is `pack`.
+var maps: Dictionary[String, MapPack] = {}
 ## The currently loaded pack (MapPackLoader.load_map).
 var map_id: String = ""
 var index_texture_path: String = ""
@@ -388,11 +378,10 @@ var house_bindings: Dictionary = {}
 ## a kingdom or a house to a chosen coat of arms, from this pack or any other.
 ## HouseArms (scripts/common/) turns the value into a path and reads it first.
 var arms_bindings: Dictionary = {}
-## maps/<id>/political/manors.csv: cell_id (int) -> {manor_code, label,
-## province_code, burg_code, culture_code} — one named manor per land cell,
+## By cell_id: one named manor per land cell (maps/<id>/political/manors.csv),
 ## forged by tools/bake_manors.gd (ManorNames); maps/<id>/manor_name_overrides.csv
 ## (cell_id,label), hand-maintained, replaces labels last. MANOR_SYSTEM.md §1.
-var manors: Dictionary = {}
+var manors: Dictionary[int, ManorPlace] = {}
 ## manor_code -> cell_id, and lower-cased label -> cell_id, for orders that
 ## name a manor ("buy Ashcombe").
 var manor_by_code: Dictionary = {}
@@ -404,11 +393,9 @@ var landmark_name_overrides: Dictionary = {}
 ## Dictionary objects. Kingdoms, provinces and towns are not here: each is one object of
 ## all its tables (Kingdom, Province, Burg).
 var world_tables: Dictionary = {}
-## economy/deals.csv:
-## the export's trade flows in FILE order, {seller_type, seller, buyer_type,
-## buyer, good, units (float), price (float)} — a month's units, read by
+## The pack's trade (economy/deals.csv) in the file's order, a month's units each, read by
 ## MarketSystem through live ownership. Cleared by MapPackLoader.load_map.
-var deals: Array = []
+var deals: Array[TradeDeal] = []
 
 ## [domain, area, required columns, key columns, key separator]. A table absent
 ## from a pack simply loads as {} (the ledger reads null for its paths).
@@ -449,22 +436,14 @@ func register_table(domain: String, area: String, table: Dictionary) -> void:
 ## The default map pack's id straight from data/world/maps.csv (is_default = 1,
 ## else the first row) — for tools that run before any repository loads,
 ## so none of them names a pack.
-static func default_pack_id(maps_csv: String = "res://data/world/maps.csv") -> String:
-	var first := ""
-	for row: Dictionary in DataCsv.parse_csv(maps_csv, ["map_id"]):
-		if first == "":
-			first = String(row["map_id"])
-		if String(row.get("is_default", "")) == "1":
-			return String(row["map_id"])
-	return first
+static func default_pack_id(maps_csv: String = MapPack.TABLE) -> String:
+	return MapPack.first_of(MapPack.all(maps_csv))
 
 ## Where pack `id`'s 3D build lives ("" = the loaded map): its maps.csv
 ## `map3d_dir`, else res://assets/3D/terrain/<id>.
 func map3d_dir(id: String = "") -> String:
 	var key := id if id != "" else map_id
-	var row: Dictionary = maps.get(key, {})
-	var d := String(row.get("map3d_dir", ""))
-	return d if d != "" else "res://assets/3D/terrain/%s" % key
+	return maps[key].map3d_dir if maps.has(key) else MapPack.built_in(key)
 
 ## Where a pack's built 3D WORLD SCENE lives (every scene is
 ## under scenes/, assets/ holds art): scenes/map3d/worlds/<id>.tscn. The build
@@ -483,11 +462,9 @@ static func map3d_scene_of(pack_id: String) -> String:
 
 ## map3d_dir straight from data/world/maps.csv, for tools that run before any
 ## repository loads.
-static func map3d_dir_of(pack_id: String, maps_csv: String = "res://data/world/maps.csv") -> String:
-	for row: Dictionary in DataCsv.parse_csv(maps_csv, ["map_id"]):
-		if String(row["map_id"]) == pack_id and String(row.get("map3d_dir", "")) != "":
-			return String(row["map3d_dir"])
-	return "res://assets/3D/terrain/%s" % pack_id
+static func map3d_dir_of(pack_id: String, maps_csv: String = MapPack.TABLE) -> String:
+	var packs := MapPack.all(maps_csv)
+	return packs[pack_id].map3d_dir if packs.has(pack_id) else MapPack.built_in(pack_id)
 
 ## Only what the interface's LOOK reads — balance, the palettes, the font
 ## roles' sizes, the resource icons' words — for the editor, where the session is a placeholder and the @tool look classes (the war table's
@@ -515,14 +492,14 @@ func _load_look_tables(dir: String) -> bool:
 	if not load_if_present(DataCsv.table_path(dir, "ui_table_palette"), ["key", "color"],
 			func(r): ui_table_palette[r["key"]] = r["color"]):
 		return false
-	if not load_if_present(DataCsv.table_path(dir, "ui_fonts"), ["role", "size_scale", "title_case"],
-			func(r): ui_fonts[r["role"]] = r):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ui_fonts"), func(line: CsvLine) -> void:
+			ui_fonts[line.text("role")] = FontRole.of(line)):
 		return false
-	if not load_if_present(DataCsv.table_path(dir, "title_entrance"), ["node", "kind", "delay_ms", "duration_ms", "lift_px", "ease", "step_ms"],
-			func(r): title_entrance.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "title_entrance"), func(line: CsvLine) -> void:
+			title_entrance.append(EntranceStep.of(line))):
 		return false
-	if not load_if_present(DataCsv.table_path(dir, "resource_icons"), ["key", "label", "icon", "tooltip"],
-			func(r): resource_icons[r["key"]] = r):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "resource_icons"), func(line: CsvLine) -> void:
+			resource_icons[line.text("key")] = ResourceName.of(line)):
 		return false
 	return true
 
@@ -560,10 +537,17 @@ func _load(dir: String) -> bool:
 ## The map a fresh campaign opens on: the is_default row, else the first
 ## row in file order (Dictionary keeps insertion order, so this is stable).
 func default_map_id() -> String:
-	for id: String in maps:
-		if String(maps[id].get("is_default", "")) == "1":
-			return id
-	return String(maps.keys()[0]) if not maps.is_empty() else ""
+	return MapPack.first_of(maps)
+
+
+## The loaded map's pack, a blank one before any is.
+func pack() -> MapPack:
+	return maps[map_id] if maps.has(map_id) else MapPack.new()
+
+
+## The manor of a cell, a blank one for a cell that has none.
+func manor(cell: int) -> ManorPlace:
+	return manors[cell] if manors.has(cell) else ManorPlace.new()
 
 ## The province with this Province.id, or null. Rebuilds the
 ## index when it has fallen out of step with `provinces` — a repo assembled

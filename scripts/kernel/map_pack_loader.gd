@@ -14,8 +14,8 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 	if not repo.maps.has(id):
 		DataRepository.last_error = "unknown map_id: " + id
 		return false
-	var m: Dictionary = repo.maps[id]
-	var dir := String(m["data_dir"])
+	var pack := repo.maps[id]
+	var dir := pack.data_dir
 	repo.kingdoms.clear()
 	repo.provinces.clear()
 	repo.burgs.clear()
@@ -100,12 +100,8 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 		repo.register_table(String(spec[0]), String(spec[1]), table)
 	if not __muster(repo, dir):
 		return false
-	if not repo.load_if_present(dir + "/economy/deals.csv",
-			["seller_type", "seller", "buyer_type", "buyer", "good_code", "units", "price"],
-			func(r: Dictionary) -> void:
-				repo.deals.append({"seller_type": String(r["seller_type"]), "seller": String(r["seller"]),
-					"buyer_type": String(r["buyer_type"]), "buyer": String(r["buyer"]),
-					"good": String(r["good_code"]), "units": float(r["units"]), "price": float(r["price"])})):
+	if not DataCsv.read_lines(dir + "/economy/deals.csv", func(line: CsvLine) -> void:
+			repo.deals.append(TradeDeal.of(line))):
 		return false
 	if not DataCsv.read_lines(dir + "/military/raid_hosts.csv", func(line: CsvLine) -> void:
 			repo.raid_hosts.append(RaidHost.of(line))):
@@ -122,32 +118,29 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 			func(r: Dictionary) -> void:
 				repo.arms_bindings[String(r["key"])] = String(r["arms"])):
 		return false
-	if not repo.load_if_present(dir + "/political/manors.csv",
-			["cell_id", "manor_code", "label", "province_code", "burg_code", "culture_code"],
-			func(r: Dictionary) -> void:
-				r["cell_id"] = int(r["cell_id"])
-				repo.manors[int(r["cell_id"])] = r):
+	if not DataCsv.read_lines(dir + "/political/manors.csv", func(line: CsvLine) -> void:
+			var manor := ManorPlace.of(line)
+			repo.manors[manor.cell_id] = manor):
 		return false
 	if not repo.load_if_present(dir + "/manor_name_overrides.csv", ["cell_id", "label"],
 			func(r: Dictionary) -> void:
 				var cell := int(r["cell_id"])
 				if repo.manors.has(cell):
-					repo.manors[cell]["label"] = String(r["label"])):
+					repo.manors[cell].label = String(r["label"])):
 		return false
 	if not repo.load_if_present(dir + "/landmark_name_overrides.csv", ["cell_id", "name"],
 			func(r): repo.landmark_name_overrides[int(r["cell_id"])] = String(r["name"])):
 		return false
 	for cell: int in repo.manors:
-		var row: Dictionary = repo.manors[cell]
-		repo.manor_by_code[String(row["manor_code"])] = cell
-		repo.manor_by_label[String(row["label"]).to_lower()] = cell
+		repo.manor_by_code[repo.manors[cell].manor_code] = cell
+		repo.manor_by_label[repo.manors[cell].label.to_lower()] = cell
 	repo.map_id = id
-	repo.index_texture_path = String(m["index_texture"])
-	repo.province_texture_path = String(m.get("province_texture", ""))
-	repo.biome_texture_path = String(m.get("biome_texture", ""))
-	repo.sea_texture_path = String(m.get("sea_texture", ""))
-	repo.relief_path = String(m.get("relief_texture", ""))  # BIOMES LAYER
-	repo.cell_texture_path = String(m.get("cell_texture", ""))
+	repo.index_texture_path = pack.index_texture
+	repo.province_texture_path = pack.province_texture
+	repo.biome_texture_path = pack.biome_texture
+	repo.sea_texture_path = pack.sea_texture
+	repo.relief_path = pack.relief_texture  # BIOMES LAYER
+	repo.cell_texture_path = pack.cell_texture
 	if not repo.key_words(true):
 		return false
 	repo.resolve_realm_slots()

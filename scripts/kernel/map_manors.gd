@@ -83,10 +83,10 @@ static func is_manor(repo: DataRepository, cell_id: int) -> bool:
 	return repo.manors.has(cell_id)
 
 static func label_of(repo: DataRepository, cell_id: int) -> String:
-	return String((repo.manors.get(cell_id, {}) as Dictionary).get("label", "Manor %d" % cell_id))
+	return repo.manors[cell_id].label if repo.manors.has(cell_id) else "Manor %d" % cell_id
 
 static func code_of(repo: DataRepository, cell_id: int) -> String:
-	return String((repo.manors.get(cell_id, {}) as Dictionary).get("manor_code", ""))
+	return repo.manor(cell_id).manor_code
 
 ## The province a manor lies in NOW: the campaign's annexation when the
 ## crown bought it across the border (GameState.manor_province),
@@ -95,10 +95,10 @@ static func code_of(repo: DataRepository, cell_id: int) -> String:
 static func province_of(repo: DataRepository, cell_id: int, state: GameState = null) -> String:
 	if state != null and state.manor_province.has(str(cell_id)):
 		return String(state.manor_province[str(cell_id)])
-	return String((repo.manors.get(cell_id, {}) as Dictionary).get("province_code", ""))
+	return repo.manor(cell_id).province_code
 
 static func burg_of(repo: DataRepository, cell_id: int) -> String:
-	return String((repo.manors.get(cell_id, {}) as Dictionary).get("burg_code", ""))
+	return repo.manor(cell_id).burg_code
 
 ## The manor a player or the model named: its code, else its label in any
 ## case, with or without a trailing "manor". -1 for none.

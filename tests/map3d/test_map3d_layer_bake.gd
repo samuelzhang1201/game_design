@@ -59,8 +59,8 @@ func test_the_step_sets() -> void:
 		assert_not_null(re.search(Map3DLayerBake.step_set(row)), tier)
 		for other: String in session.kernel.data.graphics_quality:
 			var o := Map3DQuality.row(session.kernel.data, other)
-			var same := is_equal_approx(Map3DQuality.num(row, "road_step_mul"), Map3DQuality.num(o, "road_step_mul")) \
-				and is_equal_approx(Map3DQuality.num(row, "river_step_mul"), Map3DQuality.num(o, "river_step_mul"))
+			var same := is_equal_approx(row.road_step_mul, o.road_step_mul) \
+				and is_equal_approx(row.river_step_mul, o.river_step_mul)
 			assert_eq(Map3DLayerBake.step_set(row) == Map3DLayerBake.step_set(o), same, tier + " / " + other)
 
 

@@ -17,7 +17,7 @@ const WORLD_SCENE := "res://scenes/map3d/map3d_world.tscn"
 static func follow_camera(repo: DataRepository, sky: Map3DSky, sun: Map3DSun, ctx: Map3DContext, cam: Map3DCameraView,
 		qual: Map3DQualityView) -> void:
 	sky.follow(cam.distance)
-	sun.follow(cam.distance, Map3DQuality.num(qual.row, "shadow_max_m", 0.0))
+	sun.follow(cam.distance, qual.row.shadow_max_m)
 	Map3DCloseEffects.apply(repo, cam.viewport, sky, qual.row, cam.distance)
 
 
@@ -47,59 +47,59 @@ static func _from_world(node_name: String) -> Node:
 ## A graphics tier's sun (graphics_quality.csv): shadows on or off, 4 / 2
 ## splits or one orthogonal map, their reach and the directional atlas —
 ## a 0 in shadow_max_m or shadow_atlas_px keeps what is set.
-static func apply_quality(sun: DirectionalLight3D, row: Dictionary) -> void:
-	sun.shadow_enabled = Map3DQuality.num(row, "sun_shadows", 1.0) > 0.0
-	var splits := int(Map3DQuality.num(row, "shadow_splits", 4.0))
+static func apply_quality(sun: DirectionalLight3D, row: GraphicsTier) -> void:
+	sun.shadow_enabled = row.sun_shadows
+	var splits := row.shadow_splits
 	sun.directional_shadow_mode = (DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if splits == 4
 		else (DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if splits == 2
 		else DirectionalLight3D.SHADOW_ORTHOGONAL))
-	if Map3DQuality.num(row, "shadow_max_m", 0.0) > 0.0:
-		sun.directional_shadow_max_distance = Map3DQuality.num(row, "shadow_max_m", 0.0)
-	if Map3DQuality.num(row, "shadow_atlas_px", 0.0) > 0.0:
+	if row.shadow_max_m > 0.0:
+		sun.directional_shadow_max_distance = row.shadow_max_m
+	if row.shadow_atlas_px > 0:
 		RenderingServer.directional_shadow_atlas_set_size(
-			int(Map3DQuality.num(row, "shadow_atlas_px", 0.0)), true)
+			row.shadow_atlas_px, true)
 
 
 ## A tier's Terrain3D mesh (Terrain3D 1.0.2's mesh_size / mesh_lods); nothing
 ## without a terrain (fixtures) or on a build that lacks the property.
-static func apply_terrain_quality(terrain: Node, row: Dictionary) -> void:
+static func apply_terrain_quality(terrain: Node, row: GraphicsTier) -> void:
 	if terrain == null:
 		return
-	for pair: Array in [["mesh_size", "terrain_mesh_size"], ["mesh_lods", "terrain_mesh_lods"]]:
-		var v := int(Map3DQuality.num(row, String(pair[1]), 0.0))
+	var wanted: Dictionary[String, int] = {"mesh_size": row.terrain_mesh_size, "mesh_lods": row.terrain_mesh_lods}
+	for property: String in wanted:
 		# an unchanged value is left alone: setting it rebuilds the clipmap
-		if v > 0 and String(pair[0]) in terrain and int(terrain.get(String(pair[0]))) != v:
-			terrain.set(String(pair[0]), v)
+		if wanted[property] > 0 and property in terrain and int(terrain.get(property)) != wanted[property]:
+			terrain.set(property, wanted[property])
 
 
 ## A tier's SubViewport: MSAA (0 / 2 / 4 / 8), screen_aa (0 / 1 FXAA / 2 SMAA;
 ## by zoom, Map3DCloseEffects) and anisotropic filtering (1..16x, level 0..4).
-static func apply_viewport_quality(vp: SubViewport, row: Dictionary) -> void:
-	var msaa := int(Map3DQuality.num(row, "msaa", 0.0))
+static func apply_viewport_quality(vp: SubViewport, row: GraphicsTier) -> void:
+	var msaa := row.msaa
 	vp.msaa_3d = {2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X, 8: Viewport.MSAA_8X}.get(
 		msaa, Viewport.MSAA_DISABLED)
 	vp.screen_space_aa = {1: Viewport.SCREEN_SPACE_AA_FXAA, 2: Viewport.SCREEN_SPACE_AA_SMAA}.get(
-		int(Map3DQuality.num(row, "screen_aa", 0.0)), Viewport.SCREEN_SPACE_AA_DISABLED)
+		row.screen_aa, Viewport.SCREEN_SPACE_AA_DISABLED)
 	if "anisotropic_filtering_level" in vp:
 		vp.set("anisotropic_filtering_level",
-			{1: 0, 2: 1, 4: 2, 8: 3, 16: 4}.get(int(Map3DQuality.num(row, "aniso", 16.0)), 4))
+			{1: 0, 2: 1, 4: 2, 8: 3, 16: 4}.get(row.aniso, 4))
 
 
 ## A tier's screen effects (graphics_quality ssao / ssil / glow / haze, each
 ## 0 or 1): an effect runs only where the tier allows it AND the sky's author
 ## switched it on (Map3DSky.wants), so a tier can only take effects away.
-static func apply_effects_quality(sky: Map3DSky, row: Dictionary) -> void:
+static func apply_effects_quality(sky: Map3DSky, row: GraphicsTier) -> void:
 	if sky == null or sky.environment == null:
 		return
 	var env := sky.environment
-	env.ssao_enabled = sky.wants("ssao") and Map3DQuality.num(row, "ssao", 1.0) > 0.0
-	env.ssil_enabled = sky.wants("ssil") and Map3DQuality.num(row, "ssil", 1.0) > 0.0
-	env.glow_enabled = sky.wants("glow") and Map3DQuality.num(row, "glow", 1.0) > 0.0
-	env.fog_enabled = Map3DQuality.num(row, "haze", 1.0) > 0.0
+	env.ssao_enabled = sky.wants("ssao") and row.ssao
+	env.ssil_enabled = sky.wants("ssil") and row.ssil
+	env.glow_enabled = sky.wants("glow") and row.glow
+	env.fog_enabled = row.haze
 	# SSAO's quality (graphics_quality ssao_quality, RenderingServer's 0 very
 	# low .. 4 ultra) and its fade (the sky's ssao_fade_*).
 	RenderingServer.environment_set_ssao_quality(
-		int(Map3DQuality.num(row, "ssao_quality", 2.0)) as RenderingServer.EnvironmentSSAOQuality,
+		row.ssao_quality as RenderingServer.EnvironmentSSAOQuality,
 		true, 0.5, 2, sky.ssao_fade_from_m, sky.ssao_fade_to_m)
 
 
@@ -107,7 +107,7 @@ static func apply_effects_quality(sky: Map3DSky, row: Dictionary) -> void:
 ## the terrain and the sky's effects (Map3DView._apply_quality; the layers
 ## take theirs).
 static func apply_view_quality(vp: SubViewport, sun: DirectionalLight3D, terrain: Node,
-		row: Dictionary, sky: Map3DSky = null) -> void:
+		row: GraphicsTier, sky: Map3DSky = null) -> void:
 	if sky != null:
 		apply_effects_quality(sky, row)
 	apply_viewport_quality(vp, row)

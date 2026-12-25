@@ -6,7 +6,7 @@ func test_the_tier_sets_the_rooms_msaa_from_the_table() -> void:
 	var want := {0: Viewport.MSAA_DISABLED, 2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X, 8: Viewport.MSAA_8X}
 	for tier: String in ["low", "high"]:
 		view.set_tier(tier)
-		var msaa := int(Map3DQuality.num(Map3DQuality.row(repo, tier), "msaa", 0.0))
+		var msaa := Map3DQuality.row(repo, tier).msaa
 		assert_eq(vp.msaa_3d, want[msaa], tier)
 
 
@@ -227,7 +227,7 @@ func test_the_tier_says_how_many_candles_cast_a_shadow_key_first() -> void:
 	for tier: String in ["low", "medium", "high", "ultra"]:
 		view.set_tier(tier)
 		var row := Map3DQuality.row(repo, tier)
-		var want := int(Map3DQuality.num(row, "war_candle_shadows", -1.0))
+		var want := row.war_candle_shadows
 		assert_gte(want, 0, "%s has the column" % tier)
 		want = mini(want, lights.size())
 		var n := 0
@@ -235,7 +235,7 @@ func test_the_tier_says_how_many_candles_cast_a_shadow_key_first() -> void:
 			n += 1 if l.shadow_enabled else 0
 		assert_eq(n, want, tier)
 		assert_eq(key.shadow_enabled, want > 0, "%s: the key candle casts the first shadow" % tier)
-		var cube := Map3DQuality.num(row, "war_candle_shadow_cube", 0.0) >= 1.0
+		var cube := row.war_candle_shadow_cube
 		assert_eq(key.omni_shadow_mode, OmniLight3D.SHADOW_CUBE if cube else OmniLight3D.SHADOW_DUAL_PARABOLOID, tier)
 
 

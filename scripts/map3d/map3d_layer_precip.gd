@@ -69,8 +69,8 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p
 
 
 ## A tier's share of the drops (graphics_quality weather_particles).
-func apply_quality(row: Dictionary) -> void:
-	_ratio = clampf(Map3DQuality.num(row, "weather_particles"), 0.0, 1.0)
+func apply_quality(row: GraphicsTier) -> void:
+	_ratio = clampf(row.weather_particles, 0.0, 1.0)
 	for kind: String in _parts:
 		_parts[kind].node.amount_ratio = _ratio
 

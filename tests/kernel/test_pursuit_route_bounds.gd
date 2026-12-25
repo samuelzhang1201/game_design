@@ -44,7 +44,7 @@ func _fixture(path: Array, extra: Dictionary) -> Dictionary:
 			ids.append(repo.vertices.size())
 			repo.vertices[repo.vertices.size()] = ArmyRoute.metres_to_pack(repo, p)
 		repo.cells[i + 1] = {"vertex_ids": ids, "height": 30.0, "biome_id": 1}
-		repo.manors[i + 1] = {"province_code": outside if i == 3 else inside}
+		repo.manors[i + 1] = SuiteData.filled(ManorPlace.new(), {"province_code": outside if i == 3 else inside})
 	repo.province_borders = {inside: [], outside: []}
 	for i in polys.size():
 		repo.province_borders[outside if i == 3 else inside].append(MapEconomy.cell_polygon(repo, repo.cells[i + 1]))

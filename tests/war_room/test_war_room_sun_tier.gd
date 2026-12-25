@@ -5,15 +5,8 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ## volumetric fog draws its beam; the fog only where the scene gives it a density.
 
 
-func _row(tier: String) -> Dictionary:
+func _row(tier: String) -> GraphicsTier:
 	return Map3DQuality.row(SuiteData.repo(), tier)
-
-
-func test_every_tier_names_both_columns() -> void:
-	for tier: String in SuiteData.repo().graphics_quality:
-		var row := _row(tier)
-		assert_true(row.has("war_sun_shadows"), tier)
-		assert_true(row.has("war_fog"), tier)
 
 
 func test_the_tier_sets_the_sun_and_the_fog() -> void:
@@ -23,8 +16,8 @@ func test_the_tier_sets_the_sun_and_the_fog() -> void:
 	for tier: String in SuiteData.repo().graphics_quality:
 		var row := _row(tier)
 		WarRoomLights.apply_sun_tier(sun, env, row)
-		assert_eq(sun.shadow_enabled, Map3DQuality.num(row, "war_sun_shadows") >= 1.0, tier)
-		assert_eq(env.volumetric_fog_enabled, Map3DQuality.num(row, "war_fog") >= 1.0, tier)
+		assert_eq(sun.shadow_enabled, row.war_sun_shadows, tier)
+		assert_eq(env.volumetric_fog_enabled, row.war_fog, tier)
 	sun.free()
 
 

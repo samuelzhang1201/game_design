@@ -9,7 +9,9 @@ static func of(repo: DataRepository, state: GameState) -> Array:
 	for places: Dictionary in [repo.kingdoms, repo.provinces, repo.burgs]:
 		for place: PackPlace in places.values():
 			out[place.label.to_lower()] = true
-	for rows: Dictionary in [repo.manors, repo.rivers, repo.routes, repo.markers,
+	for manor: ManorPlace in repo.manors.values():
+		out[manor.label.to_lower()] = true
+	for rows: Dictionary in [repo.rivers, repo.routes, repo.markers,
 			repo.world_table("society", "cultures"), repo.world_table("society", "religions")]:
 		for row: Dictionary in rows.values():
 			out[String(row.get("label", "")).to_lower()] = true

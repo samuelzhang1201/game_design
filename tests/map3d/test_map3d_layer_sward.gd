@@ -213,6 +213,6 @@ func test_the_lay_and_the_blades_agree_on_the_texels() -> void:
 func test_every_tier_draws_its_levels() -> void:
 	var rows: Array = SuiteData.repo().map3d_sward
 	for tier: String in Map3DQuality.TIERS:
-		var grain := Map3DQuality.num(Map3DQuality.row(SuiteData.repo(), tier), "ground_grain", 1.0)
+		var grain := Map3DQuality.row(SuiteData.repo(), tier).ground_grain
 		var drawn := rows.filter(func(r: Dictionary) -> bool: return grain > 0.0 and grain >= float(r["min_grain"]))
 		assert_eq(drawn.is_empty(), tier == "low", tier)

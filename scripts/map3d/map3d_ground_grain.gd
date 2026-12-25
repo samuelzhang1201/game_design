@@ -137,7 +137,7 @@ static func apply(mat: Object, repo: DataRepository, look: Map3DGroundLook) -> v
 
 
 ## The tier's grain (graphics_quality ground_grain): 0 leaves the ground its pictures.
-static func set_quality(mat: Object, look: Map3DGroundLook, row: Dictionary) -> void:
+static func set_quality(mat: Object, look: Map3DGroundLook, row: GraphicsTier) -> void:
 	if mat != null:
 		mat.call("set_shader_param", "grain", 1.0 if look.grain_stones != null and look.grain_clods != null
-			and Map3DQuality.num(row, "ground_grain", 1.0) > 0.0 else 0.0)
+			and row.ground_grain > 0.0 else 0.0)

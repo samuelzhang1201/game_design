@@ -325,12 +325,10 @@ const _FALLBACK_FONTS := {
 	"tab": TAB_FONT_PATH, "display": MAP_FONT_PATH,
 }
 
-## The ui_fonts.csv row for a role, or {}.
-static func font_row(role: String) -> Dictionary:
+## How a role's letters are set, null where the data does not say.
+static func font_row(role: String) -> FontRole:
 	var repo := data()
-	if repo == null:
-		return {}
-	return repo.ui_fonts.get(role, {})
+	return repo.ui_fonts.get(role) if repo != null else null
 
 ## The face for a role: its saved FontVariation.
 static func role_font(role: String) -> Font:
@@ -347,15 +345,15 @@ static func role_font(role: String) -> Font:
 ## A role's size multiplier (blackletter reads a size small).
 static func role_scale(role: String) -> float:
 	var row := font_row(role)
-	if row.is_empty():
+	if row == null:
 		return TITLE_SIZE_SCALE if role == "title" or role == "header" else 1.0
-	return float(row.get("size_scale", "1"))
+	return row.size_scale
 
 static func _role_title_case(role: String) -> bool:
 	var row := font_row(role)
-	if row.is_empty():
+	if row == null:
 		return role == "title" or role == "header"
-	return int(float(row.get("title_case", "0"))) == 1
+	return row.title_case
 
 ## Window and screen titles, the game's name.
 static func title_font() -> Font:

@@ -59,7 +59,7 @@ static func __impact_of(imp: Variant, data: DataRepository, state: GameState) ->
 	if reason == "" or not (delta is float or delta is int):
 		return null
 	var row := WorldLedger.schema_for(data, path)
-	if row.is_empty() or String(row.get("type", "")) == "enum":
+	if row == null or row.type == "enum":
 		return null
 	var cap := WorldLedger.llm_cap(data, path)
 	if cap <= 0.0 or not WorldLedger.belongs_to_player(data, state, path):

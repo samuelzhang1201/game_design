@@ -178,8 +178,8 @@ func _redraw() -> void:
 
 
 ## A tier's redraw rate (graphics_quality hud_hz), and a redraw at it.
-func apply_quality(row: Dictionary) -> void:
-	hz = Map3DQuality.num(row, "hud_hz", 0.0)
+func apply_quality(row: GraphicsTier) -> void:
+	hz = row.hud_hz
 	refresh()
 
 

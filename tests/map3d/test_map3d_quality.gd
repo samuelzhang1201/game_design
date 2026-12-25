@@ -4,6 +4,7 @@ extends SessionTest
 ## detection, the saved setting.
 
 const RunDir := preload("res://tests/run_dir.gd")
+const SuiteData := preload("res://tests/suite_data.gd")
 ## In this run's own directory (tests/run_dir.gd), which no other suite deletes.
 var _cfg := RunDir.dir("map3d_quality").path_join("settings.cfg")
 
@@ -32,20 +33,20 @@ func test_every_tier_has_a_row() -> void:
 func test_high_is_todays_look() -> void:
 	var r := Map3DQuality.row(session.kernel.data, "high")
 	for col: String in ["render_scale", "line_step_mul", "road_step_mul", "river_step_mul"]:
-		assert_eq(Map3DQuality.num(r, col), 1.0, col)
+		assert_eq(float(r.get(col)), 1.0, col)
 	var world := (load(Map3DEnvironment.WORLD_SCENE) as PackedScene).instantiate()
-	assert_eq(Map3DQuality.num(r, "clouds"), float((world.get_node("Clouds") as Map3DLayerClouds).max_clouds))
-	assert_eq(Map3DQuality.num(r, "shadow_max_m"), (world.get_node("Sun") as Map3DSun).shadow_max_m)
+	assert_eq(r.clouds, float((world.get_node("Clouds") as Map3DLayerClouds).max_clouds))
+	assert_eq(r.shadow_max_m, (world.get_node("Sun") as Map3DSun).shadow_max_m)
 	world.free()
-	assert_eq(Map3DQuality.num(r, "hud_hz"), 0.0)
+	assert_eq(r.hud_hz, 0.0)
 
 
 ## A cheaper tier never draws a line, road or river in FINER steps than a dearer one.
 func test_the_cheaper_tiers_take_longer_steps() -> void:
 	for col: String in ["line_step_mul", "road_step_mul", "river_step_mul"]:
-		var low := Map3DQuality.num(Map3DQuality.row(session.kernel.data, "low"), col)
-		var med := Map3DQuality.num(Map3DQuality.row(session.kernel.data, "medium"), col)
-		var high := Map3DQuality.num(Map3DQuality.row(session.kernel.data, "high"), col)
+		var low := float(Map3DQuality.row(session.kernel.data, "low").get(col))
+		var med := float(Map3DQuality.row(session.kernel.data, "medium").get(col))
+		var high := float(Map3DQuality.row(session.kernel.data, "high").get(col))
 		assert_gte(low, med, col + ": low over medium")
 		assert_gte(med, high, col + ": medium over high")
 
@@ -157,10 +158,10 @@ func test_the_tier_reaches_clouds_steps_and_shadows() -> void:
 	v.set_quality("low")
 	var c := v.context()
 	var low := Map3DQuality.row(session.kernel.data, "low")
-	assert_almost_eq(v._qual.line_step(), session.kernel.data.bal("map3d_line_step_m") * Map3DQuality.num(low, "line_step_mul"), 0.01)
+	assert_almost_eq(v._qual.line_step(), session.kernel.data.bal("map3d_line_step_m") * low.line_step_mul, 0.01)
 	session.clock.set_speed(1)
 	v._process(0.1)
-	assert_eq(v._clouds.count(), int(Map3DQuality.num(low, "clouds")), "the low tier's clouds over the whole map (2026-09-30)")
+	assert_eq(v._clouds.count(), low.clouds, "the low tier's clouds over the whole map (2026-09-30)")
 	session.clock.set_speed(0)
 	assert_false((v.get_node("Viewport/World/Clouds/Shadows") as Node3D).visible)
 	assert_false((v.get_node("Viewport/World/Sun") as DirectionalLight3D).shadow_enabled)
@@ -281,18 +282,18 @@ func after_all() -> void:
 ## 1080p one (1.5) is untouched; ultra is capped too, never under high (measured:
 ## every Retina pixel reads ~13 ms near against a budget of 12.5).
 func test_the_view_holds_its_pixels_under_the_tiers_cap() -> void:
-	var high := {"render_scale": "1.0", "max_px_scale": "1.8"}
+	var high: GraphicsTier = SuiteData.filled(GraphicsTier.new(), {"render_scale": 1.0, "max_px_scale": 1.8})
 	assert_almost_eq(Map3DQuality.px_scale(high, 2.3625), 1.8, 0.0001, "Retina: capped")
 	assert_almost_eq(Map3DQuality.px_scale(high, 1.5), 1.5, 0.0001, "1080p: under the cap")
-	var low := {"render_scale": "0.67", "max_px_scale": "1.2"}
+	var low: GraphicsTier = SuiteData.filled(GraphicsTier.new(), {"render_scale": 0.67, "max_px_scale": 1.2})
 	assert_almost_eq(Map3DQuality.px_scale(low, 1.5), 1.005, 0.0001, "1080p low: 1.5 x 0.67")
 	assert_almost_eq(Map3DQuality.px_scale(low, 2.3625), 1.2, 0.0001, "Retina low: capped")
-	assert_almost_eq(Map3DQuality.px_scale({"render_scale": "1.0", "max_px_scale": ""}, 2.3625), 2.3625,
+	assert_almost_eq(Map3DQuality.px_scale(GraphicsTier.new(), 2.3625), 2.3625,
 		0.0001, "no cap: the whole window")
 	for tier: String in ["low", "medium", "high", "ultra"]:
-		assert_gt(Map3DQuality.num(Map3DQuality.row(session.kernel.data, tier), "max_px_scale", 0.0), 0.0, tier + " is capped")
-	assert_gte(Map3DQuality.num(Map3DQuality.row(session.kernel.data, "ultra"), "max_px_scale", 0.0),
-		Map3DQuality.num(Map3DQuality.row(session.kernel.data, "high"), "max_px_scale", 0.0), "ultra draws no fewer pixels than high")
+		assert_gt(Map3DQuality.row(session.kernel.data, tier).max_px_scale, 0.0, tier + " is capped")
+	assert_gte(Map3DQuality.row(session.kernel.data, "ultra").max_px_scale,
+		Map3DQuality.row(session.kernel.data, "high").max_px_scale, "ultra draws no fewer pixels than high")
 
 
 ## The view asks as its pieces walk, before the HUD's own turn in the frame.

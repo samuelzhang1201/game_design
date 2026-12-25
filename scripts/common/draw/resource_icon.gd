@@ -69,23 +69,24 @@ func reword() -> void:
 ## The tooltip a key carries: "Label — what it means", or "" for no row.
 static func tooltip_of(resource_key: String) -> String:
 	var row := _row(resource_key)
-	if row.is_empty():
+	if row == null:
 		return ""
 	var repo := UiPalette.data()
-	return "%s — %s" % [Words.data_line(repo, row, "label"), Words.data_line(repo, row, "tooltip")]
+	return "%s — %s" % [Words.text(repo, null, row.named()), Words.text(repo, null, row.explained())]
 
 ## The key's art (ResourceIconSet), or null when it has none.
 static func texture_of(resource_key: String) -> Texture2D:
 	return ResourceIconSet.texture_of(resource_key)
 
-## The key's row of data/screens/ui/resource_icons.csv, or {} (always {} in the editor).
-static func _row(resource_key: String) -> Dictionary:
+## The key's row of data/screens/ui/resource_icons.csv, or null (always null in the editor).
+static func _row(resource_key: String) -> ResourceName:
 	var repo := UiPalette.data()
-	return repo.resource_icons.get(resource_key, {}) if repo != null else {}
+	return repo.resource_icons.get(resource_key) if repo != null else null
 
 ## The glyph name this key draws (data), or the key itself.
 func glyph() -> String:
-	return String(_row(key).get("icon", key))
+	var row := _row(key)
+	return row.icon if row != null else key
 
 func _draw() -> void:
 	var s := minf(size.x, size.y)
@@ -102,7 +103,7 @@ static func draw_icon(ci: CanvasItem, icon_key: String, c: Vector2, s: float, ti
 		draw_icon_texture(ci, tex, c, s)
 		return
 	var row := _row(icon_key)
-	draw_glyph(ci, String(row.get("icon", icon_key)), c, s, tint)
+	draw_glyph(ci, row.icon if row != null else icon_key, c, s, tint)
 
 ## The art fitted inside an s x s box centred on c, keeping its aspect.
 static func draw_icon_texture(ci: CanvasItem, tex: Texture2D, c: Vector2, s: float) -> void:

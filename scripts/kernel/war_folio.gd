@@ -156,8 +156,8 @@ static func arms_of(repo: DataRepository, state: GameState, code: String) -> Arr
 ## An arm's name: its resource_icons.csv label as the mirrored cell (a message),
 ## the code capitalised for an arm the table lacks.
 static func arm_label(repo: DataRepository, arm: String) -> Variant:
-	var row: Dictionary = repo.resource_icons.get(arm, {})
-	return DataRepository.authored(row, "label") if not row.is_empty() else arm.capitalize()
+	var row: ResourceName = repo.resource_icons.get(arm)
+	return row.named() if row != null else arm.capitalize()
 
 
 static func figures(repo: DataRepository, state: GameState, code: String) -> int:

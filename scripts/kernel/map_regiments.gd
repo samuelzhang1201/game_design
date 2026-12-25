@@ -111,8 +111,8 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 			var n := r.men(unit)
 			if n <= 0 or arms < 2:
 				continue
-			var icon_row: Dictionary = repo.resource_icons.get(unit, {})
-			var unit_label: Variant = DataRepository.authored(icon_row, "label") if not icon_row.is_empty() else unit.capitalize()
+			var icon_row: ResourceName = repo.resource_icons.get(unit)
+			var unit_label: Variant = icon_row.named() if icon_row != null else unit.capitalize()
 			card.stats.append(FactCard.Stat.new(unit, grouped(n), Msg.make("card.tip.named", {"name": unit_label, "value": grouped(n)})))
 	else:
 		card.stats.append(FactCard.Stat.new("army_total", total_text, Msg.make("card.tip.headcount", {"value": total_text}), "headcount"))

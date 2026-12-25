@@ -642,7 +642,7 @@ func __packs_drawn(type: String) -> Array[Map3DHousePack]:
 
 
 func _budget() -> int:
-	return int(Map3DQuality.num(qual.q(), "house_budget"))
+	return qual.q().house_budget
 
 
 ## `type`'s model; null when it has none.

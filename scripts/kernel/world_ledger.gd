@@ -25,11 +25,11 @@ static func resolve(data: DataRepository, path: String) -> String:
 	return SEP.join(parts)
 
 ## The schema row governing a path: same segment count, every non-wildcard
-## segment equal after slot resolution, fewest wildcards wins. {} if none.
+## segment equal after slot resolution, fewest wildcards wins. Null if none.
 ## Memoised on the repository (data.schema_cache): the answer is a pure
 ## function of the pack's schema table and realm bindings, and the search
 ## is a walk of the whole table.
-static func schema_for(data: DataRepository, path: String) -> Dictionary:
+static func schema_for(data: DataRepository, path: String) -> WorldField:
 	if data.schema_cache.has(path):
 		return data.schema_cache[path]
 	var row := _match_schema(data, path)
@@ -42,16 +42,16 @@ static func schema_for(data: DataRepository, path: String) -> Dictionary:
 
 ## A field's authored name (world_schema.csv), the field's code for a path no row governs.
 static func label_of(data: DataRepository, path: String) -> Variant:
-	var label: Variant = DataRepository.authored(schema_for(data, path), "label")
-	return label if not Msg.is_blank(label) else path.get_slice(SEP, path.get_slice_count(SEP) - 1).replace("_", " ")
+	var field := schema_for(data, path)
+	return field.named() if field != null and field.label != "" else path.get_slice(SEP, path.get_slice_count(SEP) - 1).replace("_", " ")
 
 
-static func _match_schema(data: DataRepository, path: String) -> Dictionary:
+static func _match_schema(data: DataRepository, path: String) -> WorldField:
 	var parts := resolve(data, path).split(SEP)
-	var best: Dictionary = {}
+	var best: WorldField = null
 	var best_wild := 1 << 30
-	for row: Dictionary in data.world_schema:
-		var pat := resolve(data, String(row["path"])).split(SEP)
+	for row: WorldField in data.world_schema:
+		var pat := resolve(data, row.path).split(SEP)
 		if pat.size() != parts.size():
 			continue
 		var wild := 0
@@ -68,10 +68,12 @@ static func _match_schema(data: DataRepository, path: String) -> Dictionary:
 	return best
 
 static func polarity_of(data: DataRepository, path: String) -> int:
-	return int(float(schema_for(data, path).get("good_direction", 0)))
+	var field := schema_for(data, path)
+	return field.good_direction if field != null else 0
 
 static func llm_cap(data: DataRepository, path: String) -> float:
-	return float(schema_for(data, path).get("llm_cap", 0))
+	var field := schema_for(data, path)
+	return field.llm_cap if field != null else 0.0
 
 ## The field's current value: an alias reads its truth (scaled), an override
 ## wins over the pack, the pack row's column is parsed by type. null when the
@@ -79,7 +81,7 @@ static func llm_cap(data: DataRepository, path: String) -> float:
 static func value_of(data: DataRepository, state: GameState, path: String) -> Variant:
 	var resolved := resolve(data, path)
 	var row := schema_for(data, resolved)
-	if row.is_empty():
+	if row == null:
 		return null
 	var population_parts := resolved.split(SEP)
 	if population_parts.size() == 4 and population_parts[0] == "economy" \
@@ -88,12 +90,12 @@ static func value_of(data: DataRepository, state: GameState, path: String) -> Va
 		for province: String in MapOwnership.provinces_of(data, state, population_parts[2]):
 			total += int(value_of(data, state, "economy.provinces.%s.%s" % [province, population_parts[3]]))
 		return total
-	var alias := String(row.get("alias_to", ""))
+	var alias := row.alias_to
 	if alias != "":
 		var truth: Variant = value_of(data, state, alias)
 		if truth == null:
 			return null
-		var key := String(row.get("alias_scale_key", ""))
+		var key := row.alias_scale_key
 		return float(truth) / data.bal(key) if key != "" else truth
 	var population := resolved.split(SEP)
 	if population.size() == 4 and population[0] == "economy" and population[1] == "kingdoms" and population[3] in Population.FIELDS:
@@ -110,7 +112,7 @@ static func value_of(data: DataRepository, state: GameState, path: String) -> Va
 	return _base_value(data, state, resolved, row)
 
 static func _base_value(data: DataRepository, state: GameState, resolved: String,
-		row: Dictionary) -> Variant:
+		row: WorldField) -> Variant:
 	var p := resolved.split(SEP)
 	match p[0]:
 		"metrics":
@@ -131,7 +133,7 @@ static func _base_value(data: DataRepository, state: GameState, resolved: String
 	var given: Variant = __in_pack(data, p[0], p[1], p[2], p[3])
 	if given == null:
 		return null
-	match String(row.get("type", "float")):
+	match row.type:
 		"int":
 			return int(float(given))
 		"enum":
@@ -160,19 +162,18 @@ static func apply(data: DataRepository, state: GameState, path: String, delta: f
 		reason: Variant, source: String, by_king := false) -> Change.OfWorld:
 	var resolved := resolve(data, path)
 	var row := schema_for(data, resolved)
-	if row.is_empty():
+	if row == null:
 		return Change.OfWorld.refusal(Msg.make("world.refused.no_field", {"path": path}))
 	if Msg.is_blank(reason):
 		return Change.OfWorld.refusal(Msg.make("world.refused.no_reason", {"path": path}))
 	var population := resolved.split(SEP)
 	if population.size() == 4 and population[0] == "economy" and population[1] == "kingdoms" and population[3] in Population.FIELDS:
 		return Change.OfWorld.refusal(Msg.make("world.refused.derived_population"))
-	var t := String(row.get("type", "float"))
-	if t == "enum":
+	if row.type == "enum":
 		return Change.OfWorld.refusal(Msg.make("world.refused.not_numeric", {"path": path}))
-	var alias := String(row.get("alias_to", ""))
+	var alias := row.alias_to
 	if alias != "":
-		var key := String(row.get("alias_scale_key", ""))
+		var key := row.alias_scale_key
 		var scale := data.bal(key) if key != "" else 1.0
 		var out := apply(data, state, alias, delta * scale, reason, source, by_king)
 		if not out.moved():
@@ -181,10 +182,8 @@ static func apply(data: DataRepository, state: GameState, path: String, delta: f
 	var current: Variant = value_of(data, state, resolved)
 	if current == null:
 		return Change.OfWorld.refusal(Msg.make("world.refused.no_value", {"path": path}))
-	var lo := float(row["min"]) if String(row.get("min", "")) != "" else -INF
-	var hi := float(row["max"]) if String(row.get("max", "")) != "" else INF
-	var target := clampf(float(current) + delta, lo, hi)
-	if t == "int":
+	var target := clampf(float(current) + delta, row.lowest, row.highest)
+	if row.type == "int":
 		target = roundf(target)
 	if population.size() == 4 and population[0] == "economy" and population[1] == "provinces" and population[3] in Population.FIELDS:
 		if int(target) < Population.occupied(state, population[2], population[3]):
@@ -213,14 +212,13 @@ static func set_enum(data: DataRepository, state: GameState, path: String, value
 		reason: Variant, source: String) -> Change.OfWorld:
 	var resolved := resolve(data, path)
 	var row := schema_for(data, resolved)
-	if row.is_empty():
+	if row == null:
 		return Change.OfWorld.refusal(Msg.make("world.refused.no_field", {"path": path}))
-	if String(row.get("type", "")) != "enum":
+	if row.type != "enum":
 		return Change.OfWorld.refusal(Msg.make("world.refused.not_enum", {"path": path}))
 	if Msg.is_blank(reason):
 		return Change.OfWorld.refusal(Msg.make("world.refused.no_reason", {"path": path}))
-	var legal := String(row.get("enum_values", "")).split("|", false)
-	if not legal.is_empty() and not value in legal:
+	if not row.enum_values.is_empty() and not value in row.enum_values:
 		return Change.OfWorld.refusal(Msg.make("world.refused.not_legal", {"value": value, "path": path}))
 	state.world[resolved] = value
 	__log(state, resolved, 0.0, value, reason, source)
@@ -229,7 +227,7 @@ static func set_enum(data: DataRepository, state: GameState, path: String, value
 ## Whether a metric is counted in points, 0 to 100 (unrest, legitimacy), and is no pool of gold or goods.
 static func in_points(data: DataRepository, metric: String) -> bool:
 	var row := schema_for(data, "metrics." + metric)
-	return String(row.get("min", "")) == "0" and String(row.get("max", "")) == "100"
+	return row != null and row.lowest == 0.0 and row.highest == 100.0
 
 
 static func _write(state: GameState, resolved: String, target: float, applied: float,
@@ -273,11 +271,11 @@ static func belongs_to_player(data: DataRepository, state: GameState, path: Stri
 ## realm, plus the codes the model may put in a province or burg path.
 static func prompt_catalog(data: DataRepository, state: GameState) -> String:
 	var lines: Array[String] = []
-	for row: Dictionary in data.world_schema:
-		var cap := float(row.get("llm_cap", 0))
+	for row: WorldField in data.world_schema:
+		var cap := row.llm_cap
 		if cap <= 0.0:
 			continue
-		var pat := String(row["path"])
+		var pat := row.path
 		var parts := pat.split(SEP)
 		if parts.size() == 4 and parts[1] == "kingdoms" and parts[2] == WILDCARD:
 			parts[2] = "player_realm"

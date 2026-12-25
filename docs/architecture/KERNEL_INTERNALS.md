@@ -87,6 +87,14 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   How a figure of the map is drawn, an arm's and a courier's, is a `FigureArt`
   (`repo.figure_art`, `repo.courier_figure`), where it may stop, start and turn an `ArmGait`; the
   3D map alone reads the two.
+  A manor's cell holds a `ManorPlace` (`repo.manor`), a world a campaign can open on is a
+  `MapPack` (`repo.pack()`, the loaded one), what its towns and markets sell a `TradeDeal`. A
+  field the world ledger can move is a `WorldField` (`WorldLedger.schema_for`), a claim nobody
+  believes a `WorldRule`, what a commoner and a noble are worth under arms a `SoldierQuality`.
+  Of the screens, a heading of a card is a `ManorCardSection` or a `FactCardSection`, the name
+  and glyph of a resource a `ResourceName`, how a role's letters are set a `FontRole`, a step of
+  the title's entrance an `EntranceStep`, and how much a machine draws a `GraphicsTier`
+  (`Map3DQuality.row`).
 - `data/maps/<id>/` is the map pack: provinces, burgs, kingdoms, manor cells, roads,
   elevation, the starting border. Towns, provinces, kingdoms and arms are objects
   (`repo.burgs[code]` is a `Burg`, `repo.provinces[code]` a `Province`,

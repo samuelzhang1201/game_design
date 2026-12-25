@@ -2,6 +2,7 @@ extends SessionTest
 ## The armies' torches and campfires by night (Map3DUnitFires).
 
 const RunDir := preload("res://tests/run_dir.gd")
+const SuiteData := preload("res://tests/suite_data.gd")
 const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0], "pack_px": [2560, 929], "sea_y": 5.0}
 
 var __fixture := RunDir.dir("map3d_unit_fires").path_join("test_map3d_unit_fires_world.tscn")
@@ -162,7 +163,8 @@ func test_the_armies_lights_come_out_of_the_tiers_number() -> void:
 	add_child_autofree(towns)
 	towns.set_process(false)
 	units.ctx.cam.target = units.shown_positions()[__one(units)]
-	towns.bind(units.ctx, units.ctx.cam, Map3DQualityView.new(session.kernel.data, {"fire_lights": "4"}), null, null)
+	towns.bind(units.ctx, units.ctx.cam, Map3DQualityView.new(session.kernel.data,
+		SuiteData.filled(GraphicsTier.new(), {"tier": "low", "fire_lights": 4}) as GraphicsTier), null, null)
 	towns.share_with(units.fires)
 	towns.light_view_m = 1000000.0
 	towns.__seat_lights(1.0)

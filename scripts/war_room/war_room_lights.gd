@@ -63,9 +63,9 @@ static func bind(repo: DataRepository, lights: Array[OmniLight3D]) -> void:
 ## The tier's shadows: the first `war_candle_shadows` candles in shadow order
 ## cast one, as cube maps when `war_candle_shadow_cube` is 1, else the cheaper
 ## dual paraboloid.
-static func apply_tier(repo: DataRepository, lights: Array[OmniLight3D], row: Dictionary) -> void:
-	var n := int(Map3DQuality.num(row, "war_candle_shadows", 1.0))
-	var cube := Map3DQuality.num(row, "war_candle_shadow_cube", 0.0) >= 1.0
+static func apply_tier(repo: DataRepository, lights: Array[OmniLight3D], row: GraphicsTier) -> void:
+	var n := row.war_candle_shadows
+	var cube := row.war_candle_shadow_cube
 	var order := shadow_order(repo, lights)
 	for i in order.size():
 		order[i].shadow_enabled = i < n
@@ -76,8 +76,8 @@ static func apply_tier(repo: DataRepository, lights: Array[OmniLight3D], row: Di
 ## room's own shadow; without it the sun is a plain warm light), `war_fog` 1
 ## lets the environment's volumetric fog draw its beam — only when the scene
 ## gives the fog a density at all, so the look stays the inspector's.
-static func apply_sun_tier(sun: DirectionalLight3D, env: Environment, row: Dictionary) -> void:
+static func apply_sun_tier(sun: DirectionalLight3D, env: Environment, row: GraphicsTier) -> void:
 	if sun != null:
-		sun.shadow_enabled = Map3DQuality.num(row, "war_sun_shadows", 1.0) >= 1.0
+		sun.shadow_enabled = row.war_sun_shadows
 	if env != null:
-		env.volumetric_fog_enabled = env.volumetric_fog_density > 0.0 and Map3DQuality.num(row, "war_fog", 0.0) >= 1.0
+		env.volumetric_fog_enabled = env.volumetric_fog_density > 0.0 and row.war_fog

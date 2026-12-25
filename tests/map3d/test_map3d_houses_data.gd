@@ -54,8 +54,8 @@ func test_every_settlement_group_can_be_filled() -> void:
 func test_the_tuning_keys_exist() -> void:
 	for k: String in BAKE_KEYS:
 		assert_true(session.kernel.data.map3d_bake.has(k), "map3d_bake.csv has " + k)
-	for tier: String in session.kernel.data.graphics_quality:  # Map3DQuality.num reads a missing one as 0 houses
-		assert_true(session.kernel.data.graphics_quality[tier].has("house_budget"), tier + " has a house_budget")
+	for tier: String in session.kernel.data.graphics_quality:
+		assert_true(session.kernel.data.graphics_quality[tier].house_budget > 0, tier + " has a house_budget")
 
 
 func _group_allows(group: String, min_group: String) -> bool:

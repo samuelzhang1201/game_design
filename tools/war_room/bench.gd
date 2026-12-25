@@ -82,9 +82,9 @@ func _ready() -> void:
 	for i in 20:
 		await get_tree().process_frame   # the sheet's ink paints over a few frames
 	var row := Map3DQuality.row(session.kernel.data, _tier)
-	var budget := Map3DQuality.num(row, "bench_budget_ms", BUDGET_MS)
-	if "%dx%d" % [size.x, size.y] != String(row.get("bench_size", "")):
-		print("WARNING: tier %s is gated at %s, not %dx%d" % [_tier, String(row.get("bench_size", "")), size.x, size.y])
+	var budget := row.bench_budget_ms
+	if "%dx%d" % [size.x, size.y] != row.bench_size:
+		print("WARNING: tier %s is gated at %s, not %dx%d" % [_tier, row.bench_size, size.x, size.y])
 	RenderingServer.viewport_set_measure_render_time(view.get_node("%Viewport").get_viewport_rid(), true)
 	print("renderer %s / %s, window %s, tier %s, sheet %d" % [RenderingServer.get_current_rendering_method(),
 		RenderingServer.get_current_rendering_driver_name(), get_window().size, _tier, view.sheet_index()])

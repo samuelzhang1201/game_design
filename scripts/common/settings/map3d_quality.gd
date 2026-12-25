@@ -13,15 +13,10 @@ const KEY := "quality"
 static var forced := ""
 
 
-static func row(repo: DataRepository, tier: String) -> Dictionary:
-	if repo.graphics_quality.has(tier):
-		return repo.graphics_quality[tier]
-	return repo.graphics_quality.get("high", {})
-
-
-## A row's number (the CSV parses as strings).
-static func num(r: Dictionary, key: String, fallback: float = 1.0) -> float:
-	return float(r[key]) if r.has(key) and String(r[key]) != "" else fallback
+## The high one's for a tier the table lacks.
+static func row(repo: DataRepository, tier: String) -> GraphicsTier:
+	var found: GraphicsTier = repo.graphics_quality.get(tier, repo.graphics_quality.get("high"))
+	return found if found != null else GraphicsTier.new()
 
 
 ## SubViewport px per design px for a window `window_scale` design px wide per
@@ -29,10 +24,9 @@ static func num(r: Dictionary, key: String, fallback: float = 1.0) -> float:
 ## no cap). A Retina window is ~2.4x the 1280x720 design, so it renders at
 ## most max_px_scale there, while a 1080p one (1.5x) is untouched (the near
 ## zoom is pixel-bound).
-static func px_scale(r: Dictionary, window_scale: float) -> float:
-	var s := window_scale * num(r, "render_scale")
-	var cap := num(r, "max_px_scale", 0.0)
-	return minf(s, cap) if cap > 0.0 else s
+static func px_scale(r: GraphicsTier, window_scale: float) -> float:
+	var s := window_scale * r.render_scale
+	return minf(s, r.max_px_scale) if r.max_px_scale > 0.0 else s
 
 
 ## The tier a GPU starts at: integrated Intel, AMD APUs and software
@@ -95,9 +89,6 @@ static func next_setting(current: String) -> String:
 	return String(order[(order.find(current) + 1) % order.size()])
 
 
-## `tier`'s row with `overrides` set over single values (the bench's
-## --render-scale), a copy: the CSV's row is shared.
-static func merged(repo: DataRepository, tier: String, overrides: Dictionary = {}) -> Dictionary:
-	var r: Dictionary = row(repo, tier).duplicate()
-	r.merge(overrides, true)
-	return r
+## `tier`'s row with `overrides` set over single values (the bench's --render-scale).
+static func merged(repo: DataRepository, tier: String, overrides: Dictionary = {}) -> GraphicsTier:
+	return row(repo, tier).changed(overrides)

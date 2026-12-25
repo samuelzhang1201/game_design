@@ -139,7 +139,7 @@ static func __population(repo: DataRepository, state: GameState, out: Array[Stri
 			var base := float(WorldLedger.value_of(repo, none, path))
 			__want(out, absf(base + float(told.get(path, 0.0)) - float(state.world[path])) < 0.01,
 				"%s began at %s, was moved by %s and is %s" % [path, base, told.get(path, 0.0), state.world[path]])
-		__want(out, not row.is_empty(), "%s is in no schema" % path)
+		__want(out, row != null, "%s is in no schema" % path)
 
 
 static func __units(repo: DataRepository, state: GameState, out: Array[String]) -> void:
@@ -379,5 +379,5 @@ static func __points(repo: DataRepository, state: GameState, out: Array[String])
 
 static func __in_bounds(repo: DataRepository, metric: String, value: float, out: Array[String]) -> void:
 	var row := WorldLedger.schema_for(repo, "metrics." + metric)
-	__want(out, row.is_empty() or (value >= float(row["min"]) and value <= float(row["max"])),
-		"%s is %s, outside %s to %s" % [metric, value, row.get("min"), row.get("max")])
+	__want(out, row == null or (value >= row.lowest and value <= row.highest),
+		"%s is %s, outside %s to %s" % [metric, value, row.lowest if row != null else 0.0, row.highest if row != null else 0.0])

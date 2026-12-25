@@ -12,7 +12,7 @@ var deals_path: String
 func before_all() -> void:
 	repo = SuiteData.repo()
 	assert_not_null(repo, DataRepository.last_error)
-	deals_path = String(repo.maps[repo.map_id]["data_dir"]) + "/economy/deals.csv"
+	deals_path = repo.pack().data_dir + "/economy/deals.csv"
 
 func test_deals_csv_exists_and_parses_with_expected_columns() -> void:
 	var rows := DataCsv.parse_csv(deals_path,
@@ -49,8 +49,8 @@ func test_the_repository_loads_every_deal_in_file_order() -> void:
 		["seller_type", "seller", "buyer_type", "buyer", "good_code", "units", "price", "tax"])
 	assert_eq(repo.deals.size(), rows.size())
 	for i in [0, rows.size() - 1]:
-		var d: Dictionary = repo.deals[i]
-		assert_eq(String(d["seller"]), String(rows[i]["seller"]))
-		assert_eq(String(d["buyer"]), String(rows[i]["buyer"]))
-		assert_eq(String(d["good"]), String(rows[i]["good_code"]))
-		assert_almost_eq(float(d["units"]), float(rows[i]["units"]), 0.0001)
+		var d := repo.deals[i]
+		assert_eq(d.seller, String(rows[i]["seller"]))
+		assert_eq(d.buyer, String(rows[i]["buyer"]))
+		assert_eq(d.good, String(rows[i]["good_code"]))
+		assert_almost_eq(d.units, float(rows[i]["units"]), 0.0001)

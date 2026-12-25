@@ -145,16 +145,16 @@ func test_the_pack_names_every_land_cell_as_a_manor() -> void:
 	assert_eq(repo.manors.size(), land, "one manor per land cell, none for water")
 	var labels: Dictionary = {}
 	for id: int in repo.manors:
-		var row: Dictionary = repo.manors[id]
-		var label := String(row["label"]).to_lower()
+		var row := repo.manors[id]
+		var label := row.label.to_lower()
 		assert_false(labels.has(label), "unique label: " + label)
 		labels[label] = true
-		assert_eq(repo.manor_by_code[String(row["manor_code"])], id)
+		assert_eq(repo.manor_by_code[row.manor_code], id)
 		assert_eq(repo.manor_by_label[label], id)
-		var burg := String(row["burg_code"])
+		var burg := row.burg_code
 		if burg != "":
-			assert_true(String(row["label"]).begins_with(repo.burgs[burg].label),
-				"%s is named after its burg" % row["label"])
+			assert_true(row.label.begins_with(repo.burgs[burg].label),
+				"%s is named after its burg" % row.label)
 	assert_eq(repo.manor_by_code.size(), repo.manors.size(), "codes are unique")
 
 func test_the_cell_index_finds_each_land_cell_under_its_centre() -> void:

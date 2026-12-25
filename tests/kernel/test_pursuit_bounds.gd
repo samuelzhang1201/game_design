@@ -182,7 +182,8 @@ func _region_fixture(inside_m: int) -> Dictionary:
 		repo.vertices[repo.vertices.size()] = ArmyRoute.metres_to_pack(repo, p)
 	repo.cells = {1: {"vertex_ids": PackedInt32Array([0, 1, 2, 3]), "height": 30.0, "biome_id": 1},
 		2: {"vertex_ids": PackedInt32Array([4, 0, 3, 5]), "height": 30.0, "biome_id": 1}}
-	repo.manors = {1: {"province_code": f.inside}, 2: {"province_code": f.outside}}
+	repo.manors = {1: SuiteData.filled(ManorPlace.new(), {"province_code": f.inside}),
+		2: SuiteData.filled(ManorPlace.new(), {"province_code": f.outside})}
 	repo.province_borders = {f.inside: [MapEconomy.cell_polygon(repo, repo.cells[1])],
 		f.outside: [MapEconomy.cell_polygon(repo, repo.cells[2])]}
 	MapEconomy.forget()

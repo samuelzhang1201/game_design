@@ -541,17 +541,17 @@ func _fill_fields(card: FactCard, facts: Array) -> void:
 		estimates = (card as FactCard.Land).estimates
 	var placed := {}
 	var intel_done := false
-	for sec: Dictionary in data.fact_card_sections:
-		if not (sec["cards"] as Array).has(card.kind):
+	for sec in data.fact_card_sections:
+		if not sec.cards.has(card.kind):
 			continue
-		if String(sec["section"]) == "intel":
+		if sec.section == "intel":
 			if not estimates.is_empty():
-				_section_head(sec)
+				_section_head(sec.section, Words.text(data, state, sec.named()))
 				__fill_estimates(estimates)
 			intel_done = true
 			continue
 		var mine: Array[FactCard.Fact] = []
-		for want: String in sec["fields"]:
+		for want: String in sec.fields:
 			for f: FactCard.Fact in facts:
 				# a fact with no code is matched by its label's message key
 				if (f.code if f.code != "" else Msg.key_of(f.label)) == want and not placed.has(f):
@@ -559,18 +559,18 @@ func _fill_fields(card: FactCard, facts: Array) -> void:
 					placed[f] = true
 		if mine.is_empty():
 			continue
-		var head := _section_head(sec)
-		if sec["sentences"]:   # one a row, the whole of it across the column
+		var head := _section_head(sec.section, Words.text(data, state, sec.named()))
+		if sec.list == FactCardSection.SENTENCES:   # one a row, the whole of it across the column
 			for f in mine:
 				var told := card_line(Words.text(data, state, f.text))
 				told.name = "Item_%d" % _fields.get_child_count()
 				_fields.add_child(told)
 			continue
-		if sec["list"] and mine.size() == 1:
+		if sec.list == FactCardSection.EACH_ON_A_LINE and mine.size() == 1:
 			# how many, so a list longer than the card's fold says so
 			head.text += " (%d)" % Words.text(data, state, mine[0].text).split(MapCards.LIST_SEP, false).size()
 		for f in mine:
-			if not sec["list"]:
+			if sec.list != FactCardSection.EACH_ON_A_LINE:
 				_fields.add_child(_fact_row(f, card))
 				continue
 			var items := Words.text(data, state, f.text).split(MapCards.LIST_SEP, false)
@@ -668,7 +668,7 @@ func _fill_army_group(card: FactCard.Army) -> void:
 		_title.text = group.name
 		_subtitle.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.army_of", {"name": session.kernel.data.realm_label(card.kingdom_code)})
 		_subtitle.visible = true
-	var head := _section_head({"section": "army_group", "label": Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.regiments") if same else group.name})
+	var head := _section_head("army_group", Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.regiments") if same else group.name)
 	head.text += " (%d)" % group.codes.size()
 	_fields.add_child(_field_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.men"), card_line(UiPalette.format_int(group.men)), "men"))
 	_fields.add_child(_field_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.slowest"), card_line(Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.km_day", {"km": roundi(group.slowest_km)})), "slowest"))
@@ -694,7 +694,7 @@ func _fill_army_group(card: FactCard.Army) -> void:
 	if same:
 		# the stats below are the clicked regiment's: named, now the title is the army's
 		_army_gap()
-		_section_head({"section": "army_regiment", "label": Words.text(session.kernel.data, session.kernel.state, card.title)})
+		_section_head("army_regiment", Words.text(session.kernel.data, session.kernel.state, card.title))
 
 
 func _army_gap() -> void:
@@ -740,10 +740,10 @@ func _tell(f: FactCard.Fact) -> void:
 	_lines.add_child(told)
 
 
-func _section_head(sec: Dictionary) -> Label:
+func _section_head(section: String, title: String) -> Label:
 	var head := Label.new()
-	head.name = "Section_" + String(sec["section"])
-	head.text = Words.data_line(session.kernel.data, sec, "label")
+	head.name = "Section_" + section
+	head.text = title
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.theme_type_variation = &"CardSection"
 	_fields.add_child(head)

@@ -39,11 +39,10 @@ func _other_kingdom() -> String:
 
 func test_the_deals_are_loaded() -> void:
 	assert_gt(data.deals.size(), 10000)
-	var d: Dictionary = data.deals[0]
-	for k: String in ["seller_type", "seller", "buyer_type", "buyer", "good", "units", "price"]:
-		assert_true(d.has(k), "a deal carries " + k)
-	assert_typeof(d["units"], TYPE_FLOAT)
-	assert_typeof(d["price"], TYPE_FLOAT)
+	var d := data.deals[0]
+	for named: String in [d.seller_type, d.seller, d.buyer_type, d.buyer, d.good]:
+		assert_ne(named, "")
+	assert_gt(d.worth(), 0.0)
 
 func test_the_deals_are_cleared_with_the_pack() -> void:
 	var n := data.deals.size()
@@ -93,13 +92,13 @@ func test_a_route_sums_its_deals_by_buyer_kingdom() -> void:
 	assert_ne(String(r["kingdom"]), realm)
 	var sum := 0.0
 	var n := 0
-	for d: Dictionary in data.deals:
+	for d in data.deals:
 		# only a realm MARKET sells abroad: a town's sale supplies a
 		# market, domestic and never tolled
-		if String(d["seller_type"]) == "market" \
-				and MarketSystem.kingdom_of_party(data, s, "market", String(d["seller"])) == realm \
-				and MarketSystem.kingdom_of_party(data, s, String(d["buyer_type"]), String(d["buyer"])) == String(r["kingdom"]):
-			sum += float(d["units"]) * float(d["price"])
+		if d.seller_type == "market" \
+				and MarketSystem.kingdom_of_party(data, s, "market", d.seller) == realm \
+				and MarketSystem.kingdom_of_party(data, s, d.buyer_type, d.buyer) == String(r["kingdom"]):
+			sum += d.worth()
 			n += 1
 	assert_eq(int(r["value"]), int(roundf(sum)))
 	assert_eq(int(r["deals"]), n)
@@ -157,8 +156,8 @@ func test_taking_a_foreign_market_can_raise_the_tolls() -> void:
 		if prov == "":
 			continue
 		var n := 0
-		for d: Dictionary in data.deals:
-			if String(d["seller_type"]) == "market" and String(d["seller"]) == id:
+		for d in data.deals:
+			if d.seller_type == "market" and d.seller == id:
 				n += 1
 		if n > best:
 			best = n

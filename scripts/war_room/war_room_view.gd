@@ -167,7 +167,7 @@ func bind(repo: DataRepository, state_fn: Callable, paused_fn: Callable, drawn_f
 ## its MSAA and anisotropy (graphics_quality.csv, as the 3D map).
 func set_tier(tier: String) -> void:
 	var row := Map3DQuality.row(st.repo, tier)
-	_render_scale = Map3DQuality.num(row, "render_scale")
+	_render_scale = row.render_scale
 	if is_node_ready():
 		Map3DEnvironment.apply_viewport_quality(_viewport, row)
 		WarRoomLights.apply_tier(st.repo, candles(), row)

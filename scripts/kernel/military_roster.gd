@@ -212,10 +212,10 @@ static func _apply_transition(repo: DataRepository, state: GameState, event_id: 
 	for source: String in sources:
 		var current: Variant = WorldLedger.value_of(repo, state, source)
 		var schema := WorldLedger.schema_for(repo, source)
-		if current == null or String(schema.get("type", "")) != "int":
+		if current == null or schema == null or schema.type != "int":
 			return Answer.refused(Msg.diag("military_roster.no_population_ledger", {"detail": source}))
 		var target := int(current) - int(deaths[source])
-		if target < int(schema.get("min", 0)) or target > int(schema.get("max", 0)):
+		if target < schema.lowest or target > schema.highest:
 			return Answer.refused(Msg.diag("military_roster.population_cannot_account_these_deaths", {"detail": source}))
 		var parts := source.split(".")
 		var occupied_after := Population.occupied(state, parts[2], parts[3])

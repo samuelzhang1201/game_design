@@ -155,19 +155,19 @@ static func _route_sums(repo: DataRepository, state: GameState) -> Dictionary:
 		return cache["sums"]
 	var kingdom_of: Dictionary = {}
 	var by: Dictionary = {}
-	for d: Dictionary in repo.deals:
-		if String(d["seller_type"]) != "market":
+	for d in repo.deals:
+		if d.seller_type != TradeDeal.MARKET:
 			continue  # a town supplies a market; only a market exports
-		var seller := _party_kingdom(repo, state, kingdom_of, "market", String(d["seller"]))
+		var seller := _party_kingdom(repo, state, kingdom_of, "market", d.seller)
 		if seller != realm:
 			continue
-		var buyer := _party_kingdom(repo, state, kingdom_of, String(d["buyer_type"]), String(d["buyer"]))
+		var buyer := _party_kingdom(repo, state, kingdom_of, d.buyer_type, d.buyer)
 		if buyer == "" or buyer == realm:
 			continue
 		if not by.has(buyer):
 			by[buyer] = {"value": 0.0, "deals": 0}
 		var row: Dictionary = by[buyer]
-		row["value"] = float(row["value"]) + float(d["units"]) * float(d["price"])
+		row["value"] = float(row["value"]) + d.worth()
 		row["deals"] = int(row["deals"]) + 1
 	cache["sums"] = by
 	cache["key"] = key

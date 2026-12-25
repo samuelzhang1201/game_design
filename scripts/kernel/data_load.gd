@@ -12,19 +12,16 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 		return false
 	if not __load_people(repo, dir):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "noble_quality"),
-			["identity", "power_permille", "discipline_permille", "supply_permille", "wage_per_1000_per_month"],
-			func(r): repo.noble_quality[r["identity"]] = r):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "noble_quality"), func(line: CsvLine) -> void:
+			var one := SoldierQuality.of(line)
+			repo.noble_quality[one.identity] = one):
+		return false
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "world_rules"), func(line: CsvLine) -> void:
+			var one := WorldRule.of(line)
+			repo.world_rules[one.rule_code] = one):
 		return false
 	if not DataCsv.read_lines(DataCsv.table_path(dir, "relationships"), func(line: CsvLine) -> void:
 			repo.relationships.append(AuthoredTie.of(line))):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "world_rules"),
-			["rule_code", "kind", "verdict"],
-			func(r): repo.world_rules[r["rule_code"]] = r):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "claim_types"), ["claim_type", "label"],
-			func(r): repo.claim_types[r["claim_type"]] = r):
 		return false
 	if not DataCsv.read_lines(DataCsv.table_path(dir, "facts"), func(line: CsvLine) -> void:
 			repo.facts.append(AuthoredFact.of(line))):
@@ -40,11 +37,10 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	if not DataCsv.read_lines(DataCsv.table_path(dir, "templates"), func(line: CsvLine) -> void:
 			repo.templates.append(TemplateLine.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "maps"),
-			["map_id", "label", "index_texture", "data_dir"],
-			func(r): repo.maps[r["map_id"]] = r):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "maps"), func(line: CsvLine) -> void:
+			repo.maps[line.text("map_id")] = MapPack.of(line)):
 		return false
-	# Event prose is DataRepository.authored, not generated: it comes from the story
+	# Event prose is authored, not generated: it comes from the story
 	# documents alone; templates.csv holds no copy that could drift from them.
 	repo.event_scenes_authored = StorySource.load_all_scenes()
 	repo.event_scenes = repo.event_scenes_authored.duplicate()
@@ -59,9 +55,8 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	if not DataCsv.read_lines(DataCsv.table_path(dir, "concerns"), func(line: CsvLine) -> void:
 			repo.concerns.append(ConcernRule.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "world_schema"),
-			["path", "type", "good_direction", "llm_cap"],
-			func(r): repo.world_schema.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "world_schema"), func(line: CsvLine) -> void:
+			repo.world_schema.append(WorldField.of(line))):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "metric_polarity"), ["metric", "good_direction"],
 			func(r): repo.metric_polarity[r["metric"]] = int(float(r["good_direction"]))):
@@ -180,17 +175,11 @@ static func __read_arms(repo: DataRepository, dir: String, table: String, read: 
 		read.call(repo.arm_rules[arm], line))
 
 static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
-	if not repo.load_if_present(DataCsv.table_path(dir, "manor_card_sections"), ["section", "label", "keys", "rates"],
-			func(r): repo.manor_card_sections.append({"section": String(r["section"]),
-				"label": String(r["label"]), "keys": String(r["keys"]).split("|", false),
-				"rates": int(float(r["rates"])) == 1,
-				"per_month": int(float(r.get("per_month", "0"))) == 1,
-				"drop_if_rates": String(r.get("drop_if_rates", "")).split("|", false)})):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "manor_card_sections"), func(line: CsvLine) -> void:
+			repo.manor_card_sections.append(ManorCardSection.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "fact_card_sections"), ["section", "label", "fields", "list", "cards"],
-			func(r): repo.fact_card_sections.append({"section": String(r["section"]),
-				"label": String(r["label"]), "fields": String(r["fields"]).split("|", false),
-				"list": int(float(r["list"])) == 1, "sentences": int(float(r["list"])) == 2, "cards": String(r["cards"]).split("|", false)})):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "fact_card_sections"), func(line: CsvLine) -> void:
+			repo.fact_card_sections.append(FactCardSection.of(line))):
 		return false
 	if not DataCsv.read_lines(DataCsv.table_path(dir, "talk_poses"), func(line: CsvLine) -> void:
 			var one := PoseRule.of(line)
@@ -269,8 +258,8 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_bake"), ["key", "value"],
 			func(r): repo.map3d_bake[String(r["key"])] = float(r["value"])):
 		return false
-	if not repo.load_if_present(DataCsv.table_path("res://data", "graphics_quality"), ["tier", "render_scale"],
-			func(r): repo.graphics_quality[String(r["tier"])] = r):
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "graphics_quality"), func(line: CsvLine) -> void:
+			repo.graphics_quality[line.text("tier")] = GraphicsTier.of(line)):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "army_terrain_biomes"), ["biome_id", "terrain"],
 			func(r): repo.army_terrain_biomes[int(r["biome_id"])] = String(r["terrain"])):

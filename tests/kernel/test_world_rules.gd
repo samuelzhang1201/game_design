@@ -20,7 +20,7 @@ func test_impossible_claims_are_vetoed_by_their_rule() -> void:
 			["event_report", "They fired a cannon", "era_gunpowder"],
 			["event_report", "He watched through a telescope", "era_optics"]]:
 		assert_eq(_broken(case[0], case[1]), case[2], case[1])
-		assert_ne(String(data.world_rules[case[2]].get("notes", "")), "", "%s says why" % case[2])
+		assert_ne(data.world_rules[case[2]].notes, "", "%s says why" % case[2])
 
 func test_ontology_match_is_case_insensitive() -> void:
 	assert_eq(_broken("identity", "I AM A DRAGON"), "onto_dragon")
