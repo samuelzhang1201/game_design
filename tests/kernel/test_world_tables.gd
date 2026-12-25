@@ -99,7 +99,7 @@ func test_house_bindings_name_real_land_of_the_realm_and_real_houses() -> void:
 	assert_false(repo.house_bindings.is_empty(), "the pack binds houses")
 	var houses: Dictionary = {}
 	for role in repo.roles:
-		houses[String(role.get("family_name", ""))] = true
+		houses[role.family_name] = true
 	for code: String in repo.house_bindings:
 		assert_true(repo.provinces.has(code), "%s is a province" % code)
 		assert_eq(repo.provinces[code].kingdom_code, _player(),

@@ -126,9 +126,9 @@ static func data_line(data: DataRepository, row: Dictionary, column: String) -> 
 ## save's, a fixture's) is shown as it stands; the id for someone neither holds.
 static func person_name(data: DataRepository, state: GameState, id: String) -> String:
 	var held: Character = state.characters.get(id) as Character if state != null else null
-	var row := data.person_row(id)
-	if not row.is_empty() and (held == null or held.display_name == String(row.get("display_name", ""))):
-		return data_line(data, row, "display_name")
+	var person := data.authored_person(id)
+	if person != null and (held == null or held.display_name == person.display_name):
+		return text(data, state, person.named())
 	return held.display_name if held != null else id
 
 
@@ -375,9 +375,9 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		"story_scene":
 			return story_scene(data, id)
 		"seat":
-			return data_line(data, data.seats.get(id, {"label": id}), "label")
+			return text(data, state, data.seats[id].named()) if data.seats.has(id) else id
 		"trait":
-			return data_line(data, data.traits.get(id, {"label": id}), "label")
+			return text(data, state, data.traits[id].named()) if data.traits.has(id) else id
 		"rates":
 			var words: Array = []
 			for r: String in id.split(",", false):

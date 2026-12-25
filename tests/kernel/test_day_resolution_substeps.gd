@@ -464,10 +464,10 @@ func test_month_end_blocks_before_settlement() -> void:
 	var repo := SuiteData.flat_ground(SuiteData.repo())
 	var state := BattleScenario.moving_contact(repo, Calendar.DAYS_PER_TICK)
 	for seat: String in repo.seats:
-		(repo.seats[seat] as Dictionary)["salary_gold"] = 0
+		repo.seats[seat].salary_gold = 0
 	var seat_codes: Array = state.council.keys()
 	seat_codes.sort()
-	(repo.seats[String(seat_codes[0])] as Dictionary)["salary_gold"] = 7
+	repo.seats[String(seat_codes[0])].salary_gold = 7
 	state.metrics["treasury"] = 100.0
 	var engine := TickEngine.new(repo)
 	var blocked := engine.resolve_day(state, true)

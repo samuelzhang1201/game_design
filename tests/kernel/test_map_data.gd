@@ -42,10 +42,10 @@ func test_fiction_kingdoms_are_on_the_map() -> void:
 		assert_true(repo.kingdoms.has(code),
 			"slot %s binds to %s, a map kingdom" % [slot, code])
 	for role in repo.roles:
-		var kingdom := String(role.get("kingdom", ""))
+		var kingdom := role.kingdom
 		if kingdom != "":
 			assert_true(repo.kingdoms.has(kingdom),
-				"%s's kingdom %s is on the map" % [role["id"], kingdom])
+				"%s's kingdom %s is on the map" % [role.id, kingdom])
 
 func test_index_bitmap_decodes_each_kingdom_at_its_center() -> void:
 	# Paths come from the loaded map pack, so this test follows whichever

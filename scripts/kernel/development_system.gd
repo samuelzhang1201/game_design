@@ -183,12 +183,13 @@ static func law_drift(repo: DataRepository, state: GameState, axis: String) -> A
 	return out
 
 
-## A ruler's lean on an axis: the sum of his traits' `dev_<axis>` columns,
+## A ruler's lean on an axis: the sum of his traits' leanings,
 ## -100..100. Derived from the trait rows, never stored.
 static func preference(repo: DataRepository, character: Character, axis: String) -> int:
 	var total := 0
-	for code in character.traits:
-		total += int(repo.traits.get(String(code), {}).get(LawEffects.DEV_PREFIX + axis, 0))
+	for code: String in character.traits:
+		if repo.traits.has(code):
+			total += repo.traits[code].leanings.get(axis, 0)
 	return clampi(total, -100, 100)
 
 

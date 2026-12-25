@@ -124,7 +124,7 @@ func _family_rows() -> Array:
 			h["rated"] = int(h["rated"]) + 1
 		for seat: String in session.kernel.state.council:
 			if String(session.kernel.state.council[seat]) == id:
-				(h["seats"] as Array).append(Words.data_line(session.kernel.data, session.kernel.data.seats.get(seat, {"label": seat}), "label"))
+				(h["seats"] as Array).append(Words.text(session.kernel.data, session.kernel.state, session.kernel.data.seats[seat].named()) if session.kernel.data.seats.has(seat) else seat)
 		if id == "you":
 			(h["seats"] as Array).append(Words.say(session.kernel.data, session.kernel.state, "ui.info.crown"))
 	var names := houses.keys()

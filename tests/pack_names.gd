@@ -23,8 +23,9 @@ static func of(repo: DataRepository, state: GameState) -> Array:
 	var latin := RegEx.create_from_string("[A-Za-z][A-Za-z' \\-]*[A-Za-z]")
 	for id: String in state.characters:
 		var c: Character = state.characters[id]
-		var row := repo.person_row(id)
-		var said := String(zh.get_message(StringName(String(row.get(DataRepository.WORDS_KEY, "")) + ".display_name")))
+		var person := repo.authored_person(id)
+		var key := person.words_key if person != null else ""
+		var said := String(zh.get_message(StringName(key + ".display_name")))
 		for run: RegExMatch in latin.search_all(RegEx.create_from_string("\\{\\w+\\}").sub(said, "", true)):
 			out[run.get_string().to_lower()] = true
 		out[c.family_name.to_lower()] = true

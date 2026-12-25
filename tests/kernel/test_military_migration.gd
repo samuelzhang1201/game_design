@@ -28,7 +28,7 @@ func before_each() -> void:
 	for p: String in [province, second]:
 		state.world[_path(p, "rural_population")] = 1000
 		state.world[_path(p, "urban_population")] = 500
-	repo.commanders = {"char_captain_hale": repo.commanders["char_captain_hale"].duplicate(true)}
+	repo.commissions = {"char_captain_hale": repo.commissions["char_captain_hale"]}
 
 func _path(p: String, field: String) -> String:
 	return "economy.provinces.%s.%s" % [p, field]

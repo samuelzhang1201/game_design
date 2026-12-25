@@ -173,7 +173,7 @@ func test_story_cast_only_wounded() -> void:
 	_king_on_field(f)
 	_odds(f, 0)
 	f.repo.duel_fates = [{"fate": "killed", "weight": 1}]
-	f.repo.commanders[f.crown[0]]["story_cast"] = "1"
+	f.repo.commissions[f.crown[0]].story_cast = true
 	(f.state.characters[f.foe] as Character).attributes["boldness"] = 80
 	var cohort_id := (f.state.military_rosters[String(f.battle.def.units[0])] as UnitRoster).commander_cohort_id
 	var token := String(BattleParley.offer(f.repo, f.state, int(f.battle["id"])).decision.token)

@@ -16,7 +16,7 @@ static func kingdom_tools(data: DataRepository, c: Character) -> Array:
 	var out: Array = []
 	if c == null or not data.seats.has(c.seat):
 		return out
-	for code in String(data.seats[c.seat]["advises_on"]).split("|", false):
+	for code in data.seats[c.seat].advises_on:
 		if ActionSystem.executes(data, code):
 			var rule := data.actions[code]
 			out.append({"code": String(code), "label": rule.named()})

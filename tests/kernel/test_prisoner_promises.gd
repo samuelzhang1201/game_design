@@ -22,7 +22,7 @@ func before_each() -> void:
 		if not Units.is_naval(repo, unit, state):
 			code = unit
 			break
-	var ids := repo.commanders.keys()
+	var ids := repo.commissions.keys()
 	ids.sort()
 	for person: String in ids:
 		if (state.characters[person] as Character).kingdom == realm and Msg.is_ok(MilitaryCommanders.candidate_error(repo, state, person)):
@@ -80,7 +80,7 @@ func test_named_promise_blocks_reenlistment_pool_and_appointment() -> void:
 	assert_eq(MilitaryCommanders.candidate_error(repo, state, officer), Msg.make("order.refused.commander_promised", {"reason": Msg.legacy("Promised not to fight")}), "an open promise: indefinite")
 	assert_false(_recruit("new_officer", 1, officer).is_ok())
 	assert_eq(SaveLoad.state_hash(state), before, "refused reenlistment changes nothing")
-	var arm := String(repo.commanders[officer]["unit_kinds"]).split("|")[0]
+	var arm := repo.commissions[officer].arms[0]
 	assert_false(RecruitmentSystem.available_commanders(repo, state, arm).has(officer))
 	state.military_cohorts["old_officer"]["civilian_promises"] = []
 	assert_true(_recruit("new_officer", 1, officer).is_ok())

@@ -29,12 +29,12 @@ func before_each() -> void:
 	state.military_migration = null
 	state.recruitment_projects.clear()
 	state.battles.clear()
-	var ids := repo.commanders.keys()
+	var ids := repo.commissions.keys()
 	ids.sort()
 	for id: String in ids:
 		if (state.characters[id] as Character).kingdom == realm \
 				and Msg.is_ok(MilitaryCommanders.candidate_error(repo, state, id)) \
-				and "infantry" in String(repo.commanders[id]["unit_kinds"]).split("|"):
+				and "infantry" in repo.commissions[id].arms:
 			officer = id
 			break
 	state.metrics["treasury"] = 2000

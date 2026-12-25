@@ -138,16 +138,16 @@ func __shortened(line: Variant) -> Variant:
 	var data := session.kernel.data
 	var state := session.kernel.state
 	var court: Array = (line as Dictionary)["params"]["items"]
-	var roles: Array = data.roles.filter(func(role: Dictionary) -> bool: return String(role.get("kingdom", "")) == _shown_code)
-	var principals: Array = roles.filter(func(role: Dictionary) -> bool: return String(role.get("category", "")) in RULER_CATEGORIES) \
-		.map(func(role: Dictionary) -> String: return String(role["id"]))
+	var roles := data.roles.filter(func(role: AuthoredPerson) -> bool: return role.kingdom == _shown_code)
+	var principals: Array = roles.filter(func(role: AuthoredPerson) -> bool: return role.category in RULER_CATEGORIES) \
+		.map(func(role: AuthoredPerson) -> String: return role.id)
 	# the council sits at the player's court, on the roster or not
 	if state != null and _shown_code == data.resolve_realm("player_realm"):
 		for seat: String in state.council:
 			if not state.council[seat] in principals:
 				principals.append(state.council[seat])
 	var named: Array = principals.map(func(id: String) -> Dictionary: return Msg.person(id))
-	var others := court.size() - roles.filter(func(role: Dictionary) -> bool: return String(role["id"]) in principals).size()
+	var others := court.size() - roles.filter(func(role: AuthoredPerson) -> bool: return role.id in principals).size()
 	if principals.is_empty():
 		named = court.slice(0, int(data.bal("country_card_court_names")))
 		others = court.size() - named.size()

@@ -247,7 +247,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Answer:
 	var tx := StateTx.begin(state)
 	var candidate := tx.work
 	var authored := CharacterFactory.build_roster(repo)
-	for id: String in repo.commanders:
+	for id in repo.commissions:
 		if not candidate.characters.has(id) and authored.has(id):
 			candidate.characters[id] = authored[id]
 	var codes: Array = candidate.army_roster.keys()
@@ -436,13 +436,12 @@ static func _migration_integrity_error(repo: DataRepository, state: GameState) -
 		var cohort: MilitaryCohort = state.military_cohorts.get(cohort_id)
 		var unit: Unit = state.army_roster.get(code)
 		var character: Character = state.characters.get(person) as Character
-		var definition: Dictionary = repo.commanders.get(person, {})
 		if commanders.has(person) or cohort == null or cohort.person_id != person \
 				or cohort.unit_code != code or cohort.fit != 1 \
 				or cohort.stage != "active" or character == null \
 				or not Msg.is_ok(Commanders.candidate_error(repo, state, person)) \
 				or character.kingdom != unit.kingdom_code \
-				or not MapRegiments.regiment_arm(repo, unit) in String(definition.get("unit_kinds", "")).split("|"):
+				or not MapRegiments.regiment_arm(repo, unit) in repo.commissions[person].arms:
 			return Msg.diag("military_bootstrap.invalid_saved_commander_appointment", {"detail": code})
 		commanders[person] = true
 	return ""

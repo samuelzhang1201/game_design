@@ -151,7 +151,7 @@ static func __ministers(data: DataRepository, state: GameState, one: String, oth
 static func __after_the_seat(data: DataRepository, state: GameState, who: String, sits: String, seat: String) -> bool:
 	var claimant: Character = state.characters[who]
 	var minister: Character = state.characters[sits]
-	var skill := String(data.seats[seat]["primary_skill"])
+	var skill := data.seats[seat].primary_skill
 	return __ambitious(data, claimant) and __ambitious(data, minister) \
 		and int(claimant.skills[skill]) >= int(minister.skills[skill]) - int(data.bal("tie_rival_skill_below")) \
 		and state.tick > int(data.bal("tie_months")) and not __has(state, sits, Tie.RIVAL) \

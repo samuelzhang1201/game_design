@@ -183,12 +183,12 @@ func __off(most: int) -> Vector2i:
 
 func __recruits(state: GameState, id: String, unit: String) -> Dictionary:
 	var town: String = of(towns)
-	var free: Array = repo.commanders.keys().filter(func(c: String) -> bool:
+	var free: Array = repo.commissions.keys().filter(func(c: String) -> bool:
 		return Msg.is_ok(MilitaryCommanders.candidate_error(repo, state, c)) and state.characters.has(c) and state.characters[c].kingdom == realm)
 	if town == "" or free.is_empty():
 		return {}
 	var who: String = of(free)
-	var out := {"request_id": id, "mode": "new", "arm": of(Array(String(repo.commanders[who]["unit_kinds"]).split("|"))), "unit_code": "",
+	var out := {"request_id": id, "mode": "new", "arm": of(repo.commissions[who].arms), "unit_code": "",
 		"commander_id": who, "noble_permille": of([0, 20, 50]), "source_population_field": of(Array(MilitaryPopulation.FIELDS)),
 		"total": rng.randi_range(1, 12) * 100, "source_province": repo.burgs[town].province_code, "assembly_town": town}
 	if chance(0.5):

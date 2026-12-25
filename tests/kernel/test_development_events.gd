@@ -139,7 +139,7 @@ func test_decline_event_fires_on_fall() -> void:
 func test_monthly_foreign_step_raises_the_flag_and_the_event() -> void:
 	var ruler := DevelopmentSystem.ruler_of(repo, s, neighbor)
 	assert_not_null(ruler)
-	repo.traits["t_lean"] = {"trait_code": "t_lean", "dev_renaissance": 80, "dev_chivalry": 80}
+	repo.traits["t_lean"] = SuiteData.filled(CharacterTrait.new(), {"trait_code": "t_lean", "leanings": {"renaissance": 80, "chivalry": 80} as Dictionary[String, int]})
 	ruler.traits = ["crowned_head", "t_lean"]
 	var raider := repo.resolve_realm("raider_realm")
 	var warchief := DevelopmentSystem.ruler_of(repo, s, raider)

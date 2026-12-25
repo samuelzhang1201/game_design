@@ -294,7 +294,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 	if id == "" or session == null or session.kernel.state == null:
 		return tooltip_text
 	var c: Character = session.kernel.state.characters[id]
-	var seat := Words.data_line(session.kernel.data, session.kernel.data.seats[c.seat], "label") \
+	var seat := Words.text(session.kernel.data, session.kernel.state, session.kernel.data.seats[c.seat].named()) \
 		if session.kernel.data.seats.has(c.seat) else c.seat.capitalize()
 	var line := Words.say(session.kernel.data, session.kernel.state, "ui.seal.tip",
 		{"name": Msg.person(id), "office": seat, "opinion": UiPalette.format_delta(c.opinion)})

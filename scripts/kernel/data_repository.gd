@@ -4,14 +4,14 @@ extends RefCounted
 static var last_error: String = ""
 
 var balance: Dictionary = {}
-var traits: Dictionary = {}
-var seats: Dictionary = {}
+var traits: Dictionary[String, CharacterTrait] = {}
+var seats: Dictionary[String, CouncilSeat] = {}
 ## The orders by action_code, the court's and the realm's.
 var actions: Dictionary[String, ActionRule] = {}
-var founding: Array[Dictionary] = []
-var roles: Array[Dictionary] = []
+var founding: Array[AuthoredPerson] = []
+var roles: Array[AuthoredPerson] = []
 ## Explicit military eligibility, separate from a character's presentation category.
-var commanders: Dictionary = {}
+var commissions: Dictionary[String, Commission] = {}
 var noble_quality: Dictionary = {}
 var relationships: Array[Dictionary] = []
 var regions: Dictionary = {}
@@ -715,12 +715,8 @@ func realm_vars() -> Dictionary:
 ## authored slot is kept alongside so re-resolving against a different map
 ## still works.
 func resolve_realm_slots() -> void:
-	for r in roles:
-		r["kingdom_slot"] = r.get("kingdom_slot", r.get("kingdom", ""))
-		r["kingdom"] = resolve_realm(String(r["kingdom_slot"]))
-	for r in founding:
-		r["kingdom_slot"] = r.get("kingdom_slot", r.get("kingdom", ""))
-		r["kingdom"] = resolve_realm(String(r["kingdom_slot"]))
+	for person: AuthoredPerson in founding + roles:
+		person.settle_in(self)
 	for r in facts:
 		r["subject_slot"] = r.get("subject_slot", r.get("subject", ""))
 		r["subject"] = resolve_realm(String(r["subject_slot"]))
@@ -728,7 +724,7 @@ func resolve_realm_slots() -> void:
 	# reaches the player rather than listing columns — a new prose column
 	# should not have to be remembered here. Cells with no "{" are untouched,
 	# so ids and numbers cannot be caught by this.
-	for rows in [roles, founding, facts, relationships, templates, events,
+	for rows in [facts, relationships, templates, events,
 			event_choices, chapter_events, chapter_event_choices, battle_event_choices]:
 		for r: Dictionary in rows:
 			_fill_row_realms(r)
@@ -769,16 +765,15 @@ func _fill_row_realms(r: Dictionary) -> void:
 	for col: String in authored:
 		r[col] = fill_realms(String(authored[col]))
 
-## A person's authored row (founding_council.csv, roles.csv), {} for an id neither holds.
-func person_row(id: String) -> Dictionary:
-	if __person_rows.is_empty():
-		for rows: Array in [founding, roles]:
-			for r: Dictionary in rows:
-				__person_rows[String(r["id"])] = r
-	return __person_rows.get(id, {})
+## Somebody of founding_council.csv or roles.csv; null for an id neither holds.
+func authored_person(id: String) -> AuthoredPerson:
+	if __people_cache.is_empty():
+		for person: AuthoredPerson in founding + roles:
+			__people_cache[person.id] = person
+	return __people_cache.get(id)
 
 
-var __person_rows: Dictionary = {}
+var __people_cache: Dictionary[String, AuthoredPerson] = {}
 
 
 ## The authored columns the translation table mirrors (data/words/words.csv: table,

@@ -305,7 +305,7 @@ func test_wounded_named_officer_and_named_captive_keep_single_original_id() -> v
 	state.military_rosters[original].commander_id = ""
 	state.military_rosters[original].commander_cohort_id = ""
 	var serving: String = state.military_cohorts.officer.person_id
-	var people := repo.commanders.keys()
+	var people := repo.commissions.keys()
 	people.sort()
 	for person: String in people:
 		if person != serving:

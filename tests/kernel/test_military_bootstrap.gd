@@ -22,7 +22,7 @@ func before_each() -> void:
 	province = MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm"))[0]
 	state.world[_path(province, "rural_population")] = 1000
 	state.world[_path(province, "urban_population")] = 500
-	repo.commanders = {"char_captain_hale": repo.commanders["char_captain_hale"].duplicate(true)}
+	repo.commissions = {"char_captain_hale": repo.commissions["char_captain_hale"]}
 
 func _path(origin: String, field: String) -> String:
 	return "economy.provinces.%s.%s" % [origin, field]
@@ -166,7 +166,7 @@ func test_opening_leaf_takes_the_second_officer_from_its_own_people() -> void:
 	state.world[_path(province, "rural_population")] = 10000
 	state.world[_path(province, "urban_population")] = 10000
 	var second := Commanders.pick(SuiteData.repo(), state, repo.resolve_realm("player_realm"), "infantry", {"char_captain_hale": true})
-	repo.commanders[second] = SuiteData.repo().commanders[second].duplicate(true)
+	repo.commissions[second] = SuiteData.repo().commissions[second]
 	state.army_roster = {"u": _unit("u", "infantry", 1001, [_source(province, "infantry", 1001, 1)])}
 	var row := Unit.edit_of(state, "u")
 	row.put_px(repo.capital_of(repo.resolve_realm("player_realm")).at)
@@ -194,7 +194,7 @@ func test_opening_bad_provenance_refuses_without_reservations() -> void:
 		assert_eq(SaveLoad.state_hash(state), before)
 
 func test_opening_never_consolidates_below_cap_sources() -> void:
-	repo.commanders = SuiteData.repo().commanders
+	repo.commissions = SuiteData.repo().commissions
 	state.army_roster = {"u": _unit("u", "infantry", 400, [_source(province, "infantry", 400, 1)]),
 		"v": _unit("v", "infantry", 400, [_source(province, "infantry", 400, 1)])}
 	assert_true(_initialize().is_ok())

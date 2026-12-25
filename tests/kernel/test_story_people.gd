@@ -19,13 +19,13 @@ func before_each() -> void:
 
 
 func test_who_is_needed_until_when() -> void:
-	var cast := data.commanders.keys().filter(func(id: String) -> bool: return BattleParley.is_story_cast(data, id))
+	var cast := data.commissions.keys().filter(func(id: String) -> bool: return BattleParley.is_story_cast(data, id))
 	cast.sort()
 	var six := SIX.duplicate()
 	six.sort()
 	assert_eq(cast, six, "the story's cast is the six the duel spares too")
-	for who: String in data.commanders:
-		assert_eq(String(data.commanders[who]["needed_until"]) != "", who in SIX, who)
+	for who: String in data.commissions:
+		assert_eq(data.commissions[who].needed_until != "", who in SIX, who)
 	for month: int in [1, PROLOGUE_MONTHS, PROLOGUE_MONTHS + 1]:
 		s.tick = month
 		for who: String in SIX:
@@ -178,7 +178,7 @@ func test_the_chapter_plays_on_in_a_save_that_holds_them_captive() -> void:
 	var path := RunDir.dir("story_people").path_join("reign.json")
 	var foe := __foe()
 	for who: String in SIX:
-		data.commanders[who]["needed_until"] = ""
+		data.commissions[who].needed_until = ""
 		assert_true(PrisonerSystem.capture(data, s, PrisonerSystem.Capture.new("taken " + who, 0, {foe: 1},
 			[MenMove.OfCohort.new(__place_of(who), "fit", "captured_current", 1)], "taken", {who: foe})).is_ok(), who)
 	assert_true(SaveLoad.save_game(s, path))
@@ -210,7 +210,7 @@ func __into_battle(needed: String) -> String:
 	BattleContacts.detect_contacts(data, s)
 	var crown: String = (s.battles[0].att.units + s.battles[0].def.units).filter(func(c: String) -> bool: return s.regiments.has(c))[0]
 	var who := UnitRoster.commander_of(s, crown)
-	data.commanders[who]["needed_until"] = needed
+	data.commissions[who].needed_until = needed
 	return who
 
 

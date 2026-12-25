@@ -900,7 +900,7 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 static func salaries(repo: DataRepository, state: GameState) -> int:
 	var out := 0
 	for seat: String in state.council:
-		out += int(float((repo.seats.get(seat, {}) as Dictionary).get("salary_gold", 0)))
+		out += repo.seats[seat].salary_gold if repo.seats.has(seat) else 0
 	return out
 
 ## The people of the provinces the crown controls — the mouths the court's
@@ -937,7 +937,7 @@ func _drift(state: GameState, r: TickReport) -> void:
 	var cap := data.bal("admin_base")
 	if state.council.has("chancellor"):
 		var ch: Character = state.characters[state.council["chancellor"]]
-		var capacity_bonus_per_skill: float = float(data.seats["chancellor"]["capacity_bonus_per_skill"])
+		var capacity_bonus_per_skill: float = data.seats["chancellor"].capacity_per_skill
 		cap += ch.skills["sk_admin"] * capacity_bonus_per_skill
 	else:
 		cap -= data.bal("chancellor_vacancy_penalty")

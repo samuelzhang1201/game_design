@@ -312,7 +312,7 @@ func show_speaker(portrait_id: String, speaker: String) -> void:
 	__fill_factions(portrait_id if c != null else "")
 	if c == null:
 		return
-	host.get_node("%MinisterTitle").text = Words.data_line(host.session.kernel.data, host.session.kernel.data.seats[c.seat], "label") \
+	host.get_node("%MinisterTitle").text = Words.text(host.session.kernel.data, host.session.kernel.state, host.session.kernel.data.seats[c.seat].named()) \
 		if host.session.kernel.data.seats.has(c.seat) else String(c.seat).capitalize()
 	host.get_node("%OpinionBar").value = c.opinion
 	var tone: Color = UiPalette.ink("good" if c.opinion >= 0 else "bad") if on_paper \
@@ -331,10 +331,10 @@ func show_speaker(portrait_id: String, speaker: String) -> void:
 		var badge := host.get_node("%SkillBadges").get_node("Skill_" + String(sk)) as Control
 		(badge.find_child("Value", true, false) as Label).text = str(value)
 	for t in c.traits:
-		var row: Dictionary = host.session.kernel.data.traits.get(t, {})
+		var row: CharacterTrait = host.session.kernel.data.traits.get(t)
 		var chip := Label.new()
-		chip.text = Words.data_line(host.session.kernel.data, row, "label") if row.has("label") else String(t)
-		chip.tooltip_text = Words.data_line(host.session.kernel.data, row, "notes")
+		chip.text = Words.text(host.session.kernel.data, host.session.kernel.state, row.named()) if row != null else String(t)
+		chip.tooltip_text = Words.text(host.session.kernel.data, host.session.kernel.state, row.explained()) if row != null else ""
 		chip.mouse_filter = Control.MOUSE_FILTER_STOP
 		host.get_node("%TraitChips").add_child(chip)
 		if __themed(chip, &"TraitChip", "normal"):

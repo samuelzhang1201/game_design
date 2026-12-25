@@ -12,7 +12,7 @@ static func persona_context(id: String, state: GameState, data: DataRepository) 
 	var c: Character = state.characters[id]
 	var trait_labels: Array = []
 	for t in c.traits:
-		trait_labels.append(String(data.traits[t]["label"]) if data.traits.has(t) else String(t))
+		trait_labels.append(data.traits[t].label if data.traits.has(t) else String(t))
 	var attrs: Array = []
 	for a in ["ambition","loyalty","integrity","boldness","piety","compassion",
 			"vanity","temper","pragmatism","health","wealth","prestige","influence"]:

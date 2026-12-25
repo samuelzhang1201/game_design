@@ -47,12 +47,10 @@ func test_tier_effect_rows_are_well_formed() -> void:
 		assert_ne(String(r["reason"]).strip_edges(), "")
 
 
-func test_trait_columns_present() -> void:
+func test_no_trait_leans_past_the_scale() -> void:
 	for code in repo.traits:
-		for col in ["dev_renaissance", "dev_chivalry"]:
-			var raw := String(repo.traits[code].get(col, "x"))
-			assert_true(raw.is_valid_int(), code + "." + col)
-			assert_between(int(raw), -100, 100)
+		for axis: String in DevelopmentSystem.AXES:
+			assert_between(repo.traits[code].leanings[axis], -100, 100, code + " " + axis)
 
 
 func test_balance_keys_exist() -> void:

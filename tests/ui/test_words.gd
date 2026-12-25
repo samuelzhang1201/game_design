@@ -171,6 +171,8 @@ func test_every_mirrored_data_cell_is_a_line_of_the_table() -> void:
 			var as_written: Dictionary = {}
 			if row is Dictionary:
 				as_written = row.get("_authored", {})
+			elif row is AuthoredPerson:
+				as_written = {"display_name": row.authored_name}
 			var key_of_row: String = row.words_key if row is WordedRow else row[DataRepository.WORDS_KEY]
 			var op_col := String(m["ops"])
 			if op_col != "":
@@ -206,8 +208,8 @@ func test_a_seat_and_a_trait_are_named_from_their_mirrored_rows() -> void:
 	assert_eq(Words.text(repo, null, Msg.make("ledger.source.office", {"seat": "chancellor", "character": "nobody"})),
 		"Chancellor: nobody")
 	assert_eq(Words.say(repo, null, "ledger.label.seat", {"seat": "marshal"}), "Marshal")
-	assert_eq(String(repo.traits["amb_content"][DataRepository.WORDS_KEY]), "council.trait.amb_content")
-	assert_eq(Words.data_line(repo, repo.traits["amb_content"], "label"), "Content")
+	assert_eq(repo.traits["amb_content"].words_key, "council.trait.amb_content")
+	assert_eq(Words.text(repo, null, repo.traits["amb_content"].named()), "Content")
 
 
 func test_a_building_a_focus_a_flow_and_a_law_are_named_from_their_mirrored_rows() -> void:

@@ -169,9 +169,9 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 		return Quote.refused(Msg.make("order.refused.recruit_noble_share_unreachable"))
 	var officer := request.commander_id
 	var refusal := MilitaryCommanders.candidate_error(repo, state, officer)
-	if not Msg.is_ok(refusal) or not repo.commanders.has(officer):
+	if not Msg.is_ok(refusal) or not repo.commissions.has(officer):
 		return Quote.refused(refusal if not Msg.is_ok(refusal) else Msg.make("order.refused.recruit_choose_commander"))
-	if (state.characters[officer] as Character).kingdom != realm or not arm in String(repo.commanders[officer]["unit_kinds"]).split("|"):
+	if (state.characters[officer] as Character).kingdom != realm or not arm in repo.commissions[officer].arms:
 		return Quote.refused(Msg.make("order.refused.recruit_commander_unqualified"))
 	for cohort: MilitaryCohort in state.military_cohorts.values():
 		if cohort.person_id == officer and cohort.released != 1:
@@ -219,12 +219,12 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 
 ## The UI asks for legal choices, never invents a qualification rule.
 static func available_commanders(repo: DataRepository, state: GameState, arm: String, code := "") -> Array[String]:
-	var ids := repo.commanders.keys()
+	var ids := repo.commissions.keys()
 	ids.sort()
 	var out: Array[String] = []
 	for id: String in ids:
 		if not Msg.is_ok(MilitaryCommanders.candidate_error(repo, state, id)) or (state.characters[id] as Character).kingdom != repo.resolve_realm("player_realm") \
-				or not arm in String(repo.commanders[id]["unit_kinds"]).split("|"):
+				or not arm in repo.commissions[id].arms:
 			continue
 		var available := true
 		for cohort: MilitaryCohort in state.military_cohorts.values():

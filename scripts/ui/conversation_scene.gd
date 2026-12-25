@@ -717,7 +717,7 @@ func _presenter_line(c: Character) -> String:
 	var data := session.kernel.data
 	var parts: Array = [Words.person_name(data, session.kernel.state, c.id)]
 	if data.seats.has(_presenter_seat):
-		parts.append(Words.data_line(data, data.seats[_presenter_seat], "label"))
+		parts.append(Words.text(data, session.kernel.state, data.seats[_presenter_seat].named()))
 	return " · ".join(parts)
 
 ## "Chancellor · House Reeve": the seat they hold and their house.
@@ -725,7 +725,7 @@ func _seat_and_house(c: Character) -> String:
 	var data := session.kernel.data
 	var parts: Array = []
 	if data.seats.has(c.seat):
-		parts.append(Words.data_line(data, data.seats[c.seat], "label"))
+		parts.append(Words.text(data, session.kernel.state, data.seats[c.seat].named()))
 	if c.family_name != "":
 		parts.append(Words.say(data, session.kernel.state, "card.house", {"house": c.family_name}))
 	return " · ".join(parts)

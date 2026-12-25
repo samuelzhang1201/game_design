@@ -78,7 +78,7 @@ func __court_line(panel: CountryPanel, code: String) -> String:
 
 
 func __court_size(code: String) -> int:
-	return session.kernel.data.roles.filter(func(r: Dictionary) -> bool: return String(r.get("kingdom", "")) == code).size()
+	return session.kernel.data.roles.filter(func(r: AuthoredPerson) -> bool: return r.kingdom == code).size()
 
 
 ## The card names the ruler and the holders of the great offices and counts the
@@ -106,7 +106,7 @@ func test_a_court_without_a_ruler_names_a_few_and_counts_the_rest() -> void:
 	var march := session.kernel.data.resolve_realm("march_realm")
 	var shown := int(session.kernel.data.bal("country_card_court_names"))
 	var names: Array = []
-	for role: Dictionary in session.kernel.data.roles:
-		if String(role.get("kingdom", "")) == march and names.size() < shown:
-			names.append(String(role["display_name"]))
+	for role in session.kernel.data.roles:
+		if role.kingdom == march and names.size() < shown:
+			names.append(role.display_name)
 	assert_eq(__court_line(panel, march), "Court: %s, and %d more" % [", ".join(names), __court_size(march) - shown])

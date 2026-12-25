@@ -15,7 +15,7 @@ func before_each() -> void:
 func test_marshal_kingdom_tools_are_his_seats_implemented_actions() -> void:
 	var tools := CharacterTools.kingdom_tools(data, state.characters["char_marshal"])
 	assert_gt(tools.size(), 0, "a seated minister has kingdom tools")
-	var advises := String(data.seats["marshal"]["advises_on"]).split("|", false)
+	var advises := data.seats["marshal"].advises_on
 	var labels: Array = []
 	for t in tools:
 		assert_has(advises, String(t["code"]), "every kingdom tool comes from advises_on")

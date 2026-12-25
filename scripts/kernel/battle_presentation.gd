@@ -248,7 +248,7 @@ static func man_view(repo: DataRepository, state: GameState, id: String) -> Dict
 	if c == null:
 		return {}
 	return {"id": id, "name": Msg.person(id), "house": c.family_name,
-		"portrait_id": String((repo.commanders.get(id, {}) as Dictionary).get("portrait_key", id)),
+		"portrait_id": repo.commissions[id].portrait_key if repo.commissions.has(id) else id,
 		"martial": int(c.skills.get("sk_martial", 50)), "boldness": int(c.attributes.get("boldness", 50))}
 
 static func warrants(state: GameState, id: int) -> Array:

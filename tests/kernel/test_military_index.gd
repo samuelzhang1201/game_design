@@ -88,9 +88,9 @@ func test_pick_follows_a_replaced_officer_table() -> void:
 	for arm: String in ["infantry", "cavalry", "archers", "militia"]:
 		first = MilitaryCommanders.pick(repo, s, realm, arm, {})
 		if first != "":
-			var without := repo.commanders.duplicate(true)
+			var without := repo.commissions.duplicate()
 			without.erase(first)
-			repo.commanders = without
+			repo.commissions = without
 			assert_ne(MilitaryCommanders.pick(repo, s, realm, arm, {}), first, arm + ": the officer left the table")
 			return
 	fail_test("no arm had an officer to pick")
