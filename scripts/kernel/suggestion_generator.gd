@@ -65,12 +65,13 @@ func __may_propose(state: GameState, out: Array, cand: Dictionary) -> bool:
 ## The month's orders as they can be proposed now, by order_key, in the report's order. Which
 ## orders the council has for the month is settled at its close; whether one is still
 ## proposed, for how much and in what words is worked out when it is said: an order whose
-## trouble is over, or that the crown can no longer give, is not here.
-static func today(data: DataRepository, state: GameState, report: TickReport) -> Dictionary[String, Dictionary]:
+## trouble is over, or that the crown can no longer give, is not here. `concerns` are today's
+## (ConcernScanner.today).
+static func today(data: DataRepository, state: GameState, report: TickReport, concerns: Array) -> Dictionary[String, Dictionary]:
 	var generator := SuggestionGenerator.new(data, ActionSystem.new(data))
 	var answers: Dictionary[String, Dictionary] = {}
 	if not report.incomes.is_empty():
-		for concern: Dictionary in ConcernScanner.today(state, data, report):
+		for concern: Dictionary in concerns:
 			for cand: Dictionary in generator._candidates_for(concern, state, report.incomes["treasury"]):
 				answers.get_or_add(order_key(cand["request"]), cand)
 	var out: Dictionary[String, Dictionary] = {}

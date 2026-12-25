@@ -82,7 +82,8 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 		beats.append(OfMinister.of(pid,
 			TemplateVoicer.line(data, "promise_" + pe.status, pc.traits, report.tick)))
 	var per_minister: Dictionary[String, OfMinister] = {}   # by character id; each text is a list
-	for c: Dictionary in ConcernScanner.today(state, data, report):
+	var concerns := ConcernScanner.today(state, data, report)
+	for c: Dictionary in concerns:
 		var id := _seat_char(c["seat"], state)
 		if id == "":
 			continue
@@ -96,7 +97,7 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 			vars["faction"] = data.factions[String(c["faction"])].named()
 		(__beat_of(id, per_minister).text as Array).append(TemplateVoicer.line(data, "concern_" + String(c["told"]),
 			state.characters[id].traits, report.tick, vars))
-	for sug: Dictionary in SuggestionGenerator.today(data, state, report).values():
+	for sug: Dictionary in SuggestionGenerator.today(data, state, report, concerns).values():
 		# Standing-menu fillers raise no topic of their own, so they neither
 		# speak a pitch line nor render a reply option here;
 		# they stay available on the court screen's order bar.

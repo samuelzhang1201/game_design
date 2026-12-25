@@ -22,8 +22,8 @@ static func scan(state: GameState, data: DataRepository, treasury_income: Varian
 	var out: Array = []
 	var a_month := {}
 	if treasury_income != null:
-		out.append_array(treasury_months(state, data, int(treasury_income)))
-		a_month["treasury"] = __left_of(state, data, int(treasury_income))
+		a_month["treasury"] = int(treasury_income) - ArmyPay.month_bill(data, state)
+		out.append_array(treasury_months(state, data, a_month["treasury"]))
 	if grain_income != null:
 		a_month["grain"] = int(grain_income)
 	var weighed := {}
@@ -65,7 +65,7 @@ static func bond_purse(state: GameState, data: DataRepository, income: int) -> B
 			if row.by_tick == 0:
 				return null
 			var out := BondPurse.new()
-			out.gold = int(__ahead(row, state, __left_of(state, data, income)))
+			out.gold = int(__ahead(row, state, income - ArmyPay.month_bill(data, state)))
 			out.line = int(__line(row, state, data))
 			return out
 	return null
@@ -82,11 +82,6 @@ static func __ahead(row: ConcernRule, state: GameState, a_month: int) -> float:
 	if Bond.is_noted(state):
 		return state.event_state.reckoning.figures[row.metric]
 	return float(state.metrics[row.metric]) + float(a_month) * float(maxi(row.by_tick - state.tick, 0))
-
-
-## What a month leaves the treasury: its `income` less the men's pay.
-static func __left_of(state: GameState, data: DataRepository, income: int) -> int:
-	return income - ArmyPay.month_bill(data, state)
 
 
 ## Who speaks for `seat`: its own minister, or with the chair empty the first filled seat
@@ -134,14 +129,14 @@ static func __past(row: ConcernRule, value: float, state: GameState, data: DataR
 	return value < speaks_at if row.below else value > speaks_at
 
 
-## The Steward's warning (ECONOMY_SYSTEM.md §8 step 1): at today's month of
-## pay (ArmyPay.month_bill) against the month's `income`, the treasury is
+## The Steward's warning (ECONOMY_SYSTEM.md §8 step 1): at what a month leaves the
+## treasury (`a_month`, its income less the men's pay), it is
 ## empty within steward_treasury_warn_months. `value` is the months it lasts
 ## (at least 1), `day` the end of the month it runs dry (a date); the sooner,
 ## the more severe. [] when the income covers the pay or it lasts longer.
 @warning_ignore("integer_division")  # whole months, rounded up
-static func treasury_months(state: GameState, data: DataRepository, income: int) -> Array:
-	var drain := ArmyPay.month_bill(data, state) - income
+static func treasury_months(state: GameState, data: DataRepository, a_month: int) -> Array:
+	var drain := -a_month
 	if drain <= 0:
 		return []
 	var warn := int(data.bal("steward_treasury_warn_months"))
