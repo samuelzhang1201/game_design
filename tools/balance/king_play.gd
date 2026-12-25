@@ -1,0 +1,528 @@
+extends RefCounted
+## One whole reign under one kind of king, played day by day through the kernel's queue, and what was
+## measured in it (issue #1343). Used by tools/balance/kings.gd, which plays many and writes them down,
+## and tests/simulation/test_kings.gd.
+##
+## A king gives only orders a player can give, and pays for them. Events are answered on the day they
+## come, by a policy of chapter0_policies.gd; what a battle asks is answered as the commanders would.
+##
+##   quiet     no order; the cheapest answers
+##   steward   each month the council's first suggestion that answers a concern; the war below; the cheapest
+##   builder   mills, granaries and workshops on the crown's land, and what they need first, as long as the
+##             lord's civil goods last; sells the grain above the Steward's line; the cheapest
+##   soldier   each month a new regiment while two months of wages stay in hand; goes for every host that is
+##             over the border and that he can beat, and rides with his army; the most aggressive
+##   gentle    tax at LOW_TAX, the stores opened while the people are under the chaplain's line, all unpaid
+##             dues forgiven; the war below; the gentlest
+##   hard      tax at HIGH_TAX, justice at its severest, unpaid dues pressed, one manor of a house seized a
+##             month; the war below; the most aggressive
+##   random    two random orders a day (tools/random_orders.gd), random answers
+##   mended    random until MENDED_MONTH, the steward from then on
+##
+## The war of the steward, the gentle and the hard king: when a main host makes for a town of the crown's or
+## holds one, he summons the houses and sends every regiment to it, if together they are stronger than the
+## foes about it. If they are not within WAIT_DAYS, or no town is at stake, everybody goes home. The soldier
+## summons the houses too while a host is over the border.
+##
+## What a king knows: where every host stands and how strong it is, as a player does who reads each letter
+## and sends his spies. That makes him a little better informed than most players.
+
+const Policies := preload("res://tools/balance/chapter0_policies.gd")
+const RandomOrders := preload("res://tools/random_orders.gd")
+
+const KINGS: Array[String] = ["quiet", "steward", "builder", "soldier", "gentle", "hard", "random", "mended"]
+const ANSWERS := {"quiet": "cheapest", "steward": "cheapest", "builder": "cheapest", "soldier": "aggressive",
+	"gentle": "gentle", "hard": "aggressive"}
+const FIGURES: Array[String] = ["treasury", "grain", "legitimacy", "unrest", "peasant_contentment"]
+const PURSES: Array[String] = ["lord_gold", "lord_civil", "strategic"]
+
+const WORKS: Array[String] = ["mill", "granary", "war_workshop"]
+const LOW_TAX := 2
+const HIGH_TAX := 8
+const RANDOM_ORDERS := 2       ## a day
+const LOOK_EVERY := 5          ## days between two looks of the random king at what the crown holds
+const MENDED_MONTH := 13
+const WAR_EVERY := 5           ## days between two looks at the war
+const WAIT_DAYS := 30          ## how long he keeps the houses waiting to be strong enough
+const RECRUITS := 1000         ## the men of a regiment the soldier raises
+const WAGES_KEPT := 2          ## months of wages he keeps in hand
+const MORALE := 40             ## under it a regiment is not sent into a fight
+
+var repo: DataRepository
+var player: Policies
+## Orders the king leaves out ("" for none): the same reign without them shows what they are worth.
+var without: Array[String] = []
+
+var __realm := ""
+var __random: RandomOrders
+var __orders := {}     ## action code -> {given, refused, moved: {figure -> sum}}
+var __battles := {}    ## battle id -> "won", "lost" or "drawn"
+var __men_lost := {"dead": 0, "captured": 0, "killed": 0}
+var __held := {}       ## the crown's towns a foe holds today
+var __turns: Array[String] = []   ## each town that changed hands, with the day
+var __plundered := {}  ## "host cell" of every manor a host took gold from
+var __gold := {}       ## why -> what it brought or took of the treasury this year
+var __events: Array[String] = []
+var __missed: Array[String] = []  ## the bond's lines that failed
+var __ending := ""
+
+
+func _init(data: DataRepository) -> void:
+	repo = data
+	player = Policies.new(data)
+	__realm = data.resolve_realm("player_realm")
+
+
+## One reign of `king` on `seed_value`, `months` long: {king, seed, months, start, month: a row for each month's
+## end, year: {month: the fuller row at the end of each twelfth}, orders, battles, men_lost, turns, gold, events,
+## ending, missed, state (a hash of the last state), error ("" or why it stopped)}.
+func play(king: String, seed_value: int, months: int) -> Dictionary:
+	__begin()
+	player.start(seed_value)
+	player.run(&"next_tick")   # the opening month, as GameRoot opens it
+	__random = RandomOrders.new(repo, seed_value * 7919)
+	var out := {"king": king, "seed": seed_value, "months": months, "without": without, "start": __figures(),
+		"month": [], "year": {}, "gold": {}, "error": ""}
+	while __state().tick <= months:
+		var month := __state().tick
+		var rules := __rules_as(king, month)
+		__answer(rules)
+		__rule(rules)
+		var day := player.play_day()
+		if day.status != Progress.COMPLETE:
+			out["error"] = "stopped on day %d: %s" % [__state().absolute_day(), day.error]
+			break
+		__look()
+		if day.ticked:
+			__count_gold()
+			(out["month"] as Array).append(__figures())
+			if month % 12 == 0 or month == months:
+				out["year"][str(month)] = __full_row()
+				out["gold"][str(month)] = __gold
+				__gold = {}
+	out.merge({"orders": __orders, "battles": __tally(), "men_lost": __men_lost, "turns": __turns, "events": __events,
+		"ending": __ending, "missed": __missed, "state": JSON.stringify(__state().to_dict()).sha256_text().left(16)})
+	return out
+
+
+func __begin() -> void:
+	__orders = {}
+	__battles = {}
+	__men_lost = {"dead": 0, "captured": 0, "killed": 0}
+	__held = {}
+	__turns = []
+	__plundered = {}
+	__gold = {}
+	__events = []
+	__missed = []
+	__ending = ""
+
+
+func __state() -> GameState:
+	return player.state()
+
+
+## How `king` rules in `month`: the mended king changes his ways.
+func __rules_as(king: String, month: int) -> String:
+	if king == "mended":
+		return "steward" if month >= MENDED_MONTH else "random"
+	return king
+
+
+# ---- his days ----------------------------------------------------------
+
+func __rule(king: String) -> void:
+	var s := __state()
+	if king == "random":
+		if s.absolute_day() % LOOK_EVERY == 0 or __random.towns.is_empty():
+			__random.look_round(s)
+		for i in RANDOM_ORDERS:
+			__order(__random.order(s, player.kernel.engine.actions))
+		return
+	if s.day == 2:
+		match king:
+			"steward": __take_advice()
+			"builder": __build()
+			"soldier": __raise()
+			"gentle": __be_gentle()
+			"hard": __be_hard()
+	if s.absolute_day() % WAR_EVERY == 0:
+		if king in ["steward", "gentle", "hard"]:
+			__defend()
+		elif king == "soldier":
+			__attack()
+
+
+## Every matter before the council, answered on the day it comes.
+func __answer(king: String) -> void:
+	while __state().pending_event != null:
+		var event := __state().pending_event
+		var choice := ""
+		if king == "random":
+			choice = (__random.of(event.choices) as PendingEvent.Choice).choice_id
+		else:
+			choice = player.pick_of(ANSWERS[king], player.rows_of(event.event_id, event.choices), 0).choice_id
+		if event.event_id in ["c0_12", "c0_12p"]:
+			__read_bond()
+		if event.event_id in Policies.ENDINGS:
+			__ending = event.event_id
+		__events.append("%s>%s(%d)" % [event.event_id, choice, __state().tick])
+		player.run(&"apply_event_choice", [choice])
+
+
+## Which lines of the bond that stands the reckoning's figures miss.
+func __read_bond() -> void:
+	var page := Bond.standing(__state())
+	if page == null:
+		return
+	var branch: String = page.bond.branches[0]
+	var figures := Bond.figures_for(__state(), branch)
+	for line in Bond.lines(repo, __state(), branch):
+		if not line.holds(__state(), figures):
+			__missed.append(line.metric)
+
+
+## Gives an order and writes down what it moved; false when it was refused or is left out.
+func __order(request: ActionRequest) -> bool:
+	if request.action_code in without:
+		return false
+	var before := __figures()
+	var done: OrderOutcome = player.run(&"try_execute", [request])
+	var row: Dictionary = __orders.get_or_add(request.action_code, {"given": 0, "refused": 0, "moved": {}})
+	row["given" if done.ok else "refused"] += 1
+	if done.ok:
+		var after := __figures()
+		for figure: String in FIGURES + PURSES:
+			var by: float = after[figure] - before[figure]
+			if not is_zero_approx(by):
+				row["moved"][figure] = snappedf(float(row["moved"].get(figure, 0.0)) + by, 0.01)
+	return done.ok
+
+
+func __may(request: ActionRequest) -> bool:
+	return Msg.is_ok(player.kernel.engine.actions.validate(request, __state()))
+
+
+func __take_advice() -> void:
+	var report := player.kernel.current_report
+	if report == null:
+		return
+	for said: Dictionary in report.suggestions:
+		if said["source"] == "concern" and __order(said["request"]):
+			return
+
+
+func __build() -> void:
+	for work in WORKS:
+		while true:
+			var site := __site_for(work)
+			if site == null or not __order(site):
+				break
+	var spare := int(__state().metrics["grain"] - ConcernScanner.line_of(__state(), repo, "grain"))
+	if spare > 0:
+		__order(ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": spare}))
+
+
+## The first of the crown's manors where `work` can be begun today, or one it needs first; null for none.
+func __site_for(work: String) -> ActionRequest:
+	var crowns := MapManors.manors_of_house(repo, __state(), MapManors.crown(__state()), __realm)
+	for cell: int in crowns:
+		var request := ActionRequest.make("MANOR_BUILD", {"cell": cell, "building": work})
+		if __may(request):
+			return request
+	for needed in ManorBuildings.building_prereqs(repo, work):
+		for cell: int in crowns:
+			# only where it leads to the work itself
+			if not ManorBuildings.building_land_ok(repo, __state(), cell, work) or ManorBuildings.has_building(__state(), cell, needed):
+				continue
+			var first := ActionRequest.make("MANOR_BUILD", {"cell": cell, "building": needed})
+			if __may(first):
+				return first
+	return null
+
+
+func __be_gentle() -> void:
+	__decree("tax_rate", str(LOW_TAX))
+	var hungry := float(__state().metrics["peasant_contentment"]) < ConcernScanner.line_of(__state(), repo, "peasant_contentment")
+	# the stores are opened once a decree: he shuts them again so that he can open them anew
+	__decree("grain_ration", "release" if hungry else "market")
+	for family: String in HouseContract.houses(repo, __state()):
+		if HouseBook.of(__state(), family).unpaid > 0:
+			__order(ActionRequest.make("DUES_FORGIVE", {"house": family}))
+
+
+func __be_hard() -> void:
+	__decree("tax_rate", str(HIGH_TAX))
+	__decree("justice_severity", str(repo.laws["justice_severity"].highest))
+	for family: String in HouseContract.houses(repo, __state()):
+		var book := HouseBook.of(__state(), family)
+		if book.unpaid > 0 and book.purse > 0:
+			__order(ActionRequest.make("DUES_PRESS", {"house": family}))
+	for family: String in HouseContract.houses(repo, __state()):
+		var manors := MapManors.manors_of_house(repo, __state(), family, __realm)
+		if not manors.is_empty():
+			__order(ActionRequest.make("MANOR_SEIZE", {"cell": manors[0]}))
+			return
+
+
+## Decrees `value` unless it stands or the law still rests.
+func __decree(law: String, value: String) -> void:
+	if LawSystem.decreed(repo, __state(), law) == value or __state().tick < int(__state().law_cooldown.get(law, 0)):
+		return
+	__order(ActionRequest.make(LawSystem.ACTION, {"law": law, "value": value}))
+
+
+# ---- his wars ----------------------------------------------------------
+
+## A new regiment of foot in the first town that can raise it, while the wages stay in hand.
+func __raise() -> void:
+	var s := __state()
+	var free := RecruitmentSystem.available_commanders(repo, s, "infantry")
+	if free.is_empty():
+		return
+	for town: String in TownStores.realm_towns(repo, s):
+		var form := {"request_id": "raise %d %s" % [s.absolute_day(), town], "mode": RecruitmentProject.Request.NEW,
+			"arm": "infantry", "unit_code": "", "commander_id": free[0], "noble_permille": 0,
+			"source_population_field": MilitaryPopulation.FIELDS[0], "total": RECRUITS,
+			"source_province": repo.burgs[town].province_code, "assembly_town": town}
+		var offer := RecruitmentSystem.quote(repo, s, RecruitmentProject.Request.of(form))
+		if Msg.is_ok(offer.error):
+			if s.metrics["treasury"] - offer.gold >= WAGES_KEPT * ArmyPay.month_bill(repo, s):
+				__order(ActionRequest.make("ARMY_RECRUIT", form))
+			return
+
+
+## The king's regiments to the town a main host makes for or holds, or home.
+func __defend() -> void:
+	var town := __town_at_stake()
+	if town == "":
+		__go_home(true)
+		return
+	__summon()
+	var ours := __ready_men()
+	var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
+	if __power(ours, "attack") > __power(__foes_near(at), "defend"):
+		for code: String in ours:
+			__send(code, at)
+	else:
+		__go_home(false)
+
+
+## The soldier goes for the nearest host he can beat, wherever it stands over the border.
+func __attack() -> void:
+	var hosts := __hosts_afield()
+	if hosts.is_empty():
+		__go_home(true)
+		return
+	__summon()
+	var ours := __ready_men()
+	var ours_power := __power(ours, "attack")
+	if ours.is_empty():
+		return
+	var here := Units.at_m(repo, __state(), ours[0])
+	var best: Array = []
+	var best_d := INF
+	for host in hosts:
+		var columns := EnemyAi.live_regiments(repo, __state(), host)
+		if ours_power > __power(columns, "defend"):
+			var far := Vector2(Units.at_m(repo, __state(), columns[0])).distance_to(Vector2(here))
+			if far < best_d:
+				best = columns
+				best_d = far
+	if best.is_empty():
+		__go_home(false)
+		return
+	__ride_with(ours)
+	var seen := Sighting.seen_foes(repo, __state())
+	var known := best.filter(func(c: String) -> bool: return c in seen)
+	for code: String in ours:
+		if ArmyAttack.foe_of(__state(), code) in best:
+			continue
+		if known.is_empty():
+			__send(code, Units.at_m(repo, __state(), best[0]))
+		else:
+			__order(ActionRequest.make("ARMY_MARCH", {"regiment": code, "foe": __nearest(code, known)}))
+
+
+## The king joins the first of his regiments that is out of its town, and stays with it.
+func __ride_with(ours: Array) -> void:
+	if __state().king_state.follow_code in ours:
+		return
+	for code: String in ours:
+		var ride := ActionRequest.make("KING_FOLLOW", {"regiment": code})
+		if __may(ride):
+			__order(ride)
+			return
+
+
+func __nearest(code: String, foes: Array) -> String:
+	var here := Vector2(Units.at_m(repo, __state(), code))
+	var best: String = foes[0]
+	for foe: String in foes:
+		if here.distance_to(Vector2(Units.at_m(repo, __state(), foe))) < here.distance_to(Vector2(Units.at_m(repo, __state(), best))):
+			best = foe
+	return best
+
+
+## The hosts over the border that are not on their way home.
+func __hosts_afield() -> Array[String]:
+	return EnemyAi.host_codes(__state()).filter(func(host: String) -> bool:
+		var mind := __state().ai_hosts[host]
+		return not mind.mode in EnemyAi.HOMEWARD and mind.mode != EnemyAi.MODE_ASSEMBLE and mind.kept_home == "" \
+			and not EnemyAi.live_regiments(repo, __state(), host).is_empty())
+
+
+## The crown's town a main host holds, besieges or marches on; "" for none.
+func __town_at_stake() -> String:
+	var s := __state()
+	for town: String in s.occupations:
+		if s.occupations[town].from == __realm:
+			return town
+	var mind := HostMind.of(s, EnemyAi.main_host(repo, s))
+	if mind == null or not mind.mode in EnemyAi.TARGETING or mind.target_kind != EnemyAi.KIND_TOWN:
+		return ""
+	return mind.target_id
+
+
+func __summon() -> void:
+	for family: String in HouseContract.houses(repo, __state()):
+		var call_up := ActionRequest.make(HouseSummons.ACTION, {"house": family})
+		if __may(call_up):
+			__order(call_up)
+
+
+## Everybody home: the houses' men at once when the danger is over, else when they have waited long enough.
+func __go_home(over: bool) -> void:
+	var s := __state()
+	for family: String in HouseContract.houses(repo, s):
+		var summons := HouseBook.of(s, family).summons
+		var waited := summons == null or s.absolute_day() - summons.sent_day > WAIT_DAYS
+		var dismissed := ActionRequest.make("HOUSE_SEND_HOME", {"house": family})
+		if (over or waited) and not HouseLevies.serving(repo, s, family).is_empty() and __may(dismissed):
+			__order(dismissed)
+	for code: String in __ready_men():
+		var home := HouseLevies.home_town(repo, s, code)
+		if home != "":
+			__send(code, EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, home))
+
+
+## The land regiments that take the king's orders today and can march, in code order.
+func __ready_men() -> Array:
+	var s := __state()
+	var out: Array = s.regiments.keys().filter(func(c: String) -> bool:
+		return HouseLevies.is_kings(repo, s, c) and TownMilitia.town_of(s, c) == "" and Units.can_fight(repo, s, c) \
+			and not HouseLevies.engaged(repo, s, c) and s.regiments[c].tie.disengaging == 0 \
+			and not s.regiments[c].tie.captured and s.regiments[c].morale >= MORALE)
+	out.sort()
+	return out
+
+
+func __power(codes: Array, stance: String) -> int:
+	return codes.reduce(func(sum: int, c: String) -> int:
+		return sum + (ArmyPower.power(repo, __state(), c, stance) if Units.can_fight(repo, __state(), c) else 0), 0)
+
+
+## The foes a march on `at` would meet: those within a host's sight of it.
+func __foes_near(at: Vector2i) -> Array:
+	var reach := int(repo.bal("ai_sight_km") * 1000.0)
+	return __state().foes.keys().filter(func(c: String) -> bool: return Units.within(Units.at_m(repo, __state(), c), at, reach))
+
+
+## Marches `code` to `at` unless it is there or on its way.
+func __send(code: String, at: Vector2i) -> void:
+	var unit: Regiment = __state().regiments[code]
+	var reach := int(repo.bal("battle_contact_km") * 2000.0)
+	if Units.within(unit.at(), at, reach) or unit.order == ArmySystem.ORDER_MARCH and Units.within(Vector2i(unit.dest_x_m, unit.dest_y_m), at, reach):
+		return
+	var pack := ArmyRoute.metres_to_pack(repo, at)
+	var march := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": pack.x, "y": pack.y})
+	if __may(march):
+		__order(march)
+
+
+# ---- what is measured --------------------------------------------------
+
+func __figures() -> Dictionary:
+	var out := {}
+	for figure: String in FIGURES + PURSES:
+		out[figure] = snappedf(float(__state().metrics.get(figure, 0.0)), 0.01)
+	return out
+
+
+## The figures at a year's end, with the army, the land and the court.
+func __full_row() -> Dictionary:
+	var s := __state()
+	var men := {"crown": 0, "houses": 0}
+	var owed := 0
+	for code: String in s.regiments:
+		var unit: Regiment = s.regiments[code]
+		if Units.is_naval(repo, code, s) or TownMilitia.town_of(s, code) != "" or unit.tie.captured:
+			continue
+		men["crown" if HouseLevies.house_of(repo, s, code) == MapManors.crown(s) else "houses"] += MilitaryRoster.living(s, code)
+		owed += unit.house_service.owed
+	var court := {}
+	for seat: String in s.council:
+		court[seat] = s.characters[s.council[seat]].opinion if s.characters.has(s.council[seat]) else null
+	var houses := {}
+	for family: String in HouseContract.houses(repo, s):
+		houses[family] = HouseContract.regard(repo, s, family)
+	var stages := {}
+	for faction: String in s.factions:
+		stages[faction] = s.factions[faction].stage if s.factions[faction].stands() else "over"
+	var out := __figures()
+	out.merge({"men": men, "owed": owed, "wages": ArmyPay.month_bill(repo, s), "court": court, "houses": houses,
+		"factions": stages, "battles": __tally(), "towns_lost": s.town_losses.size(), "towns_held_by_foes": __held.size(),
+		"towns_back": __turns.filter(func(t: String) -> bool: return "given back" in t).size(),
+		"plundered": __plundered.size(), "men_lost": __men_lost.duplicate()})
+	return out
+
+
+func __tally() -> Dictionary:
+	var out := {"won": 0, "lost": 0, "drawn": 0}
+	for id: String in __battles:
+		out[__battles[id]] += 1
+	return out
+
+
+## The day's news: battles that ended, towns that changed hands, manors that were plundered.
+func __look() -> void:
+	var s := __state()
+	for id: String in s.battle_records:
+		if not __battles.has(id):
+			__count_battle(id, s.battle_records[id])
+	var held := {}
+	for town: String in s.occupations:
+		if s.occupations[town].from == __realm:
+			held[town] = true
+	for town: String in held.keys() + __held.keys():
+		if held.has(town) != __held.has(town):
+			__turns.append("%s %s day %d" % [town, "taken" if held.has(town) else "given back", s.absolute_day()])
+	__held = held
+	for host: String in s.ai_hosts:
+		for cell: String in s.ai_hosts[host].raided:
+			if s.ai_hosts[host].raided[cell].taken > 0:
+				__plundered["%s %s" % [host, cell]] = true
+
+
+func __count_battle(id: String, record: BattleRecord) -> void:
+	var side := ""
+	for unit in record.participants:
+		if unit.realm == __realm:
+			side = unit.side
+	if side == "" or record.rounds == 0:
+		return
+	var winner := record.outcome.winner if record.outcome != null else ""
+	__battles[id] = "drawn" if winner == "" else "won" if winner == side else "lost"
+	__men_lost["dead"] += record.personnel.side(side).dead
+	__men_lost["captured"] += record.personnel.side(side).captured
+	__men_lost["killed"] += record.personnel.side("def" if side == "att" else "att").dead
+
+
+## The treasury's lines of the month that closed, by their reason.
+func __count_gold() -> void:
+	var month: PurseMonth = player.kernel.current_report.purses.get("treasury")
+	if month == null:
+		return
+	for line in month.lines + month.ordered:
+		var why := Msg.key_of(line.reason)
+		__gold[why] = snappedf(float(__gold.get(why, 0.0)) + line.delta, 0.01)
