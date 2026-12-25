@@ -223,10 +223,7 @@ static func _play(repo: DataRepository, camera: Camera3D, node: Node3D, stream: 
 	var db := gain_db(repo, camera.global_position.distance_to(node.global_position if at == null else at))
 	if db <= SILENT_DB:
 		return null
-	var player := AudioStreamPlayer3D.new()
-	player.name = label
-	player.stream = stream
-	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED  # the loudness is gain_db's
+	var player := __player(label, stream)
 	player.volume_db = db + extra_db
 	player.finished.connect(player.queue_free)
 	node.add_child(player)  # no owner: never saved
@@ -234,6 +231,17 @@ static func _play(repo: DataRepository, camera: Camera3D, node: Node3D, stream: 
 		player.global_position = at
 	player.get_viewport().audio_listener_enable_3d = true
 	player.play()
+	return player
+
+
+## A player of `stream`, not yet in the tree. Every effect of the map is made here: on the effects' bus,
+## whose loudness the flow sets (EffectsLoudness).
+static func __player(label: String, stream: AudioStream) -> AudioStreamPlayer3D:
+	var player := AudioStreamPlayer3D.new()
+	player.name = label
+	player.stream = stream
+	player.bus = EffectsLoudness.BUS
+	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED  # the loudness is gain_db's
 	return player
 
 
@@ -253,10 +261,7 @@ func _player_for(code: String, piece: Map3DPiece, tread: String) -> AudioStreamP
 		_leaving.append(held)
 		held.name = "MarchSoundLeft"
 		start_db = maxf(held.volume_db - 20.0, SILENT_DB)
-	var player := AudioStreamPlayer3D.new()
-	player.name = "MarchSound"
-	player.stream = stream
-	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED  # the loudness is gain_db's
+	var player := __player("MarchSound", stream)
 	player.volume_db = start_db
 	piece.build.node.add_child(player)  # no owner: never saved
 	player.get_viewport().audio_listener_enable_3d = true  # the map's SubViewport: its camera hears

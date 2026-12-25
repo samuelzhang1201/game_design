@@ -20573,6 +20573,12 @@ msgstr "开发模式：关"
 msgid "ui.settings.dev_on"
 msgstr "开发模式：开"
 
+msgid "ui.settings.effects"
+msgstr "音效：{percent}%"
+
+msgid "ui.settings.effects_off"
+msgstr "音效：关"
+
 msgid "ui.settings.fire_shadows_off"
 msgstr "火光影子：关"
 

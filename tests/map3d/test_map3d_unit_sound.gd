@@ -103,6 +103,14 @@ func test_a_column_sounds_the_ground_it_mostly_treads_and_crosses_over() -> void
 	sound.silence()
 
 
+## Every effect plays on the effects' own bus, which the settings turn (EffectsLoudness).
+func _assert_effects_bus(root: Node, label: String) -> void:
+	var players := root.find_children(label, "AudioStreamPlayer3D", true, false)
+	assert_gt(players.size(), 0, label + " sounds")
+	for player: AudioStreamPlayer3D in players:
+		assert_eq(player.bus, EffectsLoudness.BUS, label + " plays on the effects' bus")
+
+
 func test_marching_pieces_sound_and_fall_silent_when_they_halt() -> void:
 	var repo := _repo()
 	var root := Node3D.new()
@@ -118,6 +126,7 @@ func test_marching_pieces_sound_and_fall_silent_when_they_halt() -> void:
 	var sound := Map3DUnitSound.new()
 	sound.sync(repo, cam, pieces, 1.0)
 	assert_eq(sound.playing_count(), 2, "the two nearest")
+	_assert_effects_bus(root, "MarchSound")
 	var p0: AudioStreamPlayer3D = (pieces["r0"].build.node as Node3D).get_node("MarchSound")
 	assert_almost_eq(p0.volume_db, -4.0, 0.001, "inside near: full")
 	# 2000 m: (2000 - 1000) / 10000 = 0.1 → -4 - 2 = -6
@@ -202,6 +211,7 @@ func test_an_impact_plays_its_kind() -> void:
 	var block: AudioStreamPlayer3D = blows[1].struck.child.build.node.get_node("ImpactSound")
 	assert_eq(block.stream, Map3DUnitSound.impact_sound_of("BLOCK"))
 	assert_ne(block.stream, hit.stream, "a clash is not a thud")
+	_assert_effects_bus(root, "ImpactSound")
 
 
 func test_impacts_are_capped() -> void:
