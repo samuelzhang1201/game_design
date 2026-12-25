@@ -261,6 +261,7 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 					__keep_host_events(state),
 			], in_parts)
 		"SIGHTING_AND_INTEL_REFRESH":
+			BorderWatch.day(data, state)
 			Sighting.scout_day(data, state)
 		"FIXED_TACTICAL_SUBSTEPS":
 			return _resolve_battles(state, in_parts)
@@ -550,6 +551,7 @@ func _before_battles(state: GameState) -> Array:
 	# The scouts' and contact letters, once a day after the hosts have moved and before the battles: a
 	# foe at hand of a column of ours is told BEFORE the battle letter that its
 	# contact may start.
+	BorderWatch.day(data, state)
 	Sighting.scout_day(data, state)
 	return done
 
