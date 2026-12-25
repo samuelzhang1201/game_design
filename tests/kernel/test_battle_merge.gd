@@ -252,7 +252,7 @@ func test_two_town_battles_never_merge() -> void:
 
 func test_a_pending_round_blocks_the_merge() -> void:
 	var f := _fixture()
-	f.b2["pending_round"] = {"round": 4}
+	f.b2.pending_round = PendingRound.from_dict({"round": 4})
 	BattleMerge.day(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 2)
 

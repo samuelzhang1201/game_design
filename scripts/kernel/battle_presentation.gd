@@ -274,7 +274,7 @@ static func order_options(repo: DataRepository, state: GameState, battle: Battle
 		var fee := ActionValidators.fee_for(repo, state, code)
 		var reserve := quote.reserved_gold
 		var filing := int(OrderCosts.gold_of(repo, "BATTLE_ORDER")) if fee == 0 and reserve == 0 and kind != "surrender" else 0
-		var cooldown := maxi(0, int(battle.side(side).inspire_cooldown) - state.absolute_day()) if kind == "inspire" else 0
+		var cooldown := maxi(0, battle.side(side).inspire_cooldown - state.absolute_day()) if kind == "inspire" else 0
 		out.append({"id": kind, "label": DataRepository.authored(row, "label"), "regiment": code,
 			"reason": actions.validate(req, state), "courier_gold": fee, "filing_gold": filing,
 			"reserved_gold": reserve, "cooldown_days": cooldown,

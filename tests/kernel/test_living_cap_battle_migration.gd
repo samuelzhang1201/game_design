@@ -147,17 +147,19 @@ func test_unrelated_idle_units_migrate_while_a_frozen_round_waits() -> void:
 	source.released = 0
 	source.initial = 1001
 	state.military_cohorts.frozen = source
-	var round_input := {"att": ["frozen"], "roll": 99, "costs": {"frozen": 17}}
+	var round_input := {"att": ["frozen"], "roll": 99, "costs": [{"code": "frozen", "supplies": 17, "reason": ""}]}
 	state.battles.assign([_old_battle("frozen", {"pending_round": round_input.duplicate(true)})])
 	assert_eq(_reconcile().status, Progress.RUNNING)
 	assert_eq(_children().size(), 2)
-	assert_eq(state.battles[0].pending_round, round_input)
+	assert_eq(state.battles[0].pending_round.att, ["frozen"] as Array[String])
+	assert_eq(state.battles[0].pending_round.roll, 99)
+	assert_eq(state.battles[0].pending_round.extra, {})
 	assert_eq(Roster.living(state, "frozen"), 1001)
 	assert_eq(state.military_migration.living_cap_version, 0)
 	var before := SaveLoad.state_hash(state)
 	assert_eq(_reconcile().status, Progress.RUNNING)
 	assert_eq(SaveLoad.state_hash(state), before)
-	state.battles[0].pending_round = {}
+	state.battles[0].pending_round = null
 	assert_eq(_reconcile().status, Progress.COMPLETE)
 	assert_eq(state.military_migration.living_cap_version, 2)
 	assert_eq(state.battles[0].att.units, ["frozen", "frozen:living:v2:1"])

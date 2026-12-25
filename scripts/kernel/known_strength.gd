@@ -63,7 +63,7 @@ static func met_in_record(record: Dictionary, side: String) -> Dictionary:
 	for event: Dictionary in record["events"]:
 		if event.get("kind", "") == "round":
 			for pair: Dictionary in event.get("pairs", []):
-				for code: String in BattlePairs.fighters(pair, side):
+				for code in LinePair.from_dict(pair).fighters(side):
 					out[code] = true
 	return out
 

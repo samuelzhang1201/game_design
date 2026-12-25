@@ -138,7 +138,7 @@ func test_horse_of_the_second_line_ride_at_an_open_flank() -> void:
 	assert_eq(BattleLines.cell_of(f.battle, f.att[3])["line"], BattleCells.SECOND)
 	assert_has(Drawn.pair_of(f, f.def[0])["att_flank"], f.att[3], "it leaves its cell and strikes")
 	var closed := _joined(foot, ["infantry", "infantry", "infantry"], ["advance", "advance", "advance", "charge", "turtle", "turtle", "turtle"])
-	assert_true(Drawn.pair_of(closed, closed.att[3]).is_empty(), "a charge goes at the front, from the front")
+	assert_null(Drawn.pair_of(closed, closed.att[3]), "a charge goes at the front, from the front")
 
 
 func test_no_order_changes_a_tactic_but_the_unit_may_still_leave() -> void:
@@ -182,7 +182,7 @@ func test_a_report_from_afar_tells_only_the_tactics_our_men_met() -> void:
 	f.battle.conduct.hint = {"by": "", "unit": unmet, "tactic": "raid_rear", "sure": 0}
 	f.battle["rounds"] = 1
 	var fights := BattlePairs.plan(f.battle, [f.att[0], met] as Array[String], [f.att[0]] as Array[String], [] as Array[String])
-	BattleReport.note(f.battle, [{"kind": "round", "battle_id": Drawn.ID, "pairs": fights}])
+	BattleReport.note(f.battle, [{"kind": "round", "battle_id": Drawn.ID, "pairs": StateRecord.save_list(fights)}])
 	var end := {"kind": "end", "battle_id": Drawn.ID, "rounds": 1, "why": "", "winner": "", "town": "",
 		"place_x_m": Drawn.PLACE.x, "place_y_m": Drawn.PLACE.y}
 	BattleReport.snapshot(f.repo, f.state, Drawn.ID)

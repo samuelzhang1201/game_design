@@ -115,7 +115,7 @@ static func side_for(state: GameState, b: Battle, code: String) -> String:
 static func join(repo: DataRepository, state: GameState, battle_id: int, code: String, side: String) -> bool:
 	var b := BattleSystem.edit_by_id(state, battle_id)
 	if b == null or not side in BattleSystem.SIDES or Units.record(state, code) == null \
-			or not (b.pending_round as Dictionary).is_empty():
+			or b.pending_round != null:
 		return false
 	if BattleSystem.battle_of(state, code) != null or side_for(state, b, code) != side \
 			or b.flight.routed_side == side or b.flight.broken.has(code) \

@@ -39,7 +39,7 @@ static func mergeable(repo: DataRepository, state: GameState, a: Battle, b: Batt
 	if a.town != "" and b.town != "":
 		return false
 	for battle: Battle in [a, b]:
-		if not (battle.pending_round as Dictionary).is_empty() or battle.flight.routed_side != "" \
+		if battle.pending_round != null or battle.flight.routed_side != "" \
 				or (battle.att.units as Array).is_empty() or (battle.def.units as Array).is_empty():
 			return false
 	return __in_contact(repo, state, a, b) and _compatible(repo, state, a, b)
@@ -62,7 +62,7 @@ static func __shoots_at(repo: DataRepository, state: GameState, battle: Battle, 
 	return BattleLines.is_shooter(repo, state, code) and BattleEngagement.reaches(repo, state, code, foe) \
 		and BattleEngagement.stands(repo, state, battle, code) and Units.can_fight(repo, state, foe) \
 		and not battle.ground.reserves.has(code) and not Units.record(state, foe).tie.captured \
-		and BattleRounds.unit_action(repo, state, battle, code)["kind"] == "attack" \
+		and BattleRounds.unit_action(repo, state, battle, code).kind == "attack" \
 		and __may_name(BattleTaskSystem.current(state, code), foe) \
 		and BattleEngagement.lawful(repo, state, battle, code, foe) \
 		and not __spared(state, other, code, foe)

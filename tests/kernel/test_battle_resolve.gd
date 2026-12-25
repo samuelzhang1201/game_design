@@ -107,7 +107,7 @@ func test_apply_round_conserves_heads() -> void:
 	var tier := {"attacker_loss_permille": 100, "defender_loss_permille": 0, "wounded_share_permille": 700,
 		"attacker_morale": -10, "defender_morale": 4}
 	var morale_before: int = s.regiments[code].morale
-	var res := BattleRounds.apply_round(repo, s, [code], [], tier, "lost the field at the ford", Callable(), "test:lost_the_field_at_the_ford")
+	var res := BattleRounds.apply_round(repo, s, [code], [], PendingRound.Toll.from_dict(tier), "lost the field at the ford", Callable(), "test:lost_the_field_at_the_ford")
 	var st: Regiment = s.regiments[code]
 	@warning_ignore("integer_division")
 	var lost := heads * 100 / 1000
@@ -142,7 +142,7 @@ func test_apply_round_spreads_a_side_by_fit_heads() -> void:
 	var lost_each := BattleRounds.apportion(weights, lost_total)
 	@warning_ignore("integer_division")
 	var wounded_each := BattleRounds.apportion(lost_each, lost_total * 500 / 1000)
-	BattleRounds.apply_round(repo, s, [], codes, tier, "held the ridge", Callable(), "test:held_the_ridge")
+	BattleRounds.apply_round(repo, s, [], codes, PendingRound.Toll.from_dict(tier), "held the ridge", Callable(), "test:held_the_ridge")
 	var dead_sum := 0
 	var wounded_sum := 0
 	for i in codes.size():
@@ -161,7 +161,7 @@ func test_apply_round_zero_heads_no_divide() -> void:
 	assert_true(People.move(repo, s, code, "fit", "released", ArmySystem.fit_count(repo, s, code), "empty_unit").is_ok())
 	var tier := {"attacker_loss_permille": 150, "defender_loss_permille": 30, "wounded_share_permille": 600,
 		"attacker_morale": -20, "defender_morale": 5}
-	var res := BattleRounds.apply_round(repo, s, [code], [], tier, "nothing to lose", Callable(), "test:nothing_to_lose")
+	var res := BattleRounds.apply_round(repo, s, [code], [], PendingRound.Toll.from_dict(tier), "nothing to lose", Callable(), "test:nothing_to_lose")
 	var st: Regiment = s.regiments[code]
 	assert_eq(People.count(s, code, "wounded"), 0)
 	assert_eq(People.count(s, code, "dead"), 0)
@@ -176,7 +176,7 @@ func test_apply_round_hits_a_foe_in_its_own_state() -> void:
 	s.foes[foe] = ArmySystem.starting_state(repo, Units.row(repo, foe))
 	var tier := {"attacker_loss_permille": 0, "defender_loss_permille": 200, "wounded_share_permille": 600,
 		"attacker_morale": 0, "defender_morale": -20}
-	BattleRounds.apply_round(repo, s, [], [foe], tier, "broken at the ford", Callable(), "test:broken_at_the_ford")
+	BattleRounds.apply_round(repo, s, [], [foe], PendingRound.Toll.from_dict(tier), "broken at the ford", Callable(), "test:broken_at_the_ford")
 	@warning_ignore("integer_division")
 	var lost := heads * 200 / 1000
 	@warning_ignore("integer_division")
@@ -192,11 +192,11 @@ func test_morale_stays_within_bounds() -> void:
 	Regiment.edit_of(s, code).morale = 3
 	var tier := {"attacker_loss_permille": 0, "defender_loss_permille": 0, "wounded_share_permille": 0,
 		"attacker_morale": -20, "defender_morale": 5}
-	var res := BattleRounds.apply_round(repo, s, [code], [], tier, "rout", Callable(), "test:rout")
+	var res := BattleRounds.apply_round(repo, s, [code], [], PendingRound.Toll.from_dict(tier), "rout", Callable(), "test:rout")
 	assert_eq(s.regiments[code].morale, 0)
 	assert_eq(int(res[code]["morale"]), -3, "the change that really happened")
 	Regiment.edit_of(s, code).morale = 98
-	BattleRounds.apply_round(repo, s, [], [code], tier, "rally", Callable(), "test:rally")
+	BattleRounds.apply_round(repo, s, [], [code], PendingRound.Toll.from_dict(tier), "rally", Callable(), "test:rally")
 	assert_eq(s.regiments[code].morale, 100)
 
 
@@ -256,6 +256,6 @@ func test_a_tie_goes_to_the_earlier_code_whatever_order_the_side_is_listed_in() 
 	# 1000 fit x 1 / 1000 = ONE man lost, all dead: two equal shares of 0.5
 	var tier := {"attacker_loss_permille": 1, "defender_loss_permille": 0, "wounded_share_permille": 0,
 		"attacker_morale": 0, "defender_morale": 0}
-	BattleRounds.apply_round(repo, s, [two[1], two[0]], [], tier, "a tie", Callable(), "test:a_tie")
+	BattleRounds.apply_round(repo, s, [two[1], two[0]], [], PendingRound.Toll.from_dict(tier), "a tie", Callable(), "test:a_tie")
 	assert_eq(People.count(s, two[0], "dead"), 1, "the earlier code takes the man")
 	assert_eq(People.count(s, two[1], "dead"), 0)

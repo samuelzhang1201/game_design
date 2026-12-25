@@ -141,7 +141,7 @@ static func fill(repo: DataRepository, state: GameState, battle: Battle) -> void
 static func deploy_day(repo: DataRepository, state: GameState, battle: Battle) -> void:
 	var today := state.absolute_day()
 	if int(battle.ground.deployed_day) == today or not battle.ground.cells_version > 0 \
-			or not (battle.pending_round as Dictionary).is_empty() \
+			or battle.pending_round != null \
 			or (battle.att.units as Array).is_empty() or (battle.def.units as Array).is_empty() \
 			or battle.town != "":   # a storm draws up no lines
 		return
@@ -188,7 +188,7 @@ static func __may_join(repo: DataRepository, state: GameState, battle: Battle) -
 					or not Msg.is_blank(standing_off(repo, state, battle, code)):
 				continue
 			front = front or int(battle.ground.cells[code]["line"]) == BattleCells.FRONT
-			attacks = attacks or BattleRounds.unit_action(repo, state, battle, code)["kind"] == "attack"
+			attacks = attacks or BattleRounds.unit_action(repo, state, battle, code).kind == "attack"
 		if not front:
 			return false
 	return attacks

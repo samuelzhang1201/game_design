@@ -244,7 +244,7 @@ static func __check(repo: DataRepository, state: GameState, code: String) -> Sou
 static func _frozen(state: GameState, code: String) -> bool:
 	for battle: Battle in state.battles:
 		if code in battle.att.units or code in battle.def.units:
-			if not (battle.pending_round as Dictionary).is_empty():
+			if battle.pending_round != null:
 				return true
 	return false
 

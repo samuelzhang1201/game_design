@@ -131,7 +131,7 @@ func test_horse_that_holds_or_is_captured_charges_nobody() -> void:
 	f.battle.att.order.kind = "attack"
 	assert_eq(Drawn.context(f, f.def[0]).kind, "shock")
 	Regiment.edit_of(f.state, f.att[0]).tie.captured = true
-	assert_eq(Drawn.context(f, f.def[0]), {}, "a captured unit is in no fight")
+	assert_null(Drawn.context(f, f.def[0]), "a captured unit is in no fight")
 
 
 func test_a_unit_charges_when_half_of_its_people_ride() -> void:

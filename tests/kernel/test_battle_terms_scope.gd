@@ -126,11 +126,11 @@ func _chased(f: Dictionary, side_unit: String) -> void:
 ## Those who strike `unit` as it leaves, sorted.
 func _strikers(f: Dictionary, unit: String) -> Array:
 	var out: Array = []
-	for pair: Dictionary in BattleEngagement.pairs(f.repo, f.state, f.state.battles[0]):
-		assert_eq(pair["kind"], "pursuit")
+	for pair: LinePair in BattleEngagement.pairs(f.repo, f.state, f.state.battles[0]):
+		assert_eq(pair.kind, "pursuit")
 		for side: String in BattleSystem.SIDES:
-			if pair[side] == unit:
-				out.append_array(BattlePairs.fighters(pair, "def" if side == "att" else "att"))
+			if pair.main(side) == unit:
+				out.append_array(pair.fighters("def" if side == "att" else "att"))
 	out.sort()
 	return out
 
@@ -181,10 +181,10 @@ func test_scoped_withdrawal_losses_freeze_and_replay_without_another_rng_draw() 
 	assert_true(BattleSystem.fight(f.repo, f.state, b, events).has("error"))
 	assert_false(b.pending_round.tier.unit_loss_permille.has(f.p1), "nobody may follow p1 but f2, who has a nearer foe")
 	assert_eq(int(b.pending_round.tier.unit_loss_permille[f.p2]), 150, "base 100 * pursuit 1500 / 1000")
-	var pending: Dictionary = b.pending_round.duplicate(true)
+	var pending: Dictionary = b.pending_round.to_dict()
 	var rng: Dictionary = f.state.rng.to_dict()
 	assert_true(BattleSystem.fight(f.repo, f.state, b, events).has("error"))
-	assert_eq(b.pending_round, pending)
+	assert_eq(b.pending_round.to_dict(), pending)
 	assert_eq(f.state.rng.to_dict(), rng)
 	var twin := preload("res://tests/fixtures/battle_scenario.gd").roundtrip(f.state)
 	f.state.military_cohorts[cohort].source_population_field = origin

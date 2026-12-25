@@ -69,8 +69,8 @@ func test_same_round_replay_applies_and_appends_nothing_twice() -> void:
 	var opinion := (state.characters["h1"] as Character).opinion
 	var rows_before: Array = b.book.family_changes.duplicate(true)
 	# Replay the round as a failed-and-retried settlement would: pending kept, round not counted.
-	var pending := {"day": 10, "round": 1, "att": b.att.units.duplicate(), "def": b.def.units.duplicate(),
-		"tier": repo.battle_outcomes[0].duplicate(true), "reason": "r", "contexts": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}}
+	var pending := PendingRound.from_dict({"day": 10, "round": 1, "att": b.att.units.duplicate(), "def": b.def.units.duplicate(),
+		"tier": repo.battle_outcomes[0].duplicate(true), "reason": "r", "contexts": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})
 	BattleSystem.settle_family_losses(repo, state, b, pending, 1)
 	assert_eq((state.characters["h1"] as Character).opinion, opinion)
 	assert_eq(b.book.family_changes, rows_before)
@@ -89,5 +89,5 @@ func test_receipt_that_moved_nobody_reads_as_no_loss() -> void:
 	_make_nobles(true)
 	var b: Battle = state.battles[0]
 	PersonnelReceipt.file(state, "battle:%d:round:1:personnel" % b.id, {})
-	BattleSystem.settle_family_losses(repo, state, b, {"att": b.att.units, "def": b.def.units, "contexts": {}}, 1)
+	BattleSystem.settle_family_losses(repo, state, b, PendingRound.from_dict({"att": b.att.units, "def": b.def.units, "contexts": {}}), 1)
 	assert_eq(b.book.family_changes, [])

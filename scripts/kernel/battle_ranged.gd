@@ -64,11 +64,11 @@ static func defends(repo: DataRepository, state: GameState, battle: Battle, code
 		foes = [BattleLines.opposite(battle, code)]
 	return foes.any(func(foe: String) -> bool:
 		return foe != "" and BattleEngagement.stands(repo, state, battle, foe) and not BattleLines.is_shooter(repo, state, foe) \
-			and BattleRounds.unit_action(repo, state, battle, foe)["kind"] == "attack")
+			and BattleRounds.unit_action(repo, state, battle, foe).kind == "attack")
 
 
 ## Whether `code` looses its shots today: a shooter in a fight that nobody has at close quarters.
 static func fires(repo: DataRepository, state: GameState, battle: Battle, code: String) -> bool:
 	return BattleLines.is_shooter(repo, state, code) and not defends(repo, state, battle, code) \
 		and not BattleEngagement.leaving(state, battle, code) \
-		and not BattleEngagement.pair_of(BattleEngagement.pairs(repo, state, battle), code).is_empty()
+		and BattleEngagement.pair_of(BattleEngagement.pairs(repo, state, battle), code) != null

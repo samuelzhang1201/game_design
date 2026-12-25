@@ -142,7 +142,7 @@ static func __side_open(battle: Battle, code: String) -> bool:
 ## Nothing without a commander or such a unit.
 static func __draw_hint(repo: DataRepository, state: GameState, battle: Battle) -> void:
 	var crown := BattleParley.crown_side(state, battle)
-	var by := String(battle.side(crown).commander)
+	var by := battle.side(crown).commander
 	var unit := ""
 	for foe: String in __front(battle, "def" if crown == "att" else "att"):
 		if battle.conduct.tactics.has(foe) and (unit == "" or ArmySystem.fit_count(repo, state, foe) > ArmySystem.fit_count(repo, state, unit)):

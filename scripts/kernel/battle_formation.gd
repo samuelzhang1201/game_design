@@ -5,7 +5,7 @@ const DEFAULT := "double_rank"
 
 static func ensure(battle: Battle) -> void:
 	for side: String in BattleSystem.SIDES:
-		if not not battle.side(side).formation.is_empty():
+		if battle.side(side).formation.is_empty():
 			battle.side(side).formation = {"current": DEFAULT, "previous": DEFAULT, "target": DEFAULT,
 				"progress": 0, "required_progress": 0, "disorder_until": 0,
 				"last_progress_day": -1, "reason": Msg.make("battle.reason.first_deployment"), "order_id": -1}

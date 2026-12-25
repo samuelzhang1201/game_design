@@ -28,26 +28,29 @@ static func current(state: GameState, unit: String) -> UnitTask:
 
 
 ## Resolve received tasks through existing combat and withdrawal effects.
-static func combat_action(repo: DataRepository, state: GameState, battle: Battle, unit: String) -> Dictionary:
+static func combat_action(repo: DataRepository, state: GameState, battle: Battle, unit: String) -> UnitAction:
 	var side := BattleRules.side_of(battle, unit)
 	var fallback := BattleOrders.kind(battle, side)
-	var result := {"kind": fallback, "reason": Msg.make("battle.reason.side_action", {"action": BattleOrders.word(repo, fallback)}), "task_id": ""}
+	var result := UnitAction.make(fallback, Msg.make("battle.reason.side_action", {"action": BattleOrders.word(repo, fallback)}))
 	var held := Units.record(state, unit)
 	var hold_battle := held.tie.living_hold_battle if held != null else -1
 	if hold_battle >= 0 and BattleSystem.canonical(state, hold_battle) == battle.id:
-		result = {"kind": "hold", "reason": Msg.make("battle.reason.detachment_holds"), "task_id": "", "living_hold": true}
+		result = UnitAction.make("hold", Msg.make("battle.reason.detachment_holds"))
+		result.living_hold = true
 	if side == "":
 		return result
 	if fallback == "retreat" or battle.flight.routed_side == side \
 			or (held != null and held.tie.battle_retreat):
-		result["kind"] = "retreat"
-		result["reason"] = Msg.make("battle.reason.withdrawal_first")
+		result.kind = "retreat"
+		result.reason = Msg.make("battle.reason.withdrawal_first")
 		return result
 	var standing: Variant = BattleDeployment.standing_off(repo, state, battle, unit)
 	if not Msg.is_blank(standing):
-		return {"kind": "hold", "task_id": "", "standoff": true, "reason": standing}
+		var waiting := UnitAction.make("hold", standing)
+		waiting.standoff = true
+		return waiting
 	var tactic := BattleTacticUse.of(battle, unit)
-	if tactic != "" and not result.has("living_hold"):
+	if tactic != "" and not result.living_hold:
 		result = BattleTacticUse.action(repo, state, battle, unit)
 	var given := current(state, unit)
 	if given == null or (tactic != "" and not given.request.task in BattleTacticUse.TASKS_LEFT):
@@ -58,32 +61,32 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Battle
 		var paused := given.status != UnitTask.RECEIVED or not _interceptors(repo, state, battle, unit, request).is_empty() \
 			or BattleSystem.canonical(state, request.battle_id) != battle.id
 		if paused:
-			return {"kind": "hold", "task_id": request.id,
-				"reason": Msg.make("battle.reason.flank_holds") if given.status == UnitTask.RECEIVED else given.reason}
+			return UnitAction.make("hold", Msg.make("battle.reason.flank_holds") if given.status == UnitTask.RECEIVED else given.reason,
+				request.id)
 	if not given.status in [UnitTask.RECEIVED, UnitTask.BOUNDED]:
 		return result
 	if BattleSystem.canonical(state, request.battle_id) != battle.id:
 		return result
 	if given.status == UnitTask.BOUNDED:
-		return {"kind": "hold", "task_id": request.id, "reason": Msg.make("army.task.pursuit_bound_reached", {"why": given.reason})}
+		return UnitAction.make("hold", Msg.make("army.task.pursuit_bound_reached", {"why": given.reason}), request.id)
 	var action := String(repo.battle_behaviors.get(request.task, {}).get("legal_action", ""))
 	if not action in ["attack", "charge", "hold", "retreat", "pursue"]:
 		return result
-	result = {"kind": "hold", "task_id": request.id, "reason": Msg.make("battle.reason.task_received", {"task": BattleOrders.word(repo, request.task)})}
+	result = UnitAction.make("hold", Msg.make("battle.reason.task_received", {"task": BattleOrders.word(repo, request.task)}), request.id)
 	var target := request.target_unit
 	var legal := BattleRules.legal_actions(repo, state, battle.id, side, unit, target)
 	if not action in legal or not Units.can_fight(repo, state, unit) \
 			or Units.record(state, unit).tie.captured:
-		result["reason"] = Msg.make("battle.reason.task_barred")
+		result.reason = Msg.make("battle.reason.task_barred")
 		return result
 	if request.source == "player" and (ArmySystem.is_foe(state, unit) \
 			or ArmySystem.realm_of(repo, unit, state) != repo.resolve_realm("player_realm")):
-		result["reason"] = Msg.make("battle.reason.task_not_ours")
+		result.reason = Msg.make("battle.reason.task_not_ours")
 		return result
 	if target != "" and (BattleRules.side_of(battle, target) != ("def" if side == "att" else "att") \
 			or not Units.can_fight(repo, state, target) \
 			or Units.record(state, target).tie.captured):
-		result["reason"] = Msg.make("battle.reason.task_no_enemy")
+		result.reason = Msg.make("battle.reason.task_no_enemy")
 		return result
 	if action == "pursue":
 		var opponents: Array = battle.side("def" if side == "att" else "att").units if target == "" else [target]
@@ -95,14 +98,14 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Battle
 					or Units.record(state, enemy).tie.battle_retreat):
 				withdrawing = true
 		if not withdrawing:
-			result["reason"] = Msg.make("battle.reason.task_none_withdrawing")
+			result.reason = Msg.make("battle.reason.task_none_withdrawing")
 			return result
-		result["pursuit_target"] = target
-		result["pursuit_region"] = request.region
-	result["kind"] = action if action in ["hold", "retreat"] else "attack"
-	if result["kind"] == "attack" and not "attack" in legal:
-		result["kind"] = "hold"
-		result["reason"] = Msg.make("battle.reason.task_attack_barred")
+		result.pursuit = UnitAction.Pursuit.new()
+		result.pursuit.pursuit_target = target
+		result.pursuit.pursuit_region = request.region
+	result.kind = action if action in ["hold", "retreat"] else "attack"
+	if result.kind == "attack" and not "attack" in legal:
+		result.stand(Msg.make("battle.reason.task_attack_barred"))
 	return result
 
 
@@ -128,20 +131,20 @@ static func flanking(repo: DataRepository, state: GameState, battle: Battle) -> 
 	var out := {}
 	for code: String in battle.att.units + battle.def.units:
 		var action := BattleRounds.unit_action(repo, state, battle, code)
-		var task := task_by_id(state, String(action["task_id"]))
-		if action["kind"] == "attack" and task != null and task.is_flank() and task.request.target_unit != "":
+		var task := task_by_id(state, action.task_id)
+		if action.kind == "attack" and task != null and task.is_flank() and task.request.target_unit != "":
 			out[code] = task.request.target_unit
 	return out
 
 
 ## A fight of the day was fought: a unit whose task was the flank it struck there has made its
 ## contact, and never circles for it again.
-static func note_flank(state: GameState, pair: Dictionary) -> void:
+static func note_flank(state: GameState, pair: LinePair) -> void:
 	for side: String in BattleSystem.SIDES:
-		for unit: String in pair[side + "_flank"]:
+		for unit in pair.flank(side):
 			var task := current(state, unit)
 			if task == null or task.status != UnitTask.RECEIVED or not task.is_flank() \
-					or task.request.target_unit != BattleEngagement.faced(pair, side):
+					or task.request.target_unit != pair.faced(side):
 				continue
 			task = UnitTasks.edit_of(state, unit).current()
 			if task.flank == null:
@@ -252,7 +255,7 @@ static func _refusal(repo: DataRepository, state: GameState, request: UnitTask.R
 			return Msg.make("order.refused.unit_task_not_crowns_unit")
 	elif source == "general":
 		var issuer := request.issuer
-		if issuer == "" or issuer != String(battle.side(side).commander):
+		if issuer == "" or issuer != battle.side(side).commander:
 			return Msg.make("order.refused.unit_task_not_general")
 		var eligible := false
 		for member: String in battle.side(side).units:

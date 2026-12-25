@@ -89,7 +89,7 @@ static func refusal(repo: DataRepository, state: GameState, request: BattleOrder
 		return Msg.make("order.refused.warrant_tactics_set")
 	if battle.flight.routed_side == side and action in ["hold", "attack"]:
 		return Msg.make("order.refused.warrant_side_broken")
-	if action == "inspire" and int(battle.side(side).inspire_cooldown) > state.absolute_day():
+	if action == "inspire" and battle.side(side).inspire_cooldown > state.absolute_day():
 		return Msg.make("order.refused.warrant_inspire_cooldown")
 	return Msg.ok()
 

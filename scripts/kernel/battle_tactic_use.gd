@@ -24,7 +24,7 @@ static func arm_of(repo: DataRepository, state: GameState, code: String) -> Stri
 ## What `code`, a unit with a tactic, does today: `{kind, task_id, reason}`. Its tactic says whether it
 ## attacks or holds. When none of either side's units that can strike attacks, the side that came to
 ## attack goes forward in the tactics it has, or the lines would stand for ever.
-static func action(repo: DataRepository, state: GameState, battle: Battle, code: String) -> Dictionary:
+static func action(repo: DataRepository, state: GameState, battle: Battle, code: String) -> UnitAction:
 	var tactic := of(battle, code)
 	var kind := String(repo.battle_tactics[tactic]["stance"])
 	var reason := Msg.make("battle.reason.tactic", {"tactic": tactic})
@@ -34,7 +34,7 @@ static func action(repo: DataRepository, state: GameState, battle: Battle, code:
 	if kind == "attack" and not "attack" in BattleRules.legal_actions(repo, state, battle.id, BattleRules.side_of(battle, code), code):
 		kind = "hold"
 		reason = Msg.make("battle.reason.attack_barred")
-	return {"kind": kind, "task_id": "", "reason": reason}
+	return UnitAction.make(kind, reason)
 
 
 static func __nobody_attacks(repo: DataRepository, state: GameState, battle: Battle) -> bool:
@@ -91,7 +91,7 @@ static func rides(repo: DataRepository, state: GameState, battle: Battle) -> Dic
 ## or on a charge where they have none. Read while the day runs, the morning of the day the lines close
 ## included; nothing is written. A chase or a storm has no such ride. `fights`: the day's
 ## (BattleEngagement.pairs) where the caller has them; before the lines close they are not yet his to have.
-static func riding_out(repo: DataRepository, state: GameState, battle: Battle, fights: Array[Dictionary] = []) -> Dictionary:
+static func riding_out(repo: DataRepository, state: GameState, battle: Battle, fights: Array[LinePair] = []) -> Dictionary:
 	var out := {}
 	if battle.town != "":
 		return out
@@ -101,12 +101,12 @@ static func riding_out(repo: DataRepository, state: GameState, battle: Battle, f
 			return out
 		met = battle.clone() as Battle
 		met.ground.joined_day = state.absolute_day()
-	for pair: Dictionary in fights if battle.ground.joined_day >= 0 and not fights.is_empty() else BattleEngagement.pairs(repo, state, met):
-		if pair["kind"] != "line":
+	for pair: LinePair in fights if battle.ground.joined_day >= 0 and not fights.is_empty() else BattleEngagement.pairs(repo, state, met):
+		if pair.kind != "line":
 			continue
 		for side: String in BattleSystem.SIDES:
-			var foe := BattleEngagement.faced(pair, side)
-			for code: String in BattlePairs.fighters(pair, side):
+			var foe := pair.faced(side)
+			for code in pair.fighters(side):
 				var tactic := of(met, code)
 				var rides_at := BattleCharge.charging(repo, state, met, code, foe) if tactic in ["", "charge"] \
 					else bool(repo.battle_tactics[tactic]["needs_open_side"]) and acts(repo, state, met, code, foe)

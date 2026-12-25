@@ -60,14 +60,14 @@ static func tactic_of(game: Map3DGameView, battle: Battle, code: String) -> Stri
 ## nobody strikes it today. It is drawn as any unit on its road, or in the town it has reached.
 static func _left(ctx: Map3DContext, game: Map3DGameView, battle: Battle, code: String) -> bool:
 	return BattleLines.cell_of(battle, code).is_empty() and BattleEngagement.leaving(game.state(), battle, code) \
-		and not fights(ctx, game, battle).any(func(fight: Dictionary) -> bool:
-			return BattleSystem.SIDES.any(func(side: String) -> bool: return code in BattlePairs.fighters(fight, side)))
+		and not fights(ctx, game, battle).any(func(fight: LinePair) -> bool:
+			return BattleSystem.SIDES.any(func(side: String) -> bool: return code in fight.fighters(side)))
 
 
 ## The fights of `battle` today (BattleEngagement.pairs), worked out once a revision.
-static func fights(ctx: Map3DContext, game: Map3DGameView, battle: Battle) -> Array[Dictionary]:
+static func fights(ctx: Map3DContext, game: Map3DGameView, battle: Battle) -> Array[LinePair]:
 	return game.per_revision(StringName("battle_fights|%d" % battle.id),  # a hand-built battle may carry none
-		func() -> Array[Dictionary]: return BattleEngagement.pairs(ctx.repo, game.state(), battle))
+		func() -> Array[LinePair]: return BattleEngagement.pairs(ctx.repo, game.state(), battle))
 
 
 ## The figures of `code`: a full block for the men it brought to the battle, thinned from the back

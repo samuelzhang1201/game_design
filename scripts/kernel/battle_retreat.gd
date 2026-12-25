@@ -145,7 +145,7 @@ static func exits(repo: DataRepository, state: GameState, b: Battle, odds := {})
 		for code: String in codes:
 			var why := exit_why(repo, state, code, int(odds.get(code, 1000)))
 			var broken: bool = b.flight.broken.has(code)
-			var ordered_off: bool = broken or BattleRounds.unit_action(repo, state, b, code)["kind"] == "retreat"
+			var ordered_off: bool = broken or BattleRounds.unit_action(repo, state, b, code).kind == "retreat"
 			if TownMilitia.town_of(state, code) != "" and (why != "" or ordered_off):
 				# a militia leaves no other way: it breaks up where it stands
 				TownMilitia.disperse(repo, state, code)
