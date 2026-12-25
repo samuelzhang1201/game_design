@@ -143,6 +143,8 @@ erDiagram
 | `couriers` / `next_courier_id` | `Courier` 的数组 | 路上的信使（编号越大命令越新） | `CourierSystem` | 是 |
 | `missives` / `next_missive_id` | `Missive` 的数组（见 `KERNEL_INTERNALS.md` §4） | 收到的信：回执、月报、密探报告、审计；一封信可带 `actions`（它提供的命令 `{action_code, params, label}`，屏幕按当时的状态校验后画成按钮）；元帅的信（补给、逃亡、劫掠）带 `about`（`<事件>@<城镇、省或军团>`），补给信的命令按读信时的状态现算；还没核对的约定那一页带 `bond`（`{branches, due_tick}`），内容按当时的状态读出（`MissiveLog.facts_of`） | `MissiveLog`、`ArmyLetters` | 是 |
 | `debate` | 一条记录或 `{}` | 两位大臣正在争的事（`CouncilDebate`）：赞成者、反对者、命令及其名称、分歧的轴、从哪天起；国王裁决或满一个月后清空 | `CouncilDebates` | 是 |
+| `month_report` | 一条记录或 `{}`（`TickReport`） | 上一个结算月的月报：六个池的进出、各项变化、议会要说的事和提议（`concerns`、`suggestions`）、兑现或食言的承诺、当月开出的事件。月末整体替换；读档后议会照旧。旧存档没有此键，下个月末之前没有月报 | `Kernel`（月末） | 是 |
+| `heard_ids` / `heard_all` | 人物 id 数组 / bool | 本月哪些大臣的事已经听过，或整个议会已经开过；月末清空 | `mark_matters_heard` | 是 |
 | `wealth_tiers` | province → 0/1/2 | 各省贫富三档，每月结算后定格 | `Intel.settle_wealth_tiers` | 是 |
 | `event_state`、`pending_event`、`cooldowns`、`promises`、`recent_outcomes` | — | 事件调度、冷却、承诺（`promises`：[{`to`, `from_tick`, `due_tick`, `status`（`open`、`kept` 或 `broken`）, `order`}]，前四个键与 `loans` 相同；旧存档的 `character_id`、`made_tick`、`tick_due`、`promise_code` 照读）。`event_state` 是 `EventState`（见 `KERNEL_INTERNALS.md` §4）；它的 `reckoning`（`Bond.Reckoning`：`tick` 与四个 `figures`）是盟约清算那个月月初的数字，结局按它判；旧存档没有这个键，按当天的数字判 | `EventSystem`、`ActionSystem` | 是 |
 

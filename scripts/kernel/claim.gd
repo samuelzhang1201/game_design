@@ -63,3 +63,11 @@ class Reckoning:
 
 	func to_dict() -> Dictionary:
 		return {"claim": claim.to_dict(), "status": claim.status, "trust_delta": trust_delta, "betrayal_fact": betrayal}
+
+	static func from_dict(d: Dictionary) -> Reckoning:
+		var r := Reckoning.new()
+		r.claim = Claim.new()
+		r.claim.read(d["claim"])
+		r.trust_delta = float(d["trust_delta"])
+		r.betrayal = String(d["betrayal_fact"])
+		return r

@@ -41,8 +41,8 @@ Three rules hold everywhere:
 
 `Kernel` (`scripts/kernel/kernel.gd`, `RefCounted`) holds `data: DataRepository`,
 `state: GameState`, `engine: TickEngine` (the day and month machinery) and
-`current_report: TickReport` (the last month closed since the reign began here; null before
-one closes, so also after every load). One kernel runs one campaign; a test may make its own
+`current_report: TickReport` (the last month closed, `state.month_report`, saved with the
+reign; null before a reign's first month closes). One kernel runs one campaign; a test may make its own
 with `Kernel.new(repo)`.
 
 ### 2.1 The queues
@@ -92,6 +92,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | | `place_plan_piece`, `move_plan_piece`, `edit_plan_piece`, `remove_plan`, `clear_plans`, `draw_plan`, `reshape_plan`, `shift_plan`, `restyle_plan`, `restore_plans` | the annotations: a new id, `true`, or a count when the write landed (`Kernel.landed`) |
 | Letters | `mark_missive_read(id)`, `mark_missives_seen(id := -1)` | — / whether any was unseen |
 | | a letter's offered orders (`Missive.orders`): read with `MissiveLog.orders_of`, each an `OrderOffer` checked against the state now, as a card's are; a button sends its `request` by `try_execute` | — |
+| Council | `mark_matters_heard(ids, all := false)` | — ; the ministers `ids`, or with `all` the whole council, have been heard on the month's matters (`state.heard_ids`, `heard_all`; a month's close clears them) |
 | Chapter | `mark_card_seen(card_id)` | whether the player went on from the card (`ChapterCards`) for the first time |
 | Tests, tools | `fixture(edit: Callable)` | — ; `edit(state)` runs inside the step. `scripts/` never posts it |
 | | `hold_day_before_month_end(day_ceiling)` | whether the day rolled back (`tools/map3d/bench.gd`) |

@@ -80,19 +80,6 @@ func _enter_tree() -> void:
 	session = Session.of(self)
 
 
-## `ids` heard this tick in `s` (an audience, a council that opened itself);
-## with `all`, every minister of the tick's report. The record is the
-## session's (Session.heard_*), not the process's.
-static func hear(s: Session, tick: int, ids: Array, all := false) -> void:
-	if s.heard_tick != tick:
-		s.heard_tick = tick
-		s.heard_ids = []
-		s.heard_all = false
-	s.heard_all = s.heard_all or all
-	for id in ids:
-		if not String(id) in s.heard_ids:
-			s.heard_ids.append(String(id))
-
 @onready var _bubble: SpeechBubble = get_node_or_null("Bubble")
 ## Whom the bubble speaks for ("" while it is down), and its tweens.
 var _bubble_for := ""
@@ -142,10 +129,9 @@ func refresh() -> void:
 			for id: String in [debate.favours, debate.opposes]:
 				if not id in _waiting:
 					_waiting.append(id)
-		var now := session.heard_tick == session.kernel.state.tick
-		if session.kernel.current_report != null and not (now and session.heard_all):
+		if session.kernel.current_report != null and not session.kernel.state.heard_all:
 			for id in ConversationBeats.waiting(session.kernel.current_report, session.kernel.state, session.kernel.data):
-				if not (now and id in session.heard_ids) and not id in _waiting:
+				if not id in session.kernel.state.heard_ids and not id in _waiting:
 					_waiting.append(id)
 	var names: Array = []
 	for id in _waiting:
@@ -259,7 +245,7 @@ func _on_pressed() -> void:
 		councillor_chosen.emit(id)
 		return
 	if not Engine.is_editor_hint() and session != null and session.kernel.state != null:
-		hear(session, session.kernel.state.tick, [], true)
+		session.send(&"mark_matters_heard", [[], true])
 	council_requested.emit()
 
 ## Test seams.

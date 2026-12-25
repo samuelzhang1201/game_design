@@ -109,7 +109,7 @@ only what differs from the map pack, plus a log for each kind of change.
 | Realm numbers | `metrics` (treasury, strategic, grain, lord pools, tax, legitimacy, unrest, ...; keys from `CampaignFactory.default_metrics`), `purse_month` (what moved each purse since the month began) |
 | People | `characters` (id → `Character`), `council`, `relationships`, `knowledge`, `source_trust`, `claims`, `agent_memory`, `player_setup`, `king_state`, `current_location` |
 | Events and promises | `event_state`, `pending_event`, `cooldowns`, `promises`, `recent_outcomes` |
-| The council's advice and quarrels | `advice` (order → the tick it was last proposed), `debate` (the `CouncilDebate` that waits for the king's ruling, or null) |
+| The council's advice and quarrels | `advice` (order → the tick it was last proposed), `debate` (the `CouncilDebate` that waits for the king's ruling, or null), `month_report` (the last month closed, a `TickReport`, or null), `heard_ids` and `heard_all` (who has been heard on its matters) |
 | Factions | `factions` (id → `Faction`) |
 | The chapter's stories | `arcs` (arc id → `ChapterArc`) |
 | Territory | `province_owner` + `territory_log`, `occupations`, `town_losses`, `town_takes` |
@@ -210,6 +210,7 @@ a clone (`StateRecord`, section 4). Unsaved caches start empty, the `StateCache`
 | `MilitaryMigration` | `military_migration.gd` | `military_migration` (one record, `null` while the army has no people yet, saved as `{}`) | how the army came to be people: enlisted as the reign began or taken over from an older save (where its men were found to come from, what did not add up), which regiments were divided to keep the living cap, and which siege figures were moved. `import_main_v7` is the ledger of a version-7 save until it is taken over, `import_evidence` after. A `StateRecord`, written after `MilitaryMigration.edit_of` by `MilitaryBootstrap`, `MilitaryReorganization` and `Siege.migrate`. |
 | `DayColumn` | `day_column.gd` | `DayResolution.march_entries` | a `Regiment` as the day's movement phase found it, with what it may walk today and has walked: it keeps to the order it set out with. Written by `ArmyMarch.march_day_saved` as it walks. |
 | `DayJournal`, `DayStart` | `day_journal.gd`, `day_start.gd` | `DayResolution.journal`; the reply to a day that ended | what each phase of the day did, by phase, and where the day began (the date, the next letter, how far each work was). The rows in the journal's lists belong to whoever makes them. |
+| `TickReport` | `tick_report.gd` | `month_report` (one record, `null` before a month closes, saved as `{}`); `Kernel.current_report` is the same object | what the last month settled and put before the crown: the purses' lines, the changes, the council's `concerns` and `suggestions`, the promises broken or kept, the event it opened. A `StateRecord`, filled by the month turn and not written after. |
 | `PurseMonth` | `purse_month.gd` | `purse_month`; `TickReport.purses` | what one of the six purses gained and paid since the month began: `lines` (a `Change.OfMetric` a reason, summed) and, apart, `ordered`, what the king's own orders and answers moved. A `StateRecord`, written by `Purses`. |
 | `Rng` | `rng.gd` | `rng` | the one seeded stream |
 
