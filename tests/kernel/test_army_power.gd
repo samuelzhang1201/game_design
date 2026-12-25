@@ -135,16 +135,16 @@ func test_power_reads_the_ground_the_regiment_stands_on_now() -> void:
 	var burgs := repo.burgs.keys()
 	burgs.sort()
 	for b: String in burgs:
-		var row: Dictionary = repo.burgs[b]
-		if String(row["kingdom_code"]) != realm:
+		var row := repo.burgs[b]
+		if row.kingdom_code != realm:
 			continue
-		var feats := String(row.get("features", "")).split("|")
+		var feats := row.features
 		var works := "citadel" if "citadel" in feats else ("walls" if "walls" in feats else "town")
 		if works != home_works and works != "town":
 			target = b
 			break
 	assert_ne(target, "", "the realm has a walled town")
-	var at := Vector2(float(repo.burgs[target]["x"]), float(repo.burgs[target]["y"]))
+	var at := repo.burgs[target].at
 	var s := SuiteData.campaign(repo, 7)
 	var home := ArmyPower.power(repo, s, code, "defend")
 	var m := ArmyRoute.pack_to_metres(repo, at)

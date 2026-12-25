@@ -112,7 +112,7 @@ func test_rumour_templates_spell_no_kingdom() -> void:
 			assert_true(line.contains("{raider_realm}"), "the realm by its slot: " + line)
 			assert_false(_has_digit(line), "fixed prose with no figure: " + line)
 			for k: Variant in repo.kingdoms:
-				var label := String((repo.kingdoms[k] as Dictionary).get("label", ""))
+				var label := repo.kingdoms[k].label
 				if label != "":
 					assert_false(line.contains(label), "a template names no kingdom: " + line)
 	assert_gt(found, 0, "the rumour's words are lines of the English table")
@@ -175,8 +175,8 @@ func test_scout_report_names_a_credible_estimate() -> void:
 			String((repo.intel_facts["foe_troops"] as Dictionary)["label"]), "labelled by intel_facts.csv")
 	# a spy far from every foe reports none
 	var home := MapManors.home_province(repo, s)
-	var prov: Dictionary = repo.provinces[home]
-	var far := Vector2(float(prov["center_x"]), float(prov["center_y"]))
+	var prov := repo.provinces[home]
+	var far := prov.at
 	var near_any := false
 	for c: Variant in s.foes:
 		var e: Regiment = s.foes[c]

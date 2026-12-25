@@ -1323,13 +1323,13 @@ func _process(_delta: float) -> void:
 			and _root.current_screen.map3d_view() != null:
 		_march3d_step(_frames - _march_at)
 	if _root != null and _frames == 6 and _town != "" and _root.current_screen.has_method("detail_panel"):
-		var burg: Dictionary = session.kernel.data.burgs.get(_town, {})
-		if burg.is_empty():
+		var burg: Burg = session.kernel.data.burgs.get(_town)
+		if burg == null:
 			push_error("no such town: " + _town)
 		else:
 			var v3: Map3DView = _root.current_screen.map3d_view()
 			if v3 != null:
-				v3.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])))
+				v3.look_at_pack(burg.at)
 				v3.select_object(MapTarget.burg(_town))
 			_root.current_screen.detail_panel().show_target(MapTarget.burg(_town))
 	if _root != null and _frames == 6 and _regiment != "" and _root.current_screen.has_method("detail_panel"):
@@ -1403,7 +1403,7 @@ func _process(_delta: float) -> void:
 func _lay_supply_flow() -> void:
 	var repo := session.kernel.data
 	var realm := repo.resolve_realm("player_realm")
-	var cap := String((repo.kingdoms[realm] as Dictionary)["capital_burg"])
+	var cap := repo.kingdoms[realm].capital_burg
 	for r: Unit in MapRegiments.regiments_of(repo, realm):
 		var code := r.regiment_code
 		if r.is_naval or not session.kernel.state.regiments.has(code):
@@ -1434,13 +1434,13 @@ func _lay_supply_front() -> void:
 			continue
 		var at := ArmyRoute.position_of(repo, session.kernel.state, r)
 		for t: String in towns:
-			var b: Dictionary = repo.burgs[t]
-			if SupplyLines.is_ahead(repo, rear, at, Vector2(float(b["x"]), float(b["y"]))):
+			var b := repo.burgs[t]
+			if SupplyLines.is_ahead(repo, rear, at, b.at):
 				var rec := SupplyLines.new_record(t, 1000, 1)
 				rec.state = SupplyLines.FLOWING
 				session.fixture(func(s: GameState) -> void: s.supply_lines[code] = rec)
 				var ev: Array = [] if _supply_front_before else SupplyLines.day_step(repo, session.kernel.state)
-				print("supply-front: %s at %s fed from %s at %s -> %s; news %s" % [code, at, t, Vector2(float(b["x"]), float(b["y"])),
+				print("supply-front: %s at %s fed from %s at %s -> %s; news %s" % [code, at, t, b.at,
 					SupplyLines.state_of(session.kernel.state, code), SupplyLines.news(repo, session.kernel.state, ev)])
 				return
 	print("supply-front: no land regiment has a realm town ahead of it (%d towns); codes %s" % [towns.size(),
@@ -2109,8 +2109,8 @@ func _war_pick_supply_town(view: WarRoomView, menu: ArmyOrderMenu) -> void:
 		for t: String in view.aim.supply_towns:
 			if String(view.aim.supply_towns[t]) != "":
 				continue
-			var b: Dictionary = session.kernel.data.burgs[t]
-			var p := Vector2(float(b["x"]), float(b["y"]))
+			var b := session.kernel.data.burgs[t]
+			var p := b.at
 			if rect.has_point(p):
 				continue
 			var d := p.distance_to(rect.get_center())
@@ -2136,8 +2136,8 @@ func _war_click_supply(view: WarRoomView, menu: ArmyOrderMenu) -> void:
 	for t: String in view.aim.supply_towns:
 		if String(view.aim.supply_towns[t]) != "":
 			continue
-		var bg: Dictionary = session.kernel.data.burgs[t]
-		var at: Variant = view.screen_pos_of_px(Vector2(float(bg["x"]), float(bg["y"])))
+		var bg := session.kernel.data.burgs[t]
+		var at: Variant = view.screen_pos_of_px(bg.at)
 		if at == null or end == null or not Rect2(Vector2.ZERO, view.size).grow(-30).has_point(at):
 			continue
 		var d := (at as Vector2).distance_to(end)
@@ -2147,8 +2147,8 @@ func _war_click_supply(view: WarRoomView, menu: ArmyOrderMenu) -> void:
 	if best == "":
 		print("war: no lit town on the table")
 		return
-	var b: Dictionary = session.kernel.data.burgs[best]
-	_real_click(view, view.screen_pos_of_px(Vector2(float(b["x"]), float(b["y"]))))
+	var b := session.kernel.data.burgs[best]
+	_real_click(view, view.screen_pos_of_px(b.at))
 	print("war: supply from %s -> choice=%s road=%d pts" % [best, menu.supply_choice(), view.aim.supply_road.size()])
 
 

@@ -40,7 +40,7 @@ static func province_of_burg(repo: DataRepository, state: GameState, burg: Strin
 		for cell_s: String in state.manor_province:
 			if MapManors.burg_of(repo, int(cell_s)) == burg:
 				return String(state.manor_province[cell_s])
-	return String((repo.burgs.get(burg, {}) as Dictionary).get("province_code", ""))
+	return repo.province_of_burg(burg)
 
 
 ## The kingdom holding a deal's party now: a town's province's holder, a
@@ -215,7 +215,7 @@ static func routes(repo: DataRepository, state: GameState) -> Array:
 
 ## A route's name for prose: the buyer kingdom's live label (invariant 5).
 static func label_of(repo: DataRepository, kingdom: String) -> String:
-	return String((repo.kingdoms.get(kingdom, {}) as Dictionary).get("label", kingdom))
+	return repo.realm_label(kingdom)
 
 
 ## The month's toll lines for the tick to apply (it owns the report); the

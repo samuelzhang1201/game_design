@@ -18,10 +18,8 @@ static func reading(repo: DataRepository, state: GameState, at: Vector2, code: S
 	var garrison: Array[String] = []
 	var camped := 0
 	if town != "":
-		var b: Dictionary = repo.burgs[town]
-		town_holder = MapOwnership.owner_of(repo, state, String(b.get("province_code", "")))
-		var feats := String(b.get("features", "")).split("|")
-		works = "citadel" if "citadel" in feats else ("walls" if "walls" in feats else "town")
+		town_holder = MapOwnership.owner_of(repo, state, repo.burgs[town].province_code)
+		works = repo.burgs[town].works()
 		if town_holder == repo.resolve_realm("player_realm"):
 			var seat := ArmyGround.seat_of(repo, state, town)
 			if seat != "" and ArmyGround.seated_in(repo, state, seat) == town:
@@ -68,7 +66,7 @@ static func reading(repo: DataRepository, state: GameState, at: Vector2, code: S
 	out["market"] = {}
 	var market := WarEconomy.market_of_town(repo, town) if town != "" else ""
 	if market != "":
-		out["market"] = {"id": market, "label": String(repo.burgs[town].get("label", town)),
+		out["market"] = {"id": market, "label": repo.burgs[town].label,
 			"holder": MarketSystem.kingdom_of_party(repo, state, "market", market) if state != null else "",
 			"food_permille": WarEconomy.food_price_permille(repo, market)}
 	if code != "":
@@ -128,7 +126,7 @@ static func lines(repo: DataRepository, r: Dictionary, raking := false) -> Array
 		_regiment_lines(repo, r, raking, out)
 		return out
 	if String(r["holder"]) != "":
-		out.append({"text": String((repo.kingdoms.get(r["holder"], {}) as Dictionary).get("label", r["holder"])), "kind": "sub"})
+		out.append({"text": repo.realm_label(r["holder"]), "kind": "sub"})
 	_add(out, Msg.make("war.ground.terrain", {"terrain": ArmyTerrain.word(String(r["terrain"])), "metres": Intel.num(int(r["metres"]))}))
 	match String(r["road"]):
 		"road":
@@ -140,7 +138,7 @@ static func lines(repo: DataRepository, r: Dictionary, raking := false) -> Array
 	if String(r["town"]) != "":
 		var text := works_words(String(r["works"]), String(r["town"]))
 		if String(r["town_holder"]) != "" and String(r["town_holder"]) != repo.resolve_realm("player_realm"):
-			text = Msg.make("war.ground.held_by", {"place": text, "kingdom_label": String((repo.kingdoms.get(r["town_holder"], {}) as Dictionary).get("label", r["town_holder"]))})
+			text = Msg.make("war.ground.held_by", {"place": text, "kingdom_label": repo.realm_label(r["town_holder"])})
 		_add(out, text)
 		var camp := int(r.get("camped", 0))
 		if not (r["garrison"] as Array).is_empty():
@@ -212,7 +210,7 @@ static func _economy_lines(repo: DataRepository, r: Dictionary, out: Array) -> v
 	if not m.is_empty():
 		var holder := String(m["holder"])
 		var whose: Variant = Msg.make("war.ground.ours") if holder == repo.resolve_realm("player_realm") \
-			else String((repo.kingdoms.get(holder, {}) as Dictionary).get("label", holder))
+			else repo.realm_label(holder)
 		_add(out, Msg.make("war.ground.market", {"place": String(m["label"]), "whose": whose,
 			"times": String.num(float(int(m["food_permille"])) / 1000.0, 2)}))
 
@@ -372,7 +370,7 @@ static func _plan_factor(repo: DataRepository, arm: String, heads: int, stance: 
 static func side_label(repo: DataRepository, side: String) -> Variant:
 	if side == WarPlans.UNKNOWN:
 		return Msg.make("war.plan.unknown_side")
-	return String((repo.kingdoms.get(side, {}) as Dictionary).get("label", side))
+	return repo.realm_label(side)
 
 
 ## The slip's lines for a supposed piece.

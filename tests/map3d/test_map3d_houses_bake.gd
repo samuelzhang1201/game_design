@@ -121,7 +121,7 @@ func test_a_walled_town_wears_a_wall_with_a_gate() -> void:
 		if walls.is_empty():
 			continue
 		walled += 1
-		assert_true(String(session.kernel.data.burgs[code].get("features", "")).contains("walls"),
+		assert_true(session.kernel.data.burgs[code].features.has("walls"),
 			code + " has walls only because its features say so")
 		assert_true(walls.any(func(r): return String(r["type"]) == "wall_gate"), code + "'s wall has a gate")
 	assert_gt(walled, 20, "the pack's walled towns are walled")
@@ -139,7 +139,7 @@ func test_a_pier_runs_from_the_shore_out_to_sea() -> void:
 			continue
 		piers += 1
 		var code := String(r["burg_code"])
-		assert_eq(int(session.kernel.data.burgs[code].get("is_port", 0)), 1, code + " has a pier because it is a port")
+		assert_true(session.kernel.data.burgs[code].is_port, code + " has a pier because it is a port")
 		var at := Vector2(float(r["x_m"]), float(r["z_m"]))
 		var yaw := deg_to_rad(float(r["yaw_deg"]))
 		var along := Vector2(cos(yaw), -sin(yaw))   # the mesh's +X after the yaw
@@ -160,10 +160,10 @@ func test_ships_ride_on_the_water_at_ports_one_or_two_by_size() -> void:
 		if _role(r) != "ship":
 			continue
 		var code := String(r["burg_code"])
-		var b: Dictionary = session.kernel.data.burgs[code]
-		assert_eq(int(b.get("is_port", 0)), 1, code + " moors a ship because it is a port")
+		var b := session.kernel.data.burgs[code]
+		assert_true(b.is_port, code + " moors a ship because it is a port")
 		var t: Dictionary = session.kernel.data.map3d_houses[String(r["type"])]
-		var group := String(b.get("group", "village"))
+		var group := b.group
 		var order := ["village", "fort", "town", "city", "capital"]
 		assert_gte(order.find(group), order.find(String(t["min_group"])), code + "'s " + String(r["type"]) + " is one its " + group + " allows")
 		per_port[code] = int(per_port.get(code, 0)) + 1
@@ -205,7 +205,7 @@ func test_every_port_has_one_normal_pier() -> void:
 	var ports := 0
 	var wet := 0
 	for code: String in centre:
-		if int((session.kernel.data.burgs[code] as Dictionary).get("is_port", 0)) != 1:
+		if not session.kernel.data.burgs[code].is_port:
 			continue
 		ports += 1
 		var n := int(piers.get(code, 0))

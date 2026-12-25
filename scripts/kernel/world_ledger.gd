@@ -128,16 +128,30 @@ static func _base_value(data: DataRepository, state: GameState, resolved: String
 			return attrs.get(p[2]) if attrs.has(p[2]) else null
 	if p.size() != 4:
 		return null
-	var table_row: Dictionary = data.world_row(p[0], p[1], p[2])
-	if table_row.is_empty() or not table_row.has(p[3]):
+	var given: Variant = __in_pack(data, p[0], p[1], p[2], p[3])
+	if given == null:
 		return null
-	var raw := String(table_row[p[3]])
 	match String(row.get("type", "float")):
 		"int":
-			return int(float(raw))
+			return int(float(given))
 		"enum":
-			return raw
-	return float(raw)
+			return String(given)
+	return float(given)
+
+
+## What the loaded pack gives for one field of one place or row, null for nothing.
+static func __in_pack(data: DataRepository, domain: String, area: String, code: String, field: String) -> Variant:
+	var place: PackPlace
+	match area:
+		"kingdoms":
+			place = data.kingdoms.get(code)
+		"provinces":
+			place = data.provinces.get(code)
+		"burgs":
+			place = data.burgs.get(code)
+		_:
+			return data.world_row(domain, area, code).get(field)
+	return place.figure(field) if place != null else null
 
 ## Move a numeric field by delta, clamped to the schema range. Refuses an
 ## unlisted path, an enum, or an empty reason: the change it returns then says
@@ -251,8 +265,7 @@ static func belongs_to_player(data: DataRepository, state: GameState, path: Stri
 		"provinces":
 			return MapManors.crown_controls(data, state, p[2])
 		"burgs":
-			var b: Dictionary = data.burgs.get(p[2], {})
-			return MapManors.crown_controls(data, state, String(b.get("province_code", "")))
+			return MapManors.crown_controls(data, state, data.province_of_burg(p[2]))
 	return false
 
 ## The model-writable fields for the order prompt: one line per field with
@@ -283,16 +296,14 @@ static func prompt_catalog(data: DataRepository, state: GameState) -> String:
 	lines.append("Other provinces of your realm (not yours to change): " + ", ".join(
 		MapOwnership.provinces_of(data, state, mine).filter(
 			func(c: String) -> bool: return not MapManors.crown_controls(data, state, c))))
-	var towns: Array = []
-	for code: String in data.burgs:
-		var b: Dictionary = data.burgs[code]
-		if MapOwnership.owner_of(data, state, String(b["province_code"])) == mine:
+	var towns: Array[Burg] = []
+	for b: Burg in data.burgs.values():
+		if MapOwnership.owner_of(data, state, b.province_code) == mine:
 			towns.append(b)
-	towns.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(float(a["population"])) > int(float(b["population"])))
+	towns.sort_custom(func(a: Burg, b: Burg) -> bool: return a.population > b.population)
 	var names: Array[String] = []
 	for i in mini(towns.size(), int(data.bal("order_prompt_max_burgs"))):
-		names.append(String(towns[i]["burg_code"]))
+		names.append(towns[i].code)
 	lines.append("Your largest towns: " + ", ".join(names))
 	return "\n".join(lines)
 
@@ -300,8 +311,8 @@ static func prompt_catalog(data: DataRepository, state: GameState) -> String:
 ## pack's own town treasuries and tax rates, converted by balance factors. A pack
 ## without an economy row leaves balance.csv's start values in place.
 static func seed_metrics(data: DataRepository, state: GameState) -> void:
-	var row: Dictionary = data.world_row("economy", "kingdoms", data.resolve_realm("player_realm"))
-	if row.is_empty():
+	var kingdom: Kingdom = data.kingdoms.get(data.resolve_realm("player_realm"))
+	if kingdom == null or kingdom.purse == null:
 		return
 	# Two purses, scaled by pack_treasury_scale: the LORD's holds what the towns of the
 	# player's own provinces hold; the CROWN's treasury its share of the rest
@@ -311,9 +322,9 @@ static func seed_metrics(data: DataRepository, state: GameState) -> void:
 	state.metrics["lord_gold"] = roundf(crown_town_treasury(data, state) * scale * data.bal("start_lord_gold_scale"))
 	state.metrics["treasury"] = roundf(realm_share_town_treasury(data, state) * scale)
 	state.metrics["tax_rate"] = clampf(
-		roundf(float(row["poll_tax"]) * data.bal("tax_rate_per_poll_tax")), 1.0, 10.0)
+		roundf(kingdom.purse.poll_tax * data.bal("tax_rate_per_poll_tax")), 1.0, 10.0)
 	state.metrics["tariff_rate"] = clampf(
-		roundf(float(row["sales_tax"]) * data.bal("tariff_rate_per_sales_tax")), 0.0, 10.0)
+		roundf(kingdom.purse.sales_tax * data.bal("tariff_rate_per_sales_tax")), 0.0, 10.0)
 	# The pools start with months of their own month: the lord's of his
 	# provinces' goods, the crown's of its share of the realm's.
 	var p := RealmEconomy.purses(data, state)
@@ -333,8 +344,8 @@ static func crown_town_treasury(data: DataRepository, state: GameState) -> float
 static func town_treasury(data: DataRepository, _state: GameState, provinces: Array) -> float:
 	var total := 0.0
 	for code: String in data.burgs:
-		if String(data.burgs[code].get("province_code", "")) in provinces:
-			total += float(data.world_row("economy", "burgs", code).get("treasury", 0.0))
+		if data.burgs[code].province_code in provinces:
+			total += data.burgs[code].treasury
 	return total
 
 ## The crown's share (crown_share_permille) of what the towns of the realm's
@@ -344,10 +355,10 @@ static func realm_share_town_treasury(data: DataRepository, state: GameState) ->
 	var mine := MapManors.controlled_provinces(data, state)
 	var realm := data.resolve_realm("player_realm")
 	for code: String in data.burgs:
-		var prov := String(data.burgs[code].get("province_code", ""))
+		var prov := data.burgs[code].province_code
 		if prov in mine or MapOwnership.owner_of(data, state, prov) != realm:
 			continue
-		total += float(data.world_row("economy", "burgs", code).get("treasury", 0.0))
+		total += data.burgs[code].treasury
 	return total * data.bal("crown_share_permille") / 1000.0
 
 static func _fmt(v: float) -> String:

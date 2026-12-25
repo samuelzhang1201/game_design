@@ -189,9 +189,9 @@ func test_town_contact_needs_a_garrison() -> void:
 	var f: String = _theirs()[0]
 	var town := Units.row(repo, p).camp_town
 	assert_ne(town, "", "the split camps the unit by a town of its own")
-	var b: Dictionary = repo.burgs[town]
-	var town_m := ArmyRoute.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"])))
-	var reach_m := int(float(repo.army_town_reach[String(b["group"])]) * 1000.0)
+	var b := repo.burgs[town]
+	var town_m := ArmyRoute.pack_to_metres(repo, b.at)
+	var reach_m := int(float(repo.army_town_reach[b.group]) * 1000.0)
 	_place(s, p, town_m)
 	@warning_ignore("integer_division")
 	_foe(s, f, town_m + Vector2i(reach_m / 2, 0))
@@ -500,7 +500,7 @@ func test_no_safe_town_leaves_withdrawing_army_exposed() -> void:
 	# the realm has lost every town: nowhere to fall back to
 	var raider := repo.resolve_realm("raider_realm")
 	for t: String in repo.burgs:
-		s.province_owner[String(repo.burgs[t].get("province_code", ""))] = raider
+		s.province_owner[repo.burgs[t].province_code] = raider
 	BattleSystem.settle_day(repo, s)
 	assert_true(_in_battle(s, p), "no destination: it stays in contact")
 	assert_ne(ArmyRoute.order_of(repo, s, p), ArmySystem.ORDER_MARCH, "no town to march for: it halts")

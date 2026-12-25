@@ -524,7 +524,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 				# the manor joins the richest province of the realm it touches, and
 				# that province's house holds it.
 				var into := how.province
-				var into_label := String((data.provinces.get(into, {}) as Dictionary).get("label", into))
+				var into_label := data.province_label(into)
 				_apply(state, effects, "treasury", -price, Msg.make("outcome.manor.bought_abroad", {"manor": cell, "family": seller}))
 				MapManors.annex(data, state, cell, into, Msg.make("manor.reason.bought_abroad", {"gold": int(price)}))
 				var holder := MapManors.default_owner(data, state, cell)
@@ -999,7 +999,7 @@ func _send_supply(state: GameState, effects: Array[Effect], code: String, order:
 	order.to_town = town
 	var sent := CourierSystem.Sent.new()
 	sent.rider = CourierSystem.dispatch_to(data, state, CourierSystem.ORDINARY, code, order,
-		Vector2(float(data.burgs[town]["x"]), float(data.burgs[town]["y"])))
+		data.burgs[town].at)
 	sent.order_id = sent.rider.id
 	_courier_fee(state, effects, sent.rider, to_town)
 	return sent

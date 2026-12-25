@@ -61,8 +61,8 @@ func _site(ctx: Map3DContext, origin: Vector2, case: String, view: Map3DView, co
 			var cell := MapEconomy.cell_at(ctx.repo, p)
 			if cell < 0 or MapTerrain.is_water(ctx.repo.cells[cell]): continue
 			var near_town := false
-			for burg: Dictionary in ctx.repo.burgs.values():
-				near_town = near_town or p.distance_to(Vector2(float(burg["x"]), float(burg["y"]))) < 7.0
+			for burg: Burg in ctx.repo.burgs.values():
+				near_town = near_town or p.distance_to(burg.at) < 7.0
 			if near_town: continue
 			var w := ctx.to_world(p)
 			if bool(sea_test.call(w)): continue

@@ -536,8 +536,7 @@ static func arrival_mode(repo: DataRepository, state: GameState, host_code: Stri
 	if kind == KIND_TOWN:
 		var garrison := garrison_of(repo, state, id)
 		if not garrison.is_empty():
-			var town_m := int(round(float(repo.army_town_reach.get(
-				String((repo.burgs[id] as Dictionary).get("group", "")), 0.0)) * 1000.0))
+			var town_m := int(round(ArmyGround.town_reach_m(repo, id)))
 			for c: String in live:
 				var here := place_m(repo, state, c)
 				var touches := within_m(here, at, maxi(reach, town_m))

@@ -401,7 +401,7 @@ func test_the_raiders_standing_units_are_enemies_too() -> void:
 	assert_eq(letters.size(), 1)
 	var text := Words.text(repo, null, letters[0].facts[0].told())
 	assert_false(text.contains("{"), text)
-	assert_true(text.contains(String(repo.kingdoms[raider]["label"])), text)
+	assert_true(text.contains(repo.kingdoms[raider].label), text)
 
 
 func test_a_foe_column_halts_before_a_crown_unit_and_faces_it() -> void:
@@ -526,7 +526,7 @@ func test_clearance_off_walks_through() -> void:
 func test_a_village_is_touched_a_few_metres_past_clearance() -> void:
 	var village := ""
 	for b: String in repo.burgs:
-		if String(repo.burgs[b].get("group", "")) == "village" and (village == "" or b < village):
+		if repo.burgs[b].group == "village" and (village == "" or b < village):
 			village = b
 	assert_ne(village, "", "the pack has a village")
 	repo.army_town_reach["village"] = 1.0

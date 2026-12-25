@@ -74,12 +74,12 @@ func test_a_regiments_supply_line_is_its_plan() -> void:
 func test_a_garrison_stands_in_its_town() -> void:
 	var code := SupplyRoad.months(data, s)[0].code
 	var home := MapManors.home_province(data, s)
-	var p: Dictionary = data.provinces[home]
+	var p := data.provinces[home]
 	# the garrison is the unit holding the seat of a town its kingdom holds:
 	# it marches in and, the seat empty, takes it on arrival
-	var town := String(p["capital_burg"])
-	var b: Dictionary = data.burgs[town]
-	var at := Vector2(float(b["x"]), float(b["y"]))
+	var town := p.capital_burg
+	var b := data.burgs[town]
+	var at := b.at
 	ArmyRoute.set_march(data, s, code, at)
 	# the seat is emptied for it: the holder that stood on the town's point leaves it (a seat
 	# is taken only while no unit stands within clearance of the point)
@@ -93,7 +93,7 @@ func test_a_garrison_stands_in_its_town() -> void:
 	Regiment.edit_of(s, code).y_m = m.y
 	ArmyMarch.march_day(data, s)
 	var g := _link(Ledger.galaxy(data, s, {home: true}), "garrisons", "regiment:" + code)
-	assert_eq(g.to, "town:" + String(p["capital_burg"]))
+	assert_eq(g.to, "town:" + p.capital_burg)
 
 func test_a_workshop_takes_its_rate_orders() -> void:
 	var codes := Ledger.actions_for(data, "workshop:%d" % cell).map(func(a: Dictionary) -> String: return Words.text(data, s, a["label"]))
@@ -180,7 +180,7 @@ func test_a_supply_lines_card_states_its_road() -> void:
 	var id := "supply_line:" + code
 	var road := SupplyRoad.of(data, s, code)
 	var card := LedgerCards.entry(data, s, id, Ledger.galaxy(data, s, {}))
-	var from := String(data.burgs[road.town]["label"])
+	var from := data.burgs[road.town].label
 	@warning_ignore("integer_division")
 	assert_eq(Words.text(data, s, card.lines[0]), "from %s, %d km, %d%% lost on the way — %s" % [from,
 		road.length_km, road.loss_permille / 10, road.state])

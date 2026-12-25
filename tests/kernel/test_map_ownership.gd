@@ -21,7 +21,7 @@ func test_untouched_campaign_reports_the_packs_own_owners() -> void:
 		"nothing has moved, so nothing is stored")
 	for code: String in data.provinces:
 		assert_eq(MapOwnership.owner_of(data, state, code),
-			String(data.provinces[code]["kingdom_code"]),
+			data.provinces[code].kingdom_code,
 			"%s still belongs to the pack's kingdom" % code)
 
 ## The whole scheme rests on provinces tiling their kingdom exactly: if they
@@ -97,7 +97,7 @@ func test_a_pre_territory_save_loads_as_the_packs_map() -> void:
 	assert_true(restored.province_owner.is_empty())
 	for code: String in data.provinces:
 		assert_eq(MapOwnership.owner_of(data, restored, code),
-			String(data.provinces[code]["kingdom_code"]))
+			data.provinces[code].kingdom_code)
 
 ## The label follows the territory, so a kingdom that loses its edge provinces
 ## has its name drawn over what it still holds.

@@ -95,7 +95,7 @@ func test_unreachable_retreat_stays_exposed_without_cost_and_retries_after_json(
 	var f := _fixture()
 	_issue(f, "withdraw")
 	_receive(f, "withdraw")
-	var towns: Dictionary = f.repo.burgs
+	var towns: Dictionary[String, Burg] = f.repo.burgs
 	f.repo.burgs = {}
 	var before: Regiment = f.state.regiments[f.unit].clone()
 	_fight(f)
@@ -330,10 +330,10 @@ func _fall_back_reference(repo: DataRepository, state: GameState, code: String, 
 	var best_d := -1
 	var best_m: Variant = null
 	for town: String in repo.burgs:
-		var bu: Dictionary = repo.burgs[town]
-		if MapOwnership.owner_of(repo, state, String(bu.get("province_code", ""))) != kingdom:
+		var bu := repo.burgs[town]
+		if MapOwnership.owner_of(repo, state, bu.province_code) != kingdom:
 			continue
-		var m := ArmyRoute.pack_to_metres(repo, Vector2(float(bu["x"]), float(bu["y"])))
+		var m := ArmyRoute.pack_to_metres(repo, bu.at)
 		if Units.within(place, m, reach):
 			continue
 		if grid != null and not grid.clear(here, m, [grid.cell_of(here), grid.cell_of(m)]):

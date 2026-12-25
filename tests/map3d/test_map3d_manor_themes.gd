@@ -123,8 +123,8 @@ func _open_land() -> Dictionary:
 			if not session.kernel.data.manors.has(id) or MapManors.province_of(session.kernel.data, id) == "":
 				continue
 			var clear := true
-			for b: Dictionary in session.kernel.data.burgs.values():
-				if Vector2(float(b["x"]), float(b["y"])).distance_to(Vector2(x, y)) < 60.0:
+			for b: Burg in session.kernel.data.burgs.values():
+				if b.at.distance_to(Vector2(x, y)) < 60.0:
 					clear = false
 					break
 			if clear:

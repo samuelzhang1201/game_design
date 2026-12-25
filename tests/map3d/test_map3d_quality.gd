@@ -145,10 +145,10 @@ func test_picks_round_trip_at_any_render_scale() -> void:
 			if checked >= 8:
 				break
 		assert_gt(checked, 0)
-		var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
-		var burg: Dictionary = session.kernel.data.burgs[capital]
+		var capital := session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")].capital_burg
+		var burg := session.kernel.data.burgs[capital]
 		v.set_military(false)  # the fleet lies at the capital; this is the town's pick
-		v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])))
+		v.look_at_pack(burg.at)
 		assert_eq(str(v.pick_at(v.size * 0.5)), str(MapTarget.burg(capital)), tier)
 
 

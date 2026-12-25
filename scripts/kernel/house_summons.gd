@@ -97,10 +97,7 @@ static func answer(repo: DataRepository, state: GameState, family: String, wante
 static func send(repo: DataRepository, state: GameState, family: String, wanted: Array) -> Courier:
 	HouseContract.ensure(repo, state)
 	HouseBook.edit_of(state, family).summons = HouseBook.Summons.new(state.absolute_day(), wanted)
-	var prov: Dictionary = repo.provinces.get(MissiveWriter.house_province(repo, state, family), {})
-	var town := String(prov.get("capital_burg", ""))
-	var to := Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"])) if repo.burgs.has(town) \
-		else Vector2(float(prov.get("center_x", 0)), float(prov.get("center_y", 0)))
+	var to := LawSystem.province_px(repo, MissiveWriter.house_province(repo, state, family))
 	return CourierSystem.dispatch_to(repo, state, CourierSystem.ORDINARY, "",
 		CourierOrder.Summons.new(family), to)
 

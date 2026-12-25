@@ -160,8 +160,7 @@ func clone() -> Siege:
 
 ## True when the town's burg features hold walls or a citadel.
 static func walled(repo: DataRepository, town_code: String) -> bool:
-	var feats := String((repo.burgs.get(town_code, {}) as Dictionary).get("features", "")).split("|")
-	return "walls" in feats or "citadel" in feats
+	return repo.burgs.has(town_code) and repo.burgs[town_code].works() != "town"
 
 
 ## The id of `town_code`'s record, "" for none.

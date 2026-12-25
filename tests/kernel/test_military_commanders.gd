@@ -22,8 +22,8 @@ func before_each() -> void:
 			code = unit
 			break
 	var realm := repo.resolve_realm("player_realm")
-	var capital := String(repo.kingdoms[realm]["capital_burg"])
-	province = String(repo.burgs[capital]["province_code"])
+	var capital := repo.kingdoms[realm].capital_burg
+	province = repo.burgs[capital].province_code
 
 func _recruit(id: String, person: String = "", count: int = 1) -> MilitaryCohort:
 	return MilitaryCohort.of(id, code, province, "rural_population",

@@ -40,11 +40,15 @@ static func forget_grids() -> void:
 	_town_grid_cache.clear()
 	_road_grid_cache.clear()
 
-## A burg's reach in pack px: its group's km (data/army/army_town_reach.csv) on
-## the pack's own measure; 0 for a group with no row.
-static func town_reach_px(repo: DataRepository, burg: Dictionary) -> float:
-	var km := float(repo.army_town_reach.get(String(burg.get("group", "")), 0.0))
-	return km * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
+## How far a town reaches, by its group (data/army/army_town_reach.csv): 0 for a group with no
+## row and for no town.
+static func town_reach_km(repo: DataRepository, burg: Burg) -> float:
+	return float(repo.army_town_reach.get(burg.group, 0.0)) if burg != null else 0.0
+
+
+## The same in pack px, on the pack's own measure.
+static func town_reach_px(repo: DataRepository, burg: Burg) -> float:
+	return town_reach_km(repo, burg) * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
 
 ## The burgs bucketed by a grid as wide as the widest reach, so a point's
 ## towns are in its own bucket and the eight around it.
@@ -59,8 +63,7 @@ static func _town_grid(repo: DataRepository) -> Dictionary:
 	var codes := repo.burgs.keys()
 	codes.sort()
 	for code: String in codes:
-		var b: Dictionary = repo.burgs[code]
-		var cell := Vector2i((Vector2(float(b["x"]), float(b["y"])) / size).floor())
+		var cell := Vector2i((repo.burgs[code].at / size).floor())
 		if not grid.has(cell):
 			grid[cell] = []
 		(grid[cell] as Array).append(code)
@@ -80,8 +83,8 @@ static func town_at(repo: DataRepository, at: Vector2) -> String:
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
 			for code: String in grid.get(home + Vector2i(dx, dy), []):
-				var b: Dictionary = repo.burgs[code]
-				var d := at.distance_to(Vector2(float(b["x"]), float(b["y"])))
+				var b := repo.burgs[code]
+				var d := at.distance_to(b.at)
 				if d > town_reach_px(repo, b):
 					continue
 				if d < best_d or (d == best_d and code < best):
@@ -102,24 +105,15 @@ static func held_town_of(repo: DataRepository, reg: Unit, state: GameState = nul
 	var town := town_of(repo, reg, state)
 	if town == "":
 		return ""
-	var b: Dictionary = repo.burgs[town]
-	if MapOwnership.owner_of(repo, state, String(b.get("province_code", ""))) != reg.kingdom_code:
+	if MapOwnership.owner_of(repo, state, repo.burgs[town].province_code) != reg.kingdom_code:
 		return ""
 	return town
 
 ## The works a unit fights from: "citadel", "walls" or "town" for the best the
-## town whose SEAT it holds has (ArmyGround.seated_in; political/burgs.csv
-## features), "" in the field and in a camp round a town.
+## town whose SEAT it holds has (ArmyGround.seated_in, Burg.works), "" in the field and in a camp round a town.
 static func works_of(repo: DataRepository, reg: Unit, state: GameState = null) -> String:
 	var town := ArmyGround.seated_in(repo, state, reg.regiment_code)
-	if town == "":
-		return ""
-	var feats := String((repo.burgs[town] as Dictionary).get("features", "")).split("|")
-	if "citadel" in feats:
-		return "citadel"
-	if "walls" in feats:
-		return "walls"
-	return "town"
+	return repo.burgs[town].works() if town != "" else ""
 
 ## An arm's modifier on a terrain, per mille (1000 when the table has no
 ## row); the town's works (data/army/army_town_defence.csv) multiply onto it for

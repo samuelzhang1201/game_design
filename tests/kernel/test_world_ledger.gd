@@ -33,12 +33,12 @@ func test_the_most_specific_schema_row_wins() -> void:
 	assert_true(WorldLedger.schema_for(data, "no.such.path.here").is_empty())
 
 func test_reads_fall_through_from_override_to_pack() -> void:
-	var row: Dictionary = data.world_row("military", "kingdoms", _player())
+	var men := data.kingdoms[_player()].men
 	var path := "military.kingdoms.player_realm.infantry"
-	assert_eq(int(WorldLedger.value_of(data, state, path)), int(row["infantry"]), "pack value")
+	assert_eq(int(WorldLedger.value_of(data, state, path)), men["infantry"], "pack value")
 	var out := WorldLedger.apply(data, state, path, -100.0, "a skirmish", "test")
 	assert_true(out.moved(), str(out.refused))
-	assert_eq(int(WorldLedger.value_of(data, state, path)), int(row["infantry"]) - 100, "override")
+	assert_eq(int(WorldLedger.value_of(data, state, path)), men["infantry"] - 100, "override")
 	assert_eq(state.world.size(), 1, "only the moved field is stored")
 	assert_eq(String(state.world_log[0].reason), "a skirmish")
 	assert_eq(String(state.world_log[0].source), "test")
@@ -124,7 +124,7 @@ func test_only_the_crowns_own_land_belongs_to_them() -> void:
 			break
 	var foreign := ""
 	for code: String in data.provinces:
-		if String(data.provinces[code]["kingdom_code"]) != _player():
+		if data.provinces[code].kingdom_code != _player():
 			foreign = code
 			break
 	assert_false(WorldLedger.belongs_to_player(data, state,

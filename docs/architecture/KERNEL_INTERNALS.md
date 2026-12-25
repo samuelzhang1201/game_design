@@ -37,9 +37,11 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   `council`, `economy`, `intel`, `ledger`, `realm`, `screens`, `story`, `world`).
   Each folder has a `balance.csv` of named numbers; read them with `repo.bal(key)`.
 - `data/maps/<id>/` is the map pack: provinces, burgs, kingdoms, manor cells, roads,
-  elevation, the starting border. Read through `repo.world_table(domain, area)`,
-  `repo.world_row(domain, area, code)`, and the named shortcuts (`repo.provinces`,
-  `repo.burgs`, `repo.kingdoms`, ...).
+  elevation, the starting border. Towns, provinces and kingdoms are objects
+  (`repo.burgs[code]` is a `Burg`, `repo.provinces[code]` a `Province`,
+  `repo.kingdoms[code]` a `Kingdom`); the pack's other tables are read through
+  `repo.world_table(domain, area)`, `repo.world_row(domain, area, code)`, and the named
+  shortcuts (`repo.routes`, `repo.markers`, ...).
 - `repo.resolve_realm(slot)` binds `player_realm`, `raider_realm`, `neighbor_realm`,
   `empire_realm` to the pack's kingdoms. Authored text never names a kingdom.
 - Design values live in `data/`, never in code (invariant 13).
@@ -49,6 +51,21 @@ index, and `DataLoad`'s five steps fill the repository in `_load`'s order (court
 story; cards and ground; laws and the LEDGER; intelligence and battle; army and world).
 `MapPackLoader.load_map(repo, id)` loads a map pack into it, after the definition tables
 and again whenever the pack changes (a save of another pack).
+
+**A row that is a class.** The class holds what the tables say of one thing, whichever file
+each column is in, and answers what its readers would work out from it (`Burg.works`). Its
+`static func of(line: CsvLine)` builds it while the file is read (`DataCsv.read_lines`):
+
+- Each getter of `CsvLine` converts and checks one cell. A missing column or a wrong cell
+  ends the loading, and `DataRepository.last_error` names the file, the row and the column.
+- The object is made once and never written again. It is not a `StateRecord`: it has no
+  `edit_of` and no saved form, and a thread may read it. What changes in play is the state's
+  (`MapOwnership`, `WorldLedger`).
+- A reference to another row stays its code. An unknown code gives null from the table's
+  `get`, and the code itself from `repo.burg_label`, `province_label` and `realm_label`.
+- A column no code asks for is a note to whoever writes the table; it is not kept.
+
+A test that changes a row changes its own: `SuiteData.repo()` copies the objects too.
 
 The repository is read-only during play. Its fields ending in `_cache` are memos
 (`commander_order_cache`, `schema_cache`, ...), filled on first use; tests skip them

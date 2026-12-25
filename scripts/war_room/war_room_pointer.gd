@@ -248,10 +248,9 @@ func _supply_rings() -> Array:
 	var towns: Array = pick.keys()
 	towns.sort()
 	for t: String in towns:
-		var b: Dictionary = _repo.burgs.get(t, {})
-		if b.is_empty():
+		if not _repo.burgs.has(t):
 			continue
-		var px := Vector2(float(b["x"]), float(b["y"]))
+		var px := _repo.burgs[t].at
 		if not _view.sheet_rect().has_point(px):
 			continue
 		var at: Variant = _view.screen_pos_of_px(px)

@@ -21,17 +21,16 @@ func _tiny() -> DataRepository:
 	repo.balance = {"map_lod_town_scale": 0.5, "map_lod_village_scale": 1.0,
 		"map_lod_town_pop": 5000.0}
 	repo.map_info = {"distance_unit": "km", "distance_scale": "2", "width": "4", "height": "4"}
-	repo.kingdoms = {"k": {"kingdom_code": "k", "state_id": "6", "label": "Kingdom", "capital_burg": "cap",
-		"neighbor_codes": "", "population": "9000", "center_x": "0", "center_y": "0"}}
-	repo.provinces = {"p": {"province_code": "p", "label": "Province", "kingdom_code": "k",
-		"capital_burg": "cap", "province_id": "72"}}
+	repo.kingdoms = {"k": SuiteData.filled(Kingdom.new(), {"code": "k", "id": 6, "label": "Kingdom", "capital_burg": "cap",
+		"population": 9000})}
+	repo.provinces = {"p": SuiteData.filled(Province.new(), {"code": "p", "label": "Province", "kingdom_code": "k",
+		"capital_burg": "cap", "id": 72})}
 	repo.burgs = {
-		"cap": {"burg_code": "cap", "label": "Capital", "province_code": "p", "kingdom_code": "k",
-			"population": "8000", "is_capital": "1", "is_port": "1", "x": "0.5", "y": "0.5",
-			"type": "Naval", "features": "walls|citadel"},
-		"vil": {"burg_code": "vil", "label": "Village", "province_code": "p", "kingdom_code": "k",
-			"population": "300", "is_capital": "0", "is_port": "0", "x": "1.5", "y": "2.5",
-			"type": "Generic", "features": ""},
+		"cap": SuiteData.filled(Burg.new(), {"code": "cap", "label": "Capital", "province_code": "p", "kingdom_code": "k",
+			"population": 8000, "is_capital": true, "is_port": true, "at": Vector2(0.5, 0.5),
+			"type": "Naval", "features": ["walls", "citadel"] as Array[String]}),
+		"vil": SuiteData.filled(Burg.new(), {"code": "vil", "label": "Village", "province_code": "p", "kingdom_code": "k",
+			"population": 300, "at": Vector2(1.5, 2.5), "type": "Generic"}),
 	}
 	var road := {"route_code": "rd", "label": "Old Road", "group": "roads", "from_burg": "cap",
 		"to_burg": "vil", "length": "2.2", "points": "0.5 0.5|1.5 2.5"}
@@ -81,7 +80,7 @@ func _own_province() -> String:
 
 func _foreign_province() -> String:
 	for code: String in session.kernel.data.provinces:
-		if String(session.kernel.data.provinces[code]["kingdom_code"]) != _player_realm():
+		if session.kernel.data.provinces[code].kingdom_code != _player_realm():
 			return code
 	return ""
 
@@ -92,20 +91,20 @@ func test_house_of_uses_the_binding_then_the_capital_town() -> void:
 	assert_eq(Words.text(session.kernel.data, null, MapObjects.house_of(session.kernel.data, bound)),
 		"House " + String(session.kernel.data.house_bindings[bound]))
 	var unbound := _foreign_province()
-	var cap: Dictionary = session.kernel.data.burgs[String(session.kernel.data.provinces[unbound]["capital_burg"])]
-	assert_eq(Words.text(session.kernel.data, null, MapObjects.house_of(session.kernel.data, unbound)), "House " + String(cap["label"]),
+	var cap := session.kernel.data.burgs[session.kernel.data.provinces[unbound].capital_burg]
+	assert_eq(Words.text(session.kernel.data, null, MapObjects.house_of(session.kernel.data, unbound)), "House " + cap.label,
 		"an unbound province is held by the house of its seat")
 
 # --- info cards after Azgaar's burg editor --------
 
 func test_burg_card_carries_the_towns_facts_and_goods() -> void:
 	session.run(&"start_campaign", [42])
-	var realm: Dictionary = session.kernel.data.kingdoms[_player_realm()]
-	var code := String(realm["capital_burg"])
+	var realm := session.kernel.data.kingdoms[_player_realm()]
+	var code := realm.capital_burg
 	var card := MapCards.burg_card(session.kernel.data, session.kernel.state, code)
 	assert_eq(card.kind, "burg")
-	assert_eq(card.title, String(session.kernel.data.burgs[code]["label"]))
-	assert_string_contains(Words.text(session.kernel.data, session.kernel.state, card.subtitle), String(realm["label"]))
+	assert_eq(card.title, session.kernel.data.burgs[code].label)
+	assert_string_contains(Words.text(session.kernel.data, session.kernel.state, card.subtitle), realm.label)
 	for want: String in ["group", "type", "culture", "population"]:
 		assert_not_null(card.fact(want), want)
 	assert_true(card.features.size() > 0, "a capital has walls or a citadel")
@@ -113,14 +112,14 @@ func test_burg_card_carries_the_towns_facts_and_goods() -> void:
 		assert_true(session.kernel.data.resource_icons.has(f), "%s has a glyph" % f)
 	assert_true(card.production.size() > 0, "the capital makes something")
 	assert_gt(card.treasury, 0.0)
-	assert_eq(card.center, Vector2(float(session.kernel.data.burgs[code]["x"]), float(session.kernel.data.burgs[code]["y"])))
+	assert_eq(card.center, session.kernel.data.burgs[code].at)
 
 ## A town card offers a spy too, aimed at the town's own
 ## point — burg_card's SPY_SEND wiring.
 func test_burg_card_offers_a_spy_at_its_point() -> void:
 	session.run(&"start_campaign", [42])
-	var realm: Dictionary = session.kernel.data.kingdoms[_player_realm()]
-	var code := String(realm["capital_burg"])
+	var realm := session.kernel.data.kingdoms[_player_realm()]
+	var code := realm.capital_burg
 	var card := MapCards.burg_card(session.kernel.data, session.kernel.state, code)
 	var spy: OrderOffer = null
 	for a in card.actions:

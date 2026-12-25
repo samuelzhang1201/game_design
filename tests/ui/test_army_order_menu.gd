@@ -635,8 +635,8 @@ func test_a_supply_town_chosen_on_the_confirm_rides_before_the_march() -> void:
 			town = t
 			break
 	assert_ne(town, "")
-	var b: Dictionary = session.kernel.data.burgs[town]
-	_map.ground_clicked.emit(Vector2(float(b["x"]), float(b["y"])), Vector2(-1, -1))   # a click on the lit town
+	var b := session.kernel.data.burgs[town]
+	_map.ground_clicked.emit(b.at, Vector2(-1, -1))   # a click on the lit town
 	assert_eq(_menu.supply_choice(), town, "the click chose it")
 	assert_eq(_menu.pending(), to, "and the march's end stayed")
 	_commit()
@@ -664,8 +664,8 @@ func test_a_town_ahead_is_greyed_and_the_nearest_rear_town_is_pressed() -> void:
 	var rear := CourierSystem.origin(session.kernel.data, session.kernel.state)
 	var tol := session.kernel.data.bal("supply_ahead_km") * 1000.0 / float(ArmyRoute.metres_per_pack_px(session.kernel.data))
 	for t: String in towns:
-		var burg: Dictionary = session.kernel.data.burgs[t]
-		var at := Vector2(float(burg["x"]), float(burg["y"]))
+		var burg := session.kernel.data.burgs[t]
+		var at := burg.at
 		if Msg.is_ok(now[t]) and at.distance_to(rear) > here.distance_to(rear) + tol * 2.0 and Msg.is_ok(session.kernel.engine.actions.validate_place(
 				ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": at.x, "y": at.y}), session.kernel.state)):
 			ahead = t
@@ -673,8 +673,8 @@ func test_a_town_ahead_is_greyed_and_the_nearest_rear_town_is_pressed() -> void:
 	if ahead == "":
 		pending("no town to march on")
 		return
-	var b: Dictionary = session.kernel.data.burgs[ahead]
-	var to := Vector2(float(b["x"]), float(b["y"]))
+	var b := session.kernel.data.burgs[ahead]
+	var to := b.at
 	assert_eq(_menu.aim_for(code), Msg.ok())
 	_map.ground_clicked.emit(to, Vector2(-1, -1))   # the march ends ON the town, which lies on the frontier side of the column
 	var panel := _menu.shown_confirm()
@@ -698,8 +698,8 @@ func test_a_town_ahead_is_greyed_and_the_nearest_rear_town_is_pressed() -> void:
 	for r: Dictionary in rows.slice(1):
 		var t := String(r["town"])
 		if not bool(r["disabled"]):
-			var tb: Dictionary = session.kernel.data.burgs[t]
-			assert_false(SupplyLines.is_ahead(session.kernel.data, rear, here, Vector2(float(tb["x"]), float(tb["y"]))), t + " is not ahead")
+			var tb := session.kernel.data.burgs[t]
+			assert_false(SupplyLines.is_ahead(session.kernel.data, rear, here, tb.at), t + " is not ahead")
 	panel.select_supply("")
 	_map.route_bent.emit(PackedVector2Array())   # a re-open keeps the player's own choice
 	assert_eq(_menu.supply_choice(), "", "the player's none is kept")

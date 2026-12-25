@@ -122,8 +122,7 @@ static func occupier_of(state: GameState, cell: int) -> String:
 static func holder_of(repo: DataRepository, state: GameState, town: String) -> String:
 	if state != null and state.occupations.has(town):
 		return state.occupations[town].occupier
-	var b: Dictionary = repo.burgs.get(town, {})
-	return "" if b.is_empty() else MapOwnership.owner_of(repo, state, String(b.get("province_code", "")))
+	return MapOwnership.owner_of(repo, state, repo.burgs[town].province_code) if repo.burgs.has(town) else ""
 
 
 ## The occupation the host `host` took (GameState.occupations, its `host`), null
@@ -226,7 +225,7 @@ static func at_town(repo: DataRepository, state: GameState, code: String, town: 
 		return false
 	var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 	var reach := maxi(int(round(repo.bal("battle_contact_km") * 1000.0)),
-		int(round(float(repo.army_town_reach.get(String((repo.burgs.get(town, {}) as Dictionary).get("group", "")), 0.0)) * 1000.0)))
+		int(round(ArmyGround.town_reach_m(repo, town))))
 	if ArmyGround.clearance_on(repo):
 		reach = maxi(reach, int(repo.bal("army_spread_reach_m")))
 	var m := Units.at_m(repo, state, code)
@@ -246,8 +245,8 @@ static func at_any_town(repo: DataRepository, state: GameState, code: String) ->
 	var here := ArmyRoute.metres_to_pack(repo, Units.at_m(repo, state, code))
 	var far := widest_km * 1000.0 / ArmyRoute.metres_per_pack_px(repo) + 1.0   # a pixel over: positions are whole metres
 	for town: String in repo.burgs:
-		var b: Dictionary = repo.burgs[town]
-		if absf(float(b["x"]) - here.x) <= far and absf(float(b["y"]) - here.y) <= far \
+		var off := repo.burgs[town].at - here
+		if absf(off.x) <= far and absf(off.y) <= far \
 				and at_town(repo, state, code, town):
 			return true
 	return false
@@ -472,7 +471,7 @@ static func capture(repo: DataRepository, state: GameState, host_code: String, e
 static func _take(repo: DataRepository, state: GameState, town: String, attacker: String, defender: String,
 		by: Variant, lead: String, hosts: Array, units: Array, events: Array) -> Dictionary:
 	var player := repo.resolve_realm("player_realm")
-	var label := String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
+	var label := repo.burg_label(town)
 	var id := Siege.of_town(state, town)
 	var rec: Siege = state.sieges.get(id)
 	var days := rec.days if rec != null else 0
@@ -632,7 +631,6 @@ static func _give_back(repo: DataRepository, state: GameState, town: String, rea
 ## and its province's manors whose centre lies within siege_capture_radius_km
 ## of the town's point, excluding other towns' own manors, in cell order.
 static func taken_cells(repo: DataRepository, state: GameState, town: String) -> Array:
-	var b: Dictionary = repo.burgs.get(town, {})
 	var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 	var r := int(round(repo.bal("siege_capture_radius_km") * 1000.0))
 	var own := EnemyTargets.target_cell(repo, state, EnemyAi.KIND_TOWN, town)
@@ -641,7 +639,7 @@ static func taken_cells(repo: DataRepository, state: GameState, town: String) ->
 		if other != town:
 			other_towns[EnemyTargets.target_cell(repo, state, EnemyAi.KIND_TOWN, other)] = true
 	var out: Array = []
-	for cell: int in MapManors.manors_of_province(repo, String(b.get("province_code", "")), state):
+	for cell: int in MapManors.manors_of_province(repo, repo.province_of_burg(town), state):
 		var m := ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
 		var dx := m.x - at.x
 		var dy := m.y - at.y
@@ -1010,6 +1008,5 @@ static func kingdom_of(repo: DataRepository, state: GameState, host_code: String
 ## A kingdom's ruling house: the house of the province its capital stands in
 ## (MapObjects.house_name_of); "" with none.
 static func _house_of(repo: DataRepository, kingdom: String) -> String:
-	var cap := String((repo.kingdoms.get(kingdom, {}) as Dictionary).get("capital_burg", ""))
-	var prov := String((repo.burgs.get(cap, {}) as Dictionary).get("province_code", ""))
-	return MapObjects.house_name_of(repo, prov) if prov != "" else ""
+	var capital := repo.capital_of(kingdom)
+	return MapObjects.house_name_of(repo, capital.province_code) if capital != null else ""

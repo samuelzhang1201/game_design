@@ -1,23 +1,24 @@
 extends GutTest
+const SuiteData := preload("res://tests/suite_data.gd")
 ## MapEconomy: production summed per province and per realm, over tiny
 ## fixture repos with hand-countable numbers.
 
 func _repo() -> DataRepository:
 	var r := DataRepository.new()
 	r.burgs = {
-		"a": {"burg_code": "a", "province_code": "p1"},
-		"b": {"burg_code": "b", "province_code": "p1"},
-		"c": {"burg_code": "c", "province_code": "p2"},
-		"orphan": {"burg_code": "orphan", "province_code": ""},
+		"a": SuiteData.filled(Burg.new(), {"code": "a", "province_code": "p1"}),
+		"b": SuiteData.filled(Burg.new(), {"code": "b", "province_code": "p1"}),
+		"c": SuiteData.filled(Burg.new(), {"code": "c", "province_code": "p2"}),
+		"orphan": SuiteData.filled(Burg.new(), {"code": "orphan"}),
 	}
 	r.provinces = {
-		"p1": {"province_code": "p1", "kingdom_code": "k"},
-		"p2": {"province_code": "p2", "kingdom_code": "k"},
+		"p1": SuiteData.filled(Province.new(), {"code": "p1", "kingdom_code": "k"}),
+		"p2": SuiteData.filled(Province.new(), {"code": "p2", "kingdom_code": "k"}),
 	}
 	# set_owner refuses a kingdom the pack does not know, so the fixture has
 	# somewhere for the conquered province to go.
-	r.kingdoms = {"k": {"kingdom_code": "k", "state_id": "1"},
-		"other": {"kingdom_code": "other", "state_id": "2"}}
+	r.kingdoms = {"k": SuiteData.filled(Kingdom.new(), {"code": "k", "id": 1}),
+		"other": SuiteData.filled(Kingdom.new(), {"code": "other", "id": 2})}
 	r.world_tables = {"economy": {
 		"goods": {
 			"grain": {"good_code": "grain", "label": "Grain", "tags": "food"},
@@ -97,7 +98,7 @@ func _manor_repo() -> DataRepository:
 	}
 	r.biomes = {6: {"habitability": "100"}, 4: {"habitability": "30"}, 0: {"habitability": "0"}}
 	for pos: Array in [["a", 2, 3], ["b", 8, 7], ["c", 15, 5], ["orphan", 21, 5]]:
-		(r.burgs[pos[0]] as Dictionary).merge({"x": str(pos[1]), "y": str(pos[2])})
+		r.burgs[pos[0]].at = Vector2(pos[1], pos[2])
 	return r
 
 func test_a_burg_stands_in_the_land_cell_that_holds_its_point() -> void:

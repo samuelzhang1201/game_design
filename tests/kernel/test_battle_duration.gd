@@ -355,14 +355,12 @@ func test_withdrawal_has_no_straight_line_fallback_across_water() -> void:
 	Play.place(repo, state, enemy, Vector2i(2000, 1000), ArmySystem.ORDER_STANDBY)
 	var town := ""
 	for candidate: String in repo.burgs:
-		if MapOwnership.owner_of(repo, state, String(repo.burgs[candidate]["province_code"])) == repo.resolve_realm("player_realm"):
+		if MapOwnership.owner_of(repo, state, repo.burgs[candidate].province_code) == repo.resolve_realm("player_realm"):
 			town = candidate
 			break
 	assert_ne(town, "")
-	var target: Dictionary = repo.burgs[town].duplicate(true)
-	var pack := ArmyRoute.metres_to_pack(repo, Vector2i(21000, 1000))
-	target["x"] = pack.x
-	target["y"] = pack.y
+	var target := repo.burgs[town]
+	target.at = ArmyRoute.metres_to_pack(repo, Vector2i(21000, 1000))
 	repo.burgs = {town: target}
 	repo.balance["army_march_grid_px"] = 1
 	var grid := MarchPath.build(repo, 3, 1, 10000, PackedByteArray([0, 255, 0]))

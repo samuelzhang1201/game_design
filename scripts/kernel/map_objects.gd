@@ -28,12 +28,8 @@ static func spy_send_action(repo: DataRepository, state: GameState, centre: Vect
 		offer.check(ActionSystem.new(repo), state)
 	return offer
 
-static func burg_visible(b: Dictionary, min_pop: int) -> bool:
-	if String(b.get("is_capital", "0")) == "1":
-		return true
-	if min_pop < 0:
-		return false
-	return int(float(b.get("population", "0"))) >= min_pop
+static func burg_visible(b: Burg, min_pop: int) -> bool:
+	return b.is_capital or (min_pop >= 0 and b.population >= min_pop)
 
 
 ## The estate a manor wears in the MANORS view (ONE
@@ -81,25 +77,25 @@ static func estate_rows(repo: DataRepository, focus_code: String) -> Array:
 
 ## A kingdom's card, the country under the cursor (CountryPanel); null for a code the pack lacks.
 static func kingdom_card(repo: DataRepository, code: String, state: GameState = null) -> LineCard:
-	var row: Dictionary = repo.kingdoms.get(code, {})
-	return LineCard.new(String(row["label"]), kingdom_lines(repo, row, state)) if not row.is_empty() else null
+	var kingdom: Kingdom = repo.kingdoms.get(code)
+	return LineCard.new(kingdom.label, kingdom_lines(repo, kingdom, state)) if kingdom != null else null
 
-static func label_in(table: Dictionary, code: String) -> String:
-	return String(table.get(code, {}).get("label", code))
+## A province with what it is ("Stotreso County"), a message that holds its name; its code for
+## one the pack lacks.
+static func province_title(repo: DataRepository, code: String) -> Variant:
+	var province: Province = repo.provinces.get(code)
+	return __title(province.label, province.full_name, "map.province_form.") if province != null else code
 
-## A province with what it is ("Stotreso County"), a message that holds its name.
-static func province_title(prov: Dictionary) -> Variant:
-	return __title(prov, "map.province_form.")
+## A realm with what it is ("Kingdom of Corwyn"), a message that holds its name; its code for
+## one the pack lacks.
+static func realm_title(repo: DataRepository, code: String) -> Variant:
+	var kingdom: Kingdom = repo.kingdoms.get(code)
+	return __title(kingdom.label, kingdom.full_name, "map.realm_form.") if kingdom != null else code
 
-## A realm with what it is ("Kingdom of Corwyn"), a message that holds its name.
-static func realm_title(kingdom: Dictionary) -> Variant:
-	return __title(kingdom, "map.realm_form.")
-
-## The line under `prefix` for a pack row's form. The form is the first word its
-## `full_name` has beside its `label`; a row without one is its label alone.
-static func __title(row: Dictionary, prefix: String) -> Variant:
-	var label := String(row.get("label", ""))
-	var form := String(row.get("full_name", "")).replace(label, "").strip_edges().get_slice(" ", 0)
+## The line under `prefix` for a place's form. The form is the first word its
+## `full_name` has beside its `label`; a place without one is its label alone.
+static func __title(label: String, full_name: String, prefix: String) -> Variant:
+	var form := full_name.replace(label, "").strip_edges().get_slice(" ", 0)
 	return label if label == "" or form == "" else Msg.make(prefix + form.to_lower(), {"name": label})
 
 ## "where — holder", collapsed: no "Wickhampia — Wickhampia" when the
@@ -122,7 +118,7 @@ static func landmark_lines(repo: DataRepository, state: GameState, cell: int) ->
 	var ground: Dictionary = repo.biomes.get(int(c["biome_id"]), {})
 	var biome: Variant = DataRepository.authored(ground, "label")
 	var province := MapManors.province_of(repo, cell, state)
-	var where := label_in(repo.provinces, province) if province != "" else ""
+	var where := repo.province_label(province) if province != "" else ""
 	var holder := MapManors.owner_of(repo, state, cell)
 	var mult := float(int(tier["supply_permille"])) / 1000.0
 	var edge := Elevation.local_edge_m(repo, cell)
@@ -151,9 +147,9 @@ static func king_lines(repo: DataRepository, state: GameState) -> Array:
 
 ## The kingdom overview lines:
 ## each a String or a message (Msg) the screen words.
-static func kingdom_lines(repo: DataRepository, row: Dictionary,
+static func kingdom_lines(repo: DataRepository, kingdom: Kingdom,
 		state: GameState = null) -> Array:
-	var code := String(row["kingdom_code"])
+	var code := kingdom.code
 	# Counted from who holds what NOW, not from the pack's starting map, so a
 	# conquered province leaves one card and appears on the other's.
 	var held := MapOwnership.provinces_of(repo, state, code)
@@ -162,12 +158,12 @@ static func kingdom_lines(repo: DataRepository, row: Dictionary,
 	for pc in held:
 		held_set[pc] = true
 	var town_count := 0
-	for b: Dictionary in repo.burgs.values():
-		if held_set.has(String(b["province_code"])):
+	for b: Burg in repo.burgs.values():
+		if held_set.has(b.province_code):
 			town_count += 1
 	var neighbors: Array[String] = []
-	for n: String in String(row.get("neighbor_codes", "")).split("|", false):
-		neighbors.append(label_in(repo.kingdoms, n))
+	for n in kingdom.neighbor_codes:
+		neighbors.append(repo.realm_label(n))
 	var court: Array = []
 	for role: Dictionary in repo.roles:
 		if String(role.get("kingdom", "")) == code:
@@ -177,10 +173,9 @@ static func kingdom_lines(repo: DataRepository, row: Dictionary,
 	# town for all to see, so counting them leaks nothing a spyglass would
 	# not (an exception to the "magnitude words" rule).
 	var foreign := code != repo.resolve_realm("player_realm") and not Intel.dev_all
-	var pop_text: Variant = Intel.magnitude(repo, int(float(row.get("population", 0)))) if foreign \
-		else Intel.num(int(float(row.get("population", 0))))
+	var pop_text: Variant = Intel.magnitude(repo, kingdom.population) if foreign else Intel.num(kingdom.population)
 	var lines: Array = [
-		Msg.make("card.kingdom.capital", {"town": String(row.get("capital_burg", ""))}),
+		Msg.make("card.kingdom.capital", {"town": kingdom.capital_burg}),
 		Msg.make("card.kingdom.provinces", {"count": province_count}),
 		Msg.make("card.kingdom.towns", {"count": town_count}),
 		Msg.make("card.kingdom.population", {"people": pop_text}),
@@ -206,9 +201,10 @@ static func house_name_of(repo: DataRepository, province_code: String) -> String
 	var bound := String(repo.house_bindings.get(province_code, ""))
 	if bound != "":
 		return bound
-	var prov: Dictionary = repo.provinces.get(province_code, {})
-	var cap: Dictionary = repo.burgs.get(String(prov.get("capital_burg", "")), {})
-	return String(cap.get("label", prov.get("label", province_code)))
+	var province: Province = repo.provinces.get(province_code)
+	if province == null:
+		return province_code
+	return repo.burgs[province.capital_burg].label if repo.burgs.has(province.capital_burg) else province.label
 
 ## Whether the player's realm holds the province NOW.
 static func province_is_players(repo: DataRepository, state: GameState,

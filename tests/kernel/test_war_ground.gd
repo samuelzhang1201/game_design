@@ -108,9 +108,9 @@ func test_an_empty_banner_reads_no_power_no_pace_and_no_days() -> void:
 func test_a_foreign_town_never_shows_a_garrison() -> void:
 	var mine := repo.resolve_realm("player_realm")
 	for code: String in repo.burgs:
-		var b: Dictionary = repo.burgs[code]
-		var at := Vector2(float(b["x"]), float(b["y"]))
-		var holder := MapOwnership.owner_of(repo, state, String(b.get("province_code", "")))
+		var b := repo.burgs[code]
+		var at := b.at
+		var holder := MapOwnership.owner_of(repo, state, b.province_code)
 		if holder == mine or holder == "":
 			continue
 		var r := WarGround.reading(repo, state, at, "")
@@ -123,15 +123,15 @@ func test_a_foreign_town_never_shows_a_garrison() -> void:
 ## seat.
 func _capital_camp() -> Dictionary:
 	var realm := repo.resolve_realm("player_realm")
-	var town := String(repo.kingdoms[realm]["capital_burg"])
+	var town := repo.kingdoms[realm].capital_burg
 	var seat := ArmyGround.seat_of(repo, state, town)
 	var camped: Array = []
 	for r: Unit in MapRegiments.regiments_of(repo, realm, state):
 		var c := r.regiment_code
 		if c != seat and ArmyGround.camped_by(repo, state, c) == town:
 			camped.append(c)
-	var b: Dictionary = repo.burgs[town]
-	return {"town": town, "seat": seat, "camped": camped, "at": Vector2(float(b["x"]), float(b["y"]))}
+	var b := repo.burgs[town]
+	return {"town": town, "seat": seat, "camped": camped, "at": b.at}
 
 
 ## The garrison is the unit on the seat; the rest of the camp is a count, the
@@ -319,8 +319,8 @@ func _texts(r: Dictionary) -> Array:
 
 
 func _town_point(code: String) -> Vector2:
-	var b: Dictionary = repo.burgs[code]
-	return Vector2(float(b["x"]), float(b["y"]))
+	var b := repo.burgs[code]
+	return b.at
 
 
 func test_a_road_carrying_trade_names_it() -> void:
@@ -343,7 +343,7 @@ func test_a_work_names_its_goods_and_at_home_its_month() -> void:
 	var codes: Array = WarEconomy.works(repo).keys()
 	codes.sort()
 	for code: String in codes:
-		var mine := MapOwnership.owner_of(repo, state, String(repo.burgs[code]["province_code"])) == realm
+		var mine := MapOwnership.owner_of(repo, state, repo.burgs[code].province_code) == realm
 		if mine and home == "":
 			home = code
 		elif not mine and abroad == "":
@@ -365,14 +365,14 @@ func test_a_work_names_its_goods_and_at_home_its_month() -> void:
 func test_a_market_town_names_its_market_and_food_price() -> void:
 	var m: Dictionary = WarEconomy.markets(repo)[0]
 	var r := WarGround.reading(repo, state, m["at"], "")
-	var label := String(repo.burgs[String(m["burg"])]["label"])
+	var label := repo.burgs[String(m["burg"])].label
 	var price := String.num(float(WarEconomy.food_price_permille(repo, String(m["id"]))) / 1000.0, 2)
 	assert_true(_texts(r).any(func(t: String) -> bool: return t.begins_with("Market of %s (" % label) and t.ends_with("— food at ×%s" % price)))
 
 
 func test_a_market_won_reads_ours() -> void:
 	var m: Dictionary = WarEconomy.markets(repo)[0]
-	var prov := String(repo.burgs[String(m["burg"])]["province_code"])
+	var prov := repo.burgs[String(m["burg"])].province_code
 	MapOwnership.set_owner(repo, state, prov, repo.resolve_realm("player_realm"), "test: the market's province is taken")
 	var r := WarGround.reading(repo, state, m["at"], "")
 	assert_true(_texts(r).any(func(t: String) -> bool: return t.begins_with("Market of ") and t.contains("(ours)")))

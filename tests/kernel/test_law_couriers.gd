@@ -95,10 +95,10 @@ func test_a_province_law_sends_one_courier_to_each_held_province() -> void:
 func test_a_province_courier_ends_at_its_capital() -> void:
 	for r: Dictionary in LawSystem.recipients(repo, s, "tax_rate"):
 		var code := String(r["scope_key"]).trim_prefix("province:")
-		var row: Dictionary = repo.provinces[code]
-		var cap := String(row.get("capital_burg", ""))
-		var want := Vector2(float(repo.burgs[cap]["x"]), float(repo.burgs[cap]["y"])) if repo.burgs.has(cap) \
-			else Vector2(float(row["center_x"]), float(row["center_y"]))
+		var row := repo.provinces[code]
+		var cap := row.capital_burg
+		var want := repo.burgs[cap].at if repo.burgs.has(cap) \
+			else row.at
 		assert_eq(r["to_px"], want, code)
 		assert_eq(String(r["kind"]), "province")
 

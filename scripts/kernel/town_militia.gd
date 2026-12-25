@@ -24,15 +24,9 @@ const FIELD := "urban_population"
 const FIGURE := "militia"
 
 
-## The town's best works: "citadel", "walls" or "town" (ArmyTerrain.works_of's
-## test, read from the burg).
+## The town's best works (Burg.works).
 static func works_of_town(repo: DataRepository, town: String) -> String:
-	var feats := String((repo.burgs.get(town, {}) as Dictionary).get("features", "")).split("|")
-	if "citadel" in feats:
-		return "citadel"
-	if "walls" in feats:
-		return "walls"
-	return "town"
+	return repo.burgs[town].works() if repo.burgs.has(town) else "town"
 
 
 ## Kingdom `k`'s land roster units with no state yet (in neither `foes` nor
@@ -136,24 +130,23 @@ static func defend_power(repo: DataRepository, state: GameState, town: String) -
 		@warning_ignore("integer_division")  # size gave whole crews
 		elements[arm] = int(arms[arm]) / maxi(1, int((types.get(arm, {}) as Dictionary).get("crew", 1)))
 		men += int(arms[arm])
-	var b: Dictionary = repo.burgs[town]
 	return ArmyPower.power_of_arms(repo, elements, men, int(repo.bal("army_start_training")),
-		int(repo.bal("army_start_morale")), "defend", ArmyTerrain.terrain_at(repo, Vector2(float(b["x"]), float(b["y"]))),
+		int(repo.bal("army_start_morale")), "defend", ArmyTerrain.terrain_at(repo, repo.burgs[town].at),
 		works_of_town(repo, town))
 
 
 ## The militia `town` would raise: arm -> men, in table order, arms with no men
 ## left out. `state` null reads the table alone (no province bound).
 static func size(repo: DataRepository, state: GameState, town: String) -> Dictionary:
-	var b: Dictionary = repo.burgs.get(town, {})
-	if b.is_empty():
+	var burg: Burg = repo.burgs.get(town)
+	if burg == null:
 		return {}
-	var people := int(float(b.get("population", 0)))
+	var people := burg.population
 	var works := works_of_town(repo, town)
 	var types := repo.world_table("military", "unit_types")
 	var left := int(repo.bal("army_living_cap_men"))
 	if state != null:
-		left = mini(left, MilitaryPopulation.available(repo, state, String(b.get("province_code", "")), FIELD))
+		left = mini(left, MilitaryPopulation.available(repo, state, burg.province_code, FIELD))
 	var out: Dictionary = {}
 	for row: Dictionary in repo.town_militia:
 		if String(row["works"]) != works:
@@ -183,9 +176,8 @@ static func raise(repo: DataRepository, state: GameState, id: String) -> String:
 	var arms := size(repo, state, town)
 	if arms.is_empty():
 		return ""
-	var b: Dictionary = repo.burgs[town]
-	var prov := String(b["province_code"])
-	var label := String(b.get("label", town))
+	var burg := repo.burgs[town]
+	var prov := burg.province_code
 	var code := "militia:" + id
 	var total := 0
 	for arm: String in arms:
@@ -196,9 +188,10 @@ static func raise(repo: DataRepository, state: GameState, id: String) -> String:
 		return ""
 	var defender := rec.defender
 	var types := repo.world_table("military", "unit_types")
-	var row := Unit.from_row({"regiment_code": code, "label": "%s militia" % label, "kingdom_code": defender,
+	var row := Unit.from_row({"regiment_code": code, "label": "%s militia" % burg.label, "kingdom_code": defender,
 		"province_code": prov, "organization_arm": String(arms.keys()[0]), "camp_town": town,
-		"x": float(b["x"]), "y": float(b["y"]), "figure": FIGURE, "source_parts": []})
+		"figure": FIGURE, "source_parts": []})
+	row.put_px(burg.at)
 	for arm: String in arms:
 		var crew := maxi(1, int((types[arm] as Dictionary).get("crew", 1)))
 		@warning_ignore("integer_division")  # size gave whole crews
@@ -284,7 +277,7 @@ static func __release(repo: DataRepository, state: GameState, code: String, even
 
 
 static func _label(repo: DataRepository, town: String) -> String:
-	return String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
+	return repo.burg_label(town)
 
 
 ## The town whose militia `code` is, "" for any other unit.

@@ -43,12 +43,12 @@ func _place(code: String, px: Vector2) -> void:
 ## arrive: SEATED — the seat
 ## emptied first, so the arrival takes it — or CAMPED round the town, its
 ## seat held by another.
-func _arrive_at_home(code: String, seated: bool) -> Dictionary:
+func _arrive_at_home(code: String, seated: bool) -> Province:
 	var home := MapManors.home_province(data, s)
-	var p: Dictionary = data.provinces[home]
-	var town := String(p["capital_burg"])
-	var b: Dictionary = data.burgs[town]
-	var at := Vector2(float(b["x"]), float(b["y"]))
+	var p := data.provinces[home]
+	var town := p.capital_burg
+	var b := data.burgs[town]
+	var at := b.at
 	ArmyRoute.set_march(data, s, code, at)
 	if seated:
 		# the seat is emptied for it: the holder that stood on the town's point leaves it
@@ -95,12 +95,12 @@ func test_a_supply_road_reads_the_line() -> void:
 func test_a_garrison_in_a_crown_town_reads_its_town() -> void:
 	var code: String = _land_codes()[0]
 	var p := _arrive_at_home(code, true)
-	assert_eq(ArmyGround.seated_in(data, s, code), String(p["capital_burg"]))
+	assert_eq(ArmyGround.seated_in(data, s, code), p.capital_burg)
 
 func test_a_garrison_reads_in_garrison_at_its_town() -> void:
 	var code: String = _land_codes()[0]
 	var p := _arrive_at_home(code, true)
-	var town := String(data.burgs[String(p["capital_burg"])]["label"])
+	var town := data.burgs[p.capital_burg].label
 	assert_ne(ArmyGround.seated_in(data, s, code), "")
 	assert_eq(Words.text(data, s, _card_stat(code, "army_supply_line").text), "Own stores", "no line ordered")
 	assert_string_contains(Words.text(data, s, _card_stat(code, "army_supply_line").tooltip).to_lower(),
@@ -111,7 +111,7 @@ func test_a_garrison_reads_in_garrison_at_its_town() -> void:
 func test_a_standing_regiment_reads_that_its_town_tops_it_up() -> void:
 	var code: String = _land_codes()[0]
 	var p := _arrive_at_home(code, false)
-	var town := String(data.burgs[String(p["capital_burg"])]["label"])
+	var town := data.burgs[p.capital_burg].label
 	assert_eq(ArmyGround.seated_in(data, s, code), "", "not on the seat")
 	var tip := Words.text(data, s, _card_stat(code, "army_supply_line").tooltip)
 	assert_string_contains(tip.to_lower(), (town + " tops it up").to_lower())
@@ -126,8 +126,8 @@ func test_a_regiment_whose_town_is_dry_reads_the_depot_that_feeds_it() -> void:
 			continue
 		Regiment.edit_of(s, code).provisions.supply_dry = held
 		var tip := Words.text(data, s, _card_stat(code, "army_supply_line").tooltip)
-		assert_string_contains(tip, "%s's stores are empty" % String(data.burgs[held]["label"]))
-		assert_string_contains(tip, "fed from %s" % String(data.burgs[dep]["label"]))
+		assert_string_contains(tip, "%s's stores are empty" % data.burgs[held].label)
+		assert_string_contains(tip, "fed from %s" % data.burgs[dep].label)
 		return
 	pending("no regiment stands in a realm town other than the depot")
 
@@ -138,7 +138,7 @@ func test_a_month_in_a_stocked_town_leaves_the_ranks_well_fed() -> void:
 	var code: String = _land_codes()[0]
 	var p := _arrive_at_home(code, true)
 	Regiment.edit_of(s, code).supplies = 0
-	s.town_stock[String(p["capital_burg"])] = TownStock.new(1000000, 0, 0)
+	s.town_stock[p.capital_burg] = TownStock.new(1000000, 0, 0)
 	TownStores.sync_metrics(data, s)
 	var engine := TickEngine.new(data)
 	for d in Calendar.DAYS_PER_TICK - 1:

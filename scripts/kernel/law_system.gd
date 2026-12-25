@@ -458,18 +458,16 @@ static func allowed(repo: DataRepository, law: String, text: String) -> bool:
 	return (d["values"] as Array).has(text)
 
 
-## A province's decree point: its capital town, else its centre (pack px).
+## Where a letter to a province goes: its capital town, else its centre (pack px).
 static func province_px(repo: DataRepository, code: String) -> Vector2:
-	var row: Dictionary = repo.provinces.get(code, {})
-	var cap := String(row.get("capital_burg", ""))
-	if repo.burgs.has(cap):
-		return Vector2(float(repo.burgs[cap]["x"]), float(repo.burgs[cap]["y"]))
-	return Vector2(float(row.get("center_x", 0.0)), float(row.get("center_y", 0.0)))
+	var province: Province = repo.provinces.get(code)
+	if province == null:
+		return Vector2.ZERO
+	return repo.burgs[province.capital_burg].at if repo.burgs.has(province.capital_burg) else province.at
 
 
 static func _town_px(repo: DataRepository, town: String) -> Vector2:
-	var b: Dictionary = repo.burgs.get(town, {})
-	return Vector2(float(b.get("x", 0.0)), float(b.get("y", 0.0)))
+	return repo.burgs[town].at if repo.burgs.has(town) else Vector2.ZERO
 
 
 ## A courier's or a recipient's place in words: `province:<code>` the
@@ -477,10 +475,10 @@ static func _town_px(repo: DataRepository, town: String) -> Vector2:
 static func place_label(repo: DataRepository, state: GameState, target: String) -> String:
 	if target.begins_with(PROVINCE_PREFIX):
 		var pcode := target.trim_prefix(PROVINCE_PREFIX)
-		return String((repo.provinces.get(pcode, {}) as Dictionary).get("label", pcode))
+		return repo.province_label(pcode)
 	if target.begins_with(TOWN_PREFIX):
 		var town := target.trim_prefix(TOWN_PREFIX)
-		return String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
+		return repo.burg_label(town)
 	var code := target.trim_prefix(UNIT_PREFIX)
 	return Units.label_of(repo, code, state, code)
 

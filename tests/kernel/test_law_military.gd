@@ -209,8 +209,8 @@ func test_pace_follows_truce_days() -> void:
 	var want := 5.0 * float(ArmyRoute.day_step_m(repo, s, code)) / float(ArmyRoute.metres_per_pack_px(repo))
 	var dest := home
 	for b: String in repo.burgs:
-		var at := Vector2(float(repo.burgs[b]["x"]), float(repo.burgs[b]["y"]))
-		if String(repo.burgs[b]["kingdom_code"]) == realm \
+		var at := repo.burgs[b].at
+		if repo.burgs[b].kingdom_code == realm \
 				and absf(at.distance_to(home) - want) < absf(dest.distance_to(home) - want):
 			dest = at
 	var promised := ArmyRoute.march_days_between(repo, s, code, home, dest)
@@ -414,7 +414,7 @@ func test_reconcile_forgets_a_lost_province_and_a_campless_town() -> void:
 	var camp := _a_camp()
 	var town := String(camp["town"])
 	var c := String(camp["unit"])
-	var province := String(repo.burgs[town]["province_code"])
+	var province := repo.burgs[town].province_code
 	# a province with no camp, decreed a tax of 8
 	var other := ""
 	for p: String in held:

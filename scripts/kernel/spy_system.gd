@@ -37,10 +37,7 @@ static func quality(repo: DataRepository, state: GameState, at: Vector2, roll: i
 static func _walled(repo: DataRepository, cell: int) -> bool:
 	var cells := MapEconomy.burg_cells(repo)
 	for code: String in cells:
-		if int(cells[code]) != cell:
-			continue
-		var feats := String((repo.burgs.get(code, {}) as Dictionary).get("features", "")).split("|")
-		if "walls" in feats or "citadel" in feats:
+		if int(cells[code]) == cell and Siege.walled(repo, code):
 			return true
 	return false
 
@@ -113,7 +110,7 @@ static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, 
 			# — the town card reads this, never the manor's.
 			var town := town_at(repo, cell) if key == "people" else ""
 			if town != "":
-				var tp := estimate(repo, int(float((repo.burgs[town] as Dictionary).get("population", 0))),
+				var tp := estimate(repo, repo.burgs[town].population,
 					q, bias, _round_to(repo, "town_people"))
 				facts.append(Missive.Span.new("town_people", _label(repo, "town_people"), int(tp[0]), int(tp[1])))
 		# Its worth a month, tax and goods in gold — the MANORS bars read it

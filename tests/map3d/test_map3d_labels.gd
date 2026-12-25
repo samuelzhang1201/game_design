@@ -104,7 +104,7 @@ func test_the_players_realm_is_lettered_over_its_live_anchor() -> void:
 	v.look_at_pack(anchor, 20000.0)  # under the 450 px view's zoom ceiling, so the rig holds it
 	var e := _entry(v, mine)
 	assert_not_null(e, "the realm under the camera is lettered")
-	assert_eq(e.text, String(session.kernel.data.kingdoms[mine]["label"]))
+	assert_eq(e.text, session.kernel.data.kingdoms[mine].label)
 	assert_almost_eq(e.pos.x, v.size.x * 0.5, 2.0, "over the anchor")
 	assert_almost_eq(e.pos.y, v.size.y * 0.5, 2.0)
 	var mpp := Map3DGeometry.metres_per_pixel(20000.0, session.kernel.data.bal("map3d_fov_deg"), v.size.y)
@@ -190,24 +190,24 @@ func test_the_capitals_name_fades_as_the_camera_comes_in() -> void:
 
 func test_the_players_capital_is_named_far_out_at_one_size() -> void:
 	var v := _view()
-	var realm: Dictionary = session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
-	var burg: Dictionary = session.kernel.data.burgs[String(realm["capital_burg"])]
-	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])), 30000.0)
+	var realm := session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
+	var burg := session.kernel.data.burgs[realm.capital_burg]
+	v.look_at_pack(burg.at, 30000.0)
 	var e := _capital(v)
 	assert_not_null(e, "far out the capital is named")
-	assert_eq(e.text, String(burg["label"]))
+	assert_eq(e.text, burg.label)
 	assert_eq(e.px, session.kernel.data.bal("map_capital_label_px"), "one size, not the ground's")
 	assert_almost_eq(e.pos.x, v.size.x * 0.5, 2.0, "over its mark")
-	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])), session.kernel.data.bal("map3d_zoom_min_m"))
+	v.look_at_pack(burg.at, session.kernel.data.bal("map3d_zoom_min_m"))
 	assert_null(_capital(v), "close in the town itself is the mark")
 
 
 func test_a_lost_capital_is_not_named() -> void:
 	var v := _view()
-	var realm: Dictionary = session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
-	var burg: Dictionary = session.kernel.data.burgs[String(realm["capital_burg"])]
-	var province := String(burg["province_code"])
+	var realm := session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
+	var burg := session.kernel.data.burgs[realm.capital_burg]
+	var province := burg.province_code
 	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, session.kernel.data.resolve_realm("raider_realm"),
 		"test: the capital falls"))
-	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])), 30000.0)
+	v.look_at_pack(burg.at, 30000.0)
 	assert_null(_capital(v), "the realm no longer holds it")

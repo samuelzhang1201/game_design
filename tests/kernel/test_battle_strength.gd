@@ -133,8 +133,8 @@ func test_unit_storming_weights_attack_permille_for_the_attacker_only() -> void:
 	var towns := repo.burgs.keys()
 	towns.sort()
 	var town := String(towns[0])
-	repo.burgs[town]["features"] = "walls"
-	var label := String(repo.burgs[town].get("label", town))
+	repo.burgs[town].features = ["walls"]
+	var label := repo.burgs[town].label
 	repo.army_town_defence["walls|axemen"] = {"defend": 1150, "attack": 1200}
 	repo.army_town_defence["walls|infantry"] = {"defend": 1300, "attack": 1000}
 	repo.world_table("military", "unit_types")["axemen"]["crew"] = "1"

@@ -779,7 +779,7 @@ func redraw_live() -> void:
 ## start (the clipped end nearest the town), pointing out along the road's
 ## direction reversed, with "from TOWN · SHEET".
 func _exit_mark(town: String, town_px: Vector2, first: PackedVector2Array) -> WarPlanHud.Arrow:
-	var name := String((_repo.burgs.get(town, {}) as Dictionary).get("label", town))
+	var name := _repo.burg_label(town)
 	var sheets := WarSheets.series(_repo)
 	var si := WarSheets.sheet_of(_repo, town_px)
 	var sheet_id := String((sheets[si] as Dictionary).get("id", "")) if si >= 0 and si < sheets.size() else ""

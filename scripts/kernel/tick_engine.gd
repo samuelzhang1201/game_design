@@ -917,10 +917,9 @@ static func court_people(repo: DataRepository, state: GameState) -> int:
 ## home province (MapManors.home_province).
 static func court_province(repo: DataRepository, state: GameState) -> String:
 	var realm := repo.resolve_realm("player_realm")
-	var cap := String((repo.kingdoms.get(realm, {}) as Dictionary).get("capital_burg", ""))
-	var code := String((repo.burgs.get(cap, {}) as Dictionary).get("province_code", ""))
-	if code != "" and MapOwnership.owner_of(repo, state, code) == realm:
-		return code
+	var capital := repo.capital_of(realm)
+	if capital != null and MapOwnership.owner_of(repo, state, capital.province_code) == realm:
+		return capital.province_code
 	return MapManors.home_province(repo, state)
 
 ## The court's ration of civil goods this month, halved while the grain law

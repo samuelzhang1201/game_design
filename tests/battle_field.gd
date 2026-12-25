@@ -50,7 +50,7 @@ static func __set_down(repo: DataRepository, s: GameState, code: String, spot: V
 static func ground(repo: DataRepository, riverside := false) -> Vector2i:
 	var grid := MarchPath.of_pack(repo)
 	var home := Play.town_m(repo, repo.burgs.keys().filter(func(t: String) -> bool:
-		return String(repo.burgs[t]["kingdom_code"]) == repo.resolve_realm("player_realm"))[0])
+		return repo.burgs[t].kingdom_code == repo.resolve_realm("player_realm"))[0])
 	for ring: int in range(2, 40):
 		for step: int in ring * 8:
 			var spot := home + Vector2i((Vector2.from_angle(TAU * step / (ring * 8)) * ring * LAND_STEP_M).round())

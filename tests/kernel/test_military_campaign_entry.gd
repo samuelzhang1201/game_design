@@ -71,7 +71,7 @@ func test_opening_refuses_when_no_legal_camp_exists() -> void:
 	var repo := _single_source("infantry", 100)
 	var row: Dictionary = repo.world_table("military", "regiments").values()[0]
 	var town := String(repo.kingdoms[row.kingdom_code].capital_burg)
-	row.x = repo.burgs[town].x
-	row.y = repo.burgs[town].y
+	row.x = str(repo.burgs[town].at.x)
+	row.y = str(repo.burgs[town].at.y)
 	repo.balance.army_slot_max_rings = 0
 	assert_null(CampaignFactory.new_campaign(repo, 42), "no fallback onto illegal or occupied ground")

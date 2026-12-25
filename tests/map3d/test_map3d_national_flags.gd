@@ -14,8 +14,8 @@ func test_every_bound_realm_has_an_approved_texture() -> void:
 func test_city_flag_follows_current_province_owner() -> void:
 	var repo := SuiteData.repo()
 	var state := GameState.new()
-	var burg: Dictionary = repo.burgs.values()[0]
-	var province := String(burg["province_code"])
+	var burg: String = repo.burgs.keys()[0]
+	var province := repo.province_of_burg(burg)
 	var owner := Map3DNationalFlag.city_realm(repo, state, burg)
 	var next := repo.resolve_realm("player_realm")
 	if next == owner: next = repo.resolve_realm("raider_realm")
@@ -43,8 +43,7 @@ func test_distant_conquest_does_not_hide_city_flag_after_zooming_back() -> void:
 	flags.flag_scene = load("res://scenes/models/flags/national_standard.tscn")
 	flags.realm_flags = load("res://assets/2D/flags/realms/national_flags.tres")
 	flags.bind(context, context.cam, context.game, houses)
-	var burg: Dictionary = repo.burgs.values()[0]
-	var code := String(burg["burg_code"])
+	var code: String = repo.burgs.keys()[0]
 	var h := Map3DHouse.new("cottage_a")
 	h.seat = Vector2.ZERO
 	flags.sync([code], {code: [h]})

@@ -50,7 +50,7 @@ func test_every_event_kind_reads_as_a_sentence() -> void:
 	var events: Array = []
 	for t: String in ["set_out", "opened", "cut", "restored", "town_low", "low", "empty", "cancelled", "town_dry", "order_lost"]:
 		events.append({"type": t, "regiment": code, "town": town, "by": kingdom, "days": 3, "depot": town,
-			"at": Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"]))})
+			"at": repo.burgs[town].at})
 	var m := MissiveWriter.supply_dispatch(repo, s, events)
 	for f: Missive.Fact in m.facts:
 		assert_ne(Words.text(repo, s, f.told()), "")
@@ -66,7 +66,7 @@ func test_a_dry_town_names_the_depot_that_feeds_its_regiments() -> void:
 		{"type": "town_dry", "regiment": "another", "town": dry, "depot": dep}])
 	assert_eq(m.facts.size(), 1)
 	assert_eq(Words.text(repo, s, m.facts[0].told()), "%s's stores are empty: its regiments are fed from %s." % [
-		String(repo.burgs[dry]["label"]), String(repo.burgs[dep]["label"])])
+		repo.burgs[dry].label, repo.burgs[dep].label])
 
 ## Fed past the depot, it says the realm's stores.
 func test_a_dry_town_fed_by_the_realm_says_so() -> void:
@@ -75,7 +75,7 @@ func test_a_dry_town_fed_by_the_realm_says_so() -> void:
 	var m := MissiveWriter.supply_dispatch(repo, s, [{"type": "town_dry", "regiment": code, "town": dry,
 		"depot": TownStores.depot(repo, s), "realm": true}])
 	assert_eq(Words.text(repo, s, m.facts[0].told()), "%s's stores are empty: its regiments are fed from the realm's stores."
-		% String(repo.burgs[dry]["label"]))
+		% repo.burgs[dry].label)
 
 func test_a_low_event_with_no_town_reads_whole() -> void:
 	var m := MissiveWriter.supply_dispatch(repo, s, [
@@ -300,9 +300,9 @@ func test_the_cut_letter_says_where() -> void:
 	var code := _land()
 	var town: String = TownStores.realm_towns(repo, s)[0]
 	var kingdom: String = String(repo.kingdoms.keys()[0])
-	var at := Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"]))
+	var at := repo.burgs[town].at
 	var m := MissiveWriter.supply_dispatch(repo, s, [{"type": "cut", "regiment": code, "town": town,
 		"by": kingdom, "at": at}])
 	assert_eq(Words.text(repo, s, m.facts[0].told()), "The road from %s to %s is cut near %s by %s." % [
-		String(repo.burgs[town]["label"]), Units.label_of(repo, code),
-		Intel.place_label(repo, s, at), String(repo.kingdoms[kingdom]["label"])])
+		repo.burgs[town].label, Units.label_of(repo, code),
+		Intel.place_label(repo, s, at), repo.kingdoms[kingdom].label])

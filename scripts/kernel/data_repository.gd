@@ -408,9 +408,9 @@ var event_scenes_authored: Dictionary = {}
 var facts: Array[Dictionary] = []
 ## Azgaar world import (tools/map_import/import_azgaar.gd), keyed by *_code. These
 ## belong to the LOADED MAP PACK, not to data/ — see MapPackLoader.load_map.
-var kingdoms: Dictionary = {}
-var provinces: Dictionary = {}
-var burgs: Dictionary = {}
+var kingdoms: Dictionary[String, Kingdom] = {}
+var provinces: Dictionary[String, Province] = {}
+var burgs: Dictionary[String, Burg] = {}
 ## kingdom_code -> Array of PackedVector2Array: each kingdom's closed border
 ## loops in native map coordinates (borders.csv, read by MapOwnership).
 var borders: Dictionary = {}
@@ -418,10 +418,10 @@ var borders: Dictionary = {}
 ## A kingdom's CURRENT border is the merge of the ones it holds — see
 ## MapOwnership. `borders` above stays the pack's starting kingdom outlines.
 var province_borders: Dictionary = {}
-## Azgaar province_id (int) -> the same row as `provinces`. Hit-testing reads
+## Province.id -> the same objects as `provinces`. Hit-testing reads
 ## a province id out of the index bitmap on every mouse move, so this saves
 ## a linear scan there.
-var provinces_by_id: Dictionary = {}
+var provinces_by_id: Dictionary[int, Province] = {}
 ## Map objects, keyed by *_code. Route and river rows carry
 ## two derived fields set at load: polyline (PackedVector2Array) and bbox
 ## (Rect2), so hit-testing never re-parses text.
@@ -482,9 +482,9 @@ var manor_by_label: Dictionary = {}
 ## maps/<id>/landmark_name_overrides.csv (optional): cell id -> name.
 var landmark_name_overrides: Dictionary = {}
 ## Every pack table by domain and area: world_tables[domain][area][code] -> row.
-## The named fields above (kingdoms, provinces, burgs,
-## routes, rivers, markers, biomes) are the SAME Dictionary objects, so
-## their readers and the world ledger see one set of rows.
+## The named fields above (routes, rivers, markers, biomes) are the SAME
+## Dictionary objects. Kingdoms, provinces and towns are not here: each is one object of
+## all its tables (Kingdom, Province, Burg).
 var world_tables: Dictionary = {}
 ## economy/deals.csv:
 ## the export's trade flows in FILE order, {seller_type, seller, buyer_type,
@@ -497,14 +497,10 @@ var deals: Array = []
 const WORLD_TABLE_SPECS := [
 	["political", "diplomacy", ["kingdom_code", "other_code", "stance"], ["kingdom_code", "other_code"], ">"],
 	["political", "campaigns", ["kingdom_code", "label"], ["kingdom_code", "label"], ":"],
-	["economy", "kingdoms", ["kingdom_code", "treasury", "sales_tax", "poll_tax"], ["kingdom_code"], ""],
-	["economy", "provinces", ["province_code"], ["province_code"], ""],
-	["economy", "burgs", ["burg_code"], ["burg_code"], ""],
 	["economy", "goods", ["good_code", "label"], ["good_code"], ""],
 	["economy", "markets", ["market_id", "center_burg"], ["market_id"], ""],
 	["economy", "market_goods", ["market_id", "good_code"], ["market_id", "good_code"], ":"],
 	["economy", "production", ["burg_code", "good_code"], ["burg_code", "good_code"], ":"],
-	["military", "kingdoms", ["kingdom_code"], ["kingdom_code"], ""],
 	["military", "regiments", ["regiment_code", "kingdom_code"], ["regiment_code"], ""],
 	["military", "unit_types", ["unit_code"], ["unit_code"], ""],
 	["society", "cultures", ["culture_code", "label"], ["culture_code"], ""],
@@ -656,16 +652,35 @@ func default_map_id() -> String:
 			return id
 	return String(maps.keys()[0]) if not maps.is_empty() else ""
 
-## The province row carrying this Azgaar province_id, or {}. Rebuilds the
+## The province with this Province.id, or null. Rebuilds the
 ## index when it has fallen out of step with `provinces` — a repo assembled
 ## by hand (test fixtures, a future mod loader) sets `provinces` wholesale
 ## and would otherwise silently look empty here.
-func province_by_id(pid: int) -> Dictionary:
+func province_by_id(pid: int) -> Province:
 	if provinces_by_id.size() != provinces.size():
 		provinces_by_id.clear()
-		for row: Dictionary in provinces.values():
-			provinces_by_id[int(row.get("province_id", -1))] = row
-	return provinces_by_id.get(pid, {})
+		for one: Province in provinces.values():
+			provinces_by_id[one.id] = one
+	return provinces_by_id.get(pid)
+
+
+## A town's name; its code for one the pack lacks.
+func burg_label(code: String) -> String:
+	return burgs[code].label if burgs.has(code) else code
+
+
+func province_label(code: String) -> String:
+	return provinces[code].label if provinces.has(code) else code
+
+
+## The province a town lies in as the pack has it, "" for no such town.
+func province_of_burg(code: String) -> String:
+	return burgs[code].province_code if burgs.has(code) else ""
+
+
+## A kingdom's capital town, null when the pack gives it none.
+func capital_of(kingdom_code: String) -> Burg:
+	return burgs.get(kingdoms[kingdom_code].capital_burg) if kingdoms.has(kingdom_code) else null
 
 ## A realm slot resolved through the loaded map. Anything that is not a slot
 ## passes through unchanged — a literal kingdom_code, or facts.csv subjects
@@ -678,10 +693,8 @@ func resolve_realm(slot: String) -> String:
 ## unbound slot degrades to something readable instead of blank.
 func realm_label(slot: String) -> String:
 	var code := resolve_realm(slot)
-	var row: Dictionary = kingdoms.get(code, {})
-	var label := String(row.get("label", ""))
-	if label != "":
-		return label
+	if kingdoms.has(code) and kingdoms[code].label != "":
+		return kingdoms[code].label
 	return code if code != "" else slot
 
 ## Substitutes {player_realm}, {raider_realm}, ... in authored prose with the

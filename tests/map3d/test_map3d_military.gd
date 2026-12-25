@@ -408,7 +408,7 @@ func after_all() -> void:
 ## Every unit holds its own ground: the units round the capital
 ## each stand as their own counter or piece, nothing merged into one.
 func _capital() -> String:
-	return String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
+	return session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")].capital_burg
 
 
 func _capital_units() -> Array:
@@ -420,8 +420,8 @@ func _capital_units() -> Array:
 
 
 func _capital_xy() -> Vector2:
-	var b: Dictionary = session.kernel.data.burgs[_capital()]
-	return Vector2(float(b["x"]), float(b["y"]))
+	var b := session.kernel.data.burgs[_capital()]
+	return b.at
 
 
 func _marker(v: Map3DView, code: String) -> ArmyMark:

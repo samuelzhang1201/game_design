@@ -219,8 +219,8 @@ func test_the_sheets_split_by_the_drawn_spot() -> void:
 ## town's point, every tag one unit's own.
 func test_every_unit_round_a_town_is_its_own_piece() -> void:
 	var realm := repo.resolve_realm("player_realm")
-	var capital := String(repo.kingdoms[realm]["capital_burg"])
-	var b: Dictionary = repo.burgs[capital]
+	var capital := repo.kingdoms[realm].capital_burg
+	var b := repo.burgs[capital]
 	var seat := ArmyGround.seat_of(repo, state, capital)
 	assert_ne(seat, "", "the capital's seat is held")
 	var around: Array = []
@@ -236,7 +236,7 @@ func test_every_unit_round_a_town_is_its_own_piece() -> void:
 		var reg := Units.row(repo, c, state)
 		assert_eq(pieces[c]["at"], WarRoom.believed_position(repo, state, reg), "%s where it stands" % c)
 		assert_false(Words.text(repo, state, WarRoom.tag_text(repo, state, c)).contains("regiments"), "%s's tag is its own" % c)
-	assert_eq(pieces[seat]["at"], Vector2(float(b["x"]), float(b["y"])), "the seat on the town's point")
+	assert_eq(pieces[seat]["at"], b.at, "the seat on the town's point")
 
 
 # --- intel hints ------------

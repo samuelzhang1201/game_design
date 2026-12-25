@@ -14,7 +14,7 @@ extends SceneTree
 
 const Play := preload("res://tests/invasion_play.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-const FEATURES := {"open": "", "walls": "walls", "citadel": "walls|citadel"}
+const FEATURES: Dictionary[String, Array] = {"open": [], "walls": ["walls"], "citadel": ["walls", "citadel"]}
 const DAYS := 60
 
 var __args := OS.get_cmdline_user_args()
@@ -47,7 +47,7 @@ func __repo(work: String) -> DataRepository:
 					repo.army_town_defence[key]["defend"] = int(pair[1])
 	repo.balance["ai_think_days"] = 999.0
 	for town: String in repo.burgs:
-		repo.burgs[town]["features"] = FEATURES[work]
+		repo.burgs[town].features.assign(FEATURES[work])
 	ArmyTerrain.forget_grids()
 	Weather.forget()
 	return repo

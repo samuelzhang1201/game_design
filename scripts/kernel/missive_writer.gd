@@ -79,7 +79,7 @@ static func monthly(repo: DataRepository, state: GameState, tick: int) -> Missiv
 	var total := 0
 	for code: String in MapManors.controlled_provinces(repo, state):
 		var p := RealmEconomy.province(repo, state, code)
-		var label := String(repo.provinces.get(code, {}).get("label", code))
+		var label := repo.province_label(code)
 		var people := RealmEconomy.figure(repo, state, "economy.provinces.%s.rural_population" % code) \
 			+ RealmEconomy.figure(repo, state, "economy.provinces.%s.urban_population" % code)
 		total += p.tax
@@ -770,7 +770,7 @@ static func _defeat_fact(repo: DataRepository, e: Dictionary) -> Missive.Fact:
 	var people := int(e.get("morale", 0)) > 0
 	var key := kind if gold and people else kind + ("_gold" if gold else ("_people" if people else "_bare"))
 	var town := String(e["town"])
-	var vars := {"town": String((repo.burgs.get(town, {}) as Dictionary).get("label", town)),
+	var vars := {"town": repo.burg_label(town),
 		"gold": int(e.get("gold", 0)), "morale": int(e.get("morale", 0))}
 	return Missive.Said.new("%s@%s.%d" % [kind, town, int(e.get("day", 0))], Msg.make("letter.label.cost"),
 		letter_words(key, vars))
@@ -788,7 +788,7 @@ static func _militia_fact(repo: DataRepository, state: GameState, e: Dictionary)
 	if int(e["prisoners"]) > 0:
 		key += "_freed" if to == "" else ("_handed" if ArmySystem.realm_of(repo, to, state) == crown else "_lost")
 	return Missive.Said.new("%s@%s.%d" % [MILITIA_HOME, town, int(e.get("day", 0))], Msg.make("letter.label.siege"),
-		letter_words(key, {"town": String((repo.burgs.get(town, {}) as Dictionary).get("label", town)),
+		letter_words(key, {"town": repo.burg_label(town),
 			"prisoners": int(e["prisoners"]), "unit": _unit_label(repo, state, to)}))
 
 
@@ -801,7 +801,7 @@ static func _siege_fact(repo: DataRepository, e: Dictionary) -> Missive.Fact:
 	if kind == "siege_fallen" and int(e.get("garrison_out", 1)) == 0:
 		kind = "siege_fallen_slain"     # no one of the garrison left to march out
 	var town := String(e["town"])
-	var vars := {"town": String((repo.burgs.get(town, {}) as Dictionary).get("label", town)),
+	var vars := {"town": repo.burg_label(town),
 		"progress": int(e.get("progress", 0)), "attack": int(e.get("attack", 0)), "defend": int(e.get("defend", 0)),
 		"gain": int(e.get("gain", 0)), "lost": int(e.get("lost", 0)), "days": int(e.get("days", 0))}
 	return Missive.Said.new("%s@%s.%d" % [kind, town, int(e.get("day", 0))], Msg.make("letter.label.siege"),
@@ -858,7 +858,7 @@ static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array
 ## The label of the kingdom a unit serves (its own realm slot, not a fixed one).
 static func _realm_word(repo: DataRepository, state: GameState, code: String) -> String:
 	var k := Units.realm_of(repo, code, state)
-	return String((repo.kingdoms.get(k, {}) as Dictionary).get("label", k))
+	return repo.realm_label(k)
 
 
 ## A unit's arm as a word ("foot", "horse", "guns"), a message.
@@ -878,7 +878,7 @@ static func raid_rumour(repo: DataRepository, state: GameState, at_m: Vector2i) 
 	var at := ArmyRoute.metres_to_pack(repo, at_m)
 	var place: Variant = Intel.place_label(repo, state, at)
 	var town := TownStores.nearest(repo, at, TownStores.realm_towns(repo, state))
-	var march := MapManors.controller_of(repo, state, String((repo.burgs.get(town, {}) as Dictionary).get("province_code", "")))
+	var march := MapManors.controller_of(repo, state, repo.province_of_burg(town))
 	var actions: Array[OrderOffer] = []
 	if march in HouseContract.houses(repo, state):
 		actions.append(OrderOffer.make(HouseSummons.ACTION, {"house": march},

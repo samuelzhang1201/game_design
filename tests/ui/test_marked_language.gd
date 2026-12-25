@@ -188,7 +188,7 @@ func test_the_cards_write_no_english_of_their_own() -> void:
 	var mine := repo.resolve_realm("player_realm")
 	var foreign := ""
 	for code: String in repo.provinces:
-		if foreign == "" and String(repo.provinces[code]["kingdom_code"]) != mine:
+		if foreign == "" and repo.provinces[code].kingdom_code != mine:
 			foreign = code
 	for code: String in [MapManors.home_province(repo, state), foreign]:
 		p.show_province(code)
@@ -199,8 +199,8 @@ func test_the_cards_write_no_english_of_their_own() -> void:
 			p.show_manor(cell)
 			await wait_process_frames(1)
 			found.append_array(_offences(p))
-	for realm: String in [mine, String(repo.provinces[foreign]["kingdom_code"])]:
-		p.show_card(MapCards.burg_card(repo, state, String(repo.kingdoms[realm]["capital_burg"])))
+	for realm: String in [mine, repo.provinces[foreign].kingdom_code]:
+		p.show_card(MapCards.burg_card(repo, state, repo.kingdoms[realm].capital_burg))
 		await wait_process_frames(1)
 		found.append_array(_offences(p))
 	var code := _land_regiment()

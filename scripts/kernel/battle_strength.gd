@@ -165,15 +165,14 @@ static func _besieged_works(repo: DataRepository, state: GameState, code: String
 	if rec == null or works == "town" or not code in SiegeSystem.defenders_of(repo, state, town):
 		return {}
 	return {"works": works, "integrity": rec.standing_integrity(),
-		"label": String((repo.burgs[town] as Dictionary).get("label", town))}
+		"label": repo.burgs[town].label}
 
 
 ## A town's best works, "citadel" over "walls" over "town" (as ArmyTerrain.works_of for a seat).
 static func _works_of_town(repo: DataRepository, town: String) -> String:
 	if town == "":
 		return ""
-	var feats := String((repo.burgs[town] as Dictionary).get("features", "")).split("|")
-	return "citadel" if "citadel" in feats else ("walls" if "walls" in feats else "town")
+	return repo.burgs[town].works()
 
 
 ## One arm's rounding chain for counted personnel (`unit` with `melee`), [m0, m1, p]: m0 = trunc(N*E*H*1000/(C*F)),

@@ -87,7 +87,7 @@ func refresh() -> void:
 	var data := session.kernel.data
 	var state := session.kernel.state
 	var mine := data.resolve_realm("player_realm")
-	_title.text = String(data.kingdoms.get(mine, {}).get("label", Words.say(session.kernel.data, session.kernel.state, "ui.dashboard.the_realm")))
+	_title.text = data.kingdoms[mine].label if data.kingdoms.has(mine) else Words.say(session.kernel.data, session.kernel.state, "ui.dashboard.the_realm")
 	_sub.text = Words.say(session.kernel.data, session.kernel.state, "ui.dashboard.account", {"season": Calendar.season_name(state.tick),
 		"year": Calendar.year_of(state.tick)})
 	var m := state.metrics
@@ -121,13 +121,12 @@ func refresh() -> void:
 	_host_line.text = " · ".join(parts)
 	var provs: Array[BarChart.Row] = []
 	for code in MapManors.controlled_provinces(data, state):
-		var p: Dictionary = data.provinces[code]
 		var v: Variant = WorldLedger.value_of(data, state, "economy.provinces.%s.rural_population" % code)
 		var w: Variant = WorldLedger.value_of(data, state, "economy.provinces.%s.urban_population" % code)
 		var people := (float(v) if v != null else 0.0) + (float(w) if w != null else 0.0)
 		if people <= 0.0:
-			people = float(p.get("population", 0))
-		provs.append(BarChart.Row.new(String(p["label"]), people, compact(people), UiPalette.ink("fill")))
+			people = float(data.provinces[code].population)
+		provs.append(BarChart.Row.new(data.province_label(code), people, compact(people), UiPalette.ink("fill")))
 	provs.sort_custom(func(a: BarChart.Row, b: BarChart.Row) -> bool: return a.value > b.value)
 	provs = provs.slice(0, int(data.bal("dashboard_max_provinces")))
 	_provinces.set_rows(provs, 1.0 if provs.is_empty() else maxf(1.0, provs[0].value))

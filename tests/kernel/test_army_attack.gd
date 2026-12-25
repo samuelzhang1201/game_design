@@ -39,8 +39,8 @@ func before_each() -> void:
 
 
 func _dry_ground() -> Vector2i:
-	for burg: Dictionary in repo.burgs.values():
-		var at := ArmyRoute.pack_to_metres(repo, Vector2(float(burg["x"]), float(burg["y"])))
+	for burg: Burg in repo.burgs.values():
+		var at := ArmyRoute.pack_to_metres(repo, burg.at)
 		var dry := func(by: Vector2i) -> bool: 
 			return Msg.is_ok(ActionValidators.place_refusal(repo, Units.row(repo, code, s),
 				ArmyRoute.metres_to_pack(repo, at + by), "off_map", "sea"))

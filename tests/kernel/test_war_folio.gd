@@ -187,7 +187,7 @@ func test_a_standing_regiment_reads_the_town_that_tops_it_up() -> void:
 				continue
 			for row: Dictionary in sec["rows"]:
 				if _said(row["label"]) == "Line":
-					assert_string_contains(_said(row["text"]), "%s tops it up" % String(repo.burgs[held]["label"]))
+					assert_string_contains(_said(row["text"]), "%s tops it up" % repo.burgs[held].label)
 					return
 	fail_test("no standing regiment in a realm town, or no Line row")
 
@@ -263,7 +263,7 @@ func test_the_line_row_names_its_supply_point() -> void:
 	state.supply_lines[code] = SupplyLines.new_record(town, 1500, 1)
 	SupplyLine.edit_of(state, code).state = SupplyLines.FLOWING
 	var line := String(_rows("supply")["Line"])
-	assert_true(line.begins_with("flowing from %s, 1.5×" % String(repo.burgs[town]["label"])), line)
+	assert_true(line.begins_with("flowing from %s, 1.5×" % repo.burgs[town].label), line)
 	assert_true(line.contains(" km, "), line)
 
 

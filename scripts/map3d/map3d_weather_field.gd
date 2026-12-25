@@ -227,8 +227,8 @@ func _cut_cells(repo: DataRepository) -> void:
 	var radius := PackedFloat32Array()
 	var phase := PackedFloat32Array()
 	for p in _prov_codes.size():
-		var row: Dictionary = repo.provinces.get(_prov_codes[p], {})
-		centre.append(Vector2(float(row.get("center_x", 0.0)), float(row.get("center_y", 0.0))))
+		var province: Province = repo.provinces.get(_prov_codes[p])
+		centre.append(province.at if province != null else Vector2.ZERO)
 		radius.append(sqrt(float(count[p]) * step_px * step_px / PI))
 		phase.append(float(posmod(String(_prov_codes[p]).hash(), 6283)) / 1000.0)
 	var core := look.cell_core

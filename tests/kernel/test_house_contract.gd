@@ -231,8 +231,8 @@ func _harrow_province() -> String:
 
 ## Puts one foe column in the middle of `province`.
 func _foe_in(province: String) -> String:
-	var prov: Dictionary = data.provinces[province]
-	var m := ArmyRoute.pack_to_metres(data, Vector2(float(prov["center_x"]), float(prov["center_y"])))
+	var prov := data.provinces[province]
+	var m := ArmyRoute.pack_to_metres(data, prov.at)
 	var host: Dictionary = data.raid_hosts[0]
 	host["appear_day"] = s.absolute_day() - 10
 	EnemyAi.spawn(data, s, host)
@@ -244,8 +244,8 @@ func _foe_in(province: String) -> String:
 
 ## Puts one regiment of the king in the middle of `province`; its code.
 func _crown_regiment_in(province: String) -> String:
-	var prov: Dictionary = data.provinces[province]
-	var m := ArmyRoute.pack_to_metres(data, Vector2(float(prov["center_x"]), float(prov["center_y"])))
+	var prov := data.provinces[province]
+	var m := ArmyRoute.pack_to_metres(data, prov.at)
 	var code := String(s.regiments.keys()[0])
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
@@ -301,7 +301,7 @@ func test_a_captured_regiment_defends_nothing() -> void:
 func test_a_towns_own_militia_is_not_the_kings_regiment() -> void:
 	var province := _harrow_province()
 	_foe_in(province)
-	Regiment.edit_of(s, _crown_regiment_in(province)).militia_town = String(data.provinces[province]["capital_burg"])
+	Regiment.edit_of(s, _crown_regiment_in(province)).militia_town = data.provinces[province].capital_burg
 	HouseContract.step_day(data, s)
 	assert_eq(s.houses["Harrow"].enemy_days, 1)
 
@@ -502,8 +502,8 @@ func test_a_foe_outside_the_realm_does_not_count() -> void:
 	for id: int in MapManors.manors_of_province(data, outside, s):
 		MapManors.set_owner(data, s, id, "Harrow", Msg.make("manor.reason.taken_in_siege", {"by": "x", "town": "y"}))
 	assert_eq(MapManors.controller_of(data, s, outside), "Harrow")
-	var prov: Dictionary = data.provinces[outside]
-	var m := ArmyRoute.pack_to_metres(data, Vector2(float(prov["center_x"]), float(prov["center_y"])))
+	var prov := data.provinces[outside]
+	var m := ArmyRoute.pack_to_metres(data, prov.at)
 	for code: String in s.foes:
 		Regiment.edit_of(s, code).x_m = m.x
 		Regiment.edit_of(s, code).y_m = m.y

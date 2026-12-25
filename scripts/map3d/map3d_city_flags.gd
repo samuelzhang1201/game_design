@@ -52,7 +52,7 @@ func show_burg(code: String, rows: Dictionary) -> void:
 	if ctx == null or flag_scene == null: return
 	if not _shown.has(code): _shown.append(code)
 	var texture := Map3DNationalFlag.texture_for(ctx.repo, realm_flags,
-		Map3DNationalFlag.city_realm(ctx.repo, game.state(), ctx.repo.burgs.get(code, {})))
+		Map3DNationalFlag.city_realm(ctx.repo, game.state(), code))
 	if texture == null: return
 	if not _flags.has(code): __raise(code, rows)
 	if not _flags.has(code): return

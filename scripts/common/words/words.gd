@@ -323,11 +323,11 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 			return MarketSystem.label_of(data, id)
 		"market":
 			var burg := String((data.world_table("economy", "markets").get(id, {}) as Dictionary).get("center_burg", ""))
-			return String((data.burgs.get(burg, {}) as Dictionary).get("label", burg))
+			return data.burg_label(burg)
 		"town":
-			return String((data.burgs.get(id, {}) as Dictionary).get("label", id))
+			return data.burg_label(id)
 		"province":
-			return String((data.provinces.get(id, {}) as Dictionary).get("label", id))
+			return data.province_label(id)
 		"law":
 			return law_label(data, id).to_lower()
 		"arm":

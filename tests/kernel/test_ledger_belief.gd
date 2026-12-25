@@ -177,5 +177,5 @@ func test_no_spy_row_for_a_controlled_node() -> void:
 		return Ledger.actions_for(data, id, s).map(func(a: Dictionary) -> String: return String(a["code"]))
 	assert_false("SPY_SEND" in codes.call("province:" + held), "the crown's own province needs no spy")
 	assert_has(codes.call("province:" + foreign), "SPY_SEND")
-	var capital := String(data.kingdoms[data.resolve_realm("player_realm")]["capital_burg"])
+	var capital := data.kingdoms[data.resolve_realm("player_realm")].capital_burg
 	assert_false("SPY_SEND" in codes.call("town:" + capital), "nor its towns")

@@ -44,10 +44,10 @@ func _init() -> void:
 	print("  controls        %s" % [MapManors.controlled_provinces(repo, state)])
 	print("")
 	print("PROVINCE %s" % province)
-	var row: Dictionary = repo.provinces.get(province, {})
-	if not row.is_empty():
-		print("  %s, %s, population %s, area %s" % [row.get("full_name", ""),
-			row.get("kingdom_code", ""), row.get("population", ""), row.get("area", "")])
+	var row: Province = repo.provinces.get(province)
+	if row != null:
+		print("  %s, %s, population %s, area %s" % [row.full_name,
+			row.kingdom_code, row.population, row.area])
 	print("  house           %s" % MapObjects.house_name_of(repo, province))
 	print("  controller      %s" % MapManors.controller_of(repo, state, province))
 	print("  month           %s" % [RealmEconomy.province(repo, state, province)])

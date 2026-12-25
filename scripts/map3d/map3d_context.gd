@@ -74,12 +74,10 @@ func to_pack(xz: Vector2) -> Vector2:
 ## (MapManors.home_province), else the capital, else the map's centre — of
 ## `of` when given (the title aiming at a loaded reign), else the live state.
 func home(of: GameState = null) -> Vector2:
-	var p: Dictionary = repo.provinces.get(MapManors.home_province(repo, of if of != null else game.state()), {})
-	if p.has("center_x"):
-		return to_world(Vector2(float(p["center_x"]), float(p["center_y"])))
-	var realm: Dictionary = repo.kingdoms.get(repo.resolve_realm("player_realm"), {})
-	var burg: Dictionary = repo.burgs.get(String(realm.get("capital_burg", "")), {})
-	return bounds.get_center() if burg.is_empty() else to_world(Vector2(float(burg["x"]), float(burg["y"])))
+	var place: PackPlace = repo.provinces.get(MapManors.home_province(repo, of if of != null else game.state()))
+	if place == null:
+		place = repo.capital_of(repo.resolve_realm("player_realm"))
+	return to_world(place.at) if place != null else bounds.get_center()
 
 
 func ground_of_pack(pack_px: Vector2) -> Vector3:
@@ -101,7 +99,7 @@ func marked_burgs() -> Array:
 	if _marked.is_empty():
 		var out: Array = []
 		for code: String in repo.burgs:
-			if repo.map3d_settlements.has(String(repo.burgs[code].get("group", ""))):
+			if repo.map3d_settlements.has(repo.burgs[code].group):
 				out.append(code)
 		out.sort()
 		# shared, cached: callers read it, never mutate it
@@ -115,15 +113,13 @@ func marked_burgs() -> Array:
 func settle_ground() -> void:
 	_burg_ground.clear()
 	for code: String in marked_burgs():
-		var b: Dictionary = repo.burgs[code]
-		_burg_ground[code] = ground_of_pack(Vector2(float(b["x"]), float(b["y"])))
+		_burg_ground[code] = ground_of_pack(repo.burgs[code].at)
 	cam.forget_projection()  # the settlements stand on their ground now
 
 
 func burg_ground(code: String) -> Vector3:
 	if not _burg_ground.has(code):
-		var b: Dictionary = repo.burgs[code]
-		_burg_ground[code] = ground_of_pack(Vector2(float(b["x"]), float(b["y"])))
+		_burg_ground[code] = ground_of_pack(repo.burgs[code].at)
 	return _burg_ground[code]
 
 
@@ -168,7 +164,4 @@ func quays() -> Dictionary[String, Array]:
 
 ## A settlement's place on the ground, world XZ; INF for one not on this map.
 func burg_xz(code: String) -> Vector2:
-	if not repo.burgs.has(code):
-		return Vector2.INF
-	var b: Dictionary = repo.burgs[code]
-	return to_world(Vector2(float(b["x"]), float(b["y"])))
+	return to_world(repo.burgs[code].at) if repo.burgs.has(code) else Vector2.INF

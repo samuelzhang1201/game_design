@@ -890,7 +890,7 @@ func _open_rates(town: String, route: PackedVector2Array, at: Vector2) -> void:
 			"town": town, "km": km, "loss": loss_pct,
 			"wagon_days": SupplyLines.wagon_days(session.kernel.data, km), "stock_days": stock_days,
 			"courier_days": CourierSystem.eta_days_to(session.kernel.data, session.kernel.state, CourierSystem.ORDINARY,
-				Vector2(float(session.kernel.data.burgs[town]["x"]), float(session.kernel.data.burgs[town]["y"])))}))
+				session.kernel.data.burgs[town].at)}))
 	_add_row("cancel", CANCEL, Msg.ok())
 	_pop(at)
 
@@ -1074,7 +1074,7 @@ func _open_supply() -> void:
 	var towns: Array = _rear_order(lead).filter(func(t: String) -> bool: return t != now)
 	var options: Array = [first]
 	for t: String in towns:
-		options.append({"town": t, "label": String(session.kernel.data.burgs[t].get("label", t)), "why": Words.text(session.kernel.data, session.kernel.state, _supply_ok[t])})
+		options.append({"town": t, "label": session.kernel.data.burgs[t].label, "why": Words.text(session.kernel.data, session.kernel.state, _supply_ok[t])})
 	if not _supply_set:
 		var draft: WarDraft = WarDrafts.of(session.kernel.state, lead) if drafting else null
 		_supply_choice = draft.supply_town if draft != null else ""

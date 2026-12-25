@@ -133,7 +133,7 @@ func _storm(s: GameState, main: String, g: String) -> Array:
 ## siege_capture_radius_km of the town's point, in cell order.
 func _taken_cells(s: GameState, town: String) -> Array:
 	var at := _town_m(town)
-	var prov := String(repo.burgs[town]["province_code"])
+	var prov := repo.burgs[town].province_code
 	var r := int(round(repo.bal("siege_capture_radius_km") * 1000.0))
 	var own := EnemyTargets.target_cell(repo, s, "town", town)
 	var protected: Array = []
@@ -400,7 +400,7 @@ func test_capture_at_1000_takes_the_towns_manors_with_a_reason() -> void:
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
 	_stocked(s, town)
-	var prov := String(repo.burgs[town]["province_code"])
+	var prov := repo.burgs[town].province_code
 	var player := repo.resolve_realm("player_realm")
 	var cells := _taken_cells(s, town)
 	assert_gt(cells.size(), 0, "the town has a manor")
@@ -411,7 +411,7 @@ func test_capture_at_1000_takes_the_towns_manors_with_a_reason() -> void:
 	var ev := SiegeSystem.settle_day(repo, s, [])
 	assert_eq(MapOwnership.owner_of(repo, s, prov), player, "no province moves")
 	assert_eq(s.territory_log.size(), 0, "no border moves")
-	var town_label := String(repo.burgs[town]["label"])
+	var town_label := repo.burgs[town].label
 	var house := MapManors.owner_of(repo, s, EnemyTargets.target_cell(repo, s, "town", town))
 	assert_ne(house, String(before[cells[0]]), "the town's manor has a new house")
 	for c: int in cells:
@@ -655,7 +655,7 @@ func test_no_double_capture_and_no_progress_after_loss() -> void:
 	var s2 := SuiteData.campaign(repo, 7)
 	var town2 := _besiege(s2, main, [String(_town_and_garrison(s2)[1])])
 	Siege.ensure_for(repo, s2, main).set_progress(300)
-	MapOwnership.set_owner(repo, s2, String(repo.burgs[town2]["province_code"]), repo.resolve_realm("raider_realm"),
+	MapOwnership.set_owner(repo, s2, repo.burgs[town2].province_code, repo.resolve_realm("raider_realm"),
 		"test: lost elsewhere")
 	var ev := SiegeSystem.settle_day(repo, s2, [])
 	assert_eq(s2.manor_log.size(), 0, "nothing taken by the siege")
@@ -781,7 +781,7 @@ func test_starving_besieger_retreats() -> void:
 	var ev := SiegeSystem.settle_day(repo, s, [])
 	assert_eq(_of(ev, "siege_lifted").size(), 1, "the siege lifted is news")
 	assert_eq(_of(SiegeSystem.settle_day(repo, s, []), "siege_lifted").size(), 0, "once")
-	assert_eq(MapOwnership.owner_of(repo, s, String(repo.burgs[town]["province_code"])),
+	assert_eq(MapOwnership.owner_of(repo, s, repo.burgs[town].province_code),
 		repo.resolve_realm("player_realm"))
 
 
@@ -1147,7 +1147,7 @@ func test_siege_news_is_a_battle_letter_in_fixed_words() -> void:
 	assert_eq(m.facts.size(), news.size(), "a line an event")
 	assert_false(text.contains("[missing template"), text)
 	assert_false(text.contains("{"), "every slot filled: " + text)
-	assert_true(text.contains(String(repo.burgs[town]["label"])), "names the town")
+	assert_true(text.contains(repo.burgs[town].label), "names the town")
 	assert_true(text.contains(repo.realm_label("raider_realm")), "the raider realm through its slot")
 	var fallen: Dictionary = _of(news, "siege_fallen")[0]
 	assert_true(text.contains(str(int(fallen["days"]))), "the figures are the events'")
@@ -1163,7 +1163,7 @@ func test_siege_templates_spell_no_kingdom() -> void:
 		found += 1
 		assert_true(line.contains("{raider_realm}") or line.contains("{player_realm}"), "a realm by its slot: " + line)
 		for k: Variant in repo.kingdoms:
-			var label := String((repo.kingdoms[k] as Dictionary).get("label", ""))
+			var label := repo.kingdoms[k].label
 			if label != "":
 				assert_false(line.contains(label), "no kingdom spelled: " + line)
 	assert_gte(found, 8, "begin, starving, repulsed, fallen, fallen_slain, lifted, undefended, liberated")
@@ -1382,7 +1382,7 @@ func test_a_strongly_held_walled_town_outlasts_the_besiegers_supplies() -> void:
 	while probe.absolute_day() <= _first_appear():
 		_day(probe_engine, probe)
 	var town := String(probe.ai_hosts[_host("main")].target_id)
-	repo.burgs[town]["features"] = "walls|citadel"
+	repo.burgs[town].features = ["walls", "citadel"]
 	ArmyTerrain.forget_grids()
 	var r := _invaded(engine, 3, false)
 	var s: GameState = r[0]
@@ -1400,7 +1400,7 @@ func test_a_strongly_held_walled_town_outlasts_the_besiegers_supplies() -> void:
 		"the decision to withdraw is caused by exhausted supplies: " + str(run["first_homeward"]))
 	assert_true(EnemyTargets.target_held(repo, s, "town", town), "the town is still the crown's")
 	assert_true(s.manor_log.filter(func(e: Change.Entry) -> bool:
-		return Words.text(repo, s, e.reason).contains("siege of " + String(repo.burgs[town]["label"]))).is_empty(), "this siege took no manor")
+		return Words.text(repo, s, e.reason).contains("siege of " + repo.burgs[town].label)).is_empty(), "this siege took no manor")
 	var best := 0
 	var hungry := 0
 	for e: Dictionary in run["events"]:
@@ -1473,7 +1473,7 @@ func test_capturing_one_town_does_not_take_a_nearby_towns_manor() -> void:
 	var radius := int(repo.bal("siege_capture_radius_km") * 1000)
 	for a: String in towns:
 		for b: String in towns:
-			if a >= b or repo.burgs[a]["province_code"] != repo.burgs[b]["province_code"]:
+			if a >= b or repo.burgs[a].province_code != repo.burgs[b].province_code:
 				continue
 			if _town_m(a).distance_to(_town_m(b)) <= radius and EnemyTargets.target_cell(repo, s, "town", a) != EnemyTargets.target_cell(repo, s, "town", b):
 				pair = [a, b]

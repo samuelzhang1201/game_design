@@ -100,7 +100,7 @@ func test_the_icon_grids_house_is_a_way_too() -> void:
 func test_a_province_and_a_town_lead_to_their_house() -> void:
 	var p := await _panel()
 	var province := String(HouseContract.provinces_of(session.kernel.data, _state(), HOUSE)[0])
-	var town := String(session.kernel.data.provinces[province]["capital_burg"])
+	var town := session.kernel.data.provinces[province].capital_burg
 	for place: MapTarget in [MapTarget.province(province), MapTarget.burg(town)]:
 		p.show_target(place)
 		await wait_process_frames(1)
@@ -495,7 +495,7 @@ func test_any_other_card_forgets_the_house() -> void:
 	var others := {
 		"army": func() -> void: p.show_target(MapTarget.regiment(regiment)),
 		"courier": func() -> void: p.show_target(MapTarget.courier(_state().couriers[0].id)),
-		"town": func() -> void: p.show_target(MapTarget.burg(String(data.provinces[home]["capital_burg"]))),
+		"town": func() -> void: p.show_target(MapTarget.burg(data.provinces[home].capital_burg)),
 		"province": func() -> void: p.show_province(home),
 		"manor": func() -> void: p.show_manor(_harrow_manor()),
 		"lines": func() -> void: p.show_lines(LineCard.new("x", ["y"])),

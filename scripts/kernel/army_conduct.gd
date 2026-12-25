@@ -100,7 +100,7 @@ static func switch(repo: DataRepository, state: GameState, code: String, provinc
 		return out
 	var kingdom := MapOwnership.owner_of(repo, state, province)
 	if mark_once(repo, state, "incident:" + code):
-		var plain := String((repo.provinces.get(province, {}) as Dictionary).get("label", province))
+		var plain := repo.province_label(province)
 		# the crown answers for the men it commands, once a month however many plunder
 		var fell := 0
 		if HouseLevies.is_kings(repo, state, code) and mark_once(repo, state, "crown_answers"):

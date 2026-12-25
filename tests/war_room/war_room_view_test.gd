@@ -29,8 +29,8 @@ func _town_sheet() -> int:
 	for s: Dictionary in WarSheets.series(repo):
 		var n := 0
 		for code: String in repo.burgs:
-			var b: Dictionary = repo.burgs[code]
-			if (s["rect"] as Rect2).grow(-(s["rect"] as Rect2).size.x * 0.15).has_point(Vector2(float(b["x"]), float(b["y"]))):
+			var b := repo.burgs[code]
+			if (s["rect"] as Rect2).grow(-(s["rect"] as Rect2).size.x * 0.15).has_point(b.at):
 				n += 1
 		if n > most:
 			most = n

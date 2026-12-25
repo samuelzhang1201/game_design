@@ -55,7 +55,7 @@ func test_the_regiment_card_names_the_supply_point() -> void:
 	s.supply_lines[code] = SupplyLines.new_record(town, 800, 1)
 	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
 	var stat := MapRegiments.army_card(repo, code, s).stat("army_supply_line")
-	assert_true(Words.text(repo, s, stat.tooltip).contains(String(repo.burgs[town]["label"])))
+	assert_true(Words.text(repo, s, stat.tooltip).contains(repo.burgs[town].label))
 
 func test_dispatches_runs_town_to_line() -> void:
 	_flow()
@@ -117,7 +117,7 @@ func test_the_supply_line_is_named_from_its_town() -> void:
 	assert_eq(LedgerResolvers.label_of(repo, s, "supply_line:" + code), "", "no line, no node")
 	_flow()
 	var label := Words.text(repo, s, LedgerResolvers.label_of(repo, s, "supply_line:" + code))
-	assert_true(label.contains(String(repo.burgs[town]["label"])), label)
+	assert_true(label.contains(repo.burgs[town].label), label)
 	assert_true(label.contains(Units.label_of(repo, code)), label)
 
 func test_the_town_card_shows_its_stores() -> void:

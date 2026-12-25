@@ -42,8 +42,8 @@ func before_each() -> void:
 
 func _capital_xy() -> Vector2:
 	var realm := session.kernel.data.resolve_realm("player_realm")
-	var b: Dictionary = session.kernel.data.burgs[String(session.kernel.data.kingdoms[realm]["capital_burg"])]
-	return Vector2(float(b["x"]), float(b["y"]))
+	var b := session.kernel.data.burgs[session.kernel.data.kingdoms[realm].capital_burg]
+	return b.at
 
 
 func _point_of(v: Map3DView, code: String) -> Vector2:

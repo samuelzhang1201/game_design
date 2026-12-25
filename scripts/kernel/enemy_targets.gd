@@ -163,8 +163,7 @@ static func anchor_of(repo: DataRepository, state: GameState, host_code: String)
 ## A target's point in whole metres: a town's burg, a manor's cell centre.
 static func target_point_m(repo: DataRepository, kind: String, id: String) -> Vector2i:
 	if kind == EnemyAi.KIND_TOWN:
-		var b: Dictionary = repo.burgs.get(id, {})
-		return ArmyRoute.pack_to_metres(repo, Vector2(float(b.get("x", 0)), float(b.get("y", 0))))
+		return ArmyGround.town_point_m(repo, id) if repo.burgs.has(id) else ArmyRoute.pack_to_metres(repo, Vector2.ZERO)
 	var cell := int(id)
 	if not repo.cells.has(cell):
 		return Vector2i.ZERO

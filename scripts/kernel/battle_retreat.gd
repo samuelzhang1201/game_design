@@ -192,12 +192,10 @@ static func fall_back(repo: DataRepository, state: GameState, code: String, b: B
 	# Towns nearest first (ties: the town code), a way to each looked for only until one is found:
 	# searching a way to every town of the kingdom was most of a round with many units leaving.
 	var options: Array = []   # [squared distance, town, its place in metres]
-	for t: Variant in repo.burgs:
-		var town := String(t)
-		var bu: Dictionary = repo.burgs[town]
-		if MapOwnership.owner_of(repo, state, String(bu.get("province_code", ""))) != kingdom:
+	for town: String in repo.burgs:
+		if MapOwnership.owner_of(repo, state, repo.burgs[town].province_code) != kingdom:
 			continue
-		var m := ArmyRoute.pack_to_metres(repo, Vector2(float(bu["x"]), float(bu["y"])))
+		var m := ArmyGround.town_point_m(repo, town)
 		if Units.within(place, m, reach):
 			continue
 		var side := BattleRules.side_of(b, code)

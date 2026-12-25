@@ -185,7 +185,7 @@ func __tour() -> void:
 	var home := MapManors.home_province(repo, state)
 	var foreign := ""
 	for code: String in repo.provinces:
-		if foreign == "" and String(repo.provinces[code]["kingdom_code"]) != mine:
+		if foreign == "" and repo.provinces[code].kingdom_code != mine:
 			foreign = code
 	var land := __units().filter(func(r: Unit) -> bool: return not r.is_naval)
 	var sea := __units().filter(func(r: Unit) -> bool: return r.is_naval)
@@ -198,9 +198,9 @@ func __tour() -> void:
 	for code: String in [home, foreign]:
 		await __open("PROVINCE", card.show_province.bind(code))
 		await __open("MANOR", card.show_manor.bind(int(MapManors.manors_of_province(repo, code, state)[0])))
-	for realm: String in [mine, String(repo.provinces[foreign]["kingdom_code"])]:
+	for realm: String in [mine, repo.provinces[foreign].kingdom_code]:
 		await __open("REALM", card.show_realm.bind(realm))
-		await __open("TOWN", card.show_card.bind(MapCards.burg_card(repo, state, String(repo.kingdoms[realm]["capital_burg"]))))
+		await __open("TOWN", card.show_card.bind(MapCards.burg_card(repo, state, repo.kingdoms[realm].capital_burg)))
 	for house: String in repo.house_bindings.values().slice(0, 3):
 		await __open("HOUSE", card.show_house.bind(house))
 	for r: Unit in land.slice(0, 2) + sea.slice(0, 1):

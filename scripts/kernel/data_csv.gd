@@ -29,6 +29,31 @@ static func parse_csv(path: String, required_cols: Array) -> Array[Dictionary]:
 		out.append(row)
 	return out
 
+## Reads the table at `path`, handing `build` each line in turn (one CsvLine for the whole file,
+## read and let go). A file the pack does not have is no error: it has no lines. False when the
+## file does not open or a line is not what its class asks for, with DataRepository.last_error.
+static func read_lines(path: String, build: Callable) -> bool:
+	DataRepository.last_error = ""
+	if not FileAccess.file_exists(path):
+		return true
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		DataRepository.last_error = "cannot open %s" % path
+		return false
+	var line := CsvLine.new(path.get_base_dir().get_file().path_join(path.get_file()), f.get_csv_line())
+	var row := 1
+	while not f.eof_reached():
+		var cells := f.get_csv_line()
+		row += 1
+		if cells.size() == 1 and cells[0].strip_edges() == "":
+			continue
+		line.take(row, cells)
+		if DataRepository.last_error == "":
+			build.call(line)
+		if DataRepository.last_error != "":
+			return false
+	return true
+
 ## data dir -> {table: folder}, parsed once from <dir>/tables.csv.
 static var _index_cache: Dictionary = {}
 

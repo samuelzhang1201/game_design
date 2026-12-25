@@ -77,7 +77,7 @@ func _prepare(scenario: String) -> String:
 				repo.battle_outcomes = [outcome]
 				break
 	if scenario == "strong":
-		repo.burgs[town]["features"] = "walls|citadel"
+		repo.burgs[town].features = ["walls", "citadel"]
 		ArmyTerrain.forget_grids()
 		repo.balance["ai_think_days"] = 999.0
 	return town
@@ -283,7 +283,7 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 	var main := Play.host(repo, "main")
 	var town := String(seen["town"])
 	assert_eq(town, expected_town, "the main host's town")
-	var label := String(repo.burgs[town]["label"])
+	var label := repo.burgs[town].label
 	# the rumour, before anyone crosses
 	var appear := Play.first_appear(repo)
 	assert_eq(int(seen["rumour"]), appear - int(repo.bal("raid_rumour_lead_days")), "the rumour on its day")
@@ -413,7 +413,7 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 	assert_gt((seen["target_contacts"] as Array).size(), 0, "the main host fought the defenders, including outer camps")
 	assert_eq(int(seen["fell"]), -1, "the town never falls")
 	assert_true(EnemyTargets.target_held(repo, s, "town", town), "still the crown's")
-	var label := String(repo.burgs[town]["label"])
+	var label := repo.burgs[town].label
 	assert_true(s.manor_log.filter(func(l: Change.Entry) -> bool:
 		return Words.text(repo, s, l.reason).ends_with(": siege of " + label)).is_empty(), "no target manor captured")
 	assert_true(s.town_losses.filter(func(l: TownTake.Loss) -> bool: return l.town == town).is_empty(), "no target loss paid")
@@ -463,7 +463,7 @@ func _stormed(units: int, walls: bool) -> Dictionary:
 	var town := _prepare("strong")
 	SuiteData.with_standoff(repo)
 	if not walls:
-		repo.burgs[town]["features"] = ""
+		repo.burgs[town].features = []
 		ArmyTerrain.forget_grids()
 	var garrison := _garrison("strong").slice(0, units)
 	var engine := TickEngine.new(repo)

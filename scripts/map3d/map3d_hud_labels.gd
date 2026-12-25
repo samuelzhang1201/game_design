@@ -82,7 +82,7 @@ func entries() -> Array[Map3DName]:
 			continue
 		var named := Map3DName.new()
 		named.code = code
-		named.text = String(repo.kingdoms[code]["label"])
+		named.text = repo.kingdoms[code].label
 		named.pos = pos
 		named.px = px
 		named.cut = MapLettering.cut_px(px, repo.bal("map_label_min_px"))
@@ -106,12 +106,10 @@ func capital_entry() -> Map3DName:
 		return null
 	var repo := ctx.repo
 	var realm := repo.resolve_realm("player_realm")
-	var burg: Dictionary = repo.burgs.get(String((repo.kingdoms.get(realm, {}) as Dictionary)
-		.get("capital_burg", "")), {})
-	if burg.is_empty() \
-			or MapOwnership.owner_of(repo, src.game.state(), String(burg.get("province_code", ""))) != realm:
+	var capital := repo.capital_of(realm)
+	if capital == null or MapOwnership.owner_of(repo, src.game.state(), capital.province_code) != realm:
 		return null
-	var xz := Map3DGeometry.pack_to_world(ctx.meta, Vector2(float(burg["x"]), float(burg["y"])))
+	var xz := Map3DGeometry.pack_to_world(ctx.meta, capital.at)
 	var ground := Vector3(xz.x, ctx.height_at(xz), xz.y)
 	var camera := cam.camera
 	if camera.is_position_behind(ground):
@@ -127,8 +125,8 @@ func capital_entry() -> Map3DName:
 	if px <= 0.0 or fade <= 0.0:
 		return null
 	var out := Map3DName.new()
-	out.code = "capital:" + String(burg["burg_code"])
-	out.text = String(burg["label"])
+	out.code = "capital:" + capital.code
+	out.text = capital.label
 	out.pos = at + Vector2(0.0, px * repo.bal("map_capital_label_drop"))
 	out.px = px
 	out.fade = fade

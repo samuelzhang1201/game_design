@@ -107,7 +107,7 @@ func test_council_gain_is_hand_computed() -> void:
 	for seat: String in want:
 		var c: Character = s.characters[s.council[seat]]
 		assert_eq(c.opinion - int(before[seat][0]), int(want[seat]), seat)
-	var what := "took %s from %s (supports, " % [String(repo.burgs[f.town]["label"]), repo.realm_label("raider_realm")]
+	var what := "took %s from %s (supports, " % [repo.burgs[f.town].label, repo.realm_label("raider_realm")]
 	for seat: String in s.council:
 		var c: Character = s.characters[s.council[seat]]
 		var fresh: Array = c.opinion_log.slice(int(before[seat][1]))

@@ -494,7 +494,7 @@ static func ghost_card(repo: DataRepository, state: GameState, key: String) -> F
 	var reg := Units.row(repo, model_unit(state, g.kind, g.code), state)
 	var kingdom := reg.kingdom_code if reg != null else repo.resolve_realm("raider_realm")
 	var label: Variant = label_of(repo, state, g)
-	var kingdom_label := String((repo.kingdoms.get(kingdom, {}) as Dictionary).get("label", kingdom))
+	var kingdom_label := repo.realm_label(kingdom)
 	var men_text: Variant = Msg.make("sighting.card.about", {"men": Intel.num(g.men)}) if g.men > 0 else Intel.unclear()
 	# a host's name opens with its kingdom's: the initial is the kingdom's then
 	var card := FactCard.Army.new("army", GHOST_CODE + key, label, kingdom, kingdom_label if label is Dictionary else String(label))

@@ -175,9 +175,8 @@ func test_population_conflict_keeps_soldiers_and_uses_documented_pack_weights() 
 	state.army_roster["old_unit"] = Unit.from_row(_unit("old_unit", "cavalry", 90))
 	state.world[_path(province, "rural_population")] = 0
 	state.world[_path(province, "urban_population")] = 0
-	var opening := repo.world_row("economy", "provinces", province)
-	opening["rural_population"] = "1000"
-	opening["urban_population"] = "500"
+	repo.provinces[province].rural_population = 1000
+	repo.provinces[province].urban_population = 500
 	assert_true(_migrate().is_ok())
 	assert_eq(_count("initial"), 180)
 	assert_eq(_count("initial", "source_population_field", "rural_population"), 160)
@@ -292,7 +291,7 @@ func _compat_fixture(elements: int = 200, crew: int = 2) -> Dictionary:
 	var state := GameState.new()
 	state.rng = Rng.new(7)
 	state.metrics = GameState.from_dict(state.to_dict()).metrics
-	var provinces := repo.world_table("economy", "provinces").keys()
+	var provinces := repo.provinces.keys()
 	provinces.sort()
 	var province: String = provinces[0]
 	state.world["economy.provinces.%s.rural_population" % province] = 1000
@@ -515,7 +514,7 @@ func test_main_legacy_train_without_valid_saved_garrison_remains_a_conflict() ->
 func test_main_authored_multi_source_train_never_moves_all_crew_to_capital() -> void:
 	var f := _compat_fixture(0, 2)
 	var s: GameState = f.state
-	var provinces: Array = f.repo.world_table("economy", "provinces").keys()
+	var provinces: Array = f.repo.provinces.keys()
 	provinces.sort()
 	var other: String = provinces[1]
 	s.world["economy.provinces.%s.rural_population" % other] = 1000

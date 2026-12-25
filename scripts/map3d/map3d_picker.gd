@@ -298,7 +298,8 @@ func province_at(pack_px: Vector2) -> String:
 	var p := Vector2i(pack_px.floor())
 	if p.x < 0 or p.y < 0 or p.x >= _province_image.get_width() or p.y >= _province_image.get_height():
 		return ""
-	return String(ctx.repo.province_by_id(MapIndex.id_at(_province_image, p)).get("province_code", ""))
+	var province := ctx.repo.province_by_id(MapIndex.id_at(_province_image, p))
+	return province.code if province != null else ""
 
 
 ## The manor at a pack pixel (world_cell_index.png), or -1 for water, the

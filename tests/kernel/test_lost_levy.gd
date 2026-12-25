@@ -26,7 +26,7 @@ func before_each() -> void:
 	realm = repo.resolve_realm("player_realm")
 	raider = repo.resolve_realm("raider_realm")
 	town = TownStores.realm_towns(repo, state)[0]
-	province = String(repo.burgs[town]["province_code"])
+	province = repo.burgs[town].province_code
 	state.army_roster.clear()
 	state.regiments.clear()
 	state.foes.clear()
@@ -336,7 +336,7 @@ func test_the_marshals_letter_says_all_of_it_in_both_languages() -> void:
 			lines.append(Words.text(repo, state, f.label) + Words.text(repo, state, f.told()))
 		var said := "\n".join(lines)
 		assert_false("letter." in said or "{" in said or "army.assembly" in said, said)
-		assert_string_contains(said, String(repo.burgs[town]["label"]))
+		assert_string_contains(said, repo.burgs[town].label)
 		seen.append(said)
 	TranslationServer.set_locale(was)
 	assert_ne(seen[0], seen[1])

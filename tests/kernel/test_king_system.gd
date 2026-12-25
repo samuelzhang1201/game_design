@@ -238,9 +238,9 @@ func test_safe_departure_keeps_existing_route_when_no_reachable_refuge_exists() 
 func test_successful_safe_departure_changes_only_the_king_route() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 42)
-	var capital := String(repo.kingdoms[repo.resolve_realm("player_realm")]["capital_burg"])
-	var burg: Dictionary = repo.burgs[capital]
-	var refuge := ArmyRoute.pack_to_metres(repo, Vector2(float(burg["x"]), float(burg["y"])))
+	var capital := repo.kingdoms[repo.resolve_realm("player_realm")].capital_burg
+	var burg := repo.burgs[capital]
+	var refuge := ArmyRoute.pack_to_metres(repo, burg.at)
 	var at := refuge + Vector2i(1, 0)
 	state.king_state = King.from_dict({"x_m": at.x, "y_m": at.y, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0})
@@ -348,9 +348,9 @@ func test_new_campaign_saves_the_kings_capital_position_in_metres() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 42)
 	var realm := repo.resolve_realm("player_realm")
-	var capital := String(repo.kingdoms[realm]["capital_burg"])
-	var burg: Dictionary = repo.burgs[capital]
-	var expected := ArmyRoute.pack_to_metres(repo, Vector2(float(burg["x"]), float(burg["y"])))
+	var capital := repo.kingdoms[realm].capital_burg
+	var burg := repo.burgs[capital]
+	var expected := ArmyRoute.pack_to_metres(repo, burg.at)
 	var saved: Dictionary = state.to_dict()
 	assert_true(saved.has("king_state"), "king location is part of the single save")
 	var loaded := GameState.from_dict(JSON.parse_string(JSON.stringify(saved)))

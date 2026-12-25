@@ -149,7 +149,7 @@ func __stand_marks() -> void:
 	__kinds = []
 	var kinds := {}  # group -> its SettlementKind
 	for code: String in ground.marked_burgs():
-		var group := String(repo.burgs[code].get("group", ""))
+		var group := repo.burgs[code].group
 		if not kinds.has(group):
 			var kind := SettlementKind.new()
 			kind.spec = repo.map3d_settlements[group]

@@ -62,6 +62,6 @@ func test_a_garrisons_slip_lists_each_regiment_briefly() -> void:
 			codes.append(r.regiment_code)
 	var town := String(repo.burgs.keys()[0])
 	var lines: Array = Words.worded(repo, state, WarPieceSlip.lines(repo, WarPieceSlip.reading(repo, state, codes), town))
-	assert_eq(String(lines[0]["text"]), "Garrison of %s" % String(repo.burgs[town]["label"]))
+	assert_eq(String(lines[0]["text"]), "Garrison of %s" % repo.burgs[town].label)
 	assert_eq(lines.filter(func(l: Dictionary) -> bool: return String(l["kind"]) == "rubric").size(), 2, "a heading per regiment")
 	assert_eq(lines.filter(func(l: Dictionary) -> bool: return String(l["text"]).contains("Supplies ")).size(), 2)

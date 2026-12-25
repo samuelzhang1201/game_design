@@ -41,7 +41,7 @@ func test_a_card_nobody_sees_is_written_when_it_is_seen() -> void:
 	assert_eq(panel.rows().get_child_count(), 0, "nothing is written for nobody")
 	assert_eq(panel.shown_country(), codes[1])
 	column.show()
-	assert_eq(panel.title_label().text, String(session.kernel.data.kingdoms[codes[1]]["label"]))
+	assert_eq(panel.title_label().text, session.kernel.data.kingdoms[codes[1]].label)
 	assert_gt(panel.rows().get_child_count(), 0)
 
 

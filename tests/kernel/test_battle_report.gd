@@ -428,7 +428,7 @@ func test_report_text_uses_templates_and_no_realm_names() -> void:
 	# the authored cells never spell a kingdom: they say {player_realm} etc.
 	var names: Array = []
 	for k: String in repo.kingdoms:
-		names.append(String(repo.kingdoms[k].get("label", k)))
+		names.append(repo.kingdoms[k].label)
 	var lines := _battle_lines()
 	for key: String in lines:
 		if not key.begins_with("battle_"):

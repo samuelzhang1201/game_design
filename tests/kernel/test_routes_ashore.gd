@@ -68,8 +68,8 @@ func test_no_road_or_trail_of_the_map_runs_over_the_sea() -> void:
 	var repo := DataRepository.load_all("res://data")
 	var sea: Image = (load("res://assets/maps/%s/world_sea_distance.png" % repo.map_id) as Texture2D).get_image()
 	var towns: Dictionary = {}
-	for burg: Dictionary in repo.burgs.values():
-		towns[Vector2(float(burg["x"]), float(burg["y"]))] = true
+	for burg: Burg in repo.burgs.values():
+		towns[burg.at] = true
 	var wet := PackedStringArray()
 	for code: String in repo.routes:
 		if String(repo.routes[code]["group"]) in RoutesAshore.GROUPS and RoutesAshore.over_sea(repo.routes[code]["polyline"], sea,

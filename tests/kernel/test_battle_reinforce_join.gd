@@ -333,8 +333,8 @@ func _town_at(f: Dictionary, ours: bool, at: Vector2i) -> String:
 	for town: String in towns:
 		if SiegeSystem.holder_of(f.repo, f.state, town) != (crown if ours else raiders): continue
 		var px := ArmyRoute.metres_to_pack(f.repo, at)
-		f.repo.burgs[town]["x"] = px.x
-		f.repo.burgs[town]["y"] = px.y
+		f.repo.burgs[town].at.x = px.x
+		f.repo.burgs[town].at.y = px.y
 		ArmyTerrain.forget_grids()
 		return town
 	fail_test("the pack has such a town")

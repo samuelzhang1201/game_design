@@ -12,7 +12,7 @@ func test_shows_the_realm_and_its_resources() -> void:
 	var d := _dashboard()
 	await wait_process_frames(1)
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	assert_eq(d.title_label().text, String(session.kernel.data.kingdoms[mine]["label"]))
+	assert_eq(d.title_label().text, session.kernel.data.kingdoms[mine].label)
 	assert_eq(d.resource_text("treasury"), UiPalette.format_int(int(session.kernel.state.metrics["treasury"])))
 	assert_eq(d.resource_text("grain"), UiPalette.format_int(int(session.kernel.state.metrics["grain"])))
 	assert_ne(d.resource_text("population"), "", "the people are counted")

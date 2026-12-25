@@ -33,9 +33,9 @@ func test_every_realm_manor_feeds_the_nearest_town_of_its_province() -> void:
 		var best := ""
 		var best_d := INF
 		for b: String in TownStores.realm_towns(repo, s):
-			if String(repo.burgs[b]["province_code"]) != prov:
+			if repo.burgs[b].province_code != prov:
 				continue
-			var d := here.distance_squared_to(Vector2(float(repo.burgs[b]["x"]), float(repo.burgs[b]["y"])))
+			var d := here.distance_squared_to(repo.burgs[b].at)
 			if d < best_d or (d == best_d and b < best):
 				best_d = d
 				best = b
@@ -65,9 +65,9 @@ func _other_kingdom() -> String:
 	return ""
 
 func _town_in_other_province(towns: Array) -> String:
-	var first := String(repo.burgs[towns[0]]["province_code"])
+	var first := repo.burgs[towns[0]].province_code
 	for t: String in towns:
-		if String(repo.burgs[t]["province_code"]) != first:
+		if repo.burgs[t].province_code != first:
 			return t
 	return ""
 
@@ -81,7 +81,7 @@ func test_a_lost_town_takes_its_stores_with_it() -> void:
 	TownStores.sync_metrics(repo, s)
 	var was := int(s.metrics["strategic"])
 	assert_eq(was, TownStores.gold_of_units(repo, 4000))
-	var prov := String(repo.burgs[lose]["province_code"])
+	var prov := repo.burgs[lose].province_code
 	assert_true(MapOwnership.set_owner(repo, s, prov, _other_kingdom(), "test"))
 	s.metrics["strategic"] = float(was)
 	TownStores.reconcile(repo, s)
@@ -92,7 +92,7 @@ func test_a_lost_town_takes_its_stores_with_it() -> void:
 func test_the_catchment_follows_a_province_lost() -> void:
 	var towns: Array = TownStores.realm_towns(repo, s)
 	var lose := _town_in_other_province(towns)
-	var prov := String(repo.burgs[lose]["province_code"])
+	var prov := repo.burgs[lose].province_code
 	var lost_manors: Array = MapManors.manors_of_province(repo, prov, s)
 	assert_false(lost_manors.is_empty())
 	var c := TownStores.catchment(repo, s)

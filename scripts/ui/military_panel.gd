@@ -139,17 +139,17 @@ func refresh() -> void:
 	# Own remote losses require a received reading too.
 	for c in _neighbours.get_children():
 		c.free()
-	for code: String in String(data.kingdoms[mine].get("neighbor_codes", "")).split("|", false):
+	for code: String in data.kingdoms[mine].neighbor_codes:
 		var theirs := 0.0
 		for u: String in units:
 			var v: Variant = WorldLedger.value_of(data, state, "military.kingdoms.%s.%s" % [code, u])
 			theirs += float(v) if v != null else 0.0
-		_neighbours.add_child(_row(Words.say(data, state, "ui.military.neighbour", {"realm": String(data.kingdoms[code]["label"]),
+		_neighbours.add_child(_row(Words.say(data, state, "ui.military.neighbour", {"realm": data.kingdoms[code].label,
 			"strength": Intel.magnitude(data, int(theirs))})))
 		var seen := sighting(data, state, code)
 		if seen != "":
 			_neighbours.add_child(_row(seen))
-	_neighbours.add_child(_row(Words.say(data, state, "ui.military.yours", {"realm": String(data.kingdoms[mine]["label"]),
+	_neighbours.add_child(_row(Words.say(data, state, "ui.military.yours", {"realm": data.kingdoms[mine].label,
 		"strength": total_text})))
 	# Officers: the marshal and the captain of the guard.
 	var lines: Array[String] = []

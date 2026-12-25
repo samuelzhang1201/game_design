@@ -14,8 +14,8 @@ func before_each() -> void:
 func test_new_campaign_seeds_from_the_pack_and_balance() -> void:
 	var s := CampaignFactory.new_campaign(data, 42)
 	assert_eq(s.tick, 0)
-	var row: Dictionary = data.world_row("economy", "kingdoms", data.resolve_realm("player_realm"))
-	assert_false(row.is_empty(), "the pack has the player's economy row")
+	var purse := data.kingdoms[data.resolve_realm("player_realm")].purse
+	assert_not_null(purse, "the pack has the player's economy row")
 	assert_gt(WorldLedger.crown_town_treasury(data, s), 0.0, "the crown's towns hold something")
 	# Two purses: the lord's gold is what the towns of the
 	# crown's own provinces hold; the crown's treasury its share of the rest.
@@ -25,9 +25,9 @@ func test_new_campaign_seeds_from_the_pack_and_balance() -> void:
 	assert_eq(s.metrics["treasury"],
 		roundf(WorldLedger.realm_share_town_treasury(data, s) * data.bal("pack_treasury_scale")))
 	assert_eq(s.metrics["tax_rate"],
-		clampf(roundf(float(row["poll_tax"]) * data.bal("tax_rate_per_poll_tax")), 1.0, 10.0))
+		clampf(roundf(purse.poll_tax * data.bal("tax_rate_per_poll_tax")), 1.0, 10.0))
 	assert_eq(s.metrics["tariff_rate"],
-		clampf(roundf(float(row["sales_tax"]) * data.bal("tariff_rate_per_sales_tax")), 0.0, 10.0))
+		clampf(roundf(purse.sales_tax * data.bal("tariff_rate_per_sales_tax")), 0.0, 10.0))
 	# the stores are months of a full year's yield; the lean year comes after (Hazards.open_reign)
 	s.hazards.erase("dearth")
 	s.hazards_rev += 1

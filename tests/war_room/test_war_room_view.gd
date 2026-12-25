@@ -134,8 +134,8 @@ func test_pack_at_inverts_screen_pos_of_px_on_land() -> void:
 	codes.sort()
 	var checked := 0
 	for code: String in codes:
-		var b: Dictionary = repo.burgs[code]
-		var p := Vector2(float(b["x"]), float(b["y"]))
+		var b := repo.burgs[code]
+		var p := b.at
 		if not r.grow(-r.size.x * 0.15).has_point(p):
 			continue
 		var at: Variant = view.screen_pos_of_px(p)

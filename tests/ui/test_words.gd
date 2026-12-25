@@ -452,14 +452,14 @@ func test_every_code_word_is_in_the_table() -> void:
 		want.append("law.page_" + tab)
 	for key: String in ["unchanged", "cooldown", "gold", "no_recipient", "honour_bound"]:
 		want.append("law.refusal_" + key)
-	for burg: Dictionary in repo.burgs.values():
-		for word: Array in [["map.town_group.", burg.get("group", "")], ["map.town_type.", burg.get("type", "")]]:
+	for burg: Burg in repo.burgs.values():
+		for word: Array in [["map.town_group.", burg.group], ["map.town_type.", burg.type]]:
 			if String(word[1]) != "" and not want.has(String(word[0]) + String(word[1]).to_lower()):
 				want.append(String(word[0]) + String(word[1]).to_lower())
-	for prov: Dictionary in repo.provinces.values():
-		want.append(Msg.key_of(MapObjects.province_title(prov)))
-	for realm: Dictionary in repo.kingdoms.values():
-		want.append(Msg.key_of(MapObjects.realm_title(realm)))
+	for prov: Province in repo.provinces.values():
+		want.append(Msg.key_of(MapObjects.province_title(repo, prov.code)))
+	for realm: Kingdom in repo.kingdoms.values():
+		want.append(Msg.key_of(MapObjects.realm_title(repo, realm.code)))
 	for sk: String in CharacterFactory.SKILLS:
 		want.append_array(["ui.skill." + sk, "ui.skill_short." + sk])
 	for tab: String in SpeakerDossier.TAB_NAMES:
@@ -484,18 +484,18 @@ func test_every_code_word_is_in_the_table() -> void:
 ## A province's and a realm's title reads in English as the map pack writes it, and in
 ## Chinese keeps the name and nothing else in Latin letters.
 func test_a_province_and_a_realm_are_titled_in_the_players_language() -> void:
-	for prov: Dictionary in repo.provinces.values():
-		assert_eq(Words.text(repo, null, MapObjects.province_title(prov)), String(prov["full_name"]))
-	for realm: Dictionary in repo.kingdoms.values():
-		assert_eq(Words.text(repo, null, MapObjects.realm_title(realm)), String(realm["full_name"]))
+	for prov: Province in repo.provinces.values():
+		assert_eq(Words.text(repo, null, MapObjects.province_title(repo, prov.code)), prov.full_name)
+	for realm: Kingdom in repo.kingdoms.values():
+		assert_eq(Words.text(repo, null, MapObjects.realm_title(repo, realm.code)), realm.full_name)
 	TranslationServer.set_locale("zh")
 	var latin := RegEx.create_from_string("[A-Za-z]")
-	for prov: Dictionary in repo.provinces.values():
-		var said := Words.text(repo, null, MapObjects.province_title(prov))
-		assert_string_starts_with(said, String(prov["label"]))
-		assert_null(latin.search(said.trim_prefix(String(prov["label"]))), said)
-	for realm: Dictionary in repo.kingdoms.values():
-		assert_null(latin.search(Words.text(repo, null, MapObjects.realm_title(realm)).trim_prefix(String(realm["label"]))))
+	for prov: Province in repo.provinces.values():
+		var said := Words.text(repo, null, MapObjects.province_title(repo, prov.code))
+		assert_string_starts_with(said, prov.label)
+		assert_null(latin.search(said.trim_prefix(prov.label)), said)
+	for realm: Kingdom in repo.kingdoms.values():
+		assert_null(latin.search(Words.text(repo, null, MapObjects.realm_title(repo, realm.code)).trim_prefix(realm.label)))
 
 
 ## Every diplomatic stance the data uses has its words (Intel.STANCE_WORDS):
@@ -514,9 +514,9 @@ func test_every_stance_code_has_its_word() -> void:
 func test_no_line_names_a_kingdom() -> void:
 	var table := _table()
 	for k: String in table:
-		for kingdom: Dictionary in repo.kingdoms.values():
-			var name := String(kingdom["label"]).to_lower()
-			assert_false(name != "" and String(table[k]).to_lower().contains(name), "%s names %s" % [k, kingdom["label"]])
+		for kingdom: Kingdom in repo.kingdoms.values():
+			var name := kingdom.label.to_lower()
+			assert_false(name != "" and String(table[k]).to_lower().contains(name), "%s names %s" % [k, kingdom.label])
 
 
 ## The laws screen's summaries, word for word.

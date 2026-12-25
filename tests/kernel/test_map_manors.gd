@@ -1,4 +1,5 @@
 extends GutTest
+const SuiteData := preload("res://tests/suite_data.gd")
 ## MapManors (MANOR_SYSTEM.md): manors as units — held by a house, their
 ## people a share of their province's, buildings, rent and a price — with
 ## hand-computed values over a tiny fixture pack.
@@ -48,12 +49,14 @@ func _repo() -> DataRepository:
 		r.manor_by_code[String(r.manors[id]["manor_code"])] = id
 		r.manor_by_label[String(r.manors[id]["label"]).to_lower()] = id
 	r.provinces = {
-		"p": {"province_code": "p", "label": "Prov", "kingdom_code": "k", "capital_burg": "shole"},
-		"q": {"province_code": "q", "label": "Quay", "kingdom_code": "k2", "capital_burg": "wick"},
+		"p": SuiteData.filled(Province.new(), {"code": "p", "label": "Prov", "kingdom_code": "k", "capital_burg": "shole",
+			"rural_population": 3000, "urban_population": 1000}),
+		"q": SuiteData.filled(Province.new(), {"code": "q", "label": "Quay", "kingdom_code": "k2", "capital_burg": "wick",
+			"rural_population": 800, "urban_population": 0}),
 	}
 	r.burgs = {
-		"shole": {"burg_code": "shole", "label": "Shole", "province_code": "p", "population": "1000"},
-		"wick": {"burg_code": "wick", "label": "Wick", "province_code": "q", "population": "500"},
+		"shole": SuiteData.filled(Burg.new(), {"code": "shole", "label": "Shole", "province_code": "p", "population": 1000}),
+		"wick": SuiteData.filled(Burg.new(), {"code": "wick", "label": "Wick", "province_code": "q", "population": 500}),
 	}
 	r.house_bindings = {"p": "Valorin"}
 	r.realm_bindings = {"player_realm": "k"}  # p is the realm's: the crown controls only its own
@@ -72,10 +75,6 @@ func _repo() -> DataRepository:
 			"max": "100000000", "enum_values": "", "good_direction": "1", "llm_cap": "1000",
 			"alias_to": "", "alias_scale_key": ""},
 	]
-	r.register_table("economy", "provinces", {
-		"p": {"province_code": "p", "rural_population": "3000", "urban_population": "1000"},
-		"q": {"province_code": "q", "rural_population": "800", "urban_population": "0"},
-	})
 	r.register_table("economy", "production", {})
 	MapManors.invalidate()
 	MapEconomy.forget()
@@ -515,7 +514,7 @@ func test_finished_buildings_add_to_the_crowns_metrics_each_tick() -> void:
 	# Only the crown's: cell 2 is Valorin's, so its palisade counts for nothing.
 	assert_true(ManorBuildings.build(r, s, 2, "palisade", "dug"))
 	r.manor_buildings["palisade"]["unrest_per_tick"] = "-0.1"
-	r.provinces["p"]["kingdom_code"] = "k"
+	r.provinces["p"].kingdom_code = "k"
 	r.realm_bindings = {"player_realm": "k"}
 	var crown := ManorBuildings.crown_building_effects(r, s)
 	assert_almost_eq(float(crown["treasury"]), 3.0, 0.001)
@@ -603,10 +602,7 @@ func test_work_days_left_follows_the_artisans_pace() -> void:
 	# bind it to the crown's own family, so every manor there defaults to
 	# the crown's house, exactly as house_bindings.csv would.
 	r.house_bindings["p"] = "Rex"
-	r.register_table("economy", "provinces", {
-		"p": {"province_code": "p", "rural_population": "3000", "urban_population": "30"},
-		"q": {"province_code": "q", "rural_population": "800", "urban_population": "0"},
-	})
+	r.provinces["p"].urban_population = 30
 	var s := _state()
 	s.tick = 1
 	s.day = 1

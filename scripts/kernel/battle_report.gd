@@ -280,7 +280,7 @@ static func for_realm(repo: DataRepository, record: BattleRecord, realm: String,
 	var other := "def" if side == "att" else "att"
 	out.outcome.merge(end_words(out.outcome))
 	out.outcome["winner_label"] = Msg.make("battle.report.our_side") if String(out.outcome.get("winner", "")) == side else Msg.make("battle.report.their_side") if String(out.outcome.get("winner", "")) == other else Msg.make("battle.report.neither_side")
-	out.outcome["town_label"] = String(repo.burgs.get(String(out.outcome.get("town", "")), {}).get("label", ""))
+	out.outcome["town_label"] = repo.burg_label(String(out.outcome.get("town", "")))
 	out["personnel"] = {"own": record.personnel.side(side).to_dict(), "enemy": KnownStrength.of_record(repo, record, other)}
 	if out.participants[0].has("fled"):
 		out.personnel.own["fled"] = out.participants.reduce(func(men: int, unit: Dictionary) -> int: return men + int(unit.fled), 0)

@@ -56,8 +56,8 @@ func test_clicking_a_lit_town_then_a_rate_sends_the_order() -> void:
 		if Msg.is_ok(_map.aim.supply_towns[t]):
 			town = t
 			break
-	var b: Dictionary = session.kernel.data.burgs[town]
-	_map.ground_clicked.emit(Vector2(float(b["x"]), float(b["y"])), Vector2(20, 20))
+	var b := session.kernel.data.burgs[town]
+	_map.ground_clicked.emit(b.at, Vector2(20, 20))
 	assert_eq(_menu.supply_town(), town)
 	assert_true(_map.aim.supply_road.size() >= 2, "the road is drawn while the rate is asked")
 	_menu.hide()
@@ -77,16 +77,16 @@ func test_the_rate_rows_carry_the_fee_and_the_road() -> void:
 		if Msg.is_ok(_map.aim.supply_towns[t]):
 			town = t
 			break
-	var b: Dictionary = session.kernel.data.burgs[town]
-	_map.ground_clicked.emit(Vector2(float(b["x"]), float(b["y"])), Vector2(20, 20))
+	var b := session.kernel.data.burgs[town]
+	_map.ground_clicked.emit(b.at, Vector2(20, 20))
 	var first := _menu.get_item_index(ArmyOrderMenu.RATE_BASE)
 	assert_string_contains(_menu.get_item_text(first), "0.8")
-	assert_string_contains(_menu.get_item_tooltip(first), String(b["label"]))
+	assert_string_contains(_menu.get_item_tooltip(first), b.label)
 	# tenths of a gold a day; the courier's ride to the TOWN
 	var re := RegEx.create_from_string("— \\d+\\.\\d gold a day$")
 	assert_not_null(re.search(_menu.get_item_text(first)), _menu.get_item_text(first))
 	var ride := CourierSystem.eta_days_to(session.kernel.data, session.kernel.state, CourierSystem.ORDINARY,
-		Vector2(float(b["x"]), float(b["y"])))
+		b.at)
 	assert_string_contains(_menu.get_item_tooltip(first), "the courier rides %d days" % ride)
 	assert_ne(_menu.get_item_index(ArmyOrderMenu.CANCEL), -1, "and a Cancel row")
 
@@ -96,9 +96,9 @@ func test_a_greyed_town_says_why_and_keeps_picking() -> void:
 	_menu.id_pressed.emit(_row("add"))
 	for t: String in _map.aim.supply_towns:
 		if not Msg.is_ok(_map.aim.supply_towns[t]):
-			var b: Dictionary = session.kernel.data.burgs[t]
+			var b := session.kernel.data.burgs[t]
 			watch_signals(session)
-			_map.ground_clicked.emit(Vector2(float(b["x"]), float(b["y"])), Vector2(20, 20))
+			_map.ground_clicked.emit(b.at, Vector2(20, 20))
 			assert_eq(_menu.supply_town(), "")
 			assert_eq(_menu.supply_picking(), code)
 			assert_signal_emitted_with_parameters(session, "news_published", [_map.aim.supply_towns[t]])
@@ -125,8 +125,8 @@ func test_cancel_in_the_rate_menu_leaves_pick_mode() -> void:
 		if Msg.is_ok(_map.aim.supply_towns[t]):
 			town = t
 			break
-	var b: Dictionary = session.kernel.data.burgs[town]
-	_map.ground_clicked.emit(Vector2(float(b["x"]), float(b["y"])), Vector2(20, 20))
+	var b := session.kernel.data.burgs[town]
+	_map.ground_clicked.emit(b.at, Vector2(20, 20))
 	_menu.hide()
 	_menu.id_pressed.emit(ArmyOrderMenu.CANCEL)
 	assert_eq(_menu.supply_picking(), "")
@@ -142,8 +142,8 @@ func test_clicking_away_from_the_rates_gives_it_up() -> void:
 		if Msg.is_ok(_map.aim.supply_towns[t]):
 			town = t
 			break
-	var b: Dictionary = session.kernel.data.burgs[town]
-	_map.ground_clicked.emit(Vector2(float(b["x"]), float(b["y"])), Vector2(20, 20))
+	var b := session.kernel.data.burgs[town]
+	_map.ground_clicked.emit(b.at, Vector2(20, 20))
 	_menu.hide()   # closed with no row chosen
 	await wait_process_frames(2)
 	assert_eq(_menu.supply_picking(), "")

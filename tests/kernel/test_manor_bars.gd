@@ -17,7 +17,7 @@ func after_each() -> void:
 ## A manor of a province the crown does not control.
 func _foreign_manor(s: GameState) -> int:
 	var mine: Array = MapManors.controlled_provinces(repo, s)
-	for prov: String in repo.world_table("political", "provinces"):
+	for prov: String in repo.provinces:
 		if prov in mine:
 			continue
 		var cells := MapManors.manors_of_province(repo, prov, s)
