@@ -3,9 +3,9 @@
 > **Status.** Built: the five founding
 > seats, the concern scan, suggestions, opinion drift, tone and promises,
 > the relationship graph's shocks and healing, the rivals and friends that
-> form by themselves, the council debates (the kernel's half and a letter),
+> form by themselves, the council debates,
 > the random events, and Tomas's faction as far as conspiracy.
-> **Not yet built:** scaffolding decay, the debate's scene, recruitment,
+> **Not yet built:** scaffolding decay, recruitment,
 > factions that form by themselves, the revolt and deposition,
 > assassination, aging and succession — those sections below are design
 > intent, marked where they stand; PRD §6 names the issue of each. Time: a tick
@@ -159,7 +159,12 @@ Of several pairs the one farthest apart argues. In the founding council that mak
 
 A debate left alone settles itself as `neither` at the first month's turn that finds it 30 days old or more, with a reason that says the king did not answer. A minister who leaves the council takes the debate with him, at no cost. Every change has its reason in the opinion's log or the tie's, with the name of the decision.
 
-*Not yet built (#1242):* the scene on the talk sheet, where both are heard and a typed answer is read as a ruling.
+**The scene** (`TalkDebate`, on the talk sheet). The one who approves speaks first, after a line that says who has fallen out over what; then the other answers, and under those words stand the three rulings, each with whom it pleases and whom it does not, without figures. After the ruling the one at the sheet shows it in their face (`TalkPose`) and says a line. The king may leave it for now.
+
+- *When.* A quarrel that something said in a talk has set off comes to the sheet at once, before the council's next matter. Any other waits by the council's seal, both ministers marked, until he rules, and a click on either opens the scene, wherever the two stand. The letter may be answered without it. A debate that ends under the open sheet says so and closes its page.
+- *The words without a model* are lines of `templates.csv`, `debate_<axis>_<more|less>_<for|against>`: the axis that divides them, the speaker's own side of it, and what they think of the decision. `debate_upheld`, `debate_overruled` and `debate_unsettled` are the last word. Traits tint them.
+- *The words with a model* are one call for both voices (`Voicer.debate`, the `model_voice` tier). It returns the two speeches and nothing else. A reply that fails, or has not come after `ui_debate_wait_s`, leaves the template lines. One reply serves a debate for as long as the game runs. Both ministers remember what was said.
+- *A typed answer.* While a debate stands the order call is told of it, and may answer with `COUNCIL_DEBATE_RULE` and its `side`; the kernel checks it like any order, and the ledger lines follow the reply. Without a model a typed answer is not read: a name alone does not say whether the king agrees with its bearer.
 
 ## How player prompts change people
 
@@ -278,10 +283,11 @@ The concern scan, suggestion generation, opinion drift, faction power, and escal
 | Call | Frequency | Batching |
 |---|---|---|
 | Typed words — an order or plain conversation | Each utterance, capped at `prompt_calls_per_tick` (6) a month | ONE call returning `{narrative, impacts}` (`Session.submit_free_text` → `Voicer.order`, order tier); the kernel picks the one speaker before the call, everyone in the audience remembers the words |
+| A council debate | One a debate, when its scene is opened | ONE call returning both speeches (`Session.voice_debate` → `Voicer.debate`, voice tier); it does not count against the month's typed words, since the council rests between debates |
 
 **Template-voiced, no API call:** the council briefing — concerns, pitches, promise news, the council summary (`TemplateVoicer`, `data/council/templates.csv`, trait-tinted). **Never model-written:** event stories, which are the authored `**Scene:**` prose of `game_story/RANDOM_EVENTS.md` (`Voicer.voice_event` has no path to the API). Clicked suggestions and event choice buttons cost nothing.
 
-Designed but not built: a debate's scene (one call, both sides, #1242), faction petition text, and confrontation / betrayal scenes on the flagship tier — the `model_flagship` tier is configured but nothing calls it yet.
+Designed but not built: faction petition text, and confrontation / betrayal scenes on the flagship tier — the `model_flagship` tier is configured but nothing calls it yet.
 
 ## Data tables
 
@@ -333,7 +339,7 @@ Don't build all of this at once. Order (the authoritative build order is PRD §6
 
 1. **Five founding seats, fixed starting characters, briefing + clickable suggestions.** This alone validates the guidance concept and is the highest-value piece. — *built*
 2. **Opinion drift from ideology distance.** Ministers start visibly agreeing and disagreeing. — *built*
-3. **Council debates and `COUNCIL_DEBATE_RULE`.** — *built, but for the scene (#1242)*
+3. **Council debates and `COUNCIL_DEBATE_RULE`.** — *built*
 4. **Recruitment pool and `RECRUIT_COURTIER`** at year 1. — *not yet built* (the action row and its cost exist; `ActionSystem` does not execute it)
 5. **Factions through stage 3 (obstruction).** Stop here for the first playable build. — *built, for Tomas's, with the king's two orders against it, and stage 4*
 6. Stages 4–6, conspiracies, assassination, succession. — *not yet built*

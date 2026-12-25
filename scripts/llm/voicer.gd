@@ -1,15 +1,15 @@
 class_name Voicer
 extends Node
 
-# The screens wait for one answer before they send the next line, but this
-# class must not rely on that. Each call to the model (order) attaches a
-# one-shot listener to client.completed; if a second call arrived while a
-# first was still in flight, one completed() emission would resolve the wrong
-# cb, and the other cb would never fire. _busy defends the "cb fires exactly
-# once" contract directly instead of trusting the caller.
+# One call to the model at a time: each attaches a one-shot listener to
+# client.completed, so of two in flight one completed() would answer both, the
+# other's words with it. A call made while another is out waits in __queue, and
+# each cb fires exactly once. A second typed order is refused instead of
+# waiting: the screens wait for one answer before they send the next line.
 var client: Node  # OpenAIClient or a test fake with the same surface
 var _config: Dictionary
-var _busy := false
+var __queue: Array[Callable] = []   ## the calls not yet answered, the first of them sent
+var __ordering := false
 
 func _init(c: Node) -> void:
 	client = c
@@ -48,13 +48,32 @@ static func scene(event: PendingEvent, state: GameState, data: DataRepository) -
 ## moves without a validated reply. `cb` gets a CourtAnswer.
 func order(text: String, speaker_id: String, state: GameState,
 		data: DataRepository, cb: Callable) -> void:
-	if _busy:
+	if __ordering:
 		cb.call(CourtAnswer.refused("voicer busy"))
 		return
-	_busy = true
+	__ordering = true
 	var p := PromptBuilder.order_prompts(text, speaker_id, state, data)
-	client.completed.connect(func(ok: bool, raw: String):
-		_busy = false
-		cb.call(ResponseValidator.parse_order(raw, data, state) if ok else CourtAnswer.refused("couriers unavailable")),
-		CONNECT_ONE_SHOT)
-	client.request_completion(p["system"], p["user"], String(_config["model_order"]), true)
+	__ask(p, "model_order", func(ok: bool, raw: String) -> void:
+		__ordering = false
+		cb.call(ResponseValidator.parse_order(raw, data, state) if ok else CourtAnswer.refused("couriers unavailable")))
+
+
+## Both speeches of a council debate in one call. `cb` gets a DebateLines, or null when no
+## usable reply came: the template lines stand then.
+func debate(quarrel: CouncilDebate, state: GameState, data: DataRepository, cb: Callable) -> void:
+	__ask(PromptBuilder.debate_prompts(quarrel, state, data), "model_voice", func(ok: bool, raw: String) -> void:
+		cb.call(ResponseValidator.parse_debate(raw, data) if ok else null))
+
+
+## One call to the model of `tier` (a key of the config); `on_reply` gets whether it came, and it.
+func __ask(prompts: Dictionary, tier: String, on_reply: Callable) -> void:
+	__queue.append(func() -> void:
+		client.completed.connect(func(ok: bool, raw: String) -> void:
+			__queue.pop_front()
+			if not __queue.is_empty():
+				__queue[0].call()
+			on_reply.call(ok, raw),
+			CONNECT_ONE_SHOT)
+		client.request_completion(prompts["system"], prompts["user"], String(_config[tier]), true))
+	if __queue.size() == 1:
+		__queue[0].call()

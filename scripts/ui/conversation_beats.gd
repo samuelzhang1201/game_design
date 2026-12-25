@@ -9,7 +9,7 @@ extends RefCounted
 	var portrait_id := "round_table"   ## who faces the player: a character's id, or the round table
 	var speaker := "council"           ## who the words are: a person's id, "council" or "herald"; "" is nobody
 
-	## Whether it is one authored scene, which holds the stage until it is answered.
+	## Whether it is one scene, which holds the stage until it is answered.
 	func is_authored() -> bool:
 		return false
 
@@ -39,6 +39,24 @@ class OfMinister extends Beat:
 		beat.text = p_text
 		beat.suggestions = p_suggestions
 		return beat
+
+
+## One of the two ministers of a council debate speaks (TalkDebate plays it): first the one
+## who approves of what the king did, then the other, who answers.
+class OfDebate extends Beat:
+	var debate: CouncilDebate
+	var is_answer := false   ## the second of the two, under whose words the king rules
+
+	static func of(p_debate: CouncilDebate, who: String) -> OfDebate:
+		var beat := OfDebate.new()
+		beat.debate = p_debate
+		beat.portrait_id = who
+		beat.speaker = who
+		beat.is_answer = who == p_debate.opposes
+		return beat
+
+	func is_authored() -> bool:
+		return true
 
 
 ## The council's last word: what came of last month's orders and of this council's. Its lines
@@ -95,6 +113,10 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 			beats.append(per_minister[id])
 	beats.append(OfSummary.new())
 	return beats
+
+## A council debate: the two of it in turn.
+static func of_debate(debate: CouncilDebate) -> Array[Beat]:
+	return [OfDebate.of(debate, debate.favours), OfDebate.of(debate, debate.opposes)]
 
 ## The one beat of minister `id`, begun when their first line comes.
 static func __beat_of(id: String, begun: Dictionary[String, OfMinister]) -> OfMinister:

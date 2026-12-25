@@ -1933,6 +1933,162 @@ msgstr "本次议会决议：{label}。"
 msgid "council.template.council_summary_open.any.0.text"
 msgstr "自上次议会以来："
 
+msgid "council.template.debate_centralism_less_against.any.0.text"
+msgstr "那些权利，我们谁都还没出生就立过誓了。您一项一项地拿走吧，再数数还有几个领主听您召唤。"
+
+msgid "council.template.debate_centralism_less_against.noble_born.0.text"
+msgstr "我就是他们中的一个，陛下，所以这话由我来说。今天轮到的是别人的厅堂，可王国里每个领主都已经在算，离自己的还有多远。"
+
+msgid "council.template.debate_centralism_less_against.wrathful.0.text"
+msgstr "让书吏骑到为王室流过血的人头上，就别叫我去面对他们。我办不到！"
+
+msgid "council.template.debate_centralism_less_for.any.0.text"
+msgstr "领主们替您守着土地。让他们堂堂正正地守，您一声召唤，他们就会来。"
+
+msgid "council.template.debate_centralism_less_for.noble_born.0.text"
+msgstr "我父亲守地，凭的是自己的一句话，不是哪个书吏的准许。受信任的领主，马跑得更快，陛下。"
+
+msgid "council.template.debate_centralism_more_against.any.0.text"
+msgstr "给领主一项权利，他会记成三项。您松开了手，陛下，没有人会把东西还回来。"
+
+msgid "council.template.debate_centralism_more_against.paranoid.0.text"
+msgstr "他们只要一点点，是想看您给不给。现在他们知道了。换了我，夜里会把门锁好。"
+
+msgid "council.template.debate_centralism_more_against.schemer.0.text"
+msgstr "您这是一片好意。如今我得去打听他们打算拿它做什么，那花费可比当初回绝要大。"
+
+msgid "council.template.debate_centralism_more_for.any.0.text"
+msgstr "王室做了王室该做的事。凡事得先来问您的领主，就是离了您办不成事的领主。"
+
+msgid "council.template.debate_centralism_more_for.paranoid.0.text"
+msgstr "趁他们还在彼此打听您敢不敢，现在就拿下。等到开春，他们就商量好怎么回话了。"
+
+msgid "council.template.debate_centralism_more_for.schemer.0.text"
+msgstr "很好。归您管的事，我就看得见底，陛下。其余的，我只能靠猜。"
+
+msgid "council.template.debate_expansionism_less_against.any.0.text"
+msgstr "多一里地，就多一里墙要砌、要守、要供粮。告诉我谁来做，我就不说话了。"
+
+msgid "council.template.debate_expansionism_less_for.any.0.text"
+msgstr "手里已有的都还没修补好。这样一来，我们就有时间去修了。"
+
+msgid "council.template.debate_expansionism_less_for.blunt.0.text"
+msgstr "平淡，稳当，还有赚头。我没什么要补充的。"
+
+msgid "council.template.debate_expansionism_more_against.any.0.text"
+msgstr "本来还能拿到更多。如今人人都知道，我们连手都没伸。"
+
+msgid "council.template.debate_expansionism_more_against.bold.0.text"
+msgstr "我们明明有底气全都要，却为了一点点就道了谢。换了我，我会开口要。"
+
+msgid "council.template.debate_expansionism_more_for.any.0.text"
+msgstr "边境不往前走，就是在往后退。这一点，陛下看明白了。"
+
+msgid "council.template.debate_militarism_less_against.any.0.text"
+msgstr "士兵要吃饭，陛下，用不着他们的时候也照样要吃。我还没听见谁来付这笔钱。"
+
+msgid "council.template.debate_militarism_less_against.blunt.0.text"
+msgstr "这是浪费。元帅会管它叫荣誉。我在账本上写的还是上回那个字：亏。"
+
+msgid "council.template.debate_militarism_less_for.any.0.text"
+msgstr "我付过账的胜仗，没有哪一场比太平便宜。就这样吧。"
+
+msgid "council.template.debate_militarism_less_for.shrewd_trader.0.text"
+msgstr "两头我都称过了，陛下。这一头只花一回钱。另一头月月来账单，直到有人死了为止。"
+
+msgid "council.template.debate_militarism_more_against.any.0.text"
+msgstr "您让每个替您拿长矛的人都知道了自己值多少。这笔账，敌人也会算。"
+
+msgid "council.template.debate_militarism_more_against.wrathful.0.text"
+msgstr "等他们打过来，我拿什么去迎战？拿这个吗？那就交到我手里，看看我能走多远！"
+
+msgid "council.template.debate_militarism_more_for.any.0.text"
+msgstr "叫人畏惧的王国夜里才睡得着，而我们这些年一直没睡好。您做得对。"
+
+msgid "council.template.debate_militarism_more_for.bold.0.text"
+msgstr "话说一遍就够，别再收回去。天黑之前，将士们就会知道他们有一位国王。"
+
+msgid "council.template.debate_militarism_more_for.wrathful.0.text"
+msgstr "总算等到了！我还以为自己要老死在这张桌子旁，听人念燕麦的价钱。"
+
+msgid "council.template.debate_orthodoxy_less_against.any.0.text"
+msgstr "让给讲坛一寸，日后总得有人去拿回来。讲坛自己是不会还的。"
+
+msgid "council.template.debate_orthodoxy_less_against.schemer.0.text"
+msgstr "他们对宫廷神父说真话，对我撒谎。您刚刚告诉了他们，您听谁的。"
+
+msgid "council.template.debate_orthodoxy_less_for.any.0.text"
+msgstr "祭坛由着自己的性子够久了。有人管着，它祷告起来也不会差。"
+
+msgid "council.template.debate_orthodoxy_less_for.paranoid.0.text"
+msgstr "私下说您坏话的，有一半是在教堂的屋顶底下说的。总算有人抬头看了一眼，我很高兴。"
+
+msgid "council.template.debate_orthodoxy_more_against.any.0.text"
+msgstr "还没有王室的时候，是教会守着这片土地。总有一天您还要它替您说话，而它会记得今天。"
+
+msgid "council.template.debate_orthodoxy_more_against.pious.0.text"
+msgstr "我只能说，这是一桩错事。我仍会为您祷告，陛下。我只盼不必是为了这个。"
+
+msgid "council.template.debate_orthodoxy_more_for.any.0.text"
+msgstr "献给上帝的，王室并没有失去。百姓会知道您是谁的国王。"
+
+msgid "council.template.debate_orthodoxy_more_for.pious.0.text"
+msgstr "我为这件事祷告过，没想到这么快就得了回应。愿上帝为此保佑您，陛下。"
+
+msgid "council.template.debate_overruled.any.0.text"
+msgstr "谨遵圣意，陛下。我的意见已经说了。说过这一条，也记下来了。"
+
+msgid "council.template.debate_overruled.blunt.0.text"
+msgstr "您错了，而我照您说的办。这两样，我希望都有人记得。"
+
+msgid "council.template.debate_overruled.pious.0.text"
+msgstr "我接受，陛下。更贤明的国王也驳过我，我照样为他们祷告。"
+
+msgid "council.template.debate_overruled.wrathful.0.text"
+msgstr "那今天这张桌子用不着我了。容我告退。"
+
+msgid "council.template.debate_tax_incidence_less_against.any.0.text"
+msgstr "领主们已经在出儿子、出马匹了。再把账单也送过去，看看下回还有几个人上马。"
+
+msgid "council.template.debate_tax_incidence_less_against.wrathful.0.text"
+msgstr "这么说，守阵线的人还要替躲在后头的人付账。这话您自己去跟他们说，陛下。我替您牵马。"
+
+msgid "council.template.debate_tax_incidence_less_for.any.0.text"
+msgstr "养一个王国总要有人出力，领主们是骑在马上出的。其余的人，能怎么出就怎么出吧。"
+
+msgid "council.template.debate_tax_incidence_less_for.noble_born.0.text"
+msgstr "我的家族献出的是儿子。别的人家献出一点别的，不算过分。"
+
+msgid "council.template.debate_tax_incidence_more_against.any.0.text"
+msgstr "请问一句，陛下，到头来是谁付账。还不是手里最少的人，向来如此。"
+
+msgid "council.template.debate_tax_incidence_more_against.compassionate.0.text"
+msgstr "埋葬他们的是我，陛下。这样的事由哪些人家来付，拿什么来付，我都清楚。"
+
+msgid "council.template.debate_tax_incidence_more_for.any.0.text"
+msgstr "这担子放到了挑得动的人肩上。说到赋税，公道也就是这么回事。"
+
+msgid "council.template.debate_tax_incidence_more_for.compassionate.0.text"
+msgstr "今年冬天，有人本来吃不上饭，现在吃得上了。这桌上的人，怎样都是有饭吃的。"
+
+msgid "council.template.debate_unsettled.any.0.text"
+msgstr "这么说，谁也没得到答复。想来我们俩会各自以为您是赞成自己的。"
+
+msgid "council.template.debate_unsettled.schemer.0.text"
+msgstr "没有答复。这也是一种答复，陛下，我们俩都听见了。"
+
+msgid "council.template.debate_unsettled.wrathful.0.text"
+msgstr "我宁可听您说我错了，也不要什么都不说！"
+
+msgid "council.template.debate_upheld.any.0.text"
+msgstr "谢陛下。我会让您不为此后悔。"
+
+msgid "council.template.debate_upheld.schemer.0.text"
+msgstr "陛下。我尽量装作没有料到。"
+
+msgid "council.template.debate_upheld.wrathful.0.text"
+msgstr "好。话说清楚了，我也不必更大声。"
+
 msgid "council.template.event_c0_01_hear.any.0.text"
 msgstr "各部大臣依次发言，最后一位说得比他原本打算的还要久。Malvern 勋爵没有称赞，但他向后靠在了椅背上。"
 
@@ -3282,6 +3438,9 @@ msgstr "宫廷仔细记下了你的恩宠。"
 
 msgid "council.template.outcome_council_consult.any.0.text"
 msgstr "那位大臣凑近前来，畅所欲言。"
+
+msgid "council.template.outcome_council_debate_rule.any.0.text"
+msgstr "记录上，这场争执到此为止。那两个人会比记录记得更久。"
 
 msgid "council.template.outcome_development.any.0.text"
 msgstr "因法律的影响和疏于照管，王国的技艺与骑士风尚随这个月而变动。"
@@ -20230,6 +20389,24 @@ msgstr "花费你自己的 {amount} 战略物资"
 
 msgid "ui.talk.costs_from.strategic"
 msgstr "花费 {amount} 战略物资"
+
+msgid "ui.talk.debate_costs_neither"
+msgstr "两人都会对你稍有不满，彼此也更疏远。"
+
+msgid "ui.talk.debate_costs_side"
+msgstr "{name}满意。{other}会对你们两人都心怀怨恨。"
+
+msgid "ui.talk.debate_hear"
+msgstr "听{name}怎么说"
+
+msgid "ui.talk.debate_later"
+msgstr "先放一放"
+
+msgid "ui.talk.debate_opens"
+msgstr "{name}与{other}为你的决定争执起来：{label}。"
+
+msgid "ui.talk.debate_over"
+msgstr "（这场争执没有等你开口，已经了结。）"
 
 msgid "ui.talk.elsewhere"
 msgstr "（你身在别处；{name}的建言在议会等你。）"

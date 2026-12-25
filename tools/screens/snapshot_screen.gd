@@ -107,6 +107,9 @@ var _speaker := ""
 ## way to look at a chapter beat — its title, its painting and its choices —
 ## as the game draws it.
 var _event := ""
+## --debate 1|2 lets the Marshal and the Steward fall out over a levy and opens the
+## conversation screen on the first's page or the other's answer.
+var _debate := 0
 ## --narration N opens the conversation screen on page N (1 the first) of the
 ## opening narration, its two busts over the sheet.
 var _narration := 0
@@ -470,6 +473,8 @@ func _ready() -> void:
 			_speaker = args[i + 1]
 		elif args[i] == "--event":
 			_event = args[i + 1]
+		elif args[i] == "--debate":
+			_debate = int(args[i + 1])
 		elif args[i] == "--tab":
 			_tab = int(args[i + 1])
 		elif args[i] == "--narration":
@@ -1057,7 +1062,7 @@ func _real_move(c: Control, local: Vector2) -> void:
 const TALK_FRAME := 20
 
 func _wants_talk() -> bool:
-	return _event != "" or _speaker != "" or _narration > 0
+	return _event != "" or _speaker != "" or _narration > 0 or _debate > 0
 
 func _stage_talk(screen: Node) -> void:
 	if not _wants_talk():
@@ -1076,6 +1081,12 @@ func _stage_talk(screen: Node) -> void:
 			return
 		var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfEvent.of(ev)]
 		screen.call("start", beats, TickReport.new())
+	elif _debate > 0:
+		session.fixture(func(s: GameState) -> void:
+			s.pending_event = null
+			s.metrics["treasury"] = 10000.0)
+		session.run(&"try_execute", [ActionRequest.make("LEVY_RAISE")])
+		screen.call("start", ConversationBeats.of_debate(session.kernel.state.debate).slice(_debate - 1), TickReport.new())
 	elif _speaker != "":
 		# a reign's first day has no month behind it: run one, so the courtier
 		# speaks this month's matters and offers its options

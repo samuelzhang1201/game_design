@@ -495,7 +495,7 @@ func _switch_to(new_state: State) -> void:
 ## else they greet the crown — and the player is taken to where they stand.
 ## From the court the conversation stage opens on them, and waving them on
 ## returns to it. A stage already open takes their matter up next. While an
-## event or the narration holds the stage only the event's presenter is heard,
+## event, a debate or the narration holds the stage only the event's presenter is heard,
 ## on a stage of their own.
 func audience_with(id: String) -> void:
 	if session.kernel.state == null or not session.kernel.state.characters.has(id):
@@ -513,6 +513,10 @@ func audience_with(id: String) -> void:
 	# it stands in the window first, their own matter after.
 	if session.kernel.state.pending_event != null and id == ConversationBeats.event_presenter(session.kernel.state, session.kernel.data):
 		beats.append(ConversationBeats.OfEvent.of(session.kernel.state.pending_event))
+	# Then the quarrel they have a part in: both come to the sheet for it.
+	var debate := CouncilDebates.standing(session.kernel.state)
+	if debate != null and debate.has(id):
+		beats.append_array(ConversationBeats.of_debate(debate))
 	if session.kernel.current_report != null:
 		for b in ConversationBeats.build(session.kernel.current_report, session.kernel.state, session.kernel.data):
 			if b is ConversationBeats.OfMinister and b.portrait_id == id:
@@ -526,7 +530,7 @@ func audience_with(id: String) -> void:
 	_switch_to(State.CONVERSATION)
 	stage = current_screen as ConversationScene
 	# the walk to another room is answered on a later frame: the talk starts there
-	await stage.seek(id, not beats[0] is ConversationBeats.OfEvent)
+	await stage.seek(id, beats[0] is ConversationBeats.OfMinister)
 	if is_instance_valid(stage) and stage == current_screen:
 		stage.start(beats, session.kernel.current_report if session.kernel.current_report != null else TickReport.new())
 
