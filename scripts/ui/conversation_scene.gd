@@ -1051,7 +1051,7 @@ func _open_move_popup() -> void:
 			# change itself, so every route into move_to is covered.
 			session.send(&"move_to", [String(code)])
 			%EventPopup.visible = false
-			_say("", Msg.make("ui.talk.make_your_way", {"name": DataRepository.authored(row, "label")})))
+			_say("", Msg.make("ui.talk.make_your_way", {"name": row.named()})))
 		%PopupChoices.add_child(btn)
 	var cancel := Button.new()
 	cancel.name = "MoveCancel"
@@ -1067,15 +1067,15 @@ func _open_move_popup() -> void:
 func __word_move_list() -> void:
 	var data := session.kernel.data
 	var state := session.kernel.state
-	%PopupTitle.text = Words.say(data, state, "ui.talk.move_title") + Words.data_line(data, data.regions.get(
-		LocationSystem.region_of(data, state.current_location), {}), "label")
+	var region: Region = data.regions.get(LocationSystem.region_of(data, state.current_location))
+	%PopupTitle.text = Words.say(data, state, "ui.talk.move_title") + (Words.text(data, null, region.named()) if region != null else "")
 	%PopupText.text = Words.say(data, state, "ui.talk.move_free")
 	for btn: Button in %PopupChoices.get_children():
 		if not btn.has_meta("place"):
 			btn.text = Words.say(data, state, "ui.talk.stay")
 			continue
 		var code := String(btn.get_meta("place"))
-		btn.text = Words.say(data, state, "ui.talk.place", {"name": Words.data_line(data, LocationSystem.location(data, code), "label"),
+		btn.text = Words.say(data, state, "ui.talk.place", {"name": Words.text(data, null, LocationSystem.location(data, code).named()),
 			"count": LocationSystem.occupants(data, state, code).size()})
 		if code == state.current_location:
 			btn.text += Words.say(data, state, "ui.talk.you_are_here")

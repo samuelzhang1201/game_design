@@ -142,9 +142,9 @@ func test_the_bonds_lines_are_the_reckonings() -> void:
 				if sign in clause and not "=" in clause:
 					asked[clause.get_slice(sign, 0) + ":" + clause.get_slice(sign, 1)] = true
 	var spoken := {}
-	for row: Dictionary in data.concerns:
-		if String(row["told"]).ends_with("_bond"):
-			spoken["%s:%s" % [row["metric"], row["line"]]] = true
+	for row: ConcernRule in data.concerns:
+		if row.told.ends_with("_bond"):
+			spoken["%s:%d" % [row.metric, int(row.line)]] = true
 	assert_eq(spoken, asked)
 
 
@@ -168,10 +168,10 @@ func test_no_advice_stands_two_months_running() -> void:
 ## Every line a concern or an order is spoken with is in the templates, with its reply.
 func test_every_concern_and_order_has_its_words() -> void:
 	var words := {}
-	for row: Dictionary in data.templates:
-		words[row["key"]] = true
-	for row: Dictionary in data.concerns:
-		assert_true(words.has("concern_" + String(row["told"])), String(row["told"]))
+	for row: TemplateLine in data.templates:
+		words[row.key] = true
+	for row: ConcernRule in data.concerns:
+		assert_true(words.has("concern_" + row.told), row.told)
 	var s := __healthy()
 	var pitches: Array = gen._standing_menu(s)
 	for metric: String in ["grain", "treasury", "unrest", "peasant_contentment", "church_opinion", "army_quality", "legitimacy"]:

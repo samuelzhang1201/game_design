@@ -11,14 +11,12 @@ const ALL_KNOWERS := "ALL"
 ## initial_knowers seeds a fact to every character in the roster.
 static func init_from_data(data: DataRepository, state: GameState) -> Dictionary[String, KnownFact]:
 	var out: Dictionary[String, KnownFact] = {}
-	for row in data.facts:
-		var fact := KnownFact.new(String(row["kind"]), Statement.new(String(row["claim_type"]), String(row["subject"]),
-			String(row["text"]), String(row["truth"]).to_lower() == "true"))
-		var raw := String(row.get("initial_knowers", ""))
-		for id: String in state.characters.keys() if raw == ALL_KNOWERS else Array(raw.split("|", false)):
+	for row: AuthoredFact in data.facts:
+		var fact := KnownFact.new(row.kind, Statement.new(row.claim_type, row.subject, row.text, row.truth))
+		for id: String in state.characters.keys() if row.everyone else row.knowers:
 			if state.characters.has(id):
-				fact.learn(id, float(row.get("base_credibility", 50)))
-		out[String(row["fact_code"])] = fact
+				fact.learn(id, float(row.base_credibility))
+		out[row.fact_code] = fact
 	return out
 
 

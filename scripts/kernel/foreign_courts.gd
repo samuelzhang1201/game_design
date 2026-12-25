@@ -14,7 +14,7 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 			continue
 		var stance := Intel.stance_of(repo, null, kingdom)
 		var row := __band_row(repo, stance)
-		state.realms[kingdom] = ForeignRealm.new(int(row.get("seed", 0)), stance)
+		state.realms[kingdom] = ForeignRealm.new(row.opening_standing if row != null else 0, stance)
 
 ## The realm's standing, -100..100; 0 for a kingdom without a record.
 static func standing(state: GameState, kingdom: String) -> int:
@@ -108,9 +108,9 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array[Change
 ## band's toll_permille; a treaty, or a kingdom without a record, reads Neutral.
 static func toll_permille(repo: DataRepository, state: GameState, kingdom: String) -> int:
 	var row := __band_row(repo, band(state, kingdom))
-	if row.is_empty():
+	if row == null:
 		row = __band_row(repo, "Neutral")
-	return int(row["toll_permille"])
+	return row.toll_permille
 
 ## The worth in standing of a gift of gold: gold x gift_points_per_month over
 ## the realm's month_income, at most gift_points_max (a realm with no income
@@ -328,29 +328,29 @@ static func __refill(repo: DataRepository, state: GameState, kingdom: String) ->
 ## plus the margin it reaches. A treaty never moves.
 static func __reband(repo: DataRepository, r: ForeignRealm) -> void:
 	var now := __band_row(repo, r.band)
-	if now.is_empty():
+	if now == null:
 		return
 	var margin := int(repo.bal("standing_band_margin"))
-	if r.standing < int(now["min_standing"]) - margin:
-		for row: Dictionary in repo.standing_bands:
-			if r.standing >= int(row["min_standing"]):
-				r.band = String(row["band"])
+	if r.standing < now.min_standing - margin:
+		for row: StandingBand in repo.standing_bands:
+			if r.standing >= row.min_standing:
+				r.band = row.band
 				return
-		r.band = String(repo.standing_bands.back()["band"])
+		r.band = repo.standing_bands.back().band
 		return
-	for row: Dictionary in repo.standing_bands:
-		if int(row["min_standing"]) <= int(now["min_standing"]):
+	for row: StandingBand in repo.standing_bands:
+		if row.min_standing <= now.min_standing:
 			return
-		if r.standing >= int(row["min_standing"]) + margin:
-			r.band = String(row["band"])
+		if r.standing >= row.min_standing + margin:
+			r.band = row.band
 			return
 
-## The row of repo.standing_bands for a band, {} for a treaty.
-static func __band_row(repo: DataRepository, band_code: String) -> Dictionary:
-	for row: Dictionary in repo.standing_bands:
-		if String(row["band"]) == band_code:
+## The row of repo.standing_bands for a band, null for a treaty.
+static func __band_row(repo: DataRepository, band_code: String) -> StandingBand:
+	for row: StandingBand in repo.standing_bands:
+		if row.band == band_code:
 			return row
-	return {}
+	return null
 
 ## Whether a foe column of the kingdom with men under arms stands in a province
 ## of the player's realm.

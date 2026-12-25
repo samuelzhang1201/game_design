@@ -32,7 +32,7 @@ func test_the_north_is_no_ones_vassal_and_the_raider_opens_in_a_band_it_can_fall
 				"%s>%s is %s" % [row["kingdom_code"], row["other_code"], row["stance"]])
 	var opens := ForeignCourts.band(s, data.resolve_realm("raider_realm"))
 	assert_ne(opens, "Enemy", "the foray is what makes it one")
-	assert_true(data.standing_bands.any(func(b: Dictionary) -> bool: return String(b["band"]) == opens),
+	assert_true(data.standing_bands.any(func(b: StandingBand) -> bool: return b.band == opens),
 		"%s is a band, not a treaty: a treaty never moves" % opens)
 
 func test_the_band_holds_within_the_margin() -> void:

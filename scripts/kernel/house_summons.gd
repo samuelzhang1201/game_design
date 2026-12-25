@@ -67,27 +67,27 @@ static func answer(repo: DataRepository, state: GameState, family: String, wante
 	var rows := repo.summons_answers
 	var at := rows.size() - 1
 	for i: int in rows.size():
-		if total >= int(rows[i]["min_score"]):
+		if total >= rows[i].min_score:
 			at = i
 			break
-	out.next_gap = int(rows[at - 1]["min_score"]) - total if at > 0 else 0
+	out.next_gap = rows[at - 1].min_score - total if at > 0 else 0
 	if HouseContract.provinces_of(repo, state, family).is_empty():
 		at = rows.size() - 1
 		out.next_gap = 0
-	var row: Dictionary = rows[at]
+	var row: SummonsAnswer = rows[at]
 	var asked := __asked(repo, state, family, wanted)
 	var purse := HouseContract.purse_of(state, family) + purse_delta
-	var permille := int(row["men_permille"])
+	var permille := row.men_permille
 	var count := (asked.size() * permille + 999) / 1000
 	while count > 1 and __keep_exact(repo, state, asked.slice(0, count)) / ArmyPay.DIVISOR > purse:
 		count -= 1
 	out.sent = asked.slice(0, count)
-	if permille < 1000 and String(row["answer"]) != "refuse":
+	if permille < 1000 and row.answer != "refuse":
 		var rest := __keep_exact(repo, state, asked.slice(count))
 		var room := maxi(purse - __keep_exact(repo, state, out.sent) / ArmyPay.DIVISOR, 0)
 		out.shield_gold = mini(rest * int(repo.bal("summons_shield_permille")) / (1000 * ArmyPay.DIVISOR), room)
-	out.answer = String(row["answer"])
-	out.delay_days = int(row["delay_days"])
+	out.answer = row.answer
+	out.delay_days = row.delay_days
 	out.asked = asked.size()
 	return out
 

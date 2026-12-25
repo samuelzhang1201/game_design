@@ -31,21 +31,21 @@ func test_every_chain_ends_at_listening() -> void:
 			assert_false(at in seen, "%s's fallback runs in a circle" % pose)
 			assert_true(data.talk_poses.has(at), "%s falls back to an unknown pose %s" % [pose, at])
 			seen.append(at)
-			at = String(data.talk_poses[at]["falls_back_to"])
+			at = data.talk_poses[at].falls_back_to
 		assert_eq(String(seen[-1]), "listening", "%s ends at listening" % pose)
 
 func test_the_bands_and_traits_name_known_poses_and_traits() -> void:
-	for band: Dictionary in data.talk_pose_bands:
-		assert_true(data.talk_poses.has(String(band["pose"])), String(band["pose"]))
-		assert_lte(int(band["min_change"]), int(band["max_change"]))
+	for band: PoseBand in data.talk_pose_bands:
+		assert_true(data.talk_poses.has(band.pose), band.pose)
+		assert_lte(band.min_change, band.max_change)
 	var traits := {}
 	for line: String in FileAccess.get_file_as_string("res://data/council/character_traits.csv").split("\n").slice(1):
 		if line != "":
 			traits[line.get_slice(",", 0)] = true
-	for row: Dictionary in data.talk_pose_traits:
-		assert_true(traits.has(String(row["trait_code"])), String(row["trait_code"]))
-		assert_true(data.talk_poses.has(String(row["pose"])), String(row["pose"]))
-		assert_true(data.talk_poses.has(String(row["becomes"])), String(row["becomes"]))
+	for row: PoseTrait in data.talk_pose_traits:
+		assert_true(traits.has(row.trait_code), row.trait_code)
+		assert_true(data.talk_poses.has(row.pose), row.pose)
+		assert_true(data.talk_poses.has(row.becomes), row.becomes)
 
 ## A pose authored on an event or chapter choice is one of the seven.
 func test_authored_poses_are_known() -> void:
