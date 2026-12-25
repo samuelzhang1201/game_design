@@ -19,7 +19,7 @@ var orders: BattleOrderPanel
 ## The battles' slips at the map's top edge.
 var strip: BattleStrip
 ## Made on first use, as are the reports' panel and the record.
-var prisoner_panel: Control
+var prisoner_panel: PrisonerPanel
 var report_panel: BattleReportPanel
 var dossier: Control
 ## Counts the kernel's revisions seen, so the map takes a new battle snapshot only on a change.
@@ -149,62 +149,64 @@ func __end_review() -> void:
 	refresh_encounter()
 
 
-func show_decision(decision: Dictionary) -> void:
+func show_decision(pending: Dictionary) -> void:
 	if host.state == GameShell.State.MENU or encounter == null or host.session.kernel.state == null:
 		return
 	# the session hands the raw pending decision; each window words what it shows
-	decision = BattlePresentation.decision(host.session.kernel.data, host.session.kernel.state, decision)
-	var view: Dictionary = host.session.kernel.query(&"battle_view")
+	var decision := BattlePresentation.decision(host.session.kernel.data, host.session.kernel.state, pending)
+	var view := __battle_view()
 	if orders != null:
 		orders.hide()
-	if String(decision.get("kind", "")) != BattleTacticChoice.KIND:
+	if decision.kind != BattleTacticChoice.KIND:
 		tactics.hide()
-	if String(decision.get("kind", "")) == BattleTacticChoice.KIND:
+	if decision is DecisionView.Tactics:
 		encounter.hide()
 		panel.hide()
 		parley.hide()
 		__open_tactics(decision)
-	elif String(decision.get("kind", "")) == BattleParley.KIND:
+	elif decision is DecisionView.Called:
 		encounter.hide()
 		panel.hide()
 		__open_parley(decision)
-	elif String(decision.get("kind", "")) == "battle_event":
+	elif decision is DecisionView.Event:
 		encounter.hide()
 		parley.hide()
 		panel.show_view(view)
-	else:
-		for battle: Dictionary in view["battles"]:
-			if int(battle["id"]) == int(decision["battle_id"]):
-				panel.hide()
-				parley.hide()
-				encounter.open(host.session.kernel.data, host.session.kernel.state, decision)
-				__fit_encounter()
+	elif view.field_of(decision.battle_id) != null:
+		panel.hide()
+		parley.hide()
+		encounter.open(host.session.kernel.data, host.session.kernel.state, decision)
+		__fit_encounter()
 	host.raise_overlays()
+
+
+func __battle_view() -> BattleView:
+	return host.session.kernel.query(&"battle_view")
 
 
 ## A new parley turns the camera to the field between the lines (the player may move it
 ## after: showing the same parley again, or its champions after its envoys, leaves the camera
 ## where he put it).
-func __open_parley(decision: Dictionary) -> void:
-	if parley.token().trim_suffix(":" + BattleEnvoys.STEP) != String(decision["token"]).trim_suffix(":" + BattleEnvoys.STEP):
-		__look_at_field(decision, "map3d_parley_camera_m")
+func __open_parley(decision: DecisionView.Called) -> void:
+	if parley.token().trim_suffix(":" + BattleEnvoys.STEP) != decision.token.trim_suffix(":" + BattleEnvoys.STEP):
+		__look_at_field(decision.place_pack, "map3d_parley_camera_m")
 	parley.show_parley(decision)
 	__fit_encounter()
 
 
 ## A new choice of tactics turns the camera as a new parley does, with the field beside the panel.
-func __open_tactics(decision: Dictionary) -> void:
-	var is_new := tactics.token() != String(decision["token"])
+func __open_tactics(decision: DecisionView.Tactics) -> void:
+	var is_new := tactics.token() != decision.token
 	tactics.show_choice(decision)
 	__fit_encounter()
 	if is_new:
-		__look_at_field(decision, "map3d_tactics_camera_m", Vector2(tactics.aside(), 0))
+		__look_at_field(decision.place_pack, "map3d_tactics_camera_m", Vector2(tactics.aside(), 0))
 
 
-func __look_at_field(decision: Dictionary, distance_key: String, aside := Vector2.ZERO) -> void:
+func __look_at_field(place_pack: Vector2, distance_key: String, aside := Vector2.ZERO) -> void:
 	var view := __map3d()
 	if view != null:
-		view.look_at_pack(decision["place_pack"], host.session.kernel.data.bal(distance_key), aside)
+		view.look_at_pack(place_pack, host.session.kernel.data.bal(distance_key), aside)
 
 
 func __map3d() -> Map3DView:
@@ -249,11 +251,11 @@ func __on_parley_selected(token: String, choice: String) -> void:
 		host.session.clock.hold("parley_result")
 		__fit_encounter()
 		return
-	for battle: Dictionary in host.session.kernel.query(&"battle_view")["battles"]:
-		if int(battle["id"]) == battle_id:
-			parley.show_result(battle["duel"])
-			host.session.clock.hold("parley_result")
-			__fit_encounter()
+	var field := __battle_view().field_of(battle_id)
+	if field != null:
+		parley.show_result(field.duel)
+		host.session.clock.hold("parley_result")
+		__fit_encounter()
 
 
 ## The result is read ("Go on", "To battle"): the window closes (letting the result's hold go)
@@ -265,10 +267,8 @@ func __on_parley_read() -> void:
 
 func __on_decision_selected(token: String, choice: String) -> DecisionReply:
 	var result: DecisionReply = await host.session.ask(&"resolve_battle_decision", [token, choice])
-	var view: Dictionary = host.session.kernel.query(&"battle_view")
-	var pending: Dictionary = view["decision"]
-	if not pending.is_empty():
-		show_decision(pending)
+	if not host.session.kernel.query(&"pending_decision").is_empty():
+		show_decision(host.session.kernel.query(&"pending_decision"))
 		if result.status == DecisionReply.INVALID and panel.visible: panel.show_refusal(result.error)
 	else:
 		encounter.hide()
@@ -278,27 +278,27 @@ func __on_decision_selected(token: String, choice: String) -> DecisionReply:
 
 ## The orders for the side the regiment `code` fights on.
 func open_for(code: String) -> void:
-	for battle: Dictionary in host.session.kernel.query(&"battle_view")["battles"]:
-		for unit: Dictionary in battle["units"]:
-			if unit["code"] == code:
-				__ordering = int(battle["id"])
+	for field in __battle_view().battles:
+		for unit in field.units:
+			if unit.code == code:
+				__ordering = field.id
 				__show_orders()
 				return
 
 
 ## The orders as they stand: away while a decision waits, shut when their battle is over.
 func __show_orders() -> void:
-	var view: Dictionary = host.session.kernel.query(&"battle_view")
-	if not (view["decision"] as Dictionary).is_empty():
+	var view := __battle_view()
+	if view.decision != null:
 		orders.hide()
 		return
-	for battle: Dictionary in view["battles"]:
-		if int(battle["id"]) == __ordering:
-			orders.show_battle(battle)
-			host.raise_overlays()
-			__fit_encounter()
-			return
-	__end_orders()
+	var field := view.field_of(__ordering)
+	if field == null:
+		__end_orders()
+		return
+	orders.show_battle(field)
+	host.raise_overlays()
+	__fit_encounter()
 
 
 func __end_orders() -> void:
@@ -310,7 +310,7 @@ func refresh_panel() -> void:
 	view_revision += 1
 	if host.session.kernel.state != null:
 		if prisoner_panel != null and prisoner_panel.visible:
-			prisoner_panel.show_view(host.session.kernel.query(&"battle_view").get("prisoners", {}))
+			prisoner_panel.show_view(__battle_view().prisoners)
 		if report_panel != null and report_panel.visible:
 			report_panel.show_view(host.session.kernel.query(&"battle_view"), report_panel.battle_id())
 	if panel != null and panel.visible and host.session.kernel.state != null:
@@ -326,7 +326,7 @@ func open_prisoners() -> void:
 		host.set_switch_rule(prisoner_panel, func(_s: GameShell.State) -> void: prisoner_panel.hide())
 		prisoner_panel.action_requested.connect(__on_prisoner_action)
 		prisoner_panel.character_selected.connect(open_character_record)
-	prisoner_panel.show_view(host.session.kernel.query(&"battle_view").get("prisoners", {}))
+	prisoner_panel.show_view(__battle_view().prisoners)
 	host.raise_overlays()
 
 
@@ -385,7 +385,7 @@ func open_character_record(id: String) -> void:
 
 func __on_prisoner_action(code: String, params: Dictionary) -> void:
 	var outcome: OrderOutcome = await host.session.ask(&"try_execute", [ActionRequest.make(code, params)])
-	prisoner_panel.show_view(host.session.kernel.query(&"battle_view").get("prisoners", {}))
+	prisoner_panel.show_view(__battle_view().prisoners)
 	prisoner_panel.show_result(outcome)
 
 
@@ -424,8 +424,7 @@ func refresh_encounter() -> void:
 
 ## A battle's question stays over a switch while a decision is pending.
 func __panel_on_switch(_s: GameShell.State) -> void:
-	var pending: Dictionary = host.session.kernel.query(&"battle_view")["decision"]
-	if pending.is_empty():
+	if __battle_view().decision == null:
 		panel.hide()
 
 

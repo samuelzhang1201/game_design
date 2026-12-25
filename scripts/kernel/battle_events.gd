@@ -115,7 +115,7 @@ static func _offer_record(repo: DataRepository, state: GameState, battle_id: int
 	StateRecord.load_table(StateRecord.save_table(state.sightings), record.known_context.observations)
 	record.authority = "king" if KingSystem.present(repo, state, battle_id) else "commander"
 	record.commander_id = UnitRoster.commander_of(state, record.unit)
-	for option: Dictionary in choices_for(repo, state, record):
+	for option in choices_for(repo, state, record):
 		if option.legal:
 			record.choices.append(option.id)
 	if record.choices.is_empty():
@@ -145,8 +145,8 @@ static func __rounds_since(state: GameState, battle: Battle, event: BattleEvent)
 	return state.absolute_day() - event.day
 
 
-static func choices_for(repo: DataRepository, state: GameState, event: BattleEvent) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+static func choices_for(repo: DataRepository, state: GameState, event: BattleEvent) -> Array[DecisionView.Option]:
+	var out: Array[DecisionView.Option] = []
 	var battle := BattleSystem.battle_by_id(state, event.battle_id)
 	var unit := event.unit
 	var target_present: bool = battle != null and unit in battle.side(event.side).units \
@@ -180,8 +180,14 @@ static func choices_for(repo: DataRepository, state: GameState, event: BattleEve
 			reason = Msg.make("battle.choice.no_reserve")
 		elif row.effect in ["collect", "destroy"] and not _can_take_food(repo, state, battle, event.side, unit, event.food_source):
 			reason = Msg.make("battle.choice.food_gone")
-		out.append({"id": String(row.choice_id), "label": DataRepository.authored(row, "label"), "gold": int(row.gold),
-			"reason": reason, "effects_text": DataRepository.authored(row, "effects_text"), "legal": Msg.is_ok(reason)})
+		var option := DecisionView.Option.new()
+		option.id = String(row.choice_id)
+		option.label = DataRepository.authored(row, "label")
+		option.gold = int(row.gold)
+		option.reason = reason
+		option.effects_text = DataRepository.authored(row, "effects_text")
+		option.legal = Msg.is_ok(reason)
+		out.append(option)
 	return out
 
 
@@ -202,7 +208,7 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 		again.receipt = had.clone() as BattleEvent.Receipt if had != null else null
 		return again
 	var legal := false
-	for option: Dictionary in choices_for(repo, state, state.battle_events[token]):
+	for option in choices_for(repo, state, state.battle_events[token]):
 		if option.id == choice:
 			if not option.legal:
 				return Reply.new(DecisionReply.INVALID, option.reason)
@@ -271,8 +277,8 @@ static func commander_choice(repo: DataRepository, state: GameState, event: Batt
 	var best := ""
 	var best_score := -2147483648
 	var options := choices_for(repo, state, event)
-	options.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a.id) < String(b.id))
-	for option: Dictionary in options:
+	options.sort_custom(func(a: DecisionView.Option, b: DecisionView.Option) -> bool: return a.id < b.id)
+	for option in options:
 		if not option.legal:
 			continue
 		for row: Dictionary in repo.battle_event_choices:

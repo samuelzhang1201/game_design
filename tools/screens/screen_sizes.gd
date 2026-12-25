@@ -369,15 +369,15 @@ func __battle(sizes: PackedStringArray) -> void:
 				__root.battles.strip.notice_requested.emit()
 		__session.run(&"resolve_battle_decision", [String(decision["token"]), String(decision["choices"][0])])
 		__session.run(&"advance_day")
-	var view: Dictionary = __session.kernel.query(&"battle_view")
-	if (view["battles"] as Array).is_empty():
+	var view: BattleView = __session.kernel.query(&"battle_view")
+	if view.battles.is_empty():
 		print("NOTE no battle to show")
 		return
 	for s: String in sizes:
 		await __resize(s)
-		await __open("BATTLE", __root.battles.open_for.bind(String(view["battles"][0]["units"][0]["code"])))
+		await __open("BATTLE", __root.battles.open_for.bind(view.battles[0].units[0].code))
 	__root.battles.orders.hide()
-	var id := int(view["battles"][0]["id"])
+	var id := view.battles[0].id
 	for day in 60:   # fought to its end, every question answered by its first choice
 		if __session.kernel.state.battle_records.has(str(id)):
 			break

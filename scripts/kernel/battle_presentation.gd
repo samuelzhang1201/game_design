@@ -10,65 +10,73 @@ class Result:
 	var received_day := 0
 	var settlements: Array[KingReport.Settlement] = []
 
-static func snapshot(repo: DataRepository, state: GameState, realm: String) -> Dictionary:
-	var out := {"battles": [], "decision": {}, "enemies": [], "reports": [], "detailed_reports": [], "prisoners": {}}
+static func snapshot(repo: DataRepository, state: GameState, realm: String) -> BattleView:
+	var out := BattleView.new()
 	if state == null or realm != repo.resolve_realm("player_realm"):
 		return out
 	for battle: Battle in state.battles:
-		var units: Array = []
-		var side := ""
-		for candidate: String in BattleSystem.SIDES:
-			for code: String in battle.side(candidate).units:
-				if not state.regiments.has(code) or ArmySystem.realm_of(repo, code, state) != realm:
-					continue
-				side = candidate
-				var reading := known_unit(repo, state, code)
-				var commander := UnitRoster.commander_of(state, code)
-				var unit := {"code": code, "label": Units.label_of(repo, code, state, code),
-					"known": reading != null,
-					"commander": Msg.person(commander) if state.characters.has(commander) else Msg.make("battle.field_officers")}
-				if reading != null:
-					unit.merge({"fit": reading.fit, "wounded": reading.wounded, "morale": reading.morale,
-						"supplies": reading.supplies, "observed_day": reading.day})
-				units.append(unit)
-		if units.is_empty():
-			continue
-		var id := battle.id
-		out["battles"].append({"id": id, "place": BattleSystem.place_label(repo, state, battle.town, battle.at()),
-			"units": units, "action": BattleOrders.kind(battle, side),
-			"formation": String(battle.side(side).formation.get("current", "line")),
-			"agreements": BattleRules.summary(repo, battle), "king_present": KingSystem.present(repo, state, id),
-			"orders": order_options(repo, state, battle, side, String(units[0]["code"])),
-			"warrants": warrants(state, id), "formation_view": formation_view(repo, state, battle, side),
-			"duel": duel_view(repo, state, battle)})
+		var field := __field(repo, state, battle, realm)
+		if field != null:
+			out.battles.append(field)
 	var keys := state.sightings.keys()
 	keys.sort()
 	for key: String in keys:
-		var sight: Sighting = state.sightings[key]
-		out["enemies"].append({"code": sight.code, "kind": sight.kind, "x_m": sight.x_m, "y_m": sight.y_m,
-			"estimate": sight.men, "source": sight.source, "observed_day": sight.day})
+		out.enemies.append(state.sightings[key].clone() as Sighting)
 	var pending := state.day_resolution.pending_decision if state.day_resolution != null else {}
 	if not pending.is_empty() and String(pending.get("selected", "")) == "":
-		out["decision"] = decision(repo, state, pending)
+		out.decision = decision(repo, state, pending)
 	for report in state.king_state.battle_reports:
-		# the report's title and its facts' texts, each a message or a sentence: the
-		# battle panel words and joins them
-		var lines: Array = [report.title if report.holds("title") else Msg.make("letter.title.king_report")]
+		# the report's title and its facts' texts, each a message or a sentence
+		var line := BattleView.Line.new()
+		line.battle_id = report.battle_id
+		line.day = report.day
+		line.received_day = report.received_day
+		line.lines.append(report.title if report.holds("title") else Msg.make("letter.title.king_report"))
 		for fact in report.facts:
-			lines.append(fact.told())
-		out["reports"].append({"battle_id": report.battle_id, "day": report.day, "received_day": report.received_day,
-			"lines": lines})
+			line.lines.append(fact.told())
+		out.reports.append(line)
 	out.detailed_reports = detailed_reports(state, realm)
-	out["prisoners"] = prisoner_view(repo, state, realm)
+	out.prisoners = prisoner_view(repo, state, realm)
 	for token: String in state.battle_events:
 		var record := state.battle_events[token]
 		if record.received_day < 0 or record.selected == "": continue
-		out["reports"].append({"token": token, "battle_id": record.battle_id,
-			"day": record.day, "received_day": record.received_day,
-			"lines": [Msg.make("battle.report_line", {"title": StorySource.title_of(repo, record.event_id, Msg.make("battle.title.report")),
-				"choice": BattleEvents.choice_label(repo, record.event_id, record.selected),
-				"reason": record.receipt.reason if record.receipt != null else ""})]})
+		var line := BattleView.Line.new()
+		line.token = token
+		line.battle_id = record.battle_id
+		line.day = record.day
+		line.received_day = record.received_day
+		line.lines.append(Msg.make("battle.report_line", {"title": StorySource.title_of(repo, record.event_id, Msg.make("battle.title.report")),
+			"choice": BattleEvents.choice_label(repo, record.event_id, record.selected),
+			"reason": record.receipt.reason if record.receipt != null else ""}))
+		out.reports.append(line)
 	return out
+
+## `battle` as `realm` is told it: null when it has no unit there.
+static func __field(repo: DataRepository, state: GameState, battle: Battle, realm: String) -> BattleView.Field:
+	var field := BattleView.Field.new()
+	var side := ""
+	for candidate: String in BattleSystem.SIDES:
+		for code: String in battle.side(candidate).units:
+			if not state.regiments.has(code) or ArmySystem.realm_of(repo, code, state) != realm:
+				continue
+			side = candidate
+			var unit := BattleView.Troops.new()
+			var commander := UnitRoster.commander_of(state, code)
+			unit.code = code
+			unit.label = Units.label_of(repo, code, state, code)
+			unit.commander = Msg.person(commander) if state.characters.has(commander) else Msg.make("battle.field_officers")
+			unit.reading = known_unit(repo, state, code)
+			field.units.append(unit)
+	if field.units.is_empty():
+		return null
+	field.id = battle.id
+	field.place = BattleSystem.place_label(repo, state, battle.town, battle.at())
+	field.action = BattleOrders.kind(battle, side)
+	field.agreements = BattleRules.summary(repo, battle)
+	field.orders = order_options(repo, state, battle, side, field.units[0].code)
+	field.warrants = warrants(state, battle.id)
+	field.duel = duel_view(repo, state, battle)
+	return field
 
 ## A unit's place in its battle's sequence, for the view and any text: "forming" (walking to its
 ## line), "standoff" (formed, out of the rounds: its stand-off days, or clear but no round has
@@ -144,102 +152,130 @@ static func __known_settlements(state: GameState, realm: String) -> Array[Prison
 	return out
 
 
-## The battle's duel for the result: who rode, which side won and which is the crown's, the
-## fate and its effects; {} while none stands.
-static func duel_view(repo: DataRepository, state: GameState, battle: Battle) -> Dictionary:
+## The battle's duel for the result; null while none stands.
+static func duel_view(repo: DataRepository, state: GameState, battle: Battle) -> BattleView.Duel:
 	var duel: Dictionary = (battle.talk.rites as Dictionary).get("duel", {})
 	if duel.is_empty():
-		return {}
-	return {"winner": String(duel["winner"]), "crown_side": BattleParley.crown_side(state, battle),
-		"called_by": String(duel["called_by"]), "refused_by": String(duel["refused_by"]),
-		"lapsed": bool(duel["lapsed"]), "crown": man_view(repo, state, String(duel["crown"])),
-		"enemy": man_view(repo, state, String(duel["enemy"])), "fate": String(duel["fate"]),
-		"effects": (duel["effects"] as Array).duplicate(true)}
+		return null
+	var view := BattleView.Duel.new()
+	view.winner = String(duel["winner"])
+	view.crown_side = BattleParley.crown_side(state, battle)
+	view.called_by = String(duel["called_by"])
+	view.refused_by = String(duel["refused_by"])
+	view.lapsed = bool(duel["lapsed"])
+	view.crown = man_view(repo, state, String(duel["crown"]))
+	view.enemy = man_view(repo, state, String(duel["enemy"]))
+	view.fate = String(duel["fate"])
+	for row: Dictionary in duel["effects"]:
+		view.effects.append(BattleView.Moved.of(row))
+	return view
 
-static func formation_view(repo: DataRepository, state: GameState, battle: Battle, side: String) -> Dictionary:
-	# Suitability hints use our terrain and centre; unseen enemy positions cannot colour them.
-	var own := battle.clone() as Battle
-	own.opposite(side).units.clear()
-	return BattleRules.encounter_view(repo, state, own)
+## The question `pending` (the day's waiting decision) as its window is told it.
+static func decision(repo: DataRepository, state: GameState, pending: Dictionary) -> DecisionView:
+	var kind := String(pending.get("kind", ""))
+	var battle_id := int(pending.get("battle_id", -1))
+	var out: DecisionView
+	if kind == "battle_event":
+		out = __event_view(repo, state, String(pending.get("token", "")))
+	elif kind == BattleParley.KIND:
+		out = __parley_view(repo, state, pending)
+	elif kind == BattleTacticChoice.KIND:
+		out = __tactics_view(repo, state, battle_id)
+	else:
+		out = DecisionView.Encounter.new()
+	out.token = String(pending.get("token", ""))
+	out.kind = kind
+	out.battle_id = battle_id
+	out.selected = String(pending.get("selected", ""))
+	return out
 
-static func decision(repo: DataRepository, state: GameState, pending: Dictionary) -> Dictionary:
-	var out := {"token": String(pending.get("token", "")), "kind": String(pending.get("kind", "")),
-		"battle_id": int(pending.get("battle_id", -1)), "selected": String(pending.get("selected", ""))}
-	if out["kind"] == "encounter":
-		out["choices"] = ["continue"]
-	elif out["kind"] == "battle_event":
-		var record: BattleEvent = state.battle_events.get(out["token"])
-		var id := record.event_id if record != null else ""
-		out["event_id"] = id
-		out["title"] = StorySource.title_of(repo, id, Msg.make("battle.title.decision"))   # a data title, or a message
-		out["scene"] = StorySource.scene_of(repo, id)
-		out["art_key"] = String(repo.battle_events.get(id, {}).get("art_key", ""))
-		out["options"] = BattleEvents.choices_for(repo, state, record) if record != null else []
-	elif out["kind"] == BattleParley.KIND:
-		__parley_view(repo, state, pending, out)
-	elif out["kind"] == BattleTacticChoice.KIND:
-		__tactics_view(repo, state, out)
+
+static func __event_view(repo: DataRepository, state: GameState, token: String) -> DecisionView.Event:
+	var out := DecisionView.Event.new()
+	var record: BattleEvent = state.battle_events.get(token)
+	var id := record.event_id if record != null else ""
+	out.event_id = id
+	out.title = StorySource.title_of(repo, id, Msg.make("battle.title.decision"))   # a data title, or a message
+	out.scene = StorySource.scene_of(repo, id)
+	out.art_key = String(repo.battle_events.get(id, {}).get("art_key", ""))
+	if record != null:
+		out.options = BattleEvents.choices_for(repo, state, record)
 	return out
 
 
 ## The choice of tactics for the king: each of his units that has one, with what its commander
-## would do (`pick`) and every tactic of its arm: why it cannot be taken, what it is worth, and
-## which tactics it beats and loses to. `place_pack`: half way from the field to his line, where a
-## camera sees both and his nearer. `hint`: his commander's word on one unit of the foe, {} for
-## none. What the foe has truly chosen is told nowhere here.
-static func __tactics_view(repo: DataRepository, state: GameState, out: Dictionary) -> void:
-	var battle := BattleSystem.battle_by_id(state, int(out["battle_id"]))
+## would do and every tactic of its arm.
+static func __tactics_view(repo: DataRepository, state: GameState, battle_id: int) -> DecisionView.Tactics:
+	var out := DecisionView.Tactics.new()
+	var battle := BattleSystem.battle_by_id(state, battle_id)
 	var mine := BattleTacticChoice.crown_units(repo, state, battle)
 	var line := Vector2.ZERO
 	for code: String in mine:
 		line += Vector2(Units.at_m(repo, state, code)) / mine.size()
-	out["place_pack"] = ArmyRoute.metres_to_pack(repo, Vector2i((line + Vector2(battle.at().x, battle.at().y)) / 2.0))
-	out["units"] = []
+	out.place_pack = ArmyRoute.metres_to_pack(repo, Vector2i((line + Vector2(battle.at().x, battle.at().y)) / 2.0))
 	for code: String in mine:
-		var options := BattleTacticChoice.options(repo, state, battle, code)
-		for option: Dictionary in options:
-			var row: Dictionary = repo.battle_tactics[option["tactic"]]
-			for key: String in ["stance", "attack_permille", "defence_permille", "flanked_permille"]:
-				option[key] = row[key]
-			option.merge(BattleTactics.edges(repo, option["tactic"]))
+		var unit := DecisionView.TacticUnit.new()
+		unit.options = BattleTacticChoice.options(repo, state, battle, code)
+		for option in unit.options:
+			var row: Dictionary = repo.battle_tactics[option.tactic]
+			option.stance = String(row["stance"])
+			option.attack_permille = int(row["attack_permille"])
+			option.defence_permille = int(row["defence_permille"])
+			option.flanked_permille = int(row["flanked_permille"])
+			var edges := BattleTactics.edges(repo, option.tactic)
+			option.strong.assign(edges["strong"])
+			option.weak.assign(edges["weak"])
 		var cell := BattleLines.cell_of(battle, code)
-		out["units"].append({"code": code, "label": Units.label_of(repo, code, state, code),
-			"arm": BattleTacticUse.arm_of(repo, state, code), "line": int(cell.get("line", -1)), "file": int(cell.get("file", 0)),
-			"pick": BattleTacticChoice.pick(repo, state, battle, code), "options": options})
-	out["hint"] = hint_view(repo, state, battle.conduct.hint)
+		unit.code = code
+		unit.label = Units.label_of(repo, code, state, code)
+		unit.arm = BattleTacticUse.arm_of(repo, state, code)
+		unit.line = int(cell.get("line", -1))
+		unit.file = int(cell.get("file", 0))
+		unit.pick = BattleTacticChoice.pick(repo, state, battle, code)
+		out.units.append(unit)
+	out.hint = hint_view(repo, state, battle.conduct.hint)
+	return out
 
 
-## The word of the crown's commander on the foe's tactic, for the panel and the report: the man (Msg.person),
-## the arm he speaks of, the tactic he names and how sure he sounds (0 to 2).
-static func hint_view(repo: DataRepository, state: GameState, hint: Dictionary) -> Dictionary:
+## The word of the crown's commander on the foe's tactic, for the panel and the report; null for none.
+static func hint_view(repo: DataRepository, state: GameState, hint: Dictionary) -> BattleView.Hint:
 	if hint.is_empty():
-		return {}
+		return null
+	var out := BattleView.Hint.new()
 	var man := man_view(repo, state, String(hint["by"]))
-	return {"name": man.get("name", ""), "portrait_id": man.get("portrait_id", ""), "tactic": String(hint["tactic"]),
-		"arm": String(repo.battle_tactics[hint["tactic"]]["arm"]), "sure": int(hint["sure"])}
+	if man != null:
+		out.name = man.name
+		out.portrait_id = man.portrait_id
+	out.tactic = String(hint["tactic"])
+	out.arm = String(repo.battle_tactics[hint["tactic"]]["arm"])
+	out.sure = int(hint["sure"])
+	return out
 
 
 ## The parley's choice for the king: where the lines stand, the enemy's champion when he
 ## called, each of the crown's men with his odds in words, his worst fate and his price, and
 ## what a refusal costs. Every price is the charge's own rule (BattleParley.champion_price,
 ## refusal_price).
-static func __parley_view(repo: DataRepository, state: GameState, pending: Dictionary, out: Dictionary) -> void:
-	var battle := BattleSystem.battle_by_id(state, int(out["battle_id"]))
+static func __parley_view(repo: DataRepository, state: GameState, pending: Dictionary) -> DecisionView.Called:
+	var battle := BattleSystem.battle_by_id(state, int(pending.get("battle_id", -1)))
 	if String(pending.get("step", "")) == BattleEnvoys.STEP:
-		out.merge(BattleEnvoysView.asked(repo, state, battle, pending))
-		return
+		return BattleEnvoysView.asked(repo, state, battle, pending)
+	var out := DecisionView.Parley.new()
 	var crown := BattleParley.crown_side(state, battle)
 	var called := String(pending.get("called", ""))
 	var foe := BattleParley.best_fighter(state, BattleParley.champions(repo, state, battle, "def" if crown == "att" else "att")) if called == "" else called
 	var margin := int(repo.bal("duel_odds_word_margin_permille"))
-	out["step"] = String(pending.get("step", "duel"))
-	out["place"] = BattleSystem.place_label(repo, state, battle.town, battle.at())
-	out["place_pack"] = ArmyRoute.metres_to_pack(repo, battle.at())
-	out["enemy"] = man_view(repo, state, called) if called != "" else {}
-	var options: Array = []
+	out.step = String(pending.get("step", "duel"))
+	out.place = BattleSystem.place_label(repo, state, battle.town, battle.at())
+	out.place_pack = ArmyRoute.metres_to_pack(repo, battle.at())
+	out.enemy = man_view(repo, state, called) if called != "" else null
 	for choice: String in pending.get("choices", []):
+		var option := DecisionView.Champion.new()
+		option.choice = choice
+		out.options.append(option)
 		if not choice.begins_with("champion:"):
-			options.append({"choice": choice, "price": BattleParley.refusal_price(repo, state, battle, called) if choice == "refuse" else []})
+			if choice == "refuse":
+				option.price = BattleParley.refusal_price(repo, state, battle, called)
 			continue
 		var id := choice.trim_prefix("champion:")
 		var word := "even"
@@ -248,32 +284,37 @@ static func __parley_view(repo: DataRepository, state: GameState, pending: Dicti
 			var odds := BattleParley.odds_permille(repo, state.characters[id], state.characters[foe])
 			word = "better" if odds > even + margin else ("worse" if odds < even - margin else "even")
 		var story := BattleParley.is_story_cast(repo, id)
-		options.append({"choice": choice, "man": man_view(repo, state, id), "odds_word": Msg.make("battle.duel.odds." + word),
-			"worst": Msg.make("battle.duel.worst." + ("wounded" if story else "killed")),
-			"price": BattleParley.champion_price(repo, state, battle, called, id)})
-	out["options"] = options
+		option.man = man_view(repo, state, id)
+		option.odds_word = Msg.make("battle.duel.odds." + word)
+		option.worst = Msg.make("battle.duel.worst." + ("wounded" if story else "killed"))
+		option.price = BattleParley.champion_price(repo, state, battle, called, id)
+	return out
 
 
-## A man for the view: name, house, portrait key and the two stats a duel turns on.
-static func man_view(repo: DataRepository, state: GameState, id: String) -> Dictionary:
+## A man for the view: name, house, portrait key and the two stats a duel turns on; null for none.
+static func man_view(repo: DataRepository, state: GameState, id: String) -> BattleView.Man:
 	var c: Character = state.characters.get(id) as Character
 	if c == null:
-		return {}
-	return {"id": id, "name": Msg.person(id), "house": c.family_name,
-		"portrait_id": repo.commissions[id].portrait_key if repo.commissions.has(id) else id,
-		"martial": int(c.skills.get("sk_martial", 50)), "boldness": int(c.attributes.get("boldness", 50))}
+		return null
+	var man := BattleView.Man.new()
+	man.id = id
+	man.name = Msg.person(id)
+	man.house = c.family_name
+	man.portrait_id = repo.commissions[id].portrait_key if repo.commissions.has(id) else id
+	man.martial = int(c.skills.get("sk_martial", 50))
+	man.boldness = int(c.attributes.get("boldness", 50))
+	return man
 
-static func warrants(state: GameState, id: int) -> Array:
-	var out: Array = []
+static func warrants(state: GameState, id: int) -> Array[BattleOrder]:
+	var out: Array[BattleOrder] = []
 	for token: String in state.battle_orders:
 		var order: BattleOrder = state.battle_orders[token]
 		if order.is_of(state, id):
-			out.append({"id": token, "kind": order.request.kind, "status": order.status,
-				"reserved_gold": order.reserved_gold, "reason": order.reason})
+			out.append(order.clone() as BattleOrder)
 	return out
 
-static func order_options(repo: DataRepository, state: GameState, battle: Battle, side: String, code: String) -> Array:
-	var out: Array = []
+static func order_options(repo: DataRepository, state: GameState, battle: Battle, side: String, code: String) -> Array[BattleView.SideOrder]:
+	var out: Array[BattleView.SideOrder] = []
 	var actions := ActionSystem.new(repo)
 	for kind: String in repo.battle_orders:
 		if battle.conduct.tactics != null and kind in ["attack", "hold"] and BattleOrders.kind(battle, side) != "retreat":
@@ -282,36 +323,42 @@ static func order_options(repo: DataRepository, state: GameState, battle: Battle
 		var params := {"regiment": code, "battle_id": battle.id, "kind": kind,
 			"request_id": "preview:%d:%s" % [battle.id, kind]}
 		var req := ActionRequest.make("BATTLE_ORDER", params)
-		var quote := BattleOrders.preview(repo, state, ActionValidators.battle_warrant(req, state))
-		var fee := ActionValidators.fee_for(repo, state, code)
-		var reserve := quote.reserved_gold
-		var filing := int(OrderCosts.gold_of(repo, "BATTLE_ORDER")) if fee == 0 and reserve == 0 and kind != "surrender" else 0
-		var cooldown := maxi(0, battle.side(side).inspire_cooldown - state.absolute_day()) if kind == "inspire" else 0
-		out.append({"id": kind, "label": DataRepository.authored(row, "label"), "regiment": code,
-			"reason": actions.validate(req, state), "courier_gold": fee, "filing_gold": filing,
-			"reserved_gold": reserve, "cooldown_days": cooldown,
-			"effects_text": effect_text(kind, row), "local": KingSystem.can_command(repo, state, code)})
+		var option := BattleView.SideOrder.new()
+		option.id = kind
+		option.label = DataRepository.authored(row, "label")
+		option.regiment = code
+		option.reserved_gold = BattleOrders.preview(repo, state, ActionValidators.battle_warrant(req, state)).reserved_gold
+		option.courier_gold = ActionValidators.fee_for(repo, state, code)
+		if option.courier_gold == 0 and option.reserved_gold == 0 and kind != "surrender":
+			option.filing_gold = int(OrderCosts.gold_of(repo, "BATTLE_ORDER"))
+		if kind == "inspire":
+			option.cooldown_days = maxi(0, battle.side(side).inspire_cooldown - state.absolute_day())
+		option.reason = actions.validate(req, state)
+		option.effects_text = effect_text(kind, row)
+		option.local = KingSystem.can_command(repo, state, code)
+		out.append(option)
 	return out
 
-## One crown unit's task choices and ledger status on its battlefield; empty off any.
+## One crown unit's task choices and ledger status on its battlefield; null off any.
 ## Opponents are named only (seen in contact); their strength stays with intel.
-static func task_view(repo: DataRepository, state: GameState, code: String) -> Dictionary:
+static func task_view(repo: DataRepository, state: GameState, code: String) -> TaskView:
 	if state == null or not state.regiments.has(code) or ArmySystem.is_foe(state, code) \
 			or ArmySystem.realm_of(repo, code, state) != repo.resolve_realm("player_realm"):
-		return {}
+		return null
 	for battle: Battle in state.battles:
 		var side := BattleRules.side_of(battle, code)
 		if side == "":
 			continue
-		var out := {"battle_id": battle.id, "place": BattleSystem.place_label(repo, state, battle.town, battle.at()),
-			"tasks": [], "targets": [], "current": {}, "pending": [], "refused": {}}
+		var out := TaskView.new()
+		out.battle_id = battle.id
+		out.place = BattleSystem.place_label(repo, state, battle.town, battle.at())
 		for task: String in repo.battle_behaviors:
-			out.tasks.append({"id": task, "label": _task_label(repo, task)})
+			out.tasks.append(TaskView.Pick.new(task, _task_label(repo, task)))
 		for enemy: String in battle.side("def" if side == "att" else "att").units:
 			# Remote battlefield membership names a target; only royal observation can filter its live condition.
 			if not local_unit(repo, state, enemy) or (Units.can_fight(repo, state, enemy) \
 					and not Units.record(state, enemy).tie.captured):
-				out.targets.append({"code": enemy, "label": Units.label_of(repo, enemy, state, enemy)})
+				out.targets.append(TaskView.Pick.new(enemy, Units.label_of(repo, enemy, state, enemy)))
 		var given: UnitTasks = state.unit_tasks.get(code, UnitTasks.new())
 		var newest := -1
 		for id in given.orders:
@@ -326,43 +373,50 @@ static func task_view(repo: DataRepository, state: GameState, code: String) -> D
 			elif task.status in [UnitTask.INVALID, UnitTask.SUPERSEDED] and task.sequence > newest:
 				newest = task.sequence
 				out.refused = row
-		out.pending.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.sequence < b.sequence)
+		out.pending.sort_custom(func(a: TaskView.Task, b: TaskView.Task) -> bool: return a.sequence < b.sequence)
 		return out
-	return {}
+	return null
 
 ## A unit task's name as its mirrored cell (a message); the code of one the table lacks.
 static func _task_label(repo: DataRepository, task: String) -> Variant:
 	return DataRepository.label_of_code(repo.battle_behaviors, task)
 
-static func _task_row(repo: DataRepository, state: GameState, task: UnitTask) -> Dictionary:
+static func _task_row(repo: DataRepository, state: GameState, task: UnitTask) -> TaskView.Task:
 	var request := task.request
 	var target := request.target_unit
 	var formation: Dictionary = repo.battle_formations.get(request.formation, {})
-	return {"id": request.id, "sequence": task.sequence, "status": task.status, "reason": task.reason,
-		"task": Msg.make("battle.task.cancel") if request.task == "cancel" else _task_label(repo, request.task),
-		"target": "" if target == "" else Units.label_of(repo, target, state, target),
-		"formation": DataRepository.authored(formation, "label")}
+	var row := TaskView.Task.new()
+	row.id = request.id
+	row.sequence = task.sequence
+	row.status = task.status
+	row.reason = task.reason
+	row.task = Msg.make("battle.task.cancel") if request.task == "cancel" else _task_label(repo, request.task)
+	row.target = "" if target == "" else Units.label_of(repo, target, state, target)
+	row.formation = DataRepository.authored(formation, "label")
+	return row
 
 ## The exact request and its validation using observable target condition:
 ## the refusal, the filing gold, the courier fee (none when local or joining a
 ## waiting courier) and whether it is delivered here. Task "cancel" cancels.
 static func task_quote(repo: DataRepository, state: GameState, code: String, task: String,
-		target := "", formation := "") -> Dictionary:
+		target := "", formation := "") -> TaskView.Quote:
+	var quote := TaskView.Quote.new()
 	var view := task_view(repo, state, code)
-	if view.is_empty():
-		return {"reason": Msg.make("order.refused.unit_task_not_on_battlefield"), "params": {}, "action_code": ""}
-	var id := int(view["battle_id"])
+	if view == null:
+		quote.reason = Msg.make("order.refused.unit_task_not_on_battlefield")
+		return quote
 	var given: UnitTasks = state.unit_tasks.get(code, UnitTasks.new())
-	var params := {"request_id": "task-ui:%d:%s:%d" % [id, code, given.issued_sequence + 1],
-		"regiment": code, "battle_id": id}
+	var params := {"request_id": "task-ui:%d:%s:%d" % [view.battle_id, code, given.issued_sequence + 1],
+		"regiment": code, "battle_id": view.battle_id}
 	var action := "BATTLE_TASK_CANCEL" if task == "cancel" else "BATTLE_TASK"
 	if action == "BATTLE_TASK":
 		params.merge({"task": task, "target_unit": target, "formation": formation})
-	var actions := ActionSystem.new(repo)
-	return {"action_code": action, "params": params,
-		"reason": actions.validate(ActionRequest.make(action, params), state, local_unit(repo, state, target)),
-		"filing_gold": int(OrderCosts.gold_of(repo, action)), "courier_gold": ActionValidators.fee_for(repo, state, code),
-		"local": KingSystem.can_command(repo, state, code)}
+	quote.request = ActionRequest.make(action, params)
+	quote.reason = ActionSystem.new(repo).validate(ActionRequest.make(action, params), state, local_unit(repo, state, target))
+	quote.filing_gold = int(OrderCosts.gold_of(repo, action))
+	quote.courier_gold = ActionValidators.fee_for(repo, state, code)
+	quote.local = KingSystem.can_command(repo, state, code)
+	return quote
 
 ## What a side action does, a message ("" for a kind with no words): each figure is a per cent of
 ## change from the plain 1000 permille.
@@ -498,7 +552,7 @@ static func custody_observations(repo: DataRepository, state: GameState, realm: 
 		out.append(reading)
 	return out
 
-static func prisoner_view(repo: DataRepository, state: GameState, realm: String) -> Dictionary:
+static func prisoner_view(repo: DataRepository, state: GameState, realm: String) -> PrisonerView:
 	var known: Dictionary[String, KingReport.CustodyReading] = {}
 	for report in state.king_state.battle_reports:
 		for row in report.custody:
@@ -527,35 +581,46 @@ static func prisoner_view(repo: DataRepository, state: GameState, realm: String)
 		var holder := Units.row(repo, row.holder_code, state)
 		row.holder_label = holder.label if holder != null else Msg.make("battle.prisoner.released")
 		row.count = batch.held()
-	var batches: Array[KingReport.CustodyReading] = []
-	var current := 0
-	var historical := 0
+	var out := PrisonerView.new()
+	out.player_realm = realm
 	var ids := known.keys()
 	ids.sort()
 	for id: String in ids:
 		var row := known[id]
-		current += row.count
-		historical += row.historical_count
-		if row.count > 0: batches.append(row)
-	var proposals: Array = []
+		out.current_count += row.count
+		out.historical_captured += row.historical_count
+		if row.count > 0: out.batches.append(row)
 	for id: String in state.prisoner_proposals:
 		var proposal: PrisonerProposal = state.prisoner_proposals[id]
-		if not realm in proposal.frozen.required_parties: continue
-		var visible := PrisonerCommunications.projection(state, id)
-		var result := {} if visible.result == null else visible.result.to_dict()
-		for payment: Dictionary in result.get("payments", []):
-			var holder := Units.row(repo, String(payment["holder_code"]), state)
-			payment["holder_label"] = holder.label if holder != null else Msg.make("battle.prisoner.holding")
-		proposals.append({"id": id, "kind": proposal.request.kind, "status": visible.status, "reason": visible.reason,
-			"request": proposal.request.to_dict(), "required_parties": proposal.frozen.required_parties.duplicate(),
-			"consents": visible.consents, "result": result,
-			"valuation": {} if proposal.valuation == null else proposal.valuation.to_dict()})
+		if realm in proposal.frozen.required_parties:
+			out.proposals.append(__proposal_view(repo, state, proposal, id))
 	var next := state.prisoner_proposals.size() + 1
 	while state.prisoner_proposals.has("prisoner-ui:%d" % next): next += 1
-	var realm_labels := {}
-	for code: String in repo.kingdoms: realm_labels[code] = repo.realm_label(code)
-	return {"batches": batches, "proposals": proposals, "current_count": current, "historical_captured": historical, "realm_labels": realm_labels,
-		"player_realm": realm, "next_proposal_id": "prisoner-ui:%d" % next}
+	out.next_proposal_id = "prisoner-ui:%d" % next
+	for code: String in repo.kingdoms:
+		out.realm_labels[code] = repo.realm_label(code)
+	return out
+
+
+static func __proposal_view(repo: DataRepository, state: GameState, proposal: PrisonerProposal,
+		id: String) -> PrisonerView.Proposal:
+	var visible := PrisonerCommunications.projection(state, id)
+	var out := PrisonerView.Proposal.new()
+	out.id = id
+	out.status = visible.status
+	out.reason = visible.reason
+	out.request = proposal.request.clone() as PrisonerProposal.Terms
+	out.required_parties = proposal.frozen.required_parties.duplicate()
+	out.consents.assign(visible.consents)
+	if proposal.valuation != null:
+		out.valuation = proposal.valuation.clone() as PrisonerProposal.Valuation
+	if visible.result == null:
+		return out
+	out.result = visible.result.clone() as PrisonerProposal.Settlement
+	for payment in out.result.payments:
+		var holder := Units.row(repo, payment.holder_code, state)
+		out.holder_labels[payment.holder_code] = holder.label if holder != null else Msg.make("battle.prisoner.holding")
+	return out
 
 ## Shared by the map's regiment card and the military panel: remote live losses are private.
 static func awaits_report(repo: DataRepository, state: GameState, code: String) -> bool:

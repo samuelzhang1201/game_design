@@ -510,7 +510,7 @@ func test_missing_or_captured_target_has_contextual_zero_cost_report_fallback() 
 			"captured": Regiment.edit_of(f.state, f.code).tie.captured = true
 			"battle_ended": f.state.battles.clear()
 		var options := BattleEvents.choices_for(f.repo, f.state, f.state.battle_events[event.token])
-		var legal: Array = options.filter(func(option: Dictionary) -> bool: return option.legal)
+		var legal: Array = options.filter(func(option: DecisionView.Option) -> bool: return option.legal)
 		assert_eq(options.size(), 1, change + " projects only the terminal report")
 		assert_eq(legal.size(), 1, change)
 		assert_eq(legal[0].id, "report", change)
@@ -576,7 +576,7 @@ func test_noble_charge_cannot_resume_a_routed_line_and_fallback_preserves_retrea
 	var refusal := BattleOrders.refusal(f.repo, f.state, warrant)
 	assert_eq(refusal, Msg.make("order.refused.warrant_side_broken"))
 	var options := BattleEvents.choices_for(f.repo, f.state, f.state.battle_events[event.token])
-	var charge: Dictionary = options.filter(func(option: Dictionary) -> bool: return option.id == "charge")[0]
+	var charge: DecisionView.Option = options.filter(func(option: DecisionView.Option) -> bool: return option.id == "charge")[0]
 	assert_false(charge.legal)
 	assert_eq(charge.reason, refusal)
 	var before := SaveLoad.state_hash(f.state)

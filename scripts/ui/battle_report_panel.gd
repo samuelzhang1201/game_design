@@ -11,7 +11,7 @@ signal closed(from: Rect2)
 ## enters the tree (Session.of). It words the messages a report holds.
 var session: Session
 ## The view as it was handed over, its messages not yet worded.
-var _handed: Dictionary = {}
+var _handed: BattleView
 var _reports: Array[BattlePresentation.Result] = []
 var _report: KingReport.Told   ## the battle picked
 var _result: BattlePresentation.Result
@@ -59,13 +59,13 @@ func close() -> void:
 
 ## The results in `view` (the kernel's battle view), battle `only` alone or, without one, a
 ## menu of them all.
-func show_view(view: Dictionary, only := -1) -> void:
+func show_view(view: BattleView, only := -1) -> void:
 	var opened := not visible or only != __battle
 	if opened:
 		%Account.button_pressed = false
 	_handed = view
 	__battle = only
-	_reports.assign(view.get("detailed_reports", []).filter(func(result: BattlePresentation.Result) -> bool:
+	_reports.assign(view.detailed_reports.filter(func(result: BattlePresentation.Result) -> bool:
 		return only < 0 or result.told.battle_id == only))
 	var previous: int = -1 if opened else %Report.selected
 	%Report.clear()

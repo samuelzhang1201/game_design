@@ -12,7 +12,7 @@ signal weighed(tactics: Dictionary, pointed: Dictionary)
 
 ## This view's session (Session.of), found as it enters the tree.
 var session: Session
-var __view: Dictionary = {}
+var __view: DecisionView.Tactics = null
 var __token := ""
 var __chosen: Dictionary = {}  ## unit -> its tactic
 var __buttons: Dictionary = {}  ## unit -> {tactic: its Button}
@@ -77,14 +77,14 @@ func fit_to(map_rect: Rect2) -> void:
 
 ## The waiting choice (BattlePresentation.decision for kind "tactics"). The same one shown again
 ## keeps what the player has chosen.
-func show_choice(view: Dictionary) -> void:
+func show_choice(view: DecisionView.Tactics) -> void:
 	__view = view
-	if __token != String(view["token"]):
-		__token = String(view["token"])
+	if __token != view.token:
+		__token = view.token
 		__chosen = {}
-		for unit: Dictionary in view["units"]:
-			__chosen[unit["code"]] = unit["pick"]
-		__told = [view["units"][0]["code"], view["units"][0]["pick"]] if not (view["units"] as Array).is_empty() else []
+		for unit in view.units:
+			__chosen[unit.code] = unit.pick
+		__told = [view.units[0].code, view.units[0].pick] if not view.units.is_empty() else []
 	show_status("")
 	__word()
 	show()
@@ -95,12 +95,12 @@ func show_choice(view: Dictionary) -> void:
 ## Every regiment takes the tactic of its arm that attacks, or that holds: its commander's own pick
 ## where that is one, else the first it can take. One with none keeps what it has.
 func set_all(stance: String) -> void:
-	for unit: Dictionary in __view["units"]:
-		var open := (unit["options"] as Array).filter(func(row: Dictionary) -> bool:
-			return row["stance"] == stance and Msg.is_ok(row["reason"]))
+	for unit in __view.units:
+		var open := unit.options.filter(func(row: DecisionView.TacticOption) -> bool:
+			return row.stance == stance and Msg.is_ok(row.reason))
 		if not open.is_empty():
-			var own := open.any(func(row: Dictionary) -> bool: return row["tactic"] == unit["pick"])
-			__chosen[unit["code"]] = unit["pick"] if own else open[0]["tactic"]
+			var own := open.any(func(row: DecisionView.TacticOption) -> bool: return row.tactic == unit.pick)
+			__chosen[unit.code] = unit.pick if own else open[0].tactic
 	__mark()
 	weighed.emit(__chosen.duplicate(), {})
 
@@ -108,41 +108,41 @@ func set_all(stance: String) -> void:
 func __word() -> void:
 	var d := session.kernel.data
 	var s := session.kernel.state
-	var battle := BattleSystem.battle_by_id(s, int(__view["battle_id"]))
+	var battle := BattleSystem.battle_by_id(s, __view.battle_id)
 	%Title.text = Words.say(d, s, "ui.battle.tactics.title", {"place": BattleSystem.place_label(d, s, battle.town, battle.at())})
-	var hint: Dictionary = __view["hint"]
-	%Hint.visible = not hint.is_empty()
-	if not hint.is_empty():
-		%Portrait.texture = CharacterPortrait.texture_for(String(hint["portrait_id"]))
-		%Said.text = Words.say(d, s, "ui.battle.tactics.hint_%d" % int(hint["sure"]),
-			{"name": hint["name"], "what": Msg.make("battle.tactic.foe." + String(hint["tactic"]))})
+	var hint := __view.hint
+	%Hint.visible = hint != null
+	if hint != null:
+		%Portrait.texture = CharacterPortrait.texture_for(hint.portrait_id)
+		%Said.text = Words.say(d, s, "ui.battle.tactics.hint_%d" % hint.sure,
+			{"name": hint.name, "what": Msg.make("battle.tactic.foe." + hint.tactic)})
 	for row: Node in %Rows.get_children():
 		%Rows.remove_child(row)
 		row.queue_free()
 	__buttons = {}
-	for unit: Dictionary in __view["units"]:
+	for unit in __view.units:
 		%Rows.add_child(__row(unit))
 	__mark()
 	__tell()
 
 
-func __row(unit: Dictionary) -> Control:
-	var code := String(unit["code"])
+func __row(unit: DecisionView.TacticUnit) -> Control:
+	var code := unit.code
 	var row := HBoxContainer.new()
 	row.name = "unit_" + code
 	row.add_theme_constant_override("separation", 6)
 	var label := Label.new()
 	label.theme_type_variation = &"CardText"
-	label.text = String(unit["label"])
+	label.text = Words.text(session.kernel.data, session.kernel.state, unit.label)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(label)
 	__buttons[code] = {}
 	var group := ButtonGroup.new()
-	for option: Dictionary in unit["options"]:
+	for option in unit.options:
 		var button := __picture_button(option, group)
-		var tactic := String(option["tactic"])
+		var tactic := option.tactic
 		button.pressed.connect(func() -> void: __choose(code, tactic))
 		button.mouse_entered.connect(__point.bind(code, tactic))
 		button.focus_entered.connect(__point.bind(code, tactic))
@@ -152,20 +152,20 @@ func __row(unit: Dictionary) -> Control:
 	return row
 
 
-func __picture_button(option: Dictionary, group: ButtonGroup) -> Button:
+func __picture_button(option: DecisionView.TacticOption, group: ButtonGroup) -> Button:
 	var button := Button.new()
-	button.name = String(option["tactic"])
+	button.name = option.tactic
 	button.theme_type_variation = &"CardFilter"
 	button.toggle_mode = true
 	button.button_group = group
 	button.custom_minimum_size = Vector2(52, 44)
-	button.disabled = not Msg.is_ok(option["reason"])
-	button.accessibility_name = Words.say(session.kernel.data, session.kernel.state, "battle.tactic.name." + String(option["tactic"]))
+	button.disabled = not Msg.is_ok(option.reason)
+	button.accessibility_name = Words.say(session.kernel.data, session.kernel.state, "battle.tactic.name." + option.tactic)
 	var picture := TacticPicture.new()
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	picture.name = "Picture"
-	picture.show_tactic(session.kernel.data, String(option["tactic"]), Color.WHITE)   # __mark inks it
+	picture.show_tactic(session.kernel.data, option.tactic, Color.WHITE)   # __mark inks it
 	button.add_child(picture)
 	return button
 
@@ -210,23 +210,24 @@ func __tell() -> void:
 		return
 	var d := session.kernel.data
 	var s := session.kernel.state
-	for unit: Dictionary in __view["units"]:
-		for option: Dictionary in unit["options"]:
-			if unit["code"] != __told[0] or option["tactic"] != __told[1]:
+	for unit in __view.units:
+		for option in unit.options:
+			if unit.code != __told[0] or option.tactic != __told[1]:
 				continue
-			var tactic := String(option["tactic"])
+			var tactic := option.tactic
 			%Name.text = Words.say(d, s, "battle.tactic.name." + tactic)
-			%Name.tooltip_text = Words.say(d, s, "ui.battle.tactics.pick") if unit["pick"] == tactic else ""
+			%Name.tooltip_text = Words.say(d, s, "ui.battle.tactics.pick") if unit.pick == tactic else ""
 			%About.text = Words.say(d, s, "battle.tactic.about." + tactic)
 			var lines: PackedStringArray = [Words.say(d, s, "ui.battle.tactics.numbers", {
-				"attack_signed": __percent(option["attack_permille"]), "defence_signed": __percent(option["defence_permille"])})]
+				"attack_signed": __percent(option.attack_permille), "defence_signed": __percent(option.defence_permille)})]
 			for side: String in ["strong", "weak"]:
-				if not (option[side] as Array).is_empty():
-					var names := (option[side] as Array).map(func(other: String) -> Dictionary: return Msg.make("battle.tactic.name." + other))
+				var against := option.strong if side == "strong" else option.weak
+				if not against.is_empty():
+					var names := against.map(func(other: String) -> Dictionary: return Msg.make("battle.tactic.name." + other))
 					lines.append(Words.say(d, s, "ui.battle.tactics." + side, {"items": names}))
 			%Figures.text = "\n".join(lines)
-			%Refused.visible = not Msg.is_ok(option["reason"])
-			%Refused.text = Words.text(d, s, option["reason"]) if %Refused.visible else ""
+			%Refused.visible = not Msg.is_ok(option.reason)
+			%Refused.text = Words.text(d, s, option.reason) if %Refused.visible else ""
 
 
 static func __percent(permille: int) -> int:

@@ -86,5 +86,5 @@ func _parley(root: GameRoot) -> BattleParleyPanel:
 	return parley
 
 
-func _pending() -> Dictionary:
+func _pending() -> DecisionView:
 	return BattlePresentation.decision(session.kernel.data, session.kernel.state, session.kernel.query(&"pending_decision"))

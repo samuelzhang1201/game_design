@@ -200,15 +200,3 @@ static func summary(repo: DataRepository, battle: Battle) -> Variant:
 	if not rejected.is_empty():
 		lines.append(Msg.make("battle.agreements.not_agreed", {"lines": rejected}))
 	return "" if lines.is_empty() else Msg.make("battle.agreements.text", {"lines": lines})
-
-
-## Bilateral terms are public; enemy strength and private policies stay out.
-static func encounter_view(repo: DataRepository, state: GameState, battle: Battle) -> Dictionary:
-	var view := {"agreements": summary(repo, battle), "regiment": "", "battle_id": battle.id}
-	for side: String in BattleSystem.SIDES:
-		for code: String in battle.side(side).units:
-			if ArmySystem.is_foe(state, code):
-				continue
-			view["regiment"] = code
-			return view
-	return view

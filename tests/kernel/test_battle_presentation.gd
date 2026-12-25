@@ -2,6 +2,7 @@ extends GutTest
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
+const Rows := preload("res://tests/view_rows.gd")
 var repo: DataRepository
 var state: GameState
 var presentation: GDScript
@@ -12,73 +13,60 @@ func before_each() -> void:
 	BattleContacts.detect_contacts(repo, state)
 	presentation = load("res://scripts/kernel/battle_presentation.gd") if ResourceLoader.exists("res://scripts/kernel/battle_presentation.gd") else null
 
-func _view() -> Dictionary:
+func _view() -> BattleView:
 	assert_not_null(presentation, "The informed projection must exist")
-	return {} if presentation == null else presentation.snapshot(repo, state, repo.resolve_realm("player_realm"))
+	return BattleView.new() if presentation == null else presentation.snapshot(repo, state, repo.resolve_realm("player_realm"))
 
 func test_hidden_enemy_changes_leave_projection_identical() -> void:
 	var code := String(state.battles[0].att.units[0])
 	state.sightings[code] = Sighting.from_dict({"kind": "unit", "code": code, "x_m": 100, "y_m": 200, "day": 8, "source": "spy", "men": 500})
-	var before := _view()
+	var before: Variant = Rows.of(_view())
 	Regiment.edit_of(state, code).x_m = 900000
 	Regiment.edit_of(state, code).morale = 1
 	Regiment.edit_of(state, code).dead = 999999
 	Regiment.edit_of(state, code).order = "secret"
 	state.battles[0].pending_round = PendingRound.from_dict({"roll": 53, "secret": "hidden"})
-	assert_eq(_view(), before)
+	assert_eq(Rows.of(_view()), before)
 	state.foes.erase(code)
-	assert_eq(_view(), before, "A hidden disappearance must not erase received knowledge")
+	assert_eq(Rows.of(_view()), before, "A hidden disappearance must not erase received knowledge")
 
-func test_projection_has_estimates_and_no_engine_dictionaries() -> void:
-	state.sightings["enemy"] = Sighting.from_dict({"kind": "unit", "code": "enemy", "x_m": 100, "y_m": 200, "day": 8, "source": "spy", "men": 500, "secret": 123})
+func test_projection_has_estimates_only() -> void:
+	state.sightings["enemy"] = Sighting.from_dict({"kind": "unit", "code": "enemy", "x_m": 100, "y_m": 200, "day": 8, "source": "spy", "men": 500})
 	var view := _view()
-	if view.is_empty(): return
-	assert_eq(view["enemies"][0]["estimate"], 500)
-	assert_eq(view["enemies"][0]["observed_day"], 8)
-	assert_false(view["enemies"][0].has("secret"))
-	for row: Dictionary in view["battles"]:
-		for key: String in ["att", "def", "pending_round", "received_laws", "rng", "evidence"]:
-			assert_false(row.has(key))
+	assert_eq([view.enemies[0].men, view.enemies[0].day], [500, 8])
+	view.enemies[0].men = 1
+	assert_eq(state.sightings["enemy"].men, 500, "the view's sighting is a copy")
 
 func test_projection_is_detached_and_does_not_mutate_state_or_rng() -> void:
 	var hash := SaveLoad.state_hash(state)
 	var view := _view()
-	if view.is_empty(): return
-	view["battles"].clear()
+	view.battles.clear()
 	assert_eq(SaveLoad.state_hash(state), hash)
-	assert_eq(_view()["battles"].size(), 1)
+	assert_eq(_view().battles.size(), 1)
 
 func test_other_realm_receives_no_crown_commands() -> void:
-	if _view().is_empty(): return
-	assert_eq(presentation.snapshot(repo, state, repo.resolve_realm("raider_realm")), {"battles": [], "decision": {}, "enemies": [], "reports": [], "detailed_reports": [], "prisoners": {}})
+	assert_eq(Rows.of(presentation.snapshot(repo, state, repo.resolve_realm("raider_realm"))), Rows.of(BattleView.new()))
 
 func test_orders_explain_reservation_cooldown_and_law() -> void:
 	var battle: Battle = state.battles[0]
 	battle.def.inspire_cooldown = state.absolute_day() + 3
-	var view := _view()
-	if view.is_empty(): return
-	var orders: Array = view["battles"][0]["orders"]
+	var orders := _view().battles[0].orders
 	assert_eq(orders.size(), 5)
-	var inspire: Dictionary = orders.filter(func(o: Dictionary) -> bool: return o["id"] == "inspire")[0]
-	assert_eq(inspire["reason"], Msg.make("order.refused.warrant_inspire_cooldown"))
-	assert_eq(inspire["cooldown_days"], 3)
-	assert_true(inspire.has("courier_gold"))
-	assert_true(inspire.has("effects_text"))
+	var inspire: BattleView.SideOrder = orders.filter(func(o: BattleView.SideOrder) -> bool: return o.id == "inspire")[0]
+	assert_eq(inspire.reason, Msg.make("order.refused.warrant_inspire_cooldown"))
+	assert_eq(inspire.cooldown_days, 3)
+	assert_false(Msg.is_blank(inspire.effects_text))
 
 func test_reports_only_become_visible_on_receipt_and_never_expose_payload_state() -> void:
 	state.battle_events["private"] = BattleEvent.from_dict({"token":"private", "event_id":"ev_31", "battle_id":1, "day":8, "selected":"rally", "received_day":-1, "authority":"commander", "secret":999, "receipt":{"reason":"The line rallied."}})
-	var view := _view()
-	if view.is_empty(): return
-	assert_eq(view["reports"], [])
+	assert_eq(_view().reports.size(), 0)
 	state.king_state.battle_reports = [KingReport.from_dict({"battle_id":1,"day":8,"received_day":10,"title":"A report", "secret":55,
 		"facts":[Missive.Said.new("round", "Result", "Our line held.").to_dict()]})]
-	view = _view()
-	assert_eq(view["reports"].size(), 1)
-	assert_string_contains("\n".join(Words.each(repo, state, view["reports"][0]["lines"])), "Our line held")
-	assert_false(view["reports"][0].has("secret"))
+	var view := _view()
+	assert_eq(view.reports.size(), 1)
+	assert_string_contains("\n".join(Words.each(repo, state, view.reports[0].lines)), "Our line held")
 
 func test_map_projection_obeys_our_delivered_law_and_omits_hidden_armies() -> void:
-	if _view().is_empty(): return
 	var battle: Battle = state.battles[0]
 	var code := String(battle.def.units[0])
 	var enemy := String(battle.att.units[0])
@@ -127,14 +115,10 @@ func test_a_seen_foe_in_a_fought_battle_fights_without_telling_its_order() -> vo
 func test_remote_missing_reading_is_unknown_and_received_reading_is_frozen() -> void:
 	state.king_state = King.from_dict({"x_m": 10000000, "y_m": 10000000})
 	var code := String(state.battles[0].def.units[0])
-	var unit: Dictionary = _view().battles[0].units[0]
-	assert_false(unit.get("known", true))
-	assert_false(unit.has("fit"), "Unknown is not a fabricated zero")
+	assert_null(_view().battles[0].units[0].reading, "Unknown is not a fabricated zero")
 	state.king_state.battle_reports = [KingReport.from_dict({"unit_readings": {code: {"fit": 321, "wounded": 12, "morale": 70, "supplies": 89, "day": 8}}})]
-	unit = _view().battles[0].units[0]
-	assert_true(unit.get("known", false))
-	assert_eq(unit.fit, 321)
-	assert_eq(unit.observed_day, 8)
+	var reading := _view().battles[0].units[0].reading
+	assert_eq([reading.fit, reading.day], [321, 8])
 
 func test_later_received_settlements_and_fulfilled_receipts_join_by_battle_without_rewriting_details() -> void:
 	var realm := repo.resolve_realm("player_realm")
@@ -183,14 +167,14 @@ func test_parley_decision_view_names_men_odds_and_worst() -> void:
 	var view := BattlePresentation.decision(repo, state, pending)
 	assert_eq(view.kind, "parley")
 	assert_eq(view.step, "duel")
-	assert_eq(view.enemy, {}, "no call: no enemy man")
+	assert_null(view.enemy, "no call: no enemy man")
 	assert_eq(view.place_pack, ArmyRoute.metres_to_pack(repo, Vector2i(int(b.spot.place_x_m), int(b.spot.place_y_m))))
-	var man: Dictionary = view.options[0].man
+	var man: BattleView.Man = view.options[0].man
 	var id := String(pending.choices[0]).trim_prefix("champion:")
 	assert_eq(man.id, id)
 	assert_eq(man.name, Msg.person(id))
 	assert_eq(man.house, state.characters[id].family_name)
-	assert_true(man.has("portrait_id") and man.has("martial") and man.has("boldness"))
+	assert_ne(man.portrait_id, "")
 	assert_true(Msg.key_of(view.options[0].odds_word) in ["battle.duel.odds.better", "battle.duel.odds.even", "battle.duel.odds.worse"])
 	assert_true(Msg.is_message(view.options[0].worst))
 	assert_eq(view.options.back().choice, "pass")
@@ -237,12 +221,12 @@ func test_map_snapshot_carries_the_duel_only_on_its_day() -> void:
 
 func test_snapshot_battle_carries_the_duel_with_names() -> void:
 	var b := _parley_battle()
-	assert_eq(BattlePresentation.snapshot(repo, state, repo.resolve_realm("player_realm")).battles[0].duel, {})
+	assert_null(BattlePresentation.snapshot(repo, state, repo.resolve_realm("player_realm")).battles[0].duel)
 	var mine := String(BattleParley.champions(repo, state, b, "def")[0])
 	var theirs := String(BattleParley.champions(repo, state, b, "att")[0])
 	b.talk.rites = {"day": state.absolute_day(), "token": "t", "duel": {"called_by": "def", "crown": mine, "enemy": theirs,
 		"crown_code": "", "enemy_code": "", "refused_by": "", "winner": "def", "fate": "wounded", "passes": 1, "lapsed": false, "effects": []}}
-	var duel: Dictionary = BattlePresentation.snapshot(repo, state, repo.resolve_realm("player_realm")).battles[0].duel
+	var duel := BattlePresentation.snapshot(repo, state, repo.resolve_realm("player_realm")).battles[0].duel
 	assert_eq(duel.crown.name, Msg.person(mine))
 	assert_eq(duel.enemy.name, Msg.person(theirs))
 	assert_eq(duel.winner, "def")

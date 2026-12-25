@@ -197,23 +197,30 @@ func test_the_battle_encounter_keeps_its_scenes_look() -> void:
 	var path := "res://scenes/panels/battle_encounter_panel.tscn"
 	var panel: BattleEncounterPanel = load(path).instantiate()
 	add_child_autofree(panel)
-	panel.show_decision({"token": "1:encounter:1"}, "the field")
+	panel.show_decision(DecisionView.Encounter.new(), "the field")
 	_assert_scene_holds(panel, path, "", 14)
 
 func test_the_battle_command_keeps_its_scenes_look() -> void:
 	var path := "res://scenes/panels/battle_panel.tscn"
 	var panel: BattlePanel = load(path).instantiate()
 	add_child_autofree(panel)
-	panel.show_view({})
+	panel.show_view(BattleView.new())
 	_assert_scene_holds(panel, path, "", 14)
 
 func test_the_battle_orders_keep_their_scenes_look() -> void:
 	var path := "res://scenes/panels/battle_order_panel.tscn"
 	var panel: BattleOrderPanel = load(path).instantiate()
 	add_child_autofree(panel)
-	panel.show_battle({"id": 1, "place": "the ford", "action": "hold", "agreements": "", "warrants": [], "orders": [{"id": "hold",
-		"label": "Hold", "regiment": "own", "reason": "", "courier_gold": 0, "filing_gold": 0, "reserved_gold": 0,
-		"cooldown_days": 0, "effects_text": "", "local": true}]})
+	var order := BattleView.SideOrder.new()
+	order.id = "hold"
+	order.label = "Hold"
+	order.regiment = "own"
+	var battle := BattleView.Field.new()
+	battle.id = 1
+	battle.place = "the ford"
+	battle.action = "hold"
+	battle.orders.append(order)
+	panel.show_battle(battle)
 	_assert_scene_holds(panel, path, "", 14)
 
 func _root() -> GameRoot:

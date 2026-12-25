@@ -12,7 +12,7 @@ func _to_tactics() -> BattleTacticsPanel:
 	for i: int in 12:
 		if panel.visible:
 			break
-		var waiting := _pending()
+		var waiting: Dictionary = session.kernel.query(&"pending_decision")
 		if not waiting.is_empty() and String(waiting["kind"]) == "parley":
 			session.run(&"resolve_battle_decision", [String(waiting["token"]), "pass" if "pass" in session.kernel.query(&"pending_decision")["choices"] else "refuse"])
 			_parley(root).hide()
@@ -35,8 +35,12 @@ func _click(button: Control) -> void:
 		button.get_viewport().push_input(press, true)
 
 
-func _button(panel: BattleTacticsPanel, unit: Dictionary, tactic: String) -> Button:
-	return panel.find_child("unit_" + String(unit["code"]).validate_node_name(), true, false).find_child(tactic, true, false)
+func _button(panel: BattleTacticsPanel, unit: DecisionView.TacticUnit, tactic: String) -> Button:
+	return panel.find_child("unit_" + unit.code.validate_node_name(), true, false).find_child(tactic, true, false)
+
+
+func _asked() -> DecisionView.Tactics:
+	return _pending() as DecisionView.Tactics
 
 
 func _tactics() -> Dictionary:
@@ -46,38 +50,38 @@ func _tactics() -> Dictionary:
 
 func test_to_battle_alone_takes_every_commanders_pick() -> void:
 	var panel: BattleTacticsPanel = await _to_tactics()
-	var units: Array = _pending()["units"]
+	var units := _asked().units
 	assert_false(units.is_empty())
 	_click(panel.find_child("ToBattle", true, false))
 	await wait_until(func() -> bool: return not panel.visible, 3.0)
 	assert_false(panel.visible, "one click begins the battle")
-	for unit: Dictionary in units:
-		assert_eq(_tactics()[unit["code"]], unit["pick"])
+	for unit in units:
+		assert_eq(_tactics()[unit.code], unit.pick)
 
 
 func test_the_tactic_clicked_is_the_one_fought_by() -> void:
 	var panel: BattleTacticsPanel = await _to_tactics()
-	var unit: Dictionary = _pending()["units"][0]
+	var unit := _asked().units[0]
 	var other := ""
-	for option: Dictionary in unit["options"]:
-		if option["tactic"] != unit["pick"] and Msg.is_ok(option["reason"]):
-			other = option["tactic"]
+	for option in unit.options:
+		if option.tactic != unit.pick and Msg.is_ok(option.reason):
+			other = option.tactic
 	assert_ne(other, "", "the fixture's first regiment has a second tactic to take")
 	_click(_button(panel, unit, other))
 	_click(panel.find_child("ToBattle", true, false))
 	await wait_until(func() -> bool: return not panel.visible, 3.0)
-	assert_eq(_tactics()[unit["code"]], other)
+	assert_eq(_tactics()[unit.code], other)
 
 
 func test_a_refused_tactic_cannot_be_clicked_and_says_why() -> void:
 	var panel: BattleTacticsPanel = await _to_tactics()
-	var view := _pending()
-	var refused: Dictionary = view["units"][0]["options"][0]
-	refused["reason"] = Msg.make("battle.tactic.refused.no_open_side")
-	view["units"][0]["pick"] = refused["tactic"]
-	view["token"] = "tactics:another"
+	var view := _asked()
+	var refused := view.units[0].options[0]
+	refused.reason = Msg.make("battle.tactic.refused.no_open_side")
+	view.units[0].pick = refused.tactic
+	view.token = "tactics:another"
 	panel.show_choice(view)
 	var said: Label = panel.find_child("Refused", true, false)
 	assert_true(said.visible)
-	assert_eq(said.text, Words.text(session.kernel.data, session.kernel.state, refused["reason"]))
-	assert_true(_button(panel, view["units"][0], refused["tactic"]).disabled)
+	assert_eq(said.text, Words.text(session.kernel.data, session.kernel.state, refused.reason))
+	assert_true(_button(panel, view.units[0], refused.tactic).disabled)
