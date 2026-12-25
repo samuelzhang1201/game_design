@@ -20,8 +20,8 @@ extends ReignScreen
 
 
 signal finished
-## A councillor's miniature by the seal was clicked while they bring an event:
-## the shell opens it in an audience with them.
+## A councillor's miniature by the seal was clicked: the shell gives them an
+## audience (GameShell.audience_with).
 signal audience_requested(id: String)
 
 ## The answer just given sends the player to a manor on the map (an event's
@@ -116,11 +116,7 @@ func _ready() -> void:
 	_handle = %CouncilHandle
 	var seal := _handle as WaxSeal
 	seal.council_requested.connect(enter_council)
-	seal.councillor_chosen.connect(func(id: String) -> void:
-		if session.kernel.state != null and id == ConversationBeats.event_presenter(session.kernel.state, session.kernel.data):
-			audience_requested.emit(id)
-		else:
-			seek(id))
+	seal.councillor_chosen.connect(func(id: String) -> void: audience_requested.emit(id))
 	%LeaveButton.pressed.connect(leave_council)
 	# %MinisterPanel is the LEFT column — the facts column.
 	# Hovering a country swaps the column to its card and back
@@ -355,17 +351,38 @@ func start(beats: Array[ConversationBeats.Beat], report: TickReport) -> void:
 	_history = []
 	_said = 0
 	_beat_start = 0
-	# A council the game opens by itself (the reign's first, the summary
-	# beats) hears its ministers as surely as one entered through the seal,
-	# so the seal stops marking them as waiting.
-	if session.kernel.state != null:
-		var spoke: Array = []
-		for b in beats:
-			if b is ConversationBeats.OfMinister:
-				spoke.append(b.portrait_id)
-		if not spoke.is_empty():
-			WaxSeal.hear(session, session.kernel.state.tick, spoke)
+	__hear(beats)
 	_advance()
+
+## An audience with `id` while the talk is open: the player goes to them and
+## `beats`, theirs, are taken up next, before what was still to be heard. With
+## their matter already on the sheet, and no event new to it, the talk only turns
+## back to them.
+func take_up(id: String, beats: Array[ConversationBeats.Beat]) -> void:
+	var on_sheet := current_beat() as ConversationBeats.OfMinister
+	var turns_back := on_sheet != null and on_sheet.portrait_id == id and not beats[0] is ConversationBeats.OfEvent
+	await seek(id)
+	if turns_back:
+		return
+	for i in range(_beats.size() - 1, _index, -1):
+		if _beats[i] is ConversationBeats.OfMinister and _beats[i].portrait_id == id:
+			_beats.remove_at(i)
+	for i in beats.size():
+		_beats.insert(_index + 1 + i, beats[i])
+	__hear(beats)
+	_advance()
+
+## The ministers of `beats` are heard, however the talk came to them, so the
+## seal stops marking them as waiting.
+func __hear(beats: Array[ConversationBeats.Beat]) -> void:
+	if session.kernel.state == null:
+		return
+	var spoke: Array = []
+	for b in beats:
+		if b is ConversationBeats.OfMinister:
+			spoke.append(b.portrait_id)
+	if not spoke.is_empty():
+		WaxSeal.hear(session, session.kernel.state.tick, spoke)
 
 ## Appends one line to the transcript and re-renders it, scrolled to the
 ## newest line. Every piece of dialogue routes through here. Speaker names
@@ -1091,6 +1108,11 @@ func _advance() -> void:
 	_beat_start = _said
 	_sheet_speaker = b.speaker
 	_note_presenter(b)
+	# whoever speaks next is heard: a matter from someone the player had not
+	# picked out widens the talk to the whole room again
+	if not _selected_ids.is_empty() and not b.portrait_id in _selected_ids:
+		_selected_ids.clear()
+		_refresh_location()
 	_render_history()
 	dossier.show_speaker(b.portrait_id, b.speaker)
 	_continue_btn.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.wave_on")
