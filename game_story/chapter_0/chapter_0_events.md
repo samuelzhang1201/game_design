@@ -776,6 +776,7 @@ Every flag the chapter sets, and who may read it (the war beats' own are below t
 | `c0_betrothal` / `c0_betrothal_refused` | C0-09 ①② | **the first is read by `c0_br_newyear` and `c0_br_funeral`** — what was done with the king's cousin |
 | `c0_ysolde_betrayed` | C0-09 ①, where `c0_ysolde_told` is set | she told the king about her dowry, and he sent her north for a coffer |
 | `c0_smuggling_cut` | C0-09 ③ | the northern grain road is closed |
+| `c0_harvest_counted` | C0-11H, C0-11T, C0-11HK, C0-11TK, every choice | **read by `data/council/concerns.csv`** — the Steward no longer says the harvest is still to come |
 | `c0_ledger_shown` | C0-10 ③, C0-12 ①, C0-12P ① | **read by `c0_br_reckoning` and `c0_br_ending`** — the book was read out |
 | `c0_ledger_sold` | C0-12 ② | it was sold back for silence |
 | `c0_end_just` / `c0_end_compromise` / `c0_end_iron` / `c0_end_winter` | the endings | **the first three are read by `c0_br_newyear`** — which one was reached |
