@@ -290,15 +290,20 @@ static func surrender(repo: DataRepository, state: GameState, battle: Battle, si
 			and ArmySystem.realm_of(repo, String(codes[0]), state) == repo.resolve_realm("player_realm"):
 		var left := KingSystem.safe_departure(repo, candidate, battle.id)
 		king_departure = BattleOrder.Departure.new(left.error)
-	# Of what the work wrote on the battle only the book's personnel entries are taken, below.
+	# Of what the work wrote on the battle only the book's personnel entries and family losses
+	# are taken, below. The capture moves the opinion of the captives' houses (FamilyLosses).
 	candidate.battles.assign(state.battles)
 	tx.commit(["military_cohorts", "military_rosters", "military_events", "prisoner_batches",
-		"prisoner_events", "king_state"])
+		"prisoner_events", "king_state", "characters"])
 	battle = BattleSystem.edit_by_id(state, battle.id)   # the commit may have moved the record
 	var taken: Array[MenMove.OfCohort] = moves.filter(func(move: MenMove.OfCohort) -> bool: return not StoryPeople.moves_needed(repo, state, move))
 	battle.book.personnel_entries.clear()
 	for cohort_id: String in candidate_battle.book.personnel_entries:
 		battle.book.personnel_entries[cohort_id] = candidate_battle.book.personnel_entries[cohort_id].clone() as BattleRecord.PersonnelEntry
+	battle.book.family_loss_ids.assign(candidate_battle.book.family_loss_ids)
+	battle.book.family_changes.clear()
+	for grief: FamilyLosses.Grief in candidate_battle.book.family_changes:
+		battle.book.family_changes.append(grief.clone() as FamilyLosses.Grief)
 	for code: String in codes:
 		var kept := __kept_row(repo, state, code)
 		if kept != null:
