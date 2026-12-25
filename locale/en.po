@@ -19330,6 +19330,18 @@ msgstr "{choice} — {gold} gold"
 msgid "ui.battle.contact_at"
 msgstr "Contact at {place}"
 
+msgid "ui.battle.contact_ours"
+msgstr "Our troops ({items})"
+
+msgid "ui.battle.contact_theirs"
+msgstr "Known enemy ({items})"
+
+msgid "ui.battle.contact_they_attack"
+msgstr "The army of {items} attacks ours. Review the field before the fighting begins."
+
+msgid "ui.battle.contact_we_attack"
+msgstr "Our army attacks that of {items}. Review the field before the fighting begins."
+
 msgid "ui.battle.cooldown"
 msgid_plural "ui.battle.cooldown"
 msgstr[0] "It can be given again in {n} day."
@@ -19374,6 +19386,9 @@ msgstr "{order}: {status_lower}. {why}"
 msgid "ui.battle.parley.called"
 msgstr "{name} of House {house} rides out between the lines and calls for a champion."
 
+msgid "ui.battle.parley.champion"
+msgstr "{name}: {odds}"
+
 msgid "ui.battle.parley.duel_won"
 msgstr "{character} bested {character_to} in single combat."
 
@@ -19386,6 +19401,11 @@ msgstr "Legitimacy {delta_signed} — {reason}"
 msgid "ui.battle.parley.effect_morale"
 msgstr "{regiment}: morale {delta_signed} — {reason}"
 
+msgid "ui.battle.parley.effect_morale_many"
+msgid_plural "ui.battle.parley.effect_morale_many"
+msgstr[0] "{n} regiment: morale {delta_signed} — {reason}"
+msgstr[1] "{n} regiments: morale {delta_signed} — {reason}"
+
 msgid "ui.battle.parley.effect_opinion"
 msgstr "{character}: opinion {delta_signed} — {reason}"
 
@@ -19393,7 +19413,7 @@ msgid "ui.battle.parley.effect_prestige"
 msgstr "{character}: prestige {delta_signed} — {reason}"
 
 msgid "ui.battle.parley.man"
-msgstr "House {house}, martial {martial}, boldness {boldness}. {odds}. At worst: {worst_lower}"
+msgstr "{name}, House {house}: martial {martial}, boldness {boldness}. At worst: {worst_lower}"
 
 msgid "ui.battle.parley.no_duel"
 msgstr "No champion rides out; the lines go forward."
@@ -19403,9 +19423,6 @@ msgstr "Let the lines go forward"
 
 msgid "ui.battle.parley.refuse"
 msgstr "Refuse the challenge"
-
-msgid "ui.battle.parley.send"
-msgstr "Send {name}"
 
 msgid "ui.battle.parley.title"
 msgstr "The lines stand at {place}"

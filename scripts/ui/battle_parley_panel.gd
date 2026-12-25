@@ -4,9 +4,10 @@ extends Control
 ## the map and leaves the field in view, undimmed. The crown's man is on the left, the
 ## enemy's on the right; between them what was said and one button per answer. The envoys'
 ## step comes first: each answer has what follows from it and its price, the customs the law
-## settles stand under them, and the talk's result ends in "Go on". Then the champions': each
-## man has his odds, his worst fate and his price, and the duel's result ends in "To battle".
-## Every effect is shown with its reason. It asks and shows; the kernel decides.
+## settles stand under them, and the talk's result ends in "Go on". Then the champions': a
+## button for each man with his odds, the one pointed at told over them with his worst fate and his
+## price, and in the window's head the answer that sends nobody, with its own; the duel's result ends
+## in "To battle". Every effect is shown with its reason. It asks and shows; the kernel decides.
 
 signal decision_selected(token: String, choice: String)
 signal to_battle
@@ -21,6 +22,8 @@ var _token := ""
 var _battle_id := -1
 ## The first champion offered: the left column shows him when no other is hovered.
 var _first_man: BattleView.Man = null
+## What stands over the champions while none is pointed at: who calls for one.
+var __called := ""
 var _map_rect := Rect2()
 ## The choice shown last and, once it is answered, its result, as they were handed over:
 ## their messages not yet worded.
@@ -98,32 +101,35 @@ func show_parley(view: DecisionView.Called) -> void:
 		return
 	%Title.text = Words.say(d, s, "ui.battle.parley.title", {"place": _place()})
 	var enemy := view.enemy
-	%Call.text = Words.say(d, s, "ui.battle.parley.called", {"name": enemy.name, "house": enemy.house}) \
+	__called = Words.say(d, s, "ui.battle.parley.called", {"name": enemy.name, "house": enemy.house}) \
 		if enemy != null else Words.say(d, s, "ui.battle.parley.uncalled")
 	_clear_options()
 	show_status("")
-	%Options.show()
+	%Call.hide()
+	%Champions.show()
 	_first_man = null
 	for option in (view as DecisionView.Parley).options:
 		var man := option.man
-		var row := __add_option(option.choice)
-		var button: Button = row[0]
-		var detail: Label = row[1]
+		var button := __answer_button(option.choice)
 		if man == null:
 			button.text = Words.say(d, s, "ui.battle.parley.refuse" if option.choice == "refuse" else "ui.battle.parley.pass")
-			detail.text = __joined(option.price)
-		else:
-			button.text = Words.say(d, s, "ui.battle.parley.send", {"name": man.name})
-			detail.text = Words.say(d, s, "ui.battle.parley.man", {"house": man.house, "martial": man.martial,
-				"boldness": man.boldness, "odds": option.odds_word, "worst_lower": option.worst})
-			if not option.price.is_empty():
-				detail.text += " " + __joined(option.price)
-			button.mouse_entered.connect(_show_man.bind(%Ours, man))
-			button.focus_entered.connect(_show_man.bind(%Ours, man))
-			button.mouse_exited.connect(_show_first)
-			button.focus_exited.connect(_show_first)
-			if _first_man == null:
-				_first_man = man
+			%Price.text = __joined(option.price)
+			%Decline.add_child(button)
+			%Decline.show()
+			continue
+		button.theme_type_variation = &"CardCommandSmall"
+		button.text = Words.say(d, s, "ui.battle.parley.champion", {"name": man.name, "odds": option.odds_word})
+		var told := Words.say(d, s, "ui.battle.parley.man", {"name": man.name, "house": man.house, "martial": man.martial,
+			"boldness": man.boldness, "worst_lower": option.worst})
+		if not option.price.is_empty():
+			told += " " + __joined(option.price)
+		button.mouse_entered.connect(__point.bind(man, told))
+		button.focus_entered.connect(__point.bind(man, told))
+		button.mouse_exited.connect(_show_first)
+		button.focus_exited.connect(_show_first)
+		%Options.add_child(button)
+		if _first_man == null:
+			_first_man = man
 	_show_first()
 	_show_man(%Theirs, enemy)
 	%ToBattle.hide()
@@ -138,7 +144,6 @@ func __show_envoys(view: DecisionView.Envoys) -> void:
 	%Call.text = " ".join(__each(view.said))
 	_clear_options()
 	show_status("")
-	%Options.hide()
 	%Answers.show()
 	for option in view.options:
 		__add_answer(option)
@@ -171,7 +176,6 @@ func show_talk(talk: Dictionary) -> void:
 	%Call.text = "\n".join(lines)
 	show_status("")
 	_clear_options()
-	%Options.hide()   # an empty box would still take its gap
 	_show_man(%Ours, view.crown)
 	_show_man(%Theirs, view.enemy)
 	%GoOn.show()
@@ -198,20 +202,6 @@ func __answer_button(choice: String) -> Button:
 	button.theme_type_variation = &"CardCommand"
 	button.pressed.connect(func() -> void: decision_selected.emit(_token, choice))
 	return button
-
-## A row for the champions' answer `choice`: [its button, the words beside it], both still blank.
-func __add_option(choice: String) -> Array:
-	var button := __answer_button(choice)
-	var detail := Label.new()
-	detail.theme_type_variation = &"CardText"
-	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	row.add_child(button)
-	row.add_child(detail)
-	%Options.add_child(row)
-	return [button, detail]
 
 ## The answer's result: the battle view's duel (BattlePresentation.duel_view), null when none stood.
 func show_result(duel: BattleView.Duel) -> void:
@@ -240,16 +230,29 @@ func show_result(duel: BattleView.Duel) -> void:
 			"character_to": crown_id, "place": _place()}))
 	else:
 		lines.append(Words.say(d, s, "ui.battle.parley.no_duel"))
-	for e in duel.effects:
-		lines.append(_effect_line(e))
+	for alike: Array[BattleView.Moved] in __alike(duel.effects):
+		lines.append(_effect_line(alike[0]) if alike.size() == 1 else Words.say(d, s, "ui.battle.parley.effect_morale_many",
+			{"n": alike.size(), "delta_signed": roundi(alike[0].delta), "reason": alike[0].reason}))
 	%Call.text = "\n".join(lines)
 	show_status("")
 	_clear_options()
-	%Options.hide()   # an empty box would still take its gap
 	_show_man(%Ours, crown)
 	_show_man(%Theirs, enemy)
 	%ToBattle.show()
 	show()
+
+## `effects` in their order, the regiments whose morale moved alike and for one reason together.
+static func __alike(effects: Array) -> Array:
+	var out: Array = []
+	for e: BattleView.Moved in effects:
+		var with: Array = out.filter(func(group: Array[BattleView.Moved]) -> bool:
+			return e.kind == "morale" and group[0].kind == "morale" and group[0].delta == e.delta and group[0].reason == e.reason)
+		if with.is_empty():
+			var group: Array[BattleView.Moved] = [e]
+			out.append(group)
+		else:
+			with[0].append(e)
+	return out
 
 ## One effect with its reason: whose, what moved and by how much, and why.
 func _effect_line(e: BattleView.Moved) -> String:
@@ -274,7 +277,12 @@ func _effect_line(e: BattleView.Moved) -> String:
 	return Words.text(d, s, e.reason)
 
 func _show_first() -> void:
-	_show_man(%Ours, _first_man)
+	__point(_first_man, __called)
+
+## The champion pointed at: his face on the left and what is told of him over the buttons.
+func __point(man: BattleView.Man, told: String) -> void:
+	_show_man(%Ours, man)
+	%Detail.text = told
 
 func _show_man(column: Control, man: BattleView.Man) -> void:
 	column.modulate.a = 0.0 if man == null else 1.0
@@ -284,9 +292,10 @@ func _show_man(column: Control, man: BattleView.Man) -> void:
 	(column.get_node("Name") as Label).text = __words(man.name)
 
 func _clear_options() -> void:
-	%Customs.hide()
-	%Answers.hide()
-	for row: Node in %Options.get_children() + %Answers.get_children():
+	%Call.show()
+	for box: Control in [%Customs, %Answers, %Champions, %Decline]:   # an empty box would still take its gap
+		box.hide()
+	for row: Node in %Options.get_children() + %Answers.get_children() + %Decline.find_children("*", "Button", false, false):
 		row.get_parent().remove_child(row)
 		row.queue_free()
 

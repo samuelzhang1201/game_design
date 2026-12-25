@@ -34,7 +34,8 @@ func test_parley_opens_in_the_lower_third_without_dimming() -> void:
 	var champion := _first_champion(parley)
 	assert_not_null(champion, "a champion of the crown may ride")
 	if champion != null:
-		var detail := String((champion.get_parent().get_child(1) as Label).text)
+		champion.mouse_entered.emit()
+		var detail := String((parley.find_child("Detail", true, false) as Label).text)
 		assert_false(detail.contains("{"), "his odds and worst fate are filled in: " + detail)
 		# his price, as the kernel's view carries it, worded before the choice
 		for option in (_pending() as DecisionView.Parley).options:
@@ -213,6 +214,90 @@ func test_a_refusal_and_a_passed_parley_each_have_their_line() -> void:
 	assert_string_contains(call.text, "−5")
 	panel.show_result(_duel({"crown_side": "def", "crown": crown}))
 	assert_eq(call.text, tr("ui.battle.parley.no_duel"), "a passed parley sends the lines on")
+
+
+## Every answer stands in sight in both languages, without scrolling: a champion or six, and the one
+## that sends nobody with its price; the champion pointed at is told over them, and no button moves
+## for it.
+func test_every_answer_to_a_challenge_is_in_sight() -> void:
+	var root: GameRoot = await _to_parley(1)
+	var parley := _parley(root)
+	for locale: String in ["en", "zh"]:
+		TranslationServer.set_locale(locale)
+		var asked := _pending() as DecisionView.Parley
+		var men := asked.options.filter(func(o: DecisionView.Champion) -> bool: return o.man != null)
+		while men.size() < 6:
+			var more := DecisionView.Champion.new()
+			more.choice = "champion:more_%d" % men.size()
+			more.man = men[0].man
+			more.odds_word = men[0].odds_word
+			more.worst = men[0].worst
+			more.price = men[0].price
+			men.append(more)
+			asked.options.append(more)
+		var nobody := asked.options.filter(func(o: DecisionView.Champion) -> bool: return o.man == null)
+		assert_eq(nobody.size(), 1)
+		nobody[0].choice = "refuse"
+		nobody[0].price = [Msg.make("battle.reason.duel_won", {"character": men[0].man.id})]
+		parley.show_parley(asked)
+		await wait_process_frames(3)
+		var window := (parley.get_node("Window") as Control).get_global_rect()
+		var scroll := (parley.find_child("Scroll", true, false) as Control).get_global_rect()
+		var refuse: Button = parley.find_child("refuse", true, false)
+		assert_true(refuse.is_visible_in_tree() and window.encloses(refuse.get_global_rect()), locale + ": the refusal")
+		assert_ne((parley.find_child("Price", true, false) as Label).text, "", "with its price")
+		var buttons := parley.find_children("champion_*", "Button", true, false)
+		assert_eq(buttons.size(), 6)
+		for button: Button in buttons:
+			assert_true(scroll.encloses(button.get_global_rect()), "%s: %s" % [locale, button.text])
+		var detail: Label = parley.find_child("Detail", true, false)
+		var last := buttons[-1] as Button
+		var stood := last.get_global_rect()
+		var called := detail.text
+		last.mouse_entered.emit()
+		await wait_process_frames(2)
+		assert_ne(detail.text, called, "he is told of")
+		assert_true(scroll.encloses(detail.get_global_rect()), locale + ": what is told of him")
+		assert_eq(last.get_global_rect(), stood)
+		last.mouse_exited.emit()
+		assert_eq(detail.text, called)
+
+
+## Regiments whose morale moved alike share a line; a man's own line stays his.
+func test_a_duels_morale_is_told_once_a_side() -> void:
+	var root: GameRoot = await _to_result(1)
+	var parley := _parley(root)
+	var codes: Array = Play.land_regiments(session.kernel.data, 400).slice(0, 3)
+	var won := Msg.make("battle.reason.duel_won", {"character": "char_lady_corina"})
+	var effects: Array = codes.map(func(code: String) -> Dictionary: return {"kind": "morale", "who": code, "delta": 10.0, "reason": won})
+	effects.append({"kind": "prestige", "who": "char_lady_corina", "delta": 8.0, "reason": won})
+	parley.show_result(_duel({"crown_side": "att", "winner": ""}, effects))
+	var said := (parley.find_child("Call", true, false) as Label).text
+	assert_eq(said.count("\n"), 2, said)
+	assert_string_contains(said, Words.say(session.kernel.data, session.kernel.state, "ui.battle.parley.effect_morale_many",
+		{"n": 3, "delta_signed": 10, "reason": won}))
+
+
+## The notice of the contact says whose the troops on each side are, and who attacks.
+func test_the_contact_names_the_realms_and_who_attacks() -> void:
+	var root: GameRoot = await _to_parley(1)
+	var d := session.kernel.data
+	var battle: Battle = session.kernel.state.battles[0]
+	var contact: DecisionView.Encounter = Rows.fill(DecisionView.Encounter.new(),
+		{"token": "1:encounter:1", "kind": "encounter", "battle_id": battle.id})
+	var notice := root.battles.encounter
+	var foe := MarketSystem.label_of(d, d.resolve_realm("raider_realm"))
+	for ours_attack: bool in [true, false]:
+		var turned := battle.clone() as Battle
+		if session.kernel.state.regiments.has(battle.att.units[0]) != ours_attack:
+			turned.att.units.assign(battle.def.units)
+			turned.def.units.assign(battle.att.units)
+		session.fixture(func(st: GameState) -> void: st.battles.assign([turned]))
+		notice.open(session.kernel.data, session.kernel.state, contact)
+		assert_string_contains((notice.find_child("OwnHeading", true, false) as Label).text, MarketSystem.label_of(d, d.resolve_realm("player_realm")))
+		assert_string_contains((notice.find_child("EnemyHeading", true, false) as Label).text, foe)
+		assert_eq((notice.find_child("Notice", true, false) as Label).text, Words.say(d, session.kernel.state,
+			"ui.battle.contact_we_attack" if ours_attack else "ui.battle.contact_they_attack", {"items": [foe]}))
 
 
 ## The usual result (the fight's line, the fate, two morale and two prestige lines) stands in the
