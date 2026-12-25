@@ -298,8 +298,8 @@ static func __is_place(repo: DataRepository, state: GameState, target: String) -
 
 static func __houses(_repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	for family: String in state.houses:
-		var house: Dictionary = state.houses[family]
-		__want(out, int(house["purse"]) >= 0 and int(house["unpaid"]) >= 0, "house %s has %s gold and %s unpaid" % [family, house["purse"], house["unpaid"]])
+		var book := state.houses[family]
+		__want(out, book.purse >= 0 and book.unpaid >= 0, "house %s has %d gold and %d unpaid" % [family, book.purse, book.unpaid])
 	for code: String in state.unit_prize_gold:
 		__want(out, int(state.unit_prize_gold[code]) >= 0, "%s has %s prize gold" % [code, state.unit_prize_gold[code]])
 

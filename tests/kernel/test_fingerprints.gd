@@ -115,4 +115,5 @@ func test_a_draw_shows() -> void:
 
 
 func test_a_nested_write_shows() -> void:
-	assert_eq(_changed_by(func() -> void: (state.houses.values()[0] as Dictionary)["x"] = 1), ["houses"])
+	state.skims["char_steward"] = {"tax": 1}
+	assert_eq(_changed_by(func() -> void: state.skims["char_steward"]["tax"] = 2), ["skims"])

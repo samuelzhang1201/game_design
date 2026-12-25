@@ -422,7 +422,7 @@ static func __house_keeps_province(data: DataRepository, state: GameState, cell:
 		return ""
 	var tax := int((RealmEconomy.realm(data, state)["by_house"] as Dictionary).get(house, 0))
 	var dues := int(HouseContract.month(data, tax, 0, 0)["dues"])
-	if int((state.houses.get(house, {}) as Dictionary).get("unpaid", 0)) > dues * int(data.bal("house_sell_keep_dues_months")):
+	if HouseBook.of(state, house).unpaid > dues * int(data.bal("house_sell_keep_dues_months")):
 		return ""
 	return province
 

@@ -195,10 +195,10 @@ func test_a_foe_is_seated_once_at_its_foe_position() -> void:
 	var was := String(diplomacy[key]["stance"])
 	var band := ForeignCourts.band(s, raider)
 	diplomacy[key]["stance"] = "Enemy"
-	s.realms[raider]["band"] = "Enemy"
+	ForeignRealm.edit_of(s, raider).band = "Enemy"
 	var hostiles := SupplyLines.hostiles(repo, s)
 	diplomacy[key]["stance"] = was
-	s.realms[raider]["band"] = band
+	ForeignRealm.edit_of(s, raider).band = band
 	var here := 0
 	var on_point := 0
 	for hs: Array in hostiles:

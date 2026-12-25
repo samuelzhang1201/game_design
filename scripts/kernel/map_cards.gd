@@ -684,7 +684,7 @@ static func _holder(state: GameState, h: String) -> Dictionary:
 static func house_card(repo: DataRepository, state: GameState, family: String) -> Dictionary:
 	if not __has_record(repo, state, family):
 		return {}
-	var h: Dictionary = state.houses[family]
+	var book := HouseBook.of(state, family)
 	var voice := MapManors.house_voice(repo, state, family)
 	var month: Dictionary = RealmEconomy.purses(repo, state)["houses"][family]
 	var known := HouseContract.purse_known(state, family)
@@ -696,10 +696,10 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 		["voice", state.characters[voice].display_name if voice != "" else Msg.make("card.no_voice")],
 		["regard", signed(HouseContract.regard(repo, state, family))],
 		["opinion", signed(MapManors.house_opinion(repo, state, family))],
-		["memory", signed(int(h["memory"]))],
+		["memory", signed(book.memory)],
 		["purse", purse],
 		["dues_month", Msg.make("card.gold", {"gold": MapRegiments.grouped(int(month["dues"]))})],
-		["owes_you", Msg.make("card.gold", {"gold": MapRegiments.grouped(int(h["unpaid"]))})],
+		["owes_you", Msg.make("card.gold", {"gold": MapRegiments.grouped(book.unpaid)})],
 		["you_owe", Msg.make("card.gold", {"gold": MapRegiments.grouped(CrownLoans.owed_to(state, family))})],
 	]
 	var loan := RealmCards.oldest_loan(state, family)
@@ -712,16 +712,11 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 			fields.append(["party", Msg.make("card.house.party", {"character": who,
 				"faction": DataRepository.authored(repo.factions[faction], "label")})])
 	fields.append_array(__men_fields(repo, state, family))
-	for e: Dictionary in __told(repo, h["log"]):
-		var tick := int(e["tick"])
-		var reason: Variant = e["reason"]
-		var words := String(LOG_WORDS.get(String(e["kind"]), "card.log.regard"))
-		if String(e["kind"]) == "plot" and not bool(e.get("found", false)):
-			reason = Msg.make("house.reason.unknown")
-			words = "card.log.plot_unknown"
-		fields.append([reason, Msg.make(words, {
-			"change_signed": int(e["delta"]), "season": Calendar.season_name(tick),
-			"month": Calendar.MONTH_ORDINALS[Calendar.month_ordinal_in_season(tick) - 1], "year": Calendar.year_of(tick)})])
+	for entry in __told(repo, book.log):
+		var reason: Variant = Msg.make("house.reason.unknown") if entry.kind == HouseBook.PLOT else entry.reason
+		fields.append([reason, Msg.make(String(LOG_WORDS.get(entry.kind, "card.log.regard")), {
+			"change_signed": int(entry.delta), "season": Calendar.season_name(entry.tick),
+			"month": Calendar.MONTH_ORDINALS[Calendar.month_ordinal_in_season(entry.tick) - 1], "year": Calendar.year_of(entry.tick)})])
 	var actions: Array[OrderOffer] = [
 		OrderOffer.make("DUES_PRESS", {"house": family}, Msg.make("card.order.dues_press")),
 		OrderOffer.make("DUES_FORGIVE", {"house": family}, Msg.make("card.order.dues_forgive")),
@@ -749,20 +744,20 @@ static func __people_of(state: GameState, family: String) -> Array:
 
 
 ## The kinds of log entry a month's settlement writes by itself, month after month.
-const MONTHLY_KINDS := ["pay", "dues"]
+const MONTHLY_KINDS := [HouseBook.PAY, HouseBook.DUES]
 
 
 ## The entries of a house's log its page lists: the newest house_card_max_log,
 ## newest first, a kind that comes every month (MONTHLY_KINDS) only by its
 ## newest, so routine never pushes out what the king did.
-static func __told(repo: DataRepository, log: Array) -> Array:
-	var out: Array = []
+static func __told(repo: DataRepository, log: Array[Change.Entry]) -> Array[Change.Entry]:
+	var out: Array[Change.Entry] = []
 	var monthly := {}
 	var most := int(repo.bal("house_card_max_log"))
 	for i in range(log.size() - 1, -1, -1):
 		if out.size() >= most:
 			break
-		var kind := String(log[i]["kind"])
+		var kind := log[i].kind
 		if monthly.has(kind):
 			continue
 		if kind in MONTHLY_KINDS:
@@ -772,8 +767,9 @@ static func __told(repo: DataRepository, log: Array) -> Array:
 
 
 ## The words of a log entry's change, by its kind (HouseContract.log_line).
-const LOG_WORDS := {"memory": "card.log.regard", "dues": "card.log.dues", "pay": "card.log.pay",
-	"loan": "card.log.loan", "aid": "card.log.aid", "plot": "card.log.plot"}
+const LOG_WORDS := {HouseBook.MEMORY: "card.log.regard", HouseBook.DUES: "card.log.dues", HouseBook.PAY: "card.log.pay",
+	HouseBook.LOAN: "card.log.loan", HouseBook.AID: "card.log.aid", HouseBook.PLOT: "card.log.plot_unknown",
+	HouseBook.PLOT_FOUND: "card.log.plot"}
 
 
 ## A house's men on its page: its living land regiments and their men

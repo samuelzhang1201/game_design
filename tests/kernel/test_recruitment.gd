@@ -626,8 +626,8 @@ func _house_province() -> String:
 	return ""
 
 func _regard_to(family: String, regard: int) -> void:
-	state.houses[family]["memory"] = 0
-	state.houses[family]["memory"] = regard - HouseContract.regard(repo, state, family)
+	HouseBook.edit_of(state, family).memory = 0
+	HouseBook.edit_of(state, family).memory = regard - HouseContract.regard(repo, state, family)
 
 func test_recruiting_in_a_houses_province_needs_its_regard_at_0() -> void:
 	var family := _house_province()

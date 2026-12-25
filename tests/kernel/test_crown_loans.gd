@@ -23,11 +23,11 @@ func _tax(family: String) -> int:
 
 ## Harrow's regard without its memory: its voice's opinion.
 func _opinion() -> int:
-	return HouseContract.regard(data, s, "Harrow", -int(s.houses["Harrow"]["memory"]))
+	return HouseContract.regard(data, s, "Harrow", -s.houses["Harrow"].memory)
 
 func _rich_harrow() -> void:
-	s.houses["Harrow"]["memory"] = 100 - _opinion()
-	s.houses["Harrow"]["purse"] = int(data.bal("house_lend_months")) * _tax("Harrow") + 5000
+	HouseBook.edit_of(s, "Harrow").memory = 100 - _opinion()
+	HouseBook.edit_of(s, "Harrow").purse = int(data.bal("house_lend_months")) * _tax("Harrow") + 5000
 	assert_eq(HouseContract.regard(data, s, "Harrow"), 100)
 
 ## The crown's cheapest manor outside a town that is worth at least `gold`.
@@ -69,19 +69,19 @@ func test_the_gift_runs_from_100_at_regard_100_to_300_at_minus_25() -> void:
 
 func test_a_house_lends_only_above_its_lend_months_of_income() -> void:
 	var kept := int(data.bal("house_lend_months")) * _tax("Harrow")
-	s.houses["Harrow"]["purse"] = kept + 500
+	HouseBook.edit_of(s, "Harrow").purse = kept + 500
 	assert_eq(CrownLoans.can_lend(data, s, "Harrow"), 500)
-	s.houses["Harrow"]["purse"] = kept - 1
+	HouseBook.edit_of(s, "Harrow").purse = kept - 1
 	assert_eq(CrownLoans.can_lend(data, s, "Harrow"), 0)
 
 func test_borrowing_from_a_house_moves_the_gold_and_makes_the_loan() -> void:
 	_rich_harrow()
 	var cell := _manor_worth(400)
 	var treasury := int(s.metrics["treasury"])
-	var purse := int(s.houses["Harrow"]["purse"])
+	var purse := s.houses["Harrow"].purse
 	_ok(ActionRequest.make("LOAN_BORROW", {"lender": "Harrow", "gold": 400, "security": {"manor": cell}}))
 	assert_eq(int(s.metrics["treasury"]), treasury + 400 - 2, "the gold, less the letter under the great seal")
-	assert_eq(int(s.houses["Harrow"]["purse"]), purse - 400)
+	assert_eq(s.houses["Harrow"].purse, purse - 400)
 	assert_eq(s.loans.size(), 1)
 	var loan := s.loans[0]
 	assert_eq(loan.repay, 440)
@@ -93,7 +93,7 @@ func test_borrowing_from_a_house_moves_the_gold_and_makes_the_loan() -> void:
 
 func test_a_house_at_minus_26_will_not_lend() -> void:
 	_rich_harrow()
-	s.houses["Harrow"]["memory"] = -26 - _opinion()
+	HouseBook.edit_of(s, "Harrow").memory = -26 - _opinion()
 	assert_eq(HouseContract.regard(data, s, "Harrow"), -26)
 	var req := ActionRequest.make("LOAN_BORROW", {"lender": "Harrow", "gold": 100, "security": {"manor": _manor_worth(100)}})
 	assert_eq(_refused(req), "order.refused.will_not_lend")
@@ -102,7 +102,7 @@ func test_a_security_worth_less_than_the_sum_is_refused() -> void:
 	_rich_harrow()
 	var cell := _manor_worth(100)
 	var worth := CrownLoans.security_worth(data, s, CrownLoan.Security.of_manor(cell))
-	s.houses["Harrow"]["purse"] = int(s.houses["Harrow"]["purse"]) + worth
+	HouseBook.edit_of(s, "Harrow").purse = s.houses["Harrow"].purse + worth
 	var why := CrownLoans.refusal(data, s, "Harrow", worth + 1, {"manor": cell})
 	assert_eq(String(why["key"]), "order.refused.security_short")
 	assert_eq(int(why["params"]["gold"]), worth)
@@ -163,13 +163,13 @@ func test_repaying_early_pays_the_whole_sum_and_is_remembered() -> void:
 	_ok(ActionRequest.make("LOAN_BORROW", {"lender": "Harrow", "gold": 400, "security": {"manor": _manor_worth(400)}}))
 	var id := s.loans[0].id
 	var treasury := int(s.metrics["treasury"])
-	var purse := int(s.houses["Harrow"]["purse"])
-	var memory := int(s.houses["Harrow"]["memory"])
+	var purse := s.houses["Harrow"].purse
+	var memory := s.houses["Harrow"].memory
 	_ok(ActionRequest.make("LOAN_REPAY", {"loan": id}))
 	assert_eq(int(s.metrics["treasury"]), treasury - 440)
-	assert_eq(int(s.houses["Harrow"]["purse"]), purse + 440)
-	assert_eq(int(s.houses["Harrow"]["memory"]), mini(memory + 10, 100))
-	assert_eq((s.houses["Harrow"]["log"] as Array).back()["reason"]["key"], "loan.reason.repaid")
+	assert_eq(s.houses["Harrow"].purse, purse + 440)
+	assert_eq(s.houses["Harrow"].memory, mini(memory + 10, 100))
+	assert_eq(s.houses["Harrow"].log[-1].reason["key"], "loan.reason.repaid")
 	assert_eq(s.loans, [])
 
 func test_repay_is_refused_when_the_treasury_cannot_pay_it_all() -> void:

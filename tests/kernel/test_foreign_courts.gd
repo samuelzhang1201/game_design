@@ -59,16 +59,16 @@ func test_stance_of_reads_the_band() -> void:
 
 func test_every_move_is_logged_with_its_reason() -> void:
 	ForeignCourts.move(data, s, "corwyn", 4, why)
-	var last: Dictionary = (s.realms["corwyn"]["log"] as Array).back()
-	assert_eq(int(last["delta"]), 4)
-	assert_eq(last["reason"], why)
+	var last := s.realms["corwyn"].log[-1]
+	assert_eq(last.delta, 4.0)
+	assert_eq(last.reason, why)
 
 func test_a_rise_is_held_while_locked() -> void:
-	s.realms["corwyn"]["host_day"] = s.absolute_day()
+	ForeignRealm.edit_of(s, "corwyn").host_day = s.absolute_day()
 	assert_true(ForeignCourts.locked(data, s, "corwyn"))
 	assert_eq(ForeignCourts.move(data, s, "corwyn", 5, why), 0)
 	assert_eq(ForeignCourts.move(data, s, "corwyn", -5, why), -5)
-	s.realms["corwyn"]["host_day"] = s.absolute_day() - int(data.bal("standing_lock_days"))
+	ForeignRealm.edit_of(s, "corwyn").host_day = s.absolute_day() - int(data.bal("standing_lock_days"))
 	assert_false(ForeignCourts.locked(data, s, "corwyn"), "no host in the realm and the months have passed")
 
 func test_an_old_save_seeds_the_realms() -> void:
@@ -85,7 +85,7 @@ func test_the_realms_read_back_bit_exact() -> void:
 	assert_eq(GameState.from_dict(d).to_dict(), d)
 
 func test_a_treaty_band_does_not_move() -> void:
-	s.realms["corwyn"]["band"] = "Vassal"
+	ForeignRealm.edit_of(s, "corwyn").band = "Vassal"
 	ForeignCourts.move(data, s, "corwyn", -110, why)
 	assert_eq(ForeignCourts.standing(s, "corwyn"), -100)
 	assert_eq(ForeignCourts.band(s, "corwyn"), "Vassal")
@@ -128,11 +128,11 @@ func test_a_host_across_the_border_drops_standing_to_minus_100_and_locks_it() ->
 	ForeignCourts.step_day(data, s)
 	assert_eq(ForeignCourts.standing(s, kingdom), -100)
 	assert_eq(ForeignCourts.band(s, kingdom), "Enemy")
-	var logged := (s.realms[kingdom]["log"] as Array).size()
+	var logged := s.realms[kingdom].log.size()
 	assert_eq(ForeignCourts.move(data, s, kingdom, 20, why), 0)
-	assert_eq((s.realms[kingdom]["log"] as Array).size(), logged, "a move that applies nothing logs nothing")
+	assert_eq(s.realms[kingdom].log.size(), logged, "a move that applies nothing logs nothing")
 	s.foes.clear()
-	s.realms[kingdom]["host_day"] = s.absolute_day() - int(data.bal("standing_lock_days"))
+	ForeignRealm.edit_of(s, kingdom).host_day = s.absolute_day() - int(data.bal("standing_lock_days"))
 	assert_eq(ForeignCourts.move(data, s, kingdom, 20, why), 20)
 
 func test_the_treasury_moves_a_tenth_toward_six_months() -> void:

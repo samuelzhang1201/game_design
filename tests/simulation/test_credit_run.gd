@@ -53,7 +53,7 @@ func test_a_king_who_does_nothing_borrows_nothing_and_sees_no_plot_before_the_fo
 		_day(k)
 		var s := k.state
 		assert_eq(s.loans, [], "day %d: no loan" % s.absolute_day())
-		if crossed_on < 0 and s.realms.values().any(func(r: Dictionary) -> bool: return int(r["host_day"]) >= 0):
+		if crossed_on < 0 and s.realms.values().any(func(r: ForeignRealm) -> bool: return r.host_day >= 0):
 			crossed_on = s.absolute_day()
 		if crossed_on < 0:
 			assert_eq(_plots(s), 0, "day %d: no plot before the first crossing" % s.absolute_day())
@@ -61,11 +61,11 @@ func test_a_king_who_does_nothing_borrows_nothing_and_sees_no_plot_before_the_fo
 	assert_gt(crossed_on, 0, "the foray crosses")
 	var order: Array = repo.standing_bands.map(func(row: Dictionary) -> String: return String(row["band"]))
 	for kingdom: String in seeds:
-		var r: Dictionary = k.state.realms[kingdom]
-		var now := String(r["band"])
+		var r := k.state.realms[kingdom]
+		var now := r.band
 		var seed := String(seeds[kingdom])
-		gut.p("%s: seed %s, now %s at %d" % [kingdom, seed, now, int(r["standing"])])
-		if int(r["host_day"]) >= 0:
+		gut.p("%s: seed %s, now %s at %d" % [kingdom, seed, now, r.standing])
+		if r.host_day >= 0:
 			continue
 		if not seed in order:
 			assert_eq(now, seed, "%s: a treaty never moves" % kingdom)
@@ -76,10 +76,10 @@ func test_a_king_who_does_nothing_borrows_nothing_and_sees_no_plot_before_the_fo
 func test_the_foray_makes_the_raider_an_enemy() -> void:
 	var k := _kernel(SuiteData.campaign(repo, 44))
 	var raider := repo.resolve_realm("raider_realm")
-	while int(k.state.realms[raider]["host_day"]) < 0 and k.state.absolute_day() < FORAY_BY_DAY:
+	while k.state.realms[raider].host_day < 0 and k.state.absolute_day() < FORAY_BY_DAY:
 		_day(k)
 	gut.p("the foray stands in the realm on day %d" % k.state.absolute_day())
-	assert_gte(int(k.state.realms[raider]["host_day"]), 0, "the foray has crossed")
+	assert_gte(k.state.realms[raider].host_day, 0, "the foray has crossed")
 	assert_eq(ForeignCourts.band(k.state, raider), "Enemy")
 	assert_eq(ForeignCourts.toll_permille(repo, k.state, raider), 0)
 	for route: Dictionary in MarketSystem.routes(repo, k.state):
@@ -107,7 +107,7 @@ func test_three_months_of_tribute_keep_the_reserve_home() -> void:
 		assert_true(String(reserve.mode) == EnemyAi.MODE_ASSEMBLE,
 			"day %d: the reserve stays assembled" % k.state.absolute_day())
 		main_advanced = main_advanced or String(k.state.ai_hosts["raid_main"].mode) != EnemyAi.MODE_ASSEMBLE
-	gut.p("tribute %d a month; row %s" % [gold, ForeignCourts.tribute_row(k.state, raider)])
+	gut.p("tribute %d a month; row %s" % [gold, k.state.realms[raider].tribute_row.to_dict()])
 	assert_eq(String(k.state.ai_hosts["raid_reserve"].kept_home), "tribute")
 	assert_true(main_advanced, "the main host crosses")
 
@@ -126,7 +126,7 @@ func test_a_loan_repaid_on_time_and_a_loan_defaulted() -> void:
 	# Only a house takes a manor. No house of seed 44 can lend HOUSE_GOLD as
 	# early as BORROW_IN, so the test fills one house's purse to HOUSE_PURSE.
 	var house := _lending_house(k.state)
-	_run(k, &"fixture", [func(st: GameState) -> void: st.houses[house]["purse"] = HOUSE_PURSE])
+	_run(k, &"fixture", [func(st: GameState) -> void: HouseBook.edit_of(st, house).purse = HOUSE_PURSE])
 	assert_gte(CrownLoans.can_lend(repo, k.state, house), HOUSE_GOLD)
 	var manor := CrownLoans.default_security(repo, k.state, house, HOUSE_GOLD)
 	gut.p("%s lends %d against %s" % [house, HOUSE_GOLD, manor])
@@ -177,12 +177,12 @@ func test_two_runs_of_one_save_are_the_same() -> void:
 		"the save plays on as the run it was taken from")
 
 
-## The "plot" lines of every house's log.
+## The plots of every house's log.
 func _plots(s: GameState) -> int:
 	var n := 0
 	for family: String in s.houses:
-		for e: Dictionary in (s.houses[family] as Dictionary).get("log", []):
-			if String(e["kind"]) == "plot":
+		for entry in s.houses[family].log:
+			if entry.kind in [HouseBook.PLOT, HouseBook.PLOT_FOUND]:
 				n += 1
 	return n
 

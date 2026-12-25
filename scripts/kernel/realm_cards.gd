@@ -41,15 +41,15 @@ static func __foreign_page(repo: DataRepository, state: GameState, kingdom: Stri
 	for r: Dictionary in MarketSystem.routes(repo, state):
 		if String(r["kingdom"]) == kingdom:
 			toll = Msg.make("card.gold", {"gold": MapRegiments.grouped(int(r["toll"]))})
-	var t: Dictionary = state.realms[kingdom]["tribute"]
+	var t := ForeignRealm.of(state, kingdom).tribute
 	var fields: Array = [
 		["standing", MapCards.signed(ForeignCourts.standing(state, kingdom))],
 		["band", Intel.stance_word(Intel.stance_of(repo, state, kingdom))],
 		["toll", toll],
 		["treasury", Intel.wealth_word(repo, Intel.kingdom_wealth_tier(repo, state, kingdom))],
 		["you_owe", __gold(CrownLoans.owed_to(state, kingdom))],
-		["tribute", Msg.make("card.realm.tribute", {"gold": MapRegiments.grouped(int(t["gold"])),
-			"n": int(t["months_left"])}) if not t.is_empty() else Msg.make("card.none")]]
+		["tribute", Msg.make("card.realm.tribute", {"gold": MapRegiments.grouped(t.gold),
+			"n": t.months_left}) if t != null else Msg.make("card.none")]]
 	var buys := ForeignCourts.tribute_buys(repo, state, kingdom)
 	if not Msg.is_ok(buys):
 		fields.append(["tribute_buys", buys])
@@ -58,7 +58,7 @@ static func __foreign_page(repo: DataRepository, state: GameState, kingdom: Stri
 	var months := int(repo.bal("tribute_default_months"))
 	var tribute := OrderOffer.make("TRIBUTE_SET", {"kingdom": kingdom, "gold": each, "months": months},
 		Msg.make("card.order.tribute_set", {"gold": MapRegiments.grouped(each), "n": months}))
-	if not t.is_empty():
+	if t != null:
 		tribute = OrderOffer.make("TRIBUTE_SET", {"kingdom": kingdom, "gold": 0, "months": 0},
 			Msg.make("card.order.tribute_end"))
 	var actions: Array[OrderOffer] = [

@@ -261,16 +261,16 @@ func _cut_the_road() -> Array:
 		if r.kingdom_code != realm:
 			var key := "%s>%s" % [realm, r.kingdom_code]
 			var had: Variant = dip.get(key)
-			var record: Dictionary = s.realms[r.kingdom_code]
-			var band := String(record["band"])
+			var record := ForeignRealm.edit_of(s, r.kingdom_code)
+			var band := record.band
 			dip[key] = {"stance": "Enemy"}
-			record["band"] = "Enemy"
+			record.band = "Enemy"
 			if not SupplyLines.cut_point(repo, s, route).is_empty():
 				if had == null:
 					dip.erase(key)
 				else:
 					dip[key] = had
-				record["band"] = band
+				record.band = band
 				continue
 			var was := [c, r.x, r.y]
 			var moved := Unit.edit_of(s, c)
@@ -678,5 +678,5 @@ func _purse(family: String) -> int:
 func _purses() -> int:
 	var n := int(s.metrics["lord_gold"])   # the crown's own house is paid into the lord's purse
 	for family: String in s.houses:
-		n += int(s.houses[family]["purse"])
+		n += s.houses[family].purse
 	return n

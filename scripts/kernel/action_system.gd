@@ -196,10 +196,10 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 			var family := HouseContract.find(data, state, str(req.params.get("house", "")))
 			if family == "":
 				return Msg.make("order.refused.no_such_house", {"house": str(req.params.get("house", ""))})
-			var h: Dictionary = state.houses.get(family, {})
-			if int(h.get("unpaid", 0)) <= 0:
+			var book := HouseBook.of(state, family)
+			if book.unpaid <= 0:
 				return Msg.make("order.refused.nothing_owed", {"house": family})
-			if req.action_code == "DUES_PRESS" and int(h.get("purse", 0)) <= 0:
+			if req.action_code == "DUES_PRESS" and book.purse <= 0:
 				return Msg.make("order.refused.house_purse_empty", {"house": family})
 		"HOUSE_SUMMON":
 			var family := HouseContract.find(data, state, str(req.params.get("house", "")))
@@ -239,7 +239,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 					if CrownLoans.pledged(state, CrownLoan.Security.of_manor(cell)):
 						return Msg.make("order.refused.security_pledged")
 				"forgive":
-					if int((state.houses.get(family, {}) as Dictionary).get("unpaid", 0)) <= 0:
+					if HouseBook.of(state, family).unpaid <= 0:
 						return Msg.make("order.refused.nothing_owed", {"house": family})
 				_:
 					return Msg.make("order.refused.counter_bad_offer", {"house": family})

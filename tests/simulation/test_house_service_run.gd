@@ -38,7 +38,7 @@ func test_a_king_who_does_nothing_owes_no_pay_in_year_one() -> void:
 			assert_eq([entry.house_service.owed, entry.house_service.owed_months], [0, 0],
 				"month %d: the crown owes %s" % [month, code])
 		for family: String in HouseContract.houses(repo, s):
-			assert_gt(int(s.houses[family]["purse"]), 0, "month %d: %s's purse" % [month, family])
+			assert_gt(s.houses[family].purse, 0, "month %d: %s's purse" % [month, family])
 		gut.p("month %d: treasury %d" % [month, int(s.metrics["treasury"])])
 
 
@@ -133,13 +133,13 @@ func _summoned_at(regard: int) -> Kernel:
 func _hold(k: Kernel, regard: int) -> void:
 	_run(k, &"fixture", [func(s: GameState) -> void:
 		for family: String in HouseContract.houses(repo, s):
-			var rec: Dictionary = (s.houses[family] as Dictionary).get("summons", {})
-			if rec.is_empty() or String(rec["answer"]) == "":
-				s.houses[family]["memory"] = int(s.houses[family]["memory"]) + regard \
+			var summons := s.houses[family].summons
+			if summons == null or not summons.is_answered():
+				HouseBook.edit_of(s, family).memory += regard \
 					- HouseContract.regard(repo, s, family)])
 	for family: String in HouseContract.houses(repo, k.state):
-		var rec: Dictionary = (k.state.houses[family] as Dictionary).get("summons", {})
-		if rec.is_empty() or String(rec["answer"]) == "":
+		var summons := k.state.houses[family].summons
+		if summons == null or not summons.is_answered():
 			assert_eq(HouseContract.regard(repo, k.state, family), regard, family)
 
 
@@ -158,8 +158,8 @@ func _summon_all(k: Kernel) -> int:
 ## Whether every summons is answered and no regiment sent is still to come.
 func _all_come(s: GameState) -> bool:
 	for family: String in s.houses:
-		var rec: Dictionary = (s.houses[family] as Dictionary).get("summons", {})
-		if not rec.is_empty() and String(rec["answer"]) == "":
+		var summons := s.houses[family].summons
+		if summons != null and not summons.is_answered():
 			return false
 	for code: String in s.regiments:
 		var entry: Regiment = s.regiments[code]

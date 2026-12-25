@@ -106,9 +106,9 @@ static func dues_withheld(repo: DataRepository, state: GameState, families: Arra
 	var province := ""
 	for family: String in families:
 		var withheld := 0
-		for e: Dictionary in state.houses[family]["log"]:
-			if String(e["kind"]) == "dues":
-				withheld = int(e["delta"])
+		for entry in HouseBook.of(state, family).log:
+			if entry.kind == HouseBook.DUES:
+				withheld = int(entry.delta)
 		var house := {"house": family}
 		facts.append(Missive.Exact.new("withheld@" + family, Msg.make("letter.label.house_withheld", house), withheld))
 		facts.append(Missive.Exact.new("regard@" + family, Msg.make("letter.label.house_regard", house), HouseContract.regard(repo, state, family)))

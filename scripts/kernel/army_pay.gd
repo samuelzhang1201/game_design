@@ -102,7 +102,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> Paid:
 		var gold := HouseContract.pay_out(repo, state, family, int(house_exact[family]) / DIVISOR)
 		paid.houses[family] = gold
 		if gold > 0:
-			HouseContract.log_line(repo, state, family, "pay", -gold, Msg.make("house.reason.paid_men", {"gold": gold}))
+			HouseContract.log_line(repo, state, family, HouseBook.PAY, -gold, Msg.make("house.reason.paid_men", {"gold": gold}))
 	PersonnelReceipt.file(state, event_id, {"kind": "military_wages", "tick": state.tick})
 	return paid
 

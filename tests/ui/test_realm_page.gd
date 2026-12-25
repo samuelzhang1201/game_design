@@ -104,14 +104,14 @@ func test_the_realm_page_offers_gift_tribute_and_borrow() -> void:
 	_rich()
 	tribute.pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(_state().realms[k]["tribute"], {"gold": each, "months_left": int(_data().bal("tribute_default_months"))})
+	assert_eq(_state().realms[k].tribute.to_dict(), {"gold": each, "months_left": int(_data().bal("tribute_default_months"))})
 	assert_eq(p.shown_realm(), k, "the page is drawn again")
 	assert_string_contains(_value(p, "tribute"), MapRegiments.grouped(each))
 	var end := _order(p, "TRIBUTE_SET")
 	assert_not_null(end, "a tribute set can be ended")
 	end.pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(_state().realms[k]["tribute"], {})
+	assert_null(_state().realms[k].tribute)
 
 
 func test_a_gift_from_the_page_moves_standing() -> void:

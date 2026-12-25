@@ -393,18 +393,20 @@ func test_spring_gives_forty_days_at_home_and_to_one_serving_when_it_is_home() -
 ## Harrow's summons, answered `ago` days ago.
 func _summoned(ago: int) -> void:
 	HouseContract.ensure(data, s)
-	s.houses["Harrow"]["summons"] = {"sent_day": s.absolute_day() - ago - 5, "regiments": [], "answer": "all",
-		"answered_day": s.absolute_day() - ago, "shield_gold": 0, "countered": false}
+	var summons := HouseBook.Summons.new(s.absolute_day() - ago - 5)
+	summons.answer = "all"
+	summons.answered_day = s.absolute_day() - ago
+	HouseBook.edit_of(s, "Harrow").summons = summons
 
 func test_sending_home_on_day_ten_gives_five_once() -> void:
 	var two := _serving(s.absolute_day() - 10, 30)
 	_summoned(10)
-	var memory := int(s.houses["Harrow"]["memory"])
+	var memory := s.houses["Harrow"].memory
 	var sys := ActionSystem.new(data)
 	var req := ActionRequest.make("HOUSE_SEND_HOME", {"house": "Harrow", "regiments": two})
 	assert_eq(sys.validate(req, s), Msg.ok())
 	sys.execute(req, s)
-	assert_eq(int(s.houses["Harrow"]["memory"]), memory + 5)
+	assert_eq(s.houses["Harrow"].memory, memory + 5)
 	for code: String in two:
 		assert_true(bool(s.regiments[code].house_service.going_home), code)
 		assert_eq(String(s.regiments[code].order), ArmySystem.ORDER_MARCH, code)
@@ -414,9 +416,9 @@ func test_sending_home_on_day_ten_gives_five_once() -> void:
 func test_sending_home_past_the_free_days_gives_nothing() -> void:
 	var two := _serving(s.absolute_day() - 50, 0)
 	HouseContract.ensure(data, s)
-	var memory := int(s.houses["Harrow"]["memory"])
+	var memory := s.houses["Harrow"].memory
 	assert_eq(HouseLevies.send_home(data, s, "Harrow", two, true), two)
-	assert_eq(int(s.houses["Harrow"]["memory"]), memory)
+	assert_eq(s.houses["Harrow"].memory, memory)
 
 func test_a_regiment_sent_home_carries_no_task_supply_or_carry_order() -> void:
 	var two := _serving(s.absolute_day(), 40)
@@ -469,9 +471,9 @@ func test_a_regiment_in_a_battle_is_refused_and_not_sent() -> void:
 func test_a_month_kept_past_the_free_days_costs_three_once() -> void:
 	_serving(s.absolute_day() - 45, 0)
 	HouseContract.ensure(data, s)
-	var memory := int(s.houses["Harrow"]["memory"])
+	var memory := s.houses["Harrow"].memory
 	HouseLevies.settle_month(data, s)
-	assert_eq(int(s.houses["Harrow"]["memory"]), memory - 3)
+	assert_eq(s.houses["Harrow"].memory, memory - 3)
 
 func test_a_month_owed_pay_costs_eight_once() -> void:
 	var two := _serving(s.absolute_day() - 10, 30)
@@ -479,9 +481,9 @@ func test_a_month_owed_pay_costs_eight_once() -> void:
 		Regiment.edit_of(s, code).house_service.owed = 4
 		Regiment.edit_of(s, code).house_service.owed_months = 1
 	HouseContract.ensure(data, s)
-	var memory := int(s.houses["Harrow"]["memory"])
+	var memory := s.houses["Harrow"].memory
 	HouseLevies.settle_month(data, s)
-	assert_eq(int(s.houses["Harrow"]["memory"]), memory - 8)
+	assert_eq(s.houses["Harrow"].memory, memory - 8)
 
 ## Stands `code` at the realm's capital, away from its home town.
 func _away(code: String) -> void:
@@ -767,20 +769,20 @@ func test_a_number_among_the_unit_codes_is_refused_not_a_crash() -> void:
 func test_sending_home_one_at_a_time_gives_five_once() -> void:
 	var two := _serving(s.absolute_day() - 10, 30)
 	_summoned(10)
-	var memory := int(s.houses["Harrow"]["memory"])
+	var memory := s.houses["Harrow"].memory
 	var sys := ActionSystem.new(data)
 	for code: String in two:
 		var req := ActionRequest.make("HOUSE_SEND_HOME", {"house": "Harrow", "regiments": [code]})
 		assert_eq(sys.validate(req, s), Msg.ok(), code)
 		sys.execute(req, s)
-	assert_eq(int(s.houses["Harrow"]["memory"]), memory + 5)
+	assert_eq(s.houses["Harrow"].memory, memory + 5)
 
 func test_sending_home_before_they_come_gives_nothing() -> void:
 	var two := _serving(s.absolute_day() + 15, 40)
 	_summoned(0)
-	var memory := int(s.houses["Harrow"]["memory"])
+	var memory := s.houses["Harrow"].memory
 	assert_eq(HouseLevies.send_home(data, s, "Harrow", two, true), two)
-	assert_eq(int(s.houses["Harrow"]["memory"]), memory)
+	assert_eq(s.houses["Harrow"].memory, memory)
 
 ## A crown regiment raised in a crown province: [code, province].
 func _crown_raised() -> Array:
@@ -865,7 +867,7 @@ func test_the_marshal_writes_for_a_crown_column_put_into_a_houses_service() -> v
 	Regiment.edit_of(s, code).house_service.free_days = warn + 2
 	_give_province(String(found[1]), "Harrow")
 	HouseLevies.settle_owners(data, s)
-	assert_true((s.houses["Harrow"] as Dictionary).get("summons", {}).is_empty(), "nobody summoned it")
+	assert_null(s.houses["Harrow"].summons, "nobody summoned it")
 	HouseLevies.step_day(data, s)
 	assert_true(_free_days_letters().is_empty(), "one day above the warning")
 	for i in 3:
@@ -887,8 +889,8 @@ func test_a_regiment_not_yet_come_raises_no_free_days_letter() -> void:
 ## land: [the regiments, the foe].
 func _summoned_and_raided() -> Array:
 	var free := _harrow_free()
-	s.houses["Harrow"]["purse"] = 100000
-	s.houses["Harrow"]["memory"] = 100
+	HouseBook.edit_of(s, "Harrow").purse = 100000
+	HouseBook.edit_of(s, "Harrow").memory = 100
 	var foes := _foes_at(_near_penkley(), true)
 	HouseSummons.send(data, s, "Harrow", free)
 	s.couriers.clear()
