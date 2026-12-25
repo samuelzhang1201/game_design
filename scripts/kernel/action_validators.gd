@@ -398,7 +398,7 @@ static func at_market(data: DataRepository, req: ActionRequest) -> Variant:
 	if not req.params.has("market"):
 		return ""
 	var id := MarketSystem.market_key(req.params["market"])
-	var burg := String((data.world_table("economy", "markets").get(id, {}) as Dictionary).get("center_burg", ""))
+	var burg := String(data.market_towns.get(id, ""))
 	return Msg.make("outcome.goods.at_market", {"town": burg})
 
 

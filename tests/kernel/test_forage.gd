@@ -32,23 +32,21 @@ func after_each() -> void:
 
 
 func test_food_units_counts_only_food_tagged() -> void:
-	var table: Dictionary = repo.world_table("economy", "production")
 	var burg := H.burg_of(repo, prov)
 	var other_food := ""
-	var codes: Array = repo.world_table("economy", "goods").keys()
+	var codes: Array = repo.goods.keys()
 	codes.sort()
 	for c: String in codes:
-		var tags: PackedStringArray = String(repo.world_row("economy", "goods", c).get("tags", "")).split("|", false)
-		if "food" in tags and c != H.food_good(repo):
+		if repo.goods[c].is_food() and c != H.food_good(repo):
 			other_food = c
 			break
 	assert_ne(other_food, "")
 	var before := Forage.food_units(repo, prov)
-	table["%s:%s" % [burg, other_food]] = {"burg_code": burg, "good_code": other_food, "units": 7}
+	H.put_output(repo, burg, other_food, 7)
 	Forage.forget()
 	assert_eq(Forage.food_units(repo, prov), before + 7)
 	var other := H.other_good(repo)
-	table["%s:%s" % [burg, other]] = {"burg_code": burg, "good_code": other, "units": 5}
+	H.put_output(repo, burg, other, 5)
 	Forage.forget()
 	assert_eq(Forage.food_units(repo, prov), before + 7)
 

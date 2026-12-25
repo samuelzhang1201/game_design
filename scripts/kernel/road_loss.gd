@@ -57,13 +57,12 @@ func add_marks(repo: DataRepository, route: PackedVector2Array) -> void:
 	var codes: Array = repo.markers.keys()
 	codes.sort()
 	for code: String in codes:
-		var m: Dictionary = repo.markers[code]
-		var hz: MarkHazard = repo.war_mark_hazards.get(String(m.get("type", "")))
+		var m := repo.markers[code]
+		var hz: MarkHazard = repo.war_mark_hazards.get(m.type)
 		if hz == null:
 			continue
-		var at := Vector2(float(m["x"]), float(m["y"]))
-		if __distance(route, at) * per_px <= hz.reach_km:
-			__add(Taker.new(code, String(m.get("label", code)), hz.supply_loss_permille))
+		if __distance(route, m.at) * per_px <= hz.reach_km:
+			__add(Taker.new(code, m.label, hz.supply_loss_permille))
 
 
 ## The active hazards a route crosses: each with a supply_loss_permille, in id order, sampled along

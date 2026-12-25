@@ -35,10 +35,9 @@ func test_the_news_that_a_flood_is_over_names_it_in_chinese() -> void:
 
 func test_every_zone_of_the_pack_has_a_chinese_name() -> void:
 	var data := session.kernel.data
-	var rows := data.world_table("society", "zones")
-	assert_false(rows.is_empty(), "the pack has zones")
-	for row: Dictionary in rows.values():
-		var label := String(row["label"])
+	assert_false(data.zones.is_empty(), "the pack has zones")
+	for zone: HazardZone in data.zones.values():
+		var label := zone.label
 		assert_ne(Words.hazard_name(data, null, label), label, label + " has a Chinese line")
 
 

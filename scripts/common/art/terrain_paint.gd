@@ -72,7 +72,7 @@ static func palette_color(repo: DataRepository, key: String, fallback: Color) ->
 
 static func _land_tint(repo: DataRepository, cell: Dictionary) -> Color:
 	var bid := int(cell["biome_id"])
-	var pack_hex := String((repo.biomes.get(bid, {}) as Dictionary).get("color", ""))
+	var pack_hex := repo.biomes[bid].color if repo.biomes.has(bid) else ""
 	return palette_color(repo, "biome_%d" % bid, Color(pack_hex) if pack_hex != "" else FALLBACK)
 
 static func cell_color(repo: DataRepository, cell: Dictionary) -> Color:

@@ -53,7 +53,7 @@ func test_a_town_with_no_listed_good_is_not_a_work() -> void:
 
 func test_the_markets_in_numeric_order_at_their_centre_towns() -> void:
 	var ms := WarEconomy.markets(repo)
-	assert_eq(ms.size(), repo.world_table("economy", "markets").size())
+	assert_eq(ms.size(), repo.market_towns.size())
 	for i in ms.size():
 		var m: Dictionary = ms[i]
 		var b := repo.burgs[String(m["burg"])]

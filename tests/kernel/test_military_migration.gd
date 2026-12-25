@@ -136,7 +136,7 @@ func test_missing_source_uses_known_parent_not_current_station() -> void:
 	Unit.edit_of(state, "old_unit").parent_code = "saved_parent"
 	var original := _unit("saved_parent", "cavalry", 400)
 	original["province_code"] = second
-	repo.world_table("military", "regiments")["saved_parent"] = original
+	repo.opening_regiments["saved_parent"] = Unit.from_row(original)
 	assert_true(_migrate().is_ok())
 	assert_eq(_count("initial", "source_province", second), 400)
 	assert_eq(_count("initial", "source_province", province), 0)
@@ -144,13 +144,13 @@ func test_missing_source_uses_known_parent_not_current_station() -> void:
 	assert_eq(state.army_roster["old_unit"].province_code, province)
 
 func test_pooled_saved_guns_reconstruct_proportions_without_adding_pack_guns() -> void:
-	var originals := repo.world_table("military", "regiments")
+	var originals := repo.opening_regiments
 	originals.clear()
 	var a := _unit("source_a", "artillery", 2)
 	var b := _unit("source_b", "artillery", 3)
 	b["province_code"] = second
-	originals["source_a"] = a
-	originals["source_b"] = b
+	originals["source_a"] = Unit.from_row(a)
+	originals["source_b"] = Unit.from_row(b)
 	var train_code := ""
 	train_code = repo.resolve_realm("player_realm") + "_" + repo.arm_rules[ArmySplit.pooled_arm(repo)].split.code_word
 	var train := _unit(train_code, "artillery", 3)

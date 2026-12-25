@@ -13,9 +13,9 @@ func _mark_of(type: String) -> Dictionary:
 	var codes: Array = repo.markers.keys()
 	codes.sort()
 	for code: String in codes:
-		if String(repo.markers[code]["type"]) == type:
-			var m: Dictionary = repo.markers[code]
-			return {"code": code, "label": String(m["label"]), "at": Vector2(float(m["x"]), float(m["y"]))}
+		if repo.markers[code].type == type:
+			var m := repo.markers[code]
+			return {"code": code, "label": m.label, "at": m.at}
 	return {}
 
 
@@ -145,8 +145,7 @@ func test_a_brigand_on_a_regiments_road_shows_in_its_line_and_robs_its_day() -> 
 	@warning_ignore("integer_division")
 	var mid := route[route.size() / 2]
 	var m := _mark_of("brigands")
-	repo.markers[m["code"]]["x"] = str(mid.x)
-	repo.markers[m["code"]]["y"] = str(mid.y)
+	repo.markers[m["code"]].at = mid
 	var road := SupplyRoad.of(repo, state, target)
 	var labels := road.robbed.names()
 	assert_true(labels.has(String(m["label"])))
@@ -178,8 +177,7 @@ func test_a_fleet_pays_no_mark_toll() -> void:
 			continue
 		var at := ArmyRoute.position_of(repo, state, reg)
 		var m := _mark_of("pirates")
-		repo.markers[m["code"]]["x"] = str(at.x + 2.0)
-		repo.markers[m["code"]]["y"] = str(at.y)
+		repo.markers[m["code"]].at = Vector2(at.x + 2.0, at.y)
 		var robbed := RoadLoss.of(repo, state, code, PackedVector2Array([at + Vector2(-5, 0), at]))
 		assert_eq(robbed.permille, 0, code)
 		assert_eq(robbed.takers.size(), 0, code)

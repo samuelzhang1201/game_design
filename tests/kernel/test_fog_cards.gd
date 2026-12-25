@@ -285,8 +285,7 @@ func test_the_cards_output_is_the_chief_good_the_spy_reports() -> void:
 		return
 	var line := ManorEconomy.line_of(repo, s, cell, s.tick)
 	var chief := ManorEconomy.focus_units(repo, s, cell, int(line["people"]), s.tick)
-	var label := "%s a month" % String((repo.world_table("economy", "goods").get(
-		String(chief["good"]), {}) as Dictionary).get("label", ""))
+	var label := "%s a month" % repo.goods[String(chief["good"])].label
 	var card := MapCards.manor_card(repo, s, cell)
 	assert_eq(card.known, "general")
 	var output := _known(card, "output")

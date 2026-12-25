@@ -23,8 +23,8 @@ func test_every_deal_resolves_its_good_and_its_market_or_burg_party() -> void:
 	var rows := DataCsv.parse_csv(deals_path,
 		["seller_type", "seller", "buyer_type", "buyer", "good_code", "units", "price", "tax"])
 	assert_gt(rows.size(), 0, "deals.csv loaded")
-	var goods := repo.world_table("economy", "goods")
-	var markets := repo.world_table("economy", "markets")
+	var goods := repo.goods
+	var markets := repo.market_towns
 	var burgs := repo.burgs
 	var types_seen: Dictionary = {}
 	for row: Dictionary in rows:

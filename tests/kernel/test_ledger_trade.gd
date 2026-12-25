@@ -201,7 +201,7 @@ func test_a_route_and_a_market_are_named_by_the_live_labels() -> void:
 	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, "trade_route:" + k)), "Trade with " + MarketSystem.label_of(data, k))
 	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, "trade_route:atlantis")), "", "no such route")
 	var m := String(MarketSystem.realm_markets(data, s)[0])
-	var town := String(data.world_table("economy", "markets")[m]["center_burg"])
+	var town := data.market_towns[m]
 	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, "market:" + m)),
 		"Market of " + data.burgs[town].label)
 

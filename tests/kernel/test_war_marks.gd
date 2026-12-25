@@ -38,7 +38,7 @@ func test_inked_marks_by_layer_in_code_order() -> void:
 
 func test_a_type_not_in_the_table_is_never_inked() -> void:
 	var code: String = repo.markers.keys()[0]
-	repo.markers[code]["type"] = "not_a_type"
+	repo.markers[code].type = "not_a_type"
 	for m: Dictionary in WarMarks.inked(repo, ""):
 		assert_ne(String(m["code"]), code)
 

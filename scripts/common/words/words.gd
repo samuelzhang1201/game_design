@@ -40,7 +40,7 @@ extends RefCounted
 ##     words.sep (words.comma for a list named `items`, words.semi for
 ##     `clauses`, a line break for `lines`);
 ##   seat — a council seat's code, its name (council_seats.csv's label, in
-##     the current language: data_line); trait — a character trait's code, its
+##     the current language); trait — a character trait's code, its
 ##     name (character_traits.csv's label);
 ##   story_title, story_scene — an event id, its title / its scene from the
 ##     story documents in the current language (story_title, story_scene);
@@ -109,27 +109,16 @@ static func word(prefix: String, code: String) -> String:
 	return String(TranslationServer.translate(prefix + "." + code))
 
 
-## An authored cell of a data row the translation table mirrors (data/words/words.csv,
-## DataRepository.key_words): the current language's line for the row's key
-## and `column`, its realm names filled in; the cell as it stands when the
-## row has no key or the table no line (a fixture's row).
-static func data_line(data: DataRepository, row: Dictionary, column: String) -> String:
-	var key := String(row.get(DataRepository.WORDS_KEY, ""))
-	if key == "" or not __has(key + "." + column):
-		return String(row.get(column, ""))
-	return data.fill_realms(String(TranslationServer.translate(key + "." + column)))
-
-
 ## A hazard's name in the current language: a message (one the kernel laid,
 ## hazard.label.*) worded; a map pack's label (Hazard.label holds it as a plain
-## string) from the mirrored line of its row of society/zones; a label no zone
+## string) from the mirrored line of its zone (HazardZone); a label no zone
 ## holds as it stands.
 static func hazard_name(data: DataRepository, state: GameState, label: Variant) -> String:
 	if Msg.is_message(label):
 		return text(data, state, label)
-	for row: Dictionary in data.world_table("society", "zones").values():
-		if String(row.get("label", "")) == str(label):
-			return data_line(data, row, "label")
+	for zone: HazardZone in data.zones.values():
+		if zone.label == str(label):
+			return text(data, state, zone.named())
 	return str(label)
 
 
@@ -239,7 +228,7 @@ static func land(data: DataRepository, tokens: String) -> String:
 				if tok.begins_with("focus:"):
 					parts.append(focus_name(data, tok.substr(6)).to_lower())
 				else:
-					parts.append(data_line(data, data.biomes.get(int(tok), {"label": tok}), "label").to_lower())
+					parts.append(text(data, null, data.biomes[int(tok)].named()).to_lower() if data.biomes.has(int(tok)) else tok.to_lower())
 	if parts.is_empty():
 		return String(TranslationServer.translate("manor.land.nothing"))
 	return String(TranslationServer.translate("words.or")).join(parts)
@@ -347,8 +336,7 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		"kingdom":
 			return MarketSystem.label_of(data, id)
 		"market":
-			var burg := String((data.world_table("economy", "markets").get(id, {}) as Dictionary).get("center_burg", ""))
-			return data.burg_label(burg)
+			return data.burg_label(data.market_towns.get(id, ""))
 		"town":
 			return data.burg_label(id)
 		"province":
@@ -381,8 +369,7 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		"rate":
 			return text(data, state, WorkshopSystem.rate_word(data, int(value)))
 		"good":
-			var good := data.world_row("economy", "goods", id)
-			return data_line(data, good, "label").to_lower() if not good.is_empty() else id
+			return text(data, null, data.goods[id].named()).to_lower() if data.goods.has(id) else id
 		"fate":
 			return String(TranslationServer.translate("battle.duel.fate." + id))
 		"tactic":

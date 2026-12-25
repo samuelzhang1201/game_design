@@ -420,8 +420,7 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 			# A market not the crown's own kingdom's names nothing: a foreign market is not the LEDGER's to show.
 			if not MarketSystem.is_realm_market(repo, state, rest):
 				return ""
-			var town := String((repo.world_table("economy", "markets").get(rest, {}) as Dictionary).get(
-				"center_burg", ""))
+			var town := String(repo.market_towns.get(rest, ""))
 			return "" if town == "" else Msg.make("ledger.label.market", {"town": town})
 		"trade_route":
 			for r: Dictionary in routes(repo, state):

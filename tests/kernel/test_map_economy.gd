@@ -19,21 +19,19 @@ func _repo() -> DataRepository:
 	# somewhere for the conquered province to go.
 	r.kingdoms = {"k": SuiteData.filled(Kingdom.new(), {"code": "k", "id": 1}),
 		"other": SuiteData.filled(Kingdom.new(), {"code": "other", "id": 2})}
-	r.world_tables = {"economy": {
-		"goods": {
-			"grain": {"good_code": "grain", "label": "Grain", "tags": "food"},
-			"iron": {"good_code": "iron", "label": "Iron", "tags": "ore|military"},
-			"wine": {"good_code": "wine", "label": "Wine", "tags": "food|luxury"},
-		},
-		"production": {
-			"a:grain": {"burg_code": "a", "good_code": "grain", "units": "10"},
-			"b:grain": {"burg_code": "b", "good_code": "grain", "units": "5"},
-			"a:iron": {"burg_code": "a", "good_code": "iron", "units": "4"},
-			"c:wine": {"burg_code": "c", "good_code": "wine", "units": "7"},
-			"orphan:iron": {"burg_code": "orphan", "good_code": "iron", "units": "99"},
-			"ghost:iron": {"burg_code": "ghost", "good_code": "iron", "units": "99"},
-		},
-	}}
+	r.goods = {
+		"grain": SuiteData.filled(GoodKind.new(), {"good_code": "grain", "label": "Grain", "tags": ["food"]}),
+		"iron": SuiteData.filled(GoodKind.new(), {"good_code": "iron", "label": "Iron", "tags": ["ore", "military"]}),
+		"wine": SuiteData.filled(GoodKind.new(), {"good_code": "wine", "label": "Wine", "tags": ["food", "luxury"]}),
+	}
+	r.production = {
+		"a:grain": SuiteData.filled(TownOutput.new(), {"burg_code": "a", "good_code": "grain", "units": 10.0}),
+		"b:grain": SuiteData.filled(TownOutput.new(), {"burg_code": "b", "good_code": "grain", "units": 5.0}),
+		"a:iron": SuiteData.filled(TownOutput.new(), {"burg_code": "a", "good_code": "iron", "units": 4.0}),
+		"c:wine": SuiteData.filled(TownOutput.new(), {"burg_code": "c", "good_code": "wine", "units": 7.0}),
+		"orphan:iron": SuiteData.filled(TownOutput.new(), {"burg_code": "orphan", "good_code": "iron", "units": 99.0}),
+		"ghost:iron": SuiteData.filled(TownOutput.new(), {"burg_code": "ghost", "good_code": "iron", "units": 99.0}),
+	}
 	MapEconomy.forget()
 	return r
 
@@ -96,7 +94,7 @@ func _manor_repo() -> DataRepository:
 		1: _cell([1, 4, 5, 2], 4, ""),
 		2: _cell([4, 6, 7, 5], 0, "ocean"),
 	}
-	r.biomes = {6: {"habitability": "100"}, 4: {"habitability": "30"}, 0: {"habitability": "0"}}
+	r.biomes = {6: SuiteData.filled(Biome.new(), {"habitability": 100}), 4: SuiteData.filled(Biome.new(), {"habitability": 30}), 0: SuiteData.filled(Biome.new(), {"habitability": 0})}
 	for pos: Array in [["a", 2, 3], ["b", 8, 7], ["c", 15, 5], ["orphan", 21, 5]]:
 		r.burgs[pos[0]].at = Vector2(pos[1], pos[2])
 	return r

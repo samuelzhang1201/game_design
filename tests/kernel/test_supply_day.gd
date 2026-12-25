@@ -252,7 +252,6 @@ func _cut_the_road() -> Array:
 	var realm := repo.resolve_realm("player_realm")
 	@warning_ignore("integer_division")
 	var mid := route[route.size() / 2]
-	var dip: Dictionary = repo.world_table("political", "diplomacy")
 	var army := ArmySystem.roster(repo, s)
 	var codes := army.keys()
 	codes.sort()
@@ -260,16 +259,13 @@ func _cut_the_road() -> Array:
 		var r: Unit = army[c]
 		if r.kingdom_code != realm:
 			var key := "%s>%s" % [realm, r.kingdom_code]
-			var had: Variant = dip.get(key)
+			var had := repo.pack_stances[key]
 			var record := ForeignRealm.edit_of(s, r.kingdom_code)
 			var band := record.band
-			dip[key] = {"stance": "Enemy"}
+			repo.pack_stances[key] = "Enemy"
 			record.band = "Enemy"
 			if not SupplyLines.cut_point(repo, s, route).is_empty():
-				if had == null:
-					dip.erase(key)
-				else:
-					dip[key] = had
+				repo.pack_stances[key] = had
 				record.band = band
 				continue
 			var was := [c, r.x, r.y]

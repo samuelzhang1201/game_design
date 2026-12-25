@@ -151,8 +151,10 @@ static func __in_pack(data: DataRepository, domain: String, area: String, code: 
 			place = data.provinces.get(code)
 		"burgs":
 			place = data.burgs.get(code)
-		_:
-			return data.world_row(domain, area, code).get(field)
+		"religions":
+			return data.religions[code].figure(field) if data.religions.has(code) else null
+		"diplomacy":
+			return data.pack_stances.get(code)
 	return place.figure(field) if place != null else null
 
 ## Move a numeric field by delta, clamped to the schema range. Refuses an

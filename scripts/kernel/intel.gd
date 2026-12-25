@@ -56,8 +56,7 @@ static func stance_of(repo: DataRepository, state: GameState, kingdom: String) -
 		return OUR_REALM
 	if state != null and state.realms.has(kingdom):
 		return ForeignCourts.band(state, kingdom)
-	var row: Dictionary = repo.world_table("political", "diplomacy").get("%s>%s" % [realm, kingdom], {})
-	return String(row.get("stance", "Unknown"))
+	return repo.pack_stances.get("%s>%s" % [realm, kingdom], "Unknown")
 
 
 ## A stance code's words, a message.

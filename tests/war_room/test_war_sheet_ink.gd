@@ -370,8 +370,7 @@ func test_a_reach_ring_is_drawn_from_a_mark_just_outside_the_window() -> void:
 	var win := Rect2(r.position + r.size * 0.3, r.size * 0.2)
 	# the mark stands just past the window's right edge, its ring reaching in
 	var spot := Vector2(win.end.x + reach_px * 0.95, win.get_center().y)
-	repo.markers[code]["x"] = str(spot.x)
-	repo.markers[code]["y"] = str(spot.y)
+	repo.markers[code].at = spot
 	var part := WarSheetInk.strokes(repo, state, s, 2048, null, win)
 	var rings := (part["places"] as Array).filter(func(p: Dictionary) -> bool: return float(p["hazard_r"]) > 0.0)
 	assert_eq(rings.size(), 1, "the ring that reaches into the window is drawn")

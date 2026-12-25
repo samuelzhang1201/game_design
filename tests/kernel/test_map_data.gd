@@ -153,16 +153,16 @@ func test_markers_lie_inside_the_map_and_carry_legends() -> void:
 	var w := float(repo.map_info["width"])
 	var h := float(repo.map_info["height"])
 	for code: String in repo.markers:
-		var m: Dictionary = repo.markers[code]
-		var x := float(m["x"])
-		var y := float(m["y"])
+		var m := repo.markers[code]
+		var x := m.at.x
+		var y := m.at.y
 		assert_true(x >= 0.0 and x <= w and y >= 0.0 and y <= h, "%s at (%s, %s)" % [code, x, y])
-		assert_false(String(m["legend"]).contains("\n"), "%s legend is one line" % code)
+		assert_false(m.legend.contains("\n"), "%s legend is one line" % code)
 	# Named markers carry their legend through, whichever ones an export has.
 	var named := 0
 	for code: String in repo.markers:
-		if String(repo.markers[code]["label"]) != "" \
-				and String(repo.markers[code]["legend"]) != "":
+		if repo.markers[code].label != "" \
+				and repo.markers[code].legend != "":
 			named += 1
 	assert_gt(named, 0, "markers imported with both a name and a legend")
 
@@ -233,7 +233,7 @@ func test_terrain_palette_names_every_colour_the_map_draws() -> void:
 		if id == 0:
 			continue
 		assert_true(repo.terrain_palette.has("biome_%d" % id),
-			"biome %d (%s) has a land tint" % [id, repo.biomes[id]["label"]])
+			"biome %d (%s) has a land tint" % [id, repo.biomes[id].label])
 
 ## The terrain tables live in the same native space as the hit-test bitmaps.
 ## A sampled cell's land/water class agrees with the

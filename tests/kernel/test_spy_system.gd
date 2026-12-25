@@ -246,7 +246,7 @@ func test_the_report_names_the_chief_good() -> void:
 	var line := RealmEconomy.line_of(repo, s, f)
 	var chief := ManorEconomy.focus_units(repo, s, f, int(line["people"]), s.tick)
 	assert_ne(String(chief["good"]), "", "the manor works a good")
-	var good_label := String((repo.world_table("economy", "goods").get(String(chief["good"]), {}) as Dictionary).get("label", ""))
+	var good_label := repo.goods[String(chief["good"])].label
 	var out := SpySystem.report(repo, s, _at(f), 1000, 0).fact("output") as Missive.Span
 	assert_eq(Words.text(repo, s, out.label), "%s a month" % good_label)
 	assert_true(out.lo <= int(chief["units"]) and int(chief["units"]) <= out.hi,

@@ -94,7 +94,7 @@ static func _label(repo: DataRepository, key: String) -> Variant:
 static func chief_output(repo: DataRepository, state: GameState, cell: int, people: int,
 		all_units: int) -> Dictionary:
 	var chief := ManorEconomy.focus_units(repo, state, cell, people, state.tick)
-	if repo.world_row("economy", "goods", String(chief["good"])).is_empty():
+	if not repo.goods.has(String(chief["good"])):
 		return {"label": _label(repo, "output"), "units": all_units}
 	return {"label": Msg.make("letter.label.good_a_month", {"good": String(chief["good"])}), "units": int(chief["units"])}
 

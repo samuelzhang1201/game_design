@@ -22,16 +22,16 @@ func test_missing_commander_pool_refuses_campaign_without_partial_armies() -> vo
 
 func _single_source(arm: String, equipment: int) -> DataRepository:
 	var repo := SuiteData.repo()
-	var rows := repo.world_table("military", "regiments")
-	var source: Dictionary = {}
-	for row: Dictionary in rows.values():
-		if (String(row.get("is_naval", "0")) == "1") == (arm == "fleet"):
-			source = row.duplicate(true)
+	var rows := repo.opening_regiments
+	var source: Unit = null
+	for row: Unit in rows.values():
+		if row.is_naval == (arm == "fleet"):
+			source = row.clone()
 			break
-	for kind: String in repo.arms: source[kind] = "0"
-	source[arm] = str(equipment)
+	for kind: String in repo.arms: source.set_men(kind, 0)
+	source.set_men(arm, equipment)
 	rows.clear()
-	rows[String(source.regiment_code)] = source
+	rows[source.regiment_code] = source
 	repo.raid_hosts.clear()
 	repo.balance.recruitment_eligible_permille = 1000
 	return repo
@@ -69,9 +69,9 @@ func test_opening_all_arms_preserve_source_people_equipment_and_seed() -> void:
 
 func test_opening_refuses_when_no_legal_camp_exists() -> void:
 	var repo := _single_source("infantry", 100)
-	var row: Dictionary = repo.world_table("military", "regiments").values()[0]
+	var row: Unit = repo.opening_regiments.values()[0]
 	var town := String(repo.kingdoms[row.kingdom_code].capital_burg)
-	row.x = str(repo.burgs[town].at.x)
-	row.y = str(repo.burgs[town].at.y)
+	row.x = repo.burgs[town].at.x
+	row.y = repo.burgs[town].at.y
 	repo.balance.army_slot_max_rings = 0
 	assert_null(CampaignFactory.new_campaign(repo, 42), "no fallback onto illegal or occupied ground")

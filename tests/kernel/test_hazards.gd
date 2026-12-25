@@ -11,16 +11,13 @@ func before_each() -> void:
 
 
 func test_every_zone_lists_its_cells() -> void:
-	var rows: Dictionary = repo.world_table("society", "zones")
-	assert_gt(rows.size(), 0)
-	for code: String in rows:
-		var ids := String(rows[code]["cells"]).split("|", false)
+	assert_gt(repo.zones.size(), 0)
+	for code in repo.zones:
+		var ids := repo.zones[code].cells
 		assert_gt(ids.size(), 1, "%s lists cells, not a count" % code)
 		var seen: Dictionary = {}
 		var last := -1
-		for s: String in ids:
-			assert_true(s.is_valid_int(), code)
-			var id := int(s)
+		for id in ids:
 			assert_true(repo.cells.has(id), "%s: cell %d" % [code, id])
 			assert_false(seen.has(id), "%s repeats %d" % [code, id])
 			assert_gt(id, last, "%s ascending" % code)
@@ -29,8 +26,8 @@ func test_every_zone_lists_its_cells() -> void:
 
 
 func test_every_zone_type_has_a_kind() -> void:
-	for code: String in repo.world_table("society", "zones"):
-		var kind := String(repo.world_table("society", "zones")[code]["type"])
+	for zone: HazardZone in repo.zones.values():
+		var kind := zone.type
 		assert_true(repo.hazard_kinds.has(kind), "kind %s" % kind)
 	for kind: String in repo.hazard_kinds:
 		var k := repo.hazard_kinds[kind]
@@ -41,14 +38,13 @@ func test_every_zone_type_has_a_kind() -> void:
 func test_a_new_reign_seeds_every_zone_with_its_end() -> void:
 	var state := SuiteData.campaign(repo, 42)
 	assert_true(state.hazards_seeded)
-	for code: String in repo.world_table("society", "zones"):
-		var row: Dictionary = repo.world_table("society", "zones")[code]
-		var k := Hazards.kind_of(repo, String(row["type"]))
+	for code in repo.zones:
+		var k := Hazards.kind_of(repo, repo.zones[code].type)
 		assert_true(state.hazards.has(code), code)
 		var h := state.hazards[code]
 		assert_eq(h.start, 0)
 		assert_eq(h.end, k.months if k.months > 0 else -1, code)
-		assert_eq(h.cells.size(), String(row["cells"]).split("|", false).size())
+		assert_eq(h.cells.size(), repo.zones[code].cells.size())
 
 
 func test_the_hazards_survive_the_save() -> void:

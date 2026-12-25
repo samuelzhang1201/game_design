@@ -106,7 +106,7 @@ func test_every_good_has_its_colour_icon() -> void:
 	session.run(&"start_campaign", [42])
 	var icons := GameArt.table(GameArt.GOODS_ICONS)
 	assert_false(icons.art.is_empty())
-	for good: String in session.kernel.data.world_table("economy", "goods"):
+	for good: String in session.kernel.data.goods:
 		assert_true(icons.of(good) is Texture2D, "%s's colour icon is installed" % good)
 
 func test_the_host_counts_live_people() -> void:

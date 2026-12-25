@@ -236,7 +236,7 @@ func _hand_repo() -> DataRepository:
 	var r := DataRepository.new()
 	r.balance = {"manor_tax_per_1000": 20.0, "tax_rate_base": 5.0, "tariff_per_sales_tax": 2.0,
 		"manor_focus_high_height": 52.0, "manor_focus_peak_height": 63.0}
-	r.biomes = {1: {"habitability": "80"}, 2: {"habitability": "40"}}
+	r.biomes = {1: SuiteData.filled(Biome.new(), {"habitability": 80}), 2: SuiteData.filled(Biome.new(), {"habitability": 40})}
 	r.vertices = {0: Vector2(0, 0), 1: Vector2(10, 0), 2: Vector2(10, 10), 3: Vector2(0, 10),
 		4: Vector2(30, 0), 5: Vector2(30, 10)}
 	r.cells = {
@@ -273,13 +273,13 @@ func _hand_repo() -> DataRepository:
 		SuiteData.filled(WorldField.new(), {"path": "economy.provinces.*.urban_population", "type": "int",
 			"lowest": 0.0, "highest": 100000000.0, "good_direction": 1, "llm_cap": 1000.0}),
 	]
-	r.register_table("economy", "goods", {
-		"grain": {"good_code": "grain", "label": "Grain", "tags": "food"},
-		"wood": {"good_code": "wood", "label": "Wood", "tags": "construction|fuel"},
-		"iron": {"good_code": "iron", "label": "Iron", "tags": "ore|military"}})
-	r.register_table("economy", "production", {
-		"shole:wood": {"burg_code": "shole", "good_code": "wood", "units": "7"},
-		"shole:iron": {"burg_code": "shole", "good_code": "iron", "units": "2"}})
+	r.goods = {
+		"grain": SuiteData.filled(GoodKind.new(), {"good_code": "grain", "label": "Grain", "tags": ["food"]}),
+		"wood": SuiteData.filled(GoodKind.new(), {"good_code": "wood", "label": "Wood", "tags": ["construction", "fuel"]}),
+		"iron": SuiteData.filled(GoodKind.new(), {"good_code": "iron", "label": "Iron", "tags": ["ore", "military"]})}
+	r.production = {
+		"shole:wood": SuiteData.filled(TownOutput.new(), {"burg_code": "shole", "good_code": "wood", "units": 7.0}),
+		"shole:iron": SuiteData.filled(TownOutput.new(), {"burg_code": "shole", "good_code": "iron", "units": 2.0})}
 	MapManors.invalidate()
 	MapEconomy.forget()
 	ManorEconomy.forget()

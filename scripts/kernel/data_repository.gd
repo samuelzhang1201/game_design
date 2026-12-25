@@ -335,9 +335,23 @@ var provinces_by_id: Dictionary[int, Province] = {}
 ## (Rect2), so hit-testing never re-parses text.
 var routes: Dictionary = {}
 var rivers: Dictionary = {}
-var markers: Dictionary = {}
+var markers: Dictionary[String, MapMarker] = {}
 ## biome_id (int) -> row.
-var biomes: Dictionary = {}
+var biomes: Dictionary[int, Biome] = {}
+## By zone_code: what is amiss where when the world opens (Hazards.seed_pack).
+var zones: Dictionary[String, HazardZone] = {}
+var cultures: Dictionary[String, Culture] = {}
+var religions: Dictionary[String, Religion] = {}
+## "<realm>><other>" -> how the one stands to the other when the world opens: Ally, Friendly,
+## Neutral, Suspicion, Rival, Enemy, Unknown.
+var pack_stances: Dictionary[String, String] = {}
+## By good_code (goods_economy_of has their worth).
+var goods: Dictionary[String, GoodKind] = {}
+## A market's id -> the town it is held in.
+var market_towns: Dictionary[String, String] = {}
+var market_goods: Array[MarketGood] = []
+## "<town>:<good>" (TownOutput.key_of) -> what the town makes of it.
+var production: Dictionary[String, TownOutput] = {}
 ## width/height/distance_unit/distance_scale/population_rate as strings.
 var map_info: Dictionary = {}
 ## The pack's terrain geometry (geography/vertices.csv and
@@ -388,50 +402,22 @@ var manor_by_code: Dictionary = {}
 var manor_by_label: Dictionary = {}
 ## maps/<id>/landmark_name_overrides.csv (optional): cell id -> name.
 var landmark_name_overrides: Dictionary = {}
-## Every pack table by domain and area: world_tables[domain][area][code] -> row.
-## The named fields above (routes, rivers, markers, biomes) are the SAME
-## Dictionary objects. Kingdoms, provinces and towns are not here: each is one object of
-## all its tables (Kingdom, Province, Burg).
-var world_tables: Dictionary = {}
+## The regiments the pack opens with, whole, by code: what ArmySplit makes the units of, and nobody
+## else reads (the army is ArmySystem.roster). Never written.
+var opening_regiments: Dictionary[String, Unit] = {}
 ## The pack's trade (economy/deals.csv) in the file's order, a month's units each, read by
 ## MarketSystem through live ownership. Cleared by MapPackLoader.load_map.
 var deals: Array[TradeDeal] = []
-
-## [domain, area, required columns, key columns, key separator]. A table absent
-## from a pack simply loads as {} (the ledger reads null for its paths).
-const WORLD_TABLE_SPECS := [
-	["political", "diplomacy", ["kingdom_code", "other_code", "stance"], ["kingdom_code", "other_code"], ">"],
-	["political", "campaigns", ["kingdom_code", "label"], ["kingdom_code", "label"], ":"],
-	["economy", "goods", ["good_code", "label"], ["good_code"], ""],
-	["economy", "markets", ["market_id", "center_burg"], ["market_id"], ""],
-	["economy", "market_goods", ["market_id", "good_code"], ["market_id", "good_code"], ":"],
-	["economy", "production", ["burg_code", "good_code"], ["burg_code", "good_code"], ":"],
-	["military", "regiments", ["regiment_code", "kingdom_code"], ["regiment_code"], ""],
-	["society", "cultures", ["culture_code", "label"], ["culture_code"], ""],
-	["society", "religions", ["religion_code", "label"], ["religion_code"], ""],
-	["society", "zones", ["zone_code", "label", "type"], ["zone_code"], ""],
-]
-
-func world_table(domain: String, area: String) -> Dictionary:
-	return (world_tables.get(domain, {}) as Dictionary).get(area, {})
-
-func world_row(domain: String, area: String, code: String) -> Dictionary:
-	return world_table(domain, area).get(code, {})
 
 ## What a good is worth: by its own row, else its first tag's, else a civil good's at 1 gold
 ## that does not grow.
 func goods_economy_of(good_code: String) -> GoodWorth:
 	if goods_economy.has(good_code):
 		return goods_economy[good_code]
-	var tags := String(world_row("economy", "goods", good_code).get("tags", "")).split("|", false)
-	if not tags.is_empty() and goods_economy_defaults.has(tags[0]):
-		return goods_economy_defaults[tags[0]]
+	var tag := goods[good_code].first_tag() if goods.has(good_code) else ""
+	if goods_economy_defaults.has(tag):
+		return goods_economy_defaults[tag]
 	return GoodWorth.new()
-
-func register_table(domain: String, area: String, table: Dictionary) -> void:
-	if not world_tables.has(domain):
-		world_tables[domain] = {}
-	world_tables[domain][area] = table
 
 ## The default map pack's id straight from data/world/maps.csv (is_default = 1,
 ## else the first row) — for tools that run before any repository loads,
@@ -681,11 +667,11 @@ var __people_cache: Dictionary[String, AuthoredPerson] = {}
 
 ## The authored columns the translation table mirrors (data/words/words.csv: table,
 ## field — the repository's member holding its rows, a list or a dictionary by
-## code — key, columns, prefix; I18N.md §4, "Data"). Each row of a listed table gets
-## its line's key under WORDS_KEY: the prefix, then each key column's value in
+## code — key, columns, prefix; I18N.md §4, "Data"). Each row of a listed table, a
+## WordedRow, gets its line's key: the prefix, then each key column's value in
 ## lower case ("any" when empty) — `#` is the row's count among the rows
 ## before it with the same values — then a cell is that key + "." + column
-## (Words.data_line). tools/words/data_words.py writes the same keys into
+## (WordedRow.said). tools/words/data_words.py writes the same keys into
 ## locale/en.po. False with last_error when the manifest names a table or a
 ## column the repository does not hold. `pack` keys the map pack's tables (a
 ## `table` written "<domain>/<area>", load_map), else the tables under data/.
@@ -699,7 +685,7 @@ func key_words(pack: bool) -> bool:
 			last_error = "words.csv: %s is not a member holding rows" % m["field"]
 			return false
 		var seen := {}
-		for r: Variant in rows:   # a table's dictionary, or a WordedRow
+		for r: Variant in rows:
 			var parts: Array = [String(m["prefix"])]
 			for col: String in String(m["key"]).split("|"):
 				if col == "#":
@@ -711,10 +697,7 @@ func key_words(pack: bool) -> bool:
 					return false
 				else:
 					parts.append(words_part(str(r[col])))
-			if r is WordedRow:
-				(r as WordedRow).words_key = ".".join(parts)
-			else:
-				r[WORDS_KEY] = ".".join(parts)
+			(r as WordedRow).words_key = ".".join(parts)
 	return true
 
 
@@ -727,30 +710,11 @@ func __read_word_rows(dir: String) -> bool:
 	return true
 
 
-## The rows a manifest row mirrors: a map pack's table ("economy/goods"), else
-## the member its `field` names; null when there is no such member.
+## The rows a manifest row mirrors, those of the member its `field` names; null when there is no
+## such member.
 func mirrored_rows(m: Dictionary) -> Variant:
-	var table := String(m["table"])
-	var field := String(m["field"])
-	var held: Variant = get(field) if field != "" \
-		else world_table(table.get_slice("/", 0), table.get_slice("/", 1))
+	var held: Variant = get(String(m["field"]))
 	return (held as Dictionary).values() if held is Dictionary else held
-
-
-## The row field holding a mirrored row's key (key_words).
-const WORDS_KEY := "_words"
-
-
-## A mirrored cell as the kernel hands it on: a message whose key is the
-## cell's line (Words.text words it, realm names filled), so a saved message
-## keeps the key and reads in the current language; the cell as it stands for
-## a row with no key (a fixture's) or an empty cell.
-static func authored(row: Dictionary, column: String) -> Variant:
-	var key := String(row.get(WORDS_KEY, ""))
-	var cell := String(row.get(column, ""))
-	if key == "" or cell == "":
-		return cell
-	return Msg.make(key + "." + column)
 
 
 ## An order's name; its code for one the tables lack.

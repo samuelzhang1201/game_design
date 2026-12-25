@@ -38,7 +38,6 @@ func _all_foe_codes() -> Array:
 
 func test_a_pack_regiment_raises_its_land_units() -> void:
 	var raider := repo.resolve_realm("raider_realm")
-	var pack: Dictionary = repo.world_table("military", "regiments")
 	for h: RaidHost in repo.raid_hosts:
 		for entry: String in h.regiments:
 			var units := EnemyAi.host_units(repo, null, SuiteData.filled(RaidHost.new(), {"regiments": [entry]}))
@@ -48,11 +47,11 @@ func test_a_pack_regiment_raises_its_land_units() -> void:
 			assert_eq(units, sorted_units, "in code order")
 			# the headcount of its foot, archers and horse, every man of them
 			# (its guns are its kingdom's royal train's, which no host takes)
-			var row: Dictionary = pack[entry]
+			var row := repo.opening_regiments[entry]
 			var want := 0
 			var equipment := {"infantry": 0, "archers": 0, "cavalry": 0}
 			for arm: String in equipment:
-				want += int(row.get(arm, 0)) * repo.arms[arm].crew
+				want += row.men(arm) * repo.arms[arm].crew
 			var men := 0
 			for u: String in units:
 				var r := Units.row(repo, u)
@@ -64,7 +63,7 @@ func test_a_pack_regiment_raises_its_land_units() -> void:
 					equipment[arm] += r.men(arm)
 			assert_eq(men, want, entry + ": the regiment's personnel, split")
 			for arm: String in equipment:
-				assert_eq(int(equipment[arm]), int(row.get(arm, 0)), "equipment remains conserved: " + arm)
+				assert_eq(int(equipment[arm]), row.men(arm), "equipment remains conserved: " + arm)
 	# a unit's own code raises that unit; an unknown code raises nothing; and
 	# a unit named twice is raised once
 	var one := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
@@ -190,14 +189,13 @@ func test_a_foe_is_seated_once_at_its_foe_position() -> void:
 			assert_eq(ArmyGround.seated_in(repo, s, c), "", c + " holds no seat")
 			assert_eq(ArmyGround.camped_by(repo, s, c), "", c + " camps by no town")
 	# a hostile regiment cutting a road is counted once per regiment, at its foe place
-	var diplomacy: Dictionary = repo.world_table("political", "diplomacy")
 	var key := "%s>%s" % [repo.resolve_realm("player_realm"), raider]
-	var was := String(diplomacy[key]["stance"])
+	var was := repo.pack_stances[key]
 	var band := ForeignCourts.band(s, raider)
-	diplomacy[key]["stance"] = "Enemy"
+	repo.pack_stances[key] = "Enemy"
 	ForeignRealm.edit_of(s, raider).band = "Enemy"
 	var hostiles := SupplyLines.hostiles(repo, s)
-	diplomacy[key]["stance"] = was
+	repo.pack_stances[key] = was
 	ForeignRealm.edit_of(s, raider).band = band
 	var here := 0
 	var on_point := 0

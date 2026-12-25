@@ -4,8 +4,9 @@ extends GutTest
 
 const SourceCode := preload("res://tests/source_code.gd")
 
-const ALLOWED := ["res://scripts/kernel/army_split.gd", "res://scripts/kernel/data_repository.gd"]
-const NEEDLES := ["world_table(\"military\", \"regiments\")", "repo.regiments", "data.regiments"]
+const ALLOWED := ["res://scripts/kernel/army_split.gd", "res://scripts/kernel/data_repository.gd",
+	"res://scripts/kernel/map_pack_loader.gd"]
+const NEEDLES := ["opening_regiments", "repo.regiments", "data.regiments"]
 
 
 func _scan(dir: String, out: Array) -> void:

@@ -10,7 +10,7 @@ func before_each() -> void:
 	data = SuiteData.repo()
 
 func test_every_pack_good_resolves_to_a_pool_and_a_price() -> void:
-	var goods: Dictionary = data.world_table("economy", "goods")
+	var goods := data.goods
 	assert_gt(goods.size(), 60, "the pack's goods loaded")
 	for code: String in goods:
 		var ge := data.goods_economy_of(code)
@@ -21,7 +21,7 @@ func test_every_pack_good_resolves_to_a_pool_and_a_price() -> void:
 func test_an_unnamed_good_takes_its_tags_default() -> void:
 	var r: DataRepository = DataRepository.new()
 	r.goods_economy_defaults = {"military": SuiteData.filled(GoodWorth.new(), {"pool": "strategic", "price_gold": 9, "growth_permille": 4})}
-	r.register_table("economy", "goods", {"halberds": {"good_code": "halberds", "tags": "military|luxury"}})
+	r.goods["halberds"] = SuiteData.filled(GoodKind.new(), {"good_code": "halberds", "tags": ["military", "luxury"]})
 	var ge := r.goods_economy_of("halberds")
 	assert_eq(ge.pool, "strategic")
 	assert_eq(ge.price_gold, 9)

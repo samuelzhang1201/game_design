@@ -98,9 +98,12 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
 - `data/maps/<id>/` is the map pack: provinces, burgs, kingdoms, manor cells, roads,
   elevation, the starting border. Towns, provinces, kingdoms and arms are objects
   (`repo.burgs[code]` is a `Burg`, `repo.provinces[code]` a `Province`,
-  `repo.kingdoms[code]` a `Kingdom`, `repo.arms[code]` an `Arm`); the pack's other tables are read through
-  `repo.world_table(domain, area)`, `repo.world_row(domain, area, code)`, and the named
-  shortcuts (`repo.routes`, `repo.markers`, ...).
+  `repo.kingdoms[code]` a `Kingdom`, `repo.arms[code]` an `Arm`), and so are a good (`GoodKind`), what a market holds
+  (`MarketGood`) and a town makes (`TownOutput`), a kind of ground (`Biome`), a thing of note
+  (`MapMarker`), a zone the world opens with something amiss on (`HazardZone`), a people
+  (`Culture`) and a faith (`Religion`); `repo.market_towns` and `repo.pack_stances` are lookups.
+  A regiment the pack opens with is a `Unit` (`repo.opening_regiments`), read by `ArmySplit`
+  alone. The geometry (`repo.routes`, `repo.rivers`, coasts, borders, cells) is dictionaries.
 - `repo.resolve_realm(slot)` binds `player_realm`, `raider_realm`, `neighbor_realm`,
   `empire_realm` to the pack's kingdoms. Authored text never names a kingdom.
 - Design values live in `data/`, never in code (invariant 13).
@@ -543,7 +546,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | `test_military_cohort.gd` | a cohort is written outside its owners, or a stored cohort is edited in place |
 | `test_unit_roster.gd` | a roster field is written outside `UnitRoster`'s methods |
 | `test_military_index.gd` | the person index disagrees with a full scan |
-| `test_roster_guard.gd` | a script reads the pack's regiments table as the live army (use `ArmySystem.roster` / `Units`) |
+| `test_roster_guard.gd` | a script reads the pack's opening regiments as the live army (use `ArmySystem.roster` / `Units`) |
 | `test_law_guard.gd` | a script reads a law other than through `LawSystem.value` |
 | `test_determinism.gd` (opt-in, simulation) | two identical runs hash differently |
 

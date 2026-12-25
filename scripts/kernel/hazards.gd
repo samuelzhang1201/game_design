@@ -14,22 +14,21 @@ static func kind_of(repo: DataRepository, kind: String) -> HazardKind:
 ## One hazard per pack zone whose kind data/army/hazard_kinds.csv lists, from
 ## `start_tick` for its kind's months (0: no end of itself).
 static func seed_pack(repo: DataRepository, state: GameState, start_tick: int) -> void:
-	var rows: Dictionary = repo.world_table("society", "zones")
-	var codes: Array = rows.keys()
+	var codes: Array = repo.zones.keys()
 	codes.sort()
 	for code: String in codes:
-		var row: Dictionary = rows[code]
-		var k: HazardKind = repo.hazard_kinds.get(String(row.get("type", "")))
+		var zone := repo.zones[code]
+		var k: HazardKind = repo.hazard_kinds.get(zone.type)
 		if k == null:
 			continue
 		var cells: Array = []
-		for c: String in String(row.get("cells", "")).split("|", false):
-			if c.is_valid_int() and repo.cells.has(int(c)) and not cells.has(int(c)):
-				cells.append(int(c))
+		for c in zone.cells:
+			if repo.cells.has(c) and not cells.has(c):
+				cells.append(c)
 		cells.sort()
 		if cells.is_empty():
 			continue
-		add(state, code, k.kind, DataRepository.authored(row, "label"), cells, start_tick,
+		add(state, code, k.kind, zone.named(), cells, start_tick,
 			k.end_from(start_tick), "pack")
 	state.hazards_seeded = true
 
