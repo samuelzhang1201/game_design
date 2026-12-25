@@ -447,7 +447,7 @@ static func load_look(dir: String) -> DataRepository:
 		return null
 	if not repo._load_look_tables(dir):
 		return null
-	if not repo.__read_word_rows(dir) or not repo.key_words(false):
+	if not repo.__read_mirrored_tables(dir) or not repo.key_words(false):
 		return null
 	return repo
 
@@ -496,7 +496,7 @@ func _load(dir: String) -> bool:
 		return false
 	if not DataLoad.army_and_world(self, dir):
 		return false
-	if not __read_word_rows(dir) or not key_words(false):
+	if not __read_mirrored_tables(dir) or not key_words(false):
 		return false
 	# A campaign always has a world under it; which one is data, not code.
 	if not maps.is_empty() and not MapPackLoader.load_map(self, default_map_id()):
@@ -665,24 +665,23 @@ var __people_cache: Dictionary[String, AuthoredPerson] = {}
 ## column the repository does not hold. `pack` keys the map pack's tables (a
 ## `table` written "<domain>/<area>", load_map), else the tables under data/.
 func key_words(pack: bool) -> bool:
-	for m: Dictionary in word_rows:
-		var table := String(m["table"])
-		if table.contains("/") != pack:
+	for m in mirrored_tables:
+		if m.of_a_pack() != pack:
 			continue
 		var rows: Variant = mirrored_rows(m)
 		if not (rows is Array):
-			last_error = "words.csv: %s is not a member holding rows" % m["field"]
+			last_error = "words.csv: %s is not a member holding rows" % m.field
 			return false
 		var seen := {}
 		for r: Variant in rows:
-			var parts: Array = [String(m["prefix"])]
-			for col: String in String(m["key"]).split("|"):
+			var parts: Array = [m.prefix]
+			for col in m.key:
 				if col == "#":
 					var so_far := ".".join(parts)
 					parts.append(str(int(seen.get(so_far, 0))))
 					seen[so_far] = int(seen.get(so_far, 0)) + 1
 				elif not col in r:
-					last_error = "words.csv: %s has no column %s" % [table, col]
+					last_error = "words.csv: %s has no column %s" % [m.table, col]
 					return false
 				else:
 					parts.append(words_part(str(r[col])))
@@ -691,18 +690,19 @@ func key_words(pack: bool) -> bool:
 
 
 ## The manifest's rows, data/words/words.csv.
-var word_rows: Array = []
+var mirrored_tables: Array[MirroredTable] = []
 
 
-func __read_word_rows(dir: String) -> bool:
-	word_rows = DataCsv.parse_csv(DataCsv.table_path(dir, "words"), ["table", "field", "key", "columns", "prefix", "ops"])
-	return true
+func __read_mirrored_tables(dir: String) -> bool:
+	mirrored_tables.clear()
+	return DataCsv.read_lines(DataCsv.table_path(dir, "words"), func(line: CsvLine) -> void:
+		mirrored_tables.append(MirroredTable.of(line)))
 
 
 ## The rows a manifest row mirrors, those of the member its `field` names; null when there is no
 ## such member.
-func mirrored_rows(m: Dictionary) -> Variant:
-	var held: Variant = get(String(m["field"]))
+func mirrored_rows(m: MirroredTable) -> Variant:
+	var held: Variant = get(m.field)
 	return (held as Dictionary).values() if held is Dictionary else held
 
 
