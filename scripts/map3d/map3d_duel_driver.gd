@@ -51,6 +51,13 @@ func paired_slots(code: String) -> Array[int]:
 	return out
 
 
+## Whether a step would find nothing to do with nobody in a battle: no figure held, no body on the
+## field, no arrow in the air, and its bursts and its arrows' node made (that is a first step's work).
+func idle() -> bool:
+	return bursts != null and _pairs.is_empty() and _loose.is_empty() and _impacts.is_empty() \
+		and sound.swings.is_empty() and falls.none() and volleys.idle()
+
+
 func step(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, pieces: Dictionary, delta: float) -> void:
 	if ctx == null or game.state() == null:
 		return

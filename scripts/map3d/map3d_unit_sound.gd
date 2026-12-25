@@ -53,6 +53,10 @@ static func voiced(dists: Dictionary, voices: int, far: float) -> Array:
 	return near.slice(0, maxi(voices, 0))
 
 
+## Whether a march is still heard, or easing out: sync has something to do though nobody marches.
+func heard() -> bool: return not (_players.is_empty() and _leaving.is_empty())
+
+
 ## Each frame: the marching pieces' loops started, eased to their loudness, and the rest eased out and stopped.
 func sync(repo: DataRepository, camera: Camera3D, pieces: Dictionary, delta: float) -> void:
 	var dists: Dictionary = {}

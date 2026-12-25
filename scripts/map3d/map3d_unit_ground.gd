@@ -16,6 +16,7 @@ const SHADE_NAME := "ContactShade"
 const MAX_BOXES := 64
 
 var __kept: Dictionary[String, Kept] = {}  ## by unit
+var cuts := 0  ## how often the boxes were worked out (tests)
 
 
 ## Ground that is kept clear, world metres.
@@ -93,6 +94,7 @@ static func figures(piece: Map3DPiece) -> Array:
 ## `frame` (the camera's frustum planes) is left out: every crown's vertex pays for every box.
 func boxes(units: Map3DLayerUnits, repo: DataRepository, eye: Vector2, far_m: float, delta: float,
 		frame: Array[Plane] = []) -> Array[Box]:
+	cuts += 1
 	var out: Array[Box] = []
 	var seen: Dictionary[String, Kept] = {}
 	if units.shown:

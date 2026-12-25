@@ -25,6 +25,7 @@ var _piece: Map3DPiece
 var _track: Map3DTrack  ## null before he is first drawn
 var _seated: Array = []  ## [where, yaw, scale] he was last seated with: seated anew only when one changes
 var _rect := Rect2()
+var __rest: Array = []  ## what he last stood by at rest: while it is the same nothing is worked out
 var _observing := false
 var _previous := Vector2.INF
 var _start_share := 0.0
@@ -57,6 +58,7 @@ func bind(context: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, 
 	cam = p_cam
 	game = p_game
 	__units = units
+	__rest = []
 
 func apply_snapshot(snapshot: Map3DSnapshot) -> void:
 	var king := snapshot.king
@@ -100,8 +102,9 @@ func screen_rect() -> Rect2:
 	return _rect
 
 func step(delta: float) -> void:
-	_rect = Rect2()
 	if ctx == null or cam.camera == null or model == null or not _snapshot.king.is_placed():
+		_rect = Rect2()
+		__rest = []
 		visible = false
 		return
 	visible = true
@@ -118,10 +121,16 @@ func step(delta: float) -> void:
 		if anim != null:
 			b.anims = [anim]
 		_piece = Map3DPiece.new(b)
+		__rest = []
 	var metres := position_m(game.share_of(_snapshot.absolute_day))
-	var at := ctx.to_world(metres / ArmyRoute.metres_per_pack_px(ctx.repo))
 	var path: Array = _snapshot.king_path
-	var moving := not path.is_empty() and position_m(0.0).distance_to(position_m(1.0)) > 0.5 and game.clock_speed() > 0
+	var moving := game.clock_speed() > 0 and not path.is_empty() and position_m(0.0).distance_to(position_m(1.0)) > 0.5
+	var block := __block()
+	var now := [_snapshot, metres, selected, _observing, size_ratio, cam.camera.global_transform, cam.camera.fov, cam.view_size, cam.viewport_px_scale()]
+	if now == __rest and not moving and block == null:
+		return
+	__rest = []
+	var at := ctx.to_world(metres / ArmyRoute.metres_per_pack_px(ctx.repo))
 	if _previous == Vector2.INF:
 		_previous = at
 	if _track == null:
@@ -131,7 +140,6 @@ func step(delta: float) -> void:
 	if heading == Vector2.ZERO and not path.is_empty():
 		heading = Vector2(path[0]) - position_m(0.0)
 	var yaw := Map3DUnits.yaw_for(heading, Vector2.ZERO, at)
-	var block := __block()
 	var ref_m := Map3DGeometry.distance_for_bar(ctx.repo, ctx.meta, ctx.repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
 	var scale_m := Map3DUnits.scale_for(ctx.repo, ctx.repo.bal("map3d_fov_deg"), cam.view_size.y,
 		ref_m, _piece.build.height_m, size_ratio * (ctx.repo.bal("map3d_piece_size") if block == null else 1.0))
@@ -157,6 +165,8 @@ func step(delta: float) -> void:
 				scale_m, length, stride_m, ctx.repo.bal("map3d_unit_anim_min"),
 				ctx.repo.bal("map3d_unit_anim_max")) if moving else 1.0
 
+	if at == _previous and not moving and block == null and _command_s <= 0.0:
+		__rest = now  # he stood here the frame before too, and does what he goes on doing
 	_previous = at
 	_command_s = maxf(_command_s - delta, 0.0)
 	_rect = Map3DUnits.screen_box(cam.camera, position, _piece.build.height_m * scale_m,

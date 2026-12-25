@@ -57,6 +57,9 @@ func __drop(body: Map3DFall.Body) -> void:
 	body.down = true
 
 
+func none() -> bool: return _bodies.is_empty()  ## no body lies on any field
+
+
 ## The battles as `state` has them: a body whose battle is over is let go, one of another game is gone.
 func watch(state: GameState) -> void:
 	if not is_same(state, _state):

@@ -38,6 +38,7 @@ var _repo: DataRepository
 var _ctx: Map3DContext
 var _cam: Map3DCameraView  ## the view his scale follows (Map3DLayerUnits.cam)
 var _game: Map3DGameView  ## his unit's battle, read off the game (Map3DLayerUnits.game)
+var _layer: Map3DLayerUnits  ## the layer his piece hangs in: told when he may stand elsewhere (stir)
 var _piece: Map3DPiece  ## the unit's live piece (Map3DUnitBuild.pieces[code])
 var _code := ""
 var _gallops := false  ## his unit's arm rides (army_art.csv commander_gallops)
@@ -167,6 +168,7 @@ static func sync(repo: DataRepository, piece: Map3DPiece, reg: Unit, flags: ArtT
 	rider._ctx = layer.ctx
 	rider._game = layer.game
 	rider._cam = layer.cam
+	rider._layer = layer
 	rider._piece = piece
 	rider._code = reg.regiment_code
 	rider._turn = deg_to_rad(layer.turn_deg_per_s)
@@ -215,6 +217,8 @@ func stand(delta := 0.0) -> void:
 		_rest = rest
 	else:
 		_rest = []
+	if _layer != null:
+		_layer.stir()
 	_seen = _piece.lag.running
 	var fight := battle and st != null and BattlePresentation.unit_phase(_repo, st, BattleSystem.battle_of(st, _code), _code) == "fight"
 	if st != _state:  # a swapped state (a loaded save): he stands where he belongs at once

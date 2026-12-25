@@ -83,6 +83,9 @@ var _resting: Dictionary = {}
 var _rest_of: Array = []  ## the [state, revision] _resting holds for
 var _selected: Array = []  ## the selected codes: their pieces glow (Map3DUnitGlow)
 var _moves := 0
+var __stands := 0  ## stands()
+var __fought := false  ## whether a piece stood in a battle at the last step
+var __fans_of: Array = []  ## what the scouting fans were last cut from
 var _marks: Map3DTacticMarks  ## a tactic's places, laid while the player points at it
 var duel_show := Map3DDuelShow.new()  ## the champions' duel before a battle; Map3DInput hands it a click
 var envoy_show := Map3DEnvoyShow.new()  ## the envoys who meet between the lines before it
@@ -151,6 +154,7 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 func set_shown(on: bool) -> void:
 	shown = on
 	visible = on
+	stir()
 	if on: refresh()
 	else:  # hidden: nothing to click, nothing heard
 		_rects.clear()
@@ -291,12 +295,14 @@ func _forget(code: String, piece: Map3DPiece) -> void:
 	_unboxed.erase(code)
 	_resting.erase(code)
 	_walk.forget(code)
+	stir()
 
 
 ## Stand one piece: a battle's figures where its groups stand, a marching
 ## piece seated where it is drawn (Map3DUnitWalk.seat); then its box and glow.
 func _place(code: String, piece: Map3DPiece) -> void:
 	_resting.erase(code)
+	stir()
 	if piece.in_battle():
 		var back := WarFront.facing_vector(piece.battle.lay_deg) * BattleGroupsView.set_back(ctx, cam, piece, _ahead_of(code))
 		BattleGroupsView.stand_on(piece, Map3DUnitWalk.target_xz(ctx, game, Units.row(ctx.repo, code, game.state())) - back)
@@ -327,9 +333,13 @@ func _box(code: String, piece: Map3DPiece) -> void:
 		return
 	var ground := piece.seat.ground
 	if cam.camera.is_position_behind(ground) or _inside(piece):
+		if piece.build.node.visible:
+			stir()
 		show_piece(piece, false)
 		return
-	if not piece.build.node.visible: _resting.erase(code)  # a hidden piece did not turn
+	if not piece.build.node.visible:
+		_resting.erase(code)  # a hidden piece did not turn
+		stir()
 	var k := piece.seat.camp_scale
 	var box := Map3DUnits.screen_box(cam.camera, ground, piece.build.height_m * k,
 		piece.build.half_w_m * k, cam.viewport_px_scale())
@@ -373,14 +383,21 @@ func step(delta: float) -> bool:
 	if now != _rest_of or now[1] < 0:  # with no kernel behind the state nothing says when it moves
 		_rest_of = now
 		_resting.clear()
-	Map3DBattleRides.step(ctx, cam, game, pieces)  # who of the horse rides out today, before their blocks are placed
+	# with nobody in a battle, and nobody afoot, the parts below that have nothing to follow are not asked
+	var war := game.state() != null and not game.state().battles.is_empty()
+	if war or __fought:
+		Map3DBattleRides.step(ctx, cam, game, pieces)  # who of the horse rides out today, before their blocks are placed
+	__fought = false
+	var afoot := false
 	for code: String in pieces:
 		if _resting.has(code):
 			continue
 		if not _walk.has_position(code) or code.begins_with(Sighting.GHOST_CODE):
 			continue  # a ghost stands where it was last known
 		var piece: Map3DPiece = pieces[code]
+		afoot = true
 		if piece.in_battle():
+			__fought = true
 			if BattleGroupsView.tick(piece, delta):  # its figures walk to their battle points
 				_place(code, piece)
 				moved = moved or piece.battle.easing
@@ -407,11 +424,16 @@ func step(delta: float) -> bool:
 			_walk.yaw_of(code), k * camp_size_ratio * (1.0 if piece.in_battle() else 1.0 / repo.bal("map3d_piece_size")), camp_back_m)
 	_camps.prune(pieces)
 	fires.step(self, pieces, _walk, delta)
-	_sound.sync(repo, cam.camera, pieces, delta)  # the march's sound
+	if afoot:
+		stir()
+	if afoot or _sound.heard():
+		_sound.sync(repo, cam.camera, pieces, delta)  # the march's sound
 	_act.settle.step(self, delta)  # held halts drop into their guard on the footfall
 	_sync_scouts()
 	_build.step_leaving(ctx, delta)
-	_sync_battle_signals(); _duels.step(ctx, cam, game, pieces, delta)  # the duels, after the actions are synced
+	_sync_battle_signals()
+	if war or __fought or not _duels.idle():
+		_duels.step(ctx, cam, game, pieces, delta)  # the duels, after the actions are synced
 	_poses.step(repo, cam, pieces, delta)
 	if moved:
 		_moves += 1
@@ -419,6 +441,11 @@ func step(delta: float) -> bool:
 
 
 func moves() -> int: return _moves  ## bumped each frame a piece moves
+## Goes up whenever a piece or its commander may stand elsewhere, or come into sight or go out of it.
+## What is worked out from where the men stand holds as long as this and the camera do
+## (Map3DLayerTrees' clearing, the scouting fans).
+func stands() -> int: return __stands
+func stir() -> void: __stands += 1  ## said by what moves: this layer, a commander on his way
 func show_piece(piece: Map3DPiece, on: bool, animate := true) -> void: Map3DUnits.show_piece(piece, on, animate)
 
 ## Where each piece is DRAWN, {code: world XZ} — where its road ahead starts.
@@ -479,8 +506,13 @@ func _sync_action(code: String) -> void:
 		_battle.action_of(code))
 
 
-## The fans (Map3DUnitScout.wanted), where the pieces are drawn, turned as they are drawn.
+## The fans (Map3DUnitScout.wanted), where the pieces are drawn, turned as they are drawn: cut anew
+## when somebody stands elsewhere or the realm has changed.
 func _sync_scouts() -> void:
+	var now := [__stands, game.state(), game.revision(), scout_rings, scout_spokes]
+	if now == __fans_of and game.revision() >= 0:
+		return
+	__fans_of = now
 	_scouts.sync(self, ctx.repo, ctx.meta, Map3DUnitScout.wanted(ctx.repo, game.state(), _build.pieces,
 		_walk.shown_positions(), _walk.yaws()), scout_rings, scout_spokes)
 
