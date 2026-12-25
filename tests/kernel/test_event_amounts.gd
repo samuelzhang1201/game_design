@@ -66,10 +66,10 @@ func _security() -> Dictionary:
 
 ## The crown's month: the dues of the houses and the trade tolls.
 func test_the_pools_gold_and_goods_are_shares_of_the_crowns_month() -> void:
-	var gold := float(RealmEconomy.purses(data, s)["realm_share"]["tax"])
+	var gold := float(RealmEconomy.purses(data, s).crown.tax)
 	for toll in MarketSystem.settle_month(data, s):
 		gold += toll.delta
-	var goods := float(RealmEconomy.purses(data, s)["realm_share"]["civil"])
+	var goods := float(RealmEconomy.purses(data, s).crown.civil)
 	gut.p("a month: %d gold, %d goods" % [gold, goods])
 	for c: Dictionary in data.event_choices:
 		var name := "%s/%s" % [c["event_id"], c["choice_id"]]

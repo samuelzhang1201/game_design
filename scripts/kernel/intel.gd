@@ -98,7 +98,7 @@ static func compute_wealth_tiers(repo: DataRepository, state: GameState) -> Dict
 		if people <= 0:
 			continue
 		@warning_ignore("integer_division")  # gold per 1000 people, whole
-		var rate := int(RealmEconomy.province(repo, state, c)["tax"]) * 1000 / people
+		var rate := RealmEconomy.province(repo, state, c).tax * 1000 / people
 		per[c] = rate
 		rates.append(rate)
 	rates.sort()

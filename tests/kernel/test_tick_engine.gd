@@ -55,18 +55,18 @@ func test_the_months_end_settles_the_three_pools() -> void:
 		assert_false(Msg.is_blank(d.reason), "every line has its reason")
 	# The crown: its share of the realm and its tolls, less the court's
 	# salaries, military wages and table.
-	assert_eq(int(s.metrics["treasury"]), before["treasury"] + int(p["realm_share"]["tax"]) + tolls - salaries - military_wages)
+	assert_eq(int(s.metrics["treasury"]), before["treasury"] + p.crown.tax + tolls - salaries - military_wages)
 	var wages: Array = s.world_log.filter(func(line: Change.Entry) -> bool: return line.source == "military_wages:0")
 	assert_eq(wages.size(), 1, "one whole-realm military wage debit")
 	assert_eq(int(wages[0].delta), -military_wages)
 	assert_ne(Words.text(data, s, wages[0].reason), "", "the wage debit explains its cause")
-	assert_eq(int(s.metrics["strategic"]), before["strategic"] + int(p["realm_share"]["strategic"]))
-	assert_eq(int(s.metrics["grain"]), before["grain"] + int(p["realm_share"]["civil"]) - ration)
+	assert_eq(int(s.metrics["strategic"]), before["strategic"] + p.crown.strategic)
+	assert_eq(int(s.metrics["grain"]), before["grain"] + p.crown.civil - ration)
 	# The lord: his own provinces in full, and his buildings.
-	assert_eq(int(s.metrics["lord_gold"]), before["lord_gold"] + int(p["lord"]["tax"]) + int(built["treasury"]))
-	assert_eq(int(s.metrics["lord_strategic"]), before["lord_strategic"] + int(p["lord"]["strategic"]))
-	assert_eq(int(s.metrics["lord_civil"]), before["lord_civil"] + int(p["lord"]["civil"]) + int(built["grain"]))
-	assert_eq(int(s.metrics["tax_income"]), int(p["lord"]["tax"]) + int(p["realm_share"]["tax"]))
+	assert_eq(int(s.metrics["lord_gold"]), before["lord_gold"] + p.lord.tax + int(built["treasury"]))
+	assert_eq(int(s.metrics["lord_strategic"]), before["lord_strategic"] + p.lord.strategic)
+	assert_eq(int(s.metrics["lord_civil"]), before["lord_civil"] + p.lord.civil + int(built["grain"]))
+	assert_eq(int(s.metrics["tax_income"]), p.lord.tax + p.crown.tax)
 	var reasons: Array = []
 	for d in r.metric_deltas:
 		reasons.append(_reason(d.reason))
@@ -120,10 +120,10 @@ func test_the_pools_start_with_months_of_the_crowns_own_production() -> void:
 	var p := RealmEconomy.purses(data, s)
 	var st := int(data.bal("start_strategic_months"))
 	var cv := int(data.bal("start_civil_months"))
-	assert_eq(int(s.metrics["lord_strategic"]), int(p["lord"]["strategic"]) * st)
-	assert_eq(int(s.metrics["lord_civil"]), int(p["lord"]["civil"]) * cv)
-	assert_eq(int(s.metrics["strategic"]), int(p["realm_share"]["strategic"]) * st)
-	assert_eq(int(s.metrics["grain"]), int(roundf(float(int(p["realm_share"]["civil"])) * data.bal("start_crown_civil_months"))))
+	assert_eq(int(s.metrics["lord_strategic"]), p.lord.strategic * st)
+	assert_eq(int(s.metrics["lord_civil"]), p.lord.civil * cv)
+	assert_eq(int(s.metrics["strategic"]), p.crown.strategic * st)
+	assert_eq(int(s.metrics["grain"]), int(roundf(float(p.crown.civil) * data.bal("start_crown_civil_months"))))
 	assert_gt(int(s.metrics["lord_gold"]), 0, "the lord starts with what his towns hold")
 
 ## A ruined king who rules better gets his name back in years; a good name is not lost as fast.
@@ -152,7 +152,7 @@ func test_outcomes_drain_into_next_report() -> void:
 ## crown buys pay from the month they give it the province.
 func test_the_crowns_provinces_pay_their_taxes_each_month() -> void:
 	var s := SuiteData.campaign(data, 42)
-	var expected := int(RealmEconomy.realm(data, s)["crown"]["tax"])
+	var expected := RealmEconomy.realm(data, s).crown.tax
 	assert_gt(expected, 0, "the crown holds tax-paying manors")
 	# Buying every manor of another province of the realm makes it the
 	# crown's, and from the next month it pays in full too.
@@ -167,7 +167,7 @@ func test_the_crowns_provinces_pay_their_taxes_each_month() -> void:
 	for cell: int in MapManors.manors_of_province(data, taken):
 		MapManors.set_owner(data, s, cell, MapManors.crown(s), "bought")
 	assert_true(MapManors.crown_controls(data, s, taken))
-	var grown := int(RealmEconomy.realm(data, s)["crown"]["tax"])
+	var grown := RealmEconomy.realm(data, s).crown.tax
 	assert_gt(grown, expected, "the province joined the crown's own taxes")
 	var r2 := engine.advance(s)
 	var found := false

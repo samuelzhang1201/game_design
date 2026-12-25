@@ -444,7 +444,7 @@ static func annex_target(repo: DataRepository, state: GameState, cell_id: int) -
 		if p == "" or seen.has(p) or MapOwnership.owner_of(repo, state, p) != realm:
 			continue
 		seen[p] = true
-		var tax := int(RealmEconomy.province(repo, state, p)["tax"])
+		var tax := RealmEconomy.province(repo, state, p).tax
 		if tax > best_tax or (tax == best_tax and p < best):
 			best = p
 			best_tax = tax

@@ -87,8 +87,17 @@ static func log_line(repo: DataRepository, state: GameState, family: String, kin
 	ChangeLog.add(HouseBook.edit_of(state, family).log, Change.Entry.of(state.tick, "", kind, reason).by(delta, true),
 		maxi(int(repo.bal("house_log_keep")), 1))
 
-## One house's month from its tax, its purse and its regard of the crown:
-## {tax, dues, withheld, for_party, paid, household, change}, whole gold, each figure
+## One house's month, in whole gold.
+class Month extends RefCounted:
+	var tax := 0            ## its manors'
+	var dues := 0           ## what it owes the crown of it
+	var withheld := 0       ## of the dues, what it keeps
+	var for_party := false  ## kept because its faction asks it to, not for its regard
+	var paid := 0           ## of the dues, what it pays
+	var household := 0      ## what its household spends
+	var change := 0         ## what its purse gains or loses
+
+## One house's month from its tax, its purse and its regard of the crown, each figure
 ## floored once; the remainder stays with the house. The house owes
 ## crown_share_permille of its tax, withholds dues_withhold_permille_per_point
 ## of that for each point of regard below zero (at most dues_withhold_max_permille),
@@ -96,39 +105,41 @@ static func log_line(repo: DataRepository, state: GameState, family: String, kin
 ## and its household spends house_household_permille of the rest plus
 ## house_hoard_permille of the purse above house_hoard_months months of tax.
 @warning_ignore("integer_division")  # whole gold, floored once
-static func month(repo: DataRepository, tax: int, purse: int, regard: int, held_permille := 0) -> Dictionary:
-	var dues := tax * int(repo.bal("crown_share_permille")) / 1000
+static func month(repo: DataRepository, tax: int, purse: int, regard: int, held_permille := 0) -> Month:
+	var m := Month.new()
+	m.tax = tax
+	m.dues = tax * int(repo.bal("crown_share_permille")) / 1000
 	var permille := mini(maxi(-regard, 0) * int(repo.bal("dues_withhold_permille_per_point")),
 		int(repo.bal("dues_withhold_max_permille")))
-	var for_party := held_permille > permille
-	var withheld := dues * maxi(permille, held_permille) / 1000
-	var paid := dues - withheld
-	var rest := tax - paid
+	m.for_party = held_permille > permille
+	m.withheld = m.dues * maxi(permille, held_permille) / 1000
+	m.paid = m.dues - m.withheld
+	var rest := tax - m.paid
 	var hoard := maxi(purse - int(repo.bal("house_hoard_months")) * tax, 0)
-	var household := (rest * int(repo.bal("house_household_permille"))
+	m.household = (rest * int(repo.bal("house_household_permille"))
 		+ hoard * int(repo.bal("house_hoard_permille"))) / 1000
-	return {"tax": tax, "dues": dues, "withheld": withheld, "for_party": for_party, "paid": paid,
-		"household": household, "change": rest - household}
+	m.change = rest - m.household
+	return m
 
-## Applies a month of RealmEconomy.purses()["houses"]: each purse moves by its
+## Applies a month of RealmEconomy.purses().houses: each purse moves by its
 ## change, the withheld gold is added to what is owed, a withholding is logged
 ## as "dues", and each house's memory fades toward 0 by house_memory_fade.
 ## Returns the families that began to withhold (they owed nothing before).
-static func settle_month(repo: DataRepository, state: GameState, months: Dictionary) -> Array:
-	var began: Array = []
+static func settle_month(repo: DataRepository, state: GameState, months: Dictionary[String, Month]) -> Array[String]:
+	var began: Array[String] = []
 	var fade := int(repo.bal("house_memory_fade"))
 	for family: String in months:
-		var m: Dictionary = months[family]
-		var withheld := int(m["withheld"])
+		var m := months[family]
+		var withheld := m.withheld
 		if withheld > 0:
 			if HouseBook.of(state, family).unpaid == 0:
 				began.append(family)
 			HouseBook.edit_of(state, family).unpaid += withheld
 			log_line(repo, state, family, HouseBook.DUES, withheld, Msg.make("house.reason.withheld_for_party", {"gold": withheld}) \
-				if bool(m["for_party"]) else Msg.make("house.reason.withheld",
+				if m.for_party else Msg.make("house.reason.withheld",
 				{"gold": withheld, "regard_signed": regard(repo, state, family)}))
 		var book := HouseBook.edit_of(state, family)
-		book.purse += int(m["change"])
+		book.purse += m.change
 		book.fade(fade)
 	return began
 
@@ -191,11 +202,10 @@ static func aid_refusal(repo: DataRepository, state: GameState, occasion: String
 @warning_ignore("integer_division")  # whole gold, floored once
 static func ask_aid(repo: DataRepository, state: GameState, occasion: String) -> int:
 	ensure(repo, state)
-	var by_house: Dictionary = RealmEconomy.realm(repo, state)["by_house"]
 	var total := 0
 	for family: String in houses(repo, state):
 		var why := Msg.make("world.reason.aid", {"house": family, "occasion": aid_occasion_word(occasion)})
-		var year := int(by_house.get(family, 0)) * Calendar.TICKS_PER_YEAR
+		var year := RealmEconomy.tax_of_house(repo, state, family) * Calendar.TICKS_PER_YEAR
 		var due := mini(year * int(repo.bal("aid_permille")) / 1000, purse_of(state, family))
 		if due > 0:
 			var line := WorldLedger.apply(repo, state, "metrics.treasury", float(due), why, "aid:" + family, true)
@@ -250,8 +260,8 @@ static func forgive(repo: DataRepository, state: GameState, family: String) -> i
 @warning_ignore("integer_division")  # whole points, floored once
 static func forgive_worth(repo: DataRepository, state: GameState, family: String) -> int:
 	var gold := HouseBook.of(state, family).unpaid
-	var month_dues := int((RealmEconomy.purses(repo, state)["houses"] as Dictionary)
-		.get(family, {}).get("dues", 0))
+	var its_month: Month = RealmEconomy.purses(repo, state).houses.get(family)
+	var month_dues := its_month.dues if its_month != null else 0
 	var most := int(repo.bal("house_memory_forgive_max"))
 	return most if month_dues <= 0 \
 		else mini(int(repo.bal("house_memory_forgive")) * gold / month_dues, most)
@@ -291,7 +301,7 @@ static func purse_known(state: GameState, family: String) -> Missive.Found:
 ## "poor", "sound" or "rich".
 static func purse_band(repo: DataRepository, state: GameState, family: String) -> String:
 	var purse := purse_of(state, family)
-	var tax := int((RealmEconomy.realm(repo, state)["by_house"] as Dictionary).get(family, 0))
+	var tax := RealmEconomy.tax_of_house(repo, state, family)
 	var band := "sound"
 	if purse < int(repo.bal("house_purse_poor_months")) * tax or (tax == 0 and purse == 0):
 		band = "poor"

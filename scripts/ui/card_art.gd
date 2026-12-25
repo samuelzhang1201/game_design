@@ -8,16 +8,16 @@ extends RefCounted
 
 
 ## The card's painting path, or "" when it has none or none is installed.
-static func painting(card: Dictionary) -> String:
-	match String(card.get("kind", "")):
-		"army":
-			var piece := String(card.get("piece", ""))
-			return GameArt.path(GameArt.ARMY_PAINTINGS, piece) if piece != "" else ""
-		"manor":
-			var estate := String(card.get("estate", ""))
-			return GameArt.path(GameArt.ESTATE_PAINTINGS, estate) if estate != "" else ""
-		"courier":
-			return courier_painting(String(card.get("courier_kind", "")), bool(card.get("foul_weather", false)))
+static func painting(card: FactCard) -> String:
+	if card is FactCard.Army:
+		var piece := (card as FactCard.Army).piece
+		return GameArt.path(GameArt.ARMY_PAINTINGS, piece) if piece != "" else ""
+	if card is FactCard.Manor:
+		var estate := (card as FactCard.Manor).estate
+		return GameArt.path(GameArt.ESTATE_PAINTINGS, estate) if estate != "" else ""
+	if card is FactCard.Rider:
+		var rider: FactCard.Rider = card
+		return courier_painting(rider.courier_kind, rider.foul_weather)
 	return ""
 
 

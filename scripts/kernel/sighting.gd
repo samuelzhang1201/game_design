@@ -485,28 +485,24 @@ static func card_line(repo: DataRepository, state: GameState, unit: String) -> V
 ## A ghost's card (a pick of GHOST_CODE + key): only what the crown knows — the
 ## name, whose men they are, where they were last known, the sighting line
 ## and the men as an estimate (or the word for none) — at the GHOST's place,
-## never the unit's true one. {} for no such ghost.
-static func ghost_card(repo: DataRepository, state: GameState, key: String) -> Dictionary:
+## never the unit's true one. null for no such ghost.
+static func ghost_card(repo: DataRepository, state: GameState, key: String) -> FactCard.Army:
 	var g: Sighting = state.sightings.get(key) if state != null else null
 	if g == null:
-		return {}
+		return null
 	var at := ArmyRoute.metres_to_pack(repo, Vector2i(g.x_m, g.y_m))
 	var reg := Units.row(repo, model_unit(state, g.kind, g.code), state)
 	var kingdom := reg.kingdom_code if reg != null else repo.resolve_realm("raider_realm")
-	var piece := MapRegiments.army_piece(repo, reg) if reg != null else ""
 	var label: Variant = label_of(repo, state, g)
 	var kingdom_label := String((repo.kingdoms.get(kingdom, {}) as Dictionary).get("label", kingdom))
 	var men_text: Variant = Msg.make("sighting.card.about", {"men": Intel.num(g.men)}) if g.men > 0 else Intel.unclear()
-	return {
-		"kind": "army", "code": GHOST_CODE + key, "title": label,
-		"subtitle": Msg.make("sighting.card.host_of", {"kingdom_label": kingdom_label}) if g.kind == KIND_HOST \
-			else Msg.make("sighting.card.regiment_of", {"kingdom_label": kingdom_label}),
-		# a host's name opens with its kingdom's: the initial is the kingdom's then
-		"kingdom_code": kingdom, "initial": (kingdom_label if label is Dictionary else String(label)).substr(0, 1), "piece": piece,
-		"stats": [{"key": "army_total", "text": men_text, "tooltip": Msg.make("sighting.card.headcount", {"men_text": men_text}),
-			"label": Msg.make("card.field.headcount")}],
-		"rates": [], "features": [], "production": [], "actions": [],
-		"fields": [["under_arms", men_text], ["last_known_near", Intel.place_label(repo, state, at)],
-			["sighted", line_of(repo, state, g)]],
-		"known": "army", "center": at, "ask": "", "stat_columns": 2,
-	}
+	# a host's name opens with its kingdom's: the initial is the kingdom's then
+	var card := FactCard.Army.new("army", GHOST_CODE + key, label, kingdom, kingdom_label if label is Dictionary else String(label))
+	card.subtitle = Msg.make("sighting.card.host_of" if g.kind == KIND_HOST else "sighting.card.regiment_of", {"kingdom_label": kingdom_label})
+	card.piece = MapRegiments.army_piece(repo, reg) if reg != null else ""
+	card.stats.append(FactCard.Stat.new("army_total", men_text, Msg.make("sighting.card.headcount", {"men_text": men_text}), "headcount"))
+	card.say("under_arms", men_text)
+	card.say("last_known_near", Intel.place_label(repo, state, at))
+	card.say("sighted", line_of(repo, state, g))
+	return card
+

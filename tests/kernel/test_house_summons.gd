@@ -40,77 +40,71 @@ func _foe_in(province: String) -> void:
 		Regiment.edit_of(s, c).x_m = m.x
 		Regiment.edit_of(s, c).y_m = m.y
 
-func _part(result: Dictionary, key: String) -> int:
-	for p: Dictionary in result["score"]["parts"]:
-		if String(p["key"]) == key:
-			return int(p["value"])
-	return -999
-
 func test_regard_25_sends_all_now() -> void:
 	_regard(25)
 	var r := HouseSummons.answer(data, s, "Harrow", _four())
-	assert_eq([r["answer"], r["delay_days"], r["sent"], r["shield_gold"]], ["all", 0, _four(), 0])
-	assert_eq(int(r["score"]["total"]), 25)
+	assert_eq([r.answer, r.delay_days, r.sent, r.shield_gold], ["all", 0, _four(), 0])
+	assert_eq(HouseSummons.total_of(r.score), 25)
 
 func test_regard_5_sends_all_fifteen_days_late() -> void:
 	_regard(5)
 	var r := HouseSummons.answer(data, s, "Harrow", _four())
-	assert_eq([r["answer"], r["delay_days"], r["sent"], r["next_gap"]], ["all_late", 15, _four(), 15])
+	assert_eq([r.answer, r.delay_days, r.sent, r.next_gap], ["all_late", 15, _four(), 15])
 
 func test_an_enemy_in_the_realm_adds_twenty() -> void:
 	_regard(5)
 	_foe_in(String(MapManors.controlled_provinces(data, s)[0]))
 	var r := HouseSummons.answer(data, s, "Harrow", _four())
-	assert_eq([_part(r, "enemy_realm"), _part(r, "enemy_house"), int(r["score"]["total"])], [20, 0, 25])
-	assert_eq([r["answer"], r["delay_days"]], ["all", 0])
+	assert_eq([r.score["enemy_realm"], r.score["enemy_house"], HouseSummons.total_of(r.score)], [20, 0, 25])
+	assert_eq([r.answer, r.delay_days], ["all", 0])
 
 func test_an_enemy_on_the_houses_land_adds_twenty_more() -> void:
 	_regard(5)
 	_foe_in(String(HouseContract.provinces_of(data, s, "Harrow")[0]))
 	var r := HouseSummons.answer(data, s, "Harrow", _four())
-	assert_eq([_part(r, "enemy_realm"), _part(r, "enemy_house"), int(r["score"]["total"])], [20, 20, 45])
+	assert_eq([r.score["enemy_realm"], r.score["enemy_house"], HouseSummons.total_of(r.score)], [20, 20, 45])
 
 func test_pay_the_crown_owes_takes_twenty() -> void:
 	_regard(25)
 	Regiment.edit_of(s, String(s.regiments.keys()[0])).house_service.owed = 5
 	var r := HouseSummons.answer(data, s, "Harrow", _four())
-	assert_eq([_part(r, "owed"), int(r["score"]["total"]), r["answer"]], [-20, 5, "all_late"])
+	assert_eq([r.score["owed"], HouseSummons.total_of(r.score), r.answer], [-20, 5, "all_late"])
 
 @warning_ignore("integer_division")
 func test_regard_minus_10_sends_half_and_shield_money_for_the_rest() -> void:
 	_regard(-10)
 	var four := _four()
 	var r := HouseSummons.answer(data, s, "Harrow", four)
-	assert_eq([r["answer"], r["sent"]], ["half", four.slice(0, 2)])
+	assert_eq([r.answer, r.sent], ["half", four.slice(0, 2)])
 	var shield := _keep(four.slice(2)) * 1500 / 1000 / ArmyPay.DIVISOR
 	assert_gt(shield, 0)
-	assert_eq(int(r["shield_gold"]), shield)
+	assert_eq(r.shield_gold, shield)
 	HouseBook.edit_of(s, "Harrow").purse = _keep(four.slice(0, 2)) / ArmyPay.DIVISOR + 3
-	assert_eq(int(HouseSummons.answer(data, s, "Harrow", four)["shield_gold"]), 3, "capped by the purse")
+	assert_eq(HouseSummons.answer(data, s, "Harrow", four).shield_gold, 3, "capped by the purse")
 
 @warning_ignore("integer_division")
 func test_regard_minus_40_sends_money_for_all() -> void:
 	_regard(-40)
 	var four := _four()
 	var r := HouseSummons.answer(data, s, "Harrow", four)
-	assert_eq([r["answer"], r["sent"], int(r["shield_gold"])], ["money", [], _keep(four) * 1500 / 1000 / ArmyPay.DIVISOR])
+	assert_eq([r.answer, r.sent, r.shield_gold], ["money", [], _keep(four) * 1500 / 1000 / ArmyPay.DIVISOR])
 
 func test_regard_minus_70_refuses_and_pays_nothing() -> void:
 	_regard(-70)
 	var r := HouseSummons.answer(data, s, "Harrow", _four())
-	assert_eq([r["answer"], r["sent"], r["shield_gold"]], ["refuse", [], 0])
+	assert_eq([r.answer, r.sent, r.shield_gold], ["refuse", [], 0])
 
 @warning_ignore("integer_division")
 func test_a_purse_that_keeps_one_regiment_sends_one() -> void:
 	_regard(25)
 	var four := _four()
 	HouseBook.edit_of(s, "Harrow").purse = _keep(four.slice(0, 1)) / ArmyPay.DIVISOR
-	assert_eq(HouseSummons.answer(data, s, "Harrow", four)["sent"], four.slice(0, 1))
+	assert_eq(HouseSummons.answer(data, s, "Harrow", four).sent, four.slice(0, 1))
 
 func test_an_empty_purse_still_sends_one() -> void:
 	_regard(25)
 	HouseBook.edit_of(s, "Harrow").purse = 0
-	assert_eq(HouseSummons.answer(data, s, "Harrow", _four())["sent"], _four().slice(0, 1))
+	assert_eq(HouseSummons.answer(data, s, "Harrow", _four()).sent, _four().slice(0, 1))
 
 func test_by_default_a_regiment_on_a_towns_seat_stays() -> void:
 	_regard(25)
@@ -118,7 +112,7 @@ func test_by_default_a_regiment_on_a_towns_seat_stays() -> void:
 	var town := String(data.provinces[String(HouseContract.provinces_of(data, s, "Harrow")[0])]["capital_burg"])
 	s.town_seat[town] = code
 	assert_eq(ArmyGround.seated_in(data, s, code), town)
-	var sent: Array = HouseSummons.answer(data, s, "Harrow", [])["sent"]
+	var sent: Array = HouseSummons.answer(data, s, "Harrow", []).sent
 	assert_false(code in sent)
 	assert_eq(sent.size(), HouseLevies.regiments_of(data, s, "Harrow").filter(
 		func(c: String) -> bool: return ArmyGround.seated_in(data, s, c) == "").size())
@@ -167,7 +161,7 @@ func test_shield_money_moves_from_the_purse_to_the_treasury() -> void:
 	_regard(-40)
 	ActionSystem.new(data).execute(ActionRequest.make("HOUSE_SUMMON", {"house": "Harrow", "regiments": _four()}), s)
 	var gold: float = s.metrics["treasury"]
-	var shield := int(HouseSummons.answer(data, s, "Harrow", _four())["shield_gold"])
+	var shield := HouseSummons.answer(data, s, "Harrow", _four()).shield_gold
 	_ride()
 	assert_eq(s.houses["Harrow"].purse, 100000 - shield)
 	assert_eq(s.metrics["treasury"], gold + float(shield))
@@ -216,8 +210,8 @@ func test_a_summons_again_leaves_a_serving_regiment_as_it_is() -> void:
 	_foe_in(String(MapManors.controlled_provinces(data, s)[0]))
 	HouseBook.edit_of(s, "Harrow").memory = s.houses["Harrow"].memory - 20  # the enemy adds 20: all_late again
 	var r := HouseSummons.answer(data, s, "Harrow", [])
-	assert_eq(r["answer"], "all_late")
-	assert_false(code in r["sent"])
+	assert_eq(r.answer, "all_late")
+	assert_false(code in r.sent)
 	ActionSystem.new(data).execute(ActionRequest.make("HOUSE_SUMMON", {"house": "Harrow"}), s)
 	_ride()
 	assert_eq(s.regiments[code].house_service.service.from_day, since)
@@ -234,7 +228,7 @@ func _answered(r: int) -> Array:
 	return four
 
 func _year_tax() -> int:
-	return int(RealmEconomy.purses(data, s)["houses"]["Harrow"]["tax"]) * Calendar.TICKS_PER_YEAR
+	return RealmEconomy.purses(data, s).houses["Harrow"].tax * Calendar.TICKS_PER_YEAR
 
 func _counter(params: Dictionary) -> ActionRequest:
 	var p := params.duplicate()
@@ -248,10 +242,10 @@ func test_gold_worth_a_tenth_of_the_yearly_tax_adds_ten_and_shows_the_answer_fir
 	var gold := (_year_tax() + 9) / 10
 	var offer := {"offer": "gold", "gold": gold}
 	var shown := HouseSummons.counter_preview(data, s, "Harrow", offer)
-	assert_eq(int(shown["memory"]), 10)
-	assert_eq(int(shown["score"]["total"]), -5)
-	assert_eq(shown["answer"], "half", "still short of 0")
-	assert_eq(shown["sent"], four.slice(2, 3), "half of the two not sent")
+	assert_eq(shown.worth, 10)
+	assert_eq(HouseSummons.total_of(shown.score), -5)
+	assert_eq(shown.answer, "half", "still short of 0")
+	assert_eq(shown.sent, four.slice(2, 3), "half of the two not sent")
 	var memory := s.houses["Harrow"].memory
 	var treasury: float = s.metrics["treasury"]
 	var sys := ActionSystem.new(data)
@@ -376,10 +370,12 @@ func test_a_short_answers_letter_offers_one_counter_an_offer() -> void:
 ## regiments goes only with an answer that sends some.
 func test_every_answer_reads_as_a_sentence() -> void:
 	var said := func(answer: String, asked: int, sent: int, gold: int) -> String:
-		var codes: Array = []
-		codes.resize(sent)
-		return Words.text(data, s, MissiveWriter.summons_said(s, "Harrow",
-			{"answer": answer, "delay_days": 0, "asked": asked, "sent": codes, "shield_gold": gold}))
+		var reply := HouseSummons.Reply.new()
+		reply.answer = answer
+		reply.asked = asked
+		reply.sent.resize(sent)
+		reply.shield_gold = gold
+		return Words.text(data, s, MissiveWriter.summons_said(s, "Harrow", reply))
 	assert_eq(said.call("all", 1, 1, 0), "It sends its 1 regiment now")
 	assert_eq(said.call("half", 4, 2, 30), "It sends 2 regiments and 30 gold for the rest")
 	assert_eq(said.call("half", 1, 1, 0), "It sends 1 regiment and no gold")

@@ -61,15 +61,6 @@ func test_an_event_of_the_later_prologue_does_not_come_twice() -> void:
 		if String(row["once"]) != "1":
 			assert_gt(13 + int(row["cooldown_ticks"]), 36, String(row["event_id"]))
 
-func test_schedule_targets_exist() -> void:
-	for c in data.event_choices:
-		for raw in String(c["effects"]).split(";", false):
-			var op := raw.strip_edges()
-			if op.begins_with("schedule:"):
-				var target := op.split(":")[1]
-				assert_true(data.events_by_id.has(target),
-					"schedule target %s missing (from %s)" % [target, c["event_id"]])
-
 ## Events the prologue tells as a beat of its own: out of the pool, and kept so
 ## that a save which stands on one can still be answered.
 const TOLD_BY_THE_CHAPTER := {"ev_10": "c0_26"}

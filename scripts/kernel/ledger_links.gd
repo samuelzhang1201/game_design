@@ -48,17 +48,12 @@ static func manor_subj(repo: DataRepository, cell: int) -> MapTarget:
 
 
 ## The crown's own intake a month — what reaches its two purses.
-static func intake_of(repo: DataRepository, state: GameState) -> Dictionary:
-	return intake(repo, state)
-
-
-static func intake(repo: DataRepository, state: GameState) -> Dictionary:
-	var p := RealmEconomy.purses(repo, state)
-	var lord: Dictionary = p["lord"]
-	var share: Dictionary = p["realm_share"]
-	return {"tax": int(lord["tax"]) + int(share["tax"]),
-		"strategic": int(lord["strategic"]) + int(share["strategic"]),
-		"civil": int(lord["civil"]) + int(share["civil"])}
+static func intake(repo: DataRepository, state: GameState) -> MonthYield:
+	var split := RealmEconomy.purses(repo, state)
+	var out := MonthYield.new()
+	out.add(split.lord)
+	out.add(split.crown)
+	return out
 
 
 static func controlled_manors(repo: DataRepository, state: GameState) -> Array:

@@ -159,7 +159,7 @@ func test_idling_a_building_moves_the_province_sums() -> void:
 	s.idle_buildings[str(cell)] = ["smithy"]
 	assert_ne(RealmEconomy.province_key(data, s, home), key_before, "the key sees the idle forge")
 	var after := RealmEconomy.province(data, s, home)
-	assert_lt(int(after["strategic"]), int(before["strategic"]), "the cache saw the idle forge")
+	assert_lt(after.strategic, before.strategic, "the cache saw the idle forge")
 	assert_eq(RealmEconomy.check_full(data, s), [], "the cache agrees with a fresh count")
 
 func test_the_realm_signature_sees_idling() -> void:
@@ -241,15 +241,11 @@ func test_what_an_idle_building_lacks() -> void:
 
 func test_the_card_says_a_building_is_idle() -> void:
 	_smithy()
-	assert_eq(MapCards.manor_card(data, s, cell).get("idle", {}), {}, "a working forge is not idle")
+	assert_true(Msg.is_blank(MapCards.manor_card(data, s, cell).slot("smithy").idle), "a working forge is not idle")
 	s.idle_buildings[str(cell)] = ["smithy"]
-	var card: Dictionary = Words.worded(data, s, MapCards.manor_card(data, s, cell))
-	assert_eq(card["idle"], {"smithy": "idle: no iron"})
-	var buildings := ""
-	for f: Array in card["fields"]:
-		if String(f[0]) == "buildings":
-			buildings = Words.text(data, s, f[1])
-	assert_string_contains(buildings, "Smithy (idle: no iron)")
+	var card := MapCards.manor_card(data, s, cell)
+	assert_eq(Words.text(data, s, card.slot("smithy").idle), "idle: no iron")
+	assert_string_contains(Words.text(data, s, card.fact("buildings").text), "Smithy (idle: no iron)")
 
 ## The forge's iron need in this test's own repository: a need past any
 ## purse idles it whatever the lord's pools hold (a negative pool would not
