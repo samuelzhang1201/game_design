@@ -27,8 +27,8 @@ A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1**
 | 7 | Autumn 1 | C0-08 The Weavers' Charter *or* C0-08S The Prisoner |
 | 8 | Autumn 31 | C0-09 The Northern Betrothal |
 | 9 | Autumn 61 | C0-11H/C0-11T Harvest Day — **or** C0-10 The Withheld Grain, if the Warden kept the keys |
-| 10 | Winter 1 | C0-12 The Last Reckoning or C0-12P (Harvest Day, if the carts were held) |
-| 11 | Winter 31 | the ending (C0-12 or C0-12P, if the carts were held) |
+| 10 | Winter 1 | C0-11HK/C0-11TK Harvest Day counted late, if the carts were held |
+| 11 | Winter 31 | C0-12 or C0-12P The Last Reckoning, on every road |
 | 12 | Winter 61 | the ending, on the long road |
 | 13 | Spring 1, Year 2 | C0-20 The New Year's Council, in the text the ending earned — and behind it, where the hunt was paid for, C0-20K or C0-20KC Who Paid for the Knife |
 | 14 | Spring 31 | C0-21 The Muster in the West (or C0-21S) |
@@ -167,14 +167,24 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 **Choices:** ① The Marshal rides — three thousand gold, and the carts move. ② Treat with him — two and a half thousand gold to make the road open again. ③ Send a fair copy of the ledger to every lord in the valley.
 
 ### C0-11H · Harvest Day — `chapter · template`
-**Trigger:** chained, the harvest, the valley fed through the gap. **Scene:** The bond falls due on the day the last cart comes in, and the carts are coming in heavy. The long table is cleared for the tallies of the four figures your brother made the council write down in the summer: the crown's purse, the crown's stores, the temper of the valley and the state of the people in it. Out in the Louthton they are cutting from first light with every hand that can hold a sickle, which is the difference the stores made and everybody at this table knows it. The Steward has been at the figures since before dawn and reads without looking up, the way she reads everything.
+**Trigger:** chained, the harvest, the valley fed through the gap. **Scene:** The carts are coming in heavy, and the bond will be read against the year in the second month of winter. The long table is cleared for the tallies of the four figures your brother made the council write down in the summer: the crown's purse, the crown's stores, the temper of the valley and the state of the people in it. Out in the Louthton they are cutting from first light with every hand that can hold a sickle, which is the difference the stores made and everybody at this table knows it. The Steward has been at the figures since before dawn and reads without looking up, the way she reads everything.
 
 **Choices:** ① Read it out — every column. ② Walk the fields first; the figures will keep. ③ Let the Steward read it to the council without me.
 
 ### C0-11T · Harvest Day — `chapter · template`
-**Trigger:** chained, the harvest, the valley left to its own gap. **Scene:** The bond falls due on the day the last cart comes in, and there are not many carts. The long table is cleared for the tallies of the four figures your brother made the council write down in the summer: the crown's purse, the crown's stores, the temper of the valley and the state of the people in it. Out in the Louthton the corn stood a week longer than it should have because there were not enough hands upright to cut it, and a field left standing in October is worth nothing to anybody. The Steward has been at the figures since before dawn and reads without looking up, the way she reads everything.
+**Trigger:** chained, the harvest, the valley left to its own gap. **Scene:** There are not many carts, and the bond will be read against the year in the second month of winter. The long table is cleared for the tallies of the four figures your brother made the council write down in the summer: the crown's purse, the crown's stores, the temper of the valley and the state of the people in it. Out in the Louthton the corn stood a week longer than it should have because there were not enough hands upright to cut it, and a field left standing in October is worth nothing to anybody. The Steward has been at the figures since before dawn and reads without looking up, the way she reads everything.
 
 **Choices:** ① Read it out — every column. ② Walk the fields first; the figures will keep. ③ Let the Steward read it to the council without me.
+
+### C0-11HK · Harvest Day, Counted Late — `chapter · template`
+**Trigger:** chained from C0-10, the carts held, the valley fed through the gap. **Scene:** The carts that stood in the valley road are in at last, and snow has come down behind them. The long table is cleared for the tallies of the four figures your brother made the council write down in the summer: the crown's purse, the crown's stores, the temper of the valley and the state of the people in it. It is a heavy count: in the Louthton they cut from first light with every hand that could hold a sickle, which is the difference the stores made and everybody at this table knows it. The bond is not read off today's tallies; it is read in the second month of winter, against the figures as that month opens. The Steward has been at the columns since before dawn and reads without looking up, the way she reads everything.
+
+**Choices:** ① Read it out — every column. ② Ride the valley road first; the figures will keep. ③ Let the Steward read it to the council without me.
+
+### C0-11TK · A Thin Harvest, Counted Late — `chapter · template`
+**Trigger:** chained from C0-10, the carts held, the valley left to its own gap. **Scene:** The carts that stood in the valley road are in at last, and snow has come down behind them. The long table is cleared for the tallies of the four figures your brother made the council write down in the summer: the crown's purse, the crown's stores, the temper of the valley and the state of the people in it. It is a thin count: in the Louthton the corn stood a week longer than it should have because there were not enough hands upright to cut it, and what was left standing is under the snow now. The bond is not read off today's tallies; it is read in the second month of winter, against the figures as that month opens. The Steward has been at the columns since before dawn and reads without looking up, the way she reads everything.
+
+**Choices:** ① Read it out — every column. ② Ride the valley road first; the figures will keep. ③ Let the Steward read it to the council without me.
 
 ### C0-12 · The Last Reckoning — `chapter · template`
 **Trigger:** chained from C0-11, the second month of winter on every road. **Scene:** Your brother comes to you privately, which he has not done since you were boys. There is one candle on the table between you, and his hand with the ring on it lies beside it, not quite still. He does not deny the arithmetic, whether or not you have ever read it. He says — and this is the part you will remember — that he took the valley's grain because somebody had to feed the valley through your father's war, that he sold it because coin keeps and grain does not, and that if that book is ever put on the council table you will be right — and his son, who is seventeen and standing in the corridor outside, will inherit the grudge along with nothing else.
@@ -613,8 +623,8 @@ The endings close the act and not the chain. The next council sits in month 13, 
 | `c0_br_tax` | `flag=c0_warden_tomas` | C0-10 |
 | | `flag=c0_seed_lent` | C0-11H |
 | | `always` | C0-11T |
-| `c0_br_harvest` | `flag=c0_seed_lent` | C0-11H |
-| | `always` | C0-11T |
+| `c0_br_harvest` | `flag=c0_seed_lent` | C0-11HK |
+| | `always` | C0-11TK |
 | `c0_br_offer` | `flag=c0_ledger_public` | C0-06P |
 | | `always` | C0-06 |
 | `c0_br_reckoning` | `flag=c0_ledger_public` **and** `flag=c0_warden_tomas` | C0-12P, the next month |

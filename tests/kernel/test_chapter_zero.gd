@@ -518,7 +518,7 @@ func test_the_chain_keeps_the_seasons_it_says_it_keeps() -> void:
 		or "c0_end_winter" in s.event_state.flags, "an ending flag is set")
 	assert_eq(int(when["c0_01"]), 1, "the first council opens the reign")
 	assert_eq(Calendar.season_name(int(when["c0_06"])), "Summer", "the bond is set in summer")
-	var harvest: int = int(when.get("c0_11h", when.get("c0_11t", 0)))
+	var harvest: int = int(when.get("c0_11h", when.get("c0_11t", when.get("c0_11hk", when.get("c0_11tk", 0)))))
 	# Holding the king's own tax carts costs a month, and the year is read
 	# out in the first week of winter instead of on the threshing floor —
 	# the document says so, so the walk has to show it either way.
@@ -1791,3 +1791,19 @@ func _holds(expr: String, flags: Facts, bond_kept: bool, s: GameState) -> bool:
 		if got != want:
 			return false
 	return true
+
+## The carts held, the year is counted in winter, so the road has scenes of its own; on every
+## road the scene says when the bond is read.
+func test_a_harvest_counted_in_winter_has_its_own_scene_and_names_the_bonds_month() -> void:
+	for road: Array in [[[], "c0_11tk"], [["c0_seed_lent"], "c0_11hk"]]:
+		var s := SuiteData.campaign(data, 44)
+		s.tick = 9
+		EventState.edit_of(s).flags.append_array(road[0])
+		EventEffects.apply("branch:c0_br_harvest", s, data, "test")
+		assert_eq(s.event_state.scheduled[-1].event_id, road[1], "flags %s" % [road[0]])
+	var bond_month := int(data.bal("bond_month"))
+	assert_eq([Calendar.season_name(bond_month), Calendar.month_ordinal_in_season(bond_month)], ["Winter", 2])
+	for id: String in ["c0_11h", "c0_11t", "c0_11hk", "c0_11tk"]:
+		var scene := String(data.event_scenes.get(id, ""))
+		assert_true("second month of winter" in scene, id + " says when the bond is read")
+		assert_true(ResourceLoader.exists("res://assets/2D/events/illustrations/%s.png" % id), id + " has a picture")

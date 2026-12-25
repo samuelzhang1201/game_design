@@ -196,6 +196,12 @@ event_c0_11h_steward,,The Steward reads a heavy year to the council in a flat vo
 event_c0_11t_read,,The columns are read out to the end. Nobody says the word thin; everybody hears it.
 event_c0_11t_walk,,"You walk the stubble before you read the figures. The fields tell you what the figures will say, an hour early."
 event_c0_11t_steward,,"The Steward reads a thin year to the council in a flat voice while the king is elsewhere, and is asked twice whether she is certain."
+event_c0_11hk_read,,"The columns are read out to the end. The last of them is heavy, and the hall hears it land."
+event_c0_11hk_walk,,"You are out on the valley road in the cold when the tallies come in, and they are heavy, and the rider who brings them is shouting before he is down from the saddle."
+event_c0_11hk_steward,,The Steward reads a heavy year to the council in a flat voice while the king is elsewhere. She does not embellish. She never does.
+event_c0_11tk_read,,The columns are read out to the end. Nobody says the word thin; everybody hears it.
+event_c0_11tk_walk,,"You ride the valley road before you read the figures. The bare fields tell you what the figures will say, an hour early."
+event_c0_11tk_steward,,"The Steward reads a thin year to the council in a flat voice while the king is elsewhere, and is asked twice whether she is certain."
 event_c0_12_show,,"You tell him it goes on the table in the morning, and he nods as though you had agreed about the weather, and leaves the candle burning. Aldwin Reeve does not wait for the morning. By first light his rooms are empty."
 event_c0_12_settle,,"Fifteen hundred gold and a resignation, and the ledger changes hands in the dark like any other stolen thing."
 event_c0_12_nothing,,"There is no book to put on any table. He says goodnight as though he has won, and he may be right."
