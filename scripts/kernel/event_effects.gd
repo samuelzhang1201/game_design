@@ -84,7 +84,7 @@ class Deed:
 ## (EventSystem.apply_choice passes the choice's label), so that the screens can
 ## narrate it as an order's; "" for callers that narrate nothing.
 ## `line`: the key the ops' own reasons stand under in the translation table
-## (DataRepository.ops_line), so an op's reason is the message `<line>.<n>`, n the
+## (WordedRow.line_of), so an op's reason is the message `<line>.<n>`, n the
 ## op's place in `ops`; "" for ops no table mirrors, whose reasons are handed as written.
 static func apply(ops: String, state: GameState, data: DataRepository,
 		reason_label: Variant = "", line: String = "") -> Array[Effect]:

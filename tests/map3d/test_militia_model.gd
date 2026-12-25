@@ -112,15 +112,15 @@ func test_a_militia_wears_its_own_figure_and_no_other_unit_of_its_arm_does() -> 
 ## pivot pair.
 func test_the_militia_duels_and_falls() -> void:
 	var repo: DataRepository = SuiteData.repo()
-	var art: Dictionary = repo.army_art["militia"]
+	var art: FigureArt = repo.army_art["militia"]
 	var node: Node = (load(GameArt.path(GameArt.ARMY_MODELS, "militia")) as PackedScene).instantiate()
 	autofree(node)
 	var player: AnimationPlayer = node.find_child("AnimationPlayer", true, false)
-	assert_eq(Map3DClipChain.of_art(art).get("ATTACK"), STRIKES, "in the ranks it strikes its six clips by turns")
+	assert_eq(art.chains.get("ATTACK"), STRIKES, "in the ranks it strikes its six clips by turns")
 	for clip in STRIKES + DUEL + FALLS:
 		assert_ne(Map3DAnimator.clip_named(player, clip), "", clip)
 	assert_true(Map3DDuel.duels(art, player), "its STRIKE, BLOCK and HIT clips are installed, each with a contact share")
-	var duel := Map3DClipChain.of_column(art, "duel")
+	var duel := art.duel
 	assert_eq(duel.get("BLOCK"), ["BLOCK", "BLOCK_2", "BLOCK_3", "BLOCK_4"])
 	assert_eq(duel.get("HIT"), ["HIT", "HIT_2", "HIT_3"])
 	assert_eq(duel.get("DEATH"), FALLS, "a loss falls (Map3DDuelDriver.fall) instead of being freed at once")

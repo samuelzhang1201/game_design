@@ -154,7 +154,7 @@ func test_json_before_merge_and_reversed_battle_order_choose_same_survivor() -> 
 
 func test_actual_merged_round_settles_once_through_either_alias() -> void:
 	var f := _fixture()
-	for tier: Dictionary in f.repo.battle_outcomes:
+	for tier: RoundTier in f.repo.battle_outcomes:
 		tier.attacker_loss_permille = 100
 		tier.defender_loss_permille = 100
 		tier.attacker_morale = 0

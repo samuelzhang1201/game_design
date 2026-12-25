@@ -108,15 +108,7 @@ func _modes(events: Array, host: String, mode: String) -> Array:
 ## The pack's outcome row `tier` as the ONLY row, for every eff: a played
 ## assault's every round is that tier.
 func _only_tier(tier: String) -> void:
-	var row: Dictionary = {}
-	for r: Dictionary in repo.battle_outcomes:
-		if String(r["tier"]) == tier:
-			row = r.duplicate()
-	assert_false(row.is_empty(), "the pack has a tier " + tier)
-	row["eff_min"] = 0
-	row["eff_max"] = 1000
-	repo.battle_outcomes.clear()
-	repo.battle_outcomes.append(row)
+	SuiteData.only_tier(repo, tier)
 
 
 ## Plays an assault's day on the hand-made siege: the flag up, the day's
@@ -315,7 +307,7 @@ func test_checked_assault_lowers_progress() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	repo.balance["siege_rate"] = 100.0
 	_only_tier("attacker_checked")
-	assert_eq(String(repo.battle_outcomes[0].get("siege", "")), "repulsed", "the tier's siege effect is data")
+	assert_eq(repo.battle_outcomes[0].siege, "repulsed", "the tier's siege effect is data")
 	var main := _host("main")
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
@@ -1368,12 +1360,14 @@ func test_a_siege_on_the_day_loop_wears_down_storms_and_takes_the_town() -> void
 
 func test_a_strongly_held_walled_town_outlasts_the_besiegers_supplies() -> void:
 	# Isolate the food horizon; combat collapse and physical routs have separate duration fixtures.
-	for stance: Dictionary in repo.battle_stances.values():
-		stance["retreat_odds_permille"] = 0
-	for outcome: Dictionary in repo.battle_outcomes:
-		outcome["rout"] = "none"
-		for key: String in ["attacker_loss_permille", "defender_loss_permille", "attacker_morale", "defender_morale"]:
-			outcome[key] = 0
+	for stance: StanceRule in repo.battle_stances.values():
+		stance.retreat_odds_permille = 0
+	for outcome: RoundTier in repo.battle_outcomes:
+		outcome.rout = "none"
+		outcome.attacker_loss_permille = 0
+		outcome.defender_loss_permille = 0
+		outcome.attacker_morale = 0
+		outcome.defender_morale = 0
 	var engine := TickEngine.new(repo)
 	repo.balance["ai_think_days"] = 999.0
 	# the main host's town, given walls and a citadel before the campaign starts

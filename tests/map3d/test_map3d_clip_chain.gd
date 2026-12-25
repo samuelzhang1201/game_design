@@ -2,15 +2,17 @@ extends GutTest
 ## A chained action (army_art.csv `chains`, Map3DClipChain): the infantry strikes ATTACK / SLASH /
 ## ATTACK_VAR1 by turns in battle, each figure its own order and pauses.
 
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 
 
 func test_chains_parse_from_the_row() -> void:
-	assert_eq(Map3DClipChain.of_art({"chains": "ATTACK:ATTACK;SLASH;ATTACK_VAR1|DEFEND:GARRISON"}),
+	assert_eq(Fixture.art({"chains": "ATTACK:ATTACK;SLASH;ATTACK_VAR1|DEFEND:GARRISON"}).chains,
 		{"ATTACK": ["ATTACK", "SLASH", "ATTACK_VAR1"], "DEFEND": ["GARRISON"]})
-	assert_eq(Map3DClipChain.of_art({"chains": ""}), {})
-	assert_eq(Map3DClipChain.of_art({}), {})
-	assert_eq(Map3DClipChain.of_art({"chains": "ATTACK|:SLASH"}), {}, "a part without both sides is skipped")
+	assert_eq(Fixture.art({}).chains, {})
+	Fixture.art({"chains": "ATTACK|:SLASH"})
+	assert_string_contains(DataRepository.last_error, "chains", "a part without both sides is refused at the loading")
+	DataRepository.last_error = ""
 
 
 func test_the_pick_is_stable_in_range_and_differs_between_figures() -> void:
@@ -71,7 +73,7 @@ func test_the_infantry_answers_every_action_and_strikes_once() -> void:
 	for action: String in ["GARRISON", "STANDBY", "DEFEND"]:
 		assert_eq(Map3DAnimator.clip_named(anim, action), action, action + " is its own authored loop")
 		assert_eq(anim.get_animation(action).loop_mode, Animation.LOOP_LINEAR, action + " loops")
-	var chains := Map3DClipChain.of_art(repo.army_art["infantry"])
+	var chains := repo.army_art["infantry"].chains
 	assert_eq(chains.get("ATTACK", []), ["ATTACK", "SLASH", "ATTACK_VAR1", "ATTACK_2", "SLASH_2", "SLASH_3"])
 	for clip: String in chains["ATTACK"]:
 		var named := Map3DAnimator.clip_named(anim, clip)
@@ -87,7 +89,7 @@ func test_the_cavalry_strikes_once() -> void:
 	var repo := SuiteData.repo()
 	var root := (load("res://assets/3D/units/cavalry/cavalry.glb") as PackedScene).instantiate()
 	var anim := Map3DUnits.find_anim(root)
-	var clips: Array = Map3DClipChain.of_art(repo.army_art["cavalry"]).get("ATTACK", [])
+	var clips: Array = repo.army_art["cavalry"].chains.get("ATTACK", [])
 	assert_eq(clips, ["ATTACK", "ATTACK_CLEAVE", "ATTACK_ARC", "ATTACK_THRUST", "ATTACK_CHOP"], "the five strikes are chained")
 	for clip: String in clips:
 		assert_eq(Map3DAnimator.clip_named(anim, clip), clip, clip + " is in the model")

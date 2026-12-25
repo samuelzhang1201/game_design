@@ -197,7 +197,7 @@ static func __event_view(repo: DataRepository, state: GameState, token: String) 
 	out.event_id = id
 	out.title = StorySource.title_of(repo, id, Msg.make("battle.title.decision"))   # a data title, or a message
 	out.scene = StorySource.scene_of(repo, id)
-	out.art_key = String(repo.battle_events.get(id, {}).get("art_key", ""))
+	out.art_key = repo.battle_events[id].art_key if repo.battle_events.has(id) else ""
 	if record != null:
 		out.options = BattleEvents.choices_for(repo, state, record)
 	return out
@@ -217,11 +217,11 @@ static func __tactics_view(repo: DataRepository, state: GameState, battle_id: in
 		var unit := DecisionView.TacticUnit.new()
 		unit.options = BattleTacticChoice.options(repo, state, battle, code)
 		for option in unit.options:
-			var row: Dictionary = repo.battle_tactics[option.tactic]
-			option.stance = String(row["stance"])
-			option.attack_permille = int(row["attack_permille"])
-			option.defence_permille = int(row["defence_permille"])
-			option.flanked_permille = int(row["flanked_permille"])
+			var rule := repo.battle_tactics[option.tactic]
+			option.stance = rule.stance
+			option.attack_permille = rule.attack_permille
+			option.defence_permille = rule.defence_permille
+			option.flanked_permille = rule.flanked_permille
 			var edges := BattleTactics.edges(repo, option.tactic)
 			option.strong.assign(edges["strong"])
 			option.weak.assign(edges["weak"])
@@ -247,7 +247,7 @@ static func hint_view(repo: DataRepository, state: GameState, hint: Battle.Hint)
 		out.name = man.name
 		out.portrait_id = man.portrait_id
 	out.tactic = hint.tactic
-	out.arm = String(repo.battle_tactics[hint.tactic]["arm"])
+	out.arm = repo.battle_tactics[hint.tactic].arm
 	out.sure = hint.sure
 	return out
 
@@ -319,13 +319,13 @@ static func order_options(repo: DataRepository, state: GameState, battle: Battle
 	for kind: String in repo.battle_orders:
 		if battle.conduct.tactics != null and kind in ["attack", "hold"] and BattleOrders.kind(battle, side) != "retreat":
 			continue   # each unit's tactic says which; the side's order only turns back a retreat
-		var row: Dictionary = repo.battle_orders[kind]
+		var rule := repo.battle_orders[kind]
 		var params := {"regiment": code, "battle_id": battle.id, "kind": kind,
 			"request_id": "preview:%d:%s" % [battle.id, kind]}
 		var req := ActionRequest.make("BATTLE_ORDER", params)
 		var option := BattleView.SideOrder.new()
 		option.id = kind
-		option.label = DataRepository.authored(row, "label")
+		option.label = rule.named()
 		option.regiment = code
 		option.reserved_gold = BattleOrders.preview(repo, state, ActionValidators.battle_warrant(req, state)).reserved_gold
 		option.courier_gold = ActionValidators.fee_for(repo, state, code)
@@ -334,7 +334,7 @@ static func order_options(repo: DataRepository, state: GameState, battle: Battle
 		if kind == "inspire":
 			option.cooldown_days = maxi(0, battle.side(side).inspire_cooldown - state.absolute_day())
 		option.reason = actions.validate(req, state)
-		option.effects_text = effect_text(kind, row)
+		option.effects_text = effect_text(rule)
 		option.local = KingSystem.can_command(repo, state, code)
 		out.append(option)
 	return out
@@ -353,7 +353,7 @@ static func task_view(repo: DataRepository, state: GameState, code: String) -> T
 		out.battle_id = battle.id
 		out.place = BattleSystem.place_label(repo, state, battle.town, battle.at())
 		for task: String in repo.battle_behaviors:
-			out.tasks.append(TaskView.Pick.new(task, _task_label(repo, task)))
+			out.tasks.append(TaskView.Pick.new(task, BattleOrders.word(repo, task)))
 		for enemy: String in battle.side("def" if side == "att" else "att").units:
 			# Remote battlefield membership names a target; only royal observation can filter its live condition.
 			if not local_unit(repo, state, enemy) or (Units.can_fight(repo, state, enemy) \
@@ -377,22 +377,18 @@ static func task_view(repo: DataRepository, state: GameState, code: String) -> T
 		return out
 	return null
 
-## A unit task's name as its mirrored cell (a message); the code of one the table lacks.
-static func _task_label(repo: DataRepository, task: String) -> Variant:
-	return DataRepository.label_of_code(repo.battle_behaviors, task)
-
 static func _task_row(repo: DataRepository, state: GameState, task: UnitTask) -> TaskView.Task:
 	var request := task.request
 	var target := request.target_unit
-	var formation: Dictionary = repo.battle_formations.get(request.formation, {})
+	var formation: FormationRule = repo.battle_formations.get(request.formation)
 	var row := TaskView.Task.new()
 	row.id = request.id
 	row.sequence = task.sequence
 	row.status = task.status
 	row.reason = task.reason
-	row.task = Msg.make("battle.task.cancel") if request.task == "cancel" else _task_label(repo, request.task)
+	row.task = Msg.make("battle.task.cancel") if request.task == "cancel" else BattleOrders.word(repo, request.task)
 	row.target = "" if target == "" else Units.label_of(repo, target, state, target)
-	row.formation = DataRepository.authored(formation, "label")
+	row.formation = formation.named() if formation != null else ""
 	return row
 
 ## The exact request and its validation using observable target condition:
@@ -420,12 +416,12 @@ static func task_quote(repo: DataRepository, state: GameState, code: String, tas
 
 ## What a side action does, a message ("" for a kind with no words): each figure is a per cent of
 ## change from the plain 1000 permille.
-static func effect_text(kind: String, row: Dictionary) -> Variant:
-	match kind:
-		"attack": return Msg.make("battle.effect.attack", {"attack_signed": __change_percent(row["attack_permille"]), "defence_signed": __change_percent(row["defence_permille"]),
-			"supply": int(row["extra_supply_permille"]) / 10})
-		"hold": return Msg.make("battle.effect.hold", {"defence_signed": __change_percent(row["defence_permille"]), "morale": -__change_percent(row["morale_decay_permille"])})
-		"inspire": return Msg.make("battle.effect.inspire", {"morale": int(row["morale_gain"]), "king": int(row["king_morale_bonus"]), "slower": -__change_percent(row["inspire_morale_decay_permille"]), "resist_days": int(row["inspire_duration_days"]), "cooldown_days": int(row["cooldown_days"])})
+static func effect_text(rule: BattleOrderRule) -> Variant:
+	match rule.kind:
+		"attack": return Msg.make("battle.effect.attack", {"attack_signed": __change_percent(rule.attack_permille), "defence_signed": __change_percent(rule.defence_permille),
+			"supply": rule.extra_supply_permille / 10})
+		"hold": return Msg.make("battle.effect.hold", {"defence_signed": __change_percent(rule.defence_permille), "morale": -__change_percent(rule.morale_decay_permille)})
+		"inspire": return Msg.make("battle.effect.inspire", {"morale": rule.morale_gain, "king": rule.king_morale_bonus, "slower": -__change_percent(rule.inspire_morale_decay_permille), "resist_days": rule.inspire_duration_days, "cooldown_days": rule.cooldown_days})
 		"retreat": return Msg.make("battle.effect.retreat")
 		"surrender": return Msg.make("battle.effect.surrender")
 	return ""

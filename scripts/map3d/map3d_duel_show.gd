@@ -222,7 +222,7 @@ func __rider(champion: Map3DPiece, block: Map3DPiece) -> Map3DDuelRider:
 	var build := champion.build
 	var node := build.node
 	add_child(node)  # no owner: never saved into the authored scene
-	var art: Dictionary = repo.army_art.get(ARM, {})
+	var art := repo.figure_art(ARM)
 	var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), __cam.view_size.y,
 		Map3DGeometry.distance_for_bar(repo, __ctx.meta, repo.bal("map3d_zoom_start_scale"), __cam.view_size.y),
 		build.height_m, build.size)
@@ -278,7 +278,7 @@ func __strike(at: float, striker: int, reply: String) -> float:
 
 ## `rider`'s STRIKE met by `reply` (both riders are one arm).
 func __exchange(rider: Map3DDuelRider, reply: String) -> Map3DDuel.Timing:
-	var contact := Map3DDuel.contact_of(rider.duellist.art)
+	var contact := rider.duellist.art.contact
 	return Map3DDuel.timing(rider.clip_s(STRIKE), float(contact.get(STRIKE, 0.0)),
 		rider.clip_s(reply), float(contact.get(reply, 0.0)))
 
@@ -361,7 +361,7 @@ func __pose() -> void:
 ## (block `code`) whose arm has a CHEER (army_art.csv `duel`) from its own hashed share of
 ## map3d_duel_cheer_spread_s after `t`, so the line never moves as one; in time order.
 func __cheering(piece: Map3DPiece, code: String, t: float) -> Array[Cheer]:
-	var clips: Array = Map3DClipChain.of_column(__ctx.repo.army_art.get(piece.build.model, {}), "duel").get("CHEER", [])
+	var clips: Array = __ctx.repo.figure_art(piece.build.model).duel.get("CHEER", [])
 	var out: Array[Cheer] = []
 	if clips.is_empty():
 		return out

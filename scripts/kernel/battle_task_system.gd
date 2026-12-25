@@ -69,7 +69,7 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Battle
 		return result
 	if given.status == UnitTask.BOUNDED:
 		return UnitAction.make("hold", Msg.make("army.task.pursuit_bound_reached", {"why": given.reason}), request.id)
-	var action := String(repo.battle_behaviors.get(request.task, {}).get("legal_action", ""))
+	var action := __action_of(repo, request)
 	if not action in ["attack", "charge", "hold", "retreat", "pursue"]:
 		return result
 	result = UnitAction.make("hold", Msg.make("battle.reason.task_received", {"task": BattleOrders.word(repo, request.task)}), request.id)
@@ -242,7 +242,7 @@ static func _refusal(repo: DataRepository, state: GameState, request: UnitTask.R
 		var why := BattleFormation.refusal(repo, state, request.battle_id, side, request.formation, unit)
 		if not Msg.is_ok(why):
 			return why
-	var action := String(repo.battle_behaviors[request.task]["legal_action"])
+	var action := __action_of(repo, request)
 	if (request.max_route_m != 0 or request.region != "") and action != "pursue":
 		return Msg.make("order.refused.unit_task_bounds_not_pursuit")
 	for code in request.regions():
@@ -389,8 +389,13 @@ static func __same_aim(state: GameState, before: UnitTask.Request, now: UnitTask
 		and BattleSystem.canonical(state, before.battle_id) == BattleSystem.canonical(state, now.battle_id)
 
 
+## What `request`'s task does in a round, "" for one the table lacks.
+static func __action_of(repo: DataRepository, request: UnitTask.Request) -> String:
+	return repo.battle_behaviors[request.task].legal_action if repo.battle_behaviors.has(request.task) else ""
+
+
 static func __is_pursuit(repo: DataRepository, request: UnitTask.Request) -> bool:
-	return String(repo.battle_behaviors.get(request.task, {}).get("legal_action", "")) == "pursue"
+	return __action_of(repo, request) == "pursue"
 
 
 ## Pure movement preview, shared by ordinary travel and clearance halts. Limit

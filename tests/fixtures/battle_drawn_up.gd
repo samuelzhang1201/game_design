@@ -120,9 +120,9 @@ static func fight(f: Dictionary) -> Dictionary:
 
 ## Every fight costs both blocks `permille` of their men, all of them dead, no morale, and routs nobody.
 static func fixed_losses(repo: DataRepository, permille: int) -> void:
-	for tier: Dictionary in repo.battle_outcomes:
-		tier.merge({"attacker_loss_permille": permille, "defender_loss_permille": permille, "attacker_morale": 0,
-			"defender_morale": 0, "wounded_share_permille": 0, "rout": "none"}, true)
+	for tier: RoundTier in repo.battle_outcomes:
+		SuiteData.filled(tier, {"attacker_loss_permille": permille, "defender_loss_permille": permille, "attacker_morale": 0,
+			"defender_morale": 0, "wounded_share_permille": 0, "rout": "none"})
 
 
 ## A received task of `code` in the battle.

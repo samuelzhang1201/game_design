@@ -1,15 +1,16 @@
 class_name FightFactor
 extends RefCounted
-## What a place makes of an arm's fighting, per mille: a row of data/army/army_terrain.csv (a
-## terrain) or of data/army/army_town_defence.csv (a town's works). A blank one changes nothing.
+## What something makes of an arm's fighting, per mille: a terrain (a row of
+## data/army/army_terrain.csv), a town's works (army_town_defence.csv) or the arm it meets
+## (army_matchups.csv). A blank one changes nothing.
 
 var defend := 1000
 var attack := 1000
 
 
-static func of(line: CsvLine) -> FightFactor:
+static func of(line: CsvLine, defend_column := "defend_permille") -> FightFactor:
 	var out := FightFactor.new()
-	out.defend = line.whole("defend_permille")
+	out.defend = line.whole(defend_column)
 	out.attack = line.whole("attack_permille")
 	return out
 

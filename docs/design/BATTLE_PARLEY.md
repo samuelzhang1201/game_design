@@ -142,7 +142,7 @@ All values *(tune)*. A champion's own gain or loss of prestige (§5.2) stays: it
 └──────────────────────────────────────────────────────┘
 ```
 
-- The window stands in the lower third, never over the middle of the field, and does not dim the map. It is the battle decision's window in the house style (`ART_DIRECTION.md`). Each button shows its price; each result prints its lines of effect with reasons.
+- The window stands in the lower third, never over the middle of the field, and does not dim the map. It is the battle decision's window in the house style (`ART_DIRECTION.md`). Every answer is in sight without scrolling and shows its price before it is given: the envoys' under its button, a champion's over the champions as he is pointed at, the refusal's beside it in the window's head. Each result prints its lines of effect with reasons, the regiments whose morale moved alike on one line.
 - **Opening it moves the camera** to see both lines and the ground between; the player may move it freely after.
 - **The envoys** ride out from each commander's corner with a banner, meet, and ride back.
 - **The duel**: both champions ride out, salute, make one to three passes, and the fate is shown: a fall, a man led away, a man helped off, a body. The lines raise their weapons for the winner. At most about 15 seconds *(tune)*; one click ends it.

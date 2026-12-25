@@ -7,8 +7,8 @@ extends GutTest
 
 const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-const FOOT := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
-	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1"}
+static var FOOT := Fixture.art({"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
+	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1"})
 var tune := _tune()
 const DT := 0.05
 const RIDER_STRIKES := ["ATTACK", "ATTACK_CLEAVE", "ATTACK_ARC", "ATTACK_THRUST", "ATTACK_CHOP"]
@@ -34,7 +34,7 @@ func _anim(clips: Array) -> AnimationPlayer:
 	return anim
 
 
-func _fig(code: String, slot: int, xz: Vector2, art: Dictionary, clips: Array) -> Map3DDuellist:
+func _fig(code: String, slot: int, xz: Vector2, art: FigureArt, clips: Array) -> Map3DDuellist:
 	var piece := Fixture.battle(null)
 	piece.clip.action = "ATTACK"
 	return Fixture.duellist(code, slot, xz, art, Fixture.figure(null, [_anim(clips)]), piece)
@@ -73,23 +73,23 @@ func _replied(seen: Dictionary) -> bool:
 
 
 func test_the_installed_rider_strikes_parries_and_takes_hits() -> void:
-	var art: Dictionary = SuiteData.repo().army_art["cavalry"]
+	var art: FigureArt = SuiteData.repo().army_art["cavalry"]
 	var root := (load("res://assets/3D/units/cavalry/cavalry.glb") as PackedScene).instantiate()
 	add_child_autofree(root)
 	var anim := Map3DUnits.find_anim(root)
-	var kinds := Map3DClipChain.of_column(art, "duel")
+	var kinds := art.duel
 	assert_eq(kinds.get("STRIKE"), RIDER_STRIKES, "the cavalry's five blows")
 	assert_eq(kinds.get("BLOCK"), RIDER_BLOCKS, "his two parries (he carries no shield: the lance's shaft)")
 	assert_eq(kinds.get("HIT"), RIDER_HITS, "struck from the front, the left and the right")
 	assert_eq(kinds.get("DEATH"), ["DEATH"], "his fall (2026-12-02)")
 	assert_true(anim.has_animation("DEATH"), "installed")
-	assert_true(Map3DDuel.strikes(art))
+	assert_true(art.strikes())
 	assert_true(Map3DDuel.duels(art, anim), "every STRIKE, BLOCK and HIT clip installed with its contact share")
 	for clip: String in RIDER_STRIKES + RIDER_BLOCKS + RIDER_HITS:
-		var share := float(Map3DDuel.contact_of(art).get(clip, -1.0))
+		var share := float(art.contact.get(clip, -1.0))
 		assert_true(share > 0.0 and share < 1.0, "%s lands inside its clip" % clip)
 		assert_eq(anim.get_animation(clip).loop_mode, Animation.LOOP_NONE, "%s plays once" % clip)
-	assert_eq(Map3DClipChain.of_art(art).get("ATTACK"), RIDER_STRIKES, "a piece told ATTACK chains the same five")
+	assert_eq(art.chains.get("ATTACK"), RIDER_STRIKES, "a piece told ATTACK chains the same five")
 
 
 func test_rider_and_foot_strike_by_turns() -> void:
@@ -120,7 +120,7 @@ func test_two_riders_strike_by_turns() -> void:
 
 
 func test_the_rider_charges_the_archers() -> void:
-	var archers: Dictionary = SuiteData.repo().army_art["archers"]
+	var archers: FigureArt = SuiteData.repo().army_art["archers"]
 	var a := [_fig("B", 0, Vector2(0, 10), archers, ["GARRISON", "MARCH", "ATTACK", "HIT", "HIT_2", "HIT_3", "DEATH"])]
 	var b := [_rider("K", 0, Vector2(0, -10))]
 	var out := _run(a, b, 120)

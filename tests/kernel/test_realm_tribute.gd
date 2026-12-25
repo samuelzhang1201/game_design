@@ -158,15 +158,15 @@ func _run(k: Kernel, kind: StringName, args: Array = []) -> Variant:
 
 ## --- the reserve stays home (ECONOMY_SYSTEM.md §7 War; PROLOGUE_ACTS.md §4.1) ---
 
-func _host_row(code: String) -> Dictionary:
-	for row: Dictionary in data.raid_hosts:
-		if String(row["host_code"]) == code:
+func _host_row(code: String) -> RaidHost:
+	for row: RaidHost in data.raid_hosts:
+		if row.host_code == code:
 			return row
-	return {}
+	return null
 
 ## Steps the hosts' minds on the host's appear_day.
 func _on_crossing_day(code: String) -> void:
-	var day := int(_host_row(code)["appear_day"])
+	var day := _host_row(code).appear_day
 	s.tick = (day - 1) / Calendar.DAYS_PER_TICK + 1
 	s.day = day - (s.tick - 1) * Calendar.DAYS_PER_TICK
 	assert_eq(s.absolute_day(), day)
@@ -176,7 +176,7 @@ func _on_crossing_day(code: String) -> void:
 ## reserve's crossing.
 func _paid_in_row(n: int) -> void:
 	ForeignCourts.set_tribute(data, s, "corwyn", 100, 6)
-	var day := int(_host_row("raid_reserve")["appear_day"])
+	var day := _host_row("raid_reserve").appear_day
 	ForeignRealm.edit_of(s, "corwyn").tribute_row = ForeignRealm.PaidRow.new(n, (day - 1) / Calendar.DAYS_PER_TICK)
 
 func _flags() -> Array:
@@ -231,16 +231,16 @@ func test_the_tribute_order_says_what_it_buys() -> void:
 		keys.append(Msg.key_of(e.reason))
 	assert_has(keys, "realm.tribute.road_already_closed")
 
-func test_a_pack_without_the_column_loads() -> void:
-	assert_eq(String(_host_row("raid_reserve")["stays_if_flag"]), "c0_smuggling_cut")
-	assert_eq(String(_host_row("raid_main")["stays_if_flag"]), "")
-	_host_row("raid_reserve").erase("stays_if_flag")
+func test_a_host_no_flag_holds_always_comes() -> void:
+	assert_eq(_host_row("raid_reserve").stays_if_flag, "c0_smuggling_cut")
+	assert_eq(_host_row("raid_main").stays_if_flag, "")
+	_host_row("raid_reserve").stays_if_flag = ""
 	_flags().append("c0_smuggling_cut")
-	assert_eq(ForeignCourts.keeps_home(data, s, "raid_reserve"), "", "a row without the column always comes")
+	assert_eq(ForeignCourts.keeps_home(data, s, "raid_reserve"), "", "no story keeps it home")
 
 ## Sets the clock to the last day of the month before the host's crossing.
 func _month_before_crossing(code: String, months_back: int) -> void:
-	var day := int(_host_row(code)["appear_day"])
+	var day := _host_row(code).appear_day
 	s.tick = (day - 1) / Calendar.DAYS_PER_TICK + 1 - months_back
 	s.day = Calendar.DAYS_PER_TICK
 
@@ -299,7 +299,7 @@ func test_a_reserve_kept_home_or_past_its_day_is_promised_nothing() -> void:
 	assert_eq(ForeignCourts.tribute_buys(data, s, "corwyn"), Msg.ok(), "kept home already")
 	s.ai_hosts["raid_reserve"].kept_home = ""
 	_month_before_crossing("raid_reserve", -1)
-	assert_gt(s.absolute_day(), int(_host_row("raid_reserve")["appear_day"]))
+	assert_gt(s.absolute_day(), _host_row("raid_reserve").appear_day)
 	assert_eq(ForeignCourts.tribute_buys(data, s, "corwyn"), Msg.ok(), "its day has passed")
 
 func test_the_months_tribute_is_a_line_of_the_months_report() -> void:

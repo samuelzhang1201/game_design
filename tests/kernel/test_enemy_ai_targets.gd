@@ -31,16 +31,16 @@ func _at_day(s: GameState, absolute: int) -> void:
 
 
 func _host(role: String) -> String:
-	for h: Dictionary in repo.raid_hosts:
-		if String(h["role"]) == role:
-			return String(h["host_code"])
+	for h: RaidHost in repo.raid_hosts:
+		if h.role == role:
+			return h.host_code
 	return ""
 
 
 func _appear(host: String) -> int:
-	for h: Dictionary in repo.raid_hosts:
-		if String(h["host_code"]) == host:
-			return int(h["appear_day"])
+	for h: RaidHost in repo.raid_hosts:
+		if h.host_code == host:
+			return h.appear_day
 	return 0
 
 
@@ -53,9 +53,9 @@ func _field(day: int) -> GameState:
 
 
 func _home(host: String) -> Vector2i:
-	for h: Dictionary in repo.raid_hosts:
-		if String(h["host_code"]) == host:
-			return ArmyRoute.pack_to_metres(repo, Vector2(float(h["start_x"]), float(h["start_y"])))
+	for h: RaidHost in repo.raid_hosts:
+		if h.host_code == host:
+			return ArmyRoute.pack_to_metres(repo, h.start_px)
 	return Vector2i.ZERO
 
 

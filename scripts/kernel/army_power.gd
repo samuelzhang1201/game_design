@@ -16,14 +16,14 @@ static func float_factor(repo: DataRepository, code: String, vs_arm: String, tic
 ## defense) / 2, each scaled by the month's float — none (1000) for an empty
 ## code, a host the crown cannot know the float of (a supposed one).
 static func arm_base(repo: DataRepository, code: String, arm: String, tick: int) -> int:
-	var rows: Array = repo.army_matchups.get(arm, [])
+	var rows := BattleMatchup.of_arm(repo, arm)
 	if rows.is_empty():
 		return 1000
 	var sum := 0
-	for m: Dictionary in rows:
-		var f := 1000 if code == "" else float_factor(repo, code, String(m["vs"]), tick)
+	for vs: String in rows:
+		var f := 1000 if code == "" else float_factor(repo, code, vs, tick)
 		@warning_ignore("integer_division")  # whole per-mille: the arms' mean, then the float factor
-		sum += (int(m["attack"]) + int(m["defense"])) / 2 * f / 1000
+		sum += (rows[vs].attack + rows[vs].defend) / 2 * f / 1000
 	@warning_ignore("integer_division")  # the arms' whole mean
 	return sum / rows.size()
 

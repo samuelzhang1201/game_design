@@ -36,7 +36,7 @@ func _at_day(absolute: int) -> void:
 
 
 func _appear(host: String) -> int:
-	return int(EnemyAi.row_of(repo, s, host)["appear_day"])
+	return EnemyAi.row_of(repo, s, host).appear_day
 
 
 func _due() -> Array:

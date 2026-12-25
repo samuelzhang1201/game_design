@@ -39,26 +39,6 @@ func _init(p_clips: Array, p_rest_min_s: float, p_rest_max_s: float, p_guard: St
 	guard_blend_s = p_guard_blend_s
 
 
-## `art`'s chains: action -> [clip, ...], from "ACTION:clip;clip|ACTION:clip;clip".
-static func of_art(art: Dictionary) -> Dictionary:
-	return of_column(art, "chains")
-
-
-## Any `art` column in the chains' grammar (`chains`, the duel's `duel`).
-static func of_column(art: Dictionary, column: String) -> Dictionary:
-	var out: Dictionary = {}
-	for part: String in String(art.get(column, "")).split("|", false):
-		var kv := part.split(":", false)
-		if kv.size() != 2:
-			continue
-		var clips: Array = []
-		for c: String in kv[1].split(";", false):
-			clips.append(c.strip_edges())
-		if not clips.is_empty():
-			out[kv[0].strip_edges()] = clips
-	return out
-
-
 ## Which of `count` clips figure `index` of `code` plays for its `n`th strike.
 static func pick(code: String, index: int, n: int, count: int) -> int:
 	return mini(int(Map3DMarchLag.unit("%s|strike|%d|%d" % [code, index, n]) * count), count - 1)

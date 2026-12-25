@@ -28,15 +28,6 @@ static func wait_s(pos: float, clip_s: float, speed: float, steps: Array, lead_s
 	return INF
 
 
-## A piece's footfall shares from its army_art.csv row ("0.14;0.43"), sorted.
-static func steps_of(art: Dictionary) -> Array:
-	var out: Array = []
-	for part: String in String(art.get("steps", "")).split(";", false):
-		out.append(clampf(float(part), 0.0, 1.0))
-	out.sort()
-	return out
-
-
 ## Whether `piece`'s switch to `action` is HELD for its last step: true while one
 ## is pending for that action, or when a MARCH into GARRISON on an arm with steps
 ## starts one now (its figures keep their pace meanwhile, `settling`).

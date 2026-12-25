@@ -23,9 +23,9 @@ func before_each() -> void:
 ## --- helpers ----------------------------------------------------------------
 
 func _host(role: String) -> String:
-	for h: Dictionary in repo.raid_hosts:
-		if String(h["role"]) == role:
-			return String(h["host_code"])
+	for h: RaidHost in repo.raid_hosts:
+		if h.role == role:
+			return h.host_code
 	return ""
 
 
@@ -328,14 +328,7 @@ func test_spoils_into_strategic_with_reason() -> void:
 ## regiment, the others far off, the outcome table forced to the attacker's rout (the foe
 ## attacks: neither side marched). Returns the day's battle events.
 func _rout_the_raiders(s: GameState, h: String) -> Array:
-	var keep: Dictionary = {}
-	for r: Dictionary in repo.battle_outcomes:
-		if String(r["tier"]) == "attacker_routed":
-			keep = r.duplicate()
-	keep["eff_min"] = 0
-	keep["eff_max"] = 1000
-	repo.battle_outcomes.clear()
-	repo.battle_outcomes.append(keep)
+	SuiteData.only_tier(repo, "attacker_routed")
 	# The two sides draw up on open ground.
 	repo = SuiteData.open_country(repo)
 	var mine := String(Play.land_regiments(repo, 400)[0])

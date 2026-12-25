@@ -12,21 +12,21 @@ func before_each() -> void:
 
 func test_every_row_of_the_tables_is_whole() -> void:
 	for tactic: String in repo.battle_tactics:
-		var row: Dictionary = repo.battle_tactics[tactic]
-		assert_has([BattleTactics.FOOT, BattleTactics.HORSE, BattleTactics.ARCHERS], row["arm"], tactic)
-		assert_has(["attack", "hold"], row["stance"], tactic)
-		assert_true(row["flanked_permille"] in range(1, 1000), tactic + " fights worse when struck on the flank")
-	for tactic: String in repo.battle_tactic_matchups:
-		assert_has(repo.battle_tactics, tactic)
-		for foe: String in repo.battle_tactic_matchups[tactic]:
+		var row := repo.battle_tactics[tactic]
+		assert_has([BattleTactics.FOOT, BattleTactics.HORSE, BattleTactics.ARCHERS], row.arm, tactic)
+		assert_has(["attack", "hold"], row.stance, tactic)
+		assert_true(row.flanked_permille in range(1, 1000), tactic + " fights worse when struck on the flank")
+		for foe: String in row.against:
 			assert_has(repo.battle_tactics, foe)
 			assert_ne(foe, tactic, "no tactic has an edge over itself")
 	assert_eq(BattleTactics.of_arm(repo, "guns"), [] as Array[String], "guns have no choice")
 
 
 func test_strength_is_attack_by_matchup_by_defence() -> void:
-	repo.battle_tactics["advance"].merge({"attack_permille": 1200, "defence_permille": 900}, true)
-	repo.battle_tactic_matchups["advance"]["turtle"] = 800
+	var advance := repo.battle_tactics["advance"]
+	advance.attack_permille = 1200
+	advance.defence_permille = 900
+	advance.against["turtle"] = 800
 	assert_eq(BattleTactics.strength_permille(repo, "advance", "turtle"), 864)
 	assert_eq(BattleTactics.strength_permille(repo, "advance", ""), 1080, "a foe with no tactic changes nothing")
 	assert_eq(BattleTactics.strength_permille(repo, "", "turtle"), 1000, "nor does a unit with none")

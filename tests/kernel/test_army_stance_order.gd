@@ -14,10 +14,6 @@ func before_all() -> void:
 
 func before_each() -> void:
 	repo = SuiteData.repo()
-	# Isolate stance delivery timing from the separate tactical deployment factors.
-	for formation: Dictionary in repo.battle_formations.values():
-		for key: String in ["attack_permille", "defence_permille", "flank_permille", "missile_permille"]:
-			formation[key] = 1000
 	Weather.forget()
 
 
@@ -99,7 +95,7 @@ func test_the_stance_rides_by_courier_and_waits_for_the_day_to_end() -> void:
 			fee = true
 	assert_true(fee, "the fee is a ledger line with its reason")
 	var card := CourierCard.card(repo, s, c.id)
-	assert_eq(Words.text(repo, s, card.fact("carrying").text), "Stance orders: " + String(repo.battle_stances["hold"]["label"]),
+	assert_eq(Words.text(repo, s, card.fact("carrying").text), "Stance orders: " + repo.battle_stances["hold"].label,
 		"his card says what he carries")
 	assert_eq(s.regiments[code].stance, "steady", "nothing changes until he arrives")
 	# a standing order is not a halt: the march's arrival day ignores him
@@ -112,7 +108,7 @@ func test_the_stance_rides_by_courier_and_waits_for_the_day_to_end() -> void:
 	assert_eq(s.regiments[code].stance, "steady", "the day he lands still runs on the old stance")
 	assert_eq(s.regiments[code].stance_next, "hold")
 	var receipt: Missive = s.missives.back()
-	assert_string_contains(str(receipt.facts.map(func(f: Missive.Fact) -> String: return Words.text(repo, s, f.told()))), String(repo.battle_stances["hold"]["label"]),
+	assert_string_contains(str(receipt.facts.map(func(f: Missive.Fact) -> String: return Words.text(repo, s, f.told()))), repo.battle_stances["hold"].label,
 		"the receipt names the stance")
 	BattleSystem.settle_day(repo, s)
 	assert_eq(s.regiments[code].stance, "hold", "from the next day on")
@@ -133,12 +129,12 @@ func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
 	var actions := ActionSystem.new(repo)
 	# a long, bloodless, dice-free battle nobody leaves
 	repo.battle_outcomes.clear()
-	repo.battle_outcomes.append({"tier": "hand_made", "eff_min": 0, "eff_max": 1000,
+	repo.battle_outcomes.append(SuiteData.filled(RoundTier.new(), {"tier": "hand_made", "eff_min": 0, "eff_max": 1000,
 		"attacker_loss_permille": 0, "defender_loss_permille": 0, "wounded_share_permille": 600,
-		"attacker_morale": 0, "defender_morale": 0, "rout": "none"})
+		"attacker_morale": 0, "defender_morale": 0, "rout": "none"}))
 	repo.balance["battle_variance_permille"] = 0.0
 	for k: String in repo.battle_stances:
-		repo.battle_stances[k]["retreat_odds_permille"] = 0
+		repo.battle_stances[k].retreat_odds_permille = 0
 	var p := _mine()
 	var f := _foe_code()
 	# Isolate stance timing from whether ranged personnel have a legal shot.

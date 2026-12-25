@@ -76,6 +76,17 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   a mark is a `MarkKind`, a stroke of a plan a `StrokeKind`, a good that makes a war works a
   `WorksGood`, and in its folio a section is a `FolioSection`, a drill a `DrillKind`, a piece of
   an arm's kit a `KitPiece`.
+  Of a battle, how a round can end is a `RoundTier` (`BattleRounds.tier_of`), a standing order a
+  `StanceRule` (`BattleSystem.stance_rule`), an order to a side a `BattleOrderRule`
+  (`BattleOrders.rule_of`), a unit's task a `BattleTaskKind`, its tactic a `TacticRule`, which
+  holds what it is worth against each other one. What an arm makes of one it meets is a
+  `FightFactor` too (`BattleMatchup.of_arm`). Something that happens in a battle is a
+  `BattleEventRule`, an answer to it a `BattleChoice`; a `FormationRule` is only what an older
+  save may name. Where a figure of a tactic's block stands is a `BlockPlace` (`repo.places_of`),
+  a host the raider raises a `RaidHost` (`EnemyAi.row_of`).
+  How a figure of the map is drawn, an arm's and a courier's, is a `FigureArt`
+  (`repo.figure_art`, `repo.courier_figure`), where it may stop, start and turn an `ArmGait`; the
+  3D map alone reads the two.
 - `data/maps/<id>/` is the map pack: provinces, burgs, kingdoms, manor cells, roads,
   elevation, the starting border. Towns, provinces, kingdoms and arms are objects
   (`repo.burgs[code]` is a `Burg`, `repo.provinces[code]` a `Province`,

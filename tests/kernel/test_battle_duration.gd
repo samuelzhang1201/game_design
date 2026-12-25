@@ -73,8 +73,8 @@ func test_one_saved_rng_draw_per_round_and_same_day_retry_is_inert() -> void:
 
 func test_supply_supported_engagement_continues_beyond_five_days_same_id() -> void:
 	var state := _battle()
-	repo.battle_outcomes[0]["attacker_loss_permille"] = 0
-	repo.battle_outcomes[0]["defender_loss_permille"] = 0
+	repo.battle_outcomes[0].attacker_loss_permille = 0
+	repo.battle_outcomes[0].defender_loss_permille = 0
 	var id := state.battles[0].id
 	for day: int in 7:
 		BattleSystem.settle_day(repo, state)
@@ -88,8 +88,8 @@ func test_supply_supported_engagement_continues_beyond_five_days_same_id() -> vo
 func test_morale_collapse_ends_without_a_round_cap() -> void:
 	var state := _battle()
 	var b: Battle = state.battles[0]
-	repo.battle_outcomes[0]["attacker_morale"] = -15
-	repo.battle_outcomes[0]["defender_morale"] = 0
+	repo.battle_outcomes[0].attacker_morale = -15
+	repo.battle_outcomes[0].defender_morale = 0
 	Regiment.edit_of(state, String(b.att.units[0])).morale = 70
 	var ended: Array = []
 	for day: int in 4:
@@ -159,7 +159,7 @@ func _force(state: GameState, code: String, heads: int, morale: int, token: Stri
 
 func _benchmark(label: String, size: int, morale: int, reinforce := false) -> Dictionary:
 	repo = SuiteData.no_clearance(SuiteData.flat_ground(SuiteData.repo()))
-	var outcomes := repo.battle_outcomes.duplicate(true)
+	var outcomes := repo.battle_outcomes
 	var state := _battle()
 	repo.battle_outcomes = outcomes
 	repo.balance["battle_variance_permille"] = 0
@@ -167,9 +167,6 @@ func _benchmark(label: String, size: int, morale: int, reinforce := false) -> Di
 	for row: FightFactor in repo.army_terrain.values():
 		row.attack = 1000
 		row.defend = 1000
-	for row: Dictionary in repo.battle_formations.values():
-		for key: String in ["attack_permille", "defence_permille", "flank_permille", "missile_permille"]:
-			row[key] = 1000
 	var battle: Battle = state.battles[0]
 	var id := battle.id
 	var attacker := String(battle.att.units[0])
@@ -202,7 +199,7 @@ func _benchmark(label: String, size: int, morale: int, reinforce := false) -> Di
 				var is_foe := side == "att"
 				var reserve := ""
 				if is_foe:
-					for host: Dictionary in repo.raid_hosts:
+					for host: RaidHost in repo.raid_hosts:
 						for code: String in EnemyAi.host_units(repo, state, host):
 							if code != attacker:
 								reserve = code
@@ -299,7 +296,7 @@ func test_context_losses_and_protected_withdrawal_hand_values() -> void:
 func test_rout_keeps_same_battle_until_actual_separation() -> void:
 	var state := _battle()
 	var b: Battle = state.battles[0]
-	repo.battle_outcomes[0]["rout"] = "attacker"
+	repo.battle_outcomes[0].rout = "attacker"
 	var id := b.id
 	BattleSystem.settle_day(repo, state)
 	assert_false(BattleSystem.battle_by_id(state, id) == null, "routing still needs a real exit")
@@ -427,7 +424,7 @@ func test_a_column_let_go_and_apart_from_its_old_battle_meets_a_fresh_enemy() ->
 	var at := Vector2i(entry.x_m, entry.y_m)
 	Play.place(repo, state, old, at + Vector2i(20000, 0), ArmySystem.ORDER_STANDBY)
 	var fresh := ""
-	for host: Dictionary in repo.raid_hosts:
+	for host: RaidHost in repo.raid_hosts:
 		for c: String in EnemyAi.host_units(repo, state, host):
 			if fresh == "" and not state.foes.has(c):
 				fresh = c

@@ -172,9 +172,9 @@ func test_scoped_withdrawal_losses_freeze_and_replay_without_another_rng_draw() 
 		e.supplies = 100000
 	_chased(f, f.p1)
 	f.repo.battle_outcomes.clear()
-	f.repo.battle_outcomes.append({"tier": "fixture", "eff_min": 0, "eff_max": 1000,
+	f.repo.battle_outcomes.append(SuiteData.filled(RoundTier.new(), {"tier": "fixture", "eff_min": 0, "eff_max": 1000,
 		"attacker_loss_permille": 100, "defender_loss_permille": 100,
-		"wounded_share_permille": 500, "attacker_morale": 0, "defender_morale": 0, "rout": "none"})
+		"wounded_share_permille": 500, "attacker_morale": 0, "defender_morale": 0, "rout": "none"}))
 	var cohort := String(f.state.military_rosters[f.p2].cohort_ids.back())
 	var origin := String(f.state.military_cohorts[cohort].source_population_field)
 	f.state.military_cohorts[cohort].source_population_field = "invalid"

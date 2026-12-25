@@ -21,9 +21,10 @@ func test_every_biome_of_the_pack_names_a_terrain() -> void:
 func test_every_arm_has_matchups() -> void:
 	for arm: String in repo.arms:
 		assert_true(repo.army_matchups.has(arm), "%s has matchups" % arm)
-		assert_gt((repo.army_matchups[arm] as Array).size(), 0)
-		for m: Dictionary in repo.army_matchups[arm]:
-			assert_gt(int(m["attack"]), 0, "%s vs %s attacks at some strength" % [arm, m["vs"]])
+		var met := BattleMatchup.of_arm(repo, arm)
+		assert_gt(met.size(), 0)
+		for foe: String in met:
+			assert_gt(met[foe].attack, 0, "%s vs %s attacks at some strength" % [arm, foe])
 
 func test_training_grades_run_from_elite_to_militia() -> void:
 	# first match wins, so the thresholds run highest first and the last

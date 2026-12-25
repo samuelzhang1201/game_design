@@ -14,9 +14,9 @@ func before_each() -> void:
 			["infantry", "cavalry", 1200, 1300], ["infantry", "artillery", 1100, 900], ["infantry", "axemen", 1000, 800],
 			["axemen", "infantry", 1300, 1000], ["axemen", "archers", 1100, 900], ["axemen", "cavalry", 900, 700],
 			["axemen", "artillery", 1200, 900], ["axemen", "axemen", 1000, 1000], ["fleet", "fleet", 1000, 1000]]:
-		if not repo.army_matchups.has(row[0]):
-			repo.army_matchups[row[0]] = []
-		repo.army_matchups[row[0]].append({"vs": row[1], "attack": row[2], "defense": row[3]})
+		var met := BattleMatchup.of_arm(repo, row[0])
+		met[row[1]] = SuiteData.filled(FightFactor.new(), {"attack": row[2], "defend": row[3]})
+		repo.army_matchups[row[0]] = met
 
 
 ## Column means of the pinned rows: axemen attack (1300+1100+900+1200+1000)/5 = 1100, defence

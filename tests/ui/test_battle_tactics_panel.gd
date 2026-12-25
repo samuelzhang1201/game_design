@@ -85,3 +85,26 @@ func test_a_refused_tactic_cannot_be_clicked_and_says_why() -> void:
 	assert_true(said.visible)
 	assert_eq(said.text, Words.text(session.kernel.data, session.kernel.state, refused.reason))
 	assert_true(_button(panel, view.units[0], refused.tactic).disabled)
+
+
+## Six regiments, the most a side has, stand in the window with nothing left to scroll to.
+func test_six_regiments_are_all_in_sight() -> void:
+	var panel: BattleTacticsPanel = await _to_tactics()
+	var view := _asked()
+	var first := view.units[0]
+	while view.units.size() < 6:
+		var more := DecisionView.TacticUnit.new()
+		more.code = "more_%d" % view.units.size()
+		more.label = "1st (Walbover) Heavy Foot"
+		more.pick = first.pick
+		more.options = first.options
+		view.units.append(more)
+	for locale: String in ["en", "zh"]:
+		TranslationServer.set_locale(locale)
+		view.token = "tactics:" + locale
+		panel.show_choice(view)
+		await wait_process_frames(4)
+		var bar := (panel.find_child("Scroll", true, false) as ScrollContainer).get_v_scroll_bar()
+		assert_lte(bar.max_value, bar.page + 0.5, locale)
+		var window := (panel.find_child("Window", true, false) as Control).get_global_rect()
+		assert_true(window.encloses((panel.find_child("ToBattle", true, false) as Control).get_global_rect()), locale)

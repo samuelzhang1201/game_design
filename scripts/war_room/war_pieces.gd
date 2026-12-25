@@ -340,9 +340,9 @@ func _face(state: GameState, node: Node3D, code: String, heading: Vector2) -> vo
 		figures = node.get_node_or_null("Figures") as Node3D
 	if figures == null:
 		return
-	var art: Dictionary = _repo.army_art.get(MapRegiments.army_piece(_repo, Units.row(_repo, code, state)), {})
+	var art: FigureArt = _repo.figure_art(MapRegiments.army_piece(_repo, Units.row(_repo, code, state)))
 	var at := Vector2(node.position.x, node.position.z)
-	figures.rotation.y = Map3DUnits.yaw_for(heading, at + Vector2(0.0, 1.0), at, float(art.get("stand_deg", "0")))
+	figures.rotation.y = Map3DUnits.yaw_for(heading, at + Vector2(0.0, 1.0), at, art.stand_deg)
 
 
 func _build(state: GameState, code: String, naval: bool) -> Node3D:
@@ -445,7 +445,7 @@ func _fill_wood(reg: Unit, path: String, into: Node3D) -> float:
 
 func _fill_figures(state: GameState, code: String, reg: Unit, into: Node3D) -> void:
 	var arm := MapRegiments.regiment_arm(_repo, reg)
-	var art: Dictionary = _repo.army_art.get(arm, {})
+	var art: FigureArt = _repo.figure_art(arm)
 	var model := GameArt.path(GameArt.ARMY_MODELS, arm)
 	if model == "" or not ResourceLoader.exists(model):
 		return
@@ -460,7 +460,7 @@ func _fill_figures(state: GameState, code: String, reg: Unit, into: Node3D) -> v
 	if formation == null:
 		push_error("WarPieces: no army_formations row for %d figures (%s)" % [n, code])
 		formation = PieceFormation.new()
-	var offs := Map3DFormation.offsets(formation.slots, ext, _repo.bal("war_piece_gap"), Map3DFormation.rank_depth(art))
+	var offs := Map3DFormation.offsets(formation.slots, ext, _repo.bal("war_piece_gap"), art.rank_depth)
 	# The slots run from the front rank at 0 to the rear, so the formation is
 	# CENTRED on its base and its half
 	# extent is about that centre.

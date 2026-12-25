@@ -8,35 +8,6 @@ extends RefCounted
 ## travel its native hooves actually carry. No installed arm names a `phase_map`. Pure; no clock, no autoload.
 
 
-## The knots of an army_art.csv row's `phase_map` ("phase:distance;…") as a flat
-## float64 list [phase0, metres0, phase1, metres1, …] (a Vector2 is float32, which
-## merges the atlas's nearest knots), or empty when it has none or is malformed (first
-## knot not (0, 0), last not at phase 1, a phase or distance not strictly rising).
-static func of_art(art: Dictionary) -> PackedFloat64Array:
-	var text := String(art.get("phase_map", "")).strip_edges()
-	if text == "":
-		return PackedFloat64Array()
-	var out := PackedFloat64Array()
-	for pair in text.split(";"):
-		var two := pair.split(":")
-		if two.size() != 2 or not two[0].is_valid_float() or not two[1].is_valid_float():
-			return PackedFloat64Array()
-		out.append(two[0].to_float())
-		out.append(two[1].to_float())
-	return out if valid(out) else PackedFloat64Array()
-
-
-## True when `knots` is a map: at least two, from (0, 0) to phase 1, both rising strictly.
-static func valid(knots: PackedFloat64Array) -> bool:
-	var n := knots.size()
-	if n < 4 or n % 2 != 0 or knots[0] != 0.0 or knots[1] != 0.0 or knots[n - 2] != 1.0:
-		return false
-	for i in range(2, n, 2):
-		if knots[i] <= knots[i - 2] or knots[i + 1] <= knots[i - 1]:
-			return false
-	return true
-
-
 ## Model metres one loop carries the piece (S).
 static func loop_m(knots: PackedFloat64Array) -> float:
 	return knots[knots.size() - 1]

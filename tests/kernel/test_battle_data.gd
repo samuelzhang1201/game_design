@@ -14,33 +14,26 @@ func before_all() -> void:
 func test_outcomes_tile_the_whole_range() -> void:
 	var rows := repo.battle_outcomes
 	assert_eq(rows.size(), 5, "five tiers")
-	assert_eq(int(rows[0]["eff_min"]), 0)
-	assert_eq(int(rows[rows.size() - 1]["eff_max"]), 1000)
+	assert_eq(rows[0].eff_min, 0)
+	assert_eq(rows[rows.size() - 1].eff_max, 1000)
 	for i in rows.size():
-		assert_lt(int(rows[i]["eff_min"]), int(rows[i]["eff_max"]), "tier %d is not empty" % i)
+		assert_lt(rows[i].eff_min, rows[i].eff_max, "tier %d is not empty" % i)
 		if i > 0:
-			assert_eq(int(rows[i]["eff_min"]), int(rows[i - 1]["eff_max"]),
+			assert_eq(rows[i].eff_min, rows[i - 1].eff_max,
 				"tier %d starts where tier %d ends" % [i, i - 1])
-	for k: String in ["tier", "eff_min", "eff_max", "attacker_loss_permille", "defender_loss_permille",
-			"wounded_share_permille", "attacker_morale", "defender_morale", "rout"]:
-		assert_true(rows[0].has(k), "outcome column " + k)
 
-func test_every_stance_row_complete() -> void:
+func test_every_stance_has_its_row() -> void:
 	for s: String in ["hold", "steady", "evade"]:
 		assert_true(repo.battle_stances.has(s), "stance " + s)
-		var row: Dictionary = repo.battle_stances.get(s, {})
-		for k: String in ["label", "defence_permille", "morale_decay_permille",
-				"retreat_odds_permille", "retreats_on_contact"]:
-			assert_true(row.has(k), "%s has %s" % [s, k])
 	# hold never retreats of its own accord; evade leaves on the first day.
-	assert_eq(int(repo.battle_stances["hold"]["retreat_odds_permille"]), 0)
-	assert_false(bool(repo.battle_stances["hold"]["retreats_on_contact"]))
-	assert_true(bool(repo.battle_stances["evade"]["retreats_on_contact"]))
+	assert_eq(repo.battle_stances["hold"].retreat_odds_permille, 0)
+	assert_false(repo.battle_stances["hold"].retreats_on_contact)
+	assert_true(repo.battle_stances["evade"].retreats_on_contact)
 
 func test_doctrines_cover_every_host_role() -> void:
 	assert_false(repo.raid_hosts.is_empty())
-	for h: Dictionary in repo.raid_hosts:
-		assert_true(repo.ai_doctrines.has(String(h["role"])), "doctrine for role " + String(h["role"]))
+	for h: RaidHost in repo.raid_hosts:
+		assert_true(repo.ai_doctrines.has(h.role), "doctrine for role " + h.role)
 	for role: String in ["main", "raider", "reserve"]:
 		var doctrine := repo.ai_doctrines[role]
 		for kind in doctrine.target_kinds:
@@ -67,17 +60,17 @@ func test_raid_hosts_name_real_regiments() -> void:
 	var raiders := repo.resolve_realm("raider_realm")
 	assert_eq(repo.raid_hosts.size(), 3, "a main, a raider, a reserve")
 	var days: Array = []
-	for h: Dictionary in repo.raid_hosts:
-		days.append(int(h["appear_day"]))
-		assert_false((h["regiments"] as Array).is_empty(), String(h["host_code"]) + " has regiments")
-		for code: String in h["regiments"]:
+	for h: RaidHost in repo.raid_hosts:
+		days.append(h.appear_day)
+		assert_false(h.regiments.is_empty(), h.host_code + " has regiments")
+		for code: String in h.regiments:
 			# a pack regiment code raises the units split from it, a unit code that unit
-			var units := EnemyAi.host_units(repo, null, {"regiments": [code]})
+			var units := EnemyAi.host_units(repo, null, SuiteData.filled(RaidHost.new(), {"regiments": [code]}))
 			assert_false(units.is_empty(), "regiment " + code + " raises units")
 			for u: String in units:
 				var reg := Units.row(repo, u)
 				assert_true(code in [u, reg.parent_code], u + " is, or is split from, " + code)
-				if String(h["role"]) == "raider":
+				if h.role == "raider":
 					assert_eq(MapRegiments.regiment_arm(repo, reg), "cavalry", u + ": the foray is horse only")
 				assert_eq(reg.kingdom_code, raiders, u + " is the raider realm's")
 	assert_eq(days, [595, 105, 598], "the foray in the first summer, the main hosts in month 20")

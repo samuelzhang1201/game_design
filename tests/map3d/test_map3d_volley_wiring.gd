@@ -6,7 +6,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 
 
 func test_archers_release_share_is_measured() -> void:
-	var share := float(Map3DDuel.contact_of(SuiteData.repo().army_art["archers"]).get("ATTACK", -1.0))
+	var share := float(SuiteData.repo().army_art["archers"].contact.get("ATTACK", -1.0))
 	assert_almost_eq(share, 55.0 / 68.0, 0.001, "the key where cc_arrow drops to 0.001")
 
 

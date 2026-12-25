@@ -11,8 +11,8 @@ var repo: DataRepository
 
 func before_each() -> void:
 	repo = SuiteData.no_clearance(SuiteData.open_country(SuiteData.repo()))
-	for stance: Dictionary in repo.battle_stances.values():
-		stance["retreat_odds_permille"] = 0
+	for stance: StanceRule in repo.battle_stances.values():
+		stance.retreat_odds_permille = 0
 	repo.balance["battle_variance_permille"] = 0
 	Weather.forget()
 
@@ -28,7 +28,7 @@ func _field(ours: int, theirs: int, town := "") -> Dictionary:
 	s.foes.clear()
 	var mine: Array = Play.land_regiments(repo, 100).slice(0, ours)
 	var foes: Array = []
-	for host: Dictionary in repo.raid_hosts:
+	for host: RaidHost in repo.raid_hosts:
 		for code: String in EnemyAi.host_units(repo, s, host):
 			if not Units.is_naval(repo, code, s) and not code in foes and foes.size() < theirs:
 				foes.append(code)
@@ -66,9 +66,9 @@ func _foot(s: GameState, code: String, at: Vector2i, men := 1000) -> void:
 
 
 func _one_tier(att_loss: int, def_loss: int, att_morale := 0, def_morale := 0) -> void:
-	repo.battle_outcomes = [{"tier": "hand_made", "eff_min": 0, "eff_max": 1000, "attacker_loss_permille": att_loss,
+	repo.battle_outcomes = [SuiteData.filled(RoundTier.new(), {"tier": "hand_made", "eff_min": 0, "eff_max": 1000, "attacker_loss_permille": att_loss,
 		"defender_loss_permille": def_loss, "wounded_share_permille": 500, "attacker_morale": att_morale,
-		"defender_morale": def_morale, "rout": "none"}]
+		"defender_morale": def_morale, "rout": "none"})]
 
 
 func _day(f: Dictionary) -> Array:

@@ -95,6 +95,24 @@ size_flags_horizontal = 3
 theme_type_variation = &"TitleLabel"
 text = "The lines stand"
 
+[node name="Decline" type="HBoxContainer" parent="Window/Body/Middle/Head"]
+unique_name_in_owner = true
+visible = false
+editor_description = "The champions' answer that sends nobody: its price, then its button, filled at runtime."
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.0
+theme_override_constants/separation = 10
+
+[node name="Price" type="Label" parent="Window/Body/Middle/Head/Decline"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CardText"
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 2
+autowrap_mode = 3
+
 [node name="ToBattle" type="Button" parent="Window/Body/Middle/Head"]
 unique_name_in_owner = true
 visible = false
@@ -130,10 +148,25 @@ theme_type_variation = &"CardText"
 text = "The enemy's champion rides out between the lines."
 autowrap_mode = 3
 
-[node name="Options" type="VBoxContainer" parent="Window/Body/Middle/Scroll/Facts"]
+[node name="Champions" type="VBoxContainer" parent="Window/Body/Middle/Scroll/Facts"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="Detail" type="Label" parent="Window/Body/Middle/Scroll/Facts/Champions"]
+unique_name_in_owner = true
+editor_description = "Who calls for a champion, or the champion pointed at. Two lines high whatever it says, so that the buttons below keep their place."
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_type_variation = &"CardText"
+autowrap_mode = 3
+
+[node name="Options" type="HFlowContainer" parent="Window/Body/Middle/Scroll/Facts/Champions"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 2
 
 [node name="Answers" type="HBoxContainer" parent="Window/Body/Middle/Scroll/Facts"]
 unique_name_in_owner = true

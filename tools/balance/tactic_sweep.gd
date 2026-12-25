@@ -38,12 +38,9 @@ func _initialize() -> void:
 
 
 func __retable(repo: DataRepository, dir: String) -> void:
-	repo.battle_tactic_matchups = {}
-	for row: Dictionary in DataCsv.parse_csv(dir.path_join("tactics.csv"), ["tactic"]):
-		for key: String in ["attack_permille", "defence_permille", "flanked_permille", "rest_days", "bold_lean"]:
-			repo.battle_tactics[row["tactic"]][key] = int(row[key])
-	for row: Dictionary in DataCsv.parse_csv(dir.path_join("tactic_matchups.csv"), ["tactic"]):
-		repo.battle_tactic_matchups.get_or_add(row["tactic"], {})[row["vs_tactic"]] = int(row["attack_permille"])
+	repo.battle_tactics.clear()
+	if not DataLoad.tactics(repo, dir):
+		push_error(DataRepository.last_error)
 
 
 ## Per cent of `seeds` fights won by `own` against `foe`.
@@ -94,11 +91,11 @@ func __fight(repo: DataRepository, att: String, def: String, number: int, arms: 
 
 
 func __arms(repo: DataRepository, own: String, foe: String, attacking: bool) -> int:
-	return BattleMatchup.permille(repo, {ARM[repo.battle_tactics[own]["arm"]]: MEN}, [{ARM[repo.battle_tactics[foe]["arm"]]: MEN}], attacking)
+	return BattleMatchup.permille(repo, {ARM[repo.battle_tactics[own].arm]: MEN}, [{ARM[repo.battle_tactics[foe].arm]: MEN}], attacking)
 
 
 func __routed(repo: DataRepository, tier: String) -> String:
-	for row: Dictionary in repo.battle_outcomes:
-		if row["tier"] == tier:
-			return {"attacker": "att", "defender": "def"}.get(String(row["rout"]), "")
+	for row in repo.battle_outcomes:
+		if row.tier == tier:
+			return {"attacker": "att", "defender": "def"}.get(row.rout, "")
 	return ""

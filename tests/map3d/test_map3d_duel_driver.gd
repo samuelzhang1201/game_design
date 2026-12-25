@@ -4,8 +4,8 @@ extends GutTest
 ## nobody to fight keeps his piece's own action.
 
 const Fixture := preload("res://tests/map3d/piece_fixture.gd")
-const ART := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
-	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1"}
+static var ART := Fixture.art({"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
+	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1"})
 var tune := Fixture.duel_tune()
 const DT := 0.05
 
@@ -129,8 +129,8 @@ func test_a_man_takes_a_fallen_neighbours_foe() -> void:
 
 ## A pair fights only where a blow lands: `REACH` strikes 1 model metre ahead (a figure of these is
 ## 2 model metres high and drawn at half that), a foe's rest box is 0.25 drawn metres deep each way.
-const REACH := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
-	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1", "reach": "ATTACK:0,1.0;SLASH:0,3.0"}
+static var REACH := Fixture.art({"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
+	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1", "reach": "ATTACK:0,1.0;SLASH:0,3.0"})
 
 
 func _reacher(code: String, xz: Vector2, yaw: float, art := REACH) -> Map3DDuellist:
@@ -154,8 +154,8 @@ func test_only_men_within_a_blows_reach_fight() -> void:
 
 
 func test_one_whose_blows_fall_short_only_answers() -> void:
-	var short := REACH.duplicate()
-	short["reach"] = "ATTACK:0,0.2;SLASH:0,0.2"
+	var short := Fixture.art({"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
+		"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1", "reach": "ATTACK:0,0.2;SLASH:0,0.2"})
 	var a := [_reacher("A", Vector2.ZERO, 0.0, short)]
 	var b := [_reacher("B", Vector2(0, -1.5), PI)]
 	var driver := Map3DDuelDriver.new()
