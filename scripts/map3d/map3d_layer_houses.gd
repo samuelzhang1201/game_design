@@ -77,7 +77,7 @@ var qual: Map3DQualityView
 var game: Map3DGameView
 var _built := false
 var _built_at := Vector2.INF
-var __own: Dictionary[String, Array] = {}  ## settlement -> its own batches, one a type, once made
+var __own: Dictionary[String, Node3D] = {}  ## settlement -> what holds its own batches, one a type, once made: one node to show and hide
 var __joint: Dictionary[String, MultiMeshInstance3D] = {}  ## type -> the one batch of it for all settlements far out
 var _casters := Map3DShadowCasters.new()  # the batches of the settlements near enough to cast
 var _meshes: Dictionary = {}          # type -> shared tinted mesh
@@ -147,7 +147,7 @@ func _on_camera_moved() -> void:
 	var shown := Map3DGeometry.lod_shown(_lod_shown, cam.distance, ctx.repo.bal("map3d_lod_houses_m"), ctx.repo.bal("map3d_lod_margin_m"))
 	if shown != _lod_shown:
 		_lod_shown = shown
-		for node in __batches_drawn():
+		for node in __holders_drawn():
 			node.visible = _lod_shown
 		if walls: walls.set_lod_shown(_lod_shown)
 		if quays: quays.set_lod_shown(_lod_shown)
@@ -259,10 +259,9 @@ func refresh(camera_xz: Vector2) -> bool:
 		_pos_of = houses
 		_unseated = _burg_pos.keys()
 		_to_seat = []
-		for batches: Array in __own.values() + [__joint.values()]:
-			for node: MultiMeshInstance3D in batches:
-				node.hide()
-				node.queue_free()
+		for node: Node3D in __own.values() + __joint.values():
+			node.hide()
+			node.queue_free()
 		__forget()
 	__shown.assign(Map3DHouses.visible_burgs(houses, _burg_pos, camera_xz,
 		ctx.repo.bal("map3d_house_view_m"), _budget()))
@@ -314,7 +313,7 @@ func __is_ready(code: String) -> bool:
 
 ## The settlements chosen being made ready: what the player waits for.
 var __making := FrameWork.new(FrameWork.For.NOW, __make_step)
-const SEATS_A_STEP := 24  ## how many houses one step seats
+const SEATS_A_STEP := 8  ## how many houses one step seats
 
 
 ## One step of it, the nearest settlement first: some of its houses seated, or all of it packed, or
@@ -369,8 +368,7 @@ func __draw() -> void:
 		return
 	for code: String in __standing.keys():
 		if __far_out or not ready.has(code):
-			for node: MultiMeshInstance3D in __own[code]:
-				node.hide()
+			__own[code].hide()
 			__standing.erase(code)
 	for type in __joint:
 		__joint[type].hide()
@@ -397,14 +395,13 @@ func __stand(code: String) -> void:
 	var near := __near.has(code)
 	if not __standing.has(code) or __standing[code] != near:
 		__standing[code] = near
-		for node: MultiMeshInstance3D in __own[code]:
-			node.visible = _lod_shown
+		__own[code].visible = _lod_shown
 		if near or __cast.has(code):
-			for node: MultiMeshInstance3D in __own[code]:
+			for node: MultiMeshInstance3D in __own[code].get_children():
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if near else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			__cast[code] = true
 	if near:
-		for node: MultiMeshInstance3D in __own[code]:
+		for node: MultiMeshInstance3D in __own[code].get_children():
 			_casters.add(node, node.custom_aabb, node.get_meta("tall_m"))
 
 
@@ -423,23 +420,28 @@ func __join(codes: Array[String]) -> void:
 func __make_own(code: String) -> void:
 	if __own.has(code):
 		return
-	var batches: Array[MultiMeshInstance3D] = []
+	var own := Node3D.new()
+	own.name = "own_" + code
+	own.hide()
 	var packs: Dictionary[String, Map3DHousePack] = __packs[code]
 	for type in packs:
 		var pack := packs[type]
 		var node := __new_batch(type, code)
+		own.add_child(node)
 		node.set_meta("tall_m", pack.tall(_aabbs[type]))
 		node.multimesh.instance_count = pack.size()
 		node.multimesh.buffer = pack.buffer
 		node.custom_aabb = pack.box(_cull_aabbs[type])
-		batches.append(node)
-	__own[code] = batches
+	add_child(own)
+	__own[code] = own
 
 
 ## The one batch of a type for all of `codes`, filled again only when they are other settlements.
 func __joint_batch(type: String, codes: Array) -> MultiMeshInstance3D:
 	if not __joint.has(type):
 		__joint[type] = __new_batch(type, "")
+		__joint[type].hide()
+		add_child(__joint[type])
 	var node := __joint[type]
 	codes.sort()
 	if codes == node.get_meta("codes", []):
@@ -455,19 +457,25 @@ func __joint_batch(type: String, codes: Array) -> MultiMeshInstance3D:
 	return node
 
 
-## A hidden batch, still empty, that casts no shadow.
+## A batch, still empty and in no tree yet, that casts no shadow.
 func __new_batch(type: String, code: String) -> MultiMeshInstance3D:
 	var node := Map3DHouseMaterials.multimesh_instance(type + "__" + code, _meshes[type], false)
 	node.set_meta("house_type", type)
-	node.visible = false
-	add_child(node)
 	return node
 
 
-func __batches_drawn() -> Array[MultiMeshInstance3D]:
+## Test seam: every batch there is, drawn or not.
+func batches() -> Array[MultiMeshInstance3D]:
 	var out: Array[MultiMeshInstance3D] = []
+	out.assign(find_children("*", "MultiMeshInstance3D", true, false))
+	return out
+
+
+## What is to be shown and hidden for the batches drawn.
+func __holders_drawn() -> Array[Node3D]:
+	var out: Array[Node3D] = []
 	for code in __standing:
-		out.append_array(__own[code])
+		out.append(__own[code])
 	for type in __joint:
 		if __sharing.any(func(code: String) -> bool: return __packs[code].has(type)):
 			out.append(__joint[type])

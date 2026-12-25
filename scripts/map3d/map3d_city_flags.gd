@@ -41,12 +41,15 @@ func sync(codes: Array, rows: Dictionary) -> void:
 	if owners != _ownership:
 		_ownership = owners
 		__dressed.clear()  # a town may fly another realm's
-	for code: String in _shown:
-		if _flags.has(code) and not codes.has(code): (_flags[code] as Node3D).hide()
+	var gone := _shown.filter(func(code: String) -> bool: return not codes.has(code))
+	for code: String in gone:
+		if _flags.has(code): (_flags[code] as Node3D).hide()
+	var stay := _shown if gone.is_empty() and not __dressed.is_empty() else []
+	if stay.is_empty(): _casters.clear()
+	var come := codes.filter(func(code: String) -> bool: return not stay.has(code))
 	_shown = codes.duplicate()
 	_rows = rows
-	_casters.clear()
-	for code: String in codes: show_burg(code, rows)
+	for code: String in come: show_burg(code, rows)
 
 func __owners() -> int:
 	var state := game.state()

@@ -11,10 +11,10 @@ extends Node3D
 ## square of map3d_farm_cell_m, so that what stands off the screen is not drawn, and one of dirt
 ## aprons under them all. They are cut again once the camera has moved map3d_house_rebuild_move_m.
 ##
-## A farm's buildings are seated and packed once, those round what the camera looks at also while it
-## is too far out to draw any: a zoom in finds them ready. Then the batches are filled whose farms
-## are others than before. All that is a work of the frame's share (FrameShare); until it is done
-## the farms shown before stand.
+## A farm's buildings are seated and packed once; then the batches are filled whose farms are others
+## than before. All that is a work of the frame's share (FrameShare); until it is done the farms
+## shown before stand. It is also done, hidden, while the camera is still too far out to draw any: a
+## zoom in finds them ready.
 
 ## The aprons whose dirt the farms' yards wear (World/Aprons); none, no dirt.
 @export var aprons: Map3DLayerAprons
@@ -35,16 +35,15 @@ var __of: Dictionary = {}  ## the farms the packs below were made from
 var __at: Dictionary[String, Vector2] = {}  ## each farm's house, world XZ
 var __packs: Dictionary[String, Dictionary] = {}  ## farm -> its packs by type (Map3DLayerHouses.packs_of), once made
 var __unpacked: Array[String] = []  ## the farms in reach still to pack, the nearest last
-var __asked_at := Vector2.INF  ## where the camera looked when __unpacked was listed
 var __nodes: Dictionary[String, MultiMeshInstance3D] = {}  ## building type and square -> its batch
 var __casters := Map3DShadowCasters.new()
 var __casting := true  ## the camera is near enough for any of them to cast
 var __dirt: MultiMeshInstance3D
 var __shown: Array[String] = []
-## The farms in reach being packed and drawn: what the player waits for, after the settlements.
+## The farms in reach being packed and drawn: after the settlements what the player waits for, or,
+## with the camera still too far out to draw any, made ahead.
 var __making := FrameWork.new(FrameWork.For.NOW, __make_step)
-## Those in reach being packed with the camera still too far out to draw any.
-var __packing := FrameWork.new(FrameWork.For.AHEAD, __pack_step)
+var __undrawn := false  ## that is still to be done, or a part of it
 var __uncut := false  ## the farms shown are still to be shared out among the batches
 var __unfilled: Dictionary[String, Array] = {}  ## the batches still to fill, and the farms of each
 var __built_at := Vector2.INF
@@ -66,10 +65,7 @@ func __on_camera_moved() -> void:
 		__near = near
 		for node: MultiMeshInstance3D in get_children():
 			node.visible = __near
-		if not __near and __making.pending:  # it begins anew when they are near again
-			__making.drop()
-			__shown.clear()
-			__built_at = Vector2.INF
+		__making.drop()  # what is left of it is what the player waits for now, or no longer
 	if __near:
 		refresh(cam.target)
 
@@ -77,15 +73,13 @@ func __on_camera_moved() -> void:
 func _process(_delta: float) -> void:
 	if ctx == null or Engine.is_editor_hint():
 		return
-	if __near or not FrameShare.shares(ctx.share) or not houses_layer._built or houses_layer.is_busy() \
-			or not houses_layer.may_go_near or cam.distance > ctx.repo.bal("map3d_farm_lod_m") * AHEAD:
-		__packing.drop()
+	if __near:
 		return
-	__take()
-	if not __asked_at.is_finite() or __asked_at.distance_to(cam.target) >= ctx.repo.bal("map3d_house_rebuild_move_m"):
-		__ask(cam.target)
-	if not __unpacked.is_empty():
-		FrameShare.soon(ctx.share, __packing)
+	if FrameShare.shares(ctx.share) and houses_layer._built and not houses_layer.is_busy() \
+			and houses_layer.may_go_near and cam.distance <= ctx.repo.bal("map3d_farm_lod_m") * AHEAD:
+		refresh(cam.target)
+	else:
+		__making.drop()
 
 
 ## Every farm in reach packed and drawn at once.
@@ -93,43 +87,35 @@ func finish() -> void:
 	__making.finish()
 
 
-## Whether farms to be shown are still being packed or drawn.
+## Test seam: whether farms in reach are still being packed or drawn.
 func is_drawing() -> bool:
 	return __making.pending
 
 
 func __ask(target: Vector2) -> void:
-	__asked_at = target
 	__unpacked.assign(__in_reach(target).filter(func(code: String) -> bool: return not __packs.has(code)))
 	__unpacked.sort_custom(func(a: String, b: String) -> bool:
 		return __at[a].distance_squared_to(target) > __at[b].distance_squared_to(target))
 
 
-## Seats and packs some of the farms asked for; true when that made the last ready.
-func __pack_step() -> bool:
-	for i in mini(FARMS_A_STEP, __unpacked.size()):
-		var code: String = __unpacked.pop_back()
-		__packs[code] = houses_layer.packs_of(__of[code])
-	return __unpacked.is_empty()
-
-
-## One step of drawing the farms shown: some packed, or all of them shared out among the batches, or
-## one batch filled, or, last, the dirt laid.
+## One step of drawing the farms shown: some seated and packed, or all of them shared out among the
+## batches, or one batch filled, or, last, the dirt laid.
 func __make_step() -> bool:
 	if not __unpacked.is_empty():
-		__pack_step()
-		return false
-	if __uncut:
+		for i in mini(FARMS_A_STEP, __unpacked.size()):
+			var code: String = __unpacked.pop_back()
+			__packs[code] = houses_layer.packs_of(__of[code])
+	elif __uncut:
 		__cut()
-		return false
-	if not __unfilled.is_empty():
+	elif not __unfilled.is_empty():
 		var key: String = __unfilled.keys()[0]
 		__fill(key, __unfilled[key])
 		__unfilled.erase(key)
-		return false
-	__gather_casters()
-	__lay_dirt()
-	return true
+	else:
+		__gather_casters()
+		__lay_dirt()
+		__undrawn = false
+	return not __undrawn
 
 
 ## The farms there are; other ones than before forget all that was made of those.
@@ -152,23 +138,26 @@ func __in_reach(target: Vector2) -> Array[String]:
 	return out
 
 
-## Draw the farms round `target` (world XZ); true when they were cut again.
+## Draw the farms round `target` (world XZ); true when they were chosen again.
 func refresh(target: Vector2) -> bool:
 	if not houses_layer._built:
 		houses_layer.build()  # their meshes are the farms' too
 	__take()
 	__cast()
-	if __built_at.is_finite() and __built_at.distance_to(target) < ctx.repo.bal("map3d_house_rebuild_move_m"):
-		return false
-	__built_at = target
-	__ask(target)
-	var shown := __in_reach(target)
-	if shown == __shown:
-		return true
-	__shown = shown
-	__uncut = true
-	FrameShare.soon(ctx.share, __making)
-	return true
+	var step := ctx.repo.bal("map3d_house_rebuild_move_m")
+	var moved := not __built_at.is_finite() or __built_at.distance_to(target) >= step
+	if moved:
+		__built_at = target
+		var shown := __in_reach(target)
+		if shown != __shown:
+			__shown = shown
+			__ask(target)
+			__uncut = true
+			__undrawn = true
+	if __undrawn:
+		__making.what_for = FrameWork.For.NOW if __near else FrameWork.For.AHEAD
+		FrameShare.soon(ctx.share, __making)
+	return moved
 
 
 ## Forget every farm drawn (other farms, the houses' meshes made anew, a preview switched off).
@@ -177,7 +166,7 @@ func clear() -> void:
 		remove_child(node)
 		node.queue_free()
 	__making.drop()
-	__packing.drop()
+	__undrawn = false
 	__uncut = false
 	__unfilled.clear()
 	__nodes.clear()
@@ -186,7 +175,6 @@ func clear() -> void:
 	__at.clear()
 	__packs.clear()
 	__unpacked.clear()
-	__asked_at = Vector2.INF
 	__shown.clear()
 	__built_at = Vector2.INF
 	__of = {}

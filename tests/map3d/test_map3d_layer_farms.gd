@@ -137,7 +137,7 @@ func test_from_far_out_no_farm_is_drawn() -> void:
 		assert_true(node.visible, String(node.name))
 
 
-## A zoom in finds the farms seated: the frame that first shows them does none of that work.
+## A zoom in finds the farms' batches filled, hidden: the frame that first shows them has only to show them.
 func test_farms_are_made_ready_before_the_camera_is_near() -> void:
 	_ctx.cam.target = Vector2.ZERO
 	_ctx.cam.distance = _repo.bal("map3d_farm_lod_m") + 1.0
@@ -149,12 +149,14 @@ func test_farms_are_made_ready_before_the_camera_is_near() -> void:
 	for i in 20:
 		_farms._process(0.0)
 		share.share_out()
-	assert_true(_batches().is_empty(), "none is drawn yet")
+	for node: MultiMeshInstance3D in _farms.get_children():
+		assert_false(node.visible, "none is shown yet")
 	_ctx.cam.distance = 1000.0
 	_ctx.cam.camera_moved.emit()
-	assert_true(_farms.is_drawing())
-	_farms.finish()
-	assert_eq(_batches().size(), 4)
+	assert_eq(_batches().size(), 4, "all of them stand in the first frame")
+	for node: MultiMeshInstance3D in _farms.get_children():
+		assert_true(node.visible)
+	assert_false(_farms.is_drawing(), "and nothing is left to do")
 
 
 ## The camera carried on: what stands of the farms still in reach is not filled again, the others
