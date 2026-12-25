@@ -31,13 +31,13 @@ func _assert_clean(what: String) -> void:
 	assert_eq(session.clock.speed, 0, "%s: the clock is stopped" % what)
 	assert_false(session.clock.held, "%s: nobody holds it" % what)
 	assert_eq(session.clock.day_progress, 0.0, "%s: the day starts at its dawn" % what)
-	assert_null(session.kernel.current_report, "%s: no report from the reign before" % what)
 
 
 func test_a_new_campaign_starts_clean_after_another() -> void:
 	_dirty_the_kernel()
 	assert_eq(session.run(&"start_campaign", [8]), Kernel.Result.OK)
 	_assert_clean("start_campaign")
+	assert_null(session.kernel.current_report, "no report from the reign before")
 
 
 func test_a_loaded_campaign_starts_clean() -> void:
@@ -46,8 +46,11 @@ func test_a_loaded_campaign_starts_clean() -> void:
 	session.clock.set_speed(0)
 	session.clock.set_speed(1)
 	session.clock.set_day_progress(0.4)
+	var before := session.kernel.current_report
 	assert_eq(session.run(&"load_campaign", [PATH]), Kernel.Result.OK)
 	_assert_clean("load_campaign")
+	assert_ne(session.kernel.current_report, before, "not the report of the reign before")
+	assert_eq(session.kernel.current_report, session.kernel.state.month_report, "the loaded reign's own")
 
 
 func test_a_restart_leaves_no_reign_and_a_clean_kernel() -> void:
@@ -55,6 +58,7 @@ func test_a_restart_leaves_no_reign_and_a_clean_kernel() -> void:
 	session.run(&"restart")
 	assert_null(session.kernel.state)
 	assert_null(session.kernel.engine)
+	assert_null(session.kernel.current_report, "no report without a reign")
 	_assert_clean("restart")
 
 

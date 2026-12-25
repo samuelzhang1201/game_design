@@ -93,7 +93,7 @@ func _init(repo: DataRepository) -> void:
 		&"reshape_plan": __reshape_plan, &"shift_plan": __shift_plan,
 		&"restyle_plan": __restyle_plan, &"restore_plans": __restore_plans,
 		&"move_to": __move_to, &"mark_missive_read": __mark_missive_read,
-		&"mark_missives_seen": __mark_missives_seen, &"mark_card_seen": __mark_card_seen, &"hear": __hear,
+		&"mark_missives_seen": __mark_missives_seen, &"mark_card_seen": __mark_card_seen, &"mark_matters_heard": __mark_matters_heard, &"hear": __hear,
 		&"apply_order": __apply_order,
 		&"hold_day_before_month_end": __hold_day_before_month_end, &"fixture": __fixture,
 		&"adopt_state": __adopt_state,
@@ -239,7 +239,7 @@ func __begin_reign(reign: GameState, how: String) -> void:
 	if reign != null:   # a preview is of the reign to come; the title may have made it before a restart ran
 		__preview = null
 	engine = TickEngine.new(data) if reign != null else null
-	current_report = null
+	current_report = reign.month_report if reign != null else null
 	__day_running = false
 	__day_ended = null
 	__last_error_detail = ""
@@ -372,6 +372,9 @@ func __next_tick() -> TickReport:
 
 func __close_month(report: TickReport) -> void:
 	current_report = report
+	state.month_report = report
+	state.heard_ids.clear()   # a new month's matters, none heard
+	state.heard_all = false
 	__event(&"month_closed", report)
 
 ## The battle decision the day waits on ({token, kind, battle_id, ...}), or {}
@@ -575,6 +578,19 @@ func __mark_card_seen(card: String) -> bool:
 		return false
 	__changed = true
 	return true
+
+
+## The ministers `ids` have been heard on the month's matters; with `all`, the whole council.
+func __mark_matters_heard(ids: Array, all := false) -> void:
+	if state == null:
+		return
+	var fresh := ids.filter(func(id: Variant) -> bool: return not state.heard_ids.has(String(id)))
+	if fresh.is_empty() and (state.heard_all or not all):
+		return
+	for id: Variant in fresh:
+		state.heard_ids.append(String(id))
+	state.heard_all = state.heard_all or all
+	__changed = true
 
 
 # --- Letters --------------------------------------------------------------------

@@ -387,7 +387,7 @@ func __hear(beats: Array[ConversationBeats.Beat]) -> void:
 		if b is ConversationBeats.OfMinister:
 			spoke.append(b.portrait_id)
 	if not spoke.is_empty():
-		WaxSeal.hear(session, session.kernel.state.tick, spoke)
+		session.send(&"mark_matters_heard", [spoke])
 
 ## Appends one line to the transcript and re-renders it, scrolled to the
 ## newest line. Every piece of dialogue routes through here. Speaker names

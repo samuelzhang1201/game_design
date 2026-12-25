@@ -47,7 +47,7 @@ func test_the_text_box_opens_again_in_a_loaded_reign() -> void:
 	await wait_process_frames(2)
 	await root.load_saved_reign()
 	await wait_process_frames(2)
-	assert_null(session.kernel.current_report, "a report does not survive a save")
+	assert_not_null(session.kernel.current_report, "the month's report survives a save")
 	_listen()
 	var court := root.current_screen as CourtScreen
 	court.free_text.text_submitted.emit("Shut the gate.")

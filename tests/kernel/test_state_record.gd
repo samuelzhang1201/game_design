@@ -243,6 +243,7 @@ func test_the_state_names_the_fields_that_hold_records() -> void:
 	s.pending_event = PendingEvent.of("c0_01")   # null while nothing waits
 	s.day_resolution = DayResolution.begin(1, false)   # null between days
 	s.debate = CouncilDebate.new()   # null while nobody argues
+	s.month_report = TickReport.new()   # null before a month closes
 	for p: Dictionary in s.get_property_list():
 		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			var value: Variant = s.get(p["name"])
