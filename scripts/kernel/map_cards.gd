@@ -507,8 +507,8 @@ static func production_rates(repo: DataRepository, line: Dictionary) -> Array[Fa
 		made.label = MapEconomy.good_label(repo, good)
 		made.units = float(n)
 		made.tag = good_tag(repo, good)
-		made.gold = n * int(ge["price_gold"])
-		made.pool = String(ge["pool"])
+		made.gold = n * ge.price_gold
+		made.pool = ge.pool
 		out.append(made)
 	out.sort_custom(__most_first)
 	return out
@@ -655,7 +655,7 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 	for who: String in __people_of(state, family):
 		for faction: String in FactionSystem.known_of(repo, state, who):
 			card.say("party", Msg.make("card.house.party", {"character": who,
-				"faction": DataRepository.authored(repo.factions[faction], "label")}), MapTarget.faction(faction))
+				"faction": repo.factions[faction].named()}), MapTarget.faction(faction))
 	__say_men(card, repo, state, family)
 	for entry in __told(repo, book.log):
 		card.tell(Msg.make("house.reason.unknown") if entry.kind == HouseBook.PLOT else entry.reason,

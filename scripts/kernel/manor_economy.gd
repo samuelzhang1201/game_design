@@ -20,7 +20,7 @@ static func forget() -> void:
 ## 1000)), tabulated once per good as ticks pass. Integer, so a save ticks
 ## to the same numbers on every machine (invariant 2).
 static func growth_index(repo: DataRepository, good: String, tick: int) -> int:
-	var g := int(repo.goods_economy_of(good)["growth_permille"])
+	var g := repo.goods_economy_of(good).growth_permille
 	var key := "%d|%s" % [repo.get_instance_id(), good]
 	var table: PackedInt32Array = _growth.get(key, PackedInt32Array([1000]))
 	while table.size() <= tick:
@@ -103,7 +103,7 @@ static func line_of(repo: DataRepository, state: GameState, cell: int, tick: int
 		if u <= 0:
 			continue
 		units[good] = int(units.get(good, 0)) + u
-		town_gold += u * int(repo.goods_economy_of(good)["price_gold"])
+		town_gold += u * repo.goods_economy_of(good).price_gold
 	var tariff := 0
 	if town_gold > 0:
 		tariff = int(roundf(float(town_gold) * float(rates.y)
@@ -136,8 +136,8 @@ static func line_of(repo: DataRepository, state: GameState, cell: int, tick: int
 	codes.sort()
 	for good: String in codes:
 		var ge := repo.goods_economy_of(good)
-		var gold := int(units[good]) * int(ge["price_gold"])
-		if String(ge["pool"]) == "strategic":
+		var gold := int(units[good]) * ge.price_gold
+		if ge.pool == "strategic":
 			strategic += gold
 		else:
 			civil += gold

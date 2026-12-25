@@ -47,5 +47,5 @@ func test_refused_on_a_manor_the_crown_does_not_hold() -> void:
 func test_the_order_reads_the_rate_table() -> void:
 	var req := ActionRequest.make("WORKSHOP_RATE", {"cell": cell, "rate": 250})
 	assert_ne(sys.validate(req, s), Msg.ok(), "no such rate in the table")
-	data.workshop_rates.append({"rate_permille": 250, "word": "at a quarter", "ledger_label": "Run it at a quarter"})
+	data.workshop_rates.append(SuiteData.filled(WorkshopRate.new(), {"rate_permille": 250, "word": "at a quarter"}))
 	assert_eq(sys.validate(req, s), Msg.ok(), "a row added to the table is a rate")

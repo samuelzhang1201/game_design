@@ -13,10 +13,10 @@ const __HEADLINES := {"join": "card.faction.log.join", "leave": "card.faction.lo
 static func card(repo: DataRepository, state: GameState, faction: String) -> FactCard:
 	if not state.factions.has(faction) or state.factions[faction].told == "" or not repo.factions.has(faction):
 		return null
-	var row: Dictionary = repo.factions[faction]
-	var title := Msg.make("card.faction", {"faction": DataRepository.authored(row, "label")})
-	var page := FactCard.new("faction", faction, title, repo.resolve_realm("player_realm"), String(row["label"]))
-	page.house = (state.characters[String(row["leader"])] as Character).family_name
+	var rule := repo.factions[faction]
+	var title := Msg.make("card.faction", {"faction": rule.named()})
+	var page := FactCard.new("faction", faction, title, repo.resolve_realm("player_realm"), rule.label)
+	page.house = (state.characters[rule.leader] as Character).family_name
 	page.ask = Msg.make("card.ask.what_known", {"name": title})
 	if FactionSystem.stands(state, faction):
 		__say_standing(page, repo, state)
@@ -32,14 +32,14 @@ static func card(repo: DataRepository, state: GameState, faction: String) -> Fac
 ## answers gave it or took from it, and who stands in it.
 static func __say_standing(page: FactCard, repo: DataRepository, state: GameState) -> void:
 	var faction := page.code
-	page.say("faction_stage", DataRepository.authored(repo.faction_stages[state.factions[faction].told], "label"))
+	page.say("faction_stage", repo.faction_stages[state.factions[faction].told].named())
 	var next := FactionSystem.next_known(repo, state, faction)
 	if not next.is_empty():
 		page.say("faction_next", next)
 	page.say("faction_asks", __asks(repo, state, faction))
 	page.say("faction_strength", __strength(repo, state, faction))
-	for given: Dictionary in FactionSystem.leverage_of(repo, state, faction):
-		page.say("faction_helped" if int(given["power"]) > 0 else "faction_hurt", DataRepository.authored(given, "label"))
+	for given in FactionSystem.leverage_of(repo, state, faction):
+		page.say("faction_helped" if given.power > 0 else "faction_hurt", given.named())
 	for who: String in __by_weight(repo, state, faction):
 		page.say("faction_member", __member(repo, state, faction, who))
 
@@ -54,19 +54,18 @@ static func __asks(repo: DataRepository, state: GameState, faction: String) -> D
 
 ## What the strength he can see is enough for, by the stage he was told of.
 static func __strength(repo: DataRepository, state: GameState, faction: String) -> Dictionary:
-	var row: Dictionary = repo.faction_stages[state.factions[faction].told]
 	var power := FactionSystem.known_power(repo, state, faction)
-	if power < int(row["min_faction_power"]) * 100:
+	if not repo.faction_stages[state.factions[faction].told].borne_by(power):
 		return Msg.make("card.faction.too_weak")
 	var next := FactionSystem.stage_after(repo, faction, state.factions[faction].told)
-	return Msg.make("card.faction.may_go_further") if not next.is_empty() and power >= int(next["min_faction_power"]) * 100 \
+	return Msg.make("card.faction.may_go_further") if next != null and next.borne_by(power) \
 		else Msg.make("card.faction.holds")
 
 
 ## The members the king sees: the leader, then those who bring most as far as they will go.
 static func __by_weight(repo: DataRepository, state: GameState, faction: String) -> Array:
 	var f := state.factions[faction]
-	var leader := String(repo.factions[faction]["leader"])
+	var leader := repo.factions[faction].leader
 	var ids: Array = f.member_ids().filter(func(who: String) -> bool: return not f.members[who].hidden)
 	var brings := {}
 	for who: String in ids:
@@ -79,7 +78,7 @@ static func __by_weight(repo: DataRepository, state: GameState, faction: String)
 
 ## How far he will go, where that is heading, and the two feelings that move it.
 static func __member(repo: DataRepository, state: GameState, faction: String, who: String) -> Dictionary:
-	var leader := String(repo.factions[faction]["leader"])
+	var leader := repo.factions[faction].leader
 	var goes := state.factions[faction].members[who].commitment
 	var resolve := FactionSystem.resolve_of(state, who, leader)
 	var said := {"character": who, "goes": Msg.make(__band(repo, goes)),

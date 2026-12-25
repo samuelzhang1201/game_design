@@ -45,17 +45,14 @@ static func forget(state: GameState, cell: int) -> void:
 
 ## The rates WORKSHOP_RATE accepts (data/economy/workshop_rates.csv), lowest first.
 static func rates(repo: DataRepository) -> Array:
-	var out: Array = []
-	for row: Dictionary in repo.workshop_rates:
-		out.append(int(row["rate_permille"]))
-	return out
+	return repo.workshop_rates.map(func(rate: WorkshopRate) -> int: return rate.rate_permille)
 
 
 ## "cold" / "at half" / "in full" — the table's word for a rate, a message.
 static func rate_word(repo: DataRepository, rate: int) -> Variant:
-	for row: Dictionary in repo.workshop_rates:
-		if int(row["rate_permille"]) == rate:
-			return DataRepository.authored(row, "word")
+	for known in repo.workshop_rates:
+		if known.rate_permille == rate:
+			return known.named()
 	return "%d‰" % rate   # every rate the game sets has its row's word
 
 

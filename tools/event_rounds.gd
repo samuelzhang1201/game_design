@@ -21,9 +21,9 @@ static func opens_when(repo: DataRepository, id: String) -> String:
 ## Makes the faction stand that brings `id` before the council, with the nobles at court beside its leader.
 ## Whom an answer calls back is gone first.
 static func stand(repo: DataRepository, state: GameState, id: String) -> void:
-	for beat: Dictionary in repo.faction_beats:
-		var faction := String(beat["faction_id"])
-		if not repo.branch_opens(String(beat["branch"]), id) or FactionSystem.stands(state, faction):
+	for beat in repo.faction_beats:
+		var faction := beat.faction_id
+		if not repo.branch_opens(beat.branch, id) or FactionSystem.stands(state, faction):
 			continue
 		var nobles := state.characters.keys().filter(func(who: String) -> bool:
 			return state.characters[who].category == "noble" and not Character.LEFT_COURT in state.characters[who].flags)

@@ -314,7 +314,7 @@ static func purses(repo: DataRepository, state: GameState) -> PurseSplit:
 	for family: String in regards:
 		var m := HouseContract.month(repo, month.tax_by_house.get(family, 0),
 			HouseContract.purse_of(state, family), regards[family],
-			int((obstructing.get(family, {}) as Dictionary).get("dues_withheld_permille", 0)))
+			obstructing[family].dues_withheld_permille if obstructing.has(family) else 0)
 		out.houses[family] = m
 		out.crown.tax += m.paid
 	out.lord.strategic = month.crown.strategic

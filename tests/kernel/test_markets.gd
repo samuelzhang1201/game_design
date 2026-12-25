@@ -278,7 +278,7 @@ func test_market_value_sums_its_pool() -> void:
 		if String(row["market_id"]) != id:
 			continue
 		var v := float(row["stock"]) * float(row["price"])
-		if String(data.goods_economy_of(String(row["good_code"]))["pool"]) == "strategic":
+		if data.goods_economy_of(String(row["good_code"])).pool == "strategic":
 			strategic += v
 		else:
 			civil += v
@@ -294,10 +294,10 @@ func test_basket_price_is_stock_weighted_against_the_catalogue() -> void:
 		if String(row["market_id"]) != id:
 			continue
 		var ge := data.goods_economy_of(String(row["good_code"]))
-		if String(ge["pool"]) != "civil":
+		if ge.pool != "civil":
 			continue
 		paid += float(row["stock"]) * float(row["price"])
-		list += float(row["stock"]) * float(ge["price_gold"])
+		list += float(row["stock"]) * float(ge.price_gold)
 	var want := 1000 if list <= 0.0 else int(roundf(paid / list * 1000.0))
 	assert_eq(MarketSystem.basket_price_permille(data, id, "civil"), want)
 	assert_eq(MarketSystem.basket_price_permille(data, "no such market", "civil"), 1000)

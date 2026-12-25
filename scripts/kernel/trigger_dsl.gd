@@ -127,7 +127,7 @@ static func _clause(c: String, state: GameState, data: DataRepository, figures: 
 			push_error("TriggerDsl: no such stage: " + c)
 			return false
 		return FactionSystem.stands(state, reached[0]) \
-			and int(data.faction_stages[state.factions[reached[0]].stage]["stage"]) >= int(data.faction_stages[reached[1]]["stage"])
+			and data.faction_stages[state.factions[reached[0]].stage].rank >= data.faction_stages[reached[1]].rank
 	if c.begins_with("arc="):
 		# arc=<arc>:<outcome> — how one of the chapter's stories ended
 		var ended := c.substr(4).split(":")

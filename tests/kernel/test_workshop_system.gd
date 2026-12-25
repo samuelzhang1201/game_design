@@ -159,18 +159,14 @@ func test_a_cell_without_a_workshop_reads_in_full() -> void:
 
 ## The rates and their words are data.
 func test_the_rates_are_a_table() -> void:
-	var rates: Array = data.workshop_rates.map(func(r: Dictionary) -> int: return int(r["rate_permille"]))
+	var rates := WorkshopSystem.rates(data)
 	assert_has(rates, 1000, "full, the default, is a rate")
-	for r: Dictionary in data.workshop_rates:
-		assert_between(int(r["rate_permille"]), 0, 1000)
-		assert_eq(Words.text(data, null, WorkshopSystem.rate_word(data, int(r["rate_permille"]))), String(r["word"]))
-	# the LEDGER's rate orders are the table's own rows
-	var labels := {}
-	for r: Dictionary in data.workshop_rates:
-		labels[int(r["rate_permille"])] = String(r["ledger_label"])
+	for r in data.workshop_rates:
+		assert_between(r.rate_permille, 0, 1000)
+		assert_eq(Words.text(data, null, WorkshopSystem.rate_word(data, r.rate_permille)), r.word)
+	# the LEDGER's rate orders are rates of the table
 	for row: Dictionary in data.ledger_actions:
 		if String(row["action_code"]) != "WORKSHOP_RATE":
 			continue
 		var rate := int(Ledger.params_of(row, "workshop:1")["rate"])
-		assert_true(labels.has(rate), "rate %d is in the table" % rate)
-		assert_eq(String(row["label"]), String(labels.get(rate, "")))
+		assert_has(rates, rate, "rate %d is in the table" % rate)

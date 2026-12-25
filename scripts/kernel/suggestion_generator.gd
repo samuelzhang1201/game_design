@@ -118,7 +118,7 @@ func _faction_sug(state: GameState, seat: String, faction: String) -> Array:
 			granted.push_front(request)
 		else:
 			granted.append(request)
-	var label: Variant = DataRepository.authored(data.factions[faction], "label")
+	var label: Variant = data.factions[faction].named()
 	if not bought.is_empty():
 		var price := func(request: ActionRequest) -> int:
 			return FactionOrders.price_of(data, state, faction, String(request.params["character"]))

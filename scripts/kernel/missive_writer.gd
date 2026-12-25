@@ -124,23 +124,22 @@ static func dues_withheld(repo: DataRepository, state: GameState, families: Arra
 ## can see, what each of their houses keeps from the crown, and, where it may go further, how it does and from when. About the faction.
 static func faction_stage(repo: DataRepository, state: GameState, faction: String) -> Missive:
 	var f := state.factions[faction]
-	var row: Dictionary = repo.faction_stages[f.stage]
 	var seen: Array = f.member_ids().filter(func(who: String) -> bool: return not f.members[who].hidden)
-	var facts: Array[Missive.Fact] = [Missive.Said.new("stage", Msg.make("letter.label.faction_stage"), DataRepository.authored(row, "label")),
+	var facts: Array[Missive.Fact] = [Missive.Said.new("stage", Msg.make("letter.label.faction_stage"), repo.faction_stages[f.stage].named()),
 		Missive.Said.new("members", Msg.make("letter.label.faction_members"), Msg.make("words.items",
 			{"items": seen.map(func(who: String) -> Dictionary: return Msg.make("letter.text.faction_member", {"character": who}))}))]
 	var obstructing := FactionSystem.obstructing(repo, state)
-	for family: String in obstructing:
-		var asked: Dictionary = obstructing[family]
+	for family in obstructing:
+		var how := obstructing[family]
 		@warning_ignore("integer_division")  # whole per cent
-		var said := {"percent": int(asked["dues_withheld_permille"]) / 10}
+		var said := {"percent": how.dues_withheld_permille / 10}
 		facts.append(Missive.Said.new("obstructs@" + family, Msg.make("letter.label.faction_obstructs", {"house": family}),
-			Msg.make("letter.text.faction_lays_aside" if bool(asked["lays_decrees_aside"]) else "letter.text.faction_slow", said)))
+			Msg.make("letter.text.faction_lays_aside" if how.lays_decrees_aside else "letter.text.faction_slow", said)))
 	var next := FactionSystem.next_known(repo, state, faction)
 	if not next.is_empty():
 		facts.append(Missive.Said.new("next", Msg.make("letter.label.faction_next"), next))
 	return Missive.new("faction", "truth", state.absolute_day(), MapTarget.faction(faction),
-		Msg.make("letter.title.faction", {"faction": DataRepository.authored(repo.factions[faction], "label")}), facts)
+		Msg.make("letter.title.faction", {"faction": repo.factions[faction].named()}), facts)
 
 
 ## The page of the king's bond (Bond writes its lines), about the realm's home province.

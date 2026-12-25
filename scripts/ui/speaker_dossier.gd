@@ -371,7 +371,7 @@ func __fill_factions(who: String) -> void:
 	var state := host.session.kernel.state
 	for faction: String in FactionSystem.known_of(data, state, who):
 		box.add_child(facts.page_link(faction, Words.say(data, state, "card.house.party",
-			{"character": who, "faction": DataRepository.authored(data.factions[faction], "label")}), MapTarget.faction(faction)))
+			{"character": who, "faction": data.factions[faction].named()}), MapTarget.faction(faction)))
 
 
 func __tool_row(label_text: String, color: Color) -> Label:

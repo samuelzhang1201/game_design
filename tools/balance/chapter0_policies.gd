@@ -198,5 +198,5 @@ func spent(c: Dictionary) -> float:
 		if p[0] == "gold" and p.size() > 1:
 			total -= float(p[1])
 		elif p[0] == "world" and p.size() > 2 and p[1] == "metrics.grain":
-			total -= float(p[2]) * float(repo.goods_economy_of("grain")["price_gold"])
+			total -= float(p[2]) * float(repo.goods_economy_of("grain").price_gold)
 	return total

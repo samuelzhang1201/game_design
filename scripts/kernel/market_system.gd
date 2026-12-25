@@ -87,7 +87,7 @@ static func goods_of_market(repo: DataRepository, market_id: String) -> Array:
 static func market_value(repo: DataRepository, market_id: String, pool: String) -> int:
 	var total := 0.0
 	for row: Dictionary in goods_of_market(repo, market_id):
-		if String(repo.goods_economy_of(String(row["good_code"]))["pool"]) == pool:
+		if repo.goods_economy_of(String(row["good_code"])).pool == pool:
 			total += float(row["stock"]) * float(row["price"])
 	return int(roundf(total))
 
@@ -100,10 +100,10 @@ static func basket_price_permille(repo: DataRepository, market_id: String, pool:
 	var list := 0.0
 	for row: Dictionary in goods_of_market(repo, market_id):
 		var ge := repo.goods_economy_of(String(row["good_code"]))
-		if String(ge["pool"]) != pool:
+		if ge.pool != pool:
 			continue
 		paid += float(row["stock"]) * float(row["price"])
-		list += float(row["stock"]) * float(ge["price_gold"])
+		list += float(row["stock"]) * float(ge.price_gold)
 	return 1000 if list <= 0.0 else int(roundf(paid / list * 1000.0))
 
 

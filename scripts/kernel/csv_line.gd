@@ -57,6 +57,14 @@ func flag(column: String) -> bool:
 	return cell == "1"
 
 
+## `yes` or `no`.
+func yes(column: String) -> bool:
+	var cell := text(column)
+	if cell != "yes" and cell != "no":
+		wrong(column, "\"%s\" is neither yes nor no" % cell)
+	return cell == "yes"
+
+
 ## The parts of a cell written `a|b|c`; none for an empty one.
 func parts(column: String) -> Array[String]:
 	var out: Array[String] = []
