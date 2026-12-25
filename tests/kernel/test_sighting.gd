@@ -333,7 +333,8 @@ func test_a_ghosts_card_stands_at_the_ghost() -> void:
 	s.day += 4
 	var card := MapRegiments.army_card(repo, Sighting.GHOST_CODE + foe, s)
 	assert_eq(card.code, Sighting.GHOST_CODE + foe)
-	assert_eq(card["center"], ArmyRoute.metres_to_pack(repo, far + Vector2i(r, 0)), "where it was seen, not where it is")
+	assert_eq(card.fact("last_known_near").text, Intel.place_label(repo, s, ArmyRoute.metres_to_pack(repo, far + Vector2i(r, 0))),
+		"where it was seen, not where it is")
 	assert_eq(Words.text(repo, s, card.fact("sighted").text), "Last seen 4 days ago — about %s men" % Intel.num(s.sightings[foe].men))
 	assert_eq(Words.text(repo, s, card.fact("under_arms").text), "about " + Intel.num(s.sightings[foe].men))
 	assert_eq(MapTarget.regiment(Sighting.GHOST_CODE + foe).label(repo, s),

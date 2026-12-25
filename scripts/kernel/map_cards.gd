@@ -331,7 +331,8 @@ static func __fill_ground(card: FactCard.Manor, repo: DataRepository, _state: Ga
 
 static func __ground_of(repo: DataRepository, cell: int) -> Variant:
 	var row: Dictionary = repo.cells.get(cell, {})
-	return DataRepository.authored(repo.biomes.get(int(row.get("biome_id", -1)), {}), "label")
+	var biome: Dictionary = repo.biomes.get(int(row.get("biome_id", -1)), {})
+	return DataRepository.authored(biome, "label")
 
 ## The ground's name, or its name on the coast where a neighbour is sea.
 static func __terrain_of(repo: DataRepository, cell: int, ground: Variant) -> Variant:

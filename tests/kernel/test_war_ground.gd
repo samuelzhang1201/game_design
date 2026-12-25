@@ -203,8 +203,8 @@ func test_a_reading_walks_its_march_once() -> void:
 	gut.p("%d days: the march reads %d balance values, the reading %d" % [days, march, counted.asked])
 	assert_eq(int(r["regiment"]["days"]), days)
 	assert_gt(days, 3, "a long march")
-	assert_lt(march, 100 * days, "a day of the march reads few values")
-	assert_lt(counted.asked, march + march / 2, "the march is walked once")
+	assert_lt(march, 30 * days, "a day of the march reads few values")
+	assert_lt(counted.asked - march, 120, "beside its march a reading reads few values")
 
 
 func test_a_land_regiment_cannot_march_into_the_sea() -> void:
