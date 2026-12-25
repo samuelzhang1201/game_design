@@ -12,7 +12,7 @@ func before_each() -> void:
 	state.military_cohorts.clear()
 	state.military_rosters.clear()
 	state.military_events.clear()
-	state.military_migration.clear()
+	state.military_migration = null
 	state.army_roster.clear()
 	state.regiments.clear()
 	state.foes.clear()
@@ -152,7 +152,7 @@ func test_opening_partitions_personnel_before_capped_mobilization() -> void:
 		state.military_cohorts.clear()
 		state.military_rosters.clear()
 		state.military_events.clear()
-		state.military_migration.clear()
+		state.military_migration = null
 		var result := _initialize()
 		assert_true(result.is_ok(), str(result.error))
 		var living: Array = []

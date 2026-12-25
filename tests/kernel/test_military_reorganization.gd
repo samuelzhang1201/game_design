@@ -91,7 +91,7 @@ func test_recursive_2500_and_2001_have_binary_path_ids() -> void:
 func test_frozen_day_or_round_is_byte_unchanged_then_completes() -> void:
 	for day: bool in [true, false]:
 		before_each()
-		state.military_migration.organization_pending = true
+		MilitaryMigration.edit_of(state).organization_pending = true
 		if day: state.day_resolution = DayResolution.of_saved({"phase": "battles", "battle_index": 1})
 		else: state.battles = [Battle.from_dict({"id": 1, "att": [original], "def": [], "pending_round": {"att": [original], "roll": 99}})]
 		var before := SaveLoad.state_hash(state)
@@ -206,7 +206,7 @@ func test_completed_frozen_day_migrates_at_its_first_empty_boundary() -> void:
 		assert_eq(MilitaryReorganization.reconcile(repo, candidate).status, Progress.RUNNING)
 		assert_eq(TickEngine.new(repo).resolve_day(candidate).status, "complete")
 		assert_null(candidate.day_resolution)
-		assert_eq(int(candidate.military_migration.get("living_cap_version", 0)), 2, "Do not wait for another day call")
+		assert_eq(candidate.military_migration.living_cap_version, 2, "Do not wait for another day call")
 	assert_eq(SaveLoad.state_hash(state), SaveLoad.state_hash(restored))
 	assert_eq(state.rng.to_dict(), rng_before)
 
@@ -265,7 +265,7 @@ func test_paid_legacy_assembly_completes_once_after_json_and_split() -> void:
 	assert_eq(RecruitmentSystem.recruit(repo, state, request).error, Msg.ok())
 	var gold := state.recruitment_projects["legacy-paid"].quote.gold
 	repo.balance.army_living_cap_men = 1000
-	state.military_migration.organization_pending = true
+	MilitaryMigration.edit_of(state).organization_pending = true
 	var chest: float = state.metrics.treasury
 	var residents := state.world.duplicate(true)
 	assert_eq(_reconcile().status, Progress.COMPLETE)

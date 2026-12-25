@@ -12,7 +12,7 @@ func before_each() -> void:
 	state.military_rosters.clear()
 	state.military_cohorts.clear()
 	state.military_events.clear()
-	state.military_migration.clear()
+	state.military_migration = null
 	repo.balance["recruitment_eligible_permille"] = 1000
 	province = MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm"))[0]
 	state.world[_path("rural_population")] = 1000

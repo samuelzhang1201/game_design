@@ -53,14 +53,14 @@ class Origin:
 
 
 static func initialize(repo: DataRepository, state: GameState) -> Answer:
-	if int(state.military_migration.get("version", 0)) == VERSION:
+	if MilitaryMigration.is_done(state):
 		if state.military_rosters.is_empty() or state.military_cohorts.is_empty():
 			return Answer.refused(Msg.diag("military_bootstrap.military_initialization_marker_no_personnel"))
 		var integrity: Variant = integrity_error(repo, state)
 		if not Msg.is_blank(integrity):
 			return Answer.refused(integrity)
 		return Answer.new()
-	if not state.military_migration.is_empty() or not state.military_rosters.is_empty() \
+	if state.military_migration != null or not state.military_rosters.is_empty() \
 			or not state.military_cohorts.is_empty() or not state.military_events.is_empty():
 		return Answer.refused(Msg.diag("military_bootstrap.cannot_initialize_partial_unsupported_military"))
 	if state.army_roster.is_empty():
@@ -107,8 +107,12 @@ static func initialize(repo: DataRepository, state: GameState) -> Answer:
 		result = Roster.assign_commander(repo, candidate, code, plan.appointments[code], Msg.make("army.personnel.opening_command"))
 		if not result.is_ok():
 			return result
-	candidate.military_migration.merge({"version": VERSION, "status": "initialized",
-		"origin_rule": "opening_province_recruitment_weights", "organization_version": 1, "event_id": INITIAL_EVENT}, true)
+	var enlisted := MilitaryMigration.edit_of(candidate)
+	enlisted.version = VERSION
+	enlisted.status = "initialized"
+	enlisted.origin_rule = "opening_province_recruitment_weights"
+	enlisted.organization_version = 1
+	enlisted.event_id = INITIAL_EVENT
 	tx.commit(["army_roster", "military_rosters", "military_cohorts", "military_events", "military_migration"])
 	return Answer.new()
 
@@ -230,15 +234,15 @@ static func migrate(repo: DataRepository, state: GameState) -> Answer:
 		var refusal: Variant = state.day_resolution.refusal()
 		if not refusal.is_empty():
 			return Answer.refused(refusal)
-	if state.military_migration.has("import_main_v7"):
+	if state.military_migration != null and state.military_migration.import_main_v7 != null:
 		return _import_main_v7(repo, state)
-	if int(state.military_migration.get("version", 0)) == VERSION:
+	if MilitaryMigration.is_done(state):
 		var error: Variant = _migration_integrity_error(repo, state)
 		if not error.is_empty():
 			return Answer.refused(error)
 		_mark_living_pending(repo, state)
 		return Answer.new()
-	if not state.military_migration.is_empty() or not state.military_rosters.is_empty() \
+	if state.military_migration != null or not state.military_rosters.is_empty() \
 			or not state.military_cohorts.is_empty() or not state.military_events.is_empty():
 		return Answer.refused(Msg.diag("military_bootstrap.cannot_migrate_partial_unsupported_military"))
 	if state.army_roster.is_empty():
@@ -357,13 +361,19 @@ static func migrate(repo: DataRepository, state: GameState) -> Answer:
 	var event_id := "military:migration:personnel:v1"
 	PersonnelReceipt.file(candidate, event_id, {"kind": "legacy_personnel_import",
 		"reason": Msg.diag("military_bootstrap.personnel_import_preserved", {"estimates": origin_estimates})})
-	candidate.military_migration = {"version": VERSION, "status": "personnel_migrated",
-		"organization_pending": true, "event_id": event_id,
-		"origin_rule": "saved_equipment_provenance_current_population_weights_with_opening_fallback",
-		"reconstructed_provenance": reconstructed, "opening_population_fallback": fallback_sources,
-		"origin_estimates": origin_estimates,
-		"historical_identity_rule": "unrecorded_anonymous_losses_not_family_facts;surviving_fit_use_configured_noble_share",
-		"historical_population_rule": "not_replayed", "recruitment_blocked": not conflicts.is_empty(), "conflicts": conflicts}
+	var taken_over := MilitaryMigration.edit_of(candidate)
+	taken_over.version = VERSION
+	taken_over.status = "personnel_migrated"
+	taken_over.organization_pending = true
+	taken_over.event_id = event_id
+	taken_over.origin_rule = "saved_equipment_provenance_current_population_weights_with_opening_fallback"
+	taken_over.reconstructed_provenance = reconstructed
+	taken_over.opening_population_fallback = fallback_sources
+	taken_over.origin_estimates = origin_estimates
+	taken_over.historical_identity_rule = "unrecorded_anonymous_losses_not_family_facts;surviving_fit_use_configured_noble_share"
+	taken_over.historical_population_rule = "not_replayed"
+	taken_over.recruitment_blocked = not conflicts.is_empty()
+	taken_over.conflicts = conflicts
 	tx.commit(["characters", "army_roster", "military_rosters", "military_cohorts", "military_events", "military_migration"])
 	return Answer.new()
 
@@ -374,7 +384,7 @@ static func _mark_living_pending(repo: DataRepository, state: GameState) -> void
 		for id: String in roster.cohort_ids:
 			assigned += state.military_cohorts[id].fit + state.military_cohorts[id].wounded
 		if assigned > int(repo.bal("army_living_cap_men")):
-			state.military_migration.organization_pending = true
+			MilitaryMigration.edit_of(state).organization_pending = true
 
 static func _migration_cohort(state: GameState, code: String, origin: Origin, identity: String,
 		status: String, count: int, family: String, person: String) -> void:
@@ -461,15 +471,14 @@ static func _migration_conflicts(repo: DataRepository, state: GameState) -> Arra
 static func _import_main_v7(repo: DataRepository, state: GameState) -> Answer:
 	var tx := StateTx.begin(state)
 	var candidate := tx.work
-	var imported: Dictionary = candidate.military_migration["import_main_v7"]
-	if not ArmySplit.is_whole_count(imported.get("organization_version", -1)) \
-			or int(imported["organization_version"]) > 1:
+	var imported := candidate.military_migration.import_main_v7
+	if imported.organization_version < 0 or imported.organization_version > 1:
 		return Answer.refused(Msg.diag("military_bootstrap.unsupported_saved_military_organization_version"))
-	var version := int(imported["organization_version"])
+	var version := imported.organization_version
 	if candidate.military_cohorts.is_empty() and candidate.military_rosters.is_empty() and candidate.military_events.is_empty():
 		if version > 0:
 			return Answer.refused(Msg.diag("military_bootstrap.completed_organization_no_ledger"))
-		candidate.military_migration = {}
+		candidate.military_migration = null
 		var legacy := migrate(repo, candidate)
 		if not legacy.is_ok():
 			return legacy
@@ -492,7 +501,8 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Answer:
 			if matches.size() != 1:
 				return Answer.refused(Msg.diag("military_bootstrap.saved_commander_needs_one_existing", {"detail": code}))
 			UnitRoster.edit_of(candidate, code).set_commander_cohort(matches[0])
-		candidate.military_migration = {"version": VERSION, "status": "main_v7_imported"}
+		candidate.military_migration = MilitaryMigration.new()
+		candidate.military_migration.status = "main_v7_imported"
 	for code: String in candidate.army_roster:
 		var source := ArmySplit.saved_sources(repo, candidate.army_roster[code])
 		if not source.is_ok():
@@ -501,19 +511,23 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Answer:
 	var integrity: Variant = _migration_integrity_error(repo, candidate)
 	if not integrity.is_empty():
 		return Answer.refused(integrity)
-	var conflicts: Array = imported.get("conflicts", []).duplicate(true)
+	var conflicts: Array = imported.conflicts.duplicate(true)
 	for conflict: Dictionary in _migration_conflicts(repo, candidate):
 		if not conflict in conflicts:
 			conflicts.append(conflict)
-	candidate.military_migration.merge({"version": VERSION, "organization_version": version,
-		"organization_pending": version == 0 or bool(imported.get("organization_pending", false)),
-		"unit_mapping": imported.get("unit_mapping", {}).duplicate(true),
-		"conflicts": conflicts, "recruitment_blocked": not conflicts.is_empty(),
-		"import_evidence": imported.duplicate(true), "historical_population_rule": "not_replayed"}, true)
+	var taken_over := MilitaryMigration.edit_of(candidate)
+	taken_over.version = VERSION
+	taken_over.organization_version = version
+	taken_over.organization_pending = version == 0 or imported.organization_pending
+	taken_over.unit_mapping = imported.unit_mapping.duplicate(true)
+	taken_over.conflicts = conflicts
+	taken_over.recruitment_blocked = not conflicts.is_empty()
+	taken_over.import_evidence = imported.clone() as MilitaryMigration.OldLedger
+	taken_over.historical_population_rule = "not_replayed"
 	for battle: Battle in BattleSystem.edit_all(candidate):
 		if bool(battle.ended) or bool(battle.finished):
 			continue
-		if battle.id <= 0 or imported.get("sideless_battle", false):
+		if battle.id <= 0 or imported.sideless_battle:
 			return Answer.refused(Msg.diag("military_bootstrap.malformed_saved_active_battlefield"))
 		BattleRules.freeze(repo, candidate, battle)
 		BattleFormation.ensure(battle)
@@ -522,10 +536,8 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Answer:
 			battle.def.order = Battle.Order.new("hold", Msg.make("battle.reason.defend_engagement"))
 	# Completed main organization IDs are authoritative even if today's cap differs.
 	if version == 1:
-		candidate.military_migration["organization_pending"] = false
+		MilitaryMigration.edit_of(candidate).organization_pending = false
 	_mark_living_pending(repo, candidate)
-	for field: String in ["army_roster", "military_migration"]:
-		candidate.set(field, GameState.whole(candidate.get(field)))
 	tx.commit(["characters", "army_roster", "military_rosters", "military_cohorts",
 		"military_events", "military_migration", "battles"])
 	return Answer.new()
