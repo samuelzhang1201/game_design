@@ -3,7 +3,7 @@ extends SessionTest
 ## as it moves after the month's close. The tenth month of the bond, with the purse and the
 ## stores both short of it and Harvest Day before the crown.
 
-const GOLD := 10800.0
+const GOLD := 9500.0
 const GRAIN := 24000.0
 
 
