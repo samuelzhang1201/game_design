@@ -21,7 +21,6 @@ extends SceneTree
 ##       unit ownership moves in, so a kingdom's live border is the merge of
 ##       the loops of the provinces it holds
 ##   <pack>/political/diplomacy.csv    every ordered pair of kingdoms and its stance
-##   <pack>/political/campaigns.csv    the wars Azgaar generated as history
 ##   <pack>/economy/kingdoms.csv       treasury, sales/poll tax, urban/rural population
 ##   <pack>/economy/provinces.csv      urban/rural population
 ##   <pack>/economy/burgs.csv          treasury, product, market; production.csv what
@@ -897,7 +896,7 @@ func _run() -> int:
 	if not _write_text(out_data + "/political/province_borders.csv", out):
 		return 1
 
-	# --- political/diplomacy.csv, political/campaigns.csv -----------------
+	# --- political/diplomacy.csv ------------------------------------------
 	# Azgaar's diplomacy row is indexed by state id; index 0 (neutrals) and the
 	# state's own slot hold "x", and state 0's row is a list of war notes.
 	out = _csv_line(["kingdom_code", "other_code", "stance"])
@@ -909,18 +908,6 @@ func _run() -> int:
 			out += _csv_line([String(state_code[int(s["i"])]), String(state_code[j]),
 				String(dip[j])])
 	if not _write_text(out_data + "/political/diplomacy.csv", out):
-		return 1
-	out = _csv_line(["kingdom_code", "label", "start_year", "end_year", "attacker_code",
-		"defender_code"])
-	for s in states:
-		for cp in (s.get("campaigns", []) as Array):
-			if not cp is Dictionary:
-				continue
-			out += _csv_line([String(state_code[int(s["i"])]), String(cp.get("name", "")),
-				str(int(cp.get("start", 0))), str(int(cp.get("end", 0))),
-				String(state_code.get(int(cp.get("attacker", 0)), "")),
-				String(state_code.get(int(cp.get("defender", 0)), ""))])
-	if not _write_text(out_data + "/political/campaigns.csv", out):
 		return 1
 
 	# --- economy/* --------------------------------------------------------
@@ -953,13 +940,12 @@ func _run() -> int:
 		return 1
 	if not _write_text(out_data + "/economy/production.csv", production):
 		return 1
-	out = _csv_line(["good_code", "good_id", "label", "value", "tags", "unit"])
+	out = _csv_line(["good_code", "label", "tags"])
 	for g in _active(pack.get("goods", [])):
 		var tags: Array[String] = []
 		for t in (g.get("tags", []) as Array):
 			tags.append(String(t))
-		out += _csv_line([String(good_code[int(g["i"])]), str(int(g["i"])), String(g["name"]),
-			_num2(float(g.get("value", 0))), "|".join(tags), String(g.get("unit", ""))])
+		out += _csv_line([String(good_code[int(g["i"])]), String(g["name"]), "|".join(tags)])
 	if not _write_text(out_data + "/economy/goods.csv", out):
 		return 1
 	out = _csv_line(["market_id", "center_burg"])
@@ -985,7 +971,7 @@ func _run() -> int:
 	if not _write_text(out_data + "/economy/market_goods.csv", market_goods):
 		return 1
 	var deals := _csv_line(["seller_type", "seller", "buyer_type", "buyer",
-		"good_code", "units", "price", "tax"])
+		"good_code", "units", "price"])
 	var deals_skipped := 0
 	for dl in (pack.get("deals", []) as Array):
 		var seller_type := String(dl.get("sellerType", ""))
@@ -1001,7 +987,7 @@ func _run() -> int:
 			continue
 		deals += _csv_line([seller_type, seller_id, buyer_type, buyer_id,
 			String(good_code[gid]), _num2(float(dl.get("units", 0))),
-			_num2(float(dl.get("price", 0))), _num2(float(dl.get("tax", 0)))])
+			_num2(float(dl.get("price", 0)))])
 	if not _write_text(out_data + "/economy/deals.csv", deals):
 		return 1
 	print("import_azgaar: deals.csv skipped %d of %d rows" % [
@@ -1064,44 +1050,22 @@ func _run() -> int:
 		return 1
 
 	# --- society/* --------------------------------------------------------
-	out = _csv_line(["culture_code", "culture_id", "label", "type", "expansionism", "color"])
+	out = _csv_line(["culture_code", "label"])
 	for cu in _active(pack.get("cultures", [])):
-		out += _csv_line([String(culture_code[int(cu["i"])]), str(int(cu["i"])),
-			String(cu["name"]), String(cu.get("type", "")),
-			_num2(float(cu.get("expansionism", 0))), String(cu.get("color", ""))])
+		out += _csv_line([String(culture_code[int(cu["i"])]), String(cu["name"])])
 	if not _write_text(out_data + "/society/cultures.csv", out):
 		return 1
-	out = _csv_line(["religion_code", "religion_id", "label", "type", "form", "culture_code",
-		"deity", "urban_population", "rural_population", "area"])
+	out = _csv_line(["religion_code", "label", "urban_population", "rural_population"])
 	for rl in _active(pack.get("religions", [])):
-		out += _csv_line([String(religion_code[int(rl["i"])]), str(int(rl["i"])),
-			String(rl["name"]), String(rl.get("type", "")), String(rl.get("form", "")),
-			String(culture_code.get(int(rl.get("culture", -1)), "")),
-			String(rl.get("deity", "")),
+		out += _csv_line([String(religion_code[int(rl["i"])]), String(rl["name"]),
 			str(int(round(float(rl.get("urban", 0)) * rate))),
-			str(int(round(float(rl.get("rural", 0)) * rate))), str(int(rl.get("area", 0)))])
+			str(int(round(float(rl.get("rural", 0)) * rate)))])
 	if not _write_text(out_data + "/society/religions.csv", out):
 		return 1
-	out = _csv_line(["zone_code", "label", "type", "cells", "center_x", "center_y",
-		"province_codes", "kingdom_codes"])
+	out = _csv_line(["zone_code", "label", "type", "cells"])
 	var zone_slugs: Dictionary = {}
 	for z in _active(pack.get("zones", [])):
 		var zcells: Array = z.get("cells", [])
-		var sx := 0.0
-		var sy := 0.0
-		var provs: Array[String] = []
-		var kings: Array[String] = []
-		for ci in zcells:
-			var c: Dictionary = cells[int(ci)]
-			sx += float((c["p"] as Array)[0])
-			sy += float((c["p"] as Array)[1])
-			var pc := String(prov_code.get(int(c.get("province", 0)), ""))
-			if pc != "" and not provs.has(pc):
-				provs.append(pc)
-			var kc := String(state_code.get(int(c.get("state", 0)), ""))
-			if kc != "" and not kings.has(kc):
-				kings.append(kc)
-		var n := maxi(zcells.size(), 1)
 		# the cells themselves, de-duplicated and ascending (a hazard's extent is drawn and tested by its cells)
 		var ids: Array = []
 		for ci in zcells:
@@ -1109,8 +1073,7 @@ func _run() -> int:
 				ids.append(int(ci))
 		ids.sort()
 		out += _csv_line([_take_slug(zone_slugs, String(z.get("name", ""))),
-			String(z.get("name", "")), String(z.get("type", "")), "|".join(ids.map(func(cell_id: int) -> String: return str(cell_id))),
-			_num2(sx / n), _num2(sy / n), "|".join(provs), "|".join(kings)])
+			String(z.get("name", "")), String(z.get("type", "")), "|".join(ids.map(func(cell_id: int) -> String: return str(cell_id)))])
 	if not _write_text(out_data + "/society/zones.csv", out):
 		return 1
 

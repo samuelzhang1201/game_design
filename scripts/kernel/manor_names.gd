@@ -6,7 +6,7 @@ extends RefCounted
 ## from the map seed and the cell id, so
 ## tools/bake_manors.gd forges the same table from the same export. Pure.
 
-## `specs`: [{cell_id, bank, burg_label, province_code, burg_code, culture_code}]
+## `specs`: [{cell_id, bank, burg_label, province_code, burg_code}]
 ## in any order; `banks`: {bank key: {names: PackedStringArray, min, max}}.
 ## Returns rows sorted by cell id: [{cell_id, manor_code, label, ...}].
 static func forge_table(map_seed: int, specs: Array, banks: Dictionary) -> Array:
@@ -53,8 +53,7 @@ static func forge_table(map_seed: int, specs: Array, banks: Dictionary) -> Array
 static func _row(spec: Dictionary, label: String) -> Dictionary:
 	return {"cell_id": int(spec["cell_id"]), "manor_code": NameForge.slug(label), "label": label,
 		"province_code": String(spec.get("province_code", "")),
-		"burg_code": String(spec.get("burg_code", "")),
-		"culture_code": String(spec.get("culture_code", ""))}
+		"burg_code": String(spec.get("burg_code", ""))}
 
 ## Two labels can slug alike ("Aldern-Wick" / "Aldern Wick"); the later one
 ## takes a numbered code, so a code always names one manor.

@@ -70,7 +70,7 @@ func test_forge_table_names_every_cell_once() -> void:
 	var specs: Array = []
 	for id in range(1, 41):
 		specs.append({"cell_id": id, "bank": 0, "burg_label": "", "province_code": "p1",
-			"burg_code": "", "culture_code": "merton"})
+			"burg_code": ""})
 	specs[4]["burg_label"] = "Shole"
 	specs[4]["burg_code"] = "shole"
 	specs[9]["burg_label"] = "Shole"  # a second town of the same name

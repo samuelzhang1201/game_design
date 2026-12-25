@@ -480,7 +480,6 @@
   "tests/map3d/test_missive_show_on_map.gd": 24.1,
   "tests/map3d/test_mounted_death_clips.gd": 0.2,
   "tests/map3d/test_pivot_provider.gd": 0.0,
-  "tests/map3d/test_unit_body_measurement.gd": 1.9,
   "tests/map3d/test_unit_turn.gd": 0.3,
   "tests/simulation/test_ambient_pool.gd": 57.4,
   "tests/simulation/test_conduct_replay.gd": 56.3,

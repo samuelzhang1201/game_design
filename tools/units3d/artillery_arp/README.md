@@ -164,13 +164,9 @@ pieces abreast at four phases of each clip, the infantry beside the STANDBY row,
 
 - **The locomotion policy** (2026-12-01: wire it first, the turning later). The installed
   policy row (`data/army/unit_locomotion.csv`) is still the stand-in infantry's and does not cover
-  this figure: the engine keeps its turn time and contact bound, and the opt-in candidate body path would pose
-  a gun by the infantry's stride and the infantry's pivot plan. The view's turns do not go through it
-  (`army_art.csv` `pivot` `own`, "The turn in place" above). A policy of its own needs the footprint
-  first: the MARCH envelope (2.19 m, 1130 simulation m at this scale) is wider than the arm's 875 m footprint
-  radius (`data/army/unit_footprints.csv`).
-- The engine's bodies are still spaced for a foot soldier (that footprint), so in a battle a foe's figure can
-  stand in a gun.
+  this figure: it would pose a gun by the infantry's pivot plan. The view's turns do not go through it
+  (`army_art.csv` `pivot` `own`, "The turn in place" above).
+- In a battle a foe's figure can stand in a gun: its MARCH envelope is 2.19 m.
 - The shot's fire and smoke: particles at `muzzle` and `vent` on the events above.
 - The realm tint: the tunic is Tripo part 11 with the sleeves' parts (the source body's `part` face attribute).
   `realm_tint.tres`'s `artillery` row is still the infantry's overlay, which paints nothing on this atlas.

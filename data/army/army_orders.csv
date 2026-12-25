@@ -1,2 +1,2 @@
-action_code,label,hint,params,notes
-ARMY_MARCH,March…,Then click where on the map to send it,,"the ellipsis says a second click follows: the order is AIMED, not issued by the menu"
+action_code,label,hint,notes
+ARMY_MARCH,March…,Then click where on the map to send it,"the ellipsis says a second click follows: the order is AIMED, not issued by the menu"
