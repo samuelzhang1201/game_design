@@ -10,9 +10,9 @@ const Policies := preload("res://tools/balance/chapter0_policies.gd")
 
 const SEED := 44
 ## first: the bond kept on the road of the burned mills; gentle: kept, the
-## compromise; random20: kept, the book shown; costliest and aggressive: the
+## compromise; ledger: kept, the book shown; costliest and aggressive: the
 ## two ways §3.4 says the bond must fail.
-const PLAYED := ["first", "costliest", "aggressive", "gentle", "random20"]
+const PLAYED := ["first", "costliest", "aggressive", "gentle", "ledger"]
 
 var __runs: Dictionary = {}
 var lines: Dictionary = {}
@@ -84,7 +84,7 @@ func test_at_the_hungry_gap_the_valleys_relief_is_a_third_of_the_stores() -> voi
 
 func test_the_most_expensive_answers_miss_the_purse() -> void:
 	assert_has(__failed(__run("costliest")), "purse", str(__run("costliest")["at_12"]))
-	for p: String in ["first", "gentle", "random20"]:
+	for p: String in ["first", "gentle", "ledger"]:
 		assert_false("purse" in __failed(__run(p)), "%s keeps the purse: %s" % [p, __run(p)["at_12"]])
 
 
@@ -125,6 +125,7 @@ func test_the_hungry_gaps_law_reaches_the_valley_before_the_harvest() -> void:
 	assert_gt(answers.size(), 1, "more than one answer was played: %s" % answers)
 
 
+## Among them c0_13: a rich, calm, well fed reign that shows the ledger (`ledger`) reaches it.
 func test_all_four_endings_are_reached() -> void:
 	var families := {}
 	for p: String in PLAYED:
