@@ -50,8 +50,9 @@ static func read_lines(path: String, build: Callable) -> bool:
 
 
 ## Every line of the file cut into its cells, the header first; none, with
-## DataRepository.last_error, for a file that does not open. A file with a quote in it goes through
-## the engine's CSV reader; any other is cut at its commas, which takes a seventh of the time.
+## DataRepository.last_error, for a file that does not open. A file with a quote or a carriage return
+## in it goes through the engine's CSV reader; any other is cut at its commas, which takes a
+## seventh of the time.
 static func __cells_of(path: String) -> Array[PackedStringArray]:
 	var out: Array[PackedStringArray] = []
 	var f := FileAccess.open(path, FileAccess.READ)
