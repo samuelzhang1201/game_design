@@ -341,9 +341,9 @@ static func __area_of(repo: DataRepository, cell: int) -> int:
 ## month, how far a switch has settled in), its estate and its defence.
 static func __fill_work(card: FactCard.Manor, repo: DataRepository, state: GameState, line: Dictionary) -> void:
 	var focus_code := ManorFocus.focus_of(repo, state, card.cell)
-	var focus: Dictionary = repo.manor_focus.get(focus_code, {})
-	if not focus.is_empty():
-		var good := String(focus.get("good_code", ""))
+	var focus: FocusRule = repo.manor_focus.get(focus_code)
+	if focus != null:
+		var good := focus.good_code
 		var ramp := ManorFocus.focus_ramp(repo, state, card.cell)
 		var settling: Variant = Msg.make("card.settling", {"pct": roundi(ramp * 100.0)}) if ramp < 1.0 else ""
 		card.say("chief_good", Msg.make("card.chief_good", {"focus": focus_code,
@@ -352,24 +352,24 @@ static func __fill_work(card: FactCard.Manor, repo: DataRepository, state: GameS
 	else:
 		card.say("chief_good", Msg.make("card.chief_good_none"))
 	var est := __estate_of(repo, state, card.cell, int(line["people"]))
-	if not est.is_empty():
+	if est != null:
 		# Its name says its size ("3 of 3" says nothing);
 		# the fact keeps the industry and the rank for tools and tooltips.
-		var named: Variant = DataRepository.authored(est, "label")
-		var industry := String(est["focus_code"])
+		var named: Variant = est.named()
+		var industry := est.focus_code
 		card.say("estate", Msg.make("card.estate", {"focus": industry, "size": __estate_size(repo, est)}) if Msg.is_blank(named) \
 			else Msg.make("card.estate_named", {"estate_lower": named, "focus": industry, "size": __estate_size(repo, est)}))
 	card.say("defence", str(roundi(ManorFocus.defence_of(repo, state, card.cell))))
 
-## The estate row a manor outside a town shows, {} for none.
-static func __estate_of(repo: DataRepository, state: GameState, cell: int, people: int) -> Dictionary:
-	if MapManors.burg_of(repo, cell) != "" or repo.manor_estates.is_empty():
-		return {}
+## The estate a manor outside a town shows, null for none.
+static func __estate_of(repo: DataRepository, state: GameState, cell: int, people: int) -> ManorEstate:
+	if MapManors.burg_of(repo, cell) != "":
+		return null
 	return MapObjects.estate_tier(repo, ManorFocus.focus_of(repo, state, cell), float(people))
 
-static func __estate_size(repo: DataRepository, est: Dictionary) -> Dictionary:
-	return Msg.make("card.estate_size", {"tier": int(float(est["tier"])),
-		"of": MapObjects.estate_rows(repo, String(est["focus_code"])).size()})
+static func __estate_size(repo: DataRepository, est: ManorEstate) -> Dictionary:
+	return Msg.make("card.estate_size", {"tier": est.tier,
+		"of": MapObjects.estate_rows(repo, est.focus_code).size()})
 
 ## The manor's slots, and the same as facts: a building that stands idle (its
 ## inputs went unpaid) says why; a work in progress says the days left and
@@ -423,8 +423,8 @@ static func __fill_stats(card: FactCard.Manor, repo: DataRepository, state: Game
 	card.stats.append(FactCard.Stat.new("manor_focus", Msg.make("card.focus", {"focus": focus}) if repo.manor_focus.has(focus) else Msg.make("card.focus_none"),
 		Msg.make("card.tip.chief_good", {"what": card.fact("chief_good").text})))
 	var est := __estate_of(repo, state, cell, people)
-	if not est.is_empty():
-		var short: Variant = DataRepository.authored(est, "label")
+	if est != null:
+		var short: Variant = est.named()
 		card.stats.append(FactCard.Stat.new("manor_estate", __estate_size(repo, est) if Msg.is_blank(short) else short,
 			Msg.make("card.tip.estate", {"what": card.fact("estate").text})))
 	card.stats.append(FactCard.Stat.new("manor_defence", str(roundi(ManorFocus.defence_of(repo, state, cell))), Msg.make("card.tip.defence")))
@@ -487,11 +487,9 @@ static func _short_num(v: float) -> String:
 ## industry and people choose, "" when there are no rows. The card carries it;
 ## CardArt (scripts/ui/) finds the painting (library B-).
 static func estate_key(repo: DataRepository, state: GameState, cell: int) -> String:
-	var row := MapObjects.estate_tier(repo, ManorFocus.focus_of(repo, state, cell),
+	var estate := MapObjects.estate_tier(repo, ManorFocus.focus_of(repo, state, cell),
 		float(MapManors.people_of(repo, state, cell)))
-	if row.is_empty():
-		return ""
-	return "%s_%s" % [row["focus_code"], row["tier"]]
+	return estate.key() if estate != null else ""
 
 ## A manor's output a month, good by good, from its ManorEconomy line: most
 ## units first, ties by code — every good its chief work, its buildings and its
@@ -509,8 +507,8 @@ static func production_rates(repo: DataRepository, line: Dictionary) -> Array[Fa
 		made.label = MapEconomy.good_label(repo, good)
 		made.units = float(n)
 		made.tag = good_tag(repo, good)
-		made.gold = n * int(ge["price_gold"])
-		made.pool = String(ge["pool"])
+		made.gold = n * ge.price_gold
+		made.pool = ge.pool
 		out.append(made)
 	out.sort_custom(__most_first)
 	return out
@@ -526,8 +524,8 @@ static func __pull_down_offers(repo: DataRepository, state: GameState, cell: int
 	for w in ManorBuildings.works_of(state, cell):
 		all.append(w.building)
 	for b: String in all:
-		var row: Dictionary = repo.manor_buildings.get(b, {})
-		var refund := roundf(float(row.get("civil_cost", 0)) * repo.bal("manor_demolish_refund"))
+		var paid := repo.manor_buildings[b].civil_cost if repo.manor_buildings.has(b) else 0
+		var refund := roundf(float(paid) * repo.bal("manor_demolish_refund"))
 		specs.append(OrderOffer.make("MANOR_DEMOLISH", {"manor": code, "building": b},
 			Msg.make("card.order.demolish", {"building": b, "civil": int(refund)})))
 	OrderOffer.check_all(specs, repo, state)
@@ -549,34 +547,32 @@ static func manor_actions(repo: DataRepository, state: GameState, cell: int) -> 
 		for f: String in ManorFocus.focuses_for(repo, cell):
 			if f == working:
 				continue
-			var row_f: Dictionary = repo.manor_focus[f]
 			specs.append(OrderOffer.make("MANOR_FOCUS", {"manor": code, "focus": f},
-				Msg.make("card.order.work", {"focus_upper": f, "gold": int(float(row_f["switch_cost_gold"]))})))
+				Msg.make("card.order.work", {"focus_upper": f, "gold": repo.manor_focus[f].switch_cost_gold})))
 		# Tier by tier, and only what the manor's ground takes:
 		# a quay is not offered inland. What still needs another building is
 		# offered with the reason as its error.
 		var codes: Array = repo.manor_buildings.keys()
 		codes.sort_custom(func(a: String, b2: String) -> bool:
-			var ta := int(float((repo.manor_buildings[a] as Dictionary).get("tier", 1)))
-			var tb := int(float((repo.manor_buildings[b2] as Dictionary).get("tier", 1)))
+			var ta := repo.manor_buildings[a].tier
+			var tb := repo.manor_buildings[b2].tier
 			return a < b2 if ta == tb else ta < tb)
 		for b: String in codes:
 			if ManorBuildings.has_building(state, cell, b) or ManorBuildings.is_building(state, cell, b):
 				continue
 			if not ManorBuildings.building_land_ok(repo, state, cell, b):
 				continue
-			var row: Dictionary = repo.manor_buildings[b]
+			var rule := repo.manor_buildings[b]
 			# A building is paid for in CIVIL GOODS, not gold, so the
 			# button says so; gold only hurries it (HURRY below).
 			specs.append(OrderOffer.make("MANOR_BUILD", {"manor": code, "building": b},
 				Msg.make("card.order.build", {"building_upper": b,
-					"civil": int(float(row.get("civil_cost", 0))), "days": int(float(row.get("build_days", 0)))})))
+					"civil": rule.civil_cost, "days": rule.build_days})))
 		# One HURRY per work in progress: gold off the days still to run.
 		var per_click := int(repo.bal("manor_rush_days_per_click"))
 		var rush_gold := per_click * int(repo.bal("build_rush_gold_per_day"))
 		for w in ManorBuildings.works_of(state, cell):
 			var b_w := w.building
-			var row_w: Dictionary = repo.manor_buildings.get(b_w, {})
 			specs.append(OrderOffer.make("MANOR_RUSH",
 				{"manor": code, "building": b_w, "days": per_click},
 				Msg.make("card.order.hurry", {"building_upper": b_w, "gold": rush_gold})))
@@ -659,7 +655,7 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 	for who: String in __people_of(state, family):
 		for faction: String in FactionSystem.known_of(repo, state, who):
 			card.say("party", Msg.make("card.house.party", {"character": who,
-				"faction": DataRepository.authored(repo.factions[faction], "label")}), MapTarget.faction(faction))
+				"faction": repo.factions[faction].named()}), MapTarget.faction(faction))
 	__say_men(card, repo, state, family)
 	for entry in __told(repo, book.log):
 		card.tell(Msg.make("house.reason.unknown") if entry.kind == HouseBook.PLOT else entry.reason,

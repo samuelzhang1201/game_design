@@ -497,7 +497,7 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 			if ManorBuildings.free_slots(data, state, cell) <= 0:
 				return Msg.make("order.refused.manor_no_room", {"manor": cell, "used": ManorBuildings.slots_used(state, cell),
 					"slots": ManorBuildings.slots_of(data, cell)})
-			var civil := int(float(data.manor_buildings[String(req.params.get("building", ""))].get("civil_cost", 0)))
+			var civil := data.manor_buildings[building].civil_cost
 			if int(state.metrics.get("lord_civil", 0.0)) < civil:
 				return Msg.make("order.refused.building_no_civil", {"manor": cell, "building": String(req.params.get("building", "")),
 					"need": civil})
@@ -537,7 +537,7 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 				return Msg.make("order.refused.focus_not_allowed", {"manor": cell, "focus": focus})
 			if ManorFocus.focus_of(data, state, cell) == focus:
 				return Msg.make("order.refused.focus_already", {"manor": cell, "focus": focus})
-			var fee := float(data.manor_focus[focus]["switch_cost_gold"])
+			var fee := float(data.manor_focus[focus].switch_cost_gold)
 			if float(state.metrics.get("lord_gold", 0.0)) < fee:
 				return Msg.make("order.refused.focus_purse_short", {"manor": cell, "focus": focus, "gold": int(fee)})
 		"WORKSHOP_RATE":

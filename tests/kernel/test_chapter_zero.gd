@@ -340,8 +340,10 @@ func test_every_beat_is_reachable_from_the_opener() -> void:
 	var queue: Array = ["c0_01"]
 	# a faction brings its demand by itself, off the chain (FactionSystem), and an ended
 	# story its scene (ChapterArcs)
-	for beat: Dictionary in data.faction_beats + data.arc_beats:
-		for rule: Dictionary in data.chapter_branches[beat["branch"]]:
+	var branches: Array = data.faction_beats.map(func(beat: FactionBeat) -> String: return beat.branch) \
+		+ data.arc_beats.map(func(beat: Dictionary) -> String: return beat["branch"])
+	for branch: String in branches:
+		for rule: Dictionary in data.chapter_branches[branch]:
 			seen[String(rule["event_id"])] = true
 			queue.append(String(rule["event_id"]))
 	while not queue.is_empty():
@@ -1173,7 +1175,7 @@ func test_the_steward_builds_a_mill_from_the_lords_stores() -> void:
 	var purse := float(s.metrics["treasury"])
 	EventSystem.new(data).apply_choice("see_to_it", s)
 	assert_true(ManorBuildings.is_building(s, site, "mill"))
-	assert_eq(float(s.metrics["lord_civil"]), stores - float(data.manor_buildings["mill"]["civil_cost"]))
+	assert_eq(float(s.metrics["lord_civil"]), stores - float(data.manor_buildings["mill"].civil_cost))
 	assert_eq(float(s.metrics["treasury"]), purse, "the treasury pays nothing")
 
 

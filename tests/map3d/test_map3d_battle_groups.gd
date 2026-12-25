@@ -6,6 +6,7 @@ const SuiteData = preload("res://tests/suite_data.gd")
 const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
+const Rows := preload("res://tests/view_rows.gd")
 
 
 ## A field battle of the one unit `code`, standing at `at` (whole metres) in the middle of its front
@@ -436,7 +437,7 @@ func test_group_signal_uses_built_dimensions_and_camp_keeps_ordinary_scale() -> 
 	scene.pack(root)
 	root.free()
 	var signals := Map3DBattleSignals.new()
-	signals.apply_snapshot({"battle_signals": [{"key": "flag", "kind": "refusal", "unit_code": "own"}]})
+	signals.apply_snapshot(_refusal())
 	signals.sync({"own": piece}, {"refusal": scene}, 1.0, 1.5, repo, func(_xz: Vector2) -> float: return 20.0)
 	assert_eq(signals.count(), 1)
 	var flag: Node3D = piece.build.node.get_child(1)
@@ -520,7 +521,7 @@ func test_signal_resizes_when_physical_model_scale_changes() -> void:
 	scene.pack(model)
 	model.free()
 	layer.battle_refusal_flag = scene
-	layer._battle.apply_snapshot({"battle_signals": [{"key": "flag", "kind": "refusal", "unit_code": "own"}]})
+	layer._battle.apply_snapshot(_refusal())
 	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, false)
 	layer._sync_battle_signals()
 	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, false)
@@ -759,3 +760,9 @@ func test_glow_follows_each_figure() -> void:
 			Vector2(node.global_position.x, node.global_position.z)), 0.0, 1e-3, "under its own soldier as drawn")
 	Map3DBattleGroups.boxes(ctx, ctx.cam, piece)
 	assert_eq((piece.battle.figure_rects as Array).size(), (piece.battle.groups as Array).size(), "one pick box per drawn soldier")
+
+
+## A snapshot with a red flag by the piece "own".
+static func _refusal() -> BattleMapView:
+	return Rows.fill(BattleMapView.new(), {"battle_signals": [Rows.fill(BattleMapView.Flag.new(),
+		{"key": "flag", "kind": "refusal", "unit_code": "own"})]})

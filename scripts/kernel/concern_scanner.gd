@@ -122,7 +122,7 @@ static func __factions(state: GameState, data: DataRepository) -> Array:
 		var f := state.factions[faction]
 		if not f.stands() or f.told == "" or not data.factions.has(faction):
 			continue
-		var stage := int(data.faction_stages[f.told]["stage"])
+		var stage := data.faction_stages[f.told].rank
 		if stage < int(data.bal("concern_faction_stage")):
 			continue
 		for seat: String in ["chancellor", "spymaster"]:

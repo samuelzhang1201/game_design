@@ -34,46 +34,27 @@ static func burg_visible(b: Burg, min_pop: int) -> bool:
 
 ## The estate a manor wears in the MANORS view (ONE
 ## drawing per manor, its house and its INDUSTRY's workplace together).
-## The rows of data/economy/manor_estates.csv for the manor's focus (the
-## first industry's rows when its focus has none), and among them the
-## last whose min_people the manor's ledger people reach: {} for no rows.
-static func estate_tier(repo: DataRepository, focus_code: String, people: float) -> Dictionary:
-	var rows := estate_rows(repo, focus_code)
-	var out: Dictionary = {}
-	for row: Dictionary in rows:
-		if people >= float(row["min_people"]):
-			out = row
+## The estate a manor of so many people is: of its industry's (the first industry's where its own
+## has none), the last whose min_people they reach; null for none.
+static func estate_tier(repo: DataRepository, focus_code: String, people: float) -> ManorEstate:
+	var out: ManorEstate = null
+	for estate in estate_rows(repo, focus_code):
+		if people >= float(estate.min_people):
+			out = estate
 	return out
 
-## An industry's rows ascending by min_people; the first industry's when
-## the code has none. Cached per repo.
-static var _estate_rows_cache: Dictionary = {}
 
-
-## Drop the per-repo estate rows (DataRepository.forget_derived).
-static func forget() -> void:
-	_estate_rows_cache.clear()
-
-static func estate_rows(repo: DataRepository, focus_code: String) -> Array:
-	var rkey := repo.get_instance_id()
-	if not _estate_rows_cache.has(rkey):
-		var by_focus: Dictionary = {}
-		var order: Array = []
-		for row: Dictionary in repo.manor_estates:
-			var code := String(row["focus_code"])
-			if not by_focus.has(code):
-				by_focus[code] = []
-				order.append(code)
-			(by_focus[code] as Array).append(row)
-		for code: String in by_focus:
-			(by_focus[code] as Array).sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-				return float(a["min_people"]) < float(b["min_people"]))
-		_estate_rows_cache[rkey] = {"by": by_focus, "first": String(order[0]) if not order.is_empty() else ""}
-	var cache: Dictionary = _estate_rows_cache[rkey]
-	var by: Dictionary = cache["by"]
-	if by.has(focus_code):
-		return by[focus_code]
-	return by.get(String(cache["first"]), [])
+## An industry's estates, fewest people first; the first industry's for a code that has none.
+static func estate_rows(repo: DataRepository, focus_code: String) -> Array[ManorEstate]:
+	if repo.estate_rows_cache.has(focus_code) or repo.manor_estates.is_empty():
+		return repo.estate_rows_cache.get(focus_code, [] as Array[ManorEstate])
+	var out := repo.manor_estates.filter(func(estate: ManorEstate) -> bool: return estate.focus_code == focus_code)
+	if out.is_empty():
+		out = repo.manor_estates.filter(func(estate: ManorEstate) -> bool:
+			return estate.focus_code == repo.manor_estates[0].focus_code)
+	out.sort_custom(func(a: ManorEstate, b: ManorEstate) -> bool: return a.min_people < b.min_people)
+	repo.estate_rows_cache[focus_code] = out
+	return out
 
 ## A kingdom's card, the country under the cursor (CountryPanel); null for a code the pack lacks.
 static func kingdom_card(repo: DataRepository, code: String, state: GameState = null) -> LineCard:

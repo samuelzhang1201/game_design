@@ -264,10 +264,10 @@ func __obstruct() -> void:
 
 func test_the_houses_of_open_members_obstruct() -> void:
 	FactionSystem.found(data, s, PARTY, "petition", 75, [CORINA])
-	assert_eq(FactionSystem.obstructing(data, s), {}, "a petition keeps nothing back")
+	assert_true(FactionSystem.obstructing(data, s).is_empty(), "a petition keeps nothing back")
 	s.factions.clear()
 	__obstruct()
-	assert_eq(FactionSystem.obstructing(data, s).keys(), ["Ashvale"], "neither the crown's own house nor a hidden member's")
+	assert_eq(FactionSystem.obstructing(data, s).keys(), ["Ashvale"] as Array[String], "neither the crown's own house nor a hidden member's")
 
 
 func test_a_house_that_obstructs_holds_back_half_its_dues() -> void:
@@ -343,7 +343,7 @@ func test_what_each_answer_to_the_obstruction_does() -> void:
 		var events := EventSystem.new(data)
 		events.roll(one)
 		events.apply_choice(choice, one)
-		assert_eq(bool(FactionSystem.obstructing(data, one)["Ashvale"]["lays_decrees_aside"]), choice != "officers", choice)
+		assert_eq(FactionSystem.obstruction_of(data, one, "Ashvale").lays_decrees_aside, choice != "officers", choice)
 		one.tick = 21
 		FactionSystem.settle_month(data, one)
 		power[choice] = FactionSystem.power_of(data, one, PARTY)
@@ -624,14 +624,14 @@ func test_how_the_story_of_the_duke_ends() -> void:
 ## month does not speak over the king. A brother sent away leaves the story open.
 func test_the_story_ends_as_the_king_answered() -> void:
 	__late([CORINA])
-	for beat: Dictionary in data.faction_beats:
-		if String(beat["to_tick"]) == "":
+	for beat in data.faction_beats:
+		if beat.to_tick == 0:
 			continue
 		for case: Array in [["c0_36", "finish", "reconciled"], ["c0_36k", "council", "reconciled"],
 				["c0_36", "refuse", "unsettled"], ["c0_37", "home", "marginalized"],
 				["c0_37s", "stay", "marginalized"], ["c0_37", "work", "marginalized"]]:
 			var one := s.copy()
-			one.tick = int(beat["to_tick"])
+			one.tick = beat.to_tick
 			one.metrics["treasury"] = 5000.0
 			ChapterArcs.settle_month(data, one)
 			assert_eq(ChapterArcs.outcome_of(one, PARTY), "", "open before the answer")

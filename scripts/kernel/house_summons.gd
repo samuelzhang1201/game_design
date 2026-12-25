@@ -38,7 +38,7 @@ static func score(repo: DataRepository, state: GameState, family: String, memory
 		"enemy_house": int(repo.bal("summons_enemy_house"))
 			if foes.any(func(p: String) -> bool: return p in held) else 0,
 		"owed": int(repo.bal("summons_owed")) if owed else 0,
-		"faction": int((FactionSystem.obstructing(repo, state).get(family, {}) as Dictionary).get("summons", 0))}
+		"faction": FactionSystem.obstruction_of(repo, state, family).summons}
 
 ## What a score comes to.
 static func total_of(parts: Dictionary[String, int]) -> int:

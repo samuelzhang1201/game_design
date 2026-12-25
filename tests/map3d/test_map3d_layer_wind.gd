@@ -41,6 +41,17 @@ func test_tilt_reaches_the_ground_shader() -> void:
 	assert_false(Map3DGroundWind.STAGE.contains("wd_slope"), "not the slope: a thin line at each front, never seen")
 
 
+## The waves' noise is the same picture in every game, and as random as the hashes it stands for.
+func test_the_winds_noise_is_the_same_every_time() -> void:
+	var points := Map3DGroundWind.noise().get_image()
+	assert_eq(points.get_size(), Vector2i.ONE * Map3DGroundWind.NOISE_CELLS)
+	assert_eq(points.get_data(), Map3DGroundWind.noise().get_image().get_data())
+	var sum := 0
+	for b in points.get_data():
+		sum += b
+	assert_almost_eq(sum / float(points.get_data().size()), 127.5, 2.0, "as light as dark")
+
+
 ## Records set_shader_param like Terrain3DMaterial.
 class FakeMaterial:
 	extends Resource

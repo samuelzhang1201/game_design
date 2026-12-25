@@ -60,11 +60,11 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 			var tactic := part.get_slice("=", 1)
 			if not code in mine:
 				return DecisionReply.new(DecisionReply.INVALID, Msg.make("battle.tactic.refused.not_yours"))
-			var offered := options(repo, state, battle, code).filter(func(row: Dictionary) -> bool: return row["tactic"] == tactic)
+			var offered := options(repo, state, battle, code).filter(func(row: DecisionView.TacticOption) -> bool: return row.tactic == tactic)
 			if offered.is_empty():
 				return DecisionReply.new(DecisionReply.INVALID, Msg.make("battle.tactic.refused.other_arm"))
-			if not Msg.is_ok(offered[0]["reason"]):
-				return DecisionReply.new(DecisionReply.INVALID, offered[0]["reason"])
+			if not Msg.is_ok(offered[0].reason):
+				return DecisionReply.new(DecisionReply.INVALID, offered[0].reason)
 			named[code] = tactic
 	for code: String in mine:
 		battle.conduct.tactics[code] = named[code]
@@ -81,9 +81,9 @@ static func crown_units(repo: DataRepository, state: GameState, battle: Battle) 
 	return out
 
 
-## The tactics of `code`'s arm, `{tactic, reason}` each: reason says why it cannot be taken today.
-static func options(repo: DataRepository, state: GameState, battle: Battle, code: String) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+## The tactics of `code`'s arm, each with its code and why it cannot be taken today.
+static func options(repo: DataRepository, state: GameState, battle: Battle, code: String) -> Array[DecisionView.TacticOption]:
+	var out: Array[DecisionView.TacticOption] = []
 	var open := __side_open(battle, code)
 	var legal := BattleRules.legal_actions(repo, state, battle.id, BattleRules.side_of(battle, code), code)
 	for tactic: String in BattleTactics.of_arm(repo, BattleTacticUse.arm_of(repo, state, code)):
@@ -92,16 +92,19 @@ static func options(repo: DataRepository, state: GameState, battle: Battle, code
 			reason = Msg.make("battle.tactic.refused.no_open_side")
 		elif tactic == "charge" and not "charge" in legal:
 			reason = Msg.make("battle.tactic.refused.charge_barred")
-		out.append({"tactic": tactic, "reason": reason})
+		var option := DecisionView.TacticOption.new()
+		option.tactic = tactic
+		option.reason = reason
+		out.append(option)
 	return out
 
 
 ## The tactic `code`'s commander picks of himself, "" for a unit with none.
 static func pick(repo: DataRepository, state: GameState, battle: Battle, code: String) -> String:
 	var offered: Array[String] = []
-	for row: Dictionary in options(repo, state, battle, code):
-		if Msg.is_ok(row["reason"]):
-			offered.append(row["tactic"])
+	for row in options(repo, state, battle, code):
+		if Msg.is_ok(row.reason):
+			offered.append(row.tactic)
 	var stance := BattleOrders.kind(battle, BattleRules.side_of(battle, code))
 	return BattleTactics.choose(repo, offered, __faced_arms(repo, state, battle, code),
 		__stat(state, UnitRoster.commander_of(state, code), "boldness"), stance)

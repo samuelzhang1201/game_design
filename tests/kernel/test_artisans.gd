@@ -63,7 +63,7 @@ func test_a_work_finishes_sooner_with_artisans() -> void:
 	var home := MapManors.home_province(data, s)
 	var cell := int(MapManors.manors_of_province(data, home, s)[0])
 	assert_true(ManorBuildings.start_work(data, s, cell, "chapel", "a test chapel"))
-	var days := int(data.manor_buildings["chapel"]["build_days"])
+	var days := data.manor_buildings["chapel"].build_days
 	var speed := ManorBuildings.work_speed_permille(data, s, home)
 	var need := int(ceil(float(days) * 1000.0 / float(speed)))
 	for i in need - 1:

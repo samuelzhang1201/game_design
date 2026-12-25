@@ -3,6 +3,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 const RunDir := preload("res://tests/run_dir.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const Play := preload("res://tests/invasion_play.gd")
+const Rows := preload("res://tests/view_rows.gd")
 var _fixture := RunDir.dir("unit_symbols").path_join("world.tscn")
 
 class CountedSight extends Map3DGameView:
@@ -662,12 +663,17 @@ func test_default_symbol_entry_follows_the_scale_bar_at_each_window_size() -> vo
 
 
 ## A battle at the first unit's place with every unit of the fixture in it, as the snapshot tells it.
-func _fight(view: Map3DView, id := 5) -> Dictionary:
+func _fight(view: Map3DView, id := 5) -> BattleMapView.Site:
 	var state: GameState = view._units.game.state()
 	var codes := _own_codes(view)
 	var at := ArmyRoute.position_of(view._repo, state, MapRegiments.regiments_of(view._repo, view._repo.resolve_realm("player_realm"), state)
 		.filter(func(r: Unit) -> bool: return r.regiment_code == String(codes[0]))[0])
-	return {"id": id, "place": "The ford", "at_pack": at, "units": codes}
+	return Rows.fill(BattleMapView.Site.new(), {"id": id, "place": "The ford", "at_pack": at, "units": codes})
+
+
+## A snapshot that holds these battles' sites and nothing else.
+static func _sites(sites: Array) -> BattleMapView:
+	return Rows.fill(BattleMapView.new(), {"fields": sites})
 
 
 ## Far out one mark stands for a battle, clear of its units' symbols; near there is none. A click on
@@ -675,9 +681,9 @@ func _fight(view: Map3DView, id := 5) -> Dictionary:
 func test_a_battle_has_one_mark_far_out_and_a_click_turns_to_it() -> void:
 	var view := _view()
 	var fight := _fight(view)
-	view.apply_battle_snapshot({"fields": [fight]})
+	view.apply_battle_snapshot(_sites([fight]))
 	assert_eq(view._hud.battles().marks(), [], "near, the figures show the fight")
-	view.look_at_pack(fight["at_pack"], 3000)
+	view.look_at_pack(fight.at_pack, 3000)
 	await wait_process_frames(2)
 	var marks := view._hud.battles().marks()
 	assert_eq(marks.size(), 1)
@@ -693,8 +699,8 @@ func test_a_battle_has_one_mark_far_out_and_a_click_turns_to_it() -> void:
 func test_the_marks_of_two_near_battles_do_not_cover_each_other() -> void:
 	var view := _view()
 	var fight := _fight(view)
-	view.apply_battle_snapshot({"fields": [fight, _fight(view, 6)]})
-	view.look_at_pack(fight["at_pack"], 3000)
+	view.apply_battle_snapshot(_sites([fight, _fight(view, 6)]))
+	view.look_at_pack(fight.at_pack, 3000)
 	await wait_process_frames(2)
 	var marks := view._hud.battles().marks()
 	assert_eq(marks.size(), 2)
@@ -704,7 +710,7 @@ func test_the_marks_of_two_near_battles_do_not_cover_each_other() -> void:
 ## Every unit of the battle stands inside the view the camera is turned to, and its yaw is the player's.
 func test_the_camera_frames_every_unit_of_a_battle() -> void:
 	var view := _view()
-	view.apply_battle_snapshot({"fields": [_fight(view)]})
+	view.apply_battle_snapshot(_sites([_fight(view)]))
 	var yaw := view._ctx.cam.yaw
 	view.look_at_battle(5)
 	await wait_process_frames(2)

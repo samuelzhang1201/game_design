@@ -10,15 +10,16 @@ const SAMPLE := "shader_type spatial;\nrender_mode blend_mix;\n\nvoid fragment()
 func test_the_tint_patch_carries_the_balks() -> void:
 	var out := Map3DGroundTint.patch(SAMPLE)
 	assert_string_contains(out, "uniform highp sampler2D field_edges")
-	assert_string_contains(out, "texture(field_edges, buv)")
+	assert_eq(out.count("texture(field_edges,"), 1, "the rim's distance to the edge serves the balks too")
+	assert_string_contains(out, "smoothstep(-baa, baa, rd)")
 	assert_string_contains(out, "uniform highp sampler2D field_marks")
-	assert_lt(out.find("texture(field_map"), out.find("texture(field_edges, buv)"), "after the fields' own colour")
+	assert_lt(out.find("texture(field_map"), out.find("smoothstep(-baa, baa, rd)"), "after the fields' own colour")
 
 
-## The line is looked up where the ground was (the edge warp's uv), so it runs
+## The distance is looked up where the ground was (the edge warp's uv), so the balk runs
 ## along the drawn rim.
 func test_the_balk_reads_the_warped_position() -> void:
-	assert_string_contains(Map3DGroundBalk.STAGE, "(uv - UV) * _vertex_spacing")
+	assert_string_contains(Map3DGroundBalk.RIM, "vec2 rxz = v_vertex.xz + (uv - UV) * _vertex_spacing")
 
 
 ## The rim weighs the corners by coverage before the ground's pictures are mixed, so they are

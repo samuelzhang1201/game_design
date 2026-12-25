@@ -195,7 +195,7 @@ func test_days_step_works_and_the_thirtieth_is_a_tick() -> void:
 		cell = c
 		break
 	assert_gt(cell, -1)
-	var days := int(float(data.manor_buildings["palisade"]["build_days"]))
+	var days := data.manor_buildings["palisade"].build_days
 	assert_lt(days, Calendar.DAYS_PER_TICK, "a palisade is done within a month")
 	assert_true(ManorBuildings.start_work(data, s, cell, "palisade", "test"))
 	# the province's artisans can speed a work along, so how many
@@ -243,7 +243,7 @@ func test_a_work_longer_than_a_month_survives_the_tick() -> void:
 	# has touched the work (ceil((days*1000-done)/speed)),
 	# so its expected values below are `need`'s own figure less the real days
 	# elapsed, not the plain build_days.
-	var days := int(float(data.manor_buildings["manor_house"]["build_days"]))
+	var days := data.manor_buildings["manor_house"].build_days
 	assert_gt(days, Calendar.DAYS_PER_TICK, "a manor house outlasts a month")
 	assert_true(ManorBuildings.start_work(data, s, cell, "manor_house", "test"))
 	assert_eq(ManorBuildings.work_days_left(data, s, cell, "manor_house"), days,
@@ -280,7 +280,7 @@ func test_the_crowns_buildings_pay_each_tick() -> void:
 		break
 	assert_true(ManorBuildings.build(data, s, cell, "market", "test"))
 	var r := engine.advance(s)
-	var tolls := float(data.manor_buildings["market"]["gold_per_tick"])
+	var tolls := data.manor_buildings["market"].yields.gold
 	assert_gt(tolls, 0.0)
 	var found := false
 	for d in r.metric_deltas:

@@ -19672,9 +19672,6 @@ msgstr "Fulfilled: {people} released as civilians. {why}"
 msgid "ui.prisoner.give_reason"
 msgstr "Give a reason for these terms."
 
-msgid "ui.prisoner.holding_regiment"
-msgstr "The holding regiment"
-
 msgid "ui.prisoner.last_reported"
 msgstr "Last reported {date}; custody may have changed. Orders will be rechecked."
 
@@ -19683,9 +19680,6 @@ msgstr "No proposed agreements. A proposal alone pays nothing and releases nobod
 
 msgid "ui.prisoner.none"
 msgstr "No known prisoners held by your realm."
-
-msgid "ui.prisoner.not_fulfilled"
-msgstr "The agreement could not be fulfilled."
 
 msgid "ui.prisoner.only_holder"
 msgstr "Only the holding realm can propose terms. We may respond when their proposal arrives."

@@ -612,8 +612,8 @@ func test_a_buildings_land_and_prerequisite_are_worded() -> void:
 	assert_eq(Words.land(repo, "any"), "nothing in particular")
 	assert_eq(Words.text(repo, state, Msg.make("order.refused.building_needs_first",
 		{"building": "market", "prereq": "manor_house"})),
-		"The %s needs the %s standing first" % [String(repo.manor_buildings["market"]["label"]).to_lower(),
-			String(repo.manor_buildings["manor_house"]["label"]).to_lower()])
+		"The %s needs the %s standing first" % [repo.manor_buildings["market"].label.to_lower(),
+			repo.manor_buildings["manor_house"].label.to_lower()])
 
 
 ## A message whose own params name `n` is read in its key's plural form

@@ -114,14 +114,14 @@ func weigh(weighed: Dictionary, pointed: Dictionary) -> void:
 	_marks.lay(ctx, cam, _build.pieces.get(String(pointed.get("unit", ""))), String(pointed.get("tactic", "")))
 
 
-func apply_battle_snapshot(snapshot: Dictionary) -> void:
+func apply_battle_snapshot(snapshot: BattleMapView) -> void:
 	_battle.apply_snapshot(snapshot)
 	_resting.clear()
 	for code: String in _build.live:
 		_sync_action(code)
 	_sync_battle_signals()
-	duel_show.apply(snapshot.get("duel_shows", []), _build.pieces)
-	envoy_show.apply(snapshot.get("envoy_shows", []), _build.pieces)
+	duel_show.apply(snapshot.duel_shows, _build.pieces)
+	envoy_show.apply(snapshot.envoy_shows, _build.pieces)
 
 
 ## The ground its marching feet sound on.

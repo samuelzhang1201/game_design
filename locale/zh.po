@@ -18930,9 +18930,6 @@ msgstr "已履行：{people}获释为平民。{why}"
 msgid "ui.prisoner.give_reason"
 msgstr "请为这些条款给出理由。"
 
-msgid "ui.prisoner.holding_regiment"
-msgstr "看管军团"
-
 msgid "ui.prisoner.last_reported"
 msgstr "最近报告于{date}；看管情况可能已变。命令会重新核实。"
 
@@ -18941,9 +18938,6 @@ msgstr "没有已提出的协议。仅仅提议并不付款，也不放人。"
 
 msgid "ui.prisoner.none"
 msgstr "你的王国没有已知的在押战俘。"
-
-msgid "ui.prisoner.not_fulfilled"
-msgstr "协议未能履行。"
 
 msgid "ui.prisoner.only_holder"
 msgstr "只有看管战俘的王国才能提出条款。对方的提议送到后，我们可以答复。"

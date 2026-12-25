@@ -196,6 +196,16 @@ static func law_phrase(data: DataRepository, law: String, value: String) -> Stri
 	return String(TranslationServer.translate("law.phrase_choice")).format(p)
 
 
+## A building's name in the current language, the code for one the data does not hold.
+static func building_name(data: DataRepository, code: String) -> String:
+	return text(data, null, data.manor_buildings[code].named()) if data.manor_buildings.has(code) else code
+
+
+## The name of a manor's chief good's work, likewise.
+static func focus_name(data: DataRepository, code: String) -> String:
+	return text(data, null, data.manor_focus[code].named()) if data.manor_focus.has(code) else code
+
+
 ## A building's land tokens in words: "the coast or a town".
 static func land(data: DataRepository, tokens: String) -> String:
 	var parts: Array = []
@@ -214,7 +224,7 @@ static func land(data: DataRepository, tokens: String) -> String:
 				parts.append(String(TranslationServer.translate("manor.land.town")))
 			_:
 				if tok.begins_with("focus:"):
-					parts.append(data_line(data, data.manor_focus.get(tok.substr(6), {"label": tok.substr(6)}), "label").to_lower())
+					parts.append(focus_name(data, tok.substr(6)).to_lower())
 				else:
 					parts.append(data_line(data, data.biomes.get(int(tok), {"label": tok}), "label").to_lower())
 	if parts.is_empty():
@@ -312,11 +322,11 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		"manor":
 			return MapManors.label_of(data, int(value))
 		"building", "prereq":
-			return data_line(data, data.manor_buildings.get(id, {"label": id}), "label").to_lower()
+			return building_name(data, id).to_lower()
 		"land":
 			return land(data, id)
 		"focus":
-			return data_line(data, data.manor_focus.get(id, {"label": id}), "label").to_lower()
+			return focus_name(data, id).to_lower()
 		"flow":
 			return data_line(data, data.ledger_governance.get(id, {"label": id}), "label")
 		"kingdom":

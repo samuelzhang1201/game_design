@@ -1,5 +1,6 @@
 extends SessionTest
 const SuiteData = preload("res://tests/suite_data.gd")
+const Rows := preload("res://tests/view_rows.gd")
 
 func _panel() -> Control:
 	var path := "res://scenes/panels/prisoner_panel.tscn"
@@ -9,11 +10,10 @@ func _panel() -> Control:
 	add_child_autofree(panel)
 	return panel
 
-func _view() -> Dictionary:
-	return {"player_realm":"home", "next_proposal_id":"ui:1", "current_count":60, "historical_captured":100,
+func _view() -> PrisonerView:
+	return Rows.fill(PrisonerView.new(), {"player_realm":"home", "next_proposal_id":"ui:1", "current_count":60, "historical_captured":100,
 		"batches":[_batch({"id":"batch", "holder_code":"actual", "holder_label":"The actual captor", "holder_realm":"home", "origin_realm":"away", "count":60, "wounded_count":20, "named":[], "observed_day":8, "current_verified":true}),
-			_batch({"id":"reciprocal", "holder_label":"Their host", "holder_realm":"away", "origin_realm":"home", "count":10, "wounded_count":2, "named":[]})],
-		"proposals":[]}
+			_batch({"id":"reciprocal", "holder_label":"Their host", "holder_realm":"away", "origin_realm":"home", "count":10, "wounded_count":2, "named":[]})]})
 
 static func _batch(row: Dictionary) -> KingReport.CustodyReading:
 	var out := KingReport.CustodyReading.new()
@@ -72,7 +72,11 @@ func test_proposal_requires_real_consent_before_fulfillment() -> void:
 	var panel := _panel()
 	if panel == null: return
 	var view := _view()
-	view.proposals = [{"id":"p", "kind":"ransom", "status":"proposed", "required_parties":["home","away"], "consents":{"away":true}, "request":{"money":100,"reason":"Terms"}, "result":{}}]
+	var terms := PrisonerProposal.Terms.new()
+	terms.read({"kind":"ransom", "money":100, "reason":"Terms"})
+	var proposal: PrisonerView.Proposal = Rows.fill(PrisonerView.Proposal.new(), {"id":"p", "status":"proposed",
+		"required_parties":["home","away"], "consents":{"away":true}, "request":terms})
+	view.proposals.append(proposal)
 	panel.show_view(view)
 	assert_true(panel.get_node("%Settle").disabled)
 	watch_signals(panel)
@@ -84,13 +88,15 @@ func test_proposal_requires_real_consent_before_fulfillment() -> void:
 	assert_false(panel.get_node("%Settle").disabled)
 	assert_true(panel.get_node("%Accept").disabled)
 	view.proposals[0].status = "fulfilled"
-	view.proposals[0].result = {"released":10,"reason":"Paid once"}
+	var paid := PrisonerProposal.Settlement.new()
+	paid.read({"released":10,"reason":"Paid once"})
+	view.proposals[0].result = paid
 	panel.show_view(view)
 	assert_true(panel.get_node("%Settle").disabled)
 	assert_string_contains(panel.get_node("%ProposalDetails").text, "Paid once")
 	view.proposals[0].status = "unconfirmed"
 	view.proposals[0].reason = "No reply; negotiate a new agreement."
-	view.proposals[0].result = {}
+	view.proposals[0].result = null
 	panel.show_view(view)
 	assert_true(panel.get_node("%Settle").disabled)
 	assert_string_contains(panel.get_node("%ProposalDetails").text, "No reply")
@@ -101,11 +107,11 @@ func test_report_panel_only_renders_delivered_rows() -> void:
 	if not ResourceLoader.exists(path): return
 	var panel: Control = load(path).instantiate()
 	add_child_autofree(panel)
-	panel.show_view({"detailed_reports":[]})
+	panel.show_view(BattleView.new())
 	assert_string_contains(panel.get_node("%Summary").text, "No report of a battle has reached you")
-	panel.show_view({"detailed_reports":[_result({"battle_id":7,"place":"The ford", "duration_days":3,
+	panel.show_view(Rows.fill(BattleView.new(), {"detailed_reports":[_result({"battle_id":7,"place":"The ford", "duration_days":3,
 		"personnel":{"own":{"participants":600,"fit":430,"wounded":70,"dead":40,"captured":60,"released":0},"enemy":{"dead":{"lo":20,"hi":40}}},
-		"participants":[],"reinforcements":[],"formations":{"att":{"current":"wedge"}},"orders":[],"events":[],"prisoners":[],"equipment":[],"supplies":[],"family_changes":[{"reason":"Rescued the heir"}],"outcome":{"why":"routed"}})]})
+		"participants":[],"reinforcements":[],"formations":{"att":{"current":"wedge"}},"orders":[],"events":[],"prisoners":[],"equipment":[],"supplies":[],"family_changes":[{"reason":"Rescued the heir"}],"outcome":{"why":"routed"}})]}))
 	assert_eq(panel.get_node("%OwnBrought").text, "600")
 	assert_eq(panel.get_node("%FoeDead").text, "≈ 20–40")
 	assert_eq(panel.get_node("%FoeFled").text, "not reported", "what a record does not hold is said to be missing")

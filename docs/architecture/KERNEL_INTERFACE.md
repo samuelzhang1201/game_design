@@ -108,7 +108,7 @@ not. One that brings something back is a small class that extends it, in its giv
 | Query (args) | Returns |
 |---|---|
 | `pending_decision()` | the decision the day waits on (`{token, kind, battle_id, choices, ...}`), `{}` when none. `kind`: `encounter` (a face-off's notice, `continue`), `battle_event` (`BattleEvents`), `parley` (`BattleParley`), a `step` at a time: `envoys` (`BattleEnvoys`: `called` is the enemy's opening, `pay:<gold>`, `truce`, `leave` or `defiance`; choices `accept`, `offer:<term>`, `refuse`), then `duel` (`called` is the enemy's champion; choices `champion:<id>`, `pass` or `refuse`), `tactics` (`BattleTacticChoice`: the choice `commanders` takes every commander's pick, and `<unit>=<tactic>,…` names some or all) |
-| `battle_view()` | `BattlePresentation.snapshot`: copied facts and delivered estimates, never battle truth |
+| `battle_view()` | a `BattleView` (`BattlePresentation.snapshot`): what the crown knows of its battles, made new for each call from copied facts and delivered estimates, never battle truth. `decision` is the waiting decision as its window shows it, a `DecisionView` by kind (`BattlePresentation.decision` makes the same of `pending_decision()`); the war room reads a unit's tasks as a `TaskView` and prices one with `BattlePresentation.task_quote` |
 | `event_costs()` | what each choice of the pending event would take: choice id -> `EventSystem.Cost`; `{}` when none waits. A what-if: each choice is answered on a copy |
 | `review_drafts()` | the war room's resolutions as they would be sealed now: a what-if |
 
@@ -234,7 +234,7 @@ and its params. Test it with `Msg.is_ok(m)`; the screens word it with `Words.tex
 `validate_place` is the same for a war-room pencil. Every field that carries the refusal
 on (`try_execute`'s `error`, `OrderPipeline`'s `rejected[].error`, `WarDrafts.review`'s
 `refusal`, a draft's `refused`, `WarFront.plant`'s `refused`, `MapObjects`' action
-`error`, `BattlePresentation`'s `reason`) carries the message. How messages, keys and
+`error`, the `reason` of a battle view's order) carries the message. How messages, keys and
 translation tables work: `docs/design/I18N.md`.
 `ActionSystem.execute(req, state) -> OrderOutcome` returns what the order did: `ok`, or the
 `error` it was refused with; its `effects` in order, each an `Effect` with its `reason`; and

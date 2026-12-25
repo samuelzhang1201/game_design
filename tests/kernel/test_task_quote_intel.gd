@@ -1,6 +1,7 @@
 extends GutTest
 ## A task quote can use current enemy condition only under royal observation.
 const ViewTests := preload("res://tests/kernel/test_task_view_intel.gd")
+const Rows := preload("res://tests/view_rows.gd")
 
 func _fixture() -> Dictionary:
 	var helper := ViewTests.new()
@@ -14,11 +15,11 @@ func _remove_fit(f: Dictionary) -> void:
 		cohort.wounded = int(cohort.wounded) + int(cohort.fit)
 		cohort.fit = 0
 
-func _quote(f: Dictionary, target: String = "") -> Dictionary:
+func _quote(f: Dictionary, target: String = "") -> TaskView.Quote:
 	return BattlePresentation.task_quote(f.repo, f.state, f.a, "flank", f.enemy if target == "" else target)
 
-func _request(quote: Dictionary) -> ActionRequest:
-	return ActionRequest.make(quote.action_code, quote.params)
+func _request(quote: TaskView.Quote) -> ActionRequest:
+	return ActionRequest.make(quote.request.action_code, quote.request.params)
 
 func test_hidden_personnel_capture_and_position_preserve_quote_and_json_replay() -> void:
 	for change: String in ["personnel", "capture", "position"]:
@@ -31,10 +32,10 @@ func test_hidden_personnel_capture_and_position_preserve_quote_and_json_replay()
 			"personnel": _remove_fit(f)
 			"capture": Regiment.edit_of(f.state, f.enemy).tie.captured = true
 			"position": Regiment.edit_of(f.state, f.enemy).x_m -= 100000
-		assert_eq(_quote(f), before, "Unobserved " + change + " cannot change a quote")
+		assert_eq(Rows.of(_quote(f)), Rows.of(before), "Unobserved " + change + " cannot change a quote")
 		var hidden := JSON.stringify(f.state.to_dict())
 		f.state = GameState.from_dict(JSON.parse_string(hidden))
-		assert_eq(_quote(f), before, "Equal observer evidence survives JSON: " + change)
+		assert_eq(Rows.of(_quote(f)), Rows.of(before), "Equal observer evidence survives JSON: " + change)
 		assert_eq(JSON.stringify(f.state.to_dict()), hidden, "Replay preview is read-only")
 		if change != "position":
 			var actions := ActionSystem.new(f.repo)

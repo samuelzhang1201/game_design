@@ -304,10 +304,10 @@ func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
 			code = String(p.card_slots.menu_codes()[i])
 			break
 	assert_ne(code, "", "something can be built on the crown's manor")
-	var row: Dictionary = session.kernel.data.manor_buildings[code]
+	var rule := session.kernel.data.manor_buildings[code]
 	assert_true(p.card_slots.select(code))
 	assert_true(p.card_slots.menu.get_item_text(p.card_slots.menu.selected).ends_with("d"), "the days are on the entry")
-	assert_string_contains(p.card_slots.menu.get_item_tooltip(p.card_slots.menu.selected), String(row["label"]),
+	assert_string_contains(p.card_slots.menu.get_item_tooltip(p.card_slots.menu.selected), rule.label,
 		"the entry says what the building yields")
 	assert_eq(p.card_slots.menu.tooltip_text, p.card_slots.menu.get_item_text(p.card_slots.menu.selected),
 		"the whole entry is in the tooltip where the column cuts it")
@@ -323,18 +323,18 @@ func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
 	assert_eq(ghost_style.border_width_left, 0, "its edge is the drawn dashes, not a solid border")
 	var days: Label = p.card_slots.slots_node.find_child("Days", true, false)
 	assert_not_null(days, "a work shows its days")
-	assert_eq(days.text, "%dd" % int(float(row["build_days"])))
+	assert_eq(days.text, "%dd" % rule.build_days)
 	# Gold hurries the masons: one HURRY button per work.
 	var hurry: Button = p.actions_box().find_child("MANOR_RUSH_" + code, true, false)
 	assert_not_null(hurry, "a work in progress offers to be hurried")
 	var per_click := int(session.kernel.data.bal("manor_rush_days_per_click"))
-	assert_eq(hurry.text, UiPalette.command_text("HURRY %s — %dg" % [String(row["label"]).to_upper(),
+	assert_eq(hurry.text, UiPalette.command_text("HURRY %s — %dg" % [rule.label.to_upper(),
 		per_click * int(session.kernel.data.bal("build_rush_gold_per_day"))]))
 	assert_false(hurry.disabled)
 	hurry.pressed.emit()
 	await wait_process_frames(1)
 	assert_eq(ManorBuildings.work_days_left(session.kernel.data, session.kernel.state, cell, code),
-		int(float(row["build_days"])) - per_click, "the days came off")
+		rule.build_days - per_click, "the days came off")
 	assert_eq(p.card_slots.slots_node.get_child_count(), slots)
 	assert_false(p.card_slots.menu_codes().has(code), "no second one offered")
 	var cross: Button = p.card_slots.slots_node.find_child("DEMOLISH_" + code, true, false)

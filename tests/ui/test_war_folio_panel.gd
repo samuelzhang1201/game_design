@@ -3,6 +3,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ## The folio opens on a chosen piece and closes on ×, Escape or a click outside.
 
 const RunDir := preload("res://tests/run_dir.gd")
+const Rows := preload("res://tests/view_rows.gd")
 
 var panel: WarFolioPanel
 var code := ""
@@ -558,7 +559,7 @@ func test_the_task_block_shows_only_on_a_battlefield() -> void:
 
 
 func test_a_task_line_names_no_formation() -> void:
-	assert_eq(panel._task_words({"task": "Hold the line", "target": "", "formation": "Wedge"}), "Hold the line",
+	assert_eq(panel._task_words(Rows.fill(TaskView.Task.new(), {"task": "Hold the line", "formation": "Wedge"})), "Hold the line",
 		"formations are retired: an older record's formation is not read out")
 
 
@@ -569,12 +570,12 @@ func test_send_task_runs_the_quote_and_the_page_reads_it_pending() -> void:
 	target.select(1)
 	target.item_selected.emit(1)
 	var quote := panel.task_quote()
-	assert_eq(quote["reason"], Msg.ok())
-	assert_eq(quote["params"]["target_unit"], enemy)
-	assert_string_contains((panel.get_node("%TaskQuote") as Label).text, "%d gold filing + %d gold courier" % [int(quote["filing_gold"]), int(quote["courier_gold"])])
+	assert_eq(quote.reason, Msg.ok())
+	assert_eq(quote.request.params["target_unit"], enemy)
+	assert_string_contains((panel.get_node("%TaskQuote") as Label).text, "%d gold filing + %d gold courier" % [quote.filing_gold, quote.courier_gold])
 	var before := int(session.kernel.state.metrics.treasury)
 	(panel.get_node("%SendTask") as Button).pressed.emit()
-	assert_eq(int(session.kernel.state.metrics.treasury), before - int(quote["filing_gold"]) - int(quote["courier_gold"]))
+	assert_eq(int(session.kernel.state.metrics.treasury), before - quote.filing_gold - quote.courier_gold)
 	panel.refresh()
 	assert_true((panel.get_node("%TaskStatus") as Label).text.begins_with("Pending: Frontal charge against"))
 	assert_true((panel.get_node("%CancelTask") as Control).visible)
@@ -589,7 +590,7 @@ func test_a_refused_task_names_its_reason_and_cannot_be_sent() -> void:
 	_on_battlefield()
 	session.fixture(func(s: GameState) -> void: s.metrics.treasury = 0)
 	panel.open_for(code)
-	var refusal: Dictionary = panel.task_quote()["reason"]
+	var refusal: Dictionary = panel.task_quote().reason
 	assert_ne(refusal, Msg.ok())
 	var why := Words.text(session.kernel.data, session.kernel.state, refusal)
 	assert_ne(why, "")
@@ -604,4 +605,4 @@ func test_the_quote_follows_the_purse_without_a_new_task_view() -> void:
 	session.fixture(func(s: GameState) -> void: s.metrics.treasury = 0)
 	panel.refresh()
 	assert_true((panel.get_node("%SendTask") as Button).disabled)
-	assert_eq((panel.get_node("%TaskQuote") as Label).text, Words.text(session.kernel.data, session.kernel.state, panel.task_quote()["reason"]))
+	assert_eq((panel.get_node("%TaskQuote") as Label).text, Words.text(session.kernel.data, session.kernel.state, panel.task_quote().reason))

@@ -35,7 +35,7 @@ func _hand_tax(cell: int, rate: int) -> int:
 	var people := MapManors.people_of(data, s, cell)
 	return int(roundf(float(people) / 1000.0 * data.bal("manor_tax_per_1000")
 		* float(rate) / data.bal("tax_rate_base")
-		* (1.0 + ManorBuildings.building_bonus(data, s, cell, "tax_bonus"))))
+		* (1.0 + ManorBuildings.yields_of(data, s, cell).tax)))
 
 ## A province's month of tax at `rate`: its manors' hand taxes and tariffs.
 func _province_tax(code: String, rate: int) -> int:
@@ -259,13 +259,13 @@ func _hand_repo() -> DataRepository:
 	r.burgs = {"shole": SuiteData.filled(Burg.new(), {"code": "shole", "label": "Shole", "province_code": "p",
 		"population": 1000, "at": Vector2(20, 5)})}
 	r.house_bindings = {"p": "Valorin"}
-	r.manor_focus = {"grain": {"focus_code": "grain", "label": "Grain fields", "good_code": "grain",
-		"biomes": "1", "coast": "0", "yield_per_1000": "12",
-		"switch_cost_gold": "20", "transition_ticks": "2", "default_on": "1"}}
+	r.manor_focus = {"grain": SuiteData.filled(FocusRule.new(), {"focus_code": "grain", "label": "Grain fields",
+		"good_code": "grain", "biomes": [1] as Array[int], "yield_per_1000": 12.0, "switch_cost_gold": 20,
+		"transition_ticks": 2, "default_on": ["1"] as Array[String]})}
 	r.goods_economy = {
-		"grain": {"good_code": "grain", "pool": "civil", "price_gold": "1", "growth_permille": "2"},
-		"wood": {"good_code": "wood", "pool": "civil", "price_gold": "1", "growth_permille": "3"},
-		"iron": {"good_code": "iron", "pool": "strategic", "price_gold": "4", "growth_permille": "3"},
+		"grain": SuiteData.filled(GoodWorth.new(), {"pool": "civil", "price_gold": 1, "growth_permille": 2}),
+		"wood": SuiteData.filled(GoodWorth.new(), {"pool": "civil", "price_gold": 1, "growth_permille": 3}),
+		"iron": SuiteData.filled(GoodWorth.new(), {"pool": "strategic", "price_gold": 4, "growth_permille": 3}),
 	}
 	r.world_schema = [
 		{"path": "economy.provinces.*.rural_population", "type": "int", "min": "0",
