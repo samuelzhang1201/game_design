@@ -181,7 +181,7 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 
 **Choices:** ① Read it out — every column. ② Ride the valley road first; the figures will keep. ③ Let the Steward read it to the council without me.
 
-### C0-11TK · A Thin Harvest, Counted Late — `chapter · template`
+### C0-11TK · Harvest Day, Counted Late — `chapter · template`
 **Trigger:** chained from C0-10, the carts held, the valley left to its own gap. **Scene:** The carts that stood in the valley road are in at last, and snow has come down behind them. The long table is cleared for the tallies of the four figures your brother made the council write down in the summer: the crown's purse, the crown's stores, the temper of the valley and the state of the people in it. It is a thin count: in the Louthton the corn stood a week longer than it should have because there were not enough hands upright to cut it, and what was left standing is under the snow now. The bond is not read off today's tallies; it is read in the second month of winter, against the figures as that month opens. The Steward has been at the columns since before dawn and reads without looking up, the way she reads everything.
 
 **Choices:** ① Read it out — every column. ② Ride the valley road first; the figures will keep. ③ Let the Steward read it to the council without me.
