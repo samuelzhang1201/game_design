@@ -1,8 +1,8 @@
 class_name Map3DLayerQuays
 extends Node3D
 ## The towns' stone quays (node World/Quays), fed by its sibling Houses layer with the settlements it
-## shows: one mesh and one surface a town (Map3DQuays), built on a worker, one town at a time, and
-## kept; within map3d_wall_detail_m of what the camera looks at with its dressing, farther out
+## shows: one mesh and one surface a town (Map3DQuays), built in the background (FrameJob), one town
+## at a time, and kept; within map3d_wall_detail_m of what the camera looks at with its dressing, farther out
 ## plain. The look is the exported material, the town wall's own stone. Never reaches for the session.
 
 @export var stone: ShaderMaterial
@@ -17,25 +17,27 @@ var __shown: Array[String] = []
 var __close: Dictionary[String, bool] = {}
 var __near: Dictionary[String, bool] = {}
 var __lod_shown := true
-var __job: Job
+var __job: FrameJob
 
 
-class Job:
-	var name := ""
-	var quays: Array = []
-	var origin := Vector3.ZERO
-	var deck_m := 0.0
-	var arrays: Array = []
-	var id := -1
+class __Masonry extends FrameLabour:
+	var __quays: Array
+	var __origin: Vector3
+	var __deck_m: float
+	var __dressed: bool
 
+	func _init(quays: Array, origin: Vector3, deck_m: float, dressed: bool) -> void:
+		__quays = quays
+		__origin = origin
+		__deck_m = deck_m
+		__dressed = dressed
 
-	func work() -> void: arrays = Map3DQuays.arrays(quays, origin, deck_m, name.ends_with("+"))
+	func work() -> Array: return Map3DQuays.arrays(__quays, __origin, __deck_m, __dressed)
 
 
 func _exit_tree() -> void:
 	if __job != null:
-		WorkerThreadPool.wait_for_task_completion(__job.id)
-		__job = null
+		__job.drop()
 
 
 func bind(p_ctx: Map3DContext, p_houses: Map3DLayerHouses = null) -> void:
@@ -79,21 +81,19 @@ func node_of(code: String) -> MeshInstance3D:
 
 
 func _process(_delta: float) -> void:
-	if __job != null:
-		if WorkerThreadPool.is_task_completed(__job.id):
-			finish()
+	if __job != null and __job.pending:
 		return
-	var name_next := __next()
-	if name_next == "":
+	var next := __next()
+	if next == "":
 		return
-	var code := name_next.trim_suffix("+")
-	__job = Job.new()
-	__job.name = name_next
-	__job.quays = ctx.quays()[code]
+	var code := next.trim_suffix("+")
 	var at := ctx.burg_xz(code)
-	__job.origin = Vector3(at.x, 0.0, at.y)
-	__job.deck_m = ctx.repo.bal("map3d_pier_deck_m")
-	__job.id = WorkerThreadPool.add_task(__job.work, false, "map3d quay")
+	var origin := Vector3(at.x, 0.0, at.y)
+	__job = FrameJob.new(FrameWork.For.NOW,
+		__Masonry.new(ctx.quays()[code], origin, ctx.repo.bal("map3d_pier_deck_m"), next != code),
+		__stand.bind(next, origin), "map3d quay", true)
+	__job.distance = ctx.repo.bal("map3d_house_view_m")  # after the houses behind it
+	FrameShare.soon(ctx.share, __job)
 
 
 ## The mesh to build next: the towns close by first, then their dressing, then the far towns.
@@ -110,21 +110,23 @@ func __next() -> String:
 	return dressing if dressing != "" else far
 
 
-## Wait for the worker's town and stand it up.
+## The town being built stands at once: for tests and a still picture.
 func finish() -> void:
-	if __job == null:
-		return
-	WorkerThreadPool.wait_for_task_completion(__job.id)
+	if __job != null:
+		__job.finish()
+
+
+## Stand up mesh `named` of what the thread built, at `origin`.
+func __stand(arrays: Array, named: String, origin: Vector3) -> void:
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, __job.arrays, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 	var node := MeshInstance3D.new()
-	node.name = "quay_" + __job.name
+	node.name = "quay_" + named
 	node.mesh = mesh
 	node.material_override = __material()
-	node.position = __job.origin
+	node.position = origin
 	add_child(node)  # no owner: never saved
-	__nodes[__job.name] = node
-	__job = null
+	__nodes[named] = node
 	__apply()
 
 
