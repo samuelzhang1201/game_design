@@ -54,6 +54,11 @@ Work that need not be done in the frame that finds it goes through one class, `F
 - **What is still waiting must look right meanwhile.** Its owner shows what it knew before: a regiment walks out yesterday's march, the ground keeps the last spell's weather, a figure on the top bar stands.
 - **Without one the work is done at once** (a tool, a preview, a test of one part; `frame_share_ms` 0, as the suite sets it). What would only be made ahead is then not handed over at all (`FrameShare.shares`). A test of the sharing sets `steps_a_frame`, never a time.
 
+The frame a day ends in also delivers `month_closed` and `revision` to every screen, so what their handlers do adds up in it:
+
+- **What only a hint tells is worked out when the hint is shown**, in `_get_tooltip`, and again only once `kernel.revision` has moved (`OfferButton`: the price of an offer runs the order on a copy of the state).
+- **A view that fills itself on `revision` does not listen to `month_closed` too**: a month's close always moves the revision. `month_closed` is for who needs the month's report itself.
+
 ## Who owns what
 
 | State | Owner |
