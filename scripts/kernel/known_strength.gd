@@ -44,23 +44,23 @@ static func of(repo: DataRepository, state: GameState, battle: Battle, code: Str
 ## (BattleReport.snapshot): what he brought and how many fled, unit by unit in the same whole steps as
 ## his bar; the dead and the wounded as our men count them on the field, a span; the captured as they
 ## are, for the crown holds them. A record that does not say who fled leaves `fled` out.
-static func of_record(repo: DataRepository, record: Dictionary, side: String) -> Dictionary:
-	var foe: Dictionary = record["personnel"][side]
-	var out := {"dead": fallen(repo, int(foe["dead"])), "wounded": fallen(repo, int(foe["wounded"])),
-		"captured": int(foe["captured"]), "brought": 0}
-	for unit: Dictionary in record["participants"]:
-		if unit["side"] == side:
-			out["brought"] += __stepped(repo, __brought(record["entries"], unit["code"], ["fit", "wounded"]))
-			if unit.has("fled"):
-				out["fled"] = int(out.get("fled", 0)) + __stepped(repo, int(unit["fled"]))
+static func of_record(repo: DataRepository, record: BattleRecord, side: String) -> Dictionary:
+	var foe := record.personnel.side(side)
+	var out := {"dead": fallen(repo, foe.dead), "wounded": fallen(repo, foe.wounded),
+		"captured": foe.captured, "brought": 0}
+	for unit in record.participants:
+		if unit.side == side:
+			out["brought"] += __stepped(repo, __brought(record.entries, unit.code, ["fit", "wounded"]))
+			if unit.fled != null:
+				out["fled"] = int(out.get("fled", 0)) + __stepped(repo, int(unit.fled))
 	return out
 
 
 ## The units of the foe on `side` that our men met hand to hand in a battle, out of its record's rounds,
 ## code -> true. One that only shot from behind his line, or never came to blows, is not among them.
-static func met_in_record(record: Dictionary, side: String) -> Dictionary:
+static func met_in_record(record: BattleRecord, side: String) -> Dictionary:
 	var out := {}
-	for event: Dictionary in record["events"]:
+	for event: Dictionary in record.events:
 		if event.get("kind", "") == "round":
 			for pair: Dictionary in event.get("pairs", []):
 				for code in LinePair.from_dict(pair).fighters(side):
@@ -76,12 +76,13 @@ static func fallen(repo: DataRepository, men: int) -> Dictionary:
 
 
 ## The men of `code` in these `states` when it came to the battle with these `entries` (BattleReport.enroll).
-static func __brought(entries: Dictionary, code: String, states: Array[String]) -> int:
+static func __brought(entries: Dictionary[String, BattleRecord.PersonnelEntry], code: String,
+		states: Array[String]) -> int:
 	var out := 0
-	for entry: Dictionary in entries.values():
-		if entry["unit_code"] == code:
+	for entry: BattleRecord.PersonnelEntry in entries.values():
+		if entry.unit_code == code:
 			for state: String in states:
-				out += int(entry["counts"][state])
+				out += int(entry.counts[state])
 	return out
 
 

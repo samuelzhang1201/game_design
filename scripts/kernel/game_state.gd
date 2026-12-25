@@ -340,7 +340,8 @@ var prisoner_events: Dictionary[String, CustodyEvent] = {}
 var prisoner_proposals: Dictionary[String, PrisonerProposal] = {}
 ## Whole gold earned by the actual capturing unit, separate from crown funds.
 var unit_prize_gold: Dictionary = {}
-var battle_records: Dictionary = {}
+## What each battle that is over came to, by its id as a string (BattleReport).
+var battle_records: Dictionary[String, BattleRecord] = {}
 var recruitment_projects: Dictionary[String, RecruitmentProject] = {}
 var military_migration: MilitaryMigration = null  ## null while the army has no people yet
 ## town code -> the one unit holding its seat (ArmyGround).
@@ -516,7 +517,7 @@ func to_dict() -> Dictionary:
 		"prisoner_events": StateRecord.save_table(prisoner_events),
 		"prisoner_proposals": StateRecord.save_table(prisoner_proposals),
 		"unit_prize_gold": unit_prize_gold.duplicate(true),
-		"battle_records": battle_records.duplicate(true),
+		"battle_records": StateRecord.save_table(battle_records),
 		"recruitment_projects": StateRecord.save_table(recruitment_projects),
 		"military_migration": military_migration.to_dict() if military_migration != null else {},
 		"town_losses": encode_values(StateRecord.save_list(town_losses)),
@@ -563,7 +564,7 @@ const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "militar
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event", "debate",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
-	"battle_orders", "unit_tasks", "army_tasks", "battle_events",
+	"battle_orders", "unit_tasks", "army_tasks", "battle_events", "battle_records",
 	"houses", "realms", "loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state", "couriers", "missives",
 	"knowledge", "source_trust", "claims", "agent_memory", "scout_log",
 	"event_state", "law_decree", "law_in_force", "day_resolution", "military_migration",
@@ -648,7 +649,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	StateRecord.load_table(whole(d.get("prisoner_events", {})), s.prisoner_events)
 	StateRecord.load_table(whole(d.get("prisoner_proposals", {})), s.prisoner_proposals)
 	s.unit_prize_gold = whole(d.get("unit_prize_gold", {}))
-	s.battle_records = whole(d.get("battle_records", {}))
+	StateRecord.load_table(whole(d.get("battle_records", {})), s.battle_records)
 	StateRecord.load_table(whole(d.get("recruitment_projects", {})), s.recruitment_projects)
 	var migration: Dictionary = whole(d.get("military_migration", {}))
 	if migration.is_empty() and d.has("military_organization_version"):

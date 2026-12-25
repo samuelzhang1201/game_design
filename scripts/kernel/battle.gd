@@ -371,12 +371,12 @@ class Book:
 	const SOMETIMES: Array[String] = ["personnel_entries", "unit_entries", "report_events",
 		"report_outcome", "family_changes", "family_loss_ids",
 		"command_unions"]
-	var personnel_entries: Dictionary = {}
-	var unit_entries: Dictionary = {}
+	var personnel_entries: Dictionary[String, BattleRecord.PersonnelEntry] = {}   ## by cohort
+	var unit_entries: Dictionary[String, BattleRecord.UnitEntry] = {}             ## by unit
 	var report_events: Array = []
-	var report_outcome: Dictionary = {}
+	var report_outcome: BattleRecord.Outcome = null   ## null while it is fought
 	var family_changes: Array = []
-	var family_loss_ids: Array = []
+	var family_loss_ids: Array[String] = []
 	## The commanders chosen when two sides of a battle merged (BattleCommand).
 	var command_unions: Array = []
 
@@ -386,6 +386,9 @@ class Book:
 	func _sometimes() -> Array[String]:
 		return SOMETIMES
 
+
+	func _new_part(_field: String) -> StateRecord:
+		return BattleRecord.Outcome.new()
 
 ## A battle merged into another: what its sides had (BattleMerge).
 class Absorbed:

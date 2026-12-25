@@ -519,7 +519,7 @@ static func __fate(repo: DataRepository, state: GameState, battle: Battle, token
 	var reason := Msg.make("battle.reason.duel_fate", {"character": loser, "fate": fate})
 	var to := {"wounded": "wounded", "killed": "dead", "captured": "captured_current"}[fate] as String
 	var changes := __fall_changes(state, loser_code, to)
-	var houses := (battle.book.family_changes as Array).size()
+	var houses := battle.book.family_changes.size()
 	if fate == "captured":
 		# the capture charges the house itself (PrisonerSystem.capture → FamilyLosses.consume)
 		var taken := PrisonerSystem.capture(repo, state, PrisonerSystem.Capture.new(token + ":capture", battle.id,
@@ -533,10 +533,10 @@ static func __fate(repo: DataRepository, state: GameState, battle: Battle, token
 		var loss_id := token + ":family"
 		var charged := FamilyLosses.consume(repo, state, loss_id, changes,
 			{"place": BattleSystem.place_label(repo, state, battle.town, battle.at()), "order": Msg.make("battle.duel.order")})
-		if charged.is_ok() and not (battle.book.family_loss_ids as Array).has(loss_id):
-			battle.book.family_loss_ids = battle.book.family_loss_ids + [loss_id]
+		if charged.is_ok() and not battle.book.family_loss_ids.has(loss_id):
+			battle.book.family_loss_ids.append(loss_id)
 			battle.book.family_changes = battle.book.family_changes + charged.rows
-	var mourners: Array = (battle.book.family_changes as Array).slice(houses)
+	var mourners: Array = battle.book.family_changes.slice(houses)
 	for row: Dictionary in mourners:
 		effects.append({"kind": "opinion", "who": String(row["person"]), "delta": int(row["delta"]), "reason": row["reason"]})
 	if fate == "killed" and kings_man:

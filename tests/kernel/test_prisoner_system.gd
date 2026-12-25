@@ -145,18 +145,20 @@ func test_save_round_trip_replays_custody_and_defaults_old_keys() -> void:
 	var batch := PrisonerBatch.taken("i7", state.military_cohorts.values()[0], "origin", "i5", 3, 1, 0, "taken")
 	state.prisoner_batches = {batch.id: batch}
 	CustodyEvent.file(state, "i7", {"kind": "capture"}, [batch.id])
-	state.battle_records = {"i9": {"personnel": 3}}
+	var record := BattleRecord.new()
+	record.personnel.att.fit = 3
+	state.battle_records["i9"] = record
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(state.to_dict()))
 	var restored := GameState.from_dict(saved)
 	assert_eq(StateRecord.save_table(restored.prisoner_batches), StateRecord.save_table(state.prisoner_batches))
 	assert_eq(StateRecord.save_table(restored.prisoner_events), StateRecord.save_table(state.prisoner_events))
-	assert_eq(restored.battle_records, state.battle_records)
+	assert_eq(StateRecord.save_table(restored.battle_records), StateRecord.save_table(state.battle_records))
 	for key: String in ["prisoner_batches", "prisoner_events", "battle_records"]:
 		saved.erase(key)
 	restored = GameState.from_dict(saved)
 	assert_true(restored.prisoner_batches.is_empty())
 	assert_true(restored.prisoner_events.is_empty())
-	assert_eq(restored.battle_records, {})
+	assert_true(restored.battle_records.is_empty())
 
 func _legacy_capture(f: Dictionary) -> void:
 	var request := _request()

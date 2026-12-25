@@ -370,7 +370,7 @@ func test_a_day_whose_events_carry_no_place_is_reported_from_the_battle() -> voi
 		state.king_state.x_m = 480000
 		state.king_state.y_m = 310000
 		if over:
-			state.battle_records["430"] = f.battle.to_dict()
+			state.battle_records["430"] = BattleRecord.from_dict(f.battle.to_dict())
 			state.battles.clear()
 		else:   # he rides with his unit, which stands off the battle's place
 			var drawn := Regiment.edit_of(state, f.code)

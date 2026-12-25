@@ -248,6 +248,12 @@ brought none has `event_id` "". What the events did to the battle is in `happeni
 `Battle.Check` per day, the `Battle.Modifier`s and the `Battle.Arrival`s. A day's `battle_event`
 row keeps the receipt as a plain row.
 
+`book` is what the report is written from: a `BattleRecord.PersonnelEntry` per cohort and a
+`BattleRecord.UnitEntry` per unit as they entered, the `Outcome` once it ended, and the day rows
+and family rows as plain lists. When the battle is over, `BattleReport.snapshot` writes it down
+as a `BattleRecord` in the table `battle_records`, under the battle's id; it is not changed
+after. What a realm's king is told of it is a filtered plain copy (`BattleReport.for_realm`).
+
 Derived indexes are never saved and are rebuilt when stale:
 
 - `MilitaryIndex` (`state.military_index`): person → cohort ids. Kept current by
