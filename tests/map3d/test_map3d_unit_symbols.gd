@@ -518,17 +518,17 @@ func test_a_camera_at_rest_near_enough_has_the_figures_made_ready() -> void:
 	var view := _view()
 	var units := view._world.get_node("Units") as Map3DLayerUnits
 	var target := view._ctx.to_pack(view.context().cam.target)
+	var today := view._ctx.game.state()
 	for far: bool in [true, false]:
-		view.look_at_pack(target, 5000.0 if far else 2400.0)
+		view.look_at_pack(target, 9000.0 if far else 2400.0)
 		assert_false(units.shown)
-		units._walk._days.clear()
+		today.day += 1
 		for piece: Map3DPiece in units._build.pieces.values():
 			piece.seat.key = []
-		units.ready_usec = 1000000
-		units.step(0.0)
 		units.step(0.0)
 		for code: String in units._build.live:
 			assert_eq(units._build.pieces[code].seat.key.is_empty(), far, code)
+			assert_eq(units._walk._days[code].day == today.absolute_day(), not far, code)
 
 
 func test_offscreen_near_piece_stops_animation_and_returns_with_same_identity() -> void:

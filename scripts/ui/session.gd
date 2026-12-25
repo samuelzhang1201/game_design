@@ -40,6 +40,9 @@ signal battle_view_requested(regiment: String)
 var kernel: Kernel
 ## The play clock: speed, holds, the day's progress (PlayClock).
 var clock: PlayClock
+## What is left of each frame, shared out (GameRoot makes it); null under a tool or a test without
+## one, where such work is done at once.
+var frame_share: FrameShare
 ## The day a headline published now is dated (NewsDate.day): ShellDay pins the
 ## day that ended while it tells what that day's end brought; -1 otherwise.
 var news_day := -1

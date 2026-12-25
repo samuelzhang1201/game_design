@@ -30,14 +30,11 @@ var _blend := 0.0
 var _key_changed := false
 var _turns := 0
 var _maps := 0
-## The next spell's field being built on a worker: its task id (-1: none) and what it hands over.
-var _job_id := -1
-var _job: Job
-
-
-## What a worker hands over when it is done.
-class Job:
-	var field: Map3DWeatherField.Drawn
+## The next spell's field, built on a worker (~13 ms, too long for one frame).
+var _job: FrameJob
+## The maps still to be handed to the graphics card, slots of `_tex`, one a step.
+var _owed: Array[String] = []
+var _upload := FrameWork.new(FrameWork.For.DAY, _upload_next, true)
 
 
 ## The falling rain and snow (the scene's World/Precip), stepped with the
@@ -110,8 +107,9 @@ func turns() -> int:
 	return _turns
 
 
-## Counts up each time the fields' maps were uploaded: a spell turned, the next one landed or
-## the weather was laid afresh; a blend between two spells moves `turns`, never this.
+## Counts up each time the maps are other textures than before, so that who wears them binds them
+## again. A spell that turns fills the same textures anew, which needs no binding: a map bound to a
+## material makes the renderer take up again every instance that wears it.
 func maps() -> int:
 	return _maps
 
@@ -143,32 +141,33 @@ func step() -> void:
 		var kinds := override.split(",", false)
 		var pick_kind := Callable() if kinds.is_empty() else func(p: String) -> String:
 			return kinds[posmod(p.hash(), kinds.size())]
-		_take_next()  # nothing re-indexes the field under a worker
+		finish_next()  # nothing re-indexes the field under a worker, and the next maps are whole
 		if key == _key and now_spell == _spell + 1 and _next != null:
-			# The spell turned as spells do: the next field is this one, and the
-			# one after it is built on a worker (~13 ms, too long for one
-			# frame). Until it lands the next slot wears this
-			# spell's images; the blend toward it starts only at the spell's end.
+			# The spell turned as spells do: the next field is this one, and the one after it is
+			# built on a worker. Until it lands the next slot wears this spell's images; the blend
+			# toward it starts only at the spell's end.
 			_now = _next
-			var next_kinds := field.kinds_for(ctx.repo, st, now_spell + 1, pick_kind)
 			_next = Map3DWeatherField.Drawn.new()
 			_next.ground = _now.ground
 			_next.fall = _now.fall
-			_next.kinds = next_kinds
-			_start_next(next_kinds)
+			_next.kinds = field.kinds_for(ctx.repo, st, now_spell + 1, pick_kind)
+			_hand_over(["ground_now", "fall_now"])
+			_start_next(_next.kinds)
 		else:
 			_now = field.build(ctx.repo, st, now_spell, pick_kind)
 			_next = field.build(ctx.repo, st, now_spell + 1, pick_kind)
+			_lay_maps()
+			_key_changed = true
 		_key = key
 		_spell = now_spell
-		_key_changed = true
-		_upload()
-	if _job_id >= 0 and (b.turned > 0.0 or WorkerThreadPool.is_task_completed(_job_id)):
-		finish_next()  # it has landed — or the blend needs it now and waits
+	if b.turned > 0.0:
+		finish_next()  # the blend needs it now
+	# while this spell's maps are on their way it is shown by the slot that has them, the next one's
+	var shown := 1.0 if _owed.has("ground_now") or _owed.has("fall_now") else b.turned
 	var laid := _key_changed
-	var turned := not is_equal_approx(_blend, b.turned) or laid
+	var turned := not is_equal_approx(_blend, shown) or laid
 	_key_changed = false
-	_blend = b.turned
+	_blend = shown
 	_turns += int(turned)
 	if houses != null and turned:
 		houses.weather = _house_weather()
@@ -188,16 +187,14 @@ func step() -> void:
 		_mat.call("set_shader_param", "weather_blend", _blend)
 
 
-## Builds the next spell's field from `kinds` on the WorkerThreadPool. The job
-## holds the field and the repository, never this layer, so a layer let go
-## mid-build is still freed (and waits for it, NOTIFICATION_PREDELETE).
+## Builds the next spell's field from `kinds` on a worker. The labour holds the field and the
+## repository, never this layer, so a layer let go mid-build is still freed.
 func _start_next(kinds: Dictionary[String, String]) -> void:
 	var f := field
 	var repo := ctx.repo
-	var job := Job.new()
-	_job = job
-	_job_id = WorkerThreadPool.add_task(func() -> void: job.field = f.build_kinds(repo, kinds),
-		false, "map3d weather field")
+	_job = FrameJob.new(FrameWork.For.DAY, func() -> Map3DWeatherField.Drawn: return f.build_kinds(repo, kinds),
+		_take_next, "map3d weather field")
+	FrameShare.soon(ctx.share, _job)
 
 
 ## The next spell's ground field as it stands (a test seam: a headless
@@ -208,33 +205,20 @@ func next_ground() -> Image:
 
 ## Whether the next spell's field is still a worker's job.
 func building_next() -> bool:
-	return _job_id >= 0
+	return _job != null and _job.pending
 
 
-## Waits for the next spell's field (if one is being built) and puts it on
-## the ground as the next slot.
+## Has the next spell's field (if one is being built) and every map on the ground now.
 func finish_next() -> void:
-	if _take_next():
-		_key_changed = true
-		_upload()
+	if building_next():
+		_job.finish()
+	_upload.finish()
 
 
-## Waits for the worker's field and takes it as the next slot (not uploaded);
-## false when none was being built.
-func _take_next() -> bool:
-	if _job_id < 0:
-		return false
-	WorkerThreadPool.wait_for_task_completion(_job_id)
-	_job_id = -1
-	if _job.field != null:
-		_next = _job.field
-	_job = null
-	return true
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _job_id >= 0:
-		WorkerThreadPool.wait_for_task_completion(_job_id)
+## The worker's field is the next slot.
+func _take_next(drawn: Map3DWeatherField.Drawn) -> void:
+	_next = drawn
+	_hand_over(["ground_next", "fall_next"])
 
 
 ## The houses' share of the weather: the same field, its blend, snow's colour.
@@ -247,18 +231,36 @@ func _house_weather() -> Dictionary:
 		"weather_wet_dark": look.wet_dark}
 
 
-func _upload() -> void:
-	var images: Dictionary[String, Image] = {"ground_now": _now.ground, "ground_next": _next.ground,
-		"fall_now": _now.fall, "fall_next": _next.fall}
-	for slot in images:
-		var img := images[slot]
-		var tex: ImageTexture = _tex.get(slot)
-		if tex != null and tex.get_size() == Vector2(img.get_size()):
-			tex.update(img)
-		else:
-			_tex[slot] = ImageTexture.create_from_image(img)
-	_maps += 1
+## Every map laid at once, for a weather that shows no other to hold on to meanwhile.
+func _lay_maps() -> void:
+	_owed.clear()
+	_upload.drop()
+	for slot: String in ["ground_now", "ground_next", "fall_now", "fall_next"]:
+		_fill(slot)
 	_apply_uniforms()
+
+
+func _hand_over(slots: Array[String]) -> void:
+	_owed.append_array(slots)
+	FrameShare.soon(ctx.share, _upload)
+
+
+func _upload_next() -> bool:
+	if not _owed.is_empty():
+		_fill(_owed.pop_front())
+	return _owed.is_empty()
+
+
+## Puts the field's image in `slot`'s texture, the same one as before where it fits.
+func _fill(slot: String) -> void:
+	var drawn := _now if slot.ends_with("now") else _next
+	var img := drawn.ground if slot.begins_with("ground") else drawn.fall
+	var tex: ImageTexture = _tex.get(slot)
+	if tex != null and tex.get_size() == Vector2(img.get_size()):
+		tex.update(img)
+	else:
+		_tex[slot] = ImageTexture.create_from_image(img)
+		_maps += 1
 
 
 ## The (wet, mud, snow, overcast) at a world XZ point, blended like the ground

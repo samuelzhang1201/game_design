@@ -35,8 +35,8 @@ static func repo() -> DataRepository:
 	return out
 
 
-## A deep copy of the game's data as the game loads it, but for one value: a due
-## day runs whole in the clock's step (time_settle_ms 0), so a test that steps one
+## A deep copy of the game's data as the game loads it, but for one value: nothing
+## waits for what is left of a frame (frame_share_ms 0), so a test that steps one
 ## frame sees the day done; tests/ui/test_day_over_frames.gd spreads it. What a
 ## test file's session starts on (tests/session_test.gd).
 static func loaded() -> DataRepository:
@@ -44,7 +44,7 @@ static func loaded() -> DataRepository:
 		_pristine = DataRepository.load_all("res://data")
 	DataRepository.forget_derived()  # the last tests' copies' caches, else the run holds them all
 	var out := _copy(_pristine)
-	out.balance["time_settle_ms"] = 0.0
+	out.balance["frame_share_ms"] = 0.0
 	_install_grids(out)
 	return out
 

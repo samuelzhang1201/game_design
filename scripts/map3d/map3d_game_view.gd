@@ -45,6 +45,12 @@ func settling() -> bool: return bool(settling_fn.call()) if settling_fn.is_valid
 func day_share() -> float: return clampf(float(day_fn.call()), 0.0, 1.0) if day_fn.is_valid() else 0.0
 ## The same, under 0 for a day that came early: a march begins the moment its day does.
 func march_share() -> float: return minf(float(day_fn.call()), 1.0) if day_fn.is_valid() else 0.0
+## `march_share` of the absolute day `day`. The state turns a little before the day is over on the
+## map: a part still in the day before walks it out.
+func share_of(day: int) -> float:
+	var st := state()
+	var since := maxi(st.absolute_day() - day, 0) if st != null and not settling() else 0
+	return minf(march_share() + since, 1.0)
 
 
 ## What `make` returns for the state now, worked out once a kernel revision and kept under

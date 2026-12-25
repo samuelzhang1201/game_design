@@ -144,6 +144,7 @@ const ZOOM_SETTLED_M := [100.0, 300.0, 1000.0, 4500.0]
 ## carries of the camera, and the distance it looks from.
 const STOP_MS := 50.0
 const DAYS_WARM := 600
+const DAY_END_FRAMES := 15  ## the frames after a day's end in which the map takes it up
 const CARRY_FRAMES := 900
 const CARRY_M := 2500.0
 ## --load: the heights (the first has the regiments as figures, the second as symbols), the
@@ -530,6 +531,8 @@ func _measure_days(days: int) -> void:
 	var mine: Array[Unit] = MapRegiments.regiments_of(kernel.data, kernel.data.resolve_realm("player_realm"), kernel.state)
 	var from_day: int = kernel.state.absolute_day()
 	var ms := PackedFloat64Array()
+	var ends := PackedFloat64Array()  # the slowest frame of each day's end and of DAY_END_FRAMES after it
+	var ending := 0
 	var carried := 0
 	while kernel.state.absolute_day() < from_day + days:
 		if ms.size() % CARRY_FRAMES == CARRY_FRAMES - 1:
@@ -547,6 +550,13 @@ func _measure_days(days: int) -> void:
 		var from := Time.get_ticks_usec()
 		await get_tree().process_frame
 		ms.append((Time.get_ticks_usec() - from) / 1000.0)
+		if session.clock.settling or day != kernel.state.absolute_day():
+			if ending <= 0:
+				ends.append(0.0)
+			ending = DAY_END_FRAMES
+		if ending > 0:
+			ends[-1] = maxf(ends[-1], ms[-1])
+			ending -= 1
 		if ms[-1] > STOP_MS:
 			print("STOP %6.1f ms  day %d.%02d  settling %s > %s  day turned %s  camera carried %d frames ago  battles %d" % [
 				ms[-1], kernel.state.absolute_day(), int(session.clock.day_progress * 100.0), settling, session.clock.settling,
@@ -556,6 +566,9 @@ func _measure_days(days: int) -> void:
 	print("DAYS  %s  %d days, %d frames: median %.1f ms, p99 %.1f ms, slowest %.1f ms; over 33 ms %d, 50 ms %d, 100 ms %d" % [
 		_tier, days, ms.size(), _median(ms), _percentile(ms, 0.99), _percentile(ms, 1.0),
 		over.call(33.0), over.call(50.0), over.call(100.0)])
+	print("ENDS  the slowest frame of each day's end: median %.1f ms, p90 %.1f ms, slowest %.1f ms; over 16.7 ms %d of %d" % [
+		_median(ends), _percentile(ends, 0.9), _percentile(ends, 1.0),
+		Array(ends).filter(func(m: float) -> bool: return m > 16.7).size(), ends.size()])
 
 
 ## --load: `played` seconds of a reign at 4x, then a row for each height and speed.

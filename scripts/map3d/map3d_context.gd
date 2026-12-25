@@ -22,6 +22,8 @@ var qual: Map3DQualityView
 var game: Map3DGameView
 ## The camera and the view it draws into (Map3DCameraRig writes its pose): the parts that read it get it at bind.
 var cam: Map3DCameraView
+## What is left of each frame (the screen's feed), for the parts whose work can wait; null: they do it at once.
+var share: FrameShare
 ## Test seam: when valid, replaces the terrain lookup in height_at.
 var height_fn: Callable = Callable()
 var _water_normals: NoiseTexture2D

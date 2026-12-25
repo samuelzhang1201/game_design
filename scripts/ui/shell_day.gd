@@ -51,10 +51,36 @@ func refresh_king_map() -> void:
 		view.apply_battle_snapshot(battles)
 		host.battles.show_fields(battles["fields"])
 		view.set_meta("battle_snapshot_revision", host.battles.view_revision)
-	if view.context() != null: __king_bridge.sight = view.context().game.sight
-	var snapshot := __king_bridge.make(host.session.kernel.data, host.session.kernel.state, host.game_settings.dev_mode(), host.session.kernel.revision)
+	# A view that has none yet gets the king's at once; it stands meanwhile in the day before.
+	if not view.has_meta("king_snapshot_revision"):
+		__king_step()
+	elif not host.session.clock.settling \
+			and __king_bridge.is_stale(host.session.kernel.state, host.game_settings.dev_mode(), host.session.kernel.revision):
+		FrameShare.soon(host.session.frame_share, __king_work)
+	else:
+		__show_king(view)
+
+
+## The king's snapshot made again for a state that moved: a day's preview, several milliseconds.
+var __king_work := FrameWork.new(FrameWork.For.DAY, __king_step)
+
+
+func __king_step() -> bool:
+	var screen := host.reign_screen()
+	var view: Map3DView = screen.map3d_view() if screen != null else null
+	if view == null or host.session.kernel.state == null:
+		return true
+	if view.context() != null:
+		__king_bridge.sight = view.context().game.sight
+	__king_bridge.make(host.session.kernel.data, host.session.kernel.state, host.game_settings.dev_mode(), host.session.kernel.revision)
+	__show_king(view)
+	return true
+
+
+## The snapshot last made on `view`, when it is not that view's already.
+func __show_king(view: Map3DView) -> void:
 	if int(view.get_meta("king_snapshot_revision", -1)) != __king_bridge.revision:
-		view.apply_snapshot(snapshot)
+		view.apply_snapshot(__king_bridge.snapshot())
 		view.set_meta("king_snapshot_revision", __king_bridge.revision)
 
 

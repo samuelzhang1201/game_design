@@ -37,6 +37,9 @@ func _exit_tree() -> void:
 	if reign_screen() != null and reign_screen().map3d_view() != null:
 		reign_screen().map3d_view().release_world()
 	Map3DWorldCache.clear()
+	# a session handed in outlives this root, its share does not
+	if session != null and session.frame_share != null and session.frame_share.get_parent() == self:
+		session.frame_share = null
 
 func _enter_tree() -> void:
 	# every scene that enters reads its own texts in the current language
@@ -55,6 +58,9 @@ func _enter_tree() -> void:
 		session = Session.new(repo)
 		add_child(session)
 	Session.provide(self, session)
+	if session.frame_share == null:
+		session.frame_share = FrameShare.new(session.kernel.data)
+		add_child(session.frame_share)
 
 ## The tables did not load (a build without its files, a damaged install): nothing of the game
 ## can be right without them. Says why in a window of the system's and ends the game.
@@ -254,8 +260,6 @@ func _process(delta: float) -> void:
 	day.refresh_king_map()
 	if day.time_may_run():
 		session.clock.step(delta, reports.none_waiting, day.on_day_ended)
-	elif session.clock.settling:
-		session.clock.settle(day.on_day_ended)
 
 ## The play clock (session.clock): days run only through it.
 func play_clock() -> PlayClock:

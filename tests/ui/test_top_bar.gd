@@ -91,8 +91,10 @@ func test_the_clock_buttons_set_the_speed_and_the_date_reads_the_day() -> void:
 
 ## Right after a month's settlement every province is stale and the first
 ## realm read recomputes them all; the bar shows the settled month's report
-## at once and leaves that read to the next frame, off the tick's own.
-func test_the_months_figures_wait_a_frame_after_the_settlement() -> void:
+## at once and leaves that read to what is left of a frame (FrameShare), off the tick's own.
+func test_the_months_figures_wait_for_a_share_of_a_frame_after_the_settlement() -> void:
+	session.kernel.data.balance["frame_share_ms"] = 6.0
+	session.frame_share = autofree(FrameShare.new(session.kernel.data))
 	session.run(&"start_campaign", [42])
 	var bar := _bar()
 	await wait_process_frames(2)
@@ -108,7 +110,15 @@ func test_the_months_figures_wait_a_frame_after_the_settlement() -> void:
 	assert_eq(RealmEconomy.compute_count, before, "the tick's frame recomputes no province for the bar")
 	for m in ["treasury", "lord_gold"]:
 		assert_eq(bar.metric_text(m), UiPalette.format_int(int(session.kernel.state.metrics[m])), "%s shows at once" % m)
-	await wait_process_frames(2)
+	session.frame_share.steps_a_frame = 1
+	for i in 3:
+		before = RealmEconomy.compute_count
+		session.frame_share.share_out()
+		assert_eq(RealmEconomy.compute_count, before + 1, "one province a step")
+	session.frame_share.steps_a_frame = 1000
+	session.frame_share.share_out()
+	session.kernel.data.balance["frame_share_ms"] = 0.0
+	session.frame_share = null
 	var p := RealmEconomy.purses(session.kernel.data, session.kernel.state)
 	assert_eq(bar.monthly_text("treasury"), "+%d" % p.crown.tax, "and the month's figures follow")
 	assert_eq(bar.monthly_text("lord_gold"), "+%d" % p.lord.tax)

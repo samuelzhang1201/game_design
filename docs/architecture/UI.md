@@ -45,6 +45,15 @@ Each is placed with its rule for a screen switch (`place_overlay`), and `_overla
 
 The king's order menu (`KingOrderMenu`, with the spies' `SpyOrderMenu`) follows the same view; `ShellDay` adds it to the screen. The LEDGER has its own order menu (`LedgerOrderMenu`).
 
+## What can wait
+
+Work that need not be done in the frame that finds it goes through one class, `FrameShare` (`scripts/common/frame/`), so that several such works never fall into one frame together. `GameRoot` makes one node of it, which runs last of all `_process`; the screens reach it as `Session.frame_share`, the map as `Map3DContext.share`, from its feed. The camera, the walking pieces and the poses run before it and never go through it.
+
+- **A piece of work is a `FrameWork`**: what it is for, and one step that does a little and says whether it is done. Its owner makes it once, keeps the list of what is left, and hands it over with `FrameShare.soon`. A `FrameJob` is one whose labour a background thread does and whose only step takes the result.
+- **Once a frame there is one common budget**: `frame_target_ms` less what the frame has taken and what drawing the last picture took, at most `frame_share_ms` (`balance.csv`). It goes first to what the player waits for (`NOW`), the nearest first, then to the day (`DAY`), then to what is made ahead (`AHEAD`). `NOW` and `DAY` get at least one step in every frame; on a late frame nothing is made ahead. After the first, a step begins only if one as long as the work's longest still fits. At most `frame_uploads` steps a frame hand something to the graphics card (`FrameWork.uploads`).
+- **What is still waiting must look right meanwhile.** Its owner shows what it knew before: a regiment walks out yesterday's march, the ground keeps the last spell's weather, a figure on the top bar stands.
+- **Without one the work is done at once** (a tool, a preview, a test of one part; `frame_share_ms` 0, as the suite sets it). A test of the sharing sets `steps_a_frame`, never a time.
+
 ## Who owns what
 
 | State | Owner |
@@ -52,6 +61,7 @@ The king's order menu (`KingOrderMenu`, with the spies' `SpyOrderMenu`) follows 
 | Which screen shows, the overlays and their stacking | `GameShell` |
 | Which tool is open over the map | `ShellTools` (one door) |
 | The clock's speed, holds and banked days | `PlayClock`, one per session (`Session.clock`) |
+| What is left of each frame | `FrameShare`, one per game (below) |
 | Whether time may run | `ShellDay.time_may_run` |
 | The map view switches (height, manors, armies) | `GameShell` (`set_height_view`, `set_manor_view`, `set_army_view`), which passes them to the reign screen; `show_manor` lights the manors and opens one's card, asked for by an event's answer (`ConversationScene.manor_requested`) |
 | The saved settings (language, music, quality, frame cap, day and night, DEV MODE) | `GameSettings`; the flow applies each change as GameSettings reports it |
