@@ -123,6 +123,6 @@ A new need from a screen becomes a command here, never a forwarder to a part.
 
 Tests and tools may name anything (CLAUDE.md, "Layers"). They reach a part as the view's member (`view._units`, `view._hud.armies()`), and they test an owner or a decision on its own where they can. Scripts never reach the view's parts.
 
-The ground is Terrain3D's shader with ours spliced in (`Map3DGroundTint.patch`), and most of the screen, so each read in it is paid by nearly every pixel. A pixel reads the pictures of the two grounds that weigh most in it, once each (`Map3DGroundPictures`); a new stage asks for a picture once a pixel, not once a vertex.
+The ground is Terrain3D's shader with ours spliced in (`Map3DGroundTint.patch`), and most of the screen, so each read in it is paid by nearly every pixel. A pixel reads the pictures of the two grounds that weigh most in it, once each (`Map3DGroundPictures`); a new stage asks for a picture once a pixel, not once a vertex. The maps that several stages ask for (the fields, the woods, the weather) are read once, at the head of `Map3DGroundTint.TINTED_ALBEDO`; a stage takes them from there, and works out its noise only where it shows.
 
 A change to how the map is drawn is merged after a timed frame (`tools/map3d/bench.gd`; the budget is the graphics tier's `bench_budget_ms`), not after a count of draw calls, triangles or instructions.

@@ -84,6 +84,7 @@ func prepare(scene_path: String) -> void:
 	Map3DGroundBalk.apply(_tint_mat, scene_path, look)
 	Map3DGroundGrain.apply(_tint_mat, repo, look)
 	Map3DGroundPictures.apply(_tint_mat, look)
+	Map3DGroundWind.apply(_tint_mat)
 	apply_quality(qual.q())
 	# the bake's field map: furrows up close, the crops'
 	# colour eased back far out; without it both stay off

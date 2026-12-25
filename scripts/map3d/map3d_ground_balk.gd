@@ -103,11 +103,8 @@ const RIM := """	vec2 rxz = v_vertex.xz + (uv - UV) * _vertex_spacing;
 """
 
 const STAGE := """	if (balk > 0.0) {
-		vec2 bxz = v_vertex.xz + (uv - UV) * _vertex_spacing;  // where the ground was looked up
-		vec2 buv = ((bxz - pack_origin) / balk_vertex_m + 0.5) / vec2(textureSize(field_edges, 0));
-		float bd = (texture(field_edges, buv).r * 255.0 - balk_zero) / balk_per_m;  // signed metres
-		float baa = max(fwidth(bd), 0.5);
-		float bk = smoothstep(-baa, baa, bd) * (1.0 - smoothstep(balk_m - baa, balk_m + baa, bd))
+		float baa = max(raa, 0.5);  // RIM's distance to the edge, read where the ground was looked up
+		float bk = smoothstep(-baa, baa, rd) * (1.0 - smoothstep(balk_m - baa, balk_m + baa, rd))
 			* (1.0 - smoothstep(balk_far_m * 0.5, balk_far_m, length(v_vertex - _camera_pos)));
 		base_albedo = mix(base_albedo, balk_color.rgb, bk * balk);
 	}

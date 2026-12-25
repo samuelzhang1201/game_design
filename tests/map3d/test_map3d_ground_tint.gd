@@ -108,5 +108,8 @@ func test_terrain3ds_own_shader_carries_the_albedo_line() -> void:
 	assert_eq(out.count(Map3DGroundGrain.CALMED_LINE), 2, "and that calmed too, its base and its overlay")
 	assert_eq(out.count("= ground_vertex(index_id, index[3]") + out.count("texelFetch(_height_maps, ground_vertex("), 7,
 		"the pixel's vertices are found from its first one")
+	for read: String in ["texture(field_map,", "texture(wood_map,", "texture(weather_now,", "texture(weather_next,"]:
+		assert_eq(out.count(read), 1, "one reading for every stage: " + read)
+	assert_string_contains(out, Map3DGroundTint.WARPED_VERTEX, "the weather's wander is worked out at the vertices")
 	assert_lt(out.find("index[3] = get_index_coord("), out.find("index[0] = ground_vertex("), "which is looked up first")
 	assert_ne(Map3DGroundTint.patch(Map3DGroundTint.patch(shader.code)), "", "a second view reads the patched code and keeps the tint")
