@@ -59,7 +59,7 @@ func _click_councillor(r: GameRoot, id: String) -> void:
 		e.pressed = pressed
 		e.position = at
 		e.global_position = at
-		r.get_viewport().push_input(e)
+		r.get_viewport().push_input(e, true)   # `at` is on the canvas, whatever the window's size
 		await wait_process_frames(1)
 	await wait_process_frames(3)
 
