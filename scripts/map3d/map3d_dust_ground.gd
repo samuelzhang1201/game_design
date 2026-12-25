@@ -45,9 +45,9 @@ func bind(ctx: Map3DContext, weather: Map3DLayerWeather) -> void:
 	_tread_of_id.clear()
 	var kinds := ctx.repo.map3d_ground_kinds
 	for id in kinds.size():
-		var row: Dictionary = kinds.get(id, {})
-		var tread := String(row.get("tread", GRASS))
-		_of_id.append(Vector2(float(row.get("dust", PLAIN)), 1.0 if tread == SNOW else 0.0))
+		var ground: GroundKind = kinds.get(id)
+		var tread := ground.tread if ground != null else GRASS
+		_of_id.append(Vector2(ground.dust if ground != null else PLAIN, 1.0 if tread == SNOW else 0.0))
 		_tread_of_id.append(tread)
 	var land := ctx.repo.routes.values().filter(func(r: Dictionary) -> bool: return String(r["group"]) in ["roads", "trails"])
 	_roads = _crossed(land)

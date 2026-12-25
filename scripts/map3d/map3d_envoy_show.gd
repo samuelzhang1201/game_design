@@ -164,7 +164,7 @@ func __pose(rider: Rider, meeting: Meeting, moving: bool) -> void:
 	rider.situation = situation
 	var clip := __clip(rider, situation)
 	if clip != "":
-		Map3DAnimator.play(rider.anim, clip, float(Map3DAnimator.row_of(__ctx.repo.map3d_animation, situation)["blend_s"]))
+		Map3DAnimator.play(rider.anim, clip, Map3DAnimator.row_of(__ctx.repo.map3d_animation, situation).blend_s)
 		rider.anim.speed_scale = rider.rate if moving else 1.0
 
 
@@ -172,4 +172,4 @@ func __pose(rider: Rider, meeting: Meeting, moving: bool) -> void:
 func __clip(rider: Rider, situation: String) -> String:
 	if rider.anim == null:
 		return ""
-	return Map3DAnimator.clip_named(rider.anim, String(Map3DAnimator.row_of(__ctx.repo.map3d_animation, situation)["action"]))
+	return Map3DAnimator.clip_named(rider.anim, Map3DAnimator.row_of(__ctx.repo.map3d_animation, situation).action)

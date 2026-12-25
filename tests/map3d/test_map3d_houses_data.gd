@@ -21,18 +21,18 @@ func before_all() -> void:
 
 
 func test_the_table_loads_and_every_row_is_well_formed() -> void:
-	var rows: Dictionary = session.kernel.data.map3d_houses
+	var rows := session.kernel.data.map3d_houses
 	assert_gt(rows.size(), 6, "the type table has a usable set of houses")
 	for type: String in rows:
-		var r: Dictionary = rows[type]
-		assert_true(ROLES.has(String(r["role"])) or LAID_ROLES.has(String(r["role"])),
+		var r := rows[type]
+		assert_true(ROLES.has(r.role) or LAID_ROLES.has(r.role),
 			type + " has a known role")
-		assert_gte(float(r["weight"]), 0.0, type + " has a weight; at 0 the bake never picks it by itself")
-		assert_gt(float(r["footprint_m"]), 0.0, type + " has a footprint")
-		assert_gt(float(r["height_m"]), 0.0, type + " has a height")
-		assert_true(GROUPS.has(String(r["min_group"])), type + " names a settlement group")
-		assert_true(SEATS.has(String(r.get("seat", ""))), type + " names a seat Map3DHouses.seat_of knows")
-		assert_true(session.kernel.data.terrain_palette.has(String(r["roof"])),
+		assert_gte(r.weight, 0.0, type + " has a weight; at 0 the bake never picks it by itself")
+		assert_gt(r.footprint_m, 0.0, type + " has a footprint")
+		assert_gt(r.height_m, 0.0, type + " has a height")
+		assert_true(GROUPS.has(r.min_group), type + " names a settlement group")
+		assert_true(SEATS.has(r.seat), type + " names a seat Map3DHouses.seat_of knows")
+		assert_true(session.kernel.data.terrain_palette.has(r.roof),
 			type + "'s roof colour is in terrain_palette.csv")
 
 
@@ -42,8 +42,8 @@ func test_every_settlement_group_can_be_filled() -> void:
 		for role: String in ROLES:
 			var found := false
 			for type: String in session.kernel.data.map3d_houses:
-				var r: Dictionary = session.kernel.data.map3d_houses[type]
-				if String(r["role"]) == role and _group_allows(group, String(r["min_group"])):
+				var r := session.kernel.data.map3d_houses[type]
+				if r.role == role and _group_allows(group, r.min_group):
 					found = true
 			assert_true(found, group + " can be given a " + role)
 

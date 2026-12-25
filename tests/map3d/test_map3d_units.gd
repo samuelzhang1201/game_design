@@ -385,9 +385,9 @@ func test_the_chip_hangs_at_the_head() -> void:
 ## (map3d_animation.csv's stance_hold row), GARRISON when the model has no
 ## DEFEND.
 func test_the_action_for_a_held_piece_is_its_standing_clip() -> void:
-	var rows: Dictionary = SuiteData.repo().map3d_animation
+	var rows := SuiteData.repo().map3d_animation
 	var act := func(walking: bool, order: String, stance: String) -> String:
-		return String(Map3DAnimator.pick(rows, Map3DSituations.regiment(walking, order, stance, ""))["action"])
+		return Map3DAnimator.pick(rows, Map3DSituations.regiment(walking, order, stance, "")).action
 	assert_eq(act.call(true, ArmySystem.ORDER_MARCH, "hold"), "MARCH")
 	assert_eq(act.call(false, ArmySystem.ORDER_GARRISON, "hold"), "DEFEND")
 	assert_eq(act.call(false, ArmySystem.ORDER_MARCH, "hold"), "STANDBY", "a stopped column under a march order, not walking")

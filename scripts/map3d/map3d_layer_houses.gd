@@ -226,7 +226,7 @@ func build() -> void:
 	_roof_tints = Map3DHouses.tints_of(roof_tints)
 	_trim_tints = Map3DHouses.tints_of(trim_tints)
 	for type: String in ctx.repo.map3d_houses:
-		if not Map3DHouses.has_model(ctx.repo.map3d_houses[type]):
+		if not ctx.repo.map3d_houses[type].has_model():
 			continue
 		var model := _model_of(type)
 		if model == null:
@@ -559,7 +559,7 @@ func boxes() -> Dictionary:
 func _seat(h: Map3DHouse) -> Vector2:
 	if not h.seat.is_finite():
 		var r := ctx.repo
-		h.seat = Map3DHouses.seat_of(h, r.map3d_houses.get(h.type, {}), _aabbs[h.type],
+		h.seat = Map3DHouses.seat_of(h, r.house_kind(h.type), _aabbs[h.type],
 			float(ctx.meta.get("sea_y", 0.0)), r.bal("map3d_pier_deck_m"), r.bal("map3d_house_ground_inset"),
 			int(r.bal("map3d_house_ground_samples")), r.bal("map3d_house_seat_clear_m"), ctx.height_at,
 			r.bal("map3d_house_door_step_m"), r.bal("map3d_house_bury_m"))

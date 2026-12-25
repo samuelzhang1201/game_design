@@ -124,22 +124,27 @@ static func act(anims: Array, action: String, blend_s: float, code: String = "",
 
 ## The row of `rows` (DataRepository.map3d_animation) for the situation of
 ## highest priority in `situations` that has one, `arm`'s own before an `all`
-## row; {} if none has. A row: {situation, arm, action, priority, blend_s}.
-static func pick(rows: Dictionary, situations: Array, arm: String = "") -> Dictionary:
-	var best := {}
+## row; a blank one, with no action, if none has.
+static func pick(rows: Dictionary[String, Array], situations: Array, arm: String = "") -> FigureClip:
+	var best: FigureClip = null
 	for situation: String in situations:
-		var row := row_of(rows, situation, arm)
-		if not row.is_empty() and (best.is_empty() or int(row["priority"]) > int(best["priority"])):
+		var row := __find(rows, situation, arm)
+		if row != null and (best == null or row.priority > best.priority):
 			best = row
-	return best
+	return best if best != null else FigureClip.new()
 
 
-## `situation`'s row for `arm` (its own, else `all`), or {}.
-static func row_of(rows: Dictionary, situation: String, arm: String = "") -> Dictionary:
-	var fallback := {}
-	for row: Dictionary in rows.get(situation, []):
-		if arm != "" and row["arm"] == arm:
+## `situation`'s row for `arm` (its own, else `all`), a blank one, with no action, if it has none.
+static func row_of(rows: Dictionary[String, Array], situation: String, arm: String = "") -> FigureClip:
+	var row := __find(rows, situation, arm)
+	return row if row != null else FigureClip.new()
+
+
+static func __find(rows: Dictionary[String, Array], situation: String, arm: String) -> FigureClip:
+	var fallback: FigureClip = null
+	for row: FigureClip in rows.get(situation, []):
+		if arm != "" and row.arm == arm:
 			return row
-		if row["arm"] == "all":
+		if row.arm == "all":
 			fallback = row
 	return fallback

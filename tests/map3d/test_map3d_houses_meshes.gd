@@ -27,8 +27,8 @@ func before_all() -> void:
 
 ## The types drawn from a model of their own.
 func __modelled() -> Array:
-	var rows: Dictionary = session.kernel.data.map3d_houses
-	return rows.keys().filter(func(t: String) -> bool: return Map3DHouses.has_model(rows[t]))
+	var rows := session.kernel.data.map3d_houses
+	return rows.keys().filter(func(t: String) -> bool: return rows[t].has_model())
 
 
 func test_every_type_has_a_mesh_on_disk() -> void:
@@ -58,7 +58,7 @@ var MIN_DRAWN_SCALE: float:
 
 func test_every_mesh_stands_on_its_origin_at_the_claimed_size() -> void:
 	for type: String in __modelled():
-		var row: Dictionary = session.kernel.data.map3d_houses[type]
+		var row := session.kernel.data.map3d_houses[type]
 		var mesh: Mesh = _meshes[type]
 		if mesh != null:
 			var aabb := mesh.get_aabb()
@@ -72,7 +72,7 @@ func test_every_mesh_stands_on_its_origin_at_the_claimed_size() -> void:
 			# into the ground no deeper than the bake lets the ground fall across it
 			# (map3d_bake.csv ground_max_drop_m), and at least half of that, which
 			# is how far its low side stands over the ground there
-			match String(row.get("seat", "highest")):
+			match row.seat:
 				"highest":
 					assert_gt(footing * MIN_DRAWN_SCALE, session.kernel.data.map3d_bake["house_max_drop_m"],
 						type + "'s footing reaches the bottom of the steepest plot")
@@ -80,11 +80,11 @@ func test_every_mesh_stands_on_its_origin_at_the_claimed_size() -> void:
 					var fall: float = session.kernel.data.map3d_bake["ground_max_drop_m"]
 					assert_lte(footing, fall, type + " follows the ground: it has no footing under it")
 					assert_gte(footing, fall * 0.5, type + " goes far enough into the ground that its low side never floats")
-			assert_almost_eq(aabb.end.y, float(row["height_m"]), 0.6,
+			assert_almost_eq(aabb.end.y, row.height_m, 0.6,
 				type + " is as tall as its row claims")
-			assert_lt(maxf(aabb.size.x, aabb.size.z), float(row["footprint_m"]) + 0.6,
+			assert_lt(maxf(aabb.size.x, aabb.size.z), row.footprint_m + 0.6,
 				type + " fits the footprint its row claims")
-			assert_gt(maxf(aabb.size.x, aabb.size.z), float(row["footprint_m"]) - 0.6,
+			assert_gt(maxf(aabb.size.x, aabb.size.z), row.footprint_m - 0.6,
 				type + " actually FILLS the footprint its row claims, not just narrower than it " +
 				"(2026-09-21: join_and_normalise used to scale x/y and z independently by " +
 				"min(fp/span, ht/tall) tied together, so the taller ratio always won and left " +

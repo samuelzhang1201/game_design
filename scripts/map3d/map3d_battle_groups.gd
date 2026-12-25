@@ -122,7 +122,7 @@ static func starts_of(old: Map3DPiece) -> Array[Map3DPiece.Stand]:
 ## lane it stands its guard, arrived its clips play at their own speed. A man stepping up into a
 ## fallen man's place walks alone: he takes his piece's own action again when he stands (`key`).
 ## Its clip and blend are map3d_animation.csv's (`rows`): figure_stepping, figure_halted.
-static func pace_walk(rows: Dictionary, piece: Map3DPiece, child: Map3DPiece, k: float, key := "") -> void:
+static func pace_walk(rows: Dictionary[String, Array], piece: Map3DPiece, child: Map3DPiece, k: float, key := "") -> void:
 	var anim: AnimationPlayer = child.build.anims[0]
 	var march := Map3DAnimator.clip_named(anim, "MARCH")
 	var fig := child.figure
@@ -130,7 +130,7 @@ static func pace_walk(rows: Dictionary, piece: Map3DPiece, child: Map3DPiece, k:
 		if not fig.paced.is_empty() and not anim.has_meta("duel"):
 			anim.speed_scale = 1.0
 			if anim.current_animation == march and piece.clip.action != "MARCH":
-				Map3DAnimator.act([anim], piece.clip.action, float(Map3DAnimator.row_of(rows, Map3DSituations.FIGURE_HALTED).get("blend_s", 0.0)), key)
+				Map3DAnimator.act([anim], piece.clip.action, Map3DAnimator.row_of(rows, Map3DSituations.FIGURE_HALTED).blend_s, key)
 		fig.paced = []
 		return
 	var at := fig.at
@@ -143,14 +143,14 @@ static func pace_walk(rows: Dictionary, piece: Map3DPiece, child: Map3DPiece, k:
 		k, child.build.clip_s, child.build.stride_m)
 	var situation := Map3DSituations.figure(true, rate)
 	var row := Map3DAnimator.row_of(rows, situation)
-	var clip := Map3DAnimator.clip_named(anim, String(row.get("action", "")))
+	var clip := Map3DAnimator.clip_named(anim, row.action)
 	if situation == Map3DSituations.FIGURE_HALTED:
 		anim.speed_scale = 1.0
 		if anim.current_animation == march and clip != "":
-			Map3DAnimator.play(anim, clip, float(row["blend_s"]))
+			Map3DAnimator.play(anim, clip, row.blend_s)
 		return
 	if clip != "" and anim.current_animation != clip:
-		Map3DAnimator.play(anim, clip, float(row["blend_s"]))
+		Map3DAnimator.play(anim, clip, row.blend_s)
 	anim.speed_scale = rate
 
 
@@ -515,17 +515,18 @@ static func __seat_moving(ctx: Map3DContext, child: Map3DPiece, k: float, slot: 
 
 
 ## A rider's clip: `march` at `rate` while he gallops, his piece's own while he stands; a duellist is his driver's.
-static func __gait(rows: Dictionary, piece: Map3DPiece, child: Map3DPiece, march: String, gallops: bool, rate: float, slot: int) -> void:
+static func __gait(rows: Dictionary[String, Array], piece: Map3DPiece, child: Map3DPiece, march: String, gallops: bool,
+		rate: float, slot: int) -> void:
 	var anim: AnimationPlayer = child.build.anims[0]
 	if march == "" or anim.has_meta("duel"):
 		return
 	if gallops:
 		if anim.current_animation != march:
-			Map3DAnimator.play(anim, march, float(Map3DAnimator.row_of(rows, Map3DSituations.FIGURE_STEPPING).get("blend_s", 0.0)))
+			Map3DAnimator.play(anim, march, Map3DAnimator.row_of(rows, Map3DSituations.FIGURE_STEPPING).blend_s)
 		anim.speed_scale = rate
 	elif anim.current_animation == march:
 		anim.speed_scale = 1.0
-		Map3DAnimator.act([anim], piece.clip.action, float(Map3DAnimator.row_of(rows, Map3DSituations.FIGURE_HALTED).get("blend_s", 0.0)),
+		Map3DAnimator.act([anim], piece.clip.action, Map3DAnimator.row_of(rows, Map3DSituations.FIGURE_HALTED).blend_s,
 			"%s:%d" % [piece.build.node.name, slot])
 
 

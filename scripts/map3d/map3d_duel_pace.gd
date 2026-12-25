@@ -13,8 +13,8 @@ static func claim(f: Map3DDuellist, clips: Map3DClipTune) -> void:
 ## A duellist stands his guard (map3d_animation.csv's duel_guard row).
 static func guard(anim: AnimationPlayer, clips: Map3DClipTune) -> void:
 	var row := clips.row(Map3DSituations.DUEL_GUARD)
-	if not row.is_empty():
-		start(anim, String(row["action"]), 0.0, float(row["blend_s"]), true)
+	if row.action != "":
+		start(anim, row.action, 0.0, row.blend_s, true)
 
 
 ## `anim`, the player of `piece`'s figure `key`, goes back to the piece's own action (its chain, if it chains).

@@ -195,7 +195,8 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_qual: Map3DQualityView
 		and not repo.map3d_tree_species.is_empty()
 	# The clumps are kept between views (Map3DAssetCache's rule: ~0.5 s a
 	# screen swap), by every input they are made of; the nodes are this view's.
-	var look: Array = [path, FileAccess.get_modified_time(path), density, cards, repo.map3d_tree_species]
+	var look: Array = [path, FileAccess.get_modified_time(path), density, cards,
+		repo.map3d_tree_species.map(func(species: TreeSpecies) -> Array: return species.look())]
 	for k: String in ["map3d_tree_chunk_m", "map3d_tree_scale", "map3d_tree_size_spread", "map3d_tree_card_thin",
 			"map3d_tree_variants", "map3d_tree_thin_cell_m"]:
 		look.append(repo.bal(k))
@@ -289,20 +290,20 @@ func _plan(data: PackedFloat32Array, density: float, cards: bool) -> Plan:
 	var meshes := {}   # cards: crowns -> the mesh; else Vector3i(kind, variant, level) -> it
 	var reach := {}   # crowns -> how far the widest layout of as many reaches
 	var mat := _card_material() if cards else _material()
-	for r: Dictionary in repo.map3d_tree_species:
-		var kind := int(r["kind"])
-		tints[kind] = [Color(String(r["tint_lo"])), Color(String(r["tint_hi"]))]
+	for species in repo.map3d_tree_species:
+		var kind := species.kind
+		tints[kind] = [species.tint_lo, species.tint_hi]
 		if not cards:
-			var form := Map3DTreeMesh.CONIFER if String(r["form"]) == "conifer" else Map3DTreeMesh.BROADLEAF
+			var form := Map3DTreeMesh.CONIFER if species.conifer else Map3DTreeMesh.BROADLEAF
 			for v in variants:
 				for lod in 2:
 					meshes[Vector3i(kind, v, lod)] = Map3DTreeMesh.clump(form, lod, v)
-		elif int(r["enabled"]) == 1 and String(r["cells"]).strip_edges() != "":
-			crowns[kind] = Vector2i(int(r["crowns"]), roundi(float(r.get("far_m", 0.0))))
+		elif species.enabled and not species.cells.is_empty():
+			crowns[kind] = Vector2i(species.crowns, roundi(species.far_m))
 			line[kind] = layouts.size()
 			heights[kind] = 0.0
 			for v in variants:
-				var layout := Map3DTreeCards.layout(r, v)
+				var layout := Map3DTreeCards.layout(species, v)
 				layouts.append(layout)
 				heights[kind] += layout.middle_height() / variants
 				reach[crowns[kind].x] = maxf(reach.get(crowns[kind].x, 0.0), layout.reach)

@@ -67,8 +67,8 @@ func apply_snapshot(snapshot: Map3DSnapshot) -> void:
 		_origin_m = position_m(share)
 		_start_share = share
 		var anim: AnimationPlayer = _anim()
-		var command := Map3DAnimator.clip_named(anim, String(Map3DAnimator.row_of(ctx.repo.map3d_animation,
-			Map3DSituations.KING_COMMANDING).get("action", ""))) if anim != null else ""
+		var command := Map3DAnimator.clip_named(anim, Map3DAnimator.row_of(ctx.repo.map3d_animation,
+			Map3DSituations.KING_COMMANDING).action) if anim != null else ""
 		_command_s = anim.get_animation(command).length if command != "" else 0.0
 	elif day != _day or key.slice(0, 2) != _route_key.slice(0, 2):
 		_start_share = 0.0
@@ -91,7 +91,7 @@ func observe() -> void:
 	_observing = true
 
 ## His row of map3d_animation.csv (Map3DSituations.king): riding ends his looking about.
-func row_for(moving: bool) -> Dictionary:
+func row_for(moving: bool) -> FigureClip:
 	if moving:
 		_observing = false
 	return Map3DAnimator.pick(ctx.repo.map3d_animation, Map3DSituations.king(moving, _command_s > 0.0, _observing))
@@ -146,11 +146,11 @@ func step(delta: float) -> void:
 	var anim := _anim()
 	if anim != null:
 		var row := row_for(moving)
-		var action := String(row.get("action", ""))
+		var action := row.action
 		var clip := Map3DAnimator.clip_named(anim, action)
 		if clip != "":
 			if _piece.clip.action != action:
-				Map3DAnimator.play(anim, clip, float(row["blend_s"]))
+				Map3DAnimator.play(anim, clip, row.blend_s)
 				Map3DUnitAction.set_action(_piece, action)
 			var length := anim.get_animation(clip).length
 			anim.speed_scale = Map3DUnitRig.gait_rate(at.distance_to(_previous) / maxf(delta, 0.001),

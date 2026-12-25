@@ -68,41 +68,24 @@ var talk_pose_bands: Array[PoseBand] = []
 var talk_pose_traits: Array[PoseTrait] = []
 ## By key: every resource, stat and arm the screens show as a glyph with a tooltip.
 var resource_icons: Dictionary[String, ResourceName] = {}
-## data/screens/map3d/map3d_settlements.csv rows keyed by burg group: the 3D MAP's
-## placeholder marker for each settlement (Map3DView).
-var map3d_settlements: Dictionary = {}
-## data/screens/map3d/map3d_aprons.csv rows keyed by kind (dirt / brick): the ground skirt
-## round a house's foot. `map3d_settlements.apron` names the
-## kind a burg group gets; `map3d_houses.apron` 1 marks the types that wear one.
-var map3d_aprons: Dictionary = {}
-## data/screens/map3d/map3d_fire_room.csv rows keyed by building type: how far a town's open fire
-## keeps from it (Map3DTownFires). The row `default` is every type that has none of its own.
-var map3d_fire_room: Dictionary = {}
-## data/screens/map3d/map3d_ground_kinds.csv rows keyed by terrain texture id: what each
-## ground wears up close, its relief (Map3DGroundGrain) and its blades (Map3DLayerSward), and
-## what it gives a march: the dust that rises and the tread its footsteps sound (Map3DDustGround).
-var map3d_ground_kinds: Dictionary = {}
-## data/screens/map3d/map3d_sward.csv rows, nearest first: the blades' levels by distance.
-var map3d_sward: Array = []
-## data/screens/map3d/map3d_houses.csv rows keyed by type: the 3D MAP's house types, their
-## role, weight, size and roof colour; the mesh each is
-## drawn with is GameArt's HOUSE_MODELS.
-var map3d_houses: Dictionary = {}
-## data/screens/map3d/map3d_animation.csv rows by situation, each an Array of
-## {situation, arm, action, priority, blend_s}: which clip the 3D map's figures
-## play in each situation it resolves (Map3DSituations, Map3DAnimator.pick).
-var map3d_animation: Dictionary = {}
+## By burg group: the marker of its settlements (Map3DView).
+var map3d_settlements: Dictionary[String, SettlementDot] = {}
+## By kind (dirt, brick).
+var map3d_aprons: Dictionary[String, HouseApron] = {}
+## By building type, and `default` (Map3DTownFires).
+var map3d_fire_room: Dictionary[String, FireRoom] = {}
+## By terrain texture id.
+var map3d_ground_kinds: Dictionary[int, GroundKind] = {}
+## Nearest first.
+var map3d_sward: Array[SwardLevel] = []
+## By type (house_kind).
+var map3d_houses: Dictionary[String, HouseKind] = {}
+## situation -> Array[FigureClip] (Map3DAnimator.pick).
+var map3d_animation: Dictionary[String, Array] = {}
 ## tactic -> Array[BlockPlace], in the order of their slots (places_of).
 var tactic_places: Dictionary[String, Array] = {}
-## data/screens/map3d/map3d_tree_crowns.csv rows (cell, kind, ...): which cell of the woods'
-## crown atlas shows which kind of tree (0 broadleaf, 1 conifer, 2 lone) —
-## the photo cards (tree_card.gdshader).
-var map3d_tree_crowns: Array = []
-## data/screens/map3d/map3d_tree_species.csv rows (kind, name, enabled, habit, form, cells,
-## crowns, spread_m, size, tint_lo, tint_hi, ...): the woods' species, the
-## kind column of the bake's trees.bin (tools/map3d/bake_trees.py picks one per
-## clump by the ground; Map3DLayerTrees draws each by its own row).
-var map3d_tree_species: Array = []
+## In the table's order (Map3DLayerTrees).
+var map3d_tree_species: Array[TreeSpecies] = []
 ## data/screens/map3d/map3d_bake.csv as key -> number: the 3D build's own tuning. The bake
 ## (tools/map3d/bake_world.py) reads this file; the runtime reads
 ## it too for the settlements' house clusters, so the two can never disagree
@@ -632,6 +615,12 @@ func figure_art(model: String) -> FigureArt:
 func courier_figure(kind: String) -> FigureArt:
 	var art: FigureArt = courier_art.get(kind)
 	return art if art != null else FigureArt.new()
+
+
+## A type of building, a blank one for a type the table lacks.
+func house_kind(type: String) -> HouseKind:
+	var kind: HouseKind = map3d_houses.get(type)
+	return kind if kind != null else HouseKind.new()
 
 
 ## The places of `tactic`'s block, none for one the table lacks.

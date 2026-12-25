@@ -56,9 +56,9 @@ func test_a_commanded_unit_leads_and_the_kings_own_does_not() -> void:
 
 
 func test_the_clip_follows_the_units_action_and_arm() -> void:
-	var rows: Dictionary = SuiteData.repo().map3d_animation
+	var rows := SuiteData.repo().map3d_animation
 	var clip_for := func(action: String, in_battle: bool, gallops: bool, fight: bool) -> String:
-		return String(Map3DAnimator.row_of(rows, Map3DSituations.commander(action, in_battle, gallops, fight))["action"])
+		return Map3DAnimator.row_of(rows, Map3DSituations.commander(action, in_battle, gallops, fight)).action
 	assert_eq(clip_for.call("MARCH", false, false, false), "MARCH_WALK", "he walks ahead of foot")
 	assert_eq(clip_for.call("MARCH", false, true, false), "MARCH", "he gallops ahead of cavalry")
 	for action: String in ["STANDBY", "GARRISON", "DEFEND", "ATTACK", ""]:

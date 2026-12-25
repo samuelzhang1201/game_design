@@ -18,9 +18,9 @@ class Clip:
 	var blend_s := 0.0
 	var played := ""  ## the clip's name on the player; "" when it has none
 
-	func _init(row: Dictionary, anim: AnimationPlayer) -> void:
-		action = String(row.get("action", ""))
-		blend_s = float(row.get("blend_s", 0.0))
+	func _init(row: FigureClip, anim: AnimationPlayer) -> void:
+		action = row.action
+		blend_s = row.blend_s
 		played = Map3DAnimator.clip_named(anim, action)
 
 
@@ -265,7 +265,7 @@ func let_go(layer: Node3D) -> Map3DRally.Leaver:
 	var pace := _gait_m(_gallops)
 	_figure.reparent(layer)
 	var man := Map3DRally.Leaver.new(_figure, _anim)
-	man.clip = Map3DAnimator.clip_named(_anim, String(Map3DAnimator.row_of(_repo.map3d_animation, _gait).get("action", "")))
+	man.clip = Map3DAnimator.clip_named(_anim, Map3DAnimator.row_of(_repo.map3d_animation, _gait).action)
 	man.speed = pace * _figure.global_basis.get_scale().x
 	return man
 

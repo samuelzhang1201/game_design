@@ -69,9 +69,9 @@ static func in_the_open(rows: Array, group: String, repo: DataRepository, height
 	var out: Array[Fire] = []
 	if rows.is_empty():
 		return out
-	var house: Dictionary = repo.map3d_fire_room[EVERY]
-	var small_m := float(house["clear_m"])
-	var great_m := float(house["great_clear_m"])
+	var house := repo.map3d_fire_room[EVERY]
+	var small_m := house.clear_m
+	var great_m := house.great_clear_m
 	var round: Array[Body] = []
 	var wall := PackedVector2Array()
 	for h: Map3DHouse in rows:
@@ -79,9 +79,9 @@ static func in_the_open(rows: Array, group: String, repo: DataRepository, height
 		var at := h.at
 		if kind == Map3DTownWall.CURTAIN or kind == Map3DTownWall.GATE:
 			wall.append(at)
-		var own: Dictionary = repo.map3d_fire_room.get(kind, house)
-		var reach := float((repo.map3d_houses.get(kind, {}) as Dictionary).get("footprint_m", 0.0)) * h.scale * 0.5
-		round.append(Body.new(at, reach, small_m - float(own["clear_m"]), great_m - float(own["great_clear_m"])))
+		var own: FireRoom = repo.map3d_fire_room.get(kind, house)
+		var reach := repo.house_kind(kind).footprint_m * h.scale * 0.5
+		round.append(Body.new(at, reach, small_m - own.clear_m, great_m - own.great_clear_m))
 	var middle := round[0].at
 	if not wall.is_empty() and not Geometry2D.is_point_in_polygon(middle, wall):
 		wall.clear()   # a castle's own wall, with the place outside it

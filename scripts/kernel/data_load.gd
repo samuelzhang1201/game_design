@@ -218,42 +218,36 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 	if not DataCsv.read_lines(DataCsv.table_path("res://data", "manor_estates"), func(line: CsvLine) -> void:
 			repo.manor_estates.append(ManorEstate.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_settlements"),
-			["group", "dot_px", "ring_px", "line_px", "color", "max_view_m"],
-			func(r): repo.map3d_settlements[String(r["group"])] = r):
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "map3d_settlements"), func(line: CsvLine) -> void:
+			var dot := SettlementDot.of(line)
+			repo.map3d_settlements[dot.group] = dot):
 		return false
-	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_aprons"),
-			["kind", "margin_m", "lift_px", "grid_n"],
-			func(r): repo.map3d_aprons[String(r["kind"])] = r):
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "map3d_aprons"), func(line: CsvLine) -> void:
+			var apron := HouseApron.of(line)
+			repo.map3d_aprons[apron.kind] = apron):
 		return false
-	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_fire_room"),
-			["type", "clear_m", "great_clear_m"],
-			func(r): repo.map3d_fire_room[String(r["type"])] = r):
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "map3d_fire_room"), func(line: CsvLine) -> void:
+			var room := FireRoom.of(line)
+			repo.map3d_fire_room[room.type] = room):
 		return false
-	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_ground_kinds"),
-			["id", "texture", "calm", "blade_h", "cover", "corn", "dry", "ridges", "clods", "stones", "loose", "dust", "tread"],
-			func(r): repo.map3d_ground_kinds[int(r["id"])] = r):
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "map3d_ground_kinds"), func(line: CsvLine) -> void:
+			var ground := GroundKind.of(line)
+			repo.map3d_ground_kinds[ground.id] = ground):
 		return false
-	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_sward"),
-			["level", "gap_m", "from_m", "to_m", "blades", "segments", "half_m", "min_grain", "min_blade_h"],
-			func(r): repo.map3d_sward.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "map3d_sward"), func(line: CsvLine) -> void:
+			repo.map3d_sward.append(SwardLevel.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_houses"),
-			["type", "role", "weight", "footprint_m", "height_m", "roof", "min_group"],
-			func(r): repo.map3d_houses[String(r["type"])] = r):
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "map3d_houses"), func(line: CsvLine) -> void:
+			var house := HouseKind.of(line)
+			repo.map3d_houses[house.type] = house):
 		return false
-	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_animation"),
-			["situation", "arm", "action", "priority", "blend_s"],
-			func(r): (repo.map3d_animation.get_or_add(String(r["situation"]), []) as Array).append({
-				"situation": String(r["situation"]), "arm": String(r["arm"]), "action": String(r["action"]),
-				"priority": int(r["priority"]), "blend_s": float(r["blend_s"])})):
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "map3d_animation"), func(line: CsvLine) -> void:
+			var clip := FigureClip.of(line)
+			var of_situation: Array[FigureClip] = []
+			(repo.map3d_animation.get_or_add(clip.situation, of_situation) as Array).append(clip)):
 		return false
-	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_tree_crowns"), ["cell", "kind"],
-			func(r): repo.map3d_tree_crowns.append(r)):
-		return false
-	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_tree_species"),
-			["kind", "enabled", "form", "cells", "crowns", "spread_m", "size", "tint_lo", "tint_hi", "sway"],
-			func(r): repo.map3d_tree_species.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "map3d_tree_species"), func(line: CsvLine) -> void:
+			repo.map3d_tree_species.append(TreeSpecies.of(line))):
 		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_bake"), ["key", "value"],
 			func(r): repo.map3d_bake[String(r["key"])] = float(r["value"])):

@@ -47,7 +47,7 @@ class SettlementMark extends RefCounted:
 
 ## What the settlements of one group share.
 class SettlementKind extends RefCounted:
-	var spec: Dictionary  ## its row of map3d_settlements.csv
+	var dot: SettlementDot
 	var shown_m := 0.0  ## shown nearer than this
 	var reach_at_1m := 0.0
 
@@ -124,8 +124,8 @@ func shown_settlements() -> Array:
 	# A footprint is its kind's, and on screen it shrinks with the distance: one
 	# reach a kind, at a metre, gives every town's.
 	for kind: SettlementKind in __kinds:
-		kind.shown_m = float(kind.spec["max_view_m"]) * fade_start
-		kind.reach_at_1m = pick_reach_px(kind.spec, 1.0)
+		kind.shown_m = kind.dot.max_view_m * fade_start
+		kind.reach_at_1m = pick_reach_px(kind.dot, 1.0)
 	var out: Array = []
 	var s := viewport_px_scale()
 	var eye := camera.global_position
@@ -152,7 +152,7 @@ func __stand_marks() -> void:
 		var group := repo.burgs[code].group
 		if not kinds.has(group):
 			var kind := SettlementKind.new()
-			kind.spec = repo.map3d_settlements[group]
+			kind.dot = repo.map3d_settlements[group]
 			kinds[group] = kind
 			__kinds.append(kind)
 		var mark := SettlementMark.new()
@@ -174,16 +174,15 @@ func settlement_rects() -> Array:
 	for mark: SettlementMark in shown_settlements():
 		if min_view_m > 0.0 and mark.dist_m <= min_view_m:
 			continue
-		var r := Map3DLayerSettlements.drawn_px(mark.kind.spec) * 0.5 + 2.0
+		var r := Map3DLayerSettlements.drawn_px(mark.kind.dot) * 0.5 + 2.0
 		out.append(Rect2(mark.screen - Vector2(r, r), Vector2(r, r) * 2.0))
 	return out
 
 
 ## A settlement's click reach in DESIGN px: the projected ground its kind takes
-## (`spec`, its row of map3d_settlements.csv), never below map3d_pick_px, whether or not its dot is drawn. NOT
+## (`dot`), never below map3d_pick_px, whether or not its dot is drawn. NOT
 ## settlement_rects()' measure (the dot's on-screen size).
-func pick_reach_px(spec: Dictionary, dist_m: float) -> float:
-	var world_r := float(spec["ground_m"])
+func pick_reach_px(dot: SettlementDot, dist_m: float) -> float:
 	var m_per_px := Map3DGeometry.metres_per_pixel(dist_m, repo.bal("map3d_fov_deg"),
 		maxf(view_size.y, 1.0))
-	return maxf(world_r / maxf(m_per_px, 0.0001), repo.bal("map3d_pick_px"))
+	return maxf(dot.ground_m / maxf(m_per_px, 0.0001), repo.bal("map3d_pick_px"))

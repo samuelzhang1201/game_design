@@ -17,7 +17,7 @@ var _state: GameState  ## the game they fell in
 func fall(child: Map3DPiece, art: FigureArt, tune: Map3DDuelTune, battle := -1, wait_s := 0.0) -> bool:
 	var anim: AnimationPlayer = child.build.anims[0] if not child.build.anims.is_empty() else null
 	var row := tune.clips.row(Map3DSituations.FALLEN)
-	var deaths: Array = art.duel.get(String(row.get("action", "")), [])
+	var deaths: Array = art.duel.get(row.action, [])
 	var clip := ""
 	if is_instance_valid(anim) and not deaths.is_empty():
 		clip = Map3DAnimator.clip_named(anim, String(deaths[0] if child.figure.fell_ahead else deaths[-1]))
@@ -29,7 +29,7 @@ func fall(child: Map3DPiece, art: FigureArt, tune: Map3DDuelTune, battle := -1, 
 	anim.set_meta("fallen", true)  # nor does a release give it back its piece's action
 	var body := Map3DFall.Body.new(child, anim.get_animation(clip).length)
 	body.clip = clip
-	body.blend_s = float(row["blend_s"])
+	body.blend_s = row.blend_s
 	body.fight = battle
 	body.t = -wait_s
 	body.yaw = child.build.node.rotation.y

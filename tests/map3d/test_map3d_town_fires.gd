@@ -22,12 +22,12 @@ func __village() -> Array:
 
 func test_an_open_fire_keeps_clear_of_every_house_and_a_bigger_place_has_more() -> void:
 	var repo := SuiteData.repo()
-	var types: Dictionary = repo.map3d_houses
+	var types := repo.map3d_houses
 	var village := Map3DTownFires.in_the_open(__village(), "village", repo, __ground, __free)
 	assert_eq(village.size(), 1)
 	for h: Map3DHouse in __village():
-		var room := Vector2(village[0].at.x, village[0].at.z).distance_to(h.at) - float(types[h.type]["footprint_m"]) * 0.5
-		assert_gte(room, float(repo.map3d_fire_room[Map3DTownFires.EVERY]["clear_m"]))
+		var room := Vector2(village[0].at.x, village[0].at.z).distance_to(h.at) - types[h.type].footprint_m * 0.5
+		assert_gte(room, repo.map3d_fire_room[Map3DTownFires.EVERY].clear_m)
 	assert_gt(Map3DTownFires.in_the_open(__village(), "city", repo, __ground, __free).size(), 1)
 	assert_eq(Map3DTownFires.in_the_open([], "village", repo, __ground, __free).size(), 0)
 
@@ -35,13 +35,13 @@ func test_an_open_fire_keeps_clear_of_every_house_and_a_bigger_place_has_more() 
 ## A great fire burns only where it has the room; without it a small one takes its place.
 func test_a_walled_place_has_one_great_fire_with_room_round_it() -> void:
 	var repo := SuiteData.repo()
-	var types: Dictionary = repo.map3d_houses
+	var types := repo.map3d_houses
 	var city := Map3DTownFires.in_the_open(__village(), "city", repo, __ground, __free)
 	assert_eq(city.filter(func(f: Map3DTownFires.Fire) -> bool: return f.great).size(), 1)
 	assert_true(city[0].great, "the first of them")
 	for h: Map3DHouse in __village():
-		var room := Vector2(city[0].at.x, city[0].at.z).distance_to(h.at) - float(types[h.type]["footprint_m"]) * 0.5
-		assert_gte(room, float(repo.map3d_fire_room[Map3DTownFires.EVERY]["great_clear_m"]))
+		var room := Vector2(city[0].at.x, city[0].at.z).distance_to(h.at) - types[h.type].footprint_m * 0.5
+		assert_gte(room, repo.map3d_fire_room[Map3DTownFires.EVERY].great_clear_m)
 	assert_false(Map3DTownFires.in_the_open(__village(), "village", repo, __ground, __free)[0].great)
 	var narrow := func(square: PackedVector2Array) -> bool: return square[0].distance_to(square[1]) < 8.0
 	var squeezed := Map3DTownFires.in_the_open(__village(), "city", repo, __ground, narrow)
@@ -65,7 +65,7 @@ func __market_with(kind: String, repo: DataRepository) -> Array[Map3DTownFires.F
 	var market := PackedVector2Array([Vector2(60, -25), Vector2(110, -25), Vector2(110, 25), Vector2(60, 25)])
 	var reach := 10.0
 	var rows := [Map3DHouse.new("church"),
-		Map3DHouse.new(kind, Vector2(85, 0), reach * 2.0 / float(repo.map3d_houses[kind]["footprint_m"]))]
+		Map3DHouse.new(kind, Vector2(85, 0), reach * 2.0 / repo.map3d_houses[kind].footprint_m)]
 	var none_clear := func(_square: PackedVector2Array) -> bool: return false
 	return Map3DTownFires.in_the_open(rows, "city", repo, __ground, none_clear, market)
 
@@ -78,24 +78,24 @@ func test_the_great_fire_stands_nearer_to_stone_and_to_a_stall_than_to_a_house()
 		if fires.size() == 1:
 			var room := Vector2(fires[0].at.x, fires[0].at.z).distance_to(Vector2(85, 0)) - 10.0
 			assert_true(fires[0].great, kind)
-			assert_gte(room, float(repo.map3d_fire_room[kind]["great_clear_m"]), kind)
-			assert_lt(room, float(repo.map3d_fire_room[Map3DTownFires.EVERY]["great_clear_m"]), "%s: nearer than to a house" % kind)
+			assert_gte(room, repo.map3d_fire_room[kind].great_clear_m, kind)
+			assert_lt(room, repo.map3d_fire_room[Map3DTownFires.EVERY].great_clear_m, "%s: nearer than to a house" % kind)
 	assert_eq(__market_with("cottage_a", repo).size(), 0, "a house there leaves the fire no room on the market")
 
 
 ## map3d_fire_room.csv: a row for every building, and rows only of things a fire may stand nearer to.
 func test_the_fires_room_names_real_types_and_never_asks_more_than_a_house_does() -> void:
 	var repo := SuiteData.repo()
-	var room: Dictionary = repo.map3d_fire_room
+	var room := repo.map3d_fire_room
 	assert_true(room.has(Map3DTownFires.EVERY), "the row of every other building")
-	var house: Dictionary = room.get(Map3DTownFires.EVERY, {"clear_m": 0, "great_clear_m": 0})
+	var house: FireRoom = room.get(Map3DTownFires.EVERY, FireRoom.new())
 	for kind: String in room:
-		var row: Dictionary = room[kind]
+		var row := room[kind]
 		assert_true(kind == Map3DTownFires.EVERY or repo.map3d_houses.has(kind), "%s is a type of map3d_houses.csv" % kind)
-		assert_gt(float(row["clear_m"]), 0.0, kind)
-		assert_lte(float(row["clear_m"]), float(row["great_clear_m"]), "%s: the great fire keeps farther off" % kind)
-		assert_lte(float(row["clear_m"]), float(house["clear_m"]), kind)
-		assert_lte(float(row["great_clear_m"]), float(house["great_clear_m"]), kind)
+		assert_gt(row.clear_m, 0.0, kind)
+		assert_lte(row.clear_m, row.great_clear_m, "%s: the great fire keeps farther off" % kind)
+		assert_lte(row.clear_m, house.clear_m, kind)
+		assert_lte(row.great_clear_m, house.great_clear_m, kind)
 
 
 func test_the_layer_shows_the_fires_of_the_settlements_shown() -> void:

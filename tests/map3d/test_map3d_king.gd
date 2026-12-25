@@ -38,11 +38,11 @@ func test_stationary_king_stands_independently_of_royal_regiment() -> void:
 	layer.ctx = Map3DContext.new(preload("res://tests/suite_data.gd").repo(), {"pack_origin": [0, 0], "m_per_px": 50.0})
 	layer.cam = layer.ctx.cam
 	layer.game = layer.ctx.game
-	assert_eq(layer.row_for(false)["action"], "STANDBY")
+	assert_eq(layer.row_for(false).action, "STANDBY")
 	layer.observe()
-	assert_eq(layer.row_for(false)["action"], "OBSERVE")
-	assert_eq(layer.row_for(true)["action"], "MARCH", "moving cannot play an in-place gesture")
-	assert_eq(layer.row_for(false)["action"], "STANDBY", "riding ended his looking about")
+	assert_eq(layer.row_for(false).action, "OBSERVE")
+	assert_eq(layer.row_for(true).action, "MARCH", "moving cannot play an in-place gesture")
+	assert_eq(layer.row_for(false).action, "STANDBY", "riding ended his looking about")
 
 func test_selecting_king_clears_army_selection_and_leaves_armies_independent() -> void:
 	var repo := preload("res://tests/suite_data.gd").repo()

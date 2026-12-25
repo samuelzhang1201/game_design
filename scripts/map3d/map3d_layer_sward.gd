@@ -71,8 +71,8 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, themes: Map3DLayerThemes
 	_grain = -1.0
 	_kinds.resize(Map3DGroundGrain.SLOTS)
 	for id: int in ctx.repo.map3d_ground_kinds:
-		var r: Dictionary = ctx.repo.map3d_ground_kinds[id]
-		_kinds[id] = Vector4(float(r["blade_h"]), float(r["cover"]), float(r["corn"]), float(r["dry"]))
+		var ground := ctx.repo.map3d_ground_kinds[id]
+		_kinds[id] = Vector4(ground.blade_h, ground.cover, ground.corn, ground.dry)
 	if themes.tint_material() != null:
 		_bare = Map3DSwardBare.new(ctx)
 		if fires != null:
@@ -179,16 +179,16 @@ func __make_levels() -> void:
 	_eye = Vector3.INF
 	_turns = -1
 	_maps = -1
-	for r: Dictionary in ctx.repo.map3d_sward:
-		if _grain <= 0.0 or _grain < float(r["min_grain"]):
+	for row in ctx.repo.map3d_sward:
+		if _grain <= 0.0 or _grain < row.min_grain:
 			continue
 		var mat := MATERIAL.duplicate() as ShaderMaterial
-		var gap := float(r["gap_m"])
-		var to := float(r["to_m"])
+		var gap := row.gap_m
+		var to := row.to_m
 		mat.set_shader_parameter("gap", gap)
-		mat.set_shader_parameter("from_m", 0.0 if _levels.is_empty() else float(r["from_m"]))
+		mat.set_shader_parameter("from_m", 0.0 if _levels.is_empty() else row.from_m)
 		mat.set_shader_parameter("to_m", to)
-		var min_h := 0.0 if _levels.is_empty() else float(r["min_blade_h"])
+		var min_h := 0.0 if _levels.is_empty() else row.min_blade_h
 		var lay := __lay_for(gap, min_h, wanted(Vector2.ZERO, gap * ROWS, to).size(), float(mat.get_shader_parameter("row_m")))
 		for i in lay.textures.size():
 			mat.set_shader_parameter("d%d" % i, lay.textures[i])
@@ -199,11 +199,11 @@ func __make_levels() -> void:
 		level.node = Node3D.new()
 		add_child(level.node)
 		level.mat = mat
-		level.mesh = carpet(int(r["blades"]), int(r["segments"]), float(r["half_m"]))
+		level.mesh = carpet(row.blades, row.segments, row.half_m)
 		level.lay = lay
 		level.min_h = min_h
 		level.side = gap * ROWS
-		level.from = 0.0 if _levels.is_empty() else float(r["from_m"]) * 0.8
+		level.from = 0.0 if _levels.is_empty() else row.from_m * 0.8
 		level.to = to
 		_levels.append(level)
 

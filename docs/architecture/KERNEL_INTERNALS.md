@@ -86,7 +86,12 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   a host the raider raises a `RaidHost` (`EnemyAi.row_of`).
   How a figure of the map is drawn, an arm's and a courier's, is a `FigureArt`
   (`repo.figure_art`, `repo.courier_figure`), where it may stop, start and turn an `ArmGait`; the
-  3D map alone reads the two.
+  3D map alone reads the two. So it is with the map's own tables: a settlement's marker is a
+  `SettlementDot`, a type of building a `HouseKind` (`repo.house_kind`), the skirt round its foot
+  a `HouseApron`, how far a fire keeps from it a `FireRoom`; a ground up close is a `GroundKind`,
+  its blades at one distance a `SwardLevel`, a species of the woods a `TreeSpecies`, the clip a
+  figure plays in a situation a `FigureClip` (`Map3DAnimator.pick`). `repo.map3d_bake` is numbers
+  by key.
   A manor's cell holds a `ManorPlace` (`repo.manor`), a world a campaign can open on is a
   `MapPack` (`repo.pack()`, the loaded one), what its towns and markets sell a `TradeDeal`. A
   field the world ledger can move is a `WorldField` (`WorldLedger.schema_for`), a claim nobody

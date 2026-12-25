@@ -79,8 +79,8 @@ func test_the_capital_seat_is_its_palace() -> void:
 	var houses := {cap: [Map3DHouse.new("palace", Vector2(7, 8), 1.0, 30.0)]}
 	var seat := Map3DCourierPalace.seat_of(repo, houses, px, Vector2(1, 1))
 	assert_eq(seat.centre, Vector2(7, 8))
-	assert_almost_eq(seat.half, 0.5 * maxf(float(repo.map3d_houses["palace"]["width_m"]),
-		float(repo.map3d_houses["palace"]["depth_m"])), 0.001)
+	assert_almost_eq(seat.half, 0.5 * maxf(repo.map3d_houses["palace"].width_m,
+		repo.map3d_houses["palace"].depth_m), 0.001)
 	assert_eq(seat.town, Vector2(1, 1))
 	houses[cap][0].type = "cottage_a"
 	assert_null(Map3DCourierPalace.seat_of(repo, houses, px, Vector2.ZERO), "no landmark at its centre: no seat")
