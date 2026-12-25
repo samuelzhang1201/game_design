@@ -309,7 +309,7 @@ var unit_tasks: Dictionary[String, UnitTasks] = {}
 var army_tasks: Dictionary[String, ArmyTask] = {}
 var army_task_next_id := 0
 ## Saved daily offers (including no-event), decisions and durable report receipts.
-var battle_events: Dictionary = {}
+var battle_events: Dictionary[String, BattleEvent] = {}
 ## The towns lost to a siege (DefeatSystem), one TownTake.Loss per loss.
 var town_losses: Array[TownTake.Loss] = []
 ## The towns the crown took (SiegeSystem.occupation_gains), one TownTake per occupation.
@@ -506,7 +506,7 @@ func to_dict() -> Dictionary:
 		"unit_tasks": StateRecord.save_table(unit_tasks),
 		"army_tasks": StateRecord.save_table(army_tasks),
 		"army_task_next_id": army_task_next_id,
-		"battle_events": encode_values(battle_events.duplicate(true)),
+		"battle_events": encode_values(StateRecord.save_table(battle_events)),
 		"day_resolution": encode_values(day_resolution.to_dict() if day_resolution != null else {}),
 		"resume_speed": resume_speed,
 		"military_rosters": StateRecord.save_table(military_rosters),
@@ -563,7 +563,7 @@ const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "militar
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event", "debate",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
-	"battle_orders", "unit_tasks", "army_tasks",
+	"battle_orders", "unit_tasks", "army_tasks", "battle_events",
 	"houses", "realms", "loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state", "couriers", "missives",
 	"knowledge", "source_trust", "claims", "agent_memory", "scout_log",
 	"event_state", "law_decree", "law_in_force", "day_resolution", "military_migration",
@@ -804,7 +804,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	StateRecord.load_table(whole(d.get("unit_tasks", {})), s.unit_tasks)
 	StateRecord.load_table(whole(d.get("army_tasks", {})), s.army_tasks)
 	s.army_task_next_id = int(d.get("army_task_next_id", 0))
-	s.battle_events = decode_values(d.get("battle_events", {}))
+	StateRecord.load_table(decode_values(d.get("battle_events", {})), s.battle_events)
 	# Saves from before defeat carry no losses.
 	StateRecord.load_list(decode_values(d.get("town_losses", [])), s.town_losses)
 	StateRecord.load_list(decode_values(d.get("town_takes", [])), s.town_takes)

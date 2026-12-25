@@ -100,7 +100,7 @@ func _play_day(repo: DataRepository, engine: TickEngine, state: GameState, month
 		var token := String(decision["token"])
 		var choice := Play.unattended_choice(repo, state, decision)
 		if choice == "":
-			choice = BattleEvents.commander_choice(repo, state, state.battle_events.get(token, {}))
+			choice = BattleEvents.commander_choice(repo, state, state.battle_events.get(token))
 		var answered := engine.resolve_decision(state, token, choice)
 		if answered.status != DecisionReply.ACCEPTED:
 			print("Answer not taken: ", answered.status, " ", answered.error)

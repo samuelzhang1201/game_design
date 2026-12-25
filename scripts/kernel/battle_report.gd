@@ -126,7 +126,7 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 		"town": battle.town, "personnel": tally(state, battle),
 		"identities": {"commoner": tally(state, battle, "commoner"), "noble": tally(state, battle, "noble")},
 		"entries": battle.book.personnel_entries.duplicate(true),
-		"reinforcements": battle.happenings.reinforcement_evidence.duplicate(true), "prisoners": [],
+		"reinforcements": StateRecord.save_list(battle.happenings.reinforcement_evidence), "prisoners": [],
 		"custody": StateRecord.save_list(custody_batches(repo, state, battle_id))}
 	for batch: PrisonerBatch in state.prisoner_batches.values():
 		if BattleSystem.canonical(state, batch.battle_id) == battle_id:
@@ -171,9 +171,9 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 			for unit in handoff.units:
 				record.equipment.append({"unit_code": unit.unit_code, "equipment": unit.equipment.duplicate(true), "reason": handoff.reason})
 	record["events"] = battle.book.report_events.duplicate(true)
-	for event: Dictionary in state.battle_events.values():
-		if int(event.get("battle_id", -1)) == battle_id:
-			record.events.append(event.duplicate(true))
+	for event: BattleEvent in state.battle_events.values():
+		if event.battle_id == battle_id:
+			record.events.append(event.to_dict())
 	record["family_changes"] = battle.book.family_changes.duplicate(true)
 	record["outcome"] = battle.book.report_outcome.duplicate(true)
 	state.battle_records[key] = record.duplicate(true)

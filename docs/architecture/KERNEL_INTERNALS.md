@@ -242,6 +242,12 @@ A round drawn and priced but not yet written is the battle's `pending_round`, a 
 (null between rounds): its fights are `LinePair`s and each unit's action a `UnitAction`, so
 that a retry applies the same round. The day's `round` event keeps them as plain rows.
 
+A battle's check for an event on a day is a `BattleEvent` in the table `battle_events`, under
+its token: whom it is about, who answers it, what was chosen and its `Receipt`; a day that
+brought none has `event_id` "". What the events did to the battle is in `happenings`: a
+`Battle.Check` per day, the `Battle.Modifier`s and the `Battle.Arrival`s. A day's `battle_event`
+row keeps the receipt as a plain row.
+
 Derived indexes are never saved and are rebuilt when stale:
 
 - `MilitaryIndex` (`state.military_index`): person → cohort ids. Kept current by
