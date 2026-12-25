@@ -3,6 +3,7 @@ extends SceneTree
 ## change to how its hosts fight:
 ##   Godot --headless --path . -s tools/balance/war_sweep.gd -- --wave foray|invasion
 ##       [--crown houses|field] [--seeds 1,2,3] [--days N] [--saves DIR] [--prepare]
+##       [--set host_beaten_permille=1,host_call_days=3] [--trace]
 ## `--crown houses`: nobody gives an order, the houses defend their land. `--crown field`: every
 ## house serves the king, and the ARMY strongest units stand together near the border when the wave
 ## crosses and strike in a body at the nearest column they see (__strike).
@@ -14,6 +15,8 @@ extends SceneTree
 ## which goes home by itself, must have left beaten), the towns that fell, the day and month it was
 ## decided (the last host turned for home), the battles won and lost, the men lost on each side and
 ## the plunder. "open" is a war not over when the run ends, `--days` after the crossing.
+## A TURNED line tells when a host turned for home and why; `--trace` adds a line a battle.
+## `--set` plays with other values of `data/battle/balance.csv` and the other balance tables.
 
 const Play := preload("res://tests/invasion_play.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
@@ -87,6 +90,8 @@ func __day(engine: TickEngine, state: GameState) -> void:
 
 
 func __war(state: GameState, days: int) -> String:
+	for pair: String in __option("--set", "").split(",", false):
+		__repo.balance[pair.get_slice("=", 0)] = float(pair.get_slice("=", 1))
 	var engine := TickEngine.new(__repo)
 	var last := __crossing() + days
 	var army: Array = []
@@ -103,12 +108,15 @@ func __war(state: GameState, days: int) -> String:
 			if event.get("type", "") == "host_mode" and event["mode"] in EnemyAi.HOMEWARD \
 					and EnemyAi.role_of(__repo, state, event["host"]) in __roles.split("|"):
 				turned[event["host"]] = event["day"]
+				print("TURNED day %d %s %s: %s" % [int(event["day"]) - __crossing(), event["host"], event["mode"], event["why"]])
 				tally["beaten"] += 1 if String(event["why"]).begins_with("beaten") else 0
 		for event: Dictionary in engine.day_siege:
 			tally["towns"] += 1 if event.get("kind", "") == "siege_fallen" else 0
 		for event: Dictionary in engine.day_battles:
 			if event.get("kind", "") == "end" and int(event["rounds"]) > 0:
 				tally[__result(state, event)] += 1
+				if "--trace" in OS.get_cmdline_user_args():
+					print("BATTLE day %d %s town=%s att %d def %d rounds %d why %s" % [state.absolute_day() - __crossing(), __result(state, event), event["town"], event["att"].size(), event["def"].size(), event["rounds"], event["why"]])
 	var over := __over(state)
 	var held := state.occupations.size()
 	var won: bool = over and held == 0 and (tally["beaten"] > 0 or __option("--wave", "foray") == "invasion")
