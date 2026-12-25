@@ -11,21 +11,19 @@ const KIND := "tactics"
 const AS_PICKED := "commanders"
 
 
-## The choice may be made now: a field battle's lines stand, on both sides at least one unit of them,
-## and have not closed.
-static func due(repo: DataRepository, battle: Battle) -> bool:
+## The choice may be made now: a field battle's lines stand drawn up and have not closed.
+static func due(repo: DataRepository, state: GameState, battle: Battle) -> bool:
 	if not BattleDeployment.standoff_on(repo, battle) or battle.rounds != 0 or battle.ground.joined_day >= 0 \
 			or battle.flight.routed_side != "" or (battle.talk.rites != null and battle.talk.rites.pending != null):
 		return false
-	return BattleSystem.SIDES.all(func(side: String) -> bool: return (battle.side(side).units as Array).any(
-		func(code: String) -> bool: return BattleDeployment.formed(battle, code)))
+	return BattleDeployment.drawn_up(repo, state, battle)
 
 
 ## Today's choice for `battle_id`: BLOCKED while the king has it, else
 ## NONE, with a tactic written for every unit that had none.
 static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Progress:
 	var battle := BattleSystem.edit_by_id(state, battle_id)
-	if battle == null or battle.town != "" or not (battle.conduct.tactics != null or due(repo, battle)):
+	if battle == null or battle.town != "" or not (battle.conduct.tactics != null or due(repo, state, battle)):
 		return Progress.new(Progress.NONE)
 	if battle.conduct.tactics == null:
 		battle.conduct.tactics = {}
