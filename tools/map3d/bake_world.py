@@ -1043,7 +1043,7 @@ def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph,
           % tuple(np.percentile(moved, [50, 90, 100])))
     # after the shelves, which are fitted to the valleys as they were carved
     inland = box(land.astype(np.float32), int(round(rules["coast_ramp_m"] / VERTEX_M))) > 0.999
-    landform.dry_land(height, inland, line, rules)
+    landform.dry_land(height, land, inland, line, rules)
     half_wall = 2.0 * float(rules["wall_clear_m"]) + 40.0
     # A river is water too, and `land_gate` is the coast's mask alone: a house keeps
     # house_shore_min_m from the sea, and only house_river_clear_m (by the taken
