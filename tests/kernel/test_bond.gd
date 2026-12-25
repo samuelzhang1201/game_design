@@ -40,8 +40,8 @@ func __give() -> void:
 ## The page as the screens show it: a line's key -> its words.
 func __page() -> Dictionary:
 	var out := {}
-	for f: Dictionary in MissiveLog.facts_of(data, s, MissiveLog.column(s, "truth")[0]):
-		out[f["key"]] = Words.text(data, s, Intel.text_of(f))
+	for f: Missive.Fact in MissiveLog.facts_of(data, s, MissiveLog.column(s, "truth")[0]):
+		out[f.key] = Words.text(data, s, f.told())
 	return out
 
 
@@ -130,7 +130,7 @@ func test_the_page_keeps_the_figures_it_was_read_at() -> void:
 	EventEffects.apply("branch:c0_br_ending", s, data)
 	__realm({"grain": 90000.0})
 	assert_eq(MissiveLog.column(s, "truth").size(), 1, "one page")
-	assert_eq(Bond.standing(s), {}, "and no bond stands")
+	assert_null(Bond.standing(s), "and no bond stands")
 	assert_string_contains(__page()["grain"], "37,200")
 	assert_string_contains(__page()["verdict"], "2,400 short")
 	assert_eq(MissiveLog.unseen(s), 1, "it lies there to be read again")
@@ -154,8 +154,8 @@ func test_the_ending_says_which_line_decided_it() -> void:
 func test_no_other_letter_pushes_the_page_off_the_board() -> void:
 	__give()
 	for i in int(data.bal("missive_keep_per_column")) + 5:
-		MissiveLog.add(data, s, MissiveLog.make("monthly", "truth", i, MapTarget.point(Vector2.ZERO), "A letter", []))
-	assert_false(Bond.standing(s).is_empty())
+		MissiveLog.add(data, s, Missive.new("monthly", "truth", i, MapTarget.point(Vector2.ZERO), "A letter", []))
+	assert_not_null(Bond.standing(s))
 
 
 ## The figures are noted when the month of the reckoning opens. What the king gathers, or loses,

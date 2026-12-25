@@ -318,11 +318,11 @@ static func instances(name: String, repo: DataRepository, state: GameState, type
 			for seat: String in repo.seats:
 				out.append({"id": "seat:" + seat, "strain": 0 if state.council.has(seat) else 1})
 		"reports":
-			for m: Dictionary in state.missives:
-				out.append({"id": "report:%d" % int(m["id"]), "strain": int(m["day"])})
+			for m in state.missives:
+				out.append({"id": "report:%d" % m.id, "strain": m.day})
 		"couriers":
-			for c: Dictionary in state.couriers:
-				out.append({"id": "courier:%d" % int(c["id"]), "strain": int(c.get("days", 0))})
+			for c in state.couriers:
+				out.append({"id": "courier:%d" % c.id, "strain": c.days})
 		"workshops":
 			for c: int in WorkshopSystem.cells(repo, state):
 				out.append({"id": "workshop:%d" % c, "strain": 1000 - WorkshopSystem.rate_of(state, c)})
@@ -449,11 +449,12 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 			var from := state.supply_lines[rest].town
 			return Msg.make("ledger.label.supply_line", {"town": from, "regiment": rest})
 		"courier":
-			for c: Dictionary in state.couriers:
-				if str(int(c["id"])) == rest:
-					return Msg.make("ledger.label.spy", {"id": rest}) if String(c["kind"]) == CourierSystem.SPY \
+			for c in state.couriers:
+				if str(c.id) == rest:
+					return Msg.make("ledger.label.spy", {"id": rest}) if c.is_spy() \
 						else Msg.make("ledger.label.courier", {"id": rest})
 			return ""
 		"report":
-			return MissiveLog.find(state, int(rest)).get("title", "")
+			var letter := MissiveLog.find(state, int(rest))
+			return letter.title if letter != null else ""
 	return ""

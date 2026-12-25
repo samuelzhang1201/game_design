@@ -217,7 +217,7 @@ func test_an_absent_kings_commander_grants_nothing_and_the_letter_says_what_was_
 		assert_eq(float(f.state.metrics["treasury"]), 1000.0)
 		assert_eq(String(f.state.ai_hosts[f.host].mode), EnemyAi.MODE_ADVANCE)
 		var letter := MissiveWriter.battle_report(f.repo, f.state, told)
-		var said := Words.text(f.repo, f.state, letter["facts"][0]["text"])
+		var said := Words.text(f.repo, f.state, letter.facts[0].told())
 		assert_string_contains(said, str(PRICE))
 		assert_string_contains(said, "may grant no terms")
 		return
@@ -247,7 +247,7 @@ func test_a_starving_weak_enemy_asks_a_truce_and_a_strong_bold_one_offers_nothin
 
 ## The letters about battles the king has had.
 func _battle_letters(s: GameState) -> Array:
-	return s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "battle")
+	return s.missives.filter(func(m: Missive) -> bool: return m.kind == "battle")
 
 
 ## Finishes the day, every question answered as the crown's men on the spot would.
@@ -268,8 +268,8 @@ func test_a_talk_that_ends_in_no_terms_waits_for_the_battles_next_letter() -> vo
 	_answer(f, "refuse")
 	_finish_day(f)
 	assert_eq(_battle_letters(f.state).size(), had, "the parley window has told the king: no letter for it")
-	var told := func(m: Dictionary) -> bool:
-		return (m["facts"] as Array).any(func(fact: Dictionary) -> bool: return String(fact["label"].get("key", "")) == "letter.label.envoys")
+	var told := func(m: Missive) -> bool:
+		return m.facts.any(func(fact: Missive.Fact) -> bool: return Msg.key_of(fact.label) == "letter.label.envoys")
 	for i: int in 25:
 		if _battle_letters(f.state).size() > had:
 			break
@@ -286,7 +286,7 @@ func test_an_agreement_writes_one_letter_that_opens_no_result() -> void:
 	_finish_day(f)
 	var letters := _battle_letters(f.state)
 	assert_eq(letters.size(), had + 1)
-	assert_eq(letters.back()["details"]["outcome"]["why"], "truce", "ShellReports knows by the code that nobody fought")
+	assert_eq(letters.back().battle.details["outcome"]["why"], "truce", "ShellReports knows by the code that nobody fought")
 
 
 ## A truce ends the battle before anyone has chosen a tactic; when they meet again after it, that is a

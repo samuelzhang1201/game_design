@@ -33,7 +33,7 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 		var pursuit_stopped := false
 		if not entry.tie.battle_retreat and entry.tie.disengaging != 1:
 			pursuit_stopped = BattleTaskSystem.credit_pursuit(repo, state, code, 0) \
-				or BattleTaskSystem.current(state, code).get("status", "") == "bounded"
+				or BattleTaskSystem.is_bounded(state, code)
 		if pursuit_stopped and entry.order == ArmySystem.ORDER_MARCH:
 			BattleContacts.halt(state, code)
 			ArmyRoute.clear_route(entry)
@@ -257,10 +257,9 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 				ground.moved(code, entry_of(state, code))
 				continue
 			var current := Regiment.edit_of(state, code)
-			var task := BattleTaskSystem.current(state, code)
 			if not current.tie.battle_retreat and current.tie.disengaging != 1:
 				var bounded_now := BattleTaskSystem.credit_pursuit(repo, state, code, 0)
-				if bounded_now or task.get("status", "") == "bounded":
+				if bounded_now or BattleTaskSystem.is_bounded(state, code):
 					if current.order == ArmySystem.ORDER_MARCH:
 						BattleContacts.halt(state, code)
 					ArmyRoute.clear_route(current)

@@ -356,7 +356,7 @@ func test_main_split_preserves_first_id_inventory_and_typed_references() -> void
 	line.m_bought = {"house": 7}
 	s.supply_lines.clear()
 	s.supply_lines["saved"] = line
-	s.couriers = [{"id": 2, "target": "saved", "orders": [{"action_code": "ARMY_HALT", "regiment": "saved"}], "kind": "ordinary"}]
+	s.couriers = [Courier.from_dict({"id": 2, "target": "saved", "orders": [{"action_code": "ARMY_HALT", "regiment": "saved"}], "kind": "ordinary"})]
 	Regiment.edit_of(s, "saved").order_id = 9
 	Regiment.edit_of(s, "saved").extra["inventory"] = {"swords": 11}
 	Regiment.edit_of(s, "saved").extra["inventories"] = {"grain": 13}
@@ -383,7 +383,7 @@ func test_main_split_preserves_first_id_inventory_and_typed_references() -> void
 	assert_eq(s.regiments[ids[0]].extra.inventories.grain + s.regiments[ids[1]].extra.inventories.grain, 13)
 	assert_eq(s.regiments[ids[0]].extra.reserve_milli + s.regiments[ids[1]].extra.reserve_milli, 17)
 	assert_eq(s.couriers.size(), 1, "the original paid rider remains singular")
-	assert_false(s.couriers[0].has("recipient_queue"))
+	assert_eq(s.couriers[0].target, "saved")
 	assert_false(s.regiments[ids[1]].holds("order_id"))
 	assert_eq(s.metrics.treasury, 87)
 	assert_eq(MilitaryRoster.fit(s, ids[0]) + MilitaryRoster.fit(s, ids[1]), 1167)
@@ -594,7 +594,7 @@ func test_main_pending_supply_metadata_and_desertion_remainder_are_conserved() -
 	state.supply_lines.clear()
 	state.supply_lines["saved"] = line
 	Regiment.edit_of(state, "saved").desertion.desert_rem = 13
-	state.couriers = [{"id": 7, "target": "saved", "orders": [{"action_code": "SUPPLY_POINT_SET"}]}]
+	state.couriers = [Courier.from_dict({"id": 7, "target": "saved", "orders": [{"action_code": "SUPPLY_POINT_SET"}]})]
 	assert_true(_compat_ensure(f.repo, state).is_ok())
 	var remainder := 0
 	for code: String in state.military_migration.get("living_unit_mapping", {}).get("saved", ["saved"]):
@@ -604,7 +604,7 @@ func test_main_pending_supply_metadata_and_desertion_remainder_are_conserved() -
 			assert_eq(state.supply_lines[code].pending.to_dict(), {"town": "depot", "rate": 750, "order_id": 7})
 		else:
 			assert_null(state.supply_lines[code].pending)
-		assert_false(state.couriers[0].has("recipient_queue"))
+		assert_eq(state.couriers[0].target, "saved")
 	assert_eq(remainder, 13)
 
 func _main_v7_save() -> Dictionary:

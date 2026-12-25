@@ -256,7 +256,7 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 					day_ai.append_array(EnemyAi.think_day(data, state)),
 				func() -> void: HouseLevies.defend_day(data, state),
 				func() -> void:
-					for m: Dictionary in EnemyAi.warnings(data, state):
+					for m in EnemyAi.warnings(data, state):
 						MissiveLog.add(data, state, m)
 					__keep_host_events(state),
 			], in_parts)
@@ -308,7 +308,7 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 			ArmyPay.unpaid_leave(data, state)
 		"REPORTS":
 			var host_news := MissiveWriter.host_news(data, state, day_ai)
-			if not host_news.is_empty():
+			if host_news != null:
 				MissiveLog.add(data, state, host_news)
 			var fights: Array = day_battles + SiegeSystem.news(day_siege) + RaidSystem.news(day_raid)
 			BattleLetters.route(data, state, fights)
@@ -545,10 +545,10 @@ func _before_battles(state: GameState) -> Array:
 	# or stood aside today chooses before its columns march tomorrow.
 	day_ai = EnemyAi.step_day(data, state)
 	day_ai.append_array(EnemyAi.think_day(data, state))
-	for m: Dictionary in EnemyAi.warnings(data, state):
+	for m in EnemyAi.warnings(data, state):
 		MissiveLog.add(data, state, m)
 	var news := MissiveWriter.host_news(data, state, day_ai)
-	if not news.is_empty():
+	if news != null:
 		MissiveLog.add(data, state, news)
 	# The scouts' and contact letters, once a day after the hosts have moved and before the battles: a
 	# foe at hand of a column of ours is told BEFORE the battle letter that its

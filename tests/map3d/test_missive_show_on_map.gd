@@ -20,8 +20,8 @@ func before_each() -> void:
 
 
 func _letter(subj: MapTarget) -> int:
-	return session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3, subj,
-		"A letter", [MissiveLog.exact("people", "People", 100)])))
+	return session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, Missive.new("spy", "credible", 3, subj,
+		"A letter", [Missive.Exact.new("people", "People", 100)])))
 
 
 func _court() -> GameRoot:

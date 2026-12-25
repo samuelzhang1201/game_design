@@ -39,8 +39,8 @@ func _field(card: Dictionary, label: String) -> String:
 func test_the_card_says_what_he_carries_and_when() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _code()
-	var c := CourierSystem.dispatch(repo, s, "ordinary", code, {"action_code": "ARMY_GARRISON"})
-	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(c["id"])))
+	var c := CourierSystem.dispatch(repo, s, "ordinary", code, CourierOrder.new("ARMY_GARRISON"))
+	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, c.id))
 	var label := String(Units.row(repo, code)["label"])
 	assert_eq(String(card["title"]), "Courier to " + label)
 	assert_eq(String(card["known"]), "courier")
@@ -56,29 +56,38 @@ func test_the_card_says_what_he_carries_and_when() -> void:
 ## report to the king, a prisoner letter to a court, a summons to a house.
 func test_a_courier_to_no_regiment_is_named_on_his_card() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	var of := func(c: Dictionary) -> Array:
+	var of := func(kind: String, target: String, order: CourierOrder) -> Array:
+		var c := Courier.new(1, kind, target)
+		c.orders = [order]
 		s.couriers = [c]
-		return [Words.text(repo, s, CourierCard.title(repo, s, int(c["id"]))), Words.text(repo, s, CourierCard.carrying_words(repo, s, c))]
+		return [Words.text(repo, s, CourierCard.title(repo, s, c.id)), Words.text(repo, s, CourierCard.carrying_words(repo, s, c))]
 	var foe := String(repo.kingdoms.keys().filter(func(k: String) -> bool: return k != repo.resolve_realm("player_realm"))[0])
-	assert_eq(of.call({"id": 1, "kind": CourierSystem.KING_REPORT, "target": "", "orders": [{"action_code": "KING_REPORT"}]}),
+	assert_eq(of.call(CourierSystem.KING_REPORT, "", CourierOrder.Report.new()),
 		["Courier to the king", "A battle report"])
-	assert_eq(of.call({"id": 1, "kind": "ordinary", "target": PrisonerCommunications.TO_REALM + foe,
-		"orders": [{"action_code": PrisonerCommunications.ACTION, "phase": "offer"}]}),
+	assert_eq(of.call("ordinary", PrisonerCommunications.TO_REALM + foe, CourierOrder.Letter.new("", "offer")),
 		["Courier to %s's court" % MarketSystem.label_of(repo, foe), "A letter about prisoners"])
-	assert_eq(of.call({"id": 1, "kind": "ordinary", "target": "", "orders": [{"action_code": HouseSummons.ACTION, "house": "Harrow"}]}),
+	assert_eq(of.call("ordinary", "", CourierOrder.Summons.new("Harrow")),
 		["Courier to House Harrow", "The summons"])
 
 
 ## A warrant's courier says what it commands, never "Orders to stand".
 func test_a_warrants_courier_says_what_it_commands() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	s.battle_orders["w1"] = {"request": {"kind": "attack"}}
-	s.army_tasks["t1"] = {"kind": "raid", "revisions": {"1": {"kind": "raid", "cancel": false}, "2": {"kind": "raid", "cancel": true}}}
-	var said := func(o: Dictionary) -> String:
-		return Words.text(repo, s, CourierCard.carrying_words(repo, s, {"target": _code(), "orders": [o]}))
-	assert_eq(said.call({"action_code": "BATTLE_ORDER", "battle_order_id": "w1"}), "Battlefield warrant: all-out attack")
-	assert_eq(said.call({"action_code": "ARMY_TASK", "army_task_id": "t1", "revision": 1}), "Area task: raid")
-	assert_eq(said.call({"action_code": "ARMY_TASK", "army_task_id": "t1", "revision": 2}), "Recall of the area task")
+	s.battle_orders["w1"] = BattleOrder.new(BattleOrder.Request.new("w1", 1, "att", "attack"))
+	var raid := ArmyTask.new("t1")
+	for recall: bool in [false, true]:
+		var given := ArmyTask.Revision.new()
+		given.kind = "raid"
+		given.cancel = recall
+		raid.revisions.append(given)
+	s.army_tasks["t1"] = raid
+	var said := func(o: CourierOrder) -> String:
+		var c := Courier.new(1, "ordinary", _code())
+		c.orders = [o]
+		return Words.text(repo, s, CourierCard.carrying_words(repo, s, c))
+	assert_eq(said.call(CourierOrder.BattleWarrant.new("w1")), "Battlefield warrant: all-out attack")
+	assert_eq(said.call(CourierOrder.AreaWarrant.new("t1", 1)), "Area task: raid")
+	assert_eq(said.call(CourierOrder.AreaWarrant.new("t1", 2)), "Recall of the area task")
 
 
 ## The card's values stay short in the fixed left column ("Rain (march and
@@ -88,9 +97,8 @@ func test_the_weather_reads_short_on_his_card() -> void:
 		repo.weather_odds[key] = {"clear": 0, "rain": 1, "mud": 0, "snow": 0, "blizzard": 0}
 	Weather.forget()
 	var s := SuiteData.campaign(repo, 7)
-	var c := CourierSystem.dispatch(repo, s, "ordinary", _code(), {"action_code": "ARMY_MARCH",
-		"dest_x_m": 0, "dest_y_m": 0})
-	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(c["id"])))
+	var c := CourierSystem.dispatch(repo, s, "ordinary", _code(), CourierOrder.March.new(Vector2i(0, 0)))
+	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, c.id))
 	assert_eq(_field(card, "weather"), "Rain ×0.85")
 	assert_eq(_field(card, "carrying"), "Orders to march")
 	assert_eq(Words.text(repo, null, CourierCard.weather_short(repo, "clear")), "Clear")

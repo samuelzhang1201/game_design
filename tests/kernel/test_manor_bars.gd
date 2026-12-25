@@ -60,11 +60,11 @@ func test_a_foreign_manor_shows_only_after_a_credible_report_on_it() -> void:
 	assert_does_not_have(cells_of.call(), cell, "unscouted: nothing")
 	var at := Vector2.ZERO
 	var subj := MapTarget.manor(cell, MapManors.code_of(repo, cell)).placed(at)
-	MissiveLog.add(repo, s, MissiveLog.make("spy", "rumour", 1, subj, "rumour",
-		[MissiveLog.span("people", "People", 900, 1500)]))
+	MissiveLog.add(repo, s, Missive.new("spy", "rumour", 1, subj, "rumour",
+		[Missive.Span.new("people", "People", 900, 1500)]))
 	assert_does_not_have(cells_of.call(), cell, "a rumour is not scouting it clearly")
-	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 2, subj, "report",
-		[MissiveLog.span("people", "People", 1000, 1400), MissiveLog.span("worth", "Worth", 40, 60)]))
+	MissiveLog.add(repo, s, Missive.new("spy", "credible", 2, subj, "report",
+		[Missive.Span.new("people", "People", 1000, 1400), Missive.Span.new("worth", "Worth", 40, 60)]))
 	var bar: ManorBar = null
 	for one in ManorBars.rows(repo, s):
 		if one.cell == cell:
@@ -84,8 +84,8 @@ func test_one_manors_row_is_the_row_the_bars_show() -> void:
 	assert_null(ManorBars.row_of(repo, s, foreign), "unscouted: nothing")
 	var subj := MapTarget.manor(foreign, MapManors.code_of(repo, foreign)).placed(Vector2.ZERO)
 	for people: int in [900, 1000]:  # two letters: the newer one counts
-		MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 2, subj, "report",
-			[MissiveLog.span("people", "People", people, 1400)]))
+		MissiveLog.add(repo, s, Missive.new("spy", "credible", 2, subj, "report",
+			[Missive.Span.new("people", "People", people, 1400)]))
 	for dev: bool in [false, true]:
 		Intel.dev_all = dev
 		var shown: Dictionary = {}
@@ -104,5 +104,5 @@ func test_a_spy_report_on_a_manor_carries_its_worth() -> void:
 	var cell := _foreign_manor(s)
 	var at := MapTerrain.cell_center(repo, repo.cells[cell])
 	var rep := SpySystem.report(repo, s, at, 1000, 0)
-	var keys: Array = (rep["facts"] as Array).map(func(f: Dictionary) -> String: return String(f["key"]))
+	var keys: Array = rep.facts.map(func(f: Missive.Fact) -> String: return f.key)
 	assert_has(keys, "worth")

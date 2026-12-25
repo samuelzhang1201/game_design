@@ -425,22 +425,20 @@ func test_a_regiment_sent_home_carries_no_task_supply_or_carry_order() -> void:
 	var town := HouseLevies.home_town(data, s, code)
 	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
 	Regiment.edit_of(s, code).carry_days = 5
-	s.army_tasks["AT90"] = {"id": "AT90", "kind": "patrol", "unit_codes": [code, other], "revision": 1,
-		"revisions": {"1": {"kind": "patrol", "cancel": false, "sequence": 1, "issued_day": 1}},
-		"units": {code: {"status": "received", "received_revision": 1, "received_day": 1},
-			other: {"status": "received", "received_revision": 1, "received_day": 1}},
-		"history": [], "requests": {}}
-	s.unit_tasks[code] = {"current_id": "bt1", "issued_sequence": 2, "received_sequence": 1,
-		"player_received_sequence": 1, "orders": {
-			"bt1": {"request": {"source": "player"}, "sequence": 1, "status": "received", "history": []},
-			"bt2": {"request": {"source": "player"}, "sequence": 2, "status": "pending", "history": []}}}
+	_task_of_two(code, other, "patrol")
+	var tasks := UnitTasks.new()
+	for id: String in ["bt1", "bt2"]:
+		tasks.give(UnitTask.Request.of_row({"id": id, "unit": code}), Msg.make("army.task.awaits_delivery"), 1)
+	tasks.current_id = "bt1"
+	tasks.orders["bt1"].status = UnitTask.RECEIVED
+	s.unit_tasks[code] = tasks
 	HouseLevies.send_home(data, s, "Harrow", [code], false)
 	assert_false(s.supply_lines.has(code), "supply point")
 	assert_eq(int(s.regiments[code].carry_days), int(data.bal("army_carry_default_days")), "carry order")
-	assert_eq(ArmyTasks.live_units(s.army_tasks["AT90"]), [other], "area task, the other still on it")
-	assert_true(ArmyTasks.acting(s, "AT90", code).is_empty())
-	assert_true(BattleTaskSystem.current(s, code).is_empty(), "battle task")
-	assert_eq(String(s.unit_tasks[code]["orders"]["bt2"]["status"]), "invalid", "a battle task riding")
+	assert_eq(Array(s.army_tasks["AT90"].live_units()), [other], "area task, the other still on it")
+	assert_null(ArmyTasks.acting(s, "AT90", code))
+	assert_null(BattleTaskSystem.current(s, code), "battle task")
+	assert_eq(s.unit_tasks[code].orders["bt2"].status, "invalid", "a battle task riding")
 
 func test_an_order_riding_to_a_regiment_gone_home_is_set_aside() -> void:
 	var code := String(_serving(s.absolute_day(), 40)[0])
@@ -545,13 +543,19 @@ func test_a_regiment_defending_a_besieged_town_is_refused_and_not_sent() -> void
 	assert_eq(HouseLevies.send_home(repo, st, "Harrow", [code], true), [])
 
 ## An area task of `code` and `other`, received by both.
-func _task_of_two(code: String, other: String) -> void:
-	s.army_tasks["AT90"] = {"id": "AT90", "kind": "search", "unit_codes": [code, other], "revision": 1,
-		"center_x_m": 0, "center_y_m": 0, "radius_m": 1000, "known_target_id": "", "encounter_policy": "",
-		"revisions": {"1": {"kind": "search", "cancel": false, "sequence": 1, "issued_day": 1}},
-		"units": {code: {"status": "received", "received_revision": 1, "received_day": 1},
-			other: {"status": "received", "received_revision": 1, "received_day": 1}},
-		"history": [], "requests": {}, "return_target": {}}
+func _task_of_two(code: String, other: String, kind := "search") -> void:
+	var task := ArmyTask.new("AT90", [code, other])
+	var given := ArmyTask.Revision.new()
+	given.kind = kind
+	given.radius_m = 1000
+	given.sequence = 1
+	given.issued_day = 1
+	task.revisions.append(given)
+	for unit: String in task.units:
+		task.units[unit].status = ArmyTask.Member.RECEIVED
+		task.units[unit].received_revision = 1
+		task.units[unit].received_day = 1
+	s.army_tasks["AT90"] = task
 
 func test_a_task_revision_names_only_the_units_it_still_holds() -> void:
 	var two := _serving(s.absolute_day(), 40)
@@ -580,9 +584,8 @@ func test_a_revision_after_a_new_summons_leaves_the_released_unit_out() -> void:
 		"center_x_m": int(at.x_m), "center_y_m": int(at.y_m), "radius_m": 5000})
 	assert_true(issued.is_ok(), str(issued.error))
 	assert_eq(issued.units, [other])
-	var u: Dictionary = s.army_tasks["AT90"]["units"][code]
-	assert_eq(String(u["status"]), "cancelled", "not pending again")
-	assert_eq(ArmyTasks.live_units(s.army_tasks["AT90"]), [other])
+	assert_eq(s.army_tasks["AT90"].units[code].status, ArmyTask.Member.CANCELLED, "not pending again")
+	assert_eq(Array(s.army_tasks["AT90"].live_units()), [other])
 
 ## --- A house's men at home defend its land (§5.2) ---
 
@@ -824,7 +827,7 @@ func test_a_crown_regiment_standing_outside_its_new_houses_land_serves_too() -> 
 	assert_true(HouseLevies.is_kings(data, s, code))
 
 func _free_days_letters() -> Array:
-	return s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "free_days")
+	return s.missives.filter(func(m: Missive) -> bool: return m.kind == "free_days")
 
 func test_the_marshal_writes_once_when_a_houses_free_days_run_low() -> void:
 	var warn := int(data.bal("house_free_days_warn"))
@@ -838,10 +841,10 @@ func test_the_marshal_writes_once_when_a_houses_free_days_run_low() -> void:
 	var letters := _free_days_letters()
 	assert_eq(letters.size(), 1, "the fewest left reaches the warning")
 	var facts: Dictionary = {}
-	for f: Dictionary in letters[0]["facts"]:
-		facts[String(f["key"])] = f
-	assert_eq(int(facts["free_days@Harrow"]["exact"]), warn)
-	assert_eq(int(facts["regiments@Harrow"]["exact"]), 2)
+	for f: Missive.Fact in letters[0].facts:
+		facts[f.key] = f
+	assert_eq((facts["free_days@Harrow"] as Missive.Exact).exact, warn)
+	assert_eq((facts["regiments@Harrow"] as Missive.Exact).exact, 2)
 	for i in 3:
 		_next_day()
 		HouseLevies.step_day(data, s)
@@ -870,7 +873,7 @@ func test_the_marshal_writes_for_a_crown_column_put_into_a_houses_service() -> v
 		HouseLevies.step_day(data, s)
 	var letters := _free_days_letters()
 	assert_eq(letters.size(), 1, "once")
-	assert_eq(int((letters[0]["facts"] as Array)[0]["exact"]), warn)
+	assert_eq((letters[0].facts[0] as Missive.Exact).exact, warn)
 
 func test_a_regiment_not_yet_come_raises_no_free_days_letter() -> void:
 	_serving(s.absolute_day() + 5, 1)
@@ -898,7 +901,7 @@ func test_summoned_men_defend_their_land_until_an_order_reaches_them() -> void:
 	var got := _summoned_and_raided()
 	var free: Array = got[0]
 	var ordered := String(free[0])
-	CourierSystem.deliver_local(data, s, ordered, {"action_code": "ARMY_GARRISON", "regiment": ordered})
+	CourierSystem.deliver_local(data, s, ordered, CourierOrder.new("ARMY_GARRISON"))
 	HouseLevies.defend_day(data, s)
 	assert_eq(String(s.regiments[ordered].order), ArmySystem.ORDER_GARRISON, "the king told it to stand")
 	assert_gt(free.size(), 1)
@@ -909,16 +912,16 @@ func test_an_area_task_is_an_order_and_a_load_of_food_is_not() -> void:
 	var free: Array = _summoned_and_raided()[0]
 	_task_of_two(String(free[0]), String(free[1]))
 	for code: String in free.slice(0, 2):
-		s.army_tasks["AT90"]["units"][code]["received_day"] = s.absolute_day()
+		s.army_tasks["AT90"].units[code].received_day = s.absolute_day()
 	var fed := String(free[2])
-	CourierSystem.deliver_local(data, s, fed, {"action_code": "SUPPLY_CARRY_SET", "regiment": fed, "days": 5})
+	CourierSystem.deliver_local(data, s, fed, CourierOrder.Carry.new(5))
 	assert_false(HouseLevies.on_its_own(s, String(free[0])), "on the king's task")
 	assert_true(HouseLevies.on_its_own(s, fed), "its bread is no place to stand")
 
 func test_men_summoned_a_second_time_defend_again_until_the_next_order() -> void:
 	var free: Array = _summoned_and_raided()[0]
 	var code := String(free[0])
-	CourierSystem.deliver_local(data, s, code, {"action_code": "ARMY_GARRISON", "regiment": code})
+	CourierSystem.deliver_local(data, s, code, CourierOrder.new("ARMY_GARRISON"))
 	HouseLevies.send_home(data, s, "Harrow", free, false)
 	Regiment.edit_of(s, code).order = ArmySystem.ORDER_GARRISON   # it is home
 	HouseLevies.step_day(data, s)

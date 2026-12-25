@@ -40,8 +40,8 @@ func _issue(at: Vector2i, task_id := "") -> String:
 	assert_true(out.is_ok(), str(out.error))
 	return out.id
 
-func _unit() -> Dictionary:
-	return s.army_tasks[id]["units"][code]
+func _unit() -> ArmyTask.Member:
+	return s.army_tasks[id].units[code]
 
 func _at() -> Vector2i:
 	return Vector2i(s.regiments[code].x_m, s.regiments[code].y_m)
@@ -61,7 +61,6 @@ func test_pending_then_received_order_moves_through_daily_transaction() -> void:
 	assert_eq(engine.resolve_day(s).status, "complete")
 	assert_ne(_at(), home, "received search travels on the next resolved day")
 	assert_eq(_dest(), center)
-	assert_true(s.army_tasks[id].get("coverage", {}).is_empty(), "travel never claims search coverage")
 
 func test_received_revision_keeps_its_circle_until_replacement_arrives() -> void:
 	_receive()
@@ -114,7 +113,7 @@ func test_closed_center_uses_reachable_ground_inside_circle() -> void:
 	ArmyTasks.step_day(repo, s)
 	assert_eq(_dest(), Vector2i(1040000, 999999))
 	assert_false(MarchPath.of_pack(repo).is_closed(MarchPath.of_pack(repo).cell_of(_dest())))
-	assert_eq(_unit().get("phase", ""), "travelling")
+	assert_eq(_unit().phase, "travelling")
 
 func test_disconnected_circle_fails_without_marching_or_marking_searched() -> void:
 	_grid(true)
@@ -122,9 +121,8 @@ func test_disconnected_circle_fails_without_marching_or_marking_searched() -> vo
 	ArmyTasks.step_day(repo, s)
 	assert_eq(_at(), home)
 	assert_eq(s.regiments[code].order, ArmySystem.ORDER_GARRISON)
-	assert_eq(_unit().get("phase", ""), "failed")
-	assert_false(Msg.is_blank(_unit().get("reason", "")))
-	assert_true(s.army_tasks[id].get("coverage", {}).is_empty())
+	assert_eq(_unit().phase, "failed")
+	assert_false(Msg.is_blank(_unit().reason))
 
 func test_arrival_waits_for_search_without_claiming_completion() -> void:
 	_receive()
@@ -133,10 +131,8 @@ func test_arrival_waits_for_search_without_claiming_completion() -> void:
 	Regiment.edit_of(s, code).order = ArmySystem.ORDER_MARCH
 	Regiment.edit_of(s, code).dest_x_m = center.x + 50000
 	ArmyTasks.step_day(repo, s)
-	assert_eq(_unit().get("phase", ""), "awaiting_search")
+	assert_eq(_unit().phase, "awaiting_search")
 	assert_eq(s.regiments[code].order, ArmySystem.ORDER_GARRISON, "arrival replaces an existing march")
-	assert_false(s.army_tasks[id].has("completed_day"))
-	assert_true(s.army_tasks[id].get("coverage", {}).is_empty())
 
 ## A regiment can wait at its circle for years: the history says so once.
 func test_a_day_that_says_nothing_new_adds_no_history() -> void:
@@ -144,22 +140,22 @@ func test_a_day_that_says_nothing_new_adds_no_history() -> void:
 	Regiment.edit_of(s, code).x_m = center.x
 	Regiment.edit_of(s, code).y_m = center.y
 	ArmyTasks.step_day(repo, s)
-	var history: Array = s.army_tasks[id]["history"]
-	assert_eq(history.back()["status"], "awaiting_search")
-	assert_eq(int(history.back()["day"]), s.absolute_day(), "the day it began to wait")
+	var history := s.army_tasks[id].history
+	assert_eq(history.back().status, "awaiting_search")
+	assert_eq(history.back().day, s.absolute_day(), "the day it began to wait")
 	var lines := history.size()
 	for d in 5:
 		s.day += 1
 		ArmyTasks.step_day(repo, s)
 	assert_eq(history.size(), lines)
-	assert_eq(int(_unit()["travel_day"]), s.absolute_day(), "the day still counts as done")
+	assert_eq(_unit().travel_day, s.absolute_day(), "the day still counts as done")
 
 func test_battle_gates_travel_and_recall_stops_its_departure() -> void:
 	_receive()
 	s.battles.append(Battle.from_dict({"id": 1, "att": [code], "def": ["foe"]}))
 	ArmyTasks.step_day(repo, s)
 	assert_eq(_dest(), home)
-	assert_eq(_unit().get("phase", ""), "paused_battle")
+	assert_eq(_unit().phase, "paused_battle")
 	s.battles.clear()
 	s.day += 1
 	ArmyTasks.step_day(repo, s)
@@ -169,7 +165,7 @@ func test_battle_gates_travel_and_recall_stops_its_departure() -> void:
 	s.day += 1
 	ArmyTasks.step_day(repo, s)
 	assert_eq(_dest(), center)
-	ArmyTasks.cancel(repo, s, id)
+	ArmyTasks.cancel(s, id)
 	_receive(3, "cancelled")
 	assert_eq(s.regiments[code].order, ArmySystem.ORDER_GARRISON)
 	assert_false(s.regiments[code].march.departure != null)
@@ -181,12 +177,12 @@ func test_newest_received_task_owns_unit_even_after_its_recall() -> void:
 	_receive()
 	ArmyTasks.step_day(repo, s)
 	assert_eq(_dest(), center + Vector2i(30000, 0))
-	ArmyTasks.cancel(repo, s, id)
+	ArmyTasks.cancel(s, id)
 	_receive(2, "cancelled")
 	s.day += 1
 	ArmyTasks.step_day(repo, s)
 	assert_eq(s.regiments[code].order, ArmySystem.ORDER_GARRISON)
-	assert_false(ArmyTasks.acting(s, old, code).is_empty(), "old receipt retained, not reactivated")
+	assert_not_null(ArmyTasks.acting(s, old, code), "old receipt retained, not reactivated")
 
 func test_hidden_positions_do_not_change_travel_choice() -> void:
 	_receive()
@@ -195,22 +191,20 @@ func test_hidden_positions_do_not_change_travel_choice() -> void:
 	hidden.foes["unseen"] = Regiment.from_dict({"x_m": center.x, "y_m": center.y})
 	ArmyTasks.step_day(repo, s)
 	ArmyTasks.step_day(repo, hidden)
-	assert_eq(hidden.army_tasks, s.army_tasks)
+	assert_eq(StateRecord.save_table(hidden.army_tasks), StateRecord.save_table(s.army_tasks))
 	assert_eq(hidden.regiments[code].to_dict(), s.regiments[code].to_dict())
 
 func test_real_daily_march_reaches_circle_and_waits_without_search_completion() -> void:
 	_receive()
 	var engine := TickEngine.new(repo)
 	var guard := 0
-	while String(_unit().get("phase", "")) != "awaiting_search" and guard < 15:
+	while _unit().phase != "awaiting_search" and guard < 15:
 		assert_eq(engine.resolve_day(s).status, "complete")
 		guard += 1
-	assert_eq(_unit().get("phase", ""), "awaiting_search")
+	assert_eq(_unit().phase, "awaiting_search")
 	var delta := _at() - center
 	assert_true(delta.x * delta.x + delta.y * delta.y <= 2000 * 2000)
 	assert_eq(s.regiments[code].order, ArmySystem.ORDER_GARRISON)
-	assert_true(s.army_tasks[id].get("coverage", {}).is_empty())
-	assert_false(s.army_tasks[id].has("completed_day"))
 
 func test_recall_during_packing_cannot_restore_departure_on_later_day() -> void:
 	Regiment.edit_of(s, code).camp_state = Regiment.from_dict({"camp_state": {"phase": CampSystem.CAMPED, "pack_start_day": -1,
@@ -220,7 +214,7 @@ func test_recall_during_packing_cannot_restore_departure_on_later_day() -> void:
 	assert_eq(engine.resolve_day(s).status, "complete")
 	assert_eq(_at(), home, "the full packing day moves nothing")
 	assert_true(s.regiments[code].march.departure != null)
-	ArmyTasks.cancel(repo, s, id)
+	ArmyTasks.cancel(s, id)
 	_receive(2, "cancelled")
 	assert_false(s.regiments[code].march.departure != null)
 	assert_eq(engine.resolve_day(s).status, "complete")
@@ -254,7 +248,7 @@ func test_battle_pause_discards_packed_search_departure_after_json() -> void:
 	BattleContacts.halt(s, code)
 	s.day += 1
 	ArmyTasks.step_day(repo, s)
-	assert_eq(_unit().get("phase", ""), "paused_battle")
+	assert_eq(_unit().phase, "paused_battle")
 	s = GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	s.battles.clear()
 	var engine := TickEngine.new(repo)
@@ -270,7 +264,7 @@ func test_new_contact_pauses_search_before_encounter_acknowledgement() -> void:
 	_receive()
 	var engine := TickEngine.new(repo)
 	assert_eq(engine.resolve_day(s).status, "blocked")
-	assert_eq(_unit().get("phase", ""), "paused_battle",
+	assert_eq(_unit().phase, "paused_battle",
 		"contact must be recorded even if the battle ends before tomorrow")
 	var restored := scenario.roundtrip(s)
 	var before := SaveLoad.state_hash(restored)
@@ -292,7 +286,7 @@ func test_recall_preserves_battle_owned_retreat_after_separation() -> void:
 	var safe := home - Vector2i(40000, 0)
 	ArmyRoute.aim_entry(repo, s.regiments[code], safe)
 	Regiment.edit_of(s, code).tie.disengaging = 1
-	ArmyTasks.cancel(repo, s, id)
+	ArmyTasks.cancel(s, id)
 	_receive(2, "cancelled")
 	assert_eq(_dest(), safe, "search recall must not halt the battle's withdrawal")
 	assert_eq(s.regiments[code].order, ArmySystem.ORDER_MARCH)

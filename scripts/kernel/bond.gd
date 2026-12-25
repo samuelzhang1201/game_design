@@ -44,7 +44,7 @@ static func open_month(repo: DataRepository, state: GameState) -> void:
 static func figures_for(state: GameState, branch: String) -> Dictionary[String, float]:
 	var page := standing(state)
 	var noted := state.event_state.reckoning
-	if noted == null or page.is_empty() or not branch in page["bond"]["branches"]:
+	if noted == null or page == null or not branch in page.bond.branches:
 		return {}
 	return noted.figures
 
@@ -52,16 +52,18 @@ static func figures_for(state: GameState, branch: String) -> Dictionary[String, 
 ## Writes the bond down: the page the player keeps, read when one of `branches` is taken.
 static func write(repo: DataRepository, state: GameState, branches: Array) -> void:
 	var letter := MissiveWriter.bond(repo, state, [])
-	letter["bond"] = {"branches": branches.duplicate(), "due_tick": int(repo.bal("bond_month"))}
+	letter.bond = Missive.Terms.new()
+	letter.bond.branches.assign(branches)
+	letter.bond.due_tick = int(repo.bal("bond_month"))
 	MissiveLog.add(repo, state, letter)
 
 
-## The page of the bond that stands, {} when none does.
-static func standing(state: GameState) -> Dictionary:
-	for m: Dictionary in state.missives:
-		if m.has("bond"):
+## The page of the bond that stands, null when none does.
+static func standing(state: GameState) -> Missive:
+	for m in state.missives:
+		if m.bond != null:
 			return m
-	return {}
+	return null
 
 
 ## The lines `branch` asks of the king as the road stands: those of its first rule that draws any
@@ -81,12 +83,11 @@ static func lines(repo: DataRepository, state: GameState, branch: String) -> Arr
 	return []
 
 
-## What is written on the page `letter` of the bond that stands: each line with where the realm is
+## What is written on the page of the bond that stands, `terms`: each line with where the realm is
 ## today, or was in the reckoning's month once that has come, a figure the road no longer asks for, and the month it is read.
-static func facts(repo: DataRepository, state: GameState, letter: Dictionary) -> Array:
-	var bond: Dictionary = letter["bond"]
-	var out := __figures(repo, state, String(bond["branches"][0]))
-	out.append(MissiveLog.words("due", Msg.make("letter.label.bond_due"), Calendar.month(int(bond["due_tick"]))))
+static func facts(repo: DataRepository, state: GameState, terms: Missive.Terms) -> Array[Missive.Fact]:
+	var out := __figures(repo, state, terms.branches[0])
+	out.append(Missive.Said.new("due", Msg.make("letter.label.bond_due"), Calendar.month(terms.due_tick)))
 	return out
 
 
@@ -94,33 +95,33 @@ static func facts(repo: DataRepository, state: GameState, letter: Dictionary) ->
 ## was decided on, and the reply says which lines decided it (a message). `Msg.ok()` when no bond is read.
 static func read(repo: DataRepository, state: GameState, branch: String) -> Dictionary:
 	var page := standing(state)
-	if page.is_empty() or not branch in page["bond"]["branches"]:
+	if page == null or not branch in page.bond.branches:
 		return Msg.ok()
 	var figures := figures_for(state, branch)
 	var missed: Array = lines(repo, state, branch).filter(func(l: TriggerDsl.MetricLine) -> bool: return not l.holds(state, figures))
 	var said := Msg.make("outcome.bond.kept") if missed.is_empty() else Msg.make("outcome.bond.broken",
 		{"clauses": missed.map(func(l: TriggerDsl.MetricLine) -> Dictionary: return __missed(state, l, figures))})
 	var written := __figures(repo, state, branch)
-	written.append(MissiveLog.words("verdict", Msg.make("letter.label.bond_verdict"), said))
+	written.append(Missive.Said.new("verdict", Msg.make("letter.label.bond_verdict"), said))
 	# the one page of its kind (missive_keep_bond): it takes the place of the page it settles
 	MissiveLog.add(repo, state, MissiveWriter.bond(repo, state, written))
 	return said
 
 
-static func __figures(repo: DataRepository, state: GameState, branch: String) -> Array:
+static func __figures(repo: DataRepository, state: GameState, branch: String) -> Array[Missive.Fact]:
 	var asked := lines(repo, state, branch)
 	var figures := figures_for(state, branch)
-	var out: Array = []
+	var out: Array[Missive.Fact] = []
 	for l: TriggerDsl.MetricLine in asked:
 		var key := ""
 		if l.above:
 			key = "letter.text.bond_over" if l.holds(state, figures) else "letter.text.bond_over_not"
 		else:
 			key = "letter.text.bond_under" if l.holds(state, figures) else "letter.text.bond_under_not"
-		out.append(MissiveLog.words(l.metric, Msg.make(LABELS[l.metric]), Msg.make(key, __against(state, l, figures))))
+		out.append(Missive.Said.new(l.metric, Msg.make(LABELS[l.metric]), Msg.make(key, __against(state, l, figures))))
 	for metric: String in LABELS:
 		if not asked.any(func(l: TriggerDsl.MetricLine) -> bool: return l.metric == metric):
-			out.append(MissiveLog.words(metric, Msg.make(LABELS[metric]),
+			out.append(Missive.Said.new(metric, Msg.make(LABELS[metric]),
 				Msg.make("letter.text.bond_unasked", {"now": Intel.num(int(figures.get(metric, state.metrics.get(metric, 0.0))))})))
 	return out
 

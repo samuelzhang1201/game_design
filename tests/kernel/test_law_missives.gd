@@ -32,21 +32,14 @@ func before_each() -> void:
 
 ## The law letters on the board, oldest first.
 func _law_letters() -> Array:
-	var out: Array = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "law")
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) < int(b["id"]))
+	var out: Array = s.missives.filter(func(m: Missive) -> bool: return m.kind == "law")
+	out.sort_custom(func(a: Missive, b: Missive) -> bool: return a.id < b.id)
 	return out
-
-
-func _fact(m: Dictionary, key: String) -> Dictionary:
-	for f: Dictionary in m["facts"]:
-		if String(f["key"]) == key:
-			return f
-	return {}
 
 
 ## The reach letters (those with a `reached` fact).
 func _reach_letters() -> Array:
-	return _law_letters().filter(func(m: Dictionary) -> bool: return not _fact(m, "reached").is_empty())
+	return _law_letters().filter(func(m: Missive) -> bool: return m.fact("reached") != null)
 
 
 ## Ride every courier home; the events of every day.
@@ -64,21 +57,21 @@ func test_a_decree_files_a_letter_with_its_courier_count() -> void:
 	assert_gt(sent.size(), 0)
 	var letters := _law_letters()
 	assert_eq(letters.size(), 1, "one letter, at once")
-	var m: Dictionary = letters[0]
-	assert_eq(String(m["column"]), "truth", "the crown's own decree: ground truth (2026-10-10)")
-	assert_eq(int(_fact(m, "couriers")["exact"]), sent.size(), "it counts the couriers")
-	assert_string_contains(Words.text(repo, s, _fact(m, "decree")["text"]), "Tax rate")
-	assert_string_contains(Words.text(repo, s, _fact(m, "decree")["text"]), "7")
+	var m: Missive = letters[0]
+	assert_eq(m.column, "truth", "the crown's own decree: ground truth (2026-10-10)")
+	assert_eq((m.fact("couriers") as Missive.Exact).exact, sent.size(), "it counts the couriers")
+	assert_string_contains(Words.text(repo, s, m.fact("decree").told()), "Tax rate")
+	assert_string_contains(Words.text(repo, s, m.fact("decree").told()), "7")
 	var home := MapManors.home_province(repo, s)
-	assert_eq(String(m["subject"]["kind"]), "province")
-	assert_eq(String(m["subject"]["code"]), home, "about the realm's home province")
+	assert_eq(m.subject.kind, MapTarget.Kind.PROVINCE)
+	assert_eq(m.subject.code, home, "about the realm's home province")
 	var at := LawSystem.province_px(repo, home)
-	assert_eq(Vector2(float(m["subject"]["x"]), float(m["subject"]["y"])), Vector2(roundi(at.x), roundi(at.y)),
+	assert_eq(Vector2(m.subject.at), Vector2(roundi(at.x), roundi(at.y)),
 		"at its decree point")
 	var last := 0
-	for c: Dictionary in sent:
+	for c: Courier in sent:
 		last = maxi(last, CourierSystem.days_left(repo, s, c))
-	assert_eq(int(_fact(m, "last_days")["exact"]), last, "and the longest ride")
+	assert_eq((m.fact("last_days") as Missive.Exact).exact, last, "and the longest ride")
 	assert_true(_reach_letters().is_empty(), "nothing has arrived yet")
 
 
@@ -99,13 +92,13 @@ func test_the_last_delivery_files_the_reach_letter_once() -> void:
 	assert_eq(closing[0], events[events.size() - 1], "the last courier's")
 	var reach := _reach_letters()
 	assert_eq(reach.size(), 1, "one reach letter")
-	var m: Dictionary = reach[0]
-	assert_eq(int(_fact(m, "reached")["exact"]), sent.size())
-	assert_eq(int(_fact(m, "total")["exact"]), sent.size())
-	assert_eq(int(_fact(m, "days")["exact"]), rides,
+	var m: Missive = reach[0]
+	assert_eq((m.fact("reached") as Missive.Exact).exact, sent.size())
+	assert_eq((m.fact("total") as Missive.Exact).exact, sent.size())
+	assert_eq((m.fact("days") as Missive.Exact).exact, rides,
 		"the days from the decree's day to the last arrival's, both counted")
-	assert_true(_fact(m, "not_reached").is_empty(), "nowhere left out")
-	assert_true(Words.text(repo, s, m["title"]).begins_with("Decree in force"), Words.text(repo, s, m["title"]))
+	assert_true(m.fact("not_reached") == null, "nowhere left out")
+	assert_true(Words.text(repo, s, m.title).begins_with("Decree in force"), Words.text(repo, s, m.title))
 	# more days ride nothing and file nothing
 	for i in 3:
 		CourierSystem.ride_day(repo, s)
@@ -116,11 +109,11 @@ func test_a_lost_last_courier_files_the_reach_letter_with_the_short_count() -> v
 	var sent := LawSystem.decree(repo, s, "tax_rate", "7")
 	assert_gt(sent.size(), 1, "a realm of more than one province")
 	# every courier but the first has delivered; the first's fuse runs out
-	var last: Dictionary = sent[0]
-	for c: Dictionary in sent.slice(1):
+	var last: Courier = sent[0]
+	for c: Courier in sent.slice(1):
 		assert_eq(String(LawSystem.deliver(repo, s, c)["type"]), "delivered")
 	s.couriers = [last]
-	last["days"] = int(repo.bal("courier_max_days"))
+	last.days = int(repo.bal("courier_max_days"))
 	var events := CourierSystem.ride_day(repo, s)
 	assert_eq(events.size(), 1)
 	assert_eq(String(events[0]["type"]), "fuse")
@@ -128,11 +121,11 @@ func test_a_lost_last_courier_files_the_reach_letter_with_the_short_count() -> v
 	assert_eq(events[0]["reach"]["total"], sent.size())
 	var reach := _reach_letters()
 	assert_eq(reach.size(), 1)
-	var m: Dictionary = reach[0]
-	assert_eq(int(_fact(m, "reached")["exact"]), sent.size() - 1, "the short count")
-	assert_eq(int(_fact(m, "total")["exact"]), sent.size())
-	assert_string_contains(Words.text(repo, s, m["title"]), "%d of %d" % [sent.size() - 1, sent.size()])
-	assert_string_contains(Words.text(repo, s, _fact(m, "not_reached")["text"]),
+	var m: Missive = reach[0]
+	assert_eq((m.fact("reached") as Missive.Exact).exact, sent.size() - 1, "the short count")
+	assert_eq((m.fact("total") as Missive.Exact).exact, sent.size())
+	assert_string_contains(Words.text(repo, s, m.title), "%d of %d" % [sent.size() - 1, sent.size()])
+	assert_string_contains(Words.text(repo, s, m.fact("not_reached").told()),
 		LawSystem.place_label(repo, s, String(last["target"])), "names the place left out")
 	var lines := Array(Words.each(repo, s, CourierSystem.news(repo, events)))
 	assert_eq(lines.size(), 2, "the lost courier once, the decree's reach once: %s" % [lines])
@@ -142,20 +135,20 @@ func test_a_lost_last_courier_files_the_reach_letter_with_the_short_count() -> v
 func test_law_letters_are_kept_apart_from_the_rest() -> void:
 	var subj := MapTarget.province("x").placed(Vector2.ZERO)
 	for i in 5:
-		MissiveLog.add(repo, s, MissiveLog.make("receipt", "credible", 1, subj, "r%d" % i, []))
+		MissiveLog.add(repo, s, Missive.new("receipt", "credible", 1, subj, "r%d" % i, []))
 	for i in 3:
-		MissiveLog.add(repo, s, MissiveLog.make("supply", "credible", 1, subj, "s%d" % i, []))
+		MissiveLog.add(repo, s, Missive.new("supply", "credible", 1, subj, "s%d" % i, []))
 	var first := -1
 	for i in 21:
-		var id := MissiveLog.add(repo, s, MissiveLog.make("law", "credible", 1, subj, "l%d" % i, []))
+		var id := MissiveLog.add(repo, s, Missive.new("law", "credible", 1, subj, "l%d" % i, []))
 		if first < 0:
 			first = id
 	assert_eq(int(repo.bal("missive_keep_law")), 20)
 	assert_eq(_law_letters().size(), 20, "21 law letters keep 20")
-	assert_true(MissiveLog.find(s, first).is_empty(), "the oldest law letter left")
-	assert_eq(s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "receipt").size(), 5,
+	assert_null(MissiveLog.find(s, first), "the oldest law letter left")
+	assert_eq(s.missives.filter(func(m: Missive) -> bool: return m.kind == "receipt").size(), 5,
 		"the receipts untouched")
-	assert_eq(s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "supply").size(), 3,
+	assert_eq(s.missives.filter(func(m: Missive) -> bool: return m.kind == "supply").size(), 3,
 		"the supply letters untouched")
 	assert_eq(MissiveLog.keep_group("law"), "law")
 	assert_eq(MissiveLog.keep_group("supply_month"), "supply")
@@ -193,10 +186,10 @@ func test_a_stale_courier_of_an_older_decree_closes_nothing() -> void:
 	assert_eq(newer.size(), old.size())
 	assert_gt(old.size(), 1, "a realm of more than one province")
 	# the newer decree's couriers are delivered first, where they rode
-	var newer_id := int(CourierSystem.first_order(newer[0])["decree_id"])
-	for c: Dictionary in newer:
+	var newer_id: int = newer[0].first().decree_id
+	for c: Courier in newer:
 		assert_eq(String(LawSystem.deliver(repo, s, c)["type"]), "delivered")
-	s.couriers = s.couriers.filter(func(c: Dictionary) -> bool: return int(CourierSystem.first_order(c)["decree_id"]) != newer_id)
+	s.couriers = s.couriers.filter(func(c: Courier) -> bool: return c.first().decree_id != newer_id)
 	assert_eq(s.couriers.size(), old.size(), "the older decree's couriers still ride")
 	# the ride's own events (a weather delay, "slow", is said by no one here)
 	var events := _ride_all().filter(func(e: Dictionary) -> bool: return String(e["type"]) != "slow")

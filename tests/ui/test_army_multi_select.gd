@@ -339,19 +339,19 @@ func test_one_march_sends_a_courier_to_each() -> void:
 	var shown := v.aim.places.duplicate()
 	panel.confirm_button().pressed.emit()
 	var marches: Array = []
-	for c: Dictionary in session.kernel.state.couriers:
-		if String(CourierSystem.march_order(c).get("action_code", "")) == "ARMY_MARCH":
+	for c in session.kernel.state.couriers:
+		if c.march_order() is CourierOrder.March:
 			marches.append(c)
 	assert_eq(marches.size(), 2, "one courier per unit")
-	var targets: Array = marches.map(func(c: Dictionary) -> String: return String(c["target"]))
+	var targets: Array = marches.map(func(c: Courier) -> String: return c.target)
 	targets.sort()
 	var want := [a, b]
 	want.sort()
 	assert_eq(targets, want)
 	assert_eq(shown.size(), 2, "the map showed a place for each")
-	for c: Dictionary in marches:
-		var order := CourierSystem.march_order(c)
-		assert_eq(Vector2i(int(order["dest_x_m"]), int(order["dest_y_m"])), ArmyRoute.pack_to_metres(session.kernel.data, shown[c["target"]]),
+	for c: Courier in marches:
+		var order := c.march_order() as CourierOrder.March
+		assert_eq(order.dest(), ArmyRoute.pack_to_metres(session.kernel.data, shown[c.target]),
 			"and each is sent to the one shown")
 	var one := OrderCosts.gold_of(session.kernel.data, "ARMY_MARCH") \
 		+ float(CourierSystem.fee_gold(session.kernel.data, CourierSystem.ORDINARY))
@@ -411,9 +411,9 @@ func test_mixed_selection_sends_what_it_can() -> void:
 	watch_signals(session)
 	_choose(menu, ArmyOrderMenu.RATE_BASE + 1)
 	var sets: Array = []
-	for c: Dictionary in session.kernel.state.couriers:
-		if not CourierSystem.order_with(c, ["SUPPLY_POINT_SET"]).is_empty():
-			sets.append(String(c["target"]))
+	for c in session.kernel.state.couriers:
+		if c.orders.any(func(o: CourierOrder) -> bool: return o.action_code == "SUPPLY_POINT_SET"):
+			sets.append(c.target)
 	assert_eq(sets, [land], "only the land unit's courier rides")
 	var label := String(Units.row(session.kernel.data, fleet, session.kernel.state)["label"])
 	assert_true(_news(session).has("%s is a fleet: it carries no supply train" % label),

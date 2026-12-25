@@ -66,7 +66,8 @@ func test_unknown_target_own_condition_law_and_affordability_still_refuse() -> v
 	f.state.metrics.treasury = 2
 	assert_eq(_quote(f).reason, Msg.make("order.refused.task_no_fee"))
 	f.state.metrics.treasury = 3
-	f.state.battle_orders["reserved"] = {"status": "pending", "reserved_gold": 1}
+	f.state.battle_orders["reserved"] = BattleOrder.new()
+	f.state.battle_orders["reserved"].reserved_gold = 1
 	assert_eq(_quote(f).reason, Msg.make("order.refused.task_no_fee"), "Reserved rewards cannot fund a quote")
 	f.state.battle_orders.clear()
 	f.state.metrics.treasury = 100
@@ -85,4 +86,4 @@ func test_received_law_and_delivery_revalidate_actual_condition() -> void:
 	_remove_fit(f)
 	assert_eq(CourierSystem.deliver(f.repo, f.state, f.state.couriers[0]).type, "lapsed")
 	assert_eq(int(f.state.metrics.treasury), paid, "Delivery failure does not charge again")
-	assert_eq(BattleTaskSystem.current(f.state, f.a), {})
+	assert_null(BattleTaskSystem.current(f.state, f.a))

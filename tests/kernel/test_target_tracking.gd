@@ -33,8 +33,8 @@ func _fixture(task := "pursue") -> Dictionary:
 	var f := {"repo": repo, "state": state, "a": a, "enemy": enemy}
 	_place_foe(f, BASE + Vector2i(5000, 0))
 	var order := {"id": "t1", "unit": a, "battle_id": 9444, "task": task, "target_unit": enemy}
-	assert_eq(BattleTaskSystem.issue_task(repo, state, order).get("status"), "pending")
-	assert_eq(BattleTaskSystem.deliver_task(repo, state, "t1").get("status"), "received")
+	assert_true(BattleTaskSystem.issue_task(repo, state, order).is_ok())
+	assert_eq(BattleTaskSystem.deliver_task(repo, state, "t1").status, "received")
 	state.battles.clear()   # the unit stands in no battle now
 	return f
 
@@ -42,8 +42,8 @@ func _place_foe(f: Dictionary, at: Vector2i) -> void:
 	Regiment.edit_of(f.state, f.enemy).x_m = at.x
 	Regiment.edit_of(f.state, f.enemy).y_m = at.y
 
-func _track(f: Dictionary) -> Dictionary:
-	return BattleTaskSystem.current(f.state, f.a).get("track", {})
+func _track(f: Dictionary) -> UnitTask.Track:
+	return BattleTaskSystem.current(f.state, f.a).track
 
 func _next_day(f: Dictionary) -> void:
 	f.state.day += 1
@@ -56,8 +56,8 @@ func _dest(f: Dictionary) -> Vector2i:
 ## the unit stands on its saved point, as after the march's arrival
 func _arrive(f: Dictionary) -> void:
 	var e := Regiment.edit_of(f.state, f.a)
-	e.x_m = int(_track(f)["x_m"])
-	e.y_m = int(_track(f)["y_m"])
+	e.x_m = _track(f).x_m
+	e.y_m = _track(f).y_m
 	e.order = ArmySystem.ORDER_GARRISON
 	e.dest_x_m = e.x_m
 	e.dest_y_m = e.y_m
@@ -76,14 +76,14 @@ func test_out_of_sight_it_keeps_the_saved_point_and_never_reads_the_truth() -> v
 	_place_foe(f, BASE + Vector2i(20000, 0))
 	_next_day(f)
 	assert_eq(_dest(f), BASE + Vector2i(5000, 0))
-	assert_eq(int(_track(f).x_m), BASE.x + 5000)
+	assert_eq(_track(f).x_m, BASE.x + 5000)
 	assert_eq(_track(f).phase, "follow")
 
 func test_the_target_is_seen_from_the_recipient_alone() -> void:
 	var f := _fixture()
 	Regiment.edit_of(f.state, f.a).x_m = BASE.x - 8000   # 13 000 m from the foe
 	BattleTaskSystem.track_day(f.repo, f.state)
-	assert_true(_track(f).is_empty(), "no sighting, no snapshot, no march")
+	assert_null(_track(f), "no sighting, no snapshot, no march")
 	assert_eq(f.state.regiments[f.a].order, ArmySystem.ORDER_GARRISON)
 
 func test_tracking_is_once_a_day() -> void:
@@ -100,7 +100,7 @@ func test_arriving_on_the_point_starts_the_search() -> void:
 	_arrive(f)
 	_next_day(f)
 	assert_eq(_track(f).phase, "search")
-	assert_eq(int(_track(f).search_until_day), f.state.absolute_day() + 2)
+	assert_eq(_track(f).search_until_day, f.state.absolute_day() + 2)
 
 func _searching(f: Dictionary) -> void:
 	BattleTaskSystem.track_day(f.repo, f.state)
@@ -130,7 +130,7 @@ func test_a_sighting_near_the_point_resumes_the_follow_a_far_one_does_not() -> v
 	_place_foe(f, BASE + Vector2i(5000 + 9000, 0))   # 9 000 m from the point, 9 000 from the unit: seen, too far
 	_next_day(f)
 	assert_eq(_track(f).phase, "search")
-	assert_eq(int(_track(f).x_m), BASE.x + 5000)
+	assert_eq(_track(f).x_m, BASE.x + 5000)
 	_place_foe(f, BASE + Vector2i(5000 + 6000, 0))
 	_next_day(f)
 	assert_eq(_track(f).phase, "follow")
@@ -161,7 +161,7 @@ func test_a_unit_in_a_battle_is_not_tracked() -> void:
 	f.state.battles.assign([Battle.from_dict({"id": 9445, "att": [f.a], "def": [], "rounds": 0, "town": "",
 		"place_x_m": 0, "place_y_m": 0, "actions": {}})])
 	BattleTaskSystem.track_day(f.repo, f.state)
-	assert_true(_track(f).is_empty())
+	assert_null(_track(f))
 
 func test_a_reaim_of_a_packing_march_keeps_its_packing() -> void:
 	var f := _fixture()
@@ -184,5 +184,5 @@ func test_the_snapshot_survives_the_save() -> void:
 	var f := _fixture()
 	BattleTaskSystem.track_day(f.repo, f.state)
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
-	var t: Dictionary = BattleTaskSystem.current(back, f.a)["track"]
+	var t := BattleTaskSystem.current(back, f.a).track
 	assert_eq([int(t.x_m), int(t.y_m), t.phase], [BASE.x + 5000, BASE.y, "follow"])

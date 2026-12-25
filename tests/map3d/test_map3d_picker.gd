@@ -157,7 +157,7 @@ func test_a_courier_behind_the_camera_asks_for_no_redraw() -> void:
 	var code: String = MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state) \
 		.filter(func(r: Dictionary) -> bool: return CourierSystem.carries_orders(r))[0]["regiment_code"]
 	session.fixture(func(st: GameState) -> void: CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
-		{"action_code": "ARMY_GARRISON"}))
+		CourierOrder.new("ARMY_GARRISON")))
 	var layer := v.get_node("Viewport/World/Couriers") as Map3DLayerCouriers
 	assert_true(layer.step(0.0), "a new courier")
 	var at: Vector2 = layer.shown_positions().values()[0]
@@ -178,7 +178,7 @@ func test_couriers_are_not_placed_while_the_map_is_out_of_the_tree() -> void:
 	var code: String = MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state) \
 		.filter(func(r: Dictionary) -> bool: return CourierSystem.carries_orders(r))[0]["regiment_code"]
 	session.fixture(func(st: GameState) -> void: CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
-		{"action_code": "ARMY_GARRISON"}))
+		CourierOrder.new("ARMY_GARRISON")))
 	var layer := v.get_node("Viewport/World/Couriers") as Map3DLayerCouriers
 	layer.refresh()
 	var boxes := layer.screen_rects()
@@ -204,21 +204,21 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 		if CourierSystem.carries_orders(r):
 			code = String(r["regiment_code"])
 			break
-	var c: Dictionary = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
-		{"action_code": "ARMY_GARRISON"}))
+	var c: Courier = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
+		CourierOrder.new("ARMY_GARRISON")))
 	var layer := v.get_node("Viewport/World/Couriers") as Map3DLayerCouriers
 	var at := Vector2.ZERO
 	for mark: Map3DCameraView.SettlementMark in v.context().cam.shown_settlements():
 		if mark.code == _capital():
 			at = mark.screen
 	for days in [0, 1]:
-		session.fixture(func(_st: GameState) -> void: c["days"] = days)   # c is the state's own courier
+		session.fixture(func(st: GameState) -> void: Courier.edit_of(st, c.id).days = days)
 		layer.refresh()
-		var entry: Map3DCourierBox = v._couriers.screen_rects()[int(c["id"])]
+		var entry: Map3DCourierBox = v._couriers.screen_rects()[c.id]
 		assert_eq(entry.waiting, days == 0)
 		entry.rect = Rect2(at - entry.rect.size * 0.5, entry.rect.size)
 		assert_eq(str(v.pick_at(at)), str(MapTarget.burg(_capital()) if days == 0 \
-			else MapTarget.courier(int(c["id"]))))
+			else MapTarget.courier(c.id)))
 	session.fixture(func(s: GameState) -> void: s.couriers.clear())
 
 

@@ -70,8 +70,8 @@ func _harrow_loan_due_and_landless() -> CrownLoan:
 	return loan
 
 func _letters(title: String) -> Array:
-	return s.missives.filter(func(m: Dictionary) -> bool:
-		return String(m["kind"]) == "loan" and String((m["title"] as Dictionary)["key"]) == title)
+	return s.missives.filter(func(m: Missive) -> bool:
+		return m.kind == "loan" and String((m.title as Dictionary)["key"]) == title)
 
 func _purse() -> int:
 	return int(s.houses["Harrow"]["purse"])
@@ -94,9 +94,9 @@ func test_the_lender_writes_two_months_and_one_month_before() -> void:
 	CrownLoans.settle_month(data, s, 1000)
 	var due := _letters("letter.title.loan_due")
 	assert_eq(due.size(), 1)
-	var actions: Array = due[0]["actions"]
-	assert_eq(String(actions[0]["action_code"]), "LOAN_REPAY")
-	assert_eq(int(actions[0]["params"]["loan"]), loan.id)
+	var actions: Array = due[0].orders
+	assert_eq(actions[0].request.action_code, "LOAN_REPAY")
+	assert_eq(int(actions[0].request.params["loan"]), loan.id)
 	CrownLoans.settle_month(data, s, 1000)
 	assert_eq(_letters("letter.title.loan_due").size(), 1, "one letter a month")
 	s.tick += 1
@@ -165,7 +165,7 @@ func test_a_loan_due_unpaid_takes_the_manor() -> void:
 	assert_eq(s.loans, [])
 	var letters := _letters("letter.title.loan_defaulted")
 	assert_eq(letters.size(), 1)
-	assert_true(letters[0]["facts"].all(func(f: Dictionary) -> bool: return f["key"] != "left"),
+	assert_true(letters[0].fact("left") == null,
 		"a manor's default strikes the rest out")
 
 ## The crown's town whose tariff is worth the most.
@@ -199,8 +199,8 @@ func test_a_tariff_in_default_is_paid_until_cleared() -> void:
 	var town := loan.security.burg
 	var stock := int(data.bal("guild_loan_stock"))
 	assert_eq(CrownLoans.can_lend(data, s, "guilds"), stock - loan.left, "the stock counts what is left")
-	var letter: Dictionary = _letters("letter.title.loan_defaulted")[0]
-	assert_eq(letter["facts"].filter(func(f: Dictionary) -> bool: return f["key"] == "left")[0]["exact"],
+	var letter: Missive = _letters("letter.title.loan_defaulted")[0]
+	assert_eq((letter.fact("left") as Missive.Exact).exact,
 		loan.left, "a tariff's letter says what is left")
 	var months := 0
 	while not s.loans.is_empty():

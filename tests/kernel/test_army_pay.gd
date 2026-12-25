@@ -269,13 +269,13 @@ func test_house_days_are_charged_to_the_house_that_kept_the_regiment() -> void:
 ## --- When the pay runs out (ECONOMY_SYSTEM.md §8 steps 2 and 4) ---------------
 
 func _letters(kind: String) -> Array:
-	return s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == kind)
+	return s.missives.filter(func(m: Missive) -> bool: return m.kind == kind)
 
 ## The facts of a letter by key.
-func _facts(letter: Dictionary) -> Dictionary:
+func _facts(letter: Missive) -> Dictionary:
 	var out: Dictionary = {}
-	for f: Dictionary in letter["facts"]:
-		out[String(f["key"])] = f
+	for f: Missive.Fact in letter.facts:
+		out[f.key] = f
 	return out
 
 ## The month's end as the kernel runs it: the regiments' month, then the houses'.
@@ -311,16 +311,16 @@ func test_the_marshal_writes_when_pay_is_missed_naming_the_day_the_houses_go_hom
 	var letters := _letters("pay_missed")
 	assert_eq(letters.size(), 1, "one letter a month")
 	var facts := _facts(letters[0])
-	assert_eq(int(facts["owed"]["exact"]), 250)
-	assert_eq(int(facts["regiments"]["exact"]), 2)
+	assert_eq((facts["owed"] as Missive.Exact).exact, 250)
+	assert_eq((facts["regiments"] as Missive.Exact).exact, 2)
 	var home_day: Dictionary = Calendar.date(first_tick + 2)
-	assert_eq(facts["home_day"]["text"], home_day, "the end of the third month unpaid")
+	assert_eq(facts["home_day"].told(), home_day, "the end of the third month unpaid")
 	s.tick += 1
 	_days(30)
 	ArmySystem.settle_month(data, s)
 	letters = _letters("pay_missed")
 	assert_eq(letters.size(), 2)
-	assert_eq(_facts(letters[1])["home_day"]["text"], home_day, "the same day, a month nearer")
+	assert_eq(_facts(letters[1])["home_day"].told(), home_day, "the same day, a month nearer")
 	assert_false(s.regiments[harrow_reg].house_service.going_home, "two months: still serving")
 
 func test_three_months_unpaid_send_the_houses_regiments_home() -> void:
@@ -344,8 +344,8 @@ func test_three_months_unpaid_send_the_houses_regiments_home() -> void:
 	var letters := _letters("left_unpaid")
 	assert_eq(letters.size(), 1)
 	var facts := _facts(letters[0])
-	assert_eq(int(facts["regiments@Harrow"]["exact"]), 1)
-	assert_eq(int(facts["owed@Harrow"]["exact"]), s.regiments[harrow_reg].house_service.owed)
+	assert_eq((facts["regiments@Harrow"] as Missive.Exact).exact, 1)
+	assert_eq((facts["owed@Harrow"] as Missive.Exact).exact, s.regiments[harrow_reg].house_service.owed)
 	assert_false(s.regiments[crown_reg].house_service.going_home, "the crown's own stay")
 	s.tick += 1
 	_settle()

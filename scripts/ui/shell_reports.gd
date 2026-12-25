@@ -30,12 +30,13 @@ func __one_stands() -> bool:
 ## The battle whose end letter `m` tells first-hand, the king having been there; -1 for any other
 ## letter. A courier's report of a battle is a letter like the rest: its result opens from it. So is
 ## the letter of a field left on the envoys' terms: nobody fought, and the parley window told the king.
-static func __attended_end(m: Dictionary) -> int:
-	var details: Dictionary = m.get("details", {})
-	if String(m["kind"]) != "battle" or details.is_empty() \
-			or String((details.get("outcome", {}) as Dictionary).get("why", "")) in BattleEnvoys.ENDS.values():
+static func __attended_end(m: Missive) -> int:
+	if m.kind != "battle" or m.battle == null:
 		return -1
-	return int(m["battle_id"])
+	var details := m.battle.details
+	if details.is_empty() or String((details.get("outcome", {}) as Dictionary).get("why", "")) in BattleEnvoys.ENDS.values():
+		return -1
+	return m.battle.battle_id
 
 
 ## The MISSIVE tab's own rect, for both the receipt and the seal flight.
@@ -50,16 +51,16 @@ func __tab_rect() -> Rect2:
 func on_new_missives(ids: Array) -> void:
 	for id: int in ids:
 		var m := MissiveLog.find(host.session.kernel.state, id)
-		if m.is_empty():
+		if m == null:
 			continue
-		if String(m["kind"]) == "spy" or __attended_end(m) >= 0:
+		if m.kind == "spy" or __attended_end(m) >= 0:
 			host.session.clock.set_speed(0)
 			host.session.clock.forget_banked()  # no day runs in a burst behind the report
 			pending.append(id)
 		else:
-			if String(m["kind"]) == "monthly":
+			if m.kind == "monthly":
 				# its title carries the month's parts (letter.title.monthly)
-				host.session.publish_news(Msg.make("ui.shell.report_in", (m["title"] as Dictionary)["params"]))
+				host.session.publish_news(Msg.make("ui.shell.report_in", (m.title as Dictionary)["params"]))
 			var from: Rect2 = host.news_ticker().get_global_rect() if host.news_ticker() != null \
 				else Rect2(host.get_viewport_rect().size * 0.5, Vector2.ZERO)
 			EnvelopeFlight.fly(host, from, __tab_rect(), false, host.session.kernel.data) \
@@ -79,7 +80,7 @@ func __next() -> void:
 		return
 	while not pending.is_empty():
 		var m := MissiveLog.find(host.session.kernel.state, int(pending.pop_front()))
-		if not m.is_empty():
+		if m != null:
 			# Centred on the map panel, not the window — the active screen's own %MapPanel rect.
 			if host.reign_screen() != null:
 				host.report_popup().center_on(host.reign_screen().map_panel().get_global_rect())
@@ -91,7 +92,7 @@ func __next() -> void:
 				host.battles.open_result_of_the_day(__attended_end(m))
 			else:
 				host.report_popup().open(m)
-			host.session.send(&"mark_missives_seen", [int(m["id"])])   # seen in its dialog
+			host.session.send(&"mark_missives_seen", [m.id])   # seen in its dialog
 			return
 
 

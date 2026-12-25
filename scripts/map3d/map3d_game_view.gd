@@ -69,5 +69,7 @@ func regiments() -> Array:
 func fogged(code: String) -> bool: return not dev and ArmySystem.is_foe(state(), code)
 func ghosts() -> Array: return [] if dev else Sighting.ghosts(repo, state())
 ## The couriers on the road, as they stood at the kernel's last revision.
-func couriers() -> Array:
-	return per_revision(&"couriers", func() -> Array: return state().couriers.duplicate(true)) if state() != null else []
+func couriers() -> Array[Courier]:
+	if state() == null:
+		return []
+	return per_revision(&"couriers", func() -> Array[Courier]: return state().couriers.duplicate())

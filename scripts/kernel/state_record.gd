@@ -93,6 +93,12 @@ func _flat() -> Array[String]:
 	return []
 
 
+## The fields the class saves, copies and hashes itself, in its own to_dict, read, clone and
+## fingerprint: a value no list can carry, such as a MapTarget, which is not a record.
+func _by_hand() -> Array[String]:
+	return []
+
+
 ## A new record for part `field`, for a field that is null at rest.
 func _new_part(field: String) -> StateRecord:
 	push_error("%s: no class for the part %s" % [(get_script() as Script).get_global_name(), field])

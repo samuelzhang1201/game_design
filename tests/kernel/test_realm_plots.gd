@@ -63,17 +63,17 @@ func test_a_skilled_spymaster_finds_it_and_names_both() -> void:
 	s.characters[s.council["spymaster"]].skills["sk_intrigue"] = int(data.bal("plot_find_skill"))
 	ForeignCourts.settle_month(data, s)
 	assert_true(bool(_plots()[0][1]["found"]))
-	var letters: Array = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "plot")
+	var letters: Array = s.missives.filter(func(m: Missive) -> bool: return m.kind == "plot")
 	assert_eq(letters.size(), 1)
-	assert_eq((letters[0]["title"] as Dictionary)["params"]["kingdom"], "corwyn")
-	assert_eq((letters[0]["facts"][0]["text"] as Dictionary)["params"]["house"], low)
+	assert_eq((letters[0].title as Dictionary)["params"]["kingdom"], "corwyn")
+	assert_eq((letters[0].facts[0].told() as Dictionary)["params"]["house"], low)
 
 func test_an_unfound_plot_hides_its_reason_on_the_house_page() -> void:
 	var low := _enemy_with_money(1000)
 	s.characters[s.council["spymaster"]].skills["sk_intrigue"] = int(data.bal("plot_find_skill")) - 1
 	ForeignCourts.settle_month(data, s)
 	assert_false(bool(_plots()[0][1]["found"]))
-	assert_true(s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "plot").is_empty())
+	assert_true(s.missives.filter(func(m: Missive) -> bool: return m.kind == "plot").is_empty())
 	var card := MapCards.house_card(data, s, low)
 	var reasons: Array = card["fields"].map(func(f: Array) -> Variant: return f[0])
 	assert_true(reasons.any(func(r: Variant) -> bool: return Msg.is_message(r) and r["key"] == "house.reason.unknown"))

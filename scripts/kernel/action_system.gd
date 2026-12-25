@@ -624,15 +624,8 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var wps := waypoints_of(req).map(func(w: Vector2) -> Vector2: return ArmyRoute.march_end(data, reg, w))
 			if CourierSystem.carries_orders(reg):
 				var m := ArmyRoute.pack_to_metres(data, dest)
-				var order := {"action_code": "ARMY_MARCH", "dest_x_m": m.x, "dest_y_m": m.y}
-				if foe != "":
-					order["foe"] = foe
-				if not wps.is_empty():
-					var wm: Array = []
-					for wp: Vector2 in wps:
-						wm.append(ArmyRoute.pack_to_metres(data, wp))
-					order["waypoints_m"] = MarchRoute.to_pairs(wm)
-				_send_courier(state, effects, code, order, Msg.make("outcome.carry.march"))
+				var through := wps.map(func(w: Vector2) -> Vector2i: return ArmyRoute.pack_to_metres(data, w))
+				_send_courier(state, effects, code, CourierOrder.March.new(m, foe, through), Msg.make("outcome.carry.march"))
 			else:
 				ArmyRoute.set_march(data, state, code, dest, wps)
 				var days := ArmyRoute.days_out(data, state, code)
@@ -643,27 +636,27 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			if state.war_drafts.erase(code):
 				effects.append(Effect.Note.new("war_draft", Msg.make("outcome.army.draft_set_aside", {"regiment": code})))
 			if CourierSystem.carries_orders(reg):
-				_send_courier(state, effects, code, {"action_code": "ARMY_GARRISON"}, Msg.make("outcome.carry.stand"))
+				_send_courier(state, effects, code, CourierOrder.new("ARMY_GARRISON"), Msg.make("outcome.carry.stand"))
 			else:
 				var was := ArmyRoute.order_of(data, state, code)
 				ArmyRoute.set_garrison(data, state, code)
 				effects.append(Effect.Note.new("army", Msg.make("outcome.army.halts", {"regiment": code}) if was == ArmySystem.ORDER_MARCH
 						else Msg.make("outcome.army.stands", {"regiment": code})))
 		"BATTLE_ORDER":
-			var warrant := ActionValidators.battle_warrant(data, req, state)
+			var warrant := ActionValidators.battle_warrant(req, state)
 			var issued := BattleOrders.issue(data, state, warrant)
-			assert(issued["status"] == "pending")
-			var c := _send_courier(state, effects, String(req.params["regiment"]),
-				{"action_code": "BATTLE_ORDER", "battle_order_id": String(warrant["id"])},
+			assert(issued.is_ok())
+			var sent := _send_courier(state, effects, String(req.params["regiment"]),
+				CourierOrder.BattleWarrant.new(warrant.id),
 				Msg.make("outcome.carry.warrant", {"kind": BattleOrders.word(data, String(req.params["kind"]))}))
-			if bool(c.get("local_delivered", false)):
-				effects.append_array(OrderOutcome.effects_of(state.battle_orders[String(warrant["id"])].get("result", {}).get("effects", [])))
+			if sent.obeyed != null:
+				effects.append_array(state.battle_orders[warrant.id].result.effects)
 		"BATTLE_TASK", "BATTLE_TASK_CANCEL":
 			var warrant := ActionValidators.task_warrant(data, req)
 			var issued := BattleTaskSystem.issue_task(data, state, warrant)
-			assert(issued["status"] == "pending")
+			assert(issued.is_ok())
 			_send_courier(state, effects, String(req.params["regiment"]),
-				{"action_code": "BATTLE_TASK", "unit_task_id": String(warrant["id"])},
+				CourierOrder.UnitWarrant.new(String(warrant["id"])),
 				Msg.make("outcome.carry.task_cancel") if req.action_code == "BATTLE_TASK_CANCEL" else \
 				Msg.make("outcome.carry.task", {"task": BattleOrders.word(data, String(req.params["task"]))}))
 		"ARMY_TASK", "ARMY_TASK_CANCEL":
@@ -674,55 +667,49 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 				raw["id"] = String(raw.get("task_id", ""))
 				issued = ArmyTasks.issue(data, state, raw, rid)
 			else:
-				issued = ArmyTasks.cancel(data, state, String(req.params["task_id"]), rid)
+				issued = ArmyTasks.cancel(state, String(req.params["task_id"]), rid)
 			assert(issued.is_ok())
-			ArmyTasks.request_of(state, rid)["params"] = req.params.duplicate(true)
-			var task := ArmyTasks.task_of(state, issued.id)
+			var task := ArmyTask.edit_of(state, issued.id)
+			task.requests[rid].params = req.params.duplicate(true)
 			var what := Msg.make("outcome.carry.area_recall") if req.action_code == "ARMY_TASK_CANCEL" \
-				else Msg.make("outcome.carry.area_task", {"kind": ArmyTasks.kind_label(data, task)})
+				else Msg.make("outcome.carry.area_task", {"kind": task.label(data)})
 			for code in issued.units:
-				_send_courier(state, effects, code, {"action_code": "ARMY_TASK",
-					"army_task_id": issued.id, "revision": issued.revision}, what)
+				_send_courier(state, effects, code, CourierOrder.AreaWarrant.new(issued.id, issued.revision), what)
 		"ARMY_STANCE":
 			var code := String(req.params["regiment"])
 			var stance := String(req.params["stance"])
-			var order := {"action_code": "ARMY_STANCE", "stance": stance}
+			var order := CourierOrder.Stance.new(stance, int(req.params.get("facing", -1)), bool(req.params.get("on_arrival", false)))
 			var what := Msg.make("outcome.carry.stance", {"stance_label": BattleSystem.stance_label(data, stance)})
 			if req.params.has("facing"):   # a front's post
-				order["facing"] = int(req.params["facing"])
-				var facing := WarFront.compass_words(int(req.params["facing"]))
-				what = Msg.make("outcome.carry.hold_on_arrival", {"facing": facing}) if bool(req.params.get("on_arrival", false)) \
+				var facing := WarFront.compass_words(order.facing)
+				what = Msg.make("outcome.carry.hold_on_arrival", {"facing": facing}) if order.on_arrival \
 					else Msg.make("outcome.carry.hold", {"facing": facing})
-			if bool(req.params.get("on_arrival", false)):
-				order["on_arrival"] = true
 			_send_courier(state, effects, code, order, what)
 		"ARMY_SEAT":
 			var code := String(req.params["regiment"])
-			_send_courier(state, effects, code, {"action_code": "ARMY_SEAT"}, Msg.make("outcome.carry.seat"))
+			_send_courier(state, effects, code, CourierOrder.new("ARMY_SEAT"), Msg.make("outcome.carry.seat"))
 		"SUPPLY_POINT_SET":
 			var code := String(req.params["regiment"])
 			var town := String(req.params["town"])
-			var order := {"action_code": "SUPPLY_POINT_SET", "town": town, "rate": int(req.params["rate"])}
-			var c := _send_supply(state, effects, code, order, town, bool(req.params.get("with_column", false)),
+			var order := CourierOrder.Supply.new("SUPPLY_POINT_SET", town, int(req.params["rate"]))
+			var sent := _send_supply(state, effects, code, order, town, bool(req.params.get("with_column", false)),
 				Msg.make("outcome.carry.supply_warrant", {"town": town}),
 				Msg.make("outcome.carry.to_town_warrant", {"town": town}))
-			if not bool(c.get("local_delivered", false)):
-				SupplyLines.order_set(state, code, town, int(req.params["rate"]), int(c["id"]))
-			elif String(c.get("order_result", {}).get("type", "")) == "delivered":
-				var set_out: Dictionary = c["order_result"].get("set_out", {})
-				if not set_out.is_empty():
-					effects.append(Effect.Note.new("army", Msg.make("outcome.supply.wagons_leave", {"regiment": code, "town": town, "days": int(set_out["days"])})))
+			if sent.obeyed == null:
+				SupplyLines.order_set(state, code, town, int(req.params["rate"]), sent.order_id)
+			elif not sent.obeyed.set_out.is_empty():
+				effects.append(Effect.Note.new("army", Msg.make("outcome.supply.wagons_leave",
+					{"regiment": code, "town": town, "days": int(sent.obeyed.set_out["days"])})))
 		"SUPPLY_POINT_CLEAR":
 			var code := String(req.params["regiment"])
 			var town := SupplyLines.town_of(state, code)
-			var c := _send_supply(state, effects, code, {"action_code": "SUPPLY_POINT_CLEAR", "town": town},
+			var sent := _send_supply(state, effects, code, CourierOrder.Supply.new("SUPPLY_POINT_CLEAR", town),
 				town, false, Msg.make("outcome.carry.stop_wagons", {"town": town}),
 				Msg.make("outcome.carry.to_town_stop", {"town": town}))
-			SupplyLine.edit_of(state, code).order_id = int(c["id"])
+			SupplyLine.edit_of(state, code).order_id = sent.order_id
 		"SUPPLY_CARRY_SET":
 			var code := String(req.params["regiment"])
-			_send_courier(state, effects, code, {"action_code": "SUPPLY_CARRY_SET",
-				"days": int(req.params["days"])}, Msg.make("outcome.carry.carry_days", {"n": int(req.params["days"])}))
+			_send_courier(state, effects, code, CourierOrder.Carry.new(int(req.params["days"])), Msg.make("outcome.carry.carry_days", {"n": int(req.params["days"])}))
 		"LAW_SET":
 			sig_params = _decree(state, effects, req)
 			decreed = sig_params
@@ -917,27 +904,27 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 		outcome = outcome.in_whole_numbers()
 	state.recent_outcomes.append(outcome)
 	if req.action_code == "BATTLE_ORDER":
-		state.battle_orders[String(req.params["request_id"])]["action_outcome"] = outcome.to_dict()
+		BattleOrder.edit_of(state, String(req.params["request_id"])).action_outcome = outcome.to_dict()
 	if req.action_code in ["BATTLE_TASK", "BATTLE_TASK_CANCEL"]:
-		var record := BattleTaskSystem.task_by_id(state, String(req.params["request_id"]))
-		record["action_params"] = req.params.duplicate(true)
-		record["action_outcome"] = outcome.to_dict()
+		var task := BattleTaskSystem.edit_task(state, String(req.params["request_id"]))
+		task.action_params = req.params.duplicate(true)
+		task.action_outcome = outcome.to_dict()
 	if req.action_code in ARMY_TASK_CODES:
-		ArmyTasks.request_of(state, String(req.params["request_id"]))["outcome"] = outcome.to_dict()
+		var rid := String(req.params["request_id"])
+		ArmyTask.edit_of(state, ArmyTasks.task_by_request(state, rid).id).requests[rid].outcome = outcome.to_dict()
 	if req.action_code == "ARMY_RECRUIT":
 		RecruitmentProject.edit_of(state, String(req.params["request_id"])).file_receipt(outcome)
 	return outcome
 
 ## An audit's letter, filed LAST, once every opinion the order moves has
 ## moved: its figures are then the flow as it now runs. An audit is a
-## snapshot of ITS month — the LEDGER counts it only while state.tick is the
-## `tick` it was filed in (Ledger._audit_figure).
+## snapshot of ITS month — the LEDGER counts it only in the month it was
+## filed (Ledger._audit_figure).
 func _file_audit(state: GameState, flow: String) -> void:
 	# the crown's own audit of its own flow: ground truth
-	var letter := MissiveLog.make("audit", "truth", state.absolute_day(),
+	var letter := Missive.new("audit", "truth", state.absolute_day(),
 		MapTarget.ledger(flow), Msg.make("letter.title.audit", {"flow": flow}),
 		AuditWriter.facts(data, state, flow))
-	letter["tick"] = state.tick
 	MissiveLog.add(data, state, letter)
 
 ## One man caught skimming `flow` by its audit: his `caught` entry, his
@@ -980,37 +967,40 @@ static func _apply(state: GameState, effects: Array[Effect], metric: String, del
 ## An order for a regiment whose courier has not yet set out rides WITH him
 ## (CourierSystem.joinable): no second fee, and the army
 ## line says he carries it too.
-func _send_courier(state: GameState, effects: Array[Effect], code: String, order: Dictionary, what: Variant) -> Dictionary:
+func _send_courier(state: GameState, effects: Array[Effect], code: String, order: CourierOrder, what: Variant) -> CourierSystem.Sent:
 	if KingSystem.can_command(data, state, code):
 		var delivered := CourierSystem.deliver_local(data, state, code, order)
 		effects.append(Effect.Note.new("army", Msg.make("outcome.courier.king_direct", {"regiment": code, "what": what})))
 		return delivered
 	var before := state.next_courier_id
-	var c := CourierSystem.dispatch(data, state, CourierSystem.ORDINARY, code, order)
-	var days := CourierSystem.days_left(data, state, c)
+	var sent := CourierSystem.Sent.new()
+	sent.rider = CourierSystem.dispatch(data, state, CourierSystem.ORDINARY, code, order)
+	sent.order_id = sent.rider.id
+	var days := CourierSystem.days_left(data, state, sent.rider)
 	if state.next_courier_id == before:
 		effects.append(Effect.Note.new("army", Msg.make("outcome.courier.carries_too", {"regiment": code, "what": what, "n": days})))
-		return c
+		return sent
 	_apply(state, effects, "treasury", -float(CourierSystem.fee_gold(data, CourierSystem.ORDINARY)),
 		Msg.make("outcome.courier.fee", {"regiment": code}))
 	effects.append(Effect.Note.new("army", Msg.make("outcome.courier.rides", {"regiment": code, "what": what, "n": days})))
-	return c
+	return sent
 
 ## A supply order's courier: with the column's own when one waits to set out
 ## for it (CourierSystem.joinable) or `with_column` asks for one (the march's
 ## confirm and the war room's drafts: the warrant rides with the march to the
 ## regiment, and the wagons leave the town when he arrives); else to the
 ## supply TOWN as the order's own courier.
-func _send_supply(state: GameState, effects: Array[Effect], code: String, order: Dictionary, town: String,
-		with_column: bool, to_column: Variant, to_town: Variant) -> Dictionary:
-	if with_column or not CourierSystem.joinable(state, CourierSystem.ORDINARY, code, order).is_empty():
+func _send_supply(state: GameState, effects: Array[Effect], code: String, order: CourierOrder.Supply, town: String,
+		with_column: bool, to_column: Variant, to_town: Variant) -> CourierSystem.Sent:
+	if with_column or CourierSystem.joinable(state, CourierSystem.ORDINARY, code, order) != null:
 		return _send_courier(state, effects, code, order, to_column)
-	var o := order.duplicate()
-	o["to_town"] = town
-	var c := CourierSystem.dispatch_to(data, state, CourierSystem.ORDINARY, code, o,
+	order.to_town = town
+	var sent := CourierSystem.Sent.new()
+	sent.rider = CourierSystem.dispatch_to(data, state, CourierSystem.ORDINARY, code, order,
 		Vector2(float(data.burgs[town]["x"]), float(data.burgs[town]["y"])))
-	_courier_fee(state, effects, c, to_town)
-	return c
+	sent.order_id = sent.rider.id
+	_courier_fee(state, effects, sent.rider, to_town)
+	return sent
 
 ## LAW_SET: `send_decree` and a "law" line saying how many ride and how long the
 ## last takes. Returns the params the opinion drift reads: a range law's `delta`
@@ -1051,7 +1041,7 @@ static func send_decree(repo: DataRepository, state: GameState, effects: Array[E
 	_apply(state, effects, "treasury", -float(n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)),
 		Msg.make("outcome.decree.couriers", {"n": n, "law": law}))
 	var last := 0
-	for c: Dictionary in sent:
+	for c in sent:
 		last = maxi(last, CourierSystem.days_left(repo, state, c))
 	var decree := EventEffects.LawSet.new(law, was, value,
 		Msg.make("law.reason.sent_again" if again else "law.reason.decreed", {"law_label": law,
@@ -1062,7 +1052,7 @@ static func send_decree(repo: DataRepository, state: GameState, effects: Array[E
 	return decree
 
 ## A supply courier's fee and the army line saying when he gets there.
-func _courier_fee(state: GameState, effects: Array[Effect], c: Dictionary, what: Variant) -> void:
+func _courier_fee(state: GameState, effects: Array[Effect], c: Courier, what: Variant) -> void:
 	_apply(state, effects, "treasury", -float(CourierSystem.fee_gold(data, CourierSystem.ORDINARY)),
 		Msg.make("outcome.courier.fee_to", {"what": what}))
 	var days := CourierSystem.days_left(data, state, c)

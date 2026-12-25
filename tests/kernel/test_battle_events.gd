@@ -105,7 +105,8 @@ func test_reward_respects_reservations_and_reports_actual_clamp() -> void:
 	_only(f, "ev_31")
 	var event: Dictionary = BattleEvents.offer(f.repo, f.state, 430).decision
 	f.state.metrics.treasury = 10.0
-	f.state.battle_orders.test = {"status": "pending", "reserved_gold": 4}
+	f.state.battle_orders.test = BattleOrder.new()
+	f.state.battle_orders.test.reserved_gold = 4
 	assert_eq(BattleOrders.available_gold(f.state), 6)
 	assert_eq(BattleEvents.choose(f.repo, f.state, event.token, "rally").status, "invalid")
 	f.state.battle_orders.clear()
@@ -227,7 +228,7 @@ func test_a_joiner_kept_in_reserve_holds_until_it_is_committed() -> void:
 	assert_eq([held.kind, held.reason], ["hold", f.battle.ground.reserves[other].reason])
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.code).kind, "attack", "the other goes on")
 	assert_eq(ArmySystem.fit_count(f.repo, f.state, f.code) + ArmySystem.fit_count(f.repo, f.state, other), total_fit)
-	BattleOrders.issue(f.repo, f.state, {"id": "commit-reserve", "battle_id": 430, "side": "att", "kind": "attack", "params": {"regiment": f.code}})
+	BattleOrders.issue(f.repo, f.state, BattleOrder.Request.new("commit-reserve", 430, "att", "attack", 0, {"regiment": f.code}))
 	BattleOrders.deliver(f.repo, f.state, "commit-reserve")
 	assert_false(f.battle.ground.reserves.has(other))
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, other).kind, "attack")
@@ -336,16 +337,16 @@ func test_reports_route_each_battle_and_only_arrival_publishes_frozen_receipts()
 	assert_eq(state.couriers.size(), 2)
 	assert_eq(state.missives.size(), 0, "remote decisions do not file immediate battle letters")
 	assert_eq(state.king_state.battle_reports, [])
-	for courier: Dictionary in state.couriers:
-		var payload: Dictionary = CourierSystem.first_order(courier).report
+	for courier in state.couriers:
+		var payload: Dictionary = courier.first().report
 		assert_eq(payload.event_tokens.size(), 1)
-		assert_eq(int(payload.battle_id), int(CourierSystem.first_order(courier).battle_id))
+		assert_eq(int(payload.battle_id), int(courier.first().battle_id))
 		assert_eq(payload.facts.size(), 2, "no other battlefield's fact rides on this courier")
 	# Mutation after dispatch cannot rewrite the letter already on the road.
 	fights[0].receipt.reason = "CHANGED AFTER DISPATCH"
-	var frozen: Dictionary = CourierSystem.first_order(state.couriers[0]).report
+	var frozen: Dictionary = state.couriers[0].first().report
 	assert_false(str(frozen).contains("CHANGED AFTER DISPATCH"))
-	var courier: Dictionary = state.couriers[0]
+	var courier: Courier = state.couriers[0]
 	state.day = 12
 	CourierSystem.deliver(f.repo, state, courier)
 	assert_eq(state.king_state.battle_reports.size(), 1)
@@ -383,9 +384,9 @@ func test_a_day_whose_events_carry_no_place_is_reported_from_the_battle() -> voi
 			continue
 		var place := Words.text(f.repo, state, BattleSystem.place_label(f.repo, state, f.battle.town, f.battle.at()))
 		assert_ne(place, "")
-		var letter: Dictionary = state.missives[0]
+		var letter: Missive = state.missives[0]
 		assert_eq(Words.text(f.repo, state, letter.title), "Field report: " + place)
-		assert_string_ends_with(Words.text(f.repo, state, letter.facts[0].text), " joined the attackers at %s." % place)
+		assert_string_ends_with(Words.text(f.repo, state, letter.facts[0].told()), " joined the attackers at %s." % place)
 
 func test_report_rides_two_real_days_and_json_resume_does_not_publish_early() -> void:
 	var f := _fixture()
@@ -401,7 +402,7 @@ func test_report_rides_two_real_days_and_json_resume_does_not_publish_early() ->
 	f.repo.road_speed.sea = 1000
 	var token := "two-day-report"
 	state.battle_events[token] = {"received_day": -1, "selected": "organize", "event_id": "ev_32", "receipt": {"reason": "The commander held the nobles."}}
-	var payload := {"battle_id": 430, "day": 10, "event_tokens": [token], "title": "Frozen report", "facts": [MissiveLog.words("decision", "Decision", "The commander held the nobles.")]}
+	var payload := {"battle_id": 430, "day": 10, "event_tokens": [token], "title": "Frozen report", "facts": [Missive.Said.new("decision", "Decision", "The commander held the nobles.").to_dict()]}
 	var courier := CourierSystem.dispatch_king_report(f.repo, state, 430,
 		{"place_x_m": 200000, "place_y_m": 0, "report": payload})
 	courier.path = [[0, 0, "sea"]]
@@ -569,7 +570,7 @@ func test_noble_charge_cannot_resume_a_routed_line_and_fallback_preserves_retrea
 	f.battle.att.order = Battle.Order.new("retreat", "The line broke and must withdraw.")
 	f.battle.def.order = null
 	Regiment.edit_of(f.state, f.code).tie.battle_retreat = true
-	var warrant := {"id": "routed-charge", "battle_id": Drawn.ID, "side": "att", "kind": "attack", "params": {"regiment": f.code}}
+	var warrant := BattleOrder.Request.new("routed-charge", Drawn.ID, "att", "attack", 0, {"regiment": f.code})
 	var refusal := BattleOrders.refusal(f.repo, f.state, warrant)
 	assert_eq(refusal, Msg.make("order.refused.warrant_side_broken"))
 	var options := BattleEvents.choices_for(f.repo, f.state, event)

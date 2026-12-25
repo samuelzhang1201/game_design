@@ -89,21 +89,21 @@ func test_the_stance_rides_by_courier_and_waits_for_the_day_to_end() -> void:
 	var before: float = s.metrics["treasury"]
 	var out := actions.execute(_stance(code, "hold"), s)
 	assert_eq(s.couriers.size(), 1, "one courier rides")
-	var c: Dictionary = s.couriers[0]
-	assert_eq(String(CourierSystem.first_order(c)["action_code"]), "ARMY_STANCE")
-	assert_eq(String(CourierSystem.first_order(c)["stance"]), "hold")
+	var c: Courier = s.couriers[0]
+	assert_eq(c.first().action_code, "ARMY_STANCE")
+	assert_eq(c.first().stance, "hold")
 	assert_lt(float(s.metrics["treasury"]), before)
 	var fee := false
 	for reason: Variant in out.reasons_under("treasury"):
 		if Words.text(repo, s, reason).begins_with("a courier rides for"):
 			fee = true
 	assert_true(fee, "the fee is a ledger line with its reason")
-	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(c["id"])))
+	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, c.id))
 	assert_eq(Words.text(repo, s, card["fields"][0][1]), "Stance orders: " + String(repo.battle_stances["hold"]["label"]),
 		"his card says what he carries")
 	assert_eq(s.regiments[code].stance, "steady", "nothing changes until he arrives")
 	# a standing order is not a halt: the march's arrival day ignores him
-	assert_eq(CourierSystem.pending_for(s, code), {}, "not a march or halt courier")
+	assert_null(CourierSystem.pending_for(s, code), "not a march or halt courier")
 	for day in int(repo.bal("courier_max_days")):
 		CourierSystem.ride_day(repo, s)
 		if s.couriers.is_empty():
@@ -111,8 +111,8 @@ func test_the_stance_rides_by_courier_and_waits_for_the_day_to_end() -> void:
 	assert_true(s.couriers.is_empty(), "delivered")
 	assert_eq(s.regiments[code].stance, "steady", "the day he lands still runs on the old stance")
 	assert_eq(s.regiments[code].stance_next, "hold")
-	var receipt: Dictionary = s.missives.back()
-	assert_string_contains(str(Words.worded(repo, s, receipt["facts"])), String(repo.battle_stances["hold"]["label"]),
+	var receipt: Missive = s.missives.back()
+	assert_string_contains(str(receipt.facts.map(func(f: Missive.Fact) -> String: return Words.text(repo, s, f.told()))), String(repo.battle_stances["hold"]["label"]),
 		"the receipt names the stance")
 	BattleSystem.settle_day(repo, s)
 	assert_eq(s.regiments[code].stance, "hold", "from the next day on")

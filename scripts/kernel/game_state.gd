@@ -302,12 +302,12 @@ var battles: Array[Battle] = []
 ## A merged-away battle's id (as a string) -> the id it merged into (BattleMerge);
 ## BattleSystem.battle_by_id and canonical follow it, chains included.
 var battle_aliases: Dictionary = {}
-## Stable paid warrants and terminal results, retained after battlefield removal.
-var battle_orders: Dictionary = {}
-## Canonical pending/current unit task warrants and terminal delivery receipts.
-var unit_tasks: Dictionary = {}
-## Area tasks: id -> the saved order, its revisions and each unit's receipt (ArmyTasks).
-var army_tasks: Dictionary = {}
+## The warrants of battle by their request's id, kept with what came of them after their battle is over (BattleOrders).
+var battle_orders: Dictionary[String, BattleOrder] = {}
+## What each regiment and foe was told to do in its battles, by its code (BattleTaskSystem).
+var unit_tasks: Dictionary[String, UnitTasks] = {}
+## The area tasks by id (ArmyTasks).
+var army_tasks: Dictionary[String, ArmyTask] = {}
 var army_task_next_id := 0
 ## Saved daily offers (including no-event), decisions and durable report receipts.
 var battle_events: Dictionary = {}
@@ -354,9 +354,8 @@ var town_seat: Dictionary = {}
 var army_groups: Dictionary[String, ArmyGroups.Group] = {}
 var army_group_next_id := 0
 var army_group_log: Array[Change.Entry] = []
-## The couriers on the road (CourierSystem): an Array of
-## Dictionaries in whole metres and ints, walked in ascending id order.
-var couriers: Array = []
+## The couriers on the road (CourierSystem), walked in ascending id order.
+var couriers: Array[Courier] = []
 ## The last courier id handed out; a higher id is a NEWER order.
 var next_courier_id := 0
 ## The WAR ROOM's pencilled orders
@@ -368,7 +367,7 @@ var war_drafts: Dictionary[String, WarDraft] = {}
 var war_plans := WarPlans.new()
 ## The letters the crown has received (MissiveLog): an Array
 ## of Dictionaries, whole numbers and strings only.
-var missives: Array = []
+var missives: Array[Missive] = []
 var next_missive_id := 0
 ## The highest missive id the player has SEEN (the MISSIVE
 ## tab counts only letters not yet seen): the board shown marks every letter
@@ -506,9 +505,9 @@ func to_dict() -> Dictionary:
 		"occupations": encode_values(StateRecord.save_table(occupations)),
 		"battles": encode_values(StateRecord.save_list(battles)),
 		"battle_aliases": battle_aliases.duplicate(true),
-		"battle_orders": battle_orders.duplicate(true),
-		"unit_tasks": unit_tasks.duplicate(true),
-		"army_tasks": army_tasks.duplicate(true),
+		"battle_orders": StateRecord.save_table(battle_orders),
+		"unit_tasks": StateRecord.save_table(unit_tasks),
+		"army_tasks": StateRecord.save_table(army_tasks),
 		"army_task_next_id": army_task_next_id,
 		"battle_events": encode_values(battle_events.duplicate(true)),
 		"day_resolution": encode_values(day_resolution.to_dict() if day_resolution != null else {}),
@@ -529,7 +528,7 @@ func to_dict() -> Dictionary:
 		"scout_log": encode_values(scout_log.duplicate(true)),
 		"foe_next_id": encode_values(foe_next_id),
 		"army_roster": army_roster.duplicate(true), "town_seat": town_seat.duplicate(true),
-		"couriers": encode_values(couriers.duplicate(true)),
+		"couriers": encode_values(StateRecord.save_list(couriers)),
 		"war_drafts": encode_values(StateRecord.save_table(war_drafts)),
 		# whole numbers and the player's own words only: written plain, so a
 		# name shaped like the codec's "i5" stays a name (whole reads it back)
@@ -537,7 +536,7 @@ func to_dict() -> Dictionary:
 		"army_groups": StateRecord.save_table(army_groups), "army_group_next_id": army_group_next_id,
 		"army_group_log": encode_values(StateRecord.save_list(army_group_log)),
 		"next_courier_id": encode_values(next_courier_id),
-		"missives": encode_values(missives.duplicate(true)),
+		"missives": encode_values(StateRecord.save_list(missives)),
 		"next_missive_id": encode_values(next_missive_id),
 		"missives_seen_id": encode_values(missives_seen_id),
 		"wealth_tiers": encode_values(wealth_tiers.duplicate()),
@@ -567,7 +566,8 @@ const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "militar
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
-	"loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state",
+	"battle_orders", "unit_tasks", "army_tasks",
+	"loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state", "couriers", "missives",
 	"event_state", "law_decree", "law_in_force", "day_resolution",
 	"territory_log", "world_log", "manor_log", "development_log", "army_group_log"]
 
@@ -793,9 +793,9 @@ static func from_dict(d: Dictionary) -> GameState:
 				s.military_migration["import_main_v7"]["sideless_battle"] = true
 	StateRecord.load_list(fought, s.battles)
 	s.battle_aliases = whole(d.get("battle_aliases", {}))   # older saves: none merged
-	s.battle_orders = whole(d.get("battle_orders", {}))
-	s.unit_tasks = whole(d.get("unit_tasks", {}))
-	s.army_tasks = whole(d.get("army_tasks", {}))
+	StateRecord.load_table(whole(d.get("battle_orders", {})), s.battle_orders)
+	StateRecord.load_table(whole(d.get("unit_tasks", {})), s.unit_tasks)
+	StateRecord.load_table(whole(d.get("army_tasks", {})), s.army_tasks)
 	s.army_task_next_id = int(d.get("army_task_next_id", 0))
 	s.battle_events = decode_values(d.get("battle_events", {}))
 	# Saves from before defeat carry no losses.
@@ -809,13 +809,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.army_roster = decode_values(d.get("army_roster", {})) if s.military_migration.has("import_main_v7") else whole(d.get("army_roster", {}))
 	s.town_seat = (d.get("town_seat", {}) as Dictionary).duplicate(true)
 	# Saves from before the couriers carry neither key: no one is on the road.
-	s.couriers = decode_values(d.get("couriers", []))
-	# Saves from before a courier carried several orders
-	# hold one `order`: it becomes his `orders` of one.
-	for c: Dictionary in s.couriers:
-		if c.has("order") and not c.has("orders"):
-			c["orders"] = [c["order"]]
-		c.erase("order")
+	Courier.load_all(decode_values(d.get("couriers", [])), s.couriers)
 	StateRecord.load_table(decode_values(d.get("war_drafts", {})), s.war_drafts)
 	# Saves from before the plans carry none.
 	s.war_plans.read(whole(d.get("war_plans", {})))
@@ -827,7 +821,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	if s.loaded_save_version < 12:
 		ChangeLog.keep_sentences(s.army_group_log)
 	# Saves from before the Missive board carry neither key: an empty board.
-	s.missives = decode_values(d.get("missives", []))
+	Missive.load_all(decode_values(d.get("missives", [])), s.missives)
 	s.next_missive_id = int(decode_values(d.get("next_missive_id", 0)))
 	# Saves from before the seen mark: every letter they hold counts as seen.
 	s.missives_seen_id = int(decode_values(d.get("missives_seen_id", s.next_missive_id)))

@@ -460,18 +460,14 @@ static func governed_flow(repo: DataRepository, r: Dictionary) -> String:
 ## honest governor's thread never splits against a stale audit.
 static func _audit_figure(state: GameState, flow: String, node: String, claim: int) -> LedgerLink.Account:
 	for i in range(state.missives.size() - 1, -1, -1):
-		var m: Dictionary = state.missives[i]
-		if String(m.get("kind", "")) != "audit" or int(m.get("tick", -1)) != state.tick:
+		var m := state.missives[i]
+		if m.kind != "audit" or Calendar.tick_of_day(m.day) != state.tick or m.subject.code != flow:
 			continue
-		if MissiveLog.subject_of(m).code != flow:
-			continue
-		for f: Dictionary in m["facts"]:
-			if String(f["key"]) == node and f.has("exact"):
-				if int(f.get("claimed", -1)) != claim:
-					return null
-				return LedgerLink.Account.figure(int(f["exact"]),
-					Msg.make("ledger.source.audit", {"date": Calendar.date_of_day(int(m["day"]))}), int(m["day"]))
-		return null
+		var found := m.fact(node) as Missive.Audited
+		if found == null or found.claimed != claim:
+			return null
+		return LedgerLink.Account.figure(found.exact,
+			Msg.make("ledger.source.audit", {"date": Calendar.date_of_day(m.day)}), m.day)
 	return null
 
 
