@@ -246,7 +246,7 @@ func test_a_tie_goes_to_the_earlier_code_whatever_order_the_side_is_listed_in() 
 	s.military_rosters.clear()
 	s.military_cohorts.clear()
 	s.military_events.clear()
-	s.military_migration.clear()
+	s.military_migration = null
 	for c: String in two:
 		var reg := Unit.edit_of(s, c)
 		for arm: String in repo.world_table("military", "unit_types"):

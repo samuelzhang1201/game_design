@@ -160,7 +160,7 @@ func test_old_mind_converts_once() -> void:
 		[250, 4, false, true, true, 750])
 	for k: String in Siege.LEGACY:
 		assert_false(s.ai_hosts[main].extra.has(k), k + " leaves the mind")
-	assert_eq(int(s.military_migration["siege_record"]["minds"]), 1)
+	assert_eq(s.military_migration.siege_record.minds, 1)
 	var hash := SaveLoad.state_hash(s)
 	Siege.migrate(repo, s)
 	assert_eq(SaveLoad.state_hash(s), hash, "a second run changes nothing")
@@ -188,7 +188,7 @@ func test_stray_keys_no_record() -> void:
 	Siege.migrate(repo, s)
 	assert_false(s.ai_hosts[main].extra.has("assault"))
 	assert_true(s.sieges.is_empty())
-	assert_false(s.military_migration.has("siege_record"), "nothing converted, nothing logged")
+	assert_null(s.military_migration.siege_record, "nothing converted, nothing logged")
 
 
 func test_pending_lift_kept() -> void:

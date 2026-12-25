@@ -153,7 +153,7 @@ func test_unrelated_idle_units_migrate_while_a_frozen_round_waits() -> void:
 	assert_eq(_children().size(), 2)
 	assert_eq(state.battles[0].pending_round, round_input)
 	assert_eq(Roster.living(state, "frozen"), 1001)
-	assert_eq(int(state.military_migration.get("living_cap_version", 0)), 0)
+	assert_eq(state.military_migration.living_cap_version, 0)
 	var before := SaveLoad.state_hash(state)
 	assert_eq(_reconcile().status, Progress.RUNNING)
 	assert_eq(SaveLoad.state_hash(state), before)

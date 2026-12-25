@@ -13,7 +13,7 @@ func before_each() -> void:
 	state.military_rosters.clear()
 	state.military_cohorts.clear()
 	state.military_events.clear()
-	state.military_migration.clear()
+	state.military_migration = null
 	repo.balance["recruitment_eligible_permille"] = 1000
 	province = MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm"))[0]
 	state.world[_path("rural_population")] = 1000
@@ -136,7 +136,9 @@ func test_eligible_population_subtracts_service_and_promises_and_blocks_conflict
 	state.military_cohorts.c.civilian_promises = [{"count": 20, "until_day": 0, "reason": "Civilian service promise"}]
 	repo.balance["recruitment_eligible_permille"] = 250
 	assert_eq(Population.available(repo, state, province, "rural_population"), 50, "1000 * 250 / 1000 - 180 - 20")
-	state.military_migration = {"recruitment_blocked": true, "conflicts": [province]}
+	state.military_migration = MilitaryMigration.new()
+	state.military_migration.recruitment_blocked = true
+	state.military_migration.conflicts = [province]
 	assert_eq(Population.available(repo, state, province, "rural_population"), 0)
 
 

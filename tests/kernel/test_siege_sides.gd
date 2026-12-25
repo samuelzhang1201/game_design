@@ -124,7 +124,7 @@ func test_old_mind_occupation_migrates_once() -> void:
 	Siege.migrate(repo, s)
 	assert_eq(StateRecord.save_table(s.occupations), {town: occ}, "the mind's occupation, as capture writes it")
 	assert_false(mind.extra.has("occupied") or mind.extra.has("occupied_house"), "the old keys go")
-	assert_true(s.military_migration.has("occupation"), "logged")
+	assert_not_null(s.military_migration.occupation, "logged")
 	Siege.migrate(repo, s)
 	assert_eq(StateRecord.save_table(s.occupations), {town: occ}, "a second run changes nothing")
 

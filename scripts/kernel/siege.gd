@@ -266,7 +266,7 @@ static func open_units(repo: DataRepository, state: GameState, town_code: String
 ## mind's occupation (`occupied`: cell string -> house before, and `occupied_house`) becomes
 ## GameState.occupations[its target town], `host` that host, `day` the day it converts (the
 ## capture's day was not saved), and the two keys go. Logged in
-## military_migration["siege_record"] (and ["occupation"]); a second run changes nothing.
+## GameState.military_migration (`siege_record`, `occupation`); a second run changes nothing.
 static func migrate(repo: DataRepository, state: GameState) -> void:
 	var minds := 0
 	var occupied := 0
@@ -298,11 +298,13 @@ static func migrate(repo: DataRepository, state: GameState) -> void:
 			HostMind.edit_of(state, h).join_siege(id)
 			minds += 1
 	if occupied > 0:
-		state.military_migration["occupation"] = {"day": state.absolute_day(), "towns": occupied,
-			"reason": Msg.diag("siege_record.occupations_moved")}
+		var moved := MilitaryMigration.Moved.new(state.absolute_day(), Msg.diag("siege_record.occupations_moved"))
+		moved.towns = occupied
+		MilitaryMigration.edit_of(state).occupation = moved
 	if minds > 0:
-		state.military_migration["siege_record"] = {"day": state.absolute_day(), "minds": minds,
-			"reason": Msg.diag("siege_record.siege_figures_moved")}
+		var moved := MilitaryMigration.Moved.new(state.absolute_day(), Msg.diag("siege_record.siege_figures_moved"))
+		moved.minds = minds
+		MilitaryMigration.edit_of(state).siege_record = moved
 
 
 ## Opens `town_code`'s record for `side`; with `levy`, a foreign town's standing garrison

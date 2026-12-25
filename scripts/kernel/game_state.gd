@@ -346,7 +346,7 @@ var prisoner_proposals: Dictionary[String, PrisonerProposal] = {}
 var unit_prize_gold: Dictionary = {}
 var battle_records: Dictionary = {}
 var recruitment_projects: Dictionary[String, RecruitmentProject] = {}
-var military_migration: Dictionary = {}
+var military_migration: MilitaryMigration = null  ## null while the army has no people yet
 ## town code -> the one unit holding its seat (ArmyGround).
 var town_seat: Dictionary = {}
 ## The crown's armies as SELECTION GROUPS
@@ -522,7 +522,7 @@ func to_dict() -> Dictionary:
 		"unit_prize_gold": unit_prize_gold.duplicate(true),
 		"battle_records": battle_records.duplicate(true),
 		"recruitment_projects": StateRecord.save_table(recruitment_projects),
-		"military_migration": military_migration.duplicate(true),
+		"military_migration": military_migration.to_dict() if military_migration != null else {},
 		"town_losses": encode_values(StateRecord.save_list(town_losses)),
 		"town_takes": encode_values(StateRecord.save_list(town_takes)),
 		"sightings": encode_values(StateRecord.save_table(sightings)),
@@ -569,7 +569,7 @@ const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "militar
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
 	"battle_orders", "unit_tasks", "army_tasks",
 	"loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state", "couriers", "missives",
-	"event_state", "law_decree", "law_in_force", "day_resolution",
+	"event_state", "law_decree", "law_in_force", "day_resolution", "military_migration",
 	"territory_log", "world_log", "manor_log", "development_log", "army_group_log", "army_roster"]
 
 ## The fields that hold objects of other classes; `fingerprints` and `copy` take each by its name.
@@ -653,18 +653,20 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.unit_prize_gold = whole(d.get("unit_prize_gold", {}))
 	s.battle_records = whole(d.get("battle_records", {}))
 	StateRecord.load_table(whole(d.get("recruitment_projects", {})), s.recruitment_projects)
-	s.military_migration = whole(d.get("military_migration", {}))
-	if s.military_migration.is_empty() and d.has("military_organization_version"):
-		s.military_migration = {"import_main_v7": {
+	var migration: Dictionary = whole(d.get("military_migration", {}))
+	if migration.is_empty() and d.has("military_organization_version"):
+		migration = {"import_main_v7": {
 			"organization_version": decode_values(d.get("military_organization_version", 0)),
 			"organization_pending": bool(d.get("military_migration_pending", false)),
 			"unit_mapping": decode_values(d.get("military_unit_aliases", {})),
 			"conflicts": decode_values(d.get("military_conflicts", []))}}
 	var personnel := {"military_cohorts": d.get("military_cohorts", {}), "military_rosters": d.get("military_rosters", {}),
 		"military_events": d.get("military_events", {})}
-	if s.military_migration.has("import_main_v7"):
+	var of_main_v7 := migration.has("import_main_v7")
+	if of_main_v7:
 		if d.has("military_migration"):
-			s.military_migration = decode_values(d["military_migration"])
+			migration = decode_values(d["military_migration"])
+			of_main_v7 = migration.has("import_main_v7")
 		personnel = decode_values(personnel)
 	personnel = whole(personnel)
 	StateRecord.load_table(personnel["military_cohorts"], s.military_cohorts)
@@ -673,7 +675,10 @@ static func from_dict(d: Dictionary) -> GameState:
 	# The keys of the per-figure body layer the kernel no longer has (CLAUDE.md, "The
 	# kernel stops at the regiment") are dropped from a save that still carries them.
 	for key: String in ["body_version", "body_motion", "body_battle"]:
-		s.military_migration.erase(key)
+		migration.erase(key)
+	if not migration.is_empty():
+		s.military_migration = MilitaryMigration.new()
+		s.military_migration.read(migration)
 	for key: String in ["body_battle", "body_march"]:
 		under_way.erase(key)
 	# An older save kept two screen notes in the unfinished day:
@@ -792,10 +797,10 @@ static func from_dict(d: Dictionary) -> GameState:
 				battle.erase(key)
 			# The version-7 import refuses a battle still being fought with no list for a side; only
 			# the saved row can say, and a record reads it as an empty side.
-			if s.military_migration.has("import_main_v7") and not bool(battle.get("ended", false)) \
+			if of_main_v7 and not bool(battle.get("ended", false)) \
 					and not bool(battle.get("finished", false)) \
 					and not Battle.lists_sides(battle):
-				s.military_migration["import_main_v7"]["sideless_battle"] = true
+				s.military_migration.import_main_v7.sideless_battle = true
 	StateRecord.load_list(fought, s.battles)
 	s.battle_aliases = whole(d.get("battle_aliases", {}))   # older saves: none merged
 	StateRecord.load_table(whole(d.get("battle_orders", {})), s.battle_orders)

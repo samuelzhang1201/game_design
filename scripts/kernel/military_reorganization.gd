@@ -52,8 +52,8 @@ class Sound:
 static func reconcile(repo: DataRepository, state: GameState) -> Progress:
 	# a destroyed or lost regiment leaves its army
 	ArmyGroups.reconcile(repo, state)
-	var living_complete := int(state.military_migration.get("living_cap_version", 0)) == 2 \
-		and not bool(state.military_migration.get("organization_pending", false))
+	var living_complete := state.military_migration != null and state.military_migration.living_cap_version == 2 \
+		and not state.military_migration.organization_pending
 	var ground_pending := false
 	for battle: Battle in state.battles:
 		if not bool(battle.ended) and not bool(battle.finished) \
@@ -82,8 +82,9 @@ static func __divide_all(repo: DataRepository, state: GameState) -> Progress:
 	var cap := int(repo.bal("army_living_cap_men"))
 	if cap <= 0:
 		return Progress.stopped(Msg.diag("military_reorganization.living_personnel_capacity_positive"))
-	var mapping: Dictionary = state.military_migration.get("living_unit_mapping", {}).duplicate(true)
-	var cohorts: Dictionary = state.military_migration.get("living_cohort_mapping", {}).duplicate(true)
+	var before := state.military_migration
+	var mapping := before.living_unit_mapping.duplicate(true) if before != null else {}
+	var cohorts := before.living_cohort_mapping.duplicate(true) if before != null else {}
 	var codes := state.army_roster.keys()
 	codes.sort()
 	var waiting := false
@@ -145,16 +146,19 @@ static func __divide_all(repo: DataRepository, state: GameState) -> Progress:
 		mapping[code] = division.saved_codes()
 		ArmyGroups.leave(repo, state, code, Msg.make("army.group.reason.split_by_cap"))
 		changed = true
+	if waiting and not changed:
+		return Progress.new(Progress.RUNNING)
+	var notes := MilitaryMigration.edit_of(state)
 	if changed:
-		state.military_migration.living_unit_mapping = mapping
-		state.military_migration.living_cohort_mapping = cohorts
-		state.military_migration.living_reason = partition_reason()
+		notes.living_unit_mapping = mapping
+		notes.living_cohort_mapping = cohorts
+		notes.living_reason = partition_reason()
 	if not waiting:
-		state.military_migration.organization_pending = false
-		state.military_migration.organization_version = 1
-		state.military_migration.living_cap_version = 2
-	elif changed:
-		state.military_migration.organization_pending = true
+		notes.organization_pending = false
+		notes.organization_version = 1
+		notes.living_cap_version = 2
+	else:
+		notes.organization_pending = true
 	return Progress.new(Progress.RUNNING if waiting else Progress.COMPLETE)
 
 ## `code` in parts of at most `cap` of its `living` people; refused when another unit has a part's code.
@@ -172,7 +176,7 @@ static func __division(state: GameState, code: String, living: int, cap: int) ->
 ## The parts of a split regiment still under one name (a save from before they were numbered) are
 ## numbered as a split numbers them. Asked once, when a save is loaded (Kernel.load_campaign).
 static func ensure_part_labels(state: GameState) -> void:
-	for children: Array in state.military_migration.get("living_unit_mapping", {}).values():
+	for children: Array in (state.military_migration.living_unit_mapping.values() if state.military_migration != null else []):
 		var names := {}
 		var standing := 0
 		for child: String in children:
