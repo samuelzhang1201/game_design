@@ -116,6 +116,14 @@ def test_no_triangle_of_the_ground_comes_through_a_walk_on_the_maps_own_vertices
             assert drawn(height, x, z, 20.0, corner) < (4.0 - 0.08 if d > 0.0 else y), (x, z, d)
 
 
+def test_a_bank_is_dug_no_deeper_under_a_high_river_than_under_the_sea():
+    corner, line = (-300.0, -300.0), np.array([(-160.0, 0.0, 40.0), (160.0, 0.0, 40.0)])
+    height = np.full((31, 31), 60.0, np.float32)
+    high = bake_quays.Water((-250, -250, 250, 250), height, corner, 20.0, 0.0, [], RULES)
+    bake_quays.raise_ground(height, corner, 20.0, [(44.0, line)], high, RULES)
+    assert height.min() >= 40.0 - bake_quays.DIG_M
+
+
 def test_the_walk_is_kept_free():
     _height, line = raised()
     ground = taken_ground.TakenGround()

@@ -18,7 +18,7 @@ AFLOAT = ("cog", "fishing_boat", "pier", "pier_cliff", "pier_stair")
 GROUPS = ("town", "city", "capital")   # a village keeps its natural bank
 WALK_M = 14.0      # the paved walk behind the quay's face (Map3DQuays.WALK_M)
 SAMPLE_M = 5.0     # the ground behind a quay is fitted at spots this far apart
-DIG_M = 9.0        # no bed is dug deeper than this for a quay's face
+DIG_M = 9.0        # no bed is dug deeper than this for a quay's face, nor a bank deeper than this under the water
 PAVED_M = 0.08     # the paving lies this far under the walk's edge (Map3DQuays.__profile)
 CLEAR_M = 0.2      # the ground stays this far under the paving, and under the water before the face
 
@@ -346,7 +346,9 @@ def raise_ground(height, corner, vertex_m, stages, water, rules):
     down = under | front
     total = np.bincount(corners.ravel(), (share * weight).ravel(), nx * ny)
     seen = total > 1e-9
-    floor = np.minimum(part.ravel(), water.sea_y) - DIG_M
+    vx, vz = np.meshgrid(np.arange(nx) * vertex_m, np.arange(ny) * vertex_m)
+    by = beside(np.stack([vx.ravel(), vz.ravel()], axis=1) + own_corner, stages)[3]   # the water of the quay each vertex is by
+    floor = np.minimum(part.ravel(), by) - DIG_M
     bare = water.wet[row, col] & ~here
     limits = _limits(stages, (at[bare], np.maximum(own, level - CLEAR_M)[bare]), own_corner, vertex_m, nx, ny)
     for _ in range(5):
