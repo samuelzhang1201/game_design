@@ -2,13 +2,11 @@ class_name MissiveWriter
 extends RefCounted
 ## The kernel's letters: a courier's delivery receipt
 ## (ground truth — the crown's own orders received and the regiment's state
-## that day, exact), the steward's
-## monthly report on the provinces the crown controls (ground truth, exact)
-## and the letters on dues, pay, loans, plots and the houses,
-## the marshal's supply dispatch and month,
+## that day, exact), the letters on pay, loans, plots and the houses,
+## the marshal's supply dispatch,
 ## a decree's two letters, the battle report, and the scouts', contact and
 ## host-news letters.
-## Builds missives; MissiveLog files them.
+## Builds missives, with MonthLetters (the month's close); MissiveLog files them.
 
 ## The day's event of a town's militia gone home (TownMilitia.stand_down).
 const MILITIA_HOME := "militia_stood_down"
@@ -70,54 +68,6 @@ static func order_said(repo: DataRepository, state: GameState, order: CourierOrd
 		"SUPPLY_CARRY_SET":
 			return Msg.make("letter.order.carry", {"days": (order as CourierOrder.Carry).days})
 	return Msg.make("letter.order.stand")
-
-
-## The settled month's report: each controlled province's tax, goods and
-## people, their totals, and the change in tax against the last report.
-static func monthly(repo: DataRepository, state: GameState, tick: int) -> Missive:
-	var facts: Array[Missive.Fact] = []
-	var total := 0
-	for code: String in MapManors.controlled_provinces(repo, state):
-		var p := RealmEconomy.province(repo, state, code)
-		var label := repo.province_label(code)
-		var people := RealmEconomy.figure(repo, state, "economy.provinces.%s.rural_population" % code) \
-			+ RealmEconomy.figure(repo, state, "economy.provinces.%s.urban_population" % code)
-		total += p.tax
-		facts.append(Missive.Exact.new("tax@" + code, Msg.make("letter.label.province_tax", {"province": code}), p.tax))
-		facts.append(Missive.Exact.new("strategic@" + code, Msg.make("letter.label.province_strategic", {"province": code}), p.strategic))
-		facts.append(Missive.Exact.new("civil@" + code, Msg.make("letter.label.province_civil", {"province": code}), p.civil))
-		facts.append(Missive.Exact.new("people@" + code, Msg.make("letter.label.province_people", {"province": code}), people))
-	facts.push_front(Missive.Exact.new("tax_total", Msg.make("letter.label.tax_total"), total))
-	var last := _last_total(state)
-	if last >= 0:
-		facts.insert(1, Missive.Said.new("tax_change", Msg.make("letter.label.tax_change"), Msg.make("letter.gold_change", {"gold_signed": total - last})))
-	var home := MapManors.home_province(repo, state)
-	return Missive.new("monthly", "truth", state.absolute_day(),
-		MapTarget.province(home).on_map(repo),
-		# Titled by the MONTH, not just the season —
-		# three months a season would share "Steward's report — Spring, Year 1".
-		Msg.make("letter.title.monthly", {"season": Calendar.season_name(tick), "month": Calendar.MONTH_ORDINALS[Calendar.month_ordinal_in_season(tick) - 1], "year": Calendar.year_of(tick)}), facts)
-
-
-## The houses that began to withhold their dues this month, one letter: for
-## each, what it withheld, its regard of the crown and its purse, all exact.
-static func dues_withheld(repo: DataRepository, state: GameState, families: Array) -> Missive:
-	var facts: Array[Missive.Fact] = []
-	var province := ""
-	for family: String in families:
-		var withheld := 0
-		for entry in HouseBook.of(state, family).log:
-			if entry.kind == HouseBook.DUES:
-				withheld = int(entry.delta)
-		var house := {"house": family}
-		facts.append(Missive.Exact.new("withheld@" + family, Msg.make("letter.label.house_withheld", house), withheld))
-		facts.append(Missive.Exact.new("regard@" + family, Msg.make("letter.label.house_regard", house), HouseContract.regard(repo, state, family)))
-		facts.append(Missive.Exact.new("purse@" + family, Msg.make("letter.label.house_purse", house), HouseContract.purse_of(state, family)))
-		if province == "":
-			province = house_province(repo, state, family)
-	return Missive.new("dues", "truth", state.absolute_day(),
-		MapTarget.province(province).on_map(repo),
-		Msg.make("letter.title.dues"), facts)
 
 
 ## A faction's stage (FactionSystem): where it stands, those of its members the king
@@ -374,13 +324,6 @@ static func house_province(repo: DataRepository, state: GameState, family: Strin
 	return ""
 
 
-static func _last_total(state: GameState) -> int:
-	var last := MissiveLog.newest_with(state, "tax_total")
-	return (last.fact as Missive.Exact).exact if last != null else -1
-
-
-
-
 ## A letter of supply news (ArmyLetters says which events go into one): a fact per event, or one for
 ## all the regiments that ran low, or out, on the same day at the same town, and for an empty town.
 static func supply_dispatch(repo: DataRepository, state: GameState, events: Array) -> Missive:
@@ -393,7 +336,7 @@ static func supply_dispatch(repo: DataRepository, state: GameState, events: Arra
 			continue
 		if with.size() > 1 and e["type"] != "town_dry":
 			facts.append(Missive.Said.new("supply_%d" % i, Msg.make("letter.label.supply_" + String(e["type"])),
-				Msg.make("letter.supply.low_all" if e["type"] == "low" else "letter.supply.empty_all", {"regiments": __names(with),
+				Msg.make("letter.supply.low_all" if e["type"] == "low" else "letter.supply.empty_all", {"regiments": names_of(with),
 					"days": int(repo.bal("army_supply_low_days")), "fed": _fed_from(String(e.get("town", "")))})))
 			continue
 		var reg := String(e["regiment"])
@@ -457,9 +400,11 @@ static func __regiments_by(events: Array) -> Dictionary:
 	return out
 
 
-## "A, B and C" of regiments.
-static func __names(codes: Array) -> Dictionary:
+## "A, B and C" of regiments; one alone is its name.
+static func names_of(codes: Array) -> Dictionary:
 	var labels: Array = codes.map(func(code: String) -> Dictionary: return Msg.make("words.regiment", {"regiment": code}))
+	if labels.size() == 1:
+		return labels[0]
 	return Msg.make("words.and", {"items": labels.slice(0, -1), "last": labels.back()})
 
 
@@ -482,7 +427,7 @@ static func conduct_dispatch(repo: DataRepository, state: GameState, events: Arr
 		if type == "deserting" and deserted.size() > 1:
 			if deserted[0] == e["regiment"]:
 				facts.append(Missive.Said.new("conduct_%d" % i, Msg.make("letter.label.conduct_deserting"),
-					Msg.make("conduct.deserting_all", {"regiments": __names(deserted)})))
+					Msg.make("conduct.deserting_all", {"regiments": names_of(deserted)})))
 			continue
 		var reg := String(e["regiment"])
 		var prov := String(e.get("province", ""))
@@ -511,44 +456,6 @@ static func _data_label(_repo: DataRepository, key: String, _fallback: Variant) 
 
 static func _fed_from(town: String) -> Dictionary:
 	return Msg.make("letter.supply.fed_from", {"town": town}) if town != "" else Msg.make("letter.supply.no_point")
-
-
-## The marshal's month: a row per land regiment — his CLAIM of what
-## arrived, beside days in hand, load, point, rate, road, cartage and
-## purchases.
-static func marshal_report(repo: DataRepository, state: GameState, tick: int, rows: Array) -> Missive:
-	var facts: Array[Missive.Fact] = []
-	var fee := 0
-	var buy := 0
-	var houses: Dictionary = {}
-	for r: Dictionary in rows:
-		var label := Units.label_of(repo, String(r["code"]), state, String(r["code"]))
-		var town := String(r["town"]) if repo.burgs.has(String(r["town"])) else ""
-		var where: Dictionary = Msg.make("letter.supply.no_point") if town == "" else Msg.make("letter.marshal.where", {"town": town, "times": "%.1f" % (float(int(r["rate"])) / 1000.0), "km": int(r["km"])})
-		@warning_ignore("integer_division")  # whole per cent of the permille
-		var lost := int(r.get("loss_permille", RoadLoss.of_length(repo, int(r["km"])))) / 10
-		var robbers: Array = r.get("robbers", [])
-		var loss: Variant = "" if town == "" else (Msg.make("letter.marshal.loss", {"lost": lost}) if robbers.is_empty() \
-			else Msg.make("letter.marshal.loss_robbed", {"lost": lost, "items": robbers}))
-		facts.append(Missive.Said.new("days@" + String(r["code"]), Msg.make("letter.label.regiment", {"regiment": String(r["code"])}),
-			Msg.make("letter.marshal.row_unmanned" if int(r["days"]) == ArmyStores.NO_ONE_EATS else "letter.marshal.row", {"days": int(r["days"]), "carry": int(r["carry"]), "where": where, "loss": loss,
-				"arrived": int(r["claimed"]), "fee": int(r["fee"])})))
-		fee += int(r["fee"])
-		buy += int(r["buy"])
-		for h: String in (r["bought"] as Dictionary):
-			houses[h] = int(houses.get(h, 0)) + int((r["bought"] as Dictionary)[h])
-	var names: Array = houses.keys()
-	names.sort()
-	for i in range(names.size() - 1, -1, -1):
-		var who: Dictionary = Msg.make("letter.label.bought_unheld") if String(names[i]) == "" \
-			else Msg.make("letter.label.bought_from_house", {"house": String(names[i])})
-		facts.push_front(Missive.Exact.new("bought@" + String(names[i]), who, int(houses[names[i]])))
-	facts.push_front(Missive.Exact.new("supply_buy", Msg.make("letter.label.supply_buy"), buy))
-	facts.push_front(Missive.Exact.new("supply_fee", Msg.make("letter.label.supply_fee"), fee))
-	var home := MapManors.home_province(repo, state)
-	return Missive.new("supply_month", "truth", state.absolute_day(),
-		MapTarget.province(home).on_map(repo),
-		Msg.make("letter.title.supply_month", {"season": Calendar.season_name(tick), "month": Calendar.MONTH_ORDINALS[Calendar.month_ordinal_in_season(tick) - 1], "year": Calendar.year_of(tick)}), facts)
 
 
 ## A decree's letters: kind `law`, the ground-truth column (the crown's own act), about the

@@ -131,7 +131,7 @@ func test_refreshes_and_an_order_are_drawn_once_on_the_next_frame() -> void:
 
 func test_a_vanished_selection_takes_its_card() -> void:
 	var r: GameRoot = await _court()
-	session.fixture(func(st: GameState) -> void: MissiveLog.add(session.kernel.data, st, MissiveWriter.monthly(session.kernel.data, st, st.tick)))
+	session.fixture(func(st: GameState) -> void: MissiveLog.add(session.kernel.data, st, MonthLetters.steward(session.kernel.data, st, st.tick)))
 	var rid := session.kernel.state.missives[-1].id
 	var screen := await _open(r)
 	screen.drill("report:%d" % rid)

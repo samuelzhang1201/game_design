@@ -240,7 +240,7 @@ func test_no_days_bank_behind_a_waiting_report() -> void:
 ## The news bar says when the steward's report is in.
 func test_the_news_bar_says_the_stewards_report_is_in() -> void:
 	var r: GameRoot = await _root()
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveWriter.monthly(session.kernel.data, st, 3)))
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MonthLetters.steward(session.kernel.data, st, 3)))
 	watch_signals(session)
 	r.reports.on_new_missives([id])
 	var title: Dictionary = MissiveLog.find(session.kernel.state, id).title

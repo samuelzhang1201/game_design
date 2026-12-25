@@ -368,9 +368,10 @@ func test_the_first_withholding_sends_one_letter() -> void:
 	assert_eq(letters[0].column, "truth")
 	var keys: Array = letters[0].facts.map(func(f: Missive.Fact) -> String: return f.key)
 	for family: String in ["Harrow", "Haldock"]:
-		for fact: String in ["withheld@", "regard@", "purse@"]:
+		for fact: String in ["withheld@", "choice@", "purse@"]:
 			assert_true((fact + family) in keys, fact + family)
-	assert_eq(keys.size(), 6, "only the two houses of the test")
+	var told: Array = keys.filter(func(k: String) -> bool: return k.begins_with("withheld@"))
+	assert_eq(told.size(), 2, "only the two houses of the test")
 	tick._settle_month(s)
 	assert_eq(_dues_letters().size(), 1, "already withholding: no second letter")
 
@@ -464,7 +465,7 @@ func test_the_dues_letter_stands_on_land_the_house_controls() -> void:
 		if String(by_name[0]) == String(held[0]):
 			continue   # the name alone would find the same province
 		HouseContract.log_line(data, s, family, HouseBook.DUES, 3, Msg.make("house.reason.withheld", {"gold": 3, "regard_signed": -5}))
-		var letter := MissiveWriter.dues_withheld(data, s, [family])
+		var letter := MonthLetters.dues_withheld(data, s, [family])
 		assert_eq(letter.subject.code, held[0])
 		assert_ne(letter.subject.code, home)
 		return

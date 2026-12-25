@@ -16022,12 +16022,45 @@ msgstr "{regiment}, on its way home, was stopped at {place}: {foe} stands in its
 msgid "letter.cut_off.waits_here"
 msgstr "{regiment}, on its way home, was stopped at {place}: {foe} stands in its road, an enemy stands at its home, and no town of ours is open to it. It waits there until he is gone."
 
+msgid "letter.dues.choice"
+msgstr "{press} {forgive}"
+
+msgid "letter.dues.forgive"
+msgstr "Forgive, and its regard rises by {worth}."
+
+msgid "letter.dues.forgive_small"
+msgstr "Forgive, and so small a sum wins you nothing."
+
+msgid "letter.dues.of_kin"
+msgstr "{kept} {kin}"
+
+msgid "letter.dues.party"
+msgstr "My lord, House {house} has kept back {gold} of the {dues} gold it owes this month, with the lords who stand against the crown."
+
+msgid "letter.dues.press"
+msgstr "Press today, and {gold} gold comes in, but its regard falls by {lost}."
+
+msgid "letter.dues.press_empty"
+msgstr "Its purse is empty: there is nothing to press for yet."
+
+msgid "letter.dues.regard"
+msgstr "My lord, House {house} has kept back {gold} of the {dues} gold it owes this month. The cause is its ill will toward you ({regard_signed})."
+
+msgid "letter.dues.talk"
+msgstr "You may first hear {character}, who sits at your council and speaks for the house."
+
 #. a letter fact's text (GameState.missives[*].facts[*].text; I18N step 20b)
 msgid "letter.gold_change"
 msgstr "{gold_signed} gold"
 
 msgid "letter.house"
 msgstr "House {house}"
+
+msgid "letter.kin.char_princess"
+msgstr "It is the house of your daughter, {character}."
+
+msgid "letter.kin.char_queen"
+msgstr "It is the house your wife, {character}, was born to."
 
 #. a letter fact's label (GameState.missives[*].facts[*].label; I18N step 20a)
 msgid "letter.label.audit_supply_line"
@@ -16132,6 +16165,9 @@ msgstr "Decree"
 msgid "letter.label.duel"
 msgstr "Single combat"
 
+msgid "letter.label.dues_owed"
+msgstr "Houses' unpaid dues (gold)"
+
 msgid "letter.label.enemy"
 msgstr "The enemy"
 
@@ -16150,6 +16186,9 @@ msgstr "House {house}"
 msgid "letter.label.faction_stage"
 msgstr "It has come to"
 
+msgid "letter.label.fed_town"
+msgstr "{town}"
+
 msgid "letter.label.free_days_left"
 msgstr "House {house} — fewest free days left"
 
@@ -16163,7 +16202,7 @@ msgid "letter.label.ground"
 msgstr "Ground"
 
 msgid "letter.label.house_purse"
-msgstr "House {house} — purse"
+msgstr "House {house} — purse (gold)"
 
 msgid "letter.label.house_regard"
 msgstr "House {house} — regard of the crown"
@@ -16259,6 +16298,9 @@ msgstr "Gold paid this month"
 msgid "letter.label.plot_paid"
 msgstr "Paid"
 
+msgid "letter.label.province"
+msgstr "{province}"
+
 msgid "letter.label.province_civil"
 msgstr "{province} — civil goods"
 
@@ -16332,7 +16374,7 @@ msgid "letter.label.supply_empty"
 msgstr "Supplies gone"
 
 msgid "letter.label.supply_fee"
-msgstr "Cartage, all lines"
+msgstr "Cartage, all lines (gold)"
 
 msgid "letter.label.supply_front"
 msgstr "Front"
@@ -16365,7 +16407,7 @@ msgid "letter.label.tax_change"
 msgstr "Against last month"
 
 msgid "letter.label.tax_total"
-msgstr "Tax, all your provinces"
+msgstr "Tax, all your provinces (gold)"
 
 msgid "letter.label.tie_side"
 msgstr "{character}"
@@ -16403,17 +16445,50 @@ msgstr "nothing: the pledge is not the crown's to give"
 msgid "letter.loan.taken_tariff"
 msgstr "the revenue of {town}, each month until the debt is cleared"
 
+msgid "letter.marshal.cut"
+msgstr "the supply road to {regiments} is cut, and nothing reaches them until it is open."
+
+msgid "letter.marshal.empty"
+msgstr "there is nothing left to eat with {regiments}, and their morale falls fast."
+
+msgid "letter.marshal.fed_in"
+msgstr "fed in {town}"
+
+msgid "letter.marshal.front"
+msgstr "the supply town of {regiments} lies ahead of them, so no wagons go. Choose a town behind them."
+
+msgid "letter.marshal.hungry"
+msgstr "under {days_as_days} of supplies are left with {regiments}, and their morale already falls by the day."
+
 msgid "letter.marshal.loss"
 msgstr " · {lost}% lost on the road"
 
 msgid "letter.marshal.loss_robbed"
 msgstr " · {lost}% lost on the road ({items})"
 
+msgid "letter.marshal.no_mouths"
+msgstr "Nothing here needs you this month, my lord. There is no regiment to feed."
+
 msgid "letter.marshal.row"
-msgstr "{days_as_days} in hand of {carry} · {where}{loss} · {arrived} arrived · {fee} gold cartage"
+msgstr "{days_as_days} in hand of {carry} · {where}{loss} · {arrived} units arrived · {fee} gold cartage"
+
+msgid "letter.marshal.row_kept"
+msgstr "{days_as_days} in hand of {carry} · {where}"
+
+msgid "letter.marshal.row_none"
+msgstr "no one left to feed"
 
 msgid "letter.marshal.row_unmanned"
-msgstr "no one left to feed · {where}{loss} · {arrived} arrived · {fee} gold cartage"
+msgstr "no one left to feed · {where}{loss} · {arrived} units arrived · {fee} gold cartage"
+
+msgid "letter.marshal.town_feeds"
+msgstr "feeds {count}, none with under {days_as_days} in hand"
+
+msgid "letter.marshal.unfed"
+msgstr "no town feeds {regiments}, and what they carry runs out in {days_as_days}. Name a town to supply them, or bring them into one of ours."
+
+msgid "letter.marshal.well"
+msgstr "Nothing here needs you this month, my lord. Every regiment is fed, and none has under {days_as_days} of supplies in hand."
 
 msgid "letter.marshal.where"
 msgstr "{town} · {times}× · {km} km"
@@ -16438,6 +16513,12 @@ msgstr "Take neither side"
 
 msgid "letter.order.debate_side"
 msgstr "Take the side of {character}"
+
+msgid "letter.order.dues_forgive"
+msgstr "FORGIVE HOUSE {house}"
+
+msgid "letter.order.dues_press"
+msgstr "PRESS HOUSE {house}"
 
 msgid "letter.order.loan_repay"
 msgstr "Repay {gold} gold"
@@ -16480,6 +16561,36 @@ msgstr "{items}"
 
 msgid "letter.plot.paid_house"
 msgstr "House {house}"
+
+msgid "letter.report.needs"
+msgstr "This needs your hand, my lord: {matter}"
+
+msgid "letter.report.needs_too"
+msgstr "And this: {matter}"
+
+msgid "letter.steward.grain"
+msgstr "the crown's stores hold {value} grain, and they should not be under {line}."
+
+msgid "letter.steward.grain_bond"
+msgstr "at this pace the stores hold {value} grain when the bond falls due, before the harvest is counted, and the bond asks {line}."
+
+msgid "letter.steward.grain_bond_counted"
+msgstr "the harvest is counted, and at this pace the stores hold {value} grain when the bond falls due. The bond asks {line}."
+
+msgid "letter.steward.province"
+msgstr "{tax} gold of tax · {strategic} strategic goods · {civil} civil goods · {people} people"
+
+msgid "letter.steward.treasury"
+msgstr "the treasury holds {value} gold, and with the pay and salaries we owe it should not be under {line}."
+
+msgid "letter.steward.treasury_bond"
+msgstr "at this pace the treasury holds {value} gold when the bond falls due, and the bond asks {line}."
+
+msgid "letter.steward.treasury_months"
+msgstr "the men's pay takes more than comes in, and at this rate the treasury is empty by {day}."
+
+msgid "letter.steward.well"
+msgstr "Nothing here needs you this month, my lord. The treasury holds {gold} gold and the crown's stores {grain} grain, and both are enough."
 
 msgid "letter.summons.all"
 msgid_plural "letter.summons.all"
@@ -16636,7 +16747,7 @@ msgid "letter.title.deserting_big"
 msgstr "Mass desertion: {who}"
 
 msgid "letter.title.dues"
-msgstr "Steward's letter — dues withheld"
+msgstr "The Steward: dues withheld"
 
 msgid "letter.title.faction"
 msgstr "Report on a faction — {faction}"
@@ -22256,6 +22367,11 @@ msgstr "{province}"
 
 msgid "words.regiment"
 msgstr "{regiment}"
+
+msgid "words.regiments"
+msgid_plural "words.regiments"
+msgstr[0] "{n} regiment"
+msgstr[1] "{n} regiments"
 
 msgid "words.semi"
 msgstr "; "

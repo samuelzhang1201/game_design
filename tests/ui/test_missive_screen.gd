@@ -76,7 +76,7 @@ func test_the_frame_fits_inside_the_viewport_with_all_art_installed() -> void:
 	session.run(&"start_campaign", [42])
 	# the real steward's report (five facts, unbreakable names like "Tax,
 	# all your provinces") is the widest letter.
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveWriter.monthly(session.kernel.data, st, 3)))
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MonthLetters.steward(session.kernel.data, st, 3)))
 	_letter("credible")
 	_letter("consult")
 	_letter("rumour")
@@ -99,13 +99,13 @@ func test_the_frame_fits_inside_the_viewport_with_all_art_installed() -> void:
 		"the frame's bottom edge (%.1f) fits inside the %d-tall viewport" % [rect.end.y, int(viewport.y)])
 
 
-## The marshal's monthly report has a row per land regiment, far more than
+## The marshal's monthly report has a line a town and one a regiment in the field, more than
 ## the desk's height: the desk scrolls its facts, so the frame stays inside
 ## the window and Show on map stays in reach.
 func test_a_long_marshal_report_scrolls_inside_the_desk() -> void:
 	session.run(&"start_campaign", [42])
 	var rows: Array = session.fixture(func(st: GameState) -> Variant: return SupplyLines.settle_month(session.kernel.data, st))
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveWriter.marshal_report(session.kernel.data, st, 3, rows)))
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MonthLetters.marshal(session.kernel.data, st, 3, rows)))
 	var r := _root()
 	await _enter(r)
 	get_tree().root.size = Vector2i(1280, 720)
@@ -115,7 +115,7 @@ func test_a_long_marshal_report_scrolls_inside_the_desk() -> void:
 	var ms := r.missive_screen()
 	ms.select(id)
 	await wait_process_frames(2)
-	assert_gt(ms.get_node("%LetterFacts").get_child_count(), 8, "a row per regiment")
+	assert_gt(ms.get_node("%LetterFacts").get_child_count(), 8, "a line a town")
 	var viewport := r.get_viewport_rect().size
 	var frame := ms.get_node("%Frame") as Control
 	assert_true(frame.get_global_rect().end.y <= viewport.y + 0.5,

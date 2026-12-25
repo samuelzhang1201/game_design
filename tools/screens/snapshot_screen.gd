@@ -1238,7 +1238,7 @@ func _process(_delta: float) -> void:
 					var kept := HouseContract.Month.new()
 					kept.withheld = _house_dues
 					HouseContract.settle_month(session.kernel.data, s, {_house: kept})
-					MissiveLog.add(session.kernel.data, s, MissiveWriter.dues_withheld(session.kernel.data, s, [_house])))
+					MissiveLog.add(session.kernel.data, s, MonthLetters.dues_withheld(session.kernel.data, s, [_house])))
 			_root.current_screen.detail_panel().show_target(MapTarget.house(_house))
 		# A march is given on a PAUSED clock: with --march3d
 		# the clock starts only once the order is in, as the player's play would.
