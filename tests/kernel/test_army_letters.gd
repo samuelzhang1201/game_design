@@ -37,7 +37,7 @@ func _town(i: int) -> String:
 
 
 func _province() -> String:
-	return String(repo.provinces.values()[0]["label"])
+	return (repo.provinces.values()[0] as Province).label
 
 
 func _wait(days: int) -> void:
