@@ -12,13 +12,12 @@ extends RefCounted
 
 ## The apron kind of a burg group ("dirt" / "brick"), "" when the group has none.
 static func kind_of(group: String, repo: DataRepository) -> String:
-	var row: Dictionary = repo.map3d_settlements.get(group, {})
-	return String(row.get("apron", ""))
+	return repo.map3d_settlements[group].apron if repo.map3d_settlements.has(group) else ""
 
 
 ## Whether a house type wears an apron.
 static func wears(type: String, repo: DataRepository) -> bool:
-	return String(repo.map3d_houses.get(type, {}).get("apron", "0")) == "1"
+	return repo.house_kind(type).apron
 
 
 ## The apron's four world-XZ corners for house `h` — the mesh's own footprint

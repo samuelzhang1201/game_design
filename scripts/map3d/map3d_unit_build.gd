@@ -80,7 +80,7 @@ func _cut(ctx: Map3DContext, game: Map3DGameView) -> void:
 				game.state(), String(g["kind"]), String(g["code"])), game.state()), men) != null:
 			Map3DCourierRide.fade((pieces[key] as Map3DPiece).build.node, ghost_alpha)
 			var ghost := Map3DAnimator.row_of(ctx.repo.map3d_animation, Map3DSituations.GHOST_STANDING)
-			Map3DUnitAction.play_row(ctx.repo, key, pieces[key], String(ghost["action"]), float(ghost["blend_s"]))
+			Map3DUnitAction.play_row(ctx.repo, key, pieces[key], ghost.action, ghost.blend_s)
 		if pieces.has(key):
 			drawn[key] = true
 			walk.put(key, ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(int(g["x_m"]), int(g["y_m"])))))

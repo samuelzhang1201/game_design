@@ -142,7 +142,7 @@ func test_a_town_is_still_clickable_with_no_dot_shown_in_the_no_dot_gap() -> voi
 	var ctx := v.context()
 	var min_m := Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, ctx.meta, ctx.cam.view_size.y)
 	assert_gt(min_m, house_m, "the fixture's no-dot gap must be non-empty")
-	var ring_m := float(session.kernel.data.map3d_settlements[burg.group]["max_view_m"]) * Map3DLayerSettlements.fade_start()
+	var ring_m := session.kernel.data.map3d_settlements[burg.group].max_view_m * Map3DLayerSettlements.fade_start()
 	var far_m := minf(min_m, ring_m)
 	assert_gt(far_m, house_m, "the invisible-dot probe remains inside the town's pickable range")
 	var probe := (house_m + far_m) * 0.5

@@ -4,7 +4,7 @@ extends RefCounted
 ## between the clips of a chain (balance.csv `map3d_unit_chain_rest_*`): what everything that takes a
 ## figure out of its piece's action, or gives it back, plays it by.
 
-var rows: Dictionary = {}  ## DataRepository.map3d_animation
+var rows: Dictionary[String, Array] = {}  ## DataRepository.map3d_animation
 var rest_min_s := 0.0  ## the shortest guard between two clips of a chain
 var rest_max_s := 0.0  ## the longest
 
@@ -17,19 +17,19 @@ static func of(repo: DataRepository) -> Map3DClipTune:
 	return out
 
 
-## `situation`'s row of the table (Map3DAnimator.row_of); {} when it has none.
-func row(situation: String) -> Dictionary:
+## `situation`'s row of the table (Map3DAnimator.row_of).
+func row(situation: String) -> FigureClip:
 	return Map3DAnimator.row_of(rows, situation)
 
 
 ## The clip `situation` asks for, "" when it has no row.
 func action(situation: String) -> String:
-	return String(row(situation).get("action", ""))
+	return row(situation).action
 
 
 ## The seconds a figure takes to blend into `situation`'s clip.
 func blend_s(situation: String) -> float:
-	return float(row(situation).get("blend_s", 0.0))
+	return row(situation).blend_s
 
 
 ## The chain `piece`'s arm plays `p_action` as (army_art.csv `chains`), null when it is one clip.

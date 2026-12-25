@@ -42,11 +42,11 @@ func _laid(r: Dictionary) -> bool:
 
 
 func __at_the_water(r: Dictionary) -> bool:
-	return String((session.kernel.data.map3d_houses.get(String(r["type"]), {}) as Dictionary).get("seat", "")) == "own"
+	return session.kernel.data.house_kind(String(r["type"])).seat == "own"
 
 
 func _role(r: Dictionary) -> String:
-	return String((session.kernel.data.map3d_houses.get(String(r["type"]), {}) as Dictionary).get("role", ""))
+	return session.kernel.data.house_kind(String(r["type"])).role
 
 
 func _skip() -> bool:
@@ -91,7 +91,7 @@ func test_rank_is_dense_and_starts_at_a_landmark() -> void:
 		for i in rows.size():
 			assert_eq(int(rows[i]["rank"]), i, code + "'s ranks are dense")
 		var first := String(rows[0]["type"])
-		assert_eq(String(session.kernel.data.map3d_houses[first]["role"]), "landmark",
+		assert_eq(session.kernel.data.map3d_houses[first].role, "landmark",
 			code + " starts with its landmark")
 
 
@@ -143,7 +143,7 @@ func test_a_pier_runs_from_the_shore_out_to_sea() -> void:
 		var at := Vector2(float(r["x_m"]), float(r["z_m"]))
 		var yaw := deg_to_rad(float(r["yaw_deg"]))
 		var along := Vector2(cos(yaw), -sin(yaw))   # the mesh's +X after the yaw
-		var half := float(session.kernel.data.map3d_houses["pier"]["footprint_m"]) * 0.5
+		var half := session.kernel.data.map3d_houses["pier"].footprint_m * 0.5
 		var head := Map3DGeometry.world_to_pack(_meta, at + along * (half - 2.0))
 		assert_lt(_picker.cell_at(head), 0, code + "'s pier head is over the water")
 	assert_gt(piers, 20, "the pack's ports have piers")
@@ -162,10 +162,10 @@ func test_ships_ride_on_the_water_at_ports_one_or_two_by_size() -> void:
 		var code := String(r["burg_code"])
 		var b := session.kernel.data.burgs[code]
 		assert_true(b.is_port, code + " moors a ship because it is a port")
-		var t: Dictionary = session.kernel.data.map3d_houses[String(r["type"])]
+		var t := session.kernel.data.map3d_houses[String(r["type"])]
 		var group := b.group
 		var order := ["village", "fort", "town", "city", "capital"]
-		assert_gte(order.find(group), order.find(String(t["min_group"])), code + "'s " + String(r["type"]) + " is one its " + group + " allows")
+		assert_gte(order.find(group), order.find(t.min_group), code + "'s " + String(r["type"]) + " is one its " + group + " allows")
 		per_port[code] = int(per_port.get(code, 0)) + 1
 		# its centre in the game's sea: a hull moored alongside a pier 
 		# reaches toward the shore, and the game's
@@ -247,9 +247,9 @@ func _sea_within(at: Vector2, reach_m: float) -> bool:
 
 ## A building's drawn rectangle in world XZ, `grow` metres wider on every side.
 func _corners(r: Dictionary, grow: float) -> PackedVector2Array:
-	var row: Dictionary = session.kernel.data.map3d_houses[String(r["type"])]
-	var w := float(row["width_m"])
-	var d := float(row["depth_m"])
+	var row := session.kernel.data.map3d_houses[String(r["type"])]
+	var w := row.width_m
+	var d := row.depth_m
 	var h := Map3DHouse.new(String(r["type"]), Vector2(float(r["x_m"]), float(r["z_m"])), float(r["scale"]), float(r["yaw_deg"]))
 	if String(r.get("stretch", "")) != "":
 		h.stretch = float(r["stretch"])

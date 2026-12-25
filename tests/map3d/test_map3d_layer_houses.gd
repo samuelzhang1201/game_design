@@ -3,6 +3,7 @@ extends SessionTest
 ## moves far enough.
 
 const RunDir := preload("res://tests/run_dir.gd")
+const SuiteData := preload("res://tests/suite_data.gd")
 const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 	"pack_px": [2560, 929], "sea_y": 5.0}
 var _csv := RunDir.dir("map3d_layer_houses").path_join("test_map3d_layer_houses.csv")
@@ -623,7 +624,7 @@ func test_a_small_thing_stands_at_the_ground_at_its_middle() -> void:
 	var data := session.kernel.data
 	var box := AABB(Vector3(-3.0, -0.3, -2.0), Vector3(6.0, 5.0, 4.0))
 	for role: String in ["house", "barn"]:
-		var seat := Map3DHouses.seat_of(Map3DHouse.new("", at, 1.0, 30.0), {"seat": "ground", "role": role}, box,
+		var seat := Map3DHouses.seat_of(Map3DHouse.new("", at, 1.0, 30.0), SuiteData.filled(HouseKind.new(), {"seat": "ground", "role": role}), box,
 			0.0, data.bal("map3d_pier_deck_m"), data.bal("map3d_house_ground_inset"), int(data.bal("map3d_house_ground_samples")),
 			data.bal("map3d_house_seat_clear_m"), height, data.bal("map3d_house_door_step_m"), data.bal("map3d_house_bury_m"))
 		assert_almost_eq(seat.y, HEIGHT, 0.0001, "a " + role + " row that follows the ground stands at its middle's height")

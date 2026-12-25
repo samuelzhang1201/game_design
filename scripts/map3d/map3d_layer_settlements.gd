@@ -89,13 +89,11 @@ func build() -> void:
 		return ra < rb if ra != rb else a < b)
 	var min_view_m := Map3DGeometry.settlement_dot_min_view_m(ctx.repo, ctx.meta, cam.view_size.y)
 	for group: String in groups:
-		var spec: Dictionary = ctx.repo.map3d_settlements[group]
+		var dot := ctx.repo.map3d_settlements[group]
 		var mesh := QuadMesh.new()
 		mesh.size = Vector2.ONE
-		mesh.material = _ring_material(Color(String(spec["color"])),
-			float(spec["ring_px"]), float(spec["line_px"]), float(spec["max_view_m"]),
-			Map3DPriority.RING_BASE + by_size.find(group), float(spec.get("dot_px", 0.0)),
-			RING_MAT, float(spec.get("inner_px", 0.0)), min_view_m, true)
+		mesh.material = _ring_material(dot.color, dot.ring_px, dot.line_px, dot.max_view_m,
+			Map3DPriority.RING_BASE + by_size.find(group), dot.dot_px, RING_MAT, dot.inner_px, min_view_m, true)
 		var pts: Array = by_group[group]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -138,14 +136,14 @@ func show_selected(code: String) -> void:
 	_selected_ring.visible = code != ""
 	if code == "":
 		return
-	var spec: Dictionary = ctx.repo.map3d_settlements[ctx.repo.burgs[code].group]
+	var dot := ctx.repo.map3d_settlements[ctx.repo.burgs[code].group]
 	_selected_ring.multimesh.set_instance_transform(0,
 		Transform3D(Basis.IDENTITY, ctx.burg_ground(code)))
 	var mat := _selected_ring.multimesh.mesh.surface_get_material(0) as ShaderMaterial
 	var k := selected_ring_scale
 	# A gold ring round the dot (or round the capital's own ring).
-	mat.set_meta("ring_px", maxf(float(spec["ring_px"]), float(spec.get("dot_px", 0.0)) * 2.0) * k)
-	mat.set_meta("line_px", maxf(float(spec["line_px"]), 2.0))
+	mat.set_meta("ring_px", maxf(dot.ring_px, dot.dot_px * 2.0) * k)
+	mat.set_meta("line_px", maxf(dot.line_px, 2.0))
 	apply_scale()
 
 
@@ -235,6 +233,5 @@ static func fade_start() -> float:
 ## something actually ON SCREEN: sized on the footprint it would crowd the
 ## landmark marks out of a huge area where the dot is hidden and nothing is
 ## drawn at all.
-static func drawn_px(spec: Dictionary) -> float:
-	return maxf(maxf(float(spec.get("ring_px", 0.0)), float(spec.get("dot_px", 0.0))),
-		float(spec.get("inner_px", 0.0)))
+static func drawn_px(dot: SettlementDot) -> float:
+	return maxf(maxf(dot.ring_px, dot.dot_px), dot.inner_px)

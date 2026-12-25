@@ -196,7 +196,8 @@ static func step_figure(repo: DataRepository, piece: Map3DPiece, child: Map3DPie
 ## A battle figure's stepped turn is over (or given up): walking, it marches off from the MARCH
 ## phase the pivot ends on; standing, it eases from the pivot's end into its guard (map3d_animation.csv:
 ## turn_walking_off, turn_settled).
-static func _release(child: Map3DPiece, anim: AnimationPlayer, rule: Map3DLocomotionPolicy.Policy, rows: Dictionary) -> void:
+static func _release(child: Map3DPiece, anim: AnimationPlayer, rule: Map3DLocomotionPolicy.Policy,
+		rows: Dictionary[String, Array]) -> void:
 	var fig := child.figure
 	if fig.pivot.is_empty():
 		return
@@ -207,14 +208,14 @@ static func _release(child: Map3DPiece, anim: AnimationPlayer, rule: Map3DLocomo
 	if anim.has_meta("duel"):
 		return
 	var off := Map3DAnimator.row_of(rows, Map3DSituations.turn_end(true))
-	var march := Map3DAnimator.clip_named(anim, String(off.get("action", "")))
+	var march := Map3DAnimator.clip_named(anim, off.action)
 	if fig.walking and not march.is_empty():
-		Map3DAnimator.play_from(anim, march, float(off["blend_s"]), rule.phase)
+		Map3DAnimator.play_from(anim, march, off.blend_s, rule.phase)
 		return
 	var settled := Map3DAnimator.row_of(rows, Map3DSituations.turn_end(false))
 	Map3DAnimator.play_from(anim, pivot, 0.0, 1.0)
-	if not settled.is_empty():
-		Map3DAnimator.play(anim, Map3DAnimator.clip_named(anim, String(settled["action"])), float(settled["blend_s"]))
+	if settled.action != "":
+		Map3DAnimator.play(anim, Map3DAnimator.clip_named(anim, settled.action), settled.blend_s)
 
 
 static func clip_s(piece: Map3DPiece, clip: String) -> float:

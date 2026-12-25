@@ -28,37 +28,32 @@ class Layout:
 		return sum / centres.size()
 
 
-## Layout `variant` of a species (its data/screens/map3d/map3d_tree_species.csv row): its form,
-## atlas cells, crowns, spread, size and sway, seeded by its kind so no two species share one. A
-## species with `row` 1 (a hedge) lays its crowns along local x instead of in a disc.
-static func layout(species: Dictionary, variant: int) -> Layout:
+## Layout `variant` of a species: its form, atlas cells, crowns, spread, size and sway, seeded by
+## its kind so no two species share one. One that stands `in_row` (a hedge) lays its crowns along local x
+## instead of in a disc.
+static func layout(species: TreeSpecies, variant: int) -> Layout:
 	var out := Layout.new()
-	out.sway = clampf(float(species["sway"]), 0.0, 1.0)
-	var of_kind := PackedInt32Array()
-	for c: String in String(species["cells"]).split("|", false):
-		of_kind.append(int(c))
-	var conifer := String(species.get("form", "")) == "conifer"
-	var count := int(species["crowns"])
-	var spread := float(species["spread_m"])
-	var size := float(species["size"])
-	var in_row := int(species.get("row", 0)) == 1
+	out.sway = clampf(species.sway, 0.0, 1.0)
+	var count := species.crowns
+	var spread := species.spread_m
+	var size := species.size
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 7919 * ((Map3DTreeMesh.CONIFER if conifer else Map3DTreeMesh.BROADLEAF) + 1) \
-		+ 104729 * (variant + 64 * int(species["kind"]) + 1) + 31
+	rng.seed = 7919 * ((Map3DTreeMesh.CONIFER if species.conifer else Map3DTreeMesh.BROADLEAF) + 1) \
+		+ 104729 * (variant + 64 * species.kind + 1) + 31
 	var placed: Array[Vector2] = []
 	for i in count:
 		var at := Vector2.ZERO
-		if in_row:  # evenly along the line, a little off it; the bake turns the clump along its hedge
+		if species.in_row:  # evenly along the line, a little off it; the bake turns the clump along its hedge
 			at = Vector2(spread * ((i + 0.5) / count * 2.0 - 1.0) + rng.randf_range(-0.2, 0.2) * spread / count,
 				rng.randf_range(-0.12, 0.12) * spread)
-		for _t in (0 if in_row else 12):   # in a disc, kept apart: a clump is trees side by side
+		for _t in (0 if species.in_row else 12):   # in a disc, kept apart: a clump is trees side by side
 			at = Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * spread
 			if placed.all(func(p: Vector2) -> bool: return p.distance_to(at) >= 6.5 * size):
 				break
 		placed.append(at)
 		var half: float
 		var high: float
-		if conifer:
+		if species.conifer:
 			var h := rng.randf_range(22.0, 32.0) * size
 			half = h * 0.55
 			high = h * 0.5
@@ -69,7 +64,7 @@ static func layout(species: Dictionary, variant: int) -> Layout:
 			high = (trunk + 2.0 * r) * 0.5
 		out.centres.append(Vector3(at.x, high, at.y))
 		out.halves.append(half)
-		out.cells.append(of_kind[rng.randi() % of_kind.size()] if not of_kind.is_empty() else 0)
+		out.cells.append(species.cells[rng.randi() % species.cells.size()] if not species.cells.is_empty() else 0)
 		out.reach = maxf(out.reach, at.length() + half * 1.5)
 	return out
 

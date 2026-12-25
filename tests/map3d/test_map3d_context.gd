@@ -156,9 +156,9 @@ func test_the_shown_settlements_follow_the_camera() -> void:
 		v.look_at_pack(look[0], look[1])
 		var want: Array = c.marked_burgs().filter(func(code: String) -> bool:
 			var w := c.burg_ground(code)
-			var spec: Dictionary = repo.map3d_settlements[repo.burgs[code].group]
+			var dot := repo.map3d_settlements[repo.burgs[code].group]
 			return not c.cam.camera.is_position_behind(w) and c.cam.camera.global_position.distance_to(w) \
-				< float(spec["max_view_m"]) * Map3DLayerSettlements.fade_start())
+				< dot.max_view_m * Map3DLayerSettlements.fade_start())
 		var codes: Array = []
 		var astray: Array = []
 		for mark: Map3DCameraView.SettlementMark in c.cam.shown_settlements():
@@ -231,7 +231,7 @@ func test_the_projection_carries_every_shown_towns_reach() -> void:
 		var shown := cam.shown_settlements()
 		assert_gt(shown.size(), 0, "towns are shown at %d m" % dist)
 		var wrong := shown.filter(func(mark: Map3DCameraView.SettlementMark) -> bool:
-			var want := cam.pick_reach_px(mark.kind.spec, cam.camera.global_position.distance_to(mark.world))
+			var want := cam.pick_reach_px(mark.kind.dot, cam.camera.global_position.distance_to(mark.world))
 			return absf(mark.reach - want) > 0.001 * want)
 		assert_eq(wrong, [], "at %d m" % dist)
 

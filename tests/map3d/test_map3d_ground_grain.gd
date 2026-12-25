@@ -31,7 +31,7 @@ func test_every_ground_has_a_row() -> void:
 	var kinds := SuiteData.repo().map3d_ground_kinds
 	assert_eq(kinds.size(), BuildTerrain.TEXTURES.size())
 	for id in BuildTerrain.TEXTURES.size():
-		assert_eq(String(kinds.get(id, {}).get("texture", "")), String(BuildTerrain.TEXTURES[id][0]), "terrain texture %d" % id)
+		assert_eq(kinds[id].texture if kinds.has(id) else "", String(BuildTerrain.TEXTURES[id][0]), "terrain texture %d" % id)
 
 
 ## The far ground must not turn lighter or darker, nor lean, where the relief fades out.

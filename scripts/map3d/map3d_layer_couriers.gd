@@ -258,12 +258,12 @@ func _sync(piece: Rider, situation: String, pace: float) -> void:
 	if anim == null:
 		return
 	var row := Map3DAnimator.row_of(ctx.repo.map3d_animation, situation)
-	var action := String(row.get("action", ""))
+	var action := row.action
 	var clip := Map3DAnimator.clip_named(anim, action)
 	if clip == "":
 		return
 	if piece.action != action:
-		Map3DAnimator.play(anim, clip, float(row["blend_s"]))
+		Map3DAnimator.play(anim, clip, row.blend_s)
 		piece.action = action
 	anim.speed_scale = pace if situation == Map3DSituations.COURIER_GALLOPING else 1.0
 
@@ -284,8 +284,8 @@ func _piece_of(c: Courier) -> Rider:
 	Map3DFigureFront.apply(node)  # drawn over houses and woods
 	var span := Map3DUnits.model_size(node)
 	var anims := Map3DUnits.find_anim(node)
-	var gallop := Map3DAnimator.clip_named(anims, String(Map3DAnimator.row_of(ctx.repo.map3d_animation,
-		Map3DSituations.COURIER_GALLOPING).get("action", ""))) if anims != null else ""
+	var gallop := Map3DAnimator.clip_named(anims, Map3DAnimator.row_of(ctx.repo.map3d_animation,
+		Map3DSituations.COURIER_GALLOPING).action) if anims != null else ""
 	var piece := Rider.new(node, anims)
 	piece.height_m = maxf(span.y, 0.01)
 	piece.half_w_m = span.x  # already a half width: model_size measures from the node's own origin

@@ -43,10 +43,9 @@ func test_the_weather_sizes_the_motion_and_never_its_rate() -> void:
 
 func test_every_species_has_a_sway_and_stones_stand_still() -> void:
 	var by_name := {}
-	for r: Dictionary in SuiteData.repo().map3d_tree_species:
-		var sway := float(r["sway"])
-		assert_between(sway, 0.0, 1.0, String(r["name"]))
-		by_name[String(r["name"])] = sway
+	for r in SuiteData.repo().map3d_tree_species:
+		assert_between(r.sway, 0.0, 1.0, r.name)
+		by_name[r.name] = r.sway
 	assert_eq(by_name["boulders"], 0.0, "stones do not sway")
 	assert_lt(by_name["heather"], 0.5, "heather low")
 	assert_lt(by_name["scrub"], 0.5, "scrub low")

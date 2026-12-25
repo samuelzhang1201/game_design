@@ -41,8 +41,8 @@ func sync(ctx: Map3DContext, game: Map3DGameView, code: String, piece: Map3DPiec
 	var picked := Map3DAnimator.pick(ctx.repo.map3d_animation,
 		Map3DSituations.regiment(walking or (piece.in_battle() and piece.battle.marching), order, stance, battle_action),
 		piece.build.model)
-	var action := String(picked.get("action", ""))
-	piece.clip.blend_s = float(picked.get("blend_s", 0.0))  # its row's blend (map3d_animation.csv)
+	var action := picked.action
+	piece.clip.blend_s = picked.blend_s  # its row's blend (map3d_animation.csv)
 	if piece.clip.action == action:
 		settle.cancel(code, piece)  # marching on: a held halt is dropped
 	elif piece.in_battle() or not settle.holds(ctx.repo, code, piece, action):  # a halt into GARRISON waits for the footfall

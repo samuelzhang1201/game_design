@@ -74,8 +74,8 @@ func test_real_unit_rigs_supply_attack_defend_garrison_and_march() -> void:
 func test_real_march_precedes_stationary_battle_pose() -> void:
 	var signals := Map3DBattleSignals.new()
 	signals.apply_snapshot(_clips({"retreating": "DEFEND"}))
-	var rows: Dictionary = preload("res://tests/suite_data.gd").repo().map3d_animation
-	assert_eq(String(Map3DAnimator.pick(rows, Map3DSituations.regiment(true, ArmySystem.ORDER_MARCH, "", signals.action_of("retreating")))["action"]), "MARCH", "A withdrawing army must walk its real route")
+	var rows := (preload("res://tests/suite_data.gd").repo() as DataRepository).map3d_animation
+	assert_eq(Map3DAnimator.pick(rows, Map3DSituations.regiment(true, ArmySystem.ORDER_MARCH, "", signals.action_of("retreating"))).action, "MARCH", "A withdrawing army must walk its real route")
 
 func test_signal_stands_on_ground_at_its_own_offset() -> void:
 	var signals := Map3DBattleSignals.new()

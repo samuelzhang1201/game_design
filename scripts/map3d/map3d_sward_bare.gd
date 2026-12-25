@@ -78,10 +78,10 @@ func __file_houses(repo: DataRepository, houses: Dictionary) -> void:
 		var paved := Map3DHouseApron.kind_of(repo.burgs[code].group if repo.burgs.has(code) else "", repo) == "brick"
 		var yard := repo.bal("map3d_sward_yard_paved_m" if paved else "map3d_sward_yard_m")
 		for h: Map3DHouse in houses[code]:
-			var row: Dictionary = repo.map3d_houses.get(h.type, {})
-			if String(row.get("role", "")) == "wall":
+			var kind := repo.house_kind(h.type)
+			if kind.role == "wall":
 				continue  # it grows up to the stone
-			__file(h.at, float(row.get("footprint_m", 0.0)) * h.scale * 0.5 + yard)
+			__file(h.at, kind.footprint_m * h.scale * 0.5 + yard)
 
 
 ## More bare ground, found after the spots were filed (a settlement's open fires): `spots` are

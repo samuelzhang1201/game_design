@@ -96,8 +96,8 @@ func shots_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, piec
 			if anim.has_meta("fallen") or (anim.has_meta("duel") and not mine) or child.figure.walking:
 				continue  # a body, a duellist, a figure walking in
 			var row := tune.clips.row(Map3DSituations.VOLLEY_LOOSE)
-			var clip := Map3DAnimator.clip_named(anim, String(row.get("action", "")))
-			if row.is_empty() or clip == "":
+			var clip := Map3DAnimator.clip_named(anim, row.action)
+			if row.action == "" or clip == "":
 				continue
 			held[anim] = true
 			if not mine:
@@ -106,7 +106,7 @@ func shots_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, piec
 				Map3DClipChain.stop(anim)
 			if anim.current_animation != clip:
 				var together: String = code if BattleTacticUse.of(battle, code) == "volley" else key
-				Map3DAnimator.play_from(anim, clip, float(row["blend_s"]), Map3DMarchLag.unit("%s|volley" % together))
+				Map3DAnimator.play_from(anim, clip, row.blend_s, Map3DMarchLag.unit("%s|volley" % together))
 			anim.speed_scale = tune.rate if running else 0.0  # a quicker shot, not more arrows
 			var shot := Shot.new()
 			shot.key = key

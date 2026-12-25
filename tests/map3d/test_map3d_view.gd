@@ -105,12 +105,12 @@ func test_rings_take_their_size_from_the_table() -> void:
 	v.activate()
 	var mmi := v._world.get_node("Markers/Capital") as MultiMeshInstance3D
 	var mat := mmi.multimesh.mesh.surface_get_material(0) as ShaderMaterial
-	var spec: Dictionary = session.kernel.data.map3d_settlements["capital"]
-	assert_almost_eq(float(mat.get_shader_parameter("ring_px")), float(spec["ring_px"]), 0.001,
+	var dot := session.kernel.data.map3d_settlements["capital"]
+	assert_almost_eq(float(mat.get_shader_parameter("ring_px")), dot.ring_px, 0.001,
 		"design px at the headless render scale of 1")
-	assert_almost_eq(float(mat.get_shader_parameter("line_px")), float(spec["line_px"]), 0.001)
-	assert_almost_eq(float(mat.get_shader_parameter("dot_px")), float(spec["dot_px"]), 0.001)
-	assert_almost_eq(float(mat.get_shader_parameter("inner_px")), float(spec["inner_px"]), 0.001)
+	assert_almost_eq(float(mat.get_shader_parameter("line_px")), dot.line_px, 0.001)
+	assert_almost_eq(float(mat.get_shader_parameter("dot_px")), dot.dot_px, 0.001)
+	assert_almost_eq(float(mat.get_shader_parameter("inner_px")), dot.inner_px, 0.001)
 	var ctx := v.context()
 	assert_almost_eq(float(mat.get_shader_parameter("min_view_m")),
 		Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, ctx.meta, ctx.cam.view_size.y), 0.001,
@@ -167,8 +167,8 @@ func test_the_selection_ring_falls_back_to_dot_px_for_every_group() -> void:
 		assert_true(markers.selected_visible(), group + "'s ring shows")
 		var mmi := v._world.get_node("Markers/Selected") as MultiMeshInstance3D
 		var mat := mmi.multimesh.mesh.surface_get_material(0) as ShaderMaterial
-		var spec: Dictionary = session.kernel.data.map3d_settlements[group]
-		var want_ring := float(spec["dot_px"]) * 2.0 * k
+		var dot := session.kernel.data.map3d_settlements[group]
+		var want_ring := dot.dot_px * 2.0 * k
 		assert_almost_eq(float(mat.get_shader_parameter("ring_px")), want_ring, 0.01,
 			group + "'s selection ring outer diameter, design px at render scale 1")
 	markers.show_selected("")
@@ -180,8 +180,8 @@ func test_a_far_village_carries_its_max_view_m_from_the_table() -> void:
 	v.activate()
 	var mmi := v._world.get_node("Markers/Village") as MultiMeshInstance3D
 	var mat := mmi.multimesh.mesh.surface_get_material(0) as ShaderMaterial
-	var spec: Dictionary = session.kernel.data.map3d_settlements["village"]
-	assert_almost_eq(float(mat.get_shader_parameter("max_view_m")), float(spec["max_view_m"]), 0.001)
+	var dot := session.kernel.data.map3d_settlements["village"]
+	assert_almost_eq(float(mat.get_shader_parameter("max_view_m")), dot.max_view_m, 0.001)
 	assert_almost_eq(float(mat.get_shader_parameter("fade_start")), Map3DLayerSettlements.fade_start(),
 		0.001, "the shader and pick_at read one fade start")
 
@@ -202,8 +202,8 @@ func test_every_tier_has_a_nonempty_draw_window() -> void:
 	var min_m := Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, WORLD, 450.0)
 	var fade_start: float = Map3DLayerSettlements.fade_start()
 	for group: String in session.kernel.data.map3d_settlements:
-		var spec: Dictionary = session.kernel.data.map3d_settlements[group]
-		var max_m := float(spec["max_view_m"])
+		var dot := session.kernel.data.map3d_settlements[group]
+		var max_m := dot.max_view_m
 		assert_gt(minf(max_m * fade_start, ceiling), min_m,
 			group + "'s draw window (max_view_m x the ring's fade_start, capped at the "
 			+ "reachable ceiling) must clear the dot's near threshold or the tier is never "
@@ -455,8 +455,8 @@ func _lone_village(at_m: float) -> Dictionary:
 			continue
 		var clear := true
 		for o: Burg in session.kernel.data.burgs.values():
-			var spec: Dictionary = session.kernel.data.map3d_settlements.get(o.group, {})
-			if spec.is_empty() or float(spec["max_view_m"]) * fade <= at_m:
+			var dot: SettlementDot = session.kernel.data.map3d_settlements.get(o.group)
+			if dot == null or dot.max_view_m * fade <= at_m:
 				continue
 			if o.at.distance_to(px) < 150.0:
 				clear = false

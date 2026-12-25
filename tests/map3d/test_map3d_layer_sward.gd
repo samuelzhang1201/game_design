@@ -21,13 +21,13 @@ func test_the_tiles_cover_the_reach() -> void:
 
 ## A zoom passes from one level to the next: the farther one stands whole before the nearer goes.
 func test_the_levels_overlap() -> void:
-	var rows: Array = SuiteData.repo().map3d_sward
+	var rows := SuiteData.repo().map3d_sward
 	assert_gt(rows.size(), 1)
-	assert_eq(float(rows[0]["from_m"]), 0.0)
+	assert_eq(rows[0].from_m, 0.0)
 	for i in range(1, rows.size()):
-		assert_lt(float(rows[i]["from_m"]), float(rows[i - 1]["to_m"]))
-		assert_gt(float(rows[i]["gap_m"]), float(rows[i - 1]["gap_m"]))
-		assert_lte(float(rows[i]["min_grain"]), float(rows[i - 1]["min_grain"]), "a lighter tier drops the nearest first")
+		assert_lt(rows[i].from_m, rows[i - 1].to_m)
+		assert_gt(rows[i].gap_m, rows[i - 1].gap_m)
+		assert_lte(rows[i].min_grain, rows[i - 1].min_grain, "a lighter tier drops the nearest first")
 
 
 ## A zoom in lays the levels it can see first, and a jump lays at once only what stands in sight.
@@ -211,8 +211,8 @@ func test_the_lay_and_the_blades_agree_on_the_texels() -> void:
 
 ## Low draws today's ground; every other tier draws at least one level, the nearest reaching the eye.
 func test_every_tier_draws_its_levels() -> void:
-	var rows: Array = SuiteData.repo().map3d_sward
+	var rows := SuiteData.repo().map3d_sward
 	for tier: String in Map3DQuality.TIERS:
 		var grain := Map3DQuality.row(SuiteData.repo(), tier).ground_grain
-		var drawn := rows.filter(func(r: Dictionary) -> bool: return grain > 0.0 and grain >= float(r["min_grain"]))
+		var drawn := rows.filter(func(r: SwardLevel) -> bool: return grain > 0.0 and grain >= r.min_grain)
 		assert_eq(drawn.is_empty(), tier == "low", tier)

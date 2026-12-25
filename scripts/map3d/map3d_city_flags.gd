@@ -88,7 +88,7 @@ func __dress(code: String, rows: Dictionary) -> bool:
 func __raise(code: String, rows: Dictionary) -> void:
 	var h: Map3DHouse = rows[code][0]
 	for candidate: Map3DHouse in rows[code]:
-		if ctx.repo.map3d_houses.get(candidate.type, {}).get("role", "") == "landmark":
+		if ctx.repo.house_kind(candidate.type).role == "landmark":
 			h = candidate
 			break
 	var type := h.type

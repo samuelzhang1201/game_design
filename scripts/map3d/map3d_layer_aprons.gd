@@ -128,14 +128,14 @@ func batch_of(rows: Array, boxes: Dictionary, kind: String) -> MultiMeshInstance
 	var mat := material_of(kind)
 	if mat == null:
 		return null
-	var row: Dictionary = ctx.repo.map3d_aprons[kind]
+	var apron := ctx.repo.map3d_aprons[kind]
 	var buffer := PackedFloat32Array()
 	var ground := Rect2()
 	for h: Map3DHouse in rows:
 		var type := h.type
 		if not Map3DHouseApron.wears(type, ctx.repo) or not boxes.has(type):
 			continue
-		var c := Map3DHouseApron.corners(h, boxes[type], float(row["margin_m"]))
+		var c := Map3DHouseApron.corners(h, boxes[type], apron.margin_m)
 		ground = MapGeometry.bounds(c) if buffer.is_empty() else ground.merge(MapGeometry.bounds(c))
 		var t := Map3DHouseApron.place(c)
 		var o := buffer.size()
@@ -143,7 +143,7 @@ func batch_of(rows: Array, boxes: Dictionary, kind: String) -> MultiMeshInstance
 		Map3DGeometry.write_transform(buffer, o, t)
 	if buffer.is_empty():
 		return null
-	var cells := int(row["grid_n"])
+	var cells := apron.grid_n
 	if not _grids.has(cells):
 		_grids[cells] = Map3DHouseApron.grid(cells)
 	var mm := MultiMesh.new()
@@ -192,7 +192,7 @@ func _scale(kind: String) -> void:
 	var mat := _mats.get(kind) as ShaderMaterial
 	if mat == null:
 		return
-	mat.set_shader_parameter("lift_px", float(ctx.repo.map3d_aprons[kind]["lift_px"]) * cam.viewport_px_scale())
+	mat.set_shader_parameter("lift_px", ctx.repo.map3d_aprons[kind].lift_px * cam.viewport_px_scale())
 	mat.set_shader_parameter("px_per_dist", cam.px_per_dist())
 
 

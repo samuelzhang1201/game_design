@@ -15,16 +15,16 @@ func before_all() -> void:
 
 func test_every_required_situation_has_an_all_row() -> void:
 	for situation: String in Map3DSituations.REQUIRED:
-		assert_false(Map3DAnimator.row_of(repo.map3d_animation, situation).is_empty(), situation + " has an `all` row")
+		assert_ne(Map3DAnimator.row_of(repo.map3d_animation, situation).action, "", situation + " has an `all` row")
 
 
 func test_every_row_is_a_situation_a_resolver_emits() -> void:
 	var stances: Array = repo.battle_stances.keys()
 	for situation: String in repo.map3d_animation:
 		assert_true(Map3DSituations.known(situation, stances), situation + " is emitted by a resolver")
-		for row: Dictionary in repo.map3d_animation[situation]:
-			assert_true(row["arm"] == "all" or repo.army_art.has(row["arm"]), "%s's arm %s is an army model" % [situation, row["arm"]])
-			assert_gt(float(row["blend_s"]), -0.0001, situation + " blends over no negative time")
+		for row: FigureClip in repo.map3d_animation[situation]:
+			assert_true(row.arm == "all" or repo.army_art.has(row.arm), "%s's arm %s is an army model" % [situation, row.arm])
+			assert_gt(row.blend_s, -0.0001, situation + " blends over no negative time")
 
 
 ## The figures the map draws: its units, its characters (the king), its signals.
@@ -48,8 +48,8 @@ func test_every_action_is_a_clip_a_model_carries_or_a_kind_its_art_lists() -> vo
 		for kind: String in repo.army_art[model].duel:
 			kinds[kind] = true
 	for situation: String in repo.map3d_animation:
-		for row: Dictionary in repo.map3d_animation[situation]:
-			var action := String(row["action"])
+		for row: FigureClip in repo.map3d_animation[situation]:
+			var action := row.action
 			var found := kinds.has(action) or players.any(func(p: AnimationPlayer) -> bool: return Map3DAnimator.clip_named(p, action) != "")
 			assert_true(found, "%s's %s is a clip or a clip kind of some figure" % [situation, action])
 	for player: AnimationPlayer in players:
@@ -58,7 +58,7 @@ func test_every_action_is_a_clip_a_model_carries_or_a_kind_its_art_lists() -> vo
 
 func test_the_regiment_picks_in_the_old_order() -> void:
 	var pick := func(walking: bool, order: String, stance: String, battle: String) -> String:
-		return String(Map3DAnimator.pick(repo.map3d_animation, Map3DSituations.regiment(walking, order, stance, battle)).get("action", ""))
+		return Map3DAnimator.pick(repo.map3d_animation, Map3DSituations.regiment(walking, order, stance, battle)).action
 	assert_eq(pick.call(true, ArmySystem.ORDER_MARCH, "", "DEFEND"), "MARCH", "walking wins over a battle's pose")
 	for action: String in ["ATTACK", "DEFEND", "GARRISON", "MARCH"]:
 		assert_eq(pick.call(false, ArmySystem.ORDER_STANDBY, "hold", action), action, "the battle's " + action + " wins over a stance")
@@ -68,9 +68,10 @@ func test_the_regiment_picks_in_the_old_order() -> void:
 
 
 func test_a_row_for_the_arm_wins_over_all() -> void:
-	var rows := {"x": [{"situation": "x", "arm": "all", "action": "A", "priority": 1, "blend_s": 0.1},
-		{"situation": "x", "arm": "cavalry", "action": "B", "priority": 1, "blend_s": 0.2}]}
-	assert_eq(Map3DAnimator.row_of(rows, "x", "cavalry")["action"], "B")
-	assert_eq(Map3DAnimator.row_of(rows, "x", "infantry")["action"], "A")
-	assert_eq(Map3DAnimator.row_of(rows, "x")["action"], "A")
-	assert_eq(Map3DAnimator.pick(rows, ["nothing"]), {}, "no situation with a row: nothing")
+	var rows: Dictionary[String, Array] = {"x": [
+		SuiteData.filled(FigureClip.new(), {"situation": "x", "arm": "all", "action": "A", "priority": 1, "blend_s": 0.1}),
+		SuiteData.filled(FigureClip.new(), {"situation": "x", "arm": "cavalry", "action": "B", "priority": 1, "blend_s": 0.2})]}
+	assert_eq(Map3DAnimator.row_of(rows, "x", "cavalry").action, "B")
+	assert_eq(Map3DAnimator.row_of(rows, "x", "infantry").action, "A")
+	assert_eq(Map3DAnimator.row_of(rows, "x").action, "A")
+	assert_eq(Map3DAnimator.pick(rows, ["nothing"]).action, "", "no situation with a row: nothing")

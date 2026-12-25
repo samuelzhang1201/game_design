@@ -286,16 +286,15 @@ func test_the_ground_names_what_the_foot_sounds_on() -> void:
 ## are the build's textures in its order is test_map3d_ground_grain's).
 func test_every_ground_texture_has_its_share_and_tread() -> void:
 	var kinds := SuiteData.repo().map3d_ground_kinds
-	var by_name := {}
+	var by_name: Dictionary[String, GroundKind] = {}
 	for id: int in kinds:
-		var row: Dictionary = kinds[id]
-		var share := float(row["dust"])
-		assert_true(share >= 0.0 and share <= 1.0, "%s: a share" % row["texture"])
-		assert_has(Map3DDustGround.TREADS, String(row["tread"]), String(row["texture"]))
-		by_name[String(row["texture"])] = row
-	assert_eq(by_name["p2_snow"]["tread"], Map3DDustGround.SNOW)
-	assert_gt(float(by_name["dirt_floor"]["dust"]), float(by_name["g2_crop_a"]["dust"]))
-	assert_gt(float(by_name["g2_crop_a"]["dust"]), float(by_name["g2_meadow_a"]["dust"]))
+		var ground := kinds[id]
+		assert_true(ground.dust >= 0.0 and ground.dust <= 1.0, "%s: a share" % ground.texture)
+		assert_has(Map3DDustGround.TREADS, ground.tread, ground.texture)
+		by_name[ground.texture] = ground
+	assert_eq(by_name["p2_snow"].tread, Map3DDustGround.SNOW)
+	assert_gt(by_name["dirt_floor"].dust, by_name["g2_crop_a"].dust)
+	assert_gt(by_name["g2_crop_a"].dust, by_name["g2_meadow_a"].dust)
 
 
 ## A see-through pass of a figure drawn after the dust stands bright in it while his body fades.

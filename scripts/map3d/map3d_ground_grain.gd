@@ -126,9 +126,9 @@ static func apply(mat: Object, repo: DataRepository, look: Map3DGroundLook) -> v
 	var loose := PackedFloat32Array()
 	loose.resize(SLOTS)
 	for id: int in repo.map3d_ground_kinds:
-		var r: Dictionary = repo.map3d_ground_kinds[id]
-		relief[id] = Vector4(float(r["ridges"]), float(r["clods"]), float(r["stones"]), maxf(float(r["calm"]), 1.0))
-		loose[id] = float(r["loose"])
+		var ground := repo.map3d_ground_kinds[id]
+		relief[id] = Vector4(ground.ridges, ground.clods, ground.stones, maxf(ground.calm, 1.0))
+		loose[id] = ground.loose
 	mat.call("set_shader_param", "grain_relief", relief)
 	mat.call("set_shader_param", "grain_loose", loose)
 	for key: String in ["grain_stones", "grain_clods", "grain_stones_m", "grain_clods_m", "grain_ridge_m", "grain_depth",

@@ -408,16 +408,16 @@ func __play(rider: Map3DDuelRider, speed: float) -> void:
 		situation = Map3DSituations.COMMANDER_WALK if walks else Map3DSituations.COMMANDER_GALLOP
 		rate = clampf(speed / maxf(rider.walk if walks else rider.gallop, 0.0001), repo.bal("map3d_unit_anim_min"), repo.bal("map3d_unit_anim_max"))
 	var row := Map3DAnimator.row_of(repo.map3d_animation, situation)
-	var action := act.clip if act != null else String(row["action"])
+	var action := act.clip if act != null else row.action
 	var began := act.at if act != null else -1.0
 	var named := Map3DAnimator.clip_named(rider.anim, action)
 	if named != "" and (rider.playing != action or rider.playing_at != began):
 		rider.playing = action
 		rider.playing_at = began
 		if act != null:
-			Map3DAnimator.play_at(rider.anim, named, float(row["blend_s"]), (__t - began) * rate)
+			Map3DAnimator.play_at(rider.anim, named, row.blend_s, (__t - began) * rate)
 		else:
-			Map3DAnimator.play(rider.anim, named, float(row["blend_s"]))
+			Map3DAnimator.play(rider.anim, named, row.blend_s)
 	rider.anim.speed_scale = rate
 
 

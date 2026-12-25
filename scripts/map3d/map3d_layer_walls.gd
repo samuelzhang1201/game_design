@@ -174,7 +174,7 @@ func __next() -> bool:
 			var job := Job.new()
 			job.code = code
 			job.carved = carved
-			job.works = Map3DTownWall.works(__of.get(code, []), float(ctx.repo.map3d_houses[Map3DTownWall.CURTAIN]["footprint_m"]), ctx.height_at)
+			job.works = Map3DTownWall.works(__of.get(code, []), ctx.repo.map3d_houses[Map3DTownWall.CURTAIN].footprint_m, ctx.height_at)
 			if job.works.runs.is_empty():
 				__walls[code] = Wall.new()
 				__walls[code].bare = true

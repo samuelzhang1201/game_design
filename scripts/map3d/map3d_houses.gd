@@ -219,10 +219,10 @@ static func transform_of(h: Map3DHouse, height: float) -> Transform3D:
 ## ground_max_drop_m). Anything else stands on its highest ground (seat()), with a footing down to
 ## the steepest plot's foot, a house or a church (role house, landmark) with its door at the
 ## street. `box`:
-## the AABB. A "wall" row (has_model) is never seated.
-static func seat_of(h: Map3DHouse, row: Dictionary, box: AABB, sea_y: float, deck_m: float,
+## the AABB. A "wall" row (HouseKind.has_model) is never seated.
+static func seat_of(h: Map3DHouse, kind: HouseKind, box: AABB, sea_y: float, deck_m: float,
 		inset: float, samples: int, clear: float, height_at: Callable, step := 0.0, bury := 0.0) -> Vector2:
-	match String(row.get("seat", "")):
+	match kind.seat:
 		"sea":
 			return Vector2(sea_y, sea_y + deck_m)
 		"water":
@@ -233,14 +233,9 @@ static func seat_of(h: Map3DHouse, row: Dictionary, box: AABB, sea_y: float, dec
 			var middle := float(height_at.call(h.at))
 			return Vector2(middle, middle)
 	var ground := ground_under(h, box, inset, samples, height_at)
-	if String(row.get("role", "")) in ["house", "landmark"]:
+	if kind.role in ["house", "landmark"]:
 		return seat(ground, clear, float(height_at.call(door_xz(h, box))), step, bury)
 	return seat(ground, clear)
-
-
-## Whether a type's houses are drawn each from its model: not a town's walls, gates and
-## towers (`seat` wall), which Map3DLayerWalls builds.
-static func has_model(row: Dictionary) -> bool: return String(row.get("seat", "")) != "wall"
 
 
 ## The first MeshInstance3D with a mesh in a house type's scene
