@@ -728,7 +728,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var flow := String(req.params["flow"])
 			var was := Governance.governor_of(data, state, flow)
 			var who := String(req.params["character"])
-			var seat_holder := String(state.council.get(String(data.ledger_governance[flow]["seat"]), ""))
+			var seat_holder := String(state.council.get(data.ledger_governance[flow].seat, ""))
 			if who == seat_holder:
 				state.governors.erase(flow)
 			else:
