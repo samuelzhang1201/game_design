@@ -31,6 +31,7 @@ JETTY = (10.0, 29.7, -14.2, 0.6)        # x, z of the boarded jetty
 QUAY = (-9.0, 10.4, -19.2, 4.6)         # and of the stone quay
 MID = 9.5                     # the landing between the two flights
 BOX = (-30.05, 6.0, -28.55, 28.55)      # the rock's own room: the table's width and depth
+BEDS = ((0.09, 0.22), (0.32, 0.22), (0.55, 0.22), (0.8, 0.14), (1.0, 0.0))      # and its beds (rock.rock)
 
 
 def jetty(yard):
@@ -93,7 +94,7 @@ def stair(yard):
 
 def court(yard):
     """The walled court on the rock's head."""
-    x0, x1, z0, z1 = -26.2, -8.4, -18.6, 18.6
+    x0, x1, z0, z1 = -23.4, -8.4, -16.0, 16.0
     low, walk = TOP - 1.0, TOP + 6.4
     if not near(2):                                        # from very far the court is one block with its towers
         cp.stump(yard.stone, x0, x1, low, walk + 0.8, z0, z1)
@@ -101,9 +102,8 @@ def court(yard):
             cp.stump(yard.stone, x - 2.4, x + 2.4, low, TOP + 9.8, z - 2.4, z + 2.4)
         cp.stump(yard.stone, -12.4, -7.2, low, 32.76, 0.8, 8.2)
         return
-    k = of(5, 5, 0, 0)
-    for a, b in (((x1, z0), (x1, 1.0)), ((x1, 8.0), (x1, z1)), ((x1, z1), (x0, z1)), ((x0, z1), (x0, z0)), ((x0, z0), (x1, z0))):
-        cp.curtain(yard, a, b, low, walk, out=-1, slits=k if a[0] == b[0] == x1 else 0)
+    for a, b, n in (((x1, z0), (x1, 1.0), 5), ((x1, 8.0), (x1, z1), 2), ((x1, z1), (x0, z1), 0), ((x0, z1), (x0, z0), 0), ((x0, z0), (x1, z0), 0)):
+        cp.curtain(yard, a, b, low, walk, out=-1, slits=n if near(1) else 0)
     for x, z in ((x0, z0), (x0, z1), (x1, z0), (x1, z1)):
         cp.tower(yard, x, z, 2.5, low, TOP + 8.6)
     cp.block_tower(yard, -12.4, -7.2, 0.8, 8.2, low, 31.0, teeth=1.76)
@@ -111,7 +111,7 @@ def court(yard):
     if near(0):
         for z in (3.0, 6.0):
             timber(yard.wood, (-7.1, TOP + 8.0, z), (-7.1, TOP + 9.8, z), 0.5, 0.2, pp.IRON)
-    cp.hall(yard, -25.0, -18.6, -13.0, 9.0, low, TOP + 4.6, TOP + 8.0)
+    cp.hall(yard, -22.4, -16.4, -12.0, 8.0, low, TOP + 4.6, TOP + 8.0)
     if near(0):
         pp.barrel(yard.wood, -15.0, -14.5, TOP + 0.2)
         pp.barrel(yard.wood, -13.6, -15.2, TOP + 0.2)
@@ -122,12 +122,14 @@ def built(at):
     jetty(yard)
     quay(yard)
     stair(yard)
-    foot = [(-3.0, -28.2), (4.0, -24.0), (3.0, -19.0), (-3.0, -12.0), (-3.0, 4.0), (5.0, 8.0), (4.5, 20.0), (-3.0, 28.4),
-        (-16.0, 29.0), (-28.4, 25.0), (-29.0, 8.0), (-29.0, -10.0), (-28.0, -25.0), (-15.0, -28.8)]
-    head = [(-10.0, -21.6), (-6.4, -20.6), (-5.6, -17.0), (-6.2, -10.0), (-6.2, 6.0), (-5.6, 12.0), (-6.0, 20.6), (-11.0, 21.8),
-        (-18.0, 21.8), (-28.2, 20.6), (-29.0, 8.0), (-29.0, -8.0), (-28.4, -20.4), (-18.0, -21.8)]
+    foot = [(-3.0, -27.6), (4.8, -25.0), (3.0, -19.0), (-3.0, -12.0), (-3.0, 4.0), (5.0, 8.0), (3.4, 15.0), (5.0, 22.0), (-1.0, 28.4), (-9.0, 26.0),
+        (-17.0, 29.0), (-27.0, 27.6), (-29.0, 18.0), (-28.6, 8.0), (-29.0, -10.0), (-28.6, -24.6), (-20.0, -28.8), (-11.0, -25.6)]
+    head = [(-10.0, -20.4), (-4.6, -19.8), (-3.6, -15.0), (-6.2, -10.0), (-6.2, 6.0), (-4.0, 11.0), (-3.6, 18.0), (-9.0, 20.4),
+        (-18.0, 20.6), (-26.4, 19.6), (-27.4, 8.0), (-27.4, -8.0), (-26.6, -19.4), (-18.0, -20.6)]
     court(yard)
-    return {"wall": yard.surface(), **rock(foot, head, FOOT, TOP, BOX, beds=3, block=8.0, bulk=2.0, seed=3, steep=0.55)}
+    x0, x1, z0, z1 = QUAY
+    outline = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
+    return {"wall": yard.surface(), **rock(foot, head, FOOT, TOP, BOX, BEDS, block=6.5, bulk=2.2, cut=0.0, seed=3, keep_off=[outline], blocks=12)}
 
 
 def main():
