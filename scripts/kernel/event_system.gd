@@ -46,21 +46,21 @@ func roll(state: GameState) -> PendingEvent:
 	var pool := eligible(state)
 	if pool.is_empty():
 		return null
-	var weights: Array = pool.map(func(row: Dictionary) -> float: return float(row["weight"]))
-	return _fire(String(pool[state.rng.pick_weighted(weights)]["event_id"]), state)
+	var weights: Array = pool.map(func(event: StoryEvent) -> float: return event.weight)
+	return _fire(pool[state.rng.pick_weighted(weights)].event_id, state)
 
 ## The ambient events that could fire this month, in the table's order: the
 ## trigger holds, the cooldown has run out and a `once` event is unspent.
-func eligible(state: GameState) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	for row: Dictionary in data.events:
-		var id := String(row["event_id"])
+func eligible(state: GameState) -> Array[StoryEvent]:
+	var out: Array[StoryEvent] = []
+	for event in data.events:
+		var id := event.event_id
 		if id in state.event_state.once:
 			continue
 		if state.event_state.cooldowns.get(id, EventState.NEVER) > state.tick:
 			continue
-		if TriggerDsl.evaluate(String(row["trigger"]), state, data):
-			out.append(row)
+		if TriggerDsl.evaluate(event.trigger, state, data):
+			out.append(event)
 	return out
 
 ## A beat that is not the chain's yields the council's first place to any other
@@ -105,16 +105,13 @@ func __fire_due(due: EventState.Beat, state: GameState) -> PendingEvent:
 
 ## Opens the event `event_id`; `note` is said before its scene.
 func _fire(event_id: String, state: GameState, note := {}) -> PendingEvent:
-	var row: Dictionary = data.events_by_id[event_id]
+	var opened := data.events_by_id[event_id]
 	# Build choices FIRST to detect if any are eligible
-	var event := PendingEvent.of(event_id, String(row["title_key"]), String(row["voice"]))
+	var event := PendingEvent.of(event_id, opened.title_key, opened.voice)
 	event.note = note
 	for c in data.event_choices_all():
-		if String(c["event_id"]) != event_id:
-			continue
-		if not _requires_met(String(c.get("requires", "")), state):
-			continue
-		event.offer(String(c["choice_id"]), DataRepository.authored(c, "label"))
+		if c.event_id == event_id and _requires_met(c.requires, state):
+			event.offer(c.choice_id, c.named())
 	# If no eligible choices, return null without mutating state
 	if event.choices.is_empty():
 		printerr("EventSystem: event %s fired with no eligible choices — skipped" % event_id)
@@ -122,8 +119,8 @@ func _fire(event_id: String, state: GameState, note := {}) -> PendingEvent:
 	# Now mutate state
 	var story := EventState.edit_of(state)
 	story.pity = 0
-	story.cooldowns[event_id] = state.tick + int(row["cooldown_ticks"])
-	if String(row["once"]) == "1":
+	story.cooldowns[event_id] = state.tick + opened.cooldown_ticks
+	if opened.once:
 		story.once.append(event_id)
 	state.pending_event = event
 	return event
@@ -136,7 +133,7 @@ func _requires_met(requires: String, state: GameState) -> bool:
 ## The crown's purses and stores, and the lord's own: what an answer pays out of.
 const POOLS := ["treasury", "grain", "strategic", "lord_gold", "lord_strategic", "lord_civil"]
 
-## What one answer to an event would take (`costs`).
+## What one answer to an event (`costs`) or one order (ActionSystem.cost_of) would take.
 class Cost extends RefCounted:
 	## What each pool that would fall loses: pool -> whole amount, in the order of POOLS.
 	var paid: Dictionary[String, int] = {}
@@ -149,6 +146,19 @@ class Cost extends RefCounted:
 	## How far below nothing its own gold would leave the treasury, 0 when it does not.
 	func short() -> int:
 		return maxi(0, -treasury) if paid.has("treasury") else 0
+
+	## The cost of what turned `before` into `after`, its copy, with these `effects`.
+	static func between(before: GameState, after: GameState, effects: Array[Effect]) -> Cost:
+		var cost := Cost.new()
+		for pool: String in POOLS:
+			var lost := roundi(float(before.metrics.get(pool, 0.0)) - float(after.metrics.get(pool, 0.0)))
+			if lost > 0:
+				cost.paid[pool] = lost
+		cost.treasury = roundi(float(after.metrics["treasury"]))
+		cost.minds = effects.any(func(effect: Effect) -> bool:
+			var opinion := effect as Change.OfOpinion
+			return opinion != null and opinion.kind == "opinion" and opinion.delta < 0)
+		return cost
 
 
 ## What each choice of the pending event would take: choice id -> Cost. Each is answered
@@ -164,16 +174,7 @@ func costs(state: GameState) -> Dictionary[String, Cost]:
 		var answer := apply_choice(id, after)
 		if answer == null:
 			continue
-		var cost := Cost.new()
-		for pool: String in POOLS:
-			var lost := roundi(float(state.metrics.get(pool, 0.0)) - float(after.metrics.get(pool, 0.0)))
-			if lost > 0:
-				cost.paid[pool] = lost
-		cost.treasury = roundi(float(after.metrics["treasury"]))
-		cost.minds = answer.effects.any(func(effect: Effect) -> bool:
-			var opinion := effect as Change.OfOpinion
-			return opinion != null and opinion.kind == "opinion" and opinion.delta < 0)
-		out[id] = cost
+		out[id] = Cost.between(state, after, answer.effects)
 	return out
 
 ## Answers the pending event and opens the council's next matter behind it
@@ -186,26 +187,18 @@ func apply_choice(choice_id: String, state: GameState) -> OrderOutcome.OfEvent:
 	if not state.pending_event.offers(choice_id):
 		return null
 	for c in data.event_choices_all():
-		if String(c["event_id"]) == event_id and String(c["choice_id"]) == choice_id:
+		if c.event_id == event_id and c.choice_id == choice_id:
 			# Pass the choice's own label as the effects' narration
 			# reason (ConversationScene._on_event_choice narrates metric effects
 			# via TemplateVoicer — see event_effects.gd).
-			var answered := OrderOutcome.OfEvent.new("EVENT_CHOICE", String(c["label"]))
+			var answered := OrderOutcome.OfEvent.new("EVENT_CHOICE", data.fill_realms(c.label))
 			answered.event_id = event_id
 			answered.choice_id = choice_id
-			answered.pose = String(c.get("pose", ""))
-			answered.effects = EventEffects.apply(String(c["effects"]), state, data,
-				DataRepository.authored(c, "label"), DataRepository.ops_line(c, "effects"))
-			var sig := {}
-			for ax in OpinionDrift.AXES:
-				sig[ax] = float(c[ax])
-			var all_zero := true
-			for ax in OpinionDrift.AXES:
-				if sig[ax] != 0.0:
-					all_zero = false
-			if not all_zero:
-				answered.drift = OpinionDrift.apply(data, state, sig, DataRepository.authored(c, "label"))
-				CouncilDebates.open(data, state, answered.action_code, DataRepository.authored(c, "label"), sig, answered.drift)
+			answered.pose = c.pose
+			answered.effects = EventEffects.apply(data.fill_realms(c.effects), state, data, c.named(), c.line_of("effects"))
+			if c.leans():
+				answered.drift = OpinionDrift.apply(data, state, c.leaning, c.named())
+				CouncilDebates.open(data, state, answered.action_code, c.named(), c.leaning, answered.drift)
 			state.pending_event = null
 			__open_next(state, answered.effects)
 			return answered

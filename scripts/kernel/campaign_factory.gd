@@ -72,8 +72,8 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	HouseLevies.ensure(data, s)
 	# The raid hosts whose camp_day has come stand at their assembly points:
 	# foes, not regiments. The others come to theirs on it (EnemyAi.step_day).
-	for host: Dictionary in data.raid_hosts:
-		if int(host["camp_day"]) <= s.absolute_day():
+	for host in data.raid_hosts:
+		if host.camp_day <= s.absolute_day():
 			EnemyAi.spawn(data, s, host)
 	# The pools as each town holds them.
 	TownStores.seed_from_pools(data, s)
@@ -88,10 +88,9 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	# start_tick is scheduled here, so a new reign opens on the first council
 	# rather than on whatever the random roll happens to pick
 	# (data/story/chapter_events.csv, game_story/chapter_0/chapter_0_events.md).
-	for row: Dictionary in data.chapter_events:
-		var start := String(row.get("start_tick", "")).strip_edges()
-		if start != "":
-			EventState.edit_of(s).schedule(String(row["event_id"]), int(start))
+	for beat in data.chapter_events:
+		if beat.start_tick >= 0:
+			EventState.edit_of(s).schedule(beat.event_id, beat.start_tick)
 	s.relationships = RelationshipGraph.init_from_data(data)
 	s.knowledge = KnowledgeBase.init_from_data(data, s)
 	s.source_trust = SourceTrust.init_from_relationships(data, s)

@@ -159,7 +159,7 @@ func _mountain_cell() -> int:
 		var cell: Dictionary = data.cells[id]
 		if MapTerrain.is_water(cell) or (cell["vertex_ids"] as PackedInt32Array).size() < 3:
 			continue
-		if not String(Elevation.tier_of(data, float(cell["height"]))["tier"]) in ["mountains", "peak"]:
+		if not Elevation.tier_of(data, float(cell["height"])).tier in ["mountains", "peak"]:
 			continue
 		if MapEconomy.cell_at(data, MapTerrain.cell_center(data, cell)) == id:
 			return id
@@ -173,17 +173,17 @@ func test_a_regiment_on_the_mountains_uses_more_than_at_home() -> void:
 	# it deliberately has neither live noble demand nor the moving unit's ground.
 	var preview_tier := ArmyTerrain.height_tier(data, reg)
 	@warning_ignore("integer_division")
-	var pack_preview := maxi(1, ArmySystem.personnel_capacity(data, reg) * int(data.bal("army_supply_per_head_permille")) * int(preview_tier["supply_permille"]) / 1_000_000)
+	var pack_preview := maxi(1, ArmySystem.personnel_capacity(data, reg) * int(data.bal("army_supply_per_head_permille")) * preview_tier.supply_permille / 1_000_000)
 	var home_tier := ArmyTerrain.height_tier(data, reg, s)
 	var id := _mountain_cell()
 	assert_gte(id, 0, "the pack has mountains")
 	_place(code, MapTerrain.cell_center(data, data.cells[id]))
 	var there := ArmyTerrain.height_tier(data, reg, s)
-	assert_gt(int(there["supply_permille"]), int(home_tier["supply_permille"]), "the mountains cost more than home")
+	assert_gt(there.supply_permille, home_tier.supply_permille, "the mountains cost more than home")
 	var up_there := ArmyStores.supply_use(data, reg, s)
 	assert_gt(up_there, at_home)
 	assert_eq(ArmyStores.supply_use(data, reg), pack_preview, "no state: commoner-capacity preview at the pack's own quarters")
-	assert_string_contains(Words.text(data, s, MapRegiments.army_card(data, code, s).stat("army_height").tooltip), String(there["tier"]))
+	assert_string_contains(Words.text(data, s, MapRegiments.army_card(data, code, s).stat("army_height").tooltip), there.tier)
 
 ## Only the seat earns the garrison's morale; a unit camped round the town is
 ## fed, not behind its walls.

@@ -468,6 +468,27 @@ static func part_label(label: String, i: int) -> String:
 	return label + " " + roman(i + 1)
 
 
+## `base` where no regiment of `roster` bears it, whole or as one of its numbered parts, else
+## "2nd <base>", "3rd <base>"…: two regiments never answer to one name.
+static func free_label(roster: Dictionary[String, Unit], base: String) -> String:
+	var label := base
+	var n := 1
+	while roster.values().any(func(u: Unit) -> bool:
+			return u.label == label or (u.label.begins_with(label + " ") and u.label.substr(label.length()).lstrip(" IVXLCDM") == "")):
+		n += 1
+		label = "%s %s" % [ordinal(n), base]
+	return label
+
+
+## 2 -> 2nd, 3 -> 3rd, 11 -> 11th, 21 -> 21st.
+static func ordinal(n: int) -> String:
+	var suffix := "th"
+	@warning_ignore("integer_division")
+	if n / 10 % 10 != 1 and n % 10 in [1, 2, 3]:
+		suffix = ["st", "nd", "rd"][n % 10 - 1]
+	return str(n) + suffix
+
+
 ## 1 -> I, 4 -> IV, 12 -> XII.
 static func roman(n: int) -> String:
 	var vals := [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1]

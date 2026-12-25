@@ -387,7 +387,7 @@ func __hear(beats: Array[ConversationBeats.Beat]) -> void:
 		if b is ConversationBeats.OfMinister:
 			spoke.append(b.portrait_id)
 	if not spoke.is_empty():
-		WaxSeal.hear(session, session.kernel.state.tick, spoke)
+		session.send(&"mark_matters_heard", [spoke])
 
 ## Appends one line to the transcript and re-renders it, scrolled to the
 ## newest line. Every piece of dialogue routes through here. Speaker names
@@ -1051,7 +1051,7 @@ func _open_move_popup() -> void:
 			# change itself, so every route into move_to is covered.
 			session.send(&"move_to", [String(code)])
 			%EventPopup.visible = false
-			_say("", Msg.make("ui.talk.make_your_way", {"name": DataRepository.authored(row, "label")})))
+			_say("", Msg.make("ui.talk.make_your_way", {"name": row.named()})))
 		%PopupChoices.add_child(btn)
 	var cancel := Button.new()
 	cancel.name = "MoveCancel"
@@ -1067,15 +1067,15 @@ func _open_move_popup() -> void:
 func __word_move_list() -> void:
 	var data := session.kernel.data
 	var state := session.kernel.state
-	%PopupTitle.text = Words.say(data, state, "ui.talk.move_title") + Words.data_line(data, data.regions.get(
-		LocationSystem.region_of(data, state.current_location), {}), "label")
+	var region: Region = data.regions.get(LocationSystem.region_of(data, state.current_location))
+	%PopupTitle.text = Words.say(data, state, "ui.talk.move_title") + (Words.text(data, null, region.named()) if region != null else "")
 	%PopupText.text = Words.say(data, state, "ui.talk.move_free")
 	for btn: Button in %PopupChoices.get_children():
 		if not btn.has_meta("place"):
 			btn.text = Words.say(data, state, "ui.talk.stay")
 			continue
 		var code := String(btn.get_meta("place"))
-		btn.text = Words.say(data, state, "ui.talk.place", {"name": Words.data_line(data, LocationSystem.location(data, code), "label"),
+		btn.text = Words.say(data, state, "ui.talk.place", {"name": Words.text(data, null, LocationSystem.location(data, code).named()),
 			"count": LocationSystem.occupants(data, state, code).size()})
 		if code == state.current_location:
 			btn.text += Words.say(data, state, "ui.talk.you_are_here")
@@ -1139,6 +1139,12 @@ func _advance() -> void:
 		if not _debate.stands(b):   # settled while something else was said
 			_advance()
 			return
+	if b is ConversationBeats.OfMinister:   # an offer may have stopped holding while it waited
+		b = ConversationBeats.as_it_stands(b, session.kernel.current_report, session.kernel.state, session.kernel.data)
+		if b == null:
+			_advance()
+			return
+		_beats[_index] = b
 	# Location gating: a minister who is not where
 	# the player stands cannot hold this conversation — their beat is skipped
 	# with a note (their advice still waits in the court's side panel).
@@ -1240,28 +1246,20 @@ func _play_minister(minister: ConversationBeats.OfMinister) -> void:
 	for sug: Dictionary in minister.suggestions:
 		var label: Variant = TemplateVoicer.line(session.kernel.data,
 			"reply_" + String(sug["pitch_key"]), [], session.kernel.state.tick)
-		_add_reply(label, _on_quick_reply.bind(sug), _option_cost(sug),
+		var line := _add_reply(label, _on_quick_reply.bind(sug), _option_cost(sug),
 			_costs_their_goodwill(sug))
+		line.set_meta("offer", sug)
 
 ## What an option costs and trades, written under it on the sheet so it is
-## read before it is taken. The trade-off is the pitch's own words; the gold
-## is OrderCosts' price for the action, or for a decree LawSystem.preview's
-## whole charge (the order, the law's own gold and one fee a courier). Each is a
-## message; [] for an option that costs nothing.
+## read before it is taken. The trade-off is the pitch's own words; what each purse
+## pays is the kernel's (its query `order_cost`: the whole price, fees and all). Each is
+## a message; [] for an option that costs nothing.
 func _option_cost(sug: Dictionary) -> Array:
 	var lines: Array = []
 	var tradeoff: Variant = sug.get("tradeoff", "")
 	if not Msg.is_blank(tradeoff):
 		lines.append(tradeoff)
-	var request = sug.get("request")
-	if request != null:
-		var gold := OrderCosts.gold_of(session.kernel.data, String(request.action_code))
-		if String(request.action_code) == LawSystem.ACTION:
-			var pv := LawSystem.preview(session.kernel.data, session.kernel.state, str(request.params.get("law", "")),
-				str(request.params.get("value", "")))
-			gold = float(pv.gold + pv.fee)
-		if gold > 0.0:
-			lines.append(Msg.make("ui.talk.costs", {"gold": int(gold)}))
+	lines.append_array(CourtWords.paid(session.kernel.query(&"order_cost", [sug["request"]])))
 	return lines
 
 ## The purses as the event's costs were last worked out (_refresh_event_costs).
@@ -1294,11 +1292,7 @@ func _refresh_event_costs() -> void:
 ## An event choice's cost as messages: what each purse pays, how far short that leaves
 ## the treasury, and that somebody will mind (never who, nor how much).
 func _choice_cost(cost: EventSystem.Cost) -> Array:
-	var lines: Array = []
-	for pool: String in cost.paid:
-		var amount := int(cost.paid[pool])
-		lines.append(Msg.make("ui.talk.costs", {"gold": amount}) if pool == "treasury" \
-			else Msg.make("ui.talk.costs_from." + pool, {"amount": amount}))
+	var lines := CourtWords.paid(cost)
 	if cost.short() > 0:
 		lines.append(Msg.make("ui.talk.leaves_short", {"gold": cost.short()}))
 	if cost.minds:
@@ -1397,6 +1391,7 @@ func _on_quick_reply(sug: Dictionary) -> void:
 	var outcome: OrderOutcome = await session.ask(&"try_execute", [sug["request"]])
 	if not outcome.ok:
 		_say("herald", outcome.error)
+		__drop_stale_offers()
 		return
 	for child in _replies_box.get_children():
 		child.queue_free()
@@ -1404,6 +1399,13 @@ func _on_quick_reply(sug: Dictionary) -> void:
 	_say("herald", [TemplateVoicer.line(session.kernel.data,
 		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick)] \
 		+ outcome.reasons_under("promise"))
+
+## A refused offer that no longer holds leaves the sheet.
+func __drop_stale_offers() -> void:
+	for line in _replies_box.get_children():
+		if line.has_meta("offer") and not SuggestionGenerator.holds(session.kernel.data, session.kernel.state, line.get_meta("offer")):
+			line.queue_free()
+
 
 func _on_event_choice(choice_id: String) -> void:
 	var since := _opinion_mark()

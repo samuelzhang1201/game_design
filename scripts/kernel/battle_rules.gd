@@ -38,15 +38,11 @@ static func freeze(repo: DataRepository, state: GameState, battle: Battle) -> vo
 		var code := String(codes[0]) if not codes.is_empty() else ""
 		representatives.set(side, code)
 		for id: String in repo.parley_clauses:
-			var row: Dictionary = repo.parley_clauses[id]
-			var law := LawSystem.received(repo, state, String(row["law"]), code)
+			var clause := repo.parley_clauses[id]
+			var law := LawSystem.received(repo, state, clause.law, code)
 			received.of(side)[id] = law.clone() as LawVersion
-			var policies := {}
-			for pair: String in String(row["policy_map"]).split("|", false):
-				var parts := pair.split(":")
-				policies[parts[0]] = parts[1]
-			proposals.of(side)[id] = ParleyTerms.Term.from_dict({"policy": String(policies.get(law.value, "unspecified")),
-				"scope": String(row["scope"]), "until_day": 0, "end_condition": "battle_end", "conditions": {}})
+			proposals.of(side)[id] = ParleyTerms.Term.from_dict({"policy": clause.policies.get(law.value, "unspecified"),
+				"scope": clause.scope, "until_day": 0, "end_condition": "battle_end", "conditions": {}})
 	var terms := negotiate(proposals.att, proposals.def)
 	terms.battle_id = battle.id
 	terms.received = received
@@ -74,7 +70,7 @@ static func __members(battle: Battle) -> ParleyTerms.Parties:
 
 
 ## Every agreement the battle carries: its own, then each absorbed source's (in id order).
-static func _agreements(battle: Battle) -> Array[ParleyTerms]:
+static func agreements(battle: Battle) -> Array[ParleyTerms]:
 	var out: Array[ParleyTerms] = []
 	if battle == null:
 		return out
@@ -103,7 +99,12 @@ static func __with_parties(battle: Battle) -> ParleyTerms:
 ## True when an agreement that sets `clause` to `policy` binds one of `members`. With a `target` the target
 ## must be a party on the agreement's other side; without one the object cannot be confirmed, so it applies.
 static func binds(battle: Battle, clause: String, policy: String, today: int, members: Array, target: String) -> bool:
-	for parley in _agreements(battle):
+	return binds_in(agreements(battle), clause, policy, today, members, target)
+
+
+## `binds` over the agreements themselves, as a battle's record keeps them.
+static func binds_in(parleys: Array[ParleyTerms], clause: String, policy: String, today: int, members: Array, target: String) -> bool:
+	for parley in parleys:
 		if _policy(parley, clause, today) != policy or parley.parties == null:
 			continue
 		for code: String in members:
@@ -177,8 +178,7 @@ static func summary(repo: DataRepository, battle: Battle) -> Variant:
 	var agreed: Array = []
 	var rejected: Array = []
 	for id: String in repo.parley_clauses:
-		var row: Dictionary = repo.parley_clauses[id]
-		var label: Variant = DataRepository.authored(row, "label")
+		var label: Variant = repo.parley_clauses[id].named()
 		var told := parley.received if parley != null else null
 		if told == null or not told.att.has(id) or not told.def.has(id):
 			continue

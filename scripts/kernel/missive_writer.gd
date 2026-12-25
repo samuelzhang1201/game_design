@@ -902,6 +902,17 @@ static func raid_rumour(repo: DataRepository, state: GameState, at_m: Vector2i) 
 		actions)
 
 
+## The Marshal's word that `wave` (BorderWatch.WAVES) is in the realm, first seen at `at_m` (whole
+## metres): our own men saw it, so it stands among what is known. With no Marshal it is word from the
+## border.
+static func border_crossed(repo: DataRepository, state: GameState, wave: String, at_m: Vector2i) -> Missive:
+	var marshal := String(state.council.get("marshal", ""))
+	return Missive.new(BorderWatch.KIND, "truth", state.absolute_day(), MapTarget.point(ArmyRoute.metres_to_pack(repo, at_m)),
+		letter_words("border_crossed_title", {}),
+		[Missive.Said.new(wave, Msg.person(marshal) if marshal != "" else Msg.make("letter.label.border_word"),
+			letter_words("border_crossed", {}))])
+
+
 ## The hosts' day (EnemyAi.step_day / think_day events) in ONE letter, a line
 ## per host that crossed the border (`host_advance`) or changed its mode
 ## (`host_mode`: SIEGE, RAID, WITHDRAW, RETREAT — `letter.battle.host_news_*`),

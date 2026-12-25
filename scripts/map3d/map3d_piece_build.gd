@@ -15,7 +15,7 @@ var figs: Array = []
 var slots: Array = []
 ## Its figure's army_models.tres / army_art.csv key (Map3DFormation.figure_of).
 var model := ""
-## Its kernel bodies' unit_footprints.csv row (MapRegiments.army_piece).
+## Its arm's piece (MapRegiments.army_piece), whatever figure draws it: its march's dust goes by it.
 var footprint := ""
 var figures := 0
 var height_m := 0.0  ## the whole model's height
@@ -31,9 +31,9 @@ var clip_s := 0.0  ## the MARCH clip's length
 var exact_pace := false  ## army_art.csv exact_pace: its steps match the movement
 var lag_cap := 0.0  ## how far a figure may trail its slot (Map3DUnitRig.lag)
 var stand_deg := 0.0  ## army_art.csv stand_deg: the yaw its rest pose stands turned
-var steps: Array = []  ## its MARCH clip's footfall shares (Map3DUnitSettle.steps_of), float
-var chains: Dictionary = {}  ## action -> [clip, ...] it plays by turns (Map3DClipChain.of_art)
-var phase_map := PackedFloat64Array()  ## Map3DMarchPhase.of_art
+var steps: Array = []  ## its MARCH clip's footfall shares (Map3DUnitSettle)
+var chains: Dictionary = {}  ## action -> [clip, ...] it plays by turns (Map3DClipChain)
+var phase_map := PackedFloat64Array()  ## Map3DMarchPhase
 ## A battle group's figure: its model's own height, before `height_m` is its bounds'.
 var reference_height_m := 0.0
 var bounds_model := AABB()  ## a battle group's figure: its meshes' box (Map3DBattleGroups.model_bounds)

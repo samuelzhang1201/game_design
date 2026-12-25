@@ -54,8 +54,8 @@ func test_every_outcome_is_reached() -> void:
 		reached[CROWD + "/co_opted"] = true
 	for flag: String in ["gap_shut", "sermons_stopped"]:
 		assert_eq(__crowd_after(12, [flag], hungry), "suppressed", flag)
-	for rule: Dictionary in data.chapter_arcs:
-		assert_has(reached, "%s/%s" % [rule["arc_id"], rule["outcome"]], "no state here reaches it")
+	for rule in data.chapter_arcs:
+		assert_has(reached, "%s/%s" % [rule.arc_id, rule.outcome], "no state here reaches it")
 
 
 ## The outcome of the hungry crowd in month 24 + `months`, its figures standing still.
@@ -70,14 +70,14 @@ func __crowd_after(months: int, flags: Array, metrics: Dictionary) -> String:
 
 
 func test_an_outcome_that_has_to_last_begins_again_when_it_is_broken() -> void:
-	var rule: Dictionary = ChapterArcs.rules_of(data, CROWD)[0]
-	assert_eq(rule["outcome"], "fed")
-	var need := int(rule["run_months"])
+	var rule := ChapterArcs.rules_of(data, CROWD)[0]
+	assert_eq(rule.outcome, "fed")
+	var need := rule.run_months
 	var month := func(contentment: float) -> void:
 		s.tick += 1
 		s.metrics.merge({"grain": 90000.0, "peasant_contentment": contentment}, true)
 		ChapterArcs.settle_month(data, s)
-	s.tick = int(rule["from_tick"]) - need - 1   # so that the end is well before the last month
+	s.tick = rule.from_tick - need - 1   # so that the end is well before the last month
 	for i in need - 1:
 		month.call(70.0)
 	month.call(10.0)
@@ -141,16 +141,16 @@ func test_a_copy_of_the_state_has_stories_of_its_own() -> void:
 ## Every story's last rule holds always from the last month, so none can stay open.
 func test_every_story_has_a_last_rule() -> void:
 	for arc: String in ChapterArcs.ids(data):
-		var last: Dictionary = ChapterArcs.rules_of(data, arc).back()
-		assert_eq([last["requires"], int(last["from_tick"]), int(last["run_months"])], ["always", LAST_MONTH, 1], arc)
+		var last := ChapterArcs.rules_of(data, arc)[-1]
+		assert_eq([last.requires, last.from_tick, last.run_months], ["always", LAST_MONTH, 1], arc)
 
 
 ## An ended story brings its scene before the council once, in the month of arc_beats.csv or
 ## the first after it, and a reign saved between the two hears it as well.
 func test_an_ended_story_brings_its_scene() -> void:
-	var beat: Dictionary = data.arc_beats[0]
-	assert_eq(beat["arc_id"], CROWD)
-	var first := int(beat["from_tick"])
+	var beat := data.arc_beats[0]
+	assert_eq(beat.arc_id, CROWD)
+	var first := beat.from_tick
 	EventState.edit_of(s).flags.append("gap_shut")
 	EventState.edit_of(s).scheduled.clear()
 	s.metrics.merge({"grain": 0.0, "unrest": 10.0}, true)

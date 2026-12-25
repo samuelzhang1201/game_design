@@ -4,10 +4,6 @@ const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 
 func _fixture(survivor: int) -> Dictionary:
 	var repo := SuiteData.open_country(SuiteData.repo())
-	# One 40-person disc per unit: diameter 40 m, centres 80 m apart.
-	for row: Dictionary in repo.unit_footprints.values():
-		row.radius_m = 20
-		row.pitch_m = 80
 	var state := SuiteData.campaign(repo, 9447)
 	state.town_seat.clear() # These encounters contain mobile field columns.
 	var mine := state.regiments.keys()
@@ -73,8 +69,9 @@ func test_unfrozen_disposition_checks_actual_holder_and_source_in_live_and_archi
 		for archived: bool in [false, true]:
 			var f := _fixture(survivor)
 			if archived:
-				f.state.battle_records[str(survivor)] = BattleRecord.from_dict(f.state.battles[0].to_dict())
+				assert_not_null(BattleReport.snapshot(f.repo, f.state, survivor))
 				f.state.battles.clear()
+				f.state = GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 			for pair: Array in [["p1", "f1", true], ["f1", "p1", true], ["p1", "f2", false], ["p2", "f1", false], ["p2", "f2", false]]:
 				var batch := PrisonerBatch.new()
 				batch.holder_code = f[pair[0]]

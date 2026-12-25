@@ -62,6 +62,9 @@ static func action_catalog(state: GameState, data: DataRepository) -> String:
 			var span := "%d..%d" % [d.lowest, d.highest] if d.is_range() else "|".join(PackedStringArray(d.options))
 			catalog += "  %s: %s, %s, now %s\n" % [law, d.label, span,
 				LawSystem.decreed(data, state, law)]
+	for seat: String in CouncilSeats.to_fill(data, state):
+		catalog += "Candidates for %s, seat %s: %s\n" % [CouncilSeats.RECRUIT, seat, ", ".join(PackedStringArray(
+			CouncilSeats.open_rows(data, state, seat).map(func(row: SeatCandidate) -> String: return row.candidate)))]
 	return catalog
 
 ## The model's language (I18N.md §6): its narrative and reasons
@@ -169,8 +172,8 @@ static func __named(state: GameState, id: String) -> String:
 ## A pending event's choice as the prompt names it: the choice row's English
 ## label (prompt lines are English; the screens word the pending label).
 static func _choice_label(data: DataRepository, event_id: String, choice_id: String) -> String:
-	for c: Dictionary in data.event_choices_all():
-		if String(c["event_id"]) == event_id and String(c["choice_id"]) == choice_id:
-			return String(c["label"])
+	for c in data.event_choices_all():
+		if c.event_id == event_id and c.choice_id == choice_id:
+			return c.label
 	return choice_id
 

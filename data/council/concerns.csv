@@ -2,6 +2,7 @@ metric,seat,way,line,unit,warn,from_tick,to_tick,by_tick,requires,told,notes
 treasury,steward,below,13500,,0,6,11,11,always,treasury_bond,the bond's purse (chapter_branches.csv c0_br_ending)
 treasury,steward,below,3,month_bill,0,,,,always,treasury,
 grain,steward,below,12000,,0,1,5,,always,grain,"the lean year, before the bond is set: the crown's stores open a quarter of a month deep"
+grain,steward,below,39600,,0,6,11,11,flag=c0_harvest_counted,grain_bond_counted,"the bond's stores, Harvest Day behind"
 grain,steward,below,39600,,0,6,11,11,always,grain_bond,the bond's stores
 grain,steward,below,39600,,0,12,,,always,grain,the line at which the valley counts as fed (chapter_arcs.csv hungry_crowd)
 unrest,chancellor,above,35,,5,6,11,,flag=c0_path_suppress,unrest_bond,the iron bond's peace
@@ -12,3 +13,4 @@ peasant_contentment,chaplain,below,40,,0,,,,always,peasant_contentment,
 church_opinion,chaplain,below,35,,0,,,,always,church_opinion,
 army_quality,marshal,below,45,,0,,,,always,army_quality,
 legitimacy,spymaster,below,40,,0,,,,always,legitimacy,
+empty_seats,chancellor,above,0.75,,0,14,,,always,empty_seat,"an empty seat somebody can be asked to (candidates.csv); so little past its line that a dearth or a riot is heard first"

@@ -58,7 +58,6 @@ func _fixture() -> Dictionary:
 	Regiment.edit_of(state, code).morale = 50
 	state.king_state.x_m = 100000000
 	state.king_state.y_m = 100000000
-	repo.courier_kinds["ordinary"]["gold"] = 2
 	return {"repo": repo, "state": state, "code": code, "battle": battle}
 
 func _order(f: Dictionary, id: String, action: String) -> BattleOrder.Request:
@@ -265,6 +264,30 @@ func test_captured_unit_cannot_receive_regular_orders_or_march() -> void:
 	entry.dest_y_m = at.y
 	assert_false(ArmyMarch.march_one(f.repo, f.state, f.code, entry, f.state.absolute_day()).arrived)
 	assert_eq(Vector2i(entry.x_m, entry.y_m), at)
+
+## A surrender charges the captured nobles' house like any other capture, and the
+## battle's book says so.
+func test_a_surrender_moves_the_captured_nobles_house() -> void:
+	var f := _fixture()
+	var realm: String = f.repo.resolve_realm("player_realm")
+	var ids: Array = f.state.characters.keys()
+	ids.sort()
+	var kin: Character = null
+	for id: String in ids:
+		var person: Character = f.state.characters[id]
+		if kin == null and id != "you" and person.kingdom == realm and not person.family_name.is_empty():
+			kin = person
+	var kin_id := kin.id
+	var cohort: MilitaryCohort = f.state.military_cohorts[f.state.military_rosters[f.code].cohort_ids[0]]
+	cohort.identity = "noble"
+	cohort.family_name = kin.family_name
+	var before := kin.opinion
+	BattleOrders.issue(f.repo, f.state, _order(f, "given-up", "surrender"))
+	assert_eq(BattleOrders.deliver(f.repo, f.state, "given-up").status, "delivered")
+	assert_lt((f.state.characters[kin_id] as Character).opinion, before)
+	var book := BattleSystem.battle_by_id(f.state, 993).book
+	assert_eq(book.family_loss_ids, ["capture:battle_surrender:given-up"] as Array[String])
+	assert_false(book.family_changes.is_empty())
 
 ## Reinforcements that still muster in their town are not on the field: the
 ## regiment surrenders without them, and they stay with the crown.

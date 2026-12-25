@@ -74,16 +74,17 @@ class Deed:
 		return SOMETIMES
 
 
-	## Of these the ledger names only what became of a loan, and who was bought out of a faction.
+	## Of these the ledger names only what became of a loan, who was bought out of a faction and
+	## who took a seat at the council.
 	func line(_data: DataRepository) -> Variant:
-		return reason if kind in ["loan", "departure"] else ""
+		return reason if kind in ["loan", "departure", "seated"] else ""
 
 
 ## `reason_label`: the reason of a metric or gold line whose own op names none
 ## (EventSystem.apply_choice passes the choice's label), so that the screens can
 ## narrate it as an order's; "" for callers that narrate nothing.
 ## `line`: the key the ops' own reasons stand under in the translation table
-## (DataRepository.ops_line), so an op's reason is the message `<line>.<n>`, n the
+## (WordedRow.line_of), so an op's reason is the message `<line>.<n>`, n the
 ## op's place in `ops`; "" for ops no table mirrors, whose reasons are handed as written.
 static func apply(ops: String, state: GameState, data: DataRepository,
 		reason_label: Variant = "", line: String = "") -> Array[Effect]:
@@ -191,18 +192,18 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					push_error("EventEffects: no branch table: " + p[1])
 				var figures := Bond.figures_for(state, p[1])   # before the page is read and settled
 				var verdict := Bond.read(data, state, p[1])
-				var taken := {}
-				for rule: Dictionary in rules:
-					if TriggerDsl.evaluate(String(rule["requires"]), state, data, figures):
+				var taken: BranchRule = null
+				for rule: BranchRule in rules:
+					if TriggerDsl.evaluate(rule.requires, state, data, figures):
 						taken = rule
 						break
-				if taken.is_empty():
+				if taken == null:
 					push_error("EventEffects: branch %s matched no rule" % p[1])
-				elif String(taken["event_id"]) != "":
+				elif taken.event_id != "":
 					# the scene it leads to says what decided it
-					EventState.edit_of(state).schedule(String(taken["event_id"]), state.tick + int(taken["ticks"]),
+					EventState.edit_of(state).schedule(taken.event_id, state.tick + taken.ticks,
 						{} if Msg.is_ok(verdict) else verdict)
-					results.append(Deed.new("branch", String(taken["event_id"])))
+					results.append(Deed.new("branch", taken.event_id))
 			"bond":
 				# bond:<branch|branch> — the king's bond is written down (Bond.write): the
 				# lines of those branches, held against the figures of bond_month

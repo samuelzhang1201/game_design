@@ -186,17 +186,17 @@ func test_the_chapter_plays_on_in_a_save_that_holds_them_captive() -> void:
 	var events := EventSystem.new(data)
 	var saved := SaveLoad.load_game(path)
 	var opened := 0
-	for beat: Dictionary in data.events_by_id.values().filter(func(e: Dictionary) -> bool: return String(e["event_id"]).begins_with("c0_")):
-		for c: Dictionary in data.event_choices_all().filter(func(row: Dictionary) -> bool: return row["event_id"] == beat["event_id"]):
+	for beat: StoryEvent in data.events_by_id.values().filter(func(e: StoryEvent) -> bool: return e.event_id.begins_with("c0_")):
+		for c: EventChoice in data.event_choices_all().filter(func(row: EventChoice) -> bool: return row.event_id == beat.event_id):
 			var old := saved.copy()
-			EventState.edit_of(old).scheduled = [EventState.Beat.new(beat["event_id"], old.tick)]
+			EventState.edit_of(old).scheduled = [EventState.Beat.new(beat.event_id, old.tick)]
 			events.roll(old)
-			if events.apply_choice(String(c["choice_id"]), old) == null:
+			if events.apply_choice(c.choice_id, old) == null:
 				continue   # an answer this state does not offer
 			opened += 1
-			var said := "%s/%s" % [beat["event_id"], c["choice_id"]]
+			var said := "%s/%s" % [beat.event_id, c.choice_id]
 			assert_eq(StateRules.broken(data, old, false), [] as Array[String], said)
-			if String(c["effects"]).contains("die:") or String(c["effects"]).contains("_court:"):
+			if c.effects.contains("die:") or c.effects.contains("_court:"):
 				assert_eq(TickEngine.new(data).resolve_day(old).status, "complete", said)
 	assert_gt(opened, 100, "the chapter's answers were taken")
 	DirAccess.remove_absolute(path)

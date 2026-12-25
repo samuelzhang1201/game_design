@@ -39,15 +39,15 @@ const OPENING_HOSTS := [
 ## and lets every host take towns and manors and stay as long as it likes.
 ## Returns `repo`.
 static func open_on_invasion(repo: DataRepository) -> DataRepository:
-	for row: Dictionary in repo.raid_hosts:
+	for row: RaidHost in repo.raid_hosts:
 		for h: Array in OPENING_HOSTS:
-			if String(row["host_code"]) == h[0]:
-				row["regiments"] = (h[1] as Array).duplicate()
-				row["camp_day"] = 1
-				row["appear_day"] = h[2]
+			if row.host_code == h[0]:
+				row.regiments.assign(h[1])
+				row.camp_day = 1
+				row.appear_day = h[2]
 	for role: String in repo.ai_doctrines:
-		repo.ai_doctrines[role]["target_kinds"] = [EnemyAi.KIND_TOWN, EnemyAi.KIND_MANOR]
-		repo.ai_doctrines[role]["leave_after_days"] = 0
+		repo.ai_doctrines[role].target_kinds = [EnemyAi.KIND_TOWN, EnemyAi.KIND_MANOR]
+		repo.ai_doctrines[role].leave_after_days = 0
 	return repo
 
 
@@ -93,17 +93,17 @@ static func play_through(engine: TickEngine, s: GameState, last: int, acknowledg
 
 ## The first raid host of `role` in the pack's table; "" for none.
 static func host(repo: DataRepository, role: String) -> String:
-	for h: Dictionary in repo.raid_hosts:
-		if String(h["role"]) == role:
-			return String(h["host_code"])
+	for h: RaidHost in repo.raid_hosts:
+		if h.role == role:
+			return h.host_code
 	return ""
 
 
 ## The earliest appear_day among the pack's hosts; -1 for none.
 static func first_appear(repo: DataRepository) -> int:
 	var first := -1
-	for h: Dictionary in repo.raid_hosts:
-		var d := int(h["appear_day"])
+	for h: RaidHost in repo.raid_hosts:
+		var d := h.appear_day
 		first = d if first < 0 else mini(first, d)
 	return first
 

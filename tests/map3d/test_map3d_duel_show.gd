@@ -156,7 +156,7 @@ func test_the_champion_wears_a_crest_in_his_realms_colour() -> void:
 func test_every_foot_arm_has_its_cheer() -> void:
 	var repo := SuiteData.repo()
 	for arm: String in ["infantry", "archers", "axemen", "heavy_infantry", "militia"]:
-		var clips: Array = Map3DClipChain.of_column(repo.army_art[arm], "duel").get("CHEER", [])
+		var clips: Array = repo.army_art[arm].duel.get("CHEER", [])
 		assert_false(clips.is_empty(), arm + " names a CHEER")
 		var root := (load(GameArt.path(GameArt.ARMY_MODELS, arm)) as PackedScene).instantiate() as Node3D
 		add_child_autofree(root)
@@ -326,7 +326,7 @@ func test_the_kernels_winner_wins_on_the_field() -> void:
 	state.king_state.y_m = at.y
 	repo.balance["duel_odds_min_permille"] = 1000  # the crown's champion wins
 	repo.balance["duel_odds_max_permille"] = 1000
-	repo.duel_fates = [{"fate": "killed", "weight": 1}]
+	repo.duel_fates = [SuiteData.filled(DuelFate.new(), {"fate": "killed", "weight": 1})] as Array[DuelFate]
 	var offer := BattleParley.offer(repo, state, battle.id)
 	assert_eq(offer.status, "blocked", "the king is asked")
 	var crown := BattleParley.champions(repo, state, battle, BattleParley.crown_side(state, battle))
@@ -437,7 +437,7 @@ func test_the_winners_line_cheers_at_the_fate() -> void:
 	for winner: String in ["def", "att"]:  # the crown is "def"
 		var won: Map3DPiece = pieces[f["own"] if winner == "def" else f["foe"]]
 		var lost: Map3DPiece = pieces[f["foe"] if winner == "def" else f["own"]]
-		var cheers := not (Map3DClipChain.of_column(repo.army_art[won.build.model], "duel").get("CHEER", []) as Array).is_empty()
+		var cheers := not (repo.army_art[won.build.model].duel.get("CHEER", []) as Array).is_empty()
 		show.apply(_duels([_row(f, "wounded", 2, winner, "duel:cheer:" + winner)]).duel_shows, pieces)
 		var began := {}  # figure index -> the second its CHEER began
 		var lost_cheered := [false]

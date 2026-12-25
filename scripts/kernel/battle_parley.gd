@@ -145,24 +145,21 @@ static func due(repo: DataRepository, state: GameState, battle: Battle) -> bool:
 		and (not champions(repo, state, battle, "att").is_empty() or not champions(repo, state, battle, "def").is_empty())
 
 
-## A parley may be held: a formed, unfought field battle of two large lines in good order
+## A parley may be held: an unfought field battle of two large lines drawn up in good order
 ## that has had none.
 static func stands_ready(repo: DataRepository, state: GameState, battle: Battle) -> bool:
 	if not BattleDeployment.standoff_on(repo, battle) or battle.town != "" \
 			or battle.rounds != 0 or battle.talk.rites != null or battle.flight.routed_side != "":
 		return false
-	var formed: Dictionary = battle.ground.formed_day
 	for side: String in BattleSystem.SIDES:
 		var fit := 0
-		var any_formed := false
 		for code: String in battle.side(side).units:
 			if Units.record(state, code).tie.battle_retreat or TownMilitia.town_of(state, code) != "":
 				return false
 			fit += ArmySystem.fit_count(repo, state, code)
-			any_formed = any_formed or formed.has(code)
-		if fit < int(repo.bal("parley_min_fit_men")) or not any_formed:
+		if fit < int(repo.bal("parley_min_fit_men")):
 			return false
-	return true
+	return BattleDeployment.drawn_up(repo, state, battle)
 
 
 ## Today's parley for `battle_id`: NONE; BLOCKED while the king, present, has the choice
@@ -489,14 +486,14 @@ static func __fight(repo: DataRepository, state: GameState, battle: Battle, toke
 	duel.passes = 1 + w % 3
 	duel.winner = crown if w < odds else foe
 	var total := 0
-	for row: Dictionary in repo.duel_fates:
-		total += int(row["weight"])
+	for some in repo.duel_fates:
+		total += some.weight
 	var f := state.rng.randi_range(0, total - 1)
 	var fate := ""
-	for row: Dictionary in repo.duel_fates:
-		f -= int(row["weight"])
+	for some in repo.duel_fates:
+		f -= some.weight
 		if f < 0:
-			fate = String(row["fate"])
+			fate = some.fate
 			break
 	var won: bool = duel.winner == crown
 	var winner := String(duel.crown if won else duel.enemy)

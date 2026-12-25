@@ -90,7 +90,7 @@ func test_a_market_stall_stops_casting_before_its_town_does() -> void:
 
 func _cast_of(houses: Map3DLayerHouses) -> Dictionary:
 	var out: Dictionary = {}
-	for node: Node in houses.get_children():
-		if node is MultiMeshInstance3D and (node as MultiMeshInstance3D).visible:
-			out[node.get_meta("house_type")] = (node as MultiMeshInstance3D).cast_shadow
+	for node in houses.batches():
+		if node.is_visible_in_tree():
+			out[node.get_meta("house_type")] = node.cast_shadow
 	return out

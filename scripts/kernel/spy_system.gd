@@ -71,14 +71,20 @@ static func estimate(repo: DataRepository, v: int, q: int, bias: int, round_to: 
 	return [lo, maxi(lo, hi)]
 
 
+## A fact's row; one the table lacks is a blank one, told to the last unit.
+static func fact_of(repo: DataRepository, key: String) -> IntelFact:
+	var known: IntelFact = repo.intel_facts.get(key)
+	return known if known != null else IntelFact.new()
+
+
 static func _round_to(repo: DataRepository, key: String) -> int:
-	return int((repo.intel_facts.get(key, {}) as Dictionary).get("round_to", 1))
+	return fact_of(repo, key).round_to
 
 
 ## A fact's name: its mirrored cell (a message), the key for one the table lacks.
 static func _label(repo: DataRepository, key: String) -> Variant:
-	var row: Dictionary = repo.intel_facts.get(key, {})
-	return DataRepository.authored(row, "label") if not row.is_empty() else key
+	var known: IntelFact = repo.intel_facts.get(key)
+	return known.named() if known != null else key
 
 
 ## What a manor's "output" fact measures — the one measure the spy's report

@@ -7,10 +7,6 @@ const Rows := preload("res://tests/view_rows.gd")
 
 func _fixture(protected_source: int, reverse := false) -> Dictionary:
 	var repo := SuiteData.open_country(SuiteData.repo())
-	# One 40-person disc per unit: diameter 40 m, centres 80 m apart.
-	for row: Dictionary in repo.unit_footprints.values():
-		row.radius_m = 20
-		row.pitch_m = 80
 	var state := SuiteData.campaign(repo, 9447)
 	state.town_seat.clear() # These encounters contain mobile field columns.
 	state.tick = 1

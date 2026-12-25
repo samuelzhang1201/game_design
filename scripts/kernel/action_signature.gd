@@ -13,8 +13,15 @@ static func of(line: CsvLine) -> ActionSignature:
 	var out := ActionSignature.new()
 	out.action_code = line.text("action_code")
 	out.variant = line.text("variant")
+	out.leaning = leaning_in(line)
+	return out
+
+
+## A row's stand on each of the five axes, from the columns named for them.
+static func leaning_in(line: CsvLine) -> Dictionary[String, float]:
+	var out: Dictionary[String, float] = {}
 	for axis: String in OpinionDrift.AXES:
-		out.leaning[axis] = line.number(axis)
+		out[axis] = line.number(axis)
 	return out
 
 

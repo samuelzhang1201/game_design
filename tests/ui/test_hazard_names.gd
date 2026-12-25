@@ -44,3 +44,33 @@ func test_every_zone_of_the_pack_has_a_chinese_name() -> void:
 
 func test_a_name_the_pack_does_not_hold_stands_as_it_is() -> void:
 	assert_eq(Words.hazard_name(session.kernel.data, null, "Some Flood"), "Some Flood")
+
+
+## Take the Throne: the strip tells what lies on the crown's own land, the worst first. What lies
+## abroad (the flood at Thatcham) and what does nothing (a fault line, the preaching) is not told.
+func test_a_new_reign_tells_what_lies_on_the_crowns_land() -> void:
+	var root: GameRoot = load("res://scenes/game_root.tscn").instantiate()
+	add_child_autofree(root)
+	root.set_process(false)
+	await wait_process_frames(2)
+	TranslationServer.set_locale("zh")   # the root took the player's own setting
+	root.begin_new_reign()
+	await wait_until(func() -> bool: return root.current_screen is ConversationScene, 5.0)
+	await wait_process_frames(2)
+	var told: Array = root.news_ticker().items().filter(func(line: String) -> bool: return "开始" in line)
+	var names: Array = ["dearth", "wighamnian_revolters", "botfordan_avalanche"].map(func(id: String) -> String:
+		return Words.text(session.kernel.data, session.kernel.state,
+			Msg.make("hazard.news.over", {"hazard": session.kernel.state.hazards[id].label})).trim_suffix("已经过去。"))
+	assert_eq(told.size(), names.size(), str(told))
+	for i in mini(told.size(), names.size()):
+		assert_string_starts_with(told[i], names[i])
+	session.run(&"restart")
+
+
+func test_the_marshals_list_of_robbers_names_a_pack_hazard_in_chinese() -> void:
+	session.run(&"start_campaign", [42])
+	var flood: Array = session.kernel.state.hazards.values().filter(func(h: Hazard) -> bool: return h.kind == "Flood")
+	assert_false(flood.is_empty())
+	var line := Words.text(session.kernel.data, session.kernel.state,
+		Msg.make("letter.marshal.loss_robbed", {"lost": 3, "items": [flood[0].label]}))
+	assert_true("洪水" in line, line)

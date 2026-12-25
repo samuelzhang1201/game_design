@@ -112,8 +112,9 @@ func test_an_empty_seats_concern_is_spoken_by_another() -> void:
 	s.council.erase("chancellor")
 	s.metrics["unrest"] = 37.0
 	var concerns := ConcernScanner.scan(s, data)
-	assert_eq(__metrics(concerns), ["unrest"])
-	assert_eq(String(concerns[0]["seat"]), "marshal")
+	assert_eq(__metrics(concerns), ["unrest", "empty_seats"])
+	for concern: Dictionary in concerns:
+		assert_eq(String(concern["seat"]), "marshal")
 	for sug: Dictionary in gen.generate(s, concerns):
 		assert_true(s.council.has(String(sug["seat"])), "%s is spoken by someone at the table" % sug["pitch_key"])
 
@@ -136,15 +137,15 @@ func test_the_bond_is_measured_by_where_the_month_leads() -> void:
 ## The bond's lines are those its reckoning reads (chapter_branches.csv, c0_br_ending).
 func test_the_bonds_lines_are_the_reckonings() -> void:
 	var asked := {}
-	for rule: Dictionary in data.chapter_branches["c0_br_ending"]:
-		for clause: String in String(rule["requires"]).split("&"):
+	for rule: BranchRule in data.chapter_branches["c0_br_ending"]:
+		for clause: String in rule.requires.split("&"):
 			for sign: String in [">", "<"]:
 				if sign in clause and not "=" in clause:
 					asked[clause.get_slice(sign, 0) + ":" + clause.get_slice(sign, 1)] = true
 	var spoken := {}
-	for row: Dictionary in data.concerns:
-		if String(row["told"]).ends_with("_bond"):
-			spoken["%s:%s" % [row["metric"], row["line"]]] = true
+	for row: ConcernRule in data.concerns:
+		if row.told.ends_with("_bond"):
+			spoken["%s:%d" % [row.metric, int(row.line)]] = true
 	assert_eq(spoken, asked)
 
 
@@ -168,16 +169,57 @@ func test_no_advice_stands_two_months_running() -> void:
 ## Every line a concern or an order is spoken with is in the templates, with its reply.
 func test_every_concern_and_order_has_its_words() -> void:
 	var words := {}
-	for row: Dictionary in data.templates:
-		words[row["key"]] = true
-	for row: Dictionary in data.concerns:
-		assert_true(words.has("concern_" + String(row["told"])), String(row["told"]))
+	for row: TemplateLine in data.templates:
+		words[row.key] = true
+	for row: ConcernRule in data.concerns:
+		assert_true(words.has("concern_" + row.told), row.told)
 	var s := __healthy()
 	var pitches: Array = gen._standing_menu(s)
 	for metric: String in ["grain", "treasury", "unrest", "peasant_contentment", "church_opinion", "army_quality", "legitimacy"]:
 		pitches += gen._candidates_for({"metric": metric, "value": 1000.0, "line": 5000.0}, s)
+	s.council.erase("chancellor")
+	pitches += gen._candidates_for({"metric": ConcernScanner.EMPTY_SEATS}, s)
 	for sug: Dictionary in pitches:
 		for kind: String in ["pitch_", "reply_"]:
 			assert_true(words.has(kind + String(sug["pitch_key"])), kind + String(sug["pitch_key"]))
 		assert_true(words.has("outcome_" + (sug["request"] as ActionRequest).action_code))
 		assert_ne(tr(String(sug["tradeoff"]["key"])), String(sug["tradeoff"]["key"]))
+
+
+## What an order is said to cost (ActionSystem.cost_of) is what it takes, for every order
+## the council can propose, and a gold figure in its words is what the treasury moves by.
+func test_every_proposal_costs_what_it_says() -> void:
+	var s := __healthy()
+	var pitches: Array = gen._standing_menu(s)
+	for metric: String in ["grain", "treasury", "unrest", "peasant_contentment", "church_opinion", "army_quality", "legitimacy"]:
+		pitches += gen._candidates_for({"metric": metric, "value": 1000.0, "line": 5000.0}, s)
+	s.council.erase("chancellor")   # and those who can be asked to an empty seat, from month 14
+	s.tick = 14
+	pitches += gen._candidates_for({"metric": ConcernScanner.EMPTY_SEATS}, s)
+	var bought := false
+	for sug: Dictionary in pitches:
+		var request: ActionRequest = sug["request"]
+		var what := SuggestionGenerator.order_key(request)
+		var before := s.fingerprints()
+		var cost := sys.cost_of(request, s)
+		assert_eq(s.fingerprints(), before, what + ": asking changed nothing")
+		if cost == null:
+			assert_false(Msg.is_ok(sys.validate(request, s)), what)
+			continue
+		var after := s.copy()
+		sys.execute(request, after)
+		var moved := roundi(after.metrics["treasury"] - s.metrics["treasury"])
+		assert_eq(int(cost.paid.get("treasury", 0)), maxi(-moved, 0), what)
+		var said: Dictionary = sug["tradeoff"]["params"]
+		if said.has("gold"):
+			assert_eq(String(said["gold"]), MapRegiments.grouped(absi(moved)), what)
+		if request.action_code == "GOODS_BUY":
+			bought = true
+			assert_eq(String(said["goods"]), MapRegiments.grouped(roundi(after.metrics["grain"] - s.metrics["grain"])), what)
+	assert_true(bought, "grain was among them")
+
+
+func test_a_refused_order_has_no_cost() -> void:
+	var s := __healthy()
+	var request := ActionRequest.make(LawSystem.ACTION, {"law": "grain_ration", "value": LawSystem.decreed(data, s, "grain_ration")})
+	assert_null(sys.cost_of(request, s), "the law stands there already")

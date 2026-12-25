@@ -41,7 +41,7 @@ The stand-off should be the tense, ceremonious moment before a medieval battle, 
 
 ## 4. When it opens
 
-- **Once per field battle**, when at least one unit of each side has formed on its line and before any round. It is the stand-off's own day: `battle_standoff_days` stays 1. The clock is stopped while a choice waits, as for every battle decision.
+- **Once per field battle**, on the day the lines stand drawn up (`GAME_RULES.md`, "Battles") and before any round. It adds no day: `battle_standoff_days` stays 1. The clock is stopped while a choice waits, as for every battle decision.
 - Only when each side has at least 500 fit men *(tune)*. Smaller fights go as today.
 - Never when a side is withdrawing or routed, or is a town's militia; never at a siege or a storm.
 - The same enemy host offers talks or calls a duel again only after 10 days *(tune)*. Within them the king may still call its men out, and the host may decline without paying for it. The king's rite is not bound by this.
@@ -142,7 +142,7 @@ All values *(tune)*. A champion's own gain or loss of prestige (§5.2) stays: it
 └──────────────────────────────────────────────────────┘
 ```
 
-- The window stands in the lower third, never over the middle of the field, and does not dim the map. It is the battle decision's window in the house style (`ART_DIRECTION.md`). Each button shows its price; each result prints its lines of effect with reasons.
+- The window stands in the lower third, never over the middle of the field, and does not dim the map. It is the battle decision's window in the house style (`ART_DIRECTION.md`). Every answer is in sight without scrolling and shows its price before it is given: the envoys' under its button, a champion's over the champions as he is pointed at, the refusal's beside it in the window's head. Each result prints its lines of effect with reasons, the regiments whose morale moved alike on one line.
 - **Opening it moves the camera** to see both lines and the ground between; the player may move it freely after.
 - **The envoys** ride out from each commander's corner with a banner, meet, and ride back.
 - **The duel**: both champions ride out, salute, make one to three passes, and the fate is shown: a fall, a man led away, a man helped off, a body. The lines raise their weapons for the winner. At most about 15 seconds *(tune)*; one click ends it.

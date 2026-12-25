@@ -36,7 +36,7 @@ func _at_day(absolute: int) -> void:
 
 
 func _appear(host: String) -> int:
-	return int(EnemyAi.row_of(repo, s, host)["appear_day"])
+	return EnemyAi.row_of(repo, s, host).appear_day
 
 
 func _due() -> Array:
@@ -193,7 +193,7 @@ func test_a_town_still_held_is_the_border_lost() -> void:
 ## its next one, `also` ("": it took none): the garrison's code.
 func _left_to_a_garrison(town: String, also := "") -> String:
 	repo.balance["ai_target_reach_km"] = 1000.0
-	__taken(town, s.absolute_day() - int(repo.ai_doctrines[EnemyAi.ROLE_MAIN]["hold_days"]))
+	__taken(town, s.absolute_day() - repo.ai_doctrines[EnemyAi.ROLE_MAIN].hold_days)
 	s.ai_hosts[main].mode = EnemyAi.MODE_HOLD
 	s.ai_hosts[main].aim(EnemyAi.KIND_TOWN, town)
 	for c: String in EnemyAi.regiments_of(s, main):
@@ -366,6 +366,6 @@ func test_every_variant_plays_to_every_answer() -> void:
 					"%s %s has its outcome line" % [id, choice])
 				var one_of: Array = ["spears_rode", "spears_home", "spears_parley"] if id in SPEARS else OUTCOMES if id in AFTER else ["war_silver_found"]
 				assert_eq(one_of.filter(func(f: String) -> bool: return f in t.event_state.flags).size(), 1, "%s %s" % [id, choice])
-	for c: Dictionary in repo.chapter_event_choices:
-		if String(c["event_id"]) in SPEARS + AFTER + [CHEST]:
-			assert_has(answered, "%s/%s" % [c["event_id"], c["choice_id"]], "offered under some law")
+	for c in repo.chapter_event_choices:
+		if c.event_id in SPEARS + AFTER + [CHEST]:
+			assert_has(answered, "%s/%s" % [c.event_id, c.choice_id], "offered under some law")

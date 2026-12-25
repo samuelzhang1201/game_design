@@ -250,20 +250,27 @@ func suggestion_buttons() -> Array:
 ## on-screen speaker left to tint them for; that nuance lives on the
 ## conversation stage's pitch beats instead). {tradeoff} is stripped from
 ## the label itself (passed empty + strip_edges) since the tooltip already
-## carries the tradeoff text in full.
+## carries the tradeoff text in full, with the whole price under it.
 func _render_suggestions(report: TickReport) -> void:
 	for child in suggestions_box.get_children():
 		child.queue_free()
 	_suggestion_buttons = []
-	for i in report.suggestions.size():
-		var sug: Dictionary = report.suggestions[i]
+	var kernel := session.kernel
+	var today := SuggestionGenerator.today(kernel.data, kernel.state, report, ConcernScanner.today(kernel.state, kernel.data, report))
+	for made: Dictionary in report.suggestions:
+		var taken := __taken(made["request"])   # one given stands, shown as taken
+		var key := SuggestionGenerator.order_key(made["request"])
+		if not taken and not today.has(key):
+			continue
+		var sug: Dictionary = made if taken else today[key]
+		var i := _suggestion_buttons.size()
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		# A lettered response ("A. Raise the levies"), left-aligned.
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.set_meta("suggestion", sug)
-		b.disabled = __taken(sug["request"])
+		b.disabled = taken
 		__word_suggestion(b, i)
 		b.pressed.connect(_on_suggestion.bind(sug, b))
 		# Suggestions surface in sequence, not all at once;
@@ -298,20 +305,28 @@ func __word_suggestion(b: Button, i: int) -> void:
 	b.text = "%s.  %s" % [char(65 + i), TemplateVoicer.line_for(session.kernel.data,
 		"pitch_" + String(sug["pitch_key"]), [],
 		session.kernel.state.tick, {"tradeoff": ""}).strip_edges()]
-	b.tooltip_text = Words.text(session.kernel.data, session.kernel.state, sug["tradeoff"])
+	var told := [sug["tradeoff"]] + CourtWords.paid(session.kernel.query(&"order_cost", [sug["request"]]))
+	b.tooltip_text = "\n".join(Words.each(session.kernel.data, session.kernel.state, told))
 
 
 ## Whether this order was already given this month, here or in a talk: its
-## suggestion shows as taken. The kernel keeps the month's orders.
+## suggestion shows as taken, for whatever gold it was given: the sum follows the purse and
+## the stores through the month. The kernel keeps the month's orders.
 func __taken(request: ActionRequest) -> bool:
+	var but_the_gold := func(params: Dictionary) -> Dictionary:
+		var rest := params.duplicate()
+		rest.erase("gold")
+		return rest
 	return session.kernel.state.recent_outcomes.any(func(o: OrderOutcome) -> bool:
-		return o.action_code == request.action_code and o.params == request.params)
+		return o.action_code == request.action_code and but_the_gold.call(o.params) == but_the_gold.call(request.params))
 
 
 func _on_suggestion(sug: Dictionary, btn: Button) -> void:
 	var outcome: OrderOutcome = await session.ask(&"try_execute", [sug["request"]])
 	if not outcome.ok:
 		_log("herald", Words.text(session.kernel.data, session.kernel.state, outcome.error))
+		if session.kernel.current_report != null:   # one that no longer holds leaves the column
+			_render_suggestions(session.kernel.current_report)
 		return
 	var line: String = TemplateVoicer.line_for(session.kernel.data,
 		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick)

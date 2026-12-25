@@ -10,12 +10,12 @@ func before_each() -> void:
 	data = SuiteData.repo()
 	# Synthetic pool: deterministic, independent of the real content task.
 	data.events = [
-		{"event_id": "ev_a", "category": "folk", "trigger": "always", "weight": "1",
-			"cooldown_ticks": "4", "once": "0", "voice": "template", "title_key": "event_ev_a"},
-		{"event_id": "ev_once", "category": "folk", "trigger": "always", "weight": "1",
-			"cooldown_ticks": "0", "once": "1", "voice": "template", "title_key": "event_ev_once"},
-		{"event_id": "ev_gated", "category": "realm", "trigger": "grain<5", "weight": "99",
-			"cooldown_ticks": "0", "once": "0", "voice": "template", "title_key": "event_ev_gated"},
+		SuiteData.filled(StoryEvent.new(), {"event_id": "ev_a", "category": "folk", "trigger": "always", "weight": 1.0,
+			"cooldown_ticks": 4, "once": false, "voice": "template", "title_key": "event_ev_a"}),
+		SuiteData.filled(StoryEvent.new(), {"event_id": "ev_once", "category": "folk", "trigger": "always", "weight": 1.0,
+			"cooldown_ticks": 0, "once": true, "voice": "template", "title_key": "event_ev_once"}),
+		SuiteData.filled(StoryEvent.new(), {"event_id": "ev_gated", "category": "realm", "trigger": "grain<5", "weight": 99.0,
+			"cooldown_ticks": 0, "once": false, "voice": "template", "title_key": "event_ev_gated"}),
 	]
 	# A synthetic pool has no chapter: clear the prologue too, or
 	# new_campaign schedules its opener into a pool that cannot fire it.
@@ -23,23 +23,13 @@ func before_each() -> void:
 	data.chapter_event_choices = []
 	data.events_by_id = {}
 	for row in data.events:
-		data.events_by_id[row["event_id"]] = row
+		data.events_by_id[row.event_id] = row
 	data.event_choices = [
-		{"event_id": "ev_a", "choice_id": "accept", "label": "Accept the geese",
-			"centralism": "0", "militarism": "0", "orthodoxy": "0",
-			"tax_incidence": "20", "expansionism": "0",
-			"effects": "metric:peasant_contentment:2", "requires": ""},
-		{"event_id": "ev_a", "choice_id": "refuse", "label": "Refuse",
-			"centralism": "0", "militarism": "0", "orthodoxy": "0",
-			"tax_incidence": "0", "expansionism": "0",
-			"effects": "metric:peasant_contentment:-2", "requires": ""},
-		{"event_id": "ev_once", "choice_id": "ok", "label": "So be it",
-			"centralism": "0", "militarism": "0", "orthodoxy": "0",
-			"tax_incidence": "0", "expansionism": "0", "effects": "flag:seen_once",
-			"requires": ""},
-		{"event_id": "ev_gated", "choice_id": "ok", "label": "Endure",
-			"centralism": "0", "militarism": "0", "orthodoxy": "0",
-			"tax_incidence": "0", "expansionism": "0", "effects": "", "requires": ""},
+		SuiteData.filled(EventChoice.new(), {"event_id": "ev_a", "choice_id": "accept", "label": "Accept the geese", "effects": "metric:peasant_contentment:2", "requires": "",
+			"leaning": {"tax_incidence": 20.0} as Dictionary[String, float]}),
+		SuiteData.filled(EventChoice.new(), {"event_id": "ev_a", "choice_id": "refuse", "label": "Refuse", "effects": "metric:peasant_contentment:-2", "requires": ""}),
+		SuiteData.filled(EventChoice.new(), {"event_id": "ev_once", "choice_id": "ok", "label": "So be it", "effects": "flag:seen_once", "requires": ""}),
+		SuiteData.filled(EventChoice.new(), {"event_id": "ev_gated", "choice_id": "ok", "label": "Endure", "effects": "", "requires": ""}),
 	]
 	s = SuiteData.campaign(data, 42)
 	s.tick = 1
@@ -99,7 +89,7 @@ func test_apply_choice_metric_effect_carries_choice_label_as_reason() -> void:
 ## column) comes back as a code, through a typed order's EVENT_CHOICE too;
 ## a choice with none carries "".
 func test_apply_choice_carries_the_authored_pose() -> void:
-	data.event_choices[1]["pose"] = "afraid"
+	data.event_choices[1].pose = "afraid"
 	s.pending_event = null
 	es._fire("ev_a", s)
 	assert_eq(es.apply_choice("refuse", s).pose, "afraid")
@@ -153,17 +143,11 @@ func test_reload_with_pending_event_is_bit_identical() -> void:
 
 func test_no_eligible_choices_returns_empty() -> void:
 	# Add an event with no eligible choices (requires unfilled seat)
-	var ev_no_choice := {
-		"event_id": "ev_no_choice", "category": "folk", "trigger": "always", "weight": "1",
-		"cooldown_ticks": "0", "once": "0", "voice": "template", "title_key": "event_none"
-	}
+	var ev_no_choice: StoryEvent = SuiteData.filled(StoryEvent.new(), {"event_id": "ev_no_choice", "category": "folk", "trigger": "always", "weight": 1.0,
+		"cooldown_ticks": 0, "once": false, "voice": "template", "title_key": "event_none"})
 	data.events.append(ev_no_choice)
 	data.events_by_id["ev_no_choice"] = ev_no_choice
-	data.event_choices.append({
-		"event_id": "ev_no_choice", "choice_id": "gated_choice", "label": "Gated",
-		"centralism": "0", "militarism": "0", "orthodoxy": "0",
-		"tax_incidence": "0", "expansionism": "0", "effects": "", "requires": "seat_filled=admiral"
-	})
+	data.event_choices.append(SuiteData.filled(EventChoice.new(), {"event_id": "ev_no_choice", "choice_id": "gated_choice", "label": "Gated", "effects": "", "requires": "seat_filled=admiral"}))
 
 	# Try to fire this event; should return null and leave state unchanged
 	var pity_before := int(s.event_state.pity)

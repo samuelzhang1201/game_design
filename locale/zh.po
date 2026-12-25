@@ -172,6 +172,9 @@ msgstr "整编后等待合格的现有贵族接任"
 msgid "army.personnel.battle_round"
 msgstr "{place}之战第 {day} 天：{outcome}；攻方{attacker_lower}，守方{defender_lower}"
 
+msgid "army.personnel.called_to_council"
+msgstr "指挥官应召入议事会任职"
+
 msgid "army.personnel.desertion"
 msgstr "逃亡为民：{regiment}"
 
@@ -1879,6 +1882,9 @@ msgstr "征召兵日渐松懈，素质只有 {value}——我可不敢带他们�
 msgid "council.template.concern_church_opinion.any.0.text"
 msgstr "布道坛上对我们日渐冷淡。教会的好感只有 {value}。"
 
+msgid "council.template.concern_empty_seat.any.0.text"
+msgstr "陛下，这张桌子旁有一把椅子空着，该它管的文书已经开始往我们几个手里送了。"
+
 msgid "council.template.concern_faction.any.0.text"
 msgstr "陛下，{faction}不会自己安静下来。每放任一个月，就有更多的话以它的名义说出来。"
 
@@ -1890,6 +1896,9 @@ msgstr "我们有 {value} 存粮。不管宫廷神父怎么说，祈祷可填不
 
 msgid "council.template.concern_grain_bond.any.0.text"
 msgstr "照现在的样子，到约定到期时，不算秋收，仓里只有 {value}。约定要的是 {line}。"
+
+msgid "council.template.concern_grain_bond_counted.any.0.text"
+msgstr "陛下，秋收已经入账。照现在的样子，到约定到期时仓里只有 {value}。约定要的是 {line}。"
 
 msgid "council.template.concern_legitimacy.any.0.text"
 msgstr "陛下，有人在私下议论王室本身。最好趁流言尚未坐大就加以回应。"
@@ -2233,20 +2242,38 @@ msgstr "两千五百金打开了道路，还买来一封谈论相互谅解的客
 msgid "council.template.event_c0_11h_read.any.0.text"
 msgstr "各栏数字从头念到了尾。最后一栏沉甸甸的，整个大厅都听见了它落地的声音。"
 
+msgid "council.template.event_c0_11hk_read.any.0.text"
+msgstr "各栏数字从头念到了尾。最后一栏沉甸甸的，整个大厅都听见了它落地的声音。"
+
 msgid "council.template.event_c0_11h_steward.any.0.text"
+msgstr "国王不在场，总管用平淡的声音向议会念出一个丰年。她没有添油加醋。她从不添油加醋。"
+
+msgid "council.template.event_c0_11hk_steward.any.0.text"
 msgstr "国王不在场，总管用平淡的声音向议会念出一个丰年。她没有添油加醋。她从不添油加醋。"
 
 msgid "council.template.event_c0_11h_walk.any.0.text"
 msgstr "账目送来时，你正和收割的人一起站在麦茬地里。数字沉甸甸的，欢呼声越过田野传到你耳边。"
 
+msgid "council.template.event_c0_11hk_walk.any.0.text"
+msgstr "账目送来时，你正顶着寒风走在河谷的路上。数字沉甸甸的，送信的骑手还没下马就喊了起来。"
+
 msgid "council.template.event_c0_11t_read.any.0.text"
+msgstr "各栏数字从头念到了尾。没有人说出“单薄”二字，每个人都听出来了。"
+
+msgid "council.template.event_c0_11tk_read.any.0.text"
 msgstr "各栏数字从头念到了尾。没有人说出“单薄”二字，每个人都听出来了。"
 
 msgid "council.template.event_c0_11t_steward.any.0.text"
 msgstr "国王不在场，总管用平淡的声音向议会念出一个歉年，并两次被问到她是否确定。"
 
+msgid "council.template.event_c0_11tk_steward.any.0.text"
+msgstr "国王不在场，总管用平淡的声音向议会念出一个歉年，并两次被问到她是否确定。"
+
 msgid "council.template.event_c0_11t_walk.any.0.text"
 msgstr "你先走过麦茬地，再去看数字。田野提前一个小时，把数字要说的话告诉了你。"
+
+msgid "council.template.event_c0_11tk_walk.any.0.text"
+msgstr "你先走过河谷的路，再去看数字。光秃的田野提前一个小时，把数字要说的话告诉了你。"
 
 msgid "council.template.event_c0_12_nothing.any.0.text"
 msgstr "没有账簿可以摆上任何一张桌子。他像打了胜仗似的道了晚安，而他也许是对的。"
@@ -3466,6 +3493,9 @@ msgstr "法令已盖印，信使奔赴每一个须遵行的地方。"
 msgid "council.template.outcome_levy_raise.any.0.text"
 msgstr "军士们在每一块草地上操练常备军。"
 
+msgid "council.template.outcome_recruit_courtier.any.0.text"
+msgstr "侍童掸去空椅子上的灰，到了傍晚，已经有人坐在上面。"
+
 msgid "council.template.outcome_spy_mission.any.0.text"
 msgstr "金子在僻静的屋子里悄悄易手。"
 
@@ -3477,6 +3507,9 @@ msgstr "道路假以时日自会回本。{tradeoff}"
 
 msgid "council.template.pitch_buy_grain.any.0.text"
 msgstr "外头有粮可买，只要出得起钱。{tradeoff}"
+
+msgid "council.template.pitch_buy_grain_bond.any.0.text"
+msgstr "陛下，外头有粮可买，可花的是约定要的金子。{tradeoff}"
 
 msgid "council.template.pitch_charter_guilds.any.0.text"
 msgstr "行会想要一张特许状。给他们吧。{tradeoff}"
@@ -3538,6 +3571,15 @@ msgstr "给我钱，我给您一支令人生畏的军队。{tradeoff}"
 msgid "council.template.pitch_raise_tax.any.0.text"
 msgstr "把税率提高一点。{tradeoff}"
 
+msgid "council.template.pitch_recruit_char_guildmaster_tessa.any.0.text"
+msgstr "Tessa 行会长一周里平息的争吵，比我们一季还多。请她入席吧。{tradeoff}"
+
+msgid "council.template.pitch_recruit_char_lady_corina.any.0.text"
+msgstr "Corina 夫人治理着 Ashvale，那里没有人敢迟迟不回话。请她入席吧。{tradeoff}"
+
+msgid "council.template.pitch_recruit_char_queen.any.0.text"
+msgstr "王后是在账房里长大的，我们给她看过的每一页她都读完了。请她入席吧。{tradeoff}"
+
 msgid "council.template.pitch_sell_grain.any.0.text"
 msgstr "仓里的粮比用得着的多。卖掉一些吧。{tradeoff}"
 
@@ -3558,6 +3600,9 @@ msgstr "修路吧。贸易必须流通。"
 
 msgid "council.template.reply_buy_grain.any.0.text"
 msgstr "买吧。金子磨不成面粉。"
+
+msgid "council.template.reply_buy_grain_bond.any.0.text"
+msgstr "买吧，约定要多少金子以后再说。"
 
 msgid "council.template.reply_charter_guilds.any.0.text"
 msgstr "把特许状拟好，我来盖印。"
@@ -3615,6 +3660,15 @@ msgstr "征召士兵，好好操练。"
 
 msgid "council.template.reply_raise_tax.any.0.text"
 msgstr "提高税率。怨言由我来承受。"
+
+msgid "council.template.reply_recruit_char_guildmaster_tessa.any.0.text"
+msgstr "派人去行会大厅请 Tessa 行会长，告诉她是为了一把椅子的事。"
+
+msgid "council.template.reply_recruit_char_lady_corina.any.0.text"
+msgstr "给 Corina 夫人写信。她愿意的话，椅子就是她的。"
+
+msgid "council.template.reply_recruit_char_queen.any.0.text"
+msgstr "那我去请王后，而且要郑重地请。"
 
 msgid "council.template.reply_sell_grain.any.0.text"
 msgstr "能省出来的就卖，多一袋也不行。"
@@ -4186,7 +4240,7 @@ msgid "data.action.realm_gift.label"
 msgstr "向外国赠金"
 
 msgid "data.action.recruit_courtier.label"
-msgstr "招揽人才入朝"
+msgstr "填补议事会的空席"
 
 msgid "data.action.seat_unlock.label"
 msgstr "设立新的议会席位"
@@ -5229,89 +5283,176 @@ msgstr "与他谈判"
 msgid "data.chapter_choice.c0_11h.read.effects.0"
 msgstr "Louthton 的收成，由王室喂饱的人手收割"
 
+msgid "data.chapter_choice.c0_11hk.read.effects.0"
+msgstr "Louthton 的收成，由王室喂饱的人手收割"
+
 msgid "data.chapter_choice.c0_11h.read.effects.1"
+msgstr "河谷丰收"
+
+msgid "data.chapter_choice.c0_11hk.read.effects.1"
 msgstr "河谷丰收"
 
 msgid "data.chapter_choice.c0_11h.read.effects.2"
 msgstr "在公开的议会上清点全年"
 
+msgid "data.chapter_choice.c0_11hk.read.effects.2"
+msgstr "在公开的议会上清点全年"
+
 msgid "data.chapter_choice.c0_11h.read.effects.3"
+msgstr "王室自有土地上的磨坊与粮仓"
+
+msgid "data.chapter_choice.c0_11hk.read.effects.3"
 msgstr "王室自有土地上的磨坊与粮仓"
 
 msgid "data.chapter_choice.c0_11h.read.label"
 msgstr "念出来——每一栏都念"
 
+msgid "data.chapter_choice.c0_11hk.read.label"
+msgstr "念出来——每一栏都念"
+
 msgid "data.chapter_choice.c0_11h.steward.effects.0"
+msgstr "Louthton 的收成，由王室喂饱的人手收割"
+
+msgid "data.chapter_choice.c0_11hk.steward.effects.0"
 msgstr "Louthton 的收成，由王室喂饱的人手收割"
 
 msgid "data.chapter_choice.c0_11h.steward.effects.1"
 msgstr "河谷丰收"
 
+msgid "data.chapter_choice.c0_11hk.steward.effects.1"
+msgstr "河谷丰收"
+
 msgid "data.chapter_choice.c0_11h.steward.effects.2"
+msgstr "账目由她宣读"
+
+msgid "data.chapter_choice.c0_11hk.steward.effects.2"
 msgstr "账目由她宣读"
 
 msgid "data.chapter_choice.c0_11h.steward.effects.3"
 msgstr "国王缺席了自己的清算"
 
+msgid "data.chapter_choice.c0_11hk.steward.effects.3"
+msgstr "国王缺席了自己的清算"
+
 msgid "data.chapter_choice.c0_11h.steward.effects.4"
+msgstr "王室自有土地上的磨坊与粮仓"
+
+msgid "data.chapter_choice.c0_11hk.steward.effects.4"
 msgstr "王室自有土地上的磨坊与粮仓"
 
 msgid "data.chapter_choice.c0_11h.steward.label"
 msgstr "我不在场，让总管念给议会听"
 
+msgid "data.chapter_choice.c0_11hk.steward.label"
+msgstr "我不在场，让总管念给议会听"
+
 msgid "data.chapter_choice.c0_11h.walk.effects.0"
+msgstr "Louthton 的收成，由王室喂饱的人手收割"
+
+msgid "data.chapter_choice.c0_11hk.walk.effects.0"
 msgstr "Louthton 的收成，由王室喂饱的人手收割"
 
 msgid "data.chapter_choice.c0_11h.walk.effects.1"
 msgstr "河谷丰收"
 
+msgid "data.chapter_choice.c0_11hk.walk.effects.1"
+msgstr "河谷丰收"
+
 msgid "data.chapter_choice.c0_11h.walk.effects.2"
 msgstr "国王先走过麦茬地，再看账目"
 
+msgid "data.chapter_choice.c0_11hk.walk.effects.2"
+msgstr "国王先走过河谷的路，再看账目"
+
 msgid "data.chapter_choice.c0_11h.walk.effects.3"
+msgstr "王室自有土地上的磨坊与粮仓"
+
+msgid "data.chapter_choice.c0_11hk.walk.effects.3"
 msgstr "王室自有土地上的磨坊与粮仓"
 
 msgid "data.chapter_choice.c0_11h.walk.label"
 msgstr "先去田里走走；数字跑不了"
 
+msgid "data.chapter_choice.c0_11hk.walk.label"
+msgstr "先去河谷的路上看看；数字跑不了"
+
 msgid "data.chapter_choice.c0_11t.read.effects.0"
+msgstr "Louthton 的收成单薄"
+
+msgid "data.chapter_choice.c0_11tk.read.effects.0"
 msgstr "Louthton 的收成单薄"
 
 msgid "data.chapter_choice.c0_11t.read.effects.1"
 msgstr "在公开的议会上清点全年"
 
+msgid "data.chapter_choice.c0_11tk.read.effects.1"
+msgstr "在公开的议会上清点全年"
+
 msgid "data.chapter_choice.c0_11t.read.effects.2"
+msgstr "王室自有土地上的磨坊与粮仓"
+
+msgid "data.chapter_choice.c0_11tk.read.effects.2"
 msgstr "王室自有土地上的磨坊与粮仓"
 
 msgid "data.chapter_choice.c0_11t.read.label"
 msgstr "念出来——每一栏都念"
 
+msgid "data.chapter_choice.c0_11tk.read.label"
+msgstr "念出来——每一栏都念"
+
 msgid "data.chapter_choice.c0_11t.steward.effects.0"
+msgstr "Louthton 的收成单薄"
+
+msgid "data.chapter_choice.c0_11tk.steward.effects.0"
 msgstr "Louthton 的收成单薄"
 
 msgid "data.chapter_choice.c0_11t.steward.effects.1"
 msgstr "账目由她宣读"
 
+msgid "data.chapter_choice.c0_11tk.steward.effects.1"
+msgstr "账目由她宣读"
+
 msgid "data.chapter_choice.c0_11t.steward.effects.2"
+msgstr "国王缺席了自己的清算"
+
+msgid "data.chapter_choice.c0_11tk.steward.effects.2"
 msgstr "国王缺席了自己的清算"
 
 msgid "data.chapter_choice.c0_11t.steward.effects.3"
 msgstr "王室自有土地上的磨坊与粮仓"
 
+msgid "data.chapter_choice.c0_11tk.steward.effects.3"
+msgstr "王室自有土地上的磨坊与粮仓"
+
 msgid "data.chapter_choice.c0_11t.steward.label"
+msgstr "我不在场，让总管念给议会听"
+
+msgid "data.chapter_choice.c0_11tk.steward.label"
 msgstr "我不在场，让总管念给议会听"
 
 msgid "data.chapter_choice.c0_11t.walk.effects.0"
 msgstr "Louthton 的收成单薄"
 
+msgid "data.chapter_choice.c0_11tk.walk.effects.0"
+msgstr "Louthton 的收成单薄"
+
 msgid "data.chapter_choice.c0_11t.walk.effects.1"
 msgstr "国王先走过麦茬地，再看账目"
+
+msgid "data.chapter_choice.c0_11tk.walk.effects.1"
+msgstr "国王先走过河谷的路，再看账目"
 
 msgid "data.chapter_choice.c0_11t.walk.effects.2"
 msgstr "王室自有土地上的磨坊与粮仓"
 
+msgid "data.chapter_choice.c0_11tk.walk.effects.2"
+msgstr "王室自有土地上的磨坊与粮仓"
+
 msgid "data.chapter_choice.c0_11t.walk.label"
 msgstr "先去田里走走；数字跑不了"
+
+msgid "data.chapter_choice.c0_11tk.walk.label"
+msgstr "先去河谷的路上看看；数字跑不了"
 
 msgid "data.chapter_choice.c0_12.nothing.label"
 msgstr "已经没有什么可了结的了"
@@ -14592,6 +14733,12 @@ msgstr "{province}的就地征粮"
 msgid "hazard.label.raid"
 msgstr "对{manor}的劫掠"
 
+msgid "hazard.news.began"
+msgstr "{hazard}已经开始（{hazard_kind}）。"
+
+msgid "hazard.news.more"
+msgstr "另有{places}处也不太平。"
+
 msgid "hazard.news.over"
 msgstr "{hazard}已经过去。"
 
@@ -15297,6 +15444,12 @@ msgstr "{att}在{place}向{def}发起攻击。"
 
 msgid "letter.battle.battle_title"
 msgstr "战地报告：{place}"
+
+msgid "letter.battle.border_crossed"
+msgstr "“陛下，{raider_realm}的人马已经越过边境，正在我国境内行军。这不是流言，是我们的人亲眼所见。请陛下早作决断：是迎上去，还是先守住城镇。”"
+
+msgid "letter.battle.border_crossed_title"
+msgstr "{raider_realm}的人马已入我国境内"
 
 msgid "letter.battle.contact_line"
 msgstr "{unit}在{place}附近与{realm}的{foe_arm}{foe}正面相对，对方{doing}：约 {men} 人。"
@@ -16793,6 +16946,12 @@ msgstr "获赏金子"
 msgid "opinion.reason.seat_wanted"
 msgstr "宫中有个野心勃勃的人盯着{seat}这个席位"
 
+msgid "opinion.reason.seat_went_to"
+msgstr "{seat_lower}之位给了{character}"
+
+msgid "opinion.reason.seated"
+msgstr "获任{seat_lower}"
+
 msgid "opinion.reason.told_truth"
 msgstr "就{subject}说了实话"
 
@@ -17177,6 +17336,9 @@ msgstr "你的私库买不起{manor}（{house}家族要价 {price} 金）"
 msgid "order.refused.house_keeps_province"
 msgstr "{house}家族不肯出让{manor}：那会使它失去{province}，而它的兵就驻在那里。"
 
+msgid "order.refused.no_candidate"
+msgstr "眼下不能请这个人出任{seat_lower}"
+
 msgid "order.refused.no_debate"
 msgstr "议会中没有等你裁决的争执"
 
@@ -17191,6 +17353,9 @@ msgstr "王室没有未结的借款 {loan}"
 
 msgid "order.refused.no_such_realm"
 msgstr "没有这个外国：{kingdom}"
+
+msgid "order.refused.no_such_seat"
+msgstr "议事会里没有这个席位"
 
 msgid "order.refused.no_tribute"
 msgstr "并未向{kingdom}纳贡"
@@ -17281,9 +17446,6 @@ msgstr "请选择不重复的批次，人数与伤员数须为整数。"
 
 msgid "order.refused.prisoner_bad_promise"
 msgstr "不支持或无效的释放承诺。"
-
-msgid "order.refused.prisoner_bad_valuation"
-msgstr "赎金估价需要非负整数：{field}"
 
 msgid "order.refused.prisoner_captive_unknown"
 msgstr "该具名俘虏没有可供估价的人物记录。"
@@ -17540,6 +17702,9 @@ msgstr "你的私库付不起让{manor}加快 {days_as_days}的费用（{price} 
 msgid "order.refused.seat_already_held"
 msgstr "{regiment}已驻守{town}"
 
+msgid "order.refused.seat_held"
+msgstr "{seat_lower}之位由{character}担任"
+
 msgid "order.refused.seat_no_town"
 msgstr "{regiment}没有可以进驻的城镇"
 
@@ -17777,6 +17942,9 @@ msgstr "该途经点超出地图"
 msgid "order.refused.will_not_lend"
 msgstr "{lender}不肯借钱给王室"
 
+msgid "order.refused.will_not_serve"
+msgstr "{character}对你心怀不满，不肯入席。赏赐或私下交心也许能让其回心转意"
+
 msgid "order.refused.workshop_rate_already"
 msgstr "{manor}的军工作坊已是{rate}"
 
@@ -17931,7 +18099,10 @@ msgid "order.tradeoff.build_road"
 msgstr "花金子；此后每月贸易都更快。"
 
 msgid "order.tradeoff.buy_grain"
-msgstr "国库出 {gold} 金，粮仓离够用近一步。"
+msgstr "粮仓进 {goods} 民用物资，离够用近一步。"
+
+msgid "order.tradeoff.buy_grain_bond"
+msgstr "粮仓进 {goods} 民用物资；照现在的样子，到约定到期时国库只剩 {purse} 金，而约定要的是 {line}。"
 
 msgid "order.tradeoff.charter_guilds"
 msgstr "百工逐月兴旺；行会会盯着总管的账。"
@@ -17989,6 +18160,9 @@ msgstr "花金子，惹怨言；队伍得以补满。"
 
 msgid "order.tradeoff.raise_tax"
 msgstr "眼下有金子；税率高一天，动荡就涨一天。"
+
+msgid "order.tradeoff.recruit"
+msgstr "{character}愿出任{seat_lower}，要 {gold} 金；没被请到的人会介意。"
 
 msgid "order.tradeoff.sell_grain"
 msgstr "国库进 {gold} 金；卖掉的粮，荒年就没有了。"
@@ -18099,6 +18273,12 @@ msgstr "{character}私吞{flow_lower}被抓（{gold} 金）"
 
 msgid "outcome.council.now_governs"
 msgstr "{character}现掌管{flow_lower}"
+
+msgid "outcome.council.price"
+msgstr "请{character}出任的花费"
+
+msgid "outcome.council.seated"
+msgstr "{character}出任{seat_lower}"
 
 msgid "outcome.courier.carries_too"
 msgid_plural "outcome.courier.carries_too"
@@ -18462,6 +18642,18 @@ msgstr "{choice} — {gold} 金"
 msgid "ui.battle.contact_at"
 msgstr "{place}的接触"
 
+msgid "ui.battle.contact_ours"
+msgstr "我军（{items}）"
+
+msgid "ui.battle.contact_theirs"
+msgstr "已知敌军（{items}）"
+
+msgid "ui.battle.contact_they_attack"
+msgstr "{items}的军队向我军进攻。开战之前，请先察看战场。"
+
+msgid "ui.battle.contact_we_attack"
+msgstr "我军向{items}的军队进攻。开战之前，请先察看战场。"
+
 msgid "ui.battle.cooldown"
 msgid_plural "ui.battle.cooldown"
 msgstr[0] "{n} 天后可再次使用。"
@@ -18502,6 +18694,9 @@ msgstr "{order}：{status_lower}。{why}"
 msgid "ui.battle.parley.called"
 msgstr "{house}家族的{name}策马驰入两军之间，叫阵求战。"
 
+msgid "ui.battle.parley.champion"
+msgstr "{name}：{odds}"
+
 msgid "ui.battle.parley.duel_won"
 msgstr "{character}单挑击败了{character_to}。"
 
@@ -18514,6 +18709,10 @@ msgstr "正统性 {delta_signed} — {reason}"
 msgid "ui.battle.parley.effect_morale"
 msgstr "{regiment}：士气 {delta_signed} — {reason}"
 
+msgid "ui.battle.parley.effect_morale_many"
+msgid_plural "ui.battle.parley.effect_morale_many"
+msgstr[0] "{n} 个军团：士气 {delta_signed} — {reason}"
+
 msgid "ui.battle.parley.effect_opinion"
 msgstr "{character}：好感 {delta_signed} — {reason}"
 
@@ -18521,7 +18720,7 @@ msgid "ui.battle.parley.effect_prestige"
 msgstr "{character}：威望 {delta_signed} — {reason}"
 
 msgid "ui.battle.parley.man"
-msgstr "{house}家族，军事 {martial}，胆识 {boldness}。{odds}。最坏结局：{worst_lower}"
+msgstr "{name}，{house}家族：军事 {martial}，胆识 {boldness}。最坏结局：{worst_lower}"
 
 msgid "ui.battle.parley.no_duel"
 msgstr "无人出阵；两军向前推进。"
@@ -18531,9 +18730,6 @@ msgstr "挥军前进"
 
 msgid "ui.battle.parley.refuse"
 msgstr "拒绝挑战"
-
-msgid "ui.battle.parley.send"
-msgstr "派{name}出阵"
 
 msgid "ui.battle.parley.title"
 msgstr "两军对阵于{place}"
@@ -18569,7 +18765,7 @@ msgid "ui.battle.tactics.strong"
 msgstr "克制：{items}"
 
 msgid "ui.battle.tactics.title"
-msgstr "{place}之战：各部队怎么打"
+msgstr "{place}：选定战术"
 
 msgid "ui.battle.tactics.weak"
 msgstr "怕：{items}"

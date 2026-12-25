@@ -21,8 +21,8 @@ static func sections(repo: DataRepository, state: GameState, code: String) -> Ar
 		return [{"key": "composition", "label": _label_of(repo, "composition"),
 			"rows": [_row(Msg.make("war.folio.label.under_arms"), Intel.magnitude(repo, ArmySystem.headcount(repo, reg)))]}]
 	var out: Array = []
-	for s: Dictionary in repo.war_folio_sections:
-		var key := String(s["key"])
+	for section in repo.war_folio_sections:
+		var key := section.key
 		var rows: Array = []
 		match key:
 			"composition":
@@ -40,7 +40,7 @@ static func sections(repo: DataRepository, state: GameState, code: String) -> Ar
 			_:
 				push_error("war_folio_sections.csv: no builder for " + key)
 				continue
-		out.append({"key": key, "label": DataRepository.authored(s, "label"), "rows": rows})
+		out.append({"key": key, "label": section.named(), "rows": rows})
 	return out
 
 
@@ -107,9 +107,9 @@ static func brief(repo: DataRepository, state: GameState, code: String) -> Dicti
 
 
 static func _label_of(repo: DataRepository, key: String) -> Variant:
-	for s: Dictionary in repo.war_folio_sections:
-		if String(s["key"]) == key:
-			return DataRepository.authored(s, "label")
+	for section in repo.war_folio_sections:
+		if section.key == key:
+			return section.named()
 	return key.capitalize()
 
 
@@ -163,9 +163,9 @@ static func arm_label(repo: DataRepository, arm: String) -> Variant:
 static func figures(repo: DataRepository, state: GameState, code: String) -> int:
 	var fit := ArmySystem.fit_permille(repo, state, code)
 	var best := 1
-	for row: Dictionary in repo.army_formations:
-		if fit >= int(row["min_fit_permille"]):
-			best = int(row["figures"])
+	for formation in repo.army_formations:
+		if fit >= formation.min_fit_permille:
+			best = formation.figures
 	return best
 
 
@@ -191,8 +191,8 @@ static func _composition(repo: DataRepository, state: GameState, code: String, _
 	return rows
 
 
-static func kit_of(repo: DataRepository, arm: String) -> Array:
-	return repo.war_equipment.filter(func(r: Dictionary) -> bool: return String(r["arm"]) == arm)
+static func kit_of(repo: DataRepository, arm: String) -> Array[KitPiece]:
+	return repo.war_equipment.filter(func(piece: KitPiece) -> bool: return piece.arm == arm)
 
 
 static func _arms(repo: DataRepository, state: GameState, code: String, _reg: Unit) -> Array:
@@ -200,21 +200,22 @@ static func _arms(repo: DataRepository, state: GameState, code: String, _reg: Un
 	var seen: Dictionary = {}   # two arms that share a piece of kit show it once, the first arm's
 	for a: Dictionary in arms_of(repo, state, code):
 		var arm := String(a["arm"])
-		for k: Dictionary in kit_of(repo, arm):
-			if seen.has(String(k["label"])):
+		for piece in kit_of(repo, arm):
+			if seen.has(piece.label):
 				continue
-			seen[String(k["label"])] = true
-			rows.append(_row(DataRepository.authored(k, "label"), DataRepository.authored(k, "note")))
+			seen[piece.label] = true
+			rows.append(_row(piece.named(), piece.noted()))
 		var good: Array = []
 		var holds: Array = []
 		var wary: Array = []
-		for m: Dictionary in repo.army_matchups.get(arm, []):
-			var vs := Msg.make("war.folio.arm_lower", {"arm_label_lower": arm_label(repo, String(m["vs"]))})
-			if int(m["attack"]) > 1000:
+		var met := BattleMatchup.of_arm(repo, arm)
+		for foe: String in met:
+			var vs := Msg.make("war.folio.arm_lower", {"arm_label_lower": arm_label(repo, foe)})
+			if met[foe].attack > 1000:
 				good.append(vs)
-			if int(m["defense"]) > 1000:
+			if met[foe].defend > 1000:
 				holds.append(vs)
-			if int(m["defense"]) < 1000:
+			if met[foe].defend < 1000:
 				wary.append(vs)
 		var parts: Array = []
 		if not good.is_empty():
@@ -297,15 +298,15 @@ static func _ground(repo: DataRepository, state: GameState, code: String, reg: U
 	var terrain := ArmyTerrain.terrain_of(repo, reg, state)
 	rows.append(_row(Msg.make("war.folio.label.ground"), ArmyTerrain.terrain_label(repo, reg, state)))
 	var tier := ArmyTerrain.height_tier(repo, reg, state)
-	rows.append(_row(Msg.make("war.folio.label.height"), Msg.make("war.folio.height", {"metres": ArmyTerrain.elevation_of(repo, reg, state), "tier_lower": ArmyTerrain.word(String(tier["tier"]))})))
-	rows.append(_row(Msg.make("war.folio.label.supplies_used"), "×%.1f" % (float(int(tier["supply_permille"])) / 1000.0)))
+	rows.append(_row(Msg.make("war.folio.label.height"), Msg.make("war.folio.height", {"metres": ArmyTerrain.elevation_of(repo, reg, state), "tier_lower": ArmyTerrain.word(tier.tier)})))
+	rows.append(_row(Msg.make("war.folio.label.supplies_used"), "×%.1f" % (float(tier.supply_permille) / 1000.0)))
 	for a: Dictionary in arms_of(repo, state, code):
-		var t: Dictionary = repo.army_terrain.get("%s|%s" % [terrain, String(a["arm"])], {})
-		if not t.is_empty():
+		var t: FightFactor = repo.army_terrain.get("%s|%s" % [terrain, String(a["arm"])])
+		if t != null:
 			@warning_ignore("integer_division")
-			var defends := int(t["defend"]) / 10
+			var defends := t.defend / 10
 			@warning_ignore("integer_division")
-			var attacks := int(t["attack"]) / 10
+			var attacks := t.attack / 10
 			rows.append(_row(arm_label(repo, String(a["arm"])), Msg.make("war.folio.terrain_fight", {
 				"defend": defends, "attack": attacks})))
 	rows.append(_row(Msg.make("war.folio.label.weather"), Weather.describe_kind(repo, Weather.at(repo, state, at, state.absolute_day()))))
@@ -363,20 +364,20 @@ static func order_word(order: String) -> Dictionary:
 ## it. The guns have none (army_art gives them the spearman as a map stand-in,
 ## which the folio never shows), so the folio draws their icon instead.
 static func modelled(repo: DataRepository, arm: String) -> bool:
-	for d: Dictionary in repo.war_drills:
-		if arm in (d["arms"] as PackedStringArray):
+	for drill in repo.war_drills:
+		if arm in drill.arms:
 			return true
 	return false
 
 
 static func drills_for(repo: DataRepository, arm: String, clips: PackedStringArray) -> Array:
 	var out: Array = []
-	for d: Dictionary in repo.war_drills:
-		if not arm in (d["arms"] as PackedStringArray):
+	for drill in repo.war_drills:
+		if not arm in drill.arms:
 			continue
 		for name: String in clips:
-			if name.to_upper().ends_with(String(d["clip"])):
-				out.append({"key": String(d["key"]), "label": DataRepository.authored(d, "label"), "clip_name": name})
+			if name.to_upper().ends_with(drill.clip):
+				out.append({"key": drill.key, "label": drill.named(), "clip_name": name})
 				break
 	return out
 

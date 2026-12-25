@@ -34,6 +34,24 @@ static func fill(battle: Battle, side: String, files: Array[int], able: Array[St
 				cells[next] = {"line": BattleCells.SECOND, "file": file}
 
 
+## The units of `side` still on their way to a line take the files that line gave them in the order in
+## which they come, so nobody crosses a friend: `across` tells how far each stands along the front, the
+## way the files run. Two at the same place keep their files, and so does a unit that stands in its cell.
+static func in_order(battle: Battle, side: String, across: Dictionary) -> void:
+	for line: int in [BattleCells.FRONT, BattleCells.SECOND]:
+		var coming: Array = []
+		var files: Array[int] = []
+		for code: String in battle.side(side).units:
+			var cell := cell_of(battle, code)
+			if not cell.is_empty() and int(cell["line"]) == line and not battle.ground.formed_day.has(code):
+				coming.append([across[code], int(cell["file"]), code])
+				files.append(int(cell["file"]))
+		coming.sort()
+		files.sort()
+		for i: int in coming.size():
+			battle.ground.cells[coming[i][2]] = {"line": line, "file": files[i]}
+
+
 ## The unit that steps up into the front of `file`: the second line's nearest by file (ties: the
 ## lower file), else the first with no cell; "" when there is none.
 static func __relief(battle: Battle, units: Array[String], file: int) -> String:

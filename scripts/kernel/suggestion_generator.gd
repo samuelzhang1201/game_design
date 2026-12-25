@@ -17,12 +17,13 @@ const FEWEST := 2
 ## meet one trouble in opposite ways, the king hears both. An order that rests (resting)
 ## is passed over. Each carries its `source`: "concern" when a concern of the month
 ## raised it, "standing" for the menu's. The conversation stage offers only the former
-## as replies; the court's order bar shows both.
-func generate(state: GameState, concerns: Array) -> Array:
+## as replies; the court's order bar shows both. `treasury_income` is the month's (TickReport.income),
+## null when it is not known.
+func generate(state: GameState, concerns: Array, treasury_income: Variant = null) -> Array:
 	var out: Array = []
 	for concern: Dictionary in concerns:
 		var heard: Array[String] = []
-		for cand: Dictionary in _candidates_for(concern, state):
+		for cand: Dictionary in _candidates_for(concern, state, treasury_income):
 			if out.size() >= MOST or heard.size() >= 2:
 				break
 			# whose answer it is; `seat` is who speaks it when that chair is empty
@@ -61,6 +62,38 @@ func __may_propose(state: GameState, out: Array, cand: Dictionary) -> bool:
 		and not out.any(func(s: Dictionary) -> bool: return order_key(s["request"]) == key)
 
 
+## The month's orders as they can be proposed now, by order_key, in the report's order. Which
+## orders the council has for the month is settled at its close; whether one is still
+## proposed, for how much and in what words is worked out when it is said: an order whose
+## trouble is over, or that the crown can no longer give, is not here. `concerns` are today's
+## (ConcernScanner.today).
+static func today(data: DataRepository, state: GameState, report: TickReport, concerns: Array) -> Dictionary[String, Dictionary]:
+	var generator := SuggestionGenerator.new(data, ActionSystem.new(data))
+	var answers: Dictionary[String, Dictionary] = {}
+	var settled := not report.metric_deltas.is_empty()   # else it is told as it was written
+	if settled:
+		for concern: Dictionary in concerns:
+			for cand: Dictionary in generator._candidates_for(concern, state, report.income("treasury")):
+				answers.get_or_add(order_key(cand["request"]), cand)
+	var out: Dictionary[String, Dictionary] = {}
+	for sug: Dictionary in report.suggestions:
+		var key := order_key(sug["request"])
+		var now := sug
+		if settled and String(sug["source"]) == "concern":
+			if not answers.has(key):
+				continue
+			now = answers[key].merged({"seat": sug["seat"], "source": "concern"}, true)
+		if holds(data, state, now):
+			out[key] = now
+	return out
+
+
+## Whether the crown may still give what `sug` proposes: asked of an offer that is already
+## on the sheet (today for those about to be shown).
+static func holds(data: DataRepository, state: GameState, sug: Dictionary) -> bool:
+	return Msg.is_ok(ActionSystem.new(data).validate(sug["request"], state))
+
+
 ## Whether an order was proposed so lately (advice_rest_months) that it is not proposed again.
 func resting(state: GameState, key: String) -> bool:
 	return state.advice.has(key) and state.tick - int(state.advice[key]) <= int(data.bal("advice_rest_months"))
@@ -73,11 +106,11 @@ static func remember(state: GameState, suggestions: Array) -> void:
 
 
 ## What makes two proposals the same advice: the order, and of its params the law and the
-## value it would take, the faction, the works, the goods. The gold of a purchase and the
-## member bought out of a faction do not make a new one.
+## value it would take, the faction, the works, the goods, the candidate for a seat. The gold
+## of a purchase and the member bought out of a faction do not make a new one.
 static func order_key(req: ActionRequest) -> String:
 	var parts: Array[String] = [req.action_code]
-	for param: String in ["law", "value", "faction", "project", "pool"]:
+	for param: String in ["law", "value", "faction", "project", "pool", "candidate"]:
 		if req.params.has(param):
 			parts.append(str(req.params[param]))
 	return ":".join(parts)
@@ -125,7 +158,7 @@ func _faction_sug(state: GameState, seat: String, faction: String) -> Array:
 		bought.sort_custom(func(a: ActionRequest, b: ActionRequest) -> bool:
 			return price.call(a) < price.call(b) if price.call(a) != price.call(b) else a.params["character"] < b.params["character"])
 		return [_sug(seat, bought[0], "faction_split", {"character": String(bought[0].params["character"]),
-			"gold": MapRegiments.grouped(price.call(bought[0])), "faction": label})]
+			"gold": MapRegiments.grouped(price.call(bought[0]) + int(OrderCosts.gold_of(data, FactionOrders.SPLIT))), "faction": label})]
 	if granted.is_empty():
 		return []
 	var decree := FactionOrders.decree_of(data, state, granted[0].params)
@@ -133,11 +166,11 @@ func _faction_sug(state: GameState, seat: String, faction: String) -> Array:
 		{"law_label": String(decree["law"]), "value_word": String(decree["value"]), "faction": label})]
 
 ## The answers to a concern, the first two seats' first (generate).
-func _candidates_for(concern: Dictionary, state: GameState) -> Array:
+func _candidates_for(concern: Dictionary, state: GameState, treasury_income: Variant = null) -> Array:
 	match concern["metric"]:
 		"grain":
 			return _law_sug(state, "steward", "grain_ration", 0, "ration", "grain_ration") \
-				+ __buy_grain(state, concern) \
+				+ __buy_grain(state, concern, treasury_income) \
 				+ [_sug("steward", ActionRequest.make("BUILD_ECONOMIC", {"project": "granary"}), "build_granary")]
 		"treasury", "treasury_months":
 			return _law_sug(state, "steward", "tax_rate", 1, "", "raise_tax") \
@@ -160,19 +193,48 @@ func _candidates_for(concern: Dictionary, state: GameState) -> Array:
 		"legitimacy":
 			return [_sug("spymaster", ActionRequest.make("SPY_MISSION", {"target": "rumors"}), "quiet_rumors")] \
 				+ _law_sug(state, "marshal", "envoys", 0, "on", "honour_envoys")
+		ConcernScanner.EMPTY_SEATS:
+			return __recruits(state)
 		"faction":
 			return _faction_sug(state, String(concern["seat"]), String(concern["faction"]))
 	return []
 
 
-## The grain that would close the gap to the concern's line, as far as the purse goes.
-func __buy_grain(state: GameState, concern: Dictionary) -> Array:
+## Who could have the first empty seat, each put forward by the minister who would have them.
+func __recruits(state: GameState) -> Array:
+	var out: Array = []
+	for seat: String in CouncilSeats.to_fill(data, state).slice(0, 1):
+		for row in CouncilSeats.open_rows(data, state, seat):
+			var who := row.candidate
+			var sug := _sug(row.put_forward_by,
+				ActionRequest.make(CouncilSeats.RECRUIT, {"seat": seat, "candidate": who}), "recruit",
+				{"character": who, "seat": seat, "gold": MapRegiments.grouped(row.gold + int(OrderCosts.gold_of(data, CouncilSeats.RECRUIT)))})
+			sug["pitch_key"] = "recruit_" + who   # each has a line of their own; what it costs reads alike
+			out.append(sug)
+	return out
+
+
+## The grain that would close the gap to the concern's line, as far as the purse goes. Where
+## the price leaves the purse short of the bond's gold, the offer says so and by how much;
+## once the bond's figures are noted no purchase counts for it, and none is offered.
+func __buy_grain(state: GameState, concern: Dictionary, treasury_income: Variant) -> Array:
+	if Bond.is_noted(state):
+		return []
 	var most := int(state.metrics["treasury"] * data.bal("advice_trade_permille") / 1000.0 / (1.0 + data.bal("goods_trade_spread")))
 	var gold := __in_steps(mini(most, ceili(float(concern["line"]) - float(concern["value"]))))
 	if gold == 0:
 		return []
 	var req := ActionRequest.make("GOODS_BUY", {"pool": "civil", "gold": gold})
-	return [_sug("chancellor", req, "buy_grain", {"gold": MapRegiments.grouped(ActionValidators.goods_trade_gold(data, req, state))})]
+	var said := {"goods": MapRegiments.grouped(gold)}
+	var purse: ConcernScanner.BondPurse = null
+	if treasury_income != null:
+		purse = ConcernScanner.bond_purse(state, data, int(treasury_income))
+	if purse != null:
+		var left := purse.gold - ActionValidators.goods_trade_gold(data, req, state) - int(OrderCosts.gold_of(data, req.action_code))
+		if left < purse.line:
+			said.merge({"purse": MapRegiments.grouped(left), "line": MapRegiments.grouped(purse.line)})
+			return [_sug("chancellor", req, "buy_grain_bond", said)]
+	return [_sug("chancellor", req, "buy_grain", said)]
 
 
 ## The grain the realm can spare: what stands above the Steward's line for it.
@@ -182,7 +244,8 @@ func __sell_grain(state: GameState) -> Array:
 	if gold == 0:
 		return []
 	var req := ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": gold})
-	return [_sug("steward", req, "sell_grain", {"gold": MapRegiments.grouped(ActionValidators.goods_trade_gold(data, req, state))})]
+	var paid := ActionValidators.goods_trade_gold(data, req, state) - int(OrderCosts.gold_of(data, req.action_code))
+	return [_sug("steward", req, "sell_grain", {"gold": MapRegiments.grouped(paid)})]
 
 
 ## `gold` in whole steps of advice_trade_step, 0 when it is less than one.

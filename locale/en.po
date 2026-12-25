@@ -197,6 +197,9 @@ msgstr "Awaiting a qualified existing noble identity after reorganization"
 msgid "army.personnel.battle_round"
 msgstr "{outcome} at {place}, battle day {day}; the attacker in {attacker_lower}, the defender in {defender_lower}"
 
+msgid "army.personnel.called_to_council"
+msgstr "The commander was called to a seat at the council"
+
 msgid "army.personnel.desertion"
 msgstr "Desertion into civilian life: {regiment}"
 
@@ -2102,6 +2105,9 @@ msgstr "The levies grow soft. Quality stands at {value} — I would not march th
 msgid "council.template.concern_church_opinion.any.0.text"
 msgstr "The pulpits grow cold toward us. The church's regard stands at {value}."
 
+msgid "council.template.concern_empty_seat.any.0.text"
+msgstr "There is an empty chair at this table, my lord, and its papers have begun to come to the rest of us."
+
 msgid "council.template.concern_faction.any.0.text"
 msgstr "My lord, {faction} will not go quiet by itself. Every month we leave it, more is said in its name."
 
@@ -2114,6 +2120,9 @@ msgstr "We have {value} Grain. Prayers will not refill a granary, whatever the C
 
 msgid "council.template.concern_grain_bond.any.0.text"
 msgstr "At this pace the stores hold {value} when the bond falls due, before the harvest is counted. The bond asks {line}."
+
+msgid "council.template.concern_grain_bond_counted.any.0.text"
+msgstr "The harvest is counted, my lord, and at this pace the stores hold {value} when the bond falls due. The bond asks {line}."
 
 msgid "council.template.concern_legitimacy.any.0.text"
 msgstr "There are whispers about the crown itself, my lord. Best answered before they harden."
@@ -2463,6 +2472,15 @@ msgstr "The Steward reads a heavy year to the council in a flat voice while the 
 msgid "council.template.event_c0_11h_walk.any.0.text"
 msgstr "You are out in the stubble with the reapers when the tallies come in, and they are heavy, and the shouting reaches you across the field."
 
+msgid "council.template.event_c0_11hk_read.any.0.text"
+msgstr "The columns are read out to the end. The last of them is heavy, and the hall hears it land."
+
+msgid "council.template.event_c0_11hk_steward.any.0.text"
+msgstr "The Steward reads a heavy year to the council in a flat voice while the king is elsewhere. She does not embellish. She never does."
+
+msgid "council.template.event_c0_11hk_walk.any.0.text"
+msgstr "You are out on the valley road in the cold when the tallies come in, and they are heavy, and the rider who brings them is shouting before he is down from the saddle."
+
 msgid "council.template.event_c0_11t_read.any.0.text"
 msgstr "The columns are read out to the end. Nobody says the word thin; everybody hears it."
 
@@ -2471,6 +2489,15 @@ msgstr "The Steward reads a thin year to the council in a flat voice while the k
 
 msgid "council.template.event_c0_11t_walk.any.0.text"
 msgstr "You walk the stubble before you read the figures. The fields tell you what the figures will say, an hour early."
+
+msgid "council.template.event_c0_11tk_read.any.0.text"
+msgstr "The columns are read out to the end. Nobody says the word thin; everybody hears it."
+
+msgid "council.template.event_c0_11tk_steward.any.0.text"
+msgstr "The Steward reads a thin year to the council in a flat voice while the king is elsewhere, and is asked twice whether she is certain."
+
+msgid "council.template.event_c0_11tk_walk.any.0.text"
+msgstr "You ride the valley road before you read the figures. The bare fields tell you what the figures will say, an hour early."
 
 msgid "council.template.event_c0_12_nothing.any.0.text"
 msgstr "There is no book to put on any table. He says goodnight as though he has won, and he may be right."
@@ -3690,6 +3717,9 @@ msgstr "The decree is sealed, and the couriers ride for every place that must ke
 msgid "council.template.outcome_levy_raise.any.0.text"
 msgstr "Sergeants drill the standing ranks on every green."
 
+msgid "council.template.outcome_recruit_courtier.any.0.text"
+msgstr "A page dusts the empty chair, and by evening somebody is sitting in it."
+
 msgid "council.template.outcome_spy_mission.any.0.text"
 msgstr "Coin changes hands in quiet rooms."
 
@@ -3701,6 +3731,9 @@ msgstr "A road pays for itself, given time. {tradeoff}"
 
 msgid "council.template.pitch_buy_grain.any.0.text"
 msgstr "There is grain to be had abroad, for coin. {tradeoff}"
+
+msgid "council.template.pitch_buy_grain_bond.any.0.text"
+msgstr "There is grain to be had abroad, my lord, but it is the bond's gold that would pay for it. {tradeoff}"
 
 msgid "council.template.pitch_charter_guilds.any.0.text"
 msgstr "The guilds want a charter. Give them one. {tradeoff}"
@@ -3762,6 +3795,15 @@ msgstr "Give me the coin and I will give you an army worth fearing. {tradeoff}"
 msgid "council.template.pitch_raise_tax.any.0.text"
 msgstr "Raise the rate a point. {tradeoff}"
 
+msgid "council.template.pitch_recruit_char_guildmaster_tessa.any.0.text"
+msgstr "Guildmaster Tessa ends more quarrels in a week than we do in a season. Ask her to the table. {tradeoff}"
+
+msgid "council.template.pitch_recruit_char_lady_corina.any.0.text"
+msgstr "Lady Corina governs Ashvale, and nobody there is ever late with an answer. Ask her to the table. {tradeoff}"
+
+msgid "council.template.pitch_recruit_char_queen.any.0.text"
+msgstr "The Queen was brought up in a counting-house, and she has read every page we have shown her. Ask her to the table. {tradeoff}"
+
 msgid "council.template.pitch_sell_grain.any.0.text"
 msgstr "The stores hold more than we need. Sell some of it. {tradeoff}"
 
@@ -3782,6 +3824,9 @@ msgstr "Build the road. Trade must move."
 
 msgid "council.template.reply_buy_grain.any.0.text"
 msgstr "Buy it. Gold cannot be milled."
+
+msgid "council.template.reply_buy_grain_bond.any.0.text"
+msgstr "Buy it, whatever the bond says of the gold."
 
 msgid "council.template.reply_charter_guilds.any.0.text"
 msgstr "Draw up the charter. I will seal it."
@@ -3839,6 +3884,15 @@ msgstr "Raise the levies. Drill them well."
 
 msgid "council.template.reply_raise_tax.any.0.text"
 msgstr "Raise the rate. I will bear the grumbling."
+
+msgid "council.template.reply_recruit_char_guildmaster_tessa.any.0.text"
+msgstr "Send to the Guildhall for Tessa. Tell her it is about a chair."
+
+msgid "council.template.reply_recruit_char_lady_corina.any.0.text"
+msgstr "Write to Lady Corina. The chair is hers if she wants it."
+
+msgid "council.template.reply_recruit_char_queen.any.0.text"
+msgstr "Then I will ask the Queen, and I will ask her properly."
 
 msgid "council.template.reply_sell_grain.any.0.text"
 msgstr "Sell what we can spare, and not a sack more."
@@ -4435,7 +4489,7 @@ msgid "data.action.realm_gift.label"
 msgstr "Send a gift of gold to a foreign realm"
 
 msgid "data.action.recruit_courtier.label"
-msgstr "Recruit someone to court"
+msgstr "Fill a seat at the council"
 
 msgid "data.action.seat_unlock.label"
 msgstr "Establish a new council seat"
@@ -5545,6 +5599,54 @@ msgstr "the mills and granaries on the crown's own land"
 msgid "data.chapter_choice.c0_11h.walk.label"
 msgstr "Walk the fields first; the figures will keep"
 
+msgid "data.chapter_choice.c0_11hk.read.effects.0"
+msgstr "the Louthton harvest, cut by hands the crown fed"
+
+msgid "data.chapter_choice.c0_11hk.read.effects.1"
+msgstr "a heavy harvest in the valley"
+
+msgid "data.chapter_choice.c0_11hk.read.effects.2"
+msgstr "the year counted in open council"
+
+msgid "data.chapter_choice.c0_11hk.read.effects.3"
+msgstr "the mills and granaries on the crown's own land"
+
+msgid "data.chapter_choice.c0_11hk.read.label"
+msgstr "Read it out — every column"
+
+msgid "data.chapter_choice.c0_11hk.steward.effects.0"
+msgstr "the Louthton harvest, cut by hands the crown fed"
+
+msgid "data.chapter_choice.c0_11hk.steward.effects.1"
+msgstr "a heavy harvest in the valley"
+
+msgid "data.chapter_choice.c0_11hk.steward.effects.2"
+msgstr "the tallies hers to read"
+
+msgid "data.chapter_choice.c0_11hk.steward.effects.3"
+msgstr "the king absent from his own reckoning"
+
+msgid "data.chapter_choice.c0_11hk.steward.effects.4"
+msgstr "the mills and granaries on the crown's own land"
+
+msgid "data.chapter_choice.c0_11hk.steward.label"
+msgstr "Let the Steward read it to the council without me"
+
+msgid "data.chapter_choice.c0_11hk.walk.effects.0"
+msgstr "the Louthton harvest, cut by hands the crown fed"
+
+msgid "data.chapter_choice.c0_11hk.walk.effects.1"
+msgstr "a heavy harvest in the valley"
+
+msgid "data.chapter_choice.c0_11hk.walk.effects.2"
+msgstr "the king rode the valley road before he read the tallies"
+
+msgid "data.chapter_choice.c0_11hk.walk.effects.3"
+msgstr "the mills and granaries on the crown's own land"
+
+msgid "data.chapter_choice.c0_11hk.walk.label"
+msgstr "Ride the valley road first; the figures will keep"
+
 msgid "data.chapter_choice.c0_11t.read.effects.0"
 msgstr "the Louthton harvest, thin"
 
@@ -5583,6 +5685,45 @@ msgstr "the mills and granaries on the crown's own land"
 
 msgid "data.chapter_choice.c0_11t.walk.label"
 msgstr "Walk the fields first; the figures will keep"
+
+msgid "data.chapter_choice.c0_11tk.read.effects.0"
+msgstr "the Louthton harvest, thin"
+
+msgid "data.chapter_choice.c0_11tk.read.effects.1"
+msgstr "the year counted in open council"
+
+msgid "data.chapter_choice.c0_11tk.read.effects.2"
+msgstr "the mills and granaries on the crown's own land"
+
+msgid "data.chapter_choice.c0_11tk.read.label"
+msgstr "Read it out — every column"
+
+msgid "data.chapter_choice.c0_11tk.steward.effects.0"
+msgstr "the Louthton harvest, thin"
+
+msgid "data.chapter_choice.c0_11tk.steward.effects.1"
+msgstr "the tallies hers to read"
+
+msgid "data.chapter_choice.c0_11tk.steward.effects.2"
+msgstr "the king absent from his own reckoning"
+
+msgid "data.chapter_choice.c0_11tk.steward.effects.3"
+msgstr "the mills and granaries on the crown's own land"
+
+msgid "data.chapter_choice.c0_11tk.steward.label"
+msgstr "Let the Steward read it to the council without me"
+
+msgid "data.chapter_choice.c0_11tk.walk.effects.0"
+msgstr "the Louthton harvest, thin"
+
+msgid "data.chapter_choice.c0_11tk.walk.effects.1"
+msgstr "the king rode the valley road before he read the tallies"
+
+msgid "data.chapter_choice.c0_11tk.walk.effects.2"
+msgstr "the mills and granaries on the crown's own land"
+
+msgid "data.chapter_choice.c0_11tk.walk.label"
+msgstr "Ride the valley road first; the figures will keep"
 
 msgid "data.chapter_choice.c0_12.nothing.label"
 msgstr "There is nothing left to settle"
@@ -14910,7 +15051,7 @@ msgid "goods.pool.strategic"
 msgstr "strategic"
 
 msgid "hazard.label.dearth"
-msgstr "the lean year before the harvest"
+msgstr "lean year before the harvest"
 
 #. a hazard's label when the kernel makes the hazard, and the sentences about hazards (Hazards, ArmyConduct, RaidSystem, RoadLoss; I18N step 21e)
 msgid "hazard.label.foraging"
@@ -14918,6 +15059,12 @@ msgstr "foraging in {province}"
 
 msgid "hazard.label.raid"
 msgstr "raid on {manor}"
+
+msgid "hazard.news.began"
+msgstr "The {hazard} has begun ({hazard_kind})."
+
+msgid "hazard.news.more"
+msgstr "And trouble in {places} more places."
 
 msgid "hazard.news.over"
 msgstr "The {hazard} is over."
@@ -15679,6 +15826,12 @@ msgstr "{att} fell upon {def} at {place}."
 
 msgid "letter.battle.battle_title"
 msgstr "Field report: {place}"
+
+msgid "letter.battle.border_crossed"
+msgstr "“Sire, {raider_realm}'s men have crossed our border and are marching through our land. This is no rumour: our own people have seen them. Decide soon, I beg you, whether we go out to meet them or hold the towns first.”"
+
+msgid "letter.battle.border_crossed_title"
+msgstr "{raider_realm}'s men are in the realm"
 
 msgid "letter.battle.contact_line"
 msgstr "{unit} stands face to face with {realm}'s {foe_arm}, the {foe}, near {place}, {doing}: about {men} men."
@@ -17350,6 +17503,12 @@ msgstr "rewarded with gold"
 msgid "opinion.reason.seat_wanted"
 msgstr "an ambitious rival at court has an eye on the seat of {seat}"
 
+msgid "opinion.reason.seat_went_to"
+msgstr "the {seat_lower}'s seat went to {character}"
+
+msgid "opinion.reason.seated"
+msgstr "given the {seat_lower}'s seat"
+
 msgid "opinion.reason.told_truth"
 msgstr "told the truth about {subject}"
 
@@ -17793,6 +17952,9 @@ msgstr "No such building: {building_id}"
 msgid "order.refused.no_building_there"
 msgstr "There is no {building} at {manor}"
 
+msgid "order.refused.no_candidate"
+msgstr "That person cannot be asked to the {seat_lower}'s seat now"
+
 msgid "order.refused.no_choice_awaits"
 msgstr "no such choice awaits"
 
@@ -17840,6 +18002,9 @@ msgstr "The crown owes no open loan {loan}"
 
 msgid "order.refused.no_such_realm"
 msgstr "No foreign realm by that name: {kingdom}"
+
+msgid "order.refused.no_such_seat"
+msgstr "There is no such seat at the council"
 
 msgid "order.refused.no_supply_point"
 msgstr "{regiment} has no supply point"
@@ -17894,9 +18059,6 @@ msgstr "Select unique batches with whole personnel and wound counts."
 
 msgid "order.refused.prisoner_bad_promise"
 msgstr "Unsupported or invalid release promise."
-
-msgid "order.refused.prisoner_bad_valuation"
-msgstr "Ransom valuation needs nonnegative whole data: {field}"
 
 msgid "order.refused.prisoner_captive_unknown"
 msgstr "The named captive has no character for valuation."
@@ -18162,6 +18324,9 @@ msgstr "Your own purse cannot afford to hurry {manor} by {days_as_days} ({price}
 msgid "order.refused.seat_already_held"
 msgstr "{regiment} already holds {town}"
 
+msgid "order.refused.seat_held"
+msgstr "{character} holds the {seat_lower}'s seat"
+
 msgid "order.refused.seat_no_town"
 msgstr "{regiment} has no town to enter"
 
@@ -18417,6 +18582,9 @@ msgstr "That waypoint is off the map"
 msgid "order.refused.will_not_lend"
 msgstr "{lender} will not lend to the crown"
 
+msgid "order.refused.will_not_serve"
+msgstr "{character} thinks too ill of you to sit at your table. A reward or a word in private may change that"
+
 msgid "order.refused.workshop_rate_already"
 msgstr "The war workshop at {manor} already runs {rate}"
 
@@ -18572,7 +18740,10 @@ msgid "order.tradeoff.build_road"
 msgstr "Costs gold; trade moves quicker every tick after."
 
 msgid "order.tradeoff.buy_grain"
-msgstr "{gold} gold out of the treasury, and the stores that much nearer to enough."
+msgstr "{goods} civil goods into the stores, that much nearer to enough."
+
+msgid "order.tradeoff.buy_grain_bond"
+msgstr "{goods} civil goods into the stores; at this pace that leaves the purse {purse} gold when the bond falls due, and the bond asks {line}."
 
 msgid "order.tradeoff.charter_guilds"
 msgstr "The crafts grow month by month; the guilds hold the Steward to account."
@@ -18631,6 +18802,9 @@ msgstr "Gold and grumbling; the ranks fill out."
 
 msgid "order.tradeoff.raise_tax"
 msgstr "Gold now; unrest creeps up while the rate stays high."
+
+msgid "order.tradeoff.recruit"
+msgstr "{character} would take the {seat_lower}'s seat for {gold} gold, and those not asked would mind."
 
 msgid "order.tradeoff.sell_grain"
 msgstr "{gold} gold into the treasury; what is sold is not there in a bad year."
@@ -18746,6 +18920,12 @@ msgstr "{character} caught skimming {flow_lower} ({gold} gold)"
 
 msgid "outcome.council.now_governs"
 msgstr "{character} now governs {flow_lower}"
+
+msgid "outcome.council.price"
+msgstr "what {character} asked for"
+
+msgid "outcome.council.seated"
+msgstr "{character} takes the {seat_lower}'s seat"
 
 msgid "outcome.counter.answered"
 msgid_plural "outcome.counter.answered"
@@ -19168,6 +19348,18 @@ msgstr "{choice} — {gold} gold"
 msgid "ui.battle.contact_at"
 msgstr "Contact at {place}"
 
+msgid "ui.battle.contact_ours"
+msgstr "Our troops ({items})"
+
+msgid "ui.battle.contact_theirs"
+msgstr "Known enemy ({items})"
+
+msgid "ui.battle.contact_they_attack"
+msgstr "The army of {items} attacks ours. Review the field before the fighting begins."
+
+msgid "ui.battle.contact_we_attack"
+msgstr "Our army attacks that of {items}. Review the field before the fighting begins."
+
 msgid "ui.battle.cooldown"
 msgid_plural "ui.battle.cooldown"
 msgstr[0] "It can be given again in {n} day."
@@ -19212,6 +19404,9 @@ msgstr "{order}: {status_lower}. {why}"
 msgid "ui.battle.parley.called"
 msgstr "{name} of House {house} rides out between the lines and calls for a champion."
 
+msgid "ui.battle.parley.champion"
+msgstr "{name}: {odds}"
+
 msgid "ui.battle.parley.duel_won"
 msgstr "{character} bested {character_to} in single combat."
 
@@ -19224,6 +19419,11 @@ msgstr "Legitimacy {delta_signed} — {reason}"
 msgid "ui.battle.parley.effect_morale"
 msgstr "{regiment}: morale {delta_signed} — {reason}"
 
+msgid "ui.battle.parley.effect_morale_many"
+msgid_plural "ui.battle.parley.effect_morale_many"
+msgstr[0] "{n} regiment: morale {delta_signed} — {reason}"
+msgstr[1] "{n} regiments: morale {delta_signed} — {reason}"
+
 msgid "ui.battle.parley.effect_opinion"
 msgstr "{character}: opinion {delta_signed} — {reason}"
 
@@ -19231,7 +19431,7 @@ msgid "ui.battle.parley.effect_prestige"
 msgstr "{character}: prestige {delta_signed} — {reason}"
 
 msgid "ui.battle.parley.man"
-msgstr "House {house}, martial {martial}, boldness {boldness}. {odds}. At worst: {worst_lower}"
+msgstr "{name}, House {house}: martial {martial}, boldness {boldness}. At worst: {worst_lower}"
 
 msgid "ui.battle.parley.no_duel"
 msgstr "No champion rides out; the lines go forward."
@@ -19241,9 +19441,6 @@ msgstr "Let the lines go forward"
 
 msgid "ui.battle.parley.refuse"
 msgstr "Refuse the challenge"
-
-msgid "ui.battle.parley.send"
-msgstr "Send {name}"
 
 msgid "ui.battle.parley.title"
 msgstr "The lines stand at {place}"

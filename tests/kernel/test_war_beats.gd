@@ -30,9 +30,9 @@ func _at_day(absolute: int) -> void:
 
 
 func _appear(host: String) -> int:
-	for h: Dictionary in repo.raid_hosts:
-		if String(h["host_code"]) == host:
-			return int(h["appear_day"])
+	for h: RaidHost in repo.raid_hosts:
+		if h.host_code == host:
+			return h.appear_day
 	return -1
 
 
@@ -65,14 +65,14 @@ func test_the_foray_never_has_a_town_among_its_targets() -> void:
 		for cand: Dictionary in EnemyTargets.candidates(repo, s, foray):
 			assert_eq(String(cand["kind"]), EnemyAi.KIND_MANOR, "beside " + t)
 	assert_ne(town, "", "the crown has towns to leave alone")
-	repo.ai_doctrines[EnemyAi.ROLE_RAIDER]["target_kinds"] = [EnemyAi.KIND_TOWN]
+	repo.ai_doctrines[EnemyAi.ROLE_RAIDER].target_kinds = [EnemyAi.KIND_TOWN]
 	var kinds := EnemyTargets.candidates(repo, s, foray).map(func(c: Dictionary) -> String: return String(c["kind"]))
 	assert_has(kinds, EnemyAi.KIND_TOWN, "the column is what keeps the town out")
 	assert_does_not_have(kinds, EnemyAi.KIND_MANOR)
 
 
 func test_the_foray_turns_home_when_its_days_are_done() -> void:
-	var leaves := _appear(foray) + int(repo.ai_doctrines[EnemyAi.ROLE_RAIDER]["leave_after_days"])
+	var leaves := _appear(foray) + repo.ai_doctrines[EnemyAi.ROLE_RAIDER].leave_after_days
 	_at_day(_appear(foray))
 	EnemyAi.step_day(repo, s)
 	_at_day(leaves - 1)
@@ -190,8 +190,8 @@ func test_a_column_that_gave_itself_up_is_turned_back() -> void:
 ## council, and only the one with a saddlebag to turn out plants the silver.
 func test_every_variant_plays_to_every_answer() -> void:
 	for id: String in VARIANTS:
-		var ids: Array = repo.chapter_event_choices.filter(func(c: Dictionary) -> bool: return c["event_id"] == id) \
-			.map(func(c: Dictionary) -> String: return String(c["choice_id"]))
+		var ids: Array = repo.chapter_event_choices.filter(func(c: EventChoice) -> bool: return c.event_id == id) \
+			.map(func(c: EventChoice) -> String: return c.choice_id)
 		assert_eq(ids, ["pay", "patrols", "lords"], id)
 		for choice: String in ids:
 			var t := s.copy()

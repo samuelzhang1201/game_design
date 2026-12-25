@@ -34,14 +34,11 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 		if not r.has_point(at):
 			continue
 		var kind := Weather.of(repo, state, code, day)
-		var look: Dictionary = repo.weather_kinds.get(kind, {})
-		var rain := float(look.get("rainfall", "0"))
-		var snow := float(look.get("snowfall", "0"))
-		var overcast := float(look.get("overcast", "0"))
-		if rain <= 0.0 and snow <= 0.0 and overcast < 0.5:
+		var look := Weather.kind_of(repo, kind)
+		if look.rainfall <= 0.0 and look.snowfall <= 0.0 and look.overcast < 0.5:
 			continue   # fair weather is not news
-		(out["weather"] as Array).append({"at": (at - r.position) * k, "rain": rain, "snow": snow,
-			"overcast": overcast, "label": Weather.label_of(repo, kind)})
+		(out["weather"] as Array).append({"at": (at - r.position) * k, "rain": look.rainfall, "snow": look.snowfall,
+			"overcast": look.overcast, "label": Weather.label_of(repo, kind)})
 	# a province foraged bare is named so at its centre
 	for code: String in Forage.stripped_bare(repo, state):
 		var at := repo.provinces[code].at
@@ -54,7 +51,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 		if not Hazards.known(repo, state, id):
 			continue
 		var h := state.hazards[id]
-		var ink := String(Hazards.kind_of(repo, h.kind).get("ink", "none"))
+		var ink := Hazards.kind_of(repo, h.kind).ink
 		if ink == "none":
 			continue
 		var polys: Array = []

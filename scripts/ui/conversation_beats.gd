@@ -31,6 +31,7 @@ class OfEvent extends Beat:
 class OfMinister extends Beat:
 	var text: Variant             ## messages, a list of them said together; the stage words it
 	var suggestions: Array = []   ## the reply options
+	var is_matter := false        ## what the month gives them to say, worked out again as it comes up (as_it_stands)
 
 	static func of(id: String, p_text: Variant, p_suggestions: Array = []) -> OfMinister:
 		var beat := OfMinister.new()
@@ -81,7 +82,8 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 		beats.append(OfMinister.of(pid,
 			TemplateVoicer.line(data, "promise_" + pe.status, pc.traits, report.tick)))
 	var per_minister: Dictionary[String, OfMinister] = {}   # by character id; each text is a list
-	for c in report.concerns:
+	var concerns := ConcernScanner.today(state, data, report)
+	for c: Dictionary in concerns:
 		var id := _seat_char(c["seat"], state)
 		if id == "":
 			continue
@@ -95,7 +97,7 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 			vars["faction"] = data.factions[String(c["faction"])].named()
 		(__beat_of(id, per_minister).text as Array).append(TemplateVoicer.line(data, "concern_" + String(c["told"]),
 			state.characters[id].traits, report.tick, vars))
-	for sug in report.suggestions:
+	for sug: Dictionary in SuggestionGenerator.today(data, state, report, concerns).values():
 		# Standing-menu fillers raise no topic of their own, so they neither
 		# speak a pitch line nor render a reply option here;
 		# they stay available on the court screen's order bar.
@@ -114,6 +116,17 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 	beats.append(OfSummary.new())
 	return beats
 
+## `beat` as it can be said now: a minister's matter is built again from the realm as it is,
+## null when nothing is left for them to say; anything else is itself.
+static func as_it_stands(beat: OfMinister, report: TickReport, state: GameState, data: DataRepository) -> OfMinister:
+	if not beat.is_matter:
+		return beat
+	for b in build(report, state, data):
+		if b is OfMinister and b.is_matter and b.portrait_id == beat.portrait_id:
+			return b
+	return null
+
+
 ## A council debate: the two of it in turn.
 static func of_debate(debate: CouncilDebate) -> Array[Beat]:
 	return [OfDebate.of(debate, debate.favours), OfDebate.of(debate, debate.opposes)]
@@ -122,6 +135,7 @@ static func of_debate(debate: CouncilDebate) -> Array[Beat]:
 static func __beat_of(id: String, begun: Dictionary[String, OfMinister]) -> OfMinister:
 	if not begun.has(id):
 		begun[id] = OfMinister.of(id, [])
+		begun[id].is_matter = true
 	return begun[id]
 
 
@@ -149,7 +163,8 @@ static func event_presenter(state: GameState, data: DataRepository) -> String:
 static func presenter_of(event: PendingEvent, state: GameState, data: DataRepository) -> String:
 	if event == null:
 		return ""
-	var category := String((data.events_by_id.get(event.event_id, {}) as Dictionary).get("category", ""))
+	var known: StoryEvent = data.events_by_id.get(event.event_id)
+	var category := known.category if known != null else ""
 	for key in [event.event_id, category]:
 		var seat := String(data.event_presenters.get(key, ""))
 		var holder := _seat_char(seat, state) if seat != "" else ""

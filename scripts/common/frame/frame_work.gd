@@ -12,8 +12,8 @@ enum For {
 }
 
 var what_for: For
-## Each step hands something to the graphics card (a texture, a batch): counted, as such a step's
-## price falls due when the frame is drawn.
+## Each step hands something to the graphics card (a texture, letters) whose price falls due only
+## when the frame is drawn: counted, as the step's own time does not show it.
 var uploads := false
 ## How far off it is, the nearest first among works of one kind.
 var distance := 0.0

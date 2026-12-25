@@ -338,8 +338,8 @@ func test_sheet_marks_are_inked_with_their_reach() -> void:
 			var hit := (ink["places"] as Array).filter(func(p: Dictionary) -> bool:
 				return (p["ring_at"] as Vector2).distance_to(((m["at"] as Vector2) - r.position) * k) < 0.01)
 			assert_eq(hit.size(), 1, String(m["code"]))
-			var hz: Dictionary = repo.war_mark_hazards.get(String(m["type"]), {})
-			var want := 0.0 if hz.is_empty() else float(hz["reach_km"]) / WarMarks.km_per_px(repo) * k
+			var hz: MarkHazard = repo.war_mark_hazards.get(String(m["type"]))
+			var want := 0.0 if hz == null else hz.reach_km / WarMarks.km_per_px(repo) * k
 			assert_almost_eq(float(hit[0]["hazard_r"]), want, 0.01)
 			placed += 1
 	assert_gt(placed, 0, "some sheet holds a mark")
@@ -366,7 +366,7 @@ func test_a_reach_ring_is_drawn_from_a_mark_just_outside_the_window() -> void:
 	for m: Dictionary in WarMarks.inked(repo, "sheet"):
 		if String(m["type"]) == "pirates":
 			code = String(m["code"])
-	var reach_px := float(repo.war_mark_hazards["pirates"]["reach_km"]) / WarMarks.km_per_px(repo)
+	var reach_px := repo.war_mark_hazards["pirates"].reach_km / WarMarks.km_per_px(repo)
 	var win := Rect2(r.position + r.size * 0.3, r.size * 0.2)
 	# the mark stands just past the window's right edge, its ring reaching in
 	var spot := Vector2(win.end.x + reach_px * 0.95, win.get_center().y)

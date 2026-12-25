@@ -37,10 +37,10 @@ class Turn:
 	## Says who strikes whom of `figs` in it, as `choice` has it: one that only takes blows (the
 	## archers) is struck every turn; one with no BLOCK takes a HIT.
 	func cast(figs: Array[Map3DDuellist], choice: Map3DDuel.Choice) -> void:
-		var by := choice.striker if Map3DDuel.strikes(figs[choice.striker].art) else 1 - choice.striker
+		var by := choice.striker if figs[choice.striker].art.strikes() else 1 - choice.striker
 		striker = figs[by]
 		target = figs[1 - by]
-		kind = choice.reply if Map3DClipChain.of_column(target.art, "duel").has(choice.reply) else "HIT"
+		kind = choice.reply if target.art.duel.has(choice.reply) else "HIT"
 
 
 ## A blow told to the sounds: a strike about to land, or one that has met.
@@ -60,7 +60,7 @@ class Blow:
 ## The pair's turn `n`: its clips and when each starts (Map3DDuel.turn / timing).
 static func begin(p: Pair, key: String, tune: Map3DDuelTune) -> void:
 	var figs := p.figs
-	var kinds := Map3DClipChain.of_column(figs[0 if Map3DDuel.strikes(figs[0].art) else 1].art, "duel")
+	var kinds := figs[0 if figs[0].art.strikes() else 1].art.duel
 	var choice := Map3DDuel.turn(key, p.n, (kinds["STRIKE"] as Array).size(), Map3DDuel.reply_count(figs),
 		tune.steal, tune.double, tune.hit)
 	var turn := Turn.new()
@@ -71,13 +71,13 @@ static func begin(p: Pair, key: String, tune: Map3DDuelTune) -> void:
 	var s := turn.striker
 	var d := turn.target
 	var strikes := Map3DDuel.strikes_from(s, d)
-	var replies: Array = Map3DClipChain.of_column(d.art, "duel").get(turn.kind, [])
+	var replies: Array = d.art.duel.get(turn.kind, [])
 	turn.strike = String(strikes[choice.strike % strikes.size()])
 	turn.reply = "" if replies.is_empty() else String(replies[choice.variant % replies.size()])
 	turn.replied = turn.reply == ""  # no reply clip: it holds its guard
-	turn.timing = Map3DDuel.timing(Map3DDuelPace.length(s.anim, turn.strike), float(Map3DDuel.contact_of(s.art)[turn.strike]),
+	turn.timing = Map3DDuel.timing(Map3DDuelPace.length(s.anim, turn.strike), float(s.art.contact[turn.strike]),
 		0.0 if turn.replied else Map3DDuelPace.length(d.anim, turn.reply),
-		0.0 if turn.replied else float(Map3DDuel.contact_of(d.art)[turn.reply]))
+		0.0 if turn.replied else float(d.art.contact[turn.reply]))
 	turn.total = maxf(turn.timing.end + tune.rest_s(choice.rest_u), 0.05)
 	p.current = turn
 

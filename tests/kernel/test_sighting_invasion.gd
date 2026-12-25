@@ -20,10 +20,10 @@ func before_each() -> void:
 func _rumour_host() -> String:
 	var first := ""
 	var first_day := 0
-	for h: Dictionary in repo.raid_hosts:
-		var d := int(h["appear_day"])
-		if first == "" or d < first_day or (d == first_day and String(h["host_code"]) < first):
-			first = String(h["host_code"])
+	for h: RaidHost in repo.raid_hosts:
+		var d := h.appear_day
+		if first == "" or d < first_day or (d == first_day and h.host_code < first):
+			first = h.host_code
 			first_day = d
 	return first
 

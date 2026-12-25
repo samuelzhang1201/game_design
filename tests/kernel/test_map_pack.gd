@@ -67,8 +67,8 @@ func test_reloading_a_pack_re_resolves_from_the_authored_slot() -> void:
 	# Filling must start from the authored text every time, or a second pack
 	# would substitute into map one's already-substituted prose.
 	for r in repo.facts:
-		if String(r["fact_code"]) == "fact_raider_muster":
-			assert_eq(String(r["text"]), "%s is massing for a raid eastward."
+		if r.fact_code == "fact_raider_muster":
+			assert_eq(r.text, "%s is massing for a raid eastward."
 				% repo.realm_label("raider_realm"))
 
 ## Prose says {raider_realm}, never a kingdom's name, so a re-export that
@@ -90,14 +90,14 @@ func test_realm_tokens_in_prose_fill_from_the_pack() -> void:
 ## the bound kingdom's name.
 func test_authored_prose_reaches_the_engine_already_filled() -> void:
 	var repo := _fresh()
-	var muster := {}
+	var muster: AuthoredFact = null
 	for r in repo.facts:
-		if String(r["fact_code"]) == "fact_raider_muster":
+		if r.fact_code == "fact_raider_muster":
 			muster = r
-	assert_false(muster.is_empty(), "facts.csv still carries the muster fact")
-	assert_string_contains(String(muster["_authored"]["text"]), "{raider_realm}")
-	assert_string_contains(String(muster["text"]), repo.realm_label("raider_realm"))
-	assert_false(String(muster["text"]).contains("{"), "no token survives to the UI")
+	assert_not_null(muster, "facts.csv still carries the muster fact")
+	assert_string_contains(muster.authored_text, "{raider_realm}")
+	assert_string_contains(muster.text, repo.realm_label("raider_realm"))
+	assert_false(muster.text.contains("{"), "no token survives to the UI")
 
 ## maps.csv carries a free-text notes column; an unquoted comma in it
 ## shifts every column after it, silently reading the notes tail as the

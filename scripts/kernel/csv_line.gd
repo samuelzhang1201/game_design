@@ -33,6 +33,11 @@ func text(column: String) -> String:
 	return ""
 
 
+## Whether the table has the column: for one it may leave out.
+func has(column: String) -> bool:
+	return __columns.has(column)
+
+
 func whole(column: String) -> int:
 	var cell := text(column)
 	if cell.is_valid_int():

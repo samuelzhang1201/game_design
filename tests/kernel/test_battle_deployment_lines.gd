@@ -38,7 +38,7 @@ func _hosts(standoff: bool) -> Dictionary:
 	state.tick = 1
 	state.day = 5
 	var out := {"repo": repo, "state": state, "ours": [], "theirs": []}
-	for host: Dictionary in repo.raid_hosts:
+	for host: RaidHost in repo.raid_hosts:
 		for code: String in EnemyAi.host_units(repo, state, host):
 			if not state.foes.has(code):
 				state.foes[code] = ArmySystem.starting_state(repo, Units.row(repo, code, state), state)
@@ -239,8 +239,8 @@ func test_friends_pass_through_each_other_a_foe_stops() -> void:
 		_stand(f, f.a, Vector2i(13000, 0))
 		_stand(f, f.enemy, Vector2i(9000, 0) if foe else Vector2i(4000, 0))
 		if not foe:
-			assert_true(BattleContacts.join(f.repo, f.state, f.battle.id, b, "att"))
 			_stand(f, b, Vector2i(11500, 0))
+			assert_true(BattleContacts.join(f.repo, f.state, f.battle.id, b, "att"))
 		_day(f)
 		assert_eq(BattleLines.cell_of(f.battle, f.a), {"line": BattleCells.FRONT, "file": 0})
 		assert_eq(_at(f, f.a), Vector2i(12000, 0) if foe else Vector2i(10000, 0),
@@ -274,3 +274,24 @@ func test_six_a_side_all_reach_their_cells() -> void:
 	for code: String in twelve:
 		assert_true(BattleDeployment.formed(f.battle, code), code + " has formed")
 		assert_eq(_at(f, code), BattleDeployment.cell_place(f.repo, f.state, f.battle, code), code + " stands in its cell")
+
+
+## Two hosts of three foot units abreast, their fronts 4000 m apart, 3000 m from unit to unit. The
+## ground is that of all six, not of the two that the scan meets first, and nobody crosses a friend.
+func test_the_ground_and_the_files_are_those_of_everybody_there() -> void:
+	var f := _hosts(true)
+	for side: Array in [["ours", 1], ["theirs", -1]]:
+		for i: int in 3:
+			_foot(f, String(f[side[0]][i]), 500)
+			_stand(f, String(f[side[0]][i]), Vector2i(side[1] * 2000, i * 3000))
+	var events := BattleContacts.prepare_day(f.repo, f.state)
+	f["battle"] = f.state.battles[0]
+	assert_eq(f.battle.at(), Vector2i(0, 3000), "the middle of the six")
+	var start: Dictionary = events.filter(func(e: Dictionary) -> bool: return e.kind == "start")[0]
+	assert_eq(Vector2i(start.place_x_m, start.place_y_m), f.battle.at(), "and the day tells of that place")
+	assert_eq(f.battle.ground.deployment_axis_deg % 180, WarFront.facing_deg(Vector2(1, 0)) % 180, "the lines face straight across")
+	f.state.day += 1
+	BattleContacts.prepare_day(f.repo, f.state)
+	for host: String in ["ours", "theirs"]:
+		for i: int in 3:
+			assert_eq(_at(f, String(f[host][i])).y, 3000 + (i - 1) * 3100, "%s %d in the file before it" % [host, i])

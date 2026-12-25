@@ -41,8 +41,8 @@ Three rules hold everywhere:
 
 `Kernel` (`scripts/kernel/kernel.gd`, `RefCounted`) holds `data: DataRepository`,
 `state: GameState`, `engine: TickEngine` (the day and month machinery) and
-`current_report: TickReport` (the last month closed since the reign began here; null before
-one closes, so also after every load). One kernel runs one campaign; a test may make its own
+`current_report: TickReport` (the last month closed, `state.month_report`, saved with the
+reign; null before a reign's first month closes). One kernel runs one campaign; a test may make its own
 with `Kernel.new(repo)`.
 
 ### 2.1 The queues
@@ -92,6 +92,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | | `place_plan_piece`, `move_plan_piece`, `edit_plan_piece`, `remove_plan`, `clear_plans`, `draw_plan`, `reshape_plan`, `shift_plan`, `restyle_plan`, `restore_plans` | the annotations: a new id, `true`, or a count when the write landed (`Kernel.landed`) |
 | Letters | `mark_missive_read(id)`, `mark_missives_seen(id := -1)` | — / whether any was unseen |
 | | a letter's offered orders (`Missive.orders`): read with `MissiveLog.orders_of`, each an `OrderOffer` checked against the state now, as a card's are; a button sends its `request` by `try_execute` | — |
+| Council | `mark_matters_heard(ids, all := false)` | — ; the ministers `ids`, or with `all` the whole council, have been heard on the month's matters (`state.heard_ids`, `heard_all`; a month's close clears them) |
 | Chapter | `mark_card_seen(card_id)` | whether the player went on from the card (`ChapterCards`) for the first time |
 | Tests, tools | `fixture(edit: Callable)` | — ; `edit(state)` runs inside the step. `scripts/` never posts it |
 | | `hold_day_before_month_end(day_ceiling)` | whether the day rolled back (`tools/map3d/bench.gd`) |
@@ -111,6 +112,7 @@ not. One that brings something back is a small class that extends it, in its giv
 | `pending_decision()` | the decision the day waits on (`{token, kind, battle_id, choices, ...}`), `{}` when none. `kind`: `encounter` (a face-off's notice, `continue`), `battle_event` (`BattleEvents`), `parley` (`BattleParley`), a `step` at a time: `envoys` (`BattleEnvoys`: `called` is the enemy's opening, `pay:<gold>`, `truce`, `leave` or `defiance`; choices `accept`, `offer:<term>`, `refuse`), then `duel` (`called` is the enemy's champion; choices `champion:<id>`, `pass` or `refuse`), `tactics` (`BattleTacticChoice`: the choice `commanders` takes every commander's pick, and `<unit>=<tactic>,…` names some or all) |
 | `battle_view()` | a `BattleView` (`BattlePresentation.snapshot`): what the crown knows of its battles, made new for each call from copied facts and delivered estimates, never battle truth. `decision` is the waiting decision as its window shows it, a `DecisionView` by kind (`BattlePresentation.decision` makes the same of `pending_decision()`); the war room reads a unit's tasks as a `TaskView` and prices one with `BattlePresentation.task_quote` |
 | `event_costs()` | what each choice of the pending event would take: choice id -> `EventSystem.Cost`; `{}` when none waits. A what-if: each choice is answered on a copy |
+| `order_cost(req: ActionRequest)` | what the order would take now, as an `EventSystem.Cost`; null when it would be refused. A what-if: it is run on a copy |
 | `review_drafts()` | the war room's resolutions as they would be sealed now: a what-if |
 
 Static reads (`Units.row`, `ArmyRoute.position_of`, …) stay what they are: section 6.
@@ -262,7 +264,7 @@ council feels about it, which drives opinion drift).
 | Foreign realms | `REALM_GIFT` (`kingdom`, `gold`: the gold goes to the realm, its standing rises by `ForeignCourts.gift_worth`), `TRIBUTE_SET` (`kingdom`, `gold`, `months`; `gold` 0 ends it: paid at the month's end by `ForeignCourts.settle_month`) |
 | Credit | `LOAN_BORROW` (`lender` = a house's family, `guilds` or a foreign kingdom, `gold`, `security` = `{manor: cell}` or `{tariff: burg}`: answered at once by `CrownLoans.borrow`), `LOAN_REPAY` (`loan`: all the crown owes on it, a loan in default included, `CrownLoans.repay`), `AID_ASK` (`occasion` = `knight`, `ransom`, `marriage` or `other`: `HouseContract.ask_aid`) |
 | Governance and law | `GOVERNOR_SET`, `LEDGER_AUDIT`, `LAW_SET` |
-| Court | `COUNCIL_CONSULT`, `COUNCIL_DEBATE_RULE` (`side` = one of the two ministers who argue, or `neither`: ends the debate in `state.debate`, `CouncilDebates`), `CHARACTER_REWARD`, `CHARACTER_PUNISH`, `CHARACTER_CONFIDE` |
+| Court | `COUNCIL_CONSULT`, `COUNCIL_DEBATE_RULE` (`side` = one of the two ministers who argue, or `neither`: ends the debate in `state.debate`, `CouncilDebates`), `CHARACTER_REWARD`, `CHARACTER_PUNISH`, `CHARACTER_CONFIDE`, `RECRUIT_COURTIER` (`seat`, `candidate`: fills an empty seat, `CouncilSeats`) |
 | Factions | `FACTION_NEGOTIATE` (`faction`, `terms` = `all`\|`part`: decrees the faction's demand, or half of the way to it), `FACTION_SPLIT` (`faction`, `character`: buys a member away); both `FactionOrders`, answered at once |
 | Spies | `SPY_SEND`, `SPY_MISSION` |
 | Events | `EVENT_CHOICE` (through `OrderPipeline`) |

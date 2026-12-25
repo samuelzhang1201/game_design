@@ -45,22 +45,29 @@ static func permille(repo: DataRepository, own: Dictionary, foes: Array, attacki
 		var people := _people(repo, own, arm)
 		if people <= 0 or foe_people <= 0:
 			continue
-		var rows: Dictionary = {}
+		var stance := "attack" if attacking else "defend"
+		var rows := of_arm(repo, arm)
 		var column := 0
-		for m: Dictionary in repo.army_matchups.get(arm, []):
-			rows[String(m["vs"])] = int(m["attack" if attacking else "defense"])
-			column += int(rows[String(m["vs"])])
+		for vs: String in rows:
+			column += rows[vs].by(stance)
 		@warning_ignore("integer_division")  # the column's whole mean
 		var mean := column / rows.size() if not rows.is_empty() else 0
 		var sum := 0
 		for foe_arm: String in against:
-			sum += int(against[foe_arm]) * int(rows.get(foe_arm, mean))
+			sum += int(against[foe_arm]) * (rows[foe_arm].by(stance) if rows.has(foe_arm) else mean)
 		@warning_ignore("integer_division")  # whole per-mille: the foe-weighted value, then its ratio to the mean
 		var ratio := sum / foe_people * 1000 / mean if mean > 0 else 1000
 		weighted += people * ratio
 		own_people += people
 	@warning_ignore("integer_division")  # the unit's whole people-weighted mean
 	return weighted / own_people if own_people > 0 else 1000
+
+
+## What each arm it meets makes of `arm`'s fighting, in the file's order; none for an arm the table
+## lacks.
+static func of_arm(repo: DataRepository, arm: String) -> Dictionary[String, FightFactor]:
+	var none: Dictionary[String, FightFactor] = {}
+	return repo.army_matchups.get(arm, none)
 
 
 static func _people(repo: DataRepository, row: Dictionary, arm: String) -> int:

@@ -349,7 +349,7 @@ static func validate_supply(data: DataRepository, req: ActionRequest, state: Gam
 				return Msg.make("order.refused.no_supply_point", {"regiment": code})
 		"SUPPLY_CARRY_SET":
 			var days := int(req.params.get("days", 0))
-			if not data.army_carry_loads.any(func(r: Dictionary) -> bool: return int(r["days"]) == days):
+			if not data.army_carry_loads.any(func(load: CarryLoad) -> bool: return load.days == days):
 				return Msg.make("order.refused.bad_carry_days")
 	return Msg.ok()
 
@@ -362,11 +362,10 @@ static func validate_law(data: DataRepository, req: ActionRequest, state: GameSt
 	# str(), not String(): a model may send a number or null for either
 	var law := str(req.params.get("law", ""))
 	var value := LawSystem.canonical(data, law, req.params.get("value", ""))
-	var why := LawSystem.refusal(data, state, law, value)
-	if not Msg.is_ok(why):
-		return why
-	var quote := LawSystem.preview(data, state, law, value)
-	if BattleOrders.available_gold(state) < quote.gold + quote.fee:
+	var why := LawSystem.refusal_of(data, state, law, value)
+	if not Msg.is_ok(why.error):
+		return why.error
+	if BattleOrders.available_gold(state) < why.price:
 		return Msg.make("order.refused.decree_reserved_rewards")
 	return Msg.ok()
 

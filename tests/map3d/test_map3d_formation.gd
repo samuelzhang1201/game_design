@@ -82,14 +82,14 @@ func test_rank_depth_spreads_the_ranks_only() -> void:
 	assert_eq(Map3DFormation.offsets([Vector2(-1, -1)], Vector2(0.5, 1.5), 1.0, 1.6), PackedVector2Array([Vector2(-1, -4.8)]))
 	# a man-at-arms' room is deeper than it is wide (seen from the front a man
 	# hides the one behind him), a horse's no shorter than its own length
-	assert_gt(Map3DFormation.rank_depth(repo.army_art["infantry"]), 1.0)
-	assert_gte(Map3DFormation.rank_depth(repo.army_art["cavalry"]), 1.0)
+	assert_gt(repo.army_art["infantry"].rank_depth, 1.0)
+	assert_gte(repo.army_art["cavalry"].rank_depth, 1.0)
 
 
 func test_the_tin_tiers_have_a_slot_a_figure() -> void:
-	assert_eq(repo.army_formations.map(func(row: Dictionary) -> int: return int(row["figures"])), [3, 6, 9])
-	for row: Dictionary in repo.army_formations:
-		assert_eq((row["slots"] as Array).size(), int(row["figures"]))
+	assert_eq(repo.army_formations.map(func(row: PieceFormation) -> int: return row.figures), [3, 6, 9])
+	for row: PieceFormation in repo.army_formations:
+		assert_eq(row.slots.size(), row.figures)
 
 
 func test_strength_is_fit_men_per_mille_of_the_headcount() -> void:

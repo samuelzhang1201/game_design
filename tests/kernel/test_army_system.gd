@@ -130,7 +130,7 @@ func test_supply_use_is_the_base_scaled_by_the_cells_height_tier() -> void:
 	var heads := int(MapRegiments.regiment_size(repo, r))
 	@warning_ignore("integer_division")  # the formula's own whole per-mille
 	assert_eq(ArmyStores.supply_use(repo, r),
-		heads * 100 * int(ArmyTerrain.height_tier(repo, r)["supply_permille"]) / 1_000_000)
+		heads * 100 * ArmyTerrain.height_tier(repo, r).supply_permille / 1_000_000)
 
 func test_wounded_never_exceed_the_headcount() -> void:
 	var s := SuiteData.campaign(repo, 7)

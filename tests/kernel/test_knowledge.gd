@@ -19,13 +19,10 @@ func test_every_seed_knower_exists_in_the_roster() -> void:
 	# asserting against state.knowledge (post-filter) can never fail. Assert
 	# against data.facts.csv rows directly so a typo in initial_knowers is
 	# actually caught.
-	for row in data.facts:
-		var raw := String(row.get("initial_knowers", ""))
-		if raw == KnowledgeBase.ALL_KNOWERS:
-			continue
-		for id in raw.split("|", false):
-			assert_true(state.characters.has(String(id)),
-				"%s knower %s is a real character" % [String(row["fact_code"]), id])
+	for row: AuthoredFact in data.facts:
+		for id: String in row.knowers:
+			assert_true(state.characters.has(id),
+				"%s knower %s is a real character" % [row.fact_code, id])
 
 func test_secret_is_known_only_to_its_knowers() -> void:
 	assert_true(KnowledgeBase.knows(state, "char_steward", "fact_chancellor_graft"))
@@ -122,8 +119,8 @@ func test_pre_feature_save_loads_with_empty_knowledge() -> void:
 ## A save from before a row of data/intel/facts.csv is given that fact as a new
 ## reign holds it, whichever row it is.
 func test_a_save_without_a_fact_is_given_it() -> void:
-	for row: Dictionary in data.facts:
-		var code := String(row["fact_code"])
+	for row: AuthoredFact in data.facts:
+		var code := row.fact_code
 		var old := GameState.from_dict(state.to_dict())
 		old.knowledge.erase(code)
 		KnowledgeBase.ensure(data, old)

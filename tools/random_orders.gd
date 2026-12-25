@@ -101,7 +101,7 @@ func params_of(code: String, state: GameState) -> Dictionary:
 			var open := SupplyLines.mark_ahead(repo, state, unit, SupplyLines.eligibility(repo, state, unit))
 			return {"regiment": unit, "rate": of(Array(SupplyLines.RATES)),
 				"town": of(open.keys().filter(func(t: String) -> bool: return Msg.is_ok(open[t])))}
-		"SUPPLY_CARRY_SET": return {"regiment": unit, "days": int(of(repo.army_carry_loads)["days"])}
+		"SUPPLY_CARRY_SET": return {"regiment": unit, "days": (of(repo.army_carry_loads) as CarryLoad).days}
 		"SPY_SEND": return {"x": pack.x, "y": pack.y}
 		"PRISONER_PROPOSE": return __proposal(state, id)
 		"PRISONER_RESPOND": return {"proposal_id": of(state.prisoner_proposals.keys()), "accepted": chance(0.7)}
@@ -129,6 +129,9 @@ func params_of(code: String, state: GameState) -> Dictionary:
 		"FACTION_SPLIT":
 			var party: String = of(state.factions.keys())
 			return {"faction": party, "character": of(state.factions[party].member_ids()) if party != "" else ""}
+		"RECRUIT_COURTIER":
+			var asked: SeatCandidate = of(repo.candidates)
+			return {"seat": asked.seat, "candidate": asked.candidate}
 		"BUILD_ECONOMIC": return {"project": of(["granary", "road"])}
 		"WORKSHOP_RATE": return {"cell": cell, "rate": of(WorkshopSystem.rates(repo))}
 		"MANOR_FOCUS": return {"cell": cell, "focus": of(repo.manor_focus.keys())}

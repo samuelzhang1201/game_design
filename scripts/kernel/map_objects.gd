@@ -101,15 +101,15 @@ static func landmark_lines(repo: DataRepository, state: GameState, cell: int) ->
 	var province := MapManors.province_of(repo, cell, state)
 	var where := repo.province_label(province) if province != "" else ""
 	var holder := MapManors.owner_of(repo, state, cell)
-	var mult := float(int(tier["supply_permille"])) / 1000.0
+	var mult := float(tier.supply_permille) / 1000.0
 	var edge := Elevation.local_edge_m(repo, cell)
 	@warning_ignore("integer_division")  # whole percent from per-mille
 	var pct := (ArmyTerrain.height_factor(repo, absi(edge)) - 1000) / 10
 	var out: Array = []   # a String or a message each; the panel words them
 	out.append(Msg.make("card.landmark.ground", {"metres": Elevation.metres_of_cell(repo, cell),
-		"terrain": ArmyTerrain.word(String(tier["tier"])), "biome": biome}))
+		"terrain": ArmyTerrain.word(tier.tier), "biome": biome}))
 	out.append(landmark_where_line(where, holder))
-	out.append(Msg.make("card.landmark.garrison", {"times": "%.1f" % mult, "tier_lower": ArmyTerrain.word(String(tier["tier"]))}))
+	out.append(Msg.make("card.landmark.garrison", {"times": "%.1f" % mult, "tier_lower": ArmyTerrain.word(tier.tier)}))
 	if edge >= 0:
 		out.append(Msg.make("card.landmark.above", {"metres": edge, "pct": pct}))
 	else:

@@ -27,6 +27,8 @@ class Refusal:
 
 	var key := ""
 	var days := 0
+	## What the order and its couriers take, for a decree that is not refused.
+	var price := 0
 
 
 	static func make(why: Variant, p_key: String, p_days := 0) -> Refusal:
@@ -248,13 +250,12 @@ static func prisoner_refusal(repo: DataRepository, state: GameState, batch: Pris
 		return Msg.ok()
 	var battle_id := BattleSystem.canonical(state, batch.battle_id)
 	var battle := BattleSystem.battle_by_id(state, battle_id)
-	if battle == null:
-		# A record keeps no agreement of its own: only a battle's keys beside its own answer here.
-		var record: BattleRecord = state.battle_records.get(str(battle_id))
-		battle = Battle.from_dict(record.extra if record != null else {})
+	var agreed := BattleRules.agreements(battle)
+	if battle == null and state.battle_records.has(str(battle_id)):
+		agreed = state.battle_records[str(battle_id)].agreements
 	var cohort: MilitaryCohort = state.military_cohorts.get(batch.source_cohort)
 	var source := cohort.unit_code if cohort != null else ""
-	if source != "" and BattleRules.binds(battle, "noble_ransom", "allow", state.absolute_day(),
+	if source != "" and BattleRules.binds_in(agreed, "noble_ransom", "allow", state.absolute_day(),
 			[batch.holder_code], source):
 		return Msg.ok()
 	if received(repo, state, "ransom", batch.holder_code).value != "ransom":
@@ -594,9 +595,11 @@ static func refusal_of(repo: DataRepository, state: GameState, law: String, val:
 	var n := recipients(repo, state, law, resend).size()
 	if n == 0:
 		return Refusal.make(Msg.make("order.refused.law_no_recipient"), "no_recipient")
-	if float(state.metrics.get("treasury", 0.0)) < float(order_gold(repo, law, resend) + n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)):
+	var none := Refusal.new()
+	none.price = order_gold(repo, law, resend) + n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)
+	if float(state.metrics.get("treasury", 0.0)) < float(none.price):
 		return Refusal.make(Msg.make("order.refused.law_no_gold"), "gold")
-	return Refusal.new()
+	return none
 
 
 ## Whether the player's realm, at a tier carrying the `honour_bound` flag, may

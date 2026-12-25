@@ -41,15 +41,15 @@ func test_heavy_is_poor_in_rough_ground() -> void:
 
 func test_heavy_is_best_behind_works() -> void:
 	# the works multiply the ground's own factor for the side that holds them
-	var walls := int(repo.army_town_defence["walls|heavy_infantry"]["defend"])
+	var walls := repo.army_town_defence["walls|heavy_infantry"].defend
 	@warning_ignore("integer_division")
-	var in_forest := int(repo.army_terrain["forest|heavy_infantry"]["defend"]) * walls / 1000
+	var in_forest := repo.army_terrain["forest|heavy_infantry"].defend * walls / 1000
 	assert_eq(ArmyTerrain.terrain_factor(repo, "forest", "heavy_infantry", "defend", "walls"), in_forest)
 	# the works help only the side that holds them
 	assert_eq(ArmyTerrain.terrain_factor(repo, "plains", "heavy_infantry", "attack", "walls"), 1000)
 	for works: String in ["town", "walls", "citadel"]:
-		assert_gt(int(repo.army_town_defence["%s|heavy_infantry" % works]["defend"]),
-			int(repo.army_town_defence["%s|infantry" % works]["defend"]), works)
+		assert_gt(repo.army_town_defence["%s|heavy_infantry" % works].defend,
+			repo.army_town_defence["%s|infantry" % works].defend, works)
 
 
 func test_heavy_only_regiment_marches_sixteen_km_a_day() -> void:
@@ -78,12 +78,11 @@ func test_heavy_has_every_land_arm_row() -> void:
 	var arm := "heavy_infantry"
 	assert_true(repo.arms.has(arm), "unit_types")
 	assert_gt(repo.arm_rules[arm].clear_m, 0, "army_clearance")
-	assert_true(repo.unit_footprints.has(arm), "unit_footprints")
 	assert_true(repo.army_art.has(arm), "army_art")
 	assert_not_null(repo.arm_rules[arm].split, "army_split")
 	assert_eq(String(TranslationServer.translate("army.arm." + arm)), "heavy foot")
 	assert_gt(WarFolio.kit_of(repo, arm).size(), 0, "war_equipment")
-	assert_false((repo.unit_footprints.get(arm, {}).get("locomotion", {}) as Dictionary).is_empty(), "a locomotion policy row")
+	assert_true(repo.arm_gaits.has(arm), "unit_locomotion")
 
 
 func test_heavy_draws_its_own_soldier_and_borrows_the_rest() -> void:

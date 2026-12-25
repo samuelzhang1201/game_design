@@ -72,8 +72,8 @@ func reword() -> void:
 	if label == null:
 		return
 	var row := data_row()
-	label.text = Words.data_line(session.kernel.data, row, "label") if not row.is_empty() else location_code.capitalize()
-	tooltip_text = Words.data_line(session.kernel.data, row, "notes") if not row.is_empty() else ""
+	label.text = Words.text(session.kernel.data, null, row.named()) if row != null else location_code.capitalize()
+	tooltip_text = Words.text(session.kernel.data, null, row.explained()) if row != null else ""
 
 func refresh() -> void:
 	for child in get_children():
@@ -84,7 +84,7 @@ func refresh() -> void:
 	var row := data_row()
 	var banner := ColorRect.new()
 	banner.name = "Gen_Banner"
-	banner.color = KIND_COLORS.get(String(row.get("kind", "")), KIND_FALLBACK)
+	banner.color = KIND_COLORS.get(row.kind if row != null else "", KIND_FALLBACK)
 	banner.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(banner)
 	var label := Label.new()
@@ -98,7 +98,7 @@ func refresh() -> void:
 	add_child(label)
 	reword()
 
-func data_row() -> Dictionary:
+func data_row() -> Location:
 	if session.kernel.data != null:
 		return LocationSystem.location(session.kernel.data, location_code)
-	return {}
+	return null

@@ -158,7 +158,7 @@ func __picture_button(option: DecisionView.TacticOption, group: ButtonGroup) -> 
 	button.theme_type_variation = &"CardFilter"
 	button.toggle_mode = true
 	button.button_group = group
-	button.custom_minimum_size = Vector2(52, 44)
+	button.custom_minimum_size = Vector2(48, 36)
 	button.disabled = not Msg.is_ok(option.reason)
 	button.accessibility_name = Words.say(session.kernel.data, session.kernel.state, "battle.tactic.name." + option.tactic)
 	var picture := TacticPicture.new()

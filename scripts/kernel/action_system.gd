@@ -23,7 +23,7 @@ const GUILDMASTER := "char_guildmaster_tessa"
 ## before it offers, promises or charges an order; a code leaves its list with
 ## the change that builds it.
 const UNBUILT := ["CHARACTER_INVESTIGATE", "COURT_MARRIAGE", "GUARD_ADJUST",
-	"RECRUIT_COURTIER", "SEAT_UNLOCK"]
+	"SEAT_UNLOCK"]
 const RETIRED := ["BATTLE_FORMATION"]
 ## The kinds of area task (`task_kinds`) that nothing carries out yet: the same rule, one level down.
 const UNBUILT_TASKS := ["destroy", "raid", "siege"]
@@ -54,7 +54,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 	if req.action_code in ARMY_TASK_CODES:
 		var kind := str(req.params.get("kind", ""))
 		if req.action_code == "ARMY_TASK" and kind in UNBUILT_TASKS:
-			return Msg.make("order.refused.not_built", {"action": DataRepository.label_of_code(data.task_kinds, kind)})
+			return Msg.make("order.refused.not_built", {"action": TaskKind.name_of(data, kind)})
 	if req.action_code == "ARMY_RECRUIT":
 		if req.target != "":
 			return Msg.make("order.refused.recruit_has_no_target")
@@ -239,6 +239,13 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				FactionOrders.find(data, state, str(req.params["faction"])), str(req.params["character"]))
 			if BattleOrders.available_gold(state) < price:
 				return Msg.make("order.refused.no_gold", {"action": rule.named(), "gold": int(price)})
+		CouncilSeats.RECRUIT:
+			var not_to_be_had := CouncilSeats.refusal(data, state, req.params)
+			if not Msg.is_ok(not_to_be_had):
+				return not_to_be_had
+			var asked := needs + CouncilSeats.price_of(data, req.params)
+			if BattleOrders.available_gold(state) < asked:
+				return Msg.make("order.refused.no_gold", {"action": rule.named(), "gold": int(asked)})
 		"REALM_GIFT":
 			return ForeignCourts.gift_refusal(data, state, str(req.params.get("kingdom", "")), req.params.get("gold"))
 		"TRIBUTE_SET":
@@ -403,6 +410,15 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Ord
 	EventState.edit_of(state).note_action(req.action_code, state.tick)
 	state.recent_outcomes.append(outcome)
 	return outcome
+
+## What an order would take now, run on a copy of the state, so what is told is what
+## execute takes; null when it would be refused. The live state is untouched.
+func cost_of(req: ActionRequest, state: GameState) -> EventSystem.Cost:
+	if not Msg.is_ok(validate(req, state)):
+		return null
+	var after := StateTx.trial(state)
+	return EventSystem.Cost.between(state, after, execute(req, after).effects)
+
 
 ## The answer to a battle's or a task's order that was given before under the same request id: what
 ## it did then, or a refusal when the id stood for another order. Null for a new one.
@@ -716,6 +732,10 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var price := FactionOrders.price_of(data, state, FactionOrders.find(data, state, String(req.params["faction"])), who)
 			_apply(state, effects, "treasury", -price, Msg.make("outcome.faction.price", {"character": who}))
 			effects.append_array(FactionOrders.buy(data, state, req.params, price))
+		CouncilSeats.RECRUIT:
+			_apply(state, effects, "treasury", -CouncilSeats.price_of(data, req.params),
+				Msg.make("outcome.council.price", {"character": String(req.params["candidate"])}))
+			effects.append_array(CouncilSeats.fill(data, state, req.params))
 		"SPY_SEND":
 			var to := Vector2(float(req.params["x"]), float(req.params["y"]))
 			var place: Variant = Intel.place_label(data, state, to)

@@ -239,9 +239,9 @@ func test_save_fulfills_same_proposal_and_old_saves_default_new_accounts() -> vo
 	assert_true(restored.prisoner_proposals.is_empty())
 
 func test_ransom_reference_uses_identity_wealth_and_actual_payment_capacity() -> void:
-	repo.prisoner_terms.ransom["base_gold"] = 2
-	repo.prisoner_terms.ransom["wealth_gold_per_point"] = 1
-	repo.prisoner_terms.ransom["unnamed_wealth"] = 50
+	repo.prisoner_terms["ransom"].base_gold = 2
+	repo.prisoner_terms["ransom"].wealth_gold_per_point = 1
+	repo.prisoner_terms["ransom"].unnamed_wealth = 50
 	var person := Character.new()
 	person.id = "named_noble"
 	person.category = "noble"

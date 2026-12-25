@@ -61,6 +61,8 @@ func on_new_missives(ids: Array) -> void:
 			if m.kind == "monthly":
 				# its title carries the month's parts (letter.title.monthly)
 				host.session.publish_news(Msg.make("ui.shell.report_in", (m.title as Dictionary)["params"]))
+			elif m.kind == BorderWatch.KIND:
+				host.session.publish_news(m.title)
 			var from: Rect2 = host.news_ticker().get_global_rect() if host.news_ticker() != null \
 				else Rect2(host.get_viewport_rect().size * 0.5, Vector2.ZERO)
 			EnvelopeFlight.fly(host, from, __tab_rect(), false, host.session.kernel.data) \

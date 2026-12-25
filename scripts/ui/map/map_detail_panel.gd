@@ -26,6 +26,8 @@ signal list_row_chosen(id: String)
 ## An army's SELECT ARMY: the map selects these units.
 signal armies_requested(codes: Array)
 
+## The facts of an army's card that an icon beside them says already: they have no row.
+const ARMY_FACTS_AN_ICON_SAYS := ["under_arms", "quartered_in"]
 ## Sized for the left column's content width (ScreenLayout.LEFT_WIDTH less
 ## the column panel's margins).
 const PREVIEW_SIZE := Vector2(208, 118)
@@ -334,7 +336,10 @@ func show_card(card: FactCard) -> void:
 		# (an icon and a bare figure do not read), below its army.
 		var army: FactCard.Army = card
 		_fill_army_group(army)
-		_fill_fields(card, army.stats)
+		var facts: Array = []   # untyped: a stat and a fact both
+		facts.append_array(army.stats)
+		facts.append_array(army.facts.filter(func(f: FactCard.Fact) -> bool: return not f.code in ARMY_FACTS_AN_ICON_SAYS))
+		_fill_fields(card, facts)
 		__add_host_button()
 	elif card is FactCard.Manor:
 		# A manor's card reads as icons: its painting over the card, its facts as
@@ -548,7 +553,8 @@ func _fill_fields(card: FactCard, facts: Array) -> void:
 		var mine: Array[FactCard.Fact] = []
 		for want: String in sec["fields"]:
 			for f: FactCard.Fact in facts:
-				if f.code == want and not placed.has(f):
+				# a fact with no code is matched by its label's message key
+				if (f.code if f.code != "" else Msg.key_of(f.label)) == want and not placed.has(f):
 					mine.append(f)
 					placed[f] = true
 		if mine.is_empty():

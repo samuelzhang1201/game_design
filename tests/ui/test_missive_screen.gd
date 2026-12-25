@@ -3,13 +3,17 @@ extends SessionTest
 ## desk, Show on map.
 
 var _keep_before: Variant
+## The window's size before a test: the later suites of the run get it back.
+var _size_before: Vector2i
 
 
 func before_each() -> void:
 	_keep_before = session.kernel.data.balance.get("missive_keep_per_column")
+	_size_before = get_tree().root.size
 
 
 func after_each() -> void:
+	get_tree().root.size = _size_before
 	if _keep_before != null:
 		session.kernel.data.balance["missive_keep_per_column"] = _keep_before
 
@@ -373,7 +377,6 @@ func test_the_desk_paintings_height_follows_its_width_at_the_aspect_key() -> voi
 ## On an ultrawide screen the desk is wide and no higher: the painting stops at its share of the
 ## desk, whole, and the letter's lines keep room under it.
 func test_the_desk_painting_leaves_the_letter_its_room_on_an_ultrawide_screen() -> void:
-	var was := get_tree().root.size
 	get_tree().root.size = Vector2i(3440, 1440)
 	session.run(&"start_campaign", [42])
 	var subj := MapTarget.point(Vector2(500, 300))
@@ -390,7 +393,6 @@ func test_the_desk_painting_leaves_the_letter_its_room_on_an_ultrawide_screen() 
 	assert_lte(painting.size.y, desk * session.kernel.data.bal("ui_missive_desk_painting_share") + 1.0)
 	assert_eq(painting.stretch_mode, TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "no rider loses his head to the crop")
 	assert_gt((ms.find_child("FactsScroll", true, false) as Control).size.y, 60.0, "the letter can be read")
-	get_tree().root.size = was
 
 
 ## An audit letter is about the LEDGER's books,

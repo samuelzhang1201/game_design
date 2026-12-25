@@ -9,12 +9,12 @@ extends RefCounted
 ## Builds the starting graph from data/council/relationships.csv rows.
 static func init_from_data(data: DataRepository) -> Array[Tie]:
 	var out: Array[Tie] = []
-	for row in data.relationships:
-		var felt := clampf(float(row["sentiment"]), -100.0, 100.0)
-		var tie := Tie.new(String(row["from_id"]), String(row["to_id"]))
-		tie.become(String(row["rel_type"]), felt)
+	for row: AuthoredTie in data.relationships:
+		var felt := clampf(float(row.sentiment), -100.0, 100.0)
+		var tie := Tie.new(row.from_id, row.to_id)
+		tie.become(row.rel_type, felt)
 		tie.sentiment = felt
-		tie.log.append(Change.Entry.new(0, 0.0, DataRepository.authored(row, "reason")))
+		tie.log.append(Change.Entry.new(0, 0.0, row.why()))
 		out.append(tie)
 	return out
 

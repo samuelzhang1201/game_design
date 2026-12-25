@@ -14,7 +14,7 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 			continue
 		var stance := Intel.stance_of(repo, null, kingdom)
 		var row := __band_row(repo, stance)
-		state.realms[kingdom] = ForeignRealm.new(int(row.get("seed", 0)), stance)
+		state.realms[kingdom] = ForeignRealm.new(row.opening_standing if row != null else 0, stance)
 
 ## The realm's standing, -100..100; 0 for a kingdom without a record.
 static func standing(state: GameState, kingdom: String) -> int:
@@ -108,9 +108,9 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array[Change
 ## band's toll_permille; a treaty, or a kingdom without a record, reads Neutral.
 static func toll_permille(repo: DataRepository, state: GameState, kingdom: String) -> int:
 	var row := __band_row(repo, band(state, kingdom))
-	if row.is_empty():
+	if row == null:
 		row = __band_row(repo, "Neutral")
-	return int(row["toll_permille"])
+	return row.toll_permille
 
 ## The worth in standing of a gift of gold: gold x gift_points_per_month over
 ## the realm's month_income, at most gift_points_max (a realm with no income
@@ -207,14 +207,15 @@ static func __pay_tribute(repo: DataRepository, state: GameState, kingdom: Strin
 ## them). The main host and the foray always come.
 static func keeps_home(repo: DataRepository, state: GameState, host_code: String) -> String:
 	var row := EnemyAi.row_of(repo, state, host_code)
-	var flag := String(row.get("stays_if_flag", ""))
-	if flag != "" and flag in state.event_state.flags:
+	if row == null:
+		return ""
+	if row.stays_if_flag != "" and row.stays_if_flag in state.event_state.flags:
 		return "road_closed"
-	if String(row.get("role", "")) != EnemyAi.ROLE_RESERVE:
+	if row.role != EnemyAi.ROLE_RESERVE:
 		return ""
 	var row_now := ForeignRealm.of(state, __realm_of_host(repo, state, host_code)).tribute_row
 	@warning_ignore("integer_division")
-	var settled_before := (maxi(int(row.get("appear_day", 1)), 1) - 1) / Calendar.DAYS_PER_TICK
+	var settled_before := (maxi(row.appear_day, 1) - 1) / Calendar.DAYS_PER_TICK
 	if row_now.paid >= int(repo.bal("tribute_keeps_reserve_months")) and row_now.last_tick == settled_before:
 		return "tribute"
 	return ""
@@ -229,20 +230,20 @@ static func keeps_home(repo: DataRepository, state: GameState, host_code: String
 ## tribute_row still needs; when the road keeps every one home,
 ## realm.tribute.road_already_closed. Msg.ok() for a realm with no such host.
 static func tribute_buys(repo: DataRepository, state: GameState, kingdom: String) -> Dictionary:
-	var first := {}
+	var first: RaidHost = null
 	var any := false
 	var today := state.absolute_day()
-	var rows := repo.raid_hosts.duplicate()
-	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["host_code"]) < String(b["host_code"]))
-	for row: Dictionary in rows:
-		var code := String(row["host_code"])
-		if String(row["role"]) != EnemyAi.ROLE_RESERVE or today >= int(row["appear_day"]):
+	var rows: Array[RaidHost] = repo.raid_hosts.duplicate()
+	rows.sort_custom(func(a: RaidHost, b: RaidHost) -> bool: return a.host_code < b.host_code)
+	for row in rows:
+		var code := row.host_code
+		if row.role != EnemyAi.ROLE_RESERVE or today >= row.appear_day:
 			continue
 		if state.ai_hosts.has(code):
 			var mind := HostMind.of(state, code)
 			if mind.mode != EnemyAi.MODE_ASSEMBLE or mind.kept_home != "":
 				continue
-		elif today >= int(row["camp_day"]):
+		elif today >= row.camp_day:
 			continue
 		var units := EnemyAi.host_units(repo, state, row)
 		if units.is_empty() or ArmySystem.realm_of(repo, String(units[0]), state) != kingdom:
@@ -250,14 +251,14 @@ static func tribute_buys(repo: DataRepository, state: GameState, kingdom: String
 		any = true
 		if keeps_home(repo, state, code) == "road_closed":
 			continue
-		if first.is_empty() or int(row["appear_day"]) < int(first["appear_day"]):
+		if first == null or row.appear_day < first.appear_day:
 			first = row
 	if not any:
 		return Msg.ok()
-	if first.is_empty():
+	if first == null:
 		return Msg.make("realm.tribute.road_already_closed", {"kingdom": kingdom})
-	var date := Calendar.date_of_day(int(first["appear_day"]))
-	if __months_left(state, int(first["appear_day"])) < __months_needed(repo, state, kingdom):
+	var date := Calendar.date_of_day(first.appear_day)
+	if __months_left(state, first.appear_day) < __months_needed(repo, state, kingdom):
 		return Msg.make("realm.tribute.too_late", {"kingdom": kingdom, "date": date})
 	return Msg.make("realm.tribute.keeps_reserve", {"kingdom": kingdom,
 		"date": date, "n": int(repo.bal("tribute_keeps_reserve_months"))})
@@ -328,29 +329,29 @@ static func __refill(repo: DataRepository, state: GameState, kingdom: String) ->
 ## plus the margin it reaches. A treaty never moves.
 static func __reband(repo: DataRepository, r: ForeignRealm) -> void:
 	var now := __band_row(repo, r.band)
-	if now.is_empty():
+	if now == null:
 		return
 	var margin := int(repo.bal("standing_band_margin"))
-	if r.standing < int(now["min_standing"]) - margin:
-		for row: Dictionary in repo.standing_bands:
-			if r.standing >= int(row["min_standing"]):
-				r.band = String(row["band"])
+	if r.standing < now.min_standing - margin:
+		for row: StandingBand in repo.standing_bands:
+			if r.standing >= row.min_standing:
+				r.band = row.band
 				return
-		r.band = String(repo.standing_bands.back()["band"])
+		r.band = repo.standing_bands.back().band
 		return
-	for row: Dictionary in repo.standing_bands:
-		if int(row["min_standing"]) <= int(now["min_standing"]):
+	for row: StandingBand in repo.standing_bands:
+		if row.min_standing <= now.min_standing:
 			return
-		if r.standing >= int(row["min_standing"]) + margin:
-			r.band = String(row["band"])
+		if r.standing >= row.min_standing + margin:
+			r.band = row.band
 			return
 
-## The row of repo.standing_bands for a band, {} for a treaty.
-static func __band_row(repo: DataRepository, band_code: String) -> Dictionary:
-	for row: Dictionary in repo.standing_bands:
-		if String(row["band"]) == band_code:
+## The row of repo.standing_bands for a band, null for a treaty.
+static func __band_row(repo: DataRepository, band_code: String) -> StandingBand:
+	for row: StandingBand in repo.standing_bands:
+		if row.band == band_code:
 			return row
-	return {}
+	return null
 
 ## Whether a foe column of the kingdom with men under arms stands in a province
 ## of the player's realm.

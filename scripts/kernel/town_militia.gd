@@ -29,6 +29,12 @@ static func works_of_town(repo: DataRepository, town: String) -> String:
 	return repo.burgs[town].works() if repo.burgs.has(town) else "town"
 
 
+## What those works mean in a siege.
+static func works_rule(repo: DataRepository, town: String) -> TownWorks:
+	var known: TownWorks = repo.siege_tactics.get(works_of_town(repo, town))
+	return known if known != null else TownWorks.new()
+
+
 ## Kingdom `k`'s land roster units with no state yet (in neither `foes` nor
 ## `regiments`) on `town`'s seat or camped by it (`camp_town`), in code order:
 ## the town's standing garrison.
@@ -146,14 +152,14 @@ static func size(repo: DataRepository, state: GameState, town: String) -> Dictio
 	if state != null:
 		left = mini(left, MilitaryPopulation.available(repo, state, burg.province_code, FIELD))
 	var out: Dictionary = {}
-	for row: Dictionary in repo.town_militia:
-		if String(row["works"]) != works:
+	for rule in repo.town_militia:
+		if rule.works != works:
 			continue
-		var crew := repo.arms[String(row["arm"])].crew
+		var crew := repo.arms[rule.arm].crew
 		@warning_ignore("integer_division")  # whole men, whole crews
-		var men := mini(mini(people * int(row["men_permille"]) / 1000, int(row["men_cap"])), maxi(0, left)) / crew * crew
+		var men := mini(mini(people * rule.men_permille / 1000, rule.men_cap), maxi(0, left)) / crew * crew
 		if men > 0:
-			out[String(row["arm"])] = int(out.get(String(row["arm"]), 0)) + men
+			out[rule.arm] = int(out.get(rule.arm, 0)) + men
 			left -= men
 	return out
 

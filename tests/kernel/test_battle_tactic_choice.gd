@@ -12,7 +12,7 @@ const SEED := 9471
 func _field(att: Array, def: Array, king_there := true) -> Dictionary:
 	var f := Drawn.field(SuiteData.with_standoff(SuiteData.repo()), SEED, att, def)
 	for day: int in 4:
-		if BattleTacticChoice.due(f.repo, f.battle):
+		if BattleTacticChoice.due(f.repo, f.state, f.battle):
 			break
 		Drawn.next_day(f)
 	var men: Array = f.state.characters.keys()
@@ -75,7 +75,7 @@ func test_without_the_king_the_commanders_choose_and_no_day_stops() -> void:
 	var f := _field(["infantry", "archers", "artillery"], ["cavalry"], false)
 	assert_eq(_offer(f).status, "none")
 	for code: String in [f.att[0], f.att[1], f.def[0]]:
-		assert_eq(f.repo.battle_tactics[BattleTacticUse.of(f.battle, code)]["arm"], BattleTacticUse.arm_of(f.repo, f.state, code))
+		assert_eq(f.repo.battle_tactics[BattleTacticUse.of(f.battle, code)].arm, BattleTacticUse.arm_of(f.repo, f.state, code))
 	assert_false(f.battle.conduct.tactics.has(f.att[2]), "guns have none")
 	assert_null(f.battle.conduct.hint, "nobody is there to hear it")
 

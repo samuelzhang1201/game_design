@@ -145,8 +145,7 @@ func test_a_quarrel_waits_by_the_seal_until_he_rules() -> void:
 	root.current_screen.enter_court(null)
 	await wait_process_frames(2)
 	var seal := (root.current_screen as CourtScreen).council_handle() as WaxSeal
-	session.heard_tick = session.kernel.state.tick
-	session.heard_all = true
+	session.run(&"mark_matters_heard", [[], true])
 	seal.refresh()
 	assert_eq(seal.waiting_ids(), [MARSHAL, STEWARD] as Array[String])
 	root.audience_with(STEWARD)

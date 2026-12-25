@@ -421,7 +421,8 @@ func test_a_message_field_is_never_read_as_text() -> void:
 
 ## A card's field names are codes: no card builder names a
 ## field in English, and fact_card_sections.csv lists codes, which the screens
-## word as card.field.<code>.
+## word as card.field.<code>, or the message key (one locale/en.po has) that
+## labels a fact with no code.
 func test_card_field_names_are_codes() -> void:
 	var named := RegEx.create_from_string("\\b(say|Stat\\.new|Stat\\.month)\\(\"[^\"]*[A-Z ]")
 	var offences: Array = []
@@ -432,11 +433,12 @@ func test_card_field_names_are_codes() -> void:
 			if named.search(line) != null:
 				offences.append("%s:%d" % [f, n])
 	var code := RegEx.create_from_string("^[a-z][a-z_]*$")
+	var en: Translation = load("res://locale/en.po")
 	for line: String in FileAccess.get_file_as_string("res://data/screens/ui/fact_card_sections.csv").split("\n").slice(1):
 		for field: String in line.get_slice(",", 2).split("|", false):
-			if code.search(field) == null:
+			if code.search(field) == null and en.get_message(StringName(field)) == &"":
 				offences.append("fact_card_sections.csv: " + field)
-	assert_eq(offences, [], "a card's fact is said by its code; its words are card.field.<code>")
+	assert_eq(offences, [], "a card's fact is named by its code, or by the key of its label's line")
 	assert_false(SourceCode.of(ENGINE_DIR + "/intel.gd").contains("\"the open sea\""), "intel.open_sea")
 
 

@@ -198,7 +198,7 @@ func test_archers_alone_on_hills_by_the_terrain_table() -> void:
 	assert_almost_eq(float(ArmyPower.power_on(r, s, code, "attack", "hills", "")) / plains_a, 1.05, 0.01)
 	# army_town_defence.csv: the walls' row for archers when they defend, attack untouched
 	assert_almost_eq(float(ArmyPower.power_on(r, s, code, "defend", "plains", "walls")) / plains_d,
-		int(r.army_town_defence["walls|archers"]["defend"]) / 1000.0, 0.01)
+		r.army_town_defence["walls|archers"].defend / 1000.0, 0.01)
 	assert_eq(ArmyPower.power_on(r, s, code, "attack", "plains", "walls"), plains_a)
 
 

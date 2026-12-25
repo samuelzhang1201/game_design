@@ -51,7 +51,42 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   Of the LEDGER, a type of star is a `LedgerType` and a type of thread a `LedgerLinkType`
   (`Ledger.type_row`, `Ledger.link_row`, null for one the tables do not name), an order they offer
   a `LedgerOrder`; the rest are `LedgerLens`, `LedgerCluster`, `LedgerLoop`, `LedgerStaticNode` and
-  `LedgerStaticLink`. A flow that a seat of the council runs is a `GovernedFlow`.
+  `LedgerStaticLink`. A flow that a seat of the council runs is a `GovernedFlow`. A tie the story starts with
+  is an `AuthoredTie` (`repo.relationships`), a line a minister may say a `TemplateLine`
+  (`repo.templates`) and a line past which one worries a `ConcernRule` (`repo.concerns`).
+  A fact the story starts with is an `AuthoredFact` (`repo.facts`), a place of the court a
+  `Location` in a `Region`, a pose of the talk sheet a `PoseRule` (with `PoseBand` and
+  `PoseTrait`), a stance abroad a `StandingBand` and a house's answer to a summons a
+  `SummonsAnswer`.
+  A matter that comes before the council is a `StoryEvent`, of the month's pool or of the chapter
+  (`repo.events_by_id[id]` holds both), and an answer to one an `EventChoice`. Of the chapter, a
+  rule of a branch is a `BranchRule`, a way a story can end an `ArcEnding`, what an ended story
+  brings an `ArcBeat`, and a full-screen card a `TitleCard`.
+  On the road and in the field, a kind of weather is a `WeatherKind`, of hazard a `HazardKind`, of
+  rider a `CourierKind`; `Weather`, `Hazards` and `CourierSystem` each give one by `kind_of`, a
+  blank one for a kind the table lacks. What a mark on the map takes from supply is a `MarkHazard`,
+  what can be learned an `IntelFact`, a regiment's task a `TaskKind`. A town's works in a siege are
+  a `TownWorks` and its militia `MilitiaRule`s, an enemy host's way of war an `AiDoctrine`, a term
+  prisoners go home on a `PrisonerTerm`, a clause of a parley a `ParleyClause`, a duel's end a
+  `DuelFate`.
+  Of an army, a band of height is a `HeightTier` (`Elevation.tier_of`), how the ranks eat a
+  `MoraleBand`, the word for its training a `TrainingGrade`, a load of its train a `CarryLoad`,
+  and what a terrain or a town's works make of an arm's fighting a `FightFactor`. An entry of a
+  regiment's menu is a `MenuOrder`, the figures of its piece a `PieceFormation`. Of the WAR ROOM,
+  a mark is a `MarkKind`, a stroke of a plan a `StrokeKind`, a good that makes a war works a
+  `WorksGood`, and in its folio a section is a `FolioSection`, a drill a `DrillKind`, a piece of
+  an arm's kit a `KitPiece`.
+  Of a battle, how a round can end is a `RoundTier` (`BattleRounds.tier_of`), a standing order a
+  `StanceRule` (`BattleSystem.stance_rule`), an order to a side a `BattleOrderRule`
+  (`BattleOrders.rule_of`), a unit's task a `BattleTaskKind`, its tactic a `TacticRule`, which
+  holds what it is worth against each other one. What an arm makes of one it meets is a
+  `FightFactor` too (`BattleMatchup.of_arm`). Something that happens in a battle is a
+  `BattleEventRule`, an answer to it a `BattleChoice`; a `FormationRule` is only what an older
+  save may name. Where a figure of a tactic's block stands is a `BlockPlace` (`repo.places_of`),
+  a host the raider raises a `RaidHost` (`EnemyAi.row_of`).
+  How a figure of the map is drawn, an arm's and a courier's, is a `FigureArt`
+  (`repo.figure_art`, `repo.courier_figure`), where it may stop, start and turn an `ArmGait`; the
+  3D map alone reads the two.
 - `data/maps/<id>/` is the map pack: provinces, burgs, kingdoms, manor cells, roads,
   elevation, the starting border. Towns, provinces, kingdoms and arms are objects
   (`repo.burgs[code]` is a `Burg`, `repo.provinces[code]` a `Province`,
@@ -109,7 +144,7 @@ only what differs from the map pack, plus a log for each kind of change.
 | Realm numbers | `metrics` (treasury, strategic, grain, lord pools, tax, legitimacy, unrest, ...; keys from `CampaignFactory.default_metrics`), `purse_month` (what moved each purse since the month began) |
 | People | `characters` (id → `Character`), `council`, `relationships`, `knowledge`, `source_trust`, `claims`, `agent_memory`, `player_setup`, `king_state`, `current_location` |
 | Events and promises | `event_state`, `pending_event`, `cooldowns`, `promises`, `recent_outcomes` |
-| The council's advice and quarrels | `advice` (order → the tick it was last proposed), `debate` (the `CouncilDebate` that waits for the king's ruling, or null) |
+| The council's advice and quarrels | `advice` (order → the tick it was last proposed), `debate` (the `CouncilDebate` that waits for the king's ruling, or null), `month_report` (the last month closed, a `TickReport`, or null), `heard_ids` and `heard_all` (who has been heard on its matters) |
 | Factions | `factions` (id → `Faction`) |
 | The chapter's stories | `arcs` (arc id → `ChapterArc`) |
 | Territory | `province_owner` + `territory_log`, `occupations`, `town_losses`, `town_takes` |
@@ -210,6 +245,7 @@ a clone (`StateRecord`, section 4). Unsaved caches start empty, the `StateCache`
 | `MilitaryMigration` | `military_migration.gd` | `military_migration` (one record, `null` while the army has no people yet, saved as `{}`) | how the army came to be people: enlisted as the reign began or taken over from an older save (where its men were found to come from, what did not add up), which regiments were divided to keep the living cap, and which siege figures were moved. `import_main_v7` is the ledger of a version-7 save until it is taken over, `import_evidence` after. A `StateRecord`, written after `MilitaryMigration.edit_of` by `MilitaryBootstrap`, `MilitaryReorganization` and `Siege.migrate`. |
 | `DayColumn` | `day_column.gd` | `DayResolution.march_entries` | a `Regiment` as the day's movement phase found it, with what it may walk today and has walked: it keeps to the order it set out with. Written by `ArmyMarch.march_day_saved` as it walks. |
 | `DayJournal`, `DayStart` | `day_journal.gd`, `day_start.gd` | `DayResolution.journal`; the reply to a day that ended | what each phase of the day did, by phase, and where the day began (the date, the next letter, how far each work was). The rows in the journal's lists belong to whoever makes them. |
+| `TickReport` | `tick_report.gd` | `month_report` (one record, `null` before a month closes, saved as `{}`); `Kernel.current_report` is the same object | what the last month settled and put before the crown: the purses' lines, the changes, the council's `concerns` and `suggestions` as the month closed (worked out again when they are said, from the month's `income`), the promises broken or kept, the event it opened. A `StateRecord`, filled by the month turn and not written after. |
 | `PurseMonth` | `purse_month.gd` | `purse_month`; `TickReport.purses` | what one of the six purses gained and paid since the month began: `lines` (a `Change.OfMetric` a reason, summed) and, apart, `ordered`, what the king's own orders and answers moved. A `StateRecord`, written by `Purses`. |
 | `Rng` | `rng.gd` | `rng` | the one seeded stream |
 
@@ -300,7 +336,8 @@ row keeps the receipt as a plain row.
 `BattleRecord.UnitEntry` per unit as they entered, the `Outcome` once it ended, and the day rows
 as plain lists, with a `FamilyLosses.Grief` per opinion a family lost. When the battle is over,
 `BattleReport.snapshot` writes it down as a `BattleRecord` in the table `battle_records`, under
-the battle's id; it is not changed after.
+the battle's id; it is not changed after. It keeps the parleys that still bind (`agreements`),
+which `LawSystem.prisoner_refusal` reads once the battle is gone.
 
 What a realm is told of it is a filtered copy, a `KingReport.Told` (`BattleReport.for_realm`).
 It travels in a `KingReport`: the day's facts, what the crown saw of its own units and captives,
@@ -423,7 +460,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Kernel of the day | `tick_engine`, `day_resolution` (with `day_column`, `day_journal`, `day_start`), `answer`, `progress` and `decision_reply` (what a call answers), `day_reply` (a day, as the screens hear it), `tick_report`, `calendar` | the day and the month |
 | State and saves | `game_state`, `save_load`, `campaign_factory`, `character_factory`, `rng`, `state_tx` | the state, its copies and transactions |
 | Orders | `action_system` (validate and execute: the dispatch), `action_rule`, `order_cost` and `action_signature` (an order's rows in the tables: what it is, what it always costs, what the council thinks of it), `action_validators` (the per-kind checks, warrants and replays), `action_request`, `court_answer` (what the model answered to a typed order, as `ResponseValidator` lets it in), `order_pipeline`, `order_outcome` (what an order did), `effect` and `change` (one line of it), `order_costs`, `world_ledger`, `world_rules`, `suggestion_generator`, `concern_scanner`, `court_speech` | validating and executing orders; the world ledger |
-| Council and people | `character`, `opinion_drift`, `relationship_graph`, `tie`, `court_ties`, `council_debate`, `council_debates` (who clashes over a decision, the king's ruling), `knowledge` and `known_fact`, `source_trust`, `claims` and `claim`, `statement` (what a fact holds and a claim asserts), `agent_memory`, `belief`, `character_tools`, `family_losses`, `faction`, `faction_system`, `faction_orders`, `faction_cards` (a faction's page: what the king knows of it) | opinions, relationships, who knows what, the factions |
+| Council and people | `character`, `opinion_drift`, `relationship_graph`, `tie`, `court_ties`, `council_debate`, `council_debates` (who clashes over a decision, the king's ruling), `council_seats` and `seat_candidate` (an empty seat at the council, who may take it and the order that fills it), `knowledge` and `known_fact`, `source_trust`, `claims` and `claim`, `statement` (what a fact holds and a claim asserts), `agent_memory`, `belief`, `character_tools`, `family_losses`, `faction`, `faction_system`, `faction_orders`, `faction_cards` (a faction's page: what the king knows of it) | opinions, relationships, who knows what, the factions |
 | Events and story | `event_system`, `event_effects`, `trigger_dsl`, `story_source`, `story_people`, `location_system`, `chapter_arc`, `chapter_arcs`, `bond` | how the chapter's stories end, random events (`game_story/RANDOM_EVENTS.md`), whom the story keeps through the war, locations, the bond the king gives his council |
 | Territory and map | `map_ownership`, `map_geometry`, `map_terrain`, `map_index`, `map_coords`, `elevation`, `road_graph`, `name_forge`, `azgaar_json`, `map_objects` (labels, descriptions), `map_cards` (the info cards), `line_card` (a card of plain lines), `map_regiments` (the regiments as the map shows them) | who holds what; map math |
 | Manors and economy | `purses` and `purse_month` (the six purses' only writer, and the month's lines), `map_manors` (identity, ownership, land and people, price), `manor_buildings` (buildings, slots, works), `manor_focus` (the chief good, rent, defence, output), `manor_names`, `manor_economy`, `manor_bars` (with `manor_bar` and `manor_figure`), `realm_economy`, `map_economy`, `industry_system`, `workshop_system`, `market_system`, `town_stores` | production, taxes, trade, stores |
@@ -438,7 +475,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Sieges and raids | `siege_system`, `siege_storm` (who storms a town and how they reach its defenders), `siege_record`, `siege_blockade`, `siege_tactics`, `raid_system`, `defeat_system`, `war_beats` | sieges, raids, lost towns, the beat a foray leaves |
 | Enemy | `enemy_ai`, `enemy_targets`, `enemy_host_march`, `enemy_garrison` | the raider hosts' minds: modes and orders (a host under a parley's truce is in `TRUCE` until its columns' `let_go_until`); what a host could take and its pick; a host on the ground (meals, stations, deployments); a host that goes on from its town and the garrison it leaves, a host of its own in `ai_hosts` whose `parent` is the host that left it; its key is only a name |
 | Supply | `supply_lines`, `supply_road`, `road_loss` | the lines and their day, a line as it stands and its month to come, what is taken on the way |
-| Intelligence | `intel`, `sighting`, `scouted_on`, `scouted_on`, `spy_system` | what the crown knows; ghosts; spies |
+| Intelligence | `intel`, `sighting`, `border_watch` (the Marshal's word that a wave is in the realm), `scouted_on`, `scouted_on`, `spy_system` | what the crown knows; ghosts; spies |
 | Couriers and letters | `courier_system`, `courier`, `courier_order`, `courier_card`, `missive`, `missive_log`, `missive_writer`, `army_letters`, `weather` | couriers on roads, letters, weather |
 | War room | `war_room`, `war_draft` (one draft), `war_drafts` (the review and the seal of them all), `war_plans`, `war_front`, `war_sheets`, `war_folio`, `war_ground`, `war_economy`, `war_marks`, `war_piece_slip` | the war room's drafts, plans and readings |
 

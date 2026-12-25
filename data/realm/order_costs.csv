@@ -6,7 +6,7 @@ BUILD_ECONOMIC,opinion:steward:-1:the treasury frets over the outlay,0,
 SPY_MISSION,attribute:you:prestige:-1:whispers about the crown's whisperers,0,
 COUNCIL_CONSULT,none,0,a question is not an order
 COUNCIL_DEBATE_RULE,attribute:you:influence:-1:a ruling spends the crown's authority,0,
-RECRUIT_COURTIER,gold:-40:a courtier's retainer,0,formula_recruit_cost is not a real formula yet
+RECRUIT_COURTIER,gold:-40:a courtier's retainer,1,what the candidate asks for is charged by the order (CouncilSeats.price_of)
 CHARACTER_REWARD,attribute:you:wealth:-1:the privy purse thins,0,
 CHARACTER_PUNISH,opinion:target:-2:the punished nurse the grudge,0,
 CHARACTER_INVESTIGATE,gold:-15:the spymaster's informants are paid,0,formula_investigate is not a real formula yet

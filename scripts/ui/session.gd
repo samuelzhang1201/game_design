@@ -46,11 +46,6 @@ var frame_share: FrameShare
 ## The day a headline published now is dated (NewsDate.day): ShellDay pins the
 ## day that ended while it tells what that day's end brought; -1 otherwise.
 var news_day := -1
-## Which councillors have been heard this tick (WaxSeal.hear): the tick, the
-## ids heard one by one, and whether the whole council was entered.
-var heard_tick := -1
-var heard_ids: Array[String] = []
-var heard_all := false
 ## The title's last frame, kept as the reign begins for TableLanding (MainMenu
 ## sets it as its sweep ends; GameRoot takes it once, after the switch).
 var landing_frame: Texture2D

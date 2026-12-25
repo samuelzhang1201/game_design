@@ -272,11 +272,11 @@ func __tour() -> void:
 func __events() -> void:
 	var repo := __session.kernel.data
 	for id: String in repo.events_by_id:
-		var row: Dictionary = repo.events_by_id[id]
-		var event := PendingEvent.of(id, String(row["title_key"]), String(row["voice"]))
-		for c: Dictionary in repo.event_choices_all():
-			if String(c["event_id"]) == id:
-				event.offer(String(c["choice_id"]), DataRepository.authored(c, "label"))
+		var opened := repo.events_by_id[id]
+		var event := PendingEvent.of(id, opened.title_key, opened.voice)
+		for c in repo.event_choices_all():
+			if c.event_id == id:
+				event.offer(c.choice_id, c.named())
 		if event.choices.is_empty():
 			continue
 		await __court()

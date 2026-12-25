@@ -84,9 +84,9 @@ func test_a_seasons_frequencies_follow_its_odds() -> void:
 
 
 func test_speeds_and_words() -> void:
-	var rain := int(repo.weather_kinds["rain"]["speed_permille"])
+	var rain := repo.weather_kinds["rain"].speed_permille
 	assert_eq(Weather.speed_permille(repo, "rain"), rain)
 	assert_eq(Weather.speed_permille(repo, "no_such"), 1000, "unknown weather does not slow anyone")
 	assert_eq(Weather.describe_kind(repo, "clear"), Weather.label_of(repo, "clear"), "clear slows nobody")
 	assert_eq(Words.text(repo, null, Weather.describe_kind(repo, "rain")), "%s — %s" % [Words.text(repo, null, Weather.label_of(repo, "rain")),
-		String(repo.weather_kinds["rain"]["road_words"])])
+		repo.weather_kinds["rain"].road_words])

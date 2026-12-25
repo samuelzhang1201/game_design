@@ -17,6 +17,8 @@ c0_09,V-47,painted_final,0,The Northern Betrothal
 c0_10,V-48,painted_final,0.3,The Withheld Grain
 c0_11h,V-49,painted_final,0.3,Harvest Day
 c0_11t,V-50,painted_final,0.3,A Thin Harvest
+c0_11hk,V-42,painted_final,0.15,Harvest Day counted in winter
+c0_11tk,V-42,painted_final,0.15,A thin harvest counted in winter
 c0_12,V-51,painted_final,0.5,The Last Reckoning
 c0_12p,V-51,painted_final,0.5,The Last Reckoning (shares its original's picture)
 c0_13,V-52,painted_final,0.3,A Just Beginning

@@ -44,7 +44,7 @@ func __repo(work: String) -> DataRepository:
 		elif __args[i] == "--defend":
 			for key: String in repo.army_town_defence:
 				if key.begins_with(pair[0] + "|") and key != pair[0] + "|cavalry":
-					repo.army_town_defence[key]["defend"] = int(pair[1])
+					repo.army_town_defence[key].defend = int(pair[1])
 	repo.balance["ai_think_days"] = 999.0
 	for town: String in repo.burgs:
 		repo.burgs[town].features.assign(FEATURES[work])

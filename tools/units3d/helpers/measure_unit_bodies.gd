@@ -158,11 +158,11 @@ static func export_all(repo: DataRepository, out_path: String) -> Dictionary:
 	for arm: String in ["infantry", "archers", "cavalry", "artillery", "royal", "axemen", "heavy_infantry", "militia"]:
 		var path := GameArt.path(GameArt.ARMY_MODELS, arm)
 		_hash_dependencies(path, hashes)
-		var art: Dictionary = repo.army_art.get(arm, {}).duplicate(true)
-		art.merge({"repo": repo, "fov_deg": repo.bal("map3d_fov_deg"), "view_h_px": view_h,
+		var figure := repo.figure_art(arm)
+		var art := {"repo": repo, "size": figure.size, "fov_deg": repo.bal("map3d_fov_deg"), "view_h_px": view_h,
 			"ref_m": ref_m, "world_per_sim_m": ratio, "attack_bones": attack_bones[arm],
-			"max_stature": 1.0 + repo.bal("map3d_march_stature_spread") if String(art.get("exact_pace", "0")) == "1" else 1.0,
-			"max_tilt_deg": repo.bal("map3d_unit_tilt_max_deg")}, true)
+			"max_stature": 1.0 + repo.bal("map3d_march_stature_spread") if figure.exact_pace else 1.0,
+			"max_tilt_deg": repo.bal("map3d_unit_tilt_max_deg")}
 		rows[arm] = measure(load(path) as PackedScene, art)
 		if rows[arm].get("status") != "ok": return rows[arm]
 	var result := {"status": "ok", "models": rows, "input_hashes": hashes,

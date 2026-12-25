@@ -29,7 +29,7 @@ func before_each() -> void:
 	repo.balance["player_sight_estimate_quality"] = 1000.0
 	repo.balance["spy_width_best"] = 100.0
 	repo.balance["spy_width_worst"] = 450.0
-	(repo.intel_facts["foe_troops"] as Dictionary)["round_to"] = 100
+	repo.intel_facts["foe_troops"].round_to = 100
 	r = Sighting.sight_m(repo)
 	# the assembly point farthest from the crown's held towns
 	var best := -1
@@ -215,10 +215,10 @@ func test_a_sight_beats_a_spy_the_same_day_and_a_newer_spy_beats_an_old_sight() 
 func _rumour_host() -> String:
 	var first := ""
 	var first_day := 0
-	for h: Dictionary in repo.raid_hosts:
-		var d := int(h["appear_day"])
-		if first == "" or d < first_day or (d == first_day and String(h["host_code"]) < first):
-			first = String(h["host_code"])
+	for h: RaidHost in repo.raid_hosts:
+		var d := h.appear_day
+		if first == "" or d < first_day or (d == first_day and h.host_code < first):
+			first = h.host_code
 			first_day = d
 	return first
 

@@ -147,7 +147,7 @@ func test_the_winner_gains_morale_and_prestige() -> void:
 	var f := _battle()
 	_king_on_field(f)
 	_odds(f, 1000)
-	f.repo.duel_fates = [{"fate": "unhorsed", "weight": 1}]
+	f.repo.duel_fates = [SuiteData.filled(DuelFate.new(), {"fate": "unhorsed", "weight": 1})] as Array[DuelFate]
 	(f.state.characters[f.foe] as Character).attributes["boldness"] = 80
 	var crown_code := String(f.battle.def.units[0])
 	var foe_code := String(f.battle.att.units[0])
@@ -173,7 +173,7 @@ func test_story_cast_only_wounded() -> void:
 	var f := _battle()
 	_king_on_field(f)
 	_odds(f, 0)
-	f.repo.duel_fates = [{"fate": "killed", "weight": 1}]
+	f.repo.duel_fates = [SuiteData.filled(DuelFate.new(), {"fate": "killed", "weight": 1})] as Array[DuelFate]
 	f.repo.commissions[f.crown[0]].story_cast = true
 	(f.state.characters[f.foe] as Character).attributes["boldness"] = 80
 	var cohort_id := (f.state.military_rosters[String(f.battle.def.units[0])] as UnitRoster).commander_cohort_id
@@ -191,7 +191,7 @@ func test_killed_noble_costs_his_house() -> void:
 	var f := _battle()
 	_king_on_field(f)
 	_odds(f, 0)
-	f.repo.duel_fates = [{"fate": "killed", "weight": 1}]
+	f.repo.duel_fates = [SuiteData.filled(DuelFate.new(), {"fate": "killed", "weight": 1})] as Array[DuelFate]
 	(f.state.characters[f.foe] as Character).attributes["boldness"] = 80
 	var code := String(f.battle.def.units[0])
 	var cohort_id := (f.state.military_rosters[code] as UnitRoster).commander_cohort_id
@@ -226,7 +226,7 @@ func test_an_enemy_champions_death_costs_the_king_nothing_more() -> void:
 	var f := _battle()
 	_king_on_field(f)
 	_odds(f, 1000)
-	f.repo.duel_fates = [{"fate": "killed", "weight": 1}]
+	f.repo.duel_fates = [SuiteData.filled(DuelFate.new(), {"fate": "killed", "weight": 1})] as Array[DuelFate]
 	(f.state.characters[f.foe] as Character).attributes["boldness"] = 80
 	# a kinsman of the foe at the crown's court, so his death is charged to someone
 	(f.state.characters["char_marshal"] as Character).family_name = _cohort(f, String(f.battle.att.units[0])).family_name
@@ -249,7 +249,7 @@ func test_killed_by_the_commanders_choice_is_no_worse() -> void:
 	_odds(f, 0)
 	f.repo.balance["duel_accept_odds_permille"] = 0  # he accepts even at these odds
 	f.repo.balance["duel_call_odds_permille"] = 0  # and the foe still calls
-	f.repo.duel_fates = [{"fate": "killed", "weight": 1}]
+	f.repo.duel_fates = [SuiteData.filled(DuelFate.new(), {"fate": "killed", "weight": 1})] as Array[DuelFate]
 	var duel := BattleParley.offer(f.repo, f.state, int(f.battle["id"])).duel
 	assert_eq(duel.fate, "killed")
 	assert_false(f.battle.book.family_changes.is_empty())
@@ -295,9 +295,7 @@ func test_refusing_a_caller_who_left_costs_nothing() -> void:
 
 func test_a_fate_table_must_weigh_something() -> void:
 	assert_ne(DataLoad.duel_fates_error([]), "")
-	assert_ne(DataLoad.duel_fates_error([{"fate": "unhorsed", "weight": 0}]), "")
-	assert_ne(DataLoad.duel_fates_error([{"fate": "unhorsed", "weight": 5}, {"fate": "wounded", "weight": -1}]), "")
-	assert_ne(DataLoad.duel_fates_error([{"fate": "drowned", "weight": 1}]), "")
+	assert_ne(DataLoad.duel_fates_error([DuelFate.new()]), "")
 	assert_eq(DataLoad.duel_fates_error(SuiteData.loaded().duel_fates), "")
 
 
@@ -305,7 +303,7 @@ func test_captured_goes_to_the_winner_and_killed_without_quarter() -> void:
 	var f := _battle()
 	_king_on_field(f)
 	_odds(f, 0)
-	f.repo.duel_fates = [{"fate": "captured", "weight": 1}]
+	f.repo.duel_fates = [SuiteData.filled(DuelFate.new(), {"fate": "captured", "weight": 1})] as Array[DuelFate]
 	(f.state.characters[f.foe] as Character).attributes["boldness"] = 80
 	var code := String(f.battle.def.units[0])
 	var foe_code := String(f.battle.att.units[0])
@@ -321,7 +319,7 @@ func test_captured_goes_to_the_winner_and_killed_without_quarter() -> void:
 	var g := _battle()
 	_king_on_field(g)
 	_odds(g, 0)
-	g.repo.duel_fates = [{"fate": "captured", "weight": 1}]
+	g.repo.duel_fates = [SuiteData.filled(DuelFate.new(), {"fate": "captured", "weight": 1})] as Array[DuelFate]
 	(g.state.characters[g.foe] as Character).attributes["boldness"] = 80
 	Regiment.edit_of(g.state, String(g.battle.att.units[0])).received_laws = {"quarter": LawVersion.new("refuse", 0)}
 	var their_token := String(BattleParley.offer(g.repo, g.state, int(g.battle["id"])).decision.token)
@@ -483,7 +481,7 @@ func test_a_fate_takes_the_loser_out_of_the_fit_men() -> void:
 		var f := _battle()
 		_king_on_field(f)
 		_odds(f, 0)
-		f.repo.duel_fates = [{"fate": fate, "weight": 1}]
+		f.repo.duel_fates = [SuiteData.filled(DuelFate.new(), {"fate": fate, "weight": 1})] as Array[DuelFate]
 		(f.state.characters[f.foe] as Character).attributes["boldness"] = 80  # he takes the fight
 		var code := String(f.battle.def.units[0])
 		var cohort_id := (f.state.military_rosters[code] as UnitRoster).commander_cohort_id

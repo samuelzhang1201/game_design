@@ -23,15 +23,20 @@ const RECEIPT_KINDS := ["receipt"]
 const SCOUT_KINDS := ["scout", "contact"]
 ## The page of the king's bond (Bond): one, and no other letter pushes it off (missive_keep_bond).
 const BOND_KINDS := ["bond"]
+## The word that a wave of the enemy is in the realm (BorderWatch): one a wave, and no other letter
+## pushes it off (missive_keep_border), since it is also how the watch knows whom it has told of.
+const BORDER_KINDS := [BorderWatch.KIND]
 
 
 ## Which cap a kind of letter counts against: "supply", "battle", "law",
-## "receipt", "scout", "bond", or "" for the rest (missive_keep_per_column).
+## "receipt", "scout", "bond", "border", or "" for the rest (missive_keep_per_column).
 static func keep_group(kind: String) -> String:
 	if kind in SCOUT_KINDS:
 		return "scout"
 	if kind in BOND_KINDS:
 		return "bond"
+	if kind in BORDER_KINDS:
+		return "border"
 	if kind in RECEIPT_KINDS:
 		return "receipt"
 	if kind in SUPPLY_KINDS:
@@ -57,6 +62,8 @@ static func _keep_key(group: String) -> String:
 			return "missive_keep_scout"
 		"bond":
 			return "missive_keep_bond"
+		"border":
+			return "missive_keep_border"
 	return "missive_keep_per_column"
 
 

@@ -292,7 +292,7 @@ func test_the_ground_sets_the_pace() -> void:
 	var reg := Unit.from_row({"regiment_code": "t", "kingdom_code": "t", "is_naval": false})
 	var p := _a_road_point()
 	var id := MapEconomy.cell_at(repo, p)
-	var tier := String(Elevation.tier_of(repo, float(repo.cells[id]["height"]))["tier"])
+	var tier := Elevation.tier_of(repo, float(repo.cells[id]["height"])).tier
 	@warning_ignore("integer_division")
 	assert_eq(ArmyTerrain.ground_permille(repo, reg, p),
 		int(repo.army_ground_speed["road"]) * int(repo.army_ground_speed["tier_" + tier]) / 1000,

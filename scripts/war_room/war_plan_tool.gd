@@ -93,7 +93,7 @@ class Laid extends RefCounted:
 		r = p_r
 
 	func is_ring(repo: DataRepository) -> bool:
-		return String((repo.war_plan_kinds.get(stroke.kind, {}) as Dictionary).get("gesture", "")) == "ring"
+		return repo.war_plan_kinds.has(stroke.kind) and repo.war_plan_kinds[stroke.kind].is_ring()
 
 	## Its handles: its control points; a ring its centre and a point on its rim.
 	func handles(repo: DataRepository) -> PackedVector2Array:
@@ -135,7 +135,7 @@ var stick: String:
 
 
 func _gesture(k: String) -> String:
-	return String((_repo.war_plan_kinds.get(k, {}) as Dictionary).get("gesture", "path"))
+	return _repo.war_plan_kinds[k].gesture if _repo.war_plan_kinds.has(k) else "path"
 
 
 ## Takes kind `k` on side `sd`; false when either is unknown.

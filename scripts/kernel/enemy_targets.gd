@@ -18,11 +18,11 @@ static func forget() -> void:
 ## A target's worth to a host, in whole gold:
 ## value x greed_permille / 1000 - distance_days x dist_cost
 ## - defence x caution_permille / 1000 - overlap.
-static func score(value: int, distance_days: int, defence: int, overlap: int, doctrine: Dictionary) -> int:
+static func score(value: int, distance_days: int, defence: int, overlap: int, doctrine: AiDoctrine) -> int:
 	@warning_ignore("integer_division")  # whole gold, per-mille doctrine
-	return value * int(doctrine.get("greed_permille", 0)) / 1000 \
-		- distance_days * int(doctrine.get("dist_cost", 0)) \
-		- defence * int(doctrine.get("caution_permille", 0)) / 1000 - overlap
+	return value * doctrine.greed_permille / 1000 \
+		- distance_days * doctrine.dist_cost \
+		- defence * doctrine.caution_permille / 1000 - overlap
 
 
 ## The overlap a target already another host's costs: `permille`
@@ -35,15 +35,15 @@ static func overlap_of(score_base: int, permille: int) -> int:
 
 ## A target's value to a doctrine: a manor's value, a town's plus the
 ## doctrine's town_bonus.
-static func target_value(base_value: int, kind: String, doctrine: Dictionary) -> int:
-	return base_value + (int(doctrine.get("town_bonus", 0)) if kind == EnemyAi.KIND_TOWN else 0)
+static func target_value(base_value: int, kind: String, doctrine: AiDoctrine) -> int:
+	return base_value + (doctrine.town_bonus if kind == EnemyAi.KIND_TOWN else 0)
 
 
 ## The best of `cands` (candidates() rows, each with its distance_days) under
 ## `doctrine`: the highest score, ties to the earlier id (string order, then
 ## kind); a candidate whose "kind|id" is in `taken` pays the overlap. The row
 ## comes back with its "score"; {} when there is none or the best is not above 0.
-static func rank(cands: Array, doctrine: Dictionary, taken: Dictionary, overlap_permille: int) -> Dictionary:
+static func rank(cands: Array, doctrine: AiDoctrine, taken: Dictionary, overlap_permille: int) -> Dictionary:
 	var best: Dictionary = {}
 	var best_score := 0
 	for c: Dictionary in cands:
@@ -227,7 +227,7 @@ static func gather(repo: DataRepository, state: GameState, host_code: String) ->
 	var from := EnemyAi.place_m(repo, state, anchor)
 	var reach := int(round(repo.bal("ai_target_reach_km") * 1000.0))
 	var doctrine := EnemyAi.doctrine_of(repo, state, host_code)
-	var kinds: Array = doctrine.get("target_kinds", [])
+	var kinds := doctrine.target_kinds
 	var seen := seen_by(repo, state, host_code)
 	var player := repo.resolve_realm("player_realm")
 	for prov: String in MapOwnership.provinces_of(repo, state, player):
@@ -270,7 +270,7 @@ static func _days(repo: DataRepository, state: GameState, anchor: String, c: Dic
 
 
 ## A candidate's score with the overlap when another host holds it.
-static func _final(c: Dictionary, days: int, doctrine: Dictionary, taken: Dictionary, permille: int) -> int:
+static func _final(c: Dictionary, days: int, doctrine: AiDoctrine, taken: Dictionary, permille: int) -> int:
 	var base := score(int(c["value"]), days, int(c["defence"]), 0, doctrine)
 	if not taken.has("%s|%s" % [c["kind"], c["id"]]):
 		return base

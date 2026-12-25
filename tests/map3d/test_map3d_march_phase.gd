@@ -13,7 +13,7 @@ var knots: PackedFloat64Array
 
 func before_all() -> void:
 	repo = SuiteData.repo()
-	knots = Map3DMarchPhase.of_art({"phase_map": FIXTURE})
+	knots = Fixture.art({"phase_map": FIXTURE}).phase_map
 
 
 ## By hand: from z0 .25 (F = .5), 1.5 m reaches F 2 = phase .75; 3 m reaches F 3.5,
@@ -44,9 +44,13 @@ func test_the_rate_over_a_step_crosses_a_knot_exactly() -> void:
 	assert_almost_eq(Map3DMarchPhase.rate(knots, 0.4, 4.0, 0.1, 2.0), 3.0, 1e-9)
 
 
-func test_a_malformed_map_is_no_map() -> void:
-	for text: String in ["", "0:0", "0:0;1:0", "0.1:0;1:3", "0:0;0.5:1;0.9:3", "0:0;0.5:2;1:1", "0:0;x:1;1:3"]:
-		assert_true(Map3DMarchPhase.of_art({"phase_map": text}).is_empty(), text)
+func test_a_malformed_map_is_refused_at_the_loading() -> void:
+	assert_true(Fixture.art({}).phase_map.is_empty(), "none is no fault")
+	assert_eq(DataRepository.last_error, "")
+	for text: String in ["0:0", "0:0;1:0", "0.1:0;1:3", "0:0;0.5:1;0.9:3", "0:0;0.5:2;1:1", "0:0;x:1;1:3"]:
+		Fixture.art({"phase_map": text})
+		assert_string_contains(DataRepository.last_error, "phase_map", text)
+	DataRepository.last_error = ""
 
 
 ## A phase-mapped piece plays each figure at its own secant, unclamped and without
@@ -88,8 +92,8 @@ func test_keep_pace_drives_each_figure_by_the_map() -> void:
 ## stride_m like every other arm.
 func test_no_installed_arm_carries_a_phase_map() -> void:
 	for piece: String in repo.army_art:
-		assert_true(Map3DMarchPhase.of_art(repo.army_art[piece]).is_empty(), piece)
-	assert_almost_eq(float(repo.army_art["cavalry"]["stride_m"]), 2.4224, 1e-9)
+		assert_true(repo.army_art[piece].phase_map.is_empty(), piece)
+	assert_almost_eq(repo.army_art["cavalry"].stride_m, 2.4224, 1e-9)
 
 
 ## The cavalry MARCH keeps its dense keys through the import (cavalry.glb.import bakes at

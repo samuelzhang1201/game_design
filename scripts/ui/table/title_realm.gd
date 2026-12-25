@@ -50,7 +50,8 @@ func _ready() -> void:
 		preview = session.kernel.preview_campaign(int(session.kernel.data.bal("ui_title_seed")))
 	_map_id = session.kernel.data.map_id
 	view = Map3DView.create(session.kernel.data).feed(func() -> GameState: return preview,   # whose reign the map draws
-		func() -> int: return session.clock.speed, func() -> float: return session.clock.day_progress)
+		func() -> int: return session.clock.speed, func() -> float: return session.clock.day_progress,
+		Callable(), Callable(), session.frame_share)
 	_view_filter = view.mouse_filter
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

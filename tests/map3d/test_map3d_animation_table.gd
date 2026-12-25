@@ -45,7 +45,7 @@ func test_every_action_is_a_clip_a_model_carries_or_a_kind_its_art_lists() -> vo
 	assert_gt(players.size(), 5, "the unit, king and signal figures are found")
 	var kinds: Dictionary = {}  # every clip kind an arm's art lists (army_art.csv duel column)
 	for model: String in repo.army_art:
-		for kind: String in Map3DClipChain.of_column(repo.army_art[model], "duel"):
+		for kind: String in repo.army_art[model].duel:
 			kinds[kind] = true
 	for situation: String in repo.map3d_animation:
 		for row: Dictionary in repo.map3d_animation[situation]:

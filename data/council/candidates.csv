@@ -1,0 +1,4 @@
+candidate,seat,from_tick,requires,gold,put_forward_by,notes
+char_queen,chancellor,14,always,300,steward,"the best hand at the work of those who can be asked, and the Steward's kinswoman"
+char_lady_corina,chancellor,14,!flag=struck_first,250,marshal,"one of the lords; not after the crown's men sat down in her hall (C0-32, struck_first)"
+char_guildmaster_tessa,chancellor,14,always,200,chaplain,"no lord's daughter, and honest"

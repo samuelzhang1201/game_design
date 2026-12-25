@@ -204,10 +204,10 @@ func test_a_regiment_card_names_its_battle_stance() -> void:
 	Regiment.edit_of(s, code).stance = "hold"
 	var stance := func() -> String:
 		return Words.text(session.kernel.data, s, MapRegiments.army_card(session.kernel.data, code, s).fact("battle_stance").text)
-	assert_eq(stance.call(), String(session.kernel.data.battle_stances["hold"]["label"]))
+	assert_eq(stance.call(), session.kernel.data.battle_stances["hold"].label)
 	Regiment.edit_of(s, code).stance_next = "steady"
 	assert_eq(stance.call(), "%s, %s from tomorrow" % [
-		String(session.kernel.data.battle_stances["hold"]["label"]), String(session.kernel.data.battle_stances["steady"]["label"])])
+		session.kernel.data.battle_stances["hold"].label, session.kernel.data.battle_stances["steady"].label])
 	var foe: String = (s.foes.keys() as Array)[0]
 	var was := Intel.dev_all
 	Intel.dev_all = true

@@ -77,8 +77,9 @@ static func facing(repo: DataRepository, state: GameState, battle: Battle, code:
 	return WarFront.facing_deg(Vector2(sum / foes.size() - Units.at_m(repo, state, code)))
 
 
-## Chooses the ground of a new field battle (its place and the way its lines face, for good) and
-## gives both sides their cells.
+## Chooses the ground of a new field battle, its place and the way its lines face, from where its units
+## stand, and gives both sides their cells. A battle with a stand-off has it chosen again when all who
+## meet there that day are in it (BattleContacts.detect); from then on it is chosen for good.
 static func choose_ground(repo: DataRepository, state: GameState, battle: Battle) -> void:
 	battle.ground.cells = {}
 	battle.ground.cells_version = 1
@@ -100,12 +101,20 @@ static func __middle(repo: DataRepository, state: GameState, codes: Array) -> Ve
 
 
 ## Gives the empty cells of a field battle to the units that may hold one: standing, not in chase
-## of a foe who leaves. A unit given another cell forms anew.
+## of a foe who leaves. Until the lines close, those still on their way sort themselves out along
+## them (BattleLines.in_order). A unit given another cell forms anew.
 static func lay_out(repo: DataRepository, state: GameState, battle: Battle) -> void:
 	if battle.town != "":
 		return
 	var before: Dictionary = (battle.ground.cells as Dictionary).duplicate(true)
 	fill(repo, state, battle)
+	if not battle.ground.joined_day >= 0:
+		var along := BattleCells.across(axis_of(battle))
+		for side: String in BattleSystem.SIDES:
+			var across := {}
+			for code: String in battle.side(side).units:
+				across[code] = Vector2(Units.at_m(repo, state, code) - battle.at()).dot(along)
+			BattleLines.in_order(battle, side, across)
 	for code: String in battle.ground.cells:
 		if before.get(code, {}) != battle.ground.cells[code]:
 			battle.ground.formed_day.erase(code)
@@ -177,9 +186,45 @@ static func closes_today(repo: DataRepository, state: GameState, battle: Battle)
 	return not battle.ground.joined_day >= 0 and not battle.ground.cells.is_empty() and __may_join(repo, state, battle)
 
 
-## The lines close on the day both fronts hold a unit clear of its stand-off and one of the units
-## clear of it attacks.
+## The day the two lines stand drawn up: when the last unit of both fronts reached its cell, or
+## `battle_form_wait_days` after both fronts had one that did, whichever comes first. -1 while a front
+## has none; a day still to come while the lines wait for somebody.
+static func __drawn_up_day(repo: DataRepository, battle: Battle) -> int:
+	var both := -1
+	var last := -1
+	var whole := true
+	for side: String in BattleSystem.SIDES:
+		var days: Array[int] = []
+		for file: int in BattleCells.FILES:
+			var code := BattleLines.holder(battle, side, BattleCells.FRONT, file)
+			if code == "":
+				continue
+			if formed(battle, code):
+				days.append(int(battle.ground.formed_day[code]))
+			else:
+				whole = false
+		if days.is_empty():
+			return -1
+		both = maxi(both, days.min())
+		last = maxi(last, days.max())
+	var longest := both + int(repo.bal("battle_form_wait_days"))
+	return mini(last, longest) if whole else longest
+
+
+## Whether the two lines of a stand-off stand drawn up today: the day of the parley and of the tactics.
+static func drawn_up(repo: DataRepository, state: GameState, battle: Battle) -> bool:
+	var day := __drawn_up_day(repo, battle)
+	return day >= 0 and state.absolute_day() >= day
+
+
+## The lines close once both have stood drawn up for `battle_standoff_days`, on the day both fronts
+## hold a unit clear of its stand-off and one of the units clear of it attacks. With no stand-off
+## nobody waits for the rest of a front.
 static func __may_join(repo: DataRepository, state: GameState, battle: Battle) -> bool:
+	if standoff_on(repo, battle):
+		var drawn := __drawn_up_day(repo, battle)
+		if drawn < 0 or state.absolute_day() < drawn + int(repo.bal("battle_standoff_days")):
+			return false
 	var attacks := false
 	for side: String in BattleSystem.SIDES:
 		var front := false

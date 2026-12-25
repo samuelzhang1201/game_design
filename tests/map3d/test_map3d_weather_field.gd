@@ -42,13 +42,13 @@ func test_each_kind_names_its_look_in_weather_csv() -> void:
 	assert_eq(Map3DWeatherField.channels(repo, "clear"), Color(0, 0, 0, 0), "clear draws nothing")
 	assert_eq(Map3DWeatherField.fall(repo, "clear"), Vector3.ZERO, "and nothing falls")
 	for kind: String in repo.weather_kinds:
-		var row: Dictionary = repo.weather_kinds[kind]
-		assert_eq(Map3DWeatherField.channels(repo, kind), Color(float(row["wet"]), float(row["mud"]),
-			float(row["snow"]), float(row["overcast"])), kind + ": ground (wet, mud, snow, overcast)")
-		assert_eq(Map3DWeatherField.fall(repo, kind), Vector3(float(row["rainfall"]),
-			float(row["snowfall"]), float(row["gust"])), kind + ": falling (rain, snow, gust)")
+		var row := repo.weather_kinds[kind]
+		assert_eq(Map3DWeatherField.channels(repo, kind), Color(row.wet, row.mud,
+			row.snow, row.overcast), kind + ": ground (wet, mud, snow, overcast)")
+		assert_eq(Map3DWeatherField.fall(repo, kind), Vector3(row.rainfall,
+			row.snowfall, row.gust), kind + ": falling (rain, snow, gust)")
 		for key in ["overcast", "wet", "mud", "snow", "rainfall", "snowfall", "gust"]:
-			var v := float(row[key])
+			var v := float(row.get(key))
 			assert_true(v >= 0.0 and v <= 1.0, "%s %s within 0..1" % [kind, key])
 	# a blizzard drives harder snow sideways than a snowfall
 	assert_gt(Map3DWeatherField.fall(repo, "blizzard").y, Map3DWeatherField.fall(repo, "snow").y)

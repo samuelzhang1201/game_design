@@ -37,24 +37,23 @@ static func stance_of(state: GameState, code: String) -> String:
 static func stance_words(repo: DataRepository, state: GameState, code: String) -> Variant:
 	if state == null or not state.regiments.has(code):
 		return ""
-	var now: Variant = DataRepository.authored(stance_row(repo, stance_of(state, code)), "label")
+	var now: Variant = stance_rule(repo, stance_of(state, code)).named()
 	var e: Regiment = state.regiments[code]
 	if e.stance_next == "" or e.stance_next == stance_of(state, code):
 		return now
 	var next := e.stance_next
-	return Msg.make("battle.stance_next", {"stance_now": now, "stance_next": DataRepository.authored(stance_row(repo, next), "label")})
+	return Msg.make("battle.stance_next", {"stance_now": now, "stance_next": stance_rule(repo, next).named()})
 
 
 ## A stance's name as its mirrored cell (a message); the code of one the table lacks.
 static func stance_label(repo: DataRepository, stance: String) -> Variant:
-	var row: Dictionary = repo.battle_stances.get(stance, {})
-	return DataRepository.authored(row, "label") if not row.is_empty() else stance
+	return repo.battle_stances[stance].named() if repo.battle_stances.has(stance) else stance
 
 
-## A stance's row of data/battle/battle_stances.csv; the default stance's for an
-## unknown name.
-static func stance_row(repo: DataRepository, stance: String) -> Dictionary:
-	return repo.battle_stances.get(stance, repo.battle_stances.get(ArmySystem.STANCE_DEFAULT, {}))
+## What a stance does; the default stance for an unknown name.
+static func stance_rule(repo: DataRepository, stance: String) -> StanceRule:
+	var rule: StanceRule = repo.battle_stances.get(stance, repo.battle_stances.get(ArmySystem.STANCE_DEFAULT))
+	return rule if rule != null else StanceRule.new()
 
 
 ## The battle `code` fights in, null when none.
@@ -419,7 +418,7 @@ static func __round_event(b: Battle, pending: PendingRound, n: int, results: Dic
 static func __routed(repo: DataRepository, pending: PendingRound) -> Array[String]:
 	var out: Array[String] = []
 	for pair in pending.pairs:
-		var rout := String(BattleRounds.tier_of(repo, pair.outcome.eff).get("rout", "none"))
+		var rout := BattleRounds.tier_of(repo, pair.outcome.eff).rout
 		if rout != "none":
 			out.append_array(pair.fighters("att" if rout == "attacker" else "def"))
 	return out
@@ -565,7 +564,7 @@ static func close(repo: DataRepository, state: GameState, b: Battle, why: String
 ## A round's outcome in words (battle_outcomes.csv's tier), the code for one the table does not hold.
 static func outcome_word(repo: DataRepository, tier: String) -> Variant:
 	return Msg.make("battle.outcome." + tier) if repo.battle_outcomes.any(
-		func(r: Dictionary) -> bool: return r["tier"] == tier) else tier
+		func(t: RoundTier) -> bool: return t.tier == tier) else tier
 
 
 ## What a side was in this round (its combat context's kind) in words.

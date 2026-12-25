@@ -59,8 +59,8 @@ static func works(repo: DataRepository) -> Dictionary:
 				break
 		if top == "":
 			continue
-		var row: Dictionary = repo.war_works[top]
-		out[burg] = {"gold": total, "family": String(row["family"]), "glyph": String(row["glyph"]), "goods": goods}
+		var made := repo.war_works[top]
+		out[burg] = {"gold": total, "family": made.family, "glyph": made.glyph, "goods": goods}
 	_cache[key] = out
 	return out
 

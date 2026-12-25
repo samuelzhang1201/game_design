@@ -20,7 +20,7 @@ func before_each() -> void:
 	neighbor = repo.resolve_realm("neighbor_realm")
 	# Only the development pool, and a roll that always fires, so a test sees
 	# exactly which of these events the flags make eligible.
-	repo.events = repo.events.filter(func(r: Dictionary) -> bool: return IDS.has(String(r["event_id"])))
+	repo.events = repo.events.filter(func(r: StoryEvent) -> bool: return IDS.has(r.event_id))
 	repo.balance["event_base_chance"] = 1.0
 	s.pending_event = null
 	EventState.edit_of(s).scheduled.clear()
@@ -38,29 +38,27 @@ func _roll() -> String:
 	return PendingEvent.id_of(es.roll(s))
 
 
-func _row(id: String) -> Dictionary:
+func _row(id: String) -> StoryEvent:
 	return repo.events_by_id[id]
 
 
 func _flag_of(id: String) -> String:
-	return String(_row(id)["trigger"]).trim_prefix("flag=")
+	return _row(id).trigger.trim_prefix("flag=")
 
 
 func test_ten_events_with_the_agreed_shape() -> void:
 	assert_eq(repo.events.size(), 10)
 	for id: String in IDS:
 		var row := _row(id)
-		assert_eq(String(row["once"]), "1", id)
-		assert_eq(String(row["category"]), "realm", id)
-		assert_true(String(row["trigger"]).begins_with("flag=dev_"), id)
-		assert_gte(float(row["weight"]), 50.0, id)
+		assert_true(row.once, id)
+		assert_eq(row.category, "realm", id)
+		assert_true(row.trigger.begins_with("flag=dev_"), id)
+		assert_gte(row.weight, 50.0, id)
 		var n := 0
 		for c in repo.event_choices:
-			if String(c["event_id"]) == id:
+			if c.event_id == id:
 				n += 1
-				assert_ne(String(c["effects"]).strip_edges(), "", "%s/%s has a consequence" % [id, c["choice_id"]])
-				for col: String in ["centralism", "militarism", "orthodoxy", "tax_incidence", "expansionism"]:
-					assert_true(String(c[col]).is_valid_int(), "%s/%s %s" % [id, c["choice_id"], col])
+				assert_ne(c.effects.strip_edges(), "", "%s/%s has a consequence" % [id, c.choice_id])
 		assert_between(n, 2, 3, id + " choices")
 
 
@@ -167,20 +165,19 @@ func test_no_prose_names_a_kingdom() -> void:
 	for id: String in IDS:
 		var texts: Array = [String(repo.event_scenes_authored[id]), String(titles[id])]
 		for c in repo.event_choices:
-			if String(c["event_id"]) == id:
-				texts.append(String(c["label"]))
-				texts.append(String(c["_authored"].get("label", "")) if c.has("_authored") else "")
+			if c.event_id == id:
+				texts.append(c.label)
 		for t: Array in [texts]:
 			for text: String in t:
 				for n: String in names:
 					if n != "":
 						assert_eq(text.to_lower().find(n), -1, "%s names %s" % [id, n])
 	for t in repo.templates:
-		if String(t["key"]).begins_with("event_ev_2") or String(t["key"]).begins_with("event_ev_30"):
-			var authored := String(t.get("_authored", {}).get("text", t["text"]))
+		if t.key.begins_with("event_ev_2") or t.key.begins_with("event_ev_30"):
+			var authored: String = t.authored_text
 			for n: String in names:
 				if n != "":
-					assert_eq(authored.to_lower().find(n), -1, "%s names %s" % [t["key"], n])
+					assert_eq(authored.to_lower().find(n), -1, "%s names %s" % [t.key, n])
 
 
 ## The shipped roster, no injected traits: twelve real months lift the

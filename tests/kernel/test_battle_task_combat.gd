@@ -126,7 +126,7 @@ func test_task_morale_uses_existing_hold_reduction_once() -> void:
 	_receive(f, "advance")
 	for code: String in [f.a, f.b]:
 		Regiment.edit_of(f.state, code).stance = "steady"
-	for tier: Dictionary in f.repo.battle_outcomes:
+	for tier: RoundTier in f.repo.battle_outcomes:
 		tier.attacker_morale = -10
 		tier.defender_morale = -10
 		tier.rout = "none"
@@ -139,7 +139,7 @@ func test_failed_personnel_commit_keeps_task_actions_draw_and_costs_through_json
 	var f := _fixture()
 	_issue(f, "advance", "advance")
 	_receive(f, "advance")
-	for tier: Dictionary in f.repo.battle_outcomes:
+	for tier: RoundTier in f.repo.battle_outcomes:
 		tier.attacker_loss_permille = 100
 		tier.defender_loss_permille = 1000
 		tier.rout = "none"
@@ -258,7 +258,7 @@ func test_successful_task_attack_commits_reserve_after_failed_round_retry() -> v
 	_issue(f, "advance", "advance")
 	_receive(f, "advance")
 	f.battle.ground.reserves = {f.a: {"reason": "Awaiting commitment"}}
-	for tier: Dictionary in f.repo.battle_outcomes:
+	for tier: RoundTier in f.repo.battle_outcomes:
 		tier.attacker_loss_permille = 10
 		tier.defender_loss_permille = 10
 		tier.rout = "none"
@@ -349,7 +349,7 @@ func test_targeted_pursuit_freezes_its_loss_rate_and_costs_after_failed_commit()
 	assert_true(sent.is_ok(), str(sent.error))
 	_receive(f, "pursue-one")
 	f.battle.def.order.kind = "retreat"
-	for tier: Dictionary in f.repo.battle_outcomes:
+	for tier: RoundTier in f.repo.battle_outcomes:
 		tier.attacker_loss_permille = 100
 		tier.defender_loss_permille = 100
 		tier.rout = "none"

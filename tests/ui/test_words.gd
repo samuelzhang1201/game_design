@@ -173,6 +173,10 @@ func test_every_mirrored_data_cell_is_a_line_of_the_table() -> void:
 				as_written = row.get("_authored", {})
 			elif row is AuthoredPerson:
 				as_written = {"display_name": row.authored_name}
+			elif row is AuthoredTie:
+				as_written = {"reason": row.authored_reason}
+			elif row is TemplateLine:
+				as_written = {"text": row.authored_text}
 			var key_of_row: String = row.words_key if row is WordedRow else row[DataRepository.WORDS_KEY]
 			var op_col := String(m["ops"])
 			if op_col != "":
@@ -225,30 +229,29 @@ func test_a_building_a_focus_a_flow_and_a_law_are_named_from_their_mirrored_rows
 
 
 func test_an_event_choice_and_a_battle_choice_travel_as_their_lines() -> void:
-	var ev: Dictionary = repo.event_choices[0]
-	var said: Variant = DataRepository.authored(ev, "label")
+	var ev := repo.event_choices[0]
+	var said: Variant = ev.named()
 	assert_true(Msg.is_message(said))
-	assert_eq(Words.text(repo, null, said), String(ev["label"]))
-	var bc: Dictionary = repo.battle_event_choices[0]
-	assert_eq(String(DataRepository.authored(bc, "effects_text")["key"]),
-		"data.battle_choice.%s.%s.effects_text" % [String(bc["event_id"]), String(bc["choice_id"])])
+	assert_eq(Words.text(repo, null, said), ev.label)
+	var bc := repo.battle_event_choices[0]
+	assert_eq(String(bc.explained()["key"]),
+		"data.battle_choice.%s.%s.effects_text" % [bc.event_id, bc.choice_id])
 
 
 func test_an_ops_own_reason_travels_as_its_line() -> void:
-	var row: Dictionary = repo.event_choices.filter(func(r: Dictionary) -> bool:
-		return r["event_id"] == "ev_01" and r["choice_id"] == "accept")[0]
+	var row: EventChoice = repo.event_choices.filter(func(r: EventChoice) -> bool:
+		return r.event_id == "ev_01" and r.choice_id == "accept")[0]
 	var fresh: GameState = SuiteData.campaign(repo, 42)
-	var out := EventEffects.apply(String(row["effects"]), fresh, repo, DataRepository.authored(row, "label"),
-		DataRepository.ops_line(row, "effects"))
-	assert_eq(out[0].reason, DataRepository.authored(row, "label"), "an op with no reason takes the choice's label")
+	var out := EventEffects.apply(row.effects, fresh, repo, row.named(), row.line_of("effects"))
+	assert_eq(out[0].reason, row.named(), "an op with no reason takes the choice's label")
 	assert_eq(out[1].reason, Msg.make("data.event_choice.ev_01.accept.effects.1"))
 	assert_eq(Words.text(repo, fresh, out[1].reason), "touched by plain gratitude")
 
 
 func test_a_template_line_reads_its_table_line() -> void:
-	var row: Dictionary = repo.templates.filter(func(r: Dictionary) -> bool:
-		return r["key"] == "concern_grain" and r["trait"] == "")[0]
-	assert_eq(String(row[DataRepository.WORDS_KEY]), "council.template.concern_grain.any.0")
+	var row: TemplateLine = repo.templates.filter(func(r: TemplateLine) -> bool:
+		return r.key == "concern_grain" and r.trait_code == "")[0]
+	assert_eq(row.words_key, "council.template.concern_grain.any.0")
 	assert_eq(TemplateVoicer.line_for(repo, "concern_grain", [], 0, {"value": 12}),
 		"Grain stores stand at 12 — thinner than I would like with winter ahead.")
 	var fixture := {"key": "concern_grain", "trait": "", "text": "as the fixture says"}
@@ -407,26 +410,26 @@ func test_every_code_word_is_in_the_table() -> void:
 			want.append("ui.talk.costs_from." + pool)
 	for arm: String in repo.arms:
 		want.append("army.arm." + arm)
-	for row: Dictionary in repo.army_morale_bands:
-		want.append("army.morale." + String(row["band"]))
+	for row: MoraleBand in repo.army_morale_bands:
+		want.append("army.morale." + row.band)
 	for kind: String in repo.task_kinds:
-		for lim: Array in repo.task_kinds[kind].get("law_limits", []):
-			want.append("order.limit." + String(lim[2]))
-	for row: Dictionary in repo.relationships:
-		want.append("opinion.tie.type." + String(row["rel_type"]))
+		for narrowed in repo.task_kinds[kind].law_limits:
+			want.append("order.limit." + narrowed.limit)
+	for row: AuthoredTie in repo.relationships:
+		want.append("opinion.tie.type." + row.rel_type)
 	for kind: String in [Tie.MET, Tie.FRIEND, Tie.RIVAL]:
 		if not want.has("opinion.tie.type." + kind):
 			want.append("opinion.tie.type." + kind)
 	# A kind the hazard op can lay is labelled hazard.label.<its id> (Hazards.lay_over_goods).
 	for kind: String in repo.hazard_kinds:
-		if not (repo.hazard_kinds[kind]["goods"] as Array).is_empty():
+		if not repo.hazard_kinds[kind].goods.is_empty():
 			want.append("hazard.label." + kind.to_lower())
 	for terrain: String in repo.army_terrain_biomes.values():
 		want.append("army.terrain." + terrain)
-	for row: Dictionary in repo.army_height_supply:
-		want.append("army.terrain." + String(row["tier"]))
-	for row: Dictionary in repo.battle_outcomes:
-		want.append("battle.outcome." + String(row["tier"]))
+	for row: HeightTier in repo.army_height_supply:
+		want.append("army.terrain." + row.tier)
+	for row: RoundTier in repo.battle_outcomes:
+		want.append("battle.outcome." + row.tier)
 	for tactic: String in repo.battle_tactics:
 		for part: String in ["name", "about", "foe"]:
 			want.append("battle.tactic.%s.%s" % [part, tactic])
@@ -440,10 +443,10 @@ func test_every_code_word_is_in_the_table() -> void:
 	for axis: String in DevelopmentSystem.AXES:
 		want.append("development.axis." + axis)
 	want.append("battle.policy.unspecified")   # a law's value a clause has no policy for (BattleRules)
-	for row: Dictionary in repo.parley_clauses.values():
-		for pair: String in String(row["policy_map"]).split("|"):
-			if not want.has("battle.policy." + pair.get_slice(":", 1)):
-				want.append("battle.policy." + pair.get_slice(":", 1))
+	for clause: ParleyClause in repo.parley_clauses.values():
+		for policy: String in clause.policies.values():
+			if not want.has("battle.policy." + policy):
+				want.append("battle.policy." + policy)
 	for status: String in ["pending", "delivered", "invalid", "refused", "unreported"]:
 		want.append("battle.warrant_status." + status)
 	for status: String in ["proposed", "accepted", "rejected", "fulfilling", "fulfilled", "failed", "unconfirmed"]:
@@ -480,7 +483,7 @@ func test_every_code_word_is_in_the_table() -> void:
 		for v in law.options:
 			if not want.has("law.value_" + v):
 				want.append("law.value_" + v)
-	for tier: String in (repo.intel_facts["wealth"] as Dictionary)["tiers"]:
+	for tier: String in repo.intel_facts["wealth"].tiers:
 		want.append("intel.wealth." + tier)
 	var table := _table()
 	assert_eq(want.filter(func(k: String) -> bool: return not table.has(k)), [], "codes with no words")
@@ -553,7 +556,7 @@ func test_orders_tasks_and_battle_choices_are_named_by_their_labels() -> void:
 	var r := func(key: String, p: Dictionary) -> String: return Words.text(repo, state, Msg.make(key, p))
 	assert_eq(r.call("outcome.carry.warrant", {"kind": BattleOrders.word(repo, "attack")}), "with a battlefield warrant: all-out attack")
 	assert_eq(r.call("outcome.carry.task", {"task": BattleOrders.word(repo, "flank")}), "with a unit task: flank attack")
-	assert_eq(r.call("outcome.carry.area_task", {"kind": DataRepository.label_of_code(repo.task_kinds, "raid")}), "with an area task: raid")
+	assert_eq(r.call("outcome.carry.area_task", {"kind": TaskKind.name_of(repo, "raid")}), "with an area task: raid")
 	assert_eq(r.call("battle.report_line", {"title": "The Nobles Ask to Charge",
 		"choice": BattleEvents.choice_label(repo, "ev_32", "charge"), "reason": "They ride."}),
 		"The Nobles Ask to Charge — Let the nobles charge. They ride.")

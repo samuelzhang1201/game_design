@@ -14,10 +14,10 @@ func test_data_loads_and_every_occupant_exists_in_roster() -> void:
 	assert_true(data.regions.has("crown_district"))
 	assert_gte(data.locations.size(), 10)
 	for code in data.locations:
-		var row: Dictionary = data.locations[code]
-		assert_true(data.regions.has(String(row["region_code"])),
+		var row: Location = data.locations[code]
+		assert_true(data.regions.has(row.region_code),
 			String(code) + " belongs to a real region")
-		for id in String(row["occupants"]).split("|", false):
+		for id: String in row.occupants:
 			assert_true(state.characters.has(id),
 				"%s occupant %s exists in the roster" % [code, id])
 

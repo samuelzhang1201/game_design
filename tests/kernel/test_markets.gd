@@ -236,17 +236,17 @@ func test_the_tick_takes_the_tolls() -> void:
 ## The month's income the Steward weighs the pay against counts the tolls: the
 ## dues, less the salaries, and every toll of the month (ECONOMY_SYSTEM.md §8).
 func test_the_stewards_income_counts_the_tolls() -> void:
-	var engine := TickEngine.new(data)
-	var report := engine.advance(s)
-	var income := 0
+	HouseContract.ensure(data, s)
+	var crown := RealmEconomy.purses(data, s).crown
 	var tolls := 0
-	for e in report.metric_deltas:
-		var key := Msg.key_of(e.reason)
-		if key in ["world.month.crown_tax", "world.month.salaries", "world.reason.trade_tolls"]:
-			income += int(e.delta)
-			tolls += int(e.delta) if key == "world.reason.trade_tolls" else 0
+	for r: Dictionary in MarketSystem.routes(data, s):
+		tolls += int(r["toll"])
 	assert_gt(tolls, 0)
-	assert_eq(engine.treasury_income, income)
+	var paid := TickEngine.salaries(data, s)
+	var ration := TickEngine.ration_of(data, s)
+	var report := TickEngine.new(data).advance(s)
+	assert_eq(report.income("treasury"), crown.tax - paid + tolls)
+	assert_eq(report.income("grain"), crown.civil - ration, "and the stores' the ration")
 
 func test_tolls_are_a_modest_share_of_the_crowns_tax() -> void:
 	var tolls := 0

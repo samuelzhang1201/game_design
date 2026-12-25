@@ -12,7 +12,7 @@ func before_each() -> void:
 func test_reply_templates_exist_for_every_pitch() -> void:
 	var keys := {}
 	for t in data.templates:
-		keys[String(t["key"])] = true
+		keys[t.key] = true
 	for pk in PITCH_KEYS:
 		assert_true(keys.has("reply_" + pk), "missing reply_" + pk)
 	for k in ["council_summary_open", "council_summary_decision", "council_summary_idle"]:
@@ -21,10 +21,10 @@ func test_reply_templates_exist_for_every_pitch() -> void:
 func test_no_spoken_numbers_in_new_templates() -> void:
 	# replies/summaries carry no numeric placeholders or digits
 	for t in data.templates:
-		var key := String(t["key"])
+		var key: String = t.key
 		if key.begins_with("reply_") or key.begins_with("council_summary"):
-			assert_false("{value}" in String(t["text"]), key)
-			var text := String(t["text"])
+			assert_false("{value}" in t.text, key)
+			var text := t.text
 			var has_digit := false
 			for c in text:
 				if c >= "0" and c <= "9":

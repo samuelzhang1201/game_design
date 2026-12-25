@@ -40,6 +40,25 @@ func before_each() -> void:
 	_layer.bind(_ctx, _ctx.cam, _ctx.game)
 
 
+func after_each() -> void:
+	session.kernel.data.balance["frame_share_ms"] = 0.0
+
+
+## The layer's work shared out over frames, `steps` of it in each (FrameShare).
+func _shared(steps: int) -> FrameShare:
+	session.kernel.data.balance["frame_share_ms"] = 6.0
+	_ctx.share = add_child_autofree(FrameShare.new(session.kernel.data))
+	_ctx.share.set_process(false)
+	_ctx.share.steps_a_frame = steps
+	return _ctx.share
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		_layer._process(0.0)
+		_ctx.share.share_out()
+
+
 func test_each_type_keeps_its_total_count() -> void:
 	_layer.refresh(_home())
 	var counts := _layer.counts()
@@ -174,7 +193,7 @@ func test_a_steep_site_buries_no_more_than_the_foot_of_the_wall() -> void:
 ## the layer's only children are the house types' MultiMeshes.
 func test_no_foundation_box_is_laid() -> void:
 	_layer.refresh(_home())
-	for c in _layer.get_children():
+	for c in _layer.batches():
 		assert_true(c.has_meta("house_type"),
 			"%s is not a house type's MultiMesh" % c.name)
 
@@ -299,7 +318,7 @@ func test_separate_settlements_keep_independent_native_culling_bounds() -> void:
 	_layer.houses_override[second] = [Map3DHouse.new(_layer.houses_override[first][0].type, _ctx.to_world(burg.at))]
 	_layer.refresh(at)
 	_layer.finish()
-	var batches: Array = _layer.get_children().filter(func(n: Node) -> bool: return n.get_meta("house_type", "") == "chapel")
+	var batches: Array = _layer.batches().filter(func(n: Node) -> bool: return n.get_meta("house_type", "") == "chapel")
 	assert_eq(batches.size(), 2, "distant clusters cannot share one giant culling box")
 	assert_eq(_layer.counts()["chapel"], 2, "no house is dropped")
 	for node: MultiMeshInstance3D in batches:
@@ -311,7 +330,7 @@ func test_separate_settlements_keep_independent_native_culling_bounds() -> void:
 		assert_lt(node.custom_aabb.size.x, farthest)
 	var identities := batches.duplicate()
 	_layer.refresh(at + Vector2(session.kernel.data.bal("map3d_house_rebuild_move_m") * 1.5, 0))
-	for node: MultiMeshInstance3D in identities: assert_true(_layer.get_children().has(node), "a camera rebuild reuses immutable chunks")
+	for node: MultiMeshInstance3D in identities: assert_true(_layer.batches().has(node), "a camera rebuild reuses immutable chunks")
 	var transforms := _layer.transforms_of("chapel").duplicate()
 	var variants := _layer.variants_of("chapel").duplicate()
 	_ctx.cam.target = at
@@ -359,23 +378,24 @@ func test_the_far_batch_follows_the_settlements_in_sight() -> void:
 ## Crossing map3d_house_shadow_view_m on the way in, every settlement's own batches are there already.
 func test_the_near_batches_are_made_before_the_camera_is_near() -> void:
 	_layer.set_process(false)
+	_shared(1000)
 	var stands := __villages_in_sight(1)
 	var line := session.kernel.data.bal("map3d_house_shadow_view_m")
 	_ctx.cam.target = _home()
 	_ctx.cam.distance = line * Map3DLayerHouses.BATCH_AHEAD * 1.1
 	_layer._on_camera_moved()
 	_layer.finish()
-	var far_out := _layer.get_child_count()
-	_layer.batch_ahead(1000000)
-	assert_eq(_layer.get_child_count(), far_out, "too far out to need them yet")
+	var far_out := _layer.batches().size()
+	_frames(3)
+	assert_eq(_layer.batches().size(), far_out, "too far out to need them yet")
 	_ctx.cam.distance = line * 1.1
-	_layer.batch_ahead(1000000)
-	var made := _layer.get_child_count()
+	_frames(3)
+	var made := _layer.batches().size()
 	assert_gt(made, far_out)
 	assert_true(_drawn_batches("chapel", true).is_empty(), "made, not shown")
 	_ctx.cam.distance = line * 0.9
 	_layer._on_camera_moved()
-	assert_eq(_layer.get_child_count(), made, "nothing is left to make")
+	assert_eq(_layer.batches().size(), made, "nothing is left to make")
 	assert_gt(_drawn_batches("chapel", true).size(), 0)
 	assert_eq(_drawn_batches("chapel", true).size() + _drawn_batches("chapel", false).size(), stands.size())
 
@@ -384,6 +404,7 @@ func test_the_near_batches_are_made_before_the_camera_is_near() -> void:
 ## frame, the others are made in the frames after, the nearest first, each drawn once it is.
 func test_a_new_place_is_made_the_nearest_first() -> void:
 	_layer.set_process(false)
+	_shared(1)
 	var stands := __villages_in_sight(HOUSES)
 	_ctx.cam.target = _home()
 	_layer._on_camera_moved()
@@ -391,7 +412,7 @@ func test_a_new_place_is_made_the_nearest_first() -> void:
 	for i in 10000:
 		if drawn[-1] == HOUSES * stands.size():
 			break
-		_layer._process(0.0)
+		_frames(1)
 		drawn.append(_layer.transforms_of("chapel").size())
 		assert_gte(drawn[-1], drawn[-2], "what stands stays")
 	assert_eq(drawn[-1], HOUSES * stands.size(), "all of them in the end")
@@ -402,11 +423,11 @@ func test_a_new_place_is_made_the_nearest_first() -> void:
 	assert_eq(order, sorted)
 
 
-## The settlement the camera looks at stands in the frame of the jump, even on a machine so slow that
-## the frame has no time for it.
+## The settlement the camera looks at stands in the frame of the jump, before the share has given
+## anything of a frame.
 func test_the_place_looked_at_stands_at_once() -> void:
 	_layer.set_process(false)
-	_layer.ready_usec = 0
+	_shared(1)
 	__villages_in_sight(HOUSES)
 	_ctx.cam.target = _home()
 	_layer._on_camera_moved()
@@ -417,6 +438,7 @@ func test_the_place_looked_at_stands_at_once() -> void:
 ## they shared stay until the last has: no house is missing in between.
 func test_no_house_goes_missing_while_the_near_batches_are_made() -> void:
 	_layer.set_process(false)
+	_shared(1)
 	var stands := __villages_in_sight(HOUSES)
 	_ctx.cam.target = _home()
 	_ctx.cam.distance = session.kernel.data.bal("map3d_house_shadow_view_m") + 1.0
@@ -429,7 +451,7 @@ func test_no_house_goes_missing_while_the_near_batches_are_made() -> void:
 		assert_eq(_layer.transforms_of("chapel").size(), HOUSES * stands.size())
 		if _drawn_batches("chapel", true).size() + _drawn_batches("chapel", false).size() == stands.size():
 			break
-		_layer._process(0.0)
+		_frames(1)
 	assert_eq(_drawn_batches("chapel", true).size() + _drawn_batches("chapel", false).size(), stands.size(), "each its own in the end")
 
 
@@ -448,9 +470,18 @@ func __villages_in_sight(houses: int) -> Array[Vector2]:
 	return out
 
 
+## Whether `node` is to be freed, by itself or with what holds it.
+func _let_go(node: Node) -> bool:
+	while node != null and node != _layer:
+		if node.is_queued_for_deletion():
+			return true
+		node = node.get_parent()
+	return node == null
+
+
 func _drawn_batches(type: String, shadowed: bool) -> Array:
-	return _layer.get_children().filter(func(n: MultiMeshInstance3D) -> bool:
-		return n.visible and n.get_meta("house_type", "") == type \
+	return _layer.batches().filter(func(n: MultiMeshInstance3D) -> bool:
+		return n.is_visible_in_tree() and n.get_meta("house_type", "") == type \
 			and (n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON) == shadowed)
 
 
@@ -492,20 +523,20 @@ func test_ship_rotation_bounds_include_asymmetric_mesh_corners() -> void:
 
 func test_hidden_chunks_do_not_reappear_on_a_camera_signal_and_source_change_releases_them() -> void:
 	_layer.refresh(_home())
-	var old := _layer.get_children().duplicate()
+	var old := _layer.batches().duplicate()
 	_ctx.cam.target = Vector2(500000, 500000)
 	_layer.refresh(_ctx.cam.target)
 	_layer._on_camera_moved()
-	for node: MultiMeshInstance3D in old: assert_false(node.visible)
+	for node: MultiMeshInstance3D in old: assert_false(node.is_visible_in_tree())
 	_layer.houses_override = _layer.houses_override.duplicate(true)
 	_layer.refresh(_home())
-	for node: MultiMeshInstance3D in old: assert_true(node.is_queued_for_deletion(), "a new source cannot retain stale buffers")
-	var rebuilt := _layer.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+	for node: MultiMeshInstance3D in old: assert_true(_let_go(node), "a new source cannot retain stale buffers")
+	var rebuilt := _layer.batches().filter(func(n: Node) -> bool: return not _let_go(n))
 	var references: Array = rebuilt.map(func(n: Node) -> WeakRef: return weakref(n))
 	_layer.build()
 	for reference: WeakRef in references:
 		var node := reference.get_ref() as Node
-		assert_true(node == null or node.is_queued_for_deletion(), "preview rebuild clears generated batches")
+		assert_true(node == null or _let_go(node), "preview rebuild clears generated batches")
 
 
 func test_lod_transitions_restore_only_the_selected_cached_batches() -> void:
@@ -513,7 +544,7 @@ func test_lod_transitions_restore_only_the_selected_cached_batches() -> void:
 	_layer.refresh(_ctx.cam.target)
 	_ctx.cam.distance = session.kernel.data.bal("map3d_lod_houses_m") + 1.0
 	_layer._on_camera_moved()
-	for node: MultiMeshInstance3D in _layer.get_children(): assert_false(node.visible)
+	for node: MultiMeshInstance3D in _layer.batches(): assert_false(node.is_visible_in_tree())
 	_ctx.cam.distance = session.kernel.data.bal("map3d_lod_houses_m") - session.kernel.data.bal("map3d_lod_margin_m") - 1.0
 	_layer._on_camera_moved()
 	assert_eq(_layer.counts()["chapel"], 1)
@@ -525,7 +556,7 @@ func test_lod_transitions_restore_only_the_selected_cached_batches() -> void:
 func test_replacing_house_source_refreshes_even_without_camera_movement() -> void:
 	var at := _home()
 	_layer.refresh(at)
-	var old := _layer.get_children().duplicate()
+	var old := _layer.batches().duplicate()
 	var source := _layer.houses_override.duplicate(true)
 	for code: String in source:
 		source[code] = (source[code] as Array).filter(func(h: Map3DHouse) -> bool: return h.type != "cottage_a")
@@ -533,13 +564,14 @@ func test_replacing_house_source_refreshes_even_without_camera_movement() -> voi
 	assert_true(_layer.refresh(at), "source identity invalidates the movement-only guard")
 	assert_eq(_layer.counts()["cottage_a"], 0)
 	assert_eq(_layer.counts()["chapel"], 1)
-	for node: MultiMeshInstance3D in old: assert_true(node.is_queued_for_deletion())
+	for node: MultiMeshInstance3D in old: assert_true(_let_go(node))
 
 
 ## Houses no view has shown yet are seated ahead of the camera, the nearest settlement first,
 ## and stand where a view's own asking would have put them.
 func test_houses_out_of_sight_are_seated_ahead_the_nearest_first() -> void:
 	_layer.set_process(false)
+	_shared(1)
 	var codes: Array = session.kernel.data.burgs.keys()
 	codes.sort()
 	var houses := {}
@@ -555,7 +587,7 @@ func test_houses_out_of_sight_are_seated_ahead_the_nearest_first() -> void:
 	order.sort_custom(near)
 	var seated: Array = []
 	for i in 10000:
-		_layer.seat_ahead(1)
+		_frames(1)
 		for code: String in houses:
 			if houses[code][0].seat.is_finite() and not code in seated:
 				seated.append(code)
@@ -564,6 +596,22 @@ func test_houses_out_of_sight_are_seated_ahead_the_nearest_first() -> void:
 	assert_eq(seated, order)
 	assert_almost_eq(houses[order[0]][0].seat.y,
 		HEIGHT + session.kernel.data.bal("map3d_house_seat_clear_m"), 0.001)
+
+
+## A frame in which the camera moves seats no house nobody has asked for.
+func test_no_house_is_seated_ahead_while_the_camera_moves() -> void:
+	_layer.set_process(false)
+	_shared(1)
+	var code: String = session.kernel.data.burgs.keys()[0]
+	var house := Map3DHouse.new("chapel", _ctx.to_world(session.kernel.data.burgs[code].at))
+	_layer.houses_override = {code: [house]}
+	_layer.refresh(Vector2.ONE * 1e7)  # nothing in sight
+	for i in 5:
+		_ctx.cam.distance *= 0.9
+		_frames(1)
+	assert_false(house.seat.is_finite(), "the camera is on its way in")
+	_frames(1)
+	assert_true(house.seat.is_finite(), "it rests")
 
 
 ## A small thing (map3d_houses.csv seat `ground`) follows the ground: it stands at the height of

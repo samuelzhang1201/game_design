@@ -170,10 +170,9 @@ func test_blocked_encounter_keeps_the_committed_king_and_camp_stationary() -> vo
 	var home_px := ArmyRoute.metres_to_pack(repo, here)
 	var foe_px := home_px + Vector2(0.2, 0.0)
 	var foe_m := ArmyRoute.pack_to_metres(repo, foe_px)
-	var host: Dictionary = repo.raid_hosts[0]
-	host["appear_day"] = state.absolute_day() - 10
-	host["start_x"] = roundi(foe_px.x)
-	host["start_y"] = roundi(foe_px.y)
+	var host := repo.raid_hosts[0]
+	host.appear_day = state.absolute_day() - 10
+	host.start_px = foe_px.round()
 	EnemyAi.spawn(repo, state, host)
 	for code: String in state.foes:
 		Regiment.edit_of(state, code).x_m = foe_m.x

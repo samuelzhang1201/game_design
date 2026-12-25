@@ -23,9 +23,9 @@ func before_each() -> void:
 ## --- helpers ----------------------------------------------------------------
 
 func _host(role: String) -> String:
-	for h: Dictionary in repo.raid_hosts:
-		if String(h["role"]) == role:
-			return String(h["host_code"])
+	for h: RaidHost in repo.raid_hosts:
+		if h.role == role:
+			return h.host_code
 	return ""
 
 
@@ -280,10 +280,10 @@ func test_hazard_added_once_and_known() -> void:
 	assert_eq(hz.kind, "Raided")
 	assert_eq(hz.cells, [cell])
 	assert_eq(hz.start, s.tick)
-	assert_eq(hz.end, s.tick + int(Hazards.kind_of(repo, "Raided")["months"]))
+	assert_eq(hz.end, s.tick + Hazards.kind_of(repo, "Raided").months)
 	assert_true(Hazards.is_active(s, hid), "in force now")
 	assert_true(Hazards.known(repo, s, hid), "the crown knows its land is raided")
-	assert_true(bool(Hazards.kind_of(repo, "Raided")["public"]), "a public kind")
+	assert_true(Hazards.kind_of(repo, "Raided").public, "a public kind")
 	var rev := s.hazards_rev
 	RaidSystem.day_take(repo, s, h)
 	RaidSystem.day_take(repo, s, h)
@@ -293,12 +293,12 @@ func test_hazard_added_once_and_known() -> void:
 
 func test_raided_kind_is_a_row_of_the_table() -> void:
 	var k := Hazards.kind_of(repo, "Raided")
-	assert_false(k.is_empty(), "data/army/hazard_kinds.csv has a Raided row")
-	assert_gt(int(k.get("months", 0)), 0, "it ends of itself")
-	assert_eq(int(k.get("wounds_permille", -1)), 0)
-	assert_lt(int(k.get("morale", 0)), 0, "it weighs on the men who stand in it")
-	assert_gt(int(k.get("supply_loss_permille", 0)), 0, "a supply line through it loses a share")
-	assert_lt(int(k.get("pace_permille", 1000)), 1000, "a march through it is slower")
+	assert_eq(k.kind, "Raided", "data/army/hazard_kinds.csv has a Raided row")
+	assert_gt(k.months, 0, "it ends of itself")
+	assert_eq(k.wounds_permille, 0)
+	assert_lt(k.morale, 0, "it weighs on the men who stand in it")
+	assert_gt(k.supply_loss_permille, 0, "a supply line through it loses a share")
+	assert_lt(k.pace_permille, 1000, "a march through it is slower")
 
 
 ## --- spoils ---------------------------------------------------------------------------
@@ -328,14 +328,7 @@ func test_spoils_into_strategic_with_reason() -> void:
 ## regiment, the others far off, the outcome table forced to the attacker's rout (the foe
 ## attacks: neither side marched). Returns the day's battle events.
 func _rout_the_raiders(s: GameState, h: String) -> Array:
-	var keep: Dictionary = {}
-	for r: Dictionary in repo.battle_outcomes:
-		if String(r["tier"]) == "attacker_routed":
-			keep = r.duplicate()
-	keep["eff_min"] = 0
-	keep["eff_max"] = 1000
-	repo.battle_outcomes.clear()
-	repo.battle_outcomes.append(keep)
+	SuiteData.only_tier(repo, "attacker_routed")
 	# The two sides draw up on open ground.
 	repo = SuiteData.open_country(repo)
 	var mine := String(Play.land_regiments(repo, 400)[0])

@@ -261,6 +261,7 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 					__keep_host_events(state),
 			], in_parts)
 		"SIGHTING_AND_INTEL_REFRESH":
+			BorderWatch.day(data, state)
 			Sighting.scout_day(data, state)
 		"FIXED_TACTICAL_SUBSTEPS":
 			return _resolve_battles(state, in_parts)
@@ -550,6 +551,7 @@ func _before_battles(state: GameState) -> Array:
 	# The scouts' and contact letters, once a day after the hosts have moved and before the battles: a
 	# foe at hand of a column of ours is told BEFORE the battle letter that its
 	# contact may start.
+	BorderWatch.day(data, state)
 	Sighting.scout_day(data, state)
 	return done
 
@@ -650,16 +652,6 @@ var newly_idle: Array = []
 ## never saved.
 var began_withholding: Array[String] = []
 
-## What the month last settled put into the treasury from the houses' dues and
-## the crown's share, less the ministers' salaries, and the trade tolls: the
-## month's income the Steward weighs the pay against
-## (ConcernScanner.treasury_months); never saved. The loans due are settled
-## before the tolls come in, so CrownLoans.settle_month weighs the debt against
-## the first part alone.
-var treasury_income := 0
-## The crown's civil goods of the month less the court's ration, for the same warnings; never saved.
-var grain_income := 0
-
 ## The month's hazard news (Hazards: the toll, then the endings), for the news bar.
 var month_hazard_news: Array = []
 
@@ -736,7 +728,6 @@ func __month_goods(state: GameState, r: TickReport) -> void:
 	# (ForeignCourts.settle_month) and for next month's loans.
 	for line in MarketSystem.settle_month(data, state):
 		_apply(r, state, line.metric, line.delta, line.reason)
-		treasury_income += int(line.delta)
 
 
 func __month_towns(state: GameState) -> void:
@@ -831,10 +822,10 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 	r.relationship_deltas.append_array(CourtTies.settle_month(data, state))
 	FactionSystem.settle_month(data, state)
 	ChapterArcs.settle_month(data, state)
-	r.concerns = ConcernScanner.scan(state, data, treasury_income, grain_income)
-	r.suggestions = suggestions.generate(state, r.concerns)
-	SuggestionGenerator.remember(state, r.suggestions)
 	Bond.open_month(data, state)
+	r.concerns = ConcernScanner.today(state, data, r)
+	r.suggestions = suggestions.generate(state, r.concerns, r.income("treasury"))
+	SuggestionGenerator.remember(state, r.suggestions)
 	r.event = events.roll(state)
 	MilitaryRoster.forget_spent(state)
 	r.purses = Purses.close_month(state)
@@ -870,15 +861,13 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 	_set_metric(r, m, "tax_income", float(p.lord.tax + p.crown.tax), Msg.make("world.month.tax_income"))
 	# The court is the crown's: its ministers and its table.
 	var paid := salaries(data, state)
-	treasury_income = p.crown.tax - paid
 	# Loans due are paid before the ministers (ECONOMY_SYSTEM.md §8), weighed
-	# against the month's income for the church.
-	r.metric_deltas.append_array(CrownLoans.settle_month(data, state, treasury_income))
+	# against the month's income for the church, the tolls not yet in.
+	r.metric_deltas.append_array(CrownLoans.settle_month(data, state, p.crown.tax - paid))
 	_apply(r, state, "treasury", float(-paid), Msg.make("world.month.salaries"))
 	var people := court_people(data, state)
 	var ration := ration_of(data, state)
 	_apply(r, state, "grain", float(-ration), Msg.make("world.month.ration"))
-	grain_income = p.crown.civil - ration
 	# The harvest and the buildings are the lord's own fields and walls.
 	if Calendar.season_name(state.tick + 1) == "Autumn":
 		_apply(r, state, "lord_civil", float(int(roundf(float(people) / 1000.0 * data.bal("harvest_civil_per_1000")))),

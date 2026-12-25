@@ -93,7 +93,7 @@ func test_every_arms_torch_hand_is_a_bone_of_its_figure() -> void:
 	var repo := session.kernel.data
 	var checked := 0
 	for arm: String in repo.army_art:
-		var hand := String(repo.army_art[arm].get("torch", "")).get_slice(" ", 0)
+		var hand := repo.army_art[arm].torch.get_slice(" ", 0)
 		var path := GameArt.path(GameArt.ARMY_MODELS, arm)
 		if path == "" or hand == "":
 			continue
@@ -128,7 +128,7 @@ func test_a_torch_stands_upright_in_the_hand() -> void:
 	var piece := layer.built_piece(code)
 	var fig: Node3D = piece.build.figs[0]
 	var skeleton: Skeleton3D = fig.find_children("*", "Skeleton3D", true, false)[0]
-	var hand := String(session.kernel.data.army_art[piece.build.model]["torch"])
+	var hand := session.kernel.data.army_art[piece.build.model].torch
 	var pose := Map3DUnitFires.march_pose(skeleton, hand, Map3DUnits.find_anim(fig))
 	var up := Map3DUnitRig.local_to(fig, skeleton).basis.orthonormalized() * pose.orthonormalized() * layer.fires.__grips[piece.build.model].orthonormalized() * Vector3.UP
 	assert_almost_eq(up.y, 1.0, 0.001)

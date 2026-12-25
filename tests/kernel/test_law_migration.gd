@@ -162,7 +162,7 @@ func test_the_tariff_event_moves_the_law() -> void:
 
 
 func test_the_trigger_reads_the_law_stamp() -> void:
-	assert_eq(String(repo.events_by_id["ev_07"]["trigger"]), "action_since=LAW_tariff_rate_raised:12")
+	assert_eq(repo.events_by_id["ev_07"].trigger, "action_since=LAW_tariff_rate_raised:12")
 	s.tick = 40
 	assert_false(TriggerDsl.evaluate("action_since=LAW_tariff_rate:12", s, repo))
 	var now := int(LawSystem.decreed(repo, s, "tariff_rate"))

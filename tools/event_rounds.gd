@@ -8,13 +8,13 @@ const EARLIEST := {"c0_": 6, "war": 7, "c0_01": 1}  ## the month from which a st
 
 ## What must hold for `id` to open: its own trigger, or for a beat of the chapter the first fork to it.
 static func opens_when(repo: DataRepository, id: String) -> String:
-	var own: String = repo.events_by_id[id]["trigger"]
+	var own: String = repo.events_by_id[id].trigger
 	if own != "never":
 		return own
 	for branch: String in repo.chapter_branches:
-		for rule: Dictionary in repo.chapter_branches[branch]:
-			if rule["event_id"] == id:
-				return rule["requires"]
+		for rule: BranchRule in repo.chapter_branches[branch]:
+			if rule.event_id == id:
+				return rule.requires
 	return own
 
 
@@ -29,9 +29,9 @@ static func stand(repo: DataRepository, state: GameState, id: String) -> void:
 			return state.characters[who].category == "noble" and not Character.LEFT_COURT in state.characters[who].flags)
 		state.factions.erase(faction)
 		FactionSystem.found(repo, state, faction, "petition", 60, nobles)
-	for row: Dictionary in repo.event_choices_all():
-		if row["event_id"] == id:
-			for op: String in String(row["effects"]).split(";", false):
+	for row in repo.event_choices_all():
+		if row.event_id == id:
+			for op: String in row.effects.split(";", false):
 				if op.strip_edges().begins_with("return_court:"):   # one can only come back who is gone
 					EventEffects.apply("leave_court:%s:away" % op.get_slice(":", 1), state, repo)
 
@@ -81,6 +81,9 @@ static func __set(repo: DataRepository, state: GameState, clause: String, wanted
 		"seat_filled":
 			if wanted: __seat(state, value)
 			else: state.council.erase(value)
+		"holds":
+			if wanted: state.council[value.get_slice(":", 0)] = value.get_slice(":", 1)
+			else: state.council.erase(value.get_slice(":", 0))
 		"trait_at_court", "trait_of":
 			var who := String(state.council.get(value.get_slice(":", 0), value.get_slice(":", 0))) if name == "trait_of" else String(state.council.values()[0])
 			if who != "" and wanted: state.characters[who].traits.append(value.get_slice(":", 1) if name == "trait_of" else value)

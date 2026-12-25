@@ -27,8 +27,8 @@ A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1**
 | 7 | Autumn 1 | C0-08 The Weavers' Charter *or* C0-08S The Prisoner |
 | 8 | Autumn 31 | C0-09 The Northern Betrothal |
 | 9 | Autumn 61 | C0-11H/C0-11T Harvest Day — **or** C0-10 The Withheld Grain, if the Warden kept the keys |
-| 10 | Winter 1 | C0-12 The Last Reckoning or C0-12P (Harvest Day, if the carts were held) |
-| 11 | Winter 31 | the ending (C0-12 or C0-12P, if the carts were held) |
+| 10 | Winter 1 | C0-11HK/C0-11TK Harvest Day counted late, if the carts were held |
+| 11 | Winter 31 | C0-12 or C0-12P The Last Reckoning, on every road |
 | 12 | Winter 61 | the ending, on the long road |
 | 13 | Spring 1, Year 2 | C0-20 The New Year's Council, in the text the ending earned — and behind it, where the hunt was paid for, C0-20K or C0-20KC Who Paid for the Knife |
 | 14 | Spring 31 | C0-21 The Muster in the West (or C0-21S) |
@@ -167,14 +167,24 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 **Choices:** ① The Marshal rides — three thousand gold, and the carts move. ② Treat with him — two and a half thousand gold to make the road open again. ③ Send a fair copy of the ledger to every lord in the valley.
 
 ### C0-11H · Harvest Day — `chapter · template`
-**Trigger:** chained, the harvest, the valley fed through the gap. **Scene:** The bond falls due on the day the last cart comes in, and the carts are coming in heavy. The long table is cleared for the tallies of the four figures your brother made the council write down in the summer: the crown's purse, the crown's stores, the temper of the valley and the state of the people in it. Out in the Louthton they are cutting from first light with every hand that can hold a sickle, which is the difference the stores made and everybody at this table knows it. The Steward has been at the figures since before dawn and reads without looking up, the way she reads everything.
+**Trigger:** chained, the harvest, the valley fed through the gap. **Scene:** The carts are coming in heavy, and the bond will be read against the year in the second month of winter. The long table is cleared for the tallies of the four figures your brother made the council write down in the summer: the crown's purse, the crown's stores, the temper of the valley and the state of the people in it. Out in the Louthton they are cutting from first light with every hand that can hold a sickle, which is the difference the stores made and everybody at this table knows it. The Steward has been at the figures since before dawn and reads without looking up, the way she reads everything.
 
 **Choices:** ① Read it out — every column. ② Walk the fields first; the figures will keep. ③ Let the Steward read it to the council without me.
 
 ### C0-11T · Harvest Day — `chapter · template`
-**Trigger:** chained, the harvest, the valley left to its own gap. **Scene:** The bond falls due on the day the last cart comes in, and there are not many carts. The long table is cleared for the tallies of the four figures your brother made the council write down in the summer: the crown's purse, the crown's stores, the temper of the valley and the state of the people in it. Out in the Louthton the corn stood a week longer than it should have because there were not enough hands upright to cut it, and a field left standing in October is worth nothing to anybody. The Steward has been at the figures since before dawn and reads without looking up, the way she reads everything.
+**Trigger:** chained, the harvest, the valley left to its own gap. **Scene:** There are not many carts, and the bond will be read against the year in the second month of winter. The long table is cleared for the tallies of the four figures your brother made the council write down in the summer: the crown's purse, the crown's stores, the temper of the valley and the state of the people in it. Out in the Louthton the corn stood a week longer than it should have because there were not enough hands upright to cut it, and a field left standing in October is worth nothing to anybody. The Steward has been at the figures since before dawn and reads without looking up, the way she reads everything.
 
 **Choices:** ① Read it out — every column. ② Walk the fields first; the figures will keep. ③ Let the Steward read it to the council without me.
+
+### C0-11HK · Harvest Day, Counted Late — `chapter · template`
+**Trigger:** chained from C0-10, the carts held, the valley fed through the gap. **Scene:** The carts that stood in the valley road are in at last, and snow has come down behind them. The long table is cleared for the tallies of the four figures your brother made the council write down in the summer: the crown's purse, the crown's stores, the temper of the valley and the state of the people in it. It is a heavy count: in the Louthton they cut from first light with every hand that could hold a sickle, which is the difference the stores made and everybody at this table knows it. The bond is not read off today's tallies; it is read in the second month of winter, against the figures as that month opens. The Steward has been at the columns since before dawn and reads without looking up, the way she reads everything.
+
+**Choices:** ① Read it out — every column. ② Ride the valley road first; the figures will keep. ③ Let the Steward read it to the council without me.
+
+### C0-11TK · Harvest Day, Counted Late — `chapter · template`
+**Trigger:** chained from C0-10, the carts held, the valley left to its own gap. **Scene:** The carts that stood in the valley road are in at last, and snow has come down behind them. The long table is cleared for the tallies of the four figures your brother made the council write down in the summer: the crown's purse, the crown's stores, the temper of the valley and the state of the people in it. It is a thin count: in the Louthton the corn stood a week longer than it should have because there were not enough hands upright to cut it, and what was left standing is under the snow now. The bond is not read off today's tallies; it is read in the second month of winter, against the figures as that month opens. The Steward has been at the columns since before dawn and reads without looking up, the way she reads everything.
+
+**Choices:** ① Read it out — every column. ② Ride the valley road first; the figures will keep. ③ Let the Steward read it to the council without me.
 
 ### C0-12 · The Last Reckoning — `chapter · template`
 **Trigger:** chained from C0-11, the second month of winter on every road. **Scene:** Your brother comes to you privately, which he has not done since you were boys. There is one candle on the table between you, and his hand with the ring on it lies beside it, not quite still. He does not deny the arithmetic, whether or not you have ever read it. He says — and this is the part you will remember — that he took the valley's grain because somebody had to feed the valley through your father's war, that he sold it because coin keeps and grain does not, and that if that book is ever put on the council table you will be right — and his son, who is seventeen and standing in the corridor outside, will inherit the grudge along with nothing else.
@@ -464,7 +474,7 @@ The endings close the act and not the chain. The next council sits in month 13, 
 **Choices:** ① Send him home (`tomas_sent_home`; he leaves the court, Tomas −8, legitimacy +3). ② Keep him at court (`tomas_kept_near`; his influence −15, Tomas +4, legitimacy +1). ③ Set him to mend the valley's bridges (`tomas_put_to_work`; 800 gold, Tomas +14, contentment +2, legitimacy −1). Whatever the answer, the faction is over and the first arc is settled (`arc1_marginalized`).
 
 ### C0-37S · The Duke Alone — `chapter · template`
-**Trigger:** the first council from month 27 to month 35 at which Tomas's faction stands in name only: nobody is in it but himself, or it has fallen back to grumbling (`c0_br_alone`), the king having struck first (`struck_first`). **Scene:** Since your men sat down to breakfast in their halls, Lady Corina and Lord Edgar have come to court every week, so that they may be seen here. They sit at the two ends of one bench. When your brother comes in, each of them finds something to look at. He wishes them good morning, by name, as he always has, and nobody takes the chair next to his. This evening your brother asks you for an hour. He has brought no paper, and nobody with him. He would like to know what you mean to do with him, he says, because he finds that there is no longer anybody else he can ask.
+**Trigger:** the first council from month 27 to month 35 at which Tomas's faction stands in name only: nobody is in it but himself, or it has fallen back to grumbling (`c0_br_alone`), the king having struck first (`struck_first`), and Lady Corina not Chancellor. **Scene:** Since your men sat down to breakfast in their halls, Lady Corina and Lord Edgar have come to court every week, so that they may be seen here. They sit at the two ends of one bench. When your brother comes in, each of them finds something to look at. He wishes them good morning, by name, as he always has, and nobody takes the chair next to his. This evening your brother asks you for an hour. He has brought no paper, and nobody with him. He would like to know what you mean to do with him, he says, because he finds that there is no longer anybody else he can ask.
 **Choices:** as C0-37.
 
 ### C0-38F · The Valley's Answer — `chapter · template`
@@ -613,8 +623,8 @@ The endings close the act and not the chain. The next council sits in month 13, 
 | `c0_br_tax` | `flag=c0_warden_tomas` | C0-10 |
 | | `flag=c0_seed_lent` | C0-11H |
 | | `always` | C0-11T |
-| `c0_br_harvest` | `flag=c0_seed_lent` | C0-11H |
-| | `always` | C0-11T |
+| `c0_br_harvest` | `flag=c0_seed_lent` | C0-11HK |
+| | `always` | C0-11TK |
 | `c0_br_offer` | `flag=c0_ledger_public` | C0-06P |
 | | `always` | C0-06 |
 | `c0_br_reckoning` | `flag=c0_ledger_public` **and** `flag=c0_warden_tomas` | C0-12P, the next month |
@@ -644,7 +654,7 @@ The endings close the act and not the chain. The next council sits in month 13, 
 | | `flag=c0_end_iron` | C0-20I |
 | | `flag=c0_betrothal` | C0-20WN |
 | | `always` | C0-20W |
-| `c0_br_knife` (C0-20) | `flag=c0_knife_hunt` **and** `seat_filled=chancellor` | C0-20K, in the same council |
+| `c0_br_knife` (C0-20) | `flag=c0_knife_hunt` **and** `holds=chancellor:char_chancellor` | C0-20K, in the same council |
 | | `flag=c0_knife_hunt` | C0-20KC, in the same council |
 | | `flag=foray_silver_seen` | C0-21S, the next month |
 | | `always` | C0-21, the next month |
@@ -668,7 +678,8 @@ The endings close the act and not the chain. The next council sits in month 13, 
 | `c0_br_brothers` (Tomas's faction, asked again each month until a scene opens) | `opinion>=char_duke_tomas:20` **and** `promises_kept=char_duke_tomas` **and** `flag=c0_attempt` **and not** `flag=knife_answered`, `flag=nora_defected` | C0-36K, in the same council |
 | | `opinion>=char_duke_tomas:20` **and** `promises_kept=char_duke_tomas` **and not** `flag=nora_defected` | C0-36, in the same council |
 | | `always` | nothing |
-| `c0_br_alone` (Tomas's faction, asked again each month until a scene opens) | `faction_spent=half_brother` **and** `flag=struck_first` **and not** `flag=nora_defected` | C0-37S, in the same council |
+| `c0_br_alone` (Tomas's faction, asked again each month until a scene opens) | `faction_spent=half_brother` **and** `flag=struck_first` **and not** `flag=nora_defected`, `holds=chancellor:char_lady_corina` | C0-37S, in the same council |
+| | `faction_spent=half_brother` **and** `flag=struck_first` **and not** `flag=nora_defected` | C0-37, in the same council |
 | | `faction_spent=half_brother` **and** `flag=petition_granted`, `petition_split` or `petition_refused` **and not** `flag=nora_defected` | C0-37, in the same council |
 | | `always` | nothing |
 | `c0_br_valley` (the hungry crowd's story, once, when it has ended) | `arc=hungry_crowd:fed` **and** `flag=c0_cassian_held` | C0-38FH, in the same council |
@@ -765,6 +776,7 @@ Every flag the chapter sets, and who may read it (the war beats' own are below t
 | `c0_betrothal` / `c0_betrothal_refused` | C0-09 ①② | **the first is read by `c0_br_newyear` and `c0_br_funeral`** — what was done with the king's cousin |
 | `c0_ysolde_betrayed` | C0-09 ①, where `c0_ysolde_told` is set | she told the king about her dowry, and he sent her north for a coffer |
 | `c0_smuggling_cut` | C0-09 ③ | the northern grain road is closed |
+| `c0_harvest_counted` | C0-11H, C0-11T, C0-11HK, C0-11TK, every choice | **read by `data/council/concerns.csv`** — the Steward no longer says the harvest is still to come |
 | `c0_ledger_shown` | C0-10 ③, C0-12 ①, C0-12P ① | **read by `c0_br_reckoning` and `c0_br_ending`** — the book was read out |
 | `c0_ledger_sold` | C0-12 ② | it was sold back for silence |
 | `c0_end_just` / `c0_end_compromise` / `c0_end_iron` / `c0_end_winter` | the endings | **the first three are read by `c0_br_newyear`** — which one was reached |
