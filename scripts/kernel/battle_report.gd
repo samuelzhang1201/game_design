@@ -134,8 +134,7 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 			captured["holder_label"] = Units.label_of(repo, batch.holder_code, state, batch.holder_code) if repo != null else batch.holder_code
 			captured["named"] = []
 			for person in batch.named_ids:
-				var character: Character = state.characters.get(person) as Character
-				captured.named.append({"id": person, "name": character.display_name if character != null else person})
+				captured.named.append({"id": person, "name": Msg.person(person)})
 			record.prisoners.append(captured)
 	record["place"] = BattleSystem.place_label(repo, state, record.town, Vector2i(record.place_x_m, record.place_y_m)) if repo != null else Msg.make("battle.report.the_field")
 	record["duration_days"] = maxi(1, int(record.end_day) - int(record.start_day) + 1)
@@ -143,9 +142,8 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 	for unit: Dictionary in battle.book.unit_entries.values():
 		var participant := unit.duplicate(true)
 		participant.merge(fighter(repo, state, battle_id, unit.code), true)
-		var commander: Character = state.characters.get(unit.commander_id) as Character
 		participant["fled"] = __fled(state, battle, String(unit.code))
-		participant["commander"] = commander.display_name if commander != null else Msg.make("battle.report.field_officers")
+		participant["commander"] = Msg.person(unit.commander_id) if state.characters.has(unit.commander_id) else Msg.make("battle.report.field_officers")
 		if BattleTacticUse.of(battle, unit.code) != "":
 			participant["tactic"] = BattleTacticUse.of(battle, unit.code)
 		record.participants.append(participant)

@@ -18,7 +18,7 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 				var commander := UnitRoster.commander_of(state, code)
 				var unit := {"code": code, "label": Units.label_of(repo, code, state, code),
 					"known": not reading.is_empty(),
-					"commander": state.characters[commander].display_name if state.characters.has(commander) else Msg.make("battle.field_officers")}
+					"commander": Msg.person(commander) if state.characters.has(commander) else Msg.make("battle.field_officers")}
 				if not reading.is_empty():
 					for key: String in ["fit", "wounded", "morale", "supplies"]: unit[key] = int(reading[key])
 					unit["observed_day"] = int(reading.day)
@@ -197,7 +197,7 @@ static func __tactics_view(repo: DataRepository, state: GameState, out: Dictiona
 	out["hint"] = hint_view(repo, state, battle.conduct.hint)
 
 
-## The word of the crown's commander on the foe's tactic, for the panel and the report: his name,
+## The word of the crown's commander on the foe's tactic, for the panel and the report: the man (Msg.person),
 ## the arm he speaks of, the tactic he names and how sure he sounds (0 to 2).
 static func hint_view(repo: DataRepository, state: GameState, hint: Dictionary) -> Dictionary:
 	if hint.is_empty():
@@ -247,7 +247,7 @@ static func man_view(repo: DataRepository, state: GameState, id: String) -> Dict
 	var c: Character = state.characters.get(id) as Character
 	if c == null:
 		return {}
-	return {"id": id, "name": c.display_name, "house": c.family_name,
+	return {"id": id, "name": Msg.person(id), "house": c.family_name,
 		"portrait_id": String((repo.commanders.get(id, {}) as Dictionary).get("portrait_key", id)),
 		"martial": int(c.skills.get("sk_martial", 50)), "boldness": int(c.attributes.get("boldness", 50))}
 
@@ -461,7 +461,7 @@ static func custody_observations(repo: DataRepository, state: GameState, realm: 
 		for person in batch.named_ids:
 			var character: Character = state.characters.get(person) as Character
 			if person == "you" or (character != null and character.category == "player"): continue
-			named.append({"id": person, "name": character.display_name if character != null else person})
+			named.append({"id": person, "name": Msg.person(person)})
 		out.append({"id": batch.id, "holder_code": holder, "holder_label": Units.label_of(repo, holder, state, holder) if holder != "" else Msg.make("battle.prisoner.released"),
 			"holder_realm": holder_realm, "holder_realm_label": repo.realm_label(holder_realm) if holder_realm != "" else "",
 			"captor_code": batch.captor_code, "origin_realm": batch.origin_realm,

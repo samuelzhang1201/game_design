@@ -3,7 +3,7 @@ extends RefCounted
 ## Who answers a typed order at court, and with what words (Session.submit_free_text).
 
 
-## One line of the transcript: the speaker's name, and the words, as written or a message.
+## One line of the transcript: the speaker (a person's id, or a speaker's code), and the words, as written or a message.
 class Line:
 	extends RefCounted
 
@@ -18,7 +18,7 @@ class Line:
 
 ## The model's words as written, by the one who speaks them.
 static func said_by(state: GameState, id: String, words: String) -> Line:
-	return Line.new((state.characters[id] as Character).display_name if state.characters.has(id) else "herald", words)
+	return Line.new(id if state.characters.has(id) else "herald", words)
 
 
 ## The herald's note where only the absent were addressed (there are no conversations with the absent).

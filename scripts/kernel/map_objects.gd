@@ -168,10 +168,10 @@ static func kingdom_lines(repo: DataRepository, row: Dictionary,
 	var neighbors: Array[String] = []
 	for n: String in String(row.get("neighbor_codes", "")).split("|", false):
 		neighbors.append(label_in(repo.kingdoms, n))
-	var court: Array[String] = []
+	var court: Array = []
 	for role: Dictionary in repo.roles:
 		if String(role.get("kingdom", "")) == code:
-			court.append(String(role["display_name"]))
+			court.append(Msg.person(String(role["id"])))
 	# A foreign kingdom's population is a word, not a figure — but its
 	# provinces and towns stay exact: the map draws every border and every
 	# town for all to see, so counting them leaks nothing a spyglass would

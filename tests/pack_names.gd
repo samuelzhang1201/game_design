@@ -1,6 +1,6 @@
 extends RefCounted
 ## The names a screen shows as they are in any language (I18N.md §4): the map pack's, the houses'
-## and the people's. A reader of player text takes them out before it looks for English.
+## and the people's (without their titles). A reader of player text takes them out before it looks for English.
 
 
 ## Every name that reads the same in every language, longest first, lower case.
@@ -14,8 +14,16 @@ static func of(repo: DataRepository, state: GameState) -> Array:
 		out[unit.label.to_lower()] = true
 	for family: String in repo.house_bindings.values():
 		out[family.to_lower()] = true
-	for c: Character in state.characters.values():
-		out[c.display_name.to_lower()] = true
+	# a person's name stays in Latin letters, a title in it does not: the parts the
+	# Chinese table leaves as they are
+	var zh: Translation = load("res://locale/zh.po")
+	var latin := RegEx.create_from_string("[A-Za-z][A-Za-z' \\-]*[A-Za-z]")
+	for id: String in state.characters:
+		var c: Character = state.characters[id]
+		var row := repo.person_row(id)
+		var said := String(zh.get_message(StringName(String(row.get(DataRepository.WORDS_KEY, "")) + ".display_name")))
+		for run: RegExMatch in latin.search_all(RegEx.create_from_string("\\{\\w+\\}").sub(said, "", true)):
+			out[run.get_string().to_lower()] = true
 		out[c.family_name.to_lower()] = true
 	out.erase("")
 	var names := out.keys()

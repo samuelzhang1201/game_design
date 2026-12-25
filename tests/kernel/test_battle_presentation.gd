@@ -186,7 +186,7 @@ func test_parley_decision_view_names_men_odds_and_worst() -> void:
 	var man: Dictionary = view.options[0].man
 	var id := String(pending.choices[0]).trim_prefix("champion:")
 	assert_eq(man.id, id)
-	assert_eq(man.name, state.characters[id].display_name)
+	assert_eq(man.name, Msg.person(id))
 	assert_eq(man.house, state.characters[id].family_name)
 	assert_true(man.has("portrait_id") and man.has("martial") and man.has("boldness"))
 	assert_true(Msg.key_of(view.options[0].odds_word) in ["battle.duel.odds.better", "battle.duel.odds.even", "battle.duel.odds.worse"])
@@ -241,8 +241,8 @@ func test_snapshot_battle_carries_the_duel_with_names() -> void:
 	b.talk.rites = {"day": state.absolute_day(), "token": "t", "duel": {"called_by": "def", "crown": mine, "enemy": theirs,
 		"crown_code": "", "enemy_code": "", "refused_by": "", "winner": "def", "fate": "wounded", "passes": 1, "lapsed": false, "effects": []}}
 	var duel: Dictionary = BattlePresentation.snapshot(repo, state, repo.resolve_realm("player_realm")).battles[0].duel
-	assert_eq(duel.crown.name, state.characters[mine].display_name)
-	assert_eq(duel.enemy.name, state.characters[theirs].display_name)
+	assert_eq(duel.crown.name, Msg.person(mine))
+	assert_eq(duel.enemy.name, Msg.person(theirs))
 	assert_eq(duel.winner, "def")
 	assert_eq(duel.fate, "wounded")
 

@@ -96,7 +96,7 @@ func _batch_selected(_index: int) -> void:
 	%People.clear()
 	for person: Dictionary in batch.get("named", []):
 		%People.push_meta(String(person.id))
-		%People.add_text(String(person.name))
+		%People.add_text(Words.text(session.kernel.data, session.kernel.state, person.name))
 		%People.pop()
 		%People.add_text("\n")
 
@@ -110,7 +110,7 @@ func _fill_selection(batch: Dictionary, count: SpinBox, wounded: SpinBox, names:
 	wounded.value = wounded.max_value
 	names.clear()
 	for person: Dictionary in batch.get("named", []):
-		names.add_item(String(person.name))
+		names.add_item(Words.text(session.kernel.data, session.kernel.state, person.name))
 		names.set_item_metadata(names.item_count - 1, String(person.id))
 		names.select(names.item_count - 1, false)
 	names.visible = names.item_count > 0

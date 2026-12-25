@@ -88,7 +88,7 @@ func _seat_color() -> Color:
 func _display_name() -> String:
 	var c := _character()
 	if c != null:
-		return c.display_name
+		return Words.person_name(session.kernel.data, session.kernel.state, c.id) if session != null else c.display_name
 	return character_id.capitalize()
 
 func _build_default_visual() -> void:
@@ -132,7 +132,7 @@ func _build_badge_and_tooltip() -> void:
 		badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		badge.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		add_child(badge)
-	tooltip_text = c.display_name + opinion_summary(c, session.kernel.data, session.kernel.state) if session != null else c.display_name
+	tooltip_text = _display_name() + opinion_summary(c, session.kernel.data, session.kernel.state) if session != null else _display_name()
 
 ## The last `count` opinion changes with their reasons, newest last, one per
 ## line and each on a leading newline — the readable causality of invariant 4,

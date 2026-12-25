@@ -349,13 +349,16 @@ static func instances(name: String, repo: DataRepository, state: GameState, type
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a["strain"]) != int(b["strain"]):
 			return int(a["strain"]) > int(b["strain"])
-		# a data label sorts by name; a composed one (a message) by its id
-		return _sort_name(a) < _sort_name(b))
+		# a data label and a person sort by name; a composed one (a message) by its id
+		return _sort_name(state, a) < _sort_name(state, b))
 	return out
 
 
-static func _sort_name(row: Dictionary) -> String:
-	return String(row["label"]) if row["label"] is String else String(row["id"])
+static func _sort_name(state: GameState, row: Dictionary) -> String:
+	if row["label"] is String:
+		return String(row["label"])
+	var who := String(row["id"]).trim_prefix("character:")
+	return (state.characters[who] as Character).display_name if state.characters.has(who) else String(row["id"])
 
 
 ## A node's name, or "" when what it names no longer exists, cached per id
@@ -429,8 +432,7 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 					return Msg.make("ledger.label.trade_route", {"kingdom": rest})
 			return ""
 		"character":
-			var c: Character = state.characters.get(rest)
-			return "" if c == null else c.display_name
+			return Msg.person(rest) if state.characters.has(rest) else ""
 		"house":
 			return "" if rest == "" else Msg.make("ledger.label.house", {"house": rest})
 		"seat":
