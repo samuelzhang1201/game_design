@@ -14922,6 +14922,9 @@ msgstr "raid on {manor}"
 msgid "hazard.news.began"
 msgstr "The {hazard} has begun ({hazard_kind})."
 
+msgid "hazard.news.more"
+msgstr "And trouble in {places} more places."
+
 msgid "hazard.news.over"
 msgstr "The {hazard} is over."
 

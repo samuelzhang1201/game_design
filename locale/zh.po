@@ -14595,6 +14595,9 @@ msgstr "对{manor}的劫掠"
 msgid "hazard.news.began"
 msgstr "{hazard}已经开始（{hazard_kind}）。"
 
+msgid "hazard.news.more"
+msgstr "另有{places}处也不太平。"
+
 msgid "hazard.news.over"
 msgstr "{hazard}已经过去。"
 
