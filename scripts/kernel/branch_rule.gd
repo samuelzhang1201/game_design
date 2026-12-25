@@ -1,7 +1,8 @@
 class_name BranchRule
 extends RefCounted
 ## One way a fork of the chapter can go: a row of data/story/chapter_branches.csv. The first of a
-## branch's rules that holds is taken.
+## branch's rules that holds is taken. A branch is read by the `branch:` op of an answer; one named
+## as a beat is read when that beat opens (EventSystem.__scene_of), its `ticks` 0.
 
 var branch_id := ""
 var order := 0

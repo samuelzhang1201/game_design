@@ -22,8 +22,7 @@ const GUILDMASTER := "char_guildmaster_tessa"
 ## retired (validate_formation says why). `executes` is what everything asks
 ## before it offers, promises or charges an order; a code leaves its list with
 ## the change that builds it.
-const UNBUILT := ["CHARACTER_INVESTIGATE", "COURT_MARRIAGE", "GUARD_ADJUST",
-	"SEAT_UNLOCK"]
+const UNBUILT := ["COURT_MARRIAGE", "GUARD_ADJUST", "SEAT_UNLOCK"]
 const RETIRED := ["BATTLE_FORMATION"]
 ## The kinds of area task (`task_kinds`) that nothing carries out yet: the same rule, one level down.
 const UNBUILT_TASKS := ["destroy", "raid", "siege"]
@@ -229,6 +228,8 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 						return Msg.make("order.refused.nothing_owed", {"house": family})
 				_:
 					return Msg.make("order.refused.counter_bad_offer", {"house": family})
+		Inquiries.ORDER:
+			return Inquiries.refusal(data, state, req.target)
 		FactionOrders.NEGOTIATE:
 			return FactionOrders.negotiate_refusal(data, state, req.params)
 		FactionOrders.SPLIT:
@@ -515,6 +516,8 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 		"CHARACTER_CONFIDE":
 			state.characters[req.target].change_opinion(
 				int(data.bal("confide_opinion")), Msg.make("opinion.reason.confided"), state.tick)
+		Inquiries.ORDER:
+			effects.append(Inquiries.begin(data, state, req.target))
 		"MANOR_BUY":
 			var cell := ActionValidators.manor_of(data, req)
 			var label := MapManors.label_of(data, cell)

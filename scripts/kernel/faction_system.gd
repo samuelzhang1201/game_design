@@ -87,6 +87,18 @@ static func leave(repo: DataRepository, state: GameState, faction: String, who: 
 	return true
 
 
+## The king learns that `who` stands in `faction`, and sees him there from now on. Of a faction
+## he was never told of, he is told with it. Nothing for one who does not stand in it.
+static func find_out(repo: DataRepository, state: GameState, faction: String, who: String, reason: Variant) -> void:
+	if not stands(state, faction) or not state.factions[faction].members.has(who):
+		return
+	var f := state.factions[faction]
+	f.members[who].hidden = false
+	__log(state, f, "found", who, 0, reason)
+	if f.told == "":
+		__tell(repo, state, faction)
+
+
 ## The faction is over: nobody stands in it any longer, and no month moves it. False
 ## where it does not stand.
 static func end(repo: DataRepository, state: GameState, faction: String, reason: Variant) -> bool:
@@ -376,6 +388,23 @@ static func known_of(repo: DataRepository, state: GameState, who: String) -> Arr
 		return repo.factions.has(faction) and f.stands() and f.told != "" and f.members.has(who) and not f.members[who].hidden)
 	ids.sort()
 	return ids
+
+
+## The factions `who` stands in, whether the king knows it or not, sorted.
+static func all_of(state: GameState, who: String) -> Array[String]:
+	var ids: Array[String] = state.factions.keys()
+	ids.sort()
+	return ids.filter(func(faction: String) -> bool:
+		return stands(state, faction) and state.factions[faction].members.has(who))
+
+
+## Whether the king has seen `who` in `faction`, where he stands or has stood.
+static func was_seen(state: GameState, faction: String, who: String) -> bool:
+	if not state.factions.has(faction):
+		return false
+	var f := state.factions[faction]
+	return (f.members.has(who) and not f.members[who].hidden) \
+		or f.history.any(func(line: Dictionary) -> bool: return String(line["who"]) == who and not line.get("hidden", false))
 
 
 ## How well the members hold together, per mille: less for each one more, for each

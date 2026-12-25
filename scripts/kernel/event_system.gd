@@ -22,6 +22,8 @@ func roll(state: GameState) -> PendingEvent:
 		if not data.events_by_id.has(beat.event_id):
 			printerr("EventSystem: scheduled event %s not in events_by_id — dropped" % beat.event_id)
 			continue
+		if beat.due_tick <= state.tick and __scene_of(beat.event_id, state) == "":
+			continue   # settled since it was scheduled
 		remaining.append(beat)
 	var pick := -1
 	for i in remaining.size():
@@ -98,9 +100,21 @@ func __open_waiting_beat(state: GameState) -> void:
 			__fire_due(scheduled.pop_at(i), state)
 			return
 
-## Opens a scheduled beat, with the note it carries.
+## Opens a scheduled beat, with the note it carries; null where nothing is left to open.
 func __fire_due(due: EventState.Beat, state: GameState) -> PendingEvent:
-	return _fire(due.event_id, state, due.note)
+	var scene := __scene_of(due.event_id, state)
+	return _fire(scene, state, due.note) if scene != "" else null
+
+
+## The scene that a due beat opens as: a branch of the beat's own name (chapter_branches.csv) is
+## read as it opens, for what may change between the answer that scheduled it and its month. Its
+## rule names the beat itself, a variant of it, or nothing ("") for a matter settled since. A
+## beat without such a branch opens as itself.
+func __scene_of(event_id: String, state: GameState) -> String:
+	for rule: BranchRule in data.chapter_branches.get(event_id, []):
+		if TriggerDsl.evaluate(rule.requires, state, data):
+			return rule.event_id
+	return event_id
 
 
 ## Opens the event `event_id`; `note` is said before its scene.

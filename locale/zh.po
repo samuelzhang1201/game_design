@@ -1176,6 +1176,9 @@ msgstr "退了一步：{reason}"
 msgid "card.faction.log.commit"
 msgstr "{character}，决心 {change_signed}：{reason}"
 
+msgid "card.faction.log.found"
+msgstr "查明{character}在其中：{reason}"
+
 msgid "card.faction.log.further"
 msgstr "更进一步：{reason}"
 
@@ -1523,6 +1526,9 @@ msgstr "收买{character_upper}：{gold} 金"
 
 msgid "card.order.hurry"
 msgstr "加急{building_upper} — {gold} 金"
+
+msgid "card.order.inquiry"
+msgstr "命密探总管调查{character_upper}"
 
 msgid "card.order.seize"
 msgstr "强行夺取"
@@ -2569,6 +2575,15 @@ msgstr "织工们借出的钱，是 Weighhouse 肯出的一半，全是零钱。
 msgid "council.template.event_c0_27_salt.any.0.text"
 msgstr "你签了字，早饭之前钱就进了库房，装钱的袋子是早就扎好了口备在那里的。不到一个星期，从前能买一把盐的钱，如今只够买一撮。有人请 Marden 行会长不要提这件事，她就用缎带系了一小袋盐挂在脖子上。王后代表她的娘家向你道谢。她用的就是这几个字。"
 
+msgid "council.template.event_c0_27k_house.any.0.text"
+msgstr "第二天早上钱就送了过来。数目十分公道，还附着一封十分客气的短笺，出自她家的家主之手，说他对王室向来只有爱戴。王后看完短笺，还给了你，然后去换赴宴的衣服。去谁家赴宴，她没有说，你也没有问。你早就不需要问了。"
+
+msgid "council.template.event_c0_27k_husband.any.0.text"
+msgstr "她沿着装订线把那一页撕了下来，几乎看不出痕迹。不到一个星期，她的娘家把找得到的零碎欠账全都收了回去，又用一辆大车把她过冬的衣服送了过来。你兄长又为她留了两次座位。后来，他叫人把桌子改短了。"
+
+msgid "council.template.event_c0_27k_secret.any.0.text"
+msgstr "她想了一会儿，直到灯芯该剪了。然后她在日记账上又添了一行，笔迹和别的都一样：马一匹，燕麦照旧，直至另行通知。她问你打算告诉谁。你说谁也不告诉。那就是两个人知道，她说，照她的意思，还多了一个。"
+
 msgid "council.template.event_c0_27w_house.any.0.text"
 msgstr "第二天早上钱就送了过来。数目十分公道，还附着一封十分客气的短笺，出自她家的家主之手，说他对王室向来只有爱戴。王后看完短笺，还给了你，然后去换赴宴的衣服。去谁家赴宴，她没有说。你没有问，这一点如今你们两人都清楚。"
 
@@ -3459,6 +3474,9 @@ msgstr "已聘请测量师和石匠，工程开始。"
 
 msgid "council.template.outcome_character_confide.any.0.text"
 msgstr "你们私下交谈；议会其他人装作没有看见。"
+
+msgid "council.template.outcome_character_investigate.any.0.text"
+msgstr "一个名字写在纸条上，看过一遍，就扔进了火里。"
 
 msgid "council.template.outcome_character_punish.any.0.text"
 msgstr "斥责当着满朝落下。"
@@ -6800,6 +6818,51 @@ msgstr "王室的一项税在灯下押了出去"
 
 msgid "data.chapter_choice.c0_27.salt.label"
 msgstr "收下钱，盐归他们"
+
+msgid "data.chapter_choice.c0_27k.house.effects.1"
+msgstr "Weighhouse 的钱，不问来由"
+
+msgid "data.chapter_choice.c0_27k.house.effects.2"
+msgstr "国王心里明白，还是收了她娘家的钱"
+
+msgid "data.chapter_choice.c0_27k.house.effects.3"
+msgstr "她说了实话，他问的是能值多少钱"
+
+msgid "data.chapter_choice.c0_27k.house.effects.4"
+msgstr "人人都看出王室卖得便宜"
+
+msgid "data.chapter_choice.c0_27k.house.label"
+msgstr "让你娘家出钱，燕麦的事谁也不必再提"
+
+msgid "data.chapter_choice.c0_27k.husband.effects.1"
+msgstr "她合上了账本，留在丈夫这一边"
+
+msgid "data.chapter_choice.c0_27k.husband.effects.2"
+msgstr "Weighhouse 把能收的账都收了回去"
+
+msgid "data.chapter_choice.c0_27k.husband.effects.3"
+msgstr "国王只请她留下，没有追问她说过什么"
+
+msgid "data.chapter_choice.c0_27k.husband.effects.4"
+msgstr "他的饭桌旁空了一把椅子"
+
+msgid "data.chapter_choice.c0_27k.husband.effects.5"
+msgstr "人人都看见王后穿过广场，没有再回去"
+
+msgid "data.chapter_choice.c0_27k.husband.label"
+msgstr "那就留在我这一边"
+
+msgid "data.chapter_choice.c0_27k.secret.effects.1"
+msgstr "她为了国王，才留着他桌旁的那把椅子"
+
+msgid "data.chapter_choice.c0_27k.secret.effects.2"
+msgstr "被要求去探听自己的娘家"
+
+msgid "data.chapter_choice.c0_27k.secret.effects.3"
+msgstr "被告知有些事不必让他知道"
+
+msgid "data.chapter_choice.c0_27k.secret.label"
+msgstr "你照旧去吃饭，把席上的话告诉我"
 
 msgid "data.chapter_choice.c0_27w.house.effects.1"
 msgstr "Weighhouse 的钱，不问来由"
@@ -14703,6 +14766,9 @@ msgstr "对这件事失了兴致"
 msgid "faction.reason.drawn_in"
 msgstr "因对王室不满而加入"
 
+msgid "faction.reason.found_out"
+msgstr "由{character}查出"
+
 msgid "faction.reason.founded"
 msgstr "从一开始就站在其中"
 
@@ -15673,6 +15739,69 @@ msgstr "{gold_signed} 金"
 msgid "letter.house"
 msgstr "{house}家族"
 
+msgid "letter.inquiry.disloyal"
+msgstr "真到了要选边的时候，{character}不会站在王室这边。"
+
+msgid "letter.inquiry.for_sale"
+msgstr "花 {gold} 金，还能让{character}脱离{faction}。"
+
+msgid "letter.inquiry.gone"
+msgstr "陛下，{character}已经不在宫廷，我的人没有可盯的对象了。"
+
+msgid "letter.inquiry.heard"
+msgstr "还有一件事我得承认：{character}已经知道我在打听，对您的好感因此降了 {lost}。"
+
+msgid "letter.inquiry.hearsay"
+msgstr "陛下，您要我查{character}。以下都是辗转听来的，我不敢担保。"
+
+msgid "letter.inquiry.himself"
+msgstr "陛下，您曾命我的前任来查我。查到的东西我都看过了，没有什么要紧的。"
+
+msgid "letter.inquiry.loyal"
+msgstr "真到了要选边的时候，{character}会站在王室这边。"
+
+msgid "letter.inquiry.loyal_even_so"
+msgstr "即便如此，真到了要选边的时候，{character}还是会站在王室这边。"
+
+msgid "letter.inquiry.no_spymaster"
+msgstr "密探总管之位空缺，对{character}的调查就此中断，什么也没有查到。等有了新的密探总管，可以重新查起。"
+
+msgid "letter.inquiry.nothing"
+msgstr "我没有查到{character}与人结党反对您的迹象。"
+
+msgid "letter.inquiry.said_ill"
+msgstr "听说{character}对您心存不满。"
+
+msgid "letter.inquiry.said_little"
+msgstr "听说{character}对您谈不上喜欢，也谈不上厌恶。"
+
+msgid "letter.inquiry.said_well"
+msgstr "听说{character}对您颇有好感。"
+
+msgid "letter.inquiry.stands"
+msgstr "{character}与{faction}是一路人，这件事一直瞒着您。"
+
+msgid "letter.inquiry.stands_known"
+msgstr "{character}与{faction}是一路人，这您已经知道了。"
+
+msgid "letter.inquiry.sure"
+msgstr "陛下，您要我查{character}。以下所说，我敢担保。"
+
+msgid "letter.inquiry.thinks_ill"
+msgstr "{character}对您心存不满（{opinion_signed}）。"
+
+msgid "letter.inquiry.thinks_little"
+msgstr "{character}对您谈不上喜欢，也谈不上厌恶（{opinion_signed}）。"
+
+msgid "letter.inquiry.thinks_well"
+msgstr "{character}对您颇有好感（{opinion_signed}）。"
+
+msgid "letter.inquiry.unclear"
+msgstr "陛下，我的人盯了{character} {days_as_days}，没有带回一句用得上的话。此人怎么看您，有没有与人结党反对您，我都说不上来。"
+
+msgid "letter.inquiry.wavering"
+msgstr "真到了要选边的时候，{character}会先看看哪边占上风。"
+
 msgid "letter.kin.char_princess"
 msgstr "这是您女儿{character}的母家。"
 
@@ -15810,6 +15939,9 @@ msgstr "每月{Good}"
 
 msgid "letter.label.ground"
 msgstr "地势"
+
+msgid "letter.label.inquiry_why"
+msgstr "{character}最在意的事"
 
 msgid "letter.label.joined"
 msgstr "加入"
@@ -16195,6 +16327,9 @@ msgstr "若势力继续壮大，最早在{date}发展为{next}"
 msgid "letter.text.faction_slow"
 msgstr "应召出兵十分迟缓"
 
+msgid "letter.text.inquiry_why"
+msgstr "{reason}（{change_signed}）"
+
 msgid "letter.text.person"
 msgstr "{character}"
 
@@ -16239,6 +16374,9 @@ msgstr "纵兵劫掠：{who}"
 
 msgid "letter.title.friends"
 msgstr "{character}与{character_to}成了朋友"
+
+msgid "letter.title.inquiry"
+msgstr "密探总管的信 — 关于{character}"
 
 msgid "letter.title.king_report"
 msgstr "战报"
@@ -17024,6 +17162,9 @@ msgstr "收买走了{character}"
 msgid "opinion.reason.given_to_govern"
 msgstr "受命掌管{flow_lower}"
 
+msgid "opinion.reason.inquired"
+msgstr "密探总管的人暗中打听，被发觉了"
+
 msgid "opinion.reason.left_for_gold"
 msgstr "{character}为国王的金子离开了"
 
@@ -17356,6 +17497,21 @@ msgstr "{pool}物资储备只有价值 {have} 金的货物"
 
 msgid "order.refused.governor_not_councillor"
 msgstr "只有议会大臣才能掌管{flow}"
+
+msgid "order.refused.inquiry_himself"
+msgstr "{character}就是密探总管，再没有别人可以去查"
+
+msgid "order.refused.inquiry_king"
+msgstr "密探总管不调查国王"
+
+msgid "order.refused.inquiry_no_spymaster"
+msgstr "没有密探总管可派，请先任命一位"
+
+msgid "order.refused.inquiry_out_of_reach"
+msgstr "{character}不在你的宫廷，密探总管的人接近不了"
+
+msgid "order.refused.inquiry_under_way"
+msgstr "密探总管还在调查{character}，一次只能查一个人"
 
 msgid "order.refused.king_coord_not_whole"
 msgstr "{field} 必须是以米计的整数坐标"
@@ -18451,6 +18607,9 @@ msgstr "卖出{pool}物资"
 
 msgid "outcome.goods.sold"
 msgstr "卖出 {gold} 金的{pool}物资{market}"
+
+msgid "outcome.inquiry.begun"
+msgstr "密探总管开始调查{character}，{day}前来信"
 
 msgid "outcome.king.journey"
 msgstr "国王从当前位置启程"
