@@ -540,13 +540,9 @@ func test_under_arms_does_not_count_the_dead() -> void:
 	var heads := MilitaryRoster.living(s, code)
 	assert_true(People.move(repo, s, code, "fit", "dead", 123, "reported_dead").is_ok())
 	assert_true(People.move(repo, s, code, "fit", "wounded", 45, "reported_wounded").is_ok())
-	var card: Dictionary = Words.worded(repo, s, MapRegiments.army_card(repo, code, s))
-	var under := ""
-	for st: Dictionary in card["stats"]:
-		if String(st["key"]) == "army":
-			under = String(st["text"])
-	assert_eq(under, "%d (45 wounded)" % (heads - 123))
-	assert_has(card["fields"], ["under_arms", str(heads - 123)])
+	var card := MapRegiments.army_card(repo, code, s)
+	assert_eq(Words.text(repo, s, card.stat("army").text), "%d (45 wounded)" % (heads - 123))
+	assert_eq(card.fact("under_arms").text, str(heads - 123))
 	var rows: Dictionary = {}
 	for sec: Dictionary in WarFolio.sections(repo, s, code):
 		if String(sec["key"]) == "composition":

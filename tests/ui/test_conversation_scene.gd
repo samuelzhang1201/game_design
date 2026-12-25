@@ -565,7 +565,7 @@ func test_the_person_card_holds_the_pages_and_the_speech_stays() -> void:
 	await wait_process_frames(2)
 	assert_false(pages.visible, "the same tab closes it")
 	# a click on the map takes the column back
-	c.detail_panel().show_card({"title": "x", "fields": []})
+	c.detail_panel().show_card(FactCard.new("house", "", "x", "", ""))
 	await wait_process_frames(2)
 	assert_false(c.person_card_open(), "a clicked object's card wins the column")
 

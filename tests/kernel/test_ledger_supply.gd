@@ -145,11 +145,11 @@ func test_a_pool_carries_its_stock_against_a_year_of_intake() -> void:
 	var months := int(data.bal("ledger_gauge_stock_months"))
 	var civ := _gauge(g.star("type:civil_goods"), "stock")
 	assert_eq(civ.value, 100)
-	var intake := LedgerLinks.intake_of(data, s)
-	assert_eq(civ.most, maxi(int(intake["civil"]) * months, 1))
+	var intake := LedgerLinks.intake(data, s)
+	assert_eq(civ.most, maxi(intake.civil * months, 1))
 	var strat := _gauge(g.star("type:strategic_goods"), "stock")
 	assert_eq(strat.value, 11)
-	assert_eq(strat.most, maxi(int(intake["strategic"]) * months, 1))
+	assert_eq(strat.most, maxi(intake.strategic * months, 1))
 
 func test_a_star_without_a_property_carries_none() -> void:
 	var g := Ledger.galaxy(data, s, {})

@@ -269,7 +269,7 @@ static func month_inflow(repo: DataRepository, state: GameState) -> Dictionary[S
 				lord[town] = int(lord.get(town, 0)) + g
 			else:
 				other[town] = int(other.get(town, 0)) + g
-	var crown_total := int(RealmEconomy.purses(repo, state)["realm_share"]["strategic"])
+	var crown_total := RealmEconomy.purses(repo, state).crown.strategic
 	var crown: Dictionary = apportion(crown_total, other) if not other.is_empty() else {}
 	var towns: Array = lord.keys()
 	for t in other.keys():

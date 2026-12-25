@@ -160,12 +160,7 @@ func test_under_arms_excludes_the_deserted() -> void:
 			for row: Dictionary in s["rows"]:
 				comp[_name(row["label"])] = row["text"]
 	assert_eq(comp["war.folio.label.under_arms"], want)
-	var card := MapRegiments.army_card(repo, code, state)
-	var shown := ""
-	for f: Array in card["fields"]:
-		if _name(f[0]) == "under_arms":
-			shown = str(f[1])
-	assert_eq(shown, str(heads - 30))
+	assert_eq(MapRegiments.army_card(repo, code, state).fact("under_arms").text, str(heads - 30))
 
 
 func test_under_arms_never_below_nothing() -> void:
@@ -175,15 +170,19 @@ func test_under_arms_never_below_nothing() -> void:
 
 
 func test_the_card_names_the_state_and_the_deserted() -> void:
-	var card := MapRegiments.army_card(repo, code, state)
-	var labels: Array = card["fields"].map(func(f: Array) -> String: return _name(f[0]))
-	assert_false(labels.has("conduct.row_foraging"))
-	assert_false(labels.has("conduct.row_deserted"))
+	assert_eq(_told(), {})
 	Regiment.edit_of(state, code).provisions.forage = "desperate"
 	_desert(7)
-	card = MapRegiments.army_card(repo, code, state)
-	assert_has(card["fields"], [_words("row_foraging"), _words("state_desperate")])
-	assert_has(card["fields"], [_words("row_deserted"), "7"])
+	assert_eq(_told(), {"conduct.row_foraging": _words("state_desperate"), "conduct.row_deserted": "7"})
+
+
+## The facts of its card that a message names, by that message's key.
+func _told() -> Dictionary:
+	var out := {}
+	for f in MapRegiments.army_card(repo, code, state).facts:
+		if f.code == "":
+			out[_name(f.label)] = f.text
+	return out
 
 
 # --- the kingdom card

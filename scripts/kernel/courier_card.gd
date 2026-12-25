@@ -1,8 +1,7 @@
 class_name CourierCard
 extends RefCounted
 ## A courier's fact card for the left column
-## (invariant 10), shaped like MapObjects' cards: title, subtitle, painting,
-## fields. The painting is CardArt's, by courier kind.
+## (invariant 10): a FactCard.Rider. The painting is CardArt's, by courier kind.
 
 ## The ground a rider is on, by its code: the key of its words.
 const GROUND := {"road": "courier.ground.road", "trail": "courier.ground.trail", "offroad": "courier.ground.offroad",
@@ -94,34 +93,26 @@ static func foul_weather(repo: DataRepository, weather: String) -> bool:
 		and int(row.get("speed_permille", 1000)) <= int(repo.bal("courier_paint_foul_permille"))
 
 
-static func card(repo: DataRepository, state: GameState, id: int) -> Dictionary:
+## The card; null for a courier who rides no more.
+static func card(repo: DataRepository, state: GameState, id: int) -> FactCard.Rider:
 	var c := Courier.find(state, id) if state != null else null
 	if c == null:
-		return {}
+		return null
 	var realm := repo.resolve_realm("player_realm")
-	var here := c.at()
-	var wx := Weather.at(repo, state, ArmyRoute.metres_to_pack(repo, here), state.absolute_day())
+	var realm_label := String((repo.kingdoms.get(realm, {}) as Dictionary).get("label", ""))
+	var wx := Weather.at(repo, state, ArmyRoute.metres_to_pack(repo, c.at()), state.absolute_day())
 	var ground := String(c.path[0][2]) if not c.path.is_empty() else "offroad"
-	var days := CourierSystem.days_left(repo, state, c)
-	var carrying := carrying_words(repo, state, c)
-	return {
-		"kind": "courier", "id": c.id, "title": title(repo, state, id),
-		"subtitle": Msg.make("courier.card.spy_of", {"kingdom_label": String((repo.kingdoms.get(realm, {}) as Dictionary).get("label", ""))}) if c.is_spy() \
-			else Msg.make("courier.card.courier_of", {"kind": Msg.make(String(KINDS.get(c.kind, "courier.kind.ordinary"))),
-			"kingdom_label": String((repo.kingdoms.get(realm, {}) as Dictionary).get("label", ""))}),
-		"kingdom_code": realm, "initial": "C",
-		"courier_kind": c.kind, "foul_weather": foul_weather(repo, wx),
-		"stats": [], "rates": [], "features": [], "production": [], "actions": [],
-		"fields": [
-			# short: the fixed left column wraps a long value line by line, and
-			# the title already names the regiment
-			["carrying", Msg.make("courier.card.spy_errand") if c.is_spy() else carrying],
-			["ordered", Calendar.date_of_day(c.issued)],
-			["arrives", Msg.make("courier.card.arrives", {"n": days})],
-			["ground", Msg.make(String(GROUND[ground])) if GROUND.has(ground) else ground],
-			["weather", weather_short(repo, wx)],
-		],
-		"known": "courier",
-		"center": ArmyRoute.metres_to_pack(repo, here),
-		"ask": "",
-	}
+	var out := FactCard.Rider.new("courier", "", title(repo, state, id), realm, "C")
+	out.subtitle = Msg.make("courier.card.spy_of", {"kingdom_label": realm_label}) if c.is_spy() \
+		else Msg.make("courier.card.courier_of", {"kind": Msg.make(String(KINDS.get(c.kind, "courier.kind.ordinary"))),
+			"kingdom_label": realm_label})
+	out.courier_kind = c.kind
+	out.foul_weather = foul_weather(repo, wx)
+	# short: the fixed left column wraps a long value line by line, and
+	# the title already names the regiment
+	out.say("carrying", Msg.make("courier.card.spy_errand") if c.is_spy() else carrying_words(repo, state, c))
+	out.say("ordered", Calendar.date_of_day(c.issued))
+	out.say("arrives", Msg.make("courier.card.arrives", {"n": CourierSystem.days_left(repo, state, c)}))
+	out.say("ground", Msg.make(String(GROUND[ground])) if GROUND.has(ground) else ground)
+	out.say("weather", weather_short(repo, wx))
+	return out

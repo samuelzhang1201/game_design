@@ -29,23 +29,19 @@ func _code() -> String:
 	return ""
 
 
-func _field(card: Dictionary, label: String) -> String:
-	for f: Array in card["fields"]:
-		if String(f[0]) == label:
-			return Words.text(repo, null, f[1])
-	return ""
+func _field(card: FactCard, code: String) -> String:
+	return Words.text(repo, null, card.fact(code).text)
 
 
 func test_the_card_says_what_he_carries_and_when() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _code()
 	var c := CourierSystem.dispatch(repo, s, "ordinary", code, CourierOrder.new("ARMY_GARRISON"))
-	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, c.id))
+	var card := CourierCard.card(repo, s, c.id)
 	var label := Units.label_of(repo, code)
-	assert_eq(String(card["title"]), "Courier to " + label)
-	assert_eq(String(card["known"]), "courier")
+	assert_eq(Words.text(repo, s, card.title), "Courier to " + label)
+	assert_eq(card.kind, "courier")
 	assert_eq(_field(card, "carrying"), "Orders to stand", "short: the title names the regiment")
-	assert_string_contains(String(card["title"]), label)
 	assert_string_contains(_field(card, "arrives"), "day")
 	assert_ne(_field(card, "weather"), "")
 	assert_ne(_field(card, "ground"), "")
@@ -98,7 +94,7 @@ func test_the_weather_reads_short_on_his_card() -> void:
 	Weather.forget()
 	var s := SuiteData.campaign(repo, 7)
 	var c := CourierSystem.dispatch(repo, s, "ordinary", _code(), CourierOrder.March.new(Vector2i(0, 0)))
-	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, c.id))
+	var card := CourierCard.card(repo, s, c.id)
 	assert_eq(_field(card, "weather"), "Rain ×0.85")
 	assert_eq(_field(card, "carrying"), "Orders to march")
 	assert_eq(Words.text(repo, null, CourierCard.weather_short(repo, "clear")), "Clear")
@@ -107,7 +103,7 @@ func test_the_weather_reads_short_on_his_card() -> void:
 
 func test_a_gone_courier_has_no_card() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	assert_eq(CourierCard.card(repo, s, 99), {})
+	assert_null(CourierCard.card(repo, s, 99))
 
 
 func test_province_and_manor_cards_carry_the_weather() -> void:
@@ -115,15 +111,9 @@ func test_province_and_manor_cards_carry_the_weather() -> void:
 	var codes := repo.provinces.keys()
 	codes.sort()
 	var p := String(codes[0])
-	var names: Array = []
-	for f: Array in MapCards.province_card(repo, s, p)["fields"]:
-		names.append(String(f[0]))
-	assert_has(names, "weather", "even a foreign province: the sky is no secret")
+	assert_not_null(MapCards.province_card(repo, s, p).fact("weather"), "even a foreign province: the sky is no secret")
 	var cell := int(MapManors.manors_of_province(repo, p)[0])
-	var keys: Array = []
-	for st: Dictionary in MapCards.manor_card(repo, s, cell)["stats"]:
-		keys.append(String(st["key"]))
-	assert_has(keys, "weather_" + Weather.of(repo, s, p, s.absolute_day()))
+	assert_not_null(MapCards.manor_card(repo, s, cell).stat("weather_" + Weather.of(repo, s, p, s.absolute_day())))
 
 
 func test_every_weather_icon_has_a_row() -> void:

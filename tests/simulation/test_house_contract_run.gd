@@ -28,7 +28,7 @@ func test_the_purses_over_thirty_six_months() -> void:
 			_day(engine, s)
 			_note_foes(s, disturbed)
 		_check_settlement(s, month, crown)
-		var months: Dictionary = RealmEconomy.purses(repo, s)["houses"]
+		var months := RealmEconomy.purses(repo, s).houses
 		_day(engine, s)
 		_note_foes(s, disturbed)
 		for e in s.manor_log:
@@ -41,16 +41,16 @@ func test_the_purses_over_thirty_six_months() -> void:
 		var most := 0.0
 		for family: String in s.houses:
 			var purse := s.houses[family].purse
-			var m: Dictionary = months.get(family, {})
-			var tax := int(m.get("tax", 0))
+			var m: HouseContract.Month = months.get(family, HouseContract.Month.new())
+			var tax := m.tax
 			sum += purse
-			withholding += int(int(m.get("withheld", 0)) > 0)
+			withholding += int(m.withheld > 0)
 			most = maxf(most, float(purse) / maxi(tax, 1))
 			assert_gte(purse, 0, "month %d: %s's purse" % [month, family])
 			if not disturbed.has(family):
 				assert_lte(purse, 12 * tax, "month %d: %s holds over twelve months of tax" % [month, family])
 			if month <= FIRST_YEAR:
-				assert_lte(int(m.get("withheld", 0)) * 10, int(m.get("dues", 0)),
+				assert_lte(m.withheld * 10, m.dues,
 					"month %d: %s withholds over a tenth of its dues" % [month, family])
 		gut.p("month %d: treasury %d, purses %d, withholding %d, largest purse %.2f months of tax"
 			% [month, int(s.metrics["treasury"]), sum, withholding, most])
@@ -77,23 +77,23 @@ func _check_settlement(s: GameState, month: int, crown: String) -> void:
 	var t := s.copy()
 	var p := RealmEconomy.purses(repo, t)
 	var e := RealmEconomy.realm(repo, t)
-	var by: Dictionary = e["by_house"]
+	var by := e.tax_by_house
 	var tax := 0
-	for family: String in by:
-		tax += int(by[family])
-		assert_true(family == crown or p["houses"].has(family) or _outside(t, family),
+	for family in by:
+		tax += by[family]
+		assert_true(family == crown or p.houses.has(family) or _outside(t, family),
 			"month %d: the tax of '%s' reaches nobody" % [month, family])
-	assert_eq(tax, int(e["realm"]["tax"]), "month %d: the realm's tax" % month)
+	assert_eq(tax, e.whole.tax, "month %d: the realm's tax" % month)
 	var before := StateRecord.save_table(t.houses)
 	TickEngine.new(repo)._settle_economy(t, TickReport.new())
 	var paid := 0
 	for family: String in t.houses:
-		var m: Dictionary = p["houses"].get(family, {"paid": 0, "household": 0, "withheld": 0})
+		var m: HouseContract.Month = p.houses.get(family, HouseContract.Month.new())
 		var moved := t.houses[family].purse - int(before[family]["purse"])
-		assert_eq(int(by.get(family, 0)), moved + int(m["paid"]) + int(m["household"]), "month %d: %s" % [month, family])
-		assert_eq(t.houses[family].unpaid, int(before[family]["unpaid"]) + int(m["withheld"]),
+		assert_eq(int(by.get(family, 0)), moved + m.paid + m.household, "month %d: %s" % [month, family])
+		assert_eq(t.houses[family].unpaid, int(before[family]["unpaid"]) + m.withheld,
 			"month %d: what %s owes" % [month, family])
-		paid += int(m["paid"])
+		paid += m.paid
 	assert_eq(int(t.metrics["tax_income"]), int(by.get(crown, 0)) + paid, "month %d: what reached the crown" % month)
 
 

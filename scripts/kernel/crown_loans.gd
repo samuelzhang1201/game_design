@@ -79,7 +79,7 @@ static func can_lend(repo: DataRepository, state: GameState, lender: String) -> 
 		"house":
 			if not lender in HouseContract.houses(repo, state):
 				return 0
-			var tax := int((RealmEconomy.realm(repo, state)["by_house"] as Dictionary).get(lender, 0))
+			var tax := RealmEconomy.tax_of_house(repo, state, lender)
 			return maxi(HouseContract.purse_of(state, lender) - int(repo.bal("house_lend_months")) * tax, 0)
 		"guilds":
 			var lent := 0

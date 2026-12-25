@@ -69,56 +69,58 @@ func test_the_log_keeps_the_newest() -> void:
 		HouseContract.remember(data, s, "Harrow", 1, Msg.make("house.reason.undefended"))
 	assert_eq(s.houses["Harrow"].log.size(), keep)
 
+## A month's figures in one line, to compare whole months.
+func _figures(m: HouseContract.Month) -> Array:
+	return [m.tax, m.dues, m.withheld, m.for_party, m.paid, m.household, m.change]
+
 func test_the_months_arithmetic() -> void:
-	assert_eq(HouseContract.month(data, 1504, 1507, 10),
-		{"tax": 1504, "dues": 300, "withheld": 0, "for_party": false, "paid": 300, "household": 602, "change": 602})
-	assert_eq(HouseContract.month(data, 1504, 1507, -25),
-		{"tax": 1504, "dues": 300, "withheld": 45, "for_party": false, "paid": 255, "household": 624, "change": 625})
-	assert_eq(HouseContract.month(data, 1504, 1507, -100)["withheld"], 180, "never past 600 permille")
-	assert_eq(HouseContract.month(data, 1504, 12000, 10)["household"], 959, "a hoard is spent down")
-	assert_eq(HouseContract.month(data, 0, 10, 0)["change"], -1, "with no tax the whole purse is a hoard")
+	assert_eq(_figures(HouseContract.month(data, 1504, 1507, 10)), [1504, 300, 0, false, 300, 602, 602])
+	assert_eq(_figures(HouseContract.month(data, 1504, 1507, -25)), [1504, 300, 45, false, 255, 624, 625])
+	assert_eq(HouseContract.month(data, 1504, 1507, -100).withheld, 180, "never past 600 permille")
+	assert_eq(HouseContract.month(data, 1504, 12000, 10).household, 959, "a hoard is spent down")
+	assert_eq(HouseContract.month(data, 0, 10, 0).change, -1, "with no tax the whole purse is a hoard")
 
 func test_the_month_is_conserved_to_the_coin() -> void:
 	HouseContract.remember(data, s, "Harrow", -60, Msg.make("house.reason.undefended"))
 	var p := RealmEconomy.purses(data, s)
-	var by: Dictionary = RealmEconomy.realm(data, s)["by_house"]
+	var by := RealmEconomy.realm(data, s).tax_by_house
 	var paid := 0
-	for h: String in p["houses"]:
-		var m: Dictionary = p["houses"][h]
-		assert_eq(int(by.get(h, 0)), int(m["paid"]) + int(m["household"]) + int(m["change"]), h)
-		paid += int(m["paid"])
-	assert_eq(paid, int(p["realm_share"]["tax"]))
-	assert_eq(int(by[MapManors.crown(s)]), int(p["lord"]["tax"]))
+	for h in p.houses:
+		var m := p.houses[h]
+		assert_eq(int(by.get(h, 0)), m.paid + m.household + m.change, h)
+		paid += m.paid
+	assert_eq(paid, p.crown.tax)
+	assert_eq(by[MapManors.crown(s)], p.lord.tax)
 
 func test_settling_moves_the_purses_and_writes_the_debt_down() -> void:
 	HouseContract.remember(data, s, "Harrow", -60, Msg.make("house.reason.undefended"))
-	var m: Dictionary = RealmEconomy.purses(data, s)["houses"]["Harrow"]
+	var m := RealmEconomy.purses(data, s).houses["Harrow"]
 	var purse := s.houses["Harrow"].purse
 	var tick := TickEngine.new(data)
 	tick._settle_economy(s, TickReport.new())
-	assert_gt(int(m["withheld"]), 0)
-	assert_eq(s.houses["Harrow"].purse, purse + int(m["change"]))
-	assert_eq(s.houses["Harrow"].unpaid, int(m["withheld"]))
+	assert_gt(m.withheld, 0)
+	assert_eq(s.houses["Harrow"].purse, purse + m.change)
+	assert_eq(s.houses["Harrow"].unpaid, m.withheld)
 	assert_eq(s.houses["Harrow"].log[-1].kind, "dues")
 	assert_eq(s.houses["Harrow"].memory, -59, "a month fades one point")
 	assert_true("Harrow" in tick.began_withholding)
 
 func test_a_read_never_seeds_a_house() -> void:
 	s.houses.erase("Harrow")
-	var m: Dictionary = RealmEconomy.purses(data, s)["houses"]["Harrow"]
+	var m := RealmEconomy.purses(data, s).houses["Harrow"]
 	assert_false(s.houses.has("Harrow"))
-	assert_eq(m, HouseContract.month(data, int(m["tax"]), 0, HouseContract.regard(data, s, "Harrow")))
+	assert_eq(_figures(m), _figures(HouseContract.month(data, m.tax, 0, HouseContract.regard(data, s, "Harrow"))))
 
 func test_land_an_enemy_holds_pays_nobody() -> void:
 	var cell := int(MapManors.manors_of_house(data, s, "Harrow", data.resolve_realm("player_realm"))[0])
 	var tax := int(RealmEconomy.line_of(data, s, cell)["tax"])
-	var before: Dictionary = RealmEconomy.realm(data, s)["by_house"].duplicate()
+	var before := RealmEconomy.tax_of_house(data, s, "Harrow")
 	var enemy := MapObjects.house_name_of(data, String(data.provinces.keys().filter(func(c: String) -> bool:
 		return MapOwnership.owner_of(data, s, c) == data.resolve_realm("raider_realm"))[0]))
 	MapManors.set_owner(data, s, cell, enemy, Msg.make("manor.reason.taken_in_siege", {"by": "x", "town": "y"}))
 	var p := RealmEconomy.purses(data, s)
-	assert_eq(int(p["houses"]["Harrow"]["tax"]), int(before["Harrow"]) - tax)
-	assert_false((p["houses"] as Dictionary).has(enemy))
+	assert_eq(p.houses["Harrow"].tax, before - tax)
+	assert_false(p.houses.has(enemy))
 
 
 func test_pay_in_and_pay_out_move_a_realm_purse_in_whole_gold() -> void:
@@ -143,10 +145,10 @@ func test_pay_in_seeds_a_house_with_no_record_and_the_crown_gets_lord_gold() -> 
 
 func test_an_older_save_keeps_which_plots_were_found_out() -> void:
 	var d := s.to_dict()
-	var row: Dictionary = GameState.decode_values(d["houses"])["Harrow"]
+	var row: Dictionary = GameState.decode_values(d.houses)["Harrow"]
 	row["log"] = [{"tick": 1, "kind": "plot", "delta": 5, "reason": Msg.make("house.reason.undefended"), "found": true},
 		{"tick": 2, "kind": "plot", "delta": 6, "reason": Msg.make("house.reason.undefended"), "found": false}]
-	d["houses"] = GameState.encode_values({"Harrow": row})
+	d.houses = GameState.encode_values({"Harrow": row})
 	var log := GameState.from_dict(d).houses["Harrow"].log
 	assert_eq(log.map(func(line: Change.Entry) -> String: return line.kind), [HouseBook.PLOT_FOUND, HouseBook.PLOT])
 	assert_eq([log[0].delta, log[1].delta], [5.0, 6.0])
@@ -187,12 +189,12 @@ func test_press_takes_what_the_purse_holds() -> void:
 func test_forgive_strikes_the_debt_out() -> void:
 	var sys := ActionSystem.new(data)
 	HouseBook.edit_of(s, "Harrow").unpaid = 90
-	var dues := int(RealmEconomy.purses(data, s)["houses"]["Harrow"]["dues"])
+	var dues := RealmEconomy.purses(data, s).houses["Harrow"].dues
 	sys.execute(ActionRequest.make("DUES_FORGIVE", {"house": "Harrow"}), s)
 	assert_eq([s.houses["Harrow"].unpaid, s.houses["Harrow"].memory], [0, 8 * 90 / dues])
 
 func test_forgiveness_is_worth_what_was_owed() -> void:
-	var dues := int(RealmEconomy.purses(data, s)["houses"]["Harrow"]["dues"])
+	var dues := RealmEconomy.purses(data, s).houses["Harrow"].dues
 	for c: Array in [[dues, 8], [dues / 2, 4], [dues / 9, 0], [dues * 5, 16]]:
 		HouseBook.edit_of(s, "Harrow").unpaid = c[0]
 		HouseBook.edit_of(s, "Harrow").memory = 0
@@ -419,7 +421,7 @@ func test_a_councillor_appointed_later_speaks_for_his_house_at_once() -> void:
 			silent = family
 			break
 	assert_ne(silent, "", "a house with nobody at court")
-	assert_eq(int(RealmEconomy.purses(data, s)["houses"][silent]["withheld"]), 0)
+	assert_eq(RealmEconomy.purses(data, s).houses[silent].withheld, 0)
 	var c := Character.new()
 	c.id = "zz_new"
 	c.family_name = silent
@@ -427,11 +429,11 @@ func test_a_councillor_appointed_later_speaks_for_his_house_at_once() -> void:
 	s.characters["zz_new"] = c
 	s.council[data.seats.keys()[0]] = "zz_new"
 	assert_eq(HouseContract.regard(data, s, silent), -100)
-	var m: Dictionary = RealmEconomy.purses(data, s)["houses"][silent]
-	assert_gt(int(m["withheld"]), 0)
-	assert_eq(int(m["withheld"]), HouseContract.month(data, int(m["tax"]), HouseContract.purse_of(s, silent), -100)["withheld"])
+	var m := RealmEconomy.purses(data, s).houses[silent]
+	assert_gt(m.withheld, 0)
+	assert_eq(m.withheld, HouseContract.month(data, m.tax, HouseContract.purse_of(s, silent), -100).withheld)
 	s.characters["zz_new"].opinion = 0
-	assert_eq(int(RealmEconomy.purses(data, s)["houses"][silent]["withheld"]), 0, "and his opinion now")
+	assert_eq(RealmEconomy.purses(data, s).houses[silent].withheld, 0, "and his opinion now")
 
 func test_the_houses_regards_are_each_houses_own() -> void:
 	HouseContract.remember(data, s, "Harrow", -15, Msg.make("house.reason.undefended"))

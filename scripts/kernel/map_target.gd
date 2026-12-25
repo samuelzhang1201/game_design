@@ -6,7 +6,7 @@ extends RefCounted
 ## `on_map` right after it, where its place matters) and not changed
 ## afterwards, so it may be kept and shared.
 
-enum Kind { MANOR, PROVINCE, BURG, REGIMENT, STACK, COURIER, KING, BATTLE, ROUTE, LANDMARK, HOUSE, POINT, LEDGER, FACTION }
+enum Kind { MANOR, PROVINCE, BURG, REGIMENT, STACK, COURIER, KING, BATTLE, ROUTE, LANDMARK, HOUSE, POINT, LEDGER, FACTION, REALM }
 
 ## No place on the map: a target that was only named, or a flow of the LEDGER.
 const NOWHERE := Vector2i(-1, -1)
@@ -19,7 +19,7 @@ const SAVED_KINDS := {"manor": Kind.MANOR, "province": Kind.PROVINCE, "burg": Ki
 
 var kind: Kind = Kind.POINT
 ## A manor's, province's, burg's or regiment's code, a house's family, a LEDGER
-## flow, a faction's id, the first regiment of a stack or a march; "" when the kind has none.
+## flow, a faction's id, a realm's kingdom, the first regiment of a stack or a march; "" when the kind has none.
 var code := ""
 ## The cell of a manor or a landmark, -1 for any other kind.
 var cell := -1
@@ -105,6 +105,11 @@ static func ledger(flow: String) -> MapTarget:
 ## A faction at court: a letter is about it, and it lies nowhere.
 static func faction(faction_id: String) -> MapTarget:
 	return __of(Kind.FACTION, faction_id)
+
+
+## A realm as a power the crown deals with: its page, not its land.
+static func realm(kingdom: String) -> MapTarget:
+	return __of(Kind.REALM, kingdom)
 
 
 ## This target, standing at `px`.

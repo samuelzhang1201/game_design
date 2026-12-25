@@ -272,25 +272,26 @@ func test_the_houses_of_open_members_obstruct() -> void:
 
 func test_a_house_that_obstructs_holds_back_half_its_dues() -> void:
 	s.characters[CORINA].opinion = 50
-	var before: Dictionary = RealmEconomy.purses(data, s)["houses"]
-	assert_eq(before["Ashvale"]["withheld"], 0)
+	var before := RealmEconomy.purses(data, s).houses
+	assert_eq(before["Ashvale"].withheld, 0)
 	__obstruct()
-	var after: Dictionary = RealmEconomy.purses(data, s)["houses"]
+	var after := RealmEconomy.purses(data, s).houses
 	@warning_ignore("integer_division")
-	assert_eq(after["Ashvale"]["withheld"], int(before["Ashvale"]["dues"]) / 2)
-	assert_true(after["Ashvale"]["for_party"])
-	assert_eq(after["Harrow"], before["Harrow"])
+	assert_eq(after["Ashvale"].withheld, before["Ashvale"].dues / 2)
+	assert_true(after["Ashvale"].for_party)
+	assert_eq([after["Harrow"].withheld, after["Harrow"].paid, after["Harrow"].change],
+		[before["Harrow"].withheld, before["Harrow"].paid, before["Harrow"].change], "a house outside it pays as before")
 	HouseContract.ensure(data, s)
 	HouseContract.settle_month(data, s, after)
 	assert_eq(s.houses["Ashvale"].log[-1].reason["key"], "house.reason.withheld_for_party")
 
 
 func test_a_house_that_obstructs_answers_a_summons_worse() -> void:
-	var before := int(HouseSummons.score(data, s, "Ashvale")["total"])
+	var before := HouseSummons.total_of(HouseSummons.score(data, s, "Ashvale"))
 	__obstruct()
-	assert_eq(int(HouseSummons.score(data, s, "Ashvale")["total"]), before - 40)
+	assert_eq(HouseSummons.total_of(HouseSummons.score(data, s, "Ashvale")), before - 40)
 	EventState.edit_of(s).flags.append("crown_officers")
-	assert_eq(int(HouseSummons.score(data, s, "Ashvale")["total"]), before - 40, "an officer raises no levy")
+	assert_eq(HouseSummons.total_of(HouseSummons.score(data, s, "Ashvale")), before - 40, "an officer raises no levy")
 
 
 func test_a_house_that_obstructs_lays_a_decree_aside() -> void:

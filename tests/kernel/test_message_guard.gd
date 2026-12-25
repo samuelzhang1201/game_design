@@ -423,9 +423,9 @@ func test_a_message_field_is_never_read_as_text() -> void:
 ## field in English, and fact_card_sections.csv lists codes, which the screens
 ## word as card.field.<code>.
 func test_card_field_names_are_codes() -> void:
-	var named := RegEx.create_from_string("(fields\\.append\\(\\[|\"fields\": \\[\\[|\\], \\[)\"[A-Z]")
+	var named := RegEx.create_from_string("\\b(say|Stat\\.new|Stat\\.month)\\(\"[^\"]*[A-Z ]")
 	var offences: Array = []
-	for f: String in ["map_objects.gd", "map_cards.gd", "map_regiments.gd", "courier_card.gd", "sighting.gd"]:
+	for f: String in ["map_cards.gd", "map_regiments.gd", "courier_card.gd", "sighting.gd", "realm_cards.gd", "faction_cards.gd"]:
 		var n := 0
 		for line: String in SourceCode.of(ENGINE_DIR + "/" + f).split("\n"):
 			n += 1
@@ -436,7 +436,7 @@ func test_card_field_names_are_codes() -> void:
 		for field: String in line.get_slice(",", 2).split("|", false):
 			if code.search(field) == null:
 				offences.append("fact_card_sections.csv: " + field)
-	assert_eq(offences, [], "a card's field is [\"<code>\", value]; its words are card.field.<code>")
+	assert_eq(offences, [], "a card's fact is said by its code; its words are card.field.<code>")
 	assert_false(SourceCode.of(ENGINE_DIR + "/intel.gd").contains("\"the open sea\""), "intel.open_sea")
 
 

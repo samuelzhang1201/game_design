@@ -335,7 +335,7 @@ func _tiers_by_hand(s: GameState) -> Dictionary:
 		if people <= 0:
 			continue
 		@warning_ignore("integer_division")
-		var rate := int(RealmEconomy.province(repo, s, c)["tax"]) * 1000 / people
+		var rate := RealmEconomy.province(repo, s, c).tax * 1000 / people
 		per[c] = rate
 		rates.append(rate)
 	rates.sort()

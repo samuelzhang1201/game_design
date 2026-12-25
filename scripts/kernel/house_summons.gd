@@ -9,11 +9,22 @@ extends RefCounted
 
 const ACTION := "HOUSE_SUMMON"
 
-## The house's score for a summons now, its memory moved by `memory_delta`:
-## {total, parts: [{key, value}]}, the parts in order regard, enemy_realm (an
-## enemy on the realm's land), enemy_house (on the house's own provinces),
-## owed (the crown owes its men pay) and faction (what the faction it stands in asks of it).
-static func score(repo: DataRepository, state: GameState, family: String, memory_delta := 0) -> Dictionary:
+## What a house answers a summons.
+class Reply extends RefCounted:
+	var answer := ""                 ## a row of data/realm/summons_answers.csv
+	var delay_days := 0
+	var sent: Array[String] = []     ## the regiments it sends
+	var asked := 0                   ## how many it was asked for
+	var shield_gold := 0
+	var score: Dictionary[String, int] = {}   ## what weighed with it (HouseSummons.score)
+	var next_gap := 0                ## the points it lacks for the next better answer, 0 at the best
+	var worth := 0                   ## what the king's counter-offer adds to its memory
+
+## The house's score for a summons now, its memory moved by `memory_delta`, part by
+## part and in this order: regard, enemy_realm (an enemy on the realm's land),
+## enemy_house (on the house's own provinces), owed (the crown owes its men pay) and
+## faction (what the faction it stands in asks of it).
+static func score(repo: DataRepository, state: GameState, family: String, memory_delta := 0) -> Dictionary[String, int]:
 	var foes := HouseContract.foe_provinces(repo, state)
 	var held := HouseContract.provinces_of(repo, state, family)
 	var owed := false
@@ -21,22 +32,23 @@ static func score(repo: DataRepository, state: GameState, family: String, memory
 		if (state.regiments[code] as Regiment).house_service.owed > 0:
 			owed = true
 			break
-	var parts: Array = [
-		{"key": "regard", "value": HouseContract.regard(repo, state, family, memory_delta)},
-		{"key": "enemy_realm", "value": int(repo.bal("summons_enemy_realm")) if not foes.is_empty() else 0},
-		{"key": "enemy_house", "value": int(repo.bal("summons_enemy_house"))
-			if foes.any(func(p: String) -> bool: return p in held) else 0},
-		{"key": "owed", "value": int(repo.bal("summons_owed")) if owed else 0},
-		{"key": "faction", "value": int((FactionSystem.obstructing(repo, state).get(family, {}) as Dictionary).get("summons", 0))}]
+	return {
+		"regard": HouseContract.regard(repo, state, family, memory_delta),
+		"enemy_realm": int(repo.bal("summons_enemy_realm")) if not foes.is_empty() else 0,
+		"enemy_house": int(repo.bal("summons_enemy_house"))
+			if foes.any(func(p: String) -> bool: return p in held) else 0,
+		"owed": int(repo.bal("summons_owed")) if owed else 0,
+		"faction": int((FactionSystem.obstructing(repo, state).get(family, {}) as Dictionary).get("summons", 0))}
+
+## What a score comes to.
+static func total_of(parts: Dictionary[String, int]) -> int:
 	var total := 0
-	for p: Dictionary in parts:
-		total += int(p["value"])
-	return {"total": total, "parts": parts}
+	for part: String in parts:
+		total += parts[part]
+	return total
 
 ## What the house answers a summons for `wanted` ([] for the default: all of
-## its regiments but those on a town's seat), without writing anything:
-## {answer, delay_days, sent, asked (how many it was asked for), shield_gold,
-## score, next_gap}. The answer is the
+## its regiments but those on a town's seat), without writing anything. The answer is the
 ## first row of repo.summons_answers whose min_score the score reaches; a house
 ## that controls no province refuses. A men answer sends its row's men_permille
 ## of the wanted regiments, whole and rounded up, in ArmySystem.ordered order,
@@ -44,24 +56,24 @@ static func score(repo: DataRepository, state: GameState, family: String, memory
 ## the field, keeping at least one. On an answer short of all (half, money) the
 ## house pays shield money for each regiment not sent: summons_shield_permille
 ## of the field pay of its free days, floored once, at most what its purse holds
-## beyond the pay of those it sends. next_gap is the points the score lacks for
-## the next better row, 0 at the best. `memory_delta` and `purse_delta` give
+## beyond the pay of those it sends. `memory_delta` and `purse_delta` give
 ## the answer it would make with that much more memory and gold.
 @warning_ignore("integer_division")  # whole regiments and whole gold, floored once
 static func answer(repo: DataRepository, state: GameState, family: String, wanted: Array,
-		memory_delta := 0, purse_delta := 0) -> Dictionary:
-	var sc := score(repo, state, family, memory_delta)
-	var total := int(sc["total"])
+		memory_delta := 0, purse_delta := 0) -> Reply:
+	var out := Reply.new()
+	out.score = score(repo, state, family, memory_delta)
+	var total := total_of(out.score)
 	var rows := repo.summons_answers
 	var at := rows.size() - 1
 	for i: int in rows.size():
 		if total >= int(rows[i]["min_score"]):
 			at = i
 			break
-	var gap := int(rows[at - 1]["min_score"]) - total if at > 0 else 0
+	out.next_gap = int(rows[at - 1]["min_score"]) - total if at > 0 else 0
 	if HouseContract.provinces_of(repo, state, family).is_empty():
 		at = rows.size() - 1
-		gap = 0
+		out.next_gap = 0
 	var row: Dictionary = rows[at]
 	var asked := __asked(repo, state, family, wanted)
 	var purse := HouseContract.purse_of(state, family) + purse_delta
@@ -69,14 +81,15 @@ static func answer(repo: DataRepository, state: GameState, family: String, wante
 	var count := (asked.size() * permille + 999) / 1000
 	while count > 1 and __keep_exact(repo, state, asked.slice(0, count)) / ArmyPay.DIVISOR > purse:
 		count -= 1
-	var sent: Array = asked.slice(0, count)
-	var shield := 0
+	out.sent = asked.slice(0, count)
 	if permille < 1000 and String(row["answer"]) != "refuse":
 		var rest := __keep_exact(repo, state, asked.slice(count))
-		var room := maxi(purse - __keep_exact(repo, state, sent) / ArmyPay.DIVISOR, 0)
-		shield = mini(rest * int(repo.bal("summons_shield_permille")) / (1000 * ArmyPay.DIVISOR), room)
-	return {"answer": String(row["answer"]), "delay_days": int(row["delay_days"]), "sent": sent,
-		"asked": asked.size(), "shield_gold": shield, "score": sc, "next_gap": gap}
+		var room := maxi(purse - __keep_exact(repo, state, out.sent) / ArmyPay.DIVISOR, 0)
+		out.shield_gold = mini(rest * int(repo.bal("summons_shield_permille")) / (1000 * ArmyPay.DIVISOR), room)
+	out.answer = String(row["answer"])
+	out.delay_days = int(row["delay_days"])
+	out.asked = asked.size()
+	return out
 
 ## Sends the summons: the house's record and an ordinary courier to the town
 ## of its first province (MissiveWriter.house_province), the province's centre
@@ -100,13 +113,13 @@ static func arrive(repo: DataRepository, state: GameState, family: String) -> vo
 		return
 	var result := answer(repo, state, family, called.regiments)
 	__start(repo, state, result)
-	var gold := HouseContract.pay_out(repo, state, family, int(result["shield_gold"]))
-	result["shield_gold"] = gold
+	var gold := HouseContract.pay_out(repo, state, family, result.shield_gold)
+	result.shield_gold = gold
 	if gold > 0:
 		WorldLedger.apply(repo, state, "metrics.treasury", float(gold),
 			Msg.make("world.reason.shield_money", {"house": family}), "summons:%s:%d" % [family, state.absolute_day()], true)
 	var summons := HouseBook.edit_of(state, family).summons
-	summons.answer = String(result["answer"])
+	summons.answer = result.answer
 	summons.answered_day = state.absolute_day()
 	summons.shield_gold = gold
 	MissiveLog.add(repo, state, MissiveWriter.summons_answer(repo, state, family, result))
@@ -122,8 +135,7 @@ static func counter_worth(repo: DataRepository, state: GameState, family: String
 	var kind := String(offer.get("offer", ""))
 	if kind == "forgive":
 		return HouseContract.forgive_worth(repo, state, family)
-	var year := int((RealmEconomy.purses(repo, state)["houses"] as Dictionary).get(family, {}).get("tax", 0)) \
-		* Calendar.TICKS_PER_YEAR
+	var year := __year_tax(repo, state, family)
 	var most := int(repo.bal("summons_counter_gold_max" if kind == "gold" else "summons_counter_manor_max"))
 	var gold := int(offer.get("gold", 0)) if kind == "gold" \
 		else int(MapManors.base_value_of(repo, state, int(offer.get("manor", -1))))
@@ -131,13 +143,18 @@ static func counter_worth(repo: DataRepository, state: GameState, family: String
 
 ## The house's new answer to its summons if the king makes `offer`, before he
 ## makes it: answer for the regiments it has not sent, with the offer's memory
-## (counter_worth) and, for gold, the gold in its purse; `memory` is the worth.
-static func counter_preview(repo: DataRepository, state: GameState, family: String, offer: Dictionary) -> Dictionary:
+## (counter_worth) and, for gold, the gold in its purse.
+static func counter_preview(repo: DataRepository, state: GameState, family: String, offer: Dictionary) -> Reply:
 	var worth := counter_worth(repo, state, family, offer)
 	var gold := int(offer.get("gold", 0)) if String(offer.get("offer", "")) == "gold" else 0
 	var result := answer(repo, state, family, HouseBook.of(state, family).summons.regiments, worth, gold)
-	result["memory"] = worth
+	result.worth = worth
 	return result
+
+## A year of the tax of the manors a house of the realm holds, 0 for any other family.
+static func __year_tax(repo: DataRepository, state: GameState, family: String) -> int:
+	var month: HouseContract.Month = RealmEconomy.purses(repo, state).houses.get(family)
+	return month.tax * Calendar.TICKS_PER_YEAR if month != null else 0
 
 ## The words of each counter-offer's order.
 const COUNTER_WORDS := {"gold": "letter.order.counter_gold", "manor": "letter.order.counter_manor",
@@ -152,8 +169,7 @@ const COUNTER_WORDS := {"gold": "letter.order.counter_gold", "manor": "letter.or
 ## no such manor there is no manor offer.
 @warning_ignore("integer_division")  # whole gold, rounded up once
 static func counter_offers(repo: DataRepository, state: GameState, family: String, gap: int) -> Array[OrderOffer]:
-	var year := int((RealmEconomy.purses(repo, state)["houses"] as Dictionary).get(family, {}).get("tax", 0)) \
-		* Calendar.TICKS_PER_YEAR
+	var year := __year_tax(repo, state, family)
 	var points := mini(gap, int(repo.bal("summons_counter_gold_max")))
 	var offers: Array = [{"offer": "gold", "gold": maxi((points * year + 99) / 100, 1)}]
 	var manor := __manor_worth(repo, state, family, mini(gap, int(repo.bal("summons_counter_manor_max"))))
@@ -188,7 +204,7 @@ static func counter_refusal(repo: DataRepository, state: GameState, family: Stri
 ## latest. Its shield money is the new answer's: what it adds the house pays,
 ## what it saves the treasury returns as far as it holds. Its letter is filed
 ## and the answer stands. Returns the new answer.
-static func counter(repo: DataRepository, state: GameState, family: String, offer: Dictionary) -> Dictionary:
+static func counter(repo: DataRepository, state: GameState, family: String, offer: Dictionary) -> Reply:
 	var kind := String(offer["offer"])
 	var worth := counter_worth(repo, state, family, offer)
 	match kind:
@@ -204,13 +220,13 @@ static func counter(repo: DataRepository, state: GameState, family: String, offe
 			HouseContract.forgive(repo, state, family)
 	var result := answer(repo, state, family, HouseBook.of(state, family).summons.regiments)
 	__start(repo, state, result)
-	var latest := state.absolute_day() + int(result["delay_days"])
+	var latest := state.absolute_day() + result.delay_days
 	for code: String in HouseLevies.regiments_of(repo, state, family):
 		var service := (state.regiments[code] as Regiment).house_service.service
 		if service != null and service.from_day > latest:
 			Regiment.edit_of(state, code).house_service.service.from_day = latest
 	var paid := HouseBook.of(state, family).summons.shield_gold
-	var shield := int(result["shield_gold"])
+	var shield := result.shield_gold
 	if shield > paid:
 		shield = paid + HouseContract.pay_out(repo, state, family, shield - paid)
 	elif shield < paid:
@@ -220,10 +236,10 @@ static func counter(repo: DataRepository, state: GameState, family: String, offe
 	if shield != paid:
 		WorldLedger.apply(repo, state, "metrics.treasury", float(shield - paid),
 			Msg.make("world.reason.shield_money", {"house": family}), "counter:%s:%d" % [family, state.absolute_day()], true)
-	result["shield_gold"] = shield
-	result["memory"] = worth
+	result.shield_gold = shield
+	result.worth = worth
 	var summons := HouseBook.edit_of(state, family).summons
-	summons.answer = String(result["answer"])
+	summons.answer = result.answer
 	summons.countered = true
 	summons.shield_gold = shield
 	MissiveLog.add(repo, state, MissiveWriter.summons_answer(repo, state, family, result))
@@ -264,9 +280,9 @@ static func __none_asked(repo: DataRepository, state: GameState, family: String,
 ## the orders of an earlier service come off. They stay on a regiment a courier
 ## of that service still rides to, so what he carries is still set aside; it
 ## waits for an order where it stands.
-static func __start(repo: DataRepository, state: GameState, result: Dictionary) -> void:
-	var from_day := state.absolute_day() + int(result["delay_days"])
-	for code: String in result["sent"]:
+static func __start(repo: DataRepository, state: GameState, result: Reply) -> void:
+	var from_day := state.absolute_day() + result.delay_days
+	for code in result.sent:
 		var entry := Regiment.edit_of(state, code)
 		var service := entry.house_service
 		service.service = Regiment.Service.new(from_day)
@@ -281,12 +297,14 @@ static func __start(repo: DataRepository, state: GameState, result: Dictionary) 
 ## have no service (serving or summoned and not yet come are left as they
 ## are): those of `wanted`, or with none named, every one but those on a
 ## town's seat.
-static func __asked(repo: DataRepository, state: GameState, family: String, wanted: Array) -> Array:
-	var own := HouseLevies.regiments_of(repo, state, family).filter(
-		func(c: String) -> bool: return not (state.regiments[c] as Regiment).house_service.service != null)
-	if wanted.is_empty():
-		return own.filter(func(c: String) -> bool: return ArmyGround.seated_in(repo, state, c) == "")
-	return own.filter(func(c: String) -> bool: return c in wanted)
+static func __asked(repo: DataRepository, state: GameState, family: String, wanted: Array) -> Array[String]:
+	var out: Array[String] = []
+	for code: String in HouseLevies.regiments_of(repo, state, family):
+		if (state.regiments[code] as Regiment).house_service.service != null:
+			continue
+		if ArmyGround.seated_in(repo, state, code) == "" if wanted.is_empty() else code in wanted:
+			out.append(code)
+	return out
 
 ## The field pay of `codes` for their free days left, in ArmyPay.DIVISORths of a gold.
 static func __keep_exact(repo: DataRepository, state: GameState, codes: Array) -> int:
