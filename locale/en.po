@@ -2121,6 +2121,9 @@ msgstr "We have {value} Grain. Prayers will not refill a granary, whatever the C
 msgid "council.template.concern_grain_bond.any.0.text"
 msgstr "At this pace the stores hold {value} when the bond falls due, before the harvest is counted. The bond asks {line}."
 
+msgid "council.template.concern_grain_bond_counted.any.0.text"
+msgstr "The harvest is counted, my lord, and at this pace the stores hold {value} when the bond falls due. The bond asks {line}."
+
 msgid "council.template.concern_legitimacy.any.0.text"
 msgstr "There are whispers about the crown itself, my lord. Best answered before they harden."
 
@@ -3729,6 +3732,9 @@ msgstr "A road pays for itself, given time. {tradeoff}"
 msgid "council.template.pitch_buy_grain.any.0.text"
 msgstr "There is grain to be had abroad, for coin. {tradeoff}"
 
+msgid "council.template.pitch_buy_grain_bond.any.0.text"
+msgstr "There is grain to be had abroad, my lord, but it is the bond's gold that would pay for it. {tradeoff}"
+
 msgid "council.template.pitch_charter_guilds.any.0.text"
 msgstr "The guilds want a charter. Give them one. {tradeoff}"
 
@@ -3818,6 +3824,9 @@ msgstr "Build the road. Trade must move."
 
 msgid "council.template.reply_buy_grain.any.0.text"
 msgstr "Buy it. Gold cannot be milled."
+
+msgid "council.template.reply_buy_grain_bond.any.0.text"
+msgstr "Buy it, whatever the bond says of the gold."
 
 msgid "council.template.reply_charter_guilds.any.0.text"
 msgstr "Draw up the charter. I will seal it."
@@ -18726,6 +18735,9 @@ msgstr "Costs gold; trade moves quicker every tick after."
 
 msgid "order.tradeoff.buy_grain"
 msgstr "{goods} civil goods into the stores, that much nearer to enough."
+
+msgid "order.tradeoff.buy_grain_bond"
+msgstr "{goods} civil goods into the stores; at this pace that leaves the purse {purse} gold when the bond falls due, and the bond asks {line}."
 
 msgid "order.tradeoff.charter_guilds"
 msgstr "The crafts grow month by month; the guilds hold the Steward to account."

@@ -27,6 +27,8 @@ class Refusal:
 
 	var key := ""
 	var days := 0
+	## What the order and its couriers take, for a decree that is not refused.
+	var price := 0
 
 
 	static func make(why: Variant, p_key: String, p_days := 0) -> Refusal:
@@ -593,9 +595,11 @@ static func refusal_of(repo: DataRepository, state: GameState, law: String, val:
 	var n := recipients(repo, state, law, resend).size()
 	if n == 0:
 		return Refusal.make(Msg.make("order.refused.law_no_recipient"), "no_recipient")
-	if float(state.metrics.get("treasury", 0.0)) < float(order_gold(repo, law, resend) + n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)):
+	var none := Refusal.new()
+	none.price = order_gold(repo, law, resend) + n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)
+	if float(state.metrics.get("treasury", 0.0)) < float(none.price):
 		return Refusal.make(Msg.make("order.refused.law_no_gold"), "gold")
-	return Refusal.new()
+	return none
 
 
 ## Whether the player's realm, at a tier carrying the `honour_bound` flag, may

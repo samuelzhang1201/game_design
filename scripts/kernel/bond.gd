@@ -39,6 +39,11 @@ static func open_month(repo: DataRepository, state: GameState) -> void:
 	EventState.edit_of(state).reckoning = noted
 
 
+## Whether this is the month of the reckoning, its figures noted: nothing done now is in them.
+static func is_noted(state: GameState) -> bool:
+	return state.event_state.reckoning != null and state.event_state.reckoning.tick == state.tick
+
+
 ## The figures `branch` is decided on: those of the reckoning's month when the bond that stands
 ## names the branch, {} (the realm's own, now) otherwise.
 static func figures_for(state: GameState, branch: String) -> Dictionary[String, float]:

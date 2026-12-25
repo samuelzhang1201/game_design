@@ -308,16 +308,16 @@ func test_an_open_stage_and_news_log_follow_a_change_of_language() -> void:
 	for i in 60:
 		if session.kernel.state.pending_event != null:
 			break
+		session.fixture(func(s: GameState) -> void:   # the marshal has a matter whichever month it is
+			s.metrics["army_quality"] = 30.0
+			s.advice.clear())
 		session.run(&"next_tick")
 	var data := session.kernel.data
 	var state := session.kernel.state
 	assert_not_null(state.pending_event, "an event waits within two months")
-	var report := TickReport.new()
-	report.concerns = [{"seat": "marshal", "metric": "grain", "told": "grain", "value": 40, "severity": 0.5}]
-	report.suggestions = [{"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"), "pitch_key": "raise_levies",
-		"tradeoff": Msg.make("order.tradeoff.raise_levies"), "source": "concern"}]
+	var report := session.kernel.current_report
 	var matters := ConversationBeats.build(report, state, data).filter(func(b: ConversationBeats.Beat) -> bool:
-		return b is ConversationBeats.OfMinister)
+		return b is ConversationBeats.OfMinister and b.portrait_id == String(state.council["marshal"]) and not b.suggestions.is_empty())
 	assert_eq(matters.size(), 1, "the marshal speaks, with an option to offer")
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)

@@ -1897,6 +1897,9 @@ msgstr "我们有 {value} 存粮。不管宫廷神父怎么说，祈祷可填不
 msgid "council.template.concern_grain_bond.any.0.text"
 msgstr "照现在的样子，到约定到期时，不算秋收，仓里只有 {value}。约定要的是 {line}。"
 
+msgid "council.template.concern_grain_bond_counted.any.0.text"
+msgstr "陛下，秋收已经入账。照现在的样子，到约定到期时仓里只有 {value}。约定要的是 {line}。"
+
 msgid "council.template.concern_legitimacy.any.0.text"
 msgstr "陛下，有人在私下议论王室本身。最好趁流言尚未坐大就加以回应。"
 
@@ -3505,6 +3508,9 @@ msgstr "道路假以时日自会回本。{tradeoff}"
 msgid "council.template.pitch_buy_grain.any.0.text"
 msgstr "外头有粮可买，只要出得起钱。{tradeoff}"
 
+msgid "council.template.pitch_buy_grain_bond.any.0.text"
+msgstr "陛下，外头有粮可买，可花的是约定要的金子。{tradeoff}"
+
 msgid "council.template.pitch_charter_guilds.any.0.text"
 msgstr "行会想要一张特许状。给他们吧。{tradeoff}"
 
@@ -3594,6 +3600,9 @@ msgstr "修路吧。贸易必须流通。"
 
 msgid "council.template.reply_buy_grain.any.0.text"
 msgstr "买吧。金子磨不成面粉。"
+
+msgid "council.template.reply_buy_grain_bond.any.0.text"
+msgstr "买吧，约定要多少金子以后再说。"
 
 msgid "council.template.reply_charter_guilds.any.0.text"
 msgstr "把特许状拟好，我来盖印。"
@@ -18085,6 +18094,9 @@ msgstr "花金子；此后每月贸易都更快。"
 
 msgid "order.tradeoff.buy_grain"
 msgstr "粮仓进 {goods} 民用物资，离够用近一步。"
+
+msgid "order.tradeoff.buy_grain_bond"
+msgstr "粮仓进 {goods} 民用物资；照现在的样子，到约定到期时国库只剩 {purse} 金，而约定要的是 {line}。"
 
 msgid "order.tradeoff.charter_guilds"
 msgstr "百工逐月兴旺；行会会盯着总管的账。"

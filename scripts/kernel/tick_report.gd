@@ -7,6 +7,11 @@ extends StateRecord
 const ALWAYS: Array[String] = ["tick", "season", "year", "metric_deltas", "purses", "relationship_deltas",
 	"concerns", "outcomes", "promise_events", "status"]
 const SOMETIMES: Array[String] = ["event", "finished_works", "pending_decision"]
+## The month's lines that are the crown's income, by metric: for the treasury the dues less the
+## ministers' salaries, and the tolls; for the stores its share less the court's ration.
+const INCOME: Dictionary[String, Array] = {
+	"treasury": ["world.month.crown_tax", "world.month.salaries", "world.reason.trade_tolls"],
+	"grain": ["world.month.crown_civil", "world.month.ration"]}
 ## Lists whose rows hold what is no record: a suggestion's order, a claim's reckoning.
 const BY_HAND: Array[String] = ["suggestions", "claim_resolutions"]
 
@@ -27,6 +32,17 @@ var event: PendingEvent = null   ## the event the month opened, null for none
 var finished_works: Array = []
 var status: String = "complete"
 var pending_decision: Dictionary = {}
+
+
+## What the month that closed brought the crown, from its own lines (INCOME): the treasury's
+## before the men's pay, and the stores'. The council's figures are worked out from it whenever
+## they are said (ConcernScanner.today).
+func income(metric: String) -> int:
+	var sum := 0
+	for line in metric_deltas:
+		if line.metric == metric and Msg.key_of(line.reason) in INCOME[metric]:
+			sum += int(line.delta)
+	return sum
 
 
 func _always() -> Array[String]:

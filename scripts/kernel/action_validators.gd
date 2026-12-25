@@ -362,11 +362,10 @@ static func validate_law(data: DataRepository, req: ActionRequest, state: GameSt
 	# str(), not String(): a model may send a number or null for either
 	var law := str(req.params.get("law", ""))
 	var value := LawSystem.canonical(data, law, req.params.get("value", ""))
-	var why := LawSystem.refusal(data, state, law, value)
-	if not Msg.is_ok(why):
-		return why
-	var quote := LawSystem.preview(data, state, law, value)
-	if BattleOrders.available_gold(state) < quote.gold + quote.fee:
+	var why := LawSystem.refusal_of(data, state, law, value)
+	if not Msg.is_ok(why.error):
+		return why.error
+	if BattleOrders.available_gold(state) < why.price:
 		return Msg.make("order.refused.decree_reserved_rewards")
 	return Msg.ok()
 
