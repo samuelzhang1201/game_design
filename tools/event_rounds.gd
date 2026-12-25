@@ -19,7 +19,7 @@ static func opens_when(repo: DataRepository, id: String) -> String:
 
 
 ## Makes the faction stand that brings `id` before the council, with the nobles at court beside its leader.
-## Whom an answer calls back is gone first.
+## Whom an answer calls back is gone first, and whom one brings out of a faction stands in it unseen.
 static func stand(repo: DataRepository, state: GameState, id: String) -> void:
 	for beat in repo.faction_beats:
 		var faction := beat.faction_id
@@ -34,6 +34,8 @@ static func stand(repo: DataRepository, state: GameState, id: String) -> void:
 			for op: String in row.effects.split(";", false):
 				if op.strip_edges().begins_with("return_court:"):   # one can only come back who is gone
 					EventEffects.apply("leave_court:%s:away" % op.get_slice(":", 1), state, repo)
+				elif op.strip_edges().begins_with("faction_leave:"):
+					FactionSystem.found(repo, state, op.get_slice(":", 1), "petition", 60, ["?" + op.get_slice(":", 2)])
 
 
 ## The clauses of `trigger` that no fixture can meet: the calendar's, which a month must be found for, and
@@ -103,6 +105,8 @@ static func __set(repo: DataRepository, state: GameState, clause: String, wanted
 		"faction_spent":
 			state.factions.erase(value)
 			FactionSystem.found(repo, state, value, "petition", 60, [])
+		"faction_seen":
+			if wanted: FactionSystem.find_out(repo, state, value.get_slice(":", 0), value.get_slice(":", 1), "seen")
 		"law", "law>":
 			var law := value.get_slice(":", 0)
 			var held := value.get_slice(":", 1)
