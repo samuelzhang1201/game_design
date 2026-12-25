@@ -29,8 +29,7 @@ static func in_battle(session: Session, codes: Array) -> Array:
 	return TASKS.keys().map(func(task: String) -> Dictionary:
 		return __row(session, Msg.make(TASKS[task][0]), Msg.make(TASKS[task][1]), fighting.map(func(code: String) -> Dictionary:
 			var quote := BattlePresentation.task_quote(session.kernel.data, session.kernel.state, code, task)
-			return {"request": ActionRequest.make(String(quote["action_code"]), quote["params"]),
-				"why": quote["reason"], "gold": int(quote["filing_gold"]) + int(quote["courier_gold"])})))
+			return {"request": quote.request, "why": quote.reason, "gold": quote.filing_gold + quote.courier_gold})))
 
 
 static func __row(session: Session, label: Dictionary, hint: Dictionary, judged: Array) -> Dictionary:

@@ -1,5 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
+const Rows := preload("res://tests/view_rows.gd")
 var repo: DataRepository
 var state: GameState
 var battle: Battle
@@ -61,12 +62,12 @@ func test_result_is_visible_on_delivery() -> void:
 	payload.battle_id = 53
 	payload.day = state.absolute_day()
 	var before := BattlePresentation.snapshot(repo, state, player)
-	assert_eq(before.get("detailed_reports", []).size(), 0)
-	assert_eq(before.get("prisoners", {}).get("current_count", -1), 0, "Remote custody must not reveal the result")
+	assert_eq(before.detailed_reports.size(), 0)
+	assert_eq(before.prisoners.current_count, 0, "Remote custody must not reveal the result")
 	BattleEvents.receive_report(state, payload)
 	var after := BattlePresentation.snapshot(repo, state, player)
-	assert_eq(after.get("detailed_reports", []).size(), 1)
-	if after.get("detailed_reports", []).is_empty(): return
+	assert_eq(after.detailed_reports.size(), 1)
+	if after.detailed_reports.is_empty(): return
 	var detail: KingReport.Told = after.detailed_reports[0].told
 	assert_eq(detail.personnel.own.participants, 600)
 	assert_false(detail.personnel.enemy.to_dict().has("fit"), "No enemy exact survivors")
@@ -259,7 +260,7 @@ func test_remote_fulfillment_is_hidden_until_its_receipt_arrives() -> void:
 	var view := BattlePresentation.snapshot(repo, state, player)
 	assert_eq(view.prisoners.current_count, 60, "Remote execution has not yet been reported")
 	assert_eq(view.prisoners.proposals[0].status, "fulfilling")
-	assert_eq(view.prisoners.proposals[0].result, {})
+	assert_null(view.prisoners.proposals[0].result)
 	assert_eq(view.detailed_reports[0].settlements.size(), 0)
 	PrisonerProposal.edit_of(state, request.id).communications.visible_status = "fulfilled"
 	view = BattlePresentation.snapshot(repo, state, player)
@@ -272,5 +273,5 @@ static func _results(results: Array) -> Array:
 		return [result.told.to_dict(), result.received_day, StateRecord.save_list(result.settlements)])
 
 
-static func _prisoners(view: Dictionary) -> Dictionary:
-	return view.merged({"batches": StateRecord.save_list(view.batches)}, true)
+static func _prisoners(view: PrisonerView) -> Variant:
+	return Rows.of(view)

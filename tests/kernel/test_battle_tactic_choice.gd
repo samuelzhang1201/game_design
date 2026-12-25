@@ -84,8 +84,8 @@ func test_the_king_is_never_told_the_foes_tactic() -> void:
 	var decision: Dictionary = _offer(f).decision
 	var truth := BattleTacticUse.of(f.battle, f.def[0])
 	f.battle.conduct.hint = {}
-	var told := JSON.stringify([decision, BattlePresentation.decision(f.repo, f.state, decision)["units"].map(
-		func(unit: Dictionary) -> Array: return [unit["code"], unit["pick"]])])
+	var told := JSON.stringify([decision, (BattlePresentation.decision(f.repo, f.state, decision) as DecisionView.Tactics).units.map(
+		func(unit: DecisionView.TacticUnit) -> Array: return [unit.code, unit.pick])])
 	assert_false(truth in told, told)
 	assert_false(f.def[0] in told, told)
 

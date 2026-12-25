@@ -20,12 +20,12 @@ var session: Session
 var _token := ""
 var _battle_id := -1
 ## The first champion offered: the left column shows him when no other is hovered.
-var _first_man: Dictionary = {}
+var _first_man: BattleView.Man = null
 var _map_rect := Rect2()
 ## The choice shown last and, once it is answered, its result, as they were handed over:
 ## their messages not yet worded.
-var _asked: Dictionary = {}
-var _result: Dictionary = {}
+var _asked: DecisionView.Called = null
+var _result: BattleView.Duel = null
 ## The envoys' talk whose result is shown, as the kernel replied it; {} for none.
 var _talk: Dictionary = {}
 ## Where the lines stand, a message: the battle is gone once the envoys agree.
@@ -52,9 +52,9 @@ func reword() -> void:
 		return
 	var result := _result
 	var talk := _talk
-	if not _asked.is_empty():
+	if _asked != null:
 		show_parley(_asked)
-	if not result.is_empty():
+	if result != null:
 		show_result(result)
 	elif not talk.is_empty():
 		show_talk(talk)
@@ -84,47 +84,45 @@ func fit_to(map_rect: Rect2) -> void:
 	window.position = map.position + Vector2((map.size.x - window.size.x) / 2.0, map.size.y - window.size.y - margin)
 
 ## The waiting choice (BattlePresentation.decision for kind "parley").
-func show_parley(view: Dictionary) -> void:
+func show_parley(view: DecisionView.Called) -> void:
 	var d := session.kernel.data
 	var s := session.kernel.state
 	_asked = view
-	_result = {}
+	_result = null
 	_talk = {}
-	_token = String(view["token"])
-	_battle_id = int(view["battle_id"])
-	_where = view["place"]
-	view = Words.worded(d, s, view)
-	if String(view["step"]) == BattleEnvoys.STEP:
+	_token = view.token
+	_battle_id = view.battle_id
+	_where = view.place
+	if view is DecisionView.Envoys:
 		__show_envoys(view)
 		return
 	%Title.text = Words.say(d, s, "ui.battle.parley.title", {"place": _place()})
-	var enemy: Dictionary = view.get("enemy", {})
-	%Call.text = Words.say(d, s, "ui.battle.parley.called", {"name": enemy["name"], "house": enemy["house"]}) \
-		if not enemy.is_empty() else Words.say(d, s, "ui.battle.parley.uncalled")
+	var enemy := view.enemy
+	%Call.text = Words.say(d, s, "ui.battle.parley.called", {"name": enemy.name, "house": enemy.house}) \
+		if enemy != null else Words.say(d, s, "ui.battle.parley.uncalled")
 	_clear_options()
 	show_status("")
 	%Options.show()
-	_first_man = {}
-	for option: Dictionary in view.get("options", []):
-		var choice := String(option["choice"])
-		var man: Dictionary = option.get("man", {})
-		var row := __add_option(choice)
+	_first_man = null
+	for option in (view as DecisionView.Parley).options:
+		var man := option.man
+		var row := __add_option(option.choice)
 		var button: Button = row[0]
 		var detail: Label = row[1]
-		if man.is_empty():
-			button.text = Words.say(d, s, "ui.battle.parley.refuse" if choice == "refuse" else "ui.battle.parley.pass")
-			detail.text = " ".join(PackedStringArray(option.get("price", [])))
+		if man == null:
+			button.text = Words.say(d, s, "ui.battle.parley.refuse" if option.choice == "refuse" else "ui.battle.parley.pass")
+			detail.text = __joined(option.price)
 		else:
-			button.text = Words.say(d, s, "ui.battle.parley.send", {"name": man["name"]})
-			detail.text = Words.say(d, s, "ui.battle.parley.man", {"house": man["house"], "martial": int(man["martial"]),
-				"boldness": int(man["boldness"]), "odds": option["odds_word"], "worst_lower": option["worst"]})
-			if not (option.get("price", []) as Array).is_empty():
-				detail.text += " " + " ".join(PackedStringArray(option["price"]))
+			button.text = Words.say(d, s, "ui.battle.parley.send", {"name": man.name})
+			detail.text = Words.say(d, s, "ui.battle.parley.man", {"house": man.house, "martial": man.martial,
+				"boldness": man.boldness, "odds": option.odds_word, "worst_lower": option.worst})
+			if not option.price.is_empty():
+				detail.text += " " + __joined(option.price)
 			button.mouse_entered.connect(_show_man.bind(%Ours, man))
 			button.focus_entered.connect(_show_man.bind(%Ours, man))
 			button.mouse_exited.connect(_show_first)
 			button.focus_exited.connect(_show_first)
-			if _first_man.is_empty():
+			if _first_man == null:
 				_first_man = man
 	_show_first()
 	_show_man(%Theirs, enemy)
@@ -133,52 +131,60 @@ func show_parley(view: Dictionary) -> void:
 	show()
 	fit_to(_map_rect)
 
-## The envoys' step, worded (BattleEnvoysView.asked): what the enemy opened with, the two sides'
+## The envoys' step (BattleEnvoysView.asked): what the enemy opened with, the two sides'
 ## strength as the king knows it, and the answers side by side, so that all of them are in sight.
-func __show_envoys(view: Dictionary) -> void:
+func __show_envoys(view: DecisionView.Envoys) -> void:
 	%Title.text = Words.say(session.kernel.data, session.kernel.state, "ui.battle.parley.title_envoys", {"place": _place()})
-	%Call.text = " ".join(PackedStringArray(view["said"]))
+	%Call.text = " ".join(__each(view.said))
 	_clear_options()
 	show_status("")
 	%Options.hide()
 	%Answers.show()
-	for option: Dictionary in view["options"]:
+	for option in view.options:
 		__add_answer(option)
-	%Customs.text = Words.say(session.kernel.data, session.kernel.state, "ui.battle.agreements", {"agreements": view["customs"]})
-	%Customs.visible = String(view["customs"]) != ""
-	_first_man = view["crown"]
+	%Customs.text = Words.say(session.kernel.data, session.kernel.state, "ui.battle.agreements", {"agreements": view.customs})
+	%Customs.visible = __words(view.customs) != ""
+	_first_man = view.crown
 	_show_first()
-	_show_man(%Theirs, view["enemy"])
+	_show_man(%Theirs, view.enemy)
 	%ToBattle.hide()
 	%GoOn.hide()
 	show()
 	fit_to(_map_rect)
 
+func __words(message: Variant) -> String:
+	return Words.text(session.kernel.data, session.kernel.state, message)
+
+func __each(messages: Array) -> PackedStringArray:
+	return PackedStringArray(messages.map(__words))
+
+func __joined(messages: Array) -> String:
+	return " ".join(__each(messages))
+
 ## How the envoys' talk ended (`talk` of resolve_battle_decision's reply).
 func show_talk(talk: Dictionary) -> void:
 	_talk = talk
-	var view: Dictionary = Words.worded(session.kernel.data, session.kernel.state,
-		BattleEnvoysView.result(session.kernel.data, session.kernel.state, talk))
-	var lines := PackedStringArray(view["said"])
-	for e: Dictionary in view["effects"]:
+	var view := BattleEnvoysView.result(session.kernel.data, session.kernel.state, talk)
+	var lines := __each(view.said)
+	for e in view.effects:
 		lines.append(_effect_line(e))
 	%Call.text = "\n".join(lines)
 	show_status("")
 	_clear_options()
 	%Options.hide()   # an empty box would still take its gap
-	_show_man(%Ours, view["crown"])
-	_show_man(%Theirs, view["enemy"])
+	_show_man(%Ours, view.crown)
+	_show_man(%Theirs, view.enemy)
 	%GoOn.show()
 	show()
 
 ## One of the king's answers to the envoys: its button over what follows from it and its price.
-func __add_answer(option: Dictionary) -> void:
-	var button := __answer_button(String(option["choice"]))
-	button.text = String(option["label"])
+func __add_answer(option: DecisionView.EnvoyAnswer) -> void:
+	var button := __answer_button(option.choice)
+	button.text = __words(option.label)
 	var detail := Label.new()
 	detail.theme_type_variation = &"CardText"
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detail.text = "\n".join(PackedStringArray([option["detail"]] + (option["price"] as Array)))
+	detail.text = "\n".join(__each([option.detail] + option.price))
 	var card := VBoxContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.add_child(button)
@@ -207,31 +213,34 @@ func __add_option(choice: String) -> Array:
 	%Options.add_child(row)
 	return [button, detail]
 
-## The answer's result: the battle view's `duel` (BattlePresentation.duel_view).
-func show_result(duel: Dictionary) -> void:
+## The answer's result: the battle view's duel (BattlePresentation.duel_view), null when none stood.
+func show_result(duel: BattleView.Duel) -> void:
 	var d := session.kernel.data
 	var s := session.kernel.state
 	_result = duel
-	duel = Words.worded(d, s, duel)
-	var crown: Dictionary = duel.get("crown", {})
-	var enemy: Dictionary = duel.get("enemy", {})
+	if duel == null:
+		duel = BattleView.Duel.new()
+	var crown := duel.crown
+	var enemy := duel.enemy
+	var crown_id := crown.id if crown != null else ""
+	var enemy_id := enemy.id if enemy != null else ""
 	var lines: PackedStringArray = []
-	var crown_side := String(duel.get("crown_side", ""))
-	if String(duel.get("winner", "")) != "":
-		var crown_won := String(duel["winner"]) == crown_side
-		lines.append(Words.say(d, s, "ui.battle.parley.duel_won", {"character": (crown if crown_won else enemy)["id"],
-			"character_to": (enemy if crown_won else crown)["id"]}))
-		if String(duel["fate"]) == "unhorsed":   # it costs him nothing, so no effect below tells it
-			lines.append(Words.say(d, s, "battle.reason.duel_fate", {"character": (enemy if crown_won else crown)["id"],
-				"fate": duel["fate"]}))
-	elif String(duel.get("refused_by", "")) == crown_side and crown_side != "":
-		lines.append(Words.say(d, s, "letter.battle.duel_refused_crown", {"character": enemy.get("id", ""), "place": _place()}))
-	elif String(duel.get("refused_by", "")) != "":
-		lines.append(Words.say(d, s, "letter.battle.duel_refused_foe", {"character": enemy.get("id", ""),
-			"character_to": crown.get("id", ""), "place": _place()}))
+	var crown_side := duel.crown_side
+	if duel.winner != "":
+		var crown_won := duel.winner == crown_side
+		lines.append(Words.say(d, s, "ui.battle.parley.duel_won", {"character": crown_id if crown_won else enemy_id,
+			"character_to": enemy_id if crown_won else crown_id}))
+		if duel.fate == "unhorsed":   # it costs him nothing, so no effect below tells it
+			lines.append(Words.say(d, s, "battle.reason.duel_fate", {"character": enemy_id if crown_won else crown_id,
+				"fate": duel.fate}))
+	elif duel.refused_by == crown_side and crown_side != "":
+		lines.append(Words.say(d, s, "letter.battle.duel_refused_crown", {"character": enemy_id, "place": _place()}))
+	elif duel.refused_by != "":
+		lines.append(Words.say(d, s, "letter.battle.duel_refused_foe", {"character": enemy_id,
+			"character_to": crown_id, "place": _place()}))
 	else:
 		lines.append(Words.say(d, s, "ui.battle.parley.no_duel"))
-	for e: Dictionary in duel.get("effects", []):
+	for e in duel.effects:
 		lines.append(_effect_line(e))
 	%Call.text = "\n".join(lines)
 	show_status("")
@@ -243,36 +252,36 @@ func show_result(duel: Dictionary) -> void:
 	show()
 
 ## One effect with its reason: whose, what moved and by how much, and why.
-func _effect_line(e: Dictionary) -> String:
+func _effect_line(e: BattleView.Moved) -> String:
 	var d := session.kernel.data
 	var s := session.kernel.state
-	var p := {"delta_signed": roundi(float(e["delta"])), "reason": e["reason"]}
-	match String(e["kind"]):
+	var p := {"delta_signed": roundi(e.delta), "reason": e.reason}
+	match e.kind:
 		"morale":
-			p["regiment"] = e["who"]
+			p["regiment"] = e.who
 			return Words.say(d, s, "ui.battle.parley.effect_morale", p)
 		"opinion":
-			p["character"] = e["who"]
+			p["character"] = e.who
 			return Words.say(d, s, "ui.battle.parley.effect_opinion", p)
 		"prestige":
-			p["character"] = e["who"]
+			p["character"] = e.who
 			return Words.say(d, s, "ui.battle.parley.effect_prestige", p)
 		"gold":
 			return Words.say(d, s, "ui.battle.parley.effect_gold", p)
 		"legitimacy":
 			return Words.say(d, s, "ui.battle.parley.effect_legitimacy", p)
 	# a fate: its reason names the man and what befell him
-	return Words.text(d, s, e["reason"])
+	return Words.text(d, s, e.reason)
 
 func _show_first() -> void:
 	_show_man(%Ours, _first_man)
 
-func _show_man(column: Control, man: Dictionary) -> void:
-	column.modulate.a = 0.0 if man.is_empty() else 1.0
-	if man.is_empty():
+func _show_man(column: Control, man: BattleView.Man) -> void:
+	column.modulate.a = 0.0 if man == null else 1.0
+	if man == null:
 		return
-	(column.get_node("Portrait") as TextureRect).texture = CharacterPortrait.texture_for(String(man["portrait_id"]))
-	(column.get_node("Name") as Label).text = String(man["name"])
+	(column.get_node("Portrait") as TextureRect).texture = CharacterPortrait.texture_for(man.portrait_id)
+	(column.get_node("Name") as Label).text = __words(man.name)
 
 func _clear_options() -> void:
 	%Customs.hide()

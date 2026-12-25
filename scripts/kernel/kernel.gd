@@ -393,7 +393,7 @@ func __resolve_battle_decision(token: String, choice: String) -> DecisionReply:
 		__changed = true
 	return result
 
-func __battle_view() -> Dictionary:
+func __battle_view() -> BattleView:
 	return BattlePresentation.snapshot(data, state, data.resolve_realm("player_realm"))
 
 ## What each answer to the pending event would take (EventSystem.costs): a what-if.

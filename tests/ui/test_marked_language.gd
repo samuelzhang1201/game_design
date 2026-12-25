@@ -449,10 +449,10 @@ func test_a_battle_writes_no_english_of_its_own() -> void:
 	r._process(8.0)
 	await wait_process_frames(2)
 	_offences(r)
-	var view: Dictionary = session.kernel.query(&"battle_view")
-	assert_false((view["battles"] as Array).is_empty(), "the fixture fights a battle")
-	if not (view["battles"] as Array).is_empty():
-		r.battles.open_for(String(view["battles"][0]["units"][0]["code"]))
+	var view: BattleView = session.kernel.query(&"battle_view")
+	assert_false(view.battles.is_empty(), "the fixture fights a battle")
+	if not view.battles.is_empty():
+		r.battles.open_for(view.battles[0].units[0].code)
 		await wait_process_frames(3)
 		found.append_array(_offences(r).map(func(o: String) -> String: return "BATTLE / " + o))
 	_print(found)

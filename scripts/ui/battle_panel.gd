@@ -9,8 +9,8 @@ var session: Session
 
 signal decision_selected(token: String, choice: String)
 ## The view as it was handed over, its messages not yet worded.
-var _handed: Dictionary = {}
-var _decision: Dictionary = {}
+var _handed: BattleView = null
+var _decision: DecisionView.Event = null
 
 func _enter_tree() -> void:
 	session = Session.of(self)
@@ -31,35 +31,40 @@ func reword() -> void:
 	if visible:
 		show_view(_handed)
 
-func show_view(view: Dictionary) -> void:
+func show_view(view: BattleView) -> void:
 	_handed = view
-	# the battle view holds messages: worded once here
-	_decision = Words.worded(session.kernel.data, session.kernel.state, view.get("decision", {}))
-	%Title.text = String(_decision.get("title", Words.say(session.kernel.data, session.kernel.state, "ui.battle.decision")))
-	%Summary.text = String(_decision.get("scene", ""))
-	var path := GameArt.path(GameArt.BATTLE_EVENTS, String(_decision.get("art_key", "")))
+	_decision = view.decision as DecisionView.Event
+	%Title.text = Words.say(session.kernel.data, session.kernel.state, "ui.battle.decision") if _decision == null else __words(_decision.title)
+	%Summary.text = "" if _decision == null else __words(_decision.scene)
+	var path := GameArt.path(GameArt.BATTLE_EVENTS, "" if _decision == null else _decision.art_key)
 	%Illustration.texture = load(path) if path != "" else null
+	var options := __options()
 	for index: int in %Choices.get_child_count():
 		var button: Button = get_node("%%Choice%d" % (index + 1))
-		var options: Array = _decision.get("options", [])
 		button.get_parent().visible = index < options.size()
 		if index >= options.size(): continue
-		var row: Dictionary = options[index]
-		var gold := int(row.get("gold", 0))
-		button.text = Words.text(session.kernel.data, session.kernel.state, row["label"]) if gold == 0 \
-			else Words.say(session.kernel.data, session.kernel.state, "ui.battle.choice_gold", {"choice": row["label"], "gold": gold})
+		var row := options[index]
+		button.text = __words(row.label) if row.gold == 0 \
+			else Words.say(session.kernel.data, session.kernel.state, "ui.battle.choice_gold", {"choice": row.label, "gold": row.gold})
 		var detail: Label = get_node("%%ChoiceDetails%d" % (index + 1))
-		detail.text = Words.text(session.kernel.data, session.kernel.state, row.get("effects_text", ""))
-		var why := Words.text(session.kernel.data, session.kernel.state, row.get("reason", ""))
-		button.disabled = why != "" or not bool(row.get("legal", true))
+		detail.text = __words(row.effects_text)
+		var why := __words(row.reason)
+		button.disabled = why != "" or not row.legal
 		if why != "": detail.text += "\n" + why
 	%Status.text = ""
 	show()
 
+func __options() -> Array[DecisionView.Option]:
+	var none: Array[DecisionView.Option] = []
+	return none if _decision == null else _decision.options
+
+func __words(message: Variant) -> String:
+	return Words.text(session.kernel.data, session.kernel.state, message)
+
 func _choose(index: int) -> void:
-	var options: Array = _decision.get("options", [])
-	if index < options.size() and bool(options[index].get("legal", true)) and not Words.refuses(options[index].get("reason", "")):
-		decision_selected.emit(String(_decision["token"]), String(options[index]["id"]))
+	var options := __options()
+	if index < options.size() and options[index].legal and not Words.refuses(options[index].reason):
+		decision_selected.emit(_decision.token, options[index].id)
 
 func show_refusal(why: Variant) -> void:
 	%Status.text = Words.text(session.kernel.data, session.kernel.state, why)

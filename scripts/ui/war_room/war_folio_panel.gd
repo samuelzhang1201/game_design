@@ -51,7 +51,7 @@ var _apart := false         # the figure shows the kit taken apart, not the dril
 var _fly: Tween
 var _full := false
 var _brief: Dictionary = {}   # the docked page last laid
-var _task_view: Dictionary = {}   # BattlePresentation.task_view last laid in %TaskOrders
+var _task_shown: Array = []   # what was last laid in %TaskOrders, worded
 
 
 func _enter_tree() -> void:
@@ -136,7 +136,7 @@ func open_for(code_id: String) -> void:
 	_code = code_id
 	_shown = []
 	_brief = {}
-	_task_view = {}
+	_task_shown = []
 	_fill_brief()
 	_fill_task()
 	_fill_right()
@@ -188,7 +188,7 @@ func reword() -> void:
 		return
 	_shown = []
 	_brief = {}
-	_task_view = {}
+	_task_shown = []
 	refresh()
 	_show_arm(_arm)
 	_fill_arms()
@@ -243,61 +243,73 @@ func _fill_brief() -> bool:
 
 ## The unit's battle task: the block shows only while the unit is on a
 ## battlefield; the drop-downs keep their picks across a refresh. False when
-## the view is the one already laid.
+## it would be the block already shown.
 func _fill_task() -> bool:
-	# the task view holds messages: worded once here
-	var view: Dictionary = Words.worded(session.kernel.data, session.kernel.state, BattlePresentation.task_view(session.kernel.data, session.kernel.state, _code))
-	if view == _task_view:
-		if not view.is_empty():
+	var view := BattlePresentation.task_view(session.kernel.data, session.kernel.state, _code)
+	var shown := _task_shown_by(view)
+	if shown == _task_shown:
+		if view != null:
 			_quote_task()   # the purse or the king's range may have moved the price
 		return false
-	_task_view = view
-	(%TaskOrders as Control).visible = not view.is_empty()
-	if view.is_empty():
+	_task_shown = shown
+	(%TaskOrders as Control).visible = view != null
+	if view == null:
 		return true
-	_fill_pick(%Task, view["tasks"], "id", [])
-	_fill_pick(%Target, view["targets"], "code", [["", Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.any_enemy")]])
-	var lines: PackedStringArray = []
-	if not view["current"].is_empty():
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.task_received", {"task": _task_words(view["current"])}))
-	for row: Dictionary in view["pending"]:
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.task_pending", {"task": _task_words(row)}))
-	if not view["refused"].is_empty():
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.task_failed", {"task": _task_words(view["refused"]),
-			"why": view["refused"]["reason"]}))
-	if lines.is_empty():
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.no_task"))
-	(%TaskStatus as Label).text = "\n".join(lines)
-	(%CancelTask as Button).visible = not view["current"].is_empty() or not view["pending"].is_empty()
+	_fill_pick(%Task, shown[0], [])
+	_fill_pick(%Target, shown[1], [["", Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.any_enemy")]])
+	(%TaskStatus as Label).text = shown[2]
+	(%CancelTask as Button).visible = shown[3]
 	_quote_task()
 	return true
 
 
-func _fill_pick(pick: OptionButton, rows: Array, key: String, first: Array) -> void:
+## The block of `view`, worded: [the tasks and the targets as [id, name], the status lines, whether
+## a task can be cancelled]; [] for none.
+func _task_shown_by(view: TaskView) -> Array:
+	if view == null:
+		return []
+	var pairs := func(picks: Array[TaskView.Pick]) -> Array:
+		return picks.map(func(pick: TaskView.Pick) -> Array: return [pick.id, __words(pick.label)])
+	var lines: PackedStringArray = []
+	if view.current != null:
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.task_received", {"task": _task_words(view.current)}))
+	for row in view.pending:
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.task_pending", {"task": _task_words(row)}))
+	if view.refused != null:
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.task_failed", {"task": _task_words(view.refused),
+			"why": view.refused.reason}))
+	if lines.is_empty():
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.no_task"))
+	return [pairs.call(view.tasks), pairs.call(view.targets), "\n".join(lines), view.current != null or not view.pending.is_empty()]
+
+
+func _fill_pick(pick: OptionButton, rows: Array, first: Array) -> void:
 	var was: Variant = pick.get_selected_metadata() if pick.selected >= 0 else null
 	pick.clear()
-	for pair: Array in first:
+	for pair: Array in first + rows:
 		pick.add_item(String(pair[1]))
 		pick.set_item_metadata(pick.item_count - 1, pair[0])
-	for row: Dictionary in rows:
-		pick.add_item(String(row["label"]))
-		pick.set_item_metadata(pick.item_count - 1, String(row[key]))
 	pick.select(0)
 	for i in pick.item_count:
 		if pick.get_item_metadata(i) == was:
 			pick.select(i)
 
 
-func _task_words(row: Dictionary) -> String:
-	var out := String(row["task"])
-	if String(row["target"]) != "":
-		out = Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.task_against", {"task": out, "target": row["target"]})
+func _task_words(row: TaskView.Task) -> String:
+	var out := __words(row.task)
+	var target := __words(row.target)
+	if target != "":
+		out = Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.task_against", {"task": out, "target": target})
 	return out
+
+
+func __words(message: Variant) -> String:
+	return Words.text(session.kernel.data, session.kernel.state, message)
 
 
 ## The quote for the picks: ActionSystem's refusal, else what it costs and
 ## where it takes effect.
-func task_quote(cancel := false) -> Dictionary:
+func task_quote(cancel := false) -> TaskView.Quote:
 	if cancel:
 		return BattlePresentation.task_quote(session.kernel.data, session.kernel.state, _code, "cancel")
 	return BattlePresentation.task_quote(session.kernel.data, session.kernel.state, _code, String((%Task as OptionButton).get_selected_metadata()),
@@ -306,26 +318,26 @@ func task_quote(cancel := false) -> Dictionary:
 
 func _quote_task() -> void:
 	var q := task_quote()
-	var why := Words.text(session.kernel.data, session.kernel.state, q["reason"])
+	var why := __words(q.reason)
 	(%SendTask as Button).disabled = why != ""
 	if why != "":
 		(%TaskQuote as Label).text = why
 		return
-	var cost := Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.cost_filing", {"gold": int(q["filing_gold"])})
-	if int(q["courier_gold"]) > 0:
-		cost += Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.cost_courier", {"gold": int(q["courier_gold"])})
-	(%TaskQuote as Label).text = cost + (Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.delivered_here") if bool(q["local"]) \
-		else (Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.rides_with_waiting") if int(q["courier_gold"]) == 0 else Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.on_arrival")))
+	var cost := Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.cost_filing", {"gold": q.filing_gold})
+	if q.courier_gold > 0:
+		cost += Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.cost_courier", {"gold": q.courier_gold})
+	(%TaskQuote as Label).text = cost + (Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.delivered_here") if q.local \
+		else (Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.rides_with_waiting") if q.courier_gold == 0 else Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.on_arrival")))
 
 
 ## Send the picked task (or cancel the unit's task) through the session; a refusal is
 ## written in the quote line, a sent task shows as pending once the page refreshes.
 func send_task(cancel: bool) -> void:
 	var q := task_quote(cancel)
-	var why := Words.text(session.kernel.data, session.kernel.state, q["reason"])
+	var why := __words(q.reason)
 	if why == "":
-		var outcome: OrderOutcome = await session.ask(&"try_execute", [ActionRequest.make(String(q["action_code"]), q["params"])])
-		why = Words.text(session.kernel.data, session.kernel.state, outcome.error)
+		var outcome: OrderOutcome = await session.ask(&"try_execute", [q.request])
+		why = __words(outcome.error)
 	if why != "":
 		(%TaskQuote as Label).text = why
 

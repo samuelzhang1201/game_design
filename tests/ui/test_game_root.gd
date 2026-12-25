@@ -2,16 +2,17 @@ extends SessionTest
 
 const BattleScenario := preload("res://tests/fixtures/battle_scenario.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
+const Rows := preload("res://tests/view_rows.gd")
 var _battle_original_data: DataRepository
 
 ## Controller tests replace only the view; the real-scene acceptance test stays separate.
 class EncounterPanelDouble extends BattleEncounterPanel:
-	var shown_decision: Dictionary = {}
+	var shown_decision: DecisionView = null
 	var centered_rect: Rect2
 	func _ready() -> void:
 		hide()
-	func open(_repo: DataRepository, _state: GameState, decision: Dictionary) -> void:
-		shown_decision = decision.duplicate(true)
+	func open(_repo: DataRepository, _state: GameState, decision: DecisionView) -> void:
+		shown_decision = decision
 		show()
 	func center_on(map_rect: Rect2) -> void:
 		centered_rect = map_rect
@@ -264,25 +265,25 @@ func test_encounter_controller_routes_requests_and_restores_confirmation() -> vo
 	var panel := root.battles.encounter as EncounterPanelDouble
 	var pending := BattlePresentation.decision(session.kernel.data, session.kernel.state, session.kernel.query(&"pending_decision"))
 	assert_true(panel.visible)
-	assert_eq(panel.shown_decision, pending)
+	assert_eq(Rows.of(panel.shown_decision), Rows.of(pending))
 	assert_eq(panel.centered_rect, (root.current_screen.map_panel() as Control).get_global_rect())
 	assert_lt(panel.get_index(), root._pause_menu.get_index(), "pause menu remains reachable above the encounter")
 	panel.decision_selected.emit("stale", "continue")
 	assert_true(panel.visible, "an invalid request does not dismiss the encounter")
-	assert_eq(BattlePresentation.decision(session.kernel.data, session.kernel.state, session.kernel.query(&"pending_decision")), pending)
+	assert_eq(Rows.of(BattlePresentation.decision(session.kernel.data, session.kernel.state, session.kernel.query(&"pending_decision"))), Rows.of(pending))
 	panel.deployment_requested.emit()
 	assert_true(root.war_room_screen() == null or not root.war_room_screen().visible, "the deployment is looked at on the 3D map")
 	assert_false(panel.visible, "deployment is accessible while the decision remains pending")
 	root.battles.refresh_encounter()
 	assert_false(panel.visible, "the notice stays away while the deployment is under review")
 	assert_true(session.clock.is_holding("battle_decision"))
-	assert_eq(BattlePresentation.decision(session.kernel.data, session.kernel.state, session.kernel.query(&"pending_decision")), pending)
+	assert_eq(Rows.of(BattlePresentation.decision(session.kernel.data, session.kernel.state, session.kernel.query(&"pending_decision"))), Rows.of(pending))
 	var back := root.battles.strip.get_node("%Back") as Button
 	assert_true(back.is_visible_in_tree(), "the way back stands over the map")
 	back.pressed.emit()
 	assert_false(back.visible)
 	assert_true(panel.visible, "closing deployment returns to the same confirmation")
-	assert_eq(panel.shown_decision, pending)
+	assert_eq(Rows.of(panel.shown_decision), Rows.of(pending))
 	ClockControls.toggle(session.clock)
 	assert_eq(session.clock.speed, 0)
 	assert_true(session.run(&"save_campaign", [session.save_path, session.clock.resume_speed]))
@@ -290,8 +291,8 @@ func test_encounter_controller_routes_requests_and_restores_confirmation() -> vo
 	assert_false(panel.visible)
 	root.load_saved_reign()
 	assert_true(panel.visible, "load from the title restores the saved encounter")
-	assert_eq(panel.shown_decision, pending)
-	panel.decision_selected.emit(String(pending["token"]), "continue")
+	assert_eq(Rows.of(panel.shown_decision), Rows.of(pending))
+	panel.decision_selected.emit(pending.token, "continue")
 	assert_false(panel.visible)
 	assert_false(session.clock.is_holding("battle_decision"))
 	assert_gt(session.clock.speed, 0, "the click runs the clock on (2026-12-03)")
