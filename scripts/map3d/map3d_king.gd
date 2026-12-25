@@ -20,9 +20,9 @@ var cam: Map3DCameraView
 var game: Map3DGameView
 var __units: Map3DLayerUnits  ## the layer whose block he stands behind in a battle (null: none), given at bind
 var selected := false
-var _snapshot: Dictionary = {}
+var _snapshot := Map3DSnapshot.new()
 var _piece: Map3DPiece
-var _track: Dictionary = {}
+var _track: Map3DTrack  ## null before he is first drawn
 var _seated: Array = []  ## [where, yaw, scale] he was last seated with: seated anew only when one changes
 var _rect := Rect2()
 var _observing := false
@@ -48,7 +48,7 @@ func set_preview(on: bool) -> void:
 		if viewport != null:
 			context.cam.camera = viewport.get_camera_3d()
 		bind(context, context.cam, context.game)
-		apply_snapshot({"king": KingSystem.initial_state(context.repo), "king_path": []})
+		apply_snapshot(Map3DSnapshot.new(KingSystem.initial_state(context.repo)))
 		step(0.0)
 	Map3DPreview.sync_viewport(self)
 
@@ -58,23 +58,24 @@ func bind(context: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, 
 	game = p_game
 	__units = units
 
-func apply_snapshot(snapshot: Dictionary) -> void:
-	var king: Dictionary = snapshot.get("king", {})
-	var key: Array = [king.get("x_m", 0), king.get("y_m", 0), king.get("route", []), king.get("follow_code", ""), snapshot.get("king_path", [])]
-	var day := int(snapshot.get("absolute_day", 0))
+func apply_snapshot(snapshot: Map3DSnapshot) -> void:
+	var king := snapshot.king
+	var key: Array = [king.x_m, king.y_m, king.route, king.follow_code, snapshot.king_path]
+	var day := snapshot.absolute_day
+	var share := maxf(game.share_of(day), 0.0) if game != null else 0.0
 	if ctx != null and day == _day and key != _route_key and key.slice(0, 2) == _route_key.slice(0, 2):
-		_origin_m = position_m(game.day_share())
-		_start_share = game.day_share()
+		_origin_m = position_m(share)
+		_start_share = share
 		var anim: AnimationPlayer = _anim()
 		var command := Map3DAnimator.clip_named(anim, String(Map3DAnimator.row_of(ctx.repo.map3d_animation,
 			Map3DSituations.KING_COMMANDING).get("action", ""))) if anim != null else ""
 		_command_s = anim.get_animation(command).length if command != "" else 0.0
 	elif day != _day or key.slice(0, 2) != _route_key.slice(0, 2):
 		_start_share = 0.0
-		_origin_m = Vector2(float(king.get("x_m", 0)), float(king.get("y_m", 0)))
+		_origin_m = Vector2(king.at())
 	_day = day
 	_route_key = key.duplicate(true)
-	_snapshot = snapshot.duplicate(true)
+	_snapshot = snapshot
 
 static func along(origin: Vector2, path: Array, share: float) -> Vector2:
 	var points := PackedVector2Array([Vector2(origin)])
@@ -84,7 +85,7 @@ static func along(origin: Vector2, path: Array, share: float) -> Vector2:
 
 func position_m(share: float) -> Vector2:
 	var progress := clampf((share - _start_share) / maxf(1.0 - _start_share, 0.001), 0.0, 1.0)
-	return along(_origin_m, _snapshot.get("king_path", []), progress)
+	return along(_origin_m, _snapshot.king_path, progress)
 
 func observe() -> void:
 	_observing = true
@@ -100,7 +101,7 @@ func screen_rect() -> Rect2:
 
 func step(delta: float) -> void:
 	_rect = Rect2()
-	if ctx == null or cam.camera == null or model == null or (_snapshot.get("king", {}) as Dictionary).is_empty():
+	if ctx == null or cam.camera == null or model == null or not _snapshot.king.is_placed():
 		visible = false
 		return
 	visible = true
@@ -117,14 +118,16 @@ func step(delta: float) -> void:
 		if anim != null:
 			b.anims = [anim]
 		_piece = Map3DPiece.new(b)
-	var metres := position_m(game.day_share())
+	var metres := position_m(game.share_of(_snapshot.absolute_day))
 	var at := ctx.to_world(metres / ArmyRoute.metres_per_pack_px(ctx.repo))
-	var path: Array = _snapshot.get("king_path", [])
+	var path: Array = _snapshot.king_path
 	var moving := not path.is_empty() and position_m(0.0).distance_to(position_m(1.0)) > 0.5 and game.clock_speed() > 0
 	if _previous == Vector2.INF:
 		_previous = at
-	_track = Map3DUnits.track(_track, _previous, at)
-	var heading: Vector2 = _track.get("heading", Vector2.ZERO)
+	if _track == null:
+		_track = Map3DTrack.new(_previous)
+	_track.advance(at)
+	var heading := _track.heading
 	if heading == Vector2.ZERO and not path.is_empty():
 		heading = Vector2(path[0]) - position_m(0.0)
 	var yaw := Map3DUnits.yaw_for(heading, Vector2.ZERO, at)
@@ -162,7 +165,7 @@ func step(delta: float) -> void:
 
 ## The battle block of the regiment he rides with, null when he rides with none or it is in no battle.
 func __block() -> Map3DPiece:
-	var code := String((_snapshot["king"] as Dictionary).get("follow_code", ""))
+	var code := _snapshot.king.follow_code
 	var piece := __units.built_piece(code) if __units != null and code != "" else null
 	return piece if piece != null and piece.in_battle() and not piece.battle.groups.is_empty() else null
 

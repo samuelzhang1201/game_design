@@ -25,7 +25,7 @@ static func lend(scene_path: String) -> Variant:
 	var kept := take(scene_path)
 	if kept != null:
 		return kept
-	var state := String(Map3DWorldLoader.status(scene_path)["state"])
+	var state := Map3DWorldLoader.status(scene_path).state
 	if state != "ok" and state != "legacy":
 		return state
 	var world := Map3DWorldLoader.instance(scene_path)

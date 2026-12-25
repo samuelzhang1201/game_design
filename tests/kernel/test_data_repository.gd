@@ -27,7 +27,9 @@ func test_founding_council_truncated_row_fails_loud() -> void:
 
 func test_house_service_data() -> void:
 	var repo := DataRepository.load_all("res://data")
-	assert_eq(repo.summons_answers, [
+	var answers: Array = repo.summons_answers.map(func(a: SummonsAnswer) -> Dictionary:
+		return {"min_score": a.min_score, "answer": a.answer, "delay_days": a.delay_days, "men_permille": a.men_permille})
+	assert_eq(answers, [
 		{"min_score": 20, "answer": "all", "delay_days": 0, "men_permille": 1000},
 		{"min_score": 0, "answer": "all_late", "delay_days": 15, "men_permille": 1000},
 		{"min_score": -25, "answer": "half", "delay_days": 0, "men_permille": 500},

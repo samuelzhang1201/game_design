@@ -122,7 +122,7 @@ func why_of(side: String, key: String) -> Dictionary:
 
 ## True when the regiment `code` is a fleet (the room never marches one).
 func naval(code: String) -> bool:
-	return String(Units.row(_repo, code, _view.state()).get("is_naval", "0")) == "1"
+	return Units.is_naval(_repo, code, _view.state())
 
 
 ## The laid sheet's own: drops from the selection every unit of ours not on
@@ -779,7 +779,7 @@ func redraw_live() -> void:
 ## start (the clipped end nearest the town), pointing out along the road's
 ## direction reversed, with "from TOWN · SHEET".
 func _exit_mark(town: String, town_px: Vector2, first: PackedVector2Array) -> WarPlanHud.Arrow:
-	var name := String((_repo.burgs.get(town, {}) as Dictionary).get("label", town))
+	var name := _repo.burg_label(town)
 	var sheets := WarSheets.series(_repo)
 	var si := WarSheets.sheet_of(_repo, town_px)
 	var sheet_id := String((sheets[si] as Dictionary).get("id", "")) if si >= 0 and si < sheets.size() else ""

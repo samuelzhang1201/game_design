@@ -8,7 +8,7 @@ extends RefCounted
 ## column when it attacks, defense when it defends; a pair with no row reads the column's mean),
 ## over that column's mean. The unit's factor is the people-weighted mean of its arms' ratios, so a
 ## foe of every arm alike gives 1000 in either stance and only the edge of the matchup is new.
-## People = count x crew, in unit_types order; a foe's people are weighted by its fit share.
+## People = count x crew, in the pack's order of arms; a foe's people are weighted by its fit share.
 
 
 ## The factor row for `code` against `enemies` (unit codes), for a battle's factor list.
@@ -16,10 +16,12 @@ static func factor(repo: DataRepository, state: GameState, code: String, enemies
 	var foes: Array = []
 	var fit: Array = []
 	for enemy: Variant in enemies:
-		foes.append(Units.row(repo, String(enemy), state))
+		var foe := Units.row(repo, String(enemy), state)
+		foes.append(foe.arms() if foe != null else {})
 		fit.append(ArmySystem.fit_permille(repo, state, String(enemy)))
+	var own := Units.row(repo, code, state)
 	return {"source": "matchup:arms", "category": "formation_terrain",
-		"permille": permille(repo, Units.row(repo, code, state), foes, attacking, fit),
+		"permille": permille(repo, own.arms() if own != null else {}, foes, attacking, fit),
 		"reason": Msg.make("battle.reason.matchup")}
 
 
@@ -27,21 +29,20 @@ static func factor(repo: DataRepository, state: GameState, code: String, enemies
 ## foe i's fit share in per-mille (missing = 1000).
 static func permille(repo: DataRepository, own: Dictionary, foes: Array, attacking: bool,
 		foe_fit: Array = []) -> int:
-	var types := repo.world_table("military", "unit_types")
 	var against: Dictionary = {}
 	var foe_people := 0
-	for arm: String in types:
+	for arm in repo.arms:
 		var people := 0
 		for i: int in foes.size():
 			var fit := int(foe_fit[i]) if i < foe_fit.size() else 1000
-			people += _people(types, foes[i] as Dictionary, arm) * maxi(0, fit)
+			people += _people(repo, foes[i] as Dictionary, arm) * maxi(0, fit)
 		if people > 0:
 			against[arm] = people
 			foe_people += people
 	var own_people := 0
 	var weighted := 0
-	for arm: String in types:
-		var people := _people(types, own, arm)
+	for arm in repo.arms:
+		var people := _people(repo, own, arm)
 		if people <= 0 or foe_people <= 0:
 			continue
 		var rows: Dictionary = {}
@@ -62,5 +63,5 @@ static func permille(repo: DataRepository, own: Dictionary, foes: Array, attacki
 	return weighted / own_people if own_people > 0 else 1000
 
 
-static func _people(types: Dictionary, row: Dictionary, arm: String) -> int:
-	return maxi(0, int(float(row.get(arm, 0)))) * int(types[arm].get("crew", 0))
+static func _people(repo: DataRepository, row: Dictionary, arm: String) -> int:
+	return maxi(0, int(float(row.get(arm, 0)))) * repo.arms[arm].crew

@@ -20,22 +20,22 @@ const GUARD: Array[Vector2] = [Vector2(-0.25, -0.16), Vector2(-0.19, -0.16), Vec
 const GRIP: Array[Vector2] = [Vector2(-0.45, -0.03), Vector2(-0.24, -0.03), Vector2(-0.24, 0.03), Vector2(-0.45, 0.03)]
 const POMMEL: Array[Vector2] = [Vector2(-0.55, 0.0), Vector2(-0.495, -0.055), Vector2(-0.44, 0.0), Vector2(-0.495, 0.055)]
 
-var __fields: Array = []
+var __fields: Array[BattleMapView.Site] = []
 
 
-## The battles the crown knows, as the snapshot's `fields` rows.
-func set_fields(fields: Array) -> void:
-	if fields != __fields:
+## The battles the crown knows (the snapshot's `fields`).
+func set_fields(fields: Array[BattleMapView.Site]) -> void:
+	if not BattleMapView.same_sites(fields, __fields):
 		__fields = fields
 		queue_redraw()
 
 
-## The row of battle `id`, {} for one the crown does not know.
-func field(id: int) -> Dictionary:
-	for row: Dictionary in __fields:
-		if int(row["id"]) == id:
-			return row
-	return {}
+## Battle `id`, null for one the crown does not know.
+func field(id: int) -> BattleMapView.Site:
+	for site in __fields:
+		if site.id == id:
+			return site
+	return null
 
 
 ## The marks on the screen now. One stands over the symbols of the units in its battle, clear of
@@ -46,16 +46,16 @@ func marks() -> Array[Map3DBattleMark]:
 		return out
 	var symbols: Array = hud().armies().markers()
 	var frame := Rect2(Vector2.ZERO, cam.view_size)
-	for row: Dictionary in __fields:
-		var place: Variant = on_ground(ctx.to_world(row["at_pack"]))
+	for site in __fields:
+		var place: Variant = on_ground(ctx.to_world(site.at_pack))
 		if place == null:
 			continue
 		var top: float = (place as Vector2).y
 		for symbol: Map3DSymbolMarker in symbols:
-			if symbol.codes.any(func(code: String) -> bool: return code in row["units"]):
+			if symbol.codes.any(func(code: String) -> bool: return code in site.units):
 				top = minf(top, symbol.rect.position.y)
 		var mark := Map3DBattleMark.new()
-		mark.id = int(row["id"])
+		mark.id = site.id
 		mark.at = Vector2((place as Vector2).x, top - gap_px - size_px / 2.0)
 		mark.rect = __box(mark.at)
 		for other in out:

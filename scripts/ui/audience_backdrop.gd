@@ -45,18 +45,20 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	resized.connect(queue_redraw)
 
-func _row() -> Dictionary:
+func _row() -> Location:
 	if session == null or session.kernel.data == null or location_code == "":
-		return {}
+		return null
 	return LocationSystem.location(session.kernel.data, location_code)
 
 ## The location's painting, or null while it has none (the usual case today).
 func painting() -> Texture2D:
-	var path := String(_row().get("backdrop", ""))
+	var place := _row()
+	var path := place.backdrop if place != null else ""
 	return UiPalette.load_art(path) if path != "" else null
 
 func tint() -> Color:
-	return LocationView.KIND_COLORS.get(String(_row().get("kind", "")), LocationView.KIND_FALLBACK)
+	var place := _row()
+	return LocationView.KIND_COLORS.get(place.kind if place != null else "", LocationView.KIND_FALLBACK)
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)

@@ -38,15 +38,15 @@ func _first_route() -> Dictionary:
 ## planned type, and every live type is an end of some live link.
 func test_a_type_is_live_exactly_when_a_live_link_reads_it() -> void:
 	var live := {}
-	for r: Dictionary in data.ledger_types:
-		live[String(r["type_id"])] = String(r["status"]) == "live"
+	for r in data.ledger_types:
+		live[r.type_id] = r.status == "live"
 	var touched := {}
-	for r: Dictionary in data.ledger_links:
-		if String(r["status"]) != "live":
+	for r in data.ledger_links:
+		if r.status != "live":
 			continue
-		for end in ["from_type", "to_type"]:
-			assert_true(live.get(String(r[end]), false), "%s reaches a planned type %s" % [r["link_id"], r[end]])
-			touched[String(r[end])] = true
+		for end: String in [r.from_type, r.to_type]:
+			assert_true(live.get(end, false), "%s reaches a planned type %s" % [r.link_id, end])
+			touched[end] = true
 	for id: String in live:
 		if live[id]:
 			assert_true(touched.has(id), "%s is live with nothing reading it" % id)
@@ -78,6 +78,7 @@ func test_a_venal_steward_splits_the_route() -> void:
 func test_a_same_month_audit_stands_beside_the_venal_stewards_word() -> void:
 	var st := _able_honest_steward()
 	st.traits = ["venal"]
+	s.tick = 1   # orders are given from the reign's first month on
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "trade_route"}), s)
 	var r := _first_route()
 	var l := _link(Ledger.galaxy(data, s, {}), "routes", "trade_route:" + String(r["kingdom"]))
@@ -152,8 +153,8 @@ func test_closing_a_route_angers_the_guildmaster_with_a_reason() -> void:
 	sys.execute(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": k, "open": 0}), s)
 	assert_eq(g.opinion, was + int(data.bal("trade_close_opinion")))
 	var label := MarketSystem.label_of(data, k)
-	assert_true(g.opinion_log.any(func(e: Dictionary) -> bool:
-		return Words.text(data, s, e["reason"]) == "the crown closed the trade with " + label), str(g.opinion_log))
+	assert_true(g.opinion_log.any(func(e: Change.Entry) -> bool:
+		return Words.text(data, s, e.reason) == "the crown closed the trade with " + label), str(StateRecord.save_list(g.opinion_log)))
 
 func test_a_closed_route_pays_nothing_on_the_ledger() -> void:
 	var k := String(_first_route()["kingdom"])
@@ -166,14 +167,14 @@ func test_a_closed_route_pays_nothing_on_the_ledger() -> void:
 func test_the_route_offers_close_audit_and_give() -> void:
 	var k := String(_first_route()["kingdom"])
 	var codes: Array = Ledger.actions_for(data, "trade_route:" + k, s).map(
-		func(a: Dictionary) -> String: return String(a["code"]))
+		func(a: LedgerOrder) -> String: return a.action_code)
 	assert_has(codes, "TRADE_ROUTE_SET")
-	var row: Dictionary = Ledger.actions_for(data, "trade_route:" + k, s)[0]
-	var params := Ledger.params_of(row, "trade_route:" + k)
+	var row := Ledger.actions_for(data, "trade_route:" + k, s)[0]
+	var params := row.params_on("trade_route:" + k)
 	assert_eq(String(params["kingdom"]), k, "a kingdom code stays a String")
 	var thread := "routes|trade_route:%s|type:gold" % k
 	var on_thread: Array = Ledger.actions_for(data, thread, s).map(
-		func(a: Dictionary) -> String: return String(a["code"]))
+		func(a: LedgerOrder) -> String: return a.action_code)
 	assert_has(on_thread, "LEDGER_AUDIT")
 	assert_has(on_thread, "GOVERNOR_SET")
 
@@ -182,18 +183,18 @@ func test_the_route_offers_close_audit_and_give() -> void:
 func test_closing_a_route_says_what_it_costs() -> void:
 	var k := String(_first_route()["kingdom"])
 	var rows: Array = Ledger.actions_for(data, "trade_route:" + k, s)
-	var close := {}
-	var open := {}
-	for a: Dictionary in rows:
-		if Words.text(data, s, a["label"]) == "Close the route":
+	var close: LedgerOrder = null
+	var open: LedgerOrder = null
+	for a: LedgerOrder in rows:
+		if Words.text(data, s, a.named()) == "Close the route":
 			close = a
-		elif Words.text(data, s, a["label"]) == "Open the route":
+		elif Words.text(data, s, a.named()) == "Open the route":
 			open = a
-	assert_false(close.is_empty())
-	assert_false(open.is_empty())
-	assert_eq(Words.text(data, s, close["hint"]),
+	assert_not_null(close)
+	assert_not_null(open)
+	assert_eq(Words.text(data, s, close.explained()),
 		"Stops this route's tolls. That kingdom's standing falls and the guildmaster thinks worse of the crown.")
-	assert_eq(Words.text(data, s, open["hint"]), "")
+	assert_eq(Words.text(data, s, open.explained()), "")
 
 func test_a_route_and_a_market_are_named_by_the_live_labels() -> void:
 	var k := String(_first_route()["kingdom"])
@@ -202,7 +203,7 @@ func test_a_route_and_a_market_are_named_by_the_live_labels() -> void:
 	var m := String(MarketSystem.realm_markets(data, s)[0])
 	var town := String(data.world_table("economy", "markets")[m]["center_burg"])
 	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, "market:" + m)),
-		"Market of " + String(data.burgs[town]["label"]))
+		"Market of " + data.burgs[town].label)
 
 func test_a_market_trades_its_value() -> void:
 	var m := String(MarketSystem.realm_markets(data, s)[0])
@@ -213,11 +214,11 @@ func test_a_market_trades_its_value() -> void:
 func test_a_market_offers_buying_and_not_selling_there() -> void:
 	var m := String(MarketSystem.realm_markets(data, s)[0])
 	var rows := Ledger.actions_for(data, "market:" + m, s)
-	var buy: Array = rows.filter(func(a: Dictionary) -> bool: return String(a["code"]) == "GOODS_BUY")
+	var buy: Array = rows.filter(func(a: LedgerOrder) -> bool: return a.action_code == "GOODS_BUY")
 	assert_eq(buy.size(), 2, "civil and strategic")
-	assert_eq(rows.filter(func(a: Dictionary) -> bool: return String(a["code"]) == "GOODS_SELL").size(), 0,
+	assert_eq(rows.filter(func(a: LedgerOrder) -> bool: return a.action_code == "GOODS_SELL").size(), 0,
 		"selling at a market never beats the factor: not offered (Task 3 review ruling)")
-	var req := ActionRequest.make("GOODS_BUY", Ledger.params_of(buy[0], "market:" + m))
+	var req := ActionRequest.make("GOODS_BUY", buy[0].params_on("market:" + m))
 	assert_eq(sys.validate(req, s), Msg.ok(), "the int market id from the LEDGER is accepted")
 
 func test_a_forge_eats_on_the_ledger() -> void:
@@ -242,7 +243,7 @@ func test_the_artisans_build_their_provinces_buildings() -> void:
 	assert_eq(b.from, "artisans:" + home)
 	assert_eq(b.flow(), ManorBuildings.work_speed_permille(data, s, home) - 1000)
 	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, "artisans:" + home)),
-		"Artisans of " + String(data.provinces[home]["label"]))
+		"Artisans of " + data.provinces[home].label)
 
 ## An artisans card for a province the crown does
 ## not control carries no "Works go N% faster" head — it matches
@@ -287,12 +288,12 @@ func test_the_works_keep_no_books_to_audit() -> void:
 	assert_eq(sys.validate(ActionRequest.make("LEDGER_AUDIT", {"flow": "works"}), s),
 		Msg.make("order.refused.audit_no_books", {"flow": "works"}))
 	assert_eq(sys.validate(ActionRequest.make("LEDGER_AUDIT", {"flow": "trade_route"}), s), Msg.ok())
-	assert_true(bool(data.ledger_governance["trade_route"]["books"]))
-	assert_false(bool(data.ledger_governance["works"]["books"]))
+	assert_true(data.ledger_governance["trade_route"].books)
+	assert_false(data.ledger_governance["works"].books)
 
 func test_the_works_offer_no_audit() -> void:
 	var codes: Array = Ledger.actions_for(data, "builds|type:artisans|type:building", s).map(
-		func(a: Dictionary) -> String: return String(a["code"]))
+		func(a: LedgerOrder) -> String: return a.action_code)
 	assert_does_not_have(codes, "LEDGER_AUDIT")
 	assert_has(codes, "GOVERNOR_SET")
 

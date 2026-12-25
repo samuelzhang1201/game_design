@@ -21,7 +21,7 @@ c0_07,steward,She speaks for the stores in the scene.
 c0_08s,chaplain,He is the one who has been to the cells.
 c0_11h,steward,The harvest figures are hers.
 c0_11t,steward,The harvest figures are hers.
-c0_12,spymaster,"The king's brother comes in private, about the book that names the Chancellor."
+c0_12,steward,"The king's brother comes in private and holds no seat of the council: the Steward brings the matter, as in C0-12P."
 c0_12p,steward,The harvest is counted and the Chancellor loses his chair here: the Steward brings the matter.
 c0_20j,steward,The Chancellor's chair may be empty by then: the Steward has the year's figures.
 c0_20jn,steward,The Chancellor's chair may be empty by then: the Steward has the year's figures.
@@ -86,6 +86,10 @@ c0_27w,steward,She keeps the count of the money.
 c0_32,spymaster,The conspiracy is the Spymaster's to find.
 c0_32c,spymaster,The conspiracy is the Spymaster's to find.
 c0_32q,steward,She speaks for the Queen's house whether or not the Queen has a seat.
+c0_33,marshal,The princess is one of his captains.
+c0_33s,marshal,The princess is one of his captains.
+c0_33d,marshal,The princess is one of his captains.
+c0_33n,marshal,The princess is one of his captains.
 c0_36,spymaster,He lets the king's brother up the stairs.
 c0_36k,spymaster,He lets the king's brother up the stairs.
 c0_37,steward,She noticed it by the wine.
@@ -98,3 +102,24 @@ c0_38d,steward,She was the first who could not let it stand.
 c0_38s,steward,"The tax roll is hers, and the Louthton's hearths are on it."
 c0_38sh,chaplain,He is the one who goes down to the cells.
 c0_38w,steward,Three winters of it are in her books.
+c0_40j,steward,"The crown's roll is hers, and she reads it."
+c0_40c,steward,"The crown's roll is hers, and she reads it."
+c0_40i,steward,"The crown's roll is hers, and she reads it."
+c0_40w,steward,"The crown's roll is hers, and she reads it."
+c0_40tr,steward,"The crown's roll is hers, and she reads it."
+c0_40tc,steward,"The crown's roll is hers, and she reads it."
+c0_40th,steward,"The crown's roll is hers, and she reads it."
+c0_40td,steward,"The crown's roll is hers, and she reads it."
+c0_40tg,steward,"The crown's roll is hers, and she reads it."
+c0_40tu,steward,"The crown's roll is hers, and she reads it."
+c0_40vf,steward,"The crown's roll is hers, and she reads it."
+c0_40vg,steward,"The crown's roll is hers, and she reads it."
+c0_40vs,steward,"The crown's roll is hers, and she reads it."
+c0_40wl,steward,"The crown's roll is hers, and she reads it."
+c0_40wr,steward,"The crown's roll is hers, and she reads it."
+c0_40wb,steward,"The crown's roll is hers, and she reads it."
+c0_40wt,steward,"The crown's roll is hers, and she reads it."
+c0_40wn,steward,"The crown's roll is hers, and she reads it."
+c0_40np,steward,"The crown's roll is hers, and she reads it."
+c0_40ne,steward,"The crown's roll is hers, and she reads it."
+c0_40ns,steward,"The crown's roll is hers, and she reads it."

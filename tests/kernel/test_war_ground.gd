@@ -1,9 +1,5 @@
 extends GutTest
 
-const TimeBudget := preload("res://tests/time_budget.gd")
-## A reading's worst case, in TimeBudget references, past which it trips:
-## twice the ratio measured when the wire was set (0.25–0.27).
-const HOVER_TRIPWIRE_REFS := 0.55
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The WAR ROOM slip's facts: the
@@ -19,16 +15,16 @@ func before_each() -> void:
 
 
 func _land_code() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_naval", "0")) != "1":
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if not r.is_naval:
+			return r.regiment_code
 	return ""
 
 
 func _naval_code() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_naval", "0")) == "1":
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if r.is_naval:
+			return r.regiment_code
 	return ""
 
 
@@ -73,7 +69,7 @@ func test_a_chosen_regiment_reads_its_factors_against_open_plains() -> void:
 	# a town's works only for the unit on its seat, or one that would take an
 	# empty seat
 	var seat := ArmyGround.seat_of(repo, state, town) if town != "" else ""
-	var works := String(r["works"]) if town != "" and String(r["town_holder"]) == String(Units.row(repo, code)["kingdom_code"]) \
+	var works := String(r["works"]) if town != "" and String(r["town_holder"]) == Units.realm_of(repo, code) \
 		and (seat == "" or seat == code) else ""
 	var plains := ArmyPower.power_on(repo, state, code, "defend", "plains", "")
 	@warning_ignore("integer_division")
@@ -97,10 +93,10 @@ func test_a_fleet_cannot_go_ashore() -> void:
 func test_an_empty_banner_reads_no_power_no_pace_and_no_days() -> void:
 	var code := _land_code()
 	var at := _land_point() + Vector2(3, 3)
-	var row: Dictionary = state.army_roster[code]
+	var row := Unit.edit_of(state, code)
 	for arm in ["infantry", "archers", "cavalry", "artillery", "fleet"]:
-		row[arm] = "0"   # day_step_m is 0 only for an empty banner (base_pace_km 0)
-	assert_false(Personnel.replace(repo, state, code, 0).has("error"))
+		row.set_men(arm, 0)   # day_step_m is 0 only for an empty banner (base_pace_km 0)
+	assert_true(Personnel.replace(repo, state, code, 0).is_ok())
 	var r := WarGround.reading(repo, state, at, code)
 	var g: Dictionary = r["regiment"]
 	assert_eq(int(g["defend"]), 0)
@@ -112,9 +108,9 @@ func test_an_empty_banner_reads_no_power_no_pace_and_no_days() -> void:
 func test_a_foreign_town_never_shows_a_garrison() -> void:
 	var mine := repo.resolve_realm("player_realm")
 	for code: String in repo.burgs:
-		var b: Dictionary = repo.burgs[code]
-		var at := Vector2(float(b["x"]), float(b["y"]))
-		var holder := MapOwnership.owner_of(repo, state, String(b.get("province_code", "")))
+		var b := repo.burgs[code]
+		var at := b.at
+		var holder := MapOwnership.owner_of(repo, state, b.province_code)
 		if holder == mine or holder == "":
 			continue
 		var r := WarGround.reading(repo, state, at, "")
@@ -127,15 +123,15 @@ func test_a_foreign_town_never_shows_a_garrison() -> void:
 ## seat.
 func _capital_camp() -> Dictionary:
 	var realm := repo.resolve_realm("player_realm")
-	var town := String(repo.kingdoms[realm]["capital_burg"])
+	var town := repo.kingdoms[realm].capital_burg
 	var seat := ArmyGround.seat_of(repo, state, town)
 	var camped: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, realm, state):
-		var c := String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, realm, state):
+		var c := r.regiment_code
 		if c != seat and ArmyGround.camped_by(repo, state, c) == town:
 			camped.append(c)
-	var b: Dictionary = repo.burgs[town]
-	return {"town": town, "seat": seat, "camped": camped, "at": Vector2(float(b["x"]), float(b["y"]))}
+	var b := repo.burgs[town]
+	return {"town": town, "seat": seat, "camped": camped, "at": b.at}
 
 
 ## The garrison is the unit on the seat; the rest of the camp is a count, the
@@ -150,10 +146,10 @@ func test_the_garrison_is_the_seat_and_the_camp_a_count() -> void:
 	var through := String((cap["camped"] as Array)[0])
 	ArmySystem.ensure(repo, state)
 	ArmyRoute.set_march(repo, state, through, (cap["at"] as Vector2) + Vector2(40.0, 0.0))
-	state.regiments[through]["x_m"] = ArmyRoute.pack_to_metres(repo, cap["at"]).x
-	state.regiments[through]["y_m"] = ArmyRoute.pack_to_metres(repo, cap["at"]).y
+	Regiment.edit_of(state, through).x_m = ArmyRoute.pack_to_metres(repo, cap["at"]).x
+	Regiment.edit_of(state, through).y_m = ArmyRoute.pack_to_metres(repo, cap["at"]).y
 	var r := WarGround.reading(repo, state, cap["at"], "")
-	var label := String(Units.row(repo, seat, state)["label"])
+	var label := Units.label_of(repo, seat, state)
 	assert_eq(r["garrison"], [label], "one name: the seat's")
 	assert_eq(int(r["camped"]), n - 1, "the camp, less the column on the march")
 	var texts := WarGround.lines(repo, r).map(func(l: Dictionary) -> String: return Words.text(repo, state, l["text"]))
@@ -191,20 +187,24 @@ func test_raking_leaves_the_days_out() -> void:
 	assert_false(texts.any(func(t: String) -> bool: return t.contains("away")))
 
 
-func test_a_reading_stays_inside_its_budget() -> void:
+## The slip is read again wherever the pointer rests, so it must stay cheap. Its dearest part
+## is the march it walks to the point: it walks that once, and reads little beside it.
+func test_a_reading_walks_its_march_once() -> void:
+	var counted := SuiteData.counting(repo)
 	var code := _land_code()
-	var far := _land_point() + Vector2(60, 40)   # a long march
-	WarGround.reading(repo, state, far, code)   # warm the grids
-	var ms := INF
-	for i in 3:
-		var t0 := Time.get_ticks_usec()
-		WarGround.reading(repo, state, far, code)
-		ms = minf(ms, float(Time.get_ticks_usec() - t0) / 1000.0)
-	# a regression tripwire in TimeBudget references: the balance's
-	# war_hover_budget_ms is the budget on a quiet machine
-	var ref := TimeBudget.reference_ms()
-	gut.p("hover: %.2f ms = %.2f references of %.2f ms" % [ms, ms / ref, ref])
-	assert_lt(ms / ref, HOVER_TRIPWIRE_REFS, "%.2f ms, %.2f references" % [ms, ms / ref])
+	var from := _land_point()
+	var far := from + Vector2(60, 40)
+	WarGround.reading(counted, state, far, code)   # warm the grids
+	counted.asked = 0
+	var days := ArmyRoute.march_days_between(counted, state, code, from, far)
+	var march := counted.asked
+	counted.asked = 0
+	var r := WarGround.reading(counted, state, far, code)
+	gut.p("%d days: the march reads %d balance values, the reading %d" % [days, march, counted.asked])
+	assert_eq(int(r["regiment"]["days"]), days)
+	assert_gt(days, 3, "a long march")
+	assert_lt(march, 30 * days, "a day of the march reads few values")
+	assert_lt(counted.asked - march, 120, "beside its march a reading reads few values")
 
 
 func test_a_land_regiment_cannot_march_into_the_sea() -> void:
@@ -319,8 +319,8 @@ func _texts(r: Dictionary) -> Array:
 
 
 func _town_point(code: String) -> Vector2:
-	var b: Dictionary = repo.burgs[code]
-	return Vector2(float(b["x"]), float(b["y"]))
+	var b := repo.burgs[code]
+	return b.at
 
 
 func test_a_road_carrying_trade_names_it() -> void:
@@ -343,7 +343,7 @@ func test_a_work_names_its_goods_and_at_home_its_month() -> void:
 	var codes: Array = WarEconomy.works(repo).keys()
 	codes.sort()
 	for code: String in codes:
-		var mine := MapOwnership.owner_of(repo, state, String(repo.burgs[code]["province_code"])) == realm
+		var mine := MapOwnership.owner_of(repo, state, repo.burgs[code].province_code) == realm
 		if mine and home == "":
 			home = code
 		elif not mine and abroad == "":
@@ -365,14 +365,14 @@ func test_a_work_names_its_goods_and_at_home_its_month() -> void:
 func test_a_market_town_names_its_market_and_food_price() -> void:
 	var m: Dictionary = WarEconomy.markets(repo)[0]
 	var r := WarGround.reading(repo, state, m["at"], "")
-	var label := String(repo.burgs[String(m["burg"])]["label"])
+	var label := repo.burgs[String(m["burg"])].label
 	var price := String.num(float(WarEconomy.food_price_permille(repo, String(m["id"]))) / 1000.0, 2)
 	assert_true(_texts(r).any(func(t: String) -> bool: return t.begins_with("Market of %s (" % label) and t.ends_with("— food at ×%s" % price)))
 
 
 func test_a_market_won_reads_ours() -> void:
 	var m: Dictionary = WarEconomy.markets(repo)[0]
-	var prov := String(repo.burgs[String(m["burg"])]["province_code"])
+	var prov := repo.burgs[String(m["burg"])].province_code
 	MapOwnership.set_owner(repo, state, prov, repo.resolve_realm("player_realm"), "test: the market's province is taken")
 	var r := WarGround.reading(repo, state, m["at"], "")
 	assert_true(_texts(r).any(func(t: String) -> bool: return t.begins_with("Market of ") and t.contains("(ours)")))

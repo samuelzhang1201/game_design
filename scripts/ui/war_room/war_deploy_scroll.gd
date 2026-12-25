@@ -13,7 +13,7 @@ extends Control
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
 
-signal sealed(result: WarDrafts.Answer)
+signal sealed(result: WarDrafts.Outcome)
 signal withdrawn
 
 var _phase := ""   # "", "wax", "press", "roll", "fly"
@@ -129,7 +129,7 @@ func unroll() -> void:
 ## A review line's words: who, where
 ## to, its supply point and a front's hold.
 static func line_words(data: DataRepository, state: GameState, l: WarDrafts.Line) -> String:
-	var who := String(Units.row(data, l.code, state).get("label", l.code))
+	var who := Units.label_of(data, l.code, state, l.code)
 	var text := Words.say(data, state, "ui.war.deploy.march", {"who": who, "place": Intel.place_label(data, state, l.draft.dest_px(data))}) \
 		if l.draft.is_march() else Words.say(data, state, "ui.war.deploy.halt", {"who": who})
 	if l.draft.supply_town != "":
@@ -227,7 +227,7 @@ func _send() -> void:
 	if _phase != "fly" or session.kernel.state == null or session.kernel.state != _sealing_state:
 		cancel()   # another reign took the table while the envelope flew: it sends nothing of its own
 		return
-	var result: WarDrafts.Answer = await session.ask(&"deploy_drafts")
+	var result: WarDrafts.Outcome = await session.ask(&"deploy_drafts")
 	_phase = ""
 	_sealing_state = null
 	(%Seal as Button).disabled = false

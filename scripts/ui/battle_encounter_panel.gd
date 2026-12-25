@@ -8,12 +8,11 @@ signal deployment_requested
 @onready var _summary: Label = %Summary
 @onready var _continue: Button = %Continue
 var _token := ""
-var _view: Dictionary = {}
 var _map_rect := Rect2()
 ## What `open` was last asked for, to word it again.
 var _repo: DataRepository
 var _state: GameState
-var _decision: Dictionary = {}
+var _decision: DecisionView = null
 
 func _ready() -> void:
 	_continue.pressed.connect(func() -> void: decision_selected.emit(_token, "continue"))
@@ -31,18 +30,18 @@ func reword() -> void:
 	if visible and _state != null:
 		open(_repo, _state, _decision)
 
-func open(repo: DataRepository, state: GameState, decision: Dictionary) -> void:
+func open(repo: DataRepository, state: GameState, decision: DecisionView) -> void:
 	_repo = repo
 	_state = state
 	_decision = decision
-	var battle := BattleSystem.battle_by_id(state, int(decision.get("battle_id", -1)))
-	if battle.is_empty():
+	var battle := BattleSystem.battle_by_id(state, decision.battle_id)
+	if battle == null:
 		hide()
 		return
 	var own: Array[String] = []
 	var enemy: Array[String] = []
 	for side: String in BattleSystem.SIDES:
-		for code: String in battle.get(side, []):
+		for code: String in battle.side(side).units:
 			var brief: Dictionary = Words.worded(repo, state, WarFolio.brief(repo, state, code))
 			var rows: Array = brief.get("rows", [])
 			var strength := Words.text(repo, state, rows[0]["text"]) if not rows.is_empty() else Words.say(repo, state, "ui.battle.strength_unknown")
@@ -53,12 +52,9 @@ func open(repo: DataRepository, state: GameState, decision: Dictionary) -> void:
 				enemy.append(line)
 	%OwnForces.text = "\n".join(own)
 	%EnemyForces.text = "\n".join(enemy)
-	var view: Dictionary = {}
-	for shown: Dictionary in BattlePresentation.snapshot(repo, state, repo.resolve_realm("player_realm"))["battles"]:
-		if int(shown["id"]) == int(battle["id"]):
-			view = shown["formation_view"]
-			break
-	show_decision(decision, Words.text(repo, state, BattleSystem.place_label(repo, state, battle)), view)
+	var field := BattlePresentation.snapshot(repo, state, repo.resolve_realm("player_realm")).field_of(battle.id)
+	show_decision(decision, Words.text(repo, state, BattleSystem.place_label(repo, state, battle.town, battle.at())),
+		field.agreements if field != null else "")
 
 func center_on(map_rect: Rect2) -> void:
 	_map_rect = map_rect
@@ -70,11 +66,10 @@ func _fit_center() -> void:
 	%Center.position = _map_rect.position - global_position
 	%Center.size = _map_rect.size
 
-func show_decision(decision: Dictionary, place: String, view: Dictionary = {}) -> void:
-	_view = view.duplicate(true)
-	_token = String(decision["token"])
+func show_decision(decision: DecisionView, place: String, agreements: Variant = "") -> void:
+	_token = decision.token
 	_title.text = Words.say(null, null, "ui.battle.contact_at", {"place": place})
 	_summary.text = ""
-	if not Msg.is_blank(view.get("agreements", "")):
-		_summary.text = Words.say(null, null, "ui.battle.agreements", {"agreements": view["agreements"]})
+	if not Msg.is_blank(agreements):
+		_summary.text = Words.say(null, null, "ui.battle.agreements", {"agreements": agreements})
 	show()

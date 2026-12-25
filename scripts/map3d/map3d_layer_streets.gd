@@ -57,7 +57,7 @@ func node_of(code: String) -> MeshInstance3D:
 
 
 func _process(_delta: float) -> void:
-	if __to_make.is_empty() or not __near():
+	if __to_make.is_empty() or not __near() or (houses_layer != null and houses_layer.is_busy()):
 		return
 	var code: String = __to_make.pop_front()
 	__nodes[code] = __make(code)
@@ -81,9 +81,10 @@ func __apply() -> void:
 
 
 func __make(code: String) -> MeshInstance3D:
-	var paved := Map3DHouseApron.kind_of(String(ctx.repo.burgs[code].get("group", "village")), ctx.repo) == "brick"
+	var paved := Map3DHouseApron.kind_of(ctx.repo.burgs[code].group, ctx.repo) == "brick"
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Map3DStreets.arrays(ctx.streets()[code], paved))
+	var terrain_m := float(ctx.terrain.get("vertex_spacing")) if ctx.terrain != null else 0.0
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Map3DStreets.arrays(ctx.streets()[code], paved, terrain_m))
 	var node := MeshInstance3D.new()
 	node.name = "streets_" + code
 	node.mesh = mesh

@@ -48,14 +48,17 @@ class DeadlineTests(unittest.TestCase):
                     f"Path({str(pid_file)!r}).write_text(str(os.getpid())); time.sleep(60)")
             proc = subprocess.Popen([sys.executable, str(RUNNER), "30", sys.executable, "-c", code])
             try:
+                # The file is there, still empty, a moment before the pid is in it.
                 limit = time.monotonic() + 5
-                while not pid_file.exists() and time.monotonic() < limit:
+                pid = ""
+                while pid == "" and time.monotonic() < limit:
                     time.sleep(0.02)
-                self.assertTrue(pid_file.exists())
+                    pid = pid_file.read_text() if pid_file.exists() else ""
+                self.assertNotEqual(pid, "")
                 proc.send_signal(signal.SIGTERM)
                 self.assertEqual(proc.wait(timeout=5), 143)
                 with self.assertRaises(ProcessLookupError):
-                    os.kill(int(pid_file.read_text()), 0)
+                    os.kill(int(pid), 0)
             finally:
                 if proc.poll() is None:
                     proc.kill()

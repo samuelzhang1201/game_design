@@ -26,6 +26,15 @@ tie_friend_distance,100,two ministers whose views lie closer than this may becom
 tie_friend_temper,30,and only if their tempers are at most so far apart
 tie_friend_sides,4,two ministers become friends once they stood on one side so many times more often than on opposite ones
 tie_friend_sentiment,30,"what two friends feel for each other as the tie forms, and what that returns to"
+debate_temper,30,"CouncilDebates: a minister of at least this temper says so when he disagrees with another over a decision of the king's"
+debate_distance,50,"and only if the two lie at least so far apart on the axis that moved them (0 to 200)"
+debate_weight,20,"and only over a decision whose signature on that axis is at least this, for or against: no quarrel over where one regiment stands"
+debate_side_opinion,4,what the minister whose side the king takes thinks of him
+debate_against_opinion,-6,and the one he rules against
+debate_neither_opinion,-2,"what each of the two thinks of a king who takes neither side, or leaves them a month without an answer"
+debate_against_tie,-8,what the one ruled against feels for the other
+debate_side_tie,-3,and the one upheld for him
+debate_neither_tie,-4,what each feels for the other when neither has his way
 belief_threshold,55,claims at or above this belief are swallowed as fact
 belief_corroboration_bonus,8,per agreeing fact the listener already knows; also the penalty per contradicting fact
 belief_trait_paranoid,-10,paranoid listeners discount every claim

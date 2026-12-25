@@ -30,16 +30,13 @@ func test_default_pack_loads_with_its_world_and_art() -> void:
 ## kernel sees downstream is a concrete kingdom_code from the loaded pack.
 func test_authored_realms_resolve_through_the_pack() -> void:
 	var repo := _fresh()
-	var player := {}
-	for r in repo.roles:
-		if String(r["id"]) == "you":
-			player = r
-	assert_false(player.is_empty(), "roles.csv has the player")
-	assert_eq(String(player["kingdom_slot"]), "player_realm",
+	var player := repo.authored_person("you")
+	assert_not_null(player, "roles.csv has the player")
+	assert_eq(player.kingdom_slot, "player_realm",
 		"the authored value is a slot, not a map's kingdom code")
-	assert_eq(String(player["kingdom"]), repo.resolve_realm("player_realm"),
+	assert_eq(player.kingdom, repo.resolve_realm("player_realm"),
 		"what the engine reads is the resolved code")
-	assert_true(repo.kingdoms.has(String(player["kingdom"])),
+	assert_true(repo.kingdoms.has(player.kingdom),
 		"and that code is a real kingdom on this map")
 
 ## Regression guard. If someone re-introduces a literal kingdom code into an
@@ -62,19 +59,16 @@ func test_no_authored_csv_names_a_map_kingdom_directly() -> void:
 func test_reloading_a_pack_re_resolves_from_the_authored_slot() -> void:
 	var repo := _fresh()
 	assert_true(MapPackLoader.load_map(repo, repo.map_id), "same pack reloads")
-	var player := {}
-	for r in repo.roles:
-		if String(r["id"]) == "you":
-			player = r
-	assert_eq(String(player["kingdom_slot"]), "player_realm",
+	var player := repo.authored_person("you")
+	assert_eq(player.kingdom_slot, "player_realm",
 		"the slot survives resolution and stays re-resolvable")
-	assert_true(repo.kingdoms.has(String(player["kingdom"])),
+	assert_true(repo.kingdoms.has(player.kingdom),
 		"and still resolves to a real kingdom")
 	# Filling must start from the authored text every time, or a second pack
 	# would substitute into map one's already-substituted prose.
 	for r in repo.facts:
-		if String(r["fact_code"]) == "fact_raider_muster":
-			assert_eq(String(r["text"]), "%s is massing for a raid eastward."
+		if r.fact_code == "fact_raider_muster":
+			assert_eq(r.text, "%s is massing for a raid eastward."
 				% repo.realm_label("raider_realm"))
 
 ## Prose says {raider_realm}, never a kingdom's name, so a re-export that
@@ -96,14 +90,14 @@ func test_realm_tokens_in_prose_fill_from_the_pack() -> void:
 ## the bound kingdom's name.
 func test_authored_prose_reaches_the_engine_already_filled() -> void:
 	var repo := _fresh()
-	var muster := {}
+	var muster: AuthoredFact = null
 	for r in repo.facts:
-		if String(r["fact_code"]) == "fact_raider_muster":
+		if r.fact_code == "fact_raider_muster":
 			muster = r
-	assert_false(muster.is_empty(), "facts.csv still carries the muster fact")
-	assert_string_contains(String(muster["_authored"]["text"]), "{raider_realm}")
-	assert_string_contains(String(muster["text"]), repo.realm_label("raider_realm"))
-	assert_false(String(muster["text"]).contains("{"), "no token survives to the UI")
+	assert_not_null(muster, "facts.csv still carries the muster fact")
+	assert_string_contains(muster.authored_text, "{raider_realm}")
+	assert_string_contains(muster.text, repo.realm_label("raider_realm"))
+	assert_false(muster.text.contains("{"), "no token survives to the UI")
 
 ## maps.csv carries a free-text notes column; an unquoted comma in it
 ## shifts every column after it, silently reading the notes tail as the
@@ -159,7 +153,7 @@ func test_the_pack_names_every_land_cell_as_a_manor() -> void:
 		assert_eq(repo.manor_by_label[label], id)
 		var burg := String(row["burg_code"])
 		if burg != "":
-			assert_true(String(row["label"]).begins_with(String(repo.burgs[burg]["label"])),
+			assert_true(String(row["label"]).begins_with(repo.burgs[burg].label),
 				"%s is named after its burg" % row["label"])
 	assert_eq(repo.manor_by_code.size(), repo.manors.size(), "codes are unique")
 
@@ -186,8 +180,8 @@ func test_the_cell_index_finds_each_land_cell_under_its_centre() -> void:
 func test_the_crown_starts_with_the_capitals_province_only() -> void:
 	var repo := _fresh()
 	var state := SuiteData.campaign(repo, 42)
-	var realm: Dictionary = repo.kingdoms[repo.resolve_realm("player_realm")]
-	var capital_province := String(repo.burgs[String(realm["capital_burg"])]["province_code"])
+	var realm := repo.kingdoms[repo.resolve_realm("player_realm")]
+	var capital_province := repo.burgs[realm.capital_burg].province_code
 	assert_eq(MapManors.controlled_provinces(repo, state), [capital_province])
 	assert_gt(MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm")).size(), 1,
 		"the realm itself is larger")
@@ -207,14 +201,12 @@ func test_the_manor_focus_table_fits_the_pack() -> void:
 	var repo := _fresh()
 	assert_gt(repo.manor_focus.size(), 5, "a real choice of chief goods")
 	for code: String in repo.manor_focus:
-		var row: Dictionary = repo.manor_focus[code]
-		assert_false(repo.world_row("economy", "goods", String(row["good_code"])).is_empty(),
-			"%s: the pack trades %s" % [code, String(row["good_code"])])
-		var biomes := String(row["biomes"])
-		if biomes != "any":
-			for b: String in biomes.split("|"):
-				assert_true(repo.biomes.has(int(b)), "%s: biome %s exists" % [code, b])
-		assert_gt(float(row["yield_per_1000"]), 0.0)
+		var focus := repo.manor_focus[code]
+		assert_false(repo.world_row("economy", "goods", focus.good_code).is_empty(),
+			"%s: the pack trades %s" % [code, focus.good_code])
+		for b in focus.biomes:
+			assert_true(repo.biomes.has(b), "%s: biome %d exists" % [code, b])
+		assert_gt(focus.yield_per_1000, 0.0)
 	var state := SuiteData.campaign(repo, 42)
 	for province: String in MapManors.controlled_provinces(repo, state):
 		for cell: int in MapManors.manors_of_province(repo, province):

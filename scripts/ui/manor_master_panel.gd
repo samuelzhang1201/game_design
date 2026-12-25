@@ -217,11 +217,11 @@ func _rebuild() -> void:
 		# figure beside the fogged text that replaces it would invite a leak.
 		table_rows.append({"cell": cell, "label": MapManors.label_of(repo, cell),
 			"house": Words.say(session.kernel.data, session.kernel.state, "ui.manors.the_crown") if crowns else house, "family": house, "crowns": crowns,
-			"province": String(repo.provinces.get(MapManors.province_of(repo, cell, session.kernel.state), {}).get("label", "")),
+			"province": repo.province_label(MapManors.province_of(repo, cell, session.kernel.state)),
 			"people_text": people_text, "rent": rent_shown,
 			"value": value_shown, "full": full,
 			"buildings": ManorBuildings.buildings_of(state, cell).size(),
-			"focus": Words.data_line(repo, repo.manor_focus.get(ManorFocus.focus_of(repo, state, cell), {}), "label")})
+			"focus": Words.focus_name(repo, ManorFocus.focus_of(repo, state, cell))})
 	table_rows.sort_custom(_compare)
 	var cap := int(repo.bal("manor_master_max_rows"))
 	_left_out = maxi(table_rows.size() - cap, 0)

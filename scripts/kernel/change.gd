@@ -21,6 +21,10 @@ func line(data: DataRepository) -> Variant:
 	return numbered(what(data), delta, reason)
 
 
+func _by_hand() -> Array[String]:
+	return ["whole"]
+
+
 func to_dict() -> Dictionary:
 	var row := super()
 	if whole:
@@ -39,22 +43,61 @@ func clone() -> StateRecord:
 	return change
 
 
-## A line of a log: what one thing moved by, in which month and why. What moved is the log's owner.
+## A line of a log (ChangeLog): in which month something changed, by how much and why. Never written
+## again once it stands in its log.
 class Entry:
 	extends Change
 	const ALWAYS: Array[String] = ["tick", "delta", "reason"]
+	const SOMETIMES: Array[String] = ["about", "kind", "from", "to", "source"]
 
 	var tick := 0
+	## What changed: a field of the world, a province, a manor's cell, a trait; "" where the log is
+	## about one thing alone.
+	var about := ""
+	## What happened to it, in a log where more than one thing can.
+	var kind := ""
+	## What it was and what it became: its holder, its tier, a building, the regiments of an army.
+	var from := ""
+	var to := ""
+	## Who moved it: an order's code, an event, a warrant.
+	var source := ""
 
 
-	func _init(p_tick := 0, p_delta := 0.0, p_reason: Variant = "") -> void:
+	func _init(p_tick := 0, p_delta := 0.0, p_reason: Variant = "", p_whole := false) -> void:
 		tick = p_tick
 		delta = p_delta
 		reason = p_reason
+		whole = p_whole
+
+
+	## A line about `p_about`, one of several things the log follows.
+	static func of(p_tick: int, p_about: String, p_kind: String, p_reason: Variant) -> Entry:
+		var entry := Entry.new(p_tick, 0.0, p_reason)
+		entry.about = p_about
+		entry.kind = p_kind
+		return entry
+
+
+	## The same line with what it was and what it became.
+	func between(p_from: String, p_to: String) -> Entry:
+		from = p_from
+		to = p_to
+		return self
+
+
+	## The same line with how much: days, gold, points.
+	func by(p_delta: float, p_whole := false) -> Entry:
+		delta = p_delta
+		whole = p_whole
+		return self
 
 
 	func _always() -> Array[String]:
 		return ALWAYS
+
+
+	func _sometimes() -> Array[String]:
+		return SOMETIMES
 
 
 ## A metric of the realm, or a count under a word of its own ("manor", "promise").

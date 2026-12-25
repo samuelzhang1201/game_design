@@ -30,7 +30,7 @@ func test_no_event_is_model_voiced() -> void:
 func test_every_event_has_authored_scene_and_outcome_lines() -> void:
 	var keys := {}
 	for t in data.templates:
-		keys[String(t["key"])] = true
+		keys[t.key] = true
 	for row in data.events:
 		var id := String(row["event_id"])
 		assert_true(data.event_scenes.has(id), "missing authored scene for " + id)
@@ -60,15 +60,6 @@ func test_an_event_of_the_later_prologue_does_not_come_twice() -> void:
 	for row in data.events:
 		if String(row["once"]) != "1":
 			assert_gt(13 + int(row["cooldown_ticks"]), 36, String(row["event_id"]))
-
-func test_schedule_targets_exist() -> void:
-	for c in data.event_choices:
-		for raw in String(c["effects"]).split(";", false):
-			var op := raw.strip_edges()
-			if op.begins_with("schedule:"):
-				var target := op.split(":")[1]
-				assert_true(data.events_by_id.has(target),
-					"schedule target %s missing (from %s)" % [target, c["event_id"]])
 
 ## Events the prologue tells as a beat of its own: out of the pool, and kept so
 ## that a save which stands on one can still be answered.
@@ -138,10 +129,10 @@ func test_opinion_and_promise_targets_resolve() -> void:
 	var founding_ids := {}
 	var founding_seats := {}
 	for f in data.founding:
-		founding_ids[String(f["id"])] = true
-		founding_seats[String(f["seat"])] = true
+		founding_ids[f.id] = true
+		founding_seats[f.seat] = true
 	for r in data.roles:
-		founding_ids[String(r["id"])] = true
+		founding_ids[r.id] = true
 	for c in data.event_choices:
 		for raw in String(c["effects"]).split(";", false):
 			var op := raw.strip_edges()

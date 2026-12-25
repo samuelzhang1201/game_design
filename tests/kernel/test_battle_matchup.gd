@@ -73,10 +73,10 @@ func test_resolved_battles_carry_the_matchup_factor() -> void:
 	codes.sort()
 	var code := String(codes[0])
 	var enemies := [String(codes[1]), String(codes[2])]
-	assert_false(Personnel.move(data, state, enemies[1], "fit", "wounded",
-		ArmySystem.fit_count(data, state, enemies[1]) / 2).has("error"))
-	var expected := BattleMatchup.permille(data, Units.row(data, code, state),
-		enemies.map(func(e: String) -> Dictionary: return Units.row(data, e, state)), true,
+	assert_true(Personnel.move(data, state, enemies[1], "fit", "wounded",
+		ArmySystem.fit_count(data, state, enemies[1]) / 2).is_ok())
+	var expected := BattleMatchup.permille(data, Units.row(data, code, state).arms(),
+		enemies.map(func(e: String) -> Dictionary: return Units.row(data, e, state).arms()), true,
 		enemies.map(func(e: String) -> int: return ArmySystem.fit_permille(data, state, e)))
 	var resolved := BattleRounds.unit_strength(data, state, code, Callable(), true, enemies)
 	assert_false(resolved.has("error"), str(resolved))

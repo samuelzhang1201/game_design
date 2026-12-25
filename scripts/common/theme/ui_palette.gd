@@ -203,7 +203,8 @@ static func command_label(text: String) -> String:
 
 ## "ASK THE COUNCIL" / "ask the council" -> "Ask the Council"; "BUY — 3508
 ## gold" -> "Buy — 3,508 Gold"; a word with a figure in it ("20g", "5d") is
-## left as written but for its grouping.
+## left as written but for its grouping, and so is a word with Chinese in it
+## ("召集Harrow家族").
 static func command_text(text: String) -> String:
 	var small := ["of", "the", "and", "a", "an", "as", "by", "in", "on", "to", "at", "or", "for", "from", "with"]
 	var words := text.split(" ")
@@ -214,12 +215,14 @@ static func command_text(text: String) -> String:
 		if w.is_valid_int():
 			words[i] = format_int(w.to_int())
 			continue
-		var has_digit := false
+		var as_written := false
 		for c in w:
-			if c >= "0" and c <= "9":
-				has_digit = true
+			# a figure with its unit ("20g"), or Chinese (from U+2E80 on), which
+			# has no title case and no spaces round the Latin names inside it
+			if (c >= "0" and c <= "9") or c.unicode_at(0) >= 0x2E80:
+				as_written = true
 				break
-		if has_digit:
+		if as_written:
 			continue
 		var lw := w.to_lower()
 		# A small word stays small but first and last (title case).

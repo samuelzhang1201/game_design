@@ -73,8 +73,8 @@ static func remember(state: GameState, suggestions: Array) -> void:
 
 
 ## What makes two proposals the same advice: the order, and of its params the law and the
-## value it would take, the faction, the works, the goods, the candidate for a seat. The gold of a purchase and the
-## member bought out of a faction do not make a new one.
+## value it would take, the faction, the works, the goods, the candidate for a seat. The gold
+## of a purchase and the member bought out of a faction do not make a new one.
 static func order_key(req: ActionRequest) -> String:
 	var parts: Array[String] = [req.action_code]
 	for param: String in ["law", "value", "faction", "project", "pool", "candidate"]:
@@ -88,12 +88,12 @@ static func order_key(req: ActionRequest) -> String:
 func _law_sug(state: GameState, seat: String, law: String, step: int, value: String,
 		pitch_key: String) -> Array:
 	var d := LawSystem.def(data, law)
-	if d.is_empty():
+	if d == null:
 		return []
 	var now := LawSystem.decreed(data, state, law)
 	var to := value
-	if String(d["kind"]) == "range":
-		to = str(clampi(int(now) + step, int(d["values"][0]), int(d["values"][1])))
+	if d.is_range():
+		to = d.nearest(int(now) + step)
 	if to == now:
 		return []
 	return [_sug(seat, ActionRequest.make(LawSystem.ACTION, {"law": law, "value": to}), pitch_key)]
@@ -118,7 +118,7 @@ func _faction_sug(state: GameState, seat: String, faction: String) -> Array:
 			granted.push_front(request)
 		else:
 			granted.append(request)
-	var label: Variant = DataRepository.authored(data.factions[faction], "label")
+	var label: Variant = data.factions[faction].named()
 	if not bought.is_empty():
 		var price := func(request: ActionRequest) -> int:
 			return FactionOrders.price_of(data, state, faction, String(request.params["character"]))
@@ -171,11 +171,11 @@ func _candidates_for(concern: Dictionary, state: GameState) -> Array:
 func __recruits(state: GameState) -> Array:
 	var out: Array = []
 	for seat: String in CouncilSeats.to_fill(data, state).slice(0, 1):
-		for row: Dictionary in CouncilSeats.open_rows(data, state, seat):
-			var who := String(row["candidate"])
-			var sug := _sug(String(row["put_forward_by"]),
+		for row in CouncilSeats.open_rows(data, state, seat):
+			var who := row.candidate
+			var sug := _sug(row.put_forward_by,
 				ActionRequest.make(CouncilSeats.RECRUIT, {"seat": seat, "candidate": who}), "recruit",
-				{"character": who, "seat": seat, "gold": MapRegiments.grouped(int(row["gold"]))})
+				{"character": who, "seat": seat, "gold": MapRegiments.grouped(row.gold + int(OrderCosts.gold_of(data, CouncilSeats.RECRUIT)))})
 			sug["pitch_key"] = "recruit_" + who   # each has a line of their own; what it costs reads alike
 			out.append(sug)
 	return out

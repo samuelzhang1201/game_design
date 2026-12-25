@@ -66,8 +66,8 @@ var daylight: Map3DDaylight
 var _qual: Map3DQualityView
 ## DEV MODE: every realm's regiments, set from the pause menu (the context's once loaded).
 var _dev := false
-var _battle_snapshot: Dictionary = {}
-var _snapshot: Dictionary = {}
+var _battle_snapshot := BattleMapView.new()
+var _snapshot := Map3DSnapshot.new()
 var _meta: Dictionary = {}
 var _loaded := false
 var _tried := false
@@ -104,8 +104,8 @@ var __feed := Map3DFeed.new()
 ## Feed the view (MapScreen.feed_from, the title) before its world loads; after,
 ## this sets the context's fields too.
 func feed(state_fn: Callable, clock_fn := Callable(), day_fn := Callable(), revision_fn := Callable(),
-		settling_fn := Callable()) -> Map3DView:
-	__feed.take(state_fn, clock_fn, day_fn, revision_fn, settling_fn)
+		settling_fn := Callable(), share: FrameShare = null) -> Map3DView:
+	__feed.take(state_fn, clock_fn, day_fn, revision_fn, settling_fn, share)
 	if _ctx != null:
 		__feed.apply(_ctx)
 	return self
@@ -272,9 +272,12 @@ func _load_lines() -> void:
 func _load_finish() -> void:
 	_loaded = true
 	_rig.place(_ctx.home(), _rig.start_distance(), 0.0)
+	_houses.finish()
+	_ctx.cam.shown_settlements()  # their marks are stood here, not in the first frame that asks for them
 	_update_line_scale()
 	_hud.bind(_ctx, Map3DHudSources.new(_mode, _units, _selection, _couriers, aim, _ctx.game, _ctx.cam))  # the HUD redraws itself on every camera move
 	_hud.visible = true
+	add_child(Map3DNameCuts.new(_repo))  # beside the HUD, which the title hides
 	_refresh_theme()  # a theme lit before the first load
 	_apply_quality()
 
@@ -406,6 +409,7 @@ func _sync_unit_mode(force: bool = false) -> void:
 	var next := Map3DUnits.symbol_mode(_mode.symbols, _ctx.cam.distance, enter, leave)
 	var changed := next != _mode.symbols
 	_mode.symbols = next
+	_units.soon = _mode.military and next and _ctx.cam.distance <= leave * _repo.bal("map3d_unit_ready_ahead")
 	if _units.shown != (_mode.military and not next): _units.set_shown(_mode.military and not next)
 	_hud.apply_military_mode(next, _mode.military and _loaded, changed or force)
 
@@ -454,13 +458,13 @@ func look_at_pack(pack_px: Vector2, at_distance: float = -1.0, aside_px := Vecto
 ## The camera turned to battle `id` so that every unit in it the crown sees stands within
 ## `map3d_battle_frame_share` of the view, both lines and the ground between; the yaw is the player's.
 func look_at_battle(id: int) -> void:
-	var field: Dictionary = _hud.battles().field(id) if _loaded else {}
-	if field.is_empty():
+	var field := _hud.battles().field(id) if _loaded else null
+	if field == null:
 		return
 	_units.step(0.0)
 	var drawn := _units.drawn_positions()
-	var at: Array[Vector2] = [_ctx.to_world(field["at_pack"])]
-	for code: String in field["units"]:
+	var at: Array[Vector2] = [_ctx.to_world(field.at_pack)]
+	for code in field.units:
 		if drawn.has(code):
 			at.append(drawn[code])
 	var round_them := Map3DGeometry.circle_round(at)
@@ -492,16 +496,16 @@ func set_layer_visible(layer: String, on: bool) -> void:
 
 
 ## Copied presentation data from the UI bridge, safe before a world loads.
-func apply_snapshot(snapshot: Dictionary) -> void:
+func apply_snapshot(snapshot: Map3DSnapshot) -> void:
 	_snapshot = snapshot
 	if _ctx != null:
 		_king.apply_snapshot(snapshot)
 		_units.apply_snapshot(snapshot)
 
-## The informed projection's map fields (`map_units`, `battle_signals`, `duel_shows`, `envoy_shows`, `fields`), copied, for the battle pieces and marks.
-func apply_battle_snapshot(snapshot: Dictionary) -> void:
-	_battle_snapshot = snapshot.duplicate(true)
+## What the crown knows of its battles, for the battle pieces and marks.
+func apply_battle_snapshot(snapshot: BattleMapView) -> void:
+	_battle_snapshot = snapshot
 	if _units != null:
 		_units.apply_battle_snapshot(_battle_snapshot)
 	if _hud != null:
-		_hud.battles().set_fields(_battle_snapshot.get("fields", []))
+		_hud.battles().set_fields(_battle_snapshot.fields)

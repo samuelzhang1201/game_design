@@ -8,45 +8,16 @@ extends RefCounted
 
 
 static func court_and_story(repo: DataRepository, dir: String) -> bool:
-	var trait_rows := DataCsv.parse_csv(DataCsv.table_path(dir, "character_traits"), ["trait_code"])
-	if trait_rows.is_empty():
+	if not __load_orders(repo, dir):
 		return false
-	for r in trait_rows:
-		repo.traits[r["trait_code"]] = r
-	var seat_rows := DataCsv.parse_csv(DataCsv.table_path(dir, "council_seats"), ["seat_code"])
-	if seat_rows.is_empty():
-		return false
-	for r in seat_rows:
-		repo.seats[r["seat_code"]] = r
-	var court_rows := DataCsv.parse_csv(DataCsv.table_path(dir, "policy_actions_court_additions"), ["action_code"])
-	if court_rows.is_empty():
-		return false
-	for r in court_rows:
-		repo.actions[r["action_code"]] = r
-	if not repo.load_if_present(DataCsv.table_path(dir, "policy_actions_domain"), ["action_code"],
-			func(r): repo.actions[r["action_code"]] = r):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "founding_council"), ["id", "display_name", "seat"],
-			func(r): repo.founding.append(r)):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "roles"), ["id", "display_name", "seat"],
-			func(r): repo.roles.append(r)):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "commanders"),
-			["character_id", "realm_slot", "eligible", "unit_kinds", "portrait_key", "reserve_priority"],
-			func(r): repo.commanders[r["character_id"]] = r):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "recruitment"),
-			["arm", "commoner_gold", "noble_gold", "commander_gold", "equipment_gold_per_element", "build_days", "requires_port"],
-			func(r): repo.recruitment[r["arm"]] = r):
+	if not __load_people(repo, dir):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "noble_quality"),
 			["identity", "power_permille", "discipline_permille", "supply_permille", "wage_per_1000_per_month"],
 			func(r): repo.noble_quality[r["identity"]] = r):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "relationships"),
-			["from_id", "to_id", "rel_type", "sentiment", "reason"],
-			func(r): repo.relationships.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "relationships"), func(line: CsvLine) -> void:
+			repo.relationships.append(AuthoredTie.of(line))):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "world_rules"),
 			["rule_code", "kind", "verdict"],
@@ -55,24 +26,19 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "claim_types"), ["claim_type", "label"],
 			func(r): repo.claim_types[r["claim_type"]] = r):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "facts"),
-			["fact_code", "kind", "subject", "claim_type", "text", "truth"],
-			func(r): repo.facts.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "facts"), func(line: CsvLine) -> void:
+			repo.facts.append(AuthoredFact.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "regions"), ["region_code", "label"],
-			func(r): repo.regions[r["region_code"]] = r):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "regions"), func(line: CsvLine) -> void:
+			var one := Region.of(line)
+			repo.regions[one.region_code] = one):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "locations"),
-			["location_code", "region_code", "label", "kind", "occupants"],
-			func(r): repo.locations[r["location_code"]] = r):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "locations"), func(line: CsvLine) -> void:
+			var one := Location.of(line)
+			repo.locations[one.location_code] = one):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "templates"), ["key", "trait", "text"],
-			func(r): repo.templates.append(r)):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "action_signatures"),
-			["action_code", "variant", "centralism", "militarism", "orthodoxy",
-			"tax_incidence", "expansionism"],
-			func(r): repo.signatures.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "templates"), func(line: CsvLine) -> void:
+			repo.templates.append(TemplateLine.of(line))):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "events"),
 			["event_id", "category", "trigger", "weight", "cooldown_ticks", "once",
@@ -121,30 +87,17 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "arc_beats"), ["arc_id", "branch", "from_tick"],
 			func(r): repo.arc_beats.append(r)):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "faction_escalation"),
-			["stage", "stage_code", "label", "min_faction_power", "min_ticks_at_stage",
-			"visible_without_spymaster", "admin_capacity",
-			"dues_withheld_permille", "summons", "lays_decrees_aside", "escalates_to", "deescalates_to"],
-			func(r): repo.faction_stages[r["stage_code"]] = r):
+	if not repo.load_if_present(DataCsv.table_path(dir, "chapter_cards"),
+			["card_id", "variant", "requires", "to_tick", "title", "line", "picture"],
+			func(r): repo.chapter_cards.append(r)):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "concerns"), ["metric", "seat", "way", "line", "unit", "warn",
-			"from_tick", "to_tick", "by_tick", "requires", "told"], func(r): repo.concerns.append(r)):
+	if not __load_factions(repo, dir):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "candidates"),
-			["candidate", "seat", "from_tick", "requires", "gold", "put_forward_by"], func(r): repo.candidates.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "candidates"), func(line: CsvLine) -> void:
+			repo.candidates.append(SeatCandidate.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "factions"),
-			["faction_id", "label", "leader", "stage_cap", "enforced_by", "bargain_after"],
-			func(r): repo.factions[r["faction_id"]] = r):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "faction_leverage"), ["faction_id", "requires", "power", "label"],
-			func(r): repo.faction_leverage.append(r)):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "faction_demands"), ["faction_id", "unmet", "law", "value"],
-			func(r): repo.faction_demands.append(r)):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "faction_beats"), ["faction_id", "stage", "branch", "from_tick", "to_tick", "secret"],
-			func(r): repo.faction_beats.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "concerns"), func(line: CsvLine) -> void:
+			repo.concerns.append(ConcernRule.of(line))):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "world_schema"),
 			["path", "type", "good_direction", "llm_cap"],
@@ -153,21 +106,93 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "metric_polarity"), ["metric", "good_direction"],
 			func(r): repo.metric_polarity[r["metric"]] = int(float(r["good_direction"]))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "order_costs"), ["action_code", "cost", "always"],
-			func(r): repo.order_costs[r["action_code"]] = r):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "summons_answers"), func(line: CsvLine) -> void:
+			repo.summons_answers.append(SummonsAnswer.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "summons_answers"),
-			["min_score", "answer", "delay_days", "men_permille"],
-			func(r): repo.summons_answers.append({"min_score": int(r["min_score"]), "answer": String(r["answer"]),
-				"delay_days": int(r["delay_days"]), "men_permille": int(r["men_permille"])})):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "standing_bands"),
-			["band", "min_standing", "seed", "toll_permille"],
-			func(r): repo.standing_bands.append({"band": String(r["band"]), "min_standing": int(r["min_standing"]),
-				"seed": int(r["seed"]), "toll_permille": int(r["toll_permille"])})):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "standing_bands"), func(line: CsvLine) -> void:
+			repo.standing_bands.append(StandingBand.of(line))):
 		return false
 	return true
 
+## The orders, what each always costs and what the council thinks of it.
+## The council's seats, the traits, the people the story has, and who of them may command. No
+## campaign can be without the first two.
+static func __load_people(repo: DataRepository, dir: String) -> bool:
+	if not (DataCsv.read_lines(DataCsv.table_path(dir, "character_traits"), func(line: CsvLine) -> void:
+			var one := CharacterTrait.of(line)
+			repo.traits[one.trait_code] = one) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "council_seats"), func(line: CsvLine) -> void:
+			var one := CouncilSeat.of(line)
+			repo.seats[one.seat_code] = one) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "founding_council"), func(line: CsvLine) -> void:
+			repo.founding.append(AuthoredPerson.of(line))) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "roles"), func(line: CsvLine) -> void:
+			repo.roles.append(AuthoredPerson.of(line))) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "commanders"), func(line: CsvLine) -> void:
+			var one := Commission.of(line)
+			repo.commissions[one.character_id] = one)):
+		return false
+	if repo.traits.is_empty() or repo.seats.is_empty():
+		DataRepository.last_error = "no traits or no seats of the council in " + dir
+		return false
+	return true
+
+
+static func __load_factions(repo: DataRepository, dir: String) -> bool:
+	return DataCsv.read_lines(DataCsv.table_path(dir, "faction_escalation"), func(line: CsvLine) -> void:
+			var stage := FactionStage.of(line)
+			repo.faction_stages[stage.stage_code] = stage) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "factions"), func(line: CsvLine) -> void:
+			var faction := FactionRule.of(line)
+			repo.factions[faction.faction_id] = faction) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "faction_leverage"), func(line: CsvLine) -> void:
+			repo.faction_leverage.append(FactionLeverage.of(line))) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "faction_demands"), func(line: CsvLine) -> void:
+			repo.faction_demands.append(FactionDemand.of(line))) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "faction_beats"), func(line: CsvLine) -> void:
+			repo.faction_beats.append(FactionBeat.of(line)))
+
+
+static func __load_orders(repo: DataRepository, dir: String) -> bool:
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "policy_actions_court_additions"), func(line: CsvLine) -> void:
+			var rule := ActionRule.of(line)
+			rule.personal = line.text("personal") == "yes"   # the realm's orders have no such column
+			repo.actions[rule.action_code] = rule):
+		return false
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "policy_actions_domain"), func(line: CsvLine) -> void:
+			var rule := ActionRule.of(line)
+			repo.actions[rule.action_code] = rule):
+		return false
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "order_costs"), func(line: CsvLine) -> void:
+			var cost := OrderCost.of(line)
+			repo.order_costs[cost.action_code] = cost):
+		return false
+	return DataCsv.read_lines(DataCsv.table_path(dir, "action_signatures"), func(line: CsvLine) -> void:
+		repo.signatures.append(ActionSignature.of(line)))
+
+
+## Every table that says something of an arm, onto one ArmRule. army_speed.csv has every arm and
+## is read first: its order is the arms' order, in the lists and in a regiment's split.
+static func __load_arm_rules(repo: DataRepository, dir: String) -> bool:
+	return __read_arms(repo, dir, "army_speed", func(rule: ArmRule, line: CsvLine) -> void:
+			rule.km_per_day = line.whole("km_per_day")) \
+		and __read_arms(repo, dir, "army_split", func(rule: ArmRule, line: CsvLine) -> void:
+			rule.split = ArmRule.Split.of(line)) \
+		and __read_arms(repo, dir, "army_clearance", func(rule: ArmRule, line: CsvLine) -> void:
+			rule.clear_m = line.whole("clear_m")) \
+		and __read_arms(repo, dir, "army_scouting", func(rule: ArmRule, line: CsvLine) -> void:
+			rule.scout_km = line.whole("scout_km")
+			rule.arc_deg = line.whole("arc_deg")) \
+		and __read_arms(repo, dir, "recruitment", func(rule: ArmRule, line: CsvLine) -> void:
+			rule.hire = ArmRule.Hire.of(line))
+
+
+static func __read_arms(repo: DataRepository, dir: String, table: String, read: Callable) -> bool:
+	return DataCsv.read_lines(DataCsv.table_path(dir, table), func(line: CsvLine) -> void:
+		var arm := line.text("arm")
+		if not repo.arm_rules.has(arm):
+			repo.arm_rules[arm] = ArmRule.new()
+		read.call(repo.arm_rules[arm], line))
 
 static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "manor_card_sections"), ["section", "label", "keys", "rates"],
@@ -182,44 +207,42 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 				"label": String(r["label"]), "fields": String(r["fields"]).split("|", false),
 				"list": int(float(r["list"])) == 1, "sentences": int(float(r["list"])) == 2, "cards": String(r["cards"]).split("|", false)})):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "talk_poses"),
-			["pose", "falls_back_to", "shift_x_px", "shift_y_px"],
-			func(r): repo.talk_poses[String(r["pose"])] = {"falls_back_to": String(r["falls_back_to"]),
-				"shift": Vector2(float(r["shift_x_px"]), float(r["shift_y_px"]))}):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "talk_poses"), func(line: CsvLine) -> void:
+			var one := PoseRule.of(line)
+			repo.talk_poses[one.pose] = one):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "talk_pose_bands"), ["pose", "min_change", "max_change"],
-			func(r): repo.talk_pose_bands.append({"pose": String(r["pose"]),
-				"min_change": int(r["min_change"]), "max_change": int(r["max_change"])})):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "talk_pose_bands"), func(line: CsvLine) -> void:
+			repo.talk_pose_bands.append(PoseBand.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "talk_pose_traits"), ["trait_code", "pose", "becomes"],
-			func(r): repo.talk_pose_traits.append({"trait_code": String(r["trait_code"]),
-				"pose": String(r["pose"]), "becomes": String(r["becomes"])})):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "talk_pose_traits"), func(line: CsvLine) -> void:
+			repo.talk_pose_traits.append(PoseTrait.of(line))):
 		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "goods_palette"), ["tag", "color"],
 			func(r): repo.goods_palette[String(r["tag"])] = String(r["color"])):
 		return false
-	if not repo.load_if_present(DataCsv.table_path("res://data", "goods_economy"),
-			["good_code", "pool", "price_gold", "growth_permille"],
-			func(r): repo.goods_economy[String(r["good_code"])] = r):
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "goods_economy"), func(line: CsvLine) -> void:
+			repo.goods_economy[line.text("good_code")] = GoodWorth.of(line)):
 		return false
-	if not repo.load_if_present(DataCsv.table_path("res://data", "goods_economy_defaults"),
-			["tag", "pool", "price_gold", "growth_permille"],
-			func(r): repo.goods_economy_defaults[String(r["tag"])] = r):
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "goods_economy_defaults"), func(line: CsvLine) -> void:
+			repo.goods_economy_defaults[line.text("tag")] = GoodWorth.of(line)):
 		return false
-	if not repo.load_if_present(DataCsv.table_path("res://data", "manor_buildings"),
-			["building_code", "label", "cost_gold", "civil_cost", "build_days", "tax_bonus", "output_bonus",
-			"defence_bonus", "church_bonus", "gold_per_tick", "grain_per_tick",
-			"contentment_per_tick", "unrest_per_tick", "produce_good", "produce_units"],
-			func(r): repo.manor_buildings[String(r["building_code"])] = r):
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "manor_buildings"), func(line: CsvLine) -> void:
+			var building := BuildingRule.of(line)
+			repo.manor_buildings[building.building_code] = building):
 		return false
-	if not repo.load_if_present(DataCsv.table_path("res://data", "manor_focus"),
-			["focus_code", "label", "good_code", "biomes", "coast", "yield_per_1000",
-			"switch_cost_gold", "transition_ticks"],
-			func(r): repo.manor_focus[String(r["focus_code"])] = r):
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "building_inputs"), func(line: CsvLine) -> void:
+			var eater: BuildingRule = repo.manor_buildings.get(line.text("building_code"))
+			if eater == null:
+				line.wrong("building_code", "no manor raises a \"%s\"" % line.text("building_code"))
+			else:
+				eater.eat(line)):
 		return false
-	if not repo.load_if_present(DataCsv.table_path("res://data", "manor_estates"),
-			["focus_code", "tier", "min_people"],
-			func(r): repo.manor_estates.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "manor_focus"), func(line: CsvLine) -> void:
+			var focus := FocusRule.of(line)
+			repo.manor_focus[focus.focus_code] = focus):
+		return false
+	if not DataCsv.read_lines(DataCsv.table_path("res://data", "manor_estates"), func(line: CsvLine) -> void:
+			repo.manor_estates.append(ManorEstate.of(line))):
 		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_settlements"),
 			["group", "dot_px", "ring_px", "line_px", "color", "max_view_m"],
@@ -228,6 +251,10 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_aprons"),
 			["kind", "margin_m", "lift_px", "grid_n"],
 			func(r): repo.map3d_aprons[String(r["kind"])] = r):
+		return false
+	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_fire_room"),
+			["type", "clear_m", "great_clear_m"],
+			func(r): repo.map3d_fire_room[String(r["type"])] = r):
 		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_ground_kinds"),
 			["id", "texture", "calm", "blade_h", "cover", "corn", "dry", "ridges", "clods", "stones", "loose", "dust", "tread"],
@@ -297,13 +324,14 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 			func(r): repo.war_works[String(r["good_code"])] = {"family": String(r["family"]), "glyph": String(r["glyph"])}):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "hazard_kinds"), ["kind", "label", "months", "public", "wounds_permille",
-			"morale", "supply_loss_permille", "pace_permille", "ink", "yield_permille", "goods", "unrest", "contentment"],
+			"morale", "supply_loss_permille", "pace_permille", "ink", "yield_permille", "goods", "unrest", "contentment", "opens_reign"],
 			func(r): repo.hazard_kinds[String(r["kind"])] = {"kind": String(r["kind"]), "label": String(r["label"]), "months": int(r["months"]),
 				"public": String(r["public"]) == "1", "wounds_permille": int(r["wounds_permille"]),
 				"morale": int(r["morale"]), "supply_loss_permille": int(r["supply_loss_permille"]),
 				"pace_permille": int(r["pace_permille"]), "ink": String(r["ink"]),
 				"yield_permille": int(r["yield_permille"]), "goods": Array(String(r["goods"]).split("|", false)),
-				"unrest": float(r["unrest"]), "contentment": float(r["contentment"])}):
+				"unrest": float(r["unrest"]), "contentment": float(r["contentment"]),
+				"opens_reign": String(r["opens_reign"]) == "1"}):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "army_town_defence"), ["works", "arm", "defend_permille", "attack_permille"],
 			func(r): repo.army_town_defence["%s|%s" % [r["works"], r["arm"]]] = {
@@ -318,8 +346,7 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "army_training_grades"), ["above", "label"],
 			func(r): repo.army_training_grades.append({"above": int(r["above"]), "label": String(r["label"])})):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "army_speed"), ["arm", "km_per_day"],
-			func(r): repo.army_speed[String(r["arm"])] = int(r["km_per_day"])):
+	if not __load_arm_rules(repo, dir):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "courier_kinds"), ["kind", "speed_permille", "fee_gold", "offered"],
 			func(r): repo.courier_kinds[String(r["kind"])] = {"speed_permille": int(r["speed_permille"]),
@@ -329,68 +356,52 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 
 
 static func laws_and_ledger(repo: DataRepository, dir: String) -> bool:
-	if not repo.load_if_present(DataCsv.table_path(dir, "laws"), ["law_code", "tab", "group", "label", "kind", "values", "default",
-			"scope", "gold_cost", "cooldown_ticks", "cost_ops"], repo.add_law):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "laws"), func(line: CsvLine) -> void:
+			var law := LawRule.of(line)
+			repo.laws[law.law_code] = law):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "law_effects"), ["law_code", "value", "channel", "target", "amount",
-			"timing", "share", "reason"], func(r): repo.law_effects.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "law_effects"), func(line: CsvLine) -> void:
+			repo.law_effects.append(LawEffect.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "development_axes"), ["axis", "tier", "min_score", "hysteresis",
-			"label"], func(r): repo.development_axes.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "development_axes"), func(line: CsvLine) -> void:
+			repo.development_axes.append(DevelopmentTier.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "development_tier_effects"), ["axis", "tier", "channel", "target",
-			"amount", "timing", "reason"], func(r): repo.development_tier_effects.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "development_tier_effects"), func(line: CsvLine) -> void:
+			repo.development_tier_effects.append(TierEffect.of(line))):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "honour_bound_options"), ["law_code", "value", "notes"],
 			func(r): repo.honour_bound_options[String(r["law_code"])] = repo.honour_bound_options.get(String(r["law_code"]), []) + [String(r["value"])]):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_lenses"), ["lens", "label"],
-			func(r): repo.ledger_lenses.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ledger_lenses"), func(line: CsvLine) -> void:
+			repo.ledger_lenses.append(LedgerLens.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_clusters"), ["cluster", "label", "colour", "x", "y", "z", "lens"],
-			func(r): repo.ledger_clusters.append({"cluster": String(r["cluster"]), "label": String(r["label"]),
-				"colour": String(r["colour"]), "lens": String(r["lens"]),
-				"at": Vector3(float(r["x"]), float(r["y"]), float(r["z"]))})):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ledger_clusters"), func(line: CsvLine) -> void:
+			repo.ledger_clusters.append(LedgerCluster.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_static_nodes"), ["node_id", "type_id", "label", "note"],
-			func(r): repo.ledger_static_nodes.append({"node_id": String(r["node_id"]), "type_id": String(r["type_id"]),
-				"label": String(r["label"]), "note": String(r["note"])})):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ledger_static_nodes"), func(line: CsvLine) -> void:
+			repo.ledger_static_nodes.append(LedgerStaticNode.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_static_links"), ["link_id", "from", "to", "flow", "note"],
-			func(r): repo.ledger_static_links.append({"link_id": String(r["link_id"]), "from": String(r["from"]),
-				"to": String(r["to"]), "flow": -1 if String(r["flow"]).strip_edges() == "" else int(r["flow"]),
-				"note": String(r["note"])})):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ledger_static_links"), func(line: CsvLine) -> void:
+			repo.ledger_static_links.append(LedgerStaticLink.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_object_types"),
-			["type_id", "layer", "lenses", "label", "icon", "x", "z", "instances", "status", "milestone",
-				"cluster", "fold_to", "star"],
-			func(r): repo.ledger_types.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ledger_object_types"), func(line: CsvLine) -> void:
+			repo.ledger_types.append(LedgerType.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_link_types"),
-			["link_id", "from_type", "to_type", "verb", "lenses", "status", "resolver",
-				"governor_seat", "governor_kind", "milestone", "planned_note", "look"],
-			func(r): repo.ledger_links.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ledger_link_types"), func(line: CsvLine) -> void:
+			repo.ledger_links.append(LedgerLinkType.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_actions"),
-			["target", "action_code", "label", "params", "needs_map"],
-			func(r): repo.ledger_actions.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ledger_actions"), func(line: CsvLine) -> void:
+			repo.ledger_actions.append(LedgerOrder.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_loops"), ["loop_id", "links", "kind", "running", "label"],
-			func(r): repo.ledger_loops.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ledger_loops"), func(line: CsvLine) -> void:
+			repo.ledger_loops.append(LedgerLoop.of(line))):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_palette"), ["key", "color"],
 			func(r): repo.ledger_palette[String(r["key"])] = Color(String(r["color"]))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_governance"),
-			["flow_type", "seat", "skill", "base_permille", "skill_mid", "skill_step_permille", "min_permille",
-				"max_permille", "label", "books", "ledger_type"],
-			func(r): repo.ledger_governance[String(r["flow_type"])] = {"flow_type": String(r["flow_type"]), "seat": String(r["seat"]),
-				"skill": String(r["skill"]), "base_permille": int(r["base_permille"]),
-				"skill_mid": int(r["skill_mid"]), "skill_step_permille": int(r["skill_step_permille"]),
-				"min_permille": int(r["min_permille"]), "max_permille": int(r["max_permille"]),
-				"label": String(r["label"]), "books": String(r["books"]) != "0",
-				"ledger_type": String(r["flow_type"]) if String(r["ledger_type"]) == "" \
-					else String(r["ledger_type"])}):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ledger_governance"), func(line: CsvLine) -> void:
+			var flow := GovernedFlow.of(line)
+			repo.ledger_governance[flow.flow_type] = flow):
 		return false
 	return true
 
@@ -579,14 +590,6 @@ static func army_and_world(repo: DataRepository, dir: String) -> bool:
 		return false
 	repo.army_formations.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a["min_fit_permille"]) < int(b["min_fit_permille"]))
-	if not repo.load_if_present(DataCsv.table_path(dir, "army_split"), ["arm", "start_ring", "code_word", "label_word", "pooled"],
-			func(r): repo.army_split.append({"arm": String(r["arm"]), "start_ring": int(r["start_ring"]),
-				"code_word": String(r["code_word"]), "label_word": String(r["label_word"]),
-				"pooled": String(r["pooled"]) == "1"})):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "army_scouting"), ["arm", "scout_km", "arc_deg"],
-			func(r): repo.army_scouting[String(r["arm"])] = {"scout_km": int(r["scout_km"]), "arc_deg": int(r["arc_deg"])}):
-		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "task_kinds"),
 			["kind", "label", "needs_target", "default_encounter", "allowed_encounters"],
 			func(r): repo.task_kinds[String(r["kind"])] = {"kind": String(r["kind"]), "label": String(r["label"]),
@@ -623,9 +626,6 @@ static func army_and_world(repo: DataRepository, dir: String) -> bool:
 	if not bad.is_empty():
 		DataRepository.last_error = "unit_locomotion.csv rows unknown, repeated or malformed: %s" % ", ".join(bad)
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "army_clearance"), ["arm", "clear_m"],
-			func(r): repo.army_clearance[String(r["arm"])] = int(r["clear_m"])):
-		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "army_camp_blocked"), ["terrain"],
 			func(r): repo.army_camp_blocked[String(r["terrain"])] = true):
 		return false
@@ -656,19 +656,11 @@ static func army_and_world(repo: DataRepository, dir: String) -> bool:
 			func(r): repo.army_morale_bands.append({"min_score": int(r["min_score"]), "band": String(r["band"])})):
 		return false
 	repo.army_morale_bands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["min_score"]) > int(b["min_score"]))
-	if not repo.load_if_present(DataCsv.table_path(dir, "workshop_rates"), ["rate_permille", "word", "ledger_label"],
-			func(r): repo.workshop_rates.append({"rate_permille": int(r["rate_permille"]), "word": String(r["word"]),
-				"ledger_label": String(r["ledger_label"])})):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "workshop_rates"), func(line: CsvLine) -> void:
+			repo.workshop_rates.append(WorkshopRate.of(line))):
 		return false
-	repo.workshop_rates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(a["rate_permille"]) < int(b["rate_permille"]))
-	if not repo.load_if_present(DataCsv.table_path(dir, "building_inputs"), ["building_code", "good_code", "units"],
-			func(r):
-				var code := String(r["building_code"])
-				if not repo.building_inputs.has(code):
-					repo.building_inputs[code] = []
-				(repo.building_inputs[code] as Array).append({"good": String(r["good_code"]), "units": int(r["units"])})):
-		return false
+	repo.workshop_rates.sort_custom(func(a: WorkshopRate, b: WorkshopRate) -> bool:
+		return a.rate_permille < b.rate_permille)
 	if not repo.load_if_present(DataCsv.table_path(dir, "landmark_names"), ["kind", "pattern"],
 			func(r):
 				var k := String(r["kind"])

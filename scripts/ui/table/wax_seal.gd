@@ -80,19 +80,6 @@ func _enter_tree() -> void:
 	session = Session.of(self)
 
 
-## `ids` heard this tick in `s` (an audience, a council that opened itself);
-## with `all`, every minister of the tick's report. The record is the
-## session's (Session.heard_*), not the process's.
-static func hear(s: Session, tick: int, ids: Array, all := false) -> void:
-	if s.heard_tick != tick:
-		s.heard_tick = tick
-		s.heard_ids = []
-		s.heard_all = false
-	s.heard_all = s.heard_all or all
-	for id in ids:
-		if not String(id) in s.heard_ids:
-			s.heard_ids.append(String(id))
-
 @onready var _bubble: SpeechBubble = get_node_or_null("Bubble")
 ## Whom the bubble speaks for ("" while it is down), and its tweens.
 var _bubble_for := ""
@@ -136,14 +123,19 @@ func refresh() -> void:
 			var p := ConversationBeats.event_presenter(session.kernel.state, session.kernel.data)
 			if p != "":
 				_waiting.append(p)
-		var now := session.heard_tick == session.kernel.state.tick
-		if session.kernel.current_report != null and not (now and session.heard_all):
-			for id in ConversationBeats.waiting(session.kernel.current_report, session.kernel.state, session.kernel.data):
-				if not (now and id in session.heard_ids) and not id in _waiting:
+		# two who have fallen out wait until the king rules
+		var debate := CouncilDebates.standing(session.kernel.state)
+		if debate != null:
+			for id: String in [debate.favours, debate.opposes]:
+				if not id in _waiting:
 					_waiting.append(id)
-	var names: Array[String] = []
+		if session.kernel.current_report != null and not session.kernel.state.heard_all:
+			for id in ConversationBeats.waiting(session.kernel.current_report, session.kernel.state, session.kernel.data):
+				if not id in session.kernel.state.heard_ids and not id in _waiting:
+					_waiting.append(id)
+	var names: Array = []
 	for id in _waiting:
-		names.append(session.kernel.state.characters[id].display_name)
+		names.append(Msg.person(id))
 	tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.seal.enter") + ("" if names.is_empty() else "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.seal.waiting", {"items": names}))
 	_refit()
 	_show_bubble(_waiting[0] if not _waiting.is_empty() else "")
@@ -253,7 +245,7 @@ func _on_pressed() -> void:
 		councillor_chosen.emit(id)
 		return
 	if not Engine.is_editor_hint() and session != null and session.kernel.state != null:
-		hear(session, session.kernel.state.tick, [], true)
+		session.send(&"mark_matters_heard", [[], true])
 	council_requested.emit()
 
 ## Test seams.
@@ -294,10 +286,10 @@ func _get_tooltip(at_position: Vector2) -> String:
 	if id == "" or session == null or session.kernel.state == null:
 		return tooltip_text
 	var c: Character = session.kernel.state.characters[id]
-	var seat := Words.data_line(session.kernel.data, session.kernel.data.seats[c.seat], "label") \
+	var seat := Words.text(session.kernel.data, session.kernel.state, session.kernel.data.seats[c.seat].named()) \
 		if session.kernel.data.seats.has(c.seat) else c.seat.capitalize()
 	var line := Words.say(session.kernel.data, session.kernel.state, "ui.seal.tip",
-		{"name": c.display_name, "office": seat, "opinion": UiPalette.format_delta(c.opinion)})
+		{"name": Msg.person(id), "office": seat, "opinion": UiPalette.format_delta(c.opinion)})
 	if id in _waiting:
 		line += "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.seal.has_matter")
 	return line

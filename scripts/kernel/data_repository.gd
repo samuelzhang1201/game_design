@@ -4,20 +4,20 @@ extends RefCounted
 static var last_error: String = ""
 
 var balance: Dictionary = {}
-var traits: Dictionary = {}
-var seats: Dictionary = {}
-var actions: Dictionary = {}
-var founding: Array[Dictionary] = []
-var roles: Array[Dictionary] = []
+var traits: Dictionary[String, CharacterTrait] = {}
+var seats: Dictionary[String, CouncilSeat] = {}
+## The orders by action_code, the court's and the realm's.
+var actions: Dictionary[String, ActionRule] = {}
+var founding: Array[AuthoredPerson] = []
+var roles: Array[AuthoredPerson] = []
 ## Explicit military eligibility, separate from a character's presentation category.
-var commanders: Dictionary = {}
-var recruitment: Dictionary = {}
+var commissions: Dictionary[String, Commission] = {}
 var noble_quality: Dictionary = {}
-var relationships: Array[Dictionary] = []
-var regions: Dictionary = {}
-var locations: Dictionary = {}
-var templates: Array[Dictionary] = []
-var signatures: Array[Dictionary] = []
+var relationships: Array[AuthoredTie] = []
+var regions: Dictionary[String, Region] = {}
+var locations: Dictionary[String, Location] = {}
+var templates: Array[TemplateLine] = []
+var signatures: Array[ActionSignature] = []
 ## data/realm/world_schema.csv: every field the world ledger can address, its type,
 ## range, polarity, and the cap the model may move it by (WorldLedger).
 var world_schema: Array[Dictionary] = []
@@ -35,15 +35,14 @@ var commander_order_cache: Dictionary = {}
 ## data/realm/metric_polarity.csv: metric -> which direction is good for the crown
 ## (1, -1, or 0 for neutral rates). OrderCosts reads it to tell a cost from a gain.
 var metric_polarity: Dictionary = {}
-## data/realm/order_costs.csv: action_code -> {cost (EventEffects ops), always, notes}.
-var order_costs: Dictionary = {}
-## data/realm/summons_answers.csv in file order: {min_score, answer, delay_days, men_permille}.
-## The first row whose min_score a house's score reaches is its answer (HouseSummons).
-var summons_answers: Array[Dictionary] = []
-## data/realm/standing_bands.csv in file order, highest min_standing first:
-## {band, min_standing, seed, toll_permille}. A foreign realm's standing lies
-## in the first band whose min_standing it reaches (ForeignCourts).
-var standing_bands: Array[Dictionary] = []
+## data/realm/order_costs.csv by action_code.
+var order_costs: Dictionary[String, OrderCost] = {}
+## data/realm/summons_answers.csv in file order. The first row whose min_score a house's
+## score reaches is its answer (HouseSummons).
+var summons_answers: Array[SummonsAnswer] = []
+## data/realm/standing_bands.csv in file order, highest min_standing first. A foreign realm's
+## standing lies in the first band whose min_standing it reaches (ForeignCourts).
+var standing_bands: Array[StandingBand] = []
 ## data/screens/ui/political_palette.csv: key -> "#rrggbb". Realm slots, other_N for the
 ## unbound kingdoms, and the named line colours (MapPalette). The render is
 ## terrain only; the game paints every political colour from this table.
@@ -69,15 +68,12 @@ var manor_card_sections: Array = []
 ## fields under named headings, in order, each {section, label, fields
 ## (Array of field labels), list (bool), cards (Array of card kinds)}.
 var fact_card_sections: Array = []
-## data/screens/ui/talk_poses.csv: the talk sheet's poses, pose ->
-## {falls_back_to (a pose, or "" for listening), shift (Vector2, design px)}.
-var talk_poses: Dictionary = {}
-## data/screens/ui/talk_pose_bands.csv: in order, each {pose, min_change,
-## max_change}: the pose a beat's change of opinion shows.
-var talk_pose_bands: Array = []
-## data/screens/ui/talk_pose_traits.csv: in order, each {trait_code, pose,
-## becomes}: a trait that turns one pose into another.
-var talk_pose_traits: Array = []
+## The talk sheet's poses by code (data/screens/ui/talk_poses.csv), the pose a beat's change
+## of opinion shows (talk_pose_bands.csv, in order) and the traits that turn one pose into
+## another (talk_pose_traits.csv, in order). TalkPose reads them.
+var talk_poses: Dictionary[String, PoseRule] = {}
+var talk_pose_bands: Array[PoseBand] = []
+var talk_pose_traits: Array[PoseTrait] = []
 ## data/screens/ui/resource_icons.csv: key -> {label, icon, tooltip} for every resource
 ## and unit the UI shows as a glyph with a floating tooltip.
 var resource_icons: Dictionary = {}
@@ -88,6 +84,9 @@ var map3d_settlements: Dictionary = {}
 ## round a house's foot. `map3d_settlements.apron` names the
 ## kind a burg group gets; `map3d_houses.apron` 1 marks the types that wear one.
 var map3d_aprons: Dictionary = {}
+## data/screens/map3d/map3d_fire_room.csv rows keyed by building type: how far a town's open fire
+## keeps from it (Map3DTownFires). The row `default` is every type that has none of its own.
+var map3d_fire_room: Dictionary = {}
 ## data/screens/map3d/map3d_ground_kinds.csv rows keyed by terrain texture id: what each
 ## ground wears up close, its relief (Map3DGroundGrain) and its blades (Map3DLayerSward), and
 ## what it gives a march: the dust that rises and the tread its footsteps sound (Map3DDustGround).
@@ -145,8 +144,8 @@ var war_mark_hazards: Dictionary = {}
 var war_works: Dictionary = {}
 ## data/army/hazard_kinds.csv: zone kind -> {label, months, public, wounds_permille,
 ## morale, supply_loss_permille, pace_permille, ink, yield_permille, goods (Array of
-## good codes), unrest, contentment} (the yield and
-## the realm's toll: PROLOGUE_ACTS.md §3.4).
+## good codes), unrest, contentment, opens_reign} (the yield, the realm's toll
+## and whether a reign begins under it: PROLOGUE_ACTS.md §3.4).
 var hazard_kinds: Dictionary = {}
 ## data/army/army_town_defence.csv: "works|arm" -> {defend, attack} per mille, works
 ## town / walls / citadel (ArmyTerrain.works_of).
@@ -218,31 +217,20 @@ var raid_hosts: Array[Dictionary] = []
 ## data/story/event_presenters.csv: an event id or an event category -> the council
 ## seat whose holder brings that event before the crown
 ## (every event waits on the table as a minister's matter); an id wins.
-var event_presenters: Dictionary = {}
+var event_presenters: Dictionary[String, String] = {}
 ## data/army/army_formations.csv, by min_fit_permille: [{figures, min_fit_permille,
 ## slots: [Vector2]}] — how many tin figures a regiment's WAR ROOM piece and its
 ## folio's diagram show by its strength (WarFolio.figures).
 var army_formations: Array = []
-## data/army/army_split.csv: the arms a
-## regiment splits into, in file order: [{arm, start_ring, code_word,
-## label_word, pooled}]; a POOLED arm is one unit a kingdom, at its capital.
-var army_split: Array = []
-## data/army/army_scouting.csv:
-## arm -> {scout_km, arc_deg}, the sector a marching crown unit sees ahead of it
-## (Sighting.scout_shape).
-var army_scouting: Dictionary = {}
+## How the game treats each arm, in the arms' own order (data/army/army_speed.csv's).
+var arm_rules: Dictionary[String, ArmRule] = {}
 ## data/army/task_kinds.csv: kind -> {label, needs_target: bool,
 ## default_encounter, allowed_encounters: Array}.
 var task_kinds: Dictionary = {}
-## data/army/army_clearance.csv: arm -> the clearance radius in whole metres.
-var army_clearance: Dictionary = {}
 ## data/army/unit_footprints.csv: arm -> its calibrated circles and fixed ten-home extents, in simulation metres.
 var unit_footprints: Dictionary = {}
 ## data/army/army_camp_blocked.csv: terrain -> true where no unit makes camp (ArmyGround).
 var army_camp_blocked: Dictionary = {}
-## data/army/army_speed.csv: arm -> km a day (int), the arm's own march
-## (ArmyRoute.base_pace_km).
-var army_speed: Dictionary = {}
 ## data/army/army_height_supply.csv: [{tier, min_height, supply_permille}],
 ## highest min_height first (Elevation.tier_of reads the first it reaches).
 var army_height_supply: Array = []
@@ -262,60 +250,39 @@ var war_drills: Array = []
 var war_equipment: Array = []
 ## data/screens/war_room/war_folio_sections.csv, file order: [{key, label}].
 var war_folio_sections: Array = []
-## data/economy/workshop_rates.csv: [{rate_permille, word, ledger_label}], lowest
-## rate first — the rates WORKSHOP_RATE accepts and how each is said
-## (WorkshopSystem).
-var workshop_rates: Array = []
-## data/economy/building_inputs.csv: building code -> [{good, units}] in file order,
-## what one standing building eats a month (IndustrySystem). A building with no rows
-## eats nothing.
-var building_inputs: Dictionary = {}
+## data/economy/workshop_rates.csv, the lowest rate first: the rates WORKSHOP_RATE accepts
+## and how each is said (WorkshopSystem).
+var workshop_rates: Array[WorkshopRate] = []
 ## data/intel/courier_kinds.csv: kind -> {speed_permille, fee_gold, offered}.
 var courier_kinds: Dictionary = {}
-## data/realm/laws.csv: law_code -> {law_code,
-## tab, group, label, kind, values (a range's is [min, max] ints), default,
-## scope, gold_cost, cooldown_ticks, cost_ops}; `law_order` is the file order.
-var laws: Dictionary = {}
-var law_order: Array = []
-## data/realm/law_effects.csv: rows as read, in file order (law_code, value, channel,
-## target, amount, timing, share, reason).
-var law_effects: Array = []
-## data/realm/development_axes.csv: rows
-## as read (axis, tier, min_score, hysteresis, label).
-var development_axes: Array = []
-## data/realm/development_tier_effects.csv: rows as read (axis, tier, channel,
-## target, amount, timing, reason); `amount` as `LawEffects.amount_of`.
-var development_tier_effects: Array = []
+## data/realm/laws.csv by law_code, in file order: the order the pages and the couriers go by.
+var laws: Dictionary[String, LawRule] = {}
+## data/realm/law_effects.csv in file order, the order the months pay them in.
+var law_effects: Array[LawEffect] = []
+## The rows a unit pays, by law and value (LawEffects.unit_rows).
+var law_unit_cache: LawEffects.UnitRows = null
+## data/realm/development_axes.csv in file order, the tiers of an axis from 0 up.
+var development_axes: Array[DevelopmentTier] = []
+## data/realm/development_tier_effects.csv in file order, the order the month's ledger names them.
+var development_tier_effects: Array[TierEffect] = []
 ## data/realm/honour_bound_options.csv: law_code -> [values] a realm at the
 ## `honour_bound` flag may not decree.
 var honour_bound_options: Dictionary = {}
-## The LEDGER's ontology:
-## rows as read, in file order.
-var ledger_lenses: Array = []
-var ledger_types: Array = []
-var ledger_links: Array = []
-var ledger_actions: Array = []
-var ledger_loops: Array = []
-## data/ledger/ledger_clusters.csv, in file order: {cluster, label, colour (a
-## ledger_palette.csv key), at (Vector3, the anchor), lens (the lens chip it
-## answers to)}.
-var ledger_clusters: Array = []
+## The LEDGER (Ledger), each table in its file's order: the lenses, the types of star and of
+## thread, the orders they offer, the loops, the galaxies, and the single stars and threads
+## that are written down.
+var ledger_lenses: Array[LedgerLens] = []
+var ledger_types: Array[LedgerType] = []
+var ledger_links: Array[LedgerLinkType] = []
+var ledger_actions: Array[LedgerOrder] = []
+var ledger_loops: Array[LedgerLoop] = []
+var ledger_clusters: Array[LedgerCluster] = []
+var ledger_static_nodes: Array[LedgerStaticNode] = []
+var ledger_static_links: Array[LedgerStaticLink] = []
 ## key -> Color (data/screens/ledger/ledger_palette.csv).
 var ledger_palette: Dictionary = {}
-## data/ledger/ledger_governance.csv: flow_type -> {seat, skill, base_permille,
-## skill_mid, skill_step_permille, min_permille, max_permille, label, books,
-## ledger_type} (Governance). `books`: whether the flow keeps books
-## an audit can read (LEDGER_AUDIT refuses one without);
-## `ledger_type`: the LEDGER type its instances are drawn as (the flow's own
-## name when empty; the works are drawn on the artisans).
-var ledger_governance: Dictionary = {}
-## data/ledger/ledger_static_nodes.csv:
-## single nodes written down — {node_id, type_id, label, note}; the type's
-## row names the instance list `static`.
-var ledger_static_nodes: Array = []
-## data/ledger/ledger_static_links.csv: single edges written down — {link_id, from,
-## to, flow (-1 when blank), note}; the link type's row names the reader `static`.
-var ledger_static_links: Array = []
+## data/ledger/ledger_governance.csv by flow_type (Governance).
+var ledger_governance: Dictionary[String, GovernedFlow] = {}
 ## data/screens/map3d/courier_art.csv: kind -> its row (size, stride_m); its model and its
 ## painting are GameArt's tables.
 var courier_art: Dictionary = {}
@@ -332,25 +299,17 @@ var weather_kinds: Dictionary = {}
 var weather_odds: Dictionary = {}
 ## data/world/landmark_names.csv: kind ("high"|"low") -> patterns in file order.
 var landmark_names: Dictionary = {}
-## data/economy/manor_buildings.csv: building_code -> {label, tier, land, prereq, cost_gold, civil_cost,
-## build_days, tax_bonus, output_bonus, defence_bonus, church_bonus,
-## *_per_tick, produce_good, produce_units} — what a manor can raise, what
-## the work takes in civil goods, how long it takes and what it does once it
-## stands.
-var manor_buildings: Dictionary = {}
-## data/economy/goods_economy.csv: good_code -> {pool, price_gold, growth_permille};
-## goods_economy_defaults.csv: tag -> the same, for a
-## good the table does not name.
-var goods_economy: Dictionary = {}
-var goods_economy_defaults: Dictionary = {}
-## data/economy/manor_focus.csv: focus_code -> {label, good_code, biomes, coast,
-## yield_per_1000, switch_cost_gold, transition_ticks} — the
-## chief goods a manor may work at, in file order.
-var manor_focus: Dictionary = {}
-## data/economy/manor_estates.csv rows, in file order then ascending by min_people:
-## the estate a manor is by its industry (focus_code) and its people 
-## — the manor card's size; its painting is GameArt's.
-var manor_estates: Array[Dictionary] = []
+## data/economy/manor_buildings.csv by building_code, with what each eats (building_inputs.csv).
+var manor_buildings: Dictionary[String, BuildingRule] = {}
+## data/economy/goods_economy.csv by good_code, and goods_economy_defaults.csv by tag for a
+## good the table does not name; `goods_economy_of` answers for any good.
+var goods_economy: Dictionary[String, GoodWorth] = {}
+var goods_economy_defaults: Dictionary[String, GoodWorth] = {}
+## data/economy/manor_focus.csv by focus_code, in file order: a tie between two goods goes by it.
+var manor_focus: Dictionary[String, FocusRule] = {}
+## data/economy/manor_estates.csv in file order; MapObjects.estate_rows picks an industry's.
+var manor_estates: Array[ManorEstate] = []
+var estate_rows_cache: Dictionary = {}   ## focus code -> its estates, by people
 ## data/screens/ui/goods_palette.csv: a good's first tag -> the colour its province wears
 ## in the ECONOMY view.
 var goods_palette: Dictionary = {}
@@ -372,25 +331,26 @@ var chapter_branches: Dictionary = {}
 ## The rules of data/story/chapter_arcs.csv in file order: how each of the chapter's
 ## stories ends (ChapterArcs).
 var chapter_arcs: Array[Dictionary] = []
+## The rows of data/story/chapter_cards.csv in file order: the chapter's full-screen cards
+## (ChapterCards).
+var chapter_cards: Array[Dictionary] = []
 ## The rows of data/council/concerns.csv in file order: when a minister worries about a
 ## figure (ConcernScanner).
-var concerns: Array[Dictionary] = []
+var concerns: Array[ConcernRule] = []
 ## The rows of data/story/arc_beats.csv: the branch an ended story brings before the
 ## council, and the first month it may come (ChapterArcs).
 var arc_beats: Array[Dictionary] = []
-## The rows of data/council/candidates.csv in file order: who can be asked to which empty
-## seat (CouncilSeats).
-var candidates: Array[Dictionary] = []
-## The factions (FactionSystem): faction_id -> its row of data/council/factions.csv;
-## stage_code -> its row of faction_escalation.csv; the rows of faction_leverage.csv
-## and of faction_beats.csv, the beats a faction brings before the council
-## (one without a stage is an ending).
-var factions: Dictionary = {}
-var faction_stages: Dictionary = {}
-var faction_leverage: Array[Dictionary] = []
-## What each faction asks for, in its order (FactionOrders): the rows of faction_demands.csv.
-var faction_demands: Array[Dictionary] = []
-var faction_beats: Array[Dictionary] = []
+## Who can be asked to which empty seat (CouncilSeats), in the order they are put forward.
+var candidates: Array[SeatCandidate] = []
+## The factions (FactionSystem), by faction_id, and the stages one can stand at, by stage_code,
+## the first first.
+var factions: Dictionary[String, FactionRule] = {}
+var faction_stages: Dictionary[String, FactionStage] = {}
+## What the state gives them, what they ask for and what they bring before the council, each in
+## its file's order: a faction asks for the first thing not granted and brings one beat a month.
+var faction_leverage: Array[FactionLeverage] = []
+var faction_demands: Array[FactionDemand] = []
+var faction_beats: Array[FactionBeat] = []
 var world_rules: Dictionary = {}
 var claim_types: Dictionary = {}
 ## event_id -> scene prose from game_story/RANDOM_EVENTS.md (see StorySource), with
@@ -402,12 +362,14 @@ var event_titles: Dictionary = {}
 ## The same scenes exactly as authored, tokens unfilled — the source every
 ## re-fill starts from, so loading a second pack cannot compound substitutions.
 var event_scenes_authored: Dictionary = {}
-var facts: Array[Dictionary] = []
+var facts: Array[AuthoredFact] = []
 ## Azgaar world import (tools/map_import/import_azgaar.gd), keyed by *_code. These
 ## belong to the LOADED MAP PACK, not to data/ — see MapPackLoader.load_map.
-var kingdoms: Dictionary = {}
-var provinces: Dictionary = {}
-var burgs: Dictionary = {}
+var kingdoms: Dictionary[String, Kingdom] = {}
+var provinces: Dictionary[String, Province] = {}
+var burgs: Dictionary[String, Burg] = {}
+## The arms the pack has soldiers of, in its order.
+var arms: Dictionary[String, Arm] = {}
 ## kingdom_code -> Array of PackedVector2Array: each kingdom's closed border
 ## loops in native map coordinates (borders.csv, read by MapOwnership).
 var borders: Dictionary = {}
@@ -415,10 +377,10 @@ var borders: Dictionary = {}
 ## A kingdom's CURRENT border is the merge of the ones it holds — see
 ## MapOwnership. `borders` above stays the pack's starting kingdom outlines.
 var province_borders: Dictionary = {}
-## Azgaar province_id (int) -> the same row as `provinces`. Hit-testing reads
+## Province.id -> the same objects as `provinces`. Hit-testing reads
 ## a province id out of the index bitmap on every mouse move, so this saves
 ## a linear scan there.
-var provinces_by_id: Dictionary = {}
+var provinces_by_id: Dictionary[int, Province] = {}
 ## Map objects, keyed by *_code. Route and river rows carry
 ## two derived fields set at load: polyline (PackedVector2Array) and bbox
 ## (Rect2), so hit-testing never re-parses text.
@@ -479,9 +441,9 @@ var manor_by_label: Dictionary = {}
 ## maps/<id>/landmark_name_overrides.csv (optional): cell id -> name.
 var landmark_name_overrides: Dictionary = {}
 ## Every pack table by domain and area: world_tables[domain][area][code] -> row.
-## The named fields above (kingdoms, provinces, burgs,
-## routes, rivers, markers, biomes) are the SAME Dictionary objects, so
-## their readers and the world ledger see one set of rows.
+## The named fields above (routes, rivers, markers, biomes) are the SAME
+## Dictionary objects. Kingdoms, provinces and towns are not here: each is one object of
+## all its tables (Kingdom, Province, Burg).
 var world_tables: Dictionary = {}
 ## economy/deals.csv:
 ## the export's trade flows in FILE order, {seller_type, seller, buyer_type,
@@ -494,16 +456,11 @@ var deals: Array = []
 const WORLD_TABLE_SPECS := [
 	["political", "diplomacy", ["kingdom_code", "other_code", "stance"], ["kingdom_code", "other_code"], ">"],
 	["political", "campaigns", ["kingdom_code", "label"], ["kingdom_code", "label"], ":"],
-	["economy", "kingdoms", ["kingdom_code", "treasury", "sales_tax", "poll_tax"], ["kingdom_code"], ""],
-	["economy", "provinces", ["province_code"], ["province_code"], ""],
-	["economy", "burgs", ["burg_code"], ["burg_code"], ""],
 	["economy", "goods", ["good_code", "label"], ["good_code"], ""],
 	["economy", "markets", ["market_id", "center_burg"], ["market_id"], ""],
 	["economy", "market_goods", ["market_id", "good_code"], ["market_id", "good_code"], ":"],
 	["economy", "production", ["burg_code", "good_code"], ["burg_code", "good_code"], ":"],
-	["military", "kingdoms", ["kingdom_code"], ["kingdom_code"], ""],
 	["military", "regiments", ["regiment_code", "kingdom_code"], ["regiment_code"], ""],
-	["military", "unit_types", ["unit_code"], ["unit_code"], ""],
 	["society", "cultures", ["culture_code", "label"], ["culture_code"], ""],
 	["society", "religions", ["religion_code", "label"], ["religion_code"], ""],
 	["society", "zones", ["zone_code", "label", "type"], ["zone_code"], ""],
@@ -515,19 +472,15 @@ func world_table(domain: String, area: String) -> Dictionary:
 func world_row(domain: String, area: String, code: String) -> Dictionary:
 	return world_table(domain, area).get(code, {})
 
-## A good's pool, whole-gold price and monthly growth per mille: its own
-## row, else its first tag's default row, else civil at 1 gold growing 0.
-func goods_economy_of(good_code: String) -> Dictionary:
-	var row: Dictionary = goods_economy.get(good_code, {})
-	if row.is_empty():
-		var tags := String(world_row("economy", "goods", good_code).get("tags", "")).split("|", false)
-		if not tags.is_empty():
-			row = goods_economy_defaults.get(String(tags[0]), {})
-	if row.is_empty():
-		return {"pool": "civil", "price_gold": 1, "growth_permille": 0}
-	return {"pool": String(row.get("pool", "civil")),
-		"price_gold": int(float(row.get("price_gold", 1))),
-		"growth_permille": int(float(row.get("growth_permille", 0)))}
+## What a good is worth: by its own row, else its first tag's, else a civil good's at 1 gold
+## that does not grow.
+func goods_economy_of(good_code: String) -> GoodWorth:
+	if goods_economy.has(good_code):
+		return goods_economy[good_code]
+	var tags := String(world_row("economy", "goods", good_code).get("tags", "")).split("|", false)
+	if not tags.is_empty() and goods_economy_defaults.has(tags[0]):
+		return goods_economy_defaults[tags[0]]
+	return GoodWorth.new()
 
 func register_table(domain: String, area: String, table: Dictionary) -> void:
 	if not world_tables.has(domain):
@@ -653,16 +606,35 @@ func default_map_id() -> String:
 			return id
 	return String(maps.keys()[0]) if not maps.is_empty() else ""
 
-## The province row carrying this Azgaar province_id, or {}. Rebuilds the
+## The province with this Province.id, or null. Rebuilds the
 ## index when it has fallen out of step with `provinces` — a repo assembled
 ## by hand (test fixtures, a future mod loader) sets `provinces` wholesale
 ## and would otherwise silently look empty here.
-func province_by_id(pid: int) -> Dictionary:
+func province_by_id(pid: int) -> Province:
 	if provinces_by_id.size() != provinces.size():
 		provinces_by_id.clear()
-		for row: Dictionary in provinces.values():
-			provinces_by_id[int(row.get("province_id", -1))] = row
-	return provinces_by_id.get(pid, {})
+		for one: Province in provinces.values():
+			provinces_by_id[one.id] = one
+	return provinces_by_id.get(pid)
+
+
+## A town's name; its code for one the pack lacks.
+func burg_label(code: String) -> String:
+	return burgs[code].label if burgs.has(code) else code
+
+
+func province_label(code: String) -> String:
+	return provinces[code].label if provinces.has(code) else code
+
+
+## The province a town lies in as the pack has it, "" for no such town.
+func province_of_burg(code: String) -> String:
+	return burgs[code].province_code if burgs.has(code) else ""
+
+
+## A kingdom's capital town, null when the pack gives it none.
+func capital_of(kingdom_code: String) -> Burg:
+	return burgs.get(kingdoms[kingdom_code].capital_burg) if kingdoms.has(kingdom_code) else null
 
 ## A realm slot resolved through the loaded map. Anything that is not a slot
 ## passes through unchanged — a literal kingdom_code, or facts.csv subjects
@@ -675,10 +647,8 @@ func resolve_realm(slot: String) -> String:
 ## unbound slot degrades to something readable instead of blank.
 func realm_label(slot: String) -> String:
 	var code := resolve_realm(slot)
-	var row: Dictionary = kingdoms.get(code, {})
-	var label := String(row.get("label", ""))
-	if label != "":
-		return label
+	if kingdoms.has(code) and kingdoms[code].label != "":
+		return kingdoms[code].label
 	return code if code != "" else slot
 
 ## Substitutes {player_realm}, {raider_realm}, ... in authored prose with the
@@ -709,20 +679,19 @@ func realm_vars() -> Dictionary:
 ## authored slot is kept alongside so re-resolving against a different map
 ## still works.
 func resolve_realm_slots() -> void:
-	for r in roles:
-		r["kingdom_slot"] = r.get("kingdom_slot", r.get("kingdom", ""))
-		r["kingdom"] = resolve_realm(String(r["kingdom_slot"]))
-	for r in founding:
-		r["kingdom_slot"] = r.get("kingdom_slot", r.get("kingdom", ""))
-		r["kingdom"] = resolve_realm(String(r["kingdom_slot"]))
-	for r in facts:
-		r["subject_slot"] = r.get("subject_slot", r.get("subject", ""))
-		r["subject"] = resolve_realm(String(r["subject_slot"]))
+	for person: AuthoredPerson in founding + roles:
+		person.settle_in(self)
+	for tie: AuthoredTie in relationships:
+		tie.settle_in(self)
+	for line: TemplateLine in templates:
+		line.settle_in(self)
+	for fact: AuthoredFact in facts:
+		fact.settle_in(self)
 	# Any authored cell may name a realm by slot, so fill every table that
 	# reaches the player rather than listing columns — a new prose column
 	# should not have to be remembered here. Cells with no "{" are untouched,
 	# so ids and numbers cannot be caught by this.
-	for rows in [roles, founding, facts, relationships, templates, events,
+	for rows in [events,
 			event_choices, chapter_events, chapter_event_choices, battle_event_choices]:
 		for r: Dictionary in rows:
 			_fill_row_realms(r)
@@ -763,6 +732,17 @@ func _fill_row_realms(r: Dictionary) -> void:
 	for col: String in authored:
 		r[col] = fill_realms(String(authored[col]))
 
+## Somebody of founding_council.csv or roles.csv; null for an id neither holds.
+func authored_person(id: String) -> AuthoredPerson:
+	if __people_cache.is_empty():
+		for person: AuthoredPerson in founding + roles:
+			__people_cache[person.id] = person
+	return __people_cache.get(id)
+
+
+var __people_cache: Dictionary[String, AuthoredPerson] = {}
+
+
 ## The authored columns the translation table mirrors (data/words/words.csv: table,
 ## field — the repository's member holding its rows, a list or a dictionary by
 ## code — key, columns, prefix; I18N.md §4, "Data"). Each row of a listed table gets
@@ -783,19 +763,22 @@ func key_words(pack: bool) -> bool:
 			last_error = "words.csv: %s is not a member holding rows" % m["field"]
 			return false
 		var seen := {}
-		for r: Dictionary in rows:
+		for r: Variant in rows:   # a table's dictionary, or a WordedRow
 			var parts: Array = [String(m["prefix"])]
 			for col: String in String(m["key"]).split("|"):
 				if col == "#":
 					var so_far := ".".join(parts)
 					parts.append(str(int(seen.get(so_far, 0))))
 					seen[so_far] = int(seen.get(so_far, 0)) + 1
-				elif not r.has(col):
+				elif not col in r:
 					last_error = "words.csv: %s has no column %s" % [table, col]
 					return false
 				else:
 					parts.append(words_part(str(r[col])))
-			r[WORDS_KEY] = ".".join(parts)
+			if r is WordedRow:
+				(r as WordedRow).words_key = ".".join(parts)
+			else:
+				r[WORDS_KEY] = ".".join(parts)
 	return true
 
 
@@ -812,8 +795,9 @@ func __read_word_rows(dir: String) -> bool:
 ## the member its `field` names; null when there is no such member.
 func mirrored_rows(m: Dictionary) -> Variant:
 	var table := String(m["table"])
-	var held: Variant = world_table(table.get_slice("/", 0), table.get_slice("/", 1)) if table.contains("/") \
-		else get(String(m["field"]))
+	var field := String(m["field"])
+	var held: Variant = get(field) if field != "" \
+		else world_table(table.get_slice("/", 0), table.get_slice("/", 1))
 	return (held as Dictionary).values() if held is Dictionary else held
 
 
@@ -831,6 +815,11 @@ static func authored(row: Dictionary, column: String) -> Variant:
 	if key == "" or cell == "":
 		return cell
 	return Msg.make(key + "." + column)
+
+
+## An order's name; its code for one the tables lack.
+func action_named(code: String) -> Variant:
+	return actions[code].named() if actions.has(code) else code
 
 
 ## The label of `code`'s row in `table` (code -> row, mirrored), as authored
@@ -870,22 +859,6 @@ func add_weather_odds(r: Dictionary) -> void:
 	for kind: String in weather_kinds:
 		w[kind] = int(r.get(kind, "0"))
 	weather_odds["%s|%s" % [String(r["season"]), String(r["tier"])]] = w
-
-## One laws.csv row: `values` is parsed by `kind` (a range's "min|max" becomes
-## two ints; a toggle's and a choice's are the allowed names in order).
-func add_law(r: Dictionary) -> void:
-	var code := String(r["law_code"])
-	var kind := String(r["kind"])
-	var parts := String(r["values"]).split("|")
-	var values: Array = []
-	for p: String in parts:
-		values.append((int(p) as Variant) if kind == "range" else p)
-	laws[code] = {"law_code": code, "tab": String(r["tab"]), "group": String(r["group"]),
-		"label": String(r["label"]), "kind": kind, "values": values,
-		"default": String(r["default"]), "scope": String(r["scope"]),
-		"gold_cost": int(r["gold_cost"]), "cooldown_ticks": int(r["cooldown_ticks"]),
-		"cost_ops": String(r["cost_ops"])}
-	law_order.append(code)
 
 ## Loads a live-gameplay CSV that is nonetheless allowed to be genuinely
 ## absent (future saves/mods may not ship it yet). A missing file is not an
@@ -965,9 +938,7 @@ static func forget_derived() -> void:
 	MarchPath.forget()
 	ArmyTerrain.forget_grids()
 	ArmySplit.forget()
-	LawEffects.forget()
 	WarSheets.forget()
 	WarEconomy.forget()
-	MapObjects.forget()
 	EnemyTargets.forget()
 	Forage.forget()

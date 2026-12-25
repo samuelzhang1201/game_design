@@ -63,7 +63,7 @@ func test_a_work_finishes_sooner_with_artisans() -> void:
 	var home := MapManors.home_province(data, s)
 	var cell := int(MapManors.manors_of_province(data, home, s)[0])
 	assert_true(ManorBuildings.start_work(data, s, cell, "chapel", "a test chapel"))
-	var days := int(data.manor_buildings["chapel"]["build_days"])
+	var days := data.manor_buildings["chapel"].build_days
 	var speed := ManorBuildings.work_speed_permille(data, s, home)
 	var need := int(ceil(float(days) * 1000.0 / float(speed)))
 	for i in need - 1:
@@ -77,7 +77,6 @@ func test_a_work_finishes_sooner_with_artisans() -> void:
 func test_an_old_work_keeps_its_days() -> void:
 	var home := MapManors.home_province(data, s)
 	var cell := int(MapManors.manors_of_province(data, home, s)[0])
-	s.manor_works[str(cell)] = [{"building": "chapel", "start": s.absolute_day() - 10, "days": 40}]
+	s.manor_works = [ManorWork.new(cell, "chapel", s.absolute_day() - 10, 40)]
 	ManorBuildings.advance_works(data, s)
-	var w: Dictionary = s.manor_works[str(cell)][0]
-	assert_gte(int(w["done"]), 10 * 1000, "the days already spent are counted")
+	assert_gte(s.manor_works[0].done, 10 * 1000, "the days already spent are counted")

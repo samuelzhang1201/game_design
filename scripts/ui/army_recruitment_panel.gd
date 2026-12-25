@@ -6,9 +6,9 @@ extends Control
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
 signal closed
-signal recruited(result: Dictionary)
+signal recruited(outcome: OrderOutcome)
 var above: Array[Control] = []
-var _quote: Dictionary = {}
+var _quote := RecruitmentProject.Quote.new()
 var _request_id := ""
 var _serial := 0
 var _filling := false
@@ -16,9 +16,6 @@ var _filling := false
 func _enter_tree() -> void:
 	session = Session.of(self)
 
-
-func _service() -> GDScript:
-	return load("res://scripts/kernel/recruitment_system.gd")
 
 func _ready() -> void:
 	%Close.pressed.connect(close)
@@ -46,12 +43,13 @@ func open() -> void:
 	towns.sort()
 	for code: String in towns:
 		if ArmyGround.holds(session.kernel.data, session.kernel.state, realm, code):
-			_add(%Town, String(session.kernel.data.burgs[code]["label"]), code)
+			_add(%Town, session.kernel.data.burgs[code].label, code)
 	_add(%Target, "", "")
-	for row: Dictionary in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
-		_add(%Target, "", String(row["regiment_code"]))
-	for arm: String in session.kernel.data.recruitment:
-		_add(%Arm, "", arm)
+	for row: Unit in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
+		_add(%Target, "", row.regiment_code)
+	for arm in session.kernel.data.arm_rules:
+		if session.kernel.data.arm_rules[arm].hire != null:
+			_add(%Arm, "", arm)
 	__word_menus()
 	%People.value = session.kernel.data.bal("army_split_cap_men")
 	%Nobles.max_value = session.kernel.data.bal("army_noble_cap_permille")
@@ -84,7 +82,7 @@ func __word_menus() -> void:
 	for i in range(1, %Target.item_count):
 		%Target.set_item_text(i, Words.say(repo, state, "ui.recruit.reinforce", {"regiment": String(%Target.get_item_metadata(i))}))
 	for i in %Arm.item_count:
-		%Arm.set_item_text(i, Words.data_line(repo, repo.world_table("military", "unit_types")[String(%Arm.get_item_metadata(i))], "label"))
+		%Arm.set_item_text(i, Words.text(repo, state, repo.arms[String(%Arm.get_item_metadata(i))].named()))
 
 
 func close() -> void:
@@ -125,10 +123,10 @@ func _selection_changed(_index: int) -> void:
 				%Arm.select(i)
 	var previous := _chosen(%Commander)
 	%Commander.clear()
-	var ids: Array = _service().available_commanders(session.kernel.data, session.kernel.state, _chosen(%Arm), code)
+	var ids: Array = RecruitmentSystem.available_commanders(session.kernel.data, session.kernel.state, _chosen(%Arm), code)
 	for id: String in ids:
 		var person: Character = session.kernel.state.characters[id]
-		_add(%Commander, "%s · %s" % [person.display_name, person.family_name], id)
+		_add(%Commander, "%s · %s" % [Words.person_name(session.kernel.data, session.kernel.state, id), person.family_name], id)
 		if id == previous:
 			%Commander.select(%Commander.item_count - 1)
 	var serving := UnitRoster.commander_of(session.kernel.state, code)
@@ -146,49 +144,59 @@ func _add(menu: OptionButton, label: String, value: String) -> void:
 func _chosen(menu: OptionButton) -> String:
 	return String(menu.get_item_metadata(menu.selected)) if menu.selected >= 0 else ""
 
-func request() -> Dictionary:
-	var town := _chosen(%Town)
-	return {"request_id": _request_id, "mode": "new" if _chosen(%Target) == "" else "reinforce",
-		"unit_code": _chosen(%Target), "arm": _chosen(%Arm), "assembly_town": town,
-		"source_province": String(session.kernel.data.burgs.get(town, {}).get("province_code", "")),
-		"source_population_field": _chosen(%Origin), "total": int(%People.value),
-		"noble_permille": int(%Nobles.value), "commander_id": _chosen(%Commander)}
+## The form as the player has filled it in.
+func request() -> RecruitmentProject.Request:
+	var form := RecruitmentProject.Request.new()
+	form.request_id = _request_id
+	form.unit_code = _chosen(%Target)
+	form.mode = form.NEW if form.unit_code == "" else form.REINFORCE
+	form.arm = _chosen(%Arm)
+	form.assembly_town = _chosen(%Town)
+	form.source_province = session.kernel.data.province_of_burg(form.assembly_town)
+	form.source_population_field = _chosen(%Origin)
+	form.total = int(%People.value)
+	form.noble_permille = int(%Nobles.value)
+	form.commander_id = _chosen(%Commander)
+	return form
 
 func refresh_quote() -> void:
 	if _filling or session.kernel.state == null:
 		return
-	_quote = _service().quote(session.kernel.data, session.kernel.state, request())
-	%Share.text = Words.say(session.kernel.data, session.kernel.state, "ui.recruit.share", {"share": str(%Nobles.value / 10.0)})
-	%Confirm.disabled = _quote.has("error")
-	%Refusal.visible = _quote.has("error")
-	%Refusal.text = Words.say(session.kernel.data, session.kernel.state, "ui.recruit.cannot", {"why": _quote.get("error", "")}) if _quote.has("error") else ""
-	if not _quote.has("composition"):
+	var repo := session.kernel.data
+	var state := session.kernel.state
+	var form := request()
+	_quote = RecruitmentSystem.quote(repo, state, form)
+	var refused := not Msg.is_ok(_quote.error)
+	%Share.text = Words.say(repo, state, "ui.recruit.share", {"share": str(%Nobles.value / 10.0)})
+	%Confirm.disabled = refused
+	%Refusal.visible = refused
+	%Refusal.text = Words.say(repo, state, "ui.recruit.cannot", {"why": _quote.error}) if refused else ""
+	if not _quote.is_priced():
 		%Quote.text = ""
 	else:
-		var c: Dictionary = _quote["composition"]
-		var quality: Dictionary = _quote["quality"]
-		var food := int(_quote["food_per_month"])
+		var c := _quote.composition
+		var quality := _quote.quality
+		var food := _quote.food_per_month
 		var food_low := floori(food / float(Calendar.DAYS_PER_TICK))
 		var food_high := ceili(food / float(Calendar.DAYS_PER_TICK))
 		var daily_food := str(food_low) if food_low == food_high else "%d–%d" % [food_low, food_high]
-		var final: Dictionary = _quote["final_composition"]
-		var final_nobles := int(final["noble_troops"]) + int(final["commander"])
-		var final_total := int(final["commoners"]) + final_nobles
-		%Share.text = Words.say(session.kernel.data, session.kernel.state, "ui.recruit.share_final", {"share": str(%Nobles.value / 10.0), "final": "%.2f" % (100.0 * final_nobles / final_total)})
-		%Quote.text = Words.say(session.kernel.data, session.kernel.state, "ui.recruit.quote", {"gold": UiPalette.format_int(int(_quote["gold"])), "people": int(%People.value), "commoners": int(c["commoners"]), "nobles": int(c["noble_troops"]), "commander": int(c["commander"]), "food": food, "daily": daily_food, "wages": UiPalette.format_int(int(quality["monthly_wages"])), "power_tenths": int(quality["power_permille"]) - 1000, "discipline_tenths": int(quality["discipline_permille"]) - 1000, "days": int(_quote["build_days"]), "date": Calendar.date_of_day(int(_quote["earliest_completion_day"]))})
-		if request()["mode"] == "reinforce":
-			%Quote.text += "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.recruit.final_unit", {"commoners": int(final["commoners"]), "nobles": int(final["noble_troops"]), "commander": int(final["commander"])})
+		var final := _quote.final_composition
+		%Share.text = Words.say(repo, state, "ui.recruit.share_final", {"share": str(%Nobles.value / 10.0), "final": "%.2f" % (100.0 * final.nobles() / final.total())})
+		%Quote.text = Words.say(repo, state, "ui.recruit.quote", {"gold": UiPalette.format_int(_quote.gold), "people": int(%People.value), "commoners": c.commoners, "nobles": c.noble_troops, "commander": c.commander, "food": food, "daily": daily_food, "wages": UiPalette.format_int(int(quality["monthly_wages"])), "power_tenths": int(quality["power_permille"]) - 1000, "discipline_tenths": int(quality["discipline_permille"]) - 1000, "days": _quote.build_days, "date": Calendar.date_of_day(_quote.earliest_completion_day)})
+		if not form.is_new():
+			%Quote.text += "\n" + Words.say(repo, state, "ui.recruit.final_unit", {"commoners": final.commoners, "nobles": final.noble_troops, "commander": final.commander})
 	var lines: Array[String] = []
-	for project: Dictionary in session.kernel.state.recruitment_projects.values():
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.recruit.project", {"name": _project_name(project), "status": Words.word("ui.recruit.status", String(project["status"])), "worked": int(project["worked_days"]), "days": int(project["build_days"])}) + ("\n" + Words.text(session.kernel.data, session.kernel.state, project["pause_reason"]) if not Msg.is_ok(project.get("pause_reason", "")) else ""))
-		if project.has("completion_composition"):
+	for project: RecruitmentProject in state.recruitment_projects.values():
+		lines.append(Words.say(repo, state, "ui.recruit.project", {"name": _project_name(project), "status": Words.word("ui.recruit.status", project.status), "worked": project.worked_days, "days": project.quote.build_days}))
+		if not Msg.is_ok(project.pause_reason):
+			lines.append(Words.text(repo, state, project.pause_reason))
+		if not project.completion_composition.is_empty():
 			var people := 0
 			var nobles := 0
-			for composition: Dictionary in project["completion_composition"].values():
-				var unit_nobles := int(composition["noble_troops"]) + int(composition["commander"])
-				people += int(composition["commoners"]) + unit_nobles
-				nobles += unit_nobles
-			lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.recruit.survivors", {"people": UiPalette.format_int(people),
+			for there: RecruitmentProject.People in project.completion_composition.values():
+				people += there.total()
+				nobles += there.nobles()
+			lines.append(Words.say(repo, state, "ui.recruit.survivors", {"people": UiPalette.format_int(people),
 				"nobles": UiPalette.format_int(nobles), "share": "%.2f" % (100.0 * nobles / people if people > 0 else 0.0)}))
 	%Projects.text = Words.say(session.kernel.data, session.kernel.state, "ui.recruit.no_projects") if lines.is_empty() else "\n".join(lines)
 
@@ -196,30 +204,32 @@ func confirm() -> void:
 	if not visible:
 		return
 	refresh_quote()
-	if _quote.has("error"):
+	if not Msg.is_ok(_quote.error):
 		return
-	var result: Dictionary = await session.ask(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request())])
-	if bool(result.get("ok", false)):
-		session.publish_news(Msg.make("ui.recruit.paid", {"gold": UiPalette.format_int(int(_quote["gold"]))}))
-		recruited.emit(result)
+	var outcome: OrderOutcome = await session.ask(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request().to_dict())])
+	if outcome.ok:
+		session.publish_news(Msg.make("ui.recruit.paid", {"gold": UiPalette.format_int(_quote.gold)}))
+		recruited.emit(outcome)
 		close()
 	else:
-		%Refusal.text = Words.text(session.kernel.data, session.kernel.state, result["error"])
+		%Refusal.text = Words.text(session.kernel.data, session.kernel.state, outcome.error)
 		%Refusal.visible = true
 		%Confirm.disabled = true
 
-func offer() -> Dictionary:
-	return _quote.duplicate(true)
+func offer() -> RecruitmentProject.Quote:
+	return _quote
 
 func quote_text() -> String:
 	return %Quote.text + ("\n" + %Refusal.text if %Refusal.visible else "")
 
 
-func _project_name(project: Dictionary) -> String:
-	var code := String(project["unit_code"])
-	if session.kernel.state.army_roster.has(code):
-		return String(session.kernel.state.army_roster[code]["label"])
-	var req: Dictionary = project.get("request", {})
-	var town: Dictionary = session.kernel.data.burgs.get(req.get("assembly_town", ""), {})
-	var arm: Dictionary = session.kernel.data.world_table("military", "unit_types").get(req.get("arm", ""), {})
-	return "%s · %s" % [String(town.get("label", Words.say(session.kernel.data, session.kernel.state, "ui.recruit.assembly"))), String(arm.get("label", Words.say(session.kernel.data, session.kernel.state, "ui.recruit.new_unit_short")))]
+func _project_name(project: RecruitmentProject) -> String:
+	var repo := session.kernel.data
+	var state := session.kernel.state
+	var code := project.quote.unit_code
+	if state.army_roster.has(code):
+		return state.army_roster[code].label
+	var town := project.request.assembly_town
+	var where := repo.burgs[town].label if repo.burgs.has(town) else Words.say(repo, state, "ui.recruit.assembly")
+	var arm: Arm = repo.arms.get(project.request.arm)
+	return "%s · %s" % [where, arm.label if arm != null else Words.say(repo, state, "ui.recruit.new_unit_short")]

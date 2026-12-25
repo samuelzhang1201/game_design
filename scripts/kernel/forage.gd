@@ -44,7 +44,7 @@ static func _count(repo: DataRepository) -> Dictionary:
 		var prow: Dictionary = p
 		if not food.has(String(prow["good_code"])):
 			continue
-		var prov := String((repo.burgs.get(String(prow["burg_code"]), {}) as Dictionary).get("province_code", ""))
+		var prov := repo.province_of_burg(String(prow["burg_code"]))
 		if prov == "":
 			continue
 		out[prov] = int(out.get(prov, 0)) + int(float(prow.get("units", 0)))
@@ -110,12 +110,12 @@ static func cut_permille(repo: DataRepository, state: GameState, code: String) -
 ## What a unit could still take in: its carried-load order in days of use,
 ## bound by what it can carry, less its stores; never below 0.
 static func need_of(repo: DataRepository, state: GameState, code: String) -> int:
-	var entry: Dictionary = state.regiments.get(code, {})
+	var entry: Regiment = state.regiments.get(code)
 	var reg := Units.row(repo, code, state)
 	var use := ArmyStores.supply_use(repo, reg, state)
 	@warning_ignore("integer_division")  # whole supplies
 	var carried := ArmyStores.carry_of(repo, entry) * use / Calendar.DAYS_PER_TICK
-	return maxi(0, mini(ArmyStores.max_units(repo, use), carried) - int(entry.get("supplies", 0)))
+	return maxi(0, mini(ArmyStores.max_units(repo, use), carried) - (entry.supplies if entry != null else 0))
 
 
 ## {code: units}: the day's yield split by need among `codes`, each capped at

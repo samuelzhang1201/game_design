@@ -2,21 +2,21 @@ class_name Map3DBattleSignals
 extends RefCounted
 ## Only copied, informed map fields enter this renderer. No battle state is read.
 
-var _units: Dictionary = {}
-var _signals: Array = []
+var _units: Dictionary[String, String] = {}
+var _signals: Array[BattleMapView.Flag] = []
 var _nodes: Dictionary = {}
 
 
-func apply_snapshot(snapshot: Dictionary) -> void:
-	_units = snapshot.get("map_units", {}).duplicate(true)
-	_signals = snapshot.get("battle_signals", []).duplicate(true)
+func apply_snapshot(snapshot: BattleMapView) -> void:
+	_units = snapshot.map_units.duplicate()
+	_signals = snapshot.battle_signals.duplicate()
 
 
 ## The battle projection's action for `code` (ATTACK, DEFEND, …), or "" outside a
 ## battle. Which clip it plays is map3d_animation.csv's `battle_<action>` row
 ## (Map3DSituations.regiment); an action with no row plays nothing of its own.
 func action_of(code: String) -> String:
-	return String(_units.get(code, {}).get("action", ""))
+	return _units.get(code, "")
 
 
 ## Once a frame: `sync`, a battle block that changed its size (`height_m`, `extent`) first
@@ -43,15 +43,15 @@ func follow(pieces: Dictionary, scenes: Dictionary, height_ratio: float, gap: fl
 func sync(pieces: Dictionary, scenes: Dictionary, height_ratio: float, gap: float,
 		repo: DataRepository, height_at: Callable) -> void:
 	var live: Dictionary = {}
-	for signal_row: Dictionary in _signals:
-		var code := String(signal_row.get("unit_code", ""))
-		var kind := String(signal_row.get("kind", ""))
+	for flag in _signals:
+		var code := flag.unit_code
+		var kind := flag.kind
 		var scene := scenes.get(kind) as PackedScene
 		if not pieces.has(code) or code.begins_with(Sighting.GHOST_CODE) or scene == null:
 			continue
 		var piece: Map3DPiece = pieces[code]
 		var root := piece.build.node
-		var key := String(signal_row.get("key", ""))
+		var key := flag.key
 		if key == "":
 			continue
 		if _nodes.has(key) and (not is_instance_valid(_nodes[key]) or (_nodes[key] as Node3D).get_parent() != root):

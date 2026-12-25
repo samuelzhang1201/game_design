@@ -50,8 +50,8 @@ func play(seed_value: int) -> Dictionary:
 		if by_day:
 			while player.state().tick == before:
 				var day := player.play_day()
-				if String(day["status"]) != "complete":
-					push_error("ambient_run: seed %d stopped: %s" % [seed_value, day])
+				if day.status != Progress.COMPLETE:
+					push_error("ambient_run: seed %d stopped: %s" % [seed_value, day.error])
 					return out
 		elif player.play_month() == null:
 			push_error("ambient_run: seed %d stopped in month %d" % [seed_value, before])
@@ -60,7 +60,7 @@ func play(seed_value: int) -> Dictionary:
 		var beat := false
 		if player.state().pending_event == null:
 			out["eligible"][month] = events.eligible(player.state()).size()
-			if int(player.state().event_state["pity"]) > int(repo.bal("event_pity_ticks")):
+			if player.state().event_state.pity > int(repo.bal("event_pity_ticks")):
 				(out["dry"] as Array).append(month)
 		var spoke := false
 		while player.state().pending_event != null:

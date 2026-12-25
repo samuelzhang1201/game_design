@@ -164,10 +164,7 @@ func caption() -> Dictionary:
 
 static func caption_of(data: DataRepository, reign: GameState) -> Dictionary:
 	var code := MapManors.home_province(data, reign)
-	var p: Dictionary = data.provinces.get(code, {})
-	var town := String(p.get("label", code))
-	var capital := String(p.get("capital_burg", ""))
-	if capital != "" and data.burgs.has(capital):
-		town = String(data.burgs[capital]["label"])
+	var seat: Burg = data.burgs.get(data.provinces[code].capital_burg) if data.provinces.has(code) else null
+	var town := seat.label if seat != null else data.province_label(code)
 	return {"place": town, "house": MapManors.crown(reign),
 		"season": Calendar.season_name(reign.tick if reign != null else 0)}

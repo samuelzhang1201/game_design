@@ -14,22 +14,20 @@ static func rest(id: String) -> String:
 ## A link type whose links are written down
 ## (data/ledger/ledger_static_links.csv): the crown's own figure, no Intel
 ## subject.
-static func static_links(row: Dictionary, repo: DataRepository, id: String) -> Array[LedgerLink.Reading]:
+static func static_links(link_id: String, repo: DataRepository, id: String) -> Array[LedgerLink.Reading]:
 	var out: Array[LedgerLink.Reading] = []
-	for l: Dictionary in repo.ledger_static_links:
-		if String(l["link_id"]) != String(row["link_id"]):
-			continue
-		if id == String(l["from"]) or id == String(l["to"]):
-			out.append(LedgerLink.Reading.between(String(l["from"]), String(l["to"]), int(l["flow"]), "count"))
+	for l in repo.ledger_static_links:
+		if l.link_id == link_id and (id == l.from or id == l.to):
+			out.append(LedgerLink.Reading.between(l.from, l.to, l.flow, "count"))
 	return out
 
 
-## The written-down node `id` (data/ledger/ledger_static_nodes.csv), or {}.
-static func static_node(repo: DataRepository, id: String) -> Dictionary:
-	for n: Dictionary in repo.ledger_static_nodes:
-		if String(n["node_id"]) == id:
+## The written-down node `id` (data/ledger/ledger_static_nodes.csv), or null.
+static func static_node(repo: DataRepository, id: String) -> LedgerStaticNode:
+	for n in repo.ledger_static_nodes:
+		if n.node_id == id:
 			return n
-	return {}
+	return null
 
 
 ## A manor's Intel subject, from ONE build per cell per memo — a galaxy asks
@@ -48,17 +46,12 @@ static func manor_subj(repo: DataRepository, cell: int) -> MapTarget:
 
 
 ## The crown's own intake a month — what reaches its two purses.
-static func intake_of(repo: DataRepository, state: GameState) -> Dictionary:
-	return intake(repo, state)
-
-
-static func intake(repo: DataRepository, state: GameState) -> Dictionary:
-	var p := RealmEconomy.purses(repo, state)
-	var lord: Dictionary = p["lord"]
-	var share: Dictionary = p["realm_share"]
-	return {"tax": int(lord["tax"]) + int(share["tax"]),
-		"strategic": int(lord["strategic"]) + int(share["strategic"]),
-		"civil": int(lord["civil"]) + int(share["civil"])}
+static func intake(repo: DataRepository, state: GameState) -> MonthYield:
+	var split := RealmEconomy.purses(repo, state)
+	var out := MonthYield.new()
+	out.add(split.lord)
+	out.add(split.crown)
+	return out
 
 
 static func controlled_manors(repo: DataRepository, state: GameState) -> Array:
@@ -180,8 +173,19 @@ static func sits(state: GameState, id: String) -> Array[LedgerLink.Reading]:
 
 ## The province a regiment has REACHED (ArmyRoute.position_of), not the one
 ## the pack seeded it in.
-static func province_now(repo: DataRepository, state: GameState, reg: Dictionary) -> String:
+static func province_now(repo: DataRepository, state: GameState, reg: Unit) -> String:
 	var at := ArmyRoute.position_of(repo, state, reg)
+	return MapTarget.point(at).province_in(repo, state)
+
+
+## province_now of the regiment `code`: where its record stands, or its row's place when it has
+## no record; the pack's origin when it has neither.
+static func province_of_unit(repo: DataRepository, state: GameState, code: String) -> String:
+	var reg := Units.row(repo, code, state)
+	if reg != null:
+		return province_now(repo, state, reg)
+	var entry := Regiment.of(state, code)
+	var at := ArmyRoute.metres_to_pack(repo, entry.at()) if entry != null else Vector2.ZERO
 	return MapTarget.point(at).province_in(repo, state)
 
 
@@ -193,8 +197,8 @@ static func regiment_provinces(repo: DataRepository, state: GameState) -> Dictio
 	if LedgerResolvers.memo_active() and LedgerResolvers.memo_has("regiment_provinces"):
 		return LedgerResolvers.memo_value("regiment_provinces")
 	var idx := {}
-	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		idx[String(reg["regiment_code"])] = {"province": province_now(repo, state, reg), "reg": reg}
+	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		idx[reg.regiment_code] = {"province": province_now(repo, state, reg), "reg": reg}
 	if LedgerResolvers.memo_active():
 		LedgerResolvers.memo_put("regiment_provinces", idx)
 	return idx
@@ -211,27 +215,25 @@ static func based_in(repo: DataRepository, state: GameState, id: String) -> Arra
 		if here == "":
 			continue
 		if id == "regiment:" + code or id == "province:" + here:
-			var reg: Dictionary = entry["reg"]
+			var reg: Unit = entry["reg"]
 			out.append(LedgerLink.Reading.between("regiment:" + code, "province:" + here, ArmySystem.headcount(repo, reg), "heads",
 				MapTarget.regiment(code).on_map(repo, state)))
 	return out
 
 
-static func _aim_province(repo: DataRepository, state: GameState, c: Dictionary) -> String:
-	var px := ArmyRoute.metres_to_pack(repo, Vector2i(int(c["aim_x_m"]), int(c["aim_y_m"])))
+static func _aim_province(repo: DataRepository, state: GameState, c: Courier) -> String:
+	var px := ArmyRoute.metres_to_pack(repo, c.aim())
 	return MapTarget.point(px).province_in(repo, state)
 
 
 static func couriers(repo: DataRepository, state: GameState, id: String, spy: bool) -> Array[LedgerLink.Reading]:
-	var mine: Array = []
-	for c: Dictionary in state.couriers:
-		# a decree riding to a province or a camp carries no orders to a regiment
-		if (String(c["kind"]) == CourierSystem.SPY) == spy and not CourierSystem.place_bound(c):
-			mine.append(c)
 	var out: Array[LedgerLink.Reading] = []
-	for c: Dictionary in mine:
-		var cid := "courier:%d" % int(c["id"])
-		var to := ("province:" + _aim_province(repo, state, c)) if spy else ("regiment:" + String(c["target"]))
+	for c in state.couriers:
+		# a decree riding to a province or a camp carries no orders to a regiment
+		if c.is_spy() != spy or c.place_bound():
+			continue
+		var cid := "courier:%d" % c.id
+		var to := ("province:" + _aim_province(repo, state, c)) if spy else ("regiment:" + c.target)
 		if to.ends_with(":"):
 			continue
 		if id == cid or id == to:
@@ -241,15 +243,13 @@ static func couriers(repo: DataRepository, state: GameState, id: String, spy: bo
 
 static func describes(state: GameState, id: String, link_id: String) -> Array[LedgerLink.Reading]:
 	var kind: int = LedgerResolvers.REPORT_KINDS.get(link_id, -1)
-	var about: Array = []
-	for i in range(state.missives.size() - 1, -1, -1):  # newest first
-		var m: Dictionary = state.missives[i]
-		if MissiveLog.subject_of(m).kind == kind:
-			about.append(m)
 	var out: Array[LedgerLink.Reading] = []
-	for m: Dictionary in about:
-		var rid := "report:%d" % int(m["id"])
-		var node := MissiveLog.subject_of(m).ledger_node()
+	for i in range(state.missives.size() - 1, -1, -1):  # newest first
+		var m := state.missives[i]
+		if m.subject.kind != kind:
+			continue
+		var rid := "report:%d" % m.id
+		var node := m.subject.ledger_node()
 		if id == rid or id == node:
 			out.append(LedgerLink.Reading.tie(rid, node))
 	return out

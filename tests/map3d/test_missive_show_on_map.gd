@@ -20,8 +20,8 @@ func before_each() -> void:
 
 
 func _letter(subj: MapTarget) -> int:
-	return session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3, subj,
-		"A letter", [MissiveLog.exact("people", "People", 100)])))
+	return session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, Missive.new("spy", "credible", 3, subj,
+		"A letter", [Missive.Exact.new("people", "People", 100)])))
 
 
 func _court() -> GameRoot:
@@ -93,7 +93,7 @@ func test_a_burgs_letter_opens_its_card() -> void:
 	var r: GameRoot = await _court()
 	var screen: CourtScreen = r.current_screen
 	var view := screen.map3d_view()
-	var code := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
+	var code := session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")].capital_burg
 	var id := _letter(MapTarget.burg(code).placed(Vector2(500, 300)))
 	watch_signals(view)
 	_show(r, id)

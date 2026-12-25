@@ -16,7 +16,7 @@ static func flows(repo: DataRepository) -> Array:
 ## `ledger_type`): the flow's own name, but the building works are drawn on
 ## the artisans who do them.
 static func type_of_flow(repo: DataRepository, flow: String) -> String:
-	return String((repo.ledger_governance.get(flow, {}) as Dictionary).get("ledger_type", flow))
+	return repo.ledger_governance[flow].ledger_type if repo.ledger_governance.has(flow) else flow
 
 
 ## The governed flow drawn as a LEDGER type, or "" when none is.
@@ -29,7 +29,7 @@ static func flow_of_type(repo: DataRepository, type_id: String) -> String:
 
 ## Whether an audit can read the flow's books (`books`; the works keep none).
 static func keeps_books(repo: DataRepository, flow: String) -> bool:
-	return bool((repo.ledger_governance.get(flow, {}) as Dictionary).get("books", false))
+	return repo.ledger_governance.has(flow) and repo.ledger_governance[flow].books
 
 
 static func governor_of(repo: DataRepository, state: GameState, flow: String) -> String:
@@ -39,7 +39,7 @@ static func governor_of(repo: DataRepository, state: GameState, flow: String) ->
 	# existed.
 	if given != "" and state.characters.has(given) and given in state.council.values():
 		return given
-	var seat := String((repo.ledger_governance.get(flow, {}) as Dictionary).get("seat", ""))
+	var seat := repo.ledger_governance[flow].seat if repo.ledger_governance.has(flow) else ""
 	var holder := String(state.council.get(seat, ""))
 	# A seat naming no living character governs nothing:
 	# every reader of a governor then sees an ungoverned flow, never a
@@ -49,8 +49,8 @@ static func governor_of(repo: DataRepository, state: GameState, flow: String) ->
 
 static func skim_of(repo: DataRepository, c: Character) -> int:
 	var flags: Array = []
-	for t in c.traits:
-		flags.append(String((repo.traits.get(String(t), {}) as Dictionary).get("special_flag", "")))
+	for code: String in c.traits:
+		flags.append(repo.traits[code].special_flag if repo.traits.has(code) else "")
 	if "truthful_advice" in flags:
 		return 0
 	if "skims_treasury" in flags:
@@ -61,18 +61,18 @@ static func skim_of(repo: DataRepository, c: Character) -> int:
 
 
 static func factors(repo: DataRepository, state: GameState, flow: String) -> Dictionary:
-	var row: Dictionary = repo.ledger_governance.get(flow, {})
-	var lo := int(row.get("min_permille", 1000))
-	var hi := int(row.get("max_permille", 1000))
+	var rule: GovernedFlow = repo.ledger_governance.get(flow)
+	var lo := rule.min_permille if rule != null else 1000
+	var hi := rule.max_permille if rule != null else 1000
 	var gid := governor_of(repo, state, flow)
 	if gid == "":
 		return {"governor": "", "skill": 0, "opinion": 0, "efficiency": lo, "held_back": false, "skim": 0,
 			"reasons": [Msg.make("ledger.governance.no_governor")]}
 	var c: Character = state.characters[gid]
-	var skill := int(c.skills.get(String(row["skill"]), 0))
-	var by_skill := (skill - int(row["skill_mid"])) * int(row["skill_step_permille"])
+	var skill := int(c.skills.get(rule.skill, 0))
+	var by_skill := (skill - rule.skill_mid) * rule.skill_step_permille
 	var reasons: Array = [Msg.make("ledger.governance.skill", {"skill": skill, "delta_signed": by_skill})]
-	var eff := int(row["base_permille"]) + by_skill
+	var eff := rule.base_permille + by_skill
 	var coop := int(repo.bal("gov_opinion_cooperate"))
 	var willing := clampi(eff, lo, hi)
 	if c.opinion < coop:

@@ -20,7 +20,7 @@ extends Node3D
 
 
 ## A courier's drawn piece.
-class Courier extends Map3DCourierRide.Fading:
+class Rider extends Map3DCourierRide.Fading:
 	var height_m := 0.01  ## the model's, its own metres
 	var half_w_m := 0.0
 	var extent := Vector2.ZERO  ## its rest half extents on the ground
@@ -35,14 +35,14 @@ var ctx: Map3DContext
 var cam: Map3DCameraView
 ## The game this part draws (Map3DGameView), given at bind.
 var game: Map3DGameView
-var _pieces: Dictionary[int, Courier] = {}
+var _pieces: Dictionary[int, Rider] = {}
 var _shown_xz: Dictionary = {}
 var _rects: Dictionary = {}
 var _scenes: Dictionary = {}
-## id -> {key, from, ahead, rest, length, share}: today's ride, remade when the kernel moves him or the day turns.
-var _rides: Dictionary = {}
+## id -> today's ride, remade when the kernel moves him or the day turns.
+var _rides: Dictionary[int, Map3DCourierRoad] = {}
 ## id -> the road still ahead of the drawn rider, in world XZ.
-var _left: Dictionary = {}
+var _left: Dictionary[int, Array] = {}
 ## id -> the day's share when a courier not yet ridden was first seen (sent mid-day).
 var _start: Dictionary = {}
 var _ghosts: Dictionary = {}  # id -> real seconds fading where he delivered (Map3DCourierRide.ghost)
@@ -74,8 +74,8 @@ func refresh() -> void:
 		return
 	_rects = {}
 	var live: Dictionary = {}
-	for c: Dictionary in game.couriers():
-		var id := int(c["id"])
+	for c in game.couriers():
+		var id := c.id
 		live[id] = true
 		if not _shown_xz.has(id):
 			_shown_xz[id] = _drawn_xz(c)
@@ -93,7 +93,7 @@ func refresh() -> void:
 
 
 func _ghost(id: int) -> bool:  # Map3DCourierRide.ghost, his fade carried on
-	return Map3DCourierRide.ghost(_ghosts, id, _rides.get(id, {}), _pieces[id], 0.0)
+	return Map3DCourierRide.ghost(_ghosts, id, _rides.has(id) and _rides[id].ends, _pieces[id], 0.0)
 
 
 ## Draw each rider where the day's share has him on today's ride; true when
@@ -104,8 +104,8 @@ func step(delta: float) -> bool:
 	Map3DCourierRide.fade_ghosts(_ghosts, _pieces, delta, fade_s)
 	var list := game.couriers()
 	var dirty := list.size() != _shown_xz.size()
-	for c: Dictionary in list:
-		var id := int(c["id"])
+	for c in list:
+		var id := c.id
 		var xz := _drawn_xz(c)
 		var moving: bool = _shown_xz.has(id) and _shown_xz[id] != xz
 		var prev: Vector2 = _shown_xz.get(id, xz)
@@ -124,21 +124,21 @@ func step(delta: float) -> bool:
 
 
 ## Where he is drawn now, remembering the road still ahead of that spot.
-func _drawn_xz(c: Dictionary) -> Vector2:
+func _drawn_xz(c: Courier) -> Vector2:
 	var ride := _ride_of(c)
-	var queue: Array = (ride["ahead"] as Array).duplicate()
-	var done := minf(_share_of(c) / maxf(float(ride["share"]), 0.001), 1.0)  # he rides at his own pace
-	var at := Map3DCourierRide.walk_along(ride["from"], queue, float(ride["length"]) * done)
-	queue.append_array(ride["rest"])
-	_left[int(c["id"])] = queue
+	var queue: Array[Vector2] = ride.ahead.duplicate()
+	var done := minf(_share_of(c) / maxf(ride.share, 0.001), 1.0)  # he rides at his own pace
+	var at := Map3DCourierRide.walk_along(ride.from, queue, ride.length() * done)
+	queue.append_array(ride.rest)
+	_left[c.id] = queue
 	return at
 
 
 ## How much of today's ride he has done: the day's share, or — sent today — since then.
-func _share_of(c: Dictionary) -> float:
-	var id := int(c["id"])
+func _share_of(c: Courier) -> float:
+	var id := c.id
 	var share := game.day_share()
-	if int(c.get("days", 0)) > 0:
+	if c.days > 0:
 		_start.erase(id)
 		return share
 	if not _start.has(id):
@@ -147,27 +147,27 @@ func _share_of(c: Dictionary) -> float:
 	return clampf((share - s0) / (1.0 - s0), 0.0, 1.0) if s0 < 1.0 else 0.0
 
 
-func _ride_of(c: Dictionary) -> Dictionary:
-	var id := int(c["id"])
+func _ride_of(c: Courier) -> Map3DCourierRoad:
+	var id := c.id
 	var st := game.state()
-	var path: Array = c["path"]
-	var key := [int(c["x_m"]), int(c["y_m"]), path.size(), int(c.get("aim_x_m", 0)),
-		int(c.get("aim_y_m", 0)), st.absolute_day() if st != null else 0]
-	if _rides.has(id) and (game.settling() or _rides[id]["key"] == key):
+	var path := c.path
+	var key := [c.at(), path.size(), c.aim(), st.absolute_day() if st != null else 0]
+	if _rides.has(id) and (game.settling() or _rides[id].key == key):
 		return _rides[id]
-	var day: Dictionary = CourierSystem.ride_ahead(ctx.repo, st, c) if st != null else {"points": [], "share": 1.0, "ends": false}
-	var passed: Array = day["points"]
-	var ahead: Array = []
+	var day := CourierSystem.ride_ahead(ctx.repo, st, c) if st != null else CourierSystem.Ahead.new()
+	var passed := day.points
+	var ahead: Array[Vector2] = []
 	for m: Vector2i in passed:
 		ahead.append(_world_of_m(m))
-	var rest: Array = []
+	var rest: Array[Vector2] = []
 	for i in range(maxi(passed.size() - 1, 0), path.size()):
 		rest.append(_world_of_m(Vector2i(int(path[i][0]), int(path[i][1]))))
 	# he sets out from, and rides home into, the palace's door (Map3DCourierPalace)
-	var road := Map3DCourierPalace.dress_physical(ctx.repo, ctx.houses(), _target_xz(c),
-		ahead, rest, palace_gap_m, ctx.to_world, int(c.get("days", 0)) == 0)
-	var ride := {"key": key, "from": road["from"], "ahead": road["ahead"], "rest": road["rest"], "share": float(day["share"]),
-		"length": Map3DCourierRide.length_along(road["from"], road["ahead"]), "ends": bool(day["ends"])}
+	var ride := Map3DCourierPalace.dress_physical(ctx.repo, ctx.houses(), Map3DCourierRoad.new(_target_xz(c), ahead, rest),
+		palace_gap_m, ctx.to_world, c.days == 0)
+	ride.share = day.share
+	ride.ends = day.ends
+	ride.key = key
 	_rides[id] = ride
 	return ride
 
@@ -176,26 +176,26 @@ func _world_of_m(m: Vector2i) -> Vector2:
 	return ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, m))
 
 
-func _target_xz(c: Dictionary) -> Vector2:  # where the kernel has him
-	return _world_of_m(Vector2i(int(c["x_m"]), int(c["y_m"])))
+func _target_xz(c: Courier) -> Vector2:  # where the kernel has him
+	return _world_of_m(c.at())
 
 
 ## He faces the next point of the road ahead of where he is drawn.
-func _heading_from(id: int, xz: Vector2, c: Dictionary) -> Vector2:
+func _heading_from(id: int, xz: Vector2, c: Courier) -> Vector2:
 	for p: Vector2 in _left.get(id, []):
 		if p.distance_to(xz) > 0.01:
 			return (p - xz).normalized()
 	return _heading(c)
 
 
-func _heading(c: Dictionary) -> Vector2:  # the next waypoint of his road
-	var path: Array = c["path"]
-	var d := Vector2.ZERO if path.is_empty() else Vector2(float(path[0][0]) - float(c["x_m"]), float(path[0][1]) - float(c["y_m"]))
+func _heading(c: Courier) -> Vector2:  # the next waypoint of his road
+	var path := c.path
+	var d := Vector2.ZERO if path.is_empty() else Vector2(float(path[0][0]), float(path[0][1])) - Vector2(c.at())
 	return d.normalized() if d.length() > 0.5 else Vector2.ZERO
 
 
-func _place(c: Dictionary, xz: Vector2) -> void:
-	var id := int(c["id"])
+func _place(c: Courier, xz: Vector2) -> void:
+	var id := c.id
 	var repo := ctx.repo
 	var s_px := cam.viewport_px_scale()
 	var centre := Vector3(xz.x, ctx.height_at(xz), xz.y)
@@ -204,7 +204,7 @@ func _place(c: Dictionary, xz: Vector2) -> void:
 			_pieces[id].node.visible = false
 		return
 	var counter := Map3DUnits.as_counters(repo, ctx.meta, cam.distance, cam.view_size.y)
-	var piece: Courier = null if counter else _piece_of(c)
+	var piece: Rider = null if counter else _piece_of(c)
 	if piece == null:
 		if _pieces.has(id):
 			_pieces[id].node.visible = false
@@ -222,16 +222,16 @@ func _place(c: Dictionary, xz: Vector2) -> void:
 	var yaw := Map3DUnits.yaw_for(heading, eye, xz)
 	var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, piece.extent, yaw, k)
 	var high := piece.height_m * k
-	var ground := Vector3(xz.x, float(sit["y"]) + high * repo.bal("map3d_unit_seat_clear")
+	var ground := Vector3(xz.x, sit.y + high * repo.bal("map3d_unit_seat_clear")
 		- repo.bal("map3d_unit_sink_m"), xz.y)
-	var up: Vector3 = sit["normal"]
+	var up := sit.up
 	node.transform = Transform3D((Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, yaw))
 		.scaled(Vector3(k, k, k)), ground)
 	_rects[id] = _box_of(Map3DUnits.screen_box(cam.camera, ground, high, piece.half_w_m * k, s_px),
 		false, id, xz, c)
 
 
-func _box_of(rect: Rect2, counter: bool, id: int, xz: Vector2, c: Dictionary) -> Map3DCourierBox:
+func _box_of(rect: Rect2, counter: bool, id: int, xz: Vector2, c: Courier) -> Map3DCourierBox:
 	var box := Map3DCourierBox.new()
 	box.rect = rect
 	box.counter = counter
@@ -240,19 +240,20 @@ func _box_of(rect: Rect2, counter: bool, id: int, xz: Vector2, c: Dictionary) ->
 	return box
 
 
-func _waiting(c: Dictionary, xz: Vector2) -> bool:  # not yet set out: where his drawn ride starts
-	return int(c["days"]) == 0 and xz.distance_to((_rides.get(int(c["id"]), {}) as Dictionary).get("from", _target_xz(c))) < 0.5
+func _waiting(c: Courier, xz: Vector2) -> bool:  # not yet set out: where his drawn ride starts
+	var ride: Map3DCourierRoad = _rides.get(c.id)
+	return c.days == 0 and xz.distance_to(ride.from if ride != null else _target_xz(c)) < 0.5
 
 
-func _lead(id: int, xz: Vector2) -> Array:
-	var out: Array = [xz]
+func _lead(id: int, xz: Vector2) -> Array[Vector2]:
+	var out: Array[Vector2] = [xz]
 	out.append_array(_left.get(id, []))
 	return out
 
 
 ## Put his AnimationPlayer into his `situation`'s clip (map3d_animation.csv), blended;
 ## a pace for the gallop.
-func _sync(piece: Courier, situation: String, pace: float) -> void:
+func _sync(piece: Rider, situation: String, pace: float) -> void:
 	var anim := piece.anim
 	if anim == null:
 		return
@@ -268,12 +269,12 @@ func _sync(piece: Courier, situation: String, pace: float) -> void:
 
 
 ## The courier's piece, made on first sight; null for a kind with no model.
-func _piece_of(c: Dictionary) -> Courier:
-	var id := int(c["id"])
+func _piece_of(c: Courier) -> Rider:
+	var id := c.id
 	if _pieces.has(id):
 		return _pieces[id]
-	var art: Dictionary = ctx.repo.courier_art.get(String(c["kind"]), {})
-	var path := GameArt.path(GameArt.COURIER_MODELS, String(c["kind"]))
+	var art: Dictionary = ctx.repo.courier_art.get(c.kind, {})
+	var path := GameArt.path(GameArt.COURIER_MODELS, c.kind)
 	var scene := _scene(path) if path != "" else null
 	if scene == null:
 		return null
@@ -285,7 +286,7 @@ func _piece_of(c: Dictionary) -> Courier:
 	var anims := Map3DUnits.find_anim(node)
 	var gallop := Map3DAnimator.clip_named(anims, String(Map3DAnimator.row_of(ctx.repo.map3d_animation,
 		Map3DSituations.COURIER_GALLOPING).get("action", ""))) if anims != null else ""
-	var piece := Courier.new(node, anims)
+	var piece := Rider.new(node, anims)
 	piece.height_m = maxf(span.y, 0.01)
 	piece.half_w_m = span.x  # already a half width: model_size measures from the node's own origin
 	piece.extent = Map3DUnits.stand_extent(node)

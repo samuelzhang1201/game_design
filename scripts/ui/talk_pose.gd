@@ -40,11 +40,11 @@ static func after(data: DataRepository, c: Character, since: int, authored := ""
 	var kernel_change := 0
 	var tone_change := 0
 	for i in range(clampi(since, 0, c.opinion_log.size()), c.opinion_log.size()):
-		var entry: Dictionary = c.opinion_log[i]
-		if Msg.key_of(entry["reason"]) == ActionSystem.TONE_REASON:
-			tone_change += int(entry["delta"])
+		var entry := c.opinion_log[i]
+		if Msg.key_of(entry.reason) == ActionSystem.TONE_REASON:
+			tone_change += int(entry.delta)
 		else:
-			kernel_change += int(entry["delta"])
+			kernel_change += int(entry.delta)
 	if kernel_change != 0:
 		return with_traits(data, c, banded(data, kernel_change))
 	if tone_change > 0:
@@ -56,16 +56,16 @@ static func after(data: DataRepository, c: Character, since: int, authored := ""
 ## The pose a change of opinion shows: the first band row that holds, else
 ## listening.
 static func banded(data: DataRepository, change: int) -> String:
-	for band: Dictionary in data.talk_pose_bands:
-		if change >= int(band["min_change"]) and change <= int(band["max_change"]):
-			return String(band["pose"])
+	for band: PoseBand in data.talk_pose_bands:
+		if change >= band.min_change and change <= band.max_change:
+			return band.pose
 	return LISTENING
 
 ## `pose` as the person's traits turn it: the first trait row that holds, once.
 static func with_traits(data: DataRepository, c: Character, pose: String) -> String:
-	for row: Dictionary in data.talk_pose_traits:
-		if String(row["pose"]) == pose and String(row["trait_code"]) in c.traits:
-			return String(row["becomes"])
+	for row: PoseTrait in data.talk_pose_traits:
+		if row.pose == pose and row.trait_code in c.traits:
+			return row.becomes
 	return pose
 
 ## The pose actually drawn for `pose`: the first along its fallback chain for
@@ -77,7 +77,8 @@ static func resolve(data: DataRepository, pose: String, has_picture: Callable) -
 		if has_picture.call(at):
 			return at
 		seen.append(at)
-		at = String((data.talk_poses.get(at, {}) as Dictionary).get("falls_back_to", ""))
+		var rule: PoseRule = data.talk_poses.get(at)
+		at = rule.falls_back_to if rule != null else ""
 	return LISTENING
 
 ## The picture of `id` in `pose`, or null for the full figure.
@@ -97,4 +98,5 @@ static func picture(data: DataRepository, id: String, pose: String) -> Dictionar
 ## How far the figure stands off its place in `pose` (design px): a bow sinks
 ## it, a lean moves it toward the king.
 static func shift(data: DataRepository, pose: String) -> Vector2:
-	return (data.talk_poses.get(pose, {}) as Dictionary).get("shift", Vector2.ZERO)
+	var rule: PoseRule = data.talk_poses.get(pose)
+	return rule.shift if rule != null else Vector2.ZERO

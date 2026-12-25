@@ -38,7 +38,7 @@ func look_round(state: GameState) -> void:
 	crown_manors = repo.cells.keys().filter(func(c: int) -> bool:
 		return MapManors.is_manor(repo, c) and MapManors.is_crowns(repo, state, c))
 	towns = repo.burgs.keys().filter(func(t: String) -> bool:
-		return MapOwnership.owner_of(repo, state, String(repo.burgs[t]["province_code"])) == realm \
+		return MapOwnership.owner_of(repo, state, repo.burgs[t].province_code) == realm \
 			and ArmyGround.holds(repo, state, realm, t))
 
 
@@ -47,7 +47,7 @@ func order(state: GameState, actions: ActionSystem) -> ActionRequest:
 	var code: String = of(OFTEN) if chance(OFTEN_SHARE) else of(repo.actions.keys())
 	var out: ActionRequest = null
 	for i in THROWS:
-		var target: String = of(state.characters.keys()) if repo.actions[code].get("target_type", "") == "character" else ""
+		var target: String = of(state.characters.keys()) if repo.actions[code].on_character else ""
 		out = ActionRequest.make(code, params_of(code, state), target)
 		if chance(0.1) or Msg.is_ok(actions.validate(out, state)):  # some that are refused, too
 			break
@@ -68,8 +68,9 @@ func params_of(code: String, state: GameState) -> Dictionary:
 			return {"x_m": at.x, "y_m": at.y}
 		"KING_FOLLOW", "SUPPLY_POINT_CLEAR": return {"regiment": unit}
 		"KING_SAFE_DEPARTURE":
-			var beside := state.battles.filter(func(b: Dictionary) -> bool: return KingSystem.present(repo, state, int(b["id"])))
-			return {"battle_id": int(of(beside, {"id": battle})["id"])}
+			var beside := state.battles.filter(func(b: Battle) -> bool: return KingSystem.present(repo, state, b.id))
+			var near: Battle = of(beside, null)
+			return {"battle_id": near.id if near != null else battle}
 		"ARMY_MARCH":
 			var seen := Sighting.seen_foes(repo, state)
 			if not seen.is_empty() and chance(0.5): return {"regiment": unit, "foe": of(seen)}
@@ -107,10 +108,8 @@ func params_of(code: String, state: GameState) -> Dictionary:
 		"PRISONER_SETTLE": return {"proposal_id": of(state.prisoner_proposals.keys())}
 		"LAW_SET":
 			var law: String = of(repo.laws.keys())
-			var values: Variant = repo.laws[law].get("values", "")
-			var list: Array = Array(String(values).split("|")) if values is String else values
-			var ranged := String(repo.laws[law].get("kind", "")) == "range"
-			return {"law": law, "value": str(rng.randi_range(int(list[0]), int(list[1])) if ranged else of(list))}
+			var rule := repo.laws[law]
+			return {"law": law, "value": str(rng.randi_range(rule.lowest, rule.highest) if rule.is_range() else of(rule.options))}
 		"GOVERNOR_SET", "LEDGER_AUDIT": return {"flow": of(repo.ledger_governance.keys()), "character": of(state.council.values())}
 		"TRADE_ROUTE_SET": return {"kingdom": of(repo.kingdoms.keys()), "open": rng.randi() % 2}
 		"REALM_GIFT": return {"kingdom": of(repo.kingdoms.keys()), "gold": rng.randi_range(10, 500)}
@@ -118,19 +117,21 @@ func params_of(code: String, state: GameState) -> Dictionary:
 		"LOAN_BORROW":
 			return {"lender": of(["guild", "church", "char_guildmaster_tessa"] + state.houses.keys()), "gold": rng.randi_range(1, 200),
 				"security": {"manor": cell} if chance(0.7) else {"tariff": of(repo.burgs.keys())}}
-		"LOAN_REPAY": return {"loan": int(of(state.loans, {"id": 0})["id"])}
+		"LOAN_REPAY": return {"loan": of(state.loans.map(func(l: CrownLoan) -> int: return l.id), 0)}
 		"AID_ASK": return {"occasion": of(["knight", "ransom", "marriage", "other"])}
 		"GOODS_BUY", "GOODS_SELL": return {"pool": of(["strategic", "civil"]), "gold": rng.randi_range(10, 400)}
 		"DUES_PRESS", "DUES_FORGIVE", "HOUSE_SUMMON", "HOUSE_SEND_HOME": return {"house": of(state.houses.keys())}
 		"HOUSE_COUNTER":
 			return {"house": of(state.houses.keys()), "offer": of(["gold", "manor", "forgive"]), "gold": rng.randi_range(10, 500), "manor": cell}
+		"COUNCIL_DEBATE_RULE":
+			return {"side": of([state.debate.favours, state.debate.opposes, CouncilDebates.NEITHER])} if state.debate != null else {}
 		"FACTION_NEGOTIATE": return {"faction": of(state.factions.keys()), "terms": of([FactionOrders.ALL, FactionOrders.PART])}
 		"FACTION_SPLIT":
 			var party: String = of(state.factions.keys())
 			return {"faction": party, "character": of(state.factions[party].member_ids()) if party != "" else ""}
 		"RECRUIT_COURTIER":
-			var asked: Dictionary = of(repo.candidates)
-			return {"seat": asked["seat"], "candidate": asked["candidate"]}
+			var asked: SeatCandidate = of(repo.candidates)
+			return {"seat": asked.seat, "candidate": asked.candidate}
 		"BUILD_ECONOMIC": return {"project": of(["granary", "road"])}
 		"WORKSHOP_RATE": return {"cell": cell, "rate": of(WorkshopSystem.rates(repo))}
 		"MANOR_FOCUS": return {"cell": cell, "focus": of(repo.manor_focus.keys())}
@@ -140,8 +141,8 @@ func params_of(code: String, state: GameState) -> Dictionary:
 			var built := int(str(of(stands.keys(), cell)))
 			return {"cell": built, "building": of(stands.get(str(built), []))}
 		"MANOR_RUSH":
-			var site := int(str(of(state.manor_works.keys(), cell)))
-			return {"cell": site, "building": of(ManorBuildings.works_of(state, site), {"building": ""})["building"], "days": rng.randi_range(1, 20)}
+			var work: ManorWork = of(state.manor_works, ManorWork.new(int(str(cell))))
+			return {"cell": work.cell, "building": work.building, "days": rng.randi_range(1, 20)}
 		"MANOR_SELL":
 			var bought := crown_manors.filter(func(c: int) -> bool:
 				return not MapManors.default_owner(repo, state, c) in ["", MapManors.crown(state)])
@@ -153,17 +154,17 @@ func params_of(code: String, state: GameState) -> Dictionary:
 ## A crown unit, half the time one in a battle.
 func __unit(state: GameState) -> String:
 	if chance(0.5) and not state.battles.is_empty():
-		var battle: Dictionary = of(state.battles)
-		var fighting: Array = (battle["att"] + battle["def"]).filter(func(c: String) -> bool: return ArmySystem.realm_of(repo, c, state) == realm)
+		var battle: Battle = of(state.battles)
+		var fighting: Array = (battle.att.units + battle.def.units).filter(func(c: String) -> bool: return ArmySystem.realm_of(repo, c, state) == realm)
 		if not fighting.is_empty():
 			return of(fighting)
 	return of(state.regiments.keys().filter(func(c: String) -> bool: return ArmySystem.realm_of(repo, c, state) == realm))
 
 
 func __battle_of(state: GameState, unit: String) -> int:
-	for battle: Dictionary in state.battles:
-		if unit in battle["att"] or unit in battle["def"]:
-			return int(battle["id"])
+	for battle: Battle in state.battles:
+		if unit in battle.att.units or unit in battle.def.units:
+			return battle.id
 	return -1
 
 
@@ -172,8 +173,8 @@ func __place(state: GameState) -> Vector2i:
 	if chance(0.5) and not state.foes.is_empty():
 		return Units.at_m(repo, state, of(state.foes.keys())) + __off(3000)
 	if chance(0.6):
-		var town: Dictionary = repo.burgs[of(repo.burgs.keys())]
-		return ArmyRoute.pack_to_metres(repo, Vector2(float(town["x"]), float(town["y"])))
+		var town := repo.burgs[of(repo.burgs.keys())]
+		return ArmyRoute.pack_to_metres(repo, town.at)
 	return Units.at_m(repo, state, of(state.regiments.keys())) + __off(60000)
 
 
@@ -183,40 +184,41 @@ func __off(most: int) -> Vector2i:
 
 func __recruits(state: GameState, id: String, unit: String) -> Dictionary:
 	var town: String = of(towns)
-	var free: Array = repo.commanders.keys().filter(func(c: String) -> bool:
+	var free: Array = repo.commissions.keys().filter(func(c: String) -> bool:
 		return Msg.is_ok(MilitaryCommanders.candidate_error(repo, state, c)) and state.characters.has(c) and state.characters[c].kingdom == realm)
 	if town == "" or free.is_empty():
 		return {}
 	var who: String = of(free)
-	var out := {"request_id": id, "mode": "new", "arm": of(Array(String(repo.commanders[who]["unit_kinds"]).split("|"))), "unit_code": "",
+	var out := {"request_id": id, "mode": "new", "arm": of(repo.commissions[who].arms), "unit_code": "",
 		"commander_id": who, "noble_permille": of([0, 20, 50]), "source_population_field": of(Array(MilitaryPopulation.FIELDS)),
-		"total": rng.randi_range(1, 12) * 100, "source_province": String(repo.burgs[town]["province_code"]), "assembly_town": town}
+		"total": rng.randi_range(1, 12) * 100, "source_province": repo.burgs[town].province_code, "assembly_town": town}
 	if chance(0.5):
 		out.merge({"mode": "reinforce", "unit_code": unit, "arm": "", "commander_id": UnitRoster.commander_of(state, unit)}, true)
 	return out
 
 
 func __proposal(state: GameState, id: String) -> Dictionary:
-	var held := BattlePresentation.custody_observations(repo, state, realm).filter(func(b: Dictionary) -> bool: return int(b["count"]) > 0)
+	var held := BattlePresentation.custody_observations(repo, state, realm).filter(
+		func(b: KingReport.CustodyReading) -> bool: return b.count > 0)
 	if held.is_empty():
 		return {}
-	var first: Dictionary = of(held)
+	var first: KingReport.CustodyReading = of(held)
 	var kind: String = of(["ransom", "exchange", "release"])
 	var given: Array = [__some_of(first)]
 	if kind == "exchange":
-		var others := held.filter(func(b: Dictionary) -> bool: return b["origin_realm"] != first["origin_realm"])
+		var others := held.filter(func(b: KingReport.CustodyReading) -> bool: return b.origin_realm != first.origin_realm)
 		if others.is_empty():
 			return {}
 		given.append(__some_of(of(others)))
 	return {"id": id, "kind": kind, "batches": given, "money": rng.randi_range(1, 500) if kind == "ransom" else 0,
-		"parties": {"proposer": realm, "payer": first["origin_realm"] if kind == "ransom" else ""},
+		"parties": {"proposer": realm, "payer": first.origin_realm if kind == "ransom" else ""},
 		"terms": {"no_fighting_until_day": state.absolute_day() + rng.randi_range(1, 60)} if chance(0.5) else {}, "reason": "random"}
 
 
 ## All of a batch of prisoners or, where none is named, a part of it.
-func __some_of(batch: Dictionary) -> Dictionary:
-	var all := int(batch["count"])
-	var named: Array = (batch["named"] as Array).map(func(n: Dictionary) -> String: return String(n["id"]))
+func __some_of(batch: KingReport.CustodyReading) -> Dictionary:
+	var all := batch.count
+	var named: Array = batch.named.map(func(n: BattleRecord.Named) -> String: return n.id)
 	var count := all if chance(0.5) or not named.is_empty() else rng.randi_range(1, all)
-	var wounded := int(batch["wounded_count"])
-	return {"batch_id": String(batch["id"]), "count": count, "named_ids": named, "wounded_count": maxi(0, count - (all - wounded))}
+	return {"batch_id": batch.id, "count": count, "named_ids": named,
+		"wounded_count": maxi(0, count - (all - batch.wounded_count))}

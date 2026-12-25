@@ -16,6 +16,7 @@ var _shown: Array = []
 var _rows: Dictionary = {}
 var _tops: Dictionary = {}
 var _ownership := 0
+var _casters := Map3DShadowCasters.new()
 
 func bind(context: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, houses: Node3D) -> void:
 	ctx = context
@@ -26,6 +27,7 @@ func bind(context: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, 
 func clear() -> void:
 	for flag: Node in _flags.values(): flag.queue_free()
 	_flags.clear()
+	_casters.clear()
 	_shown.clear()
 	_rows.clear()
 
@@ -34,36 +36,52 @@ func sync(codes: Array, rows: Dictionary) -> void:
 	_shown = codes.duplicate()
 	_rows = rows
 	for code: String in _flags: (_flags[code] as Node3D).hide()
-	for code: String in codes:
-		var burg: Dictionary = ctx.repo.burgs.get(code, {})
-		var texture := Map3DNationalFlag.texture_for(ctx.repo, realm_flags,
-			Map3DNationalFlag.city_realm(ctx.repo, game.state(), burg))
-		if texture == null: continue
-		if not _flags.has(code):
-			var flag_node := flag_scene.instantiate() as Map3DNationalFlag
-			flag_node.name = "Flag_" + code
-			add_child(flag_node)
-			_flags[code] = flag_node
-			var h: Dictionary = rows[code][0]
-			for candidate: Dictionary in rows[code]:
-				if ctx.repo.map3d_houses.get(candidate["type"], {}).get("role", "") == "landmark":
-					h = candidate
-					break
-			var type := String(h["type"])
-			var model := Map3DAssetCache.house_model(GameArt.path(GameArt.HOUSE_MODELS, type))
-			if model.is_empty():
-				flag_node.queue_free(); _flags.erase(code)
-				continue
-			if not _tops.has(type): _tops[type] = roof_top(model["mesh"])
-			var seat: Vector2 = _houses._seat(h, type)
-			var roof := Map3DHouses.transform_of(h, seat.y) * Vector3(_tops[type])
-			flag_node.position = roof - Vector3.UP * flag_scale * 0.06
-			flag_node.scale = Vector3.ONE * flag_scale
-		var flag: Map3DNationalFlag = _flags[code]
-		flag.set_texture(texture)
-		flag.visible = true  # the parent gates distance; a far ownership refresh must not hide children
+	_casters.clear()
+	for code: String in codes: show_burg(code, rows)
 	var state := game.state()
 	_ownership = state.province_owner.hash() if state != null else 0
+
+## Settlement `code`'s flag stood, hidden until it is shown.
+func make_ready(code: String, rows: Dictionary) -> void:
+	if ctx == null or flag_scene == null or _flags.has(code): return
+	__raise(code, rows)
+	if _flags.has(code): (_flags[code] as Node3D).hide()
+
+## Show settlement `code`'s flag beside those shown, stood on the roof of its landmark if it is not yet.
+func show_burg(code: String, rows: Dictionary) -> void:
+	if ctx == null or flag_scene == null: return
+	if not _shown.has(code): _shown.append(code)
+	var texture := Map3DNationalFlag.texture_for(ctx.repo, realm_flags,
+		Map3DNationalFlag.city_realm(ctx.repo, game.state(), code))
+	if texture == null: return
+	if not _flags.has(code): __raise(code, rows)
+	if not _flags.has(code): return
+	var flag: Map3DNationalFlag = _flags[code]
+	flag.set_texture(texture)
+	flag.visible = true  # the parent gates distance; a far ownership refresh must not hide children
+	for part: GeometryInstance3D in flag.find_children("*", "GeometryInstance3D"):
+		_casters.add(part, AABB(flag.position, Vector3.ZERO), flag.cloth_m() * flag_scale)
+
+## Stand settlement `code`'s flag; none on a building without a model.
+func __raise(code: String, rows: Dictionary) -> void:
+	var h: Map3DHouse = rows[code][0]
+	for candidate: Map3DHouse in rows[code]:
+		if ctx.repo.map3d_houses.get(candidate.type, {}).get("role", "") == "landmark":
+			h = candidate
+			break
+	var type := h.type
+	var model := Map3DAssetCache.house_model(GameArt.path(GameArt.HOUSE_MODELS, type))
+	if model == null:
+		return
+	if not _tops.has(type): _tops[type] = roof_top(model.mesh)
+	var flag := flag_scene.instantiate() as Map3DNationalFlag
+	flag.name = "Flag_" + code
+	add_child(flag)
+	_flags[code] = flag
+	var seat: Vector2 = _houses._seat(h)
+	var roof := Map3DHouses.transform_of(h, seat.y) * Vector3(_tops[type])
+	flag.position = roof - Vector3.UP * flag_scale * 0.06
+	flag.scale = Vector3.ONE * flag_scale
 
 func _process(_delta: float) -> void:
 	if ctx == null: return
@@ -71,6 +89,8 @@ func _process(_delta: float) -> void:
 	var changed := state.province_owner.hash() if state != null else 0
 	if changed != _ownership: sync(_shown, _rows)
 	visible = _houses.visible and cam.distance <= ctx.repo.bal("map3d_lod_houses_m")
+	if visible:
+		_casters.step(cam)
 
 static func roof_top(mesh: Mesh) -> Vector3:
 	var top := Vector3(0.0, -INF, 0.0)

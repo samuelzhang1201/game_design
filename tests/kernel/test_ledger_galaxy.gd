@@ -130,13 +130,13 @@ func test_every_link_a_star_reads_of_itself_is_in_the_galaxy() -> void:
 	var read := 0
 	for id: String in ["regiment:" + String(s.regiments.keys()[0]), "character:you",
 			"province:" + MapManors.home_province(data, s)]:
-		for r: Dictionary in data.ledger_links:
-			if String(r["status"]) != "live" or not Ledger.type_of(id) in [String(r["from_type"]), String(r["to_type"])]:
+		for r in data.ledger_links:
+			if r.status != "live" or not Ledger.type_of(id) in [r.from_type, r.to_type]:
 				continue
 			for reading in LedgerResolvers.run(r, data, s, id):
 				if reading.touches(id) and stars.has(reading.from) and stars.has(reading.to):
 					read += 1
-					var link := LedgerLink.of_row(r, reading.from, reading.to)
+					var link := LedgerLink.of_type(r, reading.from, reading.to)
 					assert_true(ids.has(link.id), "%s in the galaxy" % link.id)
 	assert_gt(read, 0)
 
@@ -155,8 +155,8 @@ func test_the_regiment_province_index_matches_the_scan() -> void:
 	LedgerResolvers.begin_memo()
 	var idx := LedgerLinks.regiment_provinces(data, s)
 	LedgerResolvers.end_memo()
-	for reg: Dictionary in MapRegiments.regiments_of(data, data.resolve_realm("player_realm"), s):
-		var code := String(reg["regiment_code"])
+	for reg: Unit in MapRegiments.regiments_of(data, data.resolve_realm("player_realm"), s):
+		var code := reg.regiment_code
 		assert_eq(String((idx[code] as Dictionary)["province"]), LedgerLinks.province_now(data, s, reg), code)
 
 
@@ -254,17 +254,17 @@ func test_the_galaxy_is_read_within_its_budget() -> void:
 ## fact per subject — and two different subjects never share an answer.
 func test_the_read_memos_give_what_the_readers_give() -> void:
 	var truth := {}
-	for r: Dictionary in data.ledger_links:
-		truth[String(r["link_id"])] = Ledger.governor(data, s, r)
+	for r in data.ledger_links:
+		truth[r.link_id] = Ledger.governor(data, s, r)
 	var subj_a := MapTarget.province(MapManors.home_province(data, s))
 	var subj_b := MapTarget.regiment(String(s.regiments.keys()[0]))
 	var lvl_a := Intel.level(data, s, subj_a)
 	var lvl_b := Intel.level(data, s, subj_b)
 	var fact_a := Intel.fact(data, s, subj_a, "people", 1234)
 	LedgerResolvers.begin_memo()
-	for r: Dictionary in data.ledger_links:
-		assert_eq(Ledger.governor(data, s, r), truth[String(r["link_id"])], String(r["link_id"]))
-		assert_eq(Ledger.governor(data, s, r), truth[String(r["link_id"])], "remembered: " + String(r["link_id"]))
+	for r in data.ledger_links:
+		assert_eq(Ledger.governor(data, s, r), truth[r.link_id], r.link_id)
+		assert_eq(Ledger.governor(data, s, r), truth[r.link_id], "remembered: " + r.link_id)
 	for i in 2:
 		assert_eq(LedgerResolvers.intel_level(data, s, subj_a), lvl_a)
 		assert_eq(LedgerResolvers.intel_level(data, s, subj_b), lvl_b)

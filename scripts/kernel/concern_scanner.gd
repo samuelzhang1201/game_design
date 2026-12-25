@@ -7,7 +7,7 @@ extends RefCounted
 ## of pay and salaries; `warn` is how many points before the line the minister speaks;
 ## with `by_tick`, what is weighed is not the figure today but where this month's income
 ## leaves it on that tick.
-const MONTH_BILL := "month_bill"
+
 ## The one metric of the table that is no figure of GameState.metrics: how many empty seats
 ## somebody can be asked to (CouncilSeats).
 const EMPTY_SEATS := "empty_seats"
@@ -28,20 +28,20 @@ static func scan(state: GameState, data: DataRepository, treasury_income: Varian
 	if grain_income != null:
 		a_month["grain"] = int(grain_income)
 	var weighed := {}
-	for row: Dictionary in data.concerns:
-		var metric := String(row["metric"])
+	for row: ConcernRule in data.concerns:
+		var metric := row.metric
 		if weighed.has(metric) or not __counts(row, state, data):
 			continue
 		weighed[metric] = true
 		if metric == "treasury" and not out.is_empty():
 			continue   # the Steward speaks of the purse once
 		var value := float(CouncilSeats.to_fill(data, state).size() if metric == EMPTY_SEATS else state.metrics[metric])
-		if String(row["by_tick"]) != "" and a_month.has(metric):
-			value += float(a_month[metric]) * float(maxi(int(row["by_tick"]) - state.tick, 0))
+		if row.by_tick > 0 and a_month.has(metric):
+			value += float(a_month[metric]) * float(maxi(row.by_tick - state.tick, 0))
 		if __past(row, value, state, data):
 			var speaks_at := __speaks_at(row, state, data)
-			out.append({"seat": speaker(state, data, String(row["seat"])), "metric": metric, "value": value,
-				"line": __line(row, state, data), "told": String(row["told"]),
+			out.append({"seat": speaker(state, data, row.seat), "metric": metric, "value": value,
+				"line": __line(row, state, data), "told": row.told,
 				"severity": clampf(absf(value - speaks_at) / maxf(speaks_at, 1.0), 0.05, 1.0)})
 	out.append_array(__factions(state, data))
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -62,37 +62,36 @@ static func speaker(state: GameState, data: DataRepository, seat: String) -> Str
 
 ## Whether `value` of `metric` would worry a minister today.
 static func worries(state: GameState, data: DataRepository, metric: String, value: float) -> bool:
-	for row: Dictionary in data.concerns:
-		if row["metric"] == metric and __counts(row, state, data):
+	for row: ConcernRule in data.concerns:
+		if row.metric == metric and __counts(row, state, data):
 			return __past(row, value, state, data)
 	return false
 
 
 ## The line of `metric` today, 0 when no row counts.
 static func line_of(state: GameState, data: DataRepository, metric: String) -> float:
-	for row: Dictionary in data.concerns:
-		if row["metric"] == metric and __counts(row, state, data):
+	for row: ConcernRule in data.concerns:
+		if row.metric == metric and __counts(row, state, data):
 			return __line(row, state, data)
 	return 0.0
 
 
-static func __counts(row: Dictionary, state: GameState, data: DataRepository) -> bool:
-	return state.tick >= int(row["from_tick"]) and (String(row["to_tick"]) == "" or state.tick <= int(row["to_tick"])) \
-		and TriggerDsl.evaluate(String(row["requires"]), state, data)
+static func __counts(row: ConcernRule, state: GameState, data: DataRepository) -> bool:
+	return state.tick >= row.from_tick and (row.to_tick == 0 or state.tick <= row.to_tick) \
+		and TriggerDsl.evaluate(row.requires, state, data)
 
 
-static func __line(row: Dictionary, state: GameState, data: DataRepository) -> float:
-	var line := float(row["line"])
-	return line * float(ArmyPay.month_bill(data, state) + TickEngine.salaries(data, state)) if row["unit"] == MONTH_BILL else line
+static func __line(row: ConcernRule, state: GameState, data: DataRepository) -> float:
+	return row.line * float(ArmyPay.month_bill(data, state) + TickEngine.salaries(data, state)) if row.in_months_pay else row.line
 
 
-static func __speaks_at(row: Dictionary, state: GameState, data: DataRepository) -> float:
-	return __line(row, state, data) + (float(row["warn"]) if row["way"] == "below" else -float(row["warn"]))
+static func __speaks_at(row: ConcernRule, state: GameState, data: DataRepository) -> float:
+	return __line(row, state, data) + (row.warn if row.below else -row.warn)
 
 
-static func __past(row: Dictionary, value: float, state: GameState, data: DataRepository) -> bool:
+static func __past(row: ConcernRule, value: float, state: GameState, data: DataRepository) -> bool:
 	var speaks_at := __speaks_at(row, state, data)
-	return value < speaks_at if row["way"] == "below" else value > speaks_at
+	return value < speaks_at if row.below else value > speaks_at
 
 
 ## The Steward's warning (ECONOMY_SYSTEM.md §8 step 1): at today's month of
@@ -125,7 +124,7 @@ static func __factions(state: GameState, data: DataRepository) -> Array:
 		var f := state.factions[faction]
 		if not f.stands() or f.told == "" or not data.factions.has(faction):
 			continue
-		var stage := int(data.faction_stages[f.told]["stage"])
+		var stage := data.faction_stages[f.told].rank
 		if stage < int(data.bal("concern_faction_stage")):
 			continue
 		for seat: String in ["chancellor", "spymaster"]:

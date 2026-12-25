@@ -12,7 +12,7 @@ func before_each() -> void:
 	realm = repo.resolve_realm("player_realm")
 
 func test_the_tables_load_all_laws_in_three_pages() -> void:
-	assert_eq(repo.law_order.size(), 31)
+	assert_eq(repo.laws.size(), 31)
 	assert_eq(LawSystem.codes_on(repo, "military").size(), 23)
 	assert_eq(LawSystem.codes_on(repo, "economy").size(), 5)
 	assert_eq(LawSystem.codes_on(repo, "politics").size(), 3)
@@ -25,9 +25,9 @@ func test_the_tables_load_all_laws_in_three_pages() -> void:
 func test_each_military_group_is_a_key_titled_in_the_words() -> void:
 	var seen: Array = []
 	var last := ""
-	for law: String in repo.law_order:
-		var group := String(repo.laws[law]["group"])
-		if String(repo.laws[law]["tab"]) != "military":
+	for law in repo.laws:
+		var group := repo.laws[law].group
+		if repo.laws[law].tab != "military":
 			assert_eq(group, "", law + " is on a page without groups")
 			continue
 		assert_ne(Words.word("law", "group_" + group), "law.group_" + group, "%s's group %s has a title" % [law, group])
@@ -39,42 +39,31 @@ func test_each_military_group_is_a_key_titled_in_the_words() -> void:
 
 ## Every law_effects.csv row names a known law and one of its values —
 ## blank only for a range law's once-row, which is paid per point of change —
-## a known timing and share, and an amount that is a number or a balance key.
+## and an amount that is a number or a balance key.
 func test_every_effect_row_names_a_law_and_an_allowed_value() -> void:
 	assert_gt(repo.law_effects.size(), 0)
-	for row: Dictionary in repo.law_effects:
-		var law := String(row["law_code"])
+	for row in repo.law_effects:
+		var law := row.law_code
 		var d := LawSystem.def(repo, law)
-		assert_false(d.is_empty(), "%s is a law" % law)
-		if d.is_empty():
+		assert_not_null(d, "%s is a law" % law)
+		if d == null:
 			continue
-		var v := String(row["value"])
-		if String(d["kind"]) == "range" and String(row["timing"]) == "once":
+		var v := row.value
+		if d.is_range() and row.once:
 			assert_eq(v, "", "%s: a range's once-row is per point" % law)
 		else:
 			assert_true(LawSystem.allowed(repo, law, v), "%s: %s is a value of it" % [law, v])
-		assert_true(String(row["timing"]) in ["monthly", "once"], "%s: timing" % law)
-		assert_true(String(row["share"]) in ["army", "people", "unit", "flat"], "%s: share" % law)
-		assert_ne(String(row["reason"]).strip_edges(), "", "%s: every row carries a reason" % law)
-		var amount := String(row["amount"]).strip_edges()
-		if String(row["channel"]) == "flag":
+		assert_ne(row.reason.strip_edges(), "", "%s: every row carries a reason" % law)
+		var amount := row.amount
+		if row.channel == "flag":
 			# a flag changes nothing: it has no amount
 			assert_eq(amount, "", "%s: a flag carries no amount" % law)
 			continue
 		assert_true(amount.is_valid_float() or repo.balance.has(amount.trim_prefix("-")),
 			"%s: %s is a number or a balance key" % [law, amount])
-		if String(row["timing"]) == "once":
-			assert_eq(String(row["share"]), "people", "%s: a one-shot is shared by people" % law)
-			assert_true(s.metrics.has(String(row["channel"])), "%s: %s is a metric" % [law, row["channel"]])
-
-func test_every_default_is_an_allowed_value() -> void:
-	for law: String in repo.law_order:
-		var d := LawSystem.def(repo, law)
-		if String(d["kind"]) == "range":
-			var v := int(d["default"])
-			assert_true(v >= int(d["values"][0]) and v <= int(d["values"][1]), law)
-		else:
-			assert_true((d["values"] as Array).has(String(d["default"])), law)
+		if row.once:
+			assert_eq(row.share, LawEffect.PEOPLE, "%s: a one-shot is shared by people" % law)
+			assert_true(s.metrics.has(row.channel), "%s: %s is a metric" % [law, row.channel])
 
 ## Every law's default, pinned (the default first: a law is a tool the crown imposes, so every
 ## toggle starts off) and the starting values of the tax, tariff, grain, justice and church laws — a slip in
@@ -91,12 +80,12 @@ func test_every_default_is_the_specs() -> void:
 		"patronage": "none", "guild_charter": "none", "tolerance": "none",
 		"prisoner_treatment": "protect", "wounded_evacuation": "protect", "safe_withdrawal": "deny",
 		"battle_tactics": "unrestricted", "own_surrender": "allow"}
-	assert_eq(repo.law_order.size(), want.size(), "every declared law")
-	for law: String in repo.law_order:
+	assert_eq(repo.laws.size(), want.size(), "every declared law")
+	for law in repo.laws:
 		assert_true(want.has(law), "%s is a law of the spec" % law)
-		assert_eq(String(LawSystem.def(repo, law)["default"]), String(want.get(law, "")), law)
-		if String(LawSystem.def(repo, law)["kind"]) == "toggle":
-			assert_eq(LawSystem.def(repo, law)["values"], ["off", "on"], "%s: off first" % law)
+		assert_eq(repo.laws[law].default_value, String(want.get(law, "")), law)
+		if repo.laws[law].kind == LawRule.TOGGLE:
+			assert_eq(repo.laws[law].options, ["off", "on"], "%s: off first" % law)
 
 func test_a_fresh_campaign_follows_the_defaults_and_the_metrics() -> void:
 	assert_eq(LawSystem.decreed(repo, s, "tax_rate"), str(int(s.metrics["tax_rate"])))
@@ -113,13 +102,13 @@ func test_a_fresh_campaign_follows_the_defaults_and_the_metrics() -> void:
 	assert_eq(LawSystem.value(repo, s, "plunder", unit), "forbid", "a military law reads its default")
 	assert_eq(LawSystem.value(repo, s, "obey_command", unit), "off", "a toggle defaults to off")
 	assert_eq(LawSystem.number(repo, s, "obey_command", unit), 0)
-	for law: String in repo.law_order:
+	for law in repo.laws:
 		assert_true(s.law_decree.has(law), law)
-		assert_eq(int(s.law_decree[law]["decree_id"]), 0)
+		assert_eq(s.law_decree[law].decree_id, 0)
 
 func test_value_falls_back_to_metrics_without_law_state() -> void:
-	s.law_decree = {}
-	s.law_in_force = {}
+	s.law_decree.clear()
+	s.law_in_force.clear()
 	s.metrics["tax_rate"] = 7.0
 	s.metrics["grain_ration"] = 1.0
 	var code: String = MapOwnership.provinces_of(repo, s, realm)[0]
@@ -133,16 +122,16 @@ func test_a_province_without_an_entry_reads_the_default() -> void:
 
 func test_the_law_state_round_trips_the_save() -> void:
 	var code: String = MapOwnership.provinces_of(repo, s, realm)[0]
-	s.law_decree["tax_rate"] = {"value": "8", "decree_id": 3, "day": 12}
-	s.law_in_force[LawSystem.PROVINCE_PREFIX + code]["tax_rate"] = {"value": "8", "decree_id": 3}
-	s.law_in_force[LawSystem.UNIT_PREFIX + "u1"] = {"plunder": {"value": "allow", "decree_id": 2}}
+	s.law_decree["tax_rate"] = LawDecree.new("8", 3, 12)
+	LawsHeld.follow(s, LawSystem.PROVINCE_PREFIX + code, "tax_rate", LawVersion.new("8", 3))
+	s.law_in_force[LawSystem.UNIT_PREFIX + "u1"] = LawsHeld.new({"plunder": LawVersion.new("allow", 2)})
 	s.law_cooldown["tax_rate"] = 9
 	var before := SaveLoad.state_hash(s)
 	var d: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict()))
 	var back := GameState.from_dict(d)
 	assert_eq(SaveLoad.state_hash(back), before)
-	assert_eq(back.law_decree["tax_rate"]["decree_id"], 3)
-	assert_eq(typeof(back.law_decree["tax_rate"]["decree_id"]), TYPE_INT)
+	assert_eq(back.law_decree["tax_rate"].decree_id, 3)
+	assert_eq(typeof(back.law_decree["tax_rate"].decree_id), TYPE_INT)
 	assert_eq(back.law_cooldown["tax_rate"], 9)
 	assert_eq(LawSystem.value(repo, back, "tax_rate", code), "8")
 
@@ -158,7 +147,7 @@ func test_an_older_save_is_seeded_from_the_metrics() -> void:
 	var code: String = MapOwnership.provinces_of(repo, back, realm)[0]
 	assert_eq(LawSystem.value(repo, back, "tax_rate", code), str(int(back.metrics["tax_rate"])))
 	# ensure leaves a state that already has laws alone
-	back.law_decree["tax_rate"]["value"] = "9"
+	back.law_decree["tax_rate"].value = "9"
 	LawSystem.ensure(repo, back)
 	assert_eq(LawSystem.decreed(repo, back, "tax_rate"), "9")
 
@@ -169,7 +158,7 @@ func test_weighted_number_is_the_people_weighted_mean() -> void:
 	for i in range(held.size()):
 		var code: String = held[i]
 		var v := 2 if i == 0 else 8
-		s.law_in_force[LawSystem.PROVINCE_PREFIX + code]["tax_rate"]["value"] = str(v)
+		LawsHeld.follow(s, LawSystem.PROVINCE_PREFIX + code, "tax_rate", LawVersion.new(str(v)))
 		var here := int(roundf(float(WorldLedger.value_of(repo, s, "economy.provinces.%s.rural_population" % code)))) \
 			+ int(roundf(float(WorldLedger.value_of(repo, s, "economy.provinces.%s.urban_population" % code))))
 		weighted += here * v

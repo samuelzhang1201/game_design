@@ -14,8 +14,6 @@ extends RefCounted
 ## a one-shot can take its size from there (`church_endow_cost` …), the one
 ## source.
 
-const ONCE := "once"
-const PEOPLE := "people"
 ## The pseudo order the deliveries' lines are gathered under in
 ## `state.recent_outcomes` (one a month; templates.csv `outcome_LAW_EFFECTS`).
 const OUTCOME := "LAW_EFFECTS"
@@ -76,21 +74,21 @@ static func once_lines(repo: DataRepository, state: GameState, law: String, old_
 		new_value: String, province: String) -> Array[Change.OfMetric]:
 	var out: Array[Change.OfMetric] = []
 	var d := LawSystem.def(repo, law)
-	if d.is_empty() or old_value == new_value:
+	if d == null or old_value == new_value:
 		return out
-	var is_range := String(d["kind"]) == "range"
+	var is_range := d.is_range()
 	var place := ""
-	for row: Dictionary in repo.law_effects:
-		if String(row["law_code"]) != law or String(row["timing"]) != ONCE or String(row["share"]) != PEOPLE:
+	for row in repo.law_effects:
+		if row.law_code != law or not row.once or row.share != LawEffect.PEOPLE:
 			continue
 		var total := 0.0
 		if is_range:
-			total = amount_of(repo, String(row["amount"])) * float(int(new_value) - int(old_value))
-		elif String(row["value"]) == new_value:
-			total = amount_of(repo, String(row["amount"]))
+			total = row.worth(repo) * float(int(new_value) - int(old_value))
+		elif row.value == new_value:
+			total = row.worth(repo)
 		else:
 			continue
-		var metric := String(row["channel"])
+		var metric := row.channel
 		var delta := float(apportion(repo, state, metric, total).get(province, 0.0))
 		if is_zero_approx(delta):
 			continue
@@ -101,7 +99,7 @@ static func once_lines(repo: DataRepository, state: GameState, law: String, old_
 			"law.reason.once" if whole else "law.reason.once_tenths", {
 				"law": law, "value_word_from": old_value, "value_word_to": new_value, "place": place,
 				"channel": metric, "amount_signed": roundi(delta), "amount_tenths": roundi(delta * 10.0),
-				"why": DataRepository.authored(row, "reason")})))
+				"why": row.explained()})))
 	return out
 
 
@@ -112,7 +110,7 @@ static func apply_lines(repo: DataRepository, state: GameState, lines: Array[Cha
 	if lines.is_empty():
 		return
 	for line in lines:
-		state.metrics[line.metric] = float(state.metrics.get(line.metric, 0.0)) + line.delta
+		Purses.move(state, line.metric, line.delta, line.reason, true)
 	var at := state.recent_outcomes.rfind_custom(func(o: OrderOutcome) -> bool: return o.action_code == OUTCOME)
 	if at < 0:
 		at = state.recent_outcomes.size()
@@ -134,63 +132,47 @@ static func apply_lines(repo: DataRepository, state: GameState, lines: Array[Cha
 ## Fleets follow no camp law: neutral for both unit channels and no man of the
 ## host's shares.
 
-const MONTHLY := "monthly"
-const ARMY := "army"
-const UNIT := "unit"
-const FLAT := "flat"
 ## A law-effect channel with this prefix moves a development axis, never a
 ## metric (DevelopmentSystem.law_drift pays it).
 const DEV_PREFIX := "dev_"
-const CHANNEL_MARK := "morale_mark"
-const CHANNEL_PACE := "pace"
-const CHANNEL_FLAG := "flag"
 
-## repo instance id -> the unit channels' index (`_index`). Four at most are
-## kept, as ArmySplit's: the suite makes a repository copy per test.
-static var _cache: Dictionary = {}
-
-
-## Forget the indexes (a test that rewrites law_effects in place).
-static func forget() -> void:
-	_cache.clear()
+## The rows each unit pays on the value it follows, read once per repository: they are asked for
+## each unit each day.
+class UnitRows:
+	var rows: Array[LawEffect] = []       ## the table they were read from
+	var size := 0
+	var marks := {}                       ## law -> value -> thousandths of a morale mark, in the laws' order
+	var paces := {}                       ## law -> value -> per mille of the pace, likewise
 
 
-## The unit channels by law and value, read once per repository (they run per
-## unit per day): {rows (the table indexed), mark_laws, mark: law -> value ->
-## thousandths of a mark, pace_laws, pace: law -> value -> per mille}.
-static func _index(repo: DataRepository) -> Dictionary:
-	var key := repo.get_instance_id()
-	if _cache.has(key):
-		var held: Dictionary = _cache[key]
-		if is_same(held["rows"], repo.law_effects) and int(held["size"]) == repo.law_effects.size():
-			return held
-	if _cache.size() >= 4 and not _cache.has(key):
-		_cache.erase(_cache.keys()[0])
+static func unit_rows(repo: DataRepository) -> UnitRows:
+	var held := repo.law_unit_cache
+	if held != null and is_same(held.rows, repo.law_effects) and held.size == repo.law_effects.size():
+		return held
 	var mark := {}
 	var pace := {}
-	for row: Dictionary in repo.law_effects:
-		if String(row["share"]) != UNIT or String(row["timing"]) != MONTHLY:
+	for row in repo.law_effects:
+		if row.share != LawEffect.UNIT or row.once:
 			continue
-		var law := String(row["law_code"])
-		var v := String(row["value"])
-		var channel := String(row["channel"])
-		if channel == CHANNEL_MARK:
-			var by: Dictionary = mark.get(law, {})
-			by[v] = int(by.get(v, 0)) + roundi(amount_of(repo, String(row["amount"])) * 1000.0)
-			mark[law] = by
-		elif channel == CHANNEL_PACE:
-			var by: Dictionary = pace.get(law, {})
-			by[v] = int(by.get(v, 0)) + roundi(amount_of(repo, String(row["amount"])))
-			pace[law] = by
-	var out := {"rows": repo.law_effects, "size": repo.law_effects.size(),
-		"mark_laws": _in_law_order(repo, mark), "mark": mark,
-		"pace_laws": _in_law_order(repo, pace), "pace": pace}
-	_cache[key] = out
+		if row.channel == LawEffect.MARK:
+			__add_to(mark, row, roundi(row.worth(repo) * 1000.0))
+		elif row.channel == LawEffect.PACE:
+			__add_to(pace, row, roundi(row.worth(repo)))
+	var out := UnitRows.new()
+	out.rows = repo.law_effects
+	out.size = repo.law_effects.size()
+	for law in repo.laws:
+		if mark.has(law):
+			out.marks[law] = mark[law]
+		if pace.has(law):
+			out.paces[law] = pace[law]
+	repo.law_unit_cache = out
 	return out
 
 
-static func _in_law_order(repo: DataRepository, by_law: Dictionary) -> Array:
-	return repo.law_order.filter(func(l: String) -> bool: return by_law.has(l))
+static func __add_to(by_law: Dictionary, row: LawEffect, amount: int) -> void:
+	var by_value: Dictionary = by_law.get_or_add(row.law_code, {})
+	by_value[row.value] = int(by_value.get(row.value, 0)) + amount
 
 
 ## `a / b` rounded once, half away from zero (b > 0).
@@ -204,8 +186,8 @@ static func _round_div(a: int, b: int) -> int:
 ## (never a foe in the field, GameState.foes).
 static func _bound(repo: DataRepository, state: GameState, code: String) -> bool:
 	var reg := Units.row(repo, code, state)
-	return not reg.is_empty() and not ArmySystem.is_foe(state, code) and String(reg.get("is_naval", "0")) != "1" \
-		and String(reg.get("kingdom_code", "")) == repo.resolve_realm("player_realm")
+	return reg != null and not ArmySystem.is_foe(state, code) and not reg.is_naval \
+		and reg.kingdom_code == repo.resolve_realm("player_realm")
 
 
 ## The morale mark the camp laws add to `code`'s: the sum of its `morale_mark`
@@ -214,10 +196,10 @@ static func _bound(repo: DataRepository, state: GameState, code: String) -> bool
 static func unit_mark(repo: DataRepository, state: GameState, code: String) -> int:
 	if not _bound(repo, state, code):
 		return 0
-	var idx := _index(repo)
+	var marks := unit_rows(repo).marks
 	var sum := 0
-	for law: String in idx["mark_laws"]:
-		sum += int((idx["mark"][law] as Dictionary).get(LawSystem.value(repo, state, law, code), 0))
+	for law: String in marks:
+		sum += int((marks[law] as Dictionary).get(LawSystem.value(repo, state, law, code), 0))
 	return _round_div(sum, 1000)
 
 
@@ -227,10 +209,10 @@ static func unit_mark(repo: DataRepository, state: GameState, code: String) -> i
 static func unit_pace_permille(repo: DataRepository, state: GameState, code: String) -> int:
 	if not _bound(repo, state, code):
 		return 1000
-	var idx := _index(repo)
+	var paces := unit_rows(repo).paces
 	var out := 1000
-	for law: String in idx["pace_laws"]:
-		out += int((idx["pace"][law] as Dictionary).get(LawSystem.value(repo, state, law, code), 0))
+	for law: String in paces:
+		out += int((paces[law] as Dictionary).get(LawSystem.value(repo, state, law, code), 0))
 	return maxi(out, 0)
 
 
@@ -241,11 +223,11 @@ static func _host(repo: DataRepository, state: GameState, law: String) -> Dictio
 	var men := {}
 	var units := {}
 	var total := 0
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_naval", "0")) == "1":
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if r.is_naval:
 			continue
 		var n := int(MapRegiments.regiment_personnel(repo, r))
-		var v := LawSystem.value(repo, state, law, String(r["regiment_code"]))
+		var v := LawSystem.value(repo, state, law, r.regiment_code)
 		men[v] = int(men.get(v, 0)) + n
 		units[v] = int(units.get(v, 0)) + 1
 		total += n
@@ -281,29 +263,29 @@ static func phrase(law: String, value: String) -> Dictionary:
 static func month_lines(repo: DataRepository, state: GameState) -> Array[Change.OfMetric]:
 	var out: Array[Change.OfMetric] = []
 	var hosts := {}
-	for row: Dictionary in repo.law_effects:
-		if String(row["timing"]) != MONTHLY:
+	for row in repo.law_effects:
+		if row.once:
 			continue
-		var law := String(row["law_code"])
-		var v := String(row["value"])
-		if String(row["share"]) == FLAT:
+		var law := row.law_code
+		var v := row.value
+		if row.share == LawEffect.FLAT:
 			# A civil law's metric row (tolerance's church): the whole amount a month
 			# while the decreed value is the row's. A flag and a `dev_*` row (paid
 			# by DevelopmentSystem, never a metric) are skipped.
-			var ch := String(row["channel"])
-			if ch == CHANNEL_FLAG or ch.begins_with(DEV_PREFIX) or LawSystem.def(repo, law).is_empty() \
+			var ch := row.channel
+			if ch == LawEffect.FLAG or row.on_axis() or not repo.laws.has(law) \
 					or LawSystem.decreed(repo, state, law) != v:
 				continue
-			var amt := amount_of(repo, String(row["amount"]))
+			var amt := row.worth(repo)
 			if is_zero_approx(amt):
 				continue
 			out.append(Change.OfMetric.new(ch, amt, Msg.make("law.reason.flat", {
 				"law_phrase": "%s:%s" % [law, v], "channel": ch, "amount_tenths": roundi(amt * 10.0),
-				"why": DataRepository.authored(row, "reason")})))
+				"why": row.explained()})))
 			continue
-		if String(row["share"]) != ARMY:
+		if row.share != LawEffect.ARMY:
 			continue
-		if LawSystem.def(repo, law).is_empty() or v == "":
+		if not repo.laws.has(law) or v == "":
 			continue
 		if not hosts.has(law):
 			hosts[law] = _host(repo, state, law)
@@ -311,8 +293,8 @@ static func month_lines(repo: DataRepository, state: GameState) -> Array[Change.
 		var share := _share_of(host, v)
 		if share <= 0:
 			continue
-		var metric := String(row["channel"])
-		var milli := roundi(amount_of(repo, String(row["amount"])) * 1000.0)
+		var metric := row.channel
+		var milli := roundi(row.worth(repo) * 1000.0)
 		var whole := metric in WHOLE_POOLS
 		var delta := 0.0
 		if whole:
@@ -340,29 +322,28 @@ static func month_lines(repo: DataRepository, state: GameState) -> Array[Change.
 ## every value. [] when the value does nothing.
 static func summary(repo: DataRepository, law: String, value: String) -> Array:
 	var d := LawSystem.def(repo, law)
-	if d.is_empty():
+	if d == null:
 		return []
-	var is_range := String(d["kind"]) == "range"
+	var is_range := d.is_range()
 	var parts: Array = []
-	for row: Dictionary in repo.law_effects:
-		if String(row["law_code"]) != law:
+	for row in repo.law_effects:
+		if row.law_code != law:
 			continue
-		var v := String(row["value"])
+		var v := row.value
 		if v != value and not (v == "" and is_range):
 			continue
-		var channel := String(row["channel"])
-		var raw := String(row["amount"]).strip_edges()
-		if channel == CHANNEL_FLAG or raw == "":
+		var channel := row.channel
+		if channel == LawEffect.FLAG or row.amount == "":
 			parts.append(Msg.make("law.effect.word", {"channel": channel}))
 			continue
-		var p := {"channel": channel, "amount_figure_tenths": roundi(amount_of(repo, raw) * 10.0)}
-		if channel == CHANNEL_PACE:
+		var p := {"channel": channel, "amount_figure_tenths": roundi(row.worth(repo) * 10.0)}
+		if channel == LawEffect.PACE:
 			parts.append(Msg.make("law.effect.pace", p))
-		elif channel == CHANNEL_MARK:
+		elif channel == LawEffect.MARK:
 			parts.append(Msg.make("law.effect.mark", p))
-		elif String(row["timing"]) == ONCE:
+		elif row.once:
 			parts.append(Msg.make("law.effect.once_per_point" if v == "" and is_range else "law.effect.once", p))
-		elif channel in WHOLE_POOLS and String(row["share"]) == ARMY:
+		elif channel in WHOLE_POOLS and row.share == LawEffect.ARMY:
 			parts.append(Msg.make("law.effect.monthly_per_1000", p))
 		else:
 			parts.append(Msg.make("law.effect.monthly", p))

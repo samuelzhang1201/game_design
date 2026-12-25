@@ -25,13 +25,14 @@ func test_slot_metres_on_the_lattice() -> void:
 
 
 func test_start_rings_are_the_tables() -> void:
-	for row: Dictionary in repo.army_split:
-		assert_eq(ArmyGround.start_ring(repo, String(row["arm"])), int(row["start_ring"]))
+	for arm: String in ["infantry", "archers", "cavalry"]:
+		assert_eq(ArmyGround.start_ring(repo, arm), repo.arm_rules[arm].split.start_ring)
+	assert_eq(ArmyGround.start_ring(repo, "fleet"), 1, "an arm that camps by no ring of its own")
 
 
 ## The player's capital, and its point in metres (well inside its province).
 func _cap() -> String:
-	return String(repo.kingdoms[repo.resolve_realm("player_realm")]["capital_burg"])
+	return repo.kingdoms[repo.resolve_realm("player_realm")].capital_burg
 
 
 func _land_m() -> Vector2i:
@@ -79,7 +80,7 @@ func test_ground_given_back_is_free_but_for_another_unit_there() -> void:
 func test_with_no_clearance_a_taken_point_blocks_half_a_pitch() -> void:
 	var r2 := SuiteData.no_clearance(SuiteData.repo())
 	var taken := ArmyGround.new_taken(r2)
-	var p := ArmyGround.town_point_m(r2, String(r2.kingdoms[r2.resolve_realm("player_realm")]["capital_burg"]))
+	var p := ArmyGround.town_point_m(r2, r2.kingdoms[r2.resolve_realm("player_realm")].capital_burg)
 	ArmyGround.take(taken, p)
 	@warning_ignore("integer_division")
 	var half := int(r2.bal("army_slot_spacing_m")) / 2
@@ -97,14 +98,16 @@ func test_free_slot_starts_at_the_arms_ring() -> void:
 	var taken := ArmyGround.new_taken(repo)
 	var spacing := int(repo.bal("army_slot_spacing_m"))
 	var clear := ArmyGround.clear_rings(ArmyGround.town_reach_m(repo, _cap()), spacing)
-	for row: Dictionary in repo.army_split:
-		var arm := String(row["arm"])
+	for arm in repo.arm_rules:
+		if repo.arm_rules[arm].split == null:
+			continue
+		var ring := repo.arm_rules[arm].split.start_ring
 		var got := ArmyGround.free_slot(repo, c, arm, taken, _cap())
 		assert_ne(got, ArmyGround.NONE)
 		# its ring: never inside the arm's ring counted from the town's clear rings
-		assert_gte(_ring_of(c, got, spacing), clear + int(row["start_ring"]) - 1, arm)
-		assert_eq(ArmyGround.first_ring(repo, arm, _cap()), maxi(clear + int(row["start_ring"]) - 1, 1), arm)
-		assert_eq(ArmyGround.first_ring(repo, arm, ""), maxi(int(row["start_ring"]), 1), arm + " in the field")
+		assert_gte(_ring_of(c, got, spacing), clear + ring - 1, arm)
+		assert_eq(ArmyGround.first_ring(repo, arm, _cap()), maxi(clear + ring - 1, 1), arm)
+		assert_eq(ArmyGround.first_ring(repo, arm, ""), maxi(ring, 1), arm + " in the field")
 
 
 ## The rings a town's reach covers, ceil(reach / pitch), at least one.
@@ -120,7 +123,7 @@ func test_the_first_camp_round_the_capital_is_outside_its_reach() -> void:
 	var c := _land_m()
 	var spacing := int(repo.bal("army_slot_spacing_m"))
 	var reach_m := ArmyGround.town_reach_m(repo, _cap())
-	assert_eq(reach_m, float(repo.army_town_reach[String(repo.burgs[_cap()]["group"])]) * 1000.0)
+	assert_eq(reach_m, float(repo.army_town_reach[repo.burgs[_cap()].group]) * 1000.0)
 	var got := ArmyGround.free_slot(repo, c, "infantry", ArmyGround.new_taken(repo), _cap())
 	assert_ne(got, ArmyGround.NONE)
 	assert_gte(_ring_of(c, got, spacing), ArmyGround.clear_rings(reach_m, spacing))
@@ -176,10 +179,10 @@ func _realm() -> String:
 
 ## The player's seated unit at its capital, the capital, and the units camped there.
 func _capital(s: GameState) -> Dictionary:
-	var town := String(repo.kingdoms[_realm()]["capital_burg"])
+	var town := repo.kingdoms[_realm()].capital_burg
 	var camped: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, _realm(), s):
-		var c := String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, _realm(), s):
+		var c := r.regiment_code
 		if ArmyGround.camped_by(repo, s, c) == town and ArmyGround.seated_in(repo, s, c) == "":
 			camped.append(c)
 	return {"town": town, "seat": ArmyGround.seat_of(repo, s, town), "camped": camped}
@@ -201,7 +204,7 @@ func test_works_and_morale_go_to_the_seat_supply_to_the_camp() -> void:
 	var camper := Units.row(repo, String((cap["camped"] as Array)[0]), s)
 	assert_ne(ArmyTerrain.works_of(repo, seat, s), "")
 	assert_eq(ArmyTerrain.works_of(repo, camper, s), "", "a camp fights on the field's terrain")
-	assert_eq(SupplyLines.home_town(repo, s, String(camper["regiment_code"])), String(cap["town"]))
+	assert_eq(SupplyLines.home_town(repo, s, camper.regiment_code), String(cap["town"]))
 
 
 ## A seat its holder marches out of
@@ -235,7 +238,7 @@ func test_marching_out_empties_the_seat_and_the_camp_stays_put() -> void:
 func test_with_clearance_off_marching_out_leaves_the_seat_empty() -> void:
 	var r := SuiteData.no_clearance(repo)
 	var s := SuiteData.campaign(r, 42)
-	var town := String(r.kingdoms[r.resolve_realm("player_realm")]["capital_burg"])
+	var town := r.kingdoms[r.resolve_realm("player_realm")].capital_burg
 	var old := ArmyGround.seat_of(r, s, town)
 	assert_ne(old, "", "the capital is seated at the start")
 	var here := ArmyRoute.position_of(r, s, Units.row(r, old, s))
@@ -297,7 +300,7 @@ func test_first_come_first_in() -> void:
 	var b := String((cap["camped"] as Array)[0])
 	# nobody left in the camp to refill the seat: it stays empty when `a` leaves
 	for c: String in cap["camped"]:
-		s.regiments[c]["camp_town"] = ""
+		Regiment.edit_of(s, c).camp_town = ""
 	var way := _open_way(s, a)
 	assert_ne(way, Vector2.ZERO, "an open way out of the camp")
 	var away := _field_from(ArmyRoute.position_of(repo, s, Units.row(repo, a, s)), way)
@@ -322,7 +325,7 @@ func test_a_foreign_town_is_the_field() -> void:
 	var codes := repo.burgs.keys()
 	codes.sort()
 	for t: String in codes:
-		if MapOwnership.owner_of(repo, s, String(repo.burgs[t]["province_code"])) != _realm():
+		if MapOwnership.owner_of(repo, s, repo.burgs[t].province_code) != _realm():
 			foreign = t
 			break
 	var tp := ArmyRoute.metres_to_pack(repo, ArmyGround.town_point_m(repo, foreign))
@@ -379,8 +382,8 @@ func test_a_halt_in_a_towns_reach_camps_by_it() -> void:
 	ArmyRoute.set_march(repo, s, b, here + Vector2(80.0, 0.0))
 	assert_eq(ArmyGround.camped_by(repo, s, b), "")
 	var tp := ArmyGround.town_point_m(repo, town)
-	s.regiments[b]["x_m"] = tp.x + 10
-	s.regiments[b]["y_m"] = tp.y
+	Regiment.edit_of(s, b).x_m = tp.x + 10
+	Regiment.edit_of(s, b).y_m = tp.y
 	ArmyRoute.set_garrison(repo, s, b)
 	assert_eq(ArmyGround.camped_by(repo, s, b), town)
 	assert_ne(ArmyRoute.position_of(repo, s, Units.row(repo, b, s)),
@@ -399,30 +402,30 @@ func test_a_column_halted_short_of_its_held_town_camps_by_it() -> void:
 	var tp := ArmyGround.town_point_m(repo, town)
 	var pitch := int(repo.bal("army_slot_spacing_m"))
 	var reach := int(repo.bal("army_spread_reach_m"))
-	var entry: Dictionary = s.regiments[b]
-	entry["camp_town"] = ""
+	var entry := Regiment.edit_of(s, b)
+	entry.camp_town = ""
 	# halted three pitches due east of the capital, bound for its point
 	var halt := tp + Vector2i(3 * pitch, 0)
 	ArmyGround.put(entry, halt)
-	entry["halted_by"] = String(cap["seat"])
-	entry["halt_aim_m"] = [tp.x, tp.y]
+	entry.march.halted_by = String(cap["seat"])
+	entry.march.halt_aim_m = [tp.x, tp.y]
 	var arm := MapRegiments.regiment_arm(repo, Units.row(repo, b, s))
 	var expected := ArmyGround.free_slot(repo, tp, arm, ArmyGround.held_taken(repo, s, b), town, false, halt, 0, reach)
 	assert_ne(expected, ArmyGround.NONE, "a free slot inside the circle")
 	ArmyGround.settle(repo, s, b, halt)
 	assert_eq(ArmyGround.camped_by(repo, s, b), town, "camped by the town it was bound for")
-	assert_eq(Vector2i(int(entry["x_m"]), int(entry["y_m"])), expected)
+	assert_eq(Vector2i(entry.x_m, entry.y_m), expected)
 	assert_lte(MarchClearance.dist2(expected, tp), reach * reach)
 	# past the circle: the field
 	var far := tp + Vector2i(reach + pitch, 0)
 	ArmyGround.put(entry, far)
 	ArmyGround.settle(repo, s, b, far)
-	assert_ne(String(entry["camp_town"]), town, "beyond army_spread_reach_m it is not camped by the town")
+	assert_ne(entry.camp_town, town, "beyond army_spread_reach_m it is not camped by the town")
 	# with no halt aim: the field
-	entry.erase("halt_aim_m")
+	entry.march.unset("halt_aim_m")
 	ArmyGround.put(entry, halt)
 	ArmyGround.settle(repo, s, b, halt)
-	assert_ne(String(entry["camp_town"]), town, "with no halt aim it camps where it halted")
+	assert_ne(entry.camp_town, town, "with no halt aim it camps where it halted")
 
 
 func test_a_lost_town_loses_its_seat() -> void:
@@ -436,7 +439,7 @@ func test_a_lost_town_loses_its_seat() -> void:
 		if k != _realm():
 			foe = k
 			break
-	MapOwnership.set_owner(repo, s, String(repo.burgs[town]["province_code"]), foe, "test: the town falls")
+	MapOwnership.set_owner(repo, s, repo.burgs[town].province_code, foe, "test: the town falls")
 	ArmyGround.reconcile(repo, s)
 	assert_false(s.town_seat.has(town))
 
@@ -499,11 +502,11 @@ func test_a_harbour_slot_at_sea_is_not_free() -> void:
 	# coast loop, each with a land cell by cell_at. Here: from every port town, the first point east of it outside the loops.
 	var found := 0
 	for code: String in repo.burgs:
-		var b: Dictionary = repo.burgs[code]
-		if String(b.get("is_port", "0")) != "1":
+		var b := repo.burgs[code]
+		if not b.is_port:
 			continue
 		for step in range(1, 20):
-			var p := Vector2(float(b["x"]) + step, float(b["y"]))
+			var p := Vector2(b.at.x + step, b.at.y)
 			if not MapEconomy.is_dry(repo, p):
 				assert_false(ArmyGround.is_free(repo, ArmyGround.new_taken(repo), ArmyRoute.pack_to_metres(repo, p),
 					true), "%s +%d px is sea" % [code, step])
@@ -520,7 +523,7 @@ func test_no_land_unit_starts_on_the_water() -> void:
 	var checked := 0
 	for code: String in ArmySystem.roster(repo, state):
 		var reg := Units.row(repo, code, state)
-		if String(reg.get("is_naval", "0")) == "1":
+		if reg.is_naval:
 			continue
 		var p := ArmyRoute.position_of(repo, state, reg)
 		checked += 1
@@ -546,11 +549,11 @@ func test_no_land_unit_starts_on_foreign_ground() -> void:
 	var checked := 0
 	for code: String in ArmySystem.roster(repo, state):
 		var reg := Units.row(repo, code, state)
-		if String(reg.get("is_naval", "0")) == "1":
+		if reg.is_naval:
 			continue
 		var p := ArmyRoute.position_of(repo, state, reg)
 		var prov := MapManors.province_of(repo, MapEconomy.cell_at(repo, p), state)
 		checked += 1
-		assert_eq(MapOwnership.owner_of(repo, state, prov), String(reg["kingdom_code"]),
+		assert_eq(MapOwnership.owner_of(repo, state, prov), reg.kingdom_code,
 			"%s starts in %s" % [code, prov])
 	assert_gt(checked, 20)

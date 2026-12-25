@@ -10,42 +10,42 @@ extends RefCounted
 ## these read them so the map and the MILITARY panel agree on every number.
 
 ## Every unit of a kingdom (ArmySystem.roster), in code order.
-static func regiments_of(repo: DataRepository, kingdom_code: String, state: GameState = null) -> Array:
-	var out: Array = []
+static func regiments_of(repo: DataRepository, kingdom_code: String, state: GameState = null) -> Array[Unit]:
+	var out: Array[Unit] = []
 	var all := ArmySystem.roster(repo, state)
 	var codes := all.keys()
 	codes.sort()
 	for c: String in codes:
-		if String(all[c]["kingdom_code"]) == kingdom_code:
+		if all[c].kingdom_code == kingdom_code:
 			out.append(all[c])
 	return out
 
 ## Compatibility name: a regiment's size is persons, never equipment elements.
-static func regiment_size(repo: DataRepository, regiment: Dictionary) -> float:
+static func regiment_size(repo: DataRepository, regiment: Unit) -> float:
 	return float(regiment_personnel(repo, regiment))
 
 
-static func regiment_equipment_count(repo: DataRepository, regiment: Dictionary) -> int:
+static func regiment_equipment_count(repo: DataRepository, regiment: Unit) -> int:
 	var total := 0
-	for arm: String in repo.world_table("military", "unit_types"):
-		total += int(float(regiment.get(arm, 0)))
+	for arm: String in repo.arms:
+		total += regiment.men(arm)
 	return total
 
 
-static func regiment_personnel(repo: DataRepository, regiment: Dictionary) -> int:
-	return MilitaryRoster.personnel_capacity(repo, regiment)
+static func regiment_personnel(repo: DataRepository, regiment: Unit) -> int:
+	return MilitaryRoster.unit_capacity(repo, regiment)
 
 
 ## The arm a regiment is mostly made of — what its map marker wears. Ties go
 ## to the earlier arm in unit_types, so the choice is data-ordered.
-static func regiment_arm(repo: DataRepository, regiment: Dictionary) -> String:
-	var assigned := String(regiment.get("organization_arm", ""))
-	if repo.world_table("military", "unit_types").has(assigned):
+static func regiment_arm(repo: DataRepository, regiment: Unit) -> String:
+	var assigned := regiment.organization_arm
+	if repo.arms.has(assigned):
 		return assigned
 	var best := ""
 	var most := -1.0
-	for unit: String in repo.world_table("military", "unit_types"):
-		var n := float(regiment.get(unit, 0))
+	for unit: String in repo.arms:
+		var n := float(regiment.men(unit))
 		if n > most:
 			most = n
 			best = unit
@@ -55,10 +55,10 @@ static func regiment_arm(repo: DataRepository, regiment: Dictionary) -> String:
 ## (data/screens/map3d/army_art.csv): the fleet for a naval regiment, the
 ## royal piece for the crown's household (the roster's `is_royal`), else its
 ## chief arm.
-static func army_piece(repo: DataRepository, regiment: Dictionary) -> String:
-	if String(regiment.get("is_naval", "0")) == "1":
+static func army_piece(repo: DataRepository, regiment: Unit) -> String:
+	if regiment.is_naval:
 		return "fleet"
-	if String(regiment.get("is_royal", "0")) == "1":
+	if regiment.is_royal:
 		return "royal"
 	return regiment_arm(repo, regiment)
 
@@ -76,20 +76,22 @@ static func grouped(n: int) -> String:
 ## musters, the whole host under arms, and where it is quartered, and, for
 ## the player's own regiment with a state, its terrain, morale, wounded,
 ## supplies, training and strength (ArmySystem).
-static func army_card(repo: DataRepository, code: String, state: GameState = null) -> Dictionary:
+static func army_card(repo: DataRepository, code: String, state: GameState = null) -> FactCard.Army:
 	# a ghost's piece: what the crown knows
 	if code.begins_with(Sighting.GHOST_CODE):
 		return Sighting.ghost_card(repo, state, code.trim_prefix(Sighting.GHOST_CODE))
-	var r: Dictionary = Units.row(repo, code, state)
-	if r.is_empty():
-		return {}
-	var label := String(r["label"])
-	var kingdom := String(r["kingdom_code"])
-	var naval := String(r.get("is_naval", "0")) == "1"
+	var r: Unit = Units.row(repo, code, state)
+	if r == null:
+		return null
+	var label := r.label
+	var kingdom := r.kingdom_code
+	var naval := r.is_naval
 	var province := ArmyTerrain.province_of(repo, state, r)
 	var total := ArmySystem.headcount(repo, r)
-	var piece := army_piece(repo, r)
-	var stats: Array = []
+	var card := FactCard.Army.new("army", code, label, kingdom, label)
+	card.subtitle = Msg.make("card.army.fleet_of" if naval else "card.army.regiment_of", {"kingdom": kingdom})
+	card.piece = army_piece(repo, r)
+	card.ask = Msg.make("card.ask.army_state", {"name": label})
 	# Only a regiment Intel.level calls "full" — the player's own, and any
 	# regiment under dev mode (Intel.dev_all) — gets its arms told apart at a glance; everything else
 	# reads the honest headcount word instead, everywhere the total would
@@ -102,57 +104,57 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		# one row an arm, when there is more than one (one arm is the title's
 		# and the painting's, and its men the Under arms row)
 		var arms := 0
-		for unit: String in repo.world_table("military", "unit_types"):
-			if int(float(r.get(unit, 0))) > 0:
+		for unit: String in repo.arms:
+			if r.men(unit) > 0:
 				arms += 1
-		for unit: String in repo.world_table("military", "unit_types"):
-			var n := int(float(r.get(unit, 0)))
+		for unit: String in repo.arms:
+			var n := r.men(unit)
 			if n <= 0 or arms < 2:
 				continue
 			var icon_row: Dictionary = repo.resource_icons.get(unit, {})
 			var unit_label: Variant = DataRepository.authored(icon_row, "label") if not icon_row.is_empty() else unit.capitalize()
-			stats.append(MapCards.stat_row(unit, grouped(n), Msg.make("card.tip.named", {"name": unit_label, "value": grouped(n)})))
+			card.stats.append(FactCard.Stat.new(unit, grouped(n), Msg.make("card.tip.named", {"name": unit_label, "value": grouped(n)})))
 	else:
-		stats.append(MapCards.stat_row("army_total", total_text, Msg.make("card.tip.headcount", {"value": total_text}), "", "headcount"))
+		card.stats.append(FactCard.Stat.new("army_total", total_text, Msg.make("card.tip.headcount", {"value": total_text}), "headcount"))
 	# Only a viewer who knows the regiment "full" reads its state (a foe's
 	# state exists, and is the fog's to keep: the exact men, the morale, the
 	# stores and the rest stay behind the words).
-	var st := Units.record_or_start(repo, state, code) if state != null and reg_known == "full" else {}
+	var st: Regiment = Units.record_or_start(repo, state, code) if state != null and reg_known == "full" else null
 	# the dead and the deserted are no longer under arms (the pack's headcount
 	# is immutable; the fit and the wounded are the personnel ledger's)
 	var under := ArmySystem.living_count(repo, state, code)
-	if st.is_empty():
-		stats.append(MapCards.stat_row("army", total_text, Msg.make("card.tip.under_arms", {"value": total_text}), "", "under_arms"))
+	if st == null:
+		card.stats.append(FactCard.Stat.new("army", total_text, Msg.make("card.tip.under_arms", {"value": total_text}), "under_arms"))
 	else:
 		var wounded := ArmySystem.wounded_count(repo, state, code)
-		stats.append(MapCards.stat_row("army", grouped(under) if wounded == 0 else Msg.make("card.army.wounded_short", {"men": grouped(under), "wounded": grouped(wounded)}),
-			Msg.make("card.tip.under_arms_wounded", {"men": grouped(under), "wounded": grouped(wounded)}), "", "under_arms"))
-	var fields: Array = [["under_arms", str(under) if reg_known == "full" and not st.is_empty() else total_text]]
+		card.stats.append(FactCard.Stat.new("army", grouped(under) if wounded == 0 else Msg.make("card.army.wounded_short", {"men": grouped(under), "wounded": grouped(wounded)}),
+			Msg.make("card.tip.under_arms_wounded", {"men": grouped(under), "wounded": grouped(wounded)}), "under_arms"))
+	card.say("under_arms", str(under) if reg_known == "full" and st != null else total_text)
 	if province != "":
-		var where := MapObjects.label_in(repo.provinces, province)
-		stats.append(MapCards.stat_row("manor_province", where, Msg.make("card.tip.quartered_in", {"province": province}), "", "quartered_in"))
-		fields.append(["quartered_in", where])
+		var where := repo.province_label(province)
+		card.stats.append(FactCard.Stat.new("manor_province", where, Msg.make("card.tip.quartered_in", {"province": province}), "quartered_in"))
+		card.say("quartered_in", where)
 	# the crown's own regiment's standing order for a fight ("Stance" is the
 	# realms' diplomatic word, so this is the BATTLE stance)
 	var stance: Variant = BattleSystem.stance_words(repo, state, code) if reg_known == "full" else ""
 	if not Msg.is_blank(stance):
-		fields.append(["battle_stance", stance])
+		card.say("battle_stance", stance)
 	# a foe: when the crown saw it, or what last told of it (Sighting)
 	var sighted: Variant = Sighting.card_line(repo, state, code)
 	if not Msg.is_blank(sighted):
-		fields.append(["sighted", sighted])
-	if not st.is_empty():
+		card.say("sighted", sighted)
+	if st != null:
 		# The ground, the height and the supply tier are the ground the
 		# regiment is on NOW, not the one the pack quartered it on: a column
 		# three days down the road fights on what it has reached.
 		var ground: Variant = ArmyTerrain.terrain_label(repo, r, state)
-		stats.append(MapCards.stat_row("army_terrain", ground, Msg.make("card.tip.quartered_on", {"ground_lower": ground})))
+		card.stats.append(FactCard.Stat.new("army_terrain", ground, Msg.make("card.tip.quartered_on", {"ground_lower": ground})))
 		var metres := ArmyTerrain.elevation_of(repo, r, state)
 		var tier := ArmyTerrain.height_tier(repo, r, state)
 		var mult := float(int(tier["supply_permille"])) / 1000.0
 		@warning_ignore("integer_division")  # whole percent from per-mille
 		# the metres alone; the supply multiplier is the tooltip's (no ×1.0 on the card)
-		stats.append(MapCards.stat_row("army_height", "%s m" % grouped(metres),
+		card.stats.append(FactCard.Stat.new("army_height", "%s m" % grouped(metres),
 			Msg.make("card.tip.height", {
 				"metres": metres, "tier_lower": ArmyTerrain.word(String(tier["tier"])), "times": "%.1f" % mult,
 				"pct": int(repo.bal("army_height_bonus_permille_per_100m")) / 10,
@@ -164,7 +166,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 			var refill: Variant = SupplyLines.refill_words(repo, state, code)
 			var ln := SupplyLines.line(state, code)
 			var text: Variant = Msg.make("card.supply.own")
-			var tone := ""   # "warn": the card writes it in CardWarn (a broken or cut line)
+			var broken := false   # the card writes it in its warning ink
 			var tip: Variant = Msg.make("card.supply.none_tip") if Msg.is_blank(refill) \
 				else Msg.make("card.supply.none_tip_refill", {"refill": refill})
 			match road.state if road != null else "":
@@ -172,7 +174,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 					text = Msg.make("card.supply.ordered")
 					tip = Msg.make("card.supply.ordered_tip", {"town": from})
 				SupplyLines.RIDING:
-					var days := maxi(int(ln["ready_day"]) - state.absolute_day(), 0)
+					var days := maxi(ln.ready_day - state.absolute_day(), 0)
 					text = Msg.make("card.supply.riding", {"n": days})
 					tip = Msg.make("card.supply.riding_tip", {"town": from, "n": days})
 				SupplyLines.FLOWING:
@@ -187,94 +189,86 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 					# broken: its town now lies ahead of the column
 					text = SupplyLines.words("front_card", {}, "label")
 					tip = SupplyLines.front_words(repo, state, code)
-					tone = "warn"
+					broken = true
 				SupplyLines.CUT:
 					text = Msg.make("card.supply.cut")
-					tone = "warn"
-					tip = Msg.make("card.supply.cut_tip", {"town": from, "kingdom": String(ln["cut_by"])})
-			stats.append(MapCards.stat_row("army_supply_line", text, tip, tone))
+					broken = true
+					tip = Msg.make("card.supply.cut_tip", {"town": from, "kingdom": ln.cut_by})
+			var supply := FactCard.Stat.new("army_supply_line", text, tip)
+			supply.warns = broken
+			card.stats.append(supply)
 		if naval:
-			stats.append(MapCards.stat_row("army_morale", Msg.make("card.of_hundred", {"count": int(st["morale"])}), Msg.make("card.tip.morale", {"morale": int(st["morale"])})))
+			card.stats.append(FactCard.Stat.new("army_morale", Msg.make("card.of_hundred", {"count": st.morale}), Msg.make("card.tip.morale", {"morale": st.morale})))
 		else:
 			# the stores' band (data/army/army_morale_bands.csv) is what morale is heading by
-			var band := ArmyStores.morale_band(repo, ArmyStores.supply_score(repo, int(st["supplies"]), use))
-			stats.append(MapCards.stat_row("army_morale", Msg.make("card.of_hundred", {"count": int(st["morale"])}),
-				Msg.make("army.card.morale_tip", {"morale": int(st["morale"]), "band": band})))
+			var band := ArmyStores.morale_band(repo, ArmyStores.supply_score(repo, st.supplies, use))
+			card.stats.append(FactCard.Stat.new("army_morale", Msg.make("card.of_hundred", {"count": st.morale}),
+				Msg.make("army.card.morale_tip", {"morale": st.morale, "band": band})))
 		var back := ArmySystem.wound_recovery(repo, ArmySystem.wounded_count(repo, state, code))
 		if ArmySystem.wounded_count(repo, state, code) > 0:   # nothing to say while all are fit
-			stats.append(MapCards.stat_row("army_wounded", Msg.make("card.army.a_month", {"count": grouped(back)}),
+			card.stats.append(FactCard.Stat.new("army_wounded", Msg.make("card.army.a_month", {"count": grouped(back)}),
 				Msg.make("card.tip.wound_return", {"count": back})))
-		var in_hand := mini(ArmyStores.days_in_hand(int(st["supplies"]), use), 999)
+		var in_hand := mini(ArmyStores.days_in_hand(st.supplies, use), 999)
 		var carry := ArmyStores.carry_of(repo, st)
-		var held := grouped(int(st["supplies"]))
+		var held := grouped(st.supplies)
 		var living: Variant = ""
 		for row: Dictionary in WarFolio.conduct_rows(repo, state, code):
-			fields.append([row["label"], row["text"]])
+			card.tell(row["label"], row["text"])
 			if Msg.is_message(row["text"]) and Msg.is_ok(living):
 				living = row["text"]
 		# how long they last, in days; the store itself is the tooltip's (no "(≈ 20 days)")
 		var supplies_tip := {"held": held, "in_hand": in_hand, "carry": carry, "low": int(repo.bal("army_supply_low_days"))}
-		if String(st.get("forage", "")) != "" and not Msg.is_ok(living):
+		if st.provisions.forage != "" and not Msg.is_ok(living):
 			supplies_tip["living"] = living
 		if use <= 0:
-			stats.append(MapCards.stat_row("army_supply", Msg.make("card.army.unmanned"),
+			card.stats.append(FactCard.Stat.new("army_supply", Msg.make("card.army.unmanned"),
 				Msg.make("army.card.supplies_tip_unmanned", {"held": held})))
 		else:
-			stats.append(MapCards.stat_row("army_supply", Msg.make("card.army.in_hand", {"n": in_hand}),
+			card.stats.append(FactCard.Stat.new("army_supply", Msg.make("card.army.in_hand", {"n": in_hand}),
 				Msg.make("army.card.supplies_tip_living" if supplies_tip.has("living") else "army.card.supplies_tip", supplies_tip)))
-		var drill: Variant = ArmySystem.training_grade(repo, int(st["training"]))
-		stats.append(MapCards.stat_row("army_training", drill, Msg.make("card.tip.training", {"what": drill})))
+		var drill: Variant = ArmySystem.training_grade(repo, st.training)
+		card.stats.append(FactCard.Stat.new("army_training", drill, Msg.make("card.tip.training", {"what": drill})))
 		var might: Dictionary = ArmySystem.strength_grade(repo, state, code)
-		stats.append(MapCards.stat_row("army_strength", might, Msg.make("card.tip.strength", {"what": might})))
+		card.stats.append(FactCard.Stat.new("army_strength", might, Msg.make("card.tip.strength", {"what": might})))
 		var km := ArmyRoute.speed_km_per_day(repo, state, code)
 		var marching := ArmyRoute.order_of(repo, state, code) == ArmySystem.ORDER_MARCH
-		var riding := CourierSystem.pending_for(state, code)
-		if String(CourierSystem.march_order(riding).get("action_code", "")) == "ARMY_MARCH":
+		if CourierSystem.riding_march(state, code) != null:
 			marching = true   # its march order is on the road: the arrival counts the courier too
 		if marching:
 			var days := CourierSystem.days_to_arrival(repo, state, code)
-			stats.append(MapCards.stat_row("army_march", Msg.make("card.army.days_out", {"n": days}),
+			card.stats.append(FactCard.Stat.new("army_march", Msg.make("card.army.days_out", {"n": days}),
 				Msg.make("card.tip.arrives", {"n": days, "km": "%.1f" % km, "ground_lower": ArmyTerrain.ground_word(repo, state, r)})))
 		else:
-			stats.append(MapCards.stat_row("army_march", Msg.make("card.army.km_day", {"km": roundi(km)}),
+			card.stats.append(FactCard.Stat.new("army_march", Msg.make("card.army.km_day", {"km": roundi(km)}),
 				Msg.make("card.tip.march", {"km": "%.1f" % km, "ground_lower": ArmyTerrain.ground_word(repo, state, r)})))
 		# the base pace above is weather-free; the weather is its own line
 		var wx := Weather.at(repo, state, ArmyRoute.position_of(repo, state, r), state.absolute_day())
 		# the word alone; its tooltip says what it does to the roads (no ×0.85 on the card)
-		stats.append(MapCards.stat_row("army_weather", Weather.label_of(repo, wx),
+		card.stats.append(FactCard.Stat.new("army_weather", Weather.label_of(repo, wx),
 			Msg.make("card.tip.weather_here", {"what": Weather.describe_kind(repo, wx)})))
-	var house := __house_row(repo, state, code)
-	if not house.is_empty():
-		stats.push_front(house["stat"])
-	return {
-		"kind": "army", "code": code, "title": label,
-		"subtitle": Msg.make("card.army.fleet_of" if naval else "card.army.regiment_of", {"kingdom": kingdom}),
-		"kingdom_code": kingdom, "initial": label.substr(0, 1), "piece": piece,
-		"stats": stats, "rates": [], "fields": fields, "features": [], "production": [],
-		"actions": house.get("actions", []), "links": house.get("links", {}),
-		"known": "army", "center": ArmyRoute.position_of(repo, state, r),
-		"ask": Msg.make("card.ask.army_state", {"name": label}),
-		# its army, a selection group: {} for none
-		"group": ArmyGroups.summary(repo, state, ArmyGroups.group_of(state, code)) if state != null else {},
-	}
+	__say_house(card, repo, state)
+	if state != null:
+		card.group = ArmyGroups.summary(repo, state, ArmyGroups.group_of(state, code))
+	return card
 
 
-## Whose a land regiment of the player's realm is, for its card
-## (ECONOMY_SYSTEM.md §5.1): {stat: the row `army_house`, links: its house's
-## page, actions: the summons of this regiment from its house, validated}; the
-## crown's own has the row alone. {} for any other regiment.
-static func __house_row(repo: DataRepository, state: GameState, code: String) -> Dictionary:
+## Whose a land regiment of the player's realm is (ECONOMY_SYSTEM.md §5.1), the
+## first of its stats: the crown's own, or a house's, which leads to the house's
+## page and brings the summons of this regiment. Nothing for any other regiment.
+static func __say_house(card: FactCard.Army, repo: DataRepository, state: GameState) -> void:
+	var code := card.code
 	if state == null or not state.regiments.has(code) or ArmySystem.is_foe(state, code) \
-			or String(Units.row(repo, code, state).get("is_naval", "0")) == "1" \
+			or Units.is_naval(repo, code, state) \
 			or ArmySystem.realm_of(repo, code, state) != repo.resolve_realm("player_realm"):
-		return {}
+		return
 	var family := HouseLevies.house_of(repo, state, code)
 	if family == MapManors.crown(state):
-		return {"stat": MapCards.stat_row("army_house", Msg.make("card.the_crown"), Msg.make("card.tip.army_crown"),
-			"", "army_house")}
-	var action := OrderOffer.make(HouseSummons.ACTION, {"house": family, "regiments": [code]},
-		Msg.make("card.order.summon"))
-	action.check(ActionSystem.new(repo), state)
-	return {"stat": MapCards.stat_row("army_house", Msg.make("card.house", {"house": family}),
-			Msg.make("card.tip.army_house", {"house": family}), "", "army_house"),
-		"links": MapCards.house_links(repo, state, {"army_house": family}), "actions": [action]}
+		card.stats.push_front(FactCard.Stat.new("army_house", Msg.make("card.the_crown"), Msg.make("card.tip.army_crown"), "army_house"))
+		return
+	var held := FactCard.Stat.new("army_house", Msg.make("card.house", {"house": family}),
+		Msg.make("card.tip.army_house", {"house": family}), "army_house")
+	held.leads_to = MapCards.house_page(repo, state, family)
+	card.stats.push_front(held)
+	var summon := OrderOffer.make(HouseSummons.ACTION, {"house": family, "regiments": [code]}, Msg.make("card.order.summon"))
+	summon.check(ActionSystem.new(repo), state)
+	card.actions.append(summon)

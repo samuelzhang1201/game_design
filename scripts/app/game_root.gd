@@ -37,6 +37,9 @@ func _exit_tree() -> void:
 	if reign_screen() != null and reign_screen().map3d_view() != null:
 		reign_screen().map3d_view().release_world()
 	Map3DWorldCache.clear()
+	# a session handed in outlives this root, its share does not
+	if session != null and session.frame_share != null and session.frame_share.get_parent() == self:
+		session.frame_share = null
 
 func _enter_tree() -> void:
 	# every scene that enters reads its own texts in the current language
@@ -55,6 +58,9 @@ func _enter_tree() -> void:
 		session = Session.new(repo)
 		add_child(session)
 	Session.provide(self, session)
+	if session.frame_share == null:
+		session.frame_share = FrameShare.new(session.kernel.data)
+		add_child(session.frame_share)
 
 ## The tables did not load (a build without its files, a damaged install): nothing of the game
 ## can be right without them. Says why in a window of the system's and ends the game.
@@ -156,7 +162,7 @@ func __reign_replaced() -> void:
 ## The reign laid on the table (the title's map goes with it: _switch_to); the opening
 ## narration (when `story` has beats) or the court; the matter waiting is
 ## announced; the map is laid from the title's last frame when the title
-## swept into it.
+## swept into it; a card of the chapter that is due stands over the court (ShellCards).
 func __lay_reign(story: Array[ConversationBeats.Beat] = []) -> void:
 	if not story.is_empty():
 		_switch_to(State.CONVERSATION)
@@ -166,6 +172,7 @@ func __lay_reign(story: Array[ConversationBeats.Beat] = []) -> void:
 		(current_screen as CourtScreen).enter_court(session.kernel.current_report)
 	day.announce_waiting_matter()
 	_land_on_table()
+	cards.show_due()
 
 ## Take the Throne. The reign begins over two frames (no
 ## stall as the game opens): the campaign and its opening month are made in
@@ -253,8 +260,6 @@ func _process(delta: float) -> void:
 	day.refresh_king_map()
 	if day.time_may_run():
 		session.clock.step(delta, reports.none_waiting, day.on_day_ended)
-	elif session.clock.settling:
-		session.clock.settle(day.on_day_ended)
 
 ## The play clock (session.clock): days run only through it.
 func play_clock() -> PlayClock:

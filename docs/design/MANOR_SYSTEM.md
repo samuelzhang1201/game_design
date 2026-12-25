@@ -48,10 +48,10 @@ once, at the manor (invariant 11).
   from the pack.
 - **State is sparse**, mirroring provinces: `GameState.manor_owner:
   Dictionary {cell_id (String in JSON): family_name}` holds only manors that
-  moved; `GameState.manor_log` holds one entry per change —
-  `{tick, cell, from, to, reason}` for a transfer, and entries with a
-  `building` / `begun` / `rushed` / `demolished` / `focus` field for works
-  and chief goods. `MapManors.set_owner(repo, state, cell_id, family, reason)
+  moved; `GameState.manor_log` holds one line per change
+  (`Change.Entry`), about the cell, whose `kind` is one of `MapManors`' names:
+  a transfer (`OWNER`), a move to another province (`ANNEXED`), a building or a
+  work (`BUILT`, `BEGUN`, `RUSHED`, `DEMOLISHED`), a chief good (`FOCUS`). `MapManors.set_owner(repo, state, cell_id, family, reason)
   -> bool` refuses a cell that is no manor, unknown houses (a house is
   "known" if it is the crown's, a binding names it, any character carries
   the name, or it is some province's default house), no-op moves, and an
@@ -88,16 +88,17 @@ moves.
 | Value (price) | see §5 | `balance.csv` |
 | Actions | BUY / SELL / BUILD / HURRY / DEMOLISH / WORK (focus) / SEIZE buttons, shown by legality (§5) | — |
 
-The card is `MapCards.manor_card(repo, state, cell_id)` returning the same
-`{kind, code, title, subtitle, kingdom_code, fields, features, production,
-center, ask, known, actions}` shape `province_card` returns, plus
-`buildings`, `works`, `slots`, `slot_actions`, `stats`, `rates` and
-`painting` (`actions` and `slot_actions` hold `OrderOffer`s), so `MapDetailPanel.show_card` renders it with a slot row (the
-buildings' `bld_*` art from `resource_icons.csv`, §5b) and an action row.
+The card is `MapCards.manor_card(repo, state, cell_id)`, a `FactCard.Manor`: a
+land card (`FactCard.Land`, which a province's and a town's are too) with the
+manor's cell, its estate, its icons (`stats`), the goods of its month (`rates`)
+and its building slots (`slot_count`, and `slots`: what stands or is being built
+in each, and the order that pulls it down). `MapDetailPanel.show_card` draws it
+with a slot row (the buildings' `bld_*` art from `resource_icons.csv`, §5b) and an
+action row.
 `known == "basic"` for manors outside the player's realm, as for provinces;
 a `foreign` border manor's basic card still offers its one BUY (§5c).
 
-**The card's face** (2026-09-14): over the card, a third of its height, the painting of the manor's estate (library `B-`, the same industry × size row as its map drawing, `data/economy/manor_estates.csv` `painting`); below the title the attributes above as icons (`resource_icons.csv` `manor_*`) — owner, province, seat, terrain, land, area, people, tax, strategic and civil goods a month, chief good, estate size, defence, slots, value, price — a short value beside each and the full fact in its tooltip (`manor_card.stats`); then **Output a month**, one row per good the manor makes with `+N / mo` and, in the tooltip, what the units are worth and to which pool (`manor_card.rates`, from `ManorEconomy.line_of`).
+**The card's face** (2026-09-14): over the card, a third of its height, the painting of the manor's estate (library `B-`, the same industry × size row as its map drawing, `data/economy/manor_estates.csv` `painting`); below the title the attributes above as icons (`resource_icons.csv` `manor_*`) — owner, province, seat, terrain, land, area, people, tax, strategic and civil goods a month, chief good, estate size, defence, slots, value, price — a short value beside each and the full fact in its tooltip (`FactCard.Manor.stats`); then **Output a month**, one row per good the manor makes with `+N / mo` and, in the tooltip, what the units are worth and to which pool (`FactCard.Manor.rates`, from `ManorEconomy.line_of`).
 
 ## 4. Province tie-in
 
@@ -182,7 +183,7 @@ neighbour). The default **follows the terrain** (2026-09-14,
 peak, a peak the high ground, any of those a biome, ties to file order —
 among those the land allows, else the first the land allows.
 `GameState.manor_focus` holds only manors whose focus was chosen
-(`{focus, since}`), logged in `manor_log` with a `focus` field. Yield a MONTH
+(`{focus, since}`), logged in `manor_log` as `FOCUS`. Yield a MONTH
 = people / 1000 × `yield_per_1000` × land value × the settling-in ramp (0 on
 the tick of the switch, 1 after `transition_ticks`) × (1 + buildings'
 `output_bonus`) × the good's growth index, rounded ONCE to whole units
@@ -234,7 +235,7 @@ other side of a sale is a house's purse: the king's gold for a manor of the
 realm enters the seller's, and a house pays for a manor out of its own and
 cannot buy what it cannot pay.
 
-**Where a manor may be bought** (`MapManors.purchase_kind`):
+**Where a manor may be bought** (`MapManors.purchase_of`):
 
 | Kind | Where | Paid from | What becomes of it |
 |---|---|---|---|
@@ -298,7 +299,7 @@ enters the kernel.
 **Building takes time and room.** `data/economy/manor_buildings.csv` `build_days`
 (from 20 — palisade, apiary — to 90 for a castle; granary 25, mill 30,
 chapel 40, market 45, manor house 60); `MANOR_BUILD` begins a work —
-`GameState.manor_works {cell: [{building, start, days}]}`, `start` the
+a `ManorWork` in `GameState.manor_works`, `start` the
 absolute day — that takes a slot until `ManorBuildings.advance_works` moves it
 into `manor_buildings`. A manor has `manor_slots_base` (3) slots (+
 `manor_slots_burg_bonus` (1) with a town). The news bar announces a work at

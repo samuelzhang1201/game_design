@@ -11,9 +11,9 @@ func before_each() -> void:
 	session.run(&"start_campaign", [44])
 	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	codes.clear()
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
-			codes.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
+			codes.append(r.regiment_code)
 	codes.sort()
 	var host := Control.new()
 	host.size = Vector2(1000, 600)
@@ -169,12 +169,12 @@ func test_a_draft_with_a_supply_town_counts_its_courier_and_sends_it_first() -> 
 	session.run(&"plant_draft", [code, supplied])
 	var line: WarDrafts.Line = session.kernel.query(&"review_drafts").lines[0]
 	assert_eq(line.draft.supply_town, town)
-	assert_string_contains(WarDeployScroll.line_words(session.kernel.data, session.kernel.state, line), String(session.kernel.data.burgs[town]["label"]))
+	assert_string_contains(WarDeployScroll.line_words(session.kernel.data, session.kernel.state, line), session.kernel.data.burgs[town].label)
 	assert_gt(line.gold, plain, "the supply point's own order is counted")
 	var couriers := session.kernel.state.couriers.size()
 	session.run(&"deploy_drafts")
 	assert_eq(session.kernel.state.couriers.size(), couriers + 1, "one courier to the column carries both")
-	assert_eq(CourierSystem.orders_of(session.kernel.state.couriers.back()).map(
-		func(o: Dictionary) -> String: return String(o["action_code"])), ["SUPPLY_POINT_SET", "ARMY_MARCH"])
-	assert_eq(String(SupplyLines.line(session.kernel.state, code).get("town", "")), town, "the line waits ORDERED for its town")
+	assert_eq(session.kernel.state.couriers.back().orders.map(
+		func(o: CourierOrder) -> String: return o.action_code), ["SUPPLY_POINT_SET", "ARMY_MARCH"])
+	assert_eq(SupplyLines.town_of(session.kernel.state, code), town, "the line waits ORDERED for its town")
 	scroll.refresh()

@@ -13,7 +13,7 @@ func test_every_works_row_is_a_strategic_good_and_a_family_has_one_glyph() -> vo
 	assert_gt(repo.war_works.size(), 0)
 	var glyph_of: Dictionary = {}
 	for good: String in repo.war_works:
-		assert_eq(String(repo.goods_economy_of(good)["pool"]), "strategic", good)
+		assert_eq(repo.goods_economy_of(good).pool, "strategic", good)
 		var row: Dictionary = repo.war_works[good]
 		assert_true(WarMarkGlyph.knows(String(row["glyph"])), "%s's glyph" % good)
 		if glyph_of.has(row["family"]):
@@ -56,8 +56,8 @@ func test_the_markets_in_numeric_order_at_their_centre_towns() -> void:
 	assert_eq(ms.size(), repo.world_table("economy", "markets").size())
 	for i in ms.size():
 		var m: Dictionary = ms[i]
-		var b: Dictionary = repo.burgs[String(m["burg"])]
-		assert_eq(m["at"], Vector2(float(b["x"]), float(b["y"])))
+		var b := repo.burgs[String(m["burg"])]
+		assert_eq(m["at"], b.at)
 		assert_eq(WarEconomy.market_of_town(repo, String(m["burg"])), String(m["id"]))
 		if i > 0:
 			assert_lt(int(ms[i - 1]["id"]), int(m["id"]))
@@ -82,8 +82,8 @@ func _reachable_town(m: Dictionary) -> String:
 	var codes: Array = repo.burgs.keys()
 	codes.sort()
 	for code: String in codes:
-		var b: Dictionary = repo.burgs[code]
-		var at := ArmyRoute.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"])))
+		var b := repo.burgs[code]
+		var at := ArmyRoute.pack_to_metres(repo, b.at)
 		var node := g.nearest(at)
 		if node != start and int(tree["dist"][node]) > 0 and Vector2(at).distance_to(Vector2(g.nodes[node])) <= reach:
 			return code
@@ -99,8 +99,8 @@ func test_a_pairs_gold_lies_on_every_segment_of_its_path_and_nowhere_else() -> v
 	var flows := WarEconomy.trade_flows(repo)
 	var g := RoadGraph.of_pack(repo)
 	var tree := g.shortest(g.nearest(ArmyRoute.pack_to_metres(repo, m["at"])))
-	var b: Dictionary = repo.burgs[town]
-	var goal := g.nearest(ArmyRoute.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"]))))
+	var b := repo.burgs[town]
+	var goal := g.nearest(ArmyRoute.pack_to_metres(repo, b.at))
 	assert_eq(flows.size(), g.route(tree, goal).size(), "one entry per segment of the path")
 	for seg: Vector2i in flows:
 		assert_eq(int(flows[seg]), 30)

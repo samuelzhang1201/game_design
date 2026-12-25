@@ -66,11 +66,11 @@ func _pop(at: Vector2) -> void:
 func _on_id(id: int) -> void:
 	if id != SEND or _target.x < 0.0:
 		return
-	var out: Dictionary = await session.ask(&"try_execute", [ActionRequest.make("SPY_SEND", {"x": _target.x, "y": _target.y})])
-	if not bool(out.get("ok", false)):
-		session.publish_news(out["error"])
+	var outcome: OrderOutcome = await session.ask(&"try_execute", [ActionRequest.make("SPY_SEND", {"x": _target.x, "y": _target.y})])
+	if not outcome.ok:
+		session.publish_news(outcome.error)
 		_target = Vector2(-1, -1)
 		return
-	for reason: Variant in (out["outcome"] as OrderOutcome).reasons_under("intel"):
+	for reason: Variant in outcome.reasons_under("intel"):
 		session.publish_news(reason)
 	_target = Vector2(-1, -1)

@@ -92,7 +92,7 @@ static func roads_world(p_ctx: Map3DContext, game: Map3DGameView, step: float) -
 static func _flowing(st: GameState) -> Array:
 	var out: Array = []
 	for c in st.supply_lines.keys():
-		if String((st.supply_lines[c] as Dictionary).get("state", "")) == SupplyLines.FLOWING:
+		if st.supply_lines[c].state == SupplyLines.FLOWING:
 			out.append(String(c))
 	out.sort()
 	return out
@@ -126,13 +126,12 @@ static func to_piece(p_ctx: Map3DContext, game: Map3DGameView, code: String, roa
 	return Map3DSupplyRoad.follow(road, piece)
 
 
-static func _ring(p_ctx: Map3DContext, burg: Dictionary, step: float) -> PackedVector2Array:
-	var c := Vector2(float(burg["x"]), float(burg["y"]))
+static func _ring(p_ctx: Map3DContext, burg: Burg, step: float) -> PackedVector2Array:
 	var r := ArmyTerrain.town_reach_px(p_ctx.repo, burg)
 	var pts := PackedVector2Array()
 	for i in 49:
 		var a := TAU * float(i) / 48.0
-		pts.append(p_ctx.to_world(c + Vector2(cos(a), sin(a)) * r))
+		pts.append(p_ctx.to_world(burg.at + Vector2(cos(a), sin(a)) * r))
 	return Map3DGeometry.resample(pts, step)
 
 
@@ -212,7 +211,7 @@ func _refresh_roads(st: GameState) -> bool:
 	var changed := false
 	for code: String in _flowing(st):
 		live[code] = true
-		var sig := hash([day, (st.supply_lines[code] as Dictionary).hash()])
+		var sig := hash([day, st.supply_lines[code].fingerprint()])
 		if _line_sigs.get(code, 0) == sig:
 			continue
 		_line_sigs[code] = sig

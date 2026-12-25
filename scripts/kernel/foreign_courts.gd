@@ -1,15 +1,8 @@
 class_name ForeignCourts
 extends RefCounted
 ## Each foreign realm's standing toward the crown (docs/design/ECONOMY_SYSTEM.md
-## §7): GameState.realms, kingdom -> {standing, band, host_day, gifts, tribute,
-## tribute_row, log}. tribute is {gold, months_left} or {} for none;
-## tribute_row is {paid, last_tick}: the months of tribute paid in full in a
-## row and the tick of the last of them (-1 for none), which outlive the
-## tribute's term until a month passes without a full payment. The standing
-## is -100..100; the band is the stance the screens show, a row of
-## repo.standing_bands, or a treaty (a pack stance that is no band), which
-## never changes. host_day is the absolute day the realm's host last
-## crossed the border, -1 for none. A log entry is {tick, delta, reason: Msg}.
+## §7): how it moves, what gifts and tribute do to it, and what a realm does by it.
+## GameState.realms holds a ForeignRealm for each kingdom but the player's.
 
 ## Seeds each foreign kingdom of the pack that has no record: a pack stance
 ## that is a band seeds that band's `seed`; any other (a treaty) keeps the
@@ -21,16 +14,15 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 			continue
 		var stance := Intel.stance_of(repo, null, kingdom)
 		var row := __band_row(repo, stance)
-		state.realms[kingdom] = {"standing": int(row.get("seed", 0)), "band": stance, "host_day": -1,
-			"gifts": [], "tribute": {}, "tribute_row": {"paid": 0, "last_tick": -1}, "log": []}
+		state.realms[kingdom] = ForeignRealm.new(row.opening_standing if row != null else 0, stance)
 
 ## The realm's standing, -100..100; 0 for a kingdom without a record.
 static func standing(state: GameState, kingdom: String) -> int:
-	return int((state.realms.get(kingdom, {}) as Dictionary).get("standing", 0))
+	return ForeignRealm.of(state, kingdom).standing
 
 ## The band the realm shows, as stored; "" for a kingdom without a record.
 static func band(state: GameState, kingdom: String) -> String:
-	return String((state.realms.get(kingdom, {}) as Dictionary).get("band", ""))
+	return ForeignRealm.of(state, kingdom).band
 
 ## Moves the realm's standing by delta, within ±100, and logs it with its
 ## reason; while the realm is locked a rise applies nothing, and a move that
@@ -40,26 +32,22 @@ static func move(repo: DataRepository, state: GameState, kingdom: String, delta:
 		reason: Dictionary) -> int:
 	if not state.realms.has(kingdom):
 		return 0
-	var r: Dictionary = state.realms[kingdom]
 	if delta > 0 and locked(repo, state, kingdom):
-		delta = 0
-	var was := int(r["standing"])
-	r["standing"] = clampi(was + delta, -100, 100)
-	var applied := int(r["standing"]) - was
+		return 0
+	var was := standing(state, kingdom)
+	var applied := clampi(was + delta, -100, 100) - was
 	if applied == 0:
 		return 0
-	var log: Array = r["log"]
-	log.append({"tick": state.tick, "delta": applied, "reason": reason})
-	var keep := maxi(int(repo.bal("house_log_keep")), 1)
-	if log.size() > keep:
-		r["log"] = log.slice(log.size() - keep)
+	var r := ForeignRealm.edit_of(state, kingdom)
+	r.standing += applied
+	ChangeLog.add(r.log, Change.Entry.new(state.tick, applied, reason, true), maxi(int(repo.bal("house_log_keep")), 1))
 	__reband(repo, r)
 	return applied
 
 ## Whether nothing raises the realm's standing: its host has crossed, and a
 ## host of it is still in the realm or standing_lock_days have not passed.
 static func locked(repo: DataRepository, state: GameState, kingdom: String) -> bool:
-	var host_day := int((state.realms.get(kingdom, {}) as Dictionary).get("host_day", -1))
+	var host_day := ForeignRealm.of(state, kingdom).host_day
 	if host_day < 0:
 		return false
 	return state.absolute_day() < host_day + int(repo.bal("standing_lock_days")) \
@@ -75,12 +63,11 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 	for kingdom: String in kingdoms:
 		if not __host_in_realm(repo, state, kingdom):
 			continue
-		var r: Dictionary = state.realms[kingdom]
-		var host_day := int(r["host_day"])
+		var host_day := ForeignRealm.of(state, kingdom).host_day
 		if host_day < 0 or today >= host_day + int(repo.bal("standing_lock_days")):
-			move(repo, state, kingdom, int(repo.bal("standing_host_cross")) - int(r["standing"]),
+			move(repo, state, kingdom, int(repo.bal("standing_host_cross")) - standing(state, kingdom),
 				Msg.make("realm.reason.host_crossed", {"kingdom": kingdom}))
-		r["host_day"] = today
+		ForeignRealm.edit_of(state, kingdom).host_day = today
 
 ## A foreign realm's month of crown income, whole gold: its people (urban and
 ## rural) × its poll tax × foreign_income_per_head_milli / 1000, floored once.
@@ -121,9 +108,9 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array[Change
 ## band's toll_permille; a treaty, or a kingdom without a record, reads Neutral.
 static func toll_permille(repo: DataRepository, state: GameState, kingdom: String) -> int:
 	var row := __band_row(repo, band(state, kingdom))
-	if row.is_empty():
+	if row == null:
 		row = __band_row(repo, "Neutral")
-	return int(row["toll_permille"])
+	return row.toll_permille
 
 ## The worth in standing of a gift of gold: gold x gift_points_per_month over
 ## the realm's month_income, at most gift_points_max (a realm with no income
@@ -134,7 +121,7 @@ static func gift_worth(repo: DataRepository, state: GameState, kingdom: String, 
 	var cap := int(repo.bal("gift_points_max"))
 	@warning_ignore("integer_division")
 	var points := cap if income <= 0 else mini(gold * int(repo.bal("gift_points_per_month")) / income, cap)
-	var keep := maxi(1000 - int(repo.bal("gift_repeat_cut_permille")) * __gifts_in_last_year(state, kingdom), 0)
+	var keep := maxi(1000 - int(repo.bal("gift_repeat_cut_permille")) * __gifts_in_last_year(state, kingdom).size(), 0)
 	@warning_ignore("integer_division")
 	return points * keep / 1000
 
@@ -154,11 +141,9 @@ static func gift(repo: DataRepository, state: GameState, kingdom: String, gold: 
 	var points := gift_worth(repo, state, kingdom, gold)
 	var why := Msg.make("realm.reason.gift", {"kingdom": kingdom, "gold": gold})
 	WorldLedger.apply(repo, state, "economy.kingdoms.%s.treasury" % kingdom, float(gold), why, "realm:" + kingdom)
-	var r: Dictionary = state.realms[kingdom]
-	var ticks: Array = (r["gifts"] as Array).filter(func(t: Variant) -> bool:
-		return state.tick - int(t) < Calendar.TICKS_PER_YEAR)
+	var ticks := __gifts_in_last_year(state, kingdom)
 	ticks.append(state.tick)
-	r["gifts"] = ticks
+	ForeignRealm.edit_of(state, kingdom).gifts = ticks
 	return move(repo, state, kingdom, points, why)
 
 ## Why a tribute cannot be set, Msg.ok() when it can: gold is whole and not
@@ -170,7 +155,7 @@ static func tribute_refusal(_repo: DataRepository, state: GameState, kingdom: St
 	if not ArmySplit.is_whole_count(gold):
 		return Msg.make("order.refused.bad_tribute", {"kingdom": kingdom})
 	if int(gold) == 0:
-		if (state.realms[kingdom]["tribute"] as Dictionary).is_empty():
+		if ForeignRealm.of(state, kingdom).tribute == null:
 			return Msg.make("order.refused.no_tribute", {"kingdom": kingdom})
 		return Msg.ok()
 	if not ArmySplit.is_whole_count(months) or int(months) < 1:
@@ -180,8 +165,7 @@ static func tribute_refusal(_repo: DataRepository, state: GameState, kingdom: St
 ## Sets the realm's tribute: gold a month for months; gold 0 ends it. The
 ## tribute_row is left as it is: the next settled month decides it.
 static func set_tribute(_repo: DataRepository, state: GameState, kingdom: String, gold: int, months: int) -> void:
-	state.realms[kingdom]["tribute"] = {} if gold <= 0 \
-		else {"gold": gold, "months_left": months}
+	ForeignRealm.edit_of(state, kingdom).tribute = null if gold <= 0 else ForeignRealm.Tribute.new(gold, months)
 
 ## The month's tribute (§8: the last payment of the month, after the men's
 ## pay): the treasury pays what it holds of it, never below zero, into the
@@ -191,12 +175,11 @@ static func set_tribute(_repo: DataRepository, state: GameState, kingdom: String
 ## shortfall is not owed. At the end of its months the tribute ends; the row
 ## stays. The treasury's line is kept in `lines`, for the month's report.
 static func __pay_tribute(repo: DataRepository, state: GameState, kingdom: String, lines: Array[Change.OfMetric]) -> void:
-	var r: Dictionary = state.realms[kingdom]
-	var t: Dictionary = r["tribute"]
-	if t.is_empty():
-		r["tribute_row"] = {"paid": 0, "last_tick": tribute_row(state, kingdom)["last_tick"]}
+	var owed := ForeignRealm.of(state, kingdom).tribute
+	if owed == null:
+		ForeignRealm.edit_of(state, kingdom).tribute_row.paid = 0
 		return
-	var gold := int(t["gold"])
+	var gold := owed.gold
 	var paid := mini(gold, maxi(int(state.metrics.get("treasury", 0.0)), 0))
 	var why := Msg.make("realm.reason.tribute", {"kingdom": kingdom})
 	if paid > 0:
@@ -204,14 +187,17 @@ static func __pay_tribute(repo: DataRepository, state: GameState, kingdom: Strin
 		lines.append(Change.OfMetric.new("treasury", line.delta, why))
 		WorldLedger.apply(repo, state, "economy.kingdoms.%s.treasury" % kingdom, float(paid), why, "realm:" + kingdom)
 	if paid == gold:
-		r["tribute_row"] = {"paid": int(tribute_row(state, kingdom)["paid"]) + 1, "last_tick": state.tick}
+		var row := ForeignRealm.edit_of(state, kingdom).tribute_row
+		row.paid += 1
+		row.last_tick = state.tick
 		move(repo, state, kingdom, int(repo.bal("tribute_standing")), why)
 		WorldLedger.apply(repo, state, "metrics.legitimacy", repo.bal("tribute_legitimacy"), why, "realm:" + kingdom)
 	else:
-		r["tribute_row"] = {"paid": 0, "last_tick": tribute_row(state, kingdom)["last_tick"]}
-	t["months_left"] = int(t["months_left"]) - 1
-	if int(t["months_left"]) <= 0:
-		r["tribute"] = {}
+		ForeignRealm.edit_of(state, kingdom).tribute_row.paid = 0
+	var r := ForeignRealm.edit_of(state, kingdom)
+	r.tribute.months_left -= 1
+	if r.tribute.months_left <= 0:
+		r.tribute = null
 
 ## Why the host stays home on its appear_day, "" when it comes:
 ## "road_closed" when its row's stays_if_flag is a story flag that is set;
@@ -222,23 +208,16 @@ static func __pay_tribute(repo: DataRepository, state: GameState, kingdom: Strin
 static func keeps_home(repo: DataRepository, state: GameState, host_code: String) -> String:
 	var row := EnemyAi.row_of(repo, state, host_code)
 	var flag := String(row.get("stays_if_flag", ""))
-	if flag != "" and flag in state.event_state["flags"]:
+	if flag != "" and flag in state.event_state.flags:
 		return "road_closed"
 	if String(row.get("role", "")) != EnemyAi.ROLE_RESERVE:
 		return ""
-	var row_now := tribute_row(state, __realm_of_host(repo, state, host_code))
+	var row_now := ForeignRealm.of(state, __realm_of_host(repo, state, host_code)).tribute_row
 	@warning_ignore("integer_division")
 	var settled_before := (maxi(int(row.get("appear_day", 1)), 1) - 1) / Calendar.DAYS_PER_TICK
-	if int(row_now["paid"]) >= int(repo.bal("tribute_keeps_reserve_months")) \
-			and int(row_now["last_tick"]) == settled_before:
+	if row_now.paid >= int(repo.bal("tribute_keeps_reserve_months")) and row_now.last_tick == settled_before:
 		return "tribute"
 	return ""
-
-## The realm's run of tribute paid in full: {paid, last_tick}; {0, -1} for a
-## realm without one.
-static func tribute_row(state: GameState, kingdom: String) -> Dictionary:
-	var row: Dictionary = (state.realms.get(kingdom, {}) as Dictionary).get("tribute_row", {})
-	return {"paid": int(row.get("paid", 0)), "last_tick": int(row.get("last_tick", -1))}
 
 ## What a tribute to the kingdom buys against its hosts, said before the king
 ## pays: for a realm with a reserve host not yet come to its camp, or still
@@ -292,8 +271,8 @@ static func __months_left(state: GameState, appear_day: int) -> int:
 ## The months of tribute in full the realm's row still needs to keep a reserve
 ## home: tribute_keeps_reserve_months less a row that runs to last month.
 static func __months_needed(repo: DataRepository, state: GameState, kingdom: String) -> int:
-	var row := tribute_row(state, kingdom)
-	var running := int(row["paid"]) if int(row["last_tick"]) == state.tick - 1 else 0
+	var row := ForeignRealm.of(state, kingdom).tribute_row
+	var running := row.paid if row.last_tick == state.tick - 1 else 0
 	return int(repo.bal("tribute_keeps_reserve_months")) - running
 
 ## The kingdom a host's columns serve, "" for a host with none.
@@ -331,9 +310,8 @@ static func __plot(repo: DataRepository, state: GameState, kingdom: String) -> v
 	if found:
 		MissiveLog.add(repo, state, MissiveWriter.plot_found(repo, state, kingdom, family, gold))
 
-static func __gifts_in_last_year(state: GameState, kingdom: String) -> int:
-	var ticks: Array = (state.realms.get(kingdom, {}) as Dictionary).get("gifts", [])
-	return ticks.filter(func(t: Variant) -> bool: return state.tick - int(t) < Calendar.TICKS_PER_YEAR).size()
+static func __gifts_in_last_year(state: GameState, kingdom: String) -> Array[int]:
+	return ForeignRealm.of(state, kingdom).gifts.filter(func(tick: int) -> bool: return state.tick - tick < Calendar.TICKS_PER_YEAR)
 
 static func __refill(repo: DataRepository, state: GameState, kingdom: String) -> void:
 	var path := "economy.kingdoms.%s.treasury" % kingdom
@@ -348,32 +326,31 @@ static func __refill(repo: DataRepository, state: GameState, kingdom: String) ->
 ## standing is below the current band's min_standing less the margin, into the
 ## band the standing lies in; up, into the highest band whose min_standing
 ## plus the margin it reaches. A treaty never moves.
-static func __reband(repo: DataRepository, r: Dictionary) -> void:
-	var now := __band_row(repo, String(r["band"]))
-	if now.is_empty():
+static func __reband(repo: DataRepository, r: ForeignRealm) -> void:
+	var now := __band_row(repo, r.band)
+	if now == null:
 		return
-	var standing := int(r["standing"])
 	var margin := int(repo.bal("standing_band_margin"))
-	if standing < int(now["min_standing"]) - margin:
-		for row: Dictionary in repo.standing_bands:
-			if standing >= int(row["min_standing"]):
-				r["band"] = String(row["band"])
+	if r.standing < now.min_standing - margin:
+		for row: StandingBand in repo.standing_bands:
+			if r.standing >= row.min_standing:
+				r.band = row.band
 				return
-		r["band"] = String(repo.standing_bands.back()["band"])
+		r.band = repo.standing_bands.back().band
 		return
-	for row: Dictionary in repo.standing_bands:
-		if int(row["min_standing"]) <= int(now["min_standing"]):
+	for row: StandingBand in repo.standing_bands:
+		if row.min_standing <= now.min_standing:
 			return
-		if standing >= int(row["min_standing"]) + margin:
-			r["band"] = String(row["band"])
+		if r.standing >= row.min_standing + margin:
+			r.band = row.band
 			return
 
-## The row of repo.standing_bands for a band, {} for a treaty.
-static func __band_row(repo: DataRepository, band_code: String) -> Dictionary:
-	for row: Dictionary in repo.standing_bands:
-		if String(row["band"]) == band_code:
+## The row of repo.standing_bands for a band, null for a treaty.
+static func __band_row(repo: DataRepository, band_code: String) -> StandingBand:
+	for row: StandingBand in repo.standing_bands:
+		if row.band == band_code:
 			return row
-	return {}
+	return null
 
 ## Whether a foe column of the kingdom with men under arms stands in a province
 ## of the player's realm.
@@ -381,7 +358,7 @@ static func __host_in_realm(repo: DataRepository, state: GameState, kingdom: Str
 	for code: String in state.foes:
 		if ArmySystem.realm_of(repo, code, state) != kingdom or ArmySystem.living_count(repo, state, code) <= 0:
 			continue
-		var province := LedgerLinks.province_now(repo, state, {"regiment_code": code})
+		var province := LedgerLinks.province_of_unit(repo, state, code)
 		if province != "" and MapObjects.province_is_players(repo, state, province):
 			return true
 	return false

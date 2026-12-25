@@ -14,14 +14,14 @@ func _check(repo: DataRepository, s: GameState, low: int) -> String:
 	codes.sort()
 	for c in codes:
 		var reg := Units.row(repo, String(c), s)
-		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
+		if reg == null or reg.is_naval:
 			continue
 		# camped by a town of the realm (ArmyGround.camped_by): every camped
 		# unit, the seat's and the camp's beyond the town's reach alike, is fed
 		# by its town
 		if ArmyGround.camped_by(repo, s, String(c)) == "":
 			continue
-		var days := ArmyStores.days_in_hand(int(s.regiments[c]["supplies"]), ArmyStores.supply_use(repo, reg, s))
+		var days := ArmyStores.days_in_hand(int(s.regiments[c].supplies), ArmyStores.supply_use(repo, reg, s))
 		if days < low:
 			return "%s has %d days on tick %d day %d" % [c, days, s.tick, s.day]
 	for pool: String in TownStores.METRIC:
@@ -34,9 +34,9 @@ func _check(repo: DataRepository, s: GameState, low: int) -> String:
 ## continue measuring the unattended supply loop.
 func _advance_day_auto(engine: TickEngine, state: GameState) -> void:
 	var result := engine.resolve_day(state)
-	while String(result.get("status", "")) == "blocked":
-		var decision: Dictionary = result["decision"]
-		DayResolution.acknowledge(state.day_resolution, String(decision["token"]), "continue")
+	while String(result.status) == "blocked":
+		var decision: Dictionary = result.decision
+		state.day_resolution.acknowledge(String(decision["token"]), "continue")
 		result = engine.resolve_day(state)
 
 func test_a_year_with_no_orders_starves_no_home_garrison() -> void:
@@ -49,7 +49,7 @@ func test_a_year_with_no_orders_starves_no_home_garrison() -> void:
 	for d in Calendar.DAYS_PER_TICK * Calendar.TICKS_PER_YEAR:
 		# This unattended supply trial explicitly acknowledges contact notices;
 		# it still issues no military orders and plays the actual day boundary.
-		assert_eq(Play.day(engine, s, true)["status"], "complete")
+		assert_eq(Play.day(engine, s, true).status, "complete")
 		wrong = _check(repo, s, low)
 		if wrong != "":
 			break

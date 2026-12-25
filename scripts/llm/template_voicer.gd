@@ -30,14 +30,14 @@ static func line_for(data: DataRepository, key: String, speaker_traits: Array,
 ## row with no line in the table (a fixture's) and for a missing template.
 static func line(data: DataRepository, key: String, speaker_traits: Array,
 		tick: int, vars: Dictionary = {}) -> Variant:
-	var generic: Array = []
-	var tinted: Array = []
-	for row: Dictionary in data.templates:
-		if row["key"] != key:
+	var generic: Array[TemplateLine] = []
+	var tinted: Array[TemplateLine] = []
+	for row: TemplateLine in data.templates:
+		if row.key != key:
 			continue
-		if row["trait"] == "":
+		if row.trait_code == "":
 			generic.append(row)
-		elif row["trait"] in speaker_traits:
+		elif row.trait_code in speaker_traits:
 			tinted.append(row)
 	var pool := tinted if not tinted.is_empty() else generic
 	if pool.is_empty():
@@ -45,7 +45,7 @@ static func line(data: DataRepository, key: String, speaker_traits: Array,
 	# A template names a kingdom as {raider_realm} rather than spelling this
 	# map's name (Words.text fills the slots). Caller vars win, so a beat can
 	# still override one.
-	var said: Variant = DataRepository.authored(pool[tick % pool.size()], "text")
+	var said: Variant = pool[tick % pool.size()].spoken()
 	if said is String:
 		return String(said).format(Words.args(data, null, vars)).format(data.realm_vars())
 	return Msg.make(String(said["key"]), vars)

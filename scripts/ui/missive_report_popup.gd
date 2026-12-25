@@ -11,7 +11,7 @@ var session: Session
 signal sealed(from: Rect2)
 
 ## The letter it shows.
-var _letter: Dictionary = {}
+var _letter: Missive = null
 
 
 func _enter_tree() -> void:
@@ -53,16 +53,16 @@ func center_on(map_rect: Rect2) -> void:
 	%Center.size = map_rect.size
 
 
-func open(m: Dictionary) -> void:
+func open(m: Missive) -> void:
 	_letter = m
-	%ReportTitle.text = Words.text(session.kernel.data, session.kernel.state, m["title"])
-	%ReportMeta.text = "%s · %s" % [Words.text(session.kernel.data, session.kernel.state, Calendar.date_of_day(int(m["day"]))), Words.say(session.kernel.data, session.kernel.state, "ui.missive.column." + String(m["column"]))]
+	%ReportTitle.text = Words.text(session.kernel.data, session.kernel.state, m.title)
+	%ReportMeta.text = "%s · %s" % [Words.text(session.kernel.data, session.kernel.state, Calendar.date_of_day(m.day)), Words.say(session.kernel.data, session.kernel.state, "ui.missive.column." + m.column)]
 	for c in %ReportFacts.get_children():
 		c.queue_free()
-	for f: Dictionary in m["facts"]:
+	for f in m.facts:
 		var l := Label.new()
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.text = "%s: %s" % [Words.text(session.kernel.data, session.kernel.state, f["label"]), Words.text(session.kernel.data, session.kernel.state, Intel.text_of(f))]
+		l.text = "%s: %s" % [Words.text(session.kernel.data, session.kernel.state, f.label), Words.text(session.kernel.data, session.kernel.state, f.told())]
 		%ReportFacts.add_child(l)
 	var tex := GameArt.table(GameArt.COURIER_PAINTINGS).of("spy") as Texture2D
 	%Painting.texture = tex

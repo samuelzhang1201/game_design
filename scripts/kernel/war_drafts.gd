@@ -27,7 +27,7 @@ class Review:
 
 
 ## What became of orders given to several regiments at once.
-class Answer:
+class Outcome:
 	var done: Array[String] = []
 	var refused: Dictionary[String, Dictionary] = {}   ## code -> why, a message
 
@@ -109,8 +109,8 @@ static func review(repo: DataRepository, state: GameState, actions: ActionSystem
 ## order is refused on the live state, stays a draft with its reason. A draft is struck
 ## BEFORE its order runs, so ActionSystem's set-aside note never fires for its own
 ## deploy.
-static func deploy(repo: DataRepository, state: GameState, actions: ActionSystem) -> Answer:
-	var out := Answer.new()
+static func deploy(repo: DataRepository, state: GameState, actions: ActionSystem) -> Outcome:
+	var out := Outcome.new()
 	for line in review(repo, state, actions).lines:
 		var code := line.code
 		var d := line.draft

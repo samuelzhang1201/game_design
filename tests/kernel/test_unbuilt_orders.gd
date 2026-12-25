@@ -54,8 +54,8 @@ func test_an_order_nothing_executes_is_refused_before_any_cost() -> void:
 		var answer := CourtAnswer.new()
 		answer.actions = [ActionRequest.make(code, {}, "char_marshal")]
 		var out := OrderPipeline.apply_order(data, state, engine, answer, "order")
-		assert_eq(out["executed"], [], code)
-		assert_eq(out["rejected"].size(), 1, code)
+		assert_eq(out.executed.size(), 0, code)
+		assert_eq(out.rejected.size(), 1, code)
 		assert_eq(SaveLoad.state_hash(state), before, "%s charged nothing" % code)
 
 func test_an_unbuilt_order_says_it_cannot_be_done_yet() -> void:
@@ -87,7 +87,7 @@ func test_an_area_task_nothing_carries_out_is_refused_before_any_cost() -> void:
 		var answer := CourtAnswer.new()
 		answer.actions = [order]
 		var out := OrderPipeline.apply_order(data, state, engine, answer, "order")
-		assert_eq([out["executed"].size(), out["rejected"].size()], [0, 1], kind)
+		assert_eq([out.executed.size(), out.rejected.size()], [0, 1], kind)
 		assert_eq(SaveLoad.state_hash(state), before, "%s charged nothing" % kind)
 
 func test_an_area_task_that_is_carried_out_is_accepted() -> void:
@@ -121,4 +121,4 @@ func test_no_promise_is_recorded_for_one() -> void:
 	for code: String in _not_executed() + ["LEVY_RAISE"]:
 		answer.promises.append(CourtAnswer.Promise.new("char_marshal", code))
 	actions.apply_court_reaction(answer, state)
-	assert_eq(state.promises.map(func(p: Dictionary) -> String: return p["promise_code"]), ["LEVY_RAISE"])
+	assert_eq(state.promises.map(func(p: RoyalPromise) -> String: return p.order), ["LEVY_RAISE"])

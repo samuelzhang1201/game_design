@@ -10,6 +10,8 @@ var _csv := RunDir.dir("map3d_layer_houses").path_join("test_map3d_layer_houses.
 ## hardcoded or skipped the ctx.height_at() lookup could not pass by accident
 ## (0.0 or the fixture's own sea_y of 5.0 would both be too easy to fake).
 const HEIGHT := 777.5
+## Houses in each village of __villages_in_sight: more than a frame's work, within the tier's house_budget.
+const HOUSES := 40
 
 var _layer: Map3DLayerHouses
 var _ctx: Map3DContext
@@ -22,8 +24,8 @@ func before_each() -> void:
 	var a := String(codes[0])
 	var f := FileAccess.open(_csv, FileAccess.WRITE)
 	f.store_line("burg_code,rank,x_m,z_m,yaw_deg,type,scale,height_scale")
-	var b: Dictionary = session.kernel.data.burgs[a]
-	var at := Map3DGeometry.pack_to_world(WORLD, Vector2(float(b["x"]), float(b["y"])))
+	var b := session.kernel.data.burgs[a]
+	var at := Map3DGeometry.pack_to_world(WORLD, b.at)
 	f.store_line("%s,0,%f,%f,0,chapel,1.0,1.0" % [a, at.x, at.y])
 	# cottage_a's scale and height_scale are deliberately DIFFERENT (0.8 vs
 	# 2.0) so a layer that scaled uniformly (ignoring the column, or reusing
@@ -124,7 +126,7 @@ func test_a_house_on_a_slope_has_its_door_at_the_street() -> void:
 	_ctx.height_fn = func(xz: Vector2) -> float: return HEIGHT - 0.04 * (xz.y - at.y)
 	_layer.refresh(at)
 	var box: AABB = _layer._aabbs["chapel"]
-	var door := Map3DHouses.door_xz({"at": at, "scale": 1.0, "yaw_deg": 0.0}, box)
+	var door := Map3DHouses.door_xz(Map3DHouse.new("chapel", at), box)
 	assert_gt(door.y, at.y + box.end.z, "the door is in the front, the mesh's +z")
 	var xforms := _layer.transforms_of("chapel")
 	assert_eq(xforms.size(), 1)
@@ -162,24 +164,23 @@ func test_a_steep_site_buries_no_more_than_the_foot_of_the_wall() -> void:
 	_ctx.height_fn = func(xz: Vector2) -> float: return HEIGHT - 1.5 * (xz.y - at.y)
 	_layer.refresh(at)
 	var data := session.kernel.data
-	var ground := Map3DHouses.ground_under({"at": at, "scale": 1.0, "yaw_deg": 0.0}, _layer._aabbs["chapel"],
+	var ground := Map3DHouses.ground_under(Map3DHouse.new("chapel", at), _layer._aabbs["chapel"],
 		data.bal("map3d_house_ground_inset"), int(data.bal("map3d_house_ground_samples")), _ctx.height_at)
 	for t: Transform3D in _layer.transforms_of("chapel"):
 		assert_almost_eq(t.origin.y, ground.y + data.bal("map3d_house_seat_clear_m") - data.bal("map3d_house_bury_m"), 0.01)
 
 
 ## No box is laid under a house:
-## the layer's only children are the per-type MultiMeshes (each type's
-## shadowed and unshadowed pair).
+## the layer's only children are the house types' MultiMeshes.
 func test_no_foundation_box_is_laid() -> void:
 	_layer.refresh(_home())
 	for c in _layer.get_children():
-		assert_true(_layer._instances.values().has(c) or _layer._far.values().has(c),
+		assert_true(c.has_meta("house_type"),
 			"%s is not a house type's MultiMesh" % c.name)
 
 
 ## A settlement within map3d_house_shadow_m of the camera's target casts its
-## houses' shadows; past it they stand in the type's unshadowed MultiMesh (a
+## houses' shadows; past it they throw none (a
 ## house a few px tall, its shadow a pixel, drawn into every cascade would be
 ## half the geometry drawn).
 func test_only_a_near_settlement_casts_shadows() -> void:
@@ -191,10 +192,8 @@ func test_only_a_near_settlement_casts_shadows() -> void:
 	assert_eq(near.multimesh.instance_count, 1, "at the camera: it casts")
 	var off := session.kernel.data.bal("map3d_house_shadow_m") + 500.0
 	_layer.refresh(at + Vector2(off, 0.0))
-	assert_false(near.visible)
-	var far: MultiMeshInstance3D = _drawn_batches("chapel", false)[0]
-	assert_eq(far.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-	assert_eq(far.multimesh.instance_count, 1, "beyond the shadow reach: drawn, no shadow")
+	assert_true(_drawn_batches("chapel", true).is_empty())
+	assert_eq(_drawn_batches("chapel", false), [near], "beyond the shadow reach: drawn, no shadow")
 	assert_eq(_layer.counts().get("chapel", 0), 1, "counted as one type either way")
 	assert_eq(_layer.transforms_of("chapel").size(), 1)
 
@@ -220,7 +219,7 @@ func test_houses_wear_their_own_colour_variants() -> void:
 	assert_gt(roofs, 1, "and roof variants")
 	var seen := {}
 	for i in 40:
-		var h := {"at": Vector2(1000.0 + 37.0 * i, 2000.0 - 23.0 * i)}
+		var h := Map3DHouse.new("", Vector2(1000.0 + 37.0 * i, 2000.0 - 23.0 * i))
 		var w := Map3DHouses.variant_of(h, walls, 0)
 		var r := Map3DHouses.variant_of(h, roofs, 1)
 		assert_true(w >= 0 and w < walls and r >= 0 and r < roofs)
@@ -252,8 +251,8 @@ func test_the_tint_arrays_are_the_bakes_palettes() -> void:
 func _home() -> Vector2:
 	var codes: Array = session.kernel.data.burgs.keys()
 	codes.sort()
-	var b: Dictionary = session.kernel.data.burgs[String(codes[0])]
-	return Map3DGeometry.pack_to_world(WORLD, Vector2(float(b["x"]), float(b["y"])))
+	var b := session.kernel.data.burgs[String(codes[0])]
+	return Map3DGeometry.pack_to_world(WORLD, b.at)
 
 
 ## A pier's deck lies map3d_pier_deck_m over
@@ -263,8 +262,8 @@ func test_a_pier_and_a_ship_are_seated_on_the_sea_not_the_ground() -> void:
 	var codes: Array = session.kernel.data.burgs.keys()
 	codes.sort()
 	var a := String(codes[0])
-	var b: Dictionary = session.kernel.data.burgs[a]
-	var at := Map3DGeometry.pack_to_world(WORLD, Vector2(float(b["x"]), float(b["y"])))
+	var b := session.kernel.data.burgs[a]
+	var at := Map3DGeometry.pack_to_world(WORLD, b.at)
 	var f := FileAccess.open(_csv, FileAccess.WRITE)
 	f.store_line("burg_code,rank,x_m,z_m,yaw_deg,type,scale,height_scale")
 	f.store_line("%s,0,%f,%f,0,chapel,1.0,1.0" % [a, at.x, at.y])
@@ -288,19 +287,18 @@ func test_separate_settlements_keep_independent_native_culling_bounds() -> void:
 	var farthest := 0.0
 	var limit := session.kernel.data.bal("map3d_house_view_m") - session.kernel.data.bal("map3d_house_rebuild_move_m") * 2.0
 	for code: String in session.kernel.data.burgs:
-		var b: Dictionary = session.kernel.data.burgs[code]
-		var point := _ctx.to_world(Vector2(float(b["x"]), float(b["y"])))
+		var b := session.kernel.data.burgs[code]
+		var point := _ctx.to_world(b.at)
 		var distance := point.distance_to(at)
 		if code != first and distance < limit and distance > farthest:
 			second = code
 			farthest = distance
 	assert_ne(second, "", "the pack has another settlement inside the unchanged range")
 	if second == "": return
-	var other: Dictionary = _layer.houses_override[first][0].duplicate(true)
-	var burg: Dictionary = session.kernel.data.burgs[second]
-	other["at"] = _ctx.to_world(Vector2(float(burg["x"]), float(burg["y"])))
-	_layer.houses_override[second] = [other]
+	var burg := session.kernel.data.burgs[second]
+	_layer.houses_override[second] = [Map3DHouse.new(_layer.houses_override[first][0].type, _ctx.to_world(burg.at))]
 	_layer.refresh(at)
+	_layer.finish()
 	var batches: Array = _layer.get_children().filter(func(n: Node) -> bool: return n.get_meta("house_type", "") == "chapel")
 	assert_eq(batches.size(), 2, "distant clusters cannot share one giant culling box")
 	assert_eq(_layer.counts()["chapel"], 2, "no house is dropped")
@@ -329,9 +327,131 @@ func test_separate_settlements_keep_independent_native_culling_bounds() -> void:
 	assert_eq((_drawn_batches("chapel", true) + _drawn_batches("chapel", false)).size(), 2, "near zoom restores independently culled chunks")
 
 
+## Far out all settlements share one batch a type: wherever the camera goes, it holds the houses of
+## those in sight and no other, also when the camera comes back.
+func test_the_far_batch_follows_the_settlements_in_sight() -> void:
+	var at := _home()
+	var view_m := session.kernel.data.bal("map3d_house_view_m")
+	var places: Dictionary = {}
+	for code: String in session.kernel.data.burgs:
+		var burg := session.kernel.data.burgs[code]
+		var stands := _ctx.to_world(burg.at)
+		if stands.distance_to(at) < view_m * 2.0:
+			places[code] = stands
+			_layer.houses_override[code] = [Map3DHouse.new("chapel", stands)]
+	assert_gt(places.size(), 3, "a country with several settlements")
+	_ctx.cam.distance = session.kernel.data.bal("map3d_house_shadow_view_m") + 1.0
+	var seen: Dictionary = {}
+	for step: float in [0.0, 0.05, 0.6, 1.2, 0.6, 0.0]:
+		_ctx.cam.target = at + Vector2(view_m * step, 0.0)
+		_layer._on_camera_moved()
+		_layer.finish()
+		var due := places.values().filter(func(stands: Vector2) -> bool: return stands.distance_to(_ctx.cam.target) <= view_m).size()
+		seen[due] = true
+		var drawn := 0
+		for node: MultiMeshInstance3D in _drawn_batches("chapel", false):
+			drawn += node.multimesh.instance_count
+		assert_eq(drawn, due, "%.2f of the view's reach away" % step)
+		assert_eq(int(_layer.counts()["chapel"]), due)
+	assert_gt(seen.size(), 1, "settlements came and went")
+
+
+## Crossing map3d_house_shadow_view_m on the way in, every settlement's own batches are there already.
+func test_the_near_batches_are_made_before_the_camera_is_near() -> void:
+	_layer.set_process(false)
+	var stands := __villages_in_sight(1)
+	var line := session.kernel.data.bal("map3d_house_shadow_view_m")
+	_ctx.cam.target = _home()
+	_ctx.cam.distance = line * Map3DLayerHouses.BATCH_AHEAD * 1.1
+	_layer._on_camera_moved()
+	_layer.finish()
+	var far_out := _layer.get_child_count()
+	_layer.batch_ahead(1000000)
+	assert_eq(_layer.get_child_count(), far_out, "too far out to need them yet")
+	_ctx.cam.distance = line * 1.1
+	_layer.batch_ahead(1000000)
+	var made := _layer.get_child_count()
+	assert_gt(made, far_out)
+	assert_true(_drawn_batches("chapel", true).is_empty(), "made, not shown")
+	_ctx.cam.distance = line * 0.9
+	_layer._on_camera_moved()
+	assert_eq(_layer.get_child_count(), made, "nothing is left to make")
+	assert_gt(_drawn_batches("chapel", true).size(), 0)
+	assert_eq(_drawn_batches("chapel", true).size() + _drawn_batches("chapel", false).size(), stands.size())
+
+
+## The camera carried to a place not seen before: the settlement it looks at stands there in the same
+## frame, the others are made in the frames after, the nearest first, each drawn once it is.
+func test_a_new_place_is_made_the_nearest_first() -> void:
+	_layer.set_process(false)
+	var stands := __villages_in_sight(HOUSES)
+	_ctx.cam.target = _home()
+	_layer._on_camera_moved()
+	var drawn: Array[int] = [_layer.transforms_of("chapel").size()]
+	for i in 10000:
+		if drawn[-1] == HOUSES * stands.size():
+			break
+		_layer._process(0.0)
+		drawn.append(_layer.transforms_of("chapel").size())
+		assert_gte(drawn[-1], drawn[-2], "what stands stays")
+	assert_eq(drawn[-1], HOUSES * stands.size(), "all of them in the end")
+	var order: Array = _layer.transforms_of("chapel").map(func(t: Transform3D) -> float:
+		return Vector2(t.origin.x, t.origin.z).distance_to(_ctx.cam.target))
+	var sorted := order.duplicate()
+	sorted.sort()
+	assert_eq(order, sorted)
+
+
+## The settlement the camera looks at stands in the frame of the jump, even on a machine so slow that
+## the frame has no time for it.
+func test_the_place_looked_at_stands_at_once() -> void:
+	_layer.set_process(false)
+	_layer.ready_usec = 0
+	__villages_in_sight(HOUSES)
+	_ctx.cam.target = _home()
+	_layer._on_camera_moved()
+	assert_eq(_layer.transforms_of("chapel").size(), HOUSES)
+
+
+## Coming in over map3d_house_shadow_view_m before every settlement has its own batches, the ones
+## they shared stay until the last has: no house is missing in between.
+func test_no_house_goes_missing_while_the_near_batches_are_made() -> void:
+	_layer.set_process(false)
+	var stands := __villages_in_sight(HOUSES)
+	_ctx.cam.target = _home()
+	_ctx.cam.distance = session.kernel.data.bal("map3d_house_shadow_view_m") + 1.0
+	_layer._on_camera_moved()
+	_layer.finish()
+	assert_eq(_drawn_batches("chapel", false).size(), 1)
+	_ctx.cam.distance = 1000.0
+	_layer._on_camera_moved()
+	for i in 10000:
+		assert_eq(_layer.transforms_of("chapel").size(), HOUSES * stands.size())
+		if _drawn_batches("chapel", true).size() + _drawn_batches("chapel", false).size() == stands.size():
+			break
+		_layer._process(0.0)
+	assert_eq(_drawn_batches("chapel", true).size() + _drawn_batches("chapel", false).size(), stands.size(), "each its own in the end")
+
+
+## Every settlement in sight of home with `houses` chapels; where they stand.
+func __villages_in_sight(houses: int) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for code: String in session.kernel.data.burgs:
+		var burg := session.kernel.data.burgs[code]
+		var at := _ctx.to_world(burg.at)
+		if at.distance_to(_home()) < session.kernel.data.bal("map3d_house_view_m"):
+			out.append(at)
+			var rows: Array = []
+			for i in houses:
+				rows.append(Map3DHouse.new("chapel", at))
+			_layer.houses_override[code] = rows
+	return out
+
+
 func _drawn_batches(type: String, shadowed: bool) -> Array:
-	var book: Dictionary = _layer._instances if shadowed else _layer._far
-	return book.values().filter(func(n: MultiMeshInstance3D) -> bool: return n.visible and n.get_meta("house_type", "") == type)
+	return _layer.get_children().filter(func(n: MultiMeshInstance3D) -> bool:
+		return n.visible and n.get_meta("house_type", "") == type \
+			and (n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON) == shadowed)
 
 
 func test_ship_culling_bounds_include_authored_rotation_and_heave() -> void:
@@ -408,7 +528,7 @@ func test_replacing_house_source_refreshes_even_without_camera_movement() -> voi
 	var old := _layer.get_children().duplicate()
 	var source := _layer.houses_override.duplicate(true)
 	for code: String in source:
-		source[code] = (source[code] as Array).filter(func(h: Dictionary) -> bool: return h["type"] != "cottage_a")
+		source[code] = (source[code] as Array).filter(func(h: Map3DHouse) -> bool: return h.type != "cottage_a")
 	_layer.houses_override = source
 	assert_true(_layer.refresh(at), "source identity invalidates the movement-only guard")
 	assert_eq(_layer.counts()["cottage_a"], 0)
@@ -424,26 +544,25 @@ func test_houses_out_of_sight_are_seated_ahead_the_nearest_first() -> void:
 	codes.sort()
 	var houses := {}
 	for code: String in codes.slice(0, 5):
-		var b: Dictionary = session.kernel.data.burgs[code]
-		houses[code] = [{"at": _ctx.to_world(Vector2(float(b["x"]), float(b["y"]))), "rank": 0, "yaw_deg": 0.0,
-			"type": "chapel", "scale": 1.0, "height_scale": 1.0}]
+		var b := session.kernel.data.burgs[code]
+		houses[code] = [Map3DHouse.new("chapel", _ctx.to_world(b.at))]
 	_layer.houses_override = houses
 	_layer.refresh(Vector2.ONE * 1e7)  # nothing in sight
-	assert_false(houses.values().any(func(l: Array) -> bool: return l[0].has("_seat")))
+	assert_false(houses.values().any(func(l: Array) -> bool: return l[0].seat.is_finite()))
 	var near := func(p: String, q: String) -> bool:
-		return _ctx.cam.target.distance_to(houses[p][0]["at"]) < _ctx.cam.target.distance_to(houses[q][0]["at"])
+		return _ctx.cam.target.distance_to(houses[p][0].at) < _ctx.cam.target.distance_to(houses[q][0].at)
 	var order: Array = houses.keys()
 	order.sort_custom(near)
 	var seated: Array = []
 	for i in 10000:
 		_layer.seat_ahead(1)
 		for code: String in houses:
-			if houses[code][0].has("_seat") and not code in seated:
+			if houses[code][0].seat.is_finite() and not code in seated:
 				seated.append(code)
 		if seated.size() == houses.size():
 			break
 	assert_eq(seated, order)
-	assert_almost_eq((houses[order[0]][0]["_seat"] as Vector2).y,
+	assert_almost_eq(houses[order[0]][0].seat.y,
 		HEIGHT + session.kernel.data.bal("map3d_house_seat_clear_m"), 0.001)
 
 
@@ -456,7 +575,7 @@ func test_a_small_thing_stands_at_the_ground_at_its_middle() -> void:
 	var data := session.kernel.data
 	var box := AABB(Vector3(-3.0, -0.3, -2.0), Vector3(6.0, 5.0, 4.0))
 	for role: String in ["house", "barn"]:
-		var seat := Map3DHouses.seat_of({"at": at, "scale": 1.0, "yaw_deg": 30.0}, {"seat": "ground", "role": role}, box,
+		var seat := Map3DHouses.seat_of(Map3DHouse.new("", at, 1.0, 30.0), {"seat": "ground", "role": role}, box,
 			0.0, data.bal("map3d_pier_deck_m"), data.bal("map3d_house_ground_inset"), int(data.bal("map3d_house_ground_samples")),
 			data.bal("map3d_house_seat_clear_m"), height, data.bal("map3d_house_door_step_m"), data.bal("map3d_house_bury_m"))
 		assert_almost_eq(seat.y, HEIGHT, 0.0001, "a " + role + " row that follows the ground stands at its middle's height")

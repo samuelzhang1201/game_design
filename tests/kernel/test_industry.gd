@@ -47,10 +47,10 @@ func test_its_own_iron_feeds_it_first() -> void:
 	_smithy(miner)
 	# The same manor with its forge working but eating nothing (this test's
 	# own repository, its inputs row set aside): the line to compare against.
-	var inputs: Array = data.building_inputs["smithy"]
-	data.building_inputs.erase("smithy")
+	var inputs := data.manor_buildings["smithy"].inputs
+	data.manor_buildings["smithy"].inputs = []
 	var bare := ManorEconomy.line_of(data, s, miner, s.tick)
-	data.building_inputs["smithy"] = inputs
+	data.manor_buildings["smithy"].inputs = inputs
 	var iron := int((bare["units"] as Dictionary).get("iron", 0))
 	assert_gt(iron, 0, "a manor working iron makes iron")
 	var line := ManorEconomy.line_of(data, s, miner, s.tick)
@@ -159,7 +159,7 @@ func test_idling_a_building_moves_the_province_sums() -> void:
 	s.idle_buildings[str(cell)] = ["smithy"]
 	assert_ne(RealmEconomy.province_key(data, s, home), key_before, "the key sees the idle forge")
 	var after := RealmEconomy.province(data, s, home)
-	assert_lt(int(after["strategic"]), int(before["strategic"]), "the cache saw the idle forge")
+	assert_lt(after.strategic, before.strategic, "the cache saw the idle forge")
 	assert_eq(RealmEconomy.check_full(data, s), [], "the cache agrees with a fresh count")
 
 func test_the_realm_signature_sees_idling() -> void:
@@ -241,33 +241,29 @@ func test_what_an_idle_building_lacks() -> void:
 
 func test_the_card_says_a_building_is_idle() -> void:
 	_smithy()
-	assert_eq(MapCards.manor_card(data, s, cell).get("idle", {}), {}, "a working forge is not idle")
+	assert_true(Msg.is_blank(MapCards.manor_card(data, s, cell).slot("smithy").idle), "a working forge is not idle")
 	s.idle_buildings[str(cell)] = ["smithy"]
-	var card: Dictionary = Words.worded(data, s, MapCards.manor_card(data, s, cell))
-	assert_eq(card["idle"], {"smithy": "idle: no iron"})
-	var buildings := ""
-	for f: Array in card["fields"]:
-		if String(f[0]) == "buildings":
-			buildings = Words.text(data, s, f[1])
-	assert_string_contains(buildings, "Smithy (idle: no iron)")
+	var card := MapCards.manor_card(data, s, cell)
+	assert_eq(Words.text(data, s, card.slot("smithy").idle), "idle: no iron")
+	assert_string_contains(Words.text(data, s, card.fact("buildings").text), "Smithy (idle: no iron)")
 
 ## The forge's iron need in this test's own repository: a need past any
 ## purse idles it whatever the lord's pools hold (a negative pool would not
 ## last the month: the day's supply step settles the pools into the towns
 ## every day, TownStores.reconcile).
 func _iron_need(units: int) -> void:
-	for inp: Dictionary in data.building_inputs["smithy"]:
-		if String(inp["good"]) == "iron":
-			inp["units"] = units
+	for inp in data.manor_buildings["smithy"].inputs:
+		if inp.good == "iron":
+			inp.units = units
 	s.cache.drop(&"realm_economy")   # the data changed under the state's cached lines
 
 func test_the_tick_names_a_newly_idle_building_once() -> void:
 	_smithy()
 	var tick := TickEngine.new(data)
 	var need := 0
-	for inp: Dictionary in data.building_inputs["smithy"]:
-		if String(inp["good"]) == "iron":
-			need = int(inp["units"])
+	for inp in data.manor_buildings["smithy"].inputs:
+		if inp.good == "iron":
+			need = inp.units
 	_iron_need(1000000000)
 	tick.advance(s)
 	assert_eq(tick.newly_idle, [{"cell": cell, "building": "smithy", "missing": ["iron"]}],

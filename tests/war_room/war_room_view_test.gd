@@ -29,8 +29,8 @@ func _town_sheet() -> int:
 	for s: Dictionary in WarSheets.series(repo):
 		var n := 0
 		for code: String in repo.burgs:
-			var b: Dictionary = repo.burgs[code]
-			if (s["rect"] as Rect2).grow(-(s["rect"] as Rect2).size.x * 0.15).has_point(Vector2(float(b["x"]), float(b["y"]))):
+			var b := repo.burgs[code]
+			if (s["rect"] as Rect2).grow(-(s["rect"] as Rect2).size.x * 0.15).has_point(b.at):
 				n += 1
 		if n > most:
 			most = n
@@ -92,17 +92,17 @@ func _land_pieces() -> Array:
 func _lay_with(n: int) -> bool:
 	ArmySystem.ensure(repo, state)
 	var codes: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, r) > 0:
-			codes.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if not r.is_naval and ArmyRoute.base_pace_km(repo, r) > 0:
+			codes.append(r.regiment_code)
 	if codes.size() < n:
 		return false
 	var base := ArmyRoute.position_of(repo, state, Units.row(repo, codes[0], state))
 	var k := WarSheets.px_per_unit(repo)   # pack px a km
 	for i in n:
 		var m := ArmyRoute.pack_to_metres(repo, base + Vector2(7.0 * (i + 1), 4.0) * k)
-		state.regiments[codes[i]]["x_m"] = m.x
-		state.regiments[codes[i]]["y_m"] = m.y
+		Regiment.edit_of(state, codes[i]).x_m = m.x
+		Regiment.edit_of(state, codes[i]).y_m = m.y
 	view.lay_sheet(WarSheets.sheet_of(repo, base + Vector2(7.0, 4.0) * k))
 	return true
 

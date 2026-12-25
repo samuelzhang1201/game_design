@@ -66,9 +66,6 @@ static func scale_for(repo: DataRepository, fov_deg: float, view_h_px: float, re
 ## where the opening camera stands (it looks north, so south, +Z) — a fixed
 ## world heading, never the camera's live pose, so a pan turns no piece.
 const REST := Vector2(0.0, 1.0)
-## How far, world metres, the DRAWN piece must go from where its heading was last taken before it
-## turns (sub-metre creep or a halt keeps it: they face the way they were going).
-const TRACK_MIN_M := 0.5
 
 
 ## The yaw a figure stands at: the way it MARCHES (a heading in PACK space,
@@ -90,55 +87,10 @@ static func yaw_for(heading: Vector2, camera_xz: Vector2, at_xz: Vector2,
 	return atan2(-dir.x, -dir.y) + off
 
 
-## A regiment PIECE's yaw on the 3D map: `heading` (the way it last advanced, kept by track()),
+## A regiment PIECE's yaw on the 3D map: `heading` (the way it last advanced, Map3DTrack),
 ## else at REST — never the live camera, so a pan or a halt turns no piece.
 static func facing_yaw(heading: Vector2, stand_deg: float = 0.0) -> float:
 	return yaw_for(heading, REST, Vector2.ZERO, stand_deg)
-
-
-## A piece's facing kept as it is drawn from `from` to `at` (world XZ): `kept` {heading, trail} -> the
-## new one, turned only once it stands TRACK_MIN_M past `trail` (where it was last taken; `from` the
-## first time), so a halt, a stopped clock or a camera move never turns it.
-static func track(kept: Dictionary, from: Vector2, at: Vector2) -> Dictionary:
-	var trail: Vector2 = kept.get("trail", from)
-	var heading: Vector2 = kept.get("heading", Vector2.ZERO)
-	if at.distance_to(trail) > TRACK_MIN_M:
-		return {"heading": (at - trail).normalized(), "trail": at}
-	return {"heading": heading, "trail": trail}
-
-
-## Where a piece is DRAWN on its day's march: `day` is
-## {from, to, s0} (Map3DUnits.day_march), walked by `share`, the day's share
-## now. A stopped clock holds the share, so the piece holds too.
-static func along_day(day: Dictionary, share: float) -> Vector2:
-	var s0 := float(day["s0"])
-	var f := clampf((share - s0) / maxf(1.0 - s0, 0.001), 0.0, 1.0)
-	if (day.get("via", PackedVector2Array()) as PackedVector2Array).is_empty():
-		return (day["from"] as Vector2).lerp(day["to"], f)
-	# along the route's corners it passes today, never across them (a scarp)
-	var pts := PackedVector2Array([day["from"]]) + (day["via"] as PackedVector2Array) + PackedVector2Array([day["to"]])
-	return MarchRoute.along(pts, f)
-
-
-## Whether a piece WALKS its day's march at the day's `share`: it has somewhere
-## to go and its start (s0) has come — not "it moved this frame".
-static func walking(day: Dictionary, share: float) -> bool:
-	# a few world metres: the last frame of a day lands just short of its end
-	return (day["from"] as Vector2).distance_to(day["to"]) > 0.5 and share >= float(day["s0"])
-
-
-## A piece's day's march for along_day, reckoned at the day's `share`: from where it is `drawn`
-## (or `here`, past the snap) to where the kernel's next day leaves it, by its route's corners. `ground`
-## as CourierSystem.day_path_of takes it.
-static func day_march(repo: DataRepository, state: GameState, code: String, meta: Dictionary,
-		here: Vector2, drawn: Vector2, share: float, ground: MarchGround) -> Dictionary:
-	if state == null:
-		return {"from": here, "to": here, "s0": 0.0}
-	var from := here if drawn != here and drawn.distance_to(here) > snap_m(repo, state, code, meta) else drawn
-	var via := PackedVector2Array()
-	for p: Vector2i in CourierSystem.day_path_of(repo, state, code, ground):
-		via.append(Map3DGeometry.pack_to_world(meta, ArmyRoute.metres_to_pack(repo, p)))
-	return {"from": from, "s0": share, "to": via[via.size() - 1], "via": via.slice(0, via.size() - 1)}
 
 
 ## A day's march in the built world's metres.
@@ -177,11 +129,10 @@ static func footprint(half_extents: Vector2, yaw: float, k: float, ring: int) ->
 ## sloping table tilts with the table rather than half sinking into it:
 ## the plane h = a*x + b*z + c fitted through the samples (least squares),
 ## its slope held to `max_tilt_deg` so a man on a cliff does not lie down,
-## then raised until no sample stands above it. Returns {"y": the piece's
-## centre height, "normal": the plane's up}. `offsets` are XZ from the
+## then raised until no sample stands above it. `offsets` are XZ from the
 ## centre, `heights` the ground at each.
 static func seat(offsets: PackedVector2Array, heights: PackedFloat32Array,
-		max_tilt_deg: float) -> Dictionary:
+		max_tilt_deg: float) -> Map3DFooting:
 	var n := offsets.size()
 	var sx := 0.0; var sz := 0.0; var sh := 0.0
 	var sxx := 0.0; var szz := 0.0; var sxz := 0.0; var sxh := 0.0; var szh := 0.0
@@ -213,13 +164,13 @@ static func seat(offsets: PackedVector2Array, heights: PackedFloat32Array,
 	var y := -INF
 	for i in n:
 		y = maxf(y, heights[i] - a * offsets[i].x - b * offsets[i].y)
-	return {"y": y if n > 0 else 0.0, "normal": Vector3(-a, 1.0, -b).normalized()}
+	return Map3DFooting.new(y if n > 0 else 0.0, Vector3(-a, 1.0, -b).normalized())
 
 
 ## seat() on the ground `height_at` (world XZ -> metres) gives under a
 ## piece's footprint at `xz`, sampled per balance map3d_unit_seat_ring.
 static func seat_at(repo: DataRepository, height_at: Callable, xz: Vector2,
-		extent: Vector2, yaw: float, k: float) -> Dictionary:
+		extent: Vector2, yaw: float, k: float) -> Map3DFooting:
 	var offsets := footprint(extent, yaw, k, int(repo.bal("map3d_unit_seat_ring")))
 	var heights := PackedFloat32Array()
 	for o in offsets:

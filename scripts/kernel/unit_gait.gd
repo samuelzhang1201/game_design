@@ -17,20 +17,20 @@ static func run_step_m(repo: DataRepository, walk_m: int) -> int:
 ## part of it belonging to the personnel who run. The fraction below one supply
 ## is kept in `entry.run_supply_rem` (over 1000 × `substeps`), so short or small
 ## runs are paid in full later, never truncated away.
-static func run_substep(repo: DataRepository, entry: Dictionary, base_bite: int, bite_run: int,
+static func run_substep(repo: DataRepository, entry: Regiment, base_bite: int, bite_run: int,
 		substeps: int) -> bool:
-	var supplies := int(entry.get("supplies", 0))
+	var supplies := entry.supplies
 	if supplies < base_bite:
 		return false
-	var owed := int(entry.get("run_supply_rem", 0)) \
+	var owed := entry.march.run_supply_rem \
 		+ bite_run * (int(repo.bal("army_run_supply_permille")) - 1000)
 	var per_supply := 1000 * maxi(substeps, 1)
 	@warning_ignore("integer_division")  # whole supplies, the rest carried
 	var charge := owed / per_supply
 	if supplies - charge < base_bite:
 		return false
-	entry["supplies"] = supplies - charge
-	entry["run_supply_rem"] = owed % per_supply
+	entry.supplies = supplies - charge
+	entry.march.run_supply_rem = owed % per_supply
 	return true
 
 
@@ -38,44 +38,47 @@ static func run_substep(repo: DataRepository, entry: Dictionary, base_bite: int,
 ## dropped, then a run is recorded for a reason the kernel can see — withdrawal, authorized pursuit,
 ## joining its own battle, or contesting a known town. The live commander chooses in every context; no
 ## key means walk.
-static func refresh(repo: DataRepository, state: GameState, code: String, entry: Dictionary) -> void:
-	var gait: Dictionary = entry.get("gait", {})
+static func refresh(repo: DataRepository, state: GameState, code: String, entry: Regiment) -> void:
+	var gait: Regiment.Gait = entry.gait
 	# Re-select town urgency after higher-priority contexts on every substep.
-	if not gait.is_empty() and (String(gait.get("until", "")) == "town_clear" \
+	if gait != null and (gait.until == "town_clear" \
 			or not holds(repo, state, code, entry, gait)):
-		entry.erase("gait")
-		gait = {}
-	if not gait.is_empty() or String(entry.get("order", "")) != ArmySystem.ORDER_MARCH \
+		entry.unset("gait")
+		gait = null
+	if gait != null or entry.order != ArmySystem.ORDER_MARCH \
 			or ArmyRoute.is_naval(repo, state, code):
 		return
 	# The reason to run first, the commander second: whether he runs walks the whole personnel
 	# ledger (MilitaryCommanders.eligible_for_unit), and this is asked of every marching unit
 	# twice a tactical substep, nearly always with no reason to run at all.
 	var run := {}
-	if int(entry.get("disengaging", 0)) == 1:
+	if entry.tie.disengaging == 1:
 		run = {"mode": "run", "reason": "withdrawal", "until": "march_end"}
 	elif BattleTaskSystem.pursuing(repo, state, code):
 		run = {"mode": "run", "reason": "pursuit", "until": "task_end"}
 	else:
-		for battle: Dictionary in state.battles:
+		for battle: Battle in state.battles:
 			if joins(repo, state, code, entry, battle):
 				run = {"mode": "run", "reason": "join_battle", "until": "battle_over",
-					"battle_id": int(battle["id"])}
+					"battle_id": battle.id}
 				break
 		if run.is_empty():
 			var town := key_point(repo, state, code, entry)
 			if town != "":
 				run = {"mode": "run", "reason": "key_point", "until": "town_clear", "town": town}
 	if not run.is_empty() and commander_runs(repo, state, code):
-		entry["gait"] = run
+		var chosen := Regiment.Gait.new()
+		chosen.read(run)
+		entry.touch()
+		entry.gait = chosen
 
 
 ## A received march into a known town contested by a current filed observation.
 ## Read the observation only: hidden enemy movement or losses cannot decide gait.
-static func key_point(repo: DataRepository, state: GameState, code: String, entry: Dictionary) -> String:
+static func key_point(repo: DataRepository, state: GameState, code: String, entry: Regiment) -> String:
 	if state.foes.has(code) or ArmySystem.realm_of(repo, code, state) != repo.resolve_realm("player_realm"):
 		return ""
-	var dest := Vector2i(int(entry.get("dest_x_m", 0)), int(entry.get("dest_y_m", 0)))
+	var dest := Vector2i(entry.dest_x_m, entry.dest_y_m)
 	var town := ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, dest))
 	if town == "" or not ArmyTasks.known_town(repo, state, town):
 		return ""
@@ -90,17 +93,17 @@ static func key_point(repo: DataRepository, state: GameState, code: String, entr
 	return ""
 
 
-static func holds(repo: DataRepository, state: GameState, code: String, entry: Dictionary,
-		gait: Dictionary) -> bool:
-	if String(entry.get("order", "")) != ArmySystem.ORDER_MARCH \
+static func holds(repo: DataRepository, state: GameState, code: String, entry: Regiment,
+		gait: Regiment.Gait) -> bool:
+	if entry.order != ArmySystem.ORDER_MARCH \
 			or not commander_runs(repo, state, code):
 		return false
-	if String(gait.get("until", "")) == "march_end":
-		return int(entry.get("disengaging", 0)) == 1
-	if String(gait.get("until", "")) == "task_end":
+	if gait.until == "march_end":
+		return entry.tie.disengaging == 1
+	if gait.until == "task_end":
 		return BattleTaskSystem.pursuing(repo, state, code)
-	for battle: Dictionary in state.battles:
-		if int(battle["id"]) == int(gait.get("battle_id", -1)):
+	for battle: Battle in state.battles:
+		if battle.id == (gait.battle_id if gait.holds("battle_id") else -1):
 			return joins(repo, state, code, entry, battle)
 	return false
 
@@ -108,17 +111,17 @@ static func holds(repo: DataRepository, state: GameState, code: String, entry: D
 ## A battle the unit marches to join: it is in none, its destination is within
 ## battle_contact_km of the battle's place, and a unit of its own side (the
 ## crown's regiments, or the foes) fights there, so the side knows of it.
-static func joins(repo: DataRepository, state: GameState, code: String, entry: Dictionary,
-		battle: Dictionary) -> bool:
-	if not BattleSystem.battle_of(state, code).is_empty():
+static func joins(repo: DataRepository, state: GameState, code: String, entry: Regiment,
+		battle: Battle) -> bool:
+	if BattleSystem.battle_of(state, code) != null:
 		return false
-	var dx := int(entry.get("dest_x_m", 0)) - int(battle.get("place_x_m", 0))
-	var dy := int(entry.get("dest_y_m", 0)) - int(battle.get("place_y_m", 0))
+	var dx := entry.dest_x_m - battle.at().x
+	var dy := entry.dest_y_m - battle.at().y
 	var reach := int(repo.bal("battle_contact_km") * 1000)
 	if dx * dx + dy * dy > reach * reach:
 		return false
 	var own: Dictionary = state.foes if state.foes.has(code) else state.regiments
-	for member: String in (battle["att"] as Array) + (battle["def"] as Array):
+	for member: String in (battle.att.units as Array) + (battle.def.units as Array):
 		if own.has(member):
 			return true
 	return false
@@ -148,12 +151,12 @@ static func run_bite(repo: DataRepository, state: GameState, code: String, base_
 
 ## Whether this substep runs: a saved run gait the unit can afford, paid now out
 ## of `entry` (ArmyMarch.march_day_saved scales the step by run_step_m).
-static func pays_run(repo: DataRepository, state: GameState, code: String, entry: Dictionary,
+static func pays_run(repo: DataRepository, state: GameState, code: String, entry: Regiment,
 		substeps: int) -> bool:
-	if String(entry.get("gait", {}).get("mode", "")) != "run":
+	if entry.gait == null or entry.gait.mode != "run":
 		return false
 	var reg := Units.row(repo, code, state)
-	if reg.is_empty():
+	if reg == null:
 		return false
 	var base := ArmyStores.day_bite(ArmyStores.supply_use(repo, reg, state), state.day)
 	return run_substep(repo, entry, base, run_bite(repo, state, code, base), substeps)

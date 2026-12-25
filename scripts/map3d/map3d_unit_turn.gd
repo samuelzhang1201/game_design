@@ -1,7 +1,7 @@
 class_name Map3DUnitTurn
 extends RefCounted
 ## How an ordinary piece turns. WALKING it faces its day's route across a stretch of road either side
-## of where it is drawn (`walk_heading`), so at a corner it wheels round over the road it walks while
+## of where it is drawn (`follow`), so at a corner it wheels round over the road it walks while
 ## its men keep marching. STANDING, a turn of `map3d_unit_pivot_min_deg` or more is stepped
 ## (`pivot`): each figure is posed by its arm's turn -> pose provider (Map3DLocomotionPolicy.policy,
 ## the Map3DPivotProvider solve; the gun crew by its model's own pivot clips, `_provider`) while the
@@ -16,37 +16,22 @@ const POSES_PER_S := 30.0  ## a step's pose is solved at most this often a secon
 
 const SOLVED_MAX := 2048  ## cached solves; past it the cache starts again
 
-static var solved: Dictionary = {}  ## [arm, clip, turn_udeg, phase] -> the provider's solve
+static var solved: Dictionary[Array, Map3DPivotPose] = {}  ## [arm, clip, turn_udeg, phase] -> the provider's solve
 static var spent: Array = [-1, 0]  ## [process frame, battle solves made in it] (step_figure's budget)
 
 
-## The way a WALKING piece faces at the day's `share`: its day's route (Map3DUnits.along_day) from
-## `reach_m` world metres behind where it is drawn to as far ahead (clamped to the day's ends);
-## ZERO when that span is too short to say.
-static func walk_heading(day: Dictionary, share: float, reach_m: float) -> Vector2:
-	var pts := PackedVector2Array([day["from"]]) + (day.get("via", PackedVector2Array()) as PackedVector2Array) \
-		+ PackedVector2Array([day["to"]])
-	var total := 0.0
-	for i in range(1, pts.size()):
-		total += pts[i - 1].distance_to(pts[i])
-	if total <= 0.0:
-		return Vector2.ZERO
-	var s0 := float(day["s0"])
-	var f := clampf((share - s0) / maxf(1.0 - s0, 0.001), 0.0, 1.0)
-	var df := reach_m / total
-	var span := MarchRoute.along(pts, f + df) - MarchRoute.along(pts, f - df)
-	return span.normalized() if span.length() > Map3DUnits.TRACK_MIN_M else Vector2.ZERO
-
-
-## Map3DUnits.track, but a WALKING piece takes its heading from its road (`walk_heading` over
-## `map3d_unit_turn_reach` of its half-diagonals), so it wheels round a corner as it walks.
-static func track(repo: DataRepository, piece: Map3DPiece, kept: Dictionary, from: Vector2, at: Vector2,
-		day: Dictionary, share: float, walks: bool) -> Dictionary:
-	var out := Map3DUnits.track(kept, from, at)
-	var road := walk_heading(day, share, repo.bal("map3d_unit_turn_reach") * piece.build.extent.length()
-		* piece.build.node.transform.basis.get_scale().x) if walks else Vector2.ZERO
-	if road != Vector2.ZERO: out["heading"] = road
-	return out
+## Keeps `track` of a piece drawn at `at` now. A piece that `walks` takes its heading from its road
+## (Map3DDayMarch.heading over `map3d_unit_turn_reach` of its half-diagonals), so it wheels round a
+## corner as it walks.
+static func follow(repo: DataRepository, piece: Map3DPiece, track: Map3DTrack, at: Vector2, day: Map3DDayMarch,
+		share: float, walks: bool) -> void:
+	track.advance(at)
+	if not walks:
+		return
+	var road := day.heading(share, repo.bal("map3d_unit_turn_reach") * piece.build.extent.length()
+		* piece.build.node.transform.basis.get_scale().x)
+	if road != Vector2.ZERO:
+		track.heading = road
 
 
 ## One frame of a piece's turn from `yaw` to `want`: walking (or settling) it wheels at `rate` rad/s
@@ -78,7 +63,7 @@ static func pivot(repo: DataRepository, piece: Map3DPiece, yaw: float, want: flo
 		var rule := Map3DLocomotionPolicy.policy(repo, piece.build.model)
 		var clip := "PIVOT_RIGHT" if degs < 0 else "PIVOT_LEFT"  # a positive pack turn (clockwise) is RIGHT
 		var len_s := clip_s(piece, clip)
-		if absi(degs) < int(repo.bal("map3d_unit_pivot_min_deg")) or rule.has("error") or len_s <= 0.0:
+		if absi(degs) < int(repo.bal("map3d_unit_pivot_min_deg")) or rule.error != "" or len_s <= 0.0:
 			return rotate_toward(yaw, want, rate * delta)
 		# the provider turns the body yaw0 - turn x phase; Godot's yaw turns the other way. Its turns
 		# run (-180, 180]: a left turn that rounds to 180 is posed as 179 (the yaw still runs all of it)
@@ -102,7 +87,7 @@ static func pivot(repo: DataRepository, piece: Map3DPiece, yaw: float, want: flo
 ## The turn -> pose solve of `piece`'s arm: its installed policy's provider (`rule`), or — an arm
 ## whose army_art.csv `pivot` is `own` (the artillery: its policy row is still the stand-in
 ## infantry's and does not cover its gun crew) — its model's own PIVOT clips (Map3DOwnPivot).
-static func _provider(repo: DataRepository, piece: Map3DPiece, rule: Dictionary) -> Callable:
+static func _provider(repo: DataRepository, piece: Map3DPiece, rule: Map3DLocomotionPolicy.Policy) -> Callable:
 	var own := String(repo.army_art.get(piece.build.model, {}).get("pivot", "")) == "own"
 	return Map3DOwnPivot.solve if own else rule.solve
 
@@ -134,7 +119,7 @@ static func _pose(piece: Map3DPiece, turn: Map3DPiece.Turn, phase: float) -> voi
 
 
 ## The cached solve of `key` ([arm, clip, turn_udeg, phase]), made on `anim` when it is new.
-static func _solve(key: Array, solve: Callable, anim: AnimationPlayer, skeleton: Skeleton3D, name: String) -> Dictionary:
+static func _solve(key: Array, solve: Callable, anim: AnimationPlayer, skeleton: Skeleton3D, name: String) -> Map3DPivotPose:
 	if not solved.has(key):
 		if solved.size() >= SOLVED_MAX: solved.clear()
 		solved[key] = solve.call(anim, skeleton, name, int(key[2]), float(key[3]))
@@ -169,7 +154,7 @@ static func step_figure(repo: DataRepository, piece: Map3DPiece, child: Map3DPie
 	var degs := 0 if turn.is_empty() else roundi(rad_to_deg(angle_difference(turn[0], turn[1])))
 	var rule := Map3DLocomotionPolicy.policy(repo, piece.build.model)
 	# its piece told to walk first (the layer's MARCH, played on every figure, would start a posed one)
-	if anim.has_meta("duel") or not piece.lag.running or piece.battle.hurried or rule.has("error") \
+	if anim.has_meta("duel") or not piece.lag.running or piece.battle.hurried or rule.error != "" \
 			or absi(degs) < int(repo.bal("map3d_unit_pivot_min_deg")) or piece.clip.action != "MARCH":
 		_release(child, anim, rule, repo.map3d_animation)
 		return
@@ -211,7 +196,7 @@ static func step_figure(repo: DataRepository, piece: Map3DPiece, child: Map3DPie
 ## A battle figure's stepped turn is over (or given up): walking, it marches off from the MARCH
 ## phase the pivot ends on; standing, it eases from the pivot's end into its guard (map3d_animation.csv:
 ## turn_walking_off, turn_settled).
-static func _release(child: Map3DPiece, anim: AnimationPlayer, rule: Dictionary, rows: Dictionary) -> void:
+static func _release(child: Map3DPiece, anim: AnimationPlayer, rule: Map3DLocomotionPolicy.Policy, rows: Dictionary) -> void:
 	var fig := child.figure
 	if fig.pivot.is_empty():
 		return
@@ -224,7 +209,7 @@ static func _release(child: Map3DPiece, anim: AnimationPlayer, rule: Dictionary,
 	var off := Map3DAnimator.row_of(rows, Map3DSituations.turn_end(true))
 	var march := Map3DAnimator.clip_named(anim, String(off.get("action", "")))
 	if fig.walking and not march.is_empty():
-		Map3DAnimator.play_from(anim, march, float(off["blend_s"]), float(rule.get("phase", 0.0)))
+		Map3DAnimator.play_from(anim, march, float(off["blend_s"]), rule.phase)
 		return
 	var settled := Map3DAnimator.row_of(rows, Map3DSituations.turn_end(false))
 	Map3DAnimator.play_from(anim, pivot, 0.0, 1.0)

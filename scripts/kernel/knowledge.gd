@@ -1,119 +1,71 @@
 class_name KnowledgeBase
 extends RefCounted
-## Facts and who knows them. Knowledge is per-character: a secret exists as
-## one fact with a knower list, never as a copy per person. Deterministic,
-## no RNG, no Nodes.
-##
-## GameState.knowledge maps fact_code to:
-##   {"kind": public|secret|rumor|common_sense, "subject": String,
-##    "claim_type": String, "text": String, "truth": bool, "source": String,
-##    "knowers": Array[String], "credibility": {char_id: float}}
-## "source" is the char_id who planted this fact via a claim, or "" when the
-## fact is authored (CSV-seeded) or arrived independently of any speaker —
-## the provenance ClaimLedger._reality_known and Belief._corroboration use to
-## tell an independent route to the truth from a speaker corroborating himself.
-##
-## text/truth are stored in state, not read back from CSV, because the
-## reckoning (ClaimLedger) creates facts at runtime that no CSV authored.
+## Facts and who knows them (KnownFact, in GameState.knowledge by its code). Knowledge is
+## per-character: a secret exists as one fact and those who know it, never as a copy per person.
+## Deterministic, no RNG, no Nodes.
 
 const ALL_KNOWERS := "ALL"
 
+
 ## Builds the starting knowledge from data/intel/facts.csv. The ALL sentinel in
 ## initial_knowers seeds a fact to every character in the roster.
-static func init_from_data(data: DataRepository, state: GameState) -> Dictionary:
-	var out: Dictionary = {}
-	for row in data.facts:
-		var code := String(row["fact_code"])
-		var credit: float = float(row.get("base_credibility", 50))
-		var knowers: Array = []
-		var credibility: Dictionary = {}
-		var raw := String(row.get("initial_knowers", ""))
-		var ids: Array = state.characters.keys() if raw == ALL_KNOWERS \
-			else Array(raw.split("|", false))
-		for id in ids:
-			var char_id := String(id)
-			if not state.characters.has(char_id):
-				continue
-			knowers.append(char_id)
-			credibility[char_id] = credit
-		out[code] = {
-			"kind": String(row["kind"]), "subject": String(row["subject"]),
-			"claim_type": String(row["claim_type"]), "text": String(row["text"]),
-			"truth": String(row["truth"]).to_lower() == "true", "source": "",
-			"knowers": knowers, "credibility": credibility,
-		}
+static func init_from_data(data: DataRepository, state: GameState) -> Dictionary[String, KnownFact]:
+	var out: Dictionary[String, KnownFact] = {}
+	for row: AuthoredFact in data.facts:
+		var fact := KnownFact.new(row.kind, Statement.new(row.claim_type, row.subject, row.text, row.truth))
+		for id: String in state.characters.keys() if row.everyone else row.knowers:
+			if state.characters.has(id):
+				fact.learn(id, float(row.base_credibility))
+		out[row.fact_code] = fact
 	return out
+
 
 ## A save from before some of data/intel/facts.csv: each fact it lacks, as a new
 ## reign holds it. The facts it has stay as they are.
 static func ensure(data: DataRepository, state: GameState) -> void:
 	state.knowledge.merge(init_from_data(data, state))
 
+
 static func knows(state: GameState, char_id: String, fact_code: String) -> bool:
-	if not state.knowledge.has(fact_code):
-		return false
-	return char_id in state.knowledge[fact_code]["knowers"]
+	return state.knowledge.has(fact_code) and state.knowledge[fact_code].is_known_to(char_id)
+
 
 ## This character's credibility for a fact; 0.0 when they do not know it.
 static func credibility_of(state: GameState, char_id: String, fact_code: String) -> float:
-	if not knows(state, char_id, fact_code):
-		return 0.0
-	return float(state.knowledge[fact_code]["credibility"].get(char_id, 0.0))
+	return state.knowledge[fact_code].credibility[char_id] if knows(state, char_id, fact_code) else 0.0
 
-## Teaches a character a fact at a credibility. Idempotent on the knower list;
-## a repeat call updates credibility without duplicating the knower.
-static func learn(state: GameState, char_id: String, fact_code: String,
-		credibility: float) -> void:
-	if not state.knowledge.has(fact_code):
-		return
-	var fact: Dictionary = state.knowledge[fact_code]
-	if not char_id in fact["knowers"]:
-		fact["knowers"].append(char_id)
-	fact["credibility"][char_id] = clampf(credibility, 0.0, 100.0)
+
+## Teaches a character a fact at a credibility; one who knows it holds it at the new one.
+static func learn(state: GameState, char_id: String, fact_code: String, credibility: float) -> void:
+	if state.knowledge.has(fact_code):
+		(StateRecord.edit(state.knowledge, fact_code) as KnownFact).learn(char_id, credibility)
+
 
 ## Reverses learn(): the character no longer knows this fact. A no-op when
 ## they never knew it or the fact does not exist (a caught lie stops being
 ## knowledge — the listener cannot simultaneously hold the lie and the truth
 ## that exposed it).
 static func unlearn(state: GameState, char_id: String, fact_code: String) -> void:
-	if not state.knowledge.has(fact_code):
-		return
-	var fact: Dictionary = state.knowledge[fact_code]
-	var knowers: Array = fact["knowers"]
-	if char_id in knowers:
-		knowers.erase(char_id)
-	var credibility: Dictionary = fact["credibility"]
-	if credibility.has(char_id):
-		credibility.erase(char_id)
+	if knows(state, char_id, fact_code):
+		(StateRecord.edit(state.knowledge, fact_code) as KnownFact).unlearn(char_id)
 
-## Creates a fact at runtime (the reckoning's betrayal facts, or a claim's
-## own believed fact). No knowers until learn() is called. "source" is the
-## char_id who spoke this into being, or "" for an authored/independent fact.
-static func add_fact(state: GameState, fact_code: String, fields: Dictionary) -> void:
-	state.knowledge[fact_code] = {
-		"kind": String(fields.get("kind", "secret")),
-		"subject": String(fields.get("subject", "")),
-		"claim_type": String(fields.get("claim_type", "")),
-		"text": String(fields.get("text", "")),
-		"truth": bool(fields.get("truth", true)),
-		"source": String(fields.get("source", "")),
-		"knowers": [], "credibility": {},
-	}
 
-## Every fact this character knows, each as the stored fact plus its "code",
-## sorted by fact_code.
-static func known_facts(state: GameState, char_id: String) -> Array:
-	var codes: Array = []
-	for code in state.knowledge:
-		if knows(state, char_id, String(code)):
-			codes.append(String(code))
+## Adds a fact of the reign's own (the reckoning's betrayals, what a believed claim becomes).
+## Nobody knows it until learn() is called.
+static func add_fact(state: GameState, fact_code: String, fact: KnownFact) -> void:
+	state.knowledge[fact_code] = fact
+
+
+## Every fact this character knows, by its code, in code order. Read only.
+static func known_facts(state: GameState, char_id: String) -> Dictionary[String, KnownFact]:
+	var codes := state.knowledge.keys()
 	codes.sort()
-	var out: Array = []
-	for code in codes:
-		var entry: Dictionary = state.knowledge[code].duplicate(true)
-		entry["code"] = String(code)
-		out.append(entry)
+	var out: Dictionary[String, KnownFact] = {}
+	for code: String in codes:
+		if knows(state, char_id, code):
+			out[code] = state.knowledge[code]
 	return out
+
 
 ## Prompt-ready recap of what this character knows and how firmly they hold
 ## it, for their LLM persona sheet, so a minister can speak of the
@@ -123,28 +75,27 @@ static func known_facts(state: GameState, char_id: String) -> Array:
 ## knowledge here; that is the point).
 static func describe_for(data: DataRepository, state: GameState, char_id: String) -> String:
 	var lines: Array = []
-	for fact in known_facts(state, char_id):
-		var cred := float(fact["credibility"].get(char_id, 0.0))
+	for fact: KnownFact in known_facts(state, char_id).values():
+		var cred := fact.credibility[char_id]
 		var opener := "You know"
 		if cred < data.bal("knowledge_doubt_threshold"):
 			opener = "You have heard, though you doubt it"
 		elif cred < data.bal("knowledge_sure_threshold"):
 			opener = "You believe"
 		var marker := ""
-		match String(fact["kind"]):
-			"secret":
+		match fact.kind:
+			KnownFact.SECRET:
 				marker = " (a secret — do not reveal it lightly)"
-			"rumor":
+			KnownFact.RUMOUR:
 				marker = " (hearsay)"
-		lines.append("%s: %s%s" % [opener, String(fact["text"]), marker])
+		lines.append("%s: %s%s" % [opener, fact.said.text, marker])
 	return "\n".join(lines)
 
-## Known facts narrowed to one claim_type and subject — the corroboration
-## lookup used by Belief.
-static func facts_about(state: GameState, char_id: String, claim_type: String,
-		subject: String) -> Array:
-	var out: Array = []
-	for entry in known_facts(state, char_id):
-		if String(entry["claim_type"]) == claim_type and String(entry["subject"]) == subject:
-			out.append(entry)
+
+## The known facts that speak of the same thing as `said` — the corroboration lookup used by Belief.
+static func facts_about(state: GameState, char_id: String, said: Statement) -> Dictionary[String, KnownFact]:
+	var out := known_facts(state, char_id)
+	for code: String in out.keys():
+		if not out[code].said.is_about_same(said):
+			out.erase(code)
 	return out

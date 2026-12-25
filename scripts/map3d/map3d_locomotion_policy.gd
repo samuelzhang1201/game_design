@@ -8,35 +8,54 @@ extends RefCounted
 
 const KEYS: Array[String] = ["march_stop_phases", "march_start_phases", "hold_clip", "hold_phases", "stride_m", "contact_um", "provider", "plan"]
 
-static var _cache: Dictionary = {}  ## [arm, policy row hash] -> policy(); the row is read-only data
+static var _cache: Dictionary[Array, Policy] = {}  ## by [arm, policy row hash]; the row is read-only data
 
 
-## The arm's policy: {phase, stride_m, contact_um, solve}, or {error}.
-static func policy(repo: DataRepository, arm: String) -> Dictionary:
+## An arm's policy.
+class Policy:
+	var error := ""  ## why it cannot be used, "" when it can
+	var phase := 0.0  ## the MARCH phase admitted to start, stop and hold
+	var stride_m := 0.0
+	var contact_um := 0
+	var solve := Callable()  ## its turn -> pose provider, bound to the arm's plan
+
+
+static func policy(repo: DataRepository, arm: String) -> Policy:
 	var raw: Variant = repo.unit_footprints.get(arm, {}).get("locomotion")
-	if not raw is Dictionary: return {"error": "%s has no installed locomotion policy" % arm}
+	if not raw is Dictionary: return _refused("%s has no installed locomotion policy" % arm)
 	var key := [arm, raw.hash()]
 	if not _cache.has(key): _cache[key] = _policy(arm, raw)
 	return _cache[key]
 
 
-static func _policy(arm: String, raw: Dictionary) -> Dictionary:
+static func _refused(why: String) -> Policy:
+	var out := Policy.new()
+	out.error = why
+	return out
+
+
+static func _policy(arm: String, raw: Dictionary) -> Policy:
 	for key: String in KEYS:
-		if not raw.has(key): return {"error": "%s locomotion policy lacks %s" % [arm, key]}
+		if not raw.has(key): return _refused("%s locomotion policy lacks %s" % [arm, key])
 	# Only a frozen MARCH hold is admitted here, so hold_phases are MARCH phases too.
-	if raw.hold_clip != "MARCH": return {"error": "%s hold clip %s is not admitted" % [arm, raw.hold_clip]}
+	if raw.hold_clip != "MARCH": return _refused("%s hold clip %s is not admitted" % [arm, raw.hold_clip])
 	var phase := admitted_phase([raw.march_start_phases, raw.march_stop_phases, raw.hold_phases])
-	if phase < 0.0: return {"error": "%s has no MARCH phase admitted to start, stop and hold" % arm}
+	if phase < 0.0: return _refused("%s has no MARCH phase admitted to start, stop and hold" % arm)
 	if not (raw.stride_m is float or raw.stride_m is int) or float(raw.stride_m) <= 0.0 \
 		or not _positive_whole(raw.contact_um):
-		return {"error": "%s locomotion policy has an invalid stride or contact bound" % arm}
+		return _refused("%s locomotion policy has an invalid stride or contact bound" % arm)
 	var path := String(raw.provider)
 	var script: Variant = load(path) if path.begins_with("res://") and path.ends_with(".gd") and ResourceLoader.exists(path) else null
 	if not script is GDScript or not (script as GDScript).get_script_method_list().any(func(m: Dictionary) -> bool: return m.name == "solve"):
-		return {"error": "%s has no turn -> pose provider" % arm}
+		return _refused("%s has no turn -> pose provider" % arm)
 	if not FileAccess.file_exists(String(raw.plan)):
-		return {"error": "%s has no pivot plan" % arm}
-	return {"phase": phase, "stride_m": float(raw.stride_m), "contact_um": int(raw.contact_um), "solve": Callable(script, "solve").bind(raw.plan)}
+		return _refused("%s has no pivot plan" % arm)
+	var out := Policy.new()
+	out.phase = phase
+	out.stride_m = float(raw.stride_m)
+	out.contact_um = int(raw.contact_um)
+	out.solve = Callable(script, "solve").bind(raw.plan)
+	return out
 
 
 ## The one MARCH phase every list admits ("*" admits any); -1 when there is none or a list is malformed.

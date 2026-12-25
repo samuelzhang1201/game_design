@@ -19,10 +19,10 @@ func _char_with(traits: Array) -> Character:
 
 
 func _set_traits(a: String, ra: int, b: String = "", rb: int = 0) -> Array:
-	repo.traits[a] = {"trait_code": a, "dev_renaissance": ra, "dev_chivalry": 0}
+	repo.traits[a] = SuiteData.filled(CharacterTrait.new(), {"trait_code": a, "leanings": {"renaissance": ra, "chivalry": 0} as Dictionary[String, int]})
 	var out: Array = [a]
 	if b != "":
-		repo.traits[b] = {"trait_code": b, "dev_renaissance": rb, "dev_chivalry": 0}
+		repo.traits[b] = SuiteData.filled(CharacterTrait.new(), {"trait_code": b, "leanings": {"renaissance": rb, "chivalry": 0} as Dictionary[String, int]})
 		out.append(b)
 	return out
 
@@ -71,7 +71,7 @@ func test_decree_reason_is_nonempty() -> void:
 	var reason := Words.text(repo, s, out[0].reason)
 	assert_ne(reason, "")
 	assert_string_contains(reason, "favours development towards the Renaissance")
-	assert_eq(c.opinion_log.back()["reason"], out[0].reason)
+	assert_eq(c.opinion_log.back().reason, out[0].reason)
 
 
 func test_undecreed_or_neutral_law_changes_no_opinion() -> void:

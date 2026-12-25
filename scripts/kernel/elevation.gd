@@ -176,7 +176,7 @@ static func _lod(repo: DataRepository, prominence: int) -> int:
 ## untouched and returns false.
 static func _try_town(repo: DataRepository, m: Dictionary, town: String, patterns: Array,
 		start: int, taken: Dictionary) -> bool:
-	var label := String(repo.burgs[town].get("label", town))
+	var label := repo.burgs[town].label
 	for k in patterns.size():
 		var name := String(patterns[(start + k) % patterns.size()]).replace("{town}", label)
 		if not taken.has(name):
@@ -191,7 +191,7 @@ static func _nearest_town(repo: DataRepository, towns: Array, at: Vector2) -> St
 	var best := ""
 	var best_d := INF
 	for town: String in towns:
-		var d: float = at.distance_squared_to(Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"])))
+		var d: float = at.distance_squared_to(repo.burgs[town].at)
 		if d < best_d:
 			best_d = d
 			best = town
@@ -204,7 +204,7 @@ static func _nearest_town(repo: DataRepository, towns: Array, at: Vector2) -> St
 static func _towns_by_distance(repo: DataRepository, towns: Array, at: Vector2) -> Array:
 	var pairs: Array = []
 	for town: String in towns:
-		var d: float = at.distance_squared_to(Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"])))
+		var d: float = at.distance_squared_to(repo.burgs[town].at)
 		pairs.append([d, town])
 	pairs.sort()
 	var out: Array = []

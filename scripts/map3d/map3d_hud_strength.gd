@@ -58,8 +58,8 @@ func readings() -> Dictionary:
 		return {}
 	return src.game.per_revision(&"strength", func() -> Dictionary:
 		var out := {}
-		for battle: Dictionary in state.battles:
-			for code: String in battle["att"] + battle["def"]:
+		for battle: Battle in state.battles:
+			for code: String in battle.att.units + battle.def.units:
 				out[code] = KnownStrength.of(ctx.repo, state, battle, code)
 		return out)
 
@@ -100,7 +100,7 @@ func bars() -> Array[Bar]:
 		bar.full_px = width
 		bar.men = minf(reading.men / full, 1.0)
 		bar.brought = minf(reading.brought / full, 1.0)
-		bar.hue = MapPalette.color_of(ctx.repo, String(Units.row(ctx.repo, code, src.game.state()).get("kingdom_code", "")))
+		bar.hue = MapPalette.color_of(ctx.repo, Units.realm_of(ctx.repo, code, src.game.state()))
 		bar.steps = int(ctx.repo.bal("battle_foe_strength_steps")) if reading.estimate else 0
 		bar.stale = reading.stale
 		bar.shaken = reading.shaken

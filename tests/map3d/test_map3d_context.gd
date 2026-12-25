@@ -80,7 +80,7 @@ func test_the_view_is_fed_the_kernel_revision() -> void:
 	var c := _view().context()
 	var was := session.kernel.revision
 	assert_eq(int(c.game.revision_fn.call()), was)
-	session.run(&"fixture", [func(st: GameState) -> void: st.day_resolution = st.day_resolution.duplicate()])
+	session.run(&"fixture", [func(st: GameState) -> void: st.metrics = st.metrics.duplicate()])
 	assert_eq(int(c.game.revision_fn.call()), session.kernel.revision)
 	assert_gt(session.kernel.revision, was, "a write moves the revision the map is fed")
 
@@ -133,28 +133,43 @@ func test_settlement_ground_is_read_at_load_not_per_pose() -> void:
 		return 5.0
 	v.look_at_home(8000.0)
 	calls[0] = 0
-	var list := c.cam.projected_settlements()
+	var list := c.cam.shown_settlements()
 	assert_gt(list.size(), 0)
 	assert_eq(calls[0], 0, "no terrain lookup per settlement")
-	assert_true(is_same(c.cam.projected_settlements(), list), "the same pose hands back the same list")
+	assert_true(is_same(c.cam.shown_settlements(), list), "the same pose hands back the same list")
 	v.look_at_home(9000.0)
-	assert_false(is_same(c.cam.projected_settlements(), list), "a new pose cuts a new one")
+	assert_false(is_same(c.cam.shown_settlements(), list), "a new pose cuts a new one")
 
 
-func test_the_projected_list_matches_the_marked_burgs() -> void:
+## The settlements shown are the marked burgs before the camera and nearer than
+## their ring's fade, in the burgs' order, each where the camera projects it:
+## worked out here from nothing, at camera after camera, since the view keeps
+## what a camera does not change.
+func test_the_shown_settlements_follow_the_camera() -> void:
 	var v := _view()
 	var c := v.context()
-	var codes: Array = []
-	for e: Dictionary in c.cam.projected_settlements():
-		codes.append(String(e["code"]))
-	assert_eq(codes, c.marked_burgs())
-	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
-	var e: Dictionary = c.cam.projected_settlements()[codes.find(capital)]
-	assert_true(bool(e["shown"]), "the capital is shown at the opening zoom")
-	var burg: Dictionary = session.kernel.data.burgs[capital]
-	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])))
-	e = c.cam.projected_settlements()[codes.find(capital)]
-	assert_almost_eq((e["screen"] as Vector2).x, v.size.x * 0.5, 1.0)
+	var repo := session.kernel.data
+	var capital := repo.kingdoms[repo.resolve_realm("player_realm")].capital_burg
+	var home := repo.burgs[capital].at
+	var counts: Array = []
+	for look: Array in [[home, 300.0], [home + Vector2(200, 60), 24000.0], [home, 90000.0], [home, 5000.0]]:
+		v.look_at_pack(look[0], look[1])
+		var want: Array = c.marked_burgs().filter(func(code: String) -> bool:
+			var w := c.burg_ground(code)
+			var spec: Dictionary = repo.map3d_settlements[repo.burgs[code].group]
+			return not c.cam.camera.is_position_behind(w) and c.cam.camera.global_position.distance_to(w) \
+				< float(spec["max_view_m"]) * Map3DLayerSettlements.fade_start())
+		var codes: Array = []
+		var astray: Array = []
+		for mark: Map3DCameraView.SettlementMark in c.cam.shown_settlements():
+			codes.append(mark.code)
+			if not mark.screen.is_equal_approx(c.cam.project(c.burg_ground(mark.code))):
+				astray.append(mark.code)
+		assert_eq(codes, want, "which are shown at %d m" % look[1])
+		assert_eq(astray, [], "each stands where the camera sees it at %d m" % look[1])
+		assert_has(codes, capital, "the capital is shown at %d m" % look[1])
+		counts.append(codes.size())
+	assert_ne(counts[0], counts[2], "the cameras differ in what they show")
 
 
 func test_cells_are_memoised() -> void:
@@ -173,7 +188,7 @@ func test_cells_are_memoised() -> void:
 
 func _some_burg(group: String) -> String:
 	for code: String in session.kernel.data.burgs:
-		if String(session.kernel.data.burgs[code].get("group", "")) == group:
+		if session.kernel.data.burgs[code].group == group:
 			return code
 	return ""
 
@@ -184,7 +199,7 @@ func _some_burg(group: String) -> String:
 func test_a_bigger_settlement_has_a_wider_pick_reach_at_the_same_distance() -> void:
 	var v := _view()
 	var c := v.context()
-	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
+	var capital := session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")].capital_burg
 	var village := _some_burg("village")
 	assert_ne(village, "", "the pack has a village")
 	var cap_r := c.cam.pick_reach_px(session.kernel.data.map3d_settlements["capital"], 5000.0)
@@ -210,15 +225,14 @@ func test_pick_reach_never_falls_below_the_pick_floor() -> void:
 func test_the_projection_carries_every_shown_towns_reach() -> void:
 	var v := _view()
 	var cam := v.context().cam
-	var capital: Dictionary = session.kernel.data.burgs[String(session.kernel.data.kingdoms[
-		session.kernel.data.resolve_realm("player_realm")]["capital_burg"])]
+	var capital := session.kernel.data.capital_of(session.kernel.data.resolve_realm("player_realm"))
 	for dist: float in [300.0, 5000.0, 30000.0]:
-		v.look_at_pack(Vector2(float(capital["x"]), float(capital["y"])), dist)
-		var shown := cam.projected_settlements().filter(func(e: Dictionary) -> bool: return bool(e["shown"]))
+		v.look_at_pack(capital.at, dist)
+		var shown := cam.shown_settlements()
 		assert_gt(shown.size(), 0, "towns are shown at %d m" % dist)
-		var wrong := shown.filter(func(e: Dictionary) -> bool:
-			var want := cam.pick_reach_px(e["spec"], cam.camera.global_position.distance_to(e["world"]))
-			return absf(float(e["reach"]) - want) > 0.001 * want)
+		var wrong := shown.filter(func(mark: Map3DCameraView.SettlementMark) -> bool:
+			var want := cam.pick_reach_px(mark.kind.spec, cam.camera.global_position.distance_to(mark.world))
+			return absf(mark.reach - want) > 0.001 * want)
 		assert_eq(wrong, [], "at %d m" % dist)
 
 
@@ -238,14 +252,14 @@ func test_the_projection_carries_every_shown_towns_reach() -> void:
 func test_settlement_rects_sizes_on_the_drawn_dot_not_the_footprint() -> void:
 	var v := _view()
 	var c := v.context()
-	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
+	var capital := session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")].capital_burg
 	var min_m := Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, c.meta, c.cam.view_size.y)
 	var mmi := v._world.get_node("Markers/Capital") as MultiMeshInstance3D
 	var mat := mmi.multimesh.mesh.surface_get_material(0) as ShaderMaterial
 	assert_almost_eq(float(mat.get_shader_parameter("min_view_m")), min_m, 0.001,
 		"the capital's ring material must carry the same threshold settlement_rects() uses")
-	var burg: Dictionary = session.kernel.data.burgs[capital]
-	var pack_pos := Vector2(float(burg["x"]), float(burg["y"]))
+	var burg := session.kernel.data.burgs[capital]
+	var pack_pos := burg.at
 	v.look_at_pack(pack_pos, min_m * 0.5)
 	var reach := c.cam.pick_reach_px(session.kernel.data.map3d_settlements["capital"], min_m * 0.5)
 	# The footprint reach is a real, large number here and not the
@@ -269,16 +283,17 @@ func test_settlement_rects_sizes_on_the_drawn_dot_not_the_footprint() -> void:
 func test_the_context_hands_out_the_live_couriers() -> void:
 	var repo := SuiteData.repo()
 	var s := SuiteData.campaign(repo, 7)
-	s.couriers = [{"id": 1}]
+	s.couriers = [Courier.new(1)]
 	var ctx := Map3DContext.new(repo, {}, null)
 	ctx.game.state_fn = func() -> GameState: return s
-	assert_eq(ctx.game.couriers(), [{"id": 1}])
+	var ids := func() -> Array: return ctx.game.couriers().map(func(c: Courier) -> int: return c.id)
+	assert_eq(ids.call(), [1])
 	ctx.game.revision_fn = func() -> int: return 3
-	assert_eq(ctx.game.couriers(), [{"id": 1}])
-	s.couriers[0]["id"] = 2
-	assert_eq(ctx.game.couriers(), [{"id": 1}], "as they stood at the last revision: half a day's ride is not drawn")
+	assert_eq(ids.call(), [1])
+	s.couriers = [Courier.new(2)]
+	assert_eq(ids.call(), [1], "as they stood at the last revision: half a day's ride is not drawn")
 	ctx.game.state_fn = Callable()
-	assert_eq(ctx.game.couriers(), [])
+	assert_eq(ids.call(), [])
 
 
 func test_a_day_that_settles_early_or_late_holds_the_pieces_at_its_end() -> void:

@@ -65,7 +65,7 @@ func _run() -> void:
 	var speed := Map3DMarchPhase.loop_m(Map3DMarchPhase.of_art(art)) / clip_s if \
 		not Map3DMarchPhase.of_art(art).is_empty() else stride / clip_s  # model m/s, one map loop per clip
 	var day_s := repo.bal("time_day_seconds")
-	var day := {"from": Vector2.ZERO, "to": Vector2(speed * day_s, 0.0), "s0": 0.0}
+	var day := Map3DDayMarch.new(Vector2.ZERO, Vector2(speed * day_s, 0.0))
 	var b := Map3DPieceBuild.new()
 	b.node = fig
 	b.anims = [anim]

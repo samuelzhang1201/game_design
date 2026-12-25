@@ -68,7 +68,7 @@ var __announced_decision: Dictionary = {}
 ## Whether a day is part-way through (advance_day with `parts`).
 var __day_running := false
 ## The reply of a day another command ran to its end, for the next `advance_day`.
-var __day_ended: Dictionary = {}
+var __day_ended: DayReply = null
 ## The state's fingerprints (GameState.fingerprints) as the last step left them.
 var __seal: Dictionary[String, int] = {}
 var __sealed := false
@@ -93,7 +93,7 @@ func _init(repo: DataRepository) -> void:
 		&"reshape_plan": __reshape_plan, &"shift_plan": __shift_plan,
 		&"restyle_plan": __restyle_plan, &"restore_plans": __restore_plans,
 		&"move_to": __move_to, &"mark_missive_read": __mark_missive_read,
-		&"mark_missives_seen": __mark_missives_seen, &"hear": __hear,
+		&"mark_missives_seen": __mark_missives_seen, &"mark_card_seen": __mark_card_seen, &"mark_matters_heard": __mark_matters_heard, &"hear": __hear,
 		&"apply_order": __apply_order,
 		&"hold_day_before_month_end": __hold_day_before_month_end, &"fixture": __fixture,
 		&"adopt_state": __adopt_state,
@@ -239,9 +239,9 @@ func __begin_reign(reign: GameState, how: String) -> void:
 	if reign != null:   # a preview is of the reign to come; the title may have made it before a restart ran
 		__preview = null
 	engine = TickEngine.new(data) if reign != null else null
-	current_report = null
+	current_report = reign.month_report if reign != null else null
 	__day_running = false
-	__day_ended = {}
+	__day_ended = null
 	__last_error_detail = ""
 	__changed = true
 	__event(&"reign_began", how)
@@ -270,16 +270,16 @@ func __load_campaign(path: String) -> Result:
 			__last_error_detail = loaded.map_id
 			return Result.MAP_MISSING
 	var personnel := MilitaryBootstrap.migrate(data, loaded)
-	if personnel.has("error"):
+	if not personnel.is_ok():
 		if data.map_id != previous_map:
 			MapPackLoader.load_map(data, previous_map)
-		__last_error_detail = personnel["error"]
+		__last_error_detail = personnel.error
 		return Result.PERSONNEL
 	var organization := MilitaryReorganization.reconcile(data, loaded)
-	if organization.get("status", "error") == "error":
+	if not organization.is_ok():
 		if data.map_id != previous_map:
 			MapPackLoader.load_map(data, previous_map)
-		__last_error_detail = organization.get("error", Msg.make("campaign.invalid_organization"))
+		__last_error_detail = organization.error
 		return Result.ORGANIZATION
 	KingSystem.ensure(data, loaded)
 	__begin_reign(loaded, "loaded")
@@ -309,49 +309,54 @@ func __restart() -> void:
 # --- Day ------------------------------------------------------------------------
 
 ## One day. Works step; when the day is the tick's last, the tick itself runs
-## and the `month_closed` event carries its report. Replies {status, ticked,
-## finished: [{cell, building}], arrived, couriers, supply, raids, ended,
-## missives_from, day_start, idled, hazards}. A day that stops short replies
+## and the `month_closed` event carries its report. A day that stops short replies
 ## its status, error and the raw pending `decision`; a kernel error also
 ## raises `day_stopped`.
 ##
 ## With `parts` > 0 it runs that many parts of the day (TickEngine.resolve_day)
-## and replies {status: "running"} until the last; the revision moves only then.
+## and replies RUNNING until the last; the revision moves only then.
 ## Any other command first runs the rest of the day, so no order and no save
 ## meets half a day; the next `advance_day` then gives that day's reply.
-func __advance_day(parts := 0) -> Dictionary:
-	if not __day_ended.is_empty():
-		var reply := __day_ended
-		__day_ended = {}
-		return reply
+func __advance_day(parts := 0) -> DayReply:
+	if __day_ended != null:
+		var held := __day_ended
+		__day_ended = null
+		return held
 	var ended := state.absolute_day()
-	var now := {"tick": state.tick, "day": state.day, "missive_id": state.next_missive_id,
-		"works": state.manor_works.duplicate(true)}
+	var now := DayStart.of(state)
 	var result := engine.resolve_day(state, false, parts)
-	__day_running = result["status"] == "running"
+	__day_running = result.status == Progress.RUNNING
+	var reply := DayReply.new(result.status)
+	reply.error = result.error
+	reply.ended = ended
 	if __day_running:
-		return {"status": "running"}
+		return reply
 	__changed = true
-	if result["status"] != "complete":
-		if result["status"] == "error":
-			__event(&"day_stopped", result["error"])   # a message
-		return {"status": result["status"], "error": result.get("error", ""),
-			"decision": __pending_decision(), "ticked": false, "ended": ended,
-			"finished": [], "arrived": [], "couriers": [], "supply": [], "raids": []}
-	if bool(result["ticked"]):
-		__close_month(result["report"])
-	var journal: Dictionary = result["journal"]
-	# Where the day began (the kernel's journal keeps it across a pause and a
+	if result.status != Progress.COMPLETE:
+		if not result.is_ok():
+			__event(&"day_stopped", result.error)   # a message
+		reply.decision = __pending_decision()
+		return reply
+	if result.ticked:
+		__close_month(result.report)
+	var journal := result.journal
+	# Where the day began (its journal keeps it across a pause and a
 	# save); a day begun before the journal kept it reads from here.
-	var start: Dictionary = journal.get("start", now)
-	return {"status": "complete", "ticked": result["ticked"], "finished": journal["works"],
-		"arrived": journal["arrivals"], "couriers": journal["couriers"], "ended": result["ended"],
-		"missives_from": int(start["missive_id"]), "day_start": start,
-		"supply": journal["supply"], "raids": journal["raids"],
-		"attacks_ended": (journal["reports"] as Array).filter(func(r: Dictionary) -> bool:
-			return String(r.get("kind", "")) == TickEngine.ATTACK_ENDED).map(func(r: Dictionary) -> Dictionary: return r["said"]),
-		"idled": engine.newly_idle if result["ticked"] else [],
-		"hazards": engine.month_hazard_news if result["ticked"] else []}
+	var start := journal.start if journal.start != null else now
+	reply.ticked = result.ticked
+	reply.ended = result.ended
+	reply.day_start = start
+	reply.missives_from = start.missive_id
+	reply.finished = journal.works
+	reply.arrived = journal.arrivals
+	reply.couriers = journal.couriers
+	reply.supply = journal.supply
+	reply.raids = journal.raids
+	reply.attacks_ended = journal.attacks_ended
+	if result.ticked:
+		reply.idled = engine.newly_idle
+		reply.hazards = engine.month_hazard_news
+	return reply
 
 ## A whole month at once (tests, tools, the opening month): its report, or
 ## null when a decision blocks it.
@@ -367,33 +372,31 @@ func __next_tick() -> TickReport:
 
 func __close_month(report: TickReport) -> void:
 	current_report = report
+	state.month_report = report
+	state.heard_ids.clear()   # a new month's matters, none heard
+	state.heard_all = false
 	__event(&"month_closed", report)
 
 ## The battle decision the day waits on ({token, kind, battle_id, ...}), or {}
 ## when none is open.
 func __pending_decision() -> Dictionary:
-	if state == null:
+	if state == null or state.day_resolution == null:
 		return {}
-	var pending: Dictionary = state.day_resolution.get("pending_decision", {})
+	var pending := state.day_resolution.pending_decision
 	if pending.is_empty() or String(pending.get("selected", "")) != "":
 		return {}
 	return pending.duplicate(true)
 
-## The player's answer to the pending decision. Replies {status: "accepted" |
-## "duplicate" | "stale" | "invalid" | "error", ..., encounter: bool} —
-## `encounter` says it was a face-off's notice, which the clock treats apart.
-func __resolve_battle_decision(token: String, choice: String) -> Dictionary:
+## The player's answer to the pending decision.
+func __resolve_battle_decision(token: String, choice: String) -> DecisionReply:
 	if state == null or engine == null:
-		return {"status": "stale", "encounter": false}
-	var pending: Dictionary = state.day_resolution.get("pending_decision", {})
-	var encounter := String(pending.get("kind", "")) == "encounter"
+		return DecisionReply.new(DecisionReply.STALE)
 	var result := engine.resolve_decision(state, token, choice)
-	if result["status"] == "accepted":
+	if result.status == DecisionReply.ACCEPTED:
 		__changed = true
-	result["encounter"] = encounter
 	return result
 
-func __battle_view() -> Dictionary:
+func __battle_view() -> BattleView:
 	return BattlePresentation.snapshot(data, state, data.resolve_realm("player_realm"))
 
 ## What each answer to the pending event would take (EventSystem.costs): a what-if.
@@ -434,21 +437,20 @@ func __adopt_state(reign: GameState) -> void:
 
 # --- Orders ---------------------------------------------------------------------
 
-## One order: {ok, error, outcome}. `error` is ActionSystem.validate's message
-## (Msg; Msg.ok() when the order ran), `outcome` an OrderOutcome, null when refused.
-func __try_execute(req: ActionRequest) -> Dictionary:
+## One order: what it did, or why ActionSystem.validate refused it.
+func __try_execute(req: ActionRequest) -> OrderOutcome:
 	var err := engine.actions.validate(req, state)
 	if not Msg.is_ok(err):
-		return {"ok": false, "error": err, "outcome": null}
+		return OrderOutcome.refused(req.action_code, err)
 	var outcome := engine.actions.execute(req, state)
 	__changed = true
-	return {"ok": true, "error": Msg.ok(), "outcome": outcome}
+	return outcome
 
 ## Armies as selection groups: the
-## crown's bookkeeping, not an order. {ok, id} or {ok: false, error}.
-func __form_army_group(codes: Array) -> Dictionary:
+## crown's bookkeeping, not an order.
+func __form_army_group(codes: Array) -> ArmyGroups.Formed:
 	var out := ArmyGroups.form(data, state, codes, Msg.make("army.group.reason.formed_by_crown"))
-	if bool(out["ok"]):
+	if out.is_ok():
 		__changed = true
 	return out
 
@@ -476,7 +478,7 @@ func __hear(speaker: String, text: String, heard_by: Array) -> bool:
 ## A typed order's answer from the model (scripts/llm/ made the call and
 ## ResponseValidator read it): the kernel applies its actions, world deltas and court
 ## reaction through OrderPipeline. Replies OrderPipeline.apply_order's result.
-func __apply_order(answer: CourtAnswer) -> Dictionary:
+func __apply_order(answer: CourtAnswer) -> OrderPipeline.Done:
 	var out := OrderPipeline.apply_order(data, state, engine, answer, "order")
 	__changed = true
 	return out
@@ -490,9 +492,9 @@ func __plant_draft(code: String, draft: WarDraft) -> void:
 	__changed = true
 
 ## A blue front drawn for `codes` (WarFront.plant).
-func __plant_front(stroke_id: String, codes: Array) -> WarDrafts.Answer:
+func __plant_front(stroke_id: String, codes: Array) -> WarDrafts.Outcome:
 	if state == null:
-		return WarDrafts.Answer.new()
+		return WarDrafts.Outcome.new()
 	var out := WarFront.plant(data, state, engine.actions, stroke_id, codes)
 	if not out.done.is_empty():
 		__changed = true
@@ -518,7 +520,7 @@ func __review_drafts() -> WarDrafts.Review:
 	return WarDrafts.review(data, state, engine.actions)
 
 ## Seal and send (WarDrafts.deploy).
-func __deploy_drafts() -> WarDrafts.Answer:
+func __deploy_drafts() -> WarDrafts.Outcome:
 	var out := WarDrafts.deploy(data, state, engine.actions)
 	__changed = true
 	return out
@@ -566,6 +568,29 @@ func __restyle_plan(id: String, changes: Dictionary) -> bool:
 func __restore_plans(snapshot: WarPlans) -> void:
 	WarPlans.edit_of(state).restore(snapshot)
 	__event(&"plans_changed")
+
+
+# --- The chapter's cards ---------------------------------------------------------
+
+## The player went on from a full-screen card (ChapterCards): it does not come again.
+func __mark_card_seen(card: String) -> bool:
+	if state == null or not ChapterCards.mark_seen(data, state, card):
+		return false
+	__changed = true
+	return true
+
+
+## The ministers `ids` have been heard on the month's matters; with `all`, the whole council.
+func __mark_matters_heard(ids: Array, all := false) -> void:
+	if state == null:
+		return
+	var fresh := ids.filter(func(id: Variant) -> bool: return not state.heard_ids.has(String(id)))
+	if fresh.is_empty() and (state.heard_all or not all):
+		return
+	for id: Variant in fresh:
+		state.heard_ids.append(String(id))
+	state.heard_all = state.heard_all or all
+	__changed = true
 
 
 # --- Letters --------------------------------------------------------------------

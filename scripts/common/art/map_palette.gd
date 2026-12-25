@@ -70,7 +70,7 @@ static func _resolve_color(data: DataRepository, kingdom_code: String) -> Color:
 			if data.palette.has(key):
 				return named(data, key)
 			break
-	var hex := String((data.kingdoms.get(kingdom_code, {}) as Dictionary).get("color", ""))
+	var hex := data.kingdoms[kingdom_code].color if data.kingdoms.has(kingdom_code) else ""
 	return Color(hex) if hex != "" else FALLBACK
 
 ## The realm slot a kingdom is bound to ("" when none).
@@ -83,5 +83,5 @@ static func slot_of(data: DataRepository, kingdom_code: String) -> String:
 static func _in_state_order(data: DataRepository) -> Array:
 	var codes: Array = data.kingdoms.keys()
 	codes.sort_custom(func(a: String, b: String) -> bool:
-		return int(data.kingdoms[a]["state_id"]) < int(data.kingdoms[b]["state_id"]))
+		return data.kingdoms[a].id < data.kingdoms[b].id)
 	return codes

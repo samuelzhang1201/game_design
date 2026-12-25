@@ -3,6 +3,7 @@ extends "res://tests/ui/battle_window_test.gd"
 ## stops once the lines stand, the window opens in the lower third of the map without
 ## dimming it and turns the camera to the field, a champion's button answers it, the
 ## result stays up with the clock stopped, and "To battle" runs the clock on.
+const Rows := preload("res://tests/view_rows.gd")
 
 
 func _first_champion(parley: BattleParleyPanel) -> Button:
@@ -19,7 +20,7 @@ func test_parley_opens_in_the_lower_third_without_dimming() -> void:
 	assert_true(parley != null and parley.visible, "the parley opens once the lines stand")
 	if parley == null or not parley.visible:
 		return
-	assert_eq(String(_pending()["kind"]), "parley")
+	assert_eq(_pending().kind, "parley")
 	await wait_process_frames(1)
 	var window := (parley.get_node("Window") as Control).get_global_rect()
 	var map := (root.current_screen.map_panel() as Control).get_global_rect()
@@ -36,9 +37,9 @@ func test_parley_opens_in_the_lower_third_without_dimming() -> void:
 		var detail := String((champion.get_parent().get_child(1) as Label).text)
 		assert_false(detail.contains("{"), "his odds and worst fate are filled in: " + detail)
 		# his price, as the kernel's view carries it, worded before the choice
-		for option: Dictionary in _pending()["options"]:
-			if "champion_" + String(option["choice"]).trim_prefix("champion:") == String(champion.name):
-				for price: Variant in option.get("price", []):
+		for option in (_pending() as DecisionView.Parley).options:
+			if "champion_" + option.choice.trim_prefix("champion:") == String(champion.name):
+				for price: Variant in option.price:
 					assert_string_contains(detail, Words.text(session.kernel.data, session.kernel.state, price), "his price is shown")
 
 
@@ -49,32 +50,30 @@ func test_choosing_a_champion_shows_the_result_and_holds_the_clock() -> void:
 	assert_not_null(button)
 	if button == null:
 		return
-	var battle_id := int(_pending()["battle_id"])
+	var battle_id := _pending().battle_id
 	button.pressed.emit()
 	var to_battle: Button = parley.find_child("ToBattle", true, false)
 	await wait_until(func() -> bool: return to_battle.visible, 3.0)
 	assert_true(parley.visible, "the window stays for the result")
 	assert_true(to_battle.visible)
-	var duel: Dictionary = {}
-	for battle: Dictionary in session.kernel.query(&"battle_view")["battles"]:
-		if int(battle["id"]) == battle_id:
-			duel = battle["duel"]
-	assert_ne(String(duel.get("winner", "")), "", "the fixture's champions fight")
-	if String(duel.get("winner", "")) == "":
+	var duel := (session.kernel.query(&"battle_view") as BattleView).field_of(battle_id).duel
+	assert_ne(duel.winner, "", "the fixture's champions fight")
+	if duel.winner == "":
 		return
-	var winner: Dictionary = duel["crown"] if String(duel["winner"]) == String(duel["crown_side"]) else duel["enemy"]
+	var winner := duel.crown if duel.winner == duel.crown_side else duel.enemy
 	var text := String((parley.find_child("Call", true, false) as Label).text)
-	assert_string_contains(text, String(winner["name"]), "the result names the winner")
-	assert_string_contains(text, tr("battle.duel.fate." + String(duel["fate"])), "and the loser's fate")
+	assert_string_contains(text, Words.text(session.kernel.data, session.kernel.state, winner.name), "the result names the winner")
+	assert_string_contains(text, tr("battle.duel.fate." + duel.fate), "and the loser's fate")
 	assert_eq(session.clock.speed, 0, "the clock waits on the result")
 	# whatever befalls the loser is told: a harm by its effect, a fall that harms nobody all the same
-	var loser: Dictionary = duel["enemy"] if winner == duel["crown"] else duel["crown"]
+	var loser := duel.enemy if winner == duel.crown else duel.crown
 	for fate: String in ["unhorsed", "wounded", "captured", "killed"]:
-		var told := duel.duplicate(true)
-		told["fate"] = fate
-		told["effects"] = [] if fate == "unhorsed" else [{"kind": fate, "who": loser["id"], "delta": -1,
-			"reason": Msg.make("battle.reason.duel_fate", {"character": loser["id"], "fate": fate})}]
-		parley.show_result(told)
+		duel.fate = fate
+		duel.effects.clear()
+		if fate != "unhorsed":
+			duel.effects.append(BattleView.Moved.of({"kind": fate, "who": loser.id, "delta": -1,
+				"reason": Msg.make("battle.reason.duel_fate", {"character": loser.id, "fate": fate})}))
+		parley.show_result(duel)
 		assert_string_contains(String((parley.find_child("Call", true, false) as Label).text),
 			tr("battle.duel.fate." + fate), "the loser's fate: " + fate)
 
@@ -104,7 +103,7 @@ func test_opening_frames_the_field() -> void:
 		return
 	var view: Map3DView = root.current_screen.map3d_view()
 	assert_true(view.is_loaded(), "the fixture world loads")
-	var want := Map3DGeometry.pack_to_world(WORLD, _pending()["place_pack"])
+	var want := Map3DGeometry.pack_to_world(WORLD, (_pending() as DecisionView.Called).place_pack)
 	assert_almost_eq(view.context().cam.target, want, Vector2(1.0, 1.0), "the camera looks at the field between the lines")
 	assert_almost_eq(view.context().cam.distance, session.kernel.data.bal("map3d_parley_camera_m"), 1.0, "from the parley's distance")
 
@@ -205,15 +204,14 @@ func test_a_refusal_and_a_passed_parley_each_have_their_line() -> void:
 	var crown := BattlePresentation.man_view(session.kernel.data, session.kernel.state, String(ids[0]))
 	var enemy := BattlePresentation.man_view(session.kernel.data, session.kernel.state, String(ids[1]))
 	var code := String(Play.land_regiments(session.kernel.data, 400)[0])
-	var reason := Words.text(session.kernel.data, session.kernel.state, Msg.make("battle.reason.duel_refused", {"character": enemy["id"]}))
-	panel.show_result({"winner": "", "crown_side": "def", "called_by": "att", "refused_by": "def", "lapsed": false,
-		"crown": {}, "enemy": enemy, "fate": "", "effects": [{"kind": "morale", "who": code, "delta": -5, "reason": reason}]})
+	var reason := Words.text(session.kernel.data, session.kernel.state, Msg.make("battle.reason.duel_refused", {"character": enemy.id}))
+	panel.show_result(_duel({"crown_side": "def", "called_by": "att", "refused_by": "def",
+		"enemy": enemy}, [{"kind": "morale", "who": code, "delta": -5, "reason": reason}]))
 	var call: Label = panel.find_child("Call", true, false)
-	assert_string_contains(call.text, String(enemy["name"]), "the refusal names the caller")
+	assert_string_contains(call.text, Words.text(session.kernel.data, session.kernel.state, enemy.name), "the refusal names the caller")
 	assert_string_contains(call.text, reason, "and its price, with its reason")
 	assert_string_contains(call.text, "−5")
-	panel.show_result({"winner": "", "crown_side": "def", "called_by": "", "refused_by": "", "lapsed": false,
-		"crown": crown, "enemy": {}, "fate": "", "effects": []})
+	panel.show_result(_duel({"crown_side": "def", "crown": crown}))
 	assert_eq(call.text, tr("ui.battle.parley.no_duel"), "a passed parley sends the lines on")
 
 
@@ -238,13 +236,13 @@ func _usual_result_fits(locale: String) -> void:
 	var code := String(Play.land_regiments(d, 400)[0])
 	var crown := BattlePresentation.man_view(d, s, "char_lady_corina")
 	var enemy := BattlePresentation.man_view(d, s, "char_lord_malvern")
-	var won := Msg.make("battle.reason.duel_won", {"character": crown["id"]})
-	var lost := Msg.make("battle.reason.duel_lost", {"character": enemy["id"]})
+	var won := Msg.make("battle.reason.duel_won", {"character": crown.id})
+	var lost := Msg.make("battle.reason.duel_lost", {"character": enemy.id})
 	var effects: Array = [
-		{"kind": "wounded", "who": enemy["id"], "delta": -1, "reason": Msg.make("battle.reason.duel_fate", {"character": enemy["id"], "fate": "wounded"})},
+		{"kind": "wounded", "who": enemy.id, "delta": -1, "reason": Msg.make("battle.reason.duel_fate", {"character": enemy.id, "fate": "wounded"})},
 		{"kind": "morale", "who": code, "delta": 5.0, "reason": won}, {"kind": "morale", "who": code, "delta": -5.0, "reason": lost},
-		{"kind": "prestige", "who": crown["id"], "delta": 3.0, "reason": won}, {"kind": "prestige", "who": enemy["id"], "delta": -3.0, "reason": lost}]
-	parley.show_result({"crown_side": "att", "winner": "att", "refused_by": "", "fate": "wounded", "crown": crown, "enemy": enemy, "effects": effects})
+		{"kind": "prestige", "who": crown.id, "delta": 3.0, "reason": won}, {"kind": "prestige", "who": enemy.id, "delta": -3.0, "reason": lost}]
+	parley.show_result(_duel({"crown_side": "att", "winner": "att", "fate": "wounded", "crown": crown, "enemy": enemy}, effects))
 	await wait_process_frames(3)
 	var scroll := parley.find_child("Scroll", true, false) as ScrollContainer
 	var call := parley.find_child("Call", true, false) as Label
@@ -274,25 +272,44 @@ func test_an_open_battle_window_follows_a_change_of_language() -> void:
 	_first_champion(parley).pressed.emit()
 	var to_battle: Button = parley.find_child("ToBattle", true, false)
 	await wait_until(func() -> bool: return to_battle.visible, 3.0)
-	var view: Dictionary = session.kernel.query(&"battle_view")
-	var battle: Dictionary = view["battles"][0]
-	await _follows(parley, func() -> void: parley.show_result(battle["duel"]))
+	var battle := (session.kernel.query(&"battle_view") as BattleView).battles[0]
+	await _follows(parley, func() -> void: parley.show_result(battle.duel))
 	assert_true(to_battle.visible, "the result stays the result")
 	parley.hide()
-	var contact := {"token": "1:encounter:1", "kind": "encounter", "battle_id": int(battle["id"])}
+	var contact: DecisionView.Encounter = Rows.fill(DecisionView.Encounter.new(),
+		{"token": "1:encounter:1", "kind": "encounter", "battle_id": battle.id})
 	await _follows(battles.encounter, func() -> void:
 		battles.encounter.open(session.kernel.data, session.kernel.state, contact))
 	battles.encounter.hide()
 	await _follows(battles.orders, func() -> void: battles.orders.show_battle(battle))
 	battles.orders.hide()
 	battles.open_prisoners()
-	await _follows(battles.prisoner_panel, func() -> void: battles.prisoner_panel.show_view({"player_realm": "home",
-		"current_count": 60, "historical_captured": 100, "proposals": [], "batches": [{"id": "batch", "holder_label": "H",
-		"holder_realm": "home", "origin_realm": "away", "count": 60, "wounded_count": 20, "named": [], "current_verified": true}]}))
+	var held: PrisonerView = Rows.fill(PrisonerView.new(), {"player_realm": "home",
+		"current_count": 60, "historical_captured": 100, "batches": [_batch()]})
+	await _follows(battles.prisoner_panel, func() -> void: battles.prisoner_panel.show_view(held))
 	battles.prisoner_panel.hide()
 	battles.open_reports()
-	await _follows(battles.report_panel, func() -> void: battles.report_panel.show_view({"detailed_reports": [
-		{"battle_id": 7, "place": Msg.make("letter.the_field"), "duration_days": 3, "outcome": {}}]}))
+	var result := BattlePresentation.Result.new()
+	result.told = KingReport.Told.new()
+	result.told.battle_id = 7
+	result.told.place = Msg.make("letter.the_field")
+	result.told.duration_days = 3
+	var reported: BattleView = Rows.fill(BattleView.new(), {"detailed_reports": [result]})
+	await _follows(battles.report_panel, func() -> void: battles.report_panel.show_view(reported))
+
+
+static func _batch() -> KingReport.CustodyReading:
+	var out := KingReport.CustodyReading.new()
+	out.read({"id": "batch", "holder_label": "H", "holder_realm": "home", "origin_realm": "away", "count": 60,
+		"wounded_count": 20, "current_verified": true})
+	return out
+
+
+## A duel's view as the panel is handed it, with what it moved.
+static func _duel(row: Dictionary, effects: Array = []) -> BattleView.Duel:
+	var duel: BattleView.Duel = Rows.fill(BattleView.Duel.new(), row)
+	duel.effects.assign(effects.map(BattleView.Moved.of))
+	return duel
 
 
 ## Opens `window` in English, switches to Chinese, and compares it with one opened in Chinese.
@@ -332,7 +349,7 @@ func _with_envoys(role: String, takes: bool) -> void:
 	var host := Play.host(repo, role)
 	session.fixture(func(s: GameState) -> void:
 		for code: String in s.foes:
-			s.foes[code]["host"] = host
+			Regiment.edit_of(s, code).host = host
 		s.ai_hosts[host] = HostMind.from_dict({"mode": EnemyAi.MODE_ADVANCE, "target_kind": "", "target_id": "", "think_day": 0, "plunder": 0}))
 
 

@@ -33,11 +33,12 @@ static func validate_king_move(data: DataRepository, req: ActionRequest) -> Dict
 static func validate_king_follow(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
 	var code := String(req.params.get("regiment", ""))
 	var reg := Units.row(data, code, state)
-	if reg.is_empty() or ArmySystem.is_foe(state, code) \
-			or String(reg.get("kingdom_code", "")) != data.resolve_realm("player_realm"):
+	if reg == null or ArmySystem.is_foe(state, code) \
+			or reg.kingdom_code != data.resolve_realm("player_realm"):
 		return Msg.make("order.refused.king_follow_not_friendly")
-	var live_entry: Dictionary = state.regiments.get(code, {})
-	if not state.army_roster.has(code) or String(live_entry.get("camp_town", reg.get("camp_town", ""))) != "":
+	var live_entry: Regiment = state.regiments.get(code)
+	var camp_town := live_entry.camp_town if live_entry != null else reg.camp_town
+	if not state.army_roster.has(code) or camp_town != "":
 		return Msg.make("order.refused.king_follow_not_in_field")
 	if ArmyRoute.base_pace_km(data, reg) <= 0:
 		return Msg.make("order.refused.king_follow_no_troops")
@@ -52,9 +53,9 @@ static func validate_king_safe_departure(data: DataRepository, req: ActionReques
 static func validate_army(data: DataRepository, req: ActionRequest, state: GameState, check_purse := true) -> Dictionary:
 	var code := String(req.params.get("regiment", ""))
 	var reg := Units.row(data, code, state)
-	if reg.is_empty():
+	if reg == null:
 		return Msg.make("order.refused.no_regiment", {"code": code})
-	if ArmySystem.is_foe(state, code) or String(reg["kingdom_code"]) != data.resolve_realm("player_realm"):
+	if ArmySystem.is_foe(state, code) or reg.kingdom_code != data.resolve_realm("player_realm"):
 		return Msg.make("order.refused.not_yours", {"regiment": code})
 	# a town's militia never marches; a halt is no march
 	if req.action_code != "ARMY_GARRISON" and TownMilitia.town_of(state, code) != "":
@@ -91,6 +92,8 @@ static func validate_army(data: DataRepository, req: ActionRequest, state: GameS
 		if not Msg.is_ok(unseen):
 			return unseen
 		dest = ArmyRoute.metres_to_pack(data, Units.at_m(data, state, foe))
+	else:
+		dest = ArmyRoute.march_end(data, reg, dest)
 	var why := place_refusal(data, reg, dest, "order.refused.off_map", "order.refused.march_into_sea")
 	if not Msg.is_ok(why):
 		return why
@@ -111,33 +114,34 @@ static func validate_army(data: DataRepository, req: ActionRequest, state: GameS
 ## cannot stand on — land for a column, the sea for a fleet. Msg.ok() when
 ## it can; `off_map` and `into_sea` are the refusal keys to use,
 ## `into_sea` naming the regiment.
-static func place_refusal(data: DataRepository, reg: Dictionary, at: Vector2, off_map: String, into_sea: String) -> Dictionary:
+static func place_refusal(data: DataRepository, reg: Unit, at: Vector2, off_map: String, into_sea: String) -> Dictionary:
 	var w := float(data.map_info.get("width", "0"))
 	var h := float(data.map_info.get("height", "0"))
 	if at.x < 0.0 or at.y < 0.0 or (w > 0.0 and at.x > w) or (h > 0.0 and at.y > h):
 		return Msg.make(off_map)
-	var naval := String(reg.get("is_naval", "0")) == "1"
+	var naval := reg.is_naval
 	# Columns retain the settlement shoreline tolerance; fleets need the
 	# exact boundary so a port's nearby sea remains a legal destination.
 	var on_land := MapEconomy.contains_land(data, at) if naval else MapEconomy.cell_at(data, at) >= 0
 	if naval and on_land:
-		return Msg.make("order.refused.fleet_inland", {"regiment": String(reg.get("regiment_code", ""))})
+		return Msg.make("order.refused.fleet_inland", {"regiment": reg.regiment_code})
 	if not naval and not on_land:
-		return Msg.make(into_sea, {"regiment": String(reg.get("regiment_code", ""))})
+		return Msg.make(into_sea, {"regiment": reg.regiment_code})
 	return Msg.ok()
 
 
-static func army_task_replay(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
+static func army_task_replay(req: ActionRequest, state: GameState) -> OrderOutcome:
 	if not req.params.get("request_id", "") is String:
-		return {"error": Msg.make("order.refused.task_bad_params")}
-	var record := ArmyTasks.request_of(state, String(req.params.get("request_id", "")))
-	if record.is_empty():
-		return {}
-	var outcome: Dictionary = record["outcome"]
-	if req.target != "" or record["params"] != req.params or outcome.is_empty() \
+		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.task_bad_params"))
+	var rid := String(req.params.get("request_id", ""))
+	var task := ArmyTasks.task_by_request(state, rid)
+	if task == null:
+		return null
+	var outcome := task.requests[rid].outcome
+	if req.target != "" or task.requests[rid].params != req.params or outcome.is_empty() \
 			or outcome["action_code"] != req.action_code:
-		return {"error": Msg.make("order.refused.request_id_reused_area_task")}
-	return {"outcome": outcome.duplicate(true)}
+		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.request_id_reused_area_task"))
+	return OrderOutcome.of_row(outcome)
 
 
 ## The area order: the free preview decides (its words), then the chancery must
@@ -153,9 +157,9 @@ static func validate_army_task(data: DataRepository, req: ActionRequest, state: 
 			if not key in ["request_id", "task_id"]:
 				return bad
 		var task := ArmyTasks.task_of(state, task_id)
-		if task.is_empty():
+		if task == null:
 			return Msg.make("order.refused.task_no_task")
-		codes = ArmyTasks.live_units(task)
+		codes = task.live_units()
 		if codes.is_empty():
 			return Msg.make("order.refused.task_task_over")
 	else:
@@ -171,18 +175,18 @@ static func validate_army_task(data: DataRepository, req: ActionRequest, state: 
 		var raw: Dictionary = req.params.duplicate(true)
 		raw["id"] = task_id
 		var shown := ArmyTasks.preview(data, state, data.resolve_realm("player_realm"), raw)
-		if not bool(shown["ok"]):
-			return shown["reason"]
+		if not shown.is_ok():
+			return shown.error
 		codes = (raw["unit_codes"] as Array).duplicate()
 		if task_id != "":
 			var task := ArmyTasks.task_of(state, task_id)
 			var sorted := codes.duplicate()
 			sorted.sort()
-			if task.is_empty():
+			if task == null:
 				return Msg.make("order.refused.task_no_task")
-			if sorted != ArmyTasks.held_units(task):
+			if sorted != Array(task.held_units()):
 				return Msg.make("order.refused.task_task_units")
-			if ArmyTasks.live_units(task).is_empty():
+			if task.live_units().is_empty():
 				return Msg.make("order.refused.task_task_over")
 	if BattleOrders.available_gold(state) < OrderCosts.gold_of(data, req.action_code) + ArmyTasks.courier_fees(data, state, codes):
 		return Msg.make("order.refused.task_cannot_pay")
@@ -199,16 +203,15 @@ static func task_warrant(data: DataRepository, req: ActionRequest) -> Dictionary
 		"region": req.params.get("region", "") if req.action_code == "BATTLE_TASK" else ""}
 
 
-static func task_replay(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
+static func task_replay(req: ActionRequest, state: GameState) -> OrderOutcome:
 	if not req.params.get("request_id", "") is String:
-		return {"error": Msg.make("order.refused.task_request_id_not_text")}
-	var record := BattleTaskSystem.task_by_id(state, String(req.params.get("request_id", "")))
-	if record.is_empty():
-		return {}
-	if req.target != "" or not record.has("action_params") or record["action_params"] != req.params \
-			or record["action_outcome"]["action_code"] != req.action_code:
-		return {"error": Msg.make("order.refused.request_id_reused_unit_task")}
-	return {"outcome": record["action_outcome"].duplicate(true)}
+		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.task_request_id_not_text"))
+	var task := BattleTaskSystem.task_by_id(state, String(req.params.get("request_id", "")))
+	if task == null:
+		return null
+	if req.target != "" or task.action_params != req.params or task.action_outcome.get("action_code", "") != req.action_code:
+		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.request_id_reused_unit_task"))
+	return OrderOutcome.of_row(task.action_outcome)
 
 
 static func validate_task(data: DataRepository, req: ActionRequest, state: GameState, target_observed := true) -> Dictionary:
@@ -239,22 +242,20 @@ static func validate_task(data: DataRepository, req: ActionRequest, state: GameS
 	return Msg.ok()
 
 
-static func battle_warrant(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
+static func battle_warrant(req: ActionRequest, state: GameState) -> BattleOrder.Request:
 	var battle := BattleSystem.battle_by_id(state, int(req.params.get("battle_id", -1)))
-	return {"id": String(req.params.get("request_id", "")), "battle_id": int(req.params.get("battle_id", -1)),
-		"side": BattleRules.side_of(battle, String(req.params.get("regiment", ""))),
-		"kind": String(req.params.get("kind", "")), "issued_day": state.absolute_day(),
-		"params": req.params.duplicate(true)}
+	return BattleOrder.Request.new(String(req.params.get("request_id", "")), int(req.params.get("battle_id", -1)),
+		BattleRules.side_of(battle, String(req.params.get("regiment", ""))), String(req.params.get("kind", "")),
+		state.absolute_day(), req.params)
 
 
-static func battle_replay(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
-	var id := String(req.params.get("request_id", ""))
-	if not state.battle_orders.has(id):
-		return {}
-	var record: Dictionary = state.battle_orders[id]
-	if req.target != "" or record["request"]["params"] != req.params:
-		return {"error": Msg.make("order.refused.request_id_reused_warrant")}
-	return {"outcome": record.get("action_outcome", {}).duplicate(true)}
+static func battle_replay(req: ActionRequest, state: GameState) -> OrderOutcome:
+	var order: BattleOrder = state.battle_orders.get(String(req.params.get("request_id", "")))
+	if order == null:
+		return null
+	if req.target != "" or order.request.params != req.params:
+		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.request_id_reused_warrant"))
+	return OrderOutcome.of_row(order.action_outcome)
 
 
 static func validate_battle_order(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
@@ -262,15 +263,15 @@ static func validate_battle_order(data: DataRepository, req: ActionRequest, stat
 		return Msg.make("order.refused.warrant_has_no_target")
 	var code := String(req.params.get("regiment", ""))
 	var reg := Units.row(data, code, state)
-	if reg.is_empty() or not state.regiments.has(code) or ArmySystem.is_foe(state, code) or ArmySystem.realm_of(data, code, state) != data.resolve_realm("player_realm"):
+	if reg == null or not state.regiments.has(code) or ArmySystem.is_foe(state, code) or ArmySystem.realm_of(data, code, state) != data.resolve_realm("player_realm"):
 		return Msg.make("order.refused.army_not_yours")
 	if not CourierSystem.carries_orders(reg):
 		return Msg.make("order.refused.fleet_no_warrant")
-	var quote := BattleOrders.preview(data, state, battle_warrant(data, req, state))
-	if not Msg.is_ok(quote["reason"]):
-		return quote["reason"]
+	var quote := BattleOrders.preview(data, state, battle_warrant(req, state))
+	if not quote.is_ok():
+		return quote.error
 	var fee := fee_for(data, state, code)
-	var reserve := int(quote["reserved_gold"])
+	var reserve := quote.reserved_gold
 	var filing := OrderCosts.gold_of(data, req.action_code) if fee == 0 and reserve == 0 and req.params.get("kind", "") != "surrender" else 0.0
 	if reserve + fee + filing > 0 and BattleOrders.available_gold(state) < reserve + fee + filing:
 		return Msg.make("order.refused.warrant_no_gold")
@@ -280,8 +281,8 @@ static func validate_battle_order(data: DataRepository, req: ActionRequest, stat
 static func validate_formation(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
 	var code := String(req.params.get("regiment", ""))
 	var reg := Units.row(data, code, state)
-	if reg.is_empty() or not state.regiments.has(code) or ArmySystem.is_foe(state, code) \
-			or String(reg.get("kingdom_code", "")) != data.resolve_realm("player_realm"):
+	if reg == null or not state.regiments.has(code) or ArmySystem.is_foe(state, code) \
+			or reg.kingdom_code != data.resolve_realm("player_realm"):
 		return Msg.make("order.refused.army_not_yours")
 	var id := int(req.params.get("battle_id", -1))
 	var battle := BattleSystem.battle_by_id(state, id)
@@ -294,9 +295,9 @@ static func validate_formation(data: DataRepository, req: ActionRequest, state: 
 static func validate_stance(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
 	var code := String(req.params.get("regiment", ""))
 	var reg := Units.row(data, code, state)
-	if reg.is_empty():
+	if reg == null:
 		return Msg.make("order.refused.no_regiment", {"code": code})
-	if ArmySystem.is_foe(state, code) or String(reg["kingdom_code"]) != data.resolve_realm("player_realm"):
+	if ArmySystem.is_foe(state, code) or reg.kingdom_code != data.resolve_realm("player_realm"):
 		return Msg.make("order.refused.not_yours", {"regiment": code})
 	if not CourierSystem.carries_orders(reg):
 		return Msg.make("order.refused.fleet_no_stance", {"regiment": code})
@@ -317,11 +318,11 @@ static func validate_stance(data: DataRepository, req: ActionRequest, state: Gam
 static func validate_supply(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
 	var code := String(req.params.get("regiment", ""))
 	var reg := Units.row(data, code, state)
-	if reg.is_empty():
+	if reg == null:
 		return Msg.make("order.refused.no_regiment", {"code": code})
-	if ArmySystem.is_foe(state, code) or String(reg["kingdom_code"]) != data.resolve_realm("player_realm"):
+	if ArmySystem.is_foe(state, code) or reg.kingdom_code != data.resolve_realm("player_realm"):
 		return Msg.make("order.refused.not_yours", {"regiment": code})
-	if String(reg.get("is_naval", "0")) == "1":
+	if reg.is_naval:
 		return Msg.make("order.refused.fleet_no_supply", {"regiment": code})
 	var local_ok := (req.action_code == "SUPPLY_CARRY_SET" or (req.action_code == "SUPPLY_POINT_SET"
 		and bool(req.params.get("with_column", false)))) and KingSystem.can_command(data, state, code)
@@ -344,7 +345,7 @@ static func validate_supply(data: DataRepository, req: ActionRequest, state: Gam
 			if not Msg.is_ok(why):
 				return why
 		"SUPPLY_POINT_CLEAR":
-			if SupplyLines.line(state, code).is_empty():
+			if SupplyLines.line(state, code) == null:
 				return Msg.make("order.refused.no_supply_point", {"regiment": code})
 		"SUPPLY_CARRY_SET":
 			var days := int(req.params.get("days", 0))
@@ -365,7 +366,7 @@ static func validate_law(data: DataRepository, req: ActionRequest, state: GameSt
 	if not Msg.is_ok(why):
 		return why
 	var quote := LawSystem.preview(data, state, law, value)
-	if BattleOrders.available_gold(state) < int(quote.get("gold", 0)) + int(quote.get("fee", 0)):
+	if BattleOrders.available_gold(state) < quote.gold + quote.fee:
 		return Msg.make("order.refused.decree_reserved_rewards")
 	return Msg.ok()
 
@@ -419,9 +420,9 @@ static func __house_keeps_province(data: DataRepository, state: GameState, cell:
 		return ""
 	if HouseContract.regard(data, state, house) >= int(data.bal("house_sell_keep_regard")):
 		return ""
-	var tax := int((RealmEconomy.realm(data, state)["by_house"] as Dictionary).get(house, 0))
-	var dues := int(HouseContract.month(data, tax, 0, 0)["dues"])
-	if int((state.houses.get(house, {}) as Dictionary).get("unpaid", 0)) > dues * int(data.bal("house_sell_keep_dues_months")):
+	var tax := RealmEconomy.tax_of_house(data, state, house)
+	var dues := HouseContract.month(data, tax, 0, 0).dues
+	if HouseBook.of(state, house).unpaid > dues * int(data.bal("house_sell_keep_dues_months")):
 		return ""
 	return province
 
@@ -442,15 +443,15 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 	if req.action_code == "MANOR_BUY":
 		if crowns:
 			return Msg.make("order.refused.manor_already_crowns", {"manor": cell})
-		var how := MapManors.purchase_kind(data, state, cell)
-		if String(how["kind"]) == "":
-			return how["error"]
+		var how := MapManors.purchase_of(data, state, cell)
+		if not how.is_ok():
+			return how.error
 		var price := MapManors.price_of(data, state, cell)
 		var asks := {"manor": cell, "house": MapManors.owner_of(data, state, cell), "price": int(price)}
 		var kept := __house_keeps_province(data, state, cell)
 		if kept != "":
 			return Msg.make("order.refused.house_keeps_province", {"manor": cell, "house": asks["house"], "province": kept})
-		if String(how["kind"]) == "foreign":
+		if how.kind == "foreign":
 			if BattleOrders.available_gold(state) < price + needs:
 				return Msg.make("order.refused.manor_treasury_short", asks)
 		elif float(state.metrics.get("lord_gold", 0.0)) < price:
@@ -467,7 +468,7 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 		"MANOR_SELL":
 			if not crowns:
 				return Msg.make("order.refused.manor_not_crowns", {"manor": cell})
-			if CrownLoans.pledged(state, {"kind": "manor", "cell": cell}):
+			if CrownLoans.pledged(state, CrownLoan.Security.of_manor(cell)):
 				return Msg.make("order.refused.security_pledged")
 			var buyer := MapManors.default_owner(data, state, cell)
 			if buyer == "" or buyer == MapManors.crown(state):
@@ -496,7 +497,7 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 			if ManorBuildings.free_slots(data, state, cell) <= 0:
 				return Msg.make("order.refused.manor_no_room", {"manor": cell, "used": ManorBuildings.slots_used(state, cell),
 					"slots": ManorBuildings.slots_of(data, cell)})
-			var civil := int(float(data.manor_buildings[String(req.params.get("building", ""))].get("civil_cost", 0)))
+			var civil := data.manor_buildings[building].civil_cost
 			if int(state.metrics.get("lord_civil", 0.0)) < civil:
 				return Msg.make("order.refused.building_no_civil", {"manor": cell, "building": String(req.params.get("building", "")),
 					"need": civil})
@@ -536,7 +537,7 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 				return Msg.make("order.refused.focus_not_allowed", {"manor": cell, "focus": focus})
 			if ManorFocus.focus_of(data, state, cell) == focus:
 				return Msg.make("order.refused.focus_already", {"manor": cell, "focus": focus})
-			var fee := float(data.manor_focus[focus]["switch_cost_gold"])
+			var fee := float(data.manor_focus[focus].switch_cost_gold)
 			if float(state.metrics.get("lord_gold", 0.0)) < fee:
 				return Msg.make("order.refused.focus_purse_short", {"manor": cell, "focus": focus, "gold": int(fee)})
 		"WORKSHOP_RATE":
@@ -560,6 +561,6 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 static func fee_for(data: DataRepository, state: GameState, code: String, local_ok := true) -> int:
 	if local_ok and KingSystem.can_command(data, state, code):
 		return 0
-	if not CourierSystem.joinable(state, CourierSystem.ORDINARY, code, {}).is_empty():
+	if CourierSystem.joinable(state, CourierSystem.ORDINARY, code) != null:
 		return 0
 	return CourierSystem.fee_gold(data, CourierSystem.ORDINARY)

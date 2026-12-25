@@ -3,7 +3,7 @@ extends SessionTest
 func test_encounter_displays_frozen_clauses_without_renegotiation() -> void:
 	var panel: BattleEncounterPanel = load("res://scenes/panels/battle_encounter_panel.tscn").instantiate()
 	add_child_autofree(panel)
-	panel.show_decision({"token": "1:encounter:5"}, "the field", {"agreements": "Herald safety — agreed: protect (received A v2 / D v3)"})
+	panel.show_decision(DecisionView.Encounter.new(), "the field", "Herald safety — agreed: protect (received A v2 / D v3)")
 	assert_true(String(panel.get_node("%Summary").text).contains("received A v2 / D v3"))
 	assert_false(String(panel.get_node("%Summary").text).contains("renegotiate"))
 	var scroll: ScrollContainer = panel.get_node("Center/Window/Body/ClauseScroll")

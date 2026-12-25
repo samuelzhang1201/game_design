@@ -9,10 +9,10 @@ var repo: DataRepository
 func before_all() -> void:
 	repo = SuiteData.repo()
 
-func _at_cell(id: int, naval := false) -> Dictionary:
+func _at_cell(id: int, naval := false) -> Unit:
 	var c := MapTerrain.cell_center(repo, repo.cells[id])
-	return {"regiment_code": "t", "kingdom_code": "t", "x": str(c.x), "y": str(c.y),
-		"is_naval": "1" if naval else "0", "infantry": "1000"}
+	return Unit.from_row({"regiment_code": "t", "kingdom_code": "t", "x": c.x, "y": c.y,
+		"is_naval": naval, "infantry": 1000})
 
 func _land_cell(pred: Callable) -> int:
 	var ids := repo.cells.keys()
@@ -65,7 +65,7 @@ func test_battle_odds_swap_symmetrically_with_the_ground() -> void:
 	# hand-checked value.
 	var s := SuiteData.campaign(repo, 7)
 	var mine := MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s)
-	var land: Array = mine.filter(func(r: Dictionary) -> bool: return String(r.get("is_naval", "0")) != "1")
+	var land: Array = mine.filter(func(r: Unit) -> bool: return not r.is_naval)
 	assert_gte(land.size(), 2)
 	var a := ""
 	var b := ""
@@ -73,8 +73,8 @@ func test_battle_odds_swap_symmetrically_with_the_ground() -> void:
 		for j in land.size():
 			if i == j:
 				continue
-			var ca := String(land[i]["regiment_code"])
-			var cb := String(land[j]["regiment_code"])
+			var ca: String = land[i].regiment_code
+			var cb: String = land[j].regiment_code
 			if ArmyTerrain.elevation_of(repo, Units.row(repo, ca, s), s) \
 					!= ArmyTerrain.elevation_of(repo, Units.row(repo, cb, s), s):
 				a = ca

@@ -12,7 +12,7 @@ static func persona_context(id: String, state: GameState, data: DataRepository) 
 	var c: Character = state.characters[id]
 	var trait_labels: Array = []
 	for t in c.traits:
-		trait_labels.append(String(data.traits[t]["label"]) if data.traits.has(t) else String(t))
+		trait_labels.append(data.traits[t].label if data.traits.has(t) else String(t))
 	var attrs: Array = []
 	for a in ["ambition","loyalty","integrity","boldness","piety","compassion",
 			"vanity","temper","pragmatism","health","wealth","prestige","influence"]:
@@ -53,20 +53,18 @@ static func action_catalog(state: GameState, data: DataRepository) -> String:
 	var catalog := ""
 	for code: String in data.actions:
 		if ActionSystem.executes(data, code):
-			catalog += "- %s: %s\n" % [code, data.actions[code].get("notes", "")]
+			catalog += "- %s: %s\n" % [code, data.actions[code].notes]
 	catalog += "Kinds for ARMY_TASK: %s\n" % "|".join(PackedStringArray(ActionSystem.task_kinds(data)))
-	if data.actions.has(LawSystem.ACTION) and not data.law_order.is_empty():
+	if data.actions.has(LawSystem.ACTION) and not data.laws.is_empty():
 		catalog += "Laws for %s (law: label, values, decreed now):\n" % LawSystem.ACTION
-		for law: String in data.law_order:
-			var d: Dictionary = data.laws[law]
-			var values: Array = d["values"]
-			var span := "%s..%s" % [values[0], values[1]] if String(d["kind"]) == "range" \
-				else "|".join(PackedStringArray(values))
-			catalog += "  %s: %s, %s, now %s\n" % [law, String(d["label"]), span,
+		for law in data.laws:
+			var d := data.laws[law]
+			var span := "%d..%d" % [d.lowest, d.highest] if d.is_range() else "|".join(PackedStringArray(d.options))
+			catalog += "  %s: %s, %s, now %s\n" % [law, d.label, span,
 				LawSystem.decreed(data, state, law)]
 	for seat: String in CouncilSeats.to_fill(data, state):
 		catalog += "Candidates for %s, seat %s: %s\n" % [CouncilSeats.RECRUIT, seat, ", ".join(PackedStringArray(
-			CouncilSeats.open_rows(data, state, seat).map(func(row: Dictionary) -> String: return row["candidate"])))]
+			CouncilSeats.open_rows(data, state, seat).map(func(row: SeatCandidate) -> String: return row.candidate)))]
 	return catalog
 
 ## The model's language (I18N.md §6): its narrative and reasons
@@ -74,8 +72,12 @@ static func action_catalog(state: GameState, data: DataRepository) -> String:
 ## player reads now (TranslationServer's locale, named in English for the
 ## model). Codes, paths and tones stay as the catalog gives them.
 static func language_line() -> String:
-	return "Write the narrative and every reason in %s; keep every code, path, id and tone exactly as given." \
-		% TranslationServer.get_locale_name(TranslationServer.get_locale())
+	return "Write the narrative and every reason in %s; keep every code, path, id and tone exactly as given." % language()
+
+
+## The language the player reads now, named in English.
+static func language() -> String:
+	return TranslationServer.get_locale_name(TranslationServer.get_locale())
 
 
 ## Compact kernel-truth snapshot for a typed order's reply ("how is my
@@ -93,8 +95,8 @@ static func realm_facts(state: GameState) -> String:
 ## one reply, bound by the correlation rules below; the validator and the
 ## ledger clamp everything the model proposes, and the model may only move
 ## the fields WorldLedger.prompt_catalog offers.
-static func order_prompts(player_text: String, speaker_id: String, report: TickReport,
-		state: GameState, data: DataRepository) -> Dictionary:
+static func order_prompts(player_text: String, speaker_id: String, state: GameState,
+		data: DataRepository) -> Dictionary:
 	var persona := persona_context(speaker_id, state, data) if speaker_id != "" else \
 		"the court herald — a neutral clerk who records the ruler's orders and answers plainly."
 	var catalog := action_catalog(state, data)
@@ -106,6 +108,13 @@ static func order_prompts(player_text: String, speaker_id: String, report: TickR
 			choice_ids.append("%s (%s)" % [choice.choice_id, _choice_label(data, state.pending_event.event_id, choice.choice_id)])
 		event_ctx = ("\nAn event awaits a decision. To resolve it use action_code"
 			+ " EVENT_CHOICE with params {\"choice_id\": one of: %s}.") % ", ".join(choice_ids)
+	var debate := CouncilDebates.standing(state)
+	if debate != null:
+		event_ctx += ("\nTwo ministers have fallen out before the ruler over the decision \"%s\" and wait for a ruling: %s"
+			+ " approves of it, %s does not. If the ruler's words settle it, use action_code %s with params {\"side\": one of: %s, %s"
+			+ " (the one the ruler agrees with), %s (the ruler takes no side)}.") % [Words.text(data, state, debate.label),
+			__named(state, debate.favours), __named(state, debate.opposes), CouncilDebates.RULE, debate.favours, debate.opposes,
+			CouncilDebates.NEITHER]
 	var system := """You roleplay one voice at a medieval royal court, speaking to the ruler. You are %s
 The realm today (engine truth — quote these numbers, never invent others):
 %s
@@ -129,8 +138,30 @@ tone is one of respectful|neutral|curt|flattering|threatening|dismissive.%s
 promise_code in promises MUST be one of the legal action codes above.
 %s
 Current tick: %d.""" % [persona, realm_facts(state), catalog,
-		WorldLedger.prompt_catalog(data, state), ids, event_ctx, language_line(), report.tick]
+		WorldLedger.prompt_catalog(data, state), ids, event_ctx, language_line(), state.tick]
 	return {"system": system, "user": player_text}
+
+## A council debate's one call: both ministers' speeches, and nothing else. Who argues, over
+## what and what came of it are the kernel's; the model gives them the words.
+static func debate_prompts(debate: CouncilDebate, state: GameState, data: DataRepository) -> Dictionary:
+	var system := """You write one short exchange at a medieval royal council, before the ruler. Two ministers have fallen out over a decision the ruler has already taken: "%s". What divides them is %s.
+FIRST, who approves of the decision: %s
+SECOND, who does not, and answers the first: %s
+The realm today (engine truth: name no number that is not here):
+%s
+Output ONLY a JSON object, no prose outside it, shaped exactly:
+{"favours": "what the first says", "opposes": "what the second answers"}
+- Two to four spoken sentences each, to the ruler, in that person's own voice and temper. No names before the words, no stage directions.
+- The second answers what the first has just said.
+- They argue. Nobody decides anything, promises anything, or tells of anything that has happened beyond the decision and the facts above.
+Write both in %s.""" % [Words.text(data, state, debate.label), Words.word("ideology.axis", debate.axis),
+		persona_context(debate.favours, state, data), persona_context(debate.opposes, state, data),
+		realm_facts(state), language()]
+	return {"system": system, "user": "Let them speak."}
+
+
+static func __named(state: GameState, id: String) -> String:
+	return "%s (%s)" % [id, (state.characters[id] as Character).display_name]
 
 # No event prompt exists by design. Event stories
 # are fixed authored prose from game_story/RANDOM_EVENTS.md, delivered by

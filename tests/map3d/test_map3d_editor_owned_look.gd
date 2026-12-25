@@ -209,7 +209,7 @@ func test_the_roads_and_bridges_draw_what_their_tres_say() -> void:
 					or look.get_shader_parameter(uname) == null:
 				continue
 			assert_eq(live.get_shader_parameter(uname), look.get_shader_parameter(uname), "%s.%s" % [pair[0], uname])
-	var bridges := v._world.get_node("Bridges") as MeshInstance3D
+	var bridges := v._world.get_node("Bridges") as Node3D
 	assert_not_null(bridges, "the world's own Bridges node")
 	assert_eq(bridges.get_parent(), v._world, "never a node made beside it")
 

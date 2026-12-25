@@ -26,6 +26,7 @@ army_march_grid_px,4,"march slope: the march grid's cell in pack px (4 px = 200 
 army_march_slope_smooth_m,40,"march slope (bake_march_grid.py): the heights are box-blurred over this radius in 3D-world metres before the slope is taken, so 20 m vertex noise and a house terrace do not read as a cliff"
 army_march_slope_run_m,120,"march slope (bake_march_grid.py): the slope is the rise across this run of 3D-world metres (a central difference), the scale a column climbs at; a cell keeps the steepest it holds"
 army_march_land_min_permille,500,"march slope (bake_march_grid.py): a cell with fewer of its vertices above the waterline than this per mille is water, impassable to a land column (rivers stay fordable: a 200 m cell is never mostly river)"
+army_march_shore_step_m,250,"march road (MarchShore): how often, in the pack's metres, a road's leg is asked whether it lies over water by the drawn shore; a bay narrower than this can be missed"
 army_march_snap_cells,8,"march slope (MarchPath.nearest_open): a march that starts or ends on a closed cell (a scarp, a shore) is routed from the nearest open cell within this many cells; none nearer and it walks the straight line"
 army_max_slope,1000,"march slope: a land column never crosses a march-grid cell steeper than this, rise per run in per mille as the 3D map draws it (1000 = 45 degrees: the terrace scarps block, the ridged mountains and every gentle hill do not); MarchPath routes round it"
 army_morale_drift_per_month,6,LEDGER M1: points morale moves toward its mark a month
@@ -70,7 +71,7 @@ supply_cart_milligold_per_unit_km,1,"army supply: cartage, in thousandths of a g
 supply_buy_markup_permille,200,army supply: a house sells its stock to the crown at its value plus this per mille
 supply_warn_town_days,10,army supply: a supply town whose stores hold fewer days of its lines' draw than this sends a warning
 supply_recovered_days,3,"army supply: a regiment or a supply town is warned of again only after it held this many days more than the days it is warned at (army_supply_low_days, supply_warn_town_days)"
-supply_letter_days,7,"the king's letters: a letter of gathered supply news grows a line for each new piece of news for this many days, then the next one begins"
+army_letter_days,7,"the king's letters: a letter of gathered news of the army (its supplies, its deserters, its plunder) grows a line for each new piece of news for this many days, then the next one begins"
 supply_told_days,90,the king's letters: an empty supply town whose regiments the realm feeds is told of again only after this many days
 ghost_keep_days,20,"the crown's sight: a ghost — where an enemy unit was last seen or reported, or where the border rumour put a host — is forgotten once older than this many days (kept at exactly this age). 20 keeps the rumour's ghost until the hosts have crossed and been seen"
 army_split_cap_men,600,"Legacy equipment-split reconstruction cap; new opening and paid entries use army_living_cap_men"

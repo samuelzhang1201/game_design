@@ -93,10 +93,10 @@ func _rows_for(tab: String) -> Array:
 			var rows2 := [[Words.say(session.kernel.data, session.kernel.state, "ui.info.church_opinion"), str(int(m["church_opinion"]))]]
 			var chaplain := _seat_holder("chaplain")
 			if chaplain != null:
-				rows2.append([Words.say(session.kernel.data, session.kernel.state, "ui.info.chaplain"), Words.say(session.kernel.data, session.kernel.state, "ui.info.chaplain_line", {"name": chaplain.display_name, "piety": int(chaplain.attributes["piety"])})])
+				rows2.append([Words.say(session.kernel.data, session.kernel.state, "ui.info.chaplain"), Words.say(session.kernel.data, session.kernel.state, "ui.info.chaplain_line", {"name": Msg.person(chaplain.id), "piety": int(chaplain.attributes["piety"])})])
 			var cassian: Character = session.kernel.state.characters.get("char_prophet_cassian")
 			if cassian != null:
-				rows2.append([Words.say(session.kernel.data, session.kernel.state, "ui.info.street_preacher"), Words.say(session.kernel.data, session.kernel.state, "ui.info.preacher_line", {"name": cassian.display_name, "opinion": cassian.opinion})])
+				rows2.append([Words.say(session.kernel.data, session.kernel.state, "ui.info.street_preacher"), Words.say(session.kernel.data, session.kernel.state, "ui.info.preacher_line", {"name": Msg.person(cassian.id), "opinion": cassian.opinion})])
 			return rows2
 	return []
 
@@ -124,7 +124,7 @@ func _family_rows() -> Array:
 			h["rated"] = int(h["rated"]) + 1
 		for seat: String in session.kernel.state.council:
 			if String(session.kernel.state.council[seat]) == id:
-				(h["seats"] as Array).append(Words.data_line(session.kernel.data, session.kernel.data.seats.get(seat, {"label": seat}), "label"))
+				(h["seats"] as Array).append(Words.text(session.kernel.data, session.kernel.state, session.kernel.data.seats[seat].named()) if session.kernel.data.seats.has(seat) else seat)
 		if id == "you":
 			(h["seats"] as Array).append(Words.say(session.kernel.data, session.kernel.state, "ui.info.crown"))
 	var names := houses.keys()

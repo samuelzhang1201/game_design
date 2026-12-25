@@ -38,11 +38,7 @@ func _bake() -> void:
 	var ctx := Map3DContext.new(session.kernel.data, WORLD)
 	var row := Map3DQuality.row(session.kernel.data, "high")
 	var qual := Map3DQualityView.new(session.kernel.data, row)
-	var rv := Map3DLayerRivers.arrays_for(ctx, _dir, qual.river_step())
-	var rd := Map3DLayerRoads.plan_for(ctx, rv["courses"], qual.road_step())
-	var meshes := {"rivers": Map3DLayerBake.mesh_of(rv["arrays"]),
-		"roads": Map3DLayerBake.mesh_of(rd["Roads"]), "trails": Map3DLayerBake.mesh_of(rd["Trails"]),
-		"bridges": Map3DLayerRoads.bridge_mesh(ctx, rd["bridges"])}
+	var meshes := Map3DLayerBake.made(ctx, _dir, qual)
 	assert_eq(Map3DLayerBake.save(_dir, row, Map3DLayerBake.key(session.kernel.data, _dir, row), meshes), OK)
 
 

@@ -2,297 +2,375 @@ class_name BattleReport
 extends RefCounted
 
 ## First entry owns the baseline even if a reinforcement leaves and rejoins.
-static func enroll(state: GameState, battle: Dictionary, code: String, side: String) -> void:
-	if not battle.has("personnel_entries"):
-		battle["personnel_entries"] = {}
+static func enroll(state: GameState, battle: Battle, code: String, side: String) -> void:
 	for id: String in UnitRoster.cohort_ids_of(state, code):
-		if battle.personnel_entries.has(id):
-			var previous: Dictionary = battle.personnel_entries[id]
-			if previous.has("exit_counts"):
-				var outside: Dictionary = previous.get("outside_delta", {})
+		if battle.book.personnel_entries.has(id):
+			var previous := battle.book.personnel_entries[id]
+			if not previous.exit_counts.is_empty():
+				var outside := previous.outside_delta
 				for status: String in ["dead", "captured_current", "released"]:
 					outside[status] = int(previous.exit_counts[status]) - state.military_cohorts[id].count_of(status)
-				previous["outside_delta"] = outside
 				# Off-field losses stay survivors of their earlier visit; healing can change live status.
-				previous["away_survivors"] = maxi(0, int(previous.exit_counts.fit) + int(previous.exit_counts.wounded)
+				previous.away_survivors = maxi(0, int(previous.exit_counts.fit) + int(previous.exit_counts.wounded)
 					- state.military_cohorts[id].fit - state.military_cohorts[id].wounded)
-				previous.erase("exit_counts")
+				previous.unset("exit_counts")
 			continue
 		var cohort: MilitaryCohort = state.military_cohorts[id]
 		if cohort.stage != "active":
 			continue
-		var counts := {}
+		var entry := BattleRecord.PersonnelEntry.new()
+		entry.unit_code = code
+		entry.side = side
 		for status: String in MilitaryRoster.PERSONNEL_STATES:
-			counts[status] = cohort.count_of(status)
-		battle.personnel_entries[id] = {"unit_code": code, "side": side, "counts": counts,
-			"identity": cohort.identity, "person_id": cohort.person_id}
-	if not battle.has("unit_entries"):
-		battle["unit_entries"] = {}
-	if not battle.unit_entries.has(code):
+			entry.counts[status] = cohort.count_of(status)
+		entry.identity = cohort.identity
+		entry.person_id = cohort.person_id
+		battle.book.personnel_entries[id] = entry
+	if not battle.book.unit_entries.has(code):
 		var who := identity(state, code)
-		battle.unit_entries[code] = {"code": code, "side": side, "label": who.label, "realm": who.realm,
-			"commander_id": UnitRoster.commander_of(state, code),
-			"supplies": int(state.regiments.get(code, state.foes.get(code, {})).get("supplies", 0)),
-			"day": state.absolute_day()}
+		var unit := BattleRecord.UnitEntry.new()
+		unit.code = code
+		unit.side = side
+		unit.label = who.label
+		unit.realm = who.realm
+		unit.commander_id = UnitRoster.commander_of(state, code)
+		unit.supplies = __supplies(state, code)
+		unit.day = state.absolute_day()
+		battle.book.unit_entries[code] = unit
 	else:
-		battle.unit_entries[code].erase("exit_supplies")
+		battle.book.unit_entries[code].unset("exit_supplies")
+
+## What `code` carries; 0 for a unit with no record.
+static func __supplies(state: GameState, code: String) -> int:
+	var r := Regiment.of(state, code)
+	return r.supplies if r != null else 0
 
 ## Freeze a departing cohort so later fighting elsewhere cannot rewrite this battle.
-static func leave(state: GameState, battle: Dictionary, code: String) -> void:
-	if battle.get("unit_entries", {}).has(code) and not battle.unit_entries[code].has("exit_supplies"):
-		battle.unit_entries[code]["exit_supplies"] = int(state.regiments.get(code, state.foes.get(code, {})).get("supplies", 0))
-	for id: String in battle.get("personnel_entries", {}):
-		var entry: Dictionary = battle.personnel_entries[id]
-		if entry.unit_code == code and not entry.has("exit_counts"):
-			entry["exit_counts"] = _counts(state, id, entry)
+static func leave(state: GameState, battle: Battle, code: String) -> void:
+	if battle.book.unit_entries.has(code) and battle.book.unit_entries[code].exit_supplies == null:
+		battle.book.unit_entries[code].exit_supplies = __supplies(state, code)
+	for id: String in battle.book.personnel_entries:
+		var entry := battle.book.personnel_entries[id]
+		if entry.unit_code == code and entry.exit_counts.is_empty():
+			entry.exit_counts = _counts(state, id, entry)
 
-static func _counts(state: GameState, id: String, entry: Dictionary) -> Dictionary:
-	if entry.has("exit_counts"):
+static func _counts(state: GameState, id: String, entry: BattleRecord.PersonnelEntry) -> Dictionary:
+	if not entry.exit_counts.is_empty():
 		return entry.exit_counts
 	var counts := {}
 	for status: String in MilitaryRoster.PERSONNEL_STATES:
-		counts[status] = state.military_cohorts[id].count_of(status) + int(entry.get("outside_delta", {}).get(status, 0))
-	counts["fit"] += int(entry.get("away_survivors", 0))
+		counts[status] = state.military_cohorts[id].count_of(status) + int(entry.outside_delta.get(status, 0))
+	counts["fit"] += entry.away_survivors
 	return counts
 
-static func tally(state: GameState, battle: Dictionary, identity := "") -> Dictionary:
-	var out := {}
-	for side: String in BattleSystem.SIDES:
-		out[side] = {"participants": 0, "fit": 0, "wounded": 0, "dead": 0, "captured": 0, "released": 0}
-	var ids: Array = battle.get("personnel_entries", {}).keys()
+static func tally(state: GameState, battle: Battle, identity := "") -> BattleRecord.Tally:
+	var out := BattleRecord.Tally.new()
+	var ids: Array = battle.book.personnel_entries.keys()
 	ids.sort()
 	for id: String in ids:
-		var entry: Dictionary = battle.personnel_entries[id]
+		var entry := battle.book.personnel_entries[id]
 		if identity != "" and entry.identity != identity:
 			continue
 		var baseline: Dictionary = entry.counts
 		var cohort := _counts(state, id, entry)
-		var counts: Dictionary = out[entry.side]
+		var counts := out.side(entry.side)
 		counts.participants += int(baseline.fit) + int(baseline.wounded)
 		counts.fit += int(cohort.fit)
 		counts.wounded += int(cohort.wounded)
 		counts.dead += int(cohort.dead) - int(baseline.dead)
 		var captured_here := 0
 		var released_captives := 0
-		for batch: Dictionary in state.prisoner_batches.values():
-			if batch.get("source_cohort", "") == id and BattleSystem.canonical(state, int(batch.get("battle_id", -1))) == int(battle["id"]):
-				captured_here += int(batch.get("initial_count", int(batch.commoners) + int(batch.nobles)))
-				released_captives += int(batch.get("released_count",
-					batch.get("initial_count", int(batch.commoners) + int(batch.nobles)) if batch.get("disposition", "") == "released" else 0))
+		for batch: PrisonerBatch in state.prisoner_batches.values():
+			if batch.source_cohort == id and BattleSystem.canonical(state, batch.battle_id) == battle.id:
+				captured_here += batch.initial_count
+				released_captives += batch.released_count
 		counts.captured += captured_here
 		counts.released += maxi(0, int(cohort.released) - int(baseline.released) - released_captives)
 	return out
 
 ## Who a unit on the roster is, {label, realm}, for what outlives it there.
 static func identity(state: GameState, code: String) -> Dictionary:
-	var row: Dictionary = state.army_roster.get(code, {})
-	return {"label": String(row.get("label", code)), "realm": String(row.get("kingdom_code", ""))}
+	var row: Unit = state.army_roster.get(code)
+	if row == null:
+		return {"label": code, "realm": ""}
+	return {"label": row.label, "realm": row.kingdom_code}
 
 ## A save from before a battle's entries said who its units are: told from the roster.
 static func ensure(state: GameState) -> void:
-	for battle: Dictionary in state.battles:
-		for code: String in battle.get("unit_entries", {}):
-			battle.unit_entries[code].merge(identity(state, code))
+	for battle: Battle in BattleSystem.edit_all(state):
+		for code: String in battle.book.unit_entries:
+			var entry := battle.book.unit_entries[code]
+			var who := identity(state, code)
+			if not entry.holds("label"):
+				entry.label = who.label
+			if not entry.holds("realm"):
+				entry.realm = who.realm
 
 ## Who a unit of a battle is, {label, realm}: its roster row, else as it stood when
 ## it entered the battle. A militia is off the roster the day its siege ends, before
 ## that day's letters are written.
 static func fighter(repo: DataRepository, state: GameState, battle_id: int, code: String) -> Dictionary:
-	var row := Units.row(repo, code, state) if repo != null else {}
-	if not row.is_empty():
-		return {"label": String(row.get("label", code)), "realm": String(row.get("kingdom_code", ""))}
+	var row := Units.row(repo, code, state) if repo != null else null
+	if row != null:
+		return {"label": row.label, "realm": row.kingdom_code}
 	var id := BattleSystem.canonical(state, battle_id)
-	var entry: Dictionary = BattleSystem.battle_by_id(state, id).get("unit_entries", {}).get(code, {})
-	if entry.is_empty():
-		for unit: Dictionary in state.battle_records.get(str(id), {}).get("participants", []):
+	var fighting := BattleSystem.battle_by_id(state, id)
+	var entry: BattleRecord.UnitEntry = fighting.book.unit_entries.get(code) if fighting != null else null
+	if entry == null and state.battle_records.has(str(id)):
+		for unit in state.battle_records[str(id)].participants:
 			if unit.code == code:
 				entry = unit
-	return {"label": String(entry.get("label", code)), "realm": String(entry.get("realm", ""))}
+	if entry == null:
+		return {"label": code, "realm": ""}
+	return {"label": entry.label if entry.holds("label") else code, "realm": entry.realm}
 
-## Private kernel truth. Delivery/presentation never reads this storage directly.
-static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
+## Private kernel truth. Delivery/presentation never reads this storage directly. Null for no such
+## battle.
+static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> BattleRecord:
 	var key := str(battle_id)
 	if state.battle_records.has(key):
-		return (state.battle_records[key] as Dictionary).duplicate(true)
+		return state.battle_records[key].clone() as BattleRecord
 	var battle := BattleSystem.battle_by_id(state, battle_id)
-	if battle.is_empty():
-		return {"error": Msg.diag("battle_report.no_battle", {"battle_id": battle_id})}
-	var record := {"battle_id": battle_id, "start_day": int(battle.get("start_day", state.absolute_day())),
-		"end_day": state.absolute_day(), "rounds": int(battle.get("rounds", 0)),
-		"place_x_m": int(battle.get("place_x_m", 0)), "place_y_m": int(battle.get("place_y_m", 0)),
-		"town": String(battle.get("town", "")), "personnel": tally(state, battle),
-		"identities": {"commoner": tally(state, battle, "commoner"), "noble": tally(state, battle, "noble")},
-		"entries": battle.get("personnel_entries", {}).duplicate(true),
-		"reinforcements": battle.get("reinforcement_evidence", []).duplicate(true), "prisoners": [],
-		"custody": custody_batches(repo, state, battle_id)}
-	for batch: Dictionary in state.prisoner_batches.values():
-		if BattleSystem.canonical(state, int(batch.get("battle_id", -1))) == battle_id:
-			var captured := batch.duplicate(true)
-			captured["holder_label"] = String(Units.row(repo, String(batch.holder_code), state).get("label", batch.holder_code)) if repo != null else batch.holder_code
-			captured["named"] = []
-			for person: String in batch.get("named_ids", []):
-				var character: Character = state.characters.get(person) as Character
-				captured.named.append({"id": person, "name": character.display_name if character != null else person})
+	if battle == null:
+		return null
+	var record := BattleRecord.new()
+	record.battle_id = battle_id
+	record.start_day = battle.start_day
+	record.end_day = state.absolute_day()
+	record.rounds = battle.rounds
+	record.place_x_m = battle.at().x
+	record.place_y_m = battle.at().y
+	record.town = battle.town
+	record.personnel = tally(state, battle)
+	record.identities = {"commoner": tally(state, battle, "commoner"), "noble": tally(state, battle, "noble")}
+	for id: String in battle.book.personnel_entries:
+		record.entries[id] = battle.book.personnel_entries[id].clone() as BattleRecord.PersonnelEntry
+	for arrival in battle.happenings.reinforcement_evidence:
+		record.reinforcements.append(arrival.clone() as Battle.Arrival)
+	record.custody = custody_batches(repo, state, battle_id)
+	record.keep("custody")
+	for batch: PrisonerBatch in state.prisoner_batches.values():
+		if BattleSystem.canonical(state, batch.battle_id) == battle_id:
+			var captured := BattleRecord.Captive.new()
+			captured.read(batch.to_dict())
+			captured.holder_label = Units.label_of(repo, batch.holder_code, state, batch.holder_code) if repo != null else batch.holder_code
+			for person in batch.named_ids:
+				var named := BattleRecord.Named.new()
+				named.id = person
+				named.name = Msg.person(person)
+				captured.named.append(named)
 			record.prisoners.append(captured)
-	record["place"] = BattleSystem.place_label(repo, state, {"town": record.town, "place_x_m": record.place_x_m, "place_y_m": record.place_y_m}) if repo != null else Msg.make("battle.report.the_field")
-	record["duration_days"] = maxi(1, int(record.end_day) - int(record.start_day) + 1)
-	record["participants"] = []
-	for unit: Dictionary in battle.get("unit_entries", {}).values():
-		var participant := unit.duplicate(true)
-		participant.merge(fighter(repo, state, battle_id, unit.code), true)
-		var commander: Character = state.characters.get(unit.commander_id) as Character
-		participant["fled"] = __fled(state, battle, String(unit.code))
-		participant["commander"] = commander.display_name if commander != null else Msg.make("battle.report.field_officers")
+	record.place = BattleSystem.place_label(repo, state, record.town, battle.at()) if repo != null else Msg.make("battle.report.the_field")
+	record.duration_days = maxi(1, record.end_day - record.start_day + 1)
+	for unit: BattleRecord.UnitEntry in battle.book.unit_entries.values():
+		var participant := BattleRecord.Participant.new()
+		participant.read(unit.to_dict())
+		var who := fighter(repo, state, battle_id, unit.code)
+		participant.label = who.label
+		participant.realm = who.realm
+		participant.fled = __fled(state, battle, unit.code)
+		participant.commander = Msg.person(unit.commander_id) if state.characters.has(unit.commander_id) else Msg.make("battle.report.field_officers")
 		if BattleTacticUse.of(battle, unit.code) != "":
-			participant["tactic"] = BattleTacticUse.of(battle, unit.code)
+			participant.tactic = BattleTacticUse.of(battle, unit.code)
 		record.participants.append(participant)
-	record.participants.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return String(a.code) < String(b.code) if a.side == b.side else String(a.side) < String(b.side))
-	record["formations"] = battle.get("formations", {}).duplicate(true)
-	if battle.has("hint"):
-		record["hint"] = battle["hint"].duplicate()
-	record["orders"] = []
-	record["equipment"] = []
-	record["supplies"] = []
-	for unit: Dictionary in record.participants:
-		record.supplies.append({"unit_code": unit.code, "before": unit.supplies,
-			"after": int(unit.get("exit_supplies", state.regiments.get(unit.code, state.foes.get(unit.code, {})).get("supplies", 0)))})
+	record.participants.sort_custom(func(a: BattleRecord.Participant, b: BattleRecord.Participant) -> bool:
+		return a.code < b.code if a.side == b.side else a.side < b.side)
+	for side: String in BattleSystem.SIDES:
+		if battle.side(side).formation != null:
+			record.formations[side] = battle.side(side).formation.clone() as Battle.Formation
+	record.hint = battle.conduct.hint.clone() as Battle.Hint if battle.conduct.hint != null else null
+	for unit in record.participants:
+		var stores := BattleRecord.Stores.new()
+		stores.unit_code = unit.code
+		stores.before = unit.supplies
+		stores.after = int(unit.exit_supplies) if unit.exit_supplies != null else __supplies(state, unit.code)
+		record.supplies.append(stores)
 	for id: String in state.battle_orders:
-		var order: Dictionary = state.battle_orders[id]
-		if BattleSystem.canonical(state, int(order.get("request", {}).get("battle_id", -1))) != battle_id: continue
-		record.orders.append(order.duplicate(true))
-		var handoff: Dictionary = order.get("result", {}).get("capture_handoff", {})
-		if bool(handoff.get("accepted", false)):
-			for unit: Dictionary in handoff.get("units", []):
-				record.equipment.append({"unit_code": unit.unit_code, "equipment": unit.get("equipment", {}).duplicate(true), "reason": handoff.reason})
-	record["events"] = battle.get("report_events", []).duplicate(true)
-	for event: Dictionary in state.battle_events.values():
-		if int(event.get("battle_id", -1)) == battle_id:
-			record.events.append(event.duplicate(true))
-	record["family_changes"] = battle.get("family_changes", []).duplicate(true)
-	record["outcome"] = battle.get("report_outcome", {}).duplicate(true)
-	state.battle_records[key] = record.duplicate(true)
-	return record
+		var order: BattleOrder = state.battle_orders[id]
+		if not order.is_of(state, battle_id):
+			continue
+		record.orders.append(order.clone() as BattleOrder)
+		var handoff := order.result.capture_handoff
+		if handoff != null:
+			for unit in handoff.units:
+				var gear := BattleRecord.Gear.new()
+				gear.unit_code = unit.unit_code
+				gear.equipment = unit.equipment.duplicate(true)
+				gear.reason = handoff.reason
+				record.equipment.append(gear)
+	record.events = battle.book.report_events.duplicate(true)
+	for event: BattleEvent in state.battle_events.values():
+		if event.battle_id == battle_id:
+			record.events.append(event.to_dict())
+	for change in battle.book.family_changes:
+		record.family_changes.append(change.clone() as FamilyLosses.Grief)
+	if battle.book.report_outcome != null:
+		record.outcome = battle.book.report_outcome.clone() as BattleRecord.Outcome
+	state.battle_records[key] = record
+	return record.clone() as BattleRecord
 
 ## The fit men of unit `code` who fled, 0 when it did not break. They live to fight again, so they are
 ## among the side's `fit` too.
-static func __fled(state: GameState, battle: Dictionary, code: String) -> int:
+static func __fled(state: GameState, battle: Battle, code: String) -> int:
 	var out := 0
-	if battle.get("broken", {}).has(code):
-		for id: String in battle.get("personnel_entries", {}):
-			if battle.personnel_entries[id].unit_code == code:
-				out += int(_counts(state, id, battle.personnel_entries[id]).fit)
+	if battle.flight.broken.has(code):
+		for id: String in battle.book.personnel_entries:
+			if battle.book.personnel_entries[id].unit_code == code:
+				out += int(_counts(state, id, battle.book.personnel_entries[id]).fit)
 	return out
 
-## A later defeat changes custody, not the original capture's battle attribution.
-static func custody_batches(repo: DataRepository, state: GameState, battle_id: int) -> Array:
-	var changed := {}
+## Captives as a battle's record tells of them: with the realms that held them until its fighting
+## took them away.
+class Custody:
+	extends PrisonerBatch
+
+	var previous_holder_realms: Array[String] = []
+
+
+	func _always() -> Array[String]:
+		return super() + (["previous_holder_realms"] as Array[String])
+
+
+## The captives taken in the battle, and those who changed hands in it: a later defeat changes who
+## holds them, not the battle they were taken in.
+static func custody_batches(repo: DataRepository, state: GameState, battle_id: int) -> Array[Custody]:
+	var changed: Dictionary[String, Array] = {}   # batch -> the realms that lost it
 	for event_id: String in state.prisoner_events:
 		if not event_id.begins_with("battle_holder:%d:" % battle_id): continue
-		var event: Dictionary = state.prisoner_events[event_id]
-		var holder := String(event.get("request", {}).get("holder", ""))
-		var realm := ArmySystem.realm_of(repo, holder, state) if repo != null and holder != "" else ""
-		for id: String in event.get("result", {}).get("batch_ids", []):
+		var event := state.prisoner_events[event_id]
+		var realm := ArmySystem.realm_of(repo, event.handover.holder, state) if repo != null else ""
+		for id in event.batch_ids:
 			if not changed.has(id): changed[id] = []
 			if not realm in changed[id]: changed[id].append(realm)
-	var out: Array = []
+	var out: Array[Custody] = []
 	var ids := state.prisoner_batches.keys()
 	ids.sort()
 	for id: String in ids:
-		var batch: Dictionary = state.prisoner_batches[id]
-		if BattleSystem.canonical(state, int(batch.get("battle_id", -1))) != battle_id and not changed.has(id): continue
-		var copy := batch.duplicate(true)
-		copy["previous_holder_realms"] = changed.get(id, []).duplicate()
-		out.append(copy)
+		var batch := state.prisoner_batches[id]
+		if BattleSystem.canonical(state, batch.battle_id) != battle_id and not changed.has(id):
+			continue
+		var custody := Custody.new()
+		custody.read(batch.to_dict())
+		custody.previous_holder_realms.assign(changed.get(id, []))
+		out.append(custody)
 	return out
 
 ## The daily journal is saved with the active battle; terminal truth freezes once.
-static func note(battle: Dictionary, events: Array) -> void:
-	if not battle.has("report_events"): battle["report_events"] = []
+static func note(battle: Battle, events: Array) -> void:
+	if battle.book.report_events.is_empty(): battle.book.report_events = []
 	for event: Dictionary in events:
-		if int(event.get("battle_id", -1)) == int(battle["id"]) and not event in battle.report_events:
-			battle.report_events.append(event.duplicate(true))
+		if int(event.get("battle_id", -1)) == battle.id and not event in battle.book.report_events:
+			battle.book.report_events.append(event.duplicate(true))
 
-## Only this filtered copy may leave kernel truth in a report courier. `king_there`: `realm`'s king saw
-## the field himself.
-static func for_realm(repo: DataRepository, record: Dictionary, realm: String, king_there := false) -> Dictionary:
-	var out := {}
-	for key: String in ["battle_id", "place", "start_day", "end_day", "duration_days", "rounds", "outcome"]:
-		var value: Variant = record.get(key, {}) if key == "outcome" else record.get(key, "")
-		out[key] = value.duplicate(true) if value is Dictionary or value is Array else value
+## Only this filtered copy may leave kernel truth in a report courier; null for a realm that did not
+## fight. `king_there`: `realm`'s king saw the field himself.
+static func for_realm(repo: DataRepository, record: BattleRecord, realm: String, king_there := false) -> KingReport.Told:
+	var out := KingReport.Told.new()
 	var side := ""
-	out["participants"] = []
 	var own_codes: Array[String] = []
-	for unit: Dictionary in record.get("participants", []):
-		if unit.get("realm", "") == realm:
-			side = String(unit.side)
-			own_codes.append(String(unit.code))
-			out.participants.append(unit.duplicate(true))
-	if side == "": return {}
+	for unit in record.participants:
+		if unit.realm == realm:
+			side = unit.side
+			own_codes.append(unit.code)
+			out.participants.append(unit.clone() as BattleRecord.Participant)
+	if side == "":
+		return null
 	var other := "def" if side == "att" else "att"
-	out.outcome.merge(end_words(out.outcome))
-	out.outcome["winner_label"] = Msg.make("battle.report.our_side") if String(out.outcome.get("winner", "")) == side else Msg.make("battle.report.their_side") if String(out.outcome.get("winner", "")) == other else Msg.make("battle.report.neither_side")
-	out.outcome["town_label"] = String(repo.burgs.get(String(out.outcome.get("town", "")), {}).get("label", ""))
-	out["personnel"] = {"own": record.personnel[side].duplicate(true), "enemy": KnownStrength.of_record(repo, record, other)}
-	if out.participants[0].has("fled"):
-		out.personnel.own["fled"] = out.participants.reduce(func(men: int, unit: Dictionary) -> int: return men + int(unit.fled), 0)
-	out["identities"] = {}
-	for identity: String in record.get("identities", {}):
-		out.identities[identity] = record.identities[identity][side].duplicate(true)
-	out["formations"] = {side: record.get("formations", {}).get(side, {}).duplicate(true)}
-	out["reinforcements"] = []
-	for row: Dictionary in record.get("reinforcements", []):
-		if row.get("side", "") == side: out.reinforcements.append(row.duplicate(true))
-	out["orders"] = []
-	for row: Dictionary in record.get("orders", []):
-		if row.get("request", {}).get("side", "") == side: out.orders.append(row.duplicate(true))
-	out["events"] = []
-	for row: Dictionary in record.get("events", []):
+	out.battle_id = record.battle_id
+	out.start_day = record.start_day
+	out.end_day = record.end_day
+	out.duration_days = record.duration_days
+	out.rounds = record.rounds
+	out.place = record.place.duplicate(true) if record.place is Dictionary else record.place
+	__tell_outcome(repo, record.outcome, side, other, out.outcome)
+	out.personnel.own.read(record.personnel.side(side).to_dict())
+	out.personnel.enemy.read(KnownStrength.of_record(repo, record, other))
+	if out.participants[0].fled != null:
+		out.personnel.own.fled = out.participants.reduce(func(men: int, unit: BattleRecord.Participant) -> int: return men + int(unit.fled), 0)
+	for identity: String in record.identities:
+		out.identities[identity] = record.identities[identity].side(side).clone() as BattleRecord.Count
+	if record.formations.has(side):
+		out.formations[side] = record.formations[side].clone() as Battle.Formation
+	for arrival in record.reinforcements:
+		if arrival.side == side:
+			out.reinforcements.append(arrival.clone() as Battle.Arrival)
+	for order in record.orders:
+		if order.request.side == side:
+			out.orders.append(order.clone() as BattleOrder)
+	for row: Dictionary in record.events:
 		if row.has("event_id") and row.get("side", "") == side:
-			out.events.append({"event_id": row.event_id, "title": StorySource.title_of(repo, String(row.event_id), Msg.make("battle.report.event")), "day": row.get("day", 0), "selected": row.get("selected", ""), "choice": _choice_label(repo, row), "receipt": row.get("receipt", {}).duplicate(true)})
-		elif row.get("kind", "") == "end":
-			out.events.append({"kind": "end", "why": row.get("why", ""), "winner": row.get("winner", "")}.merged(end_words(row)))
-	out.merge(__tactics_seen(record, side, other, king_there))
-	out["prisoners"] = []
-	for row: Dictionary in record.get("prisoners", []):
-		if row.get("holder_code", "") in own_codes or row.get("origin_realm", "") == realm:
-			out.prisoners.append(row.duplicate(true))
-	out["equipment"] = []
-	for row: Dictionary in record.get("equipment", []):
+			out.events.append(__choice(repo, row))
+	__tactics_seen(record, side, other, king_there, out)
+	for captive in record.prisoners:
+		if captive.holder_code in own_codes or captive.origin_realm == realm:
+			out.prisoners.append(captive.clone() as BattleRecord.Captive)
+	for gear in record.equipment:
 		# Accepted surrendered equipment is seen by its recipients, including captured enemy kit.
-		if row.get("unit_code", "") in own_codes or not out.prisoners.is_empty(): out.equipment.append(row.duplicate(true))
-	out["supplies"] = []
-	for row: Dictionary in record.get("supplies", []):
-		if row.get("unit_code", "") in own_codes: out.supplies.append(row.duplicate(true))
-	out["family_changes"] = record.get("family_changes", []).duplicate(true)
+		if gear.unit_code in own_codes or not out.prisoners.is_empty():
+			out.equipment.append(gear.clone() as BattleRecord.Gear)
+	for stores in record.supplies:
+		if stores.unit_code in own_codes:
+			out.supplies.append(stores.clone() as BattleRecord.Stores)
+	for change in record.family_changes:
+		out.family_changes.append(change.clone() as FamilyLosses.Grief)
 	return out
 
 
-## What `side` saw of the foe's tactics, nothing when no round was fought: `foe_tactics`, each once, and
-## the commander's word beside the truth, `hint` `{name, tactic, did}`. A king on the field saw every
-## unit; without him, only those his men met (KnownStrength.met_in_record) are told of.
-static func __tactics_seen(record: Dictionary, side: String, other: String, king_there: bool) -> Dictionary:
-	if int(record.get("rounds", 0)) == 0:
-		return {}
+## How it ended, in the words of the realm on `side`.
+static func __tell_outcome(repo: DataRepository, ended: BattleRecord.Outcome, side: String, other: String,
+		out: KingReport.Outcome) -> void:
+	if ended != null:
+		out.read(ended.to_dict())
+		var words: Variant = end_words(out.why)
+		if words != null:
+			out.reason = words
+	out.winner_label = Msg.make("battle.report.our_side") if out.winner == side else Msg.make("battle.report.their_side") \
+		if out.winner == other else Msg.make("battle.report.neither_side")
+	out.town_label = repo.burg_label(out.town)
+
+
+static func __choice(repo: DataRepository, row: Dictionary) -> KingReport.Choice:
+	var out := KingReport.Choice.new()
+	out.event_id = String(row.event_id)
+	out.title = StorySource.title_of(repo, out.event_id, Msg.make("battle.report.event"))
+	out.day = int(row.get("day", 0))
+	out.selected = String(row.get("selected", ""))
+	out.choice = _choice_label(repo, row)
+	var receipt: Dictionary = row.get("receipt", {})
+	if not receipt.is_empty():
+		out.receipt = BattleEvent.Receipt.new()
+		out.receipt.read(receipt)
+	return out
+
+
+## What `side` saw of the foe's tactics, nothing when no round was fought: each once, and the
+## commander's word beside the truth. A king on the field saw every unit; without him, only those
+## his men met (KnownStrength.met_in_record) are told of.
+static func __tactics_seen(record: BattleRecord, side: String, other: String, king_there: bool,
+		out: KingReport.Told) -> void:
+	if record.rounds == 0:
+		return
 	var met := KnownStrength.met_in_record(record, other)
 	var used := {}
 	var names := {}
-	for unit: Dictionary in record.get("participants", []):
+	for unit in record.participants:
 		if unit.side == other:
-			if unit.has("tactic") and (king_there or met.has(unit.code)):
+			if unit.tactic != "" and (king_there or met.has(unit.code)):
 				used[unit.code] = unit.tactic
 		else:
-			names[unit.get("commander_id", "")] = unit.get("commander", "")
+			names[unit.commander_id] = unit.commander
 	if used.is_empty():
-		return {}
+		return
 	var seen := {}
 	for code: String in used:
 		seen[used[code]] = true
-	var out := {"foe_tactics": seen.keys()}
-	var hint: Dictionary = record.get("hint", {})
-	if used.has(hint.get("unit", "")):
-		out["hint"] = {"name": names.get(hint["by"], Msg.make("battle.report.field_officers")), "tactic": hint["tactic"], "did": used[hint["unit"]]}
-	return out
+	out.foe_tactics.assign(seen.keys())
+	var hint := record.hint
+	if hint != null and used.has(hint.unit):
+		out.hint = KingReport.Hint.new()
+		out.hint.name = names.get(hint.by, Msg.make("battle.report.field_officers"))
+		out.hint.tactic = hint.tactic
+		out.hint.did = String(used[hint.unit])
 
 
 ## The label of the choice a battle event was answered with, "" for one not answered.
@@ -303,7 +381,6 @@ static func _choice_label(repo: DataRepository, event: Dictionary) -> Variant:
 	return ""
 
 
-## How a battle ended, in words: {reason} (BattleSystem.ENDS), {} for a code with none.
-static func end_words(row: Dictionary) -> Dictionary:
-	var why := String(row.get("why", ""))
-	return {"reason": Msg.make(String(BattleSystem.ENDS[why]))} if BattleSystem.ENDS.has(why) else {}
+## How a battle ended, in words (BattleSystem.ENDS); null for a code with none.
+static func end_words(why: String) -> Variant:
+	return Msg.make(String(BattleSystem.ENDS[why])) if BattleSystem.ENDS.has(why) else null

@@ -12,13 +12,13 @@ func before_each() -> void:
 
 func test_campaign_starts_with_csv_graph() -> void:
 	assert_gt(state.relationships.size(), 0)
-	var row: Dictionary = data.relationships.filter(func(r: Dictionary) -> bool:
-		return String(r["from_id"]) == "you" and String(r["to_id"]) == "char_queen")[0]
+	var row: AuthoredTie = data.relationships.filter(func(r: AuthoredTie) -> bool:
+		return r.from_id == "you" and r.to_id == "char_queen")[0]
 	var e := RelationshipGraph.edge(state, "you", "char_queen")
-	assert_eq(e.type, String(row["rel_type"]))
-	assert_eq(e.sentiment, float(row["sentiment"]))
-	assert_eq(e.baseline, float(row["sentiment"]))
-	assert_eq(Words.text(data, state, e.log[0].reason), String(row["reason"]), "the CSV's reason opens the log")
+	assert_eq(e.type, row.rel_type)
+	assert_eq(e.sentiment, float(row.sentiment))
+	assert_eq(e.baseline, float(row.sentiment))
+	assert_eq(Words.text(data, state, e.log[0].reason), row.reason, "the CSV's reason opens the log")
 
 func test_adjust_shocks_clamp_and_log_reason() -> void:
 	RelationshipGraph.adjust(state, "you", "char_queen", -25.0, "a forgotten anniversary", 7)

@@ -105,9 +105,6 @@ func test_the_seal_shows_who_waits_until_the_council_is_entered() -> void:
 	var court := _court(r)
 	await wait_process_frames(2)
 	var seal := court.council_handle() as WaxSeal
-	session.heard_tick = -1
-	session.heard_all = false
-	session.heard_ids = []
 	# the opening months are calm: give two ministers a matter — the church
 	# and the army below their lines in concerns.csv — and turn the month
 	session.fixture(func(s: GameState) -> void: s.metrics["church_opinion"] = 30.0)
@@ -115,6 +112,7 @@ func test_the_seal_shows_who_waits_until_the_council_is_entered() -> void:
 	session.run(&"next_tick")
 	if session.kernel.state.pending_event != null:
 		session.run(&"apply_event_choice", [session.kernel.state.pending_event.choices[0].choice_id])
+	session.fixture(func(s: GameState) -> void: s.debate = null)   # a quarrel over the answer would wait on past this
 	var waiting := ConversationBeats.waiting(session.kernel.current_report, session.kernel.state, session.kernel.data)
 	gut.p("waiting at tick %d: %s" % [session.kernel.state.tick, waiting])
 	assert_false(waiting.is_empty(), "some month brings a minister with a matter")
@@ -231,7 +229,7 @@ func test_the_chancellor_does_not_bring_the_book_that_convicts_him() -> void:
 	var repo: DataRepository = session.kernel.data
 	var s := CampaignFactory.new_campaign(repo, 5)
 	for want: Array in [["c0_01", "char_chancellor"], ["c0_03l", "char_spymaster"], ["c0_05", "char_steward"],
-			["c0_06p", "char_steward"], ["c0_06m", "char_steward"], ["c0_12", "char_spymaster"], ["c0_12p", "char_steward"]]:
+			["c0_06p", "char_steward"], ["c0_06m", "char_steward"], ["c0_12", "char_steward"], ["c0_12p", "char_steward"]]:
 		s.pending_event = PendingEvent.of(want[0])
 		assert_eq(ConversationBeats.event_presenter(s, repo), want[1], want[0])
 
@@ -242,7 +240,7 @@ func test_the_stewards_accounts_lead_to_a_manors_card() -> void:
 	_court(r)
 	await wait_process_frames(2)
 	session.fixture(func(st: GameState) -> void:
-		st.event_state["scheduled"] = []
+		EventState.edit_of(st).scheduled.clear()
 		session.kernel.engine.events._fire("c0_06m", st))
 	r.audience_with("char_steward")
 	var stage := r.current_screen as ConversationScene

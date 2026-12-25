@@ -37,6 +37,14 @@ extends StyleBox
 	set(v):
 		tint = v
 		emit_changed()
+## True for a border with a pattern of its own (the talk box's stamped leather):
+## each side repeats its run at the art's own size instead of stretching it, an
+## odd number of times with every other one mirrored, so the repeats join and
+## both ends still meet their corners. The middle cell is then `fill`'s alone.
+@export var repeat_sides := false:
+	set(v):
+		repeat_sides = v
+		emit_changed()
 ## A style drawn FIRST, under the art, over the box shrunk by `fill_inset`
 ## TEXTURE px (scaled like the corners): what shows through a frame whose
 ## opening is clear — the Missive board's wood under its carved frame.
@@ -84,8 +92,28 @@ func _draw(to_canvas_item: RID, rect: Rect2) -> void:
 			if dst.size.x <= 0.0 or dst.size.y <= 0.0:
 				continue
 			var src := Rect2(sx[c], sy[r], sx[c + 1] - sx[c], sy[r + 1] - sy[r])
+			if repeat_sides and (r == 1 or c == 1):
+				if r != c:
+					_draw_run(to_canvas_item, dst, src, c == 1)
+				continue
 			RenderingServer.canvas_item_add_texture_rect_region(
 				to_canvas_item, dst, rid, src, tint)
+
+
+## How many times a run of `length` design px repeats a side's `run` texture px:
+## the odd number that comes nearest to the art's own size.
+func side_repeats(length: float, run: float) -> int:
+	return 2 * roundi((length * scale / maxf(run, 1.0) - 1.0) / 2.0) + 1 if length * scale > run else 1
+
+func _draw_run(ci: RID, dst: Rect2, src: Rect2, across: bool) -> void:
+	var count := side_repeats(dst.size.x if across else dst.size.y, src.size.x if across else src.size.y)
+	var piece := Vector2(dst.size.x / count, dst.size.y) if across else Vector2(dst.size.x, dst.size.y / count)
+	for i in count:
+		var at := dst.position + (Vector2(piece.x * i, 0.0) if across else Vector2(0.0, piece.y * i))
+		var size := piece
+		if i % 2 == 1:  # a negative size mirrors the piece in its place
+			size = Vector2(-piece.x, piece.y) if across else Vector2(piece.x, -piece.y)
+		RenderingServer.canvas_item_add_texture_rect_region(ci, Rect2(at, size), texture.get_rid(), src, tint)
 
 
 ## Tiled at the art's own size / scale a design-px tile (VellumPanelStyle's

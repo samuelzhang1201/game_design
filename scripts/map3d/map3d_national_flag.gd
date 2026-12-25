@@ -19,6 +19,11 @@ func set_texture(value: Texture2D) -> void:
 		_cloth_materials[key] = material
 	cloth.material_override = _cloth_materials[key]
 
+## How high the cloth is, before the node's scale: the flag's height for its shadow, since the
+## pole is far too thin to show one where the cloth's no longer does.
+func cloth_m() -> float:
+	return cloth.mesh.get_aabb().size.y
+
 static func texture_for(repo: DataRepository, table: ArtTable, realm: String) -> Texture2D:
 	if table == null or realm.is_empty(): return null
 	for slot: String in table.art:
@@ -26,5 +31,5 @@ static func texture_for(repo: DataRepository, table: ArtTable, realm: String) ->
 			return table.of(slot) as Texture2D
 	return null
 
-static func city_realm(repo: DataRepository, state: GameState, burg: Dictionary) -> String:
-	return MapOwnership.owner_of(repo, state, String(burg.get("province_code", "")))
+static func city_realm(repo: DataRepository, state: GameState, town: String) -> String:
+	return MapOwnership.owner_of(repo, state, repo.province_of_burg(town))

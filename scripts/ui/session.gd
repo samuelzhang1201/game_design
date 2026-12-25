@@ -40,14 +40,12 @@ signal battle_view_requested(regiment: String)
 var kernel: Kernel
 ## The play clock: speed, holds, the day's progress (PlayClock).
 var clock: PlayClock
+## What is left of each frame, shared out (GameRoot makes it); null under a tool or a test without
+## one, where such work is done at once.
+var frame_share: FrameShare
 ## The day a headline published now is dated (NewsDate.day): ShellDay pins the
 ## day that ended while it tells what that day's end brought; -1 otherwise.
 var news_day := -1
-## Which councillors have been heard this tick (WaxSeal.hear): the tick, the
-## ids heard one by one, and whether the whole council was entered.
-var heard_tick := -1
-var heard_ids: Array[String] = []
-var heard_all := false
 ## The title's last frame, kept as the reign begins for TableLanding (MainMenu
 ## sets it as its sweep ends; GameRoot takes it once, after the switch).
 var landing_frame: Texture2D
@@ -57,6 +55,23 @@ var handed_map: Map3DView
 ## Where the pause menu's Save / Load Game keep the campaign. A test's
 ## session points it into the run's own directory (tests/session_test.gd).
 var save_path := "user://save.json"
+
+
+## The answer to a typed order; refused where no answer came, or the month's orders are spent.
+class OrderReply:
+	extends Answer
+
+	## What the kernel did; null when refused.
+	var done: OrderPipeline.Done = null
+	## Who answers, and what; null when nobody does.
+	var said: CourtWords.Line = null
+
+
+	static func none(why: Variant) -> OrderReply:
+		var reply := OrderReply.new()
+		reply.error = why
+		return reply
+
 
 ## Tests only (a test's session turns it on: tests/session_test.gd): every
 ## `send` pumps at once, so a screen's test can read the state right after a
@@ -75,6 +90,12 @@ var __seen_revision := 0
 ## Typed words sent to the model per month are capped (balance: prompt_calls_per_tick).
 var __prompts_this_tick := 0
 var __prompts_tick := -1
+## The model's words for the council debate of day `__debate_day`, null before they come; whether
+## they are asked for, and who waits for them ([callback, its object's id]).
+var __debate_day := -1
+var __debate_lines: DebateLines
+var __debate_asked := false
+var __debate_waits: Array = []
 
 
 ## A session on `repo` (the tables under data/ when null). Everything a view
@@ -237,6 +258,7 @@ func __event(kind: StringName, payload: Variant) -> void:
 			clock.reset()
 			__voice.reset()
 			__prompts_this_tick = 0
+			__forget_debate(-1)
 			if kernel.state != null and String(payload) == "loaded" and kernel.state.resume_speed > 0:
 				# A loaded reign opens stopped; Space resumes at its saved speed.
 				clock.set_resume_speed(kernel.state.resume_speed)
@@ -263,6 +285,40 @@ func publish_news(said: Dictionary) -> void:
 func voice_event_scene(event: PendingEvent, cb: Callable) -> void:
 	__voice.voicer().voice_event(event, kernel.state, kernel.data, cb)
 
+## The words of a council debate, from one model call for both voices, which every opening of
+## its scene shares while the game runs. `cb` gets a DebateLines, or null when none came
+## (offline, a bad reply): the scene has its template lines. The call is not one of the
+## month's typed words: a debate has one, and the council rests between debates.
+func voice_debate(debate: CouncilDebate, cb: Callable) -> void:
+	if __debate_day != debate.since_day:
+		__forget_debate(debate.since_day)
+	if __debate_lines != null:
+		cb.call(__debate_lines)
+		return
+	__debate_waits.append([cb, cb.get_object_id()])
+	if __debate_asked:
+		return
+	__debate_asked = true
+	var day := debate.since_day
+	__voice.voicer().debate(debate, kernel.state, kernel.data, func(lines: DebateLines) -> void:
+		if day != __debate_day:
+			return
+		__debate_asked = false
+		__debate_lines = lines
+		var waits := __debate_waits
+		__debate_waits = []
+		for entry: Array in waits:
+			if __alive(entry):
+				(entry[0] as Callable).call(lines))
+
+
+## Makes ready for the debate of `day`, -1 for none.
+func __forget_debate(day: int) -> void:
+	__debate_day = day
+	__debate_lines = null
+	__debate_asked = false
+	__debate_waits = []
+
 ## Test-only seam: a fake client for the voicer (CourtVoice.use_client).
 func use_client_for_tests(fake: Node) -> void:
 	__voice.use_client(fake)
@@ -270,17 +326,14 @@ func use_client_for_tests(fake: Node) -> void:
 ## A typed order: ONE model call (invariant 8). The words heard and the
 ## model's answer go to the kernel as commands (`hear`, `apply_order`).
 ## `speaker_hint`: the character the player faces; `audience`: everyone the
-## words reach (empty: whoever is at the player's location). `cb` gets {ok,
-## executed, rejected, error, refusal ("prompt_cap" when the month's typed
-## orders are spent), ledger, world_effects, world_rejected, reply:
-## {speaker_id, text, absent}}; CourtWords and Words write the words.
+## words reach (empty: whoever is at the player's location). `cb` gets an OrderReply.
 func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 		audience: Array = []) -> void:
 	if __prompts_tick != kernel.state.tick:
 		__prompts_tick = kernel.state.tick
 		__prompts_this_tick = 0
 	if __prompts_this_tick >= int(kernel.data.bal("prompt_calls_per_tick")):
-		cb.call({"ok": false, "executed": [], "rejected": [], "error": "", "refusal": "prompt_cap"})
+		cb.call(OrderReply.none(Msg.make("ui.court.prompt_cap")))
 		return
 	__prompts_this_tick += 1
 	var heard_by := CourtSpeech.listeners(kernel.data, kernel.state, audience)
@@ -288,20 +341,18 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 	# One call, two parts: the kernel picks who answers
 	# BEFORE the call so the model speaks in one persona.
 	var speaker := CourtSpeech.speaker_for(kernel.data, kernel.state, text, speaker_hint, heard_by)
-	__voice.voicer().order(text, speaker, kernel.current_report, kernel.state, kernel.data,
+	__voice.voicer().order(text, speaker, kernel.state, kernel.data,
 		func(answer: CourtAnswer) -> void:
 			if answer.error != "":
-				cb.call({"ok": false, "executed": [], "rejected": [], "error": answer.error})
+				cb.call(OrderReply.none(answer.error))
 				return
-			var out: Dictionary = run(&"apply_order", [answer])
-			var result := {"ok": true, "executed": out["executed"], "rejected": out["rejected"],
-				"error": "", "ledger": out["ledger"], "world_effects": out["world_effects"],
-				"world_rejected": out["world_rejected"]}
+			var result := OrderReply.new()
+			result.done = run(&"apply_order", [answer])
 			if CourtSpeech.addressed_absent(kernel.state, answer.addressed, heard_by):
 				# The player named someone who is NOT here:
 				# the herald's note replaces the model's voice.
-				result["reply"] = {"speaker_id": "", "text": "", "absent": true}
+				result.said = CourtWords.nobody_here(kernel.data, kernel.state)
 			elif answer.narrative != "":
 				run(&"hear", [speaker, answer.narrative, heard_by])
-				result["reply"] = {"speaker_id": speaker, "text": answer.narrative, "absent": false}
+				result.said = CourtWords.said_by(kernel.state, speaker, answer.narrative)
 			cb.call(result))

@@ -195,8 +195,8 @@ func test_the_pack_builds_a_mesh_inside_the_canvas_that_covers_the_land() -> voi
 		Vector2(float(repo.map_info["width"]), float(repo.map_info["height"])))
 	assert_true(canvas.encloses(b), "the mesh lies inside the canvas, got %s" % b)
 	for code: String in repo.kingdoms:
-		var row: Dictionary = repo.kingdoms[code]
-		var center := Vector2(float(row["center_x"]), float(row["center_y"]))
+		var row := repo.kingdoms[code]
+		var center := row.at
 		assert_true(b.has_point(center), "%s's centre is on the mesh" % code)
 	assert_eq((built["colors"] as PackedColorArray).size(),
 		(built["vertices"] as PackedVector2Array).size())

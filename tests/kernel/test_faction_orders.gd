@@ -139,7 +139,7 @@ func test_a_concession_the_chancery_cannot_send_is_refused() -> void:
 func test_a_member_who_is_bought_leaves_and_his_house_has_the_gold() -> void:
 	HouseContract.ensure(data, s)
 	var price := FactionOrders.price_of(data, s, PARTY, EDGAR)
-	var purse := int(s.houses["Harrow"]["purse"])
+	var purse := s.houses["Harrow"].purse
 	var chest := float(s.metrics["treasury"])
 	var tie := RelationshipGraph.feeling(s, DUKE, EDGAR)
 	var his := int(s.characters[EDGAR].opinion)
@@ -147,7 +147,7 @@ func test_a_member_who_is_bought_leaves_and_his_house_has_the_gold() -> void:
 	var out := sys.execute(__split(EDGAR), s)
 	assert_false(__party().members.has(EDGAR))
 	assert_has(__party().left, EDGAR, "they will not have him back")
-	assert_eq(int(s.houses["Harrow"]["purse"]), purse + price)
+	assert_eq(s.houses["Harrow"].purse, purse + price)
 	assert_eq(float(s.metrics["treasury"]), chest - price - 30, "the price and the go-between")
 	assert_gt(int(s.characters[EDGAR].opinion), his)
 	assert_lt(int(s.characters[DUKE].opinion), duke)
@@ -212,11 +212,11 @@ func test_the_letter_offers_what_can_be_done_now() -> void:
 	FactionSystem.leave(data, s, PARTY, CORINA, "not yet")
 	var letter := MissiveWriter.faction_stage(data, s, PARTY)
 	FactionSystem.join(s, PARTY, CORINA, 50, "she signed")
-	var orders := MissiveLog.actions_of(data, s, letter)
+	var orders := MissiveLog.orders_of(data, s, letter)
 	assert_eq(orders.size(), 4)
 	assert_true(orders.all(func(o: OrderOffer) -> bool: return o.allowed()))
 	FactionSystem.end(data, s, PARTY, "over")
-	assert_eq(MissiveLog.actions_of(data, s, letter), [])
+	assert_eq(MissiveLog.orders_of(data, s, letter), [])
 
 
 ## By orders alone, month by month: the king gives half, then all, and buys both.

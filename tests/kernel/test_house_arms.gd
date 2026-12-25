@@ -11,8 +11,8 @@ func before_each() -> void:
 	data = SuiteData.repo()
 
 func _royal_family() -> String:
-	var capital := String(data.kingdoms[data.resolve_realm("player_realm")]["capital_burg"])
-	var family := MapObjects.house_name_of(data, String(data.burgs[capital]["province_code"]))
+	var capital := data.kingdoms[data.resolve_realm("player_realm")].capital_burg
+	var family := MapObjects.house_name_of(data, data.burgs[capital].province_code)
 	assert_eq(HouseArms.royal_family(data), family)
 	return family
 
@@ -41,17 +41,17 @@ func test_a_house_is_seated_in_its_first_province() -> void:
 		if codes.size() < 2:
 			continue
 		codes.sort_custom(func(a: String, b: String) -> bool:
-			return int(data.provinces[a]["province_id"]) < int(data.provinces[b]["province_id"]))
+			return data.provinces[a].id < data.provinces[b].id)
 		assert_eq(HouseArms.seat_province(data, null, family), String(codes[0]), family)
 		assert_eq(HouseArms.key_of_house(data, null, family),
-			"seat_" + String(data.provinces[codes[0]]["capital_burg"]), family)
+			"seat_" + data.provinces[codes[0]].capital_burg, family)
 		checked += 1
 	assert_gt(checked, 0, "the pack binds some family to more than one province")
 
 func test_a_province_without_a_town_keys_its_arms_by_its_code() -> void:
 	var found := false
 	for code: String in data.provinces:
-		if String(data.provinces[code]["capital_burg"]) == "":
+		if data.provinces[code].capital_burg == "":
 			assert_eq(HouseArms.key_of_province(data, code), "province_" + code)
 			found = true
 	assert_true(found, "the pack has a province with no capital town")

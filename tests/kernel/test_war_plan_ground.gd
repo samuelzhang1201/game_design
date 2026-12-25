@@ -29,9 +29,9 @@ func _open(terrain: String) -> Vector2:
 
 
 func _land_code() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1":
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval:
+			return r.regiment_code
 	return ""
 
 
@@ -71,14 +71,14 @@ func test_works_only_in_a_town_its_side_holds() -> void:
 	var codes: Array = repo.burgs.keys()
 	codes.sort()
 	for code: String in codes:
-		var b: Dictionary = repo.burgs[code]
-		var h := MapOwnership.owner_of(repo, state, String(b.get("province_code", "")))
-		if h != "" and h != mine and ("walls" in String(b.get("features", "")) or "citadel" in String(b.get("features", ""))):
+		var b := repo.burgs[code]
+		var h := MapOwnership.owner_of(repo, state, b.province_code)
+		if h != "" and h != mine and ("walls" in b.features or "citadel" in b.features):
 			town = code
 			holder = h
 			break
 	assert_ne(town, "", "the pack has a walled foreign town")
-	var at := Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"]))
+	var at := repo.burgs[town].at
 	var theirs := WarGround.plan_reading(repo, state, "infantry", 1000, holder, at, "")
 	assert_ne(String(theirs["plan"]["works"]), "")
 	var other := WarGround.plan_reading(repo, state, "infantry", 1000, WarPlans.UNKNOWN, at, "")
@@ -95,7 +95,7 @@ func test_with_a_regiment_both_sides_side_by_side_and_no_odds() -> void:
 	var reg := Units.row(repo, code)
 	var delta := ArmyTerrain.elevation_of(repo, reg, state) - int(r["metres"])
 	assert_eq(int(g["delta_m"]), delta)
-	var fit := ArmySystem.headcount(repo, reg) - int(Units.record_or_start(repo, state, code)["wounded"])
+	var fit := ArmySystem.headcount(repo, reg) - Units.record_or_start(repo, state, code).wounded
 	@warning_ignore("integer_division")
 	var ours_f := ArmyPower.power_on(repo, state, code, "attack", "hills", "") * 1000 / ArmyPower.power_on(repo, state, code, "attack", "plains", "")
 	@warning_ignore("integer_division")

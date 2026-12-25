@@ -31,12 +31,12 @@ static func entry(repo: DataRepository, state: GameState, node_id: String, pictu
 	var rest := node_id.substr(kind.length() + 1)
 	var lines: Array = []   # a String, or a message (a link line)
 	var written := LedgerLinks.static_node(repo, node_id)
-	if not written.is_empty() and String(written["note"]) != "":
-		lines.append(String(written["note"]))   # a data note
+	if written != null and written.note != "":
+		lines.append(written.note)   # a data note
 	var t := Ledger.type_of(node_id)
 	var row := Ledger.type_row(repo, t)
-	if String(row.get("status", "")) == "planned":
-		lines.append(Msg.make("ledger.card.planned_node", {"milestone": String(row["milestone"]), "note": String(row.get("notes", ""))}))
+	if row != null and row.planned():
+		lines.append(Msg.make("ledger.card.planned_node", {"milestone": row.milestone, "note": row.notes}))
 	var head: Variant = _head(repo, state, kind, rest)
 	if not Msg.is_blank(head):
 		lines.append(head)
@@ -77,7 +77,7 @@ static func _head(repo: DataRepository, state: GameState, kind: String, rest: St
 	match kind:
 		"supply_line":
 			if not state.regiments.has(rest) \
-					or String(Units.row(repo, rest, state).get("is_naval", "0")) == "1":
+					or Units.is_naval(repo, rest, state):
 				return ""  # a fleet has no supply line
 			var road := SupplyRoad.of(repo, state, rest)
 			if road == null:
@@ -119,8 +119,8 @@ static func _folds_line(repo: DataRepository, node_id: String, picture: LedgerPi
 	if star == null:
 		return ""
 	var parts: Array = []
-	for r: Dictionary in repo.ledger_types:
-		var n := int(star.folds.get(String(r["type_id"]), 0))
+	for r in repo.ledger_types:
+		var n := int(star.folds.get(r.type_id, 0))
 		if n > 0:
 			parts.append(Msg.make("ledger.card.folded_count", {"count": n, "what_lower": _type_words(r, n)}))
 	return "" if parts.is_empty() else Msg.make("ledger.card.folds", {"items": parts})
@@ -128,9 +128,8 @@ static func _folds_line(repo: DataRepository, node_id: String, picture: LedgerPi
 
 ## A type named for `n` of it: its label, or its `label_one` for one (the
 ## mirrored cell; the line words it in lower case: "manors", "1 town").
-static func _type_words(row: Dictionary, n: int) -> Variant:
-	var one := String(row.get("label_one", ""))
-	return DataRepository.authored(row, "label_one" if n == 1 and one != "" else "label")
+static func _type_words(type: LedgerType, n: int) -> Variant:
+	return type.one() if n == 1 else type.named()
 
 
 ## "37 manors: " for a link the galaxy merged from 37 (its folded end's
@@ -140,9 +139,9 @@ static func _count_prefix(repo: DataRepository, l: LedgerLink) -> Variant:
 	if n <= 1:
 		return ""
 	var row := Ledger.link_row(repo, l.type)
-	for end: String in ["from_type", "to_type"]:
-		var t := Ledger.type_row(repo, String(row.get(end, "")))
-		if String(t.get("fold_to", "")) != "":
+	for end: String in [row.from_type, row.to_type]:
+		var t := Ledger.type_row(repo, end)
+		if t != null and t.fold_to != "":
 			return Msg.make("ledger.card.count_folded", {"count": n, "what_lower": _type_words(t, n)})
 	return Msg.make("ledger.card.count", {"count": n})
 
@@ -153,13 +152,12 @@ static func thread_entry(repo: DataRepository, state: GameState, link: LedgerLin
 		"to": LedgerResolvers.label_of(repo, state, link.to)})
 	var lines: Array = []
 	if link.planned:
-		var milestone := String(Ledger.link_row(repo, link.type).get("milestone", ""))
-		lines.append(Msg.make("ledger.card.planned_link", {"milestone": milestone, "note": link.planned_note}))
+		lines.append(Msg.make("ledger.card.planned_link", {"milestone": Ledger.link_row(repo, link.type).milestone, "note": link.planned_note}))
 	if link.accounts.size() > 1:
 		lines.append(Msg.make("ledger.card.accounts_head"))
 	for acc in link.accounts:
 		lines.append(_account(acc, state.absolute_day()))
-	if String(Ledger.link_row(repo, link.type).get("resolver", "")) == "court_relations":
+	if Ledger.link_row(repo, link.type).resolver == "court_relations":
 		var tie := RelationshipGraph.edge(state, LedgerLinks.rest(link.from), LedgerLinks.rest(link.to))
 		if tie != null:
 			lines.append(Msg.make("ledger.card.tie_why", {"reason": tie.why()}))
@@ -198,9 +196,9 @@ static func factors_text(repo: DataRepository, state: GameState, flow: String) -
 ## for any other link.
 static func _governed_flow(repo: DataRepository, link: LedgerLink) -> String:
 	var row := Ledger.link_row(repo, link.type)
-	if String(row.get("resolver", "")) != "governs" or link.planned:
+	if row.resolver != "governs" or link.planned:
 		return ""
-	return Governance.flow_of_type(repo, String(row["to_type"]))
+	return Governance.flow_of_type(repo, row.to_type)
 
 
 ## The thing a node stands for, where the map has it; null for a node that has no place there.
@@ -214,7 +212,7 @@ static func place_of(repo: DataRepository, state: GameState, node_id: String) ->
 		"town":
 			return MapTarget.burg(rest).on_map(repo) if repo.burgs.has(rest) else null
 		"regiment":
-			return null if Units.row(repo, rest, state).is_empty() else MapTarget.regiment(rest).on_map(repo, state)
+			return null if Units.row(repo, rest, state) == null else MapTarget.regiment(rest).on_map(repo, state)
 	return null
 
 

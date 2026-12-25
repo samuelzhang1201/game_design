@@ -87,7 +87,7 @@ static func seen_by(repo: DataRepository, state: GameState, host_code: String) -
 	for c: Variant in codes:
 		var code := String(c)
 		var reg := Units.row(repo, code, state)
-		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
+		if reg == null or reg.is_naval:
 			continue
 		if ArmySystem.fit_count(repo, state, code) <= 0:
 			continue
@@ -138,7 +138,7 @@ static func least_days(repo: DataRepository, state: GameState, host_code: String
 	var least := -1
 	for c: String in EnemyAi.live_regiments(repo, state, host_code):
 		var use := ArmyStores.supply_use(repo, Units.row(repo, c, state), state)
-		var supplies := int(state.foes[c]["supplies"])
+		var supplies: int = state.foes[c].supplies
 		if after_meal:
 			supplies = maxi(0, supplies - ArmyStores.day_bite(use, state.day))
 		var days := ArmyStores.days_in_hand(supplies, use)
@@ -163,8 +163,7 @@ static func anchor_of(repo: DataRepository, state: GameState, host_code: String)
 ## A target's point in whole metres: a town's burg, a manor's cell centre.
 static func target_point_m(repo: DataRepository, kind: String, id: String) -> Vector2i:
 	if kind == EnemyAi.KIND_TOWN:
-		var b: Dictionary = repo.burgs.get(id, {})
-		return ArmyRoute.pack_to_metres(repo, Vector2(float(b.get("x", 0)), float(b.get("y", 0))))
+		return ArmyGround.town_point_m(repo, id) if repo.burgs.has(id) else ArmyRoute.pack_to_metres(repo, Vector2.ZERO)
 	var cell := int(id)
 	if not repo.cells.has(cell):
 		return Vector2i.ZERO

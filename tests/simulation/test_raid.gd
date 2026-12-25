@@ -30,25 +30,25 @@ func _foray() -> String:
 ## in it and their houses, last_day: the last day it stood}; and `lost_days`, each day it lost a field.
 func _day(seen: Dictionary) -> void:
 	var data := session.kernel.data
-	var out: Dictionary = session.run(&"advance_day")
-	while String(out["status"]) == "blocked":
-		var d: Dictionary = out["decision"]
+	var out: DayReply = session.run(&"advance_day")
+	while String(out.status) == "blocked":
+		var d: Dictionary = out.decision
 		var token := String(d["token"])
 		var choice := Play.unattended_choice(data, _state(), d)
 		if choice == "":
 			choice = BattleEvents.commander_choice(data, _state(), _state().battle_events[token])
 		session.run(&"resolve_battle_decision", [token, choice])
 		out = session.run(&"advance_day")
-	assert_eq(String(out["status"]), "complete", "day %d" % _state().absolute_day())
+	assert_eq(String(out.status), "complete", "day %d" % _state().absolute_day())
 	for c: String in EnemyAi.regiments_of(_state(), _foray()):
 		var b := BattleSystem.battle_of(_state(), c)
-		if b.is_empty():
+		if b == null:
 			continue
-		var entry: Dictionary = (seen["battles"] as Dictionary).get(int(b["id"]), {"codes": {}})
-		for code: String in (b["def"] if c in (b["att"] as Array) else b["att"]):
+		var entry: Dictionary = (seen["battles"] as Dictionary).get(b.id, {"codes": {}})
+		for code: String in (b.def.units if c in b.att.units else b.att.units):
 			entry["codes"][code] = HouseLevies.house_of(data, _state(), code)
 		entry["last_day"] = _state().absolute_day()
-		seen["battles"][int(b["id"])] = entry
+		seen["battles"][b.id] = entry
 	var lost: int = _state().ai_hosts[_foray()].field_lost_day
 	if lost >= 0 and not lost in (seen["lost_days"] as Array):
 		(seen["lost_days"] as Array).append(lost)
@@ -96,23 +96,23 @@ func test_left_alone_the_houses_turn_the_foray_back() -> void:
 	for code: String in codes:
 		assert_true(String(codes[code]) in HouseContract.houses(data, _state()), "%s is a house's" % code)
 	for family: String in _state().houses:
-		assert_false((_state().houses[family] as Dictionary).has("summons"), "nobody was summoned")
+		assert_null(_state().houses[family].summons, "nobody was summoned")
 
 
 ## The riders of the foray the crown sees now, those already turning for home left out.
 func _riders_seen() -> Array:
 	return Sighting.seen_foes(session.kernel.data, _state()).filter(func(c: String) -> bool:
-		return String((_state().foes[c] as Dictionary).get("host", "")) == _foray() \
+		return _state().foes[c].host == _foray() \
 			and not BattleRetreat.homeward(_state(), c))
 
 
 ## Whether `code` waits for the king's next word: it fights nobody, follows
 ## no foe, does not fall back, and no courier rides to it.
 func _idle(code: String) -> bool:
-	var entry: Dictionary = _state().regiments[code]
+	var entry: Regiment = _state().regiments[code]
 	return not HouseLevies.engaged(session.kernel.data, _state(), code) and ArmyAttack.foe_of(_state(), code) == "" \
-		and not bool(entry.get("battle_retreat", false)) \
-		and not _state().couriers.any(func(r: Dictionary) -> bool: return String(r.get("target", "")) == code)
+		and not entry.tie.battle_retreat \
+		and not _state().couriers.any(func(r: Courier) -> bool: return r.target == code)
 
 
 ## The border rumour's SUMMON pressed the day after it is filed (the first the
@@ -125,13 +125,13 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 	var seen := _played(func(_seen: Dictionary) -> void:
 		var data := session.kernel.data
 		if String(run["house"]) == "":
-			for m: Dictionary in _state().missives:
-				if String(m["kind"]) != "rumour":
+			for m in _state().missives:
+				if m.kind != "rumour":
 					continue
-				for offer in MissiveLog.actions_of(data, _state(), m):
-					var out: Dictionary = session.run(&"try_execute",
+				for offer in MissiveLog.orders_of(data, _state(), m):
+					var out: OrderOutcome = session.run(&"try_execute",
 						[offer.request])
-					assert_true(bool(out["ok"]), str(out["error"]))
+					assert_true(out.ok, str(out.error))
 					run["house"] = String(offer.request.params["house"])
 					gut.p("day %d: summoned House %s" % [_state().absolute_day(), run["house"]])
 			return
@@ -162,7 +162,7 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 	assert_ne(house, "", "the rumour offered a summons")
 	assert_true(EnemyAi.beaten(data, _state(), EnemyAi.ROLE_RAIDER), "the foray is beaten")
 	var summoned := HouseLevies.regiments_of(data, _state(), house).filter(
-		func(c: String) -> bool: return (_state().regiments[c] as Dictionary).has("service"))
+		func(c: String) -> bool: return _state().regiments[c].house_service.service != null)
 	var codes: Array = _lost_to(seen).keys()
 	assert_true(codes.any(func(c: String) -> bool: return c in summoned),
 		"a field was lost to House %s's summoned men: %s" % [house, codes])

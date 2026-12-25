@@ -13,7 +13,7 @@ static func has_building(state: GameState, cell_id: int, building_code: String) 
 	return buildings_of(state, cell_id).has(building_code)
 
 ## Raise a building. Refuses an unknown manor or building, a duplicate, and
-## an empty reason; logs into manor_log with a "building" field.
+## an empty reason; logs it as BUILT.
 static func build(repo: DataRepository, state: GameState, cell_id: int, building_code: String,
 		reason: Variant) -> bool:
 	if not MapManors.is_manor(repo, cell_id) or not repo.manor_buildings.has(building_code):
@@ -24,8 +24,7 @@ static func build(repo: DataRepository, state: GameState, cell_id: int, building
 	if not state.manor_buildings.has(key):
 		state.manor_buildings[key] = []
 	(state.manor_buildings[key] as Array).append(building_code)
-	state.manor_log.append({"tick": state.tick, "cell": cell_id, "building": building_code,
-		"reason": reason})
+	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, key, MapManors.BUILT, reason).between("", building_code))
 	return true
 
 # ---- where a building may stand -----------------------------
@@ -60,30 +59,28 @@ static func land_allows(repo: DataRepository, state: GameState, cell_id: int, to
 	return false
 
 ## The buildings that must stand before this one is begun.
-static func building_prereqs(repo: DataRepository, building_code: String) -> Array:
-	var out: Array = []
-	for raw: String in String((repo.manor_buildings.get(building_code, {}) as Dictionary).get("prereq", "")).split("|"):
-		if raw.strip_edges() != "":
-			out.append(raw.strip_edges())
-	return out
+static func building_prereqs(repo: DataRepository, building_code: String) -> Array[String]:
+	if repo.manor_buildings.has(building_code):
+		return repo.manor_buildings[building_code].prereqs
+	return []
 
 ## Whether a manor's ground takes a building at all (its `land`).
 static func building_land_ok(repo: DataRepository, state: GameState, cell_id: int, building_code: String) -> bool:
 	return land_allows(repo, state, cell_id,
-		String((repo.manor_buildings.get(building_code, {}) as Dictionary).get("land", "any")))
+		repo.manor_buildings[building_code].land if repo.manor_buildings.has(building_code) else "any")
 
 ## Why a building cannot be begun on a manor for want of land or of the
 ## buildings it needs; Msg.ok() when nothing blocks it (room, goods and
 ## duplicates are the order's own checks). The land's words are the screen's
 ## (Words, param `land`).
 static func building_blocked(repo: DataRepository, state: GameState, cell_id: int, building_code: String) -> Dictionary:
-	var row: Dictionary = repo.manor_buildings.get(building_code, {})
-	if row.is_empty():
+	var rule: BuildingRule = repo.manor_buildings.get(building_code)
+	if rule == null:
 		return Msg.make("order.refused.no_building", {"building_id": building_code})
 	if not building_land_ok(repo, state, cell_id, building_code):
 		return Msg.make("order.refused.building_needs_land", {"building": building_code,
-			"land": String(row.get("land", "any"))})
-	for p: String in building_prereqs(repo, building_code):
+			"land": rule.land})
+	for p in rule.prereqs:
 		if not has_building(state, cell_id, p):
 			return Msg.make("order.refused.building_needs_first", {"building": building_code, "prereq": p})
 	return Msg.ok()
@@ -119,7 +116,7 @@ static func grain_works(repo: DataRepository, state: GameState) -> int:
 	var n := 0
 	for cell: int in grain_manors(repo, state):
 		for code: String in buildings_of(state, cell):
-			if float((repo.manor_buildings.get(code, {}) as Dictionary).get("grain_per_tick", 0)) > 0.0:
+			if repo.manor_buildings.has(code) and repo.manor_buildings[code].yields.grain > 0.0:
 				n += 1
 	return n
 
@@ -133,15 +130,18 @@ static func slots_of(repo: DataRepository, cell_id: int) -> int:
 		n += int(repo.bal("manor_slots_burg_bonus"))
 	return n
 
-## Works in progress on a manor: [{building, start, days}], copies.
-static func works_of(state: GameState, cell_id: int) -> Array:
-	return (state.manor_works.get(str(cell_id), []) as Array).duplicate(true)
+## Works in progress on a manor, to read, in the order they were begun.
+static func works_of(state: GameState, cell_id: int) -> Array[ManorWork]:
+	return state.manor_works.filter(func(work: ManorWork) -> bool: return work.cell == cell_id)
+
+
+## Where the manor's work on `building_code` stands in GameState.manor_works, or -1.
+static func __work_at(state: GameState, cell_id: int, building_code: String) -> int:
+	return state.manor_works.find_custom(func(work: ManorWork) -> bool:
+		return work.cell == cell_id and work.building == building_code)
 
 static func is_building(state: GameState, cell_id: int, building_code: String) -> bool:
-	for w: Dictionary in works_of(state, cell_id):
-		if String(w["building"]) == building_code:
-			return true
-	return false
+	return __work_at(state, cell_id, building_code) >= 0
 
 ## Slots taken: finished buildings and works alike.
 static func slots_used(state: GameState, cell_id: int) -> int:
@@ -153,7 +153,7 @@ static func free_slots(repo: DataRepository, state: GameState, cell_id: int) -> 
 ## Begin a building: it takes build_days (data/economy/manor_buildings.csv) from
 ## today and a slot until it stands. Refuses an unknown manor or building,
 ## one already standing or begun, a full manor, and an empty reason; logs
-## into manor_log with a "begun" field.
+## it as BEGUN, by so many days.
 static func start_work(repo: DataRepository, state: GameState, cell_id: int, building_code: String,
 		reason: Variant) -> bool:
 	if not MapManors.is_manor(repo, cell_id) or not repo.manor_buildings.has(building_code):
@@ -161,87 +161,40 @@ static func start_work(repo: DataRepository, state: GameState, cell_id: int, bui
 	if MapManors.no_reason(reason) or has_building(state, cell_id, building_code) \
 			or is_building(state, cell_id, building_code) or free_slots(repo, state, cell_id) <= 0:
 		return false
-	var key := str(cell_id)
-	if not state.manor_works.has(key):
-		state.manor_works[key] = []
-	var days := maxi(int(float((repo.manor_buildings[building_code] as Dictionary).get("build_days", 0))), 0)
-	(state.manor_works[key] as Array).append({"building": building_code,
-		"start": state.absolute_day(), "days": days})
-	state.manor_log.append({"tick": state.tick, "cell": cell_id, "building": building_code,
-		"begun": days, "reason": reason})
+	var days := maxi(repo.manor_buildings[building_code].build_days, 0)
+	state.manor_works.append(ManorWork.new(cell_id, building_code, state.absolute_day(), days))
+	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, str(cell_id), MapManors.BEGUN, reason).between("", building_code).by(days, true))
 	return true
 
-## Days a work still needs, 0 when it is done; -1 for no such work. Once
-## advance_works has stepped the work at least once (its "done"
-## permille-days set at the artisans' pace), this is
-## ceil((build_days*1000 - done) / work_speed_permille(province)) at the
-## province's CURRENT speed, the same figure MANOR_RUSH caps its cut by and
-## prices in gold — so a province with faster artisans shows fewer days to
-## go and costs less to hurry. A work with no "done" (an older save,
-## or one advance_works has never touched) falls back to the plain
-## elapsed-days share.
+## Days a work still needs at its province's CURRENT artisan pace (ManorWork.days_left), 0 when it
+## is done; -1 for no such work. MANOR_RUSH caps its cut by the same figure and prices it in gold,
+## so a province with faster artisans shows fewer days to go and costs less to hurry.
 static func work_days_left(repo: DataRepository, state: GameState, cell_id: int, building_code: String) -> int:
-	for w: Dictionary in works_of(state, cell_id):
-		if String(w["building"]) == building_code:
-			var days := int(w["days"])
-			if w.has("done"):
-				var remaining := days * 1000 - int(w["done"])
-				if remaining <= 0:
-					return 0
-				var speed := maxi(work_speed_permille(repo, state, MapManors.province_of(repo, cell_id, state)), 1)
-				return int(ceil(float(remaining) / float(speed)))
-			return maxi(int(w["start"]) + days - state.absolute_day(), 0)
-	return -1
+	var at := __work_at(state, cell_id, building_code)
+	return -1 if at < 0 else state.manor_works[at].days_left(state.absolute_day(),
+		work_speed_permille(repo, state, MapManors.province_of(repo, cell_id, state)))
 
-## How far along a work is, 0..1. Once advance_works has touched it at
-## least once, its "done" field (permille-days at the artisans' pace) is
-## the true measure; before that (and for a work with no days) the plain
-## elapsed-days share stands in.
-static func work_progress(state: GameState, cell_id: int, building_code: String) -> float:
-	for w: Dictionary in works_of(state, cell_id):
-		if String(w["building"]) == building_code:
-			var days := int(w["days"])
-			if days <= 0:
-				return 1.0
-			if w.has("done"):
-				return clampf(float(w["done"]) / (float(days) * 1000.0), 0.0, 1.0)
-			return clampf(float(state.absolute_day() - int(w["start"])) / float(days), 0.0, 1.0)
-	return 0.0
-
-## Cut `days` off a work in progress (gold hurries the
-## masons), never past what work_days_left already reports for the
-## province's own artisan pace — the cap and the price both follow that
-## corrected figure. A work advance_works has already touched (its "done"
-## permille-days set) is hurried by ADDING cut*work_speed_permille to
-## "done" (the same currency advance_works itself spends each day), so a
-## rush at a faster province's pace finishes the same number of DAYS
-## sooner, not the same number of permille-days; a work with no "done" yet
-## (never ticked, or an older save) falls back to cutting the plain
-## "days" field. Returns the days actually cut; 0 for no
-## such work or an empty reason. Logs into manor_log with a "rushed" field.
+## Cut `days` off a work in progress (gold hurries the masons), never past what work_days_left
+## reports. A work that has been stepped gains the days at the artisans' pace, so a rush in a
+## faster province ends the work the same number of DAYS sooner; one that has not is given fewer
+## days. Returns the days actually cut; 0 for no such work or an empty reason. Logs it as RUSHED,
+## by the days cut.
 static func rush_work(repo: DataRepository, state: GameState, cell_id: int, building_code: String,
 		days: int, reason: Variant) -> int:
 	if days <= 0 or MapManors.no_reason(reason):
 		return 0
-	var key := str(cell_id)
-	if not state.manor_works.has(key):
+	var at := __work_at(state, cell_id, building_code)
+	var cut := mini(days, work_days_left(repo, state, cell_id, building_code))
+	if cut <= 0:
 		return 0
-	for w: Dictionary in state.manor_works[key]:
-		if String(w["building"]) != building_code:
-			continue
-		var left := work_days_left(repo, state, cell_id, building_code)
-		var cut := mini(days, left)
-		if cut <= 0:
-			return 0
-		if w.has("done"):
-			var speed := maxi(work_speed_permille(repo, state, MapManors.province_of(repo, cell_id, state)), 1)
-			w["done"] = int(w["done"]) + cut * speed
-		else:
-			w["days"] = int(w["days"]) - cut
-		state.manor_log.append({"tick": state.tick, "cell": cell_id, "building": building_code,
-			"rushed": cut, "reason": reason})
-		return cut
-	return 0
+	var work := ManorWork.edit_of(state, at)
+	if work.done != ManorWork.NOT_STEPPED:
+		work.done += cut * maxi(work_speed_permille(repo, state, MapManors.province_of(repo, cell_id, state)), 1)
+	else:
+		work.days -= cut
+	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, str(cell_id), MapManors.RUSHED, reason)
+		.between("", building_code).by(cut, true))
+	return cut
 
 ## How fast a province's works go: 1000 per mille a day, plus its townsfolk's
 ## bonus scaled by the master of works' efficiency (Governance flow "works"),
@@ -268,33 +221,33 @@ static func work_speed_permille(repo: DataRepository, state: GameState, province
 	@warning_ignore("integer_division")
 	return 1000 + bonus * eff / 1000
 
-## The day's step for every work: those whose progress (permille-days,
-## accumulated in "done" at the artisans' pace) has reached days × 1000
-## become buildings. An old work carrying only "start" (an older save)
-## is not stalled or jumped: its days already spent are reconstructed at
-## the plain 1000‰ pace before today's own speed is added. Returns
-## [{cell, building}] finished today, cell order.
+## The day's step for every work: each gains a day at the artisans' pace (ManorWork.done), and
+## those that have their days become buildings. One not stepped before is first given the days
+## since it was begun, at the plain pace. Returns [{cell, building}] finished today, cell order.
 static func advance_works(repo: DataRepository, state: GameState) -> Array:
 	var done: Array = []
 	var today := state.absolute_day()
-	var keys: Array = state.manor_works.keys()
-	keys.sort_custom(func(a: String, b: String) -> bool: return int(a) < int(b))
-	for key: String in keys:
-		var speed := work_speed_permille(repo, state, MapManors.province_of(repo, int(key), state))
-		var left: Array = []
-		for w: Dictionary in state.manor_works[key]:
-			var progressed := int(w.get("done", maxi(today - 1 - int(w["start"]), 0) * 1000)) + speed
-			w["done"] = progressed
-			if progressed >= int(w["days"]) * 1000:
-				var code := String(w["building"])
-				if build(repo, state, int(key), code, Msg.make("manor.reason.finished", {"days": int(w["days"])})):
-					done.append({"cell": int(key), "building": code})
-			else:
-				left.append(w)
-		if left.is_empty():
-			state.manor_works.erase(key)
-		else:
-			state.manor_works[key] = left
+	var cells: Array[int] = []
+	for work in state.manor_works:
+		if not work.cell in cells:
+			cells.append(work.cell)
+	cells.sort()
+	for cell in cells:
+		var speed := work_speed_permille(repo, state, MapManors.province_of(repo, cell, state))
+		var over: Array[ManorWork] = []
+		for at in state.manor_works.size():
+			if state.manor_works[at].cell != cell:
+				continue
+			var work := ManorWork.edit_of(state, at)
+			if work.done == ManorWork.NOT_STEPPED:
+				work.done = maxi(today - 1 - work.start, 0) * ManorWork.DAY
+			work.done += speed
+			if work.done >= work.days * ManorWork.DAY:
+				over.append(work)
+				if build(repo, state, cell, work.building, Msg.make("manor.reason.finished", {"days": work.days})):
+					done.append({"cell": cell, "building": work.building})
+		for work in over:
+			state.manor_works.erase(work)
 	return done
 
 ## Pull a building down, or stop a work: the slot frees and
@@ -322,35 +275,29 @@ static func demolish(repo: DataRepository, state: GameState, cell_id: int, build
 				state.idle_buildings.erase(key)
 		found = true
 	elif is_building(state, cell_id, building_code):
-		var left: Array = []
-		for w: Dictionary in state.manor_works[key]:
-			if String(w["building"]) != building_code:
-				left.append(w)
-		if left.is_empty():
-			state.manor_works.erase(key)
-		else:
-			state.manor_works[key] = left
+		state.manor_works.remove_at(__work_at(state, cell_id, building_code))
 		found = true
 	if not found:
 		return -1.0
-	var refund := roundf(float((repo.manor_buildings[building_code] as Dictionary).get("civil_cost", 0))
+	var refund := roundf(float(repo.manor_buildings[building_code].civil_cost)
 		* repo.bal("manor_demolish_refund"))
-	state.manor_log.append({"tick": state.tick, "cell": cell_id, "building": building_code,
-		"demolished": refund, "reason": reason})
+	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, str(cell_id), MapManors.DEMOLISHED, reason)
+		.between("", building_code).by(refund, true))
 	return refund
 
 ## What finished buildings on these manors add to the crown's metrics
 ## each tick: {treasury, grain, church_opinion, peasant_contentment, unrest}
-## from the *_per_tick columns (church_bonus is church_opinion's).
+## (BuildingRule.Yield's gold, grain, church, contentment and unrest).
 static func building_effects(repo: DataRepository, state: GameState, cells: Array) -> Dictionary:
 	var out := {"treasury": 0.0, "grain": 0.0, "church_opinion": 0.0,
 		"peasant_contentment": 0.0, "unrest": 0.0}
 	for cell: int in cells:
-		out["treasury"] += building_bonus(repo, state, cell, "gold_per_tick")
-		out["grain"] += building_bonus(repo, state, cell, "grain_per_tick")
-		out["church_opinion"] += building_bonus(repo, state, cell, "church_bonus")
-		out["peasant_contentment"] += building_bonus(repo, state, cell, "contentment_per_tick")
-		out["unrest"] += building_bonus(repo, state, cell, "unrest_per_tick")
+		var yields := yields_of(repo, state, cell)
+		out["treasury"] += yields.gold
+		out["grain"] += yields.grain
+		out["church_opinion"] += yields.church
+		out["peasant_contentment"] += yields.contentment
+		out["unrest"] += yields.unrest
 	return out
 
 static func crown_building_effects(repo: DataRepository, state: GameState) -> Dictionary:
@@ -369,23 +316,20 @@ static func building_output_of(repo: DataRepository, state: GameState, cell_id: 
 	for code: String in buildings_of(state, cell_id):
 		if is_idle(state, cell_id, code):
 			continue
-		var row: Dictionary = repo.manor_buildings.get(code, {})
-		var good := String(row.get("produce_good", "")).strip_edges()
-		var units := float(row.get("produce_units", 0))
-		if good != "" and units > 0.0:
-			out[good] = float(out.get(good, 0.0)) + units
+		var rule: BuildingRule = repo.manor_buildings.get(code)
+		if rule != null and rule.produce_good != "" and rule.produce_units > 0.0:
+			out[rule.produce_good] = float(out.get(rule.produce_good, 0.0)) + rule.produce_units
 	return out
 
-## The sum of one bonus column over a manor's WORKING buildings: an idle
-## one (its inputs went unpaid) gives nothing while idle — no goods and no
-## bonus, so its tax, output, defence and church bonuses and its
-## *_per_tick effects all lapse.
-static func building_bonus(repo: DataRepository, state: GameState, cell_id: int, column: String) -> float:
-	var sum := 0.0
+## What a manor's WORKING buildings add together: an idle one (its inputs
+## went unpaid) gives nothing while idle, neither goods nor any of this.
+static func yields_of(repo: DataRepository, state: GameState, cell_id: int) -> BuildingRule.Yield:
+	var sum := BuildingRule.Yield.new()
 	for code: String in buildings_of(state, cell_id):
 		if is_idle(state, cell_id, code):
 			continue
-		sum += float((repo.manor_buildings.get(code, {}) as Dictionary).get(column, 0))
+		if repo.manor_buildings.has(code):
+			sum.add(repo.manor_buildings[code].yields)
 	return sum
 
 ## What a manor's standing buildings cost to raise, in civil goods — the
@@ -394,5 +338,6 @@ static func building_bonus(repo: DataRepository, state: GameState, cell_id: int,
 static func building_cost(repo: DataRepository, state: GameState, cell_id: int) -> float:
 	var sum := 0.0
 	for code: String in buildings_of(state, cell_id):
-		sum += float((repo.manor_buildings.get(code, {}) as Dictionary).get("civil_cost", 0))
+		if repo.manor_buildings.has(code):
+			sum += float(repo.manor_buildings[code].civil_cost)
 	return sum

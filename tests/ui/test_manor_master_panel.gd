@@ -62,7 +62,7 @@ func test_a_quiet_day_leaves_the_table_alone() -> void:
 	# every realm town stocked, so no garrison's town runs dry and files a
 	# supply letter today (a letter is something the table watches)
 	for t: String in TownStores.realm_towns(session.kernel.data, session.kernel.state):
-		session.fixture(func(s: GameState) -> void: s.town_stock[t] = {"crown": 100000, "lord": 0, "house": 0})
+		session.fixture(func(s: GameState) -> void: s.town_stock[t] = TownStock.new(100000, 0, 0))
 	session.fixture(func(st: GameState) -> void: TownStores.sync_metrics(session.kernel.data, st))
 	r.bottom_bar().button("MANORS").pressed.emit()
 	await wait_process_frames(2)

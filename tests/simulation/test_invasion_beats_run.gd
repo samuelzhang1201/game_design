@@ -23,7 +23,7 @@ func before_all() -> void:
 func _run(closed: bool) -> Dictionary:
 	var engine := TickEngine.new(repo)
 	var s := Play.opened(repo, engine, 7)
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	s.pending_event = null
 	s.tick = START_TICK
 	s.day = START_DAY
@@ -33,15 +33,15 @@ func _run(closed: bool) -> Dictionary:
 	for c: String in EnemyAi.regiments_of(s, Play.host(repo, EnemyAi.ROLE_RAIDER)):
 		Play.place(repo, s, c, EnemyAi.home_m(repo, s, Play.host(repo, EnemyAi.ROLE_RAIDER)), ArmySystem.ORDER_STANDBY)
 	if closed:
-		s.event_state["flags"].append("c0_smuggling_cut")
+		EventState.edit_of(s).flags.append("c0_smuggling_cut")
 	var beats: Array = []
 	while s.tick < LAST_TICK:
 		var out := Play.day(engine, s, true)
-		while out["status"] == "blocked":
-			var token := String(out["decision"]["token"])
+		while out.status == "blocked":
+			var token := String(out.decision["token"])
 			engine.resolve_decision(s, token, BattleEvents.commander_choice(repo, s, s.battle_events[token]))
 			out = Play.day(engine, s, true)
-		assert_eq(String(out["status"]), "complete", "day %d" % s.absolute_day())
+		assert_eq(String(out.status), "complete", "day %d" % s.absolute_day())
 		while s.pending_event != null:
 			beats.append([s.pending_event.event_id, s.tick])
 			engine.events.apply_choice(s.pending_event.choices[0].choice_id, s)
@@ -62,6 +62,6 @@ func test_the_war_is_told_when_it_comes_and_when_it_ends() -> void:
 		assert_eq(after.size(), 1, "one aftermath by month %d" % LAST_TICK)
 		var held := TriggerDsl.evaluate("town_held=" + EnemyAi.INVASION, s, repo)
 		assert_eq(after.size() == 1 and String(after[0][0]) == "war_04l", held, "a town still held is the border lost")
-		assert_eq(String(s.king_state["travel_state"]) != "stationary" or String(s.king_state["follow_code"]) != "" \
+		assert_eq(s.king_state.travel_state != "stationary" or s.king_state.follow_code != "" \
 			or KingSystem.position(s) != Vector2i(int(KingSystem.initial_state(repo)["x_m"]), int(KingSystem.initial_state(repo)["y_m"])),
 			true, "the king rode, as he answered")

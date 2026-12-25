@@ -87,8 +87,8 @@ func style_ring(colour: Color, width_px: float) -> void:
 
 
 func show_entries(entries: Array, obstacles: Array = [], walls: Array = [], bounds: Rect2 = Rect2(),
-		dashes: Array = []) -> void:
-	_entries = cull(entries, _px, _font, _gauge, obstacles, _title_font, walls, bounds, dashes)
+		dashes: Array = [], dimmed: Array = []) -> void:
+	_entries = cull(entries, _px, _font, _gauge, obstacles, _title_font, walls, bounds, dashes, dimmed)
 	_rings.clear()
 	for e: Dictionary in entries:
 		if e.has("ring"):
@@ -168,8 +168,10 @@ static func _font_of(e: Dictionary, font: Font, title_font: Font) -> Font:
 ## own disc, from `beside`, it may touch). An entry with `keep: true` (the
 ## selected star, a hub: always named) whose places are all
 ## taken by names takes the least-covered place that is on no other star; a
-## kept TITLE may cross a star when nothing else is clear. `walls` (the
-## screen's top chrome) are never entered by anything.
+## kept TITLE may cross a star when nothing else is clear. `dimmed` are the
+## discs of the stars the selection leaves dark: they keep names off as the
+## others do, but a `lit` name with no clear place crosses them (_over_dimmed).
+## `walls` (the screen's top chrome) are never entered by anything.
 ## An entry with `first: true` (the selected star,
 ## put first by the view) becomes a wall once placed, so no later name touches
 ## its label; it only tries the nearest ring, crossing another star if needed;
@@ -180,7 +182,7 @@ static func _font_of(e: Dictionary, font: Font, title_font: Font) -> Font:
 ## edge to stay inside `bounds` rather than leave its star.
 static func cull(entries: Array, font_px: float, font: Font = null, gauge: Dictionary = DEFAULT_GAUGE,
 		obstacles: Array = [], title_font: Font = null, walls: Array = [], bounds: Rect2 = Rect2(),
-		dashes: Array = []) -> Array:
+		dashes: Array = [], dimmed: Array = []) -> Array:
 	var kept: Array = []
 	var names: Array[Rect2] = []   # every box kept: never overlapped by an ordinary name
 	var name_grid := {}            # the same boxes by DISC_CELL_PX cell (only speed: cover_in)
@@ -190,7 +192,11 @@ static func cull(entries: Array, font_px: float, font: Font = null, gauge: Dicti
 		hard.append(w)
 	for o in obstacles:
 		discs.append(o)
+	var bright := discs.duplicate()   # the stars even a lit name never crosses
+	for o in dimmed:
+		discs.append(o)
 	var disc_grid := disc_grid_of(discs)
+	var bright_grid := disc_grid_of(bright)
 	for e: Dictionary in entries:
 		var px := float(e.get("px", font_px))
 		var entry_font := _font_of(e, font, title_font)
@@ -273,6 +279,8 @@ static func cull(entries: Array, font_px: float, font: Font = null, gauge: Dicti
 				if not _meets(boxes[k], hard) and (not bounds.has_area() or bounds.encloses(boxes[k])):
 					pick = k
 					break
+		if pick < 0 and bool(e.get("lit", false)):
+			pick = _over_dimmed(boxes, places, order, hard, bounds, [bright, bright_grid], [names, name_grid], discs, own)
 		if pick < 0:
 			continue
 		names.append(boxes[pick])
@@ -287,6 +295,27 @@ static func cull(entries: Array, font_px: float, font: Font = null, gauge: Dicti
 		put["gauges_up"] = false
 		kept.append(put)
 	return kept
+
+
+## The place of a lit name that no clear place takes: of the ring nearest its star that has one, the place
+## that covers least of the dimmed stars, and none of the `bright` ones, the `names` kept or the walls; -1 when
+## there is none. `boxes` are those of `places`, tried in `order`, ring by ring. `bright` and `names` are each [the boxes, their grid].
+static func _over_dimmed(boxes: Array[Rect2], places: Array, order: Array[int], hard: Array[Rect2],
+		bounds: Rect2, bright: Array, names: Array, discs: Array[Rect2], own: Rect2) -> int:
+	var pick := -1
+	var least := INF
+	for k: int in order:
+		if pick >= 0 and int(places[k][2]) > int(places[pick][2]):
+			break
+		if _meets(boxes[k], hard) or on_other_disc_in(boxes[k], bright[0], bright[1], own):
+			continue
+		if (bounds.has_area() and not bounds.encloses(boxes[k])) or cover_in(boxes[k], names[0], names[1]) > 0.0:
+			continue
+		var cover := covered_area(boxes[k], discs)
+		if cover < least:
+			least = cover
+			pick = k
+	return pick
 
 
 ## Where an entry's name may stand, in order, each [place, over the star,

@@ -19,6 +19,42 @@ extends RefCounted
 ## - Every number in a formula is balance.csv (manor_*) or
 ##   manor_buildings.csv.
 
+
+## What a line of `state.manor_log` says happened to a manor. `from` and `to` are its holders, its
+## provinces, or the building or focus it got (`to`); its `delta` the days a work takes or was cut
+## by, and the gold a building pulled down gave back.
+const OWNER := "owner"
+const ANNEXED := "annexed"
+const FOCUS := "focus"
+const BUILT := "built"
+const BEGUN := "begun"
+const RUSHED := "rushed"
+const DEMOLISHED := "demolished"
+
+
+## How the crown may buy a manor (`purchase_of`), or why it may not.
+class Purchase:
+	extends Answer
+
+	## "own", "domestic" or "foreign"; "" where it may not be bought.
+	var kind := ""
+	## The province it lies in, or for one abroad the province it would join.
+	var province := ""
+
+
+	static func of(p_kind: String, p_province: String) -> Purchase:
+		var purchase := Purchase.new()
+		purchase.kind = p_kind
+		purchase.province = p_province
+		return purchase
+
+
+	static func none(why: Dictionary) -> Purchase:
+		var purchase := Purchase.new()
+		purchase.error = why
+		return purchase
+
+
 ## Per-repo caches of the geometry that never changes: the manors of each
 ## province and each cell's weight. Dropped by invalidate(). What depends on
 ## a state (annexations, a house's manors, a province's people) is cached on
@@ -237,7 +273,7 @@ static func no_reason(reason: Variant) -> bool:
 
 ## Move a manor to a house. Refuses an unknown manor, an unknown house, a
 ## move to its present holder, and an empty reason — a manor that changed
-## hands must be able to say why. Logs {tick, cell, from, to, reason}.
+## hands must be able to say why. Logs it as OWNER.
 static func set_owner(repo: DataRepository, state: GameState, cell_id: int, family: String,
 		reason: Variant) -> bool:
 	if not is_manor(repo, cell_id) or no_reason(reason):
@@ -248,8 +284,7 @@ static func set_owner(repo: DataRepository, state: GameState, cell_id: int, fami
 	if from == family:
 		return false
 	state.manor_owner[str(cell_id)] = family
-	state.manor_log.append({"tick": state.tick, "cell": cell_id, "from": from, "to": family,
-		"reason": reason})
+	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, str(cell_id), OWNER, reason).between(from, family))
 	# a war workshop's rate is the crown's order: it does not pass with the land
 	if family != crown(state):
 		WorkshopSystem.forget(state, cell_id)
@@ -329,9 +364,10 @@ static func controlled_provinces(repo: DataRepository, state: GameState) -> Arra
 ## controlled one, else "".
 static func home_province(repo: DataRepository, state: GameState) -> String:
 	var held := controlled_provinces(repo, state)
-	var capital := String(repo.kingdoms.get(repo.resolve_realm("player_realm"), {}).get("capital_burg", ""))
+	var realm: Kingdom = repo.kingdoms.get(repo.resolve_realm("player_realm"))
+	var capital := realm.capital_burg if realm != null else ""
 	for code: String in held:
-		if String(repo.provinces.get(code, {}).get("capital_burg", "")) == capital:
+		if repo.provinces[code].capital_burg == capital:
 			return code
 	return String(held[0]) if not held.is_empty() else ""
 
@@ -390,8 +426,7 @@ static func annex(repo: DataRepository, state: GameState, cell_id: int, province
 		state.manor_province.erase(str(cell_id))
 	else:
 		state.manor_province[str(cell_id)] = province_code
-	state.manor_log.append({"tick": state.tick, "cell": cell_id, "annexed_from": from,
-		"annexed_to": province_code, "reason": reason})
+	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, str(cell_id), ANNEXED, reason).between(from, province_code))
 	return true
 
 ## The province of the player's realm a border manor would join: of the
@@ -410,39 +445,35 @@ static func annex_target(repo: DataRepository, state: GameState, cell_id: int) -
 		if p == "" or seen.has(p) or MapOwnership.owner_of(repo, state, p) != realm:
 			continue
 		seen[p] = true
-		var tax := int(RealmEconomy.province(repo, state, p)["tax"])
+		var tax := RealmEconomy.province(repo, state, p).tax
 		if tax > best_tax or (tax == best_tax and p < best):
 			best = p
 			best_tax = tax
 	return best
 
-## How the crown may buy a manor: {kind, error, province}.
+## How the crown may buy a manor.
 ## "own" — a manor in a province the crown controls; "domestic" — in another
 ## province of the realm that borders one the crown controls. Both are paid
 ## from the LORD's purse. "foreign" — a manor across the border whose cell
 ## touches the realm's land, paid from the CROWN's treasury and annexed into
-## `province` (annex_target). kind "" with the reason for anything else,
+## `province` (annex_target). Refused with the reason for anything else,
 ## the wildlands among it: no house holds a manor there, so nobody can sell it.
-## {kind: "own" | "domestic" | "foreign" | "", province, error: a Msg (ok
-## when a kind is found)}.
-static func purchase_kind(repo: DataRepository, state: GameState, cell_id: int) -> Dictionary:
+static func purchase_of(repo: DataRepository, state: GameState, cell_id: int) -> Purchase:
 	var prov := province_of(repo, cell_id, state)
 	if MapOwnership.owner_of(repo, state, prov) == repo.resolve_realm("player_realm"):
 		var mine := controlled_provinces(repo, state)
 		if prov in mine:
-			return {"kind": "own", "error": Msg.ok(), "province": prov}
+			return Purchase.of("own", prov)
 		for other: String in province_neighbours(repo).get(prov, []):
 			if other in mine:
-				return {"kind": "domestic", "error": Msg.ok(), "province": prov}
-		return {"kind": "", "province": prov,
-			"error": Msg.make("order.refused.manor_not_bordering", {"manor": cell_id})}
+				return Purchase.of("domestic", prov)
+		return Purchase.none(Msg.make("order.refused.manor_not_bordering", {"manor": cell_id}))
 	var target := annex_target(repo, state, cell_id)
 	if target == "":
-		return {"kind": "", "province": prov,
-			"error": Msg.make("order.refused.manor_abroad_not_touching", {"manor": cell_id})}
+		return Purchase.none(Msg.make("order.refused.manor_abroad_not_touching", {"manor": cell_id}))
 	if owner_of(repo, state, cell_id) == "":
-		return {"kind": "", "province": prov, "error": Msg.make("order.refused.manor_unheld", {"manor": cell_id})}
-	return {"kind": "foreign", "error": Msg.ok(), "province": target}
+		return Purchase.none(Msg.make("order.refused.manor_unheld", {"manor": cell_id}))
+	return Purchase.of("foreign", target)
 
 # ---- land and people --------------------------------------------------------
 
@@ -533,7 +564,7 @@ static func people_table(repo: DataRepository, state: GameState, province_code: 
 		var burg := burg_of(repo, id)
 		if burg != "":
 			burg_cells.append(id)
-			burg_weights.append(float(repo.burgs[burg].get("population", 0)))
+			burg_weights.append(float(repo.burgs[burg].population))
 	var town := apportion(burg_cells, burg_weights, urban)
 	for id: int in town:
 		out[id] = int(out[id]) + int(town[id])
@@ -568,10 +599,10 @@ static func house_voices(repo: DataRepository, state: GameState, families: Array
 	var out := {}
 	for seat: String in repo.seats:
 		__let_speak(state, String(state.council.get(seat, "")), families, out)
-	for role: Dictionary in repo.roles:
+	for role in repo.roles:
 		if out.size() == families.size():
 			return out
-		__let_speak(state, String(role["id"]), families, out)
+		__let_speak(state, role.id, families, out)
 	var first := {}
 	for id: String in state.characters:
 		if MilitaryRoster.is_dead(state, id):

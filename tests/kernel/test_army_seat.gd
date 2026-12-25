@@ -18,10 +18,10 @@ func after_all() -> void:
 func _setup() -> Dictionary:
 	var s := SuiteData.campaign(repo, 5)
 	s.metrics["treasury"] = 10000.0
-	var town := String(repo.kingdoms[repo.resolve_realm("player_realm")]["capital_burg"])
+	var town := repo.kingdoms[repo.resolve_realm("player_realm")].capital_burg
 	var camper := ""
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
-		var c := String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+		var c := r.regiment_code
 		if ArmyGround.camped_by(repo, s, c) == town and ArmyGround.seated_in(repo, s, c) == "":
 			camper = c
 			break
@@ -52,7 +52,7 @@ func test_the_seated_unit_and_a_field_unit_are_refused() -> void:
 	var actions := ActionSystem.new(repo)
 	assert_ne(actions.validate(_seat_req(String(x["seat"])), x["s"]), Msg.ok())
 	var s: GameState = x["s"]
-	s.regiments[String(x["camper"])]["camp_town"] = ""
+	Regiment.edit_of(s, String(x["camper"])).camp_town = ""
 	assert_ne(actions.validate(_seat_req(String(x["camper"])), s), Msg.ok())
 
 
@@ -86,7 +86,7 @@ func test_it_lapses_when_the_unit_has_left() -> void:
 	var s: GameState = x["s"]
 	@warning_ignore("return_value_discarded")
 	ActionSystem.new(repo).execute(_seat_req(String(x["camper"])), s)
-	s.regiments[String(x["camper"])]["camp_town"] = ""
+	Regiment.edit_of(s, String(x["camper"])).camp_town = ""
 	var events: Array = []
 	for i in 200:
 		if s.couriers.is_empty():
@@ -102,7 +102,7 @@ func test_a_seat_courier_never_moves_the_arrival() -> void:
 	var s: GameState = x["s"]
 	@warning_ignore("return_value_discarded")
 	ActionSystem.new(repo).execute(_seat_req(String(x["camper"])), s)
-	assert_eq(CourierSystem.pending_for(s, String(x["camper"])), {}, "a seat order is not the march")
+	assert_null(CourierSystem.pending_for(s, String(x["camper"])), "a seat order is not the march")
 
 
 func test_take_seat_swaps_and_refuses_a_field_unit() -> void:
@@ -116,7 +116,7 @@ func test_take_seat_swaps_and_refuses_a_field_unit() -> void:
 	assert_true(ArmyGround.take_seat(repo, s, camper))
 	assert_eq(ArmyGround.seat_of(repo, s, town), camper)
 	assert_eq(ArmyGround.camped_by(repo, s, seat), town)
-	s.regiments[seat]["camp_town"] = ""
+	Regiment.edit_of(s, seat).camp_town = ""
 	assert_false(ArmyGround.take_seat(repo, s, seat), "a unit in the field has no seat to take")
 	assert_eq(ArmyGround.seat_of(repo, s, town), camper)
 
@@ -128,8 +128,8 @@ func test_refill_prefers_infantry_then_the_earlier_code_then_the_larger() -> voi
 	var s: GameState = x["s"]
 	var town := String(x["town"])
 	var camped: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
-		var c := String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+		var c := r.regiment_code
 		if ArmyGround.camped_by(repo, s, c) == town:
 			camped.append(c)
 	camped.sort()
@@ -139,17 +139,17 @@ func test_refill_prefers_infantry_then_the_earlier_code_then_the_larger() -> voi
 	# only a and b camp round the town; the seat is emptied
 	for c: String in camped:
 		if c != a and c != b:
-			s.regiments[c]["camp_town"] = ""
+			Regiment.edit_of(s, c).camp_town = ""
 	s.town_seat.erase(town)
-	var arms: Array = repo.world_table("military", "unit_types").keys()
+	var arms: Array = repo.arms.keys()
 	var rows := func(ia: int, ib: int, other_a: int, other_b: int) -> void:
 		for unit: String in arms:
-			s.army_roster[a][unit] = 0
-			s.army_roster[b][unit] = 0
-		s.army_roster[a]["infantry"] = ia
-		s.army_roster[b]["infantry"] = ib
-		s.army_roster[a]["archers"] = other_a
-		s.army_roster[b]["archers"] = other_b
+			Unit.edit_of(s, a).set_men(unit, 0)
+			Unit.edit_of(s, b).set_men(unit, 0)
+		Unit.edit_of(s, a).infantry = ia
+		Unit.edit_of(s, b).infantry = ib
+		Unit.edit_of(s, a).archers = other_a
+		Unit.edit_of(s, b).archers = other_b
 		s.town_seat.erase(town)
 	# more infantry wins even against a far larger unit: b 200 foot beats a 100 foot + 900 archers
 	rows.call(100, 200, 900, 0)

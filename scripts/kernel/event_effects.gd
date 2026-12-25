@@ -106,22 +106,24 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				if p[1] in LawSystem.METRIC_OF.values():
 					push_error("EventEffects: metric:%s moves a law's mirror alone; a law changes by law:<code>:<value>" % p[1])
 					continue
-				state.metrics[p[1]] =float(state.metrics.get(p[1], 0.0)) + float(p[2])
-				results.append(__metric(p[1], float(p[2]), reason_label if Msg.is_blank(why) else why))
+				var moved_why: Variant = reason_label if Msg.is_blank(why) else why
+				Purses.move(state, p[1], float(p[2]), moved_why, true)
+				results.append(__metric(p[1], float(p[2]), moved_why))
 			"gold":
 				# gold:<amount>[:<reason>]
-				state.metrics["treasury"] = float(state.metrics["treasury"]) + float(p[1])
-				results.append(__metric("treasury", float(p[1]), reason_label if Msg.is_blank(why) else why))
+				var paid_why: Variant = reason_label if Msg.is_blank(why) else why
+				Purses.move(state, "treasury", float(p[1]), paid_why, true)
+				results.append(__metric("treasury", float(p[1]), paid_why))
 			"law":
 				# law:<code>:<value>[:<reason>] — a law's value, or a range
 				# law's signed step (+1) clamped to its range; decreed and in
 				# force everywhere at once, for an event is no courier
 				# (LawSystem.impose).
 				var l := LawSystem.impose(data, state, p[1], p[2] if p.size() > 2 else "")
-				if l.has("error"):
-					push_error("EventEffects: %s" % [l["error"]])
+				if not l.is_ok():
+					push_error("EventEffects: %s" % [l.error])
 				else:
-					results.append(LawSet.new(p[1], String(l["was"]), String(l["value"]), why if not Msg.is_blank(why) \
+					results.append(LawSet.new(p[1], l.was, l.value, why if not Msg.is_blank(why) \
 						else (reason_label if not Msg.is_blank(reason_label) else Msg.make("outcome.event_changed_law"))))
 			"decree":
 				# decree:<law>:<value> — the council decrees a law, as the LAWS
@@ -135,18 +137,12 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					push_error("EventEffects: no such law or value: " + op)
 					continue
 				results.append_array(OrderCosts.charge(data, state, LawSystem.ACTION, ""))
-				var sent := ActionSystem.send_decree(data, state, p[1], to)
-				results.append_array(sent["paid"])
-				var decree := LawSet.new(p[1], sent["was"], to, sent["reason"])
-				decree.decreed = true
-				decree.couriers = sent["couriers"]
-				decree.days = sent["days"]
-				results.append(decree)
+				results.append(ActionSystem.send_decree(data, state, results, p[1], to))
 			"world":
 				# world:<path>:<delta>:<reason> — any ledger field; the
 				# ledger clamps, logs, and refuses the unlisted.
 				var w := WorldLedger.apply(data, state, p[1], float(p[2]),
-					why if not Msg.is_blank(why) else reason_label, "event")
+					why if not Msg.is_blank(why) else reason_label, "event", true)
 				if not w.moved():
 					push_error("EventEffects: %s" % [w.refused])
 				else:
@@ -177,11 +173,10 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# his loan (CrownLoans.to_call): paid today as at its term, given
 				# new terms, or refused. Nothing where the loan is gone by now.
 				var loan := CrownLoans.to_call(state)
-				if not loan.is_empty():
+				if loan != null:
 					results.append_array(__answer_loan(data, state, loan, p[1]))
 			"schedule":
-				state.event_state["scheduled"].append(
-					{"event_id": p[1], "due_tick": state.tick + int(p[2])})
+				EventState.edit_of(state).schedule(p[1], state.tick + int(p[2]))
 				results.append(Deed.new("schedule", p[1]))
 			"branch":
 				# branch:<branch_id> — a scripted chapter's fork
@@ -195,28 +190,27 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				var rules: Array = data.chapter_branches.get(p[1], [])
 				if rules.is_empty():
 					push_error("EventEffects: no branch table: " + p[1])
+				var figures := Bond.figures_for(state, p[1])   # before the page is read and settled
 				var verdict := Bond.read(data, state, p[1])
 				var taken := {}
 				for rule: Dictionary in rules:
-					if TriggerDsl.evaluate(String(rule["requires"]), state, data):
+					if TriggerDsl.evaluate(String(rule["requires"]), state, data, figures):
 						taken = rule
 						break
 				if taken.is_empty():
 					push_error("EventEffects: branch %s matched no rule" % p[1])
 				elif String(taken["event_id"]) != "":
-					var beat := {"event_id": String(taken["event_id"]), "due_tick": state.tick + int(taken["ticks"])}
-					if not Msg.is_ok(verdict):
-						beat["note"] = verdict   # the scene it leads to says what decided it
-					state.event_state["scheduled"].append(beat)
+					# the scene it leads to says what decided it
+					EventState.edit_of(state).schedule(String(taken["event_id"]), state.tick + int(taken["ticks"]),
+						{} if Msg.is_ok(verdict) else verdict)
 					results.append(Deed.new("branch", String(taken["event_id"])))
 			"bond":
-				# bond:<branch|branch>:<month> — the king's bond is written down
-				# (Bond.write): the lines of those branches, read in that month (a tick)
-				Bond.write(data, state, Array(p[1].split("|")), int(p[2]))
+				# bond:<branch|branch> — the king's bond is written down (Bond.write): the
+				# lines of those branches, held against the figures of bond_month
+				Bond.write(data, state, Array(p[1].split("|")))
 				results.append(Deed.new("bond", "", "", Msg.make("outcome.bond.written")))
 			"flag":
-				if not p[1] in state.event_state["flags"]:
-					state.event_state["flags"].append(p[1])
+				EventState.edit_of(state).raise_flag(p[1])
 				results.append(Deed.new("flag", p[1]))
 			"hazard":
 				# hazard:<kind> — the kind laid over the player realm's manors
@@ -231,12 +225,12 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# lord's stores as MANOR_BUILD pays them. Nothing where no site
 				# is left or the stores fall short.
 				var site := ManorBuildings.first_site(data, state, p[1])
-				var goods := int(float((data.manor_buildings.get(p[1], {}) as Dictionary).get("civil_cost", 0)))
+				var goods := data.manor_buildings[p[1]].civil_cost if data.manor_buildings.has(p[1]) else 0
 				if site >= 0 and float(state.metrics["lord_civil"]) >= float(goods) \
 						and ManorBuildings.start_work(data, state, site, p[1], Msg.make("manor.reason.begun")):
-					state.metrics["lord_civil"] = float(state.metrics["lord_civil"]) - float(goods)
-					results.append(__metric("lord_civil", -float(goods),
-						Msg.make("outcome.manor.build_paid", {"building": p[1], "manor": site})))
+					var built_why := Msg.make("outcome.manor.build_paid", {"building": p[1], "manor": site})
+					Purses.move(state, "lord_civil", -float(goods), built_why, true)
+					results.append(__metric("lord_civil", -float(goods), built_why))
 					results.append(Deed.new("manor_work", p[1], "", "", site))
 			"show_manor":
 				# show_manor:<building> — names the manor the screen should open:
@@ -255,7 +249,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				var share := minf(ManorBuildings.grain_works(data, state) * data.bal("harvest_work_grain"),
 					data.bal("harvest_works_cap"))
 				if share > 0.0:
-					var h := WorldLedger.apply(data, state, "metrics.grain", share, why, "event")
+					var h := WorldLedger.apply(data, state, "metrics.grain", share, why, "event", true)
 					if not h.moved():
 						push_error("EventEffects: %s" % [h.refused])
 					else:
@@ -268,7 +262,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 			"clear_flag":
 				# clear_flag:<name> — a standing fact has stopped being true
 				# (a prisoner let out of the cells).
-				(state.event_state["flags"] as Array).erase(p[1])
+				EventState.edit_of(state).drop_flag(p[1])
 				results.append(Deed.new("clear_flag", p[1]))
 			"learn":
 				# learn:<who>:<fact>:<credibility> — a person is told a fact of
@@ -291,6 +285,17 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				if gone != "" and not Character.LEFT_COURT in state.characters[gone].flags:
 					MilitaryCommanders.relieve(state, gone, why)
 					results.append(Deed.new("leave_court", __vacate(state, gone), gone, why))
+			"go_over":
+				# go_over:<who>:<faction>:<commitment>:<reason> — a person leaves the
+				# court (as `leave_court`) to stand with a faction openly, which one
+				# who is merely gone cannot. Nothing where the faction does not stand.
+				var over := _resolve(p[1], state)
+				if over != "" and not Character.LEFT_COURT in state.characters[over].flags \
+						and FactionSystem.join(state, p[2], over, int(p[3]), why):
+					MilitaryCommanders.relieve(state, over, why)
+					__vacate(state, over)
+					state.characters[over].flags.append(Character.WENT_OVER)
+					results.append(Deed.new("go_over", p[2], over, why))
 			"return_court":
 				# return_court:<who>:<reason> — the way back from `leave_court`: the
 				# court finds the person again. The seat they held stays as it is.
@@ -298,6 +303,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				var back := _resolve(p[1], state)
 				if back != "" and Character.LEFT_COURT in state.characters[back].flags and not MilitaryRoster.is_dead(state, back):
 					state.characters[back].flags.erase(Character.LEFT_COURT)
+					state.characters[back].flags.erase(Character.WENT_OVER)
 					results.append(Deed.new("return_court", "", back, why))
 			"die":
 				# die:<who>:<reason> — a death of age or illness, not of battle: the
@@ -310,8 +316,8 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					var d: Character = state.characters[late]
 					d.change_attribute("health", -int(d.attributes.get("health", 0)), why, state.tick)
 					var post := MilitaryRoster.person_died(data, state, late, why)
-					if post.has("error"):
-						push_error("EventEffects: %s" % [post["error"]])
+					if not post.is_ok():
+						push_error("EventEffects: %s" % [post.error])
 					results.append(Deed.new("die", __vacate(state, late), late, why))
 			"faction_found":
 				# faction_found:<faction>:<stage>:<commitment>:<members> — a faction
@@ -343,9 +349,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 			"promise":
 				var id2 := _resolve(p[1], state)
 				if id2 != "":
-					state.promises.append({"character_id": id2, "promise_code": p[2],
-						"made_tick": state.tick, "tick_due": state.tick + int(p[3]),
-						"status": "open"})
+					state.promises.append(RoyalPromise.new(id2, p[2], state.tick, state.tick + int(p[3])))
 					results.append(Deed.new("promise", p[2], id2))
 			_:
 				push_error("EventEffects: unknown op: " + op)
@@ -360,18 +364,20 @@ static func __metric(metric: String, delta: float, reason: Variant) -> Change.Of
 
 ## The loan called in, answered: the treasury's lines, then the deed, whose
 ## reason says what became of the loan.
-static func __answer_loan(data: DataRepository, state: GameState, loan: Dictionary, answer: String) -> Array[Effect]:
-	var word := CrownLoans.lender_word(data, state, String(loan["lender"]))
-	var owed := CrownLoans.owed(loan)
+static func __answer_loan(data: DataRepository, state: GameState, called: CrownLoan, answer: String) -> Array[Effect]:
+	var word := CrownLoans.lender_word(data, state, called.to)
+	var owed := called.owed()
 	var out: Array[Effect] = []
 	var why: Dictionary
 	if answer == "renew":
-		CrownLoans.renew(data, state, loan)
-		why = Msg.make("outcome.loan.renewed", {"lender": word, "repay": int(loan["repay"]),
-			"date": Calendar.date(int(loan["due_tick"]))})
+		var loan := CrownLoans.renew(data, state, called.id)
+		why = Msg.make("outcome.loan.renewed", {"lender": word, "repay": loan.repay,
+			"date": Calendar.date(loan.due_tick)})
 	else:
-		out.append_array(CrownLoans.call_in(data, state, loan, answer == "pay"))
-		why = Msg.make("outcome.loan.defaulted", {"lender": word, "gold": int(loan["left"])}) if bool(loan["defaulted"]) \
+		var lines: Array[Change.OfMetric] = []
+		var ended := CrownLoans.call_in(data, state, called.id, answer == "pay", lines)
+		out.append_array(lines)
+		why = Msg.make("outcome.loan.defaulted", {"lender": word, "gold": ended.left}) if ended.is_broken() \
 			else Msg.make("outcome.loan.repaid", {"lender": word, "gold": owed})
 	out.append(Deed.new("loan", answer, "", why))
 	return out
@@ -380,7 +386,7 @@ static func __answer_loan(data: DataRepository, state: GameState, loan: Dictiona
 ## mirrors the same part).
 const REASON_AT := {"metric": 3, "gold": 2, "law": 3, "world": 3, "attribute": 4, "opinion": 3,
 	"rel": 4, "leave_court": 2, "return_court": 2, "die": 2, "harvest_works": 1,
-	"faction_join": 4, "faction_commit": 4, "faction_leave": 3, "faction_end": 2}
+	"faction_join": 4, "go_over": 4, "faction_commit": 4, "faction_leave": 3, "faction_end": 2}
 
 
 ## Op `n`'s own reason: its line of the table, the text as written when no table

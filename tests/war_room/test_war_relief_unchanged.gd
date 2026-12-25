@@ -65,8 +65,8 @@ func test_small_grids_are_unchanged() -> void:
 
 func _home_sheet() -> int:
 	var state := SuiteData.campaign(repo, 44)
-	var row: Dictionary = repo.provinces.get(MapManors.home_province(repo, state), {})
-	return maxi(0, WarSheets.sheet_of(repo, Vector2(float(row.get("center_x", 0)), float(row.get("center_y", 0)))))
+	var row: Province = repo.provinces.get(MapManors.home_province(repo, state))
+	return maxi(0, WarSheets.sheet_of(repo, row.at))
 
 
 func _assert_same_mesh(got: ArrayMesh, want: ArrayMesh, what: String) -> void:

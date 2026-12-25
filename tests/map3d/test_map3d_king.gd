@@ -21,11 +21,11 @@ func test_snapshot_is_copied_and_never_writes_live_king() -> void:
 		return
 	var layer: Node3D = script.new()
 	add_child_autofree(layer)
-	var king := {"x_m": 1000, "y_m": 2000, "travel_state": "stationary"}
-	layer.apply_snapshot({"king": king, "king_path": [Vector2i(3000, 2000)]})
-	king["x_m"] = 9999
+	var king := King.from_dict({"x_m": 1000, "y_m": 2000})
+	layer.apply_snapshot(Map3DSnapshot.new(king, [Vector2i(3000, 2000)]))
+	king.x_m = 9999
 	assert_eq(layer.position_m(0.5), Vector2(2000, 2000), "snapshot owns its data")
-	assert_eq(king["x_m"], 9999, "renderer never mutates source")
+	assert_eq(king.x_m, 9999, "renderer never mutates source")
 
 func test_stationary_king_stands_independently_of_royal_regiment() -> void:
 	var script := _script()
@@ -33,7 +33,7 @@ func test_stationary_king_stands_independently_of_royal_regiment() -> void:
 		return
 	var layer: Node3D = script.new()
 	add_child_autofree(layer)
-	layer.apply_snapshot({"king": {"x_m": 1000, "y_m": 2000}, "king_path": []})
+	layer.apply_snapshot(Map3DSnapshot.new(King.from_dict({"x_m": 1000, "y_m": 2000}), []))
 	assert_eq(layer.position_m(1.0), Vector2(1000, 2000))
 	layer.ctx = Map3DContext.new(preload("res://tests/suite_data.gd").repo(), {"pack_origin": [0, 0], "m_per_px": 50.0})
 	layer.cam = layer.ctx.cam
@@ -96,12 +96,35 @@ func test_midday_destination_change_preserves_the_drawn_position() -> void:
 	var share := [0.0]
 	ctx.game.day_fn = func() -> float: return share[0]
 	layer.bind(ctx, ctx.cam, ctx.game)
-	layer.apply_snapshot({"absolute_day": 1, "king": {"x_m": 0, "y_m": 0, "route": [[1000, 0]]}, "king_path": [Vector2i(1000, 0)]})
+	layer.apply_snapshot(Map3DSnapshot.new(King.from_dict({"x_m": 0, "y_m": 0, "route": [[1000, 0]]}), [Vector2i(1000, 0)], 1))
 	share[0] = 0.5
 	assert_eq(layer.position_m(share[0]), Vector2(500, 0))
-	layer.apply_snapshot({"absolute_day": 1, "king": {"x_m": 0, "y_m": 0, "route": [[0, 1000]]}, "king_path": [Vector2i(0, 1000)]})
+	layer.apply_snapshot(Map3DSnapshot.new(King.from_dict({"x_m": 0, "y_m": 0, "route": [[0, 1000]]}), [Vector2i(0, 1000)], 1))
 	assert_eq(layer.position_m(share[0]), Vector2(500, 0), "re-aim begins at the last drawn position")
 	assert_eq(layer.position_m(1.0), Vector2(0, 1000))
+
+## His snapshot of a new day comes a frame or two after the state has turned.
+func test_he_walks_out_the_day_before_until_the_new_one_is_shown() -> void:
+	var repo := preload("res://tests/suite_data.gd").repo()
+	var state := GameState.new()
+	var share := [0.98]
+	var layer: Map3DKing = load(KING_SCRIPT).new()
+	add_child_autofree(layer)
+	layer.ctx = Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
+	layer.game = layer.ctx.game
+	layer.game.state_fn = func() -> GameState: return state
+	layer.game.day_fn = func() -> float: return share[0]
+	var today := state.absolute_day()
+	layer.apply_snapshot(Map3DSnapshot.new(King.from_dict({"x_m": 0, "y_m": 0}), [Vector2i(1000, 0)], today))
+	assert_almost_eq(layer.position_m(layer.game.share_of(today)).x, 980.0, 0.1)
+	state.day += 1
+	share[0] = -0.01
+	assert_almost_eq(layer.position_m(layer.game.share_of(today)).x, 990.0, 0.1, "the day turned early: he goes on")
+	share[0] = 0.02
+	assert_almost_eq(layer.position_m(layer.game.share_of(today)).x, 1000.0, 0.1, "and waits at its end")
+	layer.apply_snapshot(Map3DSnapshot.new(King.from_dict({"x_m": 1000, "y_m": 0}), [Vector2i(2000, 0)], today + 1))
+	assert_almost_eq(layer.position_m(layer.game.share_of(today + 1)).x, 1020.0, 0.1, "then sets out on the new one")
+
 
 func test_committed_position_change_uses_the_new_physical_position() -> void:
 	var layer := Map3DKing.new()
@@ -109,6 +132,6 @@ func test_committed_position_change_uses_the_new_physical_position() -> void:
 	var repo := preload("res://tests/suite_data.gd").repo()
 	var ctx := Map3DContext.new(repo, {})
 	layer.bind(ctx, ctx.cam, ctx.game)
-	layer.apply_snapshot({"absolute_day": 1, "king": {"x_m": 1000, "y_m": 2000}, "king_path": []})
-	layer.apply_snapshot({"absolute_day": 1, "king": {"x_m": 4000, "y_m": 2000}, "king_path": []})
+	layer.apply_snapshot(Map3DSnapshot.new(King.from_dict({"x_m": 1000, "y_m": 2000}), [], 1))
+	layer.apply_snapshot(Map3DSnapshot.new(King.from_dict({"x_m": 4000, "y_m": 2000}), [], 1))
 	assert_eq(layer.position_m(0.0), Vector2(4000, 2000), "committed movement or a loaded state is not a route re-aim")

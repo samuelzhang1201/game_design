@@ -28,8 +28,8 @@ func test_only_what_touches_the_sheet_is_inked_in_texture_px() -> void:
 		var at: Vector2 = t["at"]
 		assert_true(at.x >= 0.0 and at.x <= 4096.0 and at.y >= 0.0 and at.y <= r.size.y * k, String(t["label"]))
 	var inside := 0
-	for b: Dictionary in repo.burgs.values():
-		if r.has_point(Vector2(float(b["x"]), float(b["y"]))):
+	for b: Burg in repo.burgs.values():
+		if r.has_point(b.at):
 			inside += 1
 	assert_eq(ink["towns"].size(), inside)
 	for key in ["roads", "trails", "rivers", "coasts", "seams", "peaks", "borders"]:
@@ -61,8 +61,8 @@ func _richest_sheet() -> Dictionary:
 	for s: Dictionary in WarSheets.series(repo):
 		var n := 0
 		for code: String in repo.burgs:
-			var b: Dictionary = repo.burgs[code]
-			if (s["rect"] as Rect2).has_point(Vector2(float(b["x"]), float(b["y"]))):
+			var b := repo.burgs[code]
+			if (s["rect"] as Rect2).has_point(b.at):
 				n += 1
 		if n > most:
 			most = n
@@ -79,8 +79,8 @@ func test_towns_say_whether_they_are_walled_and_ports() -> void:
 		walled += 1 if bool(t["walls"]) else 0
 	var want := 0
 	for code: String in repo.burgs:
-		var b: Dictionary = repo.burgs[code]
-		if (s["rect"] as Rect2).has_point(Vector2(float(b["x"]), float(b["y"]))) and String(b.get("features", "")).split("|").has("walls"):
+		var b := repo.burgs[code]
+		if (s["rect"] as Rect2).has_point(b.at) and b.features.has("walls"):
 			want += 1
 	assert_eq(walled, want)
 
@@ -312,15 +312,15 @@ func test_a_window_keeps_a_town_whose_name_reaches_into_it() -> void:
 	for s: Dictionary in WarSheets.series(repo):
 		var r: Rect2 = s["rect"]
 		for code: String in repo.burgs:
-			var b: Dictionary = repo.burgs[code]
-			var at := Vector2(float(b["x"]), float(b["y"]))
+			var b := repo.burgs[code]
+			var at := b.at
 			if not r.grow(-r.size.x * 0.2).has_point(at):
 				continue
 			# a window starting just right of the town: its ring is out, its name runs in
 			var win := Rect2(at + Vector2(0.3, -r.size.y * 0.1), r.size * 0.2)
 			var part := WarSheetInk.strokes(repo, state, s, tex, null, win)
 			var labels := (part["towns"] as Array).map(func(t: Dictionary) -> String: return String(t["label"]))
-			assert_true(labels.has(String(b["label"])), "%s's name is cut at the patch's edge" % b["label"])
+			assert_true(labels.has(b.label), "%s's name is cut at the patch's edge" % b.label)
 			return
 	fail_test("no town to test")
 

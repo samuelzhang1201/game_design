@@ -16,25 +16,26 @@ class Reading:
 ## `code`'s strength in `battle`. A foe's is the seers' estimate (Sighting.about) in whole steps. An
 ## own unit out of the king's reach stands as its last report has it, before the first as it came (a
 ## battle that never counted it in: as it is).
-static func of(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> Reading:
+static func of(repo: DataRepository, state: GameState, battle: Battle, code: String) -> Reading:
 	var out := Reading.new()
 	if ArmySystem.is_foe(state, code) and not Intel.dev_all:
-		var came := __brought(battle.get("personnel_entries", {}), code, ["fit", "wounded"])
+		var came := __brought(battle.book.personnel_entries, code, ["fit", "wounded"])
 		out.estimate = true
 		out.men = __stepped(repo, Sighting.men_of(repo, state, code))
 		out.brought = maxi(out.men, __stepped(repo, came))
 		return out
-	out.brought = __brought(battle.get("personnel_entries", {}), code, ["fit"])
+	out.brought = __brought(battle.book.personnel_entries, code, ["fit"])
 	var remote := not ArmySystem.is_foe(state, code) and out.brought > 0 and BattlePresentation.awaits_report(repo, state, code)
-	var known := BattlePresentation.known_unit(repo, state, code) if remote else {}
+	var known := BattlePresentation.known_unit(repo, state, code) if remote else null
 	# a round fought since the last word of it: what the king knows is no longer what stands
-	out.stale = remote and int(battle.get("rounds", 0)) > 0 and int(battle.get("last_resolved_day", -1)) > int(known.get("day", -1))
-	if remote and known.is_empty():
+	out.stale = remote and battle.rounds > 0 and int(battle.last_resolved_day) > (known.day if known != null else -1)
+	if remote and known == null:
 		out.men = out.brought
 		return out
-	out.men = int(known["fit"]) if remote else ArmySystem.fit_count(repo, state, code)
+	out.men = known.fit if remote else ArmySystem.fit_count(repo, state, code)
 	out.brought = maxi(out.men, out.brought)
-	var morale := int(known["morale"]) if remote else int(Units.record_or_start(repo, state, code).get("morale", 0))
+	var record := Units.record_or_start(repo, state, code)
+	var morale := known.morale if remote else (record.morale if record != null else 0)
 	out.shaken = morale <= int(repo.bal("battle_break_morale")) + int(repo.bal("battle_shaken_margin"))
 	return out
 
@@ -43,26 +44,26 @@ static func of(repo: DataRepository, state: GameState, battle: Dictionary, code:
 ## (BattleReport.snapshot): what he brought and how many fled, unit by unit in the same whole steps as
 ## his bar; the dead and the wounded as our men count them on the field, a span; the captured as they
 ## are, for the crown holds them. A record that does not say who fled leaves `fled` out.
-static func of_record(repo: DataRepository, record: Dictionary, side: String) -> Dictionary:
-	var foe: Dictionary = record["personnel"][side]
-	var out := {"dead": fallen(repo, int(foe["dead"])), "wounded": fallen(repo, int(foe["wounded"])),
-		"captured": int(foe["captured"]), "brought": 0}
-	for unit: Dictionary in record["participants"]:
-		if unit["side"] == side:
-			out["brought"] += __stepped(repo, __brought(record["entries"], unit["code"], ["fit", "wounded"]))
-			if unit.has("fled"):
-				out["fled"] = int(out.get("fled", 0)) + __stepped(repo, int(unit["fled"]))
+static func of_record(repo: DataRepository, record: BattleRecord, side: String) -> Dictionary:
+	var foe := record.personnel.side(side)
+	var out := {"dead": fallen(repo, foe.dead), "wounded": fallen(repo, foe.wounded),
+		"captured": foe.captured, "brought": 0}
+	for unit in record.participants:
+		if unit.side == side:
+			out["brought"] += __stepped(repo, __brought(record.entries, unit.code, ["fit", "wounded"]))
+			if unit.fled != null:
+				out["fled"] = int(out.get("fled", 0)) + __stepped(repo, int(unit.fled))
 	return out
 
 
 ## The units of the foe on `side` that our men met hand to hand in a battle, out of its record's rounds,
 ## code -> true. One that only shot from behind his line, or never came to blows, is not among them.
-static func met_in_record(record: Dictionary, side: String) -> Dictionary:
+static func met_in_record(record: BattleRecord, side: String) -> Dictionary:
 	var out := {}
-	for event: Dictionary in record["events"]:
+	for event: Dictionary in record.events:
 		if event.get("kind", "") == "round":
 			for pair: Dictionary in event.get("pairs", []):
-				for code: String in BattlePairs.fighters(pair, side):
+				for code in LinePair.from_dict(pair).fighters(side):
 					out[code] = true
 	return out
 
@@ -75,12 +76,13 @@ static func fallen(repo: DataRepository, men: int) -> Dictionary:
 
 
 ## The men of `code` in these `states` when it came to the battle with these `entries` (BattleReport.enroll).
-static func __brought(entries: Dictionary, code: String, states: Array[String]) -> int:
+static func __brought(entries: Dictionary[String, BattleRecord.PersonnelEntry], code: String,
+		states: Array[String]) -> int:
 	var out := 0
-	for entry: Dictionary in entries.values():
-		if entry["unit_code"] == code:
+	for entry: BattleRecord.PersonnelEntry in entries.values():
+		if entry.unit_code == code:
 			for state: String in states:
-				out += int(entry["counts"][state])
+				out += int(entry.counts[state])
 	return out
 
 

@@ -18,7 +18,7 @@ class FakeUnits extends Map3DLayerUnits:
 
 
 func _piece(at: Vector2, figures := 2, k := 10.0) -> Map3DPiece:
-	var piece := Map3DFormation.of_regiment(SuiteData.repo(), {"regiment_code": "r", "type": "infantry"},
+	var piece := Map3DFormation.of_regiment(SuiteData.repo(), Unit.from_row({"regiment_code": "r", "type": "infantry"}),
 		figures, 1.0)
 	add_child_autofree(piece.build.node)
 	piece.build.node.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * k), Vector3(at.x, 0, at.y))
@@ -58,17 +58,17 @@ func test_the_boxes_follow_the_drawn_pieces() -> void:
 	var ground := Map3DUnitGround.new()
 	var got := ground.boxes(units, SuiteData.repo(), Vector2.ZERO, 5000.0, 0.1)
 	assert_eq(got.size(), 1, "none past the farthest crown drawn")
-	assert_almost_eq((got[0]["at"] as Vector2).x, 100.0, 0.01)
-	assert_gt(float(got[0]["pad"]), 0.0)
+	assert_almost_eq(got[0].at.x, 100.0, 0.01)
+	assert_gt(got[0].pad, 0.0)
 	assert_eq(ground.boxes(units, SuiteData.repo(), Vector2.ZERO, 50000.0, 0.1).size(), 2)
 	var camera := Camera3D.new()
 	add_child_autofree(camera)
 	camera.far = 50000.0
 	camera.look_at_from_position(Vector3(5000, 10, 0), Vector3(9000, 0, 0))
 	var seen := ground.boxes(units, SuiteData.repo(), Vector2.ZERO, 50000.0, 0.1, camera.get_frustum())
-	assert_eq(seen.map(func(b: Dictionary) -> float: return roundf((b["at"] as Vector2).x)), [9000.0], "none behind the camera")
+	assert_eq(seen.map(func(b: Map3DUnitGround.Box) -> float: return roundf(b.at.x)), [9000.0], "none behind the camera")
 	units.shown = false
-	assert_eq(ground.boxes(units, SuiteData.repo(), Vector2.ZERO, 50000.0, 0.1), [], "hidden pieces clear nothing")
+	assert_eq(ground.boxes(units, SuiteData.repo(), Vector2.ZERO, 50000.0, 0.1), [] as Array[Map3DUnitGround.Box], "hidden pieces clear nothing")
 
 
 func test_the_shader_holds_as_many_boxes_as_are_handed_over() -> void:
@@ -101,10 +101,10 @@ func test_a_commander_not_yet_seated_keeps_the_ground_his_old_rider_stood_on() -
 	var rider := Map3DCommanderRider.new()
 	root.add_child(rider)
 	rider.global_position = Vector3(40, 0, 70)
-	assert_eq(rider.clear_at(), [Vector2(40, 70)], "seen: where he stands")
+	assert_eq(rider.clear_at(), [Vector2(40, 70)] as Array[Vector2], "seen: where he stands")
 	rider.visible = false
-	assert_eq(rider.clear_at(), [], "hidden, handed nothing: no ground")
-	rider._from = [Vector2(-5, 12), 0.0]
-	assert_eq(rider.clear_at(), [Vector2(-5, 12)], "not yet seated: where the rider he replaces stood")
+	assert_eq(rider.clear_at(), [] as Array[Vector2], "hidden, handed nothing: no ground")
+	rider._from = Map3DCommanderRider.Stand.new(Vector2(-5, 12), 0.0)
+	assert_eq(rider.clear_at(), [Vector2(-5, 12)] as Array[Vector2], "not yet seated: where the rider he replaces stood")
 	root.visible = false
-	assert_eq(rider.clear_at(), [], "his piece hidden: no ground")
+	assert_eq(rider.clear_at(), [] as Array[Vector2], "his piece hidden: no ground")

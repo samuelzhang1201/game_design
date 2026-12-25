@@ -15,7 +15,7 @@ extends RefCounted
 ##   2. the pack's own assets/2D/arms/<id>/<key>.png, when installed;
 ##   3. else BORROWED from every other pack's installed arms — kingdoms from
 ##      the kingdom_ art, houses from the seat_ / province_ art — handed out
-##      in the pack's own order (kingdoms by state_id, houses' seats by province_id),
+##      in the pack's own order (kingdoms by Kingdom.id, houses' seats by Province.id),
 ##      so the same map always wears the same arms and none twice while the
 ##      pool lasts. Only when a map needs more than the pool holds do arms
 ##      repeat; report() counts it, and that is when to generate new ones.
@@ -58,8 +58,7 @@ static func _seat_table(repo: DataRepository) -> Dictionary:
 	if _seats.has(id):
 		return _seats[id]
 	var codes: Array = repo.provinces.keys()
-	codes.sort_custom(func(a: String, b: String) -> bool:
-		return int(repo.provinces[a].get("province_id", 0)) < int(repo.provinces[b].get("province_id", 0)))
+	codes.sort_custom(func(a: String, b: String) -> bool: return repo.provinces[a].id < repo.provinces[b].id)
 	var table: Dictionary = {}
 	for code: String in codes:
 		var family := MapObjects.house_name_of(repo, code)
@@ -71,10 +70,8 @@ static func _seat_table(repo: DataRepository) -> Dictionary:
 ## The royal family as the pack names it: the house of the province that
 ## holds the player realm's capital (house_bindings.csv binds it).
 static func royal_family(repo: DataRepository) -> String:
-	var realm: Dictionary = repo.kingdoms.get(repo.resolve_realm("player_realm"), {})
-	var capital: Dictionary = repo.burgs.get(String(realm.get("capital_burg", "")), {})
-	var province := String(capital.get("province_code", ""))
-	return MapObjects.house_name_of(repo, province) if province != "" else ""
+	var capital := repo.capital_of(repo.resolve_realm("player_realm"))
+	return MapObjects.house_name_of(repo, capital.province_code) if capital != null else ""
 
 ## The province a family is seated in; "" when it holds none.
 static func seat_province(repo: DataRepository, state: GameState, family: String) -> String:
@@ -88,7 +85,7 @@ static func seat_province(repo: DataRepository, state: GameState, family: String
 	return String(_seat_table(repo).get(name, ""))
 
 static func key_of_province(repo: DataRepository, province_code: String) -> String:
-	var capital := String(repo.provinces.get(province_code, {}).get("capital_burg", ""))
+	var capital := repo.provinces[province_code].capital_burg if repo.provinces.has(province_code) else ""
 	return ("seat_" + capital) if capital != "" else ("province_" + province_code)
 
 static func key_of_house(repo: DataRepository, state: GameState, family: String) -> String:
@@ -125,13 +122,11 @@ static func report(repo: DataRepository) -> Dictionary:
 static func needed_keys(repo: DataRepository) -> Dictionary:
 	var kingdoms: Array = repo.kingdoms.keys()
 	kingdoms.sort_custom(func(a: String, b: String) -> bool:
-		var sa := int(repo.kingdoms[a].get("state_id", 0))
-		var sb := int(repo.kingdoms[b].get("state_id", 0))
-		return sa < sb if sa != sb else a < b)
+		return repo.kingdoms[a].id < repo.kingdoms[b].id)
 	var seats: Dictionary = _seat_table(repo)
 	var seat_codes: Array = seats.values()
 	seat_codes.sort_custom(func(a: String, b: String) -> bool:
-		return int(repo.provinces[a].get("province_id", 0)) < int(repo.provinces[b].get("province_id", 0)))
+		return repo.provinces[a].id < repo.provinces[b].id)
 	var houses: Array = []
 	for code: String in seat_codes:
 		var key := key_of_province(repo, code)

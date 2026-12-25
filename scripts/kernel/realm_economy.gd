@@ -41,9 +41,23 @@ class Cache extends RefCounted:
 	## counted alike: the price input MapManors.value_of_line reads.
 	var units := PackedInt32Array()
 	var keys: Dictionary = {}             # code -> key computed under
-	var sums: Dictionary = {}             # code -> {tax, strategic, civil}
+	var sums: Dictionary[String, MonthYield] = {}   # by province
 	var realm_sig := ""
-	var realm: Dictionary = {}
+	var realm: RealmMonth = null
+
+## The month of the player's realm: every province it holds, those the crown controls
+## apart, and the tax of every manor there by the house that holds it now
+## (MapManors.owner_of; an enemy that holds a manor appears here too).
+class RealmMonth extends RefCounted:
+	var whole := MonthYield.new()
+	var crown := MonthYield.new()
+	var tax_by_house: Dictionary[String, int] = {}
+
+## The month by the purse it goes to: the lord's, the crown's, and each house's of the realm.
+class PurseSplit extends RefCounted:
+	var lord := MonthYield.new()
+	var crown := MonthYield.new()
+	var houses: Dictionary[String, HouseContract.Month] = {}
 
 ## Provinces recomputed in this process: a test and bench seam, never read by
 ## the simulation (compare before and after).
@@ -147,9 +161,7 @@ static func recompute_province(repo: DataRepository, state: GameState, code: Str
 	var c := layout(repo, state)
 	compute_count += 1
 	var r: Array = c.province_range[code]
-	var tax := 0
-	var strategic := 0
-	var civil := 0
+	var sum := MonthYield.new()
 	var rates := ManorEconomy.rates_of(repo, state, code)
 	var people := MapManors.people_table(repo, state, code)
 	for i in range(int(r[0]), int(r[1])):
@@ -161,17 +173,15 @@ static func recompute_province(repo: DataRepository, state: GameState, code: Str
 		c.units[i] = 0
 		for good: String in (line["units"] as Dictionary):
 			c.units[i] += int((line["units"] as Dictionary)[good])
-		tax += c.tax[i]
-		strategic += c.strategic[i]
-		civil += c.civil[i]
-	c.sums[code] = {"tax": tax, "strategic": strategic, "civil": civil}
+		sum.add(MonthYield.new(c.tax[i], c.strategic[i], c.civil[i]))
+	c.sums[code] = sum
 	c.keys[code] = province_key(repo, state, code)
 
 ## A province's month, current: recomputed when its key moved.
-static func province(repo: DataRepository, state: GameState, code: String) -> Dictionary:
+static func province(repo: DataRepository, state: GameState, code: String) -> MonthYield:
 	var c := layout(repo, state)
 	if not c.province_range.has(code):
-		return {"tax": 0, "strategic": 0, "civil": 0}
+		return MonthYield.new()
 	if String(c.keys.get(code, "")) != province_key(repo, state, code):
 		recompute_province(repo, state, code)
 	return c.sums[code]
@@ -243,7 +253,7 @@ static func realm_signature(state: GameState) -> String:
 	return "%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d" % [state.tick, state.hazards_rev, state.manor_owner.hash(),
 		state.manor_buildings.hash(), state.manor_focus.hash(), state.idle_buildings.hash(),
 		state.world.hash(),
-		state.province_owner.hash(), state.manor_province.hash(), state.law_in_force.hash(),
+		state.province_owner.hash(), state.manor_province.hash(), StateRecord.revision_of_list(state.law_in_force.values()),
 		int(state.metrics.get("tax_rate", 0)), int(state.metrics.get("tariff_rate", 0))]
 
 ## Whether realm() (and so purses()) would answer from its cache: the realm
@@ -252,42 +262,38 @@ static func realm_signature(state: GameState) -> String:
 ## first read after a month's settlement costs ~9 ms).
 static func is_warm(repo: DataRepository, state: GameState) -> bool:
 	var c: Cache = StateCache.of(state, &"realm_economy").get("cache", null)
-	return c != null and repo.get_instance_id() == c.repo_id and not c.realm.is_empty() \
+	return c != null and repo.get_instance_id() == c.repo_id and c.realm != null \
 		and realm_signature(state) == c.realm_sig
 
 
-## {realm, crown, per_province, by_house}: the player's realm's provinces (live
-## ownership), the crown's controlled ones summed apart, and every manor's tax
-## summed by the house that holds it now (MapManors.owner_of; an enemy that
-## holds a manor appears here too).
-static func realm(repo: DataRepository, state: GameState) -> Dictionary:
+## The month of the player's realm (live ownership).
+static func realm(repo: DataRepository, state: GameState) -> RealmMonth:
 	var c := layout(repo, state)
 	var sig := realm_signature(state)
-	if sig == c.realm_sig and not c.realm.is_empty():
+	if sig == c.realm_sig and c.realm != null:
 		return c.realm
 	var mine := MapManors.controlled_provinces(repo, state)
-	var total := {"tax": 0, "strategic": 0, "civil": 0}
-	var crown := {"tax": 0, "strategic": 0, "civil": 0}
-	var per: Dictionary = {}
-	var by_house: Dictionary = {}
+	var out := RealmMonth.new()
 	var codes: Array = Array(MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm")))
 	codes.sort()
 	for code: String in codes:
 		if not c.province_range.has(code):
 			continue
 		var p := province(repo, state, code)
-		per[code] = p
-		for k: String in ["tax", "strategic", "civil"]:
-			total[k] += int(p[k])
-			if code in mine:
-				crown[k] += int(p[k])
+		out.whole.add(p)
+		if code in mine:
+			out.crown.add(p)
 		var r: Array = c.province_range[code]
 		for i in range(int(r[0]), int(r[1])):
 			var family := MapManors.owner_of(repo, state, c.cells[i])
-			by_house[family] = int(by_house.get(family, 0)) + c.tax[i]
-	c.realm = {"realm": total, "crown": crown, "per_province": per, "by_house": by_house}
+			out.tax_by_house[family] = out.tax_by_house.get(family, 0) + c.tax[i]
+	c.realm = out
 	c.realm_sig = sig
-	return c.realm
+	return out
+
+## The month's tax of the manors a family holds in the realm, 0 for one that holds none.
+static func tax_of_house(repo: DataRepository, state: GameState, family: String) -> int:
+	return realm(repo, state).tax_by_house.get(family, 0)
 
 ## The month split by PURSE. Tax goes to the house that holds each manor:
 ## the crown's house's manors pay the LORD's purse in full, and every other
@@ -298,28 +304,24 @@ static func realm(repo: DataRepository, state: GameState) -> Dictionary:
 ## the rest to the crown. Whole gold; the settlement and the top bar both read
 ## it here, so they never disagree. A house with no record reads as a purse of
 ## 0 and its regard from opinion alone; a read never seeds.
-## {lord: {tax, strategic, civil}, realm_share: {tax, strategic, civil},
-## houses: {family: HouseContract.month}}.
-static func purses(repo: DataRepository, state: GameState) -> Dictionary:
-	var e := realm(repo, state)
+static func purses(repo: DataRepository, state: GameState) -> PurseSplit:
+	var month := realm(repo, state)
 	var share := repo.bal("crown_share_permille") / 1000.0
-	var by_house: Dictionary = e["by_house"]
-	var lord: Dictionary = {"tax": int(by_house.get(MapManors.crown(state), 0))}
-	var crown_share: Dictionary = {"tax": 0}
-	var houses: Dictionary = {}
+	var out := PurseSplit.new()
+	out.lord.tax = month.tax_by_house.get(MapManors.crown(state), 0)
 	var regards := HouseContract.regards(repo, state, HouseContract.houses(repo, state))
 	var obstructing := FactionSystem.obstructing(repo, state)
 	for family: String in regards:
-		var m := HouseContract.month(repo, int(by_house.get(family, 0)),
+		var m := HouseContract.month(repo, month.tax_by_house.get(family, 0),
 			HouseContract.purse_of(state, family), regards[family],
-			int((obstructing.get(family, {}) as Dictionary).get("dues_withheld_permille", 0)))
-		houses[family] = m
-		crown_share["tax"] += int(m["paid"])
-	for k: String in ["strategic", "civil"]:
-		var own := int(e["crown"][k])
-		lord[k] = own
-		crown_share[k] = int(roundf(share * float(int(e["realm"][k]) - own)))
-	return {"lord": lord, "realm_share": crown_share, "houses": houses}
+			obstructing[family].dues_withheld_permille if obstructing.has(family) else 0)
+		out.houses[family] = m
+		out.crown.tax += m.paid
+	out.lord.strategic = month.crown.strategic
+	out.lord.civil = month.crown.civil
+	out.crown.strategic = int(roundf(share * float(month.whole.strategic - month.crown.strategic)))
+	out.crown.civil = int(roundf(share * float(month.whole.civil - month.crown.civil)))
+	return out
 
 ## The day's bucket: recompute the stale provinces whose index falls on
 ## today. Returns how many were recomputed.
@@ -336,19 +338,17 @@ static func step_day(repo: DataRepository, state: GameState) -> int:
 			n += 1
 	return n
 
-## Every province from scratch, no cache: code -> {tax, strategic, civil}.
-static func recompute_all(repo: DataRepository, state: GameState) -> Dictionary:
+## Every province from scratch, no cache, by code.
+static func recompute_all(repo: DataRepository, state: GameState) -> Dictionary[String, MonthYield]:
 	var c := layout(repo, state)
-	var out: Dictionary = {}
+	var out: Dictionary[String, MonthYield] = {}
 	for code: String in c.province_codes:
 		var r: Array = c.province_range[code]
-		var sum := {"tax": 0, "strategic": 0, "civil": 0}
+		var sum := MonthYield.new()
 		var rates := ManorEconomy.rates_of(repo, state, code)
 		for i in range(int(r[0]), int(r[1])):
 			var line := ManorEconomy.line_of(repo, state, c.cells[i], state.tick, rates)
-			sum["tax"] += int(line["tax"])
-			sum["strategic"] += int(line["strategic"])
-			sum["civil"] += int(line["civil"])
+			sum.add(MonthYield.new(int(line["tax"]), int(line["strategic"]), int(line["civil"])))
 		out[code] = sum
 	return out
 
@@ -360,7 +360,7 @@ static func check_full(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	for code: String in c.province_codes:
 		var cached := province(repo, state, code)
-		if cached != fresh[code]:
+		if not cached.same_as(fresh[code]):
 			out.append({"province": code, "cached": cached, "fresh": fresh[code]})
 	return out
 

@@ -11,9 +11,9 @@ func before_each() -> void:
 	session.run(&"start_campaign", [44])
 	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	codes.clear()
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
-			codes.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
+			codes.append(r.regiment_code)
 	codes.sort()
 	assert_gte(codes.size(), 2, "draft tests need two march-capable land regiments")
 
@@ -52,7 +52,7 @@ func test_deploy_runs_every_draft_once_as_its_real_order() -> void:
 	var total: int = session.kernel.query(&"review_drafts").total
 	var chest: float = session.kernel.state.metrics["treasury"]
 	var riders := session.kernel.state.couriers.size()
-	var out: WarDrafts.Answer = session.run(&"deploy_drafts")
+	var out: WarDrafts.Outcome = session.run(&"deploy_drafts")
 	assert_eq(out.done, [codes[0], codes[1]] as Array[String])
 	assert_eq(session.kernel.state.couriers.size(), riders + 2, "a courier each")
 	assert_almost_eq(chest - float(session.kernel.state.metrics["treasury"]), float(total), 0.5, "the seal costs what the review said")
@@ -80,7 +80,7 @@ func test_what_the_chest_cannot_pay_stays_a_draft_with_its_reason() -> void:
 	assert_eq(r.lines[0].refusal, Msg.ok())
 	assert_ne(r.lines[1].refusal, Msg.ok(), "the review says so before the seal")
 	assert_eq(r.total, one, "a refused line spends nothing")
-	var out: WarDrafts.Answer = session.run(&"deploy_drafts")
+	var out: WarDrafts.Outcome = session.run(&"deploy_drafts")
 	assert_eq(out.done, [codes[0]] as Array[String])
 	assert_true(out.refused.has(codes[1]))
 	assert_eq(WarDrafts.codes(session.kernel.state), [codes[1]])
@@ -109,7 +109,7 @@ func test_a_seal_of_many_drafts_tells_the_screens_once() -> void:
 	session.run(&"plant_draft", [codes[0], WarDraft.march(session.kernel.data, _near(codes[0]))])
 	session.run(&"plant_draft", [codes[1], WarDraft.halt()])
 	var tally := EventTally.new(session).watch(&"revision", false)
-	var sealed: WarDrafts.Answer = session.run(&"deploy_drafts")
+	var sealed: WarDrafts.Outcome = session.run(&"deploy_drafts")
 	assert_eq(sealed.done.size(), 2)
 	assert_eq(tally.count(&"revision"), 1, "one seal, one change")
 
@@ -132,11 +132,11 @@ func test_a_draft_with_a_new_load_seals_the_load_then_the_march() -> void:
 	assert_eq(line.refusal, Msg.ok())
 	assert_gt(line.gold, plain, "the load's own order is counted too")
 	var riders := session.kernel.state.couriers.size()
-	var out: WarDrafts.Answer = session.run(&"deploy_drafts")
+	var out: WarDrafts.Outcome = session.run(&"deploy_drafts")
 	assert_eq(out.done, [code] as Array[String])
 	assert_eq(session.kernel.state.couriers.size(), riders + 1, "one courier carries the load and the march (2026-10-10)")
-	var kinds: Array = CourierSystem.orders_of(session.kernel.state.couriers.back()).map(
-		func(o: Dictionary) -> String: return String(o["action_code"]))
+	var kinds: Array = session.kernel.state.couriers.back().orders.map(
+		func(o: CourierOrder) -> String: return o.action_code)
 	assert_eq(kinds, ["SUPPLY_CARRY_SET", "ARMY_MARCH"], "the load first")
-	assert_eq((CourierSystem.march_order(session.kernel.state.couriers.back())["waypoints_m"] as Array).size(), 1,
+	assert_eq(session.kernel.state.couriers.back().march_order().waypoints_m.size(), 1,
 		"the march keeps its route")

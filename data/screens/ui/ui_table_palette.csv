@@ -26,4 +26,4 @@ board_label,#C7AE7F,labels (CROWN / HOUSE) on the tally board
 table_ink,#F0E3C4,words written straight on the table (the season and Menu)
 table_ink_soft,#CDBB93,the year line beside the dial
 shadow,#000000,every object's shadow on the table (its alpha is ui_table_shadow_alpha)
-paper_ground,#D2BD90,"the report paper as it reads on screen, for fades that melt a card into the paper (MapDetailPanels scroll and painting fades)"
+paper_ground,#DDCAA2,"the report paper as it reads on screen, for fades that melt a card into the paper (MapDetailPanels scroll and painting fades)"

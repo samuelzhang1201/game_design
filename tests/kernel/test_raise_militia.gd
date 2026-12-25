@@ -16,10 +16,10 @@ func before_each() -> void:
 	var towns := repo.burgs.keys()
 	towns.sort()
 	for code: String in towns:
-		if String(repo.burgs[code]["kingdom_code"]) == realm:
+		if repo.burgs[code].kingdom_code == realm:
 			town = code
 			break
-	var province := String(repo.burgs[town]["province_code"])
+	var province := repo.burgs[town].province_code
 	state.recruitment_projects.clear()
 	state.ai_hosts.clear()
 	state.metrics["treasury"] = 5000
@@ -34,27 +34,28 @@ func before_each() -> void:
 func test_raise_a_militia_regiment() -> void:
 	# The opening's own cohorts draw on the same origins: start from an empty muster, as test_recruitment.
 	for table: Dictionary in [state.army_roster, state.regiments, state.foes, state.town_seat, state.military_rosters,
-			state.military_cohorts, state.military_events, state.military_migration]:
+			state.military_cohorts, state.military_events]:
 		table.clear()
+	state.military_migration = null
 	state.battles.clear()
 	var actions := ActionSystem.new(repo)
 	var req := ActionRequest.make("ARMY_RECRUIT", request)
 	assert_eq(actions.validate(req, state), Msg.ok())
-	var quote: Dictionary = RecruitmentSystem.quote(repo, state, request)
-	assert_false(quote.has("error"), str(quote))
-	assert_eq(int(quote.get("build_days", 0)), 3, "townsmen muster in three days")
+	var quote := RecruitmentSystem.quote(repo, state, RecruitmentProject.Request.of(request))
+	assert_eq(quote.error, Msg.ok())
+	assert_eq(quote.build_days, 3, "townsmen muster in three days")
 	var result := actions.execute(req, state)
 	assert_true(result.ok, str(result.to_dict()))
-	var code := String((state.recruitment_projects["raise-militia"] as Dictionary)["unit_code"])
+	var code := state.recruitment_projects["raise-militia"].quote.unit_code
 	var engine := TickEngine.new(repo)
 	for day: int in 2:
-		assert_eq(engine.resolve_day(state).get("status"), "complete")
+		assert_eq(engine.resolve_day(state).status, "complete")
 		assert_eq(MilitaryRoster.fit(state, code), 0, "still assembling after day %d" % (day + 1))
-	assert_eq(engine.resolve_day(state).get("status"), "complete")
+	assert_eq(engine.resolve_day(state).status, "complete")
 	assert_eq(MilitaryRoster.fit(state, code), 300)
 	var reg := Units.row(repo, code, state)
 	assert_eq(MapRegiments.regiment_arm(repo, reg), "militia")
-	assert_gt(int(float(reg.get("militia", 0))), 0)
+	assert_gt(reg.militia, 0)
 
 func test_old_save_without_the_militia_arm_loads() -> void:
 	var data: Dictionary = JSON.parse_string(JSON.stringify(state.to_dict()))
@@ -63,12 +64,12 @@ func test_old_save_without_the_militia_arm_loads() -> void:
 	assert_gt(loaded.army_roster.size(), 0)
 	# The steps the kernel's load_campaign runs after parsing a save.
 	var personnel := MilitaryBootstrap.migrate(repo, loaded)
-	assert_false(personnel.has("error"), str(personnel))
+	assert_true(personnel.is_ok(), str(personnel.error))
 	var organization := MilitaryReorganization.reconcile(repo, loaded)
-	assert_ne(organization.get("status", "error"), "error", str(organization))
+	assert_true(organization.is_ok(), str(organization.error))
 	for code: String in loaded.army_roster:
 		var reg := Units.row(repo, code, loaded)
-		assert_eq(int(float(reg.get("militia", 0))), 0, code)
+		assert_eq(reg.militia, 0, code)
 		assert_ne(MapRegiments.regiment_arm(repo, reg), "militia", code)
 
 func _strip(value: Variant) -> void:

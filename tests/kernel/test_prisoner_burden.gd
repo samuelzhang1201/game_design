@@ -24,22 +24,23 @@ func before_each() -> void:
 	repo.balance["army_supply_per_head_permille"] = 100
 	repo.balance["prisoner_guard_permille"] = 100
 	repo.balance["prisoner_load_permille"] = 250
-	state.regiments[code]["supplies"] = 100000
-	state.regiments[code].erase("camp_state")
+	Regiment.edit_of(state, code).supplies = 100000
+	Regiment.edit_of(state, code).unset("camp_state")
 
 func _hold(commoners: int = 50, nobles: int = 10, wounded: int = 20) -> void:
-	state.set("prisoner_batches", {"burden": {"id": "burden", "holder_code": code,
-		"commoners": commoners, "nobles": nobles, "wounded_subset": wounded, "disposition": "held"}})
+	var batch := PrisonerBatch.new()
+	batch.read({"id": "burden", "holder_code": code, "commoners": commoners, "nobles": nobles,
+		"wounded_subset": wounded, "disposition": "held"})
+	state.prisoner_batches = {"burden": batch}
 
 func test_food_weights_count_captive_wounds_once_and_follow_current_holder() -> void:
 	var reg := Units.row(repo, code, state)
 	assert_eq(ArmyStores.supply_use(repo, reg, state), 12)
 	_hold()
 	assert_eq(ArmyStores.supply_use(repo, reg, state), 20, "120 own + 80 captive weighted heads")
-	var batches: Dictionary = state.get("prisoner_batches")
-	batches["burden"]["wounded_subset"] = 0
+	PrisonerBatch.edit_of(state, "burden").wounded_subset = 0
 	assert_eq(ArmyStores.supply_use(repo, reg, state), 20)
-	batches["burden"]["holder_code"] = "successor"
+	PrisonerBatch.edit_of(state, "burden").holder_code = "successor"
 	assert_eq(ArmyStores.supply_use(repo, reg, state), 12)
 	assert_eq(PrisonerBurden.supply_milli(repo, state, "successor"), 80000)
 
@@ -86,8 +87,7 @@ func test_hand_computed_guard_ceiling_cap_and_pace() -> void:
 func test_empty_or_released_custody_has_no_burden() -> void:
 	assert_eq(PrisonerBurden.pace_permille(repo, state, code), 1000)
 	_hold()
-	var batches: Dictionary = state.get("prisoner_batches")
-	batches["burden"]["disposition"] = "released"
+	PrisonerBatch.edit_of(state, "burden").disposition = "released"
 	assert_eq(PrisonerBurden.supply_milli(repo, state, code), 0)
 	assert_eq(PrisonerBurden.guard_count(repo, state, code), 0)
 	assert_eq(PrisonerBurden.pace_permille(repo, state, code), 1000)

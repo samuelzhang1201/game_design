@@ -3,6 +3,8 @@ extends RefCounted
 
 ## In `flags` of a person who has gone from the court (EventEffects `leave_court`).
 const LEFT_COURT := "left_court"
+## Beside LEFT_COURT, in `flags` of one who left the court to stand with a faction (`go_over`).
+const WENT_OVER := "went_over"
 
 var id: String = ""
 var display_name: String = ""
@@ -17,23 +19,23 @@ var skills: Dictionary = {}
 var ideology: Dictionary = {}
 var traits: Array = []
 var opinion: int = 0
-var opinion_log: Array = []
+var opinion_log: Array[Change.Entry] = []
 ## Every move of a role-level metric (health, wealth, prestige, influence),
-## with its reason — the same rule as opinion_log.
-var attribute_log: Array = []
+## with its reason — the same rule as opinion_log. A line is about the metric.
+var attribute_log: Array[Change.Entry] = []
 var flags: Array = []
 
 ## `reason`: a message (Msg, opinion.reason.*); a String only from
 ## effect ops no translation table mirrors (EventEffects.apply).
 func change_opinion(delta: int, reason: Variant, tick: int) -> void:
 	opinion = clampi(opinion + delta, -100, 100)
-	opinion_log.append({"tick": tick, "delta": delta, "reason": reason})
+	opinion_log.append(Change.Entry.new(tick, delta, reason, true))
 
 ## Role-level metrics move with a reason, like opinion: an attribute that
 ## changed without one is a number nobody can explain later.
 func change_attribute(name: String, delta: int, reason: Variant, tick: int) -> void:
 	attributes[name] = clampi(int(attributes.get(name, 50)) + delta, 0, 100)
-	attribute_log.append({"tick": tick, "attribute": name, "delta": delta, "reason": reason})
+	attribute_log.append(Change.Entry.of(tick, name, "", reason).by(delta, true))
 
 ## Whether the person died of age or illness: their health is gone (EventEffects
 ## `die`). One who fell in battle keeps his health; MilitaryRoster.is_dead knows both.
@@ -52,15 +54,16 @@ func to_dict() -> Dictionary:
 		"ideology": GameState.encode_values(ideology.duplicate()),
 		"traits": traits.duplicate(),
 		"opinion": GameState.encode_values(opinion),
-		"opinion_log": GameState.encode_values(opinion_log.duplicate(true)),
-		"attribute_log": GameState.encode_values(attribute_log.duplicate(true)),
+		"opinion_log": GameState.encode_values(StateRecord.save_list(opinion_log)),
+		"attribute_log": GameState.encode_values(StateRecord.save_list(attribute_log)),
 		"flags": flags.duplicate(),
 	}
 
 ## A hash of every saved field, read in place (GameState.fingerprints).
 func fingerprint() -> int:
 	return hash([id, display_name, seat, category, family_name, kingdom, attributes, skills,
-		ideology, traits, opinion, opinion_log, attribute_log, flags])
+		ideology, traits, opinion, StateRecord.fingerprint_of(opinion_log),
+		StateRecord.fingerprint_of(attribute_log), flags])
 
 ## An independent copy: changing either leaves the other as it was.
 func clone() -> Character:
@@ -72,8 +75,8 @@ func clone() -> Character:
 	c.ideology = ideology.duplicate(true)
 	c.traits = traits.duplicate(true)
 	c.opinion = opinion
-	c.opinion_log = opinion_log.duplicate(true)
-	c.attribute_log = attribute_log.duplicate(true)
+	c.opinion_log = StateRecord.hand_out(opinion_log)
+	c.attribute_log = StateRecord.hand_out(attribute_log)
 	c.flags = flags.duplicate(true)
 	return c
 
@@ -88,8 +91,8 @@ static func from_dict(d: Dictionary) -> Character:
 	c.ideology = GameState.decode_values(d["ideology"])
 	c.traits = d["traits"].duplicate()
 	c.opinion = int(GameState.decode_values(d["opinion"]))
-	c.opinion_log = GameState.decode_values(d["opinion_log"])
-	c.attribute_log = GameState.decode_values(d.get("attribute_log", []))
+	ChangeLog.read(GameState.decode_values(d["opinion_log"]), c.opinion_log)
+	ChangeLog.read(GameState.decode_values(d.get("attribute_log", [])), c.attribute_log)
 	c.flags = d.get("flags", []).duplicate()
 	return c
 
@@ -99,5 +102,5 @@ static func from_dict(d: Dictionary) -> Character:
 ## effect ops no translation table mirrors still write
 ## a String, and the save must round-trip bit-exact (invariant 7).
 func wrap_old_reasons() -> void:
-	GameState.wrap_old_reasons(opinion_log)
-	GameState.wrap_old_reasons(attribute_log)
+	ChangeLog.keep_sentences(opinion_log)
+	ChangeLog.keep_sentences(attribute_log)

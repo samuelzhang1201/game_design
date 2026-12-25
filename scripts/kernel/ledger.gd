@@ -10,18 +10,20 @@ const LAYERS := ["things", "people", "know"]   # bottom to top
 const STATUSES := ["live", "planned"]
 
 
-static func type_row(repo: DataRepository, type_id: String) -> Dictionary:
-	for r: Dictionary in repo.ledger_types:
-		if String(r["type_id"]) == type_id:
+## The type `type_id`, or null for one the table does not name.
+static func type_row(repo: DataRepository, type_id: String) -> LedgerType:
+	for r in repo.ledger_types:
+		if r.type_id == type_id:
 			return r
-	return {}
+	return null
 
 
-static func link_row(repo: DataRepository, link_id: String) -> Dictionary:
-	for r: Dictionary in repo.ledger_links:
-		if String(r["link_id"]) == link_id:
+## The link type `link_id`, or null for one the table does not name.
+static func link_row(repo: DataRepository, link_id: String) -> LedgerLinkType:
+	for r in repo.ledger_links:
+		if r.link_id == link_id:
 			return r
-	return {}
+	return null
 
 
 static func type_of(node_id: String) -> String:
@@ -35,35 +37,33 @@ static func type_of(node_id: String) -> String:
 static func validate(repo: DataRepository) -> Array[String]:
 	var errors: Array[String] = []
 	var lenses := {}
-	for l: Dictionary in repo.ledger_lenses:
-		lenses[String(l["lens"])] = l
-	var types := {}
-	for r: Dictionary in repo.ledger_types:
-		var id := String(r["type_id"])
-		types[id] = r
-		if not String(r["layer"]) in LAYERS:
-			errors.append("%s: unknown layer %s" % [id, r["layer"]])
-		_check_status(errors, id, r)
-		_check_lenses(errors, id, r, lenses)
-		if String(r["instances"]) != "" and not LedgerResolvers.has_instances(String(r["instances"])):
-			errors.append("%s: unknown instance list %s" % [id, r["instances"]])
+	for l in repo.ledger_lenses:
+		lenses[l.lens] = true
+	var types: Dictionary[String, LedgerType] = {}
+	for r in repo.ledger_types:
+		types[r.type_id] = r
+		if not r.layer in LAYERS:
+			errors.append("%s: unknown layer %s" % [r.type_id, r.layer])
+		_check_status(errors, r.type_id, r.status, r.milestone)
+		_check_lenses(errors, r.type_id, r.lenses, lenses)
+		if r.instances != "" and not LedgerResolvers.has_instances(r.instances):
+			errors.append("%s: unknown instance list %s" % [r.type_id, r.instances])
 	var clusters := {}
-	for c: Dictionary in repo.ledger_clusters:
-		var cid := String(c["cluster"])
-		clusters[cid] = true
-		if not repo.ledger_palette.has(String(c["colour"])):
-			errors.append("cluster %s: unknown colour %s" % [cid, c["colour"]])
-		if not lenses.has(String(c["lens"])):
-			errors.append("cluster %s: unknown lens %s" % [cid, c["lens"]])
+	for c in repo.ledger_clusters:
+		clusters[c.cluster] = true
+		if not repo.ledger_palette.has(c.colour):
+			errors.append("cluster %s: unknown colour %s" % [c.cluster, c.colour])
+		if not lenses.has(c.lens):
+			errors.append("cluster %s: unknown lens %s" % [c.cluster, c.lens])
 	var governed := {}
-	for flow: String in repo.ledger_governance:
-		governed[String(repo.ledger_governance[flow]["ledger_type"])] = true
-	for r: Dictionary in repo.ledger_types:
-		var id := String(r["type_id"])
-		if not clusters.has(String(r.get("cluster", ""))):
-			errors.append("%s: unknown cluster %s" % [id, r.get("cluster", "")])
+	for flow in repo.ledger_governance:
+		governed[repo.ledger_governance[flow].ledger_type] = true
+	for r in repo.ledger_types:
+		var id := r.type_id
+		if not clusters.has(r.cluster):
+			errors.append("%s: unknown cluster %s" % [id, r.cluster])
 		# folding is open only as far as _province_code can place a star
-		var fold := String(r.get("fold_to", ""))
+		var fold := r.fold_to
 		if fold != "" and not types.has(fold):
 			errors.append("%s: folds into unknown type %s" % [id, fold])
 		elif fold != "" and fold != FOLD_INTO:
@@ -72,76 +72,70 @@ static func validate(repo: DataRepository) -> Array[String]:
 			errors.append("%s: folds into a %s, but nothing places a %s in one" % [id, FOLD_INTO, id])
 		if fold != "" and governed.has(id):
 			errors.append("%s: a governed flow (ledger_governance.csv) must not fold" % id)
-		if not String(r.get("star", "")) in ["pool", "instance"]:
-			errors.append("%s: unknown star %s" % [id, r.get("star", "")])
-	for r: Dictionary in repo.ledger_links:
-		if not String(r.get("look", "")) in ["flow", "tie", "kin", "structure"]:
-			errors.append("%s: unknown look %s" % [r["link_id"], r.get("look", "")])
-	var links := {}
-	for r: Dictionary in repo.ledger_links:
-		var id := String(r["link_id"])
+		if not r.star in ["pool", "instance"]:
+			errors.append("%s: unknown star %s" % [id, r.star])
+	var links: Dictionary[String, LedgerLinkType] = {}
+	for r in repo.ledger_links:
+		var id := r.link_id
 		links[id] = r
-		_check_status(errors, id, r)
-		_check_lenses(errors, id, r, lenses)
-		for end in ["from_type", "to_type"]:
-			if not types.has(String(r[end])):
-				errors.append("%s: unknown type %s" % [id, r[end]])
-		if String(r["status"]) == "live":
-			if not LedgerResolvers.has(String(r["resolver"])):
-				errors.append("%s: live without a reader" % id)
-			for end in ["from_type", "to_type"]:
-				if String((types.get(String(r[end]), {}) as Dictionary).get("status", "")) == "planned":
-					errors.append("%s: live on a planned type" % id)
-		var seat := String(r["governor_seat"])
-		if seat != "" and not repo.seats.has(seat):
-			errors.append("%s: unknown seat %s" % [id, seat])
-		if not String(r["governor_kind"]) in ["", "seat", "faction"]:
-			errors.append("%s: unknown governor kind %s" % [id, r["governor_kind"]])
-	for a: Dictionary in repo.ledger_actions:
-		var code := String(a["action_code"])
-		if not types.has(String(a["target"])) and not links.has(String(a["target"])):
-			errors.append("%s: unknown target %s" % [code, a["target"]])
-		if not repo.actions.has(code):
-			errors.append("%s: unknown action" % code)
-		elif not repo.order_costs.has(code):
-			errors.append("%s: no order_costs row (invariant 8)" % code)
-	for lp: Dictionary in repo.ledger_loops:
-		for l: String in String(lp["links"]).split("|", false):
+		if not r.look in ["flow", "tie", "kin", "structure"]:
+			errors.append("%s: unknown look %s" % [id, r.look])
+		_check_status(errors, id, r.status, r.milestone)
+		_check_lenses(errors, id, r.lenses, lenses)
+		if r.live() and not LedgerResolvers.has(r.resolver):
+			errors.append("%s: live without a reader" % id)
+		for end: String in [r.from_type, r.to_type]:
+			if not types.has(end):
+				errors.append("%s: unknown type %s" % [id, end])
+			elif r.live() and types[end].planned():
+				errors.append("%s: live on a planned type" % id)
+		if r.governor_seat != "" and not repo.seats.has(r.governor_seat):
+			errors.append("%s: unknown seat %s" % [id, r.governor_seat])
+		if not r.governor_kind in ["", "seat", "faction"]:
+			errors.append("%s: unknown governor kind %s" % [id, r.governor_kind])
+	for a in repo.ledger_actions:
+		if not types.has(a.target) and not links.has(a.target):
+			errors.append("%s: unknown target %s" % [a.action_code, a.target])
+		if not repo.actions.has(a.action_code):
+			errors.append("%s: unknown action" % a.action_code)
+		elif not repo.order_costs.has(a.action_code):
+			errors.append("%s: no order_costs row (invariant 8)" % a.action_code)
+	for lp in repo.ledger_loops:
+		for l in lp.links:
 			if not links.has(l):
-				errors.append("loop %s: unknown link %s" % [lp["loop_id"], l])
-		if not String(lp["kind"]) in ["virtuous", "vicious"]:
-			errors.append("loop %s: unknown kind %s" % [lp["loop_id"], lp["kind"]])
-	for n: Dictionary in repo.ledger_static_nodes:
-		var tid := String(n["type_id"])
-		if not types.has(tid):
-			errors.append("static node %s: unknown type %s" % [n["node_id"], tid])
-		elif String(types[tid]["instances"]) != "static":
-			errors.append("static node %s: type %s does not list static instances" % [n["node_id"], tid])
-		elif type_of(String(n["node_id"])) != tid:
-			errors.append("static node %s: its id must begin %s:" % [n["node_id"], tid])
-	for l: Dictionary in repo.ledger_static_links:
-		var lid := String(l["link_id"])
-		if not links.has(lid):
-			errors.append("static link %s: unknown link type" % lid)
+				errors.append("loop %s: unknown link %s" % [lp.loop_id, l])
+		if not lp.kind in ["virtuous", "vicious"]:
+			errors.append("loop %s: unknown kind %s" % [lp.loop_id, lp.kind])
+	for n in repo.ledger_static_nodes:
+		if not types.has(n.type_id):
+			errors.append("static node %s: unknown type %s" % [n.node_id, n.type_id])
+		elif types[n.type_id].instances != "static":
+			errors.append("static node %s: type %s does not list static instances" % [n.node_id, n.type_id])
+		elif type_of(n.node_id) != n.type_id:
+			errors.append("static node %s: its id must begin %s:" % [n.node_id, n.type_id])
+	for l in repo.ledger_static_links:
+		if not links.has(l.link_id):
+			errors.append("static link %s: unknown link type" % l.link_id)
 			continue
-		if String(links[lid]["resolver"]) != "static":
-			errors.append("static link %s: its link type is not read from the table" % lid)
-		for end: String in ["from", "to"]:
-			var want := String(links[lid]["from_type" if end == "from" else "to_type"])
-			if type_of(String(l[end])) != want:
-				errors.append("static link %s: %s %s is not a %s" % [lid, end, l[end], want])
+		var type := links[l.link_id]
+		if type.resolver != "static":
+			errors.append("static link %s: its link type is not read from the table" % l.link_id)
+		if type_of(l.from) != type.from_type:
+			errors.append("static link %s: from %s is not a %s" % [l.link_id, l.from, type.from_type])
+		if type_of(l.to) != type.to_type:
+			errors.append("static link %s: to %s is not a %s" % [l.link_id, l.to, type.to_type])
 	return errors
 
 
-static func _check_status(errors: Array[String], id: String, r: Dictionary) -> void:
-	if not String(r["status"]) in STATUSES:
-		errors.append("%s: unknown status %s" % [id, r["status"]])
-	if String(r["status"]) == "planned" and String(r["milestone"]) == "":
+static func _check_status(errors: Array[String], id: String, status: String, milestone: String) -> void:
+	if not status in STATUSES:
+		errors.append("%s: unknown status %s" % [id, status])
+	if status == "planned" and milestone == "":
 		errors.append("%s: planned without a milestone" % id)
 
 
-static func _check_lenses(errors: Array[String], id: String, r: Dictionary, lenses: Dictionary) -> void:
-	for l: String in String(r["lenses"]).split("|", false):
+static func _check_lenses(errors: Array[String], id: String, shown_by: Array[String], lenses: Dictionary) -> void:
+	for l in shown_by:
 		if not lenses.has(l):
 			errors.append("%s: unknown lens %s" % [id, l])
 
@@ -181,17 +175,16 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 		if not prov_cache.has(id):
 			prov_cache[id] = _province_code(repo, state, id)
 		return prov_cache[id]
-	for r: Dictionary in repo.ledger_types:
-		var tid := String(r["type_id"])
-		if String(r["status"]) == "planned":
+	for r in repo.ledger_types:
+		var tid := r.type_id
+		if r.planned():
 			nodes["type:" + tid] = _star(repo, state, "type:" + tid)
 			continue
-		var list := String(r["instances"])
-		if list == "":
-			if String(r["fold_to"]) == "":
+		if r.instances == "":
+			if r.fold_to == "":
 				nodes["type:" + tid] = _star(repo, state, "type:" + tid)
 			continue
-		for row: Dictionary in LedgerResolvers.instances(list, repo, state, tid):
+		for row: Dictionary in LedgerResolvers.instances(r.instances, repo, state, tid):
 			var id := String(row["id"])
 			if not nodes.has(id):
 				nodes[id] = _star(repo, state, id)
@@ -199,10 +192,10 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 	# each type's live rows, once a read rather than a scan of every row per
 	# node
 	var rows_of := {}
-	for r: Dictionary in repo.ledger_links:
-		if String(r["status"]) != "live":
+	for r in repo.ledger_links:
+		if not r.live():
 			continue
-		for end: String in [String(r["from_type"]), String(r["to_type"])]:
+		for end: String in [r.from_type, r.to_type]:
 			var rows: Array = rows_of.get(end, [])
 			if not rows.has(r):
 				rows.append(r)
@@ -211,7 +204,7 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 	while i < queue.size():
 		var id: String = queue[i]
 		i += 1
-		for r: Dictionary in rows_of.get(type_of(id), []):
+		for r: LedgerLinkType in rows_of.get(type_of(id), []):
 			for reading in LedgerResolvers.run(r, repo, state, id):
 				if not reading.touches(id):
 					continue
@@ -239,13 +232,13 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 					if _expands(repo, state, e, controlled, opened):
 						queue.append(e)
 	# a row between two pools: a lever, with no figure of its own
-	for r: Dictionary in repo.ledger_links:
-		if String(r["status"]) != "live":
+	for r in repo.ledger_links:
+		if not r.live():
 			continue
-		if not nodes.has("type:" + String(r["from_type"])) or not nodes.has("type:" + String(r["to_type"])):
+		if not nodes.has("type:" + r.from_type) or not nodes.has("type:" + r.to_type):
 			continue
 		var lever := _believed(repo, state, r,
-			LedgerLink.Reading.tie("type:" + String(r["from_type"]), "type:" + String(r["to_type"])))
+			LedgerLink.Reading.tie("type:" + r.from_type, "type:" + r.to_type))
 		raw[lever.id] = lever
 	# the fold
 	var fold: Dictionary[String, String] = {}
@@ -260,8 +253,8 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 		var folds := nodes[pid].folds
 		folds[type_of(id)] = int(folds.get(type_of(id), 0)) + 1
 	for id: String in nodes:
-		var fold_to := String(type_row(repo, type_of(id)).get("fold_to", ""))
-		if fold_to != "" and not fold.has(id):
+		var type := type_row(repo, type_of(id))
+		if type != null and type.fold_to != "" and not fold.has(id):
 			nodes[id].home_id = "province:" + String(prov_of.call(id))
 	var merged: Dictionary[String, LedgerLink] = {}
 	var keys: Array = raw.keys()
@@ -289,15 +282,13 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 	for lid: String in merged:
 		for end: String in [merged[lid].from, merged[lid].to]:
 			link_counts[end] = int(link_counts.get(end, 0)) + 1
-	for r: Dictionary in repo.ledger_links:
-		if String(r["status"]) != "planned":
+	for r in repo.ledger_links:
+		if r.live():
 			continue
-		var from_ghost := String(type_row(repo, String(r["from_type"])).get("status", "live")) == "planned"
-		var to_ghost := String(type_row(repo, String(r["to_type"])).get("status", "live")) == "planned"
-		if not from_ghost and not to_ghost:
+		if not _is_planned(repo, r.from_type) and not _is_planned(repo, r.to_type):
 			continue
-		var from_id := _planned_end(repo, nodes, link_counts, String(r["from_type"]))
-		var to_id := _planned_end(repo, nodes, link_counts, String(r["to_type"]))
+		var from_id := _planned_end(repo, nodes, link_counts, r.from_type)
+		var to_id := _planned_end(repo, nodes, link_counts, r.to_type)
 		if from_id == "" or to_id == "":
 			continue
 		var pl := _planned(repo, state, r)
@@ -316,12 +307,18 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 	return out
 
 
+## Whether the table names the type and plans it.
+static func _is_planned(repo: DataRepository, type_id: String) -> bool:
+	var type := type_row(repo, type_id)
+	return type != null and type.planned()
+
+
 ## The node a planned row's `type_id` end draws as: its own ghost sphere if
 ## the type itself is planned, else that type's pool sphere if one stands
 ## in `nodes`, else the instance of that type with the most links (ties:
 ## the lowest id) — "" when nothing of that type stands at all.
 static func _planned_end(repo: DataRepository, nodes: Dictionary, link_counts: Dictionary, type_id: String) -> String:
-	if String(type_row(repo, type_id).get("status", "live")) == "planned":
+	if _is_planned(repo, type_id):
 		return "type:" + type_id
 	if nodes.has("type:" + type_id):
 		return "type:" + type_id
@@ -346,7 +343,8 @@ static func _expands(repo: DataRepository, state: GameState, id: String, control
 		opened: Dictionary) -> bool:
 	if id.begins_with("type:"):
 		return false
-	if String(type_row(repo, type_of(id)).get("fold_to", "")) == "":
+	var type := type_row(repo, type_of(id))
+	if type == null or type.fold_to == "":
 		return true
 	var code := _province_code(repo, state, id)
 	return controlled.has(code) or opened.has(code)
@@ -378,7 +376,8 @@ static func _province_code(repo: DataRepository, state: GameState, id: String) -
 static func _fold_target(repo: DataRepository, state: GameState, id: String, opened: Dictionary) -> String:
 	if id.begins_with("type:"):
 		return ""
-	if String(type_row(repo, type_of(id)).get("fold_to", "")) == "":
+	var type := type_row(repo, type_of(id))
+	if type == null or type.fold_to == "":
 		return ""
 	var code := _province_code(repo, state, id)
 	if code == "" or opened.has(code):
@@ -392,16 +391,16 @@ static func _star(repo: DataRepository, state: GameState, id: String) -> LedgerP
 	s.type = type_of(id)
 	var row := type_row(repo, s.type)
 	s.label = LedgerResolvers.label_of(repo, state, id)
-	s.planned = String(row.get("status", "live")) == "planned"
-	s.cluster = String(row.get("cluster", "economy"))
+	s.planned = row != null and row.planned()
+	s.cluster = row.cluster if row != null else "economy"
 	s.gauges = LedgerResolvers.gauges_of(repo, state, id)
 	return s
 
 
-static func _planned(repo: DataRepository, state: GameState, r: Dictionary) -> LedgerLink:
-	var l := LedgerLink.of_row(r, "type:" + String(r["from_type"]), "type:" + String(r["to_type"]))
+static func _planned(repo: DataRepository, state: GameState, r: LedgerLinkType) -> LedgerLink:
+	var l := LedgerLink.of_type(r, "type:" + r.from_type, "type:" + r.to_type)
 	l.planned = true
-	l.planned_note = String(r["planned_note"])
+	l.planned_note = r.planned_note
 	l.governor = governor(repo, state, r)
 	return l
 
@@ -410,8 +409,8 @@ static func _planned(repo: DataRepository, state: GameState, r: Dictionary) -> L
 ## `claims`: the accounts are
 ## built from them, and the thread's flow is the first account's (the
 ## governor's word).
-static func _believed(repo: DataRepository, state: GameState, r: Dictionary, t: LedgerLink.Reading) -> LedgerLink:
-	var l := LedgerLink.of_row(r, t.from, t.to)
+static func _believed(repo: DataRepository, state: GameState, r: LedgerLinkType, t: LedgerLink.Reading) -> LedgerLink:
+	var l := LedgerLink.of_type(r, t.from, t.to)
 	l.governor = governor(repo, state, r)
 	l.sentiment = t.sentiment
 	if not t.claims.is_empty():
@@ -424,7 +423,7 @@ static func _believed(repo: DataRepository, state: GameState, r: Dictionary, t: 
 ## The accounts of a governed flow: each claim, then this month's audit's
 ## figure for this thread, its node's fact — equal figures merged into one account naming
 ## every source. The crown's own books: every account is `full`.
-static func _claimed(repo: DataRepository, state: GameState, r: Dictionary, t: LedgerLink.Reading) -> Array[LedgerLink.Account]:
+static func _claimed(repo: DataRepository, state: GameState, r: LedgerLinkType, t: LedgerLink.Reading) -> Array[LedgerLink.Account]:
 	var told := t.claims.duplicate()
 	var flow := governed_flow(repo, r)
 	var node := t.from if t.from.begins_with(Governance.type_of_flow(repo, flow) + ":") else t.to
@@ -443,9 +442,9 @@ static func _claimed(repo: DataRepository, state: GameState, r: Dictionary, t: L
 
 ## The governed flow a link row touches ("workshop", "supply_line",
 ## "trade_route"; "works" for a link touching the artisans), or "".
-static func governed_flow(repo: DataRepository, r: Dictionary) -> String:
-	for end: String in ["from_type", "to_type"]:
-		var flow := Governance.flow_of_type(repo, String(r[end]))
+static func governed_flow(repo: DataRepository, r: LedgerLinkType) -> String:
+	for end: String in [r.from_type, r.to_type]:
+		var flow := Governance.flow_of_type(repo, end)
 		if flow != "":
 			return flow
 	return ""
@@ -460,18 +459,14 @@ static func governed_flow(repo: DataRepository, r: Dictionary) -> String:
 ## honest governor's thread never splits against a stale audit.
 static func _audit_figure(state: GameState, flow: String, node: String, claim: int) -> LedgerLink.Account:
 	for i in range(state.missives.size() - 1, -1, -1):
-		var m: Dictionary = state.missives[i]
-		if String(m.get("kind", "")) != "audit" or int(m.get("tick", -1)) != state.tick:
+		var m := state.missives[i]
+		if m.kind != "audit" or Calendar.tick_of_day(m.day) != state.tick or m.subject.code != flow:
 			continue
-		if MissiveLog.subject_of(m).code != flow:
-			continue
-		for f: Dictionary in m["facts"]:
-			if String(f["key"]) == node and f.has("exact"):
-				if int(f.get("claimed", -1)) != claim:
-					return null
-				return LedgerLink.Account.figure(int(f["exact"]),
-					Msg.make("ledger.source.audit", {"date": Calendar.date_of_day(int(m["day"]))}), int(m["day"]))
-		return null
+		var found := m.fact(node) as Missive.Audited
+		if found == null or found.claimed != claim:
+			return null
+		return LedgerLink.Account.figure(found.exact,
+			Msg.make("ledger.source.audit", {"date": Calendar.date_of_day(m.day)}), m.day)
 	return null
 
 
@@ -498,15 +493,14 @@ static func _account(repo: DataRepository, state: GameState, t: LedgerLink.Readi
 ## data/ledger/ledger_governance.csv — the workshops, the supply lines) the man who
 ## governs it NOW, given or not (Governance.governor_of); otherwise its
 ## seat's holder.
-static func governor(repo: DataRepository, state: GameState, r: Dictionary) -> String:
+static func governor(repo: DataRepository, state: GameState, r: LedgerLinkType) -> String:
 	# once per link row within one read (otherwise asked ~1,800 times opening
 	# three provinces, ~40 rows)
 	if LedgerResolvers.memo_active():
 		var cache := LedgerResolvers.memo_bucket("governor")
-		var k := String(r["link_id"])
-		if not cache.has(k):
-			cache[k] = _governor_now(repo, state, r)
-		return cache[k]
+		if not cache.has(r.link_id):
+			cache[r.link_id] = _governor_now(repo, state, r)
+		return cache[r.link_id]
 	return _governor_now(repo, state, r)
 
 
@@ -521,25 +515,25 @@ static func fact(repo: DataRepository, state: GameState, subj: MapTarget, key: S
 	return cache[asked]
 
 
-static func _governor_now(repo: DataRepository, state: GameState, r: Dictionary) -> String:
+static func _governor_now(repo: DataRepository, state: GameState, r: LedgerLinkType) -> String:
 	var flow := governed_flow(repo, r)
 	if flow != "":
 		return Governance.governor_of(repo, state, flow)
-	var seat := String(r["governor_seat"])
-	return "" if seat == "" else String(state.council.get(seat, ""))
+	return "" if r.governor_seat == "" else String(state.council.get(r.governor_seat, ""))
 
 
 static func _loops(repo: DataRepository, state: GameState, out: LedgerPicture) -> void:
-	for lp: Dictionary in repo.ledger_loops:
+	for lp in repo.ledger_loops:
 		var loop := LedgerPicture.Loop.new()
-		loop.id = String(lp["loop_id"])
-		loop.kind = String(lp["kind"])
+		loop.id = lp.loop_id
+		loop.kind = lp.kind
 		var built := true
-		for l: String in String(lp["links"]).split("|", false):
+		for l in lp.links:
 			loop.link_types.append(l)
-			if String(link_row(repo, l).get("status", "planned")) != "live":
+			var type := link_row(repo, l)
+			if type == null or not type.live():
 				built = false
-		loop.running = built and TriggerDsl.evaluate(String(lp["running"]), state, repo)
+		loop.running = built and TriggerDsl.evaluate(lp.running, state, repo)
 		out.loops.append(loop)
 
 
@@ -552,26 +546,23 @@ static func _loops(repo: DataRepository, state: GameState, out: LedgerPicture) -
 ## council as it sits: one row
 ## per councillor by seat, "<label> <name>", the flow's own governor left
 ## out; without a state there is no council to read, and no such row.
-static func actions_for(repo: DataRepository, node_id: String, state: GameState = null) -> Array:
+static func actions_for(repo: DataRepository, node_id: String, state: GameState = null) -> Array[LedgerOrder]:
 	var target := node_id.get_slice("|", 0) if node_id.contains("|") else type_of(node_id)
 	var on_type := node_id.begins_with("type:")
-	var has_list := String(type_row(repo, target).get("instances", "")) != ""
-	var out: Array = []
-	for a: Dictionary in repo.ledger_actions:
-		if String(a["target"]) != target:
+	var type := type_row(repo, target)
+	var has_list := type != null and type.instances != ""
+	var out: Array[LedgerOrder] = []
+	for a in repo.ledger_actions:
+		if a.target != target:
 			continue
 		if not node_id.contains("|") and on_type == has_list:
 			continue  # an instance order on a type sphere, or a pool order on an instance
-		if state != null and String(a["action_code"]) == "SPY_SEND" and _spy_needless(repo, state, node_id):
+		if state != null and a.action_code == "SPY_SEND" and _spy_needless(repo, state, node_id):
 			continue  # the crown's controlled lands are known exactly
-		var row := {"code": String(a["action_code"]), "label": DataRepository.authored(a, "label"),
-			"params": String(a["params"]), "needs_map": String(a["needs_map"]) == "1",
-			"hint": DataRepository.authored(a, "hint")}
-		if String(row["params"]).contains("=@council"):
-			if state != null:
-				out.append_array(_per_councillor(repo, state, row))
-			continue
-		out.append(row)
+		if not a.for_each_councillor():
+			out.append(a)
+		elif state != null:
+			out.append_array(_per_councillor(repo, state, a))
 	return out
 
 
@@ -586,56 +577,20 @@ static func _spy_needless(repo: DataRepository, state: GameState, node_id: Strin
 	return SpySystem.province_controlled(repo, state, MapManors.province_of(repo, int(cells[own]), state))
 
 
-static func _per_councillor(repo: DataRepository, state: GameState, row: Dictionary) -> Array:
+static func _per_councillor(repo: DataRepository, state: GameState, order: LedgerOrder) -> Array[LedgerOrder]:
 	var flow := ""
-	for pair: String in String(row["params"]).split("|", false):
+	for pair: String in order.params.split("|", false):
 		if pair.get_slice("=", 0) == "flow":
 			flow = pair.get_slice("=", 1)
 	var skip := Governance.governor_of(repo, state, flow) if flow != "" else ""
 	var seats: Array = state.council.keys()
 	seats.sort()
 	var seen := {}
-	var out: Array = []
+	var out: Array[LedgerOrder] = []
 	for seat: String in seats:
 		var cid := String(state.council[seat])
 		if cid == "" or cid == skip or seen.has(cid) or not state.characters.has(cid):
 			continue
 		seen[cid] = true
-		var r := row.duplicate()
-		r["character"] = cid
-		r["params"] = String(row["params"]).replace("=@council", "=" + cid)
-		out.append(r)
+		out.append(order.to_councillor(cid))
 	return out
-
-
-static func params_of(row: Dictionary, node_id: String) -> Dictionary:
-	var out := {}
-	var own := node_id.substr(node_id.get_slice(":", 0).length() + 1)
-	for pair: String in String(row["params"]).split("|", false):
-		var k := pair.get_slice("=", 0)
-		var v := pair.get_slice("=", 1)
-		if v == "@id":
-			out[k] = (int(own) as Variant) if own.is_valid_int() else own  # a manor's cell is a number
-		elif v.is_valid_int():
-			out[k] = int(v)
-		else:
-			out[k] = v
-	return out
-
-
-## An order's line in the menu, as a message: its label with the params filled
-## in ("Buy {gold} gold of civil goods" -> "Buy 50 gold of civil goods"), the
-## councillor it names when it is one of a per-councillor set, then what
-## order_costs.csv charges. An order that spends a sum of its own names that
-## sum in its label, so the charge is written as the fee beside it; any other
-## order writes its charge as its cost.
-static func order_text(repo: DataRepository, row: Dictionary, node_id: String) -> Variant:
-	var params := params_of(row, node_id)
-	var label: Variant = row["label"]
-	var text: Variant = Msg.make(String(label["key"]), params) if Msg.is_message(label) else String(label).format(params)
-	if row.has("character"):
-		text = Msg.make("ledger.order.for_character", {"order": text, "character": String(row["character"])})
-	var fee := absi(int(OrderCosts.gold_of(repo, String(row["code"]))))
-	if fee == 0:
-		return text
-	return Msg.make("ledger.order.fee" if params.has("gold") else "ledger.order.cost", {"order": text, "gold": fee})

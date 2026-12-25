@@ -1,5 +1,6 @@
 extends SessionTest
 const SuiteData = preload("res://tests/suite_data.gd")
+const Rows := preload("res://tests/view_rows.gd")
 
 func _panel() -> Control:
 	var path := "res://scenes/panels/prisoner_panel.tscn"
@@ -9,11 +10,21 @@ func _panel() -> Control:
 	add_child_autofree(panel)
 	return panel
 
-func _view() -> Dictionary:
-	return {"player_realm":"home", "next_proposal_id":"ui:1", "current_count":60, "historical_captured":100,
-		"batches":[{"id":"batch", "holder_code":"actual", "holder_label":"The actual captor", "holder_realm":"home", "origin_realm":"away", "count":60, "wounded_count":20, "named":[], "observed_day":8, "current_verified":true},
-			{"id":"reciprocal", "holder_label":"Their host", "holder_realm":"away", "origin_realm":"home", "count":10, "wounded_count":2, "named":[]}],
-		"proposals":[]}
+func _view() -> PrisonerView:
+	return Rows.fill(PrisonerView.new(), {"player_realm":"home", "next_proposal_id":"ui:1", "current_count":60, "historical_captured":100,
+		"batches":[_batch({"id":"batch", "holder_code":"actual", "holder_label":"The actual captor", "holder_realm":"home", "origin_realm":"away", "count":60, "wounded_count":20, "named":[], "observed_day":8, "current_verified":true}),
+			_batch({"id":"reciprocal", "holder_label":"Their host", "holder_realm":"away", "origin_realm":"home", "count":10, "wounded_count":2, "named":[]})]})
+
+static func _batch(row: Dictionary) -> KingReport.CustodyReading:
+	var out := KingReport.CustodyReading.new()
+	out.read(row)
+	return out
+
+static func _result(told: Dictionary) -> BattlePresentation.Result:
+	var out := BattlePresentation.Result.new()
+	out.told = KingReport.Told.new()
+	out.told.read(told)
+	return out
 
 func test_custody_history_and_actual_holder_are_separate() -> void:
 	var panel := _panel()
@@ -39,7 +50,10 @@ func test_exchange_selects_both_sides_and_named_link_is_identity() -> void:
 	var panel := _panel()
 	if panel == null: return
 	var view := _view()
-	view.batches[0].named = [{"id":"person-original", "name":"The captive"}]
+	var captive := BattleRecord.Named.new()
+	captive.id = "person-original"
+	captive.name = "The captive"
+	view.batches[0].named.append(captive)
 	panel.show_view(view)
 	watch_signals(panel)
 	panel.get_node("%People").meta_clicked.emit("person-original")
@@ -58,7 +72,11 @@ func test_proposal_requires_real_consent_before_fulfillment() -> void:
 	var panel := _panel()
 	if panel == null: return
 	var view := _view()
-	view.proposals = [{"id":"p", "kind":"ransom", "status":"proposed", "required_parties":["home","away"], "consents":{"away":true}, "request":{"money":100,"reason":"Terms"}, "result":{}}]
+	var terms := PrisonerProposal.Terms.new()
+	terms.read({"kind":"ransom", "money":100, "reason":"Terms"})
+	var proposal: PrisonerView.Proposal = Rows.fill(PrisonerView.Proposal.new(), {"id":"p", "status":"proposed",
+		"required_parties":["home","away"], "consents":{"away":true}, "request":terms})
+	view.proposals.append(proposal)
 	panel.show_view(view)
 	assert_true(panel.get_node("%Settle").disabled)
 	watch_signals(panel)
@@ -70,13 +88,15 @@ func test_proposal_requires_real_consent_before_fulfillment() -> void:
 	assert_false(panel.get_node("%Settle").disabled)
 	assert_true(panel.get_node("%Accept").disabled)
 	view.proposals[0].status = "fulfilled"
-	view.proposals[0].result = {"released":10,"reason":"Paid once"}
+	var paid := PrisonerProposal.Settlement.new()
+	paid.read({"released":10,"reason":"Paid once"})
+	view.proposals[0].result = paid
 	panel.show_view(view)
 	assert_true(panel.get_node("%Settle").disabled)
 	assert_string_contains(panel.get_node("%ProposalDetails").text, "Paid once")
 	view.proposals[0].status = "unconfirmed"
 	view.proposals[0].reason = "No reply; negotiate a new agreement."
-	view.proposals[0].result = {}
+	view.proposals[0].result = null
 	panel.show_view(view)
 	assert_true(panel.get_node("%Settle").disabled)
 	assert_string_contains(panel.get_node("%ProposalDetails").text, "No reply")
@@ -87,11 +107,11 @@ func test_report_panel_only_renders_delivered_rows() -> void:
 	if not ResourceLoader.exists(path): return
 	var panel: Control = load(path).instantiate()
 	add_child_autofree(panel)
-	panel.show_view({"detailed_reports":[]})
+	panel.show_view(BattleView.new())
 	assert_string_contains(panel.get_node("%Summary").text, "No report of a battle has reached you")
-	panel.show_view({"detailed_reports":[{"battle_id":7,"place":"The ford", "duration_days":3,
+	panel.show_view(Rows.fill(BattleView.new(), {"detailed_reports":[_result({"battle_id":7,"place":"The ford", "duration_days":3,
 		"personnel":{"own":{"participants":600,"fit":430,"wounded":70,"dead":40,"captured":60,"released":0},"enemy":{"dead":{"lo":20,"hi":40}}},
-		"participants":[],"reinforcements":[],"formations":{"att":{"current":"wedge"}},"orders":[],"events":[],"prisoners":[],"equipment":[],"supplies":[],"family_changes":[{"reason":"Rescued the heir"}],"outcome":{"result":"victory"}}]})
+		"participants":[],"reinforcements":[],"formations":{"att":{"current":"wedge"}},"orders":[],"events":[],"prisoners":[],"equipment":[],"supplies":[],"family_changes":[{"reason":"Rescued the heir"}],"outcome":{"why":"routed"}})]}))
 	assert_eq(panel.get_node("%OwnBrought").text, "600")
 	assert_eq(panel.get_node("%FoeDead").text, "≈ 20–40")
 	assert_eq(panel.get_node("%FoeFled").text, "not reported", "what a record does not hold is said to be missing")
@@ -163,8 +183,8 @@ func test_host_bars_and_summary_use_only_received_remote_readings() -> void:
 	session.use_data(SuiteData.no_clearance(SuiteData.open_country(SuiteData.repo())))
 	session.run(&"adopt_state", [preload("res://tests/fixtures/battle_scenario.gd").contact(session.kernel.data, 10)])
 	session.fixture(func(st: GameState) -> void: BattleContacts.detect_contacts(session.kernel.data, st))
-	session.fixture(func(s: GameState) -> void: s.king_state = {"x_m": 10000000, "y_m": 10000000})
-	var code := String(session.kernel.state.battles[0].def[0])
+	session.fixture(func(s: GameState) -> void: s.king_state = King.from_dict({"x_m": 10000000, "y_m": 10000000}))
+	var code := String(session.kernel.state.battles[0].def.units[0])
 	var strength_path := "military.kingdoms.%s.strength" % session.kernel.data.resolve_realm("player_realm")
 	session.kernel.data.world_schema.append({"path":strength_path, "type":"int"})
 	session.kernel.data.schema_cache.clear()
@@ -175,7 +195,7 @@ func test_host_bars_and_summary_use_only_received_remote_readings() -> void:
 	assert_string_contains(panel.get_node("Scroll/Body/Summary").text.to_lower(), "unknown")
 	var unknown: Array = panel.regiments_chart().rows.filter(func(row: BarChart.Row) -> bool: return row.text.to_lower().contains("unknown"))
 	assert_eq(unknown.size(), 1)
-	session.fixture(func(s: GameState) -> void: s.king_state.battle_reports = [{"unit_readings": {code: {"fit": 321, "wounded": 12, "morale": 70, "supplies": 89, "day": 8}}}])
+	session.fixture(func(s: GameState) -> void: s.king_state.battle_reports = [KingReport.from_dict({"unit_readings": {code: {"fit": 321, "wounded": 12, "morale": 70, "supplies": 89, "day": 8}}})])
 	panel.refresh()
 	var arms := _shown(panel.arms_chart())
 	var regs := _shown(panel.regiments_chart())
@@ -183,7 +203,7 @@ func test_host_bars_and_summary_use_only_received_remote_readings() -> void:
 	for cohort_id: String in session.kernel.state.military_rosters[code].cohort_ids:
 		session.fixture(func(s: GameState) -> void: s.military_cohorts[cohort_id].fit = 1)
 		session.fixture(func(s: GameState) -> void: s.military_cohorts[cohort_id].wounded = 0)
-	session.fixture(func(s: GameState) -> void: s.regiments[code].supplies = 1)
+	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, code).supplies = 1)
 	panel.refresh()
 	assert_eq(_shown(panel.arms_chart()), arms)
 	assert_eq(_shown(panel.regiments_chart()), regs)

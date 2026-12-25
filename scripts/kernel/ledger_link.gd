@@ -118,11 +118,11 @@ class Reading:
 			func(c: Account) -> int: return c.value)]
 
 
-## A link of `row`'s type between two nodes.
-static func of_row(row: Dictionary, from_id: String, to_id: String) -> LedgerLink:
+## A link of `link_type` between two nodes.
+static func of_type(link_type: LedgerLinkType, from_id: String, to_id: String) -> LedgerLink:
 	var l := LedgerLink.new()
-	l.type = String(row["link_id"])
-	l.verb = String(row["verb"])
+	l.type = link_type.link_id
+	l.verb = link_type.verb
 	l.move(from_id, to_id)
 	return l
 

@@ -86,10 +86,10 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
-## {distance, text, width_px} the scale bar shows now ({} with no sheet laid).
-func bar() -> Dictionary:
+## What the scale bar shows now (null with no sheet laid).
+func bar() -> ScaleBar.Bar:
 	if _repo == null or _view == null:
-		return {}
+		return null
 	var unit := String(_repo.map_info.get("distance_unit", ""))
 	if float(_repo.map_info.get("distance_scale", "0")) <= 0.0:
 		unit = "km"

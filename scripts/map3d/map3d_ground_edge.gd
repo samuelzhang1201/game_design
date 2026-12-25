@@ -33,9 +33,12 @@ const WARPED_UV := """	vec2 uv = UV;
 		float e_dist = length(v_vertex - _camera_pos);
 		float ek = 1.0 - smoothstep(edge_warp_far_m * 0.5, edge_warp_far_m, e_dist);
 		// farther out a 20 m step is a few px: a finer fray breaks it up there
-		vec2 fq = v_vertex.xz / edge_fray_wave_m;
-		vec2 fw = vec2(wx_noise(fq + vec2(3.1, 7.7)), wx_noise(fq + vec2(11.9, 23.5))) - 0.5;
+		vec2 fw = vec2(0.0);
 		float fk = smoothstep(edge_fray_from_m, edge_fray_full_m, e_dist) * edge_fray_m;
+		if (fk > 0.0) {
+			vec2 fq = v_vertex.xz / edge_fray_wave_m;
+			fw = vec2(wx_noise(fq + vec2(3.1, 7.7)), wx_noise(fq + vec2(11.9, 23.5))) - 0.5;
+		}
 		uv += (ew * edge_warp_m + fw * fk) * (2.0 * _vertex_density * ek);
 	}
 """

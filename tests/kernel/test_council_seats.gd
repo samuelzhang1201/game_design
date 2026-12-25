@@ -39,7 +39,7 @@ func __opinion(who: String) -> int:
 
 
 func __asked() -> Array:
-	return CouncilSeats.open_rows(data, state, SEAT).map(func(row: Dictionary) -> String: return row["candidate"])
+	return CouncilSeats.open_rows(data, state, SEAT).map(func(row: SeatCandidate) -> String: return row.candidate)
 
 
 func __advice() -> Array:
@@ -49,10 +49,10 @@ func __advice() -> Array:
 
 func test_every_row_names_a_person_a_seat_and_who_speaks_for_them() -> void:
 	assert_gt(data.candidates.size(), 1)
-	for row: Dictionary in data.candidates:
-		assert_true(state.characters.has(row["candidate"]), String(row["candidate"]))
-		assert_true(data.seats.has(row["seat"]) and data.seats.has(row["put_forward_by"]), String(row["candidate"]))
-		assert_gt(int(row["from_tick"]), 12, "nobody is asked in the first year")
+	for row in data.candidates:
+		assert_true(state.characters.has(row.candidate), row.candidate)
+		assert_true(data.seats.has(row.seat) and data.seats.has(row.put_forward_by), row.candidate)
+		assert_gt(row.from_tick, 12, "nobody is asked in the first year")
 
 
 func test_the_chair_is_filled_and_paid_for() -> void:
@@ -74,11 +74,11 @@ func test_the_chair_is_filled_and_paid_for() -> void:
 
 func test_a_better_candidate_costs_more() -> void:
 	var rows := CouncilSeats.open_rows(data, state, SEAT)
-	var skill := String(data.seats[SEAT]["primary_skill"])
-	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["gold"]) < int(b["gold"]))
+	var skill := data.seats[SEAT].primary_skill
+	rows.sort_custom(func(a: SeatCandidate, b: SeatCandidate) -> bool: return a.gold < b.gold)
 	for i in range(1, rows.size()):
-		assert_true((state.characters[rows[i]["candidate"]] as Character).skills[skill]
-			>= (state.characters[rows[i - 1]["candidate"]] as Character).skills[skill], String(rows[i]["candidate"]))
+		assert_true((state.characters[rows[i].candidate] as Character).skills[skill]
+			>= (state.characters[rows[i - 1].candidate] as Character).skills[skill], rows[i].candidate)
 
 
 func test_who_cannot_be_asked() -> void:
@@ -115,7 +115,8 @@ func test_the_council_raises_the_empty_chair() -> void:
 	assert_ne(advice[0]["seat"], advice[1]["seat"])
 	for sug: Dictionary in advice:
 		var cost := Words.text(data, state, sug["tradeoff"])
-		assert_string_contains(cost, str(CouncilSeats.price_of(data, sug["request"].params)))
+		var paid := roundi(OrderCosts.gold_of(data, CouncilSeats.RECRUIT)) + CouncilSeats.price_of(data, sug["request"].params)
+		assert_string_contains(cost, str(paid), "the whole price, the order's own gold in it")
 		assert_string_contains(cost, (state.characters[sug["request"].params["candidate"]] as Character).display_name)
 	__fill(QUEEN)
 	assert_eq(ConcernScanner.scan(state, data), [])
@@ -134,7 +135,8 @@ func test_the_new_one_speaks_from_the_chair() -> void:
 	report.tick = state.tick
 	report.concerns = concerns
 	assert_true(ConversationBeats.build(report, state, data).any(
-		func(beat: Dictionary) -> bool: return beat.get("portrait_id", "") == TESSA), "and is seen speaking")
+		func(beat: ConversationBeats.Beat) -> bool:
+			return beat is ConversationBeats.OfMinister and beat.portrait_id == TESSA), "and is seen speaking")
 	assert_has(LocationSystem.occupants(data, state, LocationSystem.DEFAULT_LOCATION), TESSA)
 	var back := GameState.from_dict(state.to_dict())
 	assert_eq(back.council, state.council, "a save keeps who sits there")

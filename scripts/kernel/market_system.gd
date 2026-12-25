@@ -40,7 +40,7 @@ static func province_of_burg(repo: DataRepository, state: GameState, burg: Strin
 		for cell_s: String in state.manor_province:
 			if MapManors.burg_of(repo, int(cell_s)) == burg:
 				return String(state.manor_province[cell_s])
-	return String((repo.burgs.get(burg, {}) as Dictionary).get("province_code", ""))
+	return repo.province_of_burg(burg)
 
 
 ## The kingdom holding a deal's party now: a town's province's holder, a
@@ -87,7 +87,7 @@ static func goods_of_market(repo: DataRepository, market_id: String) -> Array:
 static func market_value(repo: DataRepository, market_id: String, pool: String) -> int:
 	var total := 0.0
 	for row: Dictionary in goods_of_market(repo, market_id):
-		if String(repo.goods_economy_of(String(row["good_code"]))["pool"]) == pool:
+		if repo.goods_economy_of(String(row["good_code"])).pool == pool:
 			total += float(row["stock"]) * float(row["price"])
 	return int(roundf(total))
 
@@ -100,10 +100,10 @@ static func basket_price_permille(repo: DataRepository, market_id: String, pool:
 	var list := 0.0
 	for row: Dictionary in goods_of_market(repo, market_id):
 		var ge := repo.goods_economy_of(String(row["good_code"]))
-		if String(ge["pool"]) != pool:
+		if ge.pool != pool:
 			continue
 		paid += float(row["stock"]) * float(row["price"])
-		list += float(row["stock"]) * float(ge["price_gold"])
+		list += float(row["stock"]) * float(ge.price_gold)
 	return 1000 if list <= 0.0 else int(roundf(paid / list * 1000.0))
 
 
@@ -215,7 +215,7 @@ static func routes(repo: DataRepository, state: GameState) -> Array:
 
 ## A route's name for prose: the buyer kingdom's live label (invariant 5).
 static func label_of(repo: DataRepository, kingdom: String) -> String:
-	return String((repo.kingdoms.get(kingdom, {}) as Dictionary).get("label", kingdom))
+	return repo.realm_label(kingdom)
 
 
 ## The month's toll lines for the tick to apply (it owns the report); the

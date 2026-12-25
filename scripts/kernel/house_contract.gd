@@ -1,10 +1,8 @@
 class_name HouseContract
 extends RefCounted
 ## The houses of the player's realm and what each owes the crown
-## (docs/design/ECONOMY_SYSTEM.md §4): GameState.houses, family ->
-## {purse, unpaid, memory, enemy_days, log}. The crown's own house keeps no
-## record. A log entry is {tick, kind: "memory"|"dues"|"pay"|"loan"|"aid"|"plot",
-## delta, reason: Msg, found?: bool} (log_line; `found` only on a "plot").
+## (docs/design/ECONOMY_SYSTEM.md §4): GameState.houses holds a HouseBook
+## for each family but the crown's own.
 
 ## The families of the provinces the player's realm holds now, sorted, without
 ## the crown's house.
@@ -45,8 +43,7 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 		for province: String in __provinces(repo, state):
 			if MapManors.province_house(repo, state, province) == family:
 				held.append(province)
-		state.houses[family] = {"purse": int(roundf(WorldLedger.town_treasury(repo, state, held) * scale)),
-			"unpaid": 0, "memory": 0, "enemy_days": 0, "log": []}
+		state.houses[family] = HouseBook.new(int(roundf(WorldLedger.town_treasury(repo, state, held) * scale)))
 
 ## How the house feels about the crown, -100..100: its voice's opinion plus
 ## what it remembers, with its memory moved by `memory_delta` (within ±100)
@@ -61,47 +58,46 @@ static func regards(repo: DataRepository, state: GameState, families: Array, mem
 	var out := {}
 	for family: String in families:
 		var opinion: int = state.characters[voices[family]].opinion if voices.has(family) else 0
-		var memory := clampi(int((state.houses.get(family, {}) as Dictionary).get("memory", 0)) + memory_delta,
-			-100, 100)
+		var memory := clampi(HouseBook.of(state, family).memory + memory_delta, -100, 100)
 		out[family] = clampi(opinion + memory, -100, 100)
 	return out
 
 ## A hostile realm's plot reaches the house (ForeignCourts, ECONOMY_SYSTEM.md
 ## §7): `gold` enters its purse, its memory moves by memory_delta within ±100,
-## and its log keeps one "plot" line with the true reason and `found`.
+## and its log keeps one line with the true reason, which says whether the
+## spymaster `found` out who paid.
 static func paid_by_plot(repo: DataRepository, state: GameState, family: String, gold: int,
 		memory_delta: int, reason: Dictionary, found: bool) -> void:
 	pay_in(repo, state, family, gold)
-	var h: Dictionary = state.houses[family]
-	h["memory"] = clampi(int(h["memory"]) + memory_delta, -100, 100)
-	log_line(repo, state, family, "plot", gold, reason, {"found": found})
+	HouseBook.edit_of(state, family).remember(memory_delta)
+	log_line(repo, state, family, HouseBook.PLOT_FOUND if found else HouseBook.PLOT, gold, reason)
 
 ## Moves a house's memory by delta, within ±100, and logs it with its reason.
 static func remember(repo: DataRepository, state: GameState, family: String, delta: int,
 		reason: Dictionary) -> void:
-	var h: Dictionary = state.houses[family]
-	h["memory"] = clampi(int(h["memory"]) + delta, -100, 100)
-	log_line(repo, state, family, "memory", delta, reason)
+	HouseBook.edit_of(state, family).remember(delta)
+	log_line(repo, state, family, HouseBook.MEMORY, delta, reason)
 
-## Adds an entry to a house's log, {tick, kind, delta, reason}, keeping the
-## newest house_log_keep. Kinds: "memory" (delta in points), "dues" (gold
-## withheld), "pay" (gold it paid its men, negative), "loan" (gold it lent
-## the crown, negative, or was paid back), "aid" (gold it gave the crown, negative)
-## and "plot" (gold a hostile realm paid it, positive, with `found`: whether the
-## spymaster learned who paid, paid_by_plot). `extra` adds its fields to the entry.
+## Writes a line of one of HouseBook's kinds in a house's log, which keeps the
+## newest house_log_keep. Its delta is points for MEMORY and the gold withheld for
+## DUES; of the others it is gold, negative when the house gave it (its men's pay,
+## a loan or an aid to the crown), positive when it was paid.
 static func log_line(repo: DataRepository, state: GameState, family: String, kind: String, delta: int,
-		reason: Dictionary, extra := {}) -> void:
-	var h: Dictionary = state.houses[family]
-	var log: Array = h["log"]
-	var entry := {"tick": state.tick, "kind": kind, "delta": delta, "reason": reason}
-	entry.merge(extra)
-	log.append(entry)
-	var keep := maxi(int(repo.bal("house_log_keep")), 1)
-	if log.size() > keep:
-		h["log"] = log.slice(log.size() - keep)
+		reason: Dictionary) -> void:
+	ChangeLog.add(HouseBook.edit_of(state, family).log, Change.Entry.of(state.tick, "", kind, reason).by(delta, true),
+		maxi(int(repo.bal("house_log_keep")), 1))
 
-## One house's month from its tax, its purse and its regard of the crown:
-## {tax, dues, withheld, for_party, paid, household, change}, whole gold, each figure
+## One house's month, in whole gold.
+class Month extends RefCounted:
+	var tax := 0            ## its manors'
+	var dues := 0           ## what it owes the crown of it
+	var withheld := 0       ## of the dues, what it keeps
+	var for_party := false  ## kept because its faction asks it to, not for its regard
+	var paid := 0           ## of the dues, what it pays
+	var household := 0      ## what its household spends
+	var change := 0         ## what its purse gains or loses
+
+## One house's month from its tax, its purse and its regard of the crown, each figure
 ## floored once; the remainder stays with the house. The house owes
 ## crown_share_permille of its tax, withholds dues_withhold_permille_per_point
 ## of that for each point of regard below zero (at most dues_withhold_max_permille),
@@ -109,40 +105,42 @@ static func log_line(repo: DataRepository, state: GameState, family: String, kin
 ## and its household spends house_household_permille of the rest plus
 ## house_hoard_permille of the purse above house_hoard_months months of tax.
 @warning_ignore("integer_division")  # whole gold, floored once
-static func month(repo: DataRepository, tax: int, purse: int, regard: int, held_permille := 0) -> Dictionary:
-	var dues := tax * int(repo.bal("crown_share_permille")) / 1000
+static func month(repo: DataRepository, tax: int, purse: int, regard: int, held_permille := 0) -> Month:
+	var m := Month.new()
+	m.tax = tax
+	m.dues = tax * int(repo.bal("crown_share_permille")) / 1000
 	var permille := mini(maxi(-regard, 0) * int(repo.bal("dues_withhold_permille_per_point")),
 		int(repo.bal("dues_withhold_max_permille")))
-	var for_party := held_permille > permille
-	var withheld := dues * maxi(permille, held_permille) / 1000
-	var paid := dues - withheld
-	var rest := tax - paid
+	m.for_party = held_permille > permille
+	m.withheld = m.dues * maxi(permille, held_permille) / 1000
+	m.paid = m.dues - m.withheld
+	var rest := tax - m.paid
 	var hoard := maxi(purse - int(repo.bal("house_hoard_months")) * tax, 0)
-	var household := (rest * int(repo.bal("house_household_permille"))
+	m.household = (rest * int(repo.bal("house_household_permille"))
 		+ hoard * int(repo.bal("house_hoard_permille"))) / 1000
-	return {"tax": tax, "dues": dues, "withheld": withheld, "for_party": for_party, "paid": paid,
-		"household": household, "change": rest - household}
+	m.change = rest - m.household
+	return m
 
-## Applies a month of RealmEconomy.purses()["houses"]: each purse moves by its
+## Applies a month of RealmEconomy.purses().houses: each purse moves by its
 ## change, the withheld gold is added to what is owed, a withholding is logged
 ## as "dues", and each house's memory fades toward 0 by house_memory_fade.
 ## Returns the families that began to withhold (they owed nothing before).
-static func settle_month(repo: DataRepository, state: GameState, months: Dictionary) -> Array:
-	var began: Array = []
+static func settle_month(repo: DataRepository, state: GameState, months: Dictionary[String, Month]) -> Array[String]:
+	var began: Array[String] = []
 	var fade := int(repo.bal("house_memory_fade"))
 	for family: String in months:
-		var h: Dictionary = state.houses[family]
-		var m: Dictionary = months[family]
-		var withheld := int(m["withheld"])
+		var m := months[family]
+		var withheld := m.withheld
 		if withheld > 0:
-			if int(h["unpaid"]) == 0:
+			if HouseBook.of(state, family).unpaid == 0:
 				began.append(family)
-			h["unpaid"] = int(h["unpaid"]) + withheld
-			log_line(repo, state, family, "dues", withheld, Msg.make("house.reason.withheld_for_party", {"gold": withheld}) \
-				if bool(m["for_party"]) else Msg.make("house.reason.withheld",
+			HouseBook.edit_of(state, family).unpaid += withheld
+			log_line(repo, state, family, HouseBook.DUES, withheld, Msg.make("house.reason.withheld_for_party", {"gold": withheld}) \
+				if m.for_party else Msg.make("house.reason.withheld",
 				{"gold": withheld, "regard_signed": regard(repo, state, family)}))
-		h["purse"] = int(h["purse"]) + int(m["change"])
-		h["memory"] = int(h["memory"]) - clampi(int(h["memory"]), -fade, fade)
+		var book := HouseBook.edit_of(state, family)
+		book.purse += m.change
+		book.fade(fade)
 	return began
 
 ## Whether the family has a purse: a house of the realm, or one with a record
@@ -157,11 +155,11 @@ static func pay_in(repo: DataRepository, state: GameState, family: String, gold:
 	if gold <= 0:
 		return
 	if family == MapManors.crown(state):
-		state.metrics["lord_gold"] = float(state.metrics.get("lord_gold", 0.0)) + float(gold)
+		Purses.move(state, "lord_gold", float(gold), Msg.make("world.month.paid_to_house"))
 	elif has_purse(repo, state, family):
 		if not state.houses.has(family):
 			ensure(repo, state)
-		state.houses[family]["purse"] = int(state.houses[family]["purse"]) + gold
+		HouseBook.edit_of(state, family).purse += gold
 
 ## Takes up to `gold` from a house's purse (has_purse), never below 0; returns
 ## what it took. Any other family gives 0.
@@ -170,8 +168,8 @@ static func pay_out(repo: DataRepository, state: GameState, family: String, gold
 		return 0
 	if not state.houses.has(family):
 		ensure(repo, state)
-	var took := mini(gold, int(state.houses[family]["purse"]))
-	state.houses[family]["purse"] = int(state.houses[family]["purse"]) - took
+	var took := mini(gold, purse_of(state, family))
+	HouseBook.edit_of(state, family).purse -= took
 	return took
 
 ## The occasions the king may ask the houses for an aid on (ECONOMY_SYSTEM.md
@@ -204,17 +202,16 @@ static func aid_refusal(repo: DataRepository, state: GameState, occasion: String
 @warning_ignore("integer_division")  # whole gold, floored once
 static func ask_aid(repo: DataRepository, state: GameState, occasion: String) -> int:
 	ensure(repo, state)
-	var by_house: Dictionary = RealmEconomy.realm(repo, state)["by_house"]
 	var total := 0
 	for family: String in houses(repo, state):
 		var why := Msg.make("world.reason.aid", {"house": family, "occasion": aid_occasion_word(occasion)})
-		var year := int(by_house.get(family, 0)) * Calendar.TICKS_PER_YEAR
+		var year := RealmEconomy.tax_of_house(repo, state, family) * Calendar.TICKS_PER_YEAR
 		var due := mini(year * int(repo.bal("aid_permille")) / 1000, purse_of(state, family))
 		if due > 0:
-			var line := WorldLedger.apply(repo, state, "metrics.treasury", float(due), why, "aid:" + family)
+			var line := WorldLedger.apply(repo, state, "metrics.treasury", float(due), why, "aid:" + family, true)
 			var gold := pay_out(repo, state, family, int(line.delta))
 			if gold > 0:
-				log_line(repo, state, family, "aid", -gold, why)
+				log_line(repo, state, family, HouseBook.AID, -gold, why)
 			total += gold
 		if occasion == "other":
 			remember(repo, state, family, int(repo.bal("aid_memory_outside")),
@@ -237,10 +234,10 @@ static func find(repo: DataRepository, state: GameState, text: String) -> String
 ## the gold taken.
 static func press(repo: DataRepository, state: GameState, family: String) -> int:
 	ensure(repo, state)
-	var h: Dictionary = state.houses[family]
-	var gold := mini(int(h["unpaid"]), int(h["purse"]))
-	h["purse"] = int(h["purse"]) - gold
-	h["unpaid"] = int(h["unpaid"]) - gold
+	var book := HouseBook.edit_of(state, family)
+	var gold := mini(book.unpaid, book.purse)
+	book.purse -= gold
+	book.unpaid -= gold
 	remember(repo, state, family, int(repo.bal("house_memory_press")),
 		Msg.make("house.reason.pressed", {"gold": gold}))
 	return gold
@@ -250,9 +247,9 @@ static func press(repo: DataRepository, state: GameState, family: String) -> int
 static func forgive(repo: DataRepository, state: GameState, family: String) -> int:
 	ensure(repo, state)
 	var worth := forgive_worth(repo, state, family)
-	var h: Dictionary = state.houses[family]
-	var gold := int(h["unpaid"])
-	h["unpaid"] = 0
+	var book := HouseBook.edit_of(state, family)
+	var gold := book.unpaid
+	book.unpaid = 0
 	remember(repo, state, family, worth, Msg.make("house.reason.forgiven", {"gold": gold}))
 	return gold
 
@@ -262,9 +259,9 @@ static func forgive(repo: DataRepository, state: GameState, family: String) -> i
 ## A house with no dues this month (it holds no land) is owed the most.
 @warning_ignore("integer_division")  # whole points, floored once
 static func forgive_worth(repo: DataRepository, state: GameState, family: String) -> int:
-	var gold := int((state.houses.get(family, {}) as Dictionary).get("unpaid", 0))
-	var month_dues := int((RealmEconomy.purses(repo, state)["houses"] as Dictionary)
-		.get(family, {}).get("dues", 0))
+	var gold := HouseBook.of(state, family).unpaid
+	var its_month: Month = RealmEconomy.purses(repo, state).houses.get(family)
+	var month_dues := its_month.dues if its_month != null else 0
 	var most := int(repo.bal("house_memory_forgive_max"))
 	return most if month_dues <= 0 \
 		else mini(int(repo.bal("house_memory_forgive")) * gold / month_dues, most)
@@ -283,41 +280,38 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 			if not held.has(province):
 				stood[__house_left(repo, state, province)] = true
 	for family: String in state.houses:
-		var h: Dictionary = state.houses[family]
 		if not stood.has(family):
-			h["enemy_days"] = 0
+			if HouseBook.of(state, family).enemy_days != 0:
+				HouseBook.edit_of(state, family).enemy_days = 0
 			continue
-		h["enemy_days"] = int(h["enemy_days"]) + 1
-		if int(h["enemy_days"]) >= int(repo.bal("house_undefended_days")):
-			h["enemy_days"] = 0
+		var book := HouseBook.edit_of(state, family)
+		book.enemy_days += 1
+		if book.enemy_days >= int(repo.bal("house_undefended_days")):
+			book.enemy_days = 0
 			remember(repo, state, family, int(repo.bal("house_memory_undefended")),
 				Msg.make("house.reason.undefended"))
 
-## What the player knows of a house's purse: the newest Steward's letter
-## (highest id) that states it, {fact, day, column}; with none, a word by the
-## purse against the month's tax, {band: "poor"|"sound"|"rich"}.
-static func purse_known(repo: DataRepository, state: GameState, family: String) -> Dictionary:
-	var best: Dictionary = {}
-	for m: Dictionary in state.missives:
-		if best.is_empty() or int(m["id"]) > int(best["id"]):
-			for f: Dictionary in m["facts"]:
-				if String(f["key"]) == "purse@" + family:
-					best = {"id": int(m["id"]), "fact": f, "day": int(m["day"]), "column": String(m["column"])}
-	if not best.is_empty():
-		best.erase("id")
-		return best
+## What the player knows of a house's purse: the newest Steward's letter that
+## states it; with none, null, and he has only its band (purse_band).
+static func purse_known(state: GameState, family: String) -> Missive.Found:
+	return MissiveLog.newest_with(state, "purse@" + family)
+
+
+## What is commonly said of a purse, by itself against the month's tax:
+## "poor", "sound" or "rich".
+static func purse_band(repo: DataRepository, state: GameState, family: String) -> String:
 	var purse := purse_of(state, family)
-	var tax := int((RealmEconomy.realm(repo, state)["by_house"] as Dictionary).get(family, 0))
+	var tax := RealmEconomy.tax_of_house(repo, state, family)
 	var band := "sound"
 	if purse < int(repo.bal("house_purse_poor_months")) * tax or (tax == 0 and purse == 0):
 		band = "poor"
 	elif purse > int(repo.bal("house_purse_rich_months")) * tax and tax > 0:
 		band = "rich"
-	return {"band": band}
+	return band
 
 ## What a house of the realm holds; 0 for a family without a record.
 static func purse_of(state: GameState, family: String) -> int:
-	return int((state.houses.get(family, {}) as Dictionary).get("purse", 0))
+	return HouseBook.of(state, family).purse
 
 static func __provinces(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
@@ -333,7 +327,7 @@ static func __guarded_provinces(repo: DataRepository, state: GameState) -> Dicti
 	var at := LedgerLinks.regiment_provinces(repo, state)
 	for code: String in at:
 		if ArmySystem.living_count(repo, state, code) > 0 and TownMilitia.town_of(state, code) == "" \
-				and not bool((state.regiments.get(code, {}) as Dictionary).get("captured", false)):
+				and not (state.regiments.has(code) and (state.regiments[code] as Regiment).tie.captured):
 			out[String(at[code]["province"])] = true
 	return out
 
@@ -355,7 +349,7 @@ static func foe_provinces(repo: DataRepository, state: GameState) -> Array:
 	for code: String in state.foes:
 		if ArmySystem.living_count(repo, state, code) <= 0:
 			continue
-		var province := LedgerLinks.province_now(repo, state, {"regiment_code": code})
+		var province := LedgerLinks.province_of_unit(repo, state, code)
 		if province != "" and not province in out and MapObjects.province_is_players(repo, state, province):
 			out.append(province)
 	return out

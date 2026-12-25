@@ -54,12 +54,16 @@ const CODE_OWNED := {
 	"TopBar/Bar/Row/TallyBoard/Purses/Cell_lord_gold/Change": ["theme_override_colors/font_color"],
 	"TopBar/Bar/Row/TallyBoard/Purses/Cell_lord_strategic/Change": ["theme_override_colors/font_color"],
 	"TopBar/Bar/Row/TallyBoard/Purses/Cell_lord_civil/Change": ["theme_override_colors/font_color"],
-	# the talk sheet is as tall as its beat (_fit_sheet: sheet_height, or
-	# event_sheet_height for an event, both the scene's), and is laid down
-	# when the stage opens (_lay_sheet); its opinion line runs in rubric when
-	# the speaker's opinion is cold
+	# the talk box is centred on the map, or stands beside the facts column
+	# (__place_stage), and is as tall as its beat (_fit_sheet: sheet_height, up to
+	# event_sheet_height for an event, both the scene's); it is laid down when the
+	# stage opens (_lay_sheet); its opinion line runs in rubric when the speaker's
+	# opinion is cold
+	"AudienceLayer/Stage": ["offset_left", "offset_right"],
 	"AudienceLayer/Stage/TalkSheet": ["custom_minimum_size"],
 	"AudienceLayer/Stage/TalkSheet/SheetRow/WordsSide/NameRow/SeatRow/OpinionLine": ["theme_type_variation"],
+	# the fade at the foot of the words is placed each frame (ScrollFade)
+	"AudienceLayer/SpeechFade": ["offset_left", "offset_top", "offset_right", "offset_bottom"],
 	# the person card's opinion is good / bad by its sign (SpeakerDossier)
 	"MinisterPanel/MVBox/PersonCard/DossierHead/OpinionRow/OpinionValue": ["theme_override_colors/font_color"],
 	# the crown's arms and the house's colour are the live house's
@@ -193,23 +197,30 @@ func test_the_battle_encounter_keeps_its_scenes_look() -> void:
 	var path := "res://scenes/panels/battle_encounter_panel.tscn"
 	var panel: BattleEncounterPanel = load(path).instantiate()
 	add_child_autofree(panel)
-	panel.show_decision({"token": "1:encounter:1"}, "the field")
+	panel.show_decision(DecisionView.Encounter.new(), "the field")
 	_assert_scene_holds(panel, path, "", 14)
 
 func test_the_battle_command_keeps_its_scenes_look() -> void:
 	var path := "res://scenes/panels/battle_panel.tscn"
 	var panel: BattlePanel = load(path).instantiate()
 	add_child_autofree(panel)
-	panel.show_view({})
+	panel.show_view(BattleView.new())
 	_assert_scene_holds(panel, path, "", 14)
 
 func test_the_battle_orders_keep_their_scenes_look() -> void:
 	var path := "res://scenes/panels/battle_order_panel.tscn"
 	var panel: BattleOrderPanel = load(path).instantiate()
 	add_child_autofree(panel)
-	panel.show_battle({"id": 1, "place": "the ford", "action": "hold", "agreements": "", "warrants": [], "orders": [{"id": "hold",
-		"label": "Hold", "regiment": "own", "reason": "", "courier_gold": 0, "filing_gold": 0, "reserved_gold": 0,
-		"cooldown_days": 0, "effects_text": "", "local": true}]})
+	var order := BattleView.SideOrder.new()
+	order.id = "hold"
+	order.label = "Hold"
+	order.regiment = "own"
+	var battle := BattleView.Field.new()
+	battle.id = 1
+	battle.place = "the ford"
+	battle.action = "hold"
+	battle.orders.append(order)
+	panel.show_battle(battle)
 	_assert_scene_holds(panel, path, "", 14)
 
 func _root() -> GameRoot:
