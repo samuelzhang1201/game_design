@@ -19,6 +19,8 @@ GROUPS = ("town", "city", "capital")   # a village keeps its natural bank
 WALK_M = 14.0      # the paved walk behind the quay's face (Map3DQuays.WALK_M)
 SAMPLE_M = 5.0     # the ground behind a quay is fitted at spots this far apart
 DIG_M = 9.0        # no bed is dug deeper than this for a quay's face
+PAVED_M = 0.08     # the paving lies this far under the walk's edge (Map3DQuays.__profile)
+CLEAR_M = 0.2      # the ground stays this far under the paving, and under the water before the face
 
 
 class Water:
@@ -240,11 +242,71 @@ def beside(points, stages):
     return np.where(side < 0, -best, best), past, top, level
 
 
+def _outs(line):
+    """At each point of a quay's line the way out over the water, so long that both stretches keep
+    their breadth round the bend (Map3DQuays.__outs)."""
+    way = np.diff(line[:, :2], axis=0)
+    way = way / np.maximum(np.hypot(*way.T), 1e-9)[:, None]
+    before, after = np.vstack([way[:1], way]), np.vstack([way, way[-1:]])
+    middle = before + after
+    middle = middle / np.maximum(np.hypot(*middle.T), 1e-9)[:, None]
+    return np.stack([-middle[:, 1], middle[:, 0]], axis=1) / np.maximum((middle * before).sum(axis=1), 0.5)[:, None]
+
+
+def strip(line, first, last, step):
+    """Spots at most `step` metres apart along a quay, from `first` to `last` metres behind its face
+    (less than 0: over the water): (points n x 2, metres behind the face, the water's height)."""
+    out, spots, deep, level = _outs(line), [], [], []
+    for a, b, oa, ob in zip(line[:-1], line[1:], out[:-1], out[1:]):
+        along = np.linspace(0.0, 1.0, int(np.hypot(*(b - a)[:2]) / step) + 2)
+        t, d = (m.ravel() for m in np.meshgrid(along, np.append(np.arange(first, last, step), last)))
+        spots.append((a[:2] - oa * d[:, None]) * (1.0 - t)[:, None] + (b[:2] - ob * d[:, None]) * t[:, None])
+        deep.append(d)
+        level.append(a[2] * (1.0 - t) + b[2] * t)
+    return np.vstack(spots), np.concatenate(deep), np.concatenate(level)
+
+
+def _limits(stages, corner, vertex_m, nx, ny):
+    """What the ground may not rise over: under a walk its paving, before a face the water. -> (the three
+    vertices of the triangle each spot lies in, their shares, the height), each spot twice, for the
+    terrain cuts its squares one way or the other. `corner`: the grid's (nx x ny vertices)."""
+    spots, most = [], []
+    for top, line in stages:
+        at, d, level = strip(line, -3.0, WALK_M - CLEAR_M, 2.0)
+        spots.append(at)
+        most.append(np.where(d >= 0.0, top - PAVED_M, level) - CLEAR_M)
+    gx, gz = ((np.vstack(spots) - corner) / vertex_m).T
+    i, j = np.clip(gx.astype(int), 0, nx - 2), np.clip(gz.astype(int), 0, ny - 2)
+    u, v = gx - i, gz - j
+    a = j * nx + i
+    near, right = u + v <= 1.0, u >= v
+    corners = np.hstack([np.stack([np.where(near, a, a + nx + 1), a + 1, a + nx]),
+                         np.stack([a, np.where(right, a + 1, a + nx), a + nx + 1])])
+    share = np.hstack([np.stack([np.abs(1.0 - u - v), np.where(near, u, 1.0 - v), np.where(near, v, 1.0 - u)]),
+                       np.stack([1.0 - np.maximum(u, v), np.abs(u - v), np.minimum(u, v)])])
+    return corners, share, np.tile(np.concatenate(most), 2)
+
+
+def _press(h, limits, floor, rounds):
+    """The vertices of `h` pressed down, in place, until no triangle stands over its limit."""
+    corners, share, most = limits
+    whole = (share * share).sum(axis=0)
+    for _ in range(rounds):
+        over = (h[corners] * share).sum(axis=0) - most
+        bad = over > 0.01
+        if not bad.any():
+            return
+        down = np.zeros_like(h)
+        np.maximum.at(down, corners[:, bad].ravel(), (over[bad] * share[:, bad] / whole[bad]).ravel())
+        np.maximum(h - down, floor, out=h)
+
+
 def raise_ground(height, corner, vertex_m, stages, water, rules):
     """The ground behind a town's quays brought up, or cut down, to their walks, in place: level
-    with the walk at its back edge and the land's own height quay_ground_m further on, under the
-    walk's stones before that, and below the water in front of the face. The vertices stand
-    wider apart than a walk is deep, so they are fitted to spots SAMPLE_M apart.
+    with the walk at its back edge and the land's own height quay_ground_m further on. The vertices
+    stand wider apart than a walk is deep, so they are fitted to spots SAMPLE_M apart, and pressed
+    down wherever a triangle would come up through the paving or out of the water before the face
+    (_limits): behind a walk the ground may then lie lower than it, never on it.
     -> the box of vertices touched (y0, y1, x0, x1)."""
     pts = np.vstack([line[:, :2] for _top, line in stages])
     ease = rules["quay_ground_m"]
@@ -254,12 +316,13 @@ def raise_ground(height, corner, vertex_m, stages, water, rules):
     x1, y1 = min(hi[0], height.shape[1]), min(hi[1], height.shape[0])
     part = height[y0:y1, x0:x1].astype(float)
     nx, ny = x1 - x0, y1 - y0
+    own_corner = np.array([corner[0] + x0 * vertex_m, corner[1] + y0 * vertex_m])
     gx, gz = np.meshgrid(np.arange(0.5 * SAMPLE_M, (nx - 1) * vertex_m, SAMPLE_M), np.arange(0.5 * SAMPLE_M, (ny - 1) * vertex_m, SAMPLE_M))
-    at = np.stack([gx.ravel() + corner[0] + x0 * vertex_m, gz.ravel() + corner[1] + y0 * vertex_m], axis=1)
+    at = np.stack([gx.ravel(), gz.ravel()], axis=1) + own_corner
     d, past, top, level = beside(at, stages)
     near = np.abs(d) < WALK_M + ease + 40.0
     at, d, past, top, level = at[near], d[near], past[near], top[near], level[near]
-    fx, fz = (at[:, 0] - corner[0]) / vertex_m - x0, (at[:, 1] - corner[1]) / vertex_m - y0
+    fx, fz = ((at - own_corner) / vertex_m).T
     ix, iz = np.minimum(fx.astype(int), nx - 2), np.minimum(fz.astype(int), ny - 2)
     fx, fz = fx - ix, fz - iz
     corners = np.stack([iz * nx + ix, iz * nx + ix + 1, (iz + 1) * nx + ix, (iz + 1) * nx + ix + 1])
@@ -275,20 +338,24 @@ def raise_ground(height, corner, vertex_m, stages, water, rules):
     aim = np.where(here & (d >= WALK_M - 1.0), (top - 0.12) * (1.0 - t) + own * t, own)
     under = here & (d >= 0.0) & (d < WALK_M - 1.0)
     front = here & (d < 0.0) & ((d > -3.0) | (wet & (d > -20.0)))
-    aim = np.where(under, top - 0.6, np.where(front, level - 2.0, aim))
+    aim = np.where(under, top - 0.6, np.where(front, level - 0.5, aim))
     # a spot under the walk or before the face has only to stay low enough
     weight = np.where(under, 4.0, np.where(front, 12.0, np.where(here, 1.0, 0.4)))
     weight = np.where(wet & ~front, 0.1, weight)
     down = under | front
     total = np.bincount(corners.ravel(), (share * weight).ravel(), nx * ny)
     seen = total > 1e-9
-    for _ in range(800):
-        off = aim - (h[corners] * share).sum(axis=0)
-        off = np.where(down, np.minimum(off, 0.0), off)
-        # what the vertices leave open under the walk leans to its height
-        off = np.where(under & (off == 0.0), 0.01 * (aim - (h[corners] * share).sum(axis=0)), off)
-        h[seen] += (np.bincount(corners.ravel(), (share * weight * off).ravel(), nx * ny)[seen] / total[seen])
-        np.maximum(h, part.ravel() - DIG_M, out=h)
+    floor = np.minimum(part.ravel(), water.sea_y) - DIG_M
+    limits = _limits(stages, own_corner, vertex_m, nx, ny)
+    for _ in range(5):
+        for _ in range(60):
+            now = (h[corners] * share).sum(axis=0)
+            off = np.where(down, np.minimum(aim - now, 0.0), aim - now)
+            # what the vertices leave open under the walk leans to its height
+            off = np.where(under & (off == 0.0), 0.01 * (aim - now), off)
+            h[seen] += (np.bincount(corners.ravel(), (share * weight * off).ravel(), nx * ny)[seen] / total[seen])
+            np.maximum(h, floor, out=h)
+        _press(h, limits, floor, 400)
     height[y0:y1, x0:x1] = h.reshape(ny, nx)
     return y0, y1, x0, x1
 

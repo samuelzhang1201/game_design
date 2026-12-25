@@ -14,6 +14,7 @@ import math
 import statistics
 
 import numpy as np
+from scipy import ndimage
 
 import bake_quays
 import taken_ground
@@ -223,7 +224,8 @@ def level_pad(height, vx, vy, half, yaw_deg, rules, land=None, wet=None):
     rectangle grown by house_plaza_m and one vertex takes the mean height
     there — cut on the uphill side, fill on the downhill — and the ground
     eases back to the hill over house_pad_blend_m. The sea and a river's
-    channel and banks (`land`, `wet`) are never touched. `vx`, `vy` are the
+    channel and banks (`land`, `wet`) are never touched, and by the water the
+    terrace falls to the strand (_strand). `vx`, `vy` are the
     landmark's vertex coordinates, `half` its (along, across) half-extents."""
     vh, vw = height.shape
     a = half[0] + float(rules["house_plaza_m"]) + VERTEX_M
@@ -250,7 +252,27 @@ def level_pad(height, vx, vy, half, yaw_deg, rules, land=None, wet=None):
         w = w * (land[y0:y1, x0:x1] >= 0.5)
     if wet is not None:
         w = w * (1.0 - np.clip(wet[y0:y1, x0:x1], 0.0, 1.0))
-    height[y0:y1, x0:x1] = sub + (target - sub) * w
+    new = sub + (target - sub) * w
+    most = _strand(land, (y0, y1, x0, x1), rules) if land is not None else None
+    if most is not None:   # ground that stood higher keeps its height
+        new = np.minimum(new, np.maximum(sub, most))
+    height[y0:y1, x0:x1] = new
+
+
+def _strand(land, box, rules):
+    """How high ground may be filled by the water, for the vertices of `box` (y0, y1, x0, x1): shore_m
+    over the sea coast_ramp_m from the edge, house_pad_shore_rise a metre from there on; None where no
+    water is near. Ground that stands high one vertex from the water draws the water's edge along the
+    grid's corners, in teeth."""
+    y0, y1, x0, x1 = box
+    n = 10   # vertices
+    ya, xa = max(y0 - n, 0), max(x0 - n, 0)
+    dry = land[ya:y1 + n, xa:x1 + n] >= 0.5
+    if dry.all():
+        return None
+    off = np.maximum(ndimage.distance_transform_edt(dry) - 0.5, 0.0)[y0 - ya:y1 - ya, x0 - xa:x1 - xa] * VERTEX_M
+    ramp = rules["coast_ramp_m"]
+    return rules["sea_y_m"] + rules["shore_m"] * np.minimum(off / ramp, 1.0) + rules["house_pad_shore_rise"] * np.maximum(off - ramp, 0.0)
 
 
 # -- walls and piers ------------------------------------------------------------------

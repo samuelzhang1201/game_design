@@ -91,6 +91,31 @@ def test_the_ground_comes_up_to_the_walk_and_stays_under_the_water_before_it():
     assert abs(at(height, 260.0, -40.0) - 1.0) < 0.05
 
 
+def drawn(height, x, z, vertex_m, corner):
+    """The highest the two ways of cutting a square into triangles draw the ground at (x, z)."""
+    gx, gz = (x - corner[0]) / vertex_m, (z - corner[1]) / vertex_m
+    i, j = int(gx), int(gz)
+    u, v = gx - i, gz - j
+    a, b, c, d = (float(height[j + n, i + m]) for n, m in ((0, 0), (0, 1), (1, 0), (1, 1)))
+    one = a + (b - a) * u + (c - a) * v if u + v <= 1.0 else d + (c - d) * (1.0 - u) + (b - d) * (1.0 - v)
+    other = a + (b - a) * u + (d - b) * v if u >= v else a + (d - c) * u + (c - a) * v
+    return max(one, other)
+
+
+def test_no_triangle_of_the_ground_comes_through_a_walk_on_the_maps_own_vertices():
+    """Vertices 20 m apart, wider than a walk is deep, a hill of 30 m behind and a quay that runs askew."""
+    corner = (-300.0, -300.0)
+    gx, gz = np.meshgrid(np.arange(31) * 20.0 - 300.0, np.arange(31) * 20.0 - 300.0)
+    line = np.array([(-160.0, 60.0, 0.0), (0.0, -20.0, 0.0), (150.0, -50.0, 0.0)])
+    behind = bake_quays.beside(np.stack([gx.ravel(), gz.ravel()], 1), [(4.0, line)])[0].reshape(gx.shape)
+    height = np.where(behind > 0.0, np.minimum(behind, 30.0), -5.0).astype(np.float32)
+    wide = bake_quays.Water((-250, -250, 250, 250), height, corner, 20.0, 0.0, [], RULES)
+    bake_quays.raise_ground(height, corner, 20.0, [(4.0, line)], wide, RULES)
+    for spots, deep, water_y in (bake_quays.strip(line, 0.5, bake_quays.WALK_M - 0.5, 1.0), bake_quays.strip(line, -2.5, -1.0, 1.0)):
+        for (x, z), d, y in zip(spots, deep, water_y):
+            assert drawn(height, x, z, 20.0, corner) < (4.0 - 0.08 if d > 0.0 else y), (x, z, d)
+
+
 def test_the_walk_is_kept_free():
     _height, line = raised()
     ground = taken_ground.TakenGround()
