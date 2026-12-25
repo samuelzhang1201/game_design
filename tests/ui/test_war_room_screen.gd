@@ -237,7 +237,7 @@ func test_closing_the_room_hands_the_column_its_place_back() -> void:
 
 func test_the_easel_shows_the_missive_board_and_a_note_opens_the_full_board_over_the_room() -> void:
 	var r: GameRoot = await _court()
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, Missive.new("spy", "credible", 3,
 		MapTarget.point(Vector2(500, 300)), "A letter", [])))
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
@@ -262,7 +262,7 @@ func test_the_easel_shows_the_letters_that_came_while_the_room_was_shut() -> voi
 	r.tools.toggle_war_room()
 	await wait_process_frames(2)
 	assert_false(screen.visible, "the room is shut")
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, Missive.new("spy", "credible", 3,
 		MapTarget.point(Vector2(500, 300)), "A letter", [])))
 	await wait_process_frames(2)
 	r.tools.toggle_war_room()
@@ -311,7 +311,7 @@ func test_escape_in_board_view_returns_to_the_table_not_the_pause_menu() -> void
 
 func test_a_click_on_the_easel_at_a_notes_place_opens_that_letter() -> void:
 	var r: GameRoot = await _court()
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, Missive.new("spy", "credible", 3,
 		MapTarget.point(Vector2(500, 300)), "A letter", [])))
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
@@ -335,12 +335,12 @@ func test_a_click_on_the_easel_at_a_notes_place_opens_that_letter() -> void:
 
 func test_show_on_map_from_the_board_over_the_room_leaves_the_room() -> void:
 	var r: GameRoot = await _court()
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, Missive.new("spy", "credible", 3,
 		MapTarget.point(Vector2(500, 300)), "A letter", [])))
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
 	r.tools.open_missive_over_war_room(id)
-	r.missive_screen().show_requested.emit(MissiveLog.subject_of(MissiveLog.find(session.kernel.state, id)))
+	r.missive_screen().show_requested.emit(MissiveLog.find(session.kernel.state, id).subject)
 	await wait_process_frames(1)
 	assert_false(r.war_room_screen().visible, "the map the letter points at is shown, not hidden under the room")
 

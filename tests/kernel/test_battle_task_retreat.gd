@@ -24,11 +24,11 @@ func _fixture() -> Dictionary:
 	return f
 
 func _issue(f: Dictionary, id: String, task := "retreat") -> void:
-	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, {"id": id, "unit": f.unit,
-		"battle_id": f.battle.id, "task": task}).get("status"), "pending")
+	assert_true(BattleTaskSystem.issue_task(f.repo, f.state, {"id": id, "unit": f.unit,
+		"battle_id": f.battle.id, "task": task}).is_ok())
 
 func _receive(f: Dictionary, id: String) -> void:
-	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, id).get("status"), "received")
+	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, id).status, "received")
 
 func _fight(f: Dictionary) -> Dictionary:
 	var events: Array = []
@@ -79,7 +79,7 @@ func test_cancel_and_replacement_do_not_reverse_physical_withdrawal_or_repeat_lo
 	var destination := Vector2i(int(entry.dest_x_m), int(entry.dest_y_m))
 	_issue(f, "cancel", "cancel")
 	_receive(f, "cancel")
-	assert_true(BattleTaskSystem.current(f.state, f.unit).is_empty())
+	assert_null(BattleTaskSystem.current(f.state, f.unit))
 	_issue(f, "attack", "advance")
 	_receive(f, "attack")
 	f.state.day += 1
@@ -189,8 +189,8 @@ func test_retreating_recipient_does_not_cancel_allied_attack_or_pay_attack_suppl
 	var f := _fixture()
 	_issue(f, "withdraw")
 	_receive(f, "withdraw")
-	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, {"id": "ally", "unit": f.other,
-		"battle_id": f.battle.id, "task": "advance"}).get("status"), "pending")
+	assert_true(BattleTaskSystem.issue_task(f.repo, f.state, {"id": "ally", "unit": f.other,
+		"battle_id": f.battle.id, "task": "advance"}).is_ok())
 	_receive(f, "ally")
 	_fight(f)
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.other).kind, "attack")

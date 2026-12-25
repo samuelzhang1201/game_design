@@ -227,8 +227,8 @@ func __tour() -> void:
 		await __open("LAW", (__root.laws_screen().rows()[0] as LawRow).pressed.emit if __root.laws_screen().rows()[0].has_signal("pressed") else func() -> void: pass)
 	tab.call("LAWS")
 	await __open("MISSIVE", tab.bind("MISSIVE"))
-	for m: Dictionary in state.missives.slice(-3):
-		await __open("LETTER", __root.missive_screen().select.bind(int(m["id"])))
+	for m: Missive in state.missives.slice(-3):
+		await __open("LETTER", __root.missive_screen().select.bind(m.id))
 	tab.call("MISSIVE")
 	if not state.missives.is_empty():
 		await __open("REPORT POPUP", __root.report_popup().open.bind(state.missives[-1]))

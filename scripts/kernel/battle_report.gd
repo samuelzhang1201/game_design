@@ -164,13 +164,14 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 		record.supplies.append({"unit_code": unit.code, "before": unit.supplies,
 			"after": int(unit.get("exit_supplies", __supplies(state, String(unit.code))))})
 	for id: String in state.battle_orders:
-		var order: Dictionary = state.battle_orders[id]
-		if BattleSystem.canonical(state, int(order.get("request", {}).get("battle_id", -1))) != battle_id: continue
-		record.orders.append(order.duplicate(true))
-		var handoff: Dictionary = order.get("result", {}).get("capture_handoff", {})
-		if bool(handoff.get("accepted", false)):
-			for unit: Dictionary in handoff.get("units", []):
-				record.equipment.append({"unit_code": unit.unit_code, "equipment": unit.get("equipment", {}).duplicate(true), "reason": handoff.reason})
+		var order: BattleOrder = state.battle_orders[id]
+		if not order.is_of(state, battle_id):
+			continue
+		record.orders.append(order.to_dict())
+		var handoff := order.result.capture_handoff
+		if handoff != null:
+			for unit in handoff.units:
+				record.equipment.append({"unit_code": unit.unit_code, "equipment": unit.equipment.duplicate(true), "reason": handoff.reason})
 	record["events"] = battle.book.report_events.duplicate(true)
 	for event: Dictionary in state.battle_events.values():
 		if int(event.get("battle_id", -1)) == battle_id:

@@ -13,6 +13,12 @@ func test_figures_are_grouped_and_units_left_alone() -> void:
 	assert_eq(UiPalette.command_text("BUY — 3508 gold"), "Buy — 3,508 Gold")
 	assert_eq(UiPalette.command_text("WORK GRAIN FIELDS — 20g"), "Work Grain Fields — 20g")
 
+## A Chinese line has no title case: a name in Latin letters inside it keeps its capital.
+func test_a_name_inside_a_chinese_command_keeps_its_capital() -> void:
+	assert_eq(UiPalette.command_text("召集Harrow家族"), "召集Harrow家族")
+	assert_eq(UiPalette.command_text("召集O-kala家族"), "召集O-kala家族")
+	assert_eq(UiPalette.command_text("买下 — 3508 金"), "买下 — 3,508 金")
+
 func test_a_command_button_wears_the_tab_face() -> void:
 	var b := Button.new()
 	add_child_autofree(b)

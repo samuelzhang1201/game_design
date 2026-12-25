@@ -124,8 +124,9 @@ func test_live_intent_and_sighting_stay_on_original_laws_and_host_expand() -> vo
 	Regiment.edit_of(state, original).dest_y_m = 456
 	state.ai_hosts = {"host": HostMind.from_dict({"unit_codes": [original]})}
 	state.law_in_force = {"unit:" + original: LawsHeld.new({"test": LawVersion.new("on", 4)})}
-	var courier := {"id": 99, "target": original, "orders": [{"action_code": "ARMY_MARCH", "regiment": original}], "recipient_queue": []}
-	state.couriers = [courier.duplicate(true)]
+	var courier := Courier.new(99, "ordinary", original)
+	courier.orders = [CourierOrder.March.new()]
+	state.couriers = [courier.clone()]
 	var sightings := StateRecord.save_table(state.sightings)
 	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
@@ -139,7 +140,7 @@ func test_live_intent_and_sighting_stay_on_original_laws_and_host_expand() -> vo
 	assert_eq(state.regiments[original].carry_order_id, 88)
 	assert_false(state.regiments[child].holds("carry_order_id"), "a received supply-load receipt stays singular")
 	assert_false(state.regiments[child].holds("dest_x_m"))
-	assert_eq(state.couriers, [courier])
+	assert_eq(StateRecord.save_list(state.couriers), [courier.to_dict()])
 	assert_eq(StateRecord.save_table(state.sightings), sightings)
 
 func test_two_small_units_are_not_consolidated_and_wounded_only_is_valid() -> void:

@@ -106,7 +106,7 @@ func _books() -> Dictionary:
 
 
 func _letters() -> Array:
-	return state.missives.filter(func(m: Dictionary) -> bool: return m["kind"] == "levy")
+	return state.missives.filter(func(m: Missive) -> bool: return m.kind == "levy")
 
 
 func test_a_surrendered_regiments_levy_ends_and_the_books_balance() -> void:
@@ -198,8 +198,8 @@ func test_a_levy_ends_when_its_unit_is_no_more() -> void:
 	assert_eq(_levy().status, "ended")
 	assert_eq(_why(), "order.refused.recruit_unit_gone")
 	assert_eq(int(_books()["free"]), free + MEN + 400)
-	var letter: Dictionary = _letters()[0]
-	assert_eq(_fact(letter, "home")["exact"], MEN)
+	var letter: Missive = _letters()[0]
+	assert_eq((letter.fact("home") as Missive.Exact).exact, MEN)
 
 
 ## The regiment's commander is no longer fit: hurt, dead or taken.
@@ -281,9 +281,9 @@ func test_gear_in_a_lost_town_does_not_come_back() -> void:
 	_days(1)
 	assert_eq(_levy().status, "ended", "it does not wait for the town first")
 	assert_eq(int(state.metrics["strategic"]), strategic)
-	var letter: Dictionary = _letters()[0]
-	assert_eq(_fact(letter, "home")["exact"], MEN)
-	assert_eq(Msg.key_of(_fact(letter, "gear")["text"]), "letter.levy.gear_lost")
+	var letter: Missive = _letters()[0]
+	assert_eq((letter.fact("home") as Missive.Exact).exact, MEN)
+	assert_eq(Msg.key_of(letter.fact("gear").told()), "letter.levy.gear_lost")
 
 
 ## A militia that breaks sends its recruits home with it (TownMilitia.disperse):
@@ -301,7 +301,7 @@ func test_a_levy_whose_people_already_went_home_ends() -> void:
 	assert_eq(_levy().status, "ended")
 	assert_eq(_why(), "order.refused.recruit_personnel_gone")
 	assert_eq(int(_books()["free"]), free)
-	assert_eq(_fact(_letters()[0], "home")["exact"], MEN)
+	assert_eq((_letters()[0].fact("home") as Missive.Exact).exact, MEN)
 
 
 ## A save made while such a levy waited, hundreds of days ago.
@@ -322,18 +322,18 @@ func test_the_marshals_letter_says_all_of_it_in_both_languages() -> void:
 	var code := _regiment_with_levy()
 	Regiment.edit_of(state, code).tie.captured = true
 	_days(1)
-	var letter: Dictionary = _letters()[0]
-	assert_eq(letter["column"], "truth")
-	assert_eq(_fact(letter, "home")["exact"], MEN)
-	assert_eq(_fact(letter, "gear")["exact"], MEN * GEAR)
-	assert_eq(_fact(letter, "gold")["exact"], int(_levy().quote["gold"]))
+	var letter: Missive = _letters()[0]
+	assert_eq(letter.column, "truth")
+	assert_eq((letter.fact("home") as Missive.Exact).exact, MEN)
+	assert_eq((letter.fact("gear") as Missive.Exact).exact, MEN * GEAR)
+	assert_eq((letter.fact("gold") as Missive.Exact).exact, int(_levy().quote["gold"]))
 	var was := TranslationServer.get_locale()
 	var seen: Array[String] = []
 	for language: String in ["en", "zh"]:
 		TranslationServer.set_locale(language)
-		var lines: Array[String] = [Words.text(repo, state, letter["title"])]
-		for f: Dictionary in letter["facts"]:
-			lines.append(Words.text(repo, state, f["label"]) + Words.text(repo, state, f.get("text", "")))
+		var lines: Array[String] = [Words.text(repo, state, letter.title)]
+		for f: Missive.Fact in letter.facts:
+			lines.append(Words.text(repo, state, f.label) + Words.text(repo, state, f.told()))
 		var said := "\n".join(lines)
 		assert_false("letter." in said or "{" in said or "army.assembly" in said, said)
 		assert_string_contains(said, String(repo.burgs[town]["label"]))
@@ -342,8 +342,3 @@ func test_the_marshals_letter_says_all_of_it_in_both_languages() -> void:
 	assert_ne(seen[0], seen[1])
 
 
-func _fact(letter: Dictionary, key: String) -> Dictionary:
-	for f: Dictionary in letter["facts"]:
-		if f["key"] == key:
-			return f
-	return {}

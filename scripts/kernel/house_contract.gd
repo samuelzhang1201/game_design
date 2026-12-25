@@ -293,19 +293,15 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 			remember(repo, state, family, int(repo.bal("house_memory_undefended")),
 				Msg.make("house.reason.undefended"))
 
-## What the player knows of a house's purse: the newest Steward's letter
-## (highest id) that states it, {fact, day, column}; with none, a word by the
-## purse against the month's tax, {band: "poor"|"sound"|"rich"}.
-static func purse_known(repo: DataRepository, state: GameState, family: String) -> Dictionary:
-	var best: Dictionary = {}
-	for m: Dictionary in state.missives:
-		if best.is_empty() or int(m["id"]) > int(best["id"]):
-			for f: Dictionary in m["facts"]:
-				if String(f["key"]) == "purse@" + family:
-					best = {"id": int(m["id"]), "fact": f, "day": int(m["day"]), "column": String(m["column"])}
-	if not best.is_empty():
-		best.erase("id")
-		return best
+## What the player knows of a house's purse: the newest Steward's letter that
+## states it; with none, null, and he has only its band (purse_band).
+static func purse_known(state: GameState, family: String) -> Missive.Found:
+	return MissiveLog.newest_with(state, "purse@" + family)
+
+
+## What is commonly said of a purse, by itself against the month's tax:
+## "poor", "sound" or "rich".
+static func purse_band(repo: DataRepository, state: GameState, family: String) -> String:
 	var purse := purse_of(state, family)
 	var tax := int((RealmEconomy.realm(repo, state)["by_house"] as Dictionary).get(family, 0))
 	var band := "sound"
@@ -313,7 +309,7 @@ static func purse_known(repo: DataRepository, state: GameState, family: String) 
 		band = "poor"
 	elif purse > int(repo.bal("house_purse_rich_months")) * tax and tax > 0:
 		band = "rich"
-	return {"band": band}
+	return band
 
 ## What a house of the realm holds; 0 for a family without a record.
 static func purse_of(state: GameState, family: String) -> int:

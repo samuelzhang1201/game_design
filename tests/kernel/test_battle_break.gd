@@ -303,9 +303,8 @@ func test_no_order_turns_back_a_unit_that_broke() -> void:
 	var s: GameState = f["state"]
 	var entry: Regiment = Units.record(s, f["ours"][0])
 	var before := entry.clone()
-	s.battle_orders["w"] = {"id": "w", "status": "pending", "targets": [], "reserved_gold": 0,
-		"request": {"id": "w", "battle_id": 1, "side": "def", "kind": "hold", "params": {"regiment": f["ours"][1]}}}
-	assert_eq(BattleOrders.deliver(repo, s, "w")["status"], "delivered")
+	s.battle_orders["w"] = BattleOrder.new(BattleOrder.Request.new("w", 1, "def", "hold", 0, {"regiment": f["ours"][1]}))
+	assert_eq(BattleOrders.deliver(repo, s, "w").status, "delivered")
 	assert_eq(Units.record(s, f["ours"][0]).to_dict(), before.to_dict(), "it runs on")
 	assert_true(entry.tie.battle_retreat)
 

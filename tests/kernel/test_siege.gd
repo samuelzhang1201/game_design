@@ -588,8 +588,8 @@ func test_garrison_slain_to_the_last_man_loses_the_town() -> void:
 	if fallen.is_empty():
 		return
 	assert_eq(int(fallen[0]["garrison_out"]), 0, "no one marched out")
-	var text := " ".join((MissiveWriter.battle_report(repo, s, SiegeSystem.news(ev))["facts"] as Array).map(
-		func(f: Dictionary) -> String: return Words.text(repo, null, f["text"])))
+	var text := " ".join(MissiveWriter.battle_report(repo, s, SiegeSystem.news(ev)).facts.map(
+		func(f: Missive.Fact) -> String: return Words.text(repo, null, f.told())))
 	assert_false(text.contains("marches out"), "no survivor marches out of a garrison slain: " + text)
 	assert_false(text.contains("[missing template"), text)
 
@@ -1141,10 +1141,10 @@ func test_siege_news_is_a_battle_letter_in_fixed_words() -> void:
 	for k: String in ["siege_begin", "siege_repulsed", "siege_fallen"]:
 		assert_eq(_of(news, k).size(), 1, k + " is")
 	var m := MissiveWriter.battle_report(repo, s, news)
-	assert_eq(String(m["kind"]), "battle")
-	assert_eq(String(m["column"]), "credible", "battle news stays credible (2026-10-10)")
-	var text := " ".join((m["facts"] as Array).map(func(f: Dictionary) -> String: return Words.text(repo, null, f["text"])))
-	assert_eq((m["facts"] as Array).size(), news.size(), "a line an event")
+	assert_eq(m.kind, "battle")
+	assert_eq(m.column, "credible", "battle news stays credible (2026-10-10)")
+	var text := " ".join(m.facts.map(func(f: Missive.Fact) -> String: return Words.text(repo, null, f.told())))
+	assert_eq(m.facts.size(), news.size(), "a line an event")
 	assert_false(text.contains("[missing template"), text)
 	assert_false(text.contains("{"), "every slot filled: " + text)
 	assert_true(text.contains(String(repo.burgs[town]["label"])), "names the town")
@@ -1356,11 +1356,11 @@ func test_a_siege_on_the_day_loop_wears_down_storms_and_takes_the_town() -> void
 	if mlog.size() == 1:
 		assert_true(Words.text(repo, s, mlog[0].reason).contains("siege of"), Words.text(repo, s, mlog[0].reason))
 	assert_eq(s.territory_log.size(), 0, "no border moved")
-	var letters: Array = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "battle")
+	var letters: Array = s.missives.filter(func(m: Missive) -> bool: return m.kind == "battle")
 	var said := false
-	for m: Dictionary in letters:
-		for f: Dictionary in m["facts"]:
-			said = said or String(f.get("key", "")).begins_with("siege_fallen")
+	for m: Missive in letters:
+		for f: Missive.Fact in m.facts:
+			said = said or f.key.begins_with("siege_fallen")
 	assert_true(said, "the fall is in a battle letter")
 	gut.p("weak garrison: siege from day %d, fell day %d (%d days), assaults %d" % [int(run["begun"]),
 		int(run["fell"]), fell_after, _of(run["events"], "siege_repulsed").size()])

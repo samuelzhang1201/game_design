@@ -40,18 +40,15 @@ static func intel_hints(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	var least := int(repo.bal("war_intel_hint_min_heads"))
 	var seen: Dictionary = {}
-	var spies: Array = state.missives.filter(func(m: Dictionary) -> bool: return String(m.get("kind", "")) == "spy")
-	spies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) > int(b["id"]))
-	for m: Dictionary in spies:
-		var key := MissiveLog.subject_of(m).at
-		var at := Vector2(key)
+	for m in MissiveLog.newest_first(state, func(one: Missive) -> bool: return one.kind == "spy"):
+		var key := m.subject.at
 		if seen.has(key):
 			continue
 		seen[key] = true   # the newest report about a place stands for it
-		for f: Dictionary in m["facts"]:
-			if String(f.get("key", "")) == "troops_foreign" and f.has("hi") and int(f["hi"]) >= maxi(least, 1):
-				out.append({"id": "h%d_%d" % [key.x, key.y], "at": at, "lo": int(f["lo"]), "hi": int(f["hi"]),
-					"day": int(m["day"]), "title": m["title"]})
+		var men := m.fact("troops_foreign") as Missive.Span
+		if men != null and men.hi >= maxi(least, 1):
+			out.append({"id": "h%d_%d" % [key.x, key.y], "at": Vector2(key), "lo": men.lo, "hi": men.hi,
+				"day": m.day, "title": m.title})
 	for h: Dictionary in believed_hosts(repo, state):
 		out.append({"id": "b" + String(h["code"]), "at": h["at"], "lo": int(h.get("low", 0)),
 			"hi": int(h.get("high", 0)), "day": int(h.get("day", 0)), "title": String(h.get("source", ""))})
@@ -138,39 +135,36 @@ static func pennant_of(repo: DataRepository, state: GameState, code: String) -> 
 	var delivered := record.order_given() if record != null else 0
 	# each order ranked by its courier's id, then its place among his orders
 	# (one courier may carry a march and the halt after it)
-	var march: Dictionary = {}
-	var halt: Dictionary = {}
+	var march: CourierOrder.March = null
+	var issued := 0
+	var halted := 0
 	var march_k := -1
 	var halt_k := -1
-	for c: Dictionary in state.couriers:
-		if String(c["target"]) != code or int(c["id"]) < delivered:
+	for c in state.couriers:
+		if c.target != code or c.id < delivered:
 			continue
-		var all := CourierSystem.orders_of(c)
-		for i in all.size():
-			var kind := String((all[i] as Dictionary).get("action_code", ""))
-			var k := int(c["id"]) * 1000 + i
-			if kind == "ARMY_MARCH" and k > march_k:
-				march = {"courier": c, "order": all[i]}
+		for i in c.orders.size():
+			var k := c.id * 1000 + i
+			if c.orders[i] is CourierOrder.March and k > march_k:
+				march = c.orders[i]
+				issued = c.issued
 				march_k = k
-			elif kind == "ARMY_GARRISON" and k > halt_k:
-				halt = {"courier": c}
+			elif c.orders[i].action_code == "ARMY_GARRISON" and k > halt_k:
+				halted = c.issued
 				halt_k = k
 	var at := Vector2(-1, -1)
 	var status := ""
-	var issued := 0
-	if not march.is_empty():
-		var o: Dictionary = march["order"]
-		at = ArmyRoute.metres_to_pack(repo, Vector2i(int(o["dest_x_m"]), int(o["dest_y_m"])))
+	if march != null:
+		at = march.dest_px(repo)
 		status = "riding"
-		issued = int((march["courier"] as Dictionary).get("issued", 0))
 	elif ArmyRoute.order_of(repo, state, code) == ArmySystem.ORDER_MARCH:
 		at = ArmyRoute.destination_of(repo, state, code)
 		status = "received"
 	else:
 		return {}
-	if not halt.is_empty() and halt_k > march_k:
+	if halt_k > march_k:
 		status = "countermanded"
-		issued = int((halt["courier"] as Dictionary).get("issued", 0))
+		issued = halted
 	return {"at": at, "status": status, "issued": issued}
 
 

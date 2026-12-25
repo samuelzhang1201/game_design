@@ -173,12 +173,12 @@ func test_a_courier_flies_his_kingdoms_arms() -> void:
 		if not r.is_naval:
 			code = r.regiment_code
 			break
-	var c: Dictionary = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
-		{"action_code": "ARMY_GARRISON"}))
-	p.show_target(MapTarget.courier(int(c["id"])))
+	var c: Courier = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
+		CourierOrder.new("ARMY_GARRISON")))
+	p.show_target(MapTarget.courier(c.id))
 	await wait_process_frames(1)
 	assert_true(p.visible)
-	assert_eq(p.title_label().text, Words.text(session.kernel.data, session.kernel.state, CourierCard.title(session.kernel.data, session.kernel.state, int(c["id"]))))
+	assert_eq(p.title_label().text, Words.text(session.kernel.data, session.kernel.state, CourierCard.title(session.kernel.data, session.kernel.state, c.id)))
 	assert_not_null(HouseArms.texture_of_kingdom(session.kernel.data, mine), "the realm has arms to fly")
 	assert_same(p.shield().texture, HouseArms.texture_of_kingdom(session.kernel.data, mine))
 
@@ -537,9 +537,9 @@ func test_the_buy_button_fits_the_column_and_keeps_its_full_text_as_a_tooltip() 
 ## tier-3 "point" match hits a manor, province or burg query alike (distance
 ## 0, same province).
 func _point_report(centre: Vector2) -> void:
-	session.fixture(func(st: GameState) -> void: MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", st.absolute_day(),
+	session.fixture(func(st: GameState) -> void: MissiveLog.add(session.kernel.data, st, Missive.new("spy", "credible", st.absolute_day(),
 		MapTarget.point(centre), "A spy report",
-		[MissiveLog.span("people", "People", 9600, 18800)])))
+		[Missive.Span.new("people", "People", 9600, 18800)])))
 
 
 ## The fogged/reported cards' fact LABELS (_intel_rows' row["label"], e.g.

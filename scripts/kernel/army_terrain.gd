@@ -157,6 +157,8 @@ static func terrain_label(repo: DataRepository, reg: Unit, state: GameState = nu
 ## (MapManors.province_of, so a manor that changed province carries it), the
 ## pack's own row for a fleet at sea or a column off every land cell.
 static func province_of(repo: DataRepository, state: GameState, reg: Unit) -> String:
+	if reg == null:
+		return ""
 	var id := _cell_of(repo, reg, state)
 	var here := MapManors.province_of(repo, id, state) if id >= 0 else ""
 	return here if here != "" else reg.province_code

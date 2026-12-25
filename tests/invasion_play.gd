@@ -110,7 +110,7 @@ static func first_appear(repo: DataRepository) -> int:
 
 ## The letters of `kind` filed so far.
 static func letters(s: GameState, kind: String) -> Array:
-	return s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == kind)
+	return s.missives.filter(func(m: Missive) -> bool: return m.kind == kind)
 
 
 ## The actual campaign's commandable land units of at least

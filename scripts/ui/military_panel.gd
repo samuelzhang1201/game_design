@@ -183,27 +183,19 @@ func _row(text: String) -> Label:
 ## strength: the kingdom's row keeps its common-talk magnitude, and this
 ## line beneath says what was seen, where and when. This is a KINGDOM-level
 ## match (any missive whose subject's province belongs to `code`), which
-## Intel.estimate() cannot express; text_of() renders the fact the same way.
+## Intel.estimate() cannot express.
 static func sighting(repo: DataRepository, state: GameState, code: String) -> String:
-	var best: Dictionary = {}
-	for m: Dictionary in state.missives:
-		if not best.is_empty() and int(m["id"]) < int(best["id"]):
-			continue
-		if String(m["kind"]) != "spy":
-			continue
-		var about := MissiveLog.subject_of(m)
-		var prov := about.province_in(repo, state)
-		if prov == "" or MapOwnership.owner_of(repo, state, prov) != code:
-			continue
-		for f: Dictionary in m["facts"]:
-			if String(f["key"]) == "troops_foreign":
-				best = {"id": int(m["id"]), "fact": f, "day": int(m["day"]), "at": about.at}
-	if best.is_empty():
+	var found := MissiveLog.newest_with(state, "troops_foreign", func(m: Missive, _fact: Missive.Fact) -> bool:
+		if m.kind != "spy":
+			return false
+		var prov := m.subject.province_in(repo, state)
+		return prov != "" and MapOwnership.owner_of(repo, state, prov) == code)
+	if found == null:
 		return ""
-	var place := Words.text(repo, state, Intel.place_label(repo, state, Vector2(best["at"])))
-	var f: Dictionary = best["fact"]
-	var count := Words.say(repo, state, "ui.military.no_count") if int(f.get("hi", -1)) == 0 else Words.text(repo, state, Intel.text_of(f))
-	return Words.say(repo, state, "ui.military.spy_seen", {"count": count, "place": place, "date": Calendar.date_of_day(int(best["day"]))})
+	var place := Words.text(repo, state, Intel.place_label(repo, state, Vector2(found.letter.subject.at)))
+	var men := found.fact as Missive.Span
+	var count := Words.say(repo, state, "ui.military.no_count") if men.hi == 0 else Words.text(repo, state, men.told())
+	return Words.say(repo, state, "ui.military.spy_seen", {"count": count, "place": place, "date": Calendar.date_of_day(found.letter.day)})
 
 func _label(unit: String) -> String:
 	return Words.icon_label(session.kernel.data, unit, unit.capitalize())

@@ -349,20 +349,20 @@ func test_an_ordered_line_whose_courier_is_lost_says_the_orders_never_came() -> 
 	assert_false(_has(ev, "cancelled", code), "the town is still ours")
 	var m := MissiveWriter.supply_dispatch(repo, s, ev.filter(func(e: Dictionary) -> bool:
 		return String(e["type"]) == "order_lost"))
-	assert_eq(Words.text(repo, s, (m["facts"] as Array)[0]["text"]), "The supply orders for %s never reached %s." % [
+	assert_eq(Words.text(repo, s, m.facts[0].told()), "The supply orders for %s never reached %s." % [
 		Units.label_of(repo, code, s), String(repo.burgs[town]["label"])])
 
 ## The ORDERED line's own courier lost while a newer point still rides: that
 ## point is the order now waited on.
 func test_a_pending_point_still_riding_is_waited_on_when_the_first_is_lost() -> void:
 	_order_point()
-	var first := int(s.couriers[0]["id"])
+	var first := s.couriers[0].id
 	var req := ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": town, "rate": 800})
 	var actions := ActionSystem.new(repo)
 	assert_eq(actions.validate(req, s), Msg.ok())
 	actions.execute(req, s)
 	var second := int(SupplyLines.line(s, code).pending.order_id)
-	s.couriers = s.couriers.filter(func(c: Dictionary) -> bool: return int(c["id"]) != first)
+	s.couriers = s.couriers.filter(func(c: Courier) -> bool: return c.id != first)
 	var ev := SupplyLines.day_step(repo, s)
 	var ln := SupplyLines.line(s, code)
 	assert_false(_has(ev, "cancelled", code))
@@ -374,14 +374,14 @@ func test_a_pending_point_still_riding_is_waited_on_when_the_first_is_lost() -> 
 ## A CLEAR sent after the SET is lost: the SET still riding is waited on.
 func test_a_lost_clear_leaves_the_set_awaited() -> void:
 	_order_point()
-	var set_id := int(s.couriers[0]["id"])
+	var set_id := s.couriers[0].id
 	var req := ActionRequest.make("SUPPLY_POINT_CLEAR", {"regiment": code})
 	var actions := ActionSystem.new(repo)
 	assert_eq(actions.validate(req, s), Msg.ok())
 	actions.execute(req, s)
 	var clear_id := int(SupplyLines.line(s, code).order_id)
 	assert_ne(clear_id, set_id)
-	s.couriers = s.couriers.filter(func(c: Dictionary) -> bool: return int(c["id"]) != clear_id)
+	s.couriers = s.couriers.filter(func(c: Courier) -> bool: return c.id != clear_id)
 	SupplyLines.day_step(repo, s)
 	var ln := SupplyLines.line(s, code)
 	assert_eq(String(ln.state), SupplyLines.ORDERED)

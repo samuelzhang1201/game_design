@@ -49,10 +49,10 @@ func _letters(s: GameState, kind: String) -> Array:
 	return Play.letters(s, kind)
 
 
-func _texts(m: Dictionary) -> Array:
-	var out: Array = [Words.text(repo, null, m["title"])]
-	for f: Dictionary in m["facts"]:
-		out.append(Words.text(repo, null, f.get("text", "")))
+func _texts(m: Missive) -> Array:
+	var out: Array = [Words.text(repo, null, m.title)]
+	for f: Missive.Fact in m.facts:
+		out.append(Words.text(repo, null, f.told()))
 	return out
 
 
@@ -80,10 +80,10 @@ func test_rumour_arrives_before_the_invasion() -> void:
 	assert_eq(rumours.size(), 1, "one rumour, as day %d ends" % on)
 	if rumours.is_empty():
 		return
-	var m: Dictionary = rumours[0]
-	assert_eq(int(m["day"]), on, "dated the day it came")
-	assert_eq(String(m["column"]), "rumour", "filed as rumour")
-	assert_gt((m["facts"] as Array).size(), 0, "it says something")
+	var m: Missive = rumours[0]
+	assert_eq(m.day, on, "dated the day it came")
+	assert_eq(m.column, "rumour", "filed as rumour")
+	assert_gt(m.facts.size(), 0, "it says something")
 	# the place is the pack's name, which may carry a numeral of its own
 	var first := ""
 	for h: Dictionary in repo.raid_hosts:
@@ -159,19 +159,19 @@ func test_scout_report_names_a_credible_estimate() -> void:
 			men += ArmySystem.headcount(repo, Units.row(repo, String(c))) - int(e.dead)
 	assert_gt(men, 0)
 	var r := SpySystem.report(repo, s, at, 999, 0)
-	assert_eq(String(r["column"]), "credible", "a good spy's report is credible")
+	assert_eq(r.column, "credible", "a good spy's report is credible")
 	var facts := {}
-	for f: Dictionary in r["facts"]:
-		facts[String(f["key"])] = f
+	for f: Missive.Fact in r.facts:
+		facts[f.key] = f
 	assert_true(facts.has("foe_columns"), "how many columns")
 	assert_true(facts.has("foe_troops"), "about how many men")
 	if facts.has("foe_columns") and facts.has("foe_troops"):
-		assert_true(int(facts["foe_columns"]["lo"]) <= cols and cols <= int(facts["foe_columns"]["hi"]),
+		assert_true((facts["foe_columns"] as Missive.Span).lo <= cols and cols <= (facts["foe_columns"] as Missive.Span).hi,
 			"columns %d within the estimate" % cols)
-		assert_true(int(facts["foe_troops"]["lo"]) <= men and men <= int(facts["foe_troops"]["hi"]),
+		assert_true((facts["foe_troops"] as Missive.Span).lo <= men and men <= (facts["foe_troops"] as Missive.Span).hi,
 			"men %d within the estimate" % men)
-		assert_lt(int(facts["foe_troops"]["lo"]), int(facts["foe_troops"]["hi"]), "an estimate, never the exact roll")
-		assert_eq(Words.text(repo, s, facts["foe_troops"]["label"]),
+		assert_lt((facts["foe_troops"] as Missive.Span).lo, (facts["foe_troops"] as Missive.Span).hi, "an estimate, never the exact roll")
+		assert_eq(Words.text(repo, s, facts["foe_troops"].label),
 			String((repo.intel_facts["foe_troops"] as Dictionary)["label"]), "labelled by intel_facts.csv")
 	# a spy far from every foe reports none
 	var home := MapManors.home_province(repo, s)
@@ -183,8 +183,8 @@ func test_scout_report_names_a_credible_estimate() -> void:
 		var p := ArmyRoute.metres_to_pack(repo, Vector2i(int(e.x_m), int(e.y_m)))
 		near_any = near_any or p.distance_to(far) * float(ArmyRoute.metres_per_pack_px(repo)) <= float(reach)
 	if not near_any:
-		var keys: Array = (SpySystem.report(repo, s, far, 999, 0)["facts"] as Array).map(
-			func(f: Dictionary) -> String: return String(f["key"]))
+		var keys: Array = SpySystem.report(repo, s, far, 999, 0).facts.map(
+			func(f: Missive.Fact) -> String: return f.key)
 		assert_false("foe_columns" in keys, "no foe in reach, no foe fact")
 
 

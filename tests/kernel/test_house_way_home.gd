@@ -61,7 +61,7 @@ func __gone(c: String) -> void:
 
 
 func _letters() -> Array:
-	return s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "cut_off")
+	return s.missives.filter(func(m: Missive) -> bool: return m.kind == "cut_off")
 
 
 func _days(n: int) -> void:
@@ -84,11 +84,11 @@ func test_the_king_gets_one_letter_the_day_the_way_home_is_shut() -> void:
 	_days_until(func() -> bool: return s.regiments[code].house_service.holds("cut_off"), 5)
 	assert_eq(String(s.regiments[code].march.halted_by), barrier)
 	assert_eq(_letters().size(), 1)
-	var letter: Dictionary = _letters()[0]
-	assert_eq(int(letter["day"]), int(s.regiments[code].house_service.cut_off), "the same day")
-	assert_eq(String(letter["title"]["params"]["house"]), "Harrow")
-	assert_eq(MissiveLog.subject_of(letter).code, code, "the letter shows the regiment on the map")
-	var said: Dictionary = letter["facts"][0]["text"]["params"]
+	var letter: Missive = _letters()[0]
+	assert_eq(letter.day, int(s.regiments[code].house_service.cut_off), "the same day")
+	assert_eq(String(letter.title["params"]["house"]), "Harrow")
+	assert_eq(letter.subject.code, code, "the letter shows the regiment on the map")
+	var said: Dictionary = letter.facts[0].told()["params"]
 	assert_eq(String(said["regiment"]), code)
 	assert_eq(said["foe"], ArmyAttack.name_of(data, s, barrier))
 	assert_ne(str(said["place"]), "")
@@ -102,7 +102,7 @@ func test_with_an_enemy_at_its_home_it_waits_at_a_town_of_ours_until_he_is_gone(
 	var town := ArmyGround.camped_by(data, s, code)
 	assert_true(ArmyGround.holds(data, s, data.resolve_realm("player_realm"), town), "it waits at a town of ours: " + town)
 	assert_ne(town, HouseLevies.home_town(data, s, code))
-	assert_eq(String(_letters()[0]["facts"][0]["text"]["params"]["town"]), town, "the one the letter named")
+	assert_eq(String(_letters()[0].facts[0].told()["params"]["town"]), town, "the one the letter named")
 	_days(3)
 	assert_eq(ArmyGround.camped_by(data, s, code), town, "he still stands at its home: it stays")
 	__gone(keeper)
@@ -118,7 +118,7 @@ func test_a_regiment_cut_off_goes_round_the_enemy_in_its_road_and_gets_home() ->
 	__gone(keeper)
 	_days_until(func() -> bool: return s.regiments[code].house_service.holds("cut_off"), 5)
 	assert_eq(String(s.regiments[code].march.halted_by), barrier)
-	assert_eq(Msg.key_of(_letters()[0]["facts"][0]["text"]), "letter.cut_off.goes_round")
+	assert_eq(Msg.key_of(_letters()[0].facts[0].told()), "letter.cut_off.goes_round")
 	var stood := Units.at_m(data, s, barrier)
 	_days_until(func() -> bool: return not s.regiments[code].house_service.holds("cut_off"), 30)
 	assert_eq(ArmyGround.camped_by(data, s, code), HouseLevies.home_town(data, s, code), "it is home")
@@ -130,7 +130,7 @@ func test_with_no_town_in_reach_it_stands_where_it_was_stopped() -> void:
 		if town != HouseLevies.home_town(data, s, code):
 			s.occupations[town] = Occupation.from_dict({"town": town, "occupier": data.resolve_realm("raider_realm"), "cells": {}, "host": ""})
 	_days_until(func() -> bool: return s.regiments[code].house_service.holds("cut_off"), 5)
-	assert_eq(Msg.key_of(_letters()[0]["facts"][0]["text"]), "letter.cut_off.waits_here")
+	assert_eq(Msg.key_of(_letters()[0].facts[0].told()), "letter.cut_off.waits_here")
 	var here := Units.at_m(data, s, code)
 	_days(3)
 	assert_eq(Units.at_m(data, s, code), here)

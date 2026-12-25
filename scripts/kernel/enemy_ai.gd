@@ -379,7 +379,7 @@ static func think_day(repo: DataRepository, state: GameState) -> Array:
 ## border rumour (MissiveWriter.raid_rumour) of each wave, about the host that
 ## opens it (rumoured_host). Today only, so it comes once a wave. The spy's count
 ## of a column near his point is SpySystem's (foe facts).
-static func warnings(repo: DataRepository, state: GameState) -> Array:
+static func warnings(repo: DataRepository, state: GameState) -> Array[Missive]:
 	var first := rumoured_host(repo, state)
 	if first == "":
 		return []

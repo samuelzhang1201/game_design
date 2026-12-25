@@ -135,8 +135,8 @@ func test_a_draft_with_a_new_load_seals_the_load_then_the_march() -> void:
 	var out: WarDrafts.Outcome = session.run(&"deploy_drafts")
 	assert_eq(out.done, [code] as Array[String])
 	assert_eq(session.kernel.state.couriers.size(), riders + 1, "one courier carries the load and the march (2026-10-10)")
-	var kinds: Array = CourierSystem.orders_of(session.kernel.state.couriers.back()).map(
-		func(o: Dictionary) -> String: return String(o["action_code"]))
+	var kinds: Array = session.kernel.state.couriers.back().orders.map(
+		func(o: CourierOrder) -> String: return o.action_code)
 	assert_eq(kinds, ["SUPPLY_CARRY_SET", "ARMY_MARCH"], "the load first")
-	assert_eq((CourierSystem.march_order(session.kernel.state.couriers.back())["waypoints_m"] as Array).size(), 1,
+	assert_eq(session.kernel.state.couriers.back().march_order().waypoints_m.size(), 1,
 		"the march keeps its route")

@@ -39,7 +39,7 @@ func test_a_right_click_on_the_ground_offers_a_spy_and_sends_him() -> void:
 	_menu.hide()
 	_menu.id_pressed.emit(SpyOrderMenu.SEND)
 	assert_eq(session.kernel.state.couriers.size(), 1)
-	assert_eq(String(session.kernel.state.couriers[0]["kind"]), "spy")
+	assert_eq(session.kernel.state.couriers[0].kind, "spy")
 
 
 func test_every_land_card_offers_a_spy() -> void:

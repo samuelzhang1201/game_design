@@ -240,8 +240,8 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 		for c: String in seen["garrison"]:
 			dead += People.count(s, c, "dead")
 		seen["dead"][today] = dead
-		if s.missives.any(func(m: Dictionary) -> bool:
-				return String(m["kind"]) == "battle" and int(m["day"]) == today):
+		if s.missives.any(func(m: Missive) -> bool:
+				return m.kind == "battle" and m.day == today):
 			seen["battle_letters"].append(today)
 		if int(seen["home"]) < 0 and String(s.ai_hosts[main].mode) in EnemyAi.HOMEWARD:
 			seen["home"] = today

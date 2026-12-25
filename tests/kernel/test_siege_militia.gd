@@ -354,10 +354,9 @@ func test_the_letter_knows_a_militia_that_has_stood_down() -> void:
 		s.sieges.erase(f.id)
 		assert_eq(TownMilitia.stand_down(repo, s).size(), 1)
 		assert_false(s.foes.has(code) or s.army_roster.has(code), "gone before the letter")
-		var facts: Array = MissiveWriter.battle_report(repo, s, events)["facts"]
 		var by_key := {}
-		for fact: Dictionary in facts:
-			by_key[String(fact["key"])] = fact["text"]
+		for fact in MissiveWriter.battle_report(repo, s, events).facts:
+			by_key[fact.key] = fact.told()
 		var told: Dictionary = by_key["round@999.1"]["params"]
 		assert_eq(int(told["own_dead"]), 3, "its dead are not ours")
 		assert_false(by_key.has("loss@999.1." + code), "no exact losses of the enemy's")
@@ -390,9 +389,9 @@ func test_the_letter_of_a_declined_contact_knows_the_militia() -> void:
 	TownMilitia.stand_down(repo, s)
 	assert_false(s.army_roster.has(code), "gone before the letter")
 	var letter := MissiveWriter.battle_report(repo, s, events)
-	var told: Dictionary = letter["facts"][0]["text"]["params"]
+	var told: Dictionary = letter.facts[0].told()["params"]
 	assert_true(name in [told["att"], told["def"]], str(told))
-	assert_eq(String(letter["subject"]["code"]), String(f.unit), "about our regiment, not theirs")
+	assert_eq(letter.subject.code, String(f.unit), "about our regiment, not theirs")
 
 
 ## A battle under way in a save from before its entries said who they are.
@@ -429,9 +428,9 @@ func _crown_town_with_prisoners() -> Dictionary:
 
 ## The lines a day of the sieges tells the king, as their message keys, and the words of them all.
 func _told(s: GameState, events: Array) -> Dictionary:
-	var facts: Array = MissiveWriter.battle_report(repo, s, SiegeSystem.news(events))["facts"]
-	return {"keys": facts.map(func(fact: Dictionary) -> String: return Msg.key_of(fact["text"]).trim_prefix("letter.battle.")),
-		"text": "\n".join(facts.map(func(fact: Dictionary) -> String: return Words.text(repo, s, fact["text"])))}
+	var facts: Array = MissiveWriter.battle_report(repo, s, SiegeSystem.news(events)).facts
+	return {"keys": facts.map(func(fact: Missive.Fact) -> String: return Msg.key_of(fact.told()).trim_prefix("letter.battle.")),
+		"text": "\n".join(facts.map(func(fact: Missive.Fact) -> String: return Words.text(repo, s, fact.told())))}
 
 
 ## A town falls, and the king reads what became of the prisoners its militia held: kept by a regiment
@@ -503,7 +502,7 @@ func test_prisoners_of_a_militia_pass_to_the_regiment_at_the_town() -> void:
 		s.sieges.clear()
 		var letter := MissiveWriter.battle_report(repo, s, SiegeSystem.news(TownMilitia.stand_down(repo, s)))
 		assert_false(s.regiments.has(code), "the militia is gone")
-		var told := Words.text(repo, s, letter["facts"][0]["text"])
+		var told := Words.text(repo, s, letter.facts[0].told())
 		assert_string_contains(told, "40", "the crown is told of its prisoners")
 		assert_string_contains(told, Units.label_of(repo, keeper, s) if beside else "let go")
 		PrisonerSystem.settle_unguarded(repo, s)

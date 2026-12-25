@@ -340,7 +340,7 @@ func test_a_quiet_realm_has_no_count() -> void:
 	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 0)
 
 func _dues_letters() -> Array:
-	return s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "dues")
+	return s.missives.filter(func(m: Missive) -> bool: return m.kind == "dues")
 
 func test_the_first_withholding_sends_one_letter() -> void:
 	for family: String in s.houses:
@@ -353,8 +353,8 @@ func test_the_first_withholding_sends_one_letter() -> void:
 	assert_true("Harrow" in tick.began_withholding and "Haldock" in tick.began_withholding)
 	var letters := _dues_letters()
 	assert_eq(letters.size(), 1)
-	assert_eq(String(letters[0]["column"]), "truth")
-	var keys: Array = (letters[0]["facts"] as Array).map(func(f: Dictionary) -> String: return String(f["key"]))
+	assert_eq(letters[0].column, "truth")
+	var keys: Array = letters[0].facts.map(func(f: Missive.Fact) -> String: return f.key)
 	for family: String in ["Harrow", "Haldock"]:
 		for fact: String in ["withheld@", "regard@", "purse@"]:
 			assert_true((fact + family) in keys, fact + family)
@@ -363,16 +363,16 @@ func test_the_first_withholding_sends_one_letter() -> void:
 	assert_eq(_dues_letters().size(), 1, "already withholding: no second letter")
 
 func test_a_purse_is_a_word_until_reported() -> void:
-	assert_eq(HouseContract.purse_known(data, s, "Harrow"), {"band": "poor"})
+	assert_null(HouseContract.purse_known(s, "Harrow"))
+	assert_eq(HouseContract.purse_band(data, s, "Harrow"), "poor")
 	HouseContract.remember(data, s, "Harrow", -60, Msg.make("house.reason.undefended"))
 	TickEngine.new(data)._settle_month(s)
-	var letter: Dictionary = _dues_letters()[0]
-	var known := HouseContract.purse_known(data, s, "Harrow")
-	var fact: Dictionary = known["fact"]
-	assert_eq(fact["key"], "purse@Harrow")
-	assert_eq(int(fact["exact"]), int(s.houses["Harrow"]["purse"]))
-	assert_eq(int(known["day"]), int(letter["day"]))
-	assert_eq(known["column"], "truth")
+	var letter: Missive = _dues_letters()[0]
+	var known := HouseContract.purse_known(s, "Harrow")
+	assert_eq(known.fact.key, "purse@Harrow")
+	assert_eq((known.fact as Missive.Exact).exact, int(s.houses["Harrow"]["purse"]))
+	assert_same(known.letter, letter)
+	assert_eq(known.letter.column, "truth")
 
 
 func _loaded() -> GameState:
@@ -453,8 +453,8 @@ func test_the_dues_letter_stands_on_land_the_house_controls() -> void:
 			continue   # the name alone would find the same province
 		s.houses[family]["log"].append({"tick": 1, "kind": "dues", "delta": 3, "reason": Msg.make("house.reason.withheld", {"gold": 3, "regard_signed": -5})})
 		var letter := MissiveWriter.dues_withheld(data, s, [family])
-		assert_eq(letter["subject"]["code"], held[0])
-		assert_ne(letter["subject"]["code"], home)
+		assert_eq(letter.subject.code, held[0])
+		assert_ne(letter.subject.code, home)
 		return
 	fail_test("no house with a lost home province and another province")
 
@@ -501,13 +501,13 @@ func test_a_foe_outside_the_realm_does_not_count() -> void:
 		assert_eq(int(s.houses[family]["enemy_days"]), 0, family)
 
 func test_the_newest_letter_states_the_purse_even_when_it_stands_first() -> void:
-	var old := MissiveLog.make("dues", "truth", 10, MapTarget.point(Vector2.ZERO), Msg.make("letter.title.dues"),
-		[MissiveLog.exact("purse@Harrow", "x", 111)])
-	var fresh := MissiveLog.make("dues", "truth", 40, MapTarget.point(Vector2.ZERO), Msg.make("letter.title.dues"),
-		[MissiveLog.exact("purse@Harrow", "x", 222)])
-	old["id"] = 3
-	fresh["id"] = 9
+	var old := Missive.new("dues", "truth", 10, MapTarget.point(Vector2.ZERO), Msg.make("letter.title.dues"),
+		[Missive.Exact.new("purse@Harrow", "x", 111)])
+	var fresh := Missive.new("dues", "truth", 40, MapTarget.point(Vector2.ZERO), Msg.make("letter.title.dues"),
+		[Missive.Exact.new("purse@Harrow", "x", 222)])
+	old.id = 3
+	fresh.id = 9
 	s.missives = [fresh, old]
-	assert_eq(int(HouseContract.purse_known(data, s, "Harrow")["fact"]["exact"]), 222)
+	assert_eq((HouseContract.purse_known(s, "Harrow").fact as Missive.Exact).exact, 222)
 	s.missives = [old, fresh]
-	assert_eq(int(HouseContract.purse_known(data, s, "Harrow")["fact"]["exact"]), 222)
+	assert_eq((HouseContract.purse_known(s, "Harrow").fact as Missive.Exact).exact, 222)

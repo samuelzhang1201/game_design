@@ -29,8 +29,8 @@ func _draw() -> void:
 	var ink := MapPalette.color_of(repo, repo.resolve_realm("player_realm"))
 	var w := route_px
 	var rects: Dictionary = src.couriers.screen_rects()
-	for c: Dictionary in src.game.couriers():
-		var r: Map3DCourierBox = rects.get(int(c["id"]))
+	for c in src.game.couriers():
+		var r: Map3DCourierBox = rects.get(c.id)
 		_draw_road(c, r.lead if r != null else ([] as Array[Vector2]), ink, w)
 		_draw_pending(c, ink, w)
 	for id in rects:
@@ -41,7 +41,7 @@ func _draw() -> void:
 
 ## From where he is DRAWN along the whole road still ahead of him (`lead`,
 ## Map3DLayerCouriers); without one, from where the kernel has him.
-func _draw_road(c: Dictionary, lead: Array[Vector2], ink: Color, w: float) -> void:
+func _draw_road(c: Courier, lead: Array[Vector2], ink: Color, w: float) -> void:
 	var pts := PackedVector2Array()
 	for xz in lead:
 		var p3 := Vector3(xz.x, ctx.height_at(xz), xz.y)
@@ -49,11 +49,11 @@ func _draw_road(c: Dictionary, lead: Array[Vector2], ink: Color, w: float) -> vo
 			break
 		pts.append(cam.camera.unproject_position(p3) / cam.viewport_px_scale())
 	if lead.is_empty():
-		var here: Variant = _screen_of_m(Vector2i(int(c["x_m"]), int(c["y_m"])))
+		var here: Variant = _screen_of_m(c.at())
 		if here == null:
 			return
 		pts.append(here)
-	for p: Array in ([] if not lead.is_empty() else c["path"]):
+	for p: Array in ([] if not lead.is_empty() else c.path):
 		var s: Variant = _screen_of_m(Vector2i(int(p[0]), int(p[1])))
 		if s == null:
 			break
@@ -61,7 +61,7 @@ func _draw_road(c: Dictionary, lead: Array[Vector2], ink: Color, w: float) -> vo
 	MapRuler.dashed_path(self, pts, ink, w, w * 3.0, Rect2(Vector2.ZERO, cam.view_size))
 
 
-func _draw_pending(c: Dictionary, ink: Color, w: float) -> void:
+func _draw_pending(c: Courier, ink: Color, w: float) -> void:
 	var line := __pending_line(c)
 	if line == null:
 		return
@@ -74,23 +74,22 @@ func _draw_pending(c: Dictionary, ink: Color, w: float) -> void:
 
 
 ## The line of a march order still on the road; null for any other order or one off the camera.
-func __pending_line(c: Dictionary) -> PendingLine:
-	var order := CourierSystem.march_order(c)
-	if String(order.get("action_code", "")) != "ARMY_MARCH":
+func __pending_line(c: Courier) -> PendingLine:
+	var march := c.march_order() as CourierOrder.March
+	if march == null:
 		return null
-	var reg := Units.row(ctx.repo, String(c["target"]), src.game.state())
+	var reg := Units.row(ctx.repo, c.target, src.game.state())
 	if reg == null:
 		return null
 	var from: Variant = _screen_of(ArmyRoute.position_of(ctx.repo, src.game.state(), reg))
-	var to: Variant = _screen_of_m(Vector2i(int(order["dest_x_m"]), int(order["dest_y_m"])))
+	var to: Variant = _screen_of_m(march.dest())
 	if from == null or to == null:
 		return null
 	# through its waypoints and round any scarp, along the road it will walk
 	var out := PendingLine.new()
 	out.to = to
 	for p: Vector2 in ArmyRoute.curve_px(ctx.repo, ArmyRoute.position_of(ctx.repo, src.game.state(), reg),
-			CourierSystem.waypoints_px(ctx.repo, order),
-			ArmyRoute.metres_to_pack(ctx.repo, Vector2i(int(order["dest_x_m"]), int(order["dest_y_m"])))):
+			march.waypoints_px(ctx.repo), march.dest_px(ctx.repo)):
 		var at: Variant = _screen_of(p)
 		if at != null:
 			out.points.append(at)

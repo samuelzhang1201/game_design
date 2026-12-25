@@ -52,8 +52,8 @@ func test_every_formation_order_is_refused_without_mutation() -> void:
 func test_an_old_formation_courier_lapses_on_arrival() -> void:
 	var f := _unit_fixture()
 	var before := [f.battle.att.formation.duplicate(true), f.battle.def.formation.duplicate(true)]
-	var courier := {"id": 7, "target": f.a}
-	var order := {"action_code": "BATTLE_FORMATION", "battle_id": 981, "formation": "line"}
+	var courier := Courier.new(7, "", f.a)
+	var order := CourierOrder.of_row({"action_code": "BATTLE_FORMATION", "battle_id": 981, "formation": "line"})
 	var result := CourierSystem.deliver_one(f.repo, f.state, courier, order)
 	assert_eq(result.type, "lapsed")
 	assert_eq(result.said, Msg.make(BattleFormation.RETIRED))

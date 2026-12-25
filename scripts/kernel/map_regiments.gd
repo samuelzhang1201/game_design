@@ -228,8 +228,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		stats.append(MapCards.stat_row("army_strength", might, Msg.make("card.tip.strength", {"what": might})))
 		var km := ArmyRoute.speed_km_per_day(repo, state, code)
 		var marching := ArmyRoute.order_of(repo, state, code) == ArmySystem.ORDER_MARCH
-		var riding := CourierSystem.pending_for(state, code)
-		if String(CourierSystem.march_order(riding).get("action_code", "")) == "ARMY_MARCH":
+		if CourierSystem.riding_march(state, code) != null:
 			marching = true   # its march order is on the road: the arrival counts the courier too
 		if marching:
 			var days := CourierSystem.days_to_arrival(repo, state, code)

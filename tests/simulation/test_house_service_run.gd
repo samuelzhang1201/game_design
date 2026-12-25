@@ -58,7 +58,7 @@ func test_summoned_and_kept_the_houses_go_home_unpaid() -> void:
 			owed_months = maxi(owed_months, s.regiments[code].house_service.owed_months)
 		if behind < 0 and owed_months >= 1:
 			behind = month
-		if left < 0 and s.missives.any(func(m: Dictionary) -> bool: return String(m["kind"]) == "left_unpaid"):
+		if left < 0 and s.missives.any(func(m: Missive) -> bool: return m.kind == "left_unpaid"):
 			left = month
 		gut.p("month %d: treasury %d, longest owed %d months, serving %d" % [month, int(s.metrics["treasury"]),
 			owed_months, _serving(s)])

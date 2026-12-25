@@ -508,13 +508,12 @@ static func migrate_legacy(repo: DataRepository, state: GameState) -> Answer:
 ## The capture that the surrender under `order_id` was; null for an order that was none, or whose own
 ## account of the men is not its receipt's.
 static func __legacy_capture(state: GameState, order_id: String) -> Capture:
-	var order: Dictionary = state.battle_orders[order_id]
-	var handoff: Dictionary = order.get("result", {}).get("capture_handoff", {})
+	var order: BattleOrder = state.battle_orders[order_id]
+	var handoff := order.result.capture_handoff
 	var id := "legacy_surrender:" + order_id
-	if order.get("status", "") != "delivered" or not bool(handoff.get("accepted", false)) or state.prisoner_events.has(id):
+	if order.status != BattleOrder.DELIVERED or handoff == null or not handoff.accepted or state.prisoner_events.has(id):
 		return null
-	var taking := Capture.new(id, int(handoff.get("battle_id", 0)), {String(handoff.get("captor_unit", "")): 1},
-		MenMove.OfCohort.of_rows(handoff.get("personnel", [])), handoff.get("reason", ""))
+	var taking := Capture.new(id, handoff.battle_id, {handoff.captor_unit: 1}, handoff.personnel, handoff.reason)
 	var receipt: PersonnelReceipt = state.military_events.get("battle_surrender:" + order_id)
 	if not Msg.is_ok(taking.refusal()) or receipt == null or receipt.reason != taking.reason:
 		return null

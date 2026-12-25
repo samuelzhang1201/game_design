@@ -1460,17 +1460,17 @@ func _trace_courier_frame() -> void:
 		return
 	var line := "trace f=%d day=%d bar=\"%s\" share=%.3f clock=%d" % [_frames, session.kernel.state.absolute_day(),
 		_bar_date(), session.clock.day_progress, session.clock.speed]
-	for c: Dictionary in session.kernel.state.couriers:
-		var id := int(c["id"])
+	for c in session.kernel.state.couriers:
+		var id := c.id
 		var at: Vector2 = drawn.get(id, Vector2(-1, -1))
-		var has_reg := units.has(String(c["target"]))
-		var reg: Vector2 = units.get(String(c["target"]), Vector2.ZERO)
+		var has_reg := units.has(c.target)
+		var reg: Vector2 = units.get(c.target, Vector2.ZERO)
 		line += " | courier %d rode=%d engine=(%d,%d) legs=%d drawn=(%.0f,%.0f) to_column=%.0f" % [
-			id, int(c.get("days", 0)), int(c["x_m"]), int(c["y_m"]), (c["path"] as Array).size(),
+			id, c.days, c.x_m, c.y_m, c.path.size(),
 			at.x, at.y, at.distance_to(reg) if has_reg and drawn.has(id) else -1.0]
 	for code: String in units:
 		var e: Regiment = session.kernel.state.regiments.get(code)
-		var targeted := session.kernel.state.couriers.any(func(c: Dictionary) -> bool: return String(c["target"]) == code)
+		var targeted := session.kernel.state.couriers.any(func(c: Courier) -> bool: return c.target == code)
 		var order := e.order if e != null else ""
 		if order == ArmySystem.ORDER_MARCH or targeted:
 			var p: Vector2 = units[code]
@@ -1604,8 +1604,8 @@ func _spy_step() -> void:
 				return
 			menu.hide()
 			menu.id_pressed.emit(SpyOrderMenu.SEND)
-			var last: Dictionary = session.kernel.state.couriers[-1] if not session.kernel.state.couriers.is_empty() else {}
-			print("spy3d: sent kind=%s couriers=%d treasury=%d" % [String(last.get("kind", "-")),
+			var riding := session.kernel.state.couriers
+			print("spy3d: sent kind=%s couriers=%d treasury=%d" % ["-" if riding.is_empty() else riding[-1].kind,
 				session.kernel.state.couriers.size(), int(session.kernel.state.metrics.get("treasury", 0))])
 
 
@@ -2000,9 +2000,9 @@ func _seed_war_hint() -> void:
 			break
 	var k := WarSheets.px_per_unit(session.kernel.data)
 	var spot := at + Vector2(24.0, -5.0) * k if _war_focus_px.x < 0.0 else _war_focus_px
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", st.absolute_day(),
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, Missive.new("spy", "credible", st.absolute_day(),
 		MapTarget.point(spot), "Spy report — " + Intel.place_label(session.kernel.data, st, spot),
-		[MissiveLog.span("troops_foreign", "Foreign men", 1800, 2600)])))
+		[Missive.Span.new("troops_foreign", "Foreign men", 1800, 2600)])))
 	print("war hint: report %d at %s" % [id, spot])
 
 
@@ -2225,8 +2225,8 @@ func _missive_step() -> void:
 				session.clock.set_speed(0)
 				_play_done = _frames
 				print("play done: day=%d missives=%s" % [session.kernel.state.absolute_day(),
-					session.kernel.state.missives.map(func(m: Dictionary) -> String:
-						return "%s/%s" % [String(m["column"]), String(m["title"])])])
+					session.kernel.state.missives.map(func(m: Missive) -> String:
+						return "%s/%s" % [m.column, m.title])])
 			elif session.clock.speed == 0 and _root.reports.pending.is_empty() \
 					and _shot_on != "flight":
 				session.clock.set_speed(_speed)

@@ -192,8 +192,8 @@ func check() -> void:
 ## The days a menu promised for a spy against the day he arrived.
 func __check_spies(state: GameState) -> void:
 	var here := {}
-	for c: Dictionary in state.couriers:
-		here[int(c["id"])] = true
+	for c in state.couriers:
+		here[c.id] = true
 	for id: int in __riding.keys():
 		var sent: Array = __riding[id]
 		if not here.has(id):
@@ -253,11 +253,11 @@ func __ordered(what: String, state: GameState, gold: float, last: int, stopped: 
 	if __session.kernel.state != state or not stopped:
 		return
 	var sent: Array = []
-	for c: Dictionary in state.couriers:
-		if int(c["id"]) > last:
-			sent.append("%s %s" % [c["kind"], CourierSystem.days_left(__session.kernel.data, state, c)])
-			if String(c["kind"]) == CourierSystem.SPY:
-				__riding[int(c["id"])] = [state.absolute_day(), CourierSystem.days_left(__session.kernel.data, state, c)]
+	for c in state.couriers:
+		if c.id > last:
+			sent.append("%s %s" % [c.kind, CourierSystem.days_left(__session.kernel.data, state, c)])
+			if c.is_spy():
+				__riding[c.id] = [state.absolute_day(), CourierSystem.days_left(__session.kernel.data, state, c)]
 	print("ORDER %s | gold %+.1f | couriers %s | %s" % [what, __gold(state) - gold, sent, " / ".join(__news)])
 
 
@@ -283,14 +283,14 @@ func confirm() -> bool:
 	__ordered("Confirm %s carry %d hint '%s'" % [code, carry, panel.confirm_button().tooltip_text], state, gold, last, true)
 	if __session.kernel.state != state or aim.code == code:
 		return true   # refused, and said so: the route stays up
-	var order := CourierSystem.march_order(CourierSystem.pending_for(state, code))
-	if String(order.get("action_code", "")) != "ARMY_MARCH":
+	var order := CourierSystem.riding_march(state, code)
+	if order == null:
 		print("NOTE no riding march for ", code)
 		return true
-	var got := ArmyRoute.metres_to_pack(__session.kernel.data, Vector2i(int(order["dest_x_m"]), int(order["dest_y_m"])))
+	var got := order.dest_px(__session.kernel.data)
 	if got.distance_to(dest) > 0.5:
 		__fault.call("a march goes elsewhere than its confirm showed: %s, not %s" % [got, dest])
-	if CourierSystem.waypoints_px(__session.kernel.data, order).size() != points.size():
+	if order.waypoints_px(__session.kernel.data).size() != points.size():
 		__fault.call("a march lost waypoints its confirm showed")
 	return true
 

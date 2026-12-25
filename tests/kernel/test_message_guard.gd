@@ -65,7 +65,7 @@ func test_the_validators_return_no_sentence() -> void:
 const MOVED := {
 	"battle_task_system.gd": ["_format_error", "_refusal", "refusal_of"],
 	"battle_formation.gd": ["refusal"],
-	"battle_orders.gd": ["refusal", "preview"],
+	"battle_orders.gd": ["refusal", "preview", "issue", "surrender"],
 	"map_manors.gd": ["purchase_of"],
 	"manor_buildings.gd": ["building_blocked"],
 	"supply_lines.gd": ["eligibility", "march_eligibility", "mark_ahead"],
@@ -177,24 +177,24 @@ func test_ledger_labels_are_never_sentences() -> void:
 
 
 ## A letter's title and a fact's label are messages,
-## and so is a fact's text: no MissiveLog.make (its 5th argument),
-## MissiveLog.words (its 2nd and 3rd) or exact / span (its 2nd) in the kernel
+## and so is a fact's text: no Missive (its 5th argument),
+## Missive.Said (its 2nd and 3rd), Exact, Audited or Span (their 2nd) in the kernel
 ## hands over a sentence of its own: a string literal
 ## with a space, or a "%"-format. A data table's label is a variable, so it passes.
 func test_letter_titles_and_labels_are_never_sentences() -> void:
 	var offences: Array = []
 	var d := DirAccess.open(ENGINE_DIR)
 	for f: String in d.get_files():
-		if not f.ends_with(".gd") or f == "missive_log.gd":
+		if not f.ends_with(".gd") or f == "missive.gd":
 			continue
 		var code := SourceCode.of(ENGINE_DIR + "/" + f)
-		for call: String in ["MissiveLog.make(", "MissiveLog.words(", "MissiveLog.exact(", "MissiveLog.span(", "_fact(", "_sighting_letter("]:
-			var which := 4 if call == "MissiveLog.make(" else (5 if call == "_sighting_letter(" else 1)
+		for call: String in ["Missive.new(", "Missive.Said.new(", "Missive.Exact.new(", "Missive.Span.new(", "Missive.Audited.new(", "_sighting_letter("]:
+			var which := 4 if call == "Missive.new(" else (5 if call == "_sighting_letter(" else 1)
 			var at := code.find(call)
 			while at >= 0:
 				var args := _args_of(code, at + call.length())
-				# a fact's text (MissiveLog.words' 3rd argument) too
-				var checked: Array = [which, 2] if call == "MissiveLog.words(" else [which]
+				# a fact's text (Missive.Said's 3rd argument) too
+				var checked: Array = [which, 2] if call == "Missive.Said.new(" else [which]
 				for k: int in checked:
 					if args.size() <= k:
 						continue

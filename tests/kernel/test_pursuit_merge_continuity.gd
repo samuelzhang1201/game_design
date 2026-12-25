@@ -41,11 +41,11 @@ func _fixture(flip: bool) -> Dictionary:
 	return {"repo": repo, "state": state, "p1": p1, "p2": p2, "f1": f1, "f2": f2}
 
 
-func _receive(f: Dictionary, id: String, extra: Dictionary = {}) -> Dictionary:
+func _receive(f: Dictionary, id: String, extra: Dictionary = {}) -> UnitTask:
 	var order := {"id": id, "unit": f.p2, "battle_id": 2, "task": "pursue",
 		"target_unit": f.f2, "max_route_m": 1000}
 	order.merge(extra, true)
-	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, order).get("status"), "pending")
+	assert_true(BattleTaskSystem.issue_task(f.repo, f.state, order).is_ok())
 	return BattleTaskSystem.deliver_task(f.repo, f.state, id)
 
 func test_alias_reissue_keeps_pending_metres_and_stops_the_real_walk_after_json() -> void:

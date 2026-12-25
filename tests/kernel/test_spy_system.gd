@@ -63,13 +63,6 @@ func _at(id: int) -> Vector2:
 	return MapTerrain.cell_center(repo, repo.cells[id])
 
 
-func _fact(m: Dictionary, key: String) -> Dictionary:
-	for f: Dictionary in m["facts"]:
-		if String(f["key"]) == key:
-			return f
-	return {}
-
-
 func test_an_estimate_by_hand() -> void:
 	# q 1000 -> half-width 100‰; q 0 -> 450‰ (spy_width_best/worst).
 	assert_eq(SpySystem.estimate(repo, 3000, 1000, 0, 100), [2700, 3300])
@@ -120,14 +113,14 @@ func test_the_column_and_the_facts() -> void:
 	var f := _foreign_manor(s)
 	var line := RealmEconomy.line_of(repo, s, f)
 	var good := SpySystem.report(repo, s, _at(f), 800, 0)
-	assert_eq(String(good["column"]), "credible")
-	assert_eq(String(good["subject"]["kind"]), "manor")
-	var p := _fact(good, "people")
-	assert_true(int(p["lo"]) <= int(line["people"]) and int(line["people"]) <= int(p["hi"]), "true value inside")
-	assert_eq(Words.text(repo, s, _fact(good, "holder")["text"]), "House " + MapManors.owner_of(repo, s, f))
+	assert_eq(good.column, "credible")
+	assert_eq(good.subject.kind, MapTarget.Kind.MANOR)
+	var p := good.fact("people") as Missive.Span
+	assert_true(p.lo <= int(line["people"]) and int(line["people"]) <= p.hi, "true value inside")
+	assert_eq(Words.text(repo, s, good.fact("holder").told()), "House " + MapManors.owner_of(repo, s, f))
 	var bad := SpySystem.report(repo, s, _at(f), 200, 300)
-	assert_eq(String(bad["column"]), "rumour")
-	assert_eq(Words.text(repo, s, _fact(bad, "holder")["text"]), "unclear", "below spy_text_threshold")
+	assert_eq(bad.column, "rumour")
+	assert_eq(Words.text(repo, s, bad.fact("holder").told()), "unclear", "below spy_text_threshold")
 
 
 func test_troops_near_the_point_split_own_and_foreign() -> void:
@@ -135,8 +128,8 @@ func test_troops_near_the_point_split_own_and_foreign() -> void:
 	var reg: Unit = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
 	var at := ArmyRoute.position_of(repo, s, reg)
 	var m := SpySystem.report(repo, s, at, 1000, 0)
-	var own := _fact(m, "troops_own")
-	assert_true(int(own["hi"]) >= ArmySystem.headcount(repo, reg), "our own regiment is counted")
+	var own := m.fact("troops_own") as Missive.Span
+	assert_true(own.hi >= ArmySystem.headcount(repo, reg), "our own regiment is counted")
 
 
 ## Men under arms are headcount less the dead, for every column a spy counts:
@@ -184,16 +177,16 @@ func test_a_spy_at_sea_reports_troops_only() -> void:
 	if MapEconomy.cell_at(repo, wet) >= 0:
 		return
 	var m := SpySystem.report(repo, s, wet, 700, 0)
-	assert_eq(_fact(m, "people"), {})
-	assert_false(_fact(m, "troops_foreign").is_empty())
-	assert_string_contains(Words.text(repo, s, m["title"]), "open sea")
+	assert_null(m.fact("people"))
+	assert_not_null(m.fact("troops_foreign"))
+	assert_string_contains(Words.text(repo, s, m.title), "open sea")
 
 
 func test_two_spies_can_disagree() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var f := _foreign_manor(s)
-	assert_ne(JSON.stringify(SpySystem.report(repo, s, _at(f), 900, 0)["facts"]),
-		JSON.stringify(SpySystem.report(repo, s, _at(f), 150, -250)["facts"]))
+	assert_ne(StateRecord.save_list(SpySystem.report(repo, s, _at(f), 900, 0).facts),
+		StateRecord.save_list(SpySystem.report(repo, s, _at(f), 150, -250).facts))
 
 
 func test_send_ride_arrive_file() -> void:
@@ -205,7 +198,7 @@ func test_send_ride_arrive_file() -> void:
 	var before: float = s.metrics["treasury"]
 	actions.execute(req, s)
 	assert_eq(s.couriers.size(), 1)
-	assert_eq(String(s.couriers[0]["kind"]), "spy")
+	assert_eq(s.couriers[0].kind, "spy")
 	assert_lt(float(s.metrics["treasury"]), before)
 	var got: Array = []
 	for day in int(repo.bal("courier_max_days")):
@@ -215,8 +208,8 @@ func test_send_ride_arrive_file() -> void:
 	var reports := got.filter(func(e: Dictionary) -> bool: return String(e["type"]) == "spy_report")
 	assert_eq(reports.size(), 1)
 	var m := MissiveLog.find(s, int(reports[0]["missive"]))
-	assert_eq(String(m["kind"]), "spy")
-	assert_true(String(m["column"]) in ["credible", "rumour"])
+	assert_eq(m.kind, "spy")
+	assert_true(m.column in ["credible", "rumour"])
 	assert_string_contains(Words.text(repo, s, CourierSystem.headline(repo, reports[0])), "spy")
 
 
@@ -236,11 +229,11 @@ func test_observe_draws_the_same_report_from_the_same_state() -> void:
 		var s := SuiteData.campaign(repo, 7)
 		var f := _foreign_manor(s)
 		var c := CourierSystem.dispatch_spy(repo, s, _at(f))
-		var aim := Vector2i(int(c["aim_x_m"]), int(c["aim_y_m"]))
-		c["x_m"] = aim.x
-		c["y_m"] = aim.y
+		var aim := c.aim()
+		c.x_m = aim.x
+		c.y_m = aim.y
 		var e := SpySystem.observe(repo, s, c)
-		out.append([JSON.stringify(MissiveLog.find(s, int(e["missive"]))), s.rng.randi_range(0, 999999)])
+		out.append([JSON.stringify(MissiveLog.find(s, int(e["missive"])).to_dict()), s.rng.randi_range(0, 999999)])
 	assert_eq(out[0][0], out[1][0], "the same report")
 	assert_eq(out[0][1], out[1][1], "the stream left at the same place")
 
@@ -254,9 +247,9 @@ func test_the_report_names_the_chief_good() -> void:
 	var chief := ManorEconomy.focus_units(repo, s, f, int(line["people"]), s.tick)
 	assert_ne(String(chief["good"]), "", "the manor works a good")
 	var good_label := String((repo.world_table("economy", "goods").get(String(chief["good"]), {}) as Dictionary).get("label", ""))
-	var out := _fact(SpySystem.report(repo, s, _at(f), 1000, 0), "output")
-	assert_eq(Words.text(repo, s, out["label"]), "%s a month" % good_label)
-	assert_true(int(out["lo"]) <= int(chief["units"]) and int(chief["units"]) <= int(out["hi"]),
+	var out := SpySystem.report(repo, s, _at(f), 1000, 0).fact("output") as Missive.Span
+	assert_eq(Words.text(repo, s, out.label), "%s a month" % good_label)
+	assert_true(out.lo <= int(chief["units"]) and int(chief["units"]) <= out.hi,
 		"the chief good's own units inside the span")
 
 
@@ -267,7 +260,7 @@ func test_a_spys_news_lines_name_his_place() -> void:
 	var f := _foreign_manor(s)
 	var c := CourierSystem.dispatch_spy(repo, s, _at(f))
 	var place := Words.text(repo, s, Intel.place_label(repo, s, _at(f)))
-	c["days"] = int(repo.bal("courier_max_days"))
+	c.days = int(repo.bal("courier_max_days"))
 	var fuse: Array = CourierSystem.ride_day(repo, s).filter(
 		func(e: Dictionary) -> bool: return String(e["type"]) == "fuse")
 	assert_eq(fuse.size(), 1)
@@ -315,19 +308,19 @@ func test_a_spys_next_day_is_previewed_and_the_preview_files_nothing() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var f := _foreign_manor(s)
 	var c := CourierSystem.dispatch_spy(repo, s, _at(f))
-	var aim := Vector2i(int(c["aim_x_m"]), int(c["aim_y_m"]))
+	var aim := c.aim()
 	# one short stretch of road left: the day ahead reaches the point
-	c["x_m"] = aim.x - 1000
-	c["y_m"] = aim.y
-	c["path"] = [[aim.x, aim.y, "road"]]
-	var before: Dictionary = c.duplicate(true)
+	c.x_m = aim.x - 1000
+	c.y_m = aim.y
+	c.path = [[aim.x, aim.y, "road"]]
+	var before := c.to_dict()
 	var rng_before: Dictionary = s.rng.to_dict()
 	var letters := s.missives.size()
 	var day := CourierSystem.ride_ahead(repo, s, c)
-	assert_eq(day["points"], [aim, aim], "he is drawn riding onto his point")
-	assert_eq(float(day["share"]), 1.0, "he rides the whole day and reaches it as the day ends (2026-10-02)")
-	assert_true(bool(day["ends"]))
-	assert_eq(c, before, "the spy is untouched")
+	assert_eq(day.points, [aim, aim], "he is drawn riding onto his point")
+	assert_eq(day.share, 1.0, "he rides the whole day and reaches it as the day ends (2026-10-02)")
+	assert_true(day.ends)
+	assert_eq(c.to_dict(), before, "the spy is untouched")
 	assert_eq(s.rng.to_dict(), rng_before, "the preview draws nothing from the engine's stream")
 	assert_eq(s.missives.size(), letters, "the preview files no letter")
 	assert_eq(s.couriers.size(), 1)
@@ -419,17 +412,17 @@ func test_a_spy_estimates_the_purse_of_the_house_whose_land_he_is_in() -> void:
 	var s := SuiteData.campaign(repo, 44)
 	var cell := int(MapManors.manors_of_house(repo, s, "Harrow", repo.resolve_realm("player_realm"))[0])
 	var m := SpySystem.report(repo, s, _at(cell), 1000, 0)
-	var f := _fact(m, "purse@Harrow")
+	var f := m.fact("purse@Harrow") as Missive.Span
 	var purse := int(s.houses["Harrow"]["purse"])
-	assert_true(int(f["lo"]) <= purse and purse <= int(f["hi"]), "true value inside")
-	assert_eq(int(f["lo"]) % 10, 0, "rounded to the purse row")
+	assert_true(f.lo <= purse and purse <= f.hi, "true value inside")
+	assert_eq(f.lo % 10, 0, "rounded to the purse row")
 	var far := _foreign_manor(s)
-	for fact: Dictionary in SpySystem.report(repo, s, _at(far), 1000, 0)["facts"]:
-		assert_false(String(fact["key"]).begins_with("purse@"), "no purse on foreign land")
+	for fact: Missive.Fact in SpySystem.report(repo, s, _at(far), 1000, 0).facts:
+		assert_false(fact.key.begins_with("purse@"), "no purse on foreign land")
 
 
 func test_a_manor_of_the_crowns_own_house_has_no_purse_fact() -> void:
 	var s := SuiteData.campaign(repo, 44)
 	var cell := int(MapManors.manors_of_house(repo, s, MapManors.crown(s), repo.resolve_realm("player_realm"))[0])
-	for fact: Dictionary in SpySystem.report(repo, s, _at(cell), 1000, 0)["facts"]:
-		assert_false(String(fact["key"]).begins_with("purse@"))
+	for fact: Missive.Fact in SpySystem.report(repo, s, _at(cell), 1000, 0).facts:
+		assert_false(fact.key.begins_with("purse@"))

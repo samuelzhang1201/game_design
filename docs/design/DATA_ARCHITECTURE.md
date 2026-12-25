@@ -140,8 +140,8 @@ erDiagram
 | `forage_stripped`、`grievance`、`conduct_marks` | 省 → ‰ / 王国 → 点数 / 键 → 月份 | 被就地征粮刮薄的省、劫掠积下的怨恨（目前只显示）、每月一次的标记；部队另有 `forage`、`forage_days`、`deserted`、`desert_rem` | `ArmyConduct` | 是 |
 | `town_stock` | burg → `TownStock`（crown、lord、house，整补给单位） | 各己方城镇自己的战略物资库存；`metrics.strategic` / `lord_strategic` 是 crown / lord 两项之和折成的金 | `TownStores`（月末存入、`reconcile`）、`SupplyLines`（每日扣减） | 是 |
 | `supply_lines` | regiment code → {town, rate, state, 月计数…} | 每支部队至多一条补给线（ordered / riding / flowing / cut） | `SupplyLines`、补给命令送达 | 是 |
-| `couriers` / `next_courier_id` | 数组 | 路上的信使（编号越大命令越新） | `CourierSystem` | 是 |
-| `missives` / `next_missive_id` | 数组 | 收到的信：回执、月报、密探报告、审计；一封信可带 `actions`（它提供的命令 `{action_code, params, label}`，屏幕按当时的状态校验后画成按钮）；补给信带 `about`（`<事件>@<城镇或军团>`）和 `gathers`（还在收新消息），它的命令按读信时的状态现算；还没核对的约定那一页带 `bond`（`{branches, due_tick}`），内容按当时的状态读出（`MissiveLog.facts_of`） | `MissiveLog`、`SupplyLetters` | 是 |
+| `couriers` / `next_courier_id` | `Courier` 的数组 | 路上的信使（编号越大命令越新） | `CourierSystem` | 是 |
+| `missives` / `next_missive_id` | `Missive` 的数组（见 `KERNEL_INTERNALS.md` §4） | 收到的信：回执、月报、密探报告、审计；一封信可带 `actions`（它提供的命令 `{action_code, params, label}`，屏幕按当时的状态校验后画成按钮）；补给信带 `about`（`<事件>@<城镇或军团>`）和 `gathers`（还在收新消息），它的命令按读信时的状态现算；还没核对的约定那一页带 `bond`（`{branches, due_tick}`），内容按当时的状态读出（`MissiveLog.facts_of`） | `MissiveLog`、`SupplyLetters` | 是 |
 | `wealth_tiers` | province → 0/1/2 | 各省贫富三档，每月结算后定格 | `Intel.settle_wealth_tiers` | 是 |
 | `event_state`、`pending_event`、`cooldowns`、`promises`、`recent_outcomes` | — | 事件调度、冷却、承诺（`promises`：[{`to`, `from_tick`, `due_tick`, `status`（`open`、`kept` 或 `broken`）, `order`}]，前四个键与 `loans` 相同；旧存档的 `character_id`、`made_tick`、`tick_due`、`promise_code` 照读）。`event_state` 是 `EventState`（见 `KERNEL_INTERNALS.md` §4）；它的 `reckoning`（`Bond.Reckoning`：`tick` 与四个 `figures`）是盟约清算那个月月初的数字，结局按它判；旧存档没有这个键，按当天的数字判 | `EventSystem`、`ActionSystem` | 是 |
 

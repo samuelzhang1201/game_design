@@ -542,7 +542,7 @@ func test_orders_tasks_and_battle_choices_are_named_by_their_labels() -> void:
 	var r := func(key: String, p: Dictionary) -> String: return Words.text(repo, state, Msg.make(key, p))
 	assert_eq(r.call("outcome.carry.warrant", {"kind": BattleOrders.word(repo, "attack")}), "with a battlefield warrant: all-out attack")
 	assert_eq(r.call("outcome.carry.task", {"task": BattleOrders.word(repo, "flank")}), "with a unit task: flank attack")
-	assert_eq(r.call("outcome.carry.area_task", {"kind": ArmyTasks.kind_label(repo, {"kind": "raid"})}), "with an area task: raid")
+	assert_eq(r.call("outcome.carry.area_task", {"kind": DataRepository.label_of_code(repo.task_kinds, "raid")}), "with an area task: raid")
 	assert_eq(r.call("battle.report_line", {"title": "The Nobles Ask to Charge",
 		"choice": BattleEvents.choice_label(repo, "ev_32", "charge"), "reason": "They ride."}),
 		"The Nobles Ask to Charge — Let the nobles charge. They ride.")

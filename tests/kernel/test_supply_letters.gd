@@ -25,7 +25,7 @@ func _event(type: String, regiment := 0, town := 0) -> Dictionary:
 
 
 func _titles() -> Array:
-	return s.missives.map(func(m: Dictionary) -> String: return Words.text(repo, s, m["title"]))
+	return s.missives.map(func(m: Missive) -> String: return Words.text(repo, s, m.title))
 
 
 func _label(regiment: int) -> String:
@@ -45,15 +45,15 @@ func _wait(days: int) -> void:
 
 func test_a_week_of_news_is_one_letter_that_grows() -> void:
 	SupplyLetters.file(repo, s, [_event("town_low", 0, 0)])
-	var id := int(s.missives[0]["id"])
+	var id := int(s.missives[0].id)
 	MissiveLog.mark_read(s, id)
 	_wait(int(repo.bal("supply_letter_days")) - 1)
 	SupplyLetters.file(repo, s, [_event("low", 1, 0)])
 	assert_eq(_titles(), ["Supplies: %s and %s" % [_town(0), _label(1)]])
 	var letter := MissiveLog.find(s, id)
-	assert_eq((letter["facts"] as Array).size(), 2)
-	assert_false(bool(letter["read"]), "what was added has not been read")
-	assert_string_starts_with(Words.text(repo, s, letter["facts"][1]["label"]),
+	assert_eq(letter.facts.size(), 2)
+	assert_false(letter.opened, "what was added has not been read")
+	assert_string_starts_with(Words.text(repo, s, letter.facts[1].label),
 		Words.text(repo, s, Calendar.date_of_day(s.absolute_day())))
 	_wait(1)
 	SupplyLetters.file(repo, s, [_event("low", 2, 0)])
@@ -87,7 +87,7 @@ func test_an_empty_town_is_told_of_once_a_season() -> void:
 
 func test_a_letter_about_a_town_leads_to_the_town() -> void:
 	SupplyLetters.file(repo, s, [_event("low", 0, 1), _event("town_low", 1, 2)])
-	var target := MissiveLog.subject_of(s.missives[0])
+	var target := s.missives[0].subject
 	assert_eq(target.kind, MapTarget.Kind.BURG)
 	assert_eq(target.code, towns[2])
 
@@ -98,7 +98,7 @@ func test_a_hungry_regiment_in_the_field_is_offered_a_town_that_feeds_it() -> vo
 	var at := ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
 	SupplyLetters.file(repo, s, [_event("empty")])
 	if SupplyLines.home_town(repo, s, code) != "":
-		assert_eq(MissiveLog.actions_of(repo, s, s.missives[0]), [], "its town feeds it")
+		assert_eq(MissiveLog.orders_of(repo, s, s.missives[0]), [], "its town feeds it")
 	for d: Vector2 in [Vector2(40, 0), Vector2(-40, 0), Vector2(0, 40), Vector2(0, -40)]:
 		if MapEconomy.is_dry(repo, at + d):
 			ArmyRoute.set_march(repo, s, code, at + d)
@@ -107,14 +107,14 @@ func test_a_hungry_regiment_in_the_field_is_offered_a_town_that_feeds_it() -> vo
 			for k: String in ["y_m", "dest_y_m"]: Regiment.edit_of(s, code).set(k, m.y)
 			break
 	assert_eq(SupplyLines.home_town(repo, s, code), "")
-	var offered := MissiveLog.actions_of(repo, s, s.missives[0])
+	var offered := MissiveLog.orders_of(repo, s, s.missives[0])
 	assert_eq(offered.size(), 1)
 	assert_true(offered[0].allowed(), Words.text(repo, s, offered[0].error))
 	assert_string_starts_with(Words.text(repo, s, offered[0].label), "Supply %s from " % _label(0))
 	var params := offered[0].request.params
 	ActionSystem.new(repo).execute(offered[0].request, s)
-	assert_eq(MissiveLog.actions_of(repo, s, s.missives[0]), [], "the order is on its way")
+	assert_eq(MissiveLog.orders_of(repo, s, s.missives[0]), [], "the order is on its way")
 	s.supply_lines[code] = SupplyLines.new_record(params["town"], 1000, 0)
 	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
-	offered = MissiveLog.actions_of(repo, s, s.missives[0])
+	offered = MissiveLog.orders_of(repo, s, s.missives[0])
 	assert_eq(int(offered[0].request.params["rate"]), 1200, "more from the town that feeds it")

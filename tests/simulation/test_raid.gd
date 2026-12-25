@@ -112,7 +112,7 @@ func _idle(code: String) -> bool:
 	var entry: Regiment = _state().regiments[code]
 	return not HouseLevies.engaged(session.kernel.data, _state(), code) and ArmyAttack.foe_of(_state(), code) == "" \
 		and not entry.tie.battle_retreat \
-		and not _state().couriers.any(func(r: Dictionary) -> bool: return String(r.get("target", "")) == code)
+		and not _state().couriers.any(func(r: Courier) -> bool: return r.target == code)
 
 
 ## The border rumour's SUMMON pressed the day after it is filed (the first the
@@ -125,10 +125,10 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 	var seen := _played(func(_seen: Dictionary) -> void:
 		var data := session.kernel.data
 		if String(run["house"]) == "":
-			for m: Dictionary in _state().missives:
-				if String(m["kind"]) != "rumour":
+			for m in _state().missives:
+				if m.kind != "rumour":
 					continue
-				for offer in MissiveLog.actions_of(data, _state(), m):
+				for offer in MissiveLog.orders_of(data, _state(), m):
 					var out: OrderOutcome = session.run(&"try_execute",
 						[offer.request])
 					assert_true(out.ok, str(out.error))

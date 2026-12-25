@@ -254,12 +254,10 @@ static func man_view(repo: DataRepository, state: GameState, id: String) -> Dict
 static func warrants(state: GameState, id: int) -> Array:
 	var out: Array = []
 	for token: String in state.battle_orders:
-		var row: Dictionary = state.battle_orders[token]
-		if BattleSystem.canonical(state, int(row.get("request", {}).get("battle_id", -1))) != BattleSystem.canonical(state, id):
-			continue
-		out.append({"id": token, "kind": String(row["request"].get("kind", "")),
-			"status": String(row.get("status", "")), "reserved_gold": int(row.get("reserved_gold", 0)),
-			"reason": row.get("reason", "")})
+		var order: BattleOrder = state.battle_orders[token]
+		if order.is_of(state, id):
+			out.append({"id": token, "kind": order.request.kind, "status": order.status,
+				"reserved_gold": order.reserved_gold, "reason": order.reason})
 	return out
 
 static func order_options(repo: DataRepository, state: GameState, battle: Battle, side: String, code: String) -> Array:
@@ -272,9 +270,9 @@ static func order_options(repo: DataRepository, state: GameState, battle: Battle
 		var params := {"regiment": code, "battle_id": battle.id, "kind": kind,
 			"request_id": "preview:%d:%s" % [battle.id, kind]}
 		var req := ActionRequest.make("BATTLE_ORDER", params)
-		var quote := BattleOrders.preview(repo, state, ActionValidators.battle_warrant(repo, req, state))
+		var quote := BattleOrders.preview(repo, state, ActionValidators.battle_warrant(req, state))
 		var fee := ActionValidators.fee_for(repo, state, code)
-		var reserve := int(quote["reserved_gold"])
+		var reserve := quote.reserved_gold
 		var filing := int(OrderCosts.gold_of(repo, "BATTLE_ORDER")) if fee == 0 and reserve == 0 and kind != "surrender" else 0
 		var cooldown := maxi(0, int(battle.side(side).inspire_cooldown) - state.absolute_day()) if kind == "inspire" else 0
 		out.append({"id": kind, "label": DataRepository.authored(row, "label"), "regiment": code,
@@ -302,19 +300,19 @@ static func task_view(repo: DataRepository, state: GameState, code: String) -> D
 			if not local_unit(repo, state, enemy) or (Units.can_fight(repo, state, enemy) \
 					and not Units.record(state, enemy).tie.captured):
 				out.targets.append({"code": enemy, "label": Units.label_of(repo, enemy, state, enemy)})
-		var ledger: Dictionary = state.unit_tasks.get(code, {})
+		var given: UnitTasks = state.unit_tasks.get(code, UnitTasks.new())
 		var newest := -1
-		for id: String in ledger.get("orders", {}):
-			var record: Dictionary = ledger["orders"][id]
-			if BattleSystem.canonical(state, int(record["request"]["battle_id"])) != battle.id:
+		for id in given.orders:
+			var task := given.orders[id]
+			if BattleSystem.canonical(state, task.request.battle_id) != battle.id:
 				continue
-			var row := _task_row(repo, state, record)
-			if id == String(ledger.get("current_id", "")):
+			var row := _task_row(repo, state, task)
+			if id == given.current_id:
 				out.current = row
-			elif record["status"] == "pending":
+			elif task.status == UnitTask.PENDING:
 				out.pending.append(row)
-			elif record["status"] in ["invalid", "superseded"] and int(record["sequence"]) > newest:
-				newest = int(record["sequence"])
+			elif task.status in [UnitTask.INVALID, UnitTask.SUPERSEDED] and task.sequence > newest:
+				newest = task.sequence
 				out.refused = row
 		out.pending.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.sequence < b.sequence)
 		return out
@@ -324,14 +322,12 @@ static func task_view(repo: DataRepository, state: GameState, code: String) -> D
 static func _task_label(repo: DataRepository, task: String) -> Variant:
 	return DataRepository.label_of_code(repo.battle_behaviors, task)
 
-static func _task_row(repo: DataRepository, state: GameState, record: Dictionary) -> Dictionary:
-	var request: Dictionary = record["request"]
-	var task := String(request["task"])
-	var target := String(request["target_unit"])
-	var formation: Dictionary = repo.battle_formations.get(String(request["formation"]), {})
-	return {"id": String(request["id"]), "sequence": int(record["sequence"]), "status": String(record["status"]),
-		"reason": record.get("reason", ""),
-		"task": Msg.make("battle.task.cancel") if task == "cancel" else _task_label(repo, task),
+static func _task_row(repo: DataRepository, state: GameState, task: UnitTask) -> Dictionary:
+	var request := task.request
+	var target := request.target_unit
+	var formation: Dictionary = repo.battle_formations.get(request.formation, {})
+	return {"id": request.id, "sequence": task.sequence, "status": task.status, "reason": task.reason,
+		"task": Msg.make("battle.task.cancel") if request.task == "cancel" else _task_label(repo, request.task),
 		"target": "" if target == "" else Units.label_of(repo, target, state, target),
 		"formation": DataRepository.authored(formation, "label")}
 
@@ -344,7 +340,8 @@ static func task_quote(repo: DataRepository, state: GameState, code: String, tas
 	if view.is_empty():
 		return {"reason": Msg.make("order.refused.unit_task_not_on_battlefield"), "params": {}, "action_code": ""}
 	var id := int(view["battle_id"])
-	var params := {"request_id": "task-ui:%d:%s:%d" % [id, code, int(state.unit_tasks.get(code, {}).get("issued_sequence", 0)) + 1],
+	var given: UnitTasks = state.unit_tasks.get(code, UnitTasks.new())
+	var params := {"request_id": "task-ui:%d:%s:%d" % [id, code, given.issued_sequence + 1],
 		"regiment": code, "battle_id": id}
 	var action := "BATTLE_TASK_CANCEL" if task == "cancel" else "BATTLE_TASK"
 	if action == "BATTLE_TASK":

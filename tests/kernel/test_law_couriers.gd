@@ -75,12 +75,12 @@ func test_a_province_law_sends_one_courier_to_each_held_province() -> void:
 	var sent := LawSystem.decree(repo, s, "tax_rate", "7")
 	assert_eq(sent.size(), held.size(), "one courier a province")
 	var keys: Array = []
-	for c: Dictionary in sent:
-		assert_true(String(c["target"]).begins_with("province:"), "his target is the place")
-		assert_eq(String(c["target"]), String(CourierSystem.first_order(c)["scope_key"]))
-		assert_eq(String(c["kind"]), CourierSystem.ORDINARY)
-		assert_eq(String(CourierSystem.first_order(c)["action_code"]), "LAW_SET")
-		keys.append(String(c["target"]).trim_prefix("province:"))
+	for c: Courier in sent:
+		assert_true(c.target.begins_with("province:"), "his target is the place")
+		assert_eq(c.target, c.first().scope_key)
+		assert_eq(c.kind, CourierSystem.ORDINARY)
+		assert_eq(c.first().action_code, "LAW_SET")
+		keys.append(c.target.trim_prefix("province:"))
 	keys.sort()
 	var want: Array = held.duplicate()
 	want.sort()
@@ -118,17 +118,17 @@ func test_a_camp_law_sends_one_per_camp_and_one_per_field_unit() -> void:
 	assert_false(towns.is_empty(), "the realm has camps")
 	var recips := LawSystem.recipients(repo, s, "plunder")
 	assert_eq(recips.size(), towns.size() + field.size())
-	var keys: Array = recips.map(func(r: LawSystem.Untold) -> String: return r.scope_key)
+	var keys: Array = recips.map(func(r: Dictionary) -> String: return r["scope_key"])
 	var sorted_keys := keys.duplicate()
 	sorted_keys.sort()
 	assert_eq(keys, sorted_keys, "recipients come sorted by scope key")
 	var sent := LawSystem.decree(repo, s, "plunder", "allow")
 	assert_eq(sent.size(), recips.size())
-	var to_marcher := sent.filter(func(c: Dictionary) -> bool: return String(c["target"]) == marcher)
+	var to_marcher := sent.filter(func(c: Courier) -> bool: return c.target == marcher)
 	assert_eq(to_marcher.size(), 1, "the marching unit gets its own courier")
-	assert_eq(String(CourierSystem.first_order(to_marcher[0])["scope_key"]), "unit:" + marcher)
-	for c: Dictionary in sent:
-		var t := String(c["target"])
+	assert_eq(to_marcher[0].first().scope_key, "unit:" + marcher)
+	for c: Courier in sent:
+		var t := c.target
 		if t.begins_with("town:"):
 			assert_true(towns.has(t.trim_prefix("town:")), t)
 		else:
@@ -141,16 +141,16 @@ func test_fleets_get_no_courier() -> void:
 		if r.is_naval:
 			fleets.append(r.regiment_code)
 	assert_gt(fleets.size(), 0, "the realm has a fleet in its roster, or this test proves nothing")
-	for c: Dictionary in LawSystem.decree(repo, s, "plunder", "allow"):
-		assert_false(String(c["target"]) in fleets, "no courier rides for a fleet")
-		assert_false(String(CourierSystem.first_order(c)["scope_key"]).trim_prefix("unit:") in fleets)
+	for c: Courier in LawSystem.decree(repo, s, "plunder", "allow"):
+		assert_false(c.target in fleets, "no courier rides for a fleet")
+		assert_false(c.first().scope_key.trim_prefix("unit:") in fleets)
 
 
 func test_delivery_writes_the_place_and_not_the_others() -> void:
 	var was := LawSystem.decreed(repo, s, "tax_rate")
 	var sent := LawSystem.decree(repo, s, "tax_rate", "7")
-	var one: Dictionary = sent[0]
-	var place := String(one["target"]).trim_prefix("province:")
+	var one: Courier = sent[0]
+	var place := one.target.trim_prefix("province:")
 	s.couriers = [one]
 	var events := _ride_all()
 	assert_eq(String(events[events.size() - 1]["type"]), "delivered")
@@ -174,7 +174,7 @@ func test_the_delivery_counts_riders_and_days() -> void:
 	assert_eq(d.reached, 0)
 	assert_eq(d.missing.size(), 0)
 	var longest := 0
-	for c: Dictionary in sent:
+	for c: Courier in sent:
 		longest = maxi(longest, CourierSystem.days_left(repo, s, c))
 	assert_eq(d.last_days, longest)
 	_ride_all()
@@ -186,7 +186,7 @@ func test_the_delivery_counts_riders_and_days() -> void:
 func test_a_newer_decree_beats_an_older_courier() -> void:
 	var older := LawSystem.decree(repo, s, "tax_rate", "6")
 	var newer := LawSystem.decree(repo, s, "tax_rate", "7")
-	assert_eq(int(CourierSystem.first_order(newer[0])["decree_id"]), int(CourierSystem.first_order(older[0])["decree_id"]) + 1)
+	assert_eq(newer[0].first().decree_id, older[0].first().decree_id + 1)
 	# the newer couriers happen to arrive first; the older ones come after
 	s.couriers = newer.duplicate()
 	_ride_all()
@@ -201,8 +201,8 @@ func test_a_newer_decree_beats_an_older_courier() -> void:
 func test_a_courier_to_a_lost_province_is_dropped() -> void:
 	var was := LawSystem.decreed(repo, s, "tax_rate")
 	var sent := LawSystem.decree(repo, s, "tax_rate", "7")
-	var one: Dictionary = sent[0]
-	var place := String(one["target"]).trim_prefix("province:")
+	var one: Courier = sent[0]
+	var place := one.target.trim_prefix("province:")
 	assert_true(MapOwnership.set_owner(repo, s, place, _another_kingdom(), "test: the province falls"))
 	s.couriers = [one]
 	var events := _ride_all()
@@ -216,8 +216,8 @@ func test_a_law_courier_never_moves_a_columns_arrival() -> void:
 	assert_ne(marcher, "")
 	var days := CourierSystem.days_to_arrival(repo, s, marcher)
 	LawSystem.decree(repo, s, "plunder", "allow")
-	assert_true(s.couriers.any(func(c: Dictionary) -> bool: return String(c["target"]) == marcher))
-	assert_true(CourierSystem.pending_for(s, marcher).is_empty(), "a law courier is no march or halt")
+	assert_true(s.couriers.any(func(c: Courier) -> bool: return c.target == marcher))
+	assert_true(CourierSystem.pending_for(s, marcher) == null, "a law courier is no march or halt")
 	assert_eq(CourierSystem.days_to_arrival(repo, s, marcher), days)
 	var order_id := int(s.regiments[marcher].order_id)
 	_ride_all()
@@ -241,7 +241,7 @@ func test_no_recipients_is_refused() -> void:
 
 
 func test_the_headline_words_a_law_courier() -> void:
-	var c: Dictionary = LawSystem.decree(repo, s, "tax_rate", "7")[0]
+	var c: Courier = LawSystem.decree(repo, s, "tax_rate", "7")[0]
 	for type: String in ["set_out", "delivered", "stale", "fuse", "lost"]:
 		var line := Words.text(repo, s, CourierSystem.headline(repo, CourierSystem.event_of(type, c)))
 		assert_ne(line, "", type)
@@ -253,8 +253,8 @@ func test_the_headline_words_a_law_courier() -> void:
 
 
 func test_the_card_says_decree_not_stand_and_no_receipt_is_filed() -> void:
-	var c: Dictionary = LawSystem.decree(repo, s, "tax_rate", "7")[0]
-	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(c["id"])))
+	var c: Courier = LawSystem.decree(repo, s, "tax_rate", "7")[0]
+	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, c.id))
 	assert_true(String(card["title"]).begins_with("Decree to "), String(card["title"]))
 	assert_false(String(card["title"]).contains("province:"))
 	var carrying := ""
@@ -268,12 +268,12 @@ func test_the_card_says_decree_not_stand_and_no_receipt_is_filed() -> void:
 	s.missives = []
 	assert_eq(String(CourierSystem.deliver(repo, s, c)["type"]), "delivered")
 	assert_eq(String(CourierSystem.deliver(repo, s, c)["type"]), "stale")
-	assert_true(s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "receipt").is_empty(),
+	assert_true(s.missives.filter(func(m: Missive) -> bool: return m.kind == "receipt").is_empty(),
 		"no receipt for a decree's courier")
 	var u_sent := LawSystem.decree(repo, s, "plunder", "allow")
-	var unit: Array = u_sent.filter(func(x: Dictionary) -> bool: return not String(x["target"]).begins_with("town:"))
+	var unit: Array = u_sent.filter(func(x: Courier) -> bool: return not x.target.begins_with("town:"))
 	if not unit.is_empty():
-		var ucard: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(unit[0]["id"])))
+		var ucard: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, unit[0].id))
 		assert_true(String(ucard["title"]).begins_with("Decree to "))
 
 
@@ -285,8 +285,8 @@ func test_law_couriers_round_trip_the_save() -> void:
 	var back := GameState.from_dict(d)
 	assert_eq(SaveLoad.state_hash(back), before)
 	assert_eq(back.couriers.size(), s.couriers.size())
-	var o: Dictionary = CourierSystem.first_order(back.couriers[0])
-	assert_eq(typeof(o["decree_id"]), TYPE_INT)
+	var o: CourierOrder.Decree = back.couriers[0].first()
+	assert_eq(typeof(o.decree_id), TYPE_INT)
 	assert_eq(typeof(o["value"]), TYPE_STRING)
 	assert_eq(String(o["value"]), "7")
 	# and they ride the same in the loaded state
@@ -298,8 +298,8 @@ func test_law_couriers_round_trip_the_save() -> void:
 
 func test_a_law_courier_is_no_regiment_edge_in_the_ledger() -> void:
 	LawSystem.decree(repo, s, "tax_rate", "7")
-	for c: Dictionary in s.couriers:
-		var links := LedgerLinks.couriers(repo, s, "courier:%d" % int(c["id"]), false)
+	for c in s.couriers:
+		var links := LedgerLinks.couriers(repo, s, "courier:%d" % c.id, false)
 		assert_eq(links.size(), 0, "a courier to a province carries no orders to a regiment")
 
 
@@ -337,11 +337,11 @@ func test_the_delivery_counts_each_kind_of_place_apart() -> void:
 ## sorted by scope key; empty once every courier is home.
 func test_the_untold_list_names_each_place_with_its_days_or_lost() -> void:
 	var sent := LawSystem.decree(repo, s, "tax_rate", "7")
-	var gone_key := String(CourierSystem.first_order(sent[0])["scope_key"])
+	var gone_key: String = sent[0].first().scope_key
 	s.couriers.remove_at(0)
 	var days := {}
-	for c: Dictionary in s.couriers:
-		days[String(CourierSystem.first_order(c)["scope_key"])] = CourierSystem.days_left(repo, s, c)
+	for c in s.couriers:
+		days[c.first().scope_key] = CourierSystem.days_left(repo, s, c)
 	var rows := LawSystem.untold(repo, s, "tax_rate")
 	assert_eq(rows.size(), sent.size(), "every place is untold: one lost, the rest ridden for")
 	var keys: Array = rows.map(func(r: LawSystem.Untold) -> String: return r.scope_key)
@@ -368,7 +368,7 @@ func test_the_untold_list_names_each_place_with_its_days_or_lost() -> void:
 ## couriers set out for (`sent`), a re-send adds to them, the save keeps them.
 func test_a_place_gained_since_is_not_sent_not_lost() -> void:
 	var sent := LawSystem.decree(repo, s, "tax_rate", "7")
-	var gone_key := String(CourierSystem.first_order(sent[0])["scope_key"])
+	var gone_key: String = sent[0].first().scope_key
 	s.couriers.remove_at(0)
 	var other := _another_kingdom()
 	var gained := ""

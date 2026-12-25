@@ -142,7 +142,7 @@ func test_a_bounded_pursuit_stops_at_its_farthest() -> void:
 	_held_withdrawal(f)
 	f.battle.att.order = Battle.Order.new("hold")
 	var order := {"id": "p", "unit": f.a, "battle_id": 896, "task": "pursue", "max_route_m": 1000}
-	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, order).get("status"), "pending")
+	assert_true(BattleTaskSystem.issue_task(f.repo, f.state, order).is_ok())
 	BattleTaskSystem.deliver_task(f.repo, f.state, "p")
 	var ended := false
 	while not ended and int(f.state.day) < 20:

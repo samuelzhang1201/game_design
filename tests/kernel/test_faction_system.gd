@@ -36,7 +36,7 @@ func __month() -> void:
 
 
 func __letters() -> Array:
-	return s.missives.filter(func(m: Dictionary) -> bool: return m["kind"] == "faction")
+	return s.missives.filter(func(m: Missive) -> bool: return m.kind == "faction")
 
 
 func test_each_ending_founds_the_faction_it_earned() -> void:
@@ -183,7 +183,7 @@ func test_the_king_is_told_of_what_can_be_seen() -> void:
 	assert_eq(__letters().size(), 0, "nobody hears grumbling without a Spymaster")
 	__month()
 	assert_eq(__letters().size(), 1, "a petition is seen by everybody")
-	var letter := Words.text(data, s, (__letters()[0]["facts"] as Array)[1]["text"])
+	var letter := Words.text(data, s, __letters()[0].facts[1].told())
 	assert_string_contains(letter, "Tomas")
 	assert_false(letter.contains("Victoria"), "the hidden member is not named")
 	__month()

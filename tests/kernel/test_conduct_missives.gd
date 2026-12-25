@@ -23,7 +23,7 @@ func before_each() -> void:
 
 
 func _reports() -> Array:
-	return state.missives.filter(func(m: Dictionary) -> bool: return Words.text(repo, state, m["title"]) == "Marshal's report")
+	return state.missives.filter(func(m: Missive) -> bool: return Words.text(repo, state, m.title) == "Marshal's report")
 
 
 func _place(c: String, province: String) -> void:
@@ -59,16 +59,16 @@ func test_letter_for_each_event_type() -> void:
 		{"type": "deserting", "regiment": c, "lost": 3},
 		{"type": "deserting_big", "regiment": c}]
 	var m := MissiveWriter.conduct_dispatch(repo, state, events)
-	assert_eq(String(m["kind"]), "supply")
-	assert_eq(Words.text(repo, state, m["title"]), "Marshal's report")
-	assert_eq(String(m["subject"]["code"]), c)
-	assert_eq((m["facts"] as Array).size(), 6)
-	assert_eq(m["facts"][0]["text"], Msg.make("conduct.forage_unlawful", {"regiment": c, "province": prov}))
-	assert_eq(m["facts"][1]["text"], Msg.make("conduct.forage_incident", {"regiment": c, "province": prov, "kingdom": kingdom}))
-	assert_eq(m["facts"][2]["text"], Msg.make("conduct.forage_havoc", {"province": prov}))
-	assert_eq(m["facts"][3]["text"], Msg.make("conduct.stripped_bare", {"province": prov}))
-	assert_eq(m["facts"][4]["text"], Msg.make("conduct.deserting", {"regiment": c}))
-	assert_eq(m["facts"][5]["text"], Msg.make("conduct.deserting_big", {"regiment": c}), "no number in the message")
+	assert_eq(m.kind, "supply")
+	assert_eq(Words.text(repo, state, m.title), "Marshal's report")
+	assert_eq(m.subject.code, c)
+	assert_eq(m.facts.size(), 6)
+	assert_eq(m.facts[0].told(), Msg.make("conduct.forage_unlawful", {"regiment": c, "province": prov}))
+	assert_eq(m.facts[1].told(), Msg.make("conduct.forage_incident", {"regiment": c, "province": prov, "kingdom": kingdom}))
+	assert_eq(m.facts[2].told(), Msg.make("conduct.forage_havoc", {"province": prov}))
+	assert_eq(m.facts[3].told(), Msg.make("conduct.stripped_bare", {"province": prov}))
+	assert_eq(m.facts[4].told(), Msg.make("conduct.deserting", {"regiment": c}))
+	assert_eq(m.facts[5].told(), Msg.make("conduct.deserting_big", {"regiment": c}), "no number in the message")
 
 
 ## The crown's name falls once a month for plunder: the letter says so, by how much and for whom.
@@ -82,9 +82,9 @@ func test_the_letter_says_why_the_crowns_name_fell() -> void:
 		events.append_array(ArmyConduct.switch(repo, state, c, prov, Forage.GREY)
 			.filter(func(e: Dictionary) -> bool: return e["type"] == "forage_incident"))
 	assert_eq(events.size(), 2, "both plunder")
-	var said: Array = MissiveWriter.conduct_dispatch(repo, state, events)["facts"].filter(
-		func(f: Dictionary) -> bool: return f["text"]["key"] == "conduct.crown_answers")
-	assert_eq(said.map(func(f: Dictionary) -> Dictionary: return f["text"]["params"]),
+	var said: Array = MissiveWriter.conduct_dispatch(repo, state, events).facts.filter(
+		func(f: Missive.Fact) -> bool: return f.told()["key"] == "conduct.crown_answers")
+	assert_eq(said.map(func(f: Missive.Fact) -> Dictionary: return f.told()["params"]),
 		[{"regiment": units[0], "legitimacy": int(was - float(state.metrics["legitimacy"]))}])
 
 
@@ -131,8 +131,8 @@ func test_engine_files_one_letter_a_day() -> void:
 	H.set_food(repo, prov, 9)
 	engine.advance_day(state)
 	assert_eq(_reports().size(), 1, "one letter for the day")
-	assert_eq(String(_reports()[0]["kind"]), "supply")
-	assert_eq(String(_reports()[0]["subject"]["code"]), a)
+	assert_eq(_reports()[0].kind, "supply")
+	assert_eq(_reports()[0].subject.code, a)
 	assert_false(engine.day_conduct.is_empty())
 
 

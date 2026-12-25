@@ -62,7 +62,9 @@ static func __route_battle(repo: DataRepository, state: GameState, id: int, toda
 		var report := __report(repo, state, id, today if unseen.is_empty() else fold(unseen + today))
 		if writes:
 			report["event_tokens"] = __tokens(told)
-			MissiveLog.add(repo, state, MissiveLog.battle_payload(MissiveWriter.battle_report(repo, state, told), report))
+			var letter := MissiveWriter.battle_report(repo, state, told)
+			letter.battle = Missive.Fought.of_report(report)
+			MissiveLog.add(repo, state, letter)
 		BattleEvents.receive_report(state, report)
 	elif writes:
 		place["report"] = __report(repo, state, id, told)

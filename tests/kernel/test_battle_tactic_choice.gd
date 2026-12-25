@@ -143,9 +143,10 @@ func test_horse_of_the_second_line_ride_at_an_open_flank() -> void:
 
 func test_no_order_changes_a_tactic_but_the_unit_may_still_leave() -> void:
 	var f := _joined(["infantry"], ["infantry"], ["turtle", "advance"])
-	var order := {"id": "w", "battle_id": Drawn.ID, "side": "att", "kind": "attack", "params": {"regiment": f.att[0]}}
+	var order := BattleOrder.Request.new("w", Drawn.ID, "att", "attack", 0, {"regiment": f.att[0]})
 	assert_false(Msg.is_ok(BattleOrders.refusal(f.repo, f.state, order)))
-	assert_true(Msg.is_ok(BattleOrders.refusal(f.repo, f.state, order.merged({"kind": "retreat"}, true))))
+	order.kind = "retreat"
+	assert_true(Msg.is_ok(BattleOrders.refusal(f.repo, f.state, order)))
 	var task := {"id": "t", "unit": f.att[0], "battle_id": Drawn.ID, "task": "charge"}
 	assert_false(Msg.is_ok(BattleTaskSystem.refusal_of(f.repo, f.state, task)))
 	assert_true(Msg.is_ok(BattleTaskSystem.refusal_of(f.repo, f.state, task.merged({"task": "retreat"}, true))))

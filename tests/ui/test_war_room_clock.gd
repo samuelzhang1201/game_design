@@ -39,7 +39,7 @@ func test_entering_the_room_stops_the_clock_and_nothing_starts_it_until_it_is_le
 ## LEDGER) keeps its own.
 func test_every_way_out_of_the_room_lets_the_clock_go() -> void:
 	var id_of := func() -> int:
-		return session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
+		return session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, Missive.new("spy", "credible", 3,
 			MapTarget.point(Vector2(500, 300)), "A letter", [])))
 	var doors := {
 		"the WAR ROOM tab again": func(r: GameRoot) -> void: r.bottom_bar().button("WAR ROOM").pressed.emit(),
@@ -51,7 +51,7 @@ func test_every_way_out_of_the_room_lets_the_clock_go() -> void:
 		"Show on map from the board over the room": func(r: GameRoot) -> void:
 			var id: int = id_of.call()
 			r.tools.open_missive_over_war_room(id)
-			r.missive_screen().show_requested.emit(MissiveLog.subject_of(MissiveLog.find(session.kernel.state, id))),
+			r.missive_screen().show_requested.emit(MissiveLog.find(session.kernel.state, id).subject),
 		"an event's switch": func(r: GameRoot) -> void: r._switch_to(GameShell.State.COURT),
 		"Quit's door": func(r: GameRoot) -> void: r.tools.leave_war_room(func() -> void: pass),
 	}
@@ -79,7 +79,7 @@ func test_the_board_over_the_room_keeps_the_clock_held() -> void:
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, Missive.new("spy", "credible", 3,
 		MapTarget.point(Vector2(500, 300)), "A letter", [])))
 	r.tools.open_missive_over_war_room(id)
 	await wait_process_frames(1)

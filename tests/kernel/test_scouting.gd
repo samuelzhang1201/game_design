@@ -154,8 +154,8 @@ func test_a_letter_names_a_unit_as_the_campaign_does() -> void:
 	Unit.edit_of(s, horse).label = "The Queen's Riders"
 	s.army_roster["raised_in_play"] = s.army_roster[foe].clone()
 	Unit.edit_of(s, "raised_in_play").label = "The New Levy"
-	var fact := MissiveWriter.scout_report(repo, s, [{"foe": "raised_in_play", "unit": horse}])["facts"][0] as Dictionary
-	var text := Words.text(repo, s, fact["text"])
+	var fact := MissiveWriter.scout_report(repo, s, [{"foe": "raised_in_play", "unit": horse}]).facts[0]
+	var text := Words.text(repo, s, fact.told())
 	assert_string_contains(text, "The Queen's Riders")
 	assert_string_contains(text, "The New Levy")
 	assert_string_contains(text, String(repo.kingdoms[s.army_roster[foe].kingdom_code]["label"]), "and whose it is")
@@ -167,9 +167,9 @@ func test_a_scout_letter_once_an_episode() -> void:
 	Sighting.scout_day(repo, s)
 	var ls := _letters("scout")
 	assert_eq(ls.size(), 1)
-	assert_eq(String(ls[0]["column"]), "credible")
-	assert_eq(String(ls[0]["subject"]["kind"]), "point")
-	var text := Words.text(repo, s, (ls[0]["facts"] as Array)[0]["text"])
+	assert_eq(ls[0].column, "credible")
+	assert_eq(ls[0].subject.kind, MapTarget.Kind.POINT)
+	var text := Words.text(repo, s, ls[0].facts[0].told())
 	var reg := Units.row(repo, foe, s)
 	assert_true(text.contains(reg.label), "the foe's unit: " + text)
 	assert_true(text.contains(Units.label_of(repo, horse, s)), "which of ours saw it")
@@ -200,7 +200,7 @@ func test_a_foe_at_hand_is_a_contact_letter_in_the_truth_column() -> void:
 	Sighting.scout_day(repo, s)
 	var ls := _letters("contact")
 	assert_eq(ls.size(), 1)
-	assert_eq(String(ls[0]["column"]), "truth")
+	assert_eq(ls[0].column, "truth")
 	assert_eq(_letters("scout").size(), 0, "not also a scout letter")
 	var entry: Dictionary = s.scout_log[foe]
 	assert_eq(int(entry["contact"]), s.absolute_day())
@@ -253,7 +253,7 @@ func test_the_contact_letter_comes_before_the_battle_it_leads_to() -> void:
 	var battle := _letters("battle")
 	assert_gt(battle.size(), 0, "and a battle fought")
 	if not contact.is_empty() and not battle.is_empty():
-		assert_lt(int(contact[0]["id"]), int(battle[0]["id"]), "the contact letter first")
+		assert_lt(contact[0].id, battle[0].id, "the contact letter first")
 
 
 func test_a_scout_letter_is_kept_apart_from_the_columns_cap() -> void:
@@ -262,5 +262,5 @@ func test_a_scout_letter_is_kept_apart_from_the_columns_cap() -> void:
 	assert_eq(MissiveLog.SCOUT_KINDS, ["scout", "contact"])
 	repo.balance["missive_keep_scout"] = 2.0
 	for i in 4:
-		MissiveLog.add(repo, s, MissiveLog.make("scout", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "t", []))
+		MissiveLog.add(repo, s, Missive.new("scout", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "t", []))
 	assert_eq(_letters("scout").size(), 2, "the oldest leave at missive_keep_scout")

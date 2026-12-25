@@ -90,8 +90,8 @@ func test_delivered_march_waits_for_a_valid_commander() -> void:
 	assert_true(MilitaryRoster.transition(repo, state, "commander-hurt", [
 		MenMove.OfCohort.new(named, "fit", "wounded", 1)], "commander wounded").is_ok())
 	var before: Dictionary = state.regiments[code].to_dict()
-	var courier := {"target": code, "id": 999}
-	var order := {"action_code": "ARMY_MARCH", "dest_x_m": 12345, "dest_y_m": 67890}
+	var courier := Courier.new(999, "", code)
+	var order := CourierOrder.March.new(Vector2i(12345, 67890))
 	var result := CourierSystem.deliver_one(repo, state, courier, order)
 	assert_eq(result.type, "lapsed")
 	assert_eq(state.regiments[code].to_dict(), before)

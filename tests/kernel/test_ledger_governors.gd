@@ -11,6 +11,7 @@ var cell := -1
 func before_each() -> void:
 	data = SuiteData.repo()
 	s = SuiteData.campaign(data, 42)
+	s.tick = 1   # orders are given from the reign's first month on
 	sys = ActionSystem.new(data)
 	cell = int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
 	ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
@@ -263,11 +264,10 @@ func test_an_audit_of_a_venal_man_stands_beside_his_word() -> void:
 	assert_eq(out.accounts[0].value, int(row["claimed"]))
 	assert_eq(out.accounts[1].value, int(row["make"]))
 	assert_string_contains(Words.text(data, s, out.accounts[1].source), "audit")
-	var m: Dictionary = s.missives[-1]
-	var fact: Dictionary = (m["facts"] as Array).filter(
-		func(f: Dictionary) -> bool: return String(f["key"]) == "workshop:%d" % cell)[0]
-	assert_eq(int(fact["claimed"]), int(row["claimed"]), "the letter keeps his word beside the truth")
-	assert_eq(Words.text(data, s, Intel.text_of(fact)), "%s (he reported %s)" % [Intel.num(int(row["make"])), Intel.num(int(row["claimed"]))])
+	var m: Missive = s.missives[-1]
+	var fact := m.fact("workshop:%d" % cell) as Missive.Audited
+	assert_eq(fact.claimed, int(row["claimed"]), "the letter keeps his word beside the truth")
+	assert_eq(Words.text(data, s, fact.told()), "%s (he reported %s)" % [Intel.num(int(row["make"])), Intel.num(int(row["claimed"]))])
 
 ## An audit of the other flow never lends its figures to this one.
 func test_an_audit_speaks_only_for_its_own_flow() -> void:

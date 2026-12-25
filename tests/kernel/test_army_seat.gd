@@ -102,7 +102,7 @@ func test_a_seat_courier_never_moves_the_arrival() -> void:
 	var s: GameState = x["s"]
 	@warning_ignore("return_value_discarded")
 	ActionSystem.new(repo).execute(_seat_req(String(x["camper"])), s)
-	assert_eq(CourierSystem.pending_for(s, String(x["camper"])), {}, "a seat order is not the march")
+	assert_null(CourierSystem.pending_for(s, String(x["camper"])), "a seat order is not the march")
 
 
 func test_take_seat_swaps_and_refuses_a_field_unit() -> void:
