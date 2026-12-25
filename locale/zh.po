@@ -12036,6 +12036,9 @@ msgstr "Adela Stonehelm"
 msgid "data.role.char_adela_wolfmere.display_name"
 msgstr "Adela Wolfmere"
 
+msgid "data.role.char_aymer.display_name"
+msgstr "Aymer Valorin 勋爵"
+
 msgid "data.role.char_baldwin_ashvale.display_name"
 msgstr "Baldwin Ashvale"
 

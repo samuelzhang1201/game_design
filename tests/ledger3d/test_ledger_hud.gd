@@ -157,6 +157,27 @@ func test_a_kept_name_never_lies_on_another_star() -> void:
 		"an ordinary name with every place on other stars is dropped")
 
 
+## A lit name (a tie of the selected star) ringed by dimmed stars crosses them, in the place that covers
+## least of them; never a star that is not dimmed, another name or a wall. An ordinary name is dropped there.
+func test_a_lit_name_crosses_dimmed_stars_and_no_others() -> void:
+	var e := {"text": "Walbover", "at": Vector2(100, 76), "beside": [Vector2(100, 100), 10.0], "lit": true}
+	var over := Rect2(0, 0, 400, 88)
+	var under := Rect2(0, 112, 400, 300)
+	var sides := [Rect2(0, 88, 88, 24), Rect2(112, 88, 300, 24)]
+	var place := func(entry: Dictionary, bright: Array, dimmed: Array, walls: Array = []) -> Array:
+		return LedgerHud.cull([entry], 14.0, null, LedgerHud.DEFAULT_GAUGE, bright, null, walls, Rect2(), [], dimmed)
+	assert_eq(place.call(e, [over, under] + sides, []).size(), 0, "every place on a bright star: dropped")
+	var kept: Array = place.call(e, [over] + sides, [under])
+	assert_eq(kept.size(), 1, "named over the dimmed star")
+	assert_gt((kept[0]["at"] as Vector2).y, 112.0, "and not over a bright one")
+	var least: Array = place.call(e, [over] + sides, [Rect2(0, 112, 100, 300), Rect2(100, 112, 300, 10)])
+	assert_gt((least[0]["at"] as Vector2).x, 100.0, "where it covers least of them")
+	assert_eq(place.call(e, [over] + sides, [under], [Rect2(0, 0, 400, 400)]).size(), 0, "never in a wall")
+	var plain := e.duplicate()
+	plain.erase("lit")
+	assert_eq(place.call(plain, [over] + sides, [under]).size(), 0, "an ordinary name is dropped")
+
+
 ## The selected star is always named: ringed by other stars on every
 ## side, its name (`first`) crosses the nearest rather than go unnamed — where
 ## an ordinary or kept name is dropped; never into a wall.

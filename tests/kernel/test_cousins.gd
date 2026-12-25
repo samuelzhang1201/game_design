@@ -22,7 +22,7 @@ func before_all() -> void:
 ## Tomas's faction in the month before the offer may come, its petition and obstruction behind it.
 func before_each() -> void:
 	s = SuiteData.campaign(data, 7)
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	FactionSystem.found(data, s, PARTY, "petition", 60, [CORINA])
 	s.factions[PARTY].heard.merge({"petition": 16, "obstruction": 18})
 	s.characters[DUKE].opinion = -40
@@ -31,15 +31,15 @@ func before_each() -> void:
 
 func __settled(flags: Array, month := 27, from: GameState = s) -> Array:
 	var one := from.copy()
-	one.event_state["flags"].append_array(flags)
+	EventState.edit_of(one).flags.append_array(flags)
 	one.tick = month
 	FactionSystem.settle_month(data, one)
-	return one.event_state["scheduled"].map(func(e: Dictionary) -> String: return e["event_id"])
+	return one.event_state.scheduled.map(func(beat: EventState.Beat) -> String: return beat.event_id)
 
 
 func __answer(one: GameState, event_id: String, choice: String) -> void:
 	one.metrics["treasury"] = 5000.0
-	one.event_state["scheduled"] = [{"event_id": event_id, "due_tick": one.tick}]
+	EventState.edit_of(one).scheduled = [EventState.Beat.new(event_id, one.tick)]
 	var events := EventSystem.new(data)
 	events.roll(one)
 	events.apply_choice(choice, one)
@@ -68,7 +68,7 @@ func test_it_comes_out_of_a_secret_conspiracy_too() -> void:
 	s.factions.clear()
 	FactionSystem.found(data, s, PARTY, "conspiracy", 75, [CORINA, EDGAR])
 	s.factions[PARTY].heard.merge({"petition": 16, "obstruction": 18})
-	s.event_state["last_action_tick"].erase("SPY_MISSION")
+	EventState.edit_of(s).last_action_tick.erase("SPY_MISSION")
 	assert_eq(__settled(["nora_told"]), ["c0_33"])
 
 
@@ -78,9 +78,9 @@ func test_every_answer_leaves_aymer_somewhere_and_the_offer_known() -> void:
 				["ask_chair", "aymer_kings", ["aymer_resentful"]]]:
 			var one := s.copy()
 			one.tick = 27
-			one.event_state["flags"].append_array(case[2])
+			EventState.edit_of(one).flags.append_array(case[2])
 			__answer(one, event_id, case[0])
-			var flags: Array = one.event_state["flags"]
+			var flags := one.event_state.flags
 			for fate: String in ["aymer_home", "aymer_held", "aymer_kings"]:
 				assert_eq(fate in flags, fate == case[1], "%s %s: %s" % [event_id, case[0], fate])
 			assert_eq("offer_exposed" in flags, event_id != "c0_33n", event_id)
@@ -89,7 +89,7 @@ func test_every_answer_leaves_aymer_somewhere_and_the_offer_known() -> void:
 
 func test_the_offer_once_known_costs_the_faction() -> void:
 	var before := FactionSystem.power_of(data, s, PARTY)
-	s.event_state["flags"].append("offer_exposed")
+	EventState.edit_of(s).flags.append("offer_exposed")
 	assert_lt(FactionSystem.power_of(data, s, PARTY), before)
 
 
@@ -103,7 +103,7 @@ func test_the_princess_who_goes_over_stands_in_the_faction() -> void:
 	assert_false(NORA in s.council.values())
 	assert_eq(s.factions[PARTY].members[NORA].commitment, 70)
 	s = GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	s.tick = 28
 	FactionSystem.settle_month(data, s)
 	assert_true(s.factions[PARTY].members.has(NORA), "a month does not take her from it")
