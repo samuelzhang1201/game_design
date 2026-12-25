@@ -2469,6 +2469,15 @@ msgstr "The Steward reads a heavy year to the council in a flat voice while the 
 msgid "council.template.event_c0_11h_walk.any.0.text"
 msgstr "You are out in the stubble with the reapers when the tallies come in, and they are heavy, and the shouting reaches you across the field."
 
+msgid "council.template.event_c0_11hk_read.any.0.text"
+msgstr "The columns are read out to the end. The last of them is heavy, and the hall hears it land."
+
+msgid "council.template.event_c0_11hk_steward.any.0.text"
+msgstr "The Steward reads a heavy year to the council in a flat voice while the king is elsewhere. She does not embellish. She never does."
+
+msgid "council.template.event_c0_11hk_walk.any.0.text"
+msgstr "You are out on the valley road in the cold when the tallies come in, and they are heavy, and the rider who brings them is shouting before he is down from the saddle."
+
 msgid "council.template.event_c0_11t_read.any.0.text"
 msgstr "The columns are read out to the end. Nobody says the word thin; everybody hears it."
 
@@ -2477,6 +2486,15 @@ msgstr "The Steward reads a thin year to the council in a flat voice while the k
 
 msgid "council.template.event_c0_11t_walk.any.0.text"
 msgstr "You walk the stubble before you read the figures. The fields tell you what the figures will say, an hour early."
+
+msgid "council.template.event_c0_11tk_read.any.0.text"
+msgstr "The columns are read out to the end. Nobody says the word thin; everybody hears it."
+
+msgid "council.template.event_c0_11tk_steward.any.0.text"
+msgstr "The Steward reads a thin year to the council in a flat voice while the king is elsewhere, and is asked twice whether she is certain."
+
+msgid "council.template.event_c0_11tk_walk.any.0.text"
+msgstr "You ride the valley road before you read the figures. The bare fields tell you what the figures will say, an hour early."
 
 msgid "council.template.event_c0_12_nothing.any.0.text"
 msgstr "There is no book to put on any table. He says goodnight as though he has won, and he may be right."
@@ -5572,6 +5590,54 @@ msgstr "the mills and granaries on the crown's own land"
 msgid "data.chapter_choice.c0_11h.walk.label"
 msgstr "Walk the fields first; the figures will keep"
 
+msgid "data.chapter_choice.c0_11hk.read.effects.0"
+msgstr "the Louthton harvest, cut by hands the crown fed"
+
+msgid "data.chapter_choice.c0_11hk.read.effects.1"
+msgstr "a heavy harvest in the valley"
+
+msgid "data.chapter_choice.c0_11hk.read.effects.2"
+msgstr "the year counted in open council"
+
+msgid "data.chapter_choice.c0_11hk.read.effects.3"
+msgstr "the mills and granaries on the crown's own land"
+
+msgid "data.chapter_choice.c0_11hk.read.label"
+msgstr "Read it out — every column"
+
+msgid "data.chapter_choice.c0_11hk.steward.effects.0"
+msgstr "the Louthton harvest, cut by hands the crown fed"
+
+msgid "data.chapter_choice.c0_11hk.steward.effects.1"
+msgstr "a heavy harvest in the valley"
+
+msgid "data.chapter_choice.c0_11hk.steward.effects.2"
+msgstr "the tallies hers to read"
+
+msgid "data.chapter_choice.c0_11hk.steward.effects.3"
+msgstr "the king absent from his own reckoning"
+
+msgid "data.chapter_choice.c0_11hk.steward.effects.4"
+msgstr "the mills and granaries on the crown's own land"
+
+msgid "data.chapter_choice.c0_11hk.steward.label"
+msgstr "Let the Steward read it to the council without me"
+
+msgid "data.chapter_choice.c0_11hk.walk.effects.0"
+msgstr "the Louthton harvest, cut by hands the crown fed"
+
+msgid "data.chapter_choice.c0_11hk.walk.effects.1"
+msgstr "a heavy harvest in the valley"
+
+msgid "data.chapter_choice.c0_11hk.walk.effects.2"
+msgstr "the king rode the valley road before he read the tallies"
+
+msgid "data.chapter_choice.c0_11hk.walk.effects.3"
+msgstr "the mills and granaries on the crown's own land"
+
+msgid "data.chapter_choice.c0_11hk.walk.label"
+msgstr "Ride the valley road first; the figures will keep"
+
 msgid "data.chapter_choice.c0_11t.read.effects.0"
 msgstr "the Louthton harvest, thin"
 
@@ -5610,6 +5676,45 @@ msgstr "the mills and granaries on the crown's own land"
 
 msgid "data.chapter_choice.c0_11t.walk.label"
 msgstr "Walk the fields first; the figures will keep"
+
+msgid "data.chapter_choice.c0_11tk.read.effects.0"
+msgstr "the Louthton harvest, thin"
+
+msgid "data.chapter_choice.c0_11tk.read.effects.1"
+msgstr "the year counted in open council"
+
+msgid "data.chapter_choice.c0_11tk.read.effects.2"
+msgstr "the mills and granaries on the crown's own land"
+
+msgid "data.chapter_choice.c0_11tk.read.label"
+msgstr "Read it out — every column"
+
+msgid "data.chapter_choice.c0_11tk.steward.effects.0"
+msgstr "the Louthton harvest, thin"
+
+msgid "data.chapter_choice.c0_11tk.steward.effects.1"
+msgstr "the tallies hers to read"
+
+msgid "data.chapter_choice.c0_11tk.steward.effects.2"
+msgstr "the king absent from his own reckoning"
+
+msgid "data.chapter_choice.c0_11tk.steward.effects.3"
+msgstr "the mills and granaries on the crown's own land"
+
+msgid "data.chapter_choice.c0_11tk.steward.label"
+msgstr "Let the Steward read it to the council without me"
+
+msgid "data.chapter_choice.c0_11tk.walk.effects.0"
+msgstr "the Louthton harvest, thin"
+
+msgid "data.chapter_choice.c0_11tk.walk.effects.1"
+msgstr "the king rode the valley road before he read the tallies"
+
+msgid "data.chapter_choice.c0_11tk.walk.effects.2"
+msgstr "the mills and granaries on the crown's own land"
+
+msgid "data.chapter_choice.c0_11tk.walk.label"
+msgstr "Ride the valley road first; the figures will keep"
 
 msgid "data.chapter_choice.c0_12.nothing.label"
 msgstr "There is nothing left to settle"

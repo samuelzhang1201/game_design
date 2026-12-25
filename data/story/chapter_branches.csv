@@ -11,8 +11,8 @@ c0_br_charter,2,always,c0_08,1
 c0_br_tax,1,flag=c0_warden_tomas,c0_10,1
 c0_br_tax,2,flag=c0_seed_lent,c0_11h,1
 c0_br_tax,3,always,c0_11t,1
-c0_br_harvest,1,flag=c0_seed_lent,c0_11h,1
-c0_br_harvest,2,always,c0_11t,1
+c0_br_harvest,1,flag=c0_seed_lent,c0_11hk,1
+c0_br_harvest,2,always,c0_11tk,1
 c0_br_reckoning,1,flag=c0_ledger_public&flag=c0_warden_tomas,c0_12p,1
 c0_br_reckoning,2,flag=c0_ledger_shown,c0_12p,1
 c0_br_reckoning,3,flag=c0_ledger_public,c0_12p,2

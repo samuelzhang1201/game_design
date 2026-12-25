@@ -73,7 +73,7 @@ func play(policy: String, seed_value: int, held := "", months := 0) -> Dictionar
 			(out["beats"] as Array).append(id)
 			if id == "c0_07":
 				out["at_07"] = {"grain": float(m["grain"])}
-			if id in ["c0_11h", "c0_11t"]:
+			if id in ["c0_11h", "c0_11t", "c0_11hk", "c0_11tk"]:
 				out["harvest"] = state().absolute_day()
 			if id in ["c0_12", "c0_12p"]:
 				var read := state().event_state.reckoning.figures
