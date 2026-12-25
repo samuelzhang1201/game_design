@@ -524,8 +524,9 @@ func test_a_camera_at_rest_near_enough_has_the_figures_made_ready() -> void:
 		units._walk._days.clear()
 		for piece: Map3DPiece in units._build.pieces.values():
 			piece.seat.key = []
-		for i in 20:
-			units.step(0.0)
+		units.ready_usec = 1000000
+		units.step(0.0)
+		units.step(0.0)
 		for code: String in units._build.live:
 			assert_eq(units._build.pieces[code].seat.key.is_empty(), far, code)
 

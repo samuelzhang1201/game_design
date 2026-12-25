@@ -187,6 +187,7 @@ var _draw_to := 0
 var session: Session
 
 func _ready() -> void:
+	Kernel.check_writes = false  # a player's build does not run the write seal: its time is not the game's
 	session = Session.make_on(self)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var size := Vector2i(2560, 1440)

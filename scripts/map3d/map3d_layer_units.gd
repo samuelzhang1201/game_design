@@ -179,6 +179,7 @@ func preview_build(p_ctx: Map3DContext) -> void:
 
 ## How long of a frame makes pieces ready, in microseconds.
 const READY_USEC := 2500
+var ready_usec := READY_USEC  ## a test sets its own: what it finds must not hang on the machine's speed
 
 
 ## The drawn set is cut in one frame, and in the next ones each piece gets its day and its seat, also a
@@ -189,7 +190,7 @@ func ready_ahead() -> void:
 	if cam.camera == null or not is_inside_tree() or now == __ready_of or __cut():
 		return
 	_duels.volleys.make_node(_build.pieces)
-	var until := Time.get_ticks_usec() + READY_USEC
+	var until := Time.get_ticks_usec() + ready_usec
 	for code: String in _build.live:
 		var piece: Map3DPiece = _build.pieces[code]
 		if not piece.in_battle():
