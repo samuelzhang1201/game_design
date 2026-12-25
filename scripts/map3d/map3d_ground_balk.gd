@@ -37,12 +37,11 @@ uniform float hedge_far_m = 16000.0;
 ## every 20 m): in a cell whose corners belong to more than one ground —
 ## a field and the land outside it, or two fields side by side (each field's id,
 ## bake/field_marks.png) —
-## Terrain3D's own accumulate_material runs again with each corner weighted by
-## how far the pixel lies on that corner's side: for corner k, the corners'
-## distances to their own edges summed bilinearly, plus for corners of k's
-## ground and minus for the rest, crosses zero along the edge as a curve. Its
-## sampling, detiling and height blend unchanged. Spliced before the tint's
-## first line, where mat is already normalised.
+## each corner is weighted by how far the pixel lies on that corner's side: for
+## corner k, the corners' distances to their own edges summed bilinearly, plus
+## for corners of k's ground and minus for the rest, crosses zero along the edge
+## as a curve. Spliced before the ground's pictures are mixed
+## (Map3DGroundPictures.STAGE), which take these weights for their own.
 const RIM := """	vec2 rxz = v_vertex.xz + (uv - UV) * _vertex_spacing;
 	vec2 ruv = ((rxz - pack_origin) / balk_vertex_m + 0.5) / vec2(textureSize(field_edges, 0));
 	float rd = (texture(field_edges, ruv).r * 255.0 - balk_zero) / balk_per_m;
@@ -51,7 +50,7 @@ const RIM := """	vec2 rxz = v_vertex.xz + (uv - UV) * _vertex_spacing;
 	// in (Map3DGroundStrips; -1: read the field map instead)
 	float strip_ang = -1.0;
 	float strip_sown = 0.0;
-	vec4 rim_weights = weights;  // the corners' shares as the rim draws them (Map3DGroundGrain)
+	vec4 rim_weights = weights;  // the corners' shares as the rim draws them (Map3DGroundPictures, Map3DGroundGrain)
 	if (bilerp && field_rim > 0.0) {   // field_rim 0: no edge map (Map3DGroundBalk.apply)
 		float rk[4];   // each corner's metres to its own ground's edge
 		float rg[4];   // each corner's ground: its field's id, 0 outside every field
@@ -89,32 +88,23 @@ const RIM := """	vec2 rxz = v_vertex.xz + (uv - UV) * _vertex_spacing;
 			}
 		}
 		strip_ang = max(strip_ang, 0.0);
-		rim_weights = vec4(wk[0], wk[1], wk[2], wk[3]) / max(w_all, 1e-5);
+		if (w_all > 1e-4) {  // where every corner's side is out, the pixel keeps its plain shares
+			rim_weights = vec4(wk[0], wk[1], wk[2], wk[3]) / w_all;
+		}
 		strip_sown = w_sown / max(w_all, 1e-5);
 		if (r_mixed) {
-			material rm = material(vec4(0.0), vec4(0.0), 0., 0., 0.);
 			vec4 rcm = vec4(0.0);  // the colour map (each field's tint) weighted alike
 			for (int k = 0; k < 4; k++) {
-				accumulate_material(base_ddx, base_ddy, wk[k], index[k],
-					control[k], t_weights[k], texture_ids[k], index_normal[k], h[k], rm);
-				rcm += (index[k].z > -1 ? texelFetch(_color_maps, index[k], 0) : COLOR_MAP_DEF) * wk[k];
+				rcm += (index[k].z > -1 ? texelFetch(_color_maps, index[k], 0) : COLOR_MAP_DEF) * rim_weights[k];
 			}
-			if (rm.total_weight > 0.0) {
-				mat.albedo_height = mix(mat.albedo_height, rm.albedo_height / rm.total_weight, field_rim);
-			}
-			if (w_all > 0.0) {
-				color_map = mix(color_map, rcm / w_all, field_rim);
-			}
+			color_map = mix(color_map, rcm, field_rim);
 		}
 	}
 """
 
 const STAGE := """	if (balk > 0.0) {
-		vec2 bxz = v_vertex.xz + (uv - UV) * _vertex_spacing;  // where the ground was looked up
-		vec2 buv = ((bxz - pack_origin) / balk_vertex_m + 0.5) / vec2(textureSize(field_edges, 0));
-		float bd = (texture(field_edges, buv).r * 255.0 - balk_zero) / balk_per_m;  // signed metres
-		float baa = max(fwidth(bd), 0.5);
-		float bk = smoothstep(-baa, baa, bd) * (1.0 - smoothstep(balk_m - baa, balk_m + baa, bd))
+		float baa = max(raa, 0.5);  // RIM's distance to the edge, read where the ground was looked up
+		float bk = smoothstep(-baa, baa, rd) * (1.0 - smoothstep(balk_m - baa, balk_m + baa, rd))
 			* (1.0 - smoothstep(balk_far_m * 0.5, balk_far_m, length(v_vertex - _camera_pos)));
 		base_albedo = mix(base_albedo, balk_color.rgb, bk * balk);
 	}

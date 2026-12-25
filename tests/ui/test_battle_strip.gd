@@ -10,8 +10,11 @@ func before_each() -> void:
 	watch_signals(strip)
 
 
-func _field(id: int, place: String) -> Dictionary:
-	return {"id": id, "place": place, "at_pack": Vector2.ZERO, "units": []}
+func _field(id: int, place: String) -> BattleMapView.Site:
+	var site := BattleMapView.Site.new()
+	site.id = id
+	site.place = place
+	return site
 
 
 func test_one_slip_a_battle_the_oldest_first() -> void:
@@ -21,6 +24,16 @@ func test_one_slip_a_battle_the_oldest_first() -> void:
 	assert_signal_emitted_with_parameters(strip, "battle_chosen", [9])
 	strip.show_fields([])
 	assert_eq(strip.slips().size(), 0, "a battle over takes its slip with it")
+
+
+## The kernel makes the sites anew each time it is asked: the same ones keep their slips.
+func test_the_same_battles_told_again_keep_their_slips() -> void:
+	strip.show_fields([_field(4, "The ford")])
+	var slip := strip.slips()[0]
+	strip.show_fields([_field(4, "The ford")])
+	assert_same(strip.slips()[0], slip)
+	strip.show_fields([_field(4, "Weirmouth")])
+	assert_eq(strip.slips()[0].text, "Battle at Weirmouth")
 
 
 func test_the_way_back_stands_only_while_a_deployment_is_reviewed() -> void:

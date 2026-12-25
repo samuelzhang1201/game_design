@@ -26,7 +26,7 @@ func test_realms_without_a_named_palette_take_other_colours_in_state_order() -> 
 	var n := 0
 	var codes: Array = data.kingdoms.keys()
 	codes.sort_custom(func(a: String, b: String) -> bool:
-		return int(data.kingdoms[a]["state_id"]) < int(data.kingdoms[b]["state_id"]))
+		return data.kingdoms[a].id < data.kingdoms[b].id)
 	for code: String in codes:
 		var slot := MapPalette.slot_of(data, code)
 		if slot != "" and data.palette.has(slot):

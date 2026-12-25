@@ -71,7 +71,7 @@ offset_right = 252.0
 offset_bottom = -60.0
 theme = ExtResource("6_wfn63")
 theme_override_styles/panel = ExtResource("7_qa55m")
-metadata/paper_ground = Color(0.8235294, 0.7411765, 0.5647059, 1)
+metadata/paper_ground = Color(0.8666667, 0.7921569, 0.63529414, 1)
 
 [node name="LVBox" type="VBoxContainer" parent="LogPanel" unique_id=2007783036]
 layout_mode = 2

@@ -16,7 +16,7 @@ func test_new_campaign_initializes_real_personnel_before_deploying() -> void:
 
 func test_missing_commander_pool_refuses_campaign_without_partial_armies() -> void:
 	var repo := SuiteData.repo()
-	repo.commanders.clear()
+	repo.commissions.clear()
 	assert_null(CampaignFactory.new_campaign(repo, 42))
 	assert_false(CampaignFactory.last_error.is_empty())
 
@@ -28,7 +28,7 @@ func _single_source(arm: String, equipment: int) -> DataRepository:
 		if (String(row.get("is_naval", "0")) == "1") == (arm == "fleet"):
 			source = row.duplicate(true)
 			break
-	for kind: String in repo.world_table("military", "unit_types"): source[kind] = "0"
+	for kind: String in repo.arms: source[kind] = "0"
 	source[arm] = str(equipment)
 	rows.clear()
 	rows[String(source.regiment_code)] = source
@@ -41,7 +41,7 @@ func test_opening_all_arms_preserve_source_people_equipment_and_seed() -> void:
 		["infantry", 1001, 1, [501, 500]], ["artillery", 313, 8, [626, 626, 626, 626]],
 		["fleet", 25, 100, [625, 625, 625, 625]]]:
 		var repo := _single_source(example[0], example[1])
-		repo.world_row("military", "unit_types", example[0])["crew"] = str(example[2])
+		repo.arms[example[0]].crew = example[2]
 		var state := CampaignFactory.new_campaign(repo, 42)
 		assert_not_null(state, CampaignFactory.last_error)
 		if state == null: continue
@@ -52,10 +52,10 @@ func test_opening_all_arms_preserve_source_people_equipment_and_seed() -> void:
 		var royals := 0
 		for code: String in state.army_roster:
 			sizes.append(MilitaryRoster.living(state, code))
-			equipment += int(state.army_roster[code].get(example[0], 0))
-			for part: Dictionary in state.army_roster[code].source_parts: provenance += int(part.equipment_count)
+			equipment += int(state.army_roster[code].men(example[0]))
+			for part: Unit.Part in state.army_roster[code].source_parts: provenance += int(part.equipment_count)
 			if state.military_rosters[code].commander_id != "": officers += 1
-			if state.army_roster[code].get("is_royal", "0") == "1": royals += 1
+			if state.army_roster[code].is_royal: royals += 1
 		assert_eq(sizes, example[3])
 		assert_eq(equipment, int(example[1]))
 		assert_eq(provenance, equipment)
@@ -71,7 +71,7 @@ func test_opening_refuses_when_no_legal_camp_exists() -> void:
 	var repo := _single_source("infantry", 100)
 	var row: Dictionary = repo.world_table("military", "regiments").values()[0]
 	var town := String(repo.kingdoms[row.kingdom_code].capital_burg)
-	row.x = repo.burgs[town].x
-	row.y = repo.burgs[town].y
+	row.x = str(repo.burgs[town].at.x)
+	row.y = str(repo.burgs[town].at.y)
 	repo.balance.army_slot_max_rings = 0
 	assert_null(CampaignFactory.new_campaign(repo, 42), "no fallback onto illegal or occupied ground")

@@ -24,11 +24,11 @@ static func wears(type: String, repo: DataRepository) -> bool:
 ## The apron's four world-XZ corners for house `h` — the mesh's own footprint
 ## (`box`, its AABB, times the house's scale and stretch) plus `margin_m` on
 ## every side, turned with the house: (-x,-z), (+x,-z), (+x,+z), (-x,+z).
-static func corners(h: Dictionary, box: AABB, margin_m: float) -> PackedVector2Array:
-	var at: Vector2 = h["at"]
-	var s := float(h["scale"])
-	var st := s * float(h.get("stretch", 1.0))
-	var turn := Basis(Vector3.UP, deg_to_rad(float(h["yaw_deg"])))
+static func corners(h: Map3DHouse, box: AABB, margin_m: float) -> PackedVector2Array:
+	var at := h.at
+	var s := h.scale
+	var st := s * h.stretch
+	var turn := Basis(Vector3.UP, deg_to_rad(h.yaw_deg))
 	var lo := Vector2(box.position.x * st - margin_m, box.position.z * s - margin_m)
 	var hi := Vector2(box.end.x * st + margin_m, box.end.z * s + margin_m)
 	var out := PackedVector2Array()

@@ -248,7 +248,6 @@ war_draft_alpha,0.45,"WAR ROOM: a draft pennant's opacity — pencilled, not pla
 war_deploy_press_s,0.3,WAR ROOM: seconds the crown's arms take to press into it
 war_hover_delay_s,0.35,WAR ROOM slip: seconds the pointer rests on open table before the ground is read
 war_hover_still_px,4,WAR ROOM slip: a pointer moving less than this many design px is still resting
-war_hover_budget_ms,4,"WAR ROOM slip: the most one WarGround.reading may take, its worst case a march walked to army_march_days_cap"
 war_spread_step_m,0.004,"the war room's spread of the pieces on the table, metres"
 war_spread_max_m,0.12,how far a piece may be pushed on the table
 war_plan_blank,1.0,WAR ROOM plans: the boxwood's share on a supposed piece (wood_piece.gdshader instance uniform blank; 0 is the crown's dark oak)

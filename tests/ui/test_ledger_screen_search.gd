@@ -66,7 +66,7 @@ func test_enter_picks_the_first_match() -> void:
 	await wait_process_frames(1)
 	assert_eq(screen.view().selected(), first, "selected")
 	var detail := screen.card()
-	assert_eq(detail.title_label().text, LedgerResolvers.label_of(session.kernel.data, session.kernel.state, first), "its card")
+	assert_eq(detail.title_label().text, Words.text(session.kernel.data, session.kernel.state, LedgerResolvers.label_of(session.kernel.data, session.kernel.state, first)), "its card")
 	assert_eq(screen.search_box().text, "", "the box empties")
 	assert_false(screen.find_child("SearchList", true, false).visible)
 

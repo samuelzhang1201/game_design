@@ -2,16 +2,17 @@ extends SessionTest
 
 const BattleScenario := preload("res://tests/fixtures/battle_scenario.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
+const Rows := preload("res://tests/view_rows.gd")
 var _battle_original_data: DataRepository
 
 ## Controller tests replace only the view; the real-scene acceptance test stays separate.
 class EncounterPanelDouble extends BattleEncounterPanel:
-	var shown_decision: Dictionary = {}
+	var shown_decision: DecisionView = null
 	var centered_rect: Rect2
 	func _ready() -> void:
 		hide()
-	func open(_repo: DataRepository, _state: GameState, decision: Dictionary) -> void:
-		shown_decision = decision.duplicate(true)
+	func open(_repo: DataRepository, _state: GameState, decision: DecisionView) -> void:
+		shown_decision = decision
 		show()
 	func center_on(map_rect: Rect2) -> void:
 		centered_rect = map_rect
@@ -43,7 +44,7 @@ func _confirm_encounter() -> void:
 	assert_true(session.kernel.command_kinds().has(&"resolve_battle_decision"), "the session owns encounter acknowledgements")
 	if not session.kernel.command_kinds().has(&"resolve_battle_decision"):
 		return
-	var pending: Dictionary = session.kernel.state.day_resolution.get("pending_decision", {})
+	var pending := session.kernel.state.day_resolution.pending_decision
 	assert_false(pending.is_empty())
 	if pending.is_empty():
 		return
@@ -60,17 +61,17 @@ func test_encounter_stops_catchup() -> void:
 	assert_eq(session.clock.day_progress, 0.0)
 	assert_eq(session.kernel.state.day, 10)
 	assert_eq(session.kernel.state.battles.size(), 1)
-	assert_eq(int(session.kernel.state.battles[0]["rounds"]), 0)
+	assert_eq(session.kernel.state.battles[0].rounds, 0)
 	for table: Dictionary in [session.kernel.state.regiments, session.kernel.state.foes]:
-		for entry: Dictionary in table.values():
-			assert_eq(int(entry.get("dead", 0)) + int(entry.get("wounded", 0)), 0)
+		for entry: Regiment in table.values():
+			assert_eq(entry.dead + entry.wounded, 0)
 	_confirm_encounter()
 	assert_eq(root.play_clock().banked(), 0.0)
 	if not session.kernel.command_kinds().has(&"resolve_battle_decision"):
 		return
 	root._process(0.0)
 	assert_eq(session.kernel.state.day, 11, "resume the paid-for day immediately")
-	assert_true(session.kernel.state.day_resolution.is_empty())
+	assert_null(session.kernel.state.day_resolution)
 	root._process(7.9)
 	assert_eq(session.kernel.state.day, 11)
 	root._process(0.1)
@@ -81,7 +82,7 @@ func test_encounter_preserves_selected_speed(speed = use_parameters([1, 2, 4])) 
 	session.clock.set_speed(speed)
 	var seconds := 8.0 / float(speed)
 	root._process(seconds - 0.1)
-	assert_true(session.kernel.state.day_resolution.is_empty())
+	assert_null(session.kernel.state.day_resolution)
 	root._process(0.1)
 	assert_eq(session.clock.speed, 0)
 	_confirm_encounter()
@@ -114,12 +115,12 @@ func test_encounter_load_restores_pending_decision() -> void:
 	var root := _battle_root()
 	session.clock.set_speed(4)
 	root._process(2.0)
-	var pending: Dictionary = session.kernel.state.day_resolution["pending_decision"].duplicate(true)
+	var pending: Dictionary = session.kernel.state.day_resolution.pending_decision.duplicate(true)
 	assert_true(session.run(&"save_campaign", [session.save_path, session.clock.resume_speed]))
 	session.run(&"restart")
 	session.clock.set_resume_speed(1)  # a fresh process has no in-memory speed preference
 	assert_eq(session.run(&"load_campaign", [session.save_path]), Kernel.Result.OK)
-	assert_eq(session.kernel.state.day_resolution["pending_decision"], pending)
+	assert_eq(session.kernel.state.day_resolution.pending_decision, pending)
 	assert_true(session.clock.is_holding("battle_decision"))
 	assert_eq(session.clock.speed, 0)
 	assert_not_null(session.kernel.engine, "load can resume without an earlier campaign engine")
@@ -130,12 +131,12 @@ func test_multiple_first_encounters_each_require_confirmation() -> void:
 	var root := _battle_root(true)
 	session.clock.set_speed(1)
 	root._process(40.0)
-	var first: String = session.kernel.state.day_resolution["pending_decision"]["token"]
+	var first: String = session.kernel.state.day_resolution.pending_decision["token"]
 	_confirm_encounter()
 	if not session.kernel.command_kinds().has(&"resolve_battle_decision"):
 		return
 	root._process(0.0)
-	var second: String = session.kernel.state.day_resolution["pending_decision"]["token"]
+	var second: String = session.kernel.state.day_resolution.pending_decision["token"]
 	assert_ne(first, second)
 	assert_eq(session.clock.speed, 0)
 	assert_eq(session.kernel.state.day, 10)
@@ -166,7 +167,7 @@ func test_encounter_refuses_stale_invalid_and_repeated_choices() -> void:
 	var root := _battle_root()
 	session.clock.set_speed(1)
 	root._process(8.0)
-	var token: String = session.kernel.state.day_resolution["pending_decision"]["token"]
+	var token: String = session.kernel.state.day_resolution.pending_decision["token"]
 	var before := SaveLoad.state_hash(session.kernel.state)
 	assert_eq(session.run(&"resolve_battle_decision", ["wrong", "continue"]).status, "stale")
 	assert_eq(session.run(&"resolve_battle_decision", [token, "wrong"]).status, "invalid")
@@ -182,13 +183,13 @@ func test_ordinary_reinforcement_does_not_repeat_encounter_pause() -> void:
 	var root := _battle_root()
 	session.clock.set_speed(1)
 	root._process(8.0)
-	var battle: Dictionary = session.kernel.state.battles[0]
-	var code := String(battle["def"][0])
+	var battle: Battle = session.kernel.state.battles[0]
+	var code := String(battle.def.units[0])
 	var reinforcement := code + "_fixture_reinforcement"
-	session.fixture(func(s: GameState) -> void: s.army_roster[reinforcement] = session.kernel.state.army_roster[code].duplicate(true))
-	session.fixture(func(s: GameState) -> void: s.army_roster[reinforcement]["regiment_code"] = reinforcement)
-	session.fixture(func(s: GameState) -> void: s.regiments[reinforcement] = session.kernel.state.regiments[code].duplicate(true))
-	assert_true(session.fixture(func(st: GameState) -> Variant: return BattleContacts.join(session.kernel.data, st, int(battle["id"]), reinforcement, "def")))
+	session.fixture(func(s: GameState) -> void: s.army_roster[reinforcement] = session.kernel.state.army_roster[code].clone())
+	session.fixture(func(s: GameState) -> void: Unit.edit_of(s, reinforcement).regiment_code = reinforcement)
+	session.fixture(func(s: GameState) -> void: s.regiments[reinforcement] = session.kernel.state.regiments[code].clone() as Regiment)
+	assert_true(session.fixture(func(st: GameState) -> Variant: return BattleContacts.join(session.kernel.data, st, battle.id, reinforcement, "def")))
 	_confirm_encounter()
 	root._process(0.0)
 	assert_eq(session.clock.speed, 1)
@@ -206,7 +207,7 @@ func test_manual_pause_keeps_the_partial_day() -> void:
 	ClockControls.toggle(session.clock)
 	root._process(1.0)
 	assert_eq(session.clock.day_progress, 0.875, "the day runs on from there")
-	assert_true(session.kernel.state.day_resolution.is_empty())
+	assert_null(session.kernel.state.day_resolution)
 	assert_eq(session.clock.speed, 1)
 
 func test_compatibility_tick_resumes_day_without_publishing_empty_month() -> void:
@@ -230,19 +231,19 @@ func test_blocked_day_keeps_notifications_across_json_load() -> void:
 	var cell := int(cells[0])
 	assert_true(session.fixture(func(st: GameState) -> Variant: return ManorBuildings.start_work(session.kernel.data, st, cell, "chapel", "test")))
 	session.fixture(func(st: GameState) -> void:
-		var work: Dictionary = st.manor_works[str(cell)][0]
-		work["days"] = 10
-		work["done"] = 2900)
-	var spy: Dictionary = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch_spy(session.kernel.data, st, Vector2(500, 300)))
-	session.fixture(func(_st: GameState) -> void:   # spy is the state's own courier
-		spy["x_m"] = spy["aim_x_m"]
-		spy["y_m"] = spy["aim_y_m"]
-		spy["path"] = [])
+		var work := ManorWork.edit_of(st, 0)
+		work.days = 10
+		work.done = 2900)
+	var spy: Courier = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch_spy(session.kernel.data, st, Vector2(500, 300)))
+	session.fixture(func(st: GameState) -> void:
+		var arrived := Courier.edit_of(st, spy.id)
+		arrived.stand(arrived.aim())
+		arrived.path = [])
 	session.clock.set_speed(1)
 	root._process(8.0)
 	assert_false(root.report_popup().visible, "daily notices wait until completion")
 	assert_gt(session.kernel.state.next_missive_id, 0, "the spy reported before encounter interruption")
-	assert_gt(ManorBuildings.work_progress(session.kernel.state, cell, "chapel"), 0.3)
+	assert_gt(session.kernel.state.manor_works[0].progress(session.kernel.state.absolute_day()), 0.3)
 	assert_true(session.run(&"save_campaign", [session.save_path, session.clock.resume_speed]))
 	root.load_saved_reign()
 	var got: Array[String] = []
@@ -264,25 +265,25 @@ func test_encounter_controller_routes_requests_and_restores_confirmation() -> vo
 	var panel := root.battles.encounter as EncounterPanelDouble
 	var pending := BattlePresentation.decision(session.kernel.data, session.kernel.state, session.kernel.query(&"pending_decision"))
 	assert_true(panel.visible)
-	assert_eq(panel.shown_decision, pending)
+	assert_eq(Rows.of(panel.shown_decision), Rows.of(pending))
 	assert_eq(panel.centered_rect, (root.current_screen.map_panel() as Control).get_global_rect())
 	assert_lt(panel.get_index(), root._pause_menu.get_index(), "pause menu remains reachable above the encounter")
 	panel.decision_selected.emit("stale", "continue")
 	assert_true(panel.visible, "an invalid request does not dismiss the encounter")
-	assert_eq(BattlePresentation.decision(session.kernel.data, session.kernel.state, session.kernel.query(&"pending_decision")), pending)
+	assert_eq(Rows.of(BattlePresentation.decision(session.kernel.data, session.kernel.state, session.kernel.query(&"pending_decision"))), Rows.of(pending))
 	panel.deployment_requested.emit()
 	assert_true(root.war_room_screen() == null or not root.war_room_screen().visible, "the deployment is looked at on the 3D map")
 	assert_false(panel.visible, "deployment is accessible while the decision remains pending")
 	root.battles.refresh_encounter()
 	assert_false(panel.visible, "the notice stays away while the deployment is under review")
 	assert_true(session.clock.is_holding("battle_decision"))
-	assert_eq(BattlePresentation.decision(session.kernel.data, session.kernel.state, session.kernel.query(&"pending_decision")), pending)
+	assert_eq(Rows.of(BattlePresentation.decision(session.kernel.data, session.kernel.state, session.kernel.query(&"pending_decision"))), Rows.of(pending))
 	var back := root.battles.strip.get_node("%Back") as Button
 	assert_true(back.is_visible_in_tree(), "the way back stands over the map")
 	back.pressed.emit()
 	assert_false(back.visible)
 	assert_true(panel.visible, "closing deployment returns to the same confirmation")
-	assert_eq(panel.shown_decision, pending)
+	assert_eq(Rows.of(panel.shown_decision), Rows.of(pending))
 	ClockControls.toggle(session.clock)
 	assert_eq(session.clock.speed, 0)
 	assert_true(session.run(&"save_campaign", [session.save_path, session.clock.resume_speed]))
@@ -290,8 +291,8 @@ func test_encounter_controller_routes_requests_and_restores_confirmation() -> vo
 	assert_false(panel.visible)
 	root.load_saved_reign()
 	assert_true(panel.visible, "load from the title restores the saved encounter")
-	assert_eq(panel.shown_decision, pending)
-	panel.decision_selected.emit(String(pending["token"]), "continue")
+	assert_eq(Rows.of(panel.shown_decision), Rows.of(pending))
+	panel.decision_selected.emit(pending.token, "continue")
 	assert_false(panel.visible)
 	assert_false(session.clock.is_holding("battle_decision"))
 	assert_gt(session.clock.speed, 0, "the click runs the clock on (2026-12-03)")

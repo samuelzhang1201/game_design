@@ -64,7 +64,7 @@ static func series(repo: DataRepository) -> Array:
 				best = kd
 		var cell := MapCoords.cell_rect(repo, at, deg)
 		out.append({"index": out.size(), "id": id_of(at.x, at.y), "kingdom": best,
-			"name": String((repo.kingdoms.get(best, {}) as Dictionary).get("label", best)),
+			"name": repo.realm_label(best),
 			"cell": cell, "rect": cell.grow(collar), "col": at.x, "row": at.y})
 	_cache[key] = out
 	return out
@@ -122,7 +122,7 @@ static func _land_centres(repo: DataRepository) -> Array:
 		if MapTerrain.is_water(cell) or (cell["vertex_ids"] as PackedInt32Array).size() < 3:
 			continue
 		var prov := String((repo.manors.get(id, {}) as Dictionary).get("province_code", ""))
-		var kd := String((repo.provinces.get(prov, {}) as Dictionary).get("kingdom_code", ""))
+		var kd := MapOwnership.owner_of(repo, null, prov)
 		# unclaimed land is land too (a sheet for every cell with land); it
 		# names no kingdom, so it only counts toward having a sheet
 		out.append({"at": MapTerrain.cell_center(repo, cell), "kingdom": kd})

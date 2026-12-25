@@ -22,9 +22,9 @@ func before_each() -> void:
 	# one, so the galaxy holds the chain it held under the monthly refill
 	var town: String = TownStores.realm_towns(repo, s)[0]
 	for c in s.regiments.keys():
-		if String(Units.row(repo, String(c), s).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, String(c), s):
 			s.supply_lines[c] = SupplyLines.new_record(town, 1000, 1)
-			s.supply_lines[c]["state"] = SupplyLines.FLOWING
+			SupplyLine.edit_of(s, c).state = SupplyLines.FLOWING
 	view = _new_view()
 
 
@@ -51,7 +51,7 @@ static var _galaxies := {}
 
 ## Ledger.galaxy of the test's campaign, read once for each start.
 func _galaxy(opened: Dictionary) -> LedgerPicture:
-	var start := hash([SuiteData.content_hash(repo), s.army_roster, s.regiments, s.supply_lines, opened])
+	var start := hash([SuiteData.content_hash(repo), s.army_roster, StateRecord.save_table(s.regiments), s.supply_lines, opened])
 	if not _galaxies.has(start):
 		_galaxies[start] = Ledger.galaxy(repo, s, opened)
 	return _galaxies[start]
@@ -99,10 +99,10 @@ func _one_unit_a_regiment() -> void:
 	var codes: Array = s.army_roster.keys()
 	codes.sort()
 	for c: String in codes:
-		var reg: Dictionary = s.army_roster[c]
-		if String(reg["kingdom_code"]) != repo.resolve_realm("player_realm"):
+		var reg: Unit = s.army_roster[c]
+		if reg.kingdom_code != repo.resolve_realm("player_realm"):
 			continue
-		var parent := String(reg["parent_code"])
+		var parent := reg.parent_code
 		if opening.has(MapRegiments.regiment_arm(repo, reg)):
 			pass
 		elif parent == "" or not seen.has(parent):
@@ -341,16 +341,15 @@ func test_a_drag_pins_the_star_and_moves_only_its_links() -> void:
 
 
 func test_a_node_and_an_edge_written_down_are_drawn() -> void:
-	repo.ledger_types.append({"type_id": "shrine", "layer": "things", "lenses": "court|all", "label": "Shrines",
-		"icon": "", "x": "0", "z": "0", "instances": "static", "status": "live", "milestone": "",
-		"cluster": "court", "fold_to": "", "star": "instance"})
-	repo.ledger_links.append({"link_id": "venerates", "from_type": "character", "to_type": "shrine",
-		"verb": "venerates", "lenses": "court|all", "status": "live", "resolver": "static", "governor_seat": "",
-		"governor_kind": "", "milestone": "", "planned_note": "", "look": "tie"})
-	repo.ledger_static_nodes.append({"node_id": "shrine:saint_odo", "type_id": "shrine", "label": "Shrine of St Odo",
-		"note": ""})
-	repo.ledger_static_links.append({"link_id": "venerates", "from": "character:you", "to": "shrine:saint_odo",
-		"flow": 40, "note": ""})
+	repo.ledger_types.append(SuiteData.filled(LedgerType.new(), {"type_id": "shrine", "layer": "things", "lenses": ["court", "all"] as Array[String],
+		"label": "Shrines", "instances": "static", "status": "live", "milestone": "",
+		"cluster": "court", "fold_to": "", "star": "instance", "hub": true}))
+	repo.ledger_links.append(SuiteData.filled(LedgerLinkType.new(), {"link_id": "venerates", "from_type": "character", "to_type": "shrine", "verb": "venerates",
+		"lenses": ["court", "all"] as Array[String], "status": "live", "resolver": "static",
+		"governor_seat": "", "governor_kind": "", "milestone": "", "planned_note": "", "look": "tie"}))
+	repo.ledger_static_nodes.append(SuiteData.filled(LedgerStaticNode.new(), {"node_id": "shrine:saint_odo", "type_id": "shrine", "label": "Shrine of St Odo", "note": ""}))
+	repo.ledger_static_links.append(SuiteData.filled(LedgerStaticLink.new(), {"link_id": "venerates", "from": "character:you", "to": "shrine:saint_odo", "flow": 40,
+		"note": ""}))
 	_show()
 	assert_has(view.stars(), "shrine:saint_odo")
 	assert_true(view.segments().any(func(seg: Dictionary) -> bool:
@@ -593,9 +592,9 @@ func test_no_name_stands_in_the_top_chrome() -> void:
 				titled[String(e["text"]).get_slice(" ", 0)] = true
 		if c != "all":
 			var label := ""
-			for row: Dictionary in repo.ledger_clusters:
-				if String(row["cluster"]) == c:
-					label = String(row["label"])
+			for row in repo.ledger_clusters:
+				if row.cluster == c:
+					label = row.label
 			assert_true(titled.has(label), "%s: its own title stands (%s)" % [c, titled.keys()])
 
 
@@ -838,7 +837,8 @@ func test_a_supply_line_is_drawn_short_and_is_no_hub() -> void:
 		assert_false(h.begins_with("supply_line:"), h)
 
 
-## No drawn name lies on ANOTHER star's disc — the
+## No drawn name lies on ANOTHER star's disc, but for those of the selected star's own ties, which may
+## cross a star the selection dims, so each of them is named — the
 ## court with the player selected and his web framed (court+you).
 func test_ordinary_names_avoid_stars_and_the_selected_name_stays_nearby() -> void:
 	_one_unit_a_regiment()  # the density the names are tuned for; the opening regiments crowd them out
@@ -870,13 +870,17 @@ func test_ordinary_names_avoid_stars_and_the_selected_name_stays_nearby() -> voi
 			var dy := maxf(0.0, absf(centre.y - box.get_center().y) - box.size.y * 0.5)
 			assert_lte(Vector2(dx, dy).length() - float(e["ring"]), px * 1.05, "selected label remains at its nearest ring")
 			continue
+		var own_tie := int(view.st.near.get(String(e["id"]), 0)) == LedgerLineage.FULL
 		for id: String in discs:
-			if id != String(e["id"]):
+			if id != String(e["id"]) and not (own_tie and not view.st.near.has(id)):
 				assert_false((discs[id] as Rect2).intersects(box), "%s lies on %s" % [e["text"], id])
 	var names: Array = view._hud._entries.map(func(e: Dictionary) -> String: return String(e.get("id", "")))
 	assert_true(names.has("character:you"), "the selected star is named")
 	var house := "house:" + (s.characters["you"] as Character).family_name
 	assert_true(names.has(house), "and the house he is of, beside him")
+	for id: String in view.st.near:
+		if int(view.st.near[id]) == LedgerLineage.FULL and discs.has(id):
+			assert_true(names.has(id), "%s, a tie of his own, is named" % id)
 
 
 ## A ghost keeps most of its cluster's
@@ -1068,7 +1072,7 @@ func test_a_changed_redraw_keeps_the_survivors_and_the_camera() -> void:
 ## A cluster whose colour is not in the palette (a hand
 ## edit validate names) still draws, in the planned grey.
 func test_a_cluster_with_an_unknown_colour_draws() -> void:
-	(repo.ledger_clusters[0] as Dictionary)["colour"] = "no_such_colour"
+	repo.ledger_clusters[0].colour = "no_such_colour"
 	view.bind(repo)
 	_show()
 	assert_gt(view.stars().size(), 0)
@@ -1090,7 +1094,7 @@ func test_leaving_the_view_clears_the_hover() -> void:
 
 
 func test_a_short_name_that_leaves_nothing_keeps_the_label() -> void:
-	Ledger.type_row(repo, "regiment")["short_name"] = "* Regiment -> "
+	Ledger.type_row(repo, "regiment").short_name = "* Regiment -> "
 	_show()
 	var reg := _first("regiment:")
 	assert_eq(view.names.drawn_name(reg), String(view.st.stars[reg].label))

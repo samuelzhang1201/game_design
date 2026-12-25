@@ -13,18 +13,18 @@ func before_each() -> void:
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
-		if String(Units.row(repo, String(c)).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, String(c)):
 			code = String(c)
 			break
 	town = TownStores.realm_towns(repo, s)[0]
 
 func _flow() -> void:
 	s.supply_lines[code] = SupplyLines.new_record(town, 1200, 1)
-	s.supply_lines[code]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
 
 func _run(link_id: String, id: String) -> Array[LedgerLink.Reading]:
-	for row: Dictionary in repo.ledger_links:
-		if String(row["link_id"]) == link_id:
+	for row in repo.ledger_links:
+		if row.link_id == link_id:
 			return LedgerResolvers.run(row, repo, s, id)
 	return []
 
@@ -44,20 +44,18 @@ func test_a_line_is_one_row_projecting_its_month() -> void:
 
 func test_the_link_types_are_the_new_chain() -> void:
 	var live: Array = []
-	for row: Dictionary in repo.ledger_links:
-		if String(row["status"]) == "live":
-			live.append(String(row["link_id"]))
+	for row in repo.ledger_links:
+		if row.status == "live":
+			live.append(row.link_id)
 	for id in ["stocks", "dispatches", "sells_to", "supplies_out"]:
 		assert_true(live.has(id), id)
 	assert_false(live.has("supplies_in"))
 
 func test_the_regiment_card_names_the_supply_point() -> void:
 	s.supply_lines[code] = SupplyLines.new_record(town, 800, 1)
-	s.supply_lines[code]["state"] = SupplyLines.FLOWING
-	var card: Dictionary = Words.worded(repo, s, MapRegiments.army_card(repo, code, s))
-	var stat: Dictionary = (card["stats"] as Array).filter(func(x: Dictionary) -> bool:
-		return String(x["key"]) == "army_supply_line")[0]
-	assert_true(String(stat["tooltip"]).contains(String(repo.burgs[town]["label"])))
+	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
+	var stat := MapRegiments.army_card(repo, code, s).stat("army_supply_line")
+	assert_true(Words.text(repo, s, stat.tooltip).contains(repo.burgs[town].label))
 
 func test_dispatches_runs_town_to_line() -> void:
 	_flow()
@@ -73,7 +71,7 @@ func test_stocks_runs_manor_to_town() -> void:
 	var inflow := TownStores.month_inflow(repo, s)
 	var sum := 0
 	for t: String in inflow:
-		sum += int(inflow[t]["lord"]) + int(inflow[t]["crown"]) + int(inflow[t]["house"])
+		sum += inflow[t].total()
 	assert_gt(sum, 0, "the realm's manors make strategic goods")
 	var catch := TownStores.catchment(repo, s)
 	assert_false(catch.is_empty())
@@ -108,7 +106,7 @@ func test_sells_to_reads_the_month_counters() -> void:
 		if c.family_name != "":
 			fam = c.family_name
 			break
-	s.supply_lines[code]["m_bought"] = {fam: 400}
+	SupplyLine.edit_of(s, code).m_bought = {fam: 400}
 	var links := _run("sells_to", "house:" + fam)
 	assert_eq(links.size(), 1)
 	assert_eq(links[0].to, "town:" + town)
@@ -119,17 +117,14 @@ func test_the_supply_line_is_named_from_its_town() -> void:
 	assert_eq(LedgerResolvers.label_of(repo, s, "supply_line:" + code), "", "no line, no node")
 	_flow()
 	var label := Words.text(repo, s, LedgerResolvers.label_of(repo, s, "supply_line:" + code))
-	assert_true(label.contains(String(repo.burgs[town]["label"])), label)
-	assert_true(label.contains(String(Units.row(repo, code)["label"])), label)
+	assert_true(label.contains(repo.burgs[town].label), label)
+	assert_true(label.contains(Units.label_of(repo, code)), label)
 
 func test_the_town_card_shows_its_stores() -> void:
 	_flow()
-	var card: Dictionary = Words.worded(repo, s, MapCards.burg_card(repo, s, town))
-	var rows := {}
-	for f: Array in card["fields"]:
-		rows[String(f[0])] = String(f[1])
-	assert_true(rows.has("in_store"), "a realm town reads its stores")
-	assert_eq(rows["supply_lines"], "1 from here")
+	var card := MapCards.burg_card(repo, s, town)
+	assert_not_null(card.fact("in_store"), "a realm town reads its stores")
+	assert_eq(Words.text(repo, s, card.fact("supply_lines").text), "1 from here")
 
 func _a_family() -> String:
 	for c: Character in s.characters.values():
@@ -148,14 +143,14 @@ func test_sells_to_counts_a_retired_lines_and_a_towns_topups() -> void:
 			break
 	assert_ne(held, "", "a land regiment stands in a town the realm holds")
 	s.supply_lines.erase(code)
-	s.regiments[code]["m_bought"] = {fam: 300}
+	Regiment.edit_of(s, code).provisions.month.m_bought = {fam: 300}
 	var links := _run("sells_to", "house:" + fam)
 	assert_eq(links.size(), 1)
 	assert_eq(links[0].to, "town:" + held)
 	assert_eq(links[0].flow, TownStores.gold_of_units(repo, 300))
 	# with a line, the entry's purchases go to the line's town, added to the line's own
 	_flow()
-	s.supply_lines[code]["m_bought"] = {fam: 100}
+	SupplyLine.edit_of(s, code).m_bought = {fam: 100}
 	links = _run("sells_to", "house:" + fam)
 	assert_eq(links.size(), 1)
 	assert_eq(links[0].to, "town:" + town)
@@ -175,24 +170,18 @@ func test_sells_to_skips_a_regiment_in_the_open_with_no_line() -> void:
 	var here := ArmyRoute.position_of(repo, s, Units.row(repo, out, s))
 	ArmyRoute.set_march(repo, s, out, here + Vector2(40.0, 0.0))
 	assert_eq(ArmyGround.camped_by(repo, s, out), "", "on the march, in the open")
-	s.regiments[out]["m_bought"] = {fam: 50}
+	Regiment.edit_of(s, out).provisions.month.m_bought = {fam: 50}
 	assert_eq(_run("sells_to", "house:" + fam), [])
 
 func test_the_town_card_says_how_long_its_stores_last() -> void:
 	_flow()
-	s.town_stock[town] = {"crown": 600, "lord": 300, "house": 100}
+	s.town_stock[town] = TownStock.new(600, 300, 100)
 	var draw := 0
 	for month: SupplyRoad.Month in SupplyRoad.months(repo, s):
 		if month.road.town == town:
 			draw += month.need
 	assert_gt(draw, 0)
-	var rows := {}
-	for f: Array in Words.worded(repo, s, MapCards.burg_card(repo, s, town))["fields"]:
-		rows[String(f[0])] = String(f[1])
 	@warning_ignore("integer_division")
-	assert_eq(rows["stores_last"], "%d days at today's draw" % (1000 * Calendar.DAYS_PER_TICK / draw))
+	assert_eq(Words.text(repo, s, MapCards.burg_card(repo, s, town).fact("stores_last").text), "%d days at today's draw" % (1000 * Calendar.DAYS_PER_TICK / draw))
 	s.supply_lines.clear()
-	rows = {}
-	for f: Array in Words.worded(repo, s, MapCards.burg_card(repo, s, town))["fields"]:
-		rows[String(f[0])] = String(f[1])
-	assert_false(rows.has("stores_last"), "no draw, no line to read")
+	assert_null(MapCards.burg_card(repo, s, town).fact("stores_last"), "no draw, no line to read")

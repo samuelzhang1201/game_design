@@ -1,16 +1,25 @@
 extends SessionTest
 ## The order for the whole side (BattleOrderPanel), on a battle's row as the kernel hands it.
+const Rows := preload("res://tests/view_rows.gd")
 
 const SCENE := "res://scenes/panels/battle_order_panel.tscn"
 
 
-func __order(kind: String, more := {}) -> Dictionary:
-	return {"id": kind, "label": kind.capitalize(), "regiment": "own", "reason": "", "courier_gold": 0,
-		"filing_gold": 0, "reserved_gold": 0, "cooldown_days": 0, "effects_text": "", "local": true}.merged(more, true)
+func __order(kind: String, more := {}) -> BattleView.SideOrder:
+	return Rows.fill(BattleView.SideOrder.new(), {"id": kind, "label": kind.capitalize(), "regiment": "own", "reason": "",
+		"local": true}.merged(more, true))
 
 
-func __battle(orders: Array, more := {}) -> Dictionary:
-	return {"id": 1, "place": "the ford", "units": [], "action": "hold", "agreements": "", "warrants": [], "orders": orders}.merged(more, true)
+func __battle(orders: Array, more := {}) -> BattleView.Field:
+	return Rows.fill(BattleView.Field.new(), {"id": 1, "place": "the ford", "action": "hold", "orders": orders}.merged(more, true))
+
+
+## The warrant of an order a courier still carries.
+func __riding(kind: String) -> BattleOrder:
+	var order := BattleOrder.new()
+	order.request.kind = kind
+	order.status = BattleOrder.PENDING
+	return order
 
 
 func __panel() -> BattleOrderPanel:
@@ -58,7 +67,7 @@ func test_the_days_pass_and_the_chosen_order_stays_chosen() -> void:
 
 func test_an_order_on_the_road_can_be_called_back() -> void:
 	var panel := __panel()
-	panel.show_battle(__battle([__order("hold"), __order("retreat")], {"warrants": [{"kind": "retreat", "status": "pending", "reserved_gold": 0, "reason": ""}]}))
+	panel.show_battle(__battle([__order("hold"), __order("retreat")], {"warrants": [__riding("retreat")]}))
 	assert_string_contains(panel.get_node("%Riding").text, "courier rides")
 	assert_false(panel.get_node("%Send").disabled, "to hold is an order again while another rides")
 	__pick(panel, "retreat")

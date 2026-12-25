@@ -100,7 +100,7 @@ func test_an_exact_figure_plays_the_rate_over_its_stature() -> void:
 	piece.build.stride_m = 4.0
 	piece.build.exact_pace = true
 	piece.build.statures = [0.9, 1.0, 1.25]
-	Map3DUnitRig.keep_pace(repo, piece, {"from": Vector2.ZERO, "to": Vector2(800.0, 0.0), "s0": 0.0}, 0.1, 1, "R1")
+	Map3DUnitRig.keep_pace(repo, piece, Map3DDayMarch.new(Vector2.ZERO, Vector2(800.0, 0.0)), 0.1, 1, "R1")
 	assert_almost_eq((anims[0] as AnimationPlayer).speed_scale, 5.0 / 0.9, 0.0001)
 	assert_almost_eq((anims[1] as AnimationPlayer).speed_scale, 5.0, 0.0001)
 	assert_almost_eq((anims[2] as AnimationPlayer).speed_scale, 4.0, 0.0001)
@@ -109,19 +109,19 @@ func test_an_exact_figure_plays_the_rate_over_its_stature() -> void:
 
 ## The infantry's piece stands its figures at their statures, and keeps them.
 func test_an_exact_regiment_stands_its_figures_at_their_statures() -> void:
-	var reg := {}
+	var reg: Unit = null
 	var all := ArmySystem.roster(repo, null)
 	for c: String in all:
 		if MapRegiments.army_piece(repo, all[c]) == "infantry":
 			reg = all[c]
 			break
-	assert_false(reg.is_empty(), "the suite has an infantry regiment")
+	assert_not_null(reg, "the suite has an infantry regiment")
 	var built := Map3DFormation.of_regiment(repo, reg,
 		3, 1.0)
 	var spread := repo.bal("map3d_march_stature_spread")
 	var figs: Array = built.build.figs
 	for i in figs.size():
-		var s := Map3DMarchLag.stature(String(reg["regiment_code"]), i, spread)
+		var s := Map3DMarchLag.stature(reg.regiment_code, i, spread)
 		assert_almost_eq((figs[i] as Node3D).scale.x, s, 0.0001)
 		assert_almost_eq(float(built.build.statures[i]), s, 0.0001)
 	built.build.node.free()
@@ -241,7 +241,7 @@ func test_standing_figures_play_their_own_rate() -> void:
 	var piece := Fixture.piece(node, anims)
 	piece.build.clip_s = 2.0
 	piece.build.stride_m = 4.0
-	Map3DUnitRig.keep_pace(repo, piece, {"from": Vector2.ZERO, "to": Vector2.ZERO, "s0": 0.0}, 0.5, 1, "R1")
+	Map3DUnitRig.keep_pace(repo, piece, Map3DDayMarch.new(), 0.5, 1, "R1")
 	var rates := {}
 	for i in 7:
 		var r := (anims[i] as AnimationPlayer).speed_scale

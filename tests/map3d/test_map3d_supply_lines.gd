@@ -47,18 +47,18 @@ func _ctx() -> Map3DContext:
 func test_only_flowing_lines_are_drawn() -> void:
 	var ctx := _ctx()
 	for st: String in [SupplyLines.ORDERED, SupplyLines.RIDING, SupplyLines.CUT, SupplyLines.FRONT]:
-		_s.supply_lines[_code]["state"] = st
+		SupplyLine.edit_of(_s, _code).state = st
 		assert_eq(Map3DSupplyLines.lines_world(ctx, ctx.game, Map3DQualityView.new(_repo).line_step()).size(), 0, st)
-	_s.supply_lines[_code]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(_s, _code).state = SupplyLines.FLOWING
 	assert_eq(Map3DSupplyLines.lines_world(ctx, ctx.game, Map3DQualityView.new(_repo).line_step()).size(), 1)
 
 
 func test_a_flowing_line_runs_from_its_town_to_the_column() -> void:
-	_s.supply_lines[_code]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(_s, _code).state = SupplyLines.FLOWING
 	var ctx := _ctx()
 	var pts: PackedVector2Array = Map3DSupplyLines.lines_world(ctx, ctx.game, Map3DQualityView.new(_repo).line_step())[0]
-	var b: Dictionary = _repo.burgs[_town]
-	assert_almost_eq(pts[0], ctx.to_world(Vector2(float(b["x"]), float(b["y"]))), Vector2(0.01, 0.01))
+	var b := _repo.burgs[_town]
+	assert_almost_eq(pts[0], ctx.to_world(b.at), Vector2(0.01, 0.01))
 	var reg := Units.row(_repo, _code)
 	assert_almost_eq(pts[pts.size() - 1], ctx.to_world(ArmyRoute.position_of(_repo, _s, reg)),
 		Vector2(0.01, 0.01))
@@ -79,7 +79,7 @@ func test_the_end_follows_the_drawn_piece() -> void:
 ## Only a piece drawn within a few days' march of its regiment's spot moves
 ## the line's end; a stale spot (a piece no longer drawn) leaves the road.
 func test_the_line_ends_at_the_drawn_piece_nearby() -> void:
-	_s.supply_lines[_code]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(_s, _code).state = SupplyLines.FLOWING
 	var ctx := _ctx()
 	var road: PackedVector2Array = Map3DSupplyLines.lines_world(ctx, ctx.game, Map3DQualityView.new(_repo).line_step())[0]
 	var end := road[road.size() - 1]
@@ -132,7 +132,7 @@ func _layer(units: Map3DLayerUnits = null) -> Array:
 
 
 func test_the_layer_draws_the_line_the_rings_and_the_preview() -> void:
-	_s.supply_lines[_code]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(_s, _code).state = SupplyLines.FLOWING
 	var got := _layer()
 	var layer: Map3DSupplyLines = got[0]
 	var lines: Map3DLayerLines = got[1]
@@ -157,7 +157,7 @@ func test_the_layer_draws_the_line_the_rings_and_the_preview() -> void:
 	assert_null(lines.line_mesh("SupplyPick"), "the pick ended: no lit ring")
 	assert_null(lines.line_mesh("SupplyPickOff"), "nor a greyed one")
 	assert_null(lines.line_mesh("SupplyPreview"), "nor the road")
-	_s.supply_lines[_code]["state"] = SupplyLines.CUT
+	SupplyLine.edit_of(_s, _code).state = SupplyLines.CUT
 	layer.step(0.0)
 	assert_null(lines.line_mesh("SupplyLines"), "a cut line is not drawn")
 	await wait_process_frames(2)  # the replaced ribbons' queue_free
@@ -165,14 +165,14 @@ func test_the_layer_draws_the_line_the_rings_and_the_preview() -> void:
 
 ## The lines are laid when a line's day or record moves, not every frame.
 func test_step_lays_the_lines_only_when_they_moved() -> void:
-	_s.supply_lines[_code]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(_s, _code).state = SupplyLines.FLOWING
 	var layer: Map3DSupplyLines = _layer()[0]
 	layer.step(0.016)
 	assert_eq(layer.draws, 1)
 	for i in 5:
 		layer.step(0.016)
 	assert_eq(layer.draws, 1, "nothing moved")
-	_s.supply_lines[_code]["rate"] = 1200
+	SupplyLine.edit_of(_s, _code).rate = 1200
 	layer.step(0.016)
 	assert_eq(layer.draws, 2, "the line's record moved")
 	_s.day += 1
@@ -196,7 +196,7 @@ func _tail_reaches(lines: Map3DLayerLines, xz: Vector2) -> bool:
 ## Hidden regiments draw no line; a walking piece moves the tail every frame
 ## and the body at most once every map3d_supply_follow_s.
 func test_the_lines_follow_the_units_layer() -> void:
-	_s.supply_lines[_code]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(_s, _code).state = SupplyLines.FLOWING
 	var units := FakeUnits.new()
 	autofree(units)
 	var got := _layer(units)
@@ -267,7 +267,7 @@ func test_a_broken_road_stops_short_with_a_tick() -> void:
 ## Only a FRONT line is drawn broken — its dashes, tick and halo, the dashes over
 ## the halo; a cut or flowing one draws none of them.
 func test_the_layer_draws_a_front_line_dark_dashed() -> void:
-	_s.supply_lines[_code]["state"] = SupplyLines.FRONT
+	SupplyLine.edit_of(_s, _code).state = SupplyLines.FRONT
 	var got := _layer()
 	var layer: Map3DSupplyLines = got[0]
 	var lines: Map3DLayerLines = got[1]
@@ -279,7 +279,7 @@ func test_the_layer_draws_a_front_line_dark_dashed() -> void:
 	assert_gt((lines.line_mesh("SupplyBroken").surface_get_material(0) as ShaderMaterial).render_priority,
 		(lines.line_mesh("SupplyBrokenHalo").surface_get_material(0) as ShaderMaterial).render_priority, "dashes over the halo")
 	for st: String in [SupplyLines.CUT, SupplyLines.FLOWING]:
-		_s.supply_lines[_code]["state"] = st
+		SupplyLine.edit_of(_s, _code).state = st
 		layer.step(0.016)
 		assert_null(lines.line_mesh("SupplyBroken"), st)
 		assert_null(lines.line_mesh("SupplyBreak"), st)
@@ -297,8 +297,8 @@ func test_the_line_has_no_kinks_at_the_road_joins() -> void:
 	var n := 0
 	var worst := 0.0
 	for i in mini(towns.size(), 40):
-		var b: Dictionary = _repo.burgs[towns[(i * 7 + 3) % towns.size()]]
-		var route := SupplyLines.road_between_px(_repo, String(towns[i]), Vector2(float(b["x"]), float(b["y"])))
+		var b := _repo.burgs[towns[(i * 7 + 3) % towns.size()]]
+		var route := SupplyLines.road_between_px(_repo, String(towns[i]), b.at)
 		if route.size() < 2:
 			continue
 		var w := Map3DSupplyLines.world(ctx, route, Map3DQualityView.new(_repo).line_step())

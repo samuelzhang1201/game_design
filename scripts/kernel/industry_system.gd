@@ -46,19 +46,23 @@ static func plan(repo: DataRepository, state: GameState) -> Array:
 	for pair: Array in buildings(repo, state):
 		var cell := int(pair[0])
 		var code := String(pair[1])
-		if not repo.building_inputs.has(code):
+		if not eats(repo, code):
 			continue
 		if not own_of.has(cell):
 			own_of[cell] = own_supply(repo, state, cell)
 		var fed: Dictionary = (own_of[cell] as Dictionary).get(code, {})
-		for inp: Dictionary in repo.building_inputs[code]:
-			var good := String(inp["good"])
-			var need := int(inp["units"])
+		for inp in repo.manor_buildings[code].inputs:
+			var good := inp.good
+			var need := inp.units
 			var own := int(fed.get(good, 0))
 			var ge := repo.goods_economy_of(good)
 			rows.append({"cell": cell, "code": code, "good": good, "need": need, "own": own,
-				"buy": need - own, "gold": (need - own) * int(ge["price_gold"]), "pool": String(ge["pool"])})
+				"buy": need - own, "gold": (need - own) * ge.price_gold, "pool": ge.pool})
 	return rows
+
+## Whether a building needs goods to work.
+static func eats(repo: DataRepository, code: String) -> bool:
+	return repo.manor_buildings.has(code) and not repo.manor_buildings[code].inputs.is_empty()
 
 ## What each input building of a manor is fed from the manor's own units:
 ## code -> {good: units}. A working building's is its line's `fed`; an idle
@@ -73,15 +77,15 @@ static func own_supply(repo: DataRepository, state: GameState, cell: int) -> Dic
 	var standing: Array = ManorBuildings.buildings_of(state, cell)
 	standing.sort()
 	for code: String in standing:
-		if not repo.building_inputs.has(code):
+		if not eats(repo, code):
 			continue
 		if fed.has(code):
 			out[code] = (fed[code] as Dictionary).duplicate()
 			continue
 		var eaten: Dictionary = {}
-		for inp: Dictionary in repo.building_inputs[code]:
-			var good := String(inp["good"])
-			var own := mini(int(left.get(good, 0)), int(inp["units"]))
+		for inp in repo.manor_buildings[code].inputs:
+			var good := inp.good
+			var own := mini(int(left.get(good, 0)), inp.units)
 			left[good] = int(left.get(good, 0)) - own
 			eaten[good] = own
 		out[code] = eaten
@@ -129,12 +133,12 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array[Change
 ## own_supply figures the plan bills against.
 static func missing_of(repo: DataRepository, state: GameState, cell: int, code: String) -> Array:
 	var out: Array = []
-	if not repo.building_inputs.has(code):
+	if not eats(repo, code):
 		return out
 	var fed: Dictionary = own_supply(repo, state, cell).get(code, {})
-	for inp: Dictionary in repo.building_inputs[code]:
-		if int(fed.get(String(inp["good"]), 0)) < int(inp["units"]):
-			out.append(String(inp["good"]))
+	for inp in repo.manor_buildings[code].inputs:
+		if int(fed.get(inp.good, 0)) < inp.units:
+			out.append(inp.good)
 	return out
 
 ## The words for a list of missing goods, a message: "idle: no iron", "idle:

@@ -23,14 +23,13 @@ static func attack(session: Session, codes: Array, foe: String) -> Dictionary:
 ## Pursue and Retreat for those of `codes` in a battle; [] when none is.
 static func in_battle(session: Session, codes: Array) -> Array:
 	var fighting := codes.filter(func(code: String) -> bool:
-		return not BattleSystem.battle_of(session.kernel.state, code).is_empty())
+		return BattleSystem.battle_of(session.kernel.state, code) != null)
 	if fighting.is_empty():
 		return []
 	return TASKS.keys().map(func(task: String) -> Dictionary:
 		return __row(session, Msg.make(TASKS[task][0]), Msg.make(TASKS[task][1]), fighting.map(func(code: String) -> Dictionary:
 			var quote := BattlePresentation.task_quote(session.kernel.data, session.kernel.state, code, task)
-			return {"request": ActionRequest.make(String(quote["action_code"]), quote["params"]),
-				"why": quote["reason"], "gold": int(quote["filing_gold"]) + int(quote["courier_gold"])})))
+			return {"request": quote.request, "why": quote.reason, "gold": quote.filing_gold + quote.courier_gold})))
 
 
 static func __row(session: Session, label: Dictionary, hint: Dictionary, judged: Array) -> Dictionary:

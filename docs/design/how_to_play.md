@@ -18,7 +18,7 @@
 
 ## The screen
 
-- **Top bar:** the date, the clock, the two purses and Menu. The **Crown's** purse is the realm's gold, strategic goods and civil goods: the other houses' dues fill it, and it pays the court and the army. **Your house's** purse takes your own manors' tax and pays for your land. Click **Crown** for the realm at a glance.
+- **Top bar:** the date, the clock, the two purses and Menu. The **Crown's** purse is the realm's gold, strategic goods and civil goods: the other houses' dues fill it, and it pays the court and the army. **Your house's** purse takes your own manors' tax and pays for your land. The figure beside each pool is what the last month brought or cost it, the men's wages and food included; hover it for the reasons. What your own orders and answers moved is listed there apart, because no month brings it again. Click **Crown** for the realm at a glance.
 - **Left: facts.** The card of whatever you clicked. It is hidden until you choose something. While the column is open with no card in it, it shows the country under the cursor.
 - **Middle: the map.** The talk lies over its foot.
 - **Right: people.** The wax **seal** opens the council column, and beside it stand the councillors. Click one to talk to them.
@@ -83,6 +83,7 @@
 - **HEIGHTS** and **MANORS** recolour the map, one at a time; press again to turn them off.
 - **FAMILIES** and **RELIGION** open tables of the great houses and of the church.
 - **LAWS** has three pages (economy, politics, military), one row a law: what is decreed, how many places the couriers have told, what the value does and what it costs. **Decree** sends the law by courier, and each place follows it only once its courier arrives. **Places** lists those not yet told; **Send again** rides for the ones that were lost or missed.
+- Two ministers may **fall out over what you have just decided**. If it happens while you talk, they come to the talk sheet at once; otherwise both portraits beside the seal are marked and a letter tells you. **Click either** to hear the one and then the other, and rule there, or rule from the letter: take a side, and the one gains what the other loses; take neither, or leave them a month, and it costs you a little with both. What you decided stands either way.
 - People at court make **rivals and friends** of their own, from what you decide and from who sits where. A letter tells you and says why; the reason stays in their dossiers and on the LEDGER.
 - **MISSIVE** is the board of every letter, in four columns by how far it can be believed, from ground truth to rumour. The number on the tab counts letters you have not seen. **Show on Map** goes to the place.
 - **WAR ROOM** lays the front on a table. Choose blue (yours) or red (theirs; **Tab** switches) and draw with the tools, keys **1** to **4**. An arrow (**1**) drawn for selected regiments of yours is a march: it stays a **draft**, with no courier and no fee, until you seal the council's resolutions. Leaving with drafts on the table asks what to do with them.

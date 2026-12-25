@@ -16,8 +16,9 @@ func before_each() -> void:
 
 
 func _row(axis: String, tier: int, channel: String, target: String, amount: String, timing: String) -> void:
-	repo.development_tier_effects.append({"axis": axis, "tier": str(tier), "channel": channel,
-		"target": target, "amount": amount, "timing": timing, "reason": "%s tier %d %s" % [axis, tier, channel]})
+	repo.development_tier_effects.append(SuiteData.filled(TierEffect.new(), {"axis": axis, "tier": tier,
+		"channel": channel, "target": target, "amount": amount, "monthly": timing == "monthly",
+		"reason": "%s tier %d %s" % [axis, tier, channel]}))
 
 
 func _tier(axis: String, t: int) -> void:
@@ -26,7 +27,7 @@ func _tier(axis: String, t: int) -> void:
 
 
 func _cavalry(heads: int) -> void:
-	s.army_roster = {"horse": {"regiment_code": "horse", "kingdom_code": player, "cavalry": heads}}
+	s.army_roster = {"horse": Unit.from_row({"regiment_code": "horse", "kingdom_code": player, "cavalry": heads})}
 
 
 func test_month_lines_follow_confirmed_tier() -> void:

@@ -30,9 +30,9 @@ func _near_a_regiment() -> Map3DView:
 	v.set_military(true)
 	v.set_process(false)
 	var repo := session.kernel.data
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1" and ArmySystem.headcount(repo, r) > 0:
-			_code = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval and ArmySystem.headcount(repo, r) > 0:
+			_code = r.regiment_code
 			break
 	v.look_at_pack(_stands_at(), Map3DGeometry.distance_for_bar(repo, v._ctx.meta, repo.bal("map3d_unit_symbol_leave_scale") * 0.5, v._ctx.cam.view_size.y))
 	return v
@@ -40,7 +40,7 @@ func _near_a_regiment() -> Map3DView:
 
 func _stands_at() -> Vector2:
 	var row := Units.row(session.kernel.data, _code, session.kernel.state)
-	return Vector2(float(row["x"]), float(row["y"]))
+	return Vector2(float(row.x), float(row.y))
 
 
 func _order_march() -> void:
@@ -69,6 +69,59 @@ func test_a_marching_piece_holds_still_on_a_pause_and_goes_on_from_there() -> vo
 	_run(0.2)
 	units.step(0.1)
 	assert_gt((units._walk.position_of(_code) as Vector2).distance_to(start), there.distance_to(start), "and walks on")
+
+
+## On the way in, a counter's hidden piece already knows its day when the figures come, also the day
+## of an order given a moment before.
+func test_a_piece_has_its_day_before_the_camera_is_near_enough() -> void:
+	var view := _near_a_regiment()
+	var units := view._units as Map3DLayerUnits
+	var leave := view._ctx.cam.distance * 2.0
+	view.look_at_pack(_stands_at(), leave * 1.4)
+	assert_false(units.shown, "counters")
+	_order_march()
+	units.step(0.0)
+	var day: Map3DDayMarch = units._walk._days[_code]
+	assert_true(day.goes(), "the order's march")
+	view.look_at_pack(_stands_at(), leave * 0.9)
+	assert_true(units.shown, "figures")
+	units.step(0.0)
+	assert_same(units._walk._days[_code], day, "nothing is reckoned again in the frame that shows them")
+
+
+## The new day comes to the pieces one a frame. Until its turn a marching one walks yesterday's last
+## stretch: it never stands and never steps back.
+func test_a_marching_piece_walks_on_while_the_others_get_their_day() -> void:
+	var units := _near_a_regiment()._units as Map3DLayerUnits
+	_order_march()
+	units.step(0.0)
+	session.clock.set_speed(1)
+	_run(0.97)
+	units.step(0.1)
+	var share: FrameShare = autofree(FrameShare.new(session.kernel.data))
+	share.steps_a_frame = 1
+	session.kernel.data.balance["frame_share_ms"] = 6.0
+	units.ctx.share = share
+	session.run(&"advance_day")
+	session.clock.set_banked(-0.03)  # the state's day is done a little before the map's
+	var was := units._walk._days[_code] as Map3DDayMarch
+	var at: Vector2 = units._walk.position_of(_code)
+	var held := 0
+	var turned := false
+	for i in units._build.pieces.size() + 3:
+		_run(0.0005)
+		units.step(0.1)
+		var now: Vector2 = units._walk.position_of(_code)
+		var day: Map3DDayMarch = units._walk._days[_code]
+		assert_gt((now - at).dot(day.to - day.from), 0.0, "frame %d" % i)
+		at = now
+		turned = turned or day != was
+		held += int(not turned)
+		share.share_out()
+	session.kernel.data.balance["frame_share_ms"] = 0.0
+	assert_gt(held, 1, "it waited for its turn")
+	assert_true(turned, "and got its new day")
+	assert_eq(units._walk.next_owed(), "", "as did every other")
 
 
 ## Units that stand cost a frame next to nothing, and one ordered to march is not left standing.

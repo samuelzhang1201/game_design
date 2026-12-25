@@ -11,26 +11,41 @@ func test_a_courier_wears_his_kinds_painting_or_the_foul_weather_one() -> void:
 	assert_ne(foul, "")
 	assert_eq(CardArt.courier_painting("ordinary", false), own)
 	assert_eq(CardArt.courier_painting("ordinary", true), foul)
-	assert_eq(CardArt.painting({"kind": "courier", "courier_kind": "ordinary", "foul_weather": true}), foul)
+	var rider := FactCard.Rider.new("courier", "", "", "", "")
+	rider.courier_kind = "ordinary"
+	rider.foul_weather = true
+	assert_eq(CardArt.painting(rider), foul)
 
 
 func test_an_army_card_wears_its_pieces_painting() -> void:
 	var repo := SuiteData.repo()
 	for piece: String in repo.army_art:
-		assert_eq(CardArt.painting({"kind": "army", "piece": piece}),
+		assert_eq(CardArt.painting(_army(piece)),
 			GameArt.path(GameArt.ARMY_PAINTINGS, piece), piece)
-	assert_eq(CardArt.painting({"kind": "army", "piece": ""}), "", "a ghost with no piece")
+	assert_eq(CardArt.painting(_army("")), "", "a ghost with no piece")
 
 
 func test_a_manor_card_wears_its_estates_painting() -> void:
-	assert_eq(CardArt.painting({"kind": "manor", "estate": ""}), "")
+	assert_eq(CardArt.painting(_manor("")), "")
 	var some := ""
 	for key: String in GameArt.table(GameArt.ESTATE_PAINTINGS).art:
 		some = key
 		break
 	if some != "":
-		assert_eq(CardArt.painting({"kind": "manor", "estate": some}), GameArt.path(GameArt.ESTATE_PAINTINGS, some))
+		assert_eq(CardArt.painting(_manor(some)), GameArt.path(GameArt.ESTATE_PAINTINGS, some))
 
 
 func test_a_card_of_another_kind_has_no_painting() -> void:
-	assert_eq(CardArt.painting({"kind": "province", "code": "x"}), "")
+	assert_eq(CardArt.painting(FactCard.Land.new("province", "x", "", "", "")), "")
+
+
+func _army(piece: String) -> FactCard:
+	var card := FactCard.Army.new("army", "", "", "", "")
+	card.piece = piece
+	return card
+
+
+func _manor(estate: String) -> FactCard:
+	var card := FactCard.Manor.new("manor", "", "", "", "")
+	card.estate = estate
+	return card

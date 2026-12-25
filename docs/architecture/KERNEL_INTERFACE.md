@@ -11,7 +11,7 @@ folder `scripts/kernel/`, entered through the class `Kernel`.
 
 | Layer | Folder | May use | May not |
 |---|---|---|---|
-| Kernel | `scripts/kernel/` | itself, `DataRepository`, `GameState` | anything in a higher layer (`ui/`, `llm/`, `common/`, the session among them; `tests/test_layers.gd`); threads (`test_kernel_access.gd`) |
+| Kernel | `scripts/kernel/` | itself, `DataRepository`, `GameState` | anything in a higher layer (`ui/`, `llm/`, `common/`, the session among them; `tests/test_layers.gd`); threads (`tests/test_threads.gd`) |
 | The UI's end of the queues | `Session` (`scripts/ui/session.gd`) | `Kernel`: `post`, `step`, `drain_outbox`, `query` | writing the state; deciding presentation |
 | Model seam | `scripts/llm/` | the kernel's validators | the state directly; it is reached only through `CourtVoice` |
 | Views | `scripts/ui/`, `scripts/map3d/`, `scripts/war_room/`, `scripts/ledger3d/` | kernel **reads** (static queries, state fields, `Kernel.query`); `session.send` / `session.ask` for every write | writing anything the kernel holds |
@@ -41,7 +41,8 @@ Three rules hold everywhere:
 
 `Kernel` (`scripts/kernel/kernel.gd`, `RefCounted`) holds `data: DataRepository`,
 `state: GameState`, `engine: TickEngine` (the day and month machinery) and
-`current_report: TickReport`. One kernel runs one campaign; a test may make its own
+`current_report: TickReport` (the last month closed since the reign began here; null before
+one closes, so also after every load). One kernel runs one campaign; a test may make its own
 with `Kernel.new(repo)`.
 
 ### 2.1 The queues
@@ -66,7 +67,8 @@ writes it; the start then takes this very state, so a campaign the title has sho
 made twice. It is dropped when any reign begins.
 
 The kernel is single-threaded. Every caller runs on the main thread; a worker thread
-hands its result to the main thread before anything is posted.
+hands its result to the main thread before anything is posted, and never reads the state:
+it is given the values it needs when it is made (`FrameLabour`, `UI.md`; `tests/test_threads.gd`).
 
 ### 2.2 Commands
 
@@ -82,14 +84,15 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | | `next_tick()` | `TickReport`, or `null` when a decision blocks the month |
 | | `resolve_battle_decision(token, choice)` | a `DecisionReply`: `ACCEPTED`, `DUPLICATE`, `STALE`, `INVALID` (its `error` says why) or `FAILED`, and the decision's `kind`; for a parley a `BattleParley.Reply`, whose `talk` says how the envoys' step ended (`BattleEnvoysView.result` puts it in messages), because the battle it ends is no longer in `battle_view` |
 | | `apply_event_choice(choice_id)` | an `OrderOutcome.OfEvent`: the event's `effects` (a `show_manor` deed names the manor the screen should open), the `drift` of opinions and the choice's authored `pose` (a `talk_poses.csv` code or `""`); `null` when no such choice waits |
-| Orders | `try_execute(req: ActionRequest)` | `{ok, error, outcome}`, the outcome an `OrderOutcome`; `validate` first, then `execute` |
+| Orders | `try_execute(req: ActionRequest)` | an `OrderOutcome`: what the order did, or refused with its reason; `validate` first, then `execute` |
 | | `form_army_group(codes)`, `disband_army_group(id)` | selection groups; bookkeeping, not orders |
 | | `move_to(location_code)` | `bool` |
 | | `hear(speaker, text, heard_by)`, `apply_order(answer: CourtAnswer)` | a typed order's two halves (section 4.4) |
 | War room | `plant_draft`, `plant_front`, `strike_draft`, `discard_drafts`, `restore_drafts`, `deploy_drafts` | the pencilled orders |
 | | `place_plan_piece`, `move_plan_piece`, `edit_plan_piece`, `remove_plan`, `clear_plans`, `draw_plan`, `reshape_plan`, `shift_plan`, `restyle_plan`, `restore_plans` | the annotations: a new id, `true`, or a count when the write landed (`Kernel.landed`) |
 | Letters | `mark_missive_read(id)`, `mark_missives_seen(id := -1)` | — / whether any was unseen |
-| | a letter's offered orders (its `actions`): read with `MissiveLog.actions_of`, each an `OrderOffer` checked against the state now, as a card's are; a button sends its `request` by `try_execute` | — |
+| | a letter's offered orders (`Missive.orders`): read with `MissiveLog.orders_of`, each an `OrderOffer` checked against the state now, as a card's are; a button sends its `request` by `try_execute` | — |
+| Chapter | `mark_card_seen(card_id)` | whether the player went on from the card (`ChapterCards`) for the first time |
 | Tests, tools | `fixture(edit: Callable)` | — ; `edit(state)` runs inside the step. `scripts/` never posts it |
 | | `hold_day_before_month_end(day_ceiling)` | whether the day rolled back (`tools/map3d/bench.gd`) |
 
@@ -106,7 +109,7 @@ not. One that brings something back is a small class that extends it, in its giv
 | Query (args) | Returns |
 |---|---|
 | `pending_decision()` | the decision the day waits on (`{token, kind, battle_id, choices, ...}`), `{}` when none. `kind`: `encounter` (a face-off's notice, `continue`), `battle_event` (`BattleEvents`), `parley` (`BattleParley`), a `step` at a time: `envoys` (`BattleEnvoys`: `called` is the enemy's opening, `pay:<gold>`, `truce`, `leave` or `defiance`; choices `accept`, `offer:<term>`, `refuse`), then `duel` (`called` is the enemy's champion; choices `champion:<id>`, `pass` or `refuse`), `tactics` (`BattleTacticChoice`: the choice `commanders` takes every commander's pick, and `<unit>=<tactic>,…` names some or all) |
-| `battle_view()` | `BattlePresentation.snapshot`: copied facts and delivered estimates, never battle truth |
+| `battle_view()` | a `BattleView` (`BattlePresentation.snapshot`): what the crown knows of its battles, made new for each call from copied facts and delivered estimates, never battle truth. `decision` is the waiting decision as its window shows it, a `DecisionView` by kind (`BattlePresentation.decision` makes the same of `pending_decision()`); the war room reads a unit's tasks as a `TaskView` and prices one with `BattlePresentation.task_quote` |
 | `event_costs()` | what each choice of the pending event would take: choice id -> `EventSystem.Cost`; `{}` when none waits. A what-if: each choice is answered on a copy |
 | `order_cost(req: ActionRequest)` | what the order would take now, as an `EventSystem.Cost`; null when it would be refused. A what-if: it is run on a copy |
 | `review_drafts()` | the war room's resolutions as they would be sealed now: a what-if |
@@ -134,7 +137,8 @@ every saved field of its state (`GameState.fingerprints()`) at the end of every 
 checks the hashes at the start of the next. A day run in parts is checked before its
 first part and sealed after its last. A write between two steps, by any route, fails an
 assertion that names the two steps and the fields written.
-Release builds skip the check.
+Release builds skip the check, and so does the map's bench (`tools/map3d/bench.gd`), which
+times what a player's build runs.
 
 ## 3. The UI's end: `Session`
 
@@ -189,8 +193,8 @@ Time flows; there is no End Turn. The kernel never sees a second (invariant 2): 
 clock is the player's pacing and lives outside it, in `PlayClock` (`session.clock`).
 `GameRoot._process` (`scripts/app/game_root.gd`) steps it; it runs each due day with `session.run(&"advance_day", …)`.
 
-A day's end is spread over frames: each frame runs parts of it for `time_settle_ms`
-(`balance.csv`; 0 runs it whole, as the test suite does). It begins before the day is out,
+A day's end is spread over frames: it is a work of `FrameShare` (`UI.md`, "What can wait"), one
+part of the day a step; without a share it runs whole, as in the test suite. It begins before the day is out,
 by a little more than the last one took, so the day is settled about as it ends. Until it
 completes `settling` is true and `revision` does not move. The day goes on on the map
 meanwhile: a part walks what it already knows of the day (its march, its ride) and takes nothing new from the state (`Map3DGameView.settling`). A day caught
@@ -223,7 +227,7 @@ They are UI to UI and carry no kernel state.
 
 ```gdscript
 var req := ActionRequest.make("ARMY_MARCH", {"regiment": code, "dest_px": at, ...}, target)
-session.send(&"try_execute", [req], func(result: Dictionary) -> void: ...)
+session.send(&"try_execute", [req], func(outcome: OrderOutcome) -> void: ...)
 ```
 
 `ActionSystem.validate(req, state) -> Dictionary` returns a message (`Msg`,
@@ -232,7 +236,7 @@ and its params. Test it with `Msg.is_ok(m)`; the screens word it with `Words.tex
 `validate_place` is the same for a war-room pencil. Every field that carries the refusal
 on (`try_execute`'s `error`, `OrderPipeline`'s `rejected[].error`, `WarDrafts.review`'s
 `refusal`, a draft's `refused`, `WarFront.plant`'s `refused`, `MapObjects`' action
-`error`, `BattlePresentation`'s `reason`) carries the message. How messages, keys and
+`error`, the `reason` of a battle view's order) carries the message. How messages, keys and
 translation tables work: `docs/design/I18N.md`.
 `ActionSystem.execute(req, state) -> OrderOutcome` returns what the order did: `ok`, or the
 `error` it was refused with; its `effects` in order, each an `Effect` with its `reason`; and
@@ -259,7 +263,7 @@ council feels about it, which drives opinion drift).
 | Foreign realms | `REALM_GIFT` (`kingdom`, `gold`: the gold goes to the realm, its standing rises by `ForeignCourts.gift_worth`), `TRIBUTE_SET` (`kingdom`, `gold`, `months`; `gold` 0 ends it: paid at the month's end by `ForeignCourts.settle_month`) |
 | Credit | `LOAN_BORROW` (`lender` = a house's family, `guilds` or a foreign kingdom, `gold`, `security` = `{manor: cell}` or `{tariff: burg}`: answered at once by `CrownLoans.borrow`), `LOAN_REPAY` (`loan`: all the crown owes on it, a loan in default included, `CrownLoans.repay`), `AID_ASK` (`occasion` = `knight`, `ransom`, `marriage` or `other`: `HouseContract.ask_aid`) |
 | Governance and law | `GOVERNOR_SET`, `LEDGER_AUDIT`, `LAW_SET` |
-| Court | `COUNCIL_CONSULT`, `CHARACTER_REWARD`, `CHARACTER_PUNISH`, `CHARACTER_CONFIDE` |
+| Court | `COUNCIL_CONSULT`, `COUNCIL_DEBATE_RULE` (`side` = one of the two ministers who argue, or `neither`: ends the debate in `state.debate`, `CouncilDebates`), `CHARACTER_REWARD`, `CHARACTER_PUNISH`, `CHARACTER_CONFIDE` |
 | Factions | `FACTION_NEGOTIATE` (`faction`, `terms` = `all`\|`part`: decrees the faction's demand, or half of the way to it), `FACTION_SPLIT` (`faction`, `character`: buys a member away); both `FactionOrders`, answered at once |
 | Spies | `SPY_SEND`, `SPY_MISSION` |
 | Events | `EVENT_CHOICE` (through `OrderPipeline`) |
@@ -291,6 +295,9 @@ court reaction, charges the generic cost if nothing else cost anything, and retu
 ledger lines that actually applied. The screen prints the narrative and then those
 lines, so an overreaching narrative shows as such. Low-stakes minister lines use
 `TemplateVoicer` (no call). Without an API key the game runs offline.
+
+A council debate has a call of its own, `Session.voice_debate` → `Voicer.debate`: it returns the words of the two
+ministers (`DebateLines`), which the screen posts as `hear`, and nothing that changes the state.
 
 ## 5. The day and the month
 
@@ -329,7 +336,7 @@ and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 |---|---|
 | A unit's roster row / its record | `Units.row(repo, code, state)`, `Units.record(state, code)`, `Units.record_or_start(repo, state, code)`, `Units.at_m(repo, state, code)`, `Units.can_fight(repo, state, code)` |
 | The player's or a realm's units | `MapRegiments.regiments_of(repo, realm, state)`, `MapRegiments.army_piece`, `MapRegiments.regiment_arm` |
-| One thing on the map: a pick, a selection, a card's or an order's target, a letter's subject | `MapTarget`: a constructor for each kind, `label`, `province_in`, `realm_in`, `same_as`; a letter's is `MissiveLog.subject_of(letter)`. Two kinds lie nowhere on the map and only a letter is about them: a flow of the LEDGER and a faction |
+| One thing on the map: a pick, a selection, a card's or an order's target, a letter's subject | `MapTarget`: a constructor for each kind, `label`, `province_in`, `realm_in`, `same_as`; a letter's is `Missive.subject`. Two kinds lie nowhere on the map and only a letter is about them: a flow of the LEDGER and a faction |
 | Positions | `ArmyRoute.position_of`, `ArmyRoute.metres_to_pack`, `ArmyRoute.pack_to_metres`, `ArmyRoute.metres_per_pack_px`, `ArmyRoute.order_of`, `ArmyRoute.curve_px` |
 | Counts | `ArmySystem.fit_count`, `ArmySystem.wounded_count`, `MilitaryRoster.fit(state, code)`, `MilitaryRoster.living(state, code)`, `MilitaryQuality.profile` |
 | Commander, cohorts | `UnitRoster.commander_of(state, code)`, `UnitRoster.cohort_ids_of(state, code)` |
@@ -345,7 +352,7 @@ and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 ### 6.3 Change keys
 
 A new `revision` says only that something changed. A view rebuilds when its key changes:
-`[state, state.absolute_day(), state.regiments.hash(), ...]`, and works the key out only
+`[state, state.absolute_day(), StateRecord.revision_of(state.regiments), ...]`, and works the key out only
 when the revision moved: hashing the tables is the dearer part. The 3D map is fed the
 revision with the state (`MapScreen.feed_from`) and keeps its keys through
 `Map3DContext.per_revision`; a state with no kernel behind it (a test's, the title's

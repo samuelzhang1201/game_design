@@ -39,13 +39,13 @@ func test_a_legal_order_says_nothing() -> void:
 
 func test_a_key_is_looked_up_and_its_params_filled() -> void:
 	assert_eq(Words.text(repo, state, Msg.make("order.refused.no_gold", {"gold": 12,
-		"action": DataRepository.authored(repo.actions["CHARACTER_REWARD"], "label")})),
+		"action": repo.actions["CHARACTER_REWARD"].named()})),
 		"Cannot afford to reward a courtier (needs 12 gold)")
 
 
 func test_an_id_is_named_when_it_is_shown() -> void:
 	var code := _mine()
-	var label := String(Units.row(repo, code, state)["label"])
+	var label := Units.label_of(repo, code, state)
 	assert_eq(Words.text(repo, state, Msg.make("order.refused.not_yours", {"regiment": code})),
 		label + " is not yours to command")
 	var cell: int = repo.manors.keys()[0]
@@ -82,7 +82,7 @@ func test_the_same_message_reads_in_another_language() -> void:
 	TranslationServer.set_locale("xx")
 	var code := _mine()
 	var m := Msg.make("order.refused.not_yours", {"regiment": code})
-	assert_eq(Words.text(repo, state, m), String(Units.row(repo, code, state)["label"]) + "不归你指挥")
+	assert_eq(Words.text(repo, state, m), Units.label_of(repo, code, state) + "不归你指挥")
 	assert_eq(Words.text(repo, state, Msg.make("order.refused.off_map")), "That is off the map",
 		"a key the language lacks falls back to English")
 
@@ -94,10 +94,15 @@ const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "o
 	"battle.envoys.opening.", "battle.envoys.agreed.", "battle.envoys.parted.", "battle.envoys.answer.", "battle.envoys.follows.", "battle.envoys.price.",
 	"ui.recruit.status.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.",
 	"army.terrain.", "battle.outcome.", "battle.phase.", "supply.line.", "development.axis.", "battle.policy.", "battle.warrant_status.", "prisoner.status.", "card.king.travel.", "ui.settings.quality.", "ui.settings.daylight.",
-	"army.strength.", "army.compass.", "map.town_group.", "map.town_type.", "map.town_works.", "ui.skill.", "ui.skill_short.",
+	"army.strength.", "army.compass.", "map.town_group.", "map.town_type.", "map.town_works.", "map.province_form.", "map.realm_form.", "ui.skill.", "ui.skill_short.",
 	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.", "aid.occasion.", "ui.talk.opinion_word.", "ui.talk.costs_from.", "hazard.label.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_", "battle.duel.fate.", "battle.duel.worst.", "battle.duel.odds.",
 	"battle.tactic.name.", "battle.tactic.about.", "battle.tactic.foe.", "ui.battle.tactics."]
+## The keys that only a save's history still holds, and what holds each (docs/design/I18N.md §3):
+## they stay in every table, and the code names them no more.
+const RETIRED: Dictionary[String, String] = {
+	"letter.title.conduct": "the title of the Marshal's letters on deserters and plunder that names nobody",
+}
 ## The domains a key literal starts with.
 const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|map|house|realm|loan|faction)"
 
@@ -162,11 +167,17 @@ func test_every_mirrored_data_cell_is_a_line_of_the_table() -> void:
 	for m: Dictionary in DataCsv.parse_csv(DataCsv.table_path("res://data", "words"), ["table", "field", "key", "columns", "prefix", "ops"]):
 		var rows: Array = repo.mirrored_rows(m)
 		assert_false(rows.is_empty(), "%s has rows" % m["table"])
-		for row: Dictionary in rows:
+		for row: Variant in rows:   # a table's dictionary, or a WordedRow
+			var as_written: Dictionary = {}
+			if row is Dictionary:
+				as_written = row.get("_authored", {})
+			elif row is AuthoredPerson:
+				as_written = {"display_name": row.authored_name}
+			var key_of_row: String = row.words_key if row is WordedRow else row[DataRepository.WORDS_KEY]
 			var op_col := String(m["ops"])
 			if op_col != "":
 				var n := -1
-				for raw: String in String((row.get("_authored", {}) as Dictionary).get(op_col, row[op_col])).split(";", false):
+				for raw: String in String(as_written.get(op_col, row.get(op_col))).split(";", false):
 					if raw.strip_edges() == "":
 						continue
 					n += 1
@@ -174,15 +185,15 @@ func test_every_mirrored_data_cell_is_a_line_of_the_table() -> void:
 					var at := int(EventEffects.REASON_AT.get(p[0], p.size()))
 					if p.size() <= at or p[at] == "":
 						continue
-					var line := "%s.%d" % [DataRepository.ops_line(row, op_col), n]
+					var line := "%s.%d" % [key_of_row + "." + op_col, n]
 					keys[line] = true
 					if String(table.get(line, "")) != p[at]:
 						offences.append("%s: %s" % [line, p[at].left(40)])
 			for col: String in String(m["columns"]).split("|", false):
-				var authored := String((row.get("_authored", {}) as Dictionary).get(col, row[col]))
+				var authored := String(as_written.get(col, row.get(col)))
 				if authored == "":
 					continue
-				var key := String(row[DataRepository.WORDS_KEY]) + "." + col
+				var key := key_of_row + "." + col
 				keys[key] = true
 				if String(table.get(key, "")) != authored:
 					offences.append("%s: %s" % [key, authored.left(40)])
@@ -197,18 +208,18 @@ func test_a_seat_and_a_trait_are_named_from_their_mirrored_rows() -> void:
 	assert_eq(Words.text(repo, null, Msg.make("ledger.source.office", {"seat": "chancellor", "character": "nobody"})),
 		"Chancellor: nobody")
 	assert_eq(Words.say(repo, null, "ledger.label.seat", {"seat": "marshal"}), "Marshal")
-	assert_eq(String(repo.traits["amb_content"][DataRepository.WORDS_KEY]), "council.trait.amb_content")
-	assert_eq(Words.data_line(repo, repo.traits["amb_content"], "label"), "Content")
+	assert_eq(repo.traits["amb_content"].words_key, "council.trait.amb_content")
+	assert_eq(Words.text(repo, null, repo.traits["amb_content"].named()), "Content")
 
 
 func test_a_building_a_focus_a_flow_and_a_law_are_named_from_their_mirrored_rows() -> void:
 	assert_eq(Words.say(repo, null, "card.building", {"building": "manor_house"}), "Manor house")
 	assert_eq(Words.say(repo, null, "card.order.hurry", {"building_upper": "manor_house", "gold": 5}), "HURRY MANOR HOUSE — 5g")
 	assert_eq(Words.say(repo, null, "card.focus", {"focus": "grain"}), "Grain fields")
-	assert_eq(String(repo.ledger_governance["workshop"][DataRepository.WORDS_KEY]), "data.flow.workshop")
+	assert_eq(repo.ledger_governance["workshop"].words_key, "data.flow.workshop")
 	assert_eq(Words.law_label(repo, "tax_rate"), "Tax rate")
-	var row: Dictionary = repo.law_effects.filter(func(r: Dictionary) -> bool: return r["law_code"] == "justice_severity")[0]
-	var why: Variant = DataRepository.authored(row, "reason")
+	var row: LawEffect = repo.law_effects.filter(func(r: LawEffect) -> bool: return r.law_code == "justice_severity")[0]
+	var why: Variant = row.explained()
 	assert_true(Msg.is_message(why), "a mirrored cell travels as its line's key")
 	assert_eq(Words.text(repo, null, why), "the villages weigh the courts")
 
@@ -359,7 +370,7 @@ func test_the_reserved_names_are_the_formatters() -> void:
 
 ## Every key the code names is in the English table; every line of the table
 ## is named by the code — by a literal, by a computed prefix, or (the laws
-## screen's words) by `_word("<w>")` for law.<w>.
+## screen's words) by `_word("<w>")` for law.<w> — or is a retired key (RETIRED).
 func test_the_english_table_holds_exactly_the_keys_the_code_names() -> void:
 	var in_table := _table()
 	assert_false(in_table.is_empty(), EN + " loads")
@@ -379,8 +390,9 @@ func test_the_english_table_holds_exactly_the_keys_the_code_names() -> void:
 	var unused: Array = in_table.keys().filter(func(k: String) -> bool:
 		return not literal.has(k) and not words.has(k) and not COMPUTED.any(func(p: String) -> bool: return k.begins_with(p)) \
 			and not mirrored.any(func(p: String) -> bool: return k.begins_with(p)))
+	var retired: Array = RETIRED.keys()
 	assert_eq(missing, [], "keys the code names that %s lacks" % EN)
-	assert_eq(unused, [], "lines of %s no code names: %s" % [EN, str(unused)])
+	assert_eq(unused, retired, "lines of %s no code names: %s" % [EN, str(unused)])
 	assert_true(ProjectSettings.get_setting("internationalization/locale/translations", PackedStringArray()).has(EN),
 		"the project loads the English table")
 
@@ -393,7 +405,7 @@ func test_every_code_word_is_in_the_table() -> void:
 	for pool: String in EventSystem.POOLS:
 		if pool != "treasury":  # its line is ui.talk.costs
 			want.append("ui.talk.costs_from." + pool)
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		want.append("army.arm." + arm)
 	for row: Dictionary in repo.army_morale_bands:
 		want.append("army.morale." + String(row["band"]))
@@ -446,10 +458,14 @@ func test_every_code_word_is_in_the_table() -> void:
 		want.append("law.page_" + tab)
 	for key: String in ["unchanged", "cooldown", "gold", "no_recipient", "honour_bound"]:
 		want.append("law.refusal_" + key)
-	for burg: Dictionary in repo.burgs.values():
-		for word: Array in [["map.town_group.", burg.get("group", "")], ["map.town_type.", burg.get("type", "")]]:
+	for burg: Burg in repo.burgs.values():
+		for word: Array in [["map.town_group.", burg.group], ["map.town_type.", burg.type]]:
 			if String(word[1]) != "" and not want.has(String(word[0]) + String(word[1]).to_lower()):
 				want.append(String(word[0]) + String(word[1]).to_lower())
+	for prov: Province in repo.provinces.values():
+		want.append(Msg.key_of(MapObjects.province_title(repo, prov.code)))
+	for realm: Kingdom in repo.kingdoms.values():
+		want.append(Msg.key_of(MapObjects.realm_title(repo, realm.code)))
 	for sk: String in CharacterFactory.SKILLS:
 		want.append_array(["ui.skill." + sk, "ui.skill_short." + sk])
 	for tab: String in SpeakerDossier.TAB_NAMES:
@@ -460,15 +476,31 @@ func test_every_code_word_is_in_the_table() -> void:
 		want.append("ui.speaker." + speaker.to_lower())
 	for band: String in ConversationScene.OPINION_BANDS:
 		want.append("ui.talk.opinion_word." + band)
-	for law: Dictionary in repo.laws.values():
-		if String(law.get("kind", "")) in ["choice", "toggle"]:
-			for v: String in law.get("values", []):
-				if not want.has("law.value_" + v):
-					want.append("law.value_" + v)
+	for law: LawRule in repo.laws.values():
+		for v in law.options:
+			if not want.has("law.value_" + v):
+				want.append("law.value_" + v)
 	for tier: String in (repo.intel_facts["wealth"] as Dictionary)["tiers"]:
 		want.append("intel.wealth." + tier)
 	var table := _table()
 	assert_eq(want.filter(func(k: String) -> bool: return not table.has(k)), [], "codes with no words")
+
+
+## A province's and a realm's title reads in English as the map pack writes it, and in
+## Chinese keeps the name and nothing else in Latin letters.
+func test_a_province_and_a_realm_are_titled_in_the_players_language() -> void:
+	for prov: Province in repo.provinces.values():
+		assert_eq(Words.text(repo, null, MapObjects.province_title(repo, prov.code)), prov.full_name)
+	for realm: Kingdom in repo.kingdoms.values():
+		assert_eq(Words.text(repo, null, MapObjects.realm_title(repo, realm.code)), realm.full_name)
+	TranslationServer.set_locale("zh")
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	for prov: Province in repo.provinces.values():
+		var said := Words.text(repo, null, MapObjects.province_title(repo, prov.code))
+		assert_string_starts_with(said, prov.label)
+		assert_null(latin.search(said.trim_prefix(prov.label)), said)
+	for realm: Kingdom in repo.kingdoms.values():
+		assert_null(latin.search(Words.text(repo, null, MapObjects.realm_title(repo, realm.code)).trim_prefix(realm.label)))
 
 
 ## Every diplomatic stance the data uses has its words (Intel.STANCE_WORDS):
@@ -487,9 +519,9 @@ func test_every_stance_code_has_its_word() -> void:
 func test_no_line_names_a_kingdom() -> void:
 	var table := _table()
 	for k: String in table:
-		for kingdom: Dictionary in repo.kingdoms.values():
-			var name := String(kingdom["label"]).to_lower()
-			assert_false(name != "" and String(table[k]).to_lower().contains(name), "%s names %s" % [k, kingdom["label"]])
+		for kingdom: Kingdom in repo.kingdoms.values():
+			var name := kingdom.label.to_lower()
+			assert_false(name != "" and String(table[k]).to_lower().contains(name), "%s names %s" % [k, kingdom.label])
 
 
 ## The laws screen's summaries, word for word.
@@ -521,7 +553,7 @@ func test_orders_tasks_and_battle_choices_are_named_by_their_labels() -> void:
 	var r := func(key: String, p: Dictionary) -> String: return Words.text(repo, state, Msg.make(key, p))
 	assert_eq(r.call("outcome.carry.warrant", {"kind": BattleOrders.word(repo, "attack")}), "with a battlefield warrant: all-out attack")
 	assert_eq(r.call("outcome.carry.task", {"task": BattleOrders.word(repo, "flank")}), "with a unit task: flank attack")
-	assert_eq(r.call("outcome.carry.area_task", {"kind": ArmyTasks.kind_label(repo, {"kind": "raid"})}), "with an area task: raid")
+	assert_eq(r.call("outcome.carry.area_task", {"kind": DataRepository.label_of_code(repo.task_kinds, "raid")}), "with an area task: raid")
 	assert_eq(r.call("battle.report_line", {"title": "The Nobles Ask to Charge",
 		"choice": BattleEvents.choice_label(repo, "ev_32", "charge"), "reason": "They ride."}),
 		"The Nobles Ask to Charge — Let the nobles charge. They ride.")
@@ -580,8 +612,8 @@ func test_a_buildings_land_and_prerequisite_are_worded() -> void:
 	assert_eq(Words.land(repo, "any"), "nothing in particular")
 	assert_eq(Words.text(repo, state, Msg.make("order.refused.building_needs_first",
 		{"building": "market", "prereq": "manor_house"})),
-		"The %s needs the %s standing first" % [String(repo.manor_buildings["market"]["label"]).to_lower(),
-			String(repo.manor_buildings["manor_house"]["label"]).to_lower()])
+		"The %s needs the %s standing first" % [repo.manor_buildings["market"].label.to_lower(),
+			repo.manor_buildings["manor_house"].label.to_lower()])
 
 
 ## A message whose own params name `n` is read in its key's plural form
@@ -634,8 +666,8 @@ func test_campaign_messages_word_their_detail() -> void:
 		"Cannot restore the army's personnel: No saved realm found.")
 	assert_eq(CampaignMessages.text(repo, null, Kernel.Result.CAMPAIGN_INVALID, "a raw reason"),
 		"This reign cannot begin: a raw reason")
-	assert_eq(Words.text(repo, null, CampaignMessages.day_stopped(Msg.make("campaign.invalid_organization"))),
-		"The day's resolution stopped: invalid organization")
+	assert_eq(Words.text(repo, null, CampaignMessages.day_stopped(Msg.make("campaign.no_save"))),
+		"The day's resolution stopped: No saved realm found.")
 
 
 ## A developer diagnostic (Msg.diag) is its code and its params as

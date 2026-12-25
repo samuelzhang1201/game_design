@@ -101,8 +101,9 @@ func test_broken_promise_becomes_minister_beat_before_concerns() -> void:
 	if s.pending_event != null:
 		engine.events.apply_choice(s.pending_event.choices[0].choice_id, s)
 		r.event = null
-	r.promise_events.append({"character_id": "char_marshal",
-		"promise_code": "LEVY_RAISE", "status": "broken"})
+	var broken := RoyalPromise.new("char_marshal", "LEVY_RAISE")
+	broken.status = RoyalPromise.BROKEN
+	r.promise_events.append(broken)
 	var beats := ConversationBeats.build(r, s, data)
 	assert_true(beats[0] is ConversationBeats.OfMinister)
 	assert_eq(beats[0].portrait_id, "char_marshal")

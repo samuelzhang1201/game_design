@@ -16,6 +16,7 @@
 [ext_resource type="Script" uid="uid://d3hbtwaqgtjpc" path="res://scripts/ui/map/army_order_menu.gd" id="17_gqhc3"]
 [ext_resource type="Script" uid="uid://dq7am4164rjll" path="res://scripts/ui/map/spy_order_menu.gd" id="18_2l08m"]
 [ext_resource type="PackedScene" uid="uid://rkch67nhd00f" path="res://scenes/war_table/council_seal.tscn" id="19_wq8a6"]
+[ext_resource type="Script" uid="uid://d2hqhn80nix8s" path="res://scripts/ui/scroll_fade.gd" id="21_fade"]
 
 [sub_resource type="Gradient" id="Gradient_tdim"]
 offsets = PackedFloat32Array(0, 0.42, 1)
@@ -42,6 +43,12 @@ shadow_color = Color(0, 0, 0, 0.45)
 shadow_size = 9
 shadow_offset = Vector2(4, 8)
 
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_inkrule"]
+color = Color(0.23, 0.16, 0.1, 0.32)
+grow_begin = -4.0
+grow_end = -4.0
+vertical = true
+
 [node name="ConversationScene" type="Control" unique_id=1715265354 node_paths=PackedStringArray("narration_left_frame", "narration_right_frame", "narration_left", "narration_right")]
 layout_mode = 3
 anchors_preset = 15
@@ -51,7 +58,9 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_crqts")
 sheet_height = 224.0
-event_sheet_height = 330.0
+event_sheet_height = 300.0
+sheet_width = 950.0
+sheet_margin = 10.0
 narration_left_frame = NodePath("AudienceLayer/Stage/Above/NarrationLeftFrame")
 narration_right_frame = NodePath("AudienceLayer/Stage/Above/NarrationRightFrame")
 narration_left = NodePath("AudienceLayer/Stage/Above/NarrationLeftFrame/NarrationLeft")
@@ -97,7 +106,7 @@ layout_mode = 1
 
 [node name="AudienceLayer" type="Control" parent="." unique_id=732824053]
 unique_name_in_owner = true
-editor_description = "Laid exactly over MapPanel at runtime (it follows the map when the council column opens) and shown only while someone speaks, an event stands or the opening narration reads. The table under the talk: the speaker stands in Above, cut at the waist by the sheet's top edge; the sheet lies along the map's foot. The figure, the painting, the words and the options are filled at runtime."
+editor_description = "Laid exactly over MapPanel at runtime (it follows the map when the council column opens) and shown only while someone speaks, an event stands or the opening narration reads. The table under the talk: the speaker stands in Above, cut at the waist by the talk box's top edge. The Stage is as wide as the box and is placed at runtime: centred on the map, or beside the facts column. The figure, the painting, the words and the options are filled at runtime."
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -120,9 +129,9 @@ expand_mode = 1
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 10.0
-offset_right = -10.0
-offset_bottom = -10.0
+offset_left = 153.0
+offset_right = -153.0
+offset_bottom = -20.0
 mouse_filter = 2
 theme_override_constants/separation = 0
 
@@ -220,7 +229,7 @@ stretch_mode = 6
 
 [node name="TalkSheet" type="PanelContainer" parent="AudienceLayer/Stage" unique_id=1180100763]
 unique_name_in_owner = true
-editor_description = "The sheet the talk is written on, laid along the foot of the map: its height is the beat's (sheet_height, or event_sheet_height for an event's longer prose, on the screen's root). Its left margin is the room the speaker stands in."
+editor_description = "The talk box: a vellum page in a leather border with brass corners (talk_sheet.tres), near the foot of the map. Its height is sheet_height, and an event's grows with its prose up to event_sheet_height; its width is sheet_width at most (all on the screen's root)."
 custom_minimum_size = Vector2(0, 224)
 layout_mode = 2
 theme = ExtResource("6_r20hk")
@@ -228,7 +237,7 @@ theme_override_styles/panel = ExtResource("20_tsheet")
 
 [node name="SheetRow" type="HBoxContainer" parent="AudienceLayer/Stage/TalkSheet" unique_id=1929235597]
 layout_mode = 2
-theme_override_constants/separation = 36
+theme_override_constants/separation = 16
 
 [node name="WordsSide" type="VBoxContainer" parent="AudienceLayer/Stage/TalkSheet/SheetRow" unique_id=1042209875]
 unique_name_in_owner = true
@@ -321,6 +330,12 @@ size_flags_horizontal = 3
 theme_type_variation = &"TalkOrder"
 placeholder_text = "Speak your mind..."
 
+[node name="InkRule" type="VSeparator" parent="AudienceLayer/Stage/TalkSheet/SheetRow" unique_id=771204836]
+editor_description = "A thin ink line between what is said and what can be answered."
+layout_mode = 2
+theme_override_constants/separation = 1
+theme_override_styles/separator = SubResource("StyleBoxLine_inkrule")
+
 [node name="ChoicesSide" type="VBoxContainer" parent="AudienceLayer/Stage/TalkSheet/SheetRow" unique_id=1792264322]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(250, 0)
@@ -351,9 +366,18 @@ mouse_filter = 2
 theme_type_variation = &"TalkMark"
 text = "¶"
 
+[node name="SpeechFade" type="Control" parent="AudienceLayer" unique_id=771204837 node_paths=PackedStringArray("scroll")]
+editor_description = "The sign that the words go on below: the foot of SpeechScroll fades into the page. It lies over the talk box and is placed each frame."
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("21_fade")
+scroll = NodePath("../Stage/TalkSheet/SheetRow/WordsSide/SpeechScroll")
+metadata/paper_ground = Color(0.8745098, 0.8, 0.6509804, 1)
+
 [node name="MinisterPanel" type="PanelContainer" parent="." unique_id=1501378524]
 unique_name_in_owner = true
-editor_description = "The facts column. It lies over the talk stage (it follows AudienceLayer among the children) because it is what the player asked to look at; the sheet's words start right of it. At runtime its cards write in paper ink (WarTable.ink_column) and its paper is drawn only as tall as the realm's card (WarTable.fit_report); the cards themselves are added in code."
+editor_description = "The facts column. It lies over the talk stage (it follows AudienceLayer among the children) because it is what the player asked to look at; the talk box stands beside it while it is open. At runtime its cards write in paper ink (WarTable.ink_column) and its paper is drawn only as tall as the realm's card (WarTable.fit_report); the cards themselves are added in code."
 layout_mode = 0
 anchor_bottom = 1.0
 offset_left = 12.0
@@ -362,7 +386,7 @@ offset_right = 252.0
 offset_bottom = -60.0
 theme = ExtResource("6_r20hk")
 theme_override_styles/panel = ExtResource("7_0llnm")
-metadata/paper_ground = Color(0.8235294, 0.7411765, 0.5647059, 1)
+metadata/paper_ground = Color(0.8666667, 0.7921569, 0.63529414, 1)
 
 [node name="MVBox" type="VBoxContainer" parent="MinisterPanel" unique_id=1601692104]
 layout_mode = 2

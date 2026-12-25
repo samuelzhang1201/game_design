@@ -12,6 +12,10 @@ extends RefCounted
 const TOWN_TIERS := {"village": 0, "town": 1, "fort": 1, "city": 2, "capital": 3}
 
 
+static func tier_of(town: Burg) -> int:
+	return 3 if town.is_capital else int(TOWN_TIERS.get(town.group, 0))
+
+
 ## `sheet` is the laid sheet's key (WarSheets.union) or a sheet index.
 static func cache_key(state: GameState, sheet: Variant) -> int:
 	return hash([sheet, state.province_owner.hash(), state.manor_province.hash()])
@@ -113,13 +117,13 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 	var codes: Array = repo.burgs.keys()
 	codes.sort()
 	for code: String in codes:
-		var b: Dictionary = repo.burgs[code]
-		var at := Vector2(float(b["x"]), float(b["y"]))
+		var b := repo.burgs[code]
+		var at := b.at
 		if not keep.has_point(at):
 			continue
-		var tier := 3 if String(b.get("is_capital", "0")) == "1" else int(TOWN_TIERS.get(String(b.get("group", "")), 0))
-		var t := {"code": code, "at": (at - r.position) * k, "tier": tier, "label": String(b["label"]) if tier >= name_tier else "",
-			"walls": String(b.get("features", "")).split("|").has("walls"), "port": String(b.get("is_port", "0")) == "1"}
+		var tier := tier_of(b)
+		var t := {"code": code, "at": (at - r.position) * k, "tier": tier, "label": b.label if tier >= name_tier else "",
+			"walls": b.has_walls(), "port": b.is_port}
 		t.merge(town_marks(repo, code))
 		t["name_dx"] = name_dx(repo, tier, px_k, sheet)
 		# a works glyph stands above the ring, a market's scales below it — clear

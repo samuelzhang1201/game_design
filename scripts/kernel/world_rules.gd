@@ -5,20 +5,14 @@ extends RefCounted
 ## RNG, no Nodes: the one part of credibility a player cannot argue with,
 ## because no model is consulted.
 
-## Returns {"vetoed": bool, "rule_code": String, "reason": String}.
-## `magnitude` is the claim's numeric size where one applies (army size, gold);
-## pass 0.0 for claims that carry no number.
-static func veto(data: DataRepository, claim_type: String, text: String,
-		magnitude: float) -> Dictionary:
-	var lowered := text.to_lower()
-	for code in data.world_rules:
+## The code of the first rule that makes `said` impossible, "" when none does.
+static func broken_by(data: DataRepository, said: Statement) -> String:
+	var lowered := said.text.to_lower()
+	for code: String in data.world_rules:
 		var row: Dictionary = data.world_rules[code]
-		if String(row["verdict"]) != "impossible":
-			continue
-		if _matches(row, claim_type, lowered, magnitude):
-			return {"vetoed": true, "rule_code": String(code),
-				"reason": String(row.get("notes", ""))}
-	return {"vetoed": false, "rule_code": "", "reason": ""}
+		if String(row["verdict"]) == "impossible" and _matches(row, said.claim_type, lowered, said.magnitude):
+			return code
+	return ""
 
 static func _matches(row: Dictionary, claim_type: String, lowered_text: String,
 		magnitude: float) -> bool:

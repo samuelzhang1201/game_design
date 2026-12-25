@@ -4,8 +4,8 @@ extends Control
 ## It makes the overlays and keeps their stacking, switches the screens, routes the
 ## bottom bar, holds the map view switches and opens audiences; its components do the
 ## rest: the tools over the map (`tools`, ShellTools), the battles (`battles`,
-## ShellBattles), the day's news and the clock's gate (`day`, ShellDay) and the spy
-## reports (`reports`, ShellReports). It runs under the flow, GameRoot
+## ShellBattles), the day's news and the clock's gate (`day`, ShellDay), the spy
+## reports (`reports`, ShellReports) and the chapter's cards (`cards`, ShellCards). It runs under the flow, GameRoot
 ## (scripts/app/game_root.gd), which extends it: the flow says which top-level
 ## state the game is in, and the shell never names it (its hooks, at the end).
 
@@ -45,6 +45,8 @@ var reports := ShellReports.new(self)
 var battles := ShellBattles.new(self)
 ## The clock's gate and the day's and the month's news (ShellDay).
 var day := ShellDay.new(self)
+## The chapter's full-screen cards over the court (ShellCards).
+var cards := ShellCards.new(self)
 ## The tools over the map and their door (ShellTools).
 var tools := ShellTools.new(self)
 var _bottom_bar: BottomBar
@@ -150,13 +152,20 @@ func __shown_off_title(o: CanvasItem) -> Callable:
 ## The overlays bottom to top: the stacking order every raise restores.
 func _overlays_in_order() -> Array[Node]:
 	return [_bottom_bar, _news_ticker, battles.strip, battles.orders, _info_screen, _ledger_screen, _war_room_screen,
-		_missive_screen, _laws_screen, _recruitment_panel, battles.encounter, battles.parley, battles.tactics, battles.panel, battles.report_panel, battles.prisoner_panel, battles.dossier, _report_popup, _pause_menu, _graphics_page]
+		_missive_screen, _laws_screen, _recruitment_panel, battles.encounter, battles.parley, battles.tactics, battles.panel, battles.report_panel, battles.prisoner_panel, battles.dossier, cards.card(), _report_popup, _pause_menu, _graphics_page]
 
 ## Puts the overlays back in their stacking order, topmost last.
 func raise_overlays() -> void:
 	for o: Node in _overlays_in_order():
 		if o != null:
 			move_child(o, get_child_count() - 1)
+
+## `o` over the screens, and over it again what stands above it in the order.
+func raise_from(o: Node) -> void:
+	var order := _overlays_in_order()
+	for above: Node in order.slice(order.find(o)):
+		if above != null:
+			move_child(above, get_child_count() - 1)
 
 ## One overlay as a screen switch leaves it: its switch rule (shut, hidden,
 ## the bar shown off the title — see place_overlay), then raised over the
@@ -481,13 +490,19 @@ func _switch_to(new_state: State) -> void:
 		_settle_overlay(o, new_state)
 	battles.refresh_encounter()
 
-## An audience with councillor `id` from the court (a click
-## on their miniature by the seal): the conversation stage opens on them —
-## their own matter from this month's report if they have one (then they are
-## heard), else they greet the crown — and the player is taken to where they
-## stand. Waving them on returns to the court.
+## An audience with councillor `id` (a click on their miniature by the seal):
+## they are heard — their own matter from this month's report if they have one,
+## else they greet the crown — and the player is taken to where they stand.
+## From the court the conversation stage opens on them, and waving them on
+## returns to it. A stage already open takes their matter up next. While an
+## event, a debate or the narration holds the stage only the event's presenter is heard,
+## on a stage of their own.
 func audience_with(id: String) -> void:
 	if session.kernel.state == null or not session.kernel.state.characters.has(id):
+		return
+	var stage := current_screen as ConversationScene
+	if stage != null and stage.authored_scene_on() \
+			and id != ConversationBeats.event_presenter(session.kernel.state, session.kernel.data):
 		return
 	if tools.room_must_ask():
 		tools.leave_war_room(audience_with.bind(id))
@@ -498,17 +513,26 @@ func audience_with(id: String) -> void:
 	# it stands in the window first, their own matter after.
 	if session.kernel.state.pending_event != null and id == ConversationBeats.event_presenter(session.kernel.state, session.kernel.data):
 		beats.append(ConversationBeats.OfEvent.of(session.kernel.state.pending_event))
+	# Then the quarrel they have a part in: both come to the sheet for it.
+	var debate := CouncilDebates.standing(session.kernel.state)
+	if debate != null and debate.has(id):
+		beats.append_array(ConversationBeats.of_debate(debate))
 	if session.kernel.current_report != null:
 		for b in ConversationBeats.build(session.kernel.current_report, session.kernel.state, session.kernel.data):
 			if b is ConversationBeats.OfMinister and b.portrait_id == id:
 				beats.append(b)
 	if beats.is_empty():
-		beats.append(ConversationBeats.OfMinister.of(id, c.display_name,
+		beats.append(ConversationBeats.OfMinister.of(id,
 			TemplateVoicer.line(session.kernel.data, "audience_open", c.traits, session.kernel.state.tick)))
+	if stage != null and not stage.authored_scene_on():
+		stage.take_up(id, beats)
+		return
 	_switch_to(State.CONVERSATION)
-	var stage := current_screen as ConversationScene
-	stage.seek(id, not beats[0] is ConversationBeats.OfEvent)
-	stage.start(beats, session.kernel.current_report if session.kernel.current_report != null else TickReport.new())
+	stage = current_screen as ConversationScene
+	# the walk to another room is answered on a later frame: the talk starts there
+	await stage.seek(id, beats[0] is ConversationBeats.OfMinister)
+	if is_instance_valid(stage) and stage == current_screen:
+		stage.start(beats, session.kernel.current_report if session.kernel.current_report != null else TickReport.new())
 
 ## The conversation stage already spoke the
 ## event/concerns/pitches/outcomes; COURT re-entered after it shows only
@@ -518,6 +542,7 @@ func _on_conversation_finished() -> void:
 	tools.refresh_missive_badge()   # an answer may have left a letter (the bond's page)
 	_switch_to(State.COURT)
 	(current_screen as CourtScreen).enter_court(session.kernel.current_report)
+	cards.show_due()
 
 
 ## The paid recruitment window is created only when the host asks for it.

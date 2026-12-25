@@ -14,8 +14,8 @@ func test_a_thing_the_map_knows_opens_the_maps_own_card() -> void:
 	var home := MapManors.home_province(data, s)
 	var cell := int(MapManors.manors_of_province(data, home, s)[0])
 	assert_eq(str(LedgerCards.carded(data, s, "manor:%d" % cell)), str(MapTarget.manor(cell)))
-	var reg: Dictionary = MapRegiments.regiments_of(data, data.resolve_realm("player_realm"), s)[0]
-	var code := String(reg["regiment_code"])
+	var reg: Unit = MapRegiments.regiments_of(data, data.resolve_realm("player_realm"), s)[0]
+	var code := reg.regiment_code
 	assert_eq(str(LedgerCards.carded(data, s, "regiment:" + code)), str(MapTarget.regiment(code)))
 
 func test_a_pools_card_lists_its_threads_with_their_sources() -> void:
@@ -58,7 +58,7 @@ func test_show_on_map_has_a_place_for_places_only() -> void:
 	var home := MapManors.home_province(data, s)
 	var place := LedgerCards.place_of(data, s, "province:" + home)
 	assert_eq(place.kind, MapTarget.Kind.PROVINCE)
-	assert_eq(place.at.x, roundi(float(data.provinces[home]["center_x"])))
+	assert_eq(place.at.x, roundi(data.provinces[home].at.x))
 	assert_null(LedgerCards.place_of(data, s, "type:gold"))
 	assert_null(LedgerCards.place_of(data, s, "character:you"))
 
@@ -95,7 +95,7 @@ func test_a_merged_thread_names_how_many_it_stands_for() -> void:
 			break
 	assert_not_null(merged, "the home province carries a merged thread")
 	var row := Ledger.link_row(data, merged.type)
-	var label := String(Ledger.type_row(data, String(row["from_type"]))["label"]).to_lower()
+	var label := Ledger.type_row(data, row.from_type).label.to_lower()
 	var prefix := "%d %s: " % [merged.count, label]
 	var lines: Array = Array(Words.each(data, s, LedgerCards.entry(data, s, home, g).lines))
 	assert_true(lines.any(func(t: String) -> bool: return t.begins_with(prefix + merged.verb)),

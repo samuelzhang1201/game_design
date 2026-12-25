@@ -21,7 +21,7 @@ func test_untouched_campaign_reports_the_packs_own_owners() -> void:
 		"nothing has moved, so nothing is stored")
 	for code: String in data.provinces:
 		assert_eq(MapOwnership.owner_of(data, state, code),
-			String(data.provinces[code]["kingdom_code"]),
+			data.provinces[code].kingdom_code,
 			"%s still belongs to the pack's kingdom" % code)
 
 ## The whole scheme rests on provinces tiling their kingdom exactly: if they
@@ -48,10 +48,10 @@ func test_transfer_moves_the_province_and_says_why() -> void:
 	assert_eq(MapOwnership.provinces_of(data, state, _player()).size(),
 		mine.size() - 1, "the loser is one province lighter")
 	assert_eq(state.territory_log.size(), 1, "the transfer is on the record")
-	var entry: Dictionary = state.territory_log[0]
-	assert_eq(String(entry["reason"]), "raid", "and it carries its reason")
-	assert_eq(String(entry["from"]), _player())
-	assert_eq(String(entry["to"]), _raider())
+	var entry := state.territory_log[0]
+	assert_eq(entry.reason, "raid", "and it carries its reason")
+	assert_eq(entry.from, _player())
+	assert_eq(entry.to, _raider())
 
 func test_transfer_redraws_both_borders() -> void:
 	var mine := MapOwnership.provinces_of(data, state, _player())
@@ -97,7 +97,7 @@ func test_a_pre_territory_save_loads_as_the_packs_map() -> void:
 	assert_true(restored.province_owner.is_empty())
 	for code: String in data.provinces:
 		assert_eq(MapOwnership.owner_of(data, restored, code),
-			String(data.provinces[code]["kingdom_code"]))
+			data.provinces[code].kingdom_code)
 
 ## The label follows the territory, so a kingdom that loses its edge provinces
 ## has its name drawn over what it still holds.

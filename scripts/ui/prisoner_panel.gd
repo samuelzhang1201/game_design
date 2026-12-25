@@ -10,9 +10,8 @@ const KINDS := ["ransom", "exchange", "release"]
 signal action_requested(code: String, params: Dictionary)
 signal character_selected(id: String)
 signal closed
-var _view: Dictionary = {}
-## The view as it was handed over, its messages not yet worded.
-var _handed: Dictionary = {}
+## The view shown; its messages not yet worded.
+var _view: PrisonerView = null
 
 func _enter_tree() -> void:
 	session = Session.of(self)
@@ -34,22 +33,20 @@ func _ready() -> void:
 	%Settle.pressed.connect(func() -> void:
 		if not %Settle.disabled: action_requested.emit("PRISONER_SETTLE", {"proposal_id":_proposal_id()}))
 
-func show_view(view: Dictionary) -> void:
-	_handed = view
-	# the battle view's prisoners hold messages: worded once here
-	view = Words.worded(session.kernel.data, session.kernel.state, view)
+func show_view(view: PrisonerView) -> void:
+	if view == null:
+		view = PrisonerView.new()
 	_view = view
-	%Summary.text = Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.summary", {"held": UiPalette.format_int(int(view.get("current_count", 0))), "captured": UiPalette.format_int(int(view.get("historical_captured", 0)))})
-	var selected := _selected(%Batch)
-	var old_id := String(selected.get("id", ""))
+	%Summary.text = Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.summary", {"held": UiPalette.format_int(view.current_count), "captured": UiPalette.format_int(view.historical_captured)})
+	var old_id := _id_of(_batch(%Batch))
 	var remembered := _remember(%Batch, %Count, %Wounded, %Names)
 	var reciprocal := _remember(%Reciprocal, %OtherCount, %OtherWounded, %OtherNames)
 	%Batch.clear()
 	%Reciprocal.clear()
-	for batch: Dictionary in view.get("batches", []):
-		%Batch.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.batch", {"holder": batch.get("holder_label", Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.holding_regiment")), "people": _people(int(batch.get("count", 0))), "origin": batch.get("origin_label", batch.get("origin_realm", ""))}))
+	for batch in view.batches:
+		%Batch.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.batch", {"holder": _words(batch.holder_label), "people": _people(batch.count), "origin": _words(batch.origin_label)}))
 		%Batch.set_item_metadata(%Batch.item_count - 1, batch)
-		if String(batch.get("id", "")) == old_id: %Batch.select(%Batch.item_count - 1)
+		if batch.id == old_id: %Batch.select(%Batch.item_count - 1)
 	if %Batch.item_count > 0:
 		_batch_selected(%Batch.selected)
 		_restore(remembered, %Batch, %Count, %Wounded, %Names)
@@ -58,79 +55,91 @@ func show_view(view: Dictionary) -> void:
 		%People.clear()
 	if %Reciprocal.item_count > 0:
 		for i: int in %Reciprocal.item_count:
-			if String(_selected_at(%Reciprocal, i).get("id", "")) == String(reciprocal.get("id", "")): %Reciprocal.select(i)
+			if (%Reciprocal.get_item_metadata(i) as KingReport.CustodyReading).id == String(reciprocal.get("id", "")): %Reciprocal.select(i)
 		_reciprocal_selected(%Reciprocal.selected)
 		_restore(reciprocal, %Reciprocal, %OtherCount, %OtherWounded, %OtherNames)
 	var previous := _proposal_id()
 	%Proposal.clear()
-	for proposal: Dictionary in view.get("proposals", []):
+	for proposal in view.proposals:
 		%Proposal.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.proposal_item", {
-			"kind": _kind_label(String(proposal.get("kind", ""))), "gold": UiPalette.format_int(int(proposal.get("request", {}).get("money", 0))),
-			"status": Words.word("prisoner.status", String(proposal.get("status", "proposed")))}))
+			"kind": _kind_label(proposal.request.kind), "gold": UiPalette.format_int(proposal.request.money),
+			"status": Words.word("prisoner.status", proposal.status)}))
 		%Proposal.set_item_metadata(%Proposal.item_count - 1, proposal)
-		if String(proposal.get("id", "")) == previous: %Proposal.select(%Proposal.item_count - 1)
+		if proposal.id == previous: %Proposal.select(%Proposal.item_count - 1)
 	_proposal_selected(%Proposal.selected)
 	_kind_selected(%Kind.selected)
 	%Status.text = ""
 	show()
 
-func _selected_at(picker: OptionButton, index: int) -> Dictionary:
-	return picker.get_item_metadata(index)
+## The agreement the picker stands on; null for none.
+func _proposal() -> PrisonerView.Proposal:
+	return %Proposal.get_item_metadata(%Proposal.selected) as PrisonerView.Proposal if %Proposal.selected >= 0 else null
 
-func _selected(picker: OptionButton) -> Dictionary:
-	return picker.get_item_metadata(picker.selected) if picker.selected >= 0 else {}
+## The captives the picker stands on; null for none.
+func _batch(picker: OptionButton) -> KingReport.CustodyReading:
+	return picker.get_item_metadata(picker.selected) as KingReport.CustodyReading if picker.selected >= 0 else null
+
+static func _id_of(batch: KingReport.CustodyReading) -> String:
+	return batch.id if batch != null else ""
+
+## A message of the view, in words.
+func _words(message: Variant) -> String:
+	return Words.text(session.kernel.data, session.kernel.state, message)
 
 func _batch_selected(_index: int) -> void:
-	var batch := _selected(%Batch)
+	var batch := _batch(%Batch)
 	_fill_selection(batch, %Count, %Wounded, %Names)
-	%BatchDetails.text = Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.details", {"holder": batch.get("holder_label", ""), "realm": batch.get("holder_realm_label", batch.get("holder_realm", "")), "wounded": UiPalette.format_int(int(batch.get("wounded_count", 0))), "seen": Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.seen_here") if bool(batch.get("current_verified", false)) else Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.last_reported", {"date": Calendar.date_of_day(int(batch.get("observed_day", 0)))})})
-	if String(batch.get("holder_realm", "")) != String(_view.get("player_realm", "")):
+	var seen := Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.seen_here") if batch.current_verified \
+		else Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.last_reported", {"date": Calendar.date_of_day(batch.observed_day)})
+	%BatchDetails.text = Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.details", {"holder": _words(batch.holder_label), "realm": _words(batch.holder_realm_label), "wounded": UiPalette.format_int(batch.wounded_count), "seen": seen})
+	if batch.holder_realm != _view.player_realm:
 		%BatchDetails.text += "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.only_holder")
 	%Reciprocal.clear()
-	for other: Dictionary in _view.get("batches", []):
-		if other.get("holder_realm", "") != batch.get("origin_realm", "") or other.get("origin_realm", "") != _view.get("player_realm", ""): continue
-		%Reciprocal.add_item("%s — %s" % [other.get("holder_label", ""), _people(int(other.get("count", 0)))])
+	for other in _view.batches:
+		if other.holder_realm != batch.origin_realm or other.origin_realm != _view.player_realm: continue
+		%Reciprocal.add_item("%s — %s" % [_words(other.holder_label), _people(other.count)])
 		%Reciprocal.set_item_metadata(%Reciprocal.item_count - 1, other)
 	if %Reciprocal.item_count > 0: _reciprocal_selected(%Reciprocal.selected)
 	_kind_selected(%Kind.selected)
 	%People.clear()
-	for person: Dictionary in batch.get("named", []):
-		%People.push_meta(String(person.id))
-		%People.add_text(String(person.name))
+	for person in batch.named:
+		%People.push_meta(person.id)
+		%People.add_text(_words(person.name))
 		%People.pop()
 		%People.add_text("\n")
 
 func _reciprocal_selected(_index: int) -> void:
-	_fill_selection(_selected(%Reciprocal), %OtherCount, %OtherWounded, %OtherNames)
+	_fill_selection(_batch(%Reciprocal), %OtherCount, %OtherWounded, %OtherNames)
 
-func _fill_selection(batch: Dictionary, count: SpinBox, wounded: SpinBox, names: ItemList) -> void:
-	count.max_value = int(batch.get("count", 0))
+func _fill_selection(batch: KingReport.CustodyReading, count: SpinBox, wounded: SpinBox, names: ItemList) -> void:
+	count.max_value = batch.count
 	count.value = count.max_value
-	wounded.max_value = int(batch.get("wounded_count", 0))
+	wounded.max_value = batch.wounded_count
 	wounded.value = wounded.max_value
 	names.clear()
-	for person: Dictionary in batch.get("named", []):
-		names.add_item(String(person.name))
-		names.set_item_metadata(names.item_count - 1, String(person.id))
+	for person in batch.named:
+		names.add_item(_words(person.name))
+		names.set_item_metadata(names.item_count - 1, person.id)
 		names.select(names.item_count - 1, false)
 	names.visible = names.item_count > 0
 
 func _kind_selected(index: int) -> void:
 	%Exchange.visible = index == 1
 	%Price.visible = index == 0
-	%Propose.disabled = %Batch.item_count == 0 or String(_selected(%Batch).get("holder_realm", "")) != String(_view.get("player_realm", "")) or (index == 1 and %Reciprocal.item_count == 0)
+	%Propose.disabled = %Batch.item_count == 0 or _batch(%Batch) == null \
+		or _batch(%Batch).holder_realm != _view.player_realm or (index == 1 and %Reciprocal.item_count == 0)
 
-func _selection(batch: Dictionary, count: SpinBox, wounded: SpinBox, names: ItemList) -> Dictionary:
+func _selection(batch: KingReport.CustodyReading, count: SpinBox, wounded: SpinBox, names: ItemList) -> Dictionary:
 	var ids: Array = []
 	for index: int in names.get_selected_items(): ids.append(String(names.get_item_metadata(index)))
-	return {"batch_id":String(batch.get("id", "")), "count":int(count.value), "wounded_count":int(wounded.value), "named_ids":ids}
+	return {"batch_id":_id_of(batch), "count":int(count.value), "wounded_count":int(wounded.value), "named_ids":ids}
 
 func _remember(picker: OptionButton, count: SpinBox, wounded: SpinBox, names: ItemList) -> Dictionary:
 	if picker.selected < 0: return {}
-	return _selection(_selected(picker), count, wounded, names).merged({"id":_selected(picker).get("id", "")})
+	return _selection(_batch(picker), count, wounded, names).merged({"id":_id_of(_batch(picker))})
 
 func _restore(previous: Dictionary, picker: OptionButton, count: SpinBox, wounded: SpinBox, names: ItemList) -> void:
-	if previous.is_empty() or previous.id != _selected(picker).get("id", ""): return
+	if previous.is_empty() or previous.id != _id_of(_batch(picker)): return
 	count.value = mini(int(previous.count), int(count.max_value))
 	wounded.value = mini(int(previous.wounded_count), int(wounded.max_value))
 	names.deselect_all()
@@ -139,63 +148,60 @@ func _restore(previous: Dictionary, picker: OptionButton, count: SpinBox, wounde
 
 func _propose() -> void:
 	if %Propose.disabled: return
-	var batch := _selected(%Batch)
+	var batch := _batch(%Batch)
 	var kind := KINDS[%Kind.selected] as String
 	var reason := String(%Reason.text).strip_edges()
 	if reason.is_empty():
 		%Status.text = Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.give_reason")
 		return
 	var batches: Array = [_selection(batch, %Count, %Wounded, %Names)]
-	if kind == "exchange": batches.append(_selection(_selected(%Reciprocal), %OtherCount, %OtherWounded, %OtherNames))
+	if kind == "exchange": batches.append(_selection(_batch(%Reciprocal), %OtherCount, %OtherWounded, %OtherNames))
 	var terms: Dictionary = {}
 	if %Promise.button_pressed: terms["no_fighting_until_day"] = int(%Until.value)
-	action_requested.emit("PRISONER_PROPOSE", {"id":String(_view.get("next_proposal_id", "")), "kind":kind, "batches":batches,
-		"money":int(%Money.value) if kind == "ransom" else 0, "parties":{"proposer":String(_view.get("player_realm", "")), "payer":String(batch.get("origin_realm", "")) if kind == "ransom" else ""}, "terms":terms, "reason":reason})
+	action_requested.emit("PRISONER_PROPOSE", {"id":_view.next_proposal_id, "kind":kind, "batches":batches,
+		"money":int(%Money.value) if kind == "ransom" else 0, "parties":{"proposer":_view.player_realm, "payer":batch.origin_realm if kind == "ransom" else ""}, "terms":terms, "reason":reason})
 
 func _proposal_id() -> String:
-	return String(_selected(%Proposal).get("id", ""))
+	var proposal := _proposal()
+	return proposal.id if proposal != null else ""
 
 func _proposal_selected(_index: int) -> void:
-	var proposal := _selected(%Proposal)
-	var status := String(proposal.get("status", ""))
-	var mine := String(_view.get("player_realm", ""))
-	var required: Array = proposal.get("required_parties", [])
-	var consents: Dictionary = proposal.get("consents", {})
-	var pending := status == "proposed" and mine in required and not consents.has(mine)
+	var proposal := _proposal()
+	var status := proposal.status if proposal != null else ""
+	var pending := status == "proposed" and _view.player_realm in proposal.required_parties and not proposal.consents.has(_view.player_realm)
 	%Accept.disabled = not pending
 	%Reject.disabled = not pending
 	%Settle.disabled = status != "accepted"
-	if proposal.is_empty():
+	if proposal == null:
 		%ProposalDetails.text = Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.no_proposals")
 		return
-	var request: Dictionary = proposal.get("request", {})
-	var lines: PackedStringArray = [Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.agreed_price", {"status": Words.word("prisoner.status", status), "gold": UiPalette.format_int(int(request.get("money", 0)))}), Words.text(session.kernel.data, session.kernel.state, request.get("reason", ""))]
+	var request := proposal.request
+	var lines: PackedStringArray = [Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.agreed_price", {"status": Words.word("prisoner.status", status), "gold": UiPalette.format_int(request.money)}), _words(request.reason)]
 	if status == "fulfilling": lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.riding"))
-	if status in ["rejected", "failed", "unconfirmed"]: lines.append(Words.text(session.kernel.data, session.kernel.state, proposal.get("reason", Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.not_fulfilled"))))
-	for party: String in required:
-		var label := String(_view.get("realm_labels", {}).get(party, party))
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.consent", {"realm": label, "answer": Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.accepted") if bool(consents[party]) else Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.rejected")}) if consents.has(party) else Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.awaiting", {"realm": label}))
-	for selection: Dictionary in request.get("batches", []):
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.selected", {"people": _people(int(selection.get("count", 0))), "wounded": UiPalette.format_int(int(selection.get("wounded_count", 0))), "named": UiPalette.format_int(selection.get("named_ids", []).size())}))
-	var terms: Dictionary = request.get("terms", {})
-	if terms.has("no_fighting_until_day"):
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.promise_forever") if int(terms.no_fighting_until_day) == 0 else Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.promise_until", {"date": Calendar.date_of_day(int(terms.no_fighting_until_day))}))
-	var valuation: Dictionary = proposal.get("valuation", {})
-	if not valuation.is_empty(): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.valuation", {"asking": UiPalette.format_int(int(valuation.get("asking_gold", 0))), "affordable": UiPalette.format_int(int(valuation.get("affordable_gold", 0)))}))
-	if status == "fulfilled":
-		var receipt: Dictionary = proposal.get("result", {})
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.fulfilled", {"people": _people(int(receipt.get("released", 0))), "why": receipt.get("reason", "")}))
-		for payment: Dictionary in receipt.get("payments", []):
-			lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.payment", {"holder": payment.get("holder_label", Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.holding_regiment")), "captor": UiPalette.format_int(int(payment.get("captor_gold", 0))), "crown": UiPalette.format_int(int(payment.get("crown_gold", 0))), "why": payment.get("reason", "")}))
+	if status in ["rejected", "failed", "unconfirmed"]: lines.append(_words(proposal.reason))
+	for party in proposal.required_parties:
+		var label := _words(_view.realm_labels.get(party, party))
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.consent", {"realm": label, "answer": Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.accepted") if proposal.consents[party] else Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.rejected")}) if proposal.consents.has(party) else Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.awaiting", {"realm": label}))
+	for selection in request.batches:
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.selected", {"people": _people(selection.count), "wounded": UiPalette.format_int(selection.wounded_count), "named": UiPalette.format_int(selection.named_ids.size())}))
+	if request.binds_them():
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.promise_forever") if request.no_fighting_until_day == 0 else Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.promise_until", {"date": Calendar.date_of_day(request.no_fighting_until_day)}))
+	var valuation := proposal.valuation
+	if valuation != null: lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.valuation", {"asking": UiPalette.format_int(valuation.asking_gold), "affordable": UiPalette.format_int(valuation.affordable_gold)}))
+	if status == "fulfilled" and proposal.result != null:
+		var receipt := proposal.result
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.fulfilled", {"people": _people(receipt.released), "why": receipt.reason}))
+		for payment in receipt.payments:
+			lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.payment", {"holder": proposal.holder_labels[payment.holder_code], "captor": UiPalette.format_int(payment.captor_gold), "crown": UiPalette.format_int(payment.crown_gold), "why": payment.reason}))
 	%ProposalDetails.text = "\n".join(lines)
 
 func _respond(accepted: bool) -> void:
 	if (%Accept.disabled if accepted else %Reject.disabled): return
 	action_requested.emit("PRISONER_RESPOND", {"proposal_id":_proposal_id(), "accepted":accepted})
 
-func show_result(result: Dictionary) -> void:
+func show_result(outcome: OrderOutcome) -> void:
 	%Status.text = Words.text(session.kernel.data, session.kernel.state,
-		result.get("reason", result.get("error", result.get("status", Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.recorded")))))
+		Msg.make("ui.prisoner.recorded") if outcome.ok else outcome.error)
 
 static func _people(count: int) -> String:
 	return Words.say(null, null, "ui.prisoner.people", {"n": count, "count": UiPalette.format_int(count)})
@@ -211,8 +217,8 @@ func _notification(what: int) -> void:
 func reword() -> void:
 	for i: int in KINDS.size():
 		%Kind.set_item_text(i, _kind_label(String(KINDS[i])))
-	if visible and not _handed.is_empty():
-		show_view(_handed)
+	if visible and _view != null:
+		show_view(_view)
 
 
 ## A proposal's kind by its authored label (prisoner_terms.csv).

@@ -42,7 +42,7 @@ func test_every_outcome_is_reached() -> void:
 	for case: Array in cases:
 		var one := s.copy()
 		one.tick = case[2]
-		(one.event_state["flags"] as Array).append_array(case[3])
+		EventState.edit_of(one).flags.append_array(case[3])
 		one.metrics.merge(case[5], true)
 		if case[4] != "":
 			FactionSystem.found(data, one, BROTHER, case[4], 60, [])
@@ -61,7 +61,7 @@ func test_every_outcome_is_reached() -> void:
 ## The outcome of the hungry crowd in month 24 + `months`, its figures standing still.
 func __crowd_after(months: int, flags: Array, metrics: Dictionary) -> String:
 	var one := s.copy()
-	(one.event_state["flags"] as Array).append_array(flags)
+	EventState.edit_of(one).flags.append_array(flags)
 	one.metrics.merge(metrics, true)
 	for i in mini(months, LAST_MONTH - 25):
 		one.tick = 25 + i
@@ -90,10 +90,10 @@ func test_an_outcome_that_has_to_last_begins_again_when_it_is_broken() -> void:
 
 func test_an_ending_stays_with_its_month_and_its_reason() -> void:
 	s.tick = 23
-	(s.event_state["flags"] as Array).append("spears_turned")
+	EventState.edit_of(s).flags.append("spears_turned")
 	ChapterArcs.settle_month(data, s)
 	s.tick = 24
-	(s.event_state["flags"] as Array).append("border_lost")
+	EventState.edit_of(s).flags.append("border_lost")
 	ChapterArcs.settle_month(data, s)
 	var arc := s.arcs[SPEARS]
 	assert_eq(arc.outcome, "spears_turned")
@@ -102,7 +102,7 @@ func test_an_ending_stays_with_its_month_and_its_reason() -> void:
 
 
 func test_no_story_ends_before_the_second_year() -> void:
-	(s.event_state["flags"] as Array).append_array(["arc1_crushed", "border_lost", "gap_shut"])
+	EventState.edit_of(s).flags.append_array(["arc1_crushed", "border_lost", "gap_shut"])
 	for month in range(1, 13):
 		s.tick = month
 		ChapterArcs.settle_month(data, s)
@@ -113,7 +113,7 @@ func test_no_story_ends_before_the_second_year() -> void:
 func test_the_stories_are_saved_as_they_stand() -> void:
 	s.tick = 25
 	s.metrics.merge({"grain": 90000.0, "peasant_contentment": 70.0}, true)
-	(s.event_state["flags"] as Array).append("border_burned")
+	EventState.edit_of(s).flags.append("border_burned")
 	ChapterArcs.settle_month(data, s)
 	assert_eq(s.arcs[CROWD].months_held, {"fed": 1} as Dictionary[String, int])
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
@@ -151,8 +151,8 @@ func test_an_ended_story_brings_its_scene() -> void:
 	var beat: Dictionary = data.arc_beats[0]
 	assert_eq(beat["arc_id"], CROWD)
 	var first := int(beat["from_tick"])
-	(s.event_state["flags"] as Array).append("gap_shut")
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).flags.append("gap_shut")
+	EventState.edit_of(s).scheduled.clear()
 	s.metrics.merge({"grain": 0.0, "unrest": 10.0}, true)
 	for month in range(first - 7, first):
 		s.tick = month
@@ -173,8 +173,8 @@ func test_an_ended_story_brings_its_scene() -> void:
 
 ## The story that only the last month ends has its scene in the last month's council.
 func test_the_deadline_has_its_scene_too() -> void:
-	s.event_state["scheduled"] = []
-	(s.event_state["flags"] as Array).append("gap_fed")
+	EventState.edit_of(s).scheduled.clear()
+	EventState.edit_of(s).flags.append("gap_fed")
 	s.metrics.merge({"grain": 0.0, "unrest": 80.0}, true)
 	s.tick = LAST_MONTH
 	ChapterArcs.settle_month(data, s)
@@ -185,7 +185,7 @@ func test_the_deadline_has_its_scene_too() -> void:
 ## opens behind its answer.
 func test_the_scene_waits_behind_the_chain() -> void:
 	s.tick = 33
-	s.event_state["scheduled"] = [{"event_id": "c0_38w", "due_tick": 33}, {"event_id": "c0_39", "due_tick": 33}]
+	EventState.edit_of(s).scheduled = [EventState.Beat.new("c0_38w", 33), EventState.Beat.new("c0_39", 33)]
 	var events := EventSystem.new(data)
 	assert_eq(events.roll(s)["event_id"], "c0_39")
 	events.apply_choice("silence", s)
@@ -203,8 +203,8 @@ func test_the_valleys_answer_is_the_one_the_reign_earned() -> void:
 			["suppressed", ["sermons_stopped", "c0_cassian_held"], "c0_38sh"], ["suppressed", ["gap_fed"], "c0_38w"]]:
 		var one := s.copy()
 		one.tick = 30
-		one.event_state["scheduled"] = []
-		(one.event_state["flags"] as Array).append_array(case[1])
+		EventState.edit_of(one).scheduled.clear()
+		EventState.edit_of(one).flags.append_array(case[1])
 		ChapterArc.edit_of(one, CROWD).end(case[0], 29, Msg.make("ui.close"))
 		ChapterArcs.settle_month(data, one)
 		assert_eq(__due(one), [case[2]], str(case))
@@ -212,4 +212,4 @@ func test_the_valleys_answer_is_the_one_the_reign_earned() -> void:
 
 ## The events that wait for a council.
 func __due(state: GameState) -> Array:
-	return state.event_state["scheduled"].map(func(e: Dictionary) -> String: return e["event_id"])
+	return state.event_state.scheduled.map(func(e: EventState.Beat) -> String: return e.event_id)

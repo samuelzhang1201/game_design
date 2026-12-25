@@ -20,12 +20,12 @@ func test_a_town_gets_a_card() -> void:
 	session.run(&"start_campaign", [42])
 	var p := _panel()
 	await wait_process_frames(1)
-	var realm: Dictionary = session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
-	var code := String(realm["capital_burg"])
+	var realm := session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
+	var code := realm.capital_burg
 	p.show_target(MapTarget.burg(code))
 	await wait_process_frames(1)
 	assert_true(p.visible)
-	assert_eq(p.title_label().text, String(session.kernel.data.burgs[code]["label"]))
+	assert_eq(p.title_label().text, session.kernel.data.burgs[code].label)
 	assert_true(p.subtitle_label().visible, "the province and kingdom line")
 	var texts := _grid_texts(p)
 	assert_has(texts, "Population")
@@ -67,7 +67,7 @@ func test_own_province_gets_a_card_and_foreign_land_the_basics() -> void:
 	assert_false(p.hint_label().visible)
 	var foreign := ""
 	for code: String in session.kernel.data.provinces:
-		if String(session.kernel.data.provinces[code]["kingdom_code"]) != session.kernel.data.resolve_realm("player_realm"):
+		if session.kernel.data.provinces[code].kingdom_code != session.kernel.data.resolve_realm("player_realm"):
 			foreign = code
 			break
 	p.show_province(foreign)
@@ -98,7 +98,7 @@ func test_a_card_wears_the_arms_of_its_house() -> void:
 	await wait_process_frames(1)
 	assert_same(p.shield().texture,
 		HouseArms.texture_of_house(session.kernel.data, session.kernel.state, MapManors.owner_of(session.kernel.data, session.kernel.state, cell)))
-	var town := String(session.kernel.data.provinces[mine]["capital_burg"])
+	var town := session.kernel.data.provinces[mine].capital_burg
 	p.show_target(MapTarget.burg(town))
 	await wait_process_frames(1)
 	assert_same(p.shield().texture, HouseArms.texture_of_house(session.kernel.data, session.kernel.state, house))
@@ -110,11 +110,11 @@ func test_a_regiment_opens_its_painted_card() -> void:
 	var p := _panel()
 	await wait_process_frames(1)
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	var r: Dictionary = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
-	p.show_target(MapTarget.regiment(String(r["regiment_code"])))
+	var r: Unit = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
+	p.show_target(MapTarget.regiment(r.regiment_code))
 	await wait_process_frames(1)
 	assert_true(p.visible)
-	assert_eq(p.title_label().text, String(r["label"]))
+	assert_eq(p.title_label().text, r.label)
 	assert_eq(p.rows().get_child_count(), 0, "no plain lines")
 	assert_false(p.preview().visible, "no window onto the map")
 	assert_same(p.shield().texture, HouseArms.texture_of_kingdom(session.kernel.data, mine))
@@ -142,20 +142,20 @@ func test_a_broken_supply_line_is_written_in_the_warning_ink() -> void:
 	await wait_process_frames(1)
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var code := ""
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1" and session.kernel.state.regiments.has(String(r["regiment_code"])):
-			code = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
+		if not r.is_naval and session.kernel.state.regiments.has(r.regiment_code):
+			code = r.regiment_code
 			break
 	var town := String(TownStores.realm_towns(session.kernel.data, session.kernel.state)[0])
 	var rec := SupplyLines.new_record(town, 1000, 1)
-	rec["state"] = SupplyLines.FRONT
+	rec.state = SupplyLines.FRONT
 	session.fixture(func(s: GameState) -> void: s.supply_lines[code] = rec)
 	p.show_target(MapTarget.regiment(code))
 	await wait_process_frames(1)
 	var cell: Label = p.fields().find_child("Stat_army_supply_line", true, false)
 	assert_not_null(cell)
 	assert_eq(cell.theme_type_variation, &"CardWarn")
-	session.fixture(func(_s: GameState) -> void: rec["state"] = SupplyLines.FLOWING)   # rec is the state's own line
+	session.fixture(func(st: GameState) -> void: SupplyLine.edit_of(st, code).state = SupplyLines.FLOWING)
 	p.show_target(MapTarget.regiment(code))
 	await wait_process_frames(1)
 	cell = p.fields().find_child("Stat_army_supply_line", true, false)
@@ -169,16 +169,16 @@ func test_a_courier_flies_his_kingdoms_arms() -> void:
 	await wait_process_frames(1)
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var code := ""
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1":
-			code = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
+		if not r.is_naval:
+			code = r.regiment_code
 			break
-	var c: Dictionary = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
-		{"action_code": "ARMY_GARRISON"}))
-	p.show_target(MapTarget.courier(int(c["id"])))
+	var c: Courier = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
+		CourierOrder.new("ARMY_GARRISON")))
+	p.show_target(MapTarget.courier(c.id))
 	await wait_process_frames(1)
 	assert_true(p.visible)
-	assert_eq(p.title_label().text, Words.text(session.kernel.data, session.kernel.state, CourierCard.title(session.kernel.data, session.kernel.state, int(c["id"]))))
+	assert_eq(p.title_label().text, Words.text(session.kernel.data, session.kernel.state, CourierCard.title(session.kernel.data, session.kernel.state, c.id)))
 	assert_not_null(HouseArms.texture_of_kingdom(session.kernel.data, mine), "the realm has arms to fly")
 	assert_same(p.shield().texture, HouseArms.texture_of_kingdom(session.kernel.data, mine))
 
@@ -212,7 +212,7 @@ func test_a_manor_card_buys_the_manor_from_its_button() -> void:
 	for province: String in MapOwnership.provinces_of(session.kernel.data, session.kernel.state, realm):
 		for c: int in MapManors.manors_of_province(session.kernel.data, province):
 			if not MapManors.is_crowns(session.kernel.data, session.kernel.state, c) \
-					and String(MapManors.purchase_kind(session.kernel.data, session.kernel.state, c)["kind"]) == "domestic":
+					and MapManors.purchase_of(session.kernel.data, session.kernel.state, c).kind == "domestic":
 				cell = c
 				break
 		if cell >= 0:
@@ -261,7 +261,7 @@ func test_a_towns_spy_button_is_disabled_when_the_treasury_cannot_pay() -> void:
 	var burgs := session.kernel.data.burgs.keys()
 	burgs.sort()
 	for b: String in burgs:
-		if not SpySystem.province_controlled(session.kernel.data, session.kernel.state, String(session.kernel.data.burgs[b].get("province_code", ""))):
+		if not SpySystem.province_controlled(session.kernel.data, session.kernel.state, session.kernel.data.burgs[b].province_code):
 			code = b
 			break
 	assert_ne(code, "", "a town the crown does not control")
@@ -304,10 +304,10 @@ func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
 			code = String(p.card_slots.menu_codes()[i])
 			break
 	assert_ne(code, "", "something can be built on the crown's manor")
-	var row: Dictionary = session.kernel.data.manor_buildings[code]
+	var rule := session.kernel.data.manor_buildings[code]
 	assert_true(p.card_slots.select(code))
 	assert_true(p.card_slots.menu.get_item_text(p.card_slots.menu.selected).ends_with("d"), "the days are on the entry")
-	assert_string_contains(p.card_slots.menu.get_item_tooltip(p.card_slots.menu.selected), String(row["label"]),
+	assert_string_contains(p.card_slots.menu.get_item_tooltip(p.card_slots.menu.selected), rule.label,
 		"the entry says what the building yields")
 	assert_eq(p.card_slots.menu.tooltip_text, p.card_slots.menu.get_item_text(p.card_slots.menu.selected),
 		"the whole entry is in the tooltip where the column cuts it")
@@ -323,18 +323,18 @@ func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
 	assert_eq(ghost_style.border_width_left, 0, "its edge is the drawn dashes, not a solid border")
 	var days: Label = p.card_slots.slots_node.find_child("Days", true, false)
 	assert_not_null(days, "a work shows its days")
-	assert_eq(days.text, "%dd" % int(float(row["build_days"])))
+	assert_eq(days.text, "%dd" % rule.build_days)
 	# Gold hurries the masons: one HURRY button per work.
 	var hurry: Button = p.actions_box().find_child("MANOR_RUSH_" + code, true, false)
 	assert_not_null(hurry, "a work in progress offers to be hurried")
 	var per_click := int(session.kernel.data.bal("manor_rush_days_per_click"))
-	assert_eq(hurry.text, UiPalette.command_text("HURRY %s — %dg" % [String(row["label"]).to_upper(),
+	assert_eq(hurry.text, UiPalette.command_text("HURRY %s — %dg" % [rule.label.to_upper(),
 		per_click * int(session.kernel.data.bal("build_rush_gold_per_day"))]))
 	assert_false(hurry.disabled)
 	hurry.pressed.emit()
 	await wait_process_frames(1)
 	assert_eq(ManorBuildings.work_days_left(session.kernel.data, session.kernel.state, cell, code),
-		int(float(row["build_days"])) - per_click, "the days came off")
+		rule.build_days - per_click, "the days came off")
 	assert_eq(p.card_slots.slots_node.get_child_count(), slots)
 	assert_false(p.card_slots.menu_codes().has(code), "no second one offered")
 	var cross: Button = p.card_slots.slots_node.find_child("DEMOLISH_" + code, true, false)
@@ -476,7 +476,7 @@ func test_a_foreign_manor_card_offers_its_spy_first_and_wastes_no_room() -> void
 	for c: int in ids:
 		var prov := MapManors.province_of(session.kernel.data, c, session.kernel.state)
 		if prov != "" and MapOwnership.owner_of(session.kernel.data, session.kernel.state, prov) != realm \
-				and String(MapManors.purchase_kind(session.kernel.data, session.kernel.state, c)["kind"]) != "":
+				and MapManors.purchase_of(session.kernel.data, session.kernel.state, c).kind != "":
 			cell = c
 			break
 	assert_gt(cell, -1, "a foreign manor with an order besides the spy")
@@ -511,7 +511,7 @@ func test_the_buy_button_fits_the_column_and_keeps_its_full_text_as_a_tooltip() 
 	for c: int in ids:
 		var prov := MapManors.province_of(session.kernel.data, c, session.kernel.state)
 		if prov != "" and MapOwnership.owner_of(session.kernel.data, session.kernel.state, prov) != realm \
-				and String(MapManors.purchase_kind(session.kernel.data, session.kernel.state, c)["kind"]) == "foreign":
+				and MapManors.purchase_of(session.kernel.data, session.kernel.state, c).kind == "foreign":
 			cell = c
 			break
 	assert_gt(cell, -1, "a manor the crown may buy across the border")
@@ -537,9 +537,9 @@ func test_the_buy_button_fits_the_column_and_keeps_its_full_text_as_a_tooltip() 
 ## tier-3 "point" match hits a manor, province or burg query alike (distance
 ## 0, same province).
 func _point_report(centre: Vector2) -> void:
-	session.fixture(func(st: GameState) -> void: MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", st.absolute_day(),
+	session.fixture(func(st: GameState) -> void: MissiveLog.add(session.kernel.data, st, Missive.new("spy", "credible", st.absolute_day(),
 		MapTarget.point(centre), "A spy report",
-		[MissiveLog.span("people", "People", 9600, 18800)])))
+		[Missive.Span.new("people", "People", 9600, 18800)])))
 
 
 ## The fogged/reported cards' fact LABELS (_intel_rows' row["label"], e.g.
@@ -589,8 +589,8 @@ func test_the_longest_fogged_and_reported_fact_labels_never_widen_the_left_colum
 			foreign_prov = code
 			break
 	assert_ne(foreign_prov, "", "a foreign province")
-	var prov_row: Dictionary = session.kernel.data.provinces[foreign_prov]
-	var prov_centre := Vector2(float(prov_row.get("center_x", 0)), float(prov_row.get("center_y", 0)))
+	var prov_row := session.kernel.data.provinces[foreign_prov]
+	var prov_centre := prov_row.at
 	p.show_province(foreign_prov)
 	await wait_process_frames(1)
 	assert_lte(p.get_combined_minimum_size().x, ScreenLayout.LEFT_WIDTH,
@@ -608,13 +608,13 @@ func test_the_longest_fogged_and_reported_fact_labels_never_widen_the_left_colum
 	var burg_codes := session.kernel.data.burgs.keys()
 	burg_codes.sort()
 	for code: String in burg_codes:
-		var b: Dictionary = session.kernel.data.burgs[code]
-		if MapOwnership.owner_of(session.kernel.data, session.kernel.state, String(b["province_code"])) != realm:
+		var b := session.kernel.data.burgs[code]
+		if MapOwnership.owner_of(session.kernel.data, session.kernel.state, b.province_code) != realm:
 			foreign_burg = code
 			break
 	assert_ne(foreign_burg, "", "a foreign town")
-	var burg_row: Dictionary = session.kernel.data.burgs[foreign_burg]
-	var burg_centre := Vector2(float(burg_row["x"]), float(burg_row["y"]))
+	var burg_row := session.kernel.data.burgs[foreign_burg]
+	var burg_centre := burg_row.at
 	p.show_target(MapTarget.burg(foreign_burg))
 	await wait_process_frames(1)
 	assert_lte(p.get_combined_minimum_size().x, ScreenLayout.LEFT_WIDTH,
@@ -668,12 +668,12 @@ func test_the_longest_chief_good_row_fits_the_left_column() -> void:
 			break
 	var card := MapCards.manor_card(session.kernel.data, session.kernel.state, cell)
 	var found := false
-	for row: Dictionary in card["intel"]:
-		if Words.text(session.kernel.data, session.kernel.state, row["label"]).ends_with(" a month"):
-			row["label"] = "%s a month" % longest
-			row["text"] = "≈ 10,000–20,000"
-			row["tag"] = "spy · Spring 30, Year 1"
-			row["column"] = "rumour"
+	for row in card.estimates:
+		if row.code == "output":
+			row.label = "%s a month" % longest
+			row.text = "≈ 10,000–20,000"
+			row.tag = "spy · Spring 30, Year 1"
+			row.column = "rumour"
 			found = true
 	assert_true(found, "the card has an output row")
 	var p := _panel()
@@ -725,8 +725,8 @@ func test_a_province_card_reads_in_sections() -> void:
 	session.run(&"start_campaign", [42])
 	var p := _panel()
 	await wait_process_frames(1)
-	var realm: Dictionary = session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
-	var capital := String(session.kernel.data.burgs[String(realm["capital_burg"])]["province_code"])
+	var realm := session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
+	var capital := session.kernel.data.burgs[realm.capital_burg].province_code
 	p.show_province(capital)
 	await wait_process_frames(2)
 	assert_not_null(p.fields().get_node_or_null("Section_holding"), "the holding's heading")

@@ -18,7 +18,9 @@ func before_each() -> void:
 	repo = SuiteData.flat_ground(SuiteData.repo())
 	# Fix the table and weights so the hand sums below hold whatever the
 	# design data is tuned to later.
-	repo.army_speed = {"infantry": 20, "archers": 22, "cavalry": 40, "artillery": 12, "fleet": 100}
+	var paces := {"infantry": 20, "archers": 22, "cavalry": 40, "artillery": 12, "fleet": 100}
+	for arm: String in paces:
+		repo.arm_rules[arm].km_per_day = paces[arm]
 	repo.balance["army_speed_w_arm"] = 40.0
 	repo.balance["army_speed_w_supply"] = 25.0
 	repo.balance["army_speed_w_morale"] = 20.0
@@ -27,8 +29,8 @@ func before_each() -> void:
 
 func test_every_arm_has_a_pace() -> void:
 	var fresh := SuiteData.repo()
-	for arm: String in fresh.world_table("military", "unit_types"):
-		assert_gt(int(fresh.army_speed.get(arm, 0)), 0, arm + " has a km/day in army_speed.csv")
+	for arm: String in fresh.arms:
+		assert_gt(fresh.arm_rules[arm].km_per_day, 0, arm + " has a km/day in army_speed.csv")
 
 
 func test_readiness_is_the_weighted_mean_of_the_four_scores() -> void:
@@ -48,11 +50,11 @@ func test_supplies_score_by_days_in_hand() -> void:
 
 
 func test_a_regiment_marches_at_its_slowest_arm() -> void:
-	var reg := {"infantry": 100, "cavalry": 50, "artillery": 0, "archers": 0, "fleet": 0}
+	var reg := Unit.from_row({"infantry": 100, "cavalry": 50, "artillery": 0, "archers": 0, "fleet": 0})
 	assert_eq(ArmyRoute.base_pace_km(repo, reg), 20, "horse waits for the foot")
-	reg["artillery"] = 2
+	reg.artillery = 2
 	assert_eq(ArmyRoute.base_pace_km(repo, reg), 12, "and everyone waits for the guns")
-	assert_eq(ArmyRoute.base_pace_km(repo, {"cavalry": 10}), 40)
+	assert_eq(ArmyRoute.base_pace_km(repo, Unit.from_row({"cavalry": 10})), 40)
 
 
 func test_the_pace_in_tenths_of_a_km() -> void:
@@ -65,14 +67,14 @@ func test_the_pace_in_tenths_of_a_km() -> void:
 func test_a_real_regiment_of_the_player_has_a_speed() -> void:
 	session.run(&"start_campaign", [42])
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	var reg: Dictionary = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
-	var code := String(reg["regiment_code"])
+	var reg: Unit = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
+	var code := reg.regiment_code
 	var km := ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code)
 	assert_gt(km, 0.0)
-	var st := Units.record_or_start(session.kernel.data, session.kernel.state, code)
+	var st: Regiment = Units.record_or_start(session.kernel.data, session.kernel.state, code)
 	var expect := ArmyRoute.pace_tenths(session.kernel.data, ArmyRoute.base_pace_km(session.kernel.data, reg),
-		ArmyStores.supply_score(session.kernel.data, int(st["supplies"]), ArmyStores.supply_use(session.kernel.data, reg, session.kernel.state)),
-		int(st["morale"]), int(st["training"]))
+		ArmyStores.supply_score(session.kernel.data, st.supplies, ArmyStores.supply_use(session.kernel.data, reg, session.kernel.state)),
+		st.morale, st.training)
 	# on the ground it stands on
 	var ground := ArmyTerrain.ground_permille(session.kernel.data, reg, ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg))
 	var carried := ArmyStores.load_permille(session.kernel.data, ArmyStores.carry_of(session.kernel.data, st))
@@ -85,8 +87,8 @@ func test_hunger_and_low_morale_slow_the_march() -> void:
 	var code := String(MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]["regiment_code"])
 	session.fixture(func(st: GameState) -> void: ArmySystem.ensure(session.kernel.data, st))
 	var before := ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code)
-	session.fixture(func(s: GameState) -> void: s.regiments[code]["supplies"] = 0)
-	session.fixture(func(s: GameState) -> void: s.regiments[code]["morale"] = 10)
+	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, code).supplies = 0)
+	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, code).morale = 10)
 	assert_lt(ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code), before)
 
 
@@ -96,13 +98,9 @@ func test_the_regiments_detail_card_carries_its_march() -> void:
 	session.run(&"start_campaign", [42])
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var code := String(MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]["regiment_code"])
-	var card: Dictionary = Words.worded(session.kernel.data, session.kernel.state, MapRegiments.army_card(session.kernel.data, code, session.kernel.state))
-	var march: Dictionary = {}
-	for s: Dictionary in card["stats"]:
-		if String(s["key"]) == "army_march":
-			march = s
-	assert_false(march.is_empty(), "the card's icons include the march")
-	assert_eq(String(march["text"]), "%d km a day" % roundi(ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code)))
+	var march := MapRegiments.army_card(session.kernel.data, code, session.kernel.state).stat("army_march")
+	assert_not_null(march, "the card's icons include the march")
+	assert_eq(Words.text(session.kernel.data, session.kernel.state, march.text), "%d km a day" % roundi(ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code)))
 	assert_true(session.kernel.data.resource_icons.has("army_march"), "with its icon row")
 
 
@@ -111,21 +109,25 @@ func test_the_bars_are_readiness_and_supply() -> void:
 	var st := SuiteData.campaign(repo, 7)
 	# the first of the realm's units whose month's use is a multiple of ten,
 	# so the hand sums below take a whole number of units a day
-	var reg: Dictionary = {}
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), st):
+	var reg: Unit = null
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), st):
 		if ArmyStores.supply_use(repo, r, st) > 0 and ArmyStores.supply_use(repo, r, st) % 10 == 0:
 			reg = r
 			break
-	assert_false(reg.is_empty(), "the realm has a unit whose use is a multiple of ten")
-	var code := String(reg["regiment_code"])
+	assert_not_null(reg, "the realm has a unit whose use is a multiple of ten")
+	var code := reg.regiment_code
 	var use := ArmyStores.supply_use(repo, reg, st)
 	# three days in hand, a 20-day load: the supply score is 3 of the 5-day low mark = 600
 	# (use*3/30 units), readiness
 	# (40*1000 + 25*600 + 20*500 + 15*200) / 100 = 680; the yellow bar is
 	# three days of the 20 carried (it falls every day) = 150.
 	@warning_ignore("integer_division")
-	st.regiments[code] = {"morale": 50, "training": 20, "supplies": use * 3 / 30,
-		"carry_days": 20}
+	var supplies := use * 3 / 30
+	var stands := Regiment.edit_of(st, code)
+	stands.morale = 50
+	stands.training = 20
+	stands.supplies = supplies
+	stands.carry_days = 20
 	assert_eq(ArmySystem.bars_of(repo, st, code), Vector2i(680, 150))
 
 
@@ -137,12 +139,12 @@ func test_a_foreign_regiment_reads_as_it_would_start() -> void:
 	var codes := army.keys()
 	codes.sort()
 	for c: String in codes:
-		var reg: Dictionary = army[c]
-		if String(reg["kingdom_code"]) != mine:
+		var reg: Unit = army[c]
+		if reg.kingdom_code != mine:
 			# twenty days of a 20-day load: the supply score full, readiness 805
 			# (above); the stores bar a whole unit or two short of 1000, the
 			# start being rounded down to whole units
-			var bars := ArmySystem.bars_of(repo, null, String(reg["regiment_code"]))
+			var bars := ArmySystem.bars_of(repo, null, reg.regiment_code)
 			assert_eq(bars.x, 805)
 			assert_between(bars.y, 990, 1000)
 			return

@@ -280,13 +280,11 @@ static func army_pick(m: ArmyMark) -> MapTarget:
 func _settlement_at(pos: Vector2) -> Array:
 	var best := ""
 	var best_d := INF
-	for e: Dictionary in cam.projected_settlements():
-		if not bool(e["shown"]):
-			continue
-		var d := (e["screen"] as Vector2).distance_to(pos)
-		if d < best_d and d <= float(e["reach"]):
+	for mark: Map3DCameraView.SettlementMark in cam.shown_settlements():
+		var d := mark.screen.distance_to(pos)
+		if d < best_d and d <= mark.reach:
 			best_d = d
-			best = String(e["code"])
+			best = mark.code
 	return [best, best_d]
 
 
@@ -300,7 +298,8 @@ func province_at(pack_px: Vector2) -> String:
 	var p := Vector2i(pack_px.floor())
 	if p.x < 0 or p.y < 0 or p.x >= _province_image.get_width() or p.y >= _province_image.get_height():
 		return ""
-	return String(ctx.repo.province_by_id(MapIndex.id_at(_province_image, p)).get("province_code", ""))
+	var province := ctx.repo.province_by_id(MapIndex.id_at(_province_image, p))
+	return province.code if province != null else ""
 
 
 ## The manor at a pack pixel (world_cell_index.png), or -1 for water, the
@@ -380,7 +379,8 @@ func __label_of(named: MapTarget, repo: DataRepository, state: GameState) -> Str
 		MapTarget.Kind.KING:
 			return Words.say(repo, state, "ui.king.title")
 		MapTarget.Kind.BATTLE:
-			return Words.say(repo, state, "ui.battle.field_at", {"place": hud.battles().field(named.id).get("place", "")})
+			var site := hud.battles().field(named.id)
+			return Words.say(repo, state, "ui.battle.field_at", {"place": site.place if site != null else ""})
 	return Words.text(repo, state, named.label(repo, state))
 
 

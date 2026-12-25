@@ -27,6 +27,10 @@ static func _fields(o: Object) -> Array:
 static func _other(v: Variant) -> Variant:
 	if v is StateRecord:   # a part that may be missing
 		return null
+	if StateRecord.holds_records(v) and v.is_empty():
+		var more: Array = v.duplicate()
+		more.append(v.get_typed_script().new())
+		return more
 	if StateRecord.holds_records(v):   # it takes nothing but records: one goes
 		var fewer: Variant = v.duplicate()
 		fewer.erase(fewer.keys()[0] if fewer is Dictionary else fewer[0])
@@ -59,11 +63,11 @@ func test_reading_twice_gives_the_same_hashes() -> void:
 	assert_eq(_changed_by(func() -> void: state.to_dict()), [])
 
 
-func test_only_the_known_fields_hold_objects() -> void:
-	var holding := _fields(state).filter(func(f: String) -> bool:
-		return not f in GameState.UNSAVED and _holds_object(state.get(f)))
-	holding.sort()
-	assert_eq(holding, ["ai_hosts", "characters", "military_cohorts", "military_rosters", "relationships", "rng", "war_plans"])
+## An object in any other field would hash by its identity, and a write inside it would not show.
+func test_a_field_that_holds_objects_is_a_known_one() -> void:
+	for field: String in _fields(state):
+		if not field in GameState.UNSAVED and _holds_object(state.get(field)):
+			assert_true(field in GameState.RECORDS or field in GameState.OBJECTS, field)
 
 
 func test_a_write_to_any_field_of_a_held_object_shows() -> void:
@@ -111,4 +115,5 @@ func test_a_draw_shows() -> void:
 
 
 func test_a_nested_write_shows() -> void:
-	assert_eq(_changed_by(func() -> void: (state.houses.values()[0] as Dictionary)["x"] = 1), ["houses"])
+	state.skims["char_steward"] = {"tax": 1}
+	assert_eq(_changed_by(func() -> void: state.skims["char_steward"]["tax"] = 2), ["skims"])

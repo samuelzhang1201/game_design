@@ -57,7 +57,7 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 		attacking: bool, extra_factors: Array[Dictionary] = [], melee := -1, firing := 0) -> Dictionary:
 	var reg := Units.row(repo, code, state)
 	var entry := Units.record_or_start(repo, state, code)
-	if reg.is_empty() or entry.is_empty():
+	if reg == null or entry == null:
 		return {"error": Msg.diag("battle_strength.unknown_battle_unit", {"detail": code})}
 	var capacity := ArmySystem.personnel_capacity(repo, reg)
 	var all_fit := ArmySystem.fit_count(repo, state, code)
@@ -76,20 +76,20 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 	var works := ArmyTerrain.works_of(repo, reg, state)
 	var stance := "attack" if attacking else "defend"
 	var storm_town := _storming_town(state, code) if attacking else ""
-	var storm_works := _works_of_town(repo, storm_town)
+	var storm_works := repo.burgs[storm_town].works() if storm_town != "" else ""
 	var storm_weight := 0
 	var storm_arms: Array[String] = []
 	var siege := {} if attacking else _besieged_works(repo, state, code)
 	var walls_weight := 0
 	if capacity > 0:
-		for arm: String in repo.world_table("military", "unit_types"):
-			var count := int(float(reg.get(arm, 0)))
+		for arm: String in repo.arms:
+			var count := reg.men(arm)
 			if count <= 0:
 				continue
 			var dev := maxi(0, int(development.get(arm, 1000)))
 			var power := 0
 			if candidate:
-				var ranged: bool = String(repo.world_table("military", "unit_types")[arm]["type"]) in ["ranged", "machinery"]
+				var ranged := repo.arms[arm].is_ranged()
 				var eligible := melee + firing if ranged else melee
 				if eligible <= 0 or all_fit <= 0: continue
 				power = arm_power(count, eligible, fit, all_fit, capacity, ArmyPower.arm_base(repo, code, arm, state.tick), dev)[2]
@@ -114,16 +114,16 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 	@warning_ignore("integer_division")
 	var terrain_permille := terrain_weight / equipment if equipment > 0 else 1000
 	var support := KingSystem.morale_support(repo, state, code) if not ArmySystem.is_foe(state, code) else 0
-	var morale := clampi(int(entry["morale"]) + support, 0, 100)
+	var morale := clampi(entry.morale + support, 0, 100)
 	var factors: Array[Dictionary] = [
 		{"category": "training", "source": "unit:training", "permille": int(repo.bal("army_training_base_permille"))
-			+ int(entry["training"]) * int(repo.bal("army_training_step_permille")), "reason": Msg.make("battle.reason.training")},
+			+ entry.training * int(repo.bal("army_training_step_permille")), "reason": Msg.make("battle.reason.training")},
 		{"category": "morale", "source": "unit:morale", "permille": int(repo.bal("army_morale_base_permille"))
 			+ morale * int(repo.bal("army_morale_step_permille")), "reason": Msg.make("battle.reason.morale")},
 		{"category": "discipline", "source": "unit:discipline", "permille": int(quality["discipline_permille"]),
 			"reason": Msg.make("battle.reason.discipline")},
 		{"category": "supply", "source": "unit:supply", "permille": ArmyStores.supply_score(repo,
-			int(entry["supplies"]), ArmyStores.supply_use(repo, reg, state)), "reason": Msg.make("battle.reason.food")},
+			entry.supplies, ArmyStores.supply_use(repo, reg, state)), "reason": Msg.make("battle.reason.food")},
 		{"category": "formation_terrain", "source": "unit:terrain", "permille": terrain_permille,
 			"reason": Msg.make("battle.reason.terrain")}]
 	if storm_town != "":
@@ -148,7 +148,7 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 ## (a defender attacking out of its town storms nothing).
 static func _storming_town(state: GameState, code: String) -> String:
 	var battle := BattleSystem.battle_of(state, code)
-	return String(battle.get("town", "")) if code in (battle.get("att", []) as Array) else ""
+	return battle.town if battle != null and code in battle.att.units else ""
 
 
 ## The besieged works defender `code` fights from
@@ -157,23 +157,15 @@ static func _storming_town(state: GameState, code: String) -> String:
 ## its defenders (SiegeSystem.defenders_of); {} else (an open town keeps its `town` row).
 static func _besieged_works(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	var battle := BattleSystem.battle_of(state, code)
-	var town := String(battle.get("town", ""))
-	if town == "" or not code in (battle.get("def", []) as Array):
+	var town := battle.town if battle != null else ""
+	if town == "" or not code in battle.def.units:
 		return {}
 	var rec := Siege.at_town(state, town)
-	var works := _works_of_town(repo, town)
+	var works := repo.burgs[town].works()
 	if rec == null or works == "town" or not code in SiegeSystem.defenders_of(repo, state, town):
 		return {}
 	return {"works": works, "integrity": rec.standing_integrity(),
-		"label": String((repo.burgs[town] as Dictionary).get("label", town))}
-
-
-## A town's best works, "citadel" over "walls" over "town" (as ArmyTerrain.works_of for a seat).
-static func _works_of_town(repo: DataRepository, town: String) -> String:
-	if town == "":
-		return ""
-	var feats := String((repo.burgs[town] as Dictionary).get("features", "")).split("|")
-	return "citadel" if "citadel" in feats else ("walls" if "walls" in feats else "town")
+		"label": repo.burgs[town].label}
 
 
 ## One arm's rounding chain for counted personnel (`unit` with `melee`), [m0, m1, p]: m0 = trunc(N*E*H*1000/(C*F)),

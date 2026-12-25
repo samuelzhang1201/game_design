@@ -1,4 +1,5 @@
 extends GutTest
+const SuiteData := preload("res://tests/suite_data.gd")
 ## ManorEconomy: one manor's month in whole gold, hand-computed. Province
 ## p (rural 3 000, urban 1 000): cell 1 is 10x10 on land 0.8 and works
 ## grain; cell 2 is 20x10 on land 0.4, holds Shole (1 000 townsfolk) which
@@ -27,23 +28,24 @@ func _repo() -> DataRepository:
 	for id: int in r.manors:
 		r.manor_by_code[String(r.manors[id]["manor_code"])] = id
 		r.manor_by_label[String(r.manors[id]["label"]).to_lower()] = id
-	r.provinces = {"p": {"province_code": "p", "label": "Prov", "kingdom_code": "k", "capital_burg": "shole"}}
-	r.burgs = {"shole": {"burg_code": "shole", "label": "Shole", "province_code": "p",
-		"population": "1000", "x": "20", "y": "5"}}
+	r.provinces = {"p": SuiteData.filled(Province.new(), {"code": "p", "label": "Prov", "kingdom_code": "k",
+		"capital_burg": "shole", "rural_population": 3000, "urban_population": 1000})}
+	r.burgs = {"shole": SuiteData.filled(Burg.new(), {"code": "shole", "label": "Shole", "province_code": "p",
+		"population": 1000, "at": Vector2(20, 5)})}
 	r.house_bindings = {"p": "Valorin"}
 	r.manor_buildings = {
-		"mill": {"building_code": "mill", "label": "Mill", "cost_gold": "40", "tax_bonus": "0.05",
-			"output_bonus": "0.15", "defence_bonus": "0", "church_bonus": "0", "produce_good": "", "produce_units": "0"},
-		"market": {"building_code": "market", "label": "Market", "cost_gold": "50", "tax_bonus": "0",
-			"output_bonus": "0", "defence_bonus": "0", "church_bonus": "0", "produce_good": "iron", "produce_units": "30"},
+		"mill": SuiteData.filled(BuildingRule.new(), {"building_code": "mill", "label": "Mill",
+			"yields": SuiteData.filled(BuildingRule.Yield.new(), {"tax": 0.05, "output": 0.15})}),
+		"market": SuiteData.filled(BuildingRule.new(), {"building_code": "market", "label": "Market",
+			"produce_good": "iron", "produce_units": 30.0}),
 	}
-	r.manor_focus = {"grain": {"focus_code": "grain", "label": "Grain fields", "good_code": "grain",
-		"biomes": "1", "coast": "0", "yield_per_1000": "12",
-		"switch_cost_gold": "20", "transition_ticks": "2", "default_on": "1"}}
+	r.manor_focus = {"grain": SuiteData.filled(FocusRule.new(), {"focus_code": "grain", "label": "Grain fields",
+		"good_code": "grain", "biomes": [1] as Array[int], "yield_per_1000": 12.0, "switch_cost_gold": 20,
+		"transition_ticks": 2, "default_on": ["1"] as Array[String]})}
 	r.goods_economy = {
-		"grain": {"good_code": "grain", "pool": "civil", "price_gold": "1", "growth_permille": "2"},
-		"wood": {"good_code": "wood", "pool": "civil", "price_gold": "1", "growth_permille": "3"},
-		"iron": {"good_code": "iron", "pool": "strategic", "price_gold": "4", "growth_permille": "3"},
+		"grain": SuiteData.filled(GoodWorth.new(), {"pool": "civil", "price_gold": 1, "growth_permille": 2}),
+		"wood": SuiteData.filled(GoodWorth.new(), {"pool": "civil", "price_gold": 1, "growth_permille": 3}),
+		"iron": SuiteData.filled(GoodWorth.new(), {"pool": "strategic", "price_gold": 4, "growth_permille": 3}),
 	}
 	r.world_schema = [
 		{"path": "economy.provinces.*.rural_population", "type": "int", "min": "0",
@@ -53,8 +55,6 @@ func _repo() -> DataRepository:
 			"max": "100000000", "enum_values": "", "good_direction": "1", "llm_cap": "1000",
 			"alias_to": "", "alias_scale_key": ""},
 	]
-	r.register_table("economy", "provinces", {
-		"p": {"province_code": "p", "rural_population": "3000", "urban_population": "1000"}})
 	r.register_table("economy", "goods", {
 		"grain": {"good_code": "grain", "label": "Grain", "tags": "food"},
 		"wood": {"good_code": "wood", "label": "Wood", "tags": "construction|fuel"},

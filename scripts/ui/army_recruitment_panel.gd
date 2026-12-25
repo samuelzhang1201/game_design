@@ -6,7 +6,7 @@ extends Control
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
 signal closed
-signal recruited(result: Dictionary)
+signal recruited(outcome: OrderOutcome)
 var above: Array[Control] = []
 var _quote := RecruitmentProject.Quote.new()
 var _request_id := ""
@@ -43,12 +43,13 @@ func open() -> void:
 	towns.sort()
 	for code: String in towns:
 		if ArmyGround.holds(session.kernel.data, session.kernel.state, realm, code):
-			_add(%Town, String(session.kernel.data.burgs[code]["label"]), code)
+			_add(%Town, session.kernel.data.burgs[code].label, code)
 	_add(%Target, "", "")
-	for row: Dictionary in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
-		_add(%Target, "", String(row["regiment_code"]))
-	for arm: String in session.kernel.data.recruitment:
-		_add(%Arm, "", arm)
+	for row: Unit in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
+		_add(%Target, "", row.regiment_code)
+	for arm in session.kernel.data.arm_rules:
+		if session.kernel.data.arm_rules[arm].hire != null:
+			_add(%Arm, "", arm)
 	__word_menus()
 	%People.value = session.kernel.data.bal("army_split_cap_men")
 	%Nobles.max_value = session.kernel.data.bal("army_noble_cap_permille")
@@ -81,7 +82,7 @@ func __word_menus() -> void:
 	for i in range(1, %Target.item_count):
 		%Target.set_item_text(i, Words.say(repo, state, "ui.recruit.reinforce", {"regiment": String(%Target.get_item_metadata(i))}))
 	for i in %Arm.item_count:
-		%Arm.set_item_text(i, Words.data_line(repo, repo.world_table("military", "unit_types")[String(%Arm.get_item_metadata(i))], "label"))
+		%Arm.set_item_text(i, Words.text(repo, state, repo.arms[String(%Arm.get_item_metadata(i))].named()))
 
 
 func close() -> void:
@@ -125,7 +126,7 @@ func _selection_changed(_index: int) -> void:
 	var ids: Array = RecruitmentSystem.available_commanders(session.kernel.data, session.kernel.state, _chosen(%Arm), code)
 	for id: String in ids:
 		var person: Character = session.kernel.state.characters[id]
-		_add(%Commander, "%s · %s" % [person.display_name, person.family_name], id)
+		_add(%Commander, "%s · %s" % [Words.person_name(session.kernel.data, session.kernel.state, id), person.family_name], id)
 		if id == previous:
 			%Commander.select(%Commander.item_count - 1)
 	var serving := UnitRoster.commander_of(session.kernel.state, code)
@@ -151,7 +152,7 @@ func request() -> RecruitmentProject.Request:
 	form.mode = form.NEW if form.unit_code == "" else form.REINFORCE
 	form.arm = _chosen(%Arm)
 	form.assembly_town = _chosen(%Town)
-	form.source_province = String(session.kernel.data.burgs.get(form.assembly_town, {}).get("province_code", ""))
+	form.source_province = session.kernel.data.province_of_burg(form.assembly_town)
 	form.source_population_field = _chosen(%Origin)
 	form.total = int(%People.value)
 	form.noble_permille = int(%Nobles.value)
@@ -205,13 +206,13 @@ func confirm() -> void:
 	refresh_quote()
 	if not Msg.is_ok(_quote.error):
 		return
-	var result: Dictionary = await session.ask(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request().to_dict())])
-	if bool(result.get("ok", false)):
+	var outcome: OrderOutcome = await session.ask(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request().to_dict())])
+	if outcome.ok:
 		session.publish_news(Msg.make("ui.recruit.paid", {"gold": UiPalette.format_int(_quote.gold)}))
-		recruited.emit(result)
+		recruited.emit(outcome)
 		close()
 	else:
-		%Refusal.text = Words.text(session.kernel.data, session.kernel.state, result["error"])
+		%Refusal.text = Words.text(session.kernel.data, session.kernel.state, outcome.error)
 		%Refusal.visible = true
 		%Confirm.disabled = true
 
@@ -227,7 +228,8 @@ func _project_name(project: RecruitmentProject) -> String:
 	var state := session.kernel.state
 	var code := project.quote.unit_code
 	if state.army_roster.has(code):
-		return String(state.army_roster[code]["label"])
-	var town: Dictionary = repo.burgs.get(project.request.assembly_town, {})
-	var arm: Dictionary = repo.world_table("military", "unit_types").get(project.request.arm, {})
-	return "%s · %s" % [String(town.get("label", Words.say(repo, state, "ui.recruit.assembly"))), String(arm.get("label", Words.say(repo, state, "ui.recruit.new_unit_short")))]
+		return state.army_roster[code].label
+	var town := project.request.assembly_town
+	var where := repo.burgs[town].label if repo.burgs.has(town) else Words.say(repo, state, "ui.recruit.assembly")
+	var arm: Arm = repo.arms.get(project.request.arm)
+	return "%s · %s" % [where, arm.label if arm != null else Words.say(repo, state, "ui.recruit.new_unit_short")]

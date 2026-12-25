@@ -17,16 +17,16 @@ func before_all() -> void:
 
 func test_axes_cover_both_axes_and_four_tiers() -> void:
 	for axis in AXES:
-		var rows := repo.development_axes.filter(func(r): return r["axis"] == axis)
+		var rows := repo.development_axes.filter(func(r: DevelopmentTier) -> bool: return r.axis == axis)
 		assert_eq(rows.size(), 4, axis + " has four tiers")
 		var last := -1
 		for i in rows.size():
-			assert_eq(int(rows[i]["tier"]), i, axis + " tier order")
-			var m := int(rows[i]["min_score"])
+			assert_eq(rows[i].tier, i, axis + " tier order")
+			var m: int = rows[i].min_score
 			assert_gt(m, last, axis + " min_score rises")
 			last = m
-			assert_gte(int(rows[i]["hysteresis"]), 0)
-		assert_eq(int(rows[0]["min_score"]), 0, axis + " starts at 0")
+			assert_gte(rows[i].hysteresis, 0)
+		assert_eq(rows[0].min_score, 0, axis + " starts at 0")
 
 
 func test_tier_effect_rows_are_well_formed() -> void:
@@ -36,23 +36,21 @@ func test_tier_effect_rows_are_well_formed() -> void:
 		metrics[p] = true
 	assert_gt(repo.development_tier_effects.size(), 0)
 	for r in repo.development_tier_effects:
-		var ch := String(r["channel"])
-		assert_true(AXES.has(r["axis"]))
-		assert_between(int(r["tier"]), 1, 3)
+		var ch := r.channel
+		assert_true(AXES.has(r.axis))
+		assert_between(r.tier, 1, 3)
 		assert_true(metrics.has(ch) or SPECIAL.has(ch), "channel " + ch)
 		if metrics.has(ch):
-			assert_eq(String(r["timing"]), "monthly", ch + " is monthly")
-		var amt := LawEffects.amount_of(repo, String(r["amount"]))
+			assert_true(r.monthly, ch + " is monthly")
+		var amt := r.worth(repo)
 		assert_ne(amt, 0.0, "amount resolves and is non-zero")
-		assert_ne(String(r["reason"]).strip_edges(), "")
+		assert_ne(r.reason.strip_edges(), "")
 
 
-func test_trait_columns_present() -> void:
+func test_no_trait_leans_past_the_scale() -> void:
 	for code in repo.traits:
-		for col in ["dev_renaissance", "dev_chivalry"]:
-			var raw := String(repo.traits[code].get(col, "x"))
-			assert_true(raw.is_valid_int(), code + "." + col)
-			assert_between(int(raw), -100, 100)
+		for axis: String in DevelopmentSystem.AXES:
+			assert_between(repo.traits[code].leanings[axis], -100, 100, code + " " + axis)
 
 
 func test_balance_keys_exist() -> void:

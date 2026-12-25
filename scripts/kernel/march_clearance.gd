@@ -409,11 +409,11 @@ static func _open(side: Array, leg_ok: Callable) -> bool:
 ## destination, or that pass had halted it).
 ## A unit withdrawing from a battle is held by nobody of that battle: its foes cut it down
 ## (BattleEngagement), they never pin it.
-static func clearance(repo: DataRepository, state: GameState, code: String, entry: Dictionary, here: Vector2i,
+static func clearance(repo: DataRepository, state: GameState, code: String, entry: Regiment, here: Vector2i,
 		path: Array, walk: float, ground: MarchGround, seed_names: Array = [], through: Array = []) -> Verdict:
 	var me := ground.unit(code)
 	var rs := me.radius
-	var dest := Vector2i(int(entry["dest_x_m"]), int(entry["dest_y_m"]))
+	var dest := Vector2i(entry.dest_x_m, entry.dest_y_m)
 	# only the units near today's walk can matter: a box round the part of the
 	# road it can cover (wide enough for a clump's octagons once something is hit)
 	var box_lo := here
@@ -427,7 +427,7 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 		prev = p
 		if acc > walk:
 			break
-	var free_of := me.battle_id if bool(entry.get("battle_retreat", false)) else -1
+	var free_of := me.battle_id if entry.tie.battle_retreat else -1
 	var near := ground.near(code, box_lo, box_hi, rs + ground.widest + 8, free_of, through)
 	var hit := __first_met(here, path, near, rs)
 	if hit == null or hit.dist > walk:
@@ -442,17 +442,17 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 	var dm := rs + near[bi].radius + 1
 	# A withdrawing column goes round an enemy too: halted there it could neither
 	# fight nor ever leave. Every other march stands before the enemy it meets.
-	var withdrawing := bool(entry.get("battle_retreat", false)) or int(entry.get("disengaging", 0)) == 1 \
-		or BattleRetreat.homeward(state, code) or entry.has("cut_off")
+	var withdrawing := entry.tie.battle_retreat or entry.tie.disengaging == 1 \
+		or BattleRetreat.homeward(state, code) or entry.house_service.cut_off >= 0
 	var halt := Verdict.new(Verdict.Kind.HALT, blocker)
 	halt.at = hit.at
 	halt.leg = hit.leg
 	if (ground.enemies(code, blocker) and not withdrawing) or dist2(dest, near[bi].at) < dm * dm:
 		return halt
 	# go round: the units not at war with it whose octagons touch the first's, and each other's
-	var friends: Array[MarchGround.Unit] = []
+	var friends: Array[MarchGround.Holder] = []
 	var first := 0
-	for u: MarchGround.Unit in near:
+	for u: MarchGround.Holder in near:
 		if u.code == blocker:
 			first = friends.size()
 		# a clump is the first unit and the units STANDING round it; a column on the
@@ -463,7 +463,7 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 	for fi in friends.size():     # and the units an earlier pass went round
 		if not fi in members and friends[fi].code in seed_names:
 			members.append(fi)
-	var clump_units: Array[MarchGround.Unit] = []
+	var clump_units: Array[MarchGround.Holder] = []
 	for m: int in members:
 		clump_units.append(friends[m])
 	var round_centres := __places(clump_units)
@@ -505,7 +505,7 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 		return wait
 	var go_round := Verdict.new(Verdict.Kind.ROUND, blocker)
 	go_round.path = way.path
-	go_round.members = clump_units.map(func(u: MarchGround.Unit) -> String: return u.code)
+	go_round.members = clump_units.map(func(u: MarchGround.Holder) -> String: return u.code)
 	return go_round
 
 
@@ -524,23 +524,23 @@ static func __over_water(grid: MarchPath, here: Vector2i, way: Detour) -> bool:
 
 
 ## Those of `units` that let a column through: they stand, and are not at war with it.
-static func __camped_friends(ground: MarchGround, code: String, units: Array[MarchGround.Unit]) -> Array:
+static func __camped_friends(ground: MarchGround, code: String, units: Array[MarchGround.Holder]) -> Array:
 	var out: Array = []
-	for u: MarchGround.Unit in units:
+	for u: MarchGround.Holder in units:
 		if not u.marching and not ground.enemies(code, u.code):
 			out.append(u.code)
 	return out
 
 
 ## The first of `units` a mover of radius `rs` runs into (its index is into them).
-static func __first_met(here: Vector2i, path: Array, units: Array[MarchGround.Unit], rs: int) -> Meeting:
+static func __first_met(here: Vector2i, path: Array, units: Array[MarchGround.Holder], rs: int) -> Meeting:
 	return first_entry(here, path, __places(units), __clearances(units, rs))
 
 
-static func __places(units: Array[MarchGround.Unit]) -> Array:
-	return units.map(func(u: MarchGround.Unit) -> Vector2i: return u.at)
+static func __places(units: Array[MarchGround.Holder]) -> Array:
+	return units.map(func(u: MarchGround.Holder) -> Vector2i: return u.at)
 
 
 ## The clearance a mover of radius `rs` keeps to each.
-static func __clearances(units: Array[MarchGround.Unit], rs: int) -> Array:
-	return units.map(func(u: MarchGround.Unit) -> int: return rs + u.radius)
+static func __clearances(units: Array[MarchGround.Holder], rs: int) -> Array:
+	return units.map(func(u: MarchGround.Holder) -> int: return rs + u.radius)

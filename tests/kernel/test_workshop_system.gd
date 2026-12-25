@@ -50,10 +50,10 @@ func _made(take: int) -> int:
 	return take * int(data.bal("workshop_ratio_permille")) / 1000
 
 func test_the_building_row_exists() -> void:
-	var row: Dictionary = data.manor_buildings["war_workshop"]
-	assert_eq(String(row["land"]), "town")
-	assert_eq(String(row["prereq"]), "smithy")
-	assert_gt(int(row["civil_cost"]), 0, "priced in civil goods")
+	var rule := data.manor_buildings["war_workshop"]
+	assert_eq(rule.land, "town")
+	assert_eq(rule.prereqs, ["smithy"] as Array[String])
+	assert_gt(rule.civil_cost, 0, "priced in civil goods")
 
 func test_one_workshop_at_full_takes_its_capacity() -> void:
 	var cell: int = _home_cells(1)[0]
@@ -159,18 +159,14 @@ func test_a_cell_without_a_workshop_reads_in_full() -> void:
 
 ## The rates and their words are data.
 func test_the_rates_are_a_table() -> void:
-	var rates: Array = data.workshop_rates.map(func(r: Dictionary) -> int: return int(r["rate_permille"]))
+	var rates := WorkshopSystem.rates(data)
 	assert_has(rates, 1000, "full, the default, is a rate")
-	for r: Dictionary in data.workshop_rates:
-		assert_between(int(r["rate_permille"]), 0, 1000)
-		assert_eq(Words.text(data, null, WorkshopSystem.rate_word(data, int(r["rate_permille"]))), String(r["word"]))
-	# the LEDGER's rate orders are the table's own rows
-	var labels := {}
-	for r: Dictionary in data.workshop_rates:
-		labels[int(r["rate_permille"])] = String(r["ledger_label"])
-	for row: Dictionary in data.ledger_actions:
-		if String(row["action_code"]) != "WORKSHOP_RATE":
+	for r in data.workshop_rates:
+		assert_between(r.rate_permille, 0, 1000)
+		assert_eq(Words.text(data, null, WorkshopSystem.rate_word(data, r.rate_permille)), r.word)
+	# the LEDGER's rate orders are rates of the table
+	for row in data.ledger_actions:
+		if row.action_code != "WORKSHOP_RATE":
 			continue
-		var rate := int(Ledger.params_of(row, "workshop:1")["rate"])
-		assert_true(labels.has(rate), "rate %d is in the table" % rate)
-		assert_eq(String(row["label"]), String(labels.get(rate, "")))
+		var rate := int(row.params_on("workshop:1")["rate"])
+		assert_has(rates, rate, "rate %d is in the table" % rate)

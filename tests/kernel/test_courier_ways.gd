@@ -71,16 +71,16 @@ func test_his_last_leg_goes_round_a_scarp_to_the_moved_column() -> void:
 	MarchPath.use(repo, _gap_wall(150), true)
 	var s := SuiteData.campaign(repo, 7)
 	var code := ""
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1":
-			code = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval:
+			code = r.regiment_code
 			break
-	(s.regiments[code] as Dictionary)["x_m"] = 7500
-	(s.regiments[code] as Dictionary)["y_m"] = 2500
+	Regiment.edit_of(s, code).x_m = 7500
+	Regiment.edit_of(s, code).y_m = 2500
 	var reg := Units.row(repo, code, s)
 	assert_eq(ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, reg)), Vector2i(7500, 2500))
-	var c := {"id": 1, "kind": "ordinary", "x_m": 500, "y_m": 2500,
-		"path": [[1500, 2500, "road"], [3500, 2500, "offroad"]], "aim_x_m": 3500, "aim_y_m": 2500}
-	CourierSystem.reaim(repo, s, c, reg)
-	assert_eq(c["path"], [[1500, 2500, "road"], [4500, 4500, "offroad"], [7500, 2500, "offroad"]])
-	assert_eq(Vector2i(int(c["aim_x_m"]), int(c["aim_y_m"])), Vector2i(7500, 2500))
+	var c := Courier.new(1, "ordinary", code, Vector2i(500, 2500), Vector2i(3500, 2500))
+	c.path = [[1500, 2500, "road"], [3500, 2500, "offroad"]]
+	CourierSystem.reaim(repo, s, c)
+	assert_eq(c.path, [[1500, 2500, "road"], [4500, 4500, "offroad"], [7500, 2500, "offroad"]])
+	assert_eq(c.aim(), Vector2i(7500, 2500))

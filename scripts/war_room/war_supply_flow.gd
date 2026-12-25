@@ -16,12 +16,12 @@ extends RefCounted
 static func routes(repo: DataRepository, state: GameState, rect: Rect2, want := SupplyLines.FLOWING) -> Array:
 	var out: Array = []
 	var ours: Array = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state).map(
-		func(x: Dictionary) -> String: return String(x["regiment_code"]))
+		func(x: Unit) -> String: return x.regiment_code)
 	ours.sort()
 	for code: String in ours:
 		# only the wagons rolling are a road (as the 3D map): no ordered, riding or cut
 		# line; a FRONT one is asked for apart (drawn broken)
-		if String(SupplyLines.line(state, code).get("state", "")) != want:
+		if SupplyLines.state_of(state, code) != want:
 			continue
 		var route := SupplyRoad.route_px(repo, state, code)
 		if route.size() >= 2 and rect.grow(rect.size.x * 0.05).intersects(_box(route)):

@@ -30,7 +30,7 @@ static func burg_of(repo: DataRepository, province: String) -> String:
 	var codes: Array = repo.burgs.keys()
 	codes.sort()
 	for b: String in codes:
-		if String((repo.burgs[b] as Dictionary).get("province_code", "")) == province:
+		if repo.burgs[b].province_code == province:
 			return b
 	return ""
 
@@ -50,7 +50,7 @@ static func set_food(repo: DataRepository, province: String, units: int) -> void
 	for k: String in table.keys():
 		var row: Dictionary = table[k]
 		var tags: PackedStringArray = String(repo.world_row("economy", "goods", String(row["good_code"])).get("tags", "")).split("|", false)
-		if "food" in tags and String((repo.burgs.get(String(row["burg_code"]), {}) as Dictionary).get("province_code", "")) == province:
+		if "food" in tags and repo.province_of_burg(String(row["burg_code"])) == province:
 			table.erase(k)
 	add_row(repo, province, food, units)
 
@@ -59,7 +59,7 @@ static func set_food(repo: DataRepository, province: String, units: int) -> void
 static func land_units(_repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	for c: String in state.regiments.keys():
-		if String(Units.row(_repo, c, state).get("is_naval", "0")) != "1":
+		if not Units.is_naval(_repo, c, state):
 			out.append(c)
 	out.sort()
 	return out
@@ -91,7 +91,7 @@ static func set_stance(repo: DataRepository, state: GameState, kingdom: String, 
 	row["stance"] = stance
 	table[key] = row
 	if state.realms.has(kingdom):
-		state.realms[kingdom]["band"] = stance
+		ForeignRealm.edit_of(state, kingdom).band = stance
 
 
 ## A province the crown holds that has a burg.

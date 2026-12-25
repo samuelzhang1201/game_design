@@ -137,15 +137,15 @@ func test_every_leg_of_the_road_is_clear() -> void:
 
 ## --- the march (ArmyRoute, ArmyMarch) on a hand-built grid over the pack ---------------
 
-func _marcher() -> Dictionary:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if ArmyRoute.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1":
+func _marcher() -> Unit:
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if ArmyRoute.base_pace_km(repo, r) > 0 and not r.is_naval:
 			return r
-	return {}
+	return null
 
 
 func _here_m(s: GameState, code: String) -> Vector2i:
-	return Vector2i(int(s.regiments[code]["x_m"]), int(s.regiments[code]["y_m"]))
+	return Vector2i(int(s.regiments[code].x_m), int(s.regiments[code].y_m))
 
 
 ## A pack-wide grid of the bake's own cells, all gentle, with a scarp of 11
@@ -174,9 +174,9 @@ func test_a_straight_order_across_a_scarp_keeps_the_road_round_it() -> void:
 	var h := _here_m(s, code)
 	var dest := h + Vector2i(6 * g.cell_m, 0)
 	ArmyRoute.set_march(repo, s, code, ArmyRoute.metres_to_pack(repo, dest))
-	var route := MarchRoute.from_pairs(s.regiments[code]["route_m"])
+	var route := MarchRoute.from_pairs(s.regiments[code].march.route_m)
 	assert_eq(route, g.road(h, dest), "the road MarchPath gives")
-	assert_false(s.regiments[code].has("waypoints_m"), "no waypoints of its own")
+	assert_false(s.regiments[code].march.holds("waypoints_m"), "no waypoints of its own")
 	var far := 0
 	for p: Vector2i in route:
 		far = maxi(far, absi(p.y - h.y))
@@ -215,7 +215,7 @@ func test_the_road_round_survives_the_save() -> void:
 	ArmyRoute.set_march(repo, s, code, ArmyRoute.metres_to_pack(repo, _here_m(s, code) + Vector2i(6 * g.cell_m, 0)))
 	ArmyMarch.march_day(repo, s)
 	var loaded := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-	assert_eq(MarchRoute.from_pairs(loaded.regiments[code]["route_m"]), MarchRoute.from_pairs(s.regiments[code]["route_m"]))
+	assert_eq(MarchRoute.from_pairs(loaded.regiments[code].march.route_m), MarchRoute.from_pairs(s.regiments[code].march.route_m))
 	ArmyMarch.march_day(repo, s)
 	ArmyMarch.march_day(repo, loaded)
 	assert_eq(_here_m(loaded, code), _here_m(s, code), "the same next day")
@@ -230,7 +230,7 @@ func test_a_waypoint_leg_across_a_scarp_goes_round_it() -> void:
 	var wp := h + Vector2i(6 * g.cell_m, 0)
 	var dest := wp + Vector2i(0, 3 * g.cell_m)
 	ArmyRoute.set_march(repo, s, code, ArmyRoute.metres_to_pack(repo, dest), [ArmyRoute.metres_to_pack(repo, wp)])
-	var route := MarchRoute.from_pairs(s.regiments[code]["route_m"])
+	var route := MarchRoute.from_pairs(s.regiments[code].march.route_m)
 	var at := route.find(wp)
 	assert_gt(at, 0, "the waypoint is on the road")
 	assert_eq(route.slice(0, at + 1), g.road(h, wp), "its first leg goes round")
@@ -242,15 +242,15 @@ func test_aim_entry_keeps_the_road_to_the_same_end() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := String(_marcher()["regiment_code"])
 	var g := _pack_grid(s, code)
-	var e: Dictionary = (s.regiments[code] as Dictionary).duplicate(true)
+	var e := (s.regiments[code] as Regiment).clone() as Regiment
 	var to := _here_m(s, code) + Vector2i(6 * g.cell_m, 0)
 	ArmyRoute.aim_entry(repo, e, to)
-	var first: Array = e["route_m"]
+	var first: Array = e.march.route_m
 	assert_eq(MarchRoute.from_pairs(first), g.road(_here_m(s, code), to))
 	ArmyRoute.aim_entry(repo, e, to)
-	assert_true(is_same(e["route_m"], first), "not searched again")
+	assert_true(is_same(e.march.route_m, first), "not searched again")
 	ArmyRoute.aim_entry(repo, e, _here_m(s, code) + Vector2i(0, g.cell_m))
-	assert_false(e.has("route_m"), "a new end in plain sight walks straight")
+	assert_false(e.march.holds("route_m"), "a new end in plain sight walks straight")
 
 
 ## The 3D piece walks its day along the route's corners, by length.

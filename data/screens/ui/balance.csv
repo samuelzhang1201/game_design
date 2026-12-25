@@ -4,6 +4,7 @@ prompt_calls_per_tick,6,LLM parse calls allowed per tick (resource limit)
 news_ticker_speed,36,pixels per second the bottom chronicle strip crawls
 news_build_milestone_1,0.3,news bar: a work in progress is announced when it passes this share done
 news_build_milestone_2,0.7,news bar: and again when it passes this one; completion has its own line
+top_purse_lines,6,top bar: the most lines a purse's tooltip lists for each of the month and the king's orders; the rest stand as one
 map_manor_ring_px,2,economy view: width of the badge's ring in the produce's category colour (data/goods_palette.csv) in screen px
 map_manor_icon_frac,0.82,economy view: the produce icon's height as a fraction of the badge
 map_manor_label_font_px,14,economy view: size of the units chip under a badge in screen px
@@ -12,6 +13,7 @@ map_label_tracking,0.05,"world map: extra letter spacing on kingdom labels as a 
 map_label_halo_frac,0.12,world map: the halo's outline width as a share of the label's height
 province_card_max_towns,5,province panel: how many town names to list
 province_card_max_goods,4,province panel: how many produced goods to list
+country_card_court_names,5,"country card: how many of the court to name where the realm has no ruler or great office to name; the rest are counted"
 map_scale_bar_divisions,4,world map: alternating filled and open segments along the scale bar (library M-14)
 map_scale_bar_height_px,8.0,world map: height of the scale bar in screen px
 map_scale_bar_margin_px,20.0,world map: inset of the scale bar from the bottom-right corner in screen px
@@ -43,7 +45,9 @@ manor_master_max_rows,400,manors: the most manors the Manor Master table lists a
 time_day_seconds,8.0,"the clock: real seconds per game day at 1x; the top bar's 2x and 4x divide it (the sun circles once a day and the pieces' legs keep pace, Map3DUnits.march_rate) — a month is 4 min at 1x, 1 min at 4x"
 time_speed_fast,2,the clock: the 2x button's multiplier
 time_speed_faster,4,the clock: the 4x button's multiplier
-time_settle_ms,6,the clock: the milliseconds of a frame a day's end may take; the day is spread over as many frames as it needs (0: all in one frame)
+frame_target_ms,16.7,"what can wait in a frame (FrameShare): the milliseconds a frame should last; the works that wait share what is left of it, less what drawing the last picture took"
+frame_share_ms,6,"what can wait in a frame (FrameShare): the most milliseconds of a frame those works take, however much is left (0: they wait for nothing and are done at once)"
+frame_uploads,1,what can wait in a frame (FrameShare): how many steps of those works may hand something to the graphics card in one frame
 map3d_default,1,3D MAP: 1 = the map panel shows the 3D map whenever the pack has a built scene and no 2D-only layer (HEIGHTS/ECONOMY/MANORS/MILITARY) is on; 0 = always the 2D map (the test suite's pre-run hook and snapshot_screen --map2d set 0)
 map_ruler_width_px,2.0,"MEASUREMENT ruler: the dashed line's and the ticks' width in screen px, on both maps"
 map_ruler_arrow_px,16,"the MARCH aim's ruler: the arrowhead's length in design px at the pointer end, where the measuring ruler has its crossbar"
@@ -154,3 +158,4 @@ ui_column_slide_seconds,0.18,"UI: the left column is laid down on the map: it sl
 ui_column_slide_clear_px,40,"UI: how far beyond the screen's left edge the sliding column starts and ends (design px), so its shadow is off the screen too"
 ui_card_army_gap_px,8,"UI: the space above and below an army's SELECT / DISBAND on the regiment card, setting the commands apart from the member list and from the regiment's own block (design px)"
 ui_talk_pose_fade_s,0.2,"THE TALK SHEET (#760): how long the speaker's change of pose cross-fades (seconds); the ledger line of a choice waits for it, so the face answers first"
+ui_debate_wait_s,6,"THE TALK SHEET: how long a council debate waits for the model's words (seconds) before its two speak the template lines (#1242)"

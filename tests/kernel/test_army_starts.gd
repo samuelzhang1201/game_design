@@ -123,10 +123,13 @@ func test_the_default_pack_carries_the_rule() -> void:
 	var ruled := ArmyStarts.rules("res://data")
 	assert_false(ruled.has("error"), str(ruled))
 	var regs := repo.world_table("military", "regiments")
-	var kings := repo.world_table("military", "kingdoms")
+	# the pack's own sum of a kingdom's strength, which the game does not keep
+	var kings := {}
+	for row in DataCsv.parse_csv("res://data/maps/%s/military/kingdoms.csv" % repo.map_id, ["kingdom_code", "strength"]):
+		kings[row["kingdom_code"]] = row
 	var power := {}
-	for arm: String in repo.world_table("military", "unit_types"):
-		power[arm] = float(repo.world_table("military", "unit_types")[arm]["power"])
+	for row in DataCsv.parse_csv("res://data/maps/%s/military/unit_types.csv" % repo.map_id, ["unit_code", "power"]):
+		power[row["unit_code"]] = float(row["power"])
 	var gap := 0.0
 	var ruled_arms: Array = ruled["rules"].map(func(r: Dictionary) -> String: return String(r["arm"]))
 	# A share rule's army: the men of the kingdom's non-naval regiments written before its rows
@@ -163,13 +166,12 @@ func test_the_default_pack_carries_the_rule() -> void:
 		var top: float = before[ranked[0]]
 		var bottom: float = before[ranked[-1]]
 		for k: String in kings:
-			var towns: Array = []
+			var towns: Array[Burg] = []
 			for b: String in repo.burgs:
-				if String(repo.burgs[b]["kingdom_code"]) == k:
+				if repo.burgs[b].kingdom_code == k:
 					towns.append(repo.burgs[b])
-			towns.sort_custom(func(a: Dictionary, z: Dictionary) -> bool:
-				return int(a["population"]) > int(z["population"]) or (int(a["population"]) == int(z["population"])
-					and String(a["burg_code"]) < String(z["burg_code"])))
+			towns.sort_custom(func(a: Burg, z: Burg) -> bool:
+				return a.population > z.population or (a.population == z.population and a.code < z.code))
 			var rows: Array = mine.get(k, [])
 			if towns.is_empty():
 				assert_eq(rows.size(), 0, k + " has no town")
@@ -191,11 +193,11 @@ func test_the_default_pack_carries_the_rule() -> void:
 				var men := clampi(int(floor((average + off) / step + 0.5) * step), int(rule["men_min"]), int(rule["men_max"]))
 				assert_eq(int(rows[i][arm]), men, "%s regiment %d" % [k, i + 1])
 				total += men
-				var town: Dictionary = towns[i] if i < towns.size() else towns[0]
-				assert_eq(String(rows[i]["province_code"]), String(town["province_code"]), "%s %d stands in its town's province" % [k, i + 1])
-				assert_true(String(rows[i]["regiment_code"]).ends_with("_%s_%s" % [rule["code_word"], town["burg_code"]]))
+				var town: Burg = towns[i] if i < towns.size() else towns[0]
+				assert_eq(String(rows[i]["province_code"]), town.province_code, "%s %d stands in its town's province" % [k, i + 1])
+				assert_true(String(rows[i]["regiment_code"]).ends_with("_%s_%s" % [rule["code_word"], town.code]))
 				var at := Vector2(float(rows[i]["x"]), float(rows[i]["y"]))
-				var out := at.distance_to(Vector2(float(town["x"]), float(town["y"])))
+				var out := at.distance_to(town.at)
 				assert_lt(out, gap * (4.0 + float(rule["ring_from"])), "near its town")
 				assert_gte(out, gap * float(rule["ring_from"]) - 0.01, "no nearer than its first ring")
 				for other: String in regs:
@@ -234,7 +236,7 @@ func test_a_new_campaign_raises_them() -> void:
 				pack += 1
 		assert_between(pack, int(rule["units_min"]), int(rule["units_max"]), "the player's kingdom opens with " + arm)
 		var units := 0
-		for reg: Dictionary in MapRegiments.regiments_of(repo, realm, state):
+		for reg: Unit in MapRegiments.regiments_of(repo, realm, state):
 			if MapRegiments.regiment_arm(repo, reg) == arm:
 				units += 1
 		assert_gt(units, 0, "and its roster has %s units" % arm)
@@ -253,9 +255,9 @@ func test_an_old_save_gains_none() -> void:
 	var repo := SuiteData.repo()
 	var loaded := GameState.from_dict(data)
 	var personnel := MilitaryBootstrap.migrate(repo, loaded)
-	assert_false(personnel.has("error"), str(personnel))
+	assert_true(personnel.is_ok(), str(personnel.error))
 	var organization := MilitaryReorganization.reconcile(repo, loaded)
-	assert_ne(organization.get("status", "error"), "error", str(organization))
+	assert_true(organization.is_ok(), str(organization.error))
 	ArmySystem.ensure(repo, loaded)
-	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), loaded):
-		assert_false(arms.has(MapRegiments.regiment_arm(repo, reg)), String(reg.get("regiment_code", "")))
+	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), loaded):
+		assert_false(arms.has(MapRegiments.regiment_arm(repo, reg)), reg.regiment_code)

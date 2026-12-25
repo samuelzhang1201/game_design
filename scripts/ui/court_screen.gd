@@ -91,7 +91,7 @@ func _ready() -> void:
 	# The host opens from a regiment's card and closes back
 	# (the regiments are always on the map).
 	_detail.host_requested.connect(func() -> void:
-		_detail.show_card({})
+		_detail.show_card(null)
 		set_military_view(true))
 	_military.closed.connect(func() -> void: set_military_view(false))
 	session.realm_card_requested.connect(toggle_realm_card)
@@ -309,13 +309,13 @@ func __taken(request: ActionRequest) -> bool:
 
 
 func _on_suggestion(sug: Dictionary, btn: Button) -> void:
-	var result: Dictionary = await session.ask(&"try_execute", [sug["request"]])
-	if not result["ok"]:
-		_log("herald", Words.text(session.kernel.data, session.kernel.state, result["error"]))
+	var outcome: OrderOutcome = await session.ask(&"try_execute", [sug["request"]])
+	if not outcome.ok:
+		_log("herald", Words.text(session.kernel.data, session.kernel.state, outcome.error))
 		return
 	var line: String = TemplateVoicer.line_for(session.kernel.data,
 		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick)
-	_log("herald", line + _promise_kept_suffix(result["outcome"]))
+	_log("herald", line + _promise_kept_suffix(outcome))
 	if is_instance_valid(btn):  # a month closed meanwhile brought new ones
 		btn.disabled = true  # only this button - the rest are still valid orders
 
@@ -324,34 +324,33 @@ func _on_free_text_submitted(text: String) -> void:
 		return
 	free_text.editable = false
 	_log("You", text)
-	session.submit_free_text(text, func(res: Dictionary):
+	session.submit_free_text(text, func(res: Session.OrderReply) -> void:
 		# The order box always re-enables once the order is answered.
 		free_text.editable = true
 		free_text.clear()
-		if not res["ok"]:
-			_log("herald", Words.say(session.kernel.data, session.kernel.state, "ui.court.cannot", {"why": CourtWords.error_of(res)}))
+		if not res.is_ok():
+			_log("herald", Words.say(session.kernel.data, session.kernel.state, "ui.court.cannot", {"why": res.error}))
 		else:
-			for outcome: OrderOutcome in res["executed"]:
-				if outcome is OrderOutcome.OfEvent:
-					_log("herald", Words.text(session.kernel.data, session.kernel.state, outcome.notes))
+			for done in res.done.executed:
+				if done is OrderOutcome.OfEvent:
+					_log("herald", Words.text(session.kernel.data, session.kernel.state, done.notes))
 					continue
 				# The in-character reply IS the consult's voice — skip its
 				# canned outcome template.
-				if res.has("reply") and outcome.action_code == "COUNCIL_CONSULT":
+				if res.said != null and done.action_code == "COUNCIL_CONSULT":
 					continue
 				var line: String = TemplateVoicer.line_for(session.kernel.data,
-					"outcome_" + outcome.action_code, [], session.kernel.state.tick)
-				_log("herald", line + _promise_kept_suffix(outcome))
-			for rej in res["rejected"]:
-				_log("herald", Words.say(session.kernel.data, session.kernel.state, "ui.court.cannot", {"why": rej["error"]}))
+					"outcome_" + done.action_code, [], session.kernel.state.tick)
+				_log("herald", line + _promise_kept_suffix(done))
+			for refused in res.done.rejected:
+				_log("herald", Words.say(session.kernel.data, session.kernel.state, "ui.court.cannot", {"why": refused.error}))
 			# The speaker's narrative, then the ledger lines that actually
 			# applied: what the court said and what the
 			# record shows sit together, so an overreaching narrative is
 			# visible as such.
-			if res.has("reply"):
-				var said := CourtWords.reply(session.kernel.data, session.kernel.state, res["reply"])
-				_log(String(said["speaker"]), Words.text(session.kernel.data, session.kernel.state, said["text"]))
-			for line in res.get("ledger", []):
+			if res.said != null:
+				_log(res.said.speaker, Words.text(session.kernel.data, session.kernel.state, res.said.text))
+			for line: Variant in res.done.ledger:
 				_log("Ledger", Words.text(session.kernel.data, session.kernel.state, line)))
 
 ## Ask on a card pre-fills the order box and brings the council up so the

@@ -54,33 +54,33 @@ func test_heavy_is_best_behind_works() -> void:
 
 func test_heavy_only_regiment_marches_sixteen_km_a_day() -> void:
 	# A regiment marches at its SLOWEST arm (army_speed.csv: heavy 16, infantry 20, artillery 12).
-	assert_eq(ArmyRoute.base_pace_km(repo, {"heavy_infantry": 600}), 16)
-	assert_eq(ArmyRoute.base_pace_km(repo, {"heavy_infantry": 600, "infantry": 900, "cavalry": 50}), 16,
+	assert_eq(ArmyRoute.base_pace_km(repo, Unit.from_row({"heavy_infantry": 600})), 16)
+	assert_eq(ArmyRoute.base_pace_km(repo, Unit.from_row({"heavy_infantry": 600, "infantry": 900, "cavalry": 50})), 16,
 		"heavy infantry slows a mixed host")
-	assert_eq(ArmyRoute.base_pace_km(repo, {"heavy_infantry": 600, "artillery": 4}), 12)
-	assert_eq(ArmyRoute.base_pace_km(repo, {"infantry": 900, "heavy_infantry": 0}), 20, "none present: the infantry's pace")
+	assert_eq(ArmyRoute.base_pace_km(repo, Unit.from_row({"heavy_infantry": 600, "artillery": 4})), 12)
+	assert_eq(ArmyRoute.base_pace_km(repo, Unit.from_row({"infantry": 900, "heavy_infantry": 0})), 20, "none present: the infantry's pace")
 
 
 func test_heavy_scouts_twelve_km() -> void:
-	assert_eq(int(repo.army_scouting["heavy_infantry"]["scout_km"]), 12)
-	assert_eq(int(repo.army_scouting["heavy_infantry"]["arc_deg"]), 120)
+	assert_eq(repo.arm_rules["heavy_infantry"].scout_km, 12)
+	assert_eq(repo.arm_rules["heavy_infantry"].arc_deg, 120)
 
 
 func test_heavy_is_dear_and_slow_to_raise() -> void:
-	var row: Dictionary = repo.recruitment["heavy_infantry"]
-	assert_eq(int(row["build_days"]), 8)
-	assert_eq(int(row["equipment_gold_per_element"]), 3)
+	var hire := repo.arm_rules["heavy_infantry"].hire
+	assert_eq(hire.build_days, 8)
+	assert_eq(hire.equipment_gold, 3)
 	for column: String in ["commoner_gold", "noble_gold", "commander_gold", "requires_port"]:
-		assert_eq(int(row[column]), int(repo.recruitment["infantry"][column]), column + " as the infantry's")
+		assert_eq(hire.get(column), repo.arm_rules["infantry"].hire.get(column), column + " as the infantry's")
 
 
 func test_heavy_has_every_land_arm_row() -> void:
 	var arm := "heavy_infantry"
-	assert_true(repo.world_table("military", "unit_types").has(arm), "unit_types")
-	assert_true(repo.army_clearance.has(arm), "army_clearance")
+	assert_true(repo.arms.has(arm), "unit_types")
+	assert_gt(repo.arm_rules[arm].clear_m, 0, "army_clearance")
 	assert_true(repo.unit_footprints.has(arm), "unit_footprints")
 	assert_true(repo.army_art.has(arm), "army_art")
-	assert_true(repo.army_split.any(func(r: Dictionary) -> bool: return String(r["arm"]) == arm), "army_split")
+	assert_not_null(repo.arm_rules[arm].split, "army_split")
 	assert_eq(String(TranslationServer.translate("army.arm." + arm)), "heavy foot")
 	assert_gt(WarFolio.kit_of(repo, arm).size(), 0, "war_equipment")
 	assert_false((repo.unit_footprints.get(arm, {}).get("locomotion", {}) as Dictionary).is_empty(), "a locomotion policy row")

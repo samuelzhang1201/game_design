@@ -83,12 +83,12 @@ func test_a_hidden_piece_stops_animating() -> void:
 
 
 func test_a_piece_walks_from_its_start_to_its_end() -> void:
-	var day := {"from": Vector2.ZERO, "to": Vector2(100.0, 0.0), "s0": 0.4}
-	assert_false(Map3DUnits.walking(day, 0.3), "its courier has not reached it yet")
-	assert_true(Map3DUnits.walking(day, 0.4))
-	assert_true(Map3DUnits.walking(day, 0.99))
-	day["to"] = Vector2(0.2, 0.0)
-	assert_false(Map3DUnits.walking(day, 0.5), "a frame short of its end is no march")
+	var day := Map3DDayMarch.new(Vector2.ZERO, Vector2(100.0, 0.0), 0.4)
+	assert_false(day.walks(0.3), "its courier has not reached it yet")
+	assert_true(day.walks(0.4))
+	assert_true(day.walks(0.99))
+	day.to = Vector2(0.2, 0.0)
+	assert_false(day.walks(0.5), "a frame short of its end is no march")
 
 
 func test_the_scale_is_that_height_over_the_models_own() -> void:
@@ -136,22 +136,23 @@ func test_a_resting_horse_turns_its_flank() -> void:
 		"it faces the way it went")
 
 
-## track(): the heading turns only once the drawn piece stands more than
-## TRACK_MIN_M (0.5 m) past where it was last taken.
+## The heading turns only once the drawn piece stands more than Map3DTrack.MIN_M (0.5 m) past
+## where it was last taken.
 func test_standing_keeps_its_last_heading() -> void:
-	var t := Map3DUnits.track({}, Vector2(0.0, 0.0), Vector2(0.3, 0.0))
-	assert_eq(t["heading"], Vector2.ZERO, "0.3 m is no advance")
-	assert_eq(t["trail"], Vector2.ZERO, "the trail stays where it was")
-	t = Map3DUnits.track(t, Vector2(0.3, 0.0), Vector2(3.0, 4.0))
-	assert_almost_eq((t["heading"] as Vector2).x, 0.6, 0.0001, "(3, 4) / 5 from the trail")
-	assert_almost_eq((t["heading"] as Vector2).y, 0.8, 0.0001)
-	assert_eq(t["trail"], Vector2(3.0, 4.0))
-	t = Map3DUnits.track(t, Vector2(3.0, 4.0), Vector2(3.0, 4.0))
-	assert_almost_eq((t["heading"] as Vector2).x, 0.6, 0.0001, "halted, it keeps facing its march")
-	t = Map3DUnits.track(t, Vector2(3.0, 4.0), Vector2(3.2, 3.9))
-	assert_almost_eq((t["heading"] as Vector2).y, 0.8, 0.0001, "a sub-metre creep turns nothing")
-	t = Map3DUnits.track(t, Vector2(3.2, 3.9), Vector2(-7.0, 4.0))
-	assert_eq(t["heading"], Vector2(-1.0, 0.0), "a real step back west turns it")
+	var t := Map3DTrack.new(Vector2.ZERO)
+	t.advance(Vector2(0.3, 0.0))
+	assert_eq(t.heading, Vector2.ZERO, "0.3 m is no advance")
+	assert_eq(t.trail, Vector2.ZERO, "the trail stays where it was")
+	t.advance(Vector2(3.0, 4.0))
+	assert_almost_eq(t.heading.x, 0.6, 0.0001, "(3, 4) / 5 from the trail")
+	assert_almost_eq(t.heading.y, 0.8, 0.0001)
+	assert_eq(t.trail, Vector2(3.0, 4.0))
+	t.advance(Vector2(3.0, 4.0))
+	assert_almost_eq(t.heading.x, 0.6, 0.0001, "halted, it keeps facing its march")
+	t.advance(Vector2(3.2, 3.9))
+	assert_almost_eq(t.heading.y, 0.8, 0.0001, "a sub-metre creep turns nothing")
+	t.advance(Vector2(-7.0, 4.0))
+	assert_eq(t.heading, Vector2(-1.0, 0.0), "a real step back west turns it")
 
 
 func test_a_model_is_measured_not_declared() -> void:
@@ -204,9 +205,9 @@ func test_the_menu_rows_are_data_and_every_one_is_a_real_order() -> void:
 # --- the walk between two days ---
 
 func _walker(s: GameState) -> String:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if ArmyRoute.day_march_m(repo, s, String(r["regiment_code"])) > 0:
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if ArmyRoute.day_march_m(repo, s, r.regiment_code) > 0:
+			return r.regiment_code
 	return ""
 
 
@@ -224,14 +225,14 @@ func test_a_days_march_in_world_metres_and_the_snap() -> void:
 
 ## the piece walks the kernel's NEXT day as the day runs,
 ## from where it stood when the day (or its order) turned.
-func test_along_day_walks_by_the_days_share() -> void:
-	var day := {"from": Vector2.ZERO, "to": Vector2(30.0, 40.0), "s0": 0.0}
-	assert_eq(Map3DUnits.along_day(day, 0.0), Vector2.ZERO, "the day not begun: where it stood")
-	assert_eq(Map3DUnits.along_day(day, 0.5), Vector2(15.0, 20.0), "half the day, half the way")
-	assert_eq(Map3DUnits.along_day(day, 1.0), Vector2(30.0, 40.0), "the day's end: where the engine leaves it")
-	day["s0"] = 0.5  # ordered mid-day: the rest of the day carries the whole step
-	assert_eq(Map3DUnits.along_day(day, 0.5), Vector2.ZERO)
-	assert_eq(Map3DUnits.along_day(day, 0.75), Vector2(15.0, 20.0))
+func test_a_day_is_walked_by_its_share() -> void:
+	var day := Map3DDayMarch.new(Vector2.ZERO, Vector2(30.0, 40.0))
+	assert_eq(day.at(0.0), Vector2.ZERO, "the day not begun: where it stood")
+	assert_eq(day.at(0.5), Vector2(15.0, 20.0), "half the day, half the way")
+	assert_eq(day.at(1.0), Vector2(30.0, 40.0), "the day's end: where the engine leaves it")
+	day.starts = 0.5  # ordered mid-day: the rest of the day carries the whole step
+	assert_eq(day.at(0.5), Vector2.ZERO)
+	assert_eq(day.at(0.75), Vector2(15.0, 20.0))
 
 
 # --- seating on a slope ---
@@ -246,8 +247,8 @@ func test_on_flat_ground_a_piece_sits_level_on_it() -> void:
 	for p in o:
 		h.append(50.0)
 	var s := Map3DUnits.seat(o, h, 12.0)
-	assert_almost_eq(float(s["y"]), 50.0, 0.0001)
-	assert_almost_eq((s["normal"] as Vector3).dot(Vector3.UP), 1.0, 0.0001)
+	assert_almost_eq(s.y, 50.0, 0.0001)
+	assert_almost_eq(s.up.dot(Vector3.UP), 1.0, 0.0001)
 
 
 func test_on_a_gentle_slope_it_tilts_with_it_and_sinks_nowhere() -> void:
@@ -258,11 +259,11 @@ func test_on_a_gentle_slope_it_tilts_with_it_and_sinks_nowhere() -> void:
 	for p in o:
 		h.append(0.1 * p.x + 100.0)
 	var s := Map3DUnits.seat(o, h, 12.0)
-	assert_almost_eq(float(s["y"]), 100.0, 0.001)
-	var n: Vector3 = s["normal"]
+	assert_almost_eq(s.y, 100.0, 0.001)
+	var n := s.up
 	assert_almost_eq(n.x / n.y, -0.1, 0.0001)
 	for i in o.size():
-		assert_true(float(s["y"]) + 0.1 * o[i].x >= h[i] - 0.001, "no sample above the base")
+		assert_true(s.y + 0.1 * o[i].x >= h[i] - 0.001, "no sample above the base")
 
 
 func test_on_a_cliff_the_tilt_is_capped_and_it_is_lifted_clear() -> void:
@@ -274,9 +275,9 @@ func test_on_a_cliff_the_tilt_is_capped_and_it_is_lifted_clear() -> void:
 	for p in o:
 		h.append(p.x)
 	var s := Map3DUnits.seat(o, h, 12.0)
-	var n: Vector3 = s["normal"]
+	var n := s.up
 	assert_almost_eq(rad_to_deg(n.angle_to(Vector3.UP)), 12.0, 0.01)
-	assert_almost_eq(float(s["y"]), 10.0 - 10.0 * tan(deg_to_rad(12.0)), 0.001)
+	assert_almost_eq(s.y, 10.0 - 10.0 * tan(deg_to_rad(12.0)), 0.001)
 
 
 func test_a_footprint_turns_and_scales_with_the_piece() -> void:
@@ -316,21 +317,20 @@ func test_the_gait_rate_follows_the_ground_within_its_bounds() -> void:
 ## s day at 1x is 100 m/s; at 4x 400; a day whose march starts at share 0.5
 ## has 4 s left, so 200 m/s at 1x.
 func test_the_walk_speed_is_the_days_plan() -> void:
-	var day := {"from": Vector2.ZERO, "to": Vector2(800.0, 0.0), "s0": 0.0}
-	assert_almost_eq(Map3DUnitRig.walk_speed(day, 8.0, 1), 100.0, 0.001)
-	assert_almost_eq(Map3DUnitRig.walk_speed(day, 8.0, 4), 400.0, 0.001)
-	day["s0"] = 0.5
-	assert_almost_eq(Map3DUnitRig.walk_speed(day, 8.0, 1), 200.0, 0.001)
-	assert_eq(Map3DUnitRig.walk_speed(day, 8.0, 0), 0.0, "a stopped clock walks nowhere")
+	var day := Map3DDayMarch.new(Vector2.ZERO, Vector2(800.0, 0.0))
+	assert_almost_eq(day.speed(8.0, 1), 100.0, 0.001)
+	assert_almost_eq(day.speed(8.0, 4), 400.0, 0.001)
+	day.starts = 0.5
+	assert_almost_eq(day.speed(8.0, 1), 200.0, 0.001)
+	assert_eq(day.speed(8.0, 0), 0.0, "a stopped clock walks nowhere")
 
 
-## The piece walks the day's ROUTE (along_day by its corners), so the plan's
+## The piece walks the day's ROUTE (Map3DDayMarch.at, by its corners), so the plan's
 ## speed is the route's length, not the chord: 0 -> (300,0) -> (300,400) is
 ## 700 m (the chord 500) over an 8 s day at 1x, 87.5 m/s.
 func test_the_walk_speed_follows_the_route_corners() -> void:
-	var day := {"from": Vector2.ZERO, "to": Vector2(300.0, 400.0), "s0": 0.0,
-		"via": PackedVector2Array([Vector2(300.0, 0.0)])}
-	assert_almost_eq(Map3DUnitRig.walk_speed(day, 8.0, 1), 87.5, 0.001)
+	var day := Map3DDayMarch.new(Vector2.ZERO, Vector2(300.0, 400.0), 0.0, PackedVector2Array([Vector2(300.0, 0.0)]))
+	assert_almost_eq(day.speed(8.0, 1), 87.5, 0.001)
 
 
 ## An exact-pace arm (army_art.csv exact_pace: the steps match the
@@ -349,7 +349,7 @@ func test_an_exact_pace_piece_plays_the_true_rate_on_every_figure() -> void:
 	piece.build.clip_s = 2.0
 	piece.build.stride_m = 4.0
 	piece.build.exact_pace = true
-	var day := {"from": Vector2.ZERO, "to": Vector2(800.0, 0.0), "s0": 0.0}
+	var day := Map3DDayMarch.new(Vector2.ZERO, Vector2(800.0, 0.0))
 	Map3DUnitRig.keep_pace(repo, piece, day, 0.1, 1, "R1")
 	for a: AnimationPlayer in anims:
 		assert_almost_eq(a.speed_scale, 5.0, 0.0001)
@@ -425,18 +425,18 @@ func test_a_held_facing_turns_the_piece_about() -> void:
 	var repo := SuiteData.repo()
 	var s := SuiteData.campaign(repo, 7)
 	var code := ""
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
-		if String(r.get("is_naval", "0")) != "1":
-			code = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+		if not r.is_naval:
+			code = r.regiment_code
 			break
-	var e: Dictionary = s.regiments[code]
-	e["order"] = ArmySystem.ORDER_GARRISON
-	e["facing_deg"] = 90
+	var e := Regiment.edit_of(s, code)
+	e.order = ArmySystem.ORDER_GARRISON
+	e.facing_deg = 90
 	var f := ArmyRoute.facing_of(s, code)
 	assert_almost_eq(f.x, 0.0, 0.0001)
 	assert_almost_eq(f.y, 1.0, 0.0001)
 	assert_almost_eq(absf(Map3DUnits.facing_yaw(f)), PI, 0.01, "facing south: turned about")
-	e["order"] = ArmySystem.ORDER_MARCH
+	e.order = ArmySystem.ORDER_MARCH
 	assert_eq(ArmyRoute.facing_of(s, code), Vector2.ZERO, "a marching column shows no held facing")
 
 

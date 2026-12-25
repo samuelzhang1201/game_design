@@ -3,7 +3,48 @@ extends RefCounted
 ## Pure-arm opening sources and a whole-equipment capped preview.
 ## Actual campaigns partition their source-derived living plan in bootstrap.
 
-static var _cache: Dictionary = {}
+static var _cache: Dictionary[int, Muster] = {}
+
+
+## A pack's armies as its units.
+class Muster:
+	extends Answer
+
+	## Unit code -> its unit. Empty when refused.
+	var roster: Dictionary[String, Unit] = {}
+	## Town -> the unit that holds it.
+	var seats := {}
+
+
+	static func none(why: Dictionary) -> Muster:
+		var muster := Muster.new()
+		muster.error = why
+		return muster
+
+
+	func copy() -> Muster:
+		var out := Muster.new()
+		out.error = error
+		for code: String in roster:
+			out.roster[code] = roster[code].clone()
+		out.seats = seats.duplicate(true)
+		return out
+
+
+## Where a saved unit's equipment came from.
+class Sources:
+	extends Answer
+
+	## Its `source_parts`.
+	var parts := []
+	## Whether they were worked out here, the save having none.
+	var reconstructed := false
+
+
+	static func unknown(why: Dictionary) -> Sources:
+		var sources := Sources.new()
+		sources.error = why
+		return sources
 
 
 ## Forget the per-pack splits (MapPackLoader.load_map, as the town grid is).
@@ -13,7 +54,7 @@ static func forget() -> void:
 
 ## The pack's split, made once a repository; never edited — split() copies.
 ## Four at most are kept: the suite makes a repository copy per test.
-static func _of(repo: DataRepository) -> Dictionary:
+static func _of(repo: DataRepository) -> Muster:
 	var key := repo.get_instance_id()
 	if not _cache.has(key):
 		if _cache.size() >= 4:
@@ -24,18 +65,18 @@ static func _of(repo: DataRepository) -> Dictionary:
 
 ## The roster where there is no campaign (the editor's previews, a reader
 ## with no state). Read-only.
-static func roster_of(repo: DataRepository) -> Dictionary:
-	return _of(repo)["roster"]
+static func roster_of(repo: DataRepository) -> Dictionary[String, Unit]:
+	return _of(repo).roster
 
 
 ## The opening seats, town -> unit. Read-only.
 static func seats_of(repo: DataRepository) -> Dictionary:
-	return _of(repo)["seats"]
+	return _of(repo).seats
 
 
-## A new campaign's own copy: {roster: code -> row, seats: town -> code}.
-static func split(repo: DataRepository) -> Dictionary:
-	return _of(repo).duplicate(true)
+## A new campaign's own copy.
+static func split(repo: DataRepository) -> Muster:
+	return _of(repo).copy()
 
 
 ## `men` as ceil(men / cap) shares, the sizes at most one apart, the larger
@@ -66,6 +107,27 @@ static func halves(living: int, cap: int) -> Array[int]:
 	return out
 
 
+## What each of the parts `halves` makes has after the code of the unit it came from: "" for the
+## first, which keeps that code, then ":living:v2:01" and so on, the halves it was cut out of.
+static func suffixes(living: int, cap: int) -> Array[String]:
+	var out: Array[String] = []
+	if living <= 0 or cap <= 0:
+		return out
+	for path in __paths(living, cap, ""):
+		out.append("" if out.is_empty() else ":living:v2:" + path)
+	return out
+
+
+static func __paths(living: int, cap: int, path: String) -> Array[String]:
+	if living <= cap:
+		return [path]
+	@warning_ignore("integer_division")
+	var small := living / 2
+	var out := __paths(living - small, cap, path + "0")
+	out.append_array(__paths(small, cap, path + "1"))
+	return out
+
+
 ## Whole equipment elements split below the personnel capacity.
 static func element_shares(elements: int, crew: int, cap_men: int) -> Array:
 	if crew <= 0 or crew > cap_men:
@@ -75,20 +137,21 @@ static func element_shares(elements: int, crew: int, cap_men: int) -> Array:
 
 
 ## Unpartitioned sources are consumed once by the personnel bootstrap.
-static func opening_sources(repo: DataRepository) -> Dictionary:
+static func opening_sources(repo: DataRepository) -> Muster:
 	return make(repo, true)
 
 
-static func make(repo: DataRepository, unpartitioned := false) -> Dictionary:
+static func make(repo: DataRepository, unpartitioned := false) -> Muster:
 	var cap := int(repo.bal("army_living_cap_men"))
 	var rows: Array = repo.world_table("military", "regiments").values()
-	var error: Variant = _configuration_error(repo, rows, cap, unpartitioned)
-	if not error.is_empty():
-		return {"error": error, "roster": {}, "seats": {}}
+	var refusal := _configuration_error(repo, rows, cap, unpartitioned)
+	if not Msg.is_ok(refusal):
+		return Muster.none(refusal)
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return "%s|%s" % [a["kingdom_code"], a["regiment_code"]] < "%s|%s" % [b["kingdom_code"], b["regiment_code"]])
-	var roster: Dictionary = {}
+	var roster: Dictionary[String, Unit] = {}
 	var taken := ArmyGround.new_taken(repo)
+	var own_arms := arms_split(repo)
 	var guns: Dictionary = {}
 	var gun_sources: Dictionary = {}
 	var home: Dictionary = {}   # kingdom -> its first land regiment's {town, centre}
@@ -100,11 +163,11 @@ static func make(repo: DataRepository, unpartitioned := false) -> Dictionary:
 			fleet["is_royal"] = "0"
 			fleet["camp_town"] = ""
 			fleet["source_parts"] = []
-			for arm: String in repo.world_table("military", "unit_types"):
+			for arm: String in repo.arms:
 				var count := int(float(row.get(arm, 0)))
 				if count > 0:
 					fleet["source_parts"].append(_source_part(repo, row, arm, count))
-			roster[code] = fleet
+			roster[code] = Unit.from_row(fleet)
 			continue
 		var k := String(row["kingdom_code"])
 		guns[k] = int(guns.get(k, 0)) + int(float(row.get("artillery", 0)))
@@ -119,109 +182,124 @@ static func make(repo: DataRepository, unpartitioned := false) -> Dictionary:
 		if not home.has(k):
 			home[k] = {"town": town, "centre": centre, "province_code": String(row.get("province_code", ""))}
 		var armed := 0
-		for arm_row: Dictionary in repo.army_split:
-			if not bool(arm_row["pooled"]) and int(float(row.get(String(arm_row["arm"]), 0))) > 0:
+		for arm in own_arms:
+			if int(float(row.get(arm, 0))) > 0:
 				armed += 1
-		for arm_row: Dictionary in repo.army_split:
-			if bool(arm_row["pooled"]):
-				continue
-			var arm := String(arm_row["arm"])
+		for arm in own_arms:
 			var equipment := int(float(row.get(arm, 0)))
 			if equipment <= 0:
 				continue
 			var parts := [equipment]
 			for i in parts.size():
-				var unit := _unit(repo, row, arm_row, i, parts.size(), int(parts[i]), armed == 1)
-				unit["camp_town"] = town
+				var unit := Unit.from_row(_unit(repo, row, arm, i, parts.size(), int(parts[i]), armed == 1))
+				unit.camp_town = town
 				if not _place(repo, unit, centre, arm, taken, town, unpartitioned):
-					return {"error": Msg.diag("army_split.no_legal_opening_camp", {"detail": String(unit.regiment_code)}), "roster": {}, "seats": {}}
-				roster[String(unit["regiment_code"])] = unit
+					return Muster.none(Msg.diag("army_split.no_legal_opening_camp", {"detail": unit.regiment_code}))
+				roster[unit.regiment_code] = unit
 	var ks := guns.keys()
 	ks.sort()
 	for k: String in ks:
 		if int(guns[k]) > 0:
-			var train := _train(repo, k, int(guns[k]), home[k])
-			train["source_parts"] = gun_sources[k]
-			var t_town := String(train["camp_town"])
+			var made := _train(repo, k, int(guns[k]), home[k])
+			var arm := String(made["_arm"])
+			made.erase("_arm")
+			made["source_parts"] = gun_sources[k]
+			var train := Unit.from_row(made)
+			var t_town := train.camp_town
 			var t_centre: Vector2i = ArmyGround.town_point_m(repo, t_town) if t_town != "" else home[k]["centre"]
-			if not _place(repo, train, t_centre, String(train["_arm"]), taken, t_town, unpartitioned):
-				return {"error": Msg.diag("army_split.no_legal_opening_camp", {"detail": String(train.regiment_code)}), "roster": {}, "seats": {}}
-			train.erase("_arm")
-			roster[String(train["regiment_code"])] = train
+			if not _place(repo, train, t_centre, arm, taken, t_town, unpartitioned):
+				return Muster.none(Msg.diag("army_split.no_legal_opening_camp", {"detail": train.regiment_code}))
+			roster[train.regiment_code] = train
 	if not unpartitioned:
 		var preview := _preview_crews(repo, roster, cap)
-		if preview.has("error"):
-			return {"error": preview["error"], "roster": {}, "seats": {}}
+		if not preview.is_ok():
+			return Muster.none(preview.error)
 	_crown(repo, rows, roster)
-	return {"roster": roster, "seats": _seat(repo, roster)}
+	var muster := Muster.new()
+	muster.roster = roster
+	muster.seats = _seat(repo, roster)
+	return muster
 
 
 ## Preview every arm with whole crews; binary IDs share the actual sources.
-static func _preview_crews(repo: DataRepository, roster: Dictionary, cap: int) -> Dictionary:
+static func _preview_crews(repo: DataRepository, roster: Dictionary[String, Unit], cap: int) -> Answer:
 	var taken := ArmyGround.new_taken(repo)
-	for row: Dictionary in roster.values():
-		if String(row.get("is_naval", "0")) != "1":
-			ArmyGround.take(taken, ArmyRoute.pack_to_metres(repo, Vector2(float(row.x), float(row.y))), ArmyGround.arm_radius(repo, MapRegiments.regiment_arm(repo, row)))
+	for row: Unit in roster.values():
+		if not row.is_naval:
+			ArmyGround.take(taken, ArmyRoute.pack_to_metres(repo, row.at_px()), ArmyGround.arm_radius(repo, MapRegiments.regiment_arm(repo, row)))
 	for code: String in roster.keys():
-		var source: Dictionary = roster[code]
+		var source: Unit = roster[code]
 		var arm := MapRegiments.regiment_arm(repo, source)
-		var crew := int(repo.world_row("military", "unit_types", arm)["crew"])
+		var crew := repo.arms[arm].crew
 		@warning_ignore("integer_division")
 		var element_cap := cap / crew
-		var amounts := halves(int(source.get(arm, 0)), element_cap)
-		if amounts.is_empty(): return {"error": Msg.diag("army_split.equipment_crew_exceeds_preview_personnel", {"detail": arm})}
-		var paths: Array[String] = []
-		MilitaryReorganization.collect_paths(int(source.get(arm, 0)), element_cap, "", paths)
-		var parts: Array = source.source_parts.duplicate(true)
+		var amounts := halves(source.men(arm), element_cap)
+		if amounts.is_empty():
+			return Answer.refused(Msg.diag("army_split.equipment_crew_exceeds_preview_personnel", {"detail": arm}))
+		var parts_named := suffixes(source.men(arm), element_cap)
+		var parts: Array[Unit.Part] = []
+		for p: Unit.Part in source.source_parts:
+			parts.append(p.clone())
 		var part_index := 0
 		for i: int in amounts.size():
-			var row := source.duplicate(true)
-			var child := code if i == 0 else code + ":living:v2:" + paths[i]
-			if i > 0 and roster.has(child): return {"error": Msg.diag("army_split.opening_preview_unit_id_collision", {"detail": child})}
+			var row := source.clone()
+			var child := code + parts_named[i]
+			if i > 0 and roster.has(child):
+				return Answer.refused(Msg.diag("army_split.opening_preview_unit_id_collision", {"detail": child}))
 			row.regiment_code = child
-			if amounts.size() > 1: row.label = part_label(String(source.label), i)
-			if i > 0 and row.get("is_naval", "0") == "1": row.parent_code = code
-			row[arm] = str(amounts[i])
+			if amounts.size() > 1: row.label = part_label(source.label, i)
+			if i > 0 and row.is_naval: row.parent_code = code
+			row.set(arm, int(amounts[i]))
 			row.source_parts = []
 			var left := int(amounts[i])
 			while left > 0:
-				var part: Dictionary = parts[part_index]
-				var take := mini(left, int(part.equipment_count))
-				var piece := part.duplicate(true)
+				var part := parts[part_index]
+				var take := mini(left, part.equipment_count)
+				var piece := part.clone() as Unit.Part
 				piece.equipment_count = take
 				row.source_parts.append(piece)
 				part.equipment_count -= take
 				left -= take
-				if int(part.equipment_count) == 0: part_index += 1
-			if i > 0 and row.get("is_naval", "0") != "1":
-				_place(repo, row, ArmyRoute.pack_to_metres(repo, Vector2(float(source.x), float(source.y))), arm, taken, String(row.camp_town))
+				if part.equipment_count == 0: part_index += 1
+			if i > 0 and not row.is_naval:
+				_place(repo, row, ArmyRoute.pack_to_metres(repo, source.at_px()), arm, taken, row.camp_town)
 			roster[child] = row
-	return {}
+	return Answer.new()
 
 
-## Validate the whole construction before placing any unit. Callers must
-## propagate refusal instead of creating a campaign with a partial army.
-static func _configuration_error(repo: DataRepository, rows: Array, cap: int, unpartitioned := false) -> Variant:
+## Msg.ok(), or why no army can be made of these rows: asked before any unit is placed, so that a
+## campaign never begins with a part of its army.
+static func _configuration_error(repo: DataRepository, rows: Array, cap: int, unpartitioned := false) -> Dictionary:
 	if cap <= 0:
 		return Msg.diag("army_split.army_personnel_split_cap_positive")
 	for row: Dictionary in rows:
-		for arm: String in repo.world_table("military", "unit_types"):
-			if int(float(row.get(arm, 0))) <= 0:
-				continue
-			var crew_text := String(repo.world_row("military", "unit_types", arm).get("crew", ""))
-			if not crew_text.is_valid_int() or int(crew_text) <= 0:
-				return Msg.diag("army_split.crew_not_positive_whole", {"arm": arm})
 		if String(row.get("is_naval", "0")) == "1":
 			continue
-		for arm_row: Dictionary in repo.army_split:
-			var arm := String(arm_row["arm"])
-			if bool(arm_row["pooled"]) or int(float(row.get(arm, 0))) <= 0:
+		for arm in arms_split(repo):
+			if int(float(row.get(arm, 0))) <= 0:
 				continue
-			var crew := int(repo.world_row("military", "unit_types", arm).get("crew", 0))
-			if crew <= 0:
-				return Msg.diag("army_split.crew_not_positive", {"arm": arm})
+			var crew := repo.arms[arm].crew
 			if crew > cap and not unpartitioned:
 				return Msg.diag("army_split.crew_exceeds_cap", {"arm": arm})
+	return Msg.ok()
+
+
+## The arms a regiment is split into, in their order; the pooled one is not among them.
+static func arms_split(repo: DataRepository) -> Array[String]:
+	var out: Array[String] = []
+	for arm in repo.arm_rules:
+		var split := repo.arm_rules[arm].split
+		if split != null and not split.pooled:
+			out.append(arm)
+	return out
+
+
+## The arm a kingdom has all of in one unit, its royal train.
+static func pooled_arm(repo: DataRepository) -> String:
+	for arm in repo.arm_rules:
+		var split := repo.arm_rules[arm].split
+		if split != null and split.pooled:
+			return arm
 	return ""
 
 
@@ -229,13 +307,12 @@ static func _configuration_error(repo: DataRepository, rows: Array, cap: int, un
 static func _held(repo: DataRepository, town: String, k: String) -> String:
 	if town == "":
 		return ""
-	var b: Dictionary = repo.burgs[town]
-	return town if MapOwnership.owner_of(repo, null, String(b.get("province_code", ""))) == k else ""
+	return town if MapOwnership.owner_of(repo, null, repo.burgs[town].province_code) == k else ""
 
 
 ## Put `unit` on the first free slot round `centre` — round `town` ("" in the
 ## field) outside its reach — its centre when none is free.
-static func _place(repo: DataRepository, unit: Dictionary, centre: Vector2i, arm: String,
+static func _place(repo: DataRepository, unit: Unit, centre: Vector2i, arm: String,
 		taken: Dictionary, town: String, strict := false) -> bool:
 	var slot := ArmyGround.free_slot(repo, centre, arm, taken, town)
 	if slot == ArmyGround.NONE:  # a town among the blocked terrains camps on them
@@ -248,31 +325,30 @@ static func _place(repo: DataRepository, unit: Dictionary, centre: Vector2i, arm
 	return true
 
 
-static func put(repo: DataRepository, unit: Dictionary, p_m: Vector2i) -> void:
-	var px := ArmyRoute.metres_to_pack(repo, p_m)
-	unit["x"] = "%.3f" % px.x
-	unit["y"] = "%.3f" % px.y
+static func put(repo: DataRepository, unit: Unit, p_m: Vector2i) -> void:
+	unit.put_px(ArmyRoute.metres_to_pack(repo, p_m))
 
 
-static func _unit(repo: DataRepository, parent: Dictionary, arm_row: Dictionary, i: int, n: int,
+static func _unit(repo: DataRepository, parent: Dictionary, arm: String, i: int, n: int,
 		men: int, one_arm: bool) -> Dictionary:
 	var out := parent.duplicate()
-	for arm: String in repo.world_table("military", "unit_types"):
-		out[arm] = "0"
-	out[String(arm_row["arm"])] = str(men)
-	var code := "%s_%s" % [parent["regiment_code"], arm_row["code_word"]]
+	for other in repo.arms:
+		out[other] = "0"
+	out[arm] = str(men)
+	var split := repo.arm_rules[arm].split
+	var code := "%s_%s" % [parent["regiment_code"], split.code_word]
 	if n > 1:
 		code += "_%d" % (i + 1)
 	out["regiment_code"] = code
 	var label := String(parent["label"])
 	if not one_arm:
-		label = "%s %s" % [label.trim_suffix(" Regiment"), arm_row["label_word"]]
+		label = "%s %s" % [label.trim_suffix(" Regiment"), split.label_word]
 	if n > 1:
 		label = part_label(label, i)
 	out["label"] = label
 	out["parent_code"] = String(parent["regiment_code"])
 	out["is_royal"] = "0"
-	out["source_parts"] = [_source_part(repo, parent, String(arm_row["arm"]), men)]
+	out["source_parts"] = [_source_part(repo, parent, arm, men)]
 	return out
 
 
@@ -283,7 +359,7 @@ static func _source_part(repo: DataRepository, row: Dictionary, arm: String, cou
 	return {"regiment_code": String(row["regiment_code"]),
 		"province_code": String(row.get("province_code", "")),
 		"arm": arm, "equipment_count": count,
-		"crew_per_element": int(repo.world_row("military", "unit_types", arm)["crew"])}
+		"crew_per_element": repo.arms[arm].crew}
 
 
 ## A kingdom's royal train: every gun it has, quartered on its capital — or,
@@ -291,30 +367,25 @@ static func _source_part(repo: DataRepository, row: Dictionary, arm: String, cou
 ## its town, centre and province), so no gun is lost. `_arm` (the pooled arm)
 ## is the caller's to drop.
 static func _train(repo: DataRepository, k: String, men: int, home: Dictionary) -> Dictionary:
-	var cap_code := String((repo.kingdoms.get(k, {}) as Dictionary).get("capital_burg", ""))
-	var province := String(home["province_code"])
-	if repo.burgs.has(cap_code):
-		province = String(repo.burgs[cap_code].get("province_code", ""))
-	else:
-		cap_code = String(home["town"])
-	var pooled: Dictionary = {}
-	for row: Dictionary in repo.army_split:
-		if bool(row["pooled"]):
-			pooled = row
-	var out: Dictionary = {"regiment_code": "%s_%s" % [k, pooled["code_word"]], "kingdom_code": k,
+	var capital := repo.capital_of(k)
+	var province := capital.province_code if capital != null else String(home["province_code"])
+	var quarters := capital.code if capital != null else String(home["town"])
+	var arm := pooled_arm(repo)
+	var split := repo.arm_rules[arm].split
+	var out: Dictionary = {"regiment_code": "%s_%s" % [k, split.code_word], "kingdom_code": k,
 		"province_code": province,
-		"label": String(pooled["label_word"]).replace("{kingdom}", String((repo.kingdoms.get(k, {}) as Dictionary).get("label", k))),
-		"is_naval": "0", "parent_code": "", "is_royal": "0", "camp_town": cap_code, "_arm": String(pooled["arm"])}
-	for arm: String in repo.world_table("military", "unit_types"):
-		out[arm] = "0"
-	out[String(pooled["arm"])] = str(men)
+		"label": split.label_word.replace("{kingdom}", repo.realm_label(k)),
+		"is_naval": "0", "parent_code": "", "is_royal": "0", "camp_town": quarters, "_arm": arm}
+	for other in repo.arms:
+		out[other] = "0"
+	out[arm] = str(men)
 	return out
 
 
 ## The royal household: in each kingdom, the land regiment
 ## nearest its capital (ties to the earlier code) gives its largest horse
 ## unit — else its largest foot, else its largest unit — the crown.
-static func _crown(repo: DataRepository, rows: Array, roster: Dictionary) -> void:
+static func _crown(repo: DataRepository, rows: Array, roster: Dictionary[String, Unit]) -> void:
 	var codes := roster.keys()
 	codes.sort()
 	var ks: Dictionary = {}
@@ -323,10 +394,10 @@ static func _crown(repo: DataRepository, rows: Array, roster: Dictionary) -> voi
 	var sorted_ks := ks.keys()
 	sorted_ks.sort()
 	for k: String in sorted_ks:
-		var cap: Dictionary = repo.burgs.get(String((repo.kingdoms.get(k, {}) as Dictionary).get("capital_burg", "")), {})
-		if cap.is_empty():
+		var capital := repo.capital_of(k)
+		if capital == null:
 			continue
-		var seat := Vector2(float(cap["x"]), float(cap["y"]))
+		var seat := capital.at
 		var nearest := ""
 		var best := INF
 		for row: Dictionary in rows:
@@ -342,28 +413,28 @@ static func _crown(repo: DataRepository, rows: Array, roster: Dictionary) -> voi
 		for arm: String in ["cavalry", "infantry", ""]:
 			var most := 0
 			for c: String in codes:
-				var r: Dictionary = roster[c]
-				if String(r["parent_code"]) != nearest:
+				var r: Unit = roster[c]
+				if r.parent_code != nearest:
 					continue
-				var men := int(MapRegiments.regiment_size(repo, r)) if arm == "" else int(float(r.get(arm, 0)))
+				var men := int(MapRegiments.regiment_size(repo, r)) if arm == "" else r.men(arm)
 				if men > most:
 					most = men
 					pick = c
 			if pick != "":
 				break
 		if pick != "":
-			roster[pick]["is_royal"] = "1"
+			roster[pick].is_royal = true
 
 
 ## Every held town's seat: among the holder's land units camped
 ## around it, the most infantry (ties to the earlier code), else the largest;
 ## that unit steps onto the town's point.
-static func _seat(repo: DataRepository, roster: Dictionary) -> Dictionary:
+static func _seat(repo: DataRepository, roster: Dictionary[String, Unit]) -> Dictionary:
 	var by_town: Dictionary = {}
 	var codes := roster.keys()
 	codes.sort()
 	for c: String in codes:
-		var town := String(roster[c].get("camp_town", ""))
+		var town := roster[c].camp_town
 		if town != "":
 			if not by_town.has(town):
 				by_town[town] = []
@@ -375,7 +446,7 @@ static func _seat(repo: DataRepository, roster: Dictionary) -> Dictionary:
 		var pick := ""
 		var best := 0
 		for c: String in by_town[town]:
-			var foot := int(float(roster[c].get("infantry", 0)))
+			var foot := roster[c].infantry
 			if foot > best:
 				best = foot
 				pick = c
@@ -410,35 +481,27 @@ static func roman(n: int) -> String:
 
 
 ## Reconstruct and validate saved equipment provenance without rebuilding its army.
-static func saved_sources(repo: DataRepository, unit: Dictionary) -> Dictionary:
-	var types := repo.world_table("military", "unit_types")
-	var parts: Array = unit.get("source_parts", []).duplicate(true)
-	var reconstructed := not unit.has("source_parts") or (parts.is_empty() and not unit.has("organization_arm"))
-	var code := String(unit.get("regiment_code", ""))
-	var realm := String(unit.get("kingdom_code", ""))
-	if unit.has("organization_arm") and not types.has(String(unit.organization_arm)):
-		return {"error": Msg.diag("army_split.invalid_saved_organization_arm", {"detail": code})}
+## `parts` are dictionaries shaped as a Unit.Part's save.
+static func saved_sources(repo: DataRepository, unit: Unit) -> Sources:
+	var parts: Array = unit.source_parts.map(func(p: Unit.Part) -> Dictionary: return p.to_dict())
+	var reconstructed := not unit.holds("source_parts") or (parts.is_empty() and not unit.holds("organization_arm"))
+	var code := unit.regiment_code
+	var realm := unit.kingdom_code
+	if unit.holds("organization_arm") and not repo.arms.has(unit.organization_arm):
+		return Sources.unknown(Msg.diag("army_split.invalid_saved_organization_arm", {"detail": code}))
 	if code.is_empty() or not repo.kingdoms.has(realm):
-		return {"error": Msg.diag("army_split.saved_equipment_needs_known_realm")}
-	for arm: String in types:
-		if not is_whole_count(unit.get(arm, 0)) or not is_whole_count(types[arm].get("crew", 0)) or int(types[arm].get("crew", 0)) <= 0:
-			return {"error": Msg.diag("army_split.invalid_saved_equipment_crew", {"detail": code})}
+		return Sources.unknown(Msg.diag("army_split.saved_equipment_needs_known_realm"))
+	for arm in repo.arms:
+		if not is_whole_count(unit.men(arm)):
+			return Sources.unknown(Msg.diag("army_split.invalid_saved_equipment_crew", {"detail": code}))
 	if reconstructed:
 		var originals := repo.world_table("military", "regiments")
-		var pooled := false
-		for definition: Dictionary in repo.army_split:
-			if bool(definition.get("pooled", false)) and String(definition.get("arm", "")) == "artillery" \
-					and int(unit.get("artillery", 0)) > 0:
-				pooled = true
-		if pooled:
+		if pooled_arm(repo) == "artillery" and unit.artillery > 0:
 			var sources: Array = []
 			var weights: Array = []
 			var keys := originals.keys()
 			keys.sort()
-			var authored_train := false
-			for definition: Dictionary in repo.army_split:
-				if bool(definition.get("pooled", false)) and code == "%s_%s" % [realm, definition.get("code_word", "")]:
-					authored_train = true
+			var authored_train := code == "%s_%s" % [realm, repo.arm_rules["artillery"].split.code_word]
 			for key: String in keys:
 				if not authored_train:
 					continue
@@ -447,43 +510,47 @@ static func saved_sources(repo: DataRepository, unit: Dictionary) -> Dictionary:
 					sources.append(source)
 					weights.append(int(source["artillery"]))
 			if sources.is_empty():
-				if not repo.provinces.has(String(unit.get("province_code", ""))):
-					return {"error": Msg.diag("army_split.saved_royal_train_no_documented")}
-				var estimated := _migration_part(unit, "artillery", int(unit["artillery"]), int(types["artillery"]["crew"]))
+				if not repo.provinces.has(unit.province_code):
+					return Sources.unknown(Msg.diag("army_split.saved_royal_train_no_documented"))
+				var estimated := _migration_part({"regiment_code": unit.regiment_code, "province_code": unit.province_code},
+					"artillery", unit.artillery, repo.arms["artillery"].crew)
 				estimated["origin_basis"] = "estimated_saved_garrison"
-				estimated["origin_reason"] = Msg.diag("army_split.origin_estimated_from_garrison", {"province": String(unit["province_code"])})
+				estimated["origin_reason"] = Msg.diag("army_split.origin_estimated_from_garrison", {"province": unit.province_code})
 				parts.append(estimated)
-			var counts := BattleRounds.apportion(weights, int(unit["artillery"]))
+			var counts := BattleRounds.apportion(weights, unit.artillery)
 			for i: int in sources.size():
 				if int(counts[i]) > 0:
-					parts.append(_migration_part(sources[i], "artillery", int(counts[i]), int(types["artillery"]["crew"])))
+					parts.append(_migration_part(sources[i], "artillery", int(counts[i]), repo.arms["artillery"].crew))
 		else:
-			var parent := String(unit.get("parent_code", ""))
+			var parent := unit.parent_code
 			var source: Dictionary = originals.get(parent if parent != "" else code, {})
 			if source.is_empty() or source.get("kingdom_code", "") != realm:
-				return {"error": Msg.diag("army_split.saved_unit_no_documented_parent", {"detail": code})}
-			for arm: String in types:
-				var count := int(unit.get(arm, 0))
+				return Sources.unknown(Msg.diag("army_split.saved_unit_no_documented_parent", {"detail": code}))
+			for arm in repo.arms:
+				var count := unit.men(arm)
 				if count > 0:
 					if int(source.get(arm, 0)) <= 0:
-						return {"error": Msg.diag("army_split.saved_parent_did_not_supply", {"detail": code})}
-					parts.append(_migration_part(source, arm, count, int(types[arm]["crew"])))
+						return Sources.unknown(Msg.diag("army_split.saved_parent_did_not_supply", {"detail": code}))
+					parts.append(_migration_part(source, arm, count, repo.arms[arm].crew))
 	var totals: Dictionary = {}
 	for part: Dictionary in parts:
 		var arm := String(part.get("arm", ""))
-		if not types.has(arm) or not repo.provinces.has(String(part.get("province_code", ""))) \
+		if not repo.arms.has(arm) or not repo.provinces.has(String(part.get("province_code", ""))) \
 				or String(part.get("regiment_code", "")).is_empty() \
 				or not is_whole_count(part.get("equipment_count", -1)) or int(part.get("equipment_count", 0)) <= 0 \
-				or not is_whole_count(part.get("crew_per_element", -1)) or int(part.get("crew_per_element", 0)) != int(types[arm]["crew"]):
-			return {"error": Msg.diag("army_split.invalid_saved_equipment_provenance", {"detail": code})}
+				or not is_whole_count(part.get("crew_per_element", -1)) or int(part.get("crew_per_element", 0)) != repo.arms[arm].crew:
+			return Sources.unknown(Msg.diag("army_split.invalid_saved_equipment_provenance", {"detail": code}))
 		totals[arm] = int(totals.get(arm, 0)) + int(part["equipment_count"])
-	for arm: String in types:
-		if int(totals.get(arm, 0)) != int(unit.get(arm, 0)):
-			return {"error": Msg.diag("army_split.saved_equipment_origin_counts_disagree", {"detail": code})}
-	return {"parts": parts, "reconstructed": reconstructed}
+	for arm in repo.arms:
+		if int(totals.get(arm, 0)) != unit.men(arm):
+			return Sources.unknown(Msg.diag("army_split.saved_equipment_origin_counts_disagree", {"detail": code}))
+	var sources := Sources.new()
+	sources.parts = parts
+	sources.reconstructed = reconstructed
+	return sources
 
 static func _migration_part(source: Dictionary, arm: String, count: int, crew: int) -> Dictionary:
-	return {"regiment_code": String(source["regiment_code"]), "province_code": String(source.get("province_code", "")),
+	return {"regiment_code": source.regiment_code, "province_code": source.province_code,
 		"arm": arm, "equipment_count": count, "crew_per_element": crew}
 
 ## The largest number is_whole_count takes: a float above it does not fit an int.

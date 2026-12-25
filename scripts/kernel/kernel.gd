@@ -93,7 +93,7 @@ func _init(repo: DataRepository) -> void:
 		&"reshape_plan": __reshape_plan, &"shift_plan": __shift_plan,
 		&"restyle_plan": __restyle_plan, &"restore_plans": __restore_plans,
 		&"move_to": __move_to, &"mark_missive_read": __mark_missive_read,
-		&"mark_missives_seen": __mark_missives_seen, &"hear": __hear,
+		&"mark_missives_seen": __mark_missives_seen, &"mark_card_seen": __mark_card_seen, &"hear": __hear,
 		&"apply_order": __apply_order,
 		&"hold_day_before_month_end": __hold_day_before_month_end, &"fixture": __fixture,
 		&"adopt_state": __adopt_state,
@@ -271,16 +271,16 @@ func __load_campaign(path: String) -> Result:
 			__last_error_detail = loaded.map_id
 			return Result.MAP_MISSING
 	var personnel := MilitaryBootstrap.migrate(data, loaded)
-	if personnel.has("error"):
+	if not personnel.is_ok():
 		if data.map_id != previous_map:
 			MapPackLoader.load_map(data, previous_map)
-		__last_error_detail = personnel["error"]
+		__last_error_detail = personnel.error
 		return Result.PERSONNEL
 	var organization := MilitaryReorganization.reconcile(data, loaded)
-	if organization.get("status", "error") == "error":
+	if not organization.is_ok():
 		if data.map_id != previous_map:
 			MapPackLoader.load_map(data, previous_map)
-		__last_error_detail = organization.get("error", Msg.make("campaign.invalid_organization"))
+		__last_error_detail = organization.error
 		return Result.ORGANIZATION
 	KingSystem.ensure(data, loaded)
 	__begin_reign(loaded, "loaded")
@@ -324,8 +324,7 @@ func __advance_day(parts := 0) -> DayReply:
 		__day_ended = null
 		return held
 	var ended := state.absolute_day()
-	var now := {"tick": state.tick, "day": state.day, "missive_id": state.next_missive_id,
-		"works": state.manor_works.duplicate(true)}
+	var now := DayStart.of(state)
 	var result := engine.resolve_day(state, false, parts)
 	__day_running = result.status == Progress.RUNNING
 	var reply := DayReply.new(result.status)
@@ -342,20 +341,19 @@ func __advance_day(parts := 0) -> DayReply:
 	if result.ticked:
 		__close_month(result.report)
 	var journal := result.journal
-	# Where the day began (the kernel's journal keeps it across a pause and a
+	# Where the day began (its journal keeps it across a pause and a
 	# save); a day begun before the journal kept it reads from here.
-	var start: Dictionary = journal.get("start", now)
+	var start := journal.start if journal.start != null else now
 	reply.ticked = result.ticked
 	reply.ended = result.ended
 	reply.day_start = start
-	reply.missives_from = int(start["missive_id"])
-	reply.finished = journal["works"]
-	reply.arrived = journal["arrivals"]
-	reply.couriers = journal["couriers"]
-	reply.supply = journal["supply"]
-	reply.raids = journal["raids"]
-	reply.attacks_ended = (journal["reports"] as Array).filter(func(r: Dictionary) -> bool:
-		return String(r.get("kind", "")) == TickEngine.ATTACK_ENDED).map(func(r: Dictionary) -> Dictionary: return r["said"])
+	reply.missives_from = start.missive_id
+	reply.finished = journal.works
+	reply.arrived = journal.arrivals
+	reply.couriers = journal.couriers
+	reply.supply = journal.supply
+	reply.raids = journal.raids
+	reply.attacks_ended = journal.attacks_ended
 	if result.ticked:
 		reply.idled = engine.newly_idle
 		reply.hazards = engine.month_hazard_news
@@ -380,9 +378,9 @@ func __close_month(report: TickReport) -> void:
 ## The battle decision the day waits on ({token, kind, battle_id, ...}), or {}
 ## when none is open.
 func __pending_decision() -> Dictionary:
-	if state == null:
+	if state == null or state.day_resolution == null:
 		return {}
-	var pending: Dictionary = state.day_resolution.get("pending_decision", {})
+	var pending := state.day_resolution.pending_decision
 	if pending.is_empty() or String(pending.get("selected", "")) != "":
 		return {}
 	return pending.duplicate(true)
@@ -396,7 +394,7 @@ func __resolve_battle_decision(token: String, choice: String) -> DecisionReply:
 		__changed = true
 	return result
 
-func __battle_view() -> Dictionary:
+func __battle_view() -> BattleView:
 	return BattlePresentation.snapshot(data, state, data.resolve_realm("player_realm"))
 
 ## What each answer to the pending event would take (EventSystem.costs): a what-if.
@@ -441,21 +439,20 @@ func __adopt_state(reign: GameState) -> void:
 
 # --- Orders ---------------------------------------------------------------------
 
-## One order: {ok, error, outcome}. `error` is ActionSystem.validate's message
-## (Msg; Msg.ok() when the order ran), `outcome` an OrderOutcome, null when refused.
-func __try_execute(req: ActionRequest) -> Dictionary:
+## One order: what it did, or why ActionSystem.validate refused it.
+func __try_execute(req: ActionRequest) -> OrderOutcome:
 	var err := engine.actions.validate(req, state)
 	if not Msg.is_ok(err):
-		return {"ok": false, "error": err, "outcome": null}
+		return OrderOutcome.refused(req.action_code, err)
 	var outcome := engine.actions.execute(req, state)
 	__changed = true
-	return {"ok": true, "error": Msg.ok(), "outcome": outcome}
+	return outcome
 
 ## Armies as selection groups: the
-## crown's bookkeeping, not an order. {ok, id} or {ok: false, error}.
-func __form_army_group(codes: Array) -> Dictionary:
+## crown's bookkeeping, not an order.
+func __form_army_group(codes: Array) -> ArmyGroups.Formed:
 	var out := ArmyGroups.form(data, state, codes, Msg.make("army.group.reason.formed_by_crown"))
-	if bool(out["ok"]):
+	if out.is_ok():
 		__changed = true
 	return out
 
@@ -483,7 +480,7 @@ func __hear(speaker: String, text: String, heard_by: Array) -> bool:
 ## A typed order's answer from the model (scripts/llm/ made the call and
 ## ResponseValidator read it): the kernel applies its actions, world deltas and court
 ## reaction through OrderPipeline. Replies OrderPipeline.apply_order's result.
-func __apply_order(answer: CourtAnswer) -> Dictionary:
+func __apply_order(answer: CourtAnswer) -> OrderPipeline.Done:
 	var out := OrderPipeline.apply_order(data, state, engine, answer, "order")
 	__changed = true
 	return out
@@ -573,6 +570,16 @@ func __restyle_plan(id: String, changes: Dictionary) -> bool:
 func __restore_plans(snapshot: WarPlans) -> void:
 	WarPlans.edit_of(state).restore(snapshot)
 	__event(&"plans_changed")
+
+
+# --- The chapter's cards ---------------------------------------------------------
+
+## The player went on from a full-screen card (ChapterCards): it does not come again.
+func __mark_card_seen(card: String) -> bool:
+	if state == null or not ChapterCards.mark_seen(data, state, card):
+		return false
+	__changed = true
+	return true
 
 
 # --- Letters --------------------------------------------------------------------

@@ -17,14 +17,14 @@ func before_each() -> void:
 	var codes := state.regiments.keys()
 	codes.sort()
 	for c: String in codes:
-		if String(Units.row(repo, c, state).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, c, state):
 			code = c
 			break
-	var row: Dictionary = state.army_roster[code]
-	for arm: String in repo.world_table("military", "unit_types"):
-		row[arm] = "0"
-	row["infantry"] = "600"
-	repo.world_table("military", "unit_types")["infantry"]["crew"] = "1"
+	var row := Unit.edit_of(state, code)
+	for arm: String in repo.arms:
+		row.set_men(arm, 0)
+	row.infantry = 600
+	repo.arms["infantry"].crew = 1
 	province = MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm"))[0]
 	state.world["economy.provinces.%s.rural_population" % province] = 10000
 	repo.balance["recruitment_eligible_permille"] = 1000
@@ -40,14 +40,12 @@ func before_each() -> void:
 	_add(code, "noble", "noble", 30)
 
 func _add(unit: String, id: String, identity: String, count: int, stage := "active") -> void:
-	var result := MilitaryRoster.mobilize(repo, state, "raise:" + id, [{"id": id, "unit_code": unit,
-		"source_province": province, "source_population_field": "rural_population", "identity": identity,
-		"family_name": "", "stage": stage, "count": count}], "Quality test enlistment")
-	assert_false(result.has("error"), str(result))
+	var result := MilitaryRoster.mobilize(repo, state, "raise:" + id, [MilitaryCohort.of(id, unit, province, "rural_population", identity, count, stage)], "Quality test enlistment")
+	assert_true(result.is_ok(), str(result.error))
 
 func _move(id: String, cohort: String, from: String, to: String, count: int) -> void:
 	var result := MilitaryRoster.transition(repo, state, id, [MenMove.OfCohort.new(cohort, from, to, count)], "Quality test casualty")
-	assert_false(result.has("error"), str(result))
+	assert_true(result.is_ok(), str(result.error))
 
 func test_full_fit_quality_and_food_are_applied_to_the_real_army() -> void:
 	assert_eq(ArmyPower.power_on(repo, state, code, "attack", "", ""), 630)
@@ -103,14 +101,14 @@ func test_supply_rounds_only_after_identity_per_head_and_terrain_factors() -> vo
 	assert_eq(ArmyStores.supply_use(repo, state.army_roster[code], state), 0)
 
 func test_identity_power_does_not_multiply_ship_crews_or_artillery_crews() -> void:
-	var row: Dictionary = state.army_roster[code]
-	row["infantry"] = "0"
-	row["fleet"] = "20"
-	repo.world_table("military", "unit_types")["fleet"]["crew"] = "30"
+	var row := Unit.edit_of(state, code)
+	row.infantry = 0
+	row.fleet = 20
+	repo.arms["fleet"].crew = 30
 	assert_eq(ArmyPower.power_on(repo, state, code, "attack", "", ""), 21, "20 equipment power * 1050 / 1000, never 630 crew power")
-	row["fleet"] = "0"
-	row["artillery"] = "20"
-	repo.world_table("military", "unit_types")["artillery"]["crew"] = "30"
+	row.fleet = 0
+	row.artillery = 20
+	repo.arms["artillery"].crew = 30
 	assert_eq(ArmyPower.power_on(repo, state, code, "attack", "", ""), 21)
 
 func test_new_campaign_load_contains_its_live_identity_weighted_start_days() -> void:
@@ -121,7 +119,7 @@ func test_new_campaign_load_contains_its_live_identity_weighted_start_days() -> 
 		var use := ArmyStores.supply_use(repo, reg, opening)
 		if use < Calendar.DAYS_PER_TICK:
 			continue
-		assert_eq(ArmyStores.days_in_hand(int(opening.regiments[unit]["supplies"]), use), start_days, unit)
+		assert_eq(ArmyStores.days_in_hand(int(opening.regiments[unit].supplies), use), start_days, unit)
 		if start_days == ArmyStores.carry_of(repo, opening.regiments[unit]):
 			assert_eq(ArmySystem.bars_of(repo, opening, unit).y, 1000, "opening carry load is full: " + unit)
 
@@ -134,4 +132,4 @@ func test_foe_spawn_load_contains_its_live_identity_weighted_start_days() -> voi
 		var use := ArmyStores.supply_use(repo, Units.row(repo, unit, opening), opening)
 		if use < Calendar.DAYS_PER_TICK:
 			continue
-		assert_eq(ArmyStores.days_in_hand(int(opening.foes[unit]["supplies"]), use), int(repo.bal("army_start_supply_days")), unit)
+		assert_eq(ArmyStores.days_in_hand(int(opening.foes[unit].supplies), use), int(repo.bal("army_start_supply_days")), unit)

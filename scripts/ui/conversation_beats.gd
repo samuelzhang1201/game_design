@@ -7,9 +7,9 @@ extends RefCounted
 ## pages are beats too (OpeningNarration.Page).
 @abstract class Beat extends RefCounted:
 	var portrait_id := "round_table"   ## who faces the player: a character's id, or the round table
-	var speaker := "council"           ## the name over the words; "council" and "herald" are codes, "" is nobody
+	var speaker := "council"           ## who the words are: a person's id, "council" or "herald"; "" is nobody
 
-	## Whether it is one authored scene, which holds the stage until it is answered.
+	## Whether it is one scene, which holds the stage until it is answered.
 	func is_authored() -> bool:
 		return false
 
@@ -32,13 +32,31 @@ class OfMinister extends Beat:
 	var text: Variant             ## messages, a list of them said together; the stage words it
 	var suggestions: Array = []   ## the reply options
 
-	static func of(id: String, p_name: String, p_text: Variant, p_suggestions: Array = []) -> OfMinister:
+	static func of(id: String, p_text: Variant, p_suggestions: Array = []) -> OfMinister:
 		var beat := OfMinister.new()
 		beat.portrait_id = id
-		beat.speaker = p_name
+		beat.speaker = id
 		beat.text = p_text
 		beat.suggestions = p_suggestions
 		return beat
+
+
+## One of the two ministers of a council debate speaks (TalkDebate plays it): first the one
+## who approves of what the king did, then the other, who answers.
+class OfDebate extends Beat:
+	var debate: CouncilDebate
+	var is_answer := false   ## the second of the two, under whose words the king rules
+
+	static func of(p_debate: CouncilDebate, who: String) -> OfDebate:
+		var beat := OfDebate.new()
+		beat.debate = p_debate
+		beat.portrait_id = who
+		beat.speaker = who
+		beat.is_answer = who == p_debate.opposes
+		return beat
+
+	func is_authored() -> bool:
+		return true
 
 
 ## The council's last word: what came of last month's orders and of this council's. Its lines
@@ -56,12 +74,12 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 	# minister speaks about it, before their (or anyone's) concern/pitch
 	# beat, so it reads as the first thing said about them this session.
 	for pe in report.promise_events:
-		var pid := String(pe.get("character_id", ""))
+		var pid := pe.to
 		if not state.characters.has(pid):
 			continue
 		var pc: Character = state.characters[pid]
-		beats.append(OfMinister.of(pid, pc.display_name,
-			TemplateVoicer.line(data, "promise_" + String(pe["status"]), pc.traits, report.tick)))
+		beats.append(OfMinister.of(pid,
+			TemplateVoicer.line(data, "promise_" + pe.status, pc.traits, report.tick)))
 	var per_minister: Dictionary[String, OfMinister] = {}   # by character id; each text is a list
 	for c in report.concerns:
 		var id := _seat_char(c["seat"], state)
@@ -74,8 +92,8 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 		if c.has("day"):
 			vars["day"] = c["day"]
 		if c.has("faction"):   # and one about a faction names it as {faction}
-			vars["faction"] = DataRepository.authored(data.factions[c["faction"]], "label")
-		(__beat_of(id, per_minister, state).text as Array).append(TemplateVoicer.line(data, "concern_" + String(c["told"]),
+			vars["faction"] = data.factions[String(c["faction"])].named()
+		(__beat_of(id, per_minister).text as Array).append(TemplateVoicer.line(data, "concern_" + String(c["told"]),
 			state.characters[id].traits, report.tick, vars))
 	for sug in report.suggestions:
 		# Standing-menu fillers raise no topic of their own, so they neither
@@ -86,7 +104,7 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 		var id := _seat_char(sug["seat"], state)
 		if id == "":
 			continue
-		(__beat_of(id, per_minister, state).text as Array).append(TemplateVoicer.line(data, "pitch_" + String(sug["pitch_key"]),
+		(__beat_of(id, per_minister).text as Array).append(TemplateVoicer.line(data, "pitch_" + String(sug["pitch_key"]),
 			state.characters[id].traits, report.tick, {"tradeoff": sug["tradeoff"]}))
 		per_minister[id].suggestions.append(sug)
 	for seat in state.council:   # seat order = insertion order (deterministic)
@@ -96,10 +114,14 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 	beats.append(OfSummary.new())
 	return beats
 
+## A council debate: the two of it in turn.
+static func of_debate(debate: CouncilDebate) -> Array[Beat]:
+	return [OfDebate.of(debate, debate.favours), OfDebate.of(debate, debate.opposes)]
+
 ## The one beat of minister `id`, begun when their first line comes.
-static func __beat_of(id: String, begun: Dictionary[String, OfMinister], state: GameState) -> OfMinister:
+static func __beat_of(id: String, begun: Dictionary[String, OfMinister]) -> OfMinister:
 	if not begun.has(id):
-		begun[id] = OfMinister.of(id, (state.characters[id] as Character).display_name, [])
+		begun[id] = OfMinister.of(id, [])
 	return begun[id]
 
 
@@ -134,7 +156,7 @@ static func presenter_of(event: PendingEvent, state: GameState, data: DataReposi
 		if holder != "" and state.characters.has(holder):
 			return holder
 	for seat: String in data.seats:
-		if String(data.seats[seat].get("presents_events", "0")) != "1":
+		if not data.seats[seat].presents_events:
 			continue
 		var id := _seat_char(seat, state)
 		if id != "" and state.characters.has(id):

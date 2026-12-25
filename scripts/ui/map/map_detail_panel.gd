@@ -55,10 +55,8 @@ var _actions: VBoxContainer
 var _scroll: ScrollContainer
 var _stats: GridContainer
 var _rates: VBoxContainer
-## The stat grid's default width: 4 columns = 2 icon+value pairs a row. A
-## card may ask for fewer (`stat_columns`) when its values are too wide
-## for a pair to fit the fixed left column.
-const DEFAULT_STAT_COLUMNS := 4
+## The stat grid's width: 4 columns = 2 icon+value pairs a row.
+const STAT_COLUMNS := 4
 ## The manor's building slots row (CardSlots fills it).
 var _slots: HBoxContainer
 var _shown_manor := -1
@@ -71,25 +69,19 @@ var _ask: Button
 var _close: Button
 var _ask_text := ""
 var _shown_province := ""
-## The family whose page is shown, "" while the panel shows anything else
-## (_clear and _close_panel forget it).
-var _shown_house := ""
-## The kingdom whose page is shown, "" while the panel shows anything else.
-var _shown_realm := ""
-## The faction whose page is shown, "" while the panel shows anything else.
-var _shown_faction := ""
-## The shown card's `realm_links` (MapCards: {stance: kingdom}).
-var _realm_links: Dictionary = {}
+## The page shown (a house's, a realm's or a faction's), null while the panel shows
+## anything else (_clear and _close_panel forget it).
+var _page: MapTarget
 ## The shown regiment as the map selected it, with the units selected with it (the army
 ## block's FORM ARMY reads them; a group change draws the card again).
 var _army: MapTarget
 ## Whether a card is open (distinct from `visible`, which the left column
 ## sets: a hovered country never closes the card, it only covers it).
 var _open := false
-## The card the panel shows, as it was handed in, before its messages are worded: a card
-## with fields, or one of plain lines (null).
-var _raw: Dictionary = {}
-var _raw_lines: LineCard
+## What the panel shows, to word it again in another language: a card of facts or one of
+## plain lines, the other null.
+var _card: FactCard
+var _line_card: LineCard
 
 
 func _enter_tree() -> void:
@@ -164,9 +156,7 @@ func _open_panel() -> void:
 
 func _close_panel() -> void:
 	_open = false
-	_shown_house = ""
-	_shown_realm = ""
-	_shown_faction = ""
+	_page = null
 	hide()
 
 
@@ -190,10 +180,8 @@ func show_target(target: MapTarget) -> void:
 			show_manor(target.cell)
 		MapTarget.Kind.PROVINCE:
 			show_province(target.code)
-		MapTarget.Kind.HOUSE:
-			show_house(target.code)
-		MapTarget.Kind.FACTION:
-			show_faction(target.code)
+		MapTarget.Kind.HOUSE, MapTarget.Kind.REALM, MapTarget.Kind.FACTION:
+			show_page(target)
 		MapTarget.Kind.REGIMENT:
 			_army = target
 			show_card(MapRegiments.army_card(repo, target.code, state))
@@ -208,8 +196,8 @@ func show_target(target: MapTarget) -> void:
 ## A card of plain lines.
 func show_lines(card: LineCard) -> void:
 	_shown_province = ""
-	_raw = {}
-	_raw_lines = card
+	_card = null
+	_line_card = card
 	_clear()
 	_shield.visible = false
 	_title.text = Words.text(session.kernel.data, session.kernel.state, card.title)
@@ -249,8 +237,8 @@ func show_list(title: String, entries: Array) -> void:
 func show_province(province_code: String) -> void:
 	_shown_province = province_code
 	var card := MapCards.province_card(session.kernel.data, session.kernel.state, province_code) \
-		if province_code != "" else {}
-	if card.is_empty():
+		if province_code != "" else null
+	if card == null:
 		_shown_province = ""
 		_close_panel()
 		return
@@ -261,278 +249,237 @@ func show_province(province_code: String) -> void:
 ## crown at once); -1 hides.
 func show_manor(cell: int) -> void:
 	_shown_manor = cell
-	var card := MapCards.manor_card(session.kernel.data, session.kernel.state, cell) if cell >= 0 else {}
-	if card.is_empty():
+	var card := MapCards.manor_card(session.kernel.data, session.kernel.state, cell) if cell >= 0 else null
+	if card == null:
 		_shown_manor = -1
 		_close_panel()
 		return
 	show_card(card)
 
 
-## A house's page (ECONOMY_SYSTEM.md §9), drawn from the live state; a family
-## with no record hides the panel.
+## The page of a house, of a realm (ECONOMY_SYSTEM.md §7, §9) or of a faction
+## (FactionCards), drawn from the live state in this LEFT column: the talk stays where it
+## is (invariant 10). One without a page hides the panel.
+func show_page(target: MapTarget) -> void:
+	_shown_manor = -1
+	_shown_province = ""
+	var data := session.kernel.data
+	var state := session.kernel.state
+	var card: FactCard
+	match target.kind:
+		MapTarget.Kind.HOUSE: card = MapCards.house_card(data, state, target.code)
+		MapTarget.Kind.REALM: card = RealmCards.card(data, state, target.code)
+		MapTarget.Kind.FACTION: card = FactionCards.card(data, state, target.code)
+	show_card(card)
+	_page = target if card != null else null
+
+
 func show_house(family: String) -> void:
-	_shown_manor = -1
-	_shown_province = ""
-	var card := MapCards.house_card(session.kernel.data, session.kernel.state, family)
-	show_card(card)
-	_shown_house = String(card.get("code", ""))
+	show_page(MapTarget.house(family))
 
 
-## A realm's page (ECONOMY_SYSTEM.md §7, §9), drawn from the live state, in
-## this LEFT column like a house's: the talk stays where it is (invariant 10).
-## A kingdom with no page hides the panel.
 func show_realm(kingdom: String) -> void:
-	_shown_manor = -1
-	_shown_province = ""
-	var card := RealmCards.card(session.kernel.data, session.kernel.state, kingdom)
-	show_card(card)
-	_shown_realm = String(card.get("code", ""))
+	show_page(MapTarget.realm(kingdom))
 
 
-## A faction's page (FactionCards), drawn from the live state like a house's. A
-## faction the king was never told of hides the panel.
 func show_faction(faction: String) -> void:
-	_shown_manor = -1
-	_shown_province = ""
-	var card := FactionCards.card(session.kernel.data, session.kernel.state, faction)
-	show_card(card)
-	_shown_faction = String(card.get("code", ""))
+	show_page(MapTarget.faction(faction))
 
 
-## A value that names a house of the realm and opens its page: a button in the
-## value's place, with no face but a line under it (CardLink), ellipsising within
-## the fixed column; its tooltip says the fact and what a click does. `code` is
-## the field's or the stat's.
-func house_link(code: String, text: String, family: String, tip := "") -> Button:
-	return _page_link("HouseLink_" + code, text, "ui.map.card.house_page", tip,
-		func() -> void: show_house(family))
+## What a link to a page is called by its node and says in its tooltip.
+const PAGE_LINKS := {
+	MapTarget.Kind.HOUSE: ["HouseLink_", "ui.map.card.house_page"],
+	MapTarget.Kind.REALM: ["RealmLink_", "ui.map.card.realm_page"],
+	MapTarget.Kind.FACTION: ["FactionLink_", "ui.map.card.faction_page"]}
 
 
-## A value that names a kingdom (a card's stance) and opens its realm's page,
-## drawn as house_link draws a house.
-func realm_link(code: String, text: String, kingdom: String) -> Button:
-	return _page_link("RealmLink_" + code, text, "ui.map.card.realm_page", "",
-		func() -> void: show_realm(kingdom))
-
-
-## A value that says somebody stands in a faction and opens its page, drawn as
-## house_link draws a house.
-func faction_link(code: String, text: String, faction: String) -> Button:
-	return _page_link("FactionLink_" + code, text, "ui.map.card.faction_page", "",
-		func() -> void: show_faction(faction))
-
-
-func _page_link(node_name: String, text: String, tip_key: String, tip: String, open: Callable) -> Button:
+## A value that names a house, a realm or a faction and opens its page: a button in the
+## value's place, with no face but a line under it (CardLink), ellipsising within the
+## fixed column; its tooltip says the fact (`tip`, else the text) and what a click does.
+## `code` is the fact's.
+func page_link(code: String, text: String, page: MapTarget, tip := "") -> Button:
 	var b := Button.new()
-	b.name = node_name
+	b.name = PAGE_LINKS[page.kind][0] + code
 	b.text = text
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.clip_text = true
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	b.tooltip_text = Words.say(session.kernel.data, session.kernel.state, tip_key,
+	b.tooltip_text = Words.say(session.kernel.data, session.kernel.state, PAGE_LINKS[page.kind][1],
 		{"what": tip if tip != "" else text})
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.theme_type_variation = &"CardLink"
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(func() -> void:
-		open.call()
+		show_page(page)
 		_scroll.scroll_vertical = 0)   # the new page from its top, however far down the link stood
 	return b
 
 
-## Whose arms a card wears: a manor its holding house's, a province its
-## house's, a town the house of its province, a house's page its own, a faction's
-## its leader's (`house`).
-static func house_of_card(data: DataRepository, state: GameState, card: Dictionary) -> String:
-	var code := String(card.get("code", ""))
-	match String(card.get("kind", "")):
-		"manor":
-			return MapManors.owner_of(data, state, int(card.get("cell", -1)))
-		"province":
-			return MapObjects.house_name_of(data, code)
-		"burg":
-			return MapObjects.house_name_of(data,
-				String(data.burgs.get(code, {}).get("province_code", "")))
-		"house":
-			return code
-		"faction":
-			return String(card.get("house", ""))
-	return ""
-
-## Render a card (MapCards', RealmCards', FactionCards', CourierCard's, a regiment's).
-func show_card(card: Dictionary) -> void:
-	if card.is_empty():
+## Render a card (MapCards', RealmCards', FactionCards', CourierCard's, a regiment's);
+## null hides the panel.
+func show_card(card: FactCard) -> void:
+	if card == null:
 		_close_panel()
 		return
-	# a kernel card holds messages: worded once here,
-	# but for its fields, whose names are codes or messages (_worded_fields)
-	_raw = card
-	_raw_lines = null
-	var raw_fields: Array = card.get("fields", [])
-	card = Words.worded(session.kernel.data, session.kernel.state, card)
+	_card = card
+	_line_card = null
 	_clear()
-	_shield.visible = true
-	_shield.set_arms(MapPalette.color_of(session.kernel.data, String(card.get("kingdom_code", ""))),
-		String(card.get("initial", "")))
-	_shield.set_texture(HouseArms.texture_of_house(session.kernel.data, session.kernel.state, house_of_card(session.kernel.data, session.kernel.state, card)))
-	# a regiment, and the courier riding with its orders, fly the kingdom's arms
-	if String(card.get("kind", "")) in ["army", "courier", "realm"]:
-		_shield.set_texture(HouseArms.texture_of_kingdom(session.kernel.data, String(card.get("kingdom_code", ""))))
-	_title.text = String(card.get("title", ""))
-	_subtitle.text = String(card.get("subtitle", ""))
-	_subtitle.visible = _subtitle.text != ""
-	# A manor's card reads as icons: its painting over the
-	# card, its facts as icon + short value with the whole in the tooltip,
-	# and what it makes a month. Every other card keeps its fields.
-	# The grid is reused across cards, so its column count must be reset
-	# per card — a regiment's card asks for fewer, wider pairs.
-	_stats.columns = int(card.get("stat_columns", DEFAULT_STAT_COLUMNS))
-	_stats.add_theme_constant_override("v_separation", 4)
-	var stats: Array = card.get("stats", [])
-	card_stats.links = card.get("links", {})
-	_realm_links = card.get("realm_links", {})
-	# A regiment's facts are named rows under the sections like a province's
-	# (an icon and a bare figure do not read), below its army.
-	var army := String(card.get("kind", "")) == "army"
-	if army:
-		_fill_army_group(card)
-	elif stats.is_empty():
-		pass   # the fields below are its facts
-	elif card_stats.as_rows(card):
-		card_stats.fill_rows(stats, card.get("rates", []))
-	else:
-		card_stats.fill_grid(stats)
-		card_stats.fill_rates(card.get("rates", []))
+	__show_head(card)
 	var painting := CardArt.painting(card)
 	card_painting.show(painting)
-	var known := String(card.get("known", "full"))
-	var basic := known in ["basic", "general"]
-	var facts: Array = _stat_fields(stats) if army else _worded_fields(session.kernel.data, session.kernel.state, raw_fields) if stats.is_empty() else []
-	# a town's and a province's features, goods and purses are fields under
-	# their sections like the rest; the
-	# manor card keeps its own boxes
-	var page := String(card.get("kind", "")) in ["house", "realm", "faction"]
-	var trade := not basic and known != "courier" and not army and not page and String(card.get("kind", "")) != "manor"
-	var factions: Array = (card.get("faction_links", []) as Array).duplicate()
-	for f: Array in facts:
-		if f[0] is String and f[0] == "party" and not factions.is_empty():   # who stands in a faction leads to its page
-			f.resize(3)
-			f[2] = faction_link(f[0], String(f[1]), factions.pop_front())
-		elif f[0] is String and card_stats.links.has(f[0]):   # a house's name leads to its page
-			f.resize(3)
-			f[2] = house_link(f[0], String(f[1]), card_stats.links[f[0]])
-		elif f[0] is String and _realm_links.has(f[0]):   # a stance leads to its realm's page
-			f.resize(3)
-			f[2] = realm_link(f[0], String(f[1]), _realm_links[f[0]])
-	if trade:
-		facts = facts + _trade_fields(card)
-	_fill_fields(card, facts)
-	if known == "army":
-		# an army card is its painting and its icons, and
-		# the way to the whole host
-		var host := Button.new()
-		host.name = "TheHost"
-		host.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.card.the_host")
-		host.focus_mode = Control.FOCUS_NONE
-		host.theme_type_variation = &"CardCommandSmall"
-		host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		host.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		host.pressed.connect(func() -> void: host_requested.emit())
-		_actions.add_child(host)
-	elif known == "courier" or page:
-		pass  # a courier's card is his painting and his fields, a house's, a realm's or a faction's its fields; no land sections
-	elif not basic:
-		if not trade:
-			_fill_boxes(card)
+	var land := card as FactCard.Land
+	if card is FactCard.Army:
+		# A regiment's facts are named rows under the sections like a province's
+		# (an icon and a bare figure do not read), below its army.
+		var army: FactCard.Army = card
+		_fill_army_group(army)
+		_fill_fields(card, army.stats)
+		__add_host_button()
+	elif card is FactCard.Manor:
+		# A manor's card reads as icons: its painting over the card, its facts as
+		# icon + short value with the whole in the tooltip, and what it makes a month.
+		__show_stats(card)
+		_fill_fields(card, [])
+	elif land != null and land.is_full():
+		_fill_fields(card, card.facts + __trade_facts(land))
+	else:
+		_fill_fields(card, card.facts)
+	if land != null and land.is_full():
+		if card is FactCard.Manor:
+			_fill_boxes(land)
 		# A manor's painting is its picture; the map window
 		# is for cards without one.
 		if painting == "" or UiPalette.load_art(painting) == null:
-			_set_preview(card.get("center", Vector2.ZERO))
-		card_slots.fill(card)
-	else:
-		# The intel rows above stand in for the hint once there is something
+			_set_preview(land.center)
+		if card is FactCard.Manor:
+			card_slots.fill(card)
+	elif land != null:
+		# The estimates above stand in for the hint once there is something
 		# to report; only a card with nothing at all still says so.
 		_hint.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.card.little_known")
-		_hint.visible = (card.get("intel", []) as Array).is_empty()
-	_fill_orders(card, known)
+		_hint.visible = land.estimates.is_empty()
+	_fill_orders(card)
+
+
+## The card's shield, name and place.
+func __show_head(card: FactCard) -> void:
+	var data := session.kernel.data
+	var state := session.kernel.state
+	_shield.visible = true
+	_shield.set_arms(MapPalette.color_of(data, card.kingdom_code), card.initial)
+	# a regiment, and the courier riding with its orders, fly the kingdom's arms
+	_shield.set_texture(HouseArms.texture_of_kingdom(data, card.kingdom_code) if card.kind in ["army", "courier", "realm"]
+		else HouseArms.texture_of_house(data, state, card.house))
+	_title.text = Words.text(data, state, card.title)
+	_subtitle.text = Words.text(data, state, card.subtitle)
+	_subtitle.visible = _subtitle.text != ""
+
+
+## A manor's facts, as named rows or as an icon grid (CardStats.as_rows). The grid is
+## reused across cards, so its columns and spacing are set again for each.
+func __show_stats(card: FactCard.Manor) -> void:
+	_stats.columns = STAT_COLUMNS
+	_stats.add_theme_constant_override("v_separation", 4)
+	if card_stats.as_rows():
+		card_stats.fill_rows(card.stats, card.rates)
+	else:
+		card_stats.fill_grid(card.stats)
+		card_stats.fill_rates(card.rates)
+
+
+## The way from a regiment to the whole host.
+func __add_host_button() -> void:
+	var host := Button.new()
+	host.name = "TheHost"
+	host.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.card.the_host")
+	host.focus_mode = Control.FOCUS_NONE
+	host.theme_type_variation = &"CardCommandSmall"
+	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	host.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	host.pressed.connect(func() -> void: host_requested.emit())
+	_actions.add_child(host)
 
 
 ## The manor card's features, goods and purses in their own boxes below its rows.
-func _fill_boxes(card: Dictionary) -> void:
-	var features: Array = card.get("features", [])
-	if not features.is_empty():
+func _fill_boxes(card: FactCard.Land) -> void:
+	if not card.features.is_empty():
 		_features.add_child(card_line(Words.say(session.kernel.data, session.kernel.state, "card.field.features"), &"CardLabel"))
-		for key in features:
-			_features.add_child(ResourceIcon.create(String(key)))
-	var production: Array = card.get("production", [])
-	if not production.is_empty():
+		for key in card.features:
+			_features.add_child(ResourceIcon.create(key))
+	if not card.production.is_empty():
 		_production.add_child(card_line(Words.say(session.kernel.data, session.kernel.state, "card.field.production"), &"CardLabel"))
-		for i in mini(production.size(), int(session.kernel.data.bal("province_card_max_goods"))):
-			var p: Dictionary = production[i]
+		for i in mini(card.production.size(), int(session.kernel.data.bal("province_card_max_goods"))):
+			var p := card.production[i]
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 8)
-			if String(p.get("tag", "")) != "":
-				row.add_child(ResourceIcon.create(String(p["tag"])))
-			row.add_child(card_line("%s %s" % [String(p["label"]), _num(float(p["units"]))]))
+			if p.tag != "":
+				row.add_child(ResourceIcon.create(p.tag))
+			row.add_child(__good_line(p))
 			_production.add_child(row)
 	# One row per sum, never two labels squeezed into one line (they wrap
 	# letter by letter).
-	for spec in [["wealth", "wealth"], ["town_treasury", "treasury"]]:
+	for sum: Array in [["wealth", "wealth", card.wealth], ["town_treasury", "treasury", card.treasury]]:
 		var cell := HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 6)
-		cell.add_child(ResourceIcon.create(String(spec[0])))
+		cell.add_child(ResourceIcon.create(String(sum[0])))
 		var text := card_line("%s %s" % [
-			Words.icon_label(session.kernel.data, String(spec[0]), spec[1]),
-			UiPalette.format_int(roundi(float(card.get(String(spec[1]), 0.0))))])
+			Words.icon_label(session.kernel.data, String(sum[0]), sum[1]),
+			UiPalette.format_int(roundi(float(sum[2])))])
 		text.autowrap_mode = TextServer.AUTOWRAP_OFF
 		cell.add_child(text)
 		_money.add_child(cell)
 
 
-## A town's or province's features (named), goods (art, name and units)
-## and purses as fields, for the rows of fact_card_sections.csv that name them.
-func _trade_fields(card: Dictionary) -> Array:
-	var out: Array = []
-	var features: Array = card.get("features", [])
-	if not features.is_empty():
+## A good a place makes and how much of it.
+func __good_line(good: FactCard.Good) -> Label:
+	return card_line("%s %s" % [Words.text(session.kernel.data, session.kernel.state, good.label), _num(good.units)])
+
+
+## A town's or province's features (named), goods (drawn by __goods_box) and purses as
+## facts, for the rows of fact_card_sections.csv that name them.
+func __trade_facts(card: FactCard.Land) -> Array[FactCard.Fact]:
+	var out: Array[FactCard.Fact] = []
+	if not card.features.is_empty():
 		# named, not bare glyphs (never make the player hover)
 		var names: Array[String] = []
-		for key in features:
-			names.append(Words.icon_label(session.kernel.data, String(key), key))
-		out.append(["features", Words.say(session.kernel.data, session.kernel.state, "words.items", {"items": names})])
-	var production: Array = card.get("production", [])
-	if not production.is_empty():
-		var goods := VBoxContainer.new()
-		goods.add_theme_constant_override("separation", 2)
-		for i in mini(production.size(), int(session.kernel.data.bal("province_card_max_goods"))):
-			var p: Dictionary = production[i]
-			var row := HBoxContainer.new()
-			row.name = "Good_" + String(p["good"])
-			row.add_theme_constant_override("separation", 6)
-			if String(p.get("tag", "")) != "":
-				var icon := ResourceIcon.create(String(p["tag"]))
-				icon.custom_minimum_size = Vector2(CardStats.ICON_PX - 2.0, CardStats.ICON_PX - 2.0)
-				row.add_child(icon)
-			row.add_child(card_line("%s %s" % [String(p["label"]), _num(float(p["units"]))]))
-			goods.add_child(row)
-		out.append(["production", "", goods])
-	for spec in [["wealth", "wealth"], ["town_treasury", "treasury"]]:
-		out.append([String(spec[1]),
-			UiPalette.format_int(roundi(float(card.get(String(spec[1]), 0.0))))])
+		for key in card.features:
+			names.append(Words.icon_label(session.kernel.data, key, key))
+		out.append(FactCard.Fact.new("features", Msg.make("words.items", {"items": names})))
+	if not card.production.is_empty():
+		out.append(FactCard.Fact.new("production", ""))
+	out.append(FactCard.Fact.new("wealth", UiPalette.format_int(roundi(card.wealth))))
+	out.append(FactCard.Fact.new("treasury", UiPalette.format_int(roundi(card.treasury))))
 	return out
 
 
+## The goods a town or a province makes: art, name and units, a row each.
+func __goods_box(card: FactCard.Land) -> VBoxContainer:
+	var goods := VBoxContainer.new()
+	goods.add_theme_constant_override("separation", 2)
+	for i in mini(card.production.size(), int(session.kernel.data.bal("province_card_max_goods"))):
+		var p := card.production[i]
+		var row := HBoxContainer.new()
+		row.name = "Good_" + p.good
+		row.add_theme_constant_override("separation", 6)
+		if p.tag != "":
+			var icon := ResourceIcon.create(p.tag)
+			icon.custom_minimum_size = Vector2(CardStats.ICON_PX - 2.0, CardStats.ICON_PX - 2.0)
+			row.add_child(icon)
+		row.add_child(__good_line(p))
+		goods.add_child(row)
+	return goods
+
+
 ## The orders the card offers, a button each (the buildings one dropdown).
-func _fill_orders(card: Dictionary, known: String) -> void:
+func _fill_orders(card: FactCard) -> void:
 	# The orders the card offers stand outside the full/basic split: a foreign
 	# manor on the border offers its BUY. The buildings
 	# are one dropdown, not a button apiece.
 	var builds: Array[OrderOffer] = []
 	var data := session.kernel.data
 	var state := session.kernel.state
-	for offer: OrderOffer in card.get("actions", []):
+	for offer in card.actions:
 		var code := offer.request.action_code
 		if code == "MANOR_BUILD":
 			builds.append(offer)
@@ -563,11 +510,11 @@ func _fill_orders(card: Dictionary, known: String) -> void:
 		_actions.add_child(button)
 		# Foreign land's facts read "—", and the way to learn them stands
 		# close by: the spy is its first order.
-		if known == "basic" and code == "SPY_SEND":
+		if card is FactCard.Land and (card as FactCard.Land).known == "basic" and code == "SPY_SEND":
 			_actions.move_child(button, 0)
 	if not builds.is_empty():
 		card_slots.add_menu(builds, _actions)
-	_set_ask(String(card.get("ask", "")))
+	_set_ask(Words.text(data, state, card.ask))
 	_open_panel()
 
 
@@ -576,48 +523,51 @@ func _fill_orders(card: Dictionary, known: String) -> void:
 ## data/screens/ui/fact_card_sections.csv that name this card's kind, each a
 ## CardSection heading over its fields in the table's order; a `list` field's
 ## items one line each with no label; a `sentences` field's rows whole across the
-## column, with no label; the letters' rows (`intel`) under the
+## column, with no label; the estimates under the
 ## `intel` heading; a field no row names last, headed by nothing, but one named
 ## by a message is told below the orders (_tell). Each row is
 ## its label (top-aligned, as wide as the card's widest label) and its value,
 ## which takes the rest of the fixed column and wraps.
-func _fill_fields(card: Dictionary, field_rows: Array) -> void:
-	var kind := String(card.get("kind", ""))
-	var intel: Array = card.get("intel", [])
+func _fill_fields(card: FactCard, facts: Array) -> void:
+	var data := session.kernel.data
+	var state := session.kernel.state
+	var estimates: Array[FactCard.Estimate] = []
+	if card is FactCard.Land:
+		estimates = (card as FactCard.Land).estimates
 	var placed := {}
 	var intel_done := false
-	for sec: Dictionary in session.kernel.data.fact_card_sections:
-		if not (sec["cards"] as Array).has(kind):
+	for sec: Dictionary in data.fact_card_sections:
+		if not (sec["cards"] as Array).has(card.kind):
 			continue
 		if String(sec["section"]) == "intel":
-			if not intel.is_empty():
+			if not estimates.is_empty():
 				_section_head(sec)
-				_fill_intel(intel)
+				__fill_estimates(estimates)
 			intel_done = true
 			continue
-		var mine: Array = []
+		var mine: Array[FactCard.Fact] = []
 		for want: String in sec["fields"]:
-			for i in field_rows.size():
-				if not placed.has(i) and field_rows[i][0] is String and field_rows[i][0] == want:
-					mine.append(field_rows[i])
-					placed[i] = true
+			for f: FactCard.Fact in facts:
+				if f.code == want and not placed.has(f):
+					mine.append(f)
+					placed[f] = true
 		if mine.is_empty():
 			continue
 		var head := _section_head(sec)
 		if sec["sentences"]:   # one a row, the whole of it across the column
-			for f: Array in mine:
-				var told := card_line(String(f[1]))
+			for f in mine:
+				var told := card_line(Words.text(data, state, f.text))
 				told.name = "Item_%d" % _fields.get_child_count()
 				_fields.add_child(told)
 			continue
 		if sec["list"] and mine.size() == 1:
 			# how many, so a list longer than the card's fold says so
-			head.text += " (%d)" % String(mine[0][1]).split(MapCards.LIST_SEP, false).size()
-		for f: Array in mine:
+			head.text += " (%d)" % Words.text(data, state, mine[0].text).split(MapCards.LIST_SEP, false).size()
+		for f in mine:
 			if not sec["list"]:
-				_fields.add_child(_fact_row(f))
+				_fields.add_child(_fact_row(f, card))
 				continue
-			var items := String(f[1]).split(MapCards.LIST_SEP, false)
+			var items := Words.text(data, state, f.text).split(MapCards.LIST_SEP, false)
 			for n in items.size():
 				var item := items[n]
 				var l := card_line(item)
@@ -628,15 +578,15 @@ func _fill_fields(card: Dictionary, field_rows: Array) -> void:
 				l.tooltip_text = item
 				l.mouse_filter = Control.MOUSE_FILTER_PASS
 				_fields.add_child(l)
-	for i in field_rows.size():
-		if placed.has(i):
+	for f: FactCard.Fact in facts:
+		if placed.has(f):
 			continue
-		if field_rows[i][0] is String:
-			_fields.add_child(_fact_row(field_rows[i]))
+		if f.code != "":
+			_fields.add_child(_fact_row(f, card))
 		else:
-			_tell(field_rows[i])
+			_tell(f)
 	if not intel_done:
-		_fill_intel(intel)
+		__fill_estimates(estimates)
 	# one label column for the whole card: as wide as its widest label
 	var widest := 0.0
 	for row in _fields.get_children():
@@ -647,66 +597,38 @@ func _fill_fields(card: Dictionary, field_rows: Array) -> void:
 			(row.get_meta("field_label") as Label).custom_minimum_size.x = widest
 
 
-## A card's fields with a message value worded; a field's name kept, a code
-## the sections match or a message (WarFolio's conduct rows), worded by
-## _field_name; a field's other entries kept.
-static func _worded_fields(data: DataRepository, state: GameState, fields: Array) -> Array:
-	var out: Array = []
-	for f: Array in fields:
-		var row := f.duplicate()
-		if row.size() > 1:
-			row[1] = Words.text(data, state, row[1])
-		out.append(row)
-	return out
-
-
-## A field's name in words: a stat's own (its label, else its resource_icons.csv
-## row's), a message's, or a code's (`card.field.<code>`).
-static func _field_name(data: DataRepository, state: GameState, f: Array) -> String:
-	if f.size() >= 3 and f[2] is Dictionary:
-		var st: Dictionary = f[2]
-		if st.has("label"):
-			return Words.text(data, state, st["label"])
-		var key := String(st["key"])
-		return Words.icon_label(data, key, key)
-	if f[0] is String:
-		return Words.text(data, state, Msg.make("card.field." + String(f[0])))
-	return Words.text(data, state, f[0])
-
-
-## A field's code, for its row's node name; "" for a message's.
-static func _code(f: Array) -> String:
-	return String(f[0]) if f[0] is String else ""
-
-
-## A card's stats as fields: [key, text, stat]; _field_name words the name.
-func _stat_fields(stats: Array) -> Array:
-	var out: Array = []
-	for st: Dictionary in stats:
-		var key := String(st["key"])
-		out.append([key, Words.text(session.kernel.data, session.kernel.state, st["text"]), st])
-	return out
-
-
-## One field's row; a stat's (a third element) keeps its tooltip on label and
-## value and writes a warning in CardWarn.
-func _fact_row(f: Array) -> HBoxContainer:
+## A fact's name in words: its own label, else its icon's (resource_icons.csv) for a
+## stat, else its code's (`card.field.<code>`).
+func __name_of(f: FactCard.Fact) -> String:
 	var data := session.kernel.data
-	if f.size() < 3:
-		return _field_row(_field_name(data, session.kernel.state, f), card_line(String(f[1])), _code(f))
-	if f[2] is Control:
-		return _field_row(_field_name(data, session.kernel.state, f), f[2], _code(f))
-	var st: Dictionary = f[2]
-	var key := String(st["key"])
-	var tip := Words.text(session.kernel.data, session.kernel.state, st["tooltip"])
+	if not Msg.is_blank(f.label):
+		return Words.text(data, session.kernel.state, f.label)
+	if f is FactCard.Stat:
+		return Words.icon_label(data, f.code, f.code)
+	return Words.say(data, session.kernel.state, "card.field." + f.code)
+
+
+## One fact's row: a value that names a page leads to it; the goods are a box of their
+## own; a stat keeps its tooltip on label and value and writes a warning in CardWarn.
+func _fact_row(f: FactCard.Fact, card: FactCard) -> HBoxContainer:
+	var data := session.kernel.data
+	var text := Words.text(data, session.kernel.state, f.text)
+	if f.leads_to != null:
+		return _field_row(__name_of(f), page_link(f.code, text, f.leads_to), f.code)
+	if f.code == "production":
+		return _field_row(__name_of(f), __goods_box(card), f.code)
+	if not f is FactCard.Stat:
+		return _field_row(__name_of(f), card_line(text), f.code)
+	var st: FactCard.Stat = f
+	var tip := Words.text(data, session.kernel.state, st.tooltip)
 	# figures right-aligned in the manor card's face (the sibling cards are one set)
-	var value := card_line(String(f[1]), &"CardWarn" if String(st.get("tone", "")) == "warn" else &"CardFigure")
+	var value := card_line(text, &"CardWarn" if st.warns else &"CardFigure")
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	value.name = "Stat_" + key
+	value.name = "Stat_" + st.code
 	value.tooltip_text = tip
 	value.mouse_filter = Control.MOUSE_FILTER_PASS
-	card_stats.cells[key] = value
-	var row := _field_row(_field_name(data, session.kernel.state, f), value, _code(f))
+	card_stats.cells[st.code] = value
+	var row := _field_row(__name_of(f), value, st.code)
 	var l: Label = row.get_meta("field_label")
 	l.tooltip_text = tip
 	l.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -719,34 +641,33 @@ func _fact_row(f: Array) -> HBoxContainer:
 ## are not already exactly one army. With the army itself selected the card is
 ## the ARMY's: its name is the
 ## title and the regiment shown is named over its own stats below.
-func _fill_army_group(card: Dictionary) -> void:
-	var group: Dictionary = card.get("group", {})
+func _fill_army_group(card: FactCard.Army) -> void:
+	var group := card.group
 	# the selection only belongs to the card the map just showed (a card shown otherwise has none)
-	var picked: Array = _army.codes if _army != null and _army.code == String(card.get("code", "")) else []
+	var picked: Array = _army.codes if _army != null and _army.code == card.code else []
 	var mine := picked.filter(func(c: String) -> bool: return ArmyGroups.eligible(session.kernel.data, session.kernel.state, c))
-	var same := not group.is_empty() and mine.size() == (group["codes"] as Array).size() \
-		and mine.all(func(c: String) -> bool: return (group["codes"] as Array).has(c))
+	var same := group != null and mine.size() == group.codes.size() \
+		and mine.all(func(c: String) -> bool: return c in group.codes)
 	if mine.size() >= int(session.kernel.data.bal("army_group_min_members")) and not same:
 		_army_button("FormArmy", Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.form", {"n": mine.size()}), func() -> void:
-			var out: Dictionary = await session.ask(&"form_army_group", [mine])
-			if not bool(out["ok"]):
-				_hint.text = Words.text(session.kernel.data, session.kernel.state, out["error"])
+			var out: ArmyGroups.Formed = await session.ask(&"form_army_group", [mine])
+			if not out.is_ok():
+				_hint.text = Words.text(session.kernel.data, session.kernel.state, out.error)
 				_hint.visible = true
 				return
-			_redraw_army(String(card["code"])), _fields)   # at the top, by the selection it acts on
-	if group.is_empty():
+			_redraw_army(card.code), _fields)   # at the top, by the selection it acts on
+	if group == null:
 		return
 	if same:
-		_title.text = String(group["name"])
-		_subtitle.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.army_of", {"name": String((session.kernel.data.kingdoms.get(String(card.get("kingdom_code", "")), {})
-			as Dictionary).get("label", ""))})
+		_title.text = group.name
+		_subtitle.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.army_of", {"name": session.kernel.data.realm_label(card.kingdom_code)})
 		_subtitle.visible = true
-	var head := _section_head({"section": "army_group", "label": Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.regiments") if same else String(group["name"])})
-	head.text += " (%d)" % (group["codes"] as Array).size()
-	_fields.add_child(_field_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.men"), card_line(UiPalette.format_int(int(group["men"]))), "men"))
-	_fields.add_child(_field_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.slowest"), card_line(Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.km_day", {"km": roundi(float(group["slowest_km"]))})), "slowest"))
-	for n in (group["labels"] as Array).size():
-		var l := card_line(String(group["labels"][n]))
+	var head := _section_head({"section": "army_group", "label": Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.regiments") if same else group.name})
+	head.text += " (%d)" % group.codes.size()
+	_fields.add_child(_field_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.men"), card_line(UiPalette.format_int(group.men)), "men"))
+	_fields.add_child(_field_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.slowest"), card_line(Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.km_day", {"km": roundi(group.slowest_km)})), "slowest"))
+	for n in group.labels.size():
+		var l := card_line(group.labels[n])
 		l.name = "Member_%d" % n
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		l.clip_text = true
@@ -758,16 +679,16 @@ func _fill_army_group(card: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	row.name = "ArmyCommands"
 	_fields.add_child(row)
-	var codes: Array = group["codes"]
+	var codes := group.codes
 	_army_button("SelectArmy", Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.select"), func() -> void: armies_requested.emit(codes), row)
-	var id := String(group["id"])
+	var id := group.id
 	_army_button("DisbandArmy", Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.disband"), func() -> void:
 		session.send(&"disband_army_group", [id])
-		_redraw_army(String(card["code"])), row)
+		_redraw_army(card.code), row)
 	if same:
 		# the stats below are the clicked regiment's: named, now the title is the army's
 		_army_gap()
-		_section_head({"section": "army_regiment", "label": String(card.get("title", ""))})
+		_section_head({"section": "army_regiment", "label": Words.text(session.kernel.data, session.kernel.state, card.title)})
 
 
 func _army_gap() -> void:
@@ -797,10 +718,10 @@ func _army_button(node_name: String, text: String, on_press: Callable, into: Con
 	(into if into != null else _actions).add_child(b)
 
 
-## A field named by a message (an entry of a house's log) is told, not
+## A fact named by a message (an entry of a house's log) is told, not
 ## labelled: below the card's orders under one heading, the message across the
 ## column and its value under it.
-func _tell(f: Array) -> void:
+func _tell(f: FactCard.Fact) -> void:
 	if _lines.get_child_count() == 0:
 		var head := card_line(Words.say(session.kernel.data, session.kernel.state, "ui.map.card.of_late"), &"CardSection")
 		head.name = "Section_of_late"
@@ -808,8 +729,8 @@ func _tell(f: Array) -> void:
 	var told := VBoxContainer.new()
 	told.name = "Told_%d" % _lines.get_child_count()
 	told.add_theme_constant_override("separation", 0)
-	told.add_child(card_line(_field_name(session.kernel.data, session.kernel.state, f), &"CardValue"))
-	told.add_child(card_line(String(f[1]), &"CardTag"))
+	told.add_child(card_line(__name_of(f), &"CardValue"))
+	told.add_child(card_line(Words.text(session.kernel.data, session.kernel.state, f.text), &"CardTag"))
 	_lines.add_child(told)
 
 
@@ -851,23 +772,27 @@ func _field_row(label: String, value: Control, code := "") -> HBoxContainer:
 ## common knowledge — a tag naming the source and the day under the
 ## estimate, coloured by the column it stands in. A run of facts from one
 ## letter names it once, under the first (the colour still marks each).
-func _fill_intel(intel: Array) -> void:
+func __fill_estimates(estimates: Array[FactCard.Estimate]) -> void:
+	var data := session.kernel.data
+	var state := session.kernel.state
 	var last_tag := ""
-	for row: Dictionary in intel:
-		var key := String(row.get("key", ""))
+	for known in estimates:
+		var label := __name_of(known)
+		var text := Words.text(data, state, known.text)
 		# a stance leads to its realm's page
-		var value: Control = realm_link(key, String(row["text"]), _realm_links[key]) if _realm_links.has(key) \
-			else card_line(String(row["text"]), &"CardText")
-		if String(row["tag"]) == "":
-			_fields.add_child(_field_row(String(row["label"]), value))
+		var value: Control = page_link(known.code, text, known.leads_to) if known.leads_to != null \
+			else card_line(text, &"CardText")
+		if Msg.is_blank(known.tag):
+			_fields.add_child(_field_row(label, value))
 			last_tag = ""
 			continue
-		var colour := MapPalette.named(session.kernel.data, "intel_" + String(row["column"]))
+		var colour := MapPalette.named(data, "intel_" + known.column)
 		value.add_theme_color_override("font_color", colour)  # the report's column, data
-		if String(row["tag"]) == last_tag:
-			_fields.add_child(_field_row(String(row["label"]), value))
+		var source := Words.text(data, state, known.tag)
+		if source == last_tag:
+			_fields.add_child(_field_row(label, value))
 			continue
-		last_tag = String(row["tag"])
+		last_tag = source
 		var tag := card_line(last_tag, &"CardTag")
 		tag.add_theme_color_override("font_color", colour)  # the report's column, data
 		var cell := VBoxContainer.new()
@@ -875,7 +800,7 @@ func _fill_intel(intel: Array) -> void:
 		cell.add_theme_constant_override("separation", 0)
 		cell.add_child(value)
 		cell.add_child(tag)
-		_fields.add_child(_field_row(String(row["label"]), cell))
+		_fields.add_child(_field_row(label, cell))
 
 
 ## A window onto the world map around a place, PREVIEW_SPAN native px
@@ -887,13 +812,13 @@ func _set_preview(center: Vector2) -> void:
 ## A card button's order: through the session to the kernel, which validates and executes it
 ## and announces the state change; then the card is drawn again.
 func _give_order(request: ActionRequest) -> void:
-	var result: Dictionary = await session.ask(&"try_execute", [request])
-	if not bool(result.get("ok", false)):
-		if _on_a_page():
-			_redraw_page()   # what refused it has moved since the page was drawn
+	var outcome: OrderOutcome = await session.ask(&"try_execute", [request])
+	if not outcome.ok:
+		if _page != null:
+			show_page(_page)   # what refused it has moved since the page was drawn
 			if not _open:
 				return
-		_hint.text = Words.text(session.kernel.data, session.kernel.state, result.get("error", ""))
+		_hint.text = Words.text(session.kernel.data, session.kernel.state, outcome.error)
 		_hint.visible = _hint.text != ""
 		await get_tree().process_frame   # laid out, then brought into the scroll
 		_scroll.ensure_control_visible(_hint)
@@ -902,11 +827,11 @@ func _give_order(request: ActionRequest) -> void:
 		# A spy is sent from any land card — manor, province or burg — and
 		# _shown_manor may be stale from an earlier manor card, so a refresh
 		# here would silently swap the shown card for the wrong manor's.
-		for reason: Variant in (result["outcome"] as OrderOutcome).reasons_under("intel"):
+		for reason: Variant in outcome.reasons_under("intel"):
 			session.publish_news(reason)
 		return
-	if _on_a_page():
-		_redraw_page()
+	if _page != null:
+		show_page(_page)
 	elif _shown_manor >= 0:
 		show_manor(_shown_manor)
 
@@ -921,34 +846,17 @@ func _notification(what: int) -> void:
 func reword() -> void:
 	if not _open:
 		return
-	if _on_a_page():
-		_redraw_page()
-	elif _raw_lines != null:
-		show_lines(_raw_lines)
-	elif not _raw.is_empty():
-		show_card(_raw)
+	if _page != null:
+		show_page(_page)
+	elif _line_card != null:
+		show_lines(_line_card)
+	elif _card != null:
+		show_card(_card)
 
-
-
-## The shown house's, realm's or faction's page, drawn again from the live state.
-func _redraw_page() -> void:
-	if _shown_house != "":
-		show_house(_shown_house)
-	elif _shown_realm != "":
-		show_realm(_shown_realm)
-	else:
-		show_faction(_shown_faction)
-
-
-## Whether the panel shows a page: a house's, a realm's or a faction's.
-func _on_a_page() -> bool:
-	return _shown_house != "" or _shown_realm != "" or _shown_faction != ""
 
 
 func _clear() -> void:
-	_shown_house = ""
-	_shown_realm = ""
-	_shown_faction = ""
+	_page = null
 	for box in [_fields, _stats, _rates, _slots, _features, _production, _money, _lines, _actions]:
 		for child in box.get_children():
 			box.remove_child(child)
@@ -1038,11 +946,16 @@ func shown_province() -> String:
 
 
 func shown_house() -> String:
-	return _shown_house
+	return __page_of(MapTarget.Kind.HOUSE)
+
 
 func shown_realm() -> String:
-	return _shown_realm
+	return __page_of(MapTarget.Kind.REALM)
 
 
 func shown_faction() -> String:
-	return _shown_faction
+	return __page_of(MapTarget.Kind.FACTION)
+
+
+func __page_of(kind: MapTarget.Kind) -> String:
+	return _page.code if _page != null and _page.kind == kind else ""

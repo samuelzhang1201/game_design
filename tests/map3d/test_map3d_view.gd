@@ -41,9 +41,9 @@ func _view(path: String = _fixture) -> Map3DView:
 
 
 func _capital_xz() -> Vector2:
-	var realm: Dictionary = session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
-	var burg: Dictionary = session.kernel.data.burgs[String(realm["capital_burg"])]
-	return Map3DGeometry.pack_to_world(WORLD, Vector2(float(burg["x"]), float(burg["y"])))
+	var realm := session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
+	var burg := session.kernel.data.burgs[realm.capital_burg]
+	return Map3DGeometry.pack_to_world(WORLD, burg.at)
 
 
 func test_the_default_path_is_the_packs_built_scene() -> void:
@@ -72,12 +72,12 @@ func test_an_unbuilt_map_says_how_to_build_it() -> void:
 func test_it_opens_on_the_players_home_province() -> void:
 	var v := _view()
 	v.activate()
-	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
-	var home := {}
+	var capital := session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")].capital_burg
+	var home: Province = null
 	for code: String in session.kernel.data.provinces:
-		if String(session.kernel.data.provinces[code].get("capital_burg", "")) == capital:
+		if session.kernel.data.provinces[code].capital_burg == capital:
 			home = session.kernel.data.provinces[code]
-	var xz := Map3DGeometry.pack_to_world(WORLD, Vector2(float(home["center_x"]), float(home["center_y"])))
+	var xz := Map3DGeometry.pack_to_world(WORLD, home.at)
 	assert_almost_eq(v.context().cam.target.x, xz.x, 0.01)
 	assert_almost_eq(v.context().cam.target.y, xz.y, 0.01)
 	# by the scale bar: its full run spans map3d_zoom_start_scale
@@ -92,7 +92,7 @@ func test_every_settlement_gets_a_marker_by_group() -> void:
 	v.activate()
 	var expected := {}
 	for code: String in session.kernel.data.burgs:
-		var g := String(session.kernel.data.burgs[code].get("group", ""))
+		var g := session.kernel.data.burgs[code].group
 		if session.kernel.data.map3d_settlements.has(g):
 			expected[g] = int(expected.get(g, 0)) + 1
 	var got := v._markers.counts()
@@ -124,8 +124,8 @@ func test_the_selection_ring_never_hides_by_distance() -> void:
 	var v := _view()
 	v.activate()
 	var markers := v._world.get_node("Markers") as Map3DLayerSettlements
-	var realm: Dictionary = session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
-	markers.show_selected(String(realm["capital_burg"]))
+	var realm := session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
+	markers.show_selected(realm.capital_burg)
 	var mmi := v._world.get_node("Markers/Selected") as MultiMeshInstance3D
 	var mat := mmi.multimesh.mesh.surface_get_material(0) as ShaderMaterial
 	assert_eq(float(mat.get_shader_parameter("min_view_m")), 0.0)
@@ -134,10 +134,10 @@ func test_the_selection_ring_never_hides_by_distance() -> void:
 func test_a_clicked_settlement_wears_the_gold_ring_until_cleared() -> void:
 	var v := _view()
 	v.activate()
-	var realm: Dictionary = session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
-	var burg: Dictionary = session.kernel.data.burgs[String(realm["capital_burg"])]
+	var realm := session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
+	var burg := session.kernel.data.burgs[realm.capital_burg]
 	v.set_military(false)  # the fleet lies at the capital; this is the town's click
-	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])))
+	v.look_at_pack(burg.at)
 	_click(v, v.size * 0.5)
 	assert_true(v._markers.selected_visible())
 	v.clear_selection()
@@ -159,7 +159,7 @@ func test_the_selection_ring_falls_back_to_dot_px_for_every_group() -> void:
 	for group: String in ["capital", "village"]:
 		var code := ""
 		for c: String in session.kernel.data.burgs:
-			if String(session.kernel.data.burgs[c].get("group", "")) == group:
+			if session.kernel.data.burgs[c].group == group:
 				code = c
 				break
 		assert_ne(code, "", "the pack has a " + group)
@@ -397,11 +397,11 @@ func _drag(v: Map3DView, button: MouseButton, by: Vector2) -> void:
 func test_a_click_on_a_settlement_opens_its_card() -> void:
 	var v := _view()
 	v.activate()
-	var realm: Dictionary = session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
-	var code := String(realm["capital_burg"])
-	var burg: Dictionary = session.kernel.data.burgs[code]
+	var realm := session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
+	var code := realm.capital_burg
+	var burg := session.kernel.data.burgs[code]
 	v.set_military(false)  # the fleet lies at the capital; this is the town's click
-	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])))
+	v.look_at_pack(burg.at)
 	watch_signals(v)
 	_click(v, v.size * 0.5)
 	assert_eq(str(get_signal_parameters(v, "object_selected")[0]), str(MapTarget.burg(code)))
@@ -445,24 +445,24 @@ func _lone_village(at_m: float) -> Dictionary:
 	var codes: Array = session.kernel.data.burgs.keys()
 	codes.sort()
 	for code: String in codes:
-		var b: Dictionary = session.kernel.data.burgs[code]
-		if String(b.get("group", "")) != "village":
+		var b := session.kernel.data.burgs[code]
+		if b.group != "village":
 			continue
-		var px := Vector2(float(b["x"]), float(b["y"]))
+		var px := b.at
 		var pid := MapIndex.id_at(img, Vector2i(px.floor()))
-		var prov := String(session.kernel.data.province_by_id(pid).get("province_code", ""))
-		if prov == "":
+		var province := session.kernel.data.province_by_id(pid)
+		if province == null:
 			continue
 		var clear := true
-		for o: Dictionary in session.kernel.data.burgs.values():
-			var spec: Dictionary = session.kernel.data.map3d_settlements.get(String(o.get("group", "")), {})
+		for o: Burg in session.kernel.data.burgs.values():
+			var spec: Dictionary = session.kernel.data.map3d_settlements.get(o.group, {})
 			if spec.is_empty() or float(spec["max_view_m"]) * fade <= at_m:
 				continue
-			if Vector2(float(o["x"]), float(o["y"])).distance_to(px) < 150.0:
+			if o.at.distance_to(px) < 150.0:
 				clear = false
 				break
 		if clear:
-			return {"code": code, "px": px, "province": prov}
+			return {"code": code, "px": px, "province": province.code}
 	return {}
 
 
@@ -604,16 +604,16 @@ func _open_land() -> Dictionary:
 	for y in range(40, img.get_height() - 40, 25):
 		for x in range(40, img.get_width() - 40, 25):
 			var pid := MapIndex.id_at(img, Vector2i(x, y))
-			var code := String(session.kernel.data.province_by_id(pid).get("province_code", ""))
-			if code == "":
+			var province := session.kernel.data.province_by_id(pid)
+			if province == null:
 				continue
 			var clear := true
-			for b: Dictionary in session.kernel.data.burgs.values():
-				if Vector2(float(b["x"]), float(b["y"])).distance_to(Vector2(x, y)) < 60.0:
+			for b: Burg in session.kernel.data.burgs.values():
+				if b.at.distance_to(Vector2(x, y)) < 60.0:
 					clear = false
 					break
 			if clear:
-				return {"px": Vector2(x + 0.5, y + 0.5), "province": code}
+				return {"px": Vector2(x + 0.5, y + 0.5), "province": province.code}
 	return {}
 
 

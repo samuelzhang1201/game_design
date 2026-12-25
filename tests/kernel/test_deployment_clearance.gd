@@ -18,10 +18,10 @@ func before_each() -> void:
 
 func _mine() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1" and MapRegiments.regiment_arm(repo, r) == "infantry" \
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval and MapRegiments.regiment_arm(repo, r) == "infantry" \
 				and ArmySystem.headcount(repo, r) >= 400:
-			out.append(String(r["regiment_code"]))
+			out.append(r.regiment_code)
 	out.sort()
 	return out
 
@@ -40,18 +40,18 @@ func _alone(keep: Array) -> GameState:
 
 
 func _stand(s: GameState, code: String, at: Vector2i) -> void:
-	var e: Dictionary = s.regiments[code]
-	e["x_m"] = at.x
-	e["y_m"] = at.y
-	e["dest_x_m"] = at.x
-	e["dest_y_m"] = at.y
-	e["order"] = ArmySystem.ORDER_STANDBY
-	e["camp_town"] = ""
-	e.erase("route_m")
+	var e := Regiment.edit_of(s, code)
+	e.x_m = at.x
+	e.y_m = at.y
+	e.dest_x_m = at.x
+	e.dest_y_m = at.y
+	e.order = ArmySystem.ORDER_STANDBY
+	e.camp_town = ""
+	e.march.unset("route_m")
 
 
 func _in_battle(s: GameState, code: String) -> void:
-	s.battles = [{"id": 1, "att": [code], "def": [], "rounds": 0, "town": "", "actions": {}}]
+	s.battles.assign([Battle.from_dict({"id": 1, "att": [code], "def": [], "rounds": 0, "town": "", "actions": {}})])
 
 
 func _radius(s: GameState, code: String) -> int:
@@ -71,8 +71,8 @@ func test_a_unit_in_a_battle_holds_half_a_cell() -> void:
 
 
 func test_a_wider_arm_keeps_its_own_radius_in_a_battle() -> void:
-	for arm: String in repo.army_clearance:
-		repo.army_clearance[arm] = 2200
+	for arm in repo.arm_rules:
+		repo.arm_rules[arm].clear_m = 2200
 	var s := _lone()
 	_in_battle(s, _mine()[0])
 	assert_eq(_radius(s, _mine()[0]), 2200)
@@ -86,9 +86,9 @@ func test_the_block_ends_with_the_battle_or_the_retreat() -> void:
 	var q := String(_mine()[0])
 	var s := _lone()
 	_in_battle(s, q)
-	s.regiments[q]["battle_retreat"] = true
+	Regiment.edit_of(s, q).tie.battle_retreat = true
 	assert_eq(_radius(s, q), 1140, "a unit on its way out leaves its block")
-	s.regiments[q].erase("battle_retreat")
+	Regiment.edit_of(s, q).tie.unset("battle_retreat")
 	assert_eq(_radius(s, q), 1500)
 	s.battles.clear()
 	assert_eq(_radius(s, q), 1140)
@@ -99,10 +99,10 @@ func _passer_detours(fighting: bool) -> bool:
 	var q: String = ids[0]
 	var r: String = ids[1]
 	var s := _alone([q, r])
-	for arm: String in repo.army_speed:
-		repo.army_speed[arm] = 3
+	for arm in repo.arm_rules:
+		repo.arm_rules[arm].km_per_day = 3
 	var reg := Units.row(repo, r)
-	var o := ArmyRoute.pack_to_metres(repo, Vector2(float(reg["x"]), float(reg["y"])))
+	var o := ArmyRoute.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
 	_stand(s, q, o + Vector2i(10000, 2500))
 	_stand(s, r, o)
 	if fighting:
@@ -111,7 +111,7 @@ func _passer_detours(fighting: bool) -> bool:
 	for day: int in 6:                       # the disc comes into the day's walk after a few days
 		ArmyMarch.march_day(repo, s)
 		s.day = mini(s.day + 1, Calendar.DAYS_PER_TICK)
-		if not (s.regiments[r].get("route_m", []) as Array).is_empty():
+		if not (s.regiments[r].march.route_m as Array).is_empty():
 			return true
 	return false
 

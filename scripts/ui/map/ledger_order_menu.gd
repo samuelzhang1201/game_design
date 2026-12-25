@@ -9,10 +9,10 @@ extends PopupMenu
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
 
-signal chosen(node_id: String, row: Dictionary)
+signal chosen(node_id: String, order: LedgerOrder)
 
 var _node := ""
-var _rows: Array = []
+var _rows: Array[LedgerOrder] = []
 
 
 func _enter_tree() -> void:
@@ -25,14 +25,14 @@ func _ready() -> void:
 			chosen.emit(_node, _rows[id]))
 
 
-func open_for(node_id: String, rows: Array, at: Vector2) -> void:
+func open_for(node_id: String, rows: Array[LedgerOrder], at: Vector2) -> void:
 	_node = node_id
 	_rows = rows
 	clear()
 	for i in rows.size():
-		var row: Dictionary = rows[i]
-		add_item(Words.text(session.kernel.data, session.kernel.state, Ledger.order_text(session.kernel.data, row, node_id)), i)
-		var hint := Words.text(session.kernel.data, session.kernel.state, row.get("hint", ""))
+		var order := rows[i]
+		add_item(Words.text(session.kernel.data, session.kernel.state, order.line_on(session.kernel.data, node_id)), i)
+		var hint := Words.text(session.kernel.data, session.kernel.state, order.explained())
 		if hint != "":
 			set_item_tooltip(i, hint)
 	popup_on_parent(Rect2i(Vector2i(at.round()), Vector2i(1, 1)))

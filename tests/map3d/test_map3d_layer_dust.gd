@@ -98,8 +98,8 @@ func _start(code: String) -> void:
 
 func _puffs(code: String, kind: String) -> Array:
 	var out := []
-	for row: Dictionary in _dust.rows_of(code):
-		var b: PackedFloat32Array = row[kind]
+	for row in _dust.rows_of(code):
+		var b := row.feet if kind == "feet" else row.cloud
 		for i in range(0, b.size(), Map3DLayerDust.STRIDE):
 			out.append({"at": Vector3(b[i + 3], b[i + 7], b[i + 11]), "share": b[i + 14]})
 	return out
@@ -130,7 +130,7 @@ func test_the_cloud_keeps_one_length_at_every_pace() -> void:
 	_march("slow", 10.0, 0.02, 0.9)  # a fifth of the pace: more than settle_days to walk its tail
 	assert_almost_eq(float(_dust.puff_count("slow")), float(fast), 2.0, "slow guns and fast horse trail one shape")
 	var rows := _dust.rows_of("slow")
-	assert_almost_eq(float(rows[-1]["run"]) - float(rows[0]["run"]), _dust.tail_share * _h, _h * 0.35, "a tail long")
+	assert_almost_eq(rows[-1].run - rows[0].run, _dust.tail_share * _h, _h * 0.35, "a tail long")
 
 
 func test_a_pause_holds_the_dust_and_a_halt_settles_it() -> void:
@@ -188,9 +188,9 @@ func test_puffs_rise_at_the_figures_feet_and_the_cloud_behind_them() -> void:
 	_piece("r", 3, "cavalry")
 	_start("r")
 	_march("r", 3.0)
-	var row: Dictionary = _dust.rows_of("r")[-1]
-	assert_eq((row["feet"] as PackedFloat32Array).size() / Map3DLayerDust.STRIDE, 3, "one at each figure's feet")
-	var here: Vector3 = row["at"]
+	var row: Map3DLayerDust.Row = _dust.rows_of("r")[-1]
+	assert_eq(row.feet.size() / Map3DLayerDust.STRIDE, 3, "one at each figure's feet")
+	var here := row.at
 	for p: Dictionary in _puffs("r", "feet").slice(-3):
 		assert_lt(absf(float(p["at"].x) - here.x), _h * _dust.feet_spread * 1.01)
 		assert_eq(float(p["at"].y), 50.0, "on the ground he stands on")

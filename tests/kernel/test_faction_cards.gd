@@ -36,32 +36,32 @@ func __party() -> Faction:
 ## The page's rows of one code, in words.
 func __rows(code: String) -> Array:
 	var out: Array = []
-	for f: Array in FactionCards.card(data, s, PARTY)["fields"]:
-		if f[0] is String and f[0] == code:
-			out.append(Words.text(data, s, f[1]))
+	for f in FactionCards.card(data, s, PARTY).facts:
+		if f.code == code:
+			out.append(Words.text(data, s, f.text))
 	return out
 
 
 ## Its log, newest first, in words.
 func __log() -> Array:
-	return FactionCards.card(data, s, PARTY)["fields"].filter(func(f: Array) -> bool: return not f[0] is String).map(
-		func(f: Array) -> String: return Words.text(data, s, f[0]))
+	return FactionCards.card(data, s, PARTY).facts.filter(func(f: FactCard.Fact) -> bool: return f.code == "").map(
+		func(f: FactCard.Fact) -> String: return Words.text(data, s, f.label))
 
 
 func __all_words() -> String:
 	var card := FactionCards.card(data, s, PARTY)
 	var said: Array = __log()
-	for f: Array in card["fields"]:
-		said.append(Words.text(data, s, f[1]))
-	for offer: OrderOffer in card["actions"]:
+	for f in card.facts:
+		said.append(Words.text(data, s, f.text))
+	for offer in card.actions:
 		said.append(Words.text(data, s, offer.label))
 	return "\n".join(said)
 
 
 func test_a_faction_the_king_was_not_told_of_has_no_page() -> void:
 	__party().told = ""
-	assert_eq(FactionCards.card(data, s, PARTY), {})
-	assert_eq(FactionCards.card(data, s, "nobody"), {})
+	assert_null(FactionCards.card(data, s, PARTY))
+	assert_null(FactionCards.card(data, s, "nobody"))
 
 
 func test_it_says_where_it_stands_and_what_it_asks() -> void:
@@ -76,7 +76,7 @@ func test_it_says_where_it_stands_and_what_it_asks() -> void:
 func test_what_it_asks_is_not_said_before_it_is_heard() -> void:
 	__party().heard.clear()
 	assert_eq(__rows("faction_asks"), ["You have yet to hear it"])
-	assert_eq(FactionCards.card(data, s, PARTY)["actions"], [])
+	assert_eq(FactionCards.card(data, s, PARTY).actions.size(), 0)
 
 
 ## The leader first, then who brings most; how far each goes, where he is heading and why.
@@ -143,7 +143,7 @@ func test_its_strength_is_said_by_what_it_is_enough_for() -> void:
 
 
 func test_what_the_king_did_for_or_against_it_is_named() -> void:
-	s.event_state["flags"] = ["c0_warden_tomas", "petition_granted"]
+	EventState.edit_of(s).flags = ["c0_warden_tomas", "petition_granted"]
 	assert_eq(__rows("faction_helped").size(), 1)
 	assert_string_contains(__rows("faction_helped")[0], "keys")
 	assert_string_contains(__rows("faction_hurt")[0], "asked for")
@@ -158,7 +158,7 @@ func test_its_log_is_the_newest_lines_with_their_reasons() -> void:
 
 
 func test_its_orders_are_the_kings_two_each_validated() -> void:
-	var actions: Array = FactionCards.card(data, s, PARTY)["actions"]
+	var actions := FactionCards.card(data, s, PARTY).actions
 	assert_eq(actions.map(func(offer: OrderOffer) -> String: return offer.request.action_code),
 		["FACTION_NEGOTIATE", "FACTION_NEGOTIATE", "FACTION_SPLIT", "FACTION_SPLIT"])
 	assert_eq(actions.map(func(offer: OrderOffer) -> bool: return offer.allowed()), [true, true, false, true])
@@ -168,7 +168,7 @@ func test_a_faction_that_is_over_keeps_its_log_and_nothing_else() -> void:
 	FactionSystem.end(data, s, PARTY, "it came to nothing")
 	assert_eq(__rows("faction_stage"), ["An end"])
 	assert_eq(__rows("faction_member"), [])
-	assert_eq(FactionCards.card(data, s, PARTY)["actions"], [])
+	assert_eq(FactionCards.card(data, s, PARTY).actions.size(), 0)
 	assert_string_contains(__log()[0], "it came to nothing")
 
 
@@ -178,8 +178,8 @@ func test_nothing_comes_next_for_a_king_who_was_told_nothing() -> void:
 
 
 func test_the_letter_is_about_the_faction() -> void:
-	var letter: Dictionary = MissiveWriter.faction_stage(data, s, PARTY)
-	var kept: MapTarget = MissiveLog.subject_of(JSON.parse_string(JSON.stringify(letter)))
+	var letter := MissiveWriter.faction_stage(data, s, PARTY)
+	var kept := Missive.from_dict(JSON.parse_string(JSON.stringify(letter.to_dict()))).subject
 	assert_eq([kept.kind, kept.code, kept.at], [MapTarget.Kind.FACTION, PARTY, MapTarget.NOWHERE])
 
 

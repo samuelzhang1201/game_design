@@ -19,15 +19,21 @@ static func opens_when(repo: DataRepository, id: String) -> String:
 
 
 ## Makes the faction stand that brings `id` before the council, with the nobles at court beside its leader.
+## Whom an answer calls back is gone first.
 static func stand(repo: DataRepository, state: GameState, id: String) -> void:
-	for beat: Dictionary in repo.faction_beats:
-		var faction := String(beat["faction_id"])
-		if not repo.branch_opens(String(beat["branch"]), id) or FactionSystem.stands(state, faction):
+	for beat in repo.faction_beats:
+		var faction := beat.faction_id
+		if not repo.branch_opens(beat.branch, id) or FactionSystem.stands(state, faction):
 			continue
 		var nobles := state.characters.keys().filter(func(who: String) -> bool:
 			return state.characters[who].category == "noble" and not Character.LEFT_COURT in state.characters[who].flags)
 		state.factions.erase(faction)
 		FactionSystem.found(repo, state, faction, "petition", 60, nobles)
+	for row: Dictionary in repo.event_choices_all():
+		if row["event_id"] == id:
+			for op: String in String(row["effects"]).split(";", false):
+				if op.strip_edges().begins_with("return_court:"):   # one can only come back who is gone
+					EventEffects.apply("leave_court:%s:away" % op.get_slice(":", 1), state, repo)
 
 
 ## The clauses of `trigger` that no fixture can meet: the calendar's, which a month must be found for, and
@@ -65,7 +71,7 @@ static func meet(repo: DataRepository, state: GameState, trigger: String) -> boo
 
 
 static func __set(repo: DataRepository, state: GameState, clause: String, wanted: bool) -> void:
-	var flags: Array = state.event_state["flags"]
+	var flags := EventState.edit_of(state).flags
 	var name := clause.get_slice("=", 0)
 	var value := clause.get_slice("=", 1)
 	match name:
@@ -84,7 +90,7 @@ static func __set(repo: DataRepository, state: GameState, clause: String, wanted
 			if wanted: CrownLoans.borrow(repo, state, CrownLoans.GUILDS, 1000,
 				CrownLoans.default_security(repo, state, CrownLoans.GUILDS, 1000))
 		"action_since":
-			state.event_state["last_action_tick"][value.get_slice(":", 0)] = state.tick
+			EventState.edit_of(state).note_action(value.get_slice(":", 0), state.tick)
 		"opinion>":
 			var thinks := value.get_slice(":", 0)
 			thinks = String(state.council.get(thinks, thinks))
@@ -98,7 +104,7 @@ static func __set(repo: DataRepository, state: GameState, clause: String, wanted
 			var law := value.get_slice(":", 0)
 			var held := value.get_slice(":", 1)
 			if not wanted:
-				held = LawSystem.def(repo, law)["default"]
+				held = repo.laws[law].default_value
 			LawSystem.impose(repo, state, law, held)
 		_:
 			for mark: String in ["<", ">"]:

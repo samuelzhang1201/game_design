@@ -7,6 +7,7 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
 const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
+const Rows := preload("res://tests/view_rows.gd")
 const FLAGS := "res://assets/2D/flags/realms/national_flags.tres"
 const STEP := 0.1
 
@@ -42,13 +43,13 @@ func _field(gap_m := 3000) -> Dictionary:
 	var foe := String(state.foes.keys()[0])
 	var own := ""
 	for code: String in state.regiments:
-		if Vector2(int(state.regiments[code]["x_m"]), int(state.regiments[code]["y_m"])).distance_to(
-				Vector2(int(state.foes[foe]["x_m"]), int(state.foes[foe]["y_m"]))) < 2000:
+		if Vector2(state.regiments[code].x_m, state.regiments[code].y_m).distance_to(
+				Vector2(state.foes[foe].x_m, state.foes[foe].y_m)) < 2000:
 			own = code
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	state.day += 1
 	BattleDeployment.deploy_day(repo, state, state.battles[0])
-	assert_eq((state.battles[0]["formed_day"] as Dictionary).size(), 2, "both are drawn up")
+	assert_eq((state.battles[0].ground.formed_day as Dictionary).size(), 2, "both are drawn up")
 	var ctx := _ctx(repo, state)
 	var at := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, own, state)))
 	ctx.cam.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
@@ -58,9 +59,14 @@ func _field(gap_m := 3000) -> Dictionary:
 
 ## A `duel_shows` row (BattlePresentation.map_snapshot) of the fixture's battle, where the crown is "def":
 ## `winner` is a side.
-func _row(f: Dictionary, fate: String, passes := 3, winner := "def", key := "duel:1") -> Dictionary:
-	return {"key": key, "crown_code": f["own"], "enemy_code": f["foe"], "crown_side": "def",
-		"winner": winner, "fate": fate, "passes": passes}
+func _row(f: Dictionary, fate: String, passes := 3, winner := "def", key := "duel:1") -> BattleMapView.DuelShow:
+	return Rows.fill(BattleMapView.DuelShow.new(), {"key": key, "crown_code": f["own"], "enemy_code": f["foe"],
+		"crown_side": "def", "winner": winner, "fate": fate, "passes": passes})
+
+
+## A snapshot that holds these duels and nothing else.
+static func _duels(shows: Array = []) -> BattleMapView:
+	return Rows.fill(BattleMapView.new(), {"duel_shows": shows})
 
 
 func _show(layer: Map3DLayerUnits) -> Map3DDuelShow:
@@ -129,7 +135,7 @@ func test_the_champion_wears_a_crest_in_his_realms_colour() -> void:
 	var f := _field()
 	var layer: Map3DLayerUnits = f["layer"]
 	var show := _show(layer)
-	layer.apply_battle_snapshot({"duel_shows": [_row(f, "killed")]})
+	layer.apply_battle_snapshot(_duels([_row(f, "killed")]))
 	var overlay := GameArt.table(GameArt.UNIT_REALM_TINT).of(Map3DDuelShow.ARM) as Material
 	for rider: Node3D in show.riders():
 		var crest := rider.find_child(Map3DDuelShow.CREST, true, false) as MeshInstance3D
@@ -142,7 +148,7 @@ func test_the_champion_wears_a_crest_in_his_realms_colour() -> void:
 		assert_eq(crest.get_instance_shader_parameter("realm_tint"), body.get_instance_shader_parameter("realm_tint"),
 			"in the colour of his surcoat")
 	show.finish()
-	layer.apply_battle_snapshot({})
+	layer.apply_battle_snapshot(_duels())
 
 
 ## Every foot arm's line can raise its weapons for its champion (BATTLE_PARLEY.md §6): its row names a
@@ -176,7 +182,7 @@ func test_a_prisoner_reaches_the_line_on_wide_ground() -> void:
 	var pieces := {f["own"]: layer.built_piece(f["own"]), f["foe"]: layer.built_piece(f["foe"])}
 	var line: Vector2 = _block(f["ctx"], pieces[f["foe"]])["front"]
 	var show := _show(layer)
-	show.apply([_row(f, "captured", 3, "att", "duel:wide")], pieces)
+	show.apply(_duels([_row(f, "captured", 3, "att", "duel:wide")]).duel_shows, pieces)
 	assert_true(show.playing())
 	var riders := show.riders()
 	var reach := 3.0 * 2.0 * _half((riders[0] as Node3D).global_basis.get_scale().x).y  # three horse lengths
@@ -203,17 +209,17 @@ func test_a_new_duel_plays_once() -> void:
 	var show := _show(layer)
 	assert_not_null(show, "the layer makes the show")
 	assert_false(show.playing())
-	layer.apply_battle_snapshot({"duel_shows": [_row(f, "unhorsed")]})
+	layer.apply_battle_snapshot(_duels([_row(f, "unhorsed")]))
 	assert_true(show.playing(), "a duel the snapshot carries plays")
 	assert_eq(show.riders().size(), 2, "two champions")
 	show.finish()
 	assert_false(show.playing())
-	layer.apply_battle_snapshot({"duel_shows": [_row(f, "unhorsed")]})
+	layer.apply_battle_snapshot(_duels([_row(f, "unhorsed")]))
 	assert_false(show.playing(), "the same duel is shown once")
-	layer.apply_battle_snapshot({"duel_shows": [_row(f, "unhorsed"), _row(f, "killed", 1, "", "duel:99")]})
+	layer.apply_battle_snapshot(_duels([_row(f, "unhorsed"), _row(f, "killed", 1, "", "duel:99")]))
 	assert_true(show.playing(), "a new duel plays")
 	show.finish()
-	layer.apply_battle_snapshot({})
+	layer.apply_battle_snapshot(_duels())
 	assert_false(show.playing(), "no row, no show")
 
 
@@ -232,7 +238,7 @@ func test_riders_meet_between_the_lines_and_never_leave_that_ground() -> void:
 	assert_gt(span, 0.0)
 	var show := _show(layer)
 	for fate: String in ["killed", "unhorsed", "wounded", "captured"]:
-		show.apply([_row(f, fate, 3, "", "duel:" + fate)], {f["own"]: layer.built_piece(f["own"]), f["foe"]: layer.built_piece(f["foe"])})
+		show.apply(_duels([_row(f, fate, 3, "", "duel:" + fate)]).duel_shows, {f["own"]: layer.built_piece(f["own"]), f["foe"]: layer.built_piece(f["foe"])})
 		assert_true(show.playing(), fate)
 		var flank := 2.0 * _half((show.riders()[0] as Node3D).global_basis.get_scale().x).x
 		var nearest := [INF]
@@ -259,17 +265,17 @@ func test_the_fate_is_shown() -> void:
 		var foe_wins := fate in ["killed", "captured"]  # the crown's champion loses two of the four
 		var winner := String(f["foe"]) if foe_wins else String(f["own"])
 		var loser := String(f["own"]) if foe_wins else String(f["foe"])
-		show.apply([_row(f, fate, 2, "att" if foe_wins else "def", "duel:fate:" + fate)], pieces)
+		show.apply(_duels([_row(f, fate, 2, "att" if foe_wins else "def", "duel:fate:" + fate)]).duel_shows, pieces)
 		assert_true(show.playing(), fate)
 		var lost: Node3D = show.riders()[0 if foe_wins else 1]
 		var won: Node3D = show.riders()[1 if foe_wins else 0]
 		var anim := Map3DUnits.find_anim(lost)
 		var skeleton := Map3DLocomotionPolicy.skeleton(anim)
 		var bones := Map3DRiderFall.rider(f["repo"], skeleton)
-		assert_false(bones.is_empty(), "the champion's rider and horse are separate bones")
+		assert_not_null(bones, "the champion's rider and horse are separate bones")
 		# the rider's seat and the horse's saddle, high over the figure's feet
-		var heights := func() -> Vector2: return Vector2(skeleton.get_bone_global_pose(bones["roots"][0]).origin.y,
-			skeleton.get_bone_global_pose(int(bones["saddle"])).origin.y)
+		var heights := func() -> Vector2: return Vector2(skeleton.get_bone_global_pose(bones.roots[0]).origin.y,
+			skeleton.get_bone_global_pose(bones.saddle).origin.y)
 		var first: Vector2 = heights.call()
 		var reach := 3.0 * 2.0 * _half(won.global_basis.get_scale().x).y  # three horse lengths
 		var seen: Array = []
@@ -307,24 +313,24 @@ func test_the_kernels_winner_wins_on_the_field() -> void:
 	var f := _field()
 	var repo: DataRepository = f["repo"]
 	var state: GameState = f["state"]
-	var battle: Dictionary = state.battles[0]
+	var battle: Battle = state.battles[0]
 	repo.balance["battle_standoff_days"] = 1
 	repo.balance["parley_min_fit_men"] = 300  # the fixture's foe is 306 men
 	var formed := {}
 	for side: String in BattleSystem.SIDES:
-		for code: String in battle[side]:
+		for code: String in battle.side(side).units:
 			formed[code] = state.absolute_day()
-	battle["formed_day"] = formed
+	battle.ground.formed_day = formed
 	var at := Units.at_m(repo, state, String(f["own"]))
-	state.king_state["x_m"] = at.x
-	state.king_state["y_m"] = at.y
+	state.king_state.x_m = at.x
+	state.king_state.y_m = at.y
 	repo.balance["duel_odds_min_permille"] = 1000  # the crown's champion wins
 	repo.balance["duel_odds_max_permille"] = 1000
 	repo.duel_fates = [{"fate": "killed", "weight": 1}]
-	var offer := BattleParley.offer(repo, state, int(battle["id"]))
+	var offer := BattleParley.offer(repo, state, battle.id)
 	assert_eq(offer.status, "blocked", "the king is asked")
 	var crown := BattleParley.champions(repo, state, battle, BattleParley.crown_side(state, battle))
-	var duel: Dictionary = BattleParley.choose(repo, state, String(offer.decision.token), "champion:" + crown[0]).duel
+	var duel := BattleParley.choose(repo, state, String(offer.decision.token), "champion:" + crown[0]).duel
 	assert_eq(duel.fate, "killed")
 	var layer: Map3DLayerUnits = f["layer"]
 	layer.apply_battle_snapshot(BattlePresentation.map_snapshot(repo, state, repo.resolve_realm("player_realm")))
@@ -346,7 +352,7 @@ func test_runs_on_a_stopped_clock_and_ends_on_a_click() -> void:
 	ctx.game.clock_fn = func() -> int: return 0
 	var layer: Map3DLayerUnits = f["layer"]
 	var show := _show(layer)
-	layer.apply_battle_snapshot({"duel_shows": [_row(f, "killed")]})
+	layer.apply_battle_snapshot(_duels([_row(f, "killed")]))
 	var riders := show.riders()
 	var was := _xz(riders[0])
 	show._process(0.5)
@@ -377,7 +383,7 @@ func test_no_battle_state_is_read() -> void:
 	var show := Map3DDuelShow.new()
 	add_child_autofree(show)
 	show.bind(blind, blind.cam, null)
-	show.apply([_row(f, "killed")], {f["own"]: layer.built_piece(f["own"]), f["foe"]: layer.built_piece(f["foe"])})
+	show.apply(_duels([_row(f, "killed")]).duel_shows, {f["own"]: layer.built_piece(f["own"]), f["foe"]: layer.built_piece(f["foe"])})
 	assert_true(show.playing())
 	assert_gt(_play_out(show, func(_riders: Array) -> void: pass), 10)
 
@@ -403,7 +409,7 @@ func test_the_horn_opens_and_the_crowns_line_cheers_or_groans() -> void:
 	var show := _show(layer)
 	for winner: String in ["def", "att"]:  # the crown is "def"
 		var cry := "CHEER" if winner == "def" else "GROAN"
-		show.apply([_row(f, "wounded", 2, winner, "duel:cry:" + winner)], pieces)
+		show.apply(_duels([_row(f, "wounded", 2, winner, "duel:cry:" + winner)]).duel_shows, pieces)
 		var at := {}  # stream -> the second it was first heard from the crown's line
 		var frames := [0]
 		var look := func(_riders: Array) -> void:
@@ -432,7 +438,7 @@ func test_the_winners_line_cheers_at_the_fate() -> void:
 		var won: Map3DPiece = pieces[f["own"] if winner == "def" else f["foe"]]
 		var lost: Map3DPiece = pieces[f["foe"] if winner == "def" else f["own"]]
 		var cheers := not (Map3DClipChain.of_column(repo.army_art[won.build.model], "duel").get("CHEER", []) as Array).is_empty()
-		show.apply([_row(f, "wounded", 2, winner, "duel:cheer:" + winner)], pieces)
+		show.apply(_duels([_row(f, "wounded", 2, winner, "duel:cheer:" + winner)]).duel_shows, pieces)
 		var began := {}  # figure index -> the second its CHEER began
 		var lost_cheered := [false]
 		var frames := [0]
@@ -467,11 +473,14 @@ func test_the_king_stands_behind_the_line_he_rides_with() -> void:
 	king.model = load("res://scenes/models/characters/king.tscn")
 	add_child_autofree(king)
 	king.bind(ctx, ctx.cam, ctx.game, layer)
-	var alone := {"x_m": at.x, "y_m": at.y, "travel_state": "stationary"}
-	king.apply_snapshot({"king": alone, "king_path": []})
+	var alone := King.from_dict({"x_m": at.x, "y_m": at.y, "travel_state": "stationary"})
+	king.apply_snapshot(Map3DSnapshot.new(alone))
 	king.step(STEP)
 	var tall := king.scale.y
-	king.apply_snapshot({"king": alone.merged({"follow_code": f["own"], "travel_state": "following"}, true), "king_path": []})
+	var with_it := alone.clone()
+	with_it.follow_code = f["own"]
+	with_it.travel_state = King.FOLLOWING
+	king.apply_snapshot(Map3DSnapshot.new(with_it))
 	king.step(STEP)
 	var face := WarFront.facing_vector(block.battle.facing_deg)
 	for group: Map3DPiece.Group in block.battle.groups:
@@ -489,7 +498,8 @@ func test_the_envoys_meet_in_the_middle_and_ride_home() -> void:
 	var middle: Vector2 = (fronts[0] + fronts[1]) / 2.0
 	var row := {"key": "parley:1:1:envoys", "crown_code": f["own"], "enemy_code": f["foe"],
 		"crown_realm": ctx.repo.resolve_realm("player_realm"), "enemy_realm": ctx.repo.resolve_realm("raider_realm")}
-	layer.apply_battle_snapshot({"envoy_shows": [row]})
+	layer.apply_battle_snapshot(Rows.fill(BattleMapView.new(),
+		{"envoy_shows": [Rows.fill(BattleMapView.EnvoyShow.new(), row)]}))
 	var show := layer.envoy_show
 	assert_eq(show.riders().size(), 2)
 	assert_almost_eq(_xz(show.riders()[0]), fronts[0], Vector2.ONE * 0.01, "the crown's rides from its own front")
@@ -502,7 +512,7 @@ func test_the_envoys_meet_in_the_middle_and_ride_home() -> void:
 	var way: Vector2 = ((fronts[1] as Vector2) - fronts[0]).normalized()
 	assert_gt(apart.dot(way), 0.0, "each on his own side")
 	assert_gt(absf(apart.dot(way.orthogonal())), apart.length() / 4.0, "and beside the other, not hidden behind him, seen from a line")
-	layer.apply_battle_snapshot({"envoy_shows": []})
+	layer.apply_battle_snapshot(BattleMapView.new())
 	show._process(STEP)
 	assert_lt(_xz(show.riders()[0]).distance_to(fronts[0]), middle.distance_to(fronts[0]), "he turns for his own line")
 	for i: int in 100:

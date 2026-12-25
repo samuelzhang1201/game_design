@@ -29,13 +29,13 @@ func _initialize() -> void:
 	var clip: String = "PIVOT_RIGHT" if turn > 0 else "PIVOT_LEFT"
 	var calls: int = maxi(1, int(args.calls))
 	var t0: int = Time.get_ticks_usec()
-	var first: Dictionary = provider.solve(player, skeleton, clip, turn, 0.5, plan)
+	var first: Map3DPivotPose = provider.solve(player, skeleton, clip, turn, 0.5, plan)
 	var first_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
 	var times: Array[float] = []
 	for i: int in calls:
 		var phase: float = (float(i) + 0.5) / float(calls)
 		t0 = Time.get_ticks_usec()
-		var out: Dictionary = provider.solve(player, skeleton, clip, turn, phase, plan)
+		var out: Map3DPivotPose = provider.solve(player, skeleton, clip, turn, phase, plan)
 		times.append(float(Time.get_ticks_usec() - t0) / 1000.0)
 		if not out.ok:
 			push_error("solve failed at %f: %s" % [phase, out.reason])

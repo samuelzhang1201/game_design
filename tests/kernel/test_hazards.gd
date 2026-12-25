@@ -45,16 +45,16 @@ func test_a_new_reign_seeds_every_zone_with_its_end() -> void:
 		var row: Dictionary = repo.world_table("society", "zones")[code]
 		var k := Hazards.kind_of(repo, String(row["type"]))
 		assert_true(state.hazards.has(code), code)
-		var h: Dictionary = state.hazards[code]
-		assert_eq(int(h["start"]), 0)
-		assert_eq(int(h["end"]), int(k["months"]) if int(k["months"]) > 0 else -1, code)
-		assert_eq(h["cells"].size(), String(row["cells"]).split("|", false).size())
+		var h := state.hazards[code]
+		assert_eq(h.start, 0)
+		assert_eq(h.end, int(k["months"]) if int(k["months"]) > 0 else -1, code)
+		assert_eq(h.cells.size(), String(row["cells"]).split("|", false).size())
 
 
 func test_the_hazards_survive_the_save() -> void:
 	var state := SuiteData.campaign(repo, 42)
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
-	assert_eq(back.hazards, state.hazards)
+	assert_eq(StateRecord.save_table(back.hazards), StateRecord.save_table(state.hazards))
 	assert_true(back.hazards_seeded)
 
 
@@ -65,24 +65,24 @@ func test_an_old_save_is_seeded_once_at_its_own_tick() -> void:
 	d.erase("hazards_seeded")
 	var old := GameState.from_dict(JSON.parse_string(JSON.stringify(d)))
 	assert_false(old.hazards_seeded)
-	assert_eq(old.hazards, {})
+	assert_true(old.hazards.is_empty())
 	old.tick = 7
 	Hazards.ensure(repo, old)
 	assert_true(old.hazards_seeded)
 	for id: String in old.hazards:
-		assert_eq(int(old.hazards[id]["start"]), 7)
+		assert_eq(old.hazards[id].start, 7)
 	# all ended and the save re-loaded: never seeded again
 	for id: String in old.hazards.keys():
 		old.hazards.erase(id)
 	Hazards.ensure(repo, old)
-	assert_eq(old.hazards, {})
+	assert_true(old.hazards.is_empty())
 
 
 func test_a_hazard_is_active_until_its_end_and_its_ending_is_news_once() -> void:
 	var state := SuiteData.campaign(repo, 42)
 	Hazards.add(state, "t", "Flood", "Test Flood", [repo.cells.keys()[0]], state.tick, state.tick + 2, "test")
 	assert_true(Hazards.is_active(state, "t"))
-	assert_eq(Hazards.months_left(state, "t"), 2)
+	assert_eq(state.hazards["t"].months_left(state), 2)
 	state.tick += 1
 	assert_eq(Array(Words.each(repo, state, Hazards.settle_month(repo, state))).filter(func(n: String) -> bool: return n.contains("Test Flood")), [])
 	state.tick += 1
@@ -130,7 +130,7 @@ func _crown_land_code(state: GameState) -> String:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for code: String in codes:
-		if String(Units.row(repo, code, state).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, code, state):
 			return code
 	return ""
 
@@ -138,7 +138,7 @@ func _crown_land_code(state: GameState) -> String:
 ## The news of `code`'s own toll: a unit shares its cell with its camp-mates,
 ## who take their own.
 func _toll_of(state: GameState, code: String, news: Array) -> Array:
-	var nm := String(Units.row(repo, code, state)["label"])
+	var nm := Units.label_of(repo, code, state)
 	return news.filter(func(n: String) -> bool: return n.begins_with("The %s loses " % nm) and n.contains("Test Plague"))
 
 
@@ -171,10 +171,10 @@ func test_two_hazards_both_take_their_toll_once() -> void:
 	var cell := _cell_of(state, code)
 	Hazards.add(state, "p", "Disease", "Test Plague", [cell], state.tick, -1, "test")
 	Hazards.add(state, "r", "Rebels", "Test Rebels", [cell], state.tick, -1, "test")
-	var morale := int(state.regiments[code]["morale"])
+	var morale := int(state.regiments[code].morale)
 	var news := Array(Words.each(repo, state, Hazards.settle_regiments(repo, state)))
 	assert_eq(_toll_of(state, code, news).size(), 1)
-	assert_eq(int(state.regiments[code]["morale"]), clampi(morale + int(Hazards.kind_of(repo, "Rebels")["morale"]), 0, 100))
+	assert_eq(int(state.regiments[code].morale), clampi(morale + int(Hazards.kind_of(repo, "Rebels")["morale"]), 0, 100))
 
 
 func test_no_fit_men_no_toll_and_no_news() -> void:
@@ -183,7 +183,7 @@ func test_no_fit_men_no_toll_and_no_news() -> void:
 		state.hazards.erase(id)
 	state.hazards_rev += 1
 	var code := _crown_land_code(state)
-	assert_false(Personnel.move(repo, state, code, "fit", "wounded", ArmySystem.fit_count(repo, state, code)).has("error"))
+	assert_true(Personnel.move(repo, state, code, "fit", "wounded", ArmySystem.fit_count(repo, state, code)).is_ok())
 	Hazards.add(state, "p", "Disease", "Test Plague", [_cell_of(state, code)], state.tick, -1, "test")
 	var news := Array(Words.each(repo, state, Hazards.settle_regiments(repo, state)))
 	assert_eq(ArmySystem.wounded_count(repo, state, code), ArmySystem.headcount(repo, Units.row(repo, code)))
@@ -198,7 +198,7 @@ func test_the_month_is_deterministic() -> void:
 		Array(Words.each(repo, b, Hazards.settle_regiments(repo, b)))
 		a.tick += 1
 		b.tick += 1
-	assert_eq(a.regiments, b.regiments)
+	assert_eq(StateRecord.save_table(a.regiments), StateRecord.save_table(b.regiments))
 	assert_eq(StateRecord.save_table(a.military_cohorts), StateRecord.save_table(b.military_cohorts))
 
 

@@ -10,6 +10,8 @@ static func lines(data: DataRepository, state: GameState, out: DayReply) -> Arra
 	for w: Dictionary in out.finished:
 		said.append(Msg.make("ui.news.built", {"building": String(w["building"]), "manor": int(w["cell"])}))
 	for code: String in out.arrived:
+		if __stopped_by_our_own(data, state, code):
+			continue
 		var arrived: Variant = ArmyMarch.arrival_headline(data, state, code)
 		if not Msg.is_blank(arrived):
 			said.append(arrived)
@@ -28,3 +30,14 @@ static func lines(data: DataRepository, state: GameState, out: DayReply) -> Arra
 	# carries the whole story, the bar its one line.
 	said.append_array(RaidSystem.headlines(out.raids))
 	return said
+
+
+## A column that came to rest only because another of the crown's stands in its way: our own
+## regiments making way for each other is no news to the king.
+static func __stopped_by_our_own(data: DataRepository, state: GameState, code: String) -> bool:
+	var own := Regiment.of(state, code)
+	if own == null:
+		return false
+	var by := own.march.road_blocked_by if own.march.road_blocked_by != "" else own.march.halted_by
+	var blocker := Units.row(data, by, state) if by != "" else null
+	return blocker != null and blocker.kingdom_code == data.resolve_realm("player_realm")

@@ -20,7 +20,7 @@ static func forget() -> void:
 ## 1000)), tabulated once per good as ticks pass. Integer, so a save ticks
 ## to the same numbers on every machine (invariant 2).
 static func growth_index(repo: DataRepository, good: String, tick: int) -> int:
-	var g := int(repo.goods_economy_of(good)["growth_permille"])
+	var g := repo.goods_economy_of(good).growth_permille
 	var key := "%d|%s" % [repo.get_instance_id(), good]
 	var table: PackedInt32Array = _growth.get(key, PackedInt32Array([1000]))
 	while table.size() <= tick:
@@ -37,13 +37,13 @@ static func growth_index(repo: DataRepository, good: String, tick: int) -> int:
 static func focus_units(repo: DataRepository, state: GameState, cell: int, people: int,
 		tick: int) -> Dictionary:
 	var code := ManorFocus.focus_of(repo, state, cell)
-	var row: Dictionary = repo.manor_focus.get(code, {})
-	if row.is_empty():
+	var focus: FocusRule = repo.manor_focus.get(code)
+	if focus == null:
 		return {"good": "", "units": 0}
-	var good := String(row.get("good_code", ""))
-	var exact := float(people) / 1000.0 * float(row.get("yield_per_1000", 0)) \
+	var good := focus.good_code
+	var exact := float(people) / 1000.0 * focus.yield_per_1000 \
 		* MapManors.land_value_of(repo, cell) * ManorFocus.focus_ramp(repo, state, cell) \
-		* (1.0 + ManorBuildings.building_bonus(repo, state, cell, "output_bonus")) \
+		* (1.0 + ManorBuildings.yields_of(repo, state, cell).output) \
 		* float(growth_index(repo, good, tick)) / 1000.0
 	if state != null:
 		exact *= float(Hazards.yield_permille(repo, state, cell, good)) / 1000.0
@@ -67,9 +67,9 @@ static func rates_of(repo: DataRepository, state: GameState, province: String) -
 ## input building, `units` what is left after it ate.
 ## `tax` INCLUDES the tariff (the tariff is also given on its own for the
 ## card). tax = round(people / 1000 x manor_tax_per_1000 x tax_rate /
-## tax_rate_base x (1 + Σ tax_bonus)); tariff = round(town goods' gold x
+## tax_rate_base x (1 + Σ the buildings' tax)); tariff = round(town goods' gold x
 ## tariff_rate x tariff_per_sales_tax / 100); a town's lines are the pack's
-## production rows for its burg, each x growth x (1 + Σ output_bonus).
+## production rows for its burg, each x growth x (1 + Σ their output).
 ## The rates are the manor's province's in force (`rates_of`); a caller that
 ## walks a province's manors passes them as `rates`, resolved once, and each
 ## manor's `people` from the province's table (MapManors.people_table).
@@ -81,7 +81,7 @@ static func line_of(repo: DataRepository, state: GameState, cell: int, tick: int
 		people = MapManors.people_of(repo, state, cell)
 	var tax := int(roundf(float(people) / 1000.0 * repo.bal("manor_tax_per_1000")
 		* float(rates.x) / repo.bal("tax_rate_base")
-		* (1.0 + ManorBuildings.building_bonus(repo, state, cell, "tax_bonus"))))
+		* (1.0 + ManorBuildings.yields_of(repo, state, cell).tax)))
 	var units: Dictionary = {}
 	var f := focus_units(repo, state, cell, people, tick)
 	if int(f["units"]) > 0:
@@ -93,7 +93,7 @@ static func line_of(repo: DataRepository, state: GameState, cell: int, tick: int
 		var u := int(roundf(float(made[good]) * float(growth_index(repo, good, tick)) / 1000.0))
 		if u > 0:
 			units[good] = int(units.get(good, 0)) + u
-	var out_bonus := 1.0 + ManorBuildings.building_bonus(repo, state, cell, "output_bonus")
+	var out_bonus := 1.0 + ManorBuildings.yields_of(repo, state, cell).output
 	var town: Dictionary = (MapEconomy.manors(repo).get(cell, {}) as Dictionary).get("goods", {})
 	var town_codes: Array = town.keys()
 	town_codes.sort()
@@ -103,7 +103,7 @@ static func line_of(repo: DataRepository, state: GameState, cell: int, tick: int
 		if u <= 0:
 			continue
 		units[good] = int(units.get(good, 0)) + u
-		town_gold += u * int(repo.goods_economy_of(good)["price_gold"])
+		town_gold += u * repo.goods_economy_of(good).price_gold
 	var tariff := 0
 	if town_gold > 0:
 		tariff = int(roundf(float(town_gold) * float(rates.y)
@@ -118,12 +118,12 @@ static func line_of(repo: DataRepository, state: GameState, cell: int, tick: int
 	var standing: Array = ManorBuildings.buildings_of(state, cell)
 	standing.sort()
 	for code: String in standing:
-		if ManorBuildings.is_idle(state, cell, code) or not repo.building_inputs.has(code):
+		if ManorBuildings.is_idle(state, cell, code) or not IndustrySystem.eats(repo, code):
 			continue
 		var eaten: Dictionary = {}
-		for inp: Dictionary in repo.building_inputs[code]:
-			var good := String(inp["good"])
-			var own := mini(int(units.get(good, 0)), int(inp["units"]))
+		for inp in repo.manor_buildings[code].inputs:
+			var good := inp.good
+			var own := mini(int(units.get(good, 0)), inp.units)
 			if own > 0:
 				units[good] = int(units[good]) - own
 				if int(units[good]) == 0:
@@ -136,8 +136,8 @@ static func line_of(repo: DataRepository, state: GameState, cell: int, tick: int
 	codes.sort()
 	for good: String in codes:
 		var ge := repo.goods_economy_of(good)
-		var gold := int(units[good]) * int(ge["price_gold"])
-		if String(ge["pool"]) == "strategic":
+		var gold := int(units[good]) * ge.price_gold
+		if ge.pool == "strategic":
 			strategic += gold
 		else:
 			civil += gold

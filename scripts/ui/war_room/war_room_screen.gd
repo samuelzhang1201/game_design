@@ -267,9 +267,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _home_sheet() -> int:
 	var home := MapManors.home_province(session.kernel.data, session.kernel.state)
-	var row: Dictionary = session.kernel.data.provinces.get(home, {})
-	return maxi(0, WarSheets.sheet_of(session.kernel.data, Vector2(
-		float(row.get("center_x", 0)), float(row.get("center_y", 0)))))
+	var province: Province = session.kernel.data.provinces.get(home)
+	return maxi(0, WarSheets.sheet_of(session.kernel.data, province.at if province != null else Vector2.ZERO))
 
 
 ## A new graphics tier (the menu's Graphics button): the room and the folio's figure.
@@ -339,7 +338,7 @@ func _fill_margin() -> void:
 		b.flat = true
 		b.focus_mode = Control.FOCUS_NONE
 		var reg := Units.row(session.kernel.data, String(p["code"]), session.kernel.state)
-		b.text = "%s → %s" % [reg.get("label", p["code"]), series[to]["id"]]
+		b.text = "%s → %s" % [reg.label, series[to]["id"]]
 		# a slip of tight rows in the slip's ink (the WarMarginRow kind)
 		b.theme_type_variation = &"WarMarginRow"
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT

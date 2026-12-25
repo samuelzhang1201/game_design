@@ -50,7 +50,7 @@ func test_encounter_stops_catchup_and_resumes_without_a_second_day_fee() -> void
 	root._process(40.0)
 	assert_eq(session.kernel.state.day, 10)
 	assert_eq(session.clock.speed, 0)
-	assert_eq(int(session.kernel.state.battles[0]["rounds"]), 0)
+	assert_eq(session.kernel.state.battles[0].rounds, 0)
 	var panel := root.get_node_or_null("BattleEncounterPanel")
 	assert_not_null(panel, "encounter has an authored, actionable panel")
 	if panel == null:
@@ -92,7 +92,7 @@ func test_loaded_encounter_restores_named_hold_and_notice() -> void:
 	root.set_process(false)
 	root.state = GameShell.State.COURT
 	var out: DayReply = session.run(&"advance_day")
-	var saved_decision: Dictionary = session.kernel.state.day_resolution["pending_decision"].duplicate(true)
+	var saved_decision: Dictionary = session.kernel.state.day_resolution.pending_decision.duplicate(true)
 	var path := "user://test_battle_clock_save.json"
 	assert_true(session.run(&"save_campaign", [path, session.clock.resume_speed]))
 	session.run(&"restart")
@@ -101,7 +101,7 @@ func test_loaded_encounter_restores_named_hold_and_notice() -> void:
 	assert_eq(session.run(&"load_campaign", [path]), Kernel.Result.OK)
 	assert_true(session.clock.is_holding("battle_decision"))
 	assert_eq(session.clock.speed, 0)
-	assert_eq(session.kernel.state.day_resolution["pending_decision"], saved_decision)
+	assert_eq(session.kernel.state.day_resolution.pending_decision, saved_decision)
 	assert_eq(session.kernel.query(&"pending_decision"), out.decision)
 	assert_true(root.get_node("BattleEncounterPanel").visible)
 	session.run(&"resolve_battle_decision", [out.decision["token"], "continue"])
@@ -123,19 +123,19 @@ func test_duplicate_old_confirmation_does_not_hide_the_next_encounter() -> void:
 	panel.decision_selected.emit(first.decision["token"], "continue")
 	assert_true(panel.visible, "a duplicate old response must leave the current decision usable")
 	assert_true(session.clock.is_holding("battle_decision"))
-	assert_eq(session.kernel.state.day_resolution["pending_decision"]["selected"], "")
+	assert_eq(session.kernel.state.day_resolution.pending_decision["selected"], "")
 
 func test_local_battle_order_can_be_reissued_after_a_different_order() -> void:
 	session.fixture(func(st: GameState) -> void: BattleContacts.detect_contacts(session.kernel.data, st))
-	var battle: Dictionary = session.kernel.state.battles[0]
-	var code := String(battle["def"][0])
-	session.fixture(func(s: GameState) -> void: s.king_state["x_m"] = session.kernel.state.regiments[code]["x_m"])
-	session.fixture(func(s: GameState) -> void: s.king_state["y_m"] = session.kernel.state.regiments[code]["y_m"])
+	var battle: Battle = session.kernel.state.battles[0]
+	var code := String(battle.def.units[0])
+	session.fixture(func(s: GameState) -> void: s.king_state.x_m = session.kernel.state.regiments[code].x_m)
+	session.fixture(func(s: GameState) -> void: s.king_state.y_m = session.kernel.state.regiments[code].y_m)
 	var root: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(root)
 	await wait_process_frames(2)
 	root.set_process(false)
 	for kind: String in ["attack", "hold", "attack"]:
-		root.battles.on_order(code, int(battle["id"]), kind)
+		root.battles.on_order(code, battle.id, kind)
 		assert_eq(BattleOrders.kind(battle, "def"), kind)
 	assert_eq(session.kernel.state.battle_orders.size(), 3, "Three player commands need three durable warrant IDs")

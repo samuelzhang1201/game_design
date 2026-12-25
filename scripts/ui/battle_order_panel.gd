@@ -15,8 +15,8 @@ signal closed
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
-## The battle shown, a row of BattlePresentation.view's `battles`; its messages not yet worded.
-var __battle: Dictionary = {}
+## The battle shown, null before the first; its messages not yet worded.
+var __battle: BattleView.Field = null
 var __chosen := ""
 var __group := ButtonGroup.new()
 
@@ -31,13 +31,13 @@ func _ready() -> void:
 	minimum_size_changed.connect(reset_size)
 	%Close.pressed.connect(__close)
 	%Send.pressed.connect(func() -> void:
-		order_requested.emit(String(__row()["regiment"]), battle_id(), __chosen))
+		order_requested.emit(__row().regiment, battle_id(), __chosen))
 
 
 ## A language change words this again: Godot tells every node in the tree
 ## (a node not ready yet words itself as it is built).
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and not __battle.is_empty():
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and __battle != null:
 		__fill()
 
 
@@ -48,9 +48,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Shows `battle`. The same battle again keeps the chosen order; another starts on what its men do now.
-func show_battle(battle: Dictionary) -> void:
-	if battle_id() != int(battle["id"]):
-		__chosen = String(battle["action"])
+func show_battle(battle: BattleView.Field) -> void:
+	if battle_id() != battle.id:
+		__chosen = battle.action
 		__say_status("")
 	__battle = battle
 	__fill()
@@ -59,12 +59,12 @@ func show_battle(battle: Dictionary) -> void:
 
 ## The battle shown (-1 before the first).
 func battle_id() -> int:
-	return int(__battle.get("id", -1))
+	return __battle.id if __battle != null else -1
 
 
 ## Why the order given was not taken; one that was shows in what the men do now, or rides.
-func show_result(result: Dictionary) -> void:
-	__say_status("" if bool(result.get("ok", false)) else Words.text(session.kernel.data, session.kernel.state, result.get("error", "")))
+func show_result(outcome: OrderOutcome) -> void:
+	__say_status("" if outcome.ok else Words.text(session.kernel.data, session.kernel.state, outcome.error))
 
 
 ## At the right edge of the map, in global coordinates, below the council and its seal.
@@ -91,30 +91,29 @@ func __order_name(kind: String) -> String:
 
 
 func __fill() -> void:
-	%Title.text = Words.text(session.kernel.data, session.kernel.state, __battle["place"])
-	%Terms.visible = not Msg.is_blank(__battle["agreements"])
-	%Terms.tooltip_text = Words.text(session.kernel.data, session.kernel.state, __battle["agreements"])
+	%Title.text = Words.text(session.kernel.data, session.kernel.state, __battle.place)
+	%Terms.visible = not Msg.is_blank(__battle.agreements)
+	%Terms.tooltip_text = Words.text(session.kernel.data, session.kernel.state, __battle.agreements)
 	# an order this battle does not offer (its units' tactics say it) can neither stand chosen nor be pressed
-	var offered: Array = __battle["orders"].map(func(row: Dictionary) -> String: return row["id"])
+	var offered: Array = __battle.orders.map(func(row: BattleView.SideOrder) -> String: return row.id)
 	if not __chosen in offered:
 		__chosen = String(offered[0])
-	var action := String(__battle["action"])
+	var action := __battle.action
 	%Current.text = __say("ui.battle.current", {"order": __order_name(action)}) if action in offered or not action in ["attack", "hold"] \
 		else __say("ui.battle.by_tactics")
 	for made: Button in %Choices.get_children():
 		made.visible = String(made.name) in offered
-	for row: Dictionary in __battle["orders"]:
-		var kind := String(row["id"])
-		var button := __button(kind)
-		button.text = Words.text(session.kernel.data, session.kernel.state, row["label"])
-		button.set_pressed_no_signal(kind == __chosen)
+	for row in __battle.orders:
+		var button := __button(row.id)
+		button.text = Words.text(session.kernel.data, session.kernel.state, row.label)
+		button.set_pressed_no_signal(row.id == __chosen)
 	var riding: PackedStringArray = []
-	for row: Dictionary in __riding():
-		riding.append(__say("ui.battle.riding", {"order": __order_name(String(row["kind"]))}))
-	var last: Dictionary = {} if (__battle["warrants"] as Array).is_empty() else __battle["warrants"][-1]
-	if String(last.get("status", "")) in ["refused", "invalid"]:
-		riding.append(__say("ui.battle.order_failed", {"order": __order_name(String(last["kind"])),
-			"status_lower": Words.word("battle.warrant_status", String(last["status"])), "why": last["reason"]}))
+	for row in __riding():
+		riding.append(__say("ui.battle.riding", {"order": __order_name(row.request.kind)}))
+	var last: BattleOrder = null if __battle.warrants.is_empty() else __battle.warrants[-1]
+	if last != null and last.status in [BattleOrder.REFUSED, BattleOrder.INVALID]:
+		riding.append(__say("ui.battle.order_failed", {"order": __order_name(last.request.kind),
+			"status_lower": Words.word("battle.warrant_status", last.status), "why": last.reason}))
 	%Riding.text = "\n".join(riding)
 	%Riding.visible = not riding.is_empty()
 	__fill_chosen()
@@ -141,37 +140,37 @@ func __button(kind: String) -> Button:
 ## The chosen order: what it does, what it costs, when the men take it up, and why it cannot be given.
 func __fill_chosen() -> void:
 	var row := __row()
-	%Effects.text = Words.text(session.kernel.data, session.kernel.state, row["effects_text"])
+	%Effects.text = Words.text(session.kernel.data, session.kernel.state, row.effects_text)
 	var costs: Array = []
-	if int(row["courier_gold"]) > 0:
-		costs.append(__say("ui.battle.cost_courier", {"gold": int(row["courier_gold"])}))
-	if int(row["filing_gold"]) > 0:
-		costs.append(__say("ui.battle.cost_writ", {"gold": int(row["filing_gold"])}))
-	if int(row["reserved_gold"]) > 0:
-		costs.append(__say("ui.battle.cost_reward", {"gold": int(row["reserved_gold"])}))
-	var when := __say("ui.battle.executed_here" if bool(row["local"]) else "ui.battle.on_arrival")
+	if row.courier_gold > 0:
+		costs.append(__say("ui.battle.cost_courier", {"gold": row.courier_gold}))
+	if row.filing_gold > 0:
+		costs.append(__say("ui.battle.cost_writ", {"gold": row.filing_gold}))
+	if row.reserved_gold > 0:
+		costs.append(__say("ui.battle.cost_reward", {"gold": row.reserved_gold}))
+	var when := __say("ui.battle.executed_here" if row.local else "ui.battle.on_arrival")
 	# the last order given is what the men do, or what a courier brings them: it is not given again
 	var riding := __riding()
-	var stands := __chosen == String(__battle["action"] if riding.is_empty() else riding[-1]["kind"])
+	var stands := __chosen == (__battle.action if riding.is_empty() else riding[-1].request.kind)
 	%Cost.visible = not stands
 	%Cost.text = __say("ui.battle.costs_nothing", {"when": when}) if costs.is_empty() \
 		else __say("ui.battle.costs", {"items": costs, "when": when})
-	var why := Words.text(session.kernel.data, session.kernel.state, row["reason"])
-	if int(row["cooldown_days"]) > 0:
-		why = __say("ui.battle.cooldown", {"n": int(row["cooldown_days"])})
+	var why := Words.text(session.kernel.data, session.kernel.state, row.reason)
+	if row.cooldown_days > 0:
+		why = __say("ui.battle.cooldown", {"n": row.cooldown_days})
 	%Refusal.text = why
 	%Refusal.visible = why != "" and not stands
 	%Send.disabled = why != "" or stands
 
 
 ## The chosen order's row.
-func __row() -> Dictionary:
-	for row: Dictionary in __battle["orders"]:
-		if String(row["id"]) == __chosen:
+func __row() -> BattleView.SideOrder:
+	for row in __battle.orders:
+		if row.id == __chosen:
 			return row
-	return __battle["orders"][0]
+	return __battle.orders[0]
 
 
 ## The orders a courier still carries to this battle.
-func __riding() -> Array:
-	return (__battle["warrants"] as Array).filter(func(row: Dictionary) -> bool: return String(row["status"]) == "pending")
+func __riding() -> Array[BattleOrder]:
+	return __battle.warrants.filter(func(row: BattleOrder) -> bool: return row.status == BattleOrder.PENDING)

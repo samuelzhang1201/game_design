@@ -13,7 +13,7 @@ func before_each() -> void:
 	data = SuiteData.repo()
 	s = SuiteData.campaign(data, 9)
 	s.tick = 5
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	__realm(KEPT)
 
 
@@ -33,15 +33,15 @@ func __answers(event_id: String) -> Dictionary:
 
 func __give() -> void:
 	EventEffects.apply(__answers("c0_06")["accept"], s, data)
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	__realm(KEPT)
 
 
 ## The page as the screens show it: a line's key -> its words.
 func __page() -> Dictionary:
 	var out := {}
-	for f: Dictionary in MissiveLog.facts_of(data, s, MissiveLog.column(s, "truth")[0]):
-		out[f["key"]] = Words.text(data, s, Intel.text_of(f))
+	for f: Missive.Fact in MissiveLog.facts_of(data, s, MissiveLog.column(s, "truth")[0]):
+		out[f.key] = Words.text(data, s, f.told())
 	return out
 
 
@@ -84,7 +84,7 @@ func test_the_page_of_a_king_who_burned_the_mills_asks_other_lines() -> void:
 	__give()
 	__realm({"unrest": 30.0, "peasant_contentment": 5.0})
 	assert_string_contains(__page()["unrest"], "too high")
-	s.event_state["flags"].append("c0_path_suppress")
+	EventState.edit_of(s).flags.append("c0_path_suppress")
 	assert_string_contains(__page()["unrest"], "35")
 	assert_false(__page()["unrest"].contains("too high"))
 	assert_string_contains(__page()["peasant_contentment"], "no longer")
@@ -102,13 +102,13 @@ func test_what_is_said_of_the_bond_is_what_the_branch_makes_of_it() -> void:
 					for u: float in figures["unrest"]:
 						for c: float in figures["peasant_contentment"]:
 							s.missives = []
-							s.event_state["flags"] = flags.duplicate()
-							s.event_state["scheduled"] = []
-							EventEffects.apply("bond:c0_br_ending|c0_br_spared:11", s, data)
+							EventState.edit_of(s).flags.assign(flags)
+							EventState.edit_of(s).scheduled.clear()
+							EventEffects.apply("bond:c0_br_ending|c0_br_spared", s, data)
 							__realm({"treasury": t, "grain": g, "unrest": u, "peasant_contentment": c})
 							EventEffects.apply("branch:" + branch, s, data)
-							var beat: Dictionary = s.event_state["scheduled"][0]
-							var said: Dictionary = beat["note"]
+							var beat := s.event_state.scheduled[0]
+							var said: Dictionary = beat.note
 							var burned := "c0_path_suppress" in flags
 							var missed: Array = []
 							if t <= 13500.0: missed.append("treasury")
@@ -118,8 +118,8 @@ func test_what_is_said_of_the_bond_is_what_the_branch_makes_of_it() -> void:
 							var named: Array = said["params"].get("clauses", []).map(func(m: Dictionary) -> String:
 								return String(m["params"]["figure"]["key"]).get_slice(".", 3))
 							var where := "%s %s %s" % [branch, flags, [t, g, u, c]]
-							if named != missed or missed.is_empty() == String(beat["event_id"]).begins_with("c0_16"):
-								fail_test("%s: %s says %s, not %s" % [where, beat["event_id"], named, missed])
+							if named != missed or missed.is_empty() == beat.event_id.begins_with("c0_16"):
+								fail_test("%s: %s says %s, not %s" % [where, beat.event_id, named, missed])
 								return
 	pass_test("said as it is")
 
@@ -130,7 +130,7 @@ func test_the_page_keeps_the_figures_it_was_read_at() -> void:
 	EventEffects.apply("branch:c0_br_ending", s, data)
 	__realm({"grain": 90000.0})
 	assert_eq(MissiveLog.column(s, "truth").size(), 1, "one page")
-	assert_eq(Bond.standing(s), {}, "and no bond stands")
+	assert_null(Bond.standing(s), "and no bond stands")
 	assert_string_contains(__page()["grain"], "37,200")
 	assert_string_contains(__page()["verdict"], "2,400 short")
 	assert_eq(MissiveLog.unseen(s), 1, "it lies there to be read again")
@@ -154,14 +154,55 @@ func test_the_ending_says_which_line_decided_it() -> void:
 func test_no_other_letter_pushes_the_page_off_the_board() -> void:
 	__give()
 	for i in int(data.bal("missive_keep_per_column")) + 5:
-		MissiveLog.add(data, s, MissiveLog.make("monthly", "truth", i, MapTarget.point(Vector2.ZERO), "A letter", []))
-	assert_false(Bond.standing(s).is_empty())
+		MissiveLog.add(data, s, Missive.new("monthly", "truth", i, MapTarget.point(Vector2.ZERO), "A letter", []))
+	assert_not_null(Bond.standing(s))
+
+
+## The figures are noted when the month of the reckoning opens. What the king gathers, or loses,
+## before he hears the matter moves neither the page nor the ending, a save between included.
+func test_a_king_who_waits_past_the_reckoning_is_held_to_its_month() -> void:
+	__give()
+	__realm({"grain": 37200.0})
+	s.tick = int(data.bal("bond_month")) - 1
+	Bond.open_month(data, s)
+	assert_null(s.event_state.reckoning, "not before its month")
+	s.tick += 1
+	Bond.open_month(data, s)
+	__realm({"grain": 90000.0, "unrest": 80.0})
+	s.tick += 3
+	Bond.open_month(data, s)
+	s = GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	assert_eq(s.event_state.reckoning.tick, int(data.bal("bond_month")))
+	assert_string_contains(__page()["grain"], "2,400 short")
+	EventEffects.apply("branch:c0_br_ending", s, data)
+	assert_eq(s.event_state.scheduled[0].event_id, "c0_16")
+	assert_string_contains(__page()["grain"], "37,200")
+	assert_string_contains(__page()["verdict"], "2,400 short")
+	assert_false(__page()["verdict"].contains("unrest"), "nor is he charged with what came after")
+
+
+## He gives the bond after its month has come: the page shows the figures already noted.
+func test_a_bond_given_too_late_is_read_as_that_month_left_it() -> void:
+	__realm({"treasury": 9200.0})
+	s.tick = int(data.bal("bond_month"))
+	Bond.open_month(data, s)
+	__give()
+	assert_string_contains(__page()["treasury"], "4,300 short")
+
+
+## Other branches of the chapter ask the realm of today, whatever was noted.
+func test_only_the_bonds_branches_read_the_noted_figures() -> void:
+	__give()
+	s.tick = int(data.bal("bond_month"))
+	Bond.open_month(data, s)
+	assert_false(Bond.figures_for(s, "c0_br_ending").is_empty())
+	assert_eq(Bond.figures_for(s, "c0_br_sermons"), {} as Dictionary[String, float])
 
 
 ## A reign begun before there was a page reads its branch as it did.
 func test_a_reign_without_the_page_ends_as_it_did() -> void:
 	EventEffects.apply("branch:c0_br_ending", s, data)
-	assert_eq(s.event_state["scheduled"].map(func(b: Dictionary) -> Array: return b.keys()), [["event_id", "due_tick"]])
+	assert_eq(StateRecord.save_list(s.event_state.scheduled).map(func(b: Dictionary) -> Array: return b.keys()), [["event_id", "due_tick"]])
 	assert_eq(MissiveLog.column(s, "truth"), [])
 
 
@@ -171,7 +212,7 @@ func test_a_reign_without_the_page_ends_as_it_did() -> void:
 func test_the_council_speaks_of_the_pages_lines() -> void:
 	__give()
 	for flags: Array in [[], ["c0_path_suppress"]]:
-		s.event_state["flags"] = flags.duplicate()
+		EventState.edit_of(s).flags.assign(flags)
 		for tick in range(6, 12):
 			s.tick = tick
 			for l: TriggerDsl.MetricLine in Bond.lines(data, s, "c0_br_ending"):

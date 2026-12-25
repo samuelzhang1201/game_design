@@ -18,7 +18,7 @@ const CUT_ORDER := ["engines", "ladders", "mine", "bombard", "blockade"]
 ## battle that is not at the town.
 static func men_of(repo: DataRepository, state: GameState, code: String, town: String) -> int:
 	var b := BattleSystem.battle_of(state, code)
-	if not b.is_empty() and String(b.get("town", "")) != town:
+	if b != null and b.town != town:
 		return 0
 	return maxi(0, ArmySystem.fit_count(repo, state, code) - PrisonerBurden.guard_count(repo, state, code))
 
@@ -136,7 +136,9 @@ static func men_for(repo: DataRepository, state: GameState, id: String, tactic: 
 ## whole (guns whose crews still stand).
 static func fit_guns(repo: DataRepository, state: GameState, code: String) -> int:
 	var reg := Units.row(repo, code, state)
-	var guns := int(float(reg.get("artillery", 0)))
+	if reg == null:
+		return 0
+	var guns := reg.artillery
 	var cap := ArmySystem.personnel_capacity(repo, reg)
 	if guns <= 0 or cap <= 0:
 		return 0

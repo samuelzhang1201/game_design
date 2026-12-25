@@ -25,12 +25,10 @@ const DATA := [
 	"kernel/elevation.gd:_landmarks_computed",
 	"kernel/enemy_targets.gd:_town_cells",
 	"kernel/forage.gd:cache",
-	"kernel/law_effects.gd:_cache",
 	"kernel/manor_economy.gd:_growth",
 	"kernel/map_economy.gd:_output_cache", "kernel/map_economy.gd:_burg_cell_cache",
 	"kernel/map_economy.gd:_manor_cache", "kernel/map_economy.gd:_land_grid_cache",
 	"kernel/map_manors.gd:_cache",
-	"kernel/map_objects.gd:_estate_rows_cache",
 	"kernel/march_path.gd:_cached",
 	"kernel/market_system.gd:_goods_by_market", "kernel/market_system.gd:_goods_key",
 	"kernel/road_graph.gd:_cached", "kernel/road_graph.gd:_cached_map",
@@ -81,7 +79,7 @@ const ASSETS := [
 ## a look, kept from one screen's map to the next).
 const SWITCHES := [
 	"kernel/intel.gd:dev_all",
-	"kernel/kernel.gd:check_writes", "kernel/state_tx.gd:check_shared",
+	"kernel/kernel.gd:check_writes", "kernel/state_record.gd:on_shared_write",
 	"common/settings/map3d_quality.gd:forced",
 	"map3d/map3d_view.gd:world_override", "map3d/map3d_daylight.gd:_hour", "map3d/map3d_daylight.gd:__lamps",
 	"map3d/map3d_fire_shadows.gd:on", "map3d/map3d_daylight.gd:mode", "map3d/map3d_daylight.gd:__held",

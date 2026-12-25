@@ -39,6 +39,11 @@ static func _plain(v: Variant) -> bool:
 
 
 ## Whether `v` is a message ({key, params}).
+## A person named by id: the screen words their name in the current language.
+static func person(id: String) -> Dictionary:
+	return make("words.person", {"character": id})
+
+
 static func is_message(v: Variant) -> bool:
 	return v is Dictionary and (v as Dictionary).has("key") and (v as Dictionary).has("params")
 

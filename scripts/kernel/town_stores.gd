@@ -1,14 +1,13 @@
 class_name TownStores
 extends RefCounted
-## Each realm town's strategic stores: GameState.town_stock, burg -> {crown,
-## lord, house} in SUPPLY UNITS. Every manor of the realm feeds the nearest
+## Each realm town's strategic stores: GameState.town_stock, burg -> TownStock,
+## in SUPPLY UNITS. Every manor of the realm feeds the nearest
 ## town of its province (the catchment); the crown's and the lord's units ARE
 ## metrics.strategic / lord_strategic (their gold, rounded down once over the
 ## whole pool), the house's are a house's stock the crown may buy. A writer
 ## that moves those two metrics without touching a town is absorbed by
 ## reconcile(). Whole numbers, burg code order.
 
-const POOLS := ["crown", "lord", "house"]
 const METRIC := {"crown": "strategic", "lord": "lord_strategic"}
 
 ## The catchments and nearest-town rankings are cached on the state
@@ -32,10 +31,7 @@ static func gold_of_units(repo: DataRepository, units: int) -> int:
 
 ## A burg whose province the player's kingdom holds now, whatever house holds it.
 static func is_realm_town(repo: DataRepository, state: GameState, burg: String) -> bool:
-	var b: Dictionary = repo.burgs.get(burg, {})
-	if b.is_empty():
-		return false
-	return MapOwnership.owner_of(repo, state, String(b.get("province_code", ""))) \
+	return repo.burgs.has(burg) and MapOwnership.owner_of(repo, state, repo.burgs[burg].province_code) \
 		== repo.resolve_realm("player_realm")
 
 
@@ -51,15 +47,11 @@ static func realm_towns(repo: DataRepository, state: GameState) -> Array:
 ## Where goods with no town of their own land: the realm's capital while the
 ## realm holds it, else the first realm town by code; "" with none.
 static func depot(repo: DataRepository, state: GameState) -> String:
-	var cap := String((repo.kingdoms.get(repo.resolve_realm("player_realm"), {}) as Dictionary).get("capital_burg", ""))
-	if cap != "" and is_realm_town(repo, state, cap):
-		return cap
+	var capital := repo.capital_of(repo.resolve_realm("player_realm"))
+	if capital != null and is_realm_town(repo, state, capital.code):
+		return capital.code
 	var towns := realm_towns(repo, state)
 	return String(towns[0]) if not towns.is_empty() else ""
-
-
-static func _burg_px(b: Dictionary) -> Vector2:
-	return Vector2(float(b.get("x", 0)), float(b.get("y", 0)))
 
 
 ## Of `towns`, the one nearest `at` (pack px, straight line; ties by burg code);
@@ -68,7 +60,7 @@ static func nearest(repo: DataRepository, at: Vector2, towns: Array) -> String:
 	var best := ""
 	var best_d := INF
 	for code: String in towns:
-		var d := at.distance_squared_to(_burg_px(repo.burgs[code]))
+		var d := at.distance_squared_to(repo.burgs[code].at)
 		if d < best_d or (d == best_d and code < best):
 			best_d = d
 			best = code
@@ -88,11 +80,11 @@ static func nearest_first(repo: DataRepository, state: GameState, burg: String) 
 	var by_town: Dictionary = near[key]
 	if by_town.has(burg):
 		return by_town[burg]
-	var at := _burg_px(repo.burgs.get(burg, {}))
+	var at := SupplyLines.burg_px(repo, burg)
 	var ranked: Array = []
 	for code: String in realm_towns(repo, state):
 		if code != burg:
-			ranked.append([at.distance_squared_to(_burg_px(repo.burgs[code])), code])
+			ranked.append([at.distance_squared_to(repo.burgs[code].at), code])
 	ranked.sort_custom(func(a: Array, b: Array) -> bool:
 		return float(a[0]) < float(b[0]) or (float(a[0]) == float(b[0]) and String(a[1]) < String(b[1])))
 	var out: Array = ranked.map(func(r: Array) -> String: return String(r[1]))
@@ -113,7 +105,7 @@ static func catchment(repo: DataRepository, state: GameState) -> Dictionary:
 	var towns := realm_towns(repo, state)
 	var by_prov: Dictionary = {}
 	for code: String in towns:
-		var p := String(repo.burgs[code].get("province_code", ""))
+		var p := repo.burgs[code].province_code
 		if not by_prov.has(p):
 			by_prov[p] = []
 		(by_prov[p] as Array).append(code)
@@ -134,42 +126,39 @@ static func town_of_cell(repo: DataRepository, state: GameState, cell: int) -> S
 	return String(catchment(repo, state).get(cell, depot(repo, state)))
 
 
-static func stock_of(state: GameState, burg: String) -> Dictionary:
-	var s: Dictionary = state.town_stock.get(burg, {})
-	return {"crown": int(s.get("crown", 0)), "lord": int(s.get("lord", 0)), "house": int(s.get("house", 0))}
+## What the town holds, to read; an empty stock for a town with no entry.
+static func stock_of(state: GameState, burg: String) -> TownStock:
+	return state.town_stock[burg] if state.town_stock.has(burg) else TownStock.new()
 
 
 ## How many days a town's stores last at `monthly_draw` units a month (the
 ## kernel's `holds`; whole days).
 static func days_of_stock(state: GameState, burg: String, monthly_draw: int) -> int:
-	var st := stock_of(state, burg)
 	@warning_ignore("integer_division")
-	return (int(st["crown"]) + int(st["lord"]) + int(st["house"])) * Calendar.DAYS_PER_TICK / maxi(monthly_draw, 1)
+	return stock_of(state, burg).total() * Calendar.DAYS_PER_TICK / maxi(monthly_draw, 1)
 
 
 static func total(state: GameState, pool: String) -> int:
 	var n := 0
 	for b: String in state.town_stock:
-		n += int((state.town_stock[b] as Dictionary).get(pool, 0))
+		n += state.town_stock[b].held(pool)
 	return n
 
 
 static func add(state: GameState, burg: String, pool: String, units: int) -> void:
 	if burg == "" or units == 0:
 		return
-	var s := stock_of(state, burg)
-	s[pool] = maxi(0, int(s[pool]) + units)
-	state.town_stock[burg] = s
+	var s := TownStock.edit_of(state, burg)
+	s.put(pool, maxi(0, s.held(pool) + units))
 
 
 ## Takes up to `units` of `pool` from `burg`; returns what was taken.
 static func take(state: GameState, burg: String, pool: String, units: int) -> int:
 	if burg == "" or not state.town_stock.has(burg):
 		return 0  # a town with no entry holds nothing
-	var s := stock_of(state, burg)
-	var got := clampi(units, 0, int(s[pool]))
-	s[pool] = int(s[pool]) - got
-	state.town_stock[burg] = s
+	var s := TownStock.edit_of(state, burg)
+	var got := clampi(units, 0, s.held(pool))
+	s.put(pool, s.held(pool) - got)
 	return got
 
 
@@ -205,10 +194,10 @@ static func apportion(amount: int, weights: Dictionary) -> Dictionary:
 	return out
 
 
-## The two metrics are the gold of their pools' units.
-static func sync_metrics(repo: DataRepository, state: GameState) -> void:
+## The two metrics are the gold of their pools' units. `reason`: what moved the units.
+static func sync_metrics(repo: DataRepository, state: GameState, reason := Msg.make("world.month.stores_counted")) -> void:
 	for pool: String in METRIC:
-		state.metrics[METRIC[pool]] = float(gold_of_units(repo, total(state, pool)))
+		Purses.put(state, METRIC[pool], float(gold_of_units(repo, total(state, pool))), reason)
 
 
 ## Absorb what other writers did to the two metrics: a rise
@@ -231,7 +220,8 @@ static func reconcile(repo: DataRepository, state: GameState) -> void:
 		# the metric less what the lost towns carried off: only what OTHER
 		# writers did to it is left to absorb
 		var lost: int = int(before[pool]) - gold_of_units(repo, total(state, pool))
-		var want := maxi(int(state.metrics.get(METRIC[pool], 0.0)) - lost, 0)
+		Purses.move(state, METRIC[pool], -float(lost), Msg.make("world.month.town_lost"))
+		var want := maxi(int(state.metrics.get(METRIC[pool], 0.0)), 0)
 		var have := gold_of_units(repo, total(state, pool))
 		var diff := want - have
 		if diff > 0:
@@ -239,7 +229,7 @@ static func reconcile(repo: DataRepository, state: GameState) -> void:
 		elif diff < 0:
 			var weights: Dictionary = {}
 			for b: String in state.town_stock:
-				weights[b] = int((state.town_stock[b] as Dictionary).get(pool, 0))
+				weights[b] = state.town_stock[b].held(pool)
 			var cut := apportion(mini(-diff * upg, total(state, pool)), weights)
 			for b: String in cut:
 				take(state, b, pool, int(cut[b]))
@@ -250,9 +240,8 @@ static func reconcile(repo: DataRepository, state: GameState) -> void:
 ## crown controls gives all of it to `lord`; any other realm manor's goods
 ## are split between `crown` (crown_share_permille of the realm's,
 ## apportioned over the towns by what reaches them, so the crown's sum
-## equals RealmEconomy.purses exactly) and `house` (the rest). burg ->
-## {lord, crown, house}.
-static func month_inflow(repo: DataRepository, state: GameState) -> Dictionary:
+## equals RealmEconomy.purses exactly) and `house` (the rest). By town.
+static func month_inflow(repo: DataRepository, state: GameState) -> Dictionary[String, TownStock]:
 	var catch := catchment(repo, state)
 	var home := depot(repo, state)
 	var lord: Dictionary = {}
@@ -273,17 +262,17 @@ static func month_inflow(repo: DataRepository, state: GameState) -> Dictionary:
 				lord[town] = int(lord.get(town, 0)) + g
 			else:
 				other[town] = int(other.get(town, 0)) + g
-	var crown_total := int(RealmEconomy.purses(repo, state)["realm_share"]["strategic"])
+	var crown_total := RealmEconomy.purses(repo, state).crown.strategic
 	var crown: Dictionary = apportion(crown_total, other) if not other.is_empty() else {}
 	var towns: Array = lord.keys()
 	for t in other.keys():
 		if not towns.has(t):
 			towns.append(t)
 	towns.sort()
-	var out: Dictionary = {}
+	var out: Dictionary[String, TownStock] = {}
 	for t: String in towns:
 		var c := int(crown.get(t, 0))
-		out[t] = {"lord": int(lord.get(t, 0)), "crown": c, "house": maxi(int(other.get(t, 0)) - c, 0)}
+		out[t] = TownStock.new(c, int(lord.get(t, 0)), maxi(int(other.get(t, 0)) - c, 0))
 	return out
 
 
@@ -301,20 +290,19 @@ static func deposit_month(repo: DataRepository, state: GameState) -> void:
 	var towns: Array = inflow.keys()
 	towns.sort()
 	for t: String in towns:
-		var row: Dictionary = inflow[t]
+		var row := inflow[t]
 		var share := _open_share(repo, state, t)
 		var outside := t if share >= 1000 else nearest_unbesieged(repo, state, t)
 		for pool: String in ["lord", "crown"]:
 			@warning_ignore("integer_division")  # whole gold in, the rest kept out
-			var got := int(row[pool]) * share / 1000
+			var got := row.held(pool) * share / 1000
 			add(state, t, pool, got * upg)
-			add(state, outside, pool, (int(row[pool]) - got) * upg)
+			add(state, outside, pool, (row.held(pool) - got) * upg)
 		@warning_ignore("integer_division")
-		var house := int(row["house"]) * share / 1000
-		var cap := int(row["house"]) * months * upg
-		var s := stock_of(state, t)
-		s["house"] = mini(int(s["house"]) + house * upg, cap)
-		state.town_stock[t] = s
+		var house := row.house * share / 1000
+		var cap := row.house * months * upg
+		var s := TownStock.edit_of(state, t)
+		s.put("house", mini(s.house + house * upg, cap))
 
 
 ## The per-mille share of a town's inflow its blockade lets in: 1000 unless
@@ -340,7 +328,7 @@ static func nearest_unbesieged(repo: DataRepository, state: GameState, town: Str
 ## evenly over the inflow towns; the depot takes it only when there are no
 ## inflow towns at all.
 static func seed_from_pools(repo: DataRepository, state: GameState) -> void:
-	state.town_stock = {}
+	state.town_stock.clear()
 	var upg := units_per_gold(repo)
 	var inflow := month_inflow(repo, state)
 	var months := int(repo.bal("town_house_stock_months"))
@@ -348,7 +336,7 @@ static func seed_from_pools(repo: DataRepository, state: GameState) -> void:
 		var units := maxi(int(state.metrics.get(METRIC[pool], 0.0)), 0) * upg
 		var weights: Dictionary = {}
 		for t: String in inflow:
-			weights[t] = int((inflow[t] as Dictionary)[pool])
+			weights[t] = inflow[t].held(pool)
 		if weights.is_empty():
 			add(state, depot(repo, state), pool, units)
 			continue
@@ -360,7 +348,7 @@ static func seed_from_pools(repo: DataRepository, state: GameState) -> void:
 	var towns: Array = inflow.keys()
 	towns.sort()
 	for t: String in towns:
-		add(state, t, "house", int((inflow[t] as Dictionary)["house"]) * months * upg)
+		add(state, t, "house", inflow[t].house * months * upg)
 	sync_metrics(repo, state)
 
 

@@ -248,10 +248,9 @@ func _supply_rings() -> Array:
 	var towns: Array = pick.keys()
 	towns.sort()
 	for t: String in towns:
-		var b: Dictionary = _repo.burgs.get(t, {})
-		if b.is_empty():
+		if not _repo.burgs.has(t):
 			continue
-		var px := Vector2(float(b["x"]), float(b["y"]))
+		var px := _repo.burgs[t].at
 		if not _view.sheet_rect().has_point(px):
 			continue
 		var at: Variant = _view.screen_pos_of_px(px)
@@ -311,10 +310,8 @@ func _order_ink(groups: Array[WarOrderArrows.Arrow], mm: float) -> WarPlanInk:
 func _pennant_waypoints(code: String, pen: Dictionary) -> Array:
 	var state := _view.state()
 	if String(pen.get("status", "")) == "riding":
-		var c := CourierSystem.pending_for(state, code)
-		if not c.is_empty():
-			return CourierSystem.waypoints_px(_repo, CourierSystem.march_order(c))
-		return []
+		var riding := CourierSystem.riding_march(state, code)
+		return riding.waypoints_px(_repo) if riding != null else []
 	return Array(ArmyRoute.waypoints_of(_repo, state, code))
 
 

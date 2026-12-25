@@ -17,16 +17,12 @@ static func is_coastal(repo: DataRepository, cell_id: int) -> bool:
 ## Whether a focus may be worked on a manor: its biome is listed (or the
 ## row says any) and, for a coastal focus, the sea is next door.
 static func focus_allowed(repo: DataRepository, cell_id: int, focus_code: String) -> bool:
-	var row: Dictionary = repo.manor_focus.get(focus_code, {})
-	if row.is_empty() or not MapManors.is_manor(repo, cell_id):
+	var focus: FocusRule = repo.manor_focus.get(focus_code)
+	if focus == null or not MapManors.is_manor(repo, cell_id):
 		return false
-	if int(float(row.get("coast", 0))) > 0 and not is_coastal(repo, cell_id):
+	if focus.needs_coast and not is_coastal(repo, cell_id):
 		return false
-	var biomes := String(row.get("biomes", "")).strip_edges()
-	if biomes == "any":
-		return true
-	var mine := str(int((repo.cells.get(cell_id, {}) as Dictionary).get("biome_id", -1)))
-	return mine in biomes.split("|")
+	return focus.any_biome or int((repo.cells.get(cell_id, {}) as Dictionary).get("biome_id", -1)) in focus.biomes
 
 ## The focuses a manor may work, in manor_focus.csv order — the choices
 ## its card offers. Geometry, cached per repo: worked out once for each kind of
@@ -41,7 +37,7 @@ static func focuses_for(repo: DataRepository, cell_id: int) -> Array:
 		if MapManors.is_manor(repo, cell_id):
 			var land := _land(repo, cell_id)
 			if not c["land_focuses"].has(land):
-				for code: String in repo.manor_focus:
+				for code in repo.manor_focus:
 					if focus_allowed(repo, cell_id, code):
 						out.append(code)
 				c["land_focuses"][land] = out
@@ -67,8 +63,8 @@ static func default_focus(repo: DataRepository, cell_id: int) -> String:
 		c["default_focus"] = {}
 		c["land_default"] = {}
 		c["claims"] = {}   # every token a default_on names
-		for code: String in repo.manor_focus:
-			for token: String in _claims(repo, code):
+		for code in repo.manor_focus:
+			for token in repo.manor_focus[code].default_on:
 				c["claims"][token] = true
 	if c["default_focus"].has(cell_id):
 		return c["default_focus"][cell_id]
@@ -86,25 +82,17 @@ static func default_focus(repo: DataRepository, cell_id: int) -> String:
 	c["default_focus"][cell_id] = pick
 	return pick
 
-## What a focus claims by default: the tokens of its default_on.
-static func _claims(repo: DataRepository, focus_code: String) -> PackedStringArray:
-	var out := PackedStringArray()
-	for token: String in String((repo.manor_focus[focus_code] as Dictionary).get("default_on", "")).split("|"):
-		if not token.strip_edges().is_empty():
-			out.append(token.strip_edges())
-	return out
-
 ## Of the focuses `allowed` on a land, the one whose default_on claims it, else the first.
 static func _claimed_focus(repo: DataRepository, allowed: Array, biome: String, coastal: bool, peak: bool, high: bool) -> String:
 	var pick := String(allowed[0])
 	# A claim on the coast outranks one on a peak, a peak the high ground,
 	# and any of those a biome; ties go to file order.
 	var best_rank := -1
-	for code: String in repo.manor_focus:
+	for code in repo.manor_focus:
 		if not code in allowed:
 			continue
 		var rank := -1
-		for t: String in _claims(repo, code):
+		for t in repo.manor_focus[code].default_on:
 			var r := -1
 			match t:
 				"coast":
@@ -134,8 +122,8 @@ static func focus_ramp(repo: DataRepository, state: GameState, cell_id: int) -> 
 	if state == null or not state.manor_focus.has(str(cell_id)):
 		return 1.0
 	var entry: Dictionary = state.manor_focus[str(cell_id)]
-	var row: Dictionary = repo.manor_focus.get(String(entry.get("focus", "")), {})
-	var ticks := float(row.get("transition_ticks", 0))
+	var focus: FocusRule = repo.manor_focus.get(String(entry.get("focus", "")))
+	var ticks := float(focus.transition_ticks) if focus != null else 0.0
 	if ticks <= 0.0:
 		return 1.0
 	return clampf(float(state.tick - int(entry.get("since", state.tick))) / ticks, 0.0, 1.0)
@@ -150,8 +138,7 @@ static func set_focus(repo: DataRepository, state: GameState, cell_id: int, focu
 	if focus_of(repo, state, cell_id) == focus_code:
 		return false
 	state.manor_focus[str(cell_id)] = {"focus": focus_code, "since": state.tick}
-	state.manor_log.append({"tick": state.tick, "cell": cell_id, "focus": focus_code,
-		"reason": reason})
+	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, str(cell_id), MapManors.FOCUS, reason).between("", focus_code))
 	return true
 
 ## The manor's month of tax, for the card: whole
@@ -162,7 +149,7 @@ static func rent_of(repo: DataRepository, state: GameState, cell_id: int) -> flo
 	return float(ManorEconomy.line_of(repo, state, cell_id, state.tick)["tax"])
 
 static func defence_of(repo: DataRepository, state: GameState, cell_id: int) -> float:
-	return repo.bal("manor_defence_base") + ManorBuildings.building_bonus(repo, state, cell_id, "defence_bonus")
+	return repo.bal("manor_defence_base") + ManorBuildings.yields_of(repo, state, cell_id).defence
 
 ## Units of goods a working manor makes (MapEconomy.manors), 0 otherwise.
 static func output_of(repo: DataRepository, cell_id: int) -> float:

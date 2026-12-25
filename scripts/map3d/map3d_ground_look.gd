@@ -86,6 +86,11 @@ const PATH := "res://scenes/map3d/ground_look.tres"
 ## (Map3DGroundBalk.RIM; 0 off, 1 full).
 @export var field_rim := 0.0
 
+@export_group("Pictures")
+## Steep ground's pictures are blended vertex by vertex to this camera distance (metres), which
+## costs four times the reads; beyond it by the pixel (Map3DGroundPictures).
+@export var steep_blend_m := 2000.0
+
 @export_group("Grain")
 ## The bare ground's relief up close (Map3DGroundGrain): the wrapping tiles of stones and of
 ## clods (tools/map3d/make_ground_lumps.py; null: the ground keeps its pictures) and their

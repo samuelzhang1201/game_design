@@ -37,10 +37,7 @@ static func quality(repo: DataRepository, state: GameState, at: Vector2, roll: i
 static func _walled(repo: DataRepository, cell: int) -> bool:
 	var cells := MapEconomy.burg_cells(repo)
 	for code: String in cells:
-		if int(cells[code]) != cell:
-			continue
-		var feats := String((repo.burgs.get(code, {}) as Dictionary).get("features", "")).split("|")
-		if "walls" in feats or "citadel" in feats:
+		if int(cells[code]) == cell and Siege.walled(repo, code):
 			return true
 	return false
 
@@ -97,10 +94,10 @@ static func chief_output(repo: DataRepository, state: GameState, cell: int, peop
 
 
 ## The report a spy at `at` files for quality q and bias (per mille). Pure.
-static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, bias: int) -> Dictionary:
+static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, bias: int) -> Missive:
 	var credible := q >= int(repo.bal("spy_credible_threshold"))
 	var sees_words := q >= int(repo.bal("spy_text_threshold"))
-	var facts: Array = []
+	var facts: Array[Missive.Fact] = []
 	var cell := MapEconomy.cell_at(repo, at)
 	var about := MapTarget.point(at)
 	if cell >= 0 and MapManors.is_manor(repo, cell):
@@ -108,46 +105,46 @@ static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, 
 		var line := RealmEconomy.line_of(repo, state, cell)
 		for key in ["people", "tax"]:
 			var lh := estimate(repo, int(line[key]), q, bias, _round_to(repo, key))
-			facts.append(MissiveLog.span(key, _label(repo, key), int(lh[0]), int(lh[1])))
+			facts.append(Missive.Span.new(key, _label(repo, key), int(lh[0]), int(lh[1])))
 			# A town in the cell: its own people too, under their own key
 			# — the town card reads this, never the manor's.
 			var town := town_at(repo, cell) if key == "people" else ""
 			if town != "":
-				var tp := estimate(repo, int(float((repo.burgs[town] as Dictionary).get("population", 0))),
+				var tp := estimate(repo, repo.burgs[town].population,
 					q, bias, _round_to(repo, "town_people"))
-				facts.append(MissiveLog.span("town_people", _label(repo, "town_people"), int(tp[0]), int(tp[1])))
+				facts.append(Missive.Span.new("town_people", _label(repo, "town_people"), int(tp[0]), int(tp[1])))
 		# Its worth a month, tax and goods in gold — the MANORS bars read it
 		# for land the crown does not hold.
 		var wl := estimate(repo, ManorBars.worth_of(line), q, bias, _round_to(repo, "worth"))
-		facts.append(MissiveLog.span("worth", _label(repo, "worth"), int(wl[0]), int(wl[1])))
+		facts.append(Missive.Span.new("worth", _label(repo, "worth"), int(wl[0]), int(wl[1])))
 		# The chief good by name and ITS units a month.
 		var made := chief_output(repo, state, cell, int(line["people"]), int(line.get("units", 0)))
 		var units := estimate(repo, int(made["units"]), q, bias, _round_to(repo, "output"))
-		facts.append(MissiveLog.span("output", made["label"], int(units[0]), int(units[1])))
+		facts.append(Missive.Span.new("output", made["label"], int(units[0]), int(units[1])))
 		var prov := MapManors.province_of(repo, cell, state)
 		var holder := MapManors.owner_of(repo, state, cell)
 		# The purse of the house of the realm whose manor it is, an estimate.
 		if holder in HouseContract.houses(repo, state):
 			var pl := estimate(repo, HouseContract.purse_of(state, holder), q, bias, _round_to(repo, "purse"))
-			facts.append(MissiveLog.span("purse@" + holder, Msg.make("letter.label.house_purse", {"house": holder}), int(pl[0]), int(pl[1])))
-		facts.append(MissiveLog.words("holder", _label(repo, "holder"),
+			facts.append(Missive.Span.new("purse@" + holder, Msg.make("letter.label.house_purse", {"house": holder}), int(pl[0]), int(pl[1])))
+		facts.append(Missive.Said.new("holder", _label(repo, "holder"),
 			Msg.make("letter.house", {"house": holder}) if sees_words and holder != "" else Intel.unclear()))
-		facts.append(MissiveLog.words("stance", _label(repo, "stance"),
+		facts.append(Missive.Said.new("stance", _label(repo, "stance"),
 			Intel.stance_word(Intel.stance_of(repo, state, MapOwnership.owner_of(repo, state, prov))) if sees_words else Intel.unclear()))
-		facts.append(MissiveLog.words("wealth", _label(repo, "wealth"),
+		facts.append(Missive.Said.new("wealth", _label(repo, "wealth"),
 			Intel.wealth_word(repo, Intel.wealth_tier(repo, state, prov)) if sees_words else Intel.unclear()))
 	var troops := troops_near(repo, state, at)
 	for key in ["troops_own", "troops_foreign"]:
 		var tl := estimate(repo, int(troops[key]), q, bias, _round_to(repo, key))
-		facts.append(MissiveLog.span(key, _label(repo, key), int(tl[0]), int(tl[1])))
+		facts.append(Missive.Span.new(key, _label(repo, key), int(tl[0]), int(tl[1])))
 	# The enemy hosts' columns he can count ("how many, about how many men"),
 	# only when there is one in reach.
 	var foes := foes_near(repo, state, at)
 	if int(foes["foe_columns"]) > 0:
 		for key in ["foe_columns", "foe_troops"]:
 			var fl := estimate(repo, int(foes[key]), q, bias, _round_to(repo, key))
-			facts.append(MissiveLog.span(key, _label(repo, key), int(fl[0]), int(fl[1])))
-	return MissiveLog.make("spy", "credible" if credible else "rumour", state.absolute_day(), about,
+			facts.append(Missive.Span.new(key, _label(repo, key), int(fl[0]), int(fl[1])))
+	return Missive.new("spy", "credible" if credible else "rumour", state.absolute_day(), about,
 		Msg.make("letter.title.spy", {"place": Intel.place_label(repo, state, at)}), facts)
 
 
@@ -164,11 +161,11 @@ static func troops_near(repo: DataRepository, state: GameState, at: Vector2) -> 
 	var codes := all.keys()
 	codes.sort()
 	for code: String in codes:
-		var reg: Dictionary = all[code]
+		var reg: Unit = all[code]
 		if ArmyRoute.position_of(repo, state, reg).distance_to(at) > reach:
 			continue
 		var men := ArmySystem.living_count(repo, state, code)
-		if String(reg.get("kingdom_code", "")) == realm:
+		if reg.kingdom_code == realm:
 			own += men
 		else:
 			foreign += men
@@ -197,9 +194,9 @@ static func foe_codes_near(repo: DataRepository, state: GameState, at: Vector2) 
 	var codes: Array = state.foes.keys()
 	codes.sort()
 	for c: Variant in codes:
-		var e: Dictionary = state.foes[c]
-		var dx := int(e["x_m"]) - here.x
-		var dy := int(e["y_m"]) - here.y
+		var e: Regiment = state.foes[c]
+		var dx := e.x_m - here.x
+		var dy := e.y_m - here.y
 		if dx * dx + dy * dy > reach * reach:
 			continue
 		if ArmySystem.living_count(repo, state, String(c)) <= 0:
@@ -212,15 +209,15 @@ static func foe_codes_near(repo: DataRepository, state: GameState, at: Vector2) 
 ## place, of ground from which he would have counted the columns at `at`, in whole metres.
 static func reported_near(repo: DataRepository, state: GameState, at: Vector2i) -> bool:
 	var reach := int(round(repo.bal("spy_radius_km") * 1000.0))
-	return state.missives.any(func(letter: Dictionary) -> bool:
-		return String(letter["kind"]) == "spy" and state.absolute_day() - int(letter["day"]) <= int(repo.bal("ghost_keep_days")) \
-			and Units.within(at, ArmyRoute.pack_to_metres(repo, Vector2(MissiveLog.subject_of(letter).at)), reach))
+	return state.missives.any(func(letter: Missive) -> bool:
+		return letter.kind == "spy" and state.absolute_day() - letter.day <= int(repo.bal("ghost_keep_days")) \
+			and Units.within(at, ArmyRoute.pack_to_metres(repo, Vector2(letter.subject.at)), reach))
 
 
 ## A spy has arrived: draw his rolls (quality, then — for a rumour — the
 ## bias), file the report, and say so for the news bar and GameRoot.
-static func observe(repo: DataRepository, state: GameState, c: Dictionary) -> Dictionary:
-	var at := ArmyRoute.metres_to_pack(repo, Vector2i(int(c["x_m"]), int(c["y_m"])))
+static func observe(repo: DataRepository, state: GameState, c: Courier) -> Dictionary:
+	var at := ArmyRoute.metres_to_pack(repo, c.at())
 	var q := quality(repo, state, at, state.rng.randi_range(0, 999))
 	var bias := 0
 	if q < int(repo.bal("spy_credible_threshold")):
@@ -230,5 +227,5 @@ static func observe(repo: DataRepository, state: GameState, c: Dictionary) -> Di
 	# what he saw of the enemy's columns stays on the map as their ghosts
 	# His own estimate, no new roll
 	Sighting.on_spy(repo, state, at, q, bias)
-	return {"type": "spy_report", "courier": int(c["id"]), "missive": id, "regiment": "",
+	return {"type": "spy_report", "courier": c.id, "missive": id, "regiment": "",
 		"place": Intel.place_label(repo, state, at), "weather": ""}

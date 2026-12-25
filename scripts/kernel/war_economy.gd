@@ -29,7 +29,7 @@ static func works(repo: DataRepository) -> Dictionary:
 	for row: Dictionary in repo.world_table("economy", "production").values():
 		var good := String(row.get("good_code", ""))
 		var burg := String(row.get("burg_code", ""))
-		if not repo.burgs.has(burg) or String(repo.goods_economy_of(good).get("pool", "")) != "strategic":
+		if not repo.burgs.has(burg) or repo.goods_economy_of(good).pool != "strategic":
 			continue
 		if not by.has(burg):
 			by[burg] = {}
@@ -45,7 +45,7 @@ static func works(repo: DataRepository) -> Dictionary:
 		codes.sort()
 		for good: String in codes:
 			var units := float(by[burg][good])
-			var gold := roundi(units * float(int(repo.goods_economy_of(good)["price_gold"])))
+			var gold := roundi(units * float(repo.goods_economy_of(good).price_gold))
 			total += gold
 			goods.append({"good": good, "units": units, "gold": gold})
 		if total < floor_gold:
@@ -75,8 +75,7 @@ static func markets(repo: DataRepository) -> Array:
 		var burg := String((table[id] as Dictionary).get("center_burg", ""))
 		if not repo.burgs.has(burg):
 			continue
-		var b: Dictionary = repo.burgs[burg]
-		out.append({"id": String(id), "burg": burg, "at": Vector2(float(b["x"]), float(b["y"]))})
+		out.append({"id": String(id), "burg": burg, "at": repo.burgs[burg].at})
 	return out
 
 
@@ -100,7 +99,7 @@ static func food_price_permille(repo: DataRepository, market_id: String) -> int:
 		if not String((tags.get(good, {}) as Dictionary).get("tags", "")).split("|").has("food"):
 			continue
 		paid += float(row["stock"]) * float(row["price"])
-		list += float(row["stock"]) * float(repo.goods_economy_of(good)["price_gold"])
+		list += float(row["stock"]) * float(repo.goods_economy_of(good).price_gold)
 	return 1000 if list <= 0.0 else roundi(paid / list * 1000.0)
 
 
@@ -170,8 +169,7 @@ static func trade_flows(repo: DataRepository) -> Dictionary:
 static func _node_of(repo: DataRepository, g: RoadGraph, town: String, reach: float, memo: Dictionary) -> int:
 	if memo.has(town):
 		return int(memo[town])
-	var b: Dictionary = repo.burgs[town]
-	var at := ArmyRoute.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"])))
+	var at := ArmyGround.town_point_m(repo, town)
 	var node := g.nearest(at)
 	if node >= 0 and Vector2(at).distance_to(Vector2(g.nodes[node])) > reach:
 		node = -1

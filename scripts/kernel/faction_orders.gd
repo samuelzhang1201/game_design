@@ -26,7 +26,7 @@ static func find(repo: DataRepository, state: GameState, named: String) -> Strin
 	var want := named.strip_edges().to_lower()
 	for faction: String in state.factions:
 		if FactionSystem.stands(state, faction) and repo.factions.has(faction) and __known(state.factions[faction]) \
-				and want in [faction, String(repo.factions[faction]["label"]).to_lower()]:
+				and want in [faction, repo.factions[faction].label.to_lower()]:
 			return faction
 	return ""
 
@@ -35,16 +35,16 @@ static func find(repo: DataRepository, state: GameState, named: String) -> Strin
 ## its members (`bargain_after` in factions.csv, the stage whose beat says so).
 static func is_open(repo: DataRepository, state: GameState, faction: String) -> bool:
 	return FactionSystem.stands(state, faction) \
-		and state.factions[faction].heard.has(String(repo.factions[faction]["bargain_after"]))
+		and state.factions[faction].heard.has(repo.factions[faction].bargain_after)
 
 
 ## What the faction asks for: its first demand that is not met; null when it has them all.
 static func demand(repo: DataRepository, state: GameState, faction: String) -> Demand:
-	for row: Dictionary in repo.faction_demands:
-		if String(row["faction_id"]) == faction and TriggerDsl.evaluate(String(row["unmet"]), state, repo):
+	for wanted in repo.faction_demands:
+		if wanted.faction_id == faction and TriggerDsl.evaluate(wanted.unmet, state, repo):
 			var asked := Demand.new()
-			asked.law = String(row["law"])
-			asked.value = String(row["value"])
+			asked.law = wanted.law
+			asked.value = wanted.value
 			asked.half = __half(repo, state, asked)
 			return asked
 	return null
@@ -204,7 +204,7 @@ static func __conceded(asked: Demand, terms: String) -> String:
 
 ## Half of the way to a range law's value, never more than half; a choice and a last step have none.
 static func __half(repo: DataRepository, state: GameState, asked: Demand) -> String:
-	if String(LawSystem.def(repo, asked.law)["kind"]) != "range":
+	if not LawSystem.def(repo, asked.law).is_range():
 		return ""
 	var now := int(LawSystem.decreed(repo, state, asked.law))
 	@warning_ignore("integer_division")  # whole steps
@@ -230,11 +230,11 @@ static func __is_moderate(repo: DataRepository, member: Faction.Member) -> bool:
 
 
 static func __leader(repo: DataRepository, faction: String) -> String:
-	return String(repo.factions[faction]["leader"])
+	return repo.factions[faction].leader
 
 
 static func __label(repo: DataRepository, faction: String) -> Variant:
-	return DataRepository.authored(repo.factions[faction], "label")
+	return repo.factions[faction].named()
 
 
 static func __opinion(state: GameState, who: String, delta: int, reason: Dictionary) -> Change.OfOpinion:

@@ -39,7 +39,7 @@ func _manor_of_kind(kind: String, in_realm: int = -1) -> int:
 			continue
 		if in_realm == 0 and inside:
 			continue
-		if String(MapManors.purchase_kind(data, s, id)["kind"]) == kind:
+		if MapManors.purchase_of(data, s, id).kind == kind:
 			return id
 	return -1
 
@@ -94,7 +94,7 @@ func test_buying_across_the_border_pays_from_the_treasury_and_annexes_the_manor(
 	var cell := _manor_of_kind("foreign")
 	assert_gt(cell, -1, "some foreign manor touches the realm")
 	var old_province := MapManors.province_of(data, cell, s)
-	var target := String(MapManors.purchase_kind(data, s, cell)["province"])
+	var target := MapManors.purchase_of(data, s, cell).province
 	# The target is the richest province of the realm the cell touches.
 	var best := ""
 	var best_tax := -1
@@ -104,7 +104,7 @@ func test_buying_across_the_border_pays_from_the_treasury_and_annexes_the_manor(
 		var p := MapManors.province_of(data, n, s)
 		if MapOwnership.owner_of(data, s, p) != _realm():
 			continue
-		var tax := int(RealmEconomy.province(data, s, p)["tax"])
+		var tax := RealmEconomy.province(data, s, p).tax
 		if tax > best_tax or (tax == best_tax and p < best):
 			best = p
 			best_tax = tax
@@ -132,9 +132,9 @@ func test_buying_across_the_border_pays_from_the_treasury_and_annexes_the_manor(
 		"it lies in the realm now")
 	assert_ne(MapOwnership.outline_of(data, s, _realm()), outline_before, "the realm's border takes it in")
 	var annexed := false
-	for entry: Dictionary in s.manor_log:
-		if entry.has("annexed_to") and int(entry["cell"]) == cell:
-			annexed = String(entry["annexed_to"]) == target
+	for entry in s.manor_log:
+		if entry.kind == MapManors.ANNEXED and int(entry.about) == cell:
+			annexed = entry.to == target
 	assert_true(annexed, "the move is logged with its province")
 	assert_eq(RealmEconomy.check_full(data, s), [], "the economy's cache agrees with a fresh count")
 	if MapManors.is_crowns(data, s, cell):
@@ -145,7 +145,7 @@ func test_buying_across_the_border_pays_from_the_treasury_and_annexes_the_manor(
 func test_an_annexation_survives_a_save() -> void:
 	var cell := _manor_of_kind("foreign")
 	assert_gt(cell, -1)
-	var target := String(MapManors.purchase_kind(data, s, cell)["province"])
+	var target := MapManors.purchase_of(data, s, cell).province
 	assert_true(MapManors.annex(data, s, cell, target, "test: bought"))
 	assert_false(MapManors.annex(data, s, cell, target, "test: again"), "already there")
 	assert_false(MapManors.annex(data, s, cell, target, ""), "a move needs a reason")
@@ -159,17 +159,17 @@ func test_a_bought_manor_pays_its_house() -> void:
 	var seller := MapManors.owner_of(data, s, cell)
 	var price := int(MapManors.price_of(data, s, cell))
 	s.metrics["lord_gold"] = price + 100.0
-	var before := int(s.houses[seller]["purse"])
+	var before := s.houses[seller].purse
 	sys.execute(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)
-	assert_eq(int(s.houses[seller]["purse"]), before + price)
+	assert_eq(s.houses[seller].purse, before + price)
 
 func test_a_manor_bought_across_the_border_moves_no_realm_purse() -> void:
 	var cell := _manor_of_kind("foreign", 0)
 	assert_gt(cell, -1)
 	s.metrics["treasury"] = 1000000.0
-	var before := s.houses.duplicate(true)
+	var before := StateRecord.save_table(s.houses)
 	sys.execute(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)
-	assert_eq(s.houses, before)
+	assert_eq(StateRecord.save_table(s.houses), before)
 
 func test_a_house_buys_back_only_what_it_can_pay() -> void:
 	var cell := _manor_of_kind("domestic")
@@ -178,12 +178,12 @@ func test_a_house_buys_back_only_what_it_can_pay() -> void:
 	var buyer := MapManors.default_owner(data, s, cell)
 	var price := int(MapManors.sell_price_of(data, s, cell))
 	var sell := ActionRequest.make("MANOR_SELL", {"manor": cell})
-	s.houses[buyer]["purse"] = price - 1
+	HouseBook.edit_of(s, buyer).purse = price - 1
 	assert_eq(Msg.key_of(sys.validate(sell, s)), "order.refused.house_cannot_pay")
-	s.houses[buyer]["purse"] = price
+	HouseBook.edit_of(s, buyer).purse = price
 	assert_eq(sys.validate(sell, s), Msg.ok())
 	sys.execute(sell, s)
-	assert_eq(int(s.houses[buyer]["purse"]), 0)
+	assert_eq(s.houses[buyer].purse, 0)
 
 # ---- a house keeps the land its soldiers stand on (ECONOMY_SYSTEM.md §5.1) ----
 
@@ -203,14 +203,14 @@ func _contested() -> Dictionary:
 			continue
 		for i in cells.size():
 			MapManors.set_owner(data, s, cells[i], family if i <= cells.size() / 2 else MapManors.crown(s), Msg.make("manor.reason.test"))
-		if String(MapManors.purchase_kind(data, s, cells[0])["kind"]) == "":
+		if MapManors.purchase_of(data, s, cells[0]).kind == "":
 			continue
 		return {"house": family, "province": province, "cell": cells[0]}
 	return {}
 
 func _set_regard(family: String, regard: int) -> void:
-	s.houses[family]["memory"] = 0
-	s.houses[family]["memory"] = regard - HouseContract.regard(data, s, family)
+	HouseBook.edit_of(s, family).memory = 0
+	HouseBook.edit_of(s, family).memory = regard - HouseContract.regard(data, s, family)
 
 func _buy_refusal(cell: int) -> String:
 	s.metrics["lord_gold"] = 1000000.0
@@ -230,12 +230,12 @@ func test_a_house_that_owes_over_a_year_of_dues_sells_anyway() -> void:
 	var c := _contested()
 	var family: String = c["house"]
 	_set_regard(family, 0)
-	var tax := int((RealmEconomy.realm(data, s)["by_house"] as Dictionary).get(family, 0))
-	var dues := int(HouseContract.month(data, tax, 0, 0)["dues"])
+	var tax := RealmEconomy.tax_of_house(data, s, family)
+	var dues := HouseContract.month(data, tax, 0, 0).dues
 	var months := int(data.bal("house_sell_keep_dues_months"))
-	s.houses[family]["unpaid"] = dues * months
+	HouseBook.edit_of(s, family).unpaid = dues * months
 	assert_eq(_buy_refusal(c["cell"]), "order.refused.house_keeps_province", "a year's dues exactly is not past it")
-	s.houses[family]["unpaid"] = dues * months + 1
+	HouseBook.edit_of(s, family).unpaid = dues * months + 1
 	assert_ne(_buy_refusal(c["cell"]), "order.refused.house_keeps_province")
 
 func test_a_manor_that_leaves_control_unchanged_is_bought_as_before() -> void:

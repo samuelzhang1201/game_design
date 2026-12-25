@@ -125,19 +125,19 @@ func test_a_typed_order_for_an_unknown_law_is_rejected() -> void:
 	var answer := CourtAnswer.new()
 	answer.actions = [_law("nope", "1")]
 	var out := OrderPipeline.apply_order(repo, s, engine, answer, "order")
-	assert_eq(out["executed"].size(), 0)
-	assert_eq(out["rejected"].size(), 1)
-	assert_eq(out["rejected"][0]["error"], Msg.make("order.refused.law_unknown", {"law_id": "nope"}))
+	assert_eq(out.executed.size(), 0)
+	assert_eq(out.rejected.size(), 1)
+	assert_eq(out.rejected[0].error, Msg.make("order.refused.law_unknown", {"law_id": "nope"}))
 
 
 func test_the_tariff_event_moves_the_law() -> void:
 	var was := int(LawSystem.decreed(repo, s, "tariff_rate"))
-	var id_was := int(s.law_decree["tariff_rate"]["decree_id"])
+	var id_was := s.law_decree["tariff_rate"].decree_id
 	engine.events._fire("ev_07", s)
 	var res := engine.events.apply_choice("tariff", s)
 	assert_not_null(res)
 	assert_eq(int(LawSystem.decreed(repo, s, "tariff_rate")), was + 1)
-	assert_eq(int(s.law_decree["tariff_rate"]["decree_id"]), id_was + 1, "a new decree: older couriers arrive stale")
+	assert_eq(s.law_decree["tariff_rate"].decree_id, id_was + 1, "a new decree: older couriers arrive stale")
 	assert_eq(float(s.metrics["tariff_rate"]), float(was + 1), "the mirror follows the decree")
 	var provinces := MapOwnership.provinces_of(repo, s, realm)
 	assert_gt(provinces.size(), 0)
@@ -149,11 +149,11 @@ func test_the_tariff_event_moves_the_law() -> void:
 			line = e
 	assert_eq(line.law, "tariff_rate")
 	assert_false(Msg.is_blank(line.reason), "an event's law change carries its reason")
-	assert_true(s.couriers.filter(func(c: Dictionary) -> bool:
-		return String(CourierSystem.first_order(c).get("action_code", "")) == "LAW_SET").is_empty(),
+	assert_true(s.couriers.filter(func(c: Courier) -> bool:
+		return c.first().action_code == "LAW_SET").is_empty(),
 		"an event is not a courier")
 	# Clamped to the law's range.
-	var top := int(LawSystem.def(repo, "tariff_rate")["values"][1])
+	var top := repo.laws["tariff_rate"].highest
 	EventEffects.apply("law:tariff_rate:%d" % top, s, repo, "test")
 	EventEffects.apply("law:tariff_rate:+1", s, repo, "test")
 	assert_eq(int(LawSystem.decreed(repo, s, "tariff_rate")), top)
@@ -166,9 +166,9 @@ func test_the_trigger_reads_the_law_stamp() -> void:
 	s.tick = 40
 	assert_false(TriggerDsl.evaluate("action_since=LAW_tariff_rate:12", s, repo))
 	var now := int(LawSystem.decreed(repo, s, "tariff_rate"))
-	var other := now + 1 if now < int(LawSystem.def(repo, "tariff_rate")["values"][1]) else now - 1
+	var other := now + 1 if now < repo.laws["tariff_rate"].highest else now - 1
 	engine.actions.execute(_law("tariff_rate", str(other)), s)
-	assert_eq(int(s.event_state["last_action_tick"]["LAW_tariff_rate"]), 40)
+	assert_eq(int(s.event_state.last_action_tick["LAW_tariff_rate"]), 40)
 	assert_true(TriggerDsl.evaluate("action_since=LAW_tariff_rate:12", s, repo))
 	s.tick = 53
 	assert_false(TriggerDsl.evaluate("action_since=LAW_tariff_rate:12", s, repo))
@@ -190,7 +190,7 @@ func test_a_typed_decree_prints_its_reason_not_a_zero() -> void:
 	var answer := CourtAnswer.new()
 	answer.actions = [_law("tax_rate", "7")]
 	var out := OrderPipeline.apply_order(repo, s, engine, answer, "order")
-	assert_eq(out["executed"].size(), 1)
-	var ledger := "\n".join(Words.each(repo, s, out["ledger"]))
+	assert_eq(out.executed.size(), 1)
+	var ledger := "\n".join(Words.each(repo, s, out.ledger))
 	assert_string_contains(ledger, "Tax rate decreed 7: ")
 	assert_false(ledger.contains("law +0"), ledger)

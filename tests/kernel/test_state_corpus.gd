@@ -8,7 +8,7 @@ const Corpus := preload("res://tests/state_corpus.gd")
 
 func test_the_corpus_has_what_it_names() -> void:
 	assert_false(Corpus.build("battle").battles.is_empty(), "battle: a battle is under way")
-	assert_false(Corpus.build("paused_day").day_resolution.is_empty(), "paused_day: a day is open")
+	assert_not_null(Corpus.build("paused_day").day_resolution, "paused_day: a day is open")
 
 
 func test_every_corpus_state_reads_back_bit_exact() -> void:
@@ -36,7 +36,7 @@ func test_a_day_saved_mid_way_finishes_as_if_never_saved() -> void:
 	var repo := Corpus.repo_for("paused_day")
 	var kept := Corpus.build("paused_day")
 	var reloaded := Corpus.through_save_text(kept)
-	var token := String(kept.day_resolution["pending_decision"]["token"])
+	var token := String(kept.day_resolution.pending_decision["token"])
 	TickEngine.new(repo).resolve_decision(kept, token, "continue")
 	TickEngine.new(repo).resolve_decision(reloaded, token, "continue")
 	assert_eq(SaveLoad.state_hash(reloaded), SaveLoad.state_hash(kept), "the rest of the day")

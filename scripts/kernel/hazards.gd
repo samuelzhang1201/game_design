@@ -39,39 +39,37 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 		seed_pack(repo, state, state.tick)
 
 
-## `label`: a map pack's label (a String) or a kernel-made hazard's message
-## (hazard.label.*); readers nest it, never String() it.
+## Lays a hazard (Hazard's fields say what each value is).
 static func add(state: GameState, id: String, kind: String, label: Variant, cells: Array, start: int, end: int,
 		source: String) -> void:
-	state.hazards[id] = {"kind": kind, "label": label, "cells": cells.duplicate(), "start": start, "end": end,
-		"source": source}
+	var hazard := Hazard.new()
+	hazard.kind = kind
+	hazard.label = label
+	hazard.cells.assign(cells)
+	hazard.start = start
+	hazard.end = end
+	hazard.source = source
+	state.hazards[id] = hazard
 	state.hazards_rev += 1
 
 
 ## Ends a hazard now (an event's hook); its record stays.
 static func end_now(state: GameState, id: String) -> void:
 	if state.hazards.has(id):
-		state.hazards[id]["end"] = state.tick
+		var hazard := StateRecord.edit(state.hazards, id) as Hazard
+		hazard.touch()
+		hazard.end = state.tick
 		state.hazards_rev += 1
 
 
 static func is_active(state: GameState, id: String) -> bool:
-	var h: Dictionary = state.hazards.get(id, {})
-	if h.is_empty():
-		return false
-	var e := int(h["end"])
-	return int(h["start"]) <= state.tick and (e < 0 or state.tick < e)
+	return state.hazards.has(id) and state.hazards[id].is_active(state)
 
 
 static func active_ids(state: GameState) -> Array:
 	var out: Array = state.hazards.keys().filter(func(id: String) -> bool: return is_active(state, id))
 	out.sort()
 	return out
-
-
-static func months_left(state: GameState, id: String) -> int:
-	var e := int(state.hazards[id]["end"])
-	return -1 if e < 0 else maxi(e - state.tick, 0)
 
 
 ## The active hazards holding a cell, id order. The cell index (cell ->
@@ -86,10 +84,8 @@ static func at_cell(state: GameState, cell: int) -> Array:
 		var ids: Array = state.hazards.keys()
 		ids.sort()
 		for id: String in ids:
-			for c in state.hazards[id]["cells"]:
-				if not index.has(int(c)):
-					index[int(c)] = []
-				(index[int(c)] as Array).append(id)
+			for c in state.hazards[id].cells:
+				(index.get_or_add(c, []) as Array).append(id)
 		cache["index"] = index
 		cache["key"] = key
 	return ((cache["index"] as Dictionary).get(cell, []) as Array).filter(func(id: String) -> bool: return is_active(state, id))
@@ -108,10 +104,10 @@ static func reach_px(repo: DataRepository, state: GameState, id: String) -> Rect
 	var centres: Dictionary = land["centres"]
 	var out := Rect2()
 	var first := true
-	for c in state.hazards[id]["cells"]:
-		if not centres.has(int(c)):
+	for c in state.hazards[id].cells:
+		if not centres.has(c):
 			continue   # water: cell_at never answers with it
-		var at := Rect2(centres[int(c)], Vector2.ZERO)
+		var at := Rect2(centres[c], Vector2.ZERO)
 		out = at if first else out.merge(at)
 		first = false
 	return Rect2() if first else out.grow(float(land["bucket"]) * 2.0 + 0.001)
@@ -121,19 +117,19 @@ static func reach_px(repo: DataRepository, state: GameState, id: String) -> Rect
 static func known(repo: DataRepository, state: GameState, id: String) -> bool:
 	if Intel.dev_all:
 		return true
-	var h: Dictionary = state.hazards[id]
-	if bool(kind_of(repo, String(h["kind"])).get("public", false)):
+	var h := state.hazards[id]
+	if bool(kind_of(repo, h.kind).get("public", false)):
 		return true
 	var realm := repo.resolve_realm("player_realm")
-	for c in h["cells"]:
-		if MapOwnership.owner_of(repo, state, MapManors.province_of(repo, int(c), state)) == realm:
+	for c in h.cells:
+		if MapOwnership.owner_of(repo, state, MapManors.province_of(repo, c, state)) == realm:
 			return true
 	return false
 
 
 static func touches_province(repo: DataRepository, state: GameState, id: String, province: String) -> bool:
-	for c in state.hazards[id]["cells"]:
-		if MapManors.province_of(repo, int(c), state) == province:
+	for c in state.hazards[id].cells:
+		if MapManors.province_of(repo, c, state) == province:
 			return true
 	return false
 
@@ -144,9 +140,9 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array:
 	var ids: Array = state.hazards.keys()
 	ids.sort()
 	for id: String in ids:
-		var h: Dictionary = state.hazards[id]
-		if int(h["end"]) == state.tick and known(repo, state, id):
-			news.append(Msg.make("hazard.news.over", {"hazard": h["label"]}))
+		var h := state.hazards[id]
+		if h.end == state.tick and known(repo, state, id):
+			news.append(Msg.make("hazard.news.over", {"hazard": h.label}))
 	return news
 
 
@@ -161,31 +157,31 @@ static func settle_regiments(repo: DataRepository, state: GameState) -> Array:
 	for c in codes:
 		var code := String(c)
 		var reg := Units.row(repo, code, state)
-		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1" or not state.military_rosters.has(code):
+		if reg == null or reg.is_naval or not state.military_rosters.has(code):
 			continue
-		var entry: Dictionary = state.regiments[code]
 		for id: String in at_point(repo, state, ArmyRoute.position_of(repo, state, reg)):
 			var marker := "hazard:" + code + ":" + id
 			if int(state.conduct_marks.get(marker, -1)) == state.tick:
 				continue
-			var h: Dictionary = state.hazards[id]
-			var k := kind_of(repo, String(h["kind"]))
+			var h := state.hazards[id]
+			var k := kind_of(repo, h.kind)
 			var fit := ArmySystem.fit_count(repo, state, code)
 			@warning_ignore("integer_division")  # whole heads
 			var lost := fit * int(k.get("wounds_permille", 0)) / 1000
 			if lost > 0:
 				var result := MilitaryRoster.transfer_units(repo, state, "hazard:%d:%s:%s" % [state.tick, code, id],
-					[MenMove.OfUnit.new(code, "fit", "wounded", lost)], Msg.make("army.personnel.hazard_wounds", {"hazard": h["label"]}))
-				if result.has("error"):
+					[MenMove.OfUnit.new(code, "fit", "wounded", lost)], Msg.make("army.personnel.hazard_wounds", {"hazard": h.label}))
+				if not result.is_ok():
 					continue
 				# a hazard we do not know is felt, never named
-				var what := Msg.make("hazard.news.the", {"hazard": h["label"]}) if known(repo, state, id) \
+				var what := Msg.make("hazard.news.the", {"hazard": h.label}) if known(repo, state, id) \
 					else Msg.make("hazard.news.trouble")
 				news.append(Msg.make("hazard.news.wounds", {"regiment": code, "lost": lost, "what": what}))
 			state.conduct_marks[marker] = state.tick
 			# the month's drift toward the supply mark gives back more than this
 			# takes, so the regiment is HELD lower while it stands here: no news
-			entry["morale"] = clampi(int(entry["morale"]) + int(k.get("morale", 0)), 0, 100)
+			var entry := Regiment.edit_of(state, code)
+			entry.morale = clampi(entry.morale + int(k.get("morale", 0)), 0, 100)
 	return news
 
 
@@ -193,7 +189,7 @@ static func settle_regiments(repo: DataRepository, state: GameState) -> Array:
 static func pace_permille(repo: DataRepository, state: GameState, at: Vector2) -> int:
 	var p := 1000
 	for id: String in at_point(repo, state, at):
-		var f := int(kind_of(repo, String(state.hazards[id]["kind"])).get("pace_permille", 1000))
+		var f := int(kind_of(repo, state.hazards[id].kind).get("pace_permille", 1000))
 		@warning_ignore("integer_division")  # whole per mille
 		p = p * f / 1000
 	return p
@@ -204,7 +200,7 @@ static func pace_permille(repo: DataRepository, state: GameState, at: Vector2) -
 static func yield_permille(repo: DataRepository, state: GameState, cell: int, good: String) -> int:
 	var p := 1000
 	for id: String in at_cell(state, cell):
-		var k := kind_of(repo, String(state.hazards[id]["kind"]))
+		var k := kind_of(repo, state.hazards[id].kind)
 		if good in (k.get("goods", []) as Array):
 			@warning_ignore("integer_division")  # whole per mille
 			p = p * int(k.get("yield_permille", 1000)) / 1000
@@ -216,12 +212,20 @@ static func yield_permille(repo: DataRepository, state: GameState, cell: int, go
 static func realm_toll(repo: DataRepository, state: GameState) -> Array[Change.OfMetric]:
 	var out: Array[Change.OfMetric] = []
 	for id: String in active_ids(state):
-		var k := kind_of(repo, String(state.hazards[id]["kind"]))
+		var k := kind_of(repo, state.hazards[id].kind)
 		for pair: Array in [["unrest", "unrest"], ["peasant_contentment", "contentment"]]:
 			var d := float(k.get(pair[1], 0.0))
 			if not is_zero_approx(d):
-				out.append(Change.OfMetric.new(pair[0], d, Msg.make("world.month.hazard", {"hazard": state.hazards[id]["label"]})))
+				out.append(Change.OfMetric.new(pair[0], d, Msg.make("world.month.hazard", {"hazard": state.hazards[id].label})))
 	return out
+
+
+## Lays every kind a reign begins under (`opens_reign`): the prologue's lean year. It comes by
+## the calendar, so no answer of the council brings it or puts it off.
+static func open_reign(repo: DataRepository, state: GameState) -> void:
+	for kind: String in repo.hazard_kinds:
+		if bool(repo.hazard_kinds[kind]["opens_reign"]):
+			lay_over_goods(repo, state, kind)
 
 
 ## Lays `kind` over the manors of the player's realm whose chief good is one of
@@ -239,8 +243,8 @@ static func lay_over_goods(repo: DataRepository, state: GameState, kind: String)
 	provinces.sort()
 	for province: String in provinces:
 		for cell: int in MapManors.manors_of_province(repo, province, state):
-			var focus: Dictionary = repo.manor_focus.get(ManorFocus.focus_of(repo, state, cell), {})
-			if String(focus.get("good_code", "")) in goods and not cells.has(cell):
+			var focus: FocusRule = repo.manor_focus.get(ManorFocus.focus_of(repo, state, cell))
+			if focus != null and focus.good_code in goods and not cells.has(cell):
 				cells.append(cell)
 	if cells.is_empty():
 		return ""

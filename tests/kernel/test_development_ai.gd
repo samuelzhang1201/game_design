@@ -25,7 +25,7 @@ func _foreign() -> Array:
 
 ## Give the realm's ruler one test trait leaning `ren` / `chiv`.
 func _lean(ren: int, chiv: int) -> void:
-	repo.traits["t_lean"] = {"trait_code": "t_lean", "dev_renaissance": ren, "dev_chivalry": chiv}
+	repo.traits["t_lean"] = SuiteData.filled(CharacterTrait.new(), {"trait_code": "t_lean", "leanings": {"renaissance": ren, "chivalry": chiv} as Dictionary[String, int]})
 	DevelopmentSystem.ruler_of(repo, s, realm).traits = ["crowned_head", "t_lean"]
 
 

@@ -14,7 +14,7 @@ extends RefCounted
 static func places(repo: DataRepository, state: GameState, from: Dictionary, waypoints: Array, dest: Vector2) -> Dictionary[String, Vector2]:
 	var out: Dictionary[String, Vector2] = {}
 	var codes: Array = from.keys().filter(func(c: String) -> bool:
-		return String(Units.row(repo, c, state).get("is_naval", "0")) != "1")
+		return not Units.is_naval(repo, c, state))
 	if codes.size() < 2 or ArmyTerrain.town_at(repo, dest) != "":
 		return out
 	var middle := Vector2.ZERO
@@ -80,8 +80,8 @@ static func __radius(repo: DataRepository, state: GameState, code: String) -> in
 static func __held_by_others(repo: DataRepository, state: GameState, codes: Array) -> Dictionary:
 	var taken := ArmyGround.new_taken(repo)
 	var realm := ArmySystem.realm_of(repo, codes[0], state)
-	for row: Dictionary in MapRegiments.regiments_of(repo, realm, state):
-		var code := String(row["regiment_code"])
+	for row: Unit in MapRegiments.regiments_of(repo, realm, state):
+		var code := row.regiment_code
 		if not code in codes and ArmyRoute.order_of(repo, state, code) != ArmySystem.ORDER_MARCH:
 			ArmyGround.take_unit(repo, state, taken, row)
 	return taken

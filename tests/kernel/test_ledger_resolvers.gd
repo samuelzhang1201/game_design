@@ -12,21 +12,18 @@ func before_each() -> void:
 	assert_not_null(data, DataRepository.last_error)
 	s = SuiteData.campaign(data, 42)
 
-func _row(link_id: String) -> Dictionary:
-	for r: Dictionary in data.ledger_links:
-		if String(r["link_id"]) == link_id:
-			return r
-	return {}
+func _row(link_id: String) -> LedgerLinkType:
+	return Ledger.link_row(data, link_id)
 
 func _home_manor() -> int:
 	var home := MapManors.home_province(data, s)
 	return int(MapManors.manors_of_province(data, home, s)[0])
 
 func test_every_live_link_has_a_reader() -> void:
-	for r: Dictionary in data.ledger_links:
-		if String(r["status"]) != "live":
+	for r in data.ledger_links:
+		if r.status != "live":
 			continue
-		assert_true(LedgerResolvers.has(String(r["resolver"])), String(r["link_id"]))
+		assert_true(LedgerResolvers.has(r.resolver), r.link_id)
 
 func test_the_ration_reader_is_the_ticks_ration() -> void:
 	var people := TickEngine.court_people(data, s)
@@ -76,8 +73,8 @@ func test_a_characters_ties_touch_him() -> void:
 		assert_eq(l.flow, absi(l.sentiment))
 
 func test_a_regiment_stands_in_the_province_it_has_reached() -> void:
-	var reg: Dictionary = MapRegiments.regiments_of(data, data.resolve_realm("player_realm"), s)[0]
-	var code := String(reg["regiment_code"])
+	var reg: Unit = MapRegiments.regiments_of(data, data.resolve_realm("player_realm"), s)[0]
+	var code := reg.regiment_code
 	var got := LedgerResolvers.run(_row("based_in"), data, s, "regiment:" + code)
 	assert_eq(got.size(), 1)
 	assert_eq(got[0].flow, ArmySystem.headcount(data, reg))
@@ -154,7 +151,7 @@ func test_the_memoised_burg_province_is_the_scan() -> void:
 		if burg == "":
 			continue
 		for code: String in data.provinces:
-			if code != String(data.burgs[burg]["province_code"]):
+			if code != data.burgs[burg].province_code:
 				s.manor_province[str(cell)] = code
 				moved = burg
 				break
@@ -180,9 +177,9 @@ func test_the_tax_and_the_dues_add_up_to_the_months_income() -> void:
 	var manors := 0
 	for held: int in MapManors.manors_of_house(data, s, mine):
 		manors += LedgerResolvers.run(_row("taxed"), data, s, "manor:%d" % held)[0].flow
-	assert_eq(manors, int(RealmEconomy.realm(data, s)["by_house"][mine]), "the king's own manors")
+	assert_eq(manors, RealmEconomy.tax_of_house(data, s, mine), "the king's own manors")
 	var flows := manors
-	for family: String in RealmEconomy.purses(data, s)["houses"]:
+	for family: String in RealmEconomy.purses(data, s).houses:
 		for due in LedgerResolvers.run(_row("pays_dues"), data, s, "house:" + family):
 			flows += due.flow
 	TickEngine.new(data)._settle_economy(s, TickReport.new())
@@ -191,10 +188,10 @@ func test_the_tax_and_the_dues_add_up_to_the_months_income() -> void:
 func test_a_house_pays_one_link_of_its_own_dues() -> void:
 	var p := RealmEconomy.purses(data, s)
 	var row := _row("pays_dues")
-	assert_false(row.is_empty(), "the link type is written")
-	for family: String in p["houses"]:
+	assert_not_null(row, "the link type is written")
+	for family in p.houses:
 		var got := LedgerResolvers.run(row, data, s, "house:" + family)
-		var paid := int(p["houses"][family]["paid"])
+		var paid := p.houses[family].paid
 		if paid == 0:
 			assert_eq(got, [], "a house that paid nothing has no link")
 			continue

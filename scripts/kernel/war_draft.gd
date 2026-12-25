@@ -168,7 +168,7 @@ static func same(a: WarDraft, b: WarDraft) -> bool:
 ## all of them to the regiment (CourierSystem.joinable).
 func orders(repo: DataRepository, state: GameState, code: String) -> Array[ActionRequest]:
 	var out: Array[ActionRequest] = []
-	if is_march() and supply_town != "" and String(SupplyLines.line(state, code).get("town", "")) != supply_town:
+	if is_march() and supply_town != "" and SupplyLines.town_of(state, code) != supply_town:
 		# the warrant rides with the march's courier to the column
 		out.append(ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": supply_town,
 			"rate": supply_rate, "with_column": true}))

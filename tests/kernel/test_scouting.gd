@@ -47,7 +47,7 @@ func before_each() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	for code: String in s.regiments.keys():
 		var reg := Units.row(repo, code, s)
-		if String(reg.get("is_naval", "0")) == "1" or ArmySystem.personnel_capacity(repo, reg) < 400:
+		if reg.is_naval or ArmySystem.personnel_capacity(repo, reg) < 400:
 			continue
 		var arm := MapRegiments.regiment_arm(repo, reg)
 		if arm == "cavalry" and (horse == "" or code < horse):
@@ -56,7 +56,7 @@ func before_each() -> void:
 			foot = code
 	assert_ne(horse, "", "the pack has a cavalry unit of the crown's")
 	assert_ne(foot, "", "and an infantry one")
-	assert_eq(String(Units.row(repo, horse, s)["kingdom_code"]), realm)
+	assert_eq(Units.realm_of(repo, horse, s), realm)
 	var codes: Array = s.foes.keys()
 	codes.sort()
 	foe = String(codes[0])
@@ -151,14 +151,14 @@ func test_the_sector_is_60_degrees_either_side() -> void:
 ## The campaign's roster names a unit, not the pack's opening split: a unit
 ## raised or renamed since is told by the name the army's lists show.
 func test_a_letter_names_a_unit_as_the_campaign_does() -> void:
-	s.army_roster[horse]["label"] = "The Queen's Riders"
-	s.army_roster["raised_in_play"] = s.army_roster[foe].duplicate(true)
-	s.army_roster["raised_in_play"]["label"] = "The New Levy"
-	var fact := MissiveWriter.scout_report(repo, s, [{"foe": "raised_in_play", "unit": horse}])["facts"][0] as Dictionary
-	var text := Words.text(repo, s, fact["text"])
+	Unit.edit_of(s, horse).label = "The Queen's Riders"
+	s.army_roster["raised_in_play"] = s.army_roster[foe].clone()
+	Unit.edit_of(s, "raised_in_play").label = "The New Levy"
+	var fact := MissiveWriter.scout_report(repo, s, [{"foe": "raised_in_play", "unit": horse}]).facts[0]
+	var text := Words.text(repo, s, fact.told())
 	assert_string_contains(text, "The Queen's Riders")
 	assert_string_contains(text, "The New Levy")
-	assert_string_contains(text, String(repo.kingdoms[s.army_roster[foe]["kingdom_code"]]["label"]), "and whose it is")
+	assert_string_contains(text, repo.kingdoms[s.army_roster[foe].kingdom_code].label, "and whose it is")
 
 
 func test_a_scout_letter_once_an_episode() -> void:
@@ -167,12 +167,12 @@ func test_a_scout_letter_once_an_episode() -> void:
 	Sighting.scout_day(repo, s)
 	var ls := _letters("scout")
 	assert_eq(ls.size(), 1)
-	assert_eq(String(ls[0]["column"]), "credible")
-	assert_eq(String(ls[0]["subject"]["kind"]), "point")
-	var text := Words.text(repo, s, (ls[0]["facts"] as Array)[0]["text"])
+	assert_eq(ls[0].column, "credible")
+	assert_eq(ls[0].subject.kind, MapTarget.Kind.POINT)
+	var text := Words.text(repo, s, ls[0].facts[0].told())
 	var reg := Units.row(repo, foe, s)
-	assert_true(text.contains(String(reg["label"])), "the foe's unit: " + text)
-	assert_true(text.contains(String(Units.row(repo, horse, s)["label"])), "which of ours saw it")
+	assert_true(text.contains(reg.label), "the foe's unit: " + text)
+	assert_true(text.contains(Units.label_of(repo, horse, s)), "which of ours saw it")
 	assert_true(text.contains("standing"), "what it is doing")
 	assert_false(text.contains("{"), "no template slot left open: " + text)
 	var about := Sighting.about(repo, Sighting.men_of(repo, s, foe), 1000, 0)
@@ -200,11 +200,11 @@ func test_a_foe_at_hand_is_a_contact_letter_in_the_truth_column() -> void:
 	Sighting.scout_day(repo, s)
 	var ls := _letters("contact")
 	assert_eq(ls.size(), 1)
-	assert_eq(String(ls[0]["column"]), "truth")
+	assert_eq(ls[0].column, "truth")
 	assert_eq(_letters("scout").size(), 0, "not also a scout letter")
-	var entry: Dictionary = s.scout_log[foe]
-	assert_eq(int(entry["contact"]), s.absolute_day())
-	assert_eq(int(entry["scout"]), s.absolute_day())
+	var entry := s.scout_log[foe]
+	assert_eq(entry.contact, s.absolute_day())
+	assert_eq(entry.scout, s.absolute_day())
 	_next_day()
 	Sighting.scout_day(repo, s)
 	assert_eq(_letters("contact").size(), 1, "one an episode")
@@ -215,7 +215,7 @@ func test_a_foe_without_men_is_dropped_from_the_log() -> void:
 	_put_foe(far + Vector2i(3000, 0))
 	Sighting.scout_day(repo, s)
 	assert_true(s.scout_log.has(foe))
-	assert_false(People.move(repo, s, foe, "fit", "dead", ArmySystem.fit_count(repo, s, foe), "scouted_unit_destroyed").has("error"))
+	assert_true(People.move(repo, s, foe, "fit", "dead", ArmySystem.fit_count(repo, s, foe), "scouted_unit_destroyed").is_ok())
 	Sighting.scout_day(repo, s)
 	assert_false(s.scout_log.has(foe))
 
@@ -228,18 +228,16 @@ func test_scouting_draws_no_random_number_and_the_log_saves() -> void:
 	assert_eq(JSON.stringify(s.rng.to_dict()), before, "no draw")
 	assert_true(s.scout_log.has(foe))
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-	assert_eq(back.scout_log, s.scout_log, "the log is saved")
+	assert_eq(StateRecord.save_table(back.scout_log), StateRecord.save_table(s.scout_log), "the log is saved")
 	var old := s.to_dict()
 	old.erase("scout_log")
 	assert_eq(GameState.from_dict(old).scout_log, {}, "an old save has none")
-	for v: Variant in back.scout_log[foe].values():
-		assert_true(v is int, "ints only")
 
 
 func test_the_contact_letter_comes_before_the_battle_it_leads_to() -> void:
 	# The king observes here; remote battle letters are delivered by courier.
-	s.king_state["x_m"] = far.x
-	s.king_state["y_m"] = far.y
+	s.king_state.x_m = far.x
+	s.king_state.y_m = far.y
 	Play.place(repo, s, horse, far, ArmySystem.ORDER_GARRISON)
 	_put_foe(far + Vector2i(3000, 0))
 	var engine := TickEngine.new(repo)
@@ -253,7 +251,7 @@ func test_the_contact_letter_comes_before_the_battle_it_leads_to() -> void:
 	var battle := _letters("battle")
 	assert_gt(battle.size(), 0, "and a battle fought")
 	if not contact.is_empty() and not battle.is_empty():
-		assert_lt(int(contact[0]["id"]), int(battle[0]["id"]), "the contact letter first")
+		assert_lt(contact[0].id, battle[0].id, "the contact letter first")
 
 
 func test_a_scout_letter_is_kept_apart_from_the_columns_cap() -> void:
@@ -262,5 +260,5 @@ func test_a_scout_letter_is_kept_apart_from_the_columns_cap() -> void:
 	assert_eq(MissiveLog.SCOUT_KINDS, ["scout", "contact"])
 	repo.balance["missive_keep_scout"] = 2.0
 	for i in 4:
-		MissiveLog.add(repo, s, MissiveLog.make("scout", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "t", []))
+		MissiveLog.add(repo, s, Missive.new("scout", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "t", []))
 	assert_eq(_letters("scout").size(), 2, "the oldest leave at missive_keep_scout")

@@ -16,9 +16,9 @@ const QUARTER_UDEG := 90000000.0
 
 
 static func solve(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, turn_udeg: int,
-		phase: float) -> Dictionary:
+		phase: float) -> Map3DPivotPose:
 	if not player.has_animation(clip):
-		return {"ok": false, "reason": "the model has no clip %s" % clip, "pose": {}}
+		return Map3DPivotPose.refused("the model has no clip %s" % clip)
 	var length := player.get_animation(clip).length
 	var k := absf(float(turn_udeg)) / QUARTER_UDEG
 	var bones := range(skeleton.get_bone_count())
@@ -41,4 +41,4 @@ static func solve(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, t
 			pose[skeleton.get_bone_name(b)] = t
 		else:
 			pose[skeleton.get_bone_name(b)] = (first[b] as Transform3D).interpolate_with(skeleton.get_bone_pose(b), minf(k, 1.0))
-	return {"ok": true, "reason": "", "pose": pose}
+	return Map3DPivotPose.of(pose)

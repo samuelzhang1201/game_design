@@ -934,9 +934,6 @@ msgstr "the {works} of {place} at {integrity}/1000"
 msgid "battle.refused.commander_unavailable"
 msgstr "The nominated battlefield commander is unavailable or absent"
 
-msgid "battle.report.ended"
-msgstr "The battle ended"
-
 msgid "battle.report.event"
 msgstr "Battlefield event"
 
@@ -1097,9 +1094,6 @@ msgstr "The day's resolution stopped: {why}"
 
 msgid "campaign.invalid"
 msgstr "This reign cannot begin: {why}"
-
-msgid "campaign.invalid_organization"
-msgstr "invalid organization"
 
 msgid "campaign.no_save"
 msgstr "No saved realm found."
@@ -1552,6 +1546,11 @@ msgstr "Capital: {town}"
 msgid "card.kingdom.court"
 msgstr "Court: {items}"
 
+msgid "card.kingdom.court_more"
+msgid_plural "card.kingdom.court_more"
+msgstr[0] "Court: {items}, and {n} more"
+msgstr[1] "Court: {items}, and {n} more"
+
 msgid "card.kingdom.neighbors"
 msgstr "Neighbors: {items}"
 
@@ -2001,6 +2000,9 @@ msgstr "{province} is stripped bare; no army can live off it now."
 msgid "council.faction.half_brother.label"
 msgstr "the Duke's party"
 
+msgid "council.faction_leverage.half_brother.flag_aymer_held.label"
+msgstr "The Duke's son is in your keeping"
+
 msgid "council.faction_leverage.half_brother.flag_c0_warden_crown.label"
 msgstr "You took the Louthton's keys from the Duke"
 
@@ -2013,6 +2015,9 @@ msgstr "The Duke holds the Louthton's keys"
 
 msgid "council.faction_leverage.half_brother.flag_obstruction_bought.label"
 msgstr "The lords have places to lose"
+
+msgid "council.faction_leverage.half_brother.flag_offer_exposed.label"
+msgstr "The king knows what the Duke offered his daughter"
 
 msgid "council.faction_leverage.half_brother.flag_petition_granted.label"
 msgstr "The lords have what they asked for"
@@ -2151,6 +2156,162 @@ msgstr "This session it is resolved: {label}."
 
 msgid "council.template.council_summary_open.any.0.text"
 msgstr "Since the council last convened:"
+
+msgid "council.template.debate_centralism_less_against.any.0.text"
+msgstr "Those rights were sworn to before any of us was born. Take them one by one, and count how many lords still come when you call."
+
+msgid "council.template.debate_centralism_less_against.noble_born.0.text"
+msgstr "I am one of them, Majesty, so hear it from me. Today it is another man's hall. Every lord in the realm has already measured the road to his own."
+
+msgid "council.template.debate_centralism_less_against.wrathful.0.text"
+msgstr "Set a clerk over men who bled for this crown, and do not ask me to look them in the eye. I will not do it!"
+
+msgid "council.template.debate_centralism_less_for.any.0.text"
+msgstr "The lords hold their land for you. Let them hold it like men, and they will come when you call."
+
+msgid "council.template.debate_centralism_less_for.noble_born.0.text"
+msgstr "My father held his land by his own word, not by a clerk's leave. A lord who is trusted rides faster, Majesty."
+
+msgid "council.template.debate_centralism_more_against.any.0.text"
+msgstr "Give a lord one right and he will remember it as three. You have let go of something, Majesty, and nobody will hand it back."
+
+msgid "council.template.debate_centralism_more_against.paranoid.0.text"
+msgstr "They asked for a little to see whether you would give it. Now they know. I would sleep with the door barred."
+
+msgid "council.template.debate_centralism_more_against.schemer.0.text"
+msgstr "It was kindly done. I shall now have to learn what they mean to do with it, and that will cost more than refusing would have."
+
+msgid "council.template.debate_centralism_more_for.any.0.text"
+msgstr "The crown has done what a crown is for. A lord who must ask you first is a lord who cannot act without you."
+
+msgid "council.template.debate_centralism_more_for.paranoid.0.text"
+msgstr "Take it now, while they are still asking one another whether you would dare. By spring they will have agreed on an answer."
+
+msgid "council.template.debate_centralism_more_for.schemer.0.text"
+msgstr "Good. A thing that answers to you is a thing I can see into, Majesty. The rest I have to guess at."
+
+msgid "council.template.debate_expansionism_less_against.any.0.text"
+msgstr "Every new mile must be walled, watched and fed. Show me who does it, and I will be quiet."
+
+msgid "council.template.debate_expansionism_less_for.any.0.text"
+msgstr "We have not yet mended what we already hold. This leaves us the time to do it."
+
+msgid "council.template.debate_expansionism_less_for.blunt.0.text"
+msgstr "It is dull, it is safe, and it pays. I have nothing to add."
+
+msgid "council.template.debate_expansionism_more_against.any.0.text"
+msgstr "There was more to be had, and now everyone knows that we did not reach for it."
+
+msgid "council.template.debate_expansionism_more_against.bold.0.text"
+msgstr "We were strong enough to ask for everything, and we have said thank you for a little. I would have asked."
+
+msgid "council.template.debate_expansionism_more_for.any.0.text"
+msgstr "A border that does not move forward is already moving back. You have understood that, Majesty."
+
+msgid "council.template.debate_militarism_less_against.any.0.text"
+msgstr "Soldiers eat, Majesty, and they go on eating after the reason for them is gone. I have not heard who pays."
+
+msgid "council.template.debate_militarism_less_against.blunt.0.text"
+msgstr "It is a waste. The Marshal will call it honour. I shall be calling it the same thing in the ledger as last time: a loss."
+
+msgid "council.template.debate_militarism_less_for.any.0.text"
+msgstr "Peace is cheaper than any victory I have ever had to pay for. Leave it so."
+
+msgid "council.template.debate_militarism_less_for.shrewd_trader.0.text"
+msgstr "I have weighed it both ways, Majesty. This side costs once. The other side sends a bill every month until somebody is dead."
+
+msgid "council.template.debate_militarism_more_against.any.0.text"
+msgstr "You have told every man who holds a spear for you what he is worth. The enemy can do that sum as well."
+
+msgid "council.template.debate_militarism_more_against.wrathful.0.text"
+msgstr "And when they come, what do I meet them with? This? Put it in my hand, then, and let us see how far I get."
+
+msgid "council.template.debate_militarism_more_for.any.0.text"
+msgstr "A realm that is feared sleeps at night, and this one has not slept well for years. You have done right."
+
+msgid "council.template.debate_militarism_more_for.bold.0.text"
+msgstr "Say it once and do not take it back. The men will know by nightfall that they have a king."
+
+msgid "council.template.debate_militarism_more_for.wrathful.0.text"
+msgstr "At last! I had begun to think I would die at this table, listening to the price of oats."
+
+msgid "council.template.debate_orthodoxy_less_against.any.0.text"
+msgstr "Give the pulpit an inch and somebody must take it back later. The pulpit will not offer."
+
+msgid "council.template.debate_orthodoxy_less_against.schemer.0.text"
+msgstr "They confess to the Chaplain and they lie to me. You have just told them which of us you listen to."
+
+msgid "council.template.debate_orthodoxy_less_for.any.0.text"
+msgstr "The altar has had its own way long enough. It will pray no worse for having to answer to somebody."
+
+msgid "council.template.debate_orthodoxy_less_for.paranoid.0.text"
+msgstr "Half of what is whispered against you is whispered under a church roof. I am glad that somebody has looked up at it."
+
+msgid "council.template.debate_orthodoxy_more_against.any.0.text"
+msgstr "The church kept this land when there was no crown to keep it. You will want its voice again one day, and it will remember this one."
+
+msgid "council.template.debate_orthodoxy_more_against.pious.0.text"
+msgstr "I cannot call it anything but a wrong. I shall go on praying for you, Majesty. I would rather not have needed to do it for this."
+
+msgid "council.template.debate_orthodoxy_more_for.any.0.text"
+msgstr "What is given to God is not lost to the crown. The people will know whose king you are."
+
+msgid "council.template.debate_orthodoxy_more_for.pious.0.text"
+msgstr "I have prayed for this, and I did not think I would be answered so soon. God keep you for it, Majesty."
+
+msgid "council.template.debate_overruled.any.0.text"
+msgstr "As you say, Majesty. I have given my counsel. It is written down that I gave it."
+
+msgid "council.template.debate_overruled.blunt.0.text"
+msgstr "You are wrong, and I will do it your way. I should like both of those remembered."
+
+msgid "council.template.debate_overruled.pious.0.text"
+msgstr "I accept it, Majesty. I have been overruled by better kings, and I prayed for them as well."
+
+msgid "council.template.debate_overruled.wrathful.0.text"
+msgstr "Then you have no need of me at this table today. By your leave."
+
+msgid "council.template.debate_tax_incidence_less_against.any.0.text"
+msgstr "The lords already pay in sons and horses. Send them the reckoning as well, and see how many ride next time."
+
+msgid "council.template.debate_tax_incidence_less_against.wrathful.0.text"
+msgstr "So the men who hold the line are to pay for the men who stand behind it. Tell them that yourself, Majesty. I will hold your horse."
+
+msgid "council.template.debate_tax_incidence_less_for.any.0.text"
+msgstr "A realm must be paid for, and the lords pay for theirs in the saddle. Let the rest pay in the way they can."
+
+msgid "council.template.debate_tax_incidence_less_for.noble_born.0.text"
+msgstr "My house gives sons. It is not too much that other houses should give a little of something else."
+
+msgid "council.template.debate_tax_incidence_more_against.any.0.text"
+msgstr "Ask who pays for it in the end, Majesty. It will be those who have least, as it always is."
+
+msgid "council.template.debate_tax_incidence_more_against.compassionate.0.text"
+msgstr "I bury them, Majesty. I know which houses pay for a thing like this, and I know what they pay with."
+
+msgid "council.template.debate_tax_incidence_more_for.any.0.text"
+msgstr "It has been put where there is something to carry it. That is all justice ever comes to, in a tax."
+
+msgid "council.template.debate_tax_incidence_more_for.compassionate.0.text"
+msgstr "Somebody will eat this winter who would not have. The rest of us at this table were going to eat in any case."
+
+msgid "council.template.debate_unsettled.any.0.text"
+msgstr "So neither of us is told. We shall each go on believing that you agree with us, I suppose."
+
+msgid "council.template.debate_unsettled.schemer.0.text"
+msgstr "No answer. That is an answer too, Majesty, and we have both heard it."
+
+msgid "council.template.debate_unsettled.wrathful.0.text"
+msgstr "I would sooner be told I am wrong than be told nothing!"
+
+msgid "council.template.debate_upheld.any.0.text"
+msgstr "Thank you, Majesty. I shall see that you do not come to regret it."
+
+msgid "council.template.debate_upheld.schemer.0.text"
+msgstr "Majesty. I shall try to look as if I had not expected it."
+
+msgid "council.template.debate_upheld.wrathful.0.text"
+msgstr "Good. Then it is said, and I need not say it louder."
 
 msgid "council.template.event_c0_01_hear.any.0.text"
 msgstr "One by one the offices speak, and the last of them speaks longer than he meant to. Lord Malvern does not say well done, but he sits back."
@@ -2761,11 +2922,59 @@ msgstr "You go, in a warm cloak, and at breakfast you say that you know about th
 msgid "council.template.event_c0_32q_strike.any.0.text"
 msgstr "It is done in three nights, and nobody is hurt, except for a steward at Harrow who falls over a dog. Lady Corina receives your officers in her second-best gown, so that they shall know exactly how they stand. Your brother sits down to dinner on the fourth evening with eleven places laid, and eats all of the courses, and nobody comes."
 
+msgid "council.template.event_c0_33_ask.any.0.text"
+msgstr "Nobody has asked him that before, and he needs a little time. He would like to stay, he says, if it is all the same to you. He would like a room that has no other door in it. By the end of the week he is keeping your letters in better order than they have ever been, and he has not once looked behind him when he comes in."
+
+msgid "council.template.event_c0_33_ask_chair.any.0.text"
+msgstr "Nobody has asked him that before, and he needs a little time. Then he says that he would like his father's chair to be put back. He saw it taken away, he says, and he has thought about it every day since. After that he will stay wherever you like. The chair is carried in before supper. Several people walk round it before anybody can bring himself to speak of it."
+
+msgid "council.template.event_c0_33_hold.any.0.text"
+msgstr "You write the letter yourself. Aymer is given the room with the good chimney, and a guard who plays chess. Your brother answers the same day, in his own hand. He thanks you for your care of his son, and he asks whether the boy is warm enough. It is the shortest letter that you have ever had from him. Nora does not say anything about it. She has stopped sitting down when you ask her to."
+
+msgid "council.template.event_c0_33_home.any.0.text"
+msgstr "You tell him that he may go. He bows to you, and he asks whether there is an answer. There is none. Nora walks down to the gate with him, and stands there until he is out of sight. She comes back up and says that he was a dreadful shot when he was ten. Your brother is told what became of his offer before he has sat down to dinner."
+
+msgid "council.template.event_c0_33d_ask.any.0.text"
+msgstr "Nobody has asked him that before, and he needs a little time. He would like to stay, he says, if it is all the same to you. He would like a room that has no other door in it. By the end of the week he is keeping your letters in better order than they have ever been, and he has not once looked behind him when he comes in."
+
+msgid "council.template.event_c0_33d_ask_chair.any.0.text"
+msgstr "Nobody has asked him that before, and he needs a little time. Then he says that he would like his father's chair to be put back. He saw it taken away, he says, and he has thought about it every day since. After that he will stay wherever you like. The chair is carried in before supper. Several people walk round it before anybody can bring himself to speak of it."
+
+msgid "council.template.event_c0_33d_hold.any.0.text"
+msgstr "You write the letter yourself. Aymer is given the room with the good chimney, and a guard who plays chess. Your brother answers the same day, in his own hand. He thanks you for your care of his son, and he asks whether the boy is warm enough. It is the shortest letter that you have ever had from him. Nora does not say anything about it. She has stopped sitting down when you ask her to."
+
+msgid "council.template.event_c0_33d_home.any.0.text"
+msgstr "You tell him that he may go. He bows to you, and he asks whether there is an answer. There is none. Nora walks down to the gate with him, and stands there until he is out of sight. She comes back up and says that he was a dreadful shot when he was ten. Your brother is told what became of his offer before he has sat down to dinner."
+
+msgid "council.template.event_c0_33n_ask.any.0.text"
+msgstr "Nobody has asked him that before, and he needs a little time. He would like to stay, he says, if it is all the same to you. He would like a room that has no other door in it. By the end of the week he is keeping your letters in better order than they have ever been, and he has not once looked behind him when he comes in."
+
+msgid "council.template.event_c0_33n_ask_chair.any.0.text"
+msgstr "Nobody has asked him that before, and he needs a little time. Then he says that he would like his father's chair to be put back. He saw it taken away, he says, and he has thought about it every day since. After that he will stay wherever you like. The chair is carried in before supper. Several people walk round it before anybody can bring himself to speak of it."
+
+msgid "council.template.event_c0_33n_hold.any.0.text"
+msgstr "You write the letter yourself. Aymer is given the room with the good chimney, and a guard who plays chess. Your brother answers the same day, in his own hand. He thanks you for your care of his son, and he asks whether the boy is warm enough. It is the shortest letter that you have ever had from him."
+
+msgid "council.template.event_c0_33n_home.any.0.text"
+msgstr "You tell him that he may go. He bows to you, and he asks whether there is an answer to the letter. You think about it for some time, and there is not, or there is none that he could carry. He leaves by the gate that she left by. Somebody ought to put the sword away. It is still on the table in the evening, and nobody has liked to ask you where."
+
+msgid "council.template.event_c0_33s_ask.any.0.text"
+msgstr "Nobody has asked him that before, and he needs a little time. He would like to stay, he says, if it is all the same to you. He would like a room that has no other door in it. By the end of the week he is keeping your letters in better order than they have ever been, and he has not once looked behind him when he comes in."
+
+msgid "council.template.event_c0_33s_ask_chair.any.0.text"
+msgstr "Nobody has asked him that before, and he needs a little time. Then he says that he would like his father's chair to be put back. He saw it taken away, he says, and he has thought about it every day since. After that he will stay wherever you like. The chair is carried in before supper. Several people walk round it before anybody can bring himself to speak of it."
+
+msgid "council.template.event_c0_33s_hold.any.0.text"
+msgstr "You write the letter yourself. Aymer is given the room with the good chimney, and a guard who plays chess. Your brother answers the same day, in his own hand. He thanks you for your care of his son, and he asks whether the boy is warm enough. It is the shortest letter that you have ever had from him. Nora does not say anything about it. She has stopped sitting down when you ask her to."
+
+msgid "council.template.event_c0_33s_home.any.0.text"
+msgstr "You tell him that he may go. He bows to you, and he asks whether there is an answer. There is none. Nora walks down to the gate with him, and stands there until he is out of sight. She comes back up and says that he was a dreadful shot when he was ten. Your brother is told what became of his offer before he has sat down to dinner."
+
 msgid "council.template.event_c0_36_council.any.0.text"
 msgstr "He says it again in the morning, standing up, to a room that had come to hear about the price of oats, and he says it rather well. Lady Corina looks for something in her glove. Lord Edgar asks whether this means that he can go home. Afterwards your brother stops beside your chair, and says that it was easier with the candle."
 
 msgid "council.template.event_c0_36_finish.any.0.text"
-msgstr "You move the candle a little to one side, so that you can see him. Neither of you says very much after that. Toward midnight he remembers a dog that the two of you used to have, and what it did to a bishop, and he laughs until he has to hold on to the table. The next Thursday there is nobody at his house to dinner but his son."
+msgstr "You move the candle a little to one side, so that you can see him. Neither of you says very much after that. Toward midnight he remembers a dog that the two of you used to have, and what it did to a bishop, and he laughs until he has to hold on to the table. The next Thursday there is nobody at his house to dinner but himself."
 
 msgid "council.template.event_c0_36_refuse.any.0.text"
 msgstr "He nods, as if you had told him what time it was. He leaves the candle, because your stairs are lit, he says, and you will want something to sit by. He shuts the door very gently. He has never in his life shut a door gently, and you listen to him going down for longer than you had meant to."
@@ -2774,7 +2983,7 @@ msgid "council.template.event_c0_36k_council.any.0.text"
 msgstr "He says it again in the morning, standing up, knife and all, to a room that had come to hear about the price of oats. Nobody asks him how he knew, so he tells them that as well. Lady Corina looks for something in her glove. Lord Edgar asks whether this means that he can go home. Afterwards your brother stops beside your chair, and says that it was easier with the candle."
 
 msgid "council.template.event_c0_36k_finish.any.0.text"
-msgstr "You move the candle a little to one side, and there is room. He asks whether you would have believed him, if he had come to you that week. You think about it, and you tell him the truth, which is no. He seems to find that a comfort. It is past midnight when he goes down, and he has forgotten his gloves, and the next Thursday there is nobody at his house to dinner but his son."
+msgstr "You move the candle a little to one side, and there is room. He asks whether you would have believed him, if he had come to you that week. You think about it, and you tell him the truth, which is no. He seems to find that a comfort. It is past midnight when he goes down, and he has forgotten his gloves, and the next Thursday there is nobody at his house to dinner but himself."
 
 msgid "council.template.event_c0_36k_refuse.any.0.text"
 msgstr "He nods, as if he had known what it would cost him to say it. He leaves the candle, because your stairs are lit, he says, and you will want something to sit by. He shuts the door very gently. He has never in his life shut a door gently, and you listen to him going down for longer than you had meant to."
@@ -2880,6 +3089,69 @@ msgstr "She folds it into her sleeve. Her queen will be touched, she says. At th
 
 msgid "council.template.event_c0_39s_silence.any.0.text"
 msgstr "She waits for as long as is polite. Then she bows, a little lower than she needs to, and asks whether she may tell her queen that you read it twice. The cart is out of the gate by noon."
+
+msgid "council.template.event_c0_40c_next.any.0.text"
+msgstr "She lays the first sheet face down, and smooths it with the side of her hand."
+
+msgid "council.template.event_c0_40i_next.any.0.text"
+msgstr "She lays the first sheet face down, and smooths it with the side of her hand."
+
+msgid "council.template.event_c0_40j_next.any.0.text"
+msgstr "She lays the first sheet face down, and smooths it with the side of her hand."
+
+msgid "council.template.event_c0_40ne_on.any.0.text"
+msgstr "She ties the roll with red tape, and puts it under her arm. At the door she remembers that there is a man downstairs about the drains, and that he has been waiting since nine."
+
+msgid "council.template.event_c0_40np_on.any.0.text"
+msgstr "She ties the roll with red tape, and puts it under her arm. At the door she remembers that there is a man downstairs about the drains, and that he has been waiting since nine."
+
+msgid "council.template.event_c0_40ns_on.any.0.text"
+msgstr "She ties the roll with red tape, and puts it under her arm. At the door she remembers that there is a man downstairs about the drains, and that he has been waiting since nine."
+
+msgid "council.template.event_c0_40tc_next.any.0.text"
+msgstr "She waits a moment, in case there is something you would like changed. Then she puts it with the other one."
+
+msgid "council.template.event_c0_40td_next.any.0.text"
+msgstr "She waits a moment, in case there is something you would like changed. Then she puts it with the other one."
+
+msgid "council.template.event_c0_40tg_next.any.0.text"
+msgstr "She waits a moment, in case there is something you would like changed. Then she puts it with the other one."
+
+msgid "council.template.event_c0_40th_next.any.0.text"
+msgstr "She waits a moment, in case there is something you would like changed. Then she puts it with the other one."
+
+msgid "council.template.event_c0_40tr_next.any.0.text"
+msgstr "She waits a moment, in case there is something you would like changed. Then she puts it with the other one."
+
+msgid "council.template.event_c0_40tu_next.any.0.text"
+msgstr "She waits a moment, in case there is something you would like changed. Then she puts it with the other one."
+
+msgid "council.template.event_c0_40vf_next.any.0.text"
+msgstr "She has a drink of water first."
+
+msgid "council.template.event_c0_40vg_next.any.0.text"
+msgstr "She has a drink of water first."
+
+msgid "council.template.event_c0_40vs_next.any.0.text"
+msgstr "She has a drink of water first."
+
+msgid "council.template.event_c0_40w_next.any.0.text"
+msgstr "She lays the first sheet face down, and smooths it with the side of her hand."
+
+msgid "council.template.event_c0_40wb_next.any.0.text"
+msgstr "There is one more, she says, and it is not dry yet."
+
+msgid "council.template.event_c0_40wl_next.any.0.text"
+msgstr "There is one more, she says, and it is not dry yet."
+
+msgid "council.template.event_c0_40wn_next.any.0.text"
+msgstr "There is one more, she says, and it is not dry yet."
+
+msgid "council.template.event_c0_40wr_next.any.0.text"
+msgstr "There is one more, she says, and it is not dry yet."
+
+msgid "council.template.event_c0_40wt_next.any.0.text"
+msgstr "There is one more, she says, and it is not dry yet."
 
 msgid "council.template.event_ev_01_accept.any.0.text"
 msgstr "You accept them with thanks. Somewhere in the hall, someone decides you are the humble sort."
@@ -3390,6 +3662,9 @@ msgstr "The court takes careful note of your favour."
 
 msgid "council.template.outcome_council_consult.any.0.text"
 msgstr "The minister leans in and speaks freely."
+
+msgid "council.template.outcome_council_debate_rule.any.0.text"
+msgstr "The quarrel is closed, for the record. The two of them will remember it longer than the record does."
 
 msgid "council.template.outcome_development.any.0.text"
 msgstr "The realm's arts and its chivalry moved with the month, for the laws and the lack of tending."
@@ -4632,6 +4907,49 @@ msgstr "the enemy came to the border and went home"
 msgid "data.chapter_arc.spears.5.reason"
 msgstr "three years passed and no host of the enemy's came"
 
+msgid "data.chapter_card.act1.compromise.line"
+msgstr "The valley is fed, and nobody at the table speaks of the grain."
+
+msgid "data.chapter_card.act1.compromise.title"
+msgstr "Act I · The Bond of the Louthton"
+
+msgid "data.chapter_card.act1.iron.line"
+msgstr "The stores are full, and the valley is quiet."
+
+msgid "data.chapter_card.act1.iron.title"
+msgstr "Act I · The Bond of the Louthton"
+
+msgid "data.chapter_card.act1.just.line"
+msgstr "The book went down the long table, and in the valley they rang the mill bells."
+
+msgid "data.chapter_card.act1.just.title"
+msgstr "Act I · The Bond of the Louthton"
+
+msgid "data.chapter_card.act1.winter.line"
+msgstr "Four figures were promised, and the crown is short."
+
+msgid "data.chapter_card.act1.winter.title"
+msgstr "Act I · The Bond of the Louthton"
+
+msgid "data.chapter_card.close.any.line"
+msgstr "The roll is sewn, and the reign goes on."
+
+msgid "data.chapter_card.close.any.title"
+msgstr "The End of the Prologue"
+
+msgid "data.chapter_card.lost.any.line"
+msgstr "Your brother sits in your chair, and the council has stood up for him."
+
+msgid "data.chapter_card.lost.any.title"
+msgstr "The Crown Is Lost"
+
+msgid "data.chapter_card.title.any.line"
+msgstr "The Bond of the Louthton"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
+msgid "data.chapter_card.title.any.title"
+msgstr "Prologue"
+
 msgid "data.chapter_choice.c0_01.hear.effects.1"
 msgstr "heard before the throne spoke"
 
@@ -4865,7 +5183,7 @@ msgid "data.chapter_choice.c0_06.accept.effects.2"
 msgstr "the warden's own cut of the valley"
 
 msgid "data.chapter_choice.c0_06.accept.label"
-msgstr "Keep the wardenship — show me a better ledger next autumn"
+msgstr "Keep the wardenship — show me a better ledger this autumn"
 
 msgid "data.chapter_choice.c0_06.revoke.effects.1"
 msgstr "the crown's own officers installed in the valley"
@@ -4913,7 +5231,7 @@ msgid "data.chapter_choice.c0_06p.accept.effects.3"
 msgstr "the warden's own cut of the valley"
 
 msgid "data.chapter_choice.c0_06p.accept.label"
-msgstr "Keep the wardenship — show me a better ledger next autumn"
+msgstr "Keep the wardenship — show me a better ledger this autumn"
 
 msgid "data.chapter_choice.c0_06p.revoke.effects.1"
 msgstr "the crown's own officers installed in the valley"
@@ -5347,6 +5665,9 @@ msgstr "the valley saw the crown break its own kin"
 msgid "data.chapter_choice.c0_13.on.effects.4"
 msgstr "deposed before the council"
 
+msgid "data.chapter_choice.c0_13.on.effects.5"
+msgstr "he saw his father broken in open council"
+
 msgid "data.chapter_choice.c0_13.on.label"
 msgstr "The reign goes on"
 
@@ -5358,6 +5679,9 @@ msgstr "the valley saw the crown break its own kin"
 
 msgid "data.chapter_choice.c0_13k.on.effects.4"
 msgstr "put out of his chair before the council"
+
+msgid "data.chapter_choice.c0_13k.on.effects.5"
+msgstr "he saw his father broken in open council"
 
 msgid "data.chapter_choice.c0_13k.on.label"
 msgstr "The reign goes on"
@@ -7201,6 +7525,9 @@ msgstr "the duke beside the king, as she had always said"
 msgid "data.chapter_choice.c0_32.concede.effects.5"
 msgstr "two men now answer when somebody calls for the king"
 
+msgid "data.chapter_choice.c0_32.concede.effects.6"
+msgstr "nobody is left to stand against her father"
+
 msgid "data.chapter_choice.c0_32.concede.label"
 msgstr "Give him half of it, and burn the paper"
 
@@ -7324,6 +7651,9 @@ msgstr "the duke beside the king, as she had always said"
 msgid "data.chapter_choice.c0_32c.concede.effects.5"
 msgstr "two men now answer when somebody calls for the king"
 
+msgid "data.chapter_choice.c0_32c.concede.effects.6"
+msgstr "nobody is left to stand against her father"
+
 msgid "data.chapter_choice.c0_32c.concede.label"
 msgstr "Give him half of it, and burn the paper"
 
@@ -7405,6 +7735,9 @@ msgstr "the duke beside the king, as she had always said"
 msgid "data.chapter_choice.c0_32q.concede.effects.5"
 msgstr "two men now answer when somebody calls for the king"
 
+msgid "data.chapter_choice.c0_32q.concede.effects.6"
+msgstr "nobody is left to stand against her father"
+
 msgid "data.chapter_choice.c0_32q.concede.label"
 msgstr "Give him half of it, and burn the paper"
 
@@ -7452,6 +7785,312 @@ msgstr "two houses entered by night, and no charge read"
 
 msgid "data.chapter_choice.c0_32q.strike.label"
 msgstr "Take Ashvale and Harrow first, and leave him alone at the table"
+
+msgid "data.chapter_choice.c0_33.ask.effects.2"
+msgstr "her cousin was asked, for once"
+
+msgid "data.chapter_choice.c0_33.ask.effects.3"
+msgstr "a household of his own for the duke's son"
+
+msgid "data.chapter_choice.c0_33.ask.effects.4"
+msgstr "the offer went straight to the king"
+
+msgid "data.chapter_choice.c0_33.ask.effects.5"
+msgstr "nobody had asked him before"
+
+msgid "data.chapter_choice.c0_33.ask.effects.6"
+msgstr "his own son stayed at the king's table"
+
+msgid "data.chapter_choice.c0_33.ask.label"
+msgstr "Ask him what he wants himself"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.2"
+msgstr "her cousin was asked, for once"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.3"
+msgstr "a household of his own for the duke's son"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.4"
+msgstr "the offer went straight to the king"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.5"
+msgstr "his father's chair was put back"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.6"
+msgstr "his chair put back for his son's sake"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.7"
+msgstr "a chair taken away before the council, and put back without a word"
+
+msgid "data.chapter_choice.c0_33.ask_chair.label"
+msgstr "Ask him what he wants himself"
+
+msgid "data.chapter_choice.c0_33.hold.effects.2"
+msgstr "her word to her cousin was broken"
+
+msgid "data.chapter_choice.c0_33.hold.effects.3"
+msgstr "his son kept in the king's house"
+
+msgid "data.chapter_choice.c0_33.hold.effects.4"
+msgstr "held for his father's sake"
+
+msgid "data.chapter_choice.c0_33.hold.effects.5"
+msgstr "the king has the duke's son"
+
+msgid "data.chapter_choice.c0_33.hold.effects.6"
+msgstr "a boy held for what his father did"
+
+msgid "data.chapter_choice.c0_33.hold.label"
+msgstr "He stays here, and I shall write to his father"
+
+msgid "data.chapter_choice.c0_33.home.effects.2"
+msgstr "her word to her cousin was kept"
+
+msgid "data.chapter_choice.c0_33.home.effects.3"
+msgstr "his son sent home to him unharmed"
+
+msgid "data.chapter_choice.c0_33.home.effects.4"
+msgstr "let go, when he had not expected it"
+
+msgid "data.chapter_choice.c0_33.home.effects.5"
+msgstr "the offer went straight to the king"
+
+msgid "data.chapter_choice.c0_33.home.label"
+msgstr "Let him go home to his father"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.2"
+msgstr "her cousin was asked, for once"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.3"
+msgstr "a household of his own for the duke's son"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.4"
+msgstr "the offer went straight to the king"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.5"
+msgstr "nobody had asked him before"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.6"
+msgstr "his own son stayed at the king's table"
+
+msgid "data.chapter_choice.c0_33d.ask.label"
+msgstr "Ask him what he wants himself"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.2"
+msgstr "her cousin was asked, for once"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.3"
+msgstr "a household of his own for the duke's son"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.4"
+msgstr "the offer went straight to the king"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.5"
+msgstr "his father's chair was put back"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.6"
+msgstr "his chair put back for his son's sake"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.7"
+msgstr "a chair taken away before the council, and put back without a word"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.label"
+msgstr "Ask him what he wants himself"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.2"
+msgstr "her word to her cousin was broken"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.3"
+msgstr "his son kept in the king's house"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.4"
+msgstr "held for his father's sake"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.5"
+msgstr "the king has the duke's son"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.6"
+msgstr "a boy held for what his father did"
+
+msgid "data.chapter_choice.c0_33d.hold.label"
+msgstr "He stays here, and I shall write to his father"
+
+msgid "data.chapter_choice.c0_33d.home.effects.2"
+msgstr "her word to her cousin was kept"
+
+msgid "data.chapter_choice.c0_33d.home.effects.3"
+msgstr "his son sent home to him unharmed"
+
+msgid "data.chapter_choice.c0_33d.home.effects.4"
+msgstr "let go, when he had not expected it"
+
+msgid "data.chapter_choice.c0_33d.home.effects.5"
+msgstr "the offer went straight to the king"
+
+msgid "data.chapter_choice.c0_33d.home.label"
+msgstr "Let him go home to his father"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.2"
+msgstr "her father knew, and let her wait"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.3"
+msgstr "her uncle told her what her father did not"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.4"
+msgstr "she left her sword behind, and rode to the duke"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.6"
+msgstr "a household of his own for the duke's son"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.7"
+msgstr "nobody had asked him before"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.8"
+msgstr "his own son stayed at the king's table"
+
+msgid "data.chapter_choice.c0_33n.ask.label"
+msgstr "Ask him what he wants himself"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.2"
+msgstr "her father knew, and let her wait"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.3"
+msgstr "her uncle told her what her father did not"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.4"
+msgstr "she left her sword behind, and rode to the duke"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.6"
+msgstr "a household of his own for the duke's son"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.7"
+msgstr "his father's chair was put back"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.8"
+msgstr "his chair put back for his son's sake"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.9"
+msgstr "a chair taken away before the council, and put back without a word"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.label"
+msgstr "Ask him what he wants himself"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.2"
+msgstr "her father knew, and let her wait"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.3"
+msgstr "her uncle told her what her father did not"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.4"
+msgstr "she left her sword behind, and rode to the duke"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.6"
+msgstr "his son kept in the king's house"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.7"
+msgstr "held for his father's sake"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.8"
+msgstr "the king has the duke's son"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.9"
+msgstr "a boy held for what his father did"
+
+msgid "data.chapter_choice.c0_33n.hold.label"
+msgstr "He stays here, and I shall write to his father"
+
+msgid "data.chapter_choice.c0_33n.home.effects.2"
+msgstr "her father knew, and let her wait"
+
+msgid "data.chapter_choice.c0_33n.home.effects.3"
+msgstr "her uncle told her what her father did not"
+
+msgid "data.chapter_choice.c0_33n.home.effects.4"
+msgstr "she left her sword behind, and rode to the duke"
+
+msgid "data.chapter_choice.c0_33n.home.effects.6"
+msgstr "his son sent home to him unharmed"
+
+msgid "data.chapter_choice.c0_33n.home.effects.7"
+msgstr "let go, when he had not expected it"
+
+msgid "data.chapter_choice.c0_33n.home.effects.8"
+msgstr "the duke's messenger sent home as if nothing had happened"
+
+msgid "data.chapter_choice.c0_33n.home.label"
+msgstr "Let him go home to his father"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.2"
+msgstr "her cousin was asked, for once"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.3"
+msgstr "a household of his own for the duke's son"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.4"
+msgstr "the offer went straight to the king"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.5"
+msgstr "nobody had asked him before"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.6"
+msgstr "his own son stayed at the king's table"
+
+msgid "data.chapter_choice.c0_33s.ask.label"
+msgstr "Ask him what he wants himself"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.2"
+msgstr "her cousin was asked, for once"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.3"
+msgstr "a household of his own for the duke's son"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.4"
+msgstr "the offer went straight to the king"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.5"
+msgstr "his father's chair was put back"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.6"
+msgstr "his chair put back for his son's sake"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.7"
+msgstr "a chair taken away before the council, and put back without a word"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.label"
+msgstr "Ask him what he wants himself"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.2"
+msgstr "her word to her cousin was broken"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.3"
+msgstr "his son kept in the king's house"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.4"
+msgstr "held for his father's sake"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.5"
+msgstr "the king has the duke's son"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.6"
+msgstr "a boy held for what his father did"
+
+msgid "data.chapter_choice.c0_33s.hold.label"
+msgstr "He stays here, and I shall write to his father"
+
+msgid "data.chapter_choice.c0_33s.home.effects.2"
+msgstr "her word to her cousin was kept"
+
+msgid "data.chapter_choice.c0_33s.home.effects.3"
+msgstr "his son sent home to him unharmed"
+
+msgid "data.chapter_choice.c0_33s.home.effects.4"
+msgstr "let go, when he had not expected it"
+
+msgid "data.chapter_choice.c0_33s.home.effects.5"
+msgstr "the offer went straight to the king"
+
+msgid "data.chapter_choice.c0_33s.home.label"
+msgstr "Let him go home to his father"
 
 msgid "data.chapter_choice.c0_36.council.effects.1"
 msgstr "he told his friends to go home"
@@ -8073,6 +8712,69 @@ msgstr "called home by her queen"
 
 msgid "data.chapter_choice.c0_39s.silence.label"
 msgstr "There is no answer"
+
+msgid "data.chapter_choice.c0_40c.next.label"
+msgstr "And my brother?"
+
+msgid "data.chapter_choice.c0_40i.next.label"
+msgstr "And my brother?"
+
+msgid "data.chapter_choice.c0_40j.next.label"
+msgstr "And my brother?"
+
+msgid "data.chapter_choice.c0_40ne.on.label"
+msgstr "The reign goes on"
+
+msgid "data.chapter_choice.c0_40np.on.label"
+msgstr "The reign goes on"
+
+msgid "data.chapter_choice.c0_40ns.on.label"
+msgstr "The reign goes on"
+
+msgid "data.chapter_choice.c0_40tc.next.label"
+msgstr "And the valley?"
+
+msgid "data.chapter_choice.c0_40td.next.label"
+msgstr "And the valley?"
+
+msgid "data.chapter_choice.c0_40tg.next.label"
+msgstr "And the valley?"
+
+msgid "data.chapter_choice.c0_40th.next.label"
+msgstr "And the valley?"
+
+msgid "data.chapter_choice.c0_40tr.next.label"
+msgstr "And the valley?"
+
+msgid "data.chapter_choice.c0_40tu.next.label"
+msgstr "And the valley?"
+
+msgid "data.chapter_choice.c0_40vf.next.label"
+msgstr "And the west?"
+
+msgid "data.chapter_choice.c0_40vg.next.label"
+msgstr "And the west?"
+
+msgid "data.chapter_choice.c0_40vs.next.label"
+msgstr "And the west?"
+
+msgid "data.chapter_choice.c0_40w.next.label"
+msgstr "And my brother?"
+
+msgid "data.chapter_choice.c0_40wb.next.label"
+msgstr "And the north?"
+
+msgid "data.chapter_choice.c0_40wl.next.label"
+msgstr "And the north?"
+
+msgid "data.chapter_choice.c0_40wn.next.label"
+msgstr "And the north?"
+
+msgid "data.chapter_choice.c0_40wr.next.label"
+msgstr "And the north?"
+
+msgid "data.chapter_choice.c0_40wt.next.label"
+msgstr "And the north?"
 
 msgid "data.chapter_choice.war_01.blame.effects.0"
 msgstr "blamed before the council for the fall of a town"
@@ -9291,6 +9993,22 @@ msgstr "the best evidence in the kingdom spent on wages"
 
 msgid "data.chapter_choice.war_05.spend.label"
 msgstr "Break the seal, and pay the army with it"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
+msgid "data.councillor.char_chancellor.display_name"
+msgstr "Aldwin Reeve"
+
+msgid "data.councillor.char_chaplain.display_name"
+msgstr "Father Odo"
+
+msgid "data.councillor.char_marshal.display_name"
+msgstr "Ser Brandt of Harrow"
+
+msgid "data.councillor.char_spymaster.display_name"
+msgstr "Quill"
+
+msgid "data.councillor.char_steward.display_name"
+msgstr "Mirella of the Weighhouse"
 
 msgid "data.drill.attack.label"
 msgstr "Charge"
@@ -11761,6 +12479,1759 @@ msgstr "The family thanks the captor for release and forgone ransom."
 msgid "data.region.crown_district.label"
 msgstr "The Crown District"
 
+msgid "data.role.char_adela_ashvale.display_name"
+msgstr "Adela Ashvale"
+
+msgid "data.role.char_adela_blackthorn.display_name"
+msgstr "Adela Blackthorn"
+
+msgid "data.role.char_adela_fenwick.display_name"
+msgstr "Adela Fenwick"
+
+msgid "data.role.char_adela_harrow.display_name"
+msgstr "Adela Harrow"
+
+msgid "data.role.char_adela_redwater.display_name"
+msgstr "Adela Redwater"
+
+msgid "data.role.char_adela_stonehelm.display_name"
+msgstr "Adela Stonehelm"
+
+msgid "data.role.char_adela_wolfmere.display_name"
+msgstr "Adela Wolfmere"
+
+msgid "data.role.char_aymer.display_name"
+msgstr "Lord Aymer Valorin"
+
+msgid "data.role.char_baldwin_ashvale.display_name"
+msgstr "Baldwin Ashvale"
+
+msgid "data.role.char_baldwin_blackthorn.display_name"
+msgstr "Baldwin Blackthorn"
+
+msgid "data.role.char_baldwin_fenwick.display_name"
+msgstr "Baldwin Fenwick"
+
+msgid "data.role.char_baldwin_harrow.display_name"
+msgstr "Baldwin Harrow"
+
+msgid "data.role.char_baldwin_redwater.display_name"
+msgstr "Baldwin Redwater"
+
+msgid "data.role.char_baldwin_stonehelm.display_name"
+msgstr "Baldwin Stonehelm"
+
+msgid "data.role.char_baldwin_wolfmere.display_name"
+msgstr "Baldwin Wolfmere"
+
+msgid "data.role.char_bard_corvin.display_name"
+msgstr "Master Corvin Lute"
+
+msgid "data.role.char_captain_hale.display_name"
+msgstr "Captain Hale Fenwick"
+
+msgid "data.role.char_celia_ashvale.display_name"
+msgstr "Celia Ashvale"
+
+msgid "data.role.char_celia_blackthorn.display_name"
+msgstr "Celia Blackthorn"
+
+msgid "data.role.char_celia_fenwick.display_name"
+msgstr "Celia Fenwick"
+
+msgid "data.role.char_celia_harrow.display_name"
+msgstr "Celia Harrow"
+
+msgid "data.role.char_celia_redwater.display_name"
+msgstr "Celia Redwater"
+
+msgid "data.role.char_celia_stonehelm.display_name"
+msgstr "Celia Stonehelm"
+
+msgid "data.role.char_celia_wolfmere.display_name"
+msgstr "Celia Wolfmere"
+
+msgid "data.role.char_coast_alaric_saltmere.display_name"
+msgstr "Ser Alaric Saltmere"
+
+msgid "data.role.char_coast_ansel_durnwick.display_name"
+msgstr "Ser Ansel Durnwick"
+
+msgid "data.role.char_coast_berengar_seabrook.display_name"
+msgstr "Ser Berengar Seabrook"
+
+msgid "data.role.char_coast_cedric_bellhaven.display_name"
+msgstr "Ser Cedric Bellhaven"
+
+msgid "data.role.char_coast_dorian_tideford.display_name"
+msgstr "Ser Dorian Tideford"
+
+msgid "data.role.char_coast_edric_marrick.display_name"
+msgstr "Ser Edric Marrick"
+
+msgid "data.role.char_coast_emrys_oakhaven.display_name"
+msgstr "Ser Emrys Oakhaven"
+
+msgid "data.role.char_coast_florian_windmere.display_name"
+msgstr "Ser Florian Windmere"
+
+msgid "data.role.char_coast_gareth_saltmere.display_name"
+msgstr "Ser Gareth Saltmere"
+
+msgid "data.role.char_coast_hadrian_tideford.display_name"
+msgstr "Ser Hadrian Tideford"
+
+msgid "data.role.char_coast_ivo_seabrook.display_name"
+msgstr "Ser Ivo Seabrook"
+
+msgid "data.role.char_coast_jory_bellhaven.display_name"
+msgstr "Ser Jory Bellhaven"
+
+msgid "data.role.char_coast_kester_marrick.display_name"
+msgstr "Ser Kester Marrick"
+
+msgid "data.role.char_coast_lucan_oakhaven.display_name"
+msgstr "Ser Lucan Oakhaven"
+
+msgid "data.role.char_dorian_ashvale.display_name"
+msgstr "Dorian Ashvale"
+
+msgid "data.role.char_dorian_blackthorn.display_name"
+msgstr "Dorian Blackthorn"
+
+msgid "data.role.char_dorian_fenwick.display_name"
+msgstr "Dorian Fenwick"
+
+msgid "data.role.char_dorian_harrow.display_name"
+msgstr "Dorian Harrow"
+
+msgid "data.role.char_dorian_redwater.display_name"
+msgstr "Dorian Redwater"
+
+msgid "data.role.char_dorian_stonehelm.display_name"
+msgstr "Dorian Stonehelm"
+
+msgid "data.role.char_dorian_wolfmere.display_name"
+msgstr "Dorian Wolfmere"
+
+msgid "data.role.char_duke_tomas.display_name"
+msgstr "Duke Tomas Valorin"
+
+msgid "data.role.char_elin_ashvale.display_name"
+msgstr "Elin Ashvale"
+
+msgid "data.role.char_elin_blackthorn.display_name"
+msgstr "Elin Blackthorn"
+
+msgid "data.role.char_elin_fenwick.display_name"
+msgstr "Elin Fenwick"
+
+msgid "data.role.char_elin_harrow.display_name"
+msgstr "Elin Harrow"
+
+msgid "data.role.char_elin_redwater.display_name"
+msgstr "Elin Redwater"
+
+msgid "data.role.char_elin_stonehelm.display_name"
+msgstr "Elin Stonehelm"
+
+msgid "data.role.char_elin_wolfmere.display_name"
+msgstr "Elin Wolfmere"
+
+msgid "data.role.char_emperor.display_name"
+msgstr "Emperor Constans"
+
+msgid "data.role.char_empire_adelina_marcellan.display_name"
+msgstr "Dame Adelina Marcellan"
+
+msgid "data.role.char_empire_alaric_aurelian.display_name"
+msgstr "Ser Alaric Aurelian"
+
+msgid "data.role.char_empire_alaric_constans.display_name"
+msgstr "Ser Alaric Constans"
+
+msgid "data.role.char_empire_ansel_severin.display_name"
+msgstr "Ser Ansel Severin"
+
+msgid "data.role.char_empire_ansel_valerius.display_name"
+msgstr "Ser Ansel Valerius"
+
+msgid "data.role.char_empire_beatrice_aurelian.display_name"
+msgstr "Dame Beatrice Aurelian"
+
+msgid "data.role.char_empire_berengar_cassivar.display_name"
+msgstr "Ser Berengar Cassivar"
+
+msgid "data.role.char_empire_berengar_marcellan.display_name"
+msgstr "Ser Berengar Marcellan"
+
+msgid "data.role.char_empire_cecily_severin.display_name"
+msgstr "Dame Cecily Severin"
+
+msgid "data.role.char_empire_cedric_aurelian.display_name"
+msgstr "Ser Cedric Aurelian"
+
+msgid "data.role.char_empire_cedric_dravik.display_name"
+msgstr "Ser Cedric Dravik"
+
+msgid "data.role.char_empire_delphine_cassivar.display_name"
+msgstr "Dame Delphine Cassivar"
+
+msgid "data.role.char_empire_dorian_bellacor.display_name"
+msgstr "Ser Dorian Bellacor"
+
+msgid "data.role.char_empire_dorian_severin.display_name"
+msgstr "Ser Dorian Severin"
+
+msgid "data.role.char_empire_edric_cassivar.display_name"
+msgstr "Ser Edric Cassivar"
+
+msgid "data.role.char_empire_edric_constans.display_name"
+msgstr "Ser Edric Constans"
+
+msgid "data.role.char_empire_eleanor_dravik.display_name"
+msgstr "Dame Eleanor Dravik"
+
+msgid "data.role.char_empire_emrys_dravik.display_name"
+msgstr "Ser Emrys Dravik"
+
+msgid "data.role.char_empire_emrys_valerius.display_name"
+msgstr "Ser Emrys Valerius"
+
+msgid "data.role.char_empire_florian_bellacor.display_name"
+msgstr "Ser Florian Bellacor"
+
+msgid "data.role.char_empire_florian_marcellan.display_name"
+msgstr "Ser Florian Marcellan"
+
+msgid "data.role.char_empire_freya_bellacor.display_name"
+msgstr "Dame Freya Bellacor"
+
+msgid "data.role.char_empire_gareth_aurelian.display_name"
+msgstr "Ser Gareth Aurelian"
+
+msgid "data.role.char_empire_gareth_constans.display_name"
+msgstr "Ser Gareth Constans"
+
+msgid "data.role.char_empire_gisela_constans.display_name"
+msgstr "Dame Gisela Constans"
+
+msgid "data.role.char_empire_hadrian_severin.display_name"
+msgstr "Ser Hadrian Severin"
+
+msgid "data.role.char_empire_hadrian_valerius.display_name"
+msgstr "Ser Hadrian Valerius"
+
+msgid "data.role.char_empire_helena_valerius.display_name"
+msgstr "Dame Helena Valerius"
+
+msgid "data.role.char_empire_isolde_marcellan.display_name"
+msgstr "Dame Isolde Marcellan"
+
+msgid "data.role.char_empire_ivo_cassivar.display_name"
+msgstr "Ser Ivo Cassivar"
+
+msgid "data.role.char_empire_ivo_marcellan.display_name"
+msgstr "Ser Ivo Marcellan"
+
+msgid "data.role.char_empire_jasper_aurelian.display_name"
+msgstr "Ser Jasper Aurelian"
+
+msgid "data.role.char_empire_jasper_dravik.display_name"
+msgstr "Ser Jasper Dravik"
+
+msgid "data.role.char_empire_johanna_aurelian.display_name"
+msgstr "Dame Johanna Aurelian"
+
+msgid "data.role.char_empire_kateryn_severin.display_name"
+msgstr "Dame Kateryn Severin"
+
+msgid "data.role.char_empire_leofric_bellacor.display_name"
+msgstr "Ser Leofric Bellacor"
+
+msgid "data.role.char_empire_leofric_severin.display_name"
+msgstr "Ser Leofric Severin"
+
+msgid "data.role.char_empire_leonora_cassivar.display_name"
+msgstr "Dame Leonora Cassivar"
+
+msgid "data.role.char_empire_lucan_cassivar.display_name"
+msgstr "Ser Lucan Cassivar"
+
+msgid "data.role.char_empire_maelis_dravik.display_name"
+msgstr "Dame Maelis Dravik"
+
+msgid "data.role.char_empire_merek_dravik.display_name"
+msgstr "Ser Merek Dravik"
+
+msgid "data.role.char_empire_nerissa_bellacor.display_name"
+msgstr "Dame Nerissa Bellacor"
+
+msgid "data.role.char_empire_odette_constans.display_name"
+msgstr "Dame Odette Constans"
+
+msgid "data.role.char_empire_odo_bellacor.display_name"
+msgstr "Ser Odo Bellacor"
+
+msgid "data.role.char_empire_percival_constans.display_name"
+msgstr "Ser Percival Constans"
+
+msgid "data.role.char_empire_philippa_valerius.display_name"
+msgstr "Dame Philippa Valerius"
+
+msgid "data.role.char_empire_quentin_valerius.display_name"
+msgstr "Ser Quentin Valerius"
+
+msgid "data.role.char_empire_roderic_marcellan.display_name"
+msgstr "Ser Roderic Marcellan"
+
+msgid "data.role.char_empire_rosamund_marcellan.display_name"
+msgstr "Dame Rosamund Marcellan"
+
+msgid "data.role.char_empire_sabina_aurelian.display_name"
+msgstr "Dame Sabina Aurelian"
+
+msgid "data.role.char_empire_silas_aurelian.display_name"
+msgstr "Ser Silas Aurelian"
+
+msgid "data.role.char_empire_sybilla_severin.display_name"
+msgstr "Dame Sybilla Severin"
+
+msgid "data.role.char_empire_theobald_severin.display_name"
+msgstr "Ser Theobald Severin"
+
+msgid "data.role.char_empire_theodora_cassivar.display_name"
+msgstr "Dame Theodora Cassivar"
+
+msgid "data.role.char_empire_tristan_cassivar.display_name"
+msgstr "Ser Tristan Cassivar"
+
+msgid "data.role.char_empire_ulric_dravik.display_name"
+msgstr "Ser Ulric Dravik"
+
+msgid "data.role.char_empire_ursula_dravik.display_name"
+msgstr "Dame Ursula Dravik"
+
+msgid "data.role.char_empire_valerian_bellacor.display_name"
+msgstr "Ser Valerian Bellacor"
+
+msgid "data.role.char_empire_verena_bellacor.display_name"
+msgstr "Dame Verena Bellacor"
+
+msgid "data.role.char_empire_wilhelma_constans.display_name"
+msgstr "Dame Wilhelma Constans"
+
+msgid "data.role.char_empire_wulfric_constans.display_name"
+msgstr "Ser Wulfric Constans"
+
+msgid "data.role.char_empire_ysabel_valerius.display_name"
+msgstr "Dame Ysabel Valerius"
+
+msgid "data.role.char_empire_ysarn_valerius.display_name"
+msgstr "Ser Ysarn Valerius"
+
+msgid "data.role.char_envoy_petra.display_name"
+msgstr "Envoy Petra Kolev"
+
+msgid "data.role.char_florian_ashvale.display_name"
+msgstr "Florian Ashvale"
+
+msgid "data.role.char_florian_blackthorn.display_name"
+msgstr "Florian Blackthorn"
+
+msgid "data.role.char_florian_fenwick.display_name"
+msgstr "Florian Fenwick"
+
+msgid "data.role.char_florian_harrow.display_name"
+msgstr "Florian Harrow"
+
+msgid "data.role.char_florian_redwater.display_name"
+msgstr "Florian Redwater"
+
+msgid "data.role.char_florian_stonehelm.display_name"
+msgstr "Florian Stonehelm"
+
+msgid "data.role.char_florian_wolfmere.display_name"
+msgstr "Florian Wolfmere"
+
+msgid "data.role.char_gareth_ashvale.display_name"
+msgstr "Gareth Ashvale"
+
+msgid "data.role.char_gareth_blackthorn.display_name"
+msgstr "Gareth Blackthorn"
+
+msgid "data.role.char_gareth_fenwick.display_name"
+msgstr "Gareth Fenwick"
+
+msgid "data.role.char_gareth_harrow.display_name"
+msgstr "Gareth Harrow"
+
+msgid "data.role.char_gareth_redwater.display_name"
+msgstr "Gareth Redwater"
+
+msgid "data.role.char_gareth_stonehelm.display_name"
+msgstr "Gareth Stonehelm"
+
+msgid "data.role.char_gareth_wolfmere.display_name"
+msgstr "Gareth Wolfmere"
+
+msgid "data.role.char_guildmaster_tessa.display_name"
+msgstr "Guildmaster Tessa Marden"
+
+msgid "data.role.char_helena_ashvale.display_name"
+msgstr "Helena Ashvale"
+
+msgid "data.role.char_helena_blackthorn.display_name"
+msgstr "Helena Blackthorn"
+
+msgid "data.role.char_helena_fenwick.display_name"
+msgstr "Helena Fenwick"
+
+msgid "data.role.char_helena_harrow.display_name"
+msgstr "Helena Harrow"
+
+msgid "data.role.char_helena_redwater.display_name"
+msgstr "Helena Redwater"
+
+msgid "data.role.char_helena_stonehelm.display_name"
+msgstr "Helena Stonehelm"
+
+msgid "data.role.char_helena_wolfmere.display_name"
+msgstr "Helena Wolfmere"
+
+msgid "data.role.char_highland_adelina_falkenholt.display_name"
+msgstr "Dame Adelina Falkenholt"
+
+msgid "data.role.char_highland_alaric_voss.display_name"
+msgstr "Ser Alaric Voss"
+
+msgid "data.role.char_highland_ansel_eldenmark.display_name"
+msgstr "Ser Ansel Eldenmark"
+
+msgid "data.role.char_highland_beatrice_norvik.display_name"
+msgstr "Dame Beatrice Norvik"
+
+msgid "data.role.char_highland_berengar_falkenholt.display_name"
+msgstr "Ser Berengar Falkenholt"
+
+msgid "data.role.char_highland_cecily_stenwald.display_name"
+msgstr "Dame Cecily Stenwald"
+
+msgid "data.role.char_highland_cedric_norvik.display_name"
+msgstr "Ser Cedric Norvik"
+
+msgid "data.role.char_highland_delphine_wulden.display_name"
+msgstr "Dame Delphine Wulden"
+
+msgid "data.role.char_highland_dorian_stenwald.display_name"
+msgstr "Ser Dorian Stenwald"
+
+msgid "data.role.char_highland_edric_wulden.display_name"
+msgstr "Ser Edric Wulden"
+
+msgid "data.role.char_highland_eleanor_arkenfell.display_name"
+msgstr "Dame Eleanor Arkenfell"
+
+msgid "data.role.char_highland_emrys_arkenfell.display_name"
+msgstr "Ser Emrys Arkenfell"
+
+msgid "data.role.char_highland_florian_ravensholt.display_name"
+msgstr "Ser Florian Ravensholt"
+
+msgid "data.role.char_highland_freya_ravensholt.display_name"
+msgstr "Dame Freya Ravensholt"
+
+msgid "data.role.char_highland_gareth_voss.display_name"
+msgstr "Ser Gareth Voss"
+
+msgid "data.role.char_highland_gisela_voss.display_name"
+msgstr "Dame Gisela Voss"
+
+msgid "data.role.char_highland_hadrian_eldenmark.display_name"
+msgstr "Ser Hadrian Eldenmark"
+
+msgid "data.role.char_highland_helena_eldenmark.display_name"
+msgstr "Dame Helena Eldenmark"
+
+msgid "data.role.char_highland_isolde_falkenholt.display_name"
+msgstr "Dame Isolde Falkenholt"
+
+msgid "data.role.char_highland_ivo_falkenholt.display_name"
+msgstr "Ser Ivo Falkenholt"
+
+msgid "data.role.char_highland_jasper_norvik.display_name"
+msgstr "Ser Jasper Norvik"
+
+msgid "data.role.char_highland_johanna_norvik.display_name"
+msgstr "Dame Johanna Norvik"
+
+msgid "data.role.char_highland_kateryn_stenwald.display_name"
+msgstr "Dame Kateryn Stenwald"
+
+msgid "data.role.char_highland_leofric_stenwald.display_name"
+msgstr "Ser Leofric Stenwald"
+
+msgid "data.role.char_highland_leonora_wulden.display_name"
+msgstr "Dame Leonora Wulden"
+
+msgid "data.role.char_highland_lucan_wulden.display_name"
+msgstr "Ser Lucan Wulden"
+
+msgid "data.role.char_highland_merek_arkenfell.display_name"
+msgstr "Ser Merek Arkenfell"
+
+msgid "data.role.char_highland_odo_ravensholt.display_name"
+msgstr "Ser Odo Ravensholt"
+
+msgid "data.role.char_highland_percival_voss.display_name"
+msgstr "Ser Percival Voss"
+
+msgid "data.role.char_highland_quentin_eldenmark.display_name"
+msgstr "Ser Quentin Eldenmark"
+
+msgid "data.role.char_highland_roderic_falkenholt.display_name"
+msgstr "Ser Roderic Falkenholt"
+
+msgid "data.role.char_highland_silas_norvik.display_name"
+msgstr "Ser Silas Norvik"
+
+msgid "data.role.char_highland_theobald_stenwald.display_name"
+msgstr "Ser Theobald Stenwald"
+
+msgid "data.role.char_highland_tristan_wulden.display_name"
+msgstr "Ser Tristan Wulden"
+
+msgid "data.role.char_highland_ulric_arkenfell.display_name"
+msgstr "Ser Ulric Arkenfell"
+
+msgid "data.role.char_highland_valerian_ravensholt.display_name"
+msgstr "Ser Valerian Ravensholt"
+
+msgid "data.role.char_highland_wulfric_voss.display_name"
+msgstr "Ser Wulfric Voss"
+
+msgid "data.role.char_highland_ysarn_eldenmark.display_name"
+msgstr "Ser Ysarn Eldenmark"
+
+msgid "data.role.char_ivor_ashvale.display_name"
+msgstr "Ivor Ashvale"
+
+msgid "data.role.char_ivor_blackthorn.display_name"
+msgstr "Ivor Blackthorn"
+
+msgid "data.role.char_ivor_fenwick.display_name"
+msgstr "Ivor Fenwick"
+
+msgid "data.role.char_ivor_harrow.display_name"
+msgstr "Ivor Harrow"
+
+msgid "data.role.char_ivor_redwater.display_name"
+msgstr "Ivor Redwater"
+
+msgid "data.role.char_ivor_stonehelm.display_name"
+msgstr "Ivor Stonehelm"
+
+msgid "data.role.char_ivor_wolfmere.display_name"
+msgstr "Ivor Wolfmere"
+
+msgid "data.role.char_joanna_ashvale.display_name"
+msgstr "Joanna Ashvale"
+
+msgid "data.role.char_joanna_blackthorn.display_name"
+msgstr "Joanna Blackthorn"
+
+msgid "data.role.char_joanna_fenwick.display_name"
+msgstr "Joanna Fenwick"
+
+msgid "data.role.char_joanna_harrow.display_name"
+msgstr "Joanna Harrow"
+
+msgid "data.role.char_joanna_redwater.display_name"
+msgstr "Joanna Redwater"
+
+msgid "data.role.char_joanna_stonehelm.display_name"
+msgstr "Joanna Stonehelm"
+
+msgid "data.role.char_joanna_wolfmere.display_name"
+msgstr "Joanna Wolfmere"
+
+msgid "data.role.char_kieran_ashvale.display_name"
+msgstr "Kieran Ashvale"
+
+msgid "data.role.char_kieran_blackthorn.display_name"
+msgstr "Kieran Blackthorn"
+
+msgid "data.role.char_kieran_fenwick.display_name"
+msgstr "Kieran Fenwick"
+
+msgid "data.role.char_kieran_harrow.display_name"
+msgstr "Kieran Harrow"
+
+msgid "data.role.char_kieran_redwater.display_name"
+msgstr "Kieran Redwater"
+
+msgid "data.role.char_kieran_stonehelm.display_name"
+msgstr "Kieran Stonehelm"
+
+msgid "data.role.char_kieran_wolfmere.display_name"
+msgstr "Kieran Wolfmere"
+
+msgid "data.role.char_king_osric.display_name"
+msgstr "Warchief Osric of {raider_realm}"
+
+msgid "data.role.char_lady_corina.display_name"
+msgstr "Lady Corina Ashvale"
+
+msgid "data.role.char_lady_ysolde.display_name"
+msgstr "Lady Ysolde Valorin"
+
+msgid "data.role.char_lord_edgar.display_name"
+msgstr "Lord Edgar Harrow"
+
+msgid "data.role.char_lord_malvern.display_name"
+msgstr "Lord Malvern"
+
+msgid "data.role.char_lucia_ashvale.display_name"
+msgstr "Lucia Ashvale"
+
+msgid "data.role.char_lucia_blackthorn.display_name"
+msgstr "Lucia Blackthorn"
+
+msgid "data.role.char_lucia_fenwick.display_name"
+msgstr "Lucia Fenwick"
+
+msgid "data.role.char_lucia_harrow.display_name"
+msgstr "Lucia Harrow"
+
+msgid "data.role.char_lucia_redwater.display_name"
+msgstr "Lucia Redwater"
+
+msgid "data.role.char_lucia_stonehelm.display_name"
+msgstr "Lucia Stonehelm"
+
+msgid "data.role.char_lucia_wolfmere.display_name"
+msgstr "Lucia Wolfmere"
+
+msgid "data.role.char_march_adelina_brynden.display_name"
+msgstr "Dame Adelina Brynden"
+
+msgid "data.role.char_march_adelina_ironmere.display_name"
+msgstr "Dame Adelina Ironmere"
+
+msgid "data.role.char_march_adelina_redmont.display_name"
+msgstr "Dame Adelina Redmont"
+
+msgid "data.role.char_march_alaric_gildenford.display_name"
+msgstr "Ser Alaric Gildenford"
+
+msgid "data.role.char_march_alaric_ironmere.display_name"
+msgstr "Ser Alaric Ironmere"
+
+msgid "data.role.char_march_alaric_rookmere.display_name"
+msgstr "Ser Alaric Rookmere"
+
+msgid "data.role.char_march_ansel_greybarrow.display_name"
+msgstr "Ser Ansel Greybarrow"
+
+msgid "data.role.char_march_ansel_hartwyck.display_name"
+msgstr "Ser Ansel Hartwyck"
+
+msgid "data.role.char_march_ansel_westervale.display_name"
+msgstr "Ser Ansel Westervale"
+
+msgid "data.role.char_march_beatrice_gildenford.display_name"
+msgstr "Dame Beatrice Gildenford"
+
+msgid "data.role.char_march_beatrice_rookmere.display_name"
+msgstr "Dame Beatrice Rookmere"
+
+msgid "data.role.char_march_beatrice_westervale.display_name"
+msgstr "Dame Beatrice Westervale"
+
+msgid "data.role.char_march_berengar_brynden.display_name"
+msgstr "Ser Berengar Brynden"
+
+msgid "data.role.char_march_berengar_ironmere.display_name"
+msgstr "Ser Berengar Ironmere"
+
+msgid "data.role.char_march_berengar_redmont.display_name"
+msgstr "Ser Berengar Redmont"
+
+msgid "data.role.char_march_cecily_greybarrow.display_name"
+msgstr "Dame Cecily Greybarrow"
+
+msgid "data.role.char_march_cecily_hartwyck.display_name"
+msgstr "Dame Cecily Hartwyck"
+
+msgid "data.role.char_march_cecily_redmont.display_name"
+msgstr "Dame Cecily Redmont"
+
+msgid "data.role.char_march_cedric_gildenford.display_name"
+msgstr "Ser Cedric Gildenford"
+
+msgid "data.role.char_march_cedric_rookmere.display_name"
+msgstr "Ser Cedric Rookmere"
+
+msgid "data.role.char_march_cedric_westervale.display_name"
+msgstr "Ser Cedric Westervale"
+
+msgid "data.role.char_march_delphine_brynden.display_name"
+msgstr "Dame Delphine Brynden"
+
+msgid "data.role.char_march_delphine_gildenford.display_name"
+msgstr "Dame Delphine Gildenford"
+
+msgid "data.role.char_march_delphine_ironmere.display_name"
+msgstr "Dame Delphine Ironmere"
+
+msgid "data.role.char_march_dorian_greybarrow.display_name"
+msgstr "Ser Dorian Greybarrow"
+
+msgid "data.role.char_march_dorian_hartwyck.display_name"
+msgstr "Ser Dorian Hartwyck"
+
+msgid "data.role.char_march_dorian_redmont.display_name"
+msgstr "Ser Dorian Redmont"
+
+msgid "data.role.char_march_edric_brynden.display_name"
+msgstr "Ser Edric Brynden"
+
+msgid "data.role.char_march_edric_gildenford.display_name"
+msgstr "Ser Edric Gildenford"
+
+msgid "data.role.char_march_edric_ironmere.display_name"
+msgstr "Ser Edric Ironmere"
+
+msgid "data.role.char_march_eleanor_hartwyck.display_name"
+msgstr "Dame Eleanor Hartwyck"
+
+msgid "data.role.char_march_eleanor_rookmere.display_name"
+msgstr "Dame Eleanor Rookmere"
+
+msgid "data.role.char_march_eleanor_westervale.display_name"
+msgstr "Dame Eleanor Westervale"
+
+msgid "data.role.char_march_emrys_hartwyck.display_name"
+msgstr "Ser Emrys Hartwyck"
+
+msgid "data.role.char_march_emrys_rookmere.display_name"
+msgstr "Ser Emrys Rookmere"
+
+msgid "data.role.char_march_emrys_westervale.display_name"
+msgstr "Ser Emrys Westervale"
+
+msgid "data.role.char_march_florian_brynden.display_name"
+msgstr "Ser Florian Brynden"
+
+msgid "data.role.char_march_florian_greybarrow.display_name"
+msgstr "Ser Florian Greybarrow"
+
+msgid "data.role.char_march_florian_redmont.display_name"
+msgstr "Ser Florian Redmont"
+
+msgid "data.role.char_march_freya_brynden.display_name"
+msgstr "Dame Freya Brynden"
+
+msgid "data.role.char_march_freya_greybarrow.display_name"
+msgstr "Dame Freya Greybarrow"
+
+msgid "data.role.char_march_freya_redmont.display_name"
+msgstr "Dame Freya Redmont"
+
+msgid "data.role.char_march_gareth_gildenford.display_name"
+msgstr "Ser Gareth Gildenford"
+
+msgid "data.role.char_march_gareth_ironmere.display_name"
+msgstr "Ser Gareth Ironmere"
+
+msgid "data.role.char_march_gareth_rookmere.display_name"
+msgstr "Ser Gareth Rookmere"
+
+msgid "data.role.char_march_gisela_gildenford.display_name"
+msgstr "Dame Gisela Gildenford"
+
+msgid "data.role.char_march_gisela_ironmere.display_name"
+msgstr "Dame Gisela Ironmere"
+
+msgid "data.role.char_march_gisela_rookmere.display_name"
+msgstr "Dame Gisela Rookmere"
+
+msgid "data.role.char_march_hadrian_greybarrow.display_name"
+msgstr "Ser Hadrian Greybarrow"
+
+msgid "data.role.char_march_hadrian_hartwyck.display_name"
+msgstr "Ser Hadrian Hartwyck"
+
+msgid "data.role.char_march_hadrian_westervale.display_name"
+msgstr "Ser Hadrian Westervale"
+
+msgid "data.role.char_march_helena_greybarrow.display_name"
+msgstr "Dame Helena Greybarrow"
+
+msgid "data.role.char_march_helena_hartwyck.display_name"
+msgstr "Dame Helena Hartwyck"
+
+msgid "data.role.char_march_helena_westervale.display_name"
+msgstr "Dame Helena Westervale"
+
+msgid "data.role.char_march_isolde_brynden.display_name"
+msgstr "Dame Isolde Brynden"
+
+msgid "data.role.char_march_isolde_ironmere.display_name"
+msgstr "Dame Isolde Ironmere"
+
+msgid "data.role.char_march_isolde_redmont.display_name"
+msgstr "Dame Isolde Redmont"
+
+msgid "data.role.char_march_ivo_brynden.display_name"
+msgstr "Ser Ivo Brynden"
+
+msgid "data.role.char_march_ivo_ironmere.display_name"
+msgstr "Ser Ivo Ironmere"
+
+msgid "data.role.char_march_ivo_redmont.display_name"
+msgstr "Ser Ivo Redmont"
+
+msgid "data.role.char_march_jasper_gildenford.display_name"
+msgstr "Ser Jasper Gildenford"
+
+msgid "data.role.char_march_jasper_rookmere.display_name"
+msgstr "Ser Jasper Rookmere"
+
+msgid "data.role.char_march_jasper_westervale.display_name"
+msgstr "Ser Jasper Westervale"
+
+msgid "data.role.char_march_johanna_gildenford.display_name"
+msgstr "Dame Johanna Gildenford"
+
+msgid "data.role.char_march_johanna_rookmere.display_name"
+msgstr "Dame Johanna Rookmere"
+
+msgid "data.role.char_march_kateryn_greybarrow.display_name"
+msgstr "Dame Kateryn Greybarrow"
+
+msgid "data.role.char_march_kateryn_hartwyck.display_name"
+msgstr "Dame Kateryn Hartwyck"
+
+msgid "data.role.char_march_leofric_greybarrow.display_name"
+msgstr "Ser Leofric Greybarrow"
+
+msgid "data.role.char_march_leofric_hartwyck.display_name"
+msgstr "Ser Leofric Hartwyck"
+
+msgid "data.role.char_march_leofric_redmont.display_name"
+msgstr "Ser Leofric Redmont"
+
+msgid "data.role.char_march_leonora_brynden.display_name"
+msgstr "Dame Leonora Brynden"
+
+msgid "data.role.char_march_leonora_ironmere.display_name"
+msgstr "Dame Leonora Ironmere"
+
+msgid "data.role.char_march_lucan_brynden.display_name"
+msgstr "Ser Lucan Brynden"
+
+msgid "data.role.char_march_lucan_gildenford.display_name"
+msgstr "Ser Lucan Gildenford"
+
+msgid "data.role.char_march_lucan_ironmere.display_name"
+msgstr "Ser Lucan Ironmere"
+
+msgid "data.role.char_march_maelis_rookmere.display_name"
+msgstr "Dame Maelis Rookmere"
+
+msgid "data.role.char_march_maelis_westervale.display_name"
+msgstr "Dame Maelis Westervale"
+
+msgid "data.role.char_march_merek_hartwyck.display_name"
+msgstr "Ser Merek Hartwyck"
+
+msgid "data.role.char_march_merek_rookmere.display_name"
+msgstr "Ser Merek Rookmere"
+
+msgid "data.role.char_march_merek_westervale.display_name"
+msgstr "Ser Merek Westervale"
+
+msgid "data.role.char_march_nerissa_greybarrow.display_name"
+msgstr "Dame Nerissa Greybarrow"
+
+msgid "data.role.char_march_nerissa_redmont.display_name"
+msgstr "Dame Nerissa Redmont"
+
+msgid "data.role.char_march_odette_gildenford.display_name"
+msgstr "Dame Odette Gildenford"
+
+msgid "data.role.char_march_odette_ironmere.display_name"
+msgstr "Dame Odette Ironmere"
+
+msgid "data.role.char_march_odo_brynden.display_name"
+msgstr "Ser Odo Brynden"
+
+msgid "data.role.char_march_odo_greybarrow.display_name"
+msgstr "Ser Odo Greybarrow"
+
+msgid "data.role.char_march_odo_redmont.display_name"
+msgstr "Ser Odo Redmont"
+
+msgid "data.role.char_march_percival_gildenford.display_name"
+msgstr "Ser Percival Gildenford"
+
+msgid "data.role.char_march_percival_ironmere.display_name"
+msgstr "Ser Percival Ironmere"
+
+msgid "data.role.char_march_percival_rookmere.display_name"
+msgstr "Ser Percival Rookmere"
+
+msgid "data.role.char_march_philippa_hartwyck.display_name"
+msgstr "Dame Philippa Hartwyck"
+
+msgid "data.role.char_march_philippa_westervale.display_name"
+msgstr "Dame Philippa Westervale"
+
+msgid "data.role.char_march_quentin_greybarrow.display_name"
+msgstr "Ser Quentin Greybarrow"
+
+msgid "data.role.char_march_quentin_hartwyck.display_name"
+msgstr "Ser Quentin Hartwyck"
+
+msgid "data.role.char_march_quentin_westervale.display_name"
+msgstr "Ser Quentin Westervale"
+
+msgid "data.role.char_march_roderic_brynden.display_name"
+msgstr "Ser Roderic Brynden"
+
+msgid "data.role.char_march_roderic_ironmere.display_name"
+msgstr "Ser Roderic Ironmere"
+
+msgid "data.role.char_march_roderic_redmont.display_name"
+msgstr "Ser Roderic Redmont"
+
+msgid "data.role.char_march_rosamund_brynden.display_name"
+msgstr "Dame Rosamund Brynden"
+
+msgid "data.role.char_march_rosamund_redmont.display_name"
+msgstr "Dame Rosamund Redmont"
+
+msgid "data.role.char_march_sabina_gildenford.display_name"
+msgstr "Dame Sabina Gildenford"
+
+msgid "data.role.char_march_sabina_rookmere.display_name"
+msgstr "Dame Sabina Rookmere"
+
+msgid "data.role.char_march_silas_gildenford.display_name"
+msgstr "Ser Silas Gildenford"
+
+msgid "data.role.char_march_silas_rookmere.display_name"
+msgstr "Ser Silas Rookmere"
+
+msgid "data.role.char_march_silas_westervale.display_name"
+msgstr "Ser Silas Westervale"
+
+msgid "data.role.char_march_sybilla_greybarrow.display_name"
+msgstr "Dame Sybilla Greybarrow"
+
+msgid "data.role.char_march_sybilla_hartwyck.display_name"
+msgstr "Dame Sybilla Hartwyck"
+
+msgid "data.role.char_march_theobald_greybarrow.display_name"
+msgstr "Ser Theobald Greybarrow"
+
+msgid "data.role.char_march_theobald_hartwyck.display_name"
+msgstr "Ser Theobald Hartwyck"
+
+msgid "data.role.char_march_theobald_redmont.display_name"
+msgstr "Ser Theobald Redmont"
+
+msgid "data.role.char_march_theodora_brynden.display_name"
+msgstr "Dame Theodora Brynden"
+
+msgid "data.role.char_march_theodora_ironmere.display_name"
+msgstr "Dame Theodora Ironmere"
+
+msgid "data.role.char_march_tristan_brynden.display_name"
+msgstr "Ser Tristan Brynden"
+
+msgid "data.role.char_march_tristan_gildenford.display_name"
+msgstr "Ser Tristan Gildenford"
+
+msgid "data.role.char_march_tristan_ironmere.display_name"
+msgstr "Ser Tristan Ironmere"
+
+msgid "data.role.char_march_ulric_hartwyck.display_name"
+msgstr "Ser Ulric Hartwyck"
+
+msgid "data.role.char_march_ulric_rookmere.display_name"
+msgstr "Ser Ulric Rookmere"
+
+msgid "data.role.char_march_ulric_westervale.display_name"
+msgstr "Ser Ulric Westervale"
+
+msgid "data.role.char_march_ursula_rookmere.display_name"
+msgstr "Dame Ursula Rookmere"
+
+msgid "data.role.char_march_ursula_westervale.display_name"
+msgstr "Dame Ursula Westervale"
+
+msgid "data.role.char_march_valerian_brynden.display_name"
+msgstr "Ser Valerian Brynden"
+
+msgid "data.role.char_march_valerian_greybarrow.display_name"
+msgstr "Ser Valerian Greybarrow"
+
+msgid "data.role.char_march_valerian_redmont.display_name"
+msgstr "Ser Valerian Redmont"
+
+msgid "data.role.char_march_verena_greybarrow.display_name"
+msgstr "Dame Verena Greybarrow"
+
+msgid "data.role.char_march_verena_redmont.display_name"
+msgstr "Dame Verena Redmont"
+
+msgid "data.role.char_march_wilhelma_gildenford.display_name"
+msgstr "Dame Wilhelma Gildenford"
+
+msgid "data.role.char_march_wilhelma_ironmere.display_name"
+msgstr "Dame Wilhelma Ironmere"
+
+msgid "data.role.char_march_wulfric_gildenford.display_name"
+msgstr "Ser Wulfric Gildenford"
+
+msgid "data.role.char_march_wulfric_ironmere.display_name"
+msgstr "Ser Wulfric Ironmere"
+
+msgid "data.role.char_march_wulfric_rookmere.display_name"
+msgstr "Ser Wulfric Rookmere"
+
+msgid "data.role.char_march_ysabel_hartwyck.display_name"
+msgstr "Dame Ysabel Hartwyck"
+
+msgid "data.role.char_march_ysabel_westervale.display_name"
+msgstr "Dame Ysabel Westervale"
+
+msgid "data.role.char_march_ysarn_greybarrow.display_name"
+msgstr "Ser Ysarn Greybarrow"
+
+msgid "data.role.char_march_ysarn_hartwyck.display_name"
+msgstr "Ser Ysarn Hartwyck"
+
+msgid "data.role.char_march_ysarn_westervale.display_name"
+msgstr "Ser Ysarn Westervale"
+
+msgid "data.role.char_merek_ashvale.display_name"
+msgstr "Merek Ashvale"
+
+msgid "data.role.char_merek_blackthorn.display_name"
+msgstr "Merek Blackthorn"
+
+msgid "data.role.char_merek_fenwick.display_name"
+msgstr "Merek Fenwick"
+
+msgid "data.role.char_merek_harrow.display_name"
+msgstr "Merek Harrow"
+
+msgid "data.role.char_merek_redwater.display_name"
+msgstr "Merek Redwater"
+
+msgid "data.role.char_merek_stonehelm.display_name"
+msgstr "Merek Stonehelm"
+
+msgid "data.role.char_merek_wolfmere.display_name"
+msgstr "Merek Wolfmere"
+
+msgid "data.role.char_neighbor_adelina_alderwick.display_name"
+msgstr "Dame Adelina Alderwick"
+
+msgid "data.role.char_neighbor_alaric_kolev.display_name"
+msgstr "Ser Alaric Kolev"
+
+msgid "data.role.char_neighbor_ansel_greyfell.display_name"
+msgstr "Ser Ansel Greyfell"
+
+msgid "data.role.char_neighbor_beatrice_rookford.display_name"
+msgstr "Dame Beatrice Rookford"
+
+msgid "data.role.char_neighbor_berengar_alderwick.display_name"
+msgstr "Ser Berengar Alderwick"
+
+msgid "data.role.char_neighbor_cecily_veyne.display_name"
+msgstr "Dame Cecily Veyne"
+
+msgid "data.role.char_neighbor_cedric_rookford.display_name"
+msgstr "Ser Cedric Rookford"
+
+msgid "data.role.char_neighbor_delphine_highbrook.display_name"
+msgstr "Dame Delphine Highbrook"
+
+msgid "data.role.char_neighbor_dorian_veyne.display_name"
+msgstr "Ser Dorian Veyne"
+
+msgid "data.role.char_neighbor_edric_highbrook.display_name"
+msgstr "Ser Edric Highbrook"
+
+msgid "data.role.char_neighbor_eleanor_wintermere.display_name"
+msgstr "Dame Eleanor Wintermere"
+
+msgid "data.role.char_neighbor_emrys_wintermere.display_name"
+msgstr "Ser Emrys Wintermere"
+
+msgid "data.role.char_neighbor_florian_stoneleigh.display_name"
+msgstr "Ser Florian Stoneleigh"
+
+msgid "data.role.char_neighbor_freya_stoneleigh.display_name"
+msgstr "Dame Freya Stoneleigh"
+
+msgid "data.role.char_neighbor_gareth_kolev.display_name"
+msgstr "Ser Gareth Kolev"
+
+msgid "data.role.char_neighbor_gisela_kolev.display_name"
+msgstr "Dame Gisela Kolev"
+
+msgid "data.role.char_neighbor_hadrian_greyfell.display_name"
+msgstr "Ser Hadrian Greyfell"
+
+msgid "data.role.char_neighbor_helena_greyfell.display_name"
+msgstr "Dame Helena Greyfell"
+
+msgid "data.role.char_neighbor_isolde_alderwick.display_name"
+msgstr "Dame Isolde Alderwick"
+
+msgid "data.role.char_neighbor_ivo_alderwick.display_name"
+msgstr "Ser Ivo Alderwick"
+
+msgid "data.role.char_neighbor_jasper_rookford.display_name"
+msgstr "Ser Jasper Rookford"
+
+msgid "data.role.char_neighbor_johanna_rookford.display_name"
+msgstr "Dame Johanna Rookford"
+
+msgid "data.role.char_neighbor_leofric_veyne.display_name"
+msgstr "Ser Leofric Veyne"
+
+msgid "data.role.char_neighbor_lucan_highbrook.display_name"
+msgstr "Ser Lucan Highbrook"
+
+msgid "data.role.char_neighbor_merek_wintermere.display_name"
+msgstr "Ser Merek Wintermere"
+
+msgid "data.role.char_neighbor_odo_stoneleigh.display_name"
+msgstr "Ser Odo Stoneleigh"
+
+msgid "data.role.char_neighbor_percival_kolev.display_name"
+msgstr "Ser Percival Kolev"
+
+msgid "data.role.char_neighbor_quentin_greyfell.display_name"
+msgstr "Ser Quentin Greyfell"
+
+msgid "data.role.char_neighbor_roderic_alderwick.display_name"
+msgstr "Ser Roderic Alderwick"
+
+msgid "data.role.char_neighbor_silas_rookford.display_name"
+msgstr "Ser Silas Rookford"
+
+msgid "data.role.char_neighbor_theobald_veyne.display_name"
+msgstr "Ser Theobald Veyne"
+
+msgid "data.role.char_neighbor_tristan_highbrook.display_name"
+msgstr "Ser Tristan Highbrook"
+
+msgid "data.role.char_neighbor_ulric_wintermere.display_name"
+msgstr "Ser Ulric Wintermere"
+
+msgid "data.role.char_neighbor_valerian_stoneleigh.display_name"
+msgstr "Ser Valerian Stoneleigh"
+
+msgid "data.role.char_neighbor_wulfric_kolev.display_name"
+msgstr "Ser Wulfric Kolev"
+
+msgid "data.role.char_neighbor_ysarn_greyfell.display_name"
+msgstr "Ser Ysarn Greyfell"
+
+msgid "data.role.char_nerida_ashvale.display_name"
+msgstr "Nerida Ashvale"
+
+msgid "data.role.char_nerida_blackthorn.display_name"
+msgstr "Nerida Blackthorn"
+
+msgid "data.role.char_nerida_fenwick.display_name"
+msgstr "Nerida Fenwick"
+
+msgid "data.role.char_nerida_harrow.display_name"
+msgstr "Nerida Harrow"
+
+msgid "data.role.char_nerida_redwater.display_name"
+msgstr "Nerida Redwater"
+
+msgid "data.role.char_nerida_stonehelm.display_name"
+msgstr "Nerida Stonehelm"
+
+msgid "data.role.char_nerida_wolfmere.display_name"
+msgstr "Nerida Wolfmere"
+
+msgid "data.role.char_owen_ashvale.display_name"
+msgstr "Owen Ashvale"
+
+msgid "data.role.char_owen_blackthorn.display_name"
+msgstr "Owen Blackthorn"
+
+msgid "data.role.char_owen_fenwick.display_name"
+msgstr "Owen Fenwick"
+
+msgid "data.role.char_owen_harrow.display_name"
+msgstr "Owen Harrow"
+
+msgid "data.role.char_owen_redwater.display_name"
+msgstr "Owen Redwater"
+
+msgid "data.role.char_owen_stonehelm.display_name"
+msgstr "Owen Stonehelm"
+
+msgid "data.role.char_owen_wolfmere.display_name"
+msgstr "Owen Wolfmere"
+
+msgid "data.role.char_philippa_ashvale.display_name"
+msgstr "Philippa Ashvale"
+
+msgid "data.role.char_philippa_blackthorn.display_name"
+msgstr "Philippa Blackthorn"
+
+msgid "data.role.char_philippa_fenwick.display_name"
+msgstr "Philippa Fenwick"
+
+msgid "data.role.char_philippa_harrow.display_name"
+msgstr "Philippa Harrow"
+
+msgid "data.role.char_philippa_redwater.display_name"
+msgstr "Philippa Redwater"
+
+msgid "data.role.char_philippa_stonehelm.display_name"
+msgstr "Philippa Stonehelm"
+
+msgid "data.role.char_philippa_wolfmere.display_name"
+msgstr "Philippa Wolfmere"
+
+msgid "data.role.char_player_adelina_ashvale.display_name"
+msgstr "Dame Adelina Ashvale"
+
+msgid "data.role.char_player_alaric_fenwick.display_name"
+msgstr "Ser Alaric Fenwick"
+
+msgid "data.role.char_player_alaric_valorin.display_name"
+msgstr "Ser Alaric Valorin"
+
+msgid "data.role.char_player_ansel_harrow.display_name"
+msgstr "Ser Ansel Harrow"
+
+msgid "data.role.char_player_ansel_malvern.display_name"
+msgstr "Ser Ansel Malvern"
+
+msgid "data.role.char_player_beatrice_valorin.display_name"
+msgstr "Dame Beatrice Valorin"
+
+msgid "data.role.char_player_berengar_ashvale.display_name"
+msgstr "Ser Berengar Ashvale"
+
+msgid "data.role.char_player_berengar_o_kala.display_name"
+msgstr "Ser Berengar O-kala"
+
+msgid "data.role.char_player_cecily_malvern.display_name"
+msgstr "Dame Cecily Malvern"
+
+msgid "data.role.char_player_cedric_reeve.display_name"
+msgstr "Ser Cedric Reeve"
+
+msgid "data.role.char_player_cedric_valorin.display_name"
+msgstr "Ser Cedric Valorin"
+
+msgid "data.role.char_player_delphine_o_kala.display_name"
+msgstr "Dame Delphine O-kala"
+
+msgid "data.role.char_player_dorian_malvern.display_name"
+msgstr "Ser Dorian Malvern"
+
+msgid "data.role.char_player_dorian_weighhouse.display_name"
+msgstr "Ser Dorian Weighhouse"
+
+msgid "data.role.char_player_edric_fenwick.display_name"
+msgstr "Ser Edric Fenwick"
+
+msgid "data.role.char_player_edric_o_kala.display_name"
+msgstr "Ser Edric O-kala"
+
+msgid "data.role.char_player_eleanor_reeve.display_name"
+msgstr "Dame Eleanor Reeve"
+
+msgid "data.role.char_player_emrys_harrow.display_name"
+msgstr "Ser Emrys Harrow"
+
+msgid "data.role.char_player_emrys_reeve.display_name"
+msgstr "Ser Emrys Reeve"
+
+msgid "data.role.char_player_florian_ashvale.display_name"
+msgstr "Ser Florian Ashvale"
+
+msgid "data.role.char_player_florian_weighhouse.display_name"
+msgstr "Ser Florian Weighhouse"
+
+msgid "data.role.char_player_freya_weighhouse.display_name"
+msgstr "Dame Freya Weighhouse"
+
+msgid "data.role.char_player_gareth_fenwick.display_name"
+msgstr "Ser Gareth Fenwick"
+
+msgid "data.role.char_player_gareth_valorin.display_name"
+msgstr "Ser Gareth Valorin"
+
+msgid "data.role.char_player_gisela_fenwick.display_name"
+msgstr "Dame Gisela Fenwick"
+
+msgid "data.role.char_player_hadrian_harrow.display_name"
+msgstr "Ser Hadrian Harrow"
+
+msgid "data.role.char_player_hadrian_malvern.display_name"
+msgstr "Ser Hadrian Malvern"
+
+msgid "data.role.char_player_helena_harrow.display_name"
+msgstr "Dame Helena Harrow"
+
+msgid "data.role.char_player_isolde_ashvale.display_name"
+msgstr "Dame Isolde Ashvale"
+
+msgid "data.role.char_player_ivo_ashvale.display_name"
+msgstr "Ser Ivo Ashvale"
+
+msgid "data.role.char_player_jasper_valorin.display_name"
+msgstr "Ser Jasper Valorin"
+
+msgid "data.role.char_player_johanna_valorin.display_name"
+msgstr "Dame Johanna Valorin"
+
+msgid "data.role.char_player_kateryn_malvern.display_name"
+msgstr "Dame Kateryn Malvern"
+
+msgid "data.role.char_player_leofric_malvern.display_name"
+msgstr "Ser Leofric Malvern"
+
+msgid "data.role.char_player_leonora_o_kala.display_name"
+msgstr "Dame Leonora O-kala"
+
+msgid "data.role.char_player_lucan_o_kala.display_name"
+msgstr "Ser Lucan O-kala"
+
+msgid "data.role.char_player_maelis_reeve.display_name"
+msgstr "Dame Maelis Reeve"
+
+msgid "data.role.char_player_merek_reeve.display_name"
+msgstr "Ser Merek Reeve"
+
+msgid "data.role.char_player_nerissa_weighhouse.display_name"
+msgstr "Dame Nerissa Weighhouse"
+
+msgid "data.role.char_player_odette_fenwick.display_name"
+msgstr "Dame Odette Fenwick"
+
+msgid "data.role.char_player_odo_weighhouse.display_name"
+msgstr "Ser Odo Weighhouse"
+
+msgid "data.role.char_player_percival_fenwick.display_name"
+msgstr "Ser Percival Fenwick"
+
+msgid "data.role.char_player_philippa_harrow.display_name"
+msgstr "Dame Philippa Harrow"
+
+msgid "data.role.char_player_quentin_harrow.display_name"
+msgstr "Ser Quentin Harrow"
+
+msgid "data.role.char_player_roderic_ashvale.display_name"
+msgstr "Ser Roderic Ashvale"
+
+msgid "data.role.char_player_rosamund_ashvale.display_name"
+msgstr "Dame Rosamund Ashvale"
+
+msgid "data.role.char_player_sabina_valorin.display_name"
+msgstr "Dame Sabina Valorin"
+
+msgid "data.role.char_player_silas_valorin.display_name"
+msgstr "Ser Silas Valorin"
+
+msgid "data.role.char_player_sybilla_malvern.display_name"
+msgstr "Dame Sybilla Malvern"
+
+msgid "data.role.char_player_theobald_malvern.display_name"
+msgstr "Ser Theobald Malvern"
+
+msgid "data.role.char_player_theodora_o_kala.display_name"
+msgstr "Dame Theodora O-kala"
+
+msgid "data.role.char_player_tristan_o_kala.display_name"
+msgstr "Ser Tristan O-kala"
+
+msgid "data.role.char_player_ulric_reeve.display_name"
+msgstr "Ser Ulric Reeve"
+
+msgid "data.role.char_player_ursula_reeve.display_name"
+msgstr "Dame Ursula Reeve"
+
+msgid "data.role.char_player_valerian_weighhouse.display_name"
+msgstr "Ser Valerian Weighhouse"
+
+msgid "data.role.char_player_verena_weighhouse.display_name"
+msgstr "Dame Verena Weighhouse"
+
+msgid "data.role.char_player_wilhelma_fenwick.display_name"
+msgstr "Dame Wilhelma Fenwick"
+
+msgid "data.role.char_player_wulfric_fenwick.display_name"
+msgstr "Ser Wulfric Fenwick"
+
+msgid "data.role.char_player_ysabel_harrow.display_name"
+msgstr "Dame Ysabel Harrow"
+
+msgid "data.role.char_player_ysarn_harrow.display_name"
+msgstr "Ser Ysarn Harrow"
+
+msgid "data.role.char_princess.display_name"
+msgstr "Princess Nora O-kala"
+
+msgid "data.role.char_prophet_cassian.display_name"
+msgstr "Cassian the Barefoot"
+
+msgid "data.role.char_queen.display_name"
+msgstr "Queen Victoria"
+
+msgid "data.role.char_queen_isabeau.display_name"
+msgstr "Queen Isabeau of {neighbor_realm}"
+
+msgid "data.role.char_quentin_ashvale.display_name"
+msgstr "Quentin Ashvale"
+
+msgid "data.role.char_quentin_blackthorn.display_name"
+msgstr "Quentin Blackthorn"
+
+msgid "data.role.char_quentin_fenwick.display_name"
+msgstr "Quentin Fenwick"
+
+msgid "data.role.char_quentin_harrow.display_name"
+msgstr "Quentin Harrow"
+
+msgid "data.role.char_quentin_redwater.display_name"
+msgstr "Quentin Redwater"
+
+msgid "data.role.char_quentin_stonehelm.display_name"
+msgstr "Quentin Stonehelm"
+
+msgid "data.role.char_quentin_wolfmere.display_name"
+msgstr "Quentin Wolfmere"
+
+msgid "data.role.char_raider_adelina_crowhurst.display_name"
+msgstr "Dame Adelina Crowhurst"
+
+msgid "data.role.char_raider_adelina_duskfen.display_name"
+msgstr "Dame Adelina Duskfen"
+
+msgid "data.role.char_raider_alaric_blackreed.display_name"
+msgstr "Ser Alaric Blackreed"
+
+msgid "data.role.char_raider_alaric_wychford.display_name"
+msgstr "Ser Alaric Wychford"
+
+msgid "data.role.char_raider_ansel_merewick.display_name"
+msgstr "Ser Ansel Merewick"
+
+msgid "data.role.char_raider_ansel_thornmere.display_name"
+msgstr "Ser Ansel Thornmere"
+
+msgid "data.role.char_raider_beatrice_reedmere.display_name"
+msgstr "Dame Beatrice Reedmere"
+
+msgid "data.role.char_raider_beatrice_wychford.display_name"
+msgstr "Dame Beatrice Wychford"
+
+msgid "data.role.char_raider_berengar_crowhurst.display_name"
+msgstr "Ser Berengar Crowhurst"
+
+msgid "data.role.char_raider_berengar_duskfen.display_name"
+msgstr "Ser Berengar Duskfen"
+
+msgid "data.role.char_raider_cecily_ashenholt.display_name"
+msgstr "Dame Cecily Ashenholt"
+
+msgid "data.role.char_raider_cecily_merewick.display_name"
+msgstr "Dame Cecily Merewick"
+
+msgid "data.role.char_raider_cedric_reedmere.display_name"
+msgstr "Ser Cedric Reedmere"
+
+msgid "data.role.char_raider_cedric_wychford.display_name"
+msgstr "Ser Cedric Wychford"
+
+msgid "data.role.char_raider_delphine_blackreed.display_name"
+msgstr "Dame Delphine Blackreed"
+
+msgid "data.role.char_raider_delphine_crowhurst.display_name"
+msgstr "Dame Delphine Crowhurst"
+
+msgid "data.role.char_raider_dorian_ashenholt.display_name"
+msgstr "Ser Dorian Ashenholt"
+
+msgid "data.role.char_raider_dorian_merewick.display_name"
+msgstr "Ser Dorian Merewick"
+
+msgid "data.role.char_raider_edric_blackreed.display_name"
+msgstr "Ser Edric Blackreed"
+
+msgid "data.role.char_raider_edric_crowhurst.display_name"
+msgstr "Ser Edric Crowhurst"
+
+msgid "data.role.char_raider_eleanor_reedmere.display_name"
+msgstr "Dame Eleanor Reedmere"
+
+msgid "data.role.char_raider_eleanor_thornmere.display_name"
+msgstr "Dame Eleanor Thornmere"
+
+msgid "data.role.char_raider_emrys_reedmere.display_name"
+msgstr "Ser Emrys Reedmere"
+
+msgid "data.role.char_raider_emrys_thornmere.display_name"
+msgstr "Ser Emrys Thornmere"
+
+msgid "data.role.char_raider_florian_ashenholt.display_name"
+msgstr "Ser Florian Ashenholt"
+
+msgid "data.role.char_raider_florian_duskfen.display_name"
+msgstr "Ser Florian Duskfen"
+
+msgid "data.role.char_raider_freya_ashenholt.display_name"
+msgstr "Dame Freya Ashenholt"
+
+msgid "data.role.char_raider_gareth_blackreed.display_name"
+msgstr "Ser Gareth Blackreed"
+
+msgid "data.role.char_raider_gareth_wychford.display_name"
+msgstr "Ser Gareth Wychford"
+
+msgid "data.role.char_raider_gisela_blackreed.display_name"
+msgstr "Dame Gisela Blackreed"
+
+msgid "data.role.char_raider_hadrian_merewick.display_name"
+msgstr "Ser Hadrian Merewick"
+
+msgid "data.role.char_raider_hadrian_thornmere.display_name"
+msgstr "Ser Hadrian Thornmere"
+
+msgid "data.role.char_raider_helena_thornmere.display_name"
+msgstr "Dame Helena Thornmere"
+
+msgid "data.role.char_raider_isolde_duskfen.display_name"
+msgstr "Dame Isolde Duskfen"
+
+msgid "data.role.char_raider_ivo_crowhurst.display_name"
+msgstr "Ser Ivo Crowhurst"
+
+msgid "data.role.char_raider_ivo_duskfen.display_name"
+msgstr "Ser Ivo Duskfen"
+
+msgid "data.role.char_raider_jasper_reedmere.display_name"
+msgstr "Ser Jasper Reedmere"
+
+msgid "data.role.char_raider_jasper_wychford.display_name"
+msgstr "Ser Jasper Wychford"
+
+msgid "data.role.char_raider_johanna_wychford.display_name"
+msgstr "Dame Johanna Wychford"
+
+msgid "data.role.char_raider_kateryn_merewick.display_name"
+msgstr "Dame Kateryn Merewick"
+
+msgid "data.role.char_raider_leofric_ashenholt.display_name"
+msgstr "Ser Leofric Ashenholt"
+
+msgid "data.role.char_raider_leofric_merewick.display_name"
+msgstr "Ser Leofric Merewick"
+
+msgid "data.role.char_raider_leonora_crowhurst.display_name"
+msgstr "Dame Leonora Crowhurst"
+
+msgid "data.role.char_raider_lucan_blackreed.display_name"
+msgstr "Ser Lucan Blackreed"
+
+msgid "data.role.char_raider_lucan_crowhurst.display_name"
+msgstr "Ser Lucan Crowhurst"
+
+msgid "data.role.char_raider_maelis_reedmere.display_name"
+msgstr "Dame Maelis Reedmere"
+
+msgid "data.role.char_raider_merek_reedmere.display_name"
+msgstr "Ser Merek Reedmere"
+
+msgid "data.role.char_raider_merek_thornmere.display_name"
+msgstr "Ser Merek Thornmere"
+
+msgid "data.role.char_raider_nerissa_ashenholt.display_name"
+msgstr "Dame Nerissa Ashenholt"
+
+msgid "data.role.char_raider_odette_blackreed.display_name"
+msgstr "Dame Odette Blackreed"
+
+msgid "data.role.char_raider_odo_ashenholt.display_name"
+msgstr "Ser Odo Ashenholt"
+
+msgid "data.role.char_raider_odo_duskfen.display_name"
+msgstr "Ser Odo Duskfen"
+
+msgid "data.role.char_raider_percival_blackreed.display_name"
+msgstr "Ser Percival Blackreed"
+
+msgid "data.role.char_raider_percival_wychford.display_name"
+msgstr "Ser Percival Wychford"
+
+msgid "data.role.char_raider_philippa_thornmere.display_name"
+msgstr "Dame Philippa Thornmere"
+
+msgid "data.role.char_raider_quentin_merewick.display_name"
+msgstr "Ser Quentin Merewick"
+
+msgid "data.role.char_raider_quentin_thornmere.display_name"
+msgstr "Ser Quentin Thornmere"
+
+msgid "data.role.char_raider_roderic_crowhurst.display_name"
+msgstr "Ser Roderic Crowhurst"
+
+msgid "data.role.char_raider_roderic_duskfen.display_name"
+msgstr "Ser Roderic Duskfen"
+
+msgid "data.role.char_raider_rosamund_duskfen.display_name"
+msgstr "Dame Rosamund Duskfen"
+
+msgid "data.role.char_raider_sabina_wychford.display_name"
+msgstr "Dame Sabina Wychford"
+
+msgid "data.role.char_raider_silas_reedmere.display_name"
+msgstr "Ser Silas Reedmere"
+
+msgid "data.role.char_raider_silas_wychford.display_name"
+msgstr "Ser Silas Wychford"
+
+msgid "data.role.char_raider_sybilla_merewick.display_name"
+msgstr "Dame Sybilla Merewick"
+
+msgid "data.role.char_raider_theobald_ashenholt.display_name"
+msgstr "Ser Theobald Ashenholt"
+
+msgid "data.role.char_raider_theobald_merewick.display_name"
+msgstr "Ser Theobald Merewick"
+
+msgid "data.role.char_raider_theodora_crowhurst.display_name"
+msgstr "Dame Theodora Crowhurst"
+
+msgid "data.role.char_raider_tristan_blackreed.display_name"
+msgstr "Ser Tristan Blackreed"
+
+msgid "data.role.char_raider_tristan_crowhurst.display_name"
+msgstr "Ser Tristan Crowhurst"
+
+msgid "data.role.char_raider_ulric_reedmere.display_name"
+msgstr "Ser Ulric Reedmere"
+
+msgid "data.role.char_raider_ulric_thornmere.display_name"
+msgstr "Ser Ulric Thornmere"
+
+msgid "data.role.char_raider_ursula_reedmere.display_name"
+msgstr "Dame Ursula Reedmere"
+
+msgid "data.role.char_raider_valerian_ashenholt.display_name"
+msgstr "Ser Valerian Ashenholt"
+
+msgid "data.role.char_raider_valerian_duskfen.display_name"
+msgstr "Ser Valerian Duskfen"
+
+msgid "data.role.char_raider_verena_ashenholt.display_name"
+msgstr "Dame Verena Ashenholt"
+
+msgid "data.role.char_raider_wilhelma_blackreed.display_name"
+msgstr "Dame Wilhelma Blackreed"
+
+msgid "data.role.char_raider_wulfric_blackreed.display_name"
+msgstr "Ser Wulfric Blackreed"
+
+msgid "data.role.char_raider_wulfric_wychford.display_name"
+msgstr "Ser Wulfric Wychford"
+
+msgid "data.role.char_raider_ysabel_thornmere.display_name"
+msgstr "Dame Ysabel Thornmere"
+
+msgid "data.role.char_raider_ysarn_merewick.display_name"
+msgstr "Ser Ysarn Merewick"
+
+msgid "data.role.char_raider_ysarn_thornmere.display_name"
+msgstr "Ser Ysarn Thornmere"
+
+msgid "data.role.char_rosamund_ashvale.display_name"
+msgstr "Rosamund Ashvale"
+
+msgid "data.role.char_rosamund_blackthorn.display_name"
+msgstr "Rosamund Blackthorn"
+
+msgid "data.role.char_rosamund_fenwick.display_name"
+msgstr "Rosamund Fenwick"
+
+msgid "data.role.char_rosamund_harrow.display_name"
+msgstr "Rosamund Harrow"
+
+msgid "data.role.char_rosamund_redwater.display_name"
+msgstr "Rosamund Redwater"
+
+msgid "data.role.char_rosamund_stonehelm.display_name"
+msgstr "Rosamund Stonehelm"
+
+msgid "data.role.char_rosamund_wolfmere.display_name"
+msgstr "Rosamund Wolfmere"
+
+msgid "data.role.char_silas_ashvale.display_name"
+msgstr "Silas Ashvale"
+
+msgid "data.role.char_silas_blackthorn.display_name"
+msgstr "Silas Blackthorn"
+
+msgid "data.role.char_silas_fenwick.display_name"
+msgstr "Silas Fenwick"
+
+msgid "data.role.char_silas_harrow.display_name"
+msgstr "Silas Harrow"
+
+msgid "data.role.char_silas_redwater.display_name"
+msgstr "Silas Redwater"
+
+msgid "data.role.char_silas_stonehelm.display_name"
+msgstr "Silas Stonehelm"
+
+msgid "data.role.char_silas_wolfmere.display_name"
+msgstr "Silas Wolfmere"
+
+msgid "data.role.char_tamsin_ashvale.display_name"
+msgstr "Tamsin Ashvale"
+
+msgid "data.role.char_tamsin_blackthorn.display_name"
+msgstr "Tamsin Blackthorn"
+
+msgid "data.role.char_tamsin_fenwick.display_name"
+msgstr "Tamsin Fenwick"
+
+msgid "data.role.char_tamsin_harrow.display_name"
+msgstr "Tamsin Harrow"
+
+msgid "data.role.char_tamsin_redwater.display_name"
+msgstr "Tamsin Redwater"
+
+msgid "data.role.char_tamsin_stonehelm.display_name"
+msgstr "Tamsin Stonehelm"
+
+msgid "data.role.char_tamsin_wolfmere.display_name"
+msgstr "Tamsin Wolfmere"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
+msgid "data.role.you.display_name"
+msgstr "King Aldric Valorin"
+
 msgid "data.stance.evade.label"
 msgstr "Evade"
 
@@ -11783,6 +14254,12 @@ msgstr "Search"
 
 msgid "data.task_kind.siege.label"
 msgstr "Siege"
+
+msgid "data.tie.char_aymer.char_duke_tomas.reason"
+msgstr "a father who has always known what he wanted, and never asked him"
+
+msgid "data.tie.char_aymer.char_princess.reason"
+msgstr "the cousin who taught him to ride, and laughed"
 
 msgid "data.tie.char_bard_corvin.char_lady_ysolde.reason"
 msgstr "composes ballads for her salons"
@@ -11807,6 +14284,9 @@ msgstr "she holds the ledger that could hang him"
 
 msgid "data.tie.char_chaplain.char_prophet_cassian.reason"
 msgstr "a barefoot heretic who empties his pews"
+
+msgid "data.tie.char_duke_tomas.char_aymer.reason"
+msgstr "his only son, and the reason he gives for all of it"
 
 msgid "data.tie.char_duke_tomas.char_chancellor.reason"
 msgstr "partner in the valley's grain and the river road north"
@@ -11873,6 +14353,9 @@ msgstr "elder brother and head of House Harrow"
 
 msgid "data.tie.char_marshal.char_princess.reason"
 msgstr "his fiercest young general"
+
+msgid "data.tie.char_princess.char_aymer.reason"
+msgstr "her cousin, who never once let her win"
 
 msgid "data.tie.char_princess.char_captain_hale.reason"
 msgstr "the man who first put a sword in her hand"
@@ -13475,6 +15958,18 @@ msgstr "Couriers sent"
 msgid "letter.label.days"
 msgstr "Days on the road"
 
+msgid "letter.label.debate_axis"
+msgstr "What divides them"
+
+msgid "letter.label.debate_favours"
+msgstr "Speaks for it"
+
+msgid "letter.label.debate_opposes"
+msgstr "Speaks against it"
+
+msgid "letter.label.debate_over"
+msgstr "Over"
+
 msgid "letter.label.decree"
 msgstr "Decree"
 
@@ -13782,6 +16277,12 @@ msgstr "Offer {gold} gold — then: {answer}"
 msgid "letter.order.counter_manor"
 msgstr "Offer {manor} — then: {answer}"
 
+msgid "letter.order.debate_neither"
+msgstr "Take neither side"
+
+msgid "letter.order.debate_side"
+msgstr "Take the side of {character}"
+
 msgid "letter.order.loan_repay"
 msgstr "Repay {gold} gold"
 
@@ -13923,6 +16424,9 @@ msgstr "{now}, under its line of {line}"
 msgid "letter.text.bond_under_not"
 msgstr "{now}, and it must stay under {line}: {by} too high"
 
+msgid "letter.text.debate_axis"
+msgstr "{axis}"
+
 msgid "letter.text.faction_lays_aside"
 msgstr "holds back {percent}% of its dues, lays your decrees aside in its provinces, and is slow to answer a summons"
 
@@ -13934,6 +16438,9 @@ msgstr "{next}, no sooner than {date}, if it grows"
 
 msgid "letter.text.faction_slow"
 msgstr "is slow to answer a summons"
+
+msgid "letter.text.person"
+msgstr "{character}"
 
 msgid "letter.the_field"
 msgstr "the field"
@@ -13954,6 +16461,9 @@ msgstr "Marshal's report"
 msgid "letter.title.cut_off"
 msgstr "House {house}'s men are stopped on their way home"
 
+msgid "letter.title.debate"
+msgstr "{character} and {character_to} have fallen out in council"
+
 msgid "letter.title.decree_in_force"
 msgstr "Decree in force — {law_label}"
 
@@ -13963,11 +16473,20 @@ msgstr "Decree reached {reached} of {total} — {law_label}"
 msgid "letter.title.decree_sent"
 msgstr "Decree sent — {law_label}"
 
+msgid "letter.title.deserting"
+msgstr "Desertion: {who}"
+
+msgid "letter.title.deserting_big"
+msgstr "Mass desertion: {who}"
+
 msgid "letter.title.dues"
 msgstr "Steward's letter — dues withheld"
 
 msgid "letter.title.faction"
 msgstr "Report on a faction — {faction}"
+
+msgid "letter.title.forage_havoc"
+msgstr "Havoc: {who}"
 
 msgid "letter.title.free_days_ending"
 msgstr "The marshal: House {house}'s free days run out"
@@ -13998,6 +16517,9 @@ msgstr "The marshal: the men's pay is behind"
 
 msgid "letter.title.plot_found"
 msgstr "{kingdom} has been paying a house"
+
+msgid "letter.title.plunder"
+msgstr "Plunder: {who}"
 
 msgid "letter.title.receipt"
 msgstr "Receipt — {regiment}"
@@ -14380,6 +16902,109 @@ msgstr "Wine"
 msgid "map.good.wood.label"
 msgstr "Wood"
 
+msgid "map.hazard.bingmorean_fault.label"
+msgstr "Bingmorean Fault"
+
+msgid "map.hazard.botfordan_avalanche.label"
+msgstr "Botfordan Avalanche"
+
+msgid "map.hazard.fadinginese_renegades.label"
+msgstr "Fadinginese Renegades"
+
+msgid "map.hazard.golden_dropsy.label"
+msgstr "Golden Dropsy"
+
+msgid "map.hazard.hinckseytes_eruption.label"
+msgstr "Hinckseytes Eruption"
+
+msgid "map.hazard.mertonan_proselytism.label"
+msgstr "Mertonan Proselytism"
+
+msgid "map.hazard.salsean_fault.label"
+msgstr "Salsean Fault"
+
+msgid "map.hazard.thatcham_flood.label"
+msgstr "Thatcham Flood"
+
+msgid "map.hazard.unknown_plague.label"
+msgstr "Unknown Plague"
+
+msgid "map.hazard.watch_tsunami.label"
+msgstr "Watch Tsunami"
+
+msgid "map.hazard.watchian_renegades.label"
+msgstr "Watchian Renegades"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
+msgid "map.hazard.wighamnian_raid.label"
+msgstr "Wighamnian Raid"
+
+msgid "map.hazard.wighamnian_revolters.label"
+msgstr "Wighamnian Revolters"
+
+msgid "map.province_form.barony"
+msgstr "{name} Barony"
+
+msgid "map.province_form.captaincy"
+msgstr "{name} Captaincy"
+
+msgid "map.province_form.clan"
+msgstr "{name} Clan"
+
+msgid "map.province_form.colony"
+msgstr "{name} Colony"
+
+msgid "map.province_form.county"
+msgstr "{name} County"
+
+msgid "map.province_form.department"
+msgstr "{name} Department"
+
+msgid "map.province_form.earldom"
+msgstr "{name} Earldom"
+
+msgid "map.province_form.islands"
+msgstr "{name} Islands"
+
+msgid "map.province_form.land"
+msgstr "{name} Land"
+
+msgid "map.province_form.landgrave"
+msgstr "{name} Landgrave"
+
+msgid "map.province_form.margrave"
+msgstr "{name} Margrave"
+
+msgid "map.province_form.prefecture"
+msgstr "{name} Prefecture"
+
+msgid "map.province_form.province"
+msgstr "{name} Province"
+
+msgid "map.province_form.region"
+msgstr "{name} Region"
+
+msgid "map.province_form.republic"
+msgstr "{name} Republic"
+
+msgid "map.province_form.shire"
+msgstr "{name} Shire"
+
+msgid "map.province_form.state"
+msgstr "{name} State"
+
+msgid "map.province_form.territory"
+msgstr "{name} Territory"
+
+msgid "map.province_form.tribe"
+msgstr "{name} Tribe"
+
+msgid "map.realm_form.empire"
+msgstr "Empire of {name}"
+
+msgid "map.realm_form.kingdom"
+msgstr "Kingdom of {name}"
+
 msgid "map.town_group.capital"
 msgstr "Capital"
 
@@ -14449,6 +17074,10 @@ msgstr "Infantry"
 
 msgid "map.unit_type.militia.label"
 msgstr "Militia"
+
+#. a place and the larger one it lies in, under a card's title
+msgid "map.within"
+msgstr "{inner}, {outer}"
 
 msgid "model.text"
 msgstr "{text}"
@@ -14625,6 +17254,24 @@ msgstr "you confided in them"
 
 msgid "opinion.reason.crown_in_debt"
 msgstr "the crown owes {gold} gold"
+
+msgid "opinion.reason.debate_argued"
+msgstr "{label}: argued against them before the king"
+
+msgid "opinion.reason.debate_beaten_by"
+msgstr "{label}: had the king's ear, and won the argument"
+
+msgid "opinion.reason.debate_neither"
+msgstr "{label}: you took neither side between them and {character}"
+
+msgid "opinion.reason.debate_overruled"
+msgstr "{label}: you took the side of {character} against them"
+
+msgid "opinion.reason.debate_unheard"
+msgstr "{label}: you left their quarrel with {character} unanswered"
+
+msgid "opinion.reason.debate_upheld"
+msgstr "{label}: you took their side against {character}"
 
 msgid "opinion.reason.decreed_development"
 msgstr "decreed {law} ({stance} development towards {dev_axis})"
@@ -14938,6 +17585,9 @@ msgstr "House {house} gave you no short answer to bargain over, or its answer al
 msgid "order.refused.courier_fee"
 msgstr "The chancery cannot pay a courier to ride for {regiment}"
 
+msgid "order.refused.debate_bad_side"
+msgstr "Rule for {character}, for {character_to}, or for neither"
+
 msgid "order.refused.decree_reserved_rewards"
 msgstr "The treasury cannot spend the reserved battlefield rewards on this decree."
 
@@ -15145,6 +17795,9 @@ msgstr "There is no {building} at {manor}"
 
 msgid "order.refused.no_choice_awaits"
 msgstr "no such choice awaits"
+
+msgid "order.refused.no_debate"
+msgstr "No quarrel in the council waits for your ruling"
 
 msgid "order.refused.no_flow"
 msgstr "No such flow: {flow}"
@@ -15370,9 +18023,6 @@ msgstr "The ransom payer must represent the selected prisoners' original realm."
 
 msgid "order.refused.recruit_already_assembling"
 msgstr "This unit already has a paid assembly in progress."
-
-msgid "order.refused.recruit_bad_contract"
-msgstr "Invalid recruitment contract: {field}"
 
 msgid "order.refused.recruit_bad_origin"
 msgstr "Recruitment needs a known urban or rural origin."
@@ -16180,12 +18830,6 @@ msgid "outcome.house.sent_home"
 msgid_plural "outcome.house.sent_home"
 msgstr[0] "{n} regiment of House {house}'s marches home"
 msgstr[1] "{n} regiments of House {house}'s march home"
-
-msgid "outcome.king.cannot_follow"
-msgstr "The king cannot follow that regiment."
-
-msgid "outcome.king.cannot_leave"
-msgstr "The king cannot leave safely."
 
 msgid "outcome.king.journey"
 msgstr "the king begins a journey from his present position"
@@ -17227,9 +19871,6 @@ msgstr "Fulfilled: {people} released as civilians. {why}"
 msgid "ui.prisoner.give_reason"
 msgstr "Give a reason for these terms."
 
-msgid "ui.prisoner.holding_regiment"
-msgstr "The holding regiment"
-
 msgid "ui.prisoner.last_reported"
 msgstr "Last reported {date}; custody may have changed. Orders will be rechecked."
 
@@ -17238,9 +19879,6 @@ msgstr "No proposed agreements. A proposal alone pays nothing and releases nobod
 
 msgid "ui.prisoner.none"
 msgstr "No known prisoners held by your realm."
-
-msgid "ui.prisoner.not_fulfilled"
-msgstr "The agreement could not be fulfilled."
 
 msgid "ui.prisoner.only_holder"
 msgstr "Only the holding realm can propose terms. We may respond when their proposal arrives."
@@ -17344,9 +19982,6 @@ msgstr "Urban people"
 
 msgid "ui.report.battle_at"
 msgstr "The battle at {place}"
-
-msgid "ui.report.battlefield_event"
-msgstr "Battlefield event"
 
 msgid "ui.report.captured"
 msgstr "{count} captured, held by {holder}; {wounded} of them wounded."
@@ -18030,6 +20665,9 @@ msgstr "¶ TEMPER OF THE REALM"
 msgid "ui.scene.panels.realm_dashboard.scroll.body.title.text"
 msgstr "The realm"
 
+msgid "ui.scene.screens.chapter_card.col.continue.text"
+msgstr "Continue"
+
 msgid "ui.scene.screens.conversation.audiencelayer.stage.talksheet.sheetrow.choicesside.continuebutton.text"
 msgstr "Wave them on"
 
@@ -18511,6 +21149,24 @@ msgstr "Costs {amount} strategic goods of your own"
 msgid "ui.talk.costs_from.strategic"
 msgstr "Costs {amount} strategic goods"
 
+msgid "ui.talk.debate_costs_neither"
+msgstr "Both will think a little worse of you, and of each other."
+
+msgid "ui.talk.debate_costs_side"
+msgstr "{name} is pleased. {other} will resent you both."
+
+msgid "ui.talk.debate_hear"
+msgstr "Hear {name}"
+
+msgid "ui.talk.debate_later"
+msgstr "Leave it for now"
+
+msgid "ui.talk.debate_opens"
+msgstr "{name} and {other} have fallen out over what you have decided: {label}."
+
+msgid "ui.talk.debate_over"
+msgstr "(The quarrel is over without your word.)"
+
 msgid "ui.talk.elsewhere"
 msgstr "(You are elsewhere; {name}'s counsel waits with the council.)"
 
@@ -18603,6 +21259,15 @@ msgstr "not yet settled"
 
 msgid "ui.top.play"
 msgstr "Play: a day every {seconds} s"
+
+msgid "ui.top.purse_line"
+msgstr "{amount_signed} {reason}"
+
+msgid "ui.top.purse_ordered"
+msgstr "By your own orders and answers, not in the monthly figure:"
+
+msgid "ui.top.purse_rest"
+msgstr "{amount_signed} in {count} smaller lines"
 
 msgid "ui.war.deploy.gold"
 msgstr "{gold} gold"
@@ -19383,6 +22048,12 @@ msgstr[1] "{n} months"
 msgid "words.or"
 msgstr " or "
 
+msgid "words.person"
+msgstr "{character}"
+
+msgid "words.province"
+msgstr "{province}"
+
 msgid "words.regiment"
 msgstr "{regiment}"
 
@@ -19393,8 +22064,17 @@ msgstr "; "
 msgid "words.sep"
 msgstr " · "
 
+msgid "words.town"
+msgstr "{town}"
+
 msgid "world.month.admin"
 msgstr "council administration"
+
+msgid "world.month.army_supply"
+msgstr "the army's daily supply"
+
+msgid "world.month.carters"
+msgstr "the carters' fee of the supply lines"
 
 msgid "world.month.chapels"
 msgstr "the crown's chapels"
@@ -19442,6 +22122,9 @@ msgstr "memory of the crown settles"
 msgid "world.month.mills"
 msgstr "your mills and granaries"
 
+msgid "world.month.paid_to_house"
+msgstr "paid to your house"
+
 msgid "world.month.ration"
 msgstr "the court's ration"
 
@@ -19454,11 +22137,20 @@ msgstr "ministers' salaries"
 msgid "world.month.sermons_soften"
 msgstr "sermons soften"
 
+msgid "world.month.stock_bought"
+msgstr "a house's stores bought for the men"
+
+msgid "world.month.stores_counted"
+msgstr "the towns' stores counted over"
+
 msgid "world.month.tax_income"
 msgstr "taxes collected this month"
 
 msgid "world.month.tax_pressure"
 msgstr "tax pressure and the mood of the villages"
+
+msgid "world.month.town_lost"
+msgstr "stores lost with a town"
 
 msgid "world.month.walls"
 msgstr "the crown's walls"

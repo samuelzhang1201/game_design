@@ -136,14 +136,20 @@ func refresh() -> void:
 			var p := ConversationBeats.event_presenter(session.kernel.state, session.kernel.data)
 			if p != "":
 				_waiting.append(p)
+		# two who have fallen out wait until the king rules
+		var debate := CouncilDebates.standing(session.kernel.state)
+		if debate != null:
+			for id: String in [debate.favours, debate.opposes]:
+				if not id in _waiting:
+					_waiting.append(id)
 		var now := session.heard_tick == session.kernel.state.tick
 		if session.kernel.current_report != null and not (now and session.heard_all):
 			for id in ConversationBeats.waiting(session.kernel.current_report, session.kernel.state, session.kernel.data):
 				if not (now and id in session.heard_ids) and not id in _waiting:
 					_waiting.append(id)
-	var names: Array[String] = []
+	var names: Array = []
 	for id in _waiting:
-		names.append(session.kernel.state.characters[id].display_name)
+		names.append(Msg.person(id))
 	tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.seal.enter") + ("" if names.is_empty() else "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.seal.waiting", {"items": names}))
 	_refit()
 	_show_bubble(_waiting[0] if not _waiting.is_empty() else "")
@@ -294,10 +300,10 @@ func _get_tooltip(at_position: Vector2) -> String:
 	if id == "" or session == null or session.kernel.state == null:
 		return tooltip_text
 	var c: Character = session.kernel.state.characters[id]
-	var seat := Words.data_line(session.kernel.data, session.kernel.data.seats[c.seat], "label") \
+	var seat := Words.text(session.kernel.data, session.kernel.state, session.kernel.data.seats[c.seat].named()) \
 		if session.kernel.data.seats.has(c.seat) else c.seat.capitalize()
 	var line := Words.say(session.kernel.data, session.kernel.state, "ui.seal.tip",
-		{"name": c.display_name, "office": seat, "opinion": UiPalette.format_delta(c.opinion)})
+		{"name": Msg.person(id), "office": seat, "opinion": UiPalette.format_delta(c.opinion)})
 	if id in _waiting:
 		line += "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.seal.has_matter")
 	return line

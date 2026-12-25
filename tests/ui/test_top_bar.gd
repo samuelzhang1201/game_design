@@ -25,6 +25,23 @@ func test_shows_tick_deltas_from_current_report() -> void:
 	assert_true(t.delta_text("treasury").begins_with("+")
 		or t.delta_text("treasury").begins_with("-"))
 
+## The figure beside a purse is what the month did to it, the wages and the men's food with it; the
+## king's own gift is listed in the tooltip and stands apart from the figure.
+func test_the_monthly_figure_is_what_the_month_did_to_the_purse() -> void:
+	session.run(&"start_campaign", [42])
+	session.run(&"next_tick")
+	var before := float(session.kernel.state.metrics["treasury"])
+	session.fixture(func(st: GameState) -> void: Purses.move(st, "treasury", -80.0, "a gift", true))
+	session.run(&"next_tick")
+	var t := _bar()
+	await wait_process_frames(2)
+	var month := float(session.kernel.state.metrics["treasury"]) - before + 80.0
+	assert_string_contains(t.delta_text("treasury"), UiPalette.format_delta(roundi(month)))
+	var tip := t.value_label("treasury").tooltip_text
+	assert_string_contains(tip, Words.say(session.kernel.data, null, "world.month.salaries"))
+	assert_string_contains(tip, "a gift")
+	assert_gt(tip.find("a gift"), tip.find(Words.say(session.kernel.data, null, "ui.top.purse_ordered")))
+
 ## Icons instead of words, each with a floating
 ## tooltip; the values keep their seams.
 func test_metrics_show_as_icons_with_tooltips() -> void:
@@ -74,8 +91,10 @@ func test_the_clock_buttons_set_the_speed_and_the_date_reads_the_day() -> void:
 
 ## Right after a month's settlement every province is stale and the first
 ## realm read recomputes them all; the bar shows the settled month's report
-## at once and leaves that read to the next frame, off the tick's own.
-func test_the_months_figures_wait_a_frame_after_the_settlement() -> void:
+## at once and leaves that read to what is left of a frame (FrameShare), off the tick's own.
+func test_the_months_figures_wait_for_a_share_of_a_frame_after_the_settlement() -> void:
+	session.kernel.data.balance["frame_share_ms"] = 6.0
+	session.frame_share = autofree(FrameShare.new(session.kernel.data))
 	session.run(&"start_campaign", [42])
 	var bar := _bar()
 	await wait_process_frames(2)
@@ -91,10 +110,18 @@ func test_the_months_figures_wait_a_frame_after_the_settlement() -> void:
 	assert_eq(RealmEconomy.compute_count, before, "the tick's frame recomputes no province for the bar")
 	for m in ["treasury", "lord_gold"]:
 		assert_eq(bar.metric_text(m), UiPalette.format_int(int(session.kernel.state.metrics[m])), "%s shows at once" % m)
-	await wait_process_frames(2)
+	session.frame_share.steps_a_frame = 1
+	for i in 3:
+		before = RealmEconomy.compute_count
+		session.frame_share.share_out()
+		assert_eq(RealmEconomy.compute_count, before + 1, "one province a step")
+	session.frame_share.steps_a_frame = 1000
+	session.frame_share.share_out()
+	session.kernel.data.balance["frame_share_ms"] = 0.0
+	session.frame_share = null
 	var p := RealmEconomy.purses(session.kernel.data, session.kernel.state)
-	assert_eq(bar.monthly_text("treasury"), "+%d" % int(p["realm_share"]["tax"]), "and the month's figures follow")
-	assert_eq(bar.monthly_text("lord_gold"), "+%d" % int(p["lord"]["tax"]))
+	assert_eq(bar.monthly_text("treasury"), "+%d" % p.crown.tax, "and the month's figures follow")
+	assert_eq(bar.monthly_text("lord_gold"), "+%d" % p.lord.tax)
 
 
 ## Two purses: the crown's row — treasury, strategic and
@@ -108,11 +135,11 @@ func test_the_bar_shows_the_crowns_pools_and_the_lords_purse() -> void:
 	var p := RealmEconomy.purses(session.kernel.data, session.kernel.state)
 	for m in ["treasury", "strategic", "grain", "lord_gold", "lord_strategic", "lord_civil"]:
 		assert_eq(bar.metric_text(m), UiPalette.format_int(int(session.kernel.state.metrics[m])), m)
-	assert_eq(bar.monthly_text("treasury"), "+%d" % int(p["realm_share"]["tax"]))
-	assert_eq(bar.monthly_text("strategic"), "+%d" % int(p["realm_share"]["strategic"]))
-	assert_eq(bar.monthly_text("grain"), "+%d" % int(p["realm_share"]["civil"]))
-	assert_eq(bar.monthly_text("lord_gold"), "+%d" % int(p["lord"]["tax"]))
-	assert_eq(bar.monthly_text("lord_civil"), "+%d" % int(p["lord"]["civil"]))
+	assert_eq(bar.monthly_text("treasury"), "+%d" % p.crown.tax)
+	assert_eq(bar.monthly_text("strategic"), "+%d" % p.crown.strategic)
+	assert_eq(bar.monthly_text("grain"), "+%d" % p.crown.civil)
+	assert_eq(bar.monthly_text("lord_gold"), "+%d" % p.lord.tax)
+	assert_eq(bar.monthly_text("lord_civil"), "+%d" % p.lord.civil)
 	assert_gt(int(session.kernel.state.metrics["lord_gold"]), 0, "the lord starts with what his towns hold")
 	assert_not_null(bar.crown_mark(), "a crown marks the realm's pools")
 	assert_not_null(bar.lord_crest(), "the house's arms mark the lord's purse")

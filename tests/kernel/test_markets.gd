@@ -63,7 +63,7 @@ func test_markets_follow_live_ownership() -> void:
 	var ids := MarketSystem.realm_markets(data, s)
 	assert_gt(ids.size(), 0)
 	var burg := String(data.world_table("economy", "markets")[ids[0]]["center_burg"])
-	var prov := String(data.burgs[burg]["province_code"])
+	var prov := data.burgs[burg].province_code
 	assert_true(MapOwnership.set_owner(data, s, prov, _other_kingdom(), "a test conquest"))
 	assert_false(ids[0] in MarketSystem.realm_markets(data, s))
 
@@ -153,7 +153,7 @@ func test_taking_a_foreign_market_can_raise_the_tolls() -> void:
 		if id in mine:
 			continue
 		var burg := String(data.world_table("economy", "markets")[id]["center_burg"])
-		var prov := String((data.burgs.get(burg, {}) as Dictionary).get("province_code", ""))
+		var prov := data.burgs[burg].province_code
 		if prov == "":
 			continue
 		var n := 0
@@ -188,7 +188,7 @@ func test_the_toll_and_closing() -> void:
 ## Invariant 5: the line names the kingdom by its live label, never a code.
 func test_a_toll_line_names_the_buyer_by_its_label() -> void:
 	var r: Dictionary = MarketSystem.routes(data, s)[0]
-	var label := String(data.kingdoms[String(r["kingdom"])]["label"])
+	var label := data.kingdoms[String(r["kingdom"])].label
 	var lines := MarketSystem.settle_month(data, s)
 	assert_string_contains(Words.text(data, s, lines[0].reason), label)
 
@@ -253,7 +253,7 @@ func test_tolls_are_a_modest_share_of_the_crowns_tax() -> void:
 	for r: Dictionary in MarketSystem.routes(data, s):
 		tolls += int(r["toll"])
 	var p := RealmEconomy.purses(data, s)
-	var tax := int(p["lord"]["tax"]) + int(p["realm_share"]["tax"])
+	var tax := p.lord.tax + p.crown.tax
 	gut.p("tolls %d a month against %d of tax" % [tolls, tax])
 	assert_between(float(tolls) / float(maxi(tax, 1)), 0.05, 0.25)
 
@@ -278,7 +278,7 @@ func test_market_value_sums_its_pool() -> void:
 		if String(row["market_id"]) != id:
 			continue
 		var v := float(row["stock"]) * float(row["price"])
-		if String(data.goods_economy_of(String(row["good_code"]))["pool"]) == "strategic":
+		if data.goods_economy_of(String(row["good_code"])).pool == "strategic":
 			strategic += v
 		else:
 			civil += v
@@ -294,10 +294,10 @@ func test_basket_price_is_stock_weighted_against_the_catalogue() -> void:
 		if String(row["market_id"]) != id:
 			continue
 		var ge := data.goods_economy_of(String(row["good_code"]))
-		if String(ge["pool"]) != "civil":
+		if ge.pool != "civil":
 			continue
 		paid += float(row["stock"]) * float(row["price"])
-		list += float(row["stock"]) * float(ge["price_gold"])
+		list += float(row["stock"]) * float(ge.price_gold)
 	var want := 1000 if list <= 0.0 else int(roundf(paid / list * 1000.0))
 	assert_eq(MarketSystem.basket_price_permille(data, id, "civil"), want)
 	assert_eq(MarketSystem.basket_price_permille(data, "no such market", "civil"), 1000)

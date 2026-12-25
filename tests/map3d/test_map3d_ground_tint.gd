@@ -4,7 +4,8 @@ extends GutTest
 ## relief and the sun like the ground it colours. The patch rewrites one line
 ## of the code Terrain3D generates; these tests hold that line to exist.
 
-const SAMPLE := "shader_type spatial;\nrender_mode blend_mix,depth_draw_opaque;\n\nuniform float x = 1.0;\n\nvoid fragment() {\n\tvec3 macrov = vec3(1.0);\n\t" \
+const SAMPLE := "shader_type spatial;\nrender_mode blend_mix,depth_draw_opaque;\n\nuniform float x = 1.0;\n\nvoid fragment() {\n" \
+	+ Map3DGroundPictures.FROM_LINE + Map3DGroundPictures.TO_LINE + "\tvec3 macrov = vec3(1.0);\n\t" \
 	+ Map3DGroundTint.ALBEDO_LINE + "\n}\n"
 
 
@@ -66,9 +67,7 @@ func test_code_without_the_albedo_line_is_not_patched() -> void:
 ## The HEIGHTS heat ramp:
 ## the ground's world height mixed toward the ground look's heat_ramp.
 func test_the_patch_carries_the_heat_ramp() -> void:
-	var code := "shader_type spatial;\nrender_mode blend_mix;\nvoid fragment() {\n\t" \
-		+ Map3DGroundTint.ALBEDO_LINE + "\n}\n"
-	var out := Map3DGroundTint.patch(code)
+	var out := Map3DGroundTint.patch(SAMPLE)
 	assert_string_contains(out, "uniform float heat_mix")
 	assert_string_contains(out, "uniform vec4 heat_c5")
 	assert_string_contains(out, "heat_mix > 0.0")
@@ -79,9 +78,7 @@ func test_the_patch_carries_the_heat_ramp() -> void:
 ## unconverted and the lowland reads a washed mint): the ramp is blended in sRGB
 ## and turned linear in the shader, as the LUT is.
 func test_the_heat_ramp_is_turned_linear_in_the_shader() -> void:
-	var code := "shader_type spatial;\nrender_mode blend_mix;\nvoid fragment() {\n\t" \
-		+ Map3DGroundTint.ALBEDO_LINE + "\n}\n"
-	var out := Map3DGroundTint.patch(code)
+	var out := Map3DGroundTint.patch(SAMPLE)
 	assert_false(out.contains("heat_c0 : source_color"), "no source_color on the stops")
 	assert_string_contains(out, "pow((heat + 0.055) / 1.055, vec3(2.4))")
 
@@ -103,5 +100,16 @@ func test_terrain3ds_own_shader_carries_the_albedo_line() -> void:
 		return
 	assert_string_contains(shader.code, Map3DGroundTint.ALBEDO_LINE,
 		"the addon's line the patch rewrites — re-check the patch after an addon update")
-	assert_ne(Map3DGroundTint.patch(shader.code), "")
+	var out := Map3DGroundTint.patch(shader.code)
+	assert_ne(out, "")
+	assert_eq(out.count("ground_seen(first, lie)") + out.count("ground_seen(second, lie)"), 2, "two grounds a pixel")
+	assert_eq(out.count("accumulate_material(base_ddx"), 1, "Terrain3D's reading of the four vertices only on steep ground")
+	assert_string_contains(out, "eye_m < steep_blend_m && enable_projection", "and only as near as the look says")
+	assert_eq(out.count(Map3DGroundGrain.CALMED_LINE), 2, "and that calmed too, its base and its overlay")
+	assert_eq(out.count("= ground_vertex(index_id, index[3]") + out.count("texelFetch(_height_maps, ground_vertex("), 7,
+		"the pixel's vertices are found from its first one")
+	for read: String in ["texture(field_map,", "texture(wood_map,", "texture(weather_now,", "texture(weather_next,"]:
+		assert_eq(out.count(read), 1, "one reading for every stage: " + read)
+	assert_string_contains(out, Map3DGroundTint.WARPED_VERTEX, "the weather's wander is worked out at the vertices")
+	assert_lt(out.find("index[3] = get_index_coord("), out.find("index[0] = ground_vertex("), "which is looked up first")
 	assert_ne(Map3DGroundTint.patch(Map3DGroundTint.patch(shader.code)), "", "a second view reads the patched code and keeps the tint")

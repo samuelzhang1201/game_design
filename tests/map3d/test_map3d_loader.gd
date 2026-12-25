@@ -37,11 +37,11 @@ func _manifest(text: String) -> void:
 
 
 func test_no_scene_is_missing() -> void:
-	assert_eq(Map3DWorldLoader.status("user://nowhere/world.tscn")["state"], "missing")
+	assert_eq(Map3DWorldLoader.status("user://nowhere/world.tscn").state, "missing")
 
 
 func test_no_manifest_is_a_legacy_build_that_loads() -> void:
-	assert_eq(Map3DWorldLoader.status(_dir + "/world.tscn")["state"], "legacy")
+	assert_eq(Map3DWorldLoader.status(_dir + "/world.tscn").state, "legacy")
 	var w := Map3DWorldLoader.instance(_dir + "/world.tscn")
 	assert_not_null(w)
 	if w != null:
@@ -50,26 +50,26 @@ func test_no_manifest_is_a_legacy_build_that_loads() -> void:
 
 func test_a_current_manifest_is_ok() -> void:
 	_manifest(JSON.stringify({"format_version": Map3DWorldLoader.FORMAT_VERSION, "meta": WORLD}))
-	assert_eq(Map3DWorldLoader.status(_dir + "/world.tscn")["state"], "ok")
+	assert_eq(Map3DWorldLoader.status(_dir + "/world.tscn").state, "ok")
 
 
 func test_an_older_pipeline_is_stale() -> void:
 	_manifest(JSON.stringify({"format_version": 1, "meta": WORLD}))
 	var st := Map3DWorldLoader.status(_dir + "/world.tscn")
-	assert_eq(st["state"], "stale")
-	assert_string_contains(String(st["why"]), "1")
+	assert_eq(st.state, "stale")
+	assert_string_contains(st.why, "1")
 
 
 func test_a_manifest_that_disagrees_with_the_scene_is_stale() -> void:
 	var other := WORLD.duplicate()
 	other["m_per_px"] = 40.0
 	_manifest(JSON.stringify({"format_version": Map3DWorldLoader.FORMAT_VERSION, "meta": other}))
-	assert_eq(Map3DWorldLoader.status(_dir + "/world.tscn")["state"], "stale")
+	assert_eq(Map3DWorldLoader.status(_dir + "/world.tscn").state, "stale")
 
 
 func test_a_broken_manifest_is_bad() -> void:
 	_manifest("{ not json")
-	assert_eq(Map3DWorldLoader.status(_dir + "/world.tscn")["state"], "bad")
+	assert_eq(Map3DWorldLoader.status(_dir + "/world.tscn").state, "bad")
 
 
 func test_json_numbers_still_match_the_meta() -> void:

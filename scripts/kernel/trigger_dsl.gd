@@ -14,11 +14,12 @@ class MetricLine extends RefCounted:
 	var above := true
 	var bound := 0.0
 
-	func now(state: GameState) -> float:
-		return float(state.metrics.get(metric, 0.0))
+	## `figures` (metric -> figure) stands before the realm's own of today.
+	func now(state: GameState, figures: Dictionary[String, float] = {}) -> float:
+		return figures[metric] if figures.has(metric) else float(state.metrics.get(metric, 0.0))
 
-	func holds(state: GameState) -> bool:
-		return now(state) > bound if above else now(state) < bound
+	func holds(state: GameState, figures: Dictionary[String, float] = {}) -> bool:
+		return now(state, figures) > bound if above else now(state, figures) < bound
 
 
 ## The clause as a MetricLine, null when it asks something else.
@@ -34,7 +35,10 @@ static func metric_line(clause: String) -> MetricLine:
 	return out
 
 
-static func evaluate(expr: String, state: GameState, data: DataRepository) -> bool:
+## `figures` (metric -> figure): what a metric's line is held against in place of the realm's figure
+## of today (Bond.figures_for).
+static func evaluate(expr: String, state: GameState, data: DataRepository,
+		figures: Dictionary[String, float] = {}) -> bool:
 	var e := expr.strip_edges()
 	if e == "always":
 		return true
@@ -43,13 +47,13 @@ static func evaluate(expr: String, state: GameState, data: DataRepository) -> bo
 	for clause in e.split("&"):
 		var c := clause.strip_edges()
 		if c.begins_with("!"):
-			if _clause(c.substr(1).strip_edges(), state, data):
+			if _clause(c.substr(1).strip_edges(), state, data, figures):
 				return false
-		elif not _clause(c, state, data):
+		elif not _clause(c, state, data, figures):
 			return false
 	return true
 
-static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
+static func _clause(c: String, state: GameState, data: DataRepository, figures: Dictionary[String, float]) -> bool:
 	if c == "always":
 		return true
 	if c == "never":
@@ -58,10 +62,10 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 		return ArmyStores.any_hungry(data, state)
 	if c == "in_debt":
 		# a loan its lender may call in (EV-18): one in default is past that
-		return not CrownLoans.to_call(state).is_empty()
+		return CrownLoans.to_call(state) != null
 	if c == "loan_payable":
 		var called := CrownLoans.to_call(state)
-		return not called.is_empty() and Msg.is_ok(CrownLoans.repay_refusal(data, state, called["id"]))
+		return called != null and Msg.is_ok(CrownLoans.repay_refusal(data, state, called.id))
 	if c == "loan_renewable":
 		return CrownLoans.renewable(data, state, CrownLoans.to_call(state))
 	if c.begins_with("season="):
@@ -105,17 +109,17 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 		# promises_kept=<seat or character id> — the king has broken no promise to
 		# that person; one that is not due yet breaks nothing
 		var promised := _resolve(c.substr(14), state)
-		return promised != "" and not state.promises.any(func(p: Dictionary) -> bool:
-			return p["character_id"] == promised and p["status"] == "broken")
+		return promised != "" and not state.promises.any(func(p: RoyalPromise) -> bool:
+			return p.to == promised and p.is_broken())
 	if c.begins_with("faction_spent="):
 		# faction_spent=<faction> — it stands in name only (FactionSystem.spent)
 		return FactionSystem.spent(data, state, c.substr(14))
 	if c.begins_with("action_since="):
 		var parts2 := c.substr(13).split(":")
-		var last := int(state.event_state["last_action_tick"].get(parts2[0], -99999))
+		var last := state.event_state.last_action(parts2[0])
 		return last >= state.tick - int(parts2[1])
 	if c.begins_with("flag="):
-		return c.substr(5) in state.event_state["flags"]
+		return c.substr(5) in state.event_state.flags
 	if c.begins_with("faction>="):
 		# faction>=<faction>:<stage> — it stands, at that stage or past it
 		var reached := c.substr(9).split(":")
@@ -123,7 +127,7 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 			push_error("TriggerDsl: no such stage: " + c)
 			return false
 		return FactionSystem.stands(state, reached[0]) \
-			and int(data.faction_stages[state.factions[reached[0]].stage]["stage"]) >= int(data.faction_stages[reached[1]]["stage"])
+			and data.faction_stages[state.factions[reached[0]].stage].rank >= data.faction_stages[reached[1]].rank
 	if c.begins_with("arc="):
 		# arc=<arc>:<outcome> — how one of the chapter's stories ended
 		var ended := c.substr(4).split(":")
@@ -172,7 +176,7 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 			return led[0] in state.ai_hosts[h].field_held_by)
 	var line := metric_line(c)
 	if line != null:
-		return line.holds(state)
+		return line.holds(state, figures)
 	push_error("TriggerDsl: unknown clause: " + c)
 	return false
 

@@ -13,6 +13,16 @@ extends Map3DHudPiece
 ## The look is these exports, edited on the Hud's ManorBars node in
 ## world_map_3d.tscn.
 
+## One manor's pair of bars on the screen.
+class Pair:
+	var bar: ManorBar
+	var at := Vector2.ZERO  ## its foot's centre, design px
+
+	func _init(p_bar: ManorBar, p_at: Vector2) -> void:
+		bar = p_bar
+		at = p_at
+
+
 ## A bar's width and the gap between the pair, design px.
 @export var bar_px := 7.0
 @export var gap_px := 2.0
@@ -51,16 +61,18 @@ extends Map3DHudPiece
 @export var key_font_px := 14
 @export var key_inset := Vector2(14, 16)
 
-var _rows: Array = []
+var _rows: Array[ManorBar] = []
 var _rows_key: Array = []
-var _scale: Dictionary = {}
-var _cut_cache: Array = []
+## The most of each among the rows, which the tallest bar stands for.
+var _most_people := 1
+var _most_worth := 1
+var _cut_cache: Array[Pair] = []
 var _cut_key: Array = []
 
 
 ## The rows, read again only when the date, the letters, the holdings or DEV
 ## MODE change (a row's line is the month's, a report is a letter).
-func rows() -> Array:
+func rows() -> Array[ManorBar]:
 	var st := src.game.state()
 	if st == null:
 		return []
@@ -68,14 +80,15 @@ func rows() -> Array:
 		Intel.dev_all, ctx.repo]
 	if key != _rows_key:
 		_rows = ManorBars.rows(ctx.repo, st)
-		_scale = ManorBars.scale_of(_rows)
+		_most_people = ManorBars.most_people(_rows)
+		_most_worth = ManorBars.most_worth(_rows)
 		_rows_key = key
 	return _rows
 
 
-## The pairs on the screen: {cell, at (design px, the pair's foot centre), row}.
+## The pairs on the screen.
 ## Cut once per camera pose. [] off MANORS or past view_m.
-func bars() -> Array:
+func bars() -> Array[Pair]:
 	if not bound() or src.mode.theme != "manors" or cam.distance > view_m:
 		return []
 	var all := rows()
@@ -96,32 +109,33 @@ func bars() -> Array:
 		counters.append(r)
 	var s := cam.viewport_px_scale()
 	var frame := Rect2(Vector2.ZERO, cam.view_size).grow(max_h_px)
-	var out: Array = []
-	for r: Dictionary in all:
-		var ground := ctx.cell_ground(int(r["cell"]))
+	var out: Array[Pair] = []
+	for bar in all:
+		var ground := ctx.cell_ground(bar.cell)
 		if cam.camera.is_position_behind(ground):
 			continue
 		var at := cam.camera.unproject_position(ground) / s
 		if not frame.has_point(at):
 			continue
 		for bd: ManorBadge in badges:
-			if bd.cell == int(r["cell"]):
+			if bd.cell == bar.cell:
 				at.x += badge_clear_px + bar_px
 				break
 		for i in clear_steps:
-			var box := _box(at, r)
+			var box := _box(at, bar)
 			if not counters.any(func(c: Rect2) -> bool: return c.intersects(box)):
 				break
 			at.x += clear_step_px
-		out.append({"cell": int(r["cell"]), "at": at, "row": r})
+		out.append(Pair.new(bar, at))
 	_cut_cache = out
 	_cut_key = key
 	return out
 
 
 ## A pair's footprint at `at`, design px.
-func _box(at: Vector2, r: Dictionary) -> Rect2:
-	var tall := maxf(_h(r, "people"), _h(r, "worth") if int(r["worth"]) >= 0 else 0.0)
+func _box(at: Vector2, bar: ManorBar) -> Rect2:
+	var tall := maxf(_h(bar.people.middle(), _most_people),
+		_h(bar.worth.middle(), _most_worth) if bar.worth != null else 0.0)
 	var x0 := at.x - bar_px - gap_px * 0.5 - foot_overhang_px
 	return Rect2(x0, at.y - tall - whisker_cap_px, bar_px * 2.0 + gap_px + foot_overhang_px * 2.0,
 		tall + whisker_cap_px + ink_px)
@@ -129,32 +143,33 @@ func _box(at: Vector2, r: Dictionary) -> Rect2:
 
 func _draw() -> void:
 	var pairs := bars()
-	for p: Dictionary in pairs:
-		var r: Dictionary = p["row"]
-		var at: Vector2 = p["at"]
+	for pair in pairs:
+		var bar := pair.bar
+		var at := pair.at
 		var x0 := at.x - bar_px - gap_px * 0.5
 		var x1 := at.x + gap_px * 0.5
-		_bar(x0, at.y, r, "people", people_color)
-		if int(r["worth"]) >= 0:
-			_bar(x1, at.y, r, "worth", worth_color)
-		var foot_ink := ink if not bool(r["estimate"]) else intel_ink
+		_bar(Vector2(x0, at.y), bar.people, _most_people, bar.estimate, people_color)
+		if bar.worth != null:
+			_bar(Vector2(x1, at.y), bar.worth, _most_worth, bar.estimate, worth_color)
+		var foot_ink := ink if not bar.estimate else intel_ink
 		draw_line(Vector2(x0 - foot_overhang_px, at.y), Vector2(x1 + bar_px + foot_overhang_px, at.y),
 			foot_ink, ink_px, true)
 	if not pairs.is_empty():
 		_draw_key()
 
 
-## A bar's drawn height, design px: an estimate stands at its middle.
-func _h(r: Dictionary, kind: String) -> float:
-	return maxf(min_h_px, max_h_px * float(r[kind]) / float(_scale.get(kind, 1)))
+## The drawn height of `amount` where the tallest bar stands for `most`, design px.
+func _h(amount: int, most: int) -> float:
+	return maxf(min_h_px, max_h_px * float(amount) / float(most))
 
 
-## One bar standing on `foot_y` at `x`, its shadow first.
-func _bar(x: float, foot_y: float, r: Dictionary, kind: String, col: Color) -> void:
-	var h := _h(r, kind)
-	var box := Rect2(x, foot_y - h, bar_px, h)
+## One bar of `figure` standing on `foot`, its left corner, its shadow first; an estimate stands
+## at its middle.
+func _bar(foot: Vector2, figure: ManorFigure, most: int, estimate: bool, col: Color) -> void:
+	var h := _h(figure.middle(), most)
+	var box := Rect2(foot.x, foot.y - h, bar_px, h)
 	draw_rect(Rect2(box.position + shadow_offset, box.size), shadow)
-	if not bool(r["estimate"]):
+	if not estimate:
 		draw_rect(box, col)
 		draw_rect(box, ink, false, ink_px)
 		return
@@ -163,10 +178,9 @@ func _bar(x: float, foot_y: float, r: Dictionary, kind: String, col: Color) -> v
 	draw_rect(box, Color(1, 1, 1, 0.18))
 	_hatch(box, col)
 	_dashed_rect(box, intel_ink)
-	var most := float(_scale.get(kind, 1))
-	var lo := foot_y - maxf(min_h_px, max_h_px * float(r[kind + "_lo"]) / most)
-	var hi := foot_y - maxf(min_h_px, max_h_px * float(r[kind + "_hi"]) / most)
-	var cx := x + bar_px * 0.5
+	var lo := foot.y - _h(figure.lo, most)
+	var hi := foot.y - _h(figure.hi, most)
+	var cx := foot.x + bar_px * 0.5
 	draw_line(Vector2(cx, lo), Vector2(cx, hi), intel_ink, whisker_px, true)
 	for y in [lo, hi]:
 		draw_line(Vector2(cx - whisker_cap_px * 0.5, y), Vector2(cx + whisker_cap_px * 0.5, y),
@@ -202,7 +216,7 @@ func _draw_key() -> void:
 		return
 	var rows_: Array = [[Words.say(null, null, "ui.map.bars.people"), people_color, false],
 		[Words.say(null, null, "ui.map.bars.gold"), worth_color, false]]
-	if _rows.any(func(r: Dictionary) -> bool: return bool(r["estimate"])):
+	if _rows.any(func(bar: ManorBar) -> bool: return bar.estimate):
 		rows_.append([Words.say(null, null, "ui.map.bars.estimate"), worth_color, true])
 	var line_h := float(key_font_px) + 6.0
 	var y := size.y - key_inset.y - line_h * float(rows_.size())

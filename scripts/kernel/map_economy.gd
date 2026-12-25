@@ -40,9 +40,7 @@ static func burg_cells(repo: DataRepository) -> Dictionary:
 		return _burg_cell_cache[key]
 	var out: Dictionary = {}
 	for code: String in repo.burgs:
-		var b: Dictionary = repo.burgs[code]
-		var p := Vector2(float(b.get("x", 0)), float(b.get("y", 0)))
-		var id := cell_at(repo, p)
+		var id := cell_at(repo, repo.burgs[code].at)
 		# A burg on the shoreline can sit a hair outside every land polygon;
 		# it belongs to the nearest land cell around it.
 		if id >= 0:
@@ -230,10 +228,7 @@ static func province_output(repo: DataRepository) -> Dictionary:
 		return _output_cache[key]
 	var out: Dictionary = {}
 	for row: Dictionary in repo.world_table("economy", "production").values():
-		var burg: Dictionary = repo.burgs.get(String(row.get("burg_code", "")), {})
-		if burg.is_empty():
-			continue
-		var province := String(burg.get("province_code", ""))
+		var province := repo.province_of_burg(String(row.get("burg_code", "")))
 		if province == "":
 			continue
 		if not out.has(province):

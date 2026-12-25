@@ -597,9 +597,9 @@ func _burg_off_sheet(view: WarRoomView) -> String:
 	var codes: Array = session.kernel.data.burgs.keys()
 	codes.sort()
 	for t: String in codes:
-		var b: Dictionary = session.kernel.data.burgs[t]
-		if WarSheets.sheet_of(session.kernel.data, Vector2(float(b["x"]), float(b["y"]))) != view.sheet_index() \
-				and not view.sheet_rect().has_point(Vector2(float(b["x"]), float(b["y"]))):
+		var b := session.kernel.data.burgs[t]
+		if WarSheets.sheet_of(session.kernel.data, b.at) != view.sheet_index() \
+				and not view.sheet_rect().has_point(b.at):
 			return t
 	return ""
 
@@ -630,8 +630,8 @@ func test_a_supply_road_from_off_the_sheet_ends_at_its_edge_with_the_towns_name(
 	var view := screen.view()
 	var town := _burg_off_sheet(view)
 	assert_ne(town, "")
-	var b: Dictionary = session.kernel.data.burgs[town]
-	var from := Vector2(float(b["x"]), float(b["y"]))
+	var b := session.kernel.data.burgs[town]
+	var from := b.at
 	view.aim.aiming = true
 	view.aim.supply_town = town
 	view.aim.supply_road = PackedVector2Array([from, view.sheet_rect().get_center()])
@@ -643,7 +643,7 @@ func test_a_supply_road_from_off_the_sheet_ends_at_its_edge_with_the_towns_name(
 			assert_true(_in_quad(view, p), "no gold on the oak: " + str(p))
 	var mark := hud.exit_mark()
 	assert_not_null(mark)
-	assert_string_contains(mark.text, String(b["label"]))
+	assert_string_contains(mark.text, b.label)
 	assert_string_contains(mark.text, String(WarSheets.series(session.kernel.data)[WarSheets.sheet_of(session.kernel.data, from)]["id"]))
 
 

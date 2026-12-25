@@ -1,4 +1,5 @@
 extends GutTest
+const SuiteData := preload("res://tests/suite_data.gd")
 ## MapManors (MANOR_SYSTEM.md): manors as units — held by a house, their
 ## people a share of their province's, buildings, rent and a price — with
 ## hand-computed values over a tiny fixture pack.
@@ -11,8 +12,8 @@ extends GutTest
 
 func _repo() -> DataRepository:
 	var r := DataRepository.new()
-	r.seats = {"steward": {}}
-	r.roles = [{"id": "steward"}, {"id": "cousin"}]
+	r.seats = {"steward": CouncilSeat.new()}
+	r.roles = [SuiteData.filled(AuthoredPerson.new(), {"id": "steward"}), SuiteData.filled(AuthoredPerson.new(), {"id": "cousin"})]
 	r.balance = {"manor_tax_per_1000": 20.0, "tax_rate_base": 5.0,
 		"tariff_per_sales_tax": 2.0, "manor_price_per_1000": 40.0,
 		"manor_price_per_unit": 2.0, "manor_price_building_ratio": 0.5,
@@ -48,21 +49,23 @@ func _repo() -> DataRepository:
 		r.manor_by_code[String(r.manors[id]["manor_code"])] = id
 		r.manor_by_label[String(r.manors[id]["label"]).to_lower()] = id
 	r.provinces = {
-		"p": {"province_code": "p", "label": "Prov", "kingdom_code": "k", "capital_burg": "shole"},
-		"q": {"province_code": "q", "label": "Quay", "kingdom_code": "k2", "capital_burg": "wick"},
+		"p": SuiteData.filled(Province.new(), {"code": "p", "label": "Prov", "kingdom_code": "k", "capital_burg": "shole",
+			"rural_population": 3000, "urban_population": 1000}),
+		"q": SuiteData.filled(Province.new(), {"code": "q", "label": "Quay", "kingdom_code": "k2", "capital_burg": "wick",
+			"rural_population": 800, "urban_population": 0}),
 	}
 	r.burgs = {
-		"shole": {"burg_code": "shole", "label": "Shole", "province_code": "p", "population": "1000"},
-		"wick": {"burg_code": "wick", "label": "Wick", "province_code": "q", "population": "500"},
+		"shole": SuiteData.filled(Burg.new(), {"code": "shole", "label": "Shole", "province_code": "p", "population": 1000}),
+		"wick": SuiteData.filled(Burg.new(), {"code": "wick", "label": "Wick", "province_code": "q", "population": 500}),
 	}
 	r.house_bindings = {"p": "Valorin"}
 	r.realm_bindings = {"player_realm": "k"}  # p is the realm's: the crown controls only its own
 	r.manor_buildings = {
-		"mill": {"building_code": "mill", "label": "Mill", "cost_gold": "40", "civil_cost": "30",
-			"tax_bonus": "0.05", "output_bonus": "0.15", "defence_bonus": "0", "church_bonus": "0"},
-		"palisade": {"building_code": "palisade", "label": "Palisade", "cost_gold": "45",
-			"civil_cost": "20", "tax_bonus": "0", "output_bonus": "0", "defence_bonus": "10",
-			"church_bonus": "0"},
+		"mill": SuiteData.filled(BuildingRule.new(), {"building_code": "mill", "label": "Mill",
+			"civil_cost": 30,
+			"yields": SuiteData.filled(BuildingRule.Yield.new(), {"tax": 0.05, "output": 0.15})}),
+		"palisade": SuiteData.filled(BuildingRule.new(), {"building_code": "palisade", "label": "Palisade",
+			"civil_cost": 20, "yields": SuiteData.filled(BuildingRule.Yield.new(), {"defence": 10.0})}),
 	}
 	r.world_schema = [
 		{"path": "economy.provinces.*.rural_population", "type": "int", "min": "0",
@@ -72,10 +75,6 @@ func _repo() -> DataRepository:
 			"max": "100000000", "enum_values": "", "good_direction": "1", "llm_cap": "1000",
 			"alias_to": "", "alias_scale_key": ""},
 	]
-	r.register_table("economy", "provinces", {
-		"p": {"province_code": "p", "rural_population": "3000", "urban_population": "1000"},
-		"q": {"province_code": "q", "rural_population": "800", "urban_population": "0"},
-	})
 	r.register_table("economy", "production", {})
 	MapManors.invalidate()
 	MapEconomy.forget()
@@ -163,7 +162,7 @@ func test_set_owner_needs_a_manor_a_known_house_a_change_and_a_reason() -> void:
 	assert_true(MapManors.is_crowns(r, s, 1))
 	assert_eq(s.manor_owner, {"1": "Rex"}, "sparse: only the moved manor")
 	assert_eq(s.manor_log.size(), 1)
-	assert_eq(s.manor_log[0], {"tick": 3, "cell": 1, "from": "Valorin", "to": "Rex",
+	assert_eq(s.manor_log[0].to_dict(), {"tick": 3, "delta": 0.0, "about": "1", "kind": MapManors.OWNER, "from": "Valorin", "to": "Rex",
 		"reason": "bought from House Valorin for 81 gold"})
 	assert_eq(MapManors.holdings_of_province(r, s, "p"), {"Valorin": 1, "Rex": 1})
 	assert_eq(MapManors.manors_of_house(r, s, "Rex"), [1])
@@ -285,7 +284,7 @@ func test_buildings_rent_and_defence() -> void:
 	assert_almost_eq(ManorFocus.defence_of(r, s, 2), 20.0, 0.0001)
 	assert_eq(s.manor_buildings, {"2": ["mill", "palisade"]})
 	assert_eq(s.manor_log.size(), 2)
-	assert_eq(String(s.manor_log[0]["building"]), "mill")
+	assert_eq(String(s.manor_log[0].to), "mill")
 
 ## Ashcombe: 1 500 people -> 60; no output, no buildings; land 0.8 ->
 ## x 1.18 = 70.8. House Valorin's steward sits on the council with opinion
@@ -317,7 +316,7 @@ func test_manor_state_survives_a_save() -> void:
 	assert_eq(back.manor_owner, {"1": "Rex"})
 	assert_eq(back.manor_buildings, {"1": ["mill"]})
 	assert_eq(back.manor_log.size(), 2)
-	assert_eq(int(back.manor_log[0]["cell"]), 1)
+	assert_eq(int(back.manor_log[0].about), 1)
 	assert_eq(MapManors.owner_of(r, back, 1), "Rex")
 	var before := s.to_dict()
 	before.erase("manor_owner")
@@ -362,15 +361,14 @@ func test_the_house_with_most_manors_controls_the_province() -> void:
 func test_a_manor_works_a_chief_good_its_land_allows() -> void:
 	var r := _repo()
 	r.manor_focus = {
-		"grain": {"focus_code": "grain", "label": "Grain fields", "good_code": "grain", "biomes": "1|2",
-			"coast": "0", "yield_per_1000": "10", "switch_cost_gold": "20",
-			"transition_ticks": "2"},
-		"fish": {"focus_code": "fish", "label": "Fisheries", "good_code": "fish", "biomes": "any",
-			"coast": "1", "yield_per_1000": "8", "switch_cost_gold": "15",
-			"transition_ticks": "2"},
-		"ore": {"focus_code": "ore", "label": "Iron workings", "good_code": "iron", "biomes": "2",
-			"coast": "0", "yield_per_1000": "2", "switch_cost_gold": "60",
-			"transition_ticks": "0"},
+		"grain": SuiteData.filled(FocusRule.new(), {"focus_code": "grain", "label": "Grain fields",
+			"good_code": "grain", "biomes": [1, 2] as Array[int], "yield_per_1000": 10.0,
+			"switch_cost_gold": 20, "transition_ticks": 2}),
+		"fish": SuiteData.filled(FocusRule.new(), {"focus_code": "fish", "label": "Fisheries",
+			"good_code": "fish", "any_biome": true, "needs_coast": true, "yield_per_1000": 8.0,
+			"switch_cost_gold": 15, "transition_ticks": 2}),
+		"ore": SuiteData.filled(FocusRule.new(), {"focus_code": "ore", "label": "Iron workings",
+			"good_code": "iron", "biomes": [2] as Array[int], "yield_per_1000": 2.0, "switch_cost_gold": 60}),
 	}
 	var s := _state()
 	assert_true(ManorFocus.is_coastal(r, 1))
@@ -392,7 +390,7 @@ func test_a_manor_works_a_chief_good_its_land_allows() -> void:
 	assert_false(ManorFocus.set_focus(r, s, 1, "fish", ""), "no reason")
 	assert_true(ManorFocus.set_focus(r, s, 1, "fish", "turned to the sea"))
 	assert_eq(s.manor_focus, {"1": {"focus": "fish", "since": 3}})
-	assert_eq(String(s.manor_log[0]["focus"]), "fish")
+	assert_eq(String(s.manor_log[0].to), "fish")
 	assert_almost_eq(ManorFocus.focus_ramp(r, s, 1), 0.0, 0.001, "nothing on the tick it turns")
 	assert_eq(int(_focus_units(r, s, 1)["units"]), 0)
 	s.tick = 4
@@ -426,11 +424,11 @@ func test_works_take_days_and_slots_and_can_be_pulled_down() -> void:
 	r.balance["manor_slots_base"] = 2.0
 	r.balance["manor_slots_burg_bonus"] = 1.0
 	r.balance["manor_demolish_refund"] = 0.5
-	r.manor_buildings["mill"]["build_days"] = "4"
-	r.manor_buildings["palisade"]["build_days"] = "0"
-	r.manor_buildings["chapel"] = {"building_code": "chapel", "label": "Chapel", "cost_gold": "30",
-		"civil_cost": "10", "build_days": "10", "tax_bonus": "0", "output_bonus": "0",
-		"defence_bonus": "0", "church_bonus": "0.3"}
+	r.manor_buildings["mill"].build_days = 4
+	r.manor_buildings["palisade"].build_days = 0
+	r.manor_buildings["chapel"] = SuiteData.filled(BuildingRule.new(), {"building_code": "chapel", "label": "Chapel",
+		"civil_cost": 10, "build_days": 10,
+		"yields": SuiteData.filled(BuildingRule.Yield.new(), {"church": 0.3})})
 	var s := _state()
 	s.day = 1
 	assert_eq(ManorBuildings.slots_of(r, 1), 2)
@@ -444,15 +442,16 @@ func test_works_take_days_and_slots_and_can_be_pulled_down() -> void:
 	assert_eq(ManorBuildings.buildings_of(s, 1), [], "not standing yet")
 	assert_eq(ManorBuildings.free_slots(r, s, 1), 1)
 	assert_eq(ManorBuildings.work_days_left(r, s, 1, "mill"), 4)
-	assert_almost_eq(ManorBuildings.work_progress(s, 1, "mill"), 0.0, 0.001)
+	assert_almost_eq(s.manor_works[0].progress(s.absolute_day()), 0.0, 0.001)
 	assert_true(ManorBuildings.start_work(r, s, 1, "chapel", "begun"))
 	assert_eq(ManorBuildings.free_slots(r, s, 1), 0)
 	assert_false(ManorBuildings.start_work(r, s, 1, "palisade", "begun"), "no room")
-	assert_eq(int(s.manor_log[0]["begun"]), 4)
+	assert_eq(s.manor_log[0].kind, MapManors.BEGUN)
+	assert_eq(s.manor_log[0].delta, 4.0)
 	# Two days on: half a mill.
 	s.day = 3
 	assert_eq(ManorBuildings.advance_works(r, s), [], "nothing done yet")
-	assert_almost_eq(ManorBuildings.work_progress(s, 1, "mill"), 0.5, 0.001)
+	assert_almost_eq(s.manor_works[0].progress(s.absolute_day()), 0.5, 0.001)
 	assert_eq(ManorBuildings.work_days_left(r, s, 1, "mill"), 2)
 	# advance_works is a once-a-day step (its "done" permille-days only
 	# accrue one day's speed a call), so day 4 must be stepped through too,
@@ -464,7 +463,7 @@ func test_works_take_days_and_slots_and_can_be_pulled_down() -> void:
 	assert_eq(ManorBuildings.buildings_of(s, 1), ["mill"])
 	assert_false(ManorBuildings.is_building(s, 1, "mill"))
 	assert_true(ManorBuildings.is_building(s, 1, "chapel"), "the chapel still rises")
-	assert_eq(s.manor_log[2]["reason"], Msg.make("manor.reason.finished", {"days": 4}))
+	assert_eq(s.manor_log[2].reason, Msg.make("manor.reason.finished", {"days": 4}))
 	# A work with no days stands the day it is begun.
 	assert_true(ManorBuildings.start_work(r, s, 2, "palisade", "dug"))
 	assert_eq(ManorBuildings.advance_works(r, s), [{"cell": 2, "building": "palisade"}])
@@ -477,26 +476,25 @@ func test_works_take_days_and_slots_and_can_be_pulled_down() -> void:
 	assert_almost_eq(ManorBuildings.demolish(r, s, 1, "chapel", "stopped"), 5.0, 0.001)
 	assert_eq(ManorBuildings.works_of(s, 1), [])
 	assert_eq(ManorBuildings.free_slots(r, s, 1), 2)
-	assert_almost_eq(float(s.manor_log[-1]["demolished"]), 5.0, 0.001)
+	assert_eq(s.manor_log[-1].kind, MapManors.DEMOLISHED)
+	assert_eq(s.manor_log[-1].delta, 5.0)
 	# It all survives a save.
 	assert_true(ManorBuildings.start_work(r, s, 1, "chapel", "begun again"))
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_eq(back.day, 5)
-	assert_eq(back.manor_works.keys(), ["1"])
-	assert_eq(String(back.manor_works["1"][0]["building"]), "chapel")
-	assert_eq(int(back.manor_works["1"][0]["start"]), 65)
+	assert_eq(back.manor_works.size(), 1)
+	assert_eq([back.manor_works[0].cell, back.manor_works[0].building, back.manor_works[0].start], [1, "chapel", 65])
 	assert_eq(ManorBuildings.work_days_left(r, back, 1, "chapel"), 10)
 
 ## What buildings do each tick: the *_per_tick columns
 ## summed over the crown's finished buildings, works not counting.
 func test_finished_buildings_add_to_the_crowns_metrics_each_tick() -> void:
 	var r := _repo()
-	r.manor_buildings["market"] = {"building_code": "market", "label": "Market", "cost_gold": "50",
-		"build_days": "0", "tax_bonus": "0.15", "output_bonus": "0", "defence_bonus": "0",
-		"church_bonus": "0", "gold_per_tick": "3", "grain_per_tick": "0", "contentment_per_tick": "0",
-		"unrest_per_tick": "0", "produce_good": "cloth", "produce_units": "1"}
-	r.manor_buildings["mill"]["grain_per_tick"] = "2"
-	r.manor_buildings["mill"]["build_days"] = "9"
+	r.manor_buildings["market"] = SuiteData.filled(BuildingRule.new(), {"building_code": "market", "label": "Market",
+		"produce_good": "cloth", "produce_units": 1.0,
+		"yields": SuiteData.filled(BuildingRule.Yield.new(), {"tax": 0.15, "gold": 3.0})})
+	r.manor_buildings["mill"].yields.grain = 2.0
+	r.manor_buildings["mill"].build_days = 9
 	r.balance["manor_slots_base"] = 3.0
 	r.balance["manor_slots_burg_bonus"] = 1.0
 	var s := _state()
@@ -513,8 +511,8 @@ func test_finished_buildings_add_to_the_crowns_metrics_each_tick() -> void:
 	assert_almost_eq(float(ManorBuildings.building_effects(r, s, [1])["grain"]), 2.0, 0.001, "and now it is")
 	# Only the crown's: cell 2 is Valorin's, so its palisade counts for nothing.
 	assert_true(ManorBuildings.build(r, s, 2, "palisade", "dug"))
-	r.manor_buildings["palisade"]["unrest_per_tick"] = "-0.1"
-	r.provinces["p"]["kingdom_code"] = "k"
+	r.manor_buildings["palisade"].yields.unrest = -0.1
+	r.provinces["p"].kingdom_code = "k"
 	r.realm_bindings = {"player_realm": "k"}
 	var crown := ManorBuildings.crown_building_effects(r, s)
 	assert_almost_eq(float(crown["treasury"]), 3.0, 0.001)
@@ -532,15 +530,15 @@ func test_the_default_focus_follows_the_terrain() -> void:
 	r.balance["manor_focus_high_height"] = 52.0
 	r.balance["manor_focus_peak_height"] = 63.0
 	r.manor_focus = {
-		"grain": {"focus_code": "grain", "label": "Grain fields", "good_code": "grain", "biomes": "1|2|3",
-			"coast": "0", "yield_per_1000": "10", "switch_cost_gold": "20",
-			"transition_ticks": "2", "default_on": ""},
-		"fish": {"focus_code": "fish", "label": "Fisheries", "good_code": "fish", "biomes": "any",
-			"coast": "1", "yield_per_1000": "8", "switch_cost_gold": "15",
-			"transition_ticks": "2", "default_on": "coast"},
-		"ore": {"focus_code": "ore", "label": "Iron workings", "good_code": "iron", "biomes": "2",
-			"coast": "0", "yield_per_1000": "2", "switch_cost_gold": "60",
-			"transition_ticks": "0", "default_on": "high|3"},
+		"grain": SuiteData.filled(FocusRule.new(), {"focus_code": "grain", "label": "Grain fields",
+			"good_code": "grain", "biomes": [1, 2, 3] as Array[int], "yield_per_1000": 10.0,
+			"switch_cost_gold": 20, "transition_ticks": 2}),
+		"fish": SuiteData.filled(FocusRule.new(), {"focus_code": "fish", "label": "Fisheries",
+			"good_code": "fish", "any_biome": true, "needs_coast": true, "yield_per_1000": 8.0,
+			"switch_cost_gold": 15, "transition_ticks": 2, "default_on": ["coast"] as Array[String]}),
+		"ore": SuiteData.filled(FocusRule.new(), {"focus_code": "ore", "label": "Iron workings",
+			"good_code": "iron", "biomes": [2] as Array[int], "yield_per_1000": 2.0, "switch_cost_gold": 60,
+			"default_on": ["high", "3"] as Array[String]}),
 	}
 	assert_eq(ManorFocus.default_focus(r, 1), "fish", "a coastal manor fishes")
 	assert_eq(ManorFocus.default_focus(r, 2), "grain", "inland lowland: the first allowed")
@@ -566,7 +564,7 @@ func test_rushing_cuts_days_off_a_work() -> void:
 	var r := _repo()
 	r.balance["manor_slots_base"] = 1.0
 	r.balance["manor_slots_burg_bonus"] = 0.0
-	r.manor_buildings["mill"]["build_days"] = "30"
+	r.manor_buildings["mill"].build_days = 30
 	var s := _state()
 	s.tick = 1
 	s.day = 1
@@ -588,9 +586,8 @@ func test_work_days_left_follows_the_artisans_pace() -> void:
 	var r := _repo()
 	r.balance["manor_slots_base"] = 1.0
 	r.balance["manor_slots_burg_bonus"] = 0.0
-	r.manor_buildings["brewery"] = {"building_code": "brewery", "label": "Brewery",
-		"cost_gold": "45", "civil_cost": "140", "build_days": "35", "tax_bonus": "0",
-		"output_bonus": "0", "defence_bonus": "0", "church_bonus": "0"}
+	r.manor_buildings["brewery"] = SuiteData.filled(BuildingRule.new(), {"building_code": "brewery", "label": "Brewery",
+		"civil_cost": 140, "build_days": 35})
 	# 30 urban / 10 a step * 100‰ a step = 300‰ bonus over the plain 1000‰
 	# (no governor seated, so Governance.factors gives the same 1000‰
 	# floor): 1300‰ even.
@@ -602,10 +599,7 @@ func test_work_days_left_follows_the_artisans_pace() -> void:
 	# bind it to the crown's own family, so every manor there defaults to
 	# the crown's house, exactly as house_bindings.csv would.
 	r.house_bindings["p"] = "Rex"
-	r.register_table("economy", "provinces", {
-		"p": {"province_code": "p", "rural_population": "3000", "urban_population": "30"},
-		"q": {"province_code": "q", "rural_population": "800", "urban_population": "0"},
-	})
+	r.provinces["p"].urban_population = 30
 	var s := _state()
 	s.tick = 1
 	s.day = 1

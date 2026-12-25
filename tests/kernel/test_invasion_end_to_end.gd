@@ -77,7 +77,7 @@ func _prepare(scenario: String) -> String:
 				repo.battle_outcomes = [outcome]
 				break
 	if scenario == "strong":
-		repo.burgs[town]["features"] = "walls|citadel"
+		repo.burgs[town].features = ["walls", "citadel"]
 		ArmyTerrain.forget_grids()
 		repo.balance["ai_think_days"] = 999.0
 	return town
@@ -108,8 +108,8 @@ func _opened_trial(engine: TickEngine, scenario: String) -> GameState:
 	var state := Play.opened_summoned(repo, engine)
 	if scenario == "weak":
 		for code: String in EnemyAi.regiments_of(state, Play.host(repo, "main")):
-			var entry: Dictionary = state.foes[code]
-			ArmyRoute.apply_hold(entry, "hold", -1, int(entry.get("stance_order_id", 0)) + 1)
+			var entry := Regiment.edit_of(state, code)
+			ArmyRoute.apply_hold(entry, "hold", -1, int(entry.stance_order_id) + 1)
 	return state
 
 ## Plays the opened campaign `s` until the absolute day `last` has ended; as
@@ -140,16 +140,16 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 		var homeward_before := {}
 		if String(s.ai_hosts[main].mode) in EnemyAi.HOMEWARD:
 			for code: String in EnemyAi.regiments_of(s, main):
-				var entry: Dictionary = s.foes[code]
-				homeward_before[code] = {"at": Vector2i(int(entry["x_m"]), int(entry["y_m"])),
+				var entry: Regiment = s.foes[code]
+				homeward_before[code] = {"at": Vector2i(int(entry.x_m), int(entry.y_m)),
 					"can_march": CampSystem.can_march(s, code, today)}
 		Play.day(engine, s, true)
 		# main_fought includes continuing physical contact when neither side attacks again.
 		if _main_in_contact(s, main) and not today in seen["main_fought"]:
 			seen["main_fought"].append(today)
 		for code: String in homeward_before:
-			var entry: Dictionary = s.foes[code]
-			var at := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
+			var entry: Regiment = s.foes[code]
+			var at := Vector2i(int(entry.x_m), int(entry.y_m))
 			seen["homeward_motion"].append({"code": code, "day": today,
 				"can_march": homeward_before[code]["can_march"], "moved": at != homeward_before[code]["at"]})
 		if int(seen["rumour"]) < 0 and not Play.letters(s, "rumour").is_empty():
@@ -192,8 +192,8 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 							seen["gate_at_fall"] = true
 				"defeat_town_lost":
 					seen["defeat"] = e
-					seen["beat_scheduled"] = (s.event_state["scheduled"] as Array).any(
-						func(sc: Dictionary) -> bool: return String(sc["event_id"]) == DefeatSystem.EVENT_ID)
+					seen["beat_scheduled"] = s.event_state.scheduled.any(
+						func(beat: EventState.Beat) -> bool: return beat.event_id == DefeatSystem.EVENT_ID)
 				"siege_lifted":
 					seen["lifted"] = today
 				"siege_liberated":
@@ -202,7 +202,7 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 		for e: Dictionary in engine.day_battles:
 			for left: Dictionary in e.get("left", []):
 				var code := String(left["code"])
-				if String(left["why"]) == "withdrawn" and String(s.foes.get(code, {}).get("host", "")) == main:
+				if String(left["why"]) == "withdrawn" and (String(s.foes[code].host) if s.foes.has(code) else "") == main:
 					var enemy_side := "def" if left["side"] == "att" else "att"
 					seen["main_withdrawals"].append({"code": code, "day": today,
 						# a quiet battle lets its withdrawing units go where they stand (GAME_RULES.md, "Battles")
@@ -211,7 +211,7 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 			var k := String(e.get("kind", ""))
 			var participants: Array = (e.get("att", []) as Array) + (e.get("def", []) as Array)
 			var main_present := participants.any(func(c: String) -> bool:
-				return String((s.foes.get(c, {}) as Dictionary).get("host", "")) == main)
+				return (String(s.foes[c].host) if s.foes.has(c) else "") == main)
 			var target_guard_present := participants.any(func(c: String) -> bool: return c in seen["garrison"])
 			if k in ["start", "round"] and main_present:
 				if not today in seen["main_fought"]: seen["main_fought"].append(today)
@@ -240,8 +240,8 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 		for c: String in seen["garrison"]:
 			dead += People.count(s, c, "dead")
 		seen["dead"][today] = dead
-		if s.missives.any(func(m: Dictionary) -> bool:
-				return String(m["kind"]) == "battle" and int(m["day"]) == today):
+		if s.missives.any(func(m: Missive) -> bool:
+				return m.kind == "battle" and m.day == today):
 			seen["battle_letters"].append(today)
 		if int(seen["home"]) < 0 and String(s.ai_hosts[main].mode) in EnemyAi.HOMEWARD:
 			seen["home"] = today
@@ -249,12 +249,12 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 
 
 func _main_in_contact(s: GameState, main: String) -> bool:
-	for battle: Dictionary in s.battles:
+	for battle: Battle in s.battles:
 		for side: String in BattleSystem.SIDES:
-			var opposition: Array = (battle["def" if side == "att" else "att"] as Array).filter(
+			var opposition: Array = battle.side("def" if side == "att" else "att").units.filter(
 				func(c: String) -> bool: return Units.can_fight(repo, s, c))
-			for code: String in battle[side]:
-				if String(s.foes.get(code, {}).get("host", "")) == main \
+			for code: String in battle.side(side).units:
+				if (String(s.foes[code].host) if s.foes.has(code) else "") == main \
 						and Units.can_fight(repo, s, code) \
 						and not BattleRetreat.separated(repo, s, code, opposition):
 					return true
@@ -264,7 +264,7 @@ func _main_in_contact(s: GameState, main: String) -> bool:
 ## The war's state in memory holds no float (it is saved whole).
 func _war_floats(s: GameState) -> Array:
 	var out: Array = []
-	Play.floats_in(s.foes, "foes", out)
+	Play.floats_in(StateRecord.save_table(s.foes), "foes", out)
 	Play.floats_in(StateRecord.save_table(s.ai_hosts), "ai_hosts", out)
 	Play.floats_in(s.battles, "battles", out)
 	Play.floats_in(GameState.decode_values(s.to_dict()["town_losses"]), "town_losses", out)
@@ -283,7 +283,7 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 	var main := Play.host(repo, "main")
 	var town := String(seen["town"])
 	assert_eq(town, expected_town, "the main host's town")
-	var label := String(repo.burgs[town]["label"])
+	var label := repo.burgs[town].label
 	# the rumour, before anyone crosses
 	var appear := Play.first_appear(repo)
 	assert_eq(int(seen["rumour"]), appear - int(repo.bal("raid_rumour_lead_days")), "the rumour on its day")
@@ -326,12 +326,12 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 	assert_false(bool(seen["crown_held_at_fall"]), "the town is not the crown's at capture")
 	var cells: Array = seen["occupied_at_fall"]
 	assert_gt(cells.size(), 0, "manors taken")
-	var capture_log: Array = s.manor_log.filter(func(l: Dictionary) -> bool:
-		return Words.text(repo, s, l["reason"]) == Words.text(repo, s, seen["fallen"].get("reason", "")))
+	var capture_log: Array = s.manor_log.filter(func(l: Change.Entry) -> bool:
+		return Words.text(repo, s, l.reason) == Words.text(repo, s, seen["fallen"].get("reason", "")))
 	assert_eq(capture_log.size(), cells.size(), "each target manor moved once")
-	for l: Dictionary in capture_log:
-		assert_true(str(int(l["cell"])) in cells, "a taken manor")
-		var said := Words.text(repo, s, l["reason"])
+	for l: Change.Entry in capture_log:
+		assert_true(str(int(l.about)) in cells, "a taken manor")
+		var said := Words.text(repo, s, l.reason)
 		assert_true(said.begins_with("taken by ") and said.contains("siege of " + label), "with its reason: " + said)
 	if int(seen["liberated"]) < 0:
 		assert_eq(String(s.ai_hosts[main].mode), "HOLD", "the host holds the town")
@@ -343,10 +343,10 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 		assert_eq(String(s.ai_hosts[main].mode), "RETREAT")
 		assert_true(EnemyTargets.target_held(repo, s, "town", town), "retreat restores the crown's town")
 		var reason := "liberated: %s left %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, s, main)), label]
-		var liberation_log: Array = s.manor_log.filter(func(line: Dictionary) -> bool: return Words.text(repo, s, line["reason"]) == reason)
+		var liberation_log: Array = s.manor_log.filter(func(line: Change.Entry) -> bool: return Words.text(repo, s, line.reason) == reason)
 		assert_eq(liberation_log.size(), cells.size(), "each occupied manor is restored exactly once")
 		for cell: Variant in cells:
-			assert_eq(liberation_log.filter(func(line: Dictionary) -> bool: return int(line["cell"]) == int(cell)).size(), 1)
+			assert_eq(liberation_log.filter(func(line: Change.Entry) -> bool: return int(line.about) == int(cell)).size(), 1)
 	assert_eq(s.territory_log.size(), 0, "no province, border or capital moved")
 	# what the loss cost: the hand formulas on the figures before the fall's day
 	var d: Dictionary = seen["defeat"]
@@ -360,22 +360,22 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 	assert_eq(int(d["gold"]), gold, "treasury × battle_defeat_treasury_permille / 1000")
 	var morale := mini(int(repo.bal("battle_defeat_morale")), int(before["content"]))
 	assert_eq(int(d["morale"]), morale, "battle_defeat_morale points of contentment")
-	var lines: Array = s.world_log.filter(func(l: Dictionary) -> bool:
-		return String(l["source"]) == "defeat" and Words.text(repo, s, l["reason"]).contains("lost " + label + " to "))
-	var paths: Array = lines.map(func(l: Dictionary) -> String: return String(l["path"]))
+	var lines: Array = s.world_log.filter(func(l: Change.Entry) -> bool:
+		return String(l.source) == "defeat" and Words.text(repo, s, l.reason).contains("lost " + label + " to "))
+	var paths: Array = lines.map(func(l: Change.Entry) -> String: return String(l.about))
 	assert_eq(paths, ["metrics.treasury", "metrics.peasant_contentment"], "one ledger line each")
-	for l: Dictionary in lines:
-		assert_true(Words.text(repo, s, l["reason"]).contains("lost " + label), "with its reason: " + Words.text(repo, s, l["reason"]))
+	for l: Change.Entry in lines:
+		assert_true(Words.text(repo, s, l.reason).contains("lost " + label), "with its reason: " + Words.text(repo, s, l.reason))
 	if lines.size() == 2:
-		assert_eq(int(float(lines[0]["delta"])), -gold, "the treasury line")
-		assert_eq(roundi(float(lines[1]["delta"])), -morale, "the contentment line")
+		assert_eq(int(float(lines[0].delta)), -gold, "the treasury line")
+		assert_eq(roundi(float(lines[1].delta)), -morale, "the contentment line")
 	var ops: Array = d["opinion"]
 	assert_eq(ops.size(), s.council.size(), "every seat of the council feels it")
 	for o: Dictionary in ops:
 		assert_lt(int(o["delta"]), 0, "a loss, never a gain")
 		var c: Character = s.characters[String(o["character_id"])]
-		var logged: Array = c.opinion_log.filter(func(l: Dictionary) -> bool:
-			return l["reason"] == o["reason"] and int(l["delta"]) == int(o["delta"]))
+		var logged: Array = c.opinion_log.filter(func(l: Change.Entry) -> bool:
+			return l.reason == o["reason"] and int(l.delta) == int(o["delta"]))
 		assert_eq(logged.size(), 1, "%s's opinion moved once with its reason: %s" % [o["character_id"], str(o["reason"])])
 		var said := Words.text(repo, s, o["reason"])
 		assert_true(said.contains("lost %s to the raiders" % label), said)
@@ -413,12 +413,12 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 	assert_gt((seen["target_contacts"] as Array).size(), 0, "the main host fought the defenders, including outer camps")
 	assert_eq(int(seen["fell"]), -1, "the town never falls")
 	assert_true(EnemyTargets.target_held(repo, s, "town", town), "still the crown's")
-	var label := String(repo.burgs[town]["label"])
-	assert_true(s.manor_log.filter(func(l: Dictionary) -> bool:
-		return Words.text(repo, s, l["reason"]).ends_with(": siege of " + label)).is_empty(), "no target manor captured")
+	var label := repo.burgs[town].label
+	assert_true(s.manor_log.filter(func(l: Change.Entry) -> bool:
+		return Words.text(repo, s, l.reason).ends_with(": siege of " + label)).is_empty(), "no target manor captured")
 	assert_true(s.town_losses.filter(func(l: TownTake.Loss) -> bool: return l.town == town).is_empty(), "no target loss paid")
-	assert_true((s.world_log as Array).filter(func(l: Dictionary) -> bool:
-		return String(l["source"]) == "defeat" and Words.text(repo, s, l["reason"]).contains("lost " + label + " to ")).is_empty(), "no target defeat line")
+	assert_true((s.world_log as Array).filter(func(l: Change.Entry) -> bool:
+		return String(l.source) == "defeat" and Words.text(repo, s, l.reason).contains("lost " + label + " to ")).is_empty(), "no target defeat line")
 	assert_eq(int(seen["hungry"]), 0, "the garrison never starved")
 	assert_gt(int(seen["lifted"]), 0, "the siege is lifted")
 	assert_gt(int(seen["home"]), int(seen["siege_begin"]), "the host goes home")
@@ -463,7 +463,7 @@ func _stormed(units: int, walls: bool) -> Dictionary:
 	var town := _prepare("strong")
 	SuiteData.with_standoff(repo)
 	if not walls:
-		repo.burgs[town]["features"] = ""
+		repo.burgs[town].features = []
 		ArmyTerrain.forget_grids()
 	var garrison := _garrison("strong").slice(0, units)
 	var engine := TickEngine.new(repo)
@@ -562,29 +562,26 @@ func test_round_only_war_randomness_with_event_opportunities_disabled() -> void:
 		var today := s.absolute_day()
 		var copy := GameState.from_dict(s.to_dict())
 		var copy_engine := TickEngine.new(repo)
-		var tx := DayResolution.begin(copy.day, copy.day >= Calendar.DAYS_PER_TICK,
+		copy.day_resolution = DayResolution.begin(copy.day, copy.day >= Calendar.DAYS_PER_TICK,
 			copy.absolute_day())
-		copy.day_resolution = tx
 		var before_setup := copy.rng.to_dict()
 		for phase: String in DayResolution.PHASES.slice(0, 5):
-			copy_engine._resolve_phase(copy, tx, phase)
-			copy_engine._restore_day_outputs(tx)
+			copy_engine._resolve_phase(copy, phase)
 		assert_eq(copy.rng.to_dict(), before_setup,
 			"day setup and AI do not draw randomness on day %d" % today)
 		var before: Dictionary = copy.rng.to_dict()
 		var expected_rng := Rng.from_dict(before)
+		var tx := DayResolution.edit_of(copy)
 		tx.phase = "FIXED_TACTICAL_SUBSTEPS"
 		tx.phase_cursor = DayResolution.PHASES.find(tx.phase)
-		var tactical := copy_engine._resolve_phase(copy, tx, "FIXED_TACTICAL_SUBSTEPS")
-		copy_engine._restore_day_outputs(tx)
+		var tactical := copy_engine._resolve_phase(copy, "FIXED_TACTICAL_SUBSTEPS")
 		while tactical.status == Progress.BLOCKED:
-			var decision := copy_engine.resolve_decision(copy, String(tx.pending_decision.token), "continue")
+			var decision := copy_engine.resolve_decision(copy, String(copy.day_resolution.pending_decision.token), "continue")
 			assert_eq(decision.status, "accepted")
 			if decision.status != "accepted":
 				return
-			tactical = copy_engine._resolve_phase(copy, tx, "FIXED_TACTICAL_SUBSTEPS")
-			copy_engine._restore_day_outputs(tx)
-		var fights: Array = copy_engine.day_battles
+			tactical = copy_engine._resolve_phase(copy, "FIXED_TACTICAL_SUBSTEPS")
+		var fights: Array = copy.day_resolution.journal.battles
 		for event: Dictionary in fights:
 			if event.get("kind", "") == "round":
 				assert_eq(int(event["roll"]), expected_rng.randi_range(0, 999),
@@ -592,12 +589,10 @@ func test_round_only_war_randomness_with_event_opportunities_disabled() -> void:
 				rounds += 1
 		assert_eq(copy.rng.to_dict(), expected_rng.to_dict(), "one draw per battle round on day %d" % today)
 		var after_battles := copy.rng.to_dict()
-		copy_engine._resolve_phase(copy, tx, "SIEGES")
-		copy_engine._restore_day_outputs(tx)
-		copy_engine._resolve_phase(copy, tx, "RAIDS")
-		copy_engine._restore_day_outputs(tx)
-		var siege: Array = copy_engine.day_siege
-		var raid: Array = copy_engine.day_raid
+		copy_engine._resolve_phase(copy, "SIEGES")
+		copy_engine._resolve_phase(copy, "RAIDS")
+		var siege: Array = copy.day_resolution.journal.sieges
+		var raid: Array = copy.day_resolution.journal.raids
 		for e: Dictionary in fights + siege + raid:
 			kinds[String(e.get("kind", e.get("type", "")))] = true
 		assert_eq(copy.rng.to_dict(), after_battles, "siege and raids do not draw randomness on day %d" % today)
