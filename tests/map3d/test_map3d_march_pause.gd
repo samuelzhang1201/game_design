@@ -80,8 +80,9 @@ func test_a_piece_has_its_day_before_the_camera_is_near_enough() -> void:
 	view.look_at_pack(_stands_at(), leave * 1.4)
 	assert_false(units.shown, "counters")
 	_order_march()
-	for i in 200:
-		view._sync_unit_mode()
+	units.ready_usec = 1000000
+	units.step(0.0)
+	units.step(0.0)
 	var day: Map3DDayMarch = units._walk._days[_code]
 	assert_true(day.goes(), "the order's march")
 	view.look_at_pack(_stands_at(), leave * 0.9)

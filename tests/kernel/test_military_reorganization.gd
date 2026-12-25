@@ -115,7 +115,7 @@ func test_id_and_cohort_collision_and_bad_origin_are_atomic() -> void:
 		assert_eq(SaveLoad.state_hash(state), before, kind)
 
 func test_live_intent_and_sighting_stay_on_original_laws_and_host_expand() -> void:
-	state.scout_log = {original: {"contact": 7}}
+	ScoutedOn.edit_of(state, original).touched(7)
 	state.sightings = {"old": Sighting.from_dict({"unit": original, "x_m": 99})}
 	state.war_drafts = {original: WarDraft.march(repo, Vector2.ZERO)}
 	Regiment.edit_of(state, original).tie.charge = Regiment.Charge.new()

@@ -295,28 +295,26 @@ static func scout_day(repo: DataRepository, state: GameState) -> void:
 	var today := state.absolute_day()
 	var gap := int(repo.bal("scout_report_gap_days"))
 	var hostile := hostile_units(repo, state)
-	for k: Variant in state.scout_log.keys():
-		if not String(k) in hostile:
-			state.scout_log.erase(k)
+	for unit: String in state.scout_log.keys():
+		if not unit in hostile:
+			state.scout_log.erase(unit)
 	var touching := contacts(repo, state)
 	var sighted := scouted(repo, state, touching)
 	var contact_rows: Array = []
 	var scout_rows: Array = []
 	for unit: String in hostile:
-		var seen_on: Dictionary = state.scout_log.get(unit, {})
 		if touching.has(unit):
+			var seen_on := ScoutedOn.edit_of(state, unit)
 			if BattleSystem.battle_of(state, unit) != null:
 				pass   # the battle's own letters tell of it
-			elif not seen_on.has("contact") or today - int(seen_on["contact"]) > gap:
+			elif ScoutedOn.is_long_ago(seen_on.contact, today, gap):
 				contact_rows.append({"foe": unit, "unit": String(touching[unit])})
-			seen_on["contact"] = today      # kept fresh while it lasts: one letter an episode
-			seen_on["scout"] = today
-			state.scout_log[unit] = seen_on
+			seen_on.touched(today)      # kept fresh while it lasts: one letter an episode
 		elif sighted.has(unit):
-			if not seen_on.has("scout") or today - int(seen_on["scout"]) > gap:
+			var seen_on := ScoutedOn.edit_of(state, unit)
+			if ScoutedOn.is_long_ago(seen_on.scout, today, gap):
 				scout_rows.append({"foe": unit, "unit": String(sighted[unit])})
-			seen_on["scout"] = today
-			state.scout_log[unit] = seen_on
+			seen_on.sighted(today)
 	if not contact_rows.is_empty():
 		MissiveLog.add(repo, state, MissiveWriter.contact_report(repo, state, contact_rows))
 	if not scout_rows.is_empty():
