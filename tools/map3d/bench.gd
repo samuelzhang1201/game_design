@@ -11,6 +11,11 @@ extends Node
 ## month-end settlement itself (the tick, its report, an event firing): a
 ## settle hitch is invisible to this bench and needs its own measurement.
 ##
+## The rows begin as a player comes to them: the title's sweep, the map's landing on the table and a
+## zoom in with the wheel come first, unmeasured (not with --battle-arm, whose battle would be fought
+## meanwhile). Without them the first row alone has the price of a leap from the start straight to the
+## closest view in it. --zoom prices the way there.
+##
 ## Each row is the MEDIAN over its frames, not a single mean (a
 ## single-run mean swings ±1.5 ms on a machine with the Godot
 ## editor, Blender and ComfyUI competing for the GPU) — a stray slow frame
@@ -329,6 +334,8 @@ func _ready() -> void:
 		Map3DWorldCache.clear()  # the kept world leaks at exit otherwise
 		get_tree().quit()
 		return
+	if _battle == "":  # a staged battle would be fought meanwhile
+		await _open_as_a_player_does()
 	var worst := 0.0
 	for stop: Array in STOPS:
 		if _battle != "":
@@ -456,8 +463,7 @@ func _measure_zoom() -> void:
 	var near := session.kernel.data.bal("map3d_zoom_min_m")
 	var far := _rig.max_distance()
 	print("script: input to the draw; draw: submitting it and any wait for the GPU; tiles: grass tiles laid in the frame; day: game days that ended in it")
-	await _open_as_the_title_does()
-	_print_zoom("wheel", _rig.start_distance(), await _frames_of(WHEEL_NOTCHES * WHEEL_EVERY, _turn_wheel))
+	_print_zoom("wheel", _rig.start_distance(), await _open_as_a_player_does())
 	for n in ZOOM_PASSES:
 		var poses := PackedFloat64Array()
 		for i in WARM:
@@ -475,6 +481,13 @@ func _measure_zoom() -> void:
 		for key: String in frames[0]:
 			mid[key] = _median(PackedFloat64Array(frames.map(func(f: Dictionary) -> float: return f[key])))
 		print(_zoom_line(mid))
+
+
+## The way every player comes to the closest view: past the title, then in by the wheel; the frames of
+## the wheel's zoom.
+func _open_as_a_player_does() -> Array[Dictionary]:
+	await _open_as_the_title_does()
+	return await _frames_of(WHEEL_NOTCHES * WHEEL_EVERY, _turn_wheel)
 
 
 ## What a map has behind it when a player first turns the wheel: the title sweeps down to the first

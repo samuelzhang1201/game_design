@@ -347,6 +347,12 @@ player drags the map; the pan oscillates, so the framing stays where the row
 put it. A run is one or the other, and its rows are labelled `[pan]` (and
 `[manors]` / `[heights]` / `[military]` for a `--layer` run) so one `--out`
 CSV can hold them all.
+**The opening.** The rows begin as a player comes to them: the title's sweep, the
+landing on the table and a zoom in with the wheel come first, unmeasured (not with
+`--battle-arm`). Carried from the start straight to the closest view instead, the camera
+meets frames of 13 to 20 ms for its first 60 or so, and the first row alone reads high
+(a 95th percentile of 17.1 to 17.5 ms). What a leap costs is a question of its own and
+in none of the rows.
 **The hour** (`--hour H`). The map's sky turns with the date, so the
 bench holds it at noon; `--hour 0` prices the night, with the fires and the
 windows lit, and `--hour 0 --switch FireShadows` what the fires' shadows cost of
@@ -380,25 +386,27 @@ timestamps, so "gpu view" and "gpu root" read 0; and the window opens shorter th
 asked now and then, when the display clamps it, so read the bench's `window` line
 before trusting a row.
 
-**Measured 2026-12-24**, `main` at eb8a00c61, Apple M5 Pro on mains, tier `high`.
-Median / p95 of a frame in ms, with every layer on; 60 fps allow 16.7 ms, the tier's
-own budget is 12:
+**Measured 2026-12-26** (a row with another date in it, on that one), `main` at 2bef4813d, Apple
+M5 Pro on mains, tier `high`. Median / p95 of a frame in ms, with every layer on; 60 fps allow
+16.7 ms, the tier's own budget is 12:
 
 | 3024×1964 | near (100 m) | close (300 m) | play (4,500 m) | mid (24 km) | far |
 |---|---|---|---|---|---|
-| still | 7.2 / 9.7 | 8.1 / 8.9 | 9.5 / 10.7 | 7.4 / 8.7 | 5.3 / 7.3 |
-| `--pan` | 7.9 / 12.1 | 7.8 / 8.9 | 9.4 / 13.4 | 12.1 / 17.8 | 5.3 / 9.8 |
-| `--pan`, again | 8.3 / 12.2 | 7.7 / 11.3 | 9.4 / 13.5 | 10.7 / 14.6 | 5.3 / 8.6 |
-| `--pan --battle-arm foot` | 5.7 / 11.0 | 7.7 / 11.2 | 8.6 / 12.6 | 10.6 / 12.7 | 5.4 / 10.1 |
-| `--pan --layer manors` (window 3024×1654) | 9.9 / 16.1 | 8.8 / 9.8 | 10.3 / 17.2 | 14.6 / 26.8 | 7.8 / 20.1 |
+| still (2026-12-24, eb8a00c61) | 7.2 / 9.7 | 8.1 / 8.9 | 9.5 / 10.7 | 7.4 / 8.7 | 5.3 / 7.3 |
+| `--pan` | 8.0 / 9.9 | 7.8 / 8.0 | 8.0 / 10.2 | 9.3 / 11.1 | 5.3 / 5.3 |
+| `--pan`, again | 8.1 / 10.3 | 7.8 / 8.0 | 8.0 / 10.5 | 10.0 / 11.8 | 5.3 / 5.6 |
+| `--pan --layer manors` | 8.2 / 8.9 | 7.5 / 9.6 | 8.1 / 10.3 | 10.0 / 12.7 | 5.5 / 5.6 |
+| `--pan --layer manors`, again | 8.2 / 8.9 | 7.5 / 9.2 | 8.1 / 10.5 | 10.1 / 12.6 | 5.5 / 5.8 |
+| `--pan --battle-arm foot` (2026-12-24) | 5.7 / 11.0 | 7.7 / 11.2 | 8.6 / 12.6 | 10.6 / 12.7 | 5.4 / 10.1 |
 
-- **Dragging with the MANORS layer up is over**: #1313.
-- **Zoom** (`--zoom`, 2560×1440): the first pass has frames of 41 ms at 24 km and 39 ms
-  at 3,948 m, the third none over 12: #986.
-- **Play** (`--days 90`): median 9.7 ms, p99 12.6; of 18,645 frames 31 took over 33 ms
+The displays were asleep on the 26th, so no frame waited for one.
+
+- **Zoom** (`--zoom`, 2560×1440): no frame over 13.6 ms with the wheel from the opening view,
+  none over 11.3 in the three passes after it.
+- **Play** (`--days 90`, 2026-12-24): median 9.7 ms, p99 12.6; of 18,645 frames 31 took over 33 ms
   and two over 50, both just after the camera was carried to another regiment.
-- **Load** (`--load 30`, 2560×1440, 60 fps): the main thread takes 24 % of a core at
-  1,000 m and 21 % at 4,500 m with the clock stopped, 28 % and 24 % at 4x.
+- **Load** (`--load 180`, 2560×1440, 60 fps): the main thread takes 28 % of a core at
+  1,000 m and 20 % at 4,500 m with the clock stopped, 33 % and 22 % at 4x.
 
 Only `high` was measured. This machine is well above every tier's target hardware, so
 **one run on a PC with an integrated GPU is needed before shipping**.
