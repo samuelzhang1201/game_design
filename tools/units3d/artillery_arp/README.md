@@ -142,13 +142,16 @@ pieces abreast at four phases of each clip, the infantry beside the STANDBY row,
   drawn at the infantry's own scale (the gunner stands 1.77 m with his kettle hat).
 - `stride_m` 0.9915, `steps` 0.1625;0.6625, `exact_pace` 1: one loop of MARCH is one turn of the wheels, whose
   axles stand 0.1578 m up (2 pi x 0.1578 = 0.9915); never held, so the rims keep the ground at any clock.
-- `spacing` 0.52 and `rank_depth` 1.69, from the piece's SKINNED box (the rest box, half extents 1.354 x 1.000 m,
+- `spacing` 0.6 and `rank_depth` 1.69, from the piece's SKINNED box (the rest box, half extents 1.354 x 1.000 m,
   only sizes a slot): standing it spans x -1.37..0.57 m, at a shot's widest step -1.62..0.57 m, on the MARCH
-  z -1.00..2.19 m with the man behind the gun (x -0.57..0.57 m). A gun's room in its unit's crowd
-  (`Map3DFormation.crowd`) is 2.25 m across (0.06 m clear at that widest step) and 2.81 m back: the most with which
-  twelve stay inside the arm's 2200 m clearance radius and one gun's length
-  (`data/army/army_clearance.csv`, `test_map3d_unit_clearance.gd`). Standing and firing nobody meets another; on the MARCH a
-  muzzle straight behind a gunner reaches 0.4 m past his heels, which is rare, since a crowd sets nobody straight behind another.
+  z -1.00..2.19 m with the man behind the gun (x -0.57..0.57 m). Files stand 2.60 m apart (0.41 m clear at that
+  widest step). Ranks stand 3.24 m apart: the deepest the block may be inside the arm's 2200 m clearance radius
+  (`data/army/army_clearance.csv`, the widest the camp lattice holds; 2026-12-02), 0.8 m clear standing
+  and firing, but on the MARCH the muzzle behind is at the gunner's heels (0.06 m at stature 1 with every figure on its
+  slot; a taller figure, or the lag spring's trail of up to 0.18 m, overlaps it).
+- `crowd_spacing` 0.52: outside a battle a gun's room is 2.25 m across and 2.81 m back, the most with which twelve stay
+  inside the clearance radius and one gun's length (`test_map3d_unit_clearance.gd`). Standing, nobody meets another; on the
+  MARCH a muzzle straight behind a gunner reaches past his heels.
 - `chains` ATTACK:ATTACK;ATTACK_2;ATTACK_3 (`Map3DClipChain`): each gunner plays the shot clips by turns with a
   GARRISON pause between. `duel` HIT:HIT|DEATH:DEATH: an arrow that lands plays HIT (`Map3DVolleys`), a lost
   crew plays DEATH and its gun fades with it. No `contact`: without HIT's share the guns are never gathered into the

@@ -132,7 +132,7 @@ static func piece(repo: DataRepository, scene: PackedScene, art: FigureArt, code
 	var span := Map3DUnits.model_size(one)
 	var ext := Map3DUnits.stand_extent(one)
 	var pitch := Vector2(ext.x, ext.y * art.rank_depth) * 2.0 * gap * art.spacing
-	var offs := crowd(code, figures, pitch)
+	var offs := crowd(code, figures, pitch * art.crowd_spacing / art.spacing)
 	var node := build(scene, offs, one)
 	var anims := anims_of(node)
 	var half := half_extent(offs, ext)

@@ -96,19 +96,27 @@ func test_entering_a_battle_walks_the_figures_in() -> void:
 	var piece: Map3DPiece = layer.built_piece(foe)
 	assert_true(piece.in_battle())
 	var node: Node3D = piece.battle.groups[0].figure.build.node
-	var middle := Vector2.ZERO
-	var files := int(repo.bal("map3d_block_files"))
-	for group: Map3DPiece.Group in piece.battle.groups.slice(0, files):
-		var man := group.figure.build.node.global_position
-		middle += Vector2(man.x, man.z) / files
-	assert_almost_eq(middle, stood[0] as Vector2, Vector2(0.01, 0.01), "the block starts with its front rank on the spot its one figure stood on")
+	assert_eq(piece.battle.groups.size(), stood.size(), "as many men in the battle as before it")
+	for group: Map3DPiece.Group in piece.battle.groups:
+		var man := Vector2(group.figure.build.node.global_position.x, group.figure.build.node.global_position.z)
+		var from := stood.filter(func(spot: Vector2) -> bool: return spot.distance_to(man) < 0.01)
+		assert_eq(from.size(), 1, "each man starts where one of the unit's men stood")
+		stood.erase(from[0] if not from.is_empty() else null)
+	assert_true(stood.is_empty(), "and every one of them walks in")
 	assert_true(bool(piece.battle.easing))
 	layer.step(0.1)
 	assert_eq(String(piece.clip.action), "MARCH", "it walks in, on a stopped clock too")
-	var walk_s := piece.battle.groups[0].figure.figure.walk.s
-	assert_gte(walk_s, repo.bal("map3d_battle_walk_s"), "a walk-in lasts its paced length, never under the gentle floor")
+	var walk_s := 0.0
+	var there := -1.0  # seconds until the men are on their places, before each turns to the front
 	for group: Map3DPiece.Group in piece.battle.groups:
-		assert_eq(group.figure.figure.walk.s, walk_s, "every figure of the block arrives together")
+		var walk := group.figure.figure.walk
+		assert_gte(walk.s, repo.bal("map3d_battle_walk_s"), "a walk-in lasts its paced length, never under the gentle floor")
+		walk_s = maxf(walk_s, walk.s)
+		var wait := walk.from.delay * walk.s
+		var way := Map3DUnits.facing_yaw(walk.to.xz - walk.from.xz, group.figure.build.stand_deg)
+		var at := wait + (walk.s - wait) * (1.0 - Map3DBattleWalk.turn_share(way, walk.to.yaw))
+		there = at if there < 0.0 else there
+		assert_almost_eq(at, there, 0.001, "every man of the block is on his place at one moment")
 	layer.step(walk_s)
 	var row: Map3DPiece.Group = piece.battle.groups[0]
 	assert_almost_eq(Vector2(node.global_position.x, node.global_position.z), Groups.stand_xz(ctx, piece, row), Vector2(0.01, 0.01),

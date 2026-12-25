@@ -73,6 +73,21 @@ func test_slots_are_spaced_by_the_figure() -> void:
 	assert_eq(Map3DFormation.half_extent(offs, Vector2(0.5, 1.5)), Vector2(1.75, 5.25))
 
 
+func test_a_crowds_own_spacing_leaves_the_battles_ranks_alone() -> void:
+	var repo := SuiteData.repo()
+	var art: FigureArt = repo.army_art["archers"]
+	var scene: PackedScene = load(GameArt.path(GameArt.ARMY_MODELS, "archers"))
+	var was := art.crowd_spacing
+	var close := Map3DFormation.piece(repo, scene, art, "x", 12, 1.6)
+	art.crowd_spacing = art.spacing
+	var wide := Map3DFormation.piece(repo, scene, art, "x", 12, 1.6)
+	art.crowd_spacing = was
+	assert_lt(close.build.half_w_m, wide.build.half_w_m, "closer together outside a battle")
+	assert_eq(close.build.pitch, wide.build.pitch, "and the ranks of a battle's block as they were")
+	(close.build.node as Node).free()
+	(wide.build.node as Node).free()
+
+
 func test_rank_depth_spreads_the_ranks_only() -> void:
 	assert_eq(Map3DFormation.offsets([Vector2(-1, -1)], Vector2(0.5, 1.5), 1.0, 1.6), PackedVector2Array([Vector2(-1, -4.8)]))
 	# a man-at-arms' room is deeper than it is wide (seen from the front a man

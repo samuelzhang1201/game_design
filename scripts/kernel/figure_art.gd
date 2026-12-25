@@ -10,6 +10,7 @@ var size := 1.0               ## of the drawn height
 var stride_m := 0.0           ## model metres one MARCH loop carries it
 var rank_depth := 1.0         ## how much deeper its ranks stand than its body is
 var spacing := 1.0            ## the share of the formation gap its figures stand apart: a pose that reaches wide closes up by it
+var crowd_spacing := 1.0      ## the same outside a battle, where they stand loose: `spacing` when its cell is empty
 var exact_pace := false       ## its steps match the movement
 var steps: Array[float] = []  ## its MARCH clip's footfall shares, rising
 var chains: Dictionary[String, Array] = {}   ## action -> the clips it plays by turns (Map3DClipChain)
@@ -33,6 +34,7 @@ static func of(line: CsvLine) -> FigureArt:
 	out.stand_deg = line.number("stand_deg")
 	out.rank_depth = __share(line, "rank_depth")
 	out.spacing = __share(line, "spacing")
+	out.crowd_spacing = __share(line, "crowd_spacing") if line.text("crowd_spacing") != "" else out.spacing
 	out.exact_pace = line.flag("exact_pace")
 	for cell: String in line.text("steps").split(";", false):
 		out.steps.append(clampf(__number(line, "steps", cell), 0.0, 1.0))
