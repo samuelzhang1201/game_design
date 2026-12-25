@@ -21,8 +21,9 @@ const EMPTY_SEATS := "empty_seats"
 static func scan(state: GameState, data: DataRepository, treasury_income: Variant = null, grain_income: Variant = null) -> Array:
 	var out: Array = []
 	var a_month := {}
+	var bill := ArmyPay.month_bill(data, state)
 	if treasury_income != null:
-		a_month["treasury"] = int(treasury_income) - ArmyPay.month_bill(data, state)
+		a_month["treasury"] = int(treasury_income) - bill
 		out.append_array(treasury_months(state, data, a_month["treasury"]))
 	if grain_income != null:
 		a_month["grain"] = int(grain_income)
@@ -37,10 +38,10 @@ static func scan(state: GameState, data: DataRepository, treasury_income: Varian
 		var value := float(CouncilSeats.to_fill(data, state).size() if metric == EMPTY_SEATS else state.metrics[metric])
 		if row.by_tick > 0 and a_month.has(metric):
 			value = __ahead(row, state, int(a_month[metric]))
-		if __past(row, value, state, data):
-			var speaks_at := __speaks_at(row, state, data)
+		var speaks_at := __speaks_at(row, state, data, bill)
+		if __past(row, value, speaks_at):
 			out.append({"seat": speaker(state, data, row.seat), "metric": metric, "value": value,
-				"line": __line(row, state, data), "told": row.told,
+				"line": __line(row, state, data, bill), "told": row.told,
 				"severity": clampf(absf(value - speaks_at) / maxf(speaks_at, 1.0), 0.05, 1.0)})
 	out.append_array(__factions(state, data))
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -50,11 +51,11 @@ static func scan(state: GameState, data: DataRepository, treasury_income: Varian
 
 ## The concerns as they stand now, from the realm as it is and the incomes of the month that
 ## closed: what the council says is worked out when it is said. `report` is that month's; one
-## without its incomes (TickReport.incomes) is told as it was written.
+## that settled no month (no line in it) is told as it was written.
 static func today(state: GameState, data: DataRepository, report: TickReport) -> Array:
-	if report.incomes.is_empty():
+	if report.metric_deltas.is_empty():
 		return report.concerns
-	return scan(state, data, report.incomes["treasury"], report.incomes["grain"])
+	return scan(state, data, report.income("treasury"), report.income("grain"))
 
 
 ## The gold the bond asks for: where a month's `income` leaves the purse on the day it falls
@@ -64,9 +65,10 @@ static func bond_purse(state: GameState, data: DataRepository, income: int) -> B
 		if row.metric == "treasury" and __counts(row, state, data):
 			if row.by_tick == 0:
 				return null
+			var bill := ArmyPay.month_bill(data, state)
 			var out := BondPurse.new()
-			out.gold = int(__ahead(row, state, income - ArmyPay.month_bill(data, state)))
-			out.line = int(__line(row, state, data))
+			out.gold = int(__ahead(row, state, income - bill))
+			out.line = int(__line(row, state, data, bill))
 			return out
 	return null
 
@@ -99,7 +101,7 @@ static func speaker(state: GameState, data: DataRepository, seat: String) -> Str
 static func worries(state: GameState, data: DataRepository, metric: String, value: float) -> bool:
 	for row: ConcernRule in data.concerns:
 		if row.metric == metric and __counts(row, state, data):
-			return __past(row, value, state, data)
+			return __past(row, value, __speaks_at(row, state, data, __bill_of(row, state, data)))
 	return false
 
 
@@ -107,7 +109,7 @@ static func worries(state: GameState, data: DataRepository, metric: String, valu
 static func line_of(state: GameState, data: DataRepository, metric: String) -> float:
 	for row: ConcernRule in data.concerns:
 		if row.metric == metric and __counts(row, state, data):
-			return __line(row, state, data)
+			return __line(row, state, data, __bill_of(row, state, data))
 	return 0.0
 
 
@@ -116,16 +118,21 @@ static func __counts(row: ConcernRule, state: GameState, data: DataRepository) -
 		and TriggerDsl.evaluate(row.requires, state, data)
 
 
-static func __line(row: ConcernRule, state: GameState, data: DataRepository) -> float:
-	return row.line * float(ArmyPay.month_bill(data, state) + TickEngine.salaries(data, state)) if row.in_months_pay else row.line
+## The men's pay of a month (ArmyPay.month_bill), where the row's line counts in it. It asks every
+## regiment, so a scan of all the rows asks it once.
+static func __bill_of(row: ConcernRule, state: GameState, data: DataRepository) -> int:
+	return ArmyPay.month_bill(data, state) if row.in_months_pay else 0
 
 
-static func __speaks_at(row: ConcernRule, state: GameState, data: DataRepository) -> float:
-	return __line(row, state, data) + (row.warn if row.below else -row.warn)
+static func __line(row: ConcernRule, state: GameState, data: DataRepository, bill: int) -> float:
+	return row.line * float(bill + TickEngine.salaries(data, state)) if row.in_months_pay else row.line
 
 
-static func __past(row: ConcernRule, value: float, state: GameState, data: DataRepository) -> bool:
-	var speaks_at := __speaks_at(row, state, data)
+static func __speaks_at(row: ConcernRule, state: GameState, data: DataRepository, bill: int) -> float:
+	return __line(row, state, data, bill) + (row.warn if row.below else -row.warn)
+
+
+static func __past(row: ConcernRule, value: float, speaks_at: float) -> bool:
 	return value < speaks_at if row.below else value > speaks_at
 
 

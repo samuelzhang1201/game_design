@@ -49,7 +49,7 @@ The important architectural point: **the kernel decides who speaks and what they
 - At other times the treasury has to hold three months of the men's pay and the ministers' salaries, the stores what counts as a fed valley (less in the lean year before the bond), and unrest, the people's contentment, the church's regard, the army's quality and the crown's legitimacy each have a line of their own.
 - The month's pay that empties the treasury, a faction the king was told of, and an empty seat somebody can be asked to, are concerns too.
 
-**What the council says is worked out when it is said.** Its concerns, their figures and the sum of a proposed purchase follow the realm as it moves through the month (`ConcernScanner.today`, `SuggestionGenerator.today`), from the incomes of the month that closed (`TickReport.incomes`): a harvest that fills the stores quiets the Steward the same day. No new order is proposed before the month closes.
+**What the council says is worked out when it is said.** Its concerns, their figures and the sum of a proposed purchase follow the realm as it moves through the month (`ConcernScanner.today`, `SuggestionGenerator.today`), from the incomes of the month that closed (`TickReport.income`): a harvest that fills the stores quiets the Steward the same day. No new order is proposed before the month closes.
 
 **Each trouble has a seat that speaks for it**: the Steward for the purse and the stores, the Chancellor for the peace, the Chaplain for the people and the church, the Marshal for the army, the Spymaster for the crown's name. With that chair empty the first filled seat of `council_seats.csv` speaks, so an empty chair keeps nothing quiet.
 

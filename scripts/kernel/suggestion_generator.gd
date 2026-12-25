@@ -17,7 +17,7 @@ const FEWEST := 2
 ## meet one trouble in opposite ways, the king hears both. An order that rests (resting)
 ## is passed over. Each carries its `source`: "concern" when a concern of the month
 ## raised it, "standing" for the menu's. The conversation stage offers only the former
-## as replies; the court's order bar shows both. `treasury_income` is the month's (TickReport.incomes),
+## as replies; the court's order bar shows both. `treasury_income` is the month's (TickReport.income),
 ## null when it is not known.
 func generate(state: GameState, concerns: Array, treasury_income: Variant = null) -> Array:
 	var out: Array = []
@@ -70,15 +70,16 @@ func __may_propose(state: GameState, out: Array, cand: Dictionary) -> bool:
 static func today(data: DataRepository, state: GameState, report: TickReport, concerns: Array) -> Dictionary[String, Dictionary]:
 	var generator := SuggestionGenerator.new(data, ActionSystem.new(data))
 	var answers: Dictionary[String, Dictionary] = {}
-	if not report.incomes.is_empty():
+	var settled := not report.metric_deltas.is_empty()   # else it is told as it was written
+	if settled:
 		for concern: Dictionary in concerns:
-			for cand: Dictionary in generator._candidates_for(concern, state, report.incomes["treasury"]):
+			for cand: Dictionary in generator._candidates_for(concern, state, report.income("treasury")):
 				answers.get_or_add(order_key(cand["request"]), cand)
 	var out: Dictionary[String, Dictionary] = {}
 	for sug: Dictionary in report.suggestions:
 		var key := order_key(sug["request"])
 		var now := sug
-		if not report.incomes.is_empty() and String(sug["source"]) == "concern":
+		if settled and String(sug["source"]) == "concern":
 			if not answers.has(key):
 				continue
 			now = answers[key].merged({"seat": sug["seat"], "source": "concern"}, true)
