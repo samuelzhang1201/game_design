@@ -328,7 +328,7 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		"focus":
 			return focus_name(data, id).to_lower()
 		"flow":
-			return data_line(data, data.ledger_governance.get(id, {"label": id}), "label")
+			return text(data, null, data.ledger_governance[id].named()) if data.ledger_governance.has(id) else id
 		"kingdom":
 			return MarketSystem.label_of(data, id)
 		"market":

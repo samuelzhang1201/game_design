@@ -34,12 +34,12 @@ static func index(repo: DataRepository, state: GameState, picture: LedgerPicture
 static func kind_of(repo: DataRepository, id: String) -> String:
 	var row := Ledger.type_row(repo, Ledger.type_of(id))
 	if id.begins_with("type:"):
-		if String(row.get("status", "live")) == "planned":
+		if row != null and row.planned():
 			return "planned"
-		return "pool" if String(row.get("star", "")) == "pool" else "type"
-	if row.is_empty():
+		return "pool" if row != null and row.star == "pool" else "type"
+	if row == null:
 		return Ledger.type_of(id)
-	return Words.data_line(repo, row, "label_one" if String(row.get("label_one", "")) != "" else "label").to_lower()
+	return Words.text(repo, null, row.one()).to_lower()
 
 
 ## The entries of `idx` whose label holds `text` (case-insensitive), at most

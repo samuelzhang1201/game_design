@@ -95,7 +95,7 @@ func test_a_merged_thread_names_how_many_it_stands_for() -> void:
 			break
 	assert_not_null(merged, "the home province carries a merged thread")
 	var row := Ledger.link_row(data, merged.type)
-	var label := String(Ledger.type_row(data, String(row["from_type"]))["label"]).to_lower()
+	var label := Ledger.type_row(data, row.from_type).label.to_lower()
 	var prefix := "%d %s: " % [merged.count, label]
 	var lines: Array = Array(Words.each(data, s, LedgerCards.entry(data, s, home, g).lines))
 	assert_true(lines.any(func(t: String) -> bool: return t.begins_with(prefix + merged.verb)),

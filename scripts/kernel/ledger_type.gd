@@ -37,5 +37,20 @@ static func of(line: CsvLine) -> LedgerType:
 	return out
 
 
+## Whether the game has none of it yet: the LEDGER draws a ghost for it.
+func planned() -> bool:
+	return status == "planned"
+
+
 func named() -> Variant:
 	return said("label", label)
+
+
+## One of it, "Manor"; the kind's own name where the table gives none.
+func one() -> Variant:
+	return said("label_one", label_one) if label_one != "" else named()
+
+
+## What its star's short name keeps of the label (LedgerNames.drawn_name).
+func shortened() -> Variant:
+	return said("short_name", short_name)

@@ -165,8 +165,8 @@ func test_the_rates_are_a_table() -> void:
 		assert_between(r.rate_permille, 0, 1000)
 		assert_eq(Words.text(data, null, WorkshopSystem.rate_word(data, r.rate_permille)), r.word)
 	# the LEDGER's rate orders are rates of the table
-	for row: Dictionary in data.ledger_actions:
-		if String(row["action_code"]) != "WORKSHOP_RATE":
+	for row in data.ledger_actions:
+		if row.action_code != "WORKSHOP_RATE":
 			continue
-		var rate := int(Ledger.params_of(row, "workshop:1")["rate"])
+		var rate := int(row.params_on("workshop:1")["rate"])
 		assert_has(rates, rate, "rate %d is in the table" % rate)

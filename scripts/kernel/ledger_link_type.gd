@@ -31,3 +31,8 @@ static func of(line: CsvLine) -> LedgerLinkType:
 	out.planned_note = line.text("planned_note")
 	out.look = line.text("look")
 	return out
+
+
+## Whether its threads are drawn; one that is not live is planned.
+func live() -> bool:
+	return status == "live"
