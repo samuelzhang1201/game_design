@@ -598,6 +598,22 @@ func test_houses_out_of_sight_are_seated_ahead_the_nearest_first() -> void:
 		HEIGHT + session.kernel.data.bal("map3d_house_seat_clear_m"), 0.001)
 
 
+## A frame in which the camera moves seats no house nobody has asked for.
+func test_no_house_is_seated_ahead_while_the_camera_moves() -> void:
+	_layer.set_process(false)
+	_shared(1)
+	var code: String = session.kernel.data.burgs.keys()[0]
+	var house := Map3DHouse.new("chapel", _ctx.to_world(session.kernel.data.burgs[code].at))
+	_layer.houses_override = {code: [house]}
+	_layer.refresh(Vector2.ONE * 1e7)  # nothing in sight
+	for i in 5:
+		_ctx.cam.distance *= 0.9
+		_frames(1)
+	assert_false(house.seat.is_finite(), "the camera is on its way in")
+	_frames(1)
+	assert_true(house.seat.is_finite(), "it rests")
+
+
 ## A small thing (map3d_houses.csv seat `ground`) follows the ground: it stands at the height of
 ## the ground at its own middle, whatever the ground does under its corners or before its front,
 ## with no step and no clearance, and whatever its role.

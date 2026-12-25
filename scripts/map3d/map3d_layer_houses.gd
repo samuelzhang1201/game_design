@@ -103,12 +103,13 @@ func _process(_delta: float) -> void:
 	if ctx == null:
 		return
 	may_go_near = cam.target == __target_was or cam.distance < __distance_was
+	var rests := cam.target == __target_was and cam.distance == __distance_was
 	__target_was = cam.target
 	__distance_was = cam.distance
 	var ahead := FrameShare.shares(ctx.share) and not is_busy()
 	__make_ahead(__batching, ahead and may_go_near and not __unbatched.is_empty()
 		and cam.distance <= ctx.repo.bal("map3d_house_shadow_view_m") * BATCH_AHEAD)
-	__make_ahead(__seating, ahead and not (_unseated.is_empty() and _to_seat.is_empty()))
+	__make_ahead(__seating, ahead and rests and not (_unseated.is_empty() and _to_seat.is_empty()))
 
 
 ## Hands `work` over while it is `due`, and takes it back when it is not.
@@ -566,7 +567,8 @@ func _seat(h: Map3DHouse) -> Vector2:
 
 
 ## Houses no view has asked for yet being seated, the settlement nearest to the camera first: the
-## first look at a place then costs what a later one does.
+## first look at a place then costs what a later one does. Only in a frame in which the camera rests:
+## one in which it moves has the most to do already, and nobody waits for these.
 var __seating := FrameWork.new(FrameWork.For.AHEAD, __seat_step)
 var _unseated: Array = []  ## the settlements whose houses it has still to take up, by code
 var _to_seat: Array = []  ## the houses of the one it is at
