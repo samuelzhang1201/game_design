@@ -106,6 +106,26 @@ def lay_castle(plan):
     plan.lead_up(gate)
 
 
+def court(rows, types):
+    """The rectangle round a castle's own buildings among a settlement's `rows`: (x, z, its half-extents
+    along and across, its yaw), or None where there is no keep."""
+    own = [q for q in rows if q["type"] in (ROUND_KEEP, BARRACKS, STABLE) or q["type"] in KEEPS.values()]
+    keep = next((q for q in own if q["type"] not in (BARRACKS, STABLE)), None)
+    if keep is None:
+        return None
+    (ax, az), (bx, bz) = axes(keep["yaw_deg"])
+    ahead, across = [], []
+    for q in own:
+        half = bake_houses.half_extents(types[q["type"]])
+        for a, b in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            ox, oz = _turn(a * half[0], b * half[1], q["yaw_deg"])
+            x, z = q["x_m"] + ox, q["z_m"] + oz
+            ahead.append(x * ax + z * az)
+            across.append(x * bx + z * bz)
+    x, z = _turn(0.5 * (min(ahead) + max(ahead)), 0.5 * (min(across) + max(across)), keep["yaw_deg"])
+    return x, z, (0.5 * (max(ahead) - min(ahead)), 0.5 * (max(across) - min(across))), keep["yaw_deg"]
+
+
 def _spot(plan, half):
     """Where the castle's rectangle stands: (x, z, its yaw, which side of the keep the barracks is on)."""
     mx, mz = plan.market[:2] if plan.market else plan.mid

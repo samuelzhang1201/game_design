@@ -7,6 +7,7 @@ import math
 import numpy as np
 import pytest
 
+import bake_castles
 import bake_houses
 import bake_streets
 import taken_ground
@@ -138,3 +139,15 @@ def test_nothing_but_the_market_stands_before_a_minsters_front(group, people, co
         dx, dz = r["x_m"] - m["x_m"], r["z_m"] - m["z_m"]
         across = dx * math.cos(math.radians(face)) - dz * math.sin(math.radians(face))
         assert abs(across) > half[1] or math.hypot(dx, dz) < far - deep, r["type"]
+
+
+def test_a_castles_court_holds_all_its_buildings():
+    p, _ground = plan(burg(group="town", people=9000, features="citadel"), roads=CROSSROADS)
+    x, z, half, yaw = bake_castles.court(p.rows, TYPES)
+    own = kinds(p, "keep_round", "barracks", "stable")
+    (ax, az), (bx, bz) = bake_castles.axes(yaw)
+    assert own
+    for q in own:
+        ox, oz = q["x_m"] - x, q["z_m"] - z
+        assert abs(ox * ax + oz * az) < half[0] and abs(ox * bx + oz * bz) < half[1]
+    assert bake_castles.court([q for q in p.rows if q not in own], TYPES) is None

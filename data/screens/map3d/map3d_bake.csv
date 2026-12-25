@@ -282,6 +282,8 @@ street_suburb_m,170,3D bake streets: houses line a road outside its gate as far 
 castle_court_m,16,"3D bake castles (bake_castles.py): the court between the keep and the barracks"
 castle_wall_off_m,16,"3D bake castles: the wall of a castle whose place has none stands this far off its buildings"
 castle_wall_side_m,30,"3D bake castles: that wall's wall_min_r_m and wall_side_min_m, both smaller than a town's"
+castle_level_margin_m,4,"3D bake castles: keep, barracks, stable and the court between them stand on level ground (bake_houses.level_pad), their rectangle grown by this much and one vertex"
+castle_level_blend_m,30,"3D bake castles: and that ground eases back to the slope over this many metres"
 castle_reach_m,140,"3D bake castles: how much farther out than its houses a place with a castle may take ground (so that neighbours are laid in one process, in order)"
 street_main_half_m,7,3D bake streets: half the width of a main street
 street_side_half_m,5,3D bake streets: half the width of a side street
