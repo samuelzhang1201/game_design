@@ -93,8 +93,7 @@ static func _block(repo: DataRepository, state: GameState, battle: Battle, code:
 	return groups
 
 
-## `starts` (starts_of the piece it replaces): where each group's figure walks in from; one alone
-## breaks up into the block (_broken_up).
+## `starts` (starts_of the piece it replaces): where each group's figure walks in from.
 static func build(repo: DataRepository, reg: Unit, sampled: Sample,
 		starts: Array[Map3DPiece.Stand] = []) -> Map3DPiece:
 	var b := Map3DPieceBuild.new()

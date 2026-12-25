@@ -78,7 +78,8 @@ func test_a_unit_s_own_men_walk_into_its_block() -> void:
 
 ## The day's steps take both units one way, so one falls back to its line and turns about first while
 ## the other marches the same way behind it: they step off together, and neither walks into the
-## other's back.
+## other's back. Two units met as near as 2,500 m stood with the edges of their crowds in each other;
+## those men part, and nobody goes back in.
 func test_two_blocks_forming_up_never_pass_through_each_other() -> void:
 	var repo := SuiteData.with_standoff(SuiteData.open_country(Play.open_on_invasion(SuiteData.repo())))
 	for apart_m: int in [2500, 3500, 4900]:  # a day's march brings two units this near when their battle begins
@@ -96,14 +97,19 @@ func test_two_blocks_forming_up_never_pass_through_each_other() -> void:
 				blocks.append(layer.built_piece(code))
 			var what := "%d m apart, %d m to their lines" % [apart_m, aside_m]
 			var frames := 0
+			var apart := not __mixed(blocks[0], blocks[1])
+			assert_true(apart or apart_m == 2500, "%s: their men stand apart as they meet" % what)
 			_hold_state(layer, true)
 			while blocks.any(func(piece: Map3DPiece) -> bool: return piece.battle.easing) and frames < 2000:
 				frames += 1
-				if __mixed(blocks[0], blocks[1]):
+				var mixed := __mixed(blocks[0], blocks[1])
+				apart = apart or not mixed
+				if apart and mixed:
 					fail_test("%s: a man of one block is in the other in frame %d" % [what, frames])
 					break
 				layer.step(DT)
 			assert_between(frames, 2, 1999, "%s: they walked" % what)
+			assert_true(apart, "%s: their blocks stand apart" % what)
 
 
 ## A tactic weighed in the stand-off is seen on the field at once: the men walk into its places, no two
