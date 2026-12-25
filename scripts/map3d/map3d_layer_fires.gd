@@ -6,7 +6,9 @@ extends Node3D
 ## at dusk, each in its own time. Every flame is an instance of one MultiMesh in the exported
 ## material. Those of the nearest settlements also cast light, one each, and a settlement beyond
 ## them lies in one broad glow (graphics_quality.csv `fire_lights`); the armies' fires
-## (Map3DUnitFires) share that number. The few nearest the camera throw shadows (Map3DFireShadows). Never reaches for the session.
+## (Map3DUnitFires) share that number. The few nearest the camera throw shadows (Map3DFireShadows).
+## Finding the fires and drawing them is a work of the frame's share (FrameShare); until the last is
+## found those known before burn. Never reaches for the session.
 
 ## Fires on the settlements' open ground are found, said once for all the settlements shown: the grass
 ## keeps off them (Map3DLayerSward), and lays its tiles again for it.
@@ -34,8 +36,6 @@ signal opened(fires: Array[Map3DTownFires.Fire])
 
 ## The lights change fires this often, in seconds.
 const RESEAT_S := 0.25
-## How long of each frame looks for the open ground the settlements' fires burn on, in microseconds.
-const FIND_USEC := 1000
 ## The shadow maps of all the fires together, a side in pixels, while any throws one.
 const SHADOWS_PX := 4096
 ## The ground stands on render layers of its own (the second is Terrain3D's mouse layer): it takes
@@ -63,7 +63,9 @@ var __open: Dictionary[String, Array] = {}  ## each settlement's open fires, onc
 var __shown: Array = []
 var __unfound: Array[String] = []  ## the settlements shown whose open fires are still to find, the next one last
 var __found: Array[Map3DTownFires.Fire] = []  ## the open fires found and not yet said (opened)
-var __stale := false
+var __stale := false  ## the fires shown are to be gathered and drawn again
+## What the player waits for, after the houses the fires burn among.
+var __making := FrameWork.new(FrameWork.For.NOW, __make_step)
 var __fires: Array[Map3DTownFires.Fire] = []  ## all that burn in the settlements shown
 var __flames: MultiMeshInstance3D
 var __piles: Dictionary[bool, MultiMeshInstance3D] = {}  ## the wood of the small fires and of the great
@@ -105,6 +107,7 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_qual: Map3DQualityView,
 	qual = p_qual
 	houses_layer = p_houses
 	walls = p_walls
+	__making.distance = ctx.repo.bal("map3d_house_view_m")
 	if walls != null and not walls.wall_built.is_connected(__on_wall_built):
 		walls.wall_built.connect(__on_wall_built)
 
@@ -124,6 +127,8 @@ func clear() -> void:
 	Map3DPreview.clear_generated(self)
 	if houses_layer != null and __flames != null:
 		houses_layer.surface_mats.erase(__flames.material_override)
+	__making.drop()
+	__stale = false
 	__open.clear()
 	__shown.clear()
 	__unfound.clear()
@@ -137,22 +142,27 @@ func clear() -> void:
 	__of = {}
 
 
-## Test seam: every fire of the settlements shown.
+## Test seam: every fire of the settlements shown, all found and drawn at once.
 func fires() -> Array[Map3DTownFires.Fire]:
-	__find(FIND_USEC * 1000000)
-	__gather()
-	__stale = true
+	if __due():
+		FrameShare.soon(null, __making)
+		__making.finish()
 	return __fires
+
+
+## Test seam: whether fires are still being found or drawn.
+func is_making() -> bool:
+	return __making.pending
 
 
 func _process(delta: float) -> void:
 	if ctx == null or not visible:
+		__making.drop()
 		return
-	__find(FIND_USEC)
-	if __stale:
-		__stale = false
-		__gather()
-		__draw()
+	if __due():
+		FrameShare.soon(ctx.share, __making)
+	else:
+		__making.drop()
 	var lamps := Map3DDaylight.lamps()
 	if __flames != null:
 		__flames.visible = lamps > 0.0
@@ -187,26 +197,40 @@ func __on_wall_built(_code: String) -> void:
 	__stale = true
 
 
-## Finds the open fires of the settlements shown, for `usec` microseconds, in the order they were
-## asked for. They wait for the clear ground, which a worker reads; the walls' fires do not. All of
-## them are drawn together once the last is found.
-func __find(usec: int) -> void:
+## Whether a step would do anything now. The open fires wait for the houses, and for the clear ground,
+## which a worker reads; the walls' fires do not.
+func __due() -> bool:
+	if __stale:
+		return true
 	if (__unfound.is_empty() and __found.is_empty()) or (houses_layer != null and houses_layer.is_busy()):
-		return
-	var ground := ctx.clear_ground.find(ctx, qual.road_step())
-	if ground == null:
-		return
-	var until := Time.get_ticks_usec() + usec
-	while not __unfound.is_empty() and Time.get_ticks_usec() < until:
+		return false
+	return ctx.clear_ground.find(ctx, qual.road_step()) != null
+
+
+## One step: the fires known are drawn, or those of the next settlement found, in the order they were
+## asked for. All that are found are drawn together, once the last is.
+func __make_step() -> bool:
+	if __stale:
+		__stale = false
+		__gather()
+		__draw()
+	else:
+		__find_next()
+	return not __due()
+
+
+func __find_next() -> void:
+	if not __unfound.is_empty():
 		var code: String = __unfound.pop_back()
 		var burg: Burg = ctx.repo.burgs.get(code)
 		__open[code] = Map3DTownFires.in_the_open(__of.get(code, []), burg.group if burg != null else "",
-			ctx.repo, ctx.height_at, ground.clear, __market(code))
+			ctx.repo, ctx.height_at, ctx.clear_ground.find(ctx, qual.road_step()).clear, __market(code))
 		__found.append_array(__open[code])
-	__stale = __stale or __unfound.is_empty()
-	if __unfound.is_empty() and not __found.is_empty():
-		opened.emit(__found)
-		__found = []
+	if __unfound.is_empty():
+		__stale = true
+		if not __found.is_empty():
+			opened.emit(__found)
+			__found = []
 
 
 func __gather() -> void:
