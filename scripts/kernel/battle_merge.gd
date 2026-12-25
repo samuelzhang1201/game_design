@@ -187,10 +187,10 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Battle, gon
 			var side := BattleRules.side_of(survivor, String(entry.get("unit_code", entry.get("code", ""))))
 			if side != "":
 				entry["side"] = side
-	for entry: Dictionary in survivor.happenings.reinforcement_evidence:
-		var side := BattleRules.side_of(survivor, String(entry.get("unit", "")))
+	for arrival in survivor.happenings.reinforcement_evidence:
+		var side := BattleRules.side_of(survivor, arrival.unit)
 		if side != "":
-			entry["side"] = side
+			arrival.side = side
 	for id: String in survivor.flight.abandoned_supplies:
 		var cache: Dictionary = survivor.flight.abandoned_supplies[id]
 		var side := BattleRules.side_of(survivor, String(cache.get("unit", "")))
@@ -220,9 +220,8 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Battle, gon
 	state.battle_aliases[str(gid)] = sid
 	state.battles = state.battles.filter(func(x: Battle) -> bool: return x.id != gid)
 	for token: String in state.battle_events:   # offers made for the absorbed battle belong to the survivor now
-		var saved: Dictionary = state.battle_events[token]
-		if int(saved.get("battle_id", -1)) == gid:
-			saved["battle_id"] = sid
+		if state.battle_events[token].battle_id == gid:
+			BattleEvent.edit_of(state, token).battle_id = sid
 	BattleCommand.unify(repo, state, survivor, source, side_map)
 	var event := {"kind": "merge", "battle_id": sid, "absorbed": gid,
 		"reason": Msg.make("battle.reason.fronts_touched", {"battle_from": gid, "battle_to": sid})}
@@ -290,6 +289,8 @@ static func _remap_warrants(state: GameState, gid: int, side_map: Dictionary) ->
 
 
 static func _copy(value: Variant) -> Variant:
+	if value is StateRecord:
+		return (value as StateRecord).clone()
 	if value is Dictionary or value is Array:
 		return value.duplicate(true)
 	return value
@@ -315,6 +316,13 @@ static func _fold_dict(into: Dictionary, from: Dictionary) -> void:
 
 ## The entries of `from` that `into` lacks are appended in order.
 static func _fold_list(into: Array, from: Array) -> void:
+	var had := into.map(__plain)
 	for v: Variant in from:
-		if not v in into:
+		if not __plain(v) in had:
 			into.append(_copy(v))
+			had.append(__plain(v))
+
+
+## A record as its row: two are repeats when their rows are equal.
+static func __plain(value: Variant) -> Variant:
+	return (value as StateRecord).to_dict() if value is StateRecord else value

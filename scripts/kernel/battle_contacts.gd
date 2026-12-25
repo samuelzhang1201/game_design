@@ -128,8 +128,12 @@ static func join(repo: DataRepository, state: GameState, battle_id: int, code: S
 	BattleBreak.bring(b, side, code)
 	BattleReport.enroll(state, b, code, side)
 	b.happenings.event_reinforcements.append(code)
-	b.happenings.reinforcement_evidence.append({"unit": code, "side": side, "day": state.absolute_day(),
-		"reason": Msg.make("battle.reason.joined")})
+	var arrival := Battle.Arrival.new()
+	arrival.unit = code
+	arrival.side = side
+	arrival.day = state.absolute_day()
+	arrival.reason = Msg.make("battle.reason.joined")
+	b.happenings.reinforcement_evidence.append(arrival)
 	halt(state, code)
 	BattleDeployment.lay_out(repo, state, b)
 	return true

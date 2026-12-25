@@ -66,7 +66,7 @@ func test_orders_explain_reservation_cooldown_and_law() -> void:
 	assert_true(inspire.has("effects_text"))
 
 func test_reports_only_become_visible_on_receipt_and_never_expose_payload_state() -> void:
-	state.battle_events["private"] = {"token":"private", "event_id":"ev_31", "battle_id":1, "day":8, "selected":"rally", "received_day":-1, "authority":"commander", "evidence":{"secret":999}, "receipt":{"reason":"The line rallied."}}
+	state.battle_events["private"] = BattleEvent.from_dict({"token":"private", "event_id":"ev_31", "battle_id":1, "day":8, "selected":"rally", "received_day":-1, "authority":"commander", "evidence":{"secret":999}, "receipt":{"reason":"The line rallied."}})
 	var view := _view()
 	if view.is_empty(): return
 	assert_eq(view["reports"], [])

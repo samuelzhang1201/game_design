@@ -153,14 +153,14 @@ func test_bold_commander_obeys_law_and_hidden_enemy_changes_are_inert() -> void:
 	battle.talk.parley = {"agreed": {"tactics": {"policy": "restrained"}}}
 	f.state.king_state.x_m = 10000000
 	var event := {"battle_id": Drawn.ID, "event_id": "ev_32", "side": "att", "unit": f.code, "commander_id": commander}
-	assert_eq(BattleEvents.commander_choice(f.repo, f.state, event), "organize")
+	assert_eq(BattleEvents.commander_choice(f.repo, f.state, f.state.battle_events[event.token]), "organize")
 	battle.talk.parley = {}
-	var chosen := BattleEvents.commander_choice(f.repo, f.state, event)
+	var chosen := BattleEvents.commander_choice(f.repo, f.state, f.state.battle_events[event.token])
 	for foe: Regiment in f.state.foes.values():
 		foe.morale = 0
 		foe.supplies = 0
 		foe.x_m = 99999999
-	assert_eq(BattleEvents.commander_choice(f.repo, f.state, event), chosen)
+	assert_eq(BattleEvents.commander_choice(f.repo, f.state, f.state.battle_events[event.token]), chosen)
 	battle.talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
 	var offered := BattleEvents.offer(f.repo, f.state, Drawn.ID)
 	assert_eq(offered.status, "complete")
@@ -235,7 +235,8 @@ func test_a_joiner_kept_in_reserve_holds_until_it_is_committed() -> void:
 
 func test_event_factor_hand_calculation_and_expiry() -> void:
 	var f := _fixture()
-	f.battle.happenings.event_modifiers = [{"unit": f.code, "token": "event-one", "until_day": f.state.absolute_day(), "permille": 1100, "exposure_permille": 1000, "reason": "An event reinforces the line."}]
+	f.battle.happenings.event_modifiers.clear()
+	StateRecord.load_list([{"unit": f.code, "token": "event-one", "until_day": f.state.absolute_day(), "permille": 1100, "exposure_permille": 1000, "reason": "An event reinforces the line."}], f.battle.happenings.event_modifiers)
 	var factors := BattleEvents.factors(f.state, f.battle, f.code)
 	for factor: Dictionary in factors:
 		factor.min_permille = 0
@@ -328,7 +329,7 @@ func test_reports_route_each_battle_and_only_arrival_publishes_frozen_receipts()
 	for id: int in [430, 431]:
 		var token := "test-report-%d" % id
 		var receipt := {"choice": "organize", "reason": "The commander obeyed the agreement.", "effects": [], "day": 10}
-		state.battle_events[token] = {"token": token, "battle_id": id, "event_id": "ev_32", "selected": "organize", "authority": "commander", "received_day": -1, "receipt": receipt}
+		state.battle_events[token] = BattleEvent.from_dict({"token": token, "battle_id": id, "event_id": "ev_32", "selected": "organize", "authority": "commander", "received_day": -1, "receipt": receipt})
 		fights.append({"kind": "battle_event", "battle_id": id, "token": token, "event_id": "ev_32", "receipt": receipt.duplicate(true),
 			"att": [f.code], "def": [f.battle.def.units[0]], "unit": f.code, "town": "", "place_x_m": 120000, "place_y_m": id - 430})
 		fights.append({"kind": "break", "battle_id": id, "codes": [f.code], "att": [f.code], "def": [f.battle.def.units[0]],
@@ -401,7 +402,7 @@ func test_report_rides_two_real_days_and_json_resume_does_not_publish_early() ->
 	f.repo.balance.courier_base_km_per_day = 100
 	f.repo.road_speed.sea = 1000
 	var token := "two-day-report"
-	state.battle_events[token] = {"received_day": -1, "selected": "organize", "event_id": "ev_32", "receipt": {"reason": "The commander held the nobles."}}
+	state.battle_events[token] = BattleEvent.from_dict({"received_day": -1, "selected": "organize", "event_id": "ev_32", "receipt": {"reason": "The commander held the nobles."}})
 	var payload := {"battle_id": 430, "day": 10, "event_tokens": [token], "title": "Frozen report", "facts": [Missive.Said.new("decision", "Decision", "The commander held the nobles.").to_dict()]}
 	var courier := CourierSystem.dispatch_king_report(f.repo, state, 430,
 		{"place_x_m": 200000, "place_y_m": 0, "report": payload})
@@ -474,7 +475,7 @@ func test_commander_score_hand_values_and_stable_choice_tie() -> void:
 	person.attributes.compassion = 0
 	person.skills.sk_martial = 5
 	var event := {"battle_id": 430, "event_id": "ev_32", "side": "att", "unit": f.code, "known_context": {"morale": 100}}
-	assert_eq(BattleEvents.commander_choice(f.repo, f.state, event), "charge", "charge 0+2*10+1*5=25; organize 2-10+5=-3")
+	assert_eq(BattleEvents.commander_choice(f.repo, f.state, f.state.battle_events[event.token]), "charge", "charge 0+2*10+1*5=25; organize 2-10+5=-3")
 	for row: Dictionary in f.repo.battle_event_choices:
 		if row.event_id == "ev_32":
 			row.score = 0
@@ -482,12 +483,13 @@ func test_commander_score_hand_values_and_stable_choice_tie() -> void:
 			row.martial = 0
 			row.compassion = 0
 	f.repo.battle_event_choices.reverse()
-	assert_eq(BattleEvents.commander_choice(f.repo, f.state, event), "charge", "Stable ID sorts charge before organize when both score zero")
+	assert_eq(BattleEvents.commander_choice(f.repo, f.state, f.state.battle_events[event.token]), "charge", "Stable ID sorts charge before organize when both score zero")
 
 func test_charge_exposure_hand_calculation_and_protection() -> void:
 	var f := Drawn.draw_up(Drawn.field(SuiteData.repo(), 4301, ["infantry"], ["infantry"]))
 	var code: String = f.att[0]
-	f.battle.happenings.event_modifiers = [{"unit": code, "token": "charge", "until_day": f.state.absolute_day(), "permille": 1150, "exposure_permille": 1150, "reason": "Nobles expose the charging line."}]
+	f.battle.happenings.event_modifiers.clear()
+	StateRecord.load_list([{"unit": code, "token": "charge", "until_day": f.state.absolute_day(), "permille": 1150, "exposure_permille": 1150, "reason": "Nobles expose the charging line."}], f.battle.happenings.event_modifiers)
 	assert_eq(Drawn.context(f, code).loss_permille, 1150, "1000 * 1150 / 1000 = 1150 incoming exposure")
 	assert_eq(Drawn.context(f, f.def[0]).loss_permille, 1000, "his alone")
 	f.battle.att.order = Battle.Order.new("retreat")
@@ -507,7 +509,7 @@ func test_missing_or_captured_target_has_contextual_zero_cost_report_fallback() 
 			"removed": f.state.regiments.erase(f.code)
 			"captured": Regiment.edit_of(f.state, f.code).tie.captured = true
 			"battle_ended": f.state.battles.clear()
-		var options := BattleEvents.choices_for(f.repo, f.state, event)
+		var options := BattleEvents.choices_for(f.repo, f.state, f.state.battle_events[event.token])
 		var legal: Array = options.filter(func(option: Dictionary) -> bool: return option.legal)
 		assert_eq(options.size(), 1, change + " projects only the terminal report")
 		assert_eq(legal.size(), 1, change)
@@ -573,14 +575,14 @@ func test_noble_charge_cannot_resume_a_routed_line_and_fallback_preserves_retrea
 	var warrant := BattleOrder.Request.new("routed-charge", Drawn.ID, "att", "attack", 0, {"regiment": f.code})
 	var refusal := BattleOrders.refusal(f.repo, f.state, warrant)
 	assert_eq(refusal, Msg.make("order.refused.warrant_side_broken"))
-	var options := BattleEvents.choices_for(f.repo, f.state, event)
+	var options := BattleEvents.choices_for(f.repo, f.state, f.state.battle_events[event.token])
 	var charge: Dictionary = options.filter(func(option: Dictionary) -> bool: return option.id == "charge")[0]
 	assert_false(charge.legal)
 	assert_eq(charge.reason, refusal)
 	var before := SaveLoad.state_hash(f.state)
 	assert_eq(BattleEvents.choose(f.repo, f.state, event.token, "charge").status, "invalid")
 	assert_eq(SaveLoad.state_hash(f.state), before, "The refused charge applies no cost, modifier or action")
-	assert_eq(BattleEvents.commander_choice(f.repo, f.state, event), "organize")
+	assert_eq(BattleEvents.commander_choice(f.repo, f.state, f.state.battle_events[event.token]), "organize")
 	assert_eq(BattleEvents.choose(f.repo, f.state, event.token, "organize").status, "accepted")
 	assert_eq(BattleOrders.kind(f.battle, "att"), "retreat")
 	assert_true(f.state.regiments[f.code].tie.battle_retreat)

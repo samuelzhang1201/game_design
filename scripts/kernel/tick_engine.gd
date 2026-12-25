@@ -166,14 +166,14 @@ func _offer_battle_event(state: GameState, id: int) -> Progress:
 		DayResolution.edit_of(state).pending_decision = offer.decision
 		return offer
 	if offer.status == Progress.COMPLETE:
-		var event: Dictionary = offer.event
+		var event := offer.event
 		var battle := BattleSystem.battle_by_id(state, id)
 		if battle == null:
 			battle = Battle.new()
 		var today := DayResolution.edit_of(state)
 		if not today.journal.has_battle_token(event.token):
 			today.journal.battles.append({"kind": "battle_event", "battle_id": id,
-				"token": event.token, "event_id": event.event_id, "receipt": event.receipt.duplicate(true),
+				"token": event.token, "event_id": event.event_id, "receipt": event.receipt.to_dict() if event.receipt != null else {},
 				"unit": event.unit, "att": battle.att.codes(), "def": battle.def.codes(),
 				"town": battle.town, "place_x_m": battle.at().x, "place_y_m": battle.at().y})
 		today.pending_decision = {}
