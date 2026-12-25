@@ -197,6 +197,8 @@ func begin_new_reign() -> void:
 			(current_screen as MainMenu).show_load_failed(CampaignMessages.message(started["result"], session.kernel.last_error_detail))
 		return
 	__reign_replaced()
+	for said: Dictionary in Hazards.opening_news(session.kernel.data, session.kernel.state):
+		session.publish_news(said)
 	await get_tree().process_frame
 	__entering = false
 	__lay_reign(OpeningNarration.beats(session.kernel.data))

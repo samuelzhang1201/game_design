@@ -44,3 +44,31 @@ func test_every_zone_of_the_pack_has_a_chinese_name() -> void:
 
 func test_a_name_the_pack_does_not_hold_stands_as_it_is() -> void:
 	assert_eq(Words.hazard_name(session.kernel.data, null, "Some Flood"), "Some Flood")
+
+
+## Take the Throne: each hazard the crown knows of when the reign opens is a line on the news strip.
+func test_a_new_reign_tells_what_already_lies_on_the_land() -> void:
+	var root: GameRoot = load("res://scenes/game_root.tscn").instantiate()
+	add_child_autofree(root)
+	root.set_process(false)
+	await wait_process_frames(2)
+	root.begin_new_reign()
+	await wait_until(func() -> bool: return root.current_screen is ConversationScene, 5.0)
+	await wait_process_frames(2)
+	var state := session.kernel.state
+	var known: Array = Hazards.active_ids(state).filter(
+		func(id: String) -> bool: return Hazards.known(session.kernel.data, state, id))
+	assert_false(known.is_empty(), "the reign opens under something")
+	var told: Array = root.news_ticker().items().filter(func(line: String) -> bool: return "开始" in line)
+	assert_eq(told.size(), known.size(), "one line each: %s" % [told])
+	assert_has(told, "Thatcham洪水已经开始（洪水）。")
+	session.run(&"restart")
+
+
+func test_the_marshals_list_of_robbers_names_a_pack_hazard_in_chinese() -> void:
+	session.run(&"start_campaign", [42])
+	var flood: Array = session.kernel.state.hazards.values().filter(func(h: Hazard) -> bool: return h.kind == "Flood")
+	assert_false(flood.is_empty())
+	var line := Words.text(session.kernel.data, session.kernel.state,
+		Msg.make("letter.marshal.loss_robbed", {"lost": 3, "items": [flood[0].label]}))
+	assert_true("洪水" in line, line)

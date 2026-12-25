@@ -28,7 +28,7 @@ static func seed_pack(repo: DataRepository, state: GameState, start_tick: int) -
 		if cells.is_empty():
 			continue
 		var months := int(k["months"])
-		add(state, code, String(row["type"]), String(row.get("label", code)), cells, start_tick,
+		add(state, code, String(row["type"]), DataRepository.authored(row, "label"), cells, start_tick,
 			start_tick + months if months > 0 else -1, "pack")
 	state.hazards_seeded = true
 
@@ -132,6 +132,18 @@ static func touches_province(repo: DataRepository, state: GameState, id: String,
 		if MapManors.province_of(repo, c, state) == province:
 			return true
 	return false
+
+
+## What a new reign is told of the land it takes up: a line (a message) for each active hazard
+## the crown knows of, id order.
+static func opening_news(repo: DataRepository, state: GameState) -> Array[Dictionary]:
+	var news: Array[Dictionary] = []
+	for id: String in active_ids(state):
+		if known(repo, state, id):
+			var h := state.hazards[id]
+			news.append(Msg.make("hazard.news.began", {"hazard": h.label,
+				"hazard_kind": DataRepository.authored(kind_of(repo, h.kind), "label")}))
+	return news
 
 
 ## After the tick turns: the hazards ending this tick, as news (messages), id order.

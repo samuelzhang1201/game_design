@@ -14592,6 +14592,9 @@ msgstr "{province}的就地征粮"
 msgid "hazard.label.raid"
 msgstr "对{manor}的劫掠"
 
+msgid "hazard.news.began"
+msgstr "{hazard}已经开始（{hazard_kind}）。"
+
 msgid "hazard.news.over"
 msgstr "{hazard}已经过去。"
 
