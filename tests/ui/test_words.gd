@@ -413,8 +413,8 @@ func test_every_code_word_is_in_the_table() -> void:
 	for row: Dictionary in repo.army_morale_bands:
 		want.append("army.morale." + String(row["band"]))
 	for kind: String in repo.task_kinds:
-		for lim: Array in repo.task_kinds[kind].get("law_limits", []):
-			want.append("order.limit." + String(lim[2]))
+		for narrowed in repo.task_kinds[kind].law_limits:
+			want.append("order.limit." + narrowed.limit)
 	for row: AuthoredTie in repo.relationships:
 		want.append("opinion.tie.type." + row.rel_type)
 	for kind: String in [Tie.MET, Tie.FRIEND, Tie.RIVAL]:
@@ -422,7 +422,7 @@ func test_every_code_word_is_in_the_table() -> void:
 			want.append("opinion.tie.type." + kind)
 	# A kind the hazard op can lay is labelled hazard.label.<its id> (Hazards.lay_over_goods).
 	for kind: String in repo.hazard_kinds:
-		if not (repo.hazard_kinds[kind]["goods"] as Array).is_empty():
+		if not repo.hazard_kinds[kind].goods.is_empty():
 			want.append("hazard.label." + kind.to_lower())
 	for terrain: String in repo.army_terrain_biomes.values():
 		want.append("army.terrain." + terrain)
@@ -443,10 +443,10 @@ func test_every_code_word_is_in_the_table() -> void:
 	for axis: String in DevelopmentSystem.AXES:
 		want.append("development.axis." + axis)
 	want.append("battle.policy.unspecified")   # a law's value a clause has no policy for (BattleRules)
-	for row: Dictionary in repo.parley_clauses.values():
-		for pair: String in String(row["policy_map"]).split("|"):
-			if not want.has("battle.policy." + pair.get_slice(":", 1)):
-				want.append("battle.policy." + pair.get_slice(":", 1))
+	for clause: ParleyClause in repo.parley_clauses.values():
+		for policy: String in clause.policies.values():
+			if not want.has("battle.policy." + policy):
+				want.append("battle.policy." + policy)
 	for status: String in ["pending", "delivered", "invalid", "refused", "unreported"]:
 		want.append("battle.warrant_status." + status)
 	for status: String in ["proposed", "accepted", "rejected", "fulfilling", "fulfilled", "failed", "unconfirmed"]:
@@ -483,7 +483,7 @@ func test_every_code_word_is_in_the_table() -> void:
 		for v in law.options:
 			if not want.has("law.value_" + v):
 				want.append("law.value_" + v)
-	for tier: String in (repo.intel_facts["wealth"] as Dictionary)["tiers"]:
+	for tier: String in repo.intel_facts["wealth"].tiers:
 		want.append("intel.wealth." + tier)
 	var table := _table()
 	assert_eq(want.filter(func(k: String) -> bool: return not table.has(k)), [], "codes with no words")

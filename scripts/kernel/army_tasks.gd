@@ -127,7 +127,7 @@ static func preview(repo: DataRepository, state: GameState, realm: String, task:
 			return Preview.refused(Msg.make("order.refused.militia_stays"))
 	if not repo.task_kinds.has(kind):
 		return Preview.refused(Msg.make("order.refused.task_bad_kind"))
-	var spec: Dictionary = repo.task_kinds[kind]
+	var spec := repo.task_kinds[kind]
 	var radius := int(task.get("radius_m", 0))
 	if radius <= 0 or radius > int(repo.bal("task_max_radius_m")):
 		return Preview.refused(Msg.make("order.refused.task_bad_radius"))
@@ -139,8 +139,8 @@ static func preview(repo: DataRepository, state: GameState, realm: String, task:
 		return Preview.refused(Msg.make("order.refused.task_off_map"))
 	var policy := String(task.get("encounter_policy", ""))
 	if policy == "":
-		policy = String(spec["default_encounter"])
-	elif not policy in (spec["allowed_encounters"] as Array):
+		policy = spec.default_encounter
+	elif not policy in spec.allowed_encounters:
 		return Preview.refused(Msg.make("order.refused.task_bad_policy"))
 	var target := String(task.get("known_target_id", ""))
 	var towns := known_towns_in(repo, state, center, radius)
@@ -162,9 +162,9 @@ static func preview(repo: DataRepository, state: GameState, realm: String, task:
 		shown.courier = shown.courier or not KingSystem.can_command(repo, state, code)
 		shown.units.append(UnitLine.new(code, UnitRoster.commander_of(state, code),
 			CourierSystem.arrival_days(repo, state, code, dest)))
-		for lim: Array in repo.task_kinds[kind].get("law_limits", []):
-			var limit := Msg.make("order.limit." + String(lim[2]))
-			if LawSystem.received(repo, state, lim[0], code).value == lim[1] and not limit in shown.law_limits:
+		for narrowed in spec.law_limits:
+			var limit := Msg.make("order.limit." + narrowed.limit)
+			if LawSystem.received(repo, state, narrowed.law, code).value == narrowed.value and not limit in shown.law_limits:
 				shown.law_limits.append(limit)
 	shown.towns = towns
 	shown.target = target
@@ -249,7 +249,7 @@ static func issue(repo: DataRepository, state: GameState, task: Dictionary, requ
 		id = "AT%d" % state.army_task_next_id
 		state.army_tasks[id] = ArmyTask.new(id, codes)
 		why = "army.task.new_awaits"
-	return __give(state, id, next, Msg.make(why, {"kind": DataRepository.label_of_code(repo.task_kinds, next.kind)}),
+	return __give(state, id, next, Msg.make(why, {"kind": TaskKind.name_of(repo, next.kind)}),
 		codes, request_id)
 
 
@@ -301,7 +301,7 @@ static func receive(repo: DataRepository, state: GameState, id: String, revision
 	var status := Receipt.CANCELLED if given.cancel else Receipt.RECEIVED
 	member.status = status if revision == task.newest() else ArmyTask.Member.PENDING
 	var said := Msg.make("army.task.recall_reached", {"revision": revision}) if given.cancel \
-		else Msg.make("army.task.task_reached", {"kind": DataRepository.label_of_code(repo.task_kinds, given.kind), "revision": revision})
+		else Msg.make("army.task.task_reached", {"kind": TaskKind.name_of(repo, given.kind), "revision": revision})
 	task.note(today, revision, status, unit, said)
 	return Receipt.new(status, said)
 

@@ -58,7 +58,6 @@ func _fixture() -> Dictionary:
 	Regiment.edit_of(state, code).morale = 50
 	state.king_state.x_m = 100000000
 	state.king_state.y_m = 100000000
-	repo.courier_kinds["ordinary"]["gold"] = 2
 	return {"repo": repo, "state": state, "code": code, "battle": battle}
 
 func _order(f: Dictionary, id: String, action: String) -> BattleOrder.Request:

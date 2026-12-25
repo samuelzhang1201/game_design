@@ -11,7 +11,6 @@ func _fixture() -> Dictionary:
 	state.king_state.x_m = 100000000
 	state.king_state.y_m = 100000000
 	state.metrics.treasury = 100
-	repo.courier_kinds.ordinary.gold = 2
 	return {"repo": repo, "state": state, "a": String(codes[0]), "b": String(codes[1]), "enemy": enemy}
 
 func _request(f: Dictionary, id: String, task := "flank", unit := "") -> ActionRequest:

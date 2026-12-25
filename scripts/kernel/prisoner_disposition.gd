@@ -192,10 +192,10 @@ static func __tell_houses(repo: DataRepository, work: GameState, proposal: Priso
 		var house := work.military_cohorts[batch.source_cohort].family_name
 		if house != "":
 			held_by.get_or_add([house, batch.origin_realm], {})[proposal.frozen.holders[batch.holder_code].realm] = true
-	var row: Dictionary = repo.prisoner_terms[proposal.request.kind]
-	var points := int(row["family_opinion"])
+	var term := repo.prisoner_terms[proposal.request.kind]
+	var points := term.family_opinion
 	var said := Msg.make("opinion.reason.prisoner_terms",
-		{"label": DataRepository.authored(row, "reason"), "said": proposal.request.reason})
+		{"label": term.explained(), "said": proposal.request.reason})
 	var people := work.characters.keys()
 	people.sort()
 	for id: String in people:
@@ -215,22 +215,18 @@ static func __tell_houses(repo: DataRepository, work: GameState, proposal: Priso
 static func valuation_of(repo: DataRepository, state: GameState, terms: PrisonerProposal.Terms,
 		custody: PrisonerProposal.Custody) -> Valued:
 	var valued := Valued.new()
-	var row: Dictionary = repo.prisoner_terms["ransom"]
-	for key: String in ["base_gold", "wealth_gold_per_point", "unnamed_wealth"]:
-		if not __whole(row.get(key)):
-			valued.error = Msg.make("order.refused.prisoner_bad_valuation", {"field": key})
-			return valued
+	var ransom := repo.prisoner_terms["ransom"]
 	var asking := 0
 	for some in terms.batches:
 		var named := custody.batches[some.batch_id].named_ids
-		var wealth := int(row["unnamed_wealth"])
+		var wealth := ransom.unnamed_wealth
 		if not named.is_empty():
 			var person := state.characters.get(named[0]) as Character
 			if person == null:
 				valued.error = Msg.make("order.refused.prisoner_captive_unknown")
 				return valued
 			wealth = int(person.attributes.get("wealth", wealth))
-		asking += some.count * (int(row["base_gold"]) + wealth * int(row["wealth_gold_per_point"]))
+		asking += some.count * (ransom.base_gold + wealth * ransom.wealth_gold_per_point)
 	if not __has_purse(repo, state, terms.payer):
 		valued.error = Msg.make("order.refused.prisoner_no_treasury")
 		return valued

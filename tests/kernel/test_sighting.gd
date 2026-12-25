@@ -29,7 +29,7 @@ func before_each() -> void:
 	repo.balance["player_sight_estimate_quality"] = 1000.0
 	repo.balance["spy_width_best"] = 100.0
 	repo.balance["spy_width_worst"] = 450.0
-	(repo.intel_facts["foe_troops"] as Dictionary)["round_to"] = 100
+	repo.intel_facts["foe_troops"].round_to = 100
 	r = Sighting.sight_m(repo)
 	# the assembly point farthest from the crown's held towns
 	var best := -1

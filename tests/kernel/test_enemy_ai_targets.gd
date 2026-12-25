@@ -10,18 +10,15 @@ const Play := preload("res://tests/invasion_play.gd")
 
 var repo: DataRepository
 var _balance: Dictionary
-var _doctrines: Dictionary
 
 
 func before_all() -> void:
 	repo = Play.open_on_invasion(SuiteData.repo())
 	_balance = repo.balance.duplicate(true)
-	_doctrines = repo.ai_doctrines.duplicate(true)
 
 
 func after_each() -> void:
 	repo.balance = _balance.duplicate(true)
-	repo.ai_doctrines = _doctrines.duplicate(true)
 
 
 ## --- helpers ----------------------------------------------------------------
@@ -141,12 +138,12 @@ func _cand(kind: String, id: String, value: int, days: int, defence: int) -> Dic
 ## --- the formula --------------------------------------------------------------
 
 func test_score_formula() -> void:
-	var doc := {"greed_permille": 1000, "caution_permille": 500, "dist_cost": 200}
+	var doc: AiDoctrine = SuiteData.filled(AiDoctrine.new(), {"greed_permille": 1000, "caution_permille": 500, "dist_cost": 200})
 	# 5000 x 1000 / 1000 - 3 x 200 - 2000 x 500 / 1000 - 0 = 5000 - 600 - 1000
 	assert_eq(EnemyTargets.score(5000, 3, 2000, 0, doc), 3400)
 	assert_eq(EnemyTargets.score(5000, 3, 2000, 800, doc), 2600)
 	# the per-mille terms are whole: 999 x 1500 / 1000 = 1498 (not 1498.5)
-	assert_eq(EnemyTargets.score(999, 0, 0, 0, {"greed_permille": 1500, "caution_permille": 0, "dist_cost": 0}), 1498)
+	assert_eq(EnemyTargets.score(999, 0, 0, 0, SuiteData.filled(AiDoctrine.new(), {"greed_permille": 1500, "caution_permille": 0, "dist_cost": 0})), 1498)
 
 
 func test_overlap_is_a_share_of_the_score_before_it() -> void:
@@ -157,13 +154,13 @@ func test_overlap_is_a_share_of_the_score_before_it() -> void:
 
 
 func test_target_value_adds_the_town_bonus_of_the_doctrine() -> void:
-	var doc := {"town_bonus": 2000}
+	var doc: AiDoctrine = SuiteData.filled(AiDoctrine.new(), {"town_bonus": 2000})
 	assert_eq(EnemyTargets.target_value(3000, "town", doc), 5000)
 	assert_eq(EnemyTargets.target_value(3000, "manor", doc), 3000)
 
 
 func test_rich_weak_beats_rich_strong() -> void:
-	var doc := {"greed_permille": 1000, "caution_permille": 300, "dist_cost": 100}
+	var doc: AiDoctrine = SuiteData.filled(AiDoctrine.new(), {"greed_permille": 1000, "caution_permille": 300, "dist_cost": 100})
 	var weak := _cand("manor", "200", 10000, 5, 0)       # 10000 - 500 - 0   = 9500
 	var strong := _cand("manor", "100", 10000, 5, 3000)  # 10000 - 500 - 900 = 8600
 	var best := EnemyTargets.rank([strong, weak], doc, {}, 500)
@@ -174,9 +171,9 @@ func test_rich_weak_beats_rich_strong() -> void:
 func test_raider_prefers_undefended_manor_main_prefers_town() -> void:
 	# The same two places through the two doctrines: a town (base value 3000,
 	# a garrison of power 2000) and an open manor (2500, none), five days off.
-	var main := {"greed_permille": 1000, "caution_permille": 300, "dist_cost": 100, "town_bonus": 2000}
-	var raider := {"greed_permille": 1200, "caution_permille": 800, "dist_cost": 60, "town_bonus": 0}
-	var pick := func(doc: Dictionary) -> Dictionary:
+	var main: AiDoctrine = SuiteData.filled(AiDoctrine.new(), {"greed_permille": 1000, "caution_permille": 300, "dist_cost": 100, "town_bonus": 2000})
+	var raider: AiDoctrine = SuiteData.filled(AiDoctrine.new(), {"greed_permille": 1200, "caution_permille": 800, "dist_cost": 60, "town_bonus": 0})
+	var pick := func(doc: AiDoctrine) -> Dictionary:
 		return EnemyTargets.rank([
 			_cand("town", "t", EnemyTargets.target_value(3000, "town", doc), 5, 2000),
 			_cand("manor", "m", EnemyTargets.target_value(2500, "manor", doc), 5, 0)], doc, {}, 500)
@@ -196,18 +193,18 @@ func test_raider_prefers_undefended_manor_main_prefers_town() -> void:
 
 
 func test_rank_ties_go_to_the_earlier_id_and_nothing_positive_is_no_target() -> void:
-	var doc := {"greed_permille": 1000, "caution_permille": 0, "dist_cost": 0}
+	var doc: AiDoctrine = SuiteData.filled(AiDoctrine.new(), {"greed_permille": 1000, "caution_permille": 0, "dist_cost": 0})
 	var best := EnemyTargets.rank([_cand("manor", "20", 500, 0, 0), _cand("town", "1x", 500, 0, 0),
 		_cand("manor", "3", 500, 0, 0)], doc, {}, 500)
 	assert_eq(String(best["id"]), "1x", "ties by id string order")
 	assert_eq(EnemyTargets.rank([_cand("manor", "1", 100, 1, 0)],
-		{"greed_permille": 1000, "caution_permille": 0, "dist_cost": 100}, {}, 500), {},
+		SuiteData.filled(AiDoctrine.new(), {"greed_permille": 1000, "caution_permille": 0, "dist_cost": 100}), {}, 500), {},
 		"a best score of 0 is no target")
 	assert_eq(EnemyTargets.rank([], doc, {}, 500), {})
 
 
 func test_a_target_another_host_holds_is_discounted() -> void:
-	var doc := {"greed_permille": 1000, "caution_permille": 0, "dist_cost": 0}
+	var doc: AiDoctrine = SuiteData.filled(AiDoctrine.new(), {"greed_permille": 1000, "caution_permille": 0, "dist_cost": 0})
 	var a := _cand("town", "a", 10000, 0, 0)
 	var b := _cand("town", "b", 6000, 0, 0)
 	assert_eq(String(EnemyTargets.rank([a, b], doc, {}, 500)["id"]), "a", "alone, the richer")
@@ -491,11 +488,14 @@ func test_engage_threshold() -> void:
 	var odds := BattleRounds.odds_permille(att, def)
 	assert_gt(odds, 0)
 	assert_lt(odds, 1000)
-	repo.ai_doctrines["main"]["engage_odds_permille"] = odds
+	var doctrine := repo.ai_doctrines["main"]
+	var set_odds := doctrine.engage_odds_permille
+	doctrine.engage_odds_permille = odds
 	assert_true(EnemyAi.engages(repo, s, host, mine), "at the threshold it fights")
-	repo.ai_doctrines["main"]["engage_odds_permille"] = odds + 1
+	doctrine.engage_odds_permille = odds + 1
 	assert_false(EnemyAi.engages(repo, s, host, mine), "below it, it does not")
 	assert_true(EnemyAi.engages(repo, s, host, []), "nothing seen, nothing to fear")
+	doctrine.engage_odds_permille = set_odds
 
 
 func test_retreat_on_low_morale_and_on_hunger() -> void:
@@ -503,7 +503,7 @@ func test_retreat_on_low_morale_and_on_hunger() -> void:
 	var s := _field(_appear(host))
 	assert_eq(EnemyAi.should_retreat(repo, s, host), "", "a fresh host stays")
 	var live := EnemyAi.live_regiments(repo, s, host)
-	var floor_morale := int(repo.ai_doctrines["main"]["retreat_morale"])
+	var floor_morale := repo.ai_doctrines["main"].retreat_morale
 	for c: String in live:
 		Regiment.edit_of(s, c).morale = floor_morale
 	assert_eq(EnemyAi.should_retreat(repo, s, host), "", "at the floor it holds")
@@ -743,7 +743,7 @@ func test_siege_begins_with_the_first_deployed_column_and_no_lone_battle() -> vo
 ## A target another host holds is BANNED (ai_target_overlap_permille is
 ## 1000: it scores 0), however rich.
 func test_a_taken_target_is_banned_however_rich() -> void:
-	var doc := {"greed_permille": 1000, "caution_permille": 0, "dist_cost": 0}
+	var doc: AiDoctrine = SuiteData.filled(AiDoctrine.new(), {"greed_permille": 1000, "caution_permille": 0, "dist_cost": 0})
 	var permille := int(repo.bal("ai_target_overlap_permille"))
 	var rich := _cand("town", "a", 1000000, 0, 0)
 	var poor := _cand("manor", "b", 100, 0, 0)

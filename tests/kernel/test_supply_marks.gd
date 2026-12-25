@@ -22,20 +22,20 @@ func _mark_of(type: String) -> Dictionary:
 func test_a_route_through_a_brigand_mark_pays_its_share_once() -> void:
 	var m := _mark_of("brigands")
 	var at: Vector2 = m["at"]
-	var hz: Dictionary = repo.war_mark_hazards["brigands"]
+	var hz := repo.war_mark_hazards["brigands"]
 	# past it and back again: one mark, counted once
 	var route := PackedVector2Array([at + Vector2(-20, 0.5), at + Vector2(20, 0.5), at + Vector2(-20, 1.0)])
 	var got := RoadLoss.new()
 	got.add_marks(repo, route)
 	var mine: Array = got.takers.filter(func(t: RoadLoss.Taker) -> bool: return t.code == String(m["code"]))
 	assert_eq(mine.size(), 1)
-	assert_eq((mine[0] as RoadLoss.Taker).permille, int(hz["permille"]))
+	assert_eq((mine[0] as RoadLoss.Taker).permille, hz.supply_loss_permille)
 	assert_eq(String((mine[0] as RoadLoss.Taker).label), String(m["label"]))
 
 
 func test_a_route_out_of_reach_pays_nothing() -> void:
 	var m := _mark_of("brigands")
-	var reach_px := float(repo.war_mark_hazards["brigands"]["reach_km"]) / WarMarks.km_per_px(repo)
+	var reach_px := repo.war_mark_hazards["brigands"].reach_km / WarMarks.km_per_px(repo)
 	var at: Vector2 = m["at"]
 	var route := PackedVector2Array([at + Vector2(-20, reach_px * 1.5), at + Vector2(20, reach_px * 1.5)])
 	var got := RoadLoss.new()
@@ -151,7 +151,7 @@ func test_a_brigand_on_a_regiments_road_shows_in_its_line_and_robs_its_day() -> 
 	var labels := road.robbed.names()
 	assert_true(labels.has(String(m["label"])))
 	var robbed := RoadLoss.of(repo, state, target, route)
-	assert_true(robbed.permille >= int(repo.war_mark_hazards["brigands"]["permille"]))
+	assert_true(robbed.permille >= repo.war_mark_hazards["brigands"].supply_loss_permille)
 	assert_eq(road.loss_permille, robbed.whole(repo, road.length_km))
 	# one day's delivery is thinned by the whole loss, the brigands' share included
 	state.day = 5
@@ -201,7 +201,7 @@ func test_a_line_through_rebels_pays_and_names_them_when_known() -> void:
 	var road := SupplyRoad.of(repo, state, code)
 	var rebels := road.robbed.takers.filter(func(t: RoadLoss.Taker) -> bool: return t.code == "rb")
 	assert_eq(rebels.size(), 1)
-	assert_eq((rebels[0] as RoadLoss.Taker).permille, int(Hazards.kind_of(repo, "Rebels")["supply_loss_permille"]))
+	assert_eq((rebels[0] as RoadLoss.Taker).permille, Hazards.kind_of(repo, "Rebels").supply_loss_permille)
 	var label := "Road Rebels" if Hazards.known(repo, state, "rb") else "trouble on the road"
 	assert_eq(String((rebels[0] as RoadLoss.Taker).label), label)
 
@@ -224,7 +224,7 @@ func test_an_unknown_hazard_is_never_named() -> void:
 	Hazards.add(state, "far", "Rebels", "Secret Rebels", [foreign], state.tick, -1, "test")
 	var got := RoadLoss.new()
 	got.add_hazards(repo, state, route)
-	assert_eq(got.permille, int(Hazards.kind_of(repo, "Rebels")["supply_loss_permille"]))
+	assert_eq(got.permille, Hazards.kind_of(repo, "Rebels").supply_loss_permille)
 	assert_eq(Words.text(repo, state, got.takers[0].label), "trouble on the road")
 
 
@@ -243,7 +243,7 @@ func test_a_roads_hazards_are_those_every_sample_finds() -> void:
 				var n := maxi(1, ceili(route[i].distance_to(route[i + 1]) / step))
 				for j in n + 1:
 					for id: String in Hazards.at_point(repo, state, route[i].lerp(route[i + 1], float(j) / float(n))):
-						if int(Hazards.kind_of(repo, state.hazards[id].kind).get("supply_loss_permille", 0)) > 0:
+						if Hazards.kind_of(repo, state.hazards[id].kind).supply_loss_permille > 0:
 							want[id] = true
 			var ids: Array = want.keys()
 			ids.sort()

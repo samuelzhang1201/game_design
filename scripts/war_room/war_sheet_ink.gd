@@ -154,13 +154,13 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 	# a mark whose reach runs into the sheet or window is drawn, ring and all
 	var reach_px := 0.0
 	for t: String in repo.war_mark_hazards:
-		reach_px = maxf(reach_px, float(repo.war_mark_hazards[t]["reach_km"]) / per_px)
+		reach_px = maxf(reach_px, repo.war_mark_hazards[t].reach_km / per_px)
 	var reach_keep := keep.grow(reach_px)
 	for m: Dictionary in WarMarks.inked(repo, "sheet"):
 		var at: Vector2 = m["at"]
 		if not reach_keep.has_point(at):
 			continue
-		var hz: Dictionary = repo.war_mark_hazards.get(String(m["type"]), {})
+		var hz: MarkHazard = repo.war_mark_hazards.get(String(m["type"]))
 		var spot := (at - r.position) * k
 		# a mark on a town stands aside, left of its ring (the name runs right):
 		# the reach ring keeps the true spot
@@ -171,7 +171,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 			if glyph_at.distance_to(t["at"]) < ring + half * 1.4:
 				glyph_at = (t["at"] as Vector2) - Vector2(ring + half * 1.5, 0.0)   # a clear gap, never touching
 		(out["places"] as Array).append({"at": glyph_at, "ring_at": spot, "glyph": String(m["glyph"]),
-			"hazard_r": 0.0 if hz.is_empty() else float(hz["reach_km"]) / per_px * k})
+			"hazard_r": 0.0 if hz == null else hz.reach_km / per_px * k})
 	if bake != null:
 		var step := repo.bal("war_ink_wood_step_km") * WarSheets.px_per_unit(repo)
 		var min_cover := repo.bal("war_ink_wood_min_cover")

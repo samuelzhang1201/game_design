@@ -20,7 +20,6 @@ func before_each() -> void:
 	b = String(codes[1])
 	Intel.dev_all = false
 	actions = ActionSystem.new(repo)
-	repo.courier_kinds["ordinary"]["gold"] = 2
 	repo.balance["king_command_radius_m"] = 1.0
 	s.metrics["treasury"] = 100
 	var at := _at(a)

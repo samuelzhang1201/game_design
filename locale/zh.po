@@ -17432,9 +17432,6 @@ msgstr "请选择不重复的批次，人数与伤员数须为整数。"
 msgid "order.refused.prisoner_bad_promise"
 msgstr "不支持或无效的释放承诺。"
 
-msgid "order.refused.prisoner_bad_valuation"
-msgstr "赎金估价需要非负整数：{field}"
-
 msgid "order.refused.prisoner_captive_unknown"
 msgstr "该具名俘虏没有可供估价的人物记录。"
 

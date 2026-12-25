@@ -486,14 +486,14 @@ static func __fight(repo: DataRepository, state: GameState, battle: Battle, toke
 	duel.passes = 1 + w % 3
 	duel.winner = crown if w < odds else foe
 	var total := 0
-	for row: Dictionary in repo.duel_fates:
-		total += int(row["weight"])
+	for some in repo.duel_fates:
+		total += some.weight
 	var f := state.rng.randi_range(0, total - 1)
 	var fate := ""
-	for row: Dictionary in repo.duel_fates:
-		f -= int(row["weight"])
+	for some in repo.duel_fates:
+		f -= some.weight
 		if f < 0:
-			fate = String(row["fate"])
+			fate = some.fate
 			break
 	var won: bool = duel.winner == crown
 	var winner := String(duel.crown if won else duel.enemy)

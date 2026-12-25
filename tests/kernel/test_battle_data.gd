@@ -42,19 +42,16 @@ func test_doctrines_cover_every_host_role() -> void:
 	for h: Dictionary in repo.raid_hosts:
 		assert_true(repo.ai_doctrines.has(String(h["role"])), "doctrine for role " + String(h["role"]))
 	for role: String in ["main", "raider", "reserve"]:
-		var row: Dictionary = repo.ai_doctrines.get(role, {})
-		for k: String in ["greed_permille", "caution_permille", "dist_cost", "engage_odds_permille",
-				"retreat_morale", "town_bonus", "target_kinds", "leave_after_days"]:
-			assert_true(row.has(k), "%s has %s" % [role, k])
-		for kind: String in row["target_kinds"]:
+		var doctrine := repo.ai_doctrines[role]
+		for kind in doctrine.target_kinds:
 			assert_has([EnemyAi.KIND_TOWN, EnemyAi.KIND_MANOR], kind, role + "'s target kind")
 		var share := 0
-		for k: String in DataRepository.SIEGE_DOCTRINE:
-			assert_true(int(row.get(k, -1)) >= 0, "%s has %s" % [role, k])
-			share += int(row.get(k, 0))
+		for tactic in doctrine.siege_shares:
+			assert_gte(doctrine.siege_shares[tactic], 0, "%s: %s" % [role, tactic])
+			share += doctrine.siege_shares[tactic]
 		assert_eq(share, 1000, "%s's siege shares sum to 1000" % role)
-	assert_eq(repo.ai_doctrines["raider"]["target_kinds"], [EnemyAi.KIND_MANOR], "the foray takes manors, never a town")
-	assert_gt(int(repo.ai_doctrines["raider"]["leave_after_days"]), 0, "and does not stay")
+	assert_eq(repo.ai_doctrines["raider"].target_kinds, [EnemyAi.KIND_MANOR] as Array[String], "the foray takes manors, never a town")
+	assert_gt(repo.ai_doctrines["raider"].leave_after_days, 0, "and does not stay")
 
 func test_balance_keys_present() -> void:
 	for k: String in ["battle_contact_km", "battle_break_morale", "battle_max_units",

@@ -767,8 +767,8 @@ func _ready() -> void:
 	for key: String in _bal:
 		session.kernel.data.balance[key] = _bal[key]
 	if _duel_fate != "":
-		for row: Dictionary in session.kernel.data.duel_fates:
-			row["weight"] = 1 if String(row["fate"]) == _duel_fate else 0
+		for some in session.kernel.data.duel_fates:
+			some.weight = 1 if some.fate == _duel_fate else 0
 	for key: String in _pal:
 		session.kernel.data.terrain_palette[key] = _pal[key]
 	for st: Array in _sets:

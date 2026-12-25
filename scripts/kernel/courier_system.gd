@@ -61,14 +61,19 @@ static func carries_orders(reg: Unit) -> bool:
 	return not reg.is_naval
 
 
+## A kind's row; one the table lacks is a blank one: the ordinary pace, no fee.
+static func kind_of(repo: DataRepository, kind: String) -> CourierKind:
+	var known: CourierKind = repo.courier_kinds.get(kind)
+	return known if known != null else CourierKind.new()
+
+
 static func fee_gold(repo: DataRepository, kind: String) -> int:
-	return int((repo.courier_kinds.get(kind, {}) as Dictionary).get("fee_gold", 0))
+	return kind_of(repo, kind).fee_gold
 
 
 ## Clear-road metres a courier of this kind rides in a day.
 static func day_budget(repo: DataRepository, kind: String) -> int:
-	return int(repo.bal("courier_base_km_per_day")) \
-		* int((repo.courier_kinds.get(kind, {}) as Dictionary).get("speed_permille", 1000))
+	return int(repo.bal("courier_base_km_per_day")) * kind_of(repo, kind).speed_permille
 
 
 ## Where couriers ride from, in pack px: the realm's capital while the realm

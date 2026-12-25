@@ -10,13 +10,13 @@ func before_all() -> void:
 
 
 func test_the_courier_kinds() -> void:
-	var ordinary := int(repo.courier_kinds["ordinary"]["speed_permille"])
-	assert_true(bool(repo.courier_kinds["ordinary"]["offered"]), "A offers the ordinary courier")
-	assert_lt(int(repo.courier_kinds["secret"]["speed_permille"]), ordinary, "the secret one is slower")
-	assert_false(bool(repo.courier_kinds["secret"]["offered"]), "the secret one waits for C")
+	var ordinary := repo.courier_kinds["ordinary"].speed_permille
+	assert_true(repo.courier_kinds["ordinary"].offered, "A offers the ordinary courier")
+	assert_lt(repo.courier_kinds["secret"].speed_permille, ordinary, "the secret one is slower")
+	assert_false(repo.courier_kinds["secret"].offered, "the secret one waits for C")
 	for kind: String in repo.courier_kinds:
-		assert_between(int(repo.courier_kinds[kind]["speed_permille"]), 1, ordinary, kind + ": the ordinary rider is the fastest")
-		assert_gt(int(repo.courier_kinds[kind]["fee_gold"]), 0, kind + " has a fee")
+		assert_between(repo.courier_kinds[kind].speed_permille, 1, ordinary, kind + ": the ordinary rider is the fastest")
+		assert_gt(repo.courier_kinds[kind].fee_gold, 0, kind + " has a fee")
 		assert_true(repo.courier_art.has(kind), kind + " has an art row")
 
 
@@ -44,9 +44,9 @@ func test_every_season_and_tier_has_odds() -> void:
 
 func test_every_weather_kind_has_a_speed() -> void:
 	assert_true(repo.weather_kinds.has("clear"), "fair weather is a kind")
-	var clear := int(repo.weather_kinds["clear"]["speed_permille"])
+	var clear := repo.weather_kinds["clear"].speed_permille
 	for kind: String in repo.weather_kinds:
-		assert_between(int(repo.weather_kinds[kind]["speed_permille"]), 1, clear, kind + ": nothing is faster than clear")
+		assert_between(repo.weather_kinds[kind].speed_permille, 1, clear, kind + ": nothing is faster than clear")
 
 
 func test_the_balance_keys() -> void:

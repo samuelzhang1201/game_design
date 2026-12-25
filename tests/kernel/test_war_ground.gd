@@ -236,10 +236,10 @@ func test_a_brigand_mark_states_its_toll() -> void:
 		if String(m["type"]) != "brigands":
 			continue
 		var r := WarGround.reading(repo, state, m["at"], "")
-		var hz: Dictionary = repo.war_mark_hazards["brigands"]
+		var hz := repo.war_mark_hazards["brigands"]
 		var texts := WarGround.lines(repo, r).map(func(l: Dictionary) -> String: return Words.text(repo, state, l["text"]))
 		@warning_ignore("integer_division")
-		var toll := "Supply lines within %d\u00a0km lose %d%%" % [int(hz["reach_km"]), int(hz["permille"]) / 10]
+		var toll := "Supply lines within %d\u00a0km lose %d%%" % [int(hz.reach_km), hz.supply_loss_permille / 10]
 		assert_true(texts.has(toll), "the toll on a line of its own, its figure and unit unbroken: " + toll)
 		var head: Array = texts.filter(func(t: String) -> bool: return t.begins_with(String(m["label"]) + ","))
 		assert_eq(head.size(), 1)
@@ -269,7 +269,7 @@ func test_a_pointer_inside_a_hazards_reach_names_it() -> void:
 	for m: Dictionary in WarMarks.inked(repo, "sheet"):
 		if String(m["type"]) != "brigands":
 			continue
-		var reach := float(repo.war_mark_hazards["brigands"]["reach_km"])
+		var reach := repo.war_mark_hazards["brigands"].reach_km
 		var hover := repo.bal("war_mark_hover_km")
 		if reach <= hover:
 			pass_test("the hover reach already covers it")

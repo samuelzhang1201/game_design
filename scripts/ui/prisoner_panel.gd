@@ -223,5 +223,5 @@ func reword() -> void:
 
 ## A proposal's kind by its authored label (prisoner_terms.csv).
 func _kind_label(kind: String) -> String:
-	var terms: Dictionary = session.kernel.data.prisoner_terms
-	return Words.data_line(session.kernel.data, terms[kind], "label") if terms.has(kind) else kind
+	var term: PrisonerTerm = session.kernel.data.prisoner_terms.get(kind)
+	return Words.text(session.kernel.data, session.kernel.state, term.named()) if term != null else kind

@@ -54,7 +54,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 	if req.action_code in ARMY_TASK_CODES:
 		var kind := str(req.params.get("kind", ""))
 		if req.action_code == "ARMY_TASK" and kind in UNBUILT_TASKS:
-			return Msg.make("order.refused.not_built", {"action": DataRepository.label_of_code(data.task_kinds, kind)})
+			return Msg.make("order.refused.not_built", {"action": TaskKind.name_of(data, kind)})
 	if req.action_code == "ARMY_RECRUIT":
 		if req.target != "":
 			return Msg.make("order.refused.recruit_has_no_target")

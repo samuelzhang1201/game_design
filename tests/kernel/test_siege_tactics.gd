@@ -155,8 +155,8 @@ func test_staggered_arrival() -> void:
 ## --- the AI's plan ------------------------------------------------------------------
 
 func test_doctrine_plan_in_whole_men() -> void:
-	var doctrine := {"siege_blockade_permille": 500, "siege_mine_permille": 250, "siege_bombard_permille": 0,
-		"siege_ladders_permille": 125, "siege_engines_permille": 125}
+	var doctrine := AiDoctrine.new()
+	doctrine.siege_shares = {"blockade": 500, "mine": 250, "bombard": 0, "ladders": 125, "engines": 125}
 	# 100: 50 / 25 / 0 / 12.5 / 12.5 → the largest remainders, ties by name:
 	# engines before ladders, so 13 / 12
 	assert_eq(SiegeTactics.plan(doctrine, 100),
@@ -190,8 +190,7 @@ func test_an_ai_siege_plans_by_its_doctrine_each_day() -> void:
 	EnemyHostMarch.ensure_deployments(repo, s)
 	Siege.ensure_for(repo, s, host)
 	var id := Siege.of_town(s, town)
-	repo.ai_doctrines["main"].merge({"siege_blockade_permille": 500, "siege_mine_permille": 250,
-		"siege_bombard_permille": 0, "siege_ladders_permille": 125, "siege_engines_permille": 125}, true)
+	repo.ai_doctrines["main"].siege_shares = {"blockade": 500, "mine": 250, "bombard": 0, "ladders": 125, "engines": 125}
 	var first := SiegeTactics.pool(repo, s, id)
 	assert_eq(first, ArmySystem.fit_count(repo, s, cols[0]), "the first column alone")
 	SiegeTactics.day(repo, s, id)

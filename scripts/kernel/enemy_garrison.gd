@@ -34,7 +34,7 @@ static func key_of(host: String, town: String) -> String:
 ## go with it: they are set to ADVANCE too, and follow its target (EnemyAi.think).
 static func move_on(repo: DataRepository, state: GameState, host: String, events: Array) -> void:
 	var mind := HostMind.of(state, host)
-	var days := int(EnemyAi.doctrine_of(repo, state, host).get("hold_days", 0))
+	var days := EnemyAi.doctrine_of(repo, state, host).hold_days
 	var held := SiegeSystem.occupation_of_host(state, host)
 	var today := state.absolute_day()
 	if days <= 0 or held == null or is_garrison(state, host) or today - held.day < days \
@@ -92,7 +92,7 @@ static func __who_stays(repo: DataRepository, state: GameState, host: String, to
 		far[c] = EnemyAi.place_m(repo, state, c).distance_squared_to(at)
 		men += MilitaryRoster.fit(state, c)
 	live.sort_custom(func(a: String, b: String) -> bool: return a < b if far[a] == far[b] else far[a] < far[b])
-	var share := int(EnemyAi.doctrine_of(repo, state, host).get("garrison_permille", 0))
+	var share := EnemyAi.doctrine_of(repo, state, host).garrison_permille
 	var out: Array = []
 	var staying := 0
 	for c: String in live:

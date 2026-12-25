@@ -109,7 +109,7 @@ func test_enemy_precision_is_an_estimate_and_snapshot_copies_are_detached() -> v
 	state.military_cohorts.away.fit = 477
 	state.military_cohorts.away.dead = 123
 	repo.balance.battle_foe_estimate_quality = 1000
-	repo.intel_facts.foe_losses.round_to = 10
+	repo.intel_facts["foe_losses"].round_to = 10
 	var record := BattleReport.snapshot(repo, state, 53)
 	var detail := BattleReport.for_realm(repo, record, player)
 	assert_eq(detail.personnel.enemy.dead.to_dict(), {"lo": 110, "hi": 140})
