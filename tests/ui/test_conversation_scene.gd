@@ -688,7 +688,7 @@ func test_buying_grain_names_the_whole_price_once() -> void:
 	var request := ActionRequest.make("GOODS_BUY", {"pool": "civil", "gold": 500})
 	var sug := {"seat": "chancellor", "request": request, "pitch_key": "buy_grain",
 		"tradeoff": Msg.make("order.tradeoff.buy_grain", {"goods": "500"})}
-	var c := _scene_with([ConversationBeats.OfMinister.of("char_chancellor", "Aldwin Reeve", "Grain?", [sug])], TickReport.new())
+	var c := _scene_with([ConversationBeats.OfMinister.of("char_chancellor", "Grain?", [sug])], TickReport.new())
 	await wait_process_frames(2)
 	var had: float = session.kernel.state.metrics["treasury"]
 	var said := c.option_cost(c.reply_buttons()[0])
