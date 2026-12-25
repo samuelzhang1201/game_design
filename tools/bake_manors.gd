@@ -54,9 +54,6 @@ func _init() -> void:
 	for cu in (pack.get("cultures", []) as Array):
 		if cu is Dictionary:
 			culture_bank[int((cu as Dictionary).get("i", 0))] = int((cu as Dictionary).get("base", 0))
-	var culture_code: Dictionary = {}
-	for code in repo.cultures:
-		culture_code[repo.cultures[code].culture_id] = code
 	var json_cells: Array = pack["cells"]
 	# Burg in each cell, and the province under each cell's centre.
 	var burg_in: Dictionary = {}
@@ -82,15 +79,14 @@ func _init() -> void:
 		var burg := String(burg_in.get(id, ""))
 		specs.append({"cell_id": id, "bank": int(culture_bank.get(culture, 0)),
 			"burg_label": repo.burgs[burg].label if burg != "" else "",
-			"province_code": prov.code if prov != null else "", "burg_code": burg,
-			"culture_code": String(culture_code.get(culture, ""))})
+			"province_code": prov.code if prov != null else "", "burg_code": burg})
 		polys.append(MapEconomy.cell_polygon(repo, cell))
 		ids.append(id)
 	var rows := ManorNames.forge_table(map_seed, specs, banks)
-	var out := "cell_id,manor_code,label,province_code,burg_code,culture_code\n"
+	var out := "cell_id,manor_code,label,province_code,burg_code\n"
 	for row: Dictionary in rows:
-		out += "%d,%s,%s,%s,%s,%s\n" % [int(row["cell_id"]), row["manor_code"], _csv(String(row["label"])),
-			row["province_code"], row["burg_code"], row["culture_code"]]
+		out += "%d,%s,%s,%s,%s\n" % [int(row["cell_id"]), row["manor_code"], _csv(String(row["label"])),
+			row["province_code"], row["burg_code"]]
 	var csv_path := ProjectSettings.globalize_path(
 		("res://data/maps/%s" % map if out_dir == "" else out_dir + "/data") + "/political/manors.csv")
 	var png := ProjectSettings.globalize_path(

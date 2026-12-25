@@ -29,8 +29,7 @@ Shared by several arms:
   (the same, and it drops the channels that never leave the rest: the cavalry's, the commander's, the
   spy's, the gun crew's and the militia's), and `march_transplant.py`.
 - `helpers/`: `crisp_atlas.py`, `loop_seam.py`, `shoot_glb.py`, `cloth_mask.py`,
-  `measure_unit_bodies.gd`, `bench_pivot_solve.gd`: atlas, loop, photograph, cloth and measurement
-  helpers; `march_gait_review.gd` with `data/cavalry_march_phase.json`: a gait review strip for one
+  `bench_pivot_solve.gd`: atlas, loop, photograph and cloth helpers, and a bench; `march_gait_review.gd` with `data/cavalry_march_phase.json`: a gait review strip for one
   arm's MARCH against the cavalry contract's measured atlas.
 - `refs/`: the ComfyUI reference sheets (`gen_cavalry_v2.py` holds the graphs and calls;
   `gen_arm_refs.py` and `gen_courier_designs.py` use it).

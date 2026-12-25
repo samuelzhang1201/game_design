@@ -46,7 +46,6 @@ economy,workshop_rates
 economy,road_speed
 army,army_camp_blocked
 army,army_clearance
-army,unit_footprints
 army,unit_locomotion
 army,army_carry_loads
 army,army_group_names
@@ -80,7 +79,6 @@ intel,spy_difficulty
 intel,courier_kinds
 intel,intel_facts
 intel,facts
-intel,claim_types
 intel,world_rules
 story,events
 story,event_choices

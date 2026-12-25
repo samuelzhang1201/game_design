@@ -16,12 +16,12 @@ func before_all() -> void:
 
 func test_deals_csv_exists_and_parses_with_expected_columns() -> void:
 	var rows := DataCsv.parse_csv(deals_path,
-		["seller_type", "seller", "buyer_type", "buyer", "good_code", "units", "price", "tax"])
+		["seller_type", "seller", "buyer_type", "buyer", "good_code", "units", "price"])
 	assert_gt(rows.size(), 0, "deals.csv has rows: " + DataRepository.last_error)
 
 func test_every_deal_resolves_its_good_and_its_market_or_burg_party() -> void:
 	var rows := DataCsv.parse_csv(deals_path,
-		["seller_type", "seller", "buyer_type", "buyer", "good_code", "units", "price", "tax"])
+		["seller_type", "seller", "buyer_type", "buyer", "good_code", "units", "price"])
 	assert_gt(rows.size(), 0, "deals.csv loaded")
 	var goods := repo.goods
 	var markets := repo.market_towns
@@ -46,7 +46,7 @@ func test_every_deal_resolves_its_good_and_its_market_or_burg_party() -> void:
 
 func test_the_repository_loads_every_deal_in_file_order() -> void:
 	var rows := DataCsv.parse_csv(deals_path,
-		["seller_type", "seller", "buyer_type", "buyer", "good_code", "units", "price", "tax"])
+		["seller_type", "seller", "buyer_type", "buyer", "good_code", "units", "price"])
 	assert_eq(repo.deals.size(), rows.size())
 	for i in [0, rows.size() - 1]:
 		var d := repo.deals[i]
