@@ -3,12 +3,6 @@ extends GutTest
 ## pays it, the crown's arrears, the houses' purses.
 
 const SuiteData := preload("res://tests/suite_data.gd")
-const TimeBudget := preload("res://tests/time_budget.gd")
-## A day's pay, a month's bill, its settlement and the regiments' owners
-## together, in TimeBudget references, past which they trip: who controls a
-## province is counted once a change of land, not once a regiment (which took
-## more than one and a half).
-const PAY_TRIPWIRE_REFS := 1.0
 
 var data: DataRepository
 var s: GameState
@@ -386,18 +380,27 @@ func test_a_houses_pay_to_its_men_is_a_line_of_its_log() -> void:
 	_month()
 	assert_eq(s.houses["Harrow"].log.size(), before, "nothing paid, no line")
 
-func test_the_pay_of_the_realms_regiments_stays_inside_its_budget() -> void:
+## A day's pay, a month's bill, its settlement and the regiments' owners ask who controls a province for
+## every regiment, and a count walks the province's manors: it is counted once a change of land.
+func test_the_pay_counts_who_controls_a_province_once() -> void:
+	var counted := SuiteData.counting(data)
 	var live := SuiteData.campaign(data, 44)   # every regiment of the pack, its men in it
-	HouseLevies.ensure(data, live)
+	HouseLevies.ensure(counted, live)
 	assert_gt(live.regiments.size(), 40)
-	var ms := INF
-	for i in 4:   # the first warms the caches
-		var t0 := Time.get_ticks_usec()
-		ArmyPay.step_day(data, live)
-		ArmyPay.month_bill(data, live)
-		ArmyPay.settle_month(data, live)
-		HouseLevies.settle_owners(data, live)
-		ms = minf(ms, float(Time.get_ticks_usec() - t0) / 1000.0)
-	var ref := TimeBudget.reference_ms()
-	gut.p("pay: %.2f ms = %.2f references of %.2f ms" % [ms, ms / ref, ref])
-	assert_lt(ms / ref, PAY_TRIPWIRE_REFS, "%.2f ms, %.2f references" % [ms, ms / ref])
+	__pay_round(counted, live)
+	var kept: Dictionary = StateCache.of(live, &"map_manors")["controller"]
+	var controllers: Dictionary = kept["of"]
+	assert_gt(controllers.size(), 0)
+	controllers.make_read_only()   # a province counted again would be written here
+	counted.asked = 0
+	__pay_round(counted, live)
+	assert_true(is_same(kept["of"], controllers), "the counts of the first round are used")
+	gut.p("%d regiments: a round reads %d balance values" % [live.regiments.size(), counted.asked])
+	assert_lt(counted.asked, live.regiments.size(), "a round reads no value for each regiment")
+
+
+func __pay_round(repo: DataRepository, live: GameState) -> void:
+	ArmyPay.step_day(repo, live)
+	ArmyPay.month_bill(repo, live)
+	ArmyPay.settle_month(repo, live)
+	HouseLevies.settle_owners(repo, live)
