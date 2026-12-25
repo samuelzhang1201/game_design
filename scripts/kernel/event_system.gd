@@ -133,7 +133,7 @@ func _requires_met(requires: String, state: GameState) -> bool:
 ## The crown's purses and stores, and the lord's own: what an answer pays out of.
 const POOLS := ["treasury", "grain", "strategic", "lord_gold", "lord_strategic", "lord_civil"]
 
-## What one answer to an event would take (`costs`).
+## What one answer to an event (`costs`) or one order (ActionSystem.cost_of) would take.
 class Cost extends RefCounted:
 	## What each pool that would fall loses: pool -> whole amount, in the order of POOLS.
 	var paid: Dictionary[String, int] = {}
@@ -146,6 +146,19 @@ class Cost extends RefCounted:
 	## How far below nothing its own gold would leave the treasury, 0 when it does not.
 	func short() -> int:
 		return maxi(0, -treasury) if paid.has("treasury") else 0
+
+	## The cost of what turned `before` into `after`, its copy, with these `effects`.
+	static func between(before: GameState, after: GameState, effects: Array[Effect]) -> Cost:
+		var cost := Cost.new()
+		for pool: String in POOLS:
+			var lost := roundi(float(before.metrics.get(pool, 0.0)) - float(after.metrics.get(pool, 0.0)))
+			if lost > 0:
+				cost.paid[pool] = lost
+		cost.treasury = roundi(float(after.metrics["treasury"]))
+		cost.minds = effects.any(func(effect: Effect) -> bool:
+			var opinion := effect as Change.OfOpinion
+			return opinion != null and opinion.kind == "opinion" and opinion.delta < 0)
+		return cost
 
 
 ## What each choice of the pending event would take: choice id -> Cost. Each is answered
@@ -161,16 +174,7 @@ func costs(state: GameState) -> Dictionary[String, Cost]:
 		var answer := apply_choice(id, after)
 		if answer == null:
 			continue
-		var cost := Cost.new()
-		for pool: String in POOLS:
-			var lost := roundi(float(state.metrics.get(pool, 0.0)) - float(after.metrics.get(pool, 0.0)))
-			if lost > 0:
-				cost.paid[pool] = lost
-		cost.treasury = roundi(float(after.metrics["treasury"]))
-		cost.minds = answer.effects.any(func(effect: Effect) -> bool:
-			var opinion := effect as Change.OfOpinion
-			return opinion != null and opinion.kind == "opinion" and opinion.delta < 0)
-		out[id] = cost
+		out[id] = Cost.between(state, after, answer.effects)
 	return out
 
 ## Answers the pending event and opens the council's next matter behind it

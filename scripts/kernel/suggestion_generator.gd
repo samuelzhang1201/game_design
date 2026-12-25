@@ -131,7 +131,7 @@ func _faction_sug(state: GameState, seat: String, faction: String) -> Array:
 		bought.sort_custom(func(a: ActionRequest, b: ActionRequest) -> bool:
 			return price.call(a) < price.call(b) if price.call(a) != price.call(b) else a.params["character"] < b.params["character"])
 		return [_sug(seat, bought[0], "faction_split", {"character": String(bought[0].params["character"]),
-			"gold": MapRegiments.grouped(price.call(bought[0])), "faction": label})]
+			"gold": MapRegiments.grouped(price.call(bought[0]) + int(OrderCosts.gold_of(data, FactionOrders.SPLIT))), "faction": label})]
 	if granted.is_empty():
 		return []
 	var decree := FactionOrders.decree_of(data, state, granted[0].params)
@@ -178,7 +178,7 @@ func __buy_grain(state: GameState, concern: Dictionary) -> Array:
 	if gold == 0:
 		return []
 	var req := ActionRequest.make("GOODS_BUY", {"pool": "civil", "gold": gold})
-	return [_sug("chancellor", req, "buy_grain", {"gold": MapRegiments.grouped(ActionValidators.goods_trade_gold(data, req, state))})]
+	return [_sug("chancellor", req, "buy_grain", {"goods": MapRegiments.grouped(gold)})]
 
 
 ## The grain the realm can spare: what stands above the Steward's line for it.
@@ -188,7 +188,8 @@ func __sell_grain(state: GameState) -> Array:
 	if gold == 0:
 		return []
 	var req := ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": gold})
-	return [_sug("steward", req, "sell_grain", {"gold": MapRegiments.grouped(ActionValidators.goods_trade_gold(data, req, state))})]
+	var paid := ActionValidators.goods_trade_gold(data, req, state) - int(OrderCosts.gold_of(data, req.action_code))
+	return [_sug("steward", req, "sell_grain", {"gold": MapRegiments.grouped(paid)})]
 
 
 ## `gold` in whole steps of advice_trade_step, 0 when it is less than one.

@@ -404,6 +404,15 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Ord
 	state.recent_outcomes.append(outcome)
 	return outcome
 
+## What an order would take now, run on a copy of the state, so what is told is what
+## execute takes; null when it would be refused. The live state is untouched.
+func cost_of(req: ActionRequest, state: GameState) -> EventSystem.Cost:
+	if not Msg.is_ok(validate(req, state)):
+		return null
+	var after := StateTx.trial(state)
+	return EventSystem.Cost.between(state, after, execute(req, after).effects)
+
+
 ## The answer to a battle's or a task's order that was given before under the same request id: what
 ## it did then, or a refusal when the id stood for another order. Null for a new one.
 func __answered_before(req: ActionRequest, state: GameState) -> OrderOutcome:

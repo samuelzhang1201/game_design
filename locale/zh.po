@@ -17931,7 +17931,7 @@ msgid "order.tradeoff.build_road"
 msgstr "花金子；此后每月贸易都更快。"
 
 msgid "order.tradeoff.buy_grain"
-msgstr "国库出 {gold} 金，粮仓离够用近一步。"
+msgstr "粮仓进 {goods} 民用物资，离够用近一步。"
 
 msgid "order.tradeoff.charter_guilds"
 msgstr "百工逐月兴旺；行会会盯着总管的账。"
