@@ -9,6 +9,10 @@ you,char_duke_tomas,kin,-35,a half-brother who covets the throne and does not hi
 char_duke_tomas,you,kin,-45,the half-blood who took the crown he was born beside
 char_duke_tomas,char_princess,rival,-35,the girl-general stands between him and the succession
 char_princess,char_duke_tomas,rival,-40,she knows exactly what her uncle wants
+char_duke_tomas,char_aymer,kin,60,"his only son, and the reason he gives for all of it"
+char_aymer,char_duke_tomas,kin,45,"a father who has always known what he wanted, and never asked him"
+char_aymer,char_princess,kin,30,"the cousin who taught him to ride, and laughed"
+char_princess,char_aymer,kin,25,"her cousin, who never once let her win"
 you,char_lord_malvern,ally,70,the one voice he trusts entire
 char_lord_malvern,you,liege,75,he set the crown on this king's head and means to keep it there
 char_lord_malvern,char_duke_tomas,rival,-40,blocked the duke's road to the throne once already

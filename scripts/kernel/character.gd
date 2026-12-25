@@ -3,6 +3,8 @@ extends RefCounted
 
 ## In `flags` of a person who has gone from the court (EventEffects `leave_court`).
 const LEFT_COURT := "left_court"
+## Beside LEFT_COURT, in `flags` of one who left the court to stand with a faction (`go_over`).
+const WENT_OVER := "went_over"
 
 var id: String = ""
 var display_name: String = ""

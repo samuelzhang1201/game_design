@@ -284,6 +284,17 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				if gone != "" and not Character.LEFT_COURT in state.characters[gone].flags:
 					MilitaryCommanders.relieve(state, gone, why)
 					results.append(Deed.new("leave_court", __vacate(state, gone), gone, why))
+			"go_over":
+				# go_over:<who>:<faction>:<commitment>:<reason> — a person leaves the
+				# court (as `leave_court`) to stand with a faction openly, which one
+				# who is merely gone cannot. Nothing where the faction does not stand.
+				var over := _resolve(p[1], state)
+				if over != "" and not Character.LEFT_COURT in state.characters[over].flags \
+						and FactionSystem.join(state, p[2], over, int(p[3]), why):
+					MilitaryCommanders.relieve(state, over, why)
+					__vacate(state, over)
+					state.characters[over].flags.append(Character.WENT_OVER)
+					results.append(Deed.new("go_over", p[2], over, why))
 			"return_court":
 				# return_court:<who>:<reason> — the way back from `leave_court`: the
 				# court finds the person again. The seat they held stays as it is.
@@ -291,6 +302,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				var back := _resolve(p[1], state)
 				if back != "" and Character.LEFT_COURT in state.characters[back].flags and not MilitaryRoster.is_dead(state, back):
 					state.characters[back].flags.erase(Character.LEFT_COURT)
+					state.characters[back].flags.erase(Character.WENT_OVER)
 					results.append(Deed.new("return_court", "", back, why))
 			"die":
 				# die:<who>:<reason> — a death of age or illness, not of battle: the
@@ -373,7 +385,7 @@ static func __answer_loan(data: DataRepository, state: GameState, called: CrownL
 ## mirrors the same part).
 const REASON_AT := {"metric": 3, "gold": 2, "law": 3, "world": 3, "attribute": 4, "opinion": 3,
 	"rel": 4, "leave_court": 2, "return_court": 2, "die": 2, "harvest_works": 1,
-	"faction_join": 4, "faction_commit": 4, "faction_leave": 3, "faction_end": 2}
+	"faction_join": 4, "go_over": 4, "faction_commit": 4, "faction_leave": 3, "faction_end": 2}
 
 
 ## Op `n`'s own reason: its line of the table, the text as written when no table

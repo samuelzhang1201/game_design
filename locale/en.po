@@ -2003,6 +2003,9 @@ msgstr "{province} is stripped bare; no army can live off it now."
 msgid "council.faction.half_brother.label"
 msgstr "the Duke's party"
 
+msgid "council.faction_leverage.half_brother.flag_aymer_held.label"
+msgstr "The Duke's son is in your keeping"
+
 msgid "council.faction_leverage.half_brother.flag_c0_warden_crown.label"
 msgstr "You took the Louthton's keys from the Duke"
 
@@ -2015,6 +2018,9 @@ msgstr "The Duke holds the Louthton's keys"
 
 msgid "council.faction_leverage.half_brother.flag_obstruction_bought.label"
 msgstr "The lords have places to lose"
+
+msgid "council.faction_leverage.half_brother.flag_offer_exposed.label"
+msgstr "The king knows what the Duke offered his daughter"
 
 msgid "council.faction_leverage.half_brother.flag_petition_granted.label"
 msgstr "The lords have what they asked for"
@@ -2763,11 +2769,59 @@ msgstr "You go, in a warm cloak, and at breakfast you say that you know about th
 msgid "council.template.event_c0_32q_strike.any.0.text"
 msgstr "It is done in three nights, and nobody is hurt, except for a steward at Harrow who falls over a dog. Lady Corina receives your officers in her second-best gown, so that they shall know exactly how they stand. Your brother sits down to dinner on the fourth evening with eleven places laid, and eats all of the courses, and nobody comes."
 
+msgid "council.template.event_c0_33_ask.any.0.text"
+msgstr "Nobody has asked him that before, and he needs a little time. He would like to stay, he says, if it is all the same to you. He would like a room that has no other door in it. By the end of the week he is keeping your letters in better order than they have ever been, and he has not once looked behind him when he comes in."
+
+msgid "council.template.event_c0_33_ask_chair.any.0.text"
+msgstr "Nobody has asked him that before, and he needs a little time. Then he says that he would like his father's chair to be put back. He saw it taken away, he says, and he has thought about it every day since. After that he will stay wherever you like. The chair is carried in before supper. Several people walk round it before anybody can bring himself to speak of it."
+
+msgid "council.template.event_c0_33_hold.any.0.text"
+msgstr "You write the letter yourself. Aymer is given the room with the good chimney, and a guard who plays chess. Your brother answers the same day, in his own hand. He thanks you for your care of his son, and he asks whether the boy is warm enough. It is the shortest letter that you have ever had from him. Nora does not say anything about it. She has stopped sitting down when you ask her to."
+
+msgid "council.template.event_c0_33_home.any.0.text"
+msgstr "You tell him that he may go. He bows to you, and he asks whether there is an answer. There is none. Nora walks down to the gate with him, and stands there until he is out of sight. She comes back up and says that he was a dreadful shot when he was ten. Your brother is told what became of his offer before he has sat down to dinner."
+
+msgid "council.template.event_c0_33d_ask.any.0.text"
+msgstr "Nobody has asked him that before, and he needs a little time. He would like to stay, he says, if it is all the same to you. He would like a room that has no other door in it. By the end of the week he is keeping your letters in better order than they have ever been, and he has not once looked behind him when he comes in."
+
+msgid "council.template.event_c0_33d_ask_chair.any.0.text"
+msgstr "Nobody has asked him that before, and he needs a little time. Then he says that he would like his father's chair to be put back. He saw it taken away, he says, and he has thought about it every day since. After that he will stay wherever you like. The chair is carried in before supper. Several people walk round it before anybody can bring himself to speak of it."
+
+msgid "council.template.event_c0_33d_hold.any.0.text"
+msgstr "You write the letter yourself. Aymer is given the room with the good chimney, and a guard who plays chess. Your brother answers the same day, in his own hand. He thanks you for your care of his son, and he asks whether the boy is warm enough. It is the shortest letter that you have ever had from him. Nora does not say anything about it. She has stopped sitting down when you ask her to."
+
+msgid "council.template.event_c0_33d_home.any.0.text"
+msgstr "You tell him that he may go. He bows to you, and he asks whether there is an answer. There is none. Nora walks down to the gate with him, and stands there until he is out of sight. She comes back up and says that he was a dreadful shot when he was ten. Your brother is told what became of his offer before he has sat down to dinner."
+
+msgid "council.template.event_c0_33n_ask.any.0.text"
+msgstr "Nobody has asked him that before, and he needs a little time. He would like to stay, he says, if it is all the same to you. He would like a room that has no other door in it. By the end of the week he is keeping your letters in better order than they have ever been, and he has not once looked behind him when he comes in."
+
+msgid "council.template.event_c0_33n_ask_chair.any.0.text"
+msgstr "Nobody has asked him that before, and he needs a little time. Then he says that he would like his father's chair to be put back. He saw it taken away, he says, and he has thought about it every day since. After that he will stay wherever you like. The chair is carried in before supper. Several people walk round it before anybody can bring himself to speak of it."
+
+msgid "council.template.event_c0_33n_hold.any.0.text"
+msgstr "You write the letter yourself. Aymer is given the room with the good chimney, and a guard who plays chess. Your brother answers the same day, in his own hand. He thanks you for your care of his son, and he asks whether the boy is warm enough. It is the shortest letter that you have ever had from him."
+
+msgid "council.template.event_c0_33n_home.any.0.text"
+msgstr "You tell him that he may go. He bows to you, and he asks whether there is an answer to the letter. You think about it for some time, and there is not, or there is none that he could carry. He leaves by the gate that she left by. Somebody ought to put the sword away. It is still on the table in the evening, and nobody has liked to ask you where."
+
+msgid "council.template.event_c0_33s_ask.any.0.text"
+msgstr "Nobody has asked him that before, and he needs a little time. He would like to stay, he says, if it is all the same to you. He would like a room that has no other door in it. By the end of the week he is keeping your letters in better order than they have ever been, and he has not once looked behind him when he comes in."
+
+msgid "council.template.event_c0_33s_ask_chair.any.0.text"
+msgstr "Nobody has asked him that before, and he needs a little time. Then he says that he would like his father's chair to be put back. He saw it taken away, he says, and he has thought about it every day since. After that he will stay wherever you like. The chair is carried in before supper. Several people walk round it before anybody can bring himself to speak of it."
+
+msgid "council.template.event_c0_33s_hold.any.0.text"
+msgstr "You write the letter yourself. Aymer is given the room with the good chimney, and a guard who plays chess. Your brother answers the same day, in his own hand. He thanks you for your care of his son, and he asks whether the boy is warm enough. It is the shortest letter that you have ever had from him. Nora does not say anything about it. She has stopped sitting down when you ask her to."
+
+msgid "council.template.event_c0_33s_home.any.0.text"
+msgstr "You tell him that he may go. He bows to you, and he asks whether there is an answer. There is none. Nora walks down to the gate with him, and stands there until he is out of sight. She comes back up and says that he was a dreadful shot when he was ten. Your brother is told what became of his offer before he has sat down to dinner."
+
 msgid "council.template.event_c0_36_council.any.0.text"
 msgstr "He says it again in the morning, standing up, to a room that had come to hear about the price of oats, and he says it rather well. Lady Corina looks for something in her glove. Lord Edgar asks whether this means that he can go home. Afterwards your brother stops beside your chair, and says that it was easier with the candle."
 
 msgid "council.template.event_c0_36_finish.any.0.text"
-msgstr "You move the candle a little to one side, so that you can see him. Neither of you says very much after that. Toward midnight he remembers a dog that the two of you used to have, and what it did to a bishop, and he laughs until he has to hold on to the table. The next Thursday there is nobody at his house to dinner but his son."
+msgstr "You move the candle a little to one side, so that you can see him. Neither of you says very much after that. Toward midnight he remembers a dog that the two of you used to have, and what it did to a bishop, and he laughs until he has to hold on to the table. The next Thursday there is nobody at his house to dinner but himself."
 
 msgid "council.template.event_c0_36_refuse.any.0.text"
 msgstr "He nods, as if you had told him what time it was. He leaves the candle, because your stairs are lit, he says, and you will want something to sit by. He shuts the door very gently. He has never in his life shut a door gently, and you listen to him going down for longer than you had meant to."
@@ -2776,7 +2830,7 @@ msgid "council.template.event_c0_36k_council.any.0.text"
 msgstr "He says it again in the morning, standing up, knife and all, to a room that had come to hear about the price of oats. Nobody asks him how he knew, so he tells them that as well. Lady Corina looks for something in her glove. Lord Edgar asks whether this means that he can go home. Afterwards your brother stops beside your chair, and says that it was easier with the candle."
 
 msgid "council.template.event_c0_36k_finish.any.0.text"
-msgstr "You move the candle a little to one side, and there is room. He asks whether you would have believed him, if he had come to you that week. You think about it, and you tell him the truth, which is no. He seems to find that a comfort. It is past midnight when he goes down, and he has forgotten his gloves, and the next Thursday there is nobody at his house to dinner but his son."
+msgstr "You move the candle a little to one side, and there is room. He asks whether you would have believed him, if he had come to you that week. You think about it, and you tell him the truth, which is no. He seems to find that a comfort. It is past midnight when he goes down, and he has forgotten his gloves, and the next Thursday there is nobody at his house to dinner but himself."
 
 msgid "council.template.event_c0_36k_refuse.any.0.text"
 msgstr "He nods, as if he had known what it would cost him to say it. He leaves the candle, because your stairs are lit, he says, and you will want something to sit by. He shuts the door very gently. He has never in his life shut a door gently, and you listen to him going down for longer than you had meant to."
@@ -5455,6 +5509,9 @@ msgstr "the valley saw the crown break its own kin"
 msgid "data.chapter_choice.c0_13.on.effects.4"
 msgstr "deposed before the council"
 
+msgid "data.chapter_choice.c0_13.on.effects.5"
+msgstr "he saw his father broken in open council"
+
 msgid "data.chapter_choice.c0_13.on.label"
 msgstr "The reign goes on"
 
@@ -5466,6 +5523,9 @@ msgstr "the valley saw the crown break its own kin"
 
 msgid "data.chapter_choice.c0_13k.on.effects.4"
 msgstr "put out of his chair before the council"
+
+msgid "data.chapter_choice.c0_13k.on.effects.5"
+msgstr "he saw his father broken in open council"
 
 msgid "data.chapter_choice.c0_13k.on.label"
 msgstr "The reign goes on"
@@ -7309,6 +7369,9 @@ msgstr "the duke beside the king, as she had always said"
 msgid "data.chapter_choice.c0_32.concede.effects.5"
 msgstr "two men now answer when somebody calls for the king"
 
+msgid "data.chapter_choice.c0_32.concede.effects.6"
+msgstr "nobody is left to stand against her father"
+
 msgid "data.chapter_choice.c0_32.concede.label"
 msgstr "Give him half of it, and burn the paper"
 
@@ -7432,6 +7495,9 @@ msgstr "the duke beside the king, as she had always said"
 msgid "data.chapter_choice.c0_32c.concede.effects.5"
 msgstr "two men now answer when somebody calls for the king"
 
+msgid "data.chapter_choice.c0_32c.concede.effects.6"
+msgstr "nobody is left to stand against her father"
+
 msgid "data.chapter_choice.c0_32c.concede.label"
 msgstr "Give him half of it, and burn the paper"
 
@@ -7513,6 +7579,9 @@ msgstr "the duke beside the king, as she had always said"
 msgid "data.chapter_choice.c0_32q.concede.effects.5"
 msgstr "two men now answer when somebody calls for the king"
 
+msgid "data.chapter_choice.c0_32q.concede.effects.6"
+msgstr "nobody is left to stand against her father"
+
 msgid "data.chapter_choice.c0_32q.concede.label"
 msgstr "Give him half of it, and burn the paper"
 
@@ -7560,6 +7629,312 @@ msgstr "two houses entered by night, and no charge read"
 
 msgid "data.chapter_choice.c0_32q.strike.label"
 msgstr "Take Ashvale and Harrow first, and leave him alone at the table"
+
+msgid "data.chapter_choice.c0_33.ask.effects.2"
+msgstr "her cousin was asked, for once"
+
+msgid "data.chapter_choice.c0_33.ask.effects.3"
+msgstr "a household of his own for the duke's son"
+
+msgid "data.chapter_choice.c0_33.ask.effects.4"
+msgstr "the offer went straight to the king"
+
+msgid "data.chapter_choice.c0_33.ask.effects.5"
+msgstr "nobody had asked him before"
+
+msgid "data.chapter_choice.c0_33.ask.effects.6"
+msgstr "his own son stayed at the king's table"
+
+msgid "data.chapter_choice.c0_33.ask.label"
+msgstr "Ask him what he wants himself"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.2"
+msgstr "her cousin was asked, for once"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.3"
+msgstr "a household of his own for the duke's son"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.4"
+msgstr "the offer went straight to the king"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.5"
+msgstr "his father's chair was put back"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.6"
+msgstr "his chair put back for his son's sake"
+
+msgid "data.chapter_choice.c0_33.ask_chair.effects.7"
+msgstr "a chair taken away before the council, and put back without a word"
+
+msgid "data.chapter_choice.c0_33.ask_chair.label"
+msgstr "Ask him what he wants himself"
+
+msgid "data.chapter_choice.c0_33.hold.effects.2"
+msgstr "her word to her cousin was broken"
+
+msgid "data.chapter_choice.c0_33.hold.effects.3"
+msgstr "his son kept in the king's house"
+
+msgid "data.chapter_choice.c0_33.hold.effects.4"
+msgstr "held for his father's sake"
+
+msgid "data.chapter_choice.c0_33.hold.effects.5"
+msgstr "the king has the duke's son"
+
+msgid "data.chapter_choice.c0_33.hold.effects.6"
+msgstr "a boy held for what his father did"
+
+msgid "data.chapter_choice.c0_33.hold.label"
+msgstr "He stays here, and I shall write to his father"
+
+msgid "data.chapter_choice.c0_33.home.effects.2"
+msgstr "her word to her cousin was kept"
+
+msgid "data.chapter_choice.c0_33.home.effects.3"
+msgstr "his son sent home to him unharmed"
+
+msgid "data.chapter_choice.c0_33.home.effects.4"
+msgstr "let go, when he had not expected it"
+
+msgid "data.chapter_choice.c0_33.home.effects.5"
+msgstr "the offer went straight to the king"
+
+msgid "data.chapter_choice.c0_33.home.label"
+msgstr "Let him go home to his father"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.2"
+msgstr "her cousin was asked, for once"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.3"
+msgstr "a household of his own for the duke's son"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.4"
+msgstr "the offer went straight to the king"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.5"
+msgstr "nobody had asked him before"
+
+msgid "data.chapter_choice.c0_33d.ask.effects.6"
+msgstr "his own son stayed at the king's table"
+
+msgid "data.chapter_choice.c0_33d.ask.label"
+msgstr "Ask him what he wants himself"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.2"
+msgstr "her cousin was asked, for once"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.3"
+msgstr "a household of his own for the duke's son"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.4"
+msgstr "the offer went straight to the king"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.5"
+msgstr "his father's chair was put back"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.6"
+msgstr "his chair put back for his son's sake"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.effects.7"
+msgstr "a chair taken away before the council, and put back without a word"
+
+msgid "data.chapter_choice.c0_33d.ask_chair.label"
+msgstr "Ask him what he wants himself"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.2"
+msgstr "her word to her cousin was broken"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.3"
+msgstr "his son kept in the king's house"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.4"
+msgstr "held for his father's sake"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.5"
+msgstr "the king has the duke's son"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.6"
+msgstr "a boy held for what his father did"
+
+msgid "data.chapter_choice.c0_33d.hold.label"
+msgstr "He stays here, and I shall write to his father"
+
+msgid "data.chapter_choice.c0_33d.home.effects.2"
+msgstr "her word to her cousin was kept"
+
+msgid "data.chapter_choice.c0_33d.home.effects.3"
+msgstr "his son sent home to him unharmed"
+
+msgid "data.chapter_choice.c0_33d.home.effects.4"
+msgstr "let go, when he had not expected it"
+
+msgid "data.chapter_choice.c0_33d.home.effects.5"
+msgstr "the offer went straight to the king"
+
+msgid "data.chapter_choice.c0_33d.home.label"
+msgstr "Let him go home to his father"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.2"
+msgstr "her father knew, and let her wait"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.3"
+msgstr "her uncle told her what her father did not"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.4"
+msgstr "she left her sword behind, and rode to the duke"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.6"
+msgstr "a household of his own for the duke's son"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.7"
+msgstr "nobody had asked him before"
+
+msgid "data.chapter_choice.c0_33n.ask.effects.8"
+msgstr "his own son stayed at the king's table"
+
+msgid "data.chapter_choice.c0_33n.ask.label"
+msgstr "Ask him what he wants himself"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.2"
+msgstr "her father knew, and let her wait"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.3"
+msgstr "her uncle told her what her father did not"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.4"
+msgstr "she left her sword behind, and rode to the duke"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.6"
+msgstr "a household of his own for the duke's son"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.7"
+msgstr "his father's chair was put back"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.8"
+msgstr "his chair put back for his son's sake"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.effects.9"
+msgstr "a chair taken away before the council, and put back without a word"
+
+msgid "data.chapter_choice.c0_33n.ask_chair.label"
+msgstr "Ask him what he wants himself"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.2"
+msgstr "her father knew, and let her wait"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.3"
+msgstr "her uncle told her what her father did not"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.4"
+msgstr "she left her sword behind, and rode to the duke"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.6"
+msgstr "his son kept in the king's house"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.7"
+msgstr "held for his father's sake"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.8"
+msgstr "the king has the duke's son"
+
+msgid "data.chapter_choice.c0_33n.hold.effects.9"
+msgstr "a boy held for what his father did"
+
+msgid "data.chapter_choice.c0_33n.hold.label"
+msgstr "He stays here, and I shall write to his father"
+
+msgid "data.chapter_choice.c0_33n.home.effects.2"
+msgstr "her father knew, and let her wait"
+
+msgid "data.chapter_choice.c0_33n.home.effects.3"
+msgstr "her uncle told her what her father did not"
+
+msgid "data.chapter_choice.c0_33n.home.effects.4"
+msgstr "she left her sword behind, and rode to the duke"
+
+msgid "data.chapter_choice.c0_33n.home.effects.6"
+msgstr "his son sent home to him unharmed"
+
+msgid "data.chapter_choice.c0_33n.home.effects.7"
+msgstr "let go, when he had not expected it"
+
+msgid "data.chapter_choice.c0_33n.home.effects.8"
+msgstr "the duke's messenger sent home as if nothing had happened"
+
+msgid "data.chapter_choice.c0_33n.home.label"
+msgstr "Let him go home to his father"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.2"
+msgstr "her cousin was asked, for once"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.3"
+msgstr "a household of his own for the duke's son"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.4"
+msgstr "the offer went straight to the king"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.5"
+msgstr "nobody had asked him before"
+
+msgid "data.chapter_choice.c0_33s.ask.effects.6"
+msgstr "his own son stayed at the king's table"
+
+msgid "data.chapter_choice.c0_33s.ask.label"
+msgstr "Ask him what he wants himself"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.2"
+msgstr "her cousin was asked, for once"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.3"
+msgstr "a household of his own for the duke's son"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.4"
+msgstr "the offer went straight to the king"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.5"
+msgstr "his father's chair was put back"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.6"
+msgstr "his chair put back for his son's sake"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.effects.7"
+msgstr "a chair taken away before the council, and put back without a word"
+
+msgid "data.chapter_choice.c0_33s.ask_chair.label"
+msgstr "Ask him what he wants himself"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.2"
+msgstr "her word to her cousin was broken"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.3"
+msgstr "his son kept in the king's house"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.4"
+msgstr "held for his father's sake"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.5"
+msgstr "the king has the duke's son"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.6"
+msgstr "a boy held for what his father did"
+
+msgid "data.chapter_choice.c0_33s.hold.label"
+msgstr "He stays here, and I shall write to his father"
+
+msgid "data.chapter_choice.c0_33s.home.effects.2"
+msgstr "her word to her cousin was kept"
+
+msgid "data.chapter_choice.c0_33s.home.effects.3"
+msgstr "his son sent home to him unharmed"
+
+msgid "data.chapter_choice.c0_33s.home.effects.4"
+msgstr "let go, when he had not expected it"
+
+msgid "data.chapter_choice.c0_33s.home.effects.5"
+msgstr "the offer went straight to the king"
+
+msgid "data.chapter_choice.c0_33s.home.label"
+msgstr "Let him go home to his father"
 
 msgid "data.chapter_choice.c0_36.council.effects.1"
 msgstr "he told his friends to go home"
@@ -11969,6 +12344,9 @@ msgstr "Adela Stonehelm"
 msgid "data.role.char_adela_wolfmere.display_name"
 msgstr "Adela Wolfmere"
 
+msgid "data.role.char_aymer.display_name"
+msgstr "Lord Aymer Valorin"
+
 msgid "data.role.char_baldwin_ashvale.display_name"
 msgstr "Baldwin Ashvale"
 
@@ -13721,6 +14099,12 @@ msgstr "Search"
 msgid "data.task_kind.siege.label"
 msgstr "Siege"
 
+msgid "data.tie.char_aymer.char_duke_tomas.reason"
+msgstr "a father who has always known what he wanted, and never asked him"
+
+msgid "data.tie.char_aymer.char_princess.reason"
+msgstr "the cousin who taught him to ride, and laughed"
+
 msgid "data.tie.char_bard_corvin.char_lady_ysolde.reason"
 msgstr "composes ballads for her salons"
 
@@ -13744,6 +14128,9 @@ msgstr "she holds the ledger that could hang him"
 
 msgid "data.tie.char_chaplain.char_prophet_cassian.reason"
 msgstr "a barefoot heretic who empties his pews"
+
+msgid "data.tie.char_duke_tomas.char_aymer.reason"
+msgstr "his only son, and the reason he gives for all of it"
 
 msgid "data.tie.char_duke_tomas.char_chancellor.reason"
 msgstr "partner in the valley's grain and the river road north"
@@ -13810,6 +14197,9 @@ msgstr "elder brother and head of House Harrow"
 
 msgid "data.tie.char_marshal.char_princess.reason"
 msgstr "his fiercest young general"
+
+msgid "data.tie.char_princess.char_aymer.reason"
+msgstr "her cousin, who never once let her win"
 
 msgid "data.tie.char_princess.char_captain_hale.reason"
 msgstr "the man who first put a sword in her hand"
