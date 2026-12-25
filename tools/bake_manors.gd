@@ -55,9 +55,8 @@ func _init() -> void:
 		if cu is Dictionary:
 			culture_bank[int((cu as Dictionary).get("i", 0))] = int((cu as Dictionary).get("base", 0))
 	var culture_code: Dictionary = {}
-	for code: String in repo.world_table("society", "cultures"):
-		var row: Dictionary = repo.world_table("society", "cultures")[code]
-		culture_code[int(row.get("culture_id", -1))] = code
+	for code in repo.cultures:
+		culture_code[repo.cultures[code].culture_id] = code
 	var json_cells: Array = pack["cells"]
 	# Burg in each cell, and the province under each cell's centre.
 	var burg_in: Dictionary = {}

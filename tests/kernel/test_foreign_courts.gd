@@ -26,10 +26,9 @@ func test_each_realm_seeds_the_middle_of_its_stance() -> void:
 ## What the prologue needs of the pack's opening stances (PROLOGUE_ACTS.md §7.4).
 func test_the_north_is_no_ones_vassal_and_the_raider_opens_in_a_band_it_can_fall_from() -> void:
 	var north := data.resolve_realm("neighbor_realm")
-	for row: Dictionary in data.world_table("political", "diplomacy").values():
-		if north in [String(row["kingdom_code"]), String(row["other_code"])]:
-			assert_false(String(row["stance"]) in ["Vassal", "Suzerain"],
-				"%s>%s is %s" % [row["kingdom_code"], row["other_code"], row["stance"]])
+	for pair in data.pack_stances:
+		if north in pair.split(">"):
+			assert_false(data.pack_stances[pair] in ["Vassal", "Suzerain"], "%s is %s" % [pair, data.pack_stances[pair]])
 	var opens := ForeignCourts.band(s, data.resolve_realm("raider_realm"))
 	assert_ne(opens, "Enemy", "the foray is what makes it one")
 	assert_true(data.standing_bands.any(func(b: StandingBand) -> bool: return b.band == opens),

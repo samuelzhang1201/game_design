@@ -7,8 +7,9 @@ extends RefCounted
 ## The tag a good is shown under: the first of its tags that has a glyph row
 ## (tag_<name> in resource_icons.csv), else "".
 static func good_tag(repo: DataRepository, good_code: String) -> String:
-	var g: Dictionary = repo.world_row("economy", "goods", good_code)
-	for t: String in String(g.get("tags", "")).split("|", false):
+	if not repo.goods.has(good_code):
+		return ""
+	for t in repo.goods[good_code].tags:
 		if repo.resource_icons.has("tag_" + t):
 			return "tag_" + t
 	return ""
@@ -19,11 +20,11 @@ static func production_of(repo: DataRepository, burg_codes: Array) -> Array[Fact
 	var wanted: Dictionary = {}
 	for b in burg_codes:
 		wanted[String(b)] = true
-	for row: Dictionary in repo.world_table("economy", "production").values():
-		if not wanted.has(String(row["burg_code"])):
+	for row: TownOutput in repo.production.values():
+		if not wanted.has(row.burg_code):
 			continue
-		var g := String(row["good_code"])
-		units[g] = float(units.get(g, 0.0)) + float(row.get("units", 0))
+		var g := row.good_code
+		units[g] = float(units.get(g, 0.0)) + row.units
 	var out: Array[FactCard.Good] = []
 	for g: String in units:
 		var made := FactCard.Good.new()
@@ -49,7 +50,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> F
 		return null
 	var province := b.province_code
 	var owner := MapOwnership.owner_of(repo, state, province)
-	var culture: Dictionary = repo.world_row("society", "cultures", b.culture_code)
+	var culture: Culture = repo.cultures.get(b.culture_code)
 	var label := b.label
 	var about := MapTarget.burg(code).on_map(repo)
 	var card := FactCard.Land.new("burg", code, label, owner, label)
@@ -64,7 +65,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> F
 	card.features.append_array(b.features)
 	card.say("group", __town_word("map.town_group.", b.group))
 	card.say("type", __town_word("map.town_type.", b.type))
-	card.say("culture", String(culture.get("label", b.culture_code)))
+	card.say("culture", culture.label if culture != null else b.culture_code)
 	if card.is_full():
 		card.say("population", MapRegiments.grouped(b.population))
 		card.production = production_of(repo, [code])
@@ -174,9 +175,9 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 	var scale := float(repo.map_info.get("distance_scale", "1"))
 	card.say("area", "%s %s²" % [MapRegiments.grouped(roundi(float(prov.area) * scale * scale)),
 		String(repo.map_info.get("distance_unit", "px"))])
-	var biome: Dictionary = repo.biomes.get(prov.biome_id, {})
-	if not biome.is_empty():
-		card.say("terrain", DataRepository.authored(biome, "label"))
+	var biome: Biome = repo.biomes.get(prov.biome_id)
+	if biome != null:
+		card.say("terrain", biome.named())
 	card.say("towns", "%d%s" % [towns.size(), (": " + ", ".join(names)) if not names.is_empty() else ""])
 	var regs: Array[String] = []
 	var army := ArmySystem.roster(repo, state)
@@ -322,8 +323,8 @@ static func __fill_ground(card: FactCard.Manor, repo: DataRepository, _state: Ga
 
 static func __ground_of(repo: DataRepository, cell: int) -> Variant:
 	var row: Dictionary = repo.cells.get(cell, {})
-	var biome: Dictionary = repo.biomes.get(int(row.get("biome_id", -1)), {})
-	return DataRepository.authored(biome, "label")
+	var biome: Biome = repo.biomes.get(int(row.get("biome_id", -1)))
+	return biome.named() if biome != null else ""
 
 ## The ground's name, or its name on the coast where a neighbour is sea.
 static func __terrain_of(repo: DataRepository, cell: int, ground: Variant) -> Variant:

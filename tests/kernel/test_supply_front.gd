@@ -250,7 +250,6 @@ func test_a_cut_road_wins_and_clears_into_front() -> void:
 	_place(6.0)
 	var route := SupplyLines.road_px(repo, s, code, town)
 	var realm := repo.resolve_realm("player_realm")
-	var dip: Dictionary = repo.world_table("political", "diplomacy")
 	var army := ArmySystem.roster(repo, s)
 	var foe: Unit = null
 	var keys: Array = army.keys()
@@ -258,7 +257,7 @@ func test_a_cut_road_wins_and_clears_into_front() -> void:
 	for c: String in keys:
 		if army[c].kingdom_code != realm:
 			foe = army[c]
-			dip["%s>%s" % [realm, foe.kingdom_code]] = {"stance": "Enemy"}
+			repo.pack_stances["%s>%s" % [realm, foe.kingdom_code]] = "Enemy"
 			ForeignRealm.edit_of(s, foe.kingdom_code).band = "Enemy"
 			break
 	assert_not_null(foe, "the pack has a foreign regiment")

@@ -288,14 +288,4 @@ static func _copy(src: DataRepository, out := DataRepository.new()) -> DataRepos
 			out.set(name, v.duplicate(true))
 		else:
 			out.set(name, v)
-	# The named tables (repo.routes, repo.markers, …) ARE world_tables' rows
-	# in a loaded repository, one object under two names; copied one by one
-	# they would come apart, and a test editing repo.routes would not reach
-	# world_table("geography", "routes") as it does in the game.
-	for domain: String in src.world_tables:
-		for area: String in src.world_tables[domain]:
-			var table: Variant = src.world_tables[domain][area]
-			for name in names:
-				if name != "world_tables" and is_same(src.get(name), table):
-					out.set(name, out.world_tables[domain][area])
 	return out

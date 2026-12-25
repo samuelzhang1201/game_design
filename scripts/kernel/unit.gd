@@ -60,10 +60,25 @@ func _sometimes() -> Array[String]:
 	return SOMETIMES
 
 
-## A unit from a row shaped as military/regiments.csv's (the pack's text, or values).
+## A unit from a row shaped as its save.
 static func from_row(d: Dictionary) -> Unit:
 	var u := Unit.new()
 	u.read(d)
+	return u
+
+
+## A regiment the pack opens with: a line of military/regiments.csv, whole, before ArmySplit.
+static func of(line: CsvLine) -> Unit:
+	var u := Unit.new()
+	u.regiment_code = line.text("regiment_code")
+	u.kingdom_code = line.text("kingdom_code")
+	u.province_code = line.text("province_code")
+	u.label = line.text("label")
+	u.x = line.number("x")
+	u.y = line.number("y")
+	for arm in ARMS:
+		u.set(arm, line.whole(arm))
+	u.is_naval = line.flag("is_naval")
 	return u
 
 

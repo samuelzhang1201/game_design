@@ -17,7 +17,7 @@ var note := {}   ## a message said before its scene (what decided an ending); {}
 class Choice extends StateRecord:
 	const ALWAYS: Array[String] = ["choice_id", "label"]
 	var choice_id := ""
-	var label: Variant = ""   ## the table's line, or a message (DataRepository.authored)
+	var label: Variant = ""   ## the table's line, or a message (WordedRow.said)
 
 	func _always() -> Array[String]:
 		return ALWAYS

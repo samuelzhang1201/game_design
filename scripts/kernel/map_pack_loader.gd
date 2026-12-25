@@ -1,10 +1,9 @@
 class_name MapPackLoader
 extends RefCounted
 ## A map pack's tables loaded into a DataRepository (data/maps/<id>/): its
-## realms, provinces, towns, borders, roads, rivers, cells, the domain tables of
-## WORLD_TABLE_SPECS, the bindings and the manors. `load_map` clears what the last
-## pack left, reads the new one and keys its words; the repository holds the
-## fields and the lookups.
+## realms, provinces, towns, borders, roads, rivers, cells, goods, faiths, the
+## bindings and the manors. `load_map` clears what the last pack left, reads the
+## new one and keys its words; the repository holds the fields and the lookups.
 
 
 ## Swaps in a map pack: its world tables and its realm bindings. Safe to
@@ -39,7 +38,15 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 	repo.manor_by_code.clear()
 	repo.manor_by_label.clear()
 	repo.landmark_name_overrides.clear()
-	repo.world_tables.clear()
+	repo.opening_regiments.clear()
+	repo.zones.clear()
+	repo.cultures.clear()
+	repo.religions.clear()
+	repo.pack_stances.clear()
+	repo.goods.clear()
+	repo.market_towns.clear()
+	repo.market_goods.clear()
+	repo.production.clear()
 	repo.deals.clear()
 	repo.raid_hosts.clear()
 	MarketSystem.forget()
@@ -60,12 +67,7 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 			["river_code", "label", "type", "length", "discharge", "kingdom_codes", "points"],
 			func(r): repo.rivers[r["river_code"]] = __with_polyline(r)):
 		return false
-	if not repo.load_if_present(dir + "/geography/markers.csv",
-			["marker_code", "label", "type", "x", "y", "legend"],
-			func(r): repo.markers[r["marker_code"]] = r):
-		return false
-	if not repo.load_if_present(dir + "/geography/biomes.csv", ["biome_id", "label"],
-			func(r): repo.biomes[int(r["biome_id"])] = r):
+	if not __load_ground(repo, dir) or not __load_peoples(repo, dir) or not __load_trade(repo, dir):
 		return false
 	if not repo.load_if_present(dir + "/geography/vertices.csv", ["vertex_id", "x", "y"],
 			func(r): repo.vertices[int(r["vertex_id"])] = Vector2(float(r["x"]), float(r["y"]))):
@@ -81,27 +83,7 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 	if not repo.load_if_present(dir + "/map_info.csv", ["key", "value"],
 			func(r): repo.map_info[r["key"]] = r["value"]):
 		return false
-	# The named tables above and the domain store are one set of rows.
-	repo.register_table("geography", "routes", repo.routes)
-	repo.register_table("geography", "rivers", repo.rivers)
-	repo.register_table("geography", "markers", repo.markers)
-	repo.register_table("geography", "biomes", repo.biomes)
-	for spec in DataRepository.WORLD_TABLE_SPECS:
-		var table: Dictionary = {}
-		var key_cols: Array = spec[3]
-		var sep := String(spec[4])
-		if not repo.load_if_present("%s/%s/%s.csv" % [dir, spec[0], spec[1]], spec[2],
-				func(r: Dictionary) -> void:
-					var parts: Array[String] = []
-					for k in key_cols:
-						parts.append(String(r[k]))
-					table[sep.join(parts)] = r):
-			return false
-		repo.register_table(String(spec[0]), String(spec[1]), table)
 	if not __muster(repo, dir):
-		return false
-	if not DataCsv.read_lines(dir + "/economy/deals.csv", func(line: CsvLine) -> void:
-			repo.deals.append(TradeDeal.of(line))):
 		return false
 	if not DataCsv.read_lines(dir + "/military/raid_hosts.csv", func(line: CsvLine) -> void:
 			repo.raid_hosts.append(RaidHost.of(line))):
@@ -147,6 +129,45 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 	return true
 
 
+## What the land is, and what of note stands or is amiss on it.
+static func __load_ground(repo: DataRepository, dir: String) -> bool:
+	return DataCsv.read_lines(dir + "/geography/biomes.csv", func(line: CsvLine) -> void:
+			var biome := Biome.of(line)
+			repo.biomes[biome.biome_id] = biome) \
+		and DataCsv.read_lines(dir + "/geography/markers.csv", func(line: CsvLine) -> void:
+			var marker := MapMarker.of(line)
+			repo.markers[marker.marker_code] = marker) \
+		and DataCsv.read_lines(dir + "/society/zones.csv", func(line: CsvLine) -> void:
+			var zone := HazardZone.of(line)
+			repo.zones[zone.zone_code] = zone)
+
+
+static func __load_peoples(repo: DataRepository, dir: String) -> bool:
+	return DataCsv.read_lines(dir + "/society/cultures.csv", func(line: CsvLine) -> void:
+			var culture := Culture.of(line)
+			repo.cultures[culture.culture_code] = culture) \
+		and DataCsv.read_lines(dir + "/society/religions.csv", func(line: CsvLine) -> void:
+			var religion := Religion.of(line)
+			repo.religions[religion.religion_code] = religion) \
+		and DataCsv.read_lines(dir + "/political/diplomacy.csv", func(line: CsvLine) -> void:
+			repo.pack_stances["%s>%s" % [line.text("kingdom_code"), line.text("other_code")]] = line.text("stance"))
+
+
+static func __load_trade(repo: DataRepository, dir: String) -> bool:
+	return DataCsv.read_lines(dir + "/economy/goods.csv", func(line: CsvLine) -> void:
+			var good := GoodKind.of(line)
+			repo.goods[good.good_code] = good) \
+		and DataCsv.read_lines(dir + "/economy/markets.csv", func(line: CsvLine) -> void:
+			repo.market_towns[line.text("market_id")] = line.text("center_burg")) \
+		and DataCsv.read_lines(dir + "/economy/market_goods.csv", func(line: CsvLine) -> void:
+			repo.market_goods.append(MarketGood.of(line))) \
+		and DataCsv.read_lines(dir + "/economy/production.csv", func(line: CsvLine) -> void:
+			var made := TownOutput.of(line)
+			repo.production[TownOutput.key_of(made.burg_code, made.good_code)] = made) \
+		and DataCsv.read_lines(dir + "/economy/deals.csv", func(line: CsvLine) -> void:
+			repo.deals.append(TradeDeal.of(line)))
+
+
 ## The kingdoms, the provinces and the towns: each an object of its political and its economy row.
 static func __load_places(repo: DataRepository, dir: String) -> bool:
 	if not DataCsv.read_lines(dir + "/political/kingdoms.csv", func(line: CsvLine) -> void:
@@ -186,7 +207,10 @@ static func __muster(repo: DataRepository, dir: String) -> bool:
 	return DataCsv.read_lines(dir + "/military/kingdoms.csv", func(line: CsvLine) -> void:
 		var kingdom: Kingdom = __named(repo.kingdoms, line, "kingdom_code")
 		if kingdom != null:
-			kingdom.read_military(line, arms))
+			kingdom.read_military(line, arms)) \
+		and DataCsv.read_lines(dir + "/military/regiments.csv", func(line: CsvLine) -> void:
+			var regiment := Unit.of(line)
+			repo.opening_regiments[regiment.regiment_code] = regiment)
 
 
 ## The place a line of a second table is about; one the first table does not have ends the loading.

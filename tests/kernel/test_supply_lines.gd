@@ -74,7 +74,7 @@ func test_a_hostile_regiment_on_the_road_cuts_it() -> void:
 	var mid := route[route.size() / 2]
 	foe_reg.x = mid.x
 	foe_reg.y = mid.y
-	repo.world_table("political", "diplomacy")["%s>%s" % [realm, foe_reg.kingdom_code]] = {"stance": "Enemy"}
+	repo.pack_stances["%s>%s" % [realm, foe_reg.kingdom_code]] = "Enemy"
 	ForeignRealm.edit_of(s, foe_reg.kingdom_code).band = "Enemy"
 	var cut := SupplyLines.cut_point(repo, s, route)
 	assert_false(cut.is_empty())

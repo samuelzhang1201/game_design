@@ -26,12 +26,9 @@ func test_game_arms_are_in_the_pack() -> void:
 			assert_eq(str(pack_rows[code].get(column, "")), str(row[column]), "%s %s" % [code, column])
 		var starts := DataCsv.parse_csv(DataCsv.table_path("res://data", "game_arm_starts"), ["arm"])
 		var opens := starts.any(func(r: Dictionary) -> bool: return String(r["arm"]) == code)
-		var regiments := repo.world_table("military", "regiments")
-		for key: String in regiments:
-			var value: Variant = regiments[key].get(code, null)
-			assert_true(value != null, "regiment %s has a %s column" % [key, code])
-			if value != null and not opens:
-				assert_eq(int(float(value)), 0, "regiment %s has a 0 %s" % [key, code])
+		if not opens:
+			for regiment: Unit in repo.opening_regiments.values():
+				assert_eq(regiment.men(code), 0, "regiment %s has a 0 %s" % [regiment.regiment_code, code])
 		for key: String in repo.kingdoms:
 			assert_true(repo.kingdoms[key].men.has(code), "kingdom %s has a %s column" % [key, code])
 			if not opens:

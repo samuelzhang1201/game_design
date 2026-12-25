@@ -96,8 +96,8 @@ static func landmark_where_line(where: String, holder: String) -> String:
 static func landmark_lines(repo: DataRepository, state: GameState, cell: int) -> Array:
 	var c: Dictionary = repo.cells[cell]
 	var tier := Elevation.tier_of(repo, float(c["height"]))
-	var ground: Dictionary = repo.biomes.get(int(c["biome_id"]), {})
-	var biome: Variant = DataRepository.authored(ground, "label")
+	var ground: Biome = repo.biomes.get(int(c["biome_id"]))
+	var biome: Variant = ground.named() if ground != null else ""
 	var province := MapManors.province_of(repo, cell, state)
 	var where := repo.province_label(province) if province != "" else ""
 	var holder := MapManors.owner_of(repo, state, cell)

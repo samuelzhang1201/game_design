@@ -26,14 +26,14 @@ static func works(repo: DataRepository) -> Dictionary:
 	if _cache.has(key):
 		return _cache[key]
 	var by: Dictionary = {}   # burg -> {good: units}
-	for row: Dictionary in repo.world_table("economy", "production").values():
-		var good := String(row.get("good_code", ""))
-		var burg := String(row.get("burg_code", ""))
+	for row: TownOutput in repo.production.values():
+		var good := row.good_code
+		var burg := row.burg_code
 		if not repo.burgs.has(burg) or repo.goods_economy_of(good).pool != "strategic":
 			continue
 		if not by.has(burg):
 			by[burg] = {}
-		by[burg][good] = float((by[burg] as Dictionary).get(good, 0.0)) + float(row.get("units", 0))
+		by[burg][good] = float((by[burg] as Dictionary).get(good, 0.0)) + row.units
 	var floor_gold := int(repo.bal("war_works_min_gold"))
 	var out: Dictionary = {}
 	var burgs: Array = by.keys()
@@ -67,15 +67,14 @@ static func works(repo: DataRepository) -> Dictionary:
 
 ## The pack's markets at their centre towns, ids in numeric order.
 static func markets(repo: DataRepository) -> Array:
-	var table: Dictionary = repo.world_table("economy", "markets")
-	var ids: Array = table.keys()
+	var ids: Array = repo.market_towns.keys()
 	ids.sort_custom(func(a: Variant, b: Variant) -> bool: return int(a) < int(b))
 	var out: Array = []
-	for id: Variant in ids:
-		var burg := String((table[id] as Dictionary).get("center_burg", ""))
+	for id: String in ids:
+		var burg := repo.market_towns[id]
 		if not repo.burgs.has(burg):
 			continue
-		out.append({"id": String(id), "burg": burg, "at": repo.burgs[burg].at})
+		out.append({"id": id, "burg": burg, "at": repo.burgs[burg].at})
 	return out
 
 
@@ -91,15 +90,14 @@ static func market_of_town(repo: DataRepository, burg: String) -> String:
 ## over its food-tagged goods, the catalogue being the one
 ## MarketSystem.basket_price_permille weighs a pool against. 1000 when it holds no food.
 static func food_price_permille(repo: DataRepository, market_id: String) -> int:
-	var tags: Dictionary = repo.world_table("economy", "goods")
 	var paid := 0.0
 	var list := 0.0
-	for row: Dictionary in MarketSystem.goods_of_market(repo, market_id):
-		var good := String(row["good_code"])
-		if not String((tags.get(good, {}) as Dictionary).get("tags", "")).split("|").has("food"):
+	for row: MarketGood in MarketSystem.goods_of_market(repo, market_id):
+		var good := row.good_code
+		if not repo.goods.has(good) or not repo.goods[good].is_food():
 			continue
-		paid += float(row["stock"]) * float(row["price"])
-		list += float(row["stock"]) * float(repo.goods_economy_of(good).price_gold)
+		paid += row.stock * row.price
+		list += row.stock * float(repo.goods_economy_of(good).price_gold)
 	return 1000 if list <= 0.0 else roundi(paid / list * 1000.0)
 
 

@@ -13,7 +13,7 @@ func _two_cells(light: Vector2 = Vector2(-1, 0), strength := 0.02,
 		"map_altitude_gain": altitude_gain, "map_terrain_blend": 1.0}
 	r.terrain_palette = {"biome_1": "#808080", "sea_deep": "#000000",
 		"sea_shallow": "#ffffff", "lake": "#0000ff"}
-	r.biomes = {1: {"biome_id": "1", "label": "Test", "color": "#ff0000"}}
+	r.biomes = {1: SuiteData.filled(Biome.new(), {"biome_id": 1, "label": "Test", "color": "#ff0000"})}
 	r.vertices = {0: Vector2(0, 0), 1: Vector2(10, 0), 2: Vector2(10, 10),
 		3: Vector2(0, 10), 4: Vector2(20, 0), 5: Vector2(20, 10)}
 	r.cells = {
@@ -118,7 +118,7 @@ func _shore() -> DataRepository:
 		"map_altitude_gain": 0.0, "map_terrain_blend": 1.0}
 	r.terrain_palette = {"biome_1": "#ffffff", "biome_2": "#000000",
 		"sea_deep": "#0000ff", "sea_shallow": "#ffffff", "lake": "#00ff00"}
-	r.biomes = {1: {"color": "#ff0000"}, 2: {"color": "#ff0000"}}
+	r.biomes = {1: SuiteData.filled(Biome.new(), {"color": "#ff0000"}), 2: SuiteData.filled(Biome.new(), {"color": "#ff0000"})}
 	r.vertices = {0: Vector2(0, 0), 1: Vector2(10, 0), 2: Vector2(0, 10),
 		3: Vector2(-10, 0), 4: Vector2(0, -10)}
 	r.cells = {

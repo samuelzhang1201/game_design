@@ -5,22 +5,20 @@ extends RefCounted
 
 ## A good tagged `food`, the first by code.
 static func food_good(repo: DataRepository) -> String:
-	var codes: Array = repo.world_table("economy", "goods").keys()
+	var codes: Array = repo.goods.keys()
 	codes.sort()
 	for c: String in codes:
-		var tags: PackedStringArray = String(repo.world_row("economy", "goods", c).get("tags", "")).split("|", false)
-		if "food" in tags:
+		if repo.goods[c].is_food():
 			return c
 	return ""
 
 
 ## A good that is NOT food.
 static func other_good(repo: DataRepository) -> String:
-	var codes: Array = repo.world_table("economy", "goods").keys()
+	var codes: Array = repo.goods.keys()
 	codes.sort()
 	for c: String in codes:
-		var tags: PackedStringArray = String(repo.world_row("economy", "goods", c).get("tags", "")).split("|", false)
-		if not ("food" in tags):
+		if not repo.goods[c].is_food():
 			return c
 	return ""
 
@@ -35,23 +33,29 @@ static func burg_of(repo: DataRepository, province: String) -> String:
 	return ""
 
 
+## What `burg` makes of `good`, in place of what it made.
+static func put_output(repo: DataRepository, burg: String, good: String, units: float) -> void:
+	var made := TownOutput.new()
+	made.burg_code = burg
+	made.good_code = good
+	made.units = units
+	repo.production[TownOutput.key_of(burg, good)] = made
+
+
 ## Add a production row of `units` of `good` at the province's first burg.
 static func add_row(repo: DataRepository, province: String, good: String, units: int) -> void:
 	var burg := burg_of(repo, province)
-	(repo.world_table("economy", "production") as Dictionary)["%s:%s" % [burg, good]] = {
-		"burg_code": burg, "good_code": good, "units": units}
+	put_output(repo, burg, good, units)
 	Forage.forget()
 
 
 ## The province's food rows removed, one row of `units` of a food good put in.
 static func set_food(repo: DataRepository, province: String, units: int) -> void:
-	var table: Dictionary = repo.world_table("economy", "production")
 	var food := food_good(repo)
-	for k: String in table.keys():
-		var row: Dictionary = table[k]
-		var tags: PackedStringArray = String(repo.world_row("economy", "goods", String(row["good_code"])).get("tags", "")).split("|", false)
-		if "food" in tags and repo.province_of_burg(String(row["burg_code"])) == province:
-			table.erase(k)
+	for k: String in repo.production.keys():
+		var made := repo.production[k]
+		if repo.goods[made.good_code].is_food() and repo.province_of_burg(made.burg_code) == province:
+			repo.production.erase(k)
 	add_row(repo, province, food, units)
 
 
@@ -86,10 +90,7 @@ static func foreign_province(repo: DataRepository, state: GameState) -> String:
 ## on a plain campaign state, the band its record shows (Intel.stance_of).
 static func set_stance(repo: DataRepository, state: GameState, kingdom: String, stance: String) -> void:
 	var key := "%s>%s" % [repo.resolve_realm("player_realm"), kingdom]
-	var table: Dictionary = repo.world_table("political", "diplomacy")
-	var row: Dictionary = table.get(key, {})
-	row["stance"] = stance
-	table[key] = row
+	repo.pack_stances[key] = stance
 	if state.realms.has(kingdom):
 		ForeignRealm.edit_of(state, kingdom).band = stance
 

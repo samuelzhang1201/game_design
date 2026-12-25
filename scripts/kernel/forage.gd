@@ -35,19 +35,17 @@ static func food_units(repo: DataRepository, province: String) -> int:
 
 static func _count(repo: DataRepository) -> Dictionary:
 	var food: Dictionary = {}
-	for g: Variant in repo.world_table("economy", "goods").values():
-		var row: Dictionary = g
-		if "food" in String(row.get("tags", "")).split("|", false):
-			food[String(row["good_code"])] = true
+	for good: GoodKind in repo.goods.values():
+		if good.is_food():
+			food[good.good_code] = true
 	var out: Dictionary = {}
-	for p: Variant in repo.world_table("economy", "production").values():
-		var prow: Dictionary = p
-		if not food.has(String(prow["good_code"])):
+	for made: TownOutput in repo.production.values():
+		if not food.has(made.good_code):
 			continue
-		var prov := repo.province_of_burg(String(prow["burg_code"]))
+		var prov := repo.province_of_burg(made.burg_code)
 		if prov == "":
 			continue
-		out[prov] = int(out.get(prov, 0)) + int(float(prow.get("units", 0)))
+		out[prov] = int(out.get(prov, 0)) + int(made.units)
 	return out
 
 

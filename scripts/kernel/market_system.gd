@@ -25,7 +25,7 @@ static func forget() -> void:
 
 
 ## A market id as the tables key it: the LEDGER hands ids over as ints
-## (Ledger.params_of) and JSON as floats; world_table rows key on Strings.
+## (Ledger.params_of) and JSON as floats; the pack's tables key on Strings.
 static func market_key(id: Variant) -> String:
 	if typeof(id) == TYPE_FLOAT and is_equal_approx(float(id), roundf(float(id))):
 		return str(int(id))
@@ -48,7 +48,7 @@ static func province_of_burg(repo: DataRepository, state: GameState, burg: Strin
 static func kingdom_of_party(repo: DataRepository, state: GameState, type: String, code: String) -> String:
 	var burg := code
 	if type == "market":
-		burg = String((repo.world_table("economy", "markets").get(code, {}) as Dictionary).get("center_burg", ""))
+		burg = repo.market_towns.get(code, "")
 	var prov := province_of_burg(repo, state, burg)
 	return "" if prov == "" else MapOwnership.owner_of(repo, state, prov)
 
@@ -58,7 +58,7 @@ static func kingdom_of_party(repo: DataRepository, state: GameState, type: Strin
 static func realm_markets(repo: DataRepository, state: GameState) -> Array:
 	var realm := repo.resolve_realm("player_realm")
 	var out: Array = []
-	for id: String in repo.world_table("economy", "markets"):
+	for id in repo.market_towns:
 		if kingdom_of_party(repo, state, "market", id) == realm:
 			out.append(id)
 	out.sort_custom(func(a: String, b: String) -> bool: return int(a) < int(b))
@@ -74,8 +74,8 @@ static func goods_of_market(repo: DataRepository, market_id: String) -> Array:
 	var key := "%d:%s" % [repo.get_instance_id(), repo.map_id]
 	if _goods_key != key:
 		_goods_by_market.clear()
-		for row: Dictionary in repo.world_table("economy", "market_goods").values():
-			var id := String(row["market_id"])
+		for row in repo.market_goods:
+			var id := row.market_id
 			if not _goods_by_market.has(id):
 				_goods_by_market[id] = []
 			(_goods_by_market[id] as Array).append(row)
@@ -86,9 +86,9 @@ static func goods_of_market(repo: DataRepository, market_id: String) -> Array:
 ## Σ stock × price of a market's goods in one pool, whole gold.
 static func market_value(repo: DataRepository, market_id: String, pool: String) -> int:
 	var total := 0.0
-	for row: Dictionary in goods_of_market(repo, market_id):
-		if repo.goods_economy_of(String(row["good_code"])).pool == pool:
-			total += float(row["stock"]) * float(row["price"])
+	for row: MarketGood in goods_of_market(repo, market_id):
+		if repo.goods_economy_of(row.good_code).pool == pool:
+			total += row.stock * row.price
 	return int(roundf(total))
 
 
@@ -98,12 +98,12 @@ static func market_value(repo: DataRepository, market_id: String, pool: String) 
 static func basket_price_permille(repo: DataRepository, market_id: String, pool: String) -> int:
 	var paid := 0.0
 	var list := 0.0
-	for row: Dictionary in goods_of_market(repo, market_id):
-		var ge := repo.goods_economy_of(String(row["good_code"]))
+	for row: MarketGood in goods_of_market(repo, market_id):
+		var ge := repo.goods_economy_of(row.good_code)
 		if ge.pool != pool:
 			continue
-		paid += float(row["stock"]) * float(row["price"])
-		list += float(row["stock"]) * float(ge.price_gold)
+		paid += row.stock * row.price
+		list += row.stock * float(ge.price_gold)
 	return 1000 if list <= 0.0 else int(roundf(paid / list * 1000.0))
 
 

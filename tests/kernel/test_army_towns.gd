@@ -390,11 +390,11 @@ func test_the_days_out_are_the_days_it_takes() -> void:
 ## Every land regiment opens the game
 ## inside a town its kingdom holds, on land in its own province.
 func test_every_land_regiment_starts_in_a_town_its_kingdom_holds() -> void:
-	var rows: Dictionary = repo.world_table("military", "regiments")
+	var rows := repo.opening_regiments
 	var codes := rows.keys()
 	codes.sort()
 	for code: String in codes:
-		var reg := Unit.from_row(rows[code])
+		var reg := rows[code]
 		if reg.is_naval:
 			continue
 		var town := ArmyTerrain.held_town_of(repo, reg)
@@ -408,7 +408,7 @@ func test_every_land_regiment_starts_in_a_town_its_kingdom_holds() -> void:
 ## of them is fed.
 func test_every_live_land_unit_starts_camped_by_a_town_its_kingdom_holds() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	var parents: Dictionary = repo.world_table("military", "regiments")
+	var parents := repo.opening_regiments
 	var roster := ArmySystem.roster(repo, s)
 	var codes := roster.keys()
 	codes.sort()
@@ -421,7 +421,7 @@ func test_every_live_land_unit_starts_camped_by_a_town_its_kingdom_holds() -> vo
 		var parent := unit.parent_code
 		var want := ""
 		if parent != "":
-			want = ArmyTerrain.held_town_of(repo, Unit.from_row(parents[parent]))
+			want = ArmyTerrain.held_town_of(repo, parents[parent])
 		else:
 			want = repo.kingdoms[unit.kingdom_code].capital_burg
 		assert_ne(want, "", code + ": its regiment stood in a held town")

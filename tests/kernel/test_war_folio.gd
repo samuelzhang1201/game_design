@@ -298,10 +298,9 @@ func test_the_supply_row_names_a_brigand_on_the_road() -> void:
 	var codes: Array = repo.markers.keys()
 	codes.sort()
 	for c: String in codes:
-		if String(repo.markers[c]["type"]) == "brigands":
-			repo.markers[c]["x"] = str(mid.x)
-			repo.markers[c]["y"] = str(mid.y)
-			assert_string_contains(_rows("supply")["Line"], "to the %s" % repo.markers[c]["label"])
+		if repo.markers[c].type == "brigands":
+			repo.markers[c].at = mid
+			assert_string_contains(_rows("supply")["Line"], "to the %s" % repo.markers[c].label)
 			return
 	pass_test("no brigands on this pack")
 

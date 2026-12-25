@@ -655,9 +655,9 @@ func test_the_longest_chief_good_row_fits_the_left_column() -> void:
 	Intel.dev_all = false
 	var realm := session.kernel.data.resolve_realm("player_realm")
 	var longest := ""
-	for g: Dictionary in session.kernel.data.world_table("economy", "goods").values():
-		if String(g.get("label", "")).length() > longest.length():
-			longest = String(g["label"])
+	for g: GoodKind in session.kernel.data.goods.values():
+		if g.label.length() > longest.length():
+			longest = g.label
 	var cell := -1
 	var ids := session.kernel.data.manors.keys()
 	ids.sort()

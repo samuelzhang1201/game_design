@@ -53,7 +53,7 @@ func test_the_realms_markets_are_those_its_towns_centre() -> void:
 	var ids := MarketSystem.realm_markets(data, s)
 	assert_gt(ids.size(), 0)
 	for id: String in ids:
-		var burg := String(data.world_table("economy", "markets")[id]["center_burg"])
+		var burg := data.market_towns[id]
 		assert_eq(MarketSystem.kingdom_of_party(data, s, "burg", burg), realm)
 	for i in range(1, ids.size()):
 		assert_lt(int(ids[i - 1]), int(ids[i]), "sorted as numbers")
@@ -61,7 +61,7 @@ func test_the_realms_markets_are_those_its_towns_centre() -> void:
 func test_markets_follow_live_ownership() -> void:
 	var ids := MarketSystem.realm_markets(data, s)
 	assert_gt(ids.size(), 0)
-	var burg := String(data.world_table("economy", "markets")[ids[0]]["center_burg"])
+	var burg := data.market_towns[ids[0]]
 	var prov := data.burgs[burg].province_code
 	assert_true(MapOwnership.set_owner(data, s, prov, _other_kingdom(), "a test conquest"))
 	assert_false(ids[0] in MarketSystem.realm_markets(data, s))
@@ -148,10 +148,10 @@ func test_taking_a_foreign_market_can_raise_the_tolls() -> void:
 	var mine := MarketSystem.realm_markets(data, s)
 	var best := -1
 	var best_prov := ""
-	for id: String in data.world_table("economy", "markets"):
+	for id: String in data.market_towns:
 		if id in mine:
 			continue
-		var burg := String(data.world_table("economy", "markets")[id]["center_burg"])
+		var burg := data.market_towns[id]
 		var prov := data.burgs[burg].province_code
 		if prov == "":
 			continue
@@ -273,11 +273,11 @@ func test_market_value_sums_its_pool() -> void:
 	var id := String(MarketSystem.realm_markets(data, s)[0])
 	var civil := 0.0
 	var strategic := 0.0
-	for row: Dictionary in data.world_table("economy", "market_goods").values():
-		if String(row["market_id"]) != id:
+	for row in data.market_goods:
+		if row.market_id != id:
 			continue
-		var v := float(row["stock"]) * float(row["price"])
-		if data.goods_economy_of(String(row["good_code"])).pool == "strategic":
+		var v := row.stock * row.price
+		if data.goods_economy_of(row.good_code).pool == "strategic":
 			strategic += v
 		else:
 			civil += v
@@ -289,14 +289,14 @@ func test_basket_price_is_stock_weighted_against_the_catalogue() -> void:
 	var id := String(MarketSystem.realm_markets(data, s)[0])
 	var paid := 0.0
 	var list := 0.0
-	for row: Dictionary in data.world_table("economy", "market_goods").values():
-		if String(row["market_id"]) != id:
+	for row in data.market_goods:
+		if row.market_id != id:
 			continue
-		var ge := data.goods_economy_of(String(row["good_code"]))
+		var ge := data.goods_economy_of(row.good_code)
 		if ge.pool != "civil":
 			continue
-		paid += float(row["stock"]) * float(row["price"])
-		list += float(row["stock"]) * float(ge.price_gold)
+		paid += row.stock * row.price
+		list += row.stock * float(ge.price_gold)
 	var want := 1000 if list <= 0.0 else int(roundf(paid / list * 1000.0))
 	assert_eq(MarketSystem.basket_price_permille(data, id, "civil"), want)
 	assert_eq(MarketSystem.basket_price_permille(data, "no such market", "civil"), 1000)
@@ -363,7 +363,7 @@ func test_no_round_trip_between_markets_pays() -> void:
 func test_a_market_outside_the_realm_is_refused() -> void:
 	s.metrics["treasury"] = 1000.0
 	var foreign := ""
-	for id: String in data.world_table("economy", "markets"):
+	for id: String in data.market_towns:
 		if MarketSystem.kingdom_of_party(data, s, "market", id) != realm:
 			foreign = id
 			break

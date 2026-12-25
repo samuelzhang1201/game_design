@@ -23,7 +23,7 @@ func _repo() -> DataRepository:
 		# these three never move the artisans' bonus off 0 — they only keep
 		# work_speed_permille's repo.bal() calls from asserting.
 		"artisan_per_step": 2000.0, "artisan_step_permille": 50.0, "artisan_speed_cap_permille": 500.0}
-	r.biomes = {1: {"habitability": "80"}, 2: {"habitability": "40"}}
+	r.biomes = {1: SuiteData.filled(Biome.new(), {"habitability": 80}), 2: SuiteData.filled(Biome.new(), {"habitability": 40})}
 	r.vertices = {0: Vector2(0, 0), 1: Vector2(10, 0), 2: Vector2(10, 10), 3: Vector2(0, 10),
 		4: Vector2(30, 0), 5: Vector2(30, 10), 6: Vector2(0, 20), 7: Vector2(10, 20),
 		8: Vector2(50, 0), 9: Vector2(60, 0), 10: Vector2(60, 10), 11: Vector2(50, 10)}
@@ -73,7 +73,6 @@ func _repo() -> DataRepository:
 		SuiteData.filled(WorldField.new(), {"path": "economy.provinces.*.urban_population", "type": "int",
 			"lowest": 0.0, "highest": 100000000.0, "good_direction": 1, "llm_cap": 1000.0}),
 	]
-	r.register_table("economy", "production", {})
 	MapManors.invalidate()
 	MapEconomy.forget()
 	return r

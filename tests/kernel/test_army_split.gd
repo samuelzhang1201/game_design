@@ -15,9 +15,9 @@ func before_all() -> void:
 
 
 func _pack_rows() -> Array:
-	var rows: Array = repo.world_table("military", "regiments").values()
-	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return String(a["regiment_code"]) < String(b["regiment_code"]))
+	var rows: Array = repo.opening_regiments.values()
+	rows.sort_custom(func(a: Unit, b: Unit) -> bool:
+		return a.regiment_code < b.regiment_code)
 	return rows
 
 
@@ -50,14 +50,14 @@ func test_the_count_is_the_packs_own() -> void:
 	var cap := int(repo.bal("army_living_cap_men"))
 	var want := 0
 	var guns: Dictionary = {}
-	for r: Dictionary in _pack_rows():
-		if String(r["is_naval"]) == "1":
-			want += ArmySplit.halves(int(r["fleet"]), cap / repo.arms["fleet"].crew).size()
+	for r: Unit in _pack_rows():
+		if r.is_naval:
+			want += ArmySplit.halves(r.fleet, cap / repo.arms["fleet"].crew).size()
 			continue
 		for arm: String in _arms():
-			want += ArmySplit.halves(int(r.get(arm, 0)), cap / repo.arms[arm].crew).size()
-		var realm := String(r["kingdom_code"])
-		guns[realm] = int(guns.get(realm, 0)) + int(r.get("artillery", 0))
+			want += ArmySplit.halves(r.men(arm), cap / repo.arms[arm].crew).size()
+		var realm := r.kingdom_code
+		guns[realm] = int(guns.get(realm, 0)) + r.men("artillery")
 	for count: int in guns.values():
 		want += ArmySplit.halves(count, cap / repo.arms["artillery"].crew).size()
 	assert_eq(roster.size(), want)
@@ -66,10 +66,10 @@ func test_the_count_is_the_packs_own() -> void:
 func test_equipment_is_conserved_per_arm_and_kingdom() -> void:
 	var before: Dictionary = {}
 	var after: Dictionary = {}
-	for r: Dictionary in _pack_rows():
+	for r: Unit in _pack_rows():
 		for arm: String in repo.arms:
-			var k := "%s|%s" % [r["kingdom_code"], arm]
-			before[k] = int(before.get(k, 0)) + int(float(r.get(arm, 0)))
+			var k := "%s|%s" % [r.kingdom_code, arm]
+			before[k] = int(before.get(k, 0)) + r.men(arm)
 	for code: String in roster:
 		var r: Unit = roster[code]
 		for arm: String in repo.arms:
@@ -80,22 +80,22 @@ func test_equipment_is_conserved_per_arm_and_kingdom() -> void:
 
 
 func test_codes_and_labels() -> void:
-	for r: Dictionary in _pack_rows():
-		if String(r["is_naval"]) == "1":
-			assert_true(roster.has(String(r["regiment_code"])), "a fleet keeps its code")
+	for r: Unit in _pack_rows():
+		if r.is_naval:
+			assert_true(roster.has(r.regiment_code), "a fleet keeps its code")
 			continue
-		var armed: Array = _arms().filter(func(a: String) -> bool: return int(float(r.get(a, 0))) > 0)
+		var armed: Array = _arms().filter(func(a: String) -> bool: return r.men(a) > 0)
 		for arm: String in armed:
 			var split := repo.arm_rules[arm].split
-			var n := ArmySplit.halves(int(r[arm]), int(repo.bal("army_living_cap_men")) / repo.arms[arm].crew).size()
-			var base := "%s_%s" % [r["regiment_code"], split.code_word]
+			var n := ArmySplit.halves(r.men(arm), int(repo.bal("army_living_cap_men")) / repo.arms[arm].crew).size()
+			var base := "%s_%s" % [r.regiment_code, split.code_word]
 			var code := base
 			assert_true(roster.has(code), code)
 			if not roster.has(code):
 				continue
 			var label: String = roster[code].label
 			if armed.size() == 1:
-				assert_true(label.begins_with(String(r["label"])), "a one-arm regiment keeps its label: " + label)
+				assert_true(label.begins_with(r.label), "a one-arm regiment keeps its label: " + label)
 			else:
 				assert_true(label.contains(split.label_word), label)
 			if n > 1:
@@ -106,8 +106,8 @@ func test_codes_and_labels() -> void:
 
 func test_one_royal_train_a_gunned_kingdom_at_its_capital() -> void:
 	var guns: Dictionary = {}
-	for r: Dictionary in _pack_rows():
-		guns[String(r["kingdom_code"])] = int(guns.get(String(r["kingdom_code"]), 0)) + int(float(r.get("artillery", 0)))
+	for r: Unit in _pack_rows():
+		guns[r.kingdom_code] = int(guns.get(r.kingdom_code, 0)) + r.men("artillery")
 	var word := repo.arm_rules[ArmySplit.pooled_arm(repo)].split.code_word
 	for k: String in guns:
 		var code := "%s_%s" % [k, word]
@@ -133,15 +133,15 @@ func test_one_royal_household_a_kingdom_from_the_regiment_nearest_the_capital() 
 	var seat := cap.at
 	var nearest := ""
 	var best := INF
-	for r: Dictionary in _pack_rows():
-		if String(r["kingdom_code"]) != realm or String(r["is_naval"]) == "1":
+	for r: Unit in _pack_rows():
+		if r.kingdom_code != realm or r.is_naval:
 			continue
-		var d := seat.distance_to(Vector2(float(r["x"]), float(r["y"])))
+		var d := seat.distance_to(r.at_px())
 		if d < best:
 			best = d
-			nearest = String(r["regiment_code"])
+			nearest = r.regiment_code
 	assert_eq(royals[0].parent_code, nearest)
-	if int(float(repo.world_table("military", "regiments")[nearest].get("cavalry", 0))) > 0:
+	if repo.opening_regiments[nearest].cavalry > 0:
 		assert_gt(royals[0].cavalry, 0, "the household is horse when the regiment has any")
 
 
@@ -261,13 +261,13 @@ func test_lists_put_the_crown_first_then_group_by_regiment() -> void:
 ## stands.
 func test_a_kingdom_with_no_capital_keeps_its_guns() -> void:
 	var r2 := SuiteData.repo()
-	var rows: Array = r2.world_table("military", "regiments").values()
-	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return String(a["regiment_code"]) < String(b["regiment_code"]))
+	var rows: Array = r2.opening_regiments.values()
+	rows.sort_custom(func(a: Unit, b: Unit) -> bool:
+		return a.regiment_code < b.regiment_code)
 	var guns: Dictionary = {}
-	for r: Dictionary in rows:
-		var k := String(r["kingdom_code"])
-		guns[k] = int(guns.get(k, 0)) + int(float(r.get("artillery", 0)))
+	for r: Unit in rows:
+		var k := r.kingdom_code
+		guns[k] = int(guns.get(k, 0)) + r.men("artillery")
 	var ks := guns.keys()
 	ks.sort()
 	var gunned := ""
@@ -276,9 +276,9 @@ func test_a_kingdom_with_no_capital_keeps_its_guns() -> void:
 			gunned = k
 			break
 	assert_ne(gunned, "", "premise: a kingdom has guns")
-	var first: Dictionary = {}
-	for r: Dictionary in rows:
-		if String(r["kingdom_code"]) == gunned and String(r.get("is_naval", "0")) != "1":
+	var first: Unit = null
+	for r: Unit in rows:
+		if r.kingdom_code == gunned and not r.is_naval:
 			first = r
 			break
 	r2.kingdoms[gunned].capital_burg = ""
@@ -294,7 +294,7 @@ func test_a_kingdom_with_no_capital_keeps_its_guns() -> void:
 	assert_eq(men, int(guns[gunned]), "every gun kept")
 	assert_not_null(train, "as a train")
 	if train != null:
-		var at := Vector2(float(first["x"]), float(first["y"]))
+		var at := first.at_px()
 		var town := ArmyTerrain.town_at(r2, at)
 		if town != "" and MapOwnership.owner_of(r2, null, r2.burgs[town].province_code) != gunned:
 			town = ""
@@ -306,17 +306,17 @@ func _crew_fixture(equipment: int, crew: int, cap: int) -> DataRepository:
 	var fixture := SuiteData.repo()
 	fixture.balance["army_living_cap_men"] = cap
 	fixture.arms["cavalry"].crew = crew
-	var rows := fixture.world_table("military", "regiments")
-	var source: Dictionary = {}
-	for row: Dictionary in rows.values():
-		if String(row.get("is_naval", "0")) != "1":
-			source = row.duplicate(true)
+	var rows := fixture.opening_regiments
+	var source: Unit = null
+	for row: Unit in rows.values():
+		if not row.is_naval:
+			source = row.clone()
 			break
 	for arm: String in fixture.arms:
-		source[arm] = "0"
-	source["cavalry"] = str(equipment)
+		source.set_men(arm, 0)
+	source.cavalry = equipment
 	rows.clear()
-	rows[String(source["regiment_code"])] = source
+	rows[source.regiment_code] = source
 	return fixture
 
 
@@ -324,7 +324,7 @@ func test_split_counts_personnel_without_splitting_equipment() -> void:
 	for example: Array in [[1268, 2, 600, [159, 158, 159, 158, 159, 158, 159, 158]],
 			[301, 2, 600, [151, 150]], [7, 8, 25, [2, 2, 3]]]:
 		var fixture := _crew_fixture(example[0], example[1], example[2])
-		var original := fixture.world_table("military", "regiments").duplicate(true)
+		var original := StateRecord.save_table(fixture.opening_regiments)
 		var result := ArmySplit.make(fixture)
 		var units: Dictionary = result.roster
 		var codes := units.keys()
@@ -334,7 +334,7 @@ func test_split_counts_personnel_without_splitting_equipment() -> void:
 			quantities.append(units[code].cavalry)
 			assert_lte(MilitaryRoster.unit_capacity(fixture, units[code]), int(example[2]))
 		assert_eq(quantities, example[3], "crew-aware even equipment shares")
-		assert_eq(fixture.world_table("military", "regiments"), original)
+		assert_eq(StateRecord.save_table(fixture.opening_regiments), original)
 		var again := ArmySplit.make(fixture)
 		assert_eq([StateRecord.save_table(again.roster), again.seats],
 			[StateRecord.save_table(units), result.seats], "IDs and placement are reproducible")
@@ -355,24 +355,24 @@ func test_campaign_rejects_an_invalid_split_instead_of_starting_without_armies()
 func test_split_preserves_equipment_origins_before_pooling_the_royal_train() -> void:
 	var fixture := _crew_fixture(301, 2, 600)
 	fixture.arms["fleet"].crew = 100
-	var rows := fixture.world_table("military", "regiments")
-	var original: Dictionary = rows.values()[0].duplicate(true)
+	var rows := fixture.opening_regiments
+	var original: Unit = rows.values()[0]
 	var provinces := fixture.provinces.keys()
 	provinces.sort()
-	var first := original.duplicate(true)
-	first["regiment_code"] = "source_a"
-	first["province_code"] = provinces[0]
-	first["artillery"] = "2"
-	var second := first.duplicate(true)
-	second["regiment_code"] = "source_b"
-	second["province_code"] = provinces[1]
-	second["cavalry"] = "0"
-	second["artillery"] = "3"
-	var fleet := second.duplicate(true)
-	fleet["regiment_code"] = "source_c"
-	fleet["is_naval"] = "1"
-	fleet["artillery"] = "0"
-	fleet["fleet"] = "2"
+	var first := original.clone()
+	first.regiment_code = "source_a"
+	first.province_code = provinces[0]
+	first.artillery = 2
+	var second := first.clone()
+	second.regiment_code = "source_b"
+	second.province_code = provinces[1]
+	second.cavalry = 0
+	second.artillery = 3
+	var fleet := second.clone()
+	fleet.regiment_code = "source_c"
+	fleet.is_naval = true
+	fleet.artillery = 0
+	fleet.fleet = 2
 	rows.clear()
 	rows["source_a"] = first
 	rows["source_b"] = second
@@ -382,7 +382,7 @@ func test_split_preserves_equipment_origins_before_pooling_the_royal_train() -> 
 		{"regiment_code": "source_a", "province_code": provinces[0], "arm": "cavalry", "equipment_count": 151, "crew_per_element": 2}])
 	assert_eq(units["source_a_horse:living:v2:1"].to_dict()["source_parts"], [
 		{"regiment_code": "source_a", "province_code": provinces[0], "arm": "cavalry", "equipment_count": 150, "crew_per_element": 2}])
-	var train_code := String(first["kingdom_code"]) + "_royal_train"
+	var train_code := first.kingdom_code + "_royal_train"
 	assert_eq(units[train_code].to_dict()["source_parts"], [
 		{"regiment_code": "source_a", "province_code": provinces[0], "arm": "artillery", "equipment_count": 2, "crew_per_element": 8},
 		{"regiment_code": "source_b", "province_code": provinces[1], "arm": "artillery", "equipment_count": 3, "crew_per_element": 8}])

@@ -202,7 +202,7 @@ func test_the_manor_focus_table_fits_the_pack() -> void:
 	assert_gt(repo.manor_focus.size(), 5, "a real choice of chief goods")
 	for code: String in repo.manor_focus:
 		var focus := repo.manor_focus[code]
-		assert_false(repo.world_row("economy", "goods", focus.good_code).is_empty(),
+		assert_true(repo.goods.has(focus.good_code),
 			"%s: the pack trades %s" % [code, focus.good_code])
 		for b in focus.biomes:
 			assert_true(repo.biomes.has(b), "%s: biome %d exists" % [code, b])

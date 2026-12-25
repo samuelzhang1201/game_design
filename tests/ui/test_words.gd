@@ -167,17 +167,15 @@ func test_every_mirrored_data_cell_is_a_line_of_the_table() -> void:
 	for m: Dictionary in DataCsv.parse_csv(DataCsv.table_path("res://data", "words"), ["table", "field", "key", "columns", "prefix", "ops"]):
 		var rows: Array = repo.mirrored_rows(m)
 		assert_false(rows.is_empty(), "%s has rows" % m["table"])
-		for row: Variant in rows:   # a table's dictionary, or a WordedRow
+		for row: WordedRow in rows:
 			var as_written: Dictionary = {}
-			if row is Dictionary:
-				as_written = row.get("_authored", {})
-			elif row is AuthoredPerson:
+			if row is AuthoredPerson:
 				as_written = {"display_name": row.authored_name}
 			elif row is AuthoredTie:
 				as_written = {"reason": row.authored_reason}
 			elif row is TemplateLine:
 				as_written = {"text": row.authored_text}
-			var key_of_row: String = row.words_key if row is WordedRow else row[DataRepository.WORDS_KEY]
+			var key_of_row: String = row.words_key
 			var op_col := String(m["ops"])
 			if op_col != "":
 				var n := -1
@@ -254,8 +252,6 @@ func test_a_template_line_reads_its_table_line() -> void:
 	assert_eq(row.words_key, "council.template.concern_grain.any.0")
 	assert_eq(TemplateVoicer.line_for(repo, "concern_grain", [], 0, {"value": 12}),
 		"Grain stores stand at 12 — thinner than I would like with winter ahead.")
-	var fixture := {"key": "concern_grain", "trait": "", "text": "as the fixture says"}
-	assert_eq(Words.data_line(repo, fixture, "text"), "as the fixture says", "a row with no key reads its cell")
 
 
 ## A language's table holds no line the English one lacks, and each of its
@@ -511,8 +507,7 @@ func test_a_province_and_a_realm_are_titled_in_the_players_language() -> void:
 func test_every_stance_code_has_its_word() -> void:
 	var table := _table()
 	var missing: Array = []
-	for row: Dictionary in repo.world_table("political", "diplomacy").values():
-		var code := String(row.get("stance", ""))
+	for code: String in repo.pack_stances.values():
 		if not Intel.STANCE_WORDS.has(code) or not table.has(String(Intel.STANCE_WORDS[code])):
 			missing.append(code)
 	assert_eq(missing, [], "stances with no words")

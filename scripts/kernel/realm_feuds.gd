@@ -7,14 +7,14 @@ extends RefCounted
 
 var __player: String
 var __raider: String
-var __diplomacy: Dictionary
+var __stances: Dictionary[String, String]
 var __answered: Dictionary = {}   # "a|b" -> bool
 
 
 func _init(repo: DataRepository) -> void:
 	__player = repo.resolve_realm("player_realm")
 	__raider = repo.resolve_realm("raider_realm")
-	__diplomacy = repo.world_table("political", "diplomacy")
+	__stances = repo.pack_stances
 
 
 func at_war(a: String, b: String) -> bool:
@@ -28,4 +28,4 @@ func at_war(a: String, b: String) -> bool:
 
 
 func __enemy_row(from: String, to: String) -> bool:
-	return String((__diplomacy.get("%s>%s" % [from, to], {}) as Dictionary).get("stance", "")) == "Enemy"
+	return __stances.get("%s>%s" % [from, to], "") == "Enemy"

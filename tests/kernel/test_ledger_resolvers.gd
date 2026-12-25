@@ -133,7 +133,7 @@ func test_artisans_and_a_foreign_market_have_no_name() -> void:
 		"not controlled: no name")
 	var realm_market := String(MarketSystem.realm_markets(data, s)[0])
 	var foreign_market := ""
-	for id: String in data.world_table("economy", "markets"):
+	for id: String in data.market_towns:
 		if not MarketSystem.is_realm_market(data, s, id):
 			foreign_market = id
 			break

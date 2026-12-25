@@ -14,33 +14,17 @@ func _player() -> String:
 	return repo.resolve_realm("player_realm")
 
 func test_every_domain_table_loads() -> void:
-	for spec in [["geography", "biomes"], ["geography", "rivers"], ["geography", "markers"],
-			["geography", "routes"], ["political", "diplomacy"], ["political", "campaigns"],
-			["economy", "goods"], ["economy", "markets"], ["economy", "market_goods"],
-			["economy", "production"], ["military", "regiments"],
-			["society", "cultures"], ["society", "religions"],
-			["society", "zones"]]:
-		assert_gt(repo.world_table(spec[0], spec[1]).size(), 0,
-			"%s/%s.csv loaded" % [spec[0], spec[1]])
-
-## The named fields and the domain store are one set of rows, not copies.
-func test_named_tables_share_rows_with_world_tables() -> void:
-	assert_true(is_same(repo.world_table("geography", "routes"), repo.routes))
-	assert_true(is_same(repo.world_table("geography", "rivers"), repo.rivers))
-	assert_true(is_same(repo.world_table("geography", "markers"), repo.markers))
-	assert_true(is_same(repo.world_table("geography", "biomes"), repo.biomes))
+	for table: Variant in [repo.routes, repo.rivers, repo.opening_regiments, repo.biomes, repo.markers, repo.zones, repo.cultures, repo.religions, repo.pack_stances,
+			repo.goods, repo.market_towns, repo.market_goods, repo.production]:
+		assert_gt(table.size(), 0)
 
 func test_economy_rows_reference_real_places() -> void:
-	var goods: Dictionary = repo.world_table("economy", "goods")
-	for key: String in repo.world_table("economy", "production"):
-		var row: Dictionary = repo.world_table("economy", "production")[key]
-		assert_true(repo.burgs.has(String(row["burg_code"])), "production burg %s" % key)
-		assert_true(goods.has(String(row["good_code"])), "production good %s" % key)
-	for key: String in repo.world_table("economy", "market_goods"):
-		var row: Dictionary = repo.world_table("economy", "market_goods")[key]
-		assert_true(repo.world_table("economy", "markets").has(String(row["market_id"])),
-			"market %s" % key)
-		assert_true(goods.has(String(row["good_code"])), "market good %s" % key)
+	for key in repo.production:
+		assert_true(repo.burgs.has(repo.production[key].burg_code), "production burg %s" % key)
+		assert_true(repo.goods.has(repo.production[key].good_code), "production good %s" % key)
+	for held in repo.market_goods:
+		assert_true(repo.market_towns.has(held.market_id), "market %s" % held.market_id)
+		assert_true(repo.goods.has(held.good_code), "market good %s" % held.good_code)
 
 func test_the_player_realm_has_a_purse_and_an_army() -> void:
 	var realm := repo.kingdoms[_player()]
@@ -54,43 +38,29 @@ func test_military_totals_equal_the_sum_of_regiments() -> void:
 	assert_gt(units.size(), 0, "unit types imported")
 	for code: String in repo.kingdoms:
 		var sums: Dictionary = {}
-		for rc: String in repo.world_table("military", "regiments"):
-			var r: Dictionary = repo.world_row("military", "regiments", rc)
-			if String(r["kingdom_code"]) != code:
+		for r: Unit in repo.opening_regiments.values():
+			if r.kingdom_code != code:
 				continue
 			for u: String in units:
-				sums[u] = int(sums.get(u, 0)) + int(r[u])
+				sums[u] = int(sums.get(u, 0)) + r.men(u)
 		for u: String in units:
 			assert_eq(repo.kingdoms[code].men[u], int(sums.get(u, 0)), "%s %s" % [code, u])
 
 func test_diplomacy_lists_every_ordered_pair_once() -> void:
-	var dip: Dictionary = repo.world_table("political", "diplomacy")
 	var n := repo.kingdoms.size()
-	assert_eq(dip.size(), n * (n - 1), "every ordered pair of kingdoms")
-	for key: String in dip:
-		var row: Dictionary = dip[key]
-		assert_true(repo.kingdoms.has(String(row["kingdom_code"])))
-		assert_true(repo.kingdoms.has(String(row["other_code"])))
-		assert_ne(String(row["kingdom_code"]), String(row["other_code"]))
-		assert_ne(String(row["stance"]), "")
-
-func test_zones_name_real_provinces_and_kingdoms() -> void:
-	for code: String in repo.world_table("society", "zones"):
-		var z: Dictionary = repo.world_row("society", "zones", code)
-		for p: String in String(z["province_codes"]).split("|", false):
-			assert_true(repo.provinces.has(p), "zone %s province %s" % [code, p])
-		for k: String in String(z["kingdom_codes"]).split("|", false):
-			assert_true(repo.kingdoms.has(k), "zone %s kingdom %s" % [code, k])
+	assert_eq(repo.pack_stances.size(), n * (n - 1), "every ordered pair of kingdoms")
+	for key in repo.pack_stances:
+		var pair := key.split(">")
+		assert_true(repo.kingdoms.has(pair[0]))
+		assert_true(repo.kingdoms.has(pair[1]))
+		assert_ne(pair[0], pair[1])
+		assert_ne(repo.pack_stances[key], "")
 
 func test_burgs_carry_group_and_culture() -> void:
 	var realm := repo.kingdoms[_player()]
 	var k := repo.burgs[realm.capital_burg]
 	assert_eq(k.group, "capital")
-	assert_true(repo.world_table("society", "cultures").has(k.culture_code))
-
-func test_absent_table_reads_as_empty() -> void:
-	assert_eq(repo.world_table("economy", "no_such_area"), {})
-	assert_eq(repo.world_row("economy", "goods", "no_such_good"), {})
+	assert_true(repo.cultures.has(k.culture_code))
 
 ## house_bindings.csv binds the court's houses to provinces of the player's
 ## realm: every code must be real and start in the
@@ -108,11 +78,10 @@ func test_house_bindings_name_real_land_of_the_realm_and_real_houses() -> void:
 			"%s is a house of the roster" % String(repo.house_bindings[code]))
 
 func test_regiments_stand_in_a_province_of_their_kingdom() -> void:
-	for code: String in repo.world_table("military", "regiments"):
-		var r: Dictionary = repo.world_row("military", "regiments", code)
-		var pc := String(r.get("province_code", ""))
+	for code in repo.opening_regiments:
+		var pc := repo.opening_regiments[code].province_code
 		assert_true(repo.provinces.has(pc), "%s stands in a province" % code)
-		assert_eq(repo.provinces[pc].kingdom_code, String(r["kingdom_code"]),
+		assert_eq(repo.provinces[pc].kingdom_code, repo.opening_regiments[code].kingdom_code,
 			"%s stands on its own kingdom's land" % code)
 
 func test_provinces_carry_a_majority_biome() -> void:

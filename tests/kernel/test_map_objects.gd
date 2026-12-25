@@ -46,9 +46,9 @@ func _tiny() -> DataRepository:
 	river["polyline"] = MapGeometry.parse_points(String(river["points"]))
 	river["bbox"] = MapGeometry.bounds(river["polyline"])
 	repo.rivers = {"rv": river}
-	repo.markers = {"inn": {"marker_code": "inn", "label": "The Inn", "type": "inns",
-		"x": "1.5", "y": "2.5", "legend": "A warm hearth."}}
-	repo.biomes = {6: {"biome_id": "6", "label": "Forest", "color": "", "habitability": "50"}}
+	repo.markers = {"inn": SuiteData.filled(MapMarker.new(), {"marker_code": "inn", "label": "The Inn",
+		"type": "inns", "at": Vector2(1.5, 2.5), "legend": "A warm hearth."})}
+	repo.biomes = {6: SuiteData.filled(Biome.new(), {"biome_id": 6, "label": "Forest", "color": "", "habitability": 50})}
 	repo.realm_bindings = {"player_realm": "k"}
 	return repo
 
@@ -143,7 +143,7 @@ func test_province_card_is_full_at_home_and_basic_abroad() -> void:
 
 func test_goods_are_shown_under_a_tag_with_a_glyph() -> void:
 	session.run(&"start_campaign", [42])
-	var goods := session.kernel.data.world_table("economy", "goods")
+	var goods := session.kernel.data.goods
 	assert_eq(MapCards.good_tag(session.kernel.data, "grain"), "tag_food")
 	var tagged := 0
 	for g: String in goods:

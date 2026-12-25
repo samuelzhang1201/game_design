@@ -185,8 +185,8 @@ static func manors(repo: DataRepository) -> Dictionary:
 		return _manor_cache[key]
 	var cells := burg_cells(repo)
 	var out: Dictionary = {}
-	for row: Dictionary in repo.world_table("economy", "production").values():
-		var burg := String(row.get("burg_code", ""))
+	for row: TownOutput in repo.production.values():
+		var burg := row.burg_code
 		if not cells.has(burg):
 			continue
 		var id: int = cells[burg]
@@ -195,8 +195,8 @@ static func manors(repo: DataRepository) -> Dictionary:
 		var m: Dictionary = out[id]
 		if not (m["burgs"] as Array).has(burg):
 			(m["burgs"] as Array).append(burg)
-		var good := String(row.get("good_code", ""))
-		m["goods"][good] = float(m["goods"].get(good, 0.0)) + float(row.get("units", 0))
+		var good := row.good_code
+		m["goods"][good] = float(m["goods"].get(good, 0.0)) + row.units
 	for id: int in out:
 		var m: Dictionary = out[id]
 		(m["burgs"] as Array).sort()
@@ -219,23 +219,23 @@ static func manors(repo: DataRepository) -> Dictionary:
 ## (geography/biomes.csv, 0-100). A manor's yield, weight and price read it
 ## (MapManors.land_value_of).
 static func land_value(repo: DataRepository, cell: Dictionary) -> float:
-	var row: Dictionary = repo.biomes.get(int(cell.get("biome_id", -1)), {})
-	return clampf(float(row.get("habitability", 0)) / 100.0, 0.0, 1.0)
+	var ground: Biome = repo.biomes.get(int(cell.get("biome_id", -1)))
+	return clampf(float(ground.habitability) / 100.0, 0.0, 1.0) if ground != null else 0.0
 
 static func province_output(repo: DataRepository) -> Dictionary:
 	var key := repo.get_instance_id()
 	if _output_cache.has(key):
 		return _output_cache[key]
 	var out: Dictionary = {}
-	for row: Dictionary in repo.world_table("economy", "production").values():
-		var province := repo.province_of_burg(String(row.get("burg_code", "")))
+	for row: TownOutput in repo.production.values():
+		var province := repo.province_of_burg(row.burg_code)
 		if province == "":
 			continue
 		if not out.has(province):
 			out[province] = {}
-		var good := String(row.get("good_code", ""))
+		var good := row.good_code
 		var by: Dictionary = out[province]
-		by[good] = float(by.get(good, 0.0)) + float(row.get("units", 0))
+		by[good] = float(by.get(good, 0.0)) + row.units
 	_output_cache[key] = out
 	return out
 
@@ -296,12 +296,9 @@ static func output_of_provinces(repo: DataRepository, provinces: Array, state: G
 ## A good's name: its mirrored label (a message), its code for one the pack's
 ## goods.csv lacks.
 static func good_label(repo: DataRepository, good_code: String) -> Variant:
-	var row := repo.world_row("economy", "goods", good_code)
-	return DataRepository.authored(row, "label") if not row.is_empty() else good_code
+	return repo.goods[good_code].named() if repo.goods.has(good_code) else good_code
 
 ## The tag a good is filed under — its first, which is the one the palette
 ## and the economy map colour by. "" when the good is unknown.
 static func good_tag(repo: DataRepository, good_code: String) -> String:
-	var tags := String(repo.world_row("economy", "goods", good_code).get("tags", ""))
-	var parts := tags.split("|", false)
-	return "" if parts.is_empty() else String(parts[0])
+	return repo.goods[good_code].first_tag() if repo.goods.has(good_code) else ""
