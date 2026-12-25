@@ -62,6 +62,13 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   (`repo.events_by_id[id]` holds both), and an answer to one an `EventChoice`. Of the chapter, a
   rule of a branch is a `BranchRule`, a way a story can end an `ArcEnding`, what an ended story
   brings an `ArcBeat`, and a full-screen card a `TitleCard`.
+  On the road and in the field, a kind of weather is a `WeatherKind`, of hazard a `HazardKind`, of
+  rider a `CourierKind`; `Weather`, `Hazards` and `CourierSystem` each give one by `kind_of`, a
+  blank one for a kind the table lacks. What a mark on the map takes from supply is a `MarkHazard`,
+  what can be learned an `IntelFact`, a regiment's task a `TaskKind`. A town's works in a siege are
+  a `TownWorks` and its militia `MilitiaRule`s, an enemy host's way of war an `AiDoctrine`, a term
+  prisoners go home on a `PrisonerTerm`, a clause of a parley a `ParleyClause`, a duel's end a
+  `DuelFate`.
 - `data/maps/<id>/` is the map pack: provinces, burgs, kingdoms, manor cells, roads,
   elevation, the starting border. Towns, provinces, kingdoms and arms are objects
   (`repo.burgs[code]` is a `Burg`, `repo.provinces[code]` a `Province`,
