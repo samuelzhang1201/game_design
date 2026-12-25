@@ -31,8 +31,8 @@ static var _grids := {}   # water_open -> the pristine pack's MarchPath (null: n
 static func repo() -> DataRepository:
 	var out := loaded()
 	out.balance["battle_standoff_days"] = 0   # the stand-off is off unless a test asks: with_standoff
-	for host: Dictionary in out.raid_hosts:   # every host stands at its camp from the first day: loaded() has the pack's camp days
-		host["camp_day"] = 1
+	for host: RaidHost in out.raid_hosts:   # every host stands at its camp from the first day: loaded() has the pack's camp days
+		host.camp_day = 1
 	return out
 
 
@@ -252,8 +252,23 @@ static func __fields_of(row: Object) -> Array:
 ## `SuiteData.filled(Burg.new(), {"code": "a", "at": Vector2(2, 3)})`.
 static func filled(row: Object, fields: Dictionary) -> Variant:
 	for field: String in fields:
-		row.set(field, fields[field])
+		var held: Variant = row.get(field)
+		if held is Array or held is Dictionary:
+			held.assign(fields[field])   # a typed one takes no untyped one in its place
+		else:
+			row.set(field, fields[field])
 	return row
+
+
+## Every round ends in `tier` of the table, whatever its eff.
+static func only_tier(repo: DataRepository, tier: String) -> void:
+	for row in repo.battle_outcomes:
+		if row.tier == tier:
+			row.eff_min = 0
+			row.eff_max = 1000
+			repo.battle_outcomes.assign([row])
+			return
+	push_error("no tier %s in battle_outcomes.csv" % tier)
 
 
 static func _copy(src: DataRepository, out := DataRepository.new()) -> DataRepository:

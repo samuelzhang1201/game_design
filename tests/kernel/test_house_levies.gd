@@ -600,8 +600,8 @@ func _harrow_free() -> Array:
 ## Spawns the first raid host and stands its units at `at`; keeps only the one
 ## with the fewest men when `weakest`. The foe codes kept, in code order.
 func _foes_at(at: Vector2i, weakest: bool) -> Array:
-	var host: Dictionary = data.raid_hosts[0]
-	host["appear_day"] = s.absolute_day() - 10
+	var host := data.raid_hosts[0]
+	host.appear_day = s.absolute_day() - 10
 	EnemyAi.spawn(data, s, host)
 	var codes: Array = s.foes.keys()
 	codes.sort()
@@ -660,7 +660,7 @@ func test_a_seen_weaker_foe_in_harrows_land_draws_its_free_regiments() -> void:
 func test_a_house_marches_on_a_host_besieging_its_town() -> void:
 	var free := _harrow_free()
 	var foes := _foes_at(_near_penkley(), true)
-	var mind: HostMind = s.ai_hosts[String(data.raid_hosts[0]["host_code"])]
+	var mind: HostMind = s.ai_hosts[data.raid_hosts[0].host_code]
 	mind.mode = EnemyAi.MODE_SIEGE
 	mind.target_kind = EnemyAi.KIND_TOWN
 	mind.target_id = HouseLevies.home_town(data, s, String(free[0]))

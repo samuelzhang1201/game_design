@@ -233,8 +233,8 @@ func _harrow_province() -> String:
 func _foe_in(province: String) -> String:
 	var prov := data.provinces[province]
 	var m := ArmyRoute.pack_to_metres(data, prov.at)
-	var host: Dictionary = data.raid_hosts[0]
-	host["appear_day"] = s.absolute_day() - 10
+	var host := data.raid_hosts[0]
+	host.appear_day = s.absolute_day() - 10
 	EnemyAi.spawn(data, s, host)
 	var code := String(s.foes.keys()[0])
 	for c: String in s.foes:

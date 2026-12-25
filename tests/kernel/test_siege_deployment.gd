@@ -268,13 +268,7 @@ func test_a_storm_forms_on_the_town_without_a_standoff() -> void:
 
 ## Every round of this test is tier `tier`.
 func _only_tier(tier: String) -> void:
-	for row: Dictionary in repo.battle_outcomes:
-		if String(row["tier"]) == tier:
-			var only := row.duplicate(true)
-			only["eff_min"] = 0
-			only["eff_max"] = 1000
-			repo.battle_outcomes = [only]
-			return
+	SuiteData.only_tier(repo, tier)
 
 func test_a_column_held_in_a_field_battle_cannot_remotely_occupy_the_empty_town() -> void:
 	# an undefended town stays undefended: no militia rises (test_siege_militia's)

@@ -7,13 +7,13 @@ extends Control
 const MARGIN := 0.7
 const HEAD := 0.42
 
-var __places: Array[Map3DBlock.Place] = []
+var __places: Array[BlockPlace] = []
 var __ink := Color.WHITE
 
 
 func show_tactic(repo: DataRepository, tactic: String, ink: Color) -> void:
 	__places.assign(range(Map3DBlock.full(repo)).map(
-		func(slot: int) -> Map3DBlock.Place: return Map3DBlock.place_of(repo, tactic, slot)))
+		func(slot: int) -> BlockPlace: return Map3DBlock.place_of(repo, tactic, slot)))
 	set_ink(ink)
 
 

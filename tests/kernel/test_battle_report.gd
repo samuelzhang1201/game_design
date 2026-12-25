@@ -28,7 +28,7 @@ func _mine() -> Array:
 ## The raider hosts' units (EnemyAi.host_units) of 400 men or more, in code order.
 func _theirs() -> Array:
 	var out: Array = []
-	for h: Dictionary in repo.raid_hosts:
+	for h: RaidHost in repo.raid_hosts:
 		for c: String in EnemyAi.host_units(repo, null, h):
 			var reg := Units.row(repo, c)
 			if not reg.is_naval and ArmySystem.headcount(repo, reg) >= 400:
@@ -74,13 +74,13 @@ func _foe(s: GameState, code: String, at: Vector2i) -> void:
 func _one_tier(att_loss: int, def_loss: int, share: int, att_morale: int, def_morale: int,
 		rout := "none") -> void:
 	repo.battle_outcomes.clear()
-	repo.battle_outcomes.append({"tier": "hand_made", "eff_min": 0, "eff_max": 1000,
+	repo.battle_outcomes.append(SuiteData.filled(RoundTier.new(), {"tier": "hand_made", "eff_min": 0, "eff_max": 1000,
 		"attacker_loss_permille": att_loss, "defender_loss_permille": def_loss,
 		"wounded_share_permille": share, "attacker_morale": att_morale,
-		"defender_morale": def_morale, "rout": rout})
+		"defender_morale": def_morale, "rout": rout}))
 	repo.balance["battle_variance_permille"] = 0.0
 	for k: String in repo.battle_stances:
-		repo.battle_stances[k]["retreat_odds_permille"] = 0
+		repo.battle_stances[k].retreat_odds_permille = 0
 
 
 ## A campaign with one foe on top of one of the player's columns: the foe attacks.

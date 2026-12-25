@@ -106,10 +106,10 @@ static func exit_why(repo: DataRepository, state: GameState, code: String, odds:
 	if e.order == ArmySystem.ORDER_MARCH \
 			and CampSystem.can_march(state, code, state.absolute_day()):
 		return "ordered"
-	var row := BattleSystem.stance_row(repo, BattleSystem.stance_of(state, code))
-	if bool(row.get("retreats_on_contact", false)):
+	var stance := BattleSystem.stance_rule(repo, BattleSystem.stance_of(state, code))
+	if stance.retreats_on_contact:
 		return "evade"
-	if odds < int(row.get("retreat_odds_permille", 0)):
+	if odds < stance.retreat_odds_permille:
 		return "retreat"
 	return ""
 

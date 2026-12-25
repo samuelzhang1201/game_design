@@ -86,9 +86,9 @@ func test_rumour_arrives_before_the_invasion() -> void:
 	assert_gt(m.facts.size(), 0, "it says something")
 	# the place is the pack's name, which may carry a numeral of its own
 	var first := ""
-	for h: Dictionary in repo.raid_hosts:
-		if first == "" and int(h["appear_day"]) == _first_appear():
-			first = String(h["host_code"])
+	for h: RaidHost in repo.raid_hosts:
+		if first == "" and h.appear_day == _first_appear():
+			first = h.host_code
 	var place := Words.text(repo, s, Intel.place_label(repo, s, ArmyRoute.metres_to_pack(repo, EnemyAi.home_m(repo, s, first))))
 	assert_true(" ".join(_texts(m)).contains(place), "it says where they gather: " + place)
 	for t: String in _texts(m):
@@ -281,9 +281,9 @@ func test_invasion_runs_headless_for_thirty_five_days() -> void:
 	var opened := GameState.from_dict(run.opened)
 	for c: Variant in opened.foes:
 		start[c] = Vector2i(int(opened.foes[c].x_m), int(opened.foes[c].y_m))
-	for row: Dictionary in repo.raid_hosts:
-		var h := String(row["host_code"])
-		assert_eq(int(seen["advanced_on"].get(h, -1)), int(row["appear_day"]), h + " leaves ASSEMBLE on its day")
+	for row: RaidHost in repo.raid_hosts:
+		var h := row.host_code
+		assert_eq(int(seen["advanced_on"].get(h, -1)), row.appear_day, h + " leaves ASSEMBLE on its day")
 	assert_gt((seen["targets"] as Dictionary).size(), 0, "a host targets something")
 	var moved := 0
 	for c: Variant in s.foes:

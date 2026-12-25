@@ -72,8 +72,8 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	HouseLevies.ensure(data, s)
 	# The raid hosts whose camp_day has come stand at their assembly points:
 	# foes, not regiments. The others come to theirs on it (EnemyAi.step_day).
-	for host: Dictionary in data.raid_hosts:
-		if int(host["camp_day"]) <= s.absolute_day():
+	for host in data.raid_hosts:
+		if host.camp_day <= s.absolute_day():
 			EnemyAi.spawn(data, s, host)
 	# The pools as each town holds them.
 	TownStores.seed_from_pools(data, s)

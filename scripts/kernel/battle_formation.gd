@@ -29,13 +29,13 @@ static func _deployment(battle: Battle, side: String, unit := "") -> Battle.Form
 static func context(repo: DataRepository, state: GameState, battle: Battle, side: String, unit := "") -> Dictionary:
 	var out := {"width_m": 0, "terrain": "", "centre": "", "arms": [],
 		"morale": 100, "training": 100, "flanked": false, "missiles": false}
-	var narrow: PackedStringArray = String(repo.battle_formations.get("line", {}).get("narrow_terrains", "")).split("|", false)
+	var line: FormationRule = repo.battle_formations.get("line")
 	var members: Array = battle.side(side).units if unit == "" else [unit]
 	for code: String in members:
 		var reg := Units.row(repo, code, state)
 		var entry := Units.record(state, code)
 		var terrain := ArmyTerrain.terrain_of(repo, reg, state)
-		if out["terrain"] == "" or terrain in narrow:
+		if out["terrain"] == "" or (line != null and terrain in line.narrow_terrains):
 			out["terrain"] = terrain
 		out["arms"].append(MapRegiments.regiment_arm(repo, reg))
 		out["morale"] = mini(int(out["morale"]), entry.morale if entry != null else 0)

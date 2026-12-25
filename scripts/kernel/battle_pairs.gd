@@ -90,14 +90,13 @@ static func resolve(repo: DataRepository, pair: LinePair, powers: Dictionary, ro
 	came.odds = BattleRounds.odds_permille(came.att_power, came.def_power)
 	came.roll = roll
 	came.eff = BattleRounds.eff_permille(came.odds, roll, int(repo.bal("battle_variance_permille")))
-	var row := BattleRounds.tier_of(repo, came.eff)
+	var tier := BattleRounds.tier_of(repo, came.eff)
 	for side: String in BattleSystem.SIDES:
-		var word := "attacker" if side == "att" else "defender"
 		for code: String in pair.fighters(side):
-			came.loss_permille[code] = int(row.get(word + "_loss_permille", 0))
-			came.morale[code] = int(row.get(word + "_morale", 0))
-	came.tier = String(row.get("tier", ""))
-	came.wounded_share_permille = int(row.get("wounded_share_permille", 0))
+			came.loss_permille[code] = tier.loss_permille(side)
+			came.morale[code] = tier.morale(side)
+	came.tier = tier.tier
+	came.wounded_share_permille = tier.wounded_share_permille
 	out.outcome = came
 	return out
 
@@ -138,7 +137,7 @@ static func verdict(repo: DataRepository, resolved: Array[LinePair], fit: Dictio
 	eff /= men
 	@warning_ignore("integer_division")
 	odds /= men
-	return {"eff": eff, "odds": odds, "tier": String(BattleRounds.tier_of(repo, eff).get("tier", ""))}
+	return {"eff": eff, "odds": odds, "tier": BattleRounds.tier_of(repo, eff).tier}
 
 
 ## The files from one end of the line to the other: the order fights are drawn in.

@@ -233,9 +233,9 @@ func test_an_event_choice_and_a_battle_choice_travel_as_their_lines() -> void:
 	var said: Variant = ev.named()
 	assert_true(Msg.is_message(said))
 	assert_eq(Words.text(repo, null, said), ev.label)
-	var bc: Dictionary = repo.battle_event_choices[0]
-	assert_eq(String(DataRepository.authored(bc, "effects_text")["key"]),
-		"data.battle_choice.%s.%s.effects_text" % [String(bc["event_id"]), String(bc["choice_id"])])
+	var bc := repo.battle_event_choices[0]
+	assert_eq(String(bc.explained()["key"]),
+		"data.battle_choice.%s.%s.effects_text" % [bc.event_id, bc.choice_id])
 
 
 func test_an_ops_own_reason_travels_as_its_line() -> void:
@@ -428,8 +428,8 @@ func test_every_code_word_is_in_the_table() -> void:
 		want.append("army.terrain." + terrain)
 	for row: HeightTier in repo.army_height_supply:
 		want.append("army.terrain." + row.tier)
-	for row: Dictionary in repo.battle_outcomes:
-		want.append("battle.outcome." + String(row["tier"]))
+	for row: RoundTier in repo.battle_outcomes:
+		want.append("battle.outcome." + row.tier)
 	for tactic: String in repo.battle_tactics:
 		for part: String in ["name", "about", "foe"]:
 			want.append("battle.tactic.%s.%s" % [part, tactic])

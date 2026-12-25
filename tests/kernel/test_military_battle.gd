@@ -88,11 +88,8 @@ func test_zero_loss_round_records_morale_once() -> void:
 
 func test_failed_round_keeps_day_transaction_at_same_battle() -> void:
 	state.world[_path(1)] = 399
-	tier["tier"] = "draw"
-	tier["eff_min"] = 0
-	tier["eff_max"] = 1000
-	tier["rout"] = "none"
-	repo.battle_outcomes = [tier]
+	repo.battle_outcomes = [SuiteData.filled(RoundTier.new(), tier)]
+	SuiteData.filled(repo.battle_outcomes[0], {"tier": "draw", "eff_max": 1000})
 	state.battles = [Battle.from_dict({"id": 1, "att": ["a"], "def": ["b"], "rounds": 0,
 		"town": "", "place_x_m": 0, "place_y_m": 0, "start_day": state.absolute_day(), "cells_version": 1,
 		"actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})]

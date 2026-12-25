@@ -30,9 +30,9 @@ func _at_day(absolute: int) -> void:
 
 
 func _appear(host: String) -> int:
-	for h: Dictionary in repo.raid_hosts:
-		if String(h["host_code"]) == host:
-			return int(h["appear_day"])
+	for h: RaidHost in repo.raid_hosts:
+		if h.host_code == host:
+			return h.appear_day
 	return -1
 
 

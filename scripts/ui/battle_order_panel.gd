@@ -87,7 +87,7 @@ func __say(key: String, params := {}) -> String:
 
 
 func __order_name(kind: String) -> String:
-	return Words.data_line(session.kernel.data, session.kernel.data.battle_orders[kind], "label")
+	return Words.text(session.kernel.data, session.kernel.state, session.kernel.data.battle_orders[kind].named())
 
 
 func __fill() -> void:

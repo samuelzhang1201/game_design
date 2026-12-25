@@ -47,7 +47,7 @@ func test_event_is_saved_and_reward_is_once() -> void:
 	if api == null:
 		return
 	var f := _fixture()
-	f.repo.battle_events = {"ev_31": f.repo.battle_events.ev_31}
+	_leave(f, "ev_31")
 	f.repo.battle_events.ev_31.chance_permille = 1000
 	f.repo.battle_events.ev_31.weight = 100
 	var expected_rng := Rng.from_dict(f.state.rng.to_dict())
@@ -77,7 +77,7 @@ func test_invalid_choice_keeps_event_and_legal_fallback() -> void:
 	if api == null:
 		return
 	var f := _fixture()
-	f.repo.battle_events = {"ev_31": f.repo.battle_events.ev_31}
+	_leave(f, "ev_31")
 	f.repo.battle_events.ev_31.chance_permille = 1000
 	var event: Dictionary = api.offer(f.repo, f.state, 430).decision
 	f.state.metrics.treasury = 0.0
@@ -90,14 +90,21 @@ func test_no_trigger_and_no_event_do_not_reroll() -> void:
 	if api == null:
 		return
 	var f := _fixture()
-	f.repo.battle_events = {"ev_36": f.repo.battle_events.ev_36}
+	_leave(f, "ev_36")
 	assert_eq(api.offer(f.repo, f.state, 430).status, "none")
 	var rng: Dictionary = f.state.rng.to_dict()
 	assert_eq(api.offer(f.repo, f.state, 430).status, "none")
 	assert_eq(f.state.rng.to_dict(), rng)
 
+## The table keeps `id` alone.
+func _leave(f: Dictionary, id: String) -> void:
+	for other: String in f.repo.battle_events.keys():
+		if other != id:
+			f.repo.battle_events.erase(other)
+
+
 func _only(f: Dictionary, id: String) -> void:
-	f.repo.battle_events = {id: f.repo.battle_events[id]}
+	_leave(f, id)
 	f.repo.battle_events[id].chance_permille = 1000
 
 func test_reward_respects_reservations_and_reports_actual_clamp() -> void:
@@ -476,7 +483,7 @@ func test_commander_score_hand_values_and_stable_choice_tie() -> void:
 	person.skills.sk_martial = 5
 	var event := BattleEvent.from_dict({"token": "hand", "battle_id": 430, "event_id": "ev_32", "side": "att", "unit": f.code, "known_context": {"morale": 100}})
 	assert_eq(BattleEvents.commander_choice(f.repo, f.state, event), "charge", "charge 0+2*10+1*5=25; organize 2-10+5=-3")
-	for row: Dictionary in f.repo.battle_event_choices:
+	for row: BattleChoice in f.repo.battle_event_choices:
 		if row.event_id == "ev_32":
 			row.score = 0
 			row.boldness = 0
@@ -536,13 +543,13 @@ func test_local_charge_law_revoked_keeps_ordered_safe_fallback() -> void:
 func test_tunnel_authorship_defines_material_reroute_and_declared_risk_boundary() -> void:
 	var f := _fixture()
 	var choices: Dictionary = {}
-	for row: Dictionary in f.repo.battle_event_choices:
+	for row: BattleChoice in f.repo.battle_event_choices:
 		if row.event_id == "ev_36": choices[row.choice_id] = row
 	assert_eq(choices.shore.material, "timber")
-	assert_gt(int(choices.shore.material_units), 0)
-	assert_gt(int(choices.reroute.progress_loss), 0)
-	assert_gt(int(choices.continue.risk_permille), 0)
-	assert_ne(String(choices.continue.risk_text), "")
+	assert_gt(choices.shore.material_units, 0)
+	assert_gt(choices.reroute.progress_loss, 0)
+	assert_gt(choices.continue.risk_permille, 0)
+	assert_ne(choices.continue.risk_text, "")
 	_only(f, "ev_36")
 	assert_eq(BattleEvents.offer(f.repo, f.state, 430).status, "none", "P6 connects the real engineering trigger")
 

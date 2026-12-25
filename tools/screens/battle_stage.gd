@@ -55,8 +55,8 @@ static func raise(session: Session, arm: String, suffix: String) -> String:
 ## Stands every host of the pack at its camp today, whatever its camp_day, so a stage has every arm to fight.
 static func __all_hosts(session: Session) -> void:
 	session.fixture(func(st: GameState) -> void:
-		for host: Dictionary in session.kernel.data.raid_hosts:
-			if not st.ai_hosts.has(String(host["host_code"])):
+		for host in session.kernel.data.raid_hosts:
+			if not st.ai_hosts.has(host.host_code):
 				EnemyAi.spawn(session.kernel.data, st, host))
 
 
@@ -200,9 +200,9 @@ static func stage_militia(session: Session, fight := false) -> String:
 	var repo: DataRepository = session.kernel.data
 	var s: GameState = session.kernel.state
 	var main := ""
-	for h: Dictionary in repo.raid_hosts:
-		if main == "" and String(h["role"]) == "main":
-			main = String(h["host_code"])
+	for h in repo.raid_hosts:
+		if main == "" and h.role == "main":
+			main = h.host_code
 	var towns: Array = repo.burgs.keys()
 	towns.sort()
 	for town: String in towns:

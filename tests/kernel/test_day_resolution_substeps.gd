@@ -315,12 +315,12 @@ func test_second_battle_does_not_replay_first() -> void:
 	var repo := SuiteData.flat_ground(SuiteData.repo())
 	var state := BattleScenario.moving_two_battles(repo, 10)
 	_journal_geometry(repo)
-	repo.battle_outcomes.assign([{"tier": "hand_made", "eff_min": 0, "eff_max": 1000,
+	repo.battle_outcomes.assign([SuiteData.filled(RoundTier.new(), {"tier": "hand_made", "eff_min": 0, "eff_max": 1000,
 		"attacker_loss_permille": 100, "defender_loss_permille": 100,
-		"wounded_share_permille": 500, "attacker_morale": 0, "defender_morale": 0, "rout": "none"}])
+		"wounded_share_permille": 500, "attacker_morale": 0, "defender_morale": 0, "rout": "none"})])
 	for stance: String in repo.battle_stances:
-		repo.battle_stances[stance]["retreat_odds_permille"] = 0
-		repo.battle_stances[stance]["retreats_on_contact"] = false
+		repo.battle_stances[stance].retreat_odds_permille = 0
+		repo.battle_stances[stance].retreats_on_contact = false
 	for table: Dictionary in [state.regiments, state.foes]:
 		for code: String in table:
 			if String(table[code].order) != ArmySystem.ORDER_MARCH:
@@ -407,8 +407,8 @@ func test_later_substep_reinforcement_joins_after_round_and_fights_once_in_line(
 	var state := BattleScenario.moving_contact(repo, 10)
 	_journal_geometry(repo)
 	repo.balance["battle_contact_km"] = 5
-	for stance: Dictionary in repo.battle_stances.values():
-		stance["retreat_odds_permille"] = 0   # the outmatched foe stays for the second day
+	for stance: StanceRule in repo.battle_stances.values():
+		stance.retreat_odds_permille = 0   # the outmatched foe stays for the second day
 	# This journal fixture needs an active melee attacker, independent of ranged geometry.
 	for code: String in state.foes:
 		var fit := ArmySystem.fit_count(repo, state, code)

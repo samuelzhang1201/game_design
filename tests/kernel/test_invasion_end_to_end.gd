@@ -69,13 +69,7 @@ func _garrison(scenario: String) -> Array:
 func _prepare(scenario: String) -> String:
 	var town := _chosen_town()
 	if scenario == "weak":
-		for row: Dictionary in repo.battle_outcomes:
-			if row["tier"] == "defender_routed":
-				var outcome := row.duplicate(true)
-				outcome["eff_min"] = 0
-				outcome["eff_max"] = 1000
-				repo.battle_outcomes = [outcome]
-				break
+		SuiteData.only_tier(repo, "defender_routed")
 	if scenario == "strong":
 		repo.burgs[town].features = ["walls", "citadel"]
 		ArmyTerrain.forget_grids()
@@ -288,9 +282,9 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 	var appear := Play.first_appear(repo)
 	assert_eq(int(seen["rumour"]), appear - int(repo.bal("raid_rumour_lead_days")), "the rumour on its day")
 	# every host leaves ASSEMBLE on its own appear_day
-	for row: Dictionary in repo.raid_hosts:
-		var h := String(row["host_code"])
-		assert_eq(int(seen["left"].get(h, -1)), int(row["appear_day"]), h + " crosses on its day")
+	for row: RaidHost in repo.raid_hosts:
+		var h := row.host_code
+		assert_eq(int(seen["left"].get(h, -1)), row.appear_day, h + " crosses on its day")
 	# the siege: begun on arrival, worn down a day at a time
 	var begun := int(seen["siege_begin"])
 	assert_gt(begun, appear, "the main host sat down before the town after crossing")

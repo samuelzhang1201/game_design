@@ -63,7 +63,14 @@ const PHASES := ["melee", "shock", "ranged", "pursuit", "withdrawal"]
 static func word(repo: DataRepository, action: String) -> Variant:
 	if action in PHASES:
 		return Msg.make("battle.phase." + action)
-	return DataRepository.label_of_code(repo.battle_orders if repo.battle_orders.has(action) else repo.battle_behaviors, action)
+	if repo.battle_orders.has(action):
+		return repo.battle_orders[action].named()
+	return repo.battle_behaviors[action].named() if repo.battle_behaviors.has(action) else action
+
+## What an order does; a blank one, which changes nothing, for a kind the table lacks.
+static func rule_of(repo: DataRepository, action: String) -> BattleOrderRule:
+	var rule: BattleOrderRule = repo.battle_orders.get(action)
+	return rule if rule != null else BattleOrderRule.new()
 
 ## Why `request` may not be given, or may no longer be carried out.
 static func refusal(repo: DataRepository, state: GameState, request: BattleOrder.Request) -> Dictionary:
@@ -94,7 +101,7 @@ static func refusal(repo: DataRepository, state: GameState, request: BattleOrder
 	return Msg.ok()
 
 static func reward_gold(repo: DataRepository, heads: int) -> int:
-	var rate := int(repo.battle_orders["inspire"]["reserve_gold_per_1000"])
+	var rate := repo.battle_orders["inspire"].reserve_gold_per_1000
 	@warning_ignore("integer_division")
 	return (heads * rate + 999) / 1000
 
@@ -167,7 +174,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Battl
 	var battle := BattleSystem.edit_by_id(state, request.battle_id)
 	var side := request.side
 	var action := request.kind
-	var row: Dictionary = repo.battle_orders[action]
+	var rule := repo.battle_orders[action]
 	var result := BattleOrder.Result.new(state.absolute_day())
 	if action == "surrender":
 		var capture := surrender(repo, state, battle, side, id)
@@ -193,9 +200,9 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Battl
 			return invalidate(repo, state, id, Msg.make("army.warrant.reward_gone"))
 		Purses.move(state, "treasury", -price, Msg.make("army.warrant.reward_paid"), true)
 		result.effects.append(Change.OfMetric.new("treasury", -price, Msg.make("army.warrant.reward_paid"), true))
-		var bonus := int(row["morale_gain"])
+		var bonus := rule.morale_gain
 		if KingSystem.present(repo, state, battle.id):
-			bonus += int(row["king_morale_bonus"])
+			bonus += rule.king_morale_bonus
 		for code: String in order.targets:
 			var entry := Regiment.edit_of(state, code)
 			if entry == null:
@@ -205,8 +212,8 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Battl
 			var cheered := Change.OfMetric.new("morale", entry.morale - before, Msg.make("army.warrant.reward_received"), true)
 			cheered.regiment = code
 			result.effects.append(cheered)
-		battle.side(side).inspire_cooldown = state.absolute_day() + int(row["cooldown_days"])
-		battle.side(side).inspire_until = state.absolute_day() + int(row["inspire_duration_days"])
+		battle.side(side).inspire_cooldown = state.absolute_day() + rule.cooldown_days
+		battle.side(side).inspire_until = state.absolute_day() + rule.inspire_duration_days
 	else:
 		if action in ["hold", "attack"]:
 			for code: String in battle.side(side).units:

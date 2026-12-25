@@ -28,7 +28,7 @@ func after_each() -> void:
 
 func _all_foe_codes() -> Array:
 	var out: Array = []
-	for h: Dictionary in repo.raid_hosts:
+	for h: RaidHost in repo.raid_hosts:
 		out.append_array(EnemyAi.host_units(repo, null, h))
 	out.sort()
 	return out
@@ -39,9 +39,9 @@ func _all_foe_codes() -> Array:
 func test_a_pack_regiment_raises_its_land_units() -> void:
 	var raider := repo.resolve_realm("raider_realm")
 	var pack: Dictionary = repo.world_table("military", "regiments")
-	for h: Dictionary in repo.raid_hosts:
-		for entry: String in h["regiments"]:
-			var units := EnemyAi.host_units(repo, null, {"regiments": [entry]})
+	for h: RaidHost in repo.raid_hosts:
+		for entry: String in h.regiments:
+			var units := EnemyAi.host_units(repo, null, SuiteData.filled(RaidHost.new(), {"regiments": [entry]}))
 			assert_false(units.is_empty(), entry + " raises units")
 			var sorted_units := units.duplicate()
 			sorted_units.sort()
@@ -68,8 +68,8 @@ func test_a_pack_regiment_raises_its_land_units() -> void:
 	# a unit's own code raises that unit; an unknown code raises nothing; and
 	# a unit named twice is raised once
 	var one := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
-	assert_eq(EnemyAi.host_units(repo, null, {"regiments": [one, one]}), [one])
-	assert_eq(EnemyAi.host_units(repo, null, {"regiments": ["no_such_regiment"]}), [])
+	assert_eq(EnemyAi.host_units(repo, null, SuiteData.filled(RaidHost.new(), {"regiments": [one, one]})), [one])
+	assert_eq(EnemyAi.host_units(repo, null, SuiteData.filled(RaidHost.new(), {"regiments": ["no_such_regiment"]})), [])
 
 
 ## --- spawning -------------------------------------------------------------
@@ -79,12 +79,12 @@ func test_new_campaign_spawns_every_host() -> void:
 	assert_gt(repo.raid_hosts.size(), 0, "the pack ships hosts")
 	assert_eq(EnemyAi.host_codes(s).size(), repo.raid_hosts.size())
 	var seen := 0
-	for h: Dictionary in repo.raid_hosts:
-		var code := String(h["host_code"])
+	for h: RaidHost in repo.raid_hosts:
+		var code := h.host_code
 		assert_true(s.ai_hosts.has(code), code)
 		assert_eq(s.ai_hosts[code].to_dict(), {"mode": "ASSEMBLE", "target_kind": "", "target_id": "",
 			"think_day": 0, "plunder": 0}, "the mind of " + code)
-		var start := ArmyRoute.pack_to_metres(repo, Vector2(float(h["start_x"]), float(h["start_y"])))
+		var start := ArmyRoute.pack_to_metres(repo, h.start_px)
 		var first := true
 		for rc: String in EnemyAi.host_units(repo, s, h):
 			seen += 1
@@ -130,9 +130,9 @@ func test_host_codes_and_regiments_of() -> void:
 	var sorted_codes := codes.duplicate()
 	sorted_codes.sort()
 	assert_eq(codes, sorted_codes, "dictionary order")
-	for h: Dictionary in repo.raid_hosts:
-		var mine := EnemyAi.regiments_of(s, String(h["host_code"]))
-		assert_eq(mine, EnemyAi.host_units(repo, s, h), "the units of " + String(h["host_code"]))
+	for h: RaidHost in repo.raid_hosts:
+		var mine := EnemyAi.regiments_of(s, h.host_code)
+		assert_eq(mine, EnemyAi.host_units(repo, s, h), "the units of " + h.host_code)
 	assert_eq(EnemyAi.regiments_of(s, "no_such_host"), [])
 
 
@@ -175,11 +175,11 @@ func test_foes_are_not_in_player_regiments() -> void:
 
 func test_a_foe_is_seated_once_at_its_foe_position() -> void:
 	var s := SuiteData.campaign(repo, 11)
-	var h: Dictionary = repo.raid_hosts[0]
+	var h := repo.raid_hosts[0]
 	var rc := String(EnemyAi.host_units(repo, s, h)[0])
 	var reg := Units.row(repo, rc, s)
 	var at := ArmyRoute.position_of(repo, s, reg)
-	var start := ArmyRoute.pack_to_metres(repo, Vector2(float(h["start_x"]), float(h["start_y"])))
+	var start := ArmyRoute.pack_to_metres(repo, h.start_px)
 	assert_eq(ArmyRoute.pack_to_metres(repo, at), start, "every reader finds the first unit at the assembly point")
 	# no town of the raider realm keeps a raised unit on its seat or in its
 	# camp: a seat one held went to the camp it left (ArmyGround.refill)
@@ -252,9 +252,9 @@ func _at_day(s: GameState, absolute: int) -> void:
 
 
 func test_assemble_waits_until_appear_day() -> void:
-	for h: Dictionary in repo.raid_hosts:
-		var code := String(h["host_code"])
-		var appear := int(h["appear_day"])
+	for h: RaidHost in repo.raid_hosts:
+		var code := h.host_code
+		var appear := h.appear_day
 		var s := SuiteData.campaign(repo, 11)
 		_at_day(s, appear - 1)
 		for e: Dictionary in EnemyAi.step_day(repo, s):
@@ -272,23 +272,23 @@ func test_only_the_hosts_whose_day_it_is_set_out() -> void:
 	var s := SuiteData.campaign(repo, 11)
 	var earliest := 9999
 	var latest := 0
-	for h: Dictionary in repo.raid_hosts:
-		earliest = mini(earliest, int(h["appear_day"]))
-		latest = maxi(latest, int(h["appear_day"]))
+	for h: RaidHost in repo.raid_hosts:
+		earliest = mini(earliest, h.appear_day)
+		latest = maxi(latest, h.appear_day)
 	assert_lt(earliest, latest, "the pack's hosts do not all come on one day")
 	_at_day(s, earliest)
 	var events := EnemyAi.step_day(repo, s)
 	var up := 0
-	for h: Dictionary in repo.raid_hosts:
-		var due := int(h["appear_day"]) <= earliest
+	for h: RaidHost in repo.raid_hosts:
+		var due := h.appear_day <= earliest
 		up += 1 if due else 0
-		assert_eq(String(s.ai_hosts[String(h["host_code"])].mode), "ADVANCE" if due else "ASSEMBLE",
-			String(h["host_code"]))
+		assert_eq(String(s.ai_hosts[h.host_code].mode), "ADVANCE" if due else "ASSEMBLE",
+			h.host_code)
 	assert_eq(events.size(), up, "one event for each host that sets out")
 	_at_day(s, latest)
 	EnemyAi.step_day(repo, s)
-	for h: Dictionary in repo.raid_hosts:
-		assert_eq(String(s.ai_hosts[String(h["host_code"])].mode), "ADVANCE")
+	for h: RaidHost in repo.raid_hosts:
+		assert_eq(String(s.ai_hosts[h.host_code].mode), "ADVANCE")
 
 
 func test_step_day_never_moves_or_orders_a_foe_by_itself_before_its_day() -> void:
@@ -307,8 +307,8 @@ func test_the_invasion_comes_to_its_camp_on_its_camp_day() -> void:
 		var s := opening.copy()
 		var row := EnemyAi.row_of(pack, s, host)
 		var units := EnemyAi.host_units(pack, s, row)
-		var day := int(row["camp_day"])
-		assert_lt(day, int(row["appear_day"]), "it camps before it crosses")
+		var day := row.camp_day
+		assert_lt(day, row.appear_day, "it camps before it crosses")
 		for back: int in [1, 0]:
 			_at_day(s, day - back)
 			EnemyAi.step_day(pack, s)
