@@ -1,5 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
+const Rows := preload("res://tests/view_rows.gd")
 ## Formations are retired in ordinary play — no order is
 ## accepted, no saved deployment adds a combat factor, old records still load.
 
@@ -51,25 +52,25 @@ func test_every_formation_order_is_refused_without_mutation() -> void:
 
 func test_an_old_formation_courier_lapses_on_arrival() -> void:
 	var f := _unit_fixture()
-	var before := [f.battle.att.formation.duplicate(true), f.battle.def.formation.duplicate(true)]
+	var before := [f.battle.att.formation.to_dict(), f.battle.def.formation.to_dict()]
 	var courier := Courier.new(7, "", f.a)
 	var order := CourierOrder.of_row({"action_code": "BATTLE_FORMATION", "battle_id": 981, "formation": "line"})
 	var result := CourierSystem.deliver_one(f.repo, f.state, courier, order)
 	assert_eq(result.type, "lapsed")
 	assert_eq(result.said, Msg.make(BattleFormation.RETIRED))
-	assert_eq([f.battle.att.formation, f.battle.def.formation], before)
+	assert_eq([f.battle.att.formation.to_dict(), f.battle.def.formation.to_dict()], before)
 
 
 func test_saved_deployments_add_no_combat_factor_and_round_trip() -> void:
 	var f := _unit_fixture()
-	f.battle.att.formation = {}
-	f.battle.def.formation = {}
+	f.battle.att.formation = null
+	f.battle.def.formation = null
 	var plain := BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), false)
 	BattleFormation.ensure(f.battle)
 	f.battle.att.formation.current = "wedge"
 	f.battle.att.formation.target = "line"
 	f.battle.att.formation.disorder_until = f.state.absolute_day() + 10
-	f.battle.conduct.unit_formations = {f.a: f.battle.att.formation.duplicate(true)}
+	f.battle.conduct.unit_formations[f.a] = f.battle.att.formation.clone() as Battle.Formation
 	f.battle.conduct.unit_formations[f.a].current = "line"
 	for attacking: bool in [false, true]:
 		var strength := BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), attacking)
@@ -78,6 +79,6 @@ func test_saved_deployments_add_no_combat_factor_and_round_trip() -> void:
 	assert_eq(BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), false), plain,
 		"an old saved line and its disorder change nothing")
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
-	assert_eq(restored.battles[0].conduct.unit_formations, f.battle.conduct.unit_formations, "old records load unchanged")
+	assert_eq(Rows.of(restored.battles[0].conduct.unit_formations), Rows.of(f.battle.conduct.unit_formations), "old records load unchanged")
 	BattleSystem.finish_day(f.repo, f.state)
 	assert_eq(f.battle.att.formation.current, "wedge", "nothing advances a retired deployment")

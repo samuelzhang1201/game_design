@@ -38,7 +38,7 @@ class Told:
 	var participants: Array[BattleRecord.Participant] = []   ## the realm's own units
 	var personnel := Personnel.new()
 	var identities: Dictionary[String, BattleRecord.Count] = {}   ## its own side's, {"commoner", "noble"}
-	var formations: Dictionary = {}   ## {its side: how it was drawn up}
+	var formations: Dictionary[String, Battle.Formation] = {}   ## its side's, by side
 	var reinforcements: Array[Battle.Arrival] = []
 	var orders: Array[BattleOrder] = []
 	var events: Array[Choice] = []

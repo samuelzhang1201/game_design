@@ -216,11 +216,17 @@ static func court_price(repo: DataRepository, outcome: String) -> Dictionary:
 
 
 ## The envoys' step of a parley: the enemy's opening in `called`, and the king's answers.
-static func decision(repo: DataRepository, state: GameState, battle: Battle) -> Dictionary:
+static func decision(repo: DataRepository, state: GameState, battle: Battle) -> BattleRite.Choice:
 	var id := battle.id
 	var opened := opening(repo, state, battle)
-	return {"token": "parley:%d:%d:%s" % [id, state.absolute_day(), STEP], "kind": BattleParley.KIND, "battle_id": id,
-		"step": STEP, "called": opened, "choices": choices_for(repo, state, battle, opened), "selected": ""}
+	var out := BattleRite.Choice.new()
+	out.token = "parley:%d:%d:%s" % [id, state.absolute_day(), STEP]
+	out.kind = BattleParley.KIND
+	out.battle_id = id
+	out.step = STEP
+	out.called = opened
+	out.choices = choices_for(repo, state, battle, opened)
+	return out
 
 
 ## The talk with no king there to answer it: his commander may grant nothing. Returns the day's lines.
@@ -235,11 +241,11 @@ static func unanswered(repo: DataRepository, state: GameState, battle: Battle) -
 
 ## The king's `choice` in `asked` (one of its choices), carried out. {talk: what was said and what
 ## it cost, over: whether the battle ended by it, events: the day's lines}.
-static func answer(repo: DataRepository, state: GameState, battle: Battle, asked: Dictionary, choice: String) -> Dictionary:
+static func answer(repo: DataRepository, state: GameState, battle: Battle, asked: BattleRite.Choice, choice: String) -> Dictionary:
 	var hosts := bound_hosts(repo, state, battle)
 	var line := __line(repo, state, battle, asked, choice)
 	var by_crown := choice.begins_with(OFFER)
-	var term := String(asked["called"]) if choice == ACCEPT else choice.trim_prefix(OFFER)
+	var term := asked.called if choice == ACCEPT else choice.trim_prefix(OFFER)
 	if choice != REFUSE and affordable(state, term) and (choice == ACCEPT or takes(repo, state, battle, term)):
 		line["agreed"] = outcome_of(repo, state, hosts, term, by_crown)
 		line["gold"] = gold_of(term)
@@ -259,11 +265,11 @@ static func is_news(line: Dictionary) -> bool:
 
 ## The talk as the battle's report, the day and the window have it. `agreed` "" for no terms,
 ## `choice` "" when no king answered.
-static func __line(repo: DataRepository, state: GameState, battle: Battle, asked: Dictionary, choice: String) -> Dictionary:
+static func __line(repo: DataRepository, state: GameState, battle: Battle, asked: BattleRite.Choice, choice: String) -> Dictionary:
 	var crown := BattleParley.crown_side(state, battle)
-	return {"kind": STEP, "battle_id": battle.id, "token": String(asked["token"]), "crown_side": crown,
+	return {"kind": STEP, "battle_id": battle.id, "token": asked.token, "crown_side": crown,
 		"crown": speaker(repo, state, battle, crown), "enemy": speaker(repo, state, battle, BattleParley.other_side(crown)),
-		"opening": String(asked["called"]), "choice": choice, "agreed": "", "gold": 0, "effects": [],
+		"opening": asked.called, "choice": choice, "agreed": "", "gold": 0, "effects": [],
 		"att": battle.att.codes(), "def": battle.def.codes(), "town": battle.town,
 		"place_x_m": battle.at().x, "place_y_m": battle.at().y}
 

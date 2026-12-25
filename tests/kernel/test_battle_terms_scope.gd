@@ -77,7 +77,7 @@ func test_freeze_records_parties_and_join_appends() -> void:
 	var b := Battle.from_dict({"id": 3, "att": [f.f1], "def": [f.p1], "place_x_m": 0, "place_y_m": 0, "town": ""})
 	f.state.battles.assign([b])
 	BattleRules.freeze(f.repo, f.state, b)
-	assert_eq(b.talk.parley.parties, {"att": [f.f1], "def": [f.p1]})
+	assert_eq(b.talk.parley.parties.to_dict(), {"att": [f.f1], "def": [f.p1]})
 	var e := Regiment.edit_of(f.state, f.p3)
 	e.x_m = 0
 	e.y_m = 100
@@ -86,16 +86,17 @@ func test_freeze_records_parties_and_join_appends() -> void:
 
 func test_old_parley_without_parties_defaults_to_current_members_and_roundtrips() -> void:
 	var f := _fixture(false)
-	f.state.battles[0].talk.parley.erase("parties")
+	f.state.battles[0].talk.parley.parties = null
 	assert_false("attack" in _legal(f, f.p1, f.f1), "old save: members default to parties")
-	var copy: Dictionary = JSON.parse_string(JSON.stringify(f.state.battles[1].talk.parley))
+	var copy: Dictionary = JSON.parse_string(JSON.stringify(f.state.battles[1].talk.parley.to_dict()))
 	assert_eq(copy.parties.att, [f.p2])
 
 
 func _withdrawal_fixture(survivor: int) -> Dictionary:
 	var f := _fixture(false)
 	var b: Battle = f.state.battles[0]
-	b.talk.parley.agreed = {"safe_withdrawal": {"policy": "protect", "until_day": f.state.absolute_day()}}
+	b.talk.parley.agreed.clear()
+	b.talk.parley.agreed["safe_withdrawal"] = ParleyTerms.Term.from_dict({"policy": "protect", "until_day": f.state.absolute_day()})
 	if survivor == 2:
 		f.state.battles[1].town = "T"
 	BattleMerge.day(f.repo, f.state)
@@ -200,7 +201,8 @@ func test_scoped_withdrawal_losses_freeze_and_replay_without_another_rng_draw() 
 
 func _surrender_fixture(survivor: int) -> Dictionary:
 	var f := _fixture(false)
-	f.state.battles[0].talk.parley.agreed = {"surrender": {"policy": "accept", "until_day": f.state.absolute_day()}}
+	f.state.battles[0].talk.parley.agreed.clear()
+	f.state.battles[0].talk.parley.agreed["surrender"] = ParleyTerms.Term.from_dict({"policy": "accept", "until_day": f.state.absolute_day()})
 	if survivor == 2:
 		f.state.battles[1].town = "T"
 	BattleMerge.day(f.repo, f.state)

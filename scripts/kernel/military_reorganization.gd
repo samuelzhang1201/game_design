@@ -584,7 +584,7 @@ static func _battle(state: GameState, battle: Battle, code: String, children: Ar
 		if held != null:
 			held.tie.living_hold_battle = battle.id
 		if battle.conduct.unit_formations.has(code):
-			battle.conduct.unit_formations[child] = battle.conduct.unit_formations[code].duplicate(true)
+			battle.conduct.unit_formations[child] = battle.conduct.unit_formations[code].clone() as Battle.Formation
 	for side: String in BattleSystem.SIDES:
 		battle.side(side).units.assign(_expanded_codes(battle.side(side).units, code, children))
 		var held_side := battle.side(side)

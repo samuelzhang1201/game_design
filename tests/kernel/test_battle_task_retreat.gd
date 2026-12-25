@@ -120,7 +120,7 @@ func test_protected_unit_withdrawal_does_not_protect_fighting_allies() -> void:
 	_issue(f, "withdraw")
 	_receive(f, "withdraw")
 	f.battle.def.order.kind = "attack"
-	f.battle.talk.parley = {"agreed": {"safe_withdrawal": {"policy": "protect"}}}
+	f.battle.talk.parley = ParleyTerms.from_dict({"agreed": {"safe_withdrawal": {"policy": "protect"}}})
 	var withdrawing := MilitaryRoster.fit(f.state, f.unit)
 	var holding := MilitaryRoster.fit(f.state, f.other)
 	_fight(f)

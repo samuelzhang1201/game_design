@@ -28,7 +28,7 @@ func _fixture(f2_at := Vector2i(3000, 0), p2_at := Vector2i.MAX) -> Dictionary:
 	var b1 := Battle.from_dict({"id": 1, "att": [f1], "def": [p1], "rounds": 1, "start_day": 5, "town": "",
 		"place_x_m": 0, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 1, "agreed": {}}})
 	var b2 := Battle.from_dict({"id": 2, "att": [p2], "def": [f2], "rounds": 3, "start_day": 3, "town": "",
-		"place_x_m": 80, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 2, "agreed": {"marker": 1}}})
+		"place_x_m": 80, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 2, "agreed": {"marker": {"policy": "kept"}}}})
 	state.battles.assign([b1, b2])
 	state.tick = 1
 	state.day = 7
@@ -68,7 +68,8 @@ func test_contact_inside_reach_merges_by_allegiance() -> void:
 	assert_eq(s.att.units, [f.f1, f.f2])
 	assert_eq(f.state.battle_aliases, {"2": 1})
 	assert_eq(s.start_day, 3)
-	assert_eq(s.sources["2"].talk.parley.agreed, {"marker": 1})
+	assert_eq(s.sources["2"].talk.parley.agreed.keys(), ["marker"])
+	assert_eq(s.sources["2"].talk.parley.agreed["marker"].policy, "kept")
 	assert_eq(events.size(), 1)
 	assert_eq(events[0].kind, "merge")
 	assert_eq(int(events[0].battle_id), 1)
@@ -225,7 +226,8 @@ func test_json_roundtrip_keeps_aliases_and_sources() -> void:
 	BattleMerge.day(f.repo, f.state)
 	var loaded := BattleScenario.roundtrip(f.state)
 	assert_eq(loaded.battle_aliases, {"2": 1})
-	assert_eq(loaded.battles[0].sources["2"].talk.parley.agreed, {"marker": 1})
+	assert_eq(loaded.battles[0].sources["2"].talk.parley.agreed.keys(), ["marker"])
+	assert_eq(loaded.battles[0].sources["2"].talk.parley.agreed["marker"].policy, "kept")
 	assert_eq(BattleSystem.battle_by_id(loaded, 2).id, 1)
 	var d: Dictionary = f.state.to_dict()
 	d.erase("battle_aliases")

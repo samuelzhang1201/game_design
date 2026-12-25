@@ -695,9 +695,9 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	battle.last_resolved_day = 9
 	battle.att.order = null
 	battle.def.order = null
-	battle.talk.parley = {}
-	battle.att.formation = {}
-	battle.def.formation = {}
+	battle.talk.parley = null
+	battle.att.formation = null
+	battle.def.formation = null
 	var battle_id := battle.id
 	var saved := state.to_dict()
 	saved.erase("military_migration")
@@ -731,8 +731,8 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	assert_eq(BattleOrders.kind(imported, "def"), "hold")
 	assert_false(Msg.is_blank(imported.att.order.reason))
 	assert_false(Msg.is_blank(imported.def.order.reason))
-	assert_true(not imported.talk.parley.is_empty())
-	assert_true(not imported.att.formation.is_empty())
+	assert_not_null(imported.talk.parley)
+	assert_not_null(imported.att.formation)
 	var row := imported.to_dict()
 	var drawn := battle.to_dict()
 	for side: String in BattleSystem.SIDES:

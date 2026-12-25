@@ -61,12 +61,12 @@ func test_live_terms_and_charge_law_block_only_actual_actions() -> void:
 	_issue(f, "charge", "charge")
 	_receive(f, "charge")
 	assert_eq(_action_factor(f, f.a).source, "order:attack")
-	f.battle.talk.parley = {"agreed": {"tactics": {"policy": "restrained"}}}
+	f.battle.talk.parley = ParleyTerms.from_dict({"agreed": {"tactics": {"policy": "restrained"}}})
 	assert_eq(_action_factor(f, f.a).source, "order:hold")
-	f.battle.talk.parley = {}
+	f.battle.talk.parley = null
 	_issue(f, "advance", "advance")
 	_receive(f, "advance")
-	f.battle.talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
+	f.battle.talk.parley = ParleyTerms.from_dict({"agreed": {"ceasefire": {"policy": "protect"}}})
 	var events: Array = []
 	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	assert_eq(f.battle.rounds, 0)
@@ -297,10 +297,10 @@ func test_pursuit_live_terms_control_and_cancellation_stop_authorization() -> vo
 	f.state.law_in_force["unit:" + f.a] = LawsHeld.new({"battle_tactics": LawVersion.new("restrained", 100)})
 	assert_null(Drawn.pair_of(f, f.enemy))
 	f.state.law_in_force.erase("unit:" + f.a)
-	f.battle.talk.parley = {"agreed": {"safe_withdrawal": {"policy": "protect"}}}
+	f.battle.talk.parley = ParleyTerms.from_dict({"agreed": {"safe_withdrawal": {"policy": "protect"}}})
 	assert_null(Drawn.pair_of(f, f.enemy), "nobody strikes a protected withdrawal")
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
-	f.battle.talk.parley = {}
+	f.battle.talk.parley = null
 	_issue(f, "cancel-pursue", "cancel")
 	assert_eq(Drawn.context(f, f.enemy).kind, "pursuit")
 	_receive(f, "cancel-pursue")

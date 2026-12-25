@@ -84,9 +84,9 @@ func test_departed_party_does_not_protect_an_unrelated_ally_or_disclose_to_forei
 func test_departed_counterparty_cannot_be_replaced_by_an_unrelated_opponent() -> void:
 	var f := _fixture(2)
 	var battle: Battle = f.state.battles[0]
-	var parties: Dictionary = battle.sources["2"].talk.parley.parties
+	var parties: ParleyTerms.Parties = battle.sources["2"].talk.parley.parties
 	for side: String in BattleSystem.SIDES:
-		for code: String in parties[side]:
+		for code: String in parties.of(side):
 			if code != f.protected:
 				for live_side: String in BattleSystem.SIDES:
 					battle.side(live_side).units.erase(code)

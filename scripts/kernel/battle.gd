@@ -152,8 +152,8 @@ class Side:
 	## The one the king named to lead it, and the number of that naming (BattleCommand).
 	var nominee := ""
 	var nominee_seq := 0
-	## How it is drawn up (BattleFormation), empty before.
-	var formation: Dictionary = {}
+	## How it was last drawn up (BattleFormation), null before it was.
+	var formation: Formation = null
 	## The day from which it can be inspired again, and the day a reward's heart lasts to.
 	var inspire_cooldown := 0
 	var inspire_until := 0
@@ -178,8 +178,8 @@ class Side:
 	func _sometimes() -> Array[String]:
 		return SOMETIMES
 
-	func _new_part(_field: String) -> StateRecord:
-		return Order.new()
+	func _new_part(field: String) -> StateRecord:
+		return Formation.new() if field == "formation" else Order.new()
 
 
 ## What a side was told: the order, why, and the warrant and the day of one of the king's.
@@ -204,6 +204,52 @@ class Order:
 
 	func _sometimes() -> Array[String]:
 		return SOMETIMES
+
+
+## A side's or a unit's deployment. No order changes one (BattleFormation.RETIRED): a save's
+## stays as it is.
+class Formation:
+	extends StateRecord
+	const SOMETIMES: Array[String] = ["current", "previous", "target", "progress",
+		"required_progress", "disorder_until", "last_progress_day", "reason", "order_id"]
+	var current := ""
+	var previous := ""
+	var target := ""
+	var progress := 0
+	var required_progress := 0
+	var disorder_until := 0
+	var last_progress_day := 0
+	var reason: Variant = ""
+	var order_id := 0
+
+	static func from_dict(d: Dictionary) -> Formation:
+		var formation := Formation.new()
+		formation.read(d)
+		return formation
+
+	func _always() -> Array[String]:
+		return []
+
+	func _sometimes() -> Array[String]:
+		return SOMETIMES
+
+
+## What the crown's commander says of one of the foe's units (BattleTacticChoice).
+class Hint:
+	extends StateRecord
+	const ALWAYS: Array[String] = ["by", "unit", "sure", "tactic"]
+	var by := ""
+	var unit := ""
+	var sure := 0
+	var tactic := ""
+
+	static func from_dict(d: Dictionary) -> Hint:
+		var hint := Hint.new()
+		hint.read(d)
+		return hint
+
+	func _always() -> Array[String]:
+		return ALWAYS
 
 
 ## The point of the field, metres on the map.
@@ -256,8 +302,8 @@ class Conduct:
 	## {unit: tactic} once the choice was offered, {} included; null before.
 	var tactics: Variant = null
 	## One a battle, not one a side: the word of the crown's commander on one unit.
-	var hint: Dictionary = {}
-	var unit_formations: Dictionary = {}
+	var hint: Hint = null
+	var unit_formations: Dictionary[String, Formation] = {}
 
 	## The tactics chosen so far; empty while none was offered.
 	func chosen() -> Dictionary:
@@ -269,19 +315,25 @@ class Conduct:
 	func _sometimes() -> Array[String]:
 		return SOMETIMES
 
+	func _new_part(_field: String) -> StateRecord:
+		return Hint.new()
+
 
 ## What was said before blows: the frozen terms (BattleRules) and the rites (BattleParley).
 class Talk:
 	extends StateRecord
 	const SOMETIMES: Array[String] = ["parley", "rites"]
-	var parley: Dictionary = {}
-	var rites: Dictionary = {}
+	var parley: ParleyTerms = null
+	var rites: BattleRite = null
 
 	func _always() -> Array[String]:
 		return []
 
 	func _sometimes() -> Array[String]:
 		return SOMETIMES
+
+	func _new_part(field: String) -> StateRecord:
+		return ParleyTerms.new() if field == "parley" else BattleRite.new()
 
 
 ## Who broke, who fled and what was left behind.

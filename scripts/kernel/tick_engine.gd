@@ -192,11 +192,11 @@ func _offer_parley(state: GameState, id: int) -> Progress:
 		return offer
 	if offer.status == Progress.COMPLETE:
 		var battle := BattleSystem.battle_by_id(state, id)
-		var token := String(battle.talk.rites["token"])
+		var token := battle.talk.rites.token
 		var today := DayResolution.edit_of(state)
 		today.journal.battles.append_array(offer.events)
 		if BattleParley.is_news(offer.duel) and not today.journal.has_battle_token(token):
-			var line: Dictionary = offer.duel
+			var line := offer.duel.to_dict()
 			line.merge({"kind": "duel", "battle_id": id, "token": token, "crown_side": BattleParley.crown_side(state, battle),
 				"att": battle.att.codes(), "def": battle.def.codes(),
 				"town": battle.town, "place_x_m": battle.at().x, "place_y_m": battle.at().y}, true)
