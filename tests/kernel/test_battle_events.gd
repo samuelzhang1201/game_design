@@ -152,15 +152,15 @@ func test_bold_commander_obeys_law_and_hidden_enemy_changes_are_inert() -> void:
 	var battle: Battle = f.battle
 	battle.talk.parley = {"agreed": {"tactics": {"policy": "restrained"}}}
 	f.state.king_state.x_m = 10000000
-	var event := {"battle_id": Drawn.ID, "event_id": "ev_32", "side": "att", "unit": f.code, "commander_id": commander}
-	assert_eq(BattleEvents.commander_choice(f.repo, f.state, f.state.battle_events[event.token]), "organize")
+	var event := BattleEvent.from_dict({"token": "hand", "battle_id": Drawn.ID, "event_id": "ev_32", "side": "att", "unit": f.code, "commander_id": commander})
+	assert_eq(BattleEvents.commander_choice(f.repo, f.state, event), "organize")
 	battle.talk.parley = {}
-	var chosen := BattleEvents.commander_choice(f.repo, f.state, f.state.battle_events[event.token])
+	var chosen := BattleEvents.commander_choice(f.repo, f.state, event)
 	for foe: Regiment in f.state.foes.values():
 		foe.morale = 0
 		foe.supplies = 0
 		foe.x_m = 99999999
-	assert_eq(BattleEvents.commander_choice(f.repo, f.state, f.state.battle_events[event.token]), chosen)
+	assert_eq(BattleEvents.commander_choice(f.repo, f.state, event), chosen)
 	battle.talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
 	var offered := BattleEvents.offer(f.repo, f.state, Drawn.ID)
 	assert_eq(offered.status, "complete")
@@ -474,8 +474,8 @@ func test_commander_score_hand_values_and_stable_choice_tie() -> void:
 	person.attributes.boldness = 10
 	person.attributes.compassion = 0
 	person.skills.sk_martial = 5
-	var event := {"battle_id": 430, "event_id": "ev_32", "side": "att", "unit": f.code, "known_context": {"morale": 100}}
-	assert_eq(BattleEvents.commander_choice(f.repo, f.state, f.state.battle_events[event.token]), "charge", "charge 0+2*10+1*5=25; organize 2-10+5=-3")
+	var event := BattleEvent.from_dict({"token": "hand", "battle_id": 430, "event_id": "ev_32", "side": "att", "unit": f.code, "known_context": {"morale": 100}})
+	assert_eq(BattleEvents.commander_choice(f.repo, f.state, event), "charge", "charge 0+2*10+1*5=25; organize 2-10+5=-3")
 	for row: Dictionary in f.repo.battle_event_choices:
 		if row.event_id == "ev_32":
 			row.score = 0
@@ -483,7 +483,7 @@ func test_commander_score_hand_values_and_stable_choice_tie() -> void:
 			row.martial = 0
 			row.compassion = 0
 	f.repo.battle_event_choices.reverse()
-	assert_eq(BattleEvents.commander_choice(f.repo, f.state, f.state.battle_events[event.token]), "charge", "Stable ID sorts charge before organize when both score zero")
+	assert_eq(BattleEvents.commander_choice(f.repo, f.state, event), "charge", "Stable ID sorts charge before organize when both score zero")
 
 func test_charge_exposure_hand_calculation_and_protection() -> void:
 	var f := Drawn.draw_up(Drawn.field(SuiteData.repo(), 4301, ["infantry"], ["infantry"]))
