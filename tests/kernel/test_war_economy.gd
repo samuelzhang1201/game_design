@@ -13,7 +13,7 @@ func test_every_works_row_is_a_strategic_good_and_a_family_has_one_glyph() -> vo
 	assert_gt(repo.war_works.size(), 0)
 	var glyph_of: Dictionary = {}
 	for good: String in repo.war_works:
-		assert_eq(String(repo.goods_economy_of(good)["pool"]), "strategic", good)
+		assert_eq(repo.goods_economy_of(good).pool, "strategic", good)
 		var row: Dictionary = repo.war_works[good]
 		assert_true(WarMarkGlyph.knows(String(row["glyph"])), "%s's glyph" % good)
 		if glyph_of.has(row["family"]):

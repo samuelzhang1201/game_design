@@ -57,7 +57,7 @@ static func plan(repo: DataRepository, state: GameState) -> Array:
 			var own := int(fed.get(good, 0))
 			var ge := repo.goods_economy_of(good)
 			rows.append({"cell": cell, "code": code, "good": good, "need": need, "own": own,
-				"buy": need - own, "gold": (need - own) * int(ge["price_gold"]), "pool": String(ge["pool"])})
+				"buy": need - own, "gold": (need - own) * ge.price_gold, "pool": ge.pool})
 	return rows
 
 ## Whether a building needs goods to work.

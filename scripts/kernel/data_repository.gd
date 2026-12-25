@@ -254,10 +254,9 @@ var war_drills: Array = []
 var war_equipment: Array = []
 ## data/screens/war_room/war_folio_sections.csv, file order: [{key, label}].
 var war_folio_sections: Array = []
-## data/economy/workshop_rates.csv: [{rate_permille, word, ledger_label}], lowest
-## rate first — the rates WORKSHOP_RATE accepts and how each is said
-## (WorkshopSystem).
-var workshop_rates: Array = []
+## data/economy/workshop_rates.csv, the lowest rate first: the rates WORKSHOP_RATE accepts
+## and how each is said (WorkshopSystem).
+var workshop_rates: Array[WorkshopRate] = []
 ## data/intel/courier_kinds.csv: kind -> {speed_permille, fee_gold, offered}.
 var courier_kinds: Dictionary = {}
 ## data/realm/laws.csv by law_code, in file order: the order the pages and the couriers go by.
@@ -318,11 +317,10 @@ var weather_odds: Dictionary = {}
 var landmark_names: Dictionary = {}
 ## data/economy/manor_buildings.csv by building_code, with what each eats (building_inputs.csv).
 var manor_buildings: Dictionary[String, BuildingRule] = {}
-## data/economy/goods_economy.csv: good_code -> {pool, price_gold, growth_permille};
-## goods_economy_defaults.csv: tag -> the same, for a
-## good the table does not name.
-var goods_economy: Dictionary = {}
-var goods_economy_defaults: Dictionary = {}
+## data/economy/goods_economy.csv by good_code, and goods_economy_defaults.csv by tag for a
+## good the table does not name; `goods_economy_of` answers for any good.
+var goods_economy: Dictionary[String, GoodWorth] = {}
+var goods_economy_defaults: Dictionary[String, GoodWorth] = {}
 ## data/economy/manor_focus.csv by focus_code, in file order: a tie between two goods goes by it.
 var manor_focus: Dictionary[String, FocusRule] = {}
 ## data/economy/manor_estates.csv in file order; MapObjects.estate_rows picks an industry's.
@@ -358,16 +356,15 @@ var concerns: Array[Dictionary] = []
 ## The rows of data/story/arc_beats.csv: the branch an ended story brings before the
 ## council, and the first month it may come (ChapterArcs).
 var arc_beats: Array[Dictionary] = []
-## The factions (FactionSystem): faction_id -> its row of data/council/factions.csv;
-## stage_code -> its row of faction_escalation.csv; the rows of faction_leverage.csv
-## and of faction_beats.csv, the beats a faction brings before the council
-## (one without a stage is an ending).
-var factions: Dictionary = {}
-var faction_stages: Dictionary = {}
-var faction_leverage: Array[Dictionary] = []
-## What each faction asks for, in its order (FactionOrders): the rows of faction_demands.csv.
-var faction_demands: Array[Dictionary] = []
-var faction_beats: Array[Dictionary] = []
+## The factions (FactionSystem), by faction_id, and the stages one can stand at, by stage_code,
+## the first first.
+var factions: Dictionary[String, FactionRule] = {}
+var faction_stages: Dictionary[String, FactionStage] = {}
+## What the state gives them, what they ask for and what they bring before the council, each in
+## its file's order: a faction asks for the first thing not granted and brings one beat a month.
+var faction_leverage: Array[FactionLeverage] = []
+var faction_demands: Array[FactionDemand] = []
+var faction_beats: Array[FactionBeat] = []
 var world_rules: Dictionary = {}
 var claim_types: Dictionary = {}
 ## event_id -> scene prose from game_story/RANDOM_EVENTS.md (see StorySource), with
@@ -489,19 +486,15 @@ func world_table(domain: String, area: String) -> Dictionary:
 func world_row(domain: String, area: String, code: String) -> Dictionary:
 	return world_table(domain, area).get(code, {})
 
-## A good's pool, whole-gold price and monthly growth per mille: its own
-## row, else its first tag's default row, else civil at 1 gold growing 0.
-func goods_economy_of(good_code: String) -> Dictionary:
-	var row: Dictionary = goods_economy.get(good_code, {})
-	if row.is_empty():
-		var tags := String(world_row("economy", "goods", good_code).get("tags", "")).split("|", false)
-		if not tags.is_empty():
-			row = goods_economy_defaults.get(String(tags[0]), {})
-	if row.is_empty():
-		return {"pool": "civil", "price_gold": 1, "growth_permille": 0}
-	return {"pool": String(row.get("pool", "civil")),
-		"price_gold": int(float(row.get("price_gold", 1))),
-		"growth_permille": int(float(row.get("growth_permille", 0)))}
+## What a good is worth: by its own row, else its first tag's, else a civil good's at 1 gold
+## that does not grow.
+func goods_economy_of(good_code: String) -> GoodWorth:
+	if goods_economy.has(good_code):
+		return goods_economy[good_code]
+	var tags := String(world_row("economy", "goods", good_code).get("tags", "")).split("|", false)
+	if not tags.is_empty() and goods_economy_defaults.has(tags[0]):
+		return goods_economy_defaults[tags[0]]
+	return GoodWorth.new()
 
 func register_table(domain: String, area: String, table: Dictionary) -> void:
 	if not world_tables.has(domain):

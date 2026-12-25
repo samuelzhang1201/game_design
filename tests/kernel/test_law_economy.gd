@@ -263,9 +263,9 @@ func _hand_repo() -> DataRepository:
 		"good_code": "grain", "biomes": [1] as Array[int], "yield_per_1000": 12.0, "switch_cost_gold": 20,
 		"transition_ticks": 2, "default_on": ["1"] as Array[String]})}
 	r.goods_economy = {
-		"grain": {"good_code": "grain", "pool": "civil", "price_gold": "1", "growth_permille": "2"},
-		"wood": {"good_code": "wood", "pool": "civil", "price_gold": "1", "growth_permille": "3"},
-		"iron": {"good_code": "iron", "pool": "strategic", "price_gold": "4", "growth_permille": "3"},
+		"grain": SuiteData.filled(GoodWorth.new(), {"pool": "civil", "price_gold": 1, "growth_permille": 2}),
+		"wood": SuiteData.filled(GoodWorth.new(), {"pool": "civil", "price_gold": 1, "growth_permille": 3}),
+		"iron": SuiteData.filled(GoodWorth.new(), {"pool": "strategic", "price_gold": 4, "growth_permille": 3}),
 	}
 	r.world_schema = [
 		{"path": "economy.provinces.*.rural_population", "type": "int", "min": "0",

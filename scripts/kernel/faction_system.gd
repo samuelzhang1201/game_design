@@ -21,8 +21,8 @@ static func found(repo: DataRepository, state: GameState, faction: String, stage
 		commitment: int, members: Array) -> bool:
 	if state.factions.has(faction):
 		return false
-	var row: Dictionary = repo.factions.get(faction, {})
-	if row.is_empty() or not repo.faction_stages.has(stage) or not state.characters.has(String(row["leader"])):
+	var rule: FactionRule = repo.factions.get(faction)
+	if rule == null or not repo.faction_stages.has(stage) or not state.characters.has(rule.leader):
 		push_error("FactionSystem: no such faction, stage or leader: %s at %s" % [faction, stage])
 		return false
 	var f := Faction.new()
@@ -30,7 +30,7 @@ static func found(repo: DataRepository, state: GameState, faction: String, stage
 	f.stage_tick = state.tick
 	state.factions[faction] = f
 	var why := Msg.make("faction.reason.founded")
-	__enter(state, f, String(row["leader"]), commitment, false, why)
+	__enter(state, f, rule.leader, commitment, false, why)
 	for named: String in members:
 		var who := named.trim_prefix("?")
 		if who != "" and __may_stand(state, who):
@@ -78,7 +78,7 @@ static func commit(state: GameState, faction: String, who: String, delta: int, r
 ## `who` leaves `faction` by the story's word, and is not drawn in again; an event may
 ## still bring him back (`join`). False for its leader and for one who is no member.
 static func leave(repo: DataRepository, state: GameState, faction: String, who: String, reason: Variant) -> bool:
-	if not stands(state, faction) or who == String(repo.factions[faction]["leader"]) \
+	if not stands(state, faction) or who == repo.factions[faction].leader \
 			or not state.factions[faction].members.has(who):
 		return false
 	var f := state.factions[faction]
@@ -93,7 +93,7 @@ static func end(repo: DataRepository, state: GameState, faction: String, reason:
 	if not stands(state, faction):
 		return false
 	state.factions[faction].over_tick = state.tick
-	__log(state, state.factions[faction], "over", String(repo.factions[faction]["leader"]), 0, reason)
+	__log(state, state.factions[faction], "over", repo.factions[faction].leader, 0, reason)
 	return true
 
 
@@ -117,7 +117,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 		if not stands(state, faction) or not repo.factions.has(faction):
 			continue
 		var f := state.factions[faction]
-		var leader := String(repo.factions[faction]["leader"])
+		var leader := repo.factions[faction].leader
 		if not __may_stand(state, leader):
 			end(repo, state, faction, Msg.make("faction.reason.leaderless"))
 			continue
@@ -133,57 +133,54 @@ static func admin_capacity(repo: DataRepository, state: GameState) -> float:
 	var taken := 0.0
 	for faction: String in state.factions:
 		if stands(state, faction):
-			taken += float(repo.faction_stages[state.factions[faction].stage]["admin_capacity"])
+			taken += repo.faction_stages[state.factions[faction].stage].admin_capacity
 	return taken
 
 
-## The houses that stand in the crown's way, sorted: family -> the row of the highest
-## stage a faction with an open member of theirs stands at, {dues_withheld_permille,
-## summons, lays_decrees_aside}, where that stage asks anything of its houses. The
+## The houses that stand in the crown's way, sorted, and how: by the stage of a faction with
+## an open member of theirs, the hardest on each count for a house with members in two. The
 ## crown's own house is never one. While the faction's `enforced_by` holds, its houses
 ## pay their dues and read out the decrees, and are no readier to answer a summons.
-static func obstructing(repo: DataRepository, state: GameState) -> Dictionary:
-	var out := {}
+static func obstructing(repo: DataRepository, state: GameState) -> Dictionary[String, FactionStage.Obstruction]:
+	var out: Dictionary[String, FactionStage.Obstruction] = {}
 	for faction: String in state.factions:
 		if not stands(state, faction) or not repo.factions.has(faction):
 			continue
 		var f := state.factions[faction]
-		var row: Dictionary = repo.faction_stages[f.stage]
-		var held := int(row["dues_withheld_permille"])
-		var aside := String(row["lays_decrees_aside"]) == "yes"
-		var summons := int(row["summons"])
-		if held == 0 and not aside and summons == 0:
+		var how := repo.faction_stages[f.stage].obstruction
+		if how == null:
 			continue
-		if TriggerDsl.evaluate(String(repo.factions[faction]["enforced_by"]), state, repo):
-			held = 0
-			aside = false
+		if TriggerDsl.evaluate(repo.factions[faction].enforced_by, state, repo):
+			how = how.enforced()
 		for who: String in f.member_ids():
 			var family := (state.characters[who] as Character).family_name
 			if family == "" or family == MapManors.crown(state) or f.members[who].hidden:
 				continue
-			var worst: Dictionary = out.get(family, {"dues_withheld_permille": 0, "summons": 0, "lays_decrees_aside": false})
-			out[family] = {"dues_withheld_permille": maxi(held, int(worst["dues_withheld_permille"])),
-				"summons": mini(summons, int(worst["summons"])),
-				"lays_decrees_aside": aside or bool(worst["lays_decrees_aside"])}
+			out[family] = how.harder(out[family]) if out.has(family) else how
 	out.sort()
 	return out
 
 
+## How one house stands in the crown's way: nothing asked where it does not.
+static func obstruction_of(repo: DataRepository, state: GameState, family: String) -> FactionStage.Obstruction:
+	return obstructing(repo, state).get(family, FactionStage.Obstruction.new())
+
+
 ## Whether the house that holds `province` lays the king's decrees aside there.
 static func lays_aside(repo: DataRepository, state: GameState, province: String) -> bool:
-	return bool((obstructing(repo, state).get(MapManors.controller_of(repo, state, province), {}) as Dictionary).get("lays_decrees_aside", false))
+	return obstruction_of(repo, state, MapManors.controller_of(repo, state, province)).lays_decrees_aside
 
 
 ## Whether `faction` stands in name only: nobody is in it beside its leader, seen or
 ## unseen, or it has the power for no more than grumbling, the first of the stages.
 static func spent(repo: DataRepository, state: GameState, faction: String) -> bool:
 	return stands(state, faction) and (state.factions[faction].members.size() == 1 \
-		or int(repo.faction_stages[state.factions[faction].stage]["stage"]) == 1)
+		or repo.faction_stages[state.factions[faction].stage].rank == 1)
 
 
 ## Whether the event is one a faction brings before the council by itself.
 static func is_beat(repo: DataRepository, event_id: String) -> bool:
-	return repo.faction_beats.any(func(beat: Dictionary) -> bool: return repo.branch_opens(String(beat["branch"]), event_id))
+	return repo.faction_beats.any(func(beat: FactionBeat) -> bool: return repo.branch_opens(beat.branch, event_id))
 
 
 ## How far `who` would go against the king beside `leader`, 0..100: half way for
@@ -254,10 +251,10 @@ static func __log(state: GameState, f: Faction, kind: String, who: String, delta
 static func known_log(repo: DataRepository, state: GameState, faction: String) -> Array:
 	var f := state.factions[faction]
 	var out: Array = []
-	var at := int(repo.faction_stages[f.stage]["stage"])   # the stage after the line read, from the last one back
+	var at := repo.faction_stages[f.stage].rank   # the stage after the line read, from the last one back
 	var secret: Array = repo.faction_stages.keys().filter(func(stage: String) -> bool:
 		return __hidden(repo, state, faction, stage)).map(func(stage: String) -> int:
-			return int(repo.faction_stages[stage]["stage"]))
+			return repo.faction_stages[stage].rank)
 	for i in range(f.history.size() - 1, -1, -1):
 		var line: Dictionary = f.history[i]
 		var who := String(line["who"])
@@ -339,22 +336,22 @@ static func __power(repo: DataRepository, state: GameState, faction: String, f: 
 	for family: String in houses:
 		sum += men_of(repo, state, family) * int(houses[family])
 	var leverage := 0
-	for row: Dictionary in leverage_of(repo, state, faction):
-		leverage += int(row["power"])
+	for given in leverage_of(repo, state, faction):
+		leverage += given.power
 	@warning_ignore("integer_division")  # hundredths of a point
 	return maxi(0, sum * cohesion_of(repo, state, f) / 1000 + leverage * 100)
 
 
 ## What the state gives the faction or takes from it now: the rows of faction_leverage.csv.
-static func leverage_of(repo: DataRepository, state: GameState, faction: String) -> Array:
-	return repo.faction_leverage.filter(func(row: Dictionary) -> bool:
-		return String(row["faction_id"]) == faction and TriggerDsl.evaluate(String(row["requires"]), state, repo))
+static func leverage_of(repo: DataRepository, state: GameState, faction: String) -> Array[FactionLeverage]:
+	return repo.faction_leverage.filter(func(given: FactionLeverage) -> bool:
+		return given.faction_id == faction and TriggerDsl.evaluate(given.requires, state, repo))
 
 
-## The row of the stage after `stage` that the faction may come to; {} past its cap.
-static func stage_after(repo: DataRepository, faction: String, stage: String) -> Dictionary:
-	var next: Dictionary = repo.faction_stages.get(String(repo.faction_stages[stage]["escalates_to"]), {})
-	return next if not next.is_empty() and int(next["stage"]) <= int(repo.factions[faction]["stage_cap"]) else {}
+## The stage after `stage` that the faction may come to; null past its cap.
+static func stage_after(repo: DataRepository, faction: String, stage: String) -> FactionStage:
+	var next: FactionStage = repo.faction_stages.get(repo.faction_stages[stage].escalates_to)
+	return next if next != null and next.rank <= repo.factions[faction].stage_cap else null
 
 
 ## What comes after the stage the king was told of, and from when, as a message; {} at the
@@ -365,10 +362,10 @@ static func next_known(repo: DataRepository, state: GameState, faction: String) 
 	if f.told == "":
 		return {}
 	var next := stage_after(repo, faction, f.told)
-	if next.is_empty():
+	if next == null:
 		return {}
-	var from := f.stage_tick + int(repo.faction_stages[f.told]["min_ticks_at_stage"]) if f.stage == f.told else 0
-	return Msg.make("letter.text.faction_next", {"next": DataRepository.authored(next, "label"),
+	var from := f.stage_tick + repo.faction_stages[f.told].least_ticks if f.stage == f.told else 0
+	return Msg.make("letter.text.faction_next", {"next": next.named(),
 		"date": Calendar.month(maxi(from, state.tick + 1))})
 
 
@@ -405,22 +402,20 @@ static func cohesion_of(repo: DataRepository, state: GameState, f: Faction) -> i
 ## to hear; one stage down when it has lost the power of its own.
 static func __settle_stage(repo: DataRepository, state: GameState, faction: String) -> void:
 	var f := state.factions[faction]
-	var row: Dictionary = repo.faction_stages[f.stage]
+	var at := repo.faction_stages[f.stage]
 	var power := power_of(repo, state, faction)
-	var next := String(row["escalates_to"])
-	var to := ""
-	if power < int(row["min_faction_power"]) * 100:
-		to = String(row["deescalates_to"])
-	elif repo.faction_stages.has(next) and state.tick - f.stage_tick >= int(row["min_ticks_at_stage"]) \
-			and int(repo.faction_stages[next]["stage"]) <= int(repo.factions[faction]["stage_cap"]) \
-			and power >= int(repo.faction_stages[next]["min_faction_power"]) * 100 \
+	var next := stage_after(repo, faction, f.stage)
+	var to: FactionStage = null
+	if not at.borne_by(power):
+		to = repo.faction_stages.get(at.deescalates_to)
+	elif next != null and state.tick - f.stage_tick >= at.least_ticks and next.borne_by(power) \
 			and not __waits(repo, state, faction, f.stage):
 		to = next
-	if not repo.faction_stages.has(to):
+	if to == null:
 		return
-	__log(state, f, "stage", "", int(repo.faction_stages[to]["stage"]) - int(row["stage"]),
+	__log(state, f, "stage", "", to.rank - at.rank,
 		Msg.make("faction.reason.stronger" if to == next else "faction.reason.weaker"))
-	f.stage = to
+	f.stage = to.stage_code
 	f.stage_tick = state.tick
 
 
@@ -428,9 +423,8 @@ static func __settle_stage(repo: DataRepository, state: GameState, faction: Stri
 ## by anybody, or by a Spymaster; a stage with a secret beat, once the king has heard it.
 static func __tell(repo: DataRepository, state: GameState, faction: String) -> void:
 	var f := state.factions[faction]
-	var row: Dictionary = repo.faction_stages[f.stage]
 	if f.told == f.stage \
-			or (String(row["visible_without_spymaster"]) != "yes" and not state.council.has("spymaster")) \
+			or (not repo.faction_stages[f.stage].seen_by_all and not state.council.has("spymaster")) \
 			or __hidden(repo, state, faction, f.stage):
 		return
 	f.told = f.stage
@@ -449,9 +443,8 @@ static func __hidden(repo: DataRepository, state: GameState, faction: String, st
 
 
 static func __unheard(repo: DataRepository, state: GameState, faction: String, stage: String, secret: bool) -> bool:
-	return repo.faction_beats.any(func(beat: Dictionary) -> bool:
-		return String(beat["faction_id"]) == faction and String(beat["stage"]) == stage \
-			and (String(beat["secret"]) == "yes") == secret \
+	return repo.faction_beats.any(func(beat: FactionBeat) -> bool:
+		return beat.faction_id == faction and beat.stage == stage and beat.secret == secret \
 			and not state.factions[faction].heard.has(stage))
 
 
@@ -465,22 +458,17 @@ static func __bring(repo: DataRepository, state: GameState, faction: String) -> 
 	if __in_council(repo, state):
 		return
 	var f := state.factions[faction]
-	var stands_at := int(repo.faction_stages[f.stage]["stage"])
-	for beat: Dictionary in repo.faction_beats:
-		var stage := String(beat["stage"])
-		var named := String(beat["branch"]) if stage == "" else stage   # what `heard` keeps it by
-		if String(beat["faction_id"]) != faction or f.heard.has(named) or state.tick < int(beat["from_tick"]):
+	var stands_at := repo.faction_stages[f.stage].rank
+	for beat in repo.faction_beats:
+		if beat.faction_id != faction or f.heard.has(beat.key()) or not beat.in_season(state.tick):
 			continue
-		if String(beat["to_tick"]) != "" and state.tick > int(beat["to_tick"]):
+		if beat.ending and __hidden(repo, state, faction, f.stage):
 			continue
-		var secret := String(beat["secret"]) == "yes"
-		if String(beat["ending"]) == "yes" and __hidden(repo, state, faction, f.stage):
+		if beat.stage != "" and (stands_at < repo.faction_stages[beat.stage].rank or (beat.secret and beat.stage != f.stage)):
 			continue
-		if stage != "" and (stands_at < int(repo.faction_stages[stage]["stage"]) or (secret and stage != f.stage)):
+		if EventEffects.apply("branch:" + beat.branch, state, repo).is_empty() and (beat.secret or beat.stage == ""):
 			continue
-		if EventEffects.apply("branch:" + String(beat["branch"]), state, repo).is_empty() and (secret or stage == ""):
-			continue
-		f.heard[named] = state.tick
+		f.heard[beat.key()] = state.tick
 		return
 
 

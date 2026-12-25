@@ -44,6 +44,10 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   A building is a `BuildingRule` (`repo.manor_buildings[code]`) that carries what it eats and what
   it yields, a manor's chief good a `FocusRule`, an estate a `ManorEstate`, a step of a
   development axis a `DevelopmentTier` and what a tier does a list of `TierEffect`.
+  What a good is worth is a `GoodWorth` (`repo.goods_economy_of(code)`), a rate of a war workshop
+  a `WorkshopRate`. A faction is a `FactionRule` (`repo.factions[id]`) and a stage it can stand
+  at a `FactionStage`; what gives it power, what it asks and what it brings before the council
+  are lists of `FactionLeverage`, `FactionDemand` and `FactionBeat`.
 - `data/maps/<id>/` is the map pack: provinces, burgs, kingdoms, manor cells, roads,
   elevation, the starting border. Towns, provinces, kingdoms and arms are objects
   (`repo.burgs[code]` is a `Burg`, `repo.provinces[code]` a `Province`,
