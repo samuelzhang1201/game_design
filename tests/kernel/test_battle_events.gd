@@ -208,6 +208,7 @@ func test_nobody_reinforces_on_the_day_of_contact() -> void:
 	SuiteData.open_country(f.repo)
 	_only(f, "ev_33")
 	f.battle.start_day = f.state.absolute_day()
+	f.battle.rounds = 0
 	var others: Array = f.state.regiments.keys().filter(func(code: String) -> bool:
 		return code != f.code and ArmySystem.fit_count(f.repo, f.state, code) > 0)
 	assert_true(BattleContacts.join(f.repo, f.state, 430, others[0], "att"))
