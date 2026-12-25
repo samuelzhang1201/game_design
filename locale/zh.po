@@ -15991,6 +15991,45 @@ msgstr "温带雨林"
 msgid "map.biome.9.label"
 msgstr "针叶林"
 
+msgid "map.hazard.bingmorean_fault.label"
+msgstr "Bingmorean断层"
+
+msgid "map.hazard.botfordan_avalanche.label"
+msgstr "Botfordan雪崩"
+
+msgid "map.hazard.fadinginese_renegades.label"
+msgstr "Fadinginese叛军"
+
+msgid "map.hazard.golden_dropsy.label"
+msgstr "金色水肿病"
+
+msgid "map.hazard.hinckseytes_eruption.label"
+msgstr "Hinckseytes火山喷发"
+
+msgid "map.hazard.mertonan_proselytism.label"
+msgstr "Mertonan传教"
+
+msgid "map.hazard.salsean_fault.label"
+msgstr "Salsean断层"
+
+msgid "map.hazard.thatcham_flood.label"
+msgstr "Thatcham洪水"
+
+msgid "map.hazard.unknown_plague.label"
+msgstr "不明瘟疫"
+
+msgid "map.hazard.watch_tsunami.label"
+msgstr "Watch海啸"
+
+msgid "map.hazard.watchian_renegades.label"
+msgstr "Watchian叛军"
+
+msgid "map.hazard.wighamnian_raid.label"
+msgstr "Wighamnian劫掠"
+
+msgid "map.hazard.wighamnian_revolters.label"
+msgstr "Wighamnian暴民"
+
 msgid "map.good.amber.label"
 msgstr "琥珀"
 
