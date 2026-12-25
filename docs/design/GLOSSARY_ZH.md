@@ -113,6 +113,7 @@ placeholders and checks are in `docs/design/I18N.md`.
 | province / manor / town | 省份 / 庄园 / 城镇 | town kinds: 都城、城市、要塞、镇、村 |
 | Province / County, Shire / Earldom / Barony / Prefecture (in a province's title) | 省 / 郡 / 伯爵领 / 男爵领 / 府 | after the name with no space: Treton省 |
 | Kingdom of / Empire of (in a realm's title) | 王国 / 帝国 | after the name: Kelvarn王国 |
+| Flood / Plague / Dropsy / Eruption / Avalanche / Fault / Tsunami / Raid / Renegades / Revolters / Proselytism (in a hazard zone's name) | 洪水 / 瘟疫 / 水肿病 / 火山喷发 / 雪崩 / 断层 / 海啸 / 劫掠 / 叛军 / 暴民 / 传教 | after the name with no space: Thatcham洪水 |
 | capital | 都城 | not 首都 |
 | seat | 治所 | of a province or a house; a chair at the council is 席位 |
 | estate | 产业 | what a manor lives on |

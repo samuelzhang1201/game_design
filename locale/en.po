@@ -16743,6 +16743,46 @@ msgstr "Wine"
 msgid "map.good.wood.label"
 msgstr "Wood"
 
+msgid "map.hazard.bingmorean_fault.label"
+msgstr "Bingmorean Fault"
+
+msgid "map.hazard.botfordan_avalanche.label"
+msgstr "Botfordan Avalanche"
+
+msgid "map.hazard.fadinginese_renegades.label"
+msgstr "Fadinginese Renegades"
+
+msgid "map.hazard.golden_dropsy.label"
+msgstr "Golden Dropsy"
+
+msgid "map.hazard.hinckseytes_eruption.label"
+msgstr "Hinckseytes Eruption"
+
+msgid "map.hazard.mertonan_proselytism.label"
+msgstr "Mertonan Proselytism"
+
+msgid "map.hazard.salsean_fault.label"
+msgstr "Salsean Fault"
+
+msgid "map.hazard.thatcham_flood.label"
+msgstr "Thatcham Flood"
+
+msgid "map.hazard.unknown_plague.label"
+msgstr "Unknown Plague"
+
+msgid "map.hazard.watch_tsunami.label"
+msgstr "Watch Tsunami"
+
+msgid "map.hazard.watchian_renegades.label"
+msgstr "Watchian Renegades"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
+msgid "map.hazard.wighamnian_raid.label"
+msgstr "Wighamnian Raid"
+
+msgid "map.hazard.wighamnian_revolters.label"
+msgstr "Wighamnian Revolters"
+
 msgid "map.province_form.barony"
 msgstr "{name} Barony"
 
