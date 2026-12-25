@@ -55,7 +55,9 @@ float field_strip_at(vec2 p, ivec2 t) {
 ## pixel's field-map uv there).
 const STAGE := """		if (strip_ang >= 0.0) {
 			// the field the pixel lies in, at the vertices (Map3DGroundBalk.RIM)
-			base_albedo *= field_strip_k(v_vertex.xz, strip_ang, strip_sown);
+			if (strip_sown > 0.0) {
+				base_albedo *= field_strip_k(v_vertex.xz, strip_ang, strip_sown);
+			}
 		} else {
 			vec2 ftx = fuv * vec2(textureSize(field_map, 0)) - 0.5;
 			ivec2 f0 = ivec2(floor(ftx));

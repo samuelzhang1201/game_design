@@ -37,18 +37,18 @@ const STAGE := """	if (relief_ao > 0.0) {
 	}
 	// past meadow_mottle_far_m the mottle is skipped, not faded to nothing
 	if (meadow_mottle > 0.0 && length(v_vertex - _camera_pos) < meadow_mottle_far_m) {
-		vec2 mfuv = (v_vertex.xz - pack_origin) / field_m_per_texel / vec2(textureSize(field_map, 0));
-		vec3 mft = texture(field_map, mfuv).rgb;
-		float m_open = (1.0 - clamp((1.0 - min(min(mft.r, mft.g), mft.b)) / 0.25, 0.0, 1.0))
+		float m_open = (1.0 - sown_k)
 			* (1.0 - canopy_k) * smoothstep(0.85, 0.95, w_normal.y)
 			* (1.0 - smoothstep(meadow_mottle_far_m * 0.5, meadow_mottle_far_m, length(v_vertex - _camera_pos)));
-		float mn = wx_noise(v_vertex.xz / meadow_mottle_m) * 0.6
-			+ wx_noise(v_vertex.xz / (meadow_mottle_m * 0.31) + vec2(3.7, 8.1)) * 0.4;
-		float mk = (mn - 0.5) * 2.0 * meadow_mottle * m_open;
-		// dry swards lighter and straw-warm, lush ones darker and greener
-		base_albedo = mix(base_albedo, base_albedo * meadow_dry.rgb / max(dot(meadow_dry.rgb, vec3(0.333)), 0.01),
-			clamp(mk, 0.0, 1.0) * 0.6);
-		base_albedo *= 1.0 + 0.5 * mk;
+		if (m_open > 0.0) {
+			float mn = wx_noise(v_vertex.xz / meadow_mottle_m) * 0.6
+				+ wx_noise(v_vertex.xz / (meadow_mottle_m * 0.31) + vec2(3.7, 8.1)) * 0.4;
+			float mk = (mn - 0.5) * 2.0 * meadow_mottle * m_open;
+			// dry swards lighter and straw-warm, lush ones darker and greener
+			base_albedo = mix(base_albedo, base_albedo * meadow_dry.rgb / max(dot(meadow_dry.rgb, vec3(0.333)), 0.01),
+				clamp(mk, 0.0, 1.0) * 0.6);
+			base_albedo *= 1.0 + 0.5 * mk;
+		}
 	}
 """
 

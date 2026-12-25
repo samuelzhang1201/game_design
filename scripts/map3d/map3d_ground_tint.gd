@@ -63,6 +63,7 @@ uniform float weather_blend = 0.0;
 uniform float weather_step_px = 8.0;
 uniform float weather_warp_m = 600.0;
 uniform float weather_warp_scale_m = 3000.0;
+varying vec2 v_wx_warp;  // the wander of the weather's edges (WARPED_VERTEX)
 uniform float weather_dim = 0.2;
 uniform float weather_flat = 0.25;
 uniform float weather_wet_dark = 0.22;
@@ -103,41 +104,57 @@ vec3 wx_linear(vec3 c) {
 }
 """
 
+## Terrain3D's vertex stage ends with the place in view space; the weather's wander is worked out
+## there too: its waves are some kilometres long, the vertices far closer.
+const VERTEX_LINE := "\tVERTEX = (VIEW_MATRIX * vec4(v_vertex, 1.0)).xyz;\n"
+const WARPED_VERTEX := VERTEX_LINE + """	vec2 wx_q = v_vertex.xz / weather_warp_scale_m;
+	v_wx_warp = vec2(wx_noise(wx_q), wx_noise(wx_q + vec2(17.3, 5.1))) * 2.0 - 1.0;
+"""
+
+## The maps several stages ask for are read here, once, for all of them.
 const TINTED_ALBEDO := """vec3 base_albedo = mat.albedo_height.rgb * color_map.rgb * macrov;
+	vec2 fuv = (v_vertex.xz - pack_origin) / field_m_per_texel / vec2(textureSize(field_map, 0));
+	vec4 fm = texture(field_map, fuv);  // the field's colour and strip direction here
+	vec3 ftint = max(fm.rgb, vec3(0.2));
+	float sown_k = clamp((1.0 - min(min(ftint.r, ftint.g), ftint.b)) / 0.25, 0.0, 1.0);  // its sown share
+	vec4 wood_here = vec4(0.0);  // R the canopy's share, G its conifer share
+	if (wood_on > 0.0) {
+		wood_here = texture(wood_map, (v_vertex.xz - pack_origin) / wood_m_per_texel / vec2(textureSize(wood_map, 0)));
+	}
+	vec4 wx_here = vec4(0.0);  // the weather: wet, mud, snow, overcast
+	if (weather_on > 0.0) {
+		vec2 wuv = (v_vertex.xz + v_wx_warp * weather_warp_m - pack_origin) / m_per_px
+			/ (weather_step_px * vec2(textureSize(weather_now, 0)));
+		wx_here = texture(weather_now, wuv);
+		if (weather_blend > 0.0) {
+			wx_here = mix(wx_here, texture(weather_next, wuv), weather_blend);
+		}
+	}
 	if (furrow_depth > 0.0 || field_fade > 0.0) {
-		vec2 fuv = (v_vertex.xz - pack_origin) / field_m_per_texel / vec2(textureSize(field_map, 0));
-		vec4 fm = texture(field_map, fuv);
-		vec3 ftint = max(fm.rgb, vec3(0.2));
 		// far out the fields' colour gives way, the straw eased: a tone, not a speckle
 		float far_k = smoothstep(field_fade_near_m, field_fade_far_m,
 			length(v_vertex - _camera_pos)) * field_fade;
 		base_albedo /= mix(vec3(1.0), ftint, far_k);
-		base_albedo *= mix(1.0, field_far_value, far_k * clamp((1.0 - min(min(ftint.r, ftint.g), ftint.b)) / 0.25, 0.0, 1.0));
+		base_albedo *= mix(1.0, field_far_value, far_k * sown_k);
 		// furrows and strips on sown ground (Map3DGroundStrips.STAGE)
 		// @STRIPS
 	}
 	float canopy_k = 0.0;  // the wood's share here, for the snow below
-	if (wood_on > 0.0) {
-		vec2 wuv0 = (v_vertex.xz - pack_origin) / wood_m_per_texel / vec2(textureSize(wood_map, 0));
-		vec4 wd = texture(wood_map, wuv0);
+	if (wood_here.r > 0.0) {
 		float w_far = smoothstep(wood_far_near_m, wood_far_far_m, length(v_vertex - _camera_pos));
 		float w_mott = wx_noise(v_vertex.xz / wood_mottle_m) * 0.6
 			+ wx_noise(v_vertex.xz / (wood_mottle_m * 0.37) + vec2(7.1, 2.9)) * 0.4;
-		vec3 canopy = mix(wx_linear(wood_broadleaf.rgb), wx_linear(wood_conifer.rgb), wd.g)
+		vec3 canopy = mix(wx_linear(wood_broadleaf.rgb), wx_linear(wood_conifer.rgb), wood_here.g)
 			* (1.0 + wood_mottle * (w_mott - 0.5) * 2.0);
-		float w_k = clamp(wd.r * mix(wood_floor, wood_far, w_far), 0.0, 1.0);
+		float w_k = clamp(wood_here.r * mix(wood_floor, wood_far, w_far), 0.0, 1.0);
 		base_albedo = mix(base_albedo, canopy, w_k);
-		canopy_k = clamp(wd.r, 0.0, 1.0);
+		canopy_k = clamp(wood_here.r, 0.0, 1.0);
 	}
 	// @WIND (Map3DGroundBalk, Grain, Wind and Relief .STAGE)
 	// The weather under the themes: the ground's own look, which a theme's
 	// tint then mixes over, like the relief and the sun.
 	if (weather_on > 0.0) {
-		vec2 wq = v_vertex.xz / weather_warp_scale_m;
-		vec2 warp = vec2(wx_noise(wq), wx_noise(wq + vec2(17.3, 5.1))) * 2.0 - 1.0;
-		vec2 wpx = (v_vertex.xz + warp * weather_warp_m - pack_origin) / m_per_px;
-		vec2 wuv = wpx / (weather_step_px * vec2(textureSize(weather_now, 0)));
-		vec4 wx = mix(texture(weather_now, wuv), texture(weather_next, wuv), weather_blend) * weather_on;
+		vec4 wx = wx_here * weather_on;
 		float lum = dot(base_albedo, vec3(0.2126, 0.7152, 0.0722));
 		// mud: a dark umber at the ground's own value, a little darker again
 		vec3 mud = wx_linear(weather_mud_color.rgb);
@@ -262,7 +279,7 @@ static func patch(code: String) -> String:
 	lines.insert(at + 1, UNIFORMS + Map3DGroundWind.UNIFORMS + Map3DGroundRelief.UNIFORMS + Map3DGroundBalk.UNIFORMS
 		+ Map3DGroundStrips.UNIFORMS + Map3DGroundGrain.UNIFORMS + Map3DGroundPictures.UNIFORMS)
 	var read := Map3DGroundPictures.patch(Map3DGroundGrain.patch("\n".join(lines)), Map3DGroundBalk.RIM)
-	return read.replace(ALBEDO_LINE, TINTED_ALBEDO.replace(
+	return read.replace(VERTEX_LINE, WARPED_VERTEX).replace(ALBEDO_LINE, TINTED_ALBEDO.replace(
 		"\t\t// @STRIPS\n", Map3DGroundStrips.STAGE).replace(
 		"\t// @WIND (Map3DGroundBalk, Grain, Wind and Relief .STAGE)\n",
 		Map3DGroundBalk.STAGE + Map3DGroundGrain.STAGE + Map3DGroundWind.STAGE + Map3DGroundRelief.STAGE))
