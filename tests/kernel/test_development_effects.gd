@@ -16,8 +16,9 @@ func before_each() -> void:
 
 
 func _row(axis: String, tier: int, channel: String, target: String, amount: String, timing: String) -> void:
-	repo.development_tier_effects.append({"axis": axis, "tier": str(tier), "channel": channel,
-		"target": target, "amount": amount, "timing": timing, "reason": "%s tier %d %s" % [axis, tier, channel]})
+	repo.development_tier_effects.append(SuiteData.filled(TierEffect.new(), {"axis": axis, "tier": tier,
+		"channel": channel, "target": target, "amount": amount, "monthly": timing == "monthly",
+		"reason": "%s tier %d %s" % [axis, tier, channel]}))
 
 
 func _tier(axis: String, t: int) -> void:

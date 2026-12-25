@@ -50,10 +50,10 @@ func _made(take: int) -> int:
 	return take * int(data.bal("workshop_ratio_permille")) / 1000
 
 func test_the_building_row_exists() -> void:
-	var row: Dictionary = data.manor_buildings["war_workshop"]
-	assert_eq(String(row["land"]), "town")
-	assert_eq(String(row["prereq"]), "smithy")
-	assert_gt(int(row["civil_cost"]), 0, "priced in civil goods")
+	var rule := data.manor_buildings["war_workshop"]
+	assert_eq(rule.land, "town")
+	assert_eq(rule.prereqs, ["smithy"] as Array[String])
+	assert_gt(rule.civil_cost, 0, "priced in civil goods")
 
 func test_one_workshop_at_full_takes_its_capacity() -> void:
 	var cell: int = _home_cells(1)[0]

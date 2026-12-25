@@ -224,7 +224,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# lord's stores as MANOR_BUILD pays them. Nothing where no site
 				# is left or the stores fall short.
 				var site := ManorBuildings.first_site(data, state, p[1])
-				var goods := int(float((data.manor_buildings.get(p[1], {}) as Dictionary).get("civil_cost", 0)))
+				var goods := data.manor_buildings[p[1]].civil_cost if data.manor_buildings.has(p[1]) else 0
 				if site >= 0 and float(state.metrics["lord_civil"]) >= float(goods) \
 						and ManorBuildings.start_work(data, state, site, p[1], Msg.make("manor.reason.begun")):
 					var built_why := Msg.make("outcome.manor.build_paid", {"building": p[1], "manor": site})

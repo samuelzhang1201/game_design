@@ -49,11 +49,11 @@ static func tier(state: GameState, realm: String, axis: String) -> int:
 	return int(state.development.get(realm, {}).get("tier_" + axis, 0))
 
 
-static func _rows(repo: DataRepository, axis: String) -> Dictionary:
-	var out: Dictionary = {}
-	for r: Dictionary in repo.development_axes:
-		if String(r["axis"]) == axis:
-			out[int(r["tier"])] = r
+static func _rows(repo: DataRepository, axis: String) -> Dictionary[int, DevelopmentTier]:
+	var out: Dictionary[int, DevelopmentTier] = {}
+	for step in repo.development_axes:
+		if step.axis == axis:
+			out[step.tier] = step
 	return out
 
 
@@ -84,9 +84,9 @@ class Step:
 static func tier_for(repo: DataRepository, axis: String, score_value: int, confirmed: int) -> int:
 	var rows := _rows(repo, axis)
 	var t := confirmed
-	while rows.has(t + 1) and score_value >= int(rows[t + 1]["min_score"]):
+	while rows.has(t + 1) and score_value >= rows[t + 1].min_score:
 		t += 1
-	while t > 0 and rows.has(t) and score_value < int(rows[t]["min_score"]) - int(rows[t]["hysteresis"]):
+	while t > 0 and rows.has(t) and score_value < rows[t].min_score - rows[t].hysteresis:
 		t -= 1
 	return t
 
@@ -348,12 +348,12 @@ static func _file(state: GameState, steps: Array[Step]) -> void:
 ## The rows of both axes at the realm's CONFIRMED tier, only that tier's own
 ## (the table lists each tier's full modifier, so tiers do not add up), for one
 ## channel, in file order.
-static func effect_rows(repo: DataRepository, state: GameState, realm: String, channel: String) -> Array:
-	var out: Array = []
-	for r: Dictionary in repo.development_tier_effects:
-		if String(r["channel"]) != channel:
+static func effect_rows(repo: DataRepository, state: GameState, realm: String, channel: String) -> Array[TierEffect]:
+	var out: Array[TierEffect] = []
+	for r in repo.development_tier_effects:
+		if r.channel != channel:
 			continue
-		if int(r["tier"]) == tier(state, realm, String(r["axis"])):
+		if r.tier == tier(state, realm, r.axis):
 			out.append(r)
 	return out
 
@@ -361,9 +361,9 @@ static func effect_rows(repo: DataRepository, state: GameState, realm: String, c
 static func _sum_permille(repo: DataRepository, state: GameState, realm: String, channel: String,
 		target: String) -> int:
 	var sum := 0
-	for r: Dictionary in effect_rows(repo, state, realm, channel):
-		if target == "" or String(r["target"]) == target:
-			sum += roundi(LawEffects.amount_of(repo, String(r["amount"])))
+	for r in effect_rows(repo, state, realm, channel):
+		if target == "" or r.target == target:
+			sum += roundi(r.worth(repo))
 	return sum
 
 
@@ -380,9 +380,9 @@ static func arm_permille(repo: DataRepository, state: GameState, realm: String) 
 ## Whether the realm's confirmed tiers carry a `flag` row of that name: a flag
 ## row holds from the tier it appears at upward (like `unlock`).
 static func flag(repo: DataRepository, state: GameState, realm: String, name: String) -> bool:
-	for r: Dictionary in repo.development_tier_effects:
-		if String(r["channel"]) == "flag" and String(r["target"]) == name \
-				and int(r["tier"]) <= tier(state, realm, String(r["axis"])):
+	for r in repo.development_tier_effects:
+		if r.channel == "flag" and r.target == name \
+				and r.tier <= tier(state, realm, r.axis):
 			return true
 	return false
 
@@ -390,10 +390,10 @@ static func flag(repo: DataRepository, state: GameState, realm: String, name: St
 ## The ids of the `unlock` rows at tiers up to the confirmed tier, per axis.
 static func unlocked(repo: DataRepository, state: GameState, realm: String) -> Array:
 	var out: Array = []
-	for r: Dictionary in repo.development_tier_effects:
-		if String(r["channel"]) == "unlock" and int(r["tier"]) <= tier(state, realm, String(r["axis"])) \
-				and not out.has(String(r["target"])):
-			out.append(String(r["target"]))
+	for r in repo.development_tier_effects:
+		if r.channel == "unlock" and r.tier <= tier(state, realm, r.axis) \
+				and not out.has(r.target):
+			out.append(r.target)
 	return out
 
 
@@ -413,12 +413,12 @@ static func cavalry_heads(repo: DataRepository, state: GameState) -> int:
 static func month_lines(repo: DataRepository, state: GameState) -> Array[Change.OfMetric]:
 	var player := repo.resolve_realm("player_realm")
 	var out: Array[Change.OfMetric] = []
-	for r: Dictionary in repo.development_tier_effects:
-		if String(r["timing"]) != "monthly" or int(r["tier"]) != tier(state, player, String(r["axis"])):
+	for r in repo.development_tier_effects:
+		if not r.monthly or r.tier != tier(state, player, r.axis):
 			continue
-		var delta := roundf(LawEffects.amount_of(repo, String(r["amount"])) * 10.0) / 10.0
+		var delta := roundf(r.worth(repo) * 10.0) / 10.0
 		if delta != 0.0:
-			out.append(Change.OfMetric.new(String(r["channel"]), delta, DataRepository.authored(r, "reason")))
+			out.append(Change.OfMetric.new(r.channel, delta, r.explained()))
 	var heads := cavalry_heads(repo, state)
 	if heads > 0:
 		var rows := effect_rows(repo, state, player, "cavalry_upkeep_permille")
@@ -429,5 +429,5 @@ static func month_lines(repo: DataRepository, state: GameState) -> Array[Change.
 		var gold := (absi(num) + 500) / 1000 * (1 if num >= 0 else -1)
 		if gold != 0:
 			out.append(Change.OfMetric.new("treasury", -float(gold), Msg.make("development.reason.cavalry_upkeep",
-					{"why": DataRepository.authored(rows[0], "reason"), "heads": heads})))
+					{"why": rows[0].explained(), "heads": heads})))
 	return out

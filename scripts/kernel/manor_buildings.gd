@@ -59,30 +59,28 @@ static func land_allows(repo: DataRepository, state: GameState, cell_id: int, to
 	return false
 
 ## The buildings that must stand before this one is begun.
-static func building_prereqs(repo: DataRepository, building_code: String) -> Array:
-	var out: Array = []
-	for raw: String in String((repo.manor_buildings.get(building_code, {}) as Dictionary).get("prereq", "")).split("|"):
-		if raw.strip_edges() != "":
-			out.append(raw.strip_edges())
-	return out
+static func building_prereqs(repo: DataRepository, building_code: String) -> Array[String]:
+	if repo.manor_buildings.has(building_code):
+		return repo.manor_buildings[building_code].prereqs
+	return []
 
 ## Whether a manor's ground takes a building at all (its `land`).
 static func building_land_ok(repo: DataRepository, state: GameState, cell_id: int, building_code: String) -> bool:
 	return land_allows(repo, state, cell_id,
-		String((repo.manor_buildings.get(building_code, {}) as Dictionary).get("land", "any")))
+		repo.manor_buildings[building_code].land if repo.manor_buildings.has(building_code) else "any")
 
 ## Why a building cannot be begun on a manor for want of land or of the
 ## buildings it needs; Msg.ok() when nothing blocks it (room, goods and
 ## duplicates are the order's own checks). The land's words are the screen's
 ## (Words, param `land`).
 static func building_blocked(repo: DataRepository, state: GameState, cell_id: int, building_code: String) -> Dictionary:
-	var row: Dictionary = repo.manor_buildings.get(building_code, {})
-	if row.is_empty():
+	var rule: BuildingRule = repo.manor_buildings.get(building_code)
+	if rule == null:
 		return Msg.make("order.refused.no_building", {"building_id": building_code})
 	if not building_land_ok(repo, state, cell_id, building_code):
 		return Msg.make("order.refused.building_needs_land", {"building": building_code,
-			"land": String(row.get("land", "any"))})
-	for p: String in building_prereqs(repo, building_code):
+			"land": rule.land})
+	for p in rule.prereqs:
 		if not has_building(state, cell_id, p):
 			return Msg.make("order.refused.building_needs_first", {"building": building_code, "prereq": p})
 	return Msg.ok()
@@ -118,7 +116,7 @@ static func grain_works(repo: DataRepository, state: GameState) -> int:
 	var n := 0
 	for cell: int in grain_manors(repo, state):
 		for code: String in buildings_of(state, cell):
-			if float((repo.manor_buildings.get(code, {}) as Dictionary).get("grain_per_tick", 0)) > 0.0:
+			if repo.manor_buildings.has(code) and repo.manor_buildings[code].yields.grain > 0.0:
 				n += 1
 	return n
 
@@ -163,7 +161,7 @@ static func start_work(repo: DataRepository, state: GameState, cell_id: int, bui
 	if MapManors.no_reason(reason) or has_building(state, cell_id, building_code) \
 			or is_building(state, cell_id, building_code) or free_slots(repo, state, cell_id) <= 0:
 		return false
-	var days := maxi(int(float((repo.manor_buildings[building_code] as Dictionary).get("build_days", 0))), 0)
+	var days := maxi(repo.manor_buildings[building_code].build_days, 0)
 	state.manor_works.append(ManorWork.new(cell_id, building_code, state.absolute_day(), days))
 	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, str(cell_id), MapManors.BEGUN, reason).between("", building_code).by(days, true))
 	return true
@@ -281,7 +279,7 @@ static func demolish(repo: DataRepository, state: GameState, cell_id: int, build
 		found = true
 	if not found:
 		return -1.0
-	var refund := roundf(float((repo.manor_buildings[building_code] as Dictionary).get("civil_cost", 0))
+	var refund := roundf(float(repo.manor_buildings[building_code].civil_cost)
 		* repo.bal("manor_demolish_refund"))
 	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, str(cell_id), MapManors.DEMOLISHED, reason)
 		.between("", building_code).by(refund, true))
@@ -289,16 +287,17 @@ static func demolish(repo: DataRepository, state: GameState, cell_id: int, build
 
 ## What finished buildings on these manors add to the crown's metrics
 ## each tick: {treasury, grain, church_opinion, peasant_contentment, unrest}
-## from the *_per_tick columns (church_bonus is church_opinion's).
+## (BuildingRule.Yield's gold, grain, church, contentment and unrest).
 static func building_effects(repo: DataRepository, state: GameState, cells: Array) -> Dictionary:
 	var out := {"treasury": 0.0, "grain": 0.0, "church_opinion": 0.0,
 		"peasant_contentment": 0.0, "unrest": 0.0}
 	for cell: int in cells:
-		out["treasury"] += building_bonus(repo, state, cell, "gold_per_tick")
-		out["grain"] += building_bonus(repo, state, cell, "grain_per_tick")
-		out["church_opinion"] += building_bonus(repo, state, cell, "church_bonus")
-		out["peasant_contentment"] += building_bonus(repo, state, cell, "contentment_per_tick")
-		out["unrest"] += building_bonus(repo, state, cell, "unrest_per_tick")
+		var yields := yields_of(repo, state, cell)
+		out["treasury"] += yields.gold
+		out["grain"] += yields.grain
+		out["church_opinion"] += yields.church
+		out["peasant_contentment"] += yields.contentment
+		out["unrest"] += yields.unrest
 	return out
 
 static func crown_building_effects(repo: DataRepository, state: GameState) -> Dictionary:
@@ -317,23 +316,20 @@ static func building_output_of(repo: DataRepository, state: GameState, cell_id: 
 	for code: String in buildings_of(state, cell_id):
 		if is_idle(state, cell_id, code):
 			continue
-		var row: Dictionary = repo.manor_buildings.get(code, {})
-		var good := String(row.get("produce_good", "")).strip_edges()
-		var units := float(row.get("produce_units", 0))
-		if good != "" and units > 0.0:
-			out[good] = float(out.get(good, 0.0)) + units
+		var rule: BuildingRule = repo.manor_buildings.get(code)
+		if rule != null and rule.produce_good != "" and rule.produce_units > 0.0:
+			out[rule.produce_good] = float(out.get(rule.produce_good, 0.0)) + rule.produce_units
 	return out
 
-## The sum of one bonus column over a manor's WORKING buildings: an idle
-## one (its inputs went unpaid) gives nothing while idle — no goods and no
-## bonus, so its tax, output, defence and church bonuses and its
-## *_per_tick effects all lapse.
-static func building_bonus(repo: DataRepository, state: GameState, cell_id: int, column: String) -> float:
-	var sum := 0.0
+## What a manor's WORKING buildings add together: an idle one (its inputs
+## went unpaid) gives nothing while idle, neither goods nor any of this.
+static func yields_of(repo: DataRepository, state: GameState, cell_id: int) -> BuildingRule.Yield:
+	var sum := BuildingRule.Yield.new()
 	for code: String in buildings_of(state, cell_id):
 		if is_idle(state, cell_id, code):
 			continue
-		sum += float((repo.manor_buildings.get(code, {}) as Dictionary).get(column, 0))
+		if repo.manor_buildings.has(code):
+			sum.add(repo.manor_buildings[code].yields)
 	return sum
 
 ## What a manor's standing buildings cost to raise, in civil goods — the
@@ -342,5 +338,6 @@ static func building_bonus(repo: DataRepository, state: GameState, cell_id: int,
 static func building_cost(repo: DataRepository, state: GameState, cell_id: int) -> float:
 	var sum := 0.0
 	for code: String in buildings_of(state, cell_id):
-		sum += float((repo.manor_buildings.get(code, {}) as Dictionary).get("civil_cost", 0))
+		if repo.manor_buildings.has(code):
+			sum += float(repo.manor_buildings[code].civil_cost)
 	return sum

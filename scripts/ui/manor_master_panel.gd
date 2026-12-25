@@ -221,7 +221,7 @@ func _rebuild() -> void:
 			"people_text": people_text, "rent": rent_shown,
 			"value": value_shown, "full": full,
 			"buildings": ManorBuildings.buildings_of(state, cell).size(),
-			"focus": Words.data_line(repo, repo.manor_focus.get(ManorFocus.focus_of(repo, state, cell), {}), "label")})
+			"focus": Words.focus_name(repo, ManorFocus.focus_of(repo, state, cell))})
 	table_rows.sort_custom(_compare)
 	var cap := int(repo.bal("manor_master_max_rows"))
 	_left_out = maxi(table_rows.size() - cap, 0)

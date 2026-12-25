@@ -47,10 +47,10 @@ func test_its_own_iron_feeds_it_first() -> void:
 	_smithy(miner)
 	# The same manor with its forge working but eating nothing (this test's
 	# own repository, its inputs row set aside): the line to compare against.
-	var inputs: Array = data.building_inputs["smithy"]
-	data.building_inputs.erase("smithy")
+	var inputs := data.manor_buildings["smithy"].inputs
+	data.manor_buildings["smithy"].inputs = []
 	var bare := ManorEconomy.line_of(data, s, miner, s.tick)
-	data.building_inputs["smithy"] = inputs
+	data.manor_buildings["smithy"].inputs = inputs
 	var iron := int((bare["units"] as Dictionary).get("iron", 0))
 	assert_gt(iron, 0, "a manor working iron makes iron")
 	var line := ManorEconomy.line_of(data, s, miner, s.tick)
@@ -252,18 +252,18 @@ func test_the_card_says_a_building_is_idle() -> void:
 ## last the month: the day's supply step settles the pools into the towns
 ## every day, TownStores.reconcile).
 func _iron_need(units: int) -> void:
-	for inp: Dictionary in data.building_inputs["smithy"]:
-		if String(inp["good"]) == "iron":
-			inp["units"] = units
+	for inp in data.manor_buildings["smithy"].inputs:
+		if inp.good == "iron":
+			inp.units = units
 	s.cache.drop(&"realm_economy")   # the data changed under the state's cached lines
 
 func test_the_tick_names_a_newly_idle_building_once() -> void:
 	_smithy()
 	var tick := TickEngine.new(data)
 	var need := 0
-	for inp: Dictionary in data.building_inputs["smithy"]:
-		if String(inp["good"]) == "iron":
-			need = int(inp["units"])
+	for inp in data.manor_buildings["smithy"].inputs:
+		if inp.good == "iron":
+			need = inp.units
 	_iron_need(1000000000)
 	tick.advance(s)
 	assert_eq(tick.newly_idle, [{"cell": cell, "building": "smithy", "missing": ["iron"]}],

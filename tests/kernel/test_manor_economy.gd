@@ -34,14 +34,14 @@ func _repo() -> DataRepository:
 		"population": 1000, "at": Vector2(20, 5)})}
 	r.house_bindings = {"p": "Valorin"}
 	r.manor_buildings = {
-		"mill": {"building_code": "mill", "label": "Mill", "cost_gold": "40", "tax_bonus": "0.05",
-			"output_bonus": "0.15", "defence_bonus": "0", "church_bonus": "0", "produce_good": "", "produce_units": "0"},
-		"market": {"building_code": "market", "label": "Market", "cost_gold": "50", "tax_bonus": "0",
-			"output_bonus": "0", "defence_bonus": "0", "church_bonus": "0", "produce_good": "iron", "produce_units": "30"},
+		"mill": SuiteData.filled(BuildingRule.new(), {"building_code": "mill", "label": "Mill",
+			"yields": SuiteData.filled(BuildingRule.Yield.new(), {"tax": 0.05, "output": 0.15})}),
+		"market": SuiteData.filled(BuildingRule.new(), {"building_code": "market", "label": "Market",
+			"produce_good": "iron", "produce_units": 30.0}),
 	}
-	r.manor_focus = {"grain": {"focus_code": "grain", "label": "Grain fields", "good_code": "grain",
-		"biomes": "1", "coast": "0", "yield_per_1000": "12",
-		"switch_cost_gold": "20", "transition_ticks": "2", "default_on": "1"}}
+	r.manor_focus = {"grain": SuiteData.filled(FocusRule.new(), {"focus_code": "grain", "label": "Grain fields",
+		"good_code": "grain", "biomes": [1] as Array[int], "yield_per_1000": 12.0, "switch_cost_gold": 20,
+		"transition_ticks": 2, "default_on": ["1"] as Array[String]})}
 	r.goods_economy = {
 		"grain": {"good_code": "grain", "pool": "civil", "price_gold": "1", "growth_permille": "2"},
 		"wood": {"good_code": "wood", "pool": "civil", "price_gold": "1", "growth_permille": "3"},

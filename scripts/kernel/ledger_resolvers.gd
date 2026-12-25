@@ -400,10 +400,9 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 			return repo.burg_label(rest) if repo.burgs.has(rest) else ""
 		"building":
 			var cell := int(rest.get_slice(":", 0))
-			var b: Dictionary = repo.manor_buildings.get(rest.get_slice(":", 1), {})
 			# a building that no longer stands (demolished) names nothing; one
 			# still in work is named as a work (the artisans raise it)
-			if b.is_empty() or not repo.manors.has(cell):
+			if not repo.manor_buildings.has(rest.get_slice(":", 1)) or not repo.manors.has(cell):
 				return ""
 			if ManorBuildings.has_building(state, cell, rest.get_slice(":", 1)):
 				return Msg.make("ledger.label.building", {"building": rest.get_slice(":", 1), "manor": cell})
