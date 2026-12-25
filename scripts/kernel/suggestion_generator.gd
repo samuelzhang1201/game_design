@@ -61,6 +61,12 @@ func __may_propose(state: GameState, out: Array, cand: Dictionary) -> bool:
 		and not out.any(func(s: Dictionary) -> bool: return order_key(s["request"]) == key)
 
 
+## Whether the crown may still give what `sug` proposes. A month's suggestions stand until its
+## next close while the state moves under them, so whatever shows one asks this first.
+static func holds(data: DataRepository, state: GameState, sug: Dictionary) -> bool:
+	return Msg.is_ok(ActionSystem.new(data).validate(sug["request"], state))
+
+
 ## Whether an order was proposed so lately (advice_rest_months) that it is not proposed again.
 func resting(state: GameState, key: String) -> bool:
 	return state.advice.has(key) and state.tick - int(state.advice[key]) <= int(data.bal("advice_rest_months"))
