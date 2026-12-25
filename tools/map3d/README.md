@@ -343,8 +343,9 @@ windows lit, and `--hour 0 --switch FireShadows` what the fires' shadows cost of
 it. Only `--days` and `--load` let it turn.
 **Zooming** (`--zoom`). The rows above settle on a pose before they measure, so
 a hitch while the zoom crosses a level of detail is in none of them. `--zoom`
-takes the camera from the farthest zoom to the closest three times and prints
-each pass's slowest frames: the height, the script's and the draw's share, the
+first turns the wheel in from the view a reign opens with, the zoom every player
+makes, then takes the camera from the farthest zoom to the closest three times. It
+prints each one's slowest frames: the height, the script's and the draw's share, the
 draw calls, the grass tiles laid. It gates nothing and always exits 0.
 **Stops** (`--days N`). Play itself: N days at top speed, months' ends and battles
 included, the camera carried to another regiment every 900 frames. It prints

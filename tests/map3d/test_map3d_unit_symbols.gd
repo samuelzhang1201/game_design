@@ -512,6 +512,24 @@ func test_new_pieces_are_made_ready_while_they_are_hidden() -> void:
 	assert_eq(units._build._cold.size(), 0)
 
 
+## With the symbols showing and the camera at rest within map3d_unit_ready_ahead, the pieces get their
+## places, so that the zoom in finds them; farther out nothing is made.
+func test_a_camera_at_rest_near_enough_has_the_figures_made_ready() -> void:
+	var view := _view()
+	var units := view._world.get_node("Units") as Map3DLayerUnits
+	var target := view._ctx.to_pack(view.context().cam.target)
+	for far: bool in [true, false]:
+		view.look_at_pack(target, 5000.0 if far else 2400.0)
+		assert_false(units.shown)
+		units._walk._days.clear()
+		for piece: Map3DPiece in units._build.pieces.values():
+			piece.seat.key = []
+		for i in 20:
+			units.step(0.0)
+		for code: String in units._build.live:
+			assert_eq(units._build.pieces[code].seat.key.is_empty(), far, code)
+
+
 func test_offscreen_near_piece_stops_animation_and_returns_with_same_identity() -> void:
 	var view := _view()
 	var units := view._world.get_node("Units") as Map3DLayerUnits

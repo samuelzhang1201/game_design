@@ -5,12 +5,6 @@ extends Map3DHudPiece
 ## and the player's capital named under its mark at the far view 
 ## (the capital's name stands out in the far view — capital_entry).
 
-## How long of each frame cuts letters ahead, in microseconds.
-const CUT_USEC := 1000
-
-## The names still to be cut, each in every size a zoom shows it in: done in the first frames of a map,
-## so that a zoom out finds them.
-var __uncut: Array[Map3DName] = []
 ## The kingdoms lettered on the last draw (a test seam).
 var _drawn: PackedStringArray = []
 ## Each kingdom's label point on the ground, by its code, kept while the
@@ -23,41 +17,6 @@ var _anchors_key: Array = []
 var _entries: Array[Map3DName] = []
 var _rects: Array[Rect2] = []
 var _pose_key: Array = []
-
-
-func bind(p_ctx: Map3DContext, p_src: Map3DHudSources) -> void:
-	super(p_ctx, p_src)
-	__uncut.clear()
-	var repo := ctx.repo
-	for cut in MapLettering.cuts(repo.bal("map_label_min_px"), repo.bal("map_label_hide_px")):
-		for code: String in repo.kingdoms:
-			var named := Map3DName.new()
-			named.text = String(repo.kingdoms[code]["label"])
-			named.cut = cut
-			__uncut.append(named)
-	set_process(true)
-
-
-func _process(_delta: float) -> void:
-	if __uncut.is_empty():
-		set_process(false)
-	else:
-		queue_redraw()
-
-
-## Test seam: how many names are still to be cut ahead.
-func uncut() -> int:
-	return __uncut.size()
-
-
-## Cuts names for `usec` microseconds, by lettering them where nobody sees them.
-func __cut_ahead(font: Font, usec: int) -> void:
-	var until := Time.get_ticks_usec() + usec
-	while not __uncut.is_empty() and Time.get_ticks_usec() < until:
-		var named: Map3DName = __uncut.pop_back()
-		var out_of_sight := Vector2.ONE * -10000.0
-		MapLettering.draw_centred(self, ctx.repo, font, named.text, out_of_sight, named.cut,
-			Rect2(out_of_sight, Vector2.ONE), 1.0, named.cut)
 
 
 ## The ground point of every kingdom's LIVE label anchor by its code (MapOwnership.
@@ -258,4 +217,3 @@ func _draw() -> void:
 	if cap != null and MapLettering.draw_centred(self, ctx.repo, UiPalette.header_font(),
 			cap.text, cap.pos, cap.px, frame, cap.fade):
 		_drawn.append(cap.code)
-	__cut_ahead(font, CUT_USEC)
