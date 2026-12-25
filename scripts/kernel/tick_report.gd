@@ -8,7 +8,7 @@ var metric_deltas: Array[Change.OfMetric] = []
 ## What each purse gained and paid in the month that closed, day by day: purse -> its lines (Purses).
 var purses: Dictionary[String, PurseMonth] = {}
 var relationship_deltas: Array[Change.OfRelationship] = []
-var claim_resolutions: Array = []
+var claim_resolutions: Array[Claim.Reckoning] = []
 var concerns: Array = []
 var suggestions: Array = []
 var outcomes: Array[OrderOutcome] = []
@@ -29,7 +29,7 @@ func to_dict() -> Dictionary:
 		"metric_deltas": StateRecord.save_list(metric_deltas),
 		"purses": StateRecord.save_table(purses),
 		"relationship_deltas": StateRecord.save_list(relationship_deltas),
-		"claim_resolutions": claim_resolutions.duplicate(true),
+		"claim_resolutions": claim_resolutions.map(func(r: Claim.Reckoning) -> Dictionary: return r.to_dict()),
 		"concerns": concerns.duplicate(true),
 		"suggestions": sug_dicts, "outcomes": StateRecord.save_list(outcomes),
 		"promise_events": StateRecord.save_list(promise_events), "event": event.to_dict() if event != null else {},

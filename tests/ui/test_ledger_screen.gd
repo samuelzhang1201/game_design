@@ -83,7 +83,7 @@ func test_a_double_clicked_person_opens_their_card_and_is_selected() -> void:
 	screen.view().drill_requested.emit("character:you")
 	await wait_process_frames(1)
 	var detail := screen.card()
-	assert_eq(detail.title_label().text, LedgerResolvers.label_of(session.kernel.data, session.kernel.state, "character:you"))
+	assert_eq(detail.title_label().text, Words.text(session.kernel.data, session.kernel.state, LedgerResolvers.label_of(session.kernel.data, session.kernel.state, "character:you")))
 	assert_eq(screen.view().selected(), "character:you")
 
 

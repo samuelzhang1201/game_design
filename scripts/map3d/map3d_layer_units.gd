@@ -58,6 +58,9 @@ var qual: Map3DQualityView
 var mode := Map3DDisplayMode.new()
 ## Whether the pieces show; Map3DView sets it from set_military.
 var shown := false
+## Hidden, with the camera so near that a zoom in would soon show the pieces: `step` makes them ready.
+var soon := false
+var __ready_of: Array = []  ## the [state, revision] every piece is ready for
 ## The parts, each owning its state: the pieces and the drawn set, where each
 ## stands and turns, what it plays; the front ranks' duels.
 var _build := Map3DUnitBuild.new()
@@ -176,22 +179,26 @@ func preview_build(p_ctx: Map3DContext) -> void:
 
 ## How long of a frame makes pieces ready, in microseconds.
 const READY_USEC := 2500
+var ready_usec := READY_USEC  ## a test sets its own: what it finds must not hang on the machine's speed
 
 
-## Hidden, with the camera about to come near enough: the drawn set is cut in one frame, and in the
-## next ones each piece gets its day and its seat, also a new one when the day turns meanwhile, so
-## that the frame which shows them has only to put them on the screen.
+## The drawn set is cut in one frame, and in the next ones each piece gets its day and its seat, also a
+## new one when the day turns meanwhile, so that the frame which shows them has only to put them on
+## the screen.
 func ready_ahead() -> void:
-	if ctx == null or shown or cam.camera == null or not is_inside_tree() or __cut():
+	var now := [game.state(), game.revision()]
+	if cam.camera == null or not is_inside_tree() or now == __ready_of or __cut():
 		return
 	_duels.volleys.make_node(_build.pieces)
-	var until := Time.get_ticks_usec() + READY_USEC
+	var until := Time.get_ticks_usec() + ready_usec
 	for code: String in _build.live:
 		var piece: Map3DPiece = _build.pieces[code]
 		if not piece.in_battle():
 			_walk.ready_ahead(ctx, cam, game, code, piece)
 		if Time.get_ticks_usec() >= until:
 			return
+	if now[1] >= 0:  # with no kernel behind the state nothing says when it moves
+		__ready_of = now
 
 
 ## The camera moved: no piece does, only where it lies on screen. The drawn set is `step`'s to re-cut.
@@ -307,6 +314,8 @@ func step(delta: float) -> bool:
 	var found := _walk.find_ground(ctx, cam, game, _build.pieces, qual.road_step())
 	if found != "" and _placeable(): _place(found, _build.pieces[found])
 	if not shown:
+		if soon and not game.settling():
+			ready_ahead()
 		return false
 	var settling := game.settling()  # the pieces end their day's march; what they do next waits
 	if not settling and Map3DUnitBuild.roster_key(ctx, game) != _build.roster_was:

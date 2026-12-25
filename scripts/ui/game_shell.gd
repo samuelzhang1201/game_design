@@ -512,7 +512,7 @@ func audience_with(id: String) -> void:
 			if b is ConversationBeats.OfMinister and b.portrait_id == id:
 				beats.append(b)
 	if beats.is_empty():
-		beats.append(ConversationBeats.OfMinister.of(id, c.display_name,
+		beats.append(ConversationBeats.OfMinister.of(id,
 			TemplateVoicer.line(session.kernel.data, "audience_open", c.traits, session.kernel.state.tick)))
 	_switch_to(State.CONVERSATION)
 	var stage := current_screen as ConversationScene

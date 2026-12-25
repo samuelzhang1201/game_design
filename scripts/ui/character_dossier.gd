@@ -11,7 +11,7 @@ func _ready() -> void:
 func show_character(id: String) -> void:
 	if session.kernel.state == null or not session.kernel.state.characters.has(id): return
 	inspected_id = id
-	dossier.show_speaker(id, session.kernel.state.characters[id].display_name)
+	dossier.show_speaker(id, id)
 	__word_title()
 	if dossier.tab_index != 0: dossier.select_tab(0)
 	show()
@@ -23,4 +23,4 @@ func reword() -> void:
 		__word_title()
 
 func __word_title() -> void:
-	%AudienceTitle.text = Words.say(session.kernel.data, session.kernel.state, "ui.dossier.title", {"name": session.kernel.state.characters[inspected_id].display_name})
+	%AudienceTitle.text = Words.say(session.kernel.data, session.kernel.state, "ui.dossier.title", {"name": Msg.person(inspected_id)})

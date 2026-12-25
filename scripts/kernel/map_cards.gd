@@ -693,7 +693,7 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 			"change_signed": int(month["change"]), "date": Calendar.date_of_day(known.letter.day),
 			"column": known.letter.column})
 	var fields: Array = [
-		["voice", state.characters[voice].display_name if voice != "" else Msg.make("card.no_voice")],
+		["voice", Msg.person(voice) if voice != "" else Msg.make("card.no_voice")],
 		["regard", signed(HouseContract.regard(repo, state, family))],
 		["opinion", signed(MapManors.house_opinion(repo, state, family))],
 		["memory", signed(int(h["memory"]))],

@@ -83,16 +83,18 @@ func test_a_zoom_asks_for_few_sizes_of_letters() -> void:
 
 # --- the view's labels ------------------------------------------------------------
 
-## Every size a zoom can ask for is cut in the first frames of the map.
+## Every size a zoom can ask for is cut in the first frames of the map, also where its HUD is hidden, as
+## under the title.
 func test_the_names_are_cut_before_a_zoom_needs_them() -> void:
 	var v := _view()
-	var labels := v._hud.labels()
-	assert_gt(labels.uncut(), 0)
+	v._hud.visible = false
+	var cuts: Array[Node] = v.get_children().filter(func(n: Node) -> bool: return n is Map3DNameCuts)
+	assert_eq(cuts.size(), 1)
 	for i in 2000:
-		if labels.uncut() == 0:
+		if not is_instance_valid(cuts[0]):
 			break
 		await get_tree().process_frame
-	assert_eq(labels.uncut(), 0)
+	assert_false(is_instance_valid(cuts[0]), "done, and gone")
 
 
 func test_the_players_realm_is_lettered_over_its_live_anchor() -> void:
