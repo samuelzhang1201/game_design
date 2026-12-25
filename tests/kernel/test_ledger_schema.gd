@@ -73,7 +73,7 @@ func test_the_economy_folds_manors_buildings_and_towns_into_provinces() -> void:
 		var id := r.type_id
 		var want := "province" if id in ["manor", "building", "town"] else ""
 		assert_eq(r.fold_to, want, id)
-	assert_eq(Ledger.type_row(data, "province").cluster, "economy", "owner: economy by province")
+	assert_eq(Ledger.type_row(data, "province").cluster, "economy", "the economy stands by province")
 
 
 func test_every_type_says_how_its_star_is_sized_and_every_link_how_it_is_drawn() -> void:
