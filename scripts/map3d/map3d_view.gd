@@ -277,7 +277,7 @@ func _load_finish() -> void:
 	_update_line_scale()
 	_hud.bind(_ctx, Map3DHudSources.new(_mode, _units, _selection, _couriers, aim, _ctx.game, _ctx.cam))  # the HUD redraws itself on every camera move
 	_hud.visible = true
-	add_child(Map3DNameCuts.new(_repo))  # beside the HUD, which the title hides
+	add_child(Map3DNameCuts.new(_repo, _ctx.share))  # beside the HUD, which the title hides
 	_refresh_theme()  # a theme lit before the first load
 	_apply_quality()
 

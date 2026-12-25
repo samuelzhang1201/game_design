@@ -97,6 +97,29 @@ func test_the_names_are_cut_before_a_zoom_needs_them() -> void:
 	assert_false(is_instance_valid(cuts[0]), "done, and gone")
 
 
+## One name a frame, however many steps the frame has, and none where another work has had its upload.
+func test_the_names_are_cut_one_a_frame() -> void:
+	var data := session.kernel.data
+	data.balance["frame_share_ms"] = 6.0
+	var share: FrameShare = add_child_autofree(FrameShare.new(data))
+	share.set_process(false)
+	share.steps_a_frame = 5
+	var cuts := Map3DNameCuts.new(data, share)
+	add_child_autofree(cuts)
+	var left := cuts.__uncut.size()
+	for i in 3:
+		share.share_out()
+		await wait_process_frames(2)
+		assert_eq(cuts.__uncut.size(), left - 1 - i)
+	var uploads := data.balance["frame_uploads"]
+	data.balance["frame_uploads"] = 0.0
+	share.share_out()
+	await wait_process_frames(2)
+	assert_eq(cuts.__uncut.size(), left - 3)
+	data.balance["frame_uploads"] = uploads
+	data.balance["frame_share_ms"] = 0.0
+
+
 func test_the_players_realm_is_lettered_over_its_live_anchor() -> void:
 	var v := _view()
 	var mine := session.kernel.data.resolve_realm("player_realm")
