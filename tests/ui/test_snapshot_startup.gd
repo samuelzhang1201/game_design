@@ -23,6 +23,24 @@ func test_bare_screen_shot_frames_start_without_a_game_root() -> void:
 	shot._process(0.016)
 	assert_eq(shot._frames, 1)
 
+
+## A talk's answers surface one by one: a shot taken on its frame would show a page that lacks some.
+func test_the_shot_of_a_talk_waits_for_every_answer() -> void:
+	session.run(&"start_campaign", [42])
+	var levy := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"), "pitch_key": "raise_levies", "tradeoff": ""}
+	var stage: ConversationScene = load("res://scenes/screens/conversation.tscn").instantiate()
+	add_child_autofree(stage)
+	stage.start([ConversationBeats.OfMinister.of("char_marshal", "Levies?", [levy, levy])], TickReport.new())
+	var shot := load("res://tools/screens/snapshot_screen.gd").new() as Node
+	autofree(shot)
+	shot._talk = stage
+	shot._shot_frame = 1
+	shot._process(0.016)
+	assert_eq(shot._shot_frame, 2, "put off by a frame while an answer is to come")
+	await wait_until(func() -> bool: return not shot._answers_to_come(), 2.0)
+	assert_true(stage.reply_buttons().all(func(b: Button) -> bool: return b.visible))
+
+
 func test_frozen_save_flags_reject_writers_and_missing_values() -> void:
 	var shot := load("res://tools/screens/snapshot_screen.gd").new() as Node
 	autofree(shot)

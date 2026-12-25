@@ -1058,8 +1058,11 @@ func _real_move(c: Control, local: Vector2) -> void:
 ## The talk the shot asks for (--speaker, --event, --narration), put on the
 ## conversation screen `screen`; with --screen root, GameRoot switches to that
 ## screen first (TALK_FRAME), so the shot has the 3D map and the bottom tab
-## strip under the sheet.
+## strip under the sheet. The shot itself waits until every answer stands on the
+## sheet; --also F:PATH shoots them as they come.
 const TALK_FRAME := 20
+## The screen the talk was put on, null before that.
+var _talk: ConversationScene = null
 
 func _wants_talk() -> bool:
 	return _event != "" or _speaker != "" or _narration > 0 or _debate > 0
@@ -1067,6 +1070,7 @@ func _wants_talk() -> bool:
 func _stage_talk(screen: Node) -> void:
 	if not _wants_talk():
 		return
+	_talk = screen as ConversationScene
 	if _council and screen.has_method("enter_council"):
 		screen.call("enter_council")
 	if _event != "":
@@ -1102,6 +1106,12 @@ func _stage_talk(screen: Node) -> void:
 		screen.call("start", pages.slice(clampi(_narration, 1, pages.size()) - 1), null)
 	if _pose != "" and screen.has_method("pose_figure"):
 		screen.call("pose_figure", _pose, false)
+
+
+## Whether an answer of the talk is still to come: they surface one after another
+## (ConversationScene.REPLY_REVEAL_STEP).
+func _answers_to_come() -> bool:
+	return is_instance_valid(_talk) and _talk.reply_buttons().any(func(b: Button) -> bool: return not b.visible)
 
 
 ## The courtier's own beat of this month's report (their words and the
@@ -1383,6 +1393,8 @@ func _process(_delta: float) -> void:
 	if _title and _shot_on == "" and _frames == _shot_frame and _title_click == "" and _root != null \
 			and _root.current_screen is MainMenu and (_root.current_screen as MainMenu).realm_pending():
 		_shot_frame += 1   # the title is still coming in (the black, the map, the entrance)
+	if _frames == _shot_frame and _answers_to_come():
+		_shot_frame += 1
 	if _also.has(_frames):
 		_print_phases()
 		_save_shot(String(_also[_frames]))
