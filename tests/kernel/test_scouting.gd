@@ -202,9 +202,9 @@ func test_a_foe_at_hand_is_a_contact_letter_in_the_truth_column() -> void:
 	assert_eq(ls.size(), 1)
 	assert_eq(ls[0].column, "truth")
 	assert_eq(_letters("scout").size(), 0, "not also a scout letter")
-	var entry: Dictionary = s.scout_log[foe]
-	assert_eq(int(entry["contact"]), s.absolute_day())
-	assert_eq(int(entry["scout"]), s.absolute_day())
+	var entry := s.scout_log[foe]
+	assert_eq(entry.contact, s.absolute_day())
+	assert_eq(entry.scout, s.absolute_day())
 	_next_day()
 	Sighting.scout_day(repo, s)
 	assert_eq(_letters("contact").size(), 1, "one an episode")
@@ -228,12 +228,10 @@ func test_scouting_draws_no_random_number_and_the_log_saves() -> void:
 	assert_eq(JSON.stringify(s.rng.to_dict()), before, "no draw")
 	assert_true(s.scout_log.has(foe))
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-	assert_eq(back.scout_log, s.scout_log, "the log is saved")
+	assert_eq(StateRecord.save_table(back.scout_log), StateRecord.save_table(s.scout_log), "the log is saved")
 	var old := s.to_dict()
 	old.erase("scout_log")
 	assert_eq(GameState.from_dict(old).scout_log, {}, "an old save has none")
-	for v: Variant in back.scout_log[foe].values():
-		assert_true(v is int, "ints only")
 
 
 func test_the_contact_letter_comes_before_the_battle_it_leads_to() -> void:
