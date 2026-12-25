@@ -209,10 +209,15 @@ func came(day: int) -> void:
 	came_on_day = day
 
 
-## It left the crown a battle's field on `day`, which `leaders` kept.
-func lost_field(day: int, leaders: Array[String]) -> void:
+## It was beaten on `day`.
+func lost_field(day: int) -> void:
 	touch()
 	field_lost_day = day
+
+
+## It left the crown a battle's field, which `leaders` kept.
+func field_was_held_by(leaders: Array[String]) -> void:
+	touch()
 	for person: String in leaders:
 		if not person in field_held_by:
 			field_held_by.append(person)

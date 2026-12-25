@@ -13,10 +13,16 @@ extends RefCounted
 ##   cheapest          the one that spends the least
 ##   aggressive        the highest centralism + militarism
 ##   gentle            the lowest
-##   randomN           a fixed random pick per beat, seeded by the name
+##   randomN           random picks in the order the beats come, seeded by the name: a beat
+##                     more or less shifts every later answer
+##   ledger            the answers written in LEDGER, the first choice where it names none: the
+##                     bond kept and the book shown, whatever other matter comes between
 
 const Play := preload("res://tests/invasion_play.gd")
 const ENDINGS := ["c0_13", "c0_13k", "c0_14", "c0_14p", "c0_14l", "c0_14lh", "c0_15", "c0_15p", "c0_16", "c0_16p"]
+const LEDGER := {"c0_01": "purse", "c0_02": "summon_searched", "c0_04s": "hear_him", "c0_05": "ysolde",
+	"c0_06": "revoke", "c0_06m": "later", "war_02t": "pay", "c0_07": "lend", "c0_08": "deny",
+	"c0_09": "turn_it", "c0_11h": "steward", "c0_12": "show"}
 const LAST_DAY := 420
 const DAYS := Calendar.DAYS_PER_TICK
 ## The province whose granaries C0-07 is about.
@@ -166,6 +172,11 @@ func rows_of(event_id: String, offered: Array[PendingEvent.Choice]) -> Array[Eve
 func pick_of(policy: String, choices: Array[EventChoice], roll: int) -> EventChoice:
 	if policy.begins_with("random"):
 		return choices[roll % choices.size()]
+	if policy == "ledger":
+		for c in choices:
+			if LEDGER.get(c.event_id, "") == c.choice_id:
+				return c
+		return choices[0]
 	if policy == "last":
 		return choices[choices.size() - 1]
 	if policy == "first":

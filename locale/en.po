@@ -837,6 +837,9 @@ msgstr "The two fights ran together and are one battle now."
 msgid "battle.reason.height"
 msgstr "Higher or lower ground than the enemy's"
 
+msgid "battle.reason.host_draws_off"
+msgstr "The enemy commander does not like the odds and draws off"
+
 msgid "battle.reason.host_withdraws"
 msgstr "The host orders a withdrawal"
 

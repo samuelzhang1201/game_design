@@ -189,7 +189,7 @@ static func closes_today(repo: DataRepository, state: GameState, battle: Battle)
 ## The day the two lines stand drawn up: when the last unit of both fronts reached its cell, or
 ## `battle_form_wait_days` after both fronts had one that did, whichever comes first. -1 while a front
 ## has none; a day still to come while the lines wait for somebody.
-static func __drawn_up_day(repo: DataRepository, battle: Battle) -> int:
+static func drawn_up_day(repo: DataRepository, battle: Battle) -> int:
 	var both := -1
 	var last := -1
 	var whole := true
@@ -213,7 +213,7 @@ static func __drawn_up_day(repo: DataRepository, battle: Battle) -> int:
 
 ## Whether the two lines of a stand-off stand drawn up today: the day of the parley and of the tactics.
 static func drawn_up(repo: DataRepository, state: GameState, battle: Battle) -> bool:
-	var day := __drawn_up_day(repo, battle)
+	var day := drawn_up_day(repo, battle)
 	return day >= 0 and state.absolute_day() >= day
 
 
@@ -222,7 +222,7 @@ static func drawn_up(repo: DataRepository, state: GameState, battle: Battle) -> 
 ## nobody waits for the rest of a front.
 static func __may_join(repo: DataRepository, state: GameState, battle: Battle) -> bool:
 	if standoff_on(repo, battle):
-		var drawn := __drawn_up_day(repo, battle)
+		var drawn := drawn_up_day(repo, battle)
 		if drawn < 0 or state.absolute_day() < drawn + int(repo.bal("battle_standoff_days")):
 			return false
 	var attacks := false

@@ -78,26 +78,34 @@ static func __fill_stores(repo: DataRepository, state: GameState, host: String) 
 		entry.supplies = maxi(entry.supplies, full.supplies)
 
 
-## The columns that stay in `town`: those nearest to it (ties in code order) until
-## they are `garrison_permille` of the host's fit men; [] when that is every
+## The columns that stay in `town` when the host goes on (`keepers`); [] when that is every
 ## column, or while one of the host's is in a battle.
 static func __who_stays(repo: DataRepository, state: GameState, host: String, town: String) -> Array:
 	var live := EnemyAi.live_regiments(repo, state, host)
 	if live.any(func(c: String) -> bool: return BattleSystem.battle_of(state, c) != null):
 		return []
+	var out := keepers(repo, state, host, town, live)
+	return out if out.size() < live.size() else []
+
+
+## Those of `columns` that keep `town` while the others are away: the nearest to it (ties in code
+## order), at least one and until they are `garrison_permille` of all the host's fit men.
+static func keepers(repo: DataRepository, state: GameState, host: String, town: String, columns: Array) -> Array:
 	var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 	var far := {}
-	var men := 0
-	for c: String in live:
+	for c: String in columns:
 		far[c] = EnemyAi.place_m(repo, state, c).distance_squared_to(at)
+	var nearest := columns.duplicate()
+	nearest.sort_custom(func(a: String, b: String) -> bool: return a < b if far[a] == far[b] else far[a] < far[b])
+	var men := 0
+	for c: String in EnemyAi.live_regiments(repo, state, host):
 		men += MilitaryRoster.fit(state, c)
-	live.sort_custom(func(a: String, b: String) -> bool: return a < b if far[a] == far[b] else far[a] < far[b])
 	var share := EnemyAi.doctrine_of(repo, state, host).garrison_permille
 	var out: Array = []
 	var staying := 0
-	for c: String in live:
+	for c: String in nearest:
 		if not out.is_empty() and staying * 1000 >= men * share:
 			break
 		out.append(c)
 		staying += MilitaryRoster.fit(state, c)
-	return out if out.size() < live.size() else []
+	return out

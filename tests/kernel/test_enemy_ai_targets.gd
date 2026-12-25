@@ -491,10 +491,10 @@ func test_engage_threshold() -> void:
 	var doctrine := repo.ai_doctrines["main"]
 	var set_odds := doctrine.engage_odds_permille
 	doctrine.engage_odds_permille = odds
-	assert_true(EnemyAi.engages(repo, s, host, mine), "at the threshold it fights")
+	assert_true(EnemyAi.engages(repo, s, host, live, mine), "at the threshold it fights")
 	doctrine.engage_odds_permille = odds + 1
-	assert_false(EnemyAi.engages(repo, s, host, mine), "below it, it does not")
-	assert_true(EnemyAi.engages(repo, s, host, []), "nothing seen, nothing to fear")
+	assert_false(EnemyAi.engages(repo, s, host, live, mine), "below it, it does not")
+	assert_true(EnemyAi.engages(repo, s, host, live, []), "nothing seen, nothing to fear")
 	doctrine.engage_odds_permille = set_odds
 
 
@@ -575,6 +575,9 @@ func test_one_broken_column_does_not_send_a_host_home() -> void:
 	battle.flight.routed_side = "def"
 	assert_eq(EnemyAi.should_retreat(repo, s, host), "", "or is won")
 	battle.flight.routed_side = "att"
+	repo.balance["host_beaten_permille"] = 1000.0
+	assert_eq(EnemyAi.should_retreat(repo, s, host), "", "or is lost by too few of them")
+	repo.balance["host_beaten_permille"] = 1.0
 	assert_string_contains(EnemyAi.should_retreat(repo, s, host), "beaten", "its side is routed")
 
 
