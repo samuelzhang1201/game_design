@@ -379,7 +379,8 @@ func __label_of(named: MapTarget, repo: DataRepository, state: GameState) -> Str
 		MapTarget.Kind.KING:
 			return Words.say(repo, state, "ui.king.title")
 		MapTarget.Kind.BATTLE:
-			return Words.say(repo, state, "ui.battle.field_at", {"place": hud.battles().field(named.id).get("place", "")})
+			var site := hud.battles().field(named.id)
+			return Words.say(repo, state, "ui.battle.field_at", {"place": site.place if site != null else ""})
 	return Words.text(repo, state, named.label(repo, state))
 
 

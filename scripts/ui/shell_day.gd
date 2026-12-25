@@ -49,7 +49,7 @@ func refresh_king_map() -> void:
 	if int(view.get_meta("battle_snapshot_revision", -1)) != host.battles.view_revision:
 		var battles := BattlePresentation.map_snapshot(host.session.kernel.data, host.session.kernel.state, host.session.kernel.data.resolve_realm("player_realm"))
 		view.apply_battle_snapshot(battles)
-		host.battles.show_fields(battles["fields"])
+		host.battles.show_fields(battles.fields)
 		view.set_meta("battle_snapshot_revision", host.battles.view_revision)
 	# A view that has none yet gets the king's at once; it stands meanwhile in the day before.
 	if not view.has_meta("king_snapshot_revision"):

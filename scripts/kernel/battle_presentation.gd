@@ -439,45 +439,39 @@ static func __change_percent(permille: int) -> int:
 ## What the 3D map draws of the battles the crown knows. `fields` has one row for each battle with a
 ## unit of the crown's in it: its id, its place in words and on the pack, and the units in it the
 ## crown sees.
-static func map_snapshot(repo: DataRepository, state: GameState, realm: String) -> Dictionary:
-	var out := {"map_units": {}, "battle_signals": [], "duel_shows": [], "envoy_shows": [], "fields": []}
+static func map_snapshot(repo: DataRepository, state: GameState, realm: String) -> BattleMapView:
+	var out := BattleMapView.new()
 	if state == null or state.battles.is_empty() or realm != repo.resolve_realm("player_realm"): return out
 	var seen := Sighting.seen_foes(repo, state)
 	for battle: Battle in state.battles:
 		var meeting := BattleEnvoysView.meeting(repo, state, battle)
-		if not meeting.is_empty():
-			out["envoy_shows"].append(meeting)
+		if meeting != null:
+			out.envoy_shows.append(meeting)
 		# A foe the crown sees in a fought battle fights: one clip for all, so it never tells its order.
 		if battle.rounds > 0:
 			for side: String in BattleSystem.SIDES:
 				for code: String in battle.side(side).units:
 					if state.foes.has(code) and (Intel.dev_all or code in seen):
-						out["map_units"][code] = {"action": "ATTACK"}
+						out.map_units[code] = "ATTACK"
 		for side: String in BattleSystem.SIDES:
 			var own: Array[String] = []
 			for code: String in battle.side(side).units:
 				if state.regiments.has(code) and ArmySystem.realm_of(repo, code, state) == realm:
 					own.append(code)
 			if own.is_empty(): continue
-			out["fields"].append({"id": battle.id, "place": BattleSystem.place_label(repo, state, battle.town, battle.at()),
-				"at_pack": ArmyRoute.metres_to_pack(repo, battle.at()),
-				"units": (battle.att.units + battle.def.units).filter(func(code: String) -> bool:
-					return not ArmySystem.is_foe(state, code) or Intel.dev_all or code in seen)})
+			out.fields.append(__site(repo, state, battle, seen))
 			var action := BattleOrders.kind(battle, side)
 			for code: String in own:
 				var clip := "GARRISON"
 				if battle.rounds > 0:
 					clip = "ATTACK" if action == "attack" else "DEFEND"
-				out["map_units"][code] = {"action": clip}
+				out.map_units[code] = clip
 			var id := battle.id
-			var duel: Dictionary = (battle.talk.rites as Dictionary).get("duel", {})
-			if battle.rounds == 0 and int((battle.talk.rites as Dictionary).get("day", -1)) == state.absolute_day() \
-					and String(duel.get("winner", "")) != "" and not out["duel_shows"].any(func(show: Dictionary) -> bool: return show["key"] == "duel:%d" % id):
-				out["duel_shows"].append({"key": "duel:%d" % id, "crown_code": String(duel["crown_code"]), "enemy_code": String(duel["enemy_code"]),
-					"crown_side": BattleParley.crown_side(state, battle), "winner": String(duel["winner"]), "fate": String(duel["fate"]),
-					"passes": int(duel["passes"])})
+			var show := __duel_show(state, battle)
+			if show != null and not out.duel_shows.any(func(had: BattleMapView.DuelShow) -> bool: return had.key == show.key):
+				out.duel_shows.append(show)
 			if "red_flag" in BattleRules.legal_actions(repo, state, id, side):
-				out["battle_signals"].append({"key": "%d:%s:refusal" % [id, side], "kind": "refusal", "unit_code": own[0]})
+				out.battle_signals.append(__flag(id, side, "refusal", own[0]))
 			if battle.rounds == 0:
 				var herald := ""
 				var other := "def" if side == "att" else "att"
@@ -488,8 +482,40 @@ static func map_snapshot(repo: DataRepository, state: GameState, realm: String) 
 							break
 					if herald != "": break
 				if herald != "":
-					out["battle_signals"].append({"key": "%d:%s:herald" % [id, side], "kind": "herald", "unit_code": herald})
+					out.battle_signals.append(__flag(id, side, "herald", herald))
 	return out
+
+static func __site(repo: DataRepository, state: GameState, battle: Battle, seen: Array) -> BattleMapView.Site:
+	var site := BattleMapView.Site.new()
+	site.id = battle.id
+	site.place = BattleSystem.place_label(repo, state, battle.town, battle.at())
+	site.at_pack = ArmyRoute.metres_to_pack(repo, battle.at())
+	site.units.assign((battle.att.units + battle.def.units).filter(func(code: String) -> bool:
+		return not ArmySystem.is_foe(state, code) or Intel.dev_all or code in seen))
+	return site
+
+## The duel to be played over `battle`: the one fought today, before any round; null for none.
+static func __duel_show(state: GameState, battle: Battle) -> BattleMapView.DuelShow:
+	var rites := battle.talk.rites as Dictionary
+	var duel: Dictionary = rites.get("duel", {})
+	if battle.rounds != 0 or int(rites.get("day", -1)) != state.absolute_day() or String(duel.get("winner", "")) == "":
+		return null
+	var show := BattleMapView.DuelShow.new()
+	show.key = "duel:%d" % battle.id
+	show.crown_code = String(duel["crown_code"])
+	show.enemy_code = String(duel["enemy_code"])
+	show.crown_side = BattleParley.crown_side(state, battle)
+	show.winner = String(duel["winner"])
+	show.fate = String(duel["fate"])
+	show.passes = int(duel["passes"])
+	return show
+
+static func __flag(id: int, side: String, kind: String, code: String) -> BattleMapView.Flag:
+	var flag := BattleMapView.Flag.new()
+	flag.key = "%d:%s:%s" % [id, side, kind]
+	flag.kind = kind
+	flag.unit_code = code
+	return flag
 
 ## Whether the king sees unit `code` with his own eyes: he is by it, or it is his and he is at the
 ## battle it fights in.

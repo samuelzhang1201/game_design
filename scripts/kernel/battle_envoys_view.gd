@@ -56,15 +56,18 @@ static func letter(line: Dictionary, place: Variant) -> Dictionary:
 ## The two riders between the lines while the king has the envoys' choice, for the map: {key,
 ## crown_code, enemy_code: the units they ride from, crown_realm, enemy_realm: whose colours they
 ## wear}; {} at any other time.
-static func meeting(repo: DataRepository, state: GameState, battle: Battle) -> Dictionary:
+static func meeting(repo: DataRepository, state: GameState, battle: Battle) -> BattleMapView.EnvoyShow:
 	var pending: Dictionary = (battle.talk.rites as Dictionary).get("pending", {})
 	if String(pending.get("step", "")) != BattleEnvoys.STEP:
-		return {}
+		return null
 	var crown := BattleParley.crown_side(state, battle)
-	var ours := __rides_from(state, battle, crown)
-	var theirs := __rides_from(state, battle, BattleParley.other_side(crown))
-	return {"key": String(pending["token"]), "crown_code": ours, "enemy_code": theirs,
-		"crown_realm": ArmySystem.realm_of(repo, ours, state), "enemy_realm": ArmySystem.realm_of(repo, theirs, state)}
+	var show := BattleMapView.EnvoyShow.new()
+	show.key = String(pending["token"])
+	show.crown_code = __rides_from(state, battle, crown)
+	show.enemy_code = __rides_from(state, battle, BattleParley.other_side(crown))
+	show.crown_realm = ArmySystem.realm_of(repo, show.crown_code, state)
+	show.enemy_realm = ArmySystem.realm_of(repo, show.enemy_code, state)
+	return show
 
 
 ## The unit `side`'s envoy rides from: its commander's, else its first.

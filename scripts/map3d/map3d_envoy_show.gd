@@ -6,8 +6,8 @@ extends Node3D
 ## the middle, each a little to his own right so that neither hides the other from behind his line,
 ## and turn to each other while the talk lasts; each rides back when it is over.
 ##
-## It plays the battle snapshot's copied `envoy_shows` rows (BattlePresentation.map_snapshot) over
-## the Units layer's live pieces and reads no battle state: a row is there while the king has the
+## It plays the battle snapshot's `envoy_shows` (BattlePresentation.map_snapshot) over
+## the Units layer's live pieces and reads no battle state: a show is there while the king has the
 ## choice, and its going sends the riders home. Real seconds, as the clock stands still meanwhile.
 
 const NAME := "EnvoyShow"
@@ -35,7 +35,7 @@ var __ctx: Map3DContext
 var __cam: Map3DCameraView
 var __flags: ArtTable  ## the realms' flags
 var __meetings: Dictionary = {}  ## a row's key -> Meeting
-var __waiting: Array = []  ## the snapshot's rows whose battle blocks are not drawn yet
+var __waiting: Array[BattleMapView.EnvoyShow] = []  ## the snapshot's shows whose battle blocks are not drawn yet
 var __pieces: Dictionary = {}  ## the layer's live pieces, code -> Map3DPiece
 
 
@@ -49,13 +49,13 @@ func bind(ctx: Map3DContext, cam: Map3DCameraView, flags: ArtTable) -> void:
 	__flags = flags
 
 
-## The battle snapshot's `envoy_shows` rows: a new one sends two riders out once both its battle
+## The battle snapshot's `envoy_shows`: a new one sends two riders out once both its battle
 ## blocks are drawn, and one no longer there sends its riders back.
-func apply(shows: Array, pieces: Dictionary) -> void:
+func apply(shows: Array[BattleMapView.EnvoyShow], pieces: Dictionary) -> void:
 	__pieces = pieces
-	__waiting = shows.filter(func(row: Dictionary) -> bool: return not __meetings.has(String(row["key"])))
+	__waiting = shows.filter(func(row: BattleMapView.EnvoyShow) -> bool: return not __meetings.has(row.key))
 	for key: String in __meetings:
-		(__meetings[key] as Meeting).on = shows.any(func(row: Dictionary) -> bool: return String(row["key"]) == key)
+		(__meetings[key] as Meeting).on = shows.any(func(row: BattleMapView.EnvoyShow) -> bool: return row.key == key)
 	__start()
 
 
@@ -90,9 +90,9 @@ func _process(delta: float) -> void:
 func __start() -> void:
 	if __ctx == null:
 		return
-	for row: Dictionary in __waiting.duplicate():
-		var crown: Map3DPiece = __pieces.get(String(row["crown_code"]))
-		var enemy: Map3DPiece = __pieces.get(String(row["enemy_code"]))
+	for row in __waiting.duplicate():
+		var crown: Map3DPiece = __pieces.get(row.crown_code)
+		var enemy: Map3DPiece = __pieces.get(row.enemy_code)
 		if not (Map3DDuelShow.lined(crown) and Map3DDuelShow.lined(enemy)):
 			continue
 		__waiting.erase(row)
@@ -100,7 +100,7 @@ func __start() -> void:
 		if scene == null:
 			Map3DWorldLoader.warn_once("commander", "map3d units: no model at " + Map3DCommanderFigure.SCENE)
 			continue
-		__meetings[String(row["key"])] = __meet([__rider(scene, String(row["crown_realm"])), __rider(scene, String(row["enemy_realm"]))],
+		__meetings[row.key] = __meet([__rider(scene, row.crown_realm), __rider(scene, row.enemy_realm)],
 			Map3DDuelShow.front(__ctx, crown), Map3DDuelShow.front(__ctx, enemy), WarFront.facing_vector(crown.battle.facing_deg))
 
 

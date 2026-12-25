@@ -96,7 +96,7 @@ func make_strip() -> void:
 
 
 ## The battles the crown knows, whenever the map takes a new snapshot of them (ShellDay).
-func show_fields(fields: Array) -> void:
+func show_fields(fields: Array[BattleMapView.Site]) -> void:
 	if strip != null:
 		strip.show_fields(fields)
 		__fit_encounter()

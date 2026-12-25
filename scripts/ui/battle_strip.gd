@@ -16,8 +16,8 @@ signal notice_requested
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
-## The battles shown, as BattlePresentation.map_snapshot's `fields` rows.
-var __fields: Array = []
+## The battles shown (BattlePresentation.map_snapshot, `fields`).
+var __fields: Array[BattleMapView.Site] = []
 
 
 func _enter_tree() -> void:
@@ -37,11 +37,12 @@ func _notification(what: int) -> void:
 
 
 ## One slip for each battle of `fields`, the oldest first.
-func show_fields(fields: Array) -> void:
-	if fields == __fields:
+func show_fields(fields: Array[BattleMapView.Site]) -> void:
+	var sorted := fields.duplicate()
+	sorted.sort_custom(func(a: BattleMapView.Site, b: BattleMapView.Site) -> bool: return a.id < b.id)
+	if BattleMapView.same_sites(sorted, __fields):
 		return
-	__fields = fields.duplicate(true)
-	__fields.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) < int(b["id"]))
+	__fields = sorted
 	__fill()
 
 
@@ -49,13 +50,13 @@ func __fill() -> void:
 	for slip: Button in slips():
 		%Row.remove_child(slip)
 		slip.queue_free()
-	for row: Dictionary in __fields:
+	for site in __fields:
 		var slip := %Entry.duplicate() as Button
 		slip.unique_name_in_owner = false
-		slip.name = "Battle%d" % int(row["id"])
-		slip.text = Words.say(session.kernel.data, session.kernel.state, "ui.battle.field_at", {"place": row["place"]})
+		slip.name = "Battle%d" % site.id
+		slip.text = Words.say(session.kernel.data, session.kernel.state, "ui.battle.field_at", {"place": site.place})
 		slip.visible = true
-		slip.pressed.connect(func() -> void: battle_chosen.emit(int(row["id"])))
+		slip.pressed.connect(func() -> void: battle_chosen.emit(site.id))
 		%Row.add_child(slip)
 	%Row.move_child(%Back, -1)
 

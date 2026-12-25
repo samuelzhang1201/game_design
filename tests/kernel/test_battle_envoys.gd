@@ -95,7 +95,7 @@ func test_the_riders_are_shown_to_the_crown_and_to_no_other_realm() -> void:
 	_mind(f, "pay", false)
 	_to_parley(f)
 	var shown := func(realm: String) -> int:
-		return (BattlePresentation.map_snapshot(f.repo, f.state, f.repo.resolve_realm(realm))["envoy_shows"] as Array).size()
+		return BattlePresentation.map_snapshot(f.repo, f.state, f.repo.resolve_realm(realm)).envoy_shows.size()
 	assert_eq(shown.call("player_realm"), 1, "the king sees them ride out")
 	assert_eq(shown.call("raider_realm"), 0, "and the snapshot of another realm has nothing of it")
 
