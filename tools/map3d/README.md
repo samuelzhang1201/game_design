@@ -451,9 +451,21 @@ Only `high` was measured. This machine is well above every tier's target hardwar
   on to where the wall comes down to the water. Only a laid town tells where that is, so
   the towns are laid once, the ground behind their quays is brought to the walk's height
   and the walk is taken as a way, and those towns are laid again on it. A port's pier runs
-  square off the quay's face. `bake/quays.csv` has one level stage a row, the water on the
+  square off the quay's face. The vertices stand wider apart (20 m) than a walk is deep
+  (14 m), so the ground is fitted to the walk and then pressed down until no triangle of
+  it stands over the paving or out of the water before the face, whichever way the terrain
+  cuts the square: behind a walk the ground may lie lower than it, never on it. `bake/quays.csv` has one level stage a row, the water on the
   right of the way, with the gaps in its edge for a pier or a flight of steps. Where the
   water stands higher than the bank there is no quay, and the bake says so.
+- **The water's edge** is where the ground's triangles cross the water's plane, so it is a
+  smooth line only where the ground leaves the water gently on both sides
+  (`bake_world.shore_heights`: `shore_m` over `coast_ramp_m`). Ground that stands high one
+  vertex from the water draws the edge along the grid's corners, in saw teeth. So whatever
+  fills ground near the water keeps that strand: the shelves (`bake_streets.ease_ground`)
+  leave it alone, and a landmark's terrace is filled no higher than it
+  (`bake_houses.level_pad`, `house_pad_shore_rise`).
+- **A castle's court** is levelled after the landmarks' terraces (`bake_castles.court`,
+  `castle_level_*`), for the terrace of a church beside it runs out under it.
 - **Low ground** stands over the water beside it (`landform.dry_land`, `river_bank_*`), so
   no sea or river shows through a meadow.
 - **The land** (`landform.py`). The low ground keeps only a share of its height

@@ -266,11 +266,12 @@ def strip(line, first, last, step):
     return np.vstack(spots), np.concatenate(deep), np.concatenate(level)
 
 
-def _limits(stages, corner, vertex_m, nx, ny):
-    """What the ground may not rise over: under a walk its paving, before a face the water. -> (the three
+def _limits(stages, open_water, corner, vertex_m, nx, ny):
+    """What the ground may not rise over: under a walk its paving, before a face the water, and on the
+    `open_water` (points, heights) past a quay's end what it has there. -> (the three
     vertices of the triangle each spot lies in, their shares, the height), each spot twice, for the
     terrain cuts its squares one way or the other. `corner`: the grid's (nx x ny vertices)."""
-    spots, most = [], []
+    spots, most = [open_water[0]], [open_water[1]]
     for top, line in stages:
         at, d, level = strip(line, -3.0, WALK_M - CLEAR_M, 2.0)
         spots.append(at)
@@ -346,7 +347,8 @@ def raise_ground(height, corner, vertex_m, stages, water, rules):
     total = np.bincount(corners.ravel(), (share * weight).ravel(), nx * ny)
     seen = total > 1e-9
     floor = np.minimum(part.ravel(), water.sea_y) - DIG_M
-    limits = _limits(stages, own_corner, vertex_m, nx, ny)
+    bare = water.wet[row, col] & ~here
+    limits = _limits(stages, (at[bare], np.maximum(own, level - CLEAR_M)[bare]), own_corner, vertex_m, nx, ny)
     for _ in range(5):
         for _ in range(60):
             now = (h[corners] * share).sum(axis=0)
