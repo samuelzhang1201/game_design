@@ -88,7 +88,7 @@ func test_repetition_does_not_corroborate() -> void:
 	# king's own first telling.
 	var c := _claim("grain", "eastmarch", "The eastmarch granaries are full", 400.0, false)
 	var first := ClaimLedger.record(data, state, "you", "char_lord_malvern", c, 90.0, 1)
-	assert_true(bool(first["believed"]), "the first telling is believed and minted as a fact")
+	assert_true(first.was_believed(), "the first telling is believed and minted as a fact")
 	var second := Belief.score(data, state, "char_lord_malvern", "you", c, 90.0)
 	assert_eq(second.corroboration, 0,
 		"the speaker's own earlier claim does not corroborate this one")
