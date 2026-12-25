@@ -8,9 +8,9 @@ extends Node3D
 ## once per camera pose, never per frame.
 ##
 ## A settlement not shown before is made ready first: its houses seated and packed, its batches,
-## its aprons and its flag. That takes READY_USEC of a frame. The settlement nearest to the camera
-## comes first and is made whole however long it takes, so a camera carried far off finds the place
-## it looks at at once and the others a few frames later.
+## its aprons and its flag. That is a work of the frame's share (FrameShare). The settlement nearest
+## to the camera comes first and is made whole at once, so a camera carried far off finds the place
+## it looks at in that frame and the others a few frames later.
 ##
 ## The bake placed every house (tools/map3d/bake_houses.py); this only
 ## instances them, from Map3DContext alone — never the session.
@@ -77,7 +77,7 @@ var qual: Map3DQualityView
 var game: Map3DGameView
 var _built := false
 var _built_at := Vector2.INF
-var __own: Dictionary[String, Array] = {}  ## settlement -> its own batches, one a type, once made
+var __own: Dictionary[String, Node3D] = {}  ## settlement -> what holds its own batches, one a type, once made: one node to show and hide
 var __joint: Dictionary[String, MultiMeshInstance3D] = {}  ## type -> the one batch of it for all settlements far out
 var _casters := Map3DShadowCasters.new()  # the batches of the settlements near enough to cast
 var _meshes: Dictionary = {}          # type -> shared tinted mesh
@@ -88,6 +88,7 @@ var __near: Dictionary[String, bool] = {}  ## those of them close enough to cast
 var __far_out := false  ## they are all to share a batch a type
 var __unready: Array[String] = []  ## those of them still to make ready, the nearest last
 var __standing: Dictionary[String, bool] = {}  ## the settlements drawn in their own batches; true: they may cast
+var __cast: Dictionary[String, bool] = {}  ## the settlements whose own batches have ever cast: the others' never need telling
 var __sharing: Array[String] = []  ## the settlements drawn in the joint batches
 var _wall_tints := PackedVector3Array()
 var _roof_tints := PackedVector3Array()
@@ -101,16 +102,22 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if ctx == null:
 		return
-	if is_busy():
-		__make_ready(ready_usec)
-		_casters.step(cam)
-	else:
-		seat_ahead(SEAT_AHEAD_USEC)
 	may_go_near = cam.target == __target_was or cam.distance < __distance_was
-	if may_go_near:
-		batch_ahead(BATCH_AHEAD_USEC)
+	var rests := cam.target == __target_was and cam.distance == __distance_was
 	__target_was = cam.target
 	__distance_was = cam.distance
+	var ahead := FrameShare.shares(ctx.share) and not is_busy()
+	__make_ahead(__batching, ahead and may_go_near and not __unbatched.is_empty()
+		and cam.distance <= ctx.repo.bal("map3d_house_shadow_view_m") * BATCH_AHEAD)
+	__make_ahead(__seating, ahead and rests and not (_unseated.is_empty() and _to_seat.is_empty()))
+
+
+## Hands `work` over while it is `due`, and takes it back when it is not.
+func __make_ahead(work: FrameWork, due: bool) -> void:
+	if due:
+		FrameShare.soon(ctx.share, work)
+	else:
+		work.drop()
 
 
 ## The layer self-connects to the rig's
@@ -123,6 +130,7 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 	cam = p_cam
 	game = p_game
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
+	__seating.distance = ctx.repo.bal("map3d_house_view_m")  # what no view has asked for lies beyond it
 	if not cam.camera_moved.is_connected(_on_camera_moved):
 		cam.camera_moved.connect(_on_camera_moved)
 	if aprons: aprons.bind(ctx, cam, self)
@@ -140,7 +148,7 @@ func _on_camera_moved() -> void:
 	var shown := Map3DGeometry.lod_shown(_lod_shown, cam.distance, ctx.repo.bal("map3d_lod_houses_m"), ctx.repo.bal("map3d_lod_margin_m"))
 	if shown != _lod_shown:
 		_lod_shown = shown
-		for node in __batches_drawn():
+		for node in __holders_drawn():
 			node.visible = _lod_shown
 		if walls: walls.set_lod_shown(_lod_shown)
 		if quays: quays.set_lod_shown(_lod_shown)
@@ -251,11 +259,10 @@ func refresh(camera_xz: Vector2) -> bool:
 				_burg_pos[code] = ctx.to_world(ctx.repo.burgs[code].at)
 		_pos_of = houses
 		_unseated = _burg_pos.keys()
-		_seating = []
-		for batches: Array in __own.values() + [__joint.values()]:
-			for node: MultiMeshInstance3D in batches:
-				node.hide()
-				node.queue_free()
+		_to_seat = []
+		for node: Node3D in __own.values() + __joint.values():
+			node.hide()
+			node.queue_free()
 		__forget()
 	__shown.assign(Map3DHouses.visible_burgs(houses, _burg_pos, camera_xz,
 		ctx.repo.bal("map3d_house_view_m"), _budget()))
@@ -276,7 +283,10 @@ func refresh(camera_xz: Vector2) -> bool:
 	__unready.assign(__shown.filter(func(code: String) -> bool: return not __is_ready(code)))
 	__unready.reverse()
 	__draw()
-	__make_ready(READY_USEC * 1000000 if Engine.is_editor_hint() else ready_usec)  # the preview has no frames to wait for
+	if is_busy():
+		FrameShare.soon(ctx.share, __making)
+		while __unready.has(__shown[0]):  # the settlement looked at stands in this frame
+			__making.step()
 	var near := __near.keys()
 	if streets: streets.show_burgs(__shown)
 	if quays: quays.show_burgs(__shown, near, camera_xz)
@@ -288,7 +298,7 @@ func refresh(camera_xz: Vector2) -> bool:
 ## Every settlement chosen made ready and drawn at once: for the map's load, which nobody sees, and
 ## for tests.
 func finish() -> void:
-	__make_ready(READY_USEC * 1000000)
+	__making.finish()
 
 
 ## Whether settlements to be drawn are still being made ready. The layers fed with them, and the farms,
@@ -302,31 +312,49 @@ func __is_ready(code: String) -> bool:
 	return __packs.has(code) and (__far_out or __own.has(code))
 
 
-## Makes the settlements chosen ready for `usec` microseconds, the nearest first and that one
-## to its end; of another a house at least. Each is drawn as soon as it is; those that are to
-## share batches, or that still do, together with the last.
-func __make_ready(usec: int) -> void:
-	var until := Time.get_ticks_usec() + usec
-	while not __unready.is_empty():
-		var code: String = __unready.back()
-		for h: Map3DHouse in _pos_of[code]:
-			if not h.seat.is_finite() and _aabbs.has(h.type):
-				_seat(h)
-				if Time.get_ticks_usec() >= until and code != __shown[0]:
-					return
-		__unready.pop_back()
-		if not __packs.has(code):
+## The settlements chosen being made ready: what the player waits for.
+var __making := FrameWork.new(FrameWork.For.NOW, __make_step)
+const SEATS_A_STEP := 8  ## how many houses one step seats
+
+
+## One step of it, the nearest settlement first: some of its houses seated, or all of it packed, or
+## its batches, its apron and its flag made and drawn. Those that are to share batches, or that still
+## do, are drawn together with the last.
+func __make_step() -> bool:
+	if __unready.is_empty():
+		return true
+	var code: String = __unready.back()
+	if not __packs.has(code):
+		if not __seat_some(_pos_of[code]):
 			__packs[code] = packs_of(_pos_of[code])
-			if aprons: aprons.make_ready(code, _pos_of, _aabbs)
-			if national_flags: national_flags.make_ready(code, _pos_of)
-		if not __far_out:
-			__make_own(code)
-			if not __sharing.has(code):
-				__add(code)
-		if __unready.is_empty() and (__far_out or not __sharing.is_empty()):
-			__draw()
-		if Time.get_ticks_usec() >= until:
-			return
+		return false
+	__unready.pop_back()
+	if aprons: aprons.make_ready(code, _pos_of, _aabbs)
+	if national_flags: national_flags.make_ready(code, _pos_of)
+	if not __far_out:
+		__make_own(code)
+		if not __sharing.has(code):
+			__add(code)
+			_casters.step(cam)
+	if is_busy():
+		return false
+	if __far_out or not __sharing.is_empty():
+		__draw()
+		_casters.step(cam)
+	return true
+
+
+## Seats the next SEATS_A_STEP houses of `rows` that are not; false when all of them were.
+func __seat_some(rows: Array) -> bool:
+	var seated := 0
+	for h: Map3DHouse in rows:
+		if h.seat.is_finite() or not _aabbs.has(h.type):
+			continue
+		if seated == SEATS_A_STEP:
+			return true
+		_seat(h)
+		seated += 1
+	return seated > 0
 
 
 ## Draws the settlements chosen that are ready. Joint batches that hold any of them stay as they are
@@ -341,8 +369,7 @@ func __draw() -> void:
 		return
 	for code: String in __standing.keys():
 		if __far_out or not ready.has(code):
-			for node: MultiMeshInstance3D in __own[code]:
-				node.hide()
+			__own[code].hide()
 			__standing.erase(code)
 	for type in __joint:
 		__joint[type].hide()
@@ -369,11 +396,13 @@ func __stand(code: String) -> void:
 	var near := __near.has(code)
 	if not __standing.has(code) or __standing[code] != near:
 		__standing[code] = near
-		for node: MultiMeshInstance3D in __own[code]:
-			node.visible = _lod_shown
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if near else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		__own[code].visible = _lod_shown
+		if near or __cast.has(code):
+			for node: MultiMeshInstance3D in __own[code].get_children():
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if near else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			__cast[code] = true
 	if near:
-		for node: MultiMeshInstance3D in __own[code]:
+		for node: MultiMeshInstance3D in __own[code].get_children():
 			_casters.add(node, node.custom_aabb, node.get_meta("tall_m"))
 
 
@@ -392,23 +421,28 @@ func __join(codes: Array[String]) -> void:
 func __make_own(code: String) -> void:
 	if __own.has(code):
 		return
-	var batches: Array[MultiMeshInstance3D] = []
+	var own := Node3D.new()
+	own.name = "own_" + code
+	own.hide()
 	var packs: Dictionary[String, Map3DHousePack] = __packs[code]
 	for type in packs:
 		var pack := packs[type]
 		var node := __new_batch(type, code)
+		own.add_child(node)
 		node.set_meta("tall_m", pack.tall(_aabbs[type]))
 		node.multimesh.instance_count = pack.size()
 		node.multimesh.buffer = pack.buffer
 		node.custom_aabb = pack.box(_cull_aabbs[type])
-		batches.append(node)
-	__own[code] = batches
+	add_child(own)
+	__own[code] = own
 
 
 ## The one batch of a type for all of `codes`, filled again only when they are other settlements.
 func __joint_batch(type: String, codes: Array) -> MultiMeshInstance3D:
 	if not __joint.has(type):
 		__joint[type] = __new_batch(type, "")
+		__joint[type].hide()
+		add_child(__joint[type])
 	var node := __joint[type]
 	codes.sort()
 	if codes == node.get_meta("codes", []):
@@ -424,19 +458,25 @@ func __joint_batch(type: String, codes: Array) -> MultiMeshInstance3D:
 	return node
 
 
-## A hidden batch, still empty, that casts no shadow.
+## A batch, still empty and in no tree yet, that casts no shadow.
 func __new_batch(type: String, code: String) -> MultiMeshInstance3D:
 	var node := Map3DHouseMaterials.multimesh_instance(type + "__" + code, _meshes[type], false)
 	node.set_meta("house_type", type)
-	node.visible = false
-	add_child(node)
 	return node
 
 
-func __batches_drawn() -> Array[MultiMeshInstance3D]:
+## Test seam: every batch there is, drawn or not.
+func batches() -> Array[MultiMeshInstance3D]:
 	var out: Array[MultiMeshInstance3D] = []
+	out.assign(find_children("*", "MultiMeshInstance3D", true, false))
+	return out
+
+
+## What is to be shown and hidden for the batches drawn.
+func __holders_drawn() -> Array[Node3D]:
+	var out: Array[Node3D] = []
 	for code in __standing:
-		out.append_array(__own[code])
+		out.append(__own[code])
 	for type in __joint:
 		if __sharing.any(func(code: String) -> bool: return __packs[code].has(type)):
 			out.append(__joint[type])
@@ -445,6 +485,8 @@ func __batches_drawn() -> Array[MultiMeshInstance3D]:
 
 ## Drops all that was made of the settlements; their nodes are the caller's to free.
 func __forget() -> void:
+	for work: FrameWork in [__making, __seating, __batching]:
+		work.drop()
 	__own.clear()
 	__joint.clear()
 	__packs.clear()
@@ -453,6 +495,7 @@ func __forget() -> void:
 	__unready.clear()
 	__unbatched.clear()
 	__standing.clear()
+	__cast.clear()
 	__sharing.clear()
 	_casters.clear()
 
@@ -523,37 +566,33 @@ func _seat(h: Map3DHouse) -> Vector2:
 	return h.seat
 
 
-const SEAT_AHEAD_USEC := 800  ## how long of each frame seats houses not seen yet
-var _unseated: Array = []  ## the settlements whose houses seat_ahead has still to take up, by code
-var _seating: Array = []  ## the houses left of the one it is at
+## Houses no view has asked for yet being seated, the settlement nearest to the camera first: the
+## first look at a place then costs what a later one does. Only in a frame in which the camera rests:
+## one in which it moves has the most to do already, and nobody waits for these.
+var __seating := FrameWork.new(FrameWork.For.AHEAD, __seat_step)
+var _unseated: Array = []  ## the settlements whose houses it has still to take up, by code
+var _to_seat: Array = []  ## the houses of the one it is at
 
 
-## Seats houses no view has asked for yet, for `usec` microseconds, the settlement nearest to the
-## camera first: the first look at a place then costs what a later one does.
-func seat_ahead(usec: int) -> void:
-	var until := Time.get_ticks_usec() + usec
-	while Time.get_ticks_usec() < until:
-		if _seating.is_empty():
-			if _unseated.is_empty():
-				return
-			var next: String = _unseated[0]
-			for code: String in _unseated:
-				if cam.target.distance_squared_to(_burg_pos[code]) < cam.target.distance_squared_to(_burg_pos[next]):
-					next = code
-			_unseated.erase(next)
-			_seating = (_pos_of[next] as Array).duplicate()
-			continue
-		var h: Map3DHouse = _seating.pop_back()
-		if _aabbs.has(h.type):
-			_seat(h)
+func __seat_step() -> bool:
+	if _to_seat.is_empty() and not _unseated.is_empty():
+		var next: String = _unseated[0]
+		for code: String in _unseated:
+			if cam.target.distance_squared_to(_burg_pos[code]) < cam.target.distance_squared_to(_burg_pos[next]):
+				next = code
+		_unseated.erase(next)
+		_to_seat = _pos_of[next]
+	if not __seat_some(_to_seat):
+		_to_seat = []
+	return _to_seat.is_empty() and _unseated.is_empty()
 
 
-const READY_USEC := 1500  ## how long of each frame makes ready the settlements that are to be drawn
-var ready_usec := READY_USEC  ## a test sets its own: what it finds must not hang on the machine's speed
-const BATCH_AHEAD_USEC := 2000  ## how long of each frame makes the settlements' own batches
+## Farther out than map3d_house_shadow_view_m all settlements share a batch a type; nearer, each has
+## its own. These are made ahead, hidden, so that the frame which crosses the line has only to show them.
+var __batching := FrameWork.new(FrameWork.For.AHEAD, __batch_step)
 ## They are made with the camera nearer than this many times map3d_house_shadow_view_m.
 const BATCH_AHEAD := 4.0
-var __unbatched: Array[String] = []  ## the settlements batch_ahead has still to take up, the nearest last
+var __unbatched: Array[String] = []  ## the settlements it has still to take up, the nearest last
 ## The camera rests or is on its way in: only then is what stands nearer made ahead (the farms' too),
 ## and not while the map is dragged past.
 var may_go_near := false
@@ -561,16 +600,10 @@ var __target_was := Vector2.INF  ## the camera's target and distance a frame ago
 var __distance_was := 0.0
 
 
-## Farther out than map3d_house_shadow_view_m all settlements share a batch a type; nearer, each
-## has its own. Makes those ahead, hidden, for `usec` microseconds, so that the frame which crosses the
-## line has only to show them.
-func batch_ahead(usec: int) -> void:
-	if __unbatched.is_empty() or not __unready.is_empty() \
-			or cam.distance > ctx.repo.bal("map3d_house_shadow_view_m") * BATCH_AHEAD:
-		return
-	var until := Time.get_ticks_usec() + usec
-	while not __unbatched.is_empty() and Time.get_ticks_usec() < until:
+func __batch_step() -> bool:
+	if not __unbatched.is_empty():
 		__make_own(__unbatched.pop_back())
+	return __unbatched.is_empty()
 
 
 ## Instances per type, for the tests and the bench.

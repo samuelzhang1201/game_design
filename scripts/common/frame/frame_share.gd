@@ -34,10 +34,16 @@ static func soon(share: FrameShare, work: FrameWork) -> void:
 	if work.pending:
 		return
 	work.begin()
-	if share == null or share.__repo.bal("frame_share_ms") <= 0.0:
+	if not shares(share):
 		work.finish()
 	elif not work in share.__works:
 		share.__works.append(work)
+
+
+## Whether there is anything to share out. Without it soon() does all of a work at once, so what is
+## only made ahead, for nobody yet, is better not handed over.
+static func shares(share: FrameShare) -> bool:
+	return share != null and share.__repo.bal("frame_share_ms") > 0.0
 
 
 ## Counts what drawing `view` takes against the frame, beside the window itself.
