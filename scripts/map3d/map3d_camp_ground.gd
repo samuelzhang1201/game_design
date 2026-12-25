@@ -1,48 +1,52 @@
 class_name Map3DCampGround
 extends RefCounted
 ## What a camp's facilities (Map3DUnitCamps) and a town's fires (Map3DLayerFires) keep off: the houses, the roads, trails and streets, the
-## rivers, the woods and the sea of a built world. Worked out once, on a worker thread (`of` reads
+## rivers, the woods and the sea of a built world. Worked out once, in the background (`of` reads
 ## only what never changes in a session), and kept in a grid, so a facility is compared with what
 ## stands near it. View-only.
 
-## Finds the ground of a context's world on a worker, once for everyone who asks
+## Finds the ground of a context's world in the background (FrameJob), once for everyone who asks
 ## (Map3DContext.clear_ground).
 class Seeker:
 	var __ground: Map3DCampGround
-	var __job := {}  ## the worker's: {ground}
-	var __job_id := -1
+	var __job: FrameJob
 
 
-	## The ground, null until it is found; asked for the first time, a worker sets out.
+	## The ground, null until it is found; asked for the first time, a thread sets out.
 	func find(ctx: Map3DContext, road_step: float) -> Map3DCampGround:
-		if __ground != null:
-			return __ground
-		if __job_id < 0:
-			var job := __job
-			var repo := ctx.repo
-			var meta := ctx.meta
-			var houses := ctx.houses().merged(ctx.farms())  # parsed here: the context keeps them
-			var streets := ctx.streets()
-			var sea := Map3DLayerRoads.sea_test(ctx)
-			__job_id = WorkerThreadPool.add_task(func() -> void:
-				job["ground"] = Map3DCampGround.of(repo, meta, houses, sea, road_step, streets), false, "map3d camp ground")
-		elif WorkerThreadPool.is_task_completed(__job_id):
-			finish()
+		if __ground == null and (__job == null or not __job.pending):
+			__job = FrameJob.new(FrameWork.For.NOW, __Survey.new(ctx, road_step), __take, "map3d camp ground")
+			FrameShare.soon(ctx.share, __job)
 		return __ground
 
 
-	## Wait for the worker.
+	## Has it now, if it was asked for.
 	func finish() -> void:
-		if __job_id < 0:
-			return
-		WorkerThreadPool.wait_for_task_completion(__job_id)
-		__job_id = -1
-		__ground = __job["ground"]
+		if __job != null:
+			__job.finish()
 
 
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_PREDELETE and __job_id >= 0:
-			WorkerThreadPool.wait_for_task_completion(__job_id)
+	func __take(ground: Map3DCampGround) -> void: __ground = ground
+
+
+class __Survey extends FrameLabour:
+	var __repo: DataRepository
+	var __meta: Dictionary
+	var __houses: Dictionary
+	var __streets: Dictionary[String, Array]
+	var __sea: Callable  ## holds the sea's picture and the world's measures (Map3DLayerRoads.sea_test)
+	var __road_step: float
+
+	func _init(ctx: Map3DContext, road_step: float) -> void:
+		__repo = ctx.repo
+		__meta = ctx.meta
+		__houses = ctx.houses().merged(ctx.farms())  # parsed here: the context keeps them
+		__streets = ctx.streets()
+		__sea = Map3DLayerRoads.sea_test(ctx)
+		__road_step = road_step
+
+	func work() -> Map3DCampGround:
+		return Map3DCampGround.of(__repo, __meta, __houses, __sea, __road_step, __streets)
 
 
 const CELL_M := 64.0  ## the grid's cell, world metres
