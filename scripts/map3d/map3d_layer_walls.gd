@@ -1,12 +1,13 @@
 class_name Map3DLayerWalls
 extends Node3D
 ## The walled settlements' walls, gates and towers (node World/Walls), fed by its sibling Houses
-## layer with the settlements it shows. The line is read off the ground here (Map3DTownWall) and
-## the mesh built on workers (Map3DWallMasonry), the nearest settlement first: plain, and with all
-## its carving for one within map3d_wall_detail_m of what the camera looks at. The plain ones are
-## kept, the carved ones dropped again when the camera leaves. The look is the three exported
-## materials (scenes/map3d/materials/town_wall*.tres, all on town_wall.gdshader). Never reaches
-## for the session.
+## layer with the settlements it shows. The line is read off the ground here (Map3DTownWall), the
+## mesh built in the background (Map3DWallMasonry, a FrameJob) and laid a surface at a time, the
+## nearest settlement first: plain, and with all its carving for one within map3d_wall_detail_m of
+## what the camera looks at. Reading and laying are works of the frame's share (FrameShare). The
+## plain ones are kept, the carved ones dropped again when the camera leaves. The look is the three
+## exported materials (scenes/map3d/materials/town_wall*.tres, all on town_wall.gdshader). Never
+## reaches for the session.
 
 ## A settlement's wall stands; its fires are fires_of(code).
 signal wall_built(code: String)
@@ -29,9 +30,13 @@ var __close: Dictionary[String, bool] = {}  ## those that wear their carving
 var __of: Dictionary = {}  ## the houses the walls were made from
 var __lod_shown := true
 var __mats: Array[ShaderMaterial] = []  ## the drawn copies, by Map3DWallMasonry's surfaces
-var __jobs: Array[Job] = []
-var __landing: Landing  ## the mesh on its way to the graphics card, one surface a frame
-var __settled := false  ## every wall asked for stands
+var __jobs: Array[Job] = []  ## those being built
+var __landings: Array[Landing] = []  ## those built, on their way to the graphics card
+var __settled := false  ## every wall asked for stands or is on its way
+## What the player waits for, after the houses: the next wall read off the ground and sent to be
+## built; and the next surface of a built one laid.
+var __starting := FrameWork.new(FrameWork.For.NOW, __start_step)
+var __laying := FrameWork.new(FrameWork.For.NOW, __lay_step, true)
 
 
 ## One settlement's masonry: null nodes until they are built.
@@ -45,31 +50,47 @@ class Wall:
 class Job:
 	var code := ""
 	var carved := false
-	var works: Map3DTownWall.Works
-	var built: Map3DWallMasonry.Built
-	var id := -1
-
-
-	func work() -> void: built = Map3DWallMasonry.build(works, carved)
+	var origin := Vector3.ZERO
+	var building: FrameJob  ## null once it is taken or dropped: it holds the job as well
 
 
 class Landing:
 	var job: Job
+	var built: Map3DWallMasonry.Built
 	var mesh := ArrayMesh.new()
-	var laid := 0  ## how many of the job's surfaces are on it
+	var laid := 0  ## how many of its surfaces are on the mesh
 
-	func _init(p_job: Job) -> void: job = p_job
+	func _init(p_job: Job, p_built: Map3DWallMasonry.Built) -> void:
+		job = p_job
+		built = p_built
+
+
+class __Masonry extends FrameLabour:
+	var __works: Map3DTownWall.Works
+	var __carved: bool
+
+	func _init(works: Map3DTownWall.Works, carved: bool) -> void:
+		__works = works
+		__carved = carved
+
+	func work() -> Map3DWallMasonry.Built: return Map3DWallMasonry.build(__works, __carved)
 
 
 func _exit_tree() -> void:
+	__starting.drop()
+	__laying.drop()
 	for job in __jobs:
-		WorkerThreadPool.wait_for_task_completion(job.id)
+		job.building.drop()
+		job.building = null
 	__jobs.clear()
+	__landings.clear()
 
 
 func bind(p_ctx: Map3DContext, p_houses: Map3DLayerHouses) -> void:
 	ctx = p_ctx
 	houses_layer = p_houses
+	for work: FrameWork in [__starting, __laying]:
+		work.distance = ctx.repo.bal("map3d_house_view_m")
 
 
 ## Show the walls of `codes` from `houses` (burg code -> its rows), the nearest to `eye` (world
@@ -106,7 +127,6 @@ func set_lod_shown(on: bool) -> void:
 ## Forget every wall and the drawn copies of the materials.
 func clear() -> void:
 	_exit_tree()
-	__landing = null
 	__settled = false
 	Map3DPreview.clear_generated(self)
 	if houses_layer != null:
@@ -136,30 +156,38 @@ func fires_of(code: String) -> Array[Map3DTownFires.Fire]:
 
 ## Every wall asked for, built at once (tests, a still picture).
 func finish() -> void:
-	while __landing != null or __next() or not __jobs.is_empty():
-		if __landing == null:
-			WorkerThreadPool.wait_for_task_completion(__jobs[0].id)
-			__landing = Landing.new(__jobs.pop_front())
-		__land()
+	while __next() or not __jobs.is_empty() or not __landings.is_empty():
+		if not __jobs.is_empty():
+			__jobs[0].building.finish()
+		while not __landings.is_empty():
+			__lay_step()
 
 
 func _process(_delta: float) -> void:
-	if __landing != null:
-		__land()
-		return
-	for job: Job in __jobs.duplicate():
-		if WorkerThreadPool.is_task_completed(job.id):
-			WorkerThreadPool.wait_for_task_completion(job.id)
-			__jobs.erase(job)
-			__landing = Landing.new(job)
-			return
 	if not __settled and __jobs.size() < WORKERS and not (houses_layer != null and houses_layer.is_busy()):
-		__settled = not __next()
+		FrameShare.soon(ctx.share, __starting)
+	else:
+		__starting.drop()
+
+
+## One wall a step, until WORKERS are being built or none is lacking.
+func __start_step() -> bool:
+	__settled = not __next()
+	return __settled or __jobs.size() >= WORKERS
+
+
+## A wall is built: its surfaces wait to be laid.
+func __on_built(built: Map3DWallMasonry.Built, job: Job) -> void:
+	__jobs.erase(job)
+	job.building = null
+	__landings.append(Landing.new(job, built))
+	FrameShare.soon(ctx.share, __laying)
 
 
 ## Start on the nearest settlement that lacks a wall, then on the nearest that lacks its carving;
 ## false when there is none.
 func __next() -> bool:
+	var in_hand := __jobs + __landings.map(func(l: Landing) -> Job: return l.job)
 	for carved: bool in [false, true]:
 		for code in __shown:
 			if carved and not __close.has(code):
@@ -167,45 +195,55 @@ func __next() -> bool:
 			var wall: Wall = __walls.get(code)
 			if wall != null and (wall.bare or (wall.carved if carved else wall.plain) != null):
 				continue
-			if __landing != null and __landing.job.code == code and __landing.job.carved == carved:
-				continue
-			if __jobs.any(func(j: Job) -> bool: return j.code == code and j.carved == carved):
+			if in_hand.any(func(j: Job) -> bool: return j.code == code and j.carved == carved):
 				continue
 			var job := Job.new()
 			job.code = code
 			job.carved = carved
-			job.works = Map3DTownWall.works(__of.get(code, []), ctx.repo.map3d_houses[Map3DTownWall.CURTAIN].footprint_m, ctx.height_at)
-			if job.works.runs.is_empty():
+			var works := Map3DTownWall.works(__of.get(code, []), ctx.repo.map3d_houses[Map3DTownWall.CURTAIN].footprint_m, ctx.height_at)
+			if works.runs.is_empty():
 				__walls[code] = Wall.new()
 				__walls[code].bare = true
 				continue
-			job.id = WorkerThreadPool.add_task(job.work, false, "map3d town wall")
+			job.origin = works.origin
+			job.building = FrameJob.new(FrameWork.For.NOW, __Masonry.new(works, carved), __on_built.bind(job), "map3d town wall")
+			job.building.distance = __laying.distance
 			__jobs.append(job)
+			FrameShare.soon(ctx.share, job.building)
 			return true
 	return false
 
 
-## Lay the next surface of what a worker built; the wall stands with its last.
-func __land() -> void:
-	var job := __landing.job
+## Lays the next surface of the first wall built; the wall stands with its last. True when no other waits.
+func __lay_step() -> bool:
+	if __landings.is_empty():
+		return true
+	var landing: Landing = __landings[0]
+	var job := landing.job
 	if job.carved and not __close.has(job.code):
-		__landing = null  # the camera has left
-		return
-	var surfaces := job.built.surfaces
-	while __landing.laid < surfaces.size() and surfaces[__landing.laid].is_empty():
-		__landing.laid += 1
-	if __landing.laid < surfaces.size():
-		var mesh := __landing.mesh
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surfaces[__landing.laid], [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, __drawn()[__landing.laid])
-		__landing.laid += 1
-		if __landing.laid < surfaces.size():
-			return
-	var node := MeshInstance3D.new()
-	node.mesh = __landing.mesh
-	__landing = null
+		__landings.pop_front()  # the camera has left
+		return __landings.is_empty()
+	var surfaces := landing.built.surfaces
+	while landing.laid < surfaces.size() and surfaces[landing.laid].is_empty():
+		landing.laid += 1
+	if landing.laid < surfaces.size():
+		var mesh := landing.mesh
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surfaces[landing.laid], [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, __drawn()[landing.laid])
+		landing.laid += 1
+		if landing.laid < surfaces.size():
+			return false
+	__landings.pop_front()
 	__settled = false
-	node.position = job.works.origin
+	__stand(landing)
+	return __landings.is_empty()
+
+
+func __stand(landing: Landing) -> void:
+	var job := landing.job
+	var node := MeshInstance3D.new()
+	node.mesh = landing.mesh
+	node.position = job.origin
 	add_child(node)
 	if not __walls.has(job.code):
 		__walls[job.code] = Wall.new()
@@ -214,7 +252,7 @@ func __land() -> void:
 		wall.carved = node
 	else:
 		wall.plain = node
-		wall.fires = job.built.fires
+		wall.fires = landing.built.fires
 	__apply()
 	if not job.carved:
 		wall_built.emit(job.code)
