@@ -328,7 +328,7 @@ func test_the_weather_where_it_stands_scales_its_day() -> void:
 		repo.weather_odds[key] = {"clear": 0, "rain": 0, "mud": 0, "snow": 0, "blizzard": 1}
 	Weather.forget()
 	@warning_ignore("integer_division")
-	assert_eq(ArmyRoute.day_march_m(repo, s, code), step * int(repo.weather_kinds["blizzard"]["speed_permille"]) / 1000,
+	assert_eq(ArmyRoute.day_march_m(repo, s, code), step * repo.weather_kinds["blizzard"].speed_permille / 1000,
 		"a blizzard slows it by its weather.csv speed")
 	repo.weather_odds = saved
 
@@ -345,7 +345,7 @@ func test_in_rain_the_card_the_days_out_and_the_ruler_agree() -> void:
 		repo.weather_odds[key] = {"clear": 0, "rain": 1, "mud": 0, "snow": 0, "blizzard": 0}
 	Weather.forget()
 	# five clear days of road in rain take the next whole day past 5 / rain
-	var rain := int(repo.weather_kinds["rain"]["speed_permille"])
+	var rain := repo.weather_kinds["rain"].speed_permille
 	assert_lt(rain, 1000, "rain slows a march")
 	@warning_ignore("integer_division")
 	var wet_step := step * rain / 1000

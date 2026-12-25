@@ -108,7 +108,7 @@ func test_hazard_past_half_stripped() -> void:
 	assert_true(state.hazards.has(id))
 	var h := state.hazards[id]
 	assert_eq(h.kind, "Raided")
-	var months := int(Hazards.kind_of(repo, "Raided")["months"])
+	var months := Hazards.kind_of(repo, "Raided").months
 	assert_eq(h.end, state.tick + months)
 	assert_true(Hazards.is_active(state, id))
 
@@ -257,7 +257,7 @@ func test_settle_drops_old_marks() -> void:
 func test_hazard_drags_the_march_too() -> void:
 	# A point inside the province is slowed to the kind's pace
 	ArmyConduct.lay_hazard(repo, state, prov)
-	var kind_pace := int(Hazards.kind_of(repo, "Raided")["pace_permille"])
+	var kind_pace := Hazards.kind_of(repo, "Raided").pace_permille
 	assert_eq(kind_pace, 800)
 	var cells: Array = MapManors.manors_of_province(repo, prov, state)
 	assert_false(cells.is_empty())

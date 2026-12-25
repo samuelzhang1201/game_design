@@ -193,7 +193,7 @@ func test_a_town_still_held_is_the_border_lost() -> void:
 ## its next one, `also` ("": it took none): the garrison's code.
 func _left_to_a_garrison(town: String, also := "") -> String:
 	repo.balance["ai_target_reach_km"] = 1000.0
-	__taken(town, s.absolute_day() - int(repo.ai_doctrines[EnemyAi.ROLE_MAIN]["hold_days"]))
+	__taken(town, s.absolute_day() - repo.ai_doctrines[EnemyAi.ROLE_MAIN].hold_days)
 	s.ai_hosts[main].mode = EnemyAi.MODE_HOLD
 	s.ai_hosts[main].aim(EnemyAi.KIND_TOWN, town)
 	for c: String in EnemyAi.regiments_of(s, main):

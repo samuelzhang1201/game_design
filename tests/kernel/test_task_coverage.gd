@@ -46,9 +46,8 @@ func test_cells_in_circle_by_cell_centre() -> void:
 func test_task_kinds_table() -> void:
 	for kind in ["search", "raid", "destroy", "siege"]:
 		assert_true(repo.task_kinds.has(kind), kind)
-		var row: Dictionary = repo.task_kinds[kind]
-		assert_true(row["allowed_encounters"].has(row["default_encounter"]), kind)
+		assert_has(repo.task_kinds[kind].allowed_encounters, repo.task_kinds[kind].default_encounter, kind)
 	assert_eq(repo.task_kinds.size(), 4)
-	assert_eq(repo.task_kinds["search"]["default_encounter"], "keep_distance")
-	assert_true(repo.task_kinds["siege"]["needs_target"])
-	assert_false(repo.task_kinds["search"]["needs_target"])
+	assert_eq(repo.task_kinds["search"].default_encounter, "keep_distance")
+	assert_true(repo.task_kinds["siege"].needs_target)
+	assert_false(repo.task_kinds["search"].needs_target)

@@ -119,7 +119,7 @@ func test_hazards_transfer_fit_people_once_and_preserve_legacy_counters() -> voi
 	var reg := Units.row(repo, code, state)
 	var cell := MapEconomy.cell_at(repo, ArmyRoute.position_of(repo, state, reg))
 	assert_gte(cell, 0)
-	repo.hazard_kinds["personnel_hazard"] = {"wounds_permille": 100, "morale": -5, "public": true}
+	repo.hazard_kinds["personnel_hazard"] = SuiteData.filled(HazardKind.new(), {"wounds_permille": 100, "morale": -5, "public": true})
 	Hazards.add(state, "personnel_hazard", "personnel_hazard", "Test hazard", [cell], state.tick, -1, "fixture")
 	Regiment.edit_of(state, code).morale = 60
 	Regiment.edit_of(state, code).wounded = 777

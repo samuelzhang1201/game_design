@@ -38,15 +38,11 @@ static func freeze(repo: DataRepository, state: GameState, battle: Battle) -> vo
 		var code := String(codes[0]) if not codes.is_empty() else ""
 		representatives.set(side, code)
 		for id: String in repo.parley_clauses:
-			var row: Dictionary = repo.parley_clauses[id]
-			var law := LawSystem.received(repo, state, String(row["law"]), code)
+			var clause := repo.parley_clauses[id]
+			var law := LawSystem.received(repo, state, clause.law, code)
 			received.of(side)[id] = law.clone() as LawVersion
-			var policies := {}
-			for pair: String in String(row["policy_map"]).split("|", false):
-				var parts := pair.split(":")
-				policies[parts[0]] = parts[1]
-			proposals.of(side)[id] = ParleyTerms.Term.from_dict({"policy": String(policies.get(law.value, "unspecified")),
-				"scope": String(row["scope"]), "until_day": 0, "end_condition": "battle_end", "conditions": {}})
+			proposals.of(side)[id] = ParleyTerms.Term.from_dict({"policy": clause.policies.get(law.value, "unspecified"),
+				"scope": clause.scope, "until_day": 0, "end_condition": "battle_end", "conditions": {}})
 	var terms := negotiate(proposals.att, proposals.def)
 	terms.battle_id = battle.id
 	terms.received = received
@@ -182,8 +178,7 @@ static func summary(repo: DataRepository, battle: Battle) -> Variant:
 	var agreed: Array = []
 	var rejected: Array = []
 	for id: String in repo.parley_clauses:
-		var row: Dictionary = repo.parley_clauses[id]
-		var label: Variant = DataRepository.authored(row, "label")
+		var label: Variant = repo.parley_clauses[id].named()
 		var told := parley.received if parley != null else null
 		if told == null or not told.att.has(id) or not told.def.has(id):
 			continue

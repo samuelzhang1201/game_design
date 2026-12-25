@@ -136,18 +136,13 @@ var army_town_reach: Dictionary = {}
 ## data/screens/war_room/war_marks.csv: marker type -> {glyph, layer, note} — which marks the
 ## WAR ROOM inks, how, and on which layer.
 var war_marks: Dictionary = {}
-## data/army/war_mark_hazards.csv: marker type -> {reach_km, permille} — the marks
-## that take a share of a supply line passing within their reach.
-var war_mark_hazards: Dictionary = {}
+## The marks that take from a supply line, by type.
+var war_mark_hazards: Dictionary[String, MarkHazard] = {}
 ## data/army/war_works.csv: strategic good -> {family, glyph} — the goods that make
 ## a town a war works on the WAR ROOM's sheet, by family.
 var war_works: Dictionary = {}
-## data/army/hazard_kinds.csv: zone kind -> {label, months, public, wounds_permille,
-## morale, supply_loss_permille, pace_permille, ink, yield_permille, goods (Array of
-## good codes), unrest, contentment, opens_reign, opening_rank} (the yield, the realm's toll
-## and whether a reign begins under it: PROLOGUE_ACTS.md §3.4; opening_rank orders the
-## kinds in a new reign's news, 1 the worst, 0 never told).
-var hazard_kinds: Dictionary = {}
+## By kind (Hazards.kind_of).
+var hazard_kinds: Dictionary[String, HazardKind] = {}
 ## data/army/army_town_defence.csv: "works|arm" -> {defend, attack} per mille, works
 ## town / walls / citadel (ArmyTerrain.works_of).
 var army_town_defence: Dictionary = {}
@@ -181,10 +176,12 @@ var battle_outcomes: Array[Dictionary] = []
 ## data/battle/battle_stances.csv: stance -> {label, defence_permille,
 ## morale_decay_permille, retreat_odds_permille, retreats_on_contact (bool)}.
 var battle_stances: Dictionary = {}
-var parley_clauses: Dictionary = {}
-## Duel fates for the loser, in file order: {fate, weight}.
-var duel_fates: Array = []
-var prisoner_terms: Dictionary = {}
+## By clause, in the file's order.
+var parley_clauses: Dictionary[String, ParleyClause] = {}
+## In the file's order, which the draw goes by.
+var duel_fates: Array[DuelFate] = []
+## By kind: ransom, exchange, release.
+var prisoner_terms: Dictionary[String, PrisonerTerm] = {}
 var battle_formations: Dictionary = {}
 var battle_orders: Dictionary = {}
 var battle_behaviors: Dictionary = {}
@@ -194,19 +191,12 @@ var battle_tactics: Dictionary = {}
 var battle_tactic_matchups: Dictionary = {}
 var battle_events: Dictionary = {}
 var battle_event_choices: Array[Dictionary] = []
-## data/battle/ai_doctrines.csv: host role -> {greed_permille, caution_permille,
-## dist_cost, engage_odds_permille, retreat_morale, town_bonus, target_kinds (the
-## kinds of target it may take), leave_after_days (0: never), hold_days and
-## garrison_permille (EnemyGarrison)} and the siege's
-## per-tactic shares SIEGE_DOCTRINE (SiegeTactics.plan).
-var ai_doctrines: Dictionary = {}
-const SIEGE_DOCTRINE := ["siege_blockade_permille", "siege_mine_permille", "siege_bombard_permille",
-	"siege_ladders_permille", "siege_engines_permille"]
-## data/battle/town_militia.csv: a besieged town's militia by works, in file
-## order: [{works, arm, men_permille, men_cap}].
-var town_militia: Array[Dictionary] = []
-## data/battle/siege_tactics.csv: works -> {stores_days, bombard_damage}.
-var siege_tactics: Dictionary = {}
+## By a host's role (EnemyAi.doctrine_of).
+var ai_doctrines: Dictionary[String, AiDoctrine] = {}
+## In the file's order (TownMilitia.size).
+var town_militia: Array[MilitiaRule] = []
+## By a town's works (TownMilitia.works_rule).
+var siege_tactics: Dictionary[String, TownWorks] = {}
 ## data/battle/siege_entries.csv: route group (or "countryside") -> the
 ## raw share of a town's food an entry of it carries.
 var siege_entries: Dictionary = {}
@@ -225,9 +215,8 @@ var event_presenters: Dictionary[String, String] = {}
 var army_formations: Array = []
 ## How the game treats each arm, in the arms' own order (data/army/army_speed.csv's).
 var arm_rules: Dictionary[String, ArmRule] = {}
-## data/army/task_kinds.csv: kind -> {label, needs_target: bool,
-## default_encounter, allowed_encounters: Array}.
-var task_kinds: Dictionary = {}
+## By kind.
+var task_kinds: Dictionary[String, TaskKind] = {}
 ## data/army/unit_footprints.csv: arm -> its calibrated circles and fixed ten-home extents, in simulation metres.
 var unit_footprints: Dictionary = {}
 ## data/army/army_camp_blocked.csv: terrain -> true where no unit makes camp (ArmyGround).
@@ -254,8 +243,8 @@ var war_folio_sections: Array = []
 ## data/economy/workshop_rates.csv, the lowest rate first: the rates WORKSHOP_RATE accepts
 ## and how each is said (WorkshopSystem).
 var workshop_rates: Array[WorkshopRate] = []
-## data/intel/courier_kinds.csv: kind -> {speed_permille, fee_gold, offered}.
-var courier_kinds: Dictionary = {}
+## By kind (CourierSystem.kind_of).
+var courier_kinds: Dictionary[String, CourierKind] = {}
 ## data/realm/laws.csv by law_code, in file order: the order the pages and the couriers go by.
 var laws: Dictionary[String, LawRule] = {}
 ## data/realm/law_effects.csv in file order, the order the months pay them in.
@@ -287,15 +276,14 @@ var ledger_governance: Dictionary[String, GovernedFlow] = {}
 ## data/screens/map3d/courier_art.csv: kind -> its row (size, stride_m); its model and its
 ## painting are GameArt's tables.
 var courier_art: Dictionary = {}
-## data/intel/intel_facts.csv: key -> {label, round_to, tiers}.
-var intel_facts: Dictionary = {}
+## By key (SpySystem.fact_of).
+var intel_facts: Dictionary[String, IntelFact] = {}
 ## data/intel/spy_difficulty.csv: key -> per mille added to a spy's quality roll.
 var spy_difficulty: Dictionary = {}
 ## data/economy/road_speed.csv: key -> per mille (road, trail, offroad, river, sea, tier_<tier>).
 var road_speed: Dictionary = {}
-## data/world/weather.csv: kind -> {speed_permille, icon, label, road_words, and the look: overcast,
-## wet, mud, snow, rainfall, snowfall, gust (0..1)}, in the file's order.
-var weather_kinds: Dictionary = {}
+## By kind, in the file's order (Weather.kind_of).
+var weather_kinds: Dictionary[String, WeatherKind] = {}
 ## data/world/weather_odds.csv: "season|tier" -> {kind: weight}, kinds in weather_kinds' order.
 var weather_odds: Dictionary = {}
 ## data/world/landmark_names.csv: kind ("high"|"low") -> patterns in file order.
@@ -855,11 +843,11 @@ func add_matchup(r: Dictionary) -> void:
 	(army_matchups[String(r["arm"])] as Array).append({"vs": String(r["vs_arm"]),
 		"attack": int(r["attack_permille"]), "defense": int(r["defense_permille"])})
 
-func add_weather_odds(r: Dictionary) -> void:
-	var w: Dictionary = {}
-	for kind: String in weather_kinds:
-		w[kind] = int(r.get(kind, "0"))
-	weather_odds["%s|%s" % [String(r["season"]), String(r["tier"])]] = w
+func add_weather_odds(line: CsvLine) -> void:
+	var w: Dictionary[String, int] = {}
+	for kind in weather_kinds:
+		w[kind] = line.whole(kind)
+	weather_odds["%s|%s" % [line.text("season"), line.text("tier")]] = w
 
 ## Loads a live-gameplay CSV that is nonetheless allowed to be genuinely
 ## absent (future saves/mods may not ship it yet). A missing file is not an

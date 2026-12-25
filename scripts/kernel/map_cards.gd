@@ -199,9 +199,9 @@ static func __say_troubles(card: FactCard.Land, repo: DataRepository, state: Gam
 		if Hazards.known(repo, state, id) and Hazards.touches_province(repo, state, id, card.code):
 			var h := state.hazards[id]
 			var left := h.months_left(state)
-			var kind: Dictionary = Hazards.kind_of(repo, h.kind)
+			var kind: HazardKind = repo.hazard_kinds.get(h.kind)
 			card.say("hazard", Msg.make("card.hazard", {"hazard": h.label,
-				"hazard_kind": DataRepository.authored(kind, "label") if not kind.is_empty() else h.kind,
+				"hazard_kind": kind.named() if kind != null else h.kind,
 				"left": Msg.make("card.lasting") if left < 0 else Msg.make("card.months_left", {"n": left})}))
 	var moved := ChangeLog.last(state.territory_log, card.code)
 	if moved != null:

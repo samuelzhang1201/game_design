@@ -72,9 +72,9 @@ func _treasury(s: GameState) -> int:
 ## --- the data ----------------------------------------------------------------
 
 func test_the_rates_are_data() -> void:
-	assert_eq(int(repo.siege_tactics["town"]["bombard_damage"]), 0, "an open town has no works to batter")
-	assert_eq(int(repo.siege_tactics["walls"]["bombard_damage"]), 40)
-	assert_eq(int(repo.siege_tactics["citadel"]["bombard_damage"]), 25, "a citadel's is smaller")
+	assert_eq(repo.siege_tactics["town"].bombard_damage, 0, "an open town has no works to batter")
+	assert_eq(repo.siege_tactics["walls"].bombard_damage, 40)
+	assert_eq(repo.siege_tactics["citadel"].bombard_damage, 25, "a citadel's is smaller")
 	for key: String in ["siege_engine_man_days", "siege_engine_gold", "siege_engine_crew",
 			"siege_repair_per_100_men", "siege_engine_wear_days", "siege_breach_integrity"]:
 		assert_true(int(repo.bal(key)) > 0, key)

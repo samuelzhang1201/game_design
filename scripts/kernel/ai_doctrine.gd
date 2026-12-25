@@ -1,0 +1,35 @@
+class_name AiDoctrine
+extends RefCounted
+## How a host of the enemy makes war: a row of data/battle/ai_doctrines.csv, by the host's role.
+## A blank one wants nothing.
+
+var role := ""
+var greed_permille := 0           ## of a target's value
+var caution_permille := 0         ## of its defence
+var dist_cost := 0                ## gold a day's march counts against it
+var engage_odds_permille := 0     ## the odds from which it takes a battle
+var retreat_morale := 0
+var town_bonus := 0               ## gold a town is worth to it beyond its value
+var target_kinds: Array[String] = []
+var leave_after_days := 0         ## it goes home after them, 0 for never
+var hold_days := 0                ## how long it stays in a town it took, 0 for good
+var garrison_permille := 0        ## the men it leaves there
+var siege_shares: Dictionary[String, int] = {}   ## a tactic of SiegeTactics.TACTICS -> the men it gets
+
+
+static func of(line: CsvLine) -> AiDoctrine:
+	var out := AiDoctrine.new()
+	out.role = line.text("role")
+	out.greed_permille = line.whole("greed_permille")
+	out.caution_permille = line.whole("caution_permille")
+	out.dist_cost = line.whole("dist_cost")
+	out.engage_odds_permille = line.whole("engage_odds_permille")
+	out.retreat_morale = line.whole("retreat_morale")
+	out.town_bonus = line.whole("town_bonus")
+	out.target_kinds = line.parts("target_kinds")
+	out.leave_after_days = line.whole("leave_after_days")
+	out.hold_days = line.whole("hold_days")
+	out.garrison_permille = line.whole("garrison_permille")
+	for tactic: String in SiegeTactics.TACTICS:
+		out.siege_shares[tactic] = line.whole("siege_%s_permille" % tactic)
+	return out

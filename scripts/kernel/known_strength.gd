@@ -71,7 +71,7 @@ static func met_in_record(record: BattleRecord, side: String) -> Dictionary:
 ## `men` of the foe who fell, dead or wounded, as our own men count them on the field: {lo, hi}.
 static func fallen(repo: DataRepository, men: int) -> Dictionary:
 	var span := SpySystem.estimate(repo, men, int(repo.bal("battle_foe_estimate_quality")), 0,
-		int((repo.intel_facts.get("foe_losses", {}) as Dictionary).get("round_to", 1)))
+		SpySystem.fact_of(repo, "foe_losses").round_to)
 	return {"lo": int(span[0]), "hi": int(span[1])}
 
 

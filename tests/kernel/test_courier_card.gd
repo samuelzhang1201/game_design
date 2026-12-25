@@ -118,7 +118,7 @@ func test_province_and_manor_cards_carry_the_weather() -> void:
 
 func test_every_weather_icon_has_a_row() -> void:
 	for kind: String in repo.weather_kinds:
-		assert_true(repo.resource_icons.has(String(repo.weather_kinds[kind]["icon"])), kind)
+		assert_true(repo.resource_icons.has(repo.weather_kinds[kind].icon), kind)
 
 
 func test_the_weather_is_foul_at_or_under_the_line() -> void:

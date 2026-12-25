@@ -122,7 +122,7 @@ static func reluctance(repo: DataRepository, state: GameState, battle: Battle, h
 
 ## How far gold moves the enemy, per mille: his doctrine's greed, and his commander's own.
 static func greed(repo: DataRepository, state: GameState, battle: Battle, hosts: Array[String]) -> int:
-	var out := int(EnemyAi.doctrine_of(repo, state, leading_host(repo, state, hosts)).get("greed_permille", 0))
+	var out := EnemyAi.doctrine_of(repo, state, leading_host(repo, state, hosts)).greed_permille
 	var foe := BattleParley.other_side(BattleParley.crown_side(state, battle))
 	var chief: Character = state.characters.get(speaker(repo, state, battle, foe)) as Character
 	if chief != null:

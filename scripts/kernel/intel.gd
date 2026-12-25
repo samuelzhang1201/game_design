@@ -152,7 +152,7 @@ static func tercile_of(sorted_rates: Array, v: int) -> int:
 ## A wealth tier as a message: the tier's code (intel_facts.csv `tiers`)
 ## names its line, intel.wealth.<code>.
 static func wealth_word(repo: DataRepository, tier: int) -> Variant:
-	var tiers: PackedStringArray = (repo.intel_facts.get("wealth", {}) as Dictionary).get("tiers", PackedStringArray())
+	var tiers := SpySystem.fact_of(repo, "wealth").tiers
 	return Msg.make("intel.wealth." + tiers[clampi(tier, 0, tiers.size() - 1)]) if not tiers.is_empty() else str(tier)
 
 

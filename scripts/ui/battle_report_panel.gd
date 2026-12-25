@@ -201,7 +201,10 @@ func _label(rows: Dictionary, code: String) -> String:
 
 ## A settlement's kind: its term's label, "Settlement" for one that names none.
 func __settlement(kind: String) -> String:
-	return _label(session.kernel.data.prisoner_terms, kind) if kind != "" else __line("ui.report.settlement_kind")
+	if kind == "":
+		return __line("ui.report.settlement_kind")
+	var term: PrisonerTerm = session.kernel.data.prisoner_terms.get(kind)
+	return _said(term.named()) if term != null else _words(kind)
 
 func _words(value: String) -> String:
 	return value.replace("_", " ").capitalize()

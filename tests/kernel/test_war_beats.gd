@@ -65,14 +65,14 @@ func test_the_foray_never_has_a_town_among_its_targets() -> void:
 		for cand: Dictionary in EnemyTargets.candidates(repo, s, foray):
 			assert_eq(String(cand["kind"]), EnemyAi.KIND_MANOR, "beside " + t)
 	assert_ne(town, "", "the crown has towns to leave alone")
-	repo.ai_doctrines[EnemyAi.ROLE_RAIDER]["target_kinds"] = [EnemyAi.KIND_TOWN]
+	repo.ai_doctrines[EnemyAi.ROLE_RAIDER].target_kinds = [EnemyAi.KIND_TOWN]
 	var kinds := EnemyTargets.candidates(repo, s, foray).map(func(c: Dictionary) -> String: return String(c["kind"]))
 	assert_has(kinds, EnemyAi.KIND_TOWN, "the column is what keeps the town out")
 	assert_does_not_have(kinds, EnemyAi.KIND_MANOR)
 
 
 func test_the_foray_turns_home_when_its_days_are_done() -> void:
-	var leaves := _appear(foray) + int(repo.ai_doctrines[EnemyAi.ROLE_RAIDER]["leave_after_days"])
+	var leaves := _appear(foray) + repo.ai_doctrines[EnemyAi.ROLE_RAIDER].leave_after_days
 	_at_day(_appear(foray))
 	EnemyAi.step_day(repo, s)
 	_at_day(leaves - 1)

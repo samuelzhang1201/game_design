@@ -88,9 +88,8 @@ static func weather_short(repo: DataRepository, kind: String) -> Variant:
 ## card carries the flag; which painting that is, and whether it is
 ## installed, is CardArt's (scripts/ui/).
 static func foul_weather(repo: DataRepository, weather: String) -> bool:
-	var row: Dictionary = repo.weather_kinds.get(weather, {})
-	return not row.is_empty() \
-		and int(row.get("speed_permille", 1000)) <= int(repo.bal("courier_paint_foul_permille"))
+	return repo.weather_kinds.has(weather) \
+		and Weather.speed_permille(repo, weather) <= int(repo.bal("courier_paint_foul_permille"))
 
 
 ## The card; null for a courier who rides no more.

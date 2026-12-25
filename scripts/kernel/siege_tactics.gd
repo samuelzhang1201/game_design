@@ -92,10 +92,10 @@ static func cut(alloc: Dictionary, men: int) -> Array:
 
 ## The plan a doctrine row makes of `men`: its siege_<tactic>_permille shares
 ## (TownStores.apportion, largest remainder), whole men summing to `men`.
-static func plan(doctrine: Dictionary, men: int) -> Dictionary:
+static func plan(doctrine: AiDoctrine, men: int) -> Dictionary:
 	var weights := {}
 	for t: String in TACTICS:
-		weights[t] = int(doctrine.get("siege_%s_permille" % t, 0))
+		weights[t] = int(doctrine.siege_shares.get(t, 0))
 	return whole(TownStores.apportion(maxi(0, men), weights))
 
 
@@ -169,7 +169,7 @@ static func batter(integrity: int, crewed: int, damage: int, repair: int) -> int
 static func bombard(repo: DataRepository, state: GameState, id: String) -> void:
 	var rec: Siege = state.sieges[id]
 	var town := rec.town
-	var damage := int((repo.siege_tactics.get(TownMilitia.works_of_town(repo, town), {}) as Dictionary).get("bombard_damage", 0))
+	var damage := TownMilitia.works_rule(repo, town).bombard_damage
 	if damage <= 0:
 		return
 	var lines: Array[Siege.Line] = []

@@ -326,7 +326,7 @@ func test_the_kernels_winner_wins_on_the_field() -> void:
 	state.king_state.y_m = at.y
 	repo.balance["duel_odds_min_permille"] = 1000  # the crown's champion wins
 	repo.balance["duel_odds_max_permille"] = 1000
-	repo.duel_fates = [{"fate": "killed", "weight": 1}]
+	repo.duel_fates = [SuiteData.filled(DuelFate.new(), {"fate": "killed", "weight": 1})] as Array[DuelFate]
 	var offer := BattleParley.offer(repo, state, battle.id)
 	assert_eq(offer.status, "blocked", "the king is asked")
 	var crown := BattleParley.champions(repo, state, battle, BattleParley.crown_side(state, battle))

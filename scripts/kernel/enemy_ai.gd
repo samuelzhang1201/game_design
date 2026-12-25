@@ -289,9 +289,11 @@ static func role_of(repo: DataRepository, state: GameState, host_code: String) -
 	return String(row_of(repo, state, host_code).get("role", ""))
 
 
-## The host's doctrine: its role's row of data/battle/ai_doctrines.csv.
-static func doctrine_of(repo: DataRepository, state: GameState, host_code: String) -> Dictionary:
-	return repo.ai_doctrines.get(role_of(repo, state, host_code), {})
+## The host's doctrine: its role's row of data/battle/ai_doctrines.csv; a blank one, which wants
+## nothing, for a host with no role.
+static func doctrine_of(repo: DataRepository, state: GameState, host_code: String) -> AiDoctrine:
+	var known: AiDoctrine = repo.ai_doctrines.get(role_of(repo, state, host_code))
+	return known if known != null else AiDoctrine.new()
 
 
 ## Where the host goes home to: its start point (raid_hosts.csv start_x /
@@ -423,7 +425,7 @@ static func engages(repo: DataRepository, state: GameState, host_code: String, s
 	var stance := func(c: String) -> String: return BattleSystem.stance_of(state, c)
 	var att := BattleRounds.side_power(repo, state, live, stance, true, seen_player_codes)
 	var def := BattleRounds.side_power(repo, state, seen_player_codes, stance, false, live)
-	return BattleRounds.odds_permille(att, def) >= int(doctrine_of(repo, state, host_code).get("engage_odds_permille", 0))
+	return BattleRounds.odds_permille(att, def) >= doctrine_of(repo, state, host_code).engage_odds_permille
 
 
 ## Why the host turns for home, "" when it holds on: it lost a battle
@@ -444,7 +446,7 @@ static func should_retreat(repo: DataRepository, state: GameState, host_code: St
 	var least := EnemyTargets.least_days(repo, state, host_code, after_meal)
 	@warning_ignore("integer_division")  # whole points
 	morale /= live.size()
-	var floor_morale := int(doctrine_of(repo, state, host_code).get("retreat_morale", 0))
+	var floor_morale := doctrine_of(repo, state, host_code).retreat_morale
 	if morale < floor_morale:
 		return "morale %d below %d" % [morale, floor_morale]
 	var floor_days := int(repo.bal("ai_retreat_supply_days"))
@@ -499,7 +501,7 @@ static func plunder_of(repo: DataRepository, state: GameState, roles: String) ->
 ## Whether a host has been over the border its doctrine's leave_after_days
 ## (0: it never leaves on that account).
 static func _overstayed(repo: DataRepository, state: GameState, host_code: String, today: int) -> bool:
-	var days := int(doctrine_of(repo, state, host_code).get("leave_after_days", 0))
+	var days := doctrine_of(repo, state, host_code).leave_after_days
 	return days > 0 and today >= int(row_of(repo, state, host_code).get("appear_day", today)) + days
 
 

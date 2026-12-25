@@ -289,12 +289,12 @@ func spell() -> int: return _spell
 ## Whether rain ("rain") or snow ("snow") falls anywhere in this spell's or
 ## the next's field.
 func falls(kind: String) -> bool:
-	var key := "rainfall" if kind == "rain" else "snowfall"
 	for f: Map3DWeatherField.Drawn in [_now, _next]:
 		if f == null:
 			continue
 		for k: String in f.kinds.values():
-			if float((ctx.repo.weather_kinds.get(k, {}) as Dictionary).get(key, 0.0)) > 0.0:
+			var fall := Map3DWeatherField.fall(ctx.repo, k)
+			if (fall.x if kind == "rain" else fall.y) > 0.0:
 				return true
 	return false
 
