@@ -20,14 +20,13 @@ func test_the_wait_is_to_the_first_footfall_far_enough_for_the_clank() -> void:
 
 
 func test_steps_parse_sorted_from_the_row() -> void:
-	assert_eq(Map3DUnitSettle.steps_of({"steps": "0.43;0.14"}), [0.14, 0.43])
-	assert_eq(Map3DUnitSettle.steps_of({"steps": ""}), [])
-	assert_eq(Map3DUnitSettle.steps_of({}), [])
+	assert_eq(Fixture.art({"steps": "0.43;0.14"}).steps, [0.14, 0.43])
+	assert_eq(Fixture.art({}).steps, [])
 
 
 func test_the_infantry_settles_on_its_steps_with_a_sound_that_does_not_loop() -> void:
 	var repo := SuiteData.repo()
-	assert_eq(Map3DUnitSettle.steps_of(repo.army_art["infantry"]).size(), 2, "one left and one right footfall a loop")
+	assert_eq(repo.army_art["infantry"].steps.size(), 2, "one left and one right footfall a loop")
 	var stream := Map3DUnitSound.settle_sound_of(Fixture.of_model("infantry")) as AudioStreamWAV
 	assert_not_null(stream)
 	if stream != null:

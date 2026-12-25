@@ -273,7 +273,7 @@ func _piece_of(c: Courier) -> Rider:
 	var id := c.id
 	if _pieces.has(id):
 		return _pieces[id]
-	var art: Dictionary = ctx.repo.courier_art.get(c.kind, {})
+	var art := ctx.repo.courier_figure(c.kind)
 	var path := GameArt.path(GameArt.COURIER_MODELS, c.kind)
 	var scene := _scene(path) if path != "" else null
 	if scene == null:
@@ -290,8 +290,8 @@ func _piece_of(c: Courier) -> Rider:
 	piece.height_m = maxf(span.y, 0.01)
 	piece.half_w_m = span.x  # already a half width: model_size measures from the node's own origin
 	piece.extent = Map3DUnits.stand_extent(node)
-	piece.size = float(art.get("size", "1"))
-	piece.stride_m = float(art.get("stride_m", "0"))
+	piece.size = art.size
+	piece.stride_m = art.stride_m
 	if gallop != "":
 		piece.clip_s = anims.get_animation(gallop).length
 	_pieces[id] = piece

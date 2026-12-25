@@ -170,7 +170,7 @@ static func sync(repo: DataRepository, piece: Map3DPiece, reg: Unit, flags: ArtT
 	rider._piece = piece
 	rider._code = reg.regiment_code
 	rider._turn = deg_to_rad(layer.turn_deg_per_s)
-	rider._gallops = String(repo.army_art.get(piece.build.model, {}).get("commander_gallops", "")) == "1"
+	rider._gallops = repo.figure_art(piece.build.model).commander_gallops
 	rider._stood = []
 	rider._rest = []
 	Map3DCommanderFigure.set_flag(rider._figure,

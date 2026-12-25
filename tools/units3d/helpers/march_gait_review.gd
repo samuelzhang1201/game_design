@@ -38,8 +38,8 @@ func _run() -> void:
 	var fwd := float(_arg("--forward", "-1"))  # the installed piece faces -Z
 	DirAccess.make_dir_recursive_absolute(out)
 	var repo := DataRepository.load_all("res://data")
-	var art: Dictionary = repo.army_art[arm]
-	var knots := Map3DMarchPhase.of_art(art)
+	var art := repo.army_art[arm]
+	var knots := art.phase_map
 	if variant == "raw":
 		knots = PackedFloat64Array()
 		for k: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(ATLAS))["atlas"]["knots"]:
@@ -47,7 +47,7 @@ func _run() -> void:
 			knots.append(float(k["distance_num"]) / float(k["distance_den"]))
 	elif variant == "stride":
 		knots = PackedFloat64Array()
-	var stride := float(_arg("--stride", String(art.get("stride_m", "1"))))
+	var stride := float(_arg("--stride", str(art.stride_m)))
 	var world := Node3D.new()
 	root.add_child(world)
 	_stage(world)
@@ -62,8 +62,8 @@ func _run() -> void:
 	var clip_s := anim.current_animation_length
 	var skel := _skeleton(fig)
 	var loop := Map3DMarchPhase.loop_m(knots) if not knots.is_empty() else stride
-	var speed := Map3DMarchPhase.loop_m(Map3DMarchPhase.of_art(art)) / clip_s if \
-		not Map3DMarchPhase.of_art(art).is_empty() else stride / clip_s  # model m/s, one map loop per clip
+	var speed := Map3DMarchPhase.loop_m(art.phase_map) / clip_s if \
+		not art.phase_map.is_empty() else stride / clip_s  # model m/s, one map loop per clip
 	var day_s := repo.bal("time_day_seconds")
 	var day := Map3DDayMarch.new(Vector2.ZERO, Vector2(speed * day_s, 0.0))
 	var b := Map3DPieceBuild.new()

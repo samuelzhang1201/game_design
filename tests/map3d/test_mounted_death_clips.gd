@@ -20,7 +20,7 @@ func _pose(anim: AnimationPlayer, skeleton: Skeleton3D, clip: String, at: float)
 
 func test_each_mounted_arm_falls_to_the_ground() -> void:
 	for arm: String in ARMS:
-		var duel := Map3DClipChain.of_column(SuiteData.repo().army_art[arm], "duel")
+		var duel := SuiteData.repo().army_art[arm].duel
 		assert_eq(duel.get("DEATH"), ["DEATH"], "%s: its row names the fall" % arm)
 		var root := (load(ARMS[arm]) as PackedScene).instantiate() as Node3D
 		add_child_autofree(root)

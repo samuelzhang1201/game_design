@@ -39,15 +39,15 @@ func before_all() -> void:
 		root.free()
 
 
-func _art(arm: String) -> Dictionary:
+func _art(arm: String) -> FigureArt:
 	return SuiteData.repo().army_art[arm]
 
 
 func test_reach_is_measured_off_the_installed_clips() -> void:
 	for arm: String in ARMS:
 		var art := _art(arm)
-		var strikes: Array = Map3DClipChain.of_column(art, "duel").get("STRIKE", [])
-		assert_eq(Map3DDuel.reach_of(art).keys(), strikes, "%s: one reach per strike" % arm)
+		var strikes: Array = art.duel.get("STRIKE", [])
+		assert_eq(art.reach.keys(), strikes, "%s: one reach per strike" % arm)
 		if strikes.is_empty():
 			continue
 		var root := (load("res://scenes/models/units/%s.tscn" % arm) as PackedScene).instantiate() as Node3D
@@ -55,8 +55,8 @@ func test_reach_is_measured_off_the_installed_clips() -> void:
 		await wait_process_frames(1)
 		var anim := Map3DUnits.find_anim(root)
 		for clip: String in strikes:
-			var tip := Tip.at(root, anim, clip, float(Map3DDuel.contact_of(art)[clip]))
-			var reach: Vector2 = Map3DDuel.reach_of(art)[clip]
+			var tip := Tip.at(root, anim, clip, float(art.contact[clip]))
+			var reach: Vector2 = art.reach[clip]
 			assert_almost_eq(reach.x, tip.x, 0.02, "%s %s: side at contact" % [arm, clip])
 			assert_almost_eq(reach.y, tip.z, 0.02, "%s %s: forward at contact" % [arm, clip])
 
@@ -69,8 +69,8 @@ func test_the_riders_blows_meet_at_body_height() -> void:
 	add_child_autofree(root)
 	await wait_process_frames(1)
 	var anim := Map3DUnits.find_anim(root)
-	for clip: String in Map3DClipChain.of_column(art, "duel")["STRIKE"]:
-		var up := Tip.at(root, anim, clip, float(Map3DDuel.contact_of(art)[clip])).y
+	for clip: String in art.duel["STRIKE"]:
+		var up := Tip.at(root, anim, clip, float(art.contact[clip])).y
 		assert_between(up, 0.5, 2.2, "%s meets at a body's height, not over the head" % clip)
 
 
@@ -79,7 +79,7 @@ func _fig(arm: String, code: String, xz: Vector2, size := -1.0) -> Map3DDuellist
 	var anim := AnimationPlayer.new()
 	var lib := AnimationLibrary.new()
 	var names: Array = ["GARRISON", "MARCH"]
-	for clips: Array in Map3DClipChain.of_column(art, "duel").values():
+	for clips: Array in art.duel.values():
 		names.append_array(clips)
 	for name: String in names:
 		var clip := Animation.new()
@@ -89,7 +89,7 @@ func _fig(arm: String, code: String, xz: Vector2, size := -1.0) -> Map3DDuellist
 	add_child_autofree(anim)
 	var f := Fixture.duellist(code, 0, xz, art, _made(_body[arm]["height_m"], _body[arm]["extent"]))
 	f.anim = anim
-	f.h = float(art["size"]) if size < 0.0 else size
+	f.h = art.size if size < 0.0 else size
 	return f
 
 
@@ -102,7 +102,7 @@ static func _made(height_m: float, extent: Vector2) -> Map3DPiece:
 
 
 ## A duellist of this drawn height and arm, no clips.
-static func _shaped(h: float, art: Dictionary, child: Map3DPiece) -> Map3DDuellist:
+static func _shaped(h: float, art: FigureArt, child: Map3DPiece) -> Map3DDuellist:
 	var f := Fixture.duellist("S", 0, Vector2.ZERO, art, child)
 	f.h = h
 	return f
@@ -115,7 +115,7 @@ static func _child(f: Map3DDuellist) -> Map3DPiece:
 
 ## Where `f`'s blow strikes when it stands at `xz` facing `yaw` (world XZ).
 static func _tip(f: Map3DDuellist, clip: String, xz: Vector2, yaw: float) -> Vector2:
-	var r: Vector2 = Map3DDuel.reach_of(f.art)[clip] * Map3DDuel.scale_of(f)
+	var r: Vector2 = f.art.reach[clip] * Map3DDuel.scale_of(f)
 	return xz + Vector2(cos(yaw), -sin(yaw)) * r.x + Vector2(-sin(yaw), -cos(yaw)) * r.y
 
 
@@ -129,9 +129,9 @@ static func _outside(f: Map3DDuellist, xz: Vector2, yaw: float, tip: Vector2) ->
 
 
 func test_spacing_is_the_blows_reach_at_the_miniatures_scale() -> void:
-	var art := {"duel": "STRIKE:SLASH;JAB", "reach": "SLASH:0,1.0;JAB:0,0.4"}
+	var art := Fixture.art({"duel": "STRIKE:SLASH;JAB", "reach": "SLASH:0,1.0;JAB:0,0.4"})
 	var s := _shaped(0.8, art, _made(2.0, Vector2(0.5, 0.25)))  # k 0.4: half side 0.2, half length 0.1
-	var d := _shaped(0.6, {}, _made(1.5, Vector2(0.25, 0.2)))  # k 0.4: 0.1, 0.08
+	var d := _shaped(0.6, FigureArt.new(), _made(1.5, Vector2(0.25, 0.2)))  # k 0.4: 0.1, 0.08
 	assert_almost_eq(Map3DDuel.scale_of(s), 0.4, 1e-6)
 	assert_almost_eq(Map3DDuel.clearance(s, d), 0.18, 1e-6, "face to face: half lengths 0.1 + 0.08")
 	assert_almost_eq(Map3DDuel.spacing(s, d, "SLASH", 1.0), 0.4, 1e-6, "1.0 m x 0.4")
@@ -145,11 +145,11 @@ func test_spacing_is_the_blows_reach_at_the_miniatures_scale() -> void:
 	assert_almost_eq(Map3DDuel.pair_spacing(s, d, 1.0, 0.0, 0.1), 0.2, 1e-6, "the least of 0.44 and 0.2")
 	# two riders each turned 30 degrees (side 0.5, forward 0.866): flank to flank, their boxes
 	# (half side 1, half length 3) part across their long sides: (1 + 1) / sin 30 = 4
-	var rider := _shaped(1.0, {"reach": "STAB:0.5,0.8660254"}, _made(1.0, Vector2(1.0, 3.0)))
-	assert_almost_eq(Map3DDuel.bearing(rider.art), PI / 6.0, 1e-6)
+	var rider := _shaped(1.0, Fixture.art({"reach": "STAB:0.5,0.8660254"}), _made(1.0, Vector2(1.0, 3.0)))
+	assert_almost_eq(rider.art.bearing(), PI / 6.0, 1e-6)
 	assert_almost_eq(Map3DDuel.clearance(rider, rider), 4.0, 1e-5)
-	assert_almost_eq(Map3DDuel.bearing({"reach": "A:0.6,0.8;B:0,0.5"}), atan2(0.6, 0.8) / 2.0, 1e-6, "the mean of its blows' bearings")
-	assert_almost_eq(Map3DDuel.bearing({}), 0.0, 1e-6)
+	assert_almost_eq(Fixture.art({"reach": "A:0.6,0.8;B:0,0.5"}).bearing(), atan2(0.6, 0.8) / 2.0, 1e-6, "the mean of its blows' bearings")
+	assert_almost_eq(FigureArt.new().bearing(), 0.0, 1e-6)
 	# a pair stands along the line it came in on turned by its mean bearing (30 and 0: 15 degrees),
 	# so two riders pass flank to flank, each facing back along that line
 	var axis := Map3DDuel.pair_axis(Vector2(0, -2), rider, Map3DDuellist.new())
@@ -211,7 +211,7 @@ func test_two_closed_blocks_of_any_arms_stand_a_weapons_length_apart() -> void:
 						assert_almost_eq(_outside(d, d.xz, d.yaw, tip), 0.0, 0.001, "%s %s lands on %s" % [sa, clip, da])
 						assert_gt((d.xz - tip).dot(Vector2(0, -1)), -0.15 * Map3DDuel.scale_of(d),
 							"%s %s on %s: in his chest, never out behind him" % [sa, clip, da])
-			if not Map3DDuel.strikes(_art(sa)) and not Map3DDuel.strikes(_art(da)):
+			if not _art(sa).strikes() and not _art(da).strikes():
 				continue
 			var pairs := Map3DDuelPairing.pair_up(Fixture.fights(a, b), {})
 			assert_eq(pairs.size(), 4, "%s against %s: all four files fight (%d blows land)" % [sa, da, landed])

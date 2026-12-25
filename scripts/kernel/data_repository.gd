@@ -120,10 +120,8 @@ var map3d_bake: Dictionary = {}
 ## data/screens/ui/graphics_quality.csv rows keyed by tier (low/medium/high/ultra): the
 ## 3D map's graphics tiers (Map3DQuality).
 var graphics_quality: Dictionary = {}
-## data/screens/map3d/army_art.csv: piece -> {piece, stand_deg, size, stride_m, rank_depth, exact_pace, steps, spacing, chains, phase_map, duel, contact, reach, commander_gallops, pivot, torch} —
-## how a regiment's 3D piece stands and walks (MapRegiments.army_piece); its
-## model and its card's painting are GameArt's tables.
-var army_art: Dictionary = {}
+## An arm's piece, or a figure of its own (Map3DFormation.figure_of), -> its art (figure_art).
+var army_art: Dictionary[String, FigureArt] = {}
 ## data/army/army_terrain_biomes.csv: biome id -> the terrain a regiment on it
 ## stands on (ArmyTerrain.terrain_of).
 var army_terrain_biomes: Dictionary = {}
@@ -196,8 +194,8 @@ var army_formations: Array[PieceFormation] = []
 var arm_rules: Dictionary[String, ArmRule] = {}
 ## By kind.
 var task_kinds: Dictionary[String, TaskKind] = {}
-## data/army/unit_footprints.csv: arm -> its calibrated circles and fixed ten-home extents, in simulation metres.
-var unit_footprints: Dictionary = {}
+## By arm (Map3DLocomotionPolicy).
+var arm_gaits: Dictionary[String, ArmGait] = {}
 ## data/army/army_camp_blocked.csv: terrain -> true where no unit makes camp (ArmyGround).
 var army_camp_blocked: Dictionary = {}
 ## The highest first (Elevation.tier_of).
@@ -245,9 +243,8 @@ var ledger_static_links: Array[LedgerStaticLink] = []
 var ledger_palette: Dictionary = {}
 ## data/ledger/ledger_governance.csv by flow_type (Governance).
 var ledger_governance: Dictionary[String, GovernedFlow] = {}
-## data/screens/map3d/courier_art.csv: kind -> its row (size, stride_m); its model and its
-## painting are GameArt's tables.
-var courier_art: Dictionary = {}
+## By the courier's kind (courier_figure); a kind with no row has no rider.
+var courier_art: Dictionary[String, FigureArt] = {}
 ## By key (SpySystem.fact_of).
 var intel_facts: Dictionary[String, IntelFact] = {}
 ## data/intel/spy_difficulty.csv: key -> per mille added to a spy's quality roll.
@@ -655,6 +652,18 @@ func resolve_realm_slots() -> void:
 	for id: String in event_scenes_authored:
 		event_scenes[id] = fill_realms(String(event_scenes_authored[id]))
 
+## How the figure of `model` is drawn, a blank one for a model the table lacks.
+func figure_art(model: String) -> FigureArt:
+	var art: FigureArt = army_art.get(model)
+	return art if art != null else FigureArt.new()
+
+
+## How a courier of `kind` is drawn, as figure_art.
+func courier_figure(kind: String) -> FigureArt:
+	var art: FigureArt = courier_art.get(kind)
+	return art if art != null else FigureArt.new()
+
+
 ## The places of `tactic`'s block, none for one the table lacks.
 func places_of(tactic: String) -> Array[BlockPlace]:
 	var none: Array[BlockPlace] = []
@@ -797,33 +806,6 @@ func load_if_present(path: String, required_cols: Array, sink: Callable) -> bool
 	for r in rows:
 		sink.call(r)
 	return true
-
-const LOCOMOTION_COLUMNS: Array[String] = ["arm", "turn_q", "contact_um", "radius_m", "clips",
-	"all_turns", "march_stop_phases", "march_start_phases", "hold_clip", "hold_phases", "stride_m", "provider",
-	"plan"]
-
-## One unit_locomotion.csv row as the policy Dictionary the kernel and the consumer read:
-## integers stay int, phase lists are `;`-separated floats, the provider and its plan become res:// paths.
-## {} when a number or flag does not parse (a typo must not read as phase 0.0).
-static func locomotion_row(r: Dictionary) -> Dictionary:
-	var numbers: Array[String] = [String(r.stride_m)]
-	for col: String in ["march_stop_phases", "march_start_phases", "hold_phases"]:
-		numbers.append_array(String(r[col]).split(";", false))
-	for t: String in numbers:
-		if not t.is_valid_float(): return {}
-	for col: String in ["turn_q", "contact_um", "radius_m"]:
-		if not String(r[col]).is_valid_int(): return {}
-	if not ["true", "false"].has(String(r.all_turns)): return {}
-	var phases := func(text: String) -> Array:
-		return Array(text.split(";", false)).map(func(t: String) -> float: return t.to_float())
-	return {"turn_q": int(r.turn_q), "contact_um": int(r.contact_um),
-		"radius_m": int(r.radius_m), "clips": Array(String(r.clips).split(";", false)),
-		"all_turns": String(r.all_turns) == "true",
-		"march_stop_phases": phases.call(String(r.march_stop_phases)),
-		"march_start_phases": phases.call(String(r.march_start_phases)),
-		"hold_clip": String(r.hold_clip), "hold_phases": phases.call(String(r.hold_phases)),
-		"stride_m": String(r.stride_m).to_float(), "provider": "res://" + String(r.provider),
-		"plan": "res://" + String(r.plan)}
 
 func bal(key: String) -> float:
 	assert(balance.has(key), "balance.csv missing key: " + key)

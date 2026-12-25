@@ -69,9 +69,21 @@ static func group(figure: Map3DPiece, slot := 0) -> Map3DPiece.Group:
 	return g
 
 
+## A figure's art from the cells a test names, in the table's own words; the others are empty.
+static func art(cells: Dictionary) -> FigureArt:
+	var row := {"piece": "", "stand_deg": "0", "size": "1", "stride_m": "0", "rank_depth": "", "exact_pace": "0", "steps": "",
+		"spacing": "", "chains": "", "phase_map": "", "duel": "", "contact": "", "reach": "", "commander_gallops": "",
+		"pivot": "", "torch": ""}
+	row.merge(cells, true)
+	var line := CsvLine.new("a test's art", PackedStringArray(row.keys()))
+	DataRepository.last_error = ""
+	line.take(2, PackedStringArray(row.values()))
+	return FigureArt.of(line)
+
+
 ## A duellist of unit `code` at `slot`, a height of 1, in a battle piece of its own, played by its
 ## figure `child`'s player.
-static func duellist(code: String, slot: int, xz: Vector2, art: Dictionary, child: Map3DPiece,
+static func duellist(code: String, slot: int, xz: Vector2, art: FigureArt, child: Map3DPiece,
 		stands_in: Map3DPiece = null) -> Map3DDuellist:
 	var f := Map3DDuellist.new(code, slot)
 	f.child = child

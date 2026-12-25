@@ -202,7 +202,6 @@ func test_zero_daily_pace_does_not_move_in_substeps() -> void:
 func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 	var repo := SuiteData.flat_ground(SuiteData.repo())
 	var state := BattleScenario.moving_contact(repo, 10)
-	_journal_geometry(repo)
 	# Parallel tracks 40 m apart touch only after each column walks its full 1000 m.
 	repo.balance["battle_contact_km"] = 0.04
 	for entry: Regiment in state.foes.values():
@@ -314,7 +313,6 @@ func _paid_fixture_continue(state: GameState, token: String) -> DecisionReply:
 func test_second_battle_does_not_replay_first() -> void:
 	var repo := SuiteData.flat_ground(SuiteData.repo())
 	var state := BattleScenario.moving_two_battles(repo, 10)
-	_journal_geometry(repo)
 	repo.battle_outcomes.assign([SuiteData.filled(RoundTier.new(), {"tier": "hand_made", "eff_min": 0, "eff_max": 1000,
 		"attacker_loss_permille": 100, "defender_loss_permille": 100,
 		"wounded_share_permille": 500, "attacker_morale": 0, "defender_morale": 0, "rout": "none"})])
@@ -405,7 +403,6 @@ func test_second_battle_does_not_replay_first() -> void:
 func test_later_substep_reinforcement_joins_after_round_and_fights_once_in_line() -> void:
 	var repo := SuiteData.flat_ground(SuiteData.repo())
 	var state := BattleScenario.moving_contact(repo, 10)
-	_journal_geometry(repo)
 	repo.balance["battle_contact_km"] = 5
 	for stance: StanceRule in repo.battle_stances.values():
 		stance.retreat_odds_permille = 0   # the outmatched foe stays for the second day
@@ -684,10 +681,3 @@ func _infantry_equipment(repo: DataRepository, state: GameState, code: String, m
 	source.equipment_count = men
 	source.crew_per_element = repo.arms["infantry"].crew
 	row.source_parts = [source]
-
-func _journal_geometry(repo: DataRepository) -> void:
-	# Transaction tests use a single 20 m disc so contact never repacks a moved anchor.
-	repo.balance["battle_group_size"] = 10000
-	for row: Dictionary in repo.unit_footprints.values():
-		row.radius_m = 20
-		row.pitch_m = 80

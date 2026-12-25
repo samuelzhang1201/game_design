@@ -1,9 +1,10 @@
 extends GutTest
 ## The front ranks' blows, the pure part (Map3DDuel): which arms duel, and each pair's hashed turns.
 
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-const ART := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
-	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.3;HIT:0.1"}
+static var ART := Fixture.art({"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
+	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.3;HIT:0.1"})
 
 
 func _anim(clips: Array) -> AnimationPlayer:
@@ -21,9 +22,9 @@ func _anim(clips: Array) -> AnimationPlayer:
 func test_an_arm_without_its_duel_clips_does_not_duel() -> void:
 	assert_true(Map3DDuel.duels(ART, _anim(["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT", "DEATH"])))
 	assert_false(Map3DDuel.duels(ART, _anim(["GARRISON", "ATTACK", "SLASH", "HIT"])), "no BLOCK clip")
-	assert_false(Map3DDuel.duels({"duel": ART["duel"], "contact": "ATTACK:0.4;BLOCK:0.3;HIT:0.1"},
+	assert_false(Map3DDuel.duels(Fixture.art({"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH", "contact": "ATTACK:0.4;BLOCK:0.3;HIT:0.1"}),
 		_anim(["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT"])), "a strike without its contact share")
-	assert_false(Map3DDuel.duels({}, _anim(["ATTACK", "BLOCK", "HIT"])), "no duel column")
+	assert_false(Map3DDuel.duels(FigureArt.new(), _anim(["ATTACK", "BLOCK", "HIT"])), "no duel column")
 	assert_true(Map3DDuel.duels(ART, _anim(["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT"])), "DEATH is not needed to duel")
 
 
@@ -33,15 +34,15 @@ func test_the_installed_infantry_duels_and_falls() -> void:
 	add_child_autofree(root)
 	var anim := Map3DUnits.find_anim(root)
 	assert_true(Map3DDuel.duels(repo.army_art["infantry"], anim), "every STRIKE / BLOCK / HIT clip installed with its contact")
-	for clip: String in Map3DClipChain.of_column(repo.army_art["infantry"], "duel")["DEATH"]:
+	for clip: String in repo.army_art["infantry"].duel["DEATH"]:
 		assert_ne(Map3DAnimator.clip_named(anim, clip), "", "%s is installed: a lost duellist falls" % clip)
-	for clip: String in Map3DDuel.contact_of(repo.army_art["infantry"]):
-		var share := float(Map3DDuel.contact_of(repo.army_art["infantry"])[clip])
+	for clip: String in repo.army_art["infantry"].contact:
+		var share := float(repo.army_art["infantry"].contact[clip])
 		assert_true(share > 0.0 and share < 1.0, "%s meets inside its clip" % clip)
 	# its steps in, out and up walk the installed MARCH at its measured stride, backing away backwards
 	var march := Map3DAnimator.clip_named(anim, "MARCH")
 	assert_ne(march, "", "the combat walk is installed")
-	assert_gt(float(repo.army_art["infantry"]["stride_m"]), 0.0, "with its stride, so a step is paced")
+	assert_gt(repo.army_art["infantry"].stride_m, 0.0, "with its stride, so a step is paced")
 	anim.play(march)
 	anim.seek(0.2, true)
 	anim.speed_scale = -1.0
@@ -125,7 +126,7 @@ func test_a_pairs_spacing_read_back_is_the_one_worked_out_afresh() -> void:
 		child.build.height_m = model_h
 		child.build.extent = box
 		var f := Map3DDuellist.new(model)
-		f.art = repo.army_art[model].duplicate()
+		f.art = repo.army_art[model]
 		f.h = h
 		f.child = child
 		return f
@@ -145,9 +146,8 @@ func test_a_pairs_spacing_read_back_is_the_one_worked_out_afresh() -> void:
 	var a: Map3DDuellist = figs[0]
 	var b: Map3DDuellist = figs[11]
 	var before := Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12)
-	a.art["reach"] = "ATTACK:0.0,3.0"
-	a.art["duel"] = "STRIKE:ATTACK|HIT:HIT"
-	assert_eq(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), Map3DDuel.pair_spacing_uncached(a, b, 1.0, 0.04, 0.12), "a changed row is worked out again")
+	a.art = Fixture.art({"duel": "STRIKE:ATTACK|HIT:HIT", "reach": "ATTACK:0.0,3.0"})
+	assert_eq(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), Map3DDuel.pair_spacing_uncached(a, b, 1.0, 0.04, 0.12), "another arm's is worked out again")
 	assert_ne(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), before)
 	a.h = 4.0
 	assert_eq(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), Map3DDuel.pair_spacing_uncached(a, b, 1.0, 0.04, 0.12), "and a taller figure")

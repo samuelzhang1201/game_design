@@ -127,7 +127,7 @@ func __arm(repo: DataRepository, code: String, piece: Map3DPiece, lit: Lit) -> v
 	else:
 		for i in range(0, piece.build.figs.size(), BEARERS):
 			men.append(piece.build.figs[i])
-	var hand := String((repo.army_art.get(piece.build.model, {}) as Dictionary).get("torch", ""))
+	var hand := repo.figure_art(piece.build.model).torch
 	for man in men:
 		__torch(man, piece.build.model, hand, lit, piece.seat.camp_scale)
 	var rider := Map3DCommanderRider.of_piece(piece)

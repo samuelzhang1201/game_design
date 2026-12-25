@@ -184,10 +184,10 @@ static func __field(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, 
 	var other := struck.battle.groups[0].figure.build
 	var k := Map3DBattleGroups.scale_of(ctx, cam, figure.reference_height_m, figure.size)
 	var skin := ctx.repo.bal("map3d_melee_skin_m")
-	var art: Dictionary = ctx.repo.army_art.get(piece.build.model, {})
-	var hold := Map3DBlock.hold_of(figure, art, skin) * k + Map3DBlock.hold_of(other, ctx.repo.army_art.get(struck.build.model, {}), skin) \
+	var art := ctx.repo.figure_art(piece.build.model)
+	var hold := Map3DBlock.hold_of(figure, art, skin) * k + Map3DBlock.hold_of(other, ctx.repo.figure_art(struck.build.model), skin) \
 		* Map3DBattleGroups.scale_of(ctx, cam, other.reference_height_m, other.size)
-	field.reach = Vector2.from_angle(PI / 2.0 - Map3DDuel.bearing(art)) * hold
+	field.reach = Vector2.from_angle(PI / 2.0 - art.bearing()) * hold
 	field.length = figure.bounds_model.size.z * k
 	field.width = figure.bounds_model.size.x * k
 	return field

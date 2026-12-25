@@ -363,7 +363,7 @@ func test_an_exact_pace_piece_plays_the_true_rate_on_every_figure() -> void:
 
 ## The infantry is an exact-pace arm, and the piece carries it.
 func test_the_infantry_keeps_exact_pace() -> void:
-	assert_eq(String(repo.army_art["infantry"]["exact_pace"]), "1")
+	assert_true(repo.army_art["infantry"].exact_pace)
 
 
 ## The chip hangs over the HEAD, never above the figure's box: with a spear the

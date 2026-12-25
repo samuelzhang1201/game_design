@@ -32,9 +32,6 @@ const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 ## be drawn up (10 m cells, only the anchors' own cells open): every contact is declined.
 func _crowded() -> Dictionary:
 	var repo := SuiteData.open_country(SuiteData.repo())
-	for row: Dictionary in repo.unit_footprints.values():
-		row.radius_m = 20
-		row.pitch_m = 80
 	var state := SuiteData.campaign(repo, 9445)
 	state.town_seat.clear()
 	var codes := state.regiments.keys()

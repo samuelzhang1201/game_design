@@ -67,9 +67,9 @@ func _stand(node: Node3D, pack_px: Vector2, facing_deg: int) -> void:
 	var figure := node.get_node_or_null("Piece") as Node3D
 	if figure != null:
 		var at := Vector2(node.position.x, node.position.z)
-		var art: Dictionary = _repo.army_art.get(String(node.get_meta("arm", "")), {})
+		var art: FigureArt = _repo.figure_art(String(node.get_meta("arm", "")))
 		figure.rotation.y = Map3DUnits.yaw_for(Vector2.from_angle(deg_to_rad(float(facing_deg))), at + Vector2(0.0, 1.0),
-			at, float(art.get("stand_deg", "0")))
+			at, art.stand_deg)
 
 
 func _build_plan(id: String, p: WarPlans.Piece) -> Node3D:

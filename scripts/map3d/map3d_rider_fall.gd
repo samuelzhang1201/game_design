@@ -22,9 +22,8 @@ class Bones:
 
 ## The rider's bones of `skeleton`; null when the rig has no saddle.
 static func rider(repo: DataRepository, skeleton: Skeleton3D) -> Bones:
-	var locomotion: Dictionary = repo.unit_footprints[ARM]["locomotion"]
 	var out := Bones.new()
-	out.saddle = skeleton.find_bone(String(Map3DHorsePivot.load_plan(String(locomotion["plan"]))["rider_root"]))
+	out.saddle = skeleton.find_bone(String(Map3DHorsePivot.load_plan(repo.arm_gaits[ARM].plan)["rider_root"]))
 	if out.saddle < 0:
 		return null
 	for bone in skeleton.get_bone_count():  # parents come before children
