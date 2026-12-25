@@ -3,12 +3,6 @@ extends RefCounted
 
 var data: DataRepository
 
-## gold cost formula name -> balance key
-const COST_KEYS := {
-	"levy_cost": "levy_cost", "build_cost": "build_cost", "spy_cost": "spy_cost",
-	"formula_reward_cost": "reward_gold_cost",
-}
-
 ## The reason a typed order's tone writes on each addressed person's opinion
 ## (apply_court_reaction), so a reader can tell the model's tone from the
 ## kernel's own changes.
@@ -46,20 +40,12 @@ static func task_kinds(repo: DataRepository) -> Array:
 func _init(d: DataRepository) -> void:
 	data = d
 
-func gold_cost(row: Dictionary) -> float:
-	var formula: String = row.get("gold_cost_formula", "none")
-	if formula == "none" or formula == "":
-		return 0.0
-	if COST_KEYS.has(formula):
-		return data.bal(COST_KEYS[formula])
-	return 0.0  # a formula with no key here adds nothing
-
 ## Presentation may defer an unobserved task target's condition; execution uses the default.
 func validate(req: ActionRequest, state: GameState, task_target_observed := true) -> Dictionary:
 	if not data.actions.has(req.action_code):
 		return Msg.make("order.refused.unknown_action", {"action": req.action_code})
 	if req.action_code in UNBUILT:
-		return Msg.make("order.refused.not_built", {"action": DataRepository.label_of_code(data.actions, req.action_code)})
+		return Msg.make("order.refused.not_built", {"action": data.action_named(req.action_code)})
 	if req.action_code in ["PRISONER_PROPOSE", "PRISONER_RESPOND", "PRISONER_SETTLE"]:
 		return _prisoner_action(req, state, false).error
 	var answered := __answered_before(req, state)
@@ -76,7 +62,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 		var refused := RecruitmentSystem.form_refusal(state, form)
 		if not Msg.is_ok(refused) or RecruitmentSystem.paid_for(state, form) != null:
 			return refused
-	var row: Dictionary = data.actions[req.action_code]
+	var rule := data.actions[req.action_code]
 	var regiment := str(req.params.get("regiment", ""))
 	var named_regiment: Regiment = state.regiments.get(regiment)
 	if named_regiment != null and named_regiment.tie.captured:
@@ -87,14 +73,14 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 	if req.action_code == CouncilDebates.RULE:   # its cooldown is the council's rest: no debate stands in it
 		return CouncilDebates.refusal(state, req.params)
 	if state.cooldowns.get(req.action_code, 0) > state.tick:
-		return Msg.make("order.refused.cooldown", {"action": DataRepository.authored(row, "label"), "tick": int(state.cooldowns[req.action_code])})
+		return Msg.make("order.refused.cooldown", {"action": rule.named(), "tick": int(state.cooldowns[req.action_code])})
 	# The cost row's gold counts too (the clerks' fees, the factor's fee...),
 	# so an order never leaves the chest below zero.
-	var needs := gold_cost(row) + OrderCosts.gold_of(data, req.action_code)
+	var needs := rule.gold_cost(data) + OrderCosts.gold_of(data, req.action_code)
 	if req.action_code == "BATTLE_ORDER" and req.params.get("kind", "") == "surrender":
 		needs = 0
 	if needs > 0 and BattleOrders.available_gold(state) < needs:
-		return Msg.make("order.refused.no_gold", {"action": DataRepository.authored(row, "label"), "gold": int(needs)})
+		return Msg.make("order.refused.no_gold", {"action": rule.named(), "gold": int(needs)})
 	# A pool the cost row draws on cannot be spent below empty (the levy's
 	# baggage train): EventEffects adds the row straight into metrics, so
 	# the refusal has to happen here.
@@ -103,10 +89,10 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 		var pool_needs := OrderCosts.metric_cost_of(data, req.action_code, metric)
 		var stock := float(state.metrics.get(metric, 0.0))
 		if pool_needs > stock:
-			return Msg.make("order.refused.no_goods", {"action": DataRepository.authored(row, "label"), "need": int(pool_needs),
+			return Msg.make("order.refused.no_goods", {"action": rule.named(), "need": int(pool_needs),
 				"pool": pool, "have": int(stock)})
-	if row.get("target_type", "none") == "character" and not state.characters.has(req.target):
-		return Msg.make("order.refused.no_target_character", {"action": DataRepository.authored(row, "label")})
+	if rule.on_character and not state.characters.has(req.target):
+		return Msg.make("order.refused.no_target_character", {"action": rule.named()})
 	match req.action_code:
 		"KING_MOVE":
 			return ActionValidators.validate_king_move(data, req)
@@ -217,7 +203,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				return soon
 			var fee := needs + float(CourierSystem.fee_gold(data, CourierSystem.ORDINARY))
 			if BattleOrders.available_gold(state) < fee:
-				return Msg.make("order.refused.no_gold", {"action": DataRepository.authored(row, "label"), "gold": int(fee)})
+				return Msg.make("order.refused.no_gold", {"action": rule.named(), "gold": int(fee)})
 		"HOUSE_COUNTER":
 			var family := HouseContract.find(data, state, str(req.params.get("house", "")))
 			if family == "":
@@ -231,7 +217,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 					if not (gold is int or gold is float) or int(gold) <= 0:
 						return Msg.make("order.refused.counter_bad_offer", {"house": family})
 					if BattleOrders.available_gold(state) < needs + int(gold):
-						return Msg.make("order.refused.no_gold", {"action": DataRepository.authored(row, "label"), "gold": int(needs) + int(gold)})
+						return Msg.make("order.refused.no_gold", {"action": rule.named(), "gold": int(needs) + int(gold)})
 				"manor":
 					var cell := int(req.params.get("manor", -1)) if (req.params.get("manor") is int or req.params.get("manor") is float) else -1
 					if not MapManors.is_manor(data, cell) or not MapManors.is_crowns(data, state, cell):
@@ -252,7 +238,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 			var price := needs + FactionOrders.price_of(data, state,
 				FactionOrders.find(data, state, str(req.params["faction"])), str(req.params["character"]))
 			if BattleOrders.available_gold(state) < price:
-				return Msg.make("order.refused.no_gold", {"action": DataRepository.authored(row, "label"), "gold": int(price)})
+				return Msg.make("order.refused.no_gold", {"action": rule.named(), "gold": int(price)})
 		"REALM_GIFT":
 			return ForeignCourts.gift_refusal(data, state, str(req.params.get("kingdom", "")), req.params.get("gold"))
 		"TRIBUTE_SET":
@@ -386,7 +372,7 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Ord
 		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.prisoner_no_fee"))
 	var tx := StateTx.begin(state)
 	var candidate := tx.work
-	var reason := String(data.order_costs[req.action_code].cost).split(":", true, 2)[2]
+	var reason := data.order_costs[req.action_code].gold_reason()
 	var paid := WorldLedger.apply(data, candidate, "metrics.treasury", -fee, reason, req.action_code, true)
 	if not paid.moved() or paid.delta != -fee:
 		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.prisoner_fee_failed"))
@@ -400,8 +386,8 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Ord
 			done = PrisonerCommunications.fulfill(data, candidate, id)
 	if not done.is_ok():
 		return OrderOutcome.refused(req.action_code, done.error if Msg.is_message(done.error) else Msg.legacy(String(done.error)))
-	var row: Dictionary = data.actions[req.action_code]
-	var outcome := OrderOutcome.new(req.action_code, DataRepository.authored(row, "label"), req.target, req.params.duplicate(true))
+	var rule := data.actions[req.action_code]
+	var outcome := OrderOutcome.new(req.action_code, rule.named(), req.target, req.params.duplicate(true))
 	outcome.effects.append(paid.in_order())
 	outcome.effects.append_array(done.effects)
 	outcome = outcome.in_whole_numbers()
@@ -450,13 +436,13 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			or req.action_code in ARMY_TASK_CODES) and not Msg.is_ok(err):
 		return OrderOutcome.refused(req.action_code, err)
 	assert(Msg.is_ok(err), "execute called with invalid request: " + str(err))
-	var row: Dictionary = data.actions[req.action_code]
+	var rule := data.actions[req.action_code]
 	# Opinions before, so a direct loss (a punishment) counts as this order's
 	# cost without changing the effects shape (OrderCosts).
 	var before := OrderCosts.snapshot_opinions(state)
 	var effects: Array[Effect] = []
-	var named: Variant = DataRepository.authored(row, "label")   # the order's name, a message
-	var cost := gold_cost(row)
+	var named: Variant = rule.named()   # the order's name, a message
+	var cost := rule.gold_cost(data)
 	if cost > 0.0:
 		_apply(state, effects, "treasury", -cost, Msg.make("outcome.paid_for", {"action_label": named}))
 	# what the opinion drift reads: the request's params, a law's with its
@@ -864,7 +850,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var paid := ActionValidators.goods_trade_gold(data, req, state)
 			_apply(state, effects, pool_metric(pool), float(-gold), Msg.make("outcome.goods.out", {"pool": pool}))
 			_apply(state, effects, "treasury", float(paid), Msg.make("outcome.goods.sold", {"gold": gold, "pool": pool, "market": ActionValidators.at_market(data, req)}))
-	var cd := int(row.get("cooldown_ticks", 0))
+	var cd := rule.cooldown_ticks
 	if cd > 0:
 		state.cooldowns[req.action_code] = state.tick + cd
 	var drift := __judge(state, req.action_code, sig_params, decreed)
@@ -1065,7 +1051,7 @@ func _courier_fee(state: GameState, effects: Array[Effect], c: Courier, what: Va
 ## decree sent again carries no value (`_decree`), and moves nobody.
 func __judge(state: GameState, code: String, params: Dictionary, decreed: Dictionary) -> Array[Change.OfOpinion]:
 	var sig := OpinionDrift.signature_for(data, code, params)
-	var named: Variant = DataRepository.label_of_code(data.actions, code)
+	var named: Variant = data.action_named(code)
 	var drift := OpinionDrift.apply(data, state, sig, named)
 	var over: Variant = LawEffects.phrase(String(decreed["law"]), String(decreed["value"])) if decreed.has("value") else named
 	CouncilDebates.open(data, state, code, over, sig, drift)

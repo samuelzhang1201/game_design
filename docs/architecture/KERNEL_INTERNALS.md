@@ -64,6 +64,9 @@ each column is in, and answers what its readers would work out from it (`Burg.wo
 - A reference to another row stays its code. An unknown code gives null from the table's
   `get`, and the code itself from `repo.burg_label`, `province_label` and `realm_label`.
 - A column no code asks for is a note to whoever writes the table; it is not kept.
+- A row whose text the translation table mirrors extends `WordedRow`. It gets its line's key
+  from `DataRepository.key_words`, by properties named as the manifest's key columns, and
+  hands a cell on as a message (`ActionRule.named`).
 
 A test that changes a row changes its own: `SuiteData.repo()` copies the objects too.
 
@@ -385,7 +388,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 |---|---|---|
 | Kernel of the day | `tick_engine`, `day_resolution` (with `day_column`, `day_journal`, `day_start`), `answer`, `progress` and `decision_reply` (what a call answers), `day_reply` (a day, as the screens hear it), `tick_report`, `calendar` | the day and the month |
 | State and saves | `game_state`, `save_load`, `campaign_factory`, `character_factory`, `rng`, `state_tx` | the state, its copies and transactions |
-| Orders | `action_system` (validate and execute: the dispatch), `action_validators` (the per-kind checks, warrants and replays), `action_request`, `court_answer` (what the model answered to a typed order, as `ResponseValidator` lets it in), `order_pipeline`, `order_outcome` (what an order did), `effect` and `change` (one line of it), `order_costs`, `world_ledger`, `world_rules`, `suggestion_generator`, `concern_scanner`, `court_speech` | validating and executing orders; the world ledger |
+| Orders | `action_system` (validate and execute: the dispatch), `action_rule`, `order_cost` and `action_signature` (an order's rows in the tables: what it is, what it always costs, what the council thinks of it), `action_validators` (the per-kind checks, warrants and replays), `action_request`, `court_answer` (what the model answered to a typed order, as `ResponseValidator` lets it in), `order_pipeline`, `order_outcome` (what an order did), `effect` and `change` (one line of it), `order_costs`, `world_ledger`, `world_rules`, `suggestion_generator`, `concern_scanner`, `court_speech` | validating and executing orders; the world ledger |
 | Council and people | `character`, `opinion_drift`, `relationship_graph`, `tie`, `court_ties`, `council_debate`, `council_debates` (who clashes over a decision, the king's ruling), `knowledge` and `known_fact`, `source_trust`, `claims` and `claim`, `statement` (what a fact holds and a claim asserts), `agent_memory`, `belief`, `character_tools`, `family_losses`, `faction`, `faction_system`, `faction_orders`, `faction_cards` (a faction's page: what the king knows of it) | opinions, relationships, who knows what, the factions |
 | Events and story | `event_system`, `event_effects`, `trigger_dsl`, `story_source`, `story_people`, `location_system`, `chapter_arc`, `chapter_arcs`, `bond` | how the chapter's stories end, random events (`game_story/RANDOM_EVENTS.md`), whom the story keeps through the war, locations, the bond the king gives his council |
 | Territory and map | `map_ownership`, `map_geometry`, `map_terrain`, `map_index`, `map_coords`, `elevation`, `road_graph`, `name_forge`, `azgaar_json`, `map_objects` (labels, descriptions), `map_cards` (the info cards), `line_card` (a card of plain lines), `map_regiments` (the regiments as the map shows them) | who holds what; map math |

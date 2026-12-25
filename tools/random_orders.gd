@@ -47,7 +47,7 @@ func order(state: GameState, actions: ActionSystem) -> ActionRequest:
 	var code: String = of(OFTEN) if chance(OFTEN_SHARE) else of(repo.actions.keys())
 	var out: ActionRequest = null
 	for i in THROWS:
-		var target: String = of(state.characters.keys()) if repo.actions[code].get("target_type", "") == "character" else ""
+		var target: String = of(state.characters.keys()) if repo.actions[code].on_character else ""
 		out = ActionRequest.make(code, params_of(code, state), target)
 		if chance(0.1) or Msg.is_ok(actions.validate(out, state)):  # some that are refused, too
 			break

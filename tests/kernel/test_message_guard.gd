@@ -286,7 +286,7 @@ func test_the_kernel_never_reads_a_mirrored_label() -> void:
 		var n := 0
 		for code: String in SourceCode.of(ENGINE_DIR + "/" + path).split("\n"):
 			n += 1
-			if code.contains("\"label\"") and MIRRORED_READS.any(func(s: String) -> bool: return code.contains(s)):
+			if (code.contains("\"label\"") or code.contains("].label")) and MIRRORED_READS.any(func(s: String) -> bool: return code.contains(s)):
 				offences.append("%s:%d  %s" % [path, n, code.strip_edges()])
 	assert_eq(offences, [], "hand the code (a building, focus, flow, law, seat or trait param), not the label")
 

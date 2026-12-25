@@ -414,7 +414,7 @@ func test_a_levy_on_an_empty_strategic_stock_is_refused() -> void:
 	s.metrics["treasury"] = 1000.0
 	s.metrics["strategic"] = 10.0
 	var why := sys.validate(ActionRequest.make("LEVY_RAISE"), s)
-	assert_eq(why, Msg.make("order.refused.no_goods", {"action": DataRepository.authored(data.actions["LEVY_RAISE"], "label"), "need": 20, "pool": "strategic", "have": 10}))
+	assert_eq(why, Msg.make("order.refused.no_goods", {"action": data.actions["LEVY_RAISE"].named(), "need": 20, "pool": "strategic", "have": 10}))
 	assert_eq(float(s.metrics["strategic"]), 10.0, "a refused order charges nothing")
 
 func test_metric_cost_of_reads_the_rows_pool_charge() -> void:

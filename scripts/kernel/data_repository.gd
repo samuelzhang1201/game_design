@@ -6,7 +6,8 @@ static var last_error: String = ""
 var balance: Dictionary = {}
 var traits: Dictionary = {}
 var seats: Dictionary = {}
-var actions: Dictionary = {}
+## The orders by action_code, the court's and the realm's.
+var actions: Dictionary[String, ActionRule] = {}
 var founding: Array[Dictionary] = []
 var roles: Array[Dictionary] = []
 ## Explicit military eligibility, separate from a character's presentation category.
@@ -17,7 +18,7 @@ var relationships: Array[Dictionary] = []
 var regions: Dictionary = {}
 var locations: Dictionary = {}
 var templates: Array[Dictionary] = []
-var signatures: Array[Dictionary] = []
+var signatures: Array[ActionSignature] = []
 ## data/realm/world_schema.csv: every field the world ledger can address, its type,
 ## range, polarity, and the cap the model may move it by (WorldLedger).
 var world_schema: Array[Dictionary] = []
@@ -35,8 +36,8 @@ var commander_order_cache: Dictionary = {}
 ## data/realm/metric_polarity.csv: metric -> which direction is good for the crown
 ## (1, -1, or 0 for neutral rates). OrderCosts reads it to tell a cost from a gain.
 var metric_polarity: Dictionary = {}
-## data/realm/order_costs.csv: action_code -> {cost (EventEffects ops), always, notes}.
-var order_costs: Dictionary = {}
+## data/realm/order_costs.csv by action_code.
+var order_costs: Dictionary[String, OrderCost] = {}
 ## data/realm/summons_answers.csv in file order: {min_score, answer, delay_days, men_permille}.
 ## The first row whose min_score a house's score reaches is its answer (HouseSummons).
 var summons_answers: Array[Dictionary] = []
@@ -811,19 +812,22 @@ func key_words(pack: bool) -> bool:
 			last_error = "words.csv: %s is not a member holding rows" % m["field"]
 			return false
 		var seen := {}
-		for r: Dictionary in rows:
+		for r: Variant in rows:   # a table's dictionary, or a WordedRow
 			var parts: Array = [String(m["prefix"])]
 			for col: String in String(m["key"]).split("|"):
 				if col == "#":
 					var so_far := ".".join(parts)
 					parts.append(str(int(seen.get(so_far, 0))))
 					seen[so_far] = int(seen.get(so_far, 0)) + 1
-				elif not r.has(col):
+				elif not col in r:
 					last_error = "words.csv: %s has no column %s" % [table, col]
 					return false
 				else:
 					parts.append(words_part(str(r[col])))
-			r[WORDS_KEY] = ".".join(parts)
+			if r is WordedRow:
+				(r as WordedRow).words_key = ".".join(parts)
+			else:
+				r[WORDS_KEY] = ".".join(parts)
 	return true
 
 
@@ -859,6 +863,11 @@ static func authored(row: Dictionary, column: String) -> Variant:
 	if key == "" or cell == "":
 		return cell
 	return Msg.make(key + "." + column)
+
+
+## An order's name; its code for one the tables lack.
+func action_named(code: String) -> Variant:
+	return actions[code].named() if actions.has(code) else code
 
 
 ## The label of `code`'s row in `table` (code -> row, mirrored), as authored

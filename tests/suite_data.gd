@@ -193,15 +193,16 @@ static func content_hash(data: DataRepository) -> int:
 	return h
 
 
-## A table of row objects (Burg, Province, …), by its type.
+## A table of row objects (Burg, ActionSignature, …), by its type.
 static func __holds_objects(held: Variant) -> bool:
-	return held is Dictionary and (held as Dictionary).get_typed_value_script() != null
+	return (held is Dictionary and (held as Dictionary).get_typed_value_script() != null) \
+		or (held is Array and (held as Array).get_typed_script() != null)
 
 
 ## Every value of every row of a table of objects, in order: what two equal tables have in common.
-static func __cells(table: Dictionary) -> Array:
+static func __cells(table: Variant) -> Array:
 	var out := []
-	for key: Variant in table:
+	for key: Variant in (table if table is Dictionary else range(table.size())):
 		out.append(key)
 		__add_cells(table[key], out)
 	return out
@@ -257,8 +258,8 @@ static func _copy(src: DataRepository, out := DataRepository.new()) -> DataRepos
 		if name == "provinces_by_id":
 			continue   # the copy finds its own provinces again
 		if __holds_objects(v):
-			var table: Dictionary = v.duplicate()
-			for key: Variant in table:
+			var table: Variant = v.duplicate()
+			for key: Variant in (table if table is Dictionary else range(table.size())):
 				table[key] = __own_row(table[key])
 			out.set(name, table)
 		elif v is Dictionary or v is Array:

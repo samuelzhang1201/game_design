@@ -39,7 +39,7 @@ func test_a_legal_order_says_nothing() -> void:
 
 func test_a_key_is_looked_up_and_its_params_filled() -> void:
 	assert_eq(Words.text(repo, state, Msg.make("order.refused.no_gold", {"gold": 12,
-		"action": DataRepository.authored(repo.actions["CHARACTER_REWARD"], "label")})),
+		"action": repo.actions["CHARACTER_REWARD"].named()})),
 		"Cannot afford to reward a courtier (needs 12 gold)")
 
 
@@ -167,11 +167,15 @@ func test_every_mirrored_data_cell_is_a_line_of_the_table() -> void:
 	for m: Dictionary in DataCsv.parse_csv(DataCsv.table_path("res://data", "words"), ["table", "field", "key", "columns", "prefix", "ops"]):
 		var rows: Array = repo.mirrored_rows(m)
 		assert_false(rows.is_empty(), "%s has rows" % m["table"])
-		for row: Dictionary in rows:
+		for row: Variant in rows:   # a table's dictionary, or a WordedRow
+			var as_written: Dictionary = {}
+			if row is Dictionary:
+				as_written = row.get("_authored", {})
+			var key_of_row: String = row.words_key if row is WordedRow else row[DataRepository.WORDS_KEY]
 			var op_col := String(m["ops"])
 			if op_col != "":
 				var n := -1
-				for raw: String in String((row.get("_authored", {}) as Dictionary).get(op_col, row[op_col])).split(";", false):
+				for raw: String in String(as_written.get(op_col, row.get(op_col))).split(";", false):
 					if raw.strip_edges() == "":
 						continue
 					n += 1
@@ -179,15 +183,15 @@ func test_every_mirrored_data_cell_is_a_line_of_the_table() -> void:
 					var at := int(EventEffects.REASON_AT.get(p[0], p.size()))
 					if p.size() <= at or p[at] == "":
 						continue
-					var line := "%s.%d" % [DataRepository.ops_line(row, op_col), n]
+					var line := "%s.%d" % [key_of_row + "." + op_col, n]
 					keys[line] = true
 					if String(table.get(line, "")) != p[at]:
 						offences.append("%s: %s" % [line, p[at].left(40)])
 			for col: String in String(m["columns"]).split("|", false):
-				var authored := String((row.get("_authored", {}) as Dictionary).get(col, row[col]))
+				var authored := String(as_written.get(col, row.get(col)))
 				if authored == "":
 					continue
-				var key := String(row[DataRepository.WORDS_KEY]) + "." + col
+				var key := key_of_row + "." + col
 				keys[key] = true
 				if String(table.get(key, "")) != authored:
 					offences.append("%s: %s" % [key, authored.left(40)])

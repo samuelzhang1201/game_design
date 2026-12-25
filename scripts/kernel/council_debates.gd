@@ -115,7 +115,7 @@ static func settle_month(data: DataRepository, state: GameState) -> Array[Change
 	state.debate = null
 	if debate == null:
 		return out
-	state.cooldowns[RULE] = state.tick + int(data.actions[RULE]["cooldown_ticks"])
+	state.cooldowns[RULE] = state.tick + data.actions[RULE].cooldown_ticks
 	for effect in __undecided(data, state, debate, "opinion.reason.debate_unheard"):
 		if effect is Change.OfRelationship:
 			out.append(effect)
