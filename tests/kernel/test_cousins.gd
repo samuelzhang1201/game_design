@@ -47,9 +47,9 @@ func __answer(one: GameState, event_id: String, choice: String) -> void:
 
 ## The princess's opinion at which she brings the offer to her father.
 func __line() -> int:
-	for rule: Dictionary in data.chapter_branches["c0_br_cousins"]:
-		if rule["event_id"] == "c0_33d":
-			return int(String(rule["requires"]).get_slice(NORA + ":", 1).get_slice("&", 0))
+	for rule: BranchRule in data.chapter_branches["c0_br_cousins"]:
+		if rule.event_id == "c0_33d":
+			return int(rule.requires.get_slice(NORA + ":", 1).get_slice("&", 0))
 	return 0
 
 

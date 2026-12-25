@@ -137,8 +137,8 @@ func test_a_metric_op_on_a_law_mirror_is_refused() -> void:
 func test_no_data_op_moves_a_law_mirror() -> void:
 	var repo := SuiteData.repo()
 	var sources: Array = []
-	for c: Dictionary in repo.event_choices_all():
-		sources.append(["%s/%s" % [c["event_id"], c["choice_id"]], String(c["effects"])])
+	for c in repo.event_choices_all():
+		sources.append(["%s/%s" % [c.event_id, c.choice_id], c.effects])
 	for law: String in repo.laws:
 		sources.append(["laws.csv " + law, repo.laws[law].cost_ops])
 	for code: String in repo.order_costs:

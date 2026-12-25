@@ -409,7 +409,7 @@ static func __complete(repo: DataRepository, state: GameState, id: String) -> An
 	var realm := repo.resolve_realm("player_realm")
 	var codes := project.units()
 	if request.is_new():
-		var label := repo.burgs[town].label + " " + repo.arms[arm].label
+		var label := ArmySplit.free_label(ArmySystem.roster(repo, state), repo.burgs[town].label + " " + repo.arms[arm].label)
 		for i: int in codes.size():
 			var target := codes[i]
 			if state.army_roster.has(target):

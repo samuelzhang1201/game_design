@@ -250,7 +250,7 @@ func suggestion_buttons() -> Array:
 ## on-screen speaker left to tint them for; that nuance lives on the
 ## conversation stage's pitch beats instead). {tradeoff} is stripped from
 ## the label itself (passed empty + strip_edges) since the tooltip already
-## carries the tradeoff text in full.
+## carries the tradeoff text in full, with the whole price under it.
 func _render_suggestions(report: TickReport) -> void:
 	for child in suggestions_box.get_children():
 		child.queue_free()
@@ -301,7 +301,8 @@ func __word_suggestion(b: Button, i: int) -> void:
 	b.text = "%s.  %s" % [char(65 + i), TemplateVoicer.line_for(session.kernel.data,
 		"pitch_" + String(sug["pitch_key"]), [],
 		session.kernel.state.tick, {"tradeoff": ""}).strip_edges()]
-	b.tooltip_text = Words.text(session.kernel.data, session.kernel.state, sug["tradeoff"])
+	var told := [sug["tradeoff"]] + CourtWords.paid(session.kernel.query(&"order_cost", [sug["request"]]))
+	b.tooltip_text = "\n".join(Words.each(session.kernel.data, session.kernel.state, told))
 
 
 ## Whether this order was already given this month, here or in a talk: its

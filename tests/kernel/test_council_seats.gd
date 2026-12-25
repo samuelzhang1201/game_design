@@ -168,4 +168,4 @@ func test_the_first_chancellors_scene_is_not_the_next_ones() -> void:
 	assert_true(TriggerDsl.evaluate("seat_filled=chancellor", state, data))
 	assert_false(TriggerDsl.evaluate("holds=chancellor:char_chancellor", state, data))
 	EventEffects.apply("flag:c0_knife_hunt;branch:c0_br_knife", state, data)
-	assert_has(state.event_state["scheduled"].map(func(e: Dictionary) -> String: return e["event_id"]), "c0_20kc")
+	assert_has(state.event_state.scheduled.map(func(beat: EventState.Beat) -> String: return beat.event_id), "c0_20kc")

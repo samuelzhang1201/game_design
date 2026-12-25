@@ -642,3 +642,40 @@ func test_recruiting_in_a_crown_province_is_as_before() -> void:
 		MapManors.set_owner(repo, state, cell, MapManors.crown(state), Msg.make("manor.reason.test"))
 	assert_eq(MapManors.controller_of(repo, state, province), MapManors.crown(state), held)
 	assert_eq(RecruitmentSystem.quote(repo, state, request).error, Msg.ok())
+
+## The name a new levy of `total` from the same town takes, under an officer of its own.
+func _named(id: String, total: int) -> String:
+	var form: RecruitmentProject.Request = request.clone()
+	form.request_id = id
+	form.total = total
+	var busy: Array = state.recruitment_projects.values().map(func(p: RecruitmentProject) -> String: return p.request.commander_id)
+	var ids := repo.commissions.keys()
+	ids.sort()
+	for other: String in ids:
+		if not other in busy and (state.characters[other] as Character).kingdom == repo.resolve_realm("player_realm") \
+				and Msg.is_ok(MilitaryCommanders.candidate_error(repo, state, other)) and "infantry" in repo.commissions[other].arms:
+			form.commander_id = other
+			break
+	var code := _recruit(form)
+	RecruitmentSystem.step_day(repo, state)
+	state.day += 1
+	RecruitmentSystem.step_day(repo, state)
+	return state.army_roster[code].label
+
+func test_regiments_raised_in_one_town_have_names_of_their_own() -> void:
+	state.metrics["treasury"] = 20000
+	var name := repo.burgs[town].label + " " + repo.arms["infantry"].label
+	assert_eq(_named("first", 100), name)
+	assert_eq(_named("second", 100), "2nd " + name)
+	assert_eq(_named("third", 100), "3rd " + name)
+
+## A levy too large for one regiment is numbered in parts, which hold the name for the next levy;
+## a name nobody bears is free again.
+func test_a_name_borne_by_the_parts_of_a_regiment_is_taken() -> void:
+	var roster: Dictionary[String, Unit] = {}
+	for label: String in ["Ash Horse I", "Ash Horse II", "2nd Ash Horse", "Ash Horse Guard", "2nd Elm Foot"]:
+		roster[label] = Unit.from_row({"regiment_code": label, "label": label})
+	assert_eq(ArmySplit.free_label(roster, "Ash Horse"), "3rd Ash Horse")
+	assert_eq(ArmySplit.free_label(roster, "Elm Foot"), "Elm Foot", "the first of them is gone")
+	assert_eq([2, 3, 4, 11, 12, 13, 21, 22].map(ArmySplit.ordinal),
+		["2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd"])

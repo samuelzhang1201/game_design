@@ -20,8 +20,8 @@ func after_all() -> void:
 
 
 func __pictures(file: String) -> void:
-	for row: Dictionary in session.kernel.data.chapter_cards:
-		row["picture"] = file
+	for row in session.kernel.data.chapter_cards:
+		row.picture = file
 
 
 func __title() -> String:

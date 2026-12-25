@@ -40,20 +40,6 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	if not DataCsv.read_lines(DataCsv.table_path(dir, "templates"), func(line: CsvLine) -> void:
 			repo.templates.append(TemplateLine.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "events"),
-			["event_id", "category", "trigger", "weight", "cooldown_ticks", "once",
-			"voice", "title_key"],
-			func(r): repo.events.append(r)):
-		return false
-	for row in repo.events:
-		repo.events_by_id[row["event_id"]] = row
-	if not repo.load_if_present(DataCsv.table_path(dir, "chapter_events"),
-			["event_id", "category", "trigger", "weight", "cooldown_ticks", "once",
-			"voice", "title_key"],
-			func(r): repo.chapter_events.append(r)):
-		return false
-	for row in repo.chapter_events:
-		repo.events_by_id[row["event_id"]] = row
 	if not repo.load_if_present(DataCsv.table_path(dir, "maps"),
 			["map_id", "label", "index_texture", "data_dir"],
 			func(r): repo.maps[r["map_id"]] = r):
@@ -63,33 +49,7 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	repo.event_scenes_authored = StorySource.load_all_scenes()
 	repo.event_scenes = repo.event_scenes_authored.duplicate()
 	repo.event_titles = StorySource.load_all_titles()
-	if not repo.load_if_present(DataCsv.table_path(dir, "event_choices"),
-			["event_id", "choice_id", "label", "centralism", "militarism", "orthodoxy",
-			"tax_incidence", "expansionism", "effects", "requires"],
-			func(r): repo.event_choices.append(r)):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "chapter_event_choices"),
-			["event_id", "choice_id", "label", "centralism", "militarism", "orthodoxy",
-			"tax_incidence", "expansionism", "effects", "requires"],
-			func(r): repo.chapter_event_choices.append(r)):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "chapter_branches"),
-			["branch_id", "order", "requires", "event_id", "ticks"],
-			func(r): (repo.chapter_branches.get_or_add(r["branch_id"], []) as Array).append(r)):
-		return false
-	for id: String in repo.chapter_branches:
-		(repo.chapter_branches[id] as Array).sort_custom(
-			func(a: Dictionary, b: Dictionary) -> bool: return int(a["order"]) < int(b["order"]))
-	if not repo.load_if_present(DataCsv.table_path(dir, "chapter_arcs"),
-			["arc_id", "order", "outcome", "requires", "from_tick", "run_months", "reason"],
-			func(r): repo.chapter_arcs.append(r)):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "arc_beats"), ["arc_id", "branch", "from_tick"],
-			func(r): repo.arc_beats.append(r)):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "chapter_cards"),
-			["card_id", "variant", "requires", "to_tick", "title", "line", "picture"],
-			func(r): repo.chapter_cards.append(r)):
+	if not __load_story(repo, dir):
 		return false
 	if not __load_factions(repo, dir):
 		return false
@@ -136,6 +96,31 @@ static func __load_people(repo: DataRepository, dir: String) -> bool:
 		DataRepository.last_error = "no traits or no seats of the council in " + dir
 		return false
 	return true
+
+
+static func __load_story(repo: DataRepository, dir: String) -> bool:
+	var loaded := DataCsv.read_lines(DataCsv.table_path(dir, "events"), func(line: CsvLine) -> void:
+			repo.events.append(StoryEvent.of(line))) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "chapter_events"), func(line: CsvLine) -> void:
+			repo.chapter_events.append(StoryEvent.of(line))) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "event_choices"), func(line: CsvLine) -> void:
+			repo.event_choices.append(EventChoice.of(line))) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "chapter_event_choices"), func(line: CsvLine) -> void:
+			repo.chapter_event_choices.append(EventChoice.of(line))) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "chapter_branches"), func(line: CsvLine) -> void:
+			var rule := BranchRule.of(line)
+			(repo.chapter_branches.get_or_add(rule.branch_id, [] as Array[BranchRule]) as Array[BranchRule]).append(rule)) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "chapter_arcs"), func(line: CsvLine) -> void:
+			repo.chapter_arcs.append(ArcEnding.of(line))) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "arc_beats"), func(line: CsvLine) -> void:
+			repo.arc_beats.append(ArcBeat.of(line))) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "chapter_cards"), func(line: CsvLine) -> void:
+			repo.chapter_cards.append(TitleCard.of(line)))
+	for event in repo.events + repo.chapter_events:
+		repo.events_by_id[event.event_id] = event
+	for id in repo.chapter_branches:
+		repo.chapter_branches[id].sort_custom(func(a: BranchRule, b: BranchRule) -> bool: return a.order < b.order)
+	return loaded
 
 
 static func __load_factions(repo: DataRepository, dir: String) -> bool:

@@ -69,10 +69,10 @@ static func standing(state: GameState) -> Missive:
 ## The lines `branch` asks of the king as the road stands: those of its first rule that draws any
 ## and whose other clauses hold. A rule for a king who burned the mills stands before the rest.
 static func lines(repo: DataRepository, state: GameState, branch: String) -> Array[TriggerDsl.MetricLine]:
-	for rule: Dictionary in repo.chapter_branches.get(branch, []):
+	for rule: BranchRule in repo.chapter_branches.get(branch, []):
 		var drawn: Array[TriggerDsl.MetricLine] = []
 		var others := true
-		for clause: String in String(rule["requires"]).split("&"):
+		for clause: String in rule.requires.split("&"):
 			var line := TriggerDsl.metric_line(clause)
 			if line != null:
 				drawn.append(line)

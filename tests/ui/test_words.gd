@@ -229,22 +229,21 @@ func test_a_building_a_focus_a_flow_and_a_law_are_named_from_their_mirrored_rows
 
 
 func test_an_event_choice_and_a_battle_choice_travel_as_their_lines() -> void:
-	var ev: Dictionary = repo.event_choices[0]
-	var said: Variant = DataRepository.authored(ev, "label")
+	var ev := repo.event_choices[0]
+	var said: Variant = ev.named()
 	assert_true(Msg.is_message(said))
-	assert_eq(Words.text(repo, null, said), String(ev["label"]))
+	assert_eq(Words.text(repo, null, said), ev.label)
 	var bc: Dictionary = repo.battle_event_choices[0]
 	assert_eq(String(DataRepository.authored(bc, "effects_text")["key"]),
 		"data.battle_choice.%s.%s.effects_text" % [String(bc["event_id"]), String(bc["choice_id"])])
 
 
 func test_an_ops_own_reason_travels_as_its_line() -> void:
-	var row: Dictionary = repo.event_choices.filter(func(r: Dictionary) -> bool:
-		return r["event_id"] == "ev_01" and r["choice_id"] == "accept")[0]
+	var row: EventChoice = repo.event_choices.filter(func(r: EventChoice) -> bool:
+		return r.event_id == "ev_01" and r.choice_id == "accept")[0]
 	var fresh: GameState = SuiteData.campaign(repo, 42)
-	var out := EventEffects.apply(String(row["effects"]), fresh, repo, DataRepository.authored(row, "label"),
-		DataRepository.ops_line(row, "effects"))
-	assert_eq(out[0].reason, DataRepository.authored(row, "label"), "an op with no reason takes the choice's label")
+	var out := EventEffects.apply(row.effects, fresh, repo, row.named(), row.line_of("effects"))
+	assert_eq(out[0].reason, row.named(), "an op with no reason takes the choice's label")
 	assert_eq(out[1].reason, Msg.make("data.event_choice.ev_01.accept.effects.1"))
 	assert_eq(Words.text(repo, fresh, out[1].reason), "touched by plain gratitude")
 

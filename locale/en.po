@@ -18617,7 +18617,7 @@ msgid "order.tradeoff.build_road"
 msgstr "Costs gold; trade moves quicker every tick after."
 
 msgid "order.tradeoff.buy_grain"
-msgstr "{gold} gold out of the treasury, and the stores that much nearer to enough."
+msgstr "{goods} civil goods into the stores, that much nearer to enough."
 
 msgid "order.tradeoff.charter_guilds"
 msgstr "The crafts grow month by month; the guilds hold the Steward to account."

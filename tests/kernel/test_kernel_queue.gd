@@ -61,8 +61,9 @@ func test_revision_moves_with_a_change_and_not_with_a_refusal_or_a_plan() -> voi
 func test_queries_change_nothing() -> void:
 	_start()
 	var before := k.state.to_dict().hash()
+	var asked := {&"order_cost": [ActionRequest.make("GOODS_BUY", {"pool": "civil", "gold": 500})]}
 	for kind: StringName in k.query_kinds():
-		k.query(kind)
+		k.query(kind, asked.get(kind, []))
 	assert_eq(k.state.to_dict().hash(), before)
 
 

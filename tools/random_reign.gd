@@ -97,14 +97,14 @@ func __every_event(prefix: String) -> void:
 				__fault("%s is not reached: %s" % [id, said])
 				return
 			saves[kernel.state.tick] = kernel.state.to_dict()
-		for row: Dictionary in __repo.event_choices_all():
-			if row["event_id"] == id:
+		for row in __repo.event_choices_all():
+			if row.event_id == id:
 				__one_answer(saves[month], id, trigger, row)
 
 
 ## One answer of one event, beside a twin of the state that never opened it.
-func __one_answer(save: Dictionary, id: String, trigger: String, row: Dictionary) -> void:
-	var what := "%s>%s" % [id, row["choice_id"]]
+func __one_answer(save: Dictionary, id: String, trigger: String, row: EventChoice) -> void:
+	var what := "%s>%s" % [id, row.choice_id]
 	var kernel := Kernel.new(__repo)
 	__ask(kernel, &"adopt_state", [GameState.from_dict(save)])
 	var opened := [false]
@@ -112,16 +112,16 @@ func __one_answer(save: Dictionary, id: String, trigger: String, row: Dictionary
 		state.pending_event = null
 		EventState.edit_of(state).scheduled.clear()
 		EventRounds.stand(__repo, state, id)
-		opened[0] = EventRounds.meet(__repo, state, trigger) and EventRounds.meet(__repo, state, row["requires"])])
+		opened[0] = EventRounds.meet(__repo, state, trigger) and EventRounds.meet(__repo, state, row.requires)])
 	if not opened[0]:
-		print("  EVENT %s: %s & %s is not met by a fixture, opened all the same" % [what, trigger, row["requires"]])
+		print("  EVENT %s: %s & %s is not met by a fixture, opened all the same" % [what, trigger, row.requires])
 	var twin := Kernel.new(__repo)
 	__ask(twin, &"adopt_state", [GameState.from_dict(kernel.state.to_dict())])
 	__ask(kernel, &"fixture", [func(state: GameState) -> void:
 		EventState.edit_of(state).scheduled.clear()
 		EventState.edit_of(state).schedule(id, state.tick)
 		kernel.engine.events.roll(state)])
-	if kernel.state.pending_event == null or not kernel.state.pending_event.offers(row["choice_id"]):
+	if kernel.state.pending_event == null or not kernel.state.pending_event.offers(row.choice_id):
 		__fault("%s is not offered" % what)
 		return
 	var brings := ConversationBeats.event_presenter(kernel.state, __repo)
@@ -130,9 +130,9 @@ func __one_answer(save: Dictionary, id: String, trigger: String, row: Dictionary
 	__people = StateRules.people(kernel.state)
 	__seen = {}
 	__weigh_purses(kernel)
-	var done: OrderOutcome.OfEvent = __ask(kernel, &"apply_event_choice", [row["choice_id"]])
+	var done: OrderOutcome.OfEvent = __ask(kernel, &"apply_event_choice", [row.choice_id])
 	__look(kernel, what, false)
-	for op: String in EventRounds.unsaid(row["effects"], done.effects):
+	for op: String in EventRounds.unsaid(row.effects, done.effects):
 		__fault("%s: nothing came of %s" % [what, op])
 	var next: Array = [PendingEvent.id_of(kernel.state.pending_event)] + kernel.state.event_state.scheduled.map(func(beat: EventState.Beat) -> String: return "%s in %d" % [beat.event_id, beat.due_tick - kernel.state.tick])
 	var random := RandomOrders.new(__repo, 11)
@@ -145,7 +145,7 @@ func __one_answer(save: Dictionary, id: String, trigger: String, row: Dictionary
 	__month(kernel, random)
 	__month(twin, random)
 	__look(kernel, what)
-	var promised := EventRounds.promised(row["effects"])
+	var promised := EventRounds.promised(row.effects)
 	for metric: String in promised:
 		var kept := float(kernel.state.metrics.get(metric, 0.0)) - float(twin.state.metrics.get(metric, 0.0))
 		if absf(kept - promised[metric]) > maxf(0.5, absf(promised[metric]) * 0.3):

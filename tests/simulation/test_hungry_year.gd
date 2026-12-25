@@ -22,8 +22,8 @@ var iron_unrest := 0.0
 
 func before_all() -> void:
 	lines = __bond_lines(SuiteData.repo())
-	for rule: Dictionary in SuiteData.repo().chapter_branches["c0_br_ending"]:
-		var req := String(rule["requires"])
+	for rule: BranchRule in SuiteData.repo().chapter_branches["c0_br_ending"]:
+		var req := rule.requires
 		if "flag=c0_path_suppress" in req:
 			iron_unrest = float(req.get_slice("unrest<", 1).get_slice("&", 0))
 
@@ -40,8 +40,8 @@ func __run(policy: String) -> Dictionary:
 ## them: {treasury, grain, unrest, content}.
 func __bond_lines(data: DataRepository) -> Dictionary:
 	var out := {}
-	for rule: Dictionary in data.chapter_branches["c0_br_ending"]:
-		var req := String(rule["requires"])
+	for rule: BranchRule in data.chapter_branches["c0_br_ending"]:
+		var req := rule.requires
 		for pair: Array in [["treasury>", "treasury"], ["grain>", "grain"], ["unrest<", "unrest"],
 				["peasant_contentment>", "content"]]:
 			var at := req.find(String(pair[0]))

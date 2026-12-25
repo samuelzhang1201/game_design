@@ -366,6 +366,6 @@ func test_every_variant_plays_to_every_answer() -> void:
 					"%s %s has its outcome line" % [id, choice])
 				var one_of: Array = ["spears_rode", "spears_home", "spears_parley"] if id in SPEARS else OUTCOMES if id in AFTER else ["war_silver_found"]
 				assert_eq(one_of.filter(func(f: String) -> bool: return f in t.event_state.flags).size(), 1, "%s %s" % [id, choice])
-	for c: Dictionary in repo.chapter_event_choices:
-		if String(c["event_id"]) in SPEARS + AFTER + [CHEST]:
-			assert_has(answered, "%s/%s" % [c["event_id"], c["choice_id"]], "offered under some law")
+	for c in repo.chapter_event_choices:
+		if c.event_id in SPEARS + AFTER + [CHEST]:
+			assert_has(answered, "%s/%s" % [c.event_id, c.choice_id], "offered under some law")
