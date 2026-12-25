@@ -55,8 +55,8 @@ func test_militia_has_no_terrain_row_and_holds_works_as_the_infantry() -> void:
 
 func test_militia_marches_and_scouts_as_the_infantry() -> void:
 	# A regiment marches at its SLOWEST arm (army_speed.csv: militia 20, heavy infantry 16).
-	assert_eq(ArmyRoute.base_pace_km(repo, {"militia": 500}), 20)
-	assert_eq(ArmyRoute.base_pace_km(repo, {"militia": 500, "heavy_infantry": 100}), 16)
+	assert_eq(ArmyRoute.base_pace_km(repo, Unit.from_row({"militia": 500})), 20)
+	assert_eq(ArmyRoute.base_pace_km(repo, Unit.from_row({"militia": 500, "heavy_infantry": 100})), 16)
 	assert_eq(int(repo.army_scouting["militia"]["scout_km"]), 15)
 	assert_eq(int(repo.army_scouting["militia"]["arc_deg"]), 120)
 
@@ -94,7 +94,7 @@ func test_the_pack_carries_a_militia_column() -> void:
 func test_militia_draws_the_militiaman_and_borrows_the_rest() -> void:
 	# The arm's piece is the installed figure a raised town militia also wears (TownMilitia.FIGURE).
 	assert_eq(GameArt.path(GameArt.ARMY_MODELS, "militia"), "res://scenes/models/units/militia.tscn")
-	assert_eq(MapRegiments.army_piece(repo, {"organization_arm": "militia", "is_royal": "0", "is_naval": "0"}), "militia")
+	assert_eq(MapRegiments.army_piece(repo, Unit.from_row({"organization_arm": "militia", "is_royal": false, "is_naval": false})), "militia")
 	for table: String in [GameArt.ARMY_PAINTINGS, GameArt.WAR_PIECES, GameArt.UNIT_SOUNDS, GameArt.UNIT_SETTLE_SOUNDS]:
 		assert_ne(GameArt.path(table, "infantry"), "", table + " has infantry")
 		assert_eq(GameArt.path(table, "militia"), GameArt.path(table, "infantry"), table)

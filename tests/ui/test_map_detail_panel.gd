@@ -110,11 +110,11 @@ func test_a_regiment_opens_its_painted_card() -> void:
 	var p := _panel()
 	await wait_process_frames(1)
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	var r: Dictionary = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
-	p.show_target(MapTarget.regiment(String(r["regiment_code"])))
+	var r: Unit = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
+	p.show_target(MapTarget.regiment(r.regiment_code))
 	await wait_process_frames(1)
 	assert_true(p.visible)
-	assert_eq(p.title_label().text, String(r["label"]))
+	assert_eq(p.title_label().text, r.label)
 	assert_eq(p.rows().get_child_count(), 0, "no plain lines")
 	assert_false(p.preview().visible, "no window onto the map")
 	assert_same(p.shield().texture, HouseArms.texture_of_kingdom(session.kernel.data, mine))
@@ -142,9 +142,9 @@ func test_a_broken_supply_line_is_written_in_the_warning_ink() -> void:
 	await wait_process_frames(1)
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var code := ""
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1" and session.kernel.state.regiments.has(String(r["regiment_code"])):
-			code = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
+		if not r.is_naval and session.kernel.state.regiments.has(r.regiment_code):
+			code = r.regiment_code
 			break
 	var town := String(TownStores.realm_towns(session.kernel.data, session.kernel.state)[0])
 	var rec := SupplyLines.new_record(town, 1000, 1)
@@ -169,9 +169,9 @@ func test_a_courier_flies_his_kingdoms_arms() -> void:
 	await wait_process_frames(1)
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var code := ""
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1":
-			code = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
+		if not r.is_naval:
+			code = r.regiment_code
 			break
 	var c: Courier = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
 		CourierOrder.new("ARMY_GARRISON")))

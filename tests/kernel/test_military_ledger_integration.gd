@@ -132,9 +132,9 @@ func test_realm_personnel_by_arm_counts_mixed_crews_and_live_states() -> void:
 	state.rng = Rng.new(7)
 	var realm := repo.resolve_realm("player_realm")
 	state.army_roster = {
-		"mixed": {"regiment_code": "mixed", "kingdom_code": realm, "infantry": "40", "cavalry": "20"},
-		"ship": {"regiment_code": "ship", "kingdom_code": realm, "fleet": "1", "is_naval": "1"},
-		"guns": {"regiment_code": "guns", "kingdom_code": realm, "artillery": "2"}}
+		"mixed": Unit.from_row({"regiment_code": "mixed", "kingdom_code": realm, "infantry": 40, "cavalry": 20}),
+		"ship": Unit.from_row({"regiment_code": "ship", "kingdom_code": realm, "fleet": 1, "is_naval": true}),
+		"guns": Unit.from_row({"regiment_code": "guns", "kingdom_code": realm, "artillery": 2})}
 	for entry: Array in [["mixed", 80, 54, 7, 5, 8, 6], ["ship", 100, 70, 10, 10, 5, 5], ["guns", 16, 10, 2, 1, 2, 1]]:
 		var code := String(entry[0])
 		state.military_rosters[code] = UnitRoster.from_dict({"cohort_ids": [code]})
@@ -158,7 +158,7 @@ func test_realm_personnel_by_arm_counts_mixed_crews_and_live_states() -> void:
 	assert_eq(int(missing.get("cavalry", 0)), 0)
 	state.military_rosters.mixed = UnitRoster.from_dict({"cohort_ids": ["mixed"]})
 	var foreign := repo.resolve_realm("raider_realm")
-	state.army_roster.foreign = {"regiment_code": "foreign", "kingdom_code": foreign, "infantry": "40", "cavalry": "20"}
+	state.army_roster.foreign = Unit.from_row({"regiment_code": "foreign", "kingdom_code": foreign, "infantry": 40, "cavalry": 20})
 	state.military_rosters.foreign = UnitRoster.from_dict({"cohort_ids": ["foreign"]})
 	state.military_cohorts.foreign = state.military_cohorts.mixed.clone()
 	state.military_cohorts.foreign.unit_code = "foreign"

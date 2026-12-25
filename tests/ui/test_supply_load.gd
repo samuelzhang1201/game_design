@@ -7,9 +7,9 @@ func test_an_old_save_reads_its_load_as_it_loads() -> void:
 	session.run(&"start_campaign", [42])
 	session.clock.set_speed(0)
 	var code := ""
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1":
-			code = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval:
+			code = r.regiment_code
 			break
 	session.fixture(func(st: GameState) -> void:
 		var entry := Regiment.edit_of(st, code)

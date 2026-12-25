@@ -15,7 +15,7 @@ func _unbounded(repo: DataRepository, state: GameState, town: String, f: String)
 		return town
 	if ArmyGround.clearance_on(repo):
 		var seat := Units.row(repo, ArmyGround.seat_of(repo, state, town), state)
-		var r_seat := ArmyGround.max_radius(repo) if seat.is_empty() else ArmyGround.unit_radius(repo, seat)
+		var r_seat := ArmyGround.max_radius(repo) if seat == null else ArmyGround.unit_radius(repo, seat)
 		var limit := r_seat + ArmyGround.unit_radius(repo, Units.row(repo, f, state)) \
 			+ int(repo.bal("army_clearance_touch_m"))
 		if roundi(away * float(ArmyRoute.metres_per_pack_px(repo))) <= limit:

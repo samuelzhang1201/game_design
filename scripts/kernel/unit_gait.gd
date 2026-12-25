@@ -156,7 +156,7 @@ static func pays_run(repo: DataRepository, state: GameState, code: String, entry
 	if entry.gait == null or entry.gait.mode != "run":
 		return false
 	var reg := Units.row(repo, code, state)
-	if reg.is_empty():
+	if reg == null:
 		return false
 	var base := ArmyStores.day_bite(ArmyStores.supply_use(repo, reg, state), state.day)
 	return run_substep(repo, entry, base, run_bite(repo, state, code, base), substeps)

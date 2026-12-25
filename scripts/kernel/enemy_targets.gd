@@ -87,7 +87,7 @@ static func seen_by(repo: DataRepository, state: GameState, host_code: String) -
 	for c: Variant in codes:
 		var code := String(c)
 		var reg := Units.row(repo, code, state)
-		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
+		if reg == null or reg.is_naval:
 			continue
 		if ArmySystem.fit_count(repo, state, code) <= 0:
 			continue

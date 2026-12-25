@@ -11,9 +11,9 @@ func before_each() -> void:
 	session.run(&"start_campaign", [44])
 	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	codes.clear()
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
-			codes.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
+			codes.append(r.regiment_code)
 	codes.sort()
 	var host := Control.new()
 	host.size = Vector2(1000, 600)

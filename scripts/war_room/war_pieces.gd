@@ -248,7 +248,7 @@ func _spread(state: GameState, entries: Array) -> Dictionary:
 		var at := _seated(p["at"], half)
 		var reg := Units.row(_repo, code, state)
 		rows.append({"code": code, "half": half, "at": at,
-			"royal": String(reg.get("is_royal", "0")) == "1",
+			"royal": reg.is_royal,
 			"men": MapRegiments.regiment_personnel(_repo, reg)})
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if bool(a["royal"]) != bool(b["royal"]):
@@ -370,14 +370,14 @@ func _build(state: GameState, code: String, naval: bool) -> Node3D:
 	box.size = Vector3(side, base_h, depth)
 	base.mesh = box
 	var paint := StandardMaterial3D.new()
-	paint.albedo_color = MapPalette.color_of(_repo, String(reg["kingdom_code"])).darkened(_repo.bal("war_base_darken"))
+	paint.albedo_color = MapPalette.color_of(_repo, reg.kingdom_code).darkened(_repo.bal("war_base_darken"))
 	paint.roughness = _repo.bal("war_base_roughness")
 	base.material_override = paint
 	base.position.y = base_h * 0.5
 	root.add_child(base)
 	var plate := Label3D.new()
 	plate.name = "Plate"
-	plate.text = String(reg.get("label", code))
+	plate.text = reg.label
 	plate.font_size = int(_repo.bal("war_plate_font_px"))
 	plate.pixel_size = side / _repo.bal("war_plate_width_px")
 	plate.modulate = _repo.war_palette["brass"]
@@ -426,14 +426,14 @@ func _tag(state: GameState, code: String, side: float, top: float, across: float
 ## A land regiment's wooden piece (its scene at `path`) as `Piece`, scaled so
 ## the plinth is war_piece_plinth_mm across, the lacquer the realm's colour as
 ## the old base was painted; returns its height on the table.
-func _fill_wood(reg: Dictionary, path: String, into: Node3D) -> float:
+func _fill_wood(reg: Unit, path: String, into: Node3D) -> float:
 	if not _scenes.has(path):
 		_scenes[path] = load(path)
 	var wood := (_scenes[path] as PackedScene).instantiate() as Node3D
 	wood.name = "Piece"
 	var k := _repo.bal("war_piece_plinth_mm") / 1000.0
 	wood.scale = Vector3.ONE * k
-	var lacquer := MapPalette.color_of(_repo, String(reg["kingdom_code"])).darkened(_repo.bal("war_base_darken"))
+	var lacquer := MapPalette.color_of(_repo, reg.kingdom_code).darkened(_repo.bal("war_base_darken"))
 	var top := 0.0
 	for m: MeshInstance3D in Map3DUnits.meshes(wood):
 		m.set_instance_shader_parameter("lacquer", lacquer)
@@ -443,7 +443,7 @@ func _fill_wood(reg: Dictionary, path: String, into: Node3D) -> float:
 	return top
 
 
-func _fill_figures(state: GameState, code: String, reg: Dictionary, into: Node3D) -> void:
+func _fill_figures(state: GameState, code: String, reg: Unit, into: Node3D) -> void:
 	var arm := MapRegiments.regiment_arm(_repo, reg)
 	var art: Dictionary = _repo.army_art.get(arm, {})
 	var model := GameArt.path(GameArt.ARMY_MODELS, arm)
@@ -501,7 +501,7 @@ func _tin_of(src: BaseMaterial3D) -> ShaderMaterial:
 
 
 ## A fleet's piece: a flat tin token on its base, painted the realm's colour.
-func _fill_token(reg: Dictionary, into: Node3D) -> void:
+func _fill_token(reg: Unit, into: Node3D) -> void:
 	var token := MeshInstance3D.new()
 	token.name = "Token"
 	var cyl := CylinderMesh.new()
@@ -512,7 +512,7 @@ func _fill_token(reg: Dictionary, into: Node3D) -> void:
 	token.mesh = cyl
 	var mat := WarRoomMaterial.tin(_repo)
 	mat.set_shader_parameter("has_tex", false)
-	mat.set_shader_parameter("albedo_tint", MapPalette.color_of(_repo, String(reg["kingdom_code"])))
+	mat.set_shader_parameter("albedo_tint", MapPalette.color_of(_repo, reg.kingdom_code))
 	token.material_override = mat
 	token.position.y = h * 0.5
 	into.add_child(token)

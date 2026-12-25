@@ -53,8 +53,8 @@ static func arm_radius(repo: DataRepository, arm: String) -> int:
 
 
 ## A unit's clearance radius: its chief arm's (a royal unit too); a fleet's 0.
-static func unit_radius(repo: DataRepository, reg: Dictionary) -> int:
-	if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
+static func unit_radius(repo: DataRepository, reg: Unit) -> int:
+	if reg == null or reg.is_naval:
 		return 0
 	return arm_radius(repo, MapRegiments.regiment_arm(repo, reg))
 
@@ -257,7 +257,7 @@ static func seated_in(repo: DataRepository, state: GameState, code: String) -> S
 	if found == "":
 		return ""
 	var reg := Units.row(repo, code, state)
-	return found if not reg.is_empty() and holds(repo, state, String(reg["kingdom_code"]), found) else ""
+	return found if reg != null and holds(repo, state, reg.kingdom_code, found) else ""
 
 
 ## The held town a STANDING land unit settled around (the town it camped by,
@@ -265,15 +265,15 @@ static func seated_in(repo: DataRepository, state: GameState, code: String) -> S
 ## afloat, or round a town its kingdom no longer holds. What feeds it.
 static func camped_by(repo: DataRepository, state: GameState, code: String) -> String:
 	var reg := Units.row(repo, code, state)
-	if reg.is_empty() or String(reg.get("is_naval", "0")) == "1" or ArmySystem.is_foe(state, code):
+	if reg == null or reg.is_naval or ArmySystem.is_foe(state, code):
 		return ""
-	var town := String(reg.get("camp_town", ""))
+	var town := reg.camp_town
 	if state != null and state.regiments.has(code):
 		var entry: Regiment = state.regiments[code]
 		if entry.order == ArmySystem.ORDER_MARCH:
 			return ""
 		town = entry.camp_town
-	return town if town != "" and holds(repo, state, String(reg["kingdom_code"]), town) else ""
+	return town if town != "" and holds(repo, state, reg.kingdom_code, town) else ""
 
 
 ## The town a player's land unit DEFENDS (the enemy's town battles and
@@ -297,7 +297,7 @@ static func garrison_town(repo: DataRepository, state: GameState, code: String) 
 		return town
 	var reg := Units.row(repo, code, state)
 	town = ArmyTerrain.town_of(repo, reg, state)
-	return town if town != "" and holds(repo, state, String(reg.get("kingdom_code", "")), town) else ""
+	return town if town != "" and holds(repo, state, reg.kingdom_code, town) else ""
 
 
 ## The ground every OTHER land unit holds now, metres — a column on the march
@@ -307,15 +307,15 @@ static func held_taken(repo: DataRepository, state: GameState, except_code: Stri
 	var taken := new_taken(repo)
 	var all := ArmySystem.roster(repo, state)
 	for c: String in all:
-		var r: Dictionary = all[c]
+		var r: Unit = all[c]
 		if c != except_code:
 			take_unit(repo, state, taken, r)
 	return taken
 
 
 ## Hold the ground the unit of roster row `reg` stands on; a fleet holds none.
-static func take_unit(repo: DataRepository, state: GameState, taken: Dictionary, reg: Dictionary) -> void:
-	if String(reg.get("is_naval", "0")) != "1":
+static func take_unit(repo: DataRepository, state: GameState, taken: Dictionary, reg: Unit) -> void:
+	if not reg.is_naval:
 		take(taken, ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg)), unit_radius(repo, reg))
 
 
@@ -368,10 +368,10 @@ static func put(entry: Regiment, p_m: Vector2i) -> void:
 static func settle(repo: DataRepository, state: GameState, code: String, near_m := NONE) -> void:
 	var entry: Regiment = state.regiments.get(code)
 	var reg := Units.row(repo, code, state)
-	if entry == null or reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
+	if entry == null or reg == null or reg.is_naval:
 		return
 	var here := entry.at()
-	var kingdom := String(reg["kingdom_code"])
+	var kingdom := reg.kingdom_code
 	var town := ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, here))
 	if town != "" and not holds(repo, state, kingdom, town):
 		town = ""
@@ -442,8 +442,8 @@ static func refill(repo: DataRepository, state: GameState, town: String) -> Stri
 		for c: String in codes:
 			if camped_by(repo, state, c) != town:
 				continue
-			var r: Dictionary = all[c]
-			var n := int(float(r.get("infantry", 0))) if pass_foot else int(MapRegiments.regiment_personnel(repo, r))
+			var r: Unit = all[c]
+			var n := r.infantry if pass_foot else int(MapRegiments.regiment_personnel(repo, r))
 			if n > best:
 				best = n
 				pick = c
@@ -486,6 +486,6 @@ static func reconcile(repo: DataRepository, state: GameState) -> void:
 	towns.sort()
 	for town: String in towns:
 		var reg := Units.row(repo, String(state.town_seat[town]), state)
-		if reg.is_empty() or not holds(repo, state, String(reg["kingdom_code"]), town):
+		if reg == null or not holds(repo, state, reg.kingdom_code, town):
 			state.town_seat.erase(town)
 

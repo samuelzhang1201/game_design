@@ -36,12 +36,12 @@ static func __eligibility(repo: DataRepository, state: GameState, code: String, 
 	var unit := Units.row(repo, code, state)
 	var character: Character = state.characters.get(person) as Character
 	var definition: Dictionary = repo.commanders.get(person, {})
-	if unit.is_empty() or not state.military_rosters.has(code) or character == null:
+	if unit == null or not state.military_rosters.has(code) or character == null:
 		return Eligible.not_for(Msg.diag("military_commanders.no_unit_or_person"))
 	var refusal := candidate_error(repo, state, person)
 	if not Msg.is_ok(refusal):
 		return Eligible.not_for(refusal)
-	var realm := String(unit.get("kingdom_code", ""))
+	var realm := unit.kingdom_code
 	if character.kingdom != realm or repo.resolve_realm(String(definition.get("realm_slot", ""))) != realm:
 		return Eligible.not_for(Msg.diag("military_commanders.other_realm"))
 	if not MapRegiments.regiment_arm(repo, unit) in String(definition.get("unit_kinds", "")).split("|"):

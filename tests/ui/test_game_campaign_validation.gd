@@ -115,8 +115,8 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 	# This injected write failure needs melee damage, independent of ranged reach.
 	var fit := ArmySystem.fit_count(session.kernel.data, session.kernel.state, attacker)
 	for arm: String in session.kernel.data.world_table("military", "unit_types"):
-		session.fixture(func(s: GameState) -> void: s.army_roster[attacker][arm] = "0")
-	session.fixture(func(s: GameState) -> void: s.army_roster[attacker]["infantry"] = str(fit))
+		session.fixture(func(s: GameState) -> void: Unit.edit_of(s, attacker).set_men(arm, 0))
+	session.fixture(func(s: GameState) -> void: Unit.edit_of(s, attacker).infantry = fit)
 	session.fixture(func(st: GameState) -> void: BattleDeployment.deploy_day(session.kernel.data, st, battle))
 	assert_false(BattleEngagement.pairs(session.kernel.data, session.kernel.state, battle).is_empty(), "the two fight today")
 	var food := Units.record(session.kernel.state, attacker).supplies
@@ -149,7 +149,7 @@ func test_failed_legacy_personnel_import_does_not_replace_current_reign() -> voi
 	old_save.military_events.clear()
 	old_save.military_migration = null
 	var code := old_save.army_roster.keys()[0] as String
-	old_save.army_roster[code]["source_parts"] = [{"province_code": "missing-origin", "arm": "infantry", "equipment_count": 1, "crew_per_element": 1}]
+	Unit.edit_of(old_save, code).set_parts([{"province_code": "missing-origin", "arm": "infantry", "equipment_count": 1, "crew_per_element": 1}])
 	var path := "user://invalid_personnel_import.json"
 	assert_true(SaveLoad.save_game(old_save, path))
 	assert_ne(session.run(&"load_campaign", [path]), Kernel.Result.OK)

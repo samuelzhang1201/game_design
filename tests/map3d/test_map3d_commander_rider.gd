@@ -41,18 +41,18 @@ func test_a_commanded_unit_leads_and_the_kings_own_does_not() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var royal := 0
-	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		var code := String(reg["regiment_code"])
+	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		var code := reg.regiment_code
 		var led := UnitRoster.commander_of(state, code) != ""
-		if String(reg.get("is_royal", "0")) == "1":
+		if reg.is_royal:
 			royal += 1
 			assert_true(led, "the fixture's royal unit has its commander in the engine")
 			assert_false(Map3DCommanderRider.leads(reg, state), "the royal piece is the king himself")
 		else:
 			assert_eq(Map3DCommanderRider.leads(reg, state), led, code)
 	assert_gt(royal, 0)
-	assert_false(Map3DCommanderRider.leads({"regiment_code": "nobody"}, state), "no roster, no commander")
-	assert_false(Map3DCommanderRider.leads({"regiment_code": "nobody"}, null), "the editor's preview has no state")
+	assert_false(Map3DCommanderRider.leads(Unit.from_row({"regiment_code": "nobody"}), state), "no roster, no commander")
+	assert_false(Map3DCommanderRider.leads(Unit.from_row({"regiment_code": "nobody"}), null), "the editor's preview has no state")
 
 
 func test_the_clip_follows_the_units_action_and_arm() -> void:
@@ -132,13 +132,13 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 	var layer := _layer(ctx)
 	var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.cam.view_size.y)
 	var seen := {}
-	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		var code := String(reg["regiment_code"])
+	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		var code := reg.regiment_code
 		var piece := layer.built_piece(code)
 		if piece == null:
 			continue  # a fleet has no piece
 		var rider := Map3DCommanderRider.of_piece(piece)
-		if String(reg.get("is_royal", "0")) == "1":
+		if reg.is_royal:
 			assert_null(rider, "no commander figure on the king's own unit")
 			seen["royal"] = true
 			continue
@@ -187,7 +187,7 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 		# the banner is his realm's
 		var mesh: MeshInstance3D = Map3DUnits.meshes(rider)[0]
 		var cloth := Map3DFigureFront.source_of(mesh.get_surface_override_material(Map3DCommanderFigure.cloth_surface(mesh))) as BaseMaterial3D
-		assert_eq(cloth.albedo_texture, Map3DNationalFlag.texture_for(repo, layer.realm_flags, String(reg["kingdom_code"])))
+		assert_eq(cloth.albedo_texture, Map3DNationalFlag.texture_for(repo, layer.realm_flags, reg.kingdom_code))
 		assert_not_null(cloth.albedo_texture, "the crown's realm has flag art")
 		# marching: the walk ahead of foot, the gallop ahead of cavalry
 		var arm := String(piece.build.model)
@@ -218,9 +218,9 @@ func test_a_unit_whose_commander_fell_is_seen_leaderless() -> void:
 	var state := SuiteData.campaign(repo, 7)
 	var layer := _layer(_ctx(repo, state))
 	var code := ""
-	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if Map3DCommanderRider.of_piece(layer.built_piece(String(reg["regiment_code"]))) != null:
-			code = String(reg["regiment_code"])
+	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if Map3DCommanderRider.of_piece(layer.built_piece(reg.regiment_code)) != null:
+			code = reg.regiment_code
 			break
 	assert_ne(code, "")
 	UnitRoster.edit_of(state, code).appoint(state.absolute_day(), "", "", "test: the commander fell")
@@ -253,7 +253,7 @@ func test_a_seen_foe_shows_its_commander_and_a_ghost_never_does() -> void:
 	layer = _layer(ctx)
 	var rider := Map3DCommanderRider.of_piece(layer.built_piece(foe))
 	assert_not_null(rider, "a seen enemy unit shows its commander")
-	var realm := String(Units.row(repo, foe, state)["kingdom_code"])
+	var realm := Units.realm_of(repo, foe, state)
 	assert_ne(realm, repo.resolve_realm("player_realm"))
 	var mesh: MeshInstance3D = Map3DUnits.meshes(rider)[0]
 	var cloth := Map3DFigureFront.source_of(mesh.get_surface_override_material(Map3DCommanderFigure.cloth_surface(mesh))) as BaseMaterial3D

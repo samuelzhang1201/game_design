@@ -14,7 +14,7 @@ func _check(repo: DataRepository, s: GameState, low: int) -> String:
 	codes.sort()
 	for c in codes:
 		var reg := Units.row(repo, String(c), s)
-		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
+		if reg == null or reg.is_naval:
 			continue
 		# camped by a town of the realm (ArmyGround.camped_by): every camped
 		# unit, the seat's and the camp's beyond the town's reach alike, is fed

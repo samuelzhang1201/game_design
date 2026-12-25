@@ -39,6 +39,8 @@ var recent_outcomes: Array[OrderOutcome] = []
 var promises: Array[RoyalPromise] = []
 var event_state := EventState.new()
 var pending_event: PendingEvent = null
+## Two ministers fallen out over what the king did, until he rules (CouncilDebates); null for none.
+var debate: CouncilDebate = null
 
 const SEASONS := ["spring", "summer", "autumn", "winter"]
 
@@ -327,11 +329,9 @@ var sightings: Dictionary[String, Sighting] = {}
 var scout_log: Dictionary = {}
 ## The last id handed to a foe or a battle (a higher id is a newer one).
 var foe_next_id := 0
-## Every kingdom's army as UNITS: unit code -> a row shaped as
-## military/regiments.csv's, + parent_code, is_royal, camp_town. Split from
-## the pack once, as the campaign starts (ArmySplit); read through
-## ArmySystem.roster / regiment, never directly.
-var army_roster: Dictionary = {}
+## Every kingdom's army as UNITS: unit code -> its Unit. Split from the pack once, as the
+## campaign starts (ArmySplit); read through Units.row / ArmySystem.roster, never directly.
+var army_roster: Dictionary[String, Unit] = {}
 ## One personnel ledger: projects and prisoner batches reference these cohorts.
 ## unit code -> UnitRoster; saved as each roster's to_dict().
 var military_rosters: Dictionary[String, UnitRoster] = {}
@@ -473,6 +473,7 @@ func to_dict() -> Dictionary:
 		"promises": encode_values(StateRecord.save_list(promises)),
 		"event_state": encode_values(event_state.to_dict()),
 		"pending_event": encode_values(pending_event.to_dict()) if pending_event != null else {},
+		"debate": encode_values(debate.to_dict()) if debate != null else {},
 		"province_owner": province_owner.duplicate(),
 		"territory_log": encode_values(StateRecord.save_list(territory_log)),
 		"world": encode_values(world.duplicate()),
@@ -527,7 +528,7 @@ func to_dict() -> Dictionary:
 		"sightings": encode_values(StateRecord.save_table(sightings)),
 		"scout_log": encode_values(scout_log.duplicate(true)),
 		"foe_next_id": encode_values(foe_next_id),
-		"army_roster": army_roster.duplicate(true), "town_seat": town_seat.duplicate(true),
+		"army_roster": encode_values(StateRecord.save_table(army_roster)), "town_seat": town_seat.duplicate(true),
 		"couriers": encode_values(StateRecord.save_list(couriers)),
 		"war_drafts": encode_values(StateRecord.save_table(war_drafts)),
 		# whole numbers and the player's own words only: written plain, so a
@@ -564,12 +565,12 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 ## holds the same records, never written again (StateRecord, "SHARING").
 const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "military_events", "prisoner_batches", "prisoner_events",
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
-	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
+	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event", "debate",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
 	"battle_orders", "unit_tasks", "army_tasks",
 	"loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state", "couriers", "missives",
 	"event_state", "law_decree", "law_in_force", "day_resolution", "military_migration",
-	"territory_log", "world_log", "manor_log", "development_log", "army_group_log"]
+	"territory_log", "world_log", "manor_log", "development_log", "army_group_log", "army_roster"]
 
 ## The fields that hold objects of other classes; `fingerprints` and `copy` take each by its name.
 const OBJECTS: Array[String] = ["rng", "characters", "factions"]
@@ -729,6 +730,10 @@ static func from_dict(d: Dictionary) -> GameState:
 	if not waiting.is_empty():
 		s.pending_event = PendingEvent.new()
 		s.pending_event.read(waiting)
+	var argued: Dictionary = decode_values(d.get("debate", {}))   # absent from an earlier save
+	if not argued.is_empty():
+		s.debate = CouncilDebate.new()
+		s.debate.read(argued)
 	# Saves written before territory could move carry neither key; an empty
 	# override dict is exactly "everything still belongs to the pack".
 	s.province_owner = d.get("province_owner", {}).duplicate()
@@ -810,8 +815,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	StateRecord.load_table(decode_values(d.get("sightings", {})), s.sightings)
 	s.scout_log = decode_values(d.get("scout_log", {}))
 	s.foe_next_id = int(decode_values(d.get("foe_next_id", 0)))
-	# CSV fields remain strings; provenance counts are whole save facts.
-	s.army_roster = decode_values(d.get("army_roster", {})) if of_main_v7 else whole(d.get("army_roster", {}))
+	# An old save kept the rows as the pack's text; Unit reads it as the type of each field.
+	StateRecord.load_table(decode_values(d.get("army_roster", {})), s.army_roster)
 	s.town_seat = (d.get("town_seat", {}) as Dictionary).duplicate(true)
 	# Saves from before the couriers carry neither key: no one is on the road.
 	Courier.load_all(decode_values(d.get("couriers", [])), s.couriers)

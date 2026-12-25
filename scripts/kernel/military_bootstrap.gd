@@ -146,7 +146,7 @@ static func _plan(repo: DataRepository, state: GameState) -> Plan:
 	var codes := state.army_roster.keys()
 	codes.sort()
 	for code: String in codes:
-		var unit: Dictionary = state.army_roster[code]
+		var unit: Unit = state.army_roster[code]
 		var origins := _origins(repo, state, unit)
 		if not origins.is_ok():
 			return Plan.none(origins.error)
@@ -155,12 +155,12 @@ static func _plan(repo: DataRepository, state: GameState) -> Plan:
 		for origin in origins.places:
 			weights.append(origin.count)
 			total += origin.count
-		if total != Roster.personnel_capacity(repo, unit):
+		if total != Roster.unit_capacity(repo, unit):
 			return Plan.none(Msg.diag("military_bootstrap.equipment_source_personnel_disagree", {"detail": code}))
 		var composition := Roster.composition(total, int(repo.bal("army_noble_start_permille")), int(repo.bal("army_noble_cap_permille")))
 		if not Msg.is_ok(composition.error):
 			return Plan.none(code + ": " + Msg.key_of(composition.error))
-		var person := Commanders.pick(repo, state, String(unit.get("kingdom_code", "")), MapRegiments.regiment_arm(repo, unit), assigned)
+		var person := Commanders.pick(repo, state, unit.kingdom_code, MapRegiments.regiment_arm(repo, unit), assigned)
 		if person.is_empty():
 			return Plan.none(Msg.diag("military_bootstrap.no_eligible_unassigned_commander", {"detail": code}))
 		assigned[person] = true
@@ -183,17 +183,17 @@ static func _plan(repo: DataRepository, state: GameState) -> Plan:
 				plan.recruits.append(__opening_cohort(code, origin, "noble", noble_count, family))
 	return plan
 
-static func _origins(repo: DataRepository, state: GameState, unit: Dictionary) -> Origins:
-	var parts: Array = unit.get("source_parts", [])
+static func _origins(repo: DataRepository, state: GameState, unit: Unit) -> Origins:
+	var parts := unit.source_parts
 	if parts.is_empty():
 		return Origins.unknown(Msg.diag("military_bootstrap.opening_personnel_need_equipment_provenance"))
 	var types := repo.world_table("military", "unit_types")
 	var totals: Dictionary[String, Origin] = {}
-	for part: Dictionary in parts:
-		var province := String(part.get("province_code", ""))
-		var arm := String(part.get("arm", ""))
-		var count := int(part.get("equipment_count", 0))
-		var crew := int(part.get("crew_per_element", 0))
+	for part: Unit.Part in parts:
+		var province := part.province_code
+		var arm := part.arm
+		var count := part.equipment_count
+		var crew := part.crew_per_element
 		if not repo.provinces.has(province) or not types.has(arm) or count <= 0 or crew <= 0:
 			return Origins.unknown(Msg.diag("military_bootstrap.invalid_opening_equipment_origin"))
 		var weights: Array = []
@@ -260,13 +260,13 @@ static func migrate(repo: DataRepository, state: GameState) -> Answer:
 	var fallback_sources: Array[String] = []
 	var origin_estimates: Array = []
 	for code: String in codes:
-		var unit: Dictionary = candidate.army_roster[code]
-		var sources := ArmySplit.saved_sources(repo, unit)
+		var sources := ArmySplit.saved_sources(repo, candidate.army_roster[code])
 		if not sources.is_ok():
 			return sources
 		if sources.reconstructed:
-			unit["source_parts"] = sources.parts
+			Unit.edit_of(candidate, code).set_parts(sources.parts)
 			reconstructed.append(code)
+		var unit: Unit = candidate.army_roster[code]
 		for part: Dictionary in sources.parts:
 			if part.has("origin_reason") and not part["origin_reason"] in origin_estimates:
 				origin_estimates.append(part["origin_reason"])
@@ -296,7 +296,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Answer:
 		var origins := _origins(repo, origin_state, unit)
 		if not origins.is_ok():
 			return origins
-		var total := Roster.personnel_capacity(repo, unit)
+		var total := Roster.unit_capacity(repo, unit)
 		var entry: Regiment = candidate.regiments.get(code, candidate.foes.get(code))
 		if candidate.regiments.has(code) and candidate.foes.has(code):
 			return Answer.refused(Msg.diag("military_bootstrap.saved_unit_conflicting_live_records", {"detail": code}))
@@ -315,7 +315,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Answer:
 		var fit := total - lost
 		var person := ""
 		if fit > 0:
-			person = Commanders.pick(repo, candidate, String(unit.get("kingdom_code", "")), MapRegiments.regiment_arm(repo, unit), assigned)
+			person = Commanders.pick(repo, candidate, unit.kingdom_code, MapRegiments.regiment_arm(repo, unit), assigned)
 			if person.is_empty():
 				return Answer.refused(Msg.diag("military_bootstrap.no_eligible_commander_saved_survivors", {"detail": code}))
 			assigned[person] = true
@@ -437,14 +437,14 @@ static func _migration_integrity_error(repo: DataRepository, state: GameState) -
 			continue
 		var cohort_id := roster.commander_cohort_id
 		var cohort: MilitaryCohort = state.military_cohorts.get(cohort_id)
-		var unit: Dictionary = state.army_roster.get(code, {})
+		var unit: Unit = state.army_roster.get(code)
 		var character: Character = state.characters.get(person) as Character
 		var definition: Dictionary = repo.commanders.get(person, {})
 		if commanders.has(person) or cohort == null or cohort.person_id != person \
 				or cohort.unit_code != code or cohort.fit != 1 \
 				or cohort.stage != "active" or character == null \
 				or not Msg.is_ok(Commanders.candidate_error(repo, state, person)) \
-				or character.kingdom != unit.get("kingdom_code", "") \
+				or character.kingdom != unit.kingdom_code \
 				or not MapRegiments.regiment_arm(repo, unit) in String(definition.get("unit_kinds", "")).split("|"):
 			return Msg.diag("military_bootstrap.invalid_saved_commander_appointment", {"detail": code})
 		commanders[person] = true
@@ -507,7 +507,7 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Answer:
 		var source := ArmySplit.saved_sources(repo, candidate.army_roster[code])
 		if not source.is_ok():
 			return source
-		candidate.army_roster[code]["source_parts"] = source.parts
+		Unit.edit_of(candidate, code).set_parts(source.parts)
 	var integrity: Variant = _migration_integrity_error(repo, candidate)
 	if not integrity.is_empty():
 		return Answer.refused(integrity)
@@ -538,7 +538,6 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Answer:
 	if version == 1:
 		MilitaryMigration.edit_of(candidate).organization_pending = false
 	_mark_living_pending(repo, candidate)
-	candidate.army_roster = GameState.whole(candidate.army_roster)
 	tx.commit(["characters", "army_roster", "military_rosters", "military_cohorts",
 		"military_events", "military_migration", "battles"])
 	return Answer.new()

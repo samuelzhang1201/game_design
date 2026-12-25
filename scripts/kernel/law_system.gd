@@ -298,7 +298,7 @@ static func on_leave(repo: DataRepository, state: GameState, code: String) -> vo
 	var entry: Regiment = state.regiments.get(code)
 	var reg := Units.row(repo, code, state)
 	var town := entry.camp_town if entry != null else ""
-	if town == "" or reg.is_empty() or not ArmyGround.holds(repo, state, String(reg["kingdom_code"]), town):
+	if town == "" or reg == null or not ArmyGround.holds(repo, state, reg.kingdom_code, town):
 		return
 	_take_camp(repo, state, code, town)
 
@@ -306,9 +306,9 @@ static func on_leave(repo: DataRepository, state: GameState, code: String) -> vo
 ## The held towns with a camp: those a land unit of the realm is camped by.
 static func _camped_towns(repo: DataRepository, state: GameState) -> Dictionary:
 	var out := {}
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_naval", "0")) != "1":
-			var town := ArmyGround.camped_by(repo, state, String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if not r.is_naval:
+			var town := ArmyGround.camped_by(repo, state, r.regiment_code)
 			if town != "":
 				out[town] = true
 	return out
@@ -318,8 +318,8 @@ static func _camped_towns(repo: DataRepository, state: GameState) -> Dictionary:
 ## binds (fleets, foes and other kingdoms' columns follow none).
 static func _realm_land(repo: DataRepository, state: GameState, code: String) -> bool:
 	var reg := Units.row(repo, code, state)
-	return not reg.is_empty() and not ArmySystem.is_foe(state, code) and String(reg.get("is_naval", "0")) != "1" \
-		and String(reg.get("kingdom_code", "")) == repo.resolve_realm("player_realm")
+	return reg != null and not ArmySystem.is_foe(state, code) and not reg.is_naval \
+		and reg.kingdom_code == repo.resolve_realm("player_realm")
 
 
 ## The day's forgetting (TickEngine, after each ArmyGround.reconcile): a
@@ -480,7 +480,7 @@ static func place_label(repo: DataRepository, state: GameState, target: String) 
 		var town := target.trim_prefix(TOWN_PREFIX)
 		return String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
 	var code := target.trim_prefix(UNIT_PREFIX)
-	return String(Units.row(repo, code, state).get("label", code))
+	return Units.label_of(repo, code, state, code)
 
 
 ## A place courier's end point in pack px (where his road was set to end).
@@ -492,9 +492,9 @@ static func place_px(repo: DataRepository, target: String) -> Vector2:
 
 ## Whether a held town has a camp: a land unit of the realm camped by it.
 static func has_camp(repo: DataRepository, state: GameState, town: String) -> bool:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_naval", "0")) != "1" \
-				and ArmyGround.camped_by(repo, state, String(r["regiment_code"])) == town:
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if not r.is_naval \
+				and ArmyGround.camped_by(repo, state, r.regiment_code) == town:
 			return true
 	return false
 
@@ -517,10 +517,10 @@ static func recipients(repo: DataRepository, state: GameState, law: String, only
 				"target": PROVINCE_PREFIX + code, "to_px": province_px(repo, code)})
 	else:
 		var towns := {}
-		for r: Dictionary in MapRegiments.regiments_of(repo, realm, state):
+		for r: Unit in MapRegiments.regiments_of(repo, realm, state):
 			if not CourierSystem.carries_orders(r):
 				continue
-			var code := String(r["regiment_code"])
+			var code := r.regiment_code
 			var town := ArmyGround.camped_by(repo, state, code)
 			if town != "":
 				towns[town] = true
@@ -827,10 +827,10 @@ static func _sent(state: GameState, law: String) -> Array[String]:
 ## code order.
 static func _campers(repo: DataRepository, state: GameState) -> Dictionary:
 	var out := {}
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if not CourierSystem.carries_orders(r):
 			continue
-		var code := String(r["regiment_code"])
+		var code := r.regiment_code
 		var town := ArmyGround.camped_by(repo, state, code)
 		if town != "":
 			var list: Array = out.get(town, [])

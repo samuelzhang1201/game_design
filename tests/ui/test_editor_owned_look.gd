@@ -54,12 +54,16 @@ const CODE_OWNED := {
 	"TopBar/Bar/Row/TallyBoard/Purses/Cell_lord_gold/Change": ["theme_override_colors/font_color"],
 	"TopBar/Bar/Row/TallyBoard/Purses/Cell_lord_strategic/Change": ["theme_override_colors/font_color"],
 	"TopBar/Bar/Row/TallyBoard/Purses/Cell_lord_civil/Change": ["theme_override_colors/font_color"],
-	# the talk sheet is as tall as its beat (_fit_sheet: sheet_height, or
-	# event_sheet_height for an event, both the scene's), and is laid down
-	# when the stage opens (_lay_sheet); its opinion line runs in rubric when
-	# the speaker's opinion is cold
+	# the talk box is centred on the map, or stands beside the facts column
+	# (__place_stage), and is as tall as its beat (_fit_sheet: sheet_height, up to
+	# event_sheet_height for an event, both the scene's); it is laid down when the
+	# stage opens (_lay_sheet); its opinion line runs in rubric when the speaker's
+	# opinion is cold
+	"AudienceLayer/Stage": ["offset_left", "offset_right"],
 	"AudienceLayer/Stage/TalkSheet": ["custom_minimum_size"],
 	"AudienceLayer/Stage/TalkSheet/SheetRow/WordsSide/NameRow/SeatRow/OpinionLine": ["theme_type_variation"],
+	# the fade at the foot of the words is placed each frame (ScrollFade)
+	"AudienceLayer/SpeechFade": ["offset_left", "offset_top", "offset_right", "offset_bottom"],
 	# the person card's opinion is good / bad by its sign (SpeakerDossier)
 	"MinisterPanel/MVBox/PersonCard/DossierHead/OpinionRow/OpinionValue": ["theme_override_colors/font_color"],
 	# the crown's arms and the house's colour are the live house's

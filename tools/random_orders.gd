@@ -125,6 +125,8 @@ func params_of(code: String, state: GameState) -> Dictionary:
 		"DUES_PRESS", "DUES_FORGIVE", "HOUSE_SUMMON", "HOUSE_SEND_HOME": return {"house": of(state.houses.keys())}
 		"HOUSE_COUNTER":
 			return {"house": of(state.houses.keys()), "offer": of(["gold", "manor", "forgive"]), "gold": rng.randi_range(10, 500), "manor": cell}
+		"COUNCIL_DEBATE_RULE":
+			return {"side": of([state.debate.favours, state.debate.opposes, CouncilDebates.NEITHER])} if state.debate != null else {}
 		"FACTION_NEGOTIATE": return {"faction": of(state.factions.keys()), "terms": of([FactionOrders.ALL, FactionOrders.PART])}
 		"FACTION_SPLIT":
 			var party: String = of(state.factions.keys())

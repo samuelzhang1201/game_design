@@ -137,11 +137,11 @@ func test_every_leg_of_the_road_is_clear() -> void:
 
 ## --- the march (ArmyRoute, ArmyMarch) on a hand-built grid over the pack ---------------
 
-func _marcher() -> Dictionary:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if ArmyRoute.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1":
+func _marcher() -> Unit:
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if ArmyRoute.base_pace_km(repo, r) > 0 and not r.is_naval:
 			return r
-	return {}
+	return null
 
 
 func _here_m(s: GameState, code: String) -> Vector2i:

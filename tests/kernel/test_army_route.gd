@@ -17,16 +17,16 @@ func before_all() -> void:
 	Weather.forget()
 
 
-func _marcher() -> Dictionary:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if ArmyRoute.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1" and _dry_east(r):
+func _marcher() -> Unit:
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if ArmyRoute.base_pace_km(repo, r) > 0 and not r.is_naval and _dry_east(r):
 			return r
-	return {}
+	return null
 
 
 ## The marches here walk east from where it stands: that road must be dry
 ## land (a land column never stands on the sea, MapEconomy.is_dry).
-func _dry_east(r: Dictionary) -> bool:
+func _dry_east(r: Unit) -> bool:
 	var at := ArmyRoute.position_of(repo, SuiteData.campaign(repo, 7), r)
 	var per_km := 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
 	for km in range(0, 101):
@@ -79,7 +79,7 @@ func test_a_march_through_waypoints_keeps_the_sampled_curve_ahead() -> void:
 func test_the_column_walks_its_route_leg_by_leg() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var h := _here_m(s, code)
 	var big := ArmyRoute.day_march_m(repo, s, code)
 	@warning_ignore("integer_division")
@@ -111,7 +111,7 @@ func test_the_column_walks_its_route_leg_by_leg() -> void:
 func test_march_days_along_a_route_are_the_days_it_walks() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var h := _here_m(s, code)
 	var wp := h + Vector2i(40_000, 60_000)
 	var dest := h + Vector2i(90_000, 0)
@@ -142,7 +142,7 @@ func test_the_day_ahead_preview_never_touches_the_live_route() -> void:
 func test_a_load_marches_at_its_own_pace() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var st: Regiment = s.regiments[code]
 	var bare := ArmyRoute.pace_tenths(repo, ArmyRoute.base_pace_km(repo, r),
 		ArmyStores.supply_score(repo, st.supplies, ArmyStores.supply_use(repo, r)),

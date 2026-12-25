@@ -30,7 +30,7 @@ static func of(repo: DataRepository, state: GameState, code: String, dest_px: Ve
 	var out: Array[MarchLoad] = []
 	var reg := Units.row(repo, code, state)
 	var entry := Units.record_or_start(repo, state, code)
-	if reg.is_empty() or entry == null:
+	if reg == null or entry == null:
 		return out
 	var use := ArmyStores.supply_use(repo, reg, state)
 	var ride := CourierSystem.eta_days(repo, state, CourierSystem.ORDINARY, code) \

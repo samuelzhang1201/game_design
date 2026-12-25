@@ -55,7 +55,7 @@ static func champions(repo: DataRepository, state: GameState, battle: Battle, si
 		var person := UnitRoster.commander_of(state, code)
 		if person == "" or person == "you" or out.has(person) or not state.characters.get(person) is Character:
 			continue
-		if String(Units.row(repo, code, state).get("is_royal", "0")) == "1":
+		if Units.is_royal(repo, code, state):
 			continue
 		if MilitaryCommanders.eligible_for_unit(repo, state, code, person):
 			out.append(person)

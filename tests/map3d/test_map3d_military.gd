@@ -45,19 +45,19 @@ func _view() -> Map3DView:
 	return v
 
 
-func _first_regiment() -> Dictionary:
+func _first_regiment() -> Unit:
 	return MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state)[0]
 
 
-func _fleet() -> Dictionary:
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) == "1":
+func _fleet() -> Unit:
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if r.is_naval:
 			return r
-	return {}
+	return null
 
 
-func _look_at_regiment(v: Map3DView, r: Dictionary, at_m: float) -> void:
-	v.look_at_pack(Vector2(float(r["x"]), float(r["y"])), at_m)
+func _look_at_regiment(v: Map3DView, r: Unit, at_m: float) -> void:
+	v.look_at_pack(Vector2(r.x, r.y), at_m)
 
 
 func _click(v: Map3DView, at: Vector2) -> void:
@@ -84,8 +84,8 @@ func test_a_land_regiment_swaps_its_piece_for_one_symbol() -> void:
 	var v := _view()
 	v.set_military(true)
 	var r := _first_regiment()
-	var code := String(r["regiment_code"])
-	assert_ne(String(r.get("is_naval", "0")), "1", "premise: a land regiment")
+	var code := r.regiment_code
+	assert_false(r.is_naval, "premise: a land regiment")
 	for at_m: float in [session.kernel.data.bal("map3d_zoom_min_m"), 20000.0, 30000.0]:
 		_look_at_regiment(v, r, at_m)
 		assert_true(v._hud.armies().unit_rects().has(code), "one unit remains pickable at %d m" % int(at_m))
@@ -100,10 +100,10 @@ func test_a_fleet_keeps_its_counter() -> void:
 	var v := _view()
 	v.set_military(true)
 	var f := _fleet()
-	assert_false(f.is_empty(), "premise: the crown has a fleet")
+	assert_not_null(f, "premise: the crown has a fleet")
 	_look_at_regiment(v, f, session.kernel.data.bal("map3d_zoom_min_m"))
-	assert_false(v._units.has_piece(String(f["regiment_code"])), "a fleet has no 3D piece")
-	var mine := _marker(v, String(f["regiment_code"])) as ArmyCounter
+	assert_false(v._units.has_piece(f.regiment_code), "a fleet has no 3D piece")
+	var mine := _marker(v, f.regiment_code) as ArmyCounter
 	assert_not_null(mine, "the fleet under the camera has its counter")
 	assert_eq(mine.text, str(int(MapRegiments.regiment_size(session.kernel.data, f))))
 
@@ -141,7 +141,7 @@ func test_a_click_on_a_far_piece_opens_the_regiment() -> void:
 	var v := _view()
 	v.set_military(true)
 	var r := _first_regiment()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	_look_at_regiment(v, r, 30000.0)
 	var box := v._hud.armies().unit_rects()[code] as Rect2
 	assert_eq(str(v.pick_at(box.get_center())), str(MapTarget.regiment(code)), "on its box")
@@ -157,8 +157,8 @@ func test_hovering_a_counter_names_the_regiment() -> void:
 	var v := _view()
 	v.set_military(true)
 	var r := _first_regiment()
-	v._picker.hover_pick(MapTarget.regiment(String(r["regiment_code"])), Vector2(50, 50))
-	assert_eq(v._picker.hover_tooltip(), String(r["label"]))
+	v._picker.hover_pick(MapTarget.regiment(r.regiment_code), Vector2(50, 50))
+	assert_eq(v._picker.hover_tooltip(), r.label)
 	assert_eq(v._picker.hovered_kingdom(), session.kernel.data.resolve_realm("player_realm"))
 
 
@@ -180,7 +180,7 @@ func test_a_selected_piece_glows_on_the_ground_under_it() -> void:
 	var v := _view()
 	v.set_military(true)
 	var r := _first_regiment()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	_look_at_regiment(v, r, 2500.0)
 	var units := v._units as Map3DLayerUnits
 	var piece: Map3DPiece = units._build.pieces[code]
@@ -327,7 +327,7 @@ func test_men_lost_on_a_stopped_clock_take_a_figure_with_the_camera_still() -> v
 	var v := _view()
 	v.set_military(true)
 	var r := _first_regiment()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	_look_at_regiment(v, r, 2500.0)
 	var units := v._units as Map3DLayerUnits
 	units.step(0.0)
@@ -348,11 +348,11 @@ func test_a_standing_piece_does_not_turn_with_the_camera() -> void:
 	var v := _view()
 	v.set_military(true)
 	var r := _first_regiment()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	_look_at_regiment(v, r, 2500.0)
 	var units := v._units as Map3DLayerUnits
 	var yaw := float(units._walk.wanted_yaw_of(code))
-	v.look_at_pack(Vector2(float(r["x"]) + 40.0, float(r["y"]) - 30.0), 6000.0)
+	v.look_at_pack(Vector2(r.x + 40.0, r.y - 30.0), 6000.0)
 	units.refresh()
 	assert_almost_eq(float(units._walk.wanted_yaw_of(code)), yaw, 0.0001, "the pan turned nothing")
 
@@ -413,9 +413,9 @@ func _capital() -> String:
 
 func _capital_units() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if ArmyGround.camped_by(session.kernel.data, session.kernel.state, String(r["regiment_code"])) == _capital():
-			out.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if ArmyGround.camped_by(session.kernel.data, session.kernel.state, r.regiment_code) == _capital():
+			out.append(r.regiment_code)
 	return out
 
 
@@ -445,9 +445,9 @@ func test_every_unit_round_a_town_is_in_one_symbol() -> void:
 
 
 func test_only_the_household_wears_the_crown() -> void:
-	var points: Array[ArmyCounters.Unit] = []
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		points.append(ArmyCounters.Unit.at(r, Vector2(40.0 * points.size(), 0.0)))
+	var points: Array[ArmyCounters.Point] = []
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		points.append(ArmyCounters.Point.at(r, Vector2(40.0 * points.size(), 0.0)))
 	var crowned: Array = []
 	for m: ArmyCounter in ArmyCounters.layout(session.kernel.data, points, 20.0, []):
 		if bool(m.royal):
@@ -457,7 +457,7 @@ func test_only_the_household_wears_the_crown() -> void:
 		else:
 			assert_ne(String(m.glyph), "crown", "%s wears no crown" % m.code)
 	assert_eq(crowned.size(), 1, "one household")
-	assert_eq(String(Units.row(session.kernel.data, String(crowned[0]), session.kernel.state)["is_royal"]), "1")
+	assert_true(Units.is_royal(session.kernel.data, String(crowned[0]), session.kernel.state))
 
 
 func test_the_seated_unit_stands_as_its_own_piece() -> void:
@@ -489,7 +489,7 @@ func test_a_click_on_a_units_piece_selects_that_unit() -> void:
 ## knows, and takes nothing of the half-made day.
 func test_a_piece_walks_on_while_the_day_settles() -> void:
 	var reg := _first_regiment()
-	var code := String(reg["regiment_code"])
+	var code := reg.regiment_code
 	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg)
 	session.run(&"fixture", [func(st: GameState) -> void:
 		ArmyRoute.set_march(session.kernel.data, st, code, here + Vector2(60.0, 0.0))

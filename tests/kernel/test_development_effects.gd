@@ -26,7 +26,7 @@ func _tier(axis: String, t: int) -> void:
 
 
 func _cavalry(heads: int) -> void:
-	s.army_roster = {"horse": {"regiment_code": "horse", "kingdom_code": player, "cavalry": heads}}
+	s.army_roster = {"horse": Unit.from_row({"regiment_code": "horse", "kingdom_code": player, "cavalry": heads})}
 
 
 func test_month_lines_follow_confirmed_tier() -> void:

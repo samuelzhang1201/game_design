@@ -5,7 +5,9 @@ extends RefCounted
 ## (GameState.regiments for the crown's, GameState.foes for a foe's: where it
 ## stands, its order, its stance, its supplies). Ask here:
 ##
-##   row(repo, code, state)              the roster row; {} when there is none
+##   row(repo, code, state)              the roster row (Unit); null when there is none
+##   label_of, realm_of, province_of,    one field of the row, read safely: "" or false
+##   is_naval, is_royal                  when there is none
 ##   record(state, code)                 the stored record, the state's own dict
 ##                                       (writes stick); {} when it has none
 ##   record_or_start(repo, state, code)  the stored record, or for a crown unit
@@ -16,8 +18,34 @@ extends RefCounted
 ##
 ## within(a, b, metres) is the whole-metre distance test the battle rules use.
 
-static func row(repo: DataRepository, code: String, state: GameState = null) -> Dictionary:
-	return ArmySystem.roster(repo, state).get(code, {})
+static func row(repo: DataRepository, code: String, state: GameState = null) -> Unit:
+	return ArmySystem.roster(repo, state).get(code)
+
+
+## The unit's name; `missing` when it has no row.
+static func label_of(repo: DataRepository, code: String, state: GameState = null, missing := "") -> String:
+	var u := row(repo, code, state)
+	return u.label if u != null else missing
+
+## The unit's realm (kingdom code); "" when it has no row.
+static func realm_of(repo: DataRepository, code: String, state: GameState = null) -> String:
+	var u := row(repo, code, state)
+	return u.kingdom_code if u != null else ""
+
+## The unit's home province; "" when it has no row.
+static func province_of(repo: DataRepository, code: String, state: GameState = null) -> String:
+	var u := row(repo, code, state)
+	return u.province_code if u != null else ""
+
+## Whether the unit is a fleet; false when it has no row.
+static func is_naval(repo: DataRepository, code: String, state: GameState = null) -> bool:
+	var u := row(repo, code, state)
+	return u != null and u.is_naval
+
+## Whether the unit is the royal household; false when it has no row.
+static func is_royal(repo: DataRepository, code: String, state: GameState = null) -> bool:
+	var u := row(repo, code, state)
+	return u != null and u.is_royal
 
 ## A foe's stored record, else the crown's; null when it has none. Never seeds. To write it:
 ## Regiment.edit_of.
@@ -31,7 +59,7 @@ static func record_or_start(repo: DataRepository, state: GameState, code: String
 	if ArmySystem.is_foe(state, code):
 		return state.foes[code]
 	var reg := row(repo, code, state)
-	if reg.is_empty() or String(reg["kingdom_code"]) != repo.resolve_realm("player_realm"):
+	if reg == null or reg.kingdom_code != repo.resolve_realm("player_realm"):
 		return null
 	if state != null and state.regiments.has(code):
 		return state.regiments[code]
@@ -49,7 +77,7 @@ static func at_m(repo: DataRepository, state: GameState, code: String) -> Vector
 ## row that is not a fleet, a record, and men fit to fight.
 static func can_fight(repo: DataRepository, state: GameState, code: String) -> bool:
 	var reg := row(repo, code, state)
-	if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
+	if reg == null or reg.is_naval:
 		return false
 	if record(state, code) == null:
 		return false

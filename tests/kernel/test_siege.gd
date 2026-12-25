@@ -85,8 +85,8 @@ func _attack_on_foot(s: GameState, codes: Array) -> void:
 	for c: String in codes:
 		Regiment.edit_of(s, c).extra["battle_plan"] = "attack"
 		for arm: String in repo.world_table("military", "unit_types"):
-			s.army_roster[c][arm] = "0"
-		s.army_roster[c].infantry = str(ArmySystem.fit_count(repo, s, c))
+			Unit.edit_of(s, c).set_men(arm, 0)
+		Unit.edit_of(s, c).infantry = ArmySystem.fit_count(repo, s, c)
 
 
 ## A campaign with the town's stores full (no hunger in the town).
@@ -882,7 +882,7 @@ func test_a_supply_line_into_a_besieged_town_is_cut() -> void:
 		return String(e["type"]) == "cut" and String(e["regiment"]) == g)
 	assert_eq(cut.size(), 1, "the line is cut")
 	if cut.size() == 1:
-		var kingdom := String(Units.row(repo, EnemyAi.regiments_of(s, main)[0])["kingdom_code"])
+		var kingdom := Units.realm_of(repo, EnemyAi.regiments_of(s, main)[0])
 		assert_eq(String(cut[0]["by"]), kingdom, "by the besiegers' kingdom")
 		assert_eq(String(cut[0].get("host", "")), main, "the host that holds the road")
 	assert_eq(String(s.supply_lines[g].state), SupplyLines.CUT)
@@ -1243,7 +1243,7 @@ func _host_census(state: GameState, garrison: Array) -> Dictionary:
 		supplies += int(state.foes[code].supplies)
 		var unit := Units.row(repo, code, state)
 		for arm: String in repo.world_table("military", "unit_types"):
-			equipment[arm] = int(equipment.get(arm, 0)) + int(unit.get(arm, 0))
+			equipment[arm] = int(equipment.get(arm, 0)) + unit.men(arm)
 	var defenders := 0
 	for code: String in garrison:
 		defenders += MilitaryRoster.fit(state, code)

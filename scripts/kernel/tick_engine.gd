@@ -831,6 +831,7 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 				if not "grudge" in c.flags:
 					c.flags.append("grudge")
 			r.promise_events.append(promise)
+	r.relationship_deltas.append_array(CouncilDebates.settle_month(data, state))
 	# After the month's opinions have moved, before the council's matter is chosen; the new
 	# tie first, since a faction holds together by its members' ties.
 	r.relationship_deltas.append_array(CourtTies.settle_month(data, state))

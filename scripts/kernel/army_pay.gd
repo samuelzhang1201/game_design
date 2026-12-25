@@ -192,7 +192,7 @@ static func exact(repo: DataRepository, wage_milli: int, home_days: int, field_d
 static func __payer(repo: DataRepository, state: GameState, code: String, province: String) -> String:
 	var family := HouseLevies.house_of(repo, state, code)
 	var home := MapManors.controller_of(repo, state, province) == family if province != "" \
-		else String(Units.row(repo, code, state).get("is_naval", "0")) != "1"
+		else not Units.is_naval(repo, code, state)
 	if family == MapManors.crown(state):
 		return "crown_home" if home else "crown_field"
 	if HouseLevies.is_kings(repo, state, code):

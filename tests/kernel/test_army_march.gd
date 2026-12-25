@@ -23,16 +23,16 @@ func _mine() -> Array:
 
 
 ## A regiment with real arms, so base_pace_km is not zero.
-func _marcher() -> Dictionary:
-	for r: Dictionary in _mine():
-		if ArmyRoute.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1" and _dry_east(r):
+func _marcher() -> Unit:
+	for r: Unit in _mine():
+		if ArmyRoute.base_pace_km(repo, r) > 0 and not r.is_naval and _dry_east(r):
 			return r
-	return {}
+	return null
 
 
 ## The marches here walk east from where it stands: that road must be dry
 ## land (a land column never stands on the sea, MapEconomy.is_dry).
-func _dry_east(r: Dictionary) -> bool:
+func _dry_east(r: Unit) -> bool:
 	var at := ArmyRoute.position_of(repo, SuiteData.campaign(repo, 7), r)
 	var per_km := 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
 	for km in range(0, 101):
@@ -44,8 +44,8 @@ func _dry_east(r: Dictionary) -> bool:
 func test_a_new_campaign_seats_every_regiment_where_the_pack_put_it() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
-	var home := Vector2(float(r["x"]), float(r["y"]))
+	var code := r.regiment_code
+	var home := Vector2(r.x, r.y)
 	assert_almost_eq(ArmyRoute.position_of(repo, s, r).x, home.x, 0.001)
 	assert_almost_eq(ArmyRoute.position_of(repo, s, r).y, home.y, 0.001)
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_STANDBY)
@@ -62,7 +62,7 @@ func test_the_pack_measure_is_what_a_metre_means() -> void:
 func test_a_day_of_marching_covers_the_regiments_own_pace() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
 	var step := ArmyRoute.day_step_m(repo, s, code)
 	assert_gt(step, 0, "a banner with arms marches")
@@ -90,7 +90,7 @@ func test_a_day_of_marching_covers_the_regiments_own_pace() -> void:
 func test_it_stops_dead_on_the_spot_it_was_sent_to_and_garrisons() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
 	var step := ArmyRoute.day_step_m(repo, s, code)
 	# Half a day away: it must land ON the destination, never overshoot.
@@ -107,7 +107,7 @@ func test_it_stops_dead_on_the_spot_it_was_sent_to_and_garrisons() -> void:
 func test_garrison_halts_a_column_where_it_has_got_to() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
 	var step := float(ArmyRoute.day_step_m(repo, s, code))
 	var k := float(ArmyRoute.metres_per_pack_px(repo))
@@ -124,7 +124,7 @@ func test_the_clock_marches_it_a_day_at_a_time() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var engine := TickEngine.new(repo)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
 	var step := float(ArmyRoute.day_step_m(repo, s, code))
 	var k := float(ArmyRoute.metres_per_pack_px(repo))
@@ -143,7 +143,7 @@ func test_a_march_is_even_and_ends_as_its_last_day_ends() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var engine := TickEngine.new(repo)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
 	var step := float(ArmyRoute.day_step_m(repo, s, code))
 	var k := float(ArmyRoute.metres_per_pack_px(repo))
@@ -171,14 +171,14 @@ func test_a_march_is_even_and_ends_as_its_last_day_ends() -> void:
 func test_an_arrival_has_its_headline() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var here: Vector2 = ArmyRoute.position_of(repo, s, r)
 	assert_eq(Words.text(repo, s, ArmyMarch.arrival_headline(repo, s, code)),
-		"%s reaches %s." % [String(r["label"]), Intel.place_label(repo, s, here)])
+		"%s reaches %s." % [r.label, Intel.place_label(repo, s, here)])
 	var foreign := ""
-	for other: Dictionary in ArmySystem.roster(repo, s).values():
-		if String(other["kingdom_code"]) != repo.resolve_realm("player_realm"):
-			foreign = String(other["regiment_code"])
+	for other: Unit in ArmySystem.roster(repo, s).values():
+		if other.kingdom_code != repo.resolve_realm("player_realm"):
+			foreign = other.regiment_code
 			break
 	assert_ne(foreign, "", "the pack has a foreign regiment")
 	assert_eq(ArmyMarch.arrival_headline(repo, s, foreign), "", "a foreign arrival is not news")
@@ -195,7 +195,7 @@ func test_the_months_last_day_is_a_day_on_the_road_too() -> void:
 	s.tick = 1   # a month under way: tick 0 is the reign's opening, which ends no day
 	var engine := TickEngine.new(repo)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
 	var step := float(ArmyRoute.day_step_m(repo, s, code))
 	var k := float(ArmyRoute.metres_per_pack_px(repo))
@@ -223,7 +223,7 @@ func test_the_same_orders_from_the_same_save_give_the_same_march() -> void:
 	# state. The position is whole metres precisely so this survives the JSON.
 	var a := SuiteData.campaign(repo, 7)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var k := float(ArmyRoute.metres_per_pack_px(repo))
 	var step := float(ArmyRoute.day_step_m(repo, a, code))
 	var dest: Vector2 = ArmyRoute.position_of(repo, a, r) + Vector2(step * 3.7 / k, step * 2.3 / k)
@@ -241,12 +241,12 @@ func test_the_same_orders_from_the_same_save_give_the_same_march() -> void:
 func test_an_old_save_with_no_position_is_seated_where_the_pack_put_it() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	# What a save written before the march existed holds.
 	s.regiments[code] = Regiment.from_dict({"morale": 70, "wounded": 0, "supplies": 12, "training": 10})
 	ArmySystem.ensure(repo, s)
 	assert_true(s.regiments[code].holds("x_m"), "ensure seats it")
-	assert_almost_eq(ArmyRoute.position_of(repo, s, r).x, float(r["x"]), 0.001)
+	assert_almost_eq(ArmyRoute.position_of(repo, s, r).x, r.x, 0.001)
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_STANDBY)
 
 
@@ -254,7 +254,7 @@ func test_the_orders_validate_against_the_regiment_and_the_ground() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var actions := ActionSystem.new(repo)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
 
 	var bad := ActionRequest.new()
@@ -274,9 +274,9 @@ func test_the_orders_validate_against_the_regiment_and_the_ground() -> void:
 
 	var theirs := ActionRequest.new()
 	theirs.action_code = "ARMY_GARRISON"
-	for other: Dictionary in ArmySystem.roster(repo, s).values():
-		if String(other["kingdom_code"]) != repo.resolve_realm("player_realm"):
-			theirs.params = {"regiment": String(other["regiment_code"])}
+	for other: Unit in ArmySystem.roster(repo, s).values():
+		if other.kingdom_code != repo.resolve_realm("player_realm"):
+			theirs.params = {"regiment": other.regiment_code}
 			break
 	assert_eq(Msg.key_of(actions.validate(theirs, s)), "order.refused.not_yours")
 
@@ -299,7 +299,7 @@ func test_the_order_runs_and_charges_its_cost() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var actions := ActionSystem.new(repo)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
 	# Somewhere on land a little away: walk out from home until the cell changes.
 	var dest := home

@@ -49,7 +49,7 @@ func forget(code: String) -> void:
 
 
 ## Where the KERNEL has a regiment today, world XZ.
-static func target_xz(ctx: Map3DContext, game: Map3DGameView, reg: Dictionary) -> Vector2:
+static func target_xz(ctx: Map3DContext, game: Map3DGameView, reg: Unit) -> Vector2:
 	return ctx.to_world(ArmyRoute.position_of(ctx.repo, game.state(), reg))
 
 

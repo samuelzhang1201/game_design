@@ -22,8 +22,8 @@ const MAX_CARDS := 4
 @export var font_px := 0
 
 
-func arm_of(repo: DataRepository, reg: Dictionary) -> String:
-	var arm := "fleet" if String(reg.get("is_naval", "0")) == "1" else String(reg.get("organization_arm", MapRegiments.regiment_arm(repo, reg)))
+func arm_of(repo: DataRepository, reg: Unit) -> String:
+	var arm := "fleet" if reg.is_naval else (reg.organization_arm if reg.organization_arm != "" else MapRegiments.regiment_arm(repo, reg))
 	return arm if glyphs.has(arm) else "unknown"
 
 
@@ -33,16 +33,16 @@ func hue_of(repo: DataRepository, realm: String) -> Color:
 
 
 ## What a unit's symbol is grouped, drawn and picked by, its frame in `hue`; never its men.
-func point_of(repo: DataRepository, reg: Dictionary, pos: Vector2, hue: Color) -> Map3DSymbolPoint:
-	var realm := String(reg.get("kingdom_code", ""))
+func point_of(repo: DataRepository, reg: Unit, pos: Vector2, hue: Color) -> Map3DSymbolPoint:
+	var realm := reg.kingdom_code
 	var out := Map3DSymbolPoint.new()
-	out.code = String(reg.get("regiment_code", ""))
+	out.code = reg.regiment_code
 	out.pos = pos
 	out.arm = arm_of(repo, reg)
 	out.frame = "own" if realm == repo.resolve_realm("player_realm") else "hostile"
 	out.side = out.frame + ":" + realm
-	out.royal = String(reg.get("is_royal", "0")) == "1"
-	out.naval = String(reg.get("is_naval", "0")) == "1"
+	out.royal = reg.is_royal
+	out.naval = reg.is_naval
 	out.ink = hue
 	return out
 

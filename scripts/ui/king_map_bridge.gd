@@ -58,8 +58,8 @@ func make(repo: DataRepository, state: GameState, dev: bool = false, kernel_revi
 				path.append(end)
 	_snapshot = Map3DSnapshot.new(king, path, state.absolute_day())
 	_snapshot.day_committed = committed
-	for reg: Dictionary in sight.regiments(repo, state, dev):
-		var code := String(reg["regiment_code"])
+	for reg: Unit in sight.regiments(repo, state, dev):
+		var code := reg.regiment_code
 		var held := Regiment.of(state, code)
 		if held != null and held.camp_state != null:
 			_snapshot.camps[code] = Map3DSnapshot.Camp.new(held.camp_state.clone() as Regiment.Camp, BattleSystem.battle_of(state, code) != null)

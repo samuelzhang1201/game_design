@@ -1,7 +1,7 @@
 [gd_resource type="StyleBox" script_class="PaperStyle" format=3 uid="uid://07pg2yfvp206"]
 
 [ext_resource type="Script" uid="uid://bc5sd3g0mtq6o" path="res://scripts/ui/table/paper_style.gd" id="1_7djfe"]
-[ext_resource type="Texture2D" uid="uid://cqk8fxup7pk4v" path="res://assets/2D/ui/missive_board/letter_aged.png" id="2_em7hf"]
+[ext_resource type="Texture2D" path="res://assets/2D/ui/war_table/vellum.jpg" id="2_em7hf"]
 
 [resource]
 resource_local_to_scene = true
@@ -12,8 +12,8 @@ content_margin_right = 22.0
 content_margin_bottom = 22.0
 script = ExtResource("1_7djfe")
 texture = ExtResource("2_em7hf")
-tint = Color(0.9019608, 0.8392157, 0.6901961, 1)
+tint = Color(0.98, 0.97, 0.94, 1)
+place = Vector2(0.05, 0.1)
 seed = 23
 tilt_deg = -1.2
 pin = true
-lift = Color(0.9647059, 0.93333334, 0.8627451, 0.32156864)

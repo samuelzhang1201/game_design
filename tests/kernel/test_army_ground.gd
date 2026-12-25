@@ -178,8 +178,8 @@ func _realm() -> String:
 func _capital(s: GameState) -> Dictionary:
 	var town := String(repo.kingdoms[_realm()]["capital_burg"])
 	var camped: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, _realm(), s):
-		var c := String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, _realm(), s):
+		var c := r.regiment_code
 		if ArmyGround.camped_by(repo, s, c) == town and ArmyGround.seated_in(repo, s, c) == "":
 			camped.append(c)
 	return {"town": town, "seat": ArmyGround.seat_of(repo, s, town), "camped": camped}
@@ -201,7 +201,7 @@ func test_works_and_morale_go_to_the_seat_supply_to_the_camp() -> void:
 	var camper := Units.row(repo, String((cap["camped"] as Array)[0]), s)
 	assert_ne(ArmyTerrain.works_of(repo, seat, s), "")
 	assert_eq(ArmyTerrain.works_of(repo, camper, s), "", "a camp fights on the field's terrain")
-	assert_eq(SupplyLines.home_town(repo, s, String(camper["regiment_code"])), String(cap["town"]))
+	assert_eq(SupplyLines.home_town(repo, s, camper.regiment_code), String(cap["town"]))
 
 
 ## A seat its holder marches out of
@@ -520,7 +520,7 @@ func test_no_land_unit_starts_on_the_water() -> void:
 	var checked := 0
 	for code: String in ArmySystem.roster(repo, state):
 		var reg := Units.row(repo, code, state)
-		if String(reg.get("is_naval", "0")) == "1":
+		if reg.is_naval:
 			continue
 		var p := ArmyRoute.position_of(repo, state, reg)
 		checked += 1
@@ -546,11 +546,11 @@ func test_no_land_unit_starts_on_foreign_ground() -> void:
 	var checked := 0
 	for code: String in ArmySystem.roster(repo, state):
 		var reg := Units.row(repo, code, state)
-		if String(reg.get("is_naval", "0")) == "1":
+		if reg.is_naval:
 			continue
 		var p := ArmyRoute.position_of(repo, state, reg)
 		var prov := MapManors.province_of(repo, MapEconomy.cell_at(repo, p), state)
 		checked += 1
-		assert_eq(MapOwnership.owner_of(repo, state, prov), String(reg["kingdom_code"]),
+		assert_eq(MapOwnership.owner_of(repo, state, prov), reg.kingdom_code,
 			"%s starts in %s" % [code, prov])
 	assert_gt(checked, 20)

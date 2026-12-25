@@ -92,9 +92,9 @@ func _land_pieces() -> Array:
 func _lay_with(n: int) -> bool:
 	ArmySystem.ensure(repo, state)
 	var codes: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, r) > 0:
-			codes.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if not r.is_naval and ArmyRoute.base_pace_km(repo, r) > 0:
+			codes.append(r.regiment_code)
 	if codes.size() < n:
 		return false
 	var base := ArmyRoute.position_of(repo, state, Units.row(repo, codes[0], state))

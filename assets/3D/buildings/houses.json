@@ -354,14 +354,14 @@
   "footprint_m": 140.07,
   "height_m": 62.36,
   "source": "tools/map3d/piers",
-  "tris": 11701
+  "tris": 15888
  },
  "pier_stair": {
   "footing_m": 7.157,
   "footprint_m": 59.75,
   "height_m": 32.76,
   "source": "tools/map3d/piers",
-  "tris": 5372
+  "tris": 7060
  },
  "potter": {
   "footing_m": 18.0,

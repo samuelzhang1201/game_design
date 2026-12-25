@@ -130,7 +130,7 @@ func _crown_land_code(state: GameState) -> String:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for code: String in codes:
-		if String(Units.row(repo, code, state).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, code, state):
 			return code
 	return ""
 
@@ -138,7 +138,7 @@ func _crown_land_code(state: GameState) -> String:
 ## The news of `code`'s own toll: a unit shares its cell with its camp-mates,
 ## who take their own.
 func _toll_of(state: GameState, code: String, news: Array) -> Array:
-	var nm := String(Units.row(repo, code, state)["label"])
+	var nm := Units.label_of(repo, code, state)
 	return news.filter(func(n: String) -> bool: return n.begins_with("The %s loses " % nm) and n.contains("Test Plague"))
 
 

@@ -49,8 +49,8 @@ func _ready_unit(repo: DataRepository, state: GameState, code: String, at: Vecto
 	drawn.morale = 100
 	drawn.order = ArmySystem.ORDER_GARRISON
 	for arm: String in repo.world_table("military", "unit_types"):
-		state.army_roster[code][arm] = "0"
-	state.army_roster[code].infantry = "40"
+		Unit.edit_of(state, code).set_men(arm, 0)
+	Unit.edit_of(state, code).infantry = 40
 	Personnel.replace(repo, state, code, 40)
 
 

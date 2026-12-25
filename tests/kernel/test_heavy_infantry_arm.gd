@@ -54,11 +54,11 @@ func test_heavy_is_best_behind_works() -> void:
 
 func test_heavy_only_regiment_marches_sixteen_km_a_day() -> void:
 	# A regiment marches at its SLOWEST arm (army_speed.csv: heavy 16, infantry 20, artillery 12).
-	assert_eq(ArmyRoute.base_pace_km(repo, {"heavy_infantry": 600}), 16)
-	assert_eq(ArmyRoute.base_pace_km(repo, {"heavy_infantry": 600, "infantry": 900, "cavalry": 50}), 16,
+	assert_eq(ArmyRoute.base_pace_km(repo, Unit.from_row({"heavy_infantry": 600})), 16)
+	assert_eq(ArmyRoute.base_pace_km(repo, Unit.from_row({"heavy_infantry": 600, "infantry": 900, "cavalry": 50})), 16,
 		"heavy infantry slows a mixed host")
-	assert_eq(ArmyRoute.base_pace_km(repo, {"heavy_infantry": 600, "artillery": 4}), 12)
-	assert_eq(ArmyRoute.base_pace_km(repo, {"infantry": 900, "heavy_infantry": 0}), 20, "none present: the infantry's pace")
+	assert_eq(ArmyRoute.base_pace_km(repo, Unit.from_row({"heavy_infantry": 600, "artillery": 4})), 12)
+	assert_eq(ArmyRoute.base_pace_km(repo, Unit.from_row({"infantry": 900, "heavy_infantry": 0})), 20, "none present: the infantry's pace")
 
 
 func test_heavy_scouts_twelve_km() -> void:

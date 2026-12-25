@@ -31,10 +31,10 @@ func _source(origin: String, arm: String, count: int, crew: int) -> Dictionary:
 	return {"regiment_code": "source_" + origin, "province_code": origin,
 		"arm": arm, "equipment_count": count, "crew_per_element": crew}
 
-func _unit(code: String, arm: String, count: int, parts: Array) -> Dictionary:
-	return {"regiment_code": code, "label": code, "kingdom_code": repo.resolve_realm("player_realm"),
-		"province_code": province, "arm": arm, arm: str(count),
-		"is_naval": "0", "source_parts": parts}
+func _unit(code: String, arm: String, count: int, parts: Array) -> Unit:
+	return Unit.from_row({"regiment_code": code, "label": code, "kingdom_code": repo.resolve_realm("player_realm"),
+		"province_code": province, "arm": arm, arm: count,
+		"is_naval": false, "source_parts": parts})
 
 func _initialize() -> Answer:
 	return MilitaryBootstrap.initialize(repo, state)
@@ -57,7 +57,7 @@ func test_initial_cavalry_uses_personnel_and_weighted_population_origins() -> vo
 	assert_eq(_counts("source_population_field", "rural_population"), 160)
 	assert_eq(_counts("source_population_field", "urban_population"), 20)
 	assert_eq(_counts("identity", "noble"), 9)
-	assert_eq(int(state.army_roster["u"]["cavalry"]), 90)
+	assert_eq(int(state.army_roster["u"].cavalry), 90)
 	assert_eq(UnitRoster.commander_of(state, "u"), "char_captain_hale")
 	assert_eq(int(WorldLedger.value_of(repo, state, _path(province, "rural_population"))), 1000)
 	assert_eq(int(WorldLedger.value_of(repo, state, _path(province, "urban_population"))), 500)
@@ -113,7 +113,7 @@ func test_every_real_unit_has_a_unique_eligible_commander_without_extra_heads() 
 			assigned[person] = true
 		assert_lte(Roster.living(state, code), int(repo.bal("army_living_cap_men")))
 		living += Roster.living(state, code)
-		places += Roster.personnel_capacity(repo, state.army_roster[code])
+		places += Roster.unit_capacity(repo, state.army_roster[code])
 	# the split-off leaves are commanded too, by officers named among their own people
 	assert_eq(assigned.size(), state.army_roster.size(), "every opening unit has its commander")
 	assert_gt(state.army_roster.size(), ArmySplit.opening_sources(repo).roster.size(), "the opening has split-off leaves")
@@ -144,7 +144,11 @@ func test_opening_partitions_personnel_before_capped_mobilization() -> void:
 	for count: int in [2500, 1001]:
 		state.army_roster = {"u": _unit("u", "infantry", count, [_source(province, "infantry", count, 1)])}
 		var capital: Dictionary = repo.burgs[repo.kingdoms[repo.resolve_realm("player_realm")].capital_burg]
-		state.army_roster["u"].merge({"x": capital.x, "y": capital.y, "camp_town": "", "is_royal": "1"})
+		var row := Unit.edit_of(state, "u")
+		row.x = float(capital.x)
+		row.y = float(capital.y)
+		row.camp_town = ""
+		row.is_royal = true
 		state.military_cohorts.clear()
 		state.military_rosters.clear()
 		state.military_events.clear()
@@ -167,7 +171,11 @@ func test_opening_leaf_takes_the_second_officer_from_its_own_people() -> void:
 	repo.commanders[second] = SuiteData.repo().commanders[second].duplicate(true)
 	state.army_roster = {"u": _unit("u", "infantry", 1001, [_source(province, "infantry", 1001, 1)])}
 	var capital: Dictionary = repo.burgs[repo.kingdoms[repo.resolve_realm("player_realm")].capital_burg]
-	state.army_roster["u"].merge({"x": capital.x, "y": capital.y, "camp_town": "", "is_royal": "1"})
+	var row := Unit.edit_of(state, "u")
+	row.x = float(capital.x)
+	row.y = float(capital.y)
+	row.camp_town = ""
+	row.is_royal = true
 	var result := _initialize()
 	assert_true(result.is_ok(), str(result.error))
 	# 1,001 people halve to 501 and 500; each half has one officer among them, 1,001 in all

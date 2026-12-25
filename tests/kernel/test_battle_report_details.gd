@@ -13,7 +13,7 @@ func before_each() -> void:
 	player = repo.resolve_realm("player_realm")
 	enemy = repo.resolve_realm("raider_realm")
 	for code: String in ["home", "away"]:
-		state.army_roster[code] = {"regiment_code": code, "label": code, "kingdom_code": player if code == "home" else enemy, "is_naval": "0"}
+		state.army_roster[code] = Unit.from_row({"regiment_code": code, "label": code, "kingdom_code": player if code == "home" else enemy, "is_naval": "0"})
 		state.regiments[code] = Regiment.from_dict({"x_m": 1000000, "y_m": 1000000, "supplies": 100})
 		state.military_rosters[code] = UnitRoster.from_dict({"cohort_ids": [code], "commander_id": ""})
 		state.military_cohorts[code] = MilitaryCohort.from_dict({"id": code, "unit_code": code, "identity": "commoner", "stage": "active",
@@ -181,7 +181,7 @@ func _later_holder_defeat(controller_realm: String) -> Dictionary:
 	var original: String = JSON.stringify(state.battle_records["53"])
 	assert_eq(BattlePresentation.prisoner_view(repo, state, player).current_count, 60)
 	state.day += 1
-	state.army_roster.away.kingdom_code = controller_realm
+	Unit.edit_of(state, "away").kingdom_code = controller_realm
 	var later := Battle.from_dict({"id": 54, "att": ["home"], "def": ["away"], "start_day": state.absolute_day(), "rounds": 0,
 		"town": "", "place_x_m": 1000000, "place_y_m": 1000000})
 	state.battles.assign([later])

@@ -15,7 +15,7 @@ static func has_builder(key: String) -> bool:
 
 static func sections(repo: DataRepository, state: GameState, code: String) -> Array:
 	var reg := Units.row(repo, code, state)
-	if reg.is_empty():
+	if reg == null:
 		return []
 	if Intel.level(repo, state, MapTarget.regiment(code)) != "full":
 		return [{"key": "composition", "label": _label_of(repo, "composition"),
@@ -51,9 +51,9 @@ static func sections(repo: DataRepository, state: GameState, code: String) -> Ar
 ## sections (a regiment not fully known gives only its headcount word).
 static func brief(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	var reg := Units.row(repo, code, state)
-	if reg.is_empty():
+	if reg == null:
 		return {"title": "", "rows": []}
-	var title := String(reg.get("label", code))   # a data label
+	var title := reg.label   # a data label
 	var heads := ArmySystem.headcount(repo, reg)
 	if Intel.level(repo, state, MapTarget.regiment(code)) != "full":
 		return {"title": title, "rows": [_row(Msg.make("war.folio.label.under_arms"), Intel.magnitude(repo, heads))]}
@@ -115,7 +115,7 @@ static func _label_of(repo: DataRepository, key: String) -> Variant:
 
 ## A regiment's state for the page: the stored one, else what it would start
 ## with (a foreign regiment under DEV MODE has none; ArmySystem.bars_of does the same).
-static func _state_of(repo: DataRepository, state: GameState, code: String, reg: Dictionary) -> Regiment:
+static func _state_of(repo: DataRepository, state: GameState, code: String, reg: Unit) -> Regiment:
 	var st := Units.record_or_start(repo, state, code)
 	return st if st != null else ArmySystem.starting_state(repo, reg)
 
@@ -144,8 +144,10 @@ static func _row(label: Variant, text: Variant) -> Dictionary:
 static func arms_of(repo: DataRepository, state: GameState, code: String) -> Array:
 	var reg := Units.row(repo, code, state)
 	var out: Array = []
+	if reg == null:
+		return out
 	for arm: String in repo.world_table("military", "unit_types"):
-		var n := int(float(reg.get(arm, 0)))
+		var n := reg.men(arm)
 		if n > 0:
 			out.append({"arm": arm, "heads": n})
 	return out
@@ -176,7 +178,7 @@ static func _tier_word(n: int) -> Dictionary:
 	return Msg.make("war.folio.tier.remnants")
 
 
-static func _composition(repo: DataRepository, state: GameState, code: String, _reg: Dictionary) -> Array:
+static func _composition(repo: DataRepository, state: GameState, code: String, _reg: Unit) -> Array:
 	# the dead and the deserted are no longer under arms
 	var rows: Array = [_row(Msg.make("war.folio.label.under_arms"), WarRoom.group(ArmySystem.living_count(repo, state, code)))]
 	for a: Dictionary in arms_of(repo, state, code):
@@ -193,7 +195,7 @@ static func kit_of(repo: DataRepository, arm: String) -> Array:
 	return repo.war_equipment.filter(func(r: Dictionary) -> bool: return String(r["arm"]) == arm)
 
 
-static func _arms(repo: DataRepository, state: GameState, code: String, _reg: Dictionary) -> Array:
+static func _arms(repo: DataRepository, state: GameState, code: String, _reg: Unit) -> Array:
 	var rows: Array = []
 	var seen: Dictionary = {}   # two arms that share a piece of kit show it once, the first arm's
 	for a: Dictionary in arms_of(repo, state, code):
@@ -226,7 +228,7 @@ static func _arms(repo: DataRepository, state: GameState, code: String, _reg: Di
 	return rows
 
 
-static func _morale(repo: DataRepository, state: GameState, code: String, reg: Dictionary) -> Array:
+static func _morale(repo: DataRepository, state: GameState, code: String, reg: Unit) -> Array:
 	var st := _state_of(repo, state, code, reg)
 	var score := ArmyStores.supply_score(repo, st.supplies, ArmyStores.supply_use(repo, reg, state))
 	var garrison := ArmyGround.seated_in(repo, state, code) != ""
@@ -243,7 +245,7 @@ static func _morale(repo: DataRepository, state: GameState, code: String, reg: D
 	return rows
 
 
-static func _supply(repo: DataRepository, state: GameState, code: String, reg: Dictionary) -> Array:
+static func _supply(repo: DataRepository, state: GameState, code: String, reg: Unit) -> Array:
 	var st := _state_of(repo, state, code, reg)
 	var use := ArmyStores.supply_use(repo, reg, state)
 	var supplies := st.supplies
@@ -285,7 +287,7 @@ static func _supply(repo: DataRepository, state: GameState, code: String, reg: D
 	return rows
 
 
-static func _ground(repo: DataRepository, state: GameState, code: String, reg: Dictionary) -> Array:
+static func _ground(repo: DataRepository, state: GameState, code: String, reg: Unit) -> Array:
 	var at := WarRoom.believed_position(repo, state, reg)
 	var all := WarSheets.series(repo)
 	var si := WarSheets.sheet_of(repo, at)
@@ -310,7 +312,7 @@ static func _ground(repo: DataRepository, state: GameState, code: String, reg: D
 	return rows
 
 
-static func _march(repo: DataRepository, state: GameState, code: String, reg: Dictionary) -> Array:
+static func _march(repo: DataRepository, state: GameState, code: String, reg: Unit) -> Array:
 	var st := _state_of(repo, state, code, reg)
 	var bars := ArmySystem.bars_of(repo, state, code)
 	var score := ArmyStores.supply_score(repo, st.supplies, ArmyStores.supply_use(repo, reg, state))

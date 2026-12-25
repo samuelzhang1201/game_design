@@ -345,10 +345,36 @@ func test_long_event_content_scrolls_inside_fixed_box() -> void:
 	var scroll := c.dialogue_scroll()
 	assert_not_null(scroll,
 		"dialogue lives in a ScrollContainer: overflow scrolls, never grows")
-	assert_almost_eq(c.audience_window().size.y, c.event_sheet_height, 1.0,
-		"the event's sheet is its own height, whatever the prose")
+	var box := c.audience_window()
+	assert_between(box.size.y, c.sheet_height - 1.0, c.event_sheet_height + 1.0,
+		"the event's box grows with its prose, to its limit")
+	c._say("", "[p]A long account of the harvest and the roads.[/p]".repeat(40))
+	await wait_process_frames(4)
+	assert_almost_eq(box.size.y, c.event_sheet_height, 1.0, "and scrolls from there on")
+	c.speech_scroll().scroll_vertical = 0
+	await wait_process_frames(2)
+	assert_true((c.find_child("SpeechFade", true, false) as ScrollFade).visible, "whose foot shows that more lies below")
 	assert_not_null(c.speech_scroll(), "and its prose scrolls on it")
 	# (the figure's art is test_one_portrait_per_beat_and_continue_advances')
+
+## The map shows on every side of the talk box, and the facts column laid over
+## the map never covers its words.
+func test_the_talk_box_leaves_the_map_round_it() -> void:
+	session.run(&"start_campaign", [42])
+	var c := _scene_with([ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt of Harrow", "Aye.")], TickReport.new())
+	await wait_process_frames(3)
+	var map := c.map_panel().get_global_rect()
+	var box := c.audience_window().get_global_rect()
+	assert_almost_eq(box.size.x, c.sheet_width, 1.0)
+	assert_almost_eq(box.position.x - map.position.x, map.end.x - box.end.x, 1.0, "centred on the map")
+	assert_lt(box.end.y, map.end.y, "clear of the map's foot")
+	c.toggle_realm_card()
+	await wait_process_frames(3)
+	var column: Control = c.get_node("%MinisterPanel")
+	box = c.audience_window().get_global_rect()
+	assert_gte(box.position.x, ScreenLayout.resting_left(column) + column.size.x, "beside the open column")
+	assert_lte(box.end.x, map.end.x, "and still on the map")
+	assert_true((c.get_node("%FigureArt") as Control).is_visible_in_tree(), "the speaker stands on, clear of the column")
 
 ## The name plate wears the speaker's house arms; a
 ## person whose family holds no seat shows none.
@@ -543,9 +569,9 @@ func test_the_person_card_holds_the_pages_and_the_speech_stays() -> void:
 	await wait_process_frames(2)
 	assert_false(c.person_card_open(), "a clicked object's card wins the column")
 
-## The sheet lies along the foot of the map, inside it, and the speaker stands
-## over its left end, cut at the waist by its top edge.
-func test_the_sheet_lies_along_the_foot_of_the_map() -> void:
+## The talk box stands near the foot of the map, inside it, and the speaker
+## behind its left end, cut at the waist by its top edge.
+func test_the_talk_box_stands_near_the_foot_of_the_map() -> void:
 	session.run(&"start_campaign", [42])
 	var c := _scene_with([ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt", "The levies grow soft.")],
 		TickReport.new())
@@ -554,8 +580,7 @@ func test_the_sheet_lies_along_the_foot_of_the_map() -> void:
 	var map := c.map_panel().get_global_rect()
 	assert_true(c.audience_window().is_visible_in_tree(), "a person on stage lays the sheet")
 	assert_true(map.grow(1.0).encloses(sheet), "on the map, inside it")
-	assert_almost_eq(sheet.end.y, map.end.y, 16.0, "along its foot")
-	assert_gt(sheet.size.x, map.size.x * 0.9, "the map's width")
+	assert_almost_eq(sheet.end.y, map.end.y, 32.0, "near its foot")
 	var fig: Rect2 = (c.get_node("%Figure") as Control).get_global_rect()
 	assert_lt(fig.position.y, sheet.position.y, "the speaker stands above the sheet")
 	assert_gt(fig.end.y, sheet.position.y, "and behind it: the sheet's edge cuts the figure")

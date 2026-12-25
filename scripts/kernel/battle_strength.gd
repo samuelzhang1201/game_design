@@ -57,7 +57,7 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 		attacking: bool, extra_factors: Array[Dictionary] = [], melee := -1, firing := 0) -> Dictionary:
 	var reg := Units.row(repo, code, state)
 	var entry := Units.record_or_start(repo, state, code)
-	if reg.is_empty() or entry == null:
+	if reg == null or entry == null:
 		return {"error": Msg.diag("battle_strength.unknown_battle_unit", {"detail": code})}
 	var capacity := ArmySystem.personnel_capacity(repo, reg)
 	var all_fit := ArmySystem.fit_count(repo, state, code)
@@ -83,7 +83,7 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 	var walls_weight := 0
 	if capacity > 0:
 		for arm: String in repo.world_table("military", "unit_types"):
-			var count := int(float(reg.get(arm, 0)))
+			var count := reg.men(arm)
 			if count <= 0:
 				continue
 			var dev := maxi(0, int(development.get(arm, 1000)))

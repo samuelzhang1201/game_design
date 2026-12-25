@@ -17,8 +17,8 @@ func before_each() -> void:
 	for i: int in 2:
 		var code := "a" if i == 0 else "b"
 		var count := 600 if i == 0 else 400
-		var unit := {"regiment_code": code, "label": code, "kingdom_code": realms[i],
-			"infantry": count, "is_naval": "0", "x": "0", "y": "0", "province_code": origins[i]}
+		var unit := Unit.from_row({"regiment_code": code, "label": code, "kingdom_code": realms[i],
+			"infantry": count, "is_naval": false, "x": 0.0, "y": 0.0, "province_code": origins[i]})
 		state.army_roster[code] = unit
 		var entry := ArmySystem.starting_state(repo, unit)
 		entry.morale = 70

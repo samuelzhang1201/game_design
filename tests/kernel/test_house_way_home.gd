@@ -27,10 +27,10 @@ func before_each() -> void:
 	home = HouseWayHome.home_m(data, s, code)
 	var two: Array = []
 	for c: String in s.army_roster.keys():
-		var row: Dictionary = s.army_roster[c]
-		if String(row["kingdom_code"]) != data.resolve_realm("raider_realm") or s.foes.has(c):
+		var row: Unit = s.army_roster[c]
+		if row.kingdom_code != data.resolve_realm("raider_realm") or s.foes.has(c):
 			continue
-		if two.size() < 2 and String(row.get("is_naval", "0")) != "1" and ArmySystem.living_count(data, s, c) > 0:
+		if two.size() < 2 and not row.is_naval and ArmySystem.living_count(data, s, c) > 0:
 			two.append(c)
 		else:
 			s.army_roster.erase(c)
@@ -48,9 +48,9 @@ func before_each() -> void:
 ## Stands a regiment no campaign moves at `at`: its row's place.
 func __put(c: String, at: Vector2i) -> void:
 	var px := ArmyRoute.metres_to_pack(data, at)
-	var row: Dictionary = (s.army_roster[c] as Dictionary).duplicate()
-	row["x"] = str(px.x)
-	row["y"] = str(px.y)
+	var row := s.army_roster[c].clone() as Unit
+	row.x = px.x
+	row.y = px.y
 	s.army_roster = s.army_roster.duplicate()   # what is worked out from the roster is kept by the roster
 	s.army_roster[c] = row
 

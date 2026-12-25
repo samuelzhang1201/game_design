@@ -93,7 +93,7 @@ class OldLedger:
 
 
 	func read(d: Dictionary) -> void:
-		var row := d.duplicate()
+		var row: Dictionary = GameState.whole(d)   # JSON reads every number as a float
 		if not ArmySplit.is_whole_count(d.get("organization_version", -1)):
 			row["organization_version"] = -1
 		super(row)

@@ -166,9 +166,9 @@ func test_the_war_pieces_table_draws_artillery_as_the_trebuchet_and_has_no_fleet
 ## The crown's piece is the household's (the roster's `is_royal`).
 func test_the_household_stands_as_the_royal_piece() -> void:
 	var royal := ""
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_royal", "0")) == "1":
-			royal = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if r.is_royal:
+			royal = r.regiment_code
 	assert_ne(royal, "", "the crown has a household")
 	var sheet := -1
 	for p: Dictionary in WarRoom.pieces(repo, state):
@@ -186,7 +186,7 @@ func test_the_plinth_wears_the_realms_colour_as_its_lacquer() -> void:
 	await wait_process_frames(2)
 	var pieces: WarPieces = view.get_node("%Pieces")
 	var code := _land_code()
-	var want := MapPalette.color_of(repo, String(Units.row(repo, code)["kingdom_code"])) \
+	var want := MapPalette.color_of(repo, Units.realm_of(repo, code)) \
 		.darkened(repo.bal("war_base_darken"))
 	var checked := 0
 	for m: MeshInstance3D in Map3DUnits.meshes(pieces.piece(code).get_node("Piece")):

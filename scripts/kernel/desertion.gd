@@ -9,7 +9,7 @@ const SCALE := 100000
 
 
 static func _is_fleet(repo: DataRepository, state: GameState, code: String) -> bool:
-	return String(Units.row(repo, code, state).get("is_naval", "0")) == "1"
+	return Units.is_naval(repo, code, state)
 
 
 ## How many of the four lines hold: morale and training under their marks, the
@@ -18,7 +18,7 @@ static func _is_fleet(repo: DataRepository, state: GameState, code: String) -> b
 static func conditions(repo: DataRepository, state: GameState, code: String) -> int:
 	var entry: Regiment = state.regiments.get(code)
 	var reg := Units.row(repo, code, state)
-	if entry == null or reg.is_empty():
+	if entry == null or reg == null:
 		return 0
 	var use := ArmyStores.supply_use(repo, reg, state)
 	if ArmySystem.fit_count(repo, state, code) <= 0:

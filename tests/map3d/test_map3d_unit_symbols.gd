@@ -36,13 +36,13 @@ func _view() -> Map3DView:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var own := MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state)
-	var keep: Array = own.filter(func(r: Dictionary) -> bool: return String(r.get("is_naval", "0")) != "1").slice(0, 2)
-	var fleet: Dictionary = own.filter(func(r: Dictionary) -> bool: return String(r.get("is_naval", "0")) == "1")[0]
+	var keep: Array = own.filter(func(r: Unit) -> bool: return not r.is_naval).slice(0, 2)
+	var fleet: Unit = own.filter(func(r: Unit) -> bool: return r.is_naval)[0]
 	for code: String in state.army_roster.keys():
-		if String(state.army_roster[code]["kingdom_code"]) == repo.resolve_realm("player_realm"): state.army_roster.erase(code)
+		if state.army_roster[code].kingdom_code == repo.resolve_realm("player_realm"): state.army_roster.erase(code)
 	for i: int in keep.size():
-		var row: Dictionary = keep[i]
-		var code := String(row["regiment_code"])
+		var row: Unit = keep[i]
+		var code := row.regiment_code
 		state.army_roster[code] = row
 		assert_true(Personnel.replace(repo, state, code, 1000 if i == 0 else 1).is_ok())
 	var root := Node3D.new()
@@ -154,7 +154,7 @@ func _symbols() -> Map3DUnitSymbols:
 func _point(code: String, pos: Vector2, realm := "", more: Dictionary = {}) -> Map3DSymbolPoint:
 	var repo := SuiteData.repo()
 	realm = realm if realm != "" else repo.resolve_realm("player_realm")
-	return _symbols().point_of(repo, {"regiment_code": code, "organization_arm": "infantry", "kingdom_code": realm}.merged(more, true),
+	return _symbols().point_of(repo, Unit.from_row({"regiment_code": code, "organization_arm": "infantry", "kingdom_code": realm}.merged(more, true)),
 		pos, _symbols().hue_of(repo, realm))
 
 
@@ -252,7 +252,7 @@ func test_every_arm_has_its_own_glyph_and_label() -> void:
 		assert_true(symbols.glyphs.has(key), key)
 		assert_false(Map3DMilitaryLegend.label_of(key).contains("."), key + "'s label is a line of the table")
 		assert_has(Array(symbols.legend_keys), key)
-	assert_eq(symbols.arm_of(repo, {"organization_arm": "unknown_future_arm"}), "unknown")
+	assert_eq(symbols.arm_of(repo, Unit.from_row({"organization_arm": "unknown_future_arm"})), "unknown")
 
 
 ## The player's two land units put on one spot, seen from symbol range: the view and the spot's design px.
@@ -268,7 +268,7 @@ func _stacked_view() -> Map3DView:
 
 func _own_codes(view: Map3DView) -> Array:
 	return MapRegiments.regiments_of(view._repo, view._repo.resolve_realm("player_realm"), view._ctx.game.state()) \
-		.map(func(r: Dictionary) -> String: return r["regiment_code"])
+		.map(func(r: Unit) -> String: return r.regiment_code)
 
 
 func test_a_click_opens_a_stack_and_a_card_selects_its_unit() -> void:
@@ -371,16 +371,16 @@ func test_hidden_mutation_keeps_one_stale_unknown_symbol_and_no_unseen_symbol() 
 	var before := SaveLoad.state_hash(st)
 	view._hud.armies().markers()
 	assert_eq(SaveLoad.state_hash(st), before, "drawing never publishes sightings")
-	st.army_roster[foes[0]]["organization_arm"] = "cavalry"
-	st.army_roster[foes[0]]["is_royal"] = "1"
+	Unit.edit_of(st, foes[0]).organization_arm = "cavalry"
+	Unit.edit_of(st, foes[0]).is_royal = true
 	assert_eq(looks.call(view._hud.armies().markers()), looks.call(markers), "stale symbols never sample hidden live arm or royal metadata")
 
 
 func test_fleet_counter_and_symbol_are_mutually_exclusive() -> void:
 	var view := _view()
 	var st := view._ctx.game.state()
-	var reg: Dictionary = view.get_meta("fleet_fixture")
-	var code := String(reg["regiment_code"])
+	var reg: Unit = view.get_meta("fleet_fixture")
+	var code := reg.regiment_code
 	st.army_roster[code] = reg
 	view.look_at_pack(ArmyRoute.position_of(view._repo, st, reg), 1500)
 	var near := view._hud.armies().markers().filter(func(m: ArmyMark) -> bool: return m.code == code)
@@ -651,7 +651,7 @@ func _fight(view: Map3DView, id := 5) -> Dictionary:
 	var state: GameState = view._units.game.state()
 	var codes := _own_codes(view)
 	var at := ArmyRoute.position_of(view._repo, state, MapRegiments.regiments_of(view._repo, view._repo.resolve_realm("player_realm"), state)
-		.filter(func(r: Dictionary) -> bool: return String(r["regiment_code"]) == String(codes[0]))[0])
+		.filter(func(r: Unit) -> bool: return r.regiment_code == String(codes[0]))[0])
 	return {"id": id, "place": "The ford", "at_pack": at, "units": codes}
 
 

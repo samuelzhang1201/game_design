@@ -162,7 +162,7 @@ By hand, each by a script with one mason, `palaces/hand_house.py`: four levels o
 | `castle/` | the two keeps, the barracks, the belfry; their dressed stone is a surface `trim` (`castle/stonework.py`) |
 | `street/` | smithy, fountain, walled garden, well, stalls, market cross, barrels, sacks, crates, handcart; one material for all (`street/yard.py`) |
 | `farm_things/` | haystack, hay cart, woodpile; one material for all |
-| `ships/`, `piers/`, `shipyard/` | the four ships (sails are a surface `cloth`), the three piers (berths and heads: `bake_houses._BERTHS`, `_HEADS`), the shipwright's yard |
+| `ships/`, `piers/`, `shipyard/` | the four ships (sails are a surface `cloth`), the three piers (berths and heads: `bake_houses._BERTHS`, `_HEADS`; the rock under the two cliff landings: `piers/rock.py`, in the terrain's own cliff and upland pictures), the shipwright's yard |
 | `build_town_houses.py` | the 21 town and farm buildings, from Tommy's own models (Poly Haven CC0 wood, plaster and brick; the archives are not in the repo) |
 
 The dovecote alone has Tripo's shape: `tripo_houses/` (see its README), which runs inside
