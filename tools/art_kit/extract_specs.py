@@ -43,7 +43,7 @@ HOUSE_BUDGET = {
     "chapel": 10000,
     "church": 25000, "church_b": 25000, "church_tower": 25000,
     "palace": 63000, "palace_b": 63000, "palace_c": 63000,
-    "pier": 12000, "pier_cliff": 12000, "pier_stair": 12000,
+    "pier": 12000, "pier_cliff": 16000, "pier_stair": 12000,
 }
 HOUSE_ATLAS = {"byre": 1024}
 # a type the standard does not list: a ship, or a stretch of the wall the game builds itself

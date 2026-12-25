@@ -11,9 +11,9 @@ gate; a treadwheel crane and a round tower stand on the quay's other end. The ca
 bake_houses' `_HEADS["pier_cliff"]` box; ships lie along the arm's outer side and along the
 slanting quay (`_BERTHS`).
 
-The file holds the harbour four times, its four levels of detail (palaces/hand_house.py), one
-surface each: wall, laid on the merchants' atlas (assets/3D/buildings/town_kit/) and bound in
-scenes/models/buildings/pier_cliff.tscn.
+The file holds the harbour four times, its four levels of detail (palaces/hand_house.py), three
+surfaces each: wall, laid on the merchants' atlas (assets/3D/buildings/town_kit/), and the rock's two,
+trim and dressed (rock.py), in the land's own pictures; all are bound in scenes/models/buildings/pier_cliff.tscn.
 """
 import sys
 
@@ -23,6 +23,7 @@ import cliff_parts as cp
 import pier_parts as pp
 from pier_parts import DARK, OAK, SEA, STONE, bp
 from hand_house import block, near, of, timber
+from rock import rock
 
 NAME = "pier_cliff"
 FOOT = -9.52
@@ -32,6 +33,8 @@ WAY = np.array((-0.535, 0.845))         # and runs this way
 BERTH = np.array((48.5, 10.0))
 ARM = (54.0, 65.4, -43.5, -16.7)        # x, z of the boarded arm
 RISE = TOP / 3                # one flight
+BOX = (-70.23, 60.0, -64.75, 64.75)     # the rock's own room: the table's width and depth
+BEDS = ((0.06, 0.22), (0.25, 0.14), (0.46, 0.27), (0.74, 0.17), (1.0, 0.0))      # and its beds (rock.rock)
 
 
 def at(s, d, y=None):
@@ -40,9 +43,12 @@ def at(s, d, y=None):
     return (p[0], p[1]) if y is None else (p[0], y, p[1])
 
 
+QUAY = [(ARM[1], ARM[3]), at(38.0, 0.0), at(38.0, 21.0), at(10.0, 24.0), at(-20.0, 16.0), (ARM[0] - 3.0, ARM[3])]
+
+
 def quay(yard):
     m = yard.wood
-    pp.quay_wall(yard, [(ARM[1], ARM[3]), at(38.0, 0.0), at(38.0, 21.0), at(10.0, 24.0), at(-20.0, 16.0), (ARM[0] - 3.0, ARM[3])], FOOT, batter=0.0)
+    pp.quay_wall(yard, QUAY, FOOT, batter=0.0)
     if near(2):
         for s in of((-22.0, -11.0, 0.0, 11.0, 22.0, 33.0), (-22.0, -11.0, 0.0, 11.0, 22.0, 33.0), (-15.0, 5.0, 28.0)):
             pp.bollard(m, *at(s, 1.3))
@@ -151,10 +157,11 @@ def castle(yard):
             pp.barrel(yard.wood, x, z, TOP + 0.3)
 
 
-FOOTLINE = [(8, -61), (24, -53), (35, -40), (40, -26), (34, -10), (27, 2), (22, 14), (20, 26), (16, 41), (9, 55), (-4, 63.5), (-26, 63.5), (-50, 59),
-    (-66, 46), (-69.2, 20), (-69.2, -12), (-66.5, -39), (-56, -57), (-34, -63.5), (-12, -63.5)]
-HEADLINE = [(8, -47), (16, -45), (17, -32), (18, -18), (21, -6), (23, 3), (21, 12), (17, 20), (16.5, 34), (15, 46), (5, 48), (-20, 48), (-44, 48),
-    (-52, 44), (-53, 16), (-53, -14), (-52, -42), (-44, -48), (-22, -48), (-4, -48)]
+FOOTLINE = [(8, -56), (15, -62.5), (27, -61), (38, -54), (35, -45), (41, -38), (40, -26), (34, -10), (27, 2), (22, 14), (20, 26), (16, 41), (9, 55),
+    (-4, 63.5), (-15, 59), (-26, 64), (-40, 62.5), (-51, 55), (-64, 53), (-69.2, 40), (-65, 24), (-69.5, 10), (-69, -11), (-63, -23), (-68, -38),
+    (-62, -55), (-47, -59), (-36, -64), (-24, -59), (-9, -63.5)]
+HEADLINE = [(8, -46), (15.5, -44.5), (17, -32), (18, -18), (21, -6), (23, 3), (21, 12), (17, 20), (16.5, 34), (15, 45), (5, 46.3), (-20, 46.3),
+    (-44, 46.3), (-50, 44), (-51, 16), (-51, -14), (-50.5, -42), (-44, -46.3), (-22, -46.3), (-4, -46.3)]
 
 
 def built(at_):
@@ -162,9 +169,8 @@ def built(at_):
     quay(yard)
     arm(yard)
     stair(yard)
-    cp.cliff(yard, FOOTLINE, HEADLINE, FOOT, TOP, of(71, 50, 26, 8), of(9, 7, 5, 1), rib=4.2, seed=8, steep=0.62)
     castle(yard)
-    return {"wall": yard.surface()}
+    return {"wall": yard.surface(), **rock(FOOTLINE, HEADLINE, FOOT, TOP, BOX, BEDS, seed=8, keep_off=[QUAY], blocks=18)}
 
 
 def main():
