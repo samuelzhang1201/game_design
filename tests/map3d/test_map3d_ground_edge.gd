@@ -5,7 +5,8 @@ extends GutTest
 ## the line it rewrites and that it rides on the tint patch's noise.
 
 const SAMPLE := "shader_type spatial;\nrender_mode blend_mix;\n\nvoid fragment() {\n" \
-	+ Map3DGroundEdge.UV_LINE + "\tvec2 uv2 = UV2;\n\tvec3 macrov = vec3(1.0);\n\t" \
+	+ Map3DGroundEdge.UV_LINE + Map3DGroundPictures.FROM_LINE + Map3DGroundPictures.TO_LINE \
+	+ "\tvec2 uv2 = UV2;\n\tvec3 macrov = vec3(1.0);\n\t" \
 	+ Map3DGroundTint.ALBEDO_LINE + "\n}\n"
 
 

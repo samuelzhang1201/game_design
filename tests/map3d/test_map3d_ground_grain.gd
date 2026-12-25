@@ -6,13 +6,15 @@ const BuildTerrain := preload("res://tools/map3d/build_terrain.gd")
 
 const SAMPLE := "shader_type spatial;\nrender_mode blend_mix;\n\nvarying float v_vertex_xz_dist;\n\nvoid vertex() {\n}\n\n" \
 	+ "void accumulate() {\n\t\t" + Map3DGroundGrain.SCALE_LINE + "\n\t\t" + Map3DGroundGrain.SCALE_LINE + "\n}\n\n" \
-	+ "void fragment() {\n\tvec3 macrov = vec3(1.0);\n\t" + Map3DGroundTint.ALBEDO_LINE + "\n}\n"
+	+ "void fragment() {\n" + Map3DGroundPictures.FROM_LINE + Map3DGroundPictures.TO_LINE \
+	+ "\tvec3 macrov = vec3(1.0);\n\t" + Map3DGroundTint.ALBEDO_LINE + "\n}\n"
 
 
 func test_the_pictures_are_calmed_wherever_they_are_read() -> void:
 	var out := Map3DGroundTint.patch(SAMPLE)
 	assert_false(out.contains(Map3DGroundGrain.SCALE_LINE), "no picture is read at its own scale")
 	assert_eq(out.count(Map3DGroundGrain.CALMED_LINE), 2, "a ground's base and its overlay")
+	assert_string_contains(out, "ground_read(id, scale, grain_calm(id), lie)", "and where level ground is read")
 	assert_lt(out.find("float grain_calm(int id)"), out.find("void vertex()"), "declared before it is called")
 	assert_gt(out.find("float grain_calm(int id)"), out.find("varying float v_vertex_xz_dist"), "and after what it reads")
 	assert_eq(Map3DGroundTint.patch(out), out, "a kept world's shader is not patched twice")

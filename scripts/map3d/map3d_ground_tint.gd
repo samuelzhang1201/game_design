@@ -5,7 +5,8 @@ extends RefCounted
 ## rewrites its one ALBEDO line — fields, woods, grain, wind, relief, weather, then
 ## the MANORS tint (cell id from world_cell_index.png, colour from a LUT) or
 ## the HEIGHTS ramp — so the relief, sun and cloud shadows still light it.
-## An addon update that changes the line makes patch() return "" (tested).
+## How the ground's pictures are read is Map3DGroundPictures'. An addon update that
+## changes the lines either rewrites makes patch() return "" (tested).
 
 const ALBEDO_LINE := "ALBEDO = mat.albedo_height.rgb * color_map.rgb * macrov;"
 const LUT_WIDTH := 128  ## the LUT's width in texels: cell id → (id % 128, id / 128)
@@ -245,7 +246,7 @@ static func patch(code: String) -> String:
 	# second view finds the first one's patch, which is its patch too.
 	if is_patched(code):
 		return code
-	if not code.contains(ALBEDO_LINE):
+	if not code.contains(ALBEDO_LINE) or not Map3DGroundPictures.fits(code):
 		return ""
 	var lines := code.split("\n")
 	var at := -1
@@ -259,8 +260,9 @@ static func patch(code: String) -> String:
 	if at < 0:
 		return ""
 	lines.insert(at + 1, UNIFORMS + Map3DGroundWind.UNIFORMS + Map3DGroundRelief.UNIFORMS + Map3DGroundBalk.UNIFORMS
-		+ Map3DGroundStrips.UNIFORMS + Map3DGroundGrain.UNIFORMS)
-	return Map3DGroundGrain.patch("\n".join(lines)).replace(ALBEDO_LINE, Map3DGroundBalk.RIM + TINTED_ALBEDO.replace(
+		+ Map3DGroundStrips.UNIFORMS + Map3DGroundGrain.UNIFORMS + Map3DGroundPictures.UNIFORMS)
+	var read := Map3DGroundPictures.patch(Map3DGroundGrain.patch("\n".join(lines)), Map3DGroundBalk.RIM)
+	return read.replace(ALBEDO_LINE, TINTED_ALBEDO.replace(
 		"\t\t// @STRIPS\n", Map3DGroundStrips.STAGE).replace(
 		"\t// @WIND (Map3DGroundBalk, Grain, Wind and Relief .STAGE)\n",
 		Map3DGroundBalk.STAGE + Map3DGroundGrain.STAGE + Map3DGroundWind.STAGE + Map3DGroundRelief.STAGE))
