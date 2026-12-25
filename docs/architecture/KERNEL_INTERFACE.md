@@ -191,8 +191,8 @@ Time flows; there is no End Turn. The kernel never sees a second (invariant 2): 
 clock is the player's pacing and lives outside it, in `PlayClock` (`session.clock`).
 `GameRoot._process` (`scripts/app/game_root.gd`) steps it; it runs each due day with `session.run(&"advance_day", …)`.
 
-A day's end is spread over frames: each frame runs parts of it for `time_settle_ms`
-(`balance.csv`; 0 runs it whole, as the test suite does). It begins before the day is out,
+A day's end is spread over frames: it is a work of `FrameShare` (`UI.md`, "What can wait"), one
+part of the day a step; without a share it runs whole, as in the test suite. It begins before the day is out,
 by a little more than the last one took, so the day is settled about as it ends. Until it
 completes `settling` is true and `revision` does not move. The day goes on on the map
 meanwhile: a part walks what it already knows of the day (its march, its ride) and takes nothing new from the state (`Map3DGameView.settling`). A day caught

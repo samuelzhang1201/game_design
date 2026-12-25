@@ -15,6 +15,8 @@ var _yaw: Dictionary = {}  ## code -> the yaw it is at
 var _days: Dictionary[String, Map3DDayMarch] = {}  ## code -> its day's march
 var _stands := Map3DUnitStands.new()
 var _unsettled: Array[String] = []  ## the pieces placed before the open ground was known
+var _owed: Array[String] = []  ## the pieces whose new day is still to be reckoned, the nearest first
+var _today := 0  ## the absolute day the state stood at when the map last took it up
 
 
 ## Where each piece is drawn, {code: world XZ}.
@@ -32,19 +34,45 @@ func walking(ctx: Map3DContext, game: Map3DGameView, code: String) -> bool:
 func has_day(code: String) -> bool: return _days.has(code)
 ## Whether `code` is on the march today, the clock running or not.
 func marching(game: Map3DGameView, code: String) -> bool:
-	return _days.has(code) and _days[code].walks(game.march_share())
+	return _days.has(code) and _days[code].walks(_share_of(game, _days[code]))
+
+
+## The state moved: the `codes`' pieces want their day of it, which `next_owed` hands out one at a time,
+## the pieces nearest to `at` first. Until its turn comes a piece walks on in the day it has.
+func owe(state: GameState, codes: Array, at: Vector2) -> void:
+	_today = state.absolute_day()
+	_owed.assign(codes)
+	_owed.sort_custom(func(a: String, b: String) -> bool:
+		return position_of(a).distance_squared_to(at) < position_of(b).distance_squared_to(at))
+
+
+## The next piece whose day is to be reckoned, no longer owed; "" when none is left.
+func next_owed() -> String:
+	return "" if _owed.is_empty() else _owed.pop_front()
+
+
+func owes(code: String) -> bool:
+	return _owed.has(code)
+
+
+## The share of `day` that is run. The state turns a little before the day is over on the map, and a
+## piece still in the day before walks it out.
+func _share_of(game: Map3DGameView, day: Map3DDayMarch) -> float:
+	return minf(game.march_share() + maxi(_today - day.day, 0), 1.0)
 
 
 ## Forget where every piece stood (a review tool lays them afresh).
 func reset() -> void:
 	for kept: Dictionary in [_shown_xz, _track, _want_yaw, _yaw, _days]:
 		kept.clear()
+	_owed.clear()
 
 
 ## Forget all kept about `code` (its piece was freed).
 func forget(code: String) -> void:
 	for kept: Dictionary in [_shown_xz, _track, _want_yaw, _yaw, _days]:
 		kept.erase(code)
+	_owed.erase(code)
 	_stands.forget(code)
 
 
@@ -85,9 +113,9 @@ func settle(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: 
 
 
 ## A piece's day's march (Map3DDayMarch.of), remade when its row, the day or the couriers turn,
-## but not while a day settles. One that marches nowhere goes to its stand (`stands`).
+## but not while a day settles, nor before its turn (`owe`) unless the day it has is older than yesterday. One that marches nowhere goes to its stand (`stands`).
 func day_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: String, piece: Map3DPiece) -> Map3DDayMarch:
-	if game.settling() and _days.has(code):
+	if _days.has(code) and (game.settling() or (owes(code) and _today - _days[code].day <= 1)):
 		return _days[code]
 	var st := game.state()
 	var held: Regiment = st.regiments.get(code) if st != null else null
@@ -101,6 +129,7 @@ func day_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: 
 		var day := Map3DDayMarch.of(ctx.repo, st, code, ctx.meta, here, _shown_xz.get(code, here),
 			game.march_share(), ground)
 		day.key = key
+		day.day = st.absolute_day() if st != null else 0
 		day.stands = day.to.distance_to(here) < 0.5
 		_days[code] = day
 		if day.stands:
@@ -125,16 +154,17 @@ func step_piece(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, co
 	var moved := false
 	var now := _shown_xz[code]
 	var day := day_of(ctx, cam, game, code, piece)
-	var want := day.at(game.march_share())
-	var walks := day.walks(game.march_share()) and game.clock_speed() > 0
+	var share := _share_of(game, day)
+	var want := day.at(share)
+	var walks := day.walks(share) and game.clock_speed() > 0
 	if now != want:
 		_shown_xz[code] = want
 		if not _track.has(code):
 			_track[code] = Map3DTrack.new(now)
-		Map3DUnitTurn.follow(repo, piece, _track[code], want, day, game.march_share(), walks)
+		Map3DUnitTurn.follow(repo, piece, _track[code], want, day, share, walks)
 		place.call(code, piece)
 		moved = true
-	Map3DUnitRig.keep_pace(repo, piece, day, game.march_share(), game.clock_speed(), code, delta)
+	Map3DUnitRig.keep_pace(repo, piece, day, share, game.clock_speed(), code, delta)
 	Map3DUnitRig.lag(repo, piece, code, (want - now) / maxf(delta, 0.0001), delta if game.clock_speed() > 0 else 0.0, ctx.height_at)
 	return moved
 

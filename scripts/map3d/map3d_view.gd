@@ -104,8 +104,8 @@ var __feed := Map3DFeed.new()
 ## Feed the view (MapScreen.feed_from, the title) before its world loads; after,
 ## this sets the context's fields too.
 func feed(state_fn: Callable, clock_fn := Callable(), day_fn := Callable(), revision_fn := Callable(),
-		settling_fn := Callable()) -> Map3DView:
-	__feed.take(state_fn, clock_fn, day_fn, revision_fn, settling_fn)
+		settling_fn := Callable(), share: FrameShare = null) -> Map3DView:
+	__feed.take(state_fn, clock_fn, day_fn, revision_fn, settling_fn, share)
 	if _ctx != null:
 		__feed.apply(_ctx)
 	return self

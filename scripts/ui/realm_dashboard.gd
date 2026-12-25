@@ -71,8 +71,15 @@ func _ready() -> void:
 	_temper.named = named
 	session.on(&"revision", func() -> void:
 		if is_inside_tree():
-			refresh())
+			FrameShare.soon(session.frame_share, __refresh_later))
 	refresh()
+
+
+var __refresh_later := FrameWork.new(FrameWork.For.DAY, func() -> bool:
+	if is_inside_tree():
+		refresh()
+	return true)
+
 
 func refresh() -> void:
 	if session.kernel.state == null:

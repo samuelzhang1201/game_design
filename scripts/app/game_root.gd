@@ -55,6 +55,9 @@ func _enter_tree() -> void:
 		session = Session.new(repo)
 		add_child(session)
 	Session.provide(self, session)
+	if session.frame_share == null:
+		session.frame_share = FrameShare.new(session.kernel.data)
+		add_child(session.frame_share)
 
 ## The tables did not load (a build without its files, a damaged install): nothing of the game
 ## can be right without them. Says why in a window of the system's and ends the game.
@@ -254,8 +257,6 @@ func _process(delta: float) -> void:
 	day.refresh_king_map()
 	if day.time_may_run():
 		session.clock.step(delta, reports.none_waiting, day.on_day_ended)
-	elif session.clock.settling:
-		session.clock.settle(day.on_day_ended)
 
 ## The play clock (session.clock): days run only through it.
 func play_clock() -> PlayClock:

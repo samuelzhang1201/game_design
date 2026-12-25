@@ -80,8 +80,6 @@ func test_a_piece_has_its_day_before_the_camera_is_near_enough() -> void:
 	view.look_at_pack(_stands_at(), leave * 1.4)
 	assert_false(units.shown, "counters")
 	_order_march()
-	units.ready_usec = 1000000
-	units.step(0.0)
 	units.step(0.0)
 	var day: Map3DDayMarch = units._walk._days[_code]
 	assert_true(day.goes(), "the order's march")
@@ -89,6 +87,41 @@ func test_a_piece_has_its_day_before_the_camera_is_near_enough() -> void:
 	assert_true(units.shown, "figures")
 	units.step(0.0)
 	assert_same(units._walk._days[_code], day, "nothing is reckoned again in the frame that shows them")
+
+
+## The new day comes to the pieces one a frame. Until its turn a marching one walks yesterday's last
+## stretch: it never stands and never steps back.
+func test_a_marching_piece_walks_on_while_the_others_get_their_day() -> void:
+	var units := _near_a_regiment()._units as Map3DLayerUnits
+	_order_march()
+	units.step(0.0)
+	session.clock.set_speed(1)
+	_run(0.97)
+	units.step(0.1)
+	var share: FrameShare = autofree(FrameShare.new(session.kernel.data))
+	share.steps_a_frame = 1
+	session.kernel.data.balance["frame_share_ms"] = 6.0
+	units.ctx.share = share
+	session.run(&"advance_day")
+	session.clock.set_banked(-0.03)  # the state's day is done a little before the map's
+	var was := units._walk._days[_code] as Map3DDayMarch
+	var at: Vector2 = units._walk.position_of(_code)
+	var held := 0
+	var turned := false
+	for i in units._build.pieces.size() + 3:
+		_run(0.0005)
+		units.step(0.1)
+		var now: Vector2 = units._walk.position_of(_code)
+		var day: Map3DDayMarch = units._walk._days[_code]
+		assert_gt((now - at).dot(day.to - day.from), 0.0, "frame %d" % i)
+		at = now
+		turned = turned or day != was
+		held += int(not turned)
+		share.share_out()
+	session.kernel.data.balance["frame_share_ms"] = 0.0
+	assert_gt(held, 1, "it waited for its turn")
+	assert_true(turned, "and got its new day")
+	assert_eq(units._walk.next_owed(), "", "as did every other")
 
 
 ## Units that stand cost a frame next to nothing, and one ordered to march is not left standing.

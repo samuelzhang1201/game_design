@@ -12,6 +12,7 @@ var via := PackedVector2Array()  ## the route's corners between the two, none fo
 var starts := 0.0  ## the day's share it sets off at: an order may come in the middle of a day
 ## Whether the regiment marches nowhere; `to` is then the stand it is drawn on (Map3DUnitStands).
 var stands := false
+var day := 0  ## the absolute day it is the march of
 var key: Array = []  ## what of the game's state it was reckoned from (Map3DUnitWalk.day_of)
 
 
