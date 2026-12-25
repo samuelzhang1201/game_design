@@ -90,8 +90,8 @@ static func home_town(repo: DataRepository, state: GameState, code: String) -> S
 	if r == null:
 		return ""
 	var town := r.camp_town
-	if town == "":
-		town = String((repo.provinces.get(r.province_code, {}) as Dictionary).get("capital_burg", ""))
+	if town == "" and repo.provinces.has(r.province_code):
+		town = repo.provinces[r.province_code].capital_burg
 	return town
 
 ## The day of the house regiments (ECONOMY_SYSTEM.md §5.4), after ArmyPay's

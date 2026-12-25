@@ -27,7 +27,7 @@ func _set_urban(s: GameState, prov: String, people: int) -> void:
 
 
 func _prov(town: String) -> String:
-	return String(repo.burgs[town]["province_code"])
+	return repo.burgs[town].province_code
 
 
 ## A town held by `realm`, not the capital, with no unit on its seat and no
@@ -37,7 +37,7 @@ func _empty_town(s: GameState, realm: String) -> String:
 	towns.sort()
 	for t: String in towns:
 		if SiegeSystem.holder_of(repo, s, t) != realm or ArmyGround.seat_of(repo, s, t) != "" \
-				or String(repo.burgs[t].get("is_capital", "0")) == "1":
+				or repo.burgs[t].is_capital:
 			continue
 		if SiegeSystem.defenders_of(repo, s, t).is_empty():
 			return t
@@ -48,19 +48,19 @@ func _empty_town(s: GameState, realm: String) -> String:
 
 func test_size_by_works_and_population() -> void:
 	var town := String(repo.burgs.keys()[0])
-	var b: Dictionary = repo.burgs[town]
-	b["population"] = "12551"
-	b["features"] = "walls"
+	var b := repo.burgs[town]
+	b.population = 12551
+	b.features = ["walls"]
 	assert_eq(TownMilitia.size(repo, null, town), {"infantry": 251, "archers": 125},
 		"walls: 12551 x 20/1000, x 10/1000")
-	b["features"] = "walls|citadel"
+	b.features = ["walls", "citadel"]
 	assert_eq(TownMilitia.size(repo, null, town), {"infantry": 376, "archers": 188},
 		"a citadel: x 30/1000, x 15/1000")
-	b["features"] = "temple"
+	b.features = ["temple"]
 	assert_eq(TownMilitia.size(repo, null, town), {"infantry": 125, "archers": 62},
 		"an open town: x 10/1000, x 5/1000")
-	b["features"] = "walls"
-	b["population"] = "40000"
+	b.features = ["walls"]
+	b.population = 40000
 	assert_eq(TownMilitia.size(repo, null, town), {"infantry": 400, "archers": 200}, "the caps")
 
 
@@ -69,8 +69,8 @@ func test_size_bounded_by_what_the_province_can_mobilise() -> void:
 	var town := _empty_town(s, repo.resolve_realm("raider_realm"))
 	assert_ne(town, "", "an empty raider town")
 	var prov := _prov(town)
-	repo.burgs[town]["population"] = "40000"
-	repo.burgs[town]["features"] = "walls"
+	repo.burgs[town].population = 40000
+	repo.burgs[town].features = ["walls"]
 	var held := MilitaryPopulation.occupied(s, prov, "urban_population") \
 		+ MilitaryPopulation.restricted(s, prov, "urban_population")
 	# available = people x 250/1000 - held = 100
@@ -229,7 +229,7 @@ func test_people_conserved_raise_dead_stand_down() -> void:
 	assert_eq(s.military_events[code + ":stood_down"].reason,
 		Msg.make("army.personnel.militia_stood_down", {"town": f.town}))
 	assert_eq(Words.text(repo, s, s.military_events[code + ":stood_down"].reason),
-		"militia of %s stood down" % String(repo.burgs[f.town]["label"]))
+		"militia of %s stood down" % repo.burgs[f.town].label)
 	assert_eq(MilitaryBootstrap.integrity_error(repo, s), "", "the personnel model holds")
 	assert_eq(TownMilitia.stand_down(repo, s), [], "once")
 
@@ -316,7 +316,7 @@ func test_a_beaten_militia_breaks_up_instead_of_marching() -> void:
 	assert_eq(ArmySystem.fit_count(repo, s, code), 0, "its men go home")
 	assert_gt(fit, 0)
 	assert_eq(Words.text(repo, s, s.military_events[code + ":broke"].reason),
-		"militia of %s broke" % String(repo.burgs[f.town]["label"]))
+		"militia of %s broke" % repo.burgs[f.town].label)
 	assert_eq(BattleRetreat.exit_why(repo, s, code, 0), "broken", "the battle reads it broken")
 	assert_eq(TownMilitia.disperse(repo, s, code), 0, "once")
 	assert_eq(MilitaryBootstrap.integrity_error(repo, s), "", "the personnel model holds")

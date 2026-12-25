@@ -99,7 +99,7 @@ static func card(repo: DataRepository, state: GameState, id: int) -> FactCard.Ri
 	if c == null:
 		return null
 	var realm := repo.resolve_realm("player_realm")
-	var realm_label := String((repo.kingdoms.get(realm, {}) as Dictionary).get("label", ""))
+	var realm_label := repo.realm_label(realm)
 	var wx := Weather.at(repo, state, ArmyRoute.metres_to_pack(repo, c.at()), state.absolute_day())
 	var ground := String(c.path[0][2]) if not c.path.is_empty() else "offroad"
 	var out := FactCard.Rider.new("courier", "", title(repo, state, id), realm, "C")

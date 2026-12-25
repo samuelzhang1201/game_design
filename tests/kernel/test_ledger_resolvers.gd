@@ -154,7 +154,7 @@ func test_the_memoised_burg_province_is_the_scan() -> void:
 		if burg == "":
 			continue
 		for code: String in data.provinces:
-			if code != String(data.burgs[burg]["province_code"]):
+			if code != data.burgs[burg].province_code:
 				s.manor_province[str(cell)] = code
 				moved = burg
 				break

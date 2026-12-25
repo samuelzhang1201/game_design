@@ -18,9 +18,7 @@ static func has_page(repo: DataRepository, state: GameState, kingdom: String) ->
 static func card(repo: DataRepository, state: GameState, kingdom: String) -> FactCard:
 	if not has_page(repo, state, kingdom):
 		return null
-	var k: Dictionary = repo.kingdoms.get(kingdom, {})
-	var page := FactCard.new("realm", kingdom, MapObjects.realm_title(k) if not k.is_empty() else kingdom,
-		kingdom, String(k.get("label", kingdom)))
+	var page := FactCard.new("realm", kingdom, MapObjects.realm_title(repo, kingdom), kingdom, repo.realm_label(kingdom))
 	page.ask = Msg.make("card.ask.what_known", {"name": page.title})
 	if kingdom == repo.resolve_realm("player_realm"):
 		__fill_own(page, repo, state)

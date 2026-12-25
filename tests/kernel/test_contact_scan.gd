@@ -8,9 +8,9 @@ const Corpus := preload("res://tests/state_corpus.gd")
 
 ## town_contact without the bound (no early return).
 func _unbounded(repo: DataRepository, state: GameState, town: String, f: String) -> String:
-	var b: Dictionary = repo.burgs[town]
+	var b := repo.burgs[town]
 	var at := ArmyRoute.position_of(repo, state, Units.row(repo, f, state))
-	var away := at.distance_to(Vector2(float(b["x"]), float(b["y"])))
+	var away := at.distance_to(b.at)
 	if away <= ArmyTerrain.town_reach_px(repo, b):
 		return town
 	if ArmyGround.clearance_on(repo):
@@ -45,8 +45,8 @@ func test_a_foe_just_past_the_town_reach_still_touches_within_the_radii() -> voi
 	assert_true(ArmyGround.clearance_on(repo), "the pack's clearance is on")
 	var f := String(s.foes.keys()[0])
 	var town := String(repo.burgs.keys()[0])
-	var b: Dictionary = repo.burgs[town]
-	var centre := Vector2(float(b["x"]), float(b["y"]))
+	var b := repo.burgs[town]
+	var centre := b.at
 	var mpp := float(ArmyRoute.metres_per_pack_px(repo))
 	var reach_m := ArmyTerrain.town_reach_px(repo, b) * mpp
 	for extra_m: float in [1.0, 10.0, 100.0, 1000.0]:

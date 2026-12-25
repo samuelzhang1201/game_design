@@ -37,11 +37,11 @@ static func town_contact_at(repo: DataRepository, state: GameState, town: String
 		return ""
 	if scan.is_empty():
 		scan = contact_scan(repo)
-	var b: Dictionary = repo.burgs[town]
+	var b := repo.burgs[town]
 	var reach: Dictionary = scan["reach_px"]
 	if not reach.has(town):
 		reach[town] = ArmyTerrain.town_reach_px(repo, b)
-	var away := at.distance_to(Vector2(float(b["x"]), float(b["y"])))
+	var away := at.distance_to(b.at)
 	if away <= float(reach[town]):
 		return town
 	# a column halted before the unit on a village's point stands the two arms'
@@ -323,8 +323,8 @@ static func _near_bounds(repo: DataRepository, state: GameState, mine: Array, no
 			town_px.append(Vector2.ZERO)
 			town_reach.append(-1.0)
 			continue
-		var b: Dictionary = repo.burgs[town]
-		town_px.append(Vector2(float(b["x"]), float(b["y"])))
+		var b := repo.burgs[town]
+		town_px.append(b.at)
 		town_reach.append(maxf(ArmyTerrain.town_reach_px(repo, b), touch_px) + 1.0)
 	return {"at_m": at_m, "town_px": town_px, "town_reach": town_reach}
 
@@ -463,8 +463,7 @@ static func contact_skeleton_candidate(repo: DataRepository, state: GameState, p
 	var def: Array = [f] if player_attacks else [p]
 	var place := Units.at_m(repo, state, String(def[0]))
 	if town != "":
-		var bu: Dictionary = repo.burgs[town]
-		place = ArmyRoute.pack_to_metres(repo, Vector2(float(bu["x"]), float(bu["y"])))
+		place = ArmyGround.town_point_m(repo, town)
 	var b := Battle.from_dict({"id": state.foe_next_id + 1, "att": att, "def": def, "start_day": state.absolute_day(),
 		"rounds": 0, "place_x_m": place.x, "place_y_m": place.y, "town": town})
 	b.att.order = null

@@ -29,8 +29,7 @@ static func owner_of(data: DataRepository, state: GameState,
 		province_code: String) -> String:
 	if state != null and state.province_owner.has(province_code):
 		return String(state.province_owner[province_code])
-	var row: Dictionary = data.provinces.get(province_code, {})
-	return String(row.get("kingdom_code", ""))
+	return data.provinces[province_code].kingdom_code if data.provinces.has(province_code) else ""
 
 
 ## A state that knows only who holds what now: for a reader on another thread,
@@ -174,17 +173,14 @@ static func label_anchor(data: DataRepository, state: GameState,
 	var sum := Vector2.ZERO
 	var weight := 0.0
 	for code in provinces_of(data, state, kingdom_code):
-		var row: Dictionary = data.provinces[code]
-		var area := absf(float(row.get("area", 0.0)))
+		var area := absf(float(data.provinces[code].area))
 		if area <= 0.0:
 			area = 1.0
-		sum += Vector2(float(row.get("center_x", 0.0)),
-			float(row.get("center_y", 0.0))) * area
+		sum += data.provinces[code].at * area
 		weight += area
 	if weight > 0.0:
 		return sum / weight
-	var king: Dictionary = data.kingdoms.get(kingdom_code, {})
-	return Vector2(float(king.get("center_x", 0.0)), float(king.get("center_y", 0.0)))
+	return data.kingdoms[kingdom_code].at if data.kingdoms.has(kingdom_code) else Vector2.ZERO
 
 
 static func _held_loops(data: DataRepository, state: GameState,

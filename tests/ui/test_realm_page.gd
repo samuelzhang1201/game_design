@@ -31,8 +31,8 @@ func _province_of(kingdom: String) -> String:
 	return String(MapOwnership.provinces_of(_data(), _state(), kingdom)[0])
 
 func _title_of(kingdom: String) -> String:
-	var k: Dictionary = _data().kingdoms[kingdom]
-	return String(k["full_name"])
+	var k := _data().kingdoms[kingdom]
+	return k.full_name
 
 func _value(p: MapDetailPanel, code: String) -> String:
 	var row := p.fields().get_node_or_null("Field_" + code)

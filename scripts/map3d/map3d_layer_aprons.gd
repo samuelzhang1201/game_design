@@ -105,7 +105,7 @@ func _apply() -> void:
 
 
 func _build(code: String, rows: Array, boxes: Dictionary) -> MultiMeshInstance3D:
-	var group := String(ctx.repo.burgs.get(code, {}).get("group", "village"))
+	var group := ctx.repo.burgs[code].group if ctx.repo.burgs.has(code) else "village"
 	var kind := Map3DHouseApron.kind_of(group, ctx.repo)
 	var node := batch_of(rows, boxes, kind)
 	if node == null:

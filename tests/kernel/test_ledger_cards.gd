@@ -58,7 +58,7 @@ func test_show_on_map_has_a_place_for_places_only() -> void:
 	var home := MapManors.home_province(data, s)
 	var place := LedgerCards.place_of(data, s, "province:" + home)
 	assert_eq(place.kind, MapTarget.Kind.PROVINCE)
-	assert_eq(place.at.x, roundi(float(data.provinces[home]["center_x"])))
+	assert_eq(place.at.x, roundi(data.provinces[home].at.x))
 	assert_null(LedgerCards.place_of(data, s, "type:gold"))
 	assert_null(LedgerCards.place_of(data, s, "character:you"))
 

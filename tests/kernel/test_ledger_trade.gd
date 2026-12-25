@@ -203,7 +203,7 @@ func test_a_route_and_a_market_are_named_by_the_live_labels() -> void:
 	var m := String(MarketSystem.realm_markets(data, s)[0])
 	var town := String(data.world_table("economy", "markets")[m]["center_burg"])
 	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, "market:" + m)),
-		"Market of " + String(data.burgs[town]["label"]))
+		"Market of " + data.burgs[town].label)
 
 func test_a_market_trades_its_value() -> void:
 	var m := String(MarketSystem.realm_markets(data, s)[0])
@@ -243,7 +243,7 @@ func test_the_artisans_build_their_provinces_buildings() -> void:
 	assert_eq(b.from, "artisans:" + home)
 	assert_eq(b.flow(), ManorBuildings.work_speed_permille(data, s, home) - 1000)
 	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, "artisans:" + home)),
-		"Artisans of " + String(data.provinces[home]["label"]))
+		"Artisans of " + data.provinces[home].label)
 
 ## An artisans card for a province the crown does
 ## not control carries no "Works go N% faster" head — it matches

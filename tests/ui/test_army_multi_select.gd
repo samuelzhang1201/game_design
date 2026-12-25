@@ -63,8 +63,8 @@ func _realm() -> String:
 
 
 func _capital_xy() -> Vector2:
-	var b: Dictionary = session.kernel.data.burgs[String(session.kernel.data.kingdoms[_realm()]["capital_burg"])]
-	return Vector2(float(b["x"]), float(b["y"]))
+	var b := session.kernel.data.burgs[session.kernel.data.kingdoms[_realm()].capital_burg]
+	return b.at
 
 
 ## The realm's land units that take a courier and can march.
@@ -402,8 +402,8 @@ func test_mixed_selection_sends_what_it_can() -> void:
 			town = t
 			break
 	assert_ne(town, "", "a lit town")
-	var b: Dictionary = session.kernel.data.burgs[town]
-	var town_xy := Vector2(float(b["x"]), float(b["y"]))
+	var b := session.kernel.data.burgs[town]
+	var town_xy := b.at
 	v.look_at_pack(town_xy, AT_M)
 	await wait_process_frames(2)
 	_click(v, _screen_of(v, town_xy))

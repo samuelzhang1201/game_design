@@ -419,8 +419,8 @@ func test_a_bar_over_the_start_plinth_moves_along_the_march_or_is_dropped() -> v
 func test_the_town_names_by_the_march_are_found() -> void:
 	var codes: Array = repo.burgs.keys()
 	codes.sort()
-	var b: Dictionary = repo.burgs[codes[0]]
-	var at := Vector2(float(b["x"]), float(b["y"]))
+	var b := repo.burgs[codes[0]]
+	var at := b.at
 	var sheet := {"rect": Rect2(at - Vector2(200, 150), Vector2(400, 300))}
 	var boxes := WarSlopeBars.town_boxes(repo, sheet, Rect2(at, Vector2.ZERO))
 	var held := boxes.filter(func(r: Rect2) -> bool: return r.grow(0.01).has_point(at))

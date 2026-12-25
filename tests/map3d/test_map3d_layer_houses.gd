@@ -24,8 +24,8 @@ func before_each() -> void:
 	var a := String(codes[0])
 	var f := FileAccess.open(_csv, FileAccess.WRITE)
 	f.store_line("burg_code,rank,x_m,z_m,yaw_deg,type,scale,height_scale")
-	var b: Dictionary = session.kernel.data.burgs[a]
-	var at := Map3DGeometry.pack_to_world(WORLD, Vector2(float(b["x"]), float(b["y"])))
+	var b := session.kernel.data.burgs[a]
+	var at := Map3DGeometry.pack_to_world(WORLD, b.at)
 	f.store_line("%s,0,%f,%f,0,chapel,1.0,1.0" % [a, at.x, at.y])
 	# cottage_a's scale and height_scale are deliberately DIFFERENT (0.8 vs
 	# 2.0) so a layer that scaled uniformly (ignoring the column, or reusing
@@ -251,8 +251,8 @@ func test_the_tint_arrays_are_the_bakes_palettes() -> void:
 func _home() -> Vector2:
 	var codes: Array = session.kernel.data.burgs.keys()
 	codes.sort()
-	var b: Dictionary = session.kernel.data.burgs[String(codes[0])]
-	return Map3DGeometry.pack_to_world(WORLD, Vector2(float(b["x"]), float(b["y"])))
+	var b := session.kernel.data.burgs[String(codes[0])]
+	return Map3DGeometry.pack_to_world(WORLD, b.at)
 
 
 ## A pier's deck lies map3d_pier_deck_m over
@@ -262,8 +262,8 @@ func test_a_pier_and_a_ship_are_seated_on_the_sea_not_the_ground() -> void:
 	var codes: Array = session.kernel.data.burgs.keys()
 	codes.sort()
 	var a := String(codes[0])
-	var b: Dictionary = session.kernel.data.burgs[a]
-	var at := Map3DGeometry.pack_to_world(WORLD, Vector2(float(b["x"]), float(b["y"])))
+	var b := session.kernel.data.burgs[a]
+	var at := Map3DGeometry.pack_to_world(WORLD, b.at)
 	var f := FileAccess.open(_csv, FileAccess.WRITE)
 	f.store_line("burg_code,rank,x_m,z_m,yaw_deg,type,scale,height_scale")
 	f.store_line("%s,0,%f,%f,0,chapel,1.0,1.0" % [a, at.x, at.y])
@@ -287,16 +287,16 @@ func test_separate_settlements_keep_independent_native_culling_bounds() -> void:
 	var farthest := 0.0
 	var limit := session.kernel.data.bal("map3d_house_view_m") - session.kernel.data.bal("map3d_house_rebuild_move_m") * 2.0
 	for code: String in session.kernel.data.burgs:
-		var b: Dictionary = session.kernel.data.burgs[code]
-		var point := _ctx.to_world(Vector2(float(b["x"]), float(b["y"])))
+		var b := session.kernel.data.burgs[code]
+		var point := _ctx.to_world(b.at)
 		var distance := point.distance_to(at)
 		if code != first and distance < limit and distance > farthest:
 			second = code
 			farthest = distance
 	assert_ne(second, "", "the pack has another settlement inside the unchanged range")
 	if second == "": return
-	var burg: Dictionary = session.kernel.data.burgs[second]
-	_layer.houses_override[second] = [Map3DHouse.new(_layer.houses_override[first][0].type, _ctx.to_world(Vector2(float(burg["x"]), float(burg["y"]))))]
+	var burg := session.kernel.data.burgs[second]
+	_layer.houses_override[second] = [Map3DHouse.new(_layer.houses_override[first][0].type, _ctx.to_world(burg.at))]
 	_layer.refresh(at)
 	_layer.finish()
 	var batches: Array = _layer.get_children().filter(func(n: Node) -> bool: return n.get_meta("house_type", "") == "chapel")
@@ -334,8 +334,8 @@ func test_the_far_batch_follows_the_settlements_in_sight() -> void:
 	var view_m := session.kernel.data.bal("map3d_house_view_m")
 	var places: Dictionary = {}
 	for code: String in session.kernel.data.burgs:
-		var burg: Dictionary = session.kernel.data.burgs[code]
-		var stands := _ctx.to_world(Vector2(float(burg["x"]), float(burg["y"])))
+		var burg := session.kernel.data.burgs[code]
+		var stands := _ctx.to_world(burg.at)
 		if stands.distance_to(at) < view_m * 2.0:
 			places[code] = stands
 			_layer.houses_override[code] = [Map3DHouse.new("chapel", stands)]
@@ -437,8 +437,8 @@ func test_no_house_goes_missing_while_the_near_batches_are_made() -> void:
 func __villages_in_sight(houses: int) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for code: String in session.kernel.data.burgs:
-		var burg: Dictionary = session.kernel.data.burgs[code]
-		var at := _ctx.to_world(Vector2(float(burg["x"]), float(burg["y"])))
+		var burg := session.kernel.data.burgs[code]
+		var at := _ctx.to_world(burg.at)
 		if at.distance_to(_home()) < session.kernel.data.bal("map3d_house_view_m"):
 			out.append(at)
 			var rows: Array = []
@@ -544,8 +544,8 @@ func test_houses_out_of_sight_are_seated_ahead_the_nearest_first() -> void:
 	codes.sort()
 	var houses := {}
 	for code: String in codes.slice(0, 5):
-		var b: Dictionary = session.kernel.data.burgs[code]
-		houses[code] = [Map3DHouse.new("chapel", _ctx.to_world(Vector2(float(b["x"]), float(b["y"]))))]
+		var b := session.kernel.data.burgs[code]
+		houses[code] = [Map3DHouse.new("chapel", _ctx.to_world(b.at))]
 	_layer.houses_override = houses
 	_layer.refresh(Vector2.ONE * 1e7)  # nothing in sight
 	assert_false(houses.values().any(func(l: Array) -> bool: return l[0].seat.is_finite()))

@@ -21,6 +21,7 @@ static var _pristine: DataRepository
 ## Each entry is one campaign state (~12 MB): 12 hold ~150 MB.
 const CAMPAIGN_CACHE_SIZE := 12
 static var _campaigns := {}   # key -> pristine GameState, least recently used first
+static var _fields := {}   # a row's script -> its fields' names
 static var _grids := {}   # water_open -> the pristine pack's MarchPath (null: none)
 
 
@@ -187,8 +188,62 @@ static func content_hash(data: DataRepository) -> int:
 	var h := 0
 	for p: Dictionary in data.get_property_list():
 		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not String(p["name"]).ends_with("_cache"):
-			h = hash([h, p["name"], data.get(p["name"])])
+			var held: Variant = data.get(p["name"])
+			h = hash([h, p["name"], __cells(held) if __holds_objects(held) else held])
 	return h
+
+
+## A table of row objects (Burg, ActionSignature, …), by its type.
+static func __holds_objects(held: Variant) -> bool:
+	return (held is Dictionary and (held as Dictionary).get_typed_value_script() != null) \
+		or (held is Array and (held as Array).get_typed_script() != null)
+
+
+## Every value of every row of a table of objects, in order: what two equal tables have in common.
+static func __cells(table: Variant) -> Array:
+	var out := []
+	for key: Variant in (table if table is Dictionary else range(table.size())):
+		out.append(key)
+		__add_cells(table[key], out)
+	return out
+
+
+static func __add_cells(row: Object, out: Array) -> void:
+	for field in __fields_of(row):
+		var held: Variant = row.get(field)
+		if held is Object:
+			__add_cells(held, out)
+		else:
+			out.append(held)
+
+
+## A row of the caller's own, with whatever it holds.
+static func __own_row(row: Object) -> Object:
+	var out: Object = (row.get_script() as GDScript).new()
+	for field in __fields_of(row):
+		var held: Variant = row.get(field)
+		if held is Object:
+			held = __own_row(held)
+		elif held is Dictionary or held is Array:
+			held = held.duplicate(true)
+		out.set(field, held)
+	return out
+
+
+static func __fields_of(row: Object) -> Array:
+	var script: Script = row.get_script()
+	if not _fields.has(script):
+		_fields[script] = row.get_property_list().filter(func(p: Dictionary) -> bool:
+			return p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE).map(func(p: Dictionary) -> String: return p["name"])
+	return _fields[script]
+
+
+## `row` with the fields a test names, for a pack made by hand:
+## `SuiteData.filled(Burg.new(), {"code": "a", "at": Vector2(2, 3)})`.
+static func filled(row: Object, fields: Dictionary) -> Variant:
+	for field: String in fields:
+		row.set(field, fields[field])
+	return row
 
 
 static func _copy(src: DataRepository, out := DataRepository.new()) -> DataRepository:
@@ -200,14 +255,21 @@ static func _copy(src: DataRepository, out := DataRepository.new()) -> DataRepos
 		if name.ends_with("_cache"):
 			continue   # memos start empty in every copy
 		var v: Variant = src.get(name)
-		if v is Dictionary or v is Array:
+		if name == "provinces_by_id":
+			continue   # the copy finds its own provinces again
+		if __holds_objects(v):
+			var table: Variant = v.duplicate()
+			for key: Variant in (table if table is Dictionary else range(table.size())):
+				table[key] = __own_row(table[key])
+			out.set(name, table)
+		elif v is Dictionary or v is Array:
 			out.set(name, v.duplicate(true))
 		else:
 			out.set(name, v)
-	# The named tables (repo.burgs, repo.provinces, …) ARE world_tables' rows
+	# The named tables (repo.routes, repo.markers, …) ARE world_tables' rows
 	# in a loaded repository, one object under two names; copied one by one
-	# they would come apart, and a test editing repo.burgs would not reach
-	# world_table("political", "burgs") as it does in the game.
+	# they would come apart, and a test editing repo.routes would not reach
+	# world_table("geography", "routes") as it does in the game.
 	for domain: String in src.world_tables:
 		for area: String in src.world_tables[domain]:
 			var table: Variant = src.world_tables[domain][area]

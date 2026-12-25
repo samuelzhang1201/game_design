@@ -214,7 +214,7 @@ func test_lay_hazard_is_idempotent() -> void:
 	assert_eq(h.start, state.tick)
 	assert_eq(h.end, state.tick + int(Hazards.kind_of(repo, "Raided").get("months")))
 	assert_eq(h.cells, MapManors.manors_of_province(repo, foreign, state))
-	var plain := String((repo.provinces[foreign] as Dictionary).get("label", foreign))
+	var plain := repo.provinces[foreign].label
 	assert_eq(Words.text(repo, state, h.label), "foraging in " + plain)
 	var rev := state.hazards_rev
 	state.tick += 1

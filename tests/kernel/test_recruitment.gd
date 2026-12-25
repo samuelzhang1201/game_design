@@ -15,10 +15,10 @@ func before_each() -> void:
 	var towns := repo.burgs.keys()
 	towns.sort()
 	for code: String in towns:
-		if String(repo.burgs[code]["kingdom_code"]) == realm:
+		if repo.burgs[code].kingdom_code == realm:
 			town = code
 			break
-	province = String(repo.burgs[town]["province_code"])
+	province = repo.burgs[town].province_code
 	state.army_roster.clear()
 	state.regiments.clear()
 	state.foes.clear()
@@ -59,7 +59,7 @@ func test_quote_and_paid_reservation_include_commander_without_free_supplies() -
 	assert_eq(RecruitmentSystem.recruit(repo, state, request).error, Msg.ok())
 	assert_eq(int(state.metrics["treasury"]), 560)
 	assert_eq(Words.text(repo, state, state.world_log.back().reason), "paid personnel and equipment for a new regiment mustering at %s"
-		% String(repo.burgs[request.assembly_town]["label"]), "it has no name yet")
+		% repo.burgs[request.assembly_town].label, "it has no name yet")
 	assert_eq(MilitaryPopulation.available(repo, state, province, "rural_population"), 400)
 	assert_eq(int(WorldLedger.value_of(repo, state, MilitaryPopulation.path(province, "rural_population"))), 1000)
 	assert_eq(state.army_roster.size(), 0, "assembling people cannot be commanded or drawn as ready")
@@ -242,11 +242,11 @@ func test_fleet_crews_assemble_at_real_water_and_can_receive_port_reinforcements
 	var ports := repo.burgs.keys()
 	ports.sort()
 	for burg: String in ports:
-		if String(repo.burgs[burg].get("is_port", "0")) == "1" \
+		if repo.burgs[burg].is_port \
 				and ArmyGround.holds(repo, state, repo.resolve_realm("player_realm"), burg):
 			town = burg
 			break
-	province = String(repo.burgs[town]["province_code"])
+	province = repo.burgs[town].province_code
 	state.world[MilitaryPopulation.path(province, "urban_population")] = 1000
 	repo.recruitment["fleet"] = {"arm": "fleet", "commoner_gold": "1", "noble_gold": "2", "commander_gold": "0",
 		"equipment_gold_per_element": "3", "build_days": "2", "requires_port": "1"}
@@ -394,10 +394,10 @@ func test_all_arms_reserve_living_headroom_before_payment() -> void:
 		if choices.is_empty(): continue
 		if arm == "fleet":
 			for burg: String in repo.burgs:
-				if String(repo.burgs[burg].get("is_port", "0")) == "1" and ArmyGround.holds(repo, state, repo.resolve_realm("player_realm"), burg):
+				if repo.burgs[burg].is_port and ArmyGround.holds(repo, state, repo.resolve_realm("player_realm"), burg):
 					town = burg
 					break
-			province = String(repo.burgs[town]["province_code"])
+			province = repo.burgs[town].province_code
 			state.world[MilitaryPopulation.path(province, "rural_population")] = 10000
 		request.arm = arm
 		request.commander_id = choices[0]
@@ -463,7 +463,7 @@ func test_legacy_paid_new_fleet_is_partitioned_and_completes_once() -> void:
 	state = SuiteData.campaign(repo, 42)
 	state.metrics.treasury = 1000000
 	for burg: String in repo.burgs:
-		if String(repo.burgs[burg].get("is_port", "0")) == "1" and ArmyGround.holds(repo, state, repo.resolve_realm("player_realm"), burg):
+		if repo.burgs[burg].is_port and ArmyGround.holds(repo, state, repo.resolve_realm("player_realm"), burg):
 			town = burg
 			break
 	province = String(repo.burgs[town].province_code)
@@ -591,11 +591,11 @@ func test_a_regiment_the_crown_recruits_in_a_houses_province_is_the_kings() -> v
 	towns.sort()
 	town = ""
 	for code: String in towns:
-		if String(repo.burgs[code]["kingdom_code"]) == realm and String(repo.burgs[code]["province_code"]) in harrow:
+		if repo.burgs[code].kingdom_code == realm and repo.burgs[code].province_code in harrow:
 			town = code
 			break
 	assert_ne(town, "")
-	province = String(repo.burgs[town]["province_code"])
+	province = repo.burgs[town].province_code
 	assert_eq(MapManors.controller_of(repo, state, province), "Harrow")
 	state.world[MilitaryPopulation.path(province, "rural_population")] = 1000
 	request.source_province = province
@@ -614,10 +614,10 @@ func test_a_regiment_the_crown_recruits_in_a_houses_province_is_the_kings() -> v
 func _house_province() -> String:
 	var realm := repo.resolve_realm("player_realm")
 	for code: String in repo.burgs:
-		var holder := MapManors.controller_of(repo, state, String(repo.burgs[code]["province_code"]))
-		if String(repo.burgs[code]["kingdom_code"]) == realm and holder != "" and holder != MapManors.crown(state) \
+		var holder := MapManors.controller_of(repo, state, repo.burgs[code].province_code)
+		if repo.burgs[code].kingdom_code == realm and holder != "" and holder != MapManors.crown(state) \
 				and state.houses.has(holder) and ArmyGround.holds(repo, state, realm, code):
-			province = String(repo.burgs[code]["province_code"])
+			province = repo.burgs[code].province_code
 			town = code
 			request.source_province = province
 			request.assembly_town = town

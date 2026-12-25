@@ -45,9 +45,9 @@ func test_set_rides_to_the_town_and_opens_the_line_on_delivery() -> void:
 	actions.execute(req, s)
 	assert_eq(s.couriers.size(), 1)
 	var c: Courier = s.couriers[0]
-	var b: Dictionary = repo.burgs[town]
+	var b := repo.burgs[town]
 	assert_eq(c.aim(),
-		ArmyRoute.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"]))), "he rides for the town")
+		ArmyRoute.pack_to_metres(repo, b.at), "he rides for the town")
 	assert_eq(SupplyLines.state_of(s, code), SupplyLines.ORDERED)
 	_run_until_no_couriers()
 	var ln := SupplyLines.line(s, code)
@@ -202,7 +202,7 @@ func test_a_supply_courier_does_not_move_the_march_readers() -> void:
 	var towns: Array = SupplyLines.eligibility(repo, s, code).keys()
 	towns.sort()
 	for t: String in towns:
-		var p := Vector2(float(repo.burgs[t]["x"]), float(repo.burgs[t]["y"]))
+		var p := repo.burgs[t].at
 		if p.distance_to(at) > 5.0:
 			dest = p
 			break
@@ -219,7 +219,7 @@ func test_a_town_bound_courier_is_named_by_its_town() -> void:
 	var code := _land()
 	var town := _eligible(code)
 	var c := _order_set(code, town, 1000)
-	var tl := String(repo.burgs[town]["label"])
+	var tl := repo.burgs[town].label
 	var rl := Units.label_of(repo, code)
 	assert_eq(Words.text(repo, s, CourierCard.title(repo, s, c.id)), "Courier to " + tl)
 	assert_eq(Words.text(repo, s, CourierCard.card(repo, s, c.id).fact("carrying").text), "Supply orders for " + rl)
@@ -289,8 +289,8 @@ func test_the_town_estimate_is_the_supply_couriers_ride() -> void:
 	var towns: Array = e.keys().filter(func(t: String) -> bool: return Msg.is_ok(e[t]))
 	towns.sort()
 	var town := String(towns[towns.size() - 1])
-	var b: Dictionary = repo.burgs[town]
-	var eta := CourierSystem.eta_days_to(repo, s, CourierSystem.ORDINARY, Vector2(float(b["x"]), float(b["y"])))
+	var b := repo.burgs[town]
+	var eta := CourierSystem.eta_days_to(repo, s, CourierSystem.ORDINARY, b.at)
 	var c := _order_set(code, town, 1000)
 	assert_eq(CourierSystem.days_left(repo, s, c), eta)
 	assert_gt(eta, 0)

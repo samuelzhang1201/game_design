@@ -91,7 +91,7 @@ func test_quality_is_shifted_by_walls() -> void:
 	var codes := repo.burgs.keys()
 	codes.sort()
 	for code: String in codes:
-		var feats := String((repo.burgs[code] as Dictionary).get("features", "")).split("|")
+		var feats := repo.burgs[code].features
 		if not ("walls" in feats or "citadel" in feats):
 			continue
 		if not cells.has(code):

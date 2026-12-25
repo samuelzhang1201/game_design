@@ -132,7 +132,7 @@ func test_a_regiment_is_in_the_province_it_marched_into() -> void:
 	entry.x_m = m.x
 	entry.y_m = m.y
 	assert_eq(ArmyTerrain.province_of(repo, s, reg), there)
-	var label := String(repo.provinces[there]["label"])
+	var label := repo.provinces[there].label
 	assert_eq(MapRegiments.army_card(repo, code, s).fact("quartered_in").text, label,
 		"the card names the province it is in now")
 

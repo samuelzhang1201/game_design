@@ -43,8 +43,8 @@ func _stance(code: String, stance: String) -> ActionRequest:
 func test_the_order_is_a_real_order_with_a_cost() -> void:
 	assert_true(repo.actions.has("ARMY_STANCE"), "an action row")
 	assert_true(repo.order_costs.has("ARMY_STANCE"), "a cost row (invariant 8)")
-	assert_true(repo.signatures.any(func(r: Dictionary) -> bool:
-		return String(r["action_code"]) == "ARMY_STANCE"), "an opinion signature")
+	assert_true(repo.signatures.any(func(r: ActionSignature) -> bool:
+		return r.action_code == "ARMY_STANCE"), "an opinion signature")
 
 
 func test_a_stance_must_be_a_row_of_the_table() -> void:

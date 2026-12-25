@@ -23,7 +23,7 @@ static func rows(repo: DataRepository, state: GameState) -> Array[ManorBar]:
 	var everything := Intel.dev_all
 	var provinces: Array = MapManors.controlled_provinces(repo, state)
 	if everything:
-		provinces = repo.world_table("political", "provinces").keys()
+		provinces = repo.provinces.keys()
 	for prov in provinces:
 		for cell: int in MapManors.manors_of_province(repo, String(prov), state):
 			if seen.has(cell):
@@ -65,7 +65,7 @@ static func row_of(repo: DataRepository, state: GameState, cell: int) -> ManorBa
 	if state == null:
 		return null
 	var province := MapManors.province_of(repo, cell, state)
-	var known := repo.world_table("political", "provinces").has(province) if Intel.dev_all \
+	var known := repo.provinces.has(province) if Intel.dev_all \
 		else province in MapManors.controlled_provinces(repo, state)
 	if known and cell in MapManors.manors_of_province(repo, province, state):
 		return __known(repo, state, cell)

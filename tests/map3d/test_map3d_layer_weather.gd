@@ -81,8 +81,8 @@ func test_a_forced_sky_covers_every_province() -> void:
 	var w := _layer()
 	w.set_override("snow")
 	w.step()
-	var p: Dictionary = repo.provinces[repo.provinces.keys()[0]]
-	var xz := ctx.to_world(Vector2(float(p["center_x"]), float(p["center_y"])))
+	var p := repo.provinces[repo.provinces.keys()[0]]
+	var xz := ctx.to_world(p.at)
 	assert_gt(w.look_at(xz).b, 0.5, "snow under a forced snowfall")
 	w.set_override("snow,rain")
 	w.step()

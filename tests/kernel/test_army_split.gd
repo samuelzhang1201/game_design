@@ -126,7 +126,7 @@ func test_one_royal_train_a_gunned_kingdom_at_its_capital() -> void:
 		assert_eq(total, int(guns[k]))
 		assert_lte(Personnel.unit_capacity(repo, t), int(repo.bal("army_living_cap_men")))
 		assert_eq(t.parent_code, "")
-		assert_eq(t.camp_town, String(repo.kingdoms[k]["capital_burg"]))
+		assert_eq(t.camp_town, repo.kingdoms[k].capital_burg)
 
 
 func test_one_royal_household_a_kingdom_from_the_regiment_nearest_the_capital() -> void:
@@ -134,8 +134,8 @@ func test_one_royal_household_a_kingdom_from_the_regiment_nearest_the_capital() 
 	var royals: Array = roster.values().filter(func(r: Unit) -> bool:
 		return r.kingdom_code == realm and r.is_royal)
 	assert_eq(royals.size(), 1)
-	var cap: Dictionary = repo.burgs[String(repo.kingdoms[realm]["capital_burg"])]
-	var seat := Vector2(float(cap["x"]), float(cap["y"]))
+	var cap := repo.burgs[repo.kingdoms[realm].capital_burg]
+	var seat := cap.at
 	var nearest := ""
 	var best := INF
 	for r: Dictionary in _pack_rows():
@@ -177,8 +177,8 @@ func test_only_the_seat_stands_within_its_towns_reach() -> void:
 		if r.is_naval or town == "" or String(seats.get(town, "")) == code:
 			continue
 		camped += 1
-		var b: Dictionary = repo.burgs[town]
-		var d := r.at_px().distance_to(Vector2(float(b["x"]), float(b["y"])))
+		var b := repo.burgs[town]
+		var d := r.at_px().distance_to(b.at)
 		assert_gt(d, ArmyTerrain.town_reach_px(repo, b), "%s camps inside %s's reach" % [code, town])
 	assert_gt(camped, 0, "premise: some unit camps round a town")
 
@@ -190,9 +190,9 @@ func test_at_most_one_seat_a_town_held_by_its_holder() -> void:
 		var code := String(seats[town])
 		assert_false(seen.has(code), "one unit holds one seat")
 		seen[code] = true
-		var b: Dictionary = repo.burgs[town]
+		var b := repo.burgs[town]
 		assert_eq(roster[code].kingdom_code,
-			MapOwnership.owner_of(repo, null, String(b["province_code"])))
+			MapOwnership.owner_of(repo, null, b.province_code))
 		assert_eq(ArmyRoute.pack_to_metres(repo, roster[code].at_px()),
 			ArmyGround.town_point_m(repo, town), "the seat stands on the town's point")
 
@@ -286,7 +286,7 @@ func test_a_kingdom_with_no_capital_keeps_its_guns() -> void:
 		if String(r["kingdom_code"]) == gunned and String(r.get("is_naval", "0")) != "1":
 			first = r
 			break
-	r2.kingdoms[gunned]["capital_burg"] = ""
+	r2.kingdoms[gunned].capital_burg = ""
 	var ro: Dictionary = ArmySplit.split(r2).roster
 	var men := 0
 	var train: Unit = null
@@ -301,7 +301,7 @@ func test_a_kingdom_with_no_capital_keeps_its_guns() -> void:
 	if train != null:
 		var at := Vector2(float(first["x"]), float(first["y"]))
 		var town := ArmyTerrain.town_at(r2, at)
-		if town != "" and MapOwnership.owner_of(r2, null, String(r2.burgs[town].get("province_code", ""))) != gunned:
+		if town != "" and MapOwnership.owner_of(r2, null, r2.burgs[town].province_code) != gunned:
 			town = ""
 		assert_eq(train.camp_town, town, "it camps by the first land regiment's town")
 

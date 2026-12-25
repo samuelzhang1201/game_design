@@ -26,8 +26,7 @@ class Seat:
 ## landmark (data/screens/map3d/map3d_houses.csv `role`).
 static func seat_of(repo: DataRepository, houses: Dictionary, origin_px: Vector2, town_xz: Vector2) -> Seat:
 	for code: String in repo.burgs:
-		var b: Dictionary = repo.burgs[code]
-		if Vector2(float(b["x"]), float(b["y"])) != origin_px:
+		if repo.burgs[code].at != origin_px:
 			continue
 		var list: Array = houses.get(code, [])
 		var h: Map3DHouse = list[0] if not list.is_empty() else null
@@ -122,10 +121,9 @@ static func dress_physical(repo: DataRepository, houses: Dictionary, road: Map3D
 
 static func __physical_seat(repo: DataRepository, houses: Dictionary, at: Vector2, to_world: Callable) -> Seat:
 	for code: String in houses:
-		var b: Dictionary = repo.burgs.get(code, {})
-		if b.is_empty():
+		if not repo.burgs.has(code):
 			continue
-		var px := Vector2(float(b["x"]), float(b["y"]))
+		var px := repo.burgs[code].at
 		var town: Vector2 = to_world.call(px)
 		if at.distance_to(town) < SAME_M:
 			return seat_of(repo, houses, px, town)

@@ -17,7 +17,7 @@ func _init() -> void:
 	for pair: String in __arg("--set", "").split(",", false):
 		var row := pair.split("=")
 		if row[0] == "rest":
-			__repo.actions[CouncilDebates.RULE]["cooldown_ticks"] = row[1]
+			__repo.actions[CouncilDebates.RULE].cooldown_ticks = int(row[1])
 		else:
 			__repo.balance[row[0]] = float(row[1])
 	for reign: String in __arg("--seeds", "1,2").split(",", false):

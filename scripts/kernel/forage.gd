@@ -44,7 +44,7 @@ static func _count(repo: DataRepository) -> Dictionary:
 		var prow: Dictionary = p
 		if not food.has(String(prow["good_code"])):
 			continue
-		var prov := String((repo.burgs.get(String(prow["burg_code"]), {}) as Dictionary).get("province_code", ""))
+		var prov := repo.province_of_burg(String(prow["burg_code"]))
 		if prov == "":
 			continue
 		out[prov] = int(out.get(prov, 0)) + int(float(prow.get("units", 0)))

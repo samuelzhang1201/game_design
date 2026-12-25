@@ -210,7 +210,7 @@ func test_the_cards_the_slip_and_the_news_say_it_plainly() -> void:
 	_place(6.0)
 	_no_cut()
 	var ev := SupplyLines.day_step(repo, s)
-	var label := String(repo.burgs[town]["label"])
+	var label := repo.burgs[town].label
 	var reg := Units.label_of(repo, code, s)
 	var broken := "Broken: %s lies ahead of the column, on the frontier side — choose a supply town behind it" % label
 	var stat := MapRegiments.army_card(repo, code, s).stat("army_supply_line")

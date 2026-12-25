@@ -31,7 +31,7 @@ func test_start_rings_are_the_tables() -> void:
 
 ## The player's capital, and its point in metres (well inside its province).
 func _cap() -> String:
-	return String(repo.kingdoms[repo.resolve_realm("player_realm")]["capital_burg"])
+	return repo.kingdoms[repo.resolve_realm("player_realm")].capital_burg
 
 
 func _land_m() -> Vector2i:
@@ -79,7 +79,7 @@ func test_ground_given_back_is_free_but_for_another_unit_there() -> void:
 func test_with_no_clearance_a_taken_point_blocks_half_a_pitch() -> void:
 	var r2 := SuiteData.no_clearance(SuiteData.repo())
 	var taken := ArmyGround.new_taken(r2)
-	var p := ArmyGround.town_point_m(r2, String(r2.kingdoms[r2.resolve_realm("player_realm")]["capital_burg"]))
+	var p := ArmyGround.town_point_m(r2, r2.kingdoms[r2.resolve_realm("player_realm")].capital_burg)
 	ArmyGround.take(taken, p)
 	@warning_ignore("integer_division")
 	var half := int(r2.bal("army_slot_spacing_m")) / 2
@@ -120,7 +120,7 @@ func test_the_first_camp_round_the_capital_is_outside_its_reach() -> void:
 	var c := _land_m()
 	var spacing := int(repo.bal("army_slot_spacing_m"))
 	var reach_m := ArmyGround.town_reach_m(repo, _cap())
-	assert_eq(reach_m, float(repo.army_town_reach[String(repo.burgs[_cap()]["group"])]) * 1000.0)
+	assert_eq(reach_m, float(repo.army_town_reach[repo.burgs[_cap()].group]) * 1000.0)
 	var got := ArmyGround.free_slot(repo, c, "infantry", ArmyGround.new_taken(repo), _cap())
 	assert_ne(got, ArmyGround.NONE)
 	assert_gte(_ring_of(c, got, spacing), ArmyGround.clear_rings(reach_m, spacing))
@@ -176,7 +176,7 @@ func _realm() -> String:
 
 ## The player's seated unit at its capital, the capital, and the units camped there.
 func _capital(s: GameState) -> Dictionary:
-	var town := String(repo.kingdoms[_realm()]["capital_burg"])
+	var town := repo.kingdoms[_realm()].capital_burg
 	var camped: Array = []
 	for r: Unit in MapRegiments.regiments_of(repo, _realm(), s):
 		var c := r.regiment_code
@@ -235,7 +235,7 @@ func test_marching_out_empties_the_seat_and_the_camp_stays_put() -> void:
 func test_with_clearance_off_marching_out_leaves_the_seat_empty() -> void:
 	var r := SuiteData.no_clearance(repo)
 	var s := SuiteData.campaign(r, 42)
-	var town := String(r.kingdoms[r.resolve_realm("player_realm")]["capital_burg"])
+	var town := r.kingdoms[r.resolve_realm("player_realm")].capital_burg
 	var old := ArmyGround.seat_of(r, s, town)
 	assert_ne(old, "", "the capital is seated at the start")
 	var here := ArmyRoute.position_of(r, s, Units.row(r, old, s))
@@ -322,7 +322,7 @@ func test_a_foreign_town_is_the_field() -> void:
 	var codes := repo.burgs.keys()
 	codes.sort()
 	for t: String in codes:
-		if MapOwnership.owner_of(repo, s, String(repo.burgs[t]["province_code"])) != _realm():
+		if MapOwnership.owner_of(repo, s, repo.burgs[t].province_code) != _realm():
 			foreign = t
 			break
 	var tp := ArmyRoute.metres_to_pack(repo, ArmyGround.town_point_m(repo, foreign))
@@ -436,7 +436,7 @@ func test_a_lost_town_loses_its_seat() -> void:
 		if k != _realm():
 			foe = k
 			break
-	MapOwnership.set_owner(repo, s, String(repo.burgs[town]["province_code"]), foe, "test: the town falls")
+	MapOwnership.set_owner(repo, s, repo.burgs[town].province_code, foe, "test: the town falls")
 	ArmyGround.reconcile(repo, s)
 	assert_false(s.town_seat.has(town))
 
@@ -499,11 +499,11 @@ func test_a_harbour_slot_at_sea_is_not_free() -> void:
 	# coast loop, each with a land cell by cell_at. Here: from every port town, the first point east of it outside the loops.
 	var found := 0
 	for code: String in repo.burgs:
-		var b: Dictionary = repo.burgs[code]
-		if String(b.get("is_port", "0")) != "1":
+		var b := repo.burgs[code]
+		if not b.is_port:
 			continue
 		for step in range(1, 20):
-			var p := Vector2(float(b["x"]) + step, float(b["y"]))
+			var p := Vector2(b.at.x + step, b.at.y)
 			if not MapEconomy.is_dry(repo, p):
 				assert_false(ArmyGround.is_free(repo, ArmyGround.new_taken(repo), ArmyRoute.pack_to_metres(repo, p),
 					true), "%s +%d px is sea" % [code, step])

@@ -31,8 +31,8 @@ func _keep(codes: Array) -> int:
 
 ## Puts one foe column in the middle of `province`.
 func _foe_in(province: String) -> void:
-	var prov: Dictionary = data.provinces[province]
-	var m := ArmyRoute.pack_to_metres(data, Vector2(float(prov["center_x"]), float(prov["center_y"])))
+	var prov := data.provinces[province]
+	var m := ArmyRoute.pack_to_metres(data, prov.at)
 	var host: Dictionary = data.raid_hosts[0]
 	host["appear_day"] = s.absolute_day() - 10
 	EnemyAi.spawn(data, s, host)
@@ -109,7 +109,7 @@ func test_an_empty_purse_still_sends_one() -> void:
 func test_by_default_a_regiment_on_a_towns_seat_stays() -> void:
 	_regard(25)
 	var code := String(_four()[0])
-	var town := String(data.provinces[String(HouseContract.provinces_of(data, s, "Harrow")[0])]["capital_burg"])
+	var town := data.provinces[String(HouseContract.provinces_of(data, s, "Harrow")[0])].capital_burg
 	s.town_seat[town] = code
 	assert_eq(ArmyGround.seated_in(data, s, code), town)
 	var sent: Array = HouseSummons.answer(data, s, "Harrow", []).sent

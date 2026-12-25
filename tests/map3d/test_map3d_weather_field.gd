@@ -34,8 +34,8 @@ func _largest() -> String:
 
 ## A land texel deep inside `province`: its seat's pack point.
 func _seat_px(province: String) -> Vector2:
-	var p: Dictionary = repo.provinces[province]
-	return Vector2(float(p["center_x"]), float(p["center_y"]))
+	var p := repo.provinces[province]
+	return p.at
 
 
 func test_each_kind_names_its_look_in_weather_csv() -> void:

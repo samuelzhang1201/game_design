@@ -20,12 +20,12 @@ func test_a_town_gets_a_card() -> void:
 	session.run(&"start_campaign", [42])
 	var p := _panel()
 	await wait_process_frames(1)
-	var realm: Dictionary = session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
-	var code := String(realm["capital_burg"])
+	var realm := session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
+	var code := realm.capital_burg
 	p.show_target(MapTarget.burg(code))
 	await wait_process_frames(1)
 	assert_true(p.visible)
-	assert_eq(p.title_label().text, String(session.kernel.data.burgs[code]["label"]))
+	assert_eq(p.title_label().text, session.kernel.data.burgs[code].label)
 	assert_true(p.subtitle_label().visible, "the province and kingdom line")
 	var texts := _grid_texts(p)
 	assert_has(texts, "Population")
@@ -67,7 +67,7 @@ func test_own_province_gets_a_card_and_foreign_land_the_basics() -> void:
 	assert_false(p.hint_label().visible)
 	var foreign := ""
 	for code: String in session.kernel.data.provinces:
-		if String(session.kernel.data.provinces[code]["kingdom_code"]) != session.kernel.data.resolve_realm("player_realm"):
+		if session.kernel.data.provinces[code].kingdom_code != session.kernel.data.resolve_realm("player_realm"):
 			foreign = code
 			break
 	p.show_province(foreign)
@@ -98,7 +98,7 @@ func test_a_card_wears_the_arms_of_its_house() -> void:
 	await wait_process_frames(1)
 	assert_same(p.shield().texture,
 		HouseArms.texture_of_house(session.kernel.data, session.kernel.state, MapManors.owner_of(session.kernel.data, session.kernel.state, cell)))
-	var town := String(session.kernel.data.provinces[mine]["capital_burg"])
+	var town := session.kernel.data.provinces[mine].capital_burg
 	p.show_target(MapTarget.burg(town))
 	await wait_process_frames(1)
 	assert_same(p.shield().texture, HouseArms.texture_of_house(session.kernel.data, session.kernel.state, house))
@@ -261,7 +261,7 @@ func test_a_towns_spy_button_is_disabled_when_the_treasury_cannot_pay() -> void:
 	var burgs := session.kernel.data.burgs.keys()
 	burgs.sort()
 	for b: String in burgs:
-		if not SpySystem.province_controlled(session.kernel.data, session.kernel.state, String(session.kernel.data.burgs[b].get("province_code", ""))):
+		if not SpySystem.province_controlled(session.kernel.data, session.kernel.state, session.kernel.data.burgs[b].province_code):
 			code = b
 			break
 	assert_ne(code, "", "a town the crown does not control")
@@ -589,8 +589,8 @@ func test_the_longest_fogged_and_reported_fact_labels_never_widen_the_left_colum
 			foreign_prov = code
 			break
 	assert_ne(foreign_prov, "", "a foreign province")
-	var prov_row: Dictionary = session.kernel.data.provinces[foreign_prov]
-	var prov_centre := Vector2(float(prov_row.get("center_x", 0)), float(prov_row.get("center_y", 0)))
+	var prov_row := session.kernel.data.provinces[foreign_prov]
+	var prov_centre := prov_row.at
 	p.show_province(foreign_prov)
 	await wait_process_frames(1)
 	assert_lte(p.get_combined_minimum_size().x, ScreenLayout.LEFT_WIDTH,
@@ -608,13 +608,13 @@ func test_the_longest_fogged_and_reported_fact_labels_never_widen_the_left_colum
 	var burg_codes := session.kernel.data.burgs.keys()
 	burg_codes.sort()
 	for code: String in burg_codes:
-		var b: Dictionary = session.kernel.data.burgs[code]
-		if MapOwnership.owner_of(session.kernel.data, session.kernel.state, String(b["province_code"])) != realm:
+		var b := session.kernel.data.burgs[code]
+		if MapOwnership.owner_of(session.kernel.data, session.kernel.state, b.province_code) != realm:
 			foreign_burg = code
 			break
 	assert_ne(foreign_burg, "", "a foreign town")
-	var burg_row: Dictionary = session.kernel.data.burgs[foreign_burg]
-	var burg_centre := Vector2(float(burg_row["x"]), float(burg_row["y"]))
+	var burg_row := session.kernel.data.burgs[foreign_burg]
+	var burg_centre := burg_row.at
 	p.show_target(MapTarget.burg(foreign_burg))
 	await wait_process_frames(1)
 	assert_lte(p.get_combined_minimum_size().x, ScreenLayout.LEFT_WIDTH,
@@ -725,8 +725,8 @@ func test_a_province_card_reads_in_sections() -> void:
 	session.run(&"start_campaign", [42])
 	var p := _panel()
 	await wait_process_frames(1)
-	var realm: Dictionary = session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
-	var capital := String(session.kernel.data.burgs[String(realm["capital_burg"])]["province_code"])
+	var realm := session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
+	var capital := session.kernel.data.burgs[realm.capital_burg].province_code
 	p.show_province(capital)
 	await wait_process_frames(2)
 	assert_not_null(p.fields().get_node_or_null("Section_holding"), "the holding's heading")

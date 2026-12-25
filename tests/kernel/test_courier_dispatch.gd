@@ -46,8 +46,8 @@ func _marcher() -> String:
 
 
 func _capital_px() -> Vector2:
-	var b: Dictionary = repo.burgs[String(repo.kingdoms[repo.resolve_realm("player_realm")]["capital_burg"])]
-	return Vector2(float(b["x"]), float(b["y"]))
+	var b := repo.burgs[repo.kingdoms[repo.resolve_realm("player_realm")].capital_burg]
+	return b.at
 
 
 func test_a_courier_rides_from_the_capital_to_the_regiment() -> void:
@@ -79,8 +79,8 @@ func test_most_of_the_way_is_on_the_roads() -> void:
 func test_losing_the_capital_does_not_teleport_the_king_or_courier_origin() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var realm := repo.resolve_realm("player_realm")
-	var cap_code := String(repo.kingdoms[realm]["capital_burg"])
-	var prov := String(repo.burgs[cap_code]["province_code"])
+	var cap_code := repo.kingdoms[realm].capital_burg
+	var prov := repo.burgs[cap_code].province_code
 	var other := ""
 	var ks := repo.kingdoms.keys()
 	ks.sort()

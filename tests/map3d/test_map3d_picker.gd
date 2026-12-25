@@ -83,7 +83,7 @@ func _view() -> Map3DView:
 
 
 func _capital() -> String:
-	return String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
+	return session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")].capital_burg
 
 
 func test_the_picker_picks_what_the_view_picks() -> void:
@@ -103,7 +103,7 @@ func test_the_selection_speaks_through_the_views_signals() -> void:
 	var sel := v._selection
 	assert_not_null(sel)
 	watch_signals(v)
-	var province := String(session.kernel.data.burgs[_capital()]["province_code"])
+	var province := session.kernel.data.burgs[_capital()].province_code
 	sel.select(MapTarget.province(province))
 	assert_eq(str(get_signal_parameters(v, "object_selected")[0]), str(MapTarget.province(province)))
 	assert_eq(v._selection.target.code, province)
@@ -133,21 +133,21 @@ func test_a_town_is_still_clickable_with_no_dot_shown_in_the_no_dot_gap() -> voi
 	var v := _view()
 	var code := ""
 	for c: String in session.kernel.data.burgs:
-		if String(session.kernel.data.burgs[c].get("group", "")) == "town":
+		if session.kernel.data.burgs[c].group == "town":
 			code = c
 			break
 	assert_ne(code, "", "the pack has a town")
-	var burg: Dictionary = session.kernel.data.burgs[code]
+	var burg := session.kernel.data.burgs[code]
 	var house_m: float = session.kernel.data.bal("map3d_house_view_m")
 	var ctx := v.context()
 	var min_m := Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, ctx.meta, ctx.cam.view_size.y)
 	assert_gt(min_m, house_m, "the fixture's no-dot gap must be non-empty")
-	var ring_m := float(session.kernel.data.map3d_settlements[String(burg["group"])]["max_view_m"]) * Map3DLayerSettlements.fade_start()
+	var ring_m := float(session.kernel.data.map3d_settlements[burg.group]["max_view_m"]) * Map3DLayerSettlements.fade_start()
 	var far_m := minf(min_m, ring_m)
 	assert_gt(far_m, house_m, "the invisible-dot probe remains inside the town's pickable range")
 	var probe := (house_m + far_m) * 0.5
 	assert_lt(probe, min_m)
-	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])), probe)
+	v.look_at_pack(burg.at, probe)
 	assert_eq(str(v.pick_at(v.size * 0.5)), str(MapTarget.burg(code)))
 
 
@@ -285,8 +285,8 @@ func test_a_figure_clicked_picks_its_own_regiment_round_a_town() -> void:
 	var clicked := 0
 	for dist: float in [3000.0, 8000.0]:
 		for town: String in towns:
-			var b: Dictionary = session.kernel.data.burgs[town]
-			v.look_at_pack(Vector2(float(b["x"]), float(b["y"])), dist)
+			var b := session.kernel.data.burgs[town]
+			v.look_at_pack(b.at, dist)
 			await wait_process_frames(3)
 			var tally := _click_figures(v, me, cam, sc, units)
 			camped += tally[0]

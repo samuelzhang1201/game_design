@@ -23,7 +23,7 @@ func _of(events: Array, kind: String) -> Array:
 
 
 func _label(town: String) -> String:
-	return String(repo.burgs[town]["label"])
+	return repo.burgs[town].label
 
 
 ## The last manor_log line of `cell`.
@@ -263,7 +263,7 @@ func test_crown_occupation_and_liberation_reasons() -> void:
 	assert_eq(SiegeSystem.holder_of(repo, s, town), player, "the crown occupies it")
 	assert_eq(s.occupations[town].from, raider)
 	assert_eq(s.occupations[town].host, "")
-	assert_eq(MapOwnership.owner_of(repo, s, String(repo.burgs[town]["province_code"])), raider, "no province moves")
+	assert_eq(MapOwnership.owner_of(repo, s, repo.burgs[town].province_code), raider, "no province moves")
 	assert_eq(_of(SiegeSystem.settle_day(repo, s, []), "siege_ours_liberated").size(), 0, "a quiet day held")
 	Play.place(repo, s, unit, away, ArmySystem.ORDER_STANDBY)
 	ev = SiegeSystem.settle_day(repo, s, [])

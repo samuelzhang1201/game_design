@@ -44,40 +44,37 @@ const LIST_SEP := ", "
 
 ## A town's card; null for a town the pack does not know.
 static func burg_card(repo: DataRepository, state: GameState, code: String) -> FactCard.Land:
-	var b: Dictionary = repo.burgs.get(code, {})
-	if b.is_empty():
+	var b: Burg = repo.burgs.get(code)
+	if b == null:
 		return null
-	var province := String(b["province_code"])
+	var province := b.province_code
 	var owner := MapOwnership.owner_of(repo, state, province)
-	var econ: Dictionary = repo.world_row("economy", "burgs", code)
-	var culture: Dictionary = repo.world_row("society", "cultures", String(b.get("culture_code", "")))
-	var label := String(b["label"])
+	var culture: Dictionary = repo.world_row("society", "cultures", b.culture_code)
+	var label := b.label
 	var about := MapTarget.burg(code).on_map(repo)
 	var card := FactCard.Land.new("burg", code, label, owner, label)
-	card.subtitle = Msg.make("map.within", {"inner": MapObjects.province_title(repo.provinces.get(province, {})),
-		"outer": MapObjects.realm_title(repo.kingdoms.get(owner, {}))})
+	card.subtitle = Msg.make("map.within", {"inner": MapObjects.province_title(repo, province),
+		"outer": MapObjects.realm_title(repo, owner)})
 	card.house = MapObjects.house_name_of(repo, province)
-	card.center = Vector2(float(b["x"]), float(b["y"]))
+	card.center = b.at
 	card.ask = Msg.make("card.ask.what_known", {"name": label})
 	card.known = Intel.level(repo, state, about)
-	if String(b.get("is_port", "0")) == "1":
+	if b.is_port:
 		card.features.append("port")
-	for f: String in String(b.get("features", "")).split("|", false):
-		card.features.append(f)
-	card.say("group", __town_word("map.town_group.", String(b.get("group", ""))))
-	card.say("type", __town_word("map.town_type.", String(b.get("type", ""))))
-	card.say("culture", String(culture.get("label", b.get("culture_code", ""))))
-	var people := int(float(b.get("population", 0)))
+	card.features.append_array(b.features)
+	card.say("group", __town_word("map.town_group.", b.group))
+	card.say("type", __town_word("map.town_type.", b.type))
+	card.say("culture", String(culture.get("label", b.culture_code)))
 	if card.is_full():
-		card.say("population", MapRegiments.grouped(people))
+		card.say("population", MapRegiments.grouped(b.population))
 		card.production = production_of(repo, [code])
-		card.wealth = float(econ.get("product", 0.0))
-		card.treasury = float(econ.get("treasury", 0.0))
+		card.wealth = b.product
+		card.treasury = b.treasury
 	else:
 		# The population is said ONCE, by the estimate (which carries its
 		# source), not also as a plain fact.
 		card.estimates = __estimates(repo, state, about, [
-			["town_people", Msg.make("card.field.people"), people],
+			["town_people", Msg.make("card.field.people"), b.population],
 			["wealth", Msg.make("card.field.wealth"), Intel.wealth_tier(repo, state, province)],
 			["stance", Msg.make("card.field.stance"), Intel.stance_of(repo, state, owner)]], owner)
 	if state != null and TownStores.is_realm_town(repo, state, code):
@@ -125,44 +122,45 @@ static func __say_stores(card: FactCard.Land, repo: DataRepository, state: GameS
 ## The player's own province in full; foreign land only by what is commonly
 ## known (name, kingdom, house, seat). null for a province the pack does not know.
 static func province_card(repo: DataRepository, state: GameState, code: String) -> FactCard.Land:
-	var prov: Dictionary = repo.provinces.get(code, {})
-	if prov.is_empty():
+	var prov: Province = repo.provinces.get(code)
+	if prov == null:
 		return null
 	var owner := MapOwnership.owner_of(repo, state, code)
-	var label := String(prov["label"])
+	var label := prov.label
 	var about := MapTarget.province(code).on_map(repo)
-	var card := FactCard.Land.new("province", code, MapObjects.province_title(prov), owner, label)
-	card.subtitle = MapObjects.realm_title(repo.kingdoms.get(owner, {}))
+	var card := FactCard.Land.new("province", code, MapObjects.province_title(repo, code), owner, label)
+	card.subtitle = MapObjects.realm_title(repo, owner)
 	card.house = MapObjects.house_name_of(repo, code)
-	card.center = Vector2(float(prov.get("center_x", 0.0)), float(prov.get("center_y", 0.0)))
+	card.center = prov.at
 	card.ask = Msg.make("card.ask.what_known", {"name": label})
 	card.known = Intel.level(repo, state, about)
 	card.actions.append(MapObjects.spy_send_action(repo, state, card.center))
 	card.say("held_by", MapObjects.house_of(repo, code), house_page(repo, state, MapManors.province_house(repo, state, code)))
-	card.say("seat", MapObjects.label_in(repo.burgs, String(prov.get("capital_burg", ""))))
+	card.say("seat", repo.burg_label(prov.capital_burg))
 	card.say("weather", Weather.describe(repo, state, code))
 	var urban: Variant = WorldLedger.value_of(repo, state, "economy.provinces.%s.urban_population" % code)
 	var rural: Variant = WorldLedger.value_of(repo, state, "economy.provinces.%s.rural_population" % code)
 	if not card.is_full():
 		var true_people := (int(urban) + int(rural)) if (urban != null and rural != null) \
-			else int(float(prov.get("population", 0)))
+			else prov.population
 		card.estimates = __estimates(repo, state, about, [
 			["people", Msg.make("card.field.people"), true_people],
 			["wealth", Msg.make("card.field.wealth"), Intel.wealth_tier(repo, state, code)],
 			["stance", Msg.make("card.field.stance"), Intel.stance_of(repo, state, owner)]], owner)
 		return card
-	var towns: Array = []
-	for b: Dictionary in repo.burgs.values():
-		if String(b["province_code"]) == code:
+	var towns: Array[Burg] = []
+	for b: Burg in repo.burgs.values():
+		if b.province_code == code:
 			towns.append(b)
-	towns.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(float(a["population"])) > int(float(b["population"])))
+	towns.sort_custom(func(a: Burg, b: Burg) -> bool: return a.population > b.population)
 	var names: Array[String] = []
 	var codes: Array = []
-	for t: Dictionary in towns:
-		codes.append(String(t["burg_code"]))
+	for t in towns:
+		codes.append(t.code)
+		card.wealth += t.product
+		card.treasury += t.treasury
 	for i in mini(towns.size(), int(repo.bal("province_card_max_towns"))):
-		names.append(String(towns[i]["label"]))
+		names.append(towns[i].label)
 	# Who holds the province's manors (MANOR_SYSTEM.md §4) — the crown's
 	# own land is known in this detail; abroad it is not.
 	card.say("manors", holdings_text(repo, state, code))
@@ -172,11 +170,11 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 	if urban != null and rural != null:
 		card.say("population", Msg.make("card.population_towns", {"people": MapRegiments.grouped(int(urban) + int(rural)), "in_towns": MapRegiments.grouped(int(urban))}))
 	else:
-		card.say("population", String(prov.get("population", "—")))
+		card.say("population", str(prov.population))
 	var scale := float(repo.map_info.get("distance_scale", "1"))
-	card.say("area", "%s %s²" % [MapRegiments.grouped(roundi(float(prov.get("area", 0)) * scale * scale)),
+	card.say("area", "%s %s²" % [MapRegiments.grouped(roundi(float(prov.area) * scale * scale)),
 		String(repo.map_info.get("distance_unit", "px"))])
-	var biome: Dictionary = repo.biomes.get(int(float(prov.get("biome_id", "0"))), {})
+	var biome: Dictionary = repo.biomes.get(prov.biome_id, {})
 	if not biome.is_empty():
 		card.say("terrain", DataRepository.authored(biome, "label"))
 	card.say("towns", "%d%s" % [towns.size(), (": " + ", ".join(names)) if not names.is_empty() else ""])
@@ -191,10 +189,6 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 		card.say("regiments", LIST_SEP.join(regs))
 	if state != null:
 		__say_troubles(card, repo, state)
-	for c in codes:
-		var e: Dictionary = repo.world_row("economy", "burgs", String(c))
-		card.wealth += float(e.get("product", 0.0))
-		card.treasury += float(e.get("treasury", 0.0))
 	card.production = production_of(repo, codes)
 	return card
 
@@ -223,18 +217,16 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Fac
 	if not MapManors.is_manor(repo, cell):
 		return null
 	var province := MapManors.province_of(repo, cell, state)
-	var prov: Dictionary = repo.provinces.get(province, {})
 	var owner := MapOwnership.owner_of(repo, state, province)
-	var kingdom: Dictionary = repo.kingdoms.get(owner, {})
 	var label := MapManors.label_of(repo, cell)
 	var house := MapManors.owner_of(repo, state, cell)
 	var crowns := MapManors.is_crowns(repo, state, cell)
 	var burg := MapManors.burg_of(repo, cell)
 	var about := MapTarget.manor(cell).on_map(repo)
 	var card := FactCard.Manor.new("manor", MapManors.code_of(repo, cell), label, owner, label)
-	card.subtitle = MapObjects.province_title(prov)
-	if not kingdom.is_empty():
-		card.subtitle = Msg.make("map.within", {"inner": card.subtitle, "outer": String(kingdom.get("label", ""))})
+	card.subtitle = MapObjects.province_title(repo, province)
+	if repo.kingdoms.has(owner):
+		card.subtitle = Msg.make("map.within", {"inner": card.subtitle, "outer": repo.realm_label(owner)})
 	card.cell = cell
 	card.house = house
 	card.center = MapTerrain.cell_center(repo, repo.cells.get(cell, {"vertex_ids": PackedInt32Array()}))
@@ -242,18 +234,18 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Fac
 	card.known = Intel.level(repo, state, about)
 	card.estate = estate_key(repo, state, cell)
 	card.say("held_by", Msg.make("card.the_crown_cap") if crowns else (Msg.make("card.house", {"house": house}) if house != "" else Msg.make("card.no_one")))
-	card.say("province", String(prov.get("label", province)))
+	card.say("province", repo.province_label(province))
 	if burg != "":
-		card.say("seat", MapObjects.label_in(repo.burgs, burg))
+		card.say("seat", repo.burg_label(burg))
 	var wx := Weather.of(repo, state, province, state.absolute_day()) if state != null else Weather.CLEAR
 	card.stats.append(FactCard.Stat.new("weather_" + wx, Weather.label_of(repo, wx), Msg.make("card.tip.weather", {"what": Weather.describe_kind(repo, wx)})))
 	var held := FactCard.Stat.new("manor_owner", Msg.make("card.the_crown_cap") if crowns else (house if house != "" else Msg.make("card.no_one")),
 		Msg.make("card.tip.held_by", {"who": _holder(state, house)}))
 	held.leads_to = house_page(repo, state, house)
 	card.stats.append(held)
-	card.stats.append(FactCard.Stat.new("manor_province", String(prov.get("label", province)), Msg.make("card.tip.province", {"what": card.subtitle})))
+	card.stats.append(FactCard.Stat.new("manor_province", repo.province_label(province), Msg.make("card.tip.province", {"what": card.subtitle})))
 	if burg != "":
-		card.stats.append(FactCard.Stat.new("manor_seat", MapObjects.label_in(repo.burgs, burg), Msg.make("card.tip.seat", {"town": burg})))
+		card.stats.append(FactCard.Stat.new("manor_seat", repo.burg_label(burg), Msg.make("card.tip.seat", {"town": burg})))
 	# One economy on the card: people, tax and yield are all
 	# ManorEconomy's whole-number month, the same figures the tick settles
 	# and the ECONOMY column sums.
@@ -280,10 +272,9 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Fac
 			card.say("changed_hands", Msg.make("card.changed_hands_crown", {"tick": moved.tick, "reason": moved.reason}) if moved.to == MapManors.crown(state) \
 				else Msg.make("card.changed_hands_house", {"family": moved.to, "tick": moved.tick, "reason": moved.reason}))
 	if burg != "":
-		var e: Dictionary = repo.world_row("economy", "burgs", burg)
 		card.production = production_of(repo, [burg])
-		card.wealth = float(e.get("product", 0.0))
-		card.treasury = float(e.get("treasury", 0.0))
+		card.wealth = repo.burgs[burg].product
+		card.treasury = repo.burgs[burg].treasury
 	card.actions = manor_actions(repo, state, cell)
 	card.actions.append(MapObjects.spy_send_action(repo, state, card.center))
 	return card

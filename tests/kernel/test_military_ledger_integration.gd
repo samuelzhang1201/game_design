@@ -15,7 +15,7 @@ func test_realm_people_are_province_sum_and_have_no_write_bypass() -> void:
 
 func test_training_does_not_remove_a_second_population() -> void:
 	var repo := SuiteData.repo()
-	assert_false(String(repo.order_costs["LEVY_RAISE"]["cost"]).contains("population"))
+	assert_false(repo.order_costs["LEVY_RAISE"].cost.contains("population"))
 
 func test_split_caps_are_people_and_keep_equipment() -> void:
 	var split_script: GDScript = load("res://scripts/kernel/army_split.gd")

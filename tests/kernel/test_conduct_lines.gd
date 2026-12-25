@@ -115,8 +115,8 @@ func test_the_intel_ink_names_a_stripped_province() -> void:
 	var rows: Array = repo.provinces.keys()
 	rows.sort()
 	for p: String in rows:
-		var row: Dictionary = repo.provinces[p]
-		var c := Vector2(float(row.get("center_x", 0)), float(row.get("center_y", 0)))
+		var row := repo.provinces[p]
+		var c := row.at
 		for sh: Dictionary in WarSheets.series(repo):
 			if (sh["rect"] as Rect2).has_point(c):
 				sheet = sh

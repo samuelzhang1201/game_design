@@ -301,11 +301,10 @@ func test_right_slot_is_empty_until_the_council_or_a_map_click_takes_it() -> voi
 		c.dialogue_panel().get_global_rect().position.x + 1.0, "and never runs under it")
 	# the fact card belongs to the LEFT column, so a
 	# map click never displaces the council on the right.
-	var capital: Dictionary = session.kernel.data.burgs[String(
-		session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])]
+	var capital := session.kernel.data.capital_of(session.kernel.data.resolve_realm("player_realm"))
 	# What the map sends for a click on the town (a headless run does not load
 	# the 3D world, so the view's signal stands in for the click).
-	c.map3d_view().object_selected.emit(MapTarget.burg(String(capital["burg_code"])))
+	c.map3d_view().object_selected.emit(MapTarget.burg(capital.code))
 	await wait_process_frames(2)
 	assert_true(c.detail_panel().visible, "a map click opens the card")
 	assert_true(c.dialogue_panel().visible, "and the council stays where it is")
@@ -494,17 +493,16 @@ func test_map_ask_fills_the_talk_box() -> void:
 	var report: TickReport = session.run(&"next_tick")
 	var c := _scene_with([ConversationBeats.OfSummary.new()], report)
 	await wait_process_frames(2)
-	var capital: Dictionary = session.kernel.data.burgs[String(
-		session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])]
+	var capital := session.kernel.data.capital_of(session.kernel.data.resolve_realm("player_realm"))
 	# What the map sends for a click on the town (a headless run does not load
 	# the 3D world, so the view's signal stands in for the click).
-	c.map3d_view().object_selected.emit(MapTarget.burg(String(capital["burg_code"])))
+	c.map3d_view().object_selected.emit(MapTarget.burg(capital.code))
 	await wait_process_frames(1)
 	assert_true(c.detail_panel().ask_button().visible, "the stage owns a talk box, so Ask shows")
 	c.detail_panel().ask_button().pressed.emit()
 	await wait_process_frames(1)
 	assert_true(c.council_open(), "Ask brings the council up to send from")
-	assert_eq(c.free_text_field().text, "What do we know of %s?" % String(capital["label"]))
+	assert_eq(c.free_text_field().text, "What do we know of %s?" % capital.label)
 	assert_false(c.dialogue_text().contains("What do we know"), "nothing was sent")
 ## The left column is hidden until something is chosen,
 ## the Crown opens the realm's card, and a person's card is there only once

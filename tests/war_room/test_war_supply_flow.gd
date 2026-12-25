@@ -55,7 +55,7 @@ func test_a_line_runs_from_its_town_and_ends_where_the_piece_stands_now() -> voi
 	var r: Dictionary = routes[0]
 	var route: PackedVector2Array = r["route"]
 	var town := String(SupplyLines.line(state, String(r["code"])).town)
-	assert_almost_eq(route[0].distance_to(Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"]))), 0.0, 0.01,
+	assert_almost_eq(route[0].distance_to(repo.burgs[town].at), 0.0, 0.01,
 		"it starts at its town")
 	var pushed := route[route.size() - 1] + Vector2(3, 4)   # the piece pushed a step on
 	var lines := WarSupplyFlow.lines([r], {String(r["code"]): pushed}, _everywhere())

@@ -15,8 +15,8 @@ func test_the_tab_lays_the_home_provinces_sheet_over_the_map() -> void:
 	assert_eq(screen.size, wide.size, "the room runs from the column's left edge to the map's right edge")
 	assert_eq(screen.position, Vector2(column.global_position.x, map.global_position.y))
 	var home := MapManors.home_province(session.kernel.data, session.kernel.state)
-	var row: Dictionary = session.kernel.data.provinces[home]
-	var at := Vector2(float(row["center_x"]), float(row["center_y"]))
+	var row := session.kernel.data.provinces[home]
+	var at := row.at
 	assert_eq(screen.view().sheet_index(), WarSheets.sheet_of(session.kernel.data, at))
 
 

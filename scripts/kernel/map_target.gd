@@ -128,13 +128,11 @@ func on_map(repo: DataRepository, state: GameState = null) -> MapTarget:
 			if repo.cells.has(cell):
 				placed(MapTerrain.cell_center(repo, repo.cells[cell]))
 		Kind.PROVINCE:
-			var row: Dictionary = repo.provinces.get(code, {})
-			if not row.is_empty():
-				placed(Vector2(float(row.get("center_x", 0.0)), float(row.get("center_y", 0.0))))
+			if repo.provinces.has(code):
+				placed(repo.provinces[code].at)
 		Kind.BURG:
-			var row: Dictionary = repo.burgs.get(code, {})
-			if not row.is_empty():
-				placed(Vector2(float(row["x"]), float(row["y"])))
+			if repo.burgs.has(code):
+				placed(repo.burgs[code].at)
 		Kind.REGIMENT:
 			placed(ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
 	return self
@@ -155,7 +153,7 @@ func key() -> Array:
 func label(repo: DataRepository, state: GameState = null) -> Variant:
 	match kind:
 		Kind.BURG:
-			return String(repo.burgs.get(code, {}).get("label", ""))
+			return repo.burgs[code].label if repo.burgs.has(code) else ""
 		Kind.REGIMENT:
 			if code.begins_with(Sighting.GHOST_CODE) and state != null:
 				var g: Sighting = state.sightings.get(code.trim_prefix(Sighting.GHOST_CODE))
@@ -177,7 +175,7 @@ func province_in(repo: DataRepository, state: GameState) -> String:
 		Kind.MANOR, Kind.LANDMARK:
 			return MapManors.province_of(repo, cell, state)
 		Kind.BURG:
-			return String((repo.burgs.get(code, {}) as Dictionary).get("province_code", ""))
+			return repo.province_of_burg(code)
 	var ground := MapEconomy.cell_at(repo, Vector2(at)) if at != NOWHERE else -1
 	return MapManors.province_of(repo, ground, state) if ground >= 0 else ""
 

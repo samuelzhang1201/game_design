@@ -234,7 +234,7 @@ func _mean(v: Array) -> float:
 ## (ArmyGround.garrison_town). Returns their codes.
 func _garrison(repo: DataRepository, s: GameState, town: String, defence: String, walls: bool) -> Array:
 	if walls:
-		repo.burgs[town]["features"] = "walls|citadel"
+		repo.burgs[town].features = ["walls", "citadel"]
 		ArmyTerrain.forget_grids()
 	var men: Dictionary = {}     # parent regiment -> its units' men
 	var units: Dictionary = {}   # parent regiment -> its units

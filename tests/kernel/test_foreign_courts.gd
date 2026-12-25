@@ -113,8 +113,8 @@ func test_a_kingdom_without_a_record_does_not_move() -> void:
 	assert_false(s.realms.has("kelvarn"))
 
 func _foe_in(province: String) -> void:
-	var prov: Dictionary = data.provinces[province]
-	var m := ArmyRoute.pack_to_metres(data, Vector2(float(prov["center_x"]), float(prov["center_y"])))
+	var prov := data.provinces[province]
+	var m := ArmyRoute.pack_to_metres(data, prov.at)
 	var host: Dictionary = data.raid_hosts[0]
 	host["appear_day"] = s.absolute_day() - 10
 	EnemyAi.spawn(data, s, host)

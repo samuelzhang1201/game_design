@@ -55,7 +55,7 @@ static func lines(repo: DataRepository, readings: Array, town := "") -> Array:
 	var heads := 0
 	for r: Dictionary in readings:
 		heads += int(r["heads"])
-	var known := repo.burgs.has(town) and String((repo.burgs[town] as Dictionary).get("label", "")) != ""
+	var known := repo.burgs.has(town) and repo.burgs[town].label != ""
 	out.append({"text": Msg.make("war.slip.garrison_of", {"town": town}) if known else Msg.make("war.slip.garrison"), "kind": "title"})
 	out.append({"text": Msg.make("war.slip.garrison_size", {"n": readings.size(), "men": Intel.num(heads)}), "kind": "sub"})
 	for r: Dictionary in readings:

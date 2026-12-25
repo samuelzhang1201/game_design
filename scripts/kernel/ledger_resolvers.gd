@@ -392,12 +392,12 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 		"manor":
 			return MapManors.label_of(repo, int(rest)) if repo.manors.has(int(rest)) else ""
 		"province":
-			return String((repo.provinces.get(rest, {}) as Dictionary).get("label", ""))
+			return repo.province_label(rest) if repo.provinces.has(rest) else ""
 		"peasants":
-			var p := String((repo.provinces.get(rest, {}) as Dictionary).get("label", ""))
+			var p := repo.province_label(rest) if repo.provinces.has(rest) else ""
 			return "" if p == "" else Msg.make("ledger.label.peasants", {"province": rest})
 		"town":
-			return String((repo.burgs.get(rest, {}) as Dictionary).get("label", ""))
+			return repo.burg_label(rest) if repo.burgs.has(rest) else ""
 		"building":
 			var cell := int(rest.get_slice(":", 0))
 			var b: Dictionary = repo.manor_buildings.get(rest.get_slice(":", 1), {})
@@ -417,7 +417,7 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 			# reads it next.
 			if not MapManors.controlled_provinces(repo, state).has(rest):
 				return ""
-			var p := String((repo.provinces.get(rest, {}) as Dictionary).get("label", ""))
+			var p := repo.province_label(rest) if repo.provinces.has(rest) else ""
 			return "" if p == "" else Msg.make("ledger.label.artisans", {"province": rest})
 		"market":
 			# A market not the crown's own kingdom's names nothing: a foreign market is not the LEDGER's to show.

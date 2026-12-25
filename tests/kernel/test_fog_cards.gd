@@ -90,12 +90,12 @@ func test_a_foreign_burg_card_is_fogged() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var realm := repo.resolve_realm("player_realm")
 	for code: String in repo.burgs:
-		var b: Dictionary = repo.burgs[code]
-		if MapOwnership.owner_of(repo, s, String(b["province_code"])) == realm:
+		var b := repo.burgs[code]
+		if MapOwnership.owner_of(repo, s, b.province_code) == realm:
 			continue
 		var card := MapCards.burg_card(repo, s, code)
 		assert_ne(card.known, "full")
-		assert_false(_leaks(_texts(s, card), int(float(b.get("population", 0)))), "population of " + code)
+		assert_false(_leaks(_texts(s, card), b.population), "population of " + code)
 		assert_eq(card.wealth, 0.0)
 		assert_eq(card.treasury, 0.0)
 		return
@@ -160,7 +160,7 @@ func test_a_foreign_kingdoms_population_is_a_word() -> void:
 		if k == realm:
 			continue
 		var lines := "\n".join(MapObjects.kingdom_lines(repo, repo.kingdoms[k], s))
-		var pop := int(float(repo.kingdoms[k].get("population", 0)))
+		var pop := repo.kingdoms[k].population
 		assert_false(_leaks(lines, pop), k)
 		return
 
@@ -170,7 +170,7 @@ func test_a_foreign_kingdoms_population_is_a_word() -> void:
 func test_our_own_kingdoms_population_is_grouped() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var realm := repo.resolve_realm("player_realm")
-	var pop := int(float(repo.kingdoms[realm].get("population", 0)))
+	var pop := repo.kingdoms[realm].population
 	var lines: Array = Words.worded(repo, s, MapObjects.kingdom_lines(repo, repo.kingdoms[realm], s))
 	assert_has(lines, "Population: " + Intel.num(pop))
 
@@ -195,10 +195,10 @@ func test_a_spy_sent_to_a_town_answers_its_card() -> void:
 	var codes := repo.burgs.keys()
 	codes.sort()
 	for code: String in codes:
-		var b: Dictionary = repo.burgs[code]
-		if MapOwnership.owner_of(repo, s, String(b["province_code"])) == realm or not cells.has(code):
+		var b := repo.burgs[code]
+		if MapOwnership.owner_of(repo, s, b.province_code) == realm or not cells.has(code):
 			continue
-		var at := Vector2(float(b["x"]), float(b["y"]))
+		var at := b.at
 		var req := ActionRequest.make("SPY_SEND", {"x": at.x, "y": at.y})
 		if not Msg.is_ok(actions.validate(req, s)):
 			continue
@@ -221,7 +221,7 @@ func test_a_spy_sent_to_a_town_answers_its_card() -> void:
 		var row := _known(card, "town_people")
 		assert_eq(Words.text(repo, s, row.text), Words.text(repo, s, town_people.told()), "the card reads the town's own estimate")
 		assert_string_contains(Words.text(repo, s, row.tag), "spy")
-		assert_false(_leaks(_texts(s, card), int(float(b.get("population", 0)))), "still no true figure")
+		assert_false(_leaks(_texts(s, card), b.population), "still no true figure")
 		return
 	fail_test("no foreign town a spy can reach on this pack")
 
@@ -234,7 +234,7 @@ func test_a_fogged_town_card_shows_its_population_once() -> void:
 	var codes := repo.burgs.keys()
 	codes.sort()
 	for code: String in codes:
-		if MapOwnership.owner_of(repo, s, String(repo.burgs[code]["province_code"])) == realm:
+		if MapOwnership.owner_of(repo, s, repo.burgs[code].province_code) == realm:
 			continue
 		var card := MapCards.burg_card(repo, s, code)
 		var n := 0

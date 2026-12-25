@@ -89,7 +89,7 @@ func test_hovering_a_country_swaps_the_left_column() -> void:
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	panel.show_country(mine)
 	assert_true(panel.visible, "hovering a country shows its card")
-	assert_eq(panel.title_label().text, String(session.kernel.data.kingdoms[mine]["label"]))
+	assert_eq(panel.title_label().text, session.kernel.data.kingdoms[mine].label)
 	assert_gt(panel.rows().get_child_count(), 0, "with its facts")
 	panel.show_country("")
 	assert_false(panel.visible, "leaving the country puts the log back")
@@ -126,14 +126,13 @@ func test_map_ask_fills_the_order_box_without_sending() -> void:
 	var map := screen.map3d_view()
 	# The pack is generated: ask about the bound realm's own capital. What the
 	# map sends for a click on it (a headless run does not load the 3D world).
-	var capital: Dictionary = session.kernel.data.burgs[String(
-		session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])]
-	map.object_selected.emit(MapTarget.burg(String(capital["burg_code"])))
+	var capital := session.kernel.data.capital_of(session.kernel.data.resolve_realm("player_realm"))
+	map.object_selected.emit(MapTarget.burg(capital.code))
 	await wait_process_frames(1)
 	assert_true(screen.detail_panel().visible, "the click opens the detail column")
 	assert_true(screen.detail_panel().ask_button().visible, "court owns an order box, so Ask shows")
 	screen.detail_panel().ask_button().pressed.emit()
-	assert_eq(screen.free_text.text, "What do we know of %s?" % String(capital["label"]))
+	assert_eq(screen.free_text.text, "What do we know of %s?" % capital.label)
 	assert_eq(screen.log_box.get_child_count(), 0, "nothing was sent")
 ## Province view: selecting one of the player's own
 ## provinces shows its CARD in the right detail column (a field grid after
@@ -159,7 +158,7 @@ func test_selecting_a_province_shows_its_card_in_the_detail_column() -> void:
 	assert_true(panel.preview().visible, "a window onto the province")
 	var foreign := ""
 	for code: String in session.kernel.data.provinces:
-		if String(session.kernel.data.provinces[code]["kingdom_code"]) != session.kernel.data.resolve_realm("player_realm"):
+		if session.kernel.data.provinces[code].kingdom_code != session.kernel.data.resolve_realm("player_realm"):
 			foreign = code
 			break
 	map.object_selected.emit(MapTarget.province(foreign))

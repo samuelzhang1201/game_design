@@ -197,7 +197,7 @@ func test_no_scene_names_a_kingdom() -> void:
 	for slot: String in ["player_realm", "raider_realm", "neighbor_realm", "empire_realm"]:
 		var code := data.resolve_realm(slot)
 		if code != "" and data.kingdoms.has(code):
-			names.append(String((data.kingdoms[code] as Dictionary)["label"]))
+			names.append(data.kingdoms[code].label)
 	assert_gt(names.size(), 0, "the pack binds at least one realm")
 	for id: String in _all_ids():
 		# event_scenes is the FILLED copy; the authored one is what the

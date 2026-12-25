@@ -169,7 +169,7 @@ func test_a_draft_with_a_supply_town_counts_its_courier_and_sends_it_first() -> 
 	session.run(&"plant_draft", [code, supplied])
 	var line: WarDrafts.Line = session.kernel.query(&"review_drafts").lines[0]
 	assert_eq(line.draft.supply_town, town)
-	assert_string_contains(WarDeployScroll.line_words(session.kernel.data, session.kernel.state, line), String(session.kernel.data.burgs[town]["label"]))
+	assert_string_contains(WarDeployScroll.line_words(session.kernel.data, session.kernel.state, line), session.kernel.data.burgs[town].label)
 	assert_gt(line.gold, plain, "the supply point's own order is counted")
 	var couriers := session.kernel.state.couriers.size()
 	session.run(&"deploy_drafts")

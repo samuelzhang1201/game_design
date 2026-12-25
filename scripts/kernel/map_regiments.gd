@@ -131,7 +131,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 			Msg.make("card.tip.under_arms_wounded", {"men": grouped(under), "wounded": grouped(wounded)}), "under_arms"))
 	card.say("under_arms", str(under) if reg_known == "full" and st != null else total_text)
 	if province != "":
-		var where := MapObjects.label_in(repo.provinces, province)
+		var where := repo.province_label(province)
 		card.stats.append(FactCard.Stat.new("manor_province", where, Msg.make("card.tip.quartered_in", {"province": province}), "quartered_in"))
 		card.say("quartered_in", where)
 	# the crown's own regiment's standing order for a fight ("Stance" is the

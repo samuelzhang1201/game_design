@@ -445,7 +445,7 @@ func test_a_regiment_sent_home_carries_no_task_supply_or_carry_order() -> void:
 func test_an_order_riding_to_a_regiment_gone_home_is_set_aside() -> void:
 	var code := String(_serving(s.absolute_day(), 40)[0])
 	var sys := ActionSystem.new(data)
-	var capital := String(data.kingdoms[data.resolve_realm("player_realm")]["capital_burg"])
+	var capital := data.kingdoms[data.resolve_realm("player_realm")].capital_burg
 	var to := SupplyLines.burg_px(data, capital)
 	var req := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": to.x, "y": to.y})
 	assert_eq(sys.validate(req, s), Msg.ok())
@@ -487,7 +487,7 @@ func test_a_month_owed_pay_costs_eight_once() -> void:
 
 ## Stands `code` at the realm's capital, away from its home town.
 func _away(code: String) -> void:
-	var capital := String(data.kingdoms[data.resolve_realm("player_realm")]["capital_burg"])
+	var capital := data.kingdoms[data.resolve_realm("player_realm")].capital_burg
 	assert_ne(capital, HouseLevies.home_town(data, s, code))
 	var m := ArmyRoute.pack_to_metres(data, SupplyLines.burg_px(data, capital))
 	Regiment.edit_of(s, code).x_m = m.x
@@ -689,7 +689,7 @@ func test_a_stronger_foe_does_not_draw_them() -> void:
 
 func test_a_foe_in_the_crowns_province_does_not_draw_them() -> void:
 	var free := _harrow_free()
-	var capital := String(data.kingdoms[data.resolve_realm("player_realm")]["capital_burg"])
+	var capital := data.kingdoms[data.resolve_realm("player_realm")].capital_burg
 	var foes := _foes_at(Play.town_m(data, capital) + Vector2i(3000, 0), true)
 	var province := LedgerLinks.province_now(data, s, Unit.from_row({"regiment_code": foes[0]}))
 	assert_true(province in MapManors.controlled_provinces(data, s), province)
@@ -738,7 +738,7 @@ func test_after_the_foe_leaves_they_march_home() -> void:
 func test_a_house_regiment_outside_its_land_marches_home_not_on_the_foe() -> void:
 	var free := _harrow_free()
 	var code := String(free[0])
-	var capital := String(data.kingdoms[data.resolve_realm("player_realm")]["capital_burg"])
+	var capital := data.kingdoms[data.resolve_realm("player_realm")].capital_burg
 	Play.place(data, s, code, Play.town_m(data, capital), ArmySystem.ORDER_STANDBY)
 	assert_false(LedgerLinks.province_now(data, s, Unit.from_row({"regiment_code": code})) in HouseContract.provinces_of(data, s, "Harrow"))
 	var foes := _foes_at(_near_penkley(), true)
@@ -818,8 +818,8 @@ func test_a_crown_regiment_standing_outside_its_new_houses_land_serves_too() -> 
 			elsewhere = p
 			break
 	assert_ne(elsewhere, "")
-	var prov: Dictionary = data.provinces[elsewhere]
-	var m := ArmyRoute.pack_to_metres(data, Vector2(float(prov["center_x"]), float(prov["center_y"])))
+	var prov := data.provinces[elsewhere]
+	var m := ArmyRoute.pack_to_metres(data, prov.at)
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
 	Regiment.edit_of(s, code).order = ArmySystem.ORDER_GARRISON

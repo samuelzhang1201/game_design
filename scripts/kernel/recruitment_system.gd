@@ -108,7 +108,7 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 	if not repo.provinces.has(province) or not request.source_population_field in MilitaryPopulation.FIELDS:
 		return Quote.refused(Msg.make("order.refused.recruit_bad_origin"))
 	if MapOwnership.owner_of(repo, state, province) != realm or not repo.burgs.has(town) \
-			or String(repo.burgs[town]["province_code"]) != province or not ArmyGround.holds(repo, state, realm, town):
+			or repo.burgs[town].province_code != province or not ArmyGround.holds(repo, state, realm, town):
 		return Quote.refused(Msg.make("order.refused.recruit_town_not_held"))
 	# ECONOMY_SYSTEM.md §5.1: in a house's province the crown recruits only at its regard
 	var holder := MapManors.controller_of(repo, state, province)
@@ -152,7 +152,7 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 	var total := request.total
 	if crew <= 0 or (request.is_new() and total % crew != 0):
 		return Quote.refused(Msg.make("order.refused.recruit_partial_crew"))
-	if int(row.get("requires_port", 0)) != 0 and String(repo.burgs[town].get("is_port", "0")) != "1":
+	if int(row.get("requires_port", 0)) != 0 and not repo.burgs[town].is_port:
 		return Quote.refused(Msg.make("order.refused.recruit_needs_port"))
 	if arm == "fleet" and _port_berth(repo, town) == ArmyGround.NONE:
 		return Quote.refused(Msg.make("order.refused.recruit_port_no_water"))
@@ -197,8 +197,8 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 	var alive: Dictionary = old_quality["living_by_identity"]
 	var quality := Quality.from_counts(repo, int(fit["commoner"]) + total - added_nobles, int(fit["noble"]) + added_nobles,
 		int(alive["commoner"]) - int(fit["commoner"]), int(alive["noble"]) - int(fit["noble"]))
-	var at := Unit.from_row({"regiment_code": code, "x": float(repo.burgs[town]["x"]), "y": float(repo.burgs[town]["y"]),
-		"is_naval": arm == "fleet"})
+	var at := Unit.from_row({"regiment_code": code, "is_naval": arm == "fleet"})
+	at.put_px(repo.burgs[town].at)
 	var food_product := int(quality["supply_milli"]) * int(repo.bal("army_supply_per_head_permille")) * int(ArmyTerrain.height_tier(repo, at)["supply_permille"])
 	@warning_ignore("integer_division")
 	var food_month := maxi(1, food_product / 1_000_000_000) if food_product > 0 else 0
@@ -419,15 +419,15 @@ static func __complete(repo: DataRepository, state: GameState, id: String) -> An
 	var realm := repo.resolve_realm("player_realm")
 	var codes := project.units()
 	if request.is_new():
-		var label := String(repo.burgs[town]["label"]) + " " + String(repo.world_table("military", "unit_types")[arm]["label"])
+		var label := repo.burgs[town].label + " " + String(repo.world_table("military", "unit_types")[arm]["label"])
 		for i: int in codes.size():
 			var target := codes[i]
 			if state.army_roster.has(target):
 				return Answer.refused(Msg.make("army.assembly.identity_in_use"))
 			var row := Unit.from_row({"regiment_code": target, "label": label if codes.size() == 1 else ArmySplit.part_label(label, i),
 				"kingdom_code": realm, "province_code": request.source_province, "parent_code": code,
-				"organization_arm": arm, "is_naval": arm == "fleet", "camp_town": town,
-				"x": float(repo.burgs[town]["x"]), "y": float(repo.burgs[town]["y"]), "source_parts": []})
+				"organization_arm": arm, "is_naval": arm == "fleet", "camp_town": town, "source_parts": []})
+			row.put_px(repo.burgs[town].at)
 			if arm == "fleet":
 				var berth := _port_berth(repo, town)
 				if berth == ArmyGround.NONE:
@@ -483,7 +483,7 @@ static func __complete(repo: DataRepository, state: GameState, id: String) -> An
 
 ## A port's adjoining sea cell, never a teleport to a distant ocean.
 static func _port_berth(repo: DataRepository, town: String) -> Vector2i:
-	var at := Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"]))
+	var at := repo.burgs[town].at
 	var land := MapEconomy.cell_at(repo, at)
 	if land < 0:
 		return ArmyRoute.pack_to_metres(repo, at)

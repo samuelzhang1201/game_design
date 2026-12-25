@@ -286,11 +286,12 @@ static func migrate(repo: DataRepository, state: GameState) -> Answer:
 				weighted_total += int(residents) * roundi(rate * RATE_SCALE)
 			if weighted_total != 0:
 				continue
-			var opening := repo.world_row("economy", "provinces", province)
+			var opening: Province = repo.provinces.get(province)
 			for field: String in Population.FIELDS:
-				if not ArmySplit.is_whole_count(opening.get(field, -1)):
+				var people: Variant = opening.figure(field) if opening != null else null
+				if people == null:
 					return Answer.refused(Msg.diag("military_bootstrap.no_valid_opening_population_fallback", {"detail": province}))
-				origin_state.world[Population.path(province, field)] = int(opening[field])
+				origin_state.world[Population.path(province, field)] = int(people)
 			if not province in fallback_sources:
 				fallback_sources.append(province)
 		var origins := _origins(repo, origin_state, unit)

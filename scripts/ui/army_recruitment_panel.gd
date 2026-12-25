@@ -43,7 +43,7 @@ func open() -> void:
 	towns.sort()
 	for code: String in towns:
 		if ArmyGround.holds(session.kernel.data, session.kernel.state, realm, code):
-			_add(%Town, String(session.kernel.data.burgs[code]["label"]), code)
+			_add(%Town, session.kernel.data.burgs[code].label, code)
 	_add(%Target, "", "")
 	for row: Unit in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
 		_add(%Target, "", row.regiment_code)
@@ -151,7 +151,7 @@ func request() -> RecruitmentProject.Request:
 	form.mode = form.NEW if form.unit_code == "" else form.REINFORCE
 	form.arm = _chosen(%Arm)
 	form.assembly_town = _chosen(%Town)
-	form.source_province = String(session.kernel.data.burgs.get(form.assembly_town, {}).get("province_code", ""))
+	form.source_province = session.kernel.data.province_of_burg(form.assembly_town)
 	form.source_population_field = _chosen(%Origin)
 	form.total = int(%People.value)
 	form.noble_permille = int(%Nobles.value)
@@ -228,6 +228,7 @@ func _project_name(project: RecruitmentProject) -> String:
 	var code := project.quote.unit_code
 	if state.army_roster.has(code):
 		return state.army_roster[code].label
-	var town: Dictionary = repo.burgs.get(project.request.assembly_town, {})
+	var town := project.request.assembly_town
+	var where := repo.burgs[town].label if repo.burgs.has(town) else Words.say(repo, state, "ui.recruit.assembly")
 	var arm: Dictionary = repo.world_table("military", "unit_types").get(project.request.arm, {})
-	return "%s · %s" % [String(town.get("label", Words.say(repo, state, "ui.recruit.assembly"))), String(arm.get("label", Words.say(repo, state, "ui.recruit.new_unit_short")))]
+	return "%s · %s" % [where, String(arm.get("label", Words.say(repo, state, "ui.recruit.new_unit_short")))]

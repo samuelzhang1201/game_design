@@ -22,8 +22,8 @@ func before_each() -> void:
 ## and a sea route west. Raw shares 400 / 200 / 300 and the countryside's 300
 ## (siege_entries.csv) over 1200: 333.3, 166.7, 250, 250 → 333, 167, 250, 250.
 func _made_routes(town: String) -> void:
-	var b: Dictionary = repo.burgs[town]
-	var tp := Vector2(float(b["x"]), float(b["y"]))
+	var b := repo.burgs[town]
+	var tp := b.at
 	# the trail comes in over dry land (a closing unit camps at its entry,
 	# never on the water: MapEconomy.is_dry), from the south unless that is sea
 	var entry_px := float(repo.bal("siege_entry_km")) * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
@@ -90,8 +90,8 @@ func test_entries_by_route_and_share() -> void:
 		shares[e] = entries[e].inflow_share
 		assert_eq(entries[e].closed_by, "", "all open")
 	assert_eq(shares, {"zz_road": 333, "zz_trail": 167, "zz_sea": 250, SiegeBlockade.COUNTRYSIDE: 250})
-	var b: Dictionary = repo.burgs[town]
-	var tp := Vector2(float(b["x"]), float(b["y"]))
+	var b := repo.burgs[town]
+	var tp := b.at
 	var px := float(repo.bal("siege_entry_km")) * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
 	var road := ArmyRoute.pack_to_metres(repo, tp + Vector2(px, 0))
 	assert_eq([entries["zz_road"].x_m, entries["zz_road"].y_m], [road.x, road.y],
@@ -214,7 +214,7 @@ func test_a_foreign_town_opens_with_its_stores_and_starves() -> void:
 	for c: String in defs:
 		ration += ArmyStores.day_bite(ArmyStores.supply_use(repo, Units.row(repo, c, s), s), s.day)
 	@warning_ignore("integer_division")
-	var civil := int(repo.burgs[town]["population"]) * int(repo.bal("siege_civil_need_permille")) / 1000
+	var civil := repo.burgs[town].population * int(repo.bal("siege_civil_need_permille")) / 1000
 	var need := ration + civil
 	assert_eq(SiegeBlockade.need(repo, s, town), need, "the defenders' ration and the people's")
 	var days := int(repo.siege_tactics[TownMilitia.works_of_town(repo, town)]["stores_days"])

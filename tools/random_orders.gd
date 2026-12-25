@@ -38,7 +38,7 @@ func look_round(state: GameState) -> void:
 	crown_manors = repo.cells.keys().filter(func(c: int) -> bool:
 		return MapManors.is_manor(repo, c) and MapManors.is_crowns(repo, state, c))
 	towns = repo.burgs.keys().filter(func(t: String) -> bool:
-		return MapOwnership.owner_of(repo, state, String(repo.burgs[t]["province_code"])) == realm \
+		return MapOwnership.owner_of(repo, state, repo.burgs[t].province_code) == realm \
 			and ArmyGround.holds(repo, state, realm, t))
 
 
@@ -47,7 +47,7 @@ func order(state: GameState, actions: ActionSystem) -> ActionRequest:
 	var code: String = of(OFTEN) if chance(OFTEN_SHARE) else of(repo.actions.keys())
 	var out: ActionRequest = null
 	for i in THROWS:
-		var target: String = of(state.characters.keys()) if repo.actions[code].get("target_type", "") == "character" else ""
+		var target: String = of(state.characters.keys()) if repo.actions[code].on_character else ""
 		out = ActionRequest.make(code, params_of(code, state), target)
 		if chance(0.1) or Msg.is_ok(actions.validate(out, state)):  # some that are refused, too
 			break
@@ -172,8 +172,8 @@ func __place(state: GameState) -> Vector2i:
 	if chance(0.5) and not state.foes.is_empty():
 		return Units.at_m(repo, state, of(state.foes.keys())) + __off(3000)
 	if chance(0.6):
-		var town: Dictionary = repo.burgs[of(repo.burgs.keys())]
-		return ArmyRoute.pack_to_metres(repo, Vector2(float(town["x"]), float(town["y"])))
+		var town := repo.burgs[of(repo.burgs.keys())]
+		return ArmyRoute.pack_to_metres(repo, town.at)
 	return Units.at_m(repo, state, of(state.regiments.keys())) + __off(60000)
 
 
@@ -190,7 +190,7 @@ func __recruits(state: GameState, id: String, unit: String) -> Dictionary:
 	var who: String = of(free)
 	var out := {"request_id": id, "mode": "new", "arm": of(Array(String(repo.commanders[who]["unit_kinds"]).split("|"))), "unit_code": "",
 		"commander_id": who, "noble_permille": of([0, 20, 50]), "source_population_field": of(Array(MilitaryPopulation.FIELDS)),
-		"total": rng.randi_range(1, 12) * 100, "source_province": String(repo.burgs[town]["province_code"]), "assembly_town": town}
+		"total": rng.randi_range(1, 12) * 100, "source_province": repo.burgs[town].province_code, "assembly_town": town}
 	if chance(0.5):
 		out.merge({"mode": "reinforce", "unit_code": unit, "arm": "", "commander_id": UnitRoster.commander_of(state, unit)}, true)
 	return out

@@ -237,7 +237,7 @@ func test_a_riding_line_flows_on_its_ready_day() -> void:
 	assert_true(_has(ev, "opened", code))
 
 func test_a_line_whose_town_leaves_the_realm_is_cancelled() -> void:
-	var prov := String(repo.burgs[town]["province_code"])
+	var prov := repo.burgs[town].province_code
 	var other := repo.resolve_realm("raider_realm")
 	MapOwnership.set_owner(repo, s, prov, other, "a test conquest")
 	var ev := SupplyLines.day_step(repo, s)
@@ -350,7 +350,7 @@ func test_an_ordered_line_whose_courier_is_lost_says_the_orders_never_came() -> 
 	var m := MissiveWriter.supply_dispatch(repo, s, ev.filter(func(e: Dictionary) -> bool:
 		return String(e["type"]) == "order_lost"))
 	assert_eq(Words.text(repo, s, m.facts[0].told()), "The supply orders for %s never reached %s." % [
-		Units.label_of(repo, code, s), String(repo.burgs[town]["label"])])
+		Units.label_of(repo, code, s), repo.burgs[town].label])
 
 ## The ORDERED line's own courier lost while a newer point still rides: that
 ## point is the order now waited on.
@@ -614,9 +614,9 @@ func test_a_dry_town_and_depot_draw_the_crowns_stores_nearest_first() -> void:
 	assert_gt(order.size(), 2, "two other realm towns")
 	var near := String(order[0])
 	var far := String(order[order.size() - 1])
-	var at := Vector2(float(repo.burgs[held]["x"]), float(repo.burgs[held]["y"]))
-	assert_lt(at.distance_to(Vector2(float(repo.burgs[near]["x"]), float(repo.burgs[near]["y"]))),
-		at.distance_to(Vector2(float(repo.burgs[far]["x"]), float(repo.burgs[far]["y"]))), "the near town is nearer")
+	var at := repo.burgs[held].at
+	assert_lt(at.distance_to(repo.burgs[near].at),
+		at.distance_to(repo.burgs[far].at), "the near town is nearer")
 	for t: String in TownStores.realm_towns(repo, s):
 		s.town_stock[t] = TownStock.new(0, 0, 0)
 	s.town_stock[near] = TownStock.new(1, 100000, 100000)
@@ -662,7 +662,7 @@ func test_the_army_pays_the_house_it_buys_from() -> void:
 	_stock(town, 0, 0, 100000)
 	var treasury := int(s.metrics["treasury"])
 	var purses := _purses()
-	var seller := MapManors.controller_of(repo, s, String(repo.burgs[town]["province_code"]))
+	var seller := MapManors.controller_of(repo, s, repo.burgs[town].province_code)
 	var held := _purse(seller)
 	SupplyLines.day_step(repo, s)
 	var fall := treasury - int(s.metrics["treasury"])

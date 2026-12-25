@@ -337,8 +337,7 @@ func _key_point_fixture() -> Dictionary:
 		weather["speed_permille"] = 1000
 	for tier: Dictionary in f.repo.army_height_supply:
 		tier["supply_permille"] = 1000
-	var burg: Dictionary = f.repo.burgs[town]
-	var dest := ArmyRoute.pack_to_metres(f.repo, Vector2(float(burg.x), float(burg.y)))
+	var dest := ArmyGround.town_point_m(f.repo, town)
 	f.start = dest - Vector2i(2300, 0)
 	Regiment.edit_of(f.state, f.code).x_m = f.start.x
 	Regiment.edit_of(f.state, f.code).y_m = f.start.y

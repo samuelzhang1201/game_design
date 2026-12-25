@@ -18,7 +18,7 @@ func _init(repo: DataRepository) -> void:
 	for cut in MapLettering.cuts(repo.bal("map_label_min_px"), repo.bal("map_label_hide_px")):
 		for code: String in repo.kingdoms:
 			var named := Map3DName.new()
-			named.text = String(repo.kingdoms[code]["label"])
+			named.text = repo.kingdoms[code].label
 			named.cut = cut
 			__uncut.append(named)
 

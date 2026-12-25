@@ -149,14 +149,14 @@ func test_the_shown_settlements_follow_the_camera() -> void:
 	var v := _view()
 	var c := v.context()
 	var repo := session.kernel.data
-	var capital := String(repo.kingdoms[repo.resolve_realm("player_realm")]["capital_burg"])
-	var home := Vector2(float(repo.burgs[capital]["x"]), float(repo.burgs[capital]["y"]))
+	var capital := repo.kingdoms[repo.resolve_realm("player_realm")].capital_burg
+	var home := repo.burgs[capital].at
 	var counts: Array = []
 	for look: Array in [[home, 300.0], [home + Vector2(200, 60), 24000.0], [home, 90000.0], [home, 5000.0]]:
 		v.look_at_pack(look[0], look[1])
 		var want: Array = c.marked_burgs().filter(func(code: String) -> bool:
 			var w := c.burg_ground(code)
-			var spec: Dictionary = repo.map3d_settlements[String(repo.burgs[code]["group"])]
+			var spec: Dictionary = repo.map3d_settlements[repo.burgs[code].group]
 			return not c.cam.camera.is_position_behind(w) and c.cam.camera.global_position.distance_to(w) \
 				< float(spec["max_view_m"]) * Map3DLayerSettlements.fade_start())
 		var codes: Array = []
@@ -188,7 +188,7 @@ func test_cells_are_memoised() -> void:
 
 func _some_burg(group: String) -> String:
 	for code: String in session.kernel.data.burgs:
-		if String(session.kernel.data.burgs[code].get("group", "")) == group:
+		if session.kernel.data.burgs[code].group == group:
 			return code
 	return ""
 
@@ -199,7 +199,7 @@ func _some_burg(group: String) -> String:
 func test_a_bigger_settlement_has_a_wider_pick_reach_at_the_same_distance() -> void:
 	var v := _view()
 	var c := v.context()
-	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
+	var capital := session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")].capital_burg
 	var village := _some_burg("village")
 	assert_ne(village, "", "the pack has a village")
 	var cap_r := c.cam.pick_reach_px(session.kernel.data.map3d_settlements["capital"], 5000.0)
@@ -225,10 +225,9 @@ func test_pick_reach_never_falls_below_the_pick_floor() -> void:
 func test_the_projection_carries_every_shown_towns_reach() -> void:
 	var v := _view()
 	var cam := v.context().cam
-	var capital: Dictionary = session.kernel.data.burgs[String(session.kernel.data.kingdoms[
-		session.kernel.data.resolve_realm("player_realm")]["capital_burg"])]
+	var capital := session.kernel.data.capital_of(session.kernel.data.resolve_realm("player_realm"))
 	for dist: float in [300.0, 5000.0, 30000.0]:
-		v.look_at_pack(Vector2(float(capital["x"]), float(capital["y"])), dist)
+		v.look_at_pack(capital.at, dist)
 		var shown := cam.shown_settlements()
 		assert_gt(shown.size(), 0, "towns are shown at %d m" % dist)
 		var wrong := shown.filter(func(mark: Map3DCameraView.SettlementMark) -> bool:
@@ -253,14 +252,14 @@ func test_the_projection_carries_every_shown_towns_reach() -> void:
 func test_settlement_rects_sizes_on_the_drawn_dot_not_the_footprint() -> void:
 	var v := _view()
 	var c := v.context()
-	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
+	var capital := session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")].capital_burg
 	var min_m := Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, c.meta, c.cam.view_size.y)
 	var mmi := v._world.get_node("Markers/Capital") as MultiMeshInstance3D
 	var mat := mmi.multimesh.mesh.surface_get_material(0) as ShaderMaterial
 	assert_almost_eq(float(mat.get_shader_parameter("min_view_m")), min_m, 0.001,
 		"the capital's ring material must carry the same threshold settlement_rects() uses")
-	var burg: Dictionary = session.kernel.data.burgs[capital]
-	var pack_pos := Vector2(float(burg["x"]), float(burg["y"]))
+	var burg := session.kernel.data.burgs[capital]
+	var pack_pos := burg.at
 	v.look_at_pack(pack_pos, min_m * 0.5)
 	var reach := c.cam.pick_reach_px(session.kernel.data.map3d_settlements["capital"], min_m * 0.5)
 	# The footprint reach is a real, large number here and not the

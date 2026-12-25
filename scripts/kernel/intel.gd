@@ -184,7 +184,7 @@ static func place_label(repo: DataRepository, state: GameState, px: Vector2) -> 
 	var prov := MapManors.province_of(repo, cell, state)
 	if prov == "":  # the wildlands: no province to name
 		return MapManors.label_of(repo, cell)
-	return "%s (%s)" % [MapManors.label_of(repo, cell), String(repo.provinces.get(prov, {}).get("label", prov))]
+	return "%s (%s)" % [MapManors.label_of(repo, cell), repo.province_label(prov)]
 
 
 ## What may be shown of one fact about a thing on the map.

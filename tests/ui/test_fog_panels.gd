@@ -69,7 +69,7 @@ func test_the_neighbours_are_not_counted_for_you() -> void:
 	await wait_process_frames(1)
 	var text := _all_text(p) + " " + " ".join(_chart_texts(p))
 	var realm := session.kernel.data.resolve_realm("player_realm")
-	for code: String in String(session.kernel.data.kingdoms[realm].get("neighbor_codes", "")).split("|", false):
+	for code: String in session.kernel.data.kingdoms[realm].neighbor_codes:
 		var total := 0
 		for u: String in session.kernel.data.world_table("military", "unit_types"):
 			var v: Variant = WorldLedger.value_of(session.kernel.data, session.kernel.state, "military.kingdoms.%s.%s" % [code, u])
@@ -132,7 +132,7 @@ func test_a_spy_sighting_is_listed_beneath_its_kingdom_not_as_its_strength() -> 
 	var repo := session.kernel.data
 	var state := session.kernel.state
 	var realm := repo.resolve_realm("player_realm")
-	var neighbour := String(repo.kingdoms[realm].get("neighbor_codes", "")).split("|", false)[0]
+	var neighbour := repo.kingdoms[realm].neighbor_codes[0]
 	var provs := MapOwnership.provinces_of(repo, state, neighbour)
 	var cell := -1
 	for p: String in provs:
@@ -149,7 +149,7 @@ func test_a_spy_sighting_is_listed_beneath_its_kingdom_not_as_its_strength() -> 
 	add_child_autofree(p)
 	p.refresh()
 	await wait_process_frames(1)
-	var label := String(repo.kingdoms[neighbour]["label"])
+	var label := repo.kingdoms[neighbour].label
 	var rows: Array[String] = []
 	for c in p.neighbours_chart().get_children():
 		rows.append((c as Label).text)

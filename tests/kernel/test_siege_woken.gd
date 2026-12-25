@@ -59,7 +59,7 @@ func _empty_crown_town(s: GameState) -> String:
 	towns.sort()
 	for t: String in towns:
 		if SiegeSystem.holder_of(repo, s, t) == player and ArmyGround.seat_of(repo, s, t) == "" \
-				and String(repo.burgs[t].get("is_capital", "0")) == "0" \
+				and not repo.burgs[t].is_capital \
 				and SiegeSystem.defenders_of(repo, s, t).is_empty() \
 				and EnemyTargets.defenders_of(repo, s, "town", t, s.regiments.keys()).is_empty():
 			return t
@@ -178,9 +178,9 @@ func test_defend_power_is_the_militias_power() -> void:
 		@warning_ignore("integer_division")
 		elements[arm] = int(arms[arm]) / int(types[arm]["crew"])
 		men += int(arms[arm])
-	var b: Dictionary = repo.burgs[town]
+	var b := repo.burgs[town]
 	var want := ArmyPower.power_of_arms(repo, elements, men, int(repo.bal("army_start_training")),
-		int(repo.bal("army_start_morale")), "defend", ArmyTerrain.terrain_at(repo, Vector2(float(b["x"]), float(b["y"]))),
+		int(repo.bal("army_start_morale")), "defend", ArmyTerrain.terrain_at(repo, b.at),
 		TownMilitia.works_of_town(repo, town))
 	assert_gt(want, 0)
 	assert_eq(TownMilitia.defend_power(repo, s, town), want)

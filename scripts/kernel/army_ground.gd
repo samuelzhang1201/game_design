@@ -144,8 +144,7 @@ static func clear_rings(reach_m: float, pitch: int) -> int:
 
 ## A town's reach in metres (data/army/army_town_reach.csv by its group).
 static func town_reach_m(repo: DataRepository, town: String) -> float:
-	var b: Dictionary = repo.burgs.get(town, {})
-	return float(repo.army_town_reach.get(String(b.get("group", "")), 0.0)) * 1000.0
+	return ArmyTerrain.town_reach_km(repo, repo.burgs.get(town)) * 1000.0
 
 
 ## The first ring a unit of `arm` camps on round `town` ("" in the field).
@@ -158,8 +157,8 @@ static func first_ring(repo: DataRepository, arm: String, town: String) -> int:
 
 ## Whether `p_m` lies within `town`'s reach, as ArmyTerrain.town_at measures it.
 static func in_reach(repo: DataRepository, town: String, p_m: Vector2i) -> bool:
-	var b: Dictionary = repo.burgs[town]
-	var d := ArmyRoute.metres_to_pack(repo, p_m).distance_to(Vector2(float(b["x"]), float(b["y"])))
+	var b := repo.burgs[town]
+	var d := ArmyRoute.metres_to_pack(repo, p_m).distance_to(b.at)
 	return d <= ArmyTerrain.town_reach_px(repo, b)
 
 
@@ -180,7 +179,7 @@ static func free_slot(repo: DataRepository, centre_m: Vector2i, arm: String, tak
 	if town == "" and is_free(repo, taken, centre_m, any_terrain, radius):
 		return centre_m
 	if town != "":
-		var home := String(repo.burgs[town].get("province_code", ""))
+		var home := repo.burgs[town].province_code
 		var own := _ring_slot(repo, centre_m, arm, taken, town, any_terrain, near_m, from_ring, max_radius_m, radius, home)
 		if own != NONE:
 			return own
@@ -216,8 +215,7 @@ static func _ring_slot(repo: DataRepository, centre_m: Vector2i, arm: String, ta
 
 ## A town's own point (its seat) in whole metres.
 static func town_point_m(repo: DataRepository, town: String) -> Vector2i:
-	var b: Dictionary = repo.burgs[town]
-	return ArmyRoute.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"])))
+	return ArmyRoute.pack_to_metres(repo, repo.burgs[town].at)
 
 
 ## --- Seats and camps -----------------------------

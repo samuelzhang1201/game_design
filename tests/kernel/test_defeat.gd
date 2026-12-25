@@ -93,7 +93,7 @@ func _besiege(s: GameState, host: String) -> String:
 
 
 func _label(town: String) -> String:
-	return String((repo.burgs[town] as Dictionary).get("label", town))
+	return repo.burgs[town].label
 
 
 func _of(events: Array, kind: String) -> Array:
@@ -257,7 +257,7 @@ func test_loss_event_is_scheduled_and_text_names_no_realm() -> void:
 	for slot: String in ["player_realm", "raider_realm", "neighbor_realm", "empire_realm"]:
 		var code := repo.resolve_realm(slot)
 		if code != "" and repo.kingdoms.has(code):
-			assert_false(authored.contains(String((repo.kingdoms[code] as Dictionary)["label"])),
+			assert_false(authored.contains(repo.kingdoms[code].label),
 				"the scene names no kingdom")
 	assert_true(authored.contains("{raider_realm}"), "the raiders are a slot")
 	# it fires off the queue, and its two choices carry signatures and reasons

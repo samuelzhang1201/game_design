@@ -142,7 +142,7 @@ func test_no_data_op_moves_a_law_mirror() -> void:
 	for law: String in repo.laws:
 		sources.append(["laws.csv " + law, String(repo.laws[law].get("cost_ops", ""))])
 	for code: String in repo.order_costs:
-		sources.append(["order_costs.csv " + code, String(repo.order_costs[code].get("cost", ""))])
+		sources.append(["order_costs.csv " + code, repo.order_costs[code].cost])
 	assert_gt(sources.size(), 20, "the scan reads the tables")
 	for src: Array in sources:
 		for raw: String in String(src[1]).split(";", false):

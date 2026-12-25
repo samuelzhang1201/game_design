@@ -204,7 +204,7 @@ static func settle_stances(state: GameState) -> void:
 ## near the point.
 static func place_label(repo: DataRepository, state: GameState, town: String, at: Vector2i) -> Variant:
 	if town != "":
-		return String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
+		return repo.burg_label(town)
 	return Intel.place_label(repo, state, ArmyRoute.metres_to_pack(repo, at))
 
 

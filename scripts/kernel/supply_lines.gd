@@ -48,8 +48,7 @@ static func drawn_broken(state: GameState) -> Array:
 
 
 static func burg_px(repo: DataRepository, town: String) -> Vector2:
-	var b: Dictionary = repo.burgs.get(town, {})
-	return Vector2(float(b.get("x", 0)), float(b.get("y", 0)))
+	return repo.burgs[town].at if repo.burgs.has(town) else Vector2.ZERO
 
 
 ## The road from `town` to the regiment, pack px (the courier's road:
@@ -464,7 +463,7 @@ static func _draw(repo: DataRepository, state: GameState, town: String, units: i
 		if paid > 0:
 			Purses.move(state, "treasury", -float(paid), Msg.make("world.month.stock_bought"))
 			HouseContract.pay_in(repo, state, MapManors.controller_of(repo, state,
-				String(repo.burgs[town]["province_code"])), paid)
+				repo.burgs[town].province_code), paid)
 	return {"got": got + bought, "house": bought, "house_gold": paid}
 
 
@@ -511,7 +510,7 @@ static func refill_words(repo: DataRepository, state: GameState, code: String) -
 static func fed_from_words(repo: DataRepository, from: String) -> Variant:
 	if from == "":
 		return Msg.make("supply.refill.realm_stores")
-	return String((repo.burgs.get(from, {}) as Dictionary).get("label", from))
+	return repo.burg_label(from)
 
 
 ## A land regiment standing in a realm town is topped up to its carried load each day, free of
@@ -544,7 +543,7 @@ static func _refill_in_town(repo: DataRepository, state: GameState, code: String
 	var family := HouseLevies.house_of(repo, state, code)
 	var serving := entry.house_service.service != null
 	if not serving and family != MapManors.crown(state) \
-			and MapManors.controller_of(repo, state, String(repo.burgs[held]["province_code"])) == family:
+			and MapManors.controller_of(repo, state, repo.burgs[held].province_code) == family:
 		var own := TownStores.take(state, held, "house", room)
 		entry.supplies += own
 		room -= own
@@ -598,7 +597,7 @@ static func _count_buy(repo: DataRepository, state: GameState, rec: StateRecord,
 	rec.set("m_buy", int(rec.get("m_buy")) + int(d["house_gold"]))
 	if int(d["house"]) <= 0:
 		return
-	var house := MapManors.controller_of(repo, state, String(repo.burgs[town]["province_code"]))
+	var house := MapManors.controller_of(repo, state, repo.burgs[town].province_code)
 	add_houses(rec.get("m_bought"), {house: int(d["house"])})
 
 

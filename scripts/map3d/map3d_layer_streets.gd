@@ -81,7 +81,7 @@ func __apply() -> void:
 
 
 func __make(code: String) -> MeshInstance3D:
-	var paved := Map3DHouseApron.kind_of(String(ctx.repo.burgs[code].get("group", "village")), ctx.repo) == "brick"
+	var paved := Map3DHouseApron.kind_of(ctx.repo.burgs[code].group, ctx.repo) == "brick"
 	var mesh := ArrayMesh.new()
 	var terrain_m := float(ctx.terrain.get("vertex_spacing")) if ctx.terrain != null else 0.0
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Map3DStreets.arrays(ctx.streets()[code], paved, terrain_m))

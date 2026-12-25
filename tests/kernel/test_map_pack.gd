@@ -159,7 +159,7 @@ func test_the_pack_names_every_land_cell_as_a_manor() -> void:
 		assert_eq(repo.manor_by_label[label], id)
 		var burg := String(row["burg_code"])
 		if burg != "":
-			assert_true(String(row["label"]).begins_with(String(repo.burgs[burg]["label"])),
+			assert_true(String(row["label"]).begins_with(repo.burgs[burg].label),
 				"%s is named after its burg" % row["label"])
 	assert_eq(repo.manor_by_code.size(), repo.manors.size(), "codes are unique")
 
@@ -186,8 +186,8 @@ func test_the_cell_index_finds_each_land_cell_under_its_centre() -> void:
 func test_the_crown_starts_with_the_capitals_province_only() -> void:
 	var repo := _fresh()
 	var state := SuiteData.campaign(repo, 42)
-	var realm: Dictionary = repo.kingdoms[repo.resolve_realm("player_realm")]
-	var capital_province := String(repo.burgs[String(realm["capital_burg"])]["province_code"])
+	var realm := repo.kingdoms[repo.resolve_realm("player_realm")]
+	var capital_province := repo.burgs[realm.capital_burg].province_code
 	assert_eq(MapManors.controlled_provinces(repo, state), [capital_province])
 	assert_gt(MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm")).size(), 1,
 		"the realm itself is larger")

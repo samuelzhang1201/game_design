@@ -158,7 +158,7 @@ func test_a_letter_names_a_unit_as_the_campaign_does() -> void:
 	var text := Words.text(repo, s, fact.told())
 	assert_string_contains(text, "The Queen's Riders")
 	assert_string_contains(text, "The New Levy")
-	assert_string_contains(text, String(repo.kingdoms[s.army_roster[foe].kingdom_code]["label"]), "and whose it is")
+	assert_string_contains(text, repo.kingdoms[s.army_roster[foe].kingdom_code].label, "and whose it is")
 
 
 func test_a_scout_letter_once_an_episode() -> void:

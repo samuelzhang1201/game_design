@@ -53,11 +53,11 @@ func _nearby_province_pair() -> Array:
 	var codes := repo.provinces.keys()
 	codes.sort()
 	for i in codes.size():
-		var a: Dictionary = repo.provinces[codes[i]]
-		var pa := Vector2(float(a["center_x"]), float(a["center_y"]))
+		var a := repo.provinces[codes[i]]
+		var pa := a.at
 		for j in range(i + 1, codes.size()):
-			var b: Dictionary = repo.provinces[codes[j]]
-			var pb := Vector2(float(b["center_x"]), float(b["center_y"]))
+			var b := repo.provinces[codes[j]]
+			var pb := b.at
 			if pa.distance_to(pb) <= reach:
 				return [String(codes[i]), String(codes[j])]
 	return []
@@ -211,7 +211,7 @@ func test_place_label_names_the_manor_and_its_province() -> void:
 		return
 	var cell: int = int(cells[0])
 	var px := MapTerrain.cell_center(repo, repo.cells[cell])
-	var want := "%s (%s)" % [MapManors.label_of(repo, cell), String(repo.provinces[home].get("label", home))]
+	var want := "%s (%s)" % [MapManors.label_of(repo, cell), repo.provinces[home].label]
 	assert_eq(Intel.place_label(repo, s, px), want)
 
 

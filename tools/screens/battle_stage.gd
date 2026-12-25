@@ -30,14 +30,14 @@ static func answer_pending(session: Session) -> void:
 static func raise(session: Session, arm: String, suffix: String) -> String:
 	var realm := session.kernel.data.resolve_realm("player_realm")
 	var towns := session.kernel.data.burgs.keys().filter(func(t: String) -> bool:
-		return String(session.kernel.data.burgs[t]["kingdom_code"]) == realm and ArmyGround.holds(session.kernel.data, session.kernel.state, realm, t))
+		return session.kernel.data.burgs[t].kingdom_code == realm and ArmyGround.holds(session.kernel.data, session.kernel.state, realm, t))
 	towns.sort()
 	var officers := RecruitmentSystem.available_commanders(session.kernel.data, session.kernel.state, arm)
 	if towns.is_empty() or officers.is_empty():
 		push_error("raise %s: no held town or no commander" % arm)
 		return ""
 	var request := {"request_id": "raise_" + suffix, "mode": "new", "arm": arm, "total": 600,
-		"source_province": String(session.kernel.data.burgs[towns[0]]["province_code"]), "source_population_field": "rural_population",
+		"source_province": session.kernel.data.burgs[towns[0]].province_code, "source_population_field": "rural_population",
 		"assembly_town": towns[0], "noble_permille": 0, "commander_id": officers[0]}
 	var done: OrderOutcome = session.run(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request)])
 	if not done.ok:
@@ -207,7 +207,7 @@ static func stage_militia(session: Session, fight := false) -> String:
 	towns.sort()
 	for town: String in towns:
 		if SiegeSystem.holder_of(repo, s, town) != repo.resolve_realm("player_realm") \
-				or ArmyGround.seat_of(repo, s, town) != "" or String(repo.burgs[town].get("is_capital", "0")) == "1" \
+				or ArmyGround.seat_of(repo, s, town) != "" or repo.burgs[town].is_capital \
 				or not SiegeSystem.defenders_of(repo, s, town).is_empty() or not s.ai_hosts.has(main):
 			continue
 		var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)

@@ -84,11 +84,14 @@ func test_militia_has_every_land_arm_row() -> void:
 func test_the_pack_carries_a_militia_column() -> void:
 	# A whole number in every row; the opening regiments that fill it
 	# (data/army/game_arm_starts.csv, checked in test_army_starts.gd).
-	for table: String in ["regiments", "kingdoms"]:
-		var rows: Dictionary = SuiteData.repo().world_table("military", table)
-		assert_gt(rows.size(), 0, table)
-		for code: String in rows:
-			assert_true(String(rows[code].get("militia", "")).is_valid_int(), "%s %s" % [table, code])
+	var repo := SuiteData.repo()
+	var rows := repo.world_table("military", "regiments")
+	assert_gt(rows.size(), 0, "regiments")
+	for code: String in rows:
+		assert_true(String(rows[code].get("militia", "")).is_valid_int(), code)
+	assert_gt(repo.kingdoms.size(), 0, "kingdoms")
+	for code: String in repo.kingdoms:
+		assert_true(repo.kingdoms[code].men.has("militia"), code)
 
 
 func test_militia_draws_the_militiaman_and_borrows_the_rest() -> void:

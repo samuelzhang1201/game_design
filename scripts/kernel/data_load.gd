@@ -18,13 +18,7 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 		return false
 	for r in seat_rows:
 		repo.seats[r["seat_code"]] = r
-	var court_rows := DataCsv.parse_csv(DataCsv.table_path(dir, "policy_actions_court_additions"), ["action_code"])
-	if court_rows.is_empty():
-		return false
-	for r in court_rows:
-		repo.actions[r["action_code"]] = r
-	if not repo.load_if_present(DataCsv.table_path(dir, "policy_actions_domain"), ["action_code"],
-			func(r): repo.actions[r["action_code"]] = r):
+	if not __load_orders(repo, dir):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "founding_council"), ["id", "display_name", "seat"],
 			func(r): repo.founding.append(r)):
@@ -68,11 +62,6 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "templates"), ["key", "trait", "text"],
 			func(r): repo.templates.append(r)):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "action_signatures"),
-			["action_code", "variant", "centralism", "militarism", "orthodoxy",
-			"tax_incidence", "expansionism"],
-			func(r): repo.signatures.append(r)):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "events"),
 			["event_id", "category", "trigger", "weight", "cooldown_ticks", "once",
@@ -154,9 +143,6 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "metric_polarity"), ["metric", "good_direction"],
 			func(r): repo.metric_polarity[r["metric"]] = int(float(r["good_direction"]))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "order_costs"), ["action_code", "cost", "always"],
-			func(r): repo.order_costs[r["action_code"]] = r):
-		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "summons_answers"),
 			["min_score", "answer", "delay_days", "men_permille"],
 			func(r): repo.summons_answers.append({"min_score": int(r["min_score"]), "answer": String(r["answer"]),
@@ -168,6 +154,25 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 				"seed": int(r["seed"]), "toll_permille": int(r["toll_permille"])})):
 		return false
 	return true
+
+## The orders, what each always costs and what the council thinks of it.
+static func __load_orders(repo: DataRepository, dir: String) -> bool:
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "policy_actions_court_additions"), func(line: CsvLine) -> void:
+			var rule := ActionRule.of(line)
+			rule.personal = line.text("personal") == "yes"   # the realm's orders have no such column
+			repo.actions[rule.action_code] = rule):
+		return false
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "policy_actions_domain"), func(line: CsvLine) -> void:
+			var rule := ActionRule.of(line)
+			repo.actions[rule.action_code] = rule):
+		return false
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "order_costs"), func(line: CsvLine) -> void:
+			var cost := OrderCost.of(line)
+			repo.order_costs[cost.action_code] = cost):
+		return false
+	return DataCsv.read_lines(DataCsv.table_path(dir, "action_signatures"), func(line: CsvLine) -> void:
+		repo.signatures.append(ActionSignature.of(line)))
+
 
 
 static func cards_and_ground(repo: DataRepository, dir: String) -> bool:

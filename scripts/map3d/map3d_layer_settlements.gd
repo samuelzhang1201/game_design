@@ -76,8 +76,7 @@ func build() -> void:
 	_selected_ring = null
 	var by_group: Dictionary = {}
 	for code: String in ctx.marked_burgs():
-		var burg: Dictionary = ctx.repo.burgs[code]
-		var group := String(burg.get("group", ""))
+		var group := ctx.repo.burgs[code].group
 		if not by_group.has(group):
 			by_group[group] = []
 		(by_group[group] as Array).append(ctx.burg_ground(code))
@@ -139,8 +138,7 @@ func show_selected(code: String) -> void:
 	_selected_ring.visible = code != ""
 	if code == "":
 		return
-	var burg: Dictionary = ctx.repo.burgs[code]
-	var spec: Dictionary = ctx.repo.map3d_settlements[String(burg.get("group", ""))]
+	var spec: Dictionary = ctx.repo.map3d_settlements[ctx.repo.burgs[code].group]
 	_selected_ring.multimesh.set_instance_transform(0,
 		Transform3D(Basis.IDENTITY, ctx.burg_ground(code)))
 	var mat := _selected_ring.multimesh.mesh.surface_get_material(0) as ShaderMaterial

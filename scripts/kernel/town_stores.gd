@@ -31,10 +31,7 @@ static func gold_of_units(repo: DataRepository, units: int) -> int:
 
 ## A burg whose province the player's kingdom holds now, whatever house holds it.
 static func is_realm_town(repo: DataRepository, state: GameState, burg: String) -> bool:
-	var b: Dictionary = repo.burgs.get(burg, {})
-	if b.is_empty():
-		return false
-	return MapOwnership.owner_of(repo, state, String(b.get("province_code", ""))) \
+	return repo.burgs.has(burg) and MapOwnership.owner_of(repo, state, repo.burgs[burg].province_code) \
 		== repo.resolve_realm("player_realm")
 
 
@@ -50,15 +47,11 @@ static func realm_towns(repo: DataRepository, state: GameState) -> Array:
 ## Where goods with no town of their own land: the realm's capital while the
 ## realm holds it, else the first realm town by code; "" with none.
 static func depot(repo: DataRepository, state: GameState) -> String:
-	var cap := String((repo.kingdoms.get(repo.resolve_realm("player_realm"), {}) as Dictionary).get("capital_burg", ""))
-	if cap != "" and is_realm_town(repo, state, cap):
-		return cap
+	var capital := repo.capital_of(repo.resolve_realm("player_realm"))
+	if capital != null and is_realm_town(repo, state, capital.code):
+		return capital.code
 	var towns := realm_towns(repo, state)
 	return String(towns[0]) if not towns.is_empty() else ""
-
-
-static func _burg_px(b: Dictionary) -> Vector2:
-	return Vector2(float(b.get("x", 0)), float(b.get("y", 0)))
 
 
 ## Of `towns`, the one nearest `at` (pack px, straight line; ties by burg code);
@@ -67,7 +60,7 @@ static func nearest(repo: DataRepository, at: Vector2, towns: Array) -> String:
 	var best := ""
 	var best_d := INF
 	for code: String in towns:
-		var d := at.distance_squared_to(_burg_px(repo.burgs[code]))
+		var d := at.distance_squared_to(repo.burgs[code].at)
 		if d < best_d or (d == best_d and code < best):
 			best_d = d
 			best = code
@@ -87,11 +80,11 @@ static func nearest_first(repo: DataRepository, state: GameState, burg: String) 
 	var by_town: Dictionary = near[key]
 	if by_town.has(burg):
 		return by_town[burg]
-	var at := _burg_px(repo.burgs.get(burg, {}))
+	var at := SupplyLines.burg_px(repo, burg)
 	var ranked: Array = []
 	for code: String in realm_towns(repo, state):
 		if code != burg:
-			ranked.append([at.distance_squared_to(_burg_px(repo.burgs[code])), code])
+			ranked.append([at.distance_squared_to(repo.burgs[code].at), code])
 	ranked.sort_custom(func(a: Array, b: Array) -> bool:
 		return float(a[0]) < float(b[0]) or (float(a[0]) == float(b[0]) and String(a[1]) < String(b[1])))
 	var out: Array = ranked.map(func(r: Array) -> String: return String(r[1]))
@@ -112,7 +105,7 @@ static func catchment(repo: DataRepository, state: GameState) -> Dictionary:
 	var towns := realm_towns(repo, state)
 	var by_prov: Dictionary = {}
 	for code: String in towns:
-		var p := String(repo.burgs[code].get("province_code", ""))
+		var p := repo.burgs[code].province_code
 		if not by_prov.has(p):
 			by_prov[p] = []
 		(by_prov[p] as Array).append(code)

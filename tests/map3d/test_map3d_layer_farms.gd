@@ -99,7 +99,7 @@ func test_a_farm_stands_on_the_ground_in_the_houses_meshes() -> void:
 
 
 func test_the_farms_take_nothing_of_the_houses_budget() -> void:
-	_houses.refresh(_ctx.to_world(Vector2(float(_repo.burgs[_burg]["x"]), float(_repo.burgs[_burg]["y"]))))
+	_houses.refresh(_ctx.to_world(_repo.burgs[_burg].at))
 	assert_eq(_houses.counts().get("chapel", 0), 1)
 	assert_eq(_houses.counts().get("cottage_a", 0), 0, "no farm among the houses")
 

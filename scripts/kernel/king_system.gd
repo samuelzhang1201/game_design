@@ -5,14 +5,10 @@ extends RefCounted
 
 ## The king as a campaign begins: in his capital, not yet placed when the map has none.
 static func initial_state(repo: DataRepository) -> King:
-	var realm := repo.resolve_realm("player_realm")
-	var kingdom: Dictionary = repo.kingdoms.get(realm, {})
-	var capital := String(kingdom.get("capital_burg", ""))
 	var king := King.new()
-	if not repo.burgs.has(capital):
-		return king
-	var burg: Dictionary = repo.burgs[capital]
-	king.stand(ArmyRoute.pack_to_metres(repo, Vector2(float(burg.get("x", 0.0)), float(burg.get("y", 0.0)))))
+	var capital := repo.capital_of(repo.resolve_realm("player_realm"))
+	if capital != null:
+		king.stand(ArmyRoute.pack_to_metres(repo, capital.at))
 	return king
 
 
@@ -227,10 +223,9 @@ static func safe_departure(repo: DataRepository, state: GameState, battle_id: in
 	var nearest := INF
 	var way: Array = []
 	for code: String in burgs:   # in code order: of two as near, the first
-		var burg: Dictionary = repo.burgs[code]
-		if MapOwnership.owner_of(repo, state, String(burg.get("province_code", ""))) != realm:
+		if MapOwnership.owner_of(repo, state, repo.burgs[code].province_code) != realm:
 			continue
-		var metres := ArmyRoute.pack_to_metres(repo, Vector2(float(burg.get("x", 0.0)), float(burg.get("y", 0.0))))
+		var metres := ArmyGround.town_point_m(repo, code)
 		var route := ArmyRoute.route_m_of(repo, here, [], metres)
 		var length := MarchRoute.length_from(here, route)
 		if length > 0.0 and ceilf(length) < nearest and not route.is_empty() and Vector2i(route.back()) == metres \

@@ -299,8 +299,7 @@ static func _configuration_error(repo: DataRepository, rows: Array, cap: int, un
 static func _held(repo: DataRepository, town: String, k: String) -> String:
 	if town == "":
 		return ""
-	var b: Dictionary = repo.burgs[town]
-	return town if MapOwnership.owner_of(repo, null, String(b.get("province_code", ""))) == k else ""
+	return town if MapOwnership.owner_of(repo, null, repo.burgs[town].province_code) == k else ""
 
 
 ## Put `unit` on the first free slot round `centre` — round `town` ("" in the
@@ -359,20 +358,17 @@ static func _source_part(repo: DataRepository, row: Dictionary, arm: String, cou
 ## its town, centre and province), so no gun is lost. `_arm` (the pooled arm)
 ## is the caller's to drop.
 static func _train(repo: DataRepository, k: String, men: int, home: Dictionary) -> Dictionary:
-	var cap_code := String((repo.kingdoms.get(k, {}) as Dictionary).get("capital_burg", ""))
-	var province := String(home["province_code"])
-	if repo.burgs.has(cap_code):
-		province = String(repo.burgs[cap_code].get("province_code", ""))
-	else:
-		cap_code = String(home["town"])
+	var capital := repo.capital_of(k)
+	var province := capital.province_code if capital != null else String(home["province_code"])
+	var quarters := capital.code if capital != null else String(home["town"])
 	var pooled: Dictionary = {}
 	for row: Dictionary in repo.army_split:
 		if bool(row["pooled"]):
 			pooled = row
 	var out: Dictionary = {"regiment_code": "%s_%s" % [k, pooled["code_word"]], "kingdom_code": k,
 		"province_code": province,
-		"label": String(pooled["label_word"]).replace("{kingdom}", String((repo.kingdoms.get(k, {}) as Dictionary).get("label", k))),
-		"is_naval": "0", "parent_code": "", "is_royal": "0", "camp_town": cap_code, "_arm": String(pooled["arm"])}
+		"label": String(pooled["label_word"]).replace("{kingdom}", repo.realm_label(k)),
+		"is_naval": "0", "parent_code": "", "is_royal": "0", "camp_town": quarters, "_arm": String(pooled["arm"])}
 	for arm: String in repo.world_table("military", "unit_types"):
 		out[arm] = "0"
 	out[String(pooled["arm"])] = str(men)
@@ -391,10 +387,10 @@ static func _crown(repo: DataRepository, rows: Array, roster: Dictionary[String,
 	var sorted_ks := ks.keys()
 	sorted_ks.sort()
 	for k: String in sorted_ks:
-		var cap: Dictionary = repo.burgs.get(String((repo.kingdoms.get(k, {}) as Dictionary).get("capital_burg", "")), {})
-		if cap.is_empty():
+		var capital := repo.capital_of(k)
+		if capital == null:
 			continue
-		var seat := Vector2(float(cap["x"]), float(cap["y"]))
+		var seat := capital.at
 		var nearest := ""
 		var best := INF
 		for row: Dictionary in rows:

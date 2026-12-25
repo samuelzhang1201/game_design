@@ -37,7 +37,7 @@ func before_each() -> void:
 	barrier = two[0]
 	keeper = two[1]
 	__put(keeper, home + Vector2i(1000, 0))
-	var capital := Play.town_m(data, String(data.kingdoms[data.resolve_realm("player_realm")]["capital_burg"]))
+	var capital := Play.town_m(data, data.kingdoms[data.resolve_realm("player_realm")].capital_burg)
 	var start := home + Vector2i(Vector2(capital - home).normalized() * 90000.0)
 	__put(barrier, start + Vector2i(Vector2(home - start).normalized() * 9000.0))
 	Play.place(data, s, code, start, ArmySystem.ORDER_STANDBY)
@@ -138,7 +138,7 @@ func test_with_no_town_in_reach_it_stands_where_it_was_stopped() -> void:
 
 
 func test_a_regiment_that_fell_back_into_another_town_does_not_stay_as_its_garrison() -> void:
-	var capital := String(data.kingdoms[data.resolve_realm("player_realm")]["capital_burg"])
+	var capital := data.kingdoms[data.resolve_realm("player_realm")].capital_burg
 	Play.place(data, s, code, Play.town_m(data, capital), ArmySystem.ORDER_GARRISON)
 	Regiment.edit_of(s, code).camp_town = capital
 	s.town_seat[capital] = code

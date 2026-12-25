@@ -79,9 +79,9 @@ static func origin(repo: DataRepository, state: GameState) -> Vector2:
 	if state.king_state.is_placed():
 		return ArmyRoute.metres_to_pack(repo, KingSystem.position(state))
 	var realm := repo.resolve_realm("player_realm")
-	var cap := String((repo.kingdoms.get(realm, {}) as Dictionary).get("capital_burg", ""))
-	if repo.burgs.has(cap) and _holds(repo, state, String(repo.burgs[cap]["province_code"]), realm):
-		return _burg_px(repo.burgs[cap])
+	var capital := repo.capital_of(realm)
+	if capital != null and _holds(repo, state, capital.province_code, realm):
+		return capital.at
 	var order: Array = []
 	var home := MapManors.home_province(repo, state)
 	if home != "":
@@ -99,27 +99,18 @@ static func origin(repo: DataRepository, state: GameState) -> Vector2:
 	for p: String in order:
 		if not _holds(repo, state, p, realm):
 			continue
-		var best := ""
-		var best_pop := -1
+		var best: Burg = null
 		for b: String in codes:
-			var row: Dictionary = repo.burgs[b]
-			if String(row["province_code"]) != p:
-				continue
-			var pop := int(float(row["population"]))
-			if pop > best_pop:
-				best = b
-				best_pop = pop
-		if best != "":
-			return _burg_px(repo.burgs[best])
-	return _burg_px(repo.burgs[cap]) if repo.burgs.has(cap) else Vector2.ZERO
+			var burg := repo.burgs[b]
+			if burg.province_code == p and (best == null or burg.population > best.population):
+				best = burg
+		if best != null:
+			return best.at
+	return capital.at if capital != null else Vector2.ZERO
 
 
 static func _holds(repo: DataRepository, state: GameState, province: String, realm: String) -> bool:
 	return MapOwnership.owner_of(repo, state, province) == realm
-
-
-static func _burg_px(b: Dictionary) -> Vector2:
-	return Vector2(float(b["x"]), float(b["y"]))
 
 
 ## The waypoints from one point to another, [x_m, y_m, kind] each (the kind
@@ -740,10 +731,8 @@ static func _deliver_stance(repo: DataRepository, state: GameState, c: Courier, 
 ## Whether he stands on the capital's own spot — where dispatch puts him when
 ## the realm holds its capital (origin), and nowhere else it would.
 static func _at_capital(repo: DataRepository, c: Courier) -> bool:
-	var cap := String((repo.kingdoms.get(repo.resolve_realm("player_realm"), {}) as Dictionary).get("capital_burg", ""))
-	if not repo.burgs.has(cap):
-		return false
-	return ArmyRoute.pack_to_metres(repo, _burg_px(repo.burgs[cap])) == c.at()
+	var capital := repo.capital_of(repo.resolve_realm("player_realm"))
+	return capital != null and ArmyRoute.pack_to_metres(repo, capital.at) == c.at()
 
 
 static func event_of(type: String, c: Courier, weather: String = "") -> Dictionary:
@@ -795,7 +784,7 @@ static func recipient(target: String) -> Variant:
 
 
 static func _town_label(repo: DataRepository, town: String) -> String:
-	return String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
+	return repo.burg_label(town)
 
 
 ## The news bar's line for a ride_day event, a message ("" for none).

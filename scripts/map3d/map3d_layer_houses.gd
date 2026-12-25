@@ -248,8 +248,7 @@ func refresh(camera_xz: Vector2) -> bool:
 		_burg_pos = {}
 		for code: String in houses:
 			if ctx.repo.burgs.has(code):
-				var b: Dictionary = ctx.repo.burgs[code]
-				_burg_pos[code] = ctx.to_world(Vector2(float(b["x"]), float(b["y"])))
+				_burg_pos[code] = ctx.to_world(ctx.repo.burgs[code].at)
 		_pos_of = houses
 		_unseated = _burg_pos.keys()
 		_seating = []

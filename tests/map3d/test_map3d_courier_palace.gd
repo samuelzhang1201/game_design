@@ -73,9 +73,9 @@ func test_no_seat_leaves_the_road_as_it_is() -> void:
 func test_the_capital_seat_is_its_palace() -> void:
 	var repo := SuiteData.repo()
 	var realm := repo.resolve_realm("player_realm")
-	var cap := String((repo.kingdoms[realm] as Dictionary)["capital_burg"])
-	var b: Dictionary = repo.burgs[cap]
-	var px := Vector2(float(b["x"]), float(b["y"]))
+	var cap := repo.kingdoms[realm].capital_burg
+	var b := repo.burgs[cap]
+	var px := b.at
 	var houses := {cap: [Map3DHouse.new("palace", Vector2(7, 8), 1.0, 30.0)]}
 	var seat := Map3DCourierPalace.seat_of(repo, houses, px, Vector2(1, 1))
 	assert_eq(seat.centre, Vector2(7, 8))
@@ -90,9 +90,9 @@ func test_the_capital_seat_is_its_palace() -> void:
 func test_physical_departure_and_arrival_find_their_own_town() -> void:
 	var repo := SuiteData.repo()
 	var realm := repo.resolve_realm("player_realm")
-	var cap := String(repo.kingdoms[realm]["capital_burg"])
-	var b: Dictionary = repo.burgs[cap]
-	var town := Vector2(float(b["x"]), float(b["y"]))
+	var cap := repo.kingdoms[realm].capital_burg
+	var b := repo.burgs[cap]
+	var town := b.at
 	var houses := {cap: [Map3DHouse.new("palace", town)]}
 	var identity := func(p: Vector2) -> Vector2: return p
 	var far := town + Vector2(1000, 0)

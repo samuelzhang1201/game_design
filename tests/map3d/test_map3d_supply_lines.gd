@@ -57,8 +57,8 @@ func test_a_flowing_line_runs_from_its_town_to_the_column() -> void:
 	SupplyLine.edit_of(_s, _code).state = SupplyLines.FLOWING
 	var ctx := _ctx()
 	var pts: PackedVector2Array = Map3DSupplyLines.lines_world(ctx, ctx.game, Map3DQualityView.new(_repo).line_step())[0]
-	var b: Dictionary = _repo.burgs[_town]
-	assert_almost_eq(pts[0], ctx.to_world(Vector2(float(b["x"]), float(b["y"]))), Vector2(0.01, 0.01))
+	var b := _repo.burgs[_town]
+	assert_almost_eq(pts[0], ctx.to_world(b.at), Vector2(0.01, 0.01))
 	var reg := Units.row(_repo, _code)
 	assert_almost_eq(pts[pts.size() - 1], ctx.to_world(ArmyRoute.position_of(_repo, _s, reg)),
 		Vector2(0.01, 0.01))
@@ -297,8 +297,8 @@ func test_the_line_has_no_kinks_at_the_road_joins() -> void:
 	var n := 0
 	var worst := 0.0
 	for i in mini(towns.size(), 40):
-		var b: Dictionary = _repo.burgs[towns[(i * 7 + 3) % towns.size()]]
-		var route := SupplyLines.road_between_px(_repo, String(towns[i]), Vector2(float(b["x"]), float(b["y"])))
+		var b := _repo.burgs[towns[(i * 7 + 3) % towns.size()]]
+		var route := SupplyLines.road_between_px(_repo, String(towns[i]), b.at)
 		if route.size() < 2:
 			continue
 		var w := Map3DSupplyLines.world(ctx, route, Map3DQualityView.new(_repo).line_step())

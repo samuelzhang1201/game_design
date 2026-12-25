@@ -364,9 +364,10 @@ static func controlled_provinces(repo: DataRepository, state: GameState) -> Arra
 ## controlled one, else "".
 static func home_province(repo: DataRepository, state: GameState) -> String:
 	var held := controlled_provinces(repo, state)
-	var capital := String(repo.kingdoms.get(repo.resolve_realm("player_realm"), {}).get("capital_burg", ""))
+	var realm: Kingdom = repo.kingdoms.get(repo.resolve_realm("player_realm"))
+	var capital := realm.capital_burg if realm != null else ""
 	for code: String in held:
-		if String(repo.provinces.get(code, {}).get("capital_burg", "")) == capital:
+		if repo.provinces[code].capital_burg == capital:
 			return code
 	return String(held[0]) if not held.is_empty() else ""
 
@@ -563,7 +564,7 @@ static func people_table(repo: DataRepository, state: GameState, province_code: 
 		var burg := burg_of(repo, id)
 		if burg != "":
 			burg_cells.append(id)
-			burg_weights.append(float(repo.burgs[burg].get("population", 0)))
+			burg_weights.append(float(repo.burgs[burg].population))
 	var town := apportion(burg_cells, burg_weights, urban)
 	for id: int in town:
 		out[id] = int(out[id]) + int(town[id])

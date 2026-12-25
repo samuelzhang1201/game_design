@@ -15,10 +15,10 @@ func before_each() -> void:
 	var towns := repo.burgs.keys()
 	towns.sort()
 	for code: String in towns:
-		if String(repo.burgs[code]["kingdom_code"]) == realm:
+		if repo.burgs[code].kingdom_code == realm:
 			town = code
 			break
-	var province := String(repo.burgs[town]["province_code"])
+	var province := repo.burgs[town].province_code
 	state.recruitment_projects.clear()
 	state.ai_hosts.clear()
 	state.metrics["treasury"] = 5000

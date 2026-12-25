@@ -26,8 +26,8 @@ func test_the_road_runs_from_the_town_to_the_column() -> void:
 	var town: String = TownStores.realm_towns(repo, s)[0]
 	var route := SupplyLines.road_px(repo, s, code, town)
 	assert_true(route.size() >= 2)
-	var b: Dictionary = repo.burgs[town]
-	assert_almost_eq(route[0].distance_to(Vector2(float(b["x"]), float(b["y"]))), 0.0, 1.0)
+	var b := repo.burgs[town]
+	assert_almost_eq(route[0].distance_to(b.at), 0.0, 1.0)
 	assert_almost_eq(route[route.size() - 1].distance_to(
 		ArmyRoute.position_of(repo, s, Units.row(repo, code))), 0.0, 1.0)
 
@@ -133,10 +133,10 @@ func test_the_road_between_a_town_and_any_point() -> void:
 	var here := ArmyRoute.position_of(repo, s, Units.row(repo, code))
 	assert_eq(SupplyLines.road_between_px(repo, town, here), SupplyLines.road_px(repo, s, code, town),
 		"to where the column stands it is the line's own road")
-	var b: Dictionary = repo.burgs[town]
+	var b := repo.burgs[town]
 	var far := here + Vector2(30, 10)
 	var route := SupplyLines.road_between_px(repo, town, far)
-	assert_almost_eq(route[0].distance_to(Vector2(float(b["x"]), float(b["y"]))), 0.0, 1.0)
+	assert_almost_eq(route[0].distance_to(b.at), 0.0, 1.0)
 	assert_almost_eq(route[route.size() - 1].distance_to(far), 0.0, 0.001, "it ends ON the point")
 
 
@@ -213,8 +213,8 @@ func test_a_town_farther_from_the_capital_than_the_column_is_greyed_with_why() -
 	for town: String in now:
 		if not Msg.is_ok(now[town]):
 			continue
-		var b: Dictionary = repo.burgs[town]
-		var t := Vector2(float(b["x"]), float(b["y"]))
+		var b := repo.burgs[town]
+		var t := b.at
 		var want := t.distance_to(rear) > here.distance_to(rear) + tol
 		# whichever way the column marches: toward the town, away from it, or nowhere
 		for dest: Vector2 in [t, here - (t - here), here]:
@@ -359,7 +359,7 @@ func test_a_house_regiment_in_another_houses_town_draws_as_today() -> void:
 	var code := _harrow_at_home()
 	var other := ""
 	for t: String in TownStores.realm_towns(repo, s):
-		var holder := MapManors.controller_of(repo, s, String(repo.burgs[t]["province_code"]))
+		var holder := MapManors.controller_of(repo, s, repo.burgs[t].province_code)
 		if holder != "Harrow" and holder != MapManors.crown(s):
 			other = t
 			break

@@ -43,8 +43,8 @@ func test_heights_is_a_theme_of_its_own() -> void:
 func _open_land() -> Dictionary:
 	var img := (load(session.kernel.data.cell_texture_path) as Texture2D).get_image()
 	var near: Array = []
-	for b: Dictionary in session.kernel.data.burgs.values():
-		near.append(Vector2(float(b["x"]), float(b["y"])))
+	for b: Burg in session.kernel.data.burgs.values():
+		near.append(b.at)
 	for m: Dictionary in Elevation.landmarks(session.kernel.data):
 		near.append(m["pos"])
 	for y in range(40, img.get_height() - 40, 25):

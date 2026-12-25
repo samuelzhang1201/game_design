@@ -71,8 +71,8 @@ func test_a_market_stall_stops_casting_before_its_town_does() -> void:
 	var houses := Map3DLayerHouses.new()
 	add_child_autofree(houses)
 	var code: String = session.kernel.data.burgs.keys()[0]
-	var burg: Dictionary = session.kernel.data.burgs[code]
-	var at := _ctx.to_world(Vector2(float(burg["x"]), float(burg["y"])))
+	var burg := session.kernel.data.burgs[code]
+	var at := _ctx.to_world(burg.at)
 	houses.houses_override = {code: ["stall_red", "church"].map(func(type: String) -> Map3DHouse:
 		return Map3DHouse.new(type, at))}
 	houses.bind(_ctx, _ctx.cam, _ctx.game)

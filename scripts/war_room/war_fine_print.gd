@@ -8,12 +8,11 @@ extends RefCounted
 
 
 ## "city · citadel · 14,061 souls · 961 m".
-static func town_note(b: Dictionary) -> String:
-	var feats := String(b.get("features", "")).split("|")
-	var works := "citadel" if "citadel" in feats else ("walls" if "walls" in feats else "open")
-	return Words.say(null, null, "ui.war.town_note", {"kind_lower": Msg.make("map.town_group." + String(b.get("group", ""))),
+static func town_note(b: Burg) -> String:
+	var works := b.works() if b.works() != "town" else "open"
+	return Words.say(null, null, "ui.war.town_note", {"kind_lower": Msg.make("map.town_group." + b.group),
 		"works_name": Msg.make("map.town_works." + works),
-		"people": Intel.num(int(float(b.get("population", "0")))), "metres": String(b.get("elevation_m", "0"))})
+		"people": Intel.num(b.population), "metres": str(b.elevation_m)})
 
 
 ## "works: artillery, coal, bronze" — a works town's three largest strategic
@@ -41,15 +40,15 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 	var codes: Array = repo.burgs.keys()
 	codes.sort()
 	for code: String in codes:
-		var b: Dictionary = repo.burgs[code]
-		var at := Vector2(float(b["x"]), float(b["y"]))
+		var b := repo.burgs[code]
+		var at := b.at
 		if not r.has_point(at):
 			continue
-		var tier := 3 if String(b.get("is_capital", "0")) == "1" else int(WarSheetInk.TOWN_TIERS.get(String(b.get("group", "")), 0))
+		var tier := WarSheetInk.tier_of(b)
 		if tier < name_tier:
 			continue   # a union drops this name, so it gets no second line either
-		var t := {"at": (at - r.position) * k, "tier": tier, "label": String(b["label"]), "name_dx": WarSheetInk.name_dx(repo, tier, 1.0, sheet),
-			"walls": String(b.get("features", "")).split("|").has("walls")}
+		var t := {"at": (at - r.position) * k, "tier": tier, "label": b.label, "name_dx": WarSheetInk.name_dx(repo, tier, 1.0, sheet),
+			"walls": b.has_walls()}
 		var plain := WarSheetInk.town_label_box(repo, t)
 		t.merge(WarSheetInk.town_marks(repo, code))
 		var box := WarSheetInk.town_label_box(repo, t)

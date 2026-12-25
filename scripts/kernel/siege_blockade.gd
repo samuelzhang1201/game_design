@@ -16,8 +16,7 @@ const SEA := "searoutes"
 ## the town's point. Raw shares (siege_entries.csv by group) normalised to 1000.
 static func entries_of(repo: DataRepository, town: String) -> Dictionary[String, Siege.Entry]:
 	var home := ArmyGround.town_point_m(repo, town)
-	var b: Dictionary = repo.burgs.get(town, {})
-	var town_px := Vector2(float(b.get("x", 0)), float(b.get("y", 0)))
+	var town_px := repo.burgs[town].at
 	var raw := {COUNTRYSIDE: int(repo.siege_entries.get(COUNTRYSIDE, 0))}
 	var points := {COUNTRYSIDE: [COUNTRYSIDE, home]}
 	var codes: Array = repo.routes.keys()
@@ -62,7 +61,7 @@ static func need(repo: DataRepository, state: GameState, town: String) -> int:
 	for c: String in SiegeSystem.defenders_of(repo, state, town):
 		total += ArmyStores.day_bite(ArmyStores.supply_use(repo, Units.row(repo, c, state), state), state.day)
 	@warning_ignore("integer_division")  # whole supply units
-	total += int((repo.burgs.get(town, {}) as Dictionary).get("population", 0)) * int(repo.bal("siege_civil_need_permille")) / 1000
+	total += (repo.burgs[town].population if repo.burgs.has(town) else 0) * int(repo.bal("siege_civil_need_permille")) / 1000
 	return total
 
 

@@ -52,5 +52,5 @@ func test_ground_a_camped_unit_holds_is_left_to_it_and_nobody_stands_ahead_of_th
 
 func test_a_town_is_marched_to_as_one() -> void:
 	var town: String = repo.burgs.keys()[0]
-	var point := Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"]))
+	var point := repo.burgs[town].at
 	assert_eq(ArmyAbreast.places(repo, state, from, [], point), {}, "its seat and camps are given on arrival")

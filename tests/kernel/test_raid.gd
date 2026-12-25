@@ -480,7 +480,7 @@ func test_raid_templates_spell_no_kingdom() -> void:
 			found += 1
 			assert_true(line.contains("_realm}"), "a realm by its slot: " + line)
 			for k: Variant in repo.kingdoms:
-				var label := String((repo.kingdoms[k] as Dictionary).get("label", ""))
+				var label := repo.kingdoms[k].label
 				if label != "":
 					assert_false(line.contains(label), "a template names no kingdom: " + line)
 	assert_eq(found, 2, "raid_begin and raid_spoils are lines of the English table")
@@ -562,8 +562,8 @@ func _open_town(s: GameState) -> String:
 	var codes: Array = repo.burgs.keys()
 	codes.sort()
 	for t: Variant in codes:
-		var b: Dictionary = repo.burgs[t]
-		if MapOwnership.owner_of(repo, s, String(b.get("province_code", ""))) != player:
+		var b := repo.burgs[t]
+		if MapOwnership.owner_of(repo, s, b.province_code) != player:
 			continue
 		var cell := EnemyTargets.target_cell(repo, s, "town", String(t))
 		if cell < 0 or not EnemyAi.garrison_of(repo, s, String(t)).is_empty() or _month(s, cell) < 100:
@@ -584,7 +584,7 @@ func test_a_town_is_raided_through_its_own_manor_from_inside_its_reach() -> void
 	var town := _open_town(s)
 	assert_ne(town, "", "the realm has an open town worth raiding")
 	var cell := EnemyTargets.target_cell(repo, s, "town", town)
-	var reach_km := float(repo.army_town_reach.get(String((repo.burgs[town] as Dictionary).get("group", "")), 0.0))
+	var reach_km := float(repo.army_town_reach.get(repo.burgs[town].group, 0.0))
 	assert_gt(reach_km, 0.5, "the town's reach is wider than the contact distance set here")
 	var at := EnemyTargets.target_point_m(repo, "town", town) + Vector2i(int(reach_km * 1000.0) - 100, 0)
 	for c: String in EnemyAi.regiments_of(s, h):

@@ -30,8 +30,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 	var codes: Array = repo.provinces.keys()
 	codes.sort()
 	for code: String in codes:
-		var row: Dictionary = repo.provinces[code]
-		var at := Vector2(float(row.get("center_x", 0)), float(row.get("center_y", 0)))
+		var at := repo.provinces[code].at
 		if not r.has_point(at):
 			continue
 		var kind := Weather.of(repo, state, code, day)
@@ -45,8 +44,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 			"overcast": overcast, "label": Weather.label_of(repo, kind)})
 	# a province foraged bare is named so at its centre
 	for code: String in Forage.stripped_bare(repo, state):
-		var row: Dictionary = repo.provinces.get(code, {})
-		var at := Vector2(float(row.get("center_x", 0)), float(row.get("center_y", 0)))
+		var at := repo.provinces[code].at
 		if r.has_point(at):
 			(out["stripped"] as Array).append({"at": (at - r.position) * k,
 				"text": Words.word("conduct", "ink_stripped")})
