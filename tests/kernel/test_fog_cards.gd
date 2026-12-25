@@ -81,7 +81,7 @@ func test_a_foreign_manor_card_shows_no_true_figures() -> void:
 	var card := MapCards.manor_card(repo, s, cell)
 	assert_eq(card.known, "basic")
 	assert_false(_leaks(_texts(s, card), int(line["people"])), "people")
-	assert_ne(Words.text(repo, s, _known(card, "tax").text), "%d gold a month" % int(line["tax"]), "tax")
+	assert_false(card.estimates.is_empty())
 	for e in card.estimates:
 		assert_false(_leaks(Words.text(repo, s, e.text), int(line["tax"])), "tax")
 

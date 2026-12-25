@@ -113,7 +113,7 @@ func test_a_read_never_seeds_a_house() -> void:
 
 func test_land_an_enemy_holds_pays_nobody() -> void:
 	var cell := int(MapManors.manors_of_house(data, s, "Harrow", data.resolve_realm("player_realm"))[0])
-	var tax := RealmEconomy.line_of(data, s, cell)["tax"]
+	var tax := int(RealmEconomy.line_of(data, s, cell)["tax"])
 	var before := RealmEconomy.tax_of_house(data, s, "Harrow")
 	var enemy := MapObjects.house_name_of(data, String(data.provinces.keys().filter(func(c: String) -> bool:
 		return MapOwnership.owner_of(data, s, c) == data.resolve_realm("raider_realm"))[0]))

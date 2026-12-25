@@ -148,7 +148,7 @@ func test_the_tax_table_groups_its_cells_by_province() -> void:
 	RealmEconomy.realm(data, s)
 	var n := RealmEconomy.compute_count
 	for cell: int in table:
-		assert_eq(int(table[cell]), RealmEconomy.line_of(data, s, cell)["tax"])
+		assert_eq(int(table[cell]), int(RealmEconomy.line_of(data, s, cell)["tax"]))
 	assert_eq(RealmEconomy.compute_count, n, "the table left the cache warm")
 	assert_eq(RealmEconomy.tax_table(data, s, []), {})
 
