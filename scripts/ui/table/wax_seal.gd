@@ -100,8 +100,7 @@ func _ready() -> void:
 			if _bubble_for != "":
 				councillor_chosen.emit(_bubble_for))
 	if not Engine.is_editor_hint() and session != null:
-		session.on(&"month_closed", func(_r: TickReport) -> void: refresh())
-		session.on(&"revision", refresh)
+		session.on(&"revision", refresh)   # a month's close moves it too
 	refresh()
 
 func _refit_if_ready() -> void:

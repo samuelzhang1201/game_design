@@ -250,7 +250,7 @@ func suggestion_buttons() -> Array:
 ## on-screen speaker left to tint them for; that nuance lives on the
 ## conversation stage's pitch beats instead). {tradeoff} is stripped from
 ## the label itself (passed empty + strip_edges) since the tooltip already
-## carries the tradeoff text in full, with the whole price under it.
+## carries the tradeoff text in full, with the whole price under it (OfferButton).
 func _render_suggestions(report: TickReport) -> void:
 	for child in suggestions_box.get_children():
 		child.queue_free()
@@ -264,12 +264,12 @@ func _render_suggestions(report: TickReport) -> void:
 			continue
 		var sug: Dictionary = made if taken else today[key]
 		var i := _suggestion_buttons.size()
-		var b := Button.new()
+		var b := OfferButton.new()
+		b.offer = sug
 		b.focus_mode = Control.FOCUS_NONE
 		# A lettered response ("A. Raise the levies"), left-aligned.
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.set_meta("suggestion", sug)
 		b.disabled = taken
 		__word_suggestion(b, i)
 		b.pressed.connect(_on_suggestion.bind(sug, b))
@@ -300,13 +300,10 @@ func reword() -> void:
 			__word_suggestion(_suggestion_buttons[i], i)
 
 
-func __word_suggestion(b: Button, i: int) -> void:
-	var sug: Dictionary = b.get_meta("suggestion")
+func __word_suggestion(b: OfferButton, i: int) -> void:
 	b.text = "%s.  %s" % [char(65 + i), TemplateVoicer.line_for(session.kernel.data,
-		"pitch_" + String(sug["pitch_key"]), [],
+		"pitch_" + String(b.offer["pitch_key"]), [],
 		session.kernel.state.tick, {"tradeoff": ""}).strip_edges()]
-	var told := [sug["tradeoff"]] + CourtWords.paid(session.kernel.query(&"order_cost", [sug["request"]]))
-	b.tooltip_text = "\n".join(Words.each(session.kernel.data, session.kernel.state, told))
 
 
 ## Whether this order was already given this month, here or in a talk: its

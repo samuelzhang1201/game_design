@@ -131,7 +131,7 @@ func test_the_court_and_the_council_drop_it_too() -> void:
 	var court := root.current_screen as CourtScreen
 	court.enter_court(session.kernel.current_report)
 	await wait_process_frames(2)
-	var shown: Array = court.suggestion_buttons().map(func(b: Node) -> Dictionary: return b.get_meta("suggestion"))
+	var shown: Array = court.suggestion_buttons().map(func(b: Node) -> Dictionary: return (b as OfferButton).offer)
 	assert_false(_asks_for_the_stores(shown), "not at the court either")
 	for beat in ConversationBeats.build(session.kernel.current_report, session.kernel.state, session.kernel.data):
 		if beat is ConversationBeats.OfMinister:
