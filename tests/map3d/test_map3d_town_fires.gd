@@ -117,13 +117,14 @@ func test_the_layer_shows_the_fires_of_the_settlements_shown() -> void:
 	assert_eq(layer.find_children("*", "MultiMeshInstance3D", true, false).size(), 3, "the flames, the small piles and the great ones")
 
 
-## Looking for the open ground of many settlements is spread over frames: a frame takes up no more
-## of them than its time allows, and the fires come once all are found.
-func test_the_open_fires_are_found_a_few_a_frame() -> void:
-	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
-	ctx.height_fn = func(p: Vector2) -> float:
-		OS.delay_usec(20)
-		return __ground(p)
+## A layer that shows the fires of `count` villages, its work shared out over frames, `steps` of it in
+## each (FrameShare).
+func __layer_of(ctx: Map3DContext, count: int, steps: int) -> Map3DLayerFires:
+	ctx.height_fn = __ground
+	ctx.repo.balance["frame_share_ms"] = 6.0
+	ctx.share = add_child_autofree(FrameShare.new(ctx.repo))
+	ctx.share.set_process(false)
+	ctx.share.steps_a_frame = steps
 	var layer := Map3DLayerFires.new()
 	layer.flame = load("res://scenes/map3d/materials/fire_flame.tres")
 	layer.wood = load("res://scenes/map3d/materials/town_wall.tres")
@@ -131,50 +132,60 @@ func test_the_open_fires_are_found_a_few_a_frame() -> void:
 	layer.bind(ctx, ctx.cam, ctx.qual, null, null)
 	layer.set_process(false)
 	var houses := {}
-	for i in 30:
+	for i in count:
 		houses["town_%d" % i] = __village()
+	layer.show_burgs(houses.keys(), houses)
+	return layer
+
+
+func __frame(layer: Map3DLayerFires) -> void:
+	layer._process(0.0)
+	layer.ctx.share.share_out()
+
+
+func after_each() -> void:
+	SuiteData.repo().balance["frame_share_ms"] = 0.0
+
+
+## Looking for the open ground of many settlements is spread over frames, a settlement a step, and
+## the fires come once all are found.
+func test_the_open_fires_are_found_a_settlement_a_step() -> void:
+	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
+	var layer := __layer_of(ctx, 5, 1)
 	var said: Array[int] = []
 	layer.opened.connect(func(fires: Array[Map3DTownFires.Fire]) -> void: said.append(fires.size()))
-	layer.show_burgs(houses.keys(), houses)
-	layer._process(0.0)
+	for i in 3:
+		__frame(layer)
 	assert_eq(layer.__open.size(), 0, "a worker reads the clear ground first")
 	ctx.clear_ground.finish()
-	layer._process(0.0)
-	assert_between(layer.__open.size(), 1, 29)
+	for i in 4:
+		__frame(layer)
+		assert_eq(layer.__open.size(), i + 1)
 	assert_eq(layer.__fires.size(), 0, "none before the last is found")
-	for i in 60:
-		layer._process(0.0)
-	assert_eq(layer.__fires.size(), 30)
-	assert_eq(said, [30] as Array[int], "said once: the grass lays its tiles again for it")
+	for i in 2:
+		__frame(layer)
+	assert_eq(layer.__fires.size(), 5)
+	assert_eq(said, [5] as Array[int], "said once: the grass lays its tiles again for it")
+	assert_false(layer.is_making(), "nothing is left to do")
 
 
 ## The view goes on to settlements whose fires are known before all of the last ones' are found: those found are said.
 func test_the_fires_found_are_said_when_the_view_goes_on() -> void:
 	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
-	ctx.height_fn = func(p: Vector2) -> float:
-		OS.delay_usec(20)
-		return __ground(p)
-	var layer := Map3DLayerFires.new()
-	layer.flame = load("res://scenes/map3d/materials/fire_flame.tres")
-	layer.wood = load("res://scenes/map3d/materials/town_wall.tres")
-	add_child_autofree(layer)
-	layer.bind(ctx, ctx.cam, ctx.qual, null, null)
-	layer.set_process(false)
-	var houses := {}
-	for i in 30:
-		houses["town_%d" % i] = __village()
+	var layer := __layer_of(ctx, 30, 1)
 	var said: Array[int] = []
 	layer.opened.connect(func(fires: Array[Map3DTownFires.Fire]) -> void: said.append(fires.size()))
-	layer.show_burgs(houses.keys(), houses)
-	layer._process(0.0)
+	__frame(layer)
 	ctx.clear_ground.finish()
-	layer._process(0.0)
+	for i in 3:
+		__frame(layer)
 	var known := layer.__open.keys()
-	assert_between(known.size(), 1, 29)
+	assert_eq(known.size(), 3)
 	assert_eq(said.size(), 0, "not all are found")
-	layer.show_burgs(known, houses)
-	layer._process(0.0)
-	assert_eq(said, [known.size()] as Array[int])
+	layer.show_burgs(known, layer.__of)
+	for i in 2:
+		__frame(layer)
+	assert_eq(said, [3] as Array[int])
 
 
 ## Every fire of the nearest settlements has its light; one that would go over the tier's number
