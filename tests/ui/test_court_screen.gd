@@ -132,7 +132,7 @@ func test_map_ask_fills_the_order_box_without_sending() -> void:
 	assert_true(screen.detail_panel().visible, "the click opens the detail column")
 	assert_true(screen.detail_panel().ask_button().visible, "court owns an order box, so Ask shows")
 	screen.detail_panel().ask_button().pressed.emit()
-	assert_eq(screen.free_text.text, "What do we know of %s?" % String(capital["label"]))
+	assert_eq(screen.free_text.text, "What do we know of %s?" % capital.label)
 	assert_eq(screen.log_box.get_child_count(), 0, "nothing was sent")
 ## Province view: selecting one of the player's own
 ## provinces shows its CARD in the right detail column (a field grid after

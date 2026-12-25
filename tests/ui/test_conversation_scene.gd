@@ -502,7 +502,7 @@ func test_map_ask_fills_the_talk_box() -> void:
 	c.detail_panel().ask_button().pressed.emit()
 	await wait_process_frames(1)
 	assert_true(c.council_open(), "Ask brings the council up to send from")
-	assert_eq(c.free_text_field().text, "What do we know of %s?" % String(capital["label"]))
+	assert_eq(c.free_text_field().text, "What do we know of %s?" % capital.label)
 	assert_false(c.dialogue_text().contains("What do we know"), "nothing was sent")
 ## The left column is hidden until something is chosen,
 ## the Crown opens the realm's card, and a person's card is there only once

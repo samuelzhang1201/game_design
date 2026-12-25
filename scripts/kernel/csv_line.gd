@@ -26,32 +26,27 @@ func take(row: int, cells: PackedStringArray) -> void:
 		DataRepository.last_error = "%s row %d: expected %d columns, got %d" % [__file, row, __columns.size(), cells.size()]
 
 
-func has(column: String) -> bool:
-	return __columns.has(column)
-
-
 func text(column: String) -> String:
-	var i: int = __columns.get(column, -1)
-	if i < 0:
-		wrong(column, "there is no such column")
-		return ""
-	return __cells[i] if i < __cells.size() else ""
+	if __columns.has(column):
+		return __cells[__columns[column]]
+	wrong(column, "there is no such column")
+	return ""
 
 
 func whole(column: String) -> int:
 	var cell := text(column)
-	if not cell.is_valid_int():
-		wrong(column, "\"%s\" is no whole number" % cell)
-		return 0
-	return int(cell)
+	if cell.is_valid_int():
+		return cell.to_int()
+	wrong(column, "\"%s\" is no whole number" % cell)
+	return 0
 
 
 func number(column: String) -> float:
 	var cell := text(column)
-	if not cell.is_valid_float():
-		wrong(column, "\"%s\" is no number" % cell)
-		return 0.0
-	return float(cell)
+	if cell.is_valid_float():
+		return cell.to_float()
+	wrong(column, "\"%s\" is no number" % cell)
+	return 0.0
 
 
 ## 1 or 0.
@@ -64,7 +59,11 @@ func flag(column: String) -> bool:
 
 ## The parts of a cell written `a|b|c`; none for an empty one.
 func parts(column: String) -> Array[String]:
-	return Array(Array(text(column).split("|", false)), TYPE_STRING, "", null)
+	var out: Array[String] = []
+	var cell := text(column)
+	if cell != "":
+		out.assign(cell.split("|", false))
+	return out
 
 
 func point(x_column: String, y_column: String) -> Vector2:

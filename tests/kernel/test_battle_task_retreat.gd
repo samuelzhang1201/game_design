@@ -96,7 +96,8 @@ func test_unreachable_retreat_stays_exposed_without_cost_and_retries_after_json(
 	_issue(f, "withdraw")
 	_receive(f, "withdraw")
 	var towns: Dictionary[String, Burg] = f.repo.burgs
-	f.repo.burgs = {}
+	var none: Dictionary[String, Burg] = {}
+	f.repo.burgs = none
 	var before: Regiment = f.state.regiments[f.unit].clone()
 	_fight(f)
 	assert_false(bool(f.state.regiments[f.unit].tie.battle_retreat))

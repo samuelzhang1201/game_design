@@ -143,10 +143,8 @@ func test_opening_partitions_personnel_before_capped_mobilization() -> void:
 	state.world[_path(province, "urban_population")] = 10000
 	for count: int in [2500, 1001]:
 		state.army_roster = {"u": _unit("u", "infantry", count, [_source(province, "infantry", count, 1)])}
-		var capital := repo.burgs[repo.kingdoms[repo.resolve_realm("player_realm")].capital_burg]
 		var row := Unit.edit_of(state, "u")
-		row.x = float(capital.x)
-		row.y = float(capital.y)
+		row.put_px(repo.capital_of(repo.resolve_realm("player_realm")).at)
 		row.camp_town = ""
 		row.is_royal = true
 		state.military_cohorts.clear()
@@ -170,10 +168,8 @@ func test_opening_leaf_takes_the_second_officer_from_its_own_people() -> void:
 	var second := Commanders.pick(SuiteData.repo(), state, repo.resolve_realm("player_realm"), "infantry", {"char_captain_hale": true})
 	repo.commanders[second] = SuiteData.repo().commanders[second].duplicate(true)
 	state.army_roster = {"u": _unit("u", "infantry", 1001, [_source(province, "infantry", 1001, 1)])}
-	var capital := repo.burgs[repo.kingdoms[repo.resolve_realm("player_realm")].capital_burg]
 	var row := Unit.edit_of(state, "u")
-	row.x = float(capital.x)
-	row.y = float(capital.y)
+	row.put_px(repo.capital_of(repo.resolve_realm("player_realm")).at)
 	row.camp_town = ""
 	row.is_royal = true
 	var result := _initialize()

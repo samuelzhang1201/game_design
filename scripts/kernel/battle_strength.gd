@@ -76,7 +76,7 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 	var works := ArmyTerrain.works_of(repo, reg, state)
 	var stance := "attack" if attacking else "defend"
 	var storm_town := _storming_town(state, code) if attacking else ""
-	var storm_works := _works_of_town(repo, storm_town)
+	var storm_works := repo.burgs[storm_town].works() if storm_town != "" else ""
 	var storm_weight := 0
 	var storm_arms: Array[String] = []
 	var siege := {} if attacking else _besieged_works(repo, state, code)
@@ -161,18 +161,11 @@ static func _besieged_works(repo: DataRepository, state: GameState, code: String
 	if town == "" or not code in battle.def.units:
 		return {}
 	var rec := Siege.at_town(state, town)
-	var works := _works_of_town(repo, town)
+	var works := repo.burgs[town].works()
 	if rec == null or works == "town" or not code in SiegeSystem.defenders_of(repo, state, town):
 		return {}
 	return {"works": works, "integrity": rec.standing_integrity(),
 		"label": repo.burgs[town].label}
-
-
-## A town's best works, "citadel" over "walls" over "town" (as ArmyTerrain.works_of for a seat).
-static func _works_of_town(repo: DataRepository, town: String) -> String:
-	if town == "":
-		return ""
-	return repo.burgs[town].works()
 
 
 ## One arm's rounding chain for counted personnel (`unit` with `melee`), [m0, m1, p]: m0 = trunc(N*E*H*1000/(C*F)),

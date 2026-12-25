@@ -123,7 +123,10 @@ func test_the_default_pack_carries_the_rule() -> void:
 	var ruled := ArmyStarts.rules("res://data")
 	assert_false(ruled.has("error"), str(ruled))
 	var regs := repo.world_table("military", "regiments")
-	var kings := repo.kingdoms
+	# the pack's own sum of a kingdom's strength, which the game does not keep
+	var kings := {}
+	for row in DataCsv.parse_csv("res://data/maps/%s/military/kingdoms.csv" % repo.map_id, ["kingdom_code", "strength"]):
+		kings[row["kingdom_code"]] = row
 	var power := {}
 	for arm: String in repo.world_table("military", "unit_types"):
 		power[arm] = float(repo.world_table("military", "unit_types")[arm]["power"])

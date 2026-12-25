@@ -43,7 +43,7 @@ func test_new_campaign_seeds_from_the_pack_and_balance() -> void:
 
 func test_a_pack_without_an_economy_row_falls_back_to_balance() -> void:
 	var stripped := SuiteData.repo()
-	stripped.world_tables["economy"]["kingdoms"].clear()
+	stripped.kingdoms[stripped.resolve_realm("player_realm")].purse = null
 	var s := CampaignFactory.new_campaign(stripped, 42)
 	assert_eq(s.metrics["treasury"], stripped.bal("start_treasury"))
 	assert_eq(s.metrics["tax_rate"], stripped.bal("start_tax_rate"))
