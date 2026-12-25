@@ -14,7 +14,7 @@ func _check(repo: DataRepository, s: GameState, low: int) -> String:
 	codes.sort()
 	for c in codes:
 		var reg := Units.row(repo, String(c), s)
-		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
+		if reg == null or reg.is_naval:
 			continue
 		# camped by a town of the realm (ArmyGround.camped_by): every camped
 		# unit, the seat's and the camp's beyond the town's reach alike, is fed
@@ -36,7 +36,7 @@ func _advance_day_auto(engine: TickEngine, state: GameState) -> void:
 	var result := engine.resolve_day(state)
 	while String(result.status) == "blocked":
 		var decision: Dictionary = result.decision
-		DayResolution.acknowledge(state.day_resolution, String(decision["token"]), "continue")
+		state.day_resolution.acknowledge(String(decision["token"]), "continue")
 		result = engine.resolve_day(state)
 
 func test_a_year_with_no_orders_starves_no_home_garrison() -> void:

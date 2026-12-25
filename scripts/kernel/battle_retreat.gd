@@ -186,7 +186,7 @@ static func exits(repo: DataRepository, state: GameState, b: Battle, odds := {})
 ## halts where it is when there is none.
 static func fall_back(repo: DataRepository, state: GameState, code: String, b: Battle) -> bool:
 	var place := b.at()
-	var kingdom := String(Units.row(repo, code, state).get("kingdom_code", ""))
+	var kingdom := Units.realm_of(repo, code, state)
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
 	var here := Units.at_m(repo, state, code)
 	# Towns nearest first (ties: the town code), a way to each looked for only until one is found:

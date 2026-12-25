@@ -236,8 +236,8 @@ func test_sync_shows_one_fall_for_each_figure_lost() -> void:
 	for group in piece.battle.groups:
 		group.count = 100
 	piece.battle.sample_key = _sampled([100, 100, 100, 100, 100, 100, 100, 100]).key()
-	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0].duplicate()
-	reg["regiment_code"] = "A"
+	var reg: Unit = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0].clone()
+	reg.regiment_code = "A"
 	Map3DBattleGroups.sync(repo, reg, piece, _sampled([100, 100, 100, 100, 100, 100, 100, 60]), driver)
 	assert_eq(piece.build.figures, 8)
 	for man: Map3DPiece in men:

@@ -45,8 +45,8 @@ func open() -> void:
 		if ArmyGround.holds(session.kernel.data, session.kernel.state, realm, code):
 			_add(%Town, String(session.kernel.data.burgs[code]["label"]), code)
 	_add(%Target, "", "")
-	for row: Dictionary in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
-		_add(%Target, "", String(row["regiment_code"]))
+	for row: Unit in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
+		_add(%Target, "", row.regiment_code)
 	for arm: String in session.kernel.data.recruitment:
 		_add(%Arm, "", arm)
 	__word_menus()
@@ -227,7 +227,7 @@ func _project_name(project: RecruitmentProject) -> String:
 	var state := session.kernel.state
 	var code := project.quote.unit_code
 	if state.army_roster.has(code):
-		return String(state.army_roster[code]["label"])
+		return state.army_roster[code].label
 	var town: Dictionary = repo.burgs.get(project.request.assembly_town, {})
 	var arm: Dictionary = repo.world_table("military", "unit_types").get(project.request.arm, {})
 	return "%s · %s" % [String(town.get("label", Words.say(repo, state, "ui.recruit.assembly"))), String(arm.get("label", Words.say(repo, state, "ui.recruit.new_unit_short")))]

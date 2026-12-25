@@ -28,9 +28,9 @@ func before_each() -> void:
 ## The player's land units of 400 men or more, in code order.
 func _mine() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1" and ArmySystem.headcount(repo, r) >= 400:
-			out.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval and ArmySystem.headcount(repo, r) >= 400:
+			out.append(r.regiment_code)
 	out.sort()
 	return out
 
@@ -41,7 +41,7 @@ func _theirs() -> Array:
 	for h: Dictionary in repo.raid_hosts:
 		for c: String in EnemyAi.host_units(repo, null, h):
 			var reg := Units.row(repo, c)
-			if String(reg.get("is_naval", "0")) != "1" and ArmySystem.headcount(repo, reg) >= 400:
+			if not reg.is_naval and ArmySystem.headcount(repo, reg) >= 400:
 				out.append(c)
 	out.sort()
 	return out
@@ -54,7 +54,7 @@ func _heads(code: String) -> int:
 ## The spot the tests fight on: the first unit's opening ground, in metres.
 func _spot(_s: GameState = null) -> Vector2i:
 	var r := Units.row(repo, _mine()[0])
-	return ArmyRoute.pack_to_metres(repo, Vector2(float(r["x"]), float(r["y"])))
+	return ArmyRoute.pack_to_metres(repo, Vector2(float(r.x), float(r.y)))
 
 
 ## A suite campaign with the player's army out of the tests' way: every land
@@ -84,8 +84,8 @@ func _place(s: GameState, code: String, at: Vector2i) -> void:
 func _foe(s: GameState, code: String, at: Vector2i, host := "") -> Regiment:
 	# These lifecycle tiers use a melee attacker, avoiding ranged close-defence conversion.
 	for arm: String in repo.world_table("military", "unit_types"):
-		s.army_roster[code][arm] = "0"
-	s.army_roster[code].infantry = str(ArmySystem.fit_count(repo, s, code))
+		Unit.edit_of(s, code).set_men(arm, 0)
+	Unit.edit_of(s, code).infantry = ArmySystem.fit_count(repo, s, code)
 	var st := ArmySystem.starting_state(repo, Units.row(repo, code))
 	st.x_m = at.x
 	st.y_m = at.y
@@ -187,7 +187,7 @@ func test_town_contact_needs_a_garrison() -> void:
 	repo.balance["battle_contact_km"] = 0.0   # only the town can bring them together
 	var p: String = _mine()[0]
 	var f: String = _theirs()[0]
-	var town := String(Units.row(repo, p).get("camp_town", ""))
+	var town := Units.row(repo, p).camp_town
 	assert_ne(town, "", "the split camps the unit by a town of its own")
 	var b: Dictionary = repo.burgs[town]
 	var town_m := ArmyRoute.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"])))
@@ -234,7 +234,7 @@ func test_a_sieging_host_fights_only_on_its_assault_day() -> void:
 	_one_tier(0, 0, 600, 0, 0)
 	var p: String = _mine()[0]
 	var f: String = _theirs()[0]
-	var town := String(Units.row(repo, p).get("camp_town", ""))
+	var town := Units.row(repo, p).camp_town
 	assert_ne(town, "", "the split camps the unit by a town of its own")
 	var town_m := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 	_place(s, p, town_m)

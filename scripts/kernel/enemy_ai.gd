@@ -74,10 +74,10 @@ static func spawn(repo: DataRepository, state: GameState, host: Dictionary) -> v
 			ArmyGround.take(taken, at, ArmyGround.unit_radius(repo, reg))
 			first = false
 		# Initial rations use the live personnel and actual assembly terrain.
-		var opening_reg := reg.duplicate()
+		var opening_reg := reg.clone() as Unit
 		var opening_px := ArmyRoute.metres_to_pack(repo, at)
-		opening_reg["x"] = opening_px.x
-		opening_reg["y"] = opening_px.y
+		opening_reg.x = opening_px.x
+		opening_reg.y = opening_px.y
 		var st := ArmySystem.starting_state(repo, opening_reg, state)
 		st.x_m = at.x
 		st.y_m = at.y
@@ -114,8 +114,8 @@ static func host_units(repo: DataRepository, state: GameState, host: Dictionary)
 			found.append(entry)
 		else:
 			for c: String in codes:
-				var r: Dictionary = all[c]
-				if String(r.get("parent_code", "")) == entry and String(r.get("is_naval", "0")) != "1":
+				var r: Unit = all[c]
+				if r.parent_code == entry and not r.is_naval:
 					found.append(c)
 		for c: String in found:
 			if not c in out:
@@ -222,7 +222,7 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 
 ## Apply physical arrivals after a tactical movement substep. Daily feeding,
 ## retreat checks and thinking remain in step_day.
-static func arrival_substep(repo: DataRepository, state: GameState, march_entries: Dictionary = {}) -> Array:
+static func arrival_substep(repo: DataRepository, state: GameState, march_entries: Dictionary[String, DayColumn] = {}) -> Array:
 	var events: Array = []
 	for code: String in host_codes(state):
 		var mind := HostMind.edit_of(state, code)
@@ -248,7 +248,7 @@ static func arrival_substep(repo: DataRepository, state: GameState, march_entrie
 			occupation = EnemyHostMarch.occupation_column(repo, state, code, EnemyTargets.target_point_m(repo, KIND_TOWN, town))
 		for c: String in live_regiments(repo, state, code):
 			if EnemyHostMarch.station_at_town(repo, state, c, town, occupation) and march_entries.has(c):
-				ArmyMarch.retire_saved_march(march_entries[c], state.foes[c])
+				ArmyMarch.retire_column(march_entries[c], state.foes[c])
 		if mode == MODE_DEPLOYING:
 			EnemyHostMarch.update_deployment(repo, state, code, events)
 	return events
@@ -277,7 +277,7 @@ static func live_regiments(repo: DataRepository, state: GameState, host_code: St
 	var out: Array = []
 	for c: String in regiments_of(state, host_code):
 		var reg := Units.row(repo, c, state)
-		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
+		if reg == null or reg.is_naval:
 			continue
 		if ArmySystem.fit_count(repo, state, c) > 0:
 			out.append(c)

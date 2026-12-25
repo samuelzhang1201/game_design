@@ -192,7 +192,7 @@ func test_tick_transaction_does_not_repeat_king_movement_after_encounter_pause()
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	state = restored
 	engine = TickEngine.new(repo)
-	engine.resolve_decision(state, String(restored.day_resolution["pending_decision"]["token"]), "continue")
+	engine.resolve_decision(state, String(restored.day_resolution.pending_decision["token"]), "continue")
 	engine.resolve_day(state)
 	assert_eq(KingSystem.position(state), pos + Vector2i(daily_budget, 0), "resume spends the remaining substeps exactly once")
 
@@ -365,9 +365,9 @@ func test_order_courier_starts_at_the_saved_king_position() -> void:
 		"follow_code": "", "travel_state": "stationary", "last_advanced_day": 0}
 	state = GameState.from_dict(saved)
 	var regiment := ""
-	for row: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if ArmyRoute.base_pace_km(repo, row) > 0 and String(row.get("is_naval", "0")) != "1":
-			regiment = String(row["regiment_code"])
+	for row: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if ArmyRoute.base_pace_km(repo, row) > 0 and not row.is_naval:
+			regiment = row.regiment_code
 			break
 	var courier := CourierSystem.dispatch(repo, state, CourierSystem.ORDINARY, regiment,
 		CourierOrder.new("ARMY_GARRISON"))

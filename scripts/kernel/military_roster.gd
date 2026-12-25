@@ -19,6 +19,19 @@ static func composition(total: int, noble_permille: int, cap_permille: int) -> P
 	return People.of(total - nobles, nobles - 1, 1)
 
 ## Equipment quantities remain equipment: a ship's crew is not another ship.
+## The people a unit's equipment needs: its men by arm times each arm's crew; -1 when a count
+## or a crew is not a whole number.
+static func unit_capacity(repo: DataRepository, unit: Unit) -> int:
+	var total := 0
+	var types := repo.world_table("military", "unit_types")
+	for code: String in types:
+		var row: Dictionary = types[code]
+		if unit.men(code) < 0 or not ArmySplit.is_whole_count(row.get("crew", 0)) or int(row.get("crew", 0)) <= 0:
+			return -1
+		total += unit.men(code) * int(row["crew"])
+	return total
+
+
 static func personnel_capacity(repo: DataRepository, equipment: Dictionary) -> int:
 	var total := 0
 	var types := repo.world_table("military", "unit_types")

@@ -88,7 +88,7 @@ func test_roster_and_seats_round_trip() -> void:
 	var back := SaveLoad.load_game(path)
 	assert_not_null(back)
 	assert_eq(SaveLoad.state_hash(back), SaveLoad.state_hash(s))
-	assert_eq(back.army_roster, s.army_roster)
+	assert_eq(StateRecord.save_table(back.army_roster), StateRecord.save_table(s.army_roster))
 	assert_eq(back.town_seat, s.town_seat)
 
 

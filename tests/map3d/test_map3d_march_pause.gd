@@ -30,9 +30,9 @@ func _near_a_regiment() -> Map3DView:
 	v.set_military(true)
 	v.set_process(false)
 	var repo := session.kernel.data
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1" and ArmySystem.headcount(repo, r) > 0:
-			_code = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval and ArmySystem.headcount(repo, r) > 0:
+			_code = r.regiment_code
 			break
 	v.look_at_pack(_stands_at(), Map3DGeometry.distance_for_bar(repo, v._ctx.meta, repo.bal("map3d_unit_symbol_leave_scale") * 0.5, v._ctx.cam.view_size.y))
 	return v
@@ -40,7 +40,7 @@ func _near_a_regiment() -> Map3DView:
 
 func _stands_at() -> Vector2:
 	var row := Units.row(session.kernel.data, _code, session.kernel.state)
-	return Vector2(float(row["x"]), float(row["y"]))
+	return Vector2(float(row.x), float(row.y))
 
 
 func _order_march() -> void:

@@ -265,7 +265,7 @@ static func gauges_of(repo: DataRepository, state: GameState, id: String) -> Arr
 		return []
 	var code := LedgerLinks.rest(id)
 	var reg := Units.row(repo, code, state)
-	if reg.is_empty():
+	if reg == null:
 		return []
 	if Intel.level(repo, state, MapTarget.regiment(code)) != "full":
 		return []
@@ -301,8 +301,8 @@ static func instances(name: String, repo: DataRepository, state: GameState, type
 			for code: String in MapOwnership.provinces_of(repo, state, realm):
 				out.append({"id": "province:" + code, "strain": 2 - int(state.wealth_tiers.get(code, 1))})
 		"regiments":
-			for reg: Dictionary in MapRegiments.regiments_of(repo, realm, state):
-				var code := String(reg["regiment_code"])
+			for reg: Unit in MapRegiments.regiments_of(repo, realm, state):
+				var code := reg.regiment_code
 				out.append({"id": "regiment:" + code, "strain": 1000 - ArmySystem.bars_of(repo, state, code).x})
 		"characters":
 			for cid: String in state.characters:
@@ -436,15 +436,15 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 		"seat":
 			return Msg.make("ledger.label.seat", {"seat": rest}) if repo.seats.has(rest) else ""
 		"regiment":
-			return String(Units.row(repo, rest, state).get("label", ""))
+			return Units.label_of(repo, rest, state)
 		"workshop":
 			return Msg.make("ledger.label.workshop", {"manor": int(rest)}) \
 				if rest.is_valid_int() and int(rest) in WorkshopSystem.cells(repo, state) else ""
 		"supply_line":
 			var reg := Units.row(repo, rest, state)
 			# one per ordered line: a land regiment of the crown's with a supply point
-			if reg.is_empty() or not state.supply_lines.has(rest) \
-					or String(reg.get("is_naval", "0")) == "1":
+			if reg == null or not state.supply_lines.has(rest) \
+					or reg.is_naval:
 				return ""
 			var from := state.supply_lines[rest].town
 			return Msg.make("ledger.label.supply_line", {"town": from, "regiment": rest})

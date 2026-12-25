@@ -46,11 +46,11 @@ func test_loading_legacy_siege_checks_actual_deployment_without_replaying_day() 
 	mind.extra["assault"] = 1
 	mind.deployment = null
 	state.day_resolution = DayResolution.begin(state.day, false)
-	state.day_resolution.erase("protocol_version")
-	state.day_resolution.erase("substep_protocol_version")
-	state.day_resolution["phase"] = "battles"
-	state.day_resolution["journal"]["battles"] = [{"kind": "round", "battle_id": 99}]
-	var journal := state.day_resolution.duplicate(true)
+	state.day_resolution.protocol_version = 0
+	state.day_resolution.substep_protocol_version = 0
+	state.day_resolution.phase = "battles"
+	state.day_resolution.journal.battles = [{"kind": "round", "battle_id": 99}]
+	var journal := state.day_resolution.to_dict()
 	var before_foes := StateRecord.save_table(state.foes)
 	var path := "user://battle_deployment_load_test.json"
 	assert_true(SaveLoad.save_game(state, path))
@@ -64,7 +64,7 @@ func test_loading_legacy_siege_checks_actual_deployment_without_replaying_day() 
 	assert_false(SiegeSystem.record_of(session.kernel.state, host).assault)
 	assert_true(SiegeSystem.record_of(session.kernel.state, host).assault_due)
 	assert_eq(StateRecord.save_table(session.kernel.state.foes), before_foes, "loading does not move or feed columns")
-	assert_eq(session.kernel.state.day_resolution, journal, "completed daily work is not replayed")
+	assert_eq(session.kernel.state.day_resolution.to_dict(), journal, "completed daily work is not replayed")
 	assert_eq(session.kernel.state.day, state.day)
 	assert_true(session.run(&"save_campaign", [path, session.clock.resume_speed]))
 	var normalized := SaveLoad.state_hash(session.kernel.state)
@@ -77,8 +77,10 @@ func test_unknown_day_protocol_refuses_before_ui_journal_write() -> void:
 	session.use_data(SuiteData.repo())
 	session.run(&"adopt_state", [SuiteData.campaign(session.kernel.data, 42)])
 	session.run(&"adopt_state", [session.kernel.state])
-	session.fixture(func(s: GameState) -> void: s.day_resolution = DayResolution.begin(session.kernel.state.day, false))
-	session.fixture(func(s: GameState) -> void: s.day_resolution["protocol_version"] = 999)
+	session.fixture(func(s: GameState) -> void:
+		var row := DayResolution.begin(s.day, false).to_dict()
+		row["protocol_version"] = 999
+		s.day_resolution = DayResolution.of_saved(row))
 	session.clock.set_speed(4)
 	var before := SaveLoad.state_hash(session.kernel.state)
 	var result: DayReply = session.run(&"advance_day")
@@ -113,25 +115,25 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 	# This injected write failure needs melee damage, independent of ranged reach.
 	var fit := ArmySystem.fit_count(session.kernel.data, session.kernel.state, attacker)
 	for arm: String in session.kernel.data.world_table("military", "unit_types"):
-		session.fixture(func(s: GameState) -> void: s.army_roster[attacker][arm] = "0")
-	session.fixture(func(s: GameState) -> void: s.army_roster[attacker]["infantry"] = str(fit))
+		session.fixture(func(s: GameState) -> void: Unit.edit_of(s, attacker).set_men(arm, 0))
+	session.fixture(func(s: GameState) -> void: Unit.edit_of(s, attacker).infantry = fit)
 	session.fixture(func(st: GameState) -> void: BattleDeployment.deploy_day(session.kernel.data, st, battle))
 	assert_false(BattleEngagement.pairs(session.kernel.data, session.kernel.state, battle).is_empty(), "the two fight today")
 	var food := Units.record(session.kernel.state, attacker).supplies
 	session.fixture(func(s: GameState) -> void: s.day_resolution = DayResolution.begin(session.kernel.state.absolute_day(), false))
-	session.fixture(func(s: GameState) -> void: s.day_resolution["phase"] = "FIXED_TACTICAL_SUBSTEPS")
-	session.fixture(func(s: GameState) -> void: s.day_resolution["phase_cursor"] = DayResolution.PHASES.find("FIXED_TACTICAL_SUBSTEPS"))
-	session.fixture(func(s: GameState) -> void: s.day_resolution["battle_step"] = "fighting")
-	session.fixture(func(s: GameState) -> void: s.day_resolution["battle_ids"] = [battle.id])
-	session.fixture(func(s: GameState) -> void: s.day_resolution["acknowledged_encounters"] = [battle.id])
-	assert_true(DayResolution.incompatibility_reason(session.kernel.state.day_resolution).is_empty(), "the fixture must reach personnel validation")
+	session.fixture(func(s: GameState) -> void: s.day_resolution.phase = "FIXED_TACTICAL_SUBSTEPS")
+	session.fixture(func(s: GameState) -> void: s.day_resolution.phase_cursor = DayResolution.PHASES.find("FIXED_TACTICAL_SUBSTEPS"))
+	session.fixture(func(s: GameState) -> void: s.day_resolution.battle_step = "fighting")
+	session.fixture(func(s: GameState) -> void: s.day_resolution.battle_ids = [battle.id])
+	session.fixture(func(s: GameState) -> void: s.day_resolution.acknowledged_encounters = [battle.id])
+	assert_true(session.kernel.state.day_resolution.refusal().is_empty(), "the fixture must reach personnel validation")
 	session.clock.set_speed(4)
 	var day := session.kernel.state.absolute_day()
 	var out: DayReply = session.run(&"advance_day")
 	assert_eq(out.status, "error")
 	assert_eq(session.clock.speed, 0)
 	assert_eq(session.kernel.state.absolute_day(), day)
-	assert_eq(int(session.kernel.state.day_resolution.get("battle_index", -1)), 0)
+	assert_eq(session.kernel.state.day_resolution.battle_index, 0)
 	assert_eq(battle.rounds, 0)
 	assert_eq(Units.record(session.kernel.state, attacker).supplies, food)
 	assert_false(Msg.is_blank(out.error))
@@ -145,9 +147,9 @@ func test_failed_legacy_personnel_import_does_not_replace_current_reign() -> voi
 	old_save.military_rosters.clear()
 	old_save.military_cohorts.clear()
 	old_save.military_events.clear()
-	old_save.military_migration.clear()
+	old_save.military_migration = null
 	var code := old_save.army_roster.keys()[0] as String
-	old_save.army_roster[code]["source_parts"] = [{"province_code": "missing-origin", "arm": "infantry", "equipment_count": 1, "crew_per_element": 1}]
+	Unit.edit_of(old_save, code).set_parts([{"province_code": "missing-origin", "arm": "infantry", "equipment_count": 1, "crew_per_element": 1}])
 	var path := "user://invalid_personnel_import.json"
 	assert_true(SaveLoad.save_game(old_save, path))
 	assert_ne(session.run(&"load_campaign", [path]), Kernel.Result.OK)

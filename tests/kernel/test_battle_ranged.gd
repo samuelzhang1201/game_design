@@ -231,14 +231,14 @@ func test_holding_archers_return_fire_on_an_attacking_foe() -> void:
 
 func test_a_unit_shoots_when_half_of_its_people_do() -> void:
 	var f := _field(["infantry", "archers"], ["infantry"])
-	var row: Dictionary = f.state.army_roster[f.att[1]]
-	row["archers"] = "25"
-	row["infantry"] = "25"
+	var row := Unit.edit_of(f.state, f.att[1])
+	row.archers = 25
+	row.infantry = 25
 	assert_eq(BattleRanged.share(f.repo, f.state, f.att[1]), 500)
 	assert_true(BattleLines.is_shooter(f.repo, f.state, f.att[1]))
 	assert_true(_fires(f, f.att[1]))
-	row["archers"] = "24"
-	row["infantry"] = "26"
+	row.archers = 24
+	row.infantry = 26
 	assert_eq(BattleRanged.share(f.repo, f.state, f.att[1]), 480)
 	assert_false(BattleLines.is_shooter(f.repo, f.state, f.att[1]))
 	assert_false(_fires(f, f.att[1]))

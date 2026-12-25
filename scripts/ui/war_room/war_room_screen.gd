@@ -339,7 +339,7 @@ func _fill_margin() -> void:
 		b.flat = true
 		b.focus_mode = Control.FOCUS_NONE
 		var reg := Units.row(session.kernel.data, String(p["code"]), session.kernel.state)
-		b.text = "%s → %s" % [reg.get("label", p["code"]), series[to]["id"]]
+		b.text = "%s → %s" % [reg.label, series[to]["id"]]
 		# a slip of tight rows in the slip's ink (the WarMarginRow kind)
 		b.theme_type_variation = &"WarMarginRow"
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT

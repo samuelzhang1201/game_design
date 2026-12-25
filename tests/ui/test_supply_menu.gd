@@ -22,9 +22,9 @@ func before_each() -> void:
 	_menu.follow(_map)
 
 func _land() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1":
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval:
+			return r.regiment_code
 	return ""
 
 func _row(label_key: String) -> int:
@@ -199,9 +199,9 @@ func test_the_menu_greys_withdraw_while_time_runs() -> void:
 		assert_false(_menu.is_item_disabled(_menu.get_item_index(id)), "paused, row %d is offered" % id)
 
 func test_a_fleet_has_no_supply_rows() -> void:
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) == "1":
-			_map.army_menu_requested.emit(String(r["regiment_code"]), Vector2(10, 10))
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if r.is_naval:
+			_map.army_menu_requested.emit(r.regiment_code, Vector2(10, 10))
 			assert_eq(_row("add"), -1)
 			return
 	pending("no fleet in the realm")
@@ -225,10 +225,10 @@ func test_escape_ends_the_pick_before_it_lets_the_selection_go() -> void:
 	assert_eq(_map.picked, "", "the next Escape lets it go")
 
 func _other_land(not_code: String) -> String:
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1" and String(r["regiment_code"]) != not_code \
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval and r.regiment_code != not_code \
 				and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
-			return String(r["regiment_code"])
+			return r.regiment_code
 	return ""
 
 func test_opening_another_regiments_menu_ends_the_pick() -> void:

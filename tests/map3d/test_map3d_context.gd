@@ -80,7 +80,7 @@ func test_the_view_is_fed_the_kernel_revision() -> void:
 	var c := _view().context()
 	var was := session.kernel.revision
 	assert_eq(int(c.game.revision_fn.call()), was)
-	session.run(&"fixture", [func(st: GameState) -> void: st.day_resolution = st.day_resolution.duplicate()])
+	session.run(&"fixture", [func(st: GameState) -> void: st.metrics = st.metrics.duplicate()])
 	assert_eq(int(c.game.revision_fn.call()), session.kernel.revision)
 	assert_gt(session.kernel.revision, was, "a write moves the revision the map is fed")
 

@@ -59,12 +59,12 @@ func recut(ctx: Map3DContext, game: Map3DGameView) -> bool:
 ## The pieces to draw: every regiment the context gives, then the ghosts; the rest freed.
 func _cut(ctx: Map3DContext, game: Map3DGameView) -> void:
 	var drawn: Dictionary = {}
-	for reg: Dictionary in game.regiments():
-		var code := String(reg["regiment_code"])
+	for reg: Unit in game.regiments():
+		var code := reg.regiment_code
 		var piece := piece_of(ctx, game, code)
 		if piece == null:
 			continue
-		var worn := [reg.get("kingdom_code", ""), Map3DCommanderRider.leads(reg, game.state()), realm_flags]
+		var worn := [reg.kingdom_code, Map3DCommanderRider.leads(reg, game.state()), realm_flags]
 		if piece.in_battle() or piece.looks.worn != worn:  # a battle's figures come and go under one realm
 			Map3DUnitDress.sync(ctx.repo, piece, reg, realm_flags, national_standard)  # standard, tunics
 			piece.looks.worn = worn
@@ -95,7 +95,7 @@ func _cut(ctx: Map3DContext, game: Map3DGameView) -> void:
 ## The piece for a regiment, built on first sight; null for an arm with no model (a fleet).
 func piece_of(ctx: Map3DContext, game: Map3DGameView, code: String) -> Map3DPiece:
 	var reg := Units.row(ctx.repo, code, game.state())
-	if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
+	if reg == null or reg.is_naval:
 		return null
 	var sampled := BattleGroupsView.sample(ctx, game, code)
 	var was: Map3DPiece = pieces.get(code)
@@ -161,7 +161,7 @@ func drop(code: String) -> void:
 
 ## Builds the piece of `reg`, `figures` strong, as `pieces[key]`; null when its
 ## arm has no model.
-func build(ctx: Map3DContext, key: String, reg: Dictionary, figures: int) -> Map3DPiece:
+func build(ctx: Map3DContext, key: String, reg: Unit, figures: int) -> Map3DPiece:
 	var built := Map3DFormation.of_regiment(ctx.repo, reg, figures, formation_gap)
 	if built == null:
 		return null

@@ -13,7 +13,7 @@ func before_each() -> void:
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
-		if String(Units.row(repo, String(c)).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, String(c)):
 			code = String(c)
 			break
 	town = TownStores.realm_towns(repo, s)[0]
@@ -120,7 +120,7 @@ func test_the_supply_line_is_named_from_its_town() -> void:
 	_flow()
 	var label := Words.text(repo, s, LedgerResolvers.label_of(repo, s, "supply_line:" + code))
 	assert_true(label.contains(String(repo.burgs[town]["label"])), label)
-	assert_true(label.contains(String(Units.row(repo, code)["label"])), label)
+	assert_true(label.contains(Units.label_of(repo, code)), label)
 
 func test_the_town_card_shows_its_stores() -> void:
 	_flow()

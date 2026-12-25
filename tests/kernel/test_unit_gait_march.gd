@@ -42,14 +42,13 @@ func _begin(f: Dictionary) -> void:
 	var repo: DataRepository = f.repo
 	var state: GameState = f.state
 	var tx := DayResolution.begin(state.day, false, state.absolute_day(), int(repo.bal("battle_substeps")))
-	tx["march_entries"] = {f.code: state.regiments[f.code].to_dict()}
-	tx["march_budgets"] = {f.code: ArmyMarch.day_walk_budget(repo, state, f.code)}
+	tx.march_entries[f.code] = DayColumn.of_unit(state.regiments[f.code], ArmyMarch.day_walk_budget(repo, state, f.code))
 	state.day_resolution = tx
 
 func _substeps(repo: DataRepository, state: GameState, from: int, to: int) -> void:
 	for i in range(from, to):
 		ArmyMarch.march_day_saved(repo, state, int(repo.bal("battle_substeps")), i,
-			state.day_resolution["march_entries"], state.day_resolution["march_budgets"])
+			state.day_resolution.march_entries)
 
 func _walked(f: Dictionary, state: GameState = null) -> int:
 	var s: GameState = f.state if state == null else state

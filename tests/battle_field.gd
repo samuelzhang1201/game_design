@@ -21,7 +21,7 @@ static func meet(repo: DataRepository, seed_value: int, ours: int, theirs: int, 
 	var foes: Array = []
 	for host: Dictionary in repo.raid_hosts:
 		for code: String in EnemyAi.host_units(repo, null, host):
-			if String(Units.row(repo, code).get("is_naval", "0")) != "1" and not code in foes:
+			if not Units.is_naval(repo, code) and not code in foes:
 				foes.append(code)
 	foes.sort()
 	foes = foes.slice(0, theirs)
@@ -92,7 +92,7 @@ static func play(repo: DataRepository, scene: Dictionary) -> Dictionary:
 		if day.status != "complete":
 			push_error("battle_field: the day failed: %s" % day.error)
 			break
-		for event: Dictionary in day.journal["battles"]:
+		for event: Dictionary in day.journal.battles:
 			__note(out, opened, scene, event, today)
 	return out
 

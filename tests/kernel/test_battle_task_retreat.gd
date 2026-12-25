@@ -223,14 +223,12 @@ func test_a_withdrawing_unit_walks_from_its_cell_once_a_substep() -> void:
 		assert_eq(Units.at_m(f.repo, f.state, code), at, "a preview moves nobody")
 		if saved_walk:
 			f.state.day_resolution = DayResolution.begin(f.state.day, false, f.state.absolute_day(), 1)
-			f.state.day_resolution["march_entries"] = {code: entry.to_dict()}
-			var entries: Dictionary = f.state.day_resolution.march_entries
-			ArmyMarch.march_day_saved(f.repo, f.state, 1, 0, entries, {code: 50})
+			f.state.day_resolution.march_entries[code] = DayColumn.of_unit(entry, 50)
+			ArmyMarch.march_day_saved(f.repo, f.state, 1, 0, f.state.day_resolution.march_entries)
 			var twin := Drawn.roundtrip(f.state)
-			var replay: Dictionary = twin.day_resolution.march_entries
-			ArmyMarch.march_day_saved(f.repo, twin, 1, 0, replay, {code: 50})
+			ArmyMarch.march_day_saved(f.repo, twin, 1, 0, twin.day_resolution.march_entries)
 			assert_eq(SaveLoad.state_hash(twin), SaveLoad.state_hash(f.state), "JSON retains the consumed substep")
-			ArmyMarch.march_day_saved(f.repo, f.state, 1, 0, entries, {code: 50})
+			ArmyMarch.march_day_saved(f.repo, f.state, 1, 0, f.state.day_resolution.march_entries)
 		else:
 			ArmyMarch.march_day(f.repo, f.state, 1, 0, true, [code], {code: 50})
 		assert_eq(Units.at_m(f.repo, f.state, code), at + step, "a completed substep is not walked twice")
@@ -324,7 +322,7 @@ func test_a_fled_unit_enters_no_battle_until_its_day() -> void:
 ## BattleRetreat.fall_back's choice in its plain form: EVERY town the kingdom holds beyond the
 ## battle's reach tested for a way through, the nearest of those kept (ties: the town code).
 func _fall_back_reference(repo: DataRepository, state: GameState, code: String, place: Vector2i) -> Variant:
-	var kingdom := String(Units.row(repo, code, state).get("kingdom_code", ""))
+	var kingdom := Units.realm_of(repo, code, state)
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
 	var here := Units.at_m(repo, state, code)
 	var grid := MarchPath.of_pack(repo)

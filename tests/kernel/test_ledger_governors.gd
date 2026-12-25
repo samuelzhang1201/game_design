@@ -25,7 +25,7 @@ func before_each() -> void:
 	codes.sort()
 	var given := 0
 	for c in codes:
-		if given < 2 and String(Units.row(data, String(c)).get("is_naval", "0")) != "1":
+		if given < 2 and not Units.is_naval(data, String(c)):
 			s.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(data, s)[0], 1000, 1)
 			SupplyLine.edit_of(s, c).state = SupplyLines.FLOWING
 			given += 1

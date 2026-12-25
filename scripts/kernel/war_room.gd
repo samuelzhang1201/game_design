@@ -16,9 +16,9 @@ extends RefCounted
 ## kernel's).
 
 
-static func believed_position(repo: DataRepository, state: GameState, reg: Dictionary,
+static func believed_position(repo: DataRepository, state: GameState, reg: Unit,
 		drawn: Dictionary = {}) -> Vector2:
-	var code := String(reg.get("regiment_code", ""))
+	var code := reg.regiment_code
 	if drawn.has(code):
 		return drawn[code]
 	return ArmyRoute.position_of(repo, state, reg)
@@ -67,10 +67,10 @@ static func hint_of(repo: DataRepository, state: GameState, id: String) -> Dicti
 ## home sheet.
 static func pieces(repo: DataRepository, state: GameState, drawn: Dictionary = {}) -> Array:
 	var out: Array = []
-	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var at := believed_position(repo, state, reg, drawn)
-		out.append({"code": String(reg["regiment_code"]), "at": at,
-			"naval": String(reg.get("is_naval", "0")) == "1", "sheet": WarSheets.sheet_of(repo, at)})
+		out.append({"code": reg.regiment_code, "at": at,
+			"naval": reg.is_naval, "sheet": WarSheets.sheet_of(repo, at)})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["code"]) < String(b["code"]))
 	return out
 

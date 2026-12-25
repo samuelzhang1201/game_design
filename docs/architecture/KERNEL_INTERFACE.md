@@ -260,7 +260,7 @@ council feels about it, which drives opinion drift).
 | Foreign realms | `REALM_GIFT` (`kingdom`, `gold`: the gold goes to the realm, its standing rises by `ForeignCourts.gift_worth`), `TRIBUTE_SET` (`kingdom`, `gold`, `months`; `gold` 0 ends it: paid at the month's end by `ForeignCourts.settle_month`) |
 | Credit | `LOAN_BORROW` (`lender` = a house's family, `guilds` or a foreign kingdom, `gold`, `security` = `{manor: cell}` or `{tariff: burg}`: answered at once by `CrownLoans.borrow`), `LOAN_REPAY` (`loan`: all the crown owes on it, a loan in default included, `CrownLoans.repay`), `AID_ASK` (`occasion` = `knight`, `ransom`, `marriage` or `other`: `HouseContract.ask_aid`) |
 | Governance and law | `GOVERNOR_SET`, `LEDGER_AUDIT`, `LAW_SET` |
-| Court | `COUNCIL_CONSULT`, `CHARACTER_REWARD`, `CHARACTER_PUNISH`, `CHARACTER_CONFIDE` |
+| Court | `COUNCIL_CONSULT`, `COUNCIL_DEBATE_RULE` (`side` = one of the two ministers who argue, or `neither`: ends the debate in `state.debate`, `CouncilDebates`), `CHARACTER_REWARD`, `CHARACTER_PUNISH`, `CHARACTER_CONFIDE` |
 | Factions | `FACTION_NEGOTIATE` (`faction`, `terms` = `all`\|`part`: decrees the faction's demand, or half of the way to it), `FACTION_SPLIT` (`faction`, `character`: buys a member away); both `FactionOrders`, answered at once |
 | Spies | `SPY_SEND`, `SPY_MISSION` |
 | Events | `EVENT_CHOICE` (through `OrderPipeline`) |

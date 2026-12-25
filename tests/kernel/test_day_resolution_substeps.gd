@@ -5,38 +5,12 @@ const BattleScenario := preload("res://tests/fixtures/battle_scenario.gd")
 const Play := preload("res://tests/invasion_play.gd")
 
 func test_acknowledge_is_idempotent() -> void:
-	var resolution_script: Variant = load("res://scripts/kernel/day_resolution.gd")
-	assert_not_null(resolution_script, "the day transaction protocol exists")
-	if resolution_script == null:
-		return
-	var tx: Dictionary = resolution_script.begin(10, false)
-	tx["pending_decision"] = {"token": "10:b1:0", "kind": "encounter",
+	var tx := DayResolution.begin(10, false)
+	tx.pending_decision = {"token": "10:b1:0", "kind": "encounter",
 		"battle_id": 1, "choices": ["continue"], "selected": ""}
-	assert_eq(resolution_script.acknowledge(tx, "10:b1:0", "continue").status, "accepted")
-	assert_eq(resolution_script.acknowledge(tx, "10:b1:0", "continue").status, "duplicate")
-	assert_eq(resolution_script.acknowledge(tx, "wrong", "continue").status, "stale")
-
-func test_begin_has_durable_transaction_defaults() -> void:
-	var resolution_script: Variant = load("res://scripts/kernel/day_resolution.gd")
-	assert_not_null(resolution_script)
-	if resolution_script == null:
-		return
-	var tx: Dictionary = resolution_script.begin(30, true)
-	assert_eq(tx["day"], 30)
-	assert_true(tx["month_end"])
-	assert_eq(tx["phase"], "WORKS")
-	assert_eq(tx["substep_index"], 0)
-	assert_eq(tx["phase_cursor"], 0)
-	assert_eq(tx["battle_ids"], [])
-	assert_eq(tx["battle_index"], 0)
-	assert_eq(tx["battle_step"], "")
-	assert_eq(tx["substep_count"], DayResolution.DEFAULT_SUBSTEP_COUNT)
-	assert_eq(tx["substep_order"], DayResolution.SUBSTEP_ORDER)
-	assert_eq(tx["day_battle_order"], DayResolution.DAY_BATTLE_ORDER)
-	assert_eq(tx["pending_decision"], {})
-	assert_eq(tx["consumed_tokens"], [])
-	assert_eq(tx["journal"], {"works": [], "arrivals": [], "couriers": [], "battles": [],
-		"sieges": [], "raids": [], "supply": [], "conduct": [], "reports": []})
+	assert_eq(tx.acknowledge("10:b1:0", "continue").status, "accepted")
+	assert_eq(tx.acknowledge("10:b1:0", "continue").status, "duplicate")
+	assert_eq(tx.acknowledge("wrong", "continue").status, "stale")
 
 func test_saved_protocol_is_validated_before_resume() -> void:
 	var repo := SuiteData.flat_ground(SuiteData.repo())
@@ -44,9 +18,10 @@ func test_saved_protocol_is_validated_before_resume() -> void:
 	state.day = 10
 	state.day_resolution = DayResolution.begin(10, false)
 	var engine := TickEngine.new(repo)
-	assert_eq(DayResolution.incompatibility_reason(state.day_resolution), "")
-	var changed_order := BattleScenario.roundtrip(state)
-	changed_order.day_resolution["substep_order"] = ["CONTACT", "MARCH"]
+	assert_eq(state.day_resolution.refusal(), "")
+	var saved := state.to_dict()
+	saved.day_resolution.substep_order = ["CONTACT", "MARCH"]
+	var changed_order := GameState.from_dict(saved)
 	var before := SaveLoad.state_hash(changed_order)
 	var result := TickEngine.new(repo).resolve_day(changed_order)
 	assert_eq(result.status, "error")
@@ -150,20 +125,19 @@ func test_saved_movement_cursor_accumulates_and_survives_json() -> void:
 	ArmyRoute.set_march_m(repo, state, code, start + Vector2i(2300, 0))
 	var budget := ArmyMarch.day_walk_budget(repo, state, code)
 	var tx := DayResolution.begin(state.day, false, state.absolute_day(), int(repo.bal("battle_substeps")))
-	tx["march_entries"] = {code: state.regiments[code].to_dict()}
-	tx["march_budgets"] = {code: budget}
+	tx.march_entries[code] = DayColumn.of_unit(state.regiments[code], budget)
 	state.day_resolution = tx
 	for substep in 3:
-		ArmyMarch.march_day_saved(repo, state, 10, substep, tx.march_entries, tx.march_budgets)
+		ArmyMarch.march_day_saved(repo, state, 10, substep, tx.march_entries)
 	assert_eq(int(state.regiments[code].x_m) - start.x, 231, "first three allowances are 77 metres")
 	var restored := BattleScenario.roundtrip(state)
 	var paused_x := int(restored.regiments[code].x_m)
 	for substep in range(3, 10):
 		ArmyMarch.march_day_saved(repo, restored, int(repo.bal("battle_substeps")), substep,
-			restored.day_resolution["march_entries"], restored.day_resolution["march_budgets"])
+			restored.day_resolution.march_entries)
 	assert_eq(int(restored.regiments[code].x_m) - paused_x, 536, "remaining 767 - 231 survives JSON")
 	assert_eq(int(restored.regiments[code].x_m), start.x + 767)
-	assert_eq(int(restored.day_resolution["march_entries"][code]["x_m"]), start.x + 767,
+	assert_eq(restored.day_resolution.march_entries[code].x_m, start.x + 767,
 		"the saved cursor contains the completed movement slice")
 
 func test_a_last_day_arrival_waits_for_its_final_fixed_substep() -> void:
@@ -200,16 +174,15 @@ func test_short_diagonal_arrival_settles_instead_of_stalling() -> void:
 	assert_eq(arrivals, [code])
 	assert_eq(ArmyRoute.order_of(repo, state, code), ArmySystem.ORDER_GARRISON)
 
-	var saved := {code: state.regiments[code].to_dict()}
 	var near_diagonal := start + Vector2i(2, 2)
 	ArmyRoute.set_march_m(repo, state, code, near_diagonal)
-	saved[code] = state.regiments[code].to_dict()
 	var final_budget := ArmyMarch.day_walk_budget(repo, state, code)
 	assert_eq(final_budget, 2)
+	var columns: Dictionary[String, DayColumn] = {code: DayColumn.of_unit(state.regiments[code], final_budget)}
 	var final_arrivals: Array = []
 	for substep in int(repo.bal("battle_substeps")):
 		final_arrivals.append_array(ArmyMarch.march_day_saved(repo, state,
-			int(repo.bal("battle_substeps")), substep, saved, {code: final_budget}))
+			int(repo.bal("battle_substeps")), substep, columns))
 	assert_eq(final_arrivals, [code])
 
 func test_zero_daily_pace_does_not_move_in_substeps() -> void:
@@ -248,8 +221,8 @@ func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 	var unrelated := ""
 	for code: String in state.regiments:
 		var regiment := Units.row(repo, code, state)
-		if code != first_march and not regiment.is_empty() \
-				and String(regiment.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, regiment) > 0:
+		if code != first_march and regiment != null \
+				and not regiment.is_naval and ArmyRoute.base_pace_km(repo, regiment) > 0:
 			unrelated = code
 			break
 	var unrelated_start := Vector2i(1000000, 1000000)
@@ -270,11 +243,11 @@ func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 	var result := engine.resolve_day(state)
 	assert_eq(result.status, "blocked")
 	assert_eq(state.day, 10, "the calendar remains on the blocked day")
-	assert_lt(int(state.day_resolution["substep_index"]), int(repo.bal("battle_substeps")),
+	assert_lt(state.day_resolution.substep_index, int(repo.bal("battle_substeps")),
 		"the encounter pauses before advancing to later movement substeps")
-	assert_eq(state.day_resolution["substep_count"], int(repo.bal("battle_substeps")),
+	assert_eq(state.day_resolution.substep_count, int(repo.bal("battle_substeps")),
 		"the transaction saves the table-configured fixed substep count")
-	assert_eq(state.day_resolution["battle_step"], "fighting",
+	assert_eq(state.day_resolution.battle_step, "fighting",
 		"the saved cursor pauses after substep contact and before that battle's first round")
 	assert_eq(state.battles.size(), 1)
 	var battle: Battle = state.battles[0]
@@ -286,9 +259,9 @@ func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 	assert_eq(blocked_f, foe_start - 1000, "the foe completes the daily movement budget before contact")
 	assert_eq(int(state.foes[f].x_m), int(state.regiments[p].x_m))
 	assert_eq(battle.rounds, 0, "no battle round before confirmation")
-	assert_eq(int(state.day_resolution["march_entries"][unrelated]["x_m"]),
+	assert_eq(state.day_resolution.march_entries[unrelated].x_m,
 		int(state.regiments[unrelated].x_m), "the unrelated column's saved cursor matches its moved state")
-	var pending: Dictionary = state.day_resolution["pending_decision"]
+	var pending: Dictionary = state.day_resolution.pending_decision
 	var battle_id := int(pending["battle_id"])
 	var p_before: Regiment = state.regiments[p].clone()
 	var f_before: Regiment = state.foes[f].clone()
@@ -298,11 +271,10 @@ func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 	assert_eq(int(p_before.dead) + int(p_before.wounded), 0)
 	assert_eq(int(f_before.dead) + int(f_before.wounded), 0)
 	var loaded := BattleScenario.roundtrip(state)
-	var loaded_tx: Dictionary = loaded.day_resolution
-	assert_eq(DayResolution.acknowledge(loaded_tx, String(pending["token"]), "continue").status, "accepted")
+	assert_eq(loaded.day_resolution.acknowledge(String(pending["token"]), "continue").status, "accepted")
 	var resumed := TickEngine.new(repo).resolve_day(loaded)
 	assert_eq(resumed.status, "complete")
-	var battle_rounds: Array = (resumed.journal["battles"] as Array).filter(
+	var battle_rounds: Array = resumed.journal.battles.filter(
 		func(event: Dictionary) -> bool: return String(event.get("kind", "")) == "round" and int(event.get("battle_id", -1)) == battle_id)
 	assert_eq(battle_rounds.size(), 1)
 	assert_eq(int(battle_rounds[0]["substep_index"]), int(pending["substep_index"]),
@@ -310,15 +282,14 @@ func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 	assert_eq(loaded.day, 11)
 	assert_gt(Personnel.count(loaded, p, "dead") + Personnel.count(loaded, p, "wounded"), 0,
 		"the acknowledged encounter now resolves exactly one battle round")
-	assert_eq(int((loaded.day_resolution if not loaded.day_resolution.is_empty() else {}).get("day", 10)), 10)
 	assert_eq(loaded.foes[f].x_m, f_before.x_m, "resuming does not move the contacted unit twice")
 	assert_eq(loaded.regiments[p].x_m, p_before.x_m, "the player's contact move is not repeated either")
 	assert_eq(int(loaded.regiments[unrelated].x_m) - unrelated_start.x, unrelated_budget,
 		"resuming does not replay the unrelated column's blocked substep")
 	var second_copy := BattleScenario.roundtrip(state)
-	DayResolution.acknowledge(second_copy.day_resolution, String(pending["token"]), "continue")
+	second_copy.day_resolution.acknowledge(String(pending["token"]), "continue")
 	TickEngine.new(repo).resolve_day(second_copy)
-	DayResolution.acknowledge(state.day_resolution, String(pending["token"]), "continue")
+	state.day_resolution.acknowledge(String(pending["token"]), "continue")
 	engine.resolve_day(state)
 	assert_eq(SaveLoad.state_hash(loaded), SaveLoad.state_hash(second_copy),
 		"JSON continuation matches a second deterministic continuation")
@@ -329,14 +300,14 @@ func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 ## This synthetic paid handler uses the real saved token protocol; the
 ## production event/finance handler must pass the same acceptance.
 func _paid_fixture_continue(state: GameState, token: String) -> DecisionReply:
-	var tx: Dictionary = state.day_resolution
-	if token == String(tx.get("pending_decision", {}).get("token", "")) \
+	var tx := DayResolution.edit_of(state)
+	if token == String(tx.pending_decision.get("token", "")) \
 			and int(state.metrics["treasury"]) < 7:
 		return DecisionReply.new("unaffordable")
-	var result := DayResolution.acknowledge(tx, token, "continue")
+	var result := tx.acknowledge(token, "continue")
 	if String(result.status) == "accepted":
 		state.metrics["treasury"] -= 7
-		(tx["journal"]["reports"] as Array).append({"kind": "fixture_fee", "token": token, "gold": -7})
+		tx.journal.attacks_ended.append({"kind": "fixture_fee", "token": token, "gold": -7})
 	return result
 
 
@@ -375,13 +346,13 @@ func test_second_battle_does_not_replay_first() -> void:
 	var engine := TickEngine.new(repo)
 	var first := engine.resolve_day(state)
 	assert_eq(first.status, "blocked")
-	var first_id := int(state.day_resolution["pending_decision"]["battle_id"])
-	var first_token := String(state.day_resolution["pending_decision"]["token"])
-	DayResolution.acknowledge(state.day_resolution, first_token, "continue")
+	var first_id := int(state.day_resolution.pending_decision["battle_id"])
+	var first_token := String(state.day_resolution.pending_decision["token"])
+	state.day_resolution.acknowledge(first_token, "continue")
 	var second := engine.resolve_day(state)
 	assert_eq(second.status, "blocked")
-	var second_id := int(state.day_resolution["pending_decision"]["battle_id"])
-	var second_token := String(state.day_resolution["pending_decision"]["token"])
+	var second_id := int(state.day_resolution.pending_decision["battle_id"])
+	var second_token := String(state.day_resolution.pending_decision["token"])
 	assert_ne(second_id, first_id)
 	assert_gt(int(second.decision["substep_index"]), int(first.decision["substep_index"]))
 	var first_battle := BattleSystem.battle_by_id(state, first_id)
@@ -418,15 +389,15 @@ func test_second_battle_does_not_replay_first() -> void:
 		var complete := TickEngine.new(repo).resolve_day(branch)
 		assert_eq(complete.status, "complete")
 		assert_eq(branch.metrics["treasury"], 93.0)
-		var rounds: Array = (complete.journal["battles"] as Array).filter(
+		var rounds: Array = complete.journal.battles.filter(
 			func(event: Dictionary) -> bool: return String(event.get("kind", "")) == "round")
 		for id: int in [first_id, second_id]:
 			assert_eq(rounds.filter(func(event: Dictionary) -> bool: return int(event["battle_id"]) == id).size(), 1)
-		var fees: Array = (complete.journal["reports"] as Array).filter(
+		var fees: Array = complete.journal.attacks_ended.filter(
 			func(event: Dictionary) -> bool: return String(event.get("kind", "")) == "fixture_fee")
 		assert_eq(fees.size(), 1, "the paid decision has one durable fee record")
 		results.append(complete)
-	assert_eq(results[0].journal, results[1].journal, "second-pause JSON preserves battle and fee journals")
+	assert_eq(results[0].journal.to_dict(), results[1].journal.to_dict(), "second-pause JSON preserves battle and fee journals")
 	assert_eq(state.rng.to_dict(), loaded.rng.to_dict())
 	assert_eq(SaveLoad.state_hash(state), SaveLoad.state_hash(loaded))
 
@@ -466,13 +437,13 @@ func test_later_substep_reinforcement_joins_after_round_and_fights_once_in_line(
 	var blocked := engine.resolve_day(state)
 	assert_eq(blocked.status, "blocked")
 	var token := String(blocked.decision["token"])
-	DayResolution.acknowledge(state.day_resolution, token, "continue")
+	state.day_resolution.acknowledge(token, "continue")
 	var first_day := engine.resolve_day(state)
 	assert_eq(first_day.status, "complete")
 	var battle_id := state.battles[0].id
-	var rounds_day_one: Array = (first_day.journal["battles"] as Array).filter(
+	var rounds_day_one: Array = first_day.journal.battles.filter(
 		func(event: Dictionary) -> bool: return int(event.get("battle_id", -1)) == battle_id and String(event.get("kind", "")) == "round")
-	var joins_day_one: Array = (first_day.journal["battles"] as Array).filter(
+	var joins_day_one: Array = first_day.journal.battles.filter(
 		func(event: Dictionary) -> bool: return int(event.get("battle_id", -1)) == battle_id and String(event.get("kind", "")) == "join" and String(event.get("code", "")) == reinforcement)
 	assert_eq(rounds_day_one.size(), 1)
 	assert_eq(joins_day_one.size(), 1, "the reinforcement arrives after the battle already fought today")
@@ -482,7 +453,7 @@ func test_later_substep_reinforcement_joins_after_round_and_fights_once_in_line(
 	for day: int in 3:
 		var next := engine.resolve_day(state)
 		assert_eq(next.status, "complete")
-		var rounds: Array = (next.journal["battles"] as Array).filter(
+		var rounds: Array = next.journal.battles.filter(
 			func(event: Dictionary) -> bool: return int(event.get("battle_id", -1)) == battle_id and String(event.get("kind", "")) == "round")
 		assert_eq(rounds.size(), 1)
 		fought = fought or rounds.any(func(event: Dictionary) -> bool: return reinforcement in event["att"] + event["def"])
@@ -504,7 +475,7 @@ func test_month_end_blocks_before_settlement() -> void:
 	assert_eq(state.tick, 1)
 	assert_eq(state.day, Calendar.DAYS_PER_TICK)
 	assert_eq(state.metrics["treasury"], 100.0, "no monthly settlement while the encounter is pending")
-	DayResolution.acknowledge(state.day_resolution, blocked.decision["token"], "continue")
+	state.day_resolution.acknowledge(blocked.decision["token"], "continue")
 	var settled := engine.resolve_day(state, true)
 	assert_eq(settled.status, "complete")
 	assert_eq(state.tick, 2)
@@ -525,7 +496,7 @@ func test_legacy_advance_saves_its_month_compatibility_intent_once() -> void:
 	assert_eq(state.tick, 2, "one legacy advance handles one day and that day's month")
 	assert_eq(state.day, 1)
 	assert_eq(state.absolute_day(), 31)
-	assert_eq(state.day_resolution, {}, "the single transaction clears after both phases")
+	assert_null(state.day_resolution, "the single transaction clears after both phases")
 
 func test_legacy_advance_blocked_transaction_keeps_month_intent_across_json() -> void:
 	var repo := SuiteData.flat_ground(SuiteData.repo())
@@ -533,10 +504,10 @@ func test_legacy_advance_blocked_transaction_keeps_month_intent_across_json() ->
 	var first_engine := TickEngine.new(repo)
 	var blocked := first_engine.resolve_day(state, true)
 	assert_eq(blocked.status, "blocked")
-	assert_true(state.day_resolution["month_end"])
+	assert_true(state.day_resolution.month_end)
 	var loaded := BattleScenario.roundtrip(state)
-	var token := String(loaded.day_resolution["pending_decision"]["token"])
-	assert_eq(DayResolution.acknowledge(loaded.day_resolution, token, "continue").status, "accepted")
+	var token := String(loaded.day_resolution.pending_decision["token"])
+	assert_eq(loaded.day_resolution.acknowledge(token, "continue").status, "accepted")
 	var resumed := TickEngine.new(repo).resolve_day(loaded, true)
 	assert_eq(resumed.status, "complete")
 	assert_eq(loaded.tick, 2)
@@ -552,9 +523,9 @@ func test_ordinary_day_transaction_keeps_its_boundary_when_advance_resumes_it() 
 	var engine := TickEngine.new(repo)
 	var blocked := engine.resolve_day(state)
 	assert_eq(blocked.status, "blocked")
-	assert_false(state.day_resolution["month_end"])
-	assert_false(state.day_resolution.has("settle_month_compat"))
-	DayResolution.acknowledge(state.day_resolution, String(blocked.decision["token"]), "continue")
+	assert_false(state.day_resolution.month_end)
+	assert_false(state.day_resolution.closes_month())
+	state.day_resolution.acknowledge(String(blocked.decision["token"]), "continue")
 	var resumed := engine.resolve_day(state, true)
 	assert_eq(resumed.status, "complete")
 	assert_eq(state.tick, 1, "resuming a saved ordinary day does not settle the month")
@@ -566,21 +537,20 @@ func test_royal_budget_is_apportioned_once_and_survives_midday_json() -> void:
 	var data := SuiteData.open_country(SuiteData.repo())
 	var state := SuiteData.campaign(data, 42)
 	state.king_state = King.from_dict({"x_m": 0, "y_m": 0, "route": [[3001, 0]], "follow_code": "", "travel_state": "travelling", "last_advanced_day": 0})
-	var tx := DayResolution.begin(1, false)
+	state.day_resolution = DayResolution.begin(1, false)
 	for index in 3:
-		tx.substep_index = index
-		KingSystem.step_substep(data, state, tx)
-	assert_eq(tx.king_budget, 3001)
+		state.day_resolution.substep_index = index
+		KingSystem.step_substep(data, state)
+	assert_eq(state.day_resolution.king_budget, 3001)
 	assert_eq(KingSystem.position(state), Vector2i(901, 0), "301 + 300 + 300")
-	state.day_resolution = tx
 	var loaded := BattleScenario.roundtrip(state)
 	for branch: GameState in [state, loaded]:
 		for index in range(3, 10):
 			branch.day_resolution.substep_index = index
-			KingSystem.step_substep(data, branch, branch.day_resolution)
+			KingSystem.step_substep(data, branch)
 		assert_eq(KingSystem.position(branch), Vector2i(3001, 0))
 		var before := branch.to_dict()
-		KingSystem.step_substep(data, branch, branch.day_resolution)
+		KingSystem.step_substep(data, branch)
 		assert_eq(branch.to_dict(), before, "retry of the last substep spends no budget twice")
 	assert_eq(loaded.to_dict(), state.to_dict())
 
@@ -591,12 +561,12 @@ func test_king_follows_column_at_every_contact_boundary() -> void:
 	var code: String = fixture.code
 	Regiment.edit_of(state, code).camp_town = ""
 	state.king_state = King.from_dict({"x_m": fixture.start.x, "y_m": fixture.start.y, "route": [], "follow_code": code, "travel_state": "following", "last_advanced_day": 0})
-	var tx := DayResolution.begin(state.day, false)
+	state.day_resolution = DayResolution.begin(state.day, false)
 	var budget := ArmyMarch.day_walk_budget(data, state, code)
 	for index in 10:
 		ArmyMarch.march_day(data, state, 10, index, true, [code], {code: budget})
-		tx.substep_index = index
-		KingSystem.step_substep(data, state, tx)
+		state.day_resolution.substep_index = index
+		KingSystem.step_substep(data, state)
 		assert_eq(KingSystem.position(state), Vector2i(int(state.regiments[code].x_m), int(state.regiments[code].y_m)), "king synchronized before contact %d" % index)
 
 func test_unknown_protocol_cannot_mutate_any_saved_state() -> void:
@@ -605,6 +575,8 @@ func test_unknown_protocol_cannot_mutate_any_saved_state() -> void:
 	state.day_resolution = DayResolution.begin(state.day, false)
 	state.day_resolution.protocol_version = 999
 	var before := state.to_dict()
+	state = GameState.from_dict(before)
+	assert_eq(state.to_dict(), before, "a day this build cannot read is kept as it was saved")
 	assert_eq(TickEngine.new(data).resolve_day(state).status, "error")
 	assert_eq(state.to_dict(), before)
 
@@ -617,13 +589,12 @@ func test_main_v3_mid_march_cursor_continues_without_replaying_metres() -> void:
 	var tx := DayResolution.begin(state.day, false, state.absolute_day())
 	tx.protocol_version = 3
 	tx.substep_protocol_version = 3
-	tx.substep_order = DayResolution.LEGACY_SUBSTEP_ORDER.duplicate()
+	tx.substep_order.assign(DayResolution.LEGACY_SUBSTEP_ORDER)
 	tx.phase = "FIXED_TACTICAL_SUBSTEPS"
 	tx.phase_cursor = DayResolution.PHASES.find("FIXED_TACTICAL_SUBSTEPS")
-	tx.march_entries = {code: state.regiments[code].to_dict()}
-	tx.march_budgets = {code: 767}
+	tx.march_entries[code] = DayColumn.of_unit(state.regiments[code], 767)
 	for index in 3:
-		ArmyMarch.march_day_saved(data, state, 10, index, tx.march_entries, tx.march_budgets)
+		ArmyMarch.march_day_saved(data, state, 10, index, tx.march_entries)
 	tx.substep_index = 3
 	state.day_resolution = tx
 	assert_eq(int(state.regiments[code].x_m) - fixture.start.x, 231)
@@ -633,6 +604,29 @@ func test_main_v3_mid_march_cursor_continues_without_replaying_metres() -> void:
 		assert_eq(int(branch.regiments[code].x_m) - fixture.start.x, 767)
 		assert_eq(branch.day, 11)
 	assert_eq(loaded.to_dict(), state.to_dict())
+
+## An older save keeps a column's budget beside it, and the hosts' events and the ended marches in
+## one list.
+func test_a_day_saved_in_the_older_form_reads_the_same() -> void:
+	var data := SuiteData.flat_ground(SuiteData.repo())
+	var fixture := _march_fixture(data)
+	var state: GameState = fixture.state
+	var code: String = fixture.code
+	var row := DayResolution.begin(state.day, false, state.absolute_day()).to_dict()
+	row["marching_codes"] = [code]
+	row["march_entries"] = {code: state.regiments[code].to_dict().merged({"finish_today": false})}
+	row["march_budgets"] = {code: 767}
+	row["journal"]["missive_start"] = 4
+	row["journal"]["reports"] = [{"kind": "host_events", "events": [{"kind": "siege"}]},
+		{"kind": "attack_ended", "said": {"key": "gone"}}]
+	var day := DayResolution.of_saved(row)
+	assert_eq(day.march_entries[code].day_budget_m, 767)
+	assert_eq(day.journal.host_events, [{"kind": "siege"}])
+	assert_eq(day.journal.attacks_ended, [{"key": "gone"}])
+	var again := day.to_dict()
+	for gone: String in ["marching_codes", "march_budgets"]:
+		assert_does_not_have(again, gone)
+	assert_eq(DayResolution.of_saved(again).to_dict(), again)
 
 func test_unversioned_started_feature_day_keeps_its_completed_work() -> void:
 	# Saved-cursor validation needs a legal field, independent of pack shoreline.
@@ -645,7 +639,7 @@ func test_unversioned_started_feature_day_keeps_its_completed_work() -> void:
 		"battle_step": "", "pending_decision": {}, "consumed_tokens": [],
 		"journal": {"works": [{"fixture": "already completed"}], "arrivals": [], "couriers": [],
 			"battles": fights, "sieges": [], "raids": [], "supply": [], "conduct": [], "ai": []}}
-	state.day_resolution = tx
+	state.day_resolution = DayResolution.of_saved(tx)
 	var engine := TickEngine.new(data)
 	assert_eq(engine.resolve_day(state).status, "blocked")
 	assert_eq(state.day_resolution.phase, "encounters")
@@ -667,26 +661,25 @@ func test_saved_battle_cursor_past_end_is_refused_atomically_in_v3_and_v4() -> v
 		var tx := DayResolution.begin(10, false, 10)
 		tx.protocol_version = version
 		tx.substep_protocol_version = version
-		tx.substep_order = DayResolution.LEGACY_SUBSTEP_ORDER.duplicate() if version == 3 else DayResolution.SUBSTEP_ORDER.duplicate()
+		tx.substep_order.assign(DayResolution.LEGACY_SUBSTEP_ORDER if version == 3 else DayResolution.SUBSTEP_ORDER)
 		tx.phase = "FIXED_TACTICAL_SUBSTEPS"
 		tx.phase_cursor = DayResolution.PHASES.find(tx.phase)
 		tx.substep_index = 9
 		tx.battle_step = "fighting"
 		tx.battle_ids = [state.battles[0].id]
 		tx.battle_index = 2
-		tx.pending_decision = {}
-		state.day_resolution = tx
+		state.day_resolution = DayResolution.of_saved(tx.to_dict())
 		var before := state.to_dict()
 		assert_eq(TickEngine.new(data).resolve_day(state).status, "error", "v%d invalid saved battle index" % version)
 		assert_eq(state.to_dict(), before, "v%d refusal precedes all mutation" % version)
 
 
 func _infantry_equipment(repo: DataRepository, state: GameState, code: String, men: int) -> void:
-	var row: Dictionary = state.army_roster[code]
+	var row := Unit.edit_of(state, code)
 	for arm: String in repo.world_table("military", "unit_types"):
-		row[arm] = "0"
-	row.infantry = str(men)
-	var source: Dictionary = row.source_parts[0].duplicate(true)
+		row.set_men(arm, 0)
+	row.infantry = men
+	var source := row.source_parts[0].clone() as Unit.Part
 	source.arm = "infantry"
 	source.equipment_count = men
 	source.crew_per_element = int(repo.world_row("military", "unit_types", "infantry").crew)

@@ -16,7 +16,7 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 				side = candidate
 				var reading := known_unit(repo, state, code)
 				var commander := UnitRoster.commander_of(state, code)
-				var unit := {"code": code, "label": String(Units.row(repo, code, state).get("label", code)),
+				var unit := {"code": code, "label": Units.label_of(repo, code, state, code),
 					"known": not reading.is_empty(),
 					"commander": state.characters[commander].display_name if state.characters.has(commander) else Msg.make("battle.field_officers")}
 				if not reading.is_empty():
@@ -39,7 +39,7 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 		var sight: Sighting = state.sightings[key]
 		out["enemies"].append({"code": sight.code, "kind": sight.kind, "x_m": sight.x_m, "y_m": sight.y_m,
 			"estimate": sight.men, "source": sight.source, "observed_day": sight.day})
-	var pending: Dictionary = state.day_resolution.get("pending_decision", {})
+	var pending := state.day_resolution.pending_decision if state.day_resolution != null else {}
 	if not pending.is_empty() and String(pending.get("selected", "")) == "":
 		out["decision"] = decision(repo, state, pending)
 	for report: Dictionary in state.king_state.battle_reports:
@@ -191,7 +191,7 @@ static func __tactics_view(repo: DataRepository, state: GameState, out: Dictiona
 				option[key] = row[key]
 			option.merge(BattleTactics.edges(repo, option["tactic"]))
 		var cell := BattleLines.cell_of(battle, code)
-		out["units"].append({"code": code, "label": String(Units.row(repo, code, state).get("label", code)),
+		out["units"].append({"code": code, "label": Units.label_of(repo, code, state, code),
 			"arm": BattleTacticUse.arm_of(repo, state, code), "line": int(cell.get("line", -1)), "file": int(cell.get("file", 0)),
 			"pick": BattleTacticChoice.pick(repo, state, battle, code), "options": options})
 	out["hint"] = hint_view(repo, state, battle.conduct.hint)
@@ -299,7 +299,7 @@ static func task_view(repo: DataRepository, state: GameState, code: String) -> D
 			# Remote battlefield membership names a target; only royal observation can filter its live condition.
 			if not local_unit(repo, state, enemy) or (Units.can_fight(repo, state, enemy) \
 					and not Units.record(state, enemy).tie.captured):
-				out.targets.append({"code": enemy, "label": String(Units.row(repo, enemy, state).get("label", enemy))})
+				out.targets.append({"code": enemy, "label": Units.label_of(repo, enemy, state, enemy)})
 		var given: UnitTasks = state.unit_tasks.get(code, UnitTasks.new())
 		var newest := -1
 		for id in given.orders:
@@ -328,7 +328,7 @@ static func _task_row(repo: DataRepository, state: GameState, task: UnitTask) ->
 	var formation: Dictionary = repo.battle_formations.get(request.formation, {})
 	return {"id": request.id, "sequence": task.sequence, "status": task.status, "reason": task.reason,
 		"task": Msg.make("battle.task.cancel") if request.task == "cancel" else _task_label(repo, request.task),
-		"target": "" if target == "" else String(Units.row(repo, target, state).get("label", target)),
+		"target": "" if target == "" else Units.label_of(repo, target, state, target),
 		"formation": DataRepository.authored(formation, "label")}
 
 ## The exact request and its validation using observable target condition:
@@ -462,7 +462,7 @@ static func custody_observations(repo: DataRepository, state: GameState, realm: 
 			var character: Character = state.characters.get(person) as Character
 			if person == "you" or (character != null and character.category == "player"): continue
 			named.append({"id": person, "name": character.display_name if character != null else person})
-		out.append({"id": batch.id, "holder_code": holder, "holder_label": String(Units.row(repo, holder, state).get("label", holder)) if holder != "" else Msg.make("battle.prisoner.released"),
+		out.append({"id": batch.id, "holder_code": holder, "holder_label": Units.label_of(repo, holder, state, holder) if holder != "" else Msg.make("battle.prisoner.released"),
 			"holder_realm": holder_realm, "holder_realm_label": repo.realm_label(holder_realm) if holder_realm != "" else "",
 			"captor_code": batch.captor_code, "origin_realm": batch.origin_realm,
 			"origin_label": repo.realm_label(batch.origin_realm), "count": batch.held(),
@@ -493,10 +493,11 @@ static func prisoner_view(repo: DataRepository, state: GameState, realm: String)
 		known[row.id] = row
 	# A holder gone from the roster, a militia sent home, is never near the king again: its town tells who has them now.
 	for row: Dictionary in known.values():
-		if row.holder_code == "" or not Units.row(repo, String(row.holder_code), state).is_empty(): continue
+		if row.holder_code == "" or Units.row(repo, String(row.holder_code), state) != null: continue
 		var batch: PrisonerBatch = state.prisoner_batches[row.id]
 		row.holder_code = batch.holder_code
-		row.holder_label = Units.row(repo, row.holder_code, state).get("label", Msg.make("battle.prisoner.released"))
+		var holder := Units.row(repo, row.holder_code, state)
+		row.holder_label = holder.label if holder != null else Msg.make("battle.prisoner.released")
 		row.count = batch.held()
 	var batches: Array = []
 	var current := 0
@@ -515,7 +516,8 @@ static func prisoner_view(repo: DataRepository, state: GameState, realm: String)
 		var visible := PrisonerCommunications.projection(state, id)
 		var result := {} if visible.result == null else visible.result.to_dict()
 		for payment: Dictionary in result.get("payments", []):
-			payment["holder_label"] = Units.row(repo, String(payment["holder_code"]), state).get("label", Msg.make("battle.prisoner.holding"))
+			var holder := Units.row(repo, String(payment["holder_code"]), state)
+			payment["holder_label"] = holder.label if holder != null else Msg.make("battle.prisoner.holding")
 		proposals.append({"id": id, "kind": proposal.request.kind, "status": visible.status, "reason": visible.reason,
 			"request": proposal.request.to_dict(), "required_parties": proposal.frozen.required_parties.duplicate(),
 			"consents": visible.consents, "result": result,

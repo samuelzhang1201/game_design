@@ -49,7 +49,7 @@ static func title(repo: DataRepository, state: GameState, of: Array) -> Dictiona
 	for one: String in of:
 		var code := one.get_slice("@", 1)
 		var name := String((repo.burgs.get(code, {}) as Dictionary).get("label", code)) if __is_of_town(one) \
-			else String(Units.row(repo, code, state).get("label", code))
+			else Units.label_of(repo, code, state, code)
 		if not name in names:
 			names.append(name)
 	var who: Variant = names[0]

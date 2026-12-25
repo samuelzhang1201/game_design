@@ -238,14 +238,14 @@ func _garrison(repo: DataRepository, s: GameState, town: String, defence: String
 		ArmyTerrain.forget_grids()
 	var men: Dictionary = {}     # parent regiment -> its units' men
 	var units: Dictionary = {}   # parent regiment -> its units
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
-		var parent := String(r.get("parent_code", ""))
-		if parent == "" or String(r.get("is_naval", "0")) == "1":
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+		var parent := r.parent_code
+		if parent == "" or r.is_naval:
 			continue
 		men[parent] = int(men.get(parent, 0)) + ArmySystem.headcount(repo, r)
 		if not units.has(parent):
 			units[parent] = []
-		(units[parent] as Array).append(String(r["regiment_code"]))
+		(units[parent] as Array).append(r.regiment_code)
 	var weak := defence == "weak"
 	var parents := men.keys()
 	parents.sort_custom(func(a: String, b: String) -> bool:

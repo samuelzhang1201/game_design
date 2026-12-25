@@ -204,7 +204,7 @@ func __check_spies(state: GameState) -> void:
 
 
 func __stands(state: GameState, code: String) -> bool:
-	return code.begins_with(Sighting.GHOST_CODE) or not Units.row(__session.kernel.data, code, state).is_empty()
+	return code.begins_with(Sighting.GHOST_CODE) or Units.row(__session.kernel.data, code, state) != null
 
 
 func __kind(code: String) -> String:
@@ -318,7 +318,7 @@ func __aim(v: Map3DView) -> Vector2:
 	if roll < 0.3:
 		for code: String in __session.kernel.state.regiments:
 			var row := Units.row(__session.kernel.data, code, __session.kernel.state)
-			var on_screen: Variant = v.screen_pos_of_px(ArmyRoute.position_of(__session.kernel.data, __session.kernel.state, row)) if not row.is_empty() else null
+			var on_screen: Variant = v.screen_pos_of_px(ArmyRoute.position_of(__session.kernel.data, __session.kernel.state, row)) if row != null else null
 			if on_screen != null:
 				spots.append(on_screen)
 	elif roll < 0.4:

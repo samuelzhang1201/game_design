@@ -562,29 +562,26 @@ func test_round_only_war_randomness_with_event_opportunities_disabled() -> void:
 		var today := s.absolute_day()
 		var copy := GameState.from_dict(s.to_dict())
 		var copy_engine := TickEngine.new(repo)
-		var tx := DayResolution.begin(copy.day, copy.day >= Calendar.DAYS_PER_TICK,
+		copy.day_resolution = DayResolution.begin(copy.day, copy.day >= Calendar.DAYS_PER_TICK,
 			copy.absolute_day())
-		copy.day_resolution = tx
 		var before_setup := copy.rng.to_dict()
 		for phase: String in DayResolution.PHASES.slice(0, 5):
-			copy_engine._resolve_phase(copy, tx, phase)
-			copy_engine._restore_day_outputs(tx)
+			copy_engine._resolve_phase(copy, phase)
 		assert_eq(copy.rng.to_dict(), before_setup,
 			"day setup and AI do not draw randomness on day %d" % today)
 		var before: Dictionary = copy.rng.to_dict()
 		var expected_rng := Rng.from_dict(before)
+		var tx := DayResolution.edit_of(copy)
 		tx.phase = "FIXED_TACTICAL_SUBSTEPS"
 		tx.phase_cursor = DayResolution.PHASES.find(tx.phase)
-		var tactical := copy_engine._resolve_phase(copy, tx, "FIXED_TACTICAL_SUBSTEPS")
-		copy_engine._restore_day_outputs(tx)
+		var tactical := copy_engine._resolve_phase(copy, "FIXED_TACTICAL_SUBSTEPS")
 		while tactical.status == Progress.BLOCKED:
-			var decision := copy_engine.resolve_decision(copy, String(tx.pending_decision.token), "continue")
+			var decision := copy_engine.resolve_decision(copy, String(copy.day_resolution.pending_decision.token), "continue")
 			assert_eq(decision.status, "accepted")
 			if decision.status != "accepted":
 				return
-			tactical = copy_engine._resolve_phase(copy, tx, "FIXED_TACTICAL_SUBSTEPS")
-			copy_engine._restore_day_outputs(tx)
-		var fights: Array = copy_engine.day_battles
+			tactical = copy_engine._resolve_phase(copy, "FIXED_TACTICAL_SUBSTEPS")
+		var fights: Array = copy.day_resolution.journal.battles
 		for event: Dictionary in fights:
 			if event.get("kind", "") == "round":
 				assert_eq(int(event["roll"]), expected_rng.randi_range(0, 999),
@@ -592,12 +589,10 @@ func test_round_only_war_randomness_with_event_opportunities_disabled() -> void:
 				rounds += 1
 		assert_eq(copy.rng.to_dict(), expected_rng.to_dict(), "one draw per battle round on day %d" % today)
 		var after_battles := copy.rng.to_dict()
-		copy_engine._resolve_phase(copy, tx, "SIEGES")
-		copy_engine._restore_day_outputs(tx)
-		copy_engine._resolve_phase(copy, tx, "RAIDS")
-		copy_engine._restore_day_outputs(tx)
-		var siege: Array = copy_engine.day_siege
-		var raid: Array = copy_engine.day_raid
+		copy_engine._resolve_phase(copy, "SIEGES")
+		copy_engine._resolve_phase(copy, "RAIDS")
+		var siege: Array = copy.day_resolution.journal.sieges
+		var raid: Array = copy.day_resolution.journal.raids
 		for e: Dictionary in fights + siege + raid:
 			kinds[String(e.get("kind", e.get("type", "")))] = true
 		assert_eq(copy.rng.to_dict(), after_battles, "siege and raids do not draw randomness on day %d" % today)

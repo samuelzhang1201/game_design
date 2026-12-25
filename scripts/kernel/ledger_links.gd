@@ -180,8 +180,19 @@ static func sits(state: GameState, id: String) -> Array[LedgerLink.Reading]:
 
 ## The province a regiment has REACHED (ArmyRoute.position_of), not the one
 ## the pack seeded it in.
-static func province_now(repo: DataRepository, state: GameState, reg: Dictionary) -> String:
+static func province_now(repo: DataRepository, state: GameState, reg: Unit) -> String:
 	var at := ArmyRoute.position_of(repo, state, reg)
+	return MapTarget.point(at).province_in(repo, state)
+
+
+## province_now of the regiment `code`: where its record stands, or its row's place when it has
+## no record; the pack's origin when it has neither.
+static func province_of_unit(repo: DataRepository, state: GameState, code: String) -> String:
+	var reg := Units.row(repo, code, state)
+	if reg != null:
+		return province_now(repo, state, reg)
+	var entry := Regiment.of(state, code)
+	var at := ArmyRoute.metres_to_pack(repo, entry.at()) if entry != null else Vector2.ZERO
 	return MapTarget.point(at).province_in(repo, state)
 
 
@@ -193,8 +204,8 @@ static func regiment_provinces(repo: DataRepository, state: GameState) -> Dictio
 	if LedgerResolvers.memo_active() and LedgerResolvers.memo_has("regiment_provinces"):
 		return LedgerResolvers.memo_value("regiment_provinces")
 	var idx := {}
-	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		idx[String(reg["regiment_code"])] = {"province": province_now(repo, state, reg), "reg": reg}
+	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		idx[reg.regiment_code] = {"province": province_now(repo, state, reg), "reg": reg}
 	if LedgerResolvers.memo_active():
 		LedgerResolvers.memo_put("regiment_provinces", idx)
 	return idx
@@ -211,7 +222,7 @@ static func based_in(repo: DataRepository, state: GameState, id: String) -> Arra
 		if here == "":
 			continue
 		if id == "regiment:" + code or id == "province:" + here:
-			var reg: Dictionary = entry["reg"]
+			var reg: Unit = entry["reg"]
 			out.append(LedgerLink.Reading.between("regiment:" + code, "province:" + here, ArmySystem.headcount(repo, reg), "heads",
 				MapTarget.regiment(code).on_map(repo, state)))
 	return out

@@ -34,7 +34,7 @@ func before_each() -> void:
 	state.military_rosters.clear()
 	state.military_cohorts.clear()
 	state.military_events.clear()
-	state.military_migration.clear()
+	state.military_migration = null
 	state.recruitment_projects.clear()
 	state.battles.clear()
 	state.missives.clear()

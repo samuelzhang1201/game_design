@@ -294,7 +294,7 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		return __signed_tenths(int(value), false)
 	match name:
 		"regiment":
-			return String(Units.row(data, id, state).get("label", id))
+			return Units.label_of(data, id, state, id)
 		"character":
 			return (state.characters[id] as Character).display_name if state != null and state.characters.has(id) else id
 		"manor":

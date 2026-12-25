@@ -17,8 +17,8 @@ func before_each() -> void:
 	for i: int in 2:
 		var code := "a" if i == 0 else "b"
 		var count := 600 if i == 0 else 400
-		var unit := {"regiment_code": code, "label": code, "kingdom_code": realms[i],
-			"infantry": count, "is_naval": "0", "x": "0", "y": "0", "province_code": origins[i]}
+		var unit := Unit.from_row({"regiment_code": code, "label": code, "kingdom_code": realms[i],
+			"infantry": count, "is_naval": false, "x": 0.0, "y": 0.0, "province_code": origins[i]})
 		state.army_roster[code] = unit
 		var entry := ArmySystem.starting_state(repo, unit)
 		entry.morale = 70
@@ -107,19 +107,17 @@ func test_failed_round_keeps_day_transaction_at_same_battle() -> void:
 	BattleDeployment.lay_out(repo, state, state.battles[0])
 	BattleDeployment.deploy_day(repo, state, state.battles[0])
 	state.day_resolution = DayResolution.begin(state.day, false, state.absolute_day())
-	state.day_resolution["phase"] = "FIXED_TACTICAL_SUBSTEPS"
-	state.day_resolution["phase_cursor"] = DayResolution.PHASES.find("FIXED_TACTICAL_SUBSTEPS")
-	state.day_resolution["battle_step"] = "fighting"
-	state.day_resolution["battle_ids"] = [1]
-	state.day_resolution["acknowledged_encounters"] = [1]
-	state.day_resolution["over_battle_ids"] = []
-	assert_eq(DayResolution.incompatibility_reason(state.day_resolution), "")
-	state.day_resolution["journal"]["missive_start"] = state.next_missive_id
+	state.day_resolution.phase = "FIXED_TACTICAL_SUBSTEPS"
+	state.day_resolution.phase_cursor = DayResolution.PHASES.find("FIXED_TACTICAL_SUBSTEPS")
+	state.day_resolution.battle_step = "fighting"
+	state.day_resolution.battle_ids = [1]
+	state.day_resolution.acknowledged_encounters = [1]
+	assert_eq(state.day_resolution.refusal(), "")
 	var before := GameState.from_dict(state.to_dict())
 	var result := TickEngine.new(repo).resolve_day(state)
 	assert_eq(result.status, "error")
 	assert_eq(state.battles[0].rounds, 0)
-	assert_eq(state.day_resolution, before.day_resolution, "failed commit cannot advance the day cursor")
+	assert_eq(state.day_resolution.to_dict(), before.day_resolution.to_dict(), "failed commit cannot advance the day cursor")
 	assert_eq(state.day, int(before.day))
 	assert_eq(StateRecord.save_table(state.military_cohorts), StateRecord.save_table(before.military_cohorts))
 	assert_eq(state.metrics, before.metrics)

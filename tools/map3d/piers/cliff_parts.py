@@ -1,8 +1,6 @@
-"""What the two cliff harbours are built from beside pier_parts.py: the rock they stand on, stairs of
+"""What the two cliff harbours are built from beside pier_parts.py and their rock (rock.py): stairs of
 stone up its face, and the walls, towers and roofs on its head.
 
-  * `cliff`: a rock from an outline at its foot to an outline at its head, in ribs and gullies, each
-    facet with a shade of its own, wet at the tide and green where it lies flat enough for grass;
   * `flight`: a flight of steps as solid stone with a breastwork on its open side;
   * `curtain`, `tower`, `block_tower`: walls and towers with battlements;
   * `hall`: a small house under a tiled roof, on `Works`, a yard that also carries tiles.
@@ -12,11 +10,9 @@ import math
 import numpy as np
 
 import pier_parts as pp
-from pier_parts import DARK, IRON, OAK, STONE, bp, chance, hh
+from pier_parts import DARK, IRON, OAK, STONE, bp, hh
 from hand_house import near, of, timber
 
-ROCK = (0.98, 0.93, 0.84)
-GRASS = (0.5, 0.56, 0.27)
 TILE = "slate"                # the roof mason's surface, laid on the atlas's red tiles
 
 
@@ -32,94 +28,6 @@ class Works(pp.Yard):
             rect, px, repeat = hh.MERCHANTS["tile"]
             self.more.append(hh.lay(self.tiles.out[TILE], bp.TILE_M[TILE], rect, px, repeat if near(2) else None))
         return super().surface(warm)
-
-
-def along(outline, n):
-    """`n` points spaced evenly along a closed outline (x, z), from its first point on."""
-    pts = np.array(list(outline) + [outline[0]], float)
-    at = np.concatenate(([0.0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))))
-    s = np.arange(n) / n * at[-1]
-    return np.column_stack([np.interp(s, at, pts[:, k]) for k in (0, 1)])
-
-
-def facets(triangles, colour):
-    """Flat triangles laid on the atlas's plain plaster, each with one colour: `colour(middle,
-    normal, i)`."""
-    rect, px, _ = hh.MERCHANTS["daub"]
-    px = px * 0.33                                         # a rock's grain is coarser than a wall's
-    room = np.array((rect[2] - rect[0] - 2 * hh.EDGE_PX, rect[3] - rect[1] - 2 * hh.EDGE_PX), float)
-    p, n, uv, c, t = [], [], [], [], []
-    for i, tri in enumerate(triangles):
-        q = np.array(tri, float)
-        normal = np.cross(q[1] - q[0], q[2] - q[0])
-        size = np.linalg.norm(normal)
-        if size < 1e-4:
-            continue
-        normal /= size
-        side = np.cross((0.0, 1.0, 0.0), normal) if abs(normal[1]) < 0.95 else np.array((1.0, 0.0, 0.0))
-        side /= np.linalg.norm(side)
-        up = np.cross(normal, side)
-        at = np.column_stack((q @ side, -(q @ up)))
-        at -= at.min(0)
-        at *= min(px, *(room / np.maximum(at.max(0), 1e-6)))
-        spare = room - at.max(0)
-        at += np.array(rect[:2]) + hh.EDGE_PX + spare * (chance(i, 1.3), chance(i, 2.9))
-        rgb = colour(q, normal, i)
-        p += q.tolist()
-        n += [normal.tolist()] * 3
-        uv += (at / hh.ATLAS).tolist()
-        c += [list(rgb[k]) + [1.0] for k in range(3)]
-        t += [list(side) + [1.0]] * 3
-    return {"p": p, "n": n, "uv": uv, "c": c, "t": t}
-
-
-def cliff(yard, foot, head, y0, y1, points, rows, rib=2.6, seed=0, dome=0.5, steep=0.55):
-    """A rock between two closed outlines, both seen from above and starting at the same corner.
-    `points` round it and `rows` up it; `rib`: how far its ribs stand out; `steep`: how soon it
-    draws in to the head (1: evenly)."""
-    a, b = along(foot, points), along(head, points)
-    middle = b.mean(0)
-    out = a - a.mean(0)
-    out /= np.linalg.norm(out, axis=1)[:, None]
-    ring = []
-    for j in range(rows + 1):
-        # the face climbs in steps: a steep band, then a ledge that draws in and hardly rises
-        ledge = rows > 3 and j % 2 == 0 and 0 < j < rows
-        t = (j - 0.55) / rows if ledge else j / rows
-        lean = (min(j + (0.45 if ledge else -0.35 if 0 < j < rows else 0.0), rows) / rows) ** (1.0 / steep)
-        amount = rib * (1.0 - j / rows) ** 0.5
-        row = []
-        for k in range(points):
-            u = k / points
-            swell = math.sin(math.tau * (u * 5 + chance(seed))) * 0.5 + math.sin(math.tau * (u * 11 + chance(seed, 2) + j * 0.07)) * 0.45
-            wave = swell + 1.5 * (chance(k, seed + 1.1) - 0.5) + 1.1 * (chance(k, j, seed) - 0.5)
-            p = a[k] * (1 - lean) + b[k] * lean + out[k] * amount * (wave - 0.75)
-            y = y0 + (y1 - y0) * (t + (0.0 if j in (0, rows) else 0.75 / rows * (chance(k // 2, j, seed + 3.3) - 0.5)))
-            row.append((p[0], y, p[1]))
-        ring.append(row)
-    sides, top = [], []
-    for j in range(rows):
-        for k in range(points):
-            q = [ring[j][k], ring[j][(k + 1) % points], ring[j + 1][(k + 1) % points], ring[j + 1][k]]
-            sides += [(q[0], q[1], q[2]), (q[0], q[2], q[3])] if (j + k) % 2 else [(q[0], q[1], q[3]), (q[1], q[2], q[3])]
-    for k in range(points):
-        top.append((ring[-1][k], ring[-1][(k + 1) % points], (middle[0], y1 + dome, middle[1])))
-    centre = np.array((middle[0], (y0 + y1) / 2, middle[1]))
-    turn = lambda tri: tri if np.dot(np.cross(np.subtract(tri[1], tri[0]), np.subtract(tri[2], tri[0])),
-        np.mean(tri, axis=0) - centre) > 0 else (tri[0], tri[2], tri[1])
-    flip = turn(sides[0]) != sides[0]                      # the outline runs one way round: one answer for all
-    order = (lambda tri: (tri[0], tri[2], tri[1])) if flip else (lambda tri: tri)
-
-    def colour(q, normal, i, grown=True):
-        shade = 0.8 + 0.3 * chance(i // 2, seed + 7.7)
-        shade *= 0.86 + 0.2 * max(normal[1], 0.0)
-        rock = [c * shade for c in ROCK]
-        green = min(max((normal[1] - 0.45) / 0.25, 0.0), 1.0) * (1.0 if q[:, 1].min() > pp.SEA + 4.0 else 0.0)
-        rgb = [r * (1 - green) + g * (0.85 + 0.3 * chance(i, 4.1) if grown else 0.98) * green for r, g in zip(rock, GRASS)]
-        return [pp.tide(rgb, y) for y in q[:, 1]]
-    yard.rock(facets([order(x) for x in sides], colour))
-    up = [x if np.cross(np.subtract(x[1], x[0]), np.subtract(x[2], x[0]))[1] > 0 else (x[0], x[2], x[1]) for x in top]
-    yard.rock(facets(up, lambda q, normal, i: colour(q, normal, 0, False)))
 
 
 def stump(m, x0, x1, y0, y1, z0, z1):

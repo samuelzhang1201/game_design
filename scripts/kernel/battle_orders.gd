@@ -222,10 +222,10 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Battl
 	return order
 
 
-static func _equipment(repo: DataRepository, reg: Dictionary) -> Dictionary:
+static func _equipment(repo: DataRepository, reg: Unit) -> Dictionary:
 	var equipment := {}
 	for arm: String in repo.world_table("military", "unit_types"):
-		equipment[arm] = int(reg.get(arm, 0))
+		equipment[arm] = reg.men(arm)
 	return equipment
 
 static func surrender(repo: DataRepository, state: GameState, battle: Battle, side: String, id: String) -> Surrendered:
@@ -265,7 +265,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Battle, si
 					moves.append(MenMove.OfCohort.new(cohort_id, from, "captured_current", count))
 		var reg := Units.row(repo, code, state)
 		given_up.append(BattleOrder.Yielded.new(code, _equipment(repo, reg), fielded,
-			UnitRoster.commander_of(state, code), reg.get("source_parts", []).duplicate(true)))
+			UnitRoster.commander_of(state, code), StateRecord.save_list(reg.source_parts)))
 	if moves.is_empty():
 		return Surrendered.refused(Msg.make("army.warrant.surrender_nobody"))
 	var reason := Msg.make("army.personnel.surrender_captured")

@@ -15,7 +15,7 @@ func before_each() -> void:
 		if MapRegiments.regiment_arm(repo, state.army_roster[code]) == "cavalry":
 			original = code
 			break
-	var unit: Dictionary = state.army_roster[original].duplicate(true)
+	var unit: Unit = state.army_roster[original].clone()
 	var officer: String = state.military_rosters[original].commander_id
 	var family: String = state.characters[officer].family_name
 	var origin: String = unit.source_parts[0].province_code
@@ -27,13 +27,15 @@ func before_each() -> void:
 	state.town_seat.clear()
 	state.military_cohorts.clear()
 	state.military_rosters = {original: UnitRoster.from_dict({"commander_id": officer, "commander_cohort_id": "officer", "cohort_ids": []})}
-	state.military_migration = {"version": 1, "organization_version": 1, "organization_pending": false,
-		"unit_mapping": {"historical": [original]}}
+	state.military_migration = MilitaryMigration.new()
+	state.military_migration.version = 1
+	state.military_migration.organization_version = 1
+	state.military_migration.unit_mapping = {"historical": [original]}
 	for arm: String in repo.world_table("military", "unit_types"):
-		unit[arm] = "0"
-	unit.cavalry = "1001"
-	unit.source_parts = [{"regiment_code": "saved_source", "province_code": origin, "arm": "cavalry", "equipment_count": 1001,
-		"crew_per_element": int(repo.world_row("military", "unit_types", "cavalry").crew)}]
+		unit.set_men(arm, 0)
+	unit.cavalry = 1001
+	unit.set_parts([{"regiment_code": "saved_source", "province_code": origin, "arm": "cavalry", "equipment_count": 1001,
+		"crew_per_element": int(repo.world_row("military", "unit_types", "cavalry").crew)}])
 	_add("officer", 1, 0, 0, 0, 0, officer, family)
 	_add("common", 0, 1000, 77, 31, 12)
 	Regiment.edit_of(state, original).supplies = 101
@@ -53,4 +55,4 @@ func _reconcile() -> Progress:
 	return MilitaryReorganization.reconcile(repo, state)
 
 func _children() -> Array:
-	return state.military_migration.get("living_unit_mapping", {}).get(original, [])
+	return state.military_migration.living_unit_mapping.get(original, [])

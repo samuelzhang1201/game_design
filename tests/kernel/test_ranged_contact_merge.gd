@@ -24,8 +24,8 @@ func _fixture(gap := 3300) -> Dictionary:
 		f2: Vector2i(4000 + gap, 1000), p2: Vector2i(7100 + gap, 1000)}
 	for code: String in positions:
 		for arm: String in repo.world_table("military", "unit_types"):
-			state.army_roster[code][arm] = "0"
-		state.army_roster[code]["archers" if code == p1 else "infantry"] = "40"
+			Unit.edit_of(state, code).set_men(arm, 0)
+		Unit.edit_of(state, code).set_men("archers" if code == p1 else "infantry", 40)
 		Personnel.replace(repo, state, code, 40)
 		var stored := Regiment.edit_of(state, code)
 		stored.x_m = positions[code].x
@@ -67,8 +67,8 @@ func test_units_out_of_range_and_non_ranged_units_do_not_merge() -> void:
 	var far := _fixture(3401)
 	assert_eq(BattleMerge.day(far.repo, far.state), [])
 	var melee := _fixture()
-	melee.state.army_roster[melee.p1].archers = "0"
-	melee.state.army_roster[melee.p1].infantry = "40"
+	Unit.edit_of(melee.state, melee.p1).archers = 0
+	Unit.edit_of(melee.state, melee.p1).infantry = 40
 	assert_eq(BattleMerge.day(melee.repo, melee.state), [])
 
 
@@ -98,7 +98,7 @@ func test_json_and_retry_preserve_once_only_daily_receipt() -> void:
 func test_incompatible_enemy_relations_do_not_merge() -> void:
 	var f := _fixture()
 	# A host with crown allegiance cannot be folded into the raider side.
-	f.state.army_roster[f.f2].kingdom_code = f.repo.resolve_realm("player_realm")
+	Unit.edit_of(f.state, f.f2).kingdom_code = f.repo.resolve_realm("player_realm")
 	assert_eq(BattleMerge.day(f.repo, f.state), [])
 
 

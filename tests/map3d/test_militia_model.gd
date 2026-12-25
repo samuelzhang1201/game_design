@@ -77,10 +77,10 @@ func test_the_realm_tints_mask_covers_the_dyed_cloth_only() -> void:
 
 ## A militia's roster row as TownMilitia.raise writes it, and an ordinary unit of the same arm.
 func _rows() -> Dictionary:
-	var plain := {"regiment_code": "x", "organization_arm": "infantry", "is_royal": "0", "is_naval": "0"}
-	var militia := plain.duplicate()
-	militia["regiment_code"] = "militia:s1"
-	militia["figure"] = TownMilitia.FIGURE
+	var plain := Unit.from_row({"regiment_code": "x", "organization_arm": "infantry", "is_royal": false, "is_naval": false})
+	var militia := plain.clone()
+	militia.regiment_code = "militia:s1"
+	militia.figure = TownMilitia.FIGURE
 	return {"plain": plain, "militia": militia}
 
 
@@ -90,8 +90,8 @@ func test_a_militia_wears_its_own_figure_and_no_other_unit_of_its_arm_does() -> 
 	assert_eq(Map3DFormation.figure_of(repo, rows.militia), "militia")
 	assert_eq(MapRegiments.army_piece(repo, rows.militia), "infantry", "card, footprint and bodies stay the arm's")
 	assert_eq(Map3DFormation.figure_of(repo, rows.plain), "infantry")
-	var unknown: Dictionary = rows.plain.duplicate()
-	unknown["figure"] = "no_such_figure"
+	var unknown: Unit = rows.plain.clone()
+	unknown.figure = "no_such_figure"
 	assert_eq(Map3DFormation.figure_of(repo, unknown), "infantry", "a figure with no army_art.csv row falls back to the piece")
 	var built := Map3DFormation.of_regiment(repo, rows.militia, 1, 1.6)
 	autofree(built.build.node)

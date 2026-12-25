@@ -9,7 +9,7 @@ const Quality := preload("res://scripts/kernel/military_quality.gd")
 
 ## The army as it stands: the
 ## campaign's roster, else — no state, or a state with none — the pack's split.
-static func roster(repo: DataRepository, state: GameState = null) -> Dictionary:
+static func roster(repo: DataRepository, state: GameState = null) -> Dictionary[String, Unit]:
 	if state != null and not state.army_roster.is_empty():
 		return state.army_roster
 	return ArmySplit.roster_of(repo)
@@ -24,13 +24,13 @@ static func ordered(repo: DataRepository, state: GameState, codes: Array) -> Arr
 	var key := func(c: String) -> String:
 		var r := Units.row(repo, c, state)
 		var rank := 3
-		if String(r.get("is_royal", "0")) == "1":
+		if r.is_royal:
 			rank = 0
-		elif String(r.get("parent_code", "")) == "" and String(r.get("is_naval", "0")) == "0":
+		elif r.parent_code == "" and not r.is_naval:
 			rank = 1
-		elif String(r.get("parent_code", "")) != "":
+		elif r.parent_code != "":
 			rank = 2
-		return "%d|%s|%02d|%s" % [rank, r.get("parent_code", ""),
+		return "%d|%s|%02d|%s" % [rank, r.parent_code,
 			int(arm_at.get(MapRegiments.regiment_arm(repo, r), 99)), c]
 	var keys: Dictionary = {}   # each unit's key once, not once a comparison
 	for c: String in codes:
@@ -40,10 +40,10 @@ static func ordered(repo: DataRepository, state: GameState, codes: Array) -> Arr
 	return out
 
 ## Equipment capacity is a preview, never the current personnel balance.
-static func personnel_capacity(repo: DataRepository, reg: Dictionary) -> int:
-	return MilitaryRoster.personnel_capacity(repo, reg)
+static func personnel_capacity(repo: DataRepository, reg: Unit) -> int:
+	return MilitaryRoster.unit_capacity(repo, reg)
 
-static func headcount(repo: DataRepository, reg: Dictionary) -> int:
+static func headcount(repo: DataRepository, reg: Unit) -> int:
 	return personnel_capacity(repo, reg)
 
 ## Null state explicitly previews full equipment capacity. A real state with
@@ -68,12 +68,12 @@ static func personnel_by_arm(repo: DataRepository, state: GameState, realm: Stri
 	var counts: Dictionary = {}
 	for arm: String in arms:
 		counts[arm] = 0
-	for reg_row: Dictionary in MapRegiments.regiments_of(repo, realm, state):
-		var code := String(reg_row["regiment_code"])
+	for reg_row: Unit in MapRegiments.regiments_of(repo, realm, state):
+		var code := reg_row.regiment_code
 		var people := living_count(repo, state, code)
 		var weights: Array = []
 		for arm: String in arms:
-			weights.append(int(float(reg_row.get(arm, 0))) * int(repo.world_row("military", "unit_types", arm).get("crew", 0)))
+			weights.append(reg_row.men(arm) * int(repo.world_row("military", "unit_types", arm).get("crew", 0)))
 		var shares := BattleRounds.apportion(weights, people)
 		for i in arms.size():
 			counts[arms[i]] += int(shares[i])
@@ -96,8 +96,8 @@ static func fit_permille(repo: DataRepository, state: GameState, code: String) -
 ## in whole supplies rounded UP, so the days in hand read the days it was given
 ## (rounded down, a fresh regiment showed 19 of its 20).
 @warning_ignore("integer_division")  # whole supplies
-static func starting_state(repo: DataRepository, reg: Dictionary, state: GameState = null) -> Regiment:
-	var home := ArmyRoute.pack_to_metres(repo, Vector2(float(reg.get("x", 0)), float(reg.get("y", 0))))
+static func starting_state(repo: DataRepository, reg: Unit, state: GameState = null) -> Regiment:
+	var home := ArmyRoute.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
 	var start_days := int(repo.bal("army_start_supply_days"))
 	var r := Regiment.new()
 	r.morale = int(repo.bal("army_start_morale"))
@@ -111,14 +111,14 @@ static func starting_state(repo: DataRepository, reg: Dictionary, state: GameSta
 	r.dest_y_m = home.y
 	r.order = ORDER_STANDBY
 	r.stance = STANCE_DEFAULT
-	r.camp_town = String(reg.get("camp_town", ""))
+	r.camp_town = reg.camp_town
 	return r
 
 ## Seeds every regiment of the player's realm that has no state yet — a new
 ## campaign, and an old save at its next settlement.
 static func ensure(repo: DataRepository, state: GameState) -> void:
-	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		var code := String(reg["regiment_code"])
+	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		var code := reg.regiment_code
 		if not state.regiments.has(code):
 			state.regiments[code] = starting_state(repo, reg, state)
 			continue
@@ -128,7 +128,7 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 		var entry: Regiment = state.regiments[code]
 		if entry.order == "":
 			entry = Regiment.edit_of(state, code)
-			var home := ArmyRoute.pack_to_metres(repo, Vector2(float(reg.get("x", 0)), float(reg.get("y", 0))))
+			var home := ArmyRoute.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
 			entry.x_m = home.x
 			entry.y_m = home.y
 			entry.dest_x_m = home.x
@@ -171,7 +171,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 	for c in codes:
 		var code := String(c)
 		var reg := Units.row(repo, code, state)
-		if reg.is_empty():
+		if reg == null:
 			continue
 		var marker := "army_month:" + code
 		if not state.military_rosters.has(code) or int(state.conduct_marks.get(marker, -1)) == state.tick:
@@ -179,7 +179,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 		state.conduct_marks[marker] = state.tick
 		var mark := month_mark(repo, state, code)
 		var entry := Regiment.edit_of(state, code)
-		if String(reg.get("is_naval", "0")) != "1":
+		if not reg.is_naval:
 			entry.morale = ArmyStores.drift_morale(entry.morale, mark, int(repo.bal("army_morale_drift_per_month")))
 		entry.training = mini(100, entry.training + int(repo.bal("army_training_per_month")))
 
@@ -219,7 +219,7 @@ static func recover_month(repo: DataRepository, state: GameState) -> void:
 ## The realm a unit serves: its row's kingdom ("" for an unknown unit). The
 ## crown's regiments are the player realm's, the raider's the raider realm's.
 static func realm_of(repo: DataRepository, code: String, state: GameState = null) -> String:
-	return String(Units.row(repo, code, state).get("kingdom_code", ""))
+	return Units.realm_of(repo, code, state)
 
 ## The training grade a hidden training value shows as: its mirrored cell (a message).
 static func training_grade(repo: DataRepository, training: int) -> Variant:
@@ -236,15 +236,15 @@ static func training_grade(repo: DataRepository, training: int) -> Variant:
 ## Average.
 static func strength_grade(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	var reg := Units.row(repo, code, state)
-	if reg.is_empty():
+	if reg == null:
 		return Msg.ok()
-	var naval := String(reg.get("is_naval", "0")) == "1"
+	var naval := reg.is_naval
 	var sum := 0
 	var n := 0
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if (String(r.get("is_naval", "0")) == "1") != naval:
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if (r.is_naval) != naval:
 			continue
-		sum += ArmyPower.power(repo, state, String(r["regiment_code"]), "defend")
+		sum += ArmyPower.power(repo, state, r.regiment_code, "defend")
 		n += 1
 	if n <= 1 or sum <= 0:
 		return Msg.make("army.strength.average")
@@ -280,7 +280,7 @@ static func readiness_permille(repo: DataRepository, supply_permille: int, moral
 ## start (dev mode shows every realm's).
 static func bars_of(repo: DataRepository, state: GameState, code: String) -> Vector2i:
 	var reg := Units.row(repo, code, state)
-	if reg.is_empty():
+	if reg == null:
 		return Vector2i.ZERO
 	var st := Units.record_or_start(repo, state, code)
 	if st == null:

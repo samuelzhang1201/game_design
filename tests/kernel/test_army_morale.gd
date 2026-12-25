@@ -24,7 +24,7 @@ func test_morale_drifts_toward_its_mark_and_stops_there() -> void:
 func test_a_fed_regiment_climbs_a_starving_one_sinks() -> void:
 	var codes: Array = []
 	for c in s.regiments.keys():
-		if String(Units.row(data, String(c)).get("is_naval", "0")) != "1":
+		if not Units.is_naval(data, String(c)):
 			codes.append(String(c))
 	codes.sort()
 	var fed: String = codes[0]
@@ -48,7 +48,7 @@ func test_the_words_name_the_stores() -> void:
 func test_the_morale_row_names_the_stores() -> void:
 	var codes: Array = []
 	for c in s.regiments.keys():
-		if String(Units.row(data, String(c)).get("is_naval", "0")) != "1":
+		if not Units.is_naval(data, String(c)):
 			codes.append(String(c))
 	codes.sort()
 	var code: String = codes[0]

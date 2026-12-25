@@ -34,8 +34,9 @@ func before_each() -> void:
 func test_raise_a_militia_regiment() -> void:
 	# The opening's own cohorts draw on the same origins: start from an empty muster, as test_recruitment.
 	for table: Dictionary in [state.army_roster, state.regiments, state.foes, state.town_seat, state.military_rosters,
-			state.military_cohorts, state.military_events, state.military_migration]:
+			state.military_cohorts, state.military_events]:
 		table.clear()
+	state.military_migration = null
 	state.battles.clear()
 	var actions := ActionSystem.new(repo)
 	var req := ActionRequest.make("ARMY_RECRUIT", request)
@@ -54,7 +55,7 @@ func test_raise_a_militia_regiment() -> void:
 	assert_eq(MilitaryRoster.fit(state, code), 300)
 	var reg := Units.row(repo, code, state)
 	assert_eq(MapRegiments.regiment_arm(repo, reg), "militia")
-	assert_gt(int(float(reg.get("militia", 0))), 0)
+	assert_gt(reg.militia, 0)
 
 func test_old_save_without_the_militia_arm_loads() -> void:
 	var data: Dictionary = JSON.parse_string(JSON.stringify(state.to_dict()))
@@ -68,7 +69,7 @@ func test_old_save_without_the_militia_arm_loads() -> void:
 	assert_true(organization.is_ok(), str(organization.error))
 	for code: String in loaded.army_roster:
 		var reg := Units.row(repo, code, loaded)
-		assert_eq(int(float(reg.get("militia", 0))), 0, code)
+		assert_eq(reg.militia, 0, code)
 		assert_ne(MapRegiments.regiment_arm(repo, reg), "militia", code)
 
 func _strip(value: Variant) -> void:

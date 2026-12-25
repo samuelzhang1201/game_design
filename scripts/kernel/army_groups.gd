@@ -64,9 +64,9 @@ class Summary:
 ## realm that takes the king's orders (HouseLevies.is_kings).
 static func eligible(repo: DataRepository, state: GameState, code: String) -> bool:
 	var r := Units.row(repo, code, state)
-	return not r.is_empty() and state.regiments.has(code) \
-		and String(r.get("is_naval", "0")) != "1" \
-		and String(r.get("kingdom_code", "")) == repo.resolve_realm("player_realm") \
+	return r != null and state.regiments.has(code) \
+		and not r.is_naval \
+		and r.kingdom_code == repo.resolve_realm("player_realm") \
 		and ArmySystem.living_count(repo, state, code) > 0 \
 		and HouseLevies.is_kings(repo, state, code)
 
@@ -155,7 +155,7 @@ static func summary(repo: DataRepository, state: GameState, id: String) -> Summa
 	out.codes.assign(state.army_groups[id].members)
 	var slowest := -1.0
 	for c in out.codes:
-		out.labels.append(String(Units.row(repo, c, state).get("label", c)))
+		out.labels.append(Units.label_of(repo, c, state, c))
 		out.men += ArmySystem.living_count(repo, state, c)
 		var km := ArmyRoute.speed_km_per_day(repo, state, c)
 		slowest = km if slowest < 0.0 else minf(slowest, km)

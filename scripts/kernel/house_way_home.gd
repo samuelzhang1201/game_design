@@ -37,8 +37,8 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 			continue
 		if ground == null:
 			ground = MarchGround.of(repo, state)
-		if not ground.enemies(code, foe) or LedgerLinks.province_now(repo, state,
-				{"regiment_code": code}) in HouseContract.provinces_of(repo, state, family):
+		if not ground.enemies(code, foe) or LedgerLinks.province_of_unit(repo, state,
+				code) in HouseContract.provinces_of(repo, state, family):
 			continue
 		Regiment.edit_of(state, code).house_service.cut_off = state.absolute_day()
 		var line := {"regiment": code, "foe": foe}
@@ -100,7 +100,7 @@ static func __shut(repo: DataRepository, state: GameState, code: String, to: Vec
 	var enemies: Array = []   # indices into the two below
 	var centres: Array = []
 	var reaches: Array = []
-	for other: MarchGround.Unit in ground.units:
+	for other: MarchGround.Holder in ground.units:
 		if other == me or other.marching or MarchClearance.dist2(other.at, to) > 4 * limit * limit:
 			continue
 		if ground.enemies(code, other.code):

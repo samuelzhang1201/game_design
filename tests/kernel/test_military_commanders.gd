@@ -14,11 +14,11 @@ func before_each() -> void:
 	state.military_rosters.clear()
 	state.military_cohorts.clear()
 	state.military_events.clear()
-	state.military_migration.clear()
+	state.military_migration = null
 	repo.balance["recruitment_eligible_permille"] = 1000
 	for unit: String in state.army_roster:
-		var row: Dictionary = state.army_roster[unit]
-		if row["kingdom_code"] == repo.resolve_realm("player_realm") and MapRegiments.regiment_arm(repo, row) == "infantry":
+		var row: Unit = state.army_roster[unit]
+		if row.kingdom_code == repo.resolve_realm("player_realm") and MapRegiments.regiment_arm(repo, row) == "infantry":
 			code = unit
 			break
 	var realm := repo.resolve_realm("player_realm")
@@ -84,14 +84,14 @@ func test_assignment_is_unique_and_respects_realm_and_unit_kind() -> void:
 	Roster.mobilize(repo, state, "raise", [_recruit("named", officer)], "raised officer")
 	assert_true(_assign(code, officer).is_ok())
 	var other := "test_other_unit"
-	state.army_roster[other] = state.army_roster[code].duplicate(true)
+	state.army_roster[other] = state.army_roster[code].clone()
 	state.military_rosters[other] = UnitRoster.from_dict({"commander_id": "", "cohort_ids": []})
 	var before := SaveLoad.state_hash(state)
 	assert_false(_assign(other, officer).is_ok())
 	assert_eq(SaveLoad.state_hash(state), before)
-	state.army_roster[code]["kingdom_code"] = repo.resolve_realm("raider_realm")
+	Unit.edit_of(state, code).kingdom_code = repo.resolve_realm("raider_realm")
 	assert_false(_assign(code, officer).is_ok(), "appointment is revalidated, even on repeat")
-	state.army_roster[code]["kingdom_code"] = repo.resolve_realm("player_realm")
+	Unit.edit_of(state, code).kingdom_code = repo.resolve_realm("player_realm")
 	var definitions: Dictionary = repo.get("commanders")
 	definitions[officer]["unit_kinds"] = "fleet"
 	assert_false(_assign(code, officer).is_ok(), "wrong arm is refused")

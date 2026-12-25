@@ -12,20 +12,20 @@ func before_each() -> void:
 	state.military_rosters.clear()
 	state.military_cohorts.clear()
 	state.military_events.clear()
-	state.military_migration.clear()
+	state.military_migration = null
 	state.conduct_marks.clear()
 	state.tick = 2
 	state.day = 1
 	var codes := state.regiments.keys()
 	codes.sort()
 	for c: String in codes:
-		if String(Units.row(repo, c, state).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, c, state):
 			code = c
 			break
-	var row: Dictionary = state.army_roster[code]
+	var row := Unit.edit_of(state, code)
 	for arm: String in repo.world_table("military", "unit_types"):
-		row[arm] = "0"
-	row["infantry"] = "100"
+		row.set_men(arm, 0)
+	row.infantry = 100
 	repo.world_table("military", "unit_types")["infantry"]["crew"] = "1"
 	province = MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm"))[0]
 	state.world["economy.provinces.%s.rural_population" % province] = 10000
@@ -52,15 +52,15 @@ func test_crew_capacity_does_not_multiply_full_strength_equipment_power() -> voi
 	var types := repo.world_table("military", "unit_types")
 	types["fleet"]["crew"] = "100"
 	types["artillery"]["crew"] = "8"
-	assert_eq(ArmySystem.headcount(repo, {"fleet": 1}), 100)
-	assert_eq(ArmySystem.headcount(repo, {"artillery": 2}), 16)
+	assert_eq(ArmySystem.headcount(repo, Unit.from_row({"fleet": 1})), 100)
+	assert_eq(ArmySystem.headcount(repo, Unit.from_row({"artillery": 2})), 16)
 	assert_eq(ArmyPower.power_of_arms(repo, {"fleet": 10}, 1000, 0, 0, "attack", "", ""), 10)
 	assert_eq(ArmyPower.power_of_arms(repo, {"fleet": 10}, 500, 0, 0, "attack", "", ""), 5)
 	assert_eq(ArmyPower.power_of_arms(repo, {"artillery": 2}, 16, 0, 0, "attack", "", ""), 2)
 	assert_eq(ArmyPower.power_of_arms(repo, {"artillery": 2}, 8, 0, 0, "attack", "", ""), 1)
 
 func test_personnel_losses_change_power_and_food_without_changing_equipment() -> void:
-	var equipment: Dictionary = state.army_roster[code].duplicate(true)
+	var equipment: Dictionary = state.army_roster[code].to_dict()
 	_move("wound", "fit", "wounded", 20)
 	_move("death", "fit", "dead", 10)
 	_move("capture", "fit", "captured_current", 10)
@@ -68,7 +68,7 @@ func test_personnel_losses_change_power_and_food_without_changing_equipment() ->
 	assert_eq(ArmyPower.power_on(repo, state, code, "attack", "", ""), 50)
 	assert_eq(ArmySystem.fit_permille(repo, state, code), 500)
 	assert_eq(ArmyStores.supply_use(repo, state.army_roster[code], state), 70, "50 fit and 20 wounded still eat monthly supplies")
-	assert_eq(state.army_roster[code], equipment)
+	assert_eq(state.army_roster[code].to_dict(), equipment)
 	Regiment.edit_of(state, code).dead = 99
 	Regiment.edit_of(state, code).wounded = 99
 	Regiment.edit_of(state, code).extra["deserted"] = 99
@@ -82,9 +82,9 @@ func test_a_live_state_missing_personnel_fails_closed() -> void:
 
 func test_monthly_recovery_includes_undeployed_units_and_is_once_after_json() -> void:
 	var idle := "idle_reserve"
-	state.army_roster[idle] = state.army_roster[code].duplicate(true)
-	state.army_roster[idle]["regiment_code"] = idle
-	state.army_roster[idle]["kingdom_code"] = repo.resolve_realm("raider_realm")
+	state.army_roster[idle] = state.army_roster[code].clone()
+	Unit.edit_of(state, idle).regiment_code = idle
+	Unit.edit_of(state, idle).kingdom_code = repo.resolve_realm("raider_realm")
 	_mobilize(idle, 100)
 	_move("wounds_home", "fit", "wounded", 40)
 	_move("wounds_idle", "fit", "wounded", 20, idle)
@@ -199,7 +199,7 @@ func test_released_prisoners_do_not_count_as_desertion() -> void:
 func test_positive_fractional_monthly_food_keeps_the_minimum_resource_unit() -> void:
 	_move("leave_nine", "fit", "released", 91)
 	repo.balance["army_supply_per_head_permille"] = 100
-	var reg: Dictionary = state.army_roster[code]
+	var reg: Unit = state.army_roster[code]
 	assert_eq(int(ArmyTerrain.height_tier(repo, reg, state)["supply_permille"]), 1000)
 	assert_eq(ArmyStores.supply_use(repo, reg, state), 1, "9 people x 100/1000 x 1000/1000 = 0.9: at least one monthly grain unit")
 	repo.balance["army_supply_per_head_permille"] = 0

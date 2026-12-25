@@ -13,7 +13,7 @@ const OLD_KEYS: Array[String] = ["groups", "group_facing", "group_anchor_m", "gr
 static func lay_out_old(repo: DataRepository, state: GameState, battle: Battle) -> bool:
 	if battle.ground.cells_version > 0:
 		return true
-	if not state.day_resolution.is_empty() or battle.pending_round != null:
+	if state.day_resolution != null or battle.pending_round != null:
 		return false
 	for key: String in OLD_KEYS:
 		battle.extra.erase(key)

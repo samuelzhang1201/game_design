@@ -52,8 +52,8 @@ class Sound:
 static func reconcile(repo: DataRepository, state: GameState) -> Progress:
 	# a destroyed or lost regiment leaves its army
 	ArmyGroups.reconcile(repo, state)
-	var living_complete := int(state.military_migration.get("living_cap_version", 0)) == 2 \
-		and not bool(state.military_migration.get("organization_pending", false))
+	var living_complete := state.military_migration != null and state.military_migration.living_cap_version == 2 \
+		and not state.military_migration.organization_pending
 	var ground_pending := false
 	for battle: Battle in state.battles:
 		if not bool(battle.ended) and not bool(battle.finished) \
@@ -61,7 +61,7 @@ static func reconcile(repo: DataRepository, state: GameState) -> Progress:
 			ground_pending = true
 	if living_complete and not ground_pending:
 		return Progress.new()
-	if not state.day_resolution.is_empty():
+	if state.day_resolution != null:
 		return Progress.new(Progress.RUNNING)
 	var tx := StateTx.begin(state)
 	var candidate := tx.work
@@ -82,8 +82,9 @@ static func __divide_all(repo: DataRepository, state: GameState) -> Progress:
 	var cap := int(repo.bal("army_living_cap_men"))
 	if cap <= 0:
 		return Progress.stopped(Msg.diag("military_reorganization.living_personnel_capacity_positive"))
-	var mapping: Dictionary = state.military_migration.get("living_unit_mapping", {}).duplicate(true)
-	var cohorts: Dictionary = state.military_migration.get("living_cohort_mapping", {}).duplicate(true)
+	var before := state.military_migration
+	var mapping := before.living_unit_mapping.duplicate(true) if before != null else {}
+	var cohorts := before.living_cohort_mapping.duplicate(true) if before != null else {}
 	var codes := state.army_roster.keys()
 	codes.sort()
 	var waiting := false
@@ -145,16 +146,19 @@ static func __divide_all(repo: DataRepository, state: GameState) -> Progress:
 		mapping[code] = division.saved_codes()
 		ArmyGroups.leave(repo, state, code, Msg.make("army.group.reason.split_by_cap"))
 		changed = true
+	if waiting and not changed:
+		return Progress.new(Progress.RUNNING)
+	var notes := MilitaryMigration.edit_of(state)
 	if changed:
-		state.military_migration.living_unit_mapping = mapping
-		state.military_migration.living_cohort_mapping = cohorts
-		state.military_migration.living_reason = partition_reason()
+		notes.living_unit_mapping = mapping
+		notes.living_cohort_mapping = cohorts
+		notes.living_reason = partition_reason()
 	if not waiting:
-		state.military_migration.organization_pending = false
-		state.military_migration.organization_version = 1
-		state.military_migration.living_cap_version = 2
-	elif changed:
-		state.military_migration.organization_pending = true
+		notes.organization_pending = false
+		notes.organization_version = 1
+		notes.living_cap_version = 2
+	else:
+		notes.organization_pending = true
 	return Progress.new(Progress.RUNNING if waiting else Progress.COMPLETE)
 
 ## `code` in parts of at most `cap` of its `living` people; refused when another unit has a part's code.
@@ -172,7 +176,7 @@ static func __division(state: GameState, code: String, living: int, cap: int) ->
 ## The parts of a split regiment still under one name (a save from before they were numbered) are
 ## numbered as a split numbers them. Asked once, when a save is loaded (Kernel.load_campaign).
 static func ensure_part_labels(state: GameState) -> void:
-	for children: Array in state.military_migration.get("living_unit_mapping", {}).values():
+	for children: Array in (state.military_migration.living_unit_mapping.values() if state.military_migration != null else []):
 		var names := {}
 		var standing := 0
 		for child: String in children:
@@ -183,8 +187,8 @@ static func ensure_part_labels(state: GameState) -> void:
 			continue
 		for i: int in children.size():
 			if state.army_roster.has(children[i]):
-				var row: Dictionary = state.army_roster[children[i]]
-				row.label = ArmySplit.part_label(String(row.label), i)
+				var row := Unit.edit_of(state, children[i])
+				row.label = ArmySplit.part_label(row.label, i)
 
 
 ## The regiment's records in a save: its people counted, its equipment's origins known.
@@ -256,13 +260,13 @@ static func _in_battle(state: GameState, code: String) -> bool:
 static func __split(repo: DataRepository, state: GameState, code: String, division: Division,
 		parts: Array, cohort_mapping: Dictionary, taken: Dictionary, serving: Dictionary) -> Answer:
 	var children := division.codes
-	var parent: Dictionary = state.army_roster[code]
+	var parent: Unit = state.army_roster[code]
 	var arm := MapRegiments.regiment_arm(repo, parent)
-	var units: Array = []
+	var units: Array[Unit] = []
 	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, parent))
 	var town := ArmyGround.camped_by(repo, state, code)
 	var battle := _in_battle(state, code)
-	var naval := String(parent.get("is_naval", "0")) == "1"
+	var naval := parent.is_naval
 	if naval:
 		var point := ArmyRoute.metres_to_pack(repo, at)
 		if point.x < 0 or point.y < 0 or point.x > float(repo.map_info.get("width", 0)) \
@@ -272,15 +276,15 @@ static func __split(repo: DataRepository, state: GameState, code: String, divisi
 	var camps: Array[Vector2i] = []   # held for this split alone, by the parent's arm
 	var centre := ArmyGround.town_point_m(repo, town) if town != "" else at
 	for i: int in children.size():
-		var unit := parent.duplicate(true)
+		var unit := parent.clone() as Unit
 		unit.regiment_code = children[i]
-		unit.label = ArmySplit.part_label(String(parent.label), i)
+		unit.label = ArmySplit.part_label(parent.label, i)
 		unit.organization_parent = code
 		unit.organization_reason = partition_reason()
 		unit.organization_arm = arm
-		unit.source_parts = []
+		unit.set_parts([])
 		if i > 0:
-			unit.is_royal = "0"
+			unit.is_royal = false
 			var point := at
 			if not naval and not battle:
 				point = ArmyGround.free_slot(repo, centre, arm, taken, town)
@@ -292,19 +296,19 @@ static func __split(repo: DataRepository, state: GameState, code: String, divisi
 			unit.camp_town = town if not battle else ""
 		units.append(unit)
 	for kind: String in repo.world_table("military", "unit_types"):
-		var amounts := BattleRounds.apportion(division.men, int(parent.get(kind, 0)))
+		var amounts := BattleRounds.apportion(division.men, parent.men(kind))
 		for i: int in children.size():
-			units[i][kind] = str(amounts[i])
+			units[i].set(kind, int(amounts[i]))
 	for part: Dictionary in parts:
 		var left := int(part.equipment_count)
 		var kind := String(part.arm)
-		for unit: Dictionary in units:
+		for unit: Unit in units:
 			var used := 0
-			for assigned: Dictionary in unit.source_parts:
-				if assigned.arm == kind: used += int(assigned.equipment_count)
-			var take := mini(left, int(unit[kind]) - used)
+			for assigned: Unit.Part in unit.source_parts:
+				if assigned.arm == kind: used += assigned.equipment_count
+			var take := mini(left, unit.men(kind) - used)
 			if take > 0:
-				var fragment := part.duplicate(true)
+				var fragment := Unit.Part.of(part)
 				fragment.equipment_count = take
 				unit.source_parts.append(fragment)
 				left -= take
@@ -329,10 +333,10 @@ static func __split(repo: DataRepository, state: GameState, code: String, divisi
 			if i > 0:
 				_drop_received(entry)
 				entry.order = ArmySystem.ORDER_STANDBY
-				var point := ArmyRoute.pack_to_metres(repo, Vector2(float(units[i].x), float(units[i].y)))
+				var point := ArmyRoute.pack_to_metres(repo, units[i].at_px())
 				entry.x_m = point.x
 				entry.y_m = point.y
-				entry.camp_town = String(units[i].get("camp_town", ""))
+				entry.camp_town = units[i].camp_town
 				entry.organization_reason = partition_reason()
 			table[children[i]] = entry
 	if state.supply_lines.has(code):
@@ -467,7 +471,7 @@ static func __personnel(state: GameState, code: String, division: Division, mapp
 static func __appoint(repo: DataRepository, state: GameState, children: Array[String], mapping: Dictionary, taken: Dictionary) -> Answer:
 	for i: int in range(1, children.size()):
 		var child := children[i]
-		var unit: Dictionary = state.army_roster[child]
+		var unit: Unit = state.army_roster[child]
 		var roster: UnitRoster = state.military_rosters[child]
 		var ids: Array = roster.cohort_ids.duplicate()
 		ids.sort()
@@ -479,7 +483,7 @@ static func __appoint(repo: DataRepository, state: GameState, children: Array[St
 						and cohort.stage == "active" and cohort.fit > 0:
 					donor = id
 		if donor == "": continue
-		var person := Commanders.pick(repo, state, String(unit.get("kingdom_code", "")), MapRegiments.regiment_arm(repo, unit), taken)
+		var person := Commanders.pick(repo, state, unit.kingdom_code, MapRegiments.regiment_arm(repo, unit), taken)
 		if person == "": continue
 		var named_id := "living:v2:commander:" + child
 		if state.military_cohorts.has(named_id):

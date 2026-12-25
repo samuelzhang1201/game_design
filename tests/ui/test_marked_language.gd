@@ -145,9 +145,9 @@ func _offences(root: Node) -> Array:
 ## The first land regiment of the player's realm, by code.
 func _land_regiment() -> String:
 	var repo := session.kernel.data
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1":
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval:
+			return r.regiment_code
 	return ""
 
 
@@ -441,7 +441,7 @@ func test_a_battle_writes_no_english_of_its_own() -> void:
 	session.clock.set_speed(1)
 	r._process(8.0)  # the day runs into the contact: the encounter's choice comes up
 	await wait_process_frames(3)
-	var pending: Dictionary = session.kernel.state.day_resolution.get("pending_decision", {})
+	var pending := session.kernel.state.day_resolution.pending_decision
 	assert_false(pending.is_empty(), "the fixture meets the enemy")
 	found.append_array(_offences(r).map(func(o: String) -> String: return "ENCOUNTER / " + o))
 	if not pending.is_empty():

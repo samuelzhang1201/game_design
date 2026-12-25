@@ -17,9 +17,8 @@ No new generation: every output is a refit of an existing picture.
   note_aged.png   a note (note.png, U-23) yellowed, foxed, burnt at the edges,
                   its rim frayed, with a faded ink double rule inside the edge.
   note_lit.png    the same slip, its rule in gold: the letter on the desk.
-  letter_aged.png the desk's open letter (letter.png, U-24) warmed and foxed
-                  to the slips' paper, its edge darkened — a clean white
-                  sheet reads as a second medium beside the aged slips.
+
+The letter on the desk (letter_aged.png) is vellum, cut by ui_material_art.py.
 
 Run from the repo root: python3 tools/art/missive_board_art.py [--wood planks|rough]
 Seeded, so a rerun writes the same files.
@@ -142,39 +141,6 @@ def note_aged(out: str, rule: tuple, seed: int = 7) -> None:
     base.save(out)
 
 
-def letter_aged(out: str, seed: int = 11) -> None:
-    im = Image.open(os.path.join(BOARD, "letter.png")).convert("RGBA")
-    w, h = im.size
-    base = im.convert("RGB")
-    r, g, b = base.split()
-    base = Image.merge("RGB", (r.point(lambda v: int(v * 0.95)),
-                               g.point(lambda v: int(v * 0.88)),
-                               b.point(lambda v: int(v * 0.72))))
-    mottle = _noise((w, h), seed, 10).point(lambda v: 236 + (v - 128) // 3)
-    base = ImageChops.multiply(base, Image.merge("RGB", (mottle,) * 3))
-    rnd = random.Random(seed + 1)
-    stains = Image.new("L", (w, h), 255)
-    sd = ImageDraw.Draw(stains)
-    for _ in range(7):
-        cx, cy = rnd.randrange(w), rnd.randrange(h)
-        rr = rnd.randrange(8, 26)
-        sd.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=rnd.randrange(200, 232))
-    stains = stains.filter(ImageFilter.GaussianBlur(6))
-    brown = ImageChops.multiply(base, Image.new("RGB", (w, h), (220, 170, 110)))
-    base = Image.composite(base, brown, stains)
-    # the sheet's own edge a little browned, not burnt: it is the letter being read
-    edge = Image.new("L", (w, h), 0)
-    ep = edge.load()
-    for y in range(h):
-        for x in range(w):
-            d = min(x, y, w - 1 - x, h - 1 - y)
-            if d < 40:
-                ep[x, y] = int(150 * (1.0 - d / 40.0) ** 2)
-    base = Image.composite(ImageChops.multiply(base, Image.new("RGB", (w, h), (150, 110, 70))), base, edge)
-    base.putalpha(im.split()[3])
-    base.save(out)
-
-
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--wood", default="rough", choices=sorted(WOODS))
@@ -188,7 +154,6 @@ def main() -> None:
     board_wood(os.path.join(a.out, "board_wood.jpg"), a.wood, a.polyhaven, a.tile)
     note_aged(os.path.join(a.out, "note_aged.png"), (96, 64, 36))
     note_aged(os.path.join(a.out, "note_lit.png"), (176, 132, 52))
-    letter_aged(os.path.join(a.out, "letter_aged.png"))
     print("wrote", a.out)
 
 
