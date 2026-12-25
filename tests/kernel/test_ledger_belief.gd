@@ -119,29 +119,29 @@ func test_a_loop_with_a_planned_link_never_runs() -> void:
 
 func test_orders_follow_the_node() -> void:
 	var codes := func(id: String) -> Array:
-		return Ledger.actions_for(data, id).map(func(a: Dictionary) -> String: return String(a["code"]))
+		return Ledger.actions_for(data, id).map(func(a: LedgerOrder) -> String: return a.action_code)
 	assert_has(codes.call("type:civil_goods"), "GOODS_BUY", "a pool is a singleton: the type sphere")
 	assert_has(codes.call("manor:12"), "MANOR_BUILD")
 	assert_false("MANOR_BUILD" in codes.call("type:manor"), "a type with instances takes orders per instance")
 	assert_has(codes.call("trade_gold|type:gold|type:civil_goods"), "GOODS_BUY", "a thread's own orders")
 	# a march garrisons on arrival, so no Garrison order is offered
 	assert_false("ARMY_GARRISON" in codes.call("regiment:r7"), "no Garrison button")
-	assert_eq(Ledger.params_of({"params": "regiment=@id"}, "regiment:r7"), {"regiment": "r7"})
-	var buy: Dictionary = Ledger.actions_for(data, "type:civil_goods")[0]
-	assert_eq(Ledger.params_of(buy, "type:civil_goods"), {"pool": "civil", "gold": 50})
+	assert_eq(SuiteData.filled(LedgerOrder.new(), {"params": "regiment=@id"}).params_on("regiment:r7"), {"regiment": "r7"})
+	var buy := Ledger.actions_for(data, "type:civil_goods")[0]
+	assert_eq(buy.params_on("type:civil_goods"), {"pool": "civil", "gold": 50})
 	# a numeric id is a number, as an order's params expect
-	assert_eq(Ledger.params_of({"params": "cell=@id|rate=0"}, "manor:12"), {"cell": 12, "rate": 0})
+	assert_eq(SuiteData.filled(LedgerOrder.new(), {"params": "cell=@id|rate=0"}).params_on("manor:12"), {"cell": 12, "rate": 0})
 
 ## An order that spends a sum says so, and its fee apart.
 func test_an_order_names_what_it_spends_and_its_fee() -> void:
-	var buy: Dictionary = Ledger.actions_for(data, "type:civil_goods")[0]
-	var gold := int(Ledger.params_of(buy, "type:civil_goods")["gold"])
-	var fee := int(OrderCosts.gold_of(data, String(buy["code"])))
-	var text := Words.text(data, s, Ledger.order_text(data, buy, "type:civil_goods"))
+	var buy := Ledger.actions_for(data, "type:civil_goods")[0]
+	var gold := int(buy.params_on("type:civil_goods")["gold"])
+	var fee := int(OrderCosts.gold_of(data, buy.action_code))
+	var text := Words.text(data, s, buy.line_on(data, "type:civil_goods"))
 	assert_string_contains(text, "%d gold of civil goods" % gold)
 	assert_string_contains(text, "+%d fee" % fee)
-	for a: Dictionary in Ledger.actions_for(data, "regiment:r7"):
-		assert_false(Words.text(data, s, Ledger.order_text(data, a, "regiment:r7")).contains("{"), "no placeholder left")
+	for a in Ledger.actions_for(data, "regiment:r7"):
+		assert_false(Words.text(data, s, a.line_on(data, "regiment:r7")).contains("{"), "no placeholder left")
 
 ## A spy's `tax` estimate reaches the LEDGER's `taxed` thread.
 ## Shaped as SpySystem.report files one: a "spy" letter in the credible column about a manor subject of
@@ -174,7 +174,7 @@ func test_no_spy_row_for_a_controlled_node() -> void:
 			foreign = code
 			break
 	var codes := func(id: String) -> Array:
-		return Ledger.actions_for(data, id, s).map(func(a: Dictionary) -> String: return String(a["code"]))
+		return Ledger.actions_for(data, id, s).map(func(a: LedgerOrder) -> String: return a.action_code)
 	assert_false("SPY_SEND" in codes.call("province:" + held), "the crown's own province needs no spy")
 	assert_has(codes.call("province:" + foreign), "SPY_SEND")
 	var capital := data.kingdoms[data.resolve_realm("player_realm")].capital_burg

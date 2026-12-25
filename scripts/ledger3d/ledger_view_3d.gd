@@ -89,9 +89,9 @@ func _ready() -> void:
 func bind(repo: DataRepository) -> void:
 	st.repo = repo
 	st.pal = repo.ledger_palette
-	for c: Dictionary in repo.ledger_clusters:
+	for c in repo.ledger_clusters:
 		# a colour not in the palette (validate names it) draws in the planned grey
-		st.cluster_col[String(c["cluster"])] = st.pal.get(String(c["colour"]), st.pal["sphere_planned"])
+		st.cluster_col[c.cluster] = st.pal.get(c.colour, st.pal["sphere_planned"])
 	_orbit.distance = repo.bal("ledger_camera_distance")
 	_orbit.pitch = repo.bal("ledger_camera_pitch_deg")
 	_orbit.min_distance = repo.bal("ledger_camera_min_m")
@@ -185,11 +185,11 @@ func show_picture(picture: LedgerPicture, keep_camera: bool, select_id: String =
 	st.picture = picture
 	st.stars.clear()
 	_looks.clear()
-	for r: Dictionary in st.repo.ledger_links:
-		_looks[String(r["link_id"])] = String(r.get("look", "flow"))
+	for r in st.repo.ledger_links:
+		_looks[r.link_id] = r.look
 	st.hub_type.clear()
-	for r: Dictionary in st.repo.ledger_types:
-		st.hub_type[String(r["type_id"])] = String(r.get("hub", "1")) != "0"
+	for r in st.repo.ledger_types:
+		st.hub_type[r.type_id] = r.hub
 	var degree := {}
 	for star in picture.stars:
 		st.stars[star.id] = star
@@ -583,15 +583,15 @@ func _build_haze() -> void:
 	for c in _haze_root.get_children():
 		c.queue_free()
 	_haze.clear()
-	for row: Dictionary in st.repo.ledger_clusters:
+	for row in st.repo.ledger_clusters:
 		var mi := MeshInstance3D.new()
 		mi.mesh = QuadMesh.new()
 		var m := HAZE_MAT.duplicate() as ShaderMaterial
-		m.set_shader_parameter("tint", st.pal.get(String(row["colour"]), st.pal["sphere_planned"]))
+		m.set_shader_parameter("tint", st.pal.get(row.colour, st.pal["sphere_planned"]))
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_haze_root.add_child(mi)
-		_haze[String(row["cluster"])] = mi
+		_haze[row.cluster] = mi
 	_place_haze()
 
 

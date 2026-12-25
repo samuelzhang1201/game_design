@@ -36,7 +36,7 @@ var _total := 1
 ## the square root of its links and, on a province, of what it folds.
 static func size_of(repo: DataRepository, star: LedgerPicture.Star, degree: int) -> float:
 	var row := Ledger.type_row(repo, star.type)
-	if String(row.get("star", "instance")) == "pool":
+	if row != null and row.star == "pool":
 		return repo.bal("ledger_star_pool")
 	var r := repo.bal("ledger_star_min") + repo.bal("ledger_star_per_link") * sqrt(float(degree)) \
 		+ repo.bal("ledger_star_per_fold") * sqrt(float(star.folded_count()))
@@ -46,8 +46,8 @@ static func size_of(repo: DataRepository, star: LedgerPicture.Star, degree: int)
 ## cluster -> its anchor (data/ledger/ledger_clusters.csv).
 static func anchors(repo: DataRepository) -> Dictionary:
 	var out := {}
-	for c: Dictionary in repo.ledger_clusters:
-		out[String(c["cluster"])] = c["at"]
+	for c in repo.ledger_clusters:
+		out[c.cluster] = c.at
 	return out
 
 

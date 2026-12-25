@@ -48,6 +48,10 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   a `WorkshopRate`. A faction is a `FactionRule` (`repo.factions[id]`) and a stage it can stand
   at a `FactionStage`; what gives it power, what it asks and what it brings before the council
   are lists of `FactionLeverage`, `FactionDemand` and `FactionBeat`.
+  Of the LEDGER, a type of star is a `LedgerType` and a type of thread a `LedgerLinkType`
+  (`Ledger.type_row`, `Ledger.link_row`, null for one the tables do not name), an order they offer
+  a `LedgerOrder`; the rest are `LedgerLens`, `LedgerCluster`, `LedgerLoop`, `LedgerStaticNode` and
+  `LedgerStaticLink`. A flow that a seat of the council runs is a `GovernedFlow`.
 - `data/maps/<id>/` is the map pack: provinces, burgs, kingdoms, manor cells, roads,
   elevation, the starting border. Towns, provinces, kingdoms and arms are objects
   (`repo.burgs[code]` is a `Burg`, `repo.provinces[code]` a `Province`,
@@ -267,13 +271,20 @@ A `Battle` (`battle.gd`) is a record in the list `battles`. Whoever writes one t
 `battle_by_id`; each is null when there is no such battle. A variable taken before a
 transaction committed battles still holds the old one. What a side has is a `Battle.Side`,
 `att` and `def` (`side(which)` and `opposite(which)` where the side is a value): its units,
-its `Battle.Order` (null before one), commander and nominee, formation, inspiration and the
+its `Battle.Order` (null before one), commander and nominee, `Battle.Formation` (null before
+it was drawn up), inspiration and the
 units it brought (null while none is counted: a side that brought nobody is real). What is
 kept by a unit's code stays a table. The other groups (`ground`, `conduct`, `talk`, `flight`,
 `happenings`, `book`) are flat parts and always there; `spot`, the place of a battle, is null
 when the save names none. `conduct.tactics` is null until the choice was offered; `chosen()`
 reads it. An older save keeps a side's things by side under keys of their own;
 `Battle.by_side` turns them round as a row is read.
+
+What was said before blows is `talk`, both null until there is something to say: `parley`, the
+`ParleyTerms` frozen at contact (each side's `LawVersion` and `ParleyTerms.Term` per clause,
+what they agreed, a `Split` for what they did not, and the units bound), and `rites`, a
+`BattleRite` (the king's waiting `Choice`, or the day's `Duel`). `conduct.hint` is a
+`Battle.Hint`. `pending_decision` and the report's lines keep a choice and a duel as plain rows.
 
 A round drawn and priced but not yet written is the battle's `pending_round`, a `PendingRound`
 (null between rounds): its fights are `LinePair`s and each unit's action a `UnitAction`, so
@@ -476,7 +487,8 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Test | Fails when |
 |---|---|
 | `tests/test_layers.gd` | a script under `scripts/` names a class or script of a higher layer (`CLAUDE.md`, "Layers") — by `class_name` in its code, by `preload`/`load` of a script, or through the scripts a preloaded scene or resource attaches — and the pair is not in its sorted `KNOWN` list; or a `KNOWN` entry no longer occurs |
-| `test_kernel_access.gd` | code outside the kernel writes its state or steps it; the kernel starts a thread; a war class is not `RefCounted` |
+| `test_kernel_access.gd` | code outside the kernel writes its state or steps it; a war class is not `RefCounted` |
+| `tests/test_threads.gd` | a script under `scripts/` but `FrameJob` starts a thread, or what a thread works on (`FrameLabour`) holds or leads to the session, the kernel, its state or a node |
 | `test_no_private_reach.gd` | a class uses another class's `__member` |
 | `test_static_state.gd` | a `static var` under `scripts/` that is not listed with its reason (§4.1), or a listed one that is gone |
 | `tests/test_suite_memory.gd` | a finished test file is still held (`tests/pre_run.gd` frees each one as it ends, with the repository and campaign in its fields) |

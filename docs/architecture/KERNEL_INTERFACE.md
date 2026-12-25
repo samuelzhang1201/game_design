@@ -11,7 +11,7 @@ folder `scripts/kernel/`, entered through the class `Kernel`.
 
 | Layer | Folder | May use | May not |
 |---|---|---|---|
-| Kernel | `scripts/kernel/` | itself, `DataRepository`, `GameState` | anything in a higher layer (`ui/`, `llm/`, `common/`, the session among them; `tests/test_layers.gd`); threads (`test_kernel_access.gd`) |
+| Kernel | `scripts/kernel/` | itself, `DataRepository`, `GameState` | anything in a higher layer (`ui/`, `llm/`, `common/`, the session among them; `tests/test_layers.gd`); threads (`tests/test_threads.gd`) |
 | The UI's end of the queues | `Session` (`scripts/ui/session.gd`) | `Kernel`: `post`, `step`, `drain_outbox`, `query` | writing the state; deciding presentation |
 | Model seam | `scripts/llm/` | the kernel's validators | the state directly; it is reached only through `CourtVoice` |
 | Views | `scripts/ui/`, `scripts/map3d/`, `scripts/war_room/`, `scripts/ledger3d/` | kernel **reads** (static queries, state fields, `Kernel.query`); `session.send` / `session.ask` for every write | writing anything the kernel holds |
@@ -67,7 +67,8 @@ writes it; the start then takes this very state, so a campaign the title has sho
 made twice. It is dropped when any reign begins.
 
 The kernel is single-threaded. Every caller runs on the main thread; a worker thread
-hands its result to the main thread before anything is posted.
+hands its result to the main thread before anything is posted, and never reads the state:
+it is given the values it needs when it is made (`FrameLabour`, `UI.md`; `tests/test_threads.gd`).
 
 ### 2.2 Commands
 
@@ -293,6 +294,9 @@ court reaction, charges the generic cost if nothing else cost anything, and retu
 ledger lines that actually applied. The screen prints the narrative and then those
 lines, so an overreaching narrative shows as such. Low-stakes minister lines use
 `TemplateVoicer` (no call). Without an API key the game runs offline.
+
+A council debate has a call of its own, `Session.voice_debate` → `Voicer.debate`: it returns the words of the two
+ministers (`DebateLines`), which the screen posts as `hear`, and nothing that changes the state.
 
 ## 5. The day and the month
 

@@ -377,53 +377,36 @@ static func laws_and_ledger(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "honour_bound_options"), ["law_code", "value", "notes"],
 			func(r): repo.honour_bound_options[String(r["law_code"])] = repo.honour_bound_options.get(String(r["law_code"]), []) + [String(r["value"])]):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_lenses"), ["lens", "label"],
-			func(r): repo.ledger_lenses.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ledger_lenses"), func(line: CsvLine) -> void:
+			repo.ledger_lenses.append(LedgerLens.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_clusters"), ["cluster", "label", "colour", "x", "y", "z", "lens"],
-			func(r): repo.ledger_clusters.append({"cluster": String(r["cluster"]), "label": String(r["label"]),
-				"colour": String(r["colour"]), "lens": String(r["lens"]),
-				"at": Vector3(float(r["x"]), float(r["y"]), float(r["z"]))})):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ledger_clusters"), func(line: CsvLine) -> void:
+			repo.ledger_clusters.append(LedgerCluster.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_static_nodes"), ["node_id", "type_id", "label", "note"],
-			func(r): repo.ledger_static_nodes.append({"node_id": String(r["node_id"]), "type_id": String(r["type_id"]),
-				"label": String(r["label"]), "note": String(r["note"])})):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ledger_static_nodes"), func(line: CsvLine) -> void:
+			repo.ledger_static_nodes.append(LedgerStaticNode.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_static_links"), ["link_id", "from", "to", "flow", "note"],
-			func(r): repo.ledger_static_links.append({"link_id": String(r["link_id"]), "from": String(r["from"]),
-				"to": String(r["to"]), "flow": -1 if String(r["flow"]).strip_edges() == "" else int(r["flow"]),
-				"note": String(r["note"])})):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ledger_static_links"), func(line: CsvLine) -> void:
+			repo.ledger_static_links.append(LedgerStaticLink.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_object_types"),
-			["type_id", "layer", "lenses", "label", "icon", "x", "z", "instances", "status", "milestone",
-				"cluster", "fold_to", "star"],
-			func(r): repo.ledger_types.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ledger_object_types"), func(line: CsvLine) -> void:
+			repo.ledger_types.append(LedgerType.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_link_types"),
-			["link_id", "from_type", "to_type", "verb", "lenses", "status", "resolver",
-				"governor_seat", "governor_kind", "milestone", "planned_note", "look"],
-			func(r): repo.ledger_links.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ledger_link_types"), func(line: CsvLine) -> void:
+			repo.ledger_links.append(LedgerLinkType.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_actions"),
-			["target", "action_code", "label", "params", "needs_map"],
-			func(r): repo.ledger_actions.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ledger_actions"), func(line: CsvLine) -> void:
+			repo.ledger_actions.append(LedgerOrder.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_loops"), ["loop_id", "links", "kind", "running", "label"],
-			func(r): repo.ledger_loops.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ledger_loops"), func(line: CsvLine) -> void:
+			repo.ledger_loops.append(LedgerLoop.of(line))):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_palette"), ["key", "color"],
 			func(r): repo.ledger_palette[String(r["key"])] = Color(String(r["color"]))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_governance"),
-			["flow_type", "seat", "skill", "base_permille", "skill_mid", "skill_step_permille", "min_permille",
-				"max_permille", "label", "books", "ledger_type"],
-			func(r): repo.ledger_governance[String(r["flow_type"])] = {"flow_type": String(r["flow_type"]), "seat": String(r["seat"]),
-				"skill": String(r["skill"]), "base_permille": int(r["base_permille"]),
-				"skill_mid": int(r["skill_mid"]), "skill_step_permille": int(r["skill_step_permille"]),
-				"min_permille": int(r["min_permille"]), "max_permille": int(r["max_permille"]),
-				"label": String(r["label"]), "books": String(r["books"]) != "0",
-				"ledger_type": String(r["flow_type"]) if String(r["ledger_type"]) == "" \
-					else String(r["ledger_type"])}):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "ledger_governance"), func(line: CsvLine) -> void:
+			var flow := GovernedFlow.of(line)
+			repo.ledger_governance[flow.flow_type] = flow):
 		return false
 	return true
 

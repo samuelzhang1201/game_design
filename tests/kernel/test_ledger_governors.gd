@@ -194,27 +194,27 @@ func test_a_picture_leaves_no_plan_memo_behind() -> void:
 
 func test_the_thread_offers_the_audit_and_every_other_councillor() -> void:
 	var rows := Ledger.actions_for(data, "converts_out|workshop:%d|type:strategic_goods" % cell, s)
-	var codes: Array = rows.map(func(a: Dictionary) -> String: return String(a["code"]))
+	var codes: Array = rows.map(func(a: LedgerOrder) -> String: return a.action_code)
 	assert_has(codes, "LEDGER_AUDIT")
-	var gives: Array = rows.filter(func(a: Dictionary) -> bool: return String(a["code"]) == "GOVERNOR_SET")
+	var gives: Array = rows.filter(func(a: LedgerOrder) -> bool: return a.action_code == "GOVERNOR_SET")
 	assert_eq(gives.size(), s.council.size() - 1, "every councillor but the steward")
-	assert_string_contains(Words.text(data, s, Ledger.order_text(data, gives[0], "converts_out|workshop:%d|type:strategic_goods" % cell)), "Give it to ")
+	assert_string_contains(Words.text(data, s, gives[0].line_on(data, "converts_out|workshop:%d|type:strategic_goods" % cell)), "Give it to ")
 
 func test_a_give_row_reads_and_runs() -> void:
 	var id := "converts_out|workshop:%d|type:strategic_goods" % cell
-	var give: Dictionary = Ledger.actions_for(data, id, s).filter(
-		func(a: Dictionary) -> bool: return String(a["code"]) == "GOVERNOR_SET")[0]
-	var params := Ledger.params_of(give, id)
+	var give: LedgerOrder = Ledger.actions_for(data, id, s).filter(
+		func(a: LedgerOrder) -> bool: return a.action_code == "GOVERNOR_SET")[0]
+	var params := give.params_on(id)
 	var who: Character = s.characters[String(params["character"])]
-	assert_eq(Words.text(data, s, Ledger.order_text(data, give, id)), "Give it to %s  (2 gold)" % who.display_name)
+	assert_eq(Words.text(data, s, give.line_on(data, id)), "Give it to %s  (2 gold)" % who.display_name)
 	assert_eq(String(params["flow"]), "workshop")
 	assert_true(bool(sys.execute(ActionRequest.make("GOVERNOR_SET", params), s).ok))
 	assert_eq(Governance.governor_of(data, s, "workshop"), who.id)
 
 func test_without_a_state_no_give_row_is_offered() -> void:
 	var rows := Ledger.actions_for(data, "converts_out|workshop:%d|type:strategic_goods" % cell)
-	for a: Dictionary in rows:
-		assert_ne(String(a["code"]), "GOVERNOR_SET")
+	for a in rows:
+		assert_ne(a.action_code, "GOVERNOR_SET")
 
 func test_a_characters_card_carries_his_record() -> void:
 	var st: Character = s.characters[String(s.council["steward"])]
@@ -301,10 +301,10 @@ func test_a_governors_card_has_one_line_per_flow() -> void:
 func test_the_governs_tie_offers_audit_and_give() -> void:
 	for pair: Array in [["governs", "workshop:%d" % cell, "workshop"], ["governs_supply", "", "supply_line"]]:
 		var rows := Ledger.actions_for(data, "%s|character:%s|%s" % [pair[0], String(s.council["steward"]), pair[1]], s)
-		var audit: Array = rows.filter(func(a: Dictionary) -> bool: return String(a["code"]) == "LEDGER_AUDIT")
+		var audit: Array = rows.filter(func(a: LedgerOrder) -> bool: return a.action_code == "LEDGER_AUDIT")
 		assert_eq(audit.size(), 1)
-		assert_eq(String(Ledger.params_of(audit[0], "x")["flow"]), String(pair[2]))
-		assert_gt(rows.filter(func(a: Dictionary) -> bool: return String(a["code"]) == "GOVERNOR_SET").size(), 0)
+		assert_eq(String(audit[0].params_on("x")["flow"]), String(pair[2]))
+		assert_gt(rows.filter(func(a: LedgerOrder) -> bool: return a.action_code == "GOVERNOR_SET").size(), 0)
 
 ## An empty seat's flow is tied to nobody.
 func test_an_empty_seat_ties_its_flow_to_nobody() -> void:

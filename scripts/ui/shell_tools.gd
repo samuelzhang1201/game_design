@@ -292,10 +292,10 @@ func __open_ledger_on(flow: String) -> void:
 		toggle_ledger()
 	if not host.ledger_screen().visible:
 		return
-	var cluster := String(Ledger.type_row(host.session.kernel.data, flow).get("cluster", ""))
-	for c: Dictionary in host.session.kernel.data.ledger_clusters:
-		if String(c["cluster"]) == cluster:
-			host.ledger_screen().set_lens(String(c["lens"]))
+	var type := Ledger.type_row(host.session.kernel.data, flow)
+	for c in host.session.kernel.data.ledger_clusters:
+		if type != null and c.cluster == type.cluster:
+			host.ledger_screen().set_lens(c.lens)
 			break
 
 

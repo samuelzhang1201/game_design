@@ -1,126 +1,126 @@
 class_name BattleRules
 extends RefCounted
 
-## Conditions are normalized by the caller; every field must agree.
-static func negotiate(ours: Dictionary, theirs: Dictionary) -> Dictionary:
-	ours = ours.duplicate(true)
-	theirs = theirs.duplicate(true)
-	var agreed := {}
-	var rejected := {}
-	var ids := ours.keys()
+## Conditions are normalized by the caller; every field must agree. The `agreed` and
+## `rejected` of the terms it answers.
+static func negotiate(ours: Dictionary[String, ParleyTerms.Term], theirs: Dictionary[String, ParleyTerms.Term]) -> ParleyTerms:
+	var out := ParleyTerms.new()
+	# both are saved though one is empty
+	out.keep("agreed")
+	out.keep("rejected")
+	var ids: Array = ours.keys()
 	for id: String in theirs:
 		if not id in ids:
 			ids.append(id)
 	ids.sort()
 	for id: String in ids:
-		if ours.has(id) and theirs.has(id) and ours[id] == theirs[id]:
-			agreed[id] = ours[id].duplicate(true) if ours[id] is Dictionary else ours[id]
+		if ours.has(id) and theirs.has(id) and ours[id].same_as(theirs[id]):
+			out.agreed[id] = ours[id].clone() as ParleyTerms.Term
 		else:
-			rejected[id] = {"ours": ours.get(id), "theirs": theirs.get(id),
-				"reason": Msg.make("battle.reason.parley_differs")}
-	return {"agreed": agreed, "rejected": rejected}
+			var split := ParleyTerms.Split.new()
+			split.ours = ours[id].clone() as ParleyTerms.Term if ours.has(id) else null
+			split.theirs = theirs[id].clone() as ParleyTerms.Term if theirs.has(id) else null
+			split.reason = Msg.make("battle.reason.parley_differs")
+			out.rejected[id] = split
+	return out
 
 ## Freeze once at contact. Later laws, commanders and reinforcements inherit it.
 static func freeze(repo: DataRepository, state: GameState, battle: Battle) -> void:
-	if not battle.talk.parley.is_empty():
+	if battle.talk.parley != null:
 		ensure_parties(battle)
 		return
-	var proposals := {}
-	var received := {}
-	var representatives := {}
+	var proposals := ParleyTerms.Proposals.new()
+	var received := ParleyTerms.Received.new()
+	var representatives := ParleyTerms.Representatives.new()
 	for side: String in BattleSystem.SIDES:
 		var codes: Array = battle.side(side).codes()
 		codes.sort()
 		var code := String(codes[0]) if not codes.is_empty() else ""
-		representatives[side] = code
-		proposals[side] = {}
-		received[side] = {}
+		representatives.set(side, code)
 		for id: String in repo.parley_clauses:
 			var row: Dictionary = repo.parley_clauses[id]
 			var law := LawSystem.received(repo, state, String(row["law"]), code)
-			received[side][id] = law.to_dict()
+			received.of(side)[id] = law.clone() as LawVersion
 			var policies := {}
 			for pair: String in String(row["policy_map"]).split("|", false):
 				var parts := pair.split(":")
 				policies[parts[0]] = parts[1]
-			proposals[side][id] = {"policy": String(policies.get(law.value, "unspecified")),
-				"scope": String(row["scope"]), "until_day": 0, "end_condition": "battle_end", "conditions": {}}
-	var result := negotiate(proposals["att"], proposals["def"])
-	result["battle_id"] = battle.id
-	result["received"] = received
-	result["representatives"] = representatives
-	result["proposals"] = proposals
-	result["reason"] = Msg.make("battle.reason.parley")
-	battle.talk.parley = result
+			proposals.of(side)[id] = ParleyTerms.Term.from_dict({"policy": String(policies.get(law.value, "unspecified")),
+				"scope": String(row["scope"]), "until_day": 0, "end_condition": "battle_end", "conditions": {}})
+	var terms := negotiate(proposals.att, proposals.def)
+	terms.battle_id = battle.id
+	terms.received = received
+	terms.representatives = representatives
+	terms.proposals = proposals
+	terms.reason = Msg.make("battle.reason.parley")
+	battle.talk.parley = terms
 	ensure_parties(battle)
 
 
 ## An agreement binds only the units that were its parties (the sides' members at contact, plus
 ## the reinforcements that joined that battle). A parley saved without them takes the battle's current members.
 static func ensure_parties(battle: Battle) -> void:
-	var parley: Dictionary = battle.talk.parley
-	if parley.is_empty() or parley.has("parties"):
-		return
-	var parties := {}
+	if battle.talk.parley != null and battle.talk.parley.parties == null:
+		battle.talk.parley.parties = __members(battle)
+
+
+static func __members(battle: Battle) -> ParleyTerms.Parties:
+	var parties := ParleyTerms.Parties.new()
 	for side: String in BattleSystem.SIDES:
 		var codes: Array = battle.side(side).codes()
 		codes.sort()
-		parties[side] = codes
-	parley["parties"] = parties
+		parties.of(side).assign(codes)
+	return parties
 
 
 ## Every agreement the battle carries: its own, then each absorbed source's (in id order).
-static func _agreements(battle: Battle) -> Array:
-	var out: Array = []
+static func _agreements(battle: Battle) -> Array[ParleyTerms]:
+	var out: Array[ParleyTerms] = []
 	if battle == null:
 		return out
-	if not battle.talk.parley.is_empty():
+	if battle.talk.parley != null:
 		out.append(__with_parties(battle))
 	var ids: Array = (battle.sources as Dictionary).keys()
 	ids.sort()
 	for id: Variant in ids:
-		var parley: Dictionary = battle.sources[id].talk.parley
-		if not parley.is_empty():
+		var parley := battle.sources[id].talk.parley
+		if parley != null:
 			out.append(parley)
 	return out
 
 
 ## The battle's own agreement with its parties named. It is read, never written: a parley saved
 ## without them is filled by the next writer of the battle (ensure_parties).
-static func __with_parties(battle: Battle) -> Dictionary:
-	var parley: Dictionary = battle.talk.parley
-	if parley.is_empty() or parley.has("parties"):
+static func __with_parties(battle: Battle) -> ParleyTerms:
+	var parley := battle.talk.parley
+	if parley.parties != null:
 		return parley
-	var named := Battle.new()
-	named.att.units = battle.att.units.duplicate()
-	named.def.units = battle.def.units.duplicate()
-	named.talk.parley = parley.duplicate()
-	ensure_parties(named)
-	return named.talk.parley
+	var named := parley.clone() as ParleyTerms
+	named.parties = __members(battle)
+	return named
 
 
 ## True when an agreement that sets `clause` to `policy` binds one of `members`. With a `target` the target
 ## must be a party on the agreement's other side; without one the object cannot be confirmed, so it applies.
 static func binds(battle: Battle, clause: String, policy: String, today: int, members: Array, target: String) -> bool:
-	for parley: Dictionary in _agreements(battle):
-		if _policy(parley, clause, today) != policy:
+	for parley in _agreements(battle):
+		if _policy(parley, clause, today) != policy or parley.parties == null:
 			continue
-		var parties: Dictionary = parley.get("parties", {})
 		for code: String in members:
 			for side: String in BattleSystem.SIDES:
-				if not code in parties.get(side, []):
+				if not code in parley.parties.of(side):
 					continue
 				var other := "def" if side == "att" else "att"
-				if target == "" or target in parties.get(other, []):
+				if target == "" or target in parley.parties.of(other):
 					return true
 	return false
 
 
-static func _policy(parley: Dictionary, clause: String, today: int) -> String:
-	var term: Dictionary = parley.get("agreed", {}).get(clause, {})
-	if term.is_empty() or (int(term.get("until_day", 0)) > 0 and today > int(term["until_day"])):
+static func _policy(parley: ParleyTerms, clause: String, today: int) -> String:
+	var term: ParleyTerms.Term = parley.agreed.get(clause)
+	if term == null or (term.until_day > 0 and today > term.until_day):
 		return ""
-	return String(term.get("policy", ""))
+	return term.policy
 
 
 ## A live own law may be stricter; it can never revoke a shared obligation.
@@ -173,25 +173,26 @@ static func _law_version(decree_id: int) -> Dictionary:
 
 ## The parley's terms as the commanders carry them, a message ("" for none).
 static func summary(repo: DataRepository, battle: Battle) -> Variant:
-	var parley: Dictionary = battle.talk.parley
+	var parley := battle.talk.parley
 	var agreed: Array = []
 	var rejected: Array = []
 	for id: String in repo.parley_clauses:
 		var row: Dictionary = repo.parley_clauses[id]
 		var label: Variant = DataRepository.authored(row, "label")
-		var a: Dictionary = parley.get("received", {}).get("att", {}).get(id, {})
-		var d: Dictionary = parley.get("received", {}).get("def", {}).get(id, {})
-		if a.is_empty() or d.is_empty():
+		var told := parley.received if parley != null else null
+		if told == null or not told.att.has(id) or not told.def.has(id):
 			continue
+		var a: LawVersion = told.att[id]
+		var d: LawVersion = told.def[id]
 		var versions: Variant = ""
-		if int(a["decree_id"]) > 0 or int(d["decree_id"]) > 0:
-			versions = Msg.make("battle.agreements.versions", {"attacker": _law_version(int(a["decree_id"])), "defender": _law_version(int(d["decree_id"]))})
-		if parley.get("agreed", {}).has(id):
-			var term: Dictionary = parley["agreed"][id]
-			agreed.append(Msg.make("battle.agreements.agreed_line", {"clause": label, "policy": Msg.make("battle.policy." + String(term["policy"])), "versions": versions}))
+		if a.decree_id > 0 or d.decree_id > 0:
+			versions = Msg.make("battle.agreements.versions", {"attacker": _law_version(a.decree_id), "defender": _law_version(d.decree_id)})
+		if parley.agreed.has(id):
+			agreed.append(Msg.make("battle.agreements.agreed_line", {"clause": label, "policy": Msg.make("battle.policy." + parley.agreed[id].policy), "versions": versions}))
 		else:
+			var split: ParleyTerms.Split = parley.rejected.get(id)
 			rejected.append(Msg.make("battle.agreements.rejected_line", {"clause": label, "versions": versions,
-				"why": parley.get("rejected", {}).get(id, {}).get("reason", Msg.make("battle.agreements.no_proposal"))}))
+				"why": split.reason if split != null else Msg.make("battle.agreements.no_proposal")}))
 	var lines: Array = []
 	if not agreed.is_empty() or not rejected.is_empty():
 		lines.append(Msg.make("battle.agreements.header"))

@@ -309,9 +309,9 @@ func test_the_crumb_and_back_follow_the_opened_provinces() -> void:
 	assert_false(back.visible, "nothing opened: no Back")
 	screen.set_lens("economy")
 	var cluster_label := ""
-	for c: Dictionary in session.kernel.data.ledger_clusters:
-		if String(c["lens"]) == "economy":
-			cluster_label = String(c["label"])
+	for c in session.kernel.data.ledger_clusters:
+		if c.lens == "economy":
+			cluster_label = c.label
 	assert_eq(crumb.text, "Realm › " + cluster_label)
 	var home := MapManors.home_province(session.kernel.data, session.kernel.state)
 	screen.drill("province:" + home)

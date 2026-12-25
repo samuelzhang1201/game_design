@@ -148,8 +148,8 @@ static func _governor_source(repo: DataRepository, state: GameState, flow: Strin
 			break
 	var out := Msg.make("ledger.source.governor", {"character": gid}) if office == "" \
 		else Msg.make("ledger.source.office", {"seat": office, "character": gid})
-	var row: Dictionary = repo.ledger_governance.get(flow, {})
-	if gid != String(state.council.get(String(row.get("seat", "")), "")):
+	var seat_of_flow := repo.ledger_governance[flow].seat if repo.ledger_governance.has(flow) else ""
+	if gid != String(state.council.get(seat_of_flow, "")):
 		out = Msg.make("ledger.source.given", {"source": out, "flow": flow})
 	return out
 

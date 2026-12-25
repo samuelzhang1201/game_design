@@ -3,6 +3,7 @@ extends GutTest
 ## it once both lines stand formed, answers it through resolve_decision, keeps it across a
 ## save, a merge keeps the duel, and an unattended run answers it as the commander would.
 const SuiteData := preload("res://tests/suite_data.gd")
+const Rows := preload("res://tests/view_rows.gd")
 const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
 const Play := preload("res://tests/invasion_play.gd")
 
@@ -81,14 +82,14 @@ func test_an_absent_kings_commander_answers_and_the_day_tells_it() -> void:
 		told.append_array(out.journal.battles.filter(func(e: Dictionary) -> bool:
 			return String(e.get("kind", "")) == "duel"))
 	var battle: Battle = s.battles[0] if not s.battles.is_empty() else {}
-	assert_true(not battle.talk.rites.is_empty(), "the commander answered the parley")
-	if battle.talk.rites.is_empty():
+	assert_not_null(battle.talk.rites, "the commander answered the parley")
+	if battle.talk.rites == null:
 		return
-	var duel: Dictionary = battle.talk.rites["duel"]
+	var duel := battle.talk.rites.duel
 	var news := BattleParley.is_news(duel)
 	assert_eq(told.size(), 1 if news else 0, "the day's battles tell a challenge once")
 	if news and told.size() == 1:
-		assert_eq(String(told[0]["token"]), String(battle.talk.rites["token"]))
+		assert_eq(String(told[0]["token"]), battle.talk.rites.token)
 		assert_eq(String(told[0]["winner"]), String(duel["winner"]))
 		assert_eq(String(told[0].get("crown_side", "")), BattleParley.crown_side(s, battle), "the report's line knows the crown's side")
 
@@ -139,13 +140,13 @@ func test_merged_battle_keeps_its_duel_and_offers_no_second() -> void:
 	var choice := String(offer.decision["choices"][0])
 	var answer := BattleParley.choose(repo, s, String(offer.decision["token"]), choice)
 	assert_eq(answer.status, "accepted")
-	var rites: Dictionary = gone.talk.rites.duplicate(true)
+	var rites := gone.talk.rites.clone() as BattleRite
 	BattleMerge.fold_battles(repo, s, survivor, gone)
 	assert_eq(s.battles.size(), 1)
-	assert_eq(survivor.talk.rites, rites, "the merged battle keeps the duel")
+	assert_eq(Rows.of(survivor.talk.rites), Rows.of(rites), "the merged battle keeps the duel")
 	var lines: Array = (survivor.book.report_events as Array).filter(func(e: Dictionary) -> bool:
 		return String(e.get("kind", "")) == "duel")
-	assert_eq(lines.size(), 1 if BattleParley.is_news(rites["duel"]) else 0,
+	assert_eq(lines.size(), 1 if BattleParley.is_news(rites.duel) else 0,
 		"the report keeps the duel's line")
 	var formed_all := {}
 	for code: String in survivor.att.units + survivor.def.units:
@@ -169,7 +170,7 @@ func test_unattended_invasion_runs_through_parleys() -> void:
 		if out.status != "complete":
 			return
 		for battle: Battle in s.battles:
-			parleys += 1 if not battle.talk.rites.is_empty() else 0
+			parleys += 1 if battle.talk.rites != null else 0
 	assert_null(s.day_resolution, "no decision waits")
 	assert_gt(s.absolute_day(), last, "the run reached its last day")
 	gut.p("battle-days with a parley's record: %d" % parleys)
@@ -178,5 +179,5 @@ func test_unattended_invasion_runs_through_parleys() -> void:
 	for i: int in DAYS:
 		var out := Play.day(f.engine, f.state, true)
 		assert_ne(String(out.decision.get("kind", "")), "parley", "day %d" % f.state.absolute_day())
-	assert_true(not f.state.battles.is_empty() and not f.state.battles[0].talk.rites.is_empty(),
+	assert_true(not f.state.battles.is_empty() and f.state.battles[0].talk.rites != null,
 		"the king's parley was answered as the commander would")

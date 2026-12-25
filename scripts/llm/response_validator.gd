@@ -1,7 +1,7 @@
 class_name ResponseValidator
 extends RefCounted
-## Reads the model's reply to a typed order into a CourtAnswer, and lets in only
-## what a rule allows (root CLAUDE.md, invariant 1).
+## Reads the model's reply to a typed order into a CourtAnswer and to a council debate into
+## DebateLines, and lets in only what a rule allows (root CLAUDE.md, invariant 1).
 
 const TONES := ["respectful", "neutral", "curt", "flattering", "threatening", "dismissive"]
 
@@ -32,6 +32,19 @@ static func parse_order(json_text: String, data: DataRepository, state: GameStat
 	# An empty reply (no words, no actions, no impacts) is not an error: the
 	# screens fall back to "So noted."
 	return answer
+
+
+## The two speeches of a council debate; null unless both are there. Whatever else the reply
+## holds is not read.
+static func parse_debate(json_text: String, data: DataRepository) -> DebateLines:
+	var parsed: Variant = JSON.parse_string(json_text)
+	if not parsed is Dictionary or not parsed.get("favours") is String or not parsed.get("opposes") is String:
+		return null
+	var cap := int(data.bal("order_narrative_max_chars"))
+	var lines := DebateLines.new()
+	lines.favours = String(parsed["favours"]).strip_edges().left(cap)
+	lines.opposes = String(parsed["opposes"]).strip_edges().left(cap)
+	return lines if lines.favours != "" and lines.opposes != "" else null
 
 
 ## One proposed world delta, clamped to its cap; null when the court may not have

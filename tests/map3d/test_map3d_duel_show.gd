@@ -330,7 +330,7 @@ func test_the_kernels_winner_wins_on_the_field() -> void:
 	var offer := BattleParley.offer(repo, state, battle.id)
 	assert_eq(offer.status, "blocked", "the king is asked")
 	var crown := BattleParley.champions(repo, state, battle, BattleParley.crown_side(state, battle))
-	var duel: Dictionary = BattleParley.choose(repo, state, String(offer.decision.token), "champion:" + crown[0]).duel
+	var duel := BattleParley.choose(repo, state, String(offer.decision.token), "champion:" + crown[0]).duel
 	assert_eq(duel.fate, "killed")
 	var layer: Map3DLayerUnits = f["layer"]
 	layer.apply_battle_snapshot(BattlePresentation.map_snapshot(repo, state, repo.resolve_realm("player_realm")))

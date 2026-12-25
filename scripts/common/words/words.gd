@@ -120,6 +120,19 @@ static func data_line(data: DataRepository, row: Dictionary, column: String) -> 
 	return data.fill_realms(String(TranslationServer.translate(key + "." + column)))
 
 
+## A hazard's name in the current language: a message (one the kernel laid,
+## hazard.label.*) worded; a map pack's label (Hazard.label holds it as a plain
+## string) from the mirrored line of its row of society/zones; a label no zone
+## holds as it stands.
+static func hazard_name(data: DataRepository, state: GameState, label: Variant) -> String:
+	if Msg.is_message(label):
+		return text(data, state, label)
+	for row: Dictionary in data.world_table("society", "zones").values():
+		if String(row.get("label", "")) == str(label):
+			return data_line(data, row, "label")
+	return str(label)
+
+
 ## A person's name in the current language. The authored name is a mirrored cell
 ## (data/words/words.csv), so a title or an epithet in it reads in the player's
 ## language; a name the state holds that the data did not author (an older
@@ -290,7 +303,7 @@ static func args(data: DataRepository, state: GameState, params: Dictionary) -> 
 const RESERVED: Array[String] = ["regiment", "character", "manor", "building", "prereq", "land", "focus", "flow",
 	"kingdom", "market", "town", "province", "law", "arm", "law_label", "value_word", "channel", "law_phrase",
 	"band", "stance", "axis", "pool", "season", "rate", "rates", "seat", "trait", "column", "story_title", "story_scene", "good", "fate", "phase", "tactic",
-	"line_state", "dev_axis", "tick"]
+	"line_state", "dev_axis", "tick", "hazard"]
 
 
 static func __shown(data: DataRepository, state: GameState, name: String, value: Variant) -> String:
@@ -319,6 +332,8 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 			return Units.label_of(data, id, state, id)
 		"character":
 			return person_name(data, state, id)
+		"hazard":
+			return hazard_name(data, state, id)
 		"manor":
 			return MapManors.label_of(data, int(value))
 		"building", "prereq":
@@ -328,7 +343,7 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		"focus":
 			return focus_name(data, id).to_lower()
 		"flow":
-			return data_line(data, data.ledger_governance.get(id, {"label": id}), "label")
+			return text(data, null, data.ledger_governance[id].named()) if data.ledger_governance.has(id) else id
 		"kingdom":
 			return MarketSystem.label_of(data, id)
 		"market":

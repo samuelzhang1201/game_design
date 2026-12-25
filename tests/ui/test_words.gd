@@ -216,7 +216,7 @@ func test_a_building_a_focus_a_flow_and_a_law_are_named_from_their_mirrored_rows
 	assert_eq(Words.say(repo, null, "card.building", {"building": "manor_house"}), "Manor house")
 	assert_eq(Words.say(repo, null, "card.order.hurry", {"building_upper": "manor_house", "gold": 5}), "HURRY MANOR HOUSE — 5g")
 	assert_eq(Words.say(repo, null, "card.focus", {"focus": "grain"}), "Grain fields")
-	assert_eq(String(repo.ledger_governance["workshop"][DataRepository.WORDS_KEY]), "data.flow.workshop")
+	assert_eq(repo.ledger_governance["workshop"].words_key, "data.flow.workshop")
 	assert_eq(Words.law_label(repo, "tax_rate"), "Tax rate")
 	var row: LawEffect = repo.law_effects.filter(func(r: LawEffect) -> bool: return r.law_code == "justice_severity")[0]
 	var why: Variant = row.explained()

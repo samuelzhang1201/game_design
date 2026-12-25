@@ -44,7 +44,7 @@ const STEPS_SHOWN := 12  ## how many steps a fault prints
 ## A screen's node -> the tab that opens and closes it.
 const TABS := {"WarRoomScreen": "WAR ROOM", "LedgerScreen": "LEDGER", "MissiveScreen": "MISSIVE", "LawsScreen": "LAWS"}
 ## What always stands over the screen, and is no overlay to close.
-const ALWAYS_THERE := ["BottomBar", "NewsTicker", "FpsCounter", "Session"]
+const ALWAYS_THERE := ["BottomBar", "NewsTicker", "BattleStrip", "FpsCounter", "Session"]
 
 var __rng := RandomNumberGenerator.new()
 var __orders: RandomOrders

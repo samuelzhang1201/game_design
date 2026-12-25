@@ -122,8 +122,8 @@ static func join(repo: DataRepository, state: GameState, battle_id: int, code: S
 			or BattleBreak.worn(repo, state, code) or not has_room(repo, state, b, side):
 		return false
 	BattleRules.ensure_parties(b)   # an old save's default is taken before the newcomer is in the list
-	if not b.talk.parley.is_empty():   # the frozen terms are inherited: the reinforcement becomes a party
-		b.talk.parley.parties[side].append(code)
+	if b.talk.parley != null:   # the frozen terms are inherited: the reinforcement becomes a party
+		b.talk.parley.parties.of(side).append(code)
 	(b.side(side).units as Array).append(code)
 	BattleBreak.bring(b, side, code)
 	BattleReport.enroll(state, b, code, side)

@@ -96,10 +96,10 @@ func test_a_garrison_stands_in_its_town() -> void:
 	assert_eq(g.to, "town:" + p.capital_burg)
 
 func test_a_workshop_takes_its_rate_orders() -> void:
-	var codes := Ledger.actions_for(data, "workshop:%d" % cell).map(func(a: Dictionary) -> String: return Words.text(data, s, a["label"]))
+	var codes := Ledger.actions_for(data, "workshop:%d" % cell).map(func(a: LedgerOrder) -> String: return Words.text(data, s, a.named()))
 	assert_eq(codes, ["Let it go cold", "Run it at half", "Run it in full"])
-	var cold: Dictionary = Ledger.actions_for(data, "workshop:%d" % cell)[0]
-	assert_eq(Ledger.params_of(cold, "workshop:%d" % cell), {"cell": cell, "rate": 0})
+	var cold := Ledger.actions_for(data, "workshop:%d" % cell)[0]
+	assert_eq(cold.params_on("workshop:%d" % cell), {"cell": cell, "rate": 0})
 
 func test_the_hungry_host_loop_runs_when_the_ranks_go_hungry() -> void:
 	for c in s.regiments.keys():

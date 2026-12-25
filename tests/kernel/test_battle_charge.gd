@@ -116,7 +116,7 @@ func test_a_unit_keeps_its_cell_through_a_charge() -> void:
 
 func test_law_bars_the_charge_but_keeps_the_ordinary_attack() -> void:
 	var f := _field(["cavalry"], ["infantry"])
-	f.battle.talk.parley = {"agreed": {"tactics": {"policy": "restrained"}}}
+	f.battle.talk.parley = ParleyTerms.from_dict({"agreed": {"tactics": {"policy": "restrained"}}})
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.att[0]).kind, "attack")
 	assert_false(_charging(f, f.att[0]))
 	assert_eq(Drawn.context(f, f.def[0]).kind, "melee")

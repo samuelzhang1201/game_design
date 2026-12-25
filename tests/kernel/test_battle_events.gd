@@ -150,18 +150,18 @@ func test_bold_commander_obeys_law_and_hidden_enemy_changes_are_inert() -> void:
 	var person: Character = f.state.characters[commander]
 	person.attributes.boldness = 100
 	var battle: Battle = f.battle
-	battle.talk.parley = {"agreed": {"tactics": {"policy": "restrained"}}}
+	battle.talk.parley = ParleyTerms.from_dict({"agreed": {"tactics": {"policy": "restrained"}}})
 	f.state.king_state.x_m = 10000000
 	var event := BattleEvent.from_dict({"token": "hand", "battle_id": Drawn.ID, "event_id": "ev_32", "side": "att", "unit": f.code, "commander_id": commander})
 	assert_eq(BattleEvents.commander_choice(f.repo, f.state, event), "organize")
-	battle.talk.parley = {}
+	battle.talk.parley = null
 	var chosen := BattleEvents.commander_choice(f.repo, f.state, event)
 	for foe: Regiment in f.state.foes.values():
 		foe.morale = 0
 		foe.supplies = 0
 		foe.x_m = 99999999
 	assert_eq(BattleEvents.commander_choice(f.repo, f.state, event), chosen)
-	battle.talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
+	battle.talk.parley = ParleyTerms.from_dict({"agreed": {"ceasefire": {"policy": "protect"}}})
 	var offered := BattleEvents.offer(f.repo, f.state, Drawn.ID)
 	assert_eq(offered.status, "complete")
 	assert_eq(offered.event.selected, "organize")
@@ -310,7 +310,7 @@ func test_capture_revalidates_access_and_protected_withdrawal() -> void:
 	Regiment.edit_of(f.state, f.code).x_m = 0
 	Regiment.edit_of(f.state, f.code).y_m = 0
 	var event: Dictionary = BattleEvents.offer(f.repo, f.state, 430).decision
-	f.battle.talk.parley = {"agreed": {"safe_withdrawal": {"policy": "protect"}}}
+	f.battle.talk.parley = ParleyTerms.from_dict({"agreed": {"safe_withdrawal": {"policy": "protect"}}})
 	assert_eq(BattleEvents.choose(f.repo, f.state, event.token, "collect").status, "invalid")
 	assert_eq(int(f.battle.flight.abandoned_supplies.cache.amount), 25)
 	# A lawful report/leave choice must remain available if seizure becomes barred.
@@ -495,7 +495,7 @@ func test_charge_exposure_hand_calculation_and_protection() -> void:
 	f.battle.att.order = Battle.Order.new("retreat")
 	f.battle.def.order = Battle.Order.new("attack")
 	assert_eq(Drawn.context(f, code).loss_permille, 1725, "1500 * 1150 / 1000, as he is pursued")
-	f.battle.talk.parley = {"agreed": {"safe_withdrawal": {"policy": "protect"}}}
+	f.battle.talk.parley = ParleyTerms.from_dict({"agreed": {"safe_withdrawal": {"policy": "protect"}}})
 	assert_null(Drawn.pair_of(f, code), "Exposure cannot revive casualties forbidden by safe withdrawal")
 
 func test_missing_or_captured_target_has_contextual_zero_cost_report_fallback() -> void:
@@ -528,7 +528,7 @@ func test_local_charge_law_revoked_keeps_ordered_safe_fallback() -> void:
 	f.battle.def.order = null
 	var event: Dictionary = BattleEvents.offer(f.repo, f.state, Drawn.ID).decision
 	assert_true("charge" in event.choices)
-	f.battle.talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
+	f.battle.talk.parley = ParleyTerms.from_dict({"agreed": {"ceasefire": {"policy": "protect"}}})
 	assert_eq(BattleEvents.choose(f.repo, f.state, event.token, "charge").status, "invalid")
 	assert_eq(BattleEvents.choose(f.repo, f.state, event.token, "organize").status, "accepted")
 	assert_eq(BattleOrders.kind(f.battle, "att"), "hold")

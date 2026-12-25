@@ -3,6 +3,7 @@ extends GutTest
 ## two battles, when the terms and laws of both let it strike him. Hand-computed: from centre to
 ## centre a bow reaches 3400 m (battle_cell_m 3000, battle_ranged_reach_m 400), a touch 3100 m.
 const SuiteData := preload("res://tests/suite_data.gd")
+const Rows := preload("res://tests/view_rows.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const BattleScenario := preload("res://tests/fixtures/battle_scenario.gd")
 
@@ -105,8 +106,9 @@ func test_incompatible_enemy_relations_do_not_merge() -> void:
 func test_source_terms_protect_actual_cross_battle_target() -> void:
 	for source: String in ["a", "b"]:
 		var f := _fixture()
-		f[source].talk.parley.parties = {"att": [f.p1], "def": [f.f2]}
-		f[source].talk.parley.agreed = {"ceasefire": {"policy": "protect"}}
+		f[source].talk.parley.parties = Rows.fill(ParleyTerms.Parties.new(), {"att": [f.p1], "def": [f.f2]})
+		f[source].talk.parley.agreed.clear()
+		f[source].talk.parley.agreed["ceasefire"] = ParleyTerms.Term.from_dict({"policy": "protect"})
 		assert_eq(BattleMerge.day(f.repo, f.state), [], "Protection follows parties in either source")
 
 
@@ -128,8 +130,9 @@ func test_received_designated_task_cannot_authorize_other_field() -> void:
 
 func test_protected_withdrawal_reserve_and_captured_cannot_trigger_fire() -> void:
 	var f := _fixture()
-	f.b.talk.parley.parties = {"att": [f.p1], "def": [f.f2]}
-	f.b.talk.parley.agreed = {"safe_withdrawal": {"policy": "protect"}}
+	f.b.talk.parley.parties = Rows.fill(ParleyTerms.Parties.new(), {"att": [f.p1], "def": [f.f2]})
+	f.b.talk.parley.agreed.clear()
+	f.b.talk.parley.agreed["safe_withdrawal"] = ParleyTerms.Term.from_dict({"policy": "protect"})
 	f.b.def.order = Battle.Order.new("retreat")
 	assert_eq(BattleMerge.day(f.repo, f.state), [])
 	var reserve := _fixture()
@@ -184,16 +187,18 @@ func test_actual_merged_round_settles_once_through_either_alias() -> void:
 
 func test_target_source_restrained_agreement_bars_cross_field_pursuit() -> void:
 	var f := _fixture()
-	f.b.talk.parley.parties = {"att": [f.p1], "def": [f.f2]}
-	f.b.talk.parley.agreed = {"tactics": {"policy": "restrained"}}
+	f.b.talk.parley.parties = Rows.fill(ParleyTerms.Parties.new(), {"att": [f.p1], "def": [f.f2]})
+	f.b.talk.parley.agreed.clear()
+	f.b.talk.parley.agreed["tactics"] = ParleyTerms.Term.from_dict({"policy": "restrained"})
 	f.b.def.order = Battle.Order.new("retreat")
 	assert_eq(BattleMerge.day(f.repo, f.state), [])
 
 
 func test_target_source_protects_routed_unit_with_hold_side_order() -> void:
 	var f := _fixture()
-	f.b.talk.parley.parties = {"att": [f.p1], "def": [f.f2]}
-	f.b.talk.parley.agreed = {"safe_withdrawal": {"policy": "protect"}}
+	f.b.talk.parley.parties = Rows.fill(ParleyTerms.Parties.new(), {"att": [f.p1], "def": [f.f2]})
+	f.b.talk.parley.agreed.clear()
+	f.b.talk.parley.agreed["safe_withdrawal"] = ParleyTerms.Term.from_dict({"policy": "protect"})
 	f.b.def.order = Battle.Order.new("hold")
 	f.b.flight.routed_side = "def"
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.b, f.f2).kind, "retreat")

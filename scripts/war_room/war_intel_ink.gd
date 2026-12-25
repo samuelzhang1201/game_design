@@ -77,8 +77,9 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 		(out["hazards"] as Array).append({"ink": ink, "lines": hatch_lines(polys, ink, gap),
 			"dots": hatch_dots(polys, ink, gap * repo.bal("war_hazard_dot_ratio")), "edges": outline(polys),
 			"at": name_at(centres, centre, tex_rect, repo.bal("war_intel_hazard_label_px")),
-			"text": Words.text(repo, state, h.label) if left < 0 \
-				else Words.say(repo, state, "ui.war.hazard_left", {"name": h.label, "count": left})})
+			"text": Words.hazard_name(repo, state, h.label) if left < 0 \
+				else Words.say(repo, state, "ui.war.hazard_left",
+					{"name": Words.hazard_name(repo, state, h.label), "count": left})})
 	var seen: Dictionary = {}
 	for m in MissiveLog.newest_first(state, func(one: Missive) -> bool: return one.kind == "spy"):
 		var key := m.subject.at

@@ -15,7 +15,7 @@ const AS_PICKED := "commanders"
 ## and have not closed.
 static func due(repo: DataRepository, battle: Battle) -> bool:
 	if not BattleDeployment.standoff_on(repo, battle) or battle.rounds != 0 or battle.ground.joined_day >= 0 \
-			or battle.flight.routed_side != "" or (battle.talk.rites as Dictionary).has("pending"):
+			or battle.flight.routed_side != "" or (battle.talk.rites != null and battle.talk.rites.pending != null):
 		return false
 	return BattleSystem.SIDES.all(func(side: String) -> bool: return (battle.side(side).units as Array).any(
 		func(code: String) -> bool: return BattleDeployment.formed(battle, code)))
@@ -35,7 +35,7 @@ static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Pro
 			__settle(repo, state, battle, code)
 	var first := not mine.is_empty() and not mine.any(func(code: String) -> bool: return battle.conduct.tactics.has(code))
 	if first and not battle.ground.joined_day >= 0 and KingSystem.attends(repo, state, battle):
-		if battle.conduct.hint.is_empty():
+		if battle.conduct.hint == null:
 			__draw_hint(repo, state, battle)
 		return Progress.new(Progress.BLOCKED, {"token": "tactics:%d:%d" % [battle_id, state.absolute_day()],
 			"kind": KIND, "battle_id": battle_id, "choices": [AS_PICKED], "selected": ""})
@@ -140,7 +140,7 @@ static func __side_open(battle: Battle, code: String) -> bool:
 	return foes.any(func(foe: String) -> bool: return BattleLines.open_side(battle, foe))
 
 
-## What the crown's commander says of the foe, `battle.conduct.hint`: {by, unit, tactic, sure}, of the largest
+## What the crown's commander says of the foe, `battle.conduct.hint` (Battle.Hint), of the largest
 ## unit of the foe's front that has a tactic. Two draws of the campaign's dice, both always taken.
 ## Nothing without a commander or such a unit.
 static func __draw_hint(repo: DataRepository, state: GameState, battle: Battle) -> void:
@@ -155,8 +155,8 @@ static func __draw_hint(repo: DataRepository, state: GameState, battle: Battle) 
 	var martial := int((state.characters[by] as Character).skills.get("sk_martial", 50))
 	var spied := SpySystem.reported_near(repo, state, battle.at())
 	var right := state.rng.randi_range(0, 999) < BattleTactics.hint_permille(repo, martial, spied)
-	battle.conduct.hint = {"by": by, "unit": unit, "sure": BattleTactics.hint_sureness(repo, martial),
-		"tactic": BattleTactics.hinted(repo, battle.conduct.tactics[unit], __side_open(battle, unit), right, state.rng.randi_range(0, 999))}
+	battle.conduct.hint = Battle.Hint.from_dict({"by": by, "unit": unit, "sure": BattleTactics.hint_sureness(repo, martial),
+		"tactic": BattleTactics.hinted(repo, battle.conduct.tactics[unit], __side_open(battle, unit), right, state.rng.randi_range(0, 999))})
 
 
 static func __stat(state: GameState, person: String, key: String) -> int:

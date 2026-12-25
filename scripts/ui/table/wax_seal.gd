@@ -136,6 +136,12 @@ func refresh() -> void:
 			var p := ConversationBeats.event_presenter(session.kernel.state, session.kernel.data)
 			if p != "":
 				_waiting.append(p)
+		# two who have fallen out wait until the king rules
+		var debate := CouncilDebates.standing(session.kernel.state)
+		if debate != null:
+			for id: String in [debate.favours, debate.opposes]:
+				if not id in _waiting:
+					_waiting.append(id)
 		var now := session.heard_tick == session.kernel.state.tick
 		if session.kernel.current_report != null and not (now and session.heard_all):
 			for id in ConversationBeats.waiting(session.kernel.current_report, session.kernel.state, session.kernel.data):

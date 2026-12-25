@@ -154,19 +154,19 @@ static func __known_settlements(state: GameState, realm: String) -> Array[Prison
 
 ## The battle's duel for the result; null while none stands.
 static func duel_view(repo: DataRepository, state: GameState, battle: Battle) -> BattleView.Duel:
-	var duel: Dictionary = (battle.talk.rites as Dictionary).get("duel", {})
-	if duel.is_empty():
+	var duel := battle.talk.rites.duel if battle.talk.rites != null else null
+	if duel == null:
 		return null
 	var view := BattleView.Duel.new()
-	view.winner = String(duel["winner"])
+	view.winner = duel.winner
 	view.crown_side = BattleParley.crown_side(state, battle)
-	view.called_by = String(duel["called_by"])
-	view.refused_by = String(duel["refused_by"])
-	view.lapsed = bool(duel["lapsed"])
-	view.crown = man_view(repo, state, String(duel["crown"]))
-	view.enemy = man_view(repo, state, String(duel["enemy"]))
-	view.fate = String(duel["fate"])
-	for row: Dictionary in duel["effects"]:
+	view.called_by = duel.called_by
+	view.refused_by = duel.refused_by
+	view.lapsed = duel.lapsed
+	view.crown = man_view(repo, state, duel.crown)
+	view.enemy = man_view(repo, state, duel.enemy)
+	view.fate = duel.fate
+	for row: Dictionary in duel.effects:
 		view.effects.append(BattleView.Moved.of(row))
 	return view
 
@@ -238,17 +238,17 @@ static func __tactics_view(repo: DataRepository, state: GameState, battle_id: in
 
 
 ## The word of the crown's commander on the foe's tactic, for the panel and the report; null for none.
-static func hint_view(repo: DataRepository, state: GameState, hint: Dictionary) -> BattleView.Hint:
-	if hint.is_empty():
+static func hint_view(repo: DataRepository, state: GameState, hint: Battle.Hint) -> BattleView.Hint:
+	if hint == null:
 		return null
 	var out := BattleView.Hint.new()
-	var man := man_view(repo, state, String(hint["by"]))
+	var man := man_view(repo, state, hint.by)
 	if man != null:
 		out.name = man.name
 		out.portrait_id = man.portrait_id
-	out.tactic = String(hint["tactic"])
-	out.arm = String(repo.battle_tactics[hint["tactic"]]["arm"])
-	out.sure = int(hint["sure"])
+	out.tactic = hint.tactic
+	out.arm = String(repo.battle_tactics[hint.tactic]["arm"])
+	out.sure = hint.sure
 	return out
 
 
@@ -496,18 +496,18 @@ static func __site(repo: DataRepository, state: GameState, battle: Battle, seen:
 
 ## The duel to be played over `battle`: the one fought today, before any round; null for none.
 static func __duel_show(state: GameState, battle: Battle) -> BattleMapView.DuelShow:
-	var rites := battle.talk.rites as Dictionary
-	var duel: Dictionary = rites.get("duel", {})
-	if battle.rounds != 0 or int(rites.get("day", -1)) != state.absolute_day() or String(duel.get("winner", "")) == "":
+	var rites := battle.talk.rites
+	if battle.rounds != 0 or rites == null or rites.day != state.absolute_day() or rites.duel == null or rites.duel.winner == "":
 		return null
+	var duel := rites.duel
 	var show := BattleMapView.DuelShow.new()
 	show.key = "duel:%d" % battle.id
-	show.crown_code = String(duel["crown_code"])
-	show.enemy_code = String(duel["enemy_code"])
+	show.crown_code = duel.crown_code
+	show.enemy_code = duel.enemy_code
 	show.crown_side = BattleParley.crown_side(state, battle)
-	show.winner = String(duel["winner"])
-	show.fate = String(duel["fate"])
-	show.passes = int(duel["passes"])
+	show.winner = duel.winner
+	show.fate = duel.fate
+	show.passes = duel.passes
 	return show
 
 static func __flag(id: int, side: String, kind: String, code: String) -> BattleMapView.Flag:

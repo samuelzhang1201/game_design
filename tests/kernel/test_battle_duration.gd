@@ -278,8 +278,8 @@ func test_context_losses_and_protected_withdrawal_hand_values() -> void:
 	var state := _battle()
 	var b: Battle = state.battles[0]
 	b.def.order = Battle.Order.new("retreat")
-	b.talk.parley["agreed"].erase("safe_withdrawal")
-	b.talk.parley["agreed"].erase("tactics")
+	b.talk.parley.agreed.erase("safe_withdrawal")
+	b.talk.parley.agreed.erase("tactics")
 	for code: String in b.att.units:
 		if state.foes.has(code):
 			Regiment.edit_of(state, code).received_laws = {"battle_tactics": LawVersion.new("unrestricted", 0)}
@@ -290,9 +290,9 @@ func test_context_losses_and_protected_withdrawal_hand_values() -> void:
 	assert_eq(context["loss_permille"], 1500)
 	# 150 *1500/1000 =225; 333 *225/1000 =74; 74 *600/1000 =44 wounded,30 dead.
 	assert_eq(BattleRounds.split_losses(333, 225, 600), {"lost": 74, "wounded": 44, "dead": 30})
-	b.talk.parley["agreed"]["safe_withdrawal"] = {"policy": "protect", "until_day": 0}
+	b.talk.parley.agreed["safe_withdrawal"] = ParleyTerms.Term.from_dict({"policy": "protect", "until_day": 0})
 	assert_eq(BattleEngagement.pairs(repo, state, b), [] as Array[LinePair], "a protected withdrawal is not struck")
-	b.talk.parley["agreed"].erase("safe_withdrawal")
+	b.talk.parley.agreed.erase("safe_withdrawal")
 	b.att.order = Battle.Order.new("hold")
 	assert_eq(BattleEngagement.pairs(repo, state, b), [] as Array[LinePair], "nobody who holds gives chase")
 
