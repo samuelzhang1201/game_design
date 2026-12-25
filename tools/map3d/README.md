@@ -114,7 +114,7 @@ shared by every pack and built once. The steps one by one:
    palace; the round one elsewhere), beside it across a court the barracks (not in a village), at the back of the court a stable
    where the ground allows, and a street down to the main street. The town's wall is drawn round it; where the place has no wall,
    the castle has one of its own. A port with a citadel whose ground is a cliff has `pier_cliff` instead, castle and harbour in one
-   (`bake_houses.harbour`). Every city has a belfry by its market. Tuned by `map3d_bake.csv`'s `castle_*` and `pier_cliff_*` keys.
+   (`bake_houses.harbour`). Every city has a belfry by its market, where there is a plot for it beside the minster's front: before that front stands nothing but the market. Tuned by `map3d_bake.csv`'s `castle_*` and `pier_cliff_*` keys.
    The **minster** stands in place of the church in two places of the map: the capital of the player's realm and the greatest
    city that is no capital (`bake_streets.minsters`).
    **The works that stand by themselves**: `tools/map3d/bake_works.py` places the ports' cranes (rows of their

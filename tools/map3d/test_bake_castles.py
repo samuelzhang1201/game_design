@@ -119,3 +119,22 @@ def test_the_minster_stands_in_two_places_in_place_of_the_church():
 
 def test_no_place_picks_a_minster_by_itself():
     assert {bake_houses._pick_landmark(TYPES, "city", "c%d" % i) for i in range(50)} == {"church_tower"}
+
+
+@pytest.mark.parametrize("group,people", [("city", 30000), ("capital", 30000), ("city", 60000)])
+@pytest.mark.parametrize("code", ["a", "b", "c", "d"])
+def test_nothing_but_the_market_stands_before_a_minsters_front(group, people, code):
+    b = dict(burg(group=group, people=people), minster=True)
+    b["burg_code"] = code
+    p, _ = plan(b, roads=CROSSROADS)
+    m, (_x, _z, deep, _w, face) = kinds(p, "minster")[0], p.market
+    half = taken_ground.drawn_half(m, TYPES)
+    ahead = half[0] + 4.0 + deep
+    x, z = m["x_m"] + ahead * math.sin(math.radians(face)), m["z_m"] + ahead * math.cos(math.radians(face))
+    before = [r["type"] for r in p.rows if r is not m and taken_ground.rects_too_close(x, z, (deep, half[1]), face, *rect(r), -0.1)]
+    assert set(before) <= {"market_hall"}, before
+    far = math.dist((x, z), (m["x_m"], m["z_m"]))
+    for r in kinds(p, "belfry", "town_hall"):
+        dx, dz = r["x_m"] - m["x_m"], r["z_m"] - m["z_m"]
+        across = dx * math.cos(math.radians(face)) - dz * math.sin(math.radians(face))
+        assert abs(across) > half[1] or math.hypot(dx, dz) < far - deep, r["type"]

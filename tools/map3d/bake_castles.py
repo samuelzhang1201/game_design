@@ -35,13 +35,17 @@ def wants(burg):
 
 def lay_belfry(plan):
     """The bell tower of a city: on the plot at the market's sides, or over the street from it, that is
-    nearest the town hall, its front to the market. None where no plot is free."""
+    nearest the town hall, its front to the market. None where no plot is free: before a minster's front
+    there is none, and its towers do a belfry's work."""
     if plan.group not in KEEPS or not plan.market or BELFRY not in plan.types:
         return
     r, half = plan.rules, bake_houses.half_extents(plan.types[BELFRY])
     x, z, hd, hw, face = plan.market
-    spots = [(a * hd, s * (hw + half[0] + 0.6), face - 90.0 * s) for a in (0.6, 0.0, -0.6, 1.0, -1.0) for s in (1, -1)]
-    spots += [(hd + 2.0 * r["street_main_half_m"] + half[0] + 1.0, c * hw, face + 180.0) for c in (0.0, 0.5, -0.5, 0.9, -0.9)]
+    side = plan.market_side()
+    spots = [(a * hd, s * (side + half[0] + 0.6), face - 90.0 * s) for a in (0.6, 0.0, -0.6, 1.0, -1.0) for s in (1, -1)]
+    spots += [(hd + 2.0 * r["street_main_half_m"] + half[0] + 1.0, c * hw, face + 180.0) for c in ((0.0, 0.5, -0.5, 0.9, -0.9) if side == hw else ())]
+    if side > hw:
+        spots += [(hd + 2.0 * r["street_main_half_m"] + half[0] + 1.0, s * (side + half[1] + 1.0), face + 180.0) for s in (1, -1)]
     spots = [(x + ox, z + oz, yaw) for ox, oz, yaw in (_turn(a, c, face) + (yaw,) for a, c, yaw in spots)]
     hall = next((q for q in plan.rows if q["type"] == "town_hall"), None)
     if hall is not None:

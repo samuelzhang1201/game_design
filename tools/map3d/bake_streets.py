@@ -469,6 +469,22 @@ class Plan:
                     return True
         return False
 
+    def market_side(self):
+        """How far from the market's middle line its sides are free for a building: beside the market,
+        and beside the whole front of a minster, before which nothing stands but the market."""
+        front = next((bake_houses.half_extents(self.types[MINSTER])[1] for q in self.rows if q["type"] == MINSTER), 0.0)
+        return max(self.market[3], front)
+
+    def keep_front(self):
+        """The ground beside a market narrower than the minster behind it stays free of houses."""
+        if not self.market:
+            return
+        x, z, hd, hw, face = self.market
+        bare = 0.5 * (self.market_side() - hw)
+        for side in (1.0, -1.0) if bare > 0.0 else ():
+            ox, oz = _turn(0.0, side * (hw + bare), face)
+            self.ground.add_rect(BUILDING, x + ox, z + oz, (hd, bare), face)
+
     def __has(self, quarter):
         """Whether this town is great enough for a building of its market's own: `hall` at its
         head, `square` on it (map3d_quarters.csv)."""
@@ -490,9 +506,10 @@ class Plan:
         name = bake_houses._pick(rng, self.build, "house", self.group, "hall") if self.__has("hall") else None
         if name is not None:
             half = bake_houses.half_extents(self.types[name])
-            spots = [(0.0, h * (hw + half[0] + 1.0), face - 90.0 * h, h) for h in (head, -head)]
+            side = self.market_side()
+            spots = [(0.0, h * (side + half[0] + 1.0), face - 90.0 * h, h) for h in (head, -head)]
             spots += [(hd + 2.0 * r["street_main_half_m"] + half[0] + 1.0, h * off, face + 180.0, h)
-                      for off in (0.0, 0.5 * hw, hw) for h in (head, -head)]
+                      for off in ((0.0, 0.5 * hw, hw) if side == hw else (side + half[1] + 1.0,)) for h in (head, -head)]
             for ahead, across, yaw, h in spots:
                 ox, oz = _turn(ahead, across, face)
                 if self.buildable(x + ox, z + oz, half, yaw, {ROAD: 0.3, RIVER: r["house_river_clear_m"], BUILDING: 2.0, SQUARE: 0.5}, allow):
@@ -836,6 +853,7 @@ def place(burg, rules, types, land, height, k, vw, vh, ground):
     plan.lay_market()
     plan.lay_halls()
     bake_castles.lay_belfry(plan)
+    plan.keep_front()
     plan.lay_castle()
     bake_castles.lay_castle(plan)
     plan.lay_lanes()
