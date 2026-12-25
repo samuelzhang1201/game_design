@@ -99,7 +99,7 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 		# Standing-menu fillers raise no topic of their own, so they neither
 		# speak a pitch line nor render a reply option here;
 		# they stay available on the court screen's order bar.
-		if String(sug.get("source", "concern")) == "standing":
+		if String(sug.get("source", "concern")) == "standing" or not SuggestionGenerator.holds(data, state, sug):
 			continue
 		var id := _seat_char(sug["seat"], state)
 		if id == "":
@@ -113,6 +113,17 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 			beats.append(per_minister[id])
 	beats.append(OfSummary.new())
 	return beats
+
+## `beat` as it can still be said: itself while every offer in it holds, else that
+## minister's beat built again from `report`; null when nothing is left for them to say.
+static func as_it_stands(beat: OfMinister, report: TickReport, state: GameState, data: DataRepository) -> OfMinister:
+	if beat.suggestions.all(func(s: Dictionary) -> bool: return SuggestionGenerator.holds(data, state, s)):
+		return beat
+	for b in build(report, state, data):
+		if b is OfMinister and b.portrait_id == beat.portrait_id:
+			return b
+	return null
+
 
 ## A council debate: the two of it in turn.
 static func of_debate(debate: CouncilDebate) -> Array[Beat]:

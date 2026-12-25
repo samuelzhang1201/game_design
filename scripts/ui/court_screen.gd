@@ -255,15 +255,18 @@ func _render_suggestions(report: TickReport) -> void:
 	for child in suggestions_box.get_children():
 		child.queue_free()
 	_suggestion_buttons = []
-	for i in report.suggestions.size():
-		var sug: Dictionary = report.suggestions[i]
+	for sug: Dictionary in report.suggestions:
+		var taken := __taken(sug["request"])   # one given stands, shown as taken
+		if not taken and not SuggestionGenerator.holds(session.kernel.data, session.kernel.state, sug):
+			continue
+		var i := _suggestion_buttons.size()
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		# A lettered response ("A. Raise the levies"), left-aligned.
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.set_meta("suggestion", sug)
-		b.disabled = __taken(sug["request"])
+		b.disabled = taken
 		__word_suggestion(b, i)
 		b.pressed.connect(_on_suggestion.bind(sug, b))
 		# Suggestions surface in sequence, not all at once;
@@ -312,6 +315,8 @@ func _on_suggestion(sug: Dictionary, btn: Button) -> void:
 	var outcome: OrderOutcome = await session.ask(&"try_execute", [sug["request"]])
 	if not outcome.ok:
 		_log("herald", Words.text(session.kernel.data, session.kernel.state, outcome.error))
+		if session.kernel.current_report != null:   # one that no longer holds leaves the column
+			_render_suggestions(session.kernel.current_report)
 		return
 	var line: String = TemplateVoicer.line_for(session.kernel.data,
 		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick)

@@ -1139,6 +1139,12 @@ func _advance() -> void:
 		if not _debate.stands(b):   # settled while something else was said
 			_advance()
 			return
+	if b is ConversationBeats.OfMinister:   # an offer may have stopped holding while it waited
+		b = ConversationBeats.as_it_stands(b, session.kernel.current_report, session.kernel.state, session.kernel.data)
+		if b == null:
+			_advance()
+			return
+		_beats[_index] = b
 	# Location gating: a minister who is not where
 	# the player stands cannot hold this conversation — their beat is skipped
 	# with a note (their advice still waits in the court's side panel).
@@ -1240,8 +1246,9 @@ func _play_minister(minister: ConversationBeats.OfMinister) -> void:
 	for sug: Dictionary in minister.suggestions:
 		var label: Variant = TemplateVoicer.line(session.kernel.data,
 			"reply_" + String(sug["pitch_key"]), [], session.kernel.state.tick)
-		_add_reply(label, _on_quick_reply.bind(sug), _option_cost(sug),
+		var line := _add_reply(label, _on_quick_reply.bind(sug), _option_cost(sug),
 			_costs_their_goodwill(sug))
+		line.set_meta("offer", sug)
 
 ## What an option costs and trades, written under it on the sheet so it is
 ## read before it is taken. The trade-off is the pitch's own words; the gold
@@ -1397,6 +1404,7 @@ func _on_quick_reply(sug: Dictionary) -> void:
 	var outcome: OrderOutcome = await session.ask(&"try_execute", [sug["request"]])
 	if not outcome.ok:
 		_say("herald", outcome.error)
+		__drop_stale_offers()
 		return
 	for child in _replies_box.get_children():
 		child.queue_free()
@@ -1404,6 +1412,13 @@ func _on_quick_reply(sug: Dictionary) -> void:
 	_say("herald", [TemplateVoicer.line(session.kernel.data,
 		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick)] \
 		+ outcome.reasons_under("promise"))
+
+## A refused offer that no longer holds leaves the sheet.
+func __drop_stale_offers() -> void:
+	for line in _replies_box.get_children():
+		if line.has_meta("offer") and not SuggestionGenerator.holds(session.kernel.data, session.kernel.state, line.get_meta("offer")):
+			line.queue_free()
+
 
 func _on_event_choice(choice_id: String) -> void:
 	var since := _opinion_mark()
