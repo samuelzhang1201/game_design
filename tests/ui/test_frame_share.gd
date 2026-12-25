@@ -55,6 +55,20 @@ func test_a_late_frame_still_does_one_step_of_the_day_and_makes_nothing_ahead() 
 	assert_eq(_did, ["day", "day"] as Array[String])
 
 
+func test_a_step_that_would_not_fit_waits_for_the_next_frame() -> void:
+	_share.steps_a_frame = 0
+	_repo.balance["frame_target_ms"] = 1000000.0
+	_repo.balance["frame_share_ms"] = 1000.0
+	FrameShare.soon(_share, _work("short", FrameWork.For.DAY))
+	var long := _work("long", FrameWork.For.DAY)
+	long.took(2000000)
+	FrameShare.soon(_share, long)
+	_frames(1)
+	assert_eq(_did, ["short"] as Array[String])
+	_frames(1)
+	assert_eq(_did, ["short", "long"] as Array[String], "the first step of a frame is always done")
+
+
 func test_one_step_a_frame_hands_something_to_the_graphics_card() -> void:
 	_share.steps_a_frame = 10
 	FrameShare.soon(_share, _work("map", FrameWork.For.DAY, 3, true))

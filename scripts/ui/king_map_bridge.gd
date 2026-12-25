@@ -8,12 +8,21 @@ var _snapshot := Map3DSnapshot.new()
 var sight := Map3DSight.new()  ## the map's own once it has loaded (ShellDay.refresh_king_map)
 var _revised: Array = []  ## the [state, kernel revision, dev] the snapshot was last checked at
 
+## The one made last.
+func snapshot() -> Map3DSnapshot:
+	return _snapshot
+
+
+## Whether `make` would look at the state again. That takes milliseconds, so who can wait asks first.
+func is_stale(state: GameState, dev: bool, kernel_revision: int) -> bool:
+	return kernel_revision < 0 or _revised != [state, kernel_revision, dev]
+
+
 ## The king's map snapshot; with the kernel's revision, checked only when it moved (KERNEL_INTERFACE §6.3).
 func make(repo: DataRepository, state: GameState, dev: bool = false, kernel_revision := -1) -> Map3DSnapshot:
-	var revised := [state, kernel_revision, dev]
-	if kernel_revision >= 0 and revised == _revised:
+	if not is_stale(state, dev, kernel_revision):
 		return _snapshot
-	_revised = revised
+	_revised = [state, kernel_revision, dev]
 	var today := state.day_resolution
 	var phase := today.phase if today != null else ""
 	var committed := today != null and today.king_has_gone()

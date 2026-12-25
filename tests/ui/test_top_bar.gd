@@ -110,7 +110,12 @@ func test_the_months_figures_wait_for_a_share_of_a_frame_after_the_settlement() 
 	assert_eq(RealmEconomy.compute_count, before, "the tick's frame recomputes no province for the bar")
 	for m in ["treasury", "lord_gold"]:
 		assert_eq(bar.metric_text(m), UiPalette.format_int(int(session.kernel.state.metrics[m])), "%s shows at once" % m)
-	session.frame_share.steps_a_frame = 10
+	session.frame_share.steps_a_frame = 1
+	for i in 3:
+		before = RealmEconomy.compute_count
+		session.frame_share.share_out()
+		assert_eq(RealmEconomy.compute_count, before + 1, "one province a step")
+	session.frame_share.steps_a_frame = 1000
 	session.frame_share.share_out()
 	session.kernel.data.balance["frame_share_ms"] = 0.0
 	session.frame_share = null

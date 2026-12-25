@@ -21,6 +21,11 @@ var distance := 0.0
 var pending: bool:
 	get: return __pending
 var __pending := false
+## The longest step of this time and of the time before (usec): what the next one may take.
+var longest_usec: int:
+	get: return maxi(__longest, __longest_before)
+var __longest := 0
+var __longest_before := 0
 var __step: Callable
 
 
@@ -34,6 +39,8 @@ func _init(p_what_for: For, step: Callable, p_uploads := false) -> void:
 ## Taken in by FrameShare.soon.
 func begin() -> void:
 	__pending = true
+	__longest_before = __longest
+	__longest = 0
 
 
 ## Whether a step would do anything now.
@@ -51,6 +58,11 @@ func step() -> bool:
 	if __step.call():
 		__pending = false
 	return not __pending
+
+
+## A step has taken `usec`, FrameShare says.
+func took(usec: int) -> void:
+	__longest = maxi(__longest, usec)
 
 
 ## Does what is left of it in this frame, for somebody who cannot wait.

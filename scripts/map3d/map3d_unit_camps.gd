@@ -87,7 +87,7 @@ func sync(layer: Node3D, ctx: Map3DContext, game: Map3DGameView, road_step: floa
 		node.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * k), Vector3(anchor.x, 0.0, anchor.y))
 		_layout(ctx, node)
 		node.set_meta("layout_key", layout_key)
-	var share := 1.0 if _snapshot.day_committed else game.day_share()
+	var share := 1.0 if _snapshot.day_committed else maxf(game.share_of(_snapshot.absolute_day), 0.0)
 	var standing := progress(camped, _snapshot.absolute_day, share,
 		int(ctx.repo.bal("army_camp_build_days")))
 	var facilities: Array = node.get_meta("facilities", [])

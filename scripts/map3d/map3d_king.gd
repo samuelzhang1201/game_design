@@ -62,9 +62,10 @@ func apply_snapshot(snapshot: Map3DSnapshot) -> void:
 	var king := snapshot.king
 	var key: Array = [king.x_m, king.y_m, king.route, king.follow_code, snapshot.king_path]
 	var day := snapshot.absolute_day
+	var share := maxf(game.share_of(day), 0.0) if game != null else 0.0
 	if ctx != null and day == _day and key != _route_key and key.slice(0, 2) == _route_key.slice(0, 2):
-		_origin_m = position_m(game.day_share())
-		_start_share = game.day_share()
+		_origin_m = position_m(share)
+		_start_share = share
 		var anim: AnimationPlayer = _anim()
 		var command := Map3DAnimator.clip_named(anim, String(Map3DAnimator.row_of(ctx.repo.map3d_animation,
 			Map3DSituations.KING_COMMANDING).get("action", ""))) if anim != null else ""
@@ -117,7 +118,7 @@ func step(delta: float) -> void:
 		if anim != null:
 			b.anims = [anim]
 		_piece = Map3DPiece.new(b)
-	var metres := position_m(game.day_share())
+	var metres := position_m(game.share_of(_snapshot.absolute_day))
 	var at := ctx.to_world(metres / ArmyRoute.metres_per_pack_px(ctx.repo))
 	var path: Array = _snapshot.king_path
 	var moving := not path.is_empty() and position_m(0.0).distance_to(position_m(1.0)) > 0.5 and game.clock_speed() > 0

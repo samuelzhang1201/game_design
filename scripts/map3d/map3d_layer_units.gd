@@ -198,7 +198,7 @@ func __follow_state() -> void:
 
 ## The pieces outside a battle want the state's day, one after the other.
 func __owe_days() -> void:
-	_walk.owe(game.state(), _build.live.filter(func(code: String) -> bool: return not _build.pieces[code].in_battle()), cam.target)
+	_walk.owe(_build.live.filter(func(code: String) -> bool: return not _build.pieces[code].in_battle()), cam.target)
 
 
 ## One step of it: first who is drawn is cut, the battles' blocks with it, then each other piece

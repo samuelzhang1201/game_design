@@ -7,7 +7,8 @@ extends Node
 ## A frame has `frame_target_ms`. The share takes what is left of it, less what drawing the picture
 ## took the last time, and never more than `frame_share_ms`: first what is needed now, the nearest
 ## first, then the day, then what is made ahead. The first two get at least one step in every frame,
-## however late it is, so they always end; on a late frame nothing is made ahead. At most
+## however late it is, so they always end; on a late frame nothing is made ahead. After the
+## first, a step begins only if one as long as the work's longest still fits. At most
 ## `frame_uploads` steps a frame hand something to the graphics card.
 
 const LAST := 1000  ## its `process_priority`
@@ -76,8 +77,12 @@ func share_out() -> void:
 		var work := __next(left_ms <= 0.0 and steps_a_frame == 0, uploads <= 0)
 		if work == null:
 			return
+		var from := Time.get_ticks_usec()
+		if steps > 0 and steps_a_frame == 0 and from + work.longest_usec > until:
+			return
 		uploads -= int(work.uploads)
 		work.step()
+		work.took(Time.get_ticks_usec() - from)
 		steps += 1
 		if steps >= steps_a_frame if steps_a_frame > 0 else Time.get_ticks_usec() >= until:
 			return
