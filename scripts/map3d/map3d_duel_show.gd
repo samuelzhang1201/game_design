@@ -12,7 +12,7 @@ extends Node3D
 ## from the crown's line as the champions ride out, and at the fate that line cheers its man's win or
 ## groans at his fall (Map3DUnitSound.parley_call); the winner's line raises its weapons (CHEER).
 ##
-## It plays the battle snapshot's copied `duel_shows` rows (BattlePresentation.map_snapshot) over the
+## It plays the battle snapshot's `duel_shows` (BattlePresentation.map_snapshot) over the
 ## Units layer's live pieces and reads no battle state: the kernel decided all of it before the show
 ## begins, so skipping it changes nothing. Real seconds, a stopped clock too; a left click ends it
 ## (take_click, through Map3DInput). Its timeline is laid out once, as the duel begins, and posed from
@@ -57,7 +57,7 @@ var __ctx: Map3DContext
 var __cam: Map3DCameraView  ## the view the champions' scale follows and their sounds are heard from
 var __duels: Map3DDuelDriver  ## the layer's front-rank duels: their bursts and blow sounds (null: none)
 var __pieces: Dictionary = {}  ## the layer's live pieces, code -> Map3DPiece
-var __pending: Array = []  ## the last snapshot's rows not yet shown
+var __pending: Array[BattleMapView.DuelShow] = []  ## the last snapshot's duels not yet shown
 var __shown: Dictionary = {}  ## key -> true: every duel shown
 var __t := 0.0  ## real seconds into the duel
 var __end := 0.0  ## when it ends
@@ -78,11 +78,11 @@ func bind(ctx: Map3DContext, cam: Map3DCameraView, duels: Map3DDuelDriver) -> vo
 	__duels = duels
 
 
-## The battle snapshot's `duel_shows` rows: a duel not yet shown plays once both its champions'
+## The battle snapshot's `duel_shows`: a duel not yet shown plays once both its champions'
 ## battle blocks are drawn (`pieces`: the layer's own, read as they stand when it begins).
-func apply(shows: Array, pieces: Dictionary) -> void:
+func apply(shows: Array[BattleMapView.DuelShow], pieces: Dictionary) -> void:
 	__pieces = pieces
-	__pending = shows.filter(func(row: Dictionary) -> bool: return not __shown.has(String(row.get("key", ""))))
+	__pending = shows.filter(func(row: BattleMapView.DuelShow) -> bool: return not __shown.has(row.key))
 	__start()
 
 
@@ -132,11 +132,11 @@ func _process(delta: float) -> void:
 func __start() -> void:
 	if playing() or __ctx == null:
 		return
-	for row: Dictionary in __pending:
-		var crown: Map3DPiece = __pieces.get(String(row.get("crown_code", "")))
-		var enemy: Map3DPiece = __pieces.get(String(row.get("enemy_code", "")))
+	for row in __pending:
+		var crown: Map3DPiece = __pieces.get(row.crown_code)
+		var enemy: Map3DPiece = __pieces.get(row.enemy_code)
 		if lined(crown) and lined(enemy):
-			__shown[String(row["key"])] = true
+			__shown[row.key] = true
 			__pending.erase(row)
 			__begin(row, crown, enemy)
 			return
@@ -148,7 +148,7 @@ static func lined(piece: Map3DPiece) -> bool:
 
 
 ## Lays out the whole duel of `row` between the blocks `crown` and `enemy`, and poses its first frame.
-func __begin(row: Dictionary, crown: Map3DPiece, enemy: Map3DPiece) -> void:
+func __begin(row: BattleMapView.DuelShow, crown: Map3DPiece, enemy: Map3DPiece) -> void:
 	var champions: Array[Map3DPiece] = [__new_champion(__ctx.repo), __new_champion(__ctx.repo)]
 	if champions.has(null):
 		return  # no model to ride (Map3DFormation warned)
@@ -168,8 +168,8 @@ func __begin(row: Dictionary, crown: Map3DPiece, enemy: Map3DPiece) -> void:
 	var run := maxf(repo.bal("map3d_duel_pass_s") - turn - __exchange(__riders[0], "BLOCK").end, 0.0) / 2.0
 	# the lists' half length: what a natural gallop covers in a pass's run, at most the ground between the lines
 	var half := clampf(__riders[0].gallop * run, 0.0, maxf(fronts[0].distance_to(fronts[1]) / 2.0 - clear - spacing / 2.0, 0.0))
-	var passes := maxi(int(row.get("passes", 1)), 1)
-	var won := 0 if String(row.get("winner", "")) == String(row.get("crown_side", "")) else 1  # the winner is a side
+	var passes := maxi(row.passes, 1)
+	var won := 0 if row.winner == row.crown_side else 1  # the winner is a side
 	var t := 0.0
 	__t = 0.0
 	__blows.clear()
@@ -191,7 +191,7 @@ func __begin(row: Dictionary, crown: Map3DPiece, enemy: Map3DPiece) -> void:
 			if p == 0:  # the salute fills the halt
 				__riders[i].act(start + leg, "SALUTE", false, __riders[i].clip_s("SALUTE") / maxf(halt, 0.0001))
 		if p > 0:
-			var striker := won if p == passes else (0 if Map3DMarchLag.unit("%s|%d" % [row.get("key", ""), p]) < 0.5 else 1)
+			var striker := won if p == passes else (0 if Map3DMarchLag.unit("%s|%d" % [row.key, p]) < 0.5 else 1)
 			halt = __strike(start + leg, striker, "HIT" if p == passes else "BLOCK")
 		if p == passes:
 			t = start + leg + halt
@@ -201,10 +201,10 @@ func __begin(row: Dictionary, crown: Map3DPiece, enemy: Map3DPiece) -> void:
 			__riders[i].ride_to(start + leg + halt, meet[i])
 			__riders[i].ride_to(start + leg + halt + leg, meet[i] + way * half)
 		t = start + leg + halt + leg
-	__fate(String(row.get("fate", "")), won, t, fronts, u, clear)
+	__fate(row.fate, won, t, fronts, u, clear)
 	__crown = crown.node()
 	__calls = [Call.new(0.0, "HORN"), Call.new(t, "CHEER" if won == 0 else "GROAN")]  # at the fate: his man won, or fell
-	__cheers = __cheering(crown if won == 0 else enemy, String(row.get("crown_code" if won == 0 else "enemy_code", "")), t)
+	__cheers = __cheering(crown if won == 0 else enemy, row.crown_code if won == 0 else row.enemy_code, t)
 	__end = minf(__end, repo.bal("map3d_duel_show_s"))
 	__pose()
 

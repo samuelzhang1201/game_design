@@ -146,11 +146,11 @@ func test_remote_live_figures_are_private_and_prisoners_have_no_map_models() -> 
 	_capture()
 	assert_true(BattlePresentation.awaits_report(repo, state, "home"))
 	assert_null(BattlePresentation.known_unit(repo, state, "home"))
-	assert_eq(BattlePresentation.map_snapshot(repo, state, player).map_units.home.get("prisoners", {}), {})
+	assert_true(BattlePresentation.map_snapshot(repo, state, player).map_units.home in ["ATTACK", "DEFEND", "GARRISON"], "the map is told a clip and no figure")
 	state.king_state.x_m = 1000000
 	state.king_state.y_m = 1000000
 	assert_false(BattlePresentation.awaits_report(repo, state, "home"))
-	assert_false(BattlePresentation.map_snapshot(repo, state, player).map_units.home.has("prisoners"))
+	assert_true(BattlePresentation.map_snapshot(repo, state, player).map_units.home in ["ATTACK", "DEFEND", "GARRISON"])
 	assert_eq(BattlePresentation.prisoner_view(repo, state, player).current_count, 60)
 
 func test_called_off_battle_freezes_and_can_be_delivered() -> void:

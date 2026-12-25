@@ -66,7 +66,7 @@ var daylight: Map3DDaylight
 var _qual: Map3DQualityView
 ## DEV MODE: every realm's regiments, set from the pause menu (the context's once loaded).
 var _dev := false
-var _battle_snapshot: Dictionary = {}
+var _battle_snapshot := BattleMapView.new()
 var _snapshot := Map3DSnapshot.new()
 var _meta: Dictionary = {}
 var _loaded := false
@@ -458,13 +458,13 @@ func look_at_pack(pack_px: Vector2, at_distance: float = -1.0, aside_px := Vecto
 ## The camera turned to battle `id` so that every unit in it the crown sees stands within
 ## `map3d_battle_frame_share` of the view, both lines and the ground between; the yaw is the player's.
 func look_at_battle(id: int) -> void:
-	var field: Dictionary = _hud.battles().field(id) if _loaded else {}
-	if field.is_empty():
+	var field := _hud.battles().field(id) if _loaded else null
+	if field == null:
 		return
 	_units.step(0.0)
 	var drawn := _units.drawn_positions()
-	var at: Array[Vector2] = [_ctx.to_world(field["at_pack"])]
-	for code: String in field["units"]:
+	var at: Array[Vector2] = [_ctx.to_world(field.at_pack)]
+	for code in field.units:
 		if drawn.has(code):
 			at.append(drawn[code])
 	var round_them := Map3DGeometry.circle_round(at)
@@ -502,10 +502,10 @@ func apply_snapshot(snapshot: Map3DSnapshot) -> void:
 		_king.apply_snapshot(snapshot)
 		_units.apply_snapshot(snapshot)
 
-## The informed projection's map fields (`map_units`, `battle_signals`, `duel_shows`, `envoy_shows`, `fields`), copied, for the battle pieces and marks.
-func apply_battle_snapshot(snapshot: Dictionary) -> void:
-	_battle_snapshot = snapshot.duplicate(true)
+## What the crown knows of its battles, for the battle pieces and marks.
+func apply_battle_snapshot(snapshot: BattleMapView) -> void:
+	_battle_snapshot = snapshot
 	if _units != null:
 		_units.apply_battle_snapshot(_battle_snapshot)
 	if _hud != null:
-		_hud.battles().set_fields(_battle_snapshot.get("fields", []))
+		_hud.battles().set_fields(_battle_snapshot.fields)
