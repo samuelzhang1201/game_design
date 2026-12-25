@@ -222,3 +222,82 @@ func test_a_headline_keeps_the_name_of_a_regiment_since_disbanded() -> void:
 	TranslationServer.set_locale("en")
 	assert_eq(crawl.count("Castleton militia"), 2, "in the line and in the reason inside it: " + crawl)
 	assert_false(crawl.contains("militia_test"), crawl)
+
+
+## The court of a reign with its strip, in English.
+func _strip() -> NewsTicker:
+	session.run(&"start_campaign", [42])
+	var r := _root()
+	await wait_process_frames(2)
+	r._switch_to(GameShell.State.COURT)
+	r.current_screen.enter_court(null)
+	await wait_process_frames(1)
+	TranslationServer.set_locale("en")
+	return r.news_ticker()
+
+
+## The newest headline is read first: it stands at the slip's left edge the moment it comes,
+## whether the clock runs or stands, and the older ones follow it.
+func test_the_newest_headline_is_seen_at_once() -> void:
+	var ticker: NewsTicker = await _strip()
+	session.publish_news(Msg.model("The steward's report of the second month."))
+	ticker.crawl_label().position.x = -120.0
+	session.publish_news(Msg.model("A minister has a new matter."))
+	await wait_process_frames(2)
+	assert_eq(ticker.items()[0], "A minister has a new matter.", "newest first")
+	assert_true(ticker.crawl_label().text.begins_with("A minister has a new matter."))
+	assert_eq(ticker.crawl_label().position.x, 0.0, "at the slip's left edge")
+	for i in NewsTicker.MAX_ITEMS:
+		session.publish_news(Msg.model("Later news %d." % i))
+	assert_eq(ticker.items().size(), NewsTicker.MAX_ITEMS)
+	assert_false("The steward's report of the second month." in ticker.items(), "the oldest falls off")
+
+
+## A column that stops for another of the crown's, or gives it the road, is no news; one stopped
+## by a foreign column is.
+func test_our_own_regiments_making_way_are_no_news() -> void:
+	session.run(&"start_campaign", [42])
+	var data := session.kernel.data
+	var state := session.kernel.state
+	var ours: Array[String] = []
+	var theirs := ""
+	var codes: Array = state.army_roster.keys()
+	codes.sort()
+	for code: String in codes:
+		if Units.row(data, code, state).kingdom_code == data.resolve_realm("player_realm"):
+			ours.append(code)
+		else:
+			theirs = code
+	assert_gte(ours.size(), 2, "two regiments of the crown")
+	assert_ne(theirs, "", "and a foreign one")
+	var out := DayReply.new()
+	out.arrived = [ours[0]]
+	for field: String in ["halted_by", "road_blocked_by"]:
+		session.fixture(func(st: GameState) -> void:
+			var march := Regiment.edit_of(st, ours[0]).march
+			march.halted_by = ""
+			march.road_blocked_by = ""
+			march.set(field, ours[1]))
+		assert_eq(DayNews.lines(data, session.kernel.state, out), [], field + " by our own")
+		session.fixture(func(st: GameState) -> void: Regiment.edit_of(st, ours[0]).march.set(field, theirs))
+		var said := DayNews.lines(data, session.kernel.state, out)
+		assert_eq(said.size(), 1, field + " by a foreign column is news")
+
+
+## A person only the campaign knows is named as the headline comes in: once the state no
+## longer holds them, a change of language still says their name, not their id.
+func test_a_headline_keeps_the_name_of_a_person_since_gone() -> void:
+	var ticker: NewsTicker = await _strip()
+	session.fixture(func(s: GameState) -> void:
+		var who := (s.characters.values()[0] as Character).clone()
+		who.id = "char_stranger"
+		who.display_name = "Wat the Stranger"
+		s.characters["char_stranger"] = who)
+	session.publish_news(Msg.make("ui.shell.waits", {"character": "char_stranger"}))
+	session.fixture(func(s: GameState) -> void: s.characters.erase("char_stranger"))
+	TranslationServer.set_locale("zh")
+	await wait_process_frames(2)
+	var crawl := ticker.crawl_label().text
+	TranslationServer.set_locale("en")
+	assert_string_contains(crawl, "Wat the Stranger")
+	assert_false(crawl.contains("char_stranger"), crawl)
