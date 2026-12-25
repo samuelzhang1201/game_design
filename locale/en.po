@@ -21330,6 +21330,12 @@ msgstr "Dev mode: Off"
 msgid "ui.settings.dev_on"
 msgstr "Dev mode: On"
 
+msgid "ui.settings.effects"
+msgstr "Sound effects: {percent}%"
+
+msgid "ui.settings.effects_off"
+msgstr "Sound effects: Off"
+
 msgid "ui.settings.fire_shadows_off"
 msgstr "Fire shadows: Off"
 

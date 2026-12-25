@@ -17,12 +17,7 @@ static var forced := -1
 
 ## The choices in their cycling order, frames a second (0 = unlimited).
 static func choices(balance: Dictionary) -> Array[int]:
-	var out: Array[int] = []
-	var i := 1
-	while balance.has("ui_frame_cap_choice_%d" % i):
-		out.append(int(balance["ui_frame_cap_choice_%d" % i]))
-		i += 1
-	return out
+	return SettingChoices.read(balance, "ui_frame_cap")
 
 
 static func setting(path: String, balance: Dictionary) -> int:
@@ -42,10 +37,7 @@ static func save_setting(path: String, fps: int) -> void:
 
 
 static func next_setting(current: int, balance: Dictionary) -> int:
-	var order := choices(balance)
-	if order.is_empty():
-		return current
-	return order[(order.find(current) + 1) % order.size()]
+	return SettingChoices.next(current, choices(balance))
 
 
 static func label(fps: int) -> String:

@@ -675,6 +675,55 @@ func test_the_menu_switches_the_music_off_and_remembers() -> void:
 	assert_false(again.bgm_player().stream_paused, "and back on")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
 
+## The menus' Sound effects row steps through balance.csv's ui_effects_percent_choice_*, silence
+## among them, is remembered across sessions, and the effects' audio bus follows it; the music's
+## bus stays as it is.
+func test_the_effects_row_steps_the_loudness_and_remembers() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
+	var bal: Dictionary = session.kernel.data.balance
+	var levels := EffectsLoudness.choices(bal)
+	assert_has(levels, 0, "silence is among the levels")
+	var r := _root()
+	await wait_process_frames(2)
+	assert_eq(r.settings().effects_percent(), int(bal["ui_effects_percent_default"]), "a first run's default")
+	__assert_effects_bus(r.settings().effects_percent())
+	var button := _menu_btn(r, "EffectsLoudness")
+	assert_not_null(button, "the pause menu carries the row")
+	assert_eq(button.get_index(), _menu_btn(r, "MusicToggle").get_index() + 1, "under the music's")
+	for i in levels.size():
+		var next := levels[(levels.find(r.settings().effects_percent()) + 1) % levels.size()]
+		button.pressed.emit()
+		assert_eq(r.settings().effects_percent(), next, "a press takes the next level")
+		assert_eq(button.text, EffectsLoudness.label(next), "and the row shows it")
+		__assert_effects_bus(next)
+	assert_eq(r.settings().effects_percent(), int(bal["ui_effects_percent_default"]), "round to where it began")
+	while r.settings().effects_percent() != 0:
+		button.pressed.emit()
+	EffectsLoudness.apply(100)   # as a new process starts
+	var again := _root()
+	await wait_process_frames(2)
+	assert_eq(again.settings().effects_percent(), 0, "remembered by the next session")
+	__assert_effects_bus(0)
+	assert_false(AudioServer.is_bus_mute(0), "the master bus, the music's, still sounds")
+	EffectsLoudness.apply(100)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
+
+func __assert_effects_bus(percent: int) -> void:
+	var bus := AudioServer.get_bus_index(EffectsLoudness.BUS)
+	assert_gt(bus, 0, "the effects have a bus of their own")
+	assert_eq(AudioServer.is_bus_mute(bus), percent == 0, "silent at 0 alone")
+	if percent > 0:
+		assert_almost_eq(AudioServer.get_bus_volume_db(bus), linear_to_db(percent / 100.0), 0.01)
+
+func test_the_effects_levels_cycle_and_read() -> void:
+	var bal := {"ui_effects_percent_choice_1": 100.0, "ui_effects_percent_choice_2": 40.0,
+		"ui_effects_percent_choice_3": 0.0}
+	assert_eq(EffectsLoudness.choices(bal), [100, 40, 0] as Array[int])
+	assert_eq(EffectsLoudness.next_setting(100, bal), 40)
+	assert_eq(EffectsLoudness.next_setting(0, bal), 100, "the last wraps to the first")
+	assert_eq(EffectsLoudness.label(40), "Sound effects: 40%")
+	assert_eq(EffectsLoudness.label(0), "Sound effects: Off")
+
 ## The menus' Language row: it offers each loaded table's
 ## locale, names the language in its own words, speaks the choice at once and
 ## is remembered; an unknown locale falls back to English.
@@ -783,7 +832,7 @@ func test_the_title_and_pause_menus_share_their_settings() -> void:
 	var r := _root()
 	await wait_process_frames(2)
 	var title: MainMenu = r.current_screen
-	for n: String in ["MusicToggle", "Graphics", "DevMode", "Language", "Quit"]:
+	for n: String in ["MusicToggle", "EffectsLoudness", "Graphics", "DevMode", "Language", "Quit"]:
 		var a := title.row(n)
 		var b := _menu_btn(r, n)
 		assert_not_null(a, "the title screen has " + n)

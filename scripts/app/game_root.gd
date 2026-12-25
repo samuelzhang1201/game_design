@@ -113,6 +113,7 @@ func __prepare() -> void:
 	game_settings.load_saved(session.kernel.data.balance)
 	game_settings.changed.connect(__on_setting_changed)
 	game_settings.graphics_asked.connect(open_graphics_page)
+	EffectsLoudness.apply(game_settings.effects_percent())
 	Intel.dev_all = game_settings.dev_mode()
 	Map3DDaylight.mode = game_settings.daylight()
 	Map3DFireShadows.on = game_settings.fire_shadows()
@@ -361,6 +362,8 @@ func __on_setting_changed(kind: String) -> void:
 		"music":
 			if _bgm != null:
 				_bgm.stream_paused = not game_settings.music_on()
+		"effects":
+			EffectsLoudness.apply(game_settings.effects_percent())
 		"fps":
 			if _fps_counter != null:
 				_fps_counter.visible = game_settings.show_fps()
