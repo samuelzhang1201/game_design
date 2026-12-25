@@ -104,4 +104,4 @@ func test_the_reign_begins_under_the_lean_year() -> void:
 	assert_true(r.metric_deltas.any(func(d: Change.OfMetric) -> bool: return d.reason == why),
 		"its toll is paid with the first matter unanswered")
 	for c in repo.chapter_event_choices:
-		assert_false(String(c["effects"]).contains("hazard:Dearth"), "%s/%s" % [c["event_id"], c["choice_id"]])
+		assert_false(c.effects.contains("hazard:Dearth"), "%s/%s" % [c.event_id, c.choice_id])

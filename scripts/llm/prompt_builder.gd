@@ -169,8 +169,8 @@ static func __named(state: GameState, id: String) -> String:
 ## A pending event's choice as the prompt names it: the choice row's English
 ## label (prompt lines are English; the screens word the pending label).
 static func _choice_label(data: DataRepository, event_id: String, choice_id: String) -> String:
-	for c: Dictionary in data.event_choices_all():
-		if String(c["event_id"]) == event_id and String(c["choice_id"]) == choice_id:
-			return String(c["label"])
+	for c in data.event_choices_all():
+		if c.event_id == event_id and c.choice_id == choice_id:
+			return c.label
 	return choice_id
 

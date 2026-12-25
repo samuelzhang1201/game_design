@@ -24,12 +24,20 @@ func _init(data: DataRepository) -> void:
 ## An empty story beat in `month`: one choice, no effect.
 func add_beat(month: int) -> void:
 	var id := "beat_%d" % month
-	var row := {"event_id": id, "category": "chapter", "trigger": "never", "weight": "0", "cooldown_ticks": "0",
-		"once": "1", "voice": "template", "title_key": "event_c0_01", "start_tick": str(month)}
-	repo.chapter_events.append(row)
-	repo.events_by_id[id] = row
-	repo.chapter_event_choices.append({"event_id": id, "choice_id": "on", "label": "", "effects": "", "requires": "",
-		"centralism": "0", "militarism": "0", "orthodoxy": "0", "tax_incidence": "0", "expansionism": "0"})
+	var beat := StoryEvent.new()
+	beat.event_id = id
+	beat.category = "chapter"
+	beat.trigger = "never"
+	beat.once = true
+	beat.voice = "template"
+	beat.title_key = "event_c0_01"
+	beat.start_tick = month
+	repo.chapter_events.append(beat)
+	repo.events_by_id[id] = beat
+	var choice := EventChoice.new()
+	choice.event_id = id
+	choice.choice_id = "on"
+	repo.chapter_event_choices.append(choice)
 
 
 ## One campaign: {fired: [[month, event_id]] of the pool, open: the months the

@@ -22,17 +22,17 @@ func before_each() -> void:
 	EventState.edit_of(s).scheduled.clear()
 
 
-func _choice(event_id: String, choice_id: String) -> Dictionary:
-	for c: Dictionary in data.event_choices:
-		if String(c["event_id"]) == event_id and String(c["choice_id"]) == choice_id:
+func _choice(event_id: String, choice_id: String) -> EventChoice:
+	for c in data.event_choices:
+		if c.event_id == event_id and c.choice_id == choice_id:
 			return c
-	return {}
+	return null
 
 
 ## The amounts of a choice's ops of one pool: "gold" or "grain".
-func _amounts(choice: Dictionary, pool: String) -> Array:
+func _amounts(choice: EventChoice, pool: String) -> Array:
 	var out: Array = []
-	for raw: String in String(choice["effects"]).split(";", false):
+	for raw: String in choice.effects.split(";", false):
 		var p := raw.strip_edges().split(":")
 		if p[0] == "gold" and pool == "gold":
 			out.append(float(p[1]))
@@ -71,8 +71,8 @@ func test_the_pools_gold_and_goods_are_shares_of_the_crowns_month() -> void:
 		gold += toll.delta
 	var goods := float(RealmEconomy.purses(data, s).crown.civil)
 	gut.p("a month: %d gold, %d goods" % [gold, goods])
-	for c: Dictionary in data.event_choices:
-		var name := "%s/%s" % [c["event_id"], c["choice_id"]]
+	for c in data.event_choices:
+		var name := "%s/%s" % [c.event_id, c.choice_id]
 		for x: float in _amounts(c, "gold"):
 			assert_between(absf(x) / gold, LEAST, MOST, "%s: %d gold" % [name, x])
 		for x: float in _amounts(c, "grain"):
@@ -89,9 +89,9 @@ func test_grain_bought_abroad_costs_what_the_factor_asks() -> void:
 ## line the Bond of the Louthton draws (chapter_branches.csv).
 func test_a_short_pool_is_one_under_the_bonds_line() -> void:
 	for pair: Array in [["ev_06", "grain"], ["ev_18", "treasury"]]:
-		var trigger := String(data.events_by_id[pair[0]]["trigger"])
-		for rule: Dictionary in data.chapter_branches["c0_br_ending"]:
-			for clause: String in String(rule["requires"]).split("&"):
+		var trigger := data.events_by_id[pair[0]].trigger
+		for rule: BranchRule in data.chapter_branches["c0_br_ending"]:
+			for clause: String in rule.requires.split("&"):
 				if clause.begins_with(pair[1] + ">"):
 					assert_string_contains(trigger, "%s<%s" % [pair[1], clause.get_slice(">", 1)])
 
@@ -108,7 +108,7 @@ func test_saying_nothing_of_the_cloak_calls_in_no_loan() -> void:
 
 
 func test_the_salt_road_follows_a_raised_tariff_and_not_a_cut() -> void:
-	var trigger := String(data.events_by_id["ev_07"]["trigger"])
+	var trigger := data.events_by_id["ev_07"].trigger
 	var now := int(LawSystem.decreed(data, s, "tariff_rate"))
 	assert_false(TriggerDsl.evaluate(trigger, s, data), "nothing decreed")
 	LawSystem.decree(data, s, "tariff_rate", str(now - 1))

@@ -41,9 +41,9 @@ func __letters() -> Array:
 
 func test_each_ending_founds_the_faction_it_earned() -> void:
 	for ending: Array in [["c0_20j", "grumbling", 1], ["c0_20cn", "grumbling", 1], ["c0_20i", "grumbling", 1], ["c0_20w", "petition", 4]]:
-		for c: Dictionary in data.chapter_event_choices.filter(func(r: Dictionary) -> bool: return r["event_id"] == ending[0]):
+		for c: EventChoice in data.chapter_event_choices.filter(func(r: EventChoice) -> bool: return r.event_id == ending[0]):
 			var one := s.copy()
-			EventEffects.apply(String(c["effects"]), one, data)
+			EventEffects.apply(c.effects, one, data)
 			var f := one.factions[PARTY]
 			assert_eq(f.stage, ending[1], ending[0])
 			assert_eq(f.members.size(), ending[2], ending[0])
@@ -466,9 +466,9 @@ func test_the_strongbox_and_the_knife_are_settled() -> void:
 		one.metrics["treasury"] = 5000.0
 		EventState.edit_of(one).flags.append_array(case[0])
 		one.characters["char_spymaster"].opinion = case[1]
-		var offered: Array = data.chapter_event_choices.filter(func(c: Dictionary) -> bool:
-			return c["event_id"] == "c0_32" and (String(c["requires"]) == "" or TriggerDsl.evaluate(String(c["requires"]), one, data))) \
-			.map(func(c: Dictionary) -> String: return c["choice_id"])
+		var offered: Array = data.chapter_event_choices.filter(func(c: EventChoice) -> bool:
+			return c.event_id == "c0_32" and (c.requires == "" or TriggerDsl.evaluate(c.requires, one, data))) \
+			.map(func(c: EventChoice) -> String: return c.choice_id)
 		assert_eq(offered, [case[2], case[3], "strike", "concede"], str(case))
 
 
@@ -516,7 +516,7 @@ func __due(one: GameState) -> Array:
 
 ## The opinion the first rule of C0-36's branch asks of him.
 func __line() -> int:
-	return int(String(data.chapter_branches["c0_br_brothers"][0]["requires"]).get_slice(DUKE + ":", 1).get_slice("&", 0))
+	return int((data.chapter_branches["c0_br_brothers"][0] as BranchRule).requires.get_slice(DUKE + ":", 1).get_slice("&", 0))
 
 
 ## C0-36: he comes to a king he thinks well of and who broke no promise to him, and

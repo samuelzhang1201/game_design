@@ -14,10 +14,10 @@ func before_each() -> void:
 
 
 ## A campaign with `row`'s choice as the only one waiting.
-func __waiting(base: GameState, row: Dictionary) -> GameState:
+func __waiting(base: GameState, row: EventChoice) -> GameState:
 	var s := base.copy()
-	s.pending_event = PendingEvent.of(String(row["event_id"]))
-	s.pending_event.offer(String(row["choice_id"]))
+	s.pending_event = PendingEvent.of(row.event_id)
+	s.pending_event.offer(row.choice_id)
 	return s
 
 
@@ -34,15 +34,15 @@ func test_every_choice_costs_what_it_says() -> void:
 		base.metrics[pool] = 50000.0
 	var rows := data.event_choices_all()
 	var priced := 0
-	for row: Dictionary in rows:
-		var at := "%s/%s" % [row["event_id"], row["choice_id"]]
+	for row: EventChoice in rows:
+		var at := "%s/%s" % [row.event_id, row.choice_id]
 		var s := __waiting(base, row)
 		var before := s.fingerprints()
-		var cost: EventSystem.Cost = events.costs(s).get(String(row["choice_id"]))
+		var cost: EventSystem.Cost = events.costs(s).get(row.choice_id)
 		if s.fingerprints() != before:
 			fail_test(at + ": asking the cost changed the state")
 		var had := __purses(s)
-		events.apply_choice(String(row["choice_id"]), s)
+		events.apply_choice(row.choice_id, s)
 		var has := __purses(s)
 		var lost: Dictionary[String, int] = {}
 		for pool: String in had:
@@ -52,7 +52,7 @@ func test_every_choice_costs_what_it_says() -> void:
 			fail_test("%s: said %s and %d left, took %s and left %s" % [at, cost.paid, cost.treasury, lost, has["treasury"]])
 		# read from the table too, so the two do not only agree with each other
 		var gold := 0
-		for op: String in String(row["effects"]).split(";", false):
+		for op: String in row.effects.split(";", false):
 			var p := op.strip_edges().split(":")
 			if p[0] == "gold":
 				gold += int(p[1])

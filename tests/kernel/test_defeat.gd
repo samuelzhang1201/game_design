@@ -245,11 +245,11 @@ func test_loss_event_is_scheduled_and_text_names_no_realm() -> void:
 	assert_eq(due[0].due_tick, s.tick, "for the next roll")
 	# a chapter beat: chained only, never the random pool's
 	assert_true(repo.events_by_id.has(DefeatSystem.EVENT_ID), "findable by id")
-	for row: Dictionary in repo.events:
-		assert_ne(String(row["event_id"]), DefeatSystem.EVENT_ID, "not in the random pool")
-	var row: Dictionary = repo.events_by_id[DefeatSystem.EVENT_ID]
-	assert_eq(String(row["trigger"]), "never")
-	assert_eq(String(row["voice"]), "template", "fixed authored prose")
+	for row in repo.events:
+		assert_ne(row.event_id, DefeatSystem.EVENT_ID, "not in the random pool")
+	var row := repo.events_by_id[DefeatSystem.EVENT_ID]
+	assert_eq(row.trigger, "never")
+	assert_eq(row.voice, "template", "fixed authored prose")
 	# authored prose, slots only
 	var authored := String(repo.event_scenes_authored.get(DefeatSystem.EVENT_ID, ""))
 	assert_ne(authored.strip_edges(), "", "an authored scene")
@@ -279,11 +279,11 @@ func test_every_war_beat_is_one_the_engine_schedules() -> void:
 	var war: Array = []
 	var scheduled: Array = DefeatSystem.BEATS.duplicate()
 	for branch: String in WarBeats.BRANCHES:
-		for rule: Dictionary in repo.chapter_branches[branch]:
-			if String(rule["event_id"]) != "":
-				scheduled.append(String(rule["event_id"]))
-	for row: Dictionary in repo.chapter_events:
-		var id := String(row["event_id"])
+		for rule: BranchRule in repo.chapter_branches[branch]:
+			if rule.event_id != "":
+				scheduled.append(rule.event_id)
+	for row in repo.chapter_events:
+		var id := row.event_id
 		if id.begins_with(DefeatSystem.BEAT_PREFIX):
 			war.append(id)
 			assert_has(scheduled, id, id + " is a war beat nothing schedules")

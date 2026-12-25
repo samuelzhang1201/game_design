@@ -58,6 +58,10 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   `Location` in a `Region`, a pose of the talk sheet a `PoseRule` (with `PoseBand` and
   `PoseTrait`), a stance abroad a `StandingBand` and a house's answer to a summons a
   `SummonsAnswer`.
+  A matter that comes before the council is a `StoryEvent`, of the month's pool or of the chapter
+  (`repo.events_by_id[id]` holds both), and an answer to one an `EventChoice`. Of the chapter, a
+  rule of a branch is a `BranchRule`, a way a story can end an `ArcEnding`, what an ended story
+  brings an `ArcBeat`, and a full-screen card a `TitleCard`.
 - `data/maps/<id>/` is the map pack: provinces, burgs, kingdoms, manor cells, roads,
   elevation, the starting border. Towns, provinces, kingdoms and arms are objects
   (`repo.burgs[code]` is a `Burg`, `repo.provinces[code]` a `Province`,

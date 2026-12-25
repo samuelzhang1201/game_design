@@ -50,10 +50,10 @@ func test_the_bands_and_traits_name_known_poses_and_traits() -> void:
 ## A pose authored on an event or chapter choice is one of the seven.
 func test_authored_poses_are_known() -> void:
 	var unknown: Array = []
-	for row: Dictionary in data.event_choices_all():
-		var pose := String(row.get("pose", ""))
+	for row in data.event_choices_all():
+		var pose := row.pose
 		if pose != "" and not data.talk_poses.has(pose):
-			unknown.append("%s/%s: %s" % [row["event_id"], row["choice_id"], pose])
+			unknown.append("%s/%s: %s" % [row.event_id, row.choice_id, pose])
 	assert_eq(unknown, [])
 
 func test_a_beat_opens_with_them_speaking_and_a_schemer_aside() -> void:

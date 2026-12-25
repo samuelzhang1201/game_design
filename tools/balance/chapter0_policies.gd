@@ -82,7 +82,7 @@ func play(policy: String, seed_value: int, held := "", months := 0) -> Dictionar
 			if id in ENDINGS:
 				out["ending"] = id
 			var roll := rng.randi_range(0, 99)
-			var pick := String(pick_of(policy, rows_of(id, ev.choices), roll)["choice_id"])
+			var pick := pick_of(policy, rows_of(id, ev.choices), roll).choice_id
 			out["picked"][id] = pick
 			run(&"apply_event_choice", [pick])
 	out["day"] = state().absolute_day()
@@ -96,7 +96,7 @@ func answer_council(policy: String) -> Array:
 	while state().pending_event != null:
 		var ev := state().pending_event
 		var id := ev.event_id
-		var pick := String(pick_of(policy, rows_of(id, ev.choices), posmod(hash(policy + id), 100))["choice_id"])
+		var pick := pick_of(policy, rows_of(id, ev.choices), posmod(hash(policy + id), 100)).choice_id
 		out.append([id, pick])
 		run(&"apply_event_choice", [pick])
 	return out
@@ -154,25 +154,25 @@ func state() -> GameState:
 
 
 ## The offered choices' data rows, in the order offered.
-func rows_of(event_id: String, offered: Array[PendingEvent.Choice]) -> Array:
-	var out: Array = []
+func rows_of(event_id: String, offered: Array[PendingEvent.Choice]) -> Array[EventChoice]:
+	var out: Array[EventChoice] = []
 	for o in offered:
-		for c: Dictionary in repo.event_choices_all():
-			if String(c["event_id"]) == event_id and String(c["choice_id"]) == o.choice_id:
+		for c in repo.event_choices_all():
+			if c.event_id == event_id and c.choice_id == o.choice_id:
 				out.append(c)
 	return out
 
 
-func pick_of(policy: String, choices: Array, roll: int) -> Dictionary:
+func pick_of(policy: String, choices: Array[EventChoice], roll: int) -> EventChoice:
 	if policy.begins_with("random"):
 		return choices[roll % choices.size()]
 	if policy == "last":
 		return choices[choices.size() - 1]
 	if policy == "first":
 		return choices[0]
-	var best: Dictionary = choices[0]
+	var best := choices[0]
 	var best_score := -INF
-	for c: Dictionary in choices:
+	for c in choices:
 		var s := 0.0
 		match policy:
 			"costliest":
@@ -180,9 +180,9 @@ func pick_of(policy: String, choices: Array, roll: int) -> Dictionary:
 			"cheapest":
 				s = -spent(c)
 			"aggressive":
-				s = float(c.get("centralism", 0)) + float(c.get("militarism", 0))
+				s = float(c.leaning.get("centralism", 0.0)) + float(c.leaning.get("militarism", 0.0))
 			"gentle":
-				s = -float(c.get("centralism", 0)) - float(c.get("militarism", 0))
+				s = -float(c.leaning.get("centralism", 0.0)) - float(c.leaning.get("militarism", 0.0))
 		if s > best_score:
 			best_score = s
 			best = c
@@ -191,9 +191,9 @@ func pick_of(policy: String, choices: Array, roll: int) -> Dictionary:
 
 ## What a choice spends: gold, and grain taken off the crown's stores, valued
 ## at the grain's price.
-func spent(c: Dictionary) -> float:
+func spent(c: EventChoice) -> float:
 	var total := 0.0
-	for raw in String(c.get("effects", "")).split(";", false):
+	for raw: String in c.effects.split(";", false):
 		var p := raw.strip_edges().split(":")
 		if p[0] == "gold" and p.size() > 1:
 			total -= float(p[1])

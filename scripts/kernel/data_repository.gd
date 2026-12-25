@@ -316,30 +316,31 @@ var goods_palette: Dictionary = {}
 ## data/screens/ui/terrain_palette.csv: key -> "#rrggbb" for the terrain the game draws
 ## itself (MapTerrain): land tints per biome, sea, lake, and line colours.
 var terrain_palette: Dictionary = {}
-var events: Array[Dictionary] = []
-var events_by_id: Dictionary = {}
-var event_choices: Array[Dictionary] = []
+## The pool a month draws from, and the answers to its events, each in its file's order.
+var events: Array[StoryEvent] = []
+var events_by_id: Dictionary[String, StoryEvent] = {}
+var event_choices: Array[EventChoice] = []
 ## The scripted chapters (data/story/chapter_events.csv). They are NOT in `events`
 ## — the random roll samples that pool by weight and a chapter beat must
 ## never be sampled; it is fired by id, off the chain. `events_by_id` holds
 ## both, because EventSystem._fire looks a beat up by id either way.
-var chapter_events: Array[Dictionary] = []
-var chapter_event_choices: Array[Dictionary] = []
-## branch_id -> the ordered rules of data/story/chapter_branches.csv. The `branch:`
+var chapter_events: Array[StoryEvent] = []
+var chapter_event_choices: Array[EventChoice] = []
+## branch_id -> its rules (BranchRule) in their order, data/story/chapter_branches.csv. The `branch:`
 ## effect op schedules the first rule whose `requires` holds.
-var chapter_branches: Dictionary = {}
+var chapter_branches: Dictionary[String, Array] = {}
 ## The rules of data/story/chapter_arcs.csv in file order: how each of the chapter's
 ## stories ends (ChapterArcs).
-var chapter_arcs: Array[Dictionary] = []
+var chapter_arcs: Array[ArcEnding] = []
 ## The rows of data/story/chapter_cards.csv in file order: the chapter's full-screen cards
 ## (ChapterCards).
-var chapter_cards: Array[Dictionary] = []
+var chapter_cards: Array[TitleCard] = []
 ## The rows of data/council/concerns.csv in file order: when a minister worries about a
 ## figure (ConcernScanner).
 var concerns: Array[ConcernRule] = []
 ## The rows of data/story/arc_beats.csv: the branch an ended story brings before the
 ## council, and the first month it may come (ChapterArcs).
-var arc_beats: Array[Dictionary] = []
+var arc_beats: Array[ArcBeat] = []
 ## The factions (FactionSystem), by faction_id, and the stages one can stand at, by stage_code,
 ## the first first.
 var factions: Dictionary[String, FactionRule] = {}
@@ -689,8 +690,7 @@ func resolve_realm_slots() -> void:
 	# reaches the player rather than listing columns — a new prose column
 	# should not have to be remembered here. Cells with no "{" are untouched,
 	# so ids and numbers cannot be caught by this.
-	for rows in [events,
-			event_choices, chapter_events, chapter_event_choices, battle_event_choices]:
+	for rows in [battle_event_choices]:
 		for r: Dictionary in rows:
 			_fill_row_realms(r)
 	# game_story/RANDOM_EVENTS.md scenes are loaded before any map is, so they are filled
@@ -702,15 +702,15 @@ func resolve_realm_slots() -> void:
 ## Every choice the kernel may resolve — the random pool's and the scripted
 ## chapters'. Concatenated on the spot rather than cached, so a test fixture
 ## that replaces `event_choices` wholesale is still the truth the kernel reads.
-func event_choices_all() -> Array[Dictionary]:
+func event_choices_all() -> Array[EventChoice]:
 	return event_choices + chapter_event_choices
 
 
 ## Whether one of the rules of `branch` opens `event_id`. A rule may open nothing (an empty
 ## event_id), and nothing is no event.
 func branch_opens(branch: String, event_id: String) -> bool:
-	return event_id != "" and (chapter_branches.get(branch, []) as Array).any(func(rule: Dictionary) -> bool:
-		return String(rule["event_id"]) == event_id)
+	return event_id != "" and (chapter_branches.get(branch, []) as Array).any(func(rule: BranchRule) -> bool:
+		return rule.event_id == event_id)
 
 
 ## Fills realm tokens in every string cell of one row, keeping the authored

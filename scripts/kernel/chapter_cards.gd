@@ -14,16 +14,16 @@ extends RefCounted
 const SEEN := "card_"
 
 
-## The row of the first card that is due, {} when none is.
-static func due(repo: DataRepository, state: GameState) -> Dictionary:
-	for row: Dictionary in repo.chapter_cards:
-		if String(row["picture"]) == "" or seen(state, String(row["card_id"])):
+## The first card that is due, null when none is.
+static func due(repo: DataRepository, state: GameState) -> TitleCard:
+	for card in repo.chapter_cards:
+		if card.picture == "" or seen(state, card.card_id):
 			continue
-		if String(row["to_tick"]) != "" and state.tick > int(row["to_tick"]):
+		if card.to_tick > 0 and state.tick > card.to_tick:
 			continue
-		if TriggerDsl.evaluate(String(row["requires"]), state, repo):
-			return row
-	return {}
+		if TriggerDsl.evaluate(card.requires, state, repo):
+			return card
+	return null
 
 
 ## Whether the player has gone on from the card.
@@ -33,7 +33,7 @@ static func seen(state: GameState, card: String) -> bool:
 
 ## The player went on from the card. False for a card the table lacks, and for one seen before.
 static func mark_seen(repo: DataRepository, state: GameState, card: String) -> bool:
-	if seen(state, card) or not repo.chapter_cards.any(func(row: Dictionary) -> bool: return row["card_id"] == card):
+	if seen(state, card) or not repo.chapter_cards.any(func(known: TitleCard) -> bool: return known.card_id == card):
 		return false
 	EventState.edit_of(state).raise_flag(SEEN + card)
 	return true
