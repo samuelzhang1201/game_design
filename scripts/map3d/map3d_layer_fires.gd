@@ -8,6 +8,10 @@ extends Node3D
 ## them lies in one broad glow (graphics_quality.csv `fire_lights`); the armies' fires
 ## (Map3DUnitFires) share that number. The few nearest the camera throw shadows (Map3DFireShadows). Never reaches for the session.
 
+## Fires on the settlements' open ground are found, said once for all the settlements shown: the grass
+## keeps off them (Map3DLayerSward), and lays its tiles again for it.
+signal opened(fires: Array[Map3DTownFires.Fire])
+
 @export var flame: ShaderMaterial
 @export var wood: ShaderMaterial
 
@@ -58,6 +62,7 @@ var __of: Dictionary = {}
 var __open: Dictionary[String, Array] = {}  ## each settlement's open fires, once found
 var __shown: Array = []
 var __unfound: Array[String] = []  ## the settlements shown whose open fires are still to find, the next one last
+var __found: Array[Map3DTownFires.Fire] = []  ## the open fires found and not yet said (opened)
 var __stale := false
 var __fires: Array[Map3DTownFires.Fire] = []  ## all that burn in the settlements shown
 var __flames: MultiMeshInstance3D
@@ -122,6 +127,7 @@ func clear() -> void:
 	__open.clear()
 	__shown.clear()
 	__unfound.clear()
+	__found.clear()
 	__fires.clear()
 	__towns.clear()
 	__lights.clear()
@@ -169,6 +175,14 @@ func _process(delta: float) -> void:
 		__lights[k].light_energy = __lit[k].energy * lamps * (0.85 + 0.1 * sin(t) + 0.08 * sin(t * 2.3 + 1.0))
 
 
+## Every fire on open ground found so far, for a layer that comes to listen late.
+func open_fires() -> Array[Map3DTownFires.Fire]:
+	var out: Array[Map3DTownFires.Fire] = []
+	for code: String in __open:
+		out.append_array(__open[code])
+	return out
+
+
 func __on_wall_built(_code: String) -> void:
 	__stale = true
 
@@ -177,7 +191,7 @@ func __on_wall_built(_code: String) -> void:
 ## asked for. They wait for the clear ground, which a worker reads; the walls' fires do not. All of
 ## them are drawn together once the last is found.
 func __find(usec: int) -> void:
-	if __unfound.is_empty() or (houses_layer != null and houses_layer.is_busy()):
+	if (__unfound.is_empty() and __found.is_empty()) or (houses_layer != null and houses_layer.is_busy()):
 		return
 	var ground := ctx.clear_ground.find(ctx, qual.road_step())
 	if ground == null:
@@ -188,7 +202,11 @@ func __find(usec: int) -> void:
 		var burg: Burg = ctx.repo.burgs.get(code)
 		__open[code] = Map3DTownFires.in_the_open(__of.get(code, []), burg.group if burg != null else "",
 			ctx.repo, ctx.height_at, ground.clear, __market(code))
+		__found.append_array(__open[code])
 	__stale = __stale or __unfound.is_empty()
+	if __unfound.is_empty() and not __found.is_empty():
+		opened.emit(__found)
+		__found = []
 
 
 func __gather() -> void:

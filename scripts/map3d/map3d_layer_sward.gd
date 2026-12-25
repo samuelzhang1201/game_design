@@ -61,7 +61,7 @@ class Level:
 
 
 func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, themes: Map3DLayerThemes, weather: Map3DLayerWeather,
-		p_qual: Map3DQualityView = null) -> void:
+		p_qual: Map3DQualityView = null, fires: Map3DLayerFires = null) -> void:
 	ctx = p_ctx
 	cam = p_cam
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
@@ -75,6 +75,25 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, themes: Map3DLayerThemes
 		_kinds[id] = Vector4(float(r["blade_h"]), float(r["cover"]), float(r["corn"]), float(r["dry"]))
 	if themes.tint_material() != null:
 		_bare = Map3DSwardBare.new(ctx)
+		if fires != null:
+			if not fires.opened.is_connected(__on_fires_opened):
+				fires.opened.connect(__on_fires_opened)
+			__on_fires_opened(fires.open_fires())
+
+
+## A fire on open ground burns on trodden ground: no blade stands round it, so that its wood and
+## its flame are seen over the grass.
+func __on_fires_opened(fires: Array[Map3DTownFires.Fire]) -> void:
+	_bare.add(trodden(fires, ctx.repo.bal("map3d_sward_fire_m"), ctx.repo.bal("map3d_sward_great_fire_m")))
+
+
+## The bare ground round `fires` as Map3DSwardBare files it: (x, z, half width), `small_m` round a
+## fire and `great_m` round a great one.
+static func trodden(fires: Array[Map3DTownFires.Fire], small_m: float, great_m: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for fire in fires:
+		out.append(Vector3(fire.at.x, fire.at.z, great_m if fire.great else small_m))
+	return out
 
 
 ## The tiles standing, with something growing on them.

@@ -133,6 +133,8 @@ func test_the_open_fires_are_found_a_few_a_frame() -> void:
 	var houses := {}
 	for i in 30:
 		houses["town_%d" % i] = __village()
+	var said: Array[int] = []
+	layer.opened.connect(func(fires: Array[Map3DTownFires.Fire]) -> void: said.append(fires.size()))
 	layer.show_burgs(houses.keys(), houses)
 	layer._process(0.0)
 	assert_eq(layer.__open.size(), 0, "a worker reads the clear ground first")
@@ -143,6 +145,36 @@ func test_the_open_fires_are_found_a_few_a_frame() -> void:
 	for i in 60:
 		layer._process(0.0)
 	assert_eq(layer.__fires.size(), 30)
+	assert_eq(said, [30] as Array[int], "said once: the grass lays its tiles again for it")
+
+
+## The view goes on to settlements whose fires are known before all of the last ones' are found: those found are said.
+func test_the_fires_found_are_said_when_the_view_goes_on() -> void:
+	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
+	ctx.height_fn = func(p: Vector2) -> float:
+		OS.delay_usec(20)
+		return __ground(p)
+	var layer := Map3DLayerFires.new()
+	layer.flame = load("res://scenes/map3d/materials/fire_flame.tres")
+	layer.wood = load("res://scenes/map3d/materials/town_wall.tres")
+	add_child_autofree(layer)
+	layer.bind(ctx, ctx.cam, ctx.qual, null, null)
+	layer.set_process(false)
+	var houses := {}
+	for i in 30:
+		houses["town_%d" % i] = __village()
+	var said: Array[int] = []
+	layer.opened.connect(func(fires: Array[Map3DTownFires.Fire]) -> void: said.append(fires.size()))
+	layer.show_burgs(houses.keys(), houses)
+	layer._process(0.0)
+	ctx.clear_ground.finish()
+	layer._process(0.0)
+	var known := layer.__open.keys()
+	assert_between(known.size(), 1, 29)
+	assert_eq(said.size(), 0, "not all are found")
+	layer.show_burgs(known, houses)
+	layer._process(0.0)
+	assert_eq(said, [known.size()] as Array[int])
 
 
 func test_every_tier_says_how_many_fires_cast_light() -> void:

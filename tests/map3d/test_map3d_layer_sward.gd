@@ -104,6 +104,38 @@ func test_a_market_is_bare_all_over_however_it_is_turned() -> void:
 		assert_eq(bare_outside, 0, "the field 12 m beyond the corners of a market turned %s degrees" % turn_deg)
 
 
+## A fire is found after the square was drawn: the old square stands until a worker has the new one.
+func test_no_grass_stands_round_a_fire_found_after_the_square_was_drawn() -> void:
+	var repo := SuiteData.repo()
+	var bare := Map3DSwardBare.new(Map3DContext.new(repo, WORLD))
+	var at := Vector2(-63000.0, -22000.0)  # open sea in this world: nothing is filed here
+	var px := func(p: Vector2) -> float:
+		# drawn from the spots filed: without a renderer a texture keeps the first image it was given
+		return Map3DSwardBare.drawn(bare._spots, bare.at).get_pixelv(Vector2i(((p - bare.at) / Map3DSwardBare.M_PER_PX).floor())).r
+	assert_true(bare.follow(at, 1000.0), "the first square is drawn at once")
+	assert_eq(px.call(at), 0.0, "grass, before the fire is found")
+	var small := Map3DTownFires.Fire.new(Vector3(at.x, 0.0, at.y), Map3DTownFires.TALL_M, true)
+	var great := Map3DTownFires.Fire.new(Vector3(at.x + 200.0, 0.0, at.y), 9.0, true)
+	great.great = true
+	var small_m := repo.bal("map3d_sward_fire_m")
+	var great_m := repo.bal("map3d_sward_great_fire_m")
+	bare.add(Map3DLayerSward.trodden([small, great], small_m, great_m))
+	assert_false(bare.follow(at, 1000.0), "no frame waits for the new square")
+	var landed := false
+	for i in 600:
+		await wait_process_frames(1)
+		if bare.follow(at, 1000.0):
+			landed = true
+			break
+	assert_true(landed, "the new square lands")
+	assert_eq(px.call(at), 1.0, "bare at the fire")
+	assert_eq(px.call(at + Vector2(small_m - 2.0, 0.0)), 1.0, "...and as far round it as the table says")
+	assert_eq(px.call(at + Vector2(small_m + 6.0, 0.0)), 0.0, "grass beyond")
+	assert_eq(px.call(at + Vector2(200.0 + great_m - 2.0, 0.0)), 1.0, "a great fire has more room")
+	assert_gt(small_m, Map3DSwardBare.M_PER_PX, "more than a texel of the picture, or a fire could fall between two")
+	assert_false(bare.follow(at, 1000.0), "it is not drawn again while nothing new is found")
+
+
 ## The square moves by whole texels, so a road's edge never crawls under a pan.
 func test_the_bare_square_keeps_its_grid() -> void:
 	for eye: Vector2 in [Vector2(3.3, 7.9), Vector2(-64001.7, 22999.1)]:
