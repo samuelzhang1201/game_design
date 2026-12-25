@@ -106,13 +106,16 @@ func test_the_names_are_cut_one_a_frame() -> void:
 	share.steps_a_frame = 5
 	var cuts := Map3DNameCuts.new(data, share)
 	add_child_autofree(cuts)
+	cuts.set_process(false)
 	var left := cuts.__uncut.size()
 	for i in 3:
+		cuts._process(0.0)
 		share.share_out()
 		await wait_process_frames(2)
 		assert_eq(cuts.__uncut.size(), left - 1 - i)
-	var uploads := data.balance["frame_uploads"]
+	var uploads := data.bal("frame_uploads")
 	data.balance["frame_uploads"] = 0.0
+	cuts._process(0.0)
 	share.share_out()
 	await wait_process_frames(2)
 	assert_eq(cuts.__uncut.size(), left - 3)

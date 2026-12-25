@@ -25,8 +25,9 @@ func _init(repo: DataRepository, share: FrameShare) -> void:
 			__uncut.append(named)
 
 
-func _ready() -> void:
-	FrameShare.soon(__share, __cutting)
+func _process(_delta: float) -> void:
+	if not __due:
+		FrameShare.soon(__share, __cutting)
 
 
 func __ask() -> bool:
@@ -48,5 +49,3 @@ func _draw() -> void:
 			Rect2(out_of_sight, Vector2.ONE), 1.0, named.cut)
 	if font == null or __uncut.is_empty():
 		queue_free()
-	else:
-		FrameShare.soon(__share, __cutting)
