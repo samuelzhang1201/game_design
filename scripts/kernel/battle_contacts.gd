@@ -302,7 +302,21 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 			at.clear()
 			guards.clear()
 	_reinforce(repo, state, mine + theirs, reach, events, refused)
+	__ground_of_all(repo, state, events)
 	state.contact_refused = refused
+
+
+## The ground of each battle that began in `events` and draws up from tomorrow is chosen for everybody
+## in it now, not for the two who met first; its `start` tells of that place.
+static func __ground_of_all(repo: DataRepository, state: GameState, events: Array) -> void:
+	for event: Dictionary in events:
+		if event["kind"] != "start":
+			continue
+		var battle := BattleSystem.edit_by_id(state, event["battle_id"])
+		if BattleDeployment.standoff_on(repo, battle):
+			BattleDeployment.choose_ground(repo, state, battle)
+			event["place_x_m"] = battle.at().x
+			event["place_y_m"] = battle.at().y
 
 
 ## What passes a far pair over (detect), by place in `mine`: `at_m` where each unit stands,

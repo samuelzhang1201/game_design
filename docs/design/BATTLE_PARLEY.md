@@ -41,7 +41,7 @@ The stand-off should be the tense, ceremonious moment before a medieval battle, 
 
 ## 4. When it opens
 
-- **Once per field battle**, when at least one unit of each side has formed on its line and before any round. It is the stand-off's own day: `battle_standoff_days` stays 1. The clock is stopped while a choice waits, as for every battle decision.
+- **Once per field battle**, on the day the lines stand drawn up (`GAME_RULES.md`, "Battles") and before any round. It adds no day: `battle_standoff_days` stays 1. The clock is stopped while a choice waits, as for every battle decision.
 - Only when each side has at least 500 fit men *(tune)*. Smaller fights go as today.
 - Never when a side is withdrawing or routed, or is a town's militia; never at a siege or a storm.
 - The same enemy host offers talks or calls a duel again only after 10 days *(tune)*. Within them the king may still call its men out, and the host may decline without paying for it. The king's rite is not bound by this.

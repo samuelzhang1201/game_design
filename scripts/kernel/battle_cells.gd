@@ -23,14 +23,19 @@ static func pitch_m(repo: DataRepository) -> int:
 	return cell_m(repo) + int(repo.bal("battle_line_gap_m"))
 
 
+## The way the files run, for both sides: from file -1 to file 1.
+static func across(axis: Vector2) -> Vector2:
+	return Vector2(-axis.y, axis.x)
+
+
 ## The centre of a cell, whole metres. `axis` runs from the defender to the attacker, `gap_m` is the
 ## open ground between the two fronts, and `place` the middle of it.
 static func centre(repo: DataRepository, place: Vector2i, axis: Vector2, side: String, line: int,
 		file: int, gap_m: int) -> Vector2i:
 	var back := axis if side == "att" else -axis
 	var depth := float(gap_m + cell_m(repo)) / 2.0 + float(line * pitch_m(repo))
-	var across := Vector2(-axis.y, axis.x) * float(file * pitch_m(repo))
-	return Vector2i((Vector2(place) + back * depth + across).round())
+	var aside := across(axis) * float(file * pitch_m(repo))
+	return Vector2i((Vector2(place) + back * depth + aside).round())
 
 
 ## The files both fronts can stand in and close along, in filling order. Never empty: with no open

@@ -119,3 +119,47 @@ func test_fill_ignores_the_order_of_the_side_list() -> void:
 	_fill(one, "att", ["f3", "f1", "f2", "f4"])
 	_fill(other, "att", ["f3", "f1", "f2", "f4"])
 	assert_eq(one.ground.cells, other.ground.cells)
+
+
+# --- in the order they come ---
+
+## Where each unit stands across the front, whole metres to its right, and which of them hold their ground.
+func _in_order(battle: Battle, side: String, across: Dictionary, formed: Array = []) -> void:
+	for code: String in formed:
+		battle.ground.formed_day[code] = 1
+	BattleLines.in_order(battle, side, across)
+
+
+func test_the_units_of_a_line_take_its_files_as_they_come() -> void:
+	var able := ["f1", "f2", "f3", "bow1", "bow2"]
+	var battle := _battle(able)
+	_fill(battle, "att", able, ["bow1", "bow2"])
+	assert_eq(_line(battle, "att", FRONT), ["f2", "f1", "f3"])
+	_in_order(battle, "att", {"f1": 4000, "f2": 9000, "f3": -2000, "bow1": -500, "bow2": 700})
+	assert_eq(_line(battle, "att", FRONT), ["f3", "f1", "f2"], "from the left to the right, as they stand")
+	assert_eq(_line(battle, "att", SECOND), ["bow1", "bow2", ""], "each line by itself, in the files it has")
+
+
+func test_a_unit_in_its_cell_keeps_it_while_the_others_change() -> void:
+	var able := ["f1", "f2", "f3"]
+	var battle := _battle(able)
+	_fill(battle, "att", able)
+	_in_order(battle, "att", {"f1": 9000, "f2": 5000, "f3": -5000}, ["f1"])
+	assert_eq(_line(battle, "att", FRONT), ["f3", "f1", "f2"])
+
+
+func test_units_at_the_same_place_keep_the_files_they_were_given() -> void:
+	var able := ["f1", "f2", "f3"]
+	var battle := _battle(able)
+	_fill(battle, "att", able)
+	_in_order(battle, "att", {"f1": 0, "f2": 0, "f3": 0})
+	assert_eq(_line(battle, "att", FRONT), ["f2", "f1", "f3"])
+
+
+func test_the_foe_keeps_his_files() -> void:
+	var battle := _battle(["a1", "a2"], ["d1", "d2"])
+	_fill(battle, "att", ["a1", "a2"])
+	_fill(battle, "def", ["d1", "d2"])
+	_in_order(battle, "att", {"a1": -100, "a2": 100, "d1": -100, "d2": 100})
+	assert_eq(_line(battle, "att", FRONT), ["a1", "a2", ""])
+	assert_eq(_line(battle, "def", FRONT), ["d2", "d1", ""])

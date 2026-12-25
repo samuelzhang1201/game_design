@@ -12,7 +12,7 @@ const SEED := 9471
 func _field(att: Array, def: Array, king_there := true) -> Dictionary:
 	var f := Drawn.field(SuiteData.with_standoff(SuiteData.repo()), SEED, att, def)
 	for day: int in 4:
-		if BattleTacticChoice.due(f.repo, f.battle):
+		if BattleTacticChoice.due(f.repo, f.state, f.battle):
 			break
 		Drawn.next_day(f)
 	var men: Array = f.state.characters.keys()

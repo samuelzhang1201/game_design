@@ -416,3 +416,54 @@ func test_field_battle_forms_stands_off_closes_then_fights() -> void:
 	var formed: int = battle.ground.formed_day.values().max()
 	assert_eq(first_round, formed + 1, "the first round comes on the day the stand-off ends")
 	assert_eq(int(battle.ground.joined_day), first_round)
+
+
+# --- the lines drawn up ---
+
+## Another of the crown's foot in the battle, `at` a place of its own.
+func _beside(f: Dictionary, index: int, at: Vector2i) -> String:
+	var code := String(f.codes[index])
+	_arm(f, code, "infantry")
+	_stand(f, code, at)
+	assert_true(BattleContacts.join(f.repo, f.state, 9446, code, "att"))
+	return code
+
+
+func test_the_lines_wait_for_a_front_unit_on_its_way() -> void:
+	var f := _fixture()
+	var late := _beside(f, 1, Vector2i(5000, -9000))   # its cell lies 5900 m away, at (5000, -3100)
+	var first := _formed_on_lines(f)
+	assert_false(BattleDeployment.drawn_up(f.repo, f.state, f.battle), "one is still on its way")
+	_day(f)
+	assert_eq(_at(f, late), Vector2i(5000, -3100))
+	assert_true(BattleDeployment.drawn_up(f.repo, f.state, f.battle))
+	assert_false(f.battle.ground.joined_day >= 0, "it stands off its day too")
+	_day(f)
+	assert_eq(int(f.battle.ground.joined_day), first + 2)
+
+
+func test_the_lines_wait_only_so_long() -> void:
+	var f := _fixture()
+	f.repo.balance["battle_form_wait_days"] = 2
+	var late := _beside(f, 1, Vector2i(5000, -60000))
+	var first := _formed_on_lines(f)
+	_day(f)
+	assert_false(BattleDeployment.drawn_up(f.repo, f.state, f.battle))
+	_day(f)
+	assert_true(BattleDeployment.drawn_up(f.repo, f.state, f.battle), "two days are out")
+	assert_false(f.battle.ground.joined_day >= 0)
+	_day(f)
+	assert_eq(int(f.battle.ground.joined_day), first + 3)
+	assert_eq(_formed(f, late), -1, "they close without it")
+
+
+func test_the_second_line_holds_nobody_up() -> void:
+	var f := _fixture()
+	var bows := String(f.codes[1])
+	_arm(f, bows, "archers")
+	_stand(f, bows, Vector2i(5000, -60000))
+	assert_true(BattleContacts.join(f.repo, f.state, 9446, bows, "att"))
+	var first := _formed_on_lines(f)
+	assert_true(BattleDeployment.drawn_up(f.repo, f.state, f.battle))
+	_day(f)
+	assert_eq(int(f.battle.ground.joined_day), first + 1)
