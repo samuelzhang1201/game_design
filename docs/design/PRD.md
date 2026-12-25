@@ -75,8 +75,8 @@ Build strictly in this order; each step is independently playtestable.
 **Status:** each step's own status below names the code or the issue it rests on; where the two disagree, the code is right and the line is to be mended. In short:
 
 - **Built**: Step 2, the houses' money and men (HE-1 to HE-3), the random events, the war of Step 8 as the enemy wages it.
-- **Built in part**: Step 1 (the council does not yet help less with the years), Step 4 (the relationship graph, with the rivals and friends that form by themselves), Step 5 and Step 7 (for Tomas's faction, as far as conspiracy), Step 6 (how the arcs end), Step 9 (the beats as far as the revolt), Step 10.
-- **Not built**: council debates (Step 3), new courtiers (Step 4), the revolt and deposition (Step 7), the chapter's close with its cards and the CHRONICLE (Step 6), the player's own sieges (Step 8).
+- **Built in part**: Step 1 (the council does not yet help less with the years), Step 3 (the debates and the king's ruling, but not their scene), Step 4 (the relationship graph, with the rivals and friends that form by themselves), Step 5 and Step 7 (for Tomas's faction, as far as conspiracy), Step 6 (how the arcs end), Step 9 (the beats as far as the revolt), Step 10.
+- **Not built**: new courtiers (Step 4), the revolt and deposition (Step 7), the chapter's close with its cards and the CHRONICLE (Step 6), the player's own sieges (Step 8).
 
 The arcs of §7 can be played into Year 3 and each comes to an ending; the scenes that tell the revolt and the chapter's close are missing.
 
@@ -85,7 +85,7 @@ The arcs of §7 can be played into Year 3 and each comes to an ending; the scene
 | Workstream | PRD | Weight | Done | Evidence |
 |---|---|---:|---:|---|
 | Base loop, council core, ambient events | BG, Steps 1–2, EV | 12 | 95% | Handlers and tests in place; CS-1.5 scaffolding phases missing |
-| Council politics | Steps 3–5, HE | 13 | 50% | The houses' purses, service, loans and gifts are built; Tomas's faction is built with the king's two orders against it. No debates (#1241, #1242), no recruitment (#1240), no blood feuds, no other faction (#1247) |
+| Council politics | Steps 3–5, HE | 13 | 50% | The houses' purses, service, loans and gifts are built; Tomas's faction is built with the king's two orders against it. The debates have no scene yet (#1242); no recruitment (#1240), no blood feuds, no other faction (#1247) |
 | Chapter story | Steps 6, 7, 9 | 22 | 65% | Act I, Act II and Act III as far as the conspiracy, the hungry crowd's last scene (C0-38), the chapter's close (C0-40), the faction's stages 1–4 and the arcs' outcomes are built; C0-33 to C0-35, stages 5–6, the cards' pictures and the CHRONICLE are not (Steps 6, 7 and 9 name their issues) |
 | Military | Step 8 | 20 | 75% | The invasion, field battles with orders, tactics and envoys, the enemy's sieges, garrisons and raids are built. The player cannot besiege a town, and of the area tasks only the search is built; an attacked host does not call its other columns (#1307) |
 | Intelligence and LEDGER | L0, M1–M6 | 8 | 90% | Reports, belief, spies, missives; supply, workshop, governors, audit, industry and trade all execute. The Spymaster cannot be set on one person (#1245) |
@@ -118,7 +118,7 @@ The arcs of §7 can be played into Year 3 and each comes to an ending; the scene
 
 - **CS-3.1** The kernel detects clashes; both ministers voice positions in one batched LLM call; player rules via `COUNCIL_DEBATE_RULE`.
 
-*Status: not built. `COUNCIL_DEBATE_RULE` is a data row that is refused (`ActionSystem.UNBUILT`). The kernel's half is #1241, the scene #1242.*
+*Status: built in part. The kernel finds the clash, the king rules from the letter that tells of it, and a debate left alone settles itself (`CouncilDebates`; `COUNCIL_SYSTEM.md`, "Council debates"). The scene in which both are heard is #1242.*
 
 ### Step 4 — Recruitment
 

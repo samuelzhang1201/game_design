@@ -39,6 +39,8 @@ var recent_outcomes: Array[OrderOutcome] = []
 var promises: Array[RoyalPromise] = []
 var event_state := EventState.new()
 var pending_event: PendingEvent = null
+## Two ministers fallen out over what the king did, until he rules (CouncilDebates); null for none.
+var debate: CouncilDebate = null
 
 const SEASONS := ["spring", "summer", "autumn", "winter"]
 
@@ -471,6 +473,7 @@ func to_dict() -> Dictionary:
 		"promises": encode_values(StateRecord.save_list(promises)),
 		"event_state": encode_values(event_state.to_dict()),
 		"pending_event": encode_values(pending_event.to_dict()) if pending_event != null else {},
+		"debate": encode_values(debate.to_dict()) if debate != null else {},
 		"province_owner": province_owner.duplicate(),
 		"territory_log": encode_values(StateRecord.save_list(territory_log)),
 		"world": encode_values(world.duplicate()),
@@ -562,7 +565,7 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 ## holds the same records, never written again (StateRecord, "SHARING").
 const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "military_events", "prisoner_batches", "prisoner_events",
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
-	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
+	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event", "debate",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
 	"battle_orders", "unit_tasks", "army_tasks",
 	"loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state", "couriers", "missives",
@@ -722,6 +725,10 @@ static func from_dict(d: Dictionary) -> GameState:
 	if not waiting.is_empty():
 		s.pending_event = PendingEvent.new()
 		s.pending_event.read(waiting)
+	var argued: Dictionary = decode_values(d.get("debate", {}))   # absent from an earlier save
+	if not argued.is_empty():
+		s.debate = CouncilDebate.new()
+		s.debate.read(argued)
 	# Saves written before territory could move carry neither key; an empty
 	# override dict is exactly "everything still belongs to the pack".
 	s.province_owner = d.get("province_owner", {}).duplicate()
