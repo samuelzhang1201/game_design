@@ -160,8 +160,8 @@ func test_the_record_names_each_units_tactic_and_the_hint() -> void:
 			BattleReport.enroll(f.state, f.battle, code, side)
 	var record := BattleReport.snapshot(f.repo, f.state, Drawn.ID)
 	assert_eq(record.hint, f.battle.conduct.hint)
-	for unit: Dictionary in record["participants"]:
-		assert_eq(unit["tactic"], f.battle.conduct.tactics[unit["code"]])
+	for unit in record.participants:
+		assert_eq(unit.tactic, f.battle.conduct.tactics[unit.code])
 	var realm := String(f.repo.resolve_realm("player_realm"))
 	assert_false(BattleReport.for_realm(f.repo, record, realm).has("foe_tactics"), "the lines never closed: nobody saw the foe's tactic")
 	record["rounds"] = 3

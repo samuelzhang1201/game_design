@@ -743,9 +743,13 @@ static func king_report_payload(repo: DataRepository, state: GameState, events: 
 			payload.settlements.append({"battle_id": id, "kind": "spoils", "strategic": int(event.get("spoils", 0)), "reason": Msg.make("letter.battle_spoils_at", {"place": event.get("place", Msg.make("letter.the_field"))})})
 		var active := BattleSystem.battle_by_id(state, id)
 		var codes := {}
-		var participants: Array = active.book.unit_entries.values() if active != null and not active.book.unit_entries.is_empty() else state.battle_records.get(str(id), {}).get("participants", [])
-		for row: Dictionary in participants:
-			codes[String(row.get("code", ""))] = true
+		var participants: Array = []
+		if active != null and not active.book.unit_entries.is_empty():
+			participants = active.book.unit_entries.values()
+		elif state.battle_records.has(str(id)):
+			participants = state.battle_records[str(id)].participants
+		for row: BattleRecord.UnitEntry in participants:
+			codes[row.code] = true
 		for code: String in codes:
 			if ArmySystem.realm_of(repo, code, state) != realm: continue
 			var unit := Units.record_or_start(repo, state, code)

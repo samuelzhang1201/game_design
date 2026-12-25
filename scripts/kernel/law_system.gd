@@ -247,7 +247,9 @@ static func prisoner_refusal(repo: DataRepository, state: GameState, batch: Pris
 	var battle_id := BattleSystem.canonical(state, batch.battle_id)
 	var battle := BattleSystem.battle_by_id(state, battle_id)
 	if battle == null:
-		battle = Battle.from_dict(state.battle_records.get(str(battle_id), {}))
+		# A record keeps no agreement of its own: only a battle's keys beside its own answer here.
+		var record: BattleRecord = state.battle_records.get(str(battle_id))
+		battle = Battle.from_dict(record.extra if record != null else {})
 	var cohort: MilitaryCohort = state.military_cohorts.get(batch.source_cohort)
 	var source := cohort.unit_code if cohort != null else ""
 	if source != "" and BattleRules.binds(battle, "noble_ransom", "allow", state.absolute_day(),

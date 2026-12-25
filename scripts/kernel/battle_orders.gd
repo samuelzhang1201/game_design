@@ -296,7 +296,9 @@ static func surrender(repo: DataRepository, state: GameState, battle: Battle, si
 		"prisoner_events", "king_state"])
 	battle = BattleSystem.edit_by_id(state, battle.id)   # the commit may have moved the record
 	var taken: Array[MenMove.OfCohort] = moves.filter(func(move: MenMove.OfCohort) -> bool: return not StoryPeople.moves_needed(repo, state, move))
-	battle.book.personnel_entries = candidate_battle.book.personnel_entries.duplicate(true)
+	battle.book.personnel_entries.clear()
+	for cohort_id: String in candidate_battle.book.personnel_entries:
+		battle.book.personnel_entries[cohort_id] = candidate_battle.book.personnel_entries[cohort_id].clone() as BattleRecord.PersonnelEntry
 	for code: String in codes:
 		var kept := __kept_row(repo, state, code)
 		if kept != null:

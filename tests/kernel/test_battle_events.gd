@@ -370,7 +370,7 @@ func test_a_day_whose_events_carry_no_place_is_reported_from_the_battle() -> voi
 		state.king_state.x_m = 480000
 		state.king_state.y_m = 310000
 		if over:
-			state.battle_records["430"] = f.battle.to_dict()
+			state.battle_records["430"] = BattleRecord.from_dict(f.battle.to_dict())
 			state.battles.clear()
 		else:   # he rides with his unit, which stands off the battle's place
 			var drawn := Regiment.edit_of(state, f.code)
@@ -586,3 +586,12 @@ func test_noble_charge_cannot_resume_a_routed_line_and_fallback_preserves_retrea
 	assert_eq(BattleEvents.choose(f.repo, f.state, event.token, "organize").status, "accepted")
 	assert_eq(BattleOrders.kind(f.battle, "att"), "retreat")
 	assert_true(f.state.regiments[f.code].tie.battle_retreat)
+
+
+## A save may say under `evidence` whom an event is about: read into the event's own keys.
+func test_an_older_rows_evidence_is_read_into_the_event() -> void:
+	var told := {"unit": "a", "side": "att", "food_source": "cache"}
+	var event := BattleEvent.from_dict({"token": "old", "battle_id": 1, "day": 2, "event_id": "ev_32", "selected": "", "received_day": -1,
+		"evidence": told})
+	assert_eq([event.unit, event.side, event.food_source], ["a", "att", "cache"])
+	assert_false(event.to_dict().has("evidence"))

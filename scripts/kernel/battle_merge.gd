@@ -181,12 +181,14 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Battle, gon
 	_fold_list(survivor.happenings.event_reinforcements_consumed, gone.happenings.event_reinforcements_consumed)
 	_fold_list(survivor.book.report_events, gone.book.report_events)
 	_fold_list(survivor.book.family_changes, gone.book.family_changes)
-	for entries: Dictionary in [survivor.book.personnel_entries, survivor.book.unit_entries]:   # the side an entry names is the merged battle's
-		for id: String in entries:
-			var entry: Dictionary = entries[id]
-			var side := BattleRules.side_of(survivor, String(entry.get("unit_code", entry.get("code", ""))))
-			if side != "":
-				entry["side"] = side
+	for entry: BattleRecord.PersonnelEntry in survivor.book.personnel_entries.values():   # the side an entry names is the merged battle's
+		var side := BattleRules.side_of(survivor, entry.unit_code)
+		if side != "":
+			entry.side = side
+	for entry: BattleRecord.UnitEntry in survivor.book.unit_entries.values():
+		var side := BattleRules.side_of(survivor, entry.code)
+		if side != "":
+			entry.side = side
 	for arrival in survivor.happenings.reinforcement_evidence:
 		var side := BattleRules.side_of(survivor, arrival.unit)
 		if side != "":

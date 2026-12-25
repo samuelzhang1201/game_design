@@ -115,10 +115,10 @@ static func place_of(state: GameState, id: int) -> Dictionary:
 	if battle != null:
 		return {} if battle.spot == null else {"town": battle.town,
 			"place_x_m": battle.spot.place_x_m, "place_y_m": battle.spot.place_y_m}
-	var record: Dictionary = state.battle_records.get(str(canonical(state, id)), {})
-	if not record.has("place_x_m"):
+	var record: BattleRecord = state.battle_records.get(str(canonical(state, id)))
+	if record == null or record.place_x_m == null:
 		return {}
-	return {"town": String(record.get("town", "")), "place_x_m": int(record["place_x_m"]), "place_y_m": int(record["place_y_m"])}
+	return {"town": record.town, "place_x_m": int(record.place_x_m), "place_y_m": int(record.place_y_m)}
 
 
 ## One step of a battle, with what happened in it.
@@ -462,9 +462,9 @@ static func settle_family_losses(repo: DataRepository, state: GameState, b: Batt
 			if refused.is_ok():
 				refused = charged
 			continue
-		if (b.book.family_loss_ids as Array).has(loss_id):
+		if b.book.family_loss_ids.has(loss_id):
 			continue
-		b.book.family_loss_ids = b.book.family_loss_ids + [loss_id]
+		b.book.family_loss_ids.append(loss_id)
 		b.book.family_changes = b.book.family_changes + charged.rows
 	return refused
 
@@ -557,7 +557,7 @@ static func close(repo: DataRepository, state: GameState, b: Battle, why: String
 		"att": att.duplicate(), "def": def.duplicate(), "rounds": b.rounds, "town": b.town,
 		"place_x_m": b.at().x, "place_y_m": b.at().y, "left": left.duplicate(true)})
 	BattleBreak.let_leavers_go(repo, state, b)
-	b.book.report_outcome = {"why": why, "winner": winner, "town": b.town}
+	b.book.report_outcome = BattleRecord.Outcome.new(why, winner, b.town)
 	BattleReport.note(b, events)
 	BattleReport.snapshot(repo, state, b.id)
 

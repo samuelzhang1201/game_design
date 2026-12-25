@@ -23,9 +23,9 @@ func _field(tactic: String, att := ["cavalry"], def := ["infantry"], losses := 1
 	f.battle.conduct.tactics = {f.horse: tactic}
 	while not BattleDeployment.closes_today(f.repo, f.state, f.battle):
 		_settle(f)
-	for entry: Dictionary in f.battle.book.personnel_entries.values():
-		if entry["unit_code"] == f.def[0]:
-			entry["counts"]["fit"] = int(entry["counts"]["fit"]) * losses
+	for entry: BattleRecord.PersonnelEntry in f.battle.book.personnel_entries.values():
+		if entry.unit_code == f.def[0]:
+			entry.counts["fit"] = int(entry.counts["fit"]) * losses
 	var ctx := Map3DContext.new(f.repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
 	ctx.game.state_fn = func() -> GameState: return f.state
 	ctx.game.clock_fn = func() -> int: return 1

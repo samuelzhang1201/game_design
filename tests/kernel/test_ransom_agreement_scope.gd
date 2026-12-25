@@ -73,7 +73,7 @@ func test_unfrozen_disposition_checks_actual_holder_and_source_in_live_and_archi
 		for archived: bool in [false, true]:
 			var f := _fixture(survivor)
 			if archived:
-				f.state.battle_records[str(survivor)] = f.state.battles[0].to_dict()
+				f.state.battle_records[str(survivor)] = BattleRecord.from_dict(f.state.battles[0].to_dict())
 				f.state.battles.clear()
 			for pair: Array in [["p1", "f1", true], ["f1", "p1", true], ["p1", "f2", false], ["p2", "f1", false], ["p2", "f2", false]]:
 				var batch := PrisonerBatch.new()

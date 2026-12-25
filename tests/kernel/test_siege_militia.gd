@@ -363,12 +363,12 @@ func test_the_letter_knows_a_militia_that_has_stood_down() -> void:
 		assert_eq(by_key["left@999.1." + code]["params"]["unit"], name)
 		if ended:
 			assert_eq(by_key["end@999"]["key"], "letter.battle.battle_end_withdrawn", "the enemy drew off, not we")
-			assert_eq(String(s.battle_records["999"]["participants"].filter(
-				func(p: Dictionary) -> bool: return p["code"] == code)[0]["label"]), name)
+			assert_eq(String(s.battle_records["999"].participants.filter(
+				func(p: BattleRecord.Participant) -> bool: return p.code == code)[0].label), name)
 		else:
 			var record := BattleReport.snapshot(repo, s, 999)
-			assert_eq(String(record["participants"].filter(
-				func(p: Dictionary) -> bool: return p["code"] == code)[0]["label"]), name, "and in the battle's record")
+			assert_eq(String(record.participants.filter(
+				func(p: BattleRecord.Participant) -> bool: return p.code == code)[0].label), name, "and in the battle's record")
 
 
 ## A contact that came to no battle has no record of it: its event says who met.
@@ -400,13 +400,13 @@ func test_an_older_saves_battle_learns_who_its_units_are() -> void:
 	var s: GameState = f.s
 	var battle := Battle.from_dict({"id": 999, "att": [f.unit], "def": [f.code]})
 	BattleReport.enroll(s, battle, f.code, "def")
-	var entry: Dictionary = battle.book.unit_entries[f.code]
-	var was := entry.duplicate(true)
-	entry.erase("label")
-	entry.erase("realm")
+	var entry := battle.book.unit_entries[f.code]
+	var was := entry.to_dict()
+	entry.unset("label")
+	entry.unset("realm")
 	s.battles.append(battle)
 	BattleReport.ensure(s)
-	assert_eq(battle.book.unit_entries[f.code], was)
+	assert_eq(battle.book.unit_entries[f.code].to_dict(), was)
 
 
 ## Forty of the host's men taken by the militia of a crown town: {s, town, main, rec, code}.

@@ -442,10 +442,10 @@ static func custody_observations(repo: DataRepository, state: GameState, realm: 
 		batches.assign(state.prisoner_batches.values())
 	else:
 		var told: Array[BattleReport.Custody] = []
-		var record: Dictionary = state.battle_records.get(str(battle_id), {})
-		if record.has("custody"):
-			StateRecord.load_list(record.custody, told)
-			observed_day = int(record.end_day)
+		var record: BattleRecord = state.battle_records.get(str(battle_id))
+		if record != null and record.holds("custody"):
+			told = record.custody
+			observed_day = record.end_day
 		else:
 			told = BattleReport.custody_batches(repo, state, battle_id)
 		batches.assign(told)
@@ -535,14 +535,14 @@ static func awaits_report(repo: DataRepository, state: GameState, code: String) 
 	for battle: Battle in state.battles:
 		for side: String in BattleSystem.SIDES:
 			if code in battle.side(side).units: return true
-	for record: Dictionary in state.battle_records.values():
+	for record: BattleRecord in state.battle_records.values():
 		var involved := false
-		for row: Dictionary in record.get("participants", []):
+		for row in record.participants:
 			if row.code == code: involved = true
 		if not involved: continue
 		var received := false
 		for report: Dictionary in state.king_state.battle_reports:
-			if int(report.get("details", {}).get("battle_id", -1)) == int(record.battle_id): received = true
+			if int(report.get("details", {}).get("battle_id", -1)) == record.battle_id: received = true
 		if not received: return true
 	return false
 

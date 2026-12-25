@@ -45,20 +45,20 @@ func test_600_and_700_unique_participants_and_wounded_captives() -> void:
 			MenMove.OfCohort.new(id, "wounded", "captured_current", 18),
 			MenMove.OfCohort.new(String(f.code) + ":noble", "fit", "captured_current", 3),
 			MenMove.OfCohort.new(String(f.code) + ":noble", "wounded", "captured_current", 2)], "Sixty intercepted survivors")).is_ok())
-	var totals: Dictionary = report.tally(f.state, f.battle)["att"]
+	var totals: Dictionary = report.tally(f.state, f.battle).att.to_dict()
 	assert_eq(totals, {"participants": 600, "fit": 430, "wounded": 70, "dead": 40, "captured": 60, "released": 0})
-	assert_eq(report.tally(f.state, f.battle, "commoner").att, {"participants": 540, "fit": 390, "wounded": 60, "dead": 35, "captured": 55, "released": 0})
-	assert_eq(report.tally(f.state, f.battle, "noble").att, {"participants": 60, "fit": 40, "wounded": 10, "dead": 5, "captured": 5, "released": 0})
+	assert_eq(report.tally(f.state, f.battle, "commoner").att.to_dict(), {"participants": 540, "fit": 390, "wounded": 60, "dead": 35, "captured": 55, "released": 0})
+	assert_eq(report.tally(f.state, f.battle, "noble").att.to_dict(), {"participants": 60, "fit": 40, "wounded": 10, "dead": 5, "captured": 5, "released": 0})
 	report.enroll(f.state, f.battle, f.extra, "att")
 	report.enroll(f.state, f.battle, f.extra, "att")
-	var second: Dictionary = report.tally(f.state, f.battle)["att"]
+	var second: Dictionary = report.tally(f.state, f.battle).att.to_dict()
 	assert_eq(second.participants, 700)
 	assert_eq(second.fit + second.wounded + second.dead + second.captured + second.released, 700)
-	var first: Dictionary = report.snapshot(f.repo, f.state, 5551)
+	var first: Dictionary = report.snapshot(f.repo, f.state, 5551).to_dict()
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	var controllers: Array[String] = [f.extra]
 	assert_true(PrisonerSystem.holder_defeated(f.repo, restored, f.enemy, controllers, "rescue-for-snapshot").is_ok())
-	assert_eq(report.snapshot(f.repo, restored, 5551), first, "The historical snapshot survives later civilian release and save/load")
+	assert_eq(report.snapshot(f.repo, restored, 5551).to_dict(), first, "The historical snapshot survives later civilian release and save/load")
 
 func test_surrender_captures_all_100_with_king_and_camp() -> void:
 	var f := _fixture()
@@ -112,7 +112,7 @@ func test_entry_baseline_excludes_previous_dead_and_captured() -> void:
 	cohort.dead = 10
 	cohort.captured_current = 10
 	report.enroll(f.state, f.battle, f.code, "att")
-	var totals: Dictionary = report.tally(f.state, f.battle).att
+	var totals: Dictionary = report.tally(f.state, f.battle).att.to_dict()
 	assert_eq(totals.participants, 160, "100 entrants plus the sixty noble entrants")
 	assert_eq(totals.dead, 0)
 	assert_eq(totals.captured, 0)
@@ -130,7 +130,7 @@ func test_departed_personnel_do_not_take_another_battles_losses() -> void:
 	assert_eq(report.tally(f.state, f.battle).att.fit, 600)
 	report.enroll(f.state, f.battle, f.code, "att")
 	assert_true(MilitaryRoster.transfer_units(f.repo, f.state, "here-deaths", [MenMove.OfUnit.new(f.code, "fit", "dead", 5)], "Losses after rejoining this battlefield").is_ok())
-	var totals: Dictionary = report.tally(f.state, f.battle).att
+	var totals: Dictionary = report.tally(f.state, f.battle).att.to_dict()
 	assert_eq(totals.participants, 600)
 	assert_eq(totals.dead, 5)
 	assert_eq(totals.fit, 595)
@@ -161,7 +161,7 @@ func test_outside_recovery_then_battle_deaths_never_create_negative_survivors() 
 	assert_true(MilitaryRoster.transition(f.repo, f.state, "outside-heal", [MenMove.OfCohort.new(id, "wounded", "fit", 20)], "Recovery away from this battle").is_ok())
 	report.enroll(f.state, f.battle, f.code, "att")
 	assert_true(MilitaryRoster.transfer_units(f.repo, f.state, "all-die-after-return", [MenMove.OfUnit.new(f.code, "fit", "dead", 600)], "Final casualties in this battle").is_ok())
-	assert_eq(report.tally(f.state, f.battle).att, {"participants": 600, "fit": 0, "wounded": 0, "dead": 600, "captured": 0, "released": 0})
+	assert_eq(report.tally(f.state, f.battle).att.to_dict(), {"participants": 600, "fit": 0, "wounded": 0, "dead": 600, "captured": 0, "released": 0})
 
 func test_production_day_phases_feed_surrendered_people_only_at_the_new_holder() -> void:
 	var f := _fixture()

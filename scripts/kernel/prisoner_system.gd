@@ -233,9 +233,9 @@ static func capture(repo: DataRepository, state: GameState, taking: Capture) -> 
 	var place: Variant = BattleSystem.place_label(repo, state, battle.town, battle.at()) if battle != null else Msg.make("prisoner.the_field")
 	var loss_id := "capture:" + taking.id
 	var charged := FamilyLosses.consume(repo, state, loss_id, taken, {"place": place, "order": Msg.make("battle.reason.capture")})
-	if charged.is_ok() and battle != null and not (battle.book.family_loss_ids as Array).has(loss_id):
+	if charged.is_ok() and battle != null and not battle.book.family_loss_ids.has(loss_id):
 		battle = BattleSystem.edit_by_id(state, taking.battle_id)
-		battle.book.family_loss_ids = battle.book.family_loss_ids + [loss_id]
+		battle.book.family_loss_ids.append(loss_id)
 		battle.book.family_changes = battle.book.family_changes + charged.rows
 	state.prisoner_batches.merge(batches)
 	CustodyEvent.file(state, taking.id, request, batches.keys())

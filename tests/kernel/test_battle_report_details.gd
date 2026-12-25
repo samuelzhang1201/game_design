@@ -41,17 +41,18 @@ func test_details_freeze_and_preserve_600_accounting() -> void:
 		[MenMove.OfCohort.new("home", "fit", "captured_current", 60)], "Intercepted survivors")).is_ok())
 	assert_eq(int(state.military_cohorts.home.fit), 430, "capture transfers the remaining sixty from fit personnel")
 	var record := BattleReport.snapshot(repo, state, 53)
-	for key: String in ["place", "duration_days", "participants", "formations", "orders", "events", "equipment", "supplies", "family_changes", "outcome"]:
-		assert_has(record, key)
+	for key: String in ["place", "duration_days", "participants", "formations", "orders", "events", "equipment", "supplies", "family_changes"]:
+		assert_has(record.to_dict(), key)
+	assert_null(record.outcome, "it is not over")
 	assert_eq(record.personnel.att.participants, 600)
 	assert_eq(record.personnel.att.fit + record.personnel.att.wounded + record.personnel.att.dead + record.personnel.att.captured, 600)
-	var frozen := JSON.stringify(record)
+	var frozen := JSON.stringify(record.to_dict())
 	var batch: PrisonerBatch = state.prisoner_batches.values()[0]
 	var selection := PrisonerBatch.Selection.new()
 	selection.batch_id = batch.id
 	selection.count = 10
 	assert_true(PrisonerSystem.release(repo, state, "p53-release", [selection], "Civilian release").is_ok())
-	assert_eq(JSON.stringify(BattleReport.snapshot(repo, state, 53)), frozen)
+	assert_eq(JSON.stringify(BattleReport.snapshot(repo, state, 53).to_dict()), frozen)
 
 func test_result_is_visible_on_delivery() -> void:
 	_capture()
@@ -128,8 +129,8 @@ func test_the_men_of_a_unit_that_broke_have_fled() -> void:
 ## A save from before a record told who fled still opens: what it does not hold is not made up.
 func test_a_record_without_the_fled_tells_only_what_it_holds() -> void:
 	var record := BattleReport.snapshot(repo, state, 53)
-	for unit: Dictionary in record.participants:
-		unit.erase("fled")
+	for unit in record.participants:
+		unit.unset("fled")
 	var told: Dictionary = BattleReport.for_realm(repo, record, player).personnel
 	assert_eq(told.enemy.brought, 500)
 	assert_false(told.enemy.has("fled"))
@@ -161,7 +162,7 @@ func test_departed_unit_supplies_stay_at_departure_when_battle_ends_later() -> v
 	BattleReport.leave(state, battle, "home")
 	Regiment.edit_of(state, "home").supplies = 20
 	var record := BattleReport.snapshot(repo, state, 53)
-	assert_eq(record.supplies[0], {"unit_code": "home", "before": 100, "after": 80})
+	assert_eq(record.supplies[0].to_dict(), {"unit_code": "home", "before": 100, "after": 80})
 
 func test_rejoining_unit_supplies_follow_its_returned_service() -> void:
 	Regiment.edit_of(state, "home").supplies = 80
@@ -171,14 +172,14 @@ func test_rejoining_unit_supplies_follow_its_returned_service() -> void:
 	Regiment.edit_of(state, "home").supplies = 15
 	BattleReport.leave(state, battle, "home")
 	Regiment.edit_of(state, "home").supplies = 5
-	assert_eq(BattleReport.snapshot(repo, state, 53).supplies[0], {"unit_code": "home", "before": 100, "after": 15})
+	assert_eq(BattleReport.snapshot(repo, state, 53).supplies[0].to_dict(), {"unit_code": "home", "before": 100, "after": 15})
 
 func _later_holder_defeat(controller_realm: String) -> Dictionary:
 	_capture()
 	BattleReport.snapshot(repo, state, 53)
 	var first := _terminal_payload(53)
 	BattleEvents.receive_report(state, first)
-	var original: String = JSON.stringify(state.battle_records["53"])
+	var original: String = JSON.stringify(state.battle_records["53"].to_dict())
 	assert_eq(BattlePresentation.prisoner_view(repo, state, player).current_count, 60)
 	state.day += 1
 	Unit.edit_of(state, "away").kingdom_code = controller_realm
@@ -198,7 +199,7 @@ func _later_holder_defeat(controller_realm: String) -> Dictionary:
 	assert_eq(payload.custody[0].battle_id, 53, "Capture attribution stays with A")
 	assert_eq(payload.custody[0].origin_label, repo.realm_label(enemy))
 	BattleEvents.receive_report(state, payload)
-	assert_eq(JSON.stringify(state.battle_records["53"]), original)
+	assert_eq(JSON.stringify(state.battle_records["53"].to_dict()), original)
 	return payload
 
 func _terminal_payload(id: int) -> Dictionary:
