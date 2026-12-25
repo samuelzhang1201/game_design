@@ -99,7 +99,7 @@ func test_the_frame_fits_inside_the_viewport_with_all_art_installed() -> void:
 		"the frame's bottom edge (%.1f) fits inside the %d-tall viewport" % [rect.end.y, int(viewport.y)])
 
 
-## The marshal's monthly report has a row per land regiment, far more than
+## The marshal's monthly report has a line a town and one a regiment in the field, more than
 ## the desk's height: the desk scrolls its facts, so the frame stays inside
 ## the window and Show on map stays in reach.
 func test_a_long_marshal_report_scrolls_inside_the_desk() -> void:
@@ -115,7 +115,7 @@ func test_a_long_marshal_report_scrolls_inside_the_desk() -> void:
 	var ms := r.missive_screen()
 	ms.select(id)
 	await wait_process_frames(2)
-	assert_gt(ms.get_node("%LetterFacts").get_child_count(), 8, "a row per regiment")
+	assert_gt(ms.get_node("%LetterFacts").get_child_count(), 8, "a line a town")
 	var viewport := r.get_viewport_rect().size
 	var frame := ms.get_node("%Frame") as Control
 	assert_true(frame.get_global_rect().end.y <= viewport.y + 0.5,

@@ -124,7 +124,7 @@ func test_a_day_with_events_files_one_letter_and_a_quiet_day_none() -> void:
 	assert_eq(facts.filter(func(f: Missive.Fact) -> bool: return Words.text(repo, s, f.label) == "Supplies gone").size(), 1,
 		"the hungry regiment's 'empty' event is in the letter")
 
-func test_the_marshals_report_has_a_row_per_land_regiment_and_resets_the_month() -> void:
+func test_the_marshals_report_has_every_regiment_on_a_line_and_resets_the_month() -> void:
 	var code := _land()
 	var town: String = TownStores.realm_towns(repo, s)[0]
 	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
@@ -135,7 +135,7 @@ func test_the_marshals_report_has_a_row_per_land_regiment_and_resets_the_month()
 	assert_eq(int(s.supply_lines[code].m_fee), 0, "the month starts afresh")
 	var m := MonthLetters.marshal(repo, s, 1, rows)
 	assert_eq(m.kind, "supply_month")
-	assert_true(m.facts.size() >= rows.size())
+	assert_not_null(m.fact("days@" + code))
 	row["days"] = ArmyStores.days_in_hand(50, 0)
 	m = MonthLetters.marshal(repo, s, 1, [row])
 	assert_string_starts_with(Words.text(repo, s, m.fact("days@" + code).told()), "no one left to feed", "never 999 days")

@@ -400,9 +400,11 @@ static func __regiments_by(events: Array) -> Dictionary:
 	return out
 
 
-## "A, B and C" of regiments.
+## "A, B and C" of regiments; one alone is its name.
 static func names_of(codes: Array) -> Dictionary:
 	var labels: Array = codes.map(func(code: String) -> Dictionary: return Msg.make("words.regiment", {"regiment": code}))
+	if labels.size() == 1:
+		return labels[0]
 	return Msg.make("words.and", {"items": labels.slice(0, -1), "last": labels.back()})
 
 

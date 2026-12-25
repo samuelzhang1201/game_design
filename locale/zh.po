@@ -15644,19 +15644,22 @@ msgid "letter.dues.choice"
 msgstr "{press}{forgive}"
 
 msgid "letter.dues.forgive"
-msgstr "免除，这笔金子就没了，但它对您的态度会升 {worth}。"
+msgstr "免除则一笔勾销，态度升 {worth}。"
 
 msgid "letter.dues.forgive_small"
-msgstr "免除，这笔金子就没了；数目太小，也换不来它的好感。"
+msgstr "免除则一笔勾销，数目太小，换不来好感。"
+
+msgid "letter.dues.of_kin"
+msgstr "{kept}{kin}"
 
 msgid "letter.dues.party"
 msgstr "陛下，{house}家族本月该缴 {dues} 金的税，扣下了 {gold} 金。它这样做，是与对抗王室的贵族们同进退。"
 
 msgid "letter.dues.press"
-msgstr "催缴，能收回 {gold} 金，但它对您的态度会降 {lost}。"
+msgstr "催缴可收回 {gold} 金，它对您的态度降 {lost}。"
 
 msgid "letter.dues.press_empty"
-msgstr "它的家财已空，眼下催也催不出什么。"
+msgstr "它家财已空，眼下催不出什么。"
 
 msgid "letter.dues.regard"
 msgstr "陛下，{house}家族本月该缴 {dues} 金的税，扣下了 {gold} 金。这一家对您的态度是 {regard_signed}。"
@@ -15798,6 +15801,9 @@ msgstr "{house} 家"
 
 msgid "letter.label.faction_stage"
 msgstr "已发展到"
+
+msgid "letter.label.fed_town"
+msgstr "{town}"
 
 msgid "letter.label.good_a_month"
 msgstr "每月{Good}"
@@ -15998,7 +16004,7 @@ msgid "letter.loan.taken_tariff"
 msgstr "{town}的岁入，每月一笔，直到还清"
 
 msgid "letter.marshal.cut"
-msgstr "通往{regiments}的补给路断了，路不通，什么也送不到。"
+msgstr "通往{regiments}的补给路断了，打通之前什么也送不到。"
 
 msgid "letter.marshal.fed_in"
 msgstr "由{town}就地供给"
@@ -16026,6 +16032,9 @@ msgstr "携带 {carry} 天中尚余 {days_as_days} · {where}"
 
 msgid "letter.marshal.row_none"
 msgstr "已无人需要供养"
+
+msgid "letter.marshal.town_feeds"
+msgstr "供养 {count}，手头最少的也有 {days_as_days}"
 
 msgid "letter.marshal.unfed"
 msgstr "没有城镇供给{regiments}，随身的补给 {days_as_days}后就会吃完。请指定一座城镇供给，或让他们进驻我们的城镇。"
@@ -21567,6 +21576,10 @@ msgstr "{province}"
 
 msgid "words.regiment"
 msgstr "{regiment}"
+
+msgid "words.regiments"
+msgid_plural "words.regiments"
+msgstr[0] "{n} 个团"
 
 msgid "words.semi"
 msgstr "；"

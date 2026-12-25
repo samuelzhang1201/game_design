@@ -65,10 +65,11 @@ static func dues_withheld(repo: DataRepository, state: GameState, families: Arra
 	var orders: Array[OrderOffer] = []
 	var province := ""
 	for family: String in families:
-		facts.append(__sentence("withheld@" + family, __withheld_said(repo, state, family)))
+		var kept := __withheld_said(repo, state, family)
 		var kin := __kin_of(state, family)
 		if kin != "":
-			facts.append(__sentence("kin@" + family, Msg.make(String(KIN[kin]), {"character": kin})))
+			kept = Msg.make("letter.dues.of_kin", {"kept": kept, "kin": Msg.make(String(KIN[kin]), {"character": kin})})
+		facts.append(__sentence("withheld@" + family, kept))
 		facts.append(__sentence("choice@" + family, __choice_said(repo, state, family)))
 		var voice := MapManors.house_voice(repo, state, family)
 		if voice in state.council.values():
@@ -93,7 +94,8 @@ static func __withheld_said(repo: DataRepository, state: GameState, family: Stri
 			gold = int(entry.delta)
 			for_party = Msg.key_of(entry.reason) == "house.reason.withheld_for_party"
 	var month: HouseContract.Month = RealmEconomy.purses(repo, state).houses.get(family)
-	var said := {"house": family, "gold": gold, "dues": maxi(month.dues if month != null else 0, gold)}
+	var said := {"house": family, "gold": Intel.num(gold),
+		"dues": Intel.num(maxi(month.dues if month != null else 0, gold))}
 	if for_party:
 		return Msg.make("letter.dues.party", said)
 	said["regard_signed"] = HouseContract.regard(repo, state, family)
@@ -105,7 +107,7 @@ static func __choice_said(repo: DataRepository, state: GameState, family: String
 	var book := HouseBook.of(state, family)
 	var press := Msg.make("letter.dues.press_empty")
 	if book.purse > 0:
-		press = Msg.make("letter.dues.press", {"gold": mini(book.unpaid, book.purse),
+		press = Msg.make("letter.dues.press", {"gold": Intel.num(mini(book.unpaid, book.purse)),
 			"lost": absi(int(repo.bal("house_memory_press")))})
 	var worth := HouseContract.forgive_worth(repo, state, family)
 	return Msg.make("letter.dues.choice", {"press": press,
@@ -133,7 +135,8 @@ static func steward(repo: DataRepository, state: GameState, tick: int) -> Missiv
 			+ RealmEconomy.figure(repo, state, "economy.provinces.%s.urban_population" % code)
 		total += p.tax
 		facts.append(Missive.Said.new("province@" + code, Msg.make("letter.label.province", {"province": code}),
-			Msg.make("letter.steward.province", {"tax": p.tax, "strategic": p.strategic, "civil": p.civil, "people": people})))
+			Msg.make("letter.steward.province", {"tax": Intel.num(p.tax), "strategic": Intel.num(p.strategic),
+				"civil": Intel.num(p.civil), "people": Intel.num(people)})))
 	var owed := 0
 	for family: String in state.houses:
 		owed += HouseBook.of(state, family).unpaid
@@ -157,16 +160,17 @@ static func steward_judges(state: GameState, letter: Missive, concerns: Array) -
 	for concern: Dictionary in concerns:
 		if STEWARD_MATTERS.has(concern["told"]):
 			matters.append(Msg.make(String(STEWARD_MATTERS[concern["told"]]), {"day": concern["day"]} if concern.has("day") \
-				else {"value": int(concern["value"]), "line": int(concern["line"])}))
+				else {"value": Intel.num(int(concern["value"])), "line": Intel.num(int(concern["line"]))}))
 	var facts := __opening(matters, Msg.make("letter.steward.well",
-		{"gold": int(state.metrics["treasury"]), "grain": int(state.metrics["grain"])}))
+		{"gold": Intel.num(int(state.metrics["treasury"])), "grain": Intel.num(int(state.metrics["grain"]))}))
 	facts.append_array(letter.facts)
 	letter.facts = facts
 
 
 ## The Marshal's month, of SupplyLines.settle_month's `rows`: what he says of the regiments'
-## food, what the lines cost, and a line a land regiment, those in trouble first — his CLAIM of
-## what arrived, beside days in hand, load, point, rate, road, cartage and purchases.
+## food, what the lines cost, and a line for each land regiment in trouble, in the field or on a
+## supply line — his CLAIM of what arrived, beside days in hand, load, point, rate, road and
+## cartage. The regiments their own town feeds well are one line a town.
 static func marshal(repo: DataRepository, state: GameState, tick: int, rows: Array) -> Missive:
 	var in_trouble := {}
 	for matter: String in MARSHAL_MATTERS:
@@ -184,7 +188,7 @@ static func marshal(repo: DataRepository, state: GameState, tick: int, rows: Arr
 		matters.append(Msg.make(String(MARSHAL_MATTERS[matter]), {
 			"regiments": MissiveWriter.names_of(of_it.map(func(row: Dictionary) -> String: return row["code"])),
 			"days": int(repo.bal("army_supply_low_days")) if matter == HUNGRY else __fewest_days(of_it)}))
-	sorted.append_array(others)
+	sorted.append_array(others.filter(func(row: Dictionary) -> bool: return __fed_well_at(repo, state, row) == ""))
 	var fewest := __fewest_days(rows)
 	var facts := __opening(matters, Msg.make("letter.marshal.no_mouths") if fewest == ArmyStores.NO_ONE_EATS \
 		else Msg.make("letter.marshal.well", {"days": fewest}))
@@ -192,8 +196,32 @@ static func marshal(repo: DataRepository, state: GameState, tick: int, rows: Arr
 	for row: Dictionary in sorted:
 		facts.append(Missive.Said.new("days@" + String(row["code"]), Msg.make("letter.label.regiment", {"regiment": String(row["code"])}),
 			__regiment_said(repo, state, row)))
+	facts.append_array(__towns_that_feed(repo, state, others))
 	return Missive.new("supply_month", "truth", state.absolute_day(), __home(repo, state),
 		__title("letter.title.supply_month", tick), facts)
+
+
+## The town of ours that feeds a regiment in quarters, no wagon sent to it this month; "" for one
+## on a line, in the field or with nobody left.
+static func __fed_well_at(repo: DataRepository, state: GameState, row: Dictionary) -> String:
+	if row["town"] != "" or int(row["claimed"]) > 0 or int(row["fee"]) > 0 or int(row["days"]) == ArmyStores.NO_ONE_EATS:
+		return ""
+	return SupplyLines.home_town(repo, state, String(row["code"]))
+
+
+## A line a town that feeds the regiments of `rows` in quarters: how many, and the fewest days one has.
+static func __towns_that_feed(repo: DataRepository, state: GameState, rows: Array) -> Array[Missive.Fact]:
+	var quartered := {}
+	for row: Dictionary in rows:
+		var town := __fed_well_at(repo, state, row)
+		if town != "":
+			(quartered.get_or_add(town, []) as Array).append(row)
+	var facts: Array[Missive.Fact] = []
+	for town: String in quartered:
+		facts.append(Missive.Said.new("fed@" + town, Msg.make("letter.label.fed_town", {"town": town}),
+			Msg.make("letter.marshal.town_feeds", {"count": Msg.make("words.regiments", {"n": quartered[town].size()}),
+				"days": __fewest_days(quartered[town])})))
+	return facts
 
 
 static func __fewest_days(rows: Array) -> int:
@@ -217,7 +245,7 @@ static func __trouble_of(repo: DataRepository, state: GameState, row: Dictionary
 			return FRONT
 	var entry := Regiment.of(state, code)
 	if row["town"] == "" and days < Calendar.DAYS_PER_TICK and SupplyLines.home_town(repo, state, code) == "" \
-			and entry.march.route_m.is_empty() and not entry.tie.captured:
+			and entry.order != ArmySystem.ORDER_MARCH and not entry.tie.captured:
 		return UNFED
 	return ""
 

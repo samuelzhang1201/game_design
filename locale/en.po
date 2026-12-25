@@ -16026,19 +16026,22 @@ msgid "letter.dues.choice"
 msgstr "{press} {forgive}"
 
 msgid "letter.dues.forgive"
-msgstr "Forgive it, and the gold is gone, but its regard rises by {worth}."
+msgstr "Forgiving strikes the debt out and wins you {worth}."
 
 msgid "letter.dues.forgive_small"
-msgstr "Forgive it, and the gold is gone; so small a sum will not win you its regard."
+msgstr "Forgiving strikes the debt out; so small a sum wins you nothing."
+
+msgid "letter.dues.of_kin"
+msgstr "{kept} {kin}"
 
 msgid "letter.dues.party"
 msgstr "My lord, House {house} has kept back {gold} gold of the {dues} it owes you this month. It does so with the lords who stand against the crown."
 
 msgid "letter.dues.press"
-msgstr "Press the house, and {gold} gold comes in, but its regard for you falls by {lost}."
+msgstr "Pressing brings in {gold} gold and costs you {lost} of its regard."
 
 msgid "letter.dues.press_empty"
-msgstr "Its purse is empty, so there is nothing to press it for yet."
+msgstr "Its purse is empty: there is nothing to press for yet."
 
 msgid "letter.dues.regard"
 msgstr "My lord, House {house} has kept back {gold} gold of the {dues} it owes you this month. Its regard for you stands at {regard_signed}."
@@ -16182,6 +16185,9 @@ msgstr "House {house}"
 
 msgid "letter.label.faction_stage"
 msgstr "It has come to"
+
+msgid "letter.label.fed_town"
+msgstr "{town}"
 
 msgid "letter.label.free_days_left"
 msgstr "House {house} — fewest free days left"
@@ -16472,6 +16478,9 @@ msgstr "no one left to feed"
 msgid "letter.marshal.row_unmanned"
 msgstr "no one left to feed · {where}{loss} · {arrived} units arrived · {fee} gold cartage"
 
+msgid "letter.marshal.town_feeds"
+msgstr "feeds {count}, none with under {days_as_days} in hand"
+
 msgid "letter.marshal.unfed"
 msgstr "no town feeds {regiments}, and what they carry runs out in {days_as_days}. Name a town to supply them, or bring them into one of ours."
 
@@ -16503,10 +16512,10 @@ msgid "letter.order.debate_side"
 msgstr "Take the side of {character}"
 
 msgid "letter.order.dues_forgive"
-msgstr "FORGIVE HOUSE {house_upper} THE DUES"
+msgstr "FORGIVE HOUSE {house} THE DUES"
 
 msgid "letter.order.dues_press"
-msgstr "PRESS HOUSE {house_upper} FOR THE DUES"
+msgstr "PRESS HOUSE {house} FOR THE DUES"
 
 msgid "letter.order.loan_repay"
 msgstr "Repay {gold} gold"
@@ -22355,6 +22364,11 @@ msgstr "{province}"
 
 msgid "words.regiment"
 msgstr "{regiment}"
+
+msgid "words.regiments"
+msgid_plural "words.regiments"
+msgstr[0] "{n} regiment"
+msgstr[1] "{n} regiments"
 
 msgid "words.semi"
 msgstr "; "
