@@ -379,7 +379,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Enemy | `enemy_ai`, `enemy_targets`, `enemy_host_march`, `enemy_garrison` | the raider hosts' minds: modes and orders (a host under a parley's truce is in `TRUCE` until its columns' `let_go_until`); what a host could take and its pick; a host on the ground (meals, stations, deployments); a host that goes on from its town and the garrison it leaves, a host of its own in `ai_hosts` whose `parent` is the host that left it; its key is only a name |
 | Supply | `supply_lines`, `supply_road`, `road_loss` | the lines and their day, a line as it stands and its month to come, what is taken on the way |
 | Intelligence | `intel`, `sighting`, `scouted_on`, `scouted_on`, `spy_system` | what the crown knows; ghosts; spies |
-| Couriers and letters | `courier_system`, `courier`, `courier_order`, `courier_card`, `missive`, `missive_log`, `missive_writer`, `supply_letters`, `weather` | couriers on roads, letters, weather |
+| Couriers and letters | `courier_system`, `courier`, `courier_order`, `courier_card`, `missive`, `missive_log`, `missive_writer`, `army_letters`, `weather` | couriers on roads, letters, weather |
 | War room | `war_room`, `war_draft` (one draft), `war_drafts` (the review and the seal of them all), `war_plans`, `war_front`, `war_sheets`, `war_folio`, `war_ground`, `war_economy`, `war_marks`, `war_piece_slip` | the war room's drafts, plans and readings |
 
 ## 8. Determinism

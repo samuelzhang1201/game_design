@@ -312,10 +312,7 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 				MissiveLog.add(data, state, host_news)
 			var fights: Array = day_battles + SiegeSystem.news(day_siege) + RaidSystem.news(day_raid)
 			BattleLetters.route(data, state, fights)
-			if not day_supply.is_empty():
-				SupplyLetters.file(data, state, day_supply)
-			if not day_conduct.is_empty():
-				MissiveLog.add(data, state, MissiveWriter.conduct_dispatch(data, state, day_conduct))
+			ArmyLetters.file(data, state, day_supply + day_conduct)
 		"MONTH_END_IF_NEEDED":
 			if state.day_resolution.closes_month():
 				var pieces := __month_pieces(state)
@@ -609,10 +606,7 @@ func _after_battles(state: GameState) -> void:
 	# a house's unpaid regiment held by a battle goes home the day it is free
 	ArmyPay.unpaid_leave(data, state)
 	# day_supply holds all of the day's supply news now
-	if not day_supply.is_empty():
-		SupplyLetters.file(data, state, day_supply)
-	if not day_conduct.is_empty():
-		MissiveLog.add(data, state, MissiveWriter.conduct_dispatch(data, state, day_conduct))
+	ArmyLetters.file(data, state, day_supply + day_conduct)
 
 ## The regiments that came to rest on the last day and were not told of before
 ## (ArmyMarch.untold_arrivals), for the news bar.

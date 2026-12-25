@@ -114,10 +114,10 @@ func test_a_day_with_events_files_one_letter_and_a_quiet_day_none() -> void:
 	# (warnings read after foraging)
 	ConductHelpers.set_food(repo, ArmyTerrain.province_of(repo, s, Units.row(repo, code, s)), 0)
 	engine.advance_day(s)
-	var supply: Array = s.missives.filter(func(m: Missive) -> bool: return m.kind == "supply" and m.supply != null)
+	var supply: Array = s.missives.filter(func(m: Missive) -> bool: return m.title["key"] == "letter.title.supply_empty")
 	assert_eq(supply.size(), 1)
 	engine.advance_day(s)                 # nothing new to say
-	supply = s.missives.filter(func(m: Missive) -> bool: return m.kind == "supply" and m.supply != null)
+	supply = s.missives.filter(func(m: Missive) -> bool: return m.title["key"] == "letter.title.supply_empty")
 	assert_eq(supply.size(), 1)
 	assert_true(s.missives.size() >= before + 1)
 	var facts: Array = supply[0].facts

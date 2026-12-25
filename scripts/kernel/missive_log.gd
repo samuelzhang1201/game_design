@@ -72,7 +72,7 @@ static func orders_of(repo: DataRepository, state: GameState, m: Missive) -> Arr
 	elif m.kind == "debate":
 		out = CouncilDebates.offers(state, m.day)
 	elif m.supply != null:
-		out = SupplyLetters.offers(repo, state, m.supply)
+		out = ArmyLetters.offers(repo, state, m.supply)
 	else:
 		for kept in m.orders:
 			out.append(kept.copy())

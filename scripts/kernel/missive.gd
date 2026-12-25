@@ -138,8 +138,8 @@ class Terms:
 		return ALWAYS
 
 
-## What a letter of supply news is about (SupplyLetters.about), and whether later days' news of the
-## same kind is written on it.
+## What a letter of the Marshal's on supplies, deserters or plunder is about (ArmyLetters.about).
+## `gathers` is only read and kept: letters of older saves have it.
 class SupplyNews:
 	extends StateRecord
 	const ALWAYS: Array[String] = ["about"]
@@ -204,7 +204,7 @@ var orders: Array[OrderOffer] = []
 var opened := false  ## the king has had it on his desk
 var seen := false    ## he has seen it in its dialog, not on the board (GameState.missives_seen_id)
 var bond: Terms = null         ## a bond's page while the bond stands
-var supply: SupplyNews = null  ## a letter of supply news
+var supply: SupplyNews = null  ## a letter on supplies, deserters or plunder
 var battle: Fought = null      ## a report of one battle
 
 

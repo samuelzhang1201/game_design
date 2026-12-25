@@ -3,7 +3,7 @@ const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const H := preload("res://tests/kernel/conduct_helpers.gd")
 ## The marshal's report: the
-## conduct events of a day as ONE supply-kind letter, filed by the kernel.
+## conduct events as supply-kind letters, filed by the kernel (which goes into which: test_army_letters.gd).
 
 var repo: DataRepository
 var state: GameState
@@ -23,7 +23,7 @@ func before_each() -> void:
 
 
 func _reports() -> Array:
-	return state.missives.filter(func(m: Missive) -> bool: return Words.text(repo, state, m.title) == "Marshal's report")
+	return state.missives.filter(func(m: Missive) -> bool: return m.title["key"] in ["letter.title.plunder", "letter.title.deserting"])
 
 
 func _place(c: String, province: String) -> void:
@@ -60,8 +60,8 @@ func test_letter_for_each_event_type() -> void:
 		{"type": "deserting_big", "regiment": c}]
 	var m := MissiveWriter.conduct_dispatch(repo, state, events)
 	assert_eq(m.kind, "supply")
-	assert_eq(Words.text(repo, state, m.title), "Marshal's report")
-	assert_eq(m.subject.code, c)
+	assert_eq(m.supply.about, ["forage_unlawful@" + c, "forage_incident@" + c, "forage_havoc@" + prov, "stripped_bare@" + prov,
+		"deserting@" + c, "deserting_big@" + c])
 	assert_eq(m.facts.size(), 6)
 	assert_eq(m.facts[0].told(), Msg.make("conduct.forage_unlawful", {"regiment": c, "province": prov}))
 	assert_eq(m.facts[1].told(), Msg.make("conduct.forage_incident", {"regiment": c, "province": prov, "kingdom": kingdom}))
@@ -111,7 +111,7 @@ func test_stripped_bare_event_names_the_last_taker() -> void:
 	assert_eq(String(ev[0]["regiment"]), last, "the last taker in code order")
 
 
-func test_engine_files_one_letter_a_day() -> void:
+func test_engine_files_the_days_plunder() -> void:
 	var units := H.land_units(repo, state)
 	var a := String(units[0])
 	var prov := H.foreign_province(repo, state)

@@ -1,55 +1,71 @@
-class_name SupplyLetters
+class_name ArmyLetters
 extends RefCounted
-## How supply news reaches the king. A regiment that has nothing left to eat and a line that is cut
-## write a letter of their own, one a day for each. Everything else is gathered: one letter stays open
-## for `supply_letter_days` and grows a line for each piece of news. A letter's title names whom it is
-## about, and it offers the supply order that would help (`offers`).
+## How the Marshal's news reaches the king: what his regiments have to eat, who deserts and who
+## plunders. What is urgent (`AT_ONCE`) writes a letter of its own on its day. Everything else is
+## gathered, one letter for each title: it stays open for `army_letter_days` and grows a line for each
+## piece of news. A title names whom the letter is about, and stands once in those days: urgent news
+## that would repeat one grows that letter. A letter about supplies offers the supply order that would
+## help (`offers`).
 
-## The events that write a letter of their own, with its title.
-const OWN: Dictionary[String, String] = {"empty": "letter.title.supply_empty", "cut": "letter.title.supply_cut"}
-## The events about a town, whichever regiment met them.
-const OF_TOWNS: Array[String] = ["town_dry", "town_low"]
+const SUPPLIES := "letter.title.supply"  ## the title of the supply events that have none of their own
+## The events that have a title of their own, in the order in which a day's letters are written.
+const TITLES: Dictionary[String, String] = {
+	"empty": "letter.title.supply_empty", "cut": "letter.title.supply_cut",
+	"deserting_big": "letter.title.deserting_big", "forage_havoc": "letter.title.forage_havoc",
+	"deserting": "letter.title.deserting",
+	"forage_unlawful": "letter.title.plunder", "forage_incident": "letter.title.plunder",
+	"stripped_bare": "letter.title.plunder"}
+## The events that wait for no gathered letter.
+const AT_ONCE: Array[String] = ["empty", "cut", "deserting_big", "forage_havoc"]
+## The events about a place, whichever regiment met them, and the event's field that names it.
+const OF_PLACES: Dictionary[String, String] = {"town_dry": "town", "town_low": "town",
+	"forage_havoc": "province", "stripped_bare": "province"}
+## The message that names a town, a province or a regiment in a title.
+const NAMES: Dictionary[String, String] = {"town": "words.town", "province": "words.province",
+	"regiment": "words.regiment"}
 ## The events after which a new supply order can help the regiment.
 const HELPED: Array[String] = ["low", "empty", "cut", "front", "cancelled", "order_lost"]
 const MOST_NAMES := 3  ## named in a title; of more, the first two and how many follow
 const MOST_ORDERS := 3  ## offered under one letter
 
 
-## Writes a day's supply events (SupplyLines) to the king.
+## Writes a day's supply events (SupplyLines) and conduct events (ArmyConduct) to the king.
 static func file(repo: DataRepository, state: GameState, events: Array) -> void:
-	for type: String in OWN:
-		var own: Array = events.filter(func(e: Dictionary) -> bool: return e["type"] == type)
-		if not own.is_empty():
-			MissiveLog.add(repo, state, MissiveWriter.supply_dispatch(repo, state, own))
-	var rest: Array = events.filter(func(e: Dictionary) -> bool: return not OWN.has(e["type"]) and not __told(repo, state, e))
-	if rest.is_empty():
-		return
-	var news := MissiveWriter.supply_dispatch(repo, state, rest)
-	var open := __open_letter(repo, state)
-	if open == null:
-		news.supply.gathers = true
-		MissiveLog.add(repo, state, news)
-	else:
-		__grow(repo, state, open, news)
+	var by_title: Dictionary[String, Array] = {}
+	for title_key: String in TITLES.values() + [SUPPLIES]:
+		by_title[title_key] = []
+	for e: Dictionary in events:
+		if not __told(repo, state, e):
+			by_title[__title_key(e["type"])].append(e)
+	for title_key: String in by_title:
+		var news: Array = by_title[title_key]
+		if news.is_empty():
+			continue
+		var letter := MissiveWriter.conduct_dispatch(repo, state, news) if MissiveWriter.CONDUCT_KEYS.has(news[0]["type"]) \
+			else MissiveWriter.supply_dispatch(repo, state, news)
+		var open := __open_letter(repo, state, letter, news[0]["type"] in AT_ONCE)
+		if open == null:
+			MissiveLog.add(repo, state, letter)
+		else:
+			__grow(state, open, letter)
 
 
-## What the events are about, each once: "<type>@<town or regiment>". The letter keeps it as `about`.
+## What the events are about, each once: "<type>@<town, province or regiment>". The letter keeps it as `about`.
 static func about(events: Array) -> Array[String]:
 	var out: Array[String] = []
 	for e: Dictionary in events:
-		var of := "%s@%s" % [e["type"], e["town"] if e["type"] in OF_TOWNS else e["regiment"]]
+		var of := "%s@%s" % [e["type"], e[OF_PLACES.get(e["type"], "regiment")]]
 		if not of in out:
 			out.append(of)
 	return out
 
 
 ## The title of a letter about `of`: whose trouble it is.
-static func title(repo: DataRepository, state: GameState, of: Array) -> Dictionary:
+static func title(of: Array) -> Dictionary:
 	var names: Array = []
 	for one: String in of:
-		var code := one.get_slice("@", 1)
-		var name := String((repo.burgs.get(code, {}) as Dictionary).get("label", code)) if __is_of_town(one) \
-			else Units.label_of(repo, code, state, code)
+		var kind := __named(one)
+		var name := Msg.make(NAMES[kind], {kind: one.get_slice("@", 1)})
 		if not name in names:
 			names.append(name)
 	var who: Variant = names[0]
@@ -57,15 +73,18 @@ static func title(repo: DataRepository, state: GameState, of: Array) -> Dictiona
 		who = Msg.make("letter.supply.and_more", {"items": names.slice(0, 2), "count": names.size() - 2})
 	elif names.size() > 1:
 		who = Msg.make("words.and", {"items": names.slice(0, -1), "last": names.back()})
-	var types: Array = of.map(func(one: String) -> String: return one.get_slice("@", 0))
-	return Msg.make(OWN[types[0]] if OWN.has(types[0]) else "letter.title.supply", {"who": who})
+	return Msg.make(__title_key(String(of[0]).get_slice("@", 0)), {"who": who})
 
 
-## Where the letter leads on the map: the first town it is about, else its first regiment.
+## Where the letter leads on the map: the first place it is about, else its first regiment.
 static func subject(repo: DataRepository, state: GameState, of: Array) -> MapTarget:
 	for one: String in of:
-		if __is_of_town(one):
-			return MapTarget.burg(one.get_slice("@", 1))
+		var code := one.get_slice("@", 1)
+		match __named(one):
+			"town":
+				return MapTarget.burg(code)
+			"province":
+				return MapTarget.province(code).on_map(repo)
 	return MapTarget.regiment(String(of[0]).get_slice("@", 1)).on_map(repo, state)
 
 
@@ -125,28 +144,36 @@ static func __told(repo: DataRepository, state: GameState, e: Dictionary) -> boo
 		return m.supply != null and m.day > since and "town_dry@%s" % e["town"] in m.supply.about)
 
 
-static func __open_letter(repo: DataRepository, state: GameState) -> Missive:
-	var since := state.absolute_day() - int(repo.bal("supply_letter_days"))
+## The letter that `news` goes into, null for none: one of the last days with the same title, whole for a
+## letter that is `urgent`, by its key alone for one that gathers.
+static func __open_letter(repo: DataRepository, state: GameState, news: Missive, urgent: bool) -> Missive:
+	var since := state.absolute_day() - int(repo.bal("army_letter_days"))
 	for m in state.missives:
-		if m.supply != null and m.supply.gathers and m.day > since:
+		if m.day > since and m.supply != null \
+				and (m.title == news.title if urgent else m.title["key"] == news.title["key"]):
 			return m
 	return null
 
 
 ## Adds a later day's news to the open letter, each line with its date, and marks it unread.
-static func __grow(repo: DataRepository, state: GameState, open: Missive, news: Missive) -> void:
+static func __grow(state: GameState, open: Missive, news: Missive) -> void:
 	var letter := Missive.edit_of(state, open.id)
 	for fact in news.facts:
 		var line := fact.clone() as Missive.Fact
-		line.key = "supply_%d" % letter.facts.size()
+		line.key = "%s_%d" % [fact.key.get_slice("_", 0), letter.facts.size()]
 		line.label = Msg.make("letter.label.on_date", {"date": Calendar.date_of_day(news.day), "label": fact.label})
 		letter.facts.append(line)
 	for one in news.supply.about:
 		if not one in letter.supply.about:
 			letter.supply.about.append(one)
-	letter.title = title(repo, state, letter.supply.about)
+	letter.title = title(letter.supply.about)
 	letter.opened = false
 
 
-static func __is_of_town(one: String) -> bool:
-	return one.get_slice("@", 0) in OF_TOWNS
+static func __title_key(type: String) -> String:
+	return TITLES.get(type, SUPPLIES)
+
+
+## What `one` of a letter's `about` names: "town", "province" or "regiment".
+static func __named(one: String) -> String:
+	return OF_PLACES.get(one.get_slice("@", 0), "regiment")
