@@ -349,7 +349,7 @@ static func validate_supply(data: DataRepository, req: ActionRequest, state: Gam
 				return Msg.make("order.refused.no_supply_point", {"regiment": code})
 		"SUPPLY_CARRY_SET":
 			var days := int(req.params.get("days", 0))
-			if not data.army_carry_loads.any(func(r: Dictionary) -> bool: return int(r["days"]) == days):
+			if not data.army_carry_loads.any(func(load: CarryLoad) -> bool: return load.days == days):
 				return Msg.make("order.refused.bad_carry_days")
 	return Msg.ok()
 

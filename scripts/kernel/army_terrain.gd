@@ -23,7 +23,7 @@ static func terrain_at(repo: DataRepository, at: Vector2) -> String:
 		return "plains"
 	var cell: Dictionary = repo.cells[id]
 	# The supply tiers' lines (Elevation.tier_of): a peak fights as a mountain.
-	match String(Elevation.tier_of(repo, float(cell["height"]))["tier"]):
+	match Elevation.tier_of(repo, float(cell["height"])).tier:
 		"peak", "mountains":
 			return "mountains"
 		"hills":
@@ -119,10 +119,10 @@ static func works_of(repo: DataRepository, reg: Unit, state: GameState = null) -
 ## row); the town's works (data/army/army_town_defence.csv) multiply onto it for
 ## the defender only.
 static func terrain_factor(repo: DataRepository, terrain: String, arm: String, stance: String, works: String) -> int:
-	var f := int((repo.army_terrain.get("%s|%s" % [terrain, arm], {}) as Dictionary).get(stance, 1000))
+	var f := FightFactor.at(repo.army_terrain, terrain, arm).by(stance)
 	if works != "" and stance == "defend":
 		@warning_ignore("integer_division")  # whole per-mille factor
-		f = f * int((repo.army_town_defence.get("%s|%s" % [works, arm], {}) as Dictionary).get("defend", 1000)) / 1000
+		f = f * FightFactor.at(repo.army_town_defence, works, arm).defend / 1000
 	return f
 
 ## A terrain's or a height tier's name (army_terrain_biomes.csv, army_height_supply.csv).
@@ -169,12 +169,12 @@ static func _cell_of(repo: DataRepository, reg: Unit, state: GameState = null) -
 static func elevation_of(repo: DataRepository, reg: Unit, state: GameState = null) -> int:
 	return Elevation.metres_of_cell(repo, _cell_of(repo, reg, state))
 
-## {tier, supply_permille} of the cell the regiment stands on now (the
-## pack's quarters when `state` is null); plains / 1000 for a fleet.
-static func height_tier(repo: DataRepository, reg: Unit, state: GameState = null) -> Dictionary:
+## The height tier of the cell the regiment stands on now (the pack's quarters when
+## `state` is null); the plains for a fleet.
+static func height_tier(repo: DataRepository, reg: Unit, state: GameState = null) -> HeightTier:
 	var id := _cell_of(repo, reg, state)
 	if id < 0:
-		return {"tier": "plains", "supply_permille": 1000}
+		return HeightTier.new()
 	return Elevation.tier_of(repo, float(repo.cells[id]["height"]))
 
 ## Per mille on a side's power for standing delta_m above (or, negative,
@@ -249,7 +249,7 @@ static func ground_permille(repo: DataRepository, reg: Unit, at: Vector2, state:
 		var id := MapEconomy.cell_at(repo, at)
 		var tier := "plains"
 		if id >= 0:
-			tier = String(Elevation.tier_of(repo, float(repo.cells[id]["height"]))["tier"])
+			tier = Elevation.tier_of(repo, float(repo.cells[id]["height"])).tier
 		@warning_ignore("integer_division")  # whole per-mille
 		base = maxi(1, int(repo.army_ground_speed.get(road, 1000))
 			* int(repo.army_ground_speed.get("tier_" + tier, 1000)) / 1000)

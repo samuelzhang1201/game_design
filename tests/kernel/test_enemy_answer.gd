@@ -19,8 +19,8 @@ func before_each() -> void:
 	repo = SuiteData.with_standoff(SuiteData.open_country(Play.open_on_invasion(SuiteData.repo())))
 	Weather.forget()
 	main = Play.host(repo, EnemyAi.ROLE_MAIN)
-	repo.ai_doctrines["main"]["engage_odds_permille"] = 1
-	repo.ai_doctrines["main"]["garrison_permille"] = 250
+	repo.ai_doctrines["main"].engage_odds_permille = 1
+	repo.ai_doctrines["main"].garrison_permille = 250
 	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	s.tick = 1
 	s.day = 5
@@ -109,7 +109,7 @@ func test_the_called_join_the_fight() -> void:
 # --- drawing off ---
 
 func test_he_draws_off_from_a_fight_he_would_not_take() -> void:
-	repo.ai_doctrines["main"]["engage_odds_permille"] = 1001
+	repo.ai_doctrines["main"].engage_odds_permille = 1001
 	_attacked()
 	assert_eq(battle.side(_foes_side()).order.kind, "hold", "he does not attack at the contact")
 	EnemyAi.step_day(repo, s)
@@ -123,9 +123,9 @@ func test_he_draws_off_from_a_fight_he_would_not_take() -> void:
 
 
 func test_he_attacks_once_the_odds_are_his() -> void:
-	repo.ai_doctrines["main"]["engage_odds_permille"] = 1001
+	repo.ai_doctrines["main"].engage_odds_permille = 1001
 	_attacked()
-	repo.ai_doctrines["main"]["engage_odds_permille"] = 1
+	repo.ai_doctrines["main"].engage_odds_permille = 1
 	EnemyAi.step_day(repo, s)
 	assert_eq(s.battles[0].side(_foes_side()).order.kind, "attack")
 
@@ -149,7 +149,7 @@ func test_a_storm_is_weighed_with_the_whole_host() -> void:
 	var odds := func(codes: Array) -> int: return BattleRounds.odds_permille(
 		BattleRounds.side_power(repo, s, codes, stance, true, foes), BattleRounds.side_power(repo, s, foes, stance, false, codes))
 	assert_gt(odds.call(columns), odds.call([columns[0]]))
-	repo.ai_doctrines["main"]["engage_odds_permille"] = odds.call(columns)
+	repo.ai_doctrines["main"].engage_odds_permille = odds.call(columns)
 	assert_false(EnemyAnswer.takes_fight(repo, s, battle, _foes_side()), "in the open the one column is too few")
 	battle.town = String(TownStores.realm_towns(repo, s)[0])
 	assert_true(EnemyAnswer.takes_fight(repo, s, battle, _foes_side()))

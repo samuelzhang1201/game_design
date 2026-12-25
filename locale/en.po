@@ -18048,9 +18048,6 @@ msgstr "Select unique batches with whole personnel and wound counts."
 msgid "order.refused.prisoner_bad_promise"
 msgstr "Unsupported or invalid release promise."
 
-msgid "order.refused.prisoner_bad_valuation"
-msgstr "Ransom valuation needs nonnegative whole data: {field}"
-
 msgid "order.refused.prisoner_captive_unknown"
 msgstr "The named captive has no character for valuation."
 

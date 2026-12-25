@@ -612,7 +612,7 @@ func _facing_handle() -> WarPlanHud.Arrow:
 	if not chosen_id.begins_with("s"):
 		return null
 	var s: WarPlans.Stroke = _view.state().war_plans.strokes.get(chosen_id)
-	if s == null or not bool(_repo.war_plan_kinds.get(s.kind, {}).get("teeth", false)):
+	if s == null or not _repo.war_plan_kinds.has(s.kind) or not _repo.war_plan_kinds[s.kind].teeth:
 		return null
 	var laid := _on_screen(chosen_id, s, WarPlanTool.Shape.new(s.points_px(_repo)))
 	if laid == null:
@@ -630,7 +630,7 @@ func _facing_handle() -> WarPlanHud.Arrow:
 ## ring's handle 0 is its centre, 1 its radius.
 func _reshaped(s: WarPlans.Stroke, i: int, to: Vector2) -> WarPlanTool.Shape:
 	var shape := WarPlanTool.Shape.of(_repo, s)
-	if String(_repo.war_plan_kinds[s.kind]["gesture"]) == "ring":
+	if _repo.war_plan_kinds[s.kind].is_ring():
 		if i == 0:
 			shape.pts[0] = to
 		else:
@@ -705,7 +705,7 @@ func redraw_live() -> void:
 		var s := WarPlans.Stroke.new()
 		s.kind = tool.kind
 		s.colour = tool.side
-		if String(_repo.war_plan_kinds[tool.kind]["gesture"]) == "ring":
+		if _repo.war_plan_kinds[tool.kind].is_ring():
 			_add_live(ink, s, WarPlanTool.Shape.new(PackedVector2Array([pts[0]]), pts[0].distance_to(pts[pts.size() - 1])))
 		else:
 			_add_live(ink, s, WarPlanTool.Shape.new(pts))

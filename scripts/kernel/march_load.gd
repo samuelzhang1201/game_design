@@ -37,11 +37,11 @@ static func of(repo: DataRepository, state: GameState, code: String, dest_px: Ve
 		if CourierSystem.carries_orders(reg) and not KingSystem.can_command(repo, state, code) else 0
 	var topped := SupplyLines.home_town(repo, state, code) != ""
 	var held := entry.supplies
-	for row: Dictionary in repo.army_carry_loads:
+	for load in repo.army_carry_loads:
 		var carried := MarchLoad.new()
-		carried.days = int(row["days"])
-		carried.label = DataRepository.authored(row, "label")
-		carried.pace_permille = int(row["pace_permille"])
+		carried.days = load.days
+		carried.label = load.named()
+		carried.pace_permille = load.pace_permille
 		carried.arrive = CourierSystem.arrival_days(repo, state, code, dest_px, Vector2(-1, -1), ride, waypoints, carried.days)
 		carried.march = maxi(0, carried.arrive - ride)
 		@warning_ignore("integer_division")  # whole units, rounded UP as the town's top-up rounds them

@@ -46,8 +46,8 @@ static func open_on_invasion(repo: DataRepository) -> DataRepository:
 				row["camp_day"] = 1
 				row["appear_day"] = h[2]
 	for role: String in repo.ai_doctrines:
-		repo.ai_doctrines[role]["target_kinds"] = [EnemyAi.KIND_TOWN, EnemyAi.KIND_MANOR]
-		repo.ai_doctrines[role]["leave_after_days"] = 0
+		repo.ai_doctrines[role].target_kinds = [EnemyAi.KIND_TOWN, EnemyAi.KIND_MANOR]
+		repo.ai_doctrines[role].leave_after_days = 0
 	return repo
 
 

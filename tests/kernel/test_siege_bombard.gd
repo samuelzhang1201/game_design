@@ -72,9 +72,9 @@ func _treasury(s: GameState) -> int:
 ## --- the data ----------------------------------------------------------------
 
 func test_the_rates_are_data() -> void:
-	assert_eq(int(repo.siege_tactics["town"]["bombard_damage"]), 0, "an open town has no works to batter")
-	assert_eq(int(repo.siege_tactics["walls"]["bombard_damage"]), 40)
-	assert_eq(int(repo.siege_tactics["citadel"]["bombard_damage"]), 25, "a citadel's is smaller")
+	assert_eq(repo.siege_tactics["town"].bombard_damage, 0, "an open town has no works to batter")
+	assert_eq(repo.siege_tactics["walls"].bombard_damage, 40)
+	assert_eq(repo.siege_tactics["citadel"].bombard_damage, 25, "a citadel's is smaller")
 	for key: String in ["siege_engine_man_days", "siege_engine_gold", "siege_engine_crew",
 			"siege_repair_per_100_men", "siege_engine_wear_days", "siege_breach_integrity"]:
 		assert_true(int(repo.bal(key)) > 0, key)
@@ -255,8 +255,8 @@ func test_the_works_factor_follows_the_walls() -> void:
 	assert_eq(int(whole.get("permille", -1)), 1000, "whole walls: the seat's works as they are")
 	assert_eq(int(whole["reason"]["params"]["integrity"]), 1000, "the reason names the walls' integrity")
 	# the militia is foot and archers: its factor lies between those of the two arms' rows
-	var foot := int(repo.army_town_defence["walls|infantry"]["defend"])
-	var bows := int(repo.army_town_defence["walls|archers"]["defend"])
+	var foot := repo.army_town_defence["walls|infantry"].defend
+	var bows := repo.army_town_defence["walls|archers"].defend
 	Siege.edit_of(s, f["id"]).bombarded(rec.engines_built, rec.engine_work, rec.engine_wear, 500, false)
 	var half := int(_works_factor(s, def)["permille"])
 	assert_between(half, SiegeTactics.works_permille(foot, 500, true), SiegeTactics.works_permille(bows, 500, true), "half the bonus")

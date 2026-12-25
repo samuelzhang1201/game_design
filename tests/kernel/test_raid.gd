@@ -280,10 +280,10 @@ func test_hazard_added_once_and_known() -> void:
 	assert_eq(hz.kind, "Raided")
 	assert_eq(hz.cells, [cell])
 	assert_eq(hz.start, s.tick)
-	assert_eq(hz.end, s.tick + int(Hazards.kind_of(repo, "Raided")["months"]))
+	assert_eq(hz.end, s.tick + Hazards.kind_of(repo, "Raided").months)
 	assert_true(Hazards.is_active(s, hid), "in force now")
 	assert_true(Hazards.known(repo, s, hid), "the crown knows its land is raided")
-	assert_true(bool(Hazards.kind_of(repo, "Raided")["public"]), "a public kind")
+	assert_true(Hazards.kind_of(repo, "Raided").public, "a public kind")
 	var rev := s.hazards_rev
 	RaidSystem.day_take(repo, s, h)
 	RaidSystem.day_take(repo, s, h)
@@ -293,12 +293,12 @@ func test_hazard_added_once_and_known() -> void:
 
 func test_raided_kind_is_a_row_of_the_table() -> void:
 	var k := Hazards.kind_of(repo, "Raided")
-	assert_false(k.is_empty(), "data/army/hazard_kinds.csv has a Raided row")
-	assert_gt(int(k.get("months", 0)), 0, "it ends of itself")
-	assert_eq(int(k.get("wounds_permille", -1)), 0)
-	assert_lt(int(k.get("morale", 0)), 0, "it weighs on the men who stand in it")
-	assert_gt(int(k.get("supply_loss_permille", 0)), 0, "a supply line through it loses a share")
-	assert_lt(int(k.get("pace_permille", 1000)), 1000, "a march through it is slower")
+	assert_eq(k.kind, "Raided", "data/army/hazard_kinds.csv has a Raided row")
+	assert_gt(k.months, 0, "it ends of itself")
+	assert_eq(k.wounds_permille, 0)
+	assert_lt(k.morale, 0, "it weighs on the men who stand in it")
+	assert_gt(k.supply_loss_permille, 0, "a supply line through it loses a share")
+	assert_lt(k.pace_permille, 1000, "a march through it is slower")
 
 
 ## --- spoils ---------------------------------------------------------------------------
@@ -347,7 +347,7 @@ func _rout_the_raiders(s: GameState, h: String) -> Array:
 	for c: String in host:
 		_place(s, c, at + Vector2i(500 if c == host[0] else 100000, 0), ArmySystem.ORDER_GARRISON)
 	s.ai_hosts[h].mode = "RAID"
-	repo.ai_doctrines["raider"]["engage_odds_permille"] = 1
+	repo.ai_doctrines["raider"].engage_odds_permille = 1
 	for c: String in EnemyAi.regiments_of(s, h):
 		Regiment.edit_of(s, c).extra["battle_plan"] = "attack"
 	var events := BattleSystem.settle_day(repo, s)

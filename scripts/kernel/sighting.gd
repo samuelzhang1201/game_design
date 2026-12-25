@@ -327,7 +327,7 @@ static func scout_day(repo: DataRepository, state: GameState) -> void:
 static func about(repo: DataRepository, v: int, q: int, bias: int) -> int:
 	if v <= 0:
 		return 0
-	var r := maxi(1, int((repo.intel_facts.get("foe_troops", {}) as Dictionary).get("round_to", 1)))
+	var r := SpySystem.fact_of(repo, "foe_troops").round_to
 	var lh := SpySystem.estimate(repo, v, q, bias, r)
 	@warning_ignore("integer_division")
 	var mid := (int(lh[0]) + int(lh[1])) / 2

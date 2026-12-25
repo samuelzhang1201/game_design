@@ -72,11 +72,10 @@ static func lay_hazard(repo: DataRepository, state: GameState, province: String)
 	var id := HAZARD_PREFIX + province
 	if Hazards.is_active(state, id):
 		return
-	var months := int(Hazards.kind_of(repo, HAZARD_KIND).get("months", 0))
 	# a kernel-made hazard's label is a message (hazard.label.*); a map pack's is data
 	Hazards.add(state, id, HAZARD_KIND, Msg.make("hazard.label.foraging", {"province": province}),
 		MapManors.manors_of_province(repo, province, state), state.tick,
-		state.tick + months if months > 0 else -1, "forage")
+		Hazards.kind_of(repo, HAZARD_KIND).end_from(state.tick), "forage")
 
 
 static func _label(repo: DataRepository, state: GameState, code: String) -> String:

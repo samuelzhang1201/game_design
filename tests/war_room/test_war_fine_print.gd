@@ -123,7 +123,7 @@ func test_fine_marks_and_the_names_of_sheet_marks_are_fine_print() -> void:
 			if not r.grow(-r.size.x * 0.1).has_point(m["at"]):
 				continue
 			if labels.has(String(m["label"])):
-				if String(repo.war_marks[m["type"]]["layer"]) == "fine":
+				if repo.war_marks[m["type"]].layer == "fine":
 					found_fine = true
 				else:
 					found_name = true

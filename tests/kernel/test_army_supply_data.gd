@@ -23,10 +23,10 @@ func test_a_gold_of_goods_is_a_whole_number_of_units() -> void:
 	assert_eq(1000 % permille, 0, "army_supply_gold_permille must divide 1000")
 
 func test_the_carry_loads_run_10_to_30_and_slow_as_they_grow() -> void:
-	var days: Array = data.army_carry_loads.map(func(r: Dictionary) -> int: return int(r["days"]))
+	var days: Array = data.army_carry_loads.map(func(r: CarryLoad) -> int: return r.days)
 	assert_eq(days, [10, 15, 20, 25, 30])
 	for i in range(1, data.army_carry_loads.size()):
-		assert_true(int(data.army_carry_loads[i]["pace_permille"]) <= int(data.army_carry_loads[i - 1]["pace_permille"]))
+		assert_true(data.army_carry_loads[i].pace_permille <= data.army_carry_loads[i - 1].pace_permille)
 	assert_true(days.has(int(data.bal("army_carry_default_days"))))
 
 func test_the_supply_menu_rows_and_the_hostile_stances_load() -> void:

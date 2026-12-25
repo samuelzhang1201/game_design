@@ -103,11 +103,11 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 			equipment += power
 			terrain_weight += power * ArmyTerrain.terrain_factor(repo, terrain, arm, stance, works)
 			if storm_town != "":
-				var attack := int((repo.army_town_defence.get("%s|%s" % [storm_works, arm], {}) as Dictionary).get("attack", 1000))
+				var attack := FightFactor.at(repo.army_town_defence, storm_works, arm).attack
 				storm_weight += power * attack
 				storm_arms.append("%s %d" % [arm, attack])
 			if not siege.is_empty():
-				var defend := int((repo.army_town_defence.get("%s|%s" % [siege["works"], arm], {}) as Dictionary).get("defend", 1000))
+				var defend := FightFactor.at(repo.army_town_defence, String(siege["works"]), arm).defend
 				walls_weight += power * SiegeTactics.works_permille(defend, int(siege["integrity"]), works != "")
 	@warning_ignore("integer_division")
 	var base := equipment * int(quality["power_permille"]) / 1000

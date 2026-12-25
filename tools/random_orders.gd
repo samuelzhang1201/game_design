@@ -101,7 +101,7 @@ func params_of(code: String, state: GameState) -> Dictionary:
 			var open := SupplyLines.mark_ahead(repo, state, unit, SupplyLines.eligibility(repo, state, unit))
 			return {"regiment": unit, "rate": of(Array(SupplyLines.RATES)),
 				"town": of(open.keys().filter(func(t: String) -> bool: return Msg.is_ok(open[t])))}
-		"SUPPLY_CARRY_SET": return {"regiment": unit, "days": int(of(repo.army_carry_loads)["days"])}
+		"SUPPLY_CARRY_SET": return {"regiment": unit, "days": (of(repo.army_carry_loads) as CarryLoad).days}
 		"SPY_SEND": return {"x": pack.x, "y": pack.y}
 		"PRISONER_PROPOSE": return __proposal(state, id)
 		"PRISONER_RESPOND": return {"proposal_id": of(state.prisoner_proposals.keys()), "accepted": chance(0.7)}

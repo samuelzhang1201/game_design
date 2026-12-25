@@ -212,7 +212,7 @@ func test_lay_hazard_is_idempotent() -> void:
 	assert_eq(h.kind, "Raided")
 	assert_eq(h.source, "forage")
 	assert_eq(h.start, state.tick)
-	assert_eq(h.end, state.tick + int(Hazards.kind_of(repo, "Raided").get("months")))
+	assert_eq(h.end, state.tick + Hazards.kind_of(repo, "Raided").months)
 	assert_eq(h.cells, MapManors.manors_of_province(repo, foreign, state))
 	var plain := repo.provinces[foreign].label
 	assert_eq(Words.text(repo, state, h.label), "foraging in " + plain)
@@ -226,7 +226,7 @@ func test_lay_hazard_is_idempotent() -> void:
 func test_lay_hazard_again_after_it_ends() -> void:
 	# Hazards records are never erased: an ended "Raided" must be laid anew.
 	var id := ArmyConduct.HAZARD_PREFIX + foreign
-	var months := int(Hazards.kind_of(repo, "Raided").get("months"))
+	var months := Hazards.kind_of(repo, "Raided").months
 	assert_gt(months, 0)
 	ArmyConduct.lay_hazard(repo, state, foreign)
 	state.tick = state.hazards[id].end

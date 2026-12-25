@@ -18,7 +18,7 @@ static func supply_use(repo: DataRepository, reg: Unit, state: GameState = null)
 	if state != null:
 		supply_milli += PrisonerBurden.supply_milli(repo, state, reg.regiment_code)
 	var per_head := int(repo.bal("army_supply_per_head_permille"))
-	var terrain := int(ArmyTerrain.height_tier(repo, reg, state)["supply_permille"])
+	var terrain := ArmyTerrain.height_tier(repo, reg, state).supply_permille
 	if supply_milli <= 0 or per_head <= 0 or terrain <= 0:
 		return 0
 	# One final rounding, with one grain unit as the minimum positive ration:
@@ -82,9 +82,9 @@ static func carry_of(repo: DataRepository, entry: Regiment) -> int:
 ## the row with the most days not above `carry_days`; 1000 with no rows.
 static func load_permille(repo: DataRepository, carry_days: int) -> int:
 	var out := 1000
-	for row: Dictionary in repo.army_carry_loads:
-		if int(row["days"]) <= carry_days:
-			out = int(row["pace_permille"])
+	for load in repo.army_carry_loads:
+		if load.days <= carry_days:
+			out = load.pace_permille
 	return out
 
 ## The map's yellow bar: days in hand over the carried load, per mille,
@@ -142,9 +142,9 @@ static func drift_morale(morale: int, mark: int, step: int) -> int:
 ## (data/army/army_morale_bands.csv, highest min_score first); a message
 ## names it as a `band` param, worded army.morale.<band>.
 static func morale_band(repo: DataRepository, score: int) -> String:
-	for row: Dictionary in repo.army_morale_bands:
-		if score >= int(row["min_score"]):
-			return String(row["band"])
+	for one in repo.army_morale_bands:
+		if score >= one.min_score:
+			return one.band
 	return ""
 
 

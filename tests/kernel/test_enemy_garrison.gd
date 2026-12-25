@@ -19,11 +19,11 @@ func before_each() -> void:
 	Weather.forget()
 	repo.balance["ai_target_reach_km"] = 1000.0
 	for role: String in repo.ai_doctrines:
-		repo.ai_doctrines[role]["hold_days"] = 0
-		repo.ai_doctrines[role]["garrison_permille"] = 0
+		repo.ai_doctrines[role].hold_days = 0
+		repo.ai_doctrines[role].garrison_permille = 0
 	main = Play.host(repo, "main")
-	repo.ai_doctrines["main"]["hold_days"] = HOLD_DAYS
-	repo.ai_doctrines["main"]["garrison_permille"] = GARRISON_PERMILLE
+	repo.ai_doctrines["main"].hold_days = HOLD_DAYS
+	repo.ai_doctrines["main"].garrison_permille = GARRISON_PERMILLE
 
 
 ## A campaign in which the main host took a town on the day before this one, and every
@@ -69,8 +69,8 @@ func _fit(s: GameState, host: String) -> int:
 ## Too early, too small to divide, or a doctrine without `hold_days`.
 func test_it_holds_on() -> void:
 	for case: Array in [[HOLD_DAYS - 1, HOLD_DAYS, GARRISON_PERMILLE], [HOLD_DAYS, HOLD_DAYS, 1000], [HOLD_DAYS * 10, 0, GARRISON_PERMILLE]]:
-		repo.ai_doctrines["main"]["hold_days"] = case[1]
-		repo.ai_doctrines["main"]["garrison_permille"] = case[2]
+		repo.ai_doctrines["main"].hold_days = case[1]
+		repo.ai_doctrines["main"].garrison_permille = case[2]
 		var s := _taken()
 		assert_eq(_think_after(s, case[0]), [], str(case))
 		assert_eq(s.ai_hosts[main].mode, EnemyAi.MODE_HOLD, str(case))

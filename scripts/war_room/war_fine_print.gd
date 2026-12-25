@@ -114,7 +114,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 		var at: Vector2 = m["at"]
 		if not r.has_point(at):
 			continue
-		var fine_layer := String(repo.war_marks[m["type"]]["layer"]) == "fine"
+		var fine_layer := repo.war_marks[m["type"]].layer == "fine"
 		var pos := (at - r.position) * k + Vector2(repo.bal("war_mark_px") * 0.8, place_px * 0.35)
 		var label := String(m["label"])
 		var pb := Rect2(pos - Vector2(0, place_px), Vector2(float(label.length()) * place_px * char_w, place_px * 1.2))

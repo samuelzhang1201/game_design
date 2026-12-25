@@ -218,15 +218,15 @@ static func _economy_lines(repo: DataRepository, r: Dictionary, out: Array) -> v
 static func hazard_words(repo: DataRepository, kind: String) -> Dictionary:
 	var k := Hazards.kind_of(repo, kind)
 	var parts: Array = []
-	if int(k.get("wounds_permille", 0)) > 0:
-		parts.append(Msg.make("war.ground.effect.wounds", {"pct": String.num(float(k["wounds_permille"]) / 10.0, 1)}))
-	if int(k.get("morale", 0)) < 0:
-		parts.append(Msg.make("war.ground.effect.morale", {"points": -int(k["morale"])}))
-	if int(k.get("supply_loss_permille", 0)) > 0:
+	if k.wounds_permille > 0:
+		parts.append(Msg.make("war.ground.effect.wounds", {"pct": String.num(float(k.wounds_permille) / 10.0, 1)}))
+	if k.morale < 0:
+		parts.append(Msg.make("war.ground.effect.morale", {"points": -k.morale}))
+	if k.supply_loss_permille > 0:
 		@warning_ignore("integer_division")
-		parts.append(Msg.make("war.ground.effect.supply", {"pct": int(k["supply_loss_permille"]) / 10}))
-	if int(k.get("pace_permille", 1000)) < 1000:
-		parts.append(Msg.make("war.ground.effect.pace", {"times": "%.2f" % (float(k["pace_permille"]) / 1000.0)}))
+		parts.append(Msg.make("war.ground.effect.supply", {"pct": k.supply_loss_permille / 10}))
+	if k.pace_permille < 1000:
+		parts.append(Msg.make("war.ground.effect.pace", {"times": "%.2f" % (float(k.pace_permille) / 1000.0)}))
 	return Msg.make("words.clauses", {"clauses": parts}) if not parts.is_empty() else Msg.make("war.ground.effect.none")
 
 
@@ -237,11 +237,11 @@ static func _places_near(repo: DataRepository, at: Vector2) -> Array:
 	var hover := repo.bal("war_mark_hover_km")
 	var widest := hover
 	for t: String in repo.war_mark_hazards:
-		widest = maxf(widest, float(repo.war_mark_hazards[t]["reach_km"]))
+		widest = maxf(widest, repo.war_mark_hazards[t].reach_km)
 	var out: Array = []
 	for p: Dictionary in WarMarks.near(repo, at, widest, 1 << 20):
-		var hz: Dictionary = repo.war_mark_hazards.get(String(p["type"]), {})
-		var reach := float(hz["reach_km"]) if not hz.is_empty() else hover
+		var hz: MarkHazard = repo.war_mark_hazards.get(String(p["type"]))
+		var reach := hz.reach_km if hz != null else hover
 		if float(p["distance_km"]) <= maxf(hover, reach):
 			out.append(p)
 	return out.slice(0, int(repo.bal("war_mark_hover_max")))
@@ -269,15 +269,15 @@ static func legend_of(repo: DataRepository, text: String) -> String:
 static func _place_lines(repo: DataRepository, r: Dictionary, out: Array) -> void:
 	var places: Array = r.get("places", [])
 	for p: Dictionary in places:
-		var hz: Dictionary = repo.war_mark_hazards.get(String(p["type"]), {})
+		var hz: MarkHazard = repo.war_mark_hazards.get(String(p["type"]))
 		# a hazard's own words are its toll, on a line of its own (its legend
 		# below says what it is); figures and units never broken apart
 		var q := {"place": String(p["label"]), "km": roundi(float(p["distance_km"])), "note": p["note"]}
-		_add(out, Msg.make("war.ground.mark", q) if not hz.is_empty() and String(p["legend"]) != "" \
+		_add(out, Msg.make("war.ground.mark", q) if hz != null and String(p["legend"]) != "" \
 			else Msg.make("war.ground.mark_note", q))
-		if not hz.is_empty():
+		if hz != null:
 			@warning_ignore("integer_division")
-			_add(out, Msg.make("war.ground.mark_toll", {"km": int(hz["reach_km"]), "pct": int(hz["permille"]) / 10}))
+			_add(out, Msg.make("war.ground.mark_toll", {"km": int(hz.reach_km), "pct": hz.supply_loss_permille / 10}))
 	if not places.is_empty():
 		var legend := legend_of(repo, String(places[0]["legend"]))
 		if legend != "":

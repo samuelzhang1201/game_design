@@ -167,14 +167,14 @@ func open_for(code: String, at: Vector2) -> void:
 	_codes = [code] if drafting else _selected_with(code)
 	clear()
 	for i in session.kernel.data.army_orders.size():
-		var row: Dictionary = session.kernel.data.army_orders[i]
+		var row := session.kernel.data.army_orders[i]
 		# the war room drafts only marches
-		if drafting and String(row["action_code"]) != "ARMY_MARCH":
+		if drafting and row.action_code != "ARMY_MARCH":
 			continue
-		add_item(Words.data_line(session.kernel.data, row, "label"), i)
-		var why := _refusal_any(String(row["action_code"]), row.get("params", {}))
+		add_item(Words.text(session.kernel.data, session.kernel.state, row.named()), i)
+		var why := _refusal_any(row.action_code, {})
 		set_item_disabled(i, not Msg.is_ok(why))
-		set_item_tooltip(i, Words.data_line(session.kernel.data, row, "hint") if Msg.is_ok(why) else Words.text(session.kernel.data, session.kernel.state, why))
+		set_item_tooltip(i, Words.text(session.kernel.data, session.kernel.state, row.explained() if Msg.is_ok(why) else why))
 	_add_supply_rows(code)
 	if BattleSystem.battle_of(session.kernel.state, code) != null and not drafting:
 		add_item(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.battlefield_orders"), BATTLE)
@@ -481,8 +481,7 @@ func _on_chosen(id: int) -> void:
 			return
 	if _code == "" or id < 0 or id >= session.kernel.data.army_orders.size():
 		return
-	var row: Dictionary = session.kernel.data.army_orders[id]
-	if String(row["action_code"]) == "ARMY_MARCH":
+	if session.kernel.data.army_orders[id].action_code == "ARMY_MARCH":
 		_set_aim(_code)
 		session.publish_news(Msg.make("ui.map.army.awaits_orders", {"regiment": _code}))
 		return

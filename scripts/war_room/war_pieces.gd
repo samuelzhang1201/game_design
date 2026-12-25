@@ -456,13 +456,11 @@ func _fill_figures(state: GameState, code: String, reg: Unit, into: Node3D) -> v
 	var ext := Map3DUnits.stand_extent(first)
 	var k := (_repo.bal("war_piece_figure_mm") / 1000.0) / maxf(Map3DUnits.model_size(first).y, 0.001)
 	var n := WarFolio.figures(_repo, state, code)
-	var row: Dictionary = {}
-	for f: Dictionary in _repo.army_formations:
-		if int(f["figures"]) == n:
-			row = f
-	if row.is_empty():
+	var formation := PieceFormation.with(_repo, n)
+	if formation == null:
 		push_error("WarPieces: no army_formations row for %d figures (%s)" % [n, code])
-	var offs := Map3DFormation.offsets(row.get("slots", []), ext, _repo.bal("war_piece_gap"), Map3DFormation.rank_depth(art))
+		formation = PieceFormation.new()
+	var offs := Map3DFormation.offsets(formation.slots, ext, _repo.bal("war_piece_gap"), Map3DFormation.rank_depth(art))
 	# The slots run from the front rank at 0 to the rear, so the formation is
 	# CENTRED on its base and its half
 	# extent is about that centre.

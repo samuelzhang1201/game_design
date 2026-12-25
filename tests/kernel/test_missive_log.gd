@@ -138,9 +138,9 @@ func test_an_old_save_counts_every_letter_seen() -> void:
 func test_the_tables() -> void:
 	for key in ["people", "tax", "output", "wealth", "troops_own", "troops_foreign", "holder", "stance"]:
 		assert_true(repo.intel_facts.has(key), key)
-	assert_eq(Array(repo.intel_facts["wealth"]["tiers"]).size(), 3, "one word per tercile")
+	assert_eq(Array(repo.intel_facts["wealth"].tiers).size(), 3, "one word per tercile")
 	assert_lt(int(repo.spy_difficulty["foreign"]), 0, "abroad is harder to read")
-	assert_gt(int(repo.courier_kinds["spy"]["speed_permille"]), 0, "a spy rides")
+	assert_gt(repo.courier_kinds["spy"].speed_permille, 0, "a spy rides")
 	assert_true(repo.courier_art.has("spy"))
 	for c: String in MissiveLog.COLUMNS:
 		assert_true(repo.palette.has("intel_" + c), c)

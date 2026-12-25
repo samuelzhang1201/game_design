@@ -397,7 +397,7 @@ func test_report_rides_two_real_days_and_json_resume_does_not_publish_early() ->
 	state.missives.clear()
 	state.king_state.x_m = 0
 	state.king_state.y_m = 0
-	for weather: Dictionary in f.repo.weather_kinds.values():
+	for weather: WeatherKind in f.repo.weather_kinds.values():
 		weather.speed_permille = 1000
 	f.repo.balance.courier_base_km_per_day = 100
 	f.repo.road_speed.sea = 1000

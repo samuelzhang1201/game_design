@@ -38,13 +38,12 @@ static func metres_of_cell(repo: DataRepository, id: int) -> int:
 	return metres_of_height(repo, float(repo.cells[id]["height"]))
 
 
-## {tier, supply_permille}: the first row of army_height_supply.csv, highest
-## first, whose min_height the height reaches.
-static func tier_of(repo: DataRepository, height: float) -> Dictionary:
-	for r: Dictionary in repo.army_height_supply:
-		if height >= float(r["min_height"]):
-			return {"tier": String(r["tier"]), "supply_permille": int(r["supply_permille"])}
-	return {"tier": "plains", "supply_permille": 1000}
+## The highest tier whose min_height the height reaches.
+static func tier_of(repo: DataRepository, height: float) -> HeightTier:
+	for one in repo.army_height_supply:
+		if height >= one.min_height:
+			return one
+	return HeightTier.new()
 
 
 ## A land cell the landmarks count: not water, a real polygon.

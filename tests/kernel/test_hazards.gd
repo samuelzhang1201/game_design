@@ -33,9 +33,9 @@ func test_every_zone_type_has_a_kind() -> void:
 		var kind := String(repo.world_table("society", "zones")[code]["type"])
 		assert_true(repo.hazard_kinds.has(kind), "kind %s" % kind)
 	for kind: String in repo.hazard_kinds:
-		var k: Dictionary = repo.hazard_kinds[kind]
-		assert_true(["plague", "unrest", "water", "rock", "none"].has(String(k["ink"])), kind)
-		assert_gte(int(k["months"]), 0, kind)
+		var k := repo.hazard_kinds[kind]
+		assert_true(["plague", "unrest", "water", "rock", "none"].has(k.ink), kind)
+		assert_gte(k.months, 0, kind)
 
 
 func test_a_new_reign_seeds_every_zone_with_its_end() -> void:
@@ -47,7 +47,7 @@ func test_a_new_reign_seeds_every_zone_with_its_end() -> void:
 		assert_true(state.hazards.has(code), code)
 		var h := state.hazards[code]
 		assert_eq(h.start, 0)
-		assert_eq(h.end, int(k["months"]) if int(k["months"]) > 0 else -1, code)
+		assert_eq(h.end, k.months if k.months > 0 else -1, code)
 		assert_eq(h.cells.size(), String(row["cells"]).split("|", false).size())
 
 
@@ -156,7 +156,7 @@ func test_a_plague_wounds_a_regiment_standing_in_it_and_says_so() -> void:
 	var before := ArmySystem.wounded_count(repo, state, code)
 	var fit := ArmySystem.fit_count(repo, state, code)
 	@warning_ignore("integer_division")
-	var lost := fit * int(Hazards.kind_of(repo, "Disease")["wounds_permille"]) / 1000
+	var lost := fit * Hazards.kind_of(repo, "Disease").wounds_permille / 1000
 	var news := Array(Words.each(repo, state, Hazards.settle_regiments(repo, state)))
 	assert_eq(ArmySystem.wounded_count(repo, state, code), before + lost)
 	assert_true(news.any(func(n: String) -> bool: return n.contains("Test Plague") and n.contains(str(lost))))
@@ -174,7 +174,7 @@ func test_two_hazards_both_take_their_toll_once() -> void:
 	var morale := int(state.regiments[code].morale)
 	var news := Array(Words.each(repo, state, Hazards.settle_regiments(repo, state)))
 	assert_eq(_toll_of(state, code, news).size(), 1)
-	assert_eq(int(state.regiments[code].morale), clampi(morale + int(Hazards.kind_of(repo, "Rebels")["morale"]), 0, 100))
+	assert_eq(int(state.regiments[code].morale), clampi(morale + Hazards.kind_of(repo, "Rebels").morale, 0, 100))
 
 
 func test_no_fit_men_no_toll_and_no_news() -> void:
@@ -212,7 +212,7 @@ func test_a_flood_slows_the_march_through_it() -> void:
 	var at := ArmyRoute.position_of(repo, state, reg)
 	var dry := ArmyTerrain.ground_permille(repo, reg, at, state)
 	Hazards.add(state, "f", "Flood", "Test Flood", [MapEconomy.cell_at(repo, at)], state.tick, -1, "test")
-	var pace := int(Hazards.kind_of(repo, "Flood")["pace_permille"])
+	var pace := Hazards.kind_of(repo, "Flood").pace_permille
 	@warning_ignore("integer_division")
 	assert_eq(ArmyTerrain.ground_permille(repo, reg, at, state), maxi(1, dry * pace / 1000))
 	assert_eq(ArmyTerrain.ground_permille(repo, reg, at), dry, "no state, no hazard")
@@ -239,7 +239,7 @@ func test_a_toll_from_a_hazard_we_do_not_know_does_not_name_it() -> void:
 	state.hazards_rev += 1
 	var code := _crown_land_code(state)
 	var cell := _cell_of(state, code)
-	(repo.hazard_kinds["Disease"] as Dictionary)["public"] = false
+	repo.hazard_kinds["Disease"].public = false
 	var prov := MapManors.province_of(repo, cell, state)
 	var other := ""
 	for k: String in repo.kingdoms:
@@ -264,7 +264,7 @@ func test_the_opening_news_of_many_hazards_ends_in_one_line_for_the_rest() -> vo
 		Hazards.add(state, "flood_%d" % i, "Flood", "Flood %d" % i, own, state.tick, -1, "event")
 	Hazards.add(state, "zz_raiders", "Invasion", "Raiders", [own[0]], state.tick, -1, "event")
 	var there := Hazards.active_ids(state).filter(func(id: String) -> bool:
-		return int(Hazards.kind_of(repo, state.hazards[id].kind)["opening_rank"]) > 0 \
+		return Hazards.kind_of(repo, state.hazards[id].kind).opening_rank > 0 \
 			and state.hazards[id].cells.any(func(c: int) -> bool:
 				return MapOwnership.owner_of(repo, state, MapManors.province_of(repo, c, state)) == repo.resolve_realm("player_realm")))
 	var news := Hazards.opening_news(repo, state)

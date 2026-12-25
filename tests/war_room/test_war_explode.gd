@@ -64,8 +64,8 @@ func test_the_real_parts_files_carry_every_kit_row() -> void:
 			names.append(String(m.name))
 		var rows := WarFolio.kit_of(session.kernel.data, arm)
 		assert_gt(rows.size(), 0)
-		for row: Dictionary in rows:
-			assert_true(names.has(String(row["part"])), "%s has its %s" % [arm, row["part"]])
+		for row in rows:
+			assert_true(names.has(row.part), "%s has its %s" % [arm, row.part])
 		assert_eq(names.size(), rows.size(), "%s: no part the kit does not name (%s)" % [arm, names])
 		root.free()
 
@@ -107,9 +107,9 @@ func test_each_kit_row_that_names_a_part_gets_its_label() -> void:
 	var texts: Array[String] = []
 	for l: Label3D in fig.part_labels():
 		texts.append(l.text)
-	for row: Dictionary in WarFolio.kit_of(session.kernel.data, "infantry"):
-		var present := _part(String(row["part"])) != null
-		assert_eq(texts.has(String(row["label"])), present, "%s labelled iff its part exists" % row["part"])
+	for row: KitPiece in WarFolio.kit_of(session.kernel.data, "infantry"):
+		var present := _part(row.part) != null
+		assert_eq(texts.has(row.label), present, "%s labelled iff its part exists" % row.part)
 	assert_eq(texts.size(), 4, "helmet, cuirass, shield and spear of the stand-in")
 
 
@@ -162,8 +162,8 @@ func _to_root(m: Node3D) -> Vector3:
 func test_each_labelled_part_has_a_leader_line_from_its_centre_to_its_label() -> void:
 	fig.show_parts_from(session.kernel.data, "infantry", _parts_scene())
 	fig.explode(1.0)
-	for row: Dictionary in WarFolio.kit_of(session.kernel.data, "infantry"):
-		var part := String(row["part"])
+	for row: KitPiece in WarFolio.kit_of(session.kernel.data, "infantry"):
+		var part := row.part
 		if _part(part) == null:
 			continue
 		var ends := fig.leader_ends(part)
@@ -198,9 +198,9 @@ func test_a_label_carries_its_note_in_a_smaller_line_under_the_name() -> void:
 	var shield_note := fig.parts_root().find_child("Note_shield", true, false) as Label3D
 	var name_label := fig.parts_root().find_child("Label_shield", true, false) as Label3D
 	var want := ""
-	for row: Dictionary in WarFolio.kit_of(session.kernel.data, "infantry"):
-		if String(row["part"]) == "shield":
-			want = String(row["note"])
+	for row: KitPiece in WarFolio.kit_of(session.kernel.data, "infantry"):
+		if row.part == "shield":
+			want = row.note
 	assert_ne(want, "")
 	assert_eq(shield_note.text, want)
 	assert_lt(shield_note.font_size, name_label.font_size, "smaller")

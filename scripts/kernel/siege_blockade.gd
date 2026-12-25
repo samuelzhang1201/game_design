@@ -72,7 +72,7 @@ static func opening_stores(repo: DataRepository, state: GameState, id: String) -
 	var town := rec.town
 	if rec.defender == repo.resolve_realm("player_realm"):
 		return 0
-	var days := int((repo.siege_tactics.get(TownMilitia.works_of_town(repo, town), {}) as Dictionary).get("stores_days", 0))
+	var days := TownMilitia.works_rule(repo, town).stores_days
 	return need(repo, state, town) * days
 
 

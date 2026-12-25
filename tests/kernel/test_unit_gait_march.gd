@@ -333,10 +333,10 @@ func _key_point_fixture() -> Dictionary:
 	f.state.battles.clear()
 	f.state.sightings.clear()
 	var town := String(TownStores.realm_towns(f.repo, f.state)[0])
-	for weather: Dictionary in f.repo.weather_kinds.values():
-		weather["speed_permille"] = 1000
-	for tier: Dictionary in f.repo.army_height_supply:
-		tier["supply_permille"] = 1000
+	for weather: WeatherKind in f.repo.weather_kinds.values():
+		weather.speed_permille = 1000
+	for tier: HeightTier in f.repo.army_height_supply:
+		tier.supply_permille = 1000
 	var dest := ArmyGround.town_point_m(f.repo, town)
 	f.start = dest - Vector2i(2300, 0)
 	Regiment.edit_of(f.state, f.code).x_m = f.start.x

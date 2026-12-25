@@ -171,7 +171,7 @@ func numbered(n: int) -> Revision:
 
 ## The name of what it is, its kind's label.
 func label(repo: DataRepository) -> Variant:
-	return DataRepository.label_of_code(repo.task_kinds, revisions[-1].kind)
+	return TaskKind.name_of(repo, revisions[-1].kind)
 
 
 ## The units it still has, recalled or not: every unit but those it released, sorted. A revision
