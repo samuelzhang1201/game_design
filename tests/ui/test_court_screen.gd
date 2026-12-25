@@ -71,7 +71,7 @@ func test_top_bar_refreshes_after_suggestion_executes() -> void:
 	assert_ne(idx, -1, "in the lean first month the Chancellor would buy grain")
 	var gold_before := screen.top_bar().metric_text("treasury")
 	var had: float = session.kernel.state.metrics["treasury"]
-	var told: String = screen.suggestion_buttons()[idx].tooltip_text
+	var told: String = (screen.suggestion_buttons()[idx] as OfferButton).get_tooltip()
 	screen.suggestion_buttons()[idx].pressed.emit()
 	await wait_process_frames(2)
 	assert_ne(screen.top_bar().metric_text("treasury"), gold_before,

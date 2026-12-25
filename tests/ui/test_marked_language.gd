@@ -117,7 +117,7 @@ func _offences(root: Node) -> Array:
 	for n: Node in root.find_children("*", "Control", true, false):
 		if not (n as Control).is_visible_in_tree():
 			continue
-		var shown: Array = [(n as Control).tooltip_text]
+		var shown: Array = [(n as Control).get_tooltip()]
 		if n is RichTextLabel:
 			shown.append((n as RichTextLabel).get_parsed_text())
 		elif n.name == "NameRest":   # the sheet's name line, its first letter in a label of its own

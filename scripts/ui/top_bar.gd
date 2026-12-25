@@ -1,8 +1,7 @@
 class_name TopBar
 extends Control
 ## The top resource strip: the date and the clock left, the purses in the middle, MENU
-## right. Self-wiring: handles the session's &"revision" and &"month_closed"
-## (the kernel's events), so screens just instance it.
+## right. Self-wiring: handles the session's &"revision", so screens just instance it.
 ##
 ## TWO PURSES, told apart at a glance: the crown's —
 ## the realm's treasury, strategic and civil goods — marked with a crown, and
@@ -59,8 +58,7 @@ func _ready() -> void:
 	session.clock.speed_changed.connect(func(_s: int) -> void: _refresh_clock())
 	session.clock.held_changed.connect(func(_h: bool) -> void: _refresh_clock())
 	_refresh_clock()
-	session.on(&"revision", refresh)
-	session.on(&"month_closed", func(_r: TickReport) -> void: refresh())
+	session.on(&"revision", refresh)   # a month's close moves it too
 	refresh()
 
 ## A click on the Crown's name opens or closes the realm's card.

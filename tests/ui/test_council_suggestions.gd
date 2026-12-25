@@ -24,7 +24,7 @@ func __shown(root: GameRoot) -> Array:
 	var court := root.current_screen as CourtScreen
 	var standing := court.suggestions_box.get_children().filter(func(b: Node) -> bool: return not b.is_queued_for_deletion())
 	assert_eq(standing, court.suggestion_buttons(), "only this month's stand in the column")
-	return __orders(standing.map(func(b: Node) -> Dictionary: return b.get_meta("suggestion")))
+	return __orders(standing.map(func(b: Node) -> Dictionary: return (b as OfferButton).offer))
 
 
 ## Presses the talk's own buttons until the court is back: a page's or an event's
