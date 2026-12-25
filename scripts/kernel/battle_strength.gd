@@ -82,14 +82,14 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 	var siege := {} if attacking else _besieged_works(repo, state, code)
 	var walls_weight := 0
 	if capacity > 0:
-		for arm: String in repo.world_table("military", "unit_types"):
+		for arm: String in repo.arms:
 			var count := reg.men(arm)
 			if count <= 0:
 				continue
 			var dev := maxi(0, int(development.get(arm, 1000)))
 			var power := 0
 			if candidate:
-				var ranged: bool = String(repo.world_table("military", "unit_types")[arm]["type"]) in ["ranged", "machinery"]
+				var ranged := repo.arms[arm].is_ranged()
 				var eligible := melee + firing if ranged else melee
 				if eligible <= 0 or all_fit <= 0: continue
 				power = arm_power(count, eligible, fit, all_fit, capacity, ArmyPower.arm_base(repo, code, arm, state.tick), dev)[2]

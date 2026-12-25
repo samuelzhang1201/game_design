@@ -57,26 +57,26 @@ func test_militia_marches_and_scouts_as_the_infantry() -> void:
 	# A regiment marches at its SLOWEST arm (army_speed.csv: militia 20, heavy infantry 16).
 	assert_eq(ArmyRoute.base_pace_km(repo, Unit.from_row({"militia": 500})), 20)
 	assert_eq(ArmyRoute.base_pace_km(repo, Unit.from_row({"militia": 500, "heavy_infantry": 100})), 16)
-	assert_eq(int(repo.army_scouting["militia"]["scout_km"]), 15)
-	assert_eq(int(repo.army_scouting["militia"]["arc_deg"]), 120)
+	assert_eq(repo.arm_rules["militia"].scout_km, 15)
+	assert_eq(repo.arm_rules["militia"].arc_deg, 120)
 
 
 func test_militia_is_cheap_and_quick_to_raise() -> void:
-	var row: Dictionary = repo.recruitment["militia"]
-	assert_eq(int(row["build_days"]), 3)
-	assert_lt(int(row["build_days"]), int(repo.recruitment["infantry"]["build_days"]))
-	for column: String in ["commoner_gold", "noble_gold", "commander_gold", "equipment_gold_per_element", "requires_port"]:
-		assert_eq(int(row[column]), int(repo.recruitment["infantry"][column]), column + " as the infantry's")
+	var hire := repo.arm_rules["militia"].hire
+	assert_eq(hire.build_days, 3)
+	assert_lt(hire.build_days, repo.arm_rules["infantry"].hire.build_days)
+	for column: String in ["commoner_gold", "noble_gold", "commander_gold", "equipment_gold", "requires_port"]:
+		assert_eq(hire.get(column), repo.arm_rules["infantry"].hire.get(column), column + " as the infantry's")
 
 
 func test_militia_has_every_land_arm_row() -> void:
 	var arm := "militia"
-	assert_true(repo.world_table("military", "unit_types").has(arm), "unit_types")
-	assert_eq(int(repo.army_clearance[arm]), int(repo.army_clearance["infantry"]), "army_clearance")
+	assert_true(repo.arms.has(arm), "unit_types")
+	assert_eq(repo.arm_rules[arm].clear_m, repo.arm_rules["infantry"].clear_m, "army_clearance")
 	for column: String in ["radius_m", "pitch_m", "width_m", "depth_m", "files", "ranks"]:
 		assert_eq(repo.unit_footprints[arm][column], repo.unit_footprints["infantry"][column], column)
 	assert_true(repo.army_art.has(arm), "army_art")
-	assert_true(repo.army_split.any(func(r: Dictionary) -> bool: return String(r["arm"]) == arm), "army_split")
+	assert_not_null(repo.arm_rules[arm].split, "army_split")
 	assert_eq(String(TranslationServer.translate("army.arm." + arm)), "militia")
 	assert_eq(WarFolio.kit_of(repo, arm).size(), 4, "kettle hat, tunic, round shield, short sword")
 

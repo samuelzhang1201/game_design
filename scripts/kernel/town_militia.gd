@@ -123,12 +123,11 @@ static func defend_power(repo: DataRepository, state: GameState, town: String) -
 	var arms := size(repo, state, town)
 	if arms.is_empty():
 		return 0
-	var types := repo.world_table("military", "unit_types")
 	var elements := {}
 	var men := 0
 	for arm: String in arms:
 		@warning_ignore("integer_division")  # size gave whole crews
-		elements[arm] = int(arms[arm]) / maxi(1, int((types.get(arm, {}) as Dictionary).get("crew", 1)))
+		elements[arm] = int(arms[arm]) / repo.arms[arm].crew
 		men += int(arms[arm])
 	return ArmyPower.power_of_arms(repo, elements, men, int(repo.bal("army_start_training")),
 		int(repo.bal("army_start_morale")), "defend", ArmyTerrain.terrain_at(repo, repo.burgs[town].at),
@@ -143,7 +142,6 @@ static func size(repo: DataRepository, state: GameState, town: String) -> Dictio
 		return {}
 	var people := burg.population
 	var works := works_of_town(repo, town)
-	var types := repo.world_table("military", "unit_types")
 	var left := int(repo.bal("army_living_cap_men"))
 	if state != null:
 		left = mini(left, MilitaryPopulation.available(repo, state, burg.province_code, FIELD))
@@ -151,7 +149,7 @@ static func size(repo: DataRepository, state: GameState, town: String) -> Dictio
 	for row: Dictionary in repo.town_militia:
 		if String(row["works"]) != works:
 			continue
-		var crew := maxi(1, int((types.get(String(row["arm"]), {}) as Dictionary).get("crew", 1)))
+		var crew := repo.arms[String(row["arm"])].crew
 		@warning_ignore("integer_division")  # whole men, whole crews
 		var men := mini(mini(people * int(row["men_permille"]) / 1000, int(row["men_cap"])), maxi(0, left)) / crew * crew
 		if men > 0:
@@ -187,13 +185,12 @@ static func raise(repo: DataRepository, state: GameState, id: String) -> String:
 	if not enlisted.is_ok():
 		return ""
 	var defender := rec.defender
-	var types := repo.world_table("military", "unit_types")
 	var row := Unit.from_row({"regiment_code": code, "label": "%s militia" % burg.label, "kingdom_code": defender,
 		"province_code": prov, "organization_arm": String(arms.keys()[0]), "camp_town": town,
 		"figure": FIGURE, "source_parts": []})
 	row.put_px(burg.at)
 	for arm: String in arms:
-		var crew := maxi(1, int((types[arm] as Dictionary).get("crew", 1)))
+		var crew := repo.arms[arm].crew
 		@warning_ignore("integer_division")  # size gave whole crews
 		var elements := int(arms[arm]) / crew
 		row.set(arm, elements)

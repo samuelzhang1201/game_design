@@ -40,8 +40,7 @@ func before_each() -> void:
 	state.metrics["treasury"] = 2000
 	repo.balance["recruitment_eligible_permille"] = 1000
 	state.world[MilitaryPopulation.path(province, "rural_population")] = 1000
-	repo.recruitment["infantry"] = {"arm": "infantry", "commoner_gold": "2", "noble_gold": "10",
-		"commander_gold": "0", "equipment_gold_per_element": "0", "build_days": "2", "requires_port": "0"}
+	repo.arm_rules["infantry"].hire = SuiteData.filled(ArmRule.Hire.new(), {"commoner_gold": 2, "noble_gold": 10, "build_days": 2})
 	request = RecruitmentProject.Request.of({"request_id": "test-paid-600", "mode": "new", "arm": "infantry", "total": 600,
 		"source_province": province, "source_population_field": "rural_population", "assembly_town": town,
 		"noble_permille": 50, "commander_id": officer})
@@ -248,8 +247,7 @@ func test_fleet_crews_assemble_at_real_water_and_can_receive_port_reinforcements
 			break
 	province = repo.burgs[town].province_code
 	state.world[MilitaryPopulation.path(province, "urban_population")] = 1000
-	repo.recruitment["fleet"] = {"arm": "fleet", "commoner_gold": "1", "noble_gold": "2", "commander_gold": "0",
-		"equipment_gold_per_element": "3", "build_days": "2", "requires_port": "1"}
+	repo.arm_rules["fleet"].hire = SuiteData.filled(ArmRule.Hire.new(), {"commoner_gold": 1, "noble_gold": 2, "equipment_gold": 3, "build_days": 2, "requires_port": true})
 	var officers: Array = RecruitmentSystem.available_commanders(repo, state, "fleet")
 	assert_false(officers.is_empty(), "authored reserves include naval commanders")
 	if officers.is_empty(): return
@@ -285,7 +283,7 @@ func test_fleet_crews_assemble_at_real_water_and_can_receive_port_reinforcements
 	assert_eq(int(state.army_roster[code].fleet), 3)
 
 func test_reinforcement_equipment_capacity_does_not_replace_living_cap() -> void:
-	repo.world_table("military", "unit_types")["infantry"]["crew"] = "7"
+	repo.arms["infantry"].crew = 7
 	var code := _ready_unit(399)
 	var req := _reinforcement(code, 199)
 	var before := SaveLoad.state_hash(state)
@@ -387,8 +385,8 @@ func test_all_arms_reserve_living_headroom_before_payment() -> void:
 		before_each()
 		state.metrics["treasury"] = 100000
 		state.world[MilitaryPopulation.path(province, "rural_population")] = 10000
-		repo.world_row("military", "unit_types", arm)["crew"] = "1"
-		repo.recruitment[arm] = repo.recruitment["infantry"].duplicate(true)
+		repo.arms[arm].crew = 1
+		repo.arm_rules[arm].hire = repo.arm_rules["infantry"].hire
 		var choices := RecruitmentSystem.available_commanders(repo, state, arm)
 		assert_false(choices.is_empty())
 		if choices.is_empty(): continue
@@ -468,8 +466,7 @@ func test_legacy_paid_new_fleet_is_partitioned_and_completes_once() -> void:
 			break
 	province = String(repo.burgs[town].province_code)
 	state.world[MilitaryPopulation.path(province, "urban_population")] = 100000
-	repo.recruitment.fleet = {"commoner_gold": "1", "noble_gold": "2", "commander_gold": "11",
-		"equipment_gold_per_element": "3", "build_days": "2", "requires_port": "1"}
+	repo.arm_rules["fleet"].hire = SuiteData.filled(ArmRule.Hire.new(), {"commoner_gold": 1, "noble_gold": 2, "commander_gold": 11, "equipment_gold": 3, "build_days": 2, "requires_port": true})
 	request.request_id = "legacy-new-fleet"
 	request.arm = "fleet"
 	request.total = 2500

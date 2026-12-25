@@ -55,8 +55,8 @@ static func moving_contact(repo: DataRepository, day: int) -> GameState:
 	var mine: Array = Play.land_regiments(repo, 1)
 	state.tick = 1
 	state.day = day
-	for arm: String in repo.army_speed:
-		repo.army_speed[arm] = 1
+	for arm in repo.arm_rules:
+		repo.arm_rules[arm].km_per_day = 1
 	for ground: String in repo.army_ground_speed:
 		repo.army_ground_speed[ground] = 1000
 	for key: String in repo.weather_odds:

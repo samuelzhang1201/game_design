@@ -18,7 +18,7 @@ func test_every_domain_table_loads() -> void:
 			["geography", "routes"], ["political", "diplomacy"], ["political", "campaigns"],
 			["economy", "goods"], ["economy", "markets"], ["economy", "market_goods"],
 			["economy", "production"], ["military", "regiments"],
-			["military", "unit_types"], ["society", "cultures"], ["society", "religions"],
+			["society", "cultures"], ["society", "religions"],
 			["society", "zones"]]:
 		assert_gt(repo.world_table(spec[0], spec[1]).size(), 0,
 			"%s/%s.csv loaded" % [spec[0], spec[1]])
@@ -50,7 +50,7 @@ func test_the_player_realm_has_a_purse_and_an_army() -> void:
 	assert_gt(realm.men["infantry"], 0)
 
 func test_military_totals_equal_the_sum_of_regiments() -> void:
-	var units: Array = repo.world_table("military", "unit_types").keys()
+	var units: Array = repo.arms.keys()
 	assert_gt(units.size(), 0, "unit types imported")
 	for code: String in repo.kingdoms:
 		var sums: Dictionary = {}

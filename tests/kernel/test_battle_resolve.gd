@@ -249,7 +249,7 @@ func test_a_tie_goes_to_the_earlier_code_whatever_order_the_side_is_listed_in() 
 	s.military_migration = null
 	for c: String in two:
 		var reg := Unit.edit_of(s, c)
-		for arm: String in repo.world_table("military", "unit_types"):
+		for arm: String in repo.arms:
 			reg.set_men(arm, 500 if arm == "infantry" else 0)
 		assert_true(People.enlist(repo, s, c, 500, "tie:" + c).is_ok())
 		assert_eq(ArmySystem.fit_count(repo, s, c), 500)

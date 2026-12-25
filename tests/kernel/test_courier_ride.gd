@@ -377,8 +377,8 @@ func test_a_redirect_rebuilds_tomorrows_waypoint_route_from_todays_final_positio
 		s.foes.clear()
 		s.ai_hosts.clear()
 		repo.balance["army_clearance_on"] = 0.0
-		for arm: String in repo.army_speed:
-			repo.army_speed[arm] = 1
+		for arm in repo.arm_rules:
+			repo.arm_rules[arm].km_per_day = 1
 		for ground: String in repo.army_ground_speed:
 			repo.army_ground_speed[ground] = 1000
 		var code := _marcher()

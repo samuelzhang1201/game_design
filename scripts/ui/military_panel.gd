@@ -69,8 +69,8 @@ func refresh() -> void:
 	var state := session.kernel.state
 	var mine := data.resolve_realm("player_realm")
 	# By arm: one bar per unit type, its glyph in front, categorical colours in
-	# the unit_types order.
-	var units: Array = data.world_table("military", "unit_types").keys()
+	# the pack's order of arms.
+	var units: Array = data.arms.keys()
 	var counts: Dictionary = {}
 	var total := 0.0
 	var top := 1.0
@@ -222,6 +222,6 @@ func neighbours_chart() -> VBoxContainer:
 func _equipment_note(repo: DataRepository, row: Unit, arm: String) -> String:
 	if arm == "fleet":
 		return Words.say(repo, null, "ui.military.ships", {"count": UiPalette.format_int(row.men(arm))})
-	if int(repo.world_table("military", "unit_types").get(arm, {}).get("crew", 1)) > 1:
+	if repo.arms.has(arm) and repo.arms[arm].crew > 1:
 		return Words.say(repo, null, "ui.military.equipment", {"count": UiPalette.format_int(row.men(arm))})
 	return ""

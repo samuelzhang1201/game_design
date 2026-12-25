@@ -137,7 +137,7 @@ static func seen_foes(repo: DataRepository, state: GameState) -> Array:
 ## --- Scouting ----------
 
 ## The sector a crown land unit scouts as it marches: {r_m (whole metres), arc_deg
-## (the whole sweep)} from data/army/army_scouting.csv by its chief arm (a royal
+## (the whole sweep)} (ArmRule) by its chief arm (a royal
 ## unit reads its own); {} for any unit that scouts none — a standing one, one
 ## with no man under arms, a fleet, a foe, a unit of another realm.
 static func scout_shape(repo: DataRepository, state: GameState, unit: String) -> Dictionary:
@@ -148,12 +148,10 @@ static func scout_shape(repo: DataRepository, state: GameState, unit: String) ->
 	if reg == null or reg.kingdom_code != repo.resolve_realm("player_realm") \
 			or reg.is_naval or men_of(repo, state, unit) <= 0:
 		return {}
-	var row: Dictionary = repo.army_scouting.get(MapRegiments.regiment_arm(repo, reg), {})
-	var km := int(row.get("scout_km", 0))
-	var arc := int(row.get("arc_deg", 0))
-	if km <= 0 or arc <= 0:
+	var rule: ArmRule = repo.arm_rules.get(MapRegiments.regiment_arm(repo, reg))
+	if rule == null or rule.scout_km <= 0 or rule.arc_deg <= 0:
 		return {}
-	return {"r_m": km * 1000, "arc_deg": arc}
+	return {"r_m": rule.scout_km * 1000, "arc_deg": rule.arc_deg}
 
 
 ## The sectors the crown's marching units sweep now, in code order: {code, at

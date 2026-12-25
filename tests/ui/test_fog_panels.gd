@@ -71,7 +71,7 @@ func test_the_neighbours_are_not_counted_for_you() -> void:
 	var realm := session.kernel.data.resolve_realm("player_realm")
 	for code: String in session.kernel.data.kingdoms[realm].neighbor_codes:
 		var total := 0
-		for u: String in session.kernel.data.world_table("military", "unit_types"):
+		for u: String in session.kernel.data.arms:
 			var v: Variant = WorldLedger.value_of(session.kernel.data, session.kernel.state, "military.kingdoms.%s.%s" % [code, u])
 			total += int(float(v)) if v != null else 0
 		if total >= 100:

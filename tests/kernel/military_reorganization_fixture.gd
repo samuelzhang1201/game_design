@@ -31,11 +31,11 @@ func before_each() -> void:
 	state.military_migration.version = 1
 	state.military_migration.organization_version = 1
 	state.military_migration.unit_mapping = {"historical": [original]}
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		unit.set_men(arm, 0)
 	unit.cavalry = 1001
 	unit.set_parts([{"regiment_code": "saved_source", "province_code": origin, "arm": "cavalry", "equipment_count": 1001,
-		"crew_per_element": int(repo.world_row("military", "unit_types", "cavalry").crew)}])
+		"crew_per_element": repo.arms["cavalry"].crew}])
 	_add("officer", 1, 0, 0, 0, 0, officer, family)
 	_add("common", 0, 1000, 77, 31, 12)
 	Regiment.edit_of(state, original).supplies = 101

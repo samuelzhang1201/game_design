@@ -10,11 +10,10 @@ static func share(repo: DataRepository, state: GameState, code: String) -> int:
 		return 0
 	var total := 0
 	var ranged := 0
-	for arm: String in repo.world_table("military", "unit_types"):
-		var definition: Dictionary = repo.world_table("military", "unit_types")[arm]
-		var people := row.men(arm) * int(definition["crew"])
+	for arm: String in repo.arms:
+		var people := row.men(arm) * repo.arms[arm].crew
 		total += people
-		if definition["type"] in ["ranged", "machinery"]:
+		if repo.arms[arm].is_ranged():
 			ranged += people
 	@warning_ignore("integer_division")
 	return ranged * 1000 / total if total > 0 else 0
@@ -27,8 +26,8 @@ static func flat(repo: DataRepository, state: GameState, code: String) -> bool:
 	var row := Units.row(repo, code, state)
 	if row == null:
 		return false
-	for arm: String in repo.world_table("military", "unit_types"):
-		if repo.world_table("military", "unit_types")[arm]["type"] == "machinery" and row.men(arm) > 0:
+	for arm: String in repo.arms:
+		if repo.arms[arm].type == "machinery" and row.men(arm) > 0:
 			return true
 	return false
 

@@ -52,7 +52,7 @@ func test_a_pack_regiment_raises_its_land_units() -> void:
 			var want := 0
 			var equipment := {"infantry": 0, "archers": 0, "cavalry": 0}
 			for arm: String in equipment:
-				want += int(row.get(arm, 0)) * int(repo.world_row("military", "unit_types", arm)["crew"])
+				want += int(row.get(arm, 0)) * repo.arms[arm].crew
 			var men := 0
 			for u: String in units:
 				var r := Units.row(repo, u)

@@ -124,7 +124,7 @@ func test_each_first_contact_is_acknowledged_before_its_losses() -> void:
 	# The cursor needs two active rounds, independent of close-contact archer self-defence.
 	for code: String in s.foes:
 		var fit := ArmySystem.fit_count(repo, s, code)
-		for arm: String in repo.world_table("military", "unit_types"):
+		for arm: String in repo.arms:
 			Unit.edit_of(s, code).set_men(arm, 0)
 		Unit.edit_of(s, code).infantry = fit
 	var engine := TickEngine.new(repo)

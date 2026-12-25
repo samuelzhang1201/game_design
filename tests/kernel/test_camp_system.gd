@@ -158,8 +158,8 @@ func _march_fixture() -> Dictionary:
 	var repo: DataRepository = SuiteData.flat_ground(SuiteData.repo())
 	var s := SuiteData.campaign(repo, 3)
 	s.foes.clear()
-	for arm: String in repo.army_speed:
-		repo.army_speed[arm] = 1
+	for arm in repo.arm_rules:
+		repo.arm_rules[arm].km_per_day = 1
 	for ground: String in repo.army_ground_speed:
 		repo.army_ground_speed[ground] = 1000
 	repo.balance["army_clearance_on"] = 0.0
@@ -270,8 +270,8 @@ func test_clearance_halt_does_not_resume_the_departure_order() -> void:
 	var code := String(f["code"])
 	var e: Regiment = f["entry"]
 	repo.balance["army_clearance_on"] = 1.0
-	for arm: String in repo.army_speed:
-		repo.army_speed[arm] = 100
+	for arm in repo.arm_rules:
+		repo.arm_rules[arm].km_per_day = 100
 	var foe := String(EnemyAi.host_units(repo, s, repo.raid_hosts[0])[0])
 	s.foes[foe] = ArmySystem.starting_state(repo, Units.row(repo, foe))
 	for other: String in s.regiments:

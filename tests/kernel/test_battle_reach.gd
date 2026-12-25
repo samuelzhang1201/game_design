@@ -21,7 +21,7 @@ func _fixture(apart_m := 4000, standoff := false) -> Dictionary:
 		"town": "", "place_x_m": 0, "place_y_m": 0,
 		"actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})
 	for code: String in [a, enemy]:
-		for arm: String in repo.world_table("military", "unit_types"):
+		for arm: String in repo.arms:
 			Unit.edit_of(state, code).set_men(arm, 0)
 		Unit.edit_of(state, code).infantry = 500
 		assert_true(Personnel.replace(repo, state, code, 100).is_ok())

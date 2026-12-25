@@ -47,7 +47,7 @@ func test_each_arms_radius_holds_its_crowd_but_for_a_figure_and_the_pitch_holds_
 		assert_lte(float(half[arm][0]), radius + float(half[arm][1]), "%s: past its radius by a figure at most" % arm)
 	gut.p("half extents (pack metres): %s; army_slot_spacing_m %.0f" % [", ".join(report), repo.bal("army_slot_spacing_m")])
 	var largest := 0
-	for arm: String in repo.army_clearance:
+	for arm: String in repo.arm_rules:
 		largest = maxi(largest, ArmyGround.arm_radius(repo, arm))
 	assert_gte(int(repo.bal("army_slot_spacing_m")), 2 * largest,
 		"the camp lattice's pitch holds two of the widest units (%s)" % ", ".join(report))

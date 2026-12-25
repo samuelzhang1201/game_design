@@ -71,8 +71,8 @@ func test_a_unit_in_a_battle_holds_half_a_cell() -> void:
 
 
 func test_a_wider_arm_keeps_its_own_radius_in_a_battle() -> void:
-	for arm: String in repo.army_clearance:
-		repo.army_clearance[arm] = 2200
+	for arm in repo.arm_rules:
+		repo.arm_rules[arm].clear_m = 2200
 	var s := _lone()
 	_in_battle(s, _mine()[0])
 	assert_eq(_radius(s, _mine()[0]), 2200)
@@ -99,8 +99,8 @@ func _passer_detours(fighting: bool) -> bool:
 	var q: String = ids[0]
 	var r: String = ids[1]
 	var s := _alone([q, r])
-	for arm: String in repo.army_speed:
-		repo.army_speed[arm] = 3
+	for arm in repo.arm_rules:
+		repo.arm_rules[arm].km_per_day = 3
 	var reg := Units.row(repo, r)
 	var o := ArmyRoute.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
 	_stand(s, q, o + Vector2i(10000, 2500))

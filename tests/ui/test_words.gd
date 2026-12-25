@@ -403,7 +403,7 @@ func test_every_code_word_is_in_the_table() -> void:
 	for pool: String in EventSystem.POOLS:
 		if pool != "treasury":  # its line is ui.talk.costs
 			want.append("ui.talk.costs_from." + pool)
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		want.append("army.arm." + arm)
 	for row: Dictionary in repo.army_morale_bands:
 		want.append("army.morale." + String(row["band"]))

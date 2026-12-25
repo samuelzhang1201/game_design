@@ -49,9 +49,7 @@ static func pending_new_units(repo: DataRepository, state: GameState) -> Pending
 		var codes := project.units()
 		if request.request_id != id or quoted.unit_code == "" or not quoted.unit_code in codes or project.cohort_ids.is_empty():
 			return Pending.broken(Msg.diag("recruitment_system.saved_new_assembly_needs_original"))
-		var types := repo.world_table("military", "unit_types")
-		if not project.status in [RecruitmentProject.ASSEMBLING, RecruitmentProject.PAUSED] or not types.has(request.arm) \
-				or not ArmySplit.is_whole_count(types[request.arm].get("crew", 0)) or int(types[request.arm].get("crew", 0)) <= 0 \
+		if not project.status in [RecruitmentProject.ASSEMBLING, RecruitmentProject.PAUSED] or not repo.arms.has(request.arm) \
 				or quoted.arm != request.arm or not quoted.needs_commander or request.commander_id == "" \
 				or quoted.equipment <= 0 or not quoted.is_priced() or quoted.build_days <= 0 or project.worked_days < 0:
 			return Pending.broken(Msg.diag("recruitment_system.saved_new_assembly_needs_complete"))
@@ -144,23 +142,19 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 	for project: RecruitmentProject in state.recruitment_projects.values():
 		if project.is_open() and code in project.units():
 			return Quote.refused(Msg.make("order.refused.recruit_already_assembling"))
-	var types := repo.world_table("military", "unit_types")
-	if not types.has(arm) or not repo.recruitment.has(arm):
+	var rule: ArmRule = repo.arm_rules.get(arm)
+	if not repo.arms.has(arm) or rule == null or rule.hire == null:
 		return Quote.refused(Msg.make("order.refused.recruit_no_contract"))
-	var row: Dictionary = repo.recruitment[arm]
-	var crew := int(types[arm].get("crew", 0))
+	var hire := rule.hire
+	var crew := repo.arms[arm].crew
 	var total := request.total
-	if crew <= 0 or (request.is_new() and total % crew != 0):
+	if request.is_new() and total % crew != 0:
 		return Quote.refused(Msg.make("order.refused.recruit_partial_crew"))
-	if int(row.get("requires_port", 0)) != 0 and not repo.burgs[town].is_port:
+	if hire.requires_port and not repo.burgs[town].is_port:
 		return Quote.refused(Msg.make("order.refused.recruit_needs_port"))
 	if arm == "fleet" and _port_berth(repo, town) == ArmyGround.NONE:
 		return Quote.refused(Msg.make("order.refused.recruit_port_no_water"))
-	var pooled := false
-	for split: Dictionary in repo.army_split:
-		if split["arm"] == arm:
-			pooled = bool(split.get("pooled", false))
-	if request.is_new() and pooled:
+	if request.is_new() and rule.split != null and rule.split.pooled:
 		for other: Unit in state.army_roster.values():
 			if other.kingdom_code == realm and MapRegiments.regiment_arm(repo, other) == arm:
 				return Quote.refused(Msg.make("order.refused.recruit_reinforce_train"))
@@ -184,13 +178,9 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 			if needs_officer or cohort.unit_code != code or cohort.fit != 1 or cohort.stage != "active":
 				return Quote.refused(Msg.make("order.refused.recruit_commander_busy"))
 	var available := MilitaryPopulation.available(repo, state, province, request.source_population_field)
-	for key: String in ["commoner_gold", "noble_gold", "commander_gold", "equipment_gold_per_element", "build_days"]:
-		var raw := String(row.get(key, ""))
-		if not raw.is_valid_int() or int(raw) < 0:
-			return Quote.refused(Msg.make("order.refused.recruit_bad_contract", {"field": key}))
-	var gold := (total - added_nobles) * int(row["commoner_gold"]) + added_nobles * int(row["noble_gold"]) \
-		+ (int(row["commander_gold"]) if needs_officer else 0) + equipment * int(row["equipment_gold_per_element"])
-	if gold <= 0 or int(row["build_days"]) <= 0:
+	var gold := (total - added_nobles) * hire.commoner_gold + added_nobles * hire.noble_gold \
+		+ (hire.commander_gold if needs_officer else 0) + equipment * hire.equipment_gold
+	if gold <= 0 or hire.build_days <= 0:
 		return Quote.refused(Msg.make("order.refused.recruit_no_price"))
 	var old_quality := Quality.profile(repo, state, code)
 	var fit: Dictionary = old_quality["fit_by_identity"]
@@ -211,7 +201,7 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 	var officers := 1 if needs_officer else 0
 	offer.composition = People.of(total - added_nobles, added_nobles - officers, officers)
 	offer.final_composition = composition
-	offer.build_days = int(row["build_days"])
+	offer.build_days = hire.build_days
 	offer.earliest_completion_day = state.absolute_day() + offer.build_days - 1
 	offer.quality = quality
 	offer.food_per_month = food_month
@@ -397,7 +387,7 @@ static func __end(repo: DataRepository, state: GameState, id: String, why: Dicti
 	if not MilitaryRoster.send_home(repo, state, "recruit:ended:" + id, project.cohort_ids,
 			Msg.make("army.personnel.assembly_ended", {"town": town})).is_ok():
 		return false
-	var gear := project.quote.equipment * int(repo.recruitment[project.quote.arm]["equipment_gold_per_element"])
+	var gear := project.quote.equipment * repo.arm_rules[project.quote.arm].hire.equipment_gold
 	var kept := TownStores.is_realm_town(repo, state, town) \
 		and ArmyGround.holds(repo, state, repo.resolve_realm("player_realm"), town)
 	if kept and gear > 0:
@@ -419,7 +409,7 @@ static func __complete(repo: DataRepository, state: GameState, id: String) -> An
 	var realm := repo.resolve_realm("player_realm")
 	var codes := project.units()
 	if request.is_new():
-		var label := repo.burgs[town].label + " " + String(repo.world_table("military", "unit_types")[arm]["label"])
+		var label := repo.burgs[town].label + " " + repo.arms[arm].label
 		for i: int in codes.size():
 			var target := codes[i]
 			if state.army_roster.has(target):
@@ -451,7 +441,7 @@ static func __complete(repo: DataRepository, state: GameState, id: String) -> An
 		row.set(arm, row.men(arm) + pieces)
 		if pieces > 0:
 			row.source_parts.append(Unit.Part.of({"regiment_code": "recruit:" + id, "province_code": request.source_province,
-				"arm": arm, "equipment_count": pieces, "crew_per_element": int(repo.world_table("military", "unit_types")[arm]["crew"])}))
+				"arm": arm, "equipment_count": pieces, "crew_per_element": repo.arms[arm].crew}))
 	var activated := MilitaryRoster.activate(state, "recruit:complete:" + id, project.cohort_ids, Msg.make("army.personnel.assembly_completed", {"town": town}), repo)
 	if not activated.is_ok():
 		return activated

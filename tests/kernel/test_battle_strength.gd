@@ -77,10 +77,10 @@ func _unit_fixture() -> Array:
 			code = candidate
 			break
 	var row := Unit.edit_of(state, code)
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		row.set_men(arm, 0)
 	row.infantry = 600
-	repo.world_table("military", "unit_types")["infantry"]["crew"] = "1"
+	repo.arms["infantry"].crew = 1
 	repo.army_matchups.clear()
 	repo.army_terrain.clear()
 	repo.army_town_defence.clear()
@@ -113,7 +113,7 @@ func test_unit_applies_identity_training_morale_discipline_supply_and_action_onc
 	Regiment.edit_of(state, code).supplies = 100000
 	row.infantry = 0
 	row.fleet = 20
-	repo.world_table("military", "unit_types")["fleet"]["crew"] = "30"
+	repo.arms["fleet"].crew = 30
 	var fleet := Strength.unit(repo, state, code, true)
 	assert_eq(fleet.get("base"), 21, "20 equipment * 1050 identity / 1000, never 600 crew power")
 	assert_eq(fleet.get("power"), 14, "21 -> 16 training -> 14 morale -> 14 discipline")
@@ -137,7 +137,7 @@ func test_unit_storming_weights_attack_permille_for_the_attacker_only() -> void:
 	var label := repo.burgs[town].label
 	repo.army_town_defence["walls|axemen"] = {"defend": 1150, "attack": 1200}
 	repo.army_town_defence["walls|infantry"] = {"defend": 1300, "attack": 1000}
-	repo.world_table("military", "unit_types")["axemen"]["crew"] = "1"
+	repo.arms["axemen"].crew = 1
 	state.battles.append(Battle.from_dict({"id": 1, "att": [code], "def": ["strength_foe"], "town": town}))
 	row.infantry = 0
 	row.axemen = 600

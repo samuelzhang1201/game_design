@@ -21,7 +21,7 @@ func _battle(attack := true) -> GameState:
 	# Isolate duration/morale/retry arithmetic from ranged reach and deployment.
 	for attacker: String in state.battles[0].att.units:
 		var people := ArmySystem.fit_count(repo, state, attacker)
-		for arm: String in repo.world_table("military", "unit_types"):
+		for arm: String in repo.arms:
 			Unit.edit_of(state, attacker).set_men(arm, 0)
 		Unit.edit_of(state, attacker).infantry = people
 		Unit.edit_of(state, attacker).organization_arm = "infantry"
@@ -147,7 +147,7 @@ func _force(state: GameState, code: String, heads: int, morale: int, token: Stri
 	if fit > 0:
 		assert_true(People.move(repo, state, code, "fit", "released", fit, token + ":release").is_ok())
 	assert_true(People.enlist(repo, state, code, heads, token + ":enlist").is_ok())
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		Unit.edit_of(state, code).set_men(arm, 0)
 	Unit.edit_of(state, code).infantry = heads
 	Unit.edit_of(state, code).organization_arm = "infantry"

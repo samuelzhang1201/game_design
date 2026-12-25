@@ -78,8 +78,8 @@ func _walk_to_bound(f: Dictionary) -> void:
 	var repo: DataRepository = f.repo
 	var state: GameState = f.state
 	SuiteData.flat_ground(repo)
-	for arm: String in repo.army_speed:
-		repo.army_speed[arm] = 1
+	for arm in repo.arm_rules:
+		repo.arm_rules[arm].km_per_day = 1
 	repo.balance["army_clearance_on"] = 0.0
 	repo.balance["army_supply_per_head_permille"] = 3000 # 1000 commoners still use 3000 a month.
 	Personnel.replace(repo, state, f.p2, 1000)

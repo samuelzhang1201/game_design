@@ -21,10 +21,10 @@ func before_each() -> void:
 			code = c
 			break
 	var row := Unit.edit_of(state, code)
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		row.set_men(arm, 0)
 	row.infantry = 600
-	repo.world_table("military", "unit_types")["infantry"]["crew"] = "1"
+	repo.arms["infantry"].crew = 1
 	province = MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm"))[0]
 	state.world["economy.provinces.%s.rural_population" % province] = 10000
 	repo.balance["recruitment_eligible_permille"] = 1000
@@ -104,11 +104,11 @@ func test_identity_power_does_not_multiply_ship_crews_or_artillery_crews() -> vo
 	var row := Unit.edit_of(state, code)
 	row.infantry = 0
 	row.fleet = 20
-	repo.world_table("military", "unit_types")["fleet"]["crew"] = "30"
+	repo.arms["fleet"].crew = 30
 	assert_eq(ArmyPower.power_on(repo, state, code, "attack", "", ""), 21, "20 equipment power * 1050 / 1000, never 630 crew power")
 	row.fleet = 0
 	row.artillery = 20
-	repo.world_table("military", "unit_types")["artillery"]["crew"] = "30"
+	repo.arms["artillery"].crew = 30
 	assert_eq(ArmyPower.power_on(repo, state, code, "attack", "", ""), 21)
 
 func test_new_campaign_load_contains_its_live_identity_weighted_start_days() -> void:

@@ -14,7 +14,7 @@ func _needs(repo: DataRepository) -> Dictionary:
 			continue
 		if int(row["artillery"]) > 0: result[realm]["guns"] = true
 		for arm: String in ["infantry", "archers", "cavalry"]:
-			var crew := int(repo.world_row("military", "unit_types", arm)["crew"])
+			var crew := repo.arms[arm].crew
 			var count := int(row[arm])
 			result[realm]["new"] += ArmySplit.shares(count, cap / crew).size()
 			# Older saves already split equipment at cap. Re-splitting must
@@ -103,7 +103,7 @@ func test_authored_fields_are_valid_and_each_priority_is_stable() -> void:
 		assert_gt(int(definition["reserve_priority"]), 0)
 		assert_true(String(definition["pool_role"]) in ["active", "reserve"])
 		for arm: String in String(definition["unit_kinds"]).split("|"):
-			assert_true(repo.world_table("military", "unit_types").has(arm))
+			assert_true(repo.arms.has(arm))
 
 func test_individual_arm_qualifications_cover_legacy_units_without_using_reserves() -> void:
 	var repo := SuiteData.repo()
@@ -117,7 +117,7 @@ func test_individual_arm_qualifications_cover_legacy_units_without_using_reserve
 			continue
 		if int(row["artillery"]) > 0: needs[realm]["artillery"] = 1
 		for arm: String in ["infantry", "archers", "cavalry"]:
-			var crew := int(repo.world_row("military", "unit_types", arm)["crew"])
+			var crew := repo.arms[arm].crew
 			for old_count: int in ArmySplit.shares(int(row[arm]), cap):
 				needs[realm][arm] += ArmySplit.shares(old_count, cap / crew).size()
 	for realm: String in needs:

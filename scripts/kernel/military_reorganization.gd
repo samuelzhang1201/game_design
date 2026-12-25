@@ -101,8 +101,7 @@ static func __divide_all(repo: DataRepository, state: GameState) -> Progress:
 		if state.army_roster.has(code): continue
 		var project := state.recruitment_projects[pending.units[code]]
 		var arm := project.quote.arm
-		var types := repo.world_table("military", "unit_types")
-		if not types.has(arm) or not ArmySplit.is_whole_count(types[arm].get("crew", 0)) or int(types[arm].get("crew", 0)) <= 0:
+		if not repo.arms.has(arm):
 			return Progress.stopped(Msg.diag("military_reorganization.saved_new_assembly_needs_valid"))
 		var equipment := project.quote.equipment
 		if equipment <= 0:
@@ -295,7 +294,7 @@ static func __split(repo: DataRepository, state: GameState, code: String, divisi
 			ArmySplit.put(repo, unit, point)
 			unit.camp_town = town if not battle else ""
 		units.append(unit)
-	for kind: String in repo.world_table("military", "unit_types"):
+	for kind: String in repo.arms:
 		var amounts := BattleRounds.apportion(division.men, parent.men(kind))
 		for i: int in children.size():
 			units[i].set(kind, int(amounts[i]))
@@ -602,7 +601,7 @@ static func __projects(repo: DataRepository, state: GameState, code: String, div
 		if not project.is_open() or not code in project.units(): continue
 		var ids: Array[String] = []
 		for id in project.cohort_ids: ids.append_array(mapping.get(id, [id]))
-		if not repo.world_table("military", "unit_types").has(project.quote.arm) or project.equipment_of(code) < 0:
+		if not repo.arms.has(project.quote.arm) or project.equipment_of(code) < 0:
 			return Answer.refused(Msg.diag("military_reorganization.invalid_pending_paid_equipment", {"detail": code}))
 		var amounts := BattleRounds.apportion(division.men, project.equipment_of(code))
 		var equipment: Dictionary[String, int] = {}

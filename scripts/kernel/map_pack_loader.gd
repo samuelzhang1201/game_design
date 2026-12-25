@@ -19,6 +19,7 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 	repo.kingdoms.clear()
 	repo.provinces.clear()
 	repo.burgs.clear()
+	repo.arms.clear()
 	repo.borders.clear()
 	repo.province_borders.clear()
 	repo.provinces_by_id.clear()
@@ -188,9 +189,13 @@ static func __load_places(repo: DataRepository, dir: String) -> bool:
 				burg.read_economy(line))
 
 
-## What each kingdom musters, by the pack's own unit types.
+## The pack's arms, and what each kingdom musters of them.
 static func __muster(repo: DataRepository, dir: String) -> bool:
-	var arms := repo.world_table("military", "unit_types").keys()
+	if not DataCsv.read_lines(dir + "/military/unit_types.csv", func(line: CsvLine) -> void:
+			var arm := Arm.of(line)
+			repo.arms[arm.unit_code] = arm):
+		return false
+	var arms := repo.arms.keys()
 	return DataCsv.read_lines(dir + "/military/kingdoms.csv", func(line: CsvLine) -> void:
 		var kingdom: Kingdom = __named(repo.kingdoms, line, "kingdom_code")
 		if kingdom != null:

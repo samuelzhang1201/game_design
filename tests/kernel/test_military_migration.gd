@@ -38,7 +38,7 @@ func _unit(code: String, arm: String, count: int) -> Dictionary:
 		"province_code": province, "arm": arm, arm: str(count), "is_naval": "0",
 		"source_parts": [{"regiment_code": "old_source", "province_code": province,
 			"arm": arm, "equipment_count": count,
-			"crew_per_element": int(repo.world_row("military", "unit_types", arm)["crew"])}]}
+			"crew_per_element": repo.arms[arm].crew}]}
 
 func _legacy() -> void:
 	state.army_roster["old_unit"] = Unit.from_row(_unit("old_unit", "cavalry", 200))
@@ -152,8 +152,7 @@ func test_pooled_saved_guns_reconstruct_proportions_without_adding_pack_guns() -
 	originals["source_a"] = a
 	originals["source_b"] = b
 	var train_code := ""
-	for definition: Dictionary in repo.army_split:
-		if bool(definition["pooled"]): train_code = repo.resolve_realm("player_realm") + "_" + String(definition["code_word"])
+	train_code = repo.resolve_realm("player_realm") + "_" + repo.arm_rules[ArmySplit.pooled_arm(repo)].split.code_word
 	var train := _unit(train_code, "artillery", 3)
 	train.erase("source_parts")
 	train["is_royal"] = "0"
@@ -250,12 +249,12 @@ func test_actual_legacy_equipment_roster_migrates_all_realms_without_reorganizin
 	state.regiments.clear()
 	state.foes.clear()
 	# Old saves split cavalry equipment at the same cap as infantry.
-	var cavalry := repo.world_row("military", "unit_types", "cavalry")
-	var crew: Variant = cavalry["crew"]
-	cavalry["crew"] = "1"
+	var cavalry := repo.arms["cavalry"]
+	var crew := cavalry.crew
+	cavalry.crew = 1
 	ArmySplit.forget()
 	state.army_roster = ArmySplit.split(repo).roster
-	cavalry["crew"] = crew
+	cavalry.crew = crew
 	ArmySplit.forget()
 	var saved_ids := state.army_roster.keys()
 	for code: String in state.army_roster.keys(): _without_parts(state, code)
@@ -304,7 +303,7 @@ func _compat_fixture(elements: int = 200, crew: int = 2) -> Dictionary:
 	saved.x = land[0].x
 	saved.y = land[0].y
 	saved.camp_town = land[0].camp_town
-	repo.world_table("military", "unit_types")["cavalry"]["crew"] = str(crew)
+	repo.arms["cavalry"].crew = crew
 	saved.set_parts([{"regiment_code": "ancestor", "province_code": province, "arm": "cavalry", "equipment_count": elements, "crew_per_element": crew}])
 	state.characters = CharacterFactory.build_roster(repo)
 	repo.balance["recruitment_eligible_permille"] = 1000
@@ -450,7 +449,7 @@ func test_main_legacy_train_estimates_saved_garrison_once_and_records_it() -> vo
 	for pending: bool in [false, true]:
 		var f := _compat_fixture()
 		var s: GameState = f.state
-		f.repo.world_table("military", "unit_types").artillery.crew = "8"
+		f.repo.arms["artillery"].crew = 8
 		var train: Unit = s.army_roster.saved.clone()
 		train.regiment_code = "old_train"
 		train.cavalry = 0
@@ -521,7 +520,7 @@ func test_main_authored_multi_source_train_never_moves_all_crew_to_capital() -> 
 	s.world["economy.provinces.%s.urban_population" % other] = 500
 	var row := Unit.edit_of(s, "saved")
 	row.artillery = 2
-	f.repo.world_table("military", "unit_types").artillery.crew = "8"
+	f.repo.arms["artillery"].crew = 8
 	row.set_parts([{"regiment_code": "a", "province_code": f.province, "arm": "artillery", "equipment_count": 1, "crew_per_element": 8},
 		{"regiment_code": "b", "province_code": other, "arm": "artillery", "equipment_count": 1, "crew_per_element": 8}])
 	s.regiments["saved"] = _placed(f.repo, s, "saved", {})
@@ -575,7 +574,7 @@ func test_main_living_halves_are_independent_of_equipment_crews() -> void:
 func test_main_one_ship_crew_hundred_preserves_one_ship_and_personnel() -> void:
 	var f := _compat_fixture(0, 2)
 	var s: GameState = f.state
-	f.repo.world_table("military", "unit_types")["fleet"] = {"crew": "100", "rural_rate": "0.12", "urban_rate": "0.03"}
+	f.repo.arms["fleet"] = SuiteData.filled(Arm.new(), {"unit_code": "fleet", "crew": 100, "rural_rate": 0.12, "urban_rate": 0.03})
 	Unit.edit_of(s, "saved").is_naval = true
 	Unit.edit_of(s, "saved").fleet = 1
 	Unit.edit_of(s, "saved").set_parts([{"regiment_code": "ancestor", "province_code": f.province, "arm": "fleet", "equipment_count": 1, "crew_per_element": 100}])

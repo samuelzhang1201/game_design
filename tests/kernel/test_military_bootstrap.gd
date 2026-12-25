@@ -47,10 +47,10 @@ func _counts(field: String, value: String) -> int:
 	return total
 
 func test_initial_cavalry_uses_personnel_and_weighted_population_origins() -> void:
-	var arms := repo.world_table("military", "unit_types")
-	arms["cavalry"]["crew"] = "2"
-	arms["cavalry"]["rural_rate"] = "0.12"
-	arms["cavalry"]["urban_rate"] = "0.03"
+	var arms := repo.arms
+	arms["cavalry"].crew = 2
+	arms["cavalry"].rural_rate = 0.12
+	arms["cavalry"].urban_rate = 0.03
 	state.army_roster["u"] = _unit("u", "cavalry", 90, [_source(province, "cavalry", 90, 2)])
 	assert_true(_initialize().is_ok())
 	assert_eq(Roster.fit(state, "u"), 180)
@@ -69,10 +69,10 @@ func test_pooled_train_retains_each_contributing_province() -> void:
 			second = p
 			break
 	state.world[_path(second, "urban_population")] = 1000
-	var arms := repo.world_table("military", "unit_types")
-	arms["artillery"]["crew"] = "8"
-	arms["artillery"]["rural_rate"] = "0"
-	arms["artillery"]["urban_rate"] = "0.01"
+	var arms := repo.arms
+	arms["artillery"].crew = 8
+	arms["artillery"].rural_rate = 0.0
+	arms["artillery"].urban_rate = 0.01
 	state.army_roster["train"] = _unit("train", "artillery", 5,
 		[_source(province, "artillery", 2, 8), _source(second, "artillery", 3, 8)])
 	assert_true(_initialize().is_ok())

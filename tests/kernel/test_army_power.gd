@@ -208,7 +208,7 @@ func test_fit_permille_and_power_count_the_dead() -> void:
 	# a regiment of exactly 1000 heads, whatever the pack gave it (the
 	# campaign's own roster row: the kernel reads the state's)
 	var reg := Unit.edit_of(s, code)
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		reg.set_men(arm, 0)
 	reg.infantry = 1000
 	assert_true(Personnel.replace(repo, s, code, 1000).is_ok())

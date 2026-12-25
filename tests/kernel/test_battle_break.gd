@@ -53,7 +53,7 @@ func _field(ours: int, theirs: int, town := "") -> Dictionary:
 
 
 func _foot(s: GameState, code: String, at: Vector2i, men := 1000) -> void:
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		Unit.edit_of(s, code).set_men(arm, 0)
 	Unit.edit_of(s, code).infantry = men
 	Unit.edit_of(s, code).organization_arm = "infantry"

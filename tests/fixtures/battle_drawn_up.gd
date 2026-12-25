@@ -22,8 +22,8 @@ static func field(repo: DataRepository, seed_value: int, att: Array, def: Array,
 	state.day = START_DAY
 	state.town_seat.clear()
 	state.ai_hosts.clear()
-	for arm: Dictionary in repo.world_table("military", "unit_types").values():
-		arm["crew"] = "1"
+	for arm: Arm in repo.arms.values():
+		arm.crew = 1
 	var battle := Battle.from_dict({"id": ID, "att": __units(repo, state, state.regiments, att, 1, people),
 		"def": __units(repo, state, state.foes, def, -1, people), "rounds": 0, "start_day": state.absolute_day(), "town": "",
 		"actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})
@@ -57,7 +57,7 @@ static func __units(repo: DataRepository, state: GameState, table: Dictionary, a
 static func set_arm(repo: DataRepository, state: GameState, code: String, arm: String, people: int) -> void:
 	var row := Unit.edit_of(state, code)
 	row.is_royal = false
-	for other: String in repo.world_table("military", "unit_types"):
+	for other: String in repo.arms:
 		row.set_men(other, 0)
 	row.set_men(arm, people)
 	var raised := Personnel.replace(repo, state, code, people)

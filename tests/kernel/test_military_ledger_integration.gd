@@ -98,14 +98,14 @@ func test_delivered_march_waits_for_a_valid_commander() -> void:
 
 func test_invalid_crew_capacity_refuses_a_new_campaign() -> void:
 	var repo := SuiteData.repo()
-	repo.world_table("military", "unit_types").cavalry.crew = str(int(repo.bal("army_split_cap_men")) + 1)
+	repo.arms["cavalry"].crew = int(repo.bal("army_split_cap_men")) + 1
 	ArmySplit.forget()
 	assert_null(CampaignFactory.new_campaign(repo, 42))
 
 func test_crew_power_uses_equipment_scaled_by_fit_people() -> void:
 	var repo := SuiteData.repo()
 	# Neutral multipliers isolate two crew-eight equipment elements.
-	repo.world_row("military", "unit_types", "artillery")["crew"] = "8"
+	repo.arms["artillery"].crew = 8
 	repo.balance["army_float_permille"] = 0
 	repo.balance["army_training_base_permille"] = 1000
 	repo.balance["army_training_step_permille"] = 0
@@ -127,7 +127,7 @@ func test_realm_personnel_by_arm_counts_mixed_crews_and_live_states() -> void:
 		return
 	var repo := SuiteData.repo()
 	for arm: String in {"infantry": 1, "cavalry": 2, "artillery": 8, "fleet": 100}:
-		repo.world_row("military", "unit_types", arm)["crew"] = str({"infantry": 1, "cavalry": 2, "artillery": 8, "fleet": 100}[arm])
+		repo.arms[arm].crew = {"infantry": 1, "cavalry": 2, "artillery": 8, "fleet": 100}[arm]
 	var state := GameState.new()
 	state.rng = Rng.new(7)
 	var realm := repo.resolve_realm("player_realm")

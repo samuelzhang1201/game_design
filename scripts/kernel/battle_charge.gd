@@ -10,11 +10,10 @@ static func mounted_share(repo: DataRepository, state: GameState, code: String) 
 		return 0
 	var total := 0
 	var mounted := 0
-	for arm: String in repo.world_table("military", "unit_types"):
-		var definition: Dictionary = repo.world_table("military", "unit_types")[arm]
-		var people := row.men(arm) * int(definition["crew"])
+	for arm: String in repo.arms:
+		var people := row.men(arm) * repo.arms[arm].crew
 		total += people
-		if definition["type"] == "mounted":
+		if repo.arms[arm].type == "mounted":
 			mounted += people
 	@warning_ignore("integer_division")
 	return mounted * 1000 / total if total > 0 else 0

@@ -96,7 +96,7 @@ func markers() -> Array:
 ## Admission changes with world state, never with the camera's projection.
 func _symbol_observations() -> Dictionary:
 	var st := src.game.state()
-	var key := [ctx.repo, src.game.dev, ctx.repo.bal("player_sight_km"), ctx.repo.bal("ghost_keep_days"), ctx.repo.army_scouting.hash(), st]
+	var key := [ctx.repo, src.game.dev, ctx.repo.bal("player_sight_km"), ctx.repo.bal("ghost_keep_days"), st]
 	if st != null:  # worked out once a kernel revision (Map3DGameView.per_revision)
 		key.append_array(src.game.per_revision(&"armies", func() -> Array: return [st.absolute_day(), StateRecord.revision_of(st.regiments), StateRecord.revision_of(st.foes),
 			st.sightings.hash(), StateRecord.revision_of(st.sightings), st.army_roster.hash(), st.military_rosters.hash(), StateRecord.revision_of(st.military_rosters),

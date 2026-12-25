@@ -17828,9 +17828,6 @@ msgstr "The ransom payer must represent the selected prisoners' original realm."
 msgid "order.refused.recruit_already_assembling"
 msgstr "This unit already has a paid assembly in progress."
 
-msgid "order.refused.recruit_bad_contract"
-msgstr "Invalid recruitment contract: {field}"
-
 msgid "order.refused.recruit_bad_origin"
 msgstr "Recruitment needs a known urban or rural origin."
 

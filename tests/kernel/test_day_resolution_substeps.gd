@@ -34,8 +34,8 @@ func _march_fixture(repo: DataRepository) -> Dictionary:
 	state.day = 10
 	state.foes.clear()
 	state.ai_hosts.clear()
-	for arm: String in repo.army_speed:
-		repo.army_speed[arm] = 1
+	for arm in repo.arm_rules:
+		repo.arm_rules[arm].km_per_day = 1
 	for ground: String in repo.army_ground_speed:
 		repo.army_ground_speed[ground] = 1000
 	repo.balance["army_clearance_on"] = 0.0
@@ -191,8 +191,8 @@ func test_zero_daily_pace_does_not_move_in_substeps() -> void:
 	var state: GameState = fixture["state"]
 	var code := String(fixture["code"])
 	var start: Vector2i = fixture["start"]
-	for arm: String in repo.army_speed:
-		repo.army_speed[arm] = 0
+	for arm in repo.arm_rules:
+		repo.arm_rules[arm].km_per_day = 0
 	assert_eq(ArmyRoute.day_march_m(repo, state, code), 0)
 	var substeps := int(repo.bal("battle_substeps"))
 	for index in substeps:
@@ -676,13 +676,13 @@ func test_saved_battle_cursor_past_end_is_refused_atomically_in_v3_and_v4() -> v
 
 func _infantry_equipment(repo: DataRepository, state: GameState, code: String, men: int) -> void:
 	var row := Unit.edit_of(state, code)
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		row.set_men(arm, 0)
 	row.infantry = men
 	var source := row.source_parts[0].clone() as Unit.Part
 	source.arm = "infantry"
 	source.equipment_count = men
-	source.crew_per_element = int(repo.world_row("military", "unit_types", "infantry").crew)
+	source.crew_per_element = repo.arms["infantry"].crew
 	row.source_parts = [source]
 
 func _journal_geometry(repo: DataRepository) -> void:

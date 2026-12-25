@@ -187,23 +187,20 @@ static func _origins(repo: DataRepository, state: GameState, unit: Unit) -> Orig
 	var parts := unit.source_parts
 	if parts.is_empty():
 		return Origins.unknown(Msg.diag("military_bootstrap.opening_personnel_need_equipment_provenance"))
-	var types := repo.world_table("military", "unit_types")
 	var totals: Dictionary[String, Origin] = {}
 	for part: Unit.Part in parts:
 		var province := part.province_code
 		var arm := part.arm
 		var count := part.equipment_count
 		var crew := part.crew_per_element
-		if not repo.provinces.has(province) or not types.has(arm) or count <= 0 or crew <= 0:
+		if not repo.provinces.has(province) or not repo.arms.has(arm) or count <= 0 or crew <= 0:
 			return Origins.unknown(Msg.diag("military_bootstrap.invalid_opening_equipment_origin"))
 		var weights: Array = []
 		for field: String in Population.FIELDS:
 			var people: Variant = WorldLedger.value_of(repo, state, Population.path(province, field))
-			var key := "rural_rate" if field == "rural_population" else "urban_rate"
-			var rate := float(types[arm].get(key, 0))
-			if people == null or int(people) < 0 or not is_finite(rate) or rate < 0:
-				return Origins.unknown(Msg.diag("military_bootstrap.invalid_opening_population_recruitment_rate"))
-			weights.append(int(people) * roundi(rate * RATE_SCALE))
+			if people == null or int(people) < 0:
+				return Origins.unknown(Msg.diag("military_bootstrap.invalid_opening_population"))
+			weights.append(int(people) * roundi(repo.arms[arm].rate_of(field) * RATE_SCALE))
 		if int(weights[0]) + int(weights[1]) == 0:
 			return Origins.unknown(Msg.diag("military_bootstrap.no_supported_population_origin", {"detail": arm + " in " + province}))
 		var shares := BattleRounds.apportion(weights, count * crew)
@@ -277,13 +274,12 @@ static func migrate(repo: DataRepository, state: GameState) -> Answer:
 		for part: Dictionary in sources.parts:
 			var province := String(part["province_code"])
 			var weighted_total := 0
-			var arm_type := repo.world_row("military", "unit_types", String(part["arm"]))
+			var arm := repo.arms[String(part["arm"])]
 			for field: String in Population.FIELDS:
 				var residents: Variant = WorldLedger.value_of(repo, candidate, Population.path(province, field))
-				var rate := float(arm_type.get("rural_rate" if field == "rural_population" else "urban_rate", 0))
-				if residents == null or not ArmySplit.is_whole_count(residents) or not is_finite(rate) or rate < 0:
-					return Answer.refused(Msg.diag("military_bootstrap.invalid_saved_population_recruitment_weight", {"detail": province}))
-				weighted_total += int(residents) * roundi(rate * RATE_SCALE)
+				if residents == null or not ArmySplit.is_whole_count(residents):
+					return Answer.refused(Msg.diag("military_bootstrap.invalid_saved_population", {"detail": province}))
+				weighted_total += int(residents) * roundi(arm.rate_of(field) * RATE_SCALE)
 			if weighted_total != 0:
 				continue
 			var opening: Province = repo.provinces.get(province)

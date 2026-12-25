@@ -25,8 +25,9 @@ func test_slot_metres_on_the_lattice() -> void:
 
 
 func test_start_rings_are_the_tables() -> void:
-	for row: Dictionary in repo.army_split:
-		assert_eq(ArmyGround.start_ring(repo, String(row["arm"])), int(row["start_ring"]))
+	for arm: String in ["infantry", "archers", "cavalry"]:
+		assert_eq(ArmyGround.start_ring(repo, arm), repo.arm_rules[arm].split.start_ring)
+	assert_eq(ArmyGround.start_ring(repo, "fleet"), 1, "an arm that camps by no ring of its own")
 
 
 ## The player's capital, and its point in metres (well inside its province).
@@ -97,14 +98,16 @@ func test_free_slot_starts_at_the_arms_ring() -> void:
 	var taken := ArmyGround.new_taken(repo)
 	var spacing := int(repo.bal("army_slot_spacing_m"))
 	var clear := ArmyGround.clear_rings(ArmyGround.town_reach_m(repo, _cap()), spacing)
-	for row: Dictionary in repo.army_split:
-		var arm := String(row["arm"])
+	for arm in repo.arm_rules:
+		if repo.arm_rules[arm].split == null:
+			continue
+		var ring := repo.arm_rules[arm].split.start_ring
 		var got := ArmyGround.free_slot(repo, c, arm, taken, _cap())
 		assert_ne(got, ArmyGround.NONE)
 		# its ring: never inside the arm's ring counted from the town's clear rings
-		assert_gte(_ring_of(c, got, spacing), clear + int(row["start_ring"]) - 1, arm)
-		assert_eq(ArmyGround.first_ring(repo, arm, _cap()), maxi(clear + int(row["start_ring"]) - 1, 1), arm)
-		assert_eq(ArmyGround.first_ring(repo, arm, ""), maxi(int(row["start_ring"]), 1), arm + " in the field")
+		assert_gte(_ring_of(c, got, spacing), clear + ring - 1, arm)
+		assert_eq(ArmyGround.first_ring(repo, arm, _cap()), maxi(clear + ring - 1, 1), arm)
+		assert_eq(ArmyGround.first_ring(repo, arm, ""), maxi(ring, 1), arm + " in the field")
 
 
 ## The rings a town's reach covers, ceil(reach / pitch), at least one.

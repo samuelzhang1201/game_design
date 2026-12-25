@@ -373,7 +373,7 @@ static func _sum_permille(repo: DataRepository, state: GameState, realm: String,
 ## for every arm in unit_types.
 static func arm_permille(repo: DataRepository, state: GameState, realm: String) -> Dictionary:
 	var out: Dictionary = {}
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		# No state (a state-less host): no development, every arm at 1000.
 		out[arm] = 1000 if state == null else maxi(0, 1000 + _sum_permille(repo, state, realm, "arm_power_permille", arm))
 	return out

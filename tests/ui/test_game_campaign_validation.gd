@@ -114,7 +114,7 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 	var attacker := String(battle.att.units[0])
 	# This injected write failure needs melee damage, independent of ranged reach.
 	var fit := ArmySystem.fit_count(session.kernel.data, session.kernel.state, attacker)
-	for arm: String in session.kernel.data.world_table("military", "unit_types"):
+	for arm: String in session.kernel.data.arms:
 		session.fixture(func(s: GameState) -> void: Unit.edit_of(s, attacker).set_men(arm, 0))
 	session.fixture(func(s: GameState) -> void: Unit.edit_of(s, attacker).infantry = fit)
 	session.fixture(func(st: GameState) -> void: BattleDeployment.deploy_day(session.kernel.data, st, battle))

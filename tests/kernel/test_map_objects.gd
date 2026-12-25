@@ -174,10 +174,10 @@ func test_a_regiment_card_paints_its_piece_and_lists_its_arms() -> void:
 		for st in card.stats:
 			keys[st.code] = Words.text(session.kernel.data, session.kernel.state, st.text)
 		var arms := 0
-		for unit: String in session.kernel.data.world_table("military", "unit_types"):
+		for unit: String in session.kernel.data.arms:
 			if r.men(unit) > 0:
 				arms += 1
-		for unit: String in session.kernel.data.world_table("military", "unit_types"):
+		for unit: String in session.kernel.data.arms:
 			var n := r.men(unit)
 			assert_eq(keys.has(unit), n > 0 and arms > 1, "%s: %s shown only when mustered beside another arm" % [code, unit])
 			if keys.has(unit):
@@ -188,7 +188,7 @@ func test_a_regiment_card_paints_its_piece_and_lists_its_arms() -> void:
 		checked += 1
 	assert_gt(checked, 0)
 	assert_null(MapRegiments.army_card(session.kernel.data, "no_such_regiment"))
-	var arms := session.kernel.data.world_table("military", "unit_types")
+	var arms := session.kernel.data.arms
 	for piece: String in session.kernel.data.army_art:
 		if not (arms.has(piece) or piece in ["fleet", "royal"]):
 			continue  # a figure only (the militia's): MapRegiments.army_piece never returns it, so no card shows it

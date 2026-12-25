@@ -18,7 +18,7 @@ func before_each() -> void:
 	# Family casualty arithmetic assumes a melee attacker, not ranged reach.
 	for code: String in state.foes:
 		var fit := ArmySystem.fit_count(repo, state, code)
-		for arm: String in repo.world_table("military", "unit_types"):
+		for arm: String in repo.arms:
 			Unit.edit_of(state, code).set_men(arm, 0)
 		Unit.edit_of(state, code).infantry = fit
 	realm = repo.resolve_realm("player_realm")

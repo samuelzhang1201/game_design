@@ -37,9 +37,9 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   `council`, `economy`, `intel`, `ledger`, `realm`, `screens`, `story`, `world`).
   Each folder has a `balance.csv` of named numbers; read them with `repo.bal(key)`.
 - `data/maps/<id>/` is the map pack: provinces, burgs, kingdoms, manor cells, roads,
-  elevation, the starting border. Towns, provinces and kingdoms are objects
+  elevation, the starting border. Towns, provinces, kingdoms and arms are objects
   (`repo.burgs[code]` is a `Burg`, `repo.provinces[code]` a `Province`,
-  `repo.kingdoms[code]` a `Kingdom`); the pack's other tables are read through
+  `repo.kingdoms[code]` a `Kingdom`, `repo.arms[code]` an `Arm`); the pack's other tables are read through
   `repo.world_table(domain, area)`, `repo.world_row(domain, area, code)`, and the named
   shortcuts (`repo.routes`, `repo.markers`, ...).
 - `repo.resolve_realm(slot)` binds `player_realm`, `raider_realm`, `neighbor_realm`,
@@ -61,6 +61,11 @@ each column is in, and answers what its readers would work out from it (`Burg.wo
 - The object is made once and never written again. It is not a `StateRecord`: it has no
   `edit_of` and no saved form, and a thread may read it. What changes in play is the state's
   (`MapOwnership`, `WorldLedger`).
+- Fields only some of the things have are a member class, null for the rest
+  (`ArmRule.hire`: an arm nobody can recruit has none).
+- What the pack says and what the game says of the same thing are two classes, because a
+  campaign on another pack changes only the first: `repo.arms[arm]` is what the pack's
+  soldiers are, `repo.arm_rules[arm]` (`ArmRule`) how the game treats them.
 - A reference to another row stays its code. An unknown code gives null from the table's
   `get`, and the code itself from `repo.burg_label`, `province_label` and `realm_label`.
 - A column no code asks for is a note to whoever writes the table; it is not kept.

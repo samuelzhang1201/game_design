@@ -84,7 +84,7 @@ func _besiege(s: GameState, host: String, garrison: Array) -> String:
 func _attack_on_foot(s: GameState, codes: Array) -> void:
 	for c: String in codes:
 		Regiment.edit_of(s, c).extra["battle_plan"] = "attack"
-		for arm: String in repo.world_table("military", "unit_types"):
+		for arm: String in repo.arms:
 			Unit.edit_of(s, c).set_men(arm, 0)
 		Unit.edit_of(s, c).infantry = ArmySystem.fit_count(repo, s, c)
 
@@ -1242,7 +1242,7 @@ func _host_census(state: GameState, garrison: Array) -> Dictionary:
 		fit += MilitaryRoster.fit(state, code)
 		supplies += int(state.foes[code].supplies)
 		var unit := Units.row(repo, code, state)
-		for arm: String in repo.world_table("military", "unit_types"):
+		for arm: String in repo.arms:
 			equipment[arm] = int(equipment.get(arm, 0)) + unit.men(arm)
 	var defenders := 0
 	for code: String in garrison:
@@ -1255,9 +1255,9 @@ func _legacy_crew_control() -> Dictionary:
 	var actual := repo
 	repo = Play.open_on_invasion(SuiteData.repo())
 	_only_tier("defender_routed")
-	for row: Dictionary in repo.world_table("military", "unit_types").values():
-		if row["type"] != "naval":
-			row["crew"] = "1"  # the siege control changes land crews; fleets keep legal commander capacity
+	for arm: Arm in repo.arms.values():
+		if arm.type != "naval":
+			arm.crew = 1  # the siege control changes land crews; fleets keep legal commander capacity
 	var engine := TickEngine.new(repo)
 	var setup := _invaded(engine, 1, true)
 	var state: GameState = setup[0]
@@ -1294,7 +1294,7 @@ func test_a_siege_on_the_day_loop_wears_down_storms_and_takes_the_town() -> void
 	assert_eq(census.defenders, legacy.defenders, "the weak garrison is unchanged")
 	var crew_people := 0
 	for arm: String in census.equipment:
-		crew_people += int(census.equipment[arm]) * int(repo.world_row("military", "unit_types", arm)["crew"])
+		crew_people += int(census.equipment[arm]) * repo.arms[arm].crew
 	assert_eq(census.fit, crew_people, "actual host cohorts match equipment times crew")
 	assert_eq(legacy.fit, (legacy.equipment as Dictionary).values().reduce(func(a: int, b: Variant) -> int: return a + int(b), 0))
 	assert_gt(int(legacy.run.fell), 0, "the control is also a weak-garrison victory")

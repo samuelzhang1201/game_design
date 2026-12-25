@@ -66,7 +66,7 @@ func _stand(f: Dictionary, code: String, at: Vector2i) -> void:
 
 
 func _foot(f: Dictionary, code: String, men: int) -> void:
-	for arm: String in f.repo.world_table("military", "unit_types"):
+	for arm: String in f.repo.arms:
 		Unit.edit_of(f.state, code).set_men(arm, 0)
 	Unit.edit_of(f.state, code).is_royal = false
 	Unit.edit_of(f.state, code).infantry = men

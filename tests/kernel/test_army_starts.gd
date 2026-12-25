@@ -128,8 +128,8 @@ func test_the_default_pack_carries_the_rule() -> void:
 	for row in DataCsv.parse_csv("res://data/maps/%s/military/kingdoms.csv" % repo.map_id, ["kingdom_code", "strength"]):
 		kings[row["kingdom_code"]] = row
 	var power := {}
-	for arm: String in repo.world_table("military", "unit_types"):
-		power[arm] = float(repo.world_table("military", "unit_types")[arm]["power"])
+	for row in DataCsv.parse_csv("res://data/maps/%s/military/unit_types.csv" % repo.map_id, ["unit_code", "power"]):
+		power[row["unit_code"]] = float(row["power"])
 	var gap := 0.0
 	var ruled_arms: Array = ruled["rules"].map(func(r: Dictionary) -> String: return String(r["arm"]))
 	# A share rule's army: the men of the kingdom's non-naval regiments written before its rows

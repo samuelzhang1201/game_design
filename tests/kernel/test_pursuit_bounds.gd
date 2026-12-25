@@ -114,8 +114,8 @@ func test_march_day_saved_stops_the_walk_at_the_bound() -> void:
 	var repo: DataRepository = f.repo
 	var state: GameState = f.state
 	SuiteData.flat_ground(repo)
-	for arm: String in repo.army_speed:
-		repo.army_speed[arm] = 1
+	for arm in repo.arm_rules:
+		repo.arm_rules[arm].km_per_day = 1
 	repo.balance["army_clearance_on"] = 0.0
 	var code: String = f.a
 	var Personnel := load("res://tests/kernel/personnel_helpers.gd")

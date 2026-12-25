@@ -27,7 +27,7 @@ static func regiment_size(repo: DataRepository, regiment: Unit) -> float:
 
 static func regiment_equipment_count(repo: DataRepository, regiment: Unit) -> int:
 	var total := 0
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		total += regiment.men(arm)
 	return total
 
@@ -40,11 +40,11 @@ static func regiment_personnel(repo: DataRepository, regiment: Unit) -> int:
 ## to the earlier arm in unit_types, so the choice is data-ordered.
 static func regiment_arm(repo: DataRepository, regiment: Unit) -> String:
 	var assigned := regiment.organization_arm
-	if repo.world_table("military", "unit_types").has(assigned):
+	if repo.arms.has(assigned):
 		return assigned
 	var best := ""
 	var most := -1.0
-	for unit: String in repo.world_table("military", "unit_types"):
+	for unit: String in repo.arms:
 		var n := float(regiment.men(unit))
 		if n > most:
 			most = n
@@ -104,10 +104,10 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		# one row an arm, when there is more than one (one arm is the title's
 		# and the painting's, and its men the Under arms row)
 		var arms := 0
-		for unit: String in repo.world_table("military", "unit_types"):
+		for unit: String in repo.arms:
 			if r.men(unit) > 0:
 				arms += 1
-		for unit: String in repo.world_table("military", "unit_types"):
+		for unit: String in repo.arms:
 			var n := r.men(unit)
 			if n <= 0 or arms < 2:
 				continue

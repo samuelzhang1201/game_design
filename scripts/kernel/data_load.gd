@@ -30,10 +30,6 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 			["character_id", "realm_slot", "eligible", "unit_kinds", "portrait_key", "reserve_priority"],
 			func(r): repo.commanders[r["character_id"]] = r):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "recruitment"),
-			["arm", "commoner_gold", "noble_gold", "commander_gold", "equipment_gold_per_element", "build_days", "requires_port"],
-			func(r): repo.recruitment[r["arm"]] = r):
-		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "noble_quality"),
 			["identity", "power_permille", "discipline_permille", "supply_permille", "wage_per_1000_per_month"],
 			func(r): repo.noble_quality[r["identity"]] = r):
@@ -174,6 +170,28 @@ static func __load_orders(repo: DataRepository, dir: String) -> bool:
 		repo.signatures.append(ActionSignature.of(line)))
 
 
+## Every table that says something of an arm, onto one ArmRule. army_speed.csv has every arm and
+## is read first: its order is the arms' order, in the lists and in a regiment's split.
+static func __load_arm_rules(repo: DataRepository, dir: String) -> bool:
+	return __read_arms(repo, dir, "army_speed", func(rule: ArmRule, line: CsvLine) -> void:
+			rule.km_per_day = line.whole("km_per_day")) \
+		and __read_arms(repo, dir, "army_split", func(rule: ArmRule, line: CsvLine) -> void:
+			rule.split = ArmRule.Split.of(line)) \
+		and __read_arms(repo, dir, "army_clearance", func(rule: ArmRule, line: CsvLine) -> void:
+			rule.clear_m = line.whole("clear_m")) \
+		and __read_arms(repo, dir, "army_scouting", func(rule: ArmRule, line: CsvLine) -> void:
+			rule.scout_km = line.whole("scout_km")
+			rule.arc_deg = line.whole("arc_deg")) \
+		and __read_arms(repo, dir, "recruitment", func(rule: ArmRule, line: CsvLine) -> void:
+			rule.hire = ArmRule.Hire.of(line))
+
+
+static func __read_arms(repo: DataRepository, dir: String, table: String, read: Callable) -> bool:
+	return DataCsv.read_lines(DataCsv.table_path(dir, table), func(line: CsvLine) -> void:
+		var arm := line.text("arm")
+		if not repo.arm_rules.has(arm):
+			repo.arm_rules[arm] = ArmRule.new()
+		read.call(repo.arm_rules[arm], line))
 
 static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "manor_card_sections"), ["section", "label", "keys", "rates"],
@@ -329,8 +347,7 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "army_training_grades"), ["above", "label"],
 			func(r): repo.army_training_grades.append({"above": int(r["above"]), "label": String(r["label"])})):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "army_speed"), ["arm", "km_per_day"],
-			func(r): repo.army_speed[String(r["arm"])] = int(r["km_per_day"])):
+	if not __load_arm_rules(repo, dir):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "courier_kinds"), ["kind", "speed_permille", "fee_gold", "offered"],
 			func(r): repo.courier_kinds[String(r["kind"])] = {"speed_permille": int(r["speed_permille"]),
@@ -590,14 +607,6 @@ static func army_and_world(repo: DataRepository, dir: String) -> bool:
 		return false
 	repo.army_formations.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a["min_fit_permille"]) < int(b["min_fit_permille"]))
-	if not repo.load_if_present(DataCsv.table_path(dir, "army_split"), ["arm", "start_ring", "code_word", "label_word", "pooled"],
-			func(r): repo.army_split.append({"arm": String(r["arm"]), "start_ring": int(r["start_ring"]),
-				"code_word": String(r["code_word"]), "label_word": String(r["label_word"]),
-				"pooled": String(r["pooled"]) == "1"})):
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "army_scouting"), ["arm", "scout_km", "arc_deg"],
-			func(r): repo.army_scouting[String(r["arm"])] = {"scout_km": int(r["scout_km"]), "arc_deg": int(r["arc_deg"])}):
-		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "task_kinds"),
 			["kind", "label", "needs_target", "default_encounter", "allowed_encounters"],
 			func(r): repo.task_kinds[String(r["kind"])] = {"kind": String(r["kind"]), "label": String(r["label"]),
@@ -633,9 +642,6 @@ static func army_and_world(repo: DataRepository, dir: String) -> bool:
 		return false
 	if not bad.is_empty():
 		DataRepository.last_error = "unit_locomotion.csv rows unknown, repeated or malformed: %s" % ", ".join(bad)
-		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "army_clearance"), ["arm", "clear_m"],
-			func(r): repo.army_clearance[String(r["arm"])] = int(r["clear_m"])):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "army_camp_blocked"), ["terrain"],
 			func(r): repo.army_camp_blocked[String(r["terrain"])] = true):
