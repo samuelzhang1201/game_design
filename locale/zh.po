@@ -802,6 +802,9 @@ msgstr "两处战线相接，合为一场战斗。"
 msgid "battle.reason.height"
 msgstr "地势高低"
 
+msgid "battle.reason.host_draws_off"
+msgstr "敌军统领自度不敌，引军退去"
+
 msgid "battle.reason.host_withdraws"
 msgstr "敌军下令撤退"
 

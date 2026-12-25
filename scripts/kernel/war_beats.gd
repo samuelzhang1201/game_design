@@ -15,7 +15,8 @@ extends RefCounted
 ##  CHEST_BRANCH   opened by the answers to AFTER_BRANCH's beats (§6b, twist 1).
 ##
 ## Mind fields (HostMind, saved), each at rest until it happens:
-## `field_lost_day` (the last day the host left the crown a battle's field),
+## `field_lost_day` (the last day the host was beaten: it left the crown a battle's field, with
+## enough of its men in it, EnemyAnswer.beaten_by),
 ## `field_held_by` (who led the crown's units that kept such a field: the ids of
 ## their commanders, and "you" where the king stood by),
 ## `came_on_day` (the first day it fought, besieged or raided),
@@ -90,20 +91,32 @@ static func __note_what_they_did(state: GameState, battle_events: Array) -> void
 
 
 ## Marks every host that lost a battle ended today: a column of it left the
-## battle, routed or withdrawing, and the other side kept the field (__field_kept_by).
+## battle, routed or withdrawing, and the other side kept the field (__field_kept_by). Who kept it is
+## noted for any such field, `field_lost_day` only for one the host was beaten on.
 static func __note_lost_fields(repo: DataRepository, state: GameState, battle_events: Array) -> void:
 	var ends := {}
 	for e: Dictionary in battle_events:
 		if String(e.get("kind", "")) == "end":
 			ends[int(e["battle_id"])] = e
+	var lost := {}   # battle id -> host -> its columns that left it
 	for e: Dictionary in battle_events:
-		var end: Dictionary = ends.get(int(e.get("battle_id", -1)), {})
+		var id := int(e.get("battle_id", -1))
+		var end: Dictionary = ends.get(id, {})
 		var winner := "" if end.is_empty() else __field_kept_by(end)
 		for l: Dictionary in e.get("left", []):
 			var h := __host_of(state, String(l["code"]))
 			if winner == "" or String(l.get("side", winner)) == winner or not state.ai_hosts.has(h):
 				continue
-			HostMind.edit_of(state, h).lost_field(state.absolute_day(), __leaders(repo, state, end, winner))
+			var columns: Array = lost.get_or_add(id, {}).get_or_add(h, [])
+			if not String(l["code"]) in columns:
+				columns.append(String(l["code"]))
+	for id: int in lost:
+		var leaders := __leaders(repo, state, ends[id], __field_kept_by(ends[id]))
+		for h: String in lost[id]:
+			var mind := HostMind.edit_of(state, h)
+			mind.field_was_held_by(leaders)
+			if EnemyAnswer.beaten_by(repo, state, h, id, lost[id][h]):
+				mind.lost_field(state.absolute_day())
 
 
 ## Who led the units of `side` that kept the field of the battle `end` closes:

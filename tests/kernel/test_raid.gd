@@ -324,7 +324,7 @@ func test_spoils_into_strategic_with_reason() -> void:
 		"no spoils to a winner that is not the crown")
 
 
-## A field battle by hand: one column of the raider host stands on the player's first
+## A field battle by hand: one column of the raider host, whose commander takes any fight, stands on the player's first
 ## regiment, the others far off, the outcome table forced to the attacker's rout (the foe
 ## attacks: neither side marched). Returns the day's battle events.
 func _rout_the_raiders(s: GameState, h: String) -> Array:
@@ -347,6 +347,7 @@ func _rout_the_raiders(s: GameState, h: String) -> Array:
 	for c: String in host:
 		_place(s, c, at + Vector2i(500 if c == host[0] else 100000, 0), ArmySystem.ORDER_GARRISON)
 	s.ai_hosts[h].mode = "RAID"
+	repo.ai_doctrines["raider"]["engage_odds_permille"] = 1
 	for c: String in EnemyAi.regiments_of(s, h):
 		Regiment.edit_of(s, c).extra["battle_plan"] = "attack"
 	var events := BattleSystem.settle_day(repo, s)
@@ -360,6 +361,7 @@ func _rout_the_raiders(s: GameState, h: String) -> Array:
 
 func test_routed_raider_pays_spoils_once_on_the_day() -> void:
 	repo.balance["battle_spoils_permille"] = 500.0
+	repo.balance["host_beaten_permille"] = 1.0   # the one column is loss enough
 	var s := SuiteData.campaign(repo, 11)
 	var h := _host("raider")
 	var events := _rout_the_raiders(s, h)
@@ -380,6 +382,17 @@ func test_routed_raider_pays_spoils_once_on_the_day() -> void:
 	var again := RaidSystem.settle_day(repo, s, events)
 	assert_eq(_of(again, "raid_spoils").size(), 0, "the same defeat pays once")
 	assert_eq(float(s.metrics["strategic"]), strategic + 900.0)
+
+
+func test_a_small_loss_costs_the_host_no_plunder() -> void:
+	repo.balance["host_beaten_permille"] = 1000.0
+	var s := SuiteData.campaign(repo, 11)
+	var h := _host("raider")
+	var events := _rout_the_raiders(s, h)
+	assert_true(events.any(func(e: Dictionary) -> bool: return e.get("kind", "") == "end"), "the battle is fought out")
+	s.ai_hosts[h].plunder = 1800
+	assert_eq(_of(RaidSystem.settle_day(repo, s, events), "raid_spoils"), [])
+	assert_eq(s.ai_hosts[h].plunder, 1800)
 
 
 func test_routed_raider_with_no_plunder_yields_nothing() -> void:

@@ -64,12 +64,13 @@ func _all_home() -> void:
 			Play.place(repo, s, c, EnemyAi.home_m(repo, s, host), ArmySystem.ORDER_STANDBY)
 
 
-## A battle of `code`'s with the main host's first column, which left it the field.
-func _field_lost_to(code: String) -> Dictionary:
-	var theirs := String(EnemyAi.regiments_of(s, main)[0])
+## A battle of `code`'s with the main host, or its first `columns`, which left it the field.
+func _field_lost_to(code: String, columns := 99) -> Dictionary:
+	var theirs := EnemyAi.regiments_of(s, main).slice(0, columns)
 	var at := Units.at_m(repo, s, code)
-	return {"kind": "end", "battle_id": 1, "why": "rout_attacker", "winner": "def", "rounds": 3, "att": [theirs], "def": [code],
-		"town": "", "place_x_m": at.x, "place_y_m": at.y, "left": [{"code": theirs, "side": "att", "why": "rout"}]}
+	return {"kind": "end", "battle_id": 1, "why": "rout_attacker", "winner": "def", "rounds": 3, "att": theirs, "def": [code],
+		"town": "", "place_x_m": at.x, "place_y_m": at.y, "left": theirs.map(func(c: String) -> Dictionary:
+			return {"code": c, "side": "att", "why": "rout"})}
 
 
 func _king_at(at: Vector2i) -> void:
@@ -275,6 +276,20 @@ func test_the_field_is_whose_it_was() -> void:
 	_all_home()
 	assert_eq(_beat([_field_lost_to(hers)]), "war_04tn", "her regiment held it")
 	assert_has(s.ai_hosts[main].field_held_by, "char_princess")
+
+
+## A field left by a small part of the host is no defeat of the host, but whoever kept it kept it.
+func test_a_small_field_beats_no_host_and_is_still_whose_it_was() -> void:
+	for king: bool in [true, false]:
+		before_each()
+		_crossed()
+		var stayed := _not_noras()
+		var at := Units.at_m(repo, s, stayed)
+		_king_at(at if king else _far_from(at))
+		var end := _field_lost_to(stayed, 1)
+		_all_home()
+		assert_eq(_beat([end]), "war_04tk" if king else "war_04t", "the king there: %s" % king)
+		assert_false(EnemyAi.beaten(repo, s, EnemyAi.ROLE_MAIN))
 
 
 ## A unit that left the field did not hold it, whoever leads it.

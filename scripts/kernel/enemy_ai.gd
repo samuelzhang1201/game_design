@@ -30,6 +30,9 @@ const ARRIVAL_RETHINK := "RETHINK"
 ## choose again the same day (think_day 0), never home for good on that alone.
 const ARRIVAL_LOST := "LOST"
 
+## should_retreat's answer for a host that lost a battle.
+const BEATEN := "beaten: it lost a battle"
+
 const KIND_TOWN := "town"
 const KIND_MANOR := "manor"
 const ROLE_MAIN := "main"
@@ -137,7 +140,9 @@ static func __muster(repo: DataRepository, state: GameState) -> void:
 
 
 ## One day of the hosts' minds, in host-code order, once the hosts whose
-## camp_day it is have come to their camp (__muster). A host
+## camp_day it is have come to their camp (__muster) and their commanders have
+## looked at the battles they are in (EnemyAnswer.look). A host beaten in its camp
+## goes home from there. A host
 ## assembled until its appear_day (the campaign's absolute day, the pack's
 ## row) sets out on that day's end: ASSEMBLE becomes ADVANCE, unless
 ## ForeignCourts.keeps_home keeps it home that day; then its mind keeps the
@@ -151,9 +156,9 @@ static func __muster(repo: DataRepository, state: GameState) -> void:
 ##  3. in ADVANCE, once its FIRST column reaches the target (arrival_mode),
 ##     starts DEPLOYING, RAIDs, or WITHDRAWs — or, at a town another host
 ##     already besieges, drops the target to choose again;
-##  4. sends every idle column of its own on: an advancing, besieging or
-##     raiding host's for the target, a homeward host's for its start point (a
-##     battle halts a column; the host, not a courier, moves it on).
+##  4. sends every idle column of its own on: those called to a fight for it, an
+##     advancing, besieging or raiding host's others for the target, a homeward host's
+##     for its start point (a battle halts a column; the host, not a courier, moves it on).
 ## Returns the day's events: {type: "host_advance", host, day} and
 ## {type: "host_mode", host, mode, why, day} for every change of mode.
 ## Run it once a day, BEFORE the day's tactical substeps (TickEngine); a column
@@ -162,11 +167,17 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 	var events: Array = []
 	__muster(repo, state)
 	EnemyHostMarch.ensure_deployments(repo, state, events)
+	EnemyAnswer.look(repo, state)
 	var today := state.absolute_day()
 	for code: String in host_codes(state):
 		var mind := HostMind.edit_of(state, code)
 		var mode := mind.mode
 		if mode == MODE_ASSEMBLE:
+			if mind.kept_home == "" and __lost_battle(repo, state, code, live_regiments(repo, state, code)):
+				set_mode(state, code, MODE_RETREAT, BEATEN, events)
+				_march_host(repo, state, code)
+				continue
+			_march_host(repo, state, code)
 			var row := row_of(repo, state, code)
 			if row.is_empty() or today < int(row["appear_day"]) or mind.kept_home != "":
 				continue
@@ -247,6 +258,8 @@ static func arrival_substep(repo: DataRepository, state: GameState, march_entrie
 		if mode == MODE_SIEGE and SiegeSystem.garrison_fit(repo, state, town) == 0:
 			occupation = EnemyHostMarch.occupation_column(repo, state, code, EnemyTargets.target_point_m(repo, KIND_TOWN, town))
 		for c: String in live_regiments(repo, state, code):
+			if EnemyAnswer.on_its_way(state, c):
+				continue
 			if EnemyHostMarch.station_at_town(repo, state, c, town, occupation) and march_entries.has(c):
 				ArmyMarch.retire_column(march_entries[c], state.foes[c])
 		if mode == MODE_DEPLOYING:
@@ -410,32 +423,30 @@ static func rumoured_host(repo: DataRepository, state: GameState) -> String:
 
 ## --- engage and retreat ---------------------------------------------------
 
-## Whether the host takes a fight with the player regiments it sees: its odds
-## (BattleRounds.odds_permille of its side_power attacking against theirs
+## Whether the host takes a fight of `columns` with the player regiments it sees: their
+## odds (BattleRounds.odds_permille of their side_power attacking against the others'
 ## defending, each against the other's height) at least the doctrine's
-## engage_odds_permille. Nothing seen is a fight it takes; a host with no live
-## column takes none.
-## Contact calls this gate against the host's visible opposition.
-static func engages(repo: DataRepository, state: GameState, host_code: String, seen_player_codes: Array) -> bool:
-	var live := live_regiments(repo, state, host_code)
-	if live.is_empty():
+## engage_odds_permille. Nothing seen is a fight it takes; without a column it
+## takes none. EnemyAnswer says which columns and which regiments count.
+static func engages(repo: DataRepository, state: GameState, host_code: String, columns: Array, seen_player_codes: Array) -> bool:
+	if columns.is_empty():
 		return false
 	var stance := func(c: String) -> String: return BattleSystem.stance_of(state, c)
-	var att := BattleRounds.side_power(repo, state, live, stance, true, seen_player_codes)
-	var def := BattleRounds.side_power(repo, state, seen_player_codes, stance, false, live)
+	var att := BattleRounds.side_power(repo, state, columns, stance, true, seen_player_codes)
+	var def := BattleRounds.side_power(repo, state, seen_player_codes, stance, false, columns)
 	return BattleRounds.odds_permille(att, def) >= int(doctrine_of(repo, state, host_code).get("engage_odds_permille", 0))
 
 
-## Why the host turns for home, "" when it holds on: it lost a battle
+## Why the host turns for home, "" when it holds on: it was beaten
 ## (__lost_battle; one column that broke in a battle still going on, or one its
-## side won, is no reason); its live columns' mean
+## side won, or a fight lost by a small part of it, is no reason); its live columns' mean
 ## morale below the doctrine's retreat_morale; or its hungriest live column's
 ## days in hand (ArmyStores.days_in_hand) below ai_retreat_supply_days — but a
 ## host that HOLDs a town it took lives off the town and never goes home hungry.
 static func should_retreat(repo: DataRepository, state: GameState, host_code: String, after_meal := false) -> String:
 	var live := live_regiments(repo, state, host_code)
-	if __lost_battle(state, host_code, live):
-		return "beaten: it lost a battle"
+	if __lost_battle(repo, state, host_code, live):
+		return BEATEN
 	if live.is_empty():
 		return ""
 	var morale := 0
@@ -454,15 +465,17 @@ static func should_retreat(repo: DataRepository, state: GameState, host_code: St
 	return ""
 
 
-## Whether the host lost a battle: it left the crown its field (WarBeats' `field_lost_day`), its
-## side is routed in one not over yet, or every one of its `live` columns is falling back.
-static func __lost_battle(state: GameState, host_code: String, live: Array) -> bool:
+## Whether the host is beaten: it left the crown a field (WarBeats' `field_lost_day`) or its side is
+## routed in a battle not over yet, with enough of its men in it (EnemyAnswer.beaten_by), or every
+## one of its `live` columns is falling back.
+static func __lost_battle(repo: DataRepository, state: GameState, host_code: String, live: Array) -> bool:
 	var mind := HostMind.of(state, host_code)
 	if mind != null and mind.field_lost_day >= 0:
 		return true
 	var own := func(c: String) -> bool: return state.foes.has(c) and state.foes[c].host == host_code
 	for battle: Battle in state.battles:
-		if battle.flight.routed_side != "" and battle.side(battle.flight.routed_side).units.any(own):
+		if battle.flight.routed_side != "" and battle.side(battle.flight.routed_side).units.any(own) \
+				and EnemyAnswer.beaten_by(repo, state, host_code, battle.id, battle.side(battle.flight.routed_side).units.filter(own)):
 			return true
 	return not live.is_empty() and live.all(func(c: String) -> bool:
 		return state.foes[c].tie.disengaging == 1)
@@ -478,8 +491,8 @@ static func hosts_in(repo: DataRepository, state: GameState, roles: String) -> A
 	return out
 
 
-## Whether the crown has beaten a host of `roles`: it left the crown a battle's
-## field (WarBeats' `field_lost_day`), or a column of it gave itself up.
+## Whether the crown has beaten a host of `roles`: it lost a battle that sent it
+## home (WarBeats' `field_lost_day`), or a column of it gave itself up.
 static func beaten(repo: DataRepository, state: GameState, roles: String) -> bool:
 	for h: String in hosts_in(repo, state, roles):
 		if state.ai_hosts[h].field_lost_day >= 0 or regiments_of(state, h).any(
@@ -681,10 +694,12 @@ static func march_host(repo: DataRepository, state: GameState, host_code: String
 	_march_host(repo, state, host_code)
 
 
-## Sends the host's columns where its mode wants them: ADVANCE, DEPLOYING, SIEGE and RAID
+## Sends the columns called to a fight there (EnemyAnswer.called), and the host's others where its
+## mode wants them: ADVANCE, DEPLOYING, SIEGE and RAID
 ## for its target (the columns behind the first come up), RETREAT / WITHDRAW
 ## for its start point (a column falling back from a battle
-## too: the host owns its retreat); any other mode, or ADVANCE with no target,
+## too: the host owns its retreat), ASSEMBLE and HOLD back to the camp or the town a
+## fight drew them from; any other mode, or ADVANCE with no target,
 ## leaves them. A column in a battle is never ordered (an order would take it
 ## out of the fight); one with no fit man cannot move; one already there stays.
 static func _march_host(repo: DataRepository, state: GameState, host_code: String) -> void:
@@ -692,9 +707,13 @@ static func _march_host(repo: DataRepository, state: GameState, host_code: Strin
 	var mode := mind.mode
 	var to := Vector2i.ZERO
 	var homeward := mode in HOMEWARD
-	if homeward:
+	var stays := mode in [MODE_ASSEMBLE, MODE_HOLD]
+	var called := EnemyAnswer.called(repo, state, host_code)
+	for c in called:
+		EnemyHostMarch.aim_with_camp_gate(repo, state, c, called[c])
+	if homeward or mode == MODE_ASSEMBLE:
 		to = home_m(repo, state, host_code)
-	elif mode in [MODE_ADVANCE, MODE_DEPLOYING, MODE_SIEGE, MODE_RAID] and mind.target_id != "":
+	elif mode in TARGETING and mind.target_id != "":
 		to = EnemyTargets.target_point_m(repo, mind.target_kind, mind.target_id)
 	else:
 		return
@@ -703,9 +722,11 @@ static func _march_host(repo: DataRepository, state: GameState, host_code: Strin
 		occupation = EnemyHostMarch.occupation_column(repo, state, host_code, to)
 	for c: String in live_regiments(repo, state, host_code):
 		var e: Regiment = state.foes[c]
-		if BattleSystem.battle_of(state, c) != null:
+		if BattleSystem.battle_of(state, c) != null or called.has(c):
 			continue
 		if not homeward and e.tie.disengaging == 1:
+			continue
+		if stays and e.order != ArmySystem.ORDER_MARCH and within_m(e.at(), to, int(repo.bal("army_spread_reach_m"))):
 			continue
 		if c == occupation and BattleContacts.town_contact(repo, state, mind.target_id, c) == "":
 			EnemyHostMarch.aim_with_camp_gate(repo, state, c, to)

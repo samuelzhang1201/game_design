@@ -448,16 +448,15 @@ static func join_event(repo: DataRepository, state: GameState, b: Battle, code: 
 	return true
 
 
+## A host's commander meets the foe as he will look at the fight every morning (EnemyAnswer): he
+## attacks if he would take it, else he holds.
 static func _contact_doctrine(repo: DataRepository, state: GameState, b: Battle) -> void:
 	for side: String in BattleSystem.SIDES:
 		var actor := String(b.side(side).units[0])
 		if ArmySystem.is_foe(state, actor):
 			var host := Units.record(state, actor).host
 			if host != "" and not BattleRetreat.homeward(state, actor):
-				var opposition := b.side("def" if side == "att" else "att").units
-				var seen := EnemyTargets.seen_by(repo, state, host)
-				var visible := opposition.filter(func(c: String) -> bool: return c in seen)
-				var take_fight := not visible.is_empty() and EnemyAi.engages(repo, state, host, visible)
+				var take_fight := EnemyAnswer.takes_fight(repo, state, b, side)
 				b.side(side).order = Battle.Order.new("attack" if take_fight else "hold", Msg.make("battle.reason.doctrine"))
 
 

@@ -159,7 +159,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 	var events: Array = []
 	if state.ai_hosts.is_empty():
 		return events
-	var beaten := _beaten(state, battle_events)
+	var beaten := _beaten(repo, state, battle_events)
 	var today := state.absolute_day()
 	for h: String in EnemyAi.host_codes(state):
 		var mind := HostMind.edit_of(state, h)
@@ -323,7 +323,7 @@ static func _mark(repo: DataRepository, state: GameState, cell: int, h: String) 
 
 ## The hosts the crown beat in today's battles: a column of theirs left a
 ## battle beaten (rout, retreat, broken) — host -> the round event (its place).
-static func _beaten(state: GameState, battle_events: Array) -> Dictionary:
+static func _beaten(repo: DataRepository, state: GameState, battle_events: Array) -> Dictionary:
 	var out: Dictionary = {}
 	for e: Dictionary in battle_events:
 		if not String(e.get("kind", "")) in ["round", "end", "withdrawal"]:
@@ -333,6 +333,6 @@ static func _beaten(state: GameState, battle_events: Array) -> Dictionary:
 				continue
 			var foe: Regiment = state.foes.get(String(l["code"]))
 			var h := foe.host if foe != null else ""
-			if h != "" and not out.has(h):
+			if h != "" and not out.has(h) and EnemyAnswer.beaten_by(repo, state, h, int(e.get("battle_id", -1)), [String(l["code"])]):
 				out[h] = e
 	return out
