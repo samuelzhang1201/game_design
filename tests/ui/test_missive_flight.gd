@@ -249,6 +249,17 @@ func test_the_news_bar_says_the_stewards_report_is_in() -> void:
 		"The steward's report for %s is in." % Words.text(session.kernel.data, session.kernel.state, title).get_slice(" — ", 1))
 
 
+func test_the_news_bar_says_that_the_enemy_is_in_the_realm() -> void:
+	var r: GameRoot = await _root()
+	session.clock.set_speed(2)
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st,
+		MissiveWriter.border_crossed(session.kernel.data, st, "foray", Vector2i(1000000, 1000000))))
+	watch_signals(session)
+	r.reports.on_new_missives([id])
+	assert_eq(get_signal_parameters(session, "news_published")[0], MissiveLog.find(session.kernel.state, id).title)
+	assert_eq(session.clock.speed, 2, "and the clock runs on")
+
+
 ## A battle's result as the king holds it, and its letter of `kind`; the letter's id.
 func _battle_letter(kind: String, battle_id: int, outcome := {"why": "rout_defender", "winner": "att"}) -> int:
 	return session.fixture(func(st: GameState) -> Variant:

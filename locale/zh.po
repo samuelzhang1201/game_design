@@ -15436,6 +15436,12 @@ msgstr "{att}在{place}向{def}发起攻击。"
 msgid "letter.battle.battle_title"
 msgstr "战地报告：{place}"
 
+msgid "letter.battle.border_crossed"
+msgstr "“陛下，{raider_realm}的人马已经越过边境，正在我国境内行军。这不是流言，是我们的人亲眼所见。请陛下早作决断：是迎上去，还是先守住城镇。”"
+
+msgid "letter.battle.border_crossed_title"
+msgstr "{raider_realm}的人马已入我国境内"
+
 msgid "letter.battle.contact_line"
 msgstr "{unit}在{place}附近与{realm}的{foe_arm}{foe}正面相对，对方{doing}：约 {men} 人。"
 

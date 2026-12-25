@@ -15818,6 +15818,12 @@ msgstr "{att} fell upon {def} at {place}."
 msgid "letter.battle.battle_title"
 msgstr "Field report: {place}"
 
+msgid "letter.battle.border_crossed"
+msgstr "“Sire, {raider_realm}'s men have crossed our border and are marching through our land. This is no rumour: our own people have seen them. Decide soon, I beg you, whether we go out to meet them or hold the towns first.”"
+
+msgid "letter.battle.border_crossed_title"
+msgstr "{raider_realm}'s men are in the realm"
+
 msgid "letter.battle.contact_line"
 msgstr "{unit} stands face to face with {realm}'s {foe_arm}, the {foe}, near {place}, {doing}: about {men} men."
 
