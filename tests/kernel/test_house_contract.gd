@@ -464,7 +464,7 @@ func test_the_dues_letter_stands_on_land_the_house_controls() -> void:
 		if String(by_name[0]) == String(held[0]):
 			continue   # the name alone would find the same province
 		HouseContract.log_line(data, s, family, HouseBook.DUES, 3, Msg.make("house.reason.withheld", {"gold": 3, "regard_signed": -5}))
-		var letter := MissiveWriter.dues_withheld(data, s, [family])
+		var letter := MonthLetters.dues_withheld(data, s, [family])
 		assert_eq(letter.subject.code, held[0])
 		assert_ne(letter.subject.code, home)
 		return

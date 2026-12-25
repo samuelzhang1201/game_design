@@ -6,7 +6,8 @@ extends StateRecord
 ## A StateRecord (docs/architecture/KERNEL_INTERNALS.md §4): a writer takes one with edit_of.
 ##
 ## A title and a fact's label are messages (letter.title.*, letter.label.*), or a data table's label
-## as it stands; the screens word them.
+## as it stands; the screens word them. A fact with no label ("") is a sentence of the
+## letter, printed alone (Words.fact_line).
 
 const ALWAYS: Array[String] = ["id", "kind", "column", "day", "title", "facts", "opened"]
 const SOMETIMES: Array[String] = ["seen", "bond"]

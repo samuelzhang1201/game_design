@@ -273,7 +273,7 @@ func _fill_desk() -> void:
 	for f in MissiveLog.facts_of(session.kernel.data, session.kernel.state, m):
 		var l := Label.new()
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.text = "%s: %s" % [Words.text(session.kernel.data, session.kernel.state, f.label), Words.text(session.kernel.data, session.kernel.state, f.told())]
+		l.text = Words.fact_line(session.kernel.data, session.kernel.state, f)
 		l.theme_type_variation = &"MissiveFact"
 		%LetterFacts.add_child(l)
 	_fill_orders(m)

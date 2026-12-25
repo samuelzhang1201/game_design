@@ -76,7 +76,7 @@ func test_the_frame_fits_inside_the_viewport_with_all_art_installed() -> void:
 	session.run(&"start_campaign", [42])
 	# the real steward's report (five facts, unbreakable names like "Tax,
 	# all your provinces") is the widest letter.
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveWriter.monthly(session.kernel.data, st, 3)))
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MonthLetters.steward(session.kernel.data, st, 3)))
 	_letter("credible")
 	_letter("consult")
 	_letter("rumour")
@@ -105,7 +105,7 @@ func test_the_frame_fits_inside_the_viewport_with_all_art_installed() -> void:
 func test_a_long_marshal_report_scrolls_inside_the_desk() -> void:
 	session.run(&"start_campaign", [42])
 	var rows: Array = session.fixture(func(st: GameState) -> Variant: return SupplyLines.settle_month(session.kernel.data, st))
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveWriter.marshal_report(session.kernel.data, st, 3, rows)))
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MonthLetters.marshal(session.kernel.data, st, 3, rows)))
 	var r := _root()
 	await _enter(r)
 	get_tree().root.size = Vector2i(1280, 720)

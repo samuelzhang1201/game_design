@@ -15640,11 +15640,41 @@ msgstr "{regiment}回乡途中在{place}受阻：{foe}挡住了去路，家乡�
 msgid "letter.cut_off.waits_here"
 msgstr "{regiment}回乡途中在{place}受阻：{foe}挡住了去路，家乡也有敌军驻扎，我方也没有可去的城镇。该部在原地等敌军离开。"
 
+msgid "letter.dues.choice"
+msgstr "{press}{forgive}"
+
+msgid "letter.dues.forgive"
+msgstr "免除，这笔金子就没了，但它对您的态度会升 {worth}。"
+
+msgid "letter.dues.forgive_small"
+msgstr "免除，这笔金子就没了；数目太小，也换不来它的好感。"
+
+msgid "letter.dues.party"
+msgstr "陛下，{house}家族本月该缴 {dues} 金的税，扣下了 {gold} 金。它这样做，是与对抗王室的贵族们同进退。"
+
+msgid "letter.dues.press"
+msgstr "催缴，能收回 {gold} 金，但它对您的态度会降 {lost}。"
+
+msgid "letter.dues.press_empty"
+msgstr "它的家财已空，眼下催也催不出什么。"
+
+msgid "letter.dues.regard"
+msgstr "陛下，{house}家族本月该缴 {dues} 金的税，扣下了 {gold} 金。这一家对您的态度是 {regard_signed}。"
+
+msgid "letter.dues.talk"
+msgstr "您也可以先听听{character}怎么说：此人在您的御前，替这一家说话。"
+
 msgid "letter.gold_change"
 msgstr "{gold_signed} 金"
 
 msgid "letter.house"
 msgstr "{house}家族"
+
+msgid "letter.kin.char_princess"
+msgstr "这是您女儿{character}的母家。"
+
+msgid "letter.kin.char_queen"
+msgstr "这是您妻子{character}的娘家。"
 
 msgid "letter.label.audit_supply_line"
 msgstr "送往{regiment}"
@@ -15748,6 +15778,9 @@ msgstr "法令"
 msgid "letter.label.duel"
 msgstr "阵前单挑"
 
+msgid "letter.label.dues_owed"
+msgstr "各家族仍欠您的税（金）"
+
 msgid "letter.label.enemy"
 msgstr "敌军"
 
@@ -15838,6 +15871,9 @@ msgstr "{date}·{label}"
 msgid "letter.label.orders"
 msgstr "命令"
 
+msgid "letter.label.province"
+msgstr "{province}"
+
 msgid "letter.label.province_civil"
 msgstr "{province} — 民用物资"
 
@@ -15890,7 +15926,7 @@ msgid "letter.label.supply_empty"
 msgstr "补给耗尽"
 
 msgid "letter.label.supply_fee"
-msgstr "全部补给线的运费"
+msgstr "全部补给线的运费（金）"
 
 msgid "letter.label.supply_front"
 msgstr "前线"
@@ -15923,7 +15959,7 @@ msgid "letter.label.tax_change"
 msgstr "与上月相比"
 
 msgid "letter.label.tax_total"
-msgstr "你所有省份的税收"
+msgstr "你所有省份的税收（金）"
 
 msgid "letter.label.tie_side"
 msgstr "{character}"
@@ -15961,14 +15997,41 @@ msgstr "无：抵押物已不归王室所有"
 msgid "letter.loan.taken_tariff"
 msgstr "{town}的岁入，每月一笔，直到还清"
 
+msgid "letter.marshal.cut"
+msgstr "通往{regiments}的补给路断了，路不通，什么也送不到。"
+
+msgid "letter.marshal.fed_in"
+msgstr "由{town}就地供给"
+
+msgid "letter.marshal.front"
+msgstr "{regiments}的补给城镇落在了他们前头，车队已停。请在他们后方另选一座城镇。"
+
+msgid "letter.marshal.hungry"
+msgstr "{regiments}的补给已不足 {days_as_days}，挨饿的人一天比一天泄气。"
+
 msgid "letter.marshal.loss"
 msgstr " · 途中损耗 {lost}%"
 
 msgid "letter.marshal.loss_robbed"
 msgstr " · 途中损耗 {lost}%（{items}）"
 
+msgid "letter.marshal.no_mouths"
+msgstr "陛下，本月没有要您操心的事。眼下没有要供养的团。"
+
 msgid "letter.marshal.row"
-msgstr "携带 {carry} 天中尚余 {days_as_days} · {where}{loss} · 到达 {arrived} · 运费 {fee} 金"
+msgstr "携带 {carry} 天中尚余 {days_as_days} · {where}{loss} · 到达 {arrived} 单位 · 运费 {fee} 金"
+
+msgid "letter.marshal.row_kept"
+msgstr "携带 {carry} 天中尚余 {days_as_days} · {where}"
+
+msgid "letter.marshal.row_none"
+msgstr "已无人需要供养"
+
+msgid "letter.marshal.unfed"
+msgstr "没有城镇供给{regiments}，随身的补给 {days_as_days}后就会吃完。请指定一座城镇供给，或让他们进驻我们的城镇。"
+
+msgid "letter.marshal.well"
+msgstr "陛下，本月没有要您操心的事。各团都有饭吃，手头的补给最少的也够 {days_as_days}。"
 
 msgid "letter.marshal.where"
 msgstr "{town} · {times}× · {km} 公里"
@@ -15984,6 +16047,12 @@ msgstr "两边都不支持"
 
 msgid "letter.order.debate_side"
 msgstr "支持{character}"
+
+msgid "letter.order.dues_forgive"
+msgstr "免除{house}家族的欠税"
+
+msgid "letter.order.dues_press"
+msgstr "向{house}家族催缴欠税"
 
 msgid "letter.order.loan_repay"
 msgstr "偿还 {gold} 金"
@@ -16020,6 +16089,36 @@ msgstr "补给点已撤销"
 
 msgid "letter.places"
 msgstr "{items}"
+
+msgid "letter.report.needs"
+msgstr "陛下，这件事要您拿主意：{matter}"
+
+msgid "letter.report.needs_too"
+msgstr "还有一件：{matter}"
+
+msgid "letter.steward.grain"
+msgstr "王室粮仓存粮只有 {value}，不该少于 {line}。"
+
+msgid "letter.steward.grain_bond"
+msgstr "照现在的样子，到约定到期时，不算秋收，存粮只有 {value}，约定要的是 {line}。"
+
+msgid "letter.steward.grain_bond_counted"
+msgstr "秋收已经入账，照现在的样子，到约定到期时存粮只有 {value}，约定要的是 {line}。"
+
+msgid "letter.steward.province"
+msgstr "税收 {tax} 金 · 战略物资 {strategic} · 民用物资 {civil} · 人口 {people}"
+
+msgid "letter.steward.treasury"
+msgstr "国库只有 {value} 金；按军饷和薪俸的开销，不该少于 {line} 金。"
+
+msgid "letter.steward.treasury_bond"
+msgstr "照现在的样子，到约定到期时国库只有 {value} 金，约定要的是 {line} 金。"
+
+msgid "letter.steward.treasury_months"
+msgstr "军饷比进账多，照这样下去，到{day}国库就空了。"
+
+msgid "letter.steward.well"
+msgstr "陛下，本月没有要您操心的事。国库有 {gold} 金，王室粮仓存粮 {grain}，都够用。"
 
 msgid "letter.supply.and_more"
 msgstr "{items}及另外 {count} 个"
@@ -21716,7 +21815,7 @@ msgid "house.reason.withheld"
 msgstr "扣留了 {gold} 金的税（对王室态度 {regard_signed}）"
 
 msgid "letter.label.house_purse"
-msgstr "{house}家族 — 家财"
+msgstr "{house}家族 — 家财（金）"
 
 msgid "letter.label.house_regard"
 msgstr "{house}家族 — 对王室态度"
@@ -22062,7 +22161,7 @@ msgid "letter.label.plot_gold"
 msgstr "本月所付（金）"
 
 msgid "letter.marshal.row_unmanned"
-msgstr "已无人需要供给 · {where}{loss} · 到达 {arrived} · 运费 {fee} 金"
+msgstr "已无人需要供给 · {where}{loss} · 到达 {arrived} 单位 · 运费 {fee} 金"
 
 msgid "letter.plot.paid_house"
 msgstr "{house}家族"

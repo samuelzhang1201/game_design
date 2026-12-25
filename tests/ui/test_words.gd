@@ -102,6 +102,12 @@ const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "o
 ## they stay in every table, and the code names them no more.
 const RETIRED: Dictionary[String, String] = {
 	"letter.title.conduct": "the title of the Marshal's letters on deserters and plunder that names nobody",
+	"letter.label.house_regard": "a line of the withheld dues' letter, now said in its first sentence",
+	"letter.label.house_withheld": "a line of the withheld dues' letter, now said in its first sentence",
+	"letter.label.province_civil": "a line of the Steward's report, now one line a province",
+	"letter.label.province_people": "a line of the Steward's report, now one line a province",
+	"letter.label.province_strategic": "a line of the Steward's report, now one line a province",
+	"letter.label.province_tax": "a line of the Steward's report, now one line a province",
 }
 ## The domains a key literal starts with.
 const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|map|house|realm|loan|faction)"

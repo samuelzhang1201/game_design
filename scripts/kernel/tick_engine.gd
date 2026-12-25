@@ -652,6 +652,10 @@ var newly_idle: Array = []
 ## never saved.
 var began_withholding: Array[String] = []
 
+## The steward's report on the month being settled, from its figures (__month_towns) to its
+## filing (__month_turn); null in the opening tick. Never saved.
+var steward_letter: Missive = null
+
 ## The month's hazard news (Hazards: the toll, then the endings), for the news bar.
 var month_hazard_news: Array = []
 
@@ -738,16 +742,18 @@ func __month_towns(state: GameState) -> void:
 	# lines, the industry's inputs) is settled into the towns.
 	TownStores.reconcile(data, state)
 	# The steward's report on the month just settled: ground
-	# truth. The reign's OPENING tick (tick 0, run once at the
+	# truth. Its figures are taken here, and it is filed once the council's
+	# concerns are known (__month_turn), which say whether anything is wrong. The reign's OPENING tick (tick 0, run once at the
 	# start before any day is played) settles no real month, so it files no
 	# report — tick is 0 here only on that one call;
 	# every later settled month has already been incremented past it.
+	steward_letter = null
 	if state.tick > 0:
-		MissiveLog.add(data, state, MissiveWriter.monthly(data, state, state.tick))
+		steward_letter = MonthLetters.steward(data, state, state.tick)
 	# The houses that began to withhold are told in ONE letter, the opening
 	# tick's too: a house may open the reign ill-disposed.
 	if not began_withholding.is_empty():
-		MissiveLog.add(data, state, MissiveWriter.dues_withheld(data, state, began_withholding))
+		MissiveLog.add(data, state, MonthLetters.dues_withheld(data, state, began_withholding))
 
 
 func __month_houses(state: GameState, r: TickReport) -> void:
@@ -787,7 +793,7 @@ func __month_supply(state: GameState) -> void:
 	# report, his skims banked, the lines' counters reset.
 	var supply_rows := SupplyLines.settle_month(data, state)
 	if state.tick > 0:
-		MissiveLog.add(data, state, MissiveWriter.marshal_report(data, state, state.tick, supply_rows))
+		MissiveLog.add(data, state, MonthLetters.marshal(data, state, state.tick, supply_rows))
 	# The hazards take their month's toll.
 	month_hazard_news = Hazards.settle_regiments(data, state)
 
@@ -824,6 +830,9 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 	ChapterArcs.settle_month(data, state)
 	Bond.open_month(data, state)
 	r.concerns = ConcernScanner.today(state, data, r)
+	if steward_letter != null:
+		MonthLetters.steward_judges(state, steward_letter, r.concerns)
+		MissiveLog.add(data, state, steward_letter)
 	r.suggestions = suggestions.generate(state, r.concerns, r.income("treasury"))
 	SuggestionGenerator.remember(state, r.suggestions)
 	r.event = events.roll(state)

@@ -133,11 +133,11 @@ func test_the_marshals_report_has_a_row_per_land_regiment_and_resets_the_month()
 	var row := _row(rows, code)
 	assert_eq(int(row["fee"]), 9)
 	assert_eq(int(s.supply_lines[code].m_fee), 0, "the month starts afresh")
-	var m := MissiveWriter.marshal_report(repo, s, 1, rows)
+	var m := MonthLetters.marshal(repo, s, 1, rows)
 	assert_eq(m.kind, "supply_month")
 	assert_true(m.facts.size() >= rows.size())
 	row["days"] = ArmyStores.days_in_hand(50, 0)
-	m = MissiveWriter.marshal_report(repo, s, 1, [row])
+	m = MonthLetters.marshal(repo, s, 1, [row])
 	assert_string_starts_with(Words.text(repo, s, m.fact("days@" + code).told()), "no one left to feed", "never 999 days")
 
 func test_the_row_adds_the_regiments_own_refill_purchases_and_keeps_the_remainders() -> void:
@@ -200,7 +200,7 @@ func test_the_report_tells_the_road_loss_and_who_was_bought_from() -> void:
 			"buy": 8, "bought": {"House B": 4, "House A": 2}},
 		{"code": code, "town": "", "rate": 0, "days": 9, "carry": 20, "km": 0, "claimed": 0, "fee": 0,
 			"buy": 1, "bought": {"House B": 1}}]
-	var m := MissiveWriter.marshal_report(repo, s, 1, rows)
+	var m := MonthLetters.marshal(repo, s, 1, rows)
 	var facts: Array = m.facts
 	var by_key := {}
 	for f: Missive.Fact in facts:
@@ -265,7 +265,7 @@ func test_the_report_names_the_robbers_of_a_line() -> void:
 	var town: String = TownStores.realm_towns(repo, s)[0]
 	var rows := [{"code": code, "town": town, "rate": 1000, "days": 9, "carry": 20, "km": 100,
 		"loss_permille": 170, "robbers": ["Test Brigands"], "claimed": 5, "fee": 3, "buy": 0, "bought": {}}]
-	var m := MissiveWriter.marshal_report(repo, s, 1, rows)
+	var m := MonthLetters.marshal(repo, s, 1, rows)
 	var text := ""
 	for f: Missive.Fact in m.facts:
 		if f.key == "days@" + code:
@@ -281,7 +281,7 @@ func test_the_marshals_purchases_say_units_and_gold() -> void:
 	var row := _row(rows, code)
 	row["bought"] = {"Ashvale": 30, "": 4}
 	row["buy"] = 9
-	var m := MissiveWriter.marshal_report(repo, s, 1, rows)
+	var m := MonthLetters.marshal(repo, s, 1, rows)
 	var by_key := {}
 	for f: Missive.Fact in m.facts:
 		by_key[f.key] = f

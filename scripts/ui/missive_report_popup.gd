@@ -62,7 +62,7 @@ func open(m: Missive) -> void:
 	for f in m.facts:
 		var l := Label.new()
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.text = "%s: %s" % [Words.text(session.kernel.data, session.kernel.state, f.label), Words.text(session.kernel.data, session.kernel.state, f.told())]
+		l.text = Words.fact_line(session.kernel.data, session.kernel.state, f)
 		%ReportFacts.add_child(l)
 	var tex := GameArt.table(GameArt.COURIER_PAINTINGS).of("spy") as Texture2D
 	%Painting.texture = tex

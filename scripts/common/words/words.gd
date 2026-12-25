@@ -93,6 +93,13 @@ static func say(data: DataRepository, state: GameState, key: String, params: Dic
 	return text(data, state, Msg.make(key, params))
 
 
+## A line of a letter: "label: what it says", or the sentence alone for a fact with no label.
+static func fact_line(data: DataRepository, state: GameState, fact: Missive.Fact) -> String:
+	var label := text(data, state, fact.label)
+	var told := text(data, state, fact.told())
+	return told if label == "" else "%s: %s" % [label, told]
+
+
 ## A developer diagnostic as the player reads it (Msg.diag): its code, then
 ## its params' values in their names' order, each as it is (a message nested
 ## worded) — "day_resolution.cursor_not_whole: substep_count". Never translated.
