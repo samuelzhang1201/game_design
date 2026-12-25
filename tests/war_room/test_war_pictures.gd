@@ -1,5 +1,5 @@
 extends "res://tests/war_room/war_room_view_test.gd"
-## The wall map and the index chart painted on worker threads (WarPictures): the
+## The wall map and the index chart painted in the background (WarPictures): the
 ## pictures WarIndexChart gives, hung before the room's first frame and painted
 ## once for a repository.
 
@@ -52,11 +52,34 @@ func test_a_picture_is_painted_once_for_a_repository() -> void:
 	assert_eq(painted[0], 2, "painted again once what is derived was forgotten")
 
 
-func test_pictures_let_go_unhung_call_their_workers_back() -> void:
-	var pictures := WarPictures.new()
+func test_pictures_let_go_unhung_call_their_threads_back() -> void:
+	repo.balance["frame_share_ms"] = 6.0
+	var pictures := WarPictures.new(add_child_autofree(FrameShare.new(repo)))
 	pictures.paint(StandardMaterial3D.new(), repo, [&"test", 2], func() -> Image: return _slow())
 	pictures = null
-	assert_null(pictures, "freed with its worker running: it waits for it, and nothing errors")
+	assert_null(pictures, "freed with its thread running: it waits for it, and nothing errors")
+	repo.balance["frame_share_ms"] = 0.0
+
+
+## A picture whose thread is done is hung in a frame that has an upload to give, before anybody waits for it.
+func test_a_picture_is_hung_by_the_frames_share() -> void:
+	repo.balance["frame_share_ms"] = 6.0
+	var share: FrameShare = add_child_autofree(FrameShare.new(repo))
+	share.set_process(false)
+	share.steps_a_frame = 1
+	var pictures := WarPictures.new(share)
+	var mats: Array[StandardMaterial3D] = [StandardMaterial3D.new(), StandardMaterial3D.new()]
+	for i in 2:
+		pictures.paint(mats[i], repo, [&"test", 3 + i], func() -> Image: return _slow())
+	while not pictures.__jobs.all(func(job: FrameJob) -> bool: return job.ready()):
+		OS.delay_msec(1)
+	assert_null(mats[0].albedo_texture)
+	share.share_out()
+	assert_not_null(mats[0].albedo_texture)
+	assert_null(mats[1].albedo_texture, "one a frame")
+	pictures.hang()
+	assert_not_null(mats[1].albedo_texture)
+	repo.balance["frame_share_ms"] = 0.0
 
 
 static func _slow() -> Image:

@@ -12,8 +12,6 @@ const SourceCode := preload("res://tests/source_code.gd")
 
 const HOME := "scripts/common/frame/frame_job.gd"
 const LEFT: Array[String] = [
-	"scripts/war_room/war_pictures.gd",
-	"scripts/war_room/war_relief.gd",
 ]
 ## The campaign and the way to it; a class that extends one of them counts as it. A Node is in the
 ## scene tree, which belongs to the main thread.

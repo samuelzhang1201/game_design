@@ -124,7 +124,8 @@ func open() -> void:
 	if not _bound:
 		_bound = true
 		_view.bind(session.kernel.data, func() -> GameState: return session.kernel.state,
-			func() -> bool: return session.clock.speed <= 0, func() -> Dictionary: return _drawn)
+			func() -> bool: return session.clock.speed <= 0, func() -> Dictionary: return _drawn,
+			session.frame_share)
 		_view.set_font(UiPalette.role_font("body_italic"))
 		_build_board()
 		_orders.follow(_view)

@@ -209,7 +209,7 @@ static func build_mesh(heights_m: PackedFloat32Array, nx: int, nz: int, table_w:
 
 
 ## build_mesh's surface arrays: the whole of its work but the upload, so a
-## worker thread may do it (WarRelief).
+## background thread may do it (WarRelief).
 static func mesh_arrays(heights_m: PackedFloat32Array, nx: int, nz: int, table_w: float, depth: float,
 		y_scale: float, raw_m: PackedFloat32Array = PackedFloat32Array(),
 		shore_t: PackedFloat32Array = PackedFloat32Array(),

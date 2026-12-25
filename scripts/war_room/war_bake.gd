@@ -158,7 +158,7 @@ func heights(rect: Rect2, nx: int, nz: int) -> PackedFloat32Array:
 	return out
 
 
-## Reads the woods' bitmap, once (~20 ms: WarRelief's worker reads it for the
+## Reads the woods' bitmap, once (~20 ms: WarRelief's thread reads it for the
 ## first sheet's ink, ahead of the main thread asking).
 func read_woods() -> void:
 	var path := _dir + "/woods.png"

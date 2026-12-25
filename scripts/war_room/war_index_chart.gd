@@ -8,7 +8,7 @@ extends RefCounted
 ## (the letters and numbers are Label3Ds, WarRoomWall). The chart and the wall map
 ## are painted when the room first opens, from the pack and its balance alone: they
 ## show no border and nothing of a campaign, so no conquest makes them stale. A
-## worker thread may paint them (WarPictures): what lies in the kernel's caches
+## background thread may paint them (WarPictures): what lies in the kernel's caches
 ## (`ruling_of`) and the relief bitmap (WarRoomTable.relief_of) are handed in.
 
 
