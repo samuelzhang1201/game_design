@@ -26,16 +26,16 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "claim_types"), ["claim_type", "label"],
 			func(r): repo.claim_types[r["claim_type"]] = r):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "facts"),
-			["fact_code", "kind", "subject", "claim_type", "text", "truth"],
-			func(r): repo.facts.append(r)):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "facts"), func(line: CsvLine) -> void:
+			repo.facts.append(AuthoredFact.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "regions"), ["region_code", "label"],
-			func(r): repo.regions[r["region_code"]] = r):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "regions"), func(line: CsvLine) -> void:
+			var one := Region.of(line)
+			repo.regions[one.region_code] = one):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "locations"),
-			["location_code", "region_code", "label", "kind", "occupants"],
-			func(r): repo.locations[r["location_code"]] = r):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "locations"), func(line: CsvLine) -> void:
+			var one := Location.of(line)
+			repo.locations[one.location_code] = one):
 		return false
 	if not DataCsv.read_lines(DataCsv.table_path(dir, "templates"), func(line: CsvLine) -> void:
 			repo.templates.append(TemplateLine.of(line))):
@@ -103,15 +103,11 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "metric_polarity"), ["metric", "good_direction"],
 			func(r): repo.metric_polarity[r["metric"]] = int(float(r["good_direction"]))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "summons_answers"),
-			["min_score", "answer", "delay_days", "men_permille"],
-			func(r): repo.summons_answers.append({"min_score": int(r["min_score"]), "answer": String(r["answer"]),
-				"delay_days": int(r["delay_days"]), "men_permille": int(r["men_permille"])})):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "summons_answers"), func(line: CsvLine) -> void:
+			repo.summons_answers.append(SummonsAnswer.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "standing_bands"),
-			["band", "min_standing", "seed", "toll_permille"],
-			func(r): repo.standing_bands.append({"band": String(r["band"]), "min_standing": int(r["min_standing"]),
-				"seed": int(r["seed"]), "toll_permille": int(r["toll_permille"])})):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "standing_bands"), func(line: CsvLine) -> void:
+			repo.standing_bands.append(StandingBand.of(line))):
 		return false
 	return true
 
@@ -208,18 +204,15 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 				"label": String(r["label"]), "fields": String(r["fields"]).split("|", false),
 				"list": int(float(r["list"])) == 1, "sentences": int(float(r["list"])) == 2, "cards": String(r["cards"]).split("|", false)})):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "talk_poses"),
-			["pose", "falls_back_to", "shift_x_px", "shift_y_px"],
-			func(r): repo.talk_poses[String(r["pose"])] = {"falls_back_to": String(r["falls_back_to"]),
-				"shift": Vector2(float(r["shift_x_px"]), float(r["shift_y_px"]))}):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "talk_poses"), func(line: CsvLine) -> void:
+			var one := PoseRule.of(line)
+			repo.talk_poses[one.pose] = one):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "talk_pose_bands"), ["pose", "min_change", "max_change"],
-			func(r): repo.talk_pose_bands.append({"pose": String(r["pose"]),
-				"min_change": int(r["min_change"]), "max_change": int(r["max_change"])})):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "talk_pose_bands"), func(line: CsvLine) -> void:
+			repo.talk_pose_bands.append(PoseBand.of(line))):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "talk_pose_traits"), ["trait_code", "pose", "becomes"],
-			func(r): repo.talk_pose_traits.append({"trait_code": String(r["trait_code"]),
-				"pose": String(r["pose"]), "becomes": String(r["becomes"])})):
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "talk_pose_traits"), func(line: CsvLine) -> void:
+			repo.talk_pose_traits.append(PoseTrait.of(line))):
 		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "goods_palette"), ["tag", "color"],
 			func(r): repo.goods_palette[String(r["tag"])] = String(r["color"])):

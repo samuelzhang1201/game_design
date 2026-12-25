@@ -54,6 +54,10 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   `LedgerStaticLink`. A flow that a seat of the council runs is a `GovernedFlow`. A tie the story starts with
   is an `AuthoredTie` (`repo.relationships`), a line a minister may say a `TemplateLine`
   (`repo.templates`) and a line past which one worries a `ConcernRule` (`repo.concerns`).
+  A fact the story starts with is an `AuthoredFact` (`repo.facts`), a place of the court a
+  `Location` in a `Region`, a pose of the talk sheet a `PoseRule` (with `PoseBand` and
+  `PoseTrait`), a stance abroad a `StandingBand` and a house's answer to a summons a
+  `SummonsAnswer`.
 - `data/maps/<id>/` is the map pack: provinces, burgs, kingdoms, manor cells, roads,
   elevation, the starting border. Towns, provinces, kingdoms and arms are objects
   (`repo.burgs[code]` is a `Burg`, `repo.provinces[code]` a `Province`,

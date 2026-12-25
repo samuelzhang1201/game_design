@@ -46,7 +46,7 @@ func test_the_place_line_follows_a_change_of_language() -> void:
 	var english := label.text
 	TranslationServer.set_locale("zh")
 	var said := label.text
-	var chinese := Words.data_line(session.kernel.data, LocationSystem.location(session.kernel.data, "council_chamber"), "label")
+	var chinese := Words.text(session.kernel.data, null, LocationSystem.location(session.kernel.data, "council_chamber").named())
 	TranslationServer.set_locale("en")
 	assert_eq(english, "Council Chamber")
 	assert_ne(chinese, english)

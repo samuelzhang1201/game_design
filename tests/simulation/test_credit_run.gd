@@ -59,7 +59,7 @@ func test_a_king_who_does_nothing_borrows_nothing_and_sees_no_plot_before_the_fo
 			assert_eq(_plots(s), 0, "day %d: no plot before the first crossing" % s.absolute_day())
 	gut.p("first crossing on day %d; plots by month %d: %d" % [crossed_on, IDLE_MONTHS, _plots(k.state)])
 	assert_gt(crossed_on, 0, "the foray crosses")
-	var order: Array = repo.standing_bands.map(func(row: Dictionary) -> String: return String(row["band"]))
+	var order: Array = repo.standing_bands.map(func(row: StandingBand) -> String: return row.band)
 	for kingdom: String in seeds:
 		var r := k.state.realms[kingdom]
 		var now := r.band

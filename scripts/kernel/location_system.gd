@@ -7,11 +7,13 @@ extends RefCounted
 
 const DEFAULT_LOCATION := "council_chamber"
 
-static func location(data: DataRepository, code: String) -> Dictionary:
-	return data.locations.get(code, {})
+## The place of `code`, null for none.
+static func location(data: DataRepository, code: String) -> Location:
+	return data.locations.get(code)
 
 static func region_of(data: DataRepository, code: String) -> String:
-	return String(location(data, code).get("region_code", ""))
+	var place := location(data, code)
+	return place.region_code if place != null else ""
 
 ## Free movement is allowed only to a real location in the SAME region as
 ## the current one (inter-region travel is a future, time-costing action).
@@ -24,9 +26,9 @@ static func can_move(data: DataRepository, state: GameState, code: String) -> bo
 static func reachable(data: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	var here_region := region_of(data, state.current_location)
-	for code in data.locations:
-		if String(data.locations[code]["region_code"]) == here_region:
-			out.append(String(code))
+	for code: String in data.locations:
+		if data.locations[code].region_code == here_region:
+			out.append(code)
 	return out
 
 ## Character ids present at a location — only those alive in the roster, so
@@ -34,7 +36,10 @@ static func reachable(data: DataRepository, state: GameState) -> Array:
 ## have not left the court.
 static func occupants(data: DataRepository, state: GameState, code: String) -> Array:
 	var out: Array = []
-	for id in String(location(data, code).get("occupants", "")).split("|", false):
+	var place := location(data, code)
+	if place == null:
+		return out
+	for id: String in place.occupants:
 		if state.characters.has(id) and not Character.LEFT_COURT in (state.characters[id] as Character).flags:
 			out.append(id)
 	return out
