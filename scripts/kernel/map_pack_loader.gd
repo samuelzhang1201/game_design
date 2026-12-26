@@ -112,6 +112,9 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 				if repo.manors.has(cell):
 					repo.manors[cell].label = String(r["label"])):
 		return false
+	if not DataCsv.read_lines(dir + "/place_name_overrides.csv", func(line: CsvLine) -> void:
+			__rename(repo, line)):
+		return false
 	if not repo.load_if_present(dir + "/landmark_name_overrides.csv", ["cell_id", "name"],
 			func(r): repo.landmark_name_overrides[int(r["cell_id"])] = String(r["name"])):
 		return false
@@ -129,6 +132,26 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 		return false
 	repo.resolve_realm_slots()
 	return true
+
+
+## A row of the pack's place_name_overrides.csv, hand-maintained, over what the import wrote. An empty
+## cell leaves the import's word; `full_name` is a kingdom's alone.
+static func __rename(repo: DataRepository, line: CsvLine) -> void:
+	var code := line.text("code")
+	var label := line.text("label")
+	match line.text("kind"):
+		"kingdom" when repo.kingdoms.has(code):
+			var kingdom := repo.kingdoms[code]
+			if label != "":
+				kingdom.label = label
+			if line.text("full_name") != "":
+				kingdom.full_name = line.text("full_name")
+		"marker" when repo.markers.has(code):
+			repo.markers[code].label = label
+		"zone" when repo.zones.has(code):
+			repo.zones[code].label = label
+		_:
+			line.wrong("code", "the pack has no %s \"%s\"" % [line.text("kind"), code])
 
 
 ## What the land is, and what of note stands or is amiss on it.

@@ -80,7 +80,7 @@ Everyone in the chapter is a character the game already has (`data/council/roles
 | The old counsellor | `char_lord_malvern` — Lord Malvern, 71 | `sickly`, opinion 70: the tutor who will not see Act III (he dies in C0-30) |
 | The northern envoy | `char_envoy_petra` — Envoy Petra Kolev | already `{neighbor_realm}`'s envoy; `schemer`, `silver_tongued` |
 
-Places are the pack's own: **Bineterston Department**, the small grain-and-river department that borders the capital's Walbover; the **Louthton**, the river through it; **Wickleby** and **Mandfow**, its two grain manors; **Bineterston**, its walled river port. The grain went north to `{neighbor_realm}`, whose arms are a silver sickle on red — the same mark that seals the smuggler's tallies.
+Places are the pack's own: **Bineterston Province**, the small grain-and-river province that borders the capital's Walbover; the **Louthton**, the river through it; **Wickleby** and **Mandfow**, its two grain manors; **Bineterston**, its walled river port. The grain went north to `{neighbor_realm}`, whose arms are a silver sickle on red — the same mark that seals the smuggler's tallies.
 
 ---
 

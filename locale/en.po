@@ -17311,44 +17311,44 @@ msgid "map.good.wood.label"
 msgstr "Wood"
 
 msgid "map.hazard.bingmorean_fault.label"
-msgstr "Bingmorean Fault"
+msgstr "Bingmore Landslip"
 
 msgid "map.hazard.botfordan_avalanche.label"
-msgstr "Botfordan Avalanche"
+msgstr "Botford Avalanche"
 
 msgid "map.hazard.fadinginese_renegades.label"
-msgstr "Fadinginese Renegades"
+msgstr "Fading Outlaws"
 
 msgid "map.hazard.golden_dropsy.label"
-msgstr "Golden Dropsy"
+msgstr "Yellow Dropsy"
 
 msgid "map.hazard.hinckseytes_eruption.label"
 msgstr "Hinckseytes Eruption"
 
 msgid "map.hazard.mertonan_proselytism.label"
-msgstr "Mertonan Proselytism"
+msgstr "Merton Preaching"
 
 msgid "map.hazard.salsean_fault.label"
-msgstr "Salsean Fault"
+msgstr "Salsea Landslip"
 
 msgid "map.hazard.thatcham_flood.label"
 msgstr "Thatcham Flood"
 
 msgid "map.hazard.unknown_plague.label"
-msgstr "Unknown Plague"
+msgstr "Spotted Fever"
 
 msgid "map.hazard.watch_tsunami.label"
-msgstr "Watch Tsunami"
+msgstr "Watch Sea Flood"
 
 msgid "map.hazard.watchian_renegades.label"
-msgstr "Watchian Renegades"
+msgstr "Watch Outlaws"
 
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "map.hazard.wighamnian_raid.label"
-msgstr "Wighamnian Raid"
+msgstr "Wigham Raid"
 
 msgid "map.hazard.wighamnian_revolters.label"
-msgstr "Wighamnian Revolters"
+msgstr "Wigham Rebels"
 
 msgid "map.province_form.barony"
 msgstr "{name} Barony"
@@ -17359,14 +17359,8 @@ msgstr "{name} Captaincy"
 msgid "map.province_form.clan"
 msgstr "{name} Clan"
 
-msgid "map.province_form.colony"
-msgstr "{name} Colony"
-
 msgid "map.province_form.county"
 msgstr "{name} County"
-
-msgid "map.province_form.department"
-msgstr "{name} Department"
 
 msgid "map.province_form.earldom"
 msgstr "{name} Earldom"
@@ -17374,23 +17368,17 @@ msgstr "{name} Earldom"
 msgid "map.province_form.islands"
 msgstr "{name} Islands"
 
-msgid "map.province_form.land"
-msgstr "{name} Land"
+msgid "map.province_form.landgraviate"
+msgstr "{name} Landgraviate"
 
-msgid "map.province_form.landgrave"
-msgstr "{name} Landgrave"
+msgid "map.province_form.lordship"
+msgstr "{name} Lordship"
 
-msgid "map.province_form.margrave"
-msgstr "{name} Margrave"
-
-msgid "map.province_form.prefecture"
-msgstr "{name} Prefecture"
+msgid "map.province_form.march"
+msgstr "{name} March"
 
 msgid "map.province_form.province"
 msgstr "{name} Province"
-
-msgid "map.province_form.region"
-msgstr "{name} Region"
 
 msgid "map.province_form.republic"
 msgstr "{name} Republic"
@@ -17398,17 +17386,14 @@ msgstr "{name} Republic"
 msgid "map.province_form.shire"
 msgstr "{name} Shire"
 
-msgid "map.province_form.state"
-msgstr "{name} State"
-
-msgid "map.province_form.territory"
-msgstr "{name} Territory"
-
 msgid "map.province_form.tribe"
 msgstr "{name} Tribe"
 
 msgid "map.realm_form.empire"
 msgstr "Empire of {name}"
+
+msgid "map.realm_form.khanate"
+msgstr "Khanate of {name}"
 
 msgid "map.realm_form.kingdom"
 msgstr "Kingdom of {name}"
@@ -22326,9 +22311,6 @@ msgstr "In {town}"
 
 msgid "war.ground.level"
 msgstr "Level with its ground now"
-
-msgid "war.ground.mark"
-msgstr "{place}, {km} km"
 
 msgid "war.ground.mark_note"
 msgstr "{place}, {km} km — {note}"

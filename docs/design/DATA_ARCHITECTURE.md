@@ -99,7 +99,7 @@ erDiagram
 
 | 域 | 表（行数） | 说明 |
 | --- | --- | --- |
-| 根目录（手工） | `map_info`（5）、`realm_bindings`（8）、`house_bindings`（7）、`landless_realms`（1）、`manor_name_overrides`、可选 `arms_bindings` | 开局没有土地、导出里也没有的王国写在 `landless_realms`（叛军 `rebel_realm`）；把故事里的 `{player_realm}` 等槽位绑到具体王国；把宫廷家族绑到省份。**导入器从不写它们** |
+| 根目录（手工） | `map_info`（5）、`realm_bindings`（8）、`house_bindings`（7）、`landless_realms`（1）、`manor_name_overrides`、可选 `place_name_overrides`（王国全称、地标和灾害的手写名字）、可选 `arms_bindings` | 开局没有土地、导出里也没有的王国写在 `landless_realms`（叛军 `rebel_realm`）；把故事里的 `{player_realm}` 等槽位绑到具体王国；把宫廷家族绑到省份。**导入器从不写它们** |
 | `geography/` | `cells`（4,833）、`vertices`（9,892）、`biomes`（13）、`coasts`、`rivers`（180）、`routes`（557）、`markers` | 地形本身。格子就是地面，没有渲染图 |
 | `political/` | `kingdoms`（7）、`provinces`（203）、`burgs`（684）、`manors`（3,500）、`borders`、`province_borders`（212）、`diplomacy` | 开局的政治格局。**开局**归属，之后的变化在状态层 |
 | `economy/` | `provinces`（人口）、`burgs`、`goods`（71）、`production`（5,061）、`markets`（27）、`market_goods`（1,917）、`deals`（10,815）、`kingdoms` | 人口、城镇产出、市场、贸易流 |

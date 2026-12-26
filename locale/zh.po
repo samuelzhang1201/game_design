@@ -16559,43 +16559,43 @@ msgid "map.biome.9.label"
 msgstr "针叶林"
 
 msgid "map.hazard.bingmorean_fault.label"
-msgstr "Bingmorean断层"
+msgstr "Bingmore塌方"
 
 msgid "map.hazard.botfordan_avalanche.label"
-msgstr "Botfordan雪崩"
+msgstr "Botford雪崩"
 
 msgid "map.hazard.fadinginese_renegades.label"
-msgstr "Fadinginese叛军"
+msgstr "Fading匪帮"
 
 msgid "map.hazard.golden_dropsy.label"
-msgstr "金色水肿病"
+msgstr "黄肿病"
 
 msgid "map.hazard.hinckseytes_eruption.label"
 msgstr "Hinckseytes火山喷发"
 
 msgid "map.hazard.mertonan_proselytism.label"
-msgstr "Mertonan传教"
+msgstr "Merton传教"
 
 msgid "map.hazard.salsean_fault.label"
-msgstr "Salsean断层"
+msgstr "Salsea塌方"
 
 msgid "map.hazard.thatcham_flood.label"
 msgstr "Thatcham洪水"
 
 msgid "map.hazard.unknown_plague.label"
-msgstr "不明瘟疫"
+msgstr "斑疹热"
 
 msgid "map.hazard.watch_tsunami.label"
-msgstr "Watch海啸"
+msgstr "Watch海水倒灌"
 
 msgid "map.hazard.watchian_renegades.label"
-msgstr "Watchian叛军"
+msgstr "Watch匪帮"
 
 msgid "map.hazard.wighamnian_raid.label"
-msgstr "Wighamnian劫掠"
+msgstr "Wigham劫掠"
 
 msgid "map.hazard.wighamnian_revolters.label"
-msgstr "Wighamnian暴民"
+msgstr "Wigham叛民"
 
 msgid "map.good.amber.label"
 msgstr "琥珀"
@@ -16819,14 +16819,8 @@ msgstr "{name}统领区"
 msgid "map.province_form.clan"
 msgstr "{name}氏族领"
 
-msgid "map.province_form.colony"
-msgstr "{name}殖民地"
-
 msgid "map.province_form.county"
 msgstr "{name}郡"
-
-msgid "map.province_form.department"
-msgstr "{name}辖区"
 
 msgid "map.province_form.earldom"
 msgstr "{name}伯爵领"
@@ -16834,23 +16828,17 @@ msgstr "{name}伯爵领"
 msgid "map.province_form.islands"
 msgstr "{name}群岛"
 
-msgid "map.province_form.land"
-msgstr "{name}领地"
-
-msgid "map.province_form.landgrave"
+msgid "map.province_form.landgraviate"
 msgstr "{name}方伯领"
 
-msgid "map.province_form.margrave"
-msgstr "{name}边境伯领"
+msgid "map.province_form.lordship"
+msgstr "{name}领地"
 
-msgid "map.province_form.prefecture"
-msgstr "{name}府"
+msgid "map.province_form.march"
+msgstr "{name}边境伯领"
 
 msgid "map.province_form.province"
 msgstr "{name}省"
-
-msgid "map.province_form.region"
-msgstr "{name}地区"
 
 msgid "map.province_form.republic"
 msgstr "{name}共和国"
@@ -16858,17 +16846,14 @@ msgstr "{name}共和国"
 msgid "map.province_form.shire"
 msgstr "{name}郡"
 
-msgid "map.province_form.state"
-msgstr "{name}邦"
-
-msgid "map.province_form.territory"
-msgstr "{name}属地"
-
 msgid "map.province_form.tribe"
 msgstr "{name}部落"
 
 msgid "map.realm_form.empire"
 msgstr "{name}帝国"
+
+msgid "map.realm_form.khanate"
+msgstr "{name}汗国"
 
 msgid "map.realm_form.kingdom"
 msgstr "{name}王国"
@@ -21549,9 +21534,6 @@ msgstr "在{town}城内"
 
 msgid "war.ground.level"
 msgstr "与现处地面齐平"
-
-msgid "war.ground.mark"
-msgstr "{place}，{km} 公里"
 
 msgid "war.ground.mark_note"
 msgstr "{place}，{km} 公里 — {note}"
