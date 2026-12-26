@@ -8,7 +8,8 @@ extends Control
 ## button for each man with his odds, the one pointed at told over them with his worst fate and his
 ## price, and in the window's head the answer that sends nobody, with its own. Last the king's rite:
 ## each has its gains and its price under it, a barred one says why, and raising a banneret asks which
-## man, as the champions are asked for. The last result ends in "To battle". Every effect is shown with its reason. It asks and shows; the kernel decides.
+## man, as the champions are asked for. The last result ends in "To battle". Every effect is shown
+## with its reason. It asks and shows; the kernel decides.
 
 signal decision_selected(token: String, choice: String)
 signal to_battle
