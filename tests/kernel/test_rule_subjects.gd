@@ -84,7 +84,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	# the story, the events, the council's own affairs
 	"council": [
 		"Bond", "ChapterArcs", "ChapterCards", "ConcernScanner", "CouncilDebates", "CouncilLetters", "CouncilPhase", "CouncilSeats",
-		"CourtTies", "EventEffects", "EventSystem", "FactionCourse", "FactionOrders", "Inquiries", "InquiryLetter",
+		"CourtTies", "EventEffects", "EventSystem", "FactionCourse", "FactionFounding", "FactionOrders", "Grievances", "Inquiries", "InquiryLetter",
 		"OrderCosts", "Punishments", "RealmOrders", "RevoltClock", "Revolts", "TriggerDsl", "WarBeats",
 	],
 	# orders and their checks

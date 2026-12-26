@@ -89,3 +89,15 @@ ev_29,decline,"Thank them and send it back",0,0,10,0,0,"metric:church_opinion:1;
 ev_30,challenge,"Meet the challenge at the border",0,20,0,0,10,"metric:legitimacy:1; metric:unrest:1; opinion:marshal:4:honour answered at the border",,
 ev_30,ransom,"Offer a ransom for the captive",10,0,0,0,0,"gold:-400; opinion:chancellor:3:a quarrel settled by a ransom",,scheming
 ev_30,refuse,"Send the herald away unanswered",0,-10,0,0,-10,"metric:legitimacy:-1; opinion:marshal:-3:a herald slighted",,
+ev_37,grant,Give the guilds their charter,-10,-20,0,0,-10,"decree:guild_charter:granted; faction_commit:war_weary:all:-30:the king granted the petition; metric:legitimacy:-2",,pleased
+ev_37,books,Let them go through the army's books,0,-10,0,0,0,"gold:-200; faction_commit:war_weary:all:-12:the king opened the army's books",,scheming
+ev_37,refuse,The army is the king's affair,10,20,0,0,0,"faction_commit:war_weary:all:12:the king refused the petition; metric:legitimacy:2",,displeased
+ev_38,grant,Harder judges: severity at four,30,0,10,-10,0,"decree:justice_severity:4; faction_commit:crown_rights:all:-30:the king granted the petition; metric:legitimacy:-2",,pleased
+ev_38,read,Have the law read out in every market,15,0,0,0,0,"gold:-200; faction_commit:crown_rights:all:-12:the king had the law read out",,scheming
+ev_38,refuse,I will not be feared to order,-15,0,0,10,0,"faction_commit:crown_rights:all:12:the king refused the petition; metric:legitimacy:2",,displeased
+ev_39,grant,Bring the tariff down to one,0,0,0,-15,10,"decree:tariff_rate:1; faction_commit:lords_burden:all:-30:the king granted the petition; metric:legitimacy:-2",,pleased
+ev_39,gates,Open the crown's own gates to them for a year,0,0,0,-10,0,"gold:-600; faction_commit:lords_burden:all:-12:the king opened his own gates",,scheming
+ev_39,refuse,The carts can bear it,10,0,0,15,0,"faction_commit:lords_burden:all:12:the king refused the petition; metric:legitimacy:2",,displeased
+ev_40,grant,Milder judges: severity at two,-25,0,0,0,0,"decree:justice_severity:2; faction_commit:old_liberties:all:-30:the king granted the petition; metric:legitimacy:-2",,pleased
+ev_40,oath,"Swear the old oath again, in front of them",-10,0,0,0,0,"faction_commit:old_liberties:all:-12:the king swore the old oath again; metric:legitimacy:-1",,listening
+ev_40,refuse,The crown will lean where it likes,20,0,0,0,0,"faction_commit:old_liberties:all:12:the king refused the petition; metric:legitimacy:2",,angry

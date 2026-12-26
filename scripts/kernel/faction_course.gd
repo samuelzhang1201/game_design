@@ -16,10 +16,8 @@ const __SETTLED_BY := ["family", "relative", "noble", "council"]   # who may be 
 ## its members' commitment moves, some leave, one may be drawn in; then its stage,
 ## the letter about it and the beat it brings. One in arms, or that has won, draws nobody in and keeps its stage.
 static func settle_month(repo: DataRepository, state: GameState) -> void:
-	var ids: Array = state.factions.keys()
-	ids.sort()
-	for faction: String in ids:
-		if not FactionSystem.stands(state, faction) or not repo.factions.has(faction):
+	for faction: String in __in_order(repo, state):
+		if not FactionSystem.stands(state, faction):
 			continue
 		var f := state.factions[faction]
 		var leader := FactionSystem.leader_of(repo, state, faction)
@@ -28,10 +26,22 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 			continue
 		__move_members(repo, state, f, leader)
 		if not Revolt.keeps_stage(state, faction):
-			__draw_in(repo, state, f, leader)
+			__draw_in(repo, state, faction, leader)
 			__settle_stage(repo, state, faction)
 		__tell(repo, state, faction)
 		__bring(repo, state, faction)
+
+
+## The factions of the state in the order they settle the month: those of the story first, so that one that
+## formed by itself neither keeps anybody from them nor speaks before them.
+static func __in_order(repo: DataRepository, state: GameState) -> Array[String]:
+	var ids: Array[String] = state.factions.keys()
+	ids.sort()
+	ids = ids.filter(func(faction: String) -> bool: return repo.factions.has(faction))
+	var by_itself := func(faction: String) -> bool: return repo.factions[faction].forms_by_itself()
+	var ordered := ids.filter(func(faction: String) -> bool: return not by_itself.call(faction))
+	ordered.append_array(ids.filter(by_itself))
+	return ordered
 
 
 ## Each member's commitment one step toward his resolve; one whose commitment is
@@ -48,22 +58,15 @@ static func __move_members(repo: DataRepository, state: GameState, f: Faction, l
 			FactionSystem.let_go(state, f, who, Msg.make("faction.reason.cooled"))
 
 
-## Draws in the one person of the realm with the most resolve, if it is enough:
-## of the king's family, a noble or a minister, who sits at the council or has a
-## tie to the leader, not loyal and not without ambition.
-static func __draw_in(repo: DataRepository, state: GameState, f: Faction, leader: String) -> void:
-	var realm := repo.resolve_realm("player_realm")
+## Draws in the one person of the realm with the most resolve, if it is enough.
+static func __draw_in(repo: DataRepository, state: GameState, faction: String, leader: String) -> void:
+	var f := state.factions[faction]
 	var best := ""
 	var most := int(repo.bal("faction_join_resolve")) - 1
 	var ids: Array = state.characters.keys()
 	ids.sort()
 	for who: String in ids:
-		var c: Character = state.characters[who]
-		if f.members.has(who) or who in f.left or not c.category in __SETTLED_BY or c.kingdom != realm \
-				or int(c.attributes.get("loyalty", 100)) > int(repo.bal("faction_join_max_loyalty")) \
-				or int(c.attributes.get("ambition", 0)) < int(repo.bal("faction_join_min_ambition")) \
-				or not FactionSystem.may_stand(state, who) \
-				or (c.seat == "" and Tie.edge(state, who, leader) == null):
+		if f.members.has(who) or who in f.left or not may_join(repo, state, faction, leader, who):
 			continue
 		var resolve := FactionSystem.resolve_of(state, who, leader)
 		if resolve > most:
@@ -71,6 +74,21 @@ static func __draw_in(repo: DataRepository, state: GameState, f: Faction, leader
 			best = who
 	if best != "":
 		FactionSystem.enter(state, f, best, int(repo.bal("faction_join_commitment")), false, Msg.make("faction.reason.drawn_in"))
+
+
+## Whether `who` may stand in `faction` beside `leader`: of the king's family, a noble or a minister of the
+## realm, who sits at the council or has a tie to the leader. One of the story wins only who is not loyal
+## and not without ambition; one that formed by itself, whoever shares its grievance and stands in no other.
+static func may_join(repo: DataRepository, state: GameState, faction: String, leader: String, who: String) -> bool:
+	var c: Character = state.characters[who]
+	if not c.category in __SETTLED_BY or c.kingdom != repo.resolve_realm("player_realm") or not FactionSystem.may_stand(state, who) \
+			or (c.seat == "" and Tie.edge(state, who, leader) == null):
+		return false
+	var rule := repo.factions[faction]
+	if rule.forms_by_itself():
+		return Grievances.has(repo, state, who, rule.axis, rule.side) and FactionSystem.all_of(state, who).is_empty()
+	return int(c.attributes.get("loyalty", 100)) <= int(repo.bal("faction_join_max_loyalty")) \
+		and int(c.attributes.get("ambition", 0)) >= int(repo.bal("faction_join_min_ambition"))
 
 
 ## The faction's power, in hundredths of a point: what its members and their houses
@@ -218,7 +236,7 @@ static func __tell(repo: DataRepository, state: GameState, faction: String, news
 ## ending, which closes the faction's story, not while the faction keeps a secret at
 ## its own. None is brought while an earlier one still waits for its council.
 static func __bring(repo: DataRepository, state: GameState, faction: String) -> void:
-	if FactionSystem.scene_waits(repo, state):
+	if FactionSystem.scene_waits(repo, state, not repo.factions[faction].forms_by_itself()):
 		return
 	var f := state.factions[faction]
 	var stands_at := repo.faction_stages[f.stage].rank

@@ -12,22 +12,25 @@ const __KING := "you"
 
 
 ## Founds `faction` at `stage` with its leader and `members` (ids; a leading "?"
-## marks one the king does not see), each at `commitment`. False where the
-## faction stands already, or its row, stage or leader is unknown.
+## marks one the king does not see), each at `commitment`. `founder` leads it where its
+## row names nobody. False where the faction stands already, or its row, stage or leader
+## is unknown.
 static func found(repo: DataRepository, state: GameState, faction: String, stage: String,
-		commitment: int, members: Array) -> bool:
+		commitment: int, members: Array, founder := "") -> bool:
 	if state.factions.has(faction):
 		return false
 	var rule: FactionRule = repo.factions.get(faction)
-	if rule == null or not repo.faction_stages.has(stage) or not state.characters.has(rule.leader):
+	var leader := rule.leader if rule != null and rule.leader != "" else founder
+	if rule == null or not repo.faction_stages.has(stage) or not state.characters.has(leader):
 		push_error("FactionSystem: no such faction, stage or leader: %s at %s" % [faction, stage])
 		return false
 	var f := Faction.new()
 	f.stage = stage
 	f.stage_tick = state.tick
+	f.leader = leader
 	state.factions[faction] = f
 	var why := Msg.make("faction.reason.founded")
-	enter(state, f, rule.leader, commitment, false, why)
+	enter(state, f, leader, commitment, false, why)
 	for named: String in members:
 		var who := named.trim_prefix("?")
 		if who != "" and may_stand(state, who):
@@ -35,9 +38,11 @@ static func found(repo: DataRepository, state: GameState, faction: String, stage
 	return true
 
 
-## Who leads `faction`, whether it still stands or is over.
-static func leader_of(repo: DataRepository, _state: GameState, faction: String) -> String:
-	return repo.factions[faction].leader
+## Who leads `faction`, whether it still stands or is over. A faction of a save from before it
+## held its leader is one whose row names him.
+static func leader_of(repo: DataRepository, state: GameState, faction: String) -> String:
+	var f: Faction = state.factions.get(faction)
+	return f.leader if f != null and f.leader != "" else repo.factions[faction].leader
 
 
 ## Whether `faction` stands: founded and not over.
@@ -164,10 +169,21 @@ static func is_beat(repo: DataRepository, event_id: String) -> bool:
 	return repo.faction_beats.any(func(beat: FactionBeat) -> bool: return repo.branch_opens(beat.branch, event_id))
 
 
-## Whether a beat that a faction brought has yet to be answered.
-static func scene_waits(repo: DataRepository, state: GameState) -> bool:
-	return is_beat(repo, PendingEvent.id_of(state.pending_event)) \
-		or state.event_state.scheduled.any(func(beat: EventState.Beat) -> bool: return is_beat(repo, beat.event_id))
+## Whether a beat that a faction brought has yet to be answered; `of_the_story` asks only for those
+## of the factions the story founds.
+static func scene_waits(repo: DataRepository, state: GameState, of_the_story := false) -> bool:
+	var waits := func(event_id: String) -> bool: return is_beat(repo, event_id) \
+		and not (of_the_story and brought_by(repo, event_id) != "")
+	return waits.call(PendingEvent.id_of(state.pending_event)) \
+		or state.event_state.scheduled.any(func(beat: EventState.Beat) -> bool: return waits.call(beat.event_id))
+
+
+## The faction that brings the event before the council by itself, one that formed by itself; "" for none.
+static func brought_by(repo: DataRepository, event_id: String) -> String:
+	for beat in repo.faction_beats:
+		if repo.factions[beat.faction_id].forms_by_itself() and repo.branch_opens(beat.branch, event_id):
+			return beat.faction_id
+	return ""
 
 
 ## How far `who` would go against the king beside `leader`, 0..100: half way for
@@ -201,7 +217,23 @@ static func may_stand(state: GameState, who: String) -> bool:
 		and Character.WENT_OVER in (state.characters[who] as Character).flags)
 
 
+## Nobody stands in two factions: whom one of the story takes in has left the one that formed by itself,
+## and where he led that one, it is over.
+static func __leave_others(state: GameState, f: Faction, who: String) -> void:
+	for faction in all_of(state, who):
+		var other := state.factions[faction]
+		if other == f:
+			continue
+		var why := Msg.make("faction.reason.went_over")
+		if other.leader == who:
+			other.over_tick = state.tick
+			log_line(state, other, "over", who, 0, why)
+		else:
+			let_go(state, other, who, why)
+
+
 static func enter(state: GameState, f: Faction, who: String, commitment: int, hidden: bool, reason: Variant) -> void:
+	__leave_others(state, f, who)
 	var member := Faction.Member.new()
 	member.commitment = clampi(commitment, 0, 100)
 	member.hidden = hidden

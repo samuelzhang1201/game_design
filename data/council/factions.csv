@@ -1,2 +1,6 @@
-faction_id,label,leader,stage_cap,enforced_by,bargain_after,notes
-half_brother,the Duke's party,char_duke_tomas,4,flag=crown_officers,petition,"PROLOGUE_ACTS.md §3.3, §7.3. stage_cap: the highest stage it may stand at. enforced_by: while it holds, its houses hold back no dues and lay no decree aside. bargain_after: the stage whose beat tells the king what it wants; FACTION_NEGOTIATE and FACTION_SPLIT open once he has heard it"
+faction_id,label,leader,stage_cap,enforced_by,bargain_after,axis,side,notes
+half_brother,the Duke's party,char_duke_tomas,4,flag=crown_officers,petition,,,"PROLOGUE_ACTS.md §3.3, §7.3. stage_cap: the highest stage it may stand at. enforced_by: while it holds, its houses hold back no dues and lay no decree aside. bargain_after: the stage whose beat tells the king what it wants; FACTION_NEGOTIATE and FACTION_SPLIT open once he has heard it"
+war_weary,the peace party,,3,never,petition,militarism,-1,"too much war. A row with an axis forms by itself (FactionFounding): axis and side say which grievance, and who founds it leads it"
+crown_rights,the party of the crown's rights,,3,never,petition,centralism,1,the crown gives its rights away
+old_liberties,the party of the old liberties,,3,never,petition,centralism,-1,the crown takes too much
+lords_burden,the toll party,,3,never,petition,tax_incidence,-1,the lords pay for everything

@@ -2018,8 +2018,20 @@ msgstr "就地取食（依法）"
 msgid "conduct.stripped_bare"
 msgstr "{province}已被搜刮一空，任何军队都无法在此取食。"
 
+msgid "council.faction.crown_rights.label"
+msgstr "王权派"
+
 msgid "council.faction.half_brother.label"
 msgstr "公爵党"
+
+msgid "council.faction.lords_burden.label"
+msgstr "反关税派"
+
+msgid "council.faction.old_liberties.label"
+msgstr "旧权派"
+
+msgid "council.faction.war_weary.label"
+msgstr "主和派"
 
 msgid "council.faction_leverage.half_brother.held_char_aymer.label"
 msgstr "公爵的儿子在你手里"
@@ -3601,6 +3613,42 @@ msgstr "你提出为俘虏付赎金。两个宫廷花了一整个冬天，写着
 
 msgid "council.template.event_ev_30_refuse.any.0.text"
 msgstr "你没有答复就打发走了传令官。此事了结，元帅却记在心里。"
+
+msgid "council.template.event_ev_37_books.any.0.text"
+msgstr "你叫人把账本搬来。账本装了四筐，有些页还淋过雨。这得做上一个月，当场就有人动手了。你早就留意到，正在算账的人是不跟邻座说话的。"
+
+msgid "council.template.event_ev_37_grant.any.0.text"
+msgstr "你签了字。封蜡还是软的，就有人问，这件事由谁去告诉军队。文书出门比进门快得多。没有人说往后就不打仗了，只不过从今天起，打仗得排在布商后面。"
+
+msgid "council.template.event_ev_37_refuse.any.0.text"
+msgstr "你说，军队是国王的事。文书一声不响地被收了回去，在桌沿上磕齐，塞进袖子里，没写字的一面朝外。它没有被撕掉。这场会余下的时间里，你发觉自己一直在听它的响动。"
+
+msgid "council.template.event_ev_38_grant.any.0.text"
+msgstr "你吩咐法官从严。单子从正中对折，左边那一列盖在右边那一列上，有那么一会儿，好像样样东西都回了原处。不出这个星期，绳匠就把价目送来了。"
+
+msgid "council.template.event_ev_38_read.any.0.text"
+msgstr "你派人到各处市场上宣读法律。人们停下来听，很久没有人跟他们说过了，不少人回家的脚步比来时快。这不是他们要的。不过大家看得出，这也不是什么都没有。"
+
+msgid "council.template.event_ev_38_refuse.any.0.text"
+msgstr "你说，你不会照着单子让人怕你。这句话说得漂亮，你看见有人把它记在了心里。单子又卷了起来。你注意到，最底下还留着一点空白。"
+
+msgid "council.template.event_ev_39_gates.any.0.text"
+msgstr "你开放了王室的关口，别人的照旧。路从那边走的人得了点好处，他的邻居一点也没有，到了傍晚，这两位已经不站在一起了。守关人的工钱由你自己的钱箱出。"
+
+msgid "council.template.event_ev_39_grant.any.0.text"
+msgstr "你把关税降了下来。既然人都在，奶酪就切开了，大家一致认为没有什么特别的味道。账本里不知哪一栏短了一截，没有人主动说那本来该是谁的晚饭。"
+
+msgid "council.template.event_ev_39_refuse.any.0.text"
+msgstr "你说，那些车还拉得动。斧头放回篮子里，蓝布盖在上面。奶酪带着签子留在了桌上。没有人愿意吃它，也没有人愿意当那个把它拿走的人。"
+
+msgid "council.template.event_ev_40_grant.any.0.text"
+msgstr "你吩咐法官从宽。那本书要用两只手才合得上。合书的书记官习惯地用拇指顺着书页的边缘捋下去，发觉你在看，就把手背到了身后。"
+
+msgid "council.template.event_ev_40_oath.any.0.text"
+msgstr "你把手按在书上，念了那些话。那是旧时的说法，你绊了一下，正好在国王答应听人说话的那个地方。没有人笑。它没有给你添上任何一条你本来不必守的约束，他们回家的时候，却像是收到了一份礼。"
+
+msgid "council.template.event_ev_40_refuse.any.0.text"
+msgstr "你说，王室爱压哪里就压哪里。没有人争辩。书又用布包好，扎上了绳子。你注意到，这一回它没有放回原来收着的地方。"
 
 msgid "council.template.event_war_01_blame.any.0.text"
 msgstr "元帅当着整个议会的面听完，什么也没有说。其他人庆幸不是自己；但谁也不会忘记，那本来可能是自己。"
@@ -11947,6 +11995,78 @@ msgstr "怠慢了传令官"
 msgid "data.event_choice.ev_30.refuse.label"
 msgstr "不予答复，打发走传令官"
 
+msgid "data.event_choice.ev_37.books.effects.1"
+msgstr "国王让他们查了军队的账"
+
+msgid "data.event_choice.ev_37.books.label"
+msgstr "让他们去查军队的账"
+
+msgid "data.event_choice.ev_37.grant.effects.1"
+msgstr "国王准了请愿"
+
+msgid "data.event_choice.ev_37.grant.label"
+msgstr "把特许状发给行会"
+
+msgid "data.event_choice.ev_37.refuse.effects.0"
+msgstr "国王驳回了请愿"
+
+msgid "data.event_choice.ev_37.refuse.label"
+msgstr "军队是国王的事"
+
+msgid "data.event_choice.ev_38.grant.effects.1"
+msgstr "国王准了请愿"
+
+msgid "data.event_choice.ev_38.grant.label"
+msgstr "法官要严：定到四"
+
+msgid "data.event_choice.ev_38.read.effects.1"
+msgstr "国王派人宣读了法律"
+
+msgid "data.event_choice.ev_38.read.label"
+msgstr "在每个市场上宣读法律"
+
+msgid "data.event_choice.ev_38.refuse.effects.0"
+msgstr "国王驳回了请愿"
+
+msgid "data.event_choice.ev_38.refuse.label"
+msgstr "我不会照着单子让人怕我"
+
+msgid "data.event_choice.ev_39.gates.effects.1"
+msgstr "国王开放了自己的关口"
+
+msgid "data.event_choice.ev_39.gates.label"
+msgstr "王室自己的关口免他们一年"
+
+msgid "data.event_choice.ev_39.grant.effects.1"
+msgstr "国王准了请愿"
+
+msgid "data.event_choice.ev_39.grant.label"
+msgstr "把关税降到一"
+
+msgid "data.event_choice.ev_39.refuse.effects.0"
+msgstr "国王驳回了请愿"
+
+msgid "data.event_choice.ev_39.refuse.label"
+msgstr "那些车还拉得动"
+
+msgid "data.event_choice.ev_40.grant.effects.1"
+msgstr "国王准了请愿"
+
+msgid "data.event_choice.ev_40.grant.label"
+msgstr "法官要宽：定到二"
+
+msgid "data.event_choice.ev_40.oath.effects.0"
+msgstr "国王把旧誓又发了一遍"
+
+msgid "data.event_choice.ev_40.oath.label"
+msgstr "当着他们的面，把旧誓再发一遍"
+
+msgid "data.event_choice.ev_40.refuse.effects.0"
+msgstr "国王驳回了请愿"
+
+msgid "data.event_choice.ev_40.refuse.label"
+msgstr "王室爱压哪里就压哪里"
+
 msgid "data.flow.supply_line.label"
 msgstr "补给线"
 
@@ -16444,6 +16564,9 @@ msgstr "未知"
 msgid "diplomacy.stance.vassal"
 msgstr "附庸"
 
+msgid "faction.reason.alone"
+msgstr "再没有人站在领头的人身边"
+
 msgid "faction.reason.bought"
 msgstr "被 {gold} 金收买"
 
@@ -16474,8 +16597,14 @@ msgstr "已离开宫廷"
 msgid "faction.reason.half_is_nothing"
 msgstr "只给了一半，而他们要的不是一半"
 
+msgid "faction.reason.has_it"
+msgstr "要的东西已经到手"
+
 msgid "faction.reason.leaderless"
 msgstr "再没有人领头"
+
+msgid "faction.reason.made_peace"
+msgstr "领头的人已同国王和解"
 
 msgid "faction.reason.rose"
 msgstr "起兵反对王室"
@@ -16488,6 +16617,9 @@ msgstr "势力足以再进一步"
 
 msgid "faction.reason.weaker"
 msgstr "跟着他的人太少，他只好退了一步"
+
+msgid "faction.reason.went_over"
+msgstr "如今站到另一派那边去了"
 
 msgid "goods.factor.barns_empty"
 msgstr "经纪现在用 {price} 金买 100 金的{pool}物资：你先前卖给他的货，他已经全部转手。卖给他的越多，他出价越低。他每月转手 {month} 金的货。"

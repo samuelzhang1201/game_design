@@ -24,6 +24,7 @@ class Member extends RefCounted:
 		return m
 
 
+var leader := ""               # who leads it: whom its row names, else who founded it; "" in a save from before it was kept
 var stage := ""                # a stage_code of faction_escalation.csv
 var stage_tick := 0            # the month it came to it
 var told := ""                 # the stage the king has last been told of
@@ -50,6 +51,7 @@ func member_ids() -> Array[String]:
 
 func clone() -> Faction:
 	var f := Faction.new()
+	f.leader = leader
 	f.stage = stage
 	f.stage_tick = stage_tick
 	f.told = told
@@ -68,7 +70,7 @@ func clone() -> Faction:
 
 ## A hash of every field, for the kernel's write seal (GameState.fingerprints).
 func fingerprint() -> int:
-	var parts: Array = [stage, stage_tick, told, heard, over_tick, left, history]
+	var parts: Array = [leader, stage, stage_tick, told, heard, over_tick, left, history]
 	for who: String in members:
 		parts.append_array([who, members[who].commitment, members[who].hidden, members[who].joined_tick])
 	return hash(parts)
@@ -81,13 +83,14 @@ func to_dict() -> Dictionary:
 	var brought := {}
 	for at: String in heard:
 		brought[at] = heard[at]
-	return {"stage": stage, "stage_tick": GameState.encode_values(stage_tick), "told": told,
+	return {"leader": leader, "stage": stage, "stage_tick": GameState.encode_values(stage_tick), "told": told,
 		"heard": GameState.encode_values(brought), "over_tick": GameState.encode_values(over_tick),
 		"members": people, "left": left.duplicate(), "log": GameState.encode_values(history.duplicate(true))}
 
 
 static func from_dict(d: Dictionary) -> Faction:
 	var f := Faction.new()
+	f.leader = String(d.get("leader", ""))   # absent from an earlier save
 	f.stage = String(d["stage"])
 	f.stage_tick = int(GameState.decode_values(d["stage_tick"]))
 	f.told = String(d["told"])

@@ -156,3 +156,11 @@ c0_br_close_west,5,always,c0_40wn,0
 c0_br_close_north,1,flag=north_acknowledged,c0_40np,0
 c0_br_close_north,2,flag=emperor_answered,c0_40ne,0
 c0_br_close_north,3,always,c0_40ns,0
+br_war_weary,1,!law=guild_charter:granted,ev_37,0
+br_war_weary,2,always,,0
+br_crown_rights,1,!law>=justice_severity:4,ev_38,0
+br_crown_rights,2,always,,0
+br_old_liberties,1,law>=justice_severity:3,ev_40,0
+br_old_liberties,2,always,,0
+br_lords_burden,1,law>=tariff_rate:2,ev_39,0
+br_lords_burden,2,always,,0
