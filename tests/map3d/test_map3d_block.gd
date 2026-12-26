@@ -76,6 +76,29 @@ func test_a_unit_s_own_men_walk_into_its_block() -> void:
 		assert_lt(__stood(piece)[i].distance_to(laid[i]), 0.1, "man %d is in his place" % i)
 
 
+## No arm is still on its way days after the kernel has its unit in the line: guns, whose crew shove them
+## at a quarter of the foot's pace, stand in their places about when the archers in the next cell do.
+func test_no_arm_walks_into_its_block_much_slower_than_the_foot() -> void:
+	var took := {}
+	for arm: String in ["infantry", "archers", "artillery"]:
+		var f := DrawnUp.field(SuiteData.with_standoff(SuiteData.repo()), 7, ["infantry", arm], ["infantry"], 400)
+		var battle: Battle = f.battle
+		f.state.battles.clear()
+		var layer := _view(f)  # a crowd, as it marches
+		f.state.battles.assign([battle])
+		DrawnUp.draw_up(f)
+		layer.refresh()
+		_hold_state(layer, true)
+		var piece := layer.built_piece(String(f.att[1]))
+		var seconds := 0.0
+		while piece.battle.easing and seconds < 100.0:
+			layer.step(DT)
+			seconds += DT
+		took[arm] = seconds
+		gut.p("%s: %.1f s" % [arm, seconds])
+		assert_between(seconds, 1.0, float(took["infantry"]) * 3.0, arm)
+
+
 ## The day's steps take both units one way, so one falls back to its line and turns about first while
 ## the other marches the same way behind it: they step off together, and neither walks into the
 ## other's back. Two units met as near as 2,500 m stood with the edges of their crowds in each other;
