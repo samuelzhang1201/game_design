@@ -2,7 +2,7 @@ class_name LedgerNames
 extends RefCounted
 ## What the LEDGER galaxy's HUD writes over the stars: each star's drawn name
 ## (shortened by its type's rule), the hubs named when the view is wide, the
-## clusters' titles, the selection's ring and the lineage's dashed paths.
+## clusters' titles, and the selection's ring.
 ## LedgerView3D makes one (`names`) over its Hud.
 
 ## The view whose state and camera the names follow.
@@ -130,28 +130,14 @@ func update_hud() -> void:
 			e["beside"] = [at, float(e["ring"]) + host.st.repo.bal("ledger_ring_px")]  # clear of its ring
 			e["first"] = true  # placed first; no other name touches its label
 		if id == host.st.selected or int(host.st.near.get(id, 0)) == LedgerLineage.FULL:
-			e["lit"] = true    # off the planned dashes where a near place allows
+			e["lit"] = true    # may cross a star the selection leaves dark
 		elif fade < 1.0:
-			e["dim"] = true    # a ghost name drops rather than wander
+			e["dim"] = true    # a dimmed star's name drops rather than wander
 		entries.append(e)
 	var first := 1 if host.st.selected != "" and not entries.is_empty() and entries[0].has("ring") else 0
 	entries = entries.slice(0, first) + titles + entries.slice(first)
 	hud.show_entries(entries, obstacles, [Rect2(0.0, -host.size.y, host.size.x, host.size.y + chrome)], Rect2(Vector2.ZERO, host.size),
-		dash_paths(), dimmed)
-
-
-## The planned (dashed) links on the screen, [a, b] in design px: a lit label
-## keeps off them where a near place allows.
-func dash_paths() -> Array:
-	var out: Array = []
-	for seg: Dictionary in host.st.segs:
-		if not bool(seg["dashed"]):
-			continue
-		var a: Variant = host.screen_pos_of(String(seg["a_id"]))
-		var b: Variant = host.screen_pos_of(String(seg["b_id"]))
-		if a != null and b != null:
-			out.append([a, b])
-	return out
+		dimmed)
 
 
 ## Whether a star may be an always-named hub: its type's `hub` is not 0, and

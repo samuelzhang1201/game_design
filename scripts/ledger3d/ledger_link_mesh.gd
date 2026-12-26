@@ -47,7 +47,7 @@ static func arrays(segments: Array) -> Array:
 				verts.append(here)
 				cols.append(s["ca"] if end == 0 else s["cb"])
 				uvs.append(Vector2(float(end), float(k)))
-				uv2.append(Vector2(float(s["speed"]), 1.0 if bool(s["dashed"]) else 0.0))
+				uv2.append(Vector2(float(s["speed"]), 0.0))
 				c0.append_array([there.x, there.y, there.z, side * end_sign])
 				c1.append_array([float(s["width_px"]), float(s["shift_px"]) * end_sign, float(s["glow"]), 0.0])
 				c2.append_array(star_a if end == 0 else star_b)

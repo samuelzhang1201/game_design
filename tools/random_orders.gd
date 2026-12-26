@@ -86,8 +86,14 @@ func params_of(code: String, state: GameState) -> Dictionary:
 				"center_y_m": at.y, "radius_m": rng.randi_range(1000, int(repo.bal("task_max_radius_m")))}
 			if chance(0.5): task["unit_codes"].append(__unit(state))
 			if chance(0.5): task["known_target_id"] = of(state.foes.keys() + repo.burgs.keys())
+			if task["kind"] == "siege" and chance(0.8):   # few of all the towns can be besieged
+				task["known_target_id"] = of(repo.burgs.keys().filter(func(t: String) -> bool: return ArmySieges.can_besiege(repo, state, realm, t)))
 			return task
 		"ARMY_TASK_CANCEL": return {"request_id": id, "task_id": of(state.army_tasks.keys())}
+		"SIEGE_PLAN", "SIEGE_ASSAULT":
+			var sieges := state.sieges.values().map(func(rec: Siege) -> String: return rec.town)
+			return {"town": of(sieges + repo.burgs.keys() if sieges.is_empty() else sieges),
+				"alloc": {of(AiDoctrine.SIEGE_TACTICS): rng.randi_range(0, 2000), "blockade": rng.randi_range(0, 2000)}}
 		"ARMY_RECRUIT": return __recruits(state, id, unit)
 		"BATTLE_ORDER":
 			return {"request_id": id, "regiment": unit, "battle_id": battle, "kind": of(["attack", "hold", "retreat", "surrender", "charge", "pursue"])}

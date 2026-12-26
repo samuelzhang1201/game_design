@@ -184,7 +184,7 @@ func test_a_regiment_lights_and_frames_its_supply_chain() -> void:
 	assert_ne(reg, "")
 	view.frame_web(reg)
 	view.select(reg)
-	var stars: Dictionary = view.lineage(reg, false)["stars"]
+	var stars: Dictionary = view.lineage(reg)["stars"]
 	var lit := 0
 	for id: String in stars:
 		if int(stars[id]) == LedgerLineage.FULL and id != reg:
@@ -214,8 +214,6 @@ func test_the_lineage_reads_whole_in_any_tab() -> void:
 	var other := 0
 	for id: String in lin["stars"]:
 		var want := 1.0 if int(lin["stars"][id]) == LedgerLineage.FULL else repo.bal("ledger_lineage_far_fade")
-		if view.st.stars[id].planned:
-			want = minf(want, repo.bal("ledger_star_planned_fade"))
 		assert_almost_eq(view.star_colour(id).a, want, 0.001, "at its lineage level: " + id)
 		if view.cluster_of(id) != "war":
 			other += 1
@@ -225,7 +223,7 @@ func test_the_lineage_reads_whole_in_any_tab() -> void:
 		by_id[l.id] = l
 	for seg: Dictionary in view.segments():
 		var level := int((lin["links"] as Dictionary).get(String(seg["link"]), 0))
-		if level == LedgerLineage.FULL and not bool(seg["dashed"]):
+		if level == LedgerLineage.FULL:
 			assert_almost_eq((seg["ca"] as Color).a, view.link_style.ink(by_id[String(seg["link"])]), 0.001,
 				"a lineage link undimmed by the tab: " + String(seg["link"]))
 	var outside := ""
@@ -346,7 +344,7 @@ func test_a_node_and_an_edge_written_down_are_drawn() -> void:
 		"cluster": "court", "fold_to": "", "star": "instance", "hub": true}))
 	repo.ledger_links.append(SuiteData.filled(LedgerLinkType.new(), {"link_id": "venerates", "from_type": "character", "to_type": "shrine", "verb": "venerates",
 		"lenses": ["court", "all"] as Array[String], "status": "live", "resolver": "static",
-		"governor_seat": "", "governor_kind": "", "milestone": "", "planned_note": "", "look": "tie"}))
+		"governor_seat": "", "governor_kind": "", "milestone": "", "look": "tie"}))
 	repo.ledger_static_nodes.append(SuiteData.filled(LedgerStaticNode.new(), {"node_id": "shrine:saint_odo", "type_id": "shrine", "label": "Shrine of St Odo", "note": ""}))
 	repo.ledger_static_links.append(SuiteData.filled(LedgerStaticLink.new(), {"link_id": "venerates", "from": "character:you", "to": "shrine:saint_odo", "flow": 40,
 		"note": ""}))
@@ -573,7 +571,7 @@ func test_the_selected_star_and_hubs_are_named_larger() -> void:
 ## screen's own top chrome (ledger_frame_top_px: its title, lenses and crumb)
 ## — the framing keeps a title and a name line clear under it — at the
 ## opening view and at every cluster the camera flies to; the framed
-## cluster's own title always stands.
+## cluster's own title always stands, once it has a star.
 func test_no_name_stands_in_the_top_chrome() -> void:
 	_show()
 	var chrome := repo.bal("ledger_frame_top_px")
@@ -590,7 +588,9 @@ func test_no_name_stands_in_the_top_chrome() -> void:
 			assert_true(top >= chrome - 0.01, "%s: '%s' at %.1f stands in the chrome" % [c, e["text"], top])
 			if bool(e.get("title", false)):
 				titled[String(e["text"]).get_slice(" ", 0)] = true
-		if c != "all":
+		var filled := view.stars().any(func(id: String) -> bool: return view.cluster_of(id) == c)
+		assert_true(filled or c in ["all", "intelligence"], "only Intelligence may open a reign empty: " + c)
+		if filled:
 			var label := ""
 			for row in repo.ledger_clusters:
 				if row.cluster == c:
@@ -680,8 +680,7 @@ func test_a_dimmed_star_fades_toward_the_sky() -> void:
 	assert_eq(view._faint_stars.multimesh.instance_count, view._faint.size())
 	assert_eq(view._stars.multimesh.instance_count, view._whole.size())
 	view.select("")
-	assert_true(view._faint.is_empty() or view._faint.all(func(id: String) -> bool:
-		return view.st.stars[id].planned), "at rest only the ghosts are faint")
+	assert_true(view._faint.is_empty(), "at rest no star is faint")
 
 
 ## At rest the player's cluster is read one web at
@@ -739,20 +738,6 @@ func test_at_rest_the_players_cluster_is_read_one_web_at_a_time() -> void:
 		0.001, "the rest stand back")
 
 
-## A planned (ghost) star is small and faint in its
-## own cluster's colour, desaturated — never a big neutral grey sphere.
-func test_a_planned_star_is_small_faint_and_its_clusters() -> void:
-	_show()
-	var ghost := "type:enemy_host"
-	assert_true(view.st.stars.has(ghost))
-	assert_lte(float(view.st.size[ghost]), repo.bal("ledger_star_planned_max") * repo.bal("ledger_star_draw_scale") + 0.0001)
-	var c := view.star_colour(ghost)
-	assert_almost_eq(c.a, repo.bal("ledger_star_planned_fade"), 0.001)
-	var own: Color = view.st.cluster_col[view.cluster_of(ghost)]
-	assert_almost_eq(c.h, own.h, 0.01, "its own cluster's hue")
-	assert_almost_eq(c.s, own.s * repo.bal("ledger_star_planned_sat"), 0.01, "desaturated")
-
-
 ## The running light is a gain on the link's
 ## own colour, bound from data; a star is drawn at ledger_star_draw_scale of
 ## its layout radius.
@@ -800,14 +785,23 @@ func test_a_snapshot_can_be_drawn_with_its_selection() -> void:
 
 
 ## A star is picked within ledger_star_pick_min_px
-## of screen, however small it is drawn — a ghost at the opening view.
+## of screen, however small it is drawn.
 func test_a_small_star_is_picked_a_few_px_off_its_centre() -> void:
 	_show()
-	var ghost := "type:enemy_host"
-	var at: Vector2 = view.screen_pos_of(ghost)
-	assert_lt(view.screen_radius(ghost), 4.0, "drawn a few px across")
-	var hit := view._pick(at + Vector2(5, 3))
-	assert_eq(String(hit.get("id", "")), ghost)
+	var off := Vector2(5, 3)
+	var small := ""   # a star a few px across with no other near the point beside it
+	for id: String in view.stars():
+		if view.screen_pos_of(id) == null or view.screen_radius(id) >= 4.0:
+			continue
+		var at: Vector2 = view.screen_pos_of(id)
+		if view._in_view(at) and view.stars().all(func(o: String) -> bool:
+				return o == id or view.screen_pos_of(o) == null \
+					or (view.screen_pos_of(o) as Vector2).distance_to(at + off) > view.screen_radius(o) + 20.0):
+			small = id
+			break
+	assert_ne(small, "", "a star drawn a few px across stands clear of the others")
+	var hit := view._pick((view.screen_pos_of(small) as Vector2) + off)
+	assert_eq(String(hit.get("id", "")), small)
 
 
 ## A supply line is drawn by its short name — the
@@ -883,14 +877,10 @@ func test_ordinary_names_avoid_stars_and_the_selected_name_stays_nearby() -> voi
 			assert_true(names.has(id), "%s, a tie of his own, is named" % id)
 
 
-## A ghost keeps most of its cluster's
-## saturation; no star is drawn over ledger_star_max_px however close; the
+## No star is drawn over ledger_star_max_px however close; the
 ## blended MultiMesh wears each faint star's own colour.
-func test_ghosts_wear_their_hue_stars_are_capped_and_dealt_right() -> void:
+func test_stars_are_capped_and_dealt_right() -> void:
 	_show()
-	var ghost := "type:enemy_host"
-	var own: Color = view.st.cluster_col[view.cluster_of(ghost)]
-	assert_gt(view.star_colour(ghost).s, own.s * 0.6, "recognisably its cluster's hue")
 	view.orbit().zoom(0.05)
 	view._framed = false
 	view._apply_camera()
@@ -977,31 +967,22 @@ func _war_names_wrong() -> Array:
 
 ## In the War view with a regiment selected (its
 ## web framed), its label (name and gauges) sits within one name-height of
-## its ring and no other drawn name touches it; framing a web ignores a
-## planned link's far end.
+## its ring and no other drawn name touches it.
 func test_the_selected_label_sits_at_its_ring_and_nothing_touches_it() -> void:
 	_one_unit_a_regiment() # Use the file's declared label-density fixture; full-density tuning remains separate.
 	_show()
 	view.focus_cluster("war")
 	for i in 60:
 		view._process(1.0 / 60.0)
-	# the regiment a planned tie ends on (Ledger._planned_end: the one with
-	# the most links — a seat's garrison link counts, so it is read, not assumed)
-	var reg := ""
-	for l in view.st.picture.links:
-		if l.planned:
-			for end: String in [l.from, l.to]:
-				if reg == "" and end.begins_with("regiment:"):
-					reg = end
+	var reg := ""   # the regiment with the most links
+	var most := 0
+	for id: String in view.stars():
+		var n := view.st.picture.links.filter(func(l: LedgerLink) -> bool: return l.touches(id)).size()
+		if id.begins_with("regiment:") and n > most:
+			reg = id
+			most = n
 	assert_true(view.st.stars.has(reg))
 	view.frame_web(reg)
-	for f: String in view._frame_ids:
-		assert_false(view.st.stars[f].planned, "a planned end is not framed: " + f)
-	var planned_end := false
-	for l in view.st.picture.links:
-		if l.planned and (l.from == reg or l.to == reg):
-			planned_end = true
-	assert_true(planned_end, "the set-up has a planned tie to leave out")
 	view.select(reg)
 	for i in 90:
 		view._process(1.0 / 60.0)
@@ -1070,7 +1051,7 @@ func test_a_changed_redraw_keeps_the_survivors_and_the_camera() -> void:
 
 
 ## A cluster whose colour is not in the palette (a hand
-## edit validate names) still draws, in the planned grey.
+## edit validate names) still draws, in the grey for an unknown one.
 func test_a_cluster_with_an_unknown_colour_draws() -> void:
 	repo.ledger_clusters[0].colour = "no_such_colour"
 	view.bind(repo)

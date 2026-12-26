@@ -21,19 +21,19 @@ func test_the_shipped_ontology_is_clean() -> void:
 func test_a_live_link_needs_a_reader() -> void:
 	data.ledger_links.append(SuiteData.filled(LedgerLinkType.new(), {"link_id": "x", "from_type": "manor", "to_type": "gold", "verb": "v",
 		"lenses": ["all"] as Array[String], "status": "live", "resolver": "nope", "governor_seat": "",
-		"governor_kind": "", "milestone": "", "planned_note": ""}))
+		"governor_kind": "", "milestone": ""}))
 	assert_true(_has(Ledger.validate(data), "x: live without a reader"))
 
 func test_a_planned_link_names_its_milestone() -> void:
 	data.ledger_links.append(SuiteData.filled(LedgerLinkType.new(), {"link_id": "y", "from_type": "manor", "to_type": "gold", "verb": "v",
 		"lenses": ["all"] as Array[String], "status": "planned", "resolver": "", "governor_seat": "",
-		"governor_kind": "", "milestone": "", "planned_note": ""}))
+		"governor_kind": "", "milestone": ""}))
 	assert_true(_has(Ledger.validate(data), "y: planned without a milestone"))
 
 func test_a_live_link_cannot_touch_a_planned_type() -> void:
 	data.ledger_links.append(SuiteData.filled(LedgerLinkType.new(), {"link_id": "z", "from_type": "regiment", "to_type": "enemy_host", "verb": "v",
 		"lenses": ["all"] as Array[String], "status": "live", "resolver": "based_in",
-		"governor_seat": "", "governor_kind": "", "milestone": "", "planned_note": ""}))
+		"governor_seat": "", "governor_kind": "", "milestone": ""}))
 	assert_true(_has(Ledger.validate(data), "z: live on a planned type"))
 
 func test_an_action_must_exist_and_carry_a_cost() -> void:
@@ -45,7 +45,7 @@ func test_unknown_lenses_layers_and_seats_are_caught() -> void:
 		"instances": "", "status": "live", "milestone": "", "hub": true}))
 	data.ledger_links.append(SuiteData.filled(LedgerLinkType.new(), {"link_id": "w", "from_type": "manor", "to_type": "gold", "verb": "v",
 		"lenses": ["all"] as Array[String], "status": "planned", "resolver": "",
-		"governor_seat": "jester", "governor_kind": "seat", "milestone": "M9", "planned_note": ""}))
+		"governor_seat": "jester", "governor_kind": "seat", "milestone": "M9"}))
 	var errors := Ledger.validate(data)
 	assert_true(_has(errors, "q: unknown layer sky"))
 	assert_true(_has(errors, "q: unknown lens nowhere"))

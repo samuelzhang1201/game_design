@@ -13,3 +13,5 @@ BATTLE_TASK,military,Assign a unit task,none,0,none,0,0,,battle_task,0,no,params
 ARMY_TASK,military,Send units on an area task,none,0,none,0,0,,army_task,0,no,"params: request_id kind unit_codes center_x_m center_y_m radius_m known_target_id encounter_policy [task_id for a new revision]; each unit acts on the revision it has received"
 ARMY_TASK_CANCEL,military,Recall an area task,none,0,none,0,0,,army_task_cancel,0,no,"params: request_id task_id; a recall is a revision delivered like any order"
 BATTLE_TASK_CANCEL,military,Cancel a unit task,none,0,none,0,0,,battle_task_cancel,0,no,params: request_id regiment battle_id; player cancellation takes effect on actual delivery
+SIEGE_PLAN,military,Divide the besiegers' men,none,0,none,0,0,,siege_plan,0,no,"params: town alloc {blockade bombard engines ladders: men}; the commander of the king's siege of that town follows it once he has it"
+SIEGE_ASSAULT,military,Storm the besieged town,none,0,none,0,0,,siege_assault,0,no,"params: town; refused while neither a breach nor the ladders open a way in"

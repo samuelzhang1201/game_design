@@ -70,6 +70,8 @@ ARMY_TASK,kind=siege&abroad=1,0,15,0,0,5,1,"a siege on another realm's land: a c
 ARMY_TASK,kind=siege,0,0,0,0,0,0,a town of the realm's won back moves nobody
 ARMY_TASK,,0,5,0,0,0,0,the host is sent to search or strike an area
 ARMY_TASK_CANCEL,,0,5,0,0,0,0,the crown recalls an area task
+SIEGE_PLAN,,0,0,0,0,0,0,the besiegers' men are divided anew
+SIEGE_ASSAULT,,0,15,0,0,5,0,the king orders a town stormed
 DUES_PRESS,,10,0,0,0,0,0,the crown's due is taken
 DUES_FORGIVE,,-10,0,0,0,0,0,the crown lets its due go
 HOUSE_SUMMON,,10,10,0,0,0,0,the crown calls on its houses' men
