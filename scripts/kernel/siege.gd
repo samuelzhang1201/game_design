@@ -190,11 +190,6 @@ static func opened(town_code: String, by: String, held_by: String, today: int, h
 
 # --- Finding a record --------------------------------------------------------------
 
-## True when the town's burg features hold walls or a citadel.
-static func walled(repo: DataRepository, town_code: String) -> bool:
-	return repo.burgs.has(town_code) and repo.burgs[town_code].works() != "town"
-
-
 ## The id of `town_code`'s record, "" for none.
 static func of_town(state: GameState, town_code: String) -> String:
 	for id: String in state.sieges:

@@ -515,7 +515,7 @@ static func siege_day(repo: DataRepository, state: GameState, lead: String, id: 
 	# entries close, the stores move, and a starving garrison may yield
 	# under the laws, handing the town over
 	SiegeTactics.day(repo, state, sid)
-	var stormable := SiegeStorm.possible(repo, state.sieges[sid])
+	var stormable := SiegeStorm.possible(repo, state, state.sieges[sid])
 	var whole := not state.sieges[sid].breach
 	SiegeTactics.bombard(repo, state, sid)
 	SiegeTactics.make_ladders(repo, state, sid)
@@ -537,7 +537,7 @@ static func siege_day(repo: DataRepository, state: GameState, lead: String, id: 
 	events.append(day)
 	if whole and rec.breach:
 		events.append({"kind": k + "breached", "host": lead, "town": town, "day": today})
-	elif not stormable and SiegeStorm.possible(repo, rec):
+	elif not stormable and SiegeStorm.possible(repo, state, rec):
 		events.append({"kind": k + "ladders", "host": lead, "town": town, "day": today})
 	if hungry and not rec.starved:
 		rec.mark_starved()

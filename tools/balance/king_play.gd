@@ -22,7 +22,7 @@ extends RefCounted
 ##   random    two random orders a day (tools/random_orders.gd), random answers
 ##   mended    random until MENDED_MONTH, the steward from then on
 ##
-## One more is the builder who sells badly, and three are the quiet king with one habit, to see what that
+## One more is the builder who sells badly, and four are the quiet king with one habit, to see what that
 ## habit alone is worth:
 ##
 ##   dumper    the builder, but he puts all on the market that the factor takes, each month
@@ -30,8 +30,10 @@ extends RefCounted
 ##             and stay; he calls nobody
 ##   asker     asks the houses for an aid outside custom each month
 ##   almoner   grants a royal relief whenever it can be granted
+##   mason     walls the crown's open towns, the nearest to the main host's camp first, each month as many
+##             as leave WAGES_KEPT months of wages in hand
 ##
-## When the marshal writes that the men are unpaid, all but the quiet king and these two give the orders his letter
+## When the marshal writes that the men are unpaid, all but the quiet king and these four give the orders his letter
 ## offers: the men who stand in the field for nothing go home.
 ##
 ## The war of the steward, the gentle and the hard king: when a main host makes for a town of the crown's or
@@ -47,8 +49,8 @@ const Policies := preload("res://tools/balance/chapter0_policies.gd")
 const RandomOrders := preload("res://tools/random_orders.gd")
 
 const KINGS: Array[String] = ["quiet", "steward", "builder", "soldier", "gentle", "hard", "random", "mended"]
-const PROBES: Array[String] = ["dumper", "warden", "asker", "almoner"]
-const ANSWERS := {"dumper": "cheapest", "warden": "cheapest", "asker": "cheapest", "almoner": "cheapest", "quiet": "cheapest", "steward": "cheapest", "builder": "cheapest", "soldier": "aggressive",
+const PROBES: Array[String] = ["dumper", "warden", "asker", "almoner", "mason"]
+const ANSWERS := {"dumper": "cheapest", "warden": "cheapest", "asker": "cheapest", "almoner": "cheapest", "mason": "cheapest", "quiet": "cheapest", "steward": "cheapest", "builder": "cheapest", "soldier": "aggressive",
 	"gentle": "gentle", "hard": "aggressive"}
 const FIGURES: Array[String] = ["treasury", "grain", "legitimacy", "unrest", "peasant_contentment"]
 const PURSES: Array[String] = ["lord_gold", "lord_civil", "strategic"]
@@ -221,7 +223,7 @@ func __rule(king: String) -> void:
 			__order(__random.order(s, player.kernel.engine.actions))
 		return
 	if s.day == 2:
-		if not king in ["quiet", "warden", "asker", "almoner"]:
+		if not king in ["quiet", "warden", "asker", "almoner", "mason"]:
 			__heed_the_pay()
 		match king:
 			"steward": __take_advice()
@@ -232,6 +234,7 @@ func __rule(king: String) -> void:
 			"hard": __be_hard()
 			"asker": __order(ActionRequest.make("AID_ASK", {"occasion": "other"}))
 			"almoner": __order(ActionRequest.make("ROYAL_RELIEF"))
+			"mason": __wall()
 	if s.absolute_day() % WAR_EVERY == 0:
 		if king in ["steward", "gentle", "hard"]:
 			__defend()
@@ -419,6 +422,27 @@ func __defend() -> void:
 	__summon()
 	var at := MapManors.target_point_m(repo, HostMind.KIND_TOWN, town)
 	__close_in(__ready_men(), __foes_near(at), at)
+
+
+## Walls for the open towns the main host would come to first, while the wages are safe.
+func __wall() -> void:
+	var hosts := HostMind.hosts_in(repo, __state(), RaidHost.ROLE_MAIN)
+	if hosts.is_empty():
+		return
+	var camp := Vector2(HostMind.home_m(repo, __state(), hosts[0]))
+	var towns := TownStores.realm_towns(repo, __state())
+	towns.sort_custom(func(a: String, b: String) -> bool:
+		return __far(a, camp) < __far(b, camp) if __far(a, camp) != __far(b, camp) else a < b)
+	for town: String in towns:
+		if float(__state().metrics["treasury"]) - repo.bal("town_wall_gold") < ArmyPay.month_bill(repo, __state()) * WAGES_KEPT:
+			return
+		var wall := ActionRequest.make("TOWN_WALL", {"town": town})
+		if __may(wall):
+			__order(wall)
+
+
+func __far(town: String, from: Vector2) -> float:
+	return Vector2(MapManors.target_point_m(repo, HostMind.KIND_TOWN, town)).distance_to(from)
 
 
 ## The king's own regiments to the town nearest to the main host's camp, for as long as he reigns.
