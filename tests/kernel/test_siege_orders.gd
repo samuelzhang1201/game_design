@@ -125,3 +125,15 @@ func test_an_order_is_asked_again_when_it_arrives() -> void:
 	assert_eq([siege.record().alloc["blockade"], siege.record().alloc["ladders"]], [men, 0], "cut to the men there are, the blockade last")
 	var late := Courier.new(899, "", lead)
 	assert_eq(CourierArrivals.deliver_one(repo, siege.state, late, CourierOrder.SiegePlan.new(town, {"ladders": 1})).type, Delivery.STALE)
+
+
+func test_the_commander_reckons_the_odds_by_the_men_he_sees() -> void:
+	_set_out("walls")
+	var id := Siege.of_town(siege.state, town)
+	var odds := SiegeStorm.odds(repo, siege.state, id)
+	assert_between(SiegeStorm.known_odds(repo, siege.state, id), 1, 999)
+	SpySystem.fact_of(repo, "foe_troops").round_to = 20000
+	assert_lt(SiegeStorm.known_odds(repo, siege.state, id), odds, "he takes the few there for many")
+	assert_eq(SiegeStorm.odds(repo, siege.state, id), odds)
+	siege.state.foes.clear()
+	assert_eq(SiegeStorm.known_odds(repo, siege.state, id), -1, "nobody defends it")
