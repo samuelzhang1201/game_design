@@ -2,7 +2,7 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## A supply line whose town ends up AHEAD of its column breaks by itself and
 ## says so, checked daily. The column is laid on the straight ray from the crown's rear
-## (KingSystem.origin) to its supply town, so its distance to the rear is
+## (KingSystem.rear) to its supply town, so its distance to the rear is
 ## the town's less `excess` km and the town lies exactly `excess` km farther
 ## from the rear than the column. With supply_ahead_km 5 and
 ## supply_front_resume_km 1 (set here), by hand:
@@ -28,7 +28,7 @@ func before_each() -> void:
 	m.opinion = 50
 	m.traits = []
 	m.attributes["integrity"] = 50
-	rear = KingSystem.origin(repo, s)
+	rear = KingSystem.rear(repo, s)
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
@@ -128,6 +128,20 @@ func test_a_flowing_line_inside_the_tolerance_does_not_break() -> void:
 	assert_eq(String(_ln().state), SupplyLines.FLOWING)
 	assert_eq(_of(ev, "front").size(), 0)
 	assert_gt(int(_ln().m_drawn), 0)
+
+
+## The rear is the realm's capital, wherever the king rides: in the column's own camp every town would else lie
+## ahead of it, and the army he leads could be fed from nowhere.
+func test_the_king_in_its_camp_does_not_break_the_line() -> void:
+	_place(-10.0)
+	_no_cut()
+	var at := s.regiments[code].at()
+	s.king_state.x_m = at.x
+	s.king_state.y_m = at.y
+	assert_true(s.king_state.is_placed())
+	assert_ne(SupplyLines.mark_ahead(repo, s, code, {town: Msg.ok()})[town], Msg.make("order.refused.supply_ahead", {"town": town}))
+	SupplyLines.day_step(repo, s)
+	assert_eq(String(_ln().state), SupplyLines.FLOWING)
 
 
 func test_wagons_reaching_a_column_behind_their_town_say_only_the_break() -> void:

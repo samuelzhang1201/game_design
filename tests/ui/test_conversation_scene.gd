@@ -217,7 +217,7 @@ func test_prompt_box_available_on_summary_beat() -> void:
 	var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfSummary.new()]
 	var c := _scene_with(beats, TickReport.new())
 	await wait_process_frames(2)
-	assert_true(c.free_text_field().visible,
+	assert_true(c.text_box().visible,
 		"the prompt box stays on the summary beat")
 
 ## with a person singled out, the box shows only the conversation between
@@ -502,7 +502,7 @@ func test_map_ask_fills_the_talk_box() -> void:
 	c.detail_panel().ask_button().pressed.emit()
 	await wait_process_frames(1)
 	assert_true(c.council_open(), "Ask brings the council up to send from")
-	assert_eq(c.free_text_field().text, "What do we know of %s?" % capital.label)
+	assert_eq(c.text_box().text, "What do we know of %s?" % capital.label)
 	assert_false(c.dialogue_text().contains("What do we know"), "nothing was sent")
 ## The left column is hidden until something is chosen,
 ## the Crown opens the realm's card, and a person's card is there only once
@@ -856,7 +856,7 @@ func test_the_stage_follows_a_change_of_language() -> void:
 	var record := c.dialogue_text()
 	var option := c.reply_buttons()[0] as Button
 	var shown := {"option": option.text, "cost": c.option_cost(option), "wave": c.continue_button().text,
-		"hint": c.free_text_field().placeholder_text}
+		"hint": c.text_box().placeholder_text}
 	var want := {"option": Words.text(data, session.kernel.state, TemplateVoicer.line(data, "reply_raise_levies", [], 0)),
 		"wave": Words.say(data, session.kernel.state, "ui.talk.wave_on"), "hint": Words.say(data, session.kernel.state, "ui.talk.to_everyone")}
 	var chinese := Words.text(data, session.kernel.state, pitch)

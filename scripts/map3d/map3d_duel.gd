@@ -95,21 +95,26 @@ static func strikes_at(s: Map3DDuellist, d: Map3DDuellist, close_h: float, press
 	return reach if not reach.is_empty() else all
 
 
+## Where `s`'s weapon is as his strike `clip` meets, from where he stands: its measured reach at his
+## drawn size, turned the way he faces (world XZ). Only for a strike with a reach.
+static func tip(s: Map3DDuellist, clip: String) -> Vector2:
+	var r := s.art.reach[clip] * scale_of(s)
+	var ahead := Vector2(-sin(s.yaw), -cos(s.yaw))
+	return Vector2(-ahead.y, ahead.x) * r.x + ahead * r.y
+
+
 ## The blows `s` throws at `d` as the two stand and face now: its STRIKE clips whose blow ends
 ## inside `d`'s rest box; none when nothing it strikes with reaches him. An unmeasured blow (or
 ## figure) counts as reaching.
 static func strikes_from(s: Map3DDuellist, d: Map3DDuellist) -> Array:
 	var reach := s.art.reach
-	var ks := scale_of(s)
 	var kd := scale_of(d)
 	var box: Vector2 = built(d).extent * kd
-	var ahead := Vector2(-sin(s.yaw), -cos(s.yaw))
 	var ahead_d := Vector2(-sin(d.yaw), -cos(d.yaw))
 	return (s.art.duel.get("STRIKE", []) as Array).filter(func(clip: String) -> bool:
-		if not reach.has(clip) or ks <= 0.0 or kd <= 0.0:
+		if not reach.has(clip) or scale_of(s) <= 0.0 or kd <= 0.0:
 			return true
-		var r: Vector2 = reach[clip] * ks
-		var off := s.xz + Vector2(-ahead.y, ahead.x) * r.x + ahead * r.y - d.xz
+		var off := s.xz + tip(s, clip) - d.xz
 		return absf(off.dot(ahead_d.orthogonal())) <= box.x and absf(off.dot(ahead_d)) <= box.y)
 
 

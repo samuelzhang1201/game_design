@@ -164,4 +164,5 @@ ui_column_slide_seconds,0.18,"UI: the left column is laid down on the map: it sl
 ui_column_slide_clear_px,40,"UI: how far beyond the screen's left edge the sliding column starts and ends (design px), so its shadow is off the screen too"
 ui_card_army_gap_px,8,"UI: the space above and below an army's SELECT / DISBAND on the regiment card, setting the commands apart from the member list and from the regiment's own block (design px)"
 ui_talk_pose_fade_s,0.2,"THE TALK SHEET (#760): how long the speaker's change of pose cross-fades (seconds); the ledger line of a choice waits for it, so the face answers first"
+ui_answer_read_s,20,"THE TALK SHEET and the court: how long the player may read what came of his order or his answer (seconds) before an event of the main story opens over it; the clock stands meanwhile (#1633)"
 ui_debate_wait_s,6,"THE TALK SHEET: how long a council debate waits for the model's words (seconds) before its two speak the template lines (#1242)"

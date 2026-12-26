@@ -44,7 +44,7 @@ static func carry_out(repo: DataRepository, state: GameState, who: String, param
 static func free_refusal(repo: DataRepository, state: GameState, who: String) -> Dictionary:
 	if not (state.characters[who] as Character).is_held():
 		return Msg.make("order.refused.free_not_held", {"character": who})
-	if StoryPeople.needed(repo, state, who):
+	if in_a_cell(state, who) and StoryPeople.needed(repo, state, who):
 		return Msg.make("order.refused.punish_unsettled", {"character": who})
 	return Msg.ok()
 
@@ -103,6 +103,16 @@ static func offers(who: String, held: bool) -> Array[OrderOffer]:
 ## Whether `who` sits in the crown's cells: held, and gone from the court.
 static func in_a_cell(state: GameState, who: String) -> bool:
 	return (state.characters[who] as Character).is_held() and not FactionSystem.at_court(state, who)
+
+
+## Everybody in the crown's cells, by id.
+static func in_cells(state: GameState) -> Array[String]:
+	var held: Array[String] = []
+	for who: String in state.characters:
+		if in_a_cell(state, who):
+			held.append(who)
+	held.sort()
+	return held
 
 
 static func __removal_refusal(repo: DataRepository, state: GameState, who: String) -> Dictionary:

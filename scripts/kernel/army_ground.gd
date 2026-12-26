@@ -94,11 +94,14 @@ static func put(entry: Regiment, p_m: Vector2i) -> void:
 ## within army_spread_reach_m of the town's point, camps by that town as a
 ## host spreads round its target: the free slot nearest its
 ## halt point inside that circle; with none free there, in the field.
+## A seat it holds it gives up first: where it stands now decides, and on the seat's own point it
+## takes it again.
 static func settle(repo: DataRepository, state: GameState, code: String, near_m := CampSlots.NONE) -> void:
 	var entry: Regiment = state.regiments.get(code)
 	var reg := Units.row(repo, code, state)
 	if entry == null or reg == null or reg.is_naval:
 		return
+	__give_up_seat(state, code)
 	var here := entry.at()
 	var kingdom := reg.kingdom_code
 	var town := ArmyTerrain.town_at(repo, MapCoords.metres_to_pack(repo, here))
@@ -121,10 +124,22 @@ static func settle(repo: DataRepository, state: GameState, code: String, near_m 
 				CampLaws.on_settle(repo, state, code)
 				put(Regiment.edit_of(state, code), open_slot)
 				return
+	__camp(repo, state, code, town, near_m)
+
+
+## `code`, standing before `town`, which its kingdom has taken, camps by it as one that arrives there
+## does: on its empty seat or in a camp round it.
+static func camp_by(repo: DataRepository, state: GameState, code: String, town: String) -> void:
+	__camp(repo, state, code, town, Regiment.edit_of(state, code).at())
+
+
+static func __camp(repo: DataRepository, state: GameState, code: String, town: String, near_m: Vector2i) -> void:
+	var reg := Units.row(repo, code, state)
+	var arm := Units.arm_of(repo, reg)
 	Regiment.edit_of(state, code).camp_town = town
 	# it takes the newer of its own laws and the camp's
 	CampLaws.on_settle(repo, state, code)
-	var centre := MapManors.town_point_m(repo, town) if town != "" else here
+	var centre := MapManors.town_point_m(repo, town) if town != "" else Regiment.edit_of(state, code).at()
 	var taken := held_taken(repo, state, code)
 	# the seat is the town's point: taken only while no other unit stands within clearance of it
 	if town != "" and ArmySeats.seat_of(repo, state, town) == "" \
@@ -149,9 +164,12 @@ static func leave(repo: DataRepository, state: GameState, code: String) -> void:
 	CampLaws.on_leave(repo, state, code)
 	if state.regiments.has(code):
 		Regiment.edit_of(state, code).camp_town = ""
-	var towns := state.town_seat.keys()
-	towns.sort()
-	for town: String in towns:
+	__give_up_seat(state, code)
+
+
+## No town's seat is `code`'s any more.
+static func __give_up_seat(state: GameState, code: String) -> void:
+	for town: String in state.town_seat.keys():
 		if String(state.town_seat[town]) == code:
 			state.town_seat.erase(town)
 
@@ -232,9 +250,9 @@ static func garrison_of(repo: DataRepository, state: GameState, town: String) ->
 
 
 ## Who defends `town`: the crown's garrison (garrison_of) while the
-## crown holds it; else the holder's foes standing at it (not marching, at_town;
-## a woken unit at its post, TownMilitia.at_post, its camp's too) with fit men,
-## in code order — a town's militia and woken units (TownMilitia) among them.
+## crown holds it; else the holder's foes standing at it (not marching, at_town) with fit men,
+## in code order, its militia among them. A garrison (`garrison_of`) defends its own town alone,
+## from its post there (TownMilitia.at_post, its camp's too), however near it stands to the next.
 static func defenders_of(repo: DataRepository, state: GameState, town: String) -> Array:
 	var holder := MapOwnership.town_holder(repo, state, town)
 	if holder == repo.resolve_realm("player_realm"):
@@ -246,6 +264,6 @@ static func defenders_of(repo: DataRepository, state: GameState, town: String) -
 		if ArmySystem.realm_of(repo, c, state) == holder \
 				and state.foes[c].order != ArmySystem.ORDER_MARCH \
 				and ArmySystem.fit_count(repo, state, c) > 0 \
-				and (SiegeGround.at_town(repo, state, c, town) or TownMilitia.at_post(repo, state, c, town)):
+				and (SiegeGround.at_town(repo, state, c, town) if state.foes[c].garrison_of == "" else TownMilitia.at_post(repo, state, c, town)):
 			out.append(c)
 	return out

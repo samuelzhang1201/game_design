@@ -9,7 +9,7 @@ const SEED := 3
 const MONTHS := 1
 ## Orders each king gives in his first month whatever the seed.
 const HIS_OWN := {"quiet": [], "steward": [], "builder": ["MANOR_BUILD"], "soldier": ["ARMY_RECRUIT"],
-	"gentle": ["LAW_SET"], "hard": ["LAW_SET"], "random": [], "mended": [], "dumper": ["MANOR_BUILD"], "warden": [], "asker": ["AID_ASK"], "almoner": ["ROYAL_RELIEF"]}
+	"gentle": ["LAW_SET"], "hard": ["LAW_SET"], "random": [], "mended": [], "dumper": ["MANOR_BUILD"], "warden": [], "asker": ["AID_ASK"], "almoner": ["ROYAL_RELIEF"], "mason": [], "castellan": []}
 
 
 func test_each_king_reigns_and_the_same_seed_gives_the_same_reign(king: String = use_parameters(KingPlay.KINGS + KingPlay.PROBES)) -> void:
@@ -18,6 +18,7 @@ func test_each_king_reigns_and_the_same_seed_gives_the_same_reign(king: String =
 	assert_eq(reign["error"], "", king)
 	assert_eq((reign["month"] as Array).size(), MONTHS, "%s: a row a month" % king)
 	assert_true((reign["year"] as Dictionary).has(str(MONTHS)), "%s: the last month has the fuller row" % king)
+	assert_eq(reign["year"][str(MONTHS)]["revolt"], "none", "%s: nobody rises in the first month" % king)
 	for code: String in HIS_OWN[king]:
 		assert_gt(int((reign["orders"] as Dictionary).get(code, {}).get("given", 0)), 0, "%s gives %s" % [king, code])
 	if king == "quiet":

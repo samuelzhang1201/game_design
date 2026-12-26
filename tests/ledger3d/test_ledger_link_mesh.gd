@@ -5,7 +5,7 @@ extends GutTest
 
 func _seg(a: Vector3, b: Vector3) -> Dictionary:
 	return {"id": "x", "a": a, "b": b, "ca": Color(1, 0, 0, 0.5), "cb": Color(0, 0, 1, 0.5),
-		"width_px": 3.0, "shift_px": 2.0, "dashed": true, "speed": 0.6, "glow": 2}
+		"width_px": 3.0, "shift_px": 2.0, "speed": 0.6, "glow": 2}
 
 
 func test_a_link_is_one_quad_coloured_end_to_end() -> void:
@@ -30,13 +30,13 @@ func test_each_vertex_knows_the_other_end_and_its_side() -> void:
 	assert_eq([c0[11], c0[15]], [1.0, -1.0], "b: flipped, so both ends push the same side")
 
 
-func test_width_shift_speed_dash_and_glow_travel_with_the_vertex() -> void:
+func test_width_shift_speed_and_glow_travel_with_the_vertex() -> void:
 	var arr := LedgerLinkMesh.arrays([_seg(Vector3.ZERO, Vector3(10, 0, 0))])
 	var c1: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM1]
 	assert_eq([c1[0], c1[1], c1[2]], [3.0, 2.0, 2.0], "width, shift, glow at a")
 	assert_eq(c1[9], -2.0, "the shift flips with the side at b")
 	var uv2: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
-	assert_eq(uv2[0], Vector2(0.6, 1.0), "speed, dashed")
+	assert_almost_eq(uv2[0].x, 0.6, 0.0001, "speed")
 
 
 func test_the_mesh_carries_both_custom_channels() -> void:

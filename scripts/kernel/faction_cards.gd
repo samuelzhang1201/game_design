@@ -105,9 +105,14 @@ static func __tell_log(page: FactCard, repo: DataRepository, state: GameState) -
 	var known := FactionCourse.known_log(repo, state, page.code)
 	known.reverse()
 	for e: Dictionary in known.slice(0, int(repo.bal("faction_card_max_log"))):
-		var kind := String(e["kind"])
-		var headline: String = __HEADLINES.get(kind, "")
-		if kind == "stage":
-			headline = "card.faction.log.further" if int(e["delta"]) > 0 else "card.faction.log.back"
-		page.tell(Msg.make(headline, {"character": String(e["who"]), "change_signed": int(e["delta"]), "reason": e["reason"]}),
+		page.tell(log_line(e),
 			Calendar.month(int(e["tick"])))
+
+
+## A line of a faction's log, by what happened.
+static func log_line(e: Dictionary) -> Dictionary:
+	var kind := String(e["kind"])
+	var headline: String = __HEADLINES.get(kind, "")
+	if kind == "stage":
+		headline = "card.faction.log.further" if int(e["delta"]) > 0 else "card.faction.log.back"
+	return Msg.make(headline, {"character": String(e["who"]), "change_signed": int(e["delta"]), "reason": e["reason"]})

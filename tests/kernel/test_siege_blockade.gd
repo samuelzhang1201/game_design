@@ -1,6 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
+const CrownSiege := preload("res://tests/crown_siege.gd")
 ## The blockade (SiegeBlockade): a besieged town's entries
 ## close by men in descending share, its stores move by what the open entries
 ## let in, its defenders starve at none, and a starving garrison yields under
@@ -135,6 +136,31 @@ func test_too_few_men_close_no_entry() -> void:
 	assert_true(SiegeGround.deployed_at(repo, s, f["unit"], f["town"]), "and still besieges the town")
 
 
+## The clearance keeps a besieger off a garrison farther than a road entry lies from the town.
+func test_a_way_into_a_garrisoned_town_is_shut_beside_it() -> void:
+	var siege := CrownSiege.new("walls")
+	siege.besiege([siege.near, siege.far])
+	siege.until_open()
+	# on the side away from the next town, whose regiment would meet it on the road
+	Play.place(siege.repo, siege.state, siege.far, Play.town_m(siege.repo, siege.town) + Vector2i(-8800, 0), ArmySystem.ORDER_GARRISON)
+	siege.day()
+	var rec := siege.record()
+	var seated := ArmySeats.seat_of(siege.repo, siege.state, siege.town)
+	assert_true(CampSlots.clearance_on(siege.repo))
+	assert_ne(seated, "", "its militia holds the town's seat")
+	var roads := rec.entries.values().filter(func(entry: Siege.Entry) -> bool: return entry.closed_by != "" and entry.group != Siege.COUNTRYSIDE)
+	assert_eq([rec.closed_ways(), roads.size()], [2, 1], "a regiment on a road, the other in the open country")
+	if roads.is_empty():
+		return
+	var way: Siege.Entry = roads[0]
+	var at := siege.state.regiments[way.closed_by].at()
+	assert_true(MapCoords.within_m(at, Vector2i(way.x_m, way.y_m), int(siege.repo.bal("siege_entry_reach_m"))), "within reach of the way")
+	assert_true(SiegeGround.deployed_at(siege.repo, siege.state, way.closed_by, siege.town), "and still before the town")
+	var arm := Units.arm_of(siege.repo, Units.row(siege.repo, way.closed_by, siege.state))
+	assert_true(CampSlots.is_clear(siege.repo, ArmyGround.held_taken(siege.repo, siege.state, way.closed_by), at,
+		CampSlots.arm_radius(siege.repo, arm)), "clear of everybody")
+
+
 func test_a_held_entry_stays_with_its_unit() -> void:
 	var f := _foreign()
 	var s: GameState = f["s"]
@@ -216,7 +242,7 @@ func test_a_foreign_town_opens_with_its_stores_and_starves() -> void:
 	var civil := repo.burgs[town].population * int(repo.bal("siege_civil_need_permille")) / 1000
 	var need := ration + civil
 	assert_eq(SiegeBlockade.need(repo, s, town), need, "the defenders' ration and the people's")
-	var days := repo.siege_tactics[TownMilitia.works_of_town(repo, town)].stores_days
+	var days := repo.siege_tactics[TownWalls.works_of(repo, s, town)].stores_days
 	assert_eq(rec.stores, need * days, "need × stores_days by works at open")
 	repo.balance["siege_blockade_men_per_entry"] = ArmySystem.fit_count(repo, s, f["unit"])
 	var before := rec.stores

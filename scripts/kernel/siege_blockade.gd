@@ -64,13 +64,13 @@ static func need(repo: DataRepository, state: GameState, town: String) -> int:
 
 
 ## The stores a town with no TownStores opens with: need x stores_days of its
-## works (TownMilitia.works_of_town); 0 for a crown town (TownStores feeds it).
+## works (TownWalls.works_of); 0 for a crown town (TownStores feeds it).
 static func opening_stores(repo: DataRepository, state: GameState, id: String) -> int:
 	var rec: Siege = state.sieges[id]
 	var town := rec.town
 	if rec.defender == repo.resolve_realm("player_realm"):
 		return 0
-	var days := TownMilitia.works_rule(repo, town).stores_days
+	var days := TownMilitia.works_rule(repo, state, town).stores_days
 	return need(repo, state, town) * days
 
 
@@ -165,10 +165,10 @@ static func _holds(repo: DataRepository, state: GameState, code: String, entry: 
 		<= reach * reach
 
 
-## A closing unit not yet at its entry camps on its point when the ground is
-## free (CampSlots.free_slot, as a host's columns spread round their target),
-## never while it fights a battle; else it
-## stays where it stands and the entry waits for it.
+## A closing unit not yet at its entry camps on the free ground nearest to its point, within
+## siege_entry_reach_m of it (CampSlots.nearest_free): the clearance of a garrison on the town's seat can
+## cover the point itself. Never while it fights a battle; with no such ground it stays where it stands
+## and the entry waits for it.
 static func _camp(repo: DataRepository, state: GameState, code: String, entry: Siege.Entry, town: String) -> void:
 	if _holds(repo, state, code, entry, town) or Battle.of(state, code) != null:
 		return
@@ -176,13 +176,15 @@ static func _camp(repo: DataRepository, state: GameState, code: String, entry: S
 	if e == null:
 		return
 	var point := Vector2i(int(entry.x_m), int(entry.y_m))
-	var arm := Units.arm_of(repo, Units.row(repo, code, state))
+	var radius := CampSlots.unit_radius(repo, Units.row(repo, code, state))
 	var taken := ArmyGround.held_taken(repo, state, code)
-	var reach := int(repo.bal("siege_entry_reach_m"))
-	var at := e.at()
-	var slot := CampSlots.free_slot(repo, point, arm, taken, "", false, at, 0, reach)
+	@warning_ignore("integer_division")
+	var step := BattleCells.cell_m(repo) / 4
+	@warning_ignore("integer_division")
+	var rings := int(repo.bal("siege_entry_reach_m")) / step
+	var slot := CampSlots.nearest_free(repo, taken, point, radius, step, rings)
 	if slot == CampSlots.NONE:
-		slot = CampSlots.free_slot(repo, point, arm, taken, "", true, at, 0, reach)
+		slot = CampSlots.nearest_free(repo, taken, point, radius, step, rings, true)
 	if slot == CampSlots.NONE:
 		return
 	e = Regiment.edit_of(state, code)

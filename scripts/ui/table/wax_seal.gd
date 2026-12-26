@@ -118,12 +118,15 @@ func _refit_if_ready() -> void:
 
 ## Who waits is read from all the council would say now, milliseconds of work: a moved state's waits
 ## for what is left of a frame, the row standing as it was meanwhile.
-var __refresh_later := FrameWork.new(FrameWork.For.DAY, func() -> bool:
-	if is_inside_tree():
-		refresh()
-	return true)
+var __refresh_later := FrameWork.new(FrameWork.For.DAY, __refresh_step)
 ## nudge() was asked for while the row still stood as before.
 var __nudge_due := false
+
+
+func __refresh_step() -> bool:
+	if is_inside_tree():
+		refresh()
+	return true
 
 
 ## Who sits and who waits: this month's speakers, until the council is

@@ -99,7 +99,7 @@ static func ride_ahead(repo: DataRepository, state: GameState, c: Courier) -> Ah
 ## set_out events, the day's dispatch).
 static func deliver(repo: DataRepository, state: GameState, c: Courier) -> Dictionary:
 	if c.is_king_report():
-		__hand_over_report(repo, state, (c.first() as CourierOrder.Report).report)
+		__hand_over_report(repo, state, c.first() as CourierOrder.Report)
 		return CourierSystem.event_of("delivered", c)
 	# a decree writes its place's law and touches no order of the column
 	if c.first() is CourierOrder.Decree:
@@ -127,7 +127,13 @@ static func deliver(repo: DataRepository, state: GameState, c: Courier) -> Dicti
 	return ev
 
 
-static func __hand_over_report(repo: DataRepository, state: GameState, report: KingReport) -> void:
+static func __hand_over_report(repo: DataRepository, state: GameState, brought: CourierOrder.Report) -> void:
+	if brought.letter != null:
+		var written := brought.letter.clone()
+		written.day = state.absolute_day()
+		MissiveLog.add(repo, state, written)
+		return
+	var report := brought.report
 	BattleEvents.receive_report(state, report)
 	var facts: Array[Missive.Fact] = []
 	for fact in report.facts:
@@ -163,7 +169,9 @@ static func deliver_local(repo: DataRepository, state: GameState, code: String, 
 ## Delivers one of a courier's orders to the unit he rides to; `local`: the king gives it himself.
 static func deliver_one(repo: DataRepository, state: GameState, c: Courier, order: CourierOrder, local := false) -> Delivery:
 	if order is CourierOrder.Warrant:
-		return __deliver_warrant(repo, state, c.target, order)
+		return __deliver_warrant(repo, state, c, order)
+	if order is CourierOrder.SiegePlan or order is CourierOrder.Assault:
+		return __deliver_siege(repo, state, c, order)
 	if order is CourierOrder.Supply or order is CourierOrder.Carry:
 		var supplied := SupplyLines.deliver(repo, state, c, order)
 		supplied.said = stale_said() if supplied.type == Delivery.STALE else OrderLetters.order_said(repo, state, order)
@@ -183,13 +191,16 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Courier, orde
 				var commander := UnitRoster.commander_of(state, code)
 				if commander == "" or not MilitaryCommanders.eligible_for_unit(repo, state, code, commander):
 					return Delivery.new(Delivery.LAPSED, Msg.make("courier.said.no_commander"))
+			__leave_tasks(state, code)
 			var march := order as CourierOrder.March
 			ArmyRoute.set_march_m(repo, state, code, march.dest(), march.waypoints(), not local)
 			if march.foe != "" and state.regiments.has(code):
 				Regiment.edit_of(state, code).follow_foe = march.foe
 		"ARMY_GARRISON":
+			__leave_tasks(state, code)
 			ArmyRoute.set_garrison(repo, state, code)
 		"ARMY_SEAT":
+			__leave_tasks(state, code)
 			if entry != null:
 				Regiment.edit_of(state, code).unset("follow_foe")
 			if not ArmyGround.take_seat(repo, state, code):
@@ -201,13 +212,42 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Courier, orde
 	return Delivery.new(Delivery.DELIVERED, OrderLetters.order_said(repo, state, order))
 
 
-static func __deliver_warrant(repo: DataRepository, state: GameState, code: String, order: CourierOrder.Warrant) -> Delivery:
+## An order for the king's siege, given to the commander there.
+static func __deliver_siege(repo: DataRepository, state: GameState, c: Courier, order: CourierOrder) -> Delivery:
+	var plan := order as CourierOrder.SiegePlan
+	var why: Dictionary
+	if plan == null:
+		why = SiegeOrders.take_assault(repo, state, (order as CourierOrder.Assault).town, c.target)
+	else:
+		var rec := Siege.at_town(state, plan.town)
+		if rec != null and rec.plan_order > c.id:
+			return __stale()
+		why = SiegeOrders.take_plan(repo, state, plan.town, c.target, plan.alloc, c.id)
+	return Delivery.new(Delivery.DELIVERED, OrderLetters.order_said(repo, state, order)) if Msg.is_ok(why) \
+		else Delivery.new(Delivery.LAPSED, why)
+
+
+## A march, a garrison's or a seat's order ends the area tasks its unit is under.
+static func __leave_tasks(state: GameState, code: String) -> void:
+	ArmyTasks.release(state, code, Msg.make("army.task.newer_order"))
+
+
+## An area task and the orders of deliver_one overtake each other: a unit does what the newest
+## courier brought, of either sort.
+static func __deliver_warrant(repo: DataRepository, state: GameState, c: Courier, order: CourierOrder.Warrant) -> Delivery:
+	var code := c.target
 	if order is CourierOrder.AreaWarrant:
 		var got := ArmyTasks.receive(repo, state, order.army_task_id, order.task_revision, code)
+		var entry: Regiment = state.regiments.get(code)
 		match got.status:
 			ArmyTasks.Receipt.SUPERSEDED:
 				return __stale()
 			ArmyTasks.Receipt.RECEIVED, ArmyTasks.Receipt.CANCELLED:
+				if entry != null and entry.order_id > c.id:
+					__leave_tasks(state, code)
+					return __stale()
+				if entry != null:
+					Regiment.edit_of(state, code).order_id = c.id
 				return Delivery.new(Delivery.DELIVERED, got.said)
 		return Delivery.new(Delivery.LAPSED, got.said)
 	if order is CourierOrder.BattleWarrant:

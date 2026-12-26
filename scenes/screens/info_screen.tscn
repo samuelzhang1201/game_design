@@ -55,6 +55,20 @@ theme_override_constants/h_separation = 32
 theme_override_constants/v_separation = 4
 columns = 2
 
+[node name="Stories" type="HBoxContainer" parent="Panel/Col" unique_id=1470265127]
+editor_description = "The CHRONICLE: a column a story (scenes/panels/chronicle_story.tscn), instanced by InfoScreen."
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 28
+
+[node name="NothingYet" type="Label" parent="Panel/Col" unique_id=881504263]
+editor_description = "The CHRONICLE before a story has opened."
+visible = false
+layout_mode = 2
+theme_type_variation = &"InfoLabel"
+text = "Nothing to tell yet. The reign has only begun."
+horizontal_alignment = 1
+
 [node name="Rule2" type="HSeparator" parent="Panel/Col" unique_id=511973965]
 layout_mode = 2
 

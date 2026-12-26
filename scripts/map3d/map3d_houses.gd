@@ -31,11 +31,11 @@ static func only(all: Dictionary[String, Array], lone: bool) -> Dictionary[Strin
 
 ## The bake's houses.csv, grouped by burg and sorted by rank. A missing file
 ## is {} — a build without houses draws none, as the other optional bake
-## inputs do.
-static func load_csv(path: String) -> Dictionary[String, Array]:
+## inputs do. With `only`, that burg's rows alone.
+static func load_csv(path: String, only := "") -> Dictionary[String, Array]:
 	if not FileAccess.file_exists(path):
 		return {}
-	var rows := DataCsv.parse_csv(path, COLUMNS)
+	var rows := DataCsv.parse_csv(path, COLUMNS, only)
 	if DataRepository.last_error != "":
 		return {}
 	var out: Dictionary[String, Array] = {}

@@ -5,9 +5,9 @@ extends RefCounted
 ## of its two blocks pair with the foe before them, standing where their blocks stand them. A paired
 ## figure leaves its piece's action for its pair's turns: one schedule drives both, so the strike
 ## and the reply meet; the duel's own clock stops with the game's and runs in real seconds at any
-## speed. At a turn's contact instant both hold a hit-stop (`Map3DDuelTune.hitstop_s`), a pooled burst shows
-## (Map3DImpactBursts), the struck one plays its HIT or BLOCK where it stands and the contact is
-## told (`take_impacts`); the archers' arrows fly in `volleys`. Everyone else stands ready. The
+## speed. At a turn's contact instant a pooled burst shows (Map3DImpactBursts), the struck one plays its
+## HIT or BLOCK where it stands and the contact is told (`take_impacts`), and both hold a hit-stop on it
+## (Map3DDuelBout.Turn.hold_at); the archers' arrows fly in `volleys`. Everyone else stands ready. The
 ## driver keeps the pairs and runs the frame; who pairs is Map3DDuelPairing's, a figure's claims
 ## Map3DDuelPace's, a pair's turns Map3DDuelBout's, the fallen Map3DDuelFalls'.
 
@@ -70,6 +70,7 @@ func step(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, pieces: 
 			bursts = Map3DImpactBursts.new((node as Node3D).get_parent(), GameArt.table(GameArt.IMPACT_BURSTS),
 				int(ctx.repo.bal("map3d_impact_burst_max")))
 			bursts.near_m = ctx.repo.bal("map3d_impact_near_m")
+			bursts.full_m = ctx.repo.bal("map3d_impact_full_m")
 	if bursts != null:
 		bursts.eye = cam.camera.global_position if cam.camera != null else Vector3.INF
 	falls.watch(game.state())

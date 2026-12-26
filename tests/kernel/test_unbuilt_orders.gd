@@ -66,10 +66,12 @@ func test_an_unbuilt_order_says_it_cannot_be_done_yet() -> void:
 			"order.refused.not_built", code)
 
 ## An order for an area task of `kind`, legal in everything but perhaps its kind: one of the king's
-## own regiments, and a realm town that stands in the circle and is named.
+## own regiments, and a realm town that stands in the circle and is named, in the enemy's hands.
 func _area_task(state: GameState, kind: String) -> ActionRequest:
 	var town: String = TownStores.realm_towns(data, state)[0]
 	var at := MapManors.town_point_m(data, town)
+	state.occupations[town] = Occupation.make(town, data.resolve_realm("raider_realm"), data.resolve_realm("player_realm"),
+		"", "", "", state.absolute_day(), {})
 	var kings := Play.land_regiments(data).filter(func(c: String) -> bool: return HouseMen.is_kings(data, state, c))
 	return ActionRequest.make("ARMY_TASK", {"request_id": "r_" + kind, "kind": kind,
 		"unit_codes": [kings[0]], "center_x_m": at.x, "center_y_m": at.y,
@@ -80,8 +82,8 @@ func test_an_area_task_nothing_carries_out_is_refused_before_any_cost() -> void:
 	for kind: String in ActionSystem.UNBUILT_TASKS:
 		assert_true(data.task_kinds.has(kind), "%s is a kind of the table" % kind)
 		var state := SuiteData.campaign(data, 42)
-		var before := SaveLoad.state_hash(state)
 		var order := _area_task(state, kind)
+		var before := SaveLoad.state_hash(state)
 		assert_eq(ActionSystem.new(data).validate(order, state), Msg.make("order.refused.not_built",
 			{"action": TaskKind.name_of(data, kind)}), kind)
 		var answer := CourtAnswer.new()
@@ -92,14 +94,14 @@ func test_an_area_task_nothing_carries_out_is_refused_before_any_cost() -> void:
 
 func test_an_area_task_that_is_carried_out_is_accepted() -> void:
 	var kinds := ActionSystem.task_kinds(data)
-	assert_eq(kinds, ["search"], "the kinds ArmyTasks acts on")
+	assert_eq(kinds, ["search", "siege"], "the kinds ArmyTasks acts on")
 	for kind: String in kinds:
 		var state := SuiteData.campaign(data, 42)
 		assert_eq(ActionSystem.new(data).validate(_area_task(state, kind), state), Msg.ok(), kind)
 
 func test_the_model_is_told_the_kinds_of_area_task_that_are_built() -> void:
 	assert_string_contains(PromptBuilder.action_catalog(SuiteData.campaign(data, 42), data),
-		"Kinds for ARMY_TASK: search\n")
+		"Kinds for ARMY_TASK: search|siege\n")
 
 func test_the_model_is_not_offered_them() -> void:
 	var catalog := PromptBuilder.action_catalog(SuiteData.campaign(data, 42), data)

@@ -350,6 +350,9 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 				__copy_keys(current, saved, ["camp_state", "departure", "moved_day"])
 				if was_packing and not __packing(current):
 					ArmyGround.leave(repo, state, code)
+			elif walked.metres > 0:
+				# the newer order found it where the day began and may have settled it there
+				ArmyGround.leave(repo, state, code)
 			if walked.arrived:
 				if state.regiments.has(code):
 					var halted_by := saved.march.halted_by

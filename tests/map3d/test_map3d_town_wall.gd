@@ -126,7 +126,7 @@ func test_the_layer_shows_a_settlements_wall_with_its_houses() -> void:
 	layer.slate = load("res://scenes/map3d/materials/town_wall_slate.tres")
 	layer.ashlar = load("res://scenes/map3d/materials/town_wall_ashlar.tres")
 	add_child_autofree(layer)
-	layer.bind(ctx, null)
+	layer.bind(ctx, null, null)
 	var houses := {"A": __ring([0]), "B": []}
 	layer.show_burgs(["A", "B"], ["A"], houses, Vector2.ZERO)
 	layer.finish()
@@ -157,7 +157,7 @@ func test_a_wall_lands_a_surface_a_frame_and_then_nothing_is_sought() -> void:
 	layer.ashlar = load("res://scenes/map3d/materials/town_wall_ashlar.tres")
 	add_child_autofree(layer)
 	layer.set_process(false)
-	layer.bind(ctx, null)
+	layer.bind(ctx, null, null)
 	ctx.repo.balance["frame_share_ms"] = 6.0
 	ctx.share = add_child_autofree(FrameShare.new(ctx.repo))
 	ctx.share.set_process(false)
@@ -194,7 +194,7 @@ func test_only_so_many_walls_are_built_at_once() -> void:
 	var layer := Map3DLayerWalls.new()
 	add_child(layer)
 	layer.set_process(false)
-	layer.bind(ctx, null)
+	layer.bind(ctx, null, null)
 	var houses := {}
 	for code: String in ["A", "B", "C", "D", "E"]:
 		houses[code] = __ring([0])
@@ -223,3 +223,58 @@ func test_a_layer_not_yet_bound_does_nothing() -> void:
 	add_child_autofree(layer)
 	layer._process(0.0)
 	assert_false(layer.__starting.pending)
+
+
+## A wall in building stands from its first gate on; the gates and towers come with the last of it.
+func test_a_wall_goes_up_in_stages() -> void:
+	assert_eq([0, 22, 23, 45, 68, 89, 90].map(func(done: int) -> int: return Map3DTownWall.stage_of(done, 90)), [0, 0, 1, 2, 3, 3, 4])
+	var rows := __ring([0, 12])
+	rows.append(Map3DHouse.new("wall_tower", (rows[5] as Map3DHouse).at, 1.0, 0.0))
+	var whole := Map3DTownWall.works(rows, MODULE_M, __hill)
+	assert_eq(Map3DTownWall.in_building(whole, 0).runs.size(), 0)
+	for stage: int in [1, 2, 3]:
+		var part := Map3DTownWall.in_building(whole, stage)
+		assert_almost_eq(part.length(), whole.length() * stage / 3.0, 0.5)
+		assert_eq(part.posts.size(), 0)
+		for run in part.runs:
+			assert_almost_eq(run.corners[run.corners.size() - 1], run.length(), 0.01, "its last side ends where it does")
+	assert_same(Map3DTownWall.in_building(whole, Map3DTownWall.STAGES), whole)
+
+
+func test_the_layer_follows_the_crowns_masons() -> void:
+	var repo := SuiteData.repo()
+	var ctx := Map3DContext.new(repo, WORLD)
+	ctx.height_fn = func(_p: Vector2) -> float: return 20.0
+	var town := "redckingin"
+	assert_false(ctx.wall_line(town).is_empty(), "the bake planned its line")
+	var state := GameState.new()
+	var game := Map3DGameView.new(repo)
+	game.state_fn = func() -> GameState: return state
+	var layer := Map3DLayerWalls.new()
+	layer.stone = load("res://scenes/map3d/materials/town_wall.tres")
+	layer.slate = load("res://scenes/map3d/materials/town_wall_slate.tres")
+	layer.ashlar = load("res://scenes/map3d/materials/town_wall_ashlar.tres")
+	add_child_autofree(layer)
+	layer.set_process(false)
+	layer.bind(ctx, game, null)
+	var house := Map3DHouse.new("house", (ctx.wall_line(town)[0] as Map3DHouse).at, 1.0, 0.0)
+	layer.show_burgs([town], [town], {town: [house]}, house.at)
+	layer.finish()
+	assert_null(layer.node_of(town), "an open town")
+	var size := 0.0
+	for done: int in [0, 25, 50, 75, 90]:
+		var wall := TownWall.new(1, 90)
+		wall.done = done
+		state.town_walls[town] = wall
+		layer.finish()
+		var node := layer.node_of(town)
+		if done == 0:
+			assert_null(node)
+			continue
+		var faces := (node.mesh as ArrayMesh).surface_get_array_len(0)
+		assert_gt(faces, size, "more of it after %d days" % done)
+		size = faces
+	assert_false(layer.fires_of(town).is_empty(), "its torches burn")
+	state.town_walls.clear()
+	layer.finish()
+	assert_null(layer.node_of(town), "another campaign's town is open")

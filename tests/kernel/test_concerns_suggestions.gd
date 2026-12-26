@@ -10,12 +10,15 @@ func before_each() -> void:
 	sys = ActionSystem.new(data)
 	gen = SuggestionGenerator.new(data, sys)
 
-## A state past the first year that no line of concerns.csv is crossed in.
+## A state past the first year that no line of concerns.csv is crossed in, under a king who has
+## the council propose orders for ever.
 func __healthy() -> GameState:
 	var s := SuiteData.campaign(data, 42)
 	s.tick = 14
+	s.council_phase_kept = CouncilPhase.GUIDED
 	s.metrics["treasury"] = 60000.0
 	s.metrics["grain"] = 60000.0
+	TownWalls.begin(data, s, TownWalls.most_exposed(data, s))   # a wall is ordered: the Marshal is quiet
 	return s
 
 
@@ -179,6 +182,7 @@ func test_every_concern_and_order_has_its_words() -> void:
 		pitches += gen._candidates_for({"metric": metric, "value": 1000.0, "line": 5000.0}, s)
 	s.council.erase("chancellor")
 	pitches += gen._candidates_for({"metric": ConcernScanner.EMPTY_SEATS}, s)
+	pitches += gen._candidates_for({"metric": ConcernScanner.OPEN_TOWNS}, s)
 	for sug: Dictionary in pitches:
 		for kind: String in ["pitch_", "reply_"]:
 			assert_true(words.has(kind + String(sug["pitch_key"])), kind + String(sug["pitch_key"]))
@@ -196,6 +200,7 @@ func test_every_proposal_costs_what_it_says() -> void:
 	s.council.erase("chancellor")   # and those who can be asked to an empty seat, from month 14
 	s.tick = 14
 	pitches += gen._candidates_for({"metric": ConcernScanner.EMPTY_SEATS}, s)
+	pitches += gen._candidates_for({"metric": ConcernScanner.OPEN_TOWNS}, s)
 	var bought := false
 	for sug: Dictionary in pitches:
 		var request: ActionRequest = sug["request"]

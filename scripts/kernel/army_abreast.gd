@@ -53,16 +53,9 @@ static func __nearest_free(repo: DataRepository, taken: Dictionary, place: Vecto
 	@warning_ignore("integer_division")
 	var step := BattleCells.cell_m(repo) / 4
 	var behind := Vector2(-across.y, across.x)
-	for k: int in range(1, int(repo.bal("army_slot_max_rings")) + 1):
-		var best := CampSlots.NONE
-		for hex: Vector2i in CampSlots.ring(k):
-			var at := CampSlots.slot_m(place, hex, step)
-			if Vector2(at - place).dot(behind) >= -1.0 and CampSlots.is_free(repo, taken, at, false, radius) \
-					and (best == CampSlots.NONE or MapCoords.dist2(at, place) < MapCoords.dist2(best, place)):
-				best = at
-		if best != CampSlots.NONE:
-			return best
-	return place
+	var free := CampSlots.nearest_free(repo, taken, place, radius, step, int(repo.bal("army_slot_max_rings")), false,
+		func(at: Vector2i) -> bool: return Vector2(at - place).dot(behind) >= -1.0)
+	return free if free != CampSlots.NONE else place
 
 
 ## The unit vector along a line that faces the way from `a` to `b`, left to right.

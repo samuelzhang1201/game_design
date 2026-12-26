@@ -31,6 +31,10 @@ const SCENES := {
 ## raises its militia (BattleStage.stage_militia); with --zoom3d framed on it.
 ## --battle-case militia_fight: the same, then the days run until the siege's
 ## assault is fought, so the militia stands in its battle (--speed plays it on).
+## --battle-case siege_eve: two of the king's regiments stand near a walled enemy town he knows of;
+## crown_siege: they have lain before it for some days (BattleStage.stage_crown_siege). Without
+## --war-piece it is the near regiment's piece, whose march siege_eve draws to the town; `--town siege`
+## opens the town's card.
 ## --battle-case field: the same contact, the notice then acknowledged through
 ## the session, so the battle stands with no window over it (the WAR ROOM's task block);
 ## every later contact notice too (a field battle's columns meet days on), each
@@ -155,6 +159,8 @@ var _lang := ""
 ## real mouse-motion events, on the Nth control of that card that carries a
 ## tooltip (0 the first), so the shot shows the tooltip as the player sees it.
 var _town := ""
+## --wall DAYS (with --town): the crown has paid to wall that town, and so many days of the work are done.
+var _wall := -1
 ## --regiment CODE opens that regiment's card in the left column ("first":
 ## the player's first land regiment), as a click on its piece does.
 var _regiment := ""
@@ -525,6 +531,8 @@ func _ready() -> void:
 			_person_press = args[i + 1].split(",")
 		elif args[i] == "--town":
 			_town = args[i + 1]
+		elif args[i] == "--wall":
+			_wall = int(args[i + 1])
 		elif args[i] == "--regiment":
 			_regiment = args[i + 1]
 		elif args[i] == "--hover-icon":
@@ -817,6 +825,8 @@ func _ready() -> void:
 				print("set %s:%s = %s" % [st[0], st[1], r.get(String(st[1]))])
 	if _quiet:
 		session.fixture(func(s: GameState) -> void: EventState.edit_of(s).scheduled.clear())
+		for beat in session.kernel.data.chapter_events:   # one the war brings later waits like an ambient one
+			beat.category = "quiet"
 		session.kernel.data.balance["event_base_chance"] = 0.0
 		session.kernel.data.balance["event_pity_ticks"] = 1000000.0
 		# the reign's opening tick, as GameRoot.begin_new_reign runs it —
@@ -1187,6 +1197,8 @@ func _process(_delta: float) -> void:
 	if _root != null and not _root.overlays_are_ready():
 		return
 	_frames += 1
+	if _battle_case in ["siege_eve", "crown_siege"] and _frames == 3 and _root != null:
+		_stage_crown_siege()
 	if _battle_case in ["encounter", "field", "militia", "militia_fight"] and _frames == 20 and _root != null:
 		_stage_battle_encounter()
 	if _frames == _battle_reinforce and _battle_own != "":
@@ -1392,6 +1404,11 @@ func _process(_delta: float) -> void:
 		if burg == null:
 			push_error("no such town: " + _town)
 		else:
+			if _wall >= 0:
+				session.fixture(func(s: GameState) -> void:
+					TownWalls.begin(session.kernel.data, s, _town)
+					for day in mini(_wall, s.town_walls[_town].days):
+						TownWall.edit_of(s, _town).work(s.absolute_day()))
 			var v3: Map3DView = _root.current_screen.map3d_view()
 			if v3 != null:
 				v3.look_at_pack(burg.at)
@@ -1491,7 +1508,7 @@ func _lay_supply_flow() -> void:
 ## regiment that has one, then the kernel's own day step (which breaks it).
 func _lay_supply_front() -> void:
 	var repo := session.kernel.data
-	var rear := KingSystem.origin(repo, session.kernel.state)
+	var rear := KingSystem.rear(repo, session.kernel.state)
 	var towns: Array = TownStores.realm_towns(repo, session.kernel.state)
 	towns.sort()
 	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):
@@ -2354,6 +2371,22 @@ func _war_chart_click(view: WarRoomView, id: String) -> int:
 			return int(s["index"])
 	print("war: no sheet %s" % id)
 	return -1
+
+
+## The king's own siege, before the town's card or the WAR ROOM opens.
+func _stage_crown_siege() -> void:
+	var siege := BattleStage.stage_crown_siege(session, _battle_case == "crown_siege")
+	if _war_room and _war_piece == "":
+		_war_piece = siege.near
+		_war_focus = siege.near
+		if _war_sheet < 0:
+			_war_sheet = WarSheets.sheet_of(session.kernel.data, Units.position_of(session.kernel.data, session.kernel.state,
+				Units.row(session.kernel.data, siege.near, session.kernel.state)))
+	if _war_room and _battle_case == "siege_eve" and _war_drag.x < 0.0 and _war_drag_px.x < 0.0:
+		_war_drag_px = session.kernel.data.burgs[siege.town].at
+		_war_drag = Vector2(0.5, 0.5)
+	if _town == "siege":
+		_town = siege.town
 
 
 ## Put one real hostile column within contact range, then use the game day

@@ -240,6 +240,9 @@ var world_log: Array[Change.Entry] = []
 var manor_owner: Dictionary = {}
 ## cell id (String) -> [building codes] raised on it (data/economy/manor_buildings.csv).
 var manor_buildings: Dictionary = {}
+## province code -> the tick its road was built, for the provinces that have one (ProvinceRoads). It
+## stays with the province when that changes hands.
+var province_road: Dictionary[String, int] = {}
 ## The buildings going up (building takes time): ManorBuildings.advance_works moves a finished
 ## one into manor_buildings.
 var manor_works: Array[ManorWork] = []
@@ -332,6 +335,8 @@ var sieges: Dictionary[String, Siege] = {}
 var siege_next_id := 0
 ## One per occupied town (SiegeSystem: a capture), either side's: town -> its Occupation.
 var occupations: Dictionary[String, Occupation] = {}
+## The towns the crown has paid to wall, and only they: town -> its TownWall, in building or standing (TownWalls).
+var town_walls: Dictionary[String, TownWall] = {}
 ## The battles being fought (BattleSystem).
 var battles: Array[Battle] = []
 ## A merged-away battle's id (as a string) -> the id it merged into (BattleMerge);
@@ -448,6 +453,9 @@ var law_in_force: Dictionary[String, LawsHeld] = {}
 var law_cooldown: Dictionary = {}
 ## The orders the council proposed (SuggestionGenerator.order_key) -> the tick it last did.
 var advice: Dictionary = {}
+## The phase of the council's help the king keeps whatever the month is (CouncilPhase), "" when it
+## follows the months.
+var council_phase_kept := ""
 ## Foraging and desertion. Whole
 ## numbers and plain Strings only. province code -> per mille of its stores
 ## stripped by foragers (non-zero entries only).
@@ -523,6 +531,7 @@ func to_dict() -> Dictionary:
 		"manor_owner": manor_owner.duplicate(),
 		"manor_province": manor_province.duplicate(),
 		"manor_buildings": manor_buildings.duplicate(true),
+		"province_road": province_road.duplicate(),
 		"manor_focus": manor_focus.duplicate(true),
 		"workshop_rate": encode_values(workshop_rate.duplicate(true)),
 		"idle_buildings": idle_buildings.duplicate(true),
@@ -548,6 +557,7 @@ func to_dict() -> Dictionary:
 		"sieges": encode_values(StateRecord.save_table(sieges)),
 		"siege_next_id": siege_next_id,
 		"occupations": encode_values(StateRecord.save_table(occupations)),
+		"town_walls": encode_values(StateRecord.save_table(town_walls)),
 		"battles": encode_values(StateRecord.save_list(battles)),
 		"battle_aliases": battle_aliases.duplicate(true),
 		"battle_orders": StateRecord.save_table(battle_orders),
@@ -595,6 +605,7 @@ func to_dict() -> Dictionary:
 		"law_in_force": encode_values(StateRecord.save_table(law_in_force)),
 		"law_cooldown": encode_values(law_cooldown.duplicate(true)),
 		"advice": encode_values(advice.duplicate()),
+		"council_phase_kept": council_phase_kept,
 		"forage_stripped": encode_values(forage_stripped.duplicate(true)),
 		"grievance": encode_values(grievance.duplicate(true)),
 		"conduct_marks": encode_values(conduct_marks.duplicate(true)),
@@ -610,7 +621,7 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 ## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
 ## holds the same records, never written again (StateRecord, "SHARING").
 const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "military_events", "prisoner_batches", "prisoner_events",
-	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
+	"prisoner_proposals", "relationships", "sieges", "occupations", "town_walls", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event", "debate", "inquiry", "month_report", "revolt",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
 	"battle_orders", "unit_tasks", "army_tasks", "battle_events", "battle_records",
@@ -744,6 +755,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.day = clampi(int(decode_values(d.get("day", 1))), 1, Calendar.DAYS_PER_TICK)
 	s.rng = Rng.from_dict(d["rng"])
 	s.metrics = decode_values(d["metrics"])
+	s.metrics.erase("road_income_bonus")   # a figure of older saves that nothing read (province_road)
 	# A save written before a metric existed carries no key for it.
 	# The template fills it in,
 	# so no reader (the top bar's strip, the tick's settlement) has to guard.
@@ -806,6 +818,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.manor_owner = d.get("manor_owner", {}).duplicate()
 	s.manor_province = d.get("manor_province", {}).duplicate()
 	s.manor_buildings = d.get("manor_buildings", {}).duplicate(true)
+	for province: String in d.get("province_road", {}):
+		s.province_road[province] = int(d["province_road"][province])
 	s.manor_focus = whole(d.get("manor_focus", {}))
 	# Saves from before the war workshops carry no key: every workshop runs
 	# in full (WorkshopSystem.rate_of's own default).
@@ -853,6 +867,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	StateRecord.load_table(decode_values(d.get("sieges", {})), s.sieges)
 	s.siege_next_id = int(d.get("siege_next_id", 0))
 	StateRecord.load_table(decode_values(d.get("occupations", {})), s.occupations)
+	# Saves from before the crown could wall a town carry none: every town has the pack's works.
+	StateRecord.load_table(decode_values(d.get("town_walls", {})), s.town_walls)
 	var fought: Array = decode_values(d.get("battles", []))
 	for battle: Variant in fought:
 		if battle is Dictionary:
@@ -920,6 +936,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	StateRecord.load_table(decode_values(d.get("law_in_force", {})), s.law_in_force)
 	s.law_cooldown = decode_values(d.get("law_cooldown", {}))
 	s.advice = decode_values(d.get("advice", {}))
+	s.council_phase_kept = String(d.get("council_phase_kept", ""))
 	s.forage_stripped = decode_values(d.get("forage_stripped", {}))
 	s.grievance = decode_values(d.get("grievance", {}))
 	s.conduct_marks = decode_values(d.get("conduct_marks", {}))
@@ -981,6 +998,5 @@ static func default_metrics(data: DataRepository = null) -> Dictionary:
 		"army_quality": b.call("start_metric_default"),
 		"church_opinion": b.call("start_metric_default"),
 		"peasant_contentment": b.call("start_metric_default"),
-		"road_income_bonus": 0.0,
 		"grain_ration": 0.0,
 	}

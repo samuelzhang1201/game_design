@@ -14,6 +14,12 @@ var title_key := ""
 var start_tick := -1       ## the month a new reign schedules it for, -1 for none
 
 
+## Whether it is a beat of the main story, which opens by itself and holds the clock until it is
+## answered; an ambient event waits with the councillor who brings it.
+func is_story() -> bool:
+	return category == "chapter"
+
+
 static func of(line: CsvLine) -> StoryEvent:
 	var out := StoryEvent.new()
 	out.event_id = line.text("event_id")

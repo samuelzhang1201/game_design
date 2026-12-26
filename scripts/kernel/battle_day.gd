@@ -27,7 +27,7 @@ static func prepare_day(repo: DataRepository, state: GameState) -> Array:
 	events.append_array(BattleMerge.day(repo, state))
 	BattleRetreat.withdraw_homeward(repo, state, events)
 	SiegeStorm.day(repo, state, events)
-	BattleContacts.detect(repo, state, events)
+	BattleContacts.detect(repo, state, events, ArmyTasks.besiegers(state))
 	for battle: Battle in Battle.edit_all(state):
 		SiegeStorm.close_in(repo, state, battle)
 	return events

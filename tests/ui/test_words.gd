@@ -90,14 +90,16 @@ func test_the_same_message_reads_in_another_language() -> void:
 ## Key prefixes the code builds from a code (`"army.arm." + arm`): a line
 ## under one is named by its code, which the data's completeness test below
 ## checks, not by a literal.
-const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "letter.battle.envoys_opening_", "letter.battle.envoys_agreed_", "letter.battle.envoys_parted_",
+const COMPUTED := ["chronicle.story.", "chronicle.stage.", "chronicle.end.",
+	"army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "letter.battle.envoys_opening_", "letter.battle.envoys_agreed_", "letter.battle.envoys_parted_",
 	"battle.envoys.opening.", "battle.envoys.agreed.", "battle.envoys.parted.", "battle.envoys.answer.", "battle.envoys.follows.", "battle.envoys.price.", "battle.rite.answer.",
 	"ui.recruit.status.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.",
 	"army.terrain.", "battle.outcome.", "battle.phase.", "supply.line.", "development.axis.", "battle.policy.", "battle.warrant_status.", "prisoner.status.", "card.king.travel.", "ui.settings.quality.", "ui.settings.daylight.",
 	"army.strength.", "army.compass.", "map.town_group.", "map.town_type.", "map.town_works.", "map.province_form.", "map.realm_form.", "ui.skill.", "ui.skill_short.",
 	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.", "aid.occasion.", "ui.talk.opinion_word.", "ui.talk.costs_from.", "hazard.label.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_", "battle.duel.fate.", "battle.duel.worst.", "battle.duel.odds.",
-	"news.siege.", "battle.tactic.name.", "battle.tactic.about.", "battle.tactic.foe.", "ui.battle.tactics."]
+	"news.siege.", "revolt.reason.", "letter.text.revolt_", "battle.tactic.name.", "battle.tactic.about.", "battle.tactic.foe.", "ui.battle.tactics.",
+	"siege.tactic."]
 ## The keys that only a save's history still holds, and what holds each (docs/design/I18N.md §3):
 ## they stay in every table, and the code names them no more.
 const RETIRED: Dictionary[String, String] = {
@@ -110,7 +112,7 @@ const RETIRED: Dictionary[String, String] = {
 	"letter.title.conduct": "the title of the Marshal's letters on deserters and plunder that names nobody",
 }
 ## The domains a key literal starts with.
-const DOMAINS := "(?:revolt|territory|ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|map|house|realm|loan|faction)"
+const DOMAINS := "(?:chronicle|revolt|territory|ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|map|house|realm|loan|faction)"
 
 
 func _table() -> Dictionary:
@@ -324,6 +326,7 @@ const CODE_PARAMS := {
 	"ui.map.army.halt_pencilled|regiment": "the regiment's code: the news bar words the line again",
 	"ui.map.army.march_pencilled|regiment": "the regiment's code: the news bar words the line again",
 	"ui.map.army.refused_one|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.siege_pencilled|town": "the town's code: the news bar words the line again",
 	"ui.map.army.waypoints_left_out|regiment": "the regiment's code: the news bar words the line again",
 	"ui.map.army.will_set_out|regiment": "the regiment's code: the news bar words the line again",
 	"ui.news.built|building": "the work's building code",
@@ -335,6 +338,8 @@ const CODE_PARAMS := {
 	"ui.battle.parley.effect_morale|regiment": "the unit's code, a duel effect's `who`",
 	"ui.battle.parley.effect_opinion|character": "the person's id, a duel effect's `who`",
 	"ui.battle.parley.effect_prestige|character": "the person's id, a duel effect's `who`",
+	"ui.war.deploy.besiege|town": "the besieged town's code",
+	"ui.war.siege.title|town": "the besieged town's code",
 	"ui.map.yield.produce|good": "the good's code",
 	"ui.shell.report_in|season": "the season's code, from the report's title",
 }
@@ -439,6 +444,8 @@ func test_every_code_word_is_in_the_table() -> void:
 			want.append("battle.tactic.%s.%s" % [part, tactic])
 	for sure: int in 3:
 		want.append("ui.battle.tactics.hint_%d" % sure)
+	for tactic: String in AiDoctrine.SIEGE_TACTICS:
+		want.append("siege.tactic." + tactic)
 	want.append_array(["ui.battle.tactics.strong", "ui.battle.tactics.weak"])
 	for phase: String in BattleOrderRule.PHASES:
 		want.append("battle.phase." + phase)
@@ -489,6 +496,14 @@ func test_every_code_word_is_in_the_table() -> void:
 				want.append("law.value_" + v)
 	for tier: String in repo.intel_facts["wealth"].tiers:
 		want.append("intel.wealth." + tier)
+	for arc: String in ChapterArcs.ids(repo):
+		want.append("chronicle.story." + arc)
+	for row in repo.arc_stages:
+		if not repo.faction_stages.has(row.stage) and not want.has("chronicle.stage." + row.stage):
+			want.append("chronicle.stage." + row.stage)
+	for rule in repo.chapter_arcs:
+		if not want.has("chronicle.end." + rule.outcome):
+			want.append("chronicle.end." + rule.outcome)
 	var table := _table()
 	assert_eq(want.filter(func(k: String) -> bool: return not table.has(k)), [], "codes with no words")
 
@@ -508,6 +523,9 @@ func test_a_province_and_a_realm_are_titled_in_the_players_language() -> void:
 		assert_null(latin.search(said.trim_prefix(prov.label)), said)
 	for realm: Kingdom in repo.kingdoms.values():
 		assert_null(latin.search(Words.text(repo, null, MapObjects.realm_title(repo, realm.code)).trim_prefix(realm.label)))
+	var rebels := repo.resolve_realm("rebel_realm")
+	assert_eq(Words.text(repo, null, MapObjects.realm_title(repo, rebels)), "叛军")
+	assert_eq(Words.text(repo, null, Msg.make("card.army.regiment_of", {"kingdom": rebels})).contains("叛军"), true)
 
 
 ## Every diplomatic stance the data uses has its words (Intel.STANCE_WORDS):
@@ -521,11 +539,14 @@ func test_every_stance_code_has_its_word() -> void:
 	assert_eq(missing, [], "stances with no words")
 
 
-## Invariant 5 holds for the tables too: no line names a kingdom.
+## Invariant 5 holds for the tables too: no line names a kingdom. The one line that may say "Rebel Lords" is
+## that realm's own name (map.realm.*), mirrored from the map pack.
 func test_no_line_names_a_kingdom() -> void:
 	var table := _table()
 	for k: String in table:
 		for kingdom: Kingdom in repo.kingdoms.values():
+			if kingdom.words_key != "" and k == kingdom.line_of("label"):
+				continue
 			var name := kingdom.label.to_lower()
 			assert_false(name != "" and String(table[k]).to_lower().contains(name), "%s names %s" % [k, kingdom.label])
 

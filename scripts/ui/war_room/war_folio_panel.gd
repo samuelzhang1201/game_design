@@ -139,6 +139,7 @@ func open_for(code_id: String) -> void:
 	_task_shown = []
 	_fill_brief()
 	_fill_task()
+	(%SiegeOrders as WarSiegeOrders).show_for(_code)
 	_fill_right()
 	_fill_left()
 	(%RightScroll as ScrollContainer).scroll_vertical = 0
@@ -166,6 +167,8 @@ func refresh() -> void:
 	var at := scroll.scroll_vertical
 	var moved := _fill_brief()
 	if _fill_task():
+		moved = true
+	if (%SiegeOrders as WarSiegeOrders).show_for(_code):
 		moved = true
 	if _fill_right():
 		scroll.set_deferred("scroll_vertical", at)   # the new rows lay out next frame
@@ -323,11 +326,19 @@ func _quote_task() -> void:
 	if why != "":
 		(%TaskQuote as Label).text = why
 		return
-	var cost := Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.cost_filing", {"gold": q.filing_gold})
+	(%TaskQuote as Label).text = cost_words(session, q)
+
+
+## What an order costs and where it takes effect.
+static func cost_words(of_session: Session, q: OrderQuote) -> String:
+	var data := of_session.kernel.data
+	var state := of_session.kernel.state
+	var cost := Words.say(data, state, "ui.war.folio.cost_filing", {"gold": q.filing_gold})
 	if q.courier_gold > 0:
-		cost += Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.cost_courier", {"gold": q.courier_gold})
-	(%TaskQuote as Label).text = cost + (Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.delivered_here") if q.local \
-		else (Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.rides_with_waiting") if q.courier_gold == 0 else Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.on_arrival")))
+		cost += Words.say(data, state, "ui.war.folio.cost_courier", {"gold": q.courier_gold})
+	if q.local:
+		return cost + Words.say(data, state, "ui.war.folio.delivered_here")
+	return cost + Words.say(data, state, "ui.war.folio.rides_with_waiting" if q.courier_gold == 0 else "ui.war.folio.on_arrival")
 
 
 ## Send the picked task (or cancel the unit's task) through the session; a refusal is

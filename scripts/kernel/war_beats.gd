@@ -112,11 +112,14 @@ static func __note_lost_fields(repo: DataRepository, state: GameState, battle_ev
 				columns.append(String(l["code"]))
 	for id: int in lost:
 		var leaders := __leaders(repo, state, ends[id], __field_kept_by(ends[id]))
+		var town_held: bool = ends[id].get("town", "") != "" and __field_kept_by(ends[id]) == "def"
 		for h: String in lost[id]:
 			var mind := HostMind.edit_of(state, h)
 			mind.field_was_held_by(leaders)
 			if EnemyAnswer.beaten_by(repo, state, h, id, lost[id][h]):
 				mind.lost_field(state.absolute_day())
+				if not town_held:   # a storm thrown back: the walls did that, not the king
+					RevoltClock.lose_heart(repo, state, h)
 
 
 ## Who led the units of `side` that kept the field of the battle `end` closes:

@@ -12,6 +12,7 @@ func _root() -> GameRoot:
 func _court() -> GameRoot:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
+	clear_event()
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameShell.State.COURT)

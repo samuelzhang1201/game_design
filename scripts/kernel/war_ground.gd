@@ -19,7 +19,7 @@ static func reading(repo: DataRepository, state: GameState, at: Vector2, code: S
 	var camped := 0
 	if town != "":
 		town_holder = MapOwnership.owner_of(repo, state, repo.burgs[town].province_code)
-		works = repo.burgs[town].works()
+		works = TownWalls.works_of(repo, state, town)
 		if town_holder == repo.resolve_realm("player_realm"):
 			var seat := ArmySeats.seat_of(repo, state, town)
 			if seat != "" and ArmySeats.seated_in(repo, state, seat) == town:
@@ -126,7 +126,7 @@ static func lines(repo: DataRepository, r: Dictionary, raking := false) -> Array
 		_regiment_lines(repo, r, raking, out)
 		return out
 	if String(r["holder"]) != "":
-		out.append({"text": repo.realm_label(r["holder"]), "kind": "sub"})
+		out.append({"text": repo.realm_named(r["holder"]), "kind": "sub"})
 	_add(out, Msg.make("war.ground.terrain", {"terrain": ArmyTerrain.word(String(r["terrain"])), "metres": Msg.num(int(r["metres"]))}))
 	match String(r["road"]):
 		"road":
@@ -138,7 +138,7 @@ static func lines(repo: DataRepository, r: Dictionary, raking := false) -> Array
 	if String(r["town"]) != "":
 		var text := works_words(String(r["works"]), String(r["town"]))
 		if String(r["town_holder"]) != "" and String(r["town_holder"]) != repo.resolve_realm("player_realm"):
-			text = Msg.make("war.ground.held_by", {"place": text, "kingdom_label": repo.realm_label(r["town_holder"])})
+			text = Msg.make("war.ground.held_by", {"place": text, "kingdom_label": repo.realm_named(r["town_holder"])})
 		_add(out, text)
 		var camp := int(r.get("camped", 0))
 		if not (r["garrison"] as Array).is_empty():
@@ -210,7 +210,7 @@ static func _economy_lines(repo: DataRepository, r: Dictionary, out: Array) -> v
 	if not m.is_empty():
 		var holder := String(m["holder"])
 		var whose: Variant = Msg.make("war.ground.ours") if holder == repo.resolve_realm("player_realm") \
-			else repo.realm_label(holder)
+			else repo.realm_named(holder)
 		_add(out, Msg.make("war.ground.market", {"place": String(m["label"]), "whose": whose,
 			"times": String.num(float(int(m["food_permille"])) / 1000.0, 2)}))
 
@@ -356,7 +356,7 @@ static func sides(repo: DataRepository, state: GameState) -> Array:
 static func side_label(repo: DataRepository, side: String) -> Variant:
 	if side == WarPlans.UNKNOWN:
 		return Msg.make("war.plan.unknown_side")
-	return repo.realm_label(side)
+	return repo.realm_named(side)
 
 
 ## The slip's lines for a supposed piece.

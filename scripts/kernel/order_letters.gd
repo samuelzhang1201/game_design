@@ -59,4 +59,8 @@ static func order_said(repo: DataRepository, state: GameState, order: CourierOrd
 			return Msg.make("letter.order.supply_withdrawn")
 		"SUPPLY_CARRY_SET":
 			return Msg.make("letter.order.carry", {"days": (order as CourierOrder.Carry).days})
+		"SIEGE_PLAN":
+			return Msg.make("letter.order.siege_plan", {"town": (order as CourierOrder.SiegePlan).town})
+		"SIEGE_ASSAULT":
+			return Msg.make("letter.order.siege_assault", {"town": (order as CourierOrder.Assault).town})
 	return Msg.make("letter.order.stand")

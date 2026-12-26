@@ -41,6 +41,10 @@ static func of_row(row: Dictionary) -> CourierOrder:
 			order = UnitWarrant.new()
 		"ARMY_TASK":
 			order = AreaWarrant.new()
+		"SIEGE_PLAN":
+			order = SiegePlan.new()
+		"SIEGE_ASSAULT":
+			order = Assault.new()
 		Decree.ACTION:
 			order = Decree.new()
 		Summons.ACTION:
@@ -204,6 +208,36 @@ class UnitWarrant:
 		return WHICH
 
 
+## SIEGE_PLAN: how the men before `town` are divided, tactic -> men (SiegeOrders).
+class SiegePlan:
+	extends CourierOrder
+	const WHICH: Array[String] = ["action_code", "town", "alloc"]
+	var town := ""
+	var alloc: Dictionary = {}
+
+	func _init(p_town := "", p_alloc: Dictionary = {}) -> void:
+		super("SIEGE_PLAN")
+		town = p_town
+		alloc = p_alloc
+
+	func _always() -> Array[String]:
+		return WHICH
+
+
+## SIEGE_ASSAULT: the town `town` is to be stormed (SiegeOrders).
+class Assault:
+	extends CourierOrder
+	const WHICH: Array[String] = ["action_code", "town"]
+	var town := ""
+
+	func _init(p_town := "") -> void:
+		super("SIEGE_ASSAULT")
+		town = p_town
+
+	func _always() -> Array[String]:
+		return WHICH
+
+
 ## ARMY_TASK: one revision of an area task (GameState.army_tasks).
 class AreaWarrant:
 	extends Warrant
@@ -275,14 +309,16 @@ class Summons:
 		extra.erase("regiments")
 
 
-## KING_REPORT: a battle's letter to the king, from where it is fought.
+## KING_REPORT: a battle's letter to the king, from where it is fought, or a `letter` of no battle
+## (`battle_id` -1), whole.
 class Report:
 	extends CourierOrder
 	const OF: Array[String] = ["action_code", "battle_id", "report"]
-	const SOMETIMES: Array[String] = ["place"]
+	const SOMETIMES: Array[String] = ["place", "letter"]
 	var battle_id := 0
 	var report := KingReport.new()   ## as BattleLetters writes it
 	var place: Variant = ""   ## where the battle is, in words; "" in a report that set out before it was named
+	var letter: Missive = null
 
 	func _init(p_battle_id := 0, p_report: KingReport = null, p_place: Variant = "") -> void:
 		super("KING_REPORT")
@@ -296,6 +332,9 @@ class Report:
 
 	func _sometimes() -> Array[String]:
 		return SOMETIMES
+
+	func _new_part(field: String) -> StateRecord:
+		return Missive.new() if field == "letter" else super(field)
 
 
 ## A prisoner proposal's letter (PrisonerCommunications): which proposal, how far it is, and which

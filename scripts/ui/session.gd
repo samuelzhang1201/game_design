@@ -341,12 +341,14 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 	# One call, two parts: the kernel picks who answers
 	# BEFORE the call so the model speaks in one persona.
 	var speaker := CourtSpeech.speaker_for(kernel.data, kernel.state, text, speaker_hint, heard_by)
+	var event_id := PendingEvent.id_of(kernel.state.pending_event)
 	__voice.voicer().order(text, speaker, kernel.state, kernel.data,
 		func(answer: CourtAnswer) -> void:
 			if answer.error != "":
 				cb.call(OrderReply.none(answer.error))
 				return
 			var result := OrderReply.new()
+			answer.event_id = event_id
 			result.done = run(&"apply_order", [answer])
 			if CourtSpeech.addressed_absent(kernel.state, answer.addressed, heard_by):
 				# The player named someone who is NOT here:

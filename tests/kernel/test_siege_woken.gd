@@ -96,6 +96,22 @@ func test_standing_units_wake_as_the_towns_defenders() -> void:
 	assert_eq(MilitaryBootstrap.integrity_error(repo, s), "", "the personnel model holds")
 
 
+## Broken, a garrison stays by the next town, which can lie inside the wide ring of a host's camps.
+func test_a_garrison_away_from_its_post_defends_the_town_no_more() -> void:
+	var f := _woken()
+	var s: GameState = f["s"]
+	var town: String = f["town"]
+	var code: String = f["standing"][0]
+	repo.balance["army_clearance_on"] = 1.0   # the ring counts only with it
+	var camp := MapCoords.pack_to_metres(repo, s.army_roster[code].at_px())
+	for at: Vector2i in [Play.town_m(repo, town), camp, camp + Vector2i(4000, 0)]:
+		Play.place(repo, s, code, at, ArmySystem.ORDER_GARRISON)
+		assert_true(code in ArmyGround.defenders_of(repo, s, town), "at its post, %s from the town" % (at - Play.town_m(repo, town)))
+	Play.place(repo, s, code, Play.town_m(repo, town) + Vector2i(-13000, 0), ArmySystem.ORDER_GARRISON)
+	assert_true(SiegeGround.at_town(repo, s, code, town), "within the ring of a host's camps")
+	assert_false(code in ArmyGround.defenders_of(repo, s, town), "but away from its post")
+
+
 func test_the_woken_unit_returns_with_its_losses() -> void:
 	var f := _woken()
 	var s: GameState = f.s
@@ -183,7 +199,7 @@ func test_defend_power_is_the_militias_power() -> void:
 	var b := repo.burgs[town]
 	var want := ArmyPower.power_of_arms(repo, elements, men, int(repo.bal("army_start_training")),
 		int(repo.bal("army_start_morale")), "defend", ArmyTerrain.terrain_at(repo, b.at),
-		TownMilitia.works_of_town(repo, town))
+		TownWalls.works_of(repo, s, town))
 	assert_gt(want, 0)
 	assert_eq(TownMilitia.defend_power(repo, s, town), want)
 	repo.town_militia.clear()

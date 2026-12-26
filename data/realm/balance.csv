@@ -79,8 +79,8 @@ house_sell_keep_regard,50,HOUSE SERVICE: regard at which a house sells a manor t
 house_sell_keep_dues_months,12,HOUSE SERVICE: months of unpaid dues past which a house sells such a manor
 recruit_house_min_regard,0,HOUSE SERVICE: lowest regard at which the crown recruits in a house's province
 standing_band_margin,5,FOREIGN STANDING: points past a band's edge a realm's standing must go before the stance it shows changes
-standing_lock_days,180,FOREIGN STANDING: days after the last day a realm's host stood in the realm (ForeignCourts.step_day sets host_day to each such day) before its standing can rise again
-standing_host_cross,-100,FOREIGN STANDING: the standing a realm falls to when its host crosses the crown's border
+standing_lock_days,180,FOREIGN STANDING: days after the last day a realm's host stood in the realm or the crown besieged one of its towns (ForeignCourts.step_day sets host_day to each such day) before its standing can rise again
+standing_host_cross,-100,FOREIGN STANDING: the standing a realm falls to when its host crosses the crown's border or the crown besieges one of its towns
 standing_trade_open,1,FOREIGN STANDING: a month of an open trade route raises the buyer realm's standing by this
 standing_trade_cap,25,FOREIGN STANDING: an open trade route raises a realm's standing no higher than this
 standing_trade_closed,-10,FOREIGN STANDING: closing a trade route moves the buyer realm's standing by this
@@ -117,3 +117,5 @@ plot_spare_months,6,PLOTS: a Rival or Enemy realm plots only with more than this
 plot_permille,50,PLOTS: the share per mille of the treasury above that line a realm pays the most aggrieved house each month
 plot_memory,-5,PLOTS: the house's memory of the crown moves by this when a hostile realm pays it
 plot_find_skill,15,"PLOTS: the intrigue a spymaster needs to find who paid and who was paid: the founding council's intrigue runs 3 to 13 (Quill, the opening spymaster, has 13), so the opening seat does not find a plot and a more skilled man in it does"
+town_wall_gold,4000,"SIEGES (first guess, #1634): the gold the treasury pays to wall an open town (TOWN_WALL)"
+town_wall_days,90,"SIEGES (first guess, #1634): the days of work the wall takes (TownWalls)"

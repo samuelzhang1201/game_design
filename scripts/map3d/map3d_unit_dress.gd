@@ -3,9 +3,13 @@ extends RefCounted
 ## Each map figure's tunic in its realm's colour, so
 ## the sides of a mixed fight are told apart at a glance. A figure mesh of an arm listed in
 ## GameArt.UNIT_REALM_TINT takes that table's overlay material (it paints the model's tunic mask
-## over the scene's own material, which the WAR ROOM's tin and ink keep reading) and the realm's
-## colour as its `realm_tint` instance parameter. An arm with no entry keeps its own colours; a mesh
-## not drawn from the overlay's `albedo_atlas` (a prop on its own texture) is left bare.
+## over the scene's own material, which the WAR ROOM's tin and ink keep reading) in the realm's
+## colour (`dyed`): one material for every figure of a model and a realm, never a value of the
+## figure's own, for which the renderer has few places (docs/architecture/MAP3D.md). An arm with no
+## entry keeps its own colours; a mesh not drawn from the overlay's `albedo_atlas` (a prop on its own
+## texture) is left bare.
+
+static var _dyed: Dictionary[Array, Material] = {}  ## [overlay, colour] -> that overlay in the colour
 
 
 ## The tunics, the unit's mounted commander under his realm's banner (Map3DCommanderRider), and
@@ -49,6 +53,20 @@ static func tint_of(repo: DataRepository, kingdom_code: String) -> Color:
 		float(repo.bal("map3d_unit_tint_lum")))
 
 
+## `overlay` in `colour`, its next passes too (the commander's trapper): the one copy every figure
+## of its model and that colour wears. `overlay` itself, the editor's, is never written to.
+static func dyed(overlay: Material, colour: Color) -> Material:
+	var key := [overlay, colour]
+	if not _dyed.has(key):
+		var copy := overlay.duplicate() as Material
+		if copy is ShaderMaterial:
+			(copy as ShaderMaterial).set_shader_parameter("realm_tint", colour)
+		if overlay.next_pass != null:
+			copy.next_pass = dyed(overlay.next_pass, colour)
+		_dyed[key] = copy
+	return _dyed[key]
+
+
 ## Every figure mesh of `piece` (a physical-groups piece's too, groups placed later included)
 ## wears `table`'s material for the piece's model and the realm's tint; set only where it differs.
 static func dress(repo: DataRepository, piece: Map3DPiece, kingdom_code: String, table: ArtTable) -> void:
@@ -62,16 +80,15 @@ static func paint(piece: Map3DPiece, colour: Color, table: ArtTable) -> void:
 	if mat == null:
 		return
 	var atlas: Texture2D = (mat as ShaderMaterial).get_shader_parameter("albedo_atlas") if mat is ShaderMaterial else null
-	var fresh: bool = not piece.looks.has_tint or piece.looks.tint != colour
+	var worn := dyed(mat, colour)
 	piece.looks.tint = colour
 	piece.looks.has_tint = true
 	for fig: Node in _figures(piece):
 		for m: MeshInstance3D in _bodies(fig):
 			if not _on_atlas(m, atlas):
 				continue  # a carried prop on its own texture (the archer's bow, quiver, arrow)
-			if fresh or m.material_overlay != mat:
-				m.material_overlay = mat
-				m.set_instance_shader_parameter("realm_tint", colour)
+			if m.material_overlay != worn:
+				m.material_overlay = worn
 
 
 ## Whether mesh `m` is drawn from `atlas`, the one its overlay's mask is painted on (no atlas: any mesh).

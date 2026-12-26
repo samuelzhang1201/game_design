@@ -151,7 +151,9 @@ static func detect_contacts(repo: DataRepository, state: GameState) -> void:
 	detect(repo, state, [])
 
 
-static func detect(repo: DataRepository, state: GameState, events: Array) -> void:
+## `bound`: the crown's units told to besiege, and their town (ArmyTasks.besiegers): on the road to it
+## too they pass its garrison by.
+static func detect(repo: DataRepository, state: GameState, events: Array, bound: Dictionary[String, String] = {}) -> void:
 	ArmySystem.ensure(repo, state)
 	# a column that fell back is fair game again once its march has ended; one
 	# a quiet battle let go (`let_go`, BattleSystem) meets no one until then or
@@ -196,12 +198,10 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 	var foe_px: Dictionary = {}                   # f -> where it stands, pack px (town_contact_at)
 	var scan := contact_scan(repo)                # town_contact_at's reads for the whole scan
 	var at: Dictionary = {}                       # code -> where it stands, metres
-	# the mirror: a crown besieger waits for its assault before the town's
-	# defenders, and storms them in the town battle once its record's flag is
-	# up; read only while the crown besieges somewhere
-	var crown_sieges := state.sieges.values().any(func(r: Siege) -> bool: return not r.units.is_empty())
-	var invest: Dictionary = {}   # p -> the town it besieges while the flag is down
-	var storm: Dictionary = {}    # p -> the town it storms today
+	# the mirror: a crown besieger meets the town's defenders only in the storm
+	# (SiegeStorm); read only while the crown besieges somewhere, or has units on the way to
+	var crown_sieges := not bound.is_empty() or state.sieges.values().any(func(r: Siege) -> bool: return not r.units.is_empty())
+	var invest: Dictionary = {}   # p -> the town it besieges
 	var guards: Dictionary = {}   # town -> its defenders (ArmyGround.defenders_of)
 	# A refused contact (no way between the two, a full side) is not tried again while nothing
 	# it read has changed: the scan runs every tactical substep.
@@ -210,8 +210,9 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 	var read: Dictionary = {}      # code -> what an attempt reads of that unit (_unit_sig)
 	if crown_sieges:
 		for pc: Variant in mine:
-			invest[pc] = SiegeGround.investing(repo, state, String(pc))
-			storm[pc] = SiegeGround.storming(repo, state, String(pc))
+			invest[pc] = SiegeGround.investing(state, String(pc))
+			if invest[pc] == "":
+				invest[pc] = bound.get(pc, "")
 	# Most pairs stand far apart: one glance passes them over. A crown siege reads its
 	# record, not the distance, so then every pair is read in full.
 	var near := {}   # _near_bounds, laid again after a contact acted on
@@ -232,21 +233,16 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 			var p := String(pc)
 			if held_off != "" and String(garrisons[pc]) == held_off:
 				continue    # a besieged town's garrison is met in the storm (SiegeStorm)
-			var stormed := ""
-			if crown_sieges:
-				var sieged := String(invest[pc]) if String(invest[pc]) != "" else String(storm[pc])
-				if sieged != "":
-					if not guards.has(sieged):
-						guards[sieged] = ArmyGround.defenders_of(repo, state, sieged)
-					if f in (guards[sieged] as Array):
-						if String(invest[pc]) != "":
-							continue    # the besieger waits for its assault
-						stormed = sieged
+			if crown_sieges and String(invest[pc]) != "":
+				var sieged := String(invest[pc])
+				if not guards.has(sieged):
+					guards[sieged] = ArmyGround.defenders_of(repo, state, sieged)
+				if f in (guards[sieged] as Array):
+					continue
 			if not now.has(pc):
 				now[pc] = ArmyGround.garrison_town(repo, state, p)
-			# a storm's town is the record's: the assault is the town battle there
-			var town := stormed if stormed != "" else String(now[pc])
-			if stormed == "" and town != "":
+			var town := String(now[pc])
+			if town != "":
 				var key := town + "|" + f
 				if not touch.has(key):
 					if not foe_px.has(f):
@@ -272,7 +268,7 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 			for code: String in [p, f]:
 				if not read.has(code):
 					read[code] = _unit_sig(repo, state, code)
-			var sig := hash([fields, town, stormed, read[p], read[f]])
+			var sig := hash([fields, town, read[p], read[f]])
 			if state.contact_refused.get(key) == sig:
 				refused[key] = sig
 				continue    # refused before, and nothing it read has changed since
@@ -286,7 +282,7 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 			elif by_sight and bf == null and bp == null and __join_in_sight(repo, state, p, f, events):
 				acted = true
 			elif bf == null and bp == null:
-				acted = start_battle(repo, state, p, f, town, events, stormed != "")
+				acted = start_battle(repo, state, p, f, town, events)
 				if acted and town == "":
 					# those beside the two come in before a pair of them opens a battle of its own
 					_reinforce(repo, state, mine + theirs, reach, events, refused)
@@ -578,7 +574,7 @@ static func _decline(state: GameState, p: String, f: String, b: Battle, reason: 
 
 
 ## Contact discovery after another substep never repeats daily withdrawals.
-static func discover_contacts(repo: DataRepository, state: GameState) -> Array:
+static func discover_contacts(repo: DataRepository, state: GameState, bound: Dictionary[String, String] = {}) -> Array:
 	var events: Array = []
-	detect(repo, state, events)
+	detect(repo, state, events, bound)
 	return events
