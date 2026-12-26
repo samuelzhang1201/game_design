@@ -103,13 +103,20 @@ static func __event_lines(e: Dictionary) -> Array:
 
 ## How it stands before the town, as the camp sees it.
 static func camp_lines(repo: DataRepository, state: GameState, rec: Siege) -> Array:
-	var men := SiegeTactics.pool(repo, state, Siege.of_town(state, rec.town))
+	var id := Siege.of_town(state, rec.town)
+	var men := SiegeTactics.pool(repo, state, id)
 	var lines: Array = [Msg.make("letter.siege.strength_engines" if rec.engines_built > 0 else "letter.siege.strength",
 		{"men": men, "engines": rec.engines_built}),
 		Msg.make("letter.siege.ways", {"town": rec.town, "closed": rec.closed_ways(), "ways": rec.entries.size()}),
 		SiegeTactics.walls_word(repo, rec)]
-	if rec.ladders > 0 and not SiegeTactics.ladders_ready(repo, rec):
-		lines.append(Msg.make("letter.siege.ladders_part", {"percent": SiegeTactics.ladders_percent(repo, rec)}))
+	var days := SiegeTactics.ladders_days(repo, rec, SiegeTactics.men_for(repo, state, id, "ladders"))
+	if not SiegeTactics.ladders_ready(repo, rec) and (days > 0 or rec.ladders > 0):
+		lines.append(Msg.make("letter.siege.ladders_days" if days > 0 else "letter.siege.ladders_part",
+			{"percent": SiegeTactics.ladders_percent(repo, rec), "days": days}))
+	var odds := SiegeStorm.known_odds(repo, state, id)
+	if odds >= 0:
+		var ours := clampi(roundi(odds / 100.0), 1, 9)   # tenths: he knows it no nearer
+		lines.append(Msg.make("letter.siege.odds", {"ours": ours, "theirs": 10 - ours}))
 	if rec.assault_due or rec.assault:
 		lines.append(Msg.make("letter.siege.storm_goes_in"))
 	elif SiegeStorm.possible(repo, rec):

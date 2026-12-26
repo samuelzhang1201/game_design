@@ -29,14 +29,34 @@ static func wanted(repo: DataRepository, state: GameState, id: String) -> bool:
 ## The besiegers' odds, per mille, if record `id`'s town were stormed now: those who would go in, up
 ## to battle_max_units, against all its defenders behind the works as they stand.
 static func odds(repo: DataRepository, state: GameState, id: String) -> int:
-	var town: String = state.sieges[id].town
-	var att := 0
-	for code: String in __stormers(repo, state, id).slice(0, int(repo.bal("battle_max_units"))):
-		att += int(BattleStrength.unit(repo, state, code, true, [], -1, 0, town).get("power", 0))
 	var def := 0
-	for code: String in ArmyGround.defenders_of(repo, state, town):
-		def += int(BattleStrength.unit(repo, state, code, false, [], -1, 0, town).get("power", 0))
-	return BattleRounds.odds_permille(att, def)
+	for code: String in ArmyGround.defenders_of(repo, state, state.sieges[id].town):
+		def += __power(repo, state, id, code, false)
+	return BattleRounds.odds_permille(__storm_power(repo, state, id), def)
+
+
+## The same odds as the crown's commander before the town reckons them: each defender counts for the
+## men he is seen to have (Sight.about), not for those he has. -1 when nobody defends it.
+static func known_odds(repo: DataRepository, state: GameState, id: String) -> int:
+	var def := 0
+	for code: String in ArmyGround.defenders_of(repo, state, state.sieges[id].town):
+		var men := Sight.men_of(repo, state, code)
+		if men > 0:
+			var seen := Sight.about(repo, men, int(repo.bal("player_sight_estimate_quality")), 0)
+			@warning_ignore("integer_division")  # whole power
+			def += __power(repo, state, id, code, false) * seen / men
+	return BattleRounds.odds_permille(__storm_power(repo, state, id), def) if def > 0 else -1
+
+
+static func __storm_power(repo: DataRepository, state: GameState, id: String) -> int:
+	var power := 0
+	for code: String in __stormers(repo, state, id).slice(0, int(repo.bal("battle_max_units"))):
+		power += __power(repo, state, id, code, true)
+	return power
+
+
+static func __power(repo: DataRepository, state: GameState, id: String, code: String, storms: bool) -> int:
+	return int(BattleStrength.unit(repo, state, code, storms, [], -1, 0, state.sieges[id].town).get("power", 0))
 
 
 ## The day's storms: every record whose assault flag is up, a host's or the crown's, sends its
