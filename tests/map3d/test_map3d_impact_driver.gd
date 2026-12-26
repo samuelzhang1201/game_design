@@ -77,6 +77,25 @@ func test_contact_freezes_the_pair() -> void:
 	assert_almost_eq(driver.pair_time(KEY), 0.5 + DT, 0.0001, "and the turn runs on")
 
 
+## A man who is hit is held once he has bent under the blow, a parry as it meets.
+func test_a_hit_is_held_late_and_a_parry_at_once() -> void:
+	for row: Array in [[1.0, [1.0, 1.0]], [0.0, [0.0, 0.0]]]:
+		var a := [_fig("A", Vector2(0, 10))]
+		var b := [_fig("B", Vector2(0, -10))]
+		var own := _tune()
+		own.hit = row[0]
+		own.hitstop_late_s = 0.125
+		var driver := Map3DDuelDriver.new()
+		assert_eq(_to_contact(driver, a, b, own).size(), 1, "told as it meets")
+		assert_eq(_speeds(a, b), row[1])
+		if row[0] == 1.0:
+			driver.run(_battle(a, b), DT, true, own)
+			assert_eq(_speeds(a, b), [1.0, 1.0], "1/16 s on")
+			driver.run(_battle(a, b), DT, true, own)
+			assert_eq(_speeds(a, b), [0.0, 0.0], "held 1/8 s after the contact")
+			assert_eq(driver.take_impacts(), [], "the blow is not told twice")
+
+
 ## A struck figure answers with its clip and nothing else: hit or blocked, whatever its arm,
 ## neither figure is drawn off its stand.
 func test_a_struck_figure_is_never_moved() -> void:
@@ -146,6 +165,50 @@ func test_a_far_pair_keeps_only_the_hitstop() -> void:
 		_to_contact(driver, a, b)
 		assert_eq(_speeds(a, b), [0.0, 0.0], "the hit-stop is kept %d m off" % row[0])
 		assert_eq(driver.bursts.live_count(), row[1], "the bursts %d m off" % row[0])
+
+
+## Past `full_m` a burst grows with the distance, so it stays as large on screen.
+func test_a_burst_grows_with_the_distance_past_its_full_size() -> void:
+	for row: Array in [[50.0, 2.0], [100.0, 2.0], [300.0, 6.0]]:
+		var parent := _parent()
+		var bursts := Map3DImpactBursts.new(parent, _burst_table(), 1)
+		bursts.full_m = 100.0
+		bursts.eye = Vector3(0, 0, row[0])
+		assert_true(bursts.burst("HIT", Vector3.ZERO, 2.0))
+		assert_almost_eq((parent.get_child(0) as Node3D).scale.x, row[1] as float, 0.0001, "%d m off" % row[0])
+
+
+func test_a_battle_is_watched_from_where_its_blows_show() -> void:
+	var repo := SuiteData.repo()
+	for camera: String in ["map3d_tactics_camera_m", "map3d_parley_camera_m"]:
+		assert_lt(repo.bal(camera), repo.bal("map3d_impact_near_m"), camera)
+
+
+## The burst stands at the weapon, not midway between the two; never deeper than `impact_off_m` before a man
+## who is hit, `parry_off_m` before one who parries.
+func test_a_blow_meets_at_the_weapon() -> void:
+	var art := Fixture.art({"duel": "STRIKE:ATTACK|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH", "contact": "ATTACK:0.5;BLOCK:0.5;HIT:0.5",
+		"reach": "ATTACK:0.5,1.0"})
+	for row: Array in [["HIT", 4.0, Vector3(0.5, 0, 3.0)], ["HIT", 1.2, Vector3(0.5, 0, 0.4)], ["BLOCK", 1.2, Vector3(0.5, 0, 0.7)]]:  # how far apart they stand; where it meets
+		var turn := Map3DDuelBout.Turn.new()
+		turn.kind = row[0]
+		turn.strike = "ATTACK"
+		turn.striker = _model_sized(art, Vector2(0, row[1]))
+		turn.target = _model_sized(ART, Vector2.ZERO)
+		var own := _tune()
+		own.impact_off_m = 0.4
+		own.parry_off_m = 0.7
+		var at := Map3DDuelMelee.meeting(turn, own)
+		assert_almost_eq(at, row[2] as Vector3, Vector3.ONE * 0.0001, "%s %.1f m apart" % [row[0], row[1]])
+
+
+## A figure drawn at its model's own size, facing -Z.
+func _model_sized(art: FigureArt, xz: Vector2) -> Map3DDuellist:
+	var child := Fixture.figure(null, [_anim()])
+	child.build.height_m = 2.0
+	var f := Fixture.duellist("M", 0, xz, art, child)
+	f.h = 2.0
+	return f
 
 
 func _parent() -> Node3D:
@@ -224,15 +287,17 @@ func test_the_authored_bursts_are_one_shots() -> void:
 
 
 func test_a_burst_takes_its_size() -> void:
-	var parent := Node3D.new()
-	add_child_autofree(parent)
-	var bursts := Map3DImpactBursts.new(parent, GameArt.table(GameArt.IMPACT_BURSTS), 4)
-	assert_true(bursts.burst("BLOCK", Vector3(1, 2, 3), 2.5))
-	var node := parent.get_child(0) as GPUParticles3D
-	var authored: Vector2 = ((GameArt.table(GameArt.IMPACT_BURSTS).of("BLOCK") as PackedScene).instantiate().draw_pass_1 as QuadMesh).size
-	assert_eq(node.scale, Vector3.ONE * 2.5, "its spread and speed")
-	assert_eq((node.draw_pass_1 as QuadMesh).size, authored * 2.5, "and its particles (a node's scale never reaches them)")
-	assert_true(bursts.burst("BLOCK", Vector3.ZERO, 1.0))
-	assert_eq(((parent.get_child(1) as GPUParticles3D).draw_pass_1 as QuadMesh).size, authored, "each node its own quad")
-	assert_eq(node.global_position, Vector3(1, 2, 3))
-	assert_null(node.owner, "a save never writes it")
+	for row: Array in [["BLOCK", 1.0], ["HIT", 2.5]]:  # dust faces the camera, and no node's scale reaches it: its quad is sized
+		var kind: String = row[0]
+		var parent := _parent()
+		var bursts := Map3DImpactBursts.new(parent, GameArt.table(GameArt.IMPACT_BURSTS), 4)
+		assert_true(bursts.burst(kind, Vector3(1, 2, 3), 2.5))
+		var node := parent.get_child(0) as GPUParticles3D
+		var scene := autofree((GameArt.table(GameArt.IMPACT_BURSTS).of(kind) as PackedScene).instantiate()) as GPUParticles3D
+		var authored := (scene.draw_pass_1 as QuadMesh).size
+		assert_eq(node.scale, Vector3.ONE * 2.5, kind + ": its spread and speed")
+		assert_eq((node.draw_pass_1 as QuadMesh).size, authored * (row[1] as float), kind + ": sized once, by its node or its quad")
+		assert_true(bursts.burst(kind, Vector3.ZERO, 1.0))
+		assert_eq(((parent.get_child(1) as GPUParticles3D).draw_pass_1 as QuadMesh).size, authored, "each node its own quad")
+		assert_eq(node.global_position, Vector3(1, 2, 3))
+		assert_null(node.owner, "a save never writes it")

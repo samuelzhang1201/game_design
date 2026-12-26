@@ -22,8 +22,11 @@ var rest_min_s := 0.0  ## the shortest guard after a turn
 var rest_max_s := 0.0  ## the longest
 var open_max_s := 0.0  ## the longest guard before a pair's first turn
 var hitstop_s := 0.0  ## how long both hold still as a blow meets
+var hitstop_late_s := 0.0  ## how long after a HIT meets they do
 var swing_lead_s := 0.0  ## how long before that its whoosh is told
 var impact_at_h := 0.5  ## how high a blow meets, figure heights
+var impact_off_m := 0.0  ## how far before the centre of a man who is hit at least, model metres
+var parry_off_m := 0.0  ## and of one who parries: where his shield is
 
 
 static func of(repo: DataRepository) -> Map3DDuelTune:
@@ -41,8 +44,11 @@ static func of(repo: DataRepository) -> Map3DDuelTune:
 	out.rest_max_s = repo.bal("map3d_duel_rest_max_s")
 	out.open_max_s = repo.bal("map3d_duel_open_max_s")
 	out.hitstop_s = repo.bal("map3d_melee_hitstop_s")
+	out.hitstop_late_s = repo.bal("map3d_melee_hitstop_late_s")
 	out.swing_lead_s = repo.bal("map3d_swing_lead_s")
 	out.impact_at_h = repo.bal("map3d_impact_at_h")
+	out.impact_off_m = repo.bal("map3d_impact_off_m")
+	out.parry_off_m = repo.bal("map3d_impact_parry_off_m")
 	return out
 
 
