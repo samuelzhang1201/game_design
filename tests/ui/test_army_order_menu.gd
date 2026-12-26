@@ -532,7 +532,7 @@ func test_a_unit_round_a_town_opens_its_own_orders_not_a_list() -> void:
 	for i in menu.item_count:
 		for label: String in labels:
 			assert_false(menu.get_item_text(i).begins_with(label), "no row names a unit: %s" % label)
-	assert_eq(_supply_ids(menu), _land_supply_ids(), "the unit's own order rows, then its supply rows")
+	assert_eq(_supply_ids(menu), _land_supply_ids() + [ArmyOrderMenu.DRILL], "the unit's own order rows, its supply rows, then the drill")
 
 
 ## Add waypoint keeps the point and aims on; the
