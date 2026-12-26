@@ -869,10 +869,10 @@ msgid "battle.reason.rite_prayed"
 msgstr "战前，国王与将士一同跪下祈祷。"
 
 msgid "battle.reason.rite_raised"
-msgstr "国王在阵前将{character}擢升为方旗骑士。"
+msgstr "国王在阵前将{character}册封为方旗骑士。"
 
 msgid "battle.reason.rite_slighted"
-msgstr "国王将{character}擢升为方旗骑士，名望不输于他的人却被略过。"
+msgstr "国王将{character}册封为方旗骑士，名望不输于他的人却被略过。"
 
 msgid "battle.reason.rite_struck"
 msgstr "传令官尚未归阵，国王便下令进攻。"
@@ -959,7 +959,7 @@ msgid "battle.rite.answer.pray"
 msgstr "跪下祈祷"
 
 msgid "battle.rite.answer.raise"
-msgstr "擢升方旗骑士"
+msgstr "册封方旗骑士"
 
 msgid "battle.rite.answer.strike"
 msgstr "立即进攻"
@@ -977,7 +977,7 @@ msgid "battle.rite.gain.raise_house"
 msgstr "{house}家族在国中每人对你的好感增加 {amount}。"
 
 msgid "battle.rite.gain.strike"
-msgstr "敌军猝不及防：第一轮交锋实力减少 {percent}%。"
+msgstr "敌军措手不及：第一轮交锋实力减少 {percent}%。"
 
 msgid "battle.rite.price.pray"
 msgstr "敌军占得先手：第一轮交锋实力增加 {percent}%。"
@@ -15849,10 +15849,10 @@ msgid "letter.battle.rite_pray"
 msgstr "在{place}，两军交锋之前，国王与将士一同跪下祈祷。"
 
 msgid "letter.battle.rite_raise"
-msgstr "在{place}，两军交锋之前，国王剪去{character}枪旗的燕尾，擢升他为方旗骑士。"
+msgstr "在{place}，两军交锋之前，国王剪去{character}枪旗的燕尾，册封他为方旗骑士。"
 
 msgid "letter.battle.rite_strike"
-msgstr "在{place}，国王下令立即进攻，敌军猝不及防。"
+msgstr "在{place}，国王下令立即进攻，敌军措手不及。"
 
 msgid "letter.battle.scout_doing_march"
 msgstr "正向{compass}行进"
