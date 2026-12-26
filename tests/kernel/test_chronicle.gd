@@ -166,7 +166,7 @@ func test_a_text_names_the_figures_its_ending_asks_for() -> void:
 	for stage: String in ["gap_again", "sermons"]:
 		crowd.stage = stage
 		var help := __words(__story(s, CROWD).help)
-		assert_string_contains(help, "39600")
+		assert_string_contains(help, "39,600")
 		assert_string_contains(help, "45")
 		assert_string_contains(help, "6 months")
 		assert_false(help.contains("{"), help)
