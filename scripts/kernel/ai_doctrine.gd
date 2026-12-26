@@ -17,6 +17,7 @@ var target_kinds: Array[String] = []
 var leave_after_days := 0         ## it goes home after them, 0 for never
 var muster_days := 0              ## it gathers so long at its camp, at first and whenever it has come home (EnemyMuster)
 var muster_morale := 0            ## and until its columns have this much heart
+var comes_again := 0              ## how many times it sets out again after it came home, -1 for always
 var hold_days := 0                ## how long it stays in a town it took, 0 for good
 var garrison_permille := 0        ## the men it leaves there
 var siege_shares: Dictionary[String, int] = {}   ## a tactic of AiDoctrine.SIEGE_TACTICS -> the men it gets
@@ -37,6 +38,7 @@ static func of(line: CsvLine) -> AiDoctrine:
 	out.leave_after_days = line.whole("leave_after_days")
 	out.muster_days = line.whole("muster_days")
 	out.muster_morale = line.whole("muster_morale")
+	out.comes_again = line.whole("comes_again")
 	out.hold_days = line.whole("hold_days")
 	out.garrison_permille = line.whole("garrison_permille")
 	for tactic: String in AiDoctrine.SIEGE_TACTICS:

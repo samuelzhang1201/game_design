@@ -20919,6 +20919,15 @@ msgstr "游戏无法启动：游戏数据缺失或已损坏。\n\n{why}\n\n重�
 msgid "ui.ledger.realm"
 msgstr "王国"
 
+msgid "ui.ledger.search.planned"
+msgstr "尚未建成"
+
+msgid "ui.ledger.search.pool"
+msgstr "储备"
+
+msgid "ui.ledger.search.type"
+msgstr "种类"
+
 msgid "ui.manors.all_realms"
 msgstr "所有王国"
 
