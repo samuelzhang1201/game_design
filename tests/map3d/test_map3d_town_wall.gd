@@ -208,3 +208,10 @@ func test_only_so_many_walls_are_built_at_once() -> void:
 	layer.free()
 	assert_null(held.building)
 	ctx.repo.balance["frame_share_ms"] = 0.0
+
+
+func test_a_layer_not_yet_bound_does_nothing() -> void:
+	var layer := Map3DLayerWalls.new()
+	add_child_autofree(layer)
+	layer._process(0.0)
+	assert_false(layer.__starting.pending)

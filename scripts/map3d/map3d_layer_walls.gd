@@ -164,6 +164,8 @@ func finish() -> void:
 
 
 func _process(_delta: float) -> void:
+	if ctx == null:
+		return
 	if not __settled and __jobs.size() < WORKERS and not (houses_layer != null and houses_layer.is_busy()):
 		FrameShare.soon(ctx.share, __starting)
 	else:
