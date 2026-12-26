@@ -374,7 +374,7 @@ func test_an_open_battle_window_follows_a_change_of_language() -> void:
 	await _follows(battles.prisoner_panel, func() -> void: battles.prisoner_panel.show_view(held))
 	battles.prisoner_panel.hide()
 	battles.open_reports()
-	var result := BattlePresentation.Result.new()
+	var result := BattleView.Result.new()
 	result.told = KingReport.Told.new()
 	result.told.battle_id = 7
 	result.told.place = Msg.make("letter.the_field")

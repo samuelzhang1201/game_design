@@ -166,7 +166,7 @@ static func _advance(repo: DataRepository, state: GameState, step: int) -> void:
 
 ## Whether the king is at the battle `battle_id`; false for one that is over.
 static func present(repo: DataRepository, state: GameState, battle_id: int) -> bool:
-	var battle := BattleSystem.battle_by_id(state, battle_id)
+	var battle := Battle.by_id(state, battle_id)
 	return battle != null and attends(repo, state, battle)
 
 
@@ -189,7 +189,7 @@ static func attends_event(repo: DataRepository, state: GameState, event: Diction
 static func attends_battle_of(repo: DataRepository, state: GameState, code: String) -> bool:
 	if not state.regiments.has(code):
 		return false
-	var battle := BattleSystem.battle_of(state, code)
+	var battle := Battle.of(state, code)
 	return battle != null and attends(repo, state, battle)
 
 
@@ -205,7 +205,7 @@ static func morale_support(repo: DataRepository, state: GameState, code: String)
 	var reg := Units.row(repo, code, state)
 	if reg == null or Units.is_foe(state, code):
 		return 0
-	var battle := BattleSystem.battle_of(state, code)
+	var battle := Battle.of(state, code)
 	if battle == null or not __within(repo, state, battle.att.units + battle.def.units, battle.at(), false, int(repo.bal("king_command_radius_m"))):
 		return 0
 	return int(repo.bal("king_battle_morale_support"))

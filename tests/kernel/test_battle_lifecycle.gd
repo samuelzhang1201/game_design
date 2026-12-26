@@ -116,7 +116,7 @@ func _one_tier(att_loss: int, def_loss: int, share: int, att_morale: int, def_mo
 
 
 func _in_battle(s: GameState, code: String) -> bool:
-	return BattleSystem.battle_of(s, code) != null
+	return Battle.of(s, code) != null
 
 
 func _kinds(events: Array, kind: String) -> Array:
@@ -376,7 +376,7 @@ func test_battle_keeps_its_id_beyond_five_rounds_and_rout_until_separation() -> 
 	var routed_id := battle.id
 	assert_eq(battle.flight.routed_side, "def")
 	assert_eq(BattleOrders.kind(battle, "def"), "retreat")
-	assert_eq(BattleSystem.battle_of(s2, p).id, routed_id)
+	assert_eq(Battle.of(s2, p).id, routed_id)
 	assert_eq(ArmyRoute.order_of(repo, s2, p), ArmySystem.ORDER_MARCH, "the routed fall back to a town")
 	assert_eq(s2.regiments[p].tie.disengaging, 1)
 	assert_eq(s2.foes[f].order, ArmySystem.ORDER_GARRISON, "the winner holds the field")

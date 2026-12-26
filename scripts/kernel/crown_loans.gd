@@ -5,6 +5,11 @@ extends RefCounted
 ## its family, "guilds", or a foreign kingdom's code. A loan is answered at
 ## once. Its record is a CrownLoan, on a CrownLoan.Security.
 
+## The realm's merchants speak through their guildmaster (TRADE_ROUTE_SET):
+## no roles.csv column names the guild — his row has no seat and the
+## `celebrity` category — so the id is named here, and a campaign without
+## him simply has no one to anger.
+const GUILDMASTER := "char_guildmaster_tessa"
 const GUILDS := "guilds"
 
 ## The lender a player or the model named: a house of the realm by its family
@@ -51,7 +56,7 @@ static func lender_regard(repo: DataRepository, state: GameState, lender: String
 		"house":
 			return HouseContract.regard(repo, state, lender)
 		"guilds":
-			var c: Character = state.characters.get(ActionSystem.GUILDMASTER, null)
+			var c: Character = state.characters.get(GUILDMASTER, null)
 			return c.opinion if c != null else 0
 		"realm":
 			return ForeignCourts.standing(state, lender)
@@ -229,7 +234,7 @@ static func repay_refusal(_repo: DataRepository, state: GameState, id: Variant) 
 	var loan := CrownLoan.of(state, int(id)) if GameState.is_whole_count(id) else null
 	if loan == null:
 		return Msg.make("order.refused.no_such_loan", {"loan": str(id)})
-	if BattleOrders.available_gold(state) < loan.owed():
+	if Purses.available_gold(state) < loan.owed():
 		return Msg.make("order.refused.loan_short", {"gold": loan.owed()})
 	return Msg.ok()
 
@@ -421,8 +426,8 @@ static func __remember(repo: DataRepository, state: GameState, lender: String, m
 			HouseContract.ensure(repo, state)
 			HouseContract.remember(repo, state, lender, memory, why)
 		"guilds":
-			if state.characters.has(ActionSystem.GUILDMASTER):
-				(state.characters[ActionSystem.GUILDMASTER] as Character).change_opinion(memory, why, state.tick)
+			if state.characters.has(GUILDMASTER):
+				(state.characters[GUILDMASTER] as Character).change_opinion(memory, why, state.tick)
 		"realm":
 			ForeignCourts.move(repo, state, lender, standing, why)
 

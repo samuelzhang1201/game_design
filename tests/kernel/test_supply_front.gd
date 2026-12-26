@@ -42,7 +42,7 @@ func before_each() -> void:
 	var towns: Array = TownStores.realm_towns(repo, s)
 	towns.sort()
 	for t: String in towns:
-		var km := _px_km(SupplyLines.burg_px(repo, t).distance_to(rear))
+		var km := _px_km(MapManors.burg_px(repo, t).distance_to(rear))
 		if km >= 20.0 and km <= 80.0:
 			town = t
 			break
@@ -64,7 +64,7 @@ func _px_km(px: float) -> float:
 
 ## Stands the column on the ray from the rear to the town, `excess` km nearer the rear than the town.
 func _place(excess: float) -> void:
-	var t := SupplyLines.burg_px(repo, town)
+	var t := MapManors.burg_px(repo, town)
 	var d := t.distance_to(rear) - excess * 1000.0 / float(MapCoords.metres_per_pack_px(repo))
 	var at := MapCoords.pack_to_metres(repo, rear + (t - rear).normalized() * d)
 	Regiment.edit_of(s, code).x_m = at.x
@@ -156,7 +156,7 @@ func test_the_home_town_refill_is_not_touched() -> void:
 		var towns: Array = TownStores.realm_towns(repo, s)
 		towns.sort()
 		for t: String in towns:
-			if _px_km(SupplyLines.burg_px(repo, t).distance_to(rear)) > _px_km(at.distance_to(rear)) + 6.0:
+			if _px_km(MapManors.burg_px(repo, t).distance_to(rear)) > _px_km(at.distance_to(rear)) + 6.0:
 				ahead = t
 				break
 		if ahead == "":

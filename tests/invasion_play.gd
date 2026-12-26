@@ -78,7 +78,7 @@ static func unattended_choice(repo: DataRepository, s: GameState, decision: Dict
 		"encounter":
 			return "continue"
 		BattleParley.KIND:
-			return BattleParley.commander_choice(repo, s, BattleSystem.battle_by_id(s, int(decision["battle_id"])), decision)
+			return BattleParley.commander_choice(repo, s, Battle.by_id(s, int(decision["battle_id"])), decision)
 		BattleTacticChoice.KIND:
 			return BattleTacticChoice.AS_PICKED
 	return ""

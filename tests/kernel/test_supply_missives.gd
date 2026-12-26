@@ -305,4 +305,4 @@ func test_the_cut_letter_says_where() -> void:
 		"by": kingdom, "at": at}])
 	assert_eq(Words.text(repo, s, m.facts[0].told()), "The road from %s to %s is cut near %s by %s." % [
 		repo.burgs[town].label, Units.label_of(repo, code),
-		Intel.place_label(repo, s, at), repo.kingdoms[kingdom].label])
+		MapManors.place_label(repo, s, at), repo.kingdoms[kingdom].label])

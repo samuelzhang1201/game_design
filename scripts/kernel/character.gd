@@ -38,7 +38,7 @@ func change_attribute(name: String, delta: int, reason: Variant, tick: int) -> v
 	attribute_log.append(Change.Entry.of(tick, name, "", reason).by(delta, true))
 
 ## Whether the person died of age or illness: their health is gone (EventEffects
-## `die`). One who fell in battle keeps his health; MilitaryRoster.is_dead knows both.
+## `die`). One who fell in battle keeps his health; MilitaryIndex.is_dead knows both.
 func is_dead() -> bool:
 	return attributes.has("health") and int(attributes["health"]) <= 0
 

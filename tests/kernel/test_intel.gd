@@ -152,10 +152,10 @@ func test_words_and_numbers() -> void:
 
 func test_the_stance_comes_from_the_packs_diplomacy() -> void:
 	var realm := repo.resolve_realm("player_realm")
-	assert_eq(Intel.stance_of(repo, null, realm), Intel.OUR_REALM)
+	assert_eq(ForeignCourts.stance_of(repo, null, realm), ForeignCourts.OUR_REALM)
 	for key in repo.pack_stances:
 		if key.begins_with(realm + ">"):
-			assert_eq(Intel.stance_of(repo, null, key.get_slice(">", 1)), repo.pack_stances[key])
+			assert_eq(ForeignCourts.stance_of(repo, null, key.get_slice(">", 1)), repo.pack_stances[key])
 			return
 
 
@@ -211,13 +211,13 @@ func test_place_label_names_the_manor_and_its_province() -> void:
 	var cell: int = int(cells[0])
 	var px := MapTerrain.cell_center(repo, repo.cells[cell])
 	var want := "%s (%s)" % [MapManors.label_of(repo, cell), repo.provinces[home].label]
-	assert_eq(Intel.place_label(repo, s, px), want)
+	assert_eq(MapManors.place_label(repo, s, px), want)
 
 
 func test_place_label_names_the_open_sea() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	assert_eq(Intel.place_label(repo, s, Vector2(-999999.0, -999999.0)), Msg.make("intel.open_sea"))
-	assert_eq(Words.text(repo, s, Intel.place_label(repo, s, Vector2(-999999.0, -999999.0))), "the open sea")
+	assert_eq(MapManors.place_label(repo, s, Vector2(-999999.0, -999999.0)), Msg.make("intel.open_sea"))
+	assert_eq(Words.text(repo, s, MapManors.place_label(repo, s, Vector2(-999999.0, -999999.0))), "the open sea")
 
 
 ## An estimate with no width is one number, and nothing is "none", never
@@ -257,7 +257,7 @@ func test_a_point_report_answers_a_manor_query_by_distance_alone() -> void:
 	var cell := _foreign_manor_cell(s)
 	var a := _manor_subj(cell)
 	var near := MapTarget.point(Vector2(float(a.at.x) + 0.5, float(a.at.y)))
-	assert_eq(MapTargets.province_in(repo, near, s), MapTargets.province_in(repo, a, s), "the point lies in the same province")
+	assert_eq(MapManors.province_at(repo, near, s), MapManors.province_at(repo, a, s), "the point lies in the same province")
 	MissiveLog.add(repo, s, Missive.new("spy", "credible", 4, near, "near",
 		[Missive.Span.new("troops_foreign", "Foreign troops nearby", 100, 300)]))
 	assert_eq(Words.text(repo, s, Intel.fact(repo, s, a, "troops_foreign", 200)["text"]), "≈ 100–300")
@@ -430,7 +430,7 @@ func test_place_label_drops_empty_parentheses() -> void:
 	for id: int in ids:
 		if MapManors.province_of(repo, id, s) != "":
 			continue
-		var got := Words.text(repo, s, Intel.place_label(repo, s, MapTerrain.cell_center(repo, repo.cells[id])))
+		var got := Words.text(repo, s, MapManors.place_label(repo, s, MapTerrain.cell_center(repo, repo.cells[id])))
 		assert_false(got.contains("()"), got)
 		assert_eq(got, MapManors.label_of(repo, id))
 		return

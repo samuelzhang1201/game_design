@@ -24,7 +24,7 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 		var code := String(c)
 		if restrict_to_codes and not code in allowed_codes:
 			continue
-		if BattleRetreat.may_withdraw(state, code):
+		if Units.may_withdraw(state, code):
 			resume_departure(repo, state, code, state.regiments[code])
 		var entry := Regiment.edit_of(state, code)
 		var origin := entry.at()
@@ -49,7 +49,7 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 			ArmyGround.leave(repo, state, code)
 		if arrived_today:
 			var halted_by := entry.march.halted_by
-			if BattleSystem.battle_of(state, code) == null and (halted_by == "" or not ground.enemies(code, halted_by)):
+			if Battle.of(state, code) == null and (halted_by == "" or not ground.enemies(code, halted_by)):
 				# a column halted before a unit it is not at war with camps on the
 				# side it came from; before an enemy it stands where it halted
 				ArmyGround.settle(repo, state, code, entry.at() if halted_by != "" else CampSlots.NONE)
@@ -83,14 +83,14 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 		var code := String(c)
 		if restrict_to_codes and not code in allowed_codes:
 			continue
-		if BattleRetreat.may_withdraw(state, code):
+		if Units.may_withdraw(state, code):
 			resume_departure(repo, state, code, state.foes[code])
 			var fe := Regiment.edit_of(state, code)
 			var aim := Vector2i(fe.dest_x_m, fe.dest_y_m)
 			if march_one(repo, state, code, fe, state.absolute_day(), ground, pace_divisor,
 					substep_index, int(daily_budgets.get(code, -1))).arrived:
 				var hb := fe.march.halted_by
-				if BattleSystem.battle_of(state, code) == null and hb != "" and not ground.enemies(code, hb):
+				if Battle.of(state, code) == null and hb != "" and not ground.enemies(code, hb):
 					spread_foe(repo, state, code, fe, aim, ground)
 			ground.moved(code, state.foes[code])
 	return arrived
@@ -187,16 +187,16 @@ static func arrival_headline(repo: DataRepository, state: GameState, code: Strin
 	if blocked != "":
 		return Msg.make("news.army.road_blocked", {"regiment": code,
 			"blocker": Units.label_of(repo, blocked, state, blocked),
-			"place": Intel.place_label(repo, state, Units.position_of(repo, state, reg))})
+			"place": MapManors.place_label(repo, state, Units.position_of(repo, state, reg))})
 	if ArmyAttack.foe_of(state, code) != "":
 		return ""   # its foe may have moved on, and it is sent on in the morning: the attack says itself how it ends
 	var halted_by := own.march.halted_by if own != null else ""
 	if halted_by != "":
 		return Msg.make("news.army.halt_short", {"regiment": code,
 			"blocker": Units.label_of(repo, halted_by, state, halted_by),
-			"place": Intel.place_label(repo, state, Units.position_of(repo, state, reg))})
+			"place": MapManors.place_label(repo, state, Units.position_of(repo, state, reg))})
 	return Msg.make("news.army.arrived", {"regiment": code,
-		"place": Intel.place_label(repo, state, Units.position_of(repo, state, reg))})
+		"place": MapManors.place_label(repo, state, Units.position_of(repo, state, reg))})
 
 
 ## Where the day now running's march leaves a regiment whose state row is `entry`
@@ -268,7 +268,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 					retire_column(saved, current)
 					ground.moved(code, current)
 					continue
-			if not BattleRetreat.may_withdraw(state, code) or current.tie.captured:
+			if not Units.may_withdraw(state, code) or current.tie.captured:
 				saved.x_m = current.x_m
 				saved.y_m = current.y_m
 				saved.order = ArmySystem.ORDER_GARRISON
@@ -310,13 +310,13 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 					if command_changed:
 						current.x_m = saved.x_m
 						current.y_m = saved.y_m
-						if current.order == ArmySystem.ORDER_GARRISON and BattleSystem.battle_of(state, code) == null:
+						if current.order == ArmySystem.ORDER_GARRISON and Battle.of(state, code) == null:
 							current.dest_x_m = current.x_m
 							current.dest_y_m = current.y_m
 							ArmyGround.settle(repo, state, code)
 					else:
 						_publish_march_state(current, saved)
-						if BattleSystem.battle_of(state, code) == null and (halted_by == "" or not ground.enemies(code, halted_by)):
+						if Battle.of(state, code) == null and (halted_by == "" or not ground.enemies(code, halted_by)):
 							ArmyGround.settle(repo, state, code, saved.at() if halted_by != "" else CampSlots.NONE)
 						var before := ground.unit(halted_by)
 						if before != null:
@@ -332,7 +332,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 							WarDrafts.strike(state, code)
 				else:
 					var halted_by := saved.march.halted_by
-					if BattleSystem.battle_of(state, code) == null and halted_by != "" and not ground.enemies(code, halted_by):
+					if Battle.of(state, code) == null and halted_by != "" and not ground.enemies(code, halted_by):
 						# The halt made the halt point its destination (halt_before): round that, the column stays
 						# where it is. It takes a slot round the point it was bound for.
 						var halt_aim := saved.march.halt_aim_m
@@ -353,7 +353,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 				if command_changed:
 					current.x_m = saved.x_m
 					current.y_m = saved.y_m
-					if substep_index >= pace_divisor - 1 and current.order == ArmySystem.ORDER_GARRISON and BattleSystem.battle_of(state, code) == null:
+					if substep_index >= pace_divisor - 1 and current.order == ArmySystem.ORDER_GARRISON and Battle.of(state, code) == null:
 						current.dest_x_m = current.x_m
 						current.dest_y_m = current.y_m
 						ArmyGround.settle(repo, state, code)
@@ -428,7 +428,7 @@ static func march_one(repo: DataRepository, state: GameState, code: String, entr
 		substep_index := 0, daily_budget := -1, step_budget := -1) -> MarchWalk:
 	var today := MarchWalk.new()
 	# its battle's round is still being written
-	var fighting := BattleSystem.battle_of(state, code)
+	var fighting := Battle.of(state, code)
 	today.held = fighting != null and fighting.pending_round != null
 	if not today.held:
 		today.arrived = __walk_one(repo, state, code, entry, abs_day, today, ground, pace_divisor,
@@ -443,7 +443,7 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 		substep_index: int, daily_budget: int, step_budget: int) -> bool:
 	if entry.tie.captured:
 		return false
-	if not BattleRetreat.may_withdraw(state, code) \
+	if not Units.may_withdraw(state, code) \
 			or entry.order != ArmySystem.ORDER_MARCH \
 			or Units.row(repo, code, state) == null:
 		return false

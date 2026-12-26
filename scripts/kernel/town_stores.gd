@@ -80,7 +80,7 @@ static func nearest_first(repo: DataRepository, state: GameState, burg: String) 
 	var by_town: Dictionary = near[key]
 	if by_town.has(burg):
 		return by_town[burg]
-	var at := SupplyLines.burg_px(repo, burg)
+	var at := MapManors.burg_px(repo, burg)
 	var ranked: Array = []
 	for code: String in realm_towns(repo, state):
 		if code != burg:

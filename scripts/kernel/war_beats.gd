@@ -169,7 +169,7 @@ static func gone(repo: DataRepository, state: GameState, host: String) -> bool:
 		return false
 	var player := repo.resolve_realm("player_realm")
 	for c: String in live:
-		if BattleSystem.battle_of(state, c) != null or MapOwnership.owner_of(repo, state,
+		if Battle.of(state, c) != null or MapOwnership.owner_of(repo, state,
 				ArmyTerrain.province_of(repo, state, Units.row(repo, c, state))) == player:
 			return false
 	return true

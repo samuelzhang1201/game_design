@@ -269,7 +269,7 @@ func test_remote_fulfillment_is_hidden_until_its_receipt_arrives() -> void:
 
 ## The results and the prisoners of a view as rows, to be compared by what they say.
 static func _results(results: Array) -> Array:
-	return results.map(func(result: BattlePresentation.Result) -> Array:
+	return results.map(func(result: BattleView.Result) -> Array:
 		return [result.told.to_dict(), result.received_day, StateRecord.save_list(result.settlements)])
 
 

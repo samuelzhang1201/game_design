@@ -247,7 +247,7 @@ static func scout_day(repo: DataRepository, state: GameState) -> void:
 	for unit: String in hostile:
 		if touching.has(unit):
 			var seen_on := ScoutedOn.edit_of(state, unit)
-			if BattleSystem.battle_of(state, unit) != null:
+			if Battle.of(state, unit) != null:
 				pass   # the battle's own letters tell of it
 			elif ScoutedOn.is_long_ago(seen_on.contact, today, gap):
 				contact_rows.append({"foe": unit, "unit": String(touching[unit])})
@@ -422,7 +422,7 @@ static func ghost_card(repo: DataRepository, state: GameState, key: String) -> F
 	card.piece = Units.piece_of(repo, reg) if reg != null else ""
 	card.stats.append(FactCard.Stat.new("army_total", men_text, Msg.make("sighting.card.headcount", {"men_text": men_text}), "headcount"))
 	card.say("under_arms", men_text)
-	card.say("last_known_near", Intel.place_label(repo, state, at))
+	card.say("last_known_near", MapManors.place_label(repo, state, at))
 	card.say("sighted", line_of(repo, state, g))
 	return card
 

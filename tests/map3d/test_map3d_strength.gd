@@ -108,13 +108,13 @@ func test_a_bar_stands_over_its_block_and_goes_with_the_battle() -> void:
 
 func test_a_unit_on_its_way_out_has_no_bar() -> void:
 	_stand(1000, 1000)
-	var battle := BattleSystem.battle_of(state, own)
+	var battle := Battle.of(state, own)
 	assert_not_null(_bar(own), "in the line")
 	Regiment.edit_of(state, own).tie.battle_retreat = true
 	(battle.ground.cells as Dictionary).erase(own)
 	Regiment.edit_of(state, own).y_m = Units.at_m(repo, state, own).y + 9000
 	layer.refresh()
-	assert_false(BattleSystem.battle_of(state, own) == null, "the battle lists it")
+	assert_false(Battle.of(state, own) == null, "the battle lists it")
 	assert_null(_bar(own), "a unit on its road")
 	assert_not_null(_bar(foe), "the foe who holds the field keeps his")
 

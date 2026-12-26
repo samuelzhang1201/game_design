@@ -46,12 +46,6 @@ class Surrendered:
 		return out
 
 
-static func available_gold(state: GameState) -> int:
-	var gold := int(state.metrics.get("treasury", 0))
-	for order: BattleOrder in state.battle_orders.values():
-		gold -= order.reserved_gold
-	return gold
-
 static func kind(battle: Battle, side: String) -> String:
 	var order := battle.side(side).order
 	return order.kind if order != null else "hold"
@@ -74,7 +68,7 @@ static func rule_of(repo: DataRepository, action: String) -> BattleOrderRule:
 
 ## Why `request` may not be given, or may no longer be carried out.
 static func refusal(repo: DataRepository, state: GameState, request: BattleOrder.Request) -> Dictionary:
-	var battle := BattleSystem.battle_by_id(state, request.battle_id)
+	var battle := Battle.by_id(state, request.battle_id)
 	var side := request.side
 	var action := request.kind
 	if request.id == "":
@@ -108,12 +102,12 @@ static func reward_gold(repo: DataRepository, heads: int) -> int:
 static func preview(repo: DataRepository, state: GameState, request: BattleOrder.Request) -> Quote:
 	var quote := Quote.new()
 	quote.error = refusal(repo, state, request)
-	quote.available_gold = available_gold(state)
+	quote.available_gold = Purses.available_gold(state)
 	if not quote.is_ok():
 		return quote
 	if request.kind == "inspire":
 		var heads := 0
-		for code: String in BattleSystem.battle_by_id(state, request.battle_id).side(request.side).units:
+		for code: String in Battle.by_id(state, request.battle_id).side(request.side).units:
 			heads += MilitaryRoster.living(state, code)
 		quote.reserved_gold = reward_gold(repo, heads)
 	if quote.reserved_gold > 0 and quote.available_gold < quote.reserved_gold:
@@ -135,7 +129,7 @@ static func issue(repo: DataRepository, state: GameState, request: BattleOrder.R
 	var order := BattleOrder.new(request)
 	order.reserved_gold = quote.reserved_gold
 	order.reason = Msg.make("army.warrant.reward_reserved")
-	order.targets = BattleSystem.battle_by_id(state, request.battle_id).side(request.side).codes()
+	order.targets = Battle.by_id(state, request.battle_id).side(request.side).codes()
 	for code: String in order.targets:
 		order.target_counts[code] = MilitaryRoster.living(state, code)
 	state.battle_orders[request.id] = order
@@ -165,13 +159,13 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Battl
 		return order
 	var request := order.request
 	var why := refusal(repo, state, request)
-	var live := BattleSystem.battle_by_id(state, request.battle_id)
+	var live := Battle.by_id(state, request.battle_id)
 	for code: String in order.targets:
 		if live == null or not code in live.side(request.side).units:
 			why = Msg.make("order.refused.warrant_named_army_left")
 	if not Msg.is_ok(why):
 		return invalidate(repo, state, id, why)
-	var battle := BattleSystem.edit_by_id(state, request.battle_id)
+	var battle := Battle.edit_of(state, request.battle_id)
 	var side := request.side
 	var action := request.kind
 	var rule := repo.battle_orders[action]
@@ -180,7 +174,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Battl
 		var capture := surrender(repo, state, battle, side, id)
 		if not capture.is_ok():
 			return invalidate(repo, state, id, capture.error)
-		battle = BattleSystem.edit_by_id(state, request.battle_id)   # the commit may have moved the record
+		battle = Battle.edit_of(state, request.battle_id)   # the commit may have moved the record
 		result.capture_handoff = capture.handoff
 		if not capture.handoff.accepted:
 			order = BattleOrder.edit_of(state, id)
@@ -279,7 +273,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Battle, si
 	# Surrender and custody of previously held people commit together.
 	var tx := StateTx.begin(state)
 	var candidate := tx.work
-	var candidate_battle := BattleSystem.edit_by_id(candidate, battle.id)
+	var candidate_battle := Battle.edit_of(candidate, battle.id)
 	for entry_side: String in BattleSystem.SIDES:
 		for member: String in battle.side(entry_side).units:
 			BattleReport.enroll(candidate, candidate_battle, member, entry_side)
@@ -302,7 +296,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Battle, si
 	candidate.battles.assign(state.battles)
 	tx.commit(["military_cohorts", "military_rosters", "military_events", "prisoner_batches",
 		"prisoner_events", "king_state", "characters"])
-	battle = BattleSystem.edit_by_id(state, battle.id)   # the commit may have moved the record
+	battle = Battle.edit_of(state, battle.id)   # the commit may have moved the record
 	var taken: Array[MenMove.OfCohort] = moves.filter(func(move: MenMove.OfCohort) -> bool: return not StoryPeople.moves_needed(repo, state, move))
 	battle.book.personnel_entries.clear()
 	for cohort_id: String in candidate_battle.book.personnel_entries:

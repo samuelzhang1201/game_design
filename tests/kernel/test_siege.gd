@@ -264,7 +264,7 @@ func test_assault_cadence() -> void:
 	assert_eq(String(starts[0]["town"]), town, "fought at the town")
 	assert_true(g in (starts[0]["def"] as Array), "against its garrison")
 	HostSieges.settle_day(repo, s, fight)
-	var running := BattleSystem.battle_of(s, g) != null
+	var running := Battle.of(s, g) != null
 	var rec := SiegeSystem.record_of(s, main)   # none once the assault has taken the town
 	assert_eq(rec != null and rec.assault, running,
 		"the flag stands while the assault's battle lasts, and no longer")
@@ -468,8 +468,8 @@ func test_liberation_restores_a_non_default_prior_holder() -> void:
 	var buyer := MapManors.crown(s)
 	if buyer == default:
 		for p: String in MapOwnership.provinces_of(repo, s, repo.resolve_realm("player_realm")):
-			if MapObjects.house_name_of(repo, p) != default:
-				buyer = MapObjects.house_name_of(repo, p)
+			if MapManors.house_name_of(repo, p) != default:
+				buyer = MapManors.house_name_of(repo, p)
 				break
 	assert_ne(buyer, default, "a holder other than the province's own")
 	assert_true(MapManors.set_owner(repo, s, cell, buyer, "bought before the war"), "the manor changed hands")
@@ -718,14 +718,14 @@ func test_capture_mid_assault_ends_the_assault() -> void:
 	SiegeOpening.ensure_for(repo, s, main).arm_assault(true)
 	var fight := BattleSystem.settle_day(repo, s)
 	assert_eq(_of(fight, "round").size(), 1)
-	assert_false(BattleSystem.battle_of(s, g) == null, "the assault goes on")
-	var assault_id := BattleSystem.battle_of(s, g).id
+	assert_false(Battle.of(s, g) == null, "the assault goes on")
+	var assault_id := Battle.of(s, g).id
 	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
 	HostSieges.settle_day(repo, s, fight)
 	assert_eq(String(s.ai_hosts[main].mode), "HOLD")
 	for b: Battle in s.battles:
 		assert_ne(b.town, town, "no assault goes on in a fallen town")
-	assert_true(BattleSystem.battle_of(s, g) == null, "the garrison is out of it")
+	assert_true(Battle.of(s, g) == null, "the garrison is out of it")
 	assert_true(_of(BattleSystem.settle_day(repo, s), "round").filter(func(event: Dictionary) -> bool:
 		return int(event["battle_id"]) == assault_id).is_empty(), "the ended assault never resolves another round")
 
@@ -907,7 +907,7 @@ func test_a_homeward_host_remains_exposed_at_the_garrison() -> void:
 		HostMind.set_mode(s, main, mode, "test", [])
 		var fight := BattleSystem.settle_day(repo, s)
 		assert_eq(_of(fight, "start").size(), 1, mode + " does not prevent physical contact")
-		var battle := BattleSystem.battle_of(s, g)
+		var battle := Battle.of(s, g)
 		assert_not_null(battle, "the withdrawing columns remain in contact")
 		if battle == null:
 			continue
@@ -942,7 +942,7 @@ func test_a_running_assault_withdraws_without_immediate_contact_immunity() -> vo
 	assert_eq(_modes(ai, main, "RETREAT").size(), 1, "hungry: home")
 	var fight := BattleSystem.settle_day(repo, s)
 	assert_eq(_of(fight, "end").size(), 0, "homeward intent cannot end contact")
-	var battle := BattleSystem.battle_by_id(s, battle_id)
+	var battle := Battle.by_id(s, battle_id)
 	assert_not_null(battle, "the same battlefield remains until separation")
 	if battle == null:
 		return
@@ -983,7 +983,7 @@ func test_a_beaten_holding_host_still_pays_spoils_and_frees_the_town() -> void:
 	s.day = 21
 	var fight := BattleSystem.settle_day(repo, s)
 	assert_gt(_of(fight, "round").size(), 0, "a battle")
-	var battle := BattleSystem.battle_of(s, mine)
+	var battle := Battle.of(s, mine)
 	assert_false(battle == null, "the routed host remains in physical contact")
 	if battle == null:
 		return
@@ -1014,7 +1014,7 @@ func test_a_beaten_holding_host_still_pays_spoils_and_frees_the_town() -> void:
 		endings.append_array(_of(fight, "end").filter(func(event: Dictionary) -> bool: return int(event["battle_id"]) == battle_id))
 		liberated.append_array(_of(HostSieges.settle_day(repo, s, fight), "siege_liberated"))
 		spoils.append_array(_of(RaidSystem.settle_day(repo, s, fight), "raid_spoils"))
-		if BattleSystem.battle_by_id(s, battle_id) == null:
+		if Battle.by_id(s, battle_id) == null:
 			break
 	assert_eq(endings.size(), 1, "the original battlefield ends after actual separation")
 	if not endings.is_empty():

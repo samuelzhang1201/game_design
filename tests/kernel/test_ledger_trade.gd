@@ -148,7 +148,7 @@ func test_a_route_that_is_not_there_or_a_bad_flag_is_refused() -> void:
 
 func test_closing_a_route_angers_the_guildmaster_with_a_reason() -> void:
 	var k := String(_first_route()["kingdom"])
-	var g: Character = s.characters[ActionSystem.GUILDMASTER]
+	var g: Character = s.characters[CrownLoans.GUILDMASTER]
 	var was := g.opinion
 	sys.execute(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": k, "open": 0}), s)
 	assert_eq(g.opinion, was + int(data.bal("trade_close_opinion")))

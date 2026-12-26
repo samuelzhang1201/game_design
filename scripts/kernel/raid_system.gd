@@ -173,7 +173,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 			var at := MapManors.target_point_m(repo, mind.target_kind, mind.target_id)
 			if bool(r["begun"]):
 				events.append({"kind": "raid_begin", "host": h, "cell": int(r["cell"]), "day": today,
-					"place": Intel.place_label(repo, state, MapCoords.metres_to_pack(repo, at)),
+					"place": MapManors.place_label(repo, state, MapCoords.metres_to_pack(repo, at)),
 					"place_x_m": at.x, "place_y_m": at.y})
 			events.append({"kind": "raid_day", "host": h, "cell": int(r["cell"]), "day": today,
 				"take": int(r["take"]), "food": int(r["food"]), "plunder": mind.plunder,
@@ -215,7 +215,7 @@ static func _at_target(repo: DataRepository, state: GameState, h: String, mind: 
 		return false
 	for c: String in HostMind.regiments_of(state, h):
 		if state.foes[c].tie.disengaging == 1 \
-				or BattleSystem.battle_of(state, c) != null:
+				or Battle.of(state, c) != null:
 			return false
 	var kind := mind.target_kind
 	var id := mind.target_id

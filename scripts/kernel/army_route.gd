@@ -388,7 +388,7 @@ static func set_garrison(repo: DataRepository, state: GameState, code: String) -
 	entry.unset("follow_foe")
 	drop_hold(entry)
 	clear_route(entry)
-	if marching and BattleSystem.battle_of(state, code) == null:
+	if marching and Battle.of(state, code) == null:
 		ArmyGround.settle(repo, state, code)
 
 
@@ -435,7 +435,7 @@ static func march_days_between(repo: DataRepository, state: GameState, code: Str
 	var b := MapCoords.pack_to_metres(repo, to)
 	if a == b and waypoints.is_empty():
 		return 0
-	if not BattleRetreat.may_withdraw(state, code):
+	if not Units.may_withdraw(state, code):
 		return _days_cap(repo, max_days)   # its battle keeps it: no day of the walk moves it
 	var entry := Regiment.from_dict({"x_m": a.x, "y_m": a.y, "dest_x_m": b.x, "dest_y_m": b.y,
 		"order": ArmySystem.ORDER_MARCH})

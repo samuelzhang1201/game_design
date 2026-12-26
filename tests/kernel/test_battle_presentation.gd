@@ -135,7 +135,7 @@ func test_later_received_settlements_and_fulfilled_receipts_join_by_battle_witho
 		"waiting": {"status": "accepted", "request": {"id": "waiting", "kind": "ransom", "reason": "Pending ransom"}, "frozen": {"required_parties": [realm]}}},
 		state.prisoner_proposals)
 	var before := SaveLoad.state_hash(state)
-	var reports: Array[BattlePresentation.Result] = _view().detailed_reports
+	var reports: Array[BattleView.Result] = _view().detailed_reports
 	assert_eq(reports.size(), 1)
 	assert_eq(reports[0].settlements.size(), 2)
 	assert_eq([reports[0].told.personnel.own.captured, reports[0].told.personnel.own.released], [60, 0])

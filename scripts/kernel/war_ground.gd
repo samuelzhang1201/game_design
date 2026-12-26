@@ -29,7 +29,7 @@ static func reading(repo: DataRepository, state: GameState, at: Vector2, code: S
 				if c != seat and ArmySeats.camped_by(repo, state, c) == town:
 					camped += 1
 	var out := {
-		"place": Intel.place_label(repo, state, at),
+		"place": MapManors.place_label(repo, state, at),
 		"holder": MapOwnership.owner_of(repo, state, prov) if prov != "" else "",
 		"sea": sea,
 		"terrain": "sea" if sea else ArmyTerrain.terrain_at(repo, at),

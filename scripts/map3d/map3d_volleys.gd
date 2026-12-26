@@ -73,7 +73,7 @@ func shots_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, piec
 		var share_at := float(ctx.repo.figure_art(piece.build.model).contact.get("ATTACK", -1.0))
 		if share_at < 0.0:
 			continue
-		var battle := BattleSystem.battle_of(game.state(), code)
+		var battle := Battle.of(game.state(), code)
 		if battle == null or not _fires(ctx, game, battle, code, day):
 			continue  # it does not shoot: its piece's own action
 		var root := piece.build.node

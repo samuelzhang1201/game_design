@@ -244,7 +244,7 @@ static func prisoner_refusal(repo: DataRepository, state: GameState, batch: Pris
 	if batch.ransom_protected:
 		return Msg.ok()
 	var battle_id := Battle.canonical(state, batch.battle_id)
-	var battle := BattleSystem.battle_by_id(state, battle_id)
+	var battle := Battle.by_id(state, battle_id)
 	var agreed := BattleRules.agreements(battle)
 	if battle == null and state.battle_records.has(str(battle_id)):
 		agreed = state.battle_records[str(battle_id)].agreements

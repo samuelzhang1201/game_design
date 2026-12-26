@@ -46,7 +46,7 @@ func _fixture(merge := true) -> Dictionary:
 	return {"repo": repo, "state": state, "p1": p1, "p2": p2, "p3": p3, "f1": f1, "f2": f2}
 
 func _legal(f: Dictionary, unit: String, target := "") -> Array[String]:
-	var b := BattleSystem.battle_of(f.state, unit)
+	var b := Battle.of(f.state, unit)
 	return BattleRules.legal_actions(f.repo, f.state, b.id, BattleRules.side_of(b, unit), unit, target)
 
 func test_ceasefire_binds_only_its_parties_after_the_merge() -> void:
@@ -222,7 +222,7 @@ func _quarter(f: Dictionary, unit: String, value: String) -> void:
 		f.state.law_in_force["unit:" + unit] = LawsHeld.new({"quarter": law})
 
 func _offer(f: Dictionary, unit: String, id: String) -> BattleOrders.Issued:
-	var b := BattleSystem.battle_of(f.state, unit)
+	var b := Battle.of(f.state, unit)
 	return BattleOrders.issue(f.repo, f.state, BattleOrder.Request.new(id, b.id, BattleRules.side_of(b, unit), "surrender",
 		f.state.absolute_day(), {"regiment": unit}))
 

@@ -71,5 +71,5 @@ func make(repo: DataRepository, state: GameState, dev: bool = false, kernel_revi
 		var code := reg.regiment_code
 		var held := Regiment.of(state, code)
 		if held != null and held.camp_state != null:
-			_snapshot.camps[code] = Map3DSnapshot.Camp.new(held.camp_state.clone() as Regiment.Camp, BattleSystem.battle_of(state, code) != null)
+			_snapshot.camps[code] = Map3DSnapshot.Camp.new(held.camp_state.clone() as Regiment.Camp, Battle.of(state, code) != null)
 	return _snapshot

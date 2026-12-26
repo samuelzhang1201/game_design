@@ -167,7 +167,7 @@ func _offer_battle_event(state: GameState, id: int) -> Progress:
 		return offer
 	if offer.status == Progress.COMPLETE:
 		var event := offer.event
-		var battle := BattleSystem.battle_by_id(state, id)
+		var battle := Battle.by_id(state, id)
 		if battle == null:
 			battle = Battle.new()
 		var today := DayResolution.edit_of(state)
@@ -191,7 +191,7 @@ func _offer_parley(state: GameState, id: int) -> Progress:
 		DayResolution.edit_of(state).pending_decision = offer.decision
 		return offer
 	if offer.status == Progress.COMPLETE:
-		var battle := BattleSystem.battle_by_id(state, id)
+		var battle := Battle.by_id(state, id)
 		var token := battle.talk.rites.token
 		var today := DayResolution.edit_of(state)
 		today.journal.battles.append_array(offer.events)
@@ -236,7 +236,7 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 				codes.sort()
 				for code_value: Variant in codes:
 					var code := String(code_value)
-					if BattleRetreat.may_withdraw(state, code):
+					if Units.may_withdraw(state, code):
 						ArmyMarch.resume_departure(data, state, code, table[code])
 						BattleWayRound.look_ahead(data, state, code)
 					var unit: Regiment = table[code]

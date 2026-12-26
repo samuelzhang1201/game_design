@@ -16,12 +16,12 @@ const DIVISOR := Calendar.DAYS_PER_TICK * 1000 * 1000
 ## provinces, field outside) and its serving regiment with free days left
 ## (field). A regiment standing in no province counts at home.
 static func step_day(repo: DataRepository, state: GameState) -> void:
-	var at := LedgerLinks.regiment_provinces(repo, state)
+	var at := Units.provinces_now(repo, state)
 	for code: String in __paid_regiments(repo, state, at):
 		var service := Regiment.edit_of(state, code).house_service
 		if service.pay_days == null:
 			service.pay_days = Regiment.PayDays.new()
-		var key := __payer(repo, state, code, String(at[code]["province"]))
+		var key := __payer(repo, state, code, at[code])
 		service.pay_days.set(key, int(service.pay_days.get(key)) + 1)
 
 ## A month's wages, or why the crown's could not be paid.
@@ -169,9 +169,9 @@ static func unpaid_leave(repo: DataRepository, state: GameState) -> void:
 @warning_ignore("integer_division")  # whole gold, floored once
 static func month_bill(repo: DataRepository, state: GameState) -> int:
 	var total := 0
-	var at := LedgerLinks.regiment_provinces(repo, state)
+	var at := Units.provinces_now(repo, state)
 	for code: String in __paid_regiments(repo, state, at):
-		var key := __payer(repo, state, code, String(at[code]["province"]))
+		var key := __payer(repo, state, code, at[code])
 		var wage_milli := int(MilitaryQuality.profile(repo, state, code)["wage_milli"])
 		if key == "crown_home":
 			total += exact(repo, wage_milli, Calendar.DAYS_PER_TICK, 0)
@@ -200,7 +200,7 @@ static func __payer(repo: DataRepository, state: GameState, code: String, provin
 	return "house_home" if home else "house_field"
 
 ## The player's living, uncaptured regiments and fleets of `at`
-## (LedgerLinks.regiment_provinces) that have a record, sorted.
+## (Units.provinces_now) that have a record, sorted.
 static func __paid_regiments(repo: DataRepository, state: GameState, at: Dictionary) -> Array:
 	var out: Array = []
 	for code: String in at:

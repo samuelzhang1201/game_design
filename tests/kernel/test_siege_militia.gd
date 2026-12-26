@@ -136,7 +136,7 @@ func test_empty_foreign_town_raises_militia() -> void:
 	assert_eq(code, "militia:" + String(f.id), "one unit, named by its siege")
 	assert_true(s.foes.has(code) and not s.regiments.has(code), "a foe")
 	assert_eq(String(s.foes[code].host), "", "in no host")
-	assert_eq(TownMilitia.town_of(s, code), town)
+	assert_eq(Regiment.militia_town_of(s, code), town)
 	assert_eq(ArmySystem.realm_of(repo, code, s), repo.resolve_realm("raider_realm"), "the defender's")
 	assert_eq(ArmySeats.seat_of(repo, s, town), code, "on the seat")
 	assert_eq(ArmySeats.seated_in(repo, s, code), town, "it fights from the works")
@@ -275,7 +275,7 @@ func test_fall_stands_the_militia_down() -> void:
 func test_militia_round_trips_the_save() -> void:
 	var f := _foreign()
 	var s2 := GameState.from_dict((f.s as GameState).to_dict())
-	assert_eq(TownMilitia.town_of(s2, f.code), f.town)
+	assert_eq(Regiment.militia_town_of(s2, f.code), f.town)
 	assert_eq(s2.sieges[f.id].militia, [f.code])
 	assert_true(s2.army_roster.has(f.code) and s2.military_rosters.has(f.code))
 

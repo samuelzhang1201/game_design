@@ -77,7 +77,7 @@ static func __fill_stores(repo: DataRepository, state: GameState, host: String) 
 ## column, or while one of the host's is in a battle.
 static func __who_stays(repo: DataRepository, state: GameState, host: String, town: String) -> Array:
 	var live := ArmySystem.live_regiments(repo, state, host)
-	if live.any(func(c: String) -> bool: return BattleSystem.battle_of(state, c) != null):
+	if live.any(func(c: String) -> bool: return Battle.of(state, c) != null):
 		return []
 	var out := EnemyAnswer.keepers(repo, state, host, town, live)
 	return out if out.size() < live.size() else []

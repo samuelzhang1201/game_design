@@ -176,7 +176,7 @@ func open_for(code: String, at: Vector2) -> void:
 		set_item_disabled(i, not Msg.is_ok(why))
 		set_item_tooltip(i, Words.text(session.kernel.data, session.kernel.state, row.explained() if Msg.is_ok(why) else why))
 	_add_supply_rows(code)
-	if BattleSystem.battle_of(session.kernel.state, code) != null and not drafting:
+	if Battle.of(session.kernel.state, code) != null and not drafting:
 		add_item(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.battlefield_orders"), BATTLE)
 	if not drafting:
 		__add_foe_rows(ArmyFoeOrders.in_battle(session, _codes))
@@ -399,7 +399,7 @@ func _plan() -> Dictionary:
 		var days := CourierSystem.arrival_days(session.kernel.data, session.kernel.state, code, _pending, Vector2(-1, -1), -1, _waypoints)
 		sub += Words.say(session.kernel.data, session.kernel.state, "ui.map.army.sub_arrives", {"n": days})
 	var who := ArmyOrderChecks.name_of(session, code) if many.size() <= 1 else Words.say(session.kernel.data, session.kernel.state, "ui.map.army.units", {"n": many.size()})
-	return {"title": Words.say(session.kernel.data, session.kernel.state, "ui.map.army.march_title", {"who": who, "place": Intel.place_label(session.kernel.data, session.kernel.state, _pending)}),
+	return {"title": Words.say(session.kernel.data, session.kernel.state, "ui.map.army.march_title", {"who": who, "place": MapManors.place_label(session.kernel.data, session.kernel.state, _pending)}),
 		"sub": sub, "rows": rows}
 
 

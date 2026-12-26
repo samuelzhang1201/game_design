@@ -27,6 +27,10 @@ const SOMETIMES: Array[String] = ["alloc", "history", "engines_built", "engine_w
 ## The figures an old save kept on the host minds (SiegeOpening.migrate erases them).
 const LEGACY := ["siege_progress", "siege_days", "siege_town", "assault", "assault_due", "starved"]
 
+## Two groups of a town's entries (Entry.group) that no convoy uses: the open country and the sea.
+const COUNTRYSIDE := "countryside"
+const SEA := "searoutes"
+
 var town := ""
 var attacker := ""
 var defender := ""
@@ -49,7 +53,7 @@ var engines_built := 0
 var engine_work := 0
 var engine_wear := 0
 var breach := false
-## Entry id (a pack route's code, or SiegeBlockade.COUNTRYSIDE) -> its entry.
+## Entry id (a pack route's code, or COUNTRYSIDE) -> its entry.
 var entries: Dictionary[String, Entry] = {}
 ## A town with no TownStores: its food left, supply units; a crown town keeps 0.
 var stores := 0

@@ -114,7 +114,7 @@ func test_reward_respects_reservations_and_reports_actual_clamp() -> void:
 	f.state.metrics.treasury = 10.0
 	f.state.battle_orders.test = BattleOrder.new()
 	f.state.battle_orders.test.reserved_gold = 4
-	assert_eq(BattleOrders.available_gold(f.state), 6)
+	assert_eq(Purses.available_gold(f.state), 6)
 	assert_eq(BattleEvents.choose(f.repo, f.state, event.token, "rally").status, "invalid")
 	f.state.battle_orders.clear()
 	Regiment.edit_of(f.state, f.code).morale = 96
@@ -409,7 +409,7 @@ func test_a_day_whose_events_carry_no_place_is_reported_from_the_battle() -> voi
 		assert_eq(state.missives.size(), 1)
 		if state.missives.is_empty():
 			continue
-		var place := Words.text(f.repo, state, BattleSystem.place_label(f.repo, state, f.battle.town, f.battle.at()))
+		var place := Words.text(f.repo, state, MapManors.field_label(f.repo, state, f.battle.town, f.battle.at()))
 		assert_ne(place, "")
 		var letter: Missive = state.missives[0]
 		assert_eq(Words.text(f.repo, state, letter.title), "Field report: " + place)

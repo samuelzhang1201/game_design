@@ -1033,7 +1033,7 @@ func test_the_last_night_holds_wherever_the_war_left_malvern() -> void:
 			else:
 				assert_true(__take(s, lost).is_ok(), said)
 			EventSystem.new(data).apply_choice(answer, s)
-			assert_true(MilitaryRoster.is_dead(s, OLD_MAN), said)
+			assert_true(MilitaryIndex.is_dead(s, OLD_MAN), said)
 			assert_eq(s.military_cohorts[cohort].dead, 1, said)
 			assert_eq(StateRules.broken(data, s), [] as Array[String], said)
 			assert_eq(TickEngine.new(data).resolve_day(s).status, "complete", said)

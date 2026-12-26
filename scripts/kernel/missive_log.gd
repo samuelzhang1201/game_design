@@ -23,6 +23,8 @@ const RECEIPT_KINDS := ["receipt"]
 const SCOUT_KINDS := ["scout", "contact"]
 ## The page of the king's bond (Bond): one, and no other letter pushes it off (missive_keep_bond).
 const BOND_KINDS := ["bond"]
+## The answer to an inquiry of the king's (Inquiries).
+const INQUIRY := "inquiry"
 ## The word that a wave of the enemy is in the realm (BorderWatch): one a wave, and no other letter
 ## pushes it off (missive_keep_border), since it is also how the watch knows whom it has told of.
 const BORDER := "border_crossed"
@@ -80,7 +82,7 @@ static func orders_of(repo: DataRepository, state: GameState, m: Missive) -> Arr
 			out = FactionOrders.offers(repo, state, m.subject.code)
 	elif m.kind == "debate":
 		out = CouncilDebates.offers(state, m.day)
-	elif m.kind == InquiryLetter.KIND:
+	elif m.kind == INQUIRY:
 		out = Inquiries.offers(repo, state, m)
 	elif m.supply != null:
 		out = ArmyLetters.offers(repo, state, m.supply)

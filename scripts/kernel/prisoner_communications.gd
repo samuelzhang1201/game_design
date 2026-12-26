@@ -136,7 +136,7 @@ static func __send(repo: DataRepository, state: GameState, target: String, at: V
 			Courier.edit_of(state, c.id).orders.append(letter)
 			return
 	var fee := CourierSystem.fee_gold(repo, CourierKind.ORDINARY)
-	if BattleOrders.available_gold(state) < fee:
+	if Purses.available_gold(state) < fee:
 		done.error = Msg.make("order.refused.prisoner_postage_unaffordable")
 		return
 	var reason := Msg.make("world.reason.prisoner_postage")

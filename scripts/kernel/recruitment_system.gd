@@ -209,7 +209,7 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 	var refusals: Array = []
 	if available < total:
 		refusals.append(Msg.make("order.refused.recruit_short_civilians", {"available": available}))
-	if BattleOrders.available_gold(state) < gold:
+	if Purses.available_gold(state) < gold:
 		refusals.append(Msg.make("order.refused.recruit_short_gold", {"gold": gold}))
 	if refusals.size() == 1:
 		offer.error = refusals[0]

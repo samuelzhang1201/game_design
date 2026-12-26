@@ -192,7 +192,7 @@ static func __orders(_repo: DataRepository, state: GameState, out: Array[String]
 		__want(out, order.reserved_gold >= 0 and (order.status == BattleOrder.PENDING or order.reserved_gold == 0),
 			"warrant %s is %s and keeps %d gold" % [id, order.status, order.reserved_gold])
 		if order.status == BattleOrder.PENDING:
-			__want(out, BattleSystem.battle_by_id(state, order.request.battle_id) != null, "warrant %s waits for a battle that is over" % id)
+			__want(out, Battle.by_id(state, order.request.battle_id) != null, "warrant %s waits for a battle that is over" % id)
 	for unit: String in state.unit_tasks:
 		var tasks: UnitTasks = state.unit_tasks[unit]
 		__want(out, tasks.current_id == "" or tasks.current() != null, "%s has the unknown task %s" % [unit, tasks.current_id])
@@ -211,7 +211,7 @@ static func __seats(repo: DataRepository, state: GameState, out: Array[String]) 
 		__want(out, repo.burgs.has(town) and row != null, "%s has the seat of %s" % [code, town])
 		__want(out, not sits.has(code), "%s has the seats of %s and %s" % [code, sits.get(code), town])
 		sits[code] = town
-		if state.regiments.has(code) and TownMilitia.town_of(state, code) == "":   # a militia stands beside a point that is taken
+		if state.regiments.has(code) and Regiment.militia_town_of(state, code) == "":   # a militia stands beside a point that is taken
 			__want(out, MapCoords.within_m(Units.at_m(repo, state, code), MapManors.town_point_m(repo, town), int(CampSlots.town_reach_m(repo, town))),
 				"%s has the seat of %s and stands %d m off it" % [code, town, Vector2(Units.at_m(repo, state, code) - MapManors.town_point_m(repo, town)).length()])
 

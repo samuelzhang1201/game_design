@@ -249,8 +249,8 @@ func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
 	var couriers: Array = s.couriers.filter(func(c: Courier) -> bool: return c.kind == CourierKind.KING_REPORT)
 	assert_eq(couriers.size(), 2, "one physical report courier per battlefield")
 	for courier: Courier in couriers:
-		var fought := BattleSystem.battle_by_id(s, courier.first().battle_id)
-		var place := Words.text(repo, s, BattleSystem.place_label(repo, s, fought.town, fought.at()))
+		var fought := Battle.by_id(s, courier.first().battle_id)
+		var place := Words.text(repo, s, MapManors.field_label(repo, s, fought.town, fought.at()))
 		assert_ne(place, "")
 		assert_eq(Words.text(repo, s, CourierSystem.headline(repo, CourierSystem.event_of("delivered", courier))),
 			"The battle report from %s has come." % place, "the news names the battle's place")

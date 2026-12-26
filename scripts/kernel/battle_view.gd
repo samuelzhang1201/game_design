@@ -11,7 +11,7 @@ var decision: DecisionView = null
 var enemies: Array[Sighting] = []
 ## What has reached the king of each battle, line by line.
 var reports: Array[Line] = []
-var detailed_reports: Array[BattlePresentation.Result] = []
+var detailed_reports: Array[Result] = []
 ## Null for any realm but the player's.
 var prisoners: PrisonerView = null
 
@@ -136,3 +136,12 @@ class Hint:
 	var tactic := ""
 	var arm := ""
 	var sure := 0
+
+
+## One battle's result as the crown has it: what it was told, the day it heard, and what was settled
+## since.
+class Result:
+	extends RefCounted
+	var told: KingReport.Told
+	var received_day := 0
+	var settlements: Array[KingReport.Settlement] = []

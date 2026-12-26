@@ -56,7 +56,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> F
 	var card := FactCard.Land.new("burg", code, label, owner, label)
 	card.subtitle = Msg.make("map.within", {"inner": MapObjects.province_title(repo, province),
 		"outer": MapObjects.realm_title(repo, owner)})
-	card.house = MapObjects.house_name_of(repo, province)
+	card.house = MapManors.house_name_of(repo, province)
 	card.center = b.at
 	card.ask = Msg.make("card.ask.what_known", {"name": label})
 	card.known = Intel.level(repo, state, about)
@@ -77,7 +77,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> F
 		card.estimates = __estimates(repo, state, about, [
 			["town_people", Msg.make("card.field.people"), b.population],
 			["wealth", Msg.make("card.field.wealth"), Intel.wealth_tier(repo, state, province)],
-			["stance", Msg.make("card.field.stance"), Intel.stance_of(repo, state, owner)]], owner)
+			["stance", Msg.make("card.field.stance"), ForeignCourts.stance_of(repo, state, owner)]], owner)
 	if state != null and TownStores.is_realm_town(repo, state, code):
 		__say_stores(card, repo, state)
 	# the house that holds the manor the town stands on, as that manor's card says
@@ -131,7 +131,7 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 	var about := MapTargets.on_map(repo, MapTarget.province(code))
 	var card := FactCard.Land.new("province", code, MapObjects.province_title(repo, code), owner, label)
 	card.subtitle = MapObjects.realm_title(repo, owner)
-	card.house = MapObjects.house_name_of(repo, code)
+	card.house = MapManors.house_name_of(repo, code)
 	card.center = prov.at
 	card.ask = Msg.make("card.ask.what_known", {"name": label})
 	card.known = Intel.level(repo, state, about)
@@ -147,7 +147,7 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 		card.estimates = __estimates(repo, state, about, [
 			["people", Msg.make("card.field.people"), true_people],
 			["wealth", Msg.make("card.field.wealth"), Intel.wealth_tier(repo, state, code)],
-			["stance", Msg.make("card.field.stance"), Intel.stance_of(repo, state, owner)]], owner)
+			["stance", Msg.make("card.field.stance"), ForeignCourts.stance_of(repo, state, owner)]], owner)
 		return card
 	var towns: Array[Burg] = []
 	for b: Burg in repo.burgs.values():
@@ -167,7 +167,7 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 	card.say("manors", holdings_text(repo, state, code))
 	var controller := MapManors.controller_of(repo, state, code)
 	card.say("controlled_by", _holder(state, controller), house_page(repo, state, controller))
-	card.say("stance", Intel.stance_word(Intel.stance_of(repo, state, owner)), RealmCards.page_of(repo, state, owner))
+	card.say("stance", Intel.stance_word(ForeignCourts.stance_of(repo, state, owner)), RealmCards.page_of(repo, state, owner))
 	if urban != null and rural != null:
 		card.say("population", Msg.make("card.population_towns", {"people": Msg.grouped(int(urban) + int(rural)), "in_towns": Msg.grouped(int(urban))}))
 	else:
@@ -306,7 +306,7 @@ static func __fill_foreign_manor(card: FactCard.Manor, repo: DataRepository, sta
 		["tax", Msg.make("card.field.tax"), int(line["tax"])],
 		["output", made["label"], int(made["units"])],
 		["wealth", Msg.make("card.field.wealth"), Intel.wealth_tier(repo, state, province)],
-		["stance", Msg.make("card.field.stance"), Intel.stance_of(repo, state, card.kingdom_code)]], card.kingdom_code)
+		["stance", Msg.make("card.field.stance"), ForeignCourts.stance_of(repo, state, card.kingdom_code)]], card.kingdom_code)
 	card.actions.append(MapObjects.spy_send_action(repo, state, card.center))
 
 ## The manor's ground, its people and its tax.

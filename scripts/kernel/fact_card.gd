@@ -152,7 +152,7 @@ class Slot extends RefCounted:
 class Army extends FactCard:
 	var piece := ""               ## for its painting (CardArt), "" for none
 	var stats: Array[Stat] = []
-	var group: ArmyGroups.Summary = null   ## the army it marches with, null for none
+	var group: Group = null   ## the army it marches with, null for none
 
 	func stat(p_code: String) -> Stat:
 		return FactCard.stat_of(stats, p_code)
@@ -169,3 +169,17 @@ static func stat_of(stats: Array[Stat], p_code: String) -> Stat:
 		if s.code == p_code:
 			return s
 	return null
+
+
+## What a card shows of an army that marches as one (ArmyGroups).
+class Group:
+	extends RefCounted
+
+	var id := ""
+	var name := ""
+	var codes: Array[String] = []
+	## The regiments' names, in the order of `codes`.
+	var labels: Array[String] = []
+	var men := 0
+	## What the slowest of them covers in a day.
+	var slowest_km := 0.0

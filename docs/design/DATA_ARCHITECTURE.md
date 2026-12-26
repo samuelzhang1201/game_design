@@ -59,7 +59,7 @@ flowchart TB
 | 世界账本与认知 | `world_schema`（44）、`world_rules`（8）、`facts`（9）、`intel_facts`（9） | `path` / `fact_code` | `WorldLedger`（LLM 能改什么、改多少）、`ClaimLedger`、`Intel` |
 | 事件 | `events`（30）、`event_choices`（90）、`chapter_events`（134）、`chapter_event_choices`（364）、`chapter_branches`（153）、`chapter_arcs`（20）、`arc_beats`（2）、`chapter_cards`（7）、`faction_escalation`（6）、`factions`（1）、`faction_leverage`（8）、`faction_beats`（6）、`faction_demands`（2） | `event_id` / `choice_id` / `branch_id` | `EventSystem`、`EventEffects`、`TriggerDsl` |
 | 家族的兵 | `summons_answers`（5） | 行序（第一行 `min_score` 被分数达到的即为回答） | `HouseSummons` |
-| 外国的态度 | `standing_bands`（5） | 行序（从最高的 `min_standing` 往下；第一行被名望达到的即为所在档） | `ForeignCourts`、`Intel.stance_of` |
+| 外国的态度 | `standing_bands`（5） | 行序（从最高的 `min_standing` 往下；第一行被名望达到的即为所在档） | `ForeignCourts`、`ForeignCourts.stance_of` |
 | 庄园与经济 | `manor_focus`（12）、`manor_buildings`（23）、`building_inputs`（8）、`manor_estates`（36）、`goods_economy`（71）、`goods_economy_defaults`（16）、`workshop_rates`（3） | `focus_code` / `building_code` / `good_code` | `MapManors`、`ManorEconomy`、`RealmEconomy`、`IndustrySystem`、`WorkshopSystem` |
 | 治理（LEDGER） | `ledger_governance`（4）及 `ledger_*` 其余 9 张 | `flow_type` / `type_id` / `link_id` | `Governance`、`Ledger`、`LedgerResolvers` |
 | 军事、信使、天气 | `army_*`（11 张）、`duel_fates`（战前决斗败者的结局与权重，`fate,weight`，按文件顺序；`commanders.csv` 的 `story_cast` 列：1 = 剧情角色，败了只受伤；`needed_until` 列：`TriggerDsl` 表达式，成立之前此人在战争中只会受伤，不会阵亡或被俘，空 = 不受此保护，`never` = 一直，见 `StoryPeople`）、`unit_models`、`courier_kinds`、`road_speed`、`spy_difficulty`、`weather`、`weather_odds` | `arm` / `tier` / `kind` | `ArmySystem`、`SupplyLines`、`CourierSystem`、`SpySystem`、`Weather` |

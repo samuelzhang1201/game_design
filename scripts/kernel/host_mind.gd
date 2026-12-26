@@ -203,6 +203,15 @@ static func main_host(repo: DataRepository, state: GameState) -> String:
 	return ""
 
 
+## Whether `code` is a column of a host that goes home. That intent makes a real retreat, never
+## immunity from contact.
+static func homeward(state: GameState, code: String) -> bool:
+	var foe: Regiment = state.foes.get(code)
+	var host := foe.host if foe != null else ""
+	return host != "" and state.ai_hosts.has(host) \
+		and state.ai_hosts[host].mode in HOMEWARD
+
+
 # --- Its mode and target ---------------------------------------------------------
 
 ## A change of mode, told as a host_mode event {type, host, mode, why, day} in `events`: every

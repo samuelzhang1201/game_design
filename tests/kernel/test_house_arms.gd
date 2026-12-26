@@ -12,13 +12,13 @@ func before_each() -> void:
 
 func _royal_family() -> String:
 	var capital := data.kingdoms[data.resolve_realm("player_realm")].capital_burg
-	var family := MapObjects.house_name_of(data, data.burgs[capital].province_code)
+	var family := MapManors.house_name_of(data, data.burgs[capital].province_code)
 	assert_eq(HouseArms.royal_family(data), family)
 	return family
 
 func test_every_house_resolves_arms_that_exist() -> void:
 	for code: String in data.provinces:
-		var family := MapObjects.house_name_of(data, code)
+		var family := MapManors.house_name_of(data, code)
 		var key := HouseArms.key_of_house(data, null, family)
 		assert_ne(key, "", "House %s has a seat" % family)
 		assert_true(ResourceLoader.exists(HouseArms.path_of(data, key)), "%s: %s is installed" % [family, key])

@@ -20,6 +20,6 @@ func after_each() -> void:
 func test_archer_field_battle_forms() -> void:
 	var own := BattleStage.stage(session, "archers")
 	assert_ne(own, "")
-	var battle := BattleSystem.battle_of(session.kernel.state, own)
+	var battle := Battle.of(session.kernel.state, own)
 	assert_false(battle == null, "the staged contact forms a battle (no spot by the shore)")
 	assert_eq(battle.town, "", "a field battle, not a town's")

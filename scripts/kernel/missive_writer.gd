@@ -233,7 +233,7 @@ static func cut_off(repo: DataRepository, state: GameState, family: String, cut:
 	for one: Dictionary in cut:
 		var code := String(one["regiment"])
 		var words := {"regiment": code, "foe": ArmyAttack.name_of(repo, state, String(one["foe"])),
-			"place": Intel.place_label(repo, state, Units.position_of(repo, state, Units.row(repo, code, state)))}
+			"place": MapManors.place_label(repo, state, Units.position_of(repo, state, Units.row(repo, code, state)))}
 		var text := Msg.make("letter.cut_off.waits_here" if one.has("town") else "letter.cut_off.goes_round", words)
 		if String(one.get("town", "")) != "":
 			words["town"] = String(one["town"])
@@ -319,7 +319,7 @@ static func house_province(repo: DataRepository, state: GameState, family: Strin
 	var codes: Array = repo.provinces.keys()
 	codes.sort()
 	for code: String in codes:
-		if MapObjects.house_name_of(repo, code) == family:
+		if MapManors.house_name_of(repo, code) == family:
 			return String(code)
 	return ""
 
@@ -358,7 +358,7 @@ static func supply_dispatch(repo: DataRepository, state: GameState, events: Arra
 			"cut":
 				words["kingdom"] = String(e["by"])
 				if e.has("at"):
-					words["place"] = Intel.place_label(repo, state, e["at"])
+					words["place"] = MapManors.place_label(repo, state, e["at"])
 				text = Msg.make("letter.supply.cut_near" if e.has("at") else "letter.supply.cut", words)
 			"town_low", "low":
 				words["days"] = int(e["days"]) if String(e["type"]) == "town_low" else int(repo.bal("army_supply_low_days"))
@@ -655,7 +655,7 @@ static func king_report_payload(repo: DataRepository, state: GameState, events: 
 			spoils.keep("strategic")
 			spoils.reason = Msg.make("letter.battle_spoils_at", {"place": event.get("place", Msg.make("letter.the_field"))})
 			payload.settlements.append(spoils)
-		var active := BattleSystem.battle_by_id(state, id)
+		var active := Battle.by_id(state, id)
 		var codes := {}
 		var participants: Array = []
 		if active != null and not active.book.unit_entries.is_empty():
@@ -766,7 +766,7 @@ static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array
 		facts.append(Missive.Said.new("%s@%s" % [kind, foe], label, letter_words(kind + "_line", {
 			"unit": _unit_label(repo, state, unit),
 			"foe": _unit_label(repo, state, foe), "foe_arm": _arm_word(repo, state, foe), "realm": _realm_word(repo, state, foe),
-			"place": Intel.place_label(repo, state, at), "doing": doing,
+			"place": MapManors.place_label(repo, state, at), "doing": doing,
 			"men": Msg.num(Sight.about(repo, Sight.men_of(repo, state, foe), q, 0))})))
 	if facts.is_empty():
 		return null
@@ -795,7 +795,7 @@ static func _arm_word(repo: DataRepository, state: GameState, code: String) -> D
 ## `at_m`; none when the crown controls it.
 static func raid_rumour(repo: DataRepository, state: GameState, at_m: Vector2i) -> Missive:
 	var at := MapCoords.metres_to_pack(repo, at_m)
-	var place: Variant = Intel.place_label(repo, state, at)
+	var place: Variant = MapManors.place_label(repo, state, at)
 	var town := TownStores.nearest(repo, at, TownStores.realm_towns(repo, state))
 	var march := MapManors.controller_of(repo, state, repo.province_of_burg(town))
 	var actions: Array[OrderOffer] = []
@@ -852,7 +852,7 @@ static func host_news(repo: DataRepository, state: GameState, events: Array) -> 
 		if facts.is_empty():
 			first_at = at
 		facts.append(Missive.Said.new("host@%s.%s" % [host, mode.to_lower()], Msg.make("letter.label.enemy"),
-			letter_words("host_news_" + mode.to_lower(), {"place": Intel.place_label(repo, state, at)})))
+			letter_words("host_news_" + mode.to_lower(), {"place": MapManors.place_label(repo, state, at)})))
 	if facts.is_empty():
 		return null
 	return Missive.new("host_news", "credible" if seen_close else "rumour", state.absolute_day(),

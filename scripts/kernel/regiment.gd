@@ -111,6 +111,12 @@ static func of(state: GameState, code: String) -> Regiment:
 	return state.regiments.get(code)
 
 
+## The town whose militia `code` is, "" for any other unit.
+static func militia_town_of(state: GameState, code: String) -> String:
+	var e := of(state, code)
+	return e.militia_town if e != null else ""
+
+
 ## The regiment `code` to write, from whichever table holds it; null for neither. Its change key
 ## has moved already, so a plain assignment to a field after it is seen by every cache.
 static func edit_of(state: GameState, code: String) -> Regiment:

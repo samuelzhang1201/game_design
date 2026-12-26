@@ -44,7 +44,7 @@ static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Off
 
 ## The event of `battle_id` today, or an unanswered one; null when there is none.
 static func _offer_record(repo: DataRepository, state: GameState, battle_id: int) -> BattleEvent:
-	var battle := BattleSystem.edit_by_id(state, battle_id)
+	var battle := Battle.edit_of(state, battle_id)
 	if battle == null:
 		return null
 	# A local unresolved offer survives a new day and the king's departure.
@@ -147,7 +147,7 @@ static func __rounds_since(state: GameState, battle: Battle, event: BattleEvent)
 
 static func choices_for(repo: DataRepository, state: GameState, event: BattleEvent) -> Array[DecisionView.Option]:
 	var out: Array[DecisionView.Option] = []
-	var battle := BattleSystem.battle_by_id(state, event.battle_id)
+	var battle := Battle.by_id(state, event.battle_id)
 	var unit := event.unit
 	var target_present: bool = battle != null and unit in battle.side(event.side).units \
 		and state.regiments.has(unit) and not state.regiments[unit].tie.captured
@@ -174,7 +174,7 @@ static func choices_for(repo: DataRepository, state: GameState, event: BattleEve
 			reason = Msg.make("battle.choice.barred")
 		elif event.event_id == "ev_33" and (not event.unit in battle.happenings.event_reinforcements or event.unit in battle.happenings.event_reinforcements_consumed):
 			reason = Msg.make("battle.choice.reinforcement_spent")
-		elif row.gold > BattleOrders.available_gold(state):
+		elif row.gold > Purses.available_gold(state):
 			reason = Msg.make("battle.choice.no_gold")
 		elif row.effect == "commit" and event.event_id != "ev_33" and _reserves(repo, state, battle, event.side).is_empty():
 			reason = Msg.make("battle.choice.no_reserve")
@@ -222,7 +222,7 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 		return Reply.new(DecisionReply.INVALID, Msg.make("battle.choice.not_this_event"))
 	var event := BattleEvent.edit_of(state, token)
 	var row := __choice(repo, event.event_id, choice)
-	var battle := BattleSystem.edit_by_id(state, event.battle_id)
+	var battle := Battle.edit_of(state, event.battle_id)
 	var effects: Array[BattleEvent.Deed] = []
 	var reason: Variant = row.because()
 	if row.gold > 0:

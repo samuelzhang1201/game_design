@@ -426,7 +426,7 @@ func test_a_host_held_in_a_battle_chooses_when_it_is_free() -> void:
 	var target := String(mind.target_id)
 	var anchor := EnemyTargets.anchor_of(repo, s, host)
 	s.battles.append(Battle.from_dict({"id": 900, "att": [anchor], "def": []}))
-	assert_false(BattleRetreat.may_withdraw(s, anchor), "its battle holds it")
+	assert_false(Units.may_withdraw(s, anchor), "its battle holds it")
 	_at_day(s, d0 + int(repo.bal("ai_think_days")))
 	assert_eq(EnemyAi.think(repo, s, host), [])
 	assert_eq(String(mind.mode), "ADVANCE", "it does not go home for being held")

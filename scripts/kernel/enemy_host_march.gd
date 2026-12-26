@@ -24,7 +24,7 @@ static func _eat(repo: DataRepository, state: GameState, host_code: String) -> v
 ## Stop only arrived columns; distant frozen routes keep their daily budget.
 static func station_at_town(repo: DataRepository, state: GameState, code: String,
 		town: String, occupation: String) -> bool:
-	if BattleSystem.battle_of(state, code) != null or state.foes[code].tie.disengaging != 0:
+	if Battle.of(state, code) != null or state.foes[code].tie.disengaging != 0:
 		return false
 	if code == occupation and BattleContacts.town_contact(repo, state, town, code) == "":
 		return false
@@ -46,7 +46,7 @@ static func occupation_column(repo: DataRepository, state: GameState, host: Stri
 	var best := 0
 	for c: String in ArmySystem.live_regiments(repo, state, host):
 		var e: Regiment = state.foes[c]
-		if e.tie.disengaging != 0 or BattleSystem.battle_of(state, c) != null:
+		if e.tie.disengaging != 0 or Battle.of(state, c) != null:
 			continue
 		var dx := e.x_m - to.x
 		var dy := e.y_m - to.y

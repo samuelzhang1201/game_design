@@ -20,8 +20,8 @@ static func _batch(row: Dictionary) -> KingReport.CustodyReading:
 	out.read(row)
 	return out
 
-static func _result(told: Dictionary) -> BattlePresentation.Result:
-	var out := BattlePresentation.Result.new()
+static func _result(told: Dictionary) -> BattleView.Result:
+	var out := BattleView.Result.new()
 	out.told = KingReport.Told.new()
 	out.told.read(told)
 	return out

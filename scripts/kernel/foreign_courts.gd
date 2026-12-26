@@ -4,6 +4,10 @@ extends RefCounted
 ## §7): how it moves, what gifts and tribute do to it, and what a realm does by it.
 ## GameState.realms holds a ForeignRealm for each kingdom but the player's.
 
+## The own realm's stance code (no diplomacy row names it).
+const OUR_REALM := "ours"
+
+
 ## Seeds each foreign kingdom of the pack that has no record: a pack stance
 ## that is a band seeds that band's `seed`; any other (a treaty) keeps the
 ## stance as its band, at standing 0.
@@ -12,7 +16,7 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 	for kingdom: String in repo.kingdoms:
 		if kingdom == realm or state.realms.has(kingdom):
 			continue
-		var stance := Intel.stance_of(repo, null, kingdom)
+		var stance := stance_of(repo, null, kingdom)
 		var row := __band_row(repo, stance)
 		state.realms[kingdom] = ForeignRealm.new(row.opening_standing if row != null else 0, stance)
 
@@ -129,7 +133,7 @@ static func gift_worth(repo: DataRepository, state: GameState, kingdom: String, 
 static func gift_refusal(_repo: DataRepository, state: GameState, kingdom: String, gold: Variant) -> Dictionary:
 	if not state.realms.has(kingdom):
 		return Msg.make("order.refused.no_such_realm", {"kingdom": kingdom})
-	var have := BattleOrders.available_gold(state)
+	var have := Purses.available_gold(state)
 	if not GameState.is_whole_count(gold) or int(gold) <= 0 or int(gold) > have:
 		return Msg.make("order.refused.bad_gold", {"gold": maxi(have, 0)})
 	return Msg.ok()
@@ -359,7 +363,20 @@ static func __host_in_realm(repo: DataRepository, state: GameState, kingdom: Str
 	for code: String in state.foes:
 		if ArmySystem.realm_of(repo, code, state) != kingdom or ArmySystem.living_count(repo, state, code) <= 0:
 			continue
-		var province := LedgerLinks.province_of_unit(repo, state, code)
-		if province != "" and MapObjects.province_is_players(repo, state, province):
+		var province := Units.province_of_code(repo, state, code)
+		if province != "" and MapOwnership.province_is_players(repo, state, province):
 			return true
 	return false
+
+
+## A kingdom's diplomatic stance toward the crown, as a code: OUR_REALM; with
+## a state that keeps the kingdom's record, the band of its standing
+## (band); else the pack's diplomacy row's `stance`, or
+## "Unknown". Its words are Intel.stance_word's.
+static func stance_of(repo: DataRepository, state: GameState, kingdom: String) -> String:
+	var realm := repo.resolve_realm("player_realm")
+	if kingdom == realm:
+		return OUR_REALM
+	if state != null and state.realms.has(kingdom):
+		return band(state, kingdom)
+	return repo.pack_stances.get("%s>%s" % [realm, kingdom], "Unknown")

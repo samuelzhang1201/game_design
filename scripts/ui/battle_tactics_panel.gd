@@ -108,8 +108,8 @@ func set_all(stance: String) -> void:
 func __word() -> void:
 	var d := session.kernel.data
 	var s := session.kernel.state
-	var battle := BattleSystem.battle_by_id(s, __view.battle_id)
-	%Title.text = Words.say(d, s, "ui.battle.tactics.title", {"place": BattleSystem.place_label(d, s, battle.town, battle.at())})
+	var battle := Battle.by_id(s, __view.battle_id)
+	%Title.text = Words.say(d, s, "ui.battle.tactics.title", {"place": MapManors.field_label(d, s, battle.town, battle.at())})
 	var hint := __view.hint
 	%Hint.visible = hint != null
 	if hint != null:

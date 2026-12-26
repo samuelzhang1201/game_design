@@ -353,8 +353,8 @@ func test_second_battle_does_not_replay_first() -> void:
 	var second_token := String(state.day_resolution.pending_decision["token"])
 	assert_ne(second_id, first_id)
 	assert_gt(int(second.decision["substep_index"]), int(first.decision["substep_index"]))
-	var first_battle := BattleSystem.battle_by_id(state, first_id)
-	var second_battle := BattleSystem.battle_by_id(state, second_id)
+	var first_battle := Battle.by_id(state, first_id)
+	var second_battle := Battle.by_id(state, second_id)
 	assert_eq(first_battle.rounds, 1, "the earlier battle already fought before the later encounter")
 	for code: String in first_battle.att.units + first_battle.def.units:
 		var entry := Units.record_or_start(repo, state, code)

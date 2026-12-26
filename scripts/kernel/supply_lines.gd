@@ -47,10 +47,6 @@ static func drawn_broken(state: GameState) -> Array:
 	return out
 
 
-static func burg_px(repo: DataRepository, town: String) -> Vector2:
-	return repo.burgs[town].at if repo.burgs.has(town) else Vector2.ZERO
-
-
 ## The road from `town` to the regiment, pack px (the courier's road:
 ## CourierSystem.path_between), the town first and the column last.
 static func road_px(repo: DataRepository, state: GameState, code: String, town: String) -> PackedVector2Array:
@@ -68,7 +64,7 @@ static func road_between_px(repo: DataRepository, town: String, to: Vector2) -> 
 	var out := PackedVector2Array()
 	if not repo.burgs.has(town):
 		return out
-	var from := burg_px(repo, town)
+	var from := MapManors.burg_px(repo, town)
 	out.append(from)
 	for p: Array in CourierSystem.path_between(repo, from, to):
 		out.append(MapCoords.metres_to_pack(repo, Vector2i(int(p[0]), int(p[1]))))
@@ -146,7 +142,7 @@ static func mark_ahead(repo: DataRepository, state: GameState, code: String, why
 	var at := Units.position_of(repo, state, reg)
 	var rear := CourierSystem.origin(repo, state)
 	for town: String in why:
-		if Msg.is_ok(why[town]) and is_ahead(repo, rear, at, burg_px(repo, town)):
+		if Msg.is_ok(why[town]) and is_ahead(repo, rear, at, MapManors.burg_px(repo, town)):
 			why[town] = Msg.make("order.refused.supply_ahead", {"town": town})
 	return why
 
@@ -171,7 +167,7 @@ static func front_of(repo: DataRepository, state: GameState, code: String, town:
 	if reg == null or not repo.burgs.has(town):
 		return false
 	return is_ahead(repo, CourierSystem.origin(repo, state), Units.position_of(repo, state, reg),
-		burg_px(repo, town), repo.bal("supply_front_resume_km") if broken else 0.0)
+		MapManors.burg_px(repo, town), repo.bal("supply_front_resume_km") if broken else 0.0)
 
 
 ## A supply row's words, a message: order.supply.<key>.<col> ("label" or
@@ -260,7 +256,7 @@ static func rear_order(repo: DataRepository, state: GameState, code: String, why
 	var cap_px := CourierSystem.origin(repo, state)
 	for town: String in why:
 		km[town] = road_km(repo, road_px(repo, state, code, town))
-		to_capital[town] = burg_px(repo, town).distance_to(cap_px)
+		to_capital[town] = MapManors.burg_px(repo, town).distance_to(cap_px)
 	return rear_sorted(why, km, to_capital)
 
 
@@ -273,7 +269,7 @@ static func hostiles(repo: DataRepository, state: GameState) -> Array:
 		return a.regiment_code < b.regiment_code)
 	for r: Unit in rows:
 		var k := r.kingdom_code
-		if k == realm or not Intel.stance_of(repo, state, k) in repo.army_hostile_stances:
+		if k == realm or not ForeignCourts.stance_of(repo, state, k) in repo.army_hostile_stances:
 			continue
 		out.append([Units.position_of(repo, state, r), k])
 	return out
@@ -299,7 +295,7 @@ static func siege_cut(repo: DataRepository, state: GameState, code: String,
 	ids.sort()
 	for e: String in ids:
 		var en := entries[e]
-		if en.closed_by == "" or en.group in [SiegeBlockade.COUNTRYSIDE, SiegeBlockade.SEA]:
+		if en.closed_by == "" or en.group in [Siege.COUNTRYSIDE, Siege.SEA]:
 			continue
 		var p := MapCoords.metres_to_pack(repo, Vector2i(int(en.x_m), int(en.y_m)))
 		for i in range(1, route.size()):

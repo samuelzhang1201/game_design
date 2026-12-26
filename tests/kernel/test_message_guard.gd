@@ -439,7 +439,7 @@ func test_card_field_names_are_codes() -> void:
 			if code.search(field) == null and en.get_message(StringName(field)) == &"":
 				offences.append("fact_card_sections.csv: " + field)
 	assert_eq(offences, [], "a card's fact is named by its code, or by the key of its label's line")
-	assert_false(SourceCode.of(ENGINE_DIR + "/intel.gd").contains("\"the open sea\""), "intel.open_sea")
+	assert_false(SourceCode.of(ENGINE_DIR + "/map_manors.gd").contains("\"the open sea\""), "intel.open_sea")
 
 
 ## A siege's reasons are messages: no siege_*.gd file sets a

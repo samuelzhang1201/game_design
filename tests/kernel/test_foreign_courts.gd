@@ -1,6 +1,6 @@
 extends GutTest
 ## ForeignCourts (ECONOMY_SYSTEM.md §7): each foreign realm's standing toward
-## the crown, the band it shows, and Intel.stance_of reading it.
+## the crown, the band it shows, and ForeignCourts.stance_of reading it.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 
@@ -52,9 +52,9 @@ func test_a_fall_to_minus_100_lands_in_enemy() -> void:
 
 func test_stance_of_reads_the_band() -> void:
 	_to("corwyn", -100)
-	assert_eq(Intel.stance_of(data, s, "corwyn"), "Enemy")
-	assert_eq(Intel.stance_of(data, null, "corwyn"), "Neutral")
-	assert_eq(Intel.stance_of(data, s, data.resolve_realm("player_realm")), Intel.OUR_REALM)
+	assert_eq(ForeignCourts.stance_of(data, s, "corwyn"), "Enemy")
+	assert_eq(ForeignCourts.stance_of(data, null, "corwyn"), "Neutral")
+	assert_eq(ForeignCourts.stance_of(data, s, data.resolve_realm("player_realm")), ForeignCourts.OUR_REALM)
 
 func test_every_move_is_logged_with_its_reason() -> void:
 	ForeignCourts.move(data, s, "corwyn", 4, why)

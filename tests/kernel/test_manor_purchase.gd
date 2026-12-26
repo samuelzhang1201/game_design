@@ -194,7 +194,7 @@ func _contested() -> Dictionary:
 	var codes: Array = data.provinces.keys()
 	codes.sort()
 	for province: String in codes:
-		if not MapObjects.province_is_players(data, s, province):
+		if not MapOwnership.province_is_players(data, s, province):
 			continue
 		var family := MapManors.province_house(data, s, province)
 		var cells := MapManors.manors_of_province(data, province, s)

@@ -113,11 +113,11 @@ static func side_for(state: GameState, b: Battle, code: String) -> String:
 ## other allegiance, one that broke in this battle or is too worn to stand in
 ## any (BattleBreak.worn), a side that is beaten, and one without room (`has_room`). A joiner halts, and takes an empty cell (BattleDeployment.lay_out).
 static func join(repo: DataRepository, state: GameState, battle_id: int, code: String, side: String) -> bool:
-	var b := BattleSystem.edit_by_id(state, battle_id)
+	var b := Battle.edit_of(state, battle_id)
 	if b == null or not side in BattleSystem.SIDES or Units.record(state, code) == null \
 			or b.pending_round != null:
 		return false
-	if BattleSystem.battle_of(state, code) != null or side_for(state, b, code) != side \
+	if Battle.of(state, code) != null or side_for(state, b, code) != side \
 			or b.flight.routed_side == side or b.flight.broken.has(code) \
 			or BattleBreak.worn(repo, state, code) or not has_room(repo, state, b, side):
 		return false
@@ -259,8 +259,8 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 					at[pc] = Units.at_m(repo, state, p)
 				if not MapCoords.within_m(at[fc], at[pc], reach):
 					continue
-			var bf := BattleSystem.battle_of(state, f)
-			var bp := BattleSystem.battle_of(state, p)
+			var bf := Battle.of(state, f)
+			var bp := Battle.of(state, p)
 			if bf != null and bp != null:
 				continue    # both already fight: nothing moved, the reads stand
 			if fields == null:
@@ -313,7 +313,7 @@ static func __ground_of_all(repo: DataRepository, state: GameState, events: Arra
 	for event: Dictionary in events:
 		if event["kind"] != "start":
 			continue
-		var battle := BattleSystem.edit_by_id(state, event["battle_id"])
+		var battle := Battle.edit_of(state, event["battle_id"])
 		if BattleDeployment.standoff_on(repo, battle):
 			BattleDeployment.choose_ground(repo, state, battle)
 			event["place_x_m"] = battle.at().x
@@ -369,8 +369,8 @@ static func _reinforce(repo: DataRepository, state: GameState, codes: Array, rea
 			func(point: Vector2i) -> bool: return MapCoords.within_m(at, point, reach)))
 		if near_ids.is_empty(): continue
 		var e := Units.record(state, code)
-		if BattleSystem.battle_of(state, code) != null or e.tie.battle_retreat \
-				or e.tie.disengaging != 0 or e.tie.let_go_until >= 0 or BattleRetreat.homeward(state, code) or ArmySeats.seated_in(repo, state, code) != "":
+		if Battle.of(state, code) != null or e.tie.battle_retreat \
+				or e.tie.disengaging != 0 or e.tie.let_go_until >= 0 or HostMind.homeward(state, code) or ArmySeats.seated_in(repo, state, code) != "":
 			continue
 		if posts == null:
 			posts = _siege_posts(repo, state)
@@ -413,7 +413,7 @@ static func _siege_posts(repo: DataRepository, state: GameState) -> Dictionary:
 static func _holds_the_line(state: GameState, unit: String) -> bool:
 	var e := Units.record(state, unit)
 	var tie := e.tie if e != null else Regiment.BattleTie.new()
-	return not (tie.battle_retreat or tie.disengaging != 0 or BattleRetreat.homeward(state, unit))
+	return not (tie.battle_retreat or tie.disengaging != 0 or HostMind.homeward(state, unit))
 
 
 ## What a start or a join reads of the battles, as one number: every battle whole, every unit
@@ -456,7 +456,7 @@ static func _contact_doctrine(repo: DataRepository, state: GameState, b: Battle)
 		var actor := String(b.side(side).units[0])
 		if Units.is_foe(state, actor):
 			var host := Units.record(state, actor).host
-			if host != "" and not BattleRetreat.homeward(state, actor):
+			if host != "" and not HostMind.homeward(state, actor):
 				var take_fight := EnemyAnswer.takes_fight(repo, state, b, side)
 				b.side(side).order = Battle.Order.new("attack" if take_fight else "hold", Msg.make("battle.reason.doctrine"))
 
@@ -490,7 +490,7 @@ static func contact_skeleton_candidate(repo: DataRepository, state: GameState, p
 			or entry.march.halt_day == state.absolute_day()
 		if advanced or (crown_storms and actor == p):
 			kind = "attack"
-		if BattleRetreat.homeward(state, actor) or entry.tie.battle_retreat:
+		if HostMind.homeward(state, actor) or entry.tie.battle_retreat:
 			kind = "retreat"
 		b.side(side).order = Battle.Order.new(kind, Msg.make("battle.reason.advance_plan") if kind == "attack" else Msg.make("battle.reason.keep_distance"))
 	BattleRules.freeze(repo, state, b)
@@ -577,7 +577,7 @@ static func _decline(state: GameState, p: String, f: String, b: Battle, reason: 
 ##  town, place_x_m, place_y_m}.
 static func prepare_day(repo: DataRepository, state: GameState) -> Array:
 	var events: Array = []
-	for battle: Battle in BattleSystem.edit_all(state):
+	for battle: Battle in Battle.edit_all(state):
 		BattleRules.freeze(repo, state, battle)
 		BattleFormation.ensure(battle)
 		BattleDeployment.deploy_day(repo, state, battle)
@@ -585,7 +585,7 @@ static func prepare_day(repo: DataRepository, state: GameState) -> Array:
 	BattleRetreat.withdraw_homeward(repo, state, events)
 	SiegeStorm.day(repo, state, events)
 	detect(repo, state, events)
-	for battle: Battle in BattleSystem.edit_all(state):
+	for battle: Battle in Battle.edit_all(state):
 		SiegeStorm.close_in(repo, state, battle)
 	return events
 

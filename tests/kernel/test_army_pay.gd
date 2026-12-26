@@ -44,7 +44,7 @@ func _raised_in(province: String) -> String:
 		var r := Units.row(data, code, s)
 		if r.province_code == province and not r.is_royal \
 				and not r.is_naval and r.parent_code != "" \
-				and TownMilitia.town_of(s, code) == "":
+				and Regiment.militia_town_of(s, code) == "":
 			return code
 	return ""
 
@@ -69,7 +69,7 @@ func _place(code: String, province: String) -> void:
 	var m := MapCoords.pack_to_metres(data, MapTerrain.cell_center(data, data.cells[int(cells[0])]))
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
-	assert_eq(LedgerLinks.province_now(data, s, Units.row(data, code, s)), province)
+	assert_eq(Units.province_now(data, s, Units.row(data, code, s)), province)
 
 func _days(n: int) -> void:
 	for i in n:
@@ -214,7 +214,7 @@ func test_a_crown_fleet_at_sea_costs_the_field_rate() -> void:
 			Regiment.edit_of(s, fleet).x_m = m.x
 			Regiment.edit_of(s, fleet).y_m = m.y
 			break
-	assert_eq(LedgerLinks.province_now(data, s, Units.row(data, fleet, s)), "", "the fleet is at sea")
+	assert_eq(Units.province_now(data, s, Units.row(data, fleet, s)), "", "the fleet is at sea")
 	s.metrics["treasury"] = 1000.0
 	assert_eq(_month().crown, 125)
 

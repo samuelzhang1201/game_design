@@ -145,3 +145,35 @@ static func regiments_of(repo: DataRepository, kingdom_code: String, state: Game
 ## True for a regiment of the raider realm in the field (GameState.foes).
 static func is_foe(state: GameState, code: String) -> bool:
 	return state != null and state.foes.has(code)
+
+
+## Whether the unit is free to march: in no battle, or withdrawing from one.
+static func may_withdraw(state: GameState, code: String) -> bool:
+	var battle := Battle.of(state, code)
+	return battle == null or record(state, code).tie.battle_retreat
+
+
+## The province a regiment has REACHED (position_of), not the one
+## the pack seeded it in.
+static func province_now(repo: DataRepository, state: GameState, reg: Unit) -> String:
+	var at := position_of(repo, state, reg)
+	return MapManors.province_at(repo, MapTarget.point(at), state)
+
+
+## province_now of the regiment `code`: where its record stands, or its row's place when it has
+## no record; the pack's origin when it has neither.
+static func province_of_code(repo: DataRepository, state: GameState, code: String) -> String:
+	var reg := row(repo, code, state)
+	if reg != null:
+		return province_now(repo, state, reg)
+	var entry := Regiment.of(state, code)
+	var at := MapCoords.metres_to_pack(repo, entry.at()) if entry != null else Vector2.ZERO
+	return MapManors.province_at(repo, MapTarget.point(at), state)
+
+
+## Where every unit of the player's realm stands now: code -> province_now, in code order.
+static func provinces_now(repo: DataRepository, state: GameState) -> Dictionary[String, String]:
+	var out: Dictionary[String, String] = {}
+	for reg: Unit in regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		out[reg.regiment_code] = province_now(repo, state, reg)
+	return out

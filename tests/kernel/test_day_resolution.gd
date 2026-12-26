@@ -135,8 +135,8 @@ func test_each_first_contact_is_acknowledged_before_its_losses() -> void:
 	var second := engine.resolve_day(s)
 	assert_eq(second.status, "blocked")
 	assert_ne(second.decision["token"], first.decision["token"])
-	assert_eq(BattleSystem.battle_by_id(s, int(first.decision["battle_id"])).rounds, 1)
-	assert_eq(BattleSystem.battle_by_id(s, int(second.decision["battle_id"])).rounds, 0)
+	assert_eq(Battle.by_id(s, int(first.decision["battle_id"])).rounds, 1)
+	assert_eq(Battle.by_id(s, int(second.decision["battle_id"])).rounds, 0)
 	var loaded := Scenario.roundtrip(s)
 	var resumed := TickEngine.new(repo)
 	assert_eq(resumed.resolve_day(loaded).decision, second.decision)
@@ -171,7 +171,7 @@ func test_camp_pack_deadline_survives_blocked_json_resume() -> void:
 	var state: GameState = Scenario.contact(repo, 10)
 	var code := ""
 	for candidate: String in state.regiments:
-		if BattleSystem.battle_of(state, candidate) == null:
+		if Battle.of(state, candidate) == null:
 			code = candidate
 			break
 	assert_ne(code, "", "fixture leaves a regiment outside the encounter")

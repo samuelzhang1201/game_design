@@ -56,52 +56,10 @@ static func stance_rule(repo: DataRepository, stance: String) -> StanceRule:
 	return rule if rule != null else StanceRule.new()
 
 
-## The battle `code` fights in, null when none.
-static func battle_of(state: GameState, code: String) -> Battle:
-	for b: Battle in state.battles:
-		if code in b.att.units or code in b.def.units:
-			return b
-	return null
-
-
-## The battle with this id (an alias resolves to its survivor), null when none.
-static func battle_by_id(state: GameState, id: int) -> Battle:
-	var i := __index_of(state, id)
-	return state.battles[i] if i >= 0 else null
-
-
-## The battle a caller is about to write, null when none. A writer takes it here or from edit_all;
-## a reader takes battle_of or battle_by_id. Its change key has moved already.
-static func edit_by_id(state: GameState, id: int) -> Battle:
-	var i := __index_of(state, id)
-	return __edit_at(state, i) if i >= 0 else null
-
-
-## Every battle, in their order, for a caller that writes them.
-static func edit_all(state: GameState) -> Array[Battle]:
-	for i: int in state.battles.size():
-		__edit_at(state, i)
-	return state.battles
-
-
-static func __index_of(state: GameState, id: int) -> int:
-	id = Battle.canonical(state, id)
-	for i: int in state.battles.size():
-		if state.battles[i].id == id:
-			return i
-	return -1
-
-
-static func __edit_at(state: GameState, i: int) -> Battle:
-	var battle := StateRecord.edit_at(state.battles, i) as Battle
-	battle.touch()
-	return battle
-
-
 ## {town, place_x_m, place_y_m} of a battle, or of its record once it is over; {}
 ## when neither is left. For a day whose events carry no place (a join, a duel).
 static func place_of(state: GameState, id: int) -> Dictionary:
-	var battle := battle_by_id(state, id)
+	var battle := Battle.by_id(state, id)
 	if battle != null:
 		return {} if battle.spot == null else {"town": battle.town,
 			"place_x_m": battle.spot.place_x_m, "place_y_m": battle.spot.place_y_m}
@@ -126,7 +84,7 @@ class Step:
 
 static func step_battle(repo: DataRepository, state: GameState, battle_id: int) -> Step:
 	var events: Array = []
-	var battle := edit_by_id(state, battle_id)
+	var battle := Battle.edit_of(state, battle_id)
 	if battle != null:
 		if battle.pending_round == null and not battle.ground.cells_version > 0:
 			var admission := MilitaryReorganization.reconcile(repo, state)
@@ -134,7 +92,7 @@ static func step_battle(repo: DataRepository, state: GameState, battle_id: int) 
 				return Step.stopped(admission.error)
 			if admission.status == Progress.RUNNING:
 				return Step.new()
-			battle = edit_by_id(state, battle_id)
+			battle = Battle.edit_of(state, battle_id)
 		var previous: Array[String] = [battle.att.commander, battle.def.commander]
 		var leadership := BattleCommand.update_battle(repo, state, battle)
 		if leadership.has("error"):
@@ -190,17 +148,9 @@ static func settle_stances(state: GameState) -> void:
 				e.unset("stance_next")
 
 
-## A field's place in words, for the reasons and the report: the town's label, or what lies
-## near the point.
-static func place_label(repo: DataRepository, state: GameState, town: String, at: Vector2i) -> Variant:
-	if town != "":
-		return repo.burg_label(town)
-	return Intel.place_label(repo, state, MapCoords.metres_to_pack(repo, at))
-
-
 ## The place of an event of a battle, in words: it carries town, place_x_m and place_y_m.
 static func event_place_label(repo: DataRepository, state: GameState, event: Dictionary) -> Variant:
-	return place_label(repo, state, String(event.get("town", "")),
+	return MapManors.field_label(repo, state, String(event.get("town", "")),
 		Vector2i(int(event.get("place_x_m", 0)), int(event.get("place_y_m", 0))))
 
 
@@ -341,7 +291,7 @@ static func __plan_round(repo: DataRepository, state: GameState, b: Battle, pair
 	out.roll = out.pairs[0].outcome.roll
 	out.eff = verdict["eff"]
 	out.reason = Msg.make("army.personnel.battle_round", {"outcome": outcome_word(repo, tier.tier),
-		"place": place_label(repo, state, b.town, b.at()), "day": n, "attacker_lower": __order_word(repo, out.contexts["att"].kind),
+		"place": MapManors.field_label(repo, state, b.town, b.at()), "day": n, "attacker_lower": __order_word(repo, out.contexts["att"].kind),
 		"defender_lower": __order_word(repo, out.contexts["def"].kind)})
 	return out
 
@@ -441,7 +391,7 @@ static func settle_family_losses(repo: DataRepository, state: GameState, b: Batt
 		by_unit[code].append(move)
 	var codes: Array = by_unit.keys()
 	codes.sort()
-	var place: Variant = place_label(repo, state, b.town, b.at())
+	var place: Variant = MapManors.field_label(repo, state, b.town, b.at())
 	for code: String in codes:
 		var side := "att" if code in pending.att else "def"
 		var order: String = pending.unit_actions[code].kind if pending.unit_actions.has(code) else pending.contexts[side].kind

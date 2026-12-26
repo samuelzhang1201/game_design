@@ -355,7 +355,7 @@ it fails the test. There a transaction that ends also compares every record it s
 it began, which finds a field set from outside or without a `touch()`.
 
 A `Battle` (`battle.gd`) is a record in the list `battles`. Whoever writes one takes it with
-`BattleSystem.edit_by_id` (or `edit_all`, for every battle), a reader takes `battle_of` or
+`Battle.edit_of` (or `edit_all`, for every battle), a reader takes `battle_of` or
 `battle_by_id`; each is null when there is no such battle. A variable taken before a
 transaction committed battles still holds the old one. What a side has is a `Battle.Side`,
 `att` and `def` (`side(which)` and `opposite(which)` where the side is a value): its units,

@@ -42,19 +42,6 @@ static func label(repo: DataRepository, target: MapTarget, state: GameState = nu
 	return ""
 
 
-## The province it lies in NOW, "" for none (the sea, the wildlands, a flow).
-static func province_in(repo: DataRepository, target: MapTarget, state: GameState) -> String:
-	match target.kind:
-		MapTarget.Kind.PROVINCE:
-			return target.code
-		MapTarget.Kind.MANOR, MapTarget.Kind.LANDMARK:
-			return MapManors.province_of(repo, target.cell, state)
-		MapTarget.Kind.BURG:
-			return repo.province_of_burg(target.code)
-	var ground := MapEconomy.cell_at(repo, Vector2(target.at)) if target.at != MapTarget.NOWHERE else -1
-	return MapManors.province_of(repo, ground, state) if ground >= 0 else ""
-
-
 ## The kingdom that holds it NOW, or whose unit it is; "" for none.
 static func realm_in(repo: DataRepository, target: MapTarget, state: GameState) -> String:
 	var realm := ""
@@ -64,6 +51,6 @@ static func realm_in(repo: DataRepository, target: MapTarget, state: GameState) 
 		MapTarget.Kind.REGIMENT, MapTarget.Kind.STACK:
 			realm = Units.realm_of(repo, target.code, state)
 		MapTarget.Kind.BURG, MapTarget.Kind.PROVINCE, MapTarget.Kind.MANOR, MapTarget.Kind.LANDMARK:
-			var prov := province_in(repo, target, state)
+			var prov := MapManors.province_at(repo, target, state)
 			realm = MapOwnership.owner_of(repo, state, prov) if prov != "" else ""
 	return realm if repo.kingdoms.has(realm) else ""

@@ -43,7 +43,7 @@ static func look_ahead(repo: DataRepository, state: GameState, code: String) -> 
 	if entry == null or entry.tie.disengaging != 1 or entry.order != ArmySystem.ORDER_MARCH \
 			or not entry.march.waypoints_m.is_empty() or ArmyRoute.is_naval(repo, state, code):
 		return
-	var way := waypoints(repo, state, BattleSystem.battle_of(state, code), code,
+	var way := waypoints(repo, state, Battle.of(state, code), code,
 		Vector2i(entry.dest_x_m, entry.dest_y_m))
 	if way.is_empty():
 		return
@@ -62,7 +62,7 @@ static func foes_about(repo: DataRepository, state: GameState, code: String) -> 
 	var crown := not Units.is_foe(state, code)
 	var sight := int(repo.bal("player_sight_km" if crown else "ai_sight_km") * 1000.0)
 	var here := Units.at_m(repo, state, code)
-	var battle := BattleSystem.battle_of(state, code)
+	var battle := Battle.of(state, code)
 	var gap := int(repo.bal("battle_line_gap_m"))
 	var own := CampSlots.unit_radius(repo, Units.row(repo, code, state))
 	var others: Array = (state.foes if crown else state.regiments).keys()
@@ -79,7 +79,7 @@ static func foes_about(repo: DataRepository, state: GameState, code: String) -> 
 
 
 static func __holds(repo: DataRepository, state: GameState, foe: String) -> bool:
-	var battle := BattleSystem.battle_of(state, foe)
+	var battle := Battle.of(state, foe)
 	if battle != null:
 		return BattleEngagement.stands(repo, state, battle, foe)
 	var entry := Units.record(state, foe)

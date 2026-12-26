@@ -154,7 +154,7 @@ static func stands_ready(repo: DataRepository, state: GameState, battle: Battle)
 	for side: String in BattleSystem.SIDES:
 		var fit := 0
 		for code: String in battle.side(side).units:
-			if Units.record(state, code).tie.battle_retreat or TownMilitia.town_of(state, code) != "":
+			if Units.record(state, code).tie.battle_retreat or Regiment.militia_town_of(state, code) != "":
 				return false
 			fit += ArmySystem.fit_count(repo, state, code)
 		if fit < int(repo.bal("parley_min_fit_men")):
@@ -166,7 +166,7 @@ static func stands_ready(repo: DataRepository, state: GameState, battle: Battle)
 ## (saved as `battle.talk.rites.pending` until answered); or COMPLETE when the crown's commander
 ## answered for an absent king.
 static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Offer:
-	var battle := BattleSystem.edit_by_id(state, battle_id)
+	var battle := Battle.edit_of(state, battle_id)
 	if battle == null:
 		return Offer.new(Progress.NONE)
 	var rites := battle.talk.rites
@@ -246,7 +246,7 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 			return Reply.with_duel(DecisionReply.DUPLICATE, rites.duel.clone() as BattleRite.Duel)
 		if rites.pending == null or rites.pending.token != token:
 			continue
-		var battle := BattleSystem.edit_by_id(state, held.id)
+		var battle := Battle.edit_of(state, held.id)
 		var decision := battle.talk.rites.pending
 		if not choice in decision.choices:
 			return Reply.new(DecisionReply.INVALID, Msg.make("battle.choice.not_this_event"))
@@ -531,7 +531,7 @@ static func __fate(repo: DataRepository, state: GameState, battle: Battle, token
 	if fate == "killed":
 		var loss_id := token + ":family"
 		var charged := FamilyLosses.consume(repo, state, loss_id, changes,
-			{"place": BattleSystem.place_label(repo, state, battle.town, battle.at()), "order": Msg.make("battle.duel.order")})
+			{"place": MapManors.field_label(repo, state, battle.town, battle.at()), "order": Msg.make("battle.duel.order")})
 		if charged.is_ok() and not battle.book.family_loss_ids.has(loss_id):
 			battle.book.family_loss_ids.append(loss_id)
 			battle.book.family_changes.append_array(charged.rows)

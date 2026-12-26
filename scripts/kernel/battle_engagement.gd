@@ -147,7 +147,7 @@ static func __keep_lawful(repo: DataRepository, state: GameState, battle: Battle
 ## Whether the terms and the laws let `code` of `battle` strike `foe`, of the same battle or another:
 ## to attack him, or to pursue one who leaves.
 static func lawful(repo: DataRepository, state: GameState, battle: Battle, code: String, foe: String) -> bool:
-	var action := "pursue" if leaving(state, BattleSystem.battle_of(state, foe), foe) else "attack"
+	var action := "pursue" if leaving(state, Battle.of(state, foe), foe) else "attack"
 	return action in BattleRules.legal_actions(repo, state, battle.id, BattleRules.side_of(battle, code), code, foe)
 
 

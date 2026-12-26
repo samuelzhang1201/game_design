@@ -47,7 +47,7 @@ func test_the_ground_alone_with_no_regiment_chosen() -> void:
 	assert_eq(r["terrain"], ArmyTerrain.terrain_at(repo, at))
 	assert_eq(r["road"], ArmyTerrain.road_at(repo, at))
 	assert_eq(r["metres"], Elevation.metres_of_cell(repo, MapEconomy.cell_at(repo, at)))
-	assert_eq(r["place"], Intel.place_label(repo, state, at))
+	assert_eq(r["place"], MapManors.place_label(repo, state, at))
 	assert_eq(r["regiment"], {})
 	var kinds := WarGround.lines(repo, r).map(func(l: Dictionary) -> String: return String(l["kind"]))
 	assert_false(kinds.has("rubric"), "no regiment section without a choice")

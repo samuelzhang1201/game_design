@@ -41,7 +41,7 @@ func _day(seen: Dictionary) -> void:
 		out = session.run(&"advance_day")
 	assert_eq(String(out.status), "complete", "day %d" % _state().absolute_day())
 	for c: String in HostMind.regiments_of(_state(), _foray()):
-		var b := BattleSystem.battle_of(_state(), c)
+		var b := Battle.of(_state(), c)
 		if b == null:
 			continue
 		var entry: Dictionary = (seen["battles"] as Dictionary).get(b.id, {"codes": {}})
@@ -103,7 +103,7 @@ func test_left_alone_the_houses_turn_the_foray_back() -> void:
 func _riders_seen() -> Array:
 	return Sight.seen_foes(session.kernel.data, _state()).filter(func(c: String) -> bool:
 		return _state().foes[c].host == _foray() \
-			and not BattleRetreat.homeward(_state(), c))
+			and not HostMind.homeward(_state(), c))
 
 
 ## Whether `code` waits for the king's next word: it fights nobody, follows

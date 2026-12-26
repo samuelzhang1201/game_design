@@ -317,7 +317,7 @@ func _place(code: String, piece: Map3DPiece) -> void:
 
 ## The piece of the friend whose cell lies before `code`'s in its file; null with none.
 func _ahead_of(code: String) -> Map3DPiece:
-	var battle := BattleSystem.battle_of(game.state(), code)
+	var battle := Battle.of(game.state(), code)
 	var cell := BattleLines.cell_of(battle, code)
 	if cell.is_empty() or int(cell["line"]) == BattleCells.FRONT:
 		return null

@@ -310,7 +310,7 @@ static func instances(name: String, repo: DataRepository, state: GameState, type
 		"houses":
 			var seen := {}
 			for code: String in MapOwnership.provinces_of(repo, state, realm):
-				var fam := MapObjects.house_name_of(repo, code)
+				var fam := MapManors.house_name_of(repo, code)
 				if fam != "" and not seen.has(fam):
 					seen[fam] = true
 					out.append({"id": "house:" + fam, "strain": 0})

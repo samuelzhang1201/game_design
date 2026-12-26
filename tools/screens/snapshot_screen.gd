@@ -2024,7 +2024,7 @@ func _seed_war_hint() -> void:
 	var k := MapCoords.px_per_unit(session.kernel.data)
 	var spot := at + Vector2(24.0, -5.0) * k if _war_focus_px.x < 0.0 else _war_focus_px
 	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, Missive.new("spy", "credible", st.absolute_day(),
-		MapTarget.point(spot), "Spy report — " + Intel.place_label(session.kernel.data, st, spot),
+		MapTarget.point(spot), "Spy report — " + MapManors.place_label(session.kernel.data, st, spot),
 		[Missive.Span.new("troops_foreign", "Foreign men", 1800, 2600)])))
 	print("war hint: report %d at %s" % [id, spot])
 

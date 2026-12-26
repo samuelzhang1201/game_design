@@ -430,7 +430,7 @@ static func _take(repo: DataRepository, state: GameState, town: String, attacker
 	var out := 0
 	for p: String in garrison:
 		# a militia marches nowhere: it stands down once the record is gone
-		if ArmySystem.fit_count(repo, state, p) > 0 and TownMilitia.town_of(state, p) == "":
+		if ArmySystem.fit_count(repo, state, p) > 0 and Regiment.militia_town_of(state, p) == "":
 			if state.regiments.has(p):
 				BattleRetreat.march_out(repo, state, p, at)
 			out += 1
@@ -892,7 +892,7 @@ static func kingdom_of(repo: DataRepository, state: GameState, host_code: String
 
 
 ## A kingdom's ruling house: the house of the province its capital stands in
-## (MapObjects.house_name_of); "" with none.
+## (MapManors.house_name_of); "" with none.
 static func _house_of(repo: DataRepository, kingdom: String) -> String:
 	var capital := repo.capital_of(kingdom)
-	return MapObjects.house_name_of(repo, capital.province_code) if capital != null else ""
+	return MapManors.house_name_of(repo, capital.province_code) if capital != null else ""

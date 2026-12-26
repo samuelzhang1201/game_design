@@ -98,12 +98,12 @@ func test_same_allegiance_close_together_never_merges() -> void:
 func test_alias_resolves_and_chains() -> void:
 	var f := _fixture()
 	BattleMerge.day(f.repo, f.state)
-	assert_eq(BattleSystem.battle_by_id(f.state, 2), f.state.battles[0])
+	assert_eq(Battle.by_id(f.state, 2), f.state.battles[0])
 	assert_eq(Battle.canonical(f.state, 2), 1)
 	assert_eq(Battle.canonical(f.state, 1), 1)
 	f.state.battle_aliases["7"] = 2
 	assert_eq(Battle.canonical(f.state, 7), 1)
-	assert_null(BattleSystem.battle_by_id(f.state, 99))
+	assert_null(Battle.by_id(f.state, 99))
 
 
 func test_records_migrate_without_loss_or_doubling() -> void:
@@ -228,7 +228,7 @@ func test_json_roundtrip_keeps_aliases_and_sources() -> void:
 	assert_eq(loaded.battle_aliases, {"2": 1})
 	assert_eq(loaded.battles[0].sources["2"].talk.parley.agreed.keys(), ["marker"])
 	assert_eq(loaded.battles[0].sources["2"].talk.parley.agreed["marker"].policy, "kept")
-	assert_eq(BattleSystem.battle_by_id(loaded, 2).id, 1)
+	assert_eq(Battle.by_id(loaded, 2).id, 1)
 	var d: Dictionary = f.state.to_dict()
 	d.erase("battle_aliases")
 	assert_eq(GameState.from_dict(JSON.parse_string(JSON.stringify(d))).battle_aliases, {})

@@ -641,7 +641,7 @@ func test_the_invasion_keeps_every_pair_clear_each_day_across_a_save() -> void:
 				if "%s|%s" % [units[i].code, units[j].code] in escaped:
 					continue
 				# a unit in a battle stands by its lines, not by the march's clearance
-				if BattleSystem.battle_of(s, units[i].code) != null or BattleSystem.battle_of(s, units[j].code) != null:
+				if Battle.of(s, units[i].code) != null or Battle.of(s, units[j].code) != null:
 					continue
 				if units[i].marching != units[j].marching and not b.enemies(units[i].code, units[j].code):
 					continue
@@ -699,7 +699,7 @@ func test_each_seed_establishes_a_siege_with_only_physically_deployed_columns() 
 							assert_eq(e.order, ArmySystem.ORDER_GARRISON)
 							assert_eq(Vector2i(e.dest_x_m, e.dest_y_m), Vector2i(e.x_m, e.y_m))
 							assert_true((e.march.route_m as Array).is_empty())
-						elif BattleSystem.battle_of(s, c) == null:
+						elif Battle.of(s, c) == null:
 							saw_remote_column = true
 							assert_eq(e.order, ArmySystem.ORDER_MARCH, "free remote columns continue their independent march")
 			assert_eq(SiegeSystem.attack_power(repo2, s, town), expected_attack, "only actual stationed strength contributes")

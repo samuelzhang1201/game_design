@@ -60,7 +60,7 @@ func __letter_due() -> Missive:
 	s.day = 1
 	s.tick += 1   # longer than an inquiry takes
 	Inquiries.step_day(data, s)
-	var mine := s.missives.filter(func(m: Missive) -> bool: return m.id > before and m.kind == InquiryLetter.KIND)
+	var mine := s.missives.filter(func(m: Missive) -> bool: return m.id > before and m.kind == MissiveLog.INQUIRY)
 	return mine[0] if not mine.is_empty() else null
 
 
@@ -118,7 +118,7 @@ func test_the_letter_comes_on_its_day() -> void:
 	s.day += 1
 	Inquiries.step_day(data, s)
 	assert_null(s.inquiry)
-	assert_eq(s.missives[-1].kind, InquiryLetter.KIND)
+	assert_eq(s.missives[-1].kind, MissiveLog.INQUIRY)
 
 
 func test_a_hidden_member_is_found_and_seen_from_then_on() -> void:

@@ -77,3 +77,9 @@ static func town_holder(repo: DataRepository, state: GameState, town: String) ->
 	if state != null and state.occupations.has(town):
 		return state.occupations[town].occupier
 	return owner_of(repo, state, repo.burgs[town].province_code) if repo.burgs.has(town) else ""
+
+
+## Whether the player's realm holds the province NOW.
+static func province_is_players(repo: DataRepository, state: GameState,
+		province_code: String) -> bool:
+	return owner_of(repo, state, province_code) == repo.resolve_realm("player_realm")

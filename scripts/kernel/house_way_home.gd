@@ -37,7 +37,7 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 			continue
 		if ground == null:
 			ground = MarchGround.of(repo, state)
-		if not ground.enemies(code, foe) or LedgerLinks.province_of_unit(repo, state,
+		if not ground.enemies(code, foe) or Units.province_of_code(repo, state,
 				code) in HouseContract.provinces_of(repo, state, family):
 			continue
 		Regiment.edit_of(state, code).house_service.cut_off = state.absolute_day()

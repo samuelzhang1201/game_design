@@ -5,7 +5,6 @@ extends RefCounted
 ## make nothing of reads the same whether or not there was something to find, and so does a false
 ## "nothing" and a true one. MissiveLog files it.
 
-const KIND := "inquiry"
 const __KNOWN := {"well": "letter.inquiry.thinks_well", "ill": "letter.inquiry.thinks_ill", "cool": "letter.inquiry.thinks_little"}
 const __HEARSAY := {"well": "letter.inquiry.said_well", "ill": "letter.inquiry.said_ill", "cool": "letter.inquiry.said_little"}
 
@@ -100,5 +99,5 @@ static func __sentence(key: String, said: String, params: Dictionary) -> Missive
 
 
 static func __letter(state: GameState, who: String, column: String, facts: Array[Missive.Fact], orders: Array[OrderOffer]) -> Missive:
-	return Missive.new(KIND, column, state.absolute_day(), MapTarget.ledger("character"),
+	return Missive.new(MissiveLog.INQUIRY, column, state.absolute_day(), MapTarget.ledger("character"),
 		Msg.make("letter.title.inquiry", {"character": who}), facts, orders)

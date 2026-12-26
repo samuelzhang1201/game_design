@@ -12,7 +12,7 @@ static func ensure(battle: Battle) -> void:
 
 
 static func of_unit(state: GameState, code: String) -> String:
-	var battle := BattleSystem.battle_of(state, code)
+	var battle := Battle.of(state, code)
 	if battle == null:
 		return ""
 	for side: String in BattleSystem.SIDES:
@@ -61,7 +61,7 @@ const RETIRED := "order.refused.formation_retired"
 
 
 static func refusal(repo: DataRepository, state: GameState, battle_id: int, side: String, _formation: String, unit := "") -> Dictionary:
-	var battle := BattleSystem.battle_by_id(state, battle_id)
+	var battle := Battle.by_id(state, battle_id)
 	if battle == null or not side in BattleSystem.SIDES or (battle.side(side).units as Array).is_empty():
 		return Msg.make("order.refused.formation_army_left")
 	if unit != "" and (not unit in battle.side(side).units or not Units.can_fight(repo, state, unit)

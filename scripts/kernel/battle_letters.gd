@@ -127,7 +127,7 @@ static func __take_held(state: GameState, id: int) -> Array:
 ## A battle that is gone writes no more.
 static func __forget_ended(state: GameState) -> void:
 	for key: String in state.king_state.battle_untold.keys():
-		if BattleSystem.battle_by_id(state, Battle.canonical(state, int(key))) == null:
+		if Battle.by_id(state, Battle.canonical(state, int(key))) == null:
 			King.edit_of(state).battle_untold.erase(key)
 
 

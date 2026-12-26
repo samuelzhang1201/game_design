@@ -78,7 +78,7 @@ static func land_kind(repo: DataRepository, state: GameState, province: String) 
 		return NONE
 	if holder == repo.resolve_realm("player_realm"):
 		return HOME
-	match Intel.stance_of(repo, state, holder):
+	match ForeignCourts.stance_of(repo, state, holder):
 		"Enemy":
 			return ENEMY
 		"Neutral", "Suspicion", "Rival", "Friendly", "Unknown":

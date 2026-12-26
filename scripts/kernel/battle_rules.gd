@@ -126,7 +126,7 @@ static func _policy(parley: ParleyTerms, clause: String, today: int) -> String:
 
 ## A live own law may be stricter; it can never revoke a shared obligation.
 static func legal_actions(repo: DataRepository, state: GameState, battle_id: int, side: String, unit := "", target := "") -> Array[String]:
-	var battle := BattleSystem.battle_by_id(state, battle_id)
+	var battle := Battle.by_id(state, battle_id)
 	if battle == null or not side in BattleSystem.SIDES or (battle.side(side).units as Array).is_empty():
 		return []
 	if unit != "" and not unit in battle.side(side).units:

@@ -361,7 +361,7 @@ func test_a_house_regiment_in_another_houses_town_draws_as_today() -> void:
 			other = t
 			break
 	assert_ne(other, "")
-	var at := MapCoords.pack_to_metres(repo, SupplyLines.burg_px(repo, other))
+	var at := MapCoords.pack_to_metres(repo, MapManors.burg_px(repo, other))
 	ArmyRoute.set_march_m(repo, s, code, at)
 	Regiment.edit_of(s, code).x_m = at.x
 	Regiment.edit_of(s, code).y_m = at.y

@@ -130,7 +130,7 @@ func unroll() -> void:
 ## to, its supply point and a front's hold.
 static func line_words(data: DataRepository, state: GameState, l: WarDrafts.Line) -> String:
 	var who := Units.label_of(data, l.code, state, l.code)
-	var text := Words.say(data, state, "ui.war.deploy.march", {"who": who, "place": Intel.place_label(data, state, l.draft.dest_px(data))}) \
+	var text := Words.say(data, state, "ui.war.deploy.march", {"who": who, "place": MapManors.place_label(data, state, l.draft.dest_px(data))}) \
 		if l.draft.is_march() else Words.say(data, state, "ui.war.deploy.halt", {"who": who})
 	if l.draft.supply_town != "":
 		text += Words.say(data, state, "ui.war.deploy.supplied_from", {"town": l.draft.supply_town})

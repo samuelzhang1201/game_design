@@ -225,12 +225,12 @@ static func men_of(repo: DataRepository, state: GameState, family: String) -> in
 ## Whether `who` is a person of the state, alive and not gone from the court.
 static func at_court(state: GameState, who: String) -> bool:
 	return state.characters.has(who) and not Character.LEFT_COURT in (state.characters[who] as Character).flags \
-		and not MilitaryRoster.is_dead(state, who)
+		and not MilitaryIndex.is_dead(state, who)
 
 
 ## Whether `who` may stand with a faction: a person at court, or one who left it to do so.
 static func __may_stand(state: GameState, who: String) -> bool:
-	return at_court(state, who) or (state.characters.has(who) and not MilitaryRoster.is_dead(state, who)
+	return at_court(state, who) or (state.characters.has(who) and not MilitaryIndex.is_dead(state, who)
 		and Character.WENT_OVER in (state.characters[who] as Character).flags)
 
 

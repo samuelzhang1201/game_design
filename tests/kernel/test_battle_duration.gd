@@ -111,7 +111,7 @@ func test_continue_acknowledges_contact_without_issuing_attack() -> void:
 	var id := int(blocked.decision["battle_id"])
 	engine.resolve_decision(state, String(blocked.decision["token"]), "continue")
 	assert_eq(engine.resolve_day(state).status, "complete")
-	assert_eq(BattleSystem.battle_by_id(state, id).rounds, 0)
+	assert_eq(Battle.by_id(state, id).rounds, 0)
 	assert_eq(BattleOrders.kind(state.battles[0], "att"), "hold")
 
 func test_failed_round_reuses_saved_draw_without_charging_attack_twice() -> void:
@@ -268,7 +268,7 @@ func test_withdrawal_walks_real_route_through_camp_gate_before_leaving() -> void
 	ArmyMarch.march_day(repo, state)
 	assert_ne(Vector2i(entry.x_m, entry.y_m), origin, "retreating battle member actually marches")
 	BattleSystem.settle_day(repo, state)
-	assert_true(BattleSystem.battle_by_id(state, id) == null, "actual separation ends this battle")
+	assert_true(Battle.by_id(state, id) == null, "actual separation ends this battle")
 	assert_lte(entry.morale, exposed)
 
 func test_context_losses_and_protected_withdrawal_hand_values() -> void:
@@ -299,7 +299,7 @@ func test_rout_keeps_same_battle_until_actual_separation() -> void:
 	repo.battle_outcomes[0].rout = "attacker"
 	var id := b.id
 	BattleSystem.settle_day(repo, state)
-	assert_false(BattleSystem.battle_by_id(state, id) == null, "routing still needs a real exit")
+	assert_false(Battle.by_id(state, id) == null, "routing still needs a real exit")
 	state.day += 1
 	BattleContacts.prepare_day(repo, state)
 	assert_eq(state.battles.size(), 1)

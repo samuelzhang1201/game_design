@@ -42,7 +42,7 @@ static func __fill_foreign(page: FactCard, repo: DataRepository, state: GameStat
 			toll = Msg.make("card.gold", {"gold": Msg.grouped(int(r["toll"]))})
 	var t := ForeignRealm.of(state, kingdom).tribute
 	page.say("standing", MapCards.signed(ForeignCourts.standing(state, kingdom)))
-	page.say("band", Intel.stance_word(Intel.stance_of(repo, state, kingdom)))
+	page.say("band", Intel.stance_word(ForeignCourts.stance_of(repo, state, kingdom)))
 	page.say("toll", toll)
 	page.say("treasury", Intel.wealth_word(repo, Intel.kingdom_wealth_tier(repo, state, kingdom)))
 	page.say("you_owe", __gold(CrownLoans.owed_to(state, kingdom)))

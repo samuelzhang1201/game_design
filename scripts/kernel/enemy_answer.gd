@@ -120,7 +120,7 @@ static func beaten_by(repo: DataRepository, state: GameState, host: String, batt
 
 ## The fit men each column of `host` brought to a battle, under way or over.
 static func __men_who_came(state: GameState, host: String, battle_id: int) -> Dictionary[String, int]:
-	var battle := BattleSystem.battle_by_id(state, battle_id)
+	var battle := Battle.by_id(state, battle_id)
 	var record: BattleRecord = state.battle_records.get(str(Battle.canonical(state, battle_id)))
 	var entries: Dictionary[String, BattleRecord.PersonnelEntry] = {}
 	if battle != null:
@@ -197,7 +197,7 @@ static func __callable(repo: DataRepository, state: GameState, battle: Battle, s
 static func __spared(repo: DataRepository, state: GameState, host: String) -> Array:
 	var free := ArmySystem.live_regiments(repo, state, host).filter(func(code: String) -> bool:
 		var tie := (state.foes[code] as Regiment).tie
-		return BattleSystem.battle_of(state, code) == null and tie.disengaging == 0 and tie.let_go.is_empty() \
+		return Battle.of(state, code) == null and tie.disengaging == 0 and tie.let_go.is_empty() \
 			and tie.let_go_until < 0 and Units.can_fight(repo, state, code) and not BattleBreak.worn(repo, state, code))
 	var mind := HostMind.of(state, host)
 	if mind == null or not mind.mode in TOWN_MODES or mind.target_id == "":
@@ -230,4 +230,4 @@ static func __holds_by_doctrine(battle: Battle, side: String) -> bool:
 
 
 static func __order(state: GameState, battle: Battle, side: String, kind: String, why: String) -> void:
-	BattleSystem.edit_by_id(state, battle.id).side(side).order = Battle.Order.new(kind, Msg.make(why))
+	Battle.edit_of(state, battle.id).side(side).order = Battle.Order.new(kind, Msg.make(why))

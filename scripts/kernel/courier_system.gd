@@ -201,12 +201,12 @@ static func dispatch_spy(repo: DataRepository, state: GameState, to_px: Vector2)
 ## route is refreshed at each day-end from the courier's actual current point.
 static func dispatch_king_report(repo: DataRepository, state: GameState, battle_id: int,
 		report: KingReport, battle_event: Dictionary = {}) -> Courier:
-	var battle := BattleSystem.battle_by_id(state, battle_id)
+	var battle := Battle.by_id(state, battle_id)
 	var told := battle_event.has("place_x_m")
 	if not told and battle == null:
 		return null
 	var from := Vector2i(int(battle_event.get("place_x_m", 0)), int(battle_event.get("place_y_m", 0))) if told else battle.at()
-	var place: Variant = BattleSystem.place_label(repo, state, String(battle_event.get("town", "")) if told else battle.town, from)
+	var place: Variant = MapManors.field_label(repo, state, String(battle_event.get("town", "")) if told else battle.town, from)
 	return __set_out(repo, state, CourierKind.KING_REPORT, "",
 		CourierOrder.Report.new(battle_id, report.clone() as KingReport, place),
 		MapCoords.metres_to_pack(repo, from), MapCoords.metres_to_pack(repo, KingSystem.position(state)))
@@ -566,7 +566,7 @@ static func _note_slow(repo: DataRepository, state: GameState, c: Courier, weath
 ## so the news bar can say where.
 static func _spy_placed(repo: DataRepository, state: GameState, c: Courier, e: Dictionary) -> Dictionary:
 	if c.is_spy():
-		e["place"] = Intel.place_label(repo, state, MapCoords.metres_to_pack(repo, c.aim()))
+		e["place"] = MapManors.place_label(repo, state, MapCoords.metres_to_pack(repo, c.aim()))
 	return e
 
 

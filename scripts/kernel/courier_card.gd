@@ -16,7 +16,7 @@ static func title(repo: DataRepository, state: GameState, id: int) -> Dictionary
 	if c == null:
 		return Msg.make("courier.title.unknown")
 	if c.is_spy():
-		return Msg.make("courier.title.spy", {"place": Intel.place_label(repo, state, MapCoords.metres_to_pack(repo, c.aim()))})
+		return Msg.make("courier.title.spy", {"place": MapManors.place_label(repo, state, MapCoords.metres_to_pack(repo, c.aim()))})
 	if c.first() is CourierOrder.Decree:
 		return Msg.make("courier.title.decree", {"place": LawSystem.place_label(repo, state, c.target)})
 	if c.to_town() != "":

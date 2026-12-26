@@ -239,7 +239,7 @@ static func valuation_of(repo: DataRepository, state: GameState, terms: Prisoner
 ## What `realm` could pay today, nothing where it has no purse; of the crown's gold, what no order has reserved.
 static func purse_of(repo: DataRepository, state: GameState, realm: String) -> int:
 	if realm == repo.resolve_realm("player_realm"):
-		return BattleOrders.available_gold(state)
+		return Purses.available_gold(state)
 	return floori(float(WorldLedger.value_of(repo, state, __treasury(repo, realm)))) if __has_purse(repo, state, realm) else 0
 
 

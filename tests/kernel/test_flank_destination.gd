@@ -223,10 +223,10 @@ func test_actual_day_delivery_json_and_retry_strike_the_same_flank() -> void:
 	var restored := Drawn.roundtrip(f.state)
 	for state: GameState in [f.state, restored]:
 		assert_eq(Play.day(TickEngine.new(f.repo), state, true).status, "complete")
-		assert_eq(BattleSystem.battle_by_id(state, Drawn.ID).rounds, 1)
+		assert_eq(Battle.by_id(state, Drawn.ID).rounds, 1)
 		assert_eq(BattleTaskSystem.current(state, flanker).flank.phase, "contact")
 	assert_eq(SaveLoad.state_hash(f.state), SaveLoad.state_hash(restored))
-	var battle := BattleSystem.battle_by_id(f.state, Drawn.ID)
+	var battle := Battle.by_id(f.state, Drawn.ID)
 	BattleDeployment.deploy_day(f.repo, f.state, battle)
 	# DayResolution publishes a candidate; always use its current battle object.
 	var after: Dictionary = f.state.to_dict()
@@ -253,7 +253,7 @@ func test_failed_round_keeps_its_flank_through_a_change_of_line_and_json_retry()
 	var restored := Drawn.roundtrip(f.state)
 	for state: GameState in [f.state, restored]:
 		Drawn.mend(state, spoilt)
-		assert_false(BattleSystem.fight(f.repo, state, BattleSystem.battle_by_id(state, Drawn.ID), []).has("error"))
+		assert_false(BattleSystem.fight(f.repo, state, Battle.by_id(state, Drawn.ID), []).has("error"))
 		assert_eq(BattleTaskSystem.current(state, flanker).flank.phase, "contact")
 	assert_eq(SaveLoad.state_hash(f.state), SaveLoad.state_hash(restored))
 	assert_eq(f.state.rng.to_dict(), draw)
