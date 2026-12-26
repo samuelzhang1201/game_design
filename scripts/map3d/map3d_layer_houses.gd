@@ -299,6 +299,7 @@ func refresh(camera_xz: Vector2) -> bool:
 ## for tests.
 func finish() -> void:
 	__making.finish()
+	if fires: fires.finish()
 
 
 ## Whether settlements to be drawn are still being made ready. The layers fed with them, and the farms,
