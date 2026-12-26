@@ -2498,7 +2498,7 @@ msgid "council.template.event_c0_25_open_stores.any.0.text"
 msgstr "一万二千沿着河边大道运下去，法令走在前头。兄弟会的车和王室的车在磨坊的院子里碰了面，一时弄不清该是谁谢谁。总管听说，最后他们谢了车夫。"
 
 msgid "council.template.event_c0_25_send_half.any.0.text"
-msgstr "六千在 Mandfow 卸了车，一个拿着笔的小个子女人在旁边看着。她记下送来了多少，想了一会儿，又记下是谁送的。王室的名字头一次写进了那份名单。"
+msgstr "六千在 Mandford 卸了车，一个拿着笔的小个子女人在旁边看着。她记下送来了多少，想了一会儿，又记下是谁送的。王室的名字头一次写进了那份名单。"
 
 msgid "council.template.event_c0_25_stop_carts.any.0.text"
 msgstr "粮车在桥头被拦下，车上的东西由人押着，进了王室的储备。每个省份都有一名信使去宣布配给。再没有第二封信来。"
@@ -2840,7 +2840,7 @@ msgid "council.template.event_c0_38d_write_it.any.0.text"
 msgstr "它写进了案卷，夹在一份磨坊租约和一条通行权中间，一共四行。书记官问，这该叫什么，没有人知道。到了第一个星期一，派去的是宫廷神父。他输了，哑着嗓子回来，玩得很高兴，只是不肯承认。"
 
 msgid "council.template.event_c0_38f_ask_him.any.0.text"
-msgstr "你们两个人走过院子要多久，他就想了多久。有一座桥，他说。还有 Mandfow 的几口井。走到大门的时候已经有十一件了，他扳着手指头一件一件地数，看上去年轻了十岁。"
+msgstr "你们两个人走过院子要多久，他就想了多久。有一座桥，他说。还有 Mandford 的几口井。走到大门的时候已经有十一件了，他扳着手指头一件一件地数，看上去年轻了十岁。"
 
 msgid "council.template.event_c0_38f_count_stores.any.0.text"
 msgstr "总管把钥匙递给他，好像钥匙烫手似的。他去了两天，回来时一身灰，然后走到集市十字碑前，把看见的告诉大家，一袋也不差。王室的数字，他们从前也听过。只是从来没有从一个他们相信的人嘴里听过。"
@@ -16559,43 +16559,43 @@ msgid "map.biome.9.label"
 msgstr "针叶林"
 
 msgid "map.hazard.bingmorean_fault.label"
-msgstr "Bingmore塌方"
+msgstr "Belovar塌方"
 
 msgid "map.hazard.botfordan_avalanche.label"
-msgstr "Botford雪崩"
+msgstr "Bokeley雪崩"
 
 msgid "map.hazard.fadinginese_renegades.label"
-msgstr "Fading匪帮"
+msgstr "Dubopol匪帮"
 
 msgid "map.hazard.golden_dropsy.label"
 msgstr "黄肿病"
 
 msgid "map.hazard.hinckseytes_eruption.label"
-msgstr "Hinckseytes火山喷发"
+msgstr "Schwarzbrunn火山喷发"
 
 msgid "map.hazard.mertonan_proselytism.label"
-msgstr "Merton传教"
+msgstr "Dunsbury传教"
 
 msgid "map.hazard.salsean_fault.label"
-msgstr "Salsea塌方"
+msgstr "Brampley塌方"
 
 msgid "map.hazard.thatcham_flood.label"
-msgstr "Thatcham洪水"
+msgstr "Virange洪水"
 
 msgid "map.hazard.unknown_plague.label"
 msgstr "斑疹热"
 
 msgid "map.hazard.watch_tsunami.label"
-msgstr "Watch海水倒灌"
+msgstr "Plavograd海水倒灌"
 
 msgid "map.hazard.watchian_renegades.label"
-msgstr "Watch匪帮"
+msgstr "Malinsk匪帮"
 
 msgid "map.hazard.wighamnian_raid.label"
-msgstr "Wigham劫掠"
+msgstr "Rittershaven劫掠"
 
 msgid "map.hazard.wighamnian_revolters.label"
-msgstr "Wigham叛民"
+msgstr "Rothwell叛民"
 
 msgid "map.good.amber.label"
 msgstr "琥珀"
@@ -20214,7 +20214,7 @@ msgid "ui.scene.panels.march_confirm_panel.body.regiments.regimentproto.line.tex
 msgstr "9 天 · 240 补给"
 
 msgid "ui.scene.panels.march_confirm_panel.body.regiments.regimentproto.pick.text"
-msgstr "1st (Axbrigh) Regiment"
+msgstr "1st (Axbridge) Regiment"
 
 msgid "ui.scene.panels.march_confirm_panel.body.regiments.regimentproto.short.text"
 msgstr "缺 3 天的补给"
@@ -20478,7 +20478,7 @@ msgid "ui.scene.screens.ledger_screen.top.title.text"
 msgstr "王国账簿"
 
 msgid "ui.scene.screens.main_menu.caption.place.text"
-msgstr "Walbover，Valorin家族的治所"
+msgstr "Walborough，Valorin家族的治所"
 
 msgid "ui.scene.screens.main_menu.caption.when.text"
 msgstr "统治元年，春"

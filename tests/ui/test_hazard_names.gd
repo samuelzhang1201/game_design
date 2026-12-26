@@ -46,7 +46,7 @@ func test_a_name_the_pack_does_not_hold_stands_as_it_is() -> void:
 
 
 ## Take the Throne: the strip tells what lies on the crown's own land, the worst first. What lies
-## abroad (the flood at Thatcham) and what does nothing (a fault line, the preaching) is not told.
+## abroad (the flood at Virange) and what does nothing (a fault line, the preaching) is not told.
 func test_a_new_reign_tells_what_lies_on_the_crowns_land() -> void:
 	var root: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(root)

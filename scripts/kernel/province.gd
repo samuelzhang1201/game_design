@@ -6,7 +6,7 @@ var id := -1                 ## its number in the pack's province texture
 var kingdom_code := ""       ## as the pack begins; who holds it now is MapOwnership's
 var capital_burg := ""       ## "" for one without a seat
 var form := ""               ## what it is: "County", in this world's words (data/world/province_forms.csv)
-var full_name: String:       ## its name with what it is: "Stotreso County"
+var full_name: String:       ## its name with what it is: "Rudograd County"
 	get:
 		return ("%s %s" % [label, form]).strip_edges()
 var area := 0
