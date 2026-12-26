@@ -68,8 +68,11 @@ var _envoys_read := -1  ## the frame "Go on" is clicked at, -1 for none
 const ENVOYS_READ_FRAMES := 90
 ## --rite ANSWER (with --battle-king): no terms and no champion, then the king's rite by real clicks from
 ## frame --duel-at on: `wait` leaves its window standing, `raise` opens the men who may be raised,
-## `raise_*` raises the first of them, and pray, strike and pass are its other answers.
+## `raise_*` raises the first of them, and pray, banner, strike and pass are its other answers. Each window
+## stands RITE_FRAMES before its click, so that --also can shoot them all in one run.
 var _rite := ""
+var _rite_next := -1  ## the frame of the next click of the rite, -1 until its window stands
+const RITE_FRAMES := 120
 var _battle_save := ""
 var _battle_reinforce := -1  ## --battle-reinforce F: at frame F a late unit for each side (BattleStage.reinforce)
 var _battle_own := ""
@@ -2366,8 +2369,14 @@ func _answer_envoys() -> void:
 ## No champion, then the king's rite (--rite); once clicked the answer is done with.
 func _answer_rite(step: String) -> void:
 	if step != BattleKingsRite.STEP:
-		_click_parley(BattleKingsRite.PASS)
+		if not _click_parley(BattleKingsRite.PASS) and _click_parley("refuse"):   # a call is refused, and its result read
+			_envoys_read = _frames + ENVOYS_READ_FRAMES
+	elif _rite_next < 0:
+		_rite_next = _frames + RITE_FRAMES
+	elif _frames < _rite_next:
+		return
 	elif _rite.begins_with("raise") and _click_parley("raise"):
+		_rite_next = _frames + RITE_FRAMES
 		if _rite == "raise":
 			_rite = "wait"
 	elif _rite != "wait" and _click_parley(_rite):

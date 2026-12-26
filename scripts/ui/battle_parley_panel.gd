@@ -16,6 +16,7 @@ signal to_battle
 ## A result is read and the parley goes on: to the champions, the rite, or a field with no battle on it.
 signal go_on
 
+const MAX_NAMED := 4  ## more people moved alike than this are counted, not named
 const WIDTH := 1120.0  ## the window's, at most: five answers stand side by side in it
 
 ## This view's session (Session.of), found as it enters the tree.
@@ -203,13 +204,15 @@ func __show_rites(view: DecisionView.Rite) -> void:
 	__called = ""
 	__open_choice(view.enemy)
 
-## The men who may be raised to banneret, one pointed at told over them; "Back" returns to the rites.
+## The men who may be raised to banneret, the one pointed at told over them, else the first; "Back"
+## returns to the rites.
 func __show_men(view: DecisionView.Rite, men: Array) -> void:
 	_clear_options()
-	%Call.hide()
+	%Call.text = __say("ui.battle.parley.rite_whom")
 	%Champions.show()
-	__called = __say("ui.battle.parley.rite_whom")
-	_first_man = null
+	var first: DecisionView.RiteAnswer = men[0]
+	__called = __joined(first.gains + first.price)
+	_first_man = first.man
 	for option: DecisionView.RiteAnswer in men:
 		var button := __answer_button(option.choice)
 		button.theme_type_variation = &"CardCommandSmall"
@@ -339,6 +342,8 @@ func __effect_lines(effects: Array[BattleView.Moved]) -> PackedStringArray:
 			out.append(_effect_line(alike[0]))
 		elif alike[0].kind == "morale":
 			out.append(__say("ui.battle.parley.effect_morale_many", told))
+		elif alike.size() > MAX_NAMED:
+			out.append(__say("ui.battle.parley.effect_opinion_count", told))
 		else:
 			told["items"] = alike.map(func(e: BattleView.Moved) -> Dictionary: return Msg.person(e.who))
 			out.append(__say("ui.battle.parley.effect_opinion_many", told))

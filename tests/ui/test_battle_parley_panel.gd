@@ -571,13 +571,15 @@ func test_a_banneret_is_chosen_among_the_men_and_the_last_result_ends_in_battle(
 	assert_not_null(parley.find_child("pray", true, false), "back to the rites")
 	(parley.find_child("raise", true, false) as Button).pressed.emit()
 	var man: Button = parley.find_children("raise_*", "Button", true, false)[0]
-	man.mouse_entered.emit()
-	assert_false((parley.find_child("Detail", true, false) as Label).text.contains("{"))
+	var told := (parley.find_child("Detail", true, false) as Label).text
+	assert_string_contains(told, "prestige +", "what it gives stands there before he is pointed at")
+	assert_false(told.contains("{"))
 	var to_battle: Button = parley.find_child("ToBattle", true, false)
 	man.pressed.emit()
 	await wait_until(func() -> bool: return to_battle.visible, 3.0)
 	assert_true(session.clock.is_holding("parley_result"), "the clock waits until it is read")
 	assert_string_contains((parley.find_child("Call", true, false) as Label).text, "banneret")
+	assert_string_contains((parley.find_child("Call", true, false) as Label).text, "people: opinion +4 each", "a whole house is counted, not named")
 	to_battle.pressed.emit()
 	assert_false(parley.visible)
 	assert_eq(session.clock.speed, 2, "to battle")

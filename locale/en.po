@@ -914,7 +914,7 @@ msgid "battle.reason.rite_raised"
 msgstr "The king raised {character} to banneret on the field."
 
 msgid "battle.reason.rite_slighted"
-msgstr "The king raised {character} to banneret and passed over men of as high a name."
+msgstr "The king raised {character} to banneret and passed over others of as high a name."
 
 msgid "battle.reason.rite_struck"
 msgstr "The king struck before the heralds were back in their lines."
@@ -1020,7 +1020,7 @@ msgid "battle.rite.gain.raise"
 msgstr "{character}: opinion +{opinion}, prestige +{prestige}. The unit's morale +{morale}."
 
 msgid "battle.rite.gain.raise_any"
-msgstr "Once in a man's life. It wins him, his house and his unit; others of as high a name will envy him."
+msgstr "Once in a life. It wins the one you raise, their house and their unit; others of as high a name will envy it."
 
 msgid "battle.rite.gain.raise_house"
 msgstr "Each of House {house} in the realm +{amount}."
@@ -16253,7 +16253,7 @@ msgid "letter.battle.rite_pray"
 msgstr "Before the lines met at {place}, the king knelt and prayed with his men."
 
 msgid "letter.battle.rite_raise"
-msgstr "Before the lines met at {place}, the king cut the tails from {character}'s pennon and made him a banneret."
+msgstr "Before the lines met at {place}, the king cut the tails from {character}'s pennon: it is a banneret's banner now."
 
 msgid "letter.battle.rite_strike"
 msgstr "At {place} the king gave the word to strike at once, and the enemy was caught unready."
@@ -19975,6 +19975,9 @@ msgstr[1] "{n} regiments: morale {delta_signed} — {reason}"
 
 msgid "ui.battle.parley.effect_opinion"
 msgstr "{character}: opinion {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.effect_opinion_count"
+msgstr "{n} people: opinion {delta_signed} each — {reason}"
 
 msgid "ui.battle.parley.effect_opinion_many"
 msgstr "{items}: opinion {delta_signed} each — {reason}"

@@ -3,13 +3,14 @@ extends SceneTree
 ## holds, the crown or the enemy, and how many nobody wins:
 ##   Godot --headless --path . -s tools/balance/even_sweep.gd [-- --seeds N --from N
 ##       --mix mixed,foot,horse --set battle_tactic_stance_permille=40,battle_max_rounds=15
-##       --turned --flat --no-king --lines --rite pray --foe-men 750 --morale 50]
+##       --turned --flat --no-king --lines --rite pray --foe-men 750 --morale 50 --noble]
 ## Every unit has 600 men of one arm and 80 morale, other units and commanders each seed; each side
 ## fights by its commanders' picks. Every seed is played twice a mix, with the crown attacking and
 ## holding. The crown comes from the west, whose ground lies lower: `--turned` has it come from the
 ## east, `--flat` makes all ground alike; `--no-king` leaves the king, whose presence lifts the crown's
 ## men, at home. `--rite` is what the king does before each battle (an answer of BattleKingsRite; "raise" for
-## the first man who may be); `--foe-men` and `--morale` give the enemy other numbers and the crown's men
+## the first man who may be; `--noble` puts one at the head of a unit), and the last figure says in how
+## many he did it; `--foe-men` and `--morale` give the enemy other numbers and the crown's men
 ## another heart. `--set` plays with other values of the balance tables, `--lines` adds a line of JSON a battle.
 
 const SuiteData := preload("res://tests/suite_data.gd")
@@ -65,11 +66,12 @@ func __count(tally: Dictionary, out: Dictionary, crown: String) -> void:
 	var won := String(out["winner"])
 	for key: String in ["battles", "drawn"] if won == "" else ["battles", won, "crown" if won == crown else "foe"]:
 		tally[key] = int(tally.get(key, 0)) + 1
+	tally["rites"] = int(tally.get("rites", 0)) + int(out["rite"])
 
 
 func __told(tally: Dictionary) -> String:
-	return "attackers %d, holders %d | crown %d, enemy %d | drawn %d of %d" % [tally.get("att", 0), tally.get("def", 0),
-		tally.get("crown", 0), tally.get("foe", 0), tally.get("drawn", 0), tally["battles"]]
+	return "attackers %d, holders %d | crown %d, enemy %d | drawn %d of %d | rites %d" % [tally.get("att", 0), tally.get("def", 0),
+		tally.get("crown", 0), tally.get("foe", 0), tally.get("drawn", 0), tally["battles"], tally.get("rites", 0)]
 
 
 ## One battle to its end: `{winner ("att", "def" or ""), why, rounds, units}`. `units`: a row each, as
@@ -79,7 +81,7 @@ func __battle(mix: String, crown: String, seed_value: int) -> Dictionary:
 	var engine := TickEngine.new(__repo)
 	var first := state.absolute_day()
 	var main := -1
-	var out := {"winner": "", "why": "never", "rounds": 0, "units": [], "falls": []}
+	var out := {"winner": "", "why": "never", "rounds": 0, "units": [], "falls": [], "rite": false}
 	while state.absolute_day() - first < LAST_DAY:
 		var day := __day(engine, state)
 		if day.status != "complete":
@@ -90,6 +92,8 @@ func __battle(mix: String, crown: String, seed_value: int) -> Dictionary:
 				main = int(event["battle_id"])
 			if int(event.get("battle_id", -1)) != main:
 				continue
+			if event["kind"] == BattleKingsRite.STEP:
+				out["rite"] = true
 			if event["kind"] == "round":
 				(out["falls"] as Array).append((event["pairs"] as Array).map(func(p: Dictionary) -> Array:
 					return [p["kind"], p["tier"], p["att_power"], p["def_power"]]))
@@ -147,6 +151,8 @@ func __field(mix: String, crown: String, seed_value: int) -> GameState:
 	Play.park_army(__repo, state, __spot)
 	var west := 1 if "--turned" in __args else -1
 	__stand(state, ours, MIXES[mix], west, crown == "att", MEN, int(__option("--morale", str(MORALE))))
+	if "--noble" in __args:
+		__give_a_noble(state, ours[0])
 	__stand(state, foes, MIXES[mix], -west, crown == "def", int(__option("--foe-men", str(MEN))), MORALE)
 	for code: String in foes:
 		var column := Regiment.edit_of(state, code)
@@ -160,6 +166,16 @@ func __field(mix: String, crown: String, seed_value: int) -> GameState:
 		king.travel_state = King.FOLLOWING
 		king.follow_code = ours[0]
 	return state
+
+
+## The first noble who may command `code` does: its men were raised anew, under soldiers of their own.
+func __give_a_noble(state: GameState, code: String) -> void:
+	var ids := state.characters.keys()
+	ids.sort()
+	for id: String in ids:
+		if id != "you" and MilitaryCommanders.assign(__repo, state, code, id, Msg.make("test")).is_ok():
+			return
+	push_error("even_sweep: nobody may command %s" % code)
 
 
 ## Six of `codes` that can fight under a commander, other ones each seed.
