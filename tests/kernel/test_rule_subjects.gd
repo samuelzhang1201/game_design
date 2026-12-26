@@ -69,7 +69,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# towns taken and held
 	"siege": [
-		"DefeatSystem", "SiegeBlockade", "SiegeOpening", "SiegeStorm", "SiegeSystem", "SiegeTactics",
+		"DefeatSystem", "SiegeBlockade", "SiegeOpening", "SiegeOrders", "SiegeStorm", "SiegeSystem", "SiegeTactics",
 	],
 	# what a regiment does in its day: marches, tasks, raising, pay, going home; the day of the battles
 	"regiments": [
@@ -96,7 +96,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	# the letters written for the king
 	"letters": [
 		"ArmyLetters", "BattleEnvoysView", "BattleLetters", "BattlePresentation", "BattleRiteView", "MissiveBoard", "MissiveWriter",
-		"MonthLetters",
+		"MonthLetters", "SiegeLetters",
 	],
 	# what a page or a card shows
 	"pages": [
