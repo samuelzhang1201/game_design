@@ -61,6 +61,8 @@ static func hire_refusal(repo: DataRepository, state: GameState, company: String
 		return Msg.make("order.refused.no_such_company")
 	var rule := repo.companies[company]
 	var now := serving(state)
+	if now == company:
+		return Msg.make("order.refused.company_yours", {"company": rule.named()})
 	if now != "":
 		return Msg.make("order.refused.company_serving", {"company": repo.companies[now].named()})
 	if state.companies.has(company) and state.companies[company].left_why == CompanyService.UNPAID:
@@ -89,7 +91,10 @@ static func farewell(repo: DataRepository, state: GameState, code: String) -> Or
 	var company := serving(state)
 	if company == "" or unit_of(state, company) != code:
 		return null
-	return OrderOffer.make(DISMISS, {}, Msg.make("order.company.dismiss", {"gold": Msg.grouped(farewell_gold(repo, state))}))
+	var gold := Msg.grouped(farewell_gold(repo, state))
+	var out := OrderOffer.make(DISMISS, {}, Msg.make("order.company.dismiss", {"gold": gold}))
+	out.short = Msg.make("order.company.dismiss_short", {"gold": gold})
+	return out
 
 
 ## Msg.ok(), or why the company cannot be sent away now.

@@ -19885,8 +19885,11 @@ msgstr "Drill the whole army · {gold} gold, {goods} strategic goods"
 msgid "order.company.dismiss"
 msgstr "SEND THEM AWAY — {gold} gold, their pay to this day"
 
+msgid "order.company.dismiss_short"
+msgstr "Send them away · {gold} gold"
+
 msgid "order.company.hire"
-msgstr "{company}: {men} men, {arm}. {gold} gold now, at the capital in {days} days, then {month} gold a month."
+msgstr "{company}: {arm}, {men} men. {gold} gold now, at the capital in {days} days, then {month} gold a month."
 
 msgid "order.company.hire_short"
 msgstr "Hire · {gold} gold"
@@ -20065,6 +20068,9 @@ msgstr "{company} is in your service or on its way. Only one company serves at a
 
 msgid "order.refused.company_was_unpaid"
 msgstr "{company} left you unpaid and will not come again"
+
+msgid "order.refused.company_yours"
+msgstr "{company} is in your service or on its way"
 
 msgid "order.refused.cooldown"
 msgstr "Too soon to {action_lower} again: not before {tick}"

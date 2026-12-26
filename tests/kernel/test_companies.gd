@@ -107,7 +107,7 @@ func test_the_offer_says_both_costs() -> void:
 func test_one_company_serves_at_a_time() -> void:
 	__hire()
 	assert_eq(__why(Companies.HIRE, {"company": HORSE}), "order.refused.company_serving")
-	assert_eq(__why(Companies.HIRE, {"company": FOOT}), "order.refused.company_serving")
+	assert_eq(__why(Companies.HIRE, {"company": FOOT}), "order.refused.company_yours")
 
 
 func test_what_refuses_a_hiring() -> void:

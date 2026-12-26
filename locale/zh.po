@@ -19325,8 +19325,11 @@ msgstr "操练全军 · {gold}金，{goods} 战略物资"
 msgid "order.company.dismiss"
 msgstr "遣走他们 — {gold} 金，结清到今天的军饷"
 
+msgid "order.company.dismiss_short"
+msgstr "遣走他们 · {gold} 金"
+
 msgid "order.company.hire"
-msgstr "{company}：{men} 人，{arm}。先付 {gold} 金，{days} 天后到达王都，此后每月 {month} 金。"
+msgstr "{company}：{arm}，{men} 人。先付 {gold} 金，{days} 天后到达王都，此后每月 {month} 金。"
 
 msgid "order.company.hire_short"
 msgstr "雇佣 · {gold} 金"
@@ -19495,6 +19498,9 @@ msgstr "{company}正为你效力，或已在路上。同一时间只能雇一个
 
 msgid "order.refused.company_was_unpaid"
 msgstr "{company}上次没领到军饷就走了，不肯再来"
+
+msgid "order.refused.company_yours"
+msgstr "{company}正为你效力，或已在路上"
 
 msgid "order.refused.cooldown"
 msgstr "“{action_lower}”为时过早：{tick}之前不能再下此令"
