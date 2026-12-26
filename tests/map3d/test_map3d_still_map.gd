@@ -30,7 +30,10 @@ func _view() -> Map3DView:
 	trees.material = Map3DLayerTrees.CARD_MAT.duplicate() as ShaderMaterial
 	trees._far_m = 20000.0
 	v.look_at_pack(_at(_mine()), NEAR_M)
-	await wait_process_frames(REST_FRAMES)
+	# the open ground is found in the background, at any frame; then one piece a frame goes to its stand
+	v._ctx.clear_ground.find(v._ctx, v._qual.road_step())
+	v._ctx.clear_ground.finish()
+	await wait_process_frames(v._units._build.pieces.size() + REST_FRAMES)
 	return v
 
 
