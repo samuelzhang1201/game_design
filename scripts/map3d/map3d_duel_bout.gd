@@ -1,7 +1,7 @@
 class_name Map3DDuelBout
 extends RefCounted
 ## A duelling pair's turns (Map3DDuelDriver's bout): each turn's strike and reply
-## (Map3DDuel.turn / timing), the contact and its hit-stop, the guard
+## (Map3DDuel.turn / timing), the contact, the hit-stop on it, the guard
 ## after, then the next turn. Both stand in their places through it. Static: it
 ## works on the pair Map3DDuelDriver keeps; the contacts go into the driver's `impacts`.
 
@@ -32,6 +32,7 @@ class Turn:
 	var struck := false  ## the strike has begun
 	var replied := false  ## the reply has begun
 	var contacted := false  ## the blow has met
+	var held := false  ## its hit-stop has begun
 	var guarded := false  ## both are back on guard
 
 	## Says who strikes whom of `figs` in it, as `choice` has it: one that only takes blows (the
@@ -41,6 +42,11 @@ class Turn:
 		striker = figs[by]
 		target = figs[1 - by]
 		kind = choice.reply if target.art.duel.has(choice.reply) else "HIT"
+
+	## When its hit-stop begins, on the pair's clock: as a blow is parried, but only once a man who is
+	## hit has bent under it, for at the contact he still stands as before.
+	func hold_at(tune: Map3DDuelTune) -> float:
+		return minf(timing.contact_at + (tune.hitstop_late_s if kind == "HIT" else 0.0), timing.end)
 
 
 ## A blow told to the sounds: a strike about to land, or one that has met.
@@ -98,9 +104,11 @@ static func advance(p: Pair, key: String, delta: float, running: bool, tune: Map
 		var t := p.t
 		Map3DDuelMelee.swing(turn, t, tune, swings)
 		if not turn.contacted and t >= turn.timing.contact_at:
-			turn.contacted = true  # the blow meets: the hit-stop holds from here, the overshoot spent on it
-			var over := t - turn.timing.contact_at
+			turn.contacted = true
 			Map3DDuelMelee.contact(turn, tune, impacts, bursts)
+		if not turn.held and t >= turn.hold_at(tune):
+			turn.held = true  # the hit-stop holds from here, the overshoot spent on it
+			var over := t - turn.hold_at(tune)
 			hold = tune.hitstop_s
 			use = minf(hold, over)
 			hold -= use

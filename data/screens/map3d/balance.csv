@@ -204,7 +204,7 @@ map3d_battle_walk_s,1.6,"MILITARY's 3D piece: the LEAST seconds a unit's figures
 map3d_battle_pace_least_mps,26,"The same: the least world metres a second any arm walks into its block at, just under the archers' own MARCH pace, who stand beside the guns; an arm slower than that (a gun crew, 9.6) plays its MARCH faster, as on the road, so that the wheels and feet keep the ground and nobody is still on his way days after the kernel has his unit in the line"
 map3d_duel_steal,0.15,"MILITARY's 3D piece, front-rank duels (view-only): the share of the defending figure's turns the attacking side's figure takes instead (Map3DDuel.turn), so the attacker strikes a little more often"
 map3d_duel_double,0.15,Front-rank duels (view-only): the share of turns the same figure strikes twice running instead of the two taking turns
-map3d_duel_hit,0.75,Front-rank duels (view-only): the share of replies that take the blow (a HIT clip) instead of blocking it (BLOCK) — most blows land
+map3d_duel_hit,0.6,"Front-rank duels (view-only): the share of replies that take the blow (a HIT clip) instead of blocking it (BLOCK): more land than not, and a clash with its sparks is still heard and seen in every fight"
 map3d_duel_rest_min_s,0.1,"Front-rank duels (view-only): the shortest guard pause, real seconds, between two turns of a pair (hashed per turn)"
 map3d_duel_rest_max_s,0.35,Front-rank duels (view-only): the longest guard pause between two turns of a pair
 map3d_duel_open_max_s,1,"Front-rank duels (view-only): the longest a new pair stands its guard before its first turn (hashed per pair), so a front never opens in unison"
@@ -219,10 +219,14 @@ map3d_block_file_share,0.19,"The same: the room of a file, a share of the way fr
 map3d_block_wide_share,0.85,"The same: a figure too wide for that room (a gun and its gunner) keeps this share of its own width"
 map3d_block_rank_clear,1.1,"The same: the least room of a rank, in lengths of its arm's figure, so no man stands in the one before him"
 map3d_duel_close_h,1,"The champions' duel (view-only): the FALLBACK spacing of the pair, in figure heights of the taller, for a strike with no measured army_art.csv reach (Map3DDuel.spacing)"
-map3d_melee_hitstop_s,0.12,Melee impact (view-only): at a blow's contact instant both figures of the pair freeze (animation speed 0) for this many real seconds — the hit-stop that makes contact felt; the pair's turn clock stands with them
+map3d_melee_hitstop_s,0.12,"Melee impact (view-only): both figures of a pair freeze (animation speed 0) for this many real seconds on a blow, as it meets when it is parried and map3d_melee_hitstop_late_s after when it lands: the hit-stop that makes contact felt; the pair's turn clock stands with them"
+map3d_melee_hitstop_late_s,0.12,"Melee impact (view-only): how long after a blow that lands (HIT) the pair is held, real seconds. MEASURED off the clips: at the contact a struck man's head has moved 1 to 4 cm, 0.12 s on 41 to 44 cm on foot and 40 to 56 cm in the saddle, of 47 to 100 at most; the burst and the sound come at the contact"
 map3d_impact_burst_max,12,"Melee impact (view-only): at most this many meeting-point bursts (Map3DImpactBursts, sparks on a block, dust on a hit) burn at once; a blow past the cap shows none"
-map3d_impact_near_m,240,Melee impact (view-only): a blow within this many world metres of the camera shows a burst; farther out only the hit-stop is kept (the zoom spans map3d_zoom_min_m..map3d_zoom_max_m)
-map3d_impact_at_h,0.6,"Melee impact (view-only): a blow's burst and its told point stand at the pair's midpoint this many figure heights up, where blade meets shield"
+map3d_impact_near_m,1300,"Melee impact (view-only): a blow within this many world metres of the camera shows a burst; farther out only the hit-stop is kept. It takes in where a battle is watched from: map3d_tactics_camera_m, map3d_parley_camera_m"
+map3d_impact_full_m,300,"Melee impact (view-only): up to this many world metres from the camera a burst has its authored size; farther out it grows with the distance, so it stays as large on screen (Map3DImpactBursts)"
+map3d_impact_at_h,0.5,"Melee impact (view-only): a blow's burst and its told point stand this many figure heights up, where blade meets shield"
+map3d_impact_off_m,0.4,"Melee impact (view-only): the burst of a blow that lands stands at the weapon (army_art.csv reach), but at least this many MODEL metres before the struck man's centre, the front of his body (Map3DDuelMelee.meeting)"
+map3d_impact_parry_off_m,0.7,"The same for a blow that is parried: where he holds his shield"
 map3d_melee_press_h,0.04,"The champions' duel (Map3DDuelShow; view-only): the two riders' rest boxes may press into each other this many heights of the shorter figure (Map3DDuel.spacing)"
 map3d_tactic_mark_share,0.62,"A tactic pointed at in the stand-off (Map3DTacticMarks; view-only): the arrowhead laid at each man's place, a share of the room he has there"
 map3d_tactic_mark_lift_m,1.5,"The same: how far over the ground it lies, world metres"
