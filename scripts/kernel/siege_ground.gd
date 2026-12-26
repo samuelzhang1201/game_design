@@ -4,7 +4,6 @@ extends RefCounted
 ## and which of the crown's wait or storm today. Read only; what a siege does is SiegeSystem's.
 
 
-
 static func active(repo: DataRepository, state: GameState, host: String) -> bool:
 	var mind := HostMind.of(state, host)
 	if mind == null or mind.mode != HostMind.MODE_SIEGE or mind.deployment == null or not mind.deployment.complete:

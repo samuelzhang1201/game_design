@@ -4,7 +4,6 @@ extends RefCounted
 ## an enemy stands in a house's land and no man of the king's does (docs/design/ECONOMY_SYSTEM.md §5).
 
 
-
 ## The house a regiment belongs to: the one stored on its record, else the one
 ## it would be given (house_by_land).
 static func house_of(repo: DataRepository, state: GameState, code: String) -> String:

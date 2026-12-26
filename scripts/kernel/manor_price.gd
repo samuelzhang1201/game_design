@@ -4,8 +4,6 @@ extends RefCounted
 ## the crown gets for it (docs/design/MANOR_SYSTEM.md §5).
 
 
-
-
 ## How the crown may buy a manor (`purchase_of`), or why it may not.
 class Purchase:
 	extends Answer

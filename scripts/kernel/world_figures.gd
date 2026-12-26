@@ -4,7 +4,6 @@ extends RefCounted
 ## moves them.
 
 
-
 ## The field's current value: an alias reads its truth (scaled), an override
 ## wins over the pack, the pack row's column is parsed by type. null when the
 ## path has no schema row or no value behind it.

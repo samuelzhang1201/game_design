@@ -7,7 +7,7 @@ extends StateRecord
 ## value at rest is one that never occurs (-1 for a day or an axis, "" or empty), except
 ## `tactics`, where empty is real and null is none.
 
-const SIDES := ["att", "def"]
+const SIDES := ["att", "def"]   # who came, and who stood
 const ALWAYS: Array[String] = ["id", "att", "def", "start_day", "rounds", "town"]
 const SOMETIMES: Array[String] = ["last_resolved_day", "quiet_since", "ended", "finished",
 	"sources", "pending_round"]

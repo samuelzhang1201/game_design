@@ -4,7 +4,6 @@ extends RefCounted
 ## besieged town among it, and then each battle a step.
 
 
-
 ## The day's battles: contacts, then one round for every battle in id
 ## order, then who leaves and which battles end; then today's delivered
 ## stances take hold. Returns the day's events, for the battle report:

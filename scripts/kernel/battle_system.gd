@@ -81,6 +81,32 @@ class Step:
 		return step
 
 
+static func step_battle(repo: DataRepository, state: GameState, battle_id: int) -> Step:
+	var events: Array = []
+	var battle := Battle.edit_of(state, battle_id)
+	if battle != null:
+		var previous: Array[String] = [battle.att.commander, battle.def.commander]
+		var leadership := BattleCommand.update_battle(repo, state, battle)
+		if leadership.has("error"):
+			return Step.stopped(leadership["error"])
+		var result := fight(repo, state, battle, events)
+		if result.has("error"):
+			battle.att.commander = previous[0]
+			battle.def.commander = previous[1]
+			return Step.stopped(result["error"])
+		if not bool(result["ended"]):
+			BattleReport.note(battle, events)
+		var out_of_it: Array = events.reduce(func(codes: Array, event: Dictionary) -> Array:
+			return codes + event.get("left", []).map(func(row: Dictionary) -> String: return row["code"]), [])
+		if bool(result["ended"]):
+			state.battles = state.battles.filter(func(b: Battle) -> bool: return b.id != battle.id)
+			out_of_it.append_array(battle.att.units + battle.def.units)
+		ArmyGround.open_out(repo, state, out_of_it)
+	var step := Step.new()
+	step.events = events
+	return step
+
+
 static func finish_day(_repo: DataRepository, state: GameState) -> void:
 	settle_stances(state)
 
@@ -459,29 +485,3 @@ static func outcome_word(repo: DataRepository, tier: String) -> Variant:
 ## What a side was in this round (its combat context's kind) in words.
 static func __order_word(repo: DataRepository, kind: String) -> Variant:
 	return BattleOrders.word(repo, kind)
-
-
-static func step_battle(repo: DataRepository, state: GameState, battle_id: int) -> Step:
-	var events: Array = []
-	var battle := Battle.edit_of(state, battle_id)
-	if battle != null:
-		var previous: Array[String] = [battle.att.commander, battle.def.commander]
-		var leadership := BattleCommand.update_battle(repo, state, battle)
-		if leadership.has("error"):
-			return Step.stopped(leadership["error"])
-		var result := fight(repo, state, battle, events)
-		if result.has("error"):
-			battle.att.commander = previous[0]
-			battle.def.commander = previous[1]
-			return Step.stopped(result["error"])
-		if not bool(result["ended"]):
-			BattleReport.note(battle, events)
-		var out_of_it: Array = events.reduce(func(codes: Array, event: Dictionary) -> Array:
-			return codes + event.get("left", []).map(func(row: Dictionary) -> String: return row["code"]), [])
-		if bool(result["ended"]):
-			state.battles = state.battles.filter(func(b: Battle) -> bool: return b.id != battle.id)
-			out_of_it.append_array(battle.att.units + battle.def.units)
-		ArmyGround.open_out(repo, state, out_of_it)
-	var step := Step.new()
-	step.events = events
-	return step

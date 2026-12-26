@@ -4,7 +4,6 @@ extends RefCounted
 ## courier's ride before it, the day it stands where it is sent. Nothing is written.
 
 
-
 ## Whole days for a regiment to march from `from` to `to` (pack px) through
 ## `waypoints` (pack px, along the curve it would walk) starting on
 ## `start_day` (today when -1) under the load `carry` (days; -1 its own):
