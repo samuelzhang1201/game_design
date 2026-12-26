@@ -2,9 +2,9 @@ class_name EnemyAnswer
 extends RefCounted
 ## What a raider host does when some of its columns are in a field battle. Once a day its
 ## commander asks: with the columns that can get here in time, is this a fight I would take
-## (EnemyAi.engages)? If so he calls them, the nearest first, as many as there is room for. If
+## (engages)? If so he calls them, the nearest first, as many as there is room for. If
 ## not, he draws off. The host's mode does not change and its work goes on with the rest: at a
-## town it besieges or holds the nearest columns stay (EnemyGarrison.keepers).
+## town it besieges or holds the nearest columns stay (keepers).
 ##
 ## Nothing of it is saved: who is called is worked out from where everybody stands. No random number.
 ## A storm of a town, a truce and the way home are not asked about.
@@ -37,7 +37,21 @@ static func takes_fight(repo: DataRepository, state: GameState, battle: Battle, 
 	var foes := __seen_foes(repo, state, battle, side, host)
 	var columns := ArmySystem.live_regiments(repo, state, host) if battle.town != "" \
 		else __standing(repo, state, battle, side) + __callable(repo, state, battle, side, {})
-	return not foes.is_empty() and EnemyAi.engages(repo, state, host, columns, foes)
+	return not foes.is_empty() and engages(repo, state, host, columns, foes)
+
+
+## Whether the host takes a fight of `columns` with the player regiments it sees: their
+## odds (BattleRounds.odds_permille of their side_power attacking against the others'
+## defending, each against the other's height) at least the doctrine's
+## engage_odds_permille. Nothing seen is a fight it takes; without a column it
+## takes none. takes_fight says which columns and which regiments count.
+static func engages(repo: DataRepository, state: GameState, host_code: String, columns: Array, seen_player_codes: Array) -> bool:
+	if columns.is_empty():
+		return false
+	var stance := func(c: String) -> String: return BattleSystem.stance_of(state, c)
+	var att := BattleRounds.side_power(repo, state, columns, stance, true, seen_player_codes)
+	var def := BattleRounds.side_power(repo, state, seen_player_codes, stance, false, columns)
+	return BattleRounds.odds_permille(att, def) >= HostMind.doctrine_of(repo, state, host_code).engage_odds_permille
 
 
 ## The columns of `host` called to a fight today, each with the place it marches for.
@@ -61,6 +75,29 @@ static func on_its_way(state: GameState, code: String) -> bool:
 	var column: Regiment = state.foes[code]
 	return column.order == ArmySystem.ORDER_MARCH and state.battles.any(func(battle: Battle) -> bool:
 		return battle.town == "" and battle.at() == Vector2i(column.dest_x_m, column.dest_y_m))
+
+
+## Those of `columns` that keep `town` while the others are away: the nearest to it (ties in code
+## order), at least one and until they are `garrison_permille` of all the host's fit men.
+static func keepers(repo: DataRepository, state: GameState, host: String, town: String, columns: Array) -> Array:
+	var at := MapManors.target_point_m(repo, HostMind.KIND_TOWN, town)
+	var far := {}
+	for c: String in columns:
+		far[c] = Units.at_m(repo, state, c).distance_squared_to(at)
+	var nearest := columns.duplicate()
+	nearest.sort_custom(func(a: String, b: String) -> bool: return a < b if far[a] == far[b] else far[a] < far[b])
+	var men := 0
+	for c: String in ArmySystem.live_regiments(repo, state, host):
+		men += MilitaryRoster.fit(state, c)
+	var share := HostMind.doctrine_of(repo, state, host).garrison_permille
+	var out: Array = []
+	var staying := 0
+	for c: String in nearest:
+		if not out.is_empty() and staying * 1000 >= men * share:
+			break
+		out.append(c)
+		staying += MilitaryRoster.fit(state, c)
+	return out
 
 
 ## Whether `host` is beaten by the battle `battle_id` its side lost: its columns that fought there,
@@ -132,7 +169,7 @@ static func __standing(repo: DataRepository, state: GameState, battle: Battle, s
 
 ## The crown's units that stand against `side` and that `host` sees.
 static func __seen_foes(repo: DataRepository, state: GameState, battle: Battle, side: String, host: String) -> Array:
-	var seen := EnemyTargets.seen_by(repo, state, host)
+	var seen := Sight.seen_by_host(repo, state, host)
 	return __standing(repo, state, battle, "def" if side == "att" else "att").filter(
 		func(code: String) -> bool: return code in seen)
 
@@ -165,7 +202,7 @@ static func __spared(repo: DataRepository, state: GameState, host: String) -> Ar
 	var mind := HostMind.of(state, host)
 	if mind == null or not mind.mode in TOWN_MODES or mind.target_id == "":
 		return free
-	var stay := EnemyGarrison.keepers(repo, state, host, mind.target_id, free)
+	var stay := keepers(repo, state, host, mind.target_id, free)
 	return free.filter(func(code: String) -> bool: return not code in stay)
 
 

@@ -140,7 +140,7 @@ static func headlines(events: Array) -> Array:
 	return out
 
 
-## The raids' day, run once a day right after SiegeSystem.settle_day (given the
+## The raids' day, run once a day right after HostSieges.settle_day (given the
 ## day's battle events). Host code order:
 ##  1. a host beaten by the crown today pays its spoils (raid_spoils {host,
 ##     spoils, plunder, place, place_x_m, place_y_m});

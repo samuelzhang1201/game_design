@@ -65,31 +65,6 @@ static func taken_by_others(repo: DataRepository, state: GameState, host_code: S
 
 ## --- what a host sees and could take ------------------------------------------------
 
-## The player's land regiments with fit men that this host sees: within
-## ai_sight_km of any of its live regiments, in code order (the fog is
-## symmetric).
-static func seen_by(repo: DataRepository, state: GameState, host_code: String) -> Array:
-	var eyes: Array = []
-	for c: String in ArmySystem.live_regiments(repo, state, host_code):
-		eyes.append(Units.at_m(repo, state, c))
-	var sight := int(round(repo.bal("ai_sight_km") * 1000.0))
-	var out: Array = []
-	var codes: Array = state.regiments.keys()
-	codes.sort()
-	for c: Variant in codes:
-		var code := String(c)
-		var reg := Units.row(repo, code, state)
-		if reg == null or reg.is_naval:
-			continue
-		if ArmySystem.fit_count(repo, state, code) <= 0:
-			continue
-		var at := Units.at_m(repo, state, code)
-		for e: Vector2i in eyes:
-			if MapCoords.within_m(e, at, sight):
-				out.append(code)
-				break
-	return out
-
 
 ## The targets a host could choose: every manor of a province the player's realm
 ## holds whose point lies within ai_target_reach_km of the host (its anchor, the
@@ -163,7 +138,7 @@ static func gather(repo: DataRepository, state: GameState, host_code: String) ->
 	var reach := int(round(repo.bal("ai_target_reach_km") * 1000.0))
 	var doctrine := HostMind.doctrine_of(repo, state, host_code)
 	var kinds := doctrine.target_kinds
-	var seen := seen_by(repo, state, host_code)
+	var seen := Sight.seen_by_host(repo, state, host_code)
 	var player := repo.resolve_realm("player_realm")
 	for prov: String in MapOwnership.provinces_of(repo, state, player):
 		var lines: Dictionary = {}   # the province's months, read when a manor of it is a candidate

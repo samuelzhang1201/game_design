@@ -246,7 +246,7 @@ func test_a_starving_town_yields_under_quarter() -> void:
 		men += ArmySystem.living_count(repo, s, c)
 		Regiment.edit_of(s, c).morale = 10
 	Siege.edit_of(s, f["id"]).set_stores(0)
-	var events := SiegeSystem.settle_day(repo, s)
+	var events := HostSieges.settle_day(repo, s)
 	var taken := events.filter(func(e: Dictionary) -> bool: return String(e.get("kind", "")) == "siege_ours_taken")
 	assert_eq(taken.size(), 1, "the town is handed over")
 	assert_eq(int(taken[0].get("yielded", 0)), 1, "by hunger")
@@ -268,7 +268,7 @@ func test_no_yield_under_refused_quarter() -> void:
 	Siege.edit_of(s, f["id"]).set_stores(0)
 	s.law_in_force["unit:" + String(f["unit"])] = LawsHeld.new({"quarter": LawVersion.new("refuse", 1)})
 	assert_eq(LawSystem.value(repo, s, "quarter", f["unit"]), "refuse")
-	SiegeSystem.settle_day(repo, s)
+	HostSieges.settle_day(repo, s)
 	assert_false(s.occupations.has(town), "no yield is accepted")
 	assert_true(s.sieges.has(f["id"]), "the siege goes on")
 	assert_true(SiegeSystem.starving(repo, s, town), "the town holds on, starving")

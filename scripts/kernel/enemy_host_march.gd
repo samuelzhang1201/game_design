@@ -39,12 +39,6 @@ static func station_at_town(repo: DataRepository, state: GameState, code: String
 	return true
 
 
-static func aim_with_camp_gate(repo: DataRepository, state: GameState, code: String, to: Vector2i) -> void:
-	CampSystem.ensure_legacy(repo, state, code)
-	CampSystem.request_departure(state, code, state.absolute_day(), true)
-	ArmyRoute.aim_entry(repo, Regiment.edit_of(state, code), to, ArmyRoute.is_naval(repo, state, code))
-
-
 ## One nearest available column takes possession of an abandoned siege target.
 ## Other camps hold; equal distances use stable code order.
 static func occupation_column(repo: DataRepository, state: GameState, host: String, to: Vector2i) -> String:
@@ -61,35 +55,6 @@ static func occupation_column(repo: DataRepository, state: GameState, host: Stri
 			chosen = c
 			best = distance
 	return chosen
-
-
-## Whether a column halted before a unit (ArmyMarch.halt_before) is still in
-## its standoff: bound for the same `to` it was, its enemy still obstructing
-## the onward road, or its friendly blocker beside the target camp.
-## Such a column is not re-aimed (a new aim_entry would wipe
-## its halt and facing); a changed target, or a blocker gone, releases it.
-static func stands_halted(repo: DataRepository, state: GameState, code: String, e: Regiment, to: Vector2i) -> bool:
-	if e.march.halted_by == "" or e.march.halt_aim_m.is_empty():
-		return false
-	var aim: Array = e.march.halt_aim_m
-	if int(aim[0]) != to.x or int(aim[1]) != to.y:
-		return false
-	var b := e.march.halted_by
-	var be := Regiment.of(state, b)
-	if be == null or ArmySystem.living_count(repo, state, b) <= 0:
-		return false
-	var reach := int(repo.bal("army_spread_reach_m"))
-	var here := e.at()
-	if not MapCoords.within_m(here, be.at(), reach):
-		return false
-	# A displaced enemy releases the march; friendly camps hold their target slot.
-	var theirs := Units.realm_of(repo, b, state)
-	if theirs != repo.resolve_realm("raider_realm"):
-		var radius := ArmyGround.unit_radius(repo, Units.row(repo, code, state)) \
-			+ ArmyGround.unit_radius(repo, Units.row(repo, b, state))
-		return MarchClearance.first_entry(here, [to],
-			[be.at()], [radius]) != null
-	return MapCoords.within_m(here, Vector2i(aim[0], aim[1]), reach)
 
 
 ## Normalize legacy siege minds without advancing time or touching a day cursor,

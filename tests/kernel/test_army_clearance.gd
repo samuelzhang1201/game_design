@@ -432,12 +432,12 @@ func test_a_foe_standoff_survives_the_hosts_daily_reaim() -> void:
 	Regiment.edit_of(s, f).host = "h_test"
 	s.ai_hosts["h_test"] = HostMind.from_dict({"mode": "ADVANCE", "target_kind": "town", "target_id": "", "think_day": 0,
 		"plunder": 0})
-	assert_true(EnemyHostMarch.stands_halted(repo, s, f, s.foes[f], aim), "same aim, the blocker in front: it holds")
-	assert_false(EnemyHostMarch.stands_halted(repo, s, f, s.foes[f], aim + Vector2i(500, 0)), "a new target releases it")
+	assert_true(ArmyRoute.stands_halted(repo, s, f, s.foes[f], aim), "same aim, the blocker in front: it holds")
+	assert_false(ArmyRoute.stands_halted(repo, s, f, s.foes[f], aim + Vector2i(500, 0)), "a new target releases it")
 	_stand(s, r, held + Vector2i(0, 10000))
-	assert_false(EnemyHostMarch.stands_halted(repo, s, f, s.foes[f], aim), "a blocker moved sideways off the road releases it")
+	assert_false(ArmyRoute.stands_halted(repo, s, f, s.foes[f], aim), "a blocker moved sideways off the road releases it")
 	Regiment.edit_of(s, r).x_m = held.x + 200000
-	assert_false(EnemyHostMarch.stands_halted(repo, s, f, s.foes[f], aim), "the blocker gone, it is released")
+	assert_false(ArmyRoute.stands_halted(repo, s, f, s.foes[f], aim), "the blocker gone, it is released")
 	assert_eq(_at(s, f), held)
 
 

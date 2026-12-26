@@ -341,7 +341,7 @@ func test_capture_pays_the_cost_of_the_loss() -> void:
 	EventState.edit_of(s).scheduled.clear()
 	var town := _besiege(s, main)
 	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	var ev := SiegeSystem.settle_day(repo, s, [])
+	var ev := HostSieges.settle_day(repo, s, [])
 	assert_eq(String(s.ai_hosts[main].mode), "HOLD", "the town fell")
 	assert_eq(int(s.metrics["treasury"]), 8500, "and the crown paid for it")
 	var kinds: Array = ev.map(func(e: Dictionary) -> String: return String(e.get("kind", "")))
@@ -357,7 +357,7 @@ func test_capture_pays_the_cost_of_the_loss() -> void:
 	assert_true(text.contains("1500"), "the gold lost is told: " + text)
 	assert_true(text.contains(_label(town)), text)
 	# the HOLD days after take nothing more
-	SiegeSystem.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, [])
 	assert_eq(int(s.metrics["treasury"]), 8500, "a held town costs once")
 
 
@@ -385,11 +385,11 @@ func test_recapture_refunds_nothing() -> void:
 	var cell := MapManors.target_cell(repo, "town", town)
 	var was := MapManors.owner_of(repo, s, cell)
 	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	SiegeSystem.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, [])
 	var after := [int(s.metrics["treasury"]), int(s.metrics["peasant_contentment"]), _opinions(s),
 		_log_of(s, "metrics.treasury", "defeat").size(), s.town_losses.size()]
 	MapManors.set_owner(repo, s, cell, was, "test: retaken")
-	var ev := SiegeSystem.settle_day(repo, s, [])
+	var ev := HostSieges.settle_day(repo, s, [])
 	assert_eq(_of(ev, "siege_liberated").size(), 1, "the town is free again")
 	assert_eq(_of(ev, "defeat_town_lost").size(), 0, "and that costs nothing")
 	assert_eq([int(s.metrics["treasury"]), int(s.metrics["peasant_contentment"]), _opinions(s),
@@ -410,7 +410,7 @@ func test_campaign_continues_after_losing_a_town() -> void:
 	s.pending_event = null
 	_besiege(s, main)
 	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	SiegeSystem.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, [])
 	assert_eq(s.town_losses.size(), 1, "a town is lost")
 	var tick0 := s.tick
 	var day0 := s.absolute_day()

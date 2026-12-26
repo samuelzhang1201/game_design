@@ -73,7 +73,7 @@ func _occupied() -> Dictionary:
 	for cell: int in SiegeSystem.taken_cells(repo, s, town):
 		before[cell] = MapManors.owner_of(repo, s, cell)
 	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	SiegeSystem.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, [])
 	assert_eq(String(mind.mode), "HOLD", "the host holds the town")
 	Play.place(repo, s, g, away, ArmySystem.ORDER_STANDBY)   # the garrison that marched out, gone
 	return {"s": s, "town": town, "main": main, "g": g, "before": before, "crown": _other_unit(s, [g])}
@@ -137,7 +137,7 @@ func test_reserve_leaving_does_not_free_the_town() -> void:
 	mind.target_kind = "town"
 	mind.target_id = f.town
 	HostMind.set_mode(s, reserve, "WITHDRAW", "test: the reserve goes home", [])
-	var ev := SiegeSystem.settle_day(repo, s, [])
+	var ev := HostSieges.settle_day(repo, s, [])
 	assert_true(s.occupations.has(f.town), "the main host still occupies it")
 	assert_eq(_of(ev, "siege_liberated").size(), 0, "nothing freed")
 
@@ -167,7 +167,7 @@ func test_crown_record_day_gain_is_the_shared_formula() -> void:
 	@warning_ignore("integer_division")
 	var gain := 100 * a / (a + d)   # siege_rate 100 (battle/balance.csv) x A / (A + D)
 	assert_eq(int(repo.bal("siege_rate")), 100)
-	var ev := SiegeSystem.settle_day(repo, s, [])
+	var ev := HostSieges.settle_day(repo, s, [])
 	assert_eq(_of(ev, "siege_ours_begin").size(), 1, "begun")
 	var days := _of(ev, "siege_ours_day")
 	assert_eq(days.size(), 1)
@@ -188,7 +188,7 @@ func test_crown_record_has_no_assault_timer() -> void:
 	var rec: Siege = s.sieges[id]
 	rec.touch()
 	rec.days = int(repo.bal("siege_assault_days")) - 1
-	SiegeSystem.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, [])
 	assert_eq(rec.days, int(repo.bal("siege_assault_days")))
 	assert_false(rec.assault_due, "no assault without an order")
 	assert_false(rec.assault)
@@ -202,7 +202,7 @@ func test_foe_held_town_is_retaken_through_the_shared_path() -> void:
 	var town: String = f.town
 	var id := _crown_besieges(s, town, f.crown)
 	Siege.edit_of(s, id).set_progress(1000)
-	var ev := SiegeSystem.settle_day(repo, s, [])
+	var ev := HostSieges.settle_day(repo, s, [])
 	var back := "liberated: %s's royal army retook %s from %s" % [repo.realm_label("player_realm"), _label(town),
 		Words.text(repo, s, SiegeSystem.host_label(repo, s, f.main))]
 	for cell: int in f.before:
@@ -253,7 +253,7 @@ func test_crown_occupation_and_liberation_reasons() -> void:
 	for cell: int in SiegeSystem.taken_cells(repo, s, town):
 		before[cell] = MapManors.owner_of(repo, s, cell)
 	_crown_besieges(s, town, unit)
-	var ev := SiegeSystem.settle_day(repo, s, [])
+	var ev := HostSieges.settle_day(repo, s, [])
 	assert_eq(_of(ev, "siege_ours_taken").size(), 1, "an undefended town falls to a unit at its gate")
 	var taken := "taken by %s's royal army: siege of %s" % [repo.realm_label("player_realm"), _label(town)]
 	for cell: int in before:
@@ -263,9 +263,9 @@ func test_crown_occupation_and_liberation_reasons() -> void:
 	assert_eq(s.occupations[town].from, raider)
 	assert_eq(s.occupations[town].host, "")
 	assert_eq(MapOwnership.owner_of(repo, s, repo.burgs[town].province_code), raider, "no province moves")
-	assert_eq(_of(SiegeSystem.settle_day(repo, s, []), "siege_ours_liberated").size(), 0, "a quiet day held")
+	assert_eq(_of(HostSieges.settle_day(repo, s, []), "siege_ours_liberated").size(), 0, "a quiet day held")
 	Play.place(repo, s, unit, away, ArmySystem.ORDER_STANDBY)
-	ev = SiegeSystem.settle_day(repo, s, [])
+	ev = HostSieges.settle_day(repo, s, [])
 	var freed := "liberated: %s's royal army left %s" % [repo.realm_label("player_realm"), _label(town)]
 	for cell: int in before:
 		assert_eq(MapManors.owner_of(repo, s, cell), String(before[cell]), "manor %d back" % cell)

@@ -92,7 +92,7 @@ static func price(repo: DataRepository, state: GameState, hosts: Array[String]) 
 
 
 ## How much the enemy would rather not fight, in points: his odds as he weighs any fight
-## (EnemyAi.engages), his men's morale, his days of supply, and his commander's boldness and temper.
+## (EnemyAnswer.engages), his men's morale, his days of supply, and his commander's boldness and temper.
 ## Above 0 he would be glad of terms, below it he wants the battle.
 static func reluctance(repo: DataRepository, state: GameState, battle: Battle, hosts: Array[String]) -> int:
 	var crown := BattleParley.crown_side(state, battle)
@@ -307,5 +307,20 @@ static func __carry_out(repo: DataRepository, state: GameState, battle: Battle, 
 		HostMind.edit_of(state, leading_host(repo, state, hosts)).add_plunder(int(line["gold"]))
 	for host: String in hosts:
 		if outcome != CROWN_LEAVES:
-			EnemyAi.keep_terms(repo, state, host, ours, outcome in [PAID_HOME, FOE_LEAVES])
+			__keep_terms(repo, state, host, ours, outcome in [PAID_HOME, FOE_LEAVES])
 	ArmyGround.open_out(repo, state, ours + theirs)
+
+
+## The host keeps the terms its commander gave, all its columns `parley_truce_days` out of reach of
+## any battle with `foes` or another: it goes `home`, or it halts and camps under the truce. A
+## column in another battle fights that one out.
+static func __keep_terms(repo: DataRepository, state: GameState, host_code: String, foes: Array, home: bool) -> void:
+	HostMind.set_mode(state, host_code, HostMind.MODE_WITHDRAW if home else HostMind.MODE_TRUCE, "the terms its commander gave", [])
+	for c: String in HostMind.regiments_of(state, host_code):
+		if BattleSystem.battle_of(state, c) != null:
+			continue
+		BattleBreak.let_go(repo, state, c, foes, int(repo.bal("parley_truce_days")))
+		if not home:
+			BattleContacts.halt(state, c)
+	if home:
+		BattleRetreat.march_host_home(repo, state, host_code)

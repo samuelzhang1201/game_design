@@ -58,13 +58,13 @@ const SUBJECTS: Dictionary[String, Array] = {
 	"sight": [
 		"Inquiries", "Intel", "KnownStrength", "ManorBars", "MapTargets", "Sight", "SpySystem",
 	],
-	# the field
+	# the field, and what a commander makes of a fight
 	"battle": [
 		"ArmyAttack", "BattleBreak", "BattleCells", "BattleCellsMigration", "BattleCharge", "BattleCommand",
 		"BattleContacts", "BattleDeployment", "BattleEngagement", "BattleEnvoys", "BattleEvents", "BattleFormation",
 		"BattleLines", "BattleMerge", "BattleOrders", "BattlePairs", "BattleParley", "BattleRanged", "BattleReport",
 		"BattleRetreat", "BattleRounds", "BattleRules", "BattleStrength", "BattleSystem", "BattleTacticChoice",
-		"BattleTacticUse", "BattleTactics", "BattleTaskSystem", "BattleWayRound",
+		"BattleTacticUse", "BattleTactics", "BattleTaskSystem", "BattleWayRound", "EnemyAnswer",
 	],
 	# towns taken and held
 	"siege": [
@@ -77,7 +77,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# what the enemy wants and does
 	"enemy": [
-		"BorderWatch", "EnemyAi", "EnemyAnswer", "EnemyGarrison", "EnemyHostMarch", "EnemyTargets", "RaidSystem",
+		"BorderWatch", "EnemyAi", "EnemyGarrison", "EnemyHostMarch", "EnemyTargets", "HostSieges", "RaidSystem",
 	],
 	# the story, the events, the council's own affairs
 	"council": [
@@ -130,12 +130,10 @@ const LEFT: Array[String] = [
 	"ArmySystem -> BattleSystem",
 	"ArmySystem -> MapRegiments",
 	"BattleCells -> WarFront",
-	"BattleContacts -> EnemyAnswer",
 	"BattleContacts -> SiegeStorm",
 	"BattleContacts -> SiegeSystem",
 	"BattleContacts -> WarFront",
 	"BattleDeployment -> WarFront",
-	"BattleEnvoys -> EnemyAi",
 	"BattleEvents -> DecisionView",
 	"BattleFormation -> MapRegiments",
 	"BattleParley -> TownMilitia",
@@ -259,8 +257,6 @@ const LEFT: Array[String] = [
 	"RoadGraph -> MarchPath",
 	"SiegeBlockade -> MapRegiments",
 	"SiegeStorm -> WarFront",
-	"SiegeSystem -> EnemyAi",
-	"SiegeSystem -> EnemyHostMarch",
 	"SiegeSystem -> MapObjects",
 	"Sight -> BattleSystem",
 	"Sight -> FactCard",

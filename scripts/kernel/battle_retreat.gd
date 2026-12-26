@@ -259,3 +259,21 @@ static func call_off(state: GameState, id: int, repo: DataRepository = null, vic
 	BattleSystem.close(repo, state, battle, "town_fallen" if victorious_side != "" else "called_off", events, [], victorious_side)
 	state.battles = state.battles.filter(func(b: Battle) -> bool: return b.id != id)
 	return events[0]
+
+
+## A host turns for home (`mode`, RETREAT or WITHDRAW) and its columns set out there at once.
+static func send_host_home(repo: DataRepository, state: GameState, host: String, mode: String, why: String,
+		events: Array) -> void:
+	HostMind.set_mode(state, host, mode, why, events)
+	march_host_home(repo, state, host)
+
+
+## Sends the columns of a homeward host to its start point, one falling back from a battle too: the
+## host owns its retreat. A column in a battle is never ordered; one with no fit man cannot move;
+## one already there stays, and so does one halted before a unit that is still in its way.
+static func march_host_home(repo: DataRepository, state: GameState, host: String) -> void:
+	var to := HostMind.home_m(repo, state, host)
+	for c: String in ArmySystem.live_regiments(repo, state, host):
+		var e: Regiment = state.foes[c]
+		if BattleSystem.battle_of(state, c) == null and e.at() != to and not ArmyRoute.stands_halted(repo, state, c, e, to):
+			CampSystem.aim_with_camp_gate(repo, state, c, to)

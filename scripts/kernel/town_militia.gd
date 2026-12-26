@@ -79,7 +79,7 @@ static func wake(repo: DataRepository, state: GameState, id: String) -> Array:
 ## it goes back to a standing roster unit (its `foes` entry erased; its losses
 ## stay in its personnel roster, its seat is kept), event {kind
 ## "garrison_returned", unit, town, day}; otherwise it stays an ordinary foe
-## and loses the mark. Run at the end of SiegeSystem.settle_day.
+## and loses the mark. Run at the end of HostSieges.settle_day.
 static func send_back(repo: DataRepository, state: GameState) -> Array:
 	var listed := {}
 	for id: String in state.sieges:
@@ -315,7 +315,7 @@ static func listed(state: GameState) -> Dictionary:
 ## <town> stood down"; release adds no one to the population, a death alone
 ## took one off); with no captive of it left (PrisonerSystem holds those), its
 ## entry, roster row, personnel roster, cohorts and seat go. Run at the end of
-## SiegeSystem.settle_day; `besieged`: the militia listed as that day began, so that one kept for
+## HostSieges.settle_day; `besieged`: the militia listed as that day began, so that one kept for
 ## its captives with no man left to release is told of on the day its siege ends, once.
 ## Events {kind "militia_stood_down", unit, town,
 ## released, ours, prisoners, to, day}: `ours`, a militia of the crown with news for the king, in a

@@ -79,28 +79,5 @@ static func __who_stays(repo: DataRepository, state: GameState, host: String, to
 	var live := ArmySystem.live_regiments(repo, state, host)
 	if live.any(func(c: String) -> bool: return BattleSystem.battle_of(state, c) != null):
 		return []
-	var out := keepers(repo, state, host, town, live)
+	var out := EnemyAnswer.keepers(repo, state, host, town, live)
 	return out if out.size() < live.size() else []
-
-
-## Those of `columns` that keep `town` while the others are away: the nearest to it (ties in code
-## order), at least one and until they are `garrison_permille` of all the host's fit men.
-static func keepers(repo: DataRepository, state: GameState, host: String, town: String, columns: Array) -> Array:
-	var at := MapManors.target_point_m(repo, HostMind.KIND_TOWN, town)
-	var far := {}
-	for c: String in columns:
-		far[c] = Units.at_m(repo, state, c).distance_squared_to(at)
-	var nearest := columns.duplicate()
-	nearest.sort_custom(func(a: String, b: String) -> bool: return a < b if far[a] == far[b] else far[a] < far[b])
-	var men := 0
-	for c: String in ArmySystem.live_regiments(repo, state, host):
-		men += MilitaryRoster.fit(state, c)
-	var share := HostMind.doctrine_of(repo, state, host).garrison_permille
-	var out: Array = []
-	var staying := 0
-	for c: String in nearest:
-		if not out.is_empty() and staying * 1000 >= men * share:
-			break
-		out.append(c)
-		staying += MilitaryRoster.fit(state, c)
-	return out

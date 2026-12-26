@@ -314,10 +314,10 @@ func test_ai_sees_only_what_is_in_sight() -> void:
 	# a garrison out of sight is no defence: the host weighs the militia an
 	# empty town would raise
 	assert_eq(int(far["defence"]), TownMilitia.defend_power(repo, s, town), "out of sight: the would-be militia")
-	assert_false(mine in EnemyTargets.seen_by(repo, s, host))
+	assert_false(mine in Sight.seen_by_host(repo, s, host))
 	repo.balance["ai_sight_km"] = 61.0
 	var near: Dictionary = find.call()
-	assert_true(mine in EnemyTargets.seen_by(repo, s, host))
+	assert_true(mine in Sight.seen_by_host(repo, s, host))
 	# power in the defend stance on the town's ground: the town's works
 	# (army_town_defence.csv) are in it
 	assert_eq(int(near["defence"]), defend, "in sight, its power behind the town's works")
@@ -491,10 +491,10 @@ func test_engage_threshold() -> void:
 	var doctrine := repo.ai_doctrines["main"]
 	var set_odds := doctrine.engage_odds_permille
 	doctrine.engage_odds_permille = odds
-	assert_true(EnemyAi.engages(repo, s, host, live, mine), "at the threshold it fights")
+	assert_true(EnemyAnswer.engages(repo, s, host, live, mine), "at the threshold it fights")
 	doctrine.engage_odds_permille = odds + 1
-	assert_false(EnemyAi.engages(repo, s, host, live, mine), "below it, it does not")
-	assert_true(EnemyAi.engages(repo, s, host, live, []), "nothing seen, nothing to fear")
+	assert_false(EnemyAnswer.engages(repo, s, host, live, mine), "below it, it does not")
+	assert_true(EnemyAnswer.engages(repo, s, host, live, []), "nothing seen, nothing to fear")
 	doctrine.engage_odds_permille = set_odds
 
 

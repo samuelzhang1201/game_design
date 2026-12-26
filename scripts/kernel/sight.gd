@@ -447,3 +447,29 @@ static func rumoured_host(repo: DataRepository, state: GameState) -> String:
 		if day == crossing and opens == "":
 			opens = h
 	return opens
+
+
+## The player's land regiments with fit men that this host sees: within
+## ai_sight_km of any of its live regiments, in code order (the fog is
+## symmetric).
+static func seen_by_host(repo: DataRepository, state: GameState, host_code: String) -> Array:
+	var eyes: Array = []
+	for c: String in ArmySystem.live_regiments(repo, state, host_code):
+		eyes.append(Units.at_m(repo, state, c))
+	var sight := int(round(repo.bal("ai_sight_km") * 1000.0))
+	var out: Array = []
+	var codes: Array = state.regiments.keys()
+	codes.sort()
+	for c: Variant in codes:
+		var code := String(c)
+		var reg := Units.row(repo, code, state)
+		if reg == null or reg.is_naval:
+			continue
+		if ArmySystem.fit_count(repo, state, code) <= 0:
+			continue
+		var at := Units.at_m(repo, state, code)
+		for e: Vector2i in eyes:
+			if MapCoords.within_m(e, at, sight):
+				out.append(code)
+				break
+	return out

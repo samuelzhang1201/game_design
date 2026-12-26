@@ -266,7 +266,7 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 		"FIXED_TACTICAL_SUBSTEPS":
 			return _resolve_battles(state, in_parts)
 		"SIEGES":
-			day_siege = SiegeSystem.settle_day(data, state, day_battles)
+			day_siege = HostSieges.settle_day(data, state, day_battles)
 			DayResolution.edit_of(state).journal.sieges = day_siege.duplicate(true)
 		"RAIDS":
 			var raids := RaidSystem.settle_day(data, state, day_battles)
@@ -561,7 +561,7 @@ func _after_battles(state: GameState) -> void:
 	# The sieges' day right AFTER the battles, once: an assault is that day's
 	# town battle, and its outcome moves the siege. The siege's news rides in
 	# the same battle letter, after the fighting.
-	day_siege = SiegeSystem.settle_day(data, state, day_battles)
+	day_siege = HostSieges.settle_day(data, state, day_battles)
 	# The raids' day right after the sieges, once: a host the day's battles
 	# beat pays its spoils, a raiding host takes its day (a siege whose
 	# garrison left has just turned its host RAID), one that stripped its manor
@@ -631,7 +631,7 @@ var day_conduct: Array = []
 ## battle report.
 var day_battles: Array = []
 
-## The sieges' events of the last day (SiegeSystem.settle_day), the quiet
+## The sieges' events of the last day (HostSieges.settle_day), the quiet
 ## siege_day included; the battle letter carries SiegeSystem.news of them.
 var day_siege: Array = []
 
