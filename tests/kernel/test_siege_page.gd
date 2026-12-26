@@ -31,6 +31,11 @@ func test_a_unit_before_the_town_has_the_page_and_no_other() -> void:
 	assert_null(_page(other))
 
 
+func test_the_folio_says_that_the_unit_besieges_the_town() -> void:
+	var told: Array = WarFolio.brief(siege.repo, siege.state, siege.near)["rows"].map(func(row: Dictionary) -> Variant: return row.values())
+	assert_true(told.any(func(row: Array) -> bool: return Msg.make("army.folio.besieging", {"town": siege.town}) in row), str(told))
+
+
 ## Before he orders a storm the king sees the odds, as far as he knows the garrison, and how many
 ## days the ladders still need.
 func test_the_page_says_the_odds_and_the_ladders_days() -> void:
