@@ -598,6 +598,69 @@ func test_a_duke_nobody_stands_with_asks_what_becomes_of_him() -> void:
 		assert_eq(__due(one), [] if case[2] == "" else [case[2]], str(case))
 
 
+## Whoever the king has put away, or who died, is in no scene of the party after it but to say that
+## they are not there, in no choice it offers and in no reply.
+func test_no_scene_of_his_party_speaks_of_somebody_who_is_gone() -> void:
+	var called := {CORINA: "Corina", EDGAR: "Edgar"}
+	for case: Array in [
+			[[CORINA], "conspiracy", ["war_chest_kept"], "c0_32cg"], [[EDGAR], "conspiracy", ["war_chest_kept"], "c0_32c"],
+			[[CORINA], "conspiracy", [], "c0_32g"], [[EDGAR], "conspiracy", [], "c0_32"], [[CORINA, EDGAR], "conspiracy", [], "c0_32g"],
+			[[CORINA], "conspiracy", ["queen_secret"], "c0_32q"], [[EDGAR], "conspiracy", ["queen_secret"], "c0_32q"],
+			[[CORINA, EDGAR], "conspiracy", ["queen_secret"], "c0_32q"],
+			[[CORINA], "petition", ["petition_refused"], "c0_37g"], [[EDGAR], "petition", ["petition_granted"], "c0_37g"],
+			[[CORINA, EDGAR], "petition", ["petition_split"], "c0_37g"],
+			[[CORINA], "petition", ["petition_split", "struck_first"], "c0_37se"], [[EDGAR], "petition", ["petition_split", "struck_first"], "c0_37sc"],
+			[[CORINA, EDGAR], "petition", ["petition_split", "struck_first"], "c0_37g"],
+			[[CORINA], "petition", ["petition_split", "struck_first", "struck_harrow_only"], "c0_37se"],
+			[[EDGAR], "petition", ["petition_split", "struck_first", "struck_ashvale_only"], "c0_37sc"],
+			[[CORINA], "petition", ["petition_split", "struck_first", "struck_ashvale_only"], "c0_37g"],
+			[[], "petition", ["petition_split", "struck_first", "struck_harrow_only"], "c0_37"],
+			[[CORINA], "brothers", [], "c0_36"], [[EDGAR], "brothers", ["c0_attempt"], "c0_36k"], [[CORINA, EDGAR], "brothers", [], "c0_36"]]:
+		var one := s.copy()
+		one.tick = 27
+		one.council["spymaster"] = "char_spymaster"
+		EventState.edit_of(one).flags.assign(case[2])
+		EventState.edit_of(one).last_action_tick["SPY_MISSION"] = 27
+		FactionSystem.found(data, one, PARTY, "conspiracy" if case[1] == "conspiracy" else "petition", 75, [])
+		one.factions[PARTY].heard.merge({"petition": 16, "obstruction": 18})
+		one.characters[DUKE].opinion = 60 if case[1] == "brothers" else -40
+		for who: String in case[0]:
+			EventEffects.apply("leave_court:%s:gone" % who, one, data)
+		var due := EventEffects.apply("branch:c0_br_%s" % {"conspiracy": "conspiracy", "petition": "alone", "brothers": "brothers"}[case[1]], one, data)
+		assert_false(due.is_empty(), str(case))
+		assert_eq(__due(one), [case[3]], str(case))
+		var offered := data.chapter_event_choices.filter(func(c: EventChoice) -> bool:
+			return c.event_id == case[3] and (c.requires == "" or TriggerDsl.evaluate(c.requires, one, data)))
+		for who: String in case[0]:
+			var scene := String(data.event_scenes_authored[case[3]]).replace("Lady Corina is not there", "")
+			assert_false(scene.contains(called[who]), "%s: the scene" % [case])
+			for choice: EventChoice in offered:
+				assert_false(choice.effects.contains("faction_leave:%s:%s" % [PARTY, who]), "%s: %s" % [case, choice.choice_id])
+				for line: TemplateLine in data.templates:
+					if line.key == "event_%s_%s" % [case[3], choice.choice_id]:
+						assert_false(line.text.contains(called[who]), "%s: the reply to %s" % [case, choice.choice_id])
+		var ids := offered.map(func(c: EventChoice) -> String: return c.choice_id)
+		if case[1] == "conspiracy":
+			assert_eq(ids.filter(func(id: String) -> bool: return id.begins_with("strike")),
+				{1: ["strike_harrow"] if CORINA in case[0] else ["strike_ashvale"], 2: []}[case[0].size()], str(case))
+			assert_eq(ids.filter(func(id: String) -> bool: return id.begins_with("confront")).size(), 1, str(case))
+		elif case[1] == "brothers":
+			assert_eq(ids.filter(func(id: String) -> bool: return id.begins_with("council")).size(), 1, str(case))
+
+
+## One house costs half of two, and its lord leaves the faction for good.
+func test_one_house_is_taken_where_the_other_has_nobody() -> void:
+	__conspire()
+	EventEffects.apply("leave_court:%s:gone" % CORINA, s, data)
+	FactionSystem.leave(data, s, PARTY, CORINA, "gone")
+	s.metrics["treasury"] = 5000.0
+	__answer(s, "c0_32g", "strike_harrow")
+	assert_eq(s.metrics["treasury"], 4250.0)
+	assert_eq(__party().member_ids(), [DUKE] as Array[String])
+	assert_has(s.event_state.flags, "struck_first")
+	assert_has(s.event_state.flags, "struck_harrow_only")
+
+
 func test_a_party_that_was_bought_off_is_spent() -> void:
 	__late([CORINA, EDGAR])
 	assert_false(FactionSystem.spent(data, s, PARTY))
@@ -611,8 +674,8 @@ func test_a_party_that_was_bought_off_is_spent() -> void:
 
 
 ## The last month in which it may come is the one before the chapter's stories end, so that
-## the king's answer still counts; until then nobody the scenes speak of can fall or be
-## taken in war (StoryPeople).
+## the king's answer still counts. While it lies before the council nobody it speaks of can fall or be
+## taken (StoryPeople).
 func test_an_ending_comes_before_the_chapter_is_over() -> void:
 	__late([])
 	s.characters[CORINA].opinion = 60   # nobody is drawn in
@@ -621,8 +684,9 @@ func test_an_ending_comes_before_the_chapter_is_over() -> void:
 		one.tick = month
 		FactionCourse.settle_month(data, one)
 		assert_eq(__due(one), ["c0_37"] if month == 35 else [], "month %d" % month)
+		EventState.edit_of(one).flags.append("spears_turned")
 		for lord: String in [CORINA, EDGAR]:
-			assert_true(StoryPeople.needed(data, one, lord), "%s in month %d" % [lord, month])
+			assert_eq(StoryPeople.needed(data, one, lord), month == 35, "%s in month %d" % [lord, month])
 
 
 ## A faction that keeps a secret has no ending before it is found out, and brings nothing

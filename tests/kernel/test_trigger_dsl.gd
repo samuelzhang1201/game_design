@@ -149,6 +149,18 @@ func test_how_a_story_ended_is_read() -> void:
 	assert_false(TriggerDsl.evaluate("arc=spears:border_lost", s, data))
 
 
+func test_one_of_several_flags_and_who_is_at_court() -> void:
+	assert_false(TriggerDsl.evaluate("flag=petition_granted|petition_split", s, data))
+	assert_true(TriggerDsl.evaluate("!flag=petition_granted|petition_split", s, data))
+	EventState.edit_of(s).flags.append("petition_split")
+	assert_true(TriggerDsl.evaluate("flag=petition_granted|petition_split", s, data))
+	assert_false(TriggerDsl.evaluate("!flag=petition_granted|petition_split", s, data))
+	assert_true(TriggerDsl.evaluate("at_court=char_lady_corina", s, data))
+	assert_false(TriggerDsl.evaluate("at_court=nobody", s, data))
+	EventEffects.apply("leave_court:char_lady_corina:gone", s, data)
+	assert_false(TriggerDsl.evaluate("at_court=char_lady_corina", s, data))
+
+
 ## The king has heard a scene once he has answered it, not while it waits before him.
 func test_a_scene_is_heard_once_it_is_answered() -> void:
 	const HEARD := "heard=c0_07|c0_08"

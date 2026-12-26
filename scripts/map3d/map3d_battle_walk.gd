@@ -76,17 +76,26 @@ static func walk_share(at: Map3DPiece.Stand, xz: Vector2, yaw: float, stand_deg:
 	return 1.0 - turn_share(at.yaw, way) - turn_share(way, yaw)
 
 
+## The world metres a second of an arm whose MARCH loop of `clip_s` walks `stride_m` model metres at scale `k`,
+## never under `least_mps`: the loop is then played faster (Map3DBattleGroups.pace_walk). 0 with no stride.
+static func pace(k: float, clip_s: float, stride_m: float, least_mps := 0.0) -> float:
+	var own := stride_m * k / clip_s if clip_s > 0.0 else 0.0
+	return maxf(own, least_mps) if own > 0.0 else 0.0
+
+
 ## The seconds a walk of `dist_m` world metres takes at the arm's own MARCH pace
-## (`stride_m` model metres a `clip_s` loop, at scale `k`); `fallback` with no stride.
-static func paced_s(dist_m: float, k: float, clip_s: float, stride_m: float, fallback: float) -> float:
-	var speed := stride_m * k / clip_s if clip_s > 0.0 else 0.0
+## (`stride_m` model metres a `clip_s` loop, at scale `k`), or at `least_mps` when that is slower
+## (`pace`); `fallback` with no stride.
+static func paced_s(dist_m: float, k: float, clip_s: float, stride_m: float, fallback: float, least_mps := 0.0) -> float:
+	var speed := pace(k, clip_s, stride_m, least_mps)
 	return dist_m / speed if speed > 0.0 and dist_m > 0.0 else fallback  # standing still it only turns
 
 
 ## The seconds a block's walk-in lasts: its farthest walker's `dist_m` at the stride's
 ## own pace (paced_s), a late lane's over the share left to it (`waits`), at least `floor_s`.
-static func walk_in_s(dists: Array, waits: Array, k: float, clip_s: float, stride_m: float, floor_s: float) -> float:
+static func walk_in_s(dists: Array, waits: Array, k: float, clip_s: float, stride_m: float, floor_s: float,
+		least_mps := 0.0) -> float:
 	var s := floor_s
 	for i in dists.size():
-		s = maxf(s, paced_s(float(dists[i]), k, clip_s, stride_m, 0.0) / (1.0 - float(waits[i])))
+		s = maxf(s, paced_s(float(dists[i]), k, clip_s, stride_m, 0.0, least_mps) / (1.0 - float(waits[i])))
 	return s

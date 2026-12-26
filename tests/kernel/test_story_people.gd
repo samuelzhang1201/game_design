@@ -50,6 +50,21 @@ func test_the_dukes_friends_are_needed_while_his_party_stands() -> void:
 			assert_eq(StoryPeople.needed(data, one, who), month < 14, "%s, over in month %d" % [who, month])
 
 
+## Once the petition is answered Lady Corina can be done without, and Lord Edgar once the councils of the
+## second wave are over as well. Neither while a scene of the party lies before the council.
+func test_the_dukes_friends_can_be_taken_once_their_councils_are_over() -> void:
+	assert_true(FactionSystem.found(data, s, PARTY, "petition", 50, []))
+	s.tick = 24
+	var both := func() -> Array: return ["char_lady_corina", "char_lord_edgar"].map(func(who: String) -> bool: return StoryPeople.needed(data, s, who))
+	assert_eq(both.call(), [true, true])
+	EventState.edit_of(s).raise_flag("petition_split")
+	assert_eq(both.call(), [false, true])
+	EventState.edit_of(s).raise_flag("border_burned")
+	assert_eq(both.call(), [false, false])
+	EventState.edit_of(s).schedule("c0_32", 25)
+	assert_eq(both.call(), [true, true], "the scene that is coming names them")
+
+
 ## Whoever of the realm a scene of the chapter names has a row, so that a new scene cannot
 ## forget them; and a row names somebody there is.
 func test_whoever_a_scene_names_has_a_row() -> void:
@@ -68,7 +83,7 @@ func test_whoever_a_scene_names_has_a_row() -> void:
 ## Somebody the story is done with before the chapter ends is in no scene that can come after that:
 ## the king may have sent them away by then (Punishments).
 func test_no_scene_comes_after_the_story_is_done_with_somebody_in_it() -> void:
-	var first_after := {14: "c0_21", 26: "c0_32"}   # the first beat that comes in that month or later
+	var first_after := {14: "c0_21", 16: "c0_23", 23: "c0_30", 26: "c0_32"}   # the first beat that comes in that month or later
 	var spoken_of := {"char_chancellor": ["c0_36k"]}   # in the past
 	for who: String in data.story_needs:
 		var called := __called(s.characters[who])
