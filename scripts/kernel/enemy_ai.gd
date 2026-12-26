@@ -233,7 +233,7 @@ static func think(repo: DataRepository, state: GameState, host_code: String) -> 
 		return events
 	var mind := HostMind.edit_of(state, host_code)
 	var raiding := mind.mode == HostMind.MODE_RAID
-	if not (mind.mode == HostMind.MODE_ADVANCE or (raiding and not EnemyRelief.besieged(repo, state).is_empty())):
+	if not (mind.mode == HostMind.MODE_ADVANCE or (raiding and not EnemyRelief.besieged(repo, state, host_code).is_empty())):
 		return events
 	var today := state.absolute_day()
 	var pick: Dictionary = {}

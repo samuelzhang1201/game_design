@@ -59,6 +59,11 @@ func test_a_raiding_host_leaves_its_raid_and_falls_on_the_besiegers() -> void:
 	assert_eq(siege.state.battles[0].town, "", "no storm")
 
 
+func test_a_town_of_another_realm_is_none_of_its_business() -> void:
+	Siege.edit_of(siege.state, Siege.of_town(siege.state, siege.town)).defender = "nobody"
+	assert_eq(EnemyRelief.besieged(siege.repo, siege.state, host), [])
+
+
 func test_it_stays_where_the_town_is_not_worth_it() -> void:
 	siege.repo.ai_doctrines[RaidHost.ROLE_MAIN].relief_bonus = -100000
 	assert_eq(EnemyAi.think(siege.repo, siege.state, host), [])

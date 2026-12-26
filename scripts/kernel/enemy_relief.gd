@@ -12,7 +12,7 @@ static func candidates(repo: DataRepository, state: GameState, host_code: String
 	var doctrine := HostMind.doctrine_of(repo, state, host_code)
 	if not HostMind.KIND_RELIEF in doctrine.target_kinds:
 		return out
-	for town in besieged(repo, state):
+	for town in besieged(repo, state, host_code):
 		if not MapCoords.within_m(from, MapManors.town_point_m(repo, town), reach):
 			continue
 		var cell := MapManors.target_cell(repo, HostMind.KIND_RELIEF, town)
@@ -26,11 +26,13 @@ static func candidates(repo: DataRepository, state: GameState, host_code: String
 	return out
 
 
-## The towns of the hosts' realm that the crown besieges, in code order.
-static func besieged(repo: DataRepository, state: GameState) -> Array[String]:
+## The towns of `host_code`'s realm that the crown besieges, in code order.
+static func besieged(repo: DataRepository, state: GameState, host_code: String) -> Array[String]:
 	var out: Array[String] = []
+	var columns := HostMind.regiments_of(state, host_code)
+	var realm := Units.realm_of(repo, columns[0], state) if not columns.is_empty() else ""
 	for id: String in state.sieges:
-		if SiegeSystem.target_held(repo, state, HostMind.KIND_RELIEF, state.sieges[id].town):
+		if state.sieges[id].defender == realm and SiegeSystem.target_held(repo, state, HostMind.KIND_RELIEF, state.sieges[id].town):
 			out.append(state.sieges[id].town)
 	out.sort()
 	return out
