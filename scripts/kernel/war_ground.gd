@@ -247,41 +247,18 @@ static func _places_near(repo: DataRepository, at: Vector2) -> Array:
 	return out.slice(0, int(repo.bal("war_mark_hover_max")))
 
 
-## A mark's legend as the slip shows it: the export's markup stripped, cut at
-## a word within war_mark_legend_chars with an ellipsis.
-static func legend_of(repo: DataRepository, text: String) -> String:
-	var plain := RegEx.create_from_string("<[^>]*>").sub(text, " ", true)
-	plain = RegEx.create_from_string("<.*$").sub(plain, "")   # a tag the cut left open
-	plain = RegEx.create_from_string("\\s+").sub(plain, " ", true).strip_edges()
-	var cap := int(repo.bal("war_mark_legend_chars"))
-	if plain.length() <= cap:
-		return plain
-	var cut := plain.substr(0, cap)
-	var space := cut.rfind(" ")
-	@warning_ignore("integer_division")  # half the cap, whole
-	if space > cap / 2:
-		cut = cut.substr(0, space)
-	return cut.rstrip(" ,;:—-") + "…"
-
-
 ## The marks near the pointer: one line
-## each, nearest first, a hazard's toll on supply; the nearest one's legend.
+## each, nearest first, and a hazard's toll on supply.
 static func _place_lines(repo: DataRepository, r: Dictionary, out: Array) -> void:
 	var places: Array = r.get("places", [])
 	for p: Dictionary in places:
 		var hz: MarkHazard = repo.war_mark_hazards.get(String(p["type"]))
-		# a hazard's own words are its toll, on a line of its own (its legend
-		# below says what it is); figures and units never broken apart
+		# a hazard's toll is a line of its own; figures and units never broken apart
 		var q := {"place": String(p["label"]), "km": roundi(float(p["distance_km"])), "note": p["note"]}
-		_add(out, Msg.make("war.ground.mark", q) if hz != null and String(p["legend"]) != "" \
-			else Msg.make("war.ground.mark_note", q))
+		_add(out, Msg.make("war.ground.mark_note", q))
 		if hz != null:
 			@warning_ignore("integer_division")
 			_add(out, Msg.make("war.ground.mark_toll", {"km": int(hz.reach_km), "pct": hz.supply_loss_permille / 10}))
-	if not places.is_empty():
-		var legend := legend_of(repo, String(places[0]["legend"]))
-		if legend != "":
-			out.append({"text": legend, "kind": "sub"})
 
 
 static func _regiment_lines(_repo: DataRepository, r: Dictionary, raking: bool, out: Array) -> void:

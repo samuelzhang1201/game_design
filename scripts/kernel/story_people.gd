@@ -1,15 +1,14 @@
 class_name StoryPeople
 extends RefCounted
-## The people the story still needs. A commander whose `needed_until`
-## (data/army/commanders.csv, a TriggerDsl expression) does not hold yet can be
-## wounded in war, as in a duel (BattleParley.is_story_cast), but neither killed
-## nor taken: the council scenes speak of them as present. "" needs nobody;
-## `never` needs them for as long as they live.
+## The people the story still needs (data/council/story_people.csv): the council scenes speak of
+## them as present. A commander among them can be wounded in war, as in a duel
+## (BattleParley.is_story_cast), but neither killed nor taken. The story is done with a person as
+## soon as one of their rows holds; somebody without a row it does not need.
 
 
 static func needed(repo: DataRepository, state: GameState, person: String) -> bool:
-	var until := repo.commissions[person].needed_until if repo.commissions.has(person) else ""
-	return until != "" and not TriggerDsl.evaluate(until, state, repo)
+	return repo.story_needs.has(person) and not repo.story_needs[person].any(func(need: StoryNeed) -> bool:
+		return state.tick >= need.from_tick and TriggerDsl.evaluate(need.done_when, state, repo))
 
 
 ## Whether `move` moves somebody needed.

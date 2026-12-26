@@ -10,7 +10,6 @@ var portrait_key := ""           ## "" for one without a portrait
 var priority := 0                ## who is taken first, the lowest before the others
 var is_reserve := false          ## taken only when nobody of the active pool is left
 var story_cast := false          ## a duel only ever wounds them
-var needed_until := ""           ## the condition that ends the story's need of them (StoryPeople)
 
 
 static func of(line: CsvLine) -> Commission:
@@ -25,5 +24,4 @@ static func of(line: CsvLine) -> Commission:
 	if not out.is_reserve and line.text("pool_role") != "active":
 		line.wrong("pool_role", "an officer is active or reserve")
 	out.story_cast = line.flag("story_cast")
-	out.needed_until = line.text("needed_until")
 	return out

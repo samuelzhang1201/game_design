@@ -211,6 +211,9 @@ msgstr "看押部队战败后清点战俘：{regiment}"
 msgid "army.personnel.prisoners_unguarded"
 msgstr "已无人看押，战俘释放为民：{regiment}"
 
+msgid "army.personnel.rebelled"
+msgstr "指挥官起兵反对王室"
+
 msgid "army.personnel.siege_yield"
 msgstr "{town}因饥馑而降"
 
@@ -219,6 +222,9 @@ msgstr "任命统领因在编人数上限而拆出的部队"
 
 msgid "army.personnel.surrender_captured"
 msgstr "敌军统领接受投降；余下将士无论伤健，尽数被俘。"
+
+msgid "army.personnel.would_not_rebel"
+msgstr "军官不肯随所部叛乱"
 
 msgid "army.personnel.wound_recovery"
 msgstr "每月伤员归队：{regiment}"
@@ -330,6 +336,9 @@ msgstr "{town}已归国王"
 
 msgid "army.task.task_reached"
 msgstr "任务已送达部队：{kind_lower}"
+
+msgid "army.task.went_over"
+msgstr "投向叛军"
 
 msgid "army.terrain.desert"
 msgstr "沙漠"
@@ -2522,7 +2531,7 @@ msgid "council.template.event_c0_25_open_stores.any.0.text"
 msgstr "一万二千沿着河边大道运下去，法令走在前头。兄弟会的车和王室的车在磨坊的院子里碰了面，一时弄不清该是谁谢谁。总管听说，最后他们谢了车夫。"
 
 msgid "council.template.event_c0_25_send_half.any.0.text"
-msgstr "六千在 Mandfow 卸了车，一个拿着笔的小个子女人在旁边看着。她记下送来了多少，想了一会儿，又记下是谁送的。王室的名字头一次写进了那份名单。"
+msgstr "六千在 Mandford 卸了车，一个拿着笔的小个子女人在旁边看着。她记下送来了多少，想了一会儿，又记下是谁送的。王室的名字头一次写进了那份名单。"
 
 msgid "council.template.event_c0_25_stop_carts.any.0.text"
 msgstr "粮车在桥头被拦下，车上的东西由人押着，进了王室的储备。每个省份都有一名信使去宣布配给。再没有第二封信来。"
@@ -2864,7 +2873,7 @@ msgid "council.template.event_c0_38d_write_it.any.0.text"
 msgstr "它写进了案卷，夹在一份磨坊租约和一条通行权中间，一共四行。书记官问，这该叫什么，没有人知道。到了第一个星期一，派去的是宫廷神父。他输了，哑着嗓子回来，玩得很高兴，只是不肯承认。"
 
 msgid "council.template.event_c0_38f_ask_him.any.0.text"
-msgstr "你们两个人走过院子要多久，他就想了多久。有一座桥，他说。还有 Mandfow 的几口井。走到大门的时候已经有十一件了，他扳着手指头一件一件地数，看上去年轻了十岁。"
+msgstr "你们两个人走过院子要多久，他就想了多久。有一座桥，他说。还有 Mandford 的几口井。走到大门的时候已经有十一件了，他扳着手指头一件一件地数，看上去年轻了十岁。"
 
 msgid "council.template.event_c0_38f_count_stores.any.0.text"
 msgstr "总管把钥匙递给他，好像钥匙烫手似的。他去了两天，回来时一身灰，然后走到集市十字碑前，把看见的告诉大家，一袋也不差。王室的数字，他们从前也听过。只是从来没有从一个他们相信的人嘴里听过。"
@@ -14829,6 +14838,12 @@ msgstr "只给了一半，而他们要的不是一半"
 msgid "faction.reason.leaderless"
 msgstr "再没有人领头"
 
+msgid "faction.reason.rose"
+msgstr "起兵反对王室"
+
+msgid "faction.reason.rose_with_them"
+msgstr "众人起兵时公开了身份"
+
 msgid "faction.reason.stronger"
 msgstr "势力足以再进一步"
 
@@ -16698,43 +16713,43 @@ msgid "map.biome.9.label"
 msgstr "针叶林"
 
 msgid "map.hazard.bingmorean_fault.label"
-msgstr "Bingmorean断层"
+msgstr "Belovar塌方"
 
 msgid "map.hazard.botfordan_avalanche.label"
-msgstr "Botfordan雪崩"
+msgstr "Bokeley雪崩"
 
 msgid "map.hazard.fadinginese_renegades.label"
-msgstr "Fadinginese叛军"
+msgstr "Dubopol匪帮"
 
 msgid "map.hazard.golden_dropsy.label"
-msgstr "金色水肿病"
+msgstr "黄肿病"
 
 msgid "map.hazard.hinckseytes_eruption.label"
-msgstr "Hinckseytes火山喷发"
+msgstr "Schwarzbrunn火山喷发"
 
 msgid "map.hazard.mertonan_proselytism.label"
-msgstr "Mertonan传教"
+msgstr "Dunsbury传教"
 
 msgid "map.hazard.salsean_fault.label"
-msgstr "Salsean断层"
+msgstr "Brampley塌方"
 
 msgid "map.hazard.thatcham_flood.label"
-msgstr "Thatcham洪水"
+msgstr "Virange洪水"
 
 msgid "map.hazard.unknown_plague.label"
-msgstr "不明瘟疫"
+msgstr "斑疹热"
 
 msgid "map.hazard.watch_tsunami.label"
-msgstr "Watch海啸"
+msgstr "Plavograd海水倒灌"
 
 msgid "map.hazard.watchian_renegades.label"
-msgstr "Watchian叛军"
+msgstr "Malinsk匪帮"
 
 msgid "map.hazard.wighamnian_raid.label"
-msgstr "Wighamnian劫掠"
+msgstr "Rittershaven劫掠"
 
 msgid "map.hazard.wighamnian_revolters.label"
-msgstr "Wighamnian暴民"
+msgstr "Rothwell叛民"
 
 msgid "map.good.amber.label"
 msgstr "琥珀"
@@ -16958,14 +16973,8 @@ msgstr "{name}统领区"
 msgid "map.province_form.clan"
 msgstr "{name}氏族领"
 
-msgid "map.province_form.colony"
-msgstr "{name}殖民地"
-
 msgid "map.province_form.county"
 msgstr "{name}郡"
-
-msgid "map.province_form.department"
-msgstr "{name}辖区"
 
 msgid "map.province_form.earldom"
 msgstr "{name}伯爵领"
@@ -16973,23 +16982,17 @@ msgstr "{name}伯爵领"
 msgid "map.province_form.islands"
 msgstr "{name}群岛"
 
-msgid "map.province_form.land"
-msgstr "{name}领地"
-
-msgid "map.province_form.landgrave"
+msgid "map.province_form.landgraviate"
 msgstr "{name}方伯领"
 
-msgid "map.province_form.margrave"
-msgstr "{name}边境伯领"
+msgid "map.province_form.lordship"
+msgstr "{name}领地"
 
-msgid "map.province_form.prefecture"
-msgstr "{name}府"
+msgid "map.province_form.march"
+msgstr "{name}边境伯领"
 
 msgid "map.province_form.province"
 msgstr "{name}省"
-
-msgid "map.province_form.region"
-msgstr "{name}地区"
 
 msgid "map.province_form.republic"
 msgstr "{name}共和国"
@@ -16997,17 +17000,14 @@ msgstr "{name}共和国"
 msgid "map.province_form.shire"
 msgstr "{name}郡"
 
-msgid "map.province_form.state"
-msgstr "{name}邦"
-
-msgid "map.province_form.territory"
-msgstr "{name}属地"
-
 msgid "map.province_form.tribe"
 msgstr "{name}部落"
 
 msgid "map.realm_form.empire"
 msgstr "{name}帝国"
+
+msgid "map.realm_form.khanate"
+msgstr "{name}汗国"
 
 msgid "map.realm_form.kingdom"
 msgstr "{name}王国"
@@ -17579,6 +17579,9 @@ msgstr "{Faction}要的，你都已经给了"
 
 msgid "order.refused.faction_bad_terms"
 msgstr "对一个党派，只能全部答应，或答应一半（terms：all 或 part）"
+
+msgid "order.refused.faction_in_arms"
+msgstr "{faction}已经起兵，不再谈条件"
 
 msgid "order.refused.faction_leader"
 msgstr "{character}是{faction}的首领，收买不了"
@@ -18984,6 +18987,12 @@ msgstr "为时已晚：{kingdom}的后备军将于{date}出发，届时连续足
 msgid "record.caught_skimming"
 msgstr "第 {year} 年{season}，私吞{flow}被抓（{gold} 金）"
 
+msgid "revolt.reason.leaderless"
+msgstr "叛军再没有人领头"
+
+msgid "revolt.reason.nobody_left"
+msgstr "起兵的家族都已罢兵回家"
+
 msgid "siege.buys.crews"
 msgstr "人手够操作 {have} 门炮械中的 {crewed} 门"
 
@@ -19134,6 +19143,15 @@ msgstr "王国储备"
 
 msgid "supply.refill.tops_up"
 msgstr "由{Town}补足"
+
+msgid "territory.reason.came_home"
+msgstr "{house}家族退出叛乱，重归王室"
+
+msgid "territory.reason.revolt_over"
+msgstr "叛乱已经结束"
+
+msgid "territory.reason.rose"
+msgstr "{house}家族起兵反对王室"
 
 msgid "ui.battle.agreements"
 msgstr "战场协议\n{agreements}"
@@ -20464,7 +20482,7 @@ msgid "ui.scene.panels.march_confirm_panel.body.regiments.regimentproto.line.tex
 msgstr "9 天 · 240 补给"
 
 msgid "ui.scene.panels.march_confirm_panel.body.regiments.regimentproto.pick.text"
-msgstr "1st (Axbrigh) Regiment"
+msgstr "1st (Axbridge) Regiment"
 
 msgid "ui.scene.panels.march_confirm_panel.body.regiments.regimentproto.short.text"
 msgstr "缺 3 天的补给"
@@ -20728,7 +20746,7 @@ msgid "ui.scene.screens.ledger_screen.top.title.text"
 msgstr "王国账簿"
 
 msgid "ui.scene.screens.main_menu.caption.place.text"
-msgstr "Walbover，Valorin家族的治所"
+msgstr "Walborough，Valorin家族的治所"
 
 msgid "ui.scene.screens.main_menu.caption.when.text"
 msgstr "统治元年，春"
@@ -21823,9 +21841,6 @@ msgstr "在{town}城内"
 
 msgid "war.ground.level"
 msgstr "与现处地面齐平"
-
-msgid "war.ground.mark"
-msgstr "{place}，{km} 公里"
 
 msgid "war.ground.mark_note"
 msgstr "{place}，{km} 公里 — {note}"

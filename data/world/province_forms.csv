@@ -1,0 +1,10 @@
+export_form,form,notes
+Department,Province,a modern office
+Territory,Province,
+Prefecture,County,a modern office
+State,Lordship,a modern word for a land
+Land,Barony,
+Region,Lordship,
+Colony,Lordship,
+Margrave,March,"a person's title, not his land's"
+Landgrave,Landgraviate,"a person's title, not his land's"

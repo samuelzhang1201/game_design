@@ -50,11 +50,37 @@ func test_the_bands_and_traits_name_known_poses_and_traits() -> void:
 ## A pose authored on an event or chapter choice is one of the seven.
 func test_authored_poses_are_known() -> void:
 	var unknown: Array = []
+	var authored := 0
 	for row in data.event_choices_all():
 		var pose := row.pose
+		if pose != "":
+			authored += 1
 		if pose != "" and not data.talk_poses.has(pose):
 			unknown.append("%s/%s: %s" % [row.event_id, row.choice_id, pose])
 	assert_eq(unknown, [])
+	assert_gt(authored, 0, "the choice tables' `pose` column is read")
+
+## The player's answer matters to who brought the matter: with the founding
+## council in its seats, the answers of one event do not all show one face.
+## Where the opinions they move give one, a choice's `pose` tells them apart.
+func test_an_events_answers_do_not_all_show_one_face() -> void:
+	var state := SuiteData.campaign(data, 42)
+	var faces: Dictionary[String, Dictionary] = {}
+	var answers: Dictionary[String, int] = {}
+	for row in data.event_choices_all():
+		var who := state.characters[ConversationBeats.presenter_of(PendingEvent.of(row.event_id), state, data)] as Character
+		var was := who.opinion
+		var since := who.opinion_log.size()
+		var opinions := Array(row.effects.split(";", false)).filter(
+			func(op: String) -> bool: return op.strip_edges().begins_with("opinion:"))
+		EventEffects.apply(";".join(PackedStringArray(opinions)), state, data)
+		OpinionDrift.apply(data, state, row.leaning, row.named())
+		faces.get_or_add(row.event_id, {})[TalkPose.after(data, who, since, row.pose)] = true
+		answers[row.event_id] = int(answers.get(row.event_id, 0)) + 1
+		who.opinion = was
+	var alike := faces.keys().filter(
+		func(id: String) -> bool: return answers[id] > 1 and faces[id].size() == 1)
+	assert_eq(alike, [], "give a choice of theirs a `pose` (RANDOM_EVENTS.md, \"Event anatomy\")")
 
 func test_a_beat_opens_with_them_speaking_and_a_schemer_aside() -> void:
 	assert_eq(TalkPose.opening(data, _person()), "speaking")
