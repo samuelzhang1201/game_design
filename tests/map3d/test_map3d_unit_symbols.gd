@@ -516,6 +516,11 @@ func test_a_camera_at_rest_near_enough_has_the_figures_made_ready() -> void:
 	var units := view._world.get_node("Units") as Map3DLayerUnits
 	var target := view._ctx.to_pack(view.context().cam.target)
 	var today := view._ctx.game.state()
+	# the open ground is found in the background, at any step; then one piece a step goes to its stand
+	view._ctx.clear_ground.find(view._ctx, units.qual.road_step())
+	view._ctx.clear_ground.finish()
+	for i in units._build.pieces.size() + 1:
+		units.step(0.0)
 	for far: bool in [true, false]:
 		view.look_at_pack(target, 9000.0 if far else 2400.0)
 		assert_false(units.shown)
