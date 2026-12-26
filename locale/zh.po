@@ -1348,6 +1348,9 @@ msgstr "要价"
 msgid "card.field.battle_stance"
 msgstr "战斗姿态"
 
+msgid "card.field.besieged_by"
+msgstr "围城者"
+
 msgid "card.field.buildings"
 msgstr "建筑"
 
@@ -1458,6 +1461,18 @@ msgstr "治所"
 
 msgid "card.field.sells_for"
 msgstr "售价"
+
+msgid "card.field.siege_days"
+msgstr "已围"
+
+msgid "card.field.siege_ladders"
+msgstr "云梯"
+
+msgid "card.field.siege_walls"
+msgstr "城墙"
+
+msgid "card.field.siege_ways"
+msgstr "进城道路"
 
 msgid "card.field.sighted"
 msgstr "目击"
@@ -1722,6 +1737,18 @@ msgstr "尚无。修成后每月多收 {gold} 金"
 
 msgid "card.settling"
 msgstr "（正在安顿，{pct}%）"
+
+msgid "card.siege.days"
+msgstr "{days_as_days}"
+
+msgid "card.siege.ladders"
+msgstr "造好百分之 {percent}"
+
+msgid "card.siege.ladders_ready"
+msgstr "已造好"
+
+msgid "card.siege.ways"
+msgstr "{ways} 条中已封 {closed} 条"
 
 msgid "card.slots_taken"
 msgstr "已用 {used}/{of}"
@@ -5301,6 +5328,9 @@ msgstr "人口"
 
 msgid "data.card_section.ranks.label"
 msgstr "行伍"
+
+msgid "data.card_section.siege.label"
+msgstr "围城"
 
 msgid "data.card_section.stores.label"
 msgstr "战争储备"
