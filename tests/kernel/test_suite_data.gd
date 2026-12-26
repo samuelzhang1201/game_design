@@ -32,3 +32,8 @@ func test_eviction_preserves_live_state_and_deterministic_rebuild() -> void:
 	rebuilt.metrics["treasury"] += 1
 	assert_eq(SaveLoad.state_hash(state), before, "Returned campaigns remain independent")
 	assert_eq(SaveLoad.state_hash(SuiteData.campaign(repo, 917)), before, "The cached snapshot remains pristine")
+
+
+func test_two_copies_of_the_same_data_share_a_campaign() -> void:
+	assert_eq(SuiteData.content_hash(SuiteData.repo()), SuiteData.content_hash(SuiteData.repo()),
+		"else every test builds a campaign of its own, two seconds each")
