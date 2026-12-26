@@ -137,6 +137,22 @@ func test_a_month_short_of_pay_brings_the_captains_warning_and_the_next_one_the_
 	assert_true(__hire(HORSE).ok, "the other one comes")
 
 
+func test_the_captain_names_the_day_it_goes() -> void:
+	var code := __come()
+	for month in 2:
+		assert_true(s.companies[FOOT].lasts())
+		for i in Calendar.DAYS_PER_TICK:
+			ArmyPay.step_day(data, s)
+		s.metrics["treasury"] = -1000000.0
+		engine.advance(s)
+		if month == 0:
+			var warning: Missive = s.missives.filter(func(m: Missive) -> bool: return m.title["key"] == "letter.title.company_unpaid")[0]
+			assert_eq((warning.facts[0] as Missive.Said).text["params"]["date"], Calendar.date(s.tick), "the end of the month that has begun")
+	assert_eq(s.regiments[code].house_service.owed_months, 2)
+	Companies.step_day(data, s)
+	assert_eq(s.companies[FOOT].left_why, CompanyService.UNPAID, "gone the morning after it")
+
+
 func test_paid_in_time_it_stays() -> void:
 	__come()
 	__month(0.0)

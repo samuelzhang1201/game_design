@@ -201,10 +201,10 @@ msgid "army.personnel.called_to_council"
 msgstr "The commander was called to a seat at the council"
 
 msgid "army.personnel.company_came"
-msgstr "{company} enters the crown's service"
+msgstr "{company}: into the crown's service"
 
 msgid "army.personnel.company_left"
-msgstr "{company} leaves the crown's service"
+msgstr "{company}: out of the crown's service"
 
 msgid "army.personnel.desertion"
 msgstr "Desertion into civilian life: {regiment}"
@@ -18829,13 +18829,13 @@ msgid "letter.title.bond"
 msgstr "The Bond of the Louthton"
 
 msgid "letter.title.company_came"
-msgstr "{company} has come"
+msgstr "{company}: arrived at the capital"
 
 msgid "letter.title.company_left"
-msgstr "{company} has gone, unpaid"
+msgstr "{company}: gone, for want of pay"
 
 msgid "letter.title.company_unpaid"
-msgstr "{company} has not been paid"
+msgstr "{company}: no pay this month"
 
 msgid "letter.title.conduct"
 msgstr "Marshal's report"
@@ -20049,13 +20049,13 @@ msgid "order.refused.commander_promised_until"
 msgstr "{reason} (through absolute day {day}, inclusive)."
 
 msgid "order.refused.company_engaged"
-msgstr "{company} is in a battle or a besieged town and cannot leave it"
+msgstr "{company} cannot leave a battle or a besieged town"
 
 msgid "order.refused.company_gold"
 msgstr "The treasury cannot pay {company} ({gold} gold)"
 
 msgid "order.refused.company_no_men"
-msgstr "{company} has not the men to come"
+msgstr "{company} cannot find the men to come"
 
 msgid "order.refused.company_no_way_in"
 msgstr "No company can come while {town} is besieged or lost"
@@ -20064,13 +20064,13 @@ msgid "order.refused.company_none"
 msgstr "No company of yours stands in the realm"
 
 msgid "order.refused.company_serving"
-msgstr "{company} is in your service or on its way. Only one company serves at a time"
+msgstr "You have already hired {company}. Only one company serves at a time"
 
 msgid "order.refused.company_was_unpaid"
 msgstr "{company} left you unpaid and will not come again"
 
 msgid "order.refused.company_yours"
-msgstr "{company} is in your service or on its way"
+msgstr "Already in your service or on the road to it"
 
 msgid "order.refused.cooldown"
 msgstr "Too soon to {action_lower} again: not before {tick}"
@@ -21364,12 +21364,12 @@ msgid "outcome.carry.warrant"
 msgstr "with a battlefield warrant: {kind_lower}"
 
 msgid "outcome.company.dismissed"
-msgstr "{company} is paid off and gone"
+msgstr "{company}: paid off and gone"
 
 msgid "outcome.company.hired"
 msgid_plural "outcome.company.hired"
-msgstr[0] "{company} comes to the capital in {n} day"
-msgstr[1] "{company} comes to the capital in {n} days"
+msgstr[0] "{company}: at the capital in {n} day"
+msgstr[1] "{company}: at the capital in {n} days"
 
 msgid "outcome.company.paid_down"
 msgstr "{company}, paid down"
@@ -22768,7 +22768,7 @@ msgid "ui.recruit.final_unit"
 msgstr "Final unit: {commoners} commoners · {nobles} noble troops · {commander} commander"
 
 msgid "ui.recruit.hired"
-msgstr "{company} is hired"
+msgstr "{company}: hired"
 
 msgid "ui.recruit.new_unit"
 msgstr "Raise a new unit"
