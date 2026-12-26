@@ -1,6 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
+const CrownSiege := preload("res://tests/crown_siege.gd")
 ## The blockade (SiegeBlockade): a besieged town's entries
 ## close by men in descending share, its stores move by what the open entries
 ## let in, its defenders starve at none, and a starving garrison yields under
@@ -378,3 +379,60 @@ func test_a_record_round_trips_its_blockade() -> void:
 	var floats: Array = []
 	Play.floats_in(GameState.decode_values(s.to_dict()["sieges"]), "sieges", floats)
 	assert_eq(floats, [], "whole numbers")
+
+
+## --- the besiegers' own food --------------------------------------------
+
+## The road by which the besieger of `_foreign` is fed: the made road, from its far end to the town.
+func _road_in(town: String) -> PackedVector2Array:
+	return PackedVector2Array([repo.burgs[town].at + Vector2(400, 0), repo.burgs[town].at])
+
+
+func test_a_garrison_shut_in_reaches_a_road_only_by_a_way_out() -> void:
+	var f := _foreign()
+	var s: GameState = f["s"]
+	var town := String(f["town"])
+	var raider := repo.resolve_realm("raider_realm")
+	repo.pack_stances["%s>%s" % [repo.resolve_realm("player_realm"), raider]] = "Enemy"
+	ForeignRealm.edit_of(s, raider).band = "Enemy"
+	for code: String in s.foes.keys():
+		if not code in ArmyGround.defenders_of(repo, s, town):
+			s.foes.erase(code)
+	var guards := ArmyGround.defenders_of(repo, s, town)
+	assert_gt(guards.size(), 0, "the town has raised its men")
+	assert_eq(SiegeGround.shut_in(repo, s).keys(), guards)
+	assert_eq(SupplyLines.cut_point(repo, s, _road_in(town)).get("by"), raider, "the way beside the road is open")
+	Siege.edit_of(s, f["id"]).close_entries({"zz_road": f["unit"]})
+	assert_eq(SupplyLines.cut_point(repo, s, _road_in(town)), {}, "the way is shut: they reach no road")
+	var relief := HostMind.new()
+	relief.aim(HostMind.KIND_RELIEF, town)
+	s.ai_hosts["relief"] = relief
+	var come := Regiment.edit_of(s, guards[0])
+	come.garrison_of = ""
+	come.host = "relief"
+	assert_eq(SupplyLines.cut_point(repo, s, _road_in(town)).get("by"), raider, "a host come to its relief stands in the open")
+	come.host = ""
+	come.garrison_of = town
+	Regiment.edit_of(s, f["unit"]).order = ArmySystem.ORDER_MARCH
+	assert_eq(SupplyLines.cut_point(repo, s, _road_in(town)).get("by"), raider, "with nobody before the town they come out")
+
+
+func test_a_siege_with_a_supply_line_keeps_its_food() -> void:
+	var siege := CrownSiege.new("walls")
+	repo = siege.repo
+	siege.besiege([siege.near, siege.far])
+	siege.until_open()
+	var s := siege.state
+	assert_gt(ArmyGround.defenders_of(repo, s, siege.town).size(), 0)
+	var towns := SupplyLines.mark_ahead(repo, s, siege.near, SupplyLines.eligibility(repo, s, siege.near))
+	var from := String(SupplyLines.rear_order(repo, s, siege.near, towns)[0])
+	assert_true(Msg.is_ok(towns[from]))
+	TownStores.add(s, from, "crown", 100000)
+	s.supply_lines[siege.near] = SupplyLines.new_record(from, 1000, 1)
+	SupplyLine.edit_of(s, siege.near).state = SupplyLines.FLOWING
+	var use := ArmyStores.supply_use(repo, Units.row(repo, siege.near, s), s)
+	Regiment.edit_of(s, siege.near).supplies = use / 3
+	for _i: int in 30:
+		siege.day()
+	assert_eq(SupplyLines.state_of(s, siege.near), SupplyLines.FLOWING)
+	assert_gt(s.regiments[siege.near].supplies, 0, "ten days' food has lasted a month")

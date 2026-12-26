@@ -107,6 +107,22 @@ static func investing(state: GameState, code: String) -> String:
 	return rec.town if rec != null else ""
 
 
+## The foes the crown shuts up in a town it besieges, unit code -> town: the town's defenders
+## (ArmyGround.defenders_of) once besiegers are stationed there, without a host that came to its relief.
+static func shut_in(repo: DataRepository, state: GameState) -> Dictionary[String, String]:
+	var out: Dictionary[String, String] = {}
+	for id: String in state.sieges:
+		var rec := state.sieges[id]
+		if rec.units.is_empty() or stationed(repo, state, id).is_empty():
+			continue
+		for code: String in ArmyGround.defenders_of(repo, state, rec.town):
+			var foe := state.foes[code] if state.foes.has(code) else null
+			var mind := HostMind.of(state, foe.host) if foe != null and foe.host != "" else null
+			if mind == null or mind.target_kind != HostMind.KIND_RELIEF:
+				out[code] = rec.town
+	return out
+
+
 ## The record's besieging units stationed at its town (deployed_at, fit men):
 ## the hosts' live columns, then its own `units`, in code order each.
 static func stationed(repo: DataRepository, state: GameState, id: String) -> Array:
