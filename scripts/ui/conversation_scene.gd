@@ -1325,13 +1325,17 @@ func __clear_answers() -> void:
 ## (TalkOption, TalkMark, TalkCost, TalkCostRubric in paper_theme.tres). The option takes
 ## its room at once and cannot be seen or clicked until _reveal_replies_staggered surfaces
 ## it, so the sheet has its height before the first comes and none moves for the next.
+## It has the column's width before its words: wrapped words measured at no width stand a
+## letter to a line, and the stage, placed in that frame, would keep such a height.
 func _add_reply(label: Variant, handler: Callable, cost: Array = [], rubric := false) -> Node:
 	var line := VBoxContainer.new()
 	line.name = "Option%d" % _replies_box.get_child_count()
 	line.add_theme_constant_override("separation", 0)
 	line.modulate.a = 0.0
+	line.size.x = %ChoicesSide.custom_minimum_size.x
 	var btn := Button.new()
 	btn.name = "Pick"
+	btn.size.x = line.size.x
 	btn.set_meta("said", label)
 	btn.theme_type_variation = &"TalkOption"
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1359,6 +1363,7 @@ func __write_cost(option: Node, cost: Array, rubric: bool) -> void:
 	if under == null and not cost.is_empty():
 		under = Label.new()
 		under.name = "Cost"
+		under.size.x = btn.size.x
 		under.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		option.add_child(under)
 	if under != null:
