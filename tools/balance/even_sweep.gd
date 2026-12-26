@@ -3,14 +3,15 @@ extends SceneTree
 ## holds, the crown or the enemy, and how many nobody wins:
 ##   Godot --headless --path . -s tools/balance/even_sweep.gd [-- --seeds N --from N
 ##       --mix mixed,foot,horse --set battle_tactic_stance_permille=40,battle_max_rounds=15
-##       --turned --flat --no-king --lines --rite pray --foe-men 750 --morale 50 --noble]
+##       --turned --flat --no-king --lines --rite pray --foe-men 750 --morale 50 --first-morale 90]
 ## Every unit has 600 men of one arm and 80 morale, other units and commanders each seed; each side
 ## fights by its commanders' picks. Every seed is played twice a mix, with the crown attacking and
 ## holding. The crown comes from the west, whose ground lies lower: `--turned` has it come from the
 ## east, `--flat` makes all ground alike; `--no-king` leaves the king, whose presence lifts the crown's
-## men, at home. `--rite` is what the king does before each battle (an answer of BattleKingsRite; "raise" for
-## the first man who may be; `--noble` puts one at the head of a unit), and the last figure says in how
-## many he did it; `--foe-men` and `--morale` give the enemy other numbers and the crown's men
+## men, at home. `--rite` is what the king does before each battle (an answer of BattleKingsRite), and the
+## last figure says in how many he did it. These units have no noble at their head who could be raised to
+## banneret; `--first-morale`, the heart of the crown's first unit alone, stands for what that is worth in
+## a fight. `--foe-men` and `--morale` give the enemy other numbers and the crown's men
 ## another heart. `--set` plays with other values of the balance tables, `--lines` adds a line of JSON a battle.
 
 const SuiteData := preload("res://tests/suite_data.gd")
@@ -151,8 +152,7 @@ func __field(mix: String, crown: String, seed_value: int) -> GameState:
 	Play.park_army(__repo, state, __spot)
 	var west := 1 if "--turned" in __args else -1
 	__stand(state, ours, MIXES[mix], west, crown == "att", MEN, int(__option("--morale", str(MORALE))))
-	if "--noble" in __args:
-		__give_a_noble(state, ours[0])
+	Regiment.edit_of(state, ours[0]).morale = int(__option("--first-morale", __option("--morale", str(MORALE))))
 	__stand(state, foes, MIXES[mix], -west, crown == "def", int(__option("--foe-men", str(MEN))), MORALE)
 	for code: String in foes:
 		var column := Regiment.edit_of(state, code)
@@ -166,16 +166,6 @@ func __field(mix: String, crown: String, seed_value: int) -> GameState:
 		king.travel_state = King.FOLLOWING
 		king.follow_code = ours[0]
 	return state
-
-
-## The first noble who may command `code` does: its men were raised anew, under soldiers of their own.
-func __give_a_noble(state: GameState, code: String) -> void:
-	var ids := state.characters.keys()
-	ids.sort()
-	for id: String in ids:
-		if id != "you" and MilitaryCommanders.assign(__repo, state, code, id, Msg.make("test")).is_ok():
-			return
-	push_error("even_sweep: nobody may command %s" % code)
 
 
 ## Six of `codes` that can fight under a commander, other ones each seed.
