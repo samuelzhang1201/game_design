@@ -262,6 +262,9 @@ func test_a_camp_is_pitched_once_a_worker_has_found_its_ground() -> void:
 	var repo := SuiteData.repo()
 	var ctx := Map3DContext.new(repo, {"m_per_px": 1.0, "pack_origin": [0, 0], "pack_px": [500, 500]})
 	ctx.height_fn = func(_p: Vector2) -> float: return 5.0
+	repo.balance["frame_share_ms"] = 6.0
+	ctx.share = add_child_autofree(FrameShare.new(repo))
+	ctx.share.set_process(false)
 	var layer := Node3D.new()
 	add_child_autofree(layer)
 	var presenter := Map3DUnitCamps.new()
@@ -272,5 +275,6 @@ func test_a_camp_is_pitched_once_a_worker_has_found_its_ground() -> void:
 	presenter.sync(layer, ctx, ctx.game, step, "u", null, Vector2.ZERO, 0.0, 1.0, 0.0)
 	assert_true(presenter.camps.is_empty())
 	ctx.clear_ground.finish()
+	repo.balance["frame_share_ms"] = 0.0
 	presenter.sync(layer, ctx, ctx.game, step, "u", null, Vector2.ZERO, 0.0, 1.0, 0.0)
 	assert_true(presenter.camps.has("u"))

@@ -158,18 +158,68 @@ func test_a_wall_lands_a_surface_a_frame_and_then_nothing_is_sought() -> void:
 	add_child_autofree(layer)
 	layer.set_process(false)
 	layer.bind(ctx, null)
+	ctx.repo.balance["frame_share_ms"] = 6.0
+	ctx.share = add_child_autofree(FrameShare.new(ctx.repo))
+	ctx.share.set_process(false)
+	ctx.share.steps_a_frame = 5
 	layer.show_burgs(["A"], ["A"], {"A": __ring([0])}, Vector2.ZERO)
 	var waited := Time.get_ticks_msec()
 	var laid := 0
-	while not layer.__settled or layer.__landing != null or not layer.__jobs.is_empty():
-		var was := layer.__landing.laid if layer.__landing != null else 0
+	while not layer.__settled or not layer.__landings.is_empty() or not layer.__jobs.is_empty():
+		var landing := layer.__landings[0] if not layer.__landings.is_empty() else null
+		var was := landing.laid if landing != null else 0
 		layer._process(0.0)
-		if layer.__landing != null:
-			laid = maxi(laid, layer.__landing.laid)
-			assert_lte(layer.__landing.laid - was, 2, "a surface a frame (an empty one is passed over)")
+		ctx.share.share_out()
+		if landing != null:
+			laid = maxi(laid, landing.laid)
+			assert_lte(landing.laid - was, 2, "a surface a frame (an empty one is passed over)")
 		if Time.get_ticks_msec() - waited > 20000:
 			fail_test("the wall never settles")
 			return
+	ctx.repo.balance["frame_share_ms"] = 0.0
 	assert_gt(laid, 0)
 	assert_not_null(layer.__walls["A"].plain)
 	assert_not_null(layer.__walls["A"].carved)
+
+
+## No more than WORKERS walls are built at once, and a layer that goes calls its threads back.
+func test_only_so_many_walls_are_built_at_once() -> void:
+	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
+	ctx.height_fn = __hill
+	ctx.repo.balance["frame_share_ms"] = 6.0
+	ctx.share = add_child_autofree(FrameShare.new(ctx.repo))
+	ctx.share.set_process(false)
+	ctx.share.steps_a_frame = Map3DLayerWalls.WORKERS
+	var uploads := ctx.repo.bal("frame_uploads")
+	var layer := Map3DLayerWalls.new()
+	add_child(layer)
+	layer.set_process(false)
+	layer.bind(ctx, null)
+	var houses := {}
+	for code: String in ["A", "B", "C", "D", "E"]:
+		houses[code] = __ring([0])
+	layer.show_burgs(houses.keys(), [], houses, Vector2.ZERO)
+	layer._process(0.0)
+	assert_eq(layer.__jobs.size(), 0, "nothing is read off the ground before the share's turn")
+	# the threads may be done at any time: what they made is not taken here
+	ctx.repo.balance["frame_uploads"] = 0.0
+	for i in Map3DLayerWalls.WORKERS:
+		layer._process(0.0)
+		ctx.share.share_out()
+		assert_eq(layer.__jobs.size() + layer.__landings.size(), i + 1, "one a frame")
+	if layer.__jobs.size() == Map3DLayerWalls.WORKERS:
+		layer._process(0.0)
+		assert_false(layer.__starting.pending, "no more at once")
+	var held := layer.__jobs.duplicate()
+	layer.free()
+	for job: Map3DLayerWalls.Job in held:
+		assert_null(job.building)
+	ctx.repo.balance["frame_uploads"] = uploads
+	ctx.repo.balance["frame_share_ms"] = 0.0
+
+
+func test_a_layer_not_yet_bound_does_nothing() -> void:
+	var layer := Map3DLayerWalls.new()
+	add_child_autofree(layer)
+	layer._process(0.0)
+	assert_false(layer.__starting.pending)

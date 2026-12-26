@@ -114,3 +114,35 @@ func test_the_layer_builds_a_town_on_a_worker_and_dresses_it_near() -> void:
 	layer.set_lod_shown(false)
 	assert_false(layer.node_of(code).visible)
 	Map3DAssetCache.clear()
+
+
+## A town goes up in a frame that has an upload to give; one the view has left meanwhile is kept, unseen.
+func test_a_town_built_in_the_background_goes_up_as_an_upload() -> void:
+	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
+	var data := ctx.repo
+	data.balance["frame_share_ms"] = 6.0
+	ctx.share = add_child_autofree(FrameShare.new(data))
+	ctx.share.set_process(false)
+	ctx.share.steps_a_frame = 1
+	var code: String = data.burgs.keys()[0]
+	var layer := Map3DLayerQuays.new()
+	layer.stone = load("res://scenes/map3d/materials/quay.tres")
+	add_child_autofree(layer)
+	layer.set_process(false)
+	layer.bind(ctx)
+	ctx.quays()[code] = [__quay()]
+	layer.show_burgs([code], [], ctx.burg_xz(code) + Vector2(9000, 0))
+	layer._process(0.1)
+	while not layer.__job.ready():
+		OS.delay_msec(1)
+	var uploads := data.bal("frame_uploads")
+	data.balance["frame_uploads"] = 0.0
+	ctx.share.share_out()
+	assert_null(layer.node_of(code), "no upload left in this frame")
+	data.balance["frame_uploads"] = uploads
+	layer.show_burgs([], [], Vector2.ZERO)
+	ctx.share.share_out()
+	assert_not_null(layer.node_of(code))
+	assert_false(layer.node_of(code).visible)
+	data.balance["frame_share_ms"] = 0.0
+	Map3DAssetCache.clear()

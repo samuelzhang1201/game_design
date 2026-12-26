@@ -142,11 +142,17 @@ func clear() -> void:
 	__of = {}
 
 
-## Test seam: every fire of the settlements shown, all found and drawn at once.
-func fires() -> Array[Map3DTownFires.Fire]:
+## What can be done now of finding and drawing them is, at once: for the map's load, which nobody sees.
+## It makes the wood's meshes and sends for the clear ground, which both take long the first time.
+func finish() -> void:
 	if __due():
 		FrameShare.soon(null, __making)
 		__making.finish()
+
+
+## Test seam: every fire of the settlements shown, all found and drawn at once.
+func fires() -> Array[Map3DTownFires.Fire]:
+	finish()
 	return __fires
 
 

@@ -215,3 +215,16 @@ func __town(count: int, at: Vector2) -> Map3DLayerFires.Town:
 	town.middle = Vector3(at.x, 40.0, at.y)
 	town.size = 100.0
 	return town
+
+
+## The map's load leaves the first frames neither the wood to make nor the clear ground to send for.
+func test_a_maps_load_makes_what_the_fires_need_once() -> void:
+	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
+	var layer := __layer_of(ctx, 3, 1)
+	var houses := Map3DLayerHouses.new()
+	houses.fires = layer
+	houses.finish()
+	assert_eq(layer.find_children("*", "MultiMeshInstance3D", true, false).size(), 3, "the flames, the small piles and the great ones")
+	ctx.clear_ground.finish()
+	assert_not_null(ctx.clear_ground.__ground, "it was sent for")
+	houses.free()
