@@ -12486,6 +12486,357 @@ msgstr "情报"
 msgid "data.ledger_lens.war.label"
 msgstr "战争"
 
+msgid "data.ledger_link.acquaintance.verb"
+msgstr "相识"
+
+msgid "data.ledger_link.acquaintance.verb_other"
+msgstr "与{other}相识"
+
+msgid "data.ledger_link.admires.verb"
+msgstr "心怀仰慕"
+
+msgid "data.ledger_link.admires.verb_other"
+msgstr "仰慕{other}"
+
+msgid "data.ledger_link.ally.verb"
+msgstr "盟友"
+
+msgid "data.ledger_link.ally.verb_other"
+msgstr "与{other}结盟"
+
+msgid "data.ledger_link.attacks.planned_note"
+msgstr "开战后显现"
+
+msgid "data.ledger_link.attacks.verb"
+msgstr "进攻"
+
+msgid "data.ledger_link.attacks.verb_other"
+msgstr "进攻{other}"
+
+msgid "data.ledger_link.based_in.verb"
+msgstr "驻扎于此"
+
+msgid "data.ledger_link.based_in.verb_other"
+msgstr "驻扎在{other}"
+
+msgid "data.ledger_link.builds.verb"
+msgstr "修建"
+
+msgid "data.ledger_link.builds.verb_other"
+msgstr "修建{other}"
+
+msgid "data.ledger_link.carries.verb"
+msgstr "前来传令"
+
+msgid "data.ledger_link.carries.verb_other"
+msgstr "向{other}传令"
+
+msgid "data.ledger_link.commands.planned_note"
+msgstr "开战后显现：每个军团各有统领"
+
+msgid "data.ledger_link.commands.verb"
+msgstr "统领"
+
+msgid "data.ledger_link.commands.verb_other"
+msgstr "统领{other}"
+
+msgid "data.ledger_link.consumes.verb"
+msgstr "消耗"
+
+msgid "data.ledger_link.consumes.verb_other"
+msgstr "消耗{other}"
+
+msgid "data.ledger_link.consumes_strategic.verb"
+msgstr "消耗"
+
+msgid "data.ledger_link.consumes_strategic.verb_other"
+msgstr "消耗{other}"
+
+msgid "data.ledger_link.contradicts.planned_note"
+msgstr "待各方说法可以不一后显现"
+
+msgid "data.ledger_link.contradicts.verb"
+msgstr "说法相左"
+
+msgid "data.ledger_link.contradicts.verb_other"
+msgstr "与{other}说法相左"
+
+msgid "data.ledger_link.converts_in.verb"
+msgstr "供应"
+
+msgid "data.ledger_link.converts_in.verb_other"
+msgstr "供应{other}"
+
+msgid "data.ledger_link.converts_out.verb"
+msgstr "制造"
+
+msgid "data.ledger_link.converts_out.verb_other"
+msgstr "制造{other}"
+
+msgid "data.ledger_link.describes_manor.verb"
+msgstr "述及此地"
+
+msgid "data.ledger_link.describes_manor.verb_other"
+msgstr "述及{other}"
+
+msgid "data.ledger_link.describes_province.verb"
+msgstr "述及此地"
+
+msgid "data.ledger_link.describes_province.verb_other"
+msgstr "述及{other}"
+
+msgid "data.ledger_link.describes_regiment.verb"
+msgstr "述及此军团"
+
+msgid "data.ledger_link.describes_regiment.verb_other"
+msgstr "述及{other}"
+
+msgid "data.ledger_link.describes_town.verb"
+msgstr "述及此地"
+
+msgid "data.ledger_link.describes_town.verb_other"
+msgstr "述及{other}"
+
+msgid "data.ledger_link.dispatches.verb"
+msgstr "发运物资"
+
+msgid "data.ledger_link.dispatches.verb_other"
+msgstr "向{other}发运物资"
+
+msgid "data.ledger_link.envoy.verb"
+msgstr "派来的使节"
+
+msgid "data.ledger_link.envoy.verb_other"
+msgstr "是派往{other}的使节"
+
+msgid "data.ledger_link.faction_governs.planned_note"
+msgstr "待派系出现后显现"
+
+msgid "data.ledger_link.faction_governs.verb"
+msgstr "掌管"
+
+msgid "data.ledger_link.faction_governs.verb_other"
+msgstr "掌管{other}"
+
+msgid "data.ledger_link.friend.verb"
+msgstr "朋友"
+
+msgid "data.ledger_link.friend.verb_other"
+msgstr "是{other}的朋友"
+
+msgid "data.ledger_link.garrisons.verb"
+msgstr "驻防此城"
+
+msgid "data.ledger_link.garrisons.verb_other"
+msgstr "驻防{other}"
+
+msgid "data.ledger_link.governs.verb"
+msgstr "掌管"
+
+msgid "data.ledger_link.governs.verb_other"
+msgstr "掌管{other}"
+
+msgid "data.ledger_link.governs_supply.verb"
+msgstr "掌管"
+
+msgid "data.ledger_link.governs_supply.verb_other"
+msgstr "掌管{other}"
+
+msgid "data.ledger_link.governs_trade.verb"
+msgstr "掌管"
+
+msgid "data.ledger_link.governs_trade.verb_other"
+msgstr "掌管{other}"
+
+msgid "data.ledger_link.governs_works.verb"
+msgstr "掌管"
+
+msgid "data.ledger_link.governs_works.verb_other"
+msgstr "掌管{other}"
+
+msgid "data.ledger_link.grudge.verb"
+msgstr "怀有积怨"
+
+msgid "data.ledger_link.grudge.verb_other"
+msgstr "对{other}怀有积怨"
+
+msgid "data.ledger_link.holds.verb"
+msgstr "领有"
+
+msgid "data.ledger_link.holds.verb_other"
+msgstr "领有{other}"
+
+msgid "data.ledger_link.kin.verb"
+msgstr "亲属"
+
+msgid "data.ledger_link.kin.verb_other"
+msgstr "是{other}的亲属"
+
+msgid "data.ledger_link.liege.verb"
+msgstr "宗主"
+
+msgid "data.ledger_link.liege.verb_other"
+msgstr "是{other}的宗主"
+
+msgid "data.ledger_link.marriage.verb"
+msgstr "配偶"
+
+msgid "data.ledger_link.marriage.verb_other"
+msgstr "与{other}结为夫妻"
+
+msgid "data.ledger_link.member.verb"
+msgstr "家族成员"
+
+msgid "data.ledger_link.member.verb_other"
+msgstr "属于{other}"
+
+msgid "data.ledger_link.part_of.verb"
+msgstr "位于此省"
+
+msgid "data.ledger_link.part_of.verb_other"
+msgstr "位于{other}"
+
+msgid "data.ledger_link.patron.verb"
+msgstr "庇护人"
+
+msgid "data.ledger_link.patron.verb_other"
+msgstr "是{other}的庇护人"
+
+msgid "data.ledger_link.pays_dues.verb"
+msgstr "向王室缴税"
+
+msgid "data.ledger_link.pays_dues.verb_other"
+msgstr "以{other}向王室缴税"
+
+msgid "data.ledger_link.puppet.verb"
+msgstr "傀儡"
+
+msgid "data.ledger_link.puppet.verb_other"
+msgstr "是{other}的傀儡"
+
+msgid "data.ledger_link.rations.verb"
+msgstr "供养"
+
+msgid "data.ledger_link.rations.verb_other"
+msgstr "供养{other}"
+
+msgid "data.ledger_link.rival.verb"
+msgstr "对手"
+
+msgid "data.ledger_link.rival.verb_other"
+msgstr "是{other}的对手"
+
+msgid "data.ledger_link.routes.verb"
+msgstr "缴纳过路税"
+
+msgid "data.ledger_link.routes.verb_other"
+msgstr "以{other}缴纳过路税"
+
+msgid "data.ledger_link.sells_to.verb"
+msgstr "前来出售存货"
+
+msgid "data.ledger_link.sells_to.verb_other"
+msgstr "向{other}出售存货"
+
+msgid "data.ledger_link.sits.verb"
+msgstr "担任此职"
+
+msgid "data.ledger_link.sits.verb_other"
+msgstr "担任{other}"
+
+msgid "data.ledger_link.skims.verb"
+msgstr "从中私吞"
+
+msgid "data.ledger_link.skims.verb_other"
+msgstr "从{other}中私吞"
+
+msgid "data.ledger_link.skims_supply.verb"
+msgstr "从中私吞"
+
+msgid "data.ledger_link.skims_supply.verb_other"
+msgstr "从{other}中私吞"
+
+msgid "data.ledger_link.skims_trade.verb"
+msgstr "从中私吞"
+
+msgid "data.ledger_link.skims_trade.verb_other"
+msgstr "从{other}中私吞"
+
+msgid "data.ledger_link.spies_on.verb"
+msgstr "前来此地"
+
+msgid "data.ledger_link.spies_on.verb_other"
+msgstr "前往{other}"
+
+msgid "data.ledger_link.stands_on.verb"
+msgstr "建于此地"
+
+msgid "data.ledger_link.stands_on.verb_other"
+msgstr "建于{other}"
+
+msgid "data.ledger_link.stocks.verb"
+msgstr "运来物资"
+
+msgid "data.ledger_link.stocks.verb_other"
+msgstr "向{other}运送物资"
+
+msgid "data.ledger_link.supplies_out.verb"
+msgstr "供给"
+
+msgid "data.ledger_link.supplies_out.verb_other"
+msgstr "供给{other}"
+
+msgid "data.ledger_link.taxed.verb"
+msgstr "缴税"
+
+msgid "data.ledger_link.taxed.verb_other"
+msgstr "以{other}缴税"
+
+msgid "data.ledger_link.trade_gold.verb"
+msgstr "用于购入"
+
+msgid "data.ledger_link.trade_gold.verb_other"
+msgstr "用于购入{other}"
+
+msgid "data.ledger_link.trades.verb"
+msgstr "买卖"
+
+msgid "data.ledger_link.trades.verb_other"
+msgstr "买卖{other}"
+
+msgid "data.ledger_link.trades_strategic.verb"
+msgstr "买卖"
+
+msgid "data.ledger_link.trades_strategic.verb_other"
+msgstr "买卖{other}"
+
+msgid "data.ledger_link.witnessed.planned_note"
+msgstr "待每份报告都有出处后显现"
+
+msgid "data.ledger_link.witnessed.verb"
+msgstr "亲眼所见"
+
+msgid "data.ledger_link.witnessed.verb_other"
+msgstr "目睹{other}"
+
+msgid "data.ledger_link.works.verb"
+msgstr "在此劳作"
+
+msgid "data.ledger_link.works.verb_other"
+msgstr "在{other}劳作"
+
+msgid "data.ledger_link.yields_civil.verb"
+msgstr "产出"
+
+msgid "data.ledger_link.yields_civil.verb_other"
+msgstr "产出{other}"
+
+msgid "data.ledger_link.yields_strategic.verb"
+msgstr "产出"
+
+msgid "data.ledger_link.yields_strategic.verb_other"
+msgstr "产出{other}"
+
 msgid "data.ledger_loop.famine.label"
 msgstr "饥荒：存粮空虚滋长动荡，田地随之荒废"
 
@@ -15309,6 +15660,12 @@ msgstr "经纪现在只用 {price} 金买 100 金的{pool}物资，而不是 {fu
 msgid "goods.factor.barns_full"
 msgstr "经纪不再收{pool}物资：他的仓满了，你卖给他的货还压着 {held} 金的。他每月转手 {month} 金的货。"
 
+msgid "goods.factor.buildings"
+msgstr "其中 {more} 金的生意，是你的粮仓、市场和港口带来的。"
+
+msgid "goods.factor.no_buildings"
+msgstr "在你的土地上建粮仓、市场或港口，他每月就能转手更多。"
+
 msgid "goods.give.people"
 msgstr "送出去的货，按能卖的价钱算人情：民心 {points_tenths}。{why}"
 
@@ -15827,13 +16184,13 @@ msgid "ledger.card.governs"
 msgstr "掌管{flow}（{count}） — {factors}"
 
 msgid "ledger.card.link_in"
-msgstr "{prefix}{other}：{verb}"
+msgstr "{prefix}{other}：{does}"
 
 msgid "ledger.card.link_out"
-msgstr "{prefix}{verb}{other}"
+msgstr "{prefix}{does}"
 
 msgid "ledger.card.link_title"
-msgstr "{prefix}{from}{verb}{to}"
+msgstr "{prefix}{from}{does}"
 
 msgid "ledger.card.not_built"
 msgstr "{head} — 尚未建成"
@@ -16222,11 +16579,18 @@ msgstr "{unit}在{place}附近望见{realm}的{foe_arm}{foe}，对方{doing}：�
 msgid "letter.battle.scout_title"
 msgstr "我军斥候来报"
 
+#. Only the letters of older saves hold it; siege_sat_down is the line now.
 msgid "letter.battle.siege_begin"
 msgstr "{raider_realm}的大军已合围{town}，守军实力为 {defend}。该城每天失守千分之 {gain}。"
 
 msgid "letter.battle.siege_begin_rebels"
 msgstr "叛军已合围{town}，守军实力为 {defend}。该城每天失守千分之 {gain}。"
+
+msgid "letter.battle.siege_breached"
+msgstr "{raider_realm}的攻城器械打破了{town}的城墙。敌军随时可能从缺口强攻。"
+
+msgid "letter.battle.siege_breached_rebels"
+msgstr "叛军的攻城器械打破了{town}的城墙，他们随时可能从缺口强攻。"
 
 msgid "letter.battle.siege_fallen"
 msgstr "{town}被围 {days_as_days}后，落入{raider_realm}大军之手。残余的守军撤出城外。"
@@ -16239,6 +16603,12 @@ msgstr "{town}被围 {days_as_days}后，落入{raider_realm}大军之手。守�
 
 msgid "letter.battle.siege_fallen_slain_rebels"
 msgstr "{town}被围 {days_as_days}后，落入叛军之手。守军无一幸存。"
+
+msgid "letter.battle.siege_ladders"
+msgstr "{raider_realm}的大军已在{town}城外备好云梯，随时可能攀墙强攻。"
+
+msgid "letter.battle.siege_ladders_rebels"
+msgstr "叛军已在{town}城外备好云梯，随时可能攀墙强攻。"
 
 msgid "letter.battle.siege_liberated"
 msgstr "{town}重获自由：{raider_realm}的大军已经离开，各庄园归还原来的家族。"
@@ -16253,16 +16623,28 @@ msgid "letter.battle.siege_lifted_rebels"
 msgstr "{town}之围已解：叛军已经撤走。"
 
 msgid "letter.battle.siege_repulsed"
-msgstr "对{town}的强攻被击退：{raider_realm}的大军失去已夺阵地中的千分之 {lost}，该城目前失守千分之 {progress}。"
+msgstr "对{town}的强攻被击退，{raider_realm}的大军退回营地。"
+
+msgid "letter.battle.siege_repulsed_ladders"
+msgstr "对{town}的强攻被击退。{raider_realm}的大军丢了云梯，要重新造好才能再次攀墙。"
+
+msgid "letter.battle.siege_repulsed_ladders_rebels"
+msgstr "对{town}的强攻被击退。叛军丢了云梯，要重新造好才能再次攀墙。"
 
 msgid "letter.battle.siege_repulsed_rebels"
-msgstr "对{town}的强攻被击退：叛军失去已夺阵地中的千分之 {lost}，该城目前失守千分之 {progress}。"
+msgstr "对{town}的强攻被击退，叛军退回营地。"
+
+msgid "letter.battle.siege_sat_down"
+msgstr "{raider_realm}的大军已合围{town}，守军实力为 {defend}。进城的 {ways} 条路，它已封住 {closed} 条。"
+
+msgid "letter.battle.siege_sat_down_rebels"
+msgstr "叛军已合围{town}，守军实力为 {defend}。进城的 {ways} 条路，他们已封住 {closed} 条。"
 
 msgid "letter.battle.siege_starving"
-msgstr "{town}的存粮已尽。饥饿如今在替{raider_realm}的大军作战，该城失守得更快了。"
+msgstr "{town}的存粮已尽。守军挨着饿，{raider_realm}的大军不会再等更好的胜算。"
 
 msgid "letter.battle.siege_starving_rebels"
-msgstr "{town}的存粮已尽。饥饿如今在替叛军作战，该城失守得更快了。"
+msgstr "{town}的存粮已尽。守军挨着饿，叛军不会再等更好的胜算。"
 
 msgid "letter.battle.siege_undefended"
 msgstr "{town}已无守军：{raider_realm}的人马径直走进城来，见什么拿什么。"
@@ -17683,6 +18065,48 @@ msgstr "{raider_realm}的劫掠者正在搜刮{place}。"
 
 msgid "news.raid.spoils"
 msgstr "{place}的战利品：{spoils} 战略物资收入储备。"
+
+msgid "news.siege.begin"
+msgstr "{raider_realm}大军围攻{town}。"
+
+msgid "news.siege.begin_capital"
+msgstr "都城被围：{raider_realm}大军兵临{town}城下。"
+
+msgid "news.siege.begin_capital_rebels"
+msgstr "都城被围：叛军兵临{town}城下。"
+
+msgid "news.siege.begin_rebels"
+msgstr "叛军围攻{town}。"
+
+msgid "news.siege.fallen"
+msgstr "{town}陷落，落入{raider_realm}大军之手。"
+
+msgid "news.siege.fallen_capital"
+msgstr "都城陷落：{town}落入{raider_realm}大军之手。"
+
+msgid "news.siege.fallen_capital_rebels"
+msgstr "都城陷落：{town}落入叛军之手。"
+
+msgid "news.siege.fallen_rebels"
+msgstr "{town}陷落，落入叛军之手。"
+
+msgid "news.siege.liberated"
+msgstr "{town}重获自由。"
+
+msgid "news.siege.liberated_rebels"
+msgstr "{town}重获自由。"
+
+msgid "news.siege.lifted"
+msgstr "{town}之围已解。"
+
+msgid "news.siege.lifted_rebels"
+msgstr "{town}之围已解。"
+
+msgid "news.siege.repulsed"
+msgstr "{town}守军击退了攻城。"
+
+msgid "news.siege.repulsed_rebels"
+msgstr "{town}守军击退了攻城。"
 
 msgid "opinion.reason.audited"
 msgstr "王室的书记官查了他的{flow_lower}账目"
@@ -20158,6 +20582,9 @@ msgstr "每月 {gold_signed} 金"
 
 msgid "ui.map.yield.line"
 msgstr "{name} — {items}"
+
+msgid "ui.map.yield.market"
+msgstr "经纪每月多转手 {gold} 金的货"
 
 msgid "ui.map.yield.needs"
 msgstr "（需要{items}）"

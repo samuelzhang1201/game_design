@@ -17,7 +17,7 @@ var inputs: Array[Need] = []     ## what it eats a month, in the file's order; w
 
 
 ## What working buildings add: shares of a manor's tax and output, points of its defence, and
-## what each month brings the crown.
+## what each month brings the crown, and how much wider they make its market.
 class Yield:
 	var tax := 0.0
 	var output := 0.0
@@ -27,6 +27,7 @@ class Yield:
 	var grain := 0.0
 	var contentment := 0.0
 	var unrest := 0.0
+	var market := 0           ## the gold's worth of a pool's goods the factor sells on more (GoodsFactor)
 
 
 	func add(other: Yield) -> void:
@@ -38,6 +39,7 @@ class Yield:
 		grain += other.grain
 		contentment += other.contentment
 		unrest += other.unrest
+		market += other.market
 
 
 ## So many units of a good a month.
@@ -63,6 +65,7 @@ static func of(line: CsvLine) -> BuildingRule:
 	out.yields.grain = line.number("grain_per_tick")
 	out.yields.contentment = line.number("contentment_per_tick")
 	out.yields.unrest = line.number("unrest_per_tick")
+	out.yields.market = line.whole("market_per_tick")
 	out.produce_good = line.text("produce_good")
 	out.produce_units = line.number("produce_units")
 	return out

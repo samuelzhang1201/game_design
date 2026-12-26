@@ -13,13 +13,12 @@ extends RefCounted
 ##  2. each town's siege, by its leading host (SiegeGround.lead_of; every besieger joins
 ##     the town's one record, SiegeOpening.ensure_for — a reserve that sat down
 ##     first opened it — and a reserve beside its main host adds its columns): the town no longer the
-##     crown's → the besiegers WITHDRAW (no progress, no capture); today's
-##     assault rounds (a tier `repulsed`: less siege_assault_fail_permille,
-##     never below 0; `breach`, or the besiegers keeping the field: 1000, but
-##     while a defender is still on its feet neither is one, and the storm is
-##     owed again tomorrow);
-##     a defended town falls at 1000; with no fit defenders left a real
-##     column must reach its gate to occupy it (no progress); else the day's gain,
+##     crown's → the besiegers WITHDRAW (no capture); today's
+##     storm: won, by a round that takes the walls (a tier `breach`) or by the besiegers
+##     keeping the field, the town falls, but while a defender is still on its feet
+##     the storm is owed again tomorrow; over and not won, it is thrown back and the
+##     ladders are lost; with no fit defenders left a real column must reach its
+##     gate to occupy it; else the men's work, the blockade and hunger,
 ##     and when the leading host wants to storm (SiegeStorm.wanted) an assault is
 ##     owed, armed for tomorrow's battles (the flag stands while the assault's battle lasts,
 ##     and an owed assault that found no battle is tried again the next day);
@@ -30,9 +29,10 @@ extends RefCounted
 ##     it told once as lifted.
 ## Every mode change is HostMind.set_mode's, its host_mode event ({type}) among
 ## the returned events. The siege's own events: {kind, host, town, day,
-## progress, ...}: siege_begin and siege_day {attack, defend, gain, starving},
+## ...}: siege_begin and siege_day {attack, defend, starving, ways, closed},
 ## {open_share, stores} (SiegeBlockade.day; stores 0 for a crown town, whose
-## food is TownStores), siege_starving, siege_repulsed {lost}, siege_fallen {days, reason,
+## food is TownStores), siege_breached, siege_ladders (they are ready), siege_starving,
+## siege_repulsed {ladders: some were lost}, siege_fallen {days, reason,
 ## garrison_out}, siege_lifted {why}, siege_liberated {why};
 ## after a siege_fallen, its cost (DefeatSystem.on_town_lost: defeat_town_lost).
 static func settle_day(repo: DataRepository, state: GameState, battle_events: Array = []) -> Array:
@@ -41,7 +41,6 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 	EnemyHostMarch.ensure_deployments(repo, state, events)
 	if state.ai_hosts.is_empty():
 		events.append_array(TownMilitia.stand_down(repo, state, besieged))
-		events.append_array(TownMilitia.send_back(repo, state))
 		return events
 	follow_main(repo, state, events)
 	for h: String in HostMind.host_codes(state):
@@ -62,9 +61,8 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 			if HostMind.of(state, h).siege_id != "":
 				SiegeSystem.lifted(repo, state, h, mode.to_lower(), events)
 	SiegeSystem.crown_sieges(repo, state, battle_events, events)
-	# a siege over, its militia stand down and its woken units go back
+	# a siege over, its militia stand down; its woken units go back once out of sight (TickEngine)
 	events.append_array(TownMilitia.stand_down(repo, state, besieged))
-	events.append_array(TownMilitia.send_back(repo, state))
 	return events
 
 
