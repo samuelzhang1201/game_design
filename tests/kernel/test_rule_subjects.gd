@@ -96,12 +96,12 @@ const SUBJECTS: Dictionary[String, Array] = {
 	# the letters written for the king
 	"letters": [
 		"ArmyLetters", "BattleEnvoysView", "BattleLetters", "BattlePresentation", "BattleRiteView", "MissiveBoard", "MissiveWriter",
-		"MonthLetters",
+		"MonthLetters", "SiegeLetters",
 	],
 	# what a page or a card shows
 	"pages": [
 		"Chronicle", "CourierCard", "FactionCards", "Ledger", "LedgerCards", "LedgerFlows", "LedgerLinks", "LedgerResolvers",
-		"MapCards", "MapObjects", "MapRegiments", "RealmCards", "WarEconomy", "WarFolio", "WarGround",
+		"MapCards", "MapObjects", "MapRegiments", "RealmCards", "SiegePage", "WarEconomy", "WarFolio", "WarGround",
 		"WarPieceSlip", "WarRoom",
 	],
 	# the day, the month and the campaign

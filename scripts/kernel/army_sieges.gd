@@ -11,6 +11,28 @@ static func can_besiege(repo: DataRepository, state: GameState, realm: String, t
 	return holder != "" and RealmFeuds.new(repo).at_war(realm, holder)
 
 
+## The order that `codes` besiege `town`: an area task whose circle is the town's own reach.
+static func order_for(repo: DataRepository, state: GameState, codes: Array, town: String) -> ActionRequest:
+	var at := MapManors.town_point_m(repo, town)
+	return ActionRequest.make("ARMY_TASK", {
+		"request_id": "siege:%s:%d" % [String(codes[0]), state.army_task_next_id], "kind": "siege", "unit_codes": codes,
+		"center_x_m": at.x, "center_y_m": at.y, "radius_m": int(ArmyTerrain.town_reach_km(repo, repo.burgs[town]) * 1000.0),
+		"known_target_id": town, "encounter_policy": ""})
+
+
+## The tasks that have a unit besieging `town` or on the road to it, by id.
+static func tasks_at(state: GameState, town: String) -> Array[ArmyTask]:
+	var ids := state.army_tasks.keys()
+	ids.sort()
+	var out: Array[ArmyTask] = []
+	for id: String in ids:
+		var task := state.army_tasks[id]
+		if task.live_units().any(func(code: String) -> bool:
+				return ArmyTasks.besieging(state, code) == town and ArmyTasks.current(state, code) == task):
+			out.append(task)
+	return out
+
+
 ## The crown's records follow its orders: a unit whose newest order is no longer to besiege the town
 ## (recalled, sent elsewhere, gone) is in the siege no more, and one whose order is joins it, from the
 ## day the first of them has camped at the town, while the rest still march.

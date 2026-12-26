@@ -315,3 +315,45 @@ func test_pencilling_into_the_sea_is_refused_at_once_but_an_empty_chest_is_not()
 	screen.view().ground_clicked.emit(_land_near(screen, p["drawn"]), Vector2(100, 100))
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
 	assert_true(WarDrafts.any(session.kernel.state), "a draft costs nothing yet")
+
+
+## An arrow that ends at a town of a realm we are at war with can be a siege: the button is there only for
+## such a town, says why it cannot be, and pencils the siege for each regiment.
+func test_an_arrow_drawn_to_an_enemy_town_pencils_its_siege() -> void:
+	var r: GameRoot = await _court()
+	r.bottom_bar().button("WAR ROOM").pressed.emit()
+	await wait_process_frames(3)
+	session.clock.set_speed(0)
+	var screen := r.war_room_screen()
+	var data := session.kernel.data
+	var code := String(_land_piece(screen)["code"])
+	var from := Units.position_of(data, session.kernel.state, Units.row(data, code, session.kernel.state))
+	var raider := data.resolve_realm("raider_realm")
+	var towns := data.burgs.keys().filter(func(t: String) -> bool:
+		return MapOwnership.town_holder(data, session.kernel.state, t) == raider and not ArmyTasks.known_town(data, session.kernel.state, t))
+	towns.sort()
+	var town: String = towns[0]
+	var draw := func(to: Vector2) -> Button:
+		screen.view().plan_input().order_drawn.emit([code], PackedVector2Array([from, from.lerp(to, 0.5), to]), 0.01)
+		return screen.orders().shown_confirm().siege_button()
+	assert_false((draw.call(_land_near(screen, from)) as Button).visible, "open ground is no siege")
+	screen.orders().withdraw_aim()
+	var button: Button = draw.call(data.burgs[town].at)
+	assert_true(button.visible)
+	assert_eq((screen.orders().shown_confirm().get_node("%Title") as Label).text, Words.say(data, session.kernel.state,
+		"ui.map.army.march_title", {"who": ArmyOrderChecks.name_of(session, code), "place": data.burg_label(town)}), "the town's one name")
+	assert_true(button.disabled, "a town the crown knows nothing of")
+	assert_eq(button.tooltip_text, Words.say(data, session.kernel.state, "order.refused.task_siege_no_town"))
+	screen.orders().withdraw_aim()
+	session.fixture(func(s: GameState) -> void:
+		var facts: Array[Missive.Fact] = [Missive.Span.new("town_people", Msg.make("letter.label.siege"), 5000, 9000)]
+		MissiveLog.add(data, s, Missive.new("spy", "credible", s.absolute_day(),
+			MapTargets.on_map(data, MapTarget.manor(int(MapEconomy.burg_cells(data)[town]))), Msg.make("letter.title.king_report"), facts)))
+	button = draw.call(data.burgs[town].at)
+	assert_false(button.disabled)
+	button.pressed.emit()
+	await wait_process_frames(2)
+	assert_eq(WarDraft.of(session.kernel.state, code).besieged, town)
+	assert_eq(screen.orders().aiming(), "", "the route is put down")
+	var line: WarDrafts.Line = session.kernel.query(&"review_drafts").lines[0]
+	assert_string_contains(WarDeployScroll.line_words(data, session.kernel.state, line), data.burg_label(town))
