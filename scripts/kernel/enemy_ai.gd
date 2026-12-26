@@ -223,8 +223,9 @@ static func arrival_substep(repo: DataRepository, state: GameState, march_entrie
 ## --- choosing -------------------------------------------------------
 
 ## A host's decision; returns its events ({type: "host_mode", host, mode,
-## why, day} when it turns to WITHDRAW, else none). Only a host in ADVANCE
-## thinks. A reserve follows the first main host EVERY call: it takes the main
+## why, day} when it turns to WITHDRAW or leaves a raid, else none). A host in ADVANCE
+## thinks, and one that raids while the crown besieges a town of its realm: it leaves the
+## raid only to relieve that town. A reserve follows the first main host EVERY call: it takes the main
 ## host's target (WITHDRAWs when the main host goes home, waits while it has
 ## none). Any other host chooses only when it has no target or ai_think_days
 ## have passed since its last decision (think_day); between, it keeps its
@@ -240,7 +241,8 @@ static func think(repo: DataRepository, state: GameState, host_code: String) -> 
 	if not state.ai_hosts.has(host_code):
 		return events
 	var mind := HostMind.edit_of(state, host_code)
-	if mind.mode != HostMind.MODE_ADVANCE:
+	var raiding := mind.mode == HostMind.MODE_RAID
+	if not (mind.mode == HostMind.MODE_ADVANCE or (raiding and not EnemyRelief.besieged(repo, state, host_code).is_empty())):
 		return events
 	var today := state.absolute_day()
 	var pick: Dictionary = {}
@@ -263,6 +265,10 @@ static func think(repo: DataRepository, state: GameState, host_code: String) -> 
 			return events
 		mind.think_on(today)
 		pick = EnemyTargets.choose_target(repo, state, host_code)
+	if raiding:
+		if String(pick.get("kind", "")) != HostMind.KIND_RELIEF:
+			return events
+		HostMind.set_mode(state, host_code, HostMind.MODE_ADVANCE, "goes to relieve a town", events)
 	if pick.is_empty():
 		mind.aim("", "")
 		HostMind.set_mode(state, host_code, HostMind.MODE_WITHDRAW, why, events)
@@ -401,6 +407,8 @@ static func arrival_mode(repo: DataRepository, state: GameState, host_code: Stri
 	for c: String in live:
 		if Battle.of(state, c) != null:
 			return ""
+	if kind == HostMind.KIND_RELIEF:   # it meets the besiegers on its way: nothing is left to do but the end
+		return "" if SiegeSystem.target_held(repo, state, kind, id) else ARRIVAL_LOST
 	var at := MapManors.target_point_m(repo, kind, id)
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
 	if kind == HostMind.KIND_TOWN:
@@ -507,7 +515,8 @@ static func march_host(repo: DataRepository, state: GameState, host_code: String
 	if mode == HostMind.MODE_ASSEMBLE:
 		to = HostMind.home_m(repo, state, host_code)
 	elif mode in HostMind.TARGETING and mind.target_id != "":
-		to = MapManors.target_point_m(repo, mind.target_kind, mind.target_id)
+		to = EnemyRelief.point_m(repo, state, host_code, mind.target_id) if mind.target_kind == HostMind.KIND_RELIEF \
+			else MapManors.target_point_m(repo, mind.target_kind, mind.target_id)
 	else:
 		return
 	var occupation := ""

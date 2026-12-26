@@ -17,7 +17,6 @@ class Star:
 	var id := ""
 	var type := ""              ## data/ledger/ledger_types.csv's type_id
 	var label: Variant = ""     ## a String or a message
-	var planned := false        ## its type is not built yet: a ghost
 	var cluster := ""           ## the galaxy's cluster it stands in
 	var gauges: Array[Gauge] = []
 	## How many of each type fold into this province's star: type -> count.
@@ -77,7 +76,6 @@ func relabelled(say: Callable) -> LedgerPicture:
 		t.id = s.id
 		t.type = s.type
 		t.label = say.call(s.label)
-		t.planned = s.planned
 		t.cluster = s.cluster
 		t.folds = s.folds
 		t.home_id = s.home_id
