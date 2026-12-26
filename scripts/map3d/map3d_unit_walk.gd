@@ -242,7 +242,7 @@ func seat(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: St
 func at_rest(code: String, piece: Map3DPiece) -> bool:
 	var day: Map3DDayMarch = _days.get(code)
 	return day != null and not day.goes() and _shown_xz[code] == day.to \
-		and piece.lag.men.is_empty() and piece.turn == null and piece.rally == null and not piece.clip.settling \
+		and piece.lag.men.is_empty() and piece.clip.action != Map3DLayerUnits.MARCH and piece.turn == null and piece.rally == null and not piece.clip.settling \
 		and (not piece.build.node.visible or float(_yaw.get(code, 0.0)) == float(_want_yaw.get(code, 0.0)))
 
 

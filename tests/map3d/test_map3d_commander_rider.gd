@@ -936,7 +936,7 @@ func test_from_his_blocks_far_side_he_gallops_round_and_stands_as_his_men_do() -
 	# walk-in, Map3DBattleWalk.walk_share), the crown's horse gallop in
 	# as many figures as in the battle and as large, so that how far each starts is the fixture's alone
 	const SAME := {"map3d_piece_size": 1.0}
-	var f := _walk_in(false, 400.0, SAME)
+	var f := _walk_in(false, 300.0, SAME)
 	var repo: DataRepository = f["repo"]
 	var layer: Map3DLayerUnits = f["layer"]
 	var foot := String(f["foe"])
