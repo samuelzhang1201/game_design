@@ -321,6 +321,8 @@ Both spend from `order_costs.csv` as every order does: the bargain 2 influence, 
 
 Nobody was found to have a grievance about the Church, and of too little war the Marshal alone complains, so neither has a faction.
 
+**Its strength** is counted as the Duke's is, with 6 points of leverage of its own (`data/council/faction_leverage.csv`), since others at court think as they do: two ministers who are set on it can petition, and three, or two who will go very far, can obstruct.
+
 **From then on** it is a faction like the Duke's: it grumbles, brings its petition before the council (EV-37 to EV-40, presented by its leader), and holds back dues once it obstructs. The king's two orders work on it, and so does whatever makes its people think better of him.
 
 **Beside the Duke's party**: none forms before month 17, so no petition comes before month 19 and none stands among the Duke's. One stands at a time, each forms once in a reign, and nobody stands in two: the Duke's party settles its month first, and whoever joins it has left the other. A petition that waits holds up none of the Duke's scenes.

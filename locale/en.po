@@ -2287,6 +2287,9 @@ msgstr "the party of the old liberties"
 msgid "council.faction.war_weary.label"
 msgstr "the peace party"
 
+msgid "council.faction_leverage.crown_rights.always.label"
+msgstr "Others at court think as they do"
+
 msgid "council.faction_leverage.half_brother.flag_c0_warden_crown.label"
 msgstr "You took the Louthton's keys from the Duke"
 
@@ -2311,6 +2314,15 @@ msgstr "The Duke sits on his estates and has to be visited"
 
 msgid "council.faction_leverage.half_brother.held_char_aymer.label"
 msgstr "The Duke's son is in your keeping"
+
+msgid "council.faction_leverage.lords_burden.always.label"
+msgstr "Others at court think as they do"
+
+msgid "council.faction_leverage.old_liberties.always.label"
+msgstr "Others at court think as they do"
+
+msgid "council.faction_leverage.war_weary.always.label"
+msgstr "Others at court think as they do"
 
 msgid "council.faction_stage.conspiracy.label"
 msgstr "Conspiracy"

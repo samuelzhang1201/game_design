@@ -2066,6 +2066,9 @@ msgstr "旧权派"
 msgid "council.faction.war_weary.label"
 msgstr "主和派"
 
+msgid "council.faction_leverage.crown_rights.always.label"
+msgstr "宫廷里还有别人也这么想"
+
 msgid "council.faction_leverage.half_brother.held_char_aymer.label"
 msgstr "公爵的儿子在你手里"
 
@@ -2089,6 +2092,15 @@ msgstr "领主们已得到所求"
 
 msgid "council.faction_leverage.half_brother.flag_tomas_retired.label"
 msgstr "公爵闲居自家庄园，要人登门去见"
+
+msgid "council.faction_leverage.lords_burden.always.label"
+msgstr "宫廷里还有别人也这么想"
+
+msgid "council.faction_leverage.old_liberties.always.label"
+msgstr "宫廷里还有别人也这么想"
+
+msgid "council.faction_leverage.war_weary.always.label"
+msgstr "宫廷里还有别人也这么想"
 
 msgid "council.faction_stage.conspiracy.label"
 msgstr "密谋"

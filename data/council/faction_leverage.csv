@@ -7,3 +7,7 @@ half_brother,flag=petition_granted,-10,The lords have what they asked for,the lo
 half_brother,flag=offer_exposed,-6,The king knows what the Duke offered his daughter,what he offered the princess is known to the king
 half_brother,held=char_aymer,-6,The Duke's son is in your keeping,his son is in the king's keeping
 half_brother,flag=obstruction_bought,-8,The lords have places to lose,the lords have places to lose
+war_weary,always,6,Others at court think as they do,"for a faction that formed by itself: two ministers who are set on it can petition, and three, or two who will go very far, can obstruct"
+crown_rights,always,6,Others at court think as they do,
+old_liberties,always,6,Others at court think as they do,
+lords_burden,always,6,Others at court think as they do,

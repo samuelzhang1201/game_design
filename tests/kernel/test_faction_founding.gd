@@ -9,6 +9,7 @@ const CHAPLAIN := "char_chaplain"
 const MARSHAL := "char_marshal"
 const SPYMASTER := "char_spymaster"
 const EDGAR := "char_lord_edgar"
+const QUEEN := "char_queen"
 const DUKE := "char_duke_tomas"
 const WEARY := "war_weary"
 const DUKES := "half_brother"
@@ -165,13 +166,14 @@ func test_it_is_over_when_nobody_stands_with_its_leader() -> void:
 func test_none_obstructs_without_the_letter_that_warned_of_it() -> void:
 	s.council.erase("spymaster")
 	__weary()
-	s.characters[STEWARD].opinion = -80
-	s.characters[CHAPLAIN].opinion = -80
+	FactionSystem.join(s, WEARY, QUEEN, 90, "she signed too")
+	for who: String in [STEWARD, CHAPLAIN, QUEEN]:
+		s.characters[who].opinion = -80
 	var told: Array[String] = []
 	var season := 0
 	for i in 20:
 		__month()
-		for who: String in [STEWARD, CHAPLAIN]:
+		for who: String in [STEWARD, CHAPLAIN, QUEEN]:
 			s.factions[WEARY].members[who].commitment = 100
 		if s.factions[WEARY].told != "" and (told.is_empty() or told.back() != s.factions[WEARY].told):
 			told.append(s.factions[WEARY].told)
@@ -201,6 +203,7 @@ func test_every_faction_that_forms_by_itself_is_whole() -> void:
 		assert_has(AuthoredPerson.AXES, rule.axis, faction)
 		assert_eq(absi(rule.side), 1, faction)
 		assert_gt(rule.least, 0, faction)
+		assert_true(data.faction_leverage.any(func(given: FactionLeverage) -> bool: return given.faction_id == faction), faction)
 		assert_eq(rule.stage_cap, data.faction_stages["obstruction"].rank, faction)
 		var beats := data.faction_beats.filter(func(beat: FactionBeat) -> bool: return beat.faction_id == faction)
 		assert_eq(beats.map(func(beat: FactionBeat) -> String: return beat.stage), [rule.bargain_after], faction)
@@ -256,7 +259,7 @@ func test_the_dukes_scenes_do_not_wait_for_a_petition() -> void:
 func test_the_save_keeps_who_leads() -> void:
 	__weary()
 	FactionSystem.found(data, s, DUKES, "grumbling", 60, [])
-	var save: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict()))
+	var save: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict(), "", false))
 	var back := GameState.from_dict(save)
 	assert_eq(FactionSystem.leader_of(data, back, WEARY), STEWARD)
 	assert_eq(back.fingerprints()["factions"], s.fingerprints()["factions"])
