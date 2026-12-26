@@ -2,8 +2,8 @@ class_name Map3DSwardBare
 extends RefCounted
 ## Where nothing grows up close (Map3DLayerSward): the roads, the trails, the streets, the quays, the rivers
 ## and the houses with their yards, drawn into a small square of the map round the view. A whole-map
-## picture as sharp as a trail needs would be 60 MB; this is redrawn on a worker thread each time
-## the view has moved on, and the old one is right until the new one lands.
+## picture as sharp as a trail needs would be 60 MB; this is redrawn in the background (FrameJob) each
+## time the view has moved on, and the old one is right until the new one lands.
 
 const PX := 1024          ## the square's side, texels
 const M_PER_PX := 4.0     ## a trail is 16 m wide
@@ -17,11 +17,24 @@ var texture: ImageTexture
 var at := Vector2.INF
 var _spots: Dictionary = {}  # Vector2i bucket -> PackedVector3Array (x, z, half width)
 var __found := PackedVector3Array()  ## spots found since, not yet filed
-var _job_id := -1
-var _job: Dictionary = {}
+var __share: FrameShare
+var __job: FrameJob  ## the square being drawn
+var __landed := false  ## it changed since `follow` last said so
+
+
+class __Drawing extends FrameLabour:
+	var __spots: Dictionary
+	var __from: Vector2
+
+	func _init(spots: Dictionary, from: Vector2) -> void:
+		__spots = spots
+		__from = from
+
+	func work() -> Image: return Map3DSwardBare.drawn(__spots, __from)
 
 
 func _init(ctx: Map3DContext) -> void:
+	__share = ctx.share
 	var repo := ctx.repo
 	for pair: Array in [["roads", "map3d_road_width_m"], ["trails", "map3d_trail_width_m"]]:
 		for line: PackedVector2Array in Map3DBorders.route_lines(repo, ctx.meta, pair[0], STEP_M):
@@ -85,12 +98,12 @@ func __file_houses(repo: DataRepository, houses: Dictionary) -> void:
 
 
 ## More bare ground, found after the spots were filed (a settlement's open fires): `spots` are
-## (x, z, half width). `follow` files them and has the square drawn again on a worker.
+## (x, z, half width). `follow` files them and has the square drawn again in the background.
 func add(spots: PackedVector3Array) -> void:
 	__found.append_array(spots)
 
 
-## Files what `add` was given; only while no worker reads the spots. True when there was any.
+## Files what `add` was given; only while no thread reads the spots. True when there was any.
 func __file_found() -> bool:
 	if __found.is_empty():
 		return false
@@ -108,24 +121,23 @@ func __file(p: Vector2, half: float) -> void:
 
 
 ## Follow the view's `eye` (world XZ): true when the square changed. `reach` is how far from the
-## eye it must hold; a jump out of it is drawn at once, a drift on a worker.
+## eye it must hold; a jump out of it is drawn at once, a drift in the background.
 func follow(eye: Vector2, reach: float) -> bool:
-	var landed := false
-	if _job_id >= 0 and WorkerThreadPool.is_task_completed(_job_id):
-		landed = __take()
 	var d := (eye - at - Vector2.ONE * SIDE * 0.5).abs()  # infinite before the first
 	var off := maxf(d.x, d.y)
 	if off > SIDE * 0.5 - reach:
-		__wait()
+		if __job != null:
+			__job.drop()
 		__file_found()
-		_job = {"at": corner_for(eye)}
-		_job["image"] = drawn(_spots, _job["at"])
-		return __show()
-	if _job_id < 0 and (__file_found() or off > (SIDE * 0.5 - reach) * 0.5):
-		var job := {"at": corner_for(eye)}
-		var spots := _spots  # only read while the worker runs: what add() is given waits
-		_job = job
-		_job_id = WorkerThreadPool.add_task(func() -> void: job["image"] = drawn(spots, job["at"]), false, "map3d sward bare")
+		var from := corner_for(eye)
+		__show(drawn(_spots, from), from)
+	elif (__job == null or not __job.pending) and (__file_found() or off > (SIDE * 0.5 - reach) * 0.5):
+		var from := corner_for(eye)
+		# the thread only reads the spots: what add() is given waits
+		__job = FrameJob.new(FrameWork.For.NOW, __Drawing.new(_spots, from), __show.bind(from), "map3d sward bare", true)
+		FrameShare.soon(__share, __job)
+	var landed := __landed
+	__landed = false
 	return landed
 
 
@@ -148,29 +160,10 @@ static func drawn(spots: Dictionary, from: Vector2) -> Image:
 	return img
 
 
-func __take() -> bool:
-	__wait()
-	return __show()
-
-
-func __show() -> bool:
-	if not _job.has("image"):
-		return false
-	at = _job["at"]
+func __show(image: Image, from: Vector2) -> void:
+	at = from
 	if texture == null:
-		texture = ImageTexture.create_from_image(_job["image"])
+		texture = ImageTexture.create_from_image(image)
 	else:
-		texture.update(_job["image"])
-	_job = {}
-	return true
-
-
-func __wait() -> void:
-	if _job_id >= 0:
-		WorkerThreadPool.wait_for_task_completion(_job_id)
-		_job_id = -1
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _job_id >= 0:
-		WorkerThreadPool.wait_for_task_completion(_job_id)
+		texture.update(image)
+	__landed = true
