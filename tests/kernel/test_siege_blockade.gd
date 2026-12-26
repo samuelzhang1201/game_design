@@ -400,7 +400,7 @@ func test_a_garrison_shut_in_reaches_a_road_only_by_a_way_out() -> void:
 			s.foes.erase(code)
 	var guards := ArmyGround.defenders_of(repo, s, town)
 	assert_gt(guards.size(), 0, "the town has raised its men")
-	assert_eq(SiegeGround.shut_in(repo, s).keys(), guards)
+	assert_eq(ArmyGround.shut_in(repo, s).keys(), guards)
 	assert_eq(SupplyLines.cut_point(repo, s, _road_in(town)).get("by"), raider, "the way beside the road is open")
 	Siege.edit_of(s, f["id"]).close_entries({"zz_road": f["unit"]})
 	assert_eq(SupplyLines.cut_point(repo, s, _road_in(town)), {}, "the way is shut: they reach no road")
@@ -420,7 +420,7 @@ func test_a_garrison_shut_in_reaches_a_road_only_by_a_way_out() -> void:
 ## One way leads into the town, the besiegers hold it, and their food comes by it, past the garrison.
 func test_a_siege_with_a_supply_line_keeps_its_food() -> void:
 	var siege := CrownSiege.new("walls")
-	repo = siege.repo
+	repo = SuiteData.no_clearance(siege.repo)
 	var s := siege.state
 	repo.balance["supply_point_max_days"] = 100.0
 	repo.siege_entries[Siege.COUNTRYSIDE] = 0

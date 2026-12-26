@@ -261,3 +261,19 @@ static func defenders_of(repo: DataRepository, state: GameState, town: String) -
 				and (SiegeGround.at_town(repo, state, c, town) if state.foes[c].garrison_of == "" else TownMilitia.at_post(repo, state, c, town)):
 			out.append(c)
 	return out
+
+
+## The foes the crown shuts up in a town it besieges, unit code -> town: the town's defenders
+## (defenders_of) once besiegers are stationed there, without a host that came to its relief.
+static func shut_in(repo: DataRepository, state: GameState) -> Dictionary[String, String]:
+	var out: Dictionary[String, String] = {}
+	for id: String in state.sieges:
+		var rec := state.sieges[id]
+		if rec.units.is_empty() or SiegeGround.stationed(repo, state, id).is_empty():
+			continue
+		for code: String in defenders_of(repo, state, rec.town):
+			var foe := state.foes[code] if state.foes.has(code) else null
+			var mind := HostMind.of(state, foe.host) if foe != null and foe.host != "" else null
+			if mind == null or mind.target_kind != HostMind.KIND_RELIEF:
+				out[code] = rec.town
+	return out

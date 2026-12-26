@@ -261,10 +261,10 @@ static func rear_order(repo: DataRepository, state: GameState, code: String, why
 
 
 ## The hostile regiments' positions (data/army/army_hostile_stances.csv), [[px, kingdom]], without those
-## the crown shuts up in a town (SiegeGround.shut_in): they reach a road only by a way out (`ways_out`).
+## the crown shuts up in a town (ArmyGround.shut_in): they reach a road only by a way out (`ways_out`).
 static func hostiles(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
-	var shut := SiegeGround.shut_in(repo, state)
+	var shut := ArmyGround.shut_in(repo, state)
 	var realm := repo.resolve_realm("player_realm")
 	var rows: Array[Unit] = ArmySystem.roster(repo, state).values()
 	rows.sort_custom(func(a: Unit, b: Unit) -> bool:
@@ -281,7 +281,7 @@ static func hostiles(repo: DataRepository, state: GameState) -> Array:
 ## never the countryside or a sea entry), [[px, kingdom]]: there the garrison still comes out upon a road.
 static func ways_out(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
-	var shut := SiegeGround.shut_in(repo, state)
+	var shut := ArmyGround.shut_in(repo, state)
 	var towns: Array = []
 	for code: String in shut:
 		if not shut[code] in towns:
