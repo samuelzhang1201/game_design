@@ -13,6 +13,7 @@ extends RefCounted
 ## Each helper runs on the `session` it is given (the tool's own, or a test's).
 
 const Play := preload("res://tests/invasion_play.gd")
+const CrownSiege := preload("res://tests/crown_siege.gd")
 
 
 ## Answers the decision the day waits on, if any, as a run with nobody giving orders
@@ -239,3 +240,21 @@ static func stage_militia(session: Session, fight := false) -> String:
 		return code
 	push_error("militia showcase: no empty crown town")
 	return ""
+
+
+## The king's own siege (tests/crown_siege.gd) put into the session: two of his regiments near a walled
+## enemy town he has a report of, or, `laid`, lying before it for some days with the men divided.
+## Returns the siege; its unit `near` is the one to look at.
+static func stage_crown_siege(session: Session, laid: bool) -> CrownSiege:
+	var siege := CrownSiege.new("walls", session.kernel.data)
+	if laid:
+		siege.besiege([siege.near, siege.far])
+		siege.until_open()
+		siege.give(ActionRequest.make("SIEGE_PLAN", {"town": siege.town, "alloc": {"blockade": 400, "ladders": 100, "engines": 60}}))
+		for _day: int in 5:
+			siege.day()
+	session.run(&"adopt_state", [siege.state])
+	var data := session.kernel.data
+	print("crown siege: town %s at %s, near %s at %s" % [siege.town, data.burgs[siege.town].at, siege.near,
+		Units.position_of(data, session.kernel.state, Units.row(data, siege.near, session.kernel.state))])
+	return siege

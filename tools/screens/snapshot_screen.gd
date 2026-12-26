@@ -31,6 +31,9 @@ const SCENES := {
 ## raises its militia (BattleStage.stage_militia); with --zoom3d framed on it.
 ## --battle-case militia_fight: the same, then the days run until the siege's
 ## assault is fought, so the militia stands in its battle (--speed plays it on).
+## --battle-case siege_eve: two of the king's regiments stand near a walled enemy town he knows of;
+## crown_siege: they have lain before it for some days (BattleStage.stage_crown_siege). Without
+## --war-piece it is the near regiment's piece; `--town siege` opens the town's card.
 ## --battle-case field: the same contact, the notice then acknowledged through
 ## the session, so the battle stands with no window over it (the WAR ROOM's task block);
 ## every later contact notice too (a field battle's columns meet days on), each
@@ -1152,6 +1155,8 @@ func _process(_delta: float) -> void:
 	if _root != null and not _root.overlays_are_ready():
 		return
 	_frames += 1
+	if _battle_case in ["siege_eve", "crown_siege"] and _frames == 3 and _root != null:
+		_stage_crown_siege()
 	if _battle_case in ["encounter", "field", "militia", "militia_fight"] and _frames == 20 and _root != null:
 		_stage_battle_encounter()
 	if _frames == _battle_reinforce and _battle_own != "":
@@ -2300,6 +2305,16 @@ func _war_chart_click(view: WarRoomView, id: String) -> int:
 			return int(s["index"])
 	print("war: no sheet %s" % id)
 	return -1
+
+
+## The king's own siege, before the town's card or the WAR ROOM opens.
+func _stage_crown_siege() -> void:
+	var siege := BattleStage.stage_crown_siege(session, _battle_case == "crown_siege")
+	if _war_room and _war_piece == "":
+		_war_piece = siege.near
+		_war_focus = siege.near
+	if _town == "siege":
+		_town = siege.town
 
 
 ## Put one real hostile column within contact range, then use the game day
