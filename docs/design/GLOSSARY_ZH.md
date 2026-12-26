@@ -48,6 +48,8 @@ placeholders and checks are in `docs/design/I18N.md`.
 | Duke / Lord | 公爵 / 勋爵 | a lord who holds land: 领主 |
 | reeve | 庄头 | a workshop's: 管事 |
 | the chancery | 文书院 | its clerk: 书记官; the clerk who speaks at court: 宫廷书记 |
+| the royal guard / its captain | 禁卫军 / 禁卫队长 | the guard that keeps order in the streets: 卫队 |
+| the deed of resignation | 让位书 | to resign the crown: 让位, never 禅让 or 逊位 |
 | Warchief (Osric's title) | 战争首领 | |
 | King / Queen / Princess | 国王 / 王后 / 公主 | a queen who rules: 女王 |
 | Emperor | 皇帝 | |

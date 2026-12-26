@@ -64,12 +64,12 @@ Beyond the King's Words — Chapter 0 Design Doc
 | 原稿 | 本作角色 | id | 为什么是他 |
 |---|---|---|---|
 | 玩家（新王，不露脸） | 阿尔德里克·瓦洛林，40 岁 | `you` | **露脸**：`K-01` 立绘已经存在，游戏里到处都是他 |
-| 埃德里克公爵（叔父） | **托马斯公爵**，44 岁，同父异母兄弟 | `char_duke_tomas` | `game_start.md` 里就写着他公开觊觎王位；`amb_ruthless`、`silver_tongued`、`learned`，好感 −30 |
+| 埃德里克公爵（叔父） | **托马斯公爵**，44 岁，同父异母兄弟 | `char_duke_tomas` | `game_start.md` 里，念到"王冠只传给你母亲的儿子"时看着国王的就是他；`amb_ruthless`、`silver_tongued`、`learned`，好感 −30 |
 | 莉安娜（妹妹，19） | **伊索尔德夫人**，27 岁，堂妹 | `char_lady_ysolde` | `beloved_of_crowds`、`trusting`、`vain`：会自掏嫁妆资助面包会、又不敢说的那种人 |
-| 玛尔塔（兄弟会首领，乳母） | **赤足者卡西安**，33 岁 | `char_prophet_cassian` | `game_start.md` 里"有人在鼓动民众要求赈粮、惩治贪官"的就是他；`firebrand_preacher`、`compassionate`、`lowborn`，好感 −40 |
+| 玛尔塔（兄弟会首领，乳母） | **赤足者卡西安**，33 岁 | `char_prophet_cassian` | `game_start.md` 里在集镇上说"粮仓是满的，只是上了锁"的就是他；`firebrand_preacher`、`compassionate`、`lowborn`，好感 −40 |
 | 瓦伦（情报总管） | **奎尔** | `char_spymaster` | 就是情报总管席位本人 |
-| 奥斯瓦尔德（财务大臣，公爵的白手套） | **大法官奥德温·里夫** | `char_chancellor` | `venal`、`schemer`、`cynical`——`game_start.md` 里"内务大臣贪婪狡诈、身上有把柄"的正是他 |
-| （原稿没有） | **内府总管米蕾拉** | `char_steward` | `game_start.md` 说把柄"财务大臣知道"；`blunt`、`shrewd_trader`，和里夫关系恶劣——原有的宿怨直接变成剧情资产 |
+| 奥斯瓦尔德（财务大臣，公爵的白手套） | **大法官奥德温·里夫** | `char_chancellor` | `venal`、`schemer`、`cynical`——`game_start.md` 里"每隔几年便添一处宅子"的正是他 |
+| （原稿没有） | **内府总管米蕾拉** | `char_steward` | `game_start.md` 里，她把首相报的数字另抄一份；`blunt`、`shrewd_trader`，和里夫关系恶劣——原有的宿怨直接变成剧情资产 |
 | 罗兰（侍卫统领） | **海尔上尉** | `char_captain_hale` | 他的 `veteran` 特质决定玩家**有没有**"先清场"这个选项（见 §9）|
 | （原稿没有） | **马尔文领主**，71 岁 | `char_lord_malvern` | `sickly`、忠诚、好感 70：教学关需要一个教官，而他活不到第三幕（C0-30） |
 | 东马克的求婚方 | **北方女王**（`{neighbor_realm}`），使节**佩特拉·科列夫** | `char_envoy_petra` | 地图包已经绑好的邻国和使节；`schemer`、`silver_tongued` |
