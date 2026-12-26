@@ -63,7 +63,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	"battle": [
 		"ArmyAttack", "BattleBreak", "BattleCells", "BattleCellsMigration", "BattleCharge", "BattleCommand",
 		"BattleContacts", "BattleDeployment", "BattleEngagement", "BattleEnvoys", "BattleEvents", "BattleFormation",
-		"BattleLines", "BattleMerge", "BattleOrders", "BattlePairs", "BattleParley", "BattleRanged", "BattleReport",
+		"BattleKingsRite", "BattleLines", "BattleMerge", "BattleOrders", "BattlePairs", "BattleParley", "BattleRanged", "BattleReport",
 		"BattleRetreat", "BattleRounds", "BattleRules", "BattleStrength", "BattleSystem", "BattleTacticChoice",
 		"BattleTacticUse", "BattleTactics", "BattleTaskSystem", "BattleWayRound", "EnemyAnswer",
 	],
@@ -85,7 +85,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	"council": [
 		"Bond", "ChapterArcs", "ChapterCards", "ConcernScanner", "CouncilDebates", "CouncilLetters", "CouncilSeats",
 		"CourtTies", "EventEffects", "EventSystem", "FactionCourse", "FactionOrders", "Inquiries", "InquiryLetter",
-		"OrderCosts", "Punishments", "Revolts", "TriggerDsl", "WarBeats",
+		"OrderCosts", "Punishments", "RealmOrders", "Revolts", "TriggerDsl", "WarBeats",
 	],
 	# orders and their checks
 	"orders": [
@@ -94,7 +94,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# the letters written for the king
 	"letters": [
-		"ArmyLetters", "BattleEnvoysView", "BattleLetters", "BattlePresentation", "MissiveBoard", "MissiveWriter",
+		"ArmyLetters", "BattleEnvoysView", "BattleLetters", "BattlePresentation", "BattleRiteView", "MissiveBoard", "MissiveWriter",
 		"MonthLetters",
 	],
 	# what a page or a card shows

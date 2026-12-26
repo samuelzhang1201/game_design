@@ -406,7 +406,7 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 	assert_eq(int(seen["hungry"]), 0, "the garrison never starved")
 	assert_gt(int(seen["lifted"]), 0, "the siege is lifted")
 	assert_gt(int(seen["home"]), int(seen["siege_begin"]), "the host goes home")
-	assert_true(String(s.ai_hosts[main].mode) in HostMind.HOMEWARD, "RETREAT or WITHDRAW")
+	assert_true(s.ai_hosts[main].mode in HostMind.HOMEWARD or s.ai_hosts[main].returns > 0, "on its way there, or there and gathering anew")
 	for c: String in garrison:
 		assert_gt(ArmySystem.fit_count(repo, s, c), 0,
 			c + " still stands")

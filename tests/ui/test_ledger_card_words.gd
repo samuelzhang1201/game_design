@@ -47,29 +47,50 @@ func test_the_name_stands_where_the_language_puts_it() -> void:
 	assert_eq(said.call("kin"), "kin of Odo")
 
 
-## The card of every star and of every thread, the home province opened: no English word is
-## left but the names, and the code of the step a thing not yet built waits for.
+## No English word is left on a Chinese card but the names.
 func test_no_card_holds_an_english_word() -> void:
-	var g := Ledger.galaxy(data, s, {MapManors.home_province(data, s): true})
 	var names := PackNames.of(data, s)
-	for row in data.ledger_types:
-		names.append(row.milestone.to_lower())
-	for row in data.ledger_links:
-		names.append(row.milestone.to_lower())
-	names = names.filter(func(n: String) -> bool: return n != "")
-	names.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
 	var latin := RegEx.create_from_string("[a-z]{2,}")
-	var found := {}
-	var read := func(card: LineCard) -> void:
-		for line: String in [Words.text(data, s, card.title)] + Array(Words.each(data, s, card.lines)):
-			var rest := line.to_lower()
-			for n: String in names:
-				rest = rest.replace(n, "")
-			if latin.search(rest) != null:
-				found[line] = true
+	var found: Array = []
+	for line: String in _card_lines():
+		var rest := line.to_lower()
+		for n: String in names:
+			rest = rest.replace(n, "")
+		if latin.search(rest) != null:
+			found.append(line)
+	assert_eq(found, [], "English on a Chinese card")
+
+
+## The code of the step that builds a thing (`milestone`) is the developers' own.
+func test_no_card_carries_a_step_code() -> void:
+	var codes := {}
+	for row in data.ledger_types:
+		codes[row.milestone] = true
+	for row in data.ledger_links:
+		codes[row.milestone] = true
+	codes.erase("")
+	assert_gt(codes.size(), 0, "the tables name their steps")
+	for locale: String in ["en", "zh"]:
+		TranslationServer.set_locale(locale)
+		var found := _card_lines().filter(func(line: String) -> bool:
+			return codes.keys().any(func(code: String) -> bool: return line.contains(code)))
+		assert_eq(found, [], "a step's code on a card (%s)" % locale)
+
+
+## Every line, once, of the card of every star and of every thread: the home province opened,
+## and a workshop in it, which a thread not yet built leads to.
+func _card_lines() -> Array:
+	var home := MapManors.home_province(data, s)
+	ManorBuildings.build(data, s, int(MapManors.manors_of_province(data, home, s)[0]), ManorBuildings.WORKSHOP, "a test workshop")
+	var g := Ledger.galaxy(data, s, {home: true})
+	assert_true(g.links.any(func(l: LedgerLink) -> bool: return l.planned), "threads not yet built among them")
+	var cards: Array[LineCard] = []
 	for star in g.stars:
-		read.call(LedgerCards.entry(data, s, star.id, g))
+		cards.append(LedgerCards.entry(data, s, star.id, g))
 	for link in g.links:
-		read.call(LedgerCards.thread_entry(data, s, link))
-	assert_gt(g.links.size(), 0, "the picture has threads")
-	assert_eq(found.keys(), [], "English on a Chinese card")
+		cards.append(LedgerCards.thread_entry(data, s, link))
+	var lines := {}
+	for card in cards:
+		for line: String in [Words.text(data, s, card.title)] + Array(Words.each(data, s, card.lines)):
+			lines[line] = true
+	return lines.keys()

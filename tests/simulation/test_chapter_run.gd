@@ -71,7 +71,7 @@ func __true_of(repo: DataRepository, state: GameState, stage: String, story: Chr
 	match story.arc:
 		"half_brother":
 			var f := state.factions["half_brother"]
-			assert_true(stage == f.told or stage == "conspiracy" and TriggerDsl.evaluate("heard=c0_32|c0_32c|c0_32q", state, repo),
+			assert_true(stage == f.told or stage == "conspiracy" and TriggerDsl.evaluate("heard=c0_32|c0_32c|c0_32q|c0_32g|c0_32cg", state, repo),
 				where + " is at a stage he was told of")
 			for who: String in f.members:
 				if f.members[who].hidden:
