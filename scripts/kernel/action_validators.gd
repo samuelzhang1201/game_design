@@ -380,7 +380,8 @@ static func manor_of(data: DataRepository, req: ActionRequest) -> int:
 ## The treasury's side of a
 ## GOODS_BUY (what it pays) or GOODS_SELL (what it gets), whole gold: at a
 ## realm market (`market`) that market's price (MarketSystem.buy_price
-## / sell_price), else the flat factor's spread.
+## / sell_price), else the factor's spread. What is sold brings less, the more
+## the factor still holds of what he was sold before (GoodsFactor).
 static func goods_trade_gold(data: DataRepository, req: ActionRequest, state: GameState) -> int:
 	var pool := String(req.params.get("pool", ""))
 	var gold := int(req.params.get("gold", 0))
@@ -389,8 +390,17 @@ static func goods_trade_gold(data: DataRepository, req: ActionRequest, state: Ga
 		var id := MarketSystem.market_key(req.params["market"])
 		return MarketSystem.buy_price(data, id, pool, gold) if buying \
 			else MarketSystem.sell_price(data, state, id, pool, gold)
-	var spread := data.bal("goods_trade_spread")
-	return int(roundf(float(gold) * (1.0 + spread if buying else 1.0 - spread)))
+	if buying:
+		return int(roundf(float(gold) * (1.0 + data.bal("goods_trade_spread"))))
+	return GoodsFactor.pays(data, state, pool, gold, goods_full_permille(data, req, state))
+
+
+## The full price of what a GOODS_SELL sells, per mille of its worth: what the factor gives, or the market
+## it names, while nothing the crown sold lies with him.
+static func goods_full_permille(data: DataRepository, req: ActionRequest, state: GameState) -> int:
+	if req.params.has("market"):
+		return MarketSystem.sell_permille(data, state, MarketSystem.market_key(req.params["market"]), String(req.params["pool"]))
+	return GoodsFactor.full_permille(data)
 
 
 ## " at <the market's town>" for a trade at a market (a message), else "".

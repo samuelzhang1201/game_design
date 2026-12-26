@@ -158,7 +158,7 @@ opinion_delta = round(alignment × policy_sensitivity/100
 
 `opinion_drift_scale` is 20 (`council/balance.csv`). A zero delta writes nothing; every other delta carries its reason — `<label> (approves|opposes, <dominant axis>)`.
 
-**A march is judged as a choice about war, not by the regiment** (`MarchAbroad`). A march inside the realm, or at a host that stands on its land, moves nobody, and neither does one to win back a town taken from the realm. A march onto another realm's land does, and all such marches of a month are one decision: each councillor is moved by the first and by no other until the month turns. The `monthly` column of `action_signatures.csv` marks an order judged so.
+**A march is judged as a choice about war, not by the regiment** (`MarchAbroad`). A march inside the realm, or at a host that stands on its land, moves nobody, and neither does one to win back a town taken from the realm. A march onto another realm's land does, and all such marches of a month are one decision: each councillor is moved by the first and by no other until the month turns. Sending the houses' men home (`HOUSE_SEND_HOME`) is one decision a month too, however many houses. The `monthly` column of `action_signatures.csv` marks an order judged so.
 
 A pious Chaplain with `orthodoxy +80` loses opinion every time you tax the clergy — deterministically, predictably, and for a reason the player can understand and plan around. A pragmatic one barely notices.
 
@@ -235,7 +235,7 @@ That last one is the sharpest tool in the box. Executing a troublesome noble sol
 
 ## Factions
 
-*Built as far as conspiracy, for one faction, Tomas's* (`FactionSystem`, `GameState.factions`; #1120, #1132, #1145, #1231). The king's two orders against it are built too (`FactionOrders`). Open revolt is built in the kernel as far as who goes over, and is not yet brought about by the game ("Open revolt", below). Not built: a faction that forms by itself, and stage 6. PRD §6 Steps 5 and 7 schedule them.
+*Built as far as conspiracy, for one faction, Tomas's* (`FactionSystem`, `GameState.factions`; #1120, #1132, #1145, #1231). The king's two orders against it are built too (`FactionOrders`). Open revolt is built in the kernel but for its end, and is not yet brought about by the game ("Open revolt", below). Not built: a faction that forms by itself, and stage 6. PRD §6 Steps 5 and 7 schedule them.
 
 A faction has a row in `data/council/factions.csv`: its leader, and the highest stage it may stand at (`stage_cap`). `data/council/faction_beats.csv` names the story branch it brings before the council at a stage, and the month before which it does not. An event founds it (`PROLOGUE_ACTS.md` §7.3). To come: factions form when the kernel detects ≥2 characters sharing a grievance axis, with `loyalty` below threshold and `ambition` above it; a `kin_of_king` or `amb_ruthless` character can seed one alone.
 
@@ -285,7 +285,7 @@ Both spend from `order_costs.csv` as every order does: the bargain 2 influence, 
 
 ### Open revolt
 
-*Built: the rising, who comes home, and what an end leaves (`Revolts`, `GameState.revolt`; #1232). Not built: the rebel host's own mind, and the lines that say when the war is won or lost. No reign meets a revolt yet: a faction's `stage_cap` stops before it.*
+*Built: the rising, the rebels' host, who comes home, and what an end leaves (`Revolts`, `EnemyMuster`, `GameState.revolt`; #1232). Not built: the lines that say when the war is won or lost. No reign meets a revolt yet: a faction's `stage_cap` stops before it.*
 
 A faction takes up arms by its houses, on one day, and no die is thrown.
 
@@ -295,6 +295,8 @@ A faction takes up arms by its houses, on one day, and no die is thrown.
 - **Who stays** is the crown's as long as the war lasts, and its house's again when the house is the realm's again.
 - **Commands** (`data/council/revolt_commands.csv`): a person may take regiments of other houses along. A Nora who was given the west takes those raised in the western command (`command_bindings.csv` of the pack), as far as she herself will go; a Nora who was not takes the regiment she last led. The land stays the king's.
 - **The people**: open members leave the court and their seats. Kin go with them (`data/council/revolt_kin.csv`): the Duke's son, unless the king holds him or has won him. A member who leads a regiment that went keeps his command. An officer of the story who is no rebel goes home from it; the others go with their men.
+- **The parting**: a loyal regiment that camps beside rebels that morning marches out for the nearest town of the crown's, and meets no battle for 5 days (`revolt_parting_days`). One on the march, in a battle or in a siege stays at what it does. The letter of the rising names them all: who has marched out and until which day he is safe, and who still stands beside rebels.
+- **Their host** makes war by the raiders' rules (`GAME_RULES.md`, "The enemy"), with a doctrine of its own (role `rebel` in `ai_doctrines.csv`): it wants towns, never plunder, and the capital draws it most. It gathers at the seat for 10 days (`muster_days`) and sets out. Its own land feeds it. **It does not go away**: hungry, or with nothing worth taking in reach, it comes home and gathers again; beaten, it comes home too, takes heart there (1 morale a day, `muster_morale_day`) and sets out again when its columns stand at 50 on the mean (`muster_morale`). In trial runs against a king who gave no orders it stood before the capital about every six weeks, each time with somewhat fewer men. It offers no terms between the lines and cares nothing for the invader, nor he for it.
 - **While it lasts** commitment moves as before, but the faction's stage stands still, nobody new is drawn in, and the king's two orders against it are refused. A house whose last open member leaves goes home the same day with its land and what is left of its men, and its people are at court again.
 - **The end**: when the last house has gone home or nobody leads the faction, the crown has won. Won or on terms, the land is the crown's again at once, and each regiment once it is out of battle. Lost, nothing moves back.
 

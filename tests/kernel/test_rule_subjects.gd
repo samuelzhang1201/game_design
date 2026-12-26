@@ -40,8 +40,8 @@ const SUBJECTS: Dictionary[String, Array] = {
 	# units, their men and stores; the towns' stores and trade, loans, and the realms abroad
 	"force": [
 		"ArmyPower", "ArmySeats", "ArmySplit", "ArmyStores", "ArmySystem", "ArmyTerrain", "BattleMatchup",
-		"CampLaws", "CampSlots", "CrownLoans", "Desertion", "DevelopmentSystem", "ForeignCourts", "HouseMen",
-		"LawEffects", "MarketSystem", "MilitaryCommanders", "MilitaryPopulation", "MilitaryQuality",
+		"CampLaws", "CampSlots", "CrownLoans", "Desertion", "DevelopmentSystem", "ForeignCourts", "GoodsFactor", "HouseMen",
+		"LawEffects", "LordGoods", "MarketSystem", "MilitaryCommanders", "MilitaryPopulation", "MilitaryQuality",
 		"MilitaryRoster", "PrisonerBurden", "PrisonerSystem", "RealmLetters", "SiegeGround", "TownStores", "Units",
 		"WorkshopSystem",
 	],
@@ -74,12 +74,12 @@ const SUBJECTS: Dictionary[String, Array] = {
 	# what a regiment does in its day: marches, tasks, raising, pay, going home; the day of the battles
 	"regiments": [
 		"ArmyConduct", "ArmyGroups", "ArmyMarch", "ArmyPay", "ArmyTasks", "BattleDay", "HouseLevies", "HouseSummons",
-		"HouseWayHome", "MarchForecast", "MarchLoad", "MilitaryReorganization", "OrderLetters",
+		"HouseWayHome", "IdleRegiments", "MarchForecast", "MarchLoad", "MilitaryReorganization", "OrderLetters",
 		"PrisonerCommunications", "PrisonerDisposition", "RecruitmentSystem", "RegimentLetters", "UnitGait",
 	],
 	# what the enemy wants and does
 	"enemy": [
-		"BorderWatch", "EnemyAi", "EnemyGarrison", "EnemyHostMarch", "EnemyTargets", "HostSieges", "RaidSystem",
+		"BorderWatch", "EnemyAi", "EnemyGarrison", "EnemyHostMarch", "EnemyMuster", "EnemyTargets", "HostSieges", "RaidSystem",
 	],
 	# the story, the events, the council's own affairs
 	"council": [

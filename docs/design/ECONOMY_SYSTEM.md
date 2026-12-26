@@ -90,7 +90,7 @@ Rounding: each payment is a whole number, rounded once, and the remainder stays 
 | Leaves its men unpaid | −8 a month |
 | Sends its men home before the free days end | +5, once a summons, for men that had come |
 | Repays its loan on time / defaults on it | +10 / −25 |
-| Asks an aid outside custom (§6.2) | −15, every house |
+| Asks an aid outside custom (§6.2) | −15, every house; twice the last when that was within three years |
 | Leaves an enemy in its province for a month with no king's regiment there | −5 |
 
 Only a regiment of the king's with living men, and not captured, defends a province; a town's own militia does not. A province of the realm whose manors the enemy has taken still counts, for the house it belongs to by name.
@@ -188,7 +188,7 @@ Nobles keep today's ratio, five times a common soldier. The king's own men cost 
 
 ### 6.2 Aids
 
-By custom the king may ask every house for a special payment, a tenth of a year's tax each, on three occasions: to ransom the king, to knight his heir, to marry his eldest daughter. Each is once a reign and costs no memory. The knighting is available from the start of Act II; the other two open only when the game has a captured king and a royal marriage. An aid asked for any other reason brings the same money and costs memory with every house.
+By custom the king may ask every house for a special payment, a tenth of a year's tax each, on three occasions: to ransom the king, to knight his heir, to marry his eldest daughter. Each is once a reign and costs no memory. The knighting is available from the start of Act II; the other two open only when the game has a captured king and a royal marriage. An aid asked for any other reason brings the same money and costs memory with every house: 15 points (`aid_memory_outside`), and twice as much each time when the last was within three years (`aid_repeat_months`): 15, 30, 60, at most 100. The crown may ask for one a year (`aid_rest_months`), and the button says what it costs now.
 
 ## 7. Abroad
 
@@ -228,7 +228,8 @@ At the month's end the crown pays in this order: loans due, ministers, its own m
 | 6 | The houses' purses and regiments are there for a faction to use | the faction system's own warnings |
 
 - Step 1 weighs a month of the crown's pay at today's state (each regiment it pays today, for thirty days where it stands, arrears left out) against the month's income: the houses' dues that reach the treasury, less the ministers' salaries, and the month's trade tolls. When the difference empties the treasury within three months, the Steward warns.
-- Steps 2 to 4 count a regiment's months in a row unpaid. From the first, its morale drifts toward a mark 15 lower, and the marshal writes each month while any pay is owed.
+- Steps 2 to 4 count a regiment's months in a row unpaid. From the first, its morale drifts toward a mark 15 lower, and the marshal writes each month while any pay is owed. His letter also says what is spent for nothing (`IdleRegiments`): the regiments that stand in the realm at the field rate with no enemy within `pay_letter_foe_km` (60), what a month of them costs where they stand and at home, and the `pay_letter_regiments` (4) dearest by name. It offers the orders that send all of them home: one for the crown's own (`CROWN_SEND_HOME`), one for the men of each house. The orders are worked out as the letter is read.
+- `CROWN_SEND_HOME` costs no gold and needs no courier, like a house's leave to go, so a king whose treasury is empty can still give it: a march would cost him gold he does not have. Its price is what the council thinks of it (militarism −10).
 - A house's regiment in a battle or a besieged town goes home the first day it is free. A house leaves through the same send-home as the king's, with no +5. Its memory takes only the month's −8 of §4.2, once a month, not a second line for leaving. The arrears outlive the leaving: a house summoned again while its men are still three months owed takes them home again.
 
 None of these ends the campaign. Being deposed stays the faction's business (PRD Step 7), which will read a house's purse, men and regard from here.
@@ -258,7 +259,7 @@ The men are its living land regiments; the free days are the fewest any of them 
 
 The numbers of a house obey the fog rules: exact for the player's own house, the dues and the men; its purse is a word (poor, sound, rich) unless the Steward or a spy has reported it. The Steward's letter on a house that starts to withhold states its purse exactly; a spy in its land brings an estimate. The page shows the newest report with its date and how far it is to be believed, and a word when there is none. What a press finds, an empty coffer or the gold it took, is known to the king even while the purse is only a word. The LEDGER draws house-to-crown money in its economy lens.
 
-New orders: summon, send home, press, forgive, counter-offer, borrow, repay, ask an aid, send a gift, set tribute. Each is an action code with a cost in `order_costs.csv` and a signature in `action_signatures.csv`, usable by click or by typing. Advisers may suggest them, by the usual rule: legal and affordable only. No adviser suggests press, forgive or the orders of credit and abroad yet.
+New orders: summon, send home, send the crown's men home, press, forgive, counter-offer, borrow, repay, ask an aid, send a gift, set tribute. Each is an action code with a cost in `order_costs.csv` and a signature in `action_signatures.csv`, usable by click or by typing. Advisers may suggest them, by the usual rule: legal and affordable only. No adviser suggests press, forgive or the orders of credit and abroad yet.
 
 ## 10. Fit with the architecture
 

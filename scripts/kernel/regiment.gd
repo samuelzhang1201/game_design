@@ -362,7 +362,7 @@ class March:
 	extends StateRecord
 	const SOMETIMES: Array[String] = ["route_m", "waypoints_m", "departure", "halted_by",
 		"road_blocked_by", "wait_on", "halt_day", "halt_aim_m", "waited", "waited_day",
-		"moved_day", "arrival_told", "travel_task_id", "run_supply_rem"]
+		"moved_day", "arrival_told", "travel_task_id", "run_supply_rem", "gone_round"]
 	var route_m: Array = []
 	var waypoints_m: Array = []
 	## The march ordered while its camp packs, or null.
@@ -379,6 +379,9 @@ class March:
 	var arrival_told: ArrivalTold = null
 	var travel_task_id := ""
 	var run_supply_rem := 0
+	## The units that stood when its road was bent round them on this march, by code: one it meets
+	## again it goes through (MarchClearance.clearance). Dropped with the road (ArmyRoute.clear_route).
+	var gone_round: Array = []
 
 	func _always() -> Array[String]:
 		return []
