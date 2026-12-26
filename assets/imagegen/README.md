@@ -94,7 +94,7 @@ see `docs/art_team/README.md`.
 | File | Role |
 |---|---|
 | `generate.py` | The driver (stdlib only). Reads `prompts.csv` (or `--prompts-file`), fills a template, queues it, downloads the result. |
-| `prompts.csv` | Parsed from the library (876 rows: `id, chapter, dir, title, canvas, width, height, subject, appearance`). Rebuild with `--build-csv` after editing the library; never edit by hand. |
+| `prompts.csv` | Parsed from the library (882 rows: `id, chapter, dir, title, canvas, width, height, subject, appearance`). Rebuild with `--build-csv` after editing the library; never edit by hand. |
 | `canvas.json` | The `[C-…]` canvas fragments (library §1.3 plus later ones: `C-ESTATE`, `C-ARMS`, `C-TOWN`, `C-TOWNFLAT`, `C-TILEWIDE`, `C-APPICON`, …). |
 | `STYLE_CORE.txt` / `NEGATIVE.txt` | Library appendix A / B: the v2 colour-pencil core for characters, UI icons and the estate paintings (event art: "Painted event art" below). |
 | `STYLE_CORE_<x>.txt` + `NEGATIVE_<x>.txt` | Other style cores; `--style-file` picks one and its negative pairs by name (`--negative-file` overrides). Present: `map_sepia` (greyscale D- map symbols; natural pieces — trees, hills, fields, marsh — need `--negative-file NEGATIVE_map_sepia_natural.txt` or churches creep in), `satellite_flat` (the biome ground tiles), `town_satblend` (the aerial settlements), `arms_matte` (house and kingdom arms), `app_icon` (X-01), `ui_vellum` (the U- panel plate), `town_ground` (the TG- ground of towns and villages, seen from four metres up: cobbles, flagstones, beaten earth). |
@@ -151,7 +151,7 @@ desktop's address; other flags pass through to generate.py. Edits are not split:
 | `goods_icons` | colour G- → `assets/2D/icons/goods/` (64 px) |
 | `decor` | D- ships and whale → `assets/decor/` |
 | `estates` | D-43..D-78 → `assets/manors/<focus>_<size>.png` (greyed, lightened) |
-| `events` | V-35..V-81 (by `event_art.csv`) → `assets/2D/events/illustrations/<event_id>.png` (1280×294, the audience band's shape, colour; cut INTO the scene at the row's `focus_y` height, so a paper margin round a full-bleed render is trimmed off) |
+| `events` | V-35..V-82 (by `event_art.csv`) → `assets/2D/events/illustrations/<event_id>.png` (1280×294, the audience band's shape, colour; cut INTO the scene at the row's `focus_y` height, so a paper margin round a full-bleed render is trimmed off) |
 | `paintings` | B-01..B-36 → `assets/2D/paintings/estates/` (720×576, colour) |
 | `army_paintings` | B-37..B-42 → `assets/2D/paintings/armies/` |
 | `buildings` | H- → `assets/2D/icons/buildings/bld_<code>.png` (128 px) |
@@ -164,11 +164,12 @@ desktop's address; other flags pass through to generate.py. Edits are not split:
 
 Every file is sized by its USE (design px × the ~3x largest window scale), never one size for all.
 
-## Painted event art (V-35..V-57)
+## Painted event art (V-35..V-57, V-82)
 
 The chapter-0 event pictures are hand-painted illustrations (`docs/design/ART_DIRECTION.md`, "Event illustrations"), made in two passes on the desktop at full quality, entries in `event_painted_prompts.csv`:
 
-1. **Draw**: `generate.py --prompts-file event_painted_prompts.csv --ids V-xx --model qwen2512deskfull --style-file STYLE_CORE_event_painted.txt` for a room or a group, `STYLE_CORE_event_painted_wide.txt` for a landscape or a street (it names no people, so the model does not fill the foreground with faces). Open a subject with "exactly N people, nobody else" when the model adds figures.
+1. **Draw**: `generate.py --prompts-file event_painted_prompts.csv --ids V-xx --model qwen2512deskfull --style-file STYLE_CORE_event_painted.txt` for a room or a group, `STYLE_CORE_event_painted_wide.txt` for a landscape or a street (it names no people, so the model does not fill the foreground with faces), `STYLE_CORE_event_painted_women.txt` for a scene with no man in it (the room core speaks of stubble). Open a subject with "exactly N people, nobody else" when the model adds figures.
+   **A named person comes from their portrait, not from words**: edit the render with `--model qwenedit_deskfull --images <render>,<portrait>`, the second image being the approved one in `assets/2D/portraits/cast/full/`, and an instruction that the person becomes exactly the one in image 2 and that everything else stays. The installed band is only 294 of 533 high: where face, hands or the thing they look at fall outside it, set the picture smaller on a flat grey 1584×656 frame and have the same model paint the border away (V-82).
 2. **Repaint**: `event_repaint.py pad` the render, edit it with `--model qwenedit_deskfull --images <padded> --instruction "$(cat event_repaint_instruction.txt)"` at the edit's own size (forcing `--canvas C-EVENT` on the edit turns the finish garish), then `event_repaint.py fit <padded> <repaint> out/events/V-xx_painted_final.png`. The edit zooms 3-7% into its input; the pad and the fit keep the framing.
 
 `event_art.csv` picks these with the seed cell `painted_final`; install with `install_map_art.py events`. V-37 and V-53 were drawn with the first draft of the room core, which spoke of the people in every scene.
