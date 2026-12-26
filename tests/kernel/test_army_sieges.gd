@@ -170,3 +170,25 @@ func test_a_town_with_a_garrison_is_shut_in_without_a_battle() -> void:
 		siege.day()
 	assert_eq(SiegeGround.stationed(repo, siege.state, Siege.of_town(siege.state, siege.town)).size(), 2)
 	assert_eq(siege.state.battles, [])
+
+
+## The council judges the king's sieges as his marches: one choice about war a month, however many
+## regiments he sends, and none where he wins back a town of the realm.
+func test_the_council_judges_a_siege_once_a_month() -> void:
+	var state := siege.state
+	var moved := func() -> int:
+		var lines := 0
+		for seat: String in state.council:
+			lines += state.characters[state.council[seat]].opinion_log.size()
+		return lines
+	var before: int = moved.call()
+	siege.besiege([near])
+	var once: int = moved.call()
+	assert_gt(once, before, "a siege abroad is a choice about war")
+	siege.besiege([far])
+	assert_eq(moved.call(), once, "the second regiment is the same choice")
+	var own := repo.resolve_realm("player_realm")
+	state.tick += 1
+	state.occupations[town] = Occupation.make(town, repo.resolve_realm("raider_realm"), own, "", "", "", state.absolute_day(), {})
+	siege.besiege([near])
+	assert_eq(moved.call(), once, "his own town won back moves nobody")
