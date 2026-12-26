@@ -16,6 +16,9 @@ const ENDINGS := ["c0_13", "c0_13k", "c0_14", "c0_14p", "c0_14l", "c0_14lh", "c0
 
 const NORA := "c0_22"
 
+## A fact as the conditions say it: Cassian is in the crown's cells.
+const IN_THE_CELLS := "held=char_prophet_cassian"
+
 ## C0-25's variants (§4), and the branch its answers read the crowd with: past
 ## neither line it opens nothing, and what is built ends there.
 const GAPS := ["c0_25", "c0_25g", "c0_25l", "c0_25m", "c0_25u"]
@@ -219,7 +222,7 @@ func test_effect_ops_are_known_and_of_the_right_arity() -> void:
 	var arity := {"metric": 3, "gold": 3, "opinion": 4, "schedule": 3, "flag": 2,
 		"promise": 4, "world": 4, "rel": 5, "attribute": 5, "branch": 2, "leave_court": 3, "clear_flag": 2, "hazard": 2,
 		"manor_work": 2, "show_manor": 2, "harvest_works": 2, "decree": 3, "learn": 4,
-		"return_court": 3, "go_over": 5, "die": 3, "king_rides": 1, "bond": 2,
+		"return_court": 3, "hold": 3, "free": 3, "go_over": 5, "die": 3, "king_rides": 1, "bond": 2,
 		"faction_found": 5, "faction_join": 5, "faction_commit": 5, "faction_leave": 4, "faction_end": 3}
 	for c in data.chapter_event_choices:
 		for raw: String in c.effects.split(";", false):
@@ -270,7 +273,7 @@ func test_opinion_and_relationship_targets_resolve() -> void:
 			var targets: Array = []
 			if parts[0] == "learn":
 				assert_true(s.knowledge.has(parts[2]), "%s/%s teaches %s" % [c.event_id, c.choice_id, raw])
-			if parts[0] in ["opinion", "promise", "leave_court", "return_court", "go_over", "die", "learn"]:
+			if parts[0] in ["opinion", "promise", "leave_court", "return_court", "hold", "free", "go_over", "die", "learn"]:
 				targets = [String(parts[1])]
 			elif parts[0] == "rel":
 				targets = [String(parts[1]), String(parts[2])]
@@ -581,7 +584,7 @@ func test_the_ending_follows_the_four_figures() -> void:
 		[{"treasury": 20000.0, "grain": 60000.0, "unrest": 0.0, "peasant_contentment": 60.0},
 			[], "c0_14l"],
 		[{"treasury": 20000.0, "grain": 60000.0, "unrest": 0.0, "peasant_contentment": 60.0},
-			["c0_cassian_held"], "c0_14lh"],
+			[IN_THE_CELLS], "c0_14lh"],
 		[{"treasury": 20000.0, "grain": 60000.0, "unrest": 0.0, "peasant_contentment": 60.0},
 			["c0_charter"], "c0_14"],
 		[{"treasury": 20000.0, "grain": 60000.0, "unrest": 0.0, "peasant_contentment": 60.0},
@@ -611,8 +614,7 @@ func test_the_ending_follows_the_four_figures() -> void:
 		s.tick = 11
 		for k: String in (case[0] as Dictionary):
 			s.metrics[k] = float((case[0] as Dictionary)[k])
-		for f: String in (case[1] as Array):
-			EventState.edit_of(s).flags.append(f)
+		__set_facts(s, case[1])
 		EventState.edit_of(s).scheduled.clear()
 		EventEffects.apply("branch:c0_br_ending", s, data, "test")
 		assert_eq(s.event_state.scheduled[0].event_id, String(case[2]),
@@ -678,10 +680,19 @@ func test_ysolde_stays_where_the_match_is_not_made() -> void:
 func __council_of(beat: String, tick: int, flags: Array = []) -> GameState:
 	var s := SuiteData.campaign(data, 9)
 	s.tick = tick
-	EventState.edit_of(s).flags.append_array(flags)
+	__set_facts(s, flags)
 	EventState.edit_of(s).scheduled = [EventState.Beat.new(beat, tick)]
 	assert_eq(PendingEvent.id_of(EventSystem.new(data).roll(s)), beat)
 	return s
+
+
+## Makes `facts` true of `s`: flags, and `held=<who>` for one the crown holds.
+func __set_facts(s: GameState, facts: Array) -> void:
+	for fact: String in facts:
+		if fact.begins_with("held="):
+			(s.characters[fact.substr(5)] as Character).hold(true)
+		else:
+			EventState.edit_of(s).flags.append(fact)
 
 const HUNGRY_GAP := {"lend": "release", "sell": "market", "refuse": "ration"}
 const VALLEY := "bineterston"
@@ -829,7 +840,7 @@ func test_the_king_with_the_proof_may_take_the_chancellor_or_keep_him() -> void:
 		EventSystem.new(data).apply_choice(answer, s)
 		assert_has(s.event_state.flags, "knife_traced", answer)
 		assert_eq(s.council.has("chancellor"), answer == "keep_him", answer)
-		assert_eq("chancellor_held" in s.event_state.flags, answer == "take_him", answer)
+		assert_eq((s.characters["char_chancellor"] as Character).is_held(), answer == "take_him", answer)
 
 ## The report teaches the king what his Spymaster knows, whatever he answers;
 ## scouts of his own make him surer of it than Quill is.
@@ -878,8 +889,8 @@ func test_the_twists_are_planted() -> void:
 ## Which text of the second gap a king is shown: what became of the Brotherhood
 ## decides it, and the sheaf under the floorboards wins over a charter.
 func test_the_second_gap_is_the_one_act_one_earned() -> void:
-	var cases := {"c0_25": [], "c0_25g": ["c0_charter"], "c0_25l": ["c0_cassian_held"],
-		"c0_25m": ["c0_cassian_held", "c0_martyr"], "c0_25u": ["brotherhood_underground"]}
+	var cases := {"c0_25": [], "c0_25g": ["c0_charter"], "c0_25l": [IN_THE_CELLS],
+		"c0_25m": [IN_THE_CELLS, "c0_martyr"], "c0_25u": ["brotherhood_underground"]}
 	for want: String in cases:
 		__assert_gap(cases[want], want)
 	__assert_gap(["c0_charter_tithe"], "c0_25g")
@@ -892,8 +903,8 @@ func __assert_gap(flags: Array, want: String) -> void:
 		assert_eq(StateRecord.save_list(s.event_state.scheduled), [{"event_id": want, "due_tick": 18}], "%s, %s" % [flags, answer.choice_id])
 
 ## The flags a variant of the gap stands on.
-const GAP_FLAGS := {"c0_25": [], "c0_25g": ["c0_charter"], "c0_25l": ["c0_cassian_held"],
-	"c0_25m": ["c0_cassian_held", "c0_martyr"], "c0_25u": ["brotherhood_underground"]}
+const GAP_FLAGS := {"c0_25": [], "c0_25g": ["c0_charter"], "c0_25l": [IN_THE_CELLS],
+	"c0_25m": [IN_THE_CELLS, "c0_martyr"], "c0_25u": ["brotherhood_underground"]}
 
 ## C0-26 opens where the realm is past one of the two lines when the king has
 ## answered the gap, a month on, and not where it is past neither. A man in the
@@ -910,7 +921,7 @@ func test_the_sermons_come_to_a_realm_past_its_line() -> void:
 				if not s.pending_event.offers(answer):
 					continue
 				EventSystem.new(data).apply_choice(answer, s)
-				var held: bool = "c0_cassian_held" in s.event_state.flags
+				var held: bool = (s.characters["char_prophet_cassian"] as Character).is_held()
 				var want: Array = [{"event_id": "c0_26h" if held else "c0_26", "due_tick": 19}] if realm[2] else []
 				want.append({"event_id": DEATH, "due_tick": 24})
 				assert_eq(StateRecord.save_list(s.event_state.scheduled), want, "%s/%s at unrest %s, contentment %s" % [beat, answer, realm[0], realm[1]])
@@ -954,14 +965,14 @@ func test_the_cells_hold_whom_the_sermons_answer_left_there() -> void:
 	for case: Array in [["c0_25l", "let_him_out", true, false], ["c0_25m", "pardon", true, false],
 			["c0_26", "arrest", false, true], ["c0_26", "church_bread", false, false],
 			["c0_26h", "answer_him", true, false], ["c0_26h", "take_readers", true, true]]:
-		var s := __council_of(case[0], 18, ["c0_cassian_held"] if case[2] else [])
+		var s := __council_of(case[0], 18, [IN_THE_CELLS] if case[2] else [])
 		EventSystem.new(data).apply_choice(case[1], s)
-		assert_eq("c0_cassian_held" in s.event_state.flags, case[3], "%s/%s" % [case[0], case[1]])
+		assert_eq((s.characters["char_prophet_cassian"] as Character).is_held(), case[3], "%s/%s" % [case[0], case[1]])
 
 ## The Church's bread is the church policy, decreed like any law.
 func test_the_churchs_bread_is_an_endowment() -> void:
 	for beat: String in PREACHED:
-		var s := __council_of(beat, 19, ["c0_cassian_held"] if beat == "c0_26h" else [])
+		var s := __council_of(beat, 19, [IN_THE_CELLS] if beat == "c0_26h" else [])
 		EventSystem.new(data).apply_choice("church_bread", s)
 		assert_eq(LawSystem.decreed(data, s, "church_policy"), "endow", beat)
 
@@ -1393,6 +1404,10 @@ func _walk(event_id: String, facts: Dictionary, road: String, bond_kept: bool, s
 				next_flags.known["gone:" + op.split(":")[1]] = true
 			elif op.begins_with("return_court:"):
 				next_flags.known.erase("gone:" + op.split(":")[1])
+			elif op.begins_with("hold:"):
+				next_flags.known["held=" + op.split(":")[1]] = true
+			elif op.begins_with("free:"):
+				next_flags.known.erase("held=" + op.split(":")[1])
 			elif op == "schedule:%s:6" % DEATH:
 				next_flags.known["then:" + DEATH] = true
 			elif op.begins_with("schedule:"):
@@ -1560,11 +1575,11 @@ func _false_for(event_id: String, flags: Facts) -> String:
 		"c0_14l":
 			if charter.call():
 				return "no charter was granted"
-			return "Cassian is at liberty" if flags.has("c0_cassian_held") else ""
+			return "Cassian is at liberty" if flags.has(IN_THE_CELLS) else ""
 		"c0_14lh":
 			if charter.call():
 				return "no charter was granted"
-			return "" if flags.has("c0_cassian_held") else "Cassian is in the cells"
+			return "" if flags.has(IN_THE_CELLS) else "Cassian is in the cells"
 		"c0_15", "c0_16":
 			return "nothing of the book on the council table" if judged.call() else ""
 		"c0_15p", "c0_16p":
@@ -1586,25 +1601,25 @@ func _false_for(event_id: String, flags: Facts) -> String:
 				return "the charter was refused"
 			if flags.has("brotherhood_underground"):
 				return "the Brotherhood writes openly"
-			return "Cassian signs a letter from the valley" if flags.has("c0_cassian_held") else ""
+			return "Cassian signs a letter from the valley" if flags.has(IN_THE_CELLS) else ""
 		"c0_25g":
 			if not charter.call():
 				return "there is a chartered guild"
 			return "the valley's guild comes up openly" if flags.has("brotherhood_underground") else ""
 		"c0_25l":
-			if not flags.has("c0_cassian_held"):
+			if not flags.has(IN_THE_CELLS):
 				return "Cassian is in the cells"
 			return "Cassian was never tried" if flags.has("c0_martyr") else ""
 		"c0_25m":
 			if not flags.has("c0_martyr"):
 				return "Cassian was tried"
-			return "" if flags.has("c0_cassian_held") else "Cassian is in the cells"
+			return "" if flags.has(IN_THE_CELLS) else "Cassian is in the cells"
 		"c0_25u":
 			return "" if flags.has("brotherhood_underground") else "the Brotherhood is underground"
 		"c0_26":
-			return "Cassian preaches in the towns" if flags.has("c0_cassian_held") else ""
+			return "Cassian preaches in the towns" if flags.has(IN_THE_CELLS) else ""
 		"c0_26h":
-			return "" if flags.has("c0_cassian_held") else "Cassian is in the cells"
+			return "" if flags.has(IN_THE_CELLS) else "Cassian is in the cells"
 	for close: String in NEW_YEAR:
 		if event_id in (NEW_YEAR[close] as Array):
 			if not flags.has(close):
@@ -1662,8 +1677,8 @@ func __valley_told_wrong(event_id: String, flags: Facts) -> String:
 		return "the story ended as " + VALLEY_ANSWERS[event_id]
 	if __names(event_id, "Ysolde") and flags.has("gone:char_lady_ysolde"):
 		return "Ysolde is at court"
-	if flags.has("c0_cassian_held") != (event_id in ["c0_38fh", "c0_38sh"]):
-		return "Cassian is %s" % ["at liberty" if flags.has("c0_cassian_held") else "in the cells"]
+	if flags.has(IN_THE_CELLS) != (event_id in ["c0_38fh", "c0_38sh"]):
+		return "Cassian is %s" % ["at liberty" if flags.has(IN_THE_CELLS) else "in the cells"]
 	var shared: bool = flags.has("gap_shared") and not flags.has("sermons_stopped")
 	match event_id:
 		"c0_38g":
@@ -1702,8 +1717,8 @@ func __proof_left_wrong(flags: Facts) -> String:
 	if flags.has("knife_traced") != flags.has("c0_knife_hunt"):
 		return "knife_traced is wrong for the hunt"
 	var taken: bool = flags.has("c0_knife_hunt") and flags.has("gone:char_chancellor")
-	if flags.has("chancellor_held") != taken:
-		return "chancellor_held is wrong for a man %s" % ["taken" if taken else "never taken"]
+	if flags.has("held=char_chancellor") != taken:
+		return "held=char_chancellor is wrong for a man %s" % ["taken" if taken else "never taken"]
 	return ""
 
 ## Whether an event's scene, a choice's label or an outcome line speaks of the
@@ -1749,12 +1764,12 @@ func test_a_released_preacher_is_no_longer_held() -> void:
 	for answer: String in ["release", "keep", "try_him"]:
 		var s := SuiteData.campaign(data, 9)
 		s.tick = 7
-		EventState.edit_of(s).flags.append("c0_cassian_held")
+		__set_facts(s, [IN_THE_CELLS])
 		EventState.edit_of(s).scheduled = [EventState.Beat.new("c0_08s", 7)]
 		var sys := EventSystem.new(data)
 		assert_eq(sys.roll(s).event_id, "c0_08s")
 		sys.apply_choice(answer, s)
-		assert_eq("c0_cassian_held" in s.event_state.flags, answer != "release", answer)
+		assert_eq((s.characters["char_prophet_cassian"] as Character).is_held(), answer != "release", answer)
 
 ## Both summons beats leave the knife on the record, and only the paid hunt
 ## leaves the hunt (§3.7), as the kernel applies them.
@@ -1810,6 +1825,8 @@ func _holds(expr: String, flags: Facts, bond_kept: bool, s: GameState) -> bool:
 		var got := false
 		if c.begins_with("flag="):
 			got = flags.has(c.substr(5))
+		elif c.begins_with("held="):
+			got = flags.has(c)
 		elif c.begins_with("arc="):
 			got = flags.has("arc:" + c.substr(4))
 		elif c.begins_with("town_held=") or c in [QUEEN_SEEN, QUEEN_LEFT]:

@@ -434,7 +434,7 @@ Fields are read directly: `cohort.fit`, `cohort.count_of(status)`, `cohort.has_p
 | `SaveLoad.state_hash(state)` | SHA-256 of the canonical JSON: the determinism check |
 | `GameState.to_dict()` / `GameState.from_dict(d, invalidate := true)` | the save format; `from_dict` returns `null` for a save newer than `SAVE_VERSION` |
 
-`SAVE_VERSION` is 8; `MIN_SAVE_VERSION` is 6. Floats are written as `"f"` + 16 hex
+`SAVE_VERSION` and `MIN_SAVE_VERSION` stand in `game_state.gd`. Floats are written as `"f"` + 16 hex
 digits (the float64 bits), so a value reads back bit-exact. In memory the state may use
 any structure, as long as `to_dict` / `from_dict` round-trip bit-exact (invariant 7).
 

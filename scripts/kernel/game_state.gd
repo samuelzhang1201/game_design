@@ -473,10 +473,15 @@ var resume_speed := 0
 ## an older save's as Msg.legacy (ChangeLog.keep_sentences).
 ## 12: an army_group_log or development_log entry's reason, and a records line,
 ## is a message; from_dict wraps an older save's as Msg.legacy.
-const SAVE_VERSION := 12
+## 13: whom the crown holds is a mark on the person (Character.HELD); from_dict sets
+## it from the story's four flags of an older save (HELD_BY_FLAG).
+const SAVE_VERSION := 13
 ## The oldest save this build loads: a save from before the split names
 ## regiments that no longer exist.
 const MIN_SAVE_VERSION := 6
+## The flag by which the story said, before version 13, that somebody was held -> whom.
+const HELD_BY_FLAG := {"c0_cassian_held": "char_prophet_cassian", "chancellor_held": "char_chancellor",
+	"tomas_held": "char_duke_tomas", "aymer_held": "char_aymer"}
 ## Provenance for explicit candidate validation, with no production activation.
 var loaded_save_version: int = SAVE_VERSION
 
@@ -912,7 +917,24 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.forage_stripped = decode_values(d.get("forage_stripped", {}))
 	s.grievance = decode_values(d.get("grievance", {}))
 	s.conduct_marks = decode_values(d.get("conduct_marks", {}))
+	if s.loaded_save_version < 13:
+		s.__mark_the_held()
 	return s
+
+
+## An older save's flags of who is held, as marks on the people (HELD_BY_FLAG). The preacher was
+## in a cell without having left the court; the others' own beats said so.
+func __mark_the_held() -> void:
+	for flag: String in HELD_BY_FLAG:
+		if not flag in event_state.flags:
+			continue
+		EventState.edit_of(self).drop_flag(flag)
+		var who: Character = characters.get(HELD_BY_FLAG[flag])
+		if who == null:
+			continue
+		who.hold(true)
+		if flag == "c0_cassian_held" and not Character.LEFT_COURT in who.flags:
+			who.flags.append(Character.LEFT_COURT)
 
 
 ## The saved rows of a table of regiments without the keys of the retired figure model.
