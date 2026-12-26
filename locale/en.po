@@ -1987,6 +1987,9 @@ msgstr "{Building} ({days_as_days} to go{artisans})"
 msgid "chronicle.answer"
 msgstr "{story_title}. You said: {answer}"
 
+msgid "chronicle.because"
+msgstr "{Reason}"
+
 msgid "chronicle.end.border_burned"
 msgstr "The Border Burned"
 
@@ -2022,6 +2025,9 @@ msgstr "Quiet Because It Must Be"
 
 msgid "chronicle.end.unsettled"
 msgstr "Unsettled"
+
+msgid "chronicle.ended"
+msgstr "{Reason}."
 
 msgid "chronicle.month_to"
 msgstr "{tick} · {stage_name}"

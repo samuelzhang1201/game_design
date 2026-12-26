@@ -98,7 +98,9 @@ func test_the_brothers_people_are_what_moved_his_story() -> void:
 	ChapterArcs.settle_month(data, s)
 	s.tick = 15
 	FactionSystem.enter(s, s.factions[BROTHER], CORINA, 60, false, Msg.make("faction.reason.stronger"))
-	var newest := __story(s, BROTHER).moves[0]
+	var story := __story(s, BROTHER)
+	assert_false(str(story.moves.map(func(m: Chronicle.Move) -> String: return __words(m.said))).contains("Tomas"), "he leads it")
+	var newest := story.moves[0]
 	assert_eq(newest.tick, 15)
 	assert_string_contains(__words(newest.said), Words.person_name(data, s, CORINA))
 
@@ -125,7 +127,7 @@ func test_an_ended_story_says_why_and_asks_for_nothing() -> void:
 	assert_true(story.ended)
 	assert_eq(__words(story.stands_at), "Put Down")
 	assert_eq(story.since, 26)
-	assert_ne(__words(story.stands), "")
+	assert_eq(__words(story.stands), "Duke Tomas was taken for his plot against the crown.")
 	assert_eq(__words(story.help), "")
 	assert_eq(__words(story.moves[0].came_to), "Put Down", "the newest first")
 

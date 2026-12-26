@@ -1770,6 +1770,9 @@ msgstr "{Building}（还需 {days_as_days}{artisans}）"
 msgid "chronicle.answer"
 msgstr "{story_title}。你的回答：{answer}"
 
+msgid "chronicle.because"
+msgstr "{reason}"
+
 msgid "chronicle.end.border_burned"
 msgstr "边境烧毁"
 
@@ -1805,6 +1808,9 @@ msgstr "不得不安静"
 
 msgid "chronicle.end.unsettled"
 msgstr "仍在对峙"
+
+msgid "chronicle.ended"
+msgstr "{reason}。"
 
 msgid "chronicle.month_to"
 msgstr "{tick} · {stage_name}"

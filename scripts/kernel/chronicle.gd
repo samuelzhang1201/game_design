@@ -55,7 +55,7 @@ static func __story(repo: DataRepository, state: GameState, arc: String) -> Stor
 	if out.ended:
 		out.stands_at = Msg.make("chronicle.end." + record.outcome)
 		out.since = record.tick
-		out.stands = record.reason
+		out.stands = Msg.make("chronicle.ended", {"reason": record.reason})
 	else:
 		out.stands_at = __stage(repo, record.stage)
 		out.since = record.stage_tick()
@@ -99,20 +99,25 @@ static func __moves(repo: DataRepository, state: GameState, arc: String) -> Arra
 	var record := state.arcs[arc]
 	var out: Array[Move] = []
 	for by in record.moves:
-		out.append(Move.new(by.tick, by.reason if by.event_id == "" else __answer(repo, by),
+		out.append(Move.new(by.tick, __because(by.reason) if by.event_id == "" else __answer(repo, by),
 			__stage(repo, by.stage) if by.stage != "" else Msg.ok()))
 	if repo.factions.has(arc) and state.factions.has(arc):
 		out.append_array(__of_faction(repo, state, arc))
 	if arc == __WAR:
 		out.append_array(__of_towns(repo, state))
 	if record.outcome != "":
-		out.append(Move.new(record.tick, record.reason, Msg.make("chronicle.end." + record.outcome)))
+		out.append(Move.new(record.tick, __because(record.reason), Msg.make("chronicle.end." + record.outcome)))
 	# by month, and within a month in the order they were put here
 	var at := {}
 	for i in out.size():
 		at[out[i]] = i
 	out.sort_custom(func(a: Move, b: Move) -> bool: return a.tick > b.tick if a.tick != b.tick else at[a] > at[b])
 	return out
+
+
+## A reason standing as a line of its own.
+static func __because(reason: Variant) -> Dictionary:
+	return Msg.make("chronicle.because", {"reason": reason})
 
 
 ## The scene, and what the king said in it where he had a choice.
@@ -131,12 +136,13 @@ static func __of_faction(repo: DataRepository, state: GameState, faction: String
 	for line: Dictionary in FactionCourse.known_log(repo, state, faction):
 		match String(line["kind"]):
 			"join", "leave", "found":
-				out.append(Move.new(int(line["tick"]), FactionCards.log_line(line)))
+				if String(line["who"]) != repo.factions[faction].leader:   # it is his from the first
+					out.append(Move.new(int(line["tick"]), FactionCards.log_line(line)))
 			"commit":
 				var once := [line["tick"], line["reason"]]
 				if Msg.key_of(line["reason"]).begins_with(__ORDER) and not ordered.has(once):
 					ordered[once] = true
-					out.append(Move.new(int(line["tick"]), line["reason"]))
+					out.append(Move.new(int(line["tick"]), __because(line["reason"])))
 	return out
 
 
