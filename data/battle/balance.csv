@@ -122,7 +122,6 @@ duel_chosen_proud_opinion,3,"Duel: opinion the chosen champion gains toward the 
 duel_passed_over_opinion,2,"Duel: opinion each wrathful champion of the crown loses toward the king when the enemy calls and the king sends another or refuses"
 duel_killed_chosen_opinion,5,"Duel: opinion each kinsman charged for a champion's death loses toward the king besides, when the king chose him"
 council_upright_min,60,"King's rite: piety or integrity at or above which a councillor counts as upright"
-rite_open,0,"King's rite: 1 puts the step before a king who is at the battle; 0 until its window stands"
 rite_raise_opinion,12,"King's rite, first guess: opinion the man raised to banneret gains toward the king"
 rite_raise_house_opinion,4,"King's rite, first guess: opinion each of his kinsmen in the realm gains toward the king"
 rite_raise_prestige,10,"King's rite, first guess: prestige the banneret gains"

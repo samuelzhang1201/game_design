@@ -33,7 +33,8 @@ var __step: Callable
 var __new := false  ## no frame has been shared out since it was handed over
 
 
-## `step` does a little of the work and returns whether that was the last of it.
+## `step` does a little of the work and returns whether that was the last of it. It is a method of
+## the owner, never a lambda: a lambda goes on calling itself valid once its owner is freed (orphaned).
 func _init(p_what_for: For, step: Callable, p_uploads := false) -> void:
 	what_for = p_what_for
 	__step = step

@@ -196,6 +196,8 @@ static func summary_lines(report: TickReport, state: GameState, data: DataReposi
 			report.tick, {"label": o.notes}))
 	if lines.is_empty():
 		lines.append(TemplateVoicer.line(data, "council_summary_idle", [], report.tick))
+	if CouncilPhase.begins_to_remind(data, state):
+		lines.append(TemplateVoicer.line(data, "council_summary_reminds", [], report.tick))
 	return lines
 
 static func _seat_char(seat: String, state: GameState) -> String:

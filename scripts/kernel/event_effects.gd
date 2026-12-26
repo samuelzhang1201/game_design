@@ -315,6 +315,26 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# faction_end:<faction>:<reason> — nothing where it does not stand
 				if FactionSystem.end(data, state, p[1], why):
 					results.append(Effect.Deed.new("faction_end", p[1], "", why))
+			"faction_depose":
+				# faction_depose:<faction>:<reason> — it has taken the crown, once the
+				# king has lost its revolt
+				if FactionCourse.depose(data, state, p[1], why):
+					results.append(Effect.Deed.new("faction_depose", p[1], "", why))
+			"revolt_open":
+				# revolt_open:<faction> — it takes up arms (Revolts.open)
+				if Revolts.open(data, state, p[1]):
+					results.append(Effect.Deed.new("revolt_open", p[1]))
+			"revolt_start":
+				# revolt_start:<days> — the king has lost so many days before he
+				# could answer the rebels
+				Revolts.give_start(state, int(p[1]))
+				results.append(Effect.Deed.new("revolt_start"))
+			"revolt_end":
+				# revolt_end:<won|lost|terms>:<reason> — the war is over by an answer
+				# of the king's; nothing where none is fought
+				if state.revolt != null and state.revolt.is_open():
+					Revolts.end(data, state, p[1], why)
+					results.append(Effect.Deed.new("revolt_end", p[1], "", why))
 			"faction_commit":
 				# faction_commit:<faction>:<who|all>:<delta>:<reason> — how far
 				# its members will go for it. Nothing where it is not founded.
@@ -361,7 +381,8 @@ static func __answer_loan(data: DataRepository, state: GameState, called: CrownL
 ## mirrors the same part).
 const REASON_AT := {"metric": 3, "gold": 2, "law": 3, "world": 3, "attribute": 4, "opinion": 3,
 	"rel": 4, "leave_court": 2, "return_court": 2, "hold": 2, "free": 2, "die": 2, "harvest_works": 1,
-	"faction_join": 4, "go_over": 4, "faction_commit": 4, "faction_leave": 3, "faction_end": 2}
+	"faction_join": 4, "go_over": 4, "faction_commit": 4, "faction_leave": 3, "faction_end": 2,
+	"faction_depose": 2, "revolt_end": 2}
 
 
 ## Op `n`'s own reason: its line of the table, the text as written when no table

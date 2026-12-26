@@ -340,6 +340,7 @@ func _on_free_text_submitted(text: String) -> void:
 		# The order box always re-enables once the order is answered.
 		free_text.editable = true
 		free_text.clear()
+		_told_ms = Time.get_ticks_msec()
 		if not res.is_ok():
 			_log("herald", Words.say(session.kernel.data, session.kernel.state, "ui.court.cannot", {"why": res.error}))
 		else:
@@ -364,6 +365,9 @@ func _on_free_text_submitted(text: String) -> void:
 				_log(res.said.speaker, Words.text(session.kernel.data, session.kernel.state, res.said.text))
 			for line: Variant in res.done.ledger:
 				_log("Ledger", Words.text(session.kernel.data, session.kernel.state, line)))
+
+func text_box() -> LineEdit:
+	return free_text
 
 ## Ask on a card pre-fills the order box and brings the council up so the
 ## player can send it.

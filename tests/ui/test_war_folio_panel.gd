@@ -136,6 +136,7 @@ func _court() -> GameRoot:
 	session.run(&"start_campaign", [44])   # the seed Start Game begins
 	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	session.run(&"next_tick")
+	clear_event()
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
