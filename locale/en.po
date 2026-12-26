@@ -1691,7 +1691,7 @@ msgid "card.order.dues_press"
 msgstr "PRESS FOR THE DUES"
 
 msgid "card.order.exile"
-msgstr "SEND {character_upper} INTO EXILE"
+msgstr "SEND INTO EXILE"
 
 msgid "card.order.faction_all"
 msgstr "GIVE THEM ALL THEY ASK — {law_label_upper}: {value_word_upper}"
@@ -1703,13 +1703,13 @@ msgid "card.order.faction_split"
 msgstr "BUY {character_upper} AWAY: {gold} GOLD"
 
 msgid "card.order.free"
-msgstr "LET {character_upper} GO"
+msgstr "LET GO"
 
 msgid "card.order.hurry"
 msgstr "HURRY {building_upper} — {gold}g"
 
 msgid "card.order.imprison"
-msgstr "PUT {character_upper} IN A CELL"
+msgstr "PUT IN A CELL"
 
 msgid "card.order.inquiry"
 msgstr "SET THE SPYMASTER ON {character_upper}"
@@ -4949,6 +4949,9 @@ msgstr "The Ground"
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.card_section.holding.label"
 msgstr "The Holding"
+
+msgid "data.card_section.in_cells.label"
+msgstr "In Your Cells"
 
 msgid "data.card_section.intel.label"
 msgstr "What We Know"
@@ -20241,8 +20244,25 @@ msgstr "Of every hundred souls, {towns} live in towns and {rural} keep the land.
 msgid "ui.dashboard.the_realm"
 msgstr "The realm"
 
+msgid "ui.dossier.feud"
+msgid_plural "ui.dossier.feud"
+msgstr[0] "One of their kin at court will never forgive you."
+msgstr[1] "{n} of their kin at court will never forgive you."
+
+msgid "ui.dossier.free"
+msgstr "You are holding {name}. To let them go costs the crown {legitimacy} legitimacy."
+
 msgid "ui.dossier.inquiry"
 msgstr "It costs {gold} gold, and the Spymaster writes in {days_as_days}."
+
+msgid "ui.dossier.press_again"
+msgstr "Press again: {order}"
+
+msgid "ui.dossier.removal"
+msgstr "A cell costs the crown {cell} legitimacy, and exile {exile}."
+
+msgid "ui.dossier.removal_proven"
+msgstr "You can prove what they did, so a cell costs the crown {cell} legitimacy, and exile {exile}."
 
 msgid "ui.dossier.tab.bio"
 msgstr "BIO"

@@ -1537,7 +1537,7 @@ msgid "card.order.demolish"
 msgstr "拆除{building} — 收回 {civil} 民用物资"
 
 msgid "card.order.exile"
-msgstr "流放{character_upper}"
+msgstr "流放"
 
 msgid "card.order.faction_all"
 msgstr "全部答应——{law_label_upper}：{value_word_upper}"
@@ -1549,13 +1549,13 @@ msgid "card.order.faction_split"
 msgstr "收买{character_upper}：{gold} 金"
 
 msgid "card.order.free"
-msgstr "释放{character_upper}"
+msgstr "释放"
 
 msgid "card.order.hurry"
 msgstr "加急{building_upper} — {gold} 金"
 
 msgid "card.order.imprison"
-msgstr "关押{character_upper}"
+msgstr "关进牢房"
 
 msgid "card.order.inquiry"
 msgstr "命密探总管调查{character_upper}"
@@ -4688,6 +4688,9 @@ msgstr "地势"
 
 msgid "data.card_section.holding.label"
 msgstr "归属"
+
+msgid "data.card_section.in_cells.label"
+msgstr "你关押的人"
 
 msgid "data.card_section.intel.label"
 msgstr "已知情报"
@@ -19524,8 +19527,24 @@ msgstr "每一百人中，{towns} 人住在城镇，{rural} 人耕守土地。"
 msgid "ui.dashboard.the_realm"
 msgstr "王国"
 
+msgid "ui.dossier.feud"
+msgid_plural "ui.dossier.feud"
+msgstr[0] "此人在宫廷里的 {n} 名亲族永远不会原谅你。"
+
+msgid "ui.dossier.free"
+msgstr "{name}在你的关押之下。释放会让正统性减少 {legitimacy}。"
+
 msgid "ui.dossier.inquiry"
 msgstr "花费 {gold} 金，{days_as_days}后密探总管来信。"
+
+msgid "ui.dossier.press_again"
+msgstr "再按一次：{order}"
+
+msgid "ui.dossier.removal"
+msgstr "关进牢房会让正统性减少 {cell}，流放减少 {exile}。"
+
+msgid "ui.dossier.removal_proven"
+msgstr "你握有罪证，关进牢房会让正统性减少 {cell}，流放减少 {exile}。"
 
 msgid "ui.dossier.tab.bio"
 msgstr "生平"

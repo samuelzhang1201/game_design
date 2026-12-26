@@ -95,9 +95,9 @@ static func kin_of(repo: DataRepository, state: GameState, who: String) -> Array
 ## The orders on `who` for their page: the cell and exile, or for one the king holds the way out.
 static func offers(who: String, held: bool) -> Array[OrderOffer]:
 	if held:
-		return [OrderOffer.new(ActionRequest.make(FREE, {}, who), Msg.make("card.order.free", {"character_upper": who}))]
-	return [OrderOffer.new(ActionRequest.make(ORDER, {"mode": IMPRISON}, who), Msg.make("card.order.imprison", {"character_upper": who})),
-		OrderOffer.new(ActionRequest.make(ORDER, {"mode": EXILE}, who), Msg.make("card.order.exile", {"character_upper": who}))]
+		return [OrderOffer.new(ActionRequest.make(FREE, {}, who), Msg.make("card.order.free"))]
+	return [OrderOffer.new(ActionRequest.make(ORDER, {"mode": IMPRISON}, who), Msg.make("card.order.imprison")),
+		OrderOffer.new(ActionRequest.make(ORDER, {"mode": EXILE}, who), Msg.make("card.order.exile"))]
 
 
 ## Whether `who` sits in the crown's cells: held, and gone from the court.

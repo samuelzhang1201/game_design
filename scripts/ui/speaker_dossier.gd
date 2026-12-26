@@ -20,6 +20,8 @@ const PORTRAIT_HEIGHT := 0.56
 ## The scene whose nodes the dossier fills (and whose session it reads).
 var host: ConversationScene
 var plate_arms: HeraldicShield
+## What the king can order about the person.
+var orders: PersonOrders
 var skill_bars: Dictionary = {}
 var skill_values: Dictionary = {}
 ## Each skill's name in its row and its badge under the portrait.
@@ -54,7 +56,7 @@ func build() -> void:
 	on_paper = UiPalette.card_ground(host.get_node("%SkillBadges")) != UiPalette.PANEL_BG
 	__build_skill_rows()
 	__build_tabs()
-	(host.get_node("%InquiryButton") as Button).pressed.connect(__order_inquiry)
+	orders = PersonOrders.new(host)
 	reword()
 
 
@@ -311,7 +313,7 @@ func show_speaker(portrait_id: String, speaker: String) -> void:
 		RelationshipGraph.ties_for(host.session.kernel.state, portrait_id))) \
 		if c != null and host.session.kernel.state != null else ""
 	__fill_factions(portrait_id if c != null else "")
-	refresh_inquiry()
+	orders.show_for(portrait_id if c != null else "")
 	if c == null:
 		return
 	host.get_node("%MinisterTitle").text = Words.text(host.session.kernel.data, host.session.kernel.state, host.session.kernel.data.seats[c.seat].named()) \
@@ -357,36 +359,6 @@ func show_speaker(portrait_id: String, speaker: String) -> void:
 	for entry in CharacterTools.personal_tools(host.session.kernel.data, c):
 		host.get_node("%ToolsList").add_child(__tool_row(Words.text(host.session.kernel.data, host.session.kernel.state, entry["label"]),
 			UiPalette.table_color("tool_personal", UiPalette.TOOL_PERSONAL) if on_paper else UiPalette.TOOL_PERSONAL))
-
-
-## The order to set the Spymaster on this person, where his people can get near them. The line
-## under it says what it costs and when his letter comes, or why the order is refused. Asked
-## again whenever the kernel's state has moved (the host's `revision`).
-func refresh_inquiry() -> void:
-	var data := host.session.kernel.data
-	var state := host.session.kernel.state
-	var box := host.get_node("%PersonOrders") as Control
-	box.visible = state != null and state.characters.has(__shown_id) \
-		and FactionSystem.at_kings_court(data, state, __shown_id)
-	if not box.visible:
-		return
-	var order := Inquiries.offer(__shown_id)
-	ActionSystem.check_offers([order], data, state)
-	var under := order.error
-	if order.allowed():
-		under = Msg.make("ui.dossier.inquiry", {"gold": roundi(OrderCost.gold_of(data, Inquiries.ORDER)),
-			"days": int(data.bal("inquiry_days"))})
-	elif state.inquiry != null and state.inquiry.who == __shown_id:
-		under = Inquiries.begun(state)
-	var button := host.get_node("%InquiryButton") as Button
-	button.text = UiPalette.command_label(Words.text(data, state, order.label))
-	button.disabled = not order.allowed()
-	(host.get_node("%InquiryNote") as Label).text = Words.text(data, state, under)
-
-
-func __order_inquiry() -> void:
-	await host.session.ask(&"try_execute", [Inquiries.offer(__shown_id).request])
-	refresh_inquiry()
 
 
 ## Under the ties, a link to the page of each faction the king knows the person to stand
