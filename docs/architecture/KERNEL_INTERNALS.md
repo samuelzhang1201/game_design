@@ -205,7 +205,7 @@ only what differs from the map pack, plus a log for each kind of change.
 | The chapter's stories | `arcs` (arc id → `ChapterArc`) |
 | Territory | `province_owner` + `territory_log`, `occupations`, `town_losses`, `town_takes` |
 | World ledger | `world` + `world_log` (paths from `world_schema.csv`) |
-| Manors and economy | `manor_owner`, `manor_province`, `manor_buildings`, `manor_works`, `manor_focus`, `manor_log`, `houses` (family → `HouseBook`), `aids_asked` (the custom occasions the houses have given an aid for this reign), `aids_outside` (the months of the aids asked outside custom), `workshop_rate`, `idle_buildings`, `closed_routes`, `wealth_tiers`, `town_stock` |
+| Manors and economy | `manor_owner`, `manor_province`, `manor_buildings`, `manor_works`, `manor_focus`, `manor_log`, `houses` (family → `HouseBook`), `aids_asked` (the custom occasions the houses have given an aid for this reign), `aids_outside` (the months of the aids asked outside custom), `workshop_rate`, `idle_buildings`, `closed_routes`, `factor_stock` (pool → the gold's worth the factor holds of what the crown sold him), `wealth_tiers`, `town_stock` |
 | Credit and abroad | `loans` + `loan_next_id` (the crown's open loans), `realms` (kingdom → `ForeignRealm`) |
 | Governance | `governors`, `skims`, `caught`, `records` |
 | Laws and development | `law_decree`, `law_in_force`, `law_cooldown`, `development`, `development_log` |
