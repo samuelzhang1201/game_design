@@ -201,7 +201,7 @@ Each foreign realm has a **standing** toward the crown, −100 to 100, seeded fr
 | A gift of gold | + by size against its monthly income, less for each repeat in a year |
 | Tribute, paid monthly for a set term | +3 a month; legitimacy −1 a month; militarist ministers disapprove |
 | A loan repaid / defaulted on | +10 / −30 |
-| Its host crosses the crown's border | to −100 at once, whatever it was; nothing raises it until the host is gone and six months have passed |
+| Its host crosses the crown's border, or the crown besieges one of its towns | to −100 at once, whatever it was; nothing raises it until the host is gone or the siege is over and six months have passed |
 
 | What it does | |
 |---|---|

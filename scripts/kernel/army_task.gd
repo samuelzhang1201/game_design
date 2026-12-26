@@ -51,6 +51,8 @@ class Member:
 	const TRAVELLING := "travelling"
 	const PAUSED_BATTLE := "paused_battle"
 	const AWAITING_SEARCH := "awaiting_search"
+	const BESIEGING := "besieging"
+	const DONE := "done"
 	const FAILED := "failed"
 
 	var status := PENDING         ## how it stands to the newest revision

@@ -247,6 +247,9 @@ msgstr "弱"
 msgid "army.task.awaits_delivery"
 msgstr "任务正在送往部队途中。"
 
+msgid "army.task.besieging"
+msgstr "已在{town}城下扎营围攻"
+
 msgid "army.task.cancel_received"
 msgstr "部队已接到王室取消任务的命令。"
 
@@ -270,6 +273,9 @@ msgstr "新任务正在送达途中：{kind_lower}"
 
 msgid "army.task.newer_arrived"
 msgstr "更新的命令已先行送达。"
+
+msgid "army.task.newer_order"
+msgstr "已奉国王更新的命令行事"
 
 msgid "army.task.primary_received"
 msgstr "部队已接到任务。"
@@ -318,6 +324,24 @@ msgstr "搜索暂停等待"
 
 msgid "army.task.sent_to_quarters"
 msgstr "返回驻地"
+
+msgid "army.task.siege_anothers"
+msgstr "另有他国正在围攻{town}"
+
+msgid "army.task.siege_entering"
+msgstr "{town}已无人防守，正入城"
+
+msgid "army.task.siege_over"
+msgstr "{town}已不在敌国手中，围攻作罢"
+
+msgid "army.task.siege_travelling"
+msgstr "正前往{town}城下扎营"
+
+msgid "army.task.siege_unreachable"
+msgstr "没有道路通往{town}城下的营地"
+
+msgid "army.task.siege_won"
+msgstr "{town}已归国王"
 
 msgid "army.task.task_reached"
 msgstr "任务已送达部队：{kind_lower}"
@@ -19736,6 +19760,9 @@ msgstr "那不是圈内已知的城镇。"
 msgid "order.refused.task_siege_choose"
 msgstr "圈内有数座已知城镇；请选择一座围攻。"
 
+msgid "order.refused.task_siege_no_enemy"
+msgstr "{town}不在与我们交战的国家手中。"
+
 msgid "order.refused.task_siege_no_town"
 msgstr "圈内没有你所知的城镇。"
 
@@ -20535,6 +20562,9 @@ msgstr "{kingdom}的军队越过了我们的边境"
 
 msgid "realm.reason.route_closed"
 msgstr "通往{kingdom}的商路关闭"
+
+msgid "realm.reason.town_besieged"
+msgstr "我军围攻了{town}"
 
 msgid "realm.reason.trade_open"
 msgstr "与{kingdom}通商一月"

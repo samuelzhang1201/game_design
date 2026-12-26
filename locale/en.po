@@ -273,6 +273,9 @@ msgstr "Weak"
 msgid "army.task.awaits_delivery"
 msgstr "The order is on its way to the unit."
 
+msgid "army.task.besieging"
+msgstr "it lies before {town} and besieges it"
+
 msgid "army.task.cancel_received"
 msgstr "The unit has word that the crown calls its task off."
 
@@ -296,6 +299,9 @@ msgstr "a new task is on its way: {kind_lower}"
 
 msgid "army.task.newer_arrived"
 msgstr "A newer order had already arrived."
+
+msgid "army.task.newer_order"
+msgstr "a newer order of the king's took its place"
 
 msgid "army.task.primary_received"
 msgstr "The unit has its orders."
@@ -347,6 +353,24 @@ msgstr "sent home to House {house}"
 
 msgid "army.task.sent_to_quarters"
 msgstr "sent home"
+
+msgid "army.task.siege_anothers"
+msgstr "another realm already besieges {town}"
+
+msgid "army.task.siege_entering"
+msgstr "nobody is left to defend {town}: it goes in at the gate"
+
+msgid "army.task.siege_over"
+msgstr "{town} is no longer the enemy's; the siege is over"
+
+msgid "army.task.siege_travelling"
+msgstr "on its way to its camp before {town}"
+
+msgid "army.task.siege_unreachable"
+msgstr "no way leads to a camp before {town}"
+
+msgid "army.task.siege_won"
+msgstr "{town} is the king's"
 
 msgid "army.task.task_reached"
 msgstr "its orders reached the unit: {kind_lower}"
@@ -20376,6 +20400,9 @@ msgstr "That is not a known town within the circle."
 msgid "order.refused.task_siege_choose"
 msgstr "Several known towns lie within the circle; choose one to besiege."
 
+msgid "order.refused.task_siege_no_enemy"
+msgstr "{town} is not held by a realm we are at war with."
+
 #. P6.1b refusal: a siege needs a KNOWN town in the circle
 msgid "order.refused.task_siege_no_town"
 msgstr "No town you know of lies within the circle."
@@ -21228,6 +21255,9 @@ msgstr "the host of {kingdom} crossed our border"
 
 msgid "realm.reason.route_closed"
 msgstr "the trade route to {kingdom} closed"
+
+msgid "realm.reason.town_besieged"
+msgstr "we laid siege to {town}"
 
 msgid "realm.reason.trade_open"
 msgstr "a month of open trade with {kingdom}"
