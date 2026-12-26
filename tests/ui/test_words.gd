@@ -110,7 +110,7 @@ const RETIRED: Dictionary[String, String] = {
 	"letter.title.conduct": "the title of the Marshal's letters on deserters and plunder that names nobody",
 }
 ## The domains a key literal starts with.
-const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|map|house|realm|loan|faction)"
+const DOMAINS := "(?:revolt|territory|ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|map|house|realm|loan|faction)"
 
 
 func _table() -> Dictionary:

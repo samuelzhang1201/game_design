@@ -4,7 +4,7 @@ extends RefCounted
 
 var cell_id := 0
 var manor_code := ""
-var label := ""           ## the pack's manor_name_overrides.csv may give it another while the pack loads
+var label := ""           ## the pack's place_names.csv gives it another while the pack loads
 var province_code := ""   ## "" on unclaimed land
 var burg_code := ""       ## the town in the cell, "" for none
 

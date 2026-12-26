@@ -166,8 +166,8 @@ func may_be_hub(id: String) -> bool:
 ## type already says — the type's `short_name` in ledger_object_types.csv,
 ## a pattern whose `*` is the part kept, optionally followed by " -> " and a
 ## template the kept part is set in ("Supply line from * -> Supplies from *":
-## "Supply line from Altnesbury to 10th (Rothbridbu) Foot" is drawn "Supplies
-## from Altnesbury to 10th (Rothbridbu) Foot", so a supply line never reads as
+## "Supply line from Aldesbury to 10th (Rothbridge) Foot" is drawn "Supplies
+## from Aldesbury to 10th (Rothbridge) Foot", so a supply line never reads as
 ## its unit); a label
 ## that does not match — or would leave a blank name — is kept whole. The
 ## card and the tooltip keep the full label.

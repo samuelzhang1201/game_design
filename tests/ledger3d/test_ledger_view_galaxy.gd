@@ -824,7 +824,7 @@ func test_a_supply_line_is_drawn_short_and_is_no_hub() -> void:
 	assert_false(short.ends_with("Regiment"), short)
 	assert_true(short.begins_with("Supplies from "), "a template sets the kept part: " + short)
 	assert_true(label.contains(short.trim_prefix("Supplies from ")))
-	# a unit's label names its arm ("10th (Rothbridbu) Foot"), never its
+	# a unit's label names its arm ("10th (Rothbridge) Foot"), never its
 	# type's word, so no regiment's drawn name says "Regiment"
 	for star: String in view.stars():
 		if star.begins_with("regiment:"):

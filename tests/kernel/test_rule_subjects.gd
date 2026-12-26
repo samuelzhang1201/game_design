@@ -26,7 +26,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	"land": [
 		"Elevation", "Governance", "Hazards", "IndustrySystem", "LawSystem", "ManorBuildings", "ManorEconomy",
 		"ManorFocus", "ManorNames", "MapEconomy", "MapIndex", "MapManors", "MapOwnership", "MapTerrain",
-		"RealmBorders", "WarMarks", "Weather", "WorldFigures", "WorldRules",
+		"MarchAbroad", "RealmBorders", "WarMarks", "Weather", "WorldFigures", "WorldRules",
 	],
 	# who there is, their ties and minds
 	"people": [
@@ -85,7 +85,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	"council": [
 		"Bond", "ChapterArcs", "ChapterCards", "ConcernScanner", "CouncilDebates", "CouncilLetters", "CouncilSeats",
 		"CourtTies", "EventEffects", "EventSystem", "FactionCourse", "FactionOrders", "Inquiries", "InquiryLetter",
-		"OrderCosts", "TriggerDsl", "WarBeats",
+		"OrderCosts", "Revolts", "TriggerDsl", "WarBeats",
 	],
 	# orders and their checks
 	"orders": [
