@@ -1350,6 +1350,9 @@ msgstr "驻扎于"
 msgid "card.field.regiments"
 msgstr "军团"
 
+msgid "card.field.road"
+msgstr "道路"
+
 msgid "card.field.seat"
 msgstr "治所"
 
@@ -1572,6 +1575,12 @@ msgstr "把{house}家族的 {gold} 金送进国库"
 msgid "card.order.relief"
 msgstr "赐百姓赈济：{gold} 金，民心 {points_signed}，每 {months} 个月一次"
 
+msgid "card.order.road"
+msgstr "修路 — {price} 金"
+
+msgid "card.order.road_full"
+msgstr "修路 — 从你的私库支付 {price} 金。王室在{province}的庄园每月为你多收 {gain} 金。"
+
 msgid "card.order.seat"
 msgstr "请{character}入席 · {gold}金"
 
@@ -1595,6 +1604,12 @@ msgstr "{count}/月"
 
 msgid "card.population_towns"
 msgstr "{people} — 其中 {in_towns} 在城镇"
+
+msgid "card.road.stands"
+msgstr "每月多收 {gold} 金，建于{tick}"
+
+msgid "card.road.would_bring"
+msgstr "尚无。修成后每月多收 {gold} 金"
 
 msgid "card.settling"
 msgstr "（正在安顿，{pct}%）"
@@ -1734,6 +1749,9 @@ msgstr "驻扎于{province}"
 msgid "card.tip.quartered_on"
 msgstr "驻扎在{ground_lower}"
 
+msgid "card.tip.road"
+msgstr "，其中 {gold} 来自道路"
+
 msgid "card.tip.seat"
 msgstr "治所 — {town}城坐落其中"
 
@@ -1753,7 +1771,7 @@ msgid "card.tip.tariff"
 msgstr "，其中 {gold} 为城镇关税"
 
 msgid "card.tip.tax"
-msgstr "税收 — 每月 {gold} 金{tariff}"
+msgstr "税收 — 每月 {gold} 金{tariff}{road}"
 
 msgid "card.tip.terrain"
 msgstr "地形 — {what}"
@@ -12880,7 +12898,7 @@ msgid "data.order_cost.battle_task_cancel.cost.0"
 msgstr "元帅拟写部队任务取消令"
 
 msgid "data.order_cost.build_economic.cost.0"
-msgstr "国库为这笔开支发愁"
+msgstr "总管为这笔开支发愁"
 
 msgid "data.order_cost.character_confide.cost.0"
 msgstr "吐露心事的国王，也露出了自己的需要"
@@ -15311,9 +15329,6 @@ msgstr "你的金子"
 
 msgid "data.world_field.metrics_peasant_contentment.label"
 msgstr "民心"
-
-msgid "data.world_field.metrics_road_income_bonus.label"
-msgstr "道路收入"
 
 msgid "data.world_field.metrics_strategic.label"
 msgstr "战略物资"
@@ -18868,6 +18883,18 @@ msgstr "该请求编号已指向另一项部队任务。"
 msgid "order.refused.request_id_reused_warrant"
 msgstr "该请求编号已指向另一道战场军令。"
 
+msgid "order.refused.road_no_manors"
+msgstr "王室在{province}没有能因道路受益的庄园"
+
+msgid "order.refused.road_purse_short"
+msgstr "你的私库付不起在{province}修路的钱（{price} 金）"
+
+msgid "order.refused.road_stands"
+msgstr "{province}已经有路了"
+
+msgid "order.refused.road_where"
+msgstr "路要修在本国的某一个省，这里不是"
+
 msgid "order.refused.rush_no_work"
 msgstr "{manor}的{building}已没有剩余工程"
 
@@ -19271,7 +19298,7 @@ msgid "order.tradeoff.build_granary"
 msgstr "眼下花金子；收成不再白白烂掉。"
 
 msgid "order.tradeoff.build_road"
-msgstr "花金子；此后每月贸易都更快。"
+msgstr "从你的私库出 {price} 金，在{province}修路；王室在当地的庄园每月为你多收 {gain} 金。"
 
 msgid "order.tradeoff.buy_grain"
 msgstr "粮仓进 {goods} 民用物资，离够用近一步。"
@@ -19404,7 +19431,7 @@ msgid "outcome.build.granary"
 msgstr "王家粮仓储备完毕"
 
 msgid "outcome.build.road"
-msgstr "道路促进贸易"
+msgstr "{province}的道路：王室在当地的庄园每月多收 {gold} 金"
 
 msgid "outcome.carry.area_recall"
 msgstr "携区域任务的召回令"

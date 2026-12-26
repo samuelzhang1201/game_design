@@ -308,12 +308,21 @@ func __in_steps(gold: int) -> int:
 	return maxi(gold, 0) / step * step
 
 
+## A road where it brings the king most, among those his own purse can pay. [] when there is none.
+func __road(state: GameState) -> Array:
+	for province in ProvinceRoads.sites(data, state):
+		var price := ProvinceRoads.price_of(data, state, province)
+		if price <= float(state.metrics["lord_gold"]):
+			return [_sug("steward", ActionRequest.make("BUILD_ECONOMIC", {"project": ProvinceRoads.PROJECT, "province": province}),
+				"build_road", {"price": Msg.grouped(price), "gain": Msg.grouped(ProvinceRoads.gain_of(data, state, province)), "province": province})]
+	return []
+
+
 ## What a minister would see done when nothing presses.
 func _standing_menu(state: GameState) -> Array:
 	return [
 		_sug("marshal", ActionRequest.make("LEVY_RAISE"), "raise_levies"),
-		_sug("steward", ActionRequest.make("BUILD_ECONOMIC", {"project": "road"}), "build_road"),
-	] + _law_sug(state, "chaplain", "church_policy", 0, "endow", "endow_church") \
+	] + __road(state) + _law_sug(state, "chaplain", "church_policy", 0, "endow", "endow_church") \
 		+ _law_sug(state, "chancellor", "patronage", 0, "scholars", "keep_scholars") \
 		+ _law_sug(state, "steward", "guild_charter", 0, "granted", "charter_guilds") \
 		+ _law_sug(state, "marshal", "tournaments", 0, "on", "hold_tournaments") \

@@ -87,7 +87,7 @@ func play(seed_value: int) -> Dictionary:
 		if with_orders and month in ORDER_MONTHS:
 			player.run(&"try_execute", [ActionRequest.make(CourierOrder.Decree.ACTION, {"law": "tariff_rate",
 				"value": str(4 + ORDER_MONTHS.find(month))})])
-			player.run(&"try_execute", [ActionRequest.make("BUILD_ECONOMIC", {"project": "road"})])
+			player.run(&"try_execute", [ActionRequest.make("BUILD_ECONOMIC", {"project": "granary"})])
 	out["finished"] = true
 	return out
 

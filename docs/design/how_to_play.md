@@ -37,7 +37,7 @@
 | **Esc** | give up an order you are aiming |
 
 - A card's **Ask the Council** puts a question about it in the order box; you send it.
-- The card of a **province of yours** builds a granary for the realm.
+- The card of a **province of yours** builds a granary for the realm, and the province's **road**: your own manors there bring you more gold, and the card says how much before you pay.
 - A **house's name** on a card opens that house's page. A country's **stance** opens that realm's page: gifts, tribute and loans. Your own realm's page holds the crown's debts.
 - When lords band together against you, a letter says so. **Open the faction's page** from it: who stands in it, how far each will go and why, what it asks for, and what would weaken it. You can give it what it asks, all or half, or buy a member away. A member who thinks better of you cools without being paid, month by month.
 

@@ -11,7 +11,6 @@ strategic,1,
 army_quality,1,
 church_opinion,1,
 peasant_contentment,1,
-road_income_bonus,1,
 grain_ration,0,
 lord_gold,1,"the lord's own purse: the player house's gold, apart from the crown's treasury"
 lord_strategic,1,the lord's own strategic goods
