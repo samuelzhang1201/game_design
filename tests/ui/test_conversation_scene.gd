@@ -677,7 +677,6 @@ func test_an_option_tells_its_tradeoff() -> void:
 	var c := _scene_with([ConversationBeats.OfMinister.of("char_marshal", "Fresh levies?", [sug])], TickReport.new())
 	await wait_process_frames(2)
 	var btn: Button = c.reply_buttons()[0]
-	btn.visible = true
 	assert_string_contains(c.option_cost(btn), "Gold and grumbling.")
 	var cost: Label = btn.get_parent().get_node("Cost")
 	assert_true(cost.visible, "written under the option, shown with it")

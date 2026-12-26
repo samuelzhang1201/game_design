@@ -62,8 +62,8 @@ func test_continue_walks_every_page_then_the_reign_begins() -> void:
 		var replies := scene.reply_buttons()
 		assert_eq(replies.size(), 1, "one button a page")
 		var btn: Button = replies[0]
-		await wait_until(func() -> bool: return btn.visible, 1.0)
-		assert_true(btn.visible, "continue button revealed")
+		await wait_until(func() -> bool: return ConversationScene.surfaced(btn), 1.0)
+		assert_true(ConversationScene.surfaced(btn), "continue button revealed")
 		assert_between(btn.get_global_rect().position.y, 0.0, viewport_h, "button on screen")
 		assert_lt(btn.get_global_rect().end.y, viewport_h, "button bottom on screen")
 		assert_eq(btn.text, "I am ready. Let the reign begin." if i == pages - 1 else "Continue")

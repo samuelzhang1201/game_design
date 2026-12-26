@@ -195,8 +195,8 @@ func test_the_first_event_waits_with_its_presenter() -> void:
 		var options := st.reply_buttons()
 		assert_eq(options.size(), 1, "a narration page has one option")
 		var option: Button = options[0]
-		await wait_until(func() -> bool: return option.visible, 5.0)
-		assert_true(option.visible, "the page's option shows")
+		await wait_until(func() -> bool: return ConversationScene.surfaced(option), 5.0)
+		assert_true(ConversationScene.surfaced(option), "the page's option shows")
 		option.pressed.emit()
 		await wait_process_frames(2)
 	var court := r.current_screen as CourtScreen

@@ -1111,7 +1111,7 @@ func _stage_talk(screen: Node) -> void:
 ## Whether an answer of the talk is still to come: they surface one after another
 ## (ConversationScene.REPLY_REVEAL_STEP).
 func _answers_to_come() -> bool:
-	return is_instance_valid(_talk) and _talk.reply_buttons().any(func(b: Button) -> bool: return not b.visible)
+	return is_instance_valid(_talk) and _talk.reply_buttons().any(func(b: Button) -> bool: return not ConversationScene.surfaced(b))
 
 
 ## The courtier's own beat of this month's report (their words and the
@@ -1186,7 +1186,7 @@ func _process(_delta: float) -> void:
 			_real_click(row, row.size * 0.5)
 	if _root != null and _frames == _reply_click_frame and _root.current_screen is ConversationScene:
 		var replies: Array = (_root.current_screen as ConversationScene).reply_buttons()
-		var shown: Array = replies.filter(func(b: Variant) -> bool: return (b as Control).is_visible_in_tree())
+		var shown: Array = replies.filter(func(b: Variant) -> bool: return (b as Control).is_visible_in_tree() and ConversationScene.surfaced(b))
 		if _reply_click >= shown.size():
 			push_error("--click-reply: no option %d (%d shown)" % [_reply_click, shown.size()])
 		else:
