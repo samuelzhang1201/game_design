@@ -1681,9 +1681,12 @@ func _ledger_step() -> void:
 		print("ledger: picked %s, opened %s" % [screen.view().selected(), screen.opened().keys()])
 	elif _frames == start + 32 and _ledger_search_pick:
 		screen.view().settle_now()
-	elif _frames == start + 34 and _ledger_menu != "":
+	elif _frames == start + 32 and _ledger_menu != "":
 		get_tree().root.gui_embed_subwindows = true   # a menu is a window of its own, which no shot holds
+	elif _frames == start + 36 and _ledger_menu != "":
 		screen.view().orders_requested.emit(_ledger_menu, screen.view().size * 0.5)
+		var menu := screen.find_child("Orders", true, false) as PopupMenu
+		print("ledger: orders of %s: %d, shown=%s at %s" % [_ledger_menu, menu.item_count, menu.visible, menu.position])
 	elif _frames == start + 40:
 		_moment("ledger")
 
