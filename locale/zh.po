@@ -1189,7 +1189,7 @@ msgid "card.faction.leader"
 msgstr "{character}为首：{goes}，{heading}。对你的好感 {opinion_signed}。"
 
 msgid "card.faction.log.back"
-msgstr "退了一步：{reason}"
+msgstr "{Reason}"
 
 msgid "card.faction.log.commit"
 msgstr "{character}，决心 {change_signed}：{reason}"
@@ -15649,7 +15649,7 @@ msgid "faction.reason.stronger"
 msgstr "势力足以再进一步"
 
 msgid "faction.reason.weaker"
-msgstr "势力已不足以维持原状"
+msgstr "跟着他的人太少，他只好退了一步"
 
 msgid "goods.factor.barns_empty"
 msgstr "经纪现在用 {price} 金买 100 金的{pool}物资：你先前卖给他的货，他已经全部转手。卖给他的越多，他出价越低。他每月转手 {month} 金的货。"

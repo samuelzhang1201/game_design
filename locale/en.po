@@ -1232,7 +1232,7 @@ msgid "card.faction.leader"
 msgstr "{character} leads it: {goes}, {heading}. Regard for you {opinion_signed}."
 
 msgid "card.faction.log.back"
-msgstr "It fell back: {reason}"
+msgstr "{Reason}"
 
 msgid "card.faction.log.commit"
 msgstr "{character}, resolve {change_signed}: {reason}"
@@ -15976,7 +15976,7 @@ msgid "faction.reason.stronger"
 msgstr "grown strong enough to go further"
 
 msgid "faction.reason.weaker"
-msgstr "no longer strong enough to stand there"
+msgstr "too few stood with him, and he had to take a step back"
 
 msgid "goods.factor.barns_empty"
 msgstr "The factor gives {price} gold for 100 of {pool} goods: nothing you sold him is left in his barns. The more he is sold, the less he gives. He sells on {month} a month."
