@@ -39,7 +39,7 @@ static func entry(repo: DataRepository, state: GameState, node_id: String, pictu
 	var t := Ledger.type_of(node_id)
 	var row := Ledger.type_row(repo, t)
 	if row != null and row.planned():
-		lines.append(Msg.make("ledger.card.planned_node", {"milestone": row.milestone, "note": row.notes}))
+		lines.append(Msg.make("ledger.card.planned_node", {"note": row.notes}))
 	var head: Variant = _head(repo, state, kind, rest)
 	if not Msg.is_blank(head):
 		lines.append(head)
@@ -162,7 +162,7 @@ static func thread_entry(repo: DataRepository, state: GameState, link: LedgerLin
 		"does": type.does_to(LedgerResolvers.label_of(repo, state, link.to))})
 	var lines: Array = []
 	if link.planned:
-		lines.append(Msg.make("ledger.card.planned_link", {"milestone": type.milestone, "note": type.waits_for()}))
+		lines.append(Msg.make("ledger.card.planned_link", {"note": type.waits_for()}))
 	if link.accounts.size() > 1:
 		lines.append(Msg.make("ledger.card.accounts_head"))
 	for acc in link.accounts:

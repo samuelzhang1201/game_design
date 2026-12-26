@@ -51,19 +51,13 @@ static func rows_for(repo: DataRepository, state: GameState, moves: Array[MenMov
 		if not tally.has(family):
 			tally[family] = {}
 		tally[family][slot] = int(tally[family].get(slot, 0)) + move.count
-	var realm := repo.resolve_realm("player_realm")
-	var ids: Array = state.characters.keys()
-	ids.sort()
 	var families: Array = tally.keys()
 	families.sort()
 	var rows: Array[BattleRecord.Grief] = []
 	for family: String in families:
 		var slots: Array = tally[family].keys()
 		slots.sort()
-		for person: String in ids:
-			var character: Character = state.characters[person]
-			if character.family_name != family or character.kingdom != realm:
-				continue
+		for person: String in kin(repo, state, family):
 			for slot: String in slots:
 				var heads := int(tally[family][slot])
 				var delta := heads * int(repo.bal("family_loss_opinion_" + slot))
@@ -79,6 +73,18 @@ static func rows_for(repo: DataRepository, state: GameState, moves: Array[MenMov
 					reason = Msg.make("opinion.reason.family_losses", said)
 				rows.append(BattleRecord.Grief.new(family, person, delta, reason))
 	return rows
+
+
+## The people of house `family` in the player's realm, sorted by id.
+static func kin(repo: DataRepository, state: GameState, family: String) -> Array[String]:
+	var realm := repo.resolve_realm("player_realm")
+	var out: Array[String] = []
+	for person: String in state.characters:
+		var character: Character = state.characters[person]
+		if character.family_name == family and character.kingdom == realm:
+			out.append(person)
+	out.sort()
+	return out
 
 
 ## The order they were lost under: a message as it is, an order's code by its label.

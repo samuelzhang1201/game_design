@@ -32,6 +32,21 @@ static func contact(repo: DataRepository, day: int) -> GameState:
 		stance.retreat_odds_permille = 0
 	return s
 
+## `contact` drawn up: the lines formed today, the crown on "def". `second`: a second unit of the crown
+## beside the first, under a commander of its own. `{repo, state, battle}`.
+static func formed(second := false) -> Dictionary:
+	var repo := SuiteData.with_standoff(SuiteData.loaded())
+	var s := contact(repo, 10)
+	BattleContacts.detect_contacts(repo, s)
+	var b: Battle = s.battles[0]
+	if second:
+		var code := String(Play.land_regiments(repo, 400)[2])
+		Play.place(repo, s, code, s.regiments[String(b.def.units[0])].at(), ArmySystem.ORDER_STANDBY)
+		b.def.units.append(code)
+	for code: String in b.att.units + b.def.units:
+		b.ground.formed_day[code] = s.absolute_day()
+	return {"repo": repo, "state": s, "battle": b}
+
 static func roundtrip(state: GameState) -> GameState:
 	return GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 

@@ -127,12 +127,17 @@ func test_the_nobles_who_ask_to_charge_are_horse_in_their_line() -> void:
 	var f := _nobles_in_line()
 	assert_lt(String(f.att[0]), String(f.code), "the foot comes first in code order")
 	assert_eq(BattleEvents.offer(f.repo, f.state, Drawn.ID).decision.unit, f.code, "the horse asks, not the foot")
-	for change: String in ["still walking to its place", "leaving the field"]:
+	for change: String in ["still walking to its place", "leaving the field", "its tactic is given", "a truce is agreed"]:
 		var g := _nobles_in_line()
-		if change == "leaving the field":
-			Regiment.edit_of(g.state, g.code).tie.battle_retreat = true
-		else:
-			g.battle.ground.formed_day.erase(g.code)
+		match change:
+			"leaving the field":
+				Regiment.edit_of(g.state, g.code).tie.battle_retreat = true
+			"still walking to its place":
+				g.battle.ground.formed_day.erase(g.code)
+			"its tactic is given":  # it keeps to it, so nobody could let them charge
+				g.battle.conduct.tactics = {g.code: "strike_flank"}
+			"a truce is agreed":
+				g.battle.talk.parley = ParleyTerms.from_dict({"agreed": {"ceasefire": {"policy": "protect"}}})
 		assert_eq(BattleEvents.offer(g.repo, g.state, Drawn.ID).status, "none", change)
 
 func test_a_battle_has_two_events_at_most_three_rounds_apart() -> void:
@@ -168,10 +173,9 @@ func test_bold_commander_obeys_law_and_hidden_enemy_changes_are_inert() -> void:
 		foe.supplies = 0
 		foe.x_m = 99999999
 	assert_eq(BattleEvents.commander_choice(f.repo, f.state, event), chosen)
-	battle.talk.parley = ParleyTerms.from_dict({"agreed": {"ceasefire": {"policy": "protect"}}})
 	var offered := BattleEvents.offer(f.repo, f.state, Drawn.ID)
 	assert_eq(offered.status, "complete")
-	assert_eq(offered.event.selected, "organize")
+	assert_eq(offered.event.selected, chosen)
 	assert_eq(offered.event.received_day, -1)
 
 func test_authority_is_frozen_across_king_arrival_departure_and_save() -> void:

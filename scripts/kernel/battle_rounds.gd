@@ -216,6 +216,8 @@ static func __plan_group(repo: DataRepository, state: GameState, codes: Array, l
 			if state.absolute_day() < battle.side(Battle.side_of(battle, code)).inspire_until:
 				@warning_ignore("integer_division")
 				fall = fall * BattleOrders.rule_of(repo, "inspire").inspire_morale_decay_permille / 1000
+			@warning_ignore("integer_division")
+			fall = fall * BattleKingsRite.morale_decay_permille(repo, state, battle, code) / 1000
 		out[code] = {"dead": dead, "wounded": wounded,
 			"morale": clampi(before + fall, 0, 100) - before, "reason": reason}
 	return {"status": "planned"}
