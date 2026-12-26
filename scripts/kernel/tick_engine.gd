@@ -315,6 +315,7 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 				func() -> void: ArmyPay.step_day(data, state),
 				func() -> void: HouseLevies.step_day(data, state),
 				func() -> void: ArmyPay.unpaid_leave(data, state),
+				func() -> void: Companies.step_day(data, state),
 				func() -> void: Revolts.step_day(data, state),
 			], in_parts)
 		"REPORTS":
@@ -620,6 +621,7 @@ func _after_battles(state: GameState) -> void:
 	HouseLevies.step_day(data, state)
 	# a house's unpaid regiment held by a battle goes home the day it is free
 	ArmyPay.unpaid_leave(data, state)
+	Companies.step_day(data, state)
 	Revolts.step_day(data, state)
 	# day_supply holds all of the day's supply news now
 	ArmyLetters.file(data, state, day_supply + day_conduct)
@@ -722,6 +724,7 @@ func __month_pieces(state: GameState) -> Array[Callable]:
 		func() -> void:
 			ArmyPay.settle_month(data, state)
 			ArmyPay.settle_arrears(data, state)
+			Companies.settle_month(data, state)
 			ArmySystem.settle_month(data, state),   # wounded return, morale drifts toward what the stores just refilled allow, training grows
 		func() -> void: __month_houses(state, last_month_report),
 		func() -> void: __month_laws(state, last_month_report),

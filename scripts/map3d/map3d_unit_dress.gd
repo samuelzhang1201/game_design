@@ -14,7 +14,7 @@ extends RefCounted
 ## scene stays an argument because the Units layer still passes it.
 static func sync(repo: DataRepository, piece: Map3DPiece, reg: Unit, realm_flags: ArtTable,
 		_national_standard: PackedScene) -> void:
-	dress(repo, piece, reg.kingdom_code, GameArt.table(GameArt.UNIT_REALM_TINT))
+	paint(piece, cloth_of(repo, reg), GameArt.table(GameArt.UNIT_REALM_TINT))
 	Map3DCommanderRider.sync(repo, piece, reg, realm_flags)
 	if piece.build.node != null:
 		Map3DFigureFront.apply(piece.build.node)  # drawn over houses and woods
@@ -47,6 +47,12 @@ static func luminance(c: Color) -> float:
 static func tint_of(repo: DataRepository, kingdom_code: String) -> Color:
 	return tint(MapPalette.color_of(repo, kingdom_code), float(repo.bal("map3d_unit_tint_sat")),
 		float(repo.bal("map3d_unit_tint_lum")))
+
+
+## What the men of `reg` wear: their realm's colour, a hired company its own (company_<code> of the
+## palette, as it stands there: a grey and a white have no hue to even out).
+static func cloth_of(repo: DataRepository, reg: Unit) -> Color:
+	return MapPalette.named(repo, "company_" + reg.company) if reg.company != "" else tint_of(repo, reg.kingdom_code)
 
 
 ## Every figure mesh of `piece` (a physical-groups piece's too, groups placed later included)

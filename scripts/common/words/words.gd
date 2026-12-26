@@ -325,7 +325,8 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		return __signed_tenths(int(value), false)
 	match name:
 		"regiment":
-			return Units.label_of(data, id, state, id)
+			var company := Companies.of_unit(data, state, id)
+			return text(data, state, company.named()) if company != null else Units.label_of(data, id, state, id)
 		"character":
 			return person_name(data, state, id)
 		"hazard":

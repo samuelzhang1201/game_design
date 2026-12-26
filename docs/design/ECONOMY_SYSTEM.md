@@ -175,6 +175,27 @@ One rate for every man, whoever pays him:
 
 Nobles keep today's ratio, five times a common soldier. The king's own men cost the home rate in the crown's own provinces and the field rate elsewhere. Days are counted, so half a month is half the pay. Each regiment counts its days at home and in the field, and who paid them. The month's pay is its men at the month's end times the rate times those days over 30, floored once per payer. The target: keeping the **whole host** in the field past the free days costs about 3,500 gold a month against 1,850 of income, and empties a chest of 6,000 in three to four months. How long a war lasts then matters as much as whether it is won.
 
+### 5.6 Soldiers for hire
+
+A crown with gold and no time can buy men (`MERCENARY_HIRE`, in the recruitment window). The companies are the rows of `data/army/companies.csv`, one of foot and one of horse.
+
+| | |
+|---|---|
+| Price | paid down at once *(tune)*: about what raising as many men of that arm costs. What the king buys is time, trained men, and nobody taken from his land |
+| Coming | to the capital, within ten days; while the capital is besieged or lost they wait outside the realm and cost nothing |
+| Men | from the provinces of another realm, with their own arms and food. No people, arms or house of the realm are asked, and their dead are counted where they came from |
+| Pay | three times a common soldier's field pay *(tune)*, wherever they stand: they have no home, so no home rate |
+| Whose | the crown's own men, paid with them and before the houses' (§8). No house and no rebel can call on them |
+| How many | one company at a time |
+
+Their service ends in one of three ways:
+
+- **Sent away** (`MERCENARY_DISMISS`, on the regiment's card) on any day they are not in a battle or a besieged town. What they are owed, and their pay for the days of the month so far, is paid first. They may be hired again.
+- **Unpaid.** At the first month's end that leaves pay owing their captain writes, and names the month. If any is still owed when it ends (`company_unpaid_leave_months`), they go, and do not come again in this reign.
+- **Lost**: wiped out, or taken whole.
+
+A company takes no recruits, and has no named commander.
+
 ## 6. Credit and custom
 
 ### 6.1 Loans
@@ -216,7 +237,7 @@ A foreign treasury is one number. Each month it moves a tenth of the way toward 
 
 ## 8. When the money runs out
 
-At the month's end the crown pays in this order: loans due, ministers, its own men, the houses' men past their free days, tribute. A payment never takes the treasury below zero; what cannot be paid is **owed**, and written down.
+At the month's end the crown pays in this order: loans due, ministers, its own men (a hired company among them, §5.6), the houses' men past their free days, tribute. A payment never takes the treasury below zero; what cannot be paid is **owed**, and written down.
 
 | Step | What happens | The warning |
 |---|---|---|

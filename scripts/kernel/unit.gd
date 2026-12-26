@@ -19,9 +19,10 @@ const ALWAYS: Array[String] = ["regiment_code", "kingdom_code", "province_code",
 	"is_naval", "is_royal", "parent_code", "camp_town"]
 ## A unit split from another (MilitaryReorganization, TownMilitia, RecruitmentSystem), the figure a
 ## town's militia is drawn with, and its source parts: a save from before they were kept has no
-## such key, and ArmySplit.saved_sources rebuilds them for it (`holds("source_parts")`).
+## such key, and ArmySplit.saved_sources rebuilds them for it (`holds("source_parts")`). And the
+## company for hire it is (Companies).
 const SOMETIMES: Array[String] = ["organization_arm", "organization_parent", "organization_reason",
-	"figure", "source_parts"]
+	"figure", "source_parts", "company"]
 
 var regiment_code := ""
 var kingdom_code := ""
@@ -50,6 +51,8 @@ var organization_parent := ""
 var organization_reason: Variant = null
 ## The figure it is drawn with when not its arm's (TownMilitia.FIGURE); "" for its arm's.
 var figure := ""
+## Its company's code (data/army/companies.csv), "" for every other unit.
+var company := ""
 
 
 func _always() -> Array[String]:

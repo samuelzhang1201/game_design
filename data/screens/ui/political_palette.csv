@@ -4,6 +4,8 @@ raider_realm,#EE7B6E,the raiders in the west: coral — hostile
 neighbor_realm,#F2C04C,the neighbour in the north: sunflower
 empire_realm,#9D8BE0,the empire: lavender
 rebel_realm,#C65BA0,"the lords in revolt: plum, apart from the crown's blue and the raiders' coral on either side of it"
+company_ravens,#5C5F66,"what the men of a hired company wear on the map (company_<its code>, data/army/companies.csv): iron grey, no realm's colour"
+company_white_lances,#EDE6D3,"bone white, no realm's colour"
 other_1,#7CCB8B,green — unbound kingdoms take these in state order
 other_2,#F09A5B,orange
 other_3,#B98FE0,violet

@@ -154,3 +154,31 @@ static func levy_ended(repo: DataRepository, state: GameState, project: Recruitm
 	return Missive.new("levy", "truth", state.absolute_day(),
 		MapTargets.on_map(repo, MapTarget.burg(town)),
 		Msg.make("letter.title.levy_ended", {"town": town}), facts)
+
+
+## A hired company stands at the capital: its men and what a month of them costs.
+static func company_came(repo: DataRepository, state: GameState, company: String, code: String) -> Missive:
+	var rule := repo.companies[company]
+	return Missive.new("company", "truth", state.absolute_day(),
+		MapTargets.on_map(repo, MapTarget.burg(state.army_roster[code].camp_town)),
+		Msg.make("letter.title.company_came", {"company": rule.named()}),
+		[Missive.Exact.new("men", Msg.make("letter.label.company_men"), rule.men),
+		Missive.Exact.new("month", Msg.make("letter.label.company_month"), Companies.month_gold(repo, rule))])
+
+
+## Its captain's warning at the first month's end that leaves pay owing: what is owed, and the month
+## at whose end the company goes if any still is.
+static func company_unpaid(repo: DataRepository, state: GameState, company: String, code: String) -> Missive:
+	var last := Calendar.date(state.tick + int(repo.bal("company_unpaid_leave_months")) - 1)
+	return Missive.new("company", "truth", state.absolute_day(), MapManors.home_target(repo, state),
+		Msg.make("letter.title.company_unpaid", {"company": repo.companies[company].named()}),
+		[Missive.Said.new("captain", "", Msg.make("letter.company.unpaid", {"date": last})),
+		Missive.Exact.new("owed", Msg.make("letter.label.company_owed"), state.regiments[code].house_service.owed)])
+
+
+## The company goes unpaid, with what the crown still owed it.
+static func company_left(repo: DataRepository, state: GameState, company: String, code: String) -> Missive:
+	return Missive.new("company", "truth", state.absolute_day(), MapManors.home_target(repo, state),
+		Msg.make("letter.title.company_left", {"company": repo.companies[company].named()}),
+		[Missive.Said.new("captain", "", Msg.make("letter.company.left")),
+		Missive.Exact.new("owed", Msg.make("letter.label.company_owed"), state.regiments[code].house_service.owed)])

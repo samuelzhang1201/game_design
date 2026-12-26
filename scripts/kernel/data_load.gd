@@ -186,7 +186,10 @@ static func __load_arm_rules(repo: DataRepository, dir: String) -> bool:
 			rule.scout_km = line.whole("scout_km")
 			rule.arc_deg = line.whole("arc_deg")) \
 		and __read_arms(repo, dir, "recruitment", func(rule: ArmRule, line: CsvLine) -> void:
-			rule.hire = ArmRule.Hire.of(line))
+			rule.hire = ArmRule.Hire.of(line)) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "companies"), func(line: CsvLine) -> void:
+			var company := CompanyRule.of(line)
+			repo.companies[company.company] = company)
 
 
 static func __read_arms(repo: DataRepository, dir: String, table: String, read: Callable) -> bool:

@@ -1,4 +1,6 @@
 action_code,variant,centralism,militarism,orthodoxy,tax_incidence,expansionism,monthly,notes
+MERCENARY_HIRE,,20,10,0,0,0,0,men of the crown's own that no house raised
+MERCENARY_DISMISS,,-10,-10,0,0,0,0,the crown gives up men of its own
 LEVY_RAISE,,0,40,0,-10,10,0,
 BUILD_ECONOMIC,,0,-20,0,0,-10,0,butter over guns
 SPY_MISSION,,20,5,0,0,0,0,

@@ -65,6 +65,9 @@ static func action_catalog(state: GameState, data: DataRepository) -> String:
 			var span := "%d..%d" % [d.lowest, d.highest] if d.is_range() else "|".join(PackedStringArray(d.options))
 			catalog += "  %s: %s, %s, now %s\n" % [law, d.label, span,
 				LawSystem.decreed(data, state, law)]
+	for company in data.companies:
+		if Msg.is_ok(Companies.hire_refusal(data, state, company)):
+			catalog += "Company for %s: %s, %s\n" % [Companies.HIRE, company, Words.text(data, state, Companies.offers(data)[data.companies.keys().find(company)].label)]
 	for seat: String in CouncilSeats.to_fill(data, state):
 		catalog += "Candidates for %s, seat %s: %s\n" % [CouncilSeats.RECRUIT, seat, ", ".join(PackedStringArray(
 			CouncilSeats.open_rows(data, state, seat).map(func(row: SeatCandidate) -> String: return row.candidate)))]

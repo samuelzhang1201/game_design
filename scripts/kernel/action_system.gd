@@ -109,6 +109,10 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 			if Purses.available_gold(state) < offer.gold:
 				return Msg.make("order.refused.recruit_reserved_rewards")
 			return offer.error
+		Companies.HIRE:
+			return Companies.hire_refusal(data, state, str(req.params.get("company", "")))
+		Companies.DISMISS:
+			return Companies.dismiss_refusal(data, state)
 		"BUILD_ECONOMIC":
 			if not req.params.get("project", "") in ["granary", "road"]:
 				return Msg.make("order.refused.bad_project")
@@ -517,6 +521,20 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			if not enlisted.is_ok():
 				return OrderOutcome.refused(req.action_code, enlisted.error)
 			effects.append(RecruitmentSystem.paid_for(state, form).payment.clone())
+		Companies.HIRE:
+			var company := data.companies[str(req.params["company"])]
+			_apply(state, effects, "treasury", -float(company.gold), Msg.make("outcome.company.paid_down", {"company": company.named()}))
+			Companies.hire(data, state, company.company)
+			effects.append(Effect.Note.new("army", Msg.make("outcome.company.hired", {"company": company.named(), "n": company.days})))
+		Companies.DISMISS:
+			var company: Variant = data.companies[Companies.serving(state)].named()
+			var due := Companies.farewell_gold(data, state)
+			var gone := Companies.dismiss(data, state)
+			if not gone.is_ok():
+				return OrderOutcome.refused(req.action_code, gone.error)
+			if due > 0:
+				_apply(state, effects, "treasury", -float(due), Msg.make("outcome.company.paid_off", {"company": company}))
+			effects.append(Effect.Note.new("army", Msg.make("outcome.company.dismissed", {"company": company})))
 		"LEVY_RAISE":
 			_apply(state, effects, "army_quality", data.bal("levy_army_gain"), Msg.make("outcome.levy.drilled"))
 			_apply(state, effects, "unrest", data.bal("levy_unrest"), Msg.make("outcome.levy.resented"))

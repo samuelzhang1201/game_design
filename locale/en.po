@@ -200,6 +200,12 @@ msgstr "{outcome} at {place}, battle day {day}; the attacker in {attacker_lower}
 msgid "army.personnel.called_to_council"
 msgstr "The commander was called to a seat at the council"
 
+msgid "army.personnel.company_came"
+msgstr "{company} enters the crown's service"
+
+msgid "army.personnel.company_left"
+msgstr "{company} leaves the crown's service"
+
 msgid "army.personnel.desertion"
 msgstr "Desertion into civilian life: {regiment}"
 
@@ -1248,6 +1254,9 @@ msgstr[1] "{n} days out"
 msgid "card.army.fleet_of"
 msgstr "Fleet of {kingdom}"
 
+msgid "card.army.for_hire"
+msgstr "For hire · {gold} gold a month"
+
 msgid "card.army.in_hand"
 msgid_plural "card.army.in_hand"
 msgstr[0] "{n} day in hand"
@@ -1986,6 +1995,9 @@ msgstr "The crown"
 
 msgid "card.tip.area"
 msgstr "Area — {area} {unit}²"
+
+msgid "card.tip.army_company"
+msgstr "Soldiers for hire: they take your orders, and are paid three times a soldier's pay wherever they stand. Two months in a row short of pay, and they go."
 
 msgid "card.tip.army_crown"
 msgstr "The crown's own: it takes your orders"
@@ -11529,6 +11541,12 @@ msgstr "the best evidence in the kingdom spent on wages"
 msgid "data.chapter_choice.war_05.spend.label"
 msgstr "Break the seal, and pay the army with it"
 
+msgid "data.company.ravens.label"
+msgstr "The Raven Company"
+
+msgid "data.company.white_lances.label"
+msgstr "The White Lances"
+
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.councillor.char_chancellor.display_name"
 msgstr "Aldwin Reeve"
@@ -17898,6 +17916,12 @@ msgstr "A battle report reaches the king."
 msgid "letter.battle_spoils_at"
 msgstr "Battlefield spoils received at {place}"
 
+msgid "letter.company.left"
+msgstr "“You had our swords for two months and we had your word. We take our swords back.”"
+
+msgid "letter.company.unpaid"
+msgstr "“My men do not fight on credit. Pay all that is owed by the end of {date}, or you will find our tents gone.”"
+
 msgid "letter.cut_off.goes_round"
 msgstr "{regiment}, on its way home, was stopped at {place}: {foe} stands in its road. It looks for a way round and goes on."
 
@@ -18067,6 +18091,15 @@ msgstr "Bought from an unheld town (units)"
 
 msgid "letter.label.broke"
 msgstr "Broke"
+
+msgid "letter.label.company_men"
+msgstr "Men"
+
+msgid "letter.label.company_month"
+msgstr "Their pay, gold a month"
+
+msgid "letter.label.company_owed"
+msgstr "Pay the crown owes them, gold"
 
 msgid "letter.label.conduct_crown_answers"
 msgstr "The crown's name"
@@ -18731,6 +18764,15 @@ msgstr "Audit — {Flow}"
 
 msgid "letter.title.bond"
 msgstr "The Bond of the Louthton"
+
+msgid "letter.title.company_came"
+msgstr "{company} has come"
+
+msgid "letter.title.company_left"
+msgstr "{company} has gone, unpaid"
+
+msgid "letter.title.company_unpaid"
+msgstr "{company} has not been paid"
 
 msgid "letter.title.conduct"
 msgstr "Marshal's report"
@@ -19771,6 +19813,15 @@ msgstr "Every regiment drills, not this one alone. The army's quality rises by {
 msgid "order.army.drill.label"
 msgstr "Drill the whole army · {gold} gold, {goods} strategic goods"
 
+msgid "order.company.dismiss"
+msgstr "SEND THEM AWAY — {gold} gold, their pay to this day"
+
+msgid "order.company.hire"
+msgstr "{company}: {men} men, {arm}. {gold} gold now, at the capital in {days} days, then {month} gold a month."
+
+msgid "order.company.hire_short"
+msgstr "Hire · {gold} gold"
+
 msgid "order.foe.attack.hint"
 msgstr "They follow it while it is in sight, and fight when they reach it."
 
@@ -19924,6 +19975,27 @@ msgstr "{reason} (indefinite)."
 
 msgid "order.refused.commander_promised_until"
 msgstr "{reason} (through absolute day {day}, inclusive)."
+
+msgid "order.refused.company_engaged"
+msgstr "{company} is in a battle or a besieged town and cannot leave it"
+
+msgid "order.refused.company_gold"
+msgstr "The treasury cannot pay {company} ({gold} gold)"
+
+msgid "order.refused.company_no_men"
+msgstr "{company} has not the men to come"
+
+msgid "order.refused.company_no_way_in"
+msgstr "No company can come while {town} is besieged or lost"
+
+msgid "order.refused.company_none"
+msgstr "No company of yours stands in the realm"
+
+msgid "order.refused.company_serving"
+msgstr "{company} is in your service or on its way. Only one company serves at a time"
+
+msgid "order.refused.company_was_unpaid"
+msgstr "{company} left you unpaid and will not come again"
 
 msgid "order.refused.cooldown"
 msgstr "Too soon to {action_lower} again: not before {tick}"
@@ -20214,6 +20286,9 @@ msgstr "No such regiment: {code}"
 msgid "order.refused.no_stance"
 msgstr "No such stance: {stance}"
 
+msgid "order.refused.no_such_company"
+msgstr "There is no such company"
+
 msgid "order.refused.no_such_faction"
 msgstr "You know of no such faction: {named}"
 
@@ -20453,6 +20528,9 @@ msgstr "The commander is already serving, assembling, or cannot serve."
 
 msgid "order.refused.recruit_commander_unqualified"
 msgstr "The commander is not qualified for this realm and arm."
+
+msgid "order.refused.recruit_company"
+msgstr "A hired company takes no recruits of the realm"
 
 msgid "order.refused.recruit_day_pending"
 msgstr "Finish the pending day decision before recruiting."
@@ -21185,6 +21263,20 @@ msgstr "to {town} with a supply warrant"
 
 msgid "outcome.carry.warrant"
 msgstr "with a battlefield warrant: {kind_lower}"
+
+msgid "outcome.company.dismissed"
+msgstr "{company} is paid off and gone"
+
+msgid "outcome.company.hired"
+msgid_plural "outcome.company.hired"
+msgstr[0] "{company} comes to the capital in {n} day"
+msgstr[1] "{company} comes to the capital in {n} days"
+
+msgid "outcome.company.paid_down"
+msgstr "{company}, paid down"
+
+msgid "outcome.company.paid_off"
+msgstr "{company}, its pay to this day"
 
 msgid "outcome.council.books_in_order"
 msgstr "The books on {flow_lower} are in order"
@@ -22570,6 +22662,9 @@ msgstr "Cannot recruit: {why}"
 msgid "ui.recruit.final_unit"
 msgstr "Final unit: {commoners} commoners · {nobles} noble troops · {commander} commander"
 
+msgid "ui.recruit.hired"
+msgstr "{company} is hired"
+
 msgid "ui.recruit.new_unit"
 msgstr "Raise a new unit"
 
@@ -22895,6 +22990,9 @@ msgstr "Pay & begin assembly"
 
 msgid "ui.scene.panels.army_recruitment_panel.frame.col.head.title.text"
 msgstr "RECRUIT & REINFORCE"
+
+msgid "ui.scene.panels.army_recruitment_panel.frame.col.scroll.body.companiestitle.text"
+msgstr "SOLDIERS FOR HIRE"
 
 msgid "ui.scene.panels.army_recruitment_panel.frame.col.scroll.body.fields.armlabel.text"
 msgstr "Arm"
