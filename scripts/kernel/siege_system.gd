@@ -217,7 +217,7 @@ static func headlines(repo: DataRepository, state: GameState, events: Array) -> 
 		var kind := String(e.get("kind", ""))
 		if not kind in __HEADLINES:
 			continue
-		var here := capital != null and e["town"] == capital.code
+		var here: bool = capital != null and e["town"] == capital.code
 		var key := "news.siege." + kind.trim_prefix("siege_") + ("_capital" if here and kind in __CAPITAL_HEADLINES else "")
 		(of_the_capital if here else out).append(Msg.make(MissiveLog.told_of(state, String(e["host"]), key), {"town": e["town"]}))
 	return out + of_the_capital
