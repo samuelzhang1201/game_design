@@ -94,11 +94,14 @@ static func put(entry: Regiment, p_m: Vector2i) -> void:
 ## within army_spread_reach_m of the town's point, camps by that town as a
 ## host spreads round its target: the free slot nearest its
 ## halt point inside that circle; with none free there, in the field.
+## A seat it holds it gives up first: where it stands now decides, and on the seat's own point it
+## takes it again.
 static func settle(repo: DataRepository, state: GameState, code: String, near_m := CampSlots.NONE) -> void:
 	var entry: Regiment = state.regiments.get(code)
 	var reg := Units.row(repo, code, state)
 	if entry == null or reg == null or reg.is_naval:
 		return
+	__give_up_seat(state, code)
 	var here := entry.at()
 	var kingdom := reg.kingdom_code
 	var town := ArmyTerrain.town_at(repo, MapCoords.metres_to_pack(repo, here))
@@ -161,9 +164,12 @@ static func leave(repo: DataRepository, state: GameState, code: String) -> void:
 	CampLaws.on_leave(repo, state, code)
 	if state.regiments.has(code):
 		Regiment.edit_of(state, code).camp_town = ""
-	var towns := state.town_seat.keys()
-	towns.sort()
-	for town: String in towns:
+	__give_up_seat(state, code)
+
+
+## No town's seat is `code`'s any more.
+static func __give_up_seat(state: GameState, code: String) -> void:
+	for town: String in state.town_seat.keys():
 		if String(state.town_seat[town]) == code:
 			state.town_seat.erase(town)
 
