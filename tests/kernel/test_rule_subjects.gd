@@ -79,7 +79,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# what the enemy wants and does
 	"enemy": [
-		"BorderWatch", "EnemyAi", "EnemyGarrison", "EnemyHostMarch", "EnemyTargets", "HostSieges", "RaidSystem",
+		"BorderWatch", "EnemyAi", "EnemyGarrison", "EnemyHostMarch", "EnemyMuster", "EnemyTargets", "HostSieges", "RaidSystem",
 	],
 	# the story, the events, the council's own affairs
 	"council": [

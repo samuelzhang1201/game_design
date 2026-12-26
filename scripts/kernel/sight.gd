@@ -366,10 +366,10 @@ static func model_unit(state: GameState, of_kind: String, of_code: String) -> St
 	return String(cols[0]) if not cols.is_empty() else ""
 
 
-## A ghost's name: its unit's roster label, or a message ("<raider realm>'s host").
+## A ghost's name: its unit's roster label, or a message ("<raider realm>'s host", "the rebels' host").
 static func label_of(repo: DataRepository, state: GameState, g: Sighting) -> Variant:
 	if g.kind == Sighting.KIND_HOST:
-		return Msg.make("sighting.host")
+		return Msg.make(MissiveLog.told_of(state, g.code, "sighting.host"))
 	return Units.label_of(repo, g.code, state, g.code)
 
 
@@ -439,8 +439,8 @@ static func rumoured_host(repo: DataRepository, state: GameState) -> String:
 	var opens := ""
 	for h: String in HostMind.host_codes(state):
 		var row := HostMind.row_of(repo, state, h)
-		if row == null:
-			continue
+		if row == null or row.role == RaidHost.ROLE_REBEL:
+			continue                     # the rebels cross no border
 		var day := row.appear_day
 		if day < crossing and day >= crossing - lead:
 			return ""                    # its wave has been told of already

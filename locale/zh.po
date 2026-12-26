@@ -15475,6 +15475,9 @@ msgstr "{place}之战在第 {rounds} 天中止：双方都未占据战场，各�
 msgid "letter.battle.battle_end_lost"
 msgstr "{place}之战在第 {rounds} 天结束：{raider_realm}的大军占据了战场，我军被击退。"
 
+msgid "letter.battle.battle_end_lost_rebels"
+msgstr "{place}之战在第 {rounds} 天结束：叛军占据了战场，我军被击退。"
+
 msgid "letter.battle.battle_end_none"
 msgstr "{place}之战在第 {rounds} 天结束：再没有人站着去争夺战场。"
 
@@ -15492,6 +15495,12 @@ msgstr "{place}之战在第 {rounds} 天中止：{raider_realm}的大军撤兵�
 
 msgid "letter.battle.battle_end_withdrawn_ours"
 msgstr "{place}之战在第 {rounds} 天中止：{player_realm}的人马撤离，战场留在了{raider_realm}的大军手中。"
+
+msgid "letter.battle.battle_end_withdrawn_ours_rebels"
+msgstr "{place}之战在第 {rounds} 天中止：{player_realm}的人马撤离，战场留在了叛军手中。"
+
+msgid "letter.battle.battle_end_withdrawn_rebels"
+msgstr "{place}之战在第 {rounds} 天中止：叛军撤走，战场留在了{player_realm}的人手中。"
 
 msgid "letter.battle.battle_end_won"
 msgstr "{place}之战在第 {rounds} 天结束：{player_realm}的旗帜占据了战场。"
@@ -15613,11 +15622,20 @@ msgstr "{text}国王不在场，指挥官无权答应任何条件。"
 msgid "letter.battle.host_news_advance"
 msgstr "{raider_realm}的人马已在{place}附近越过边境。"
 
+msgid "letter.battle.host_news_advance_rebels"
+msgstr "叛军已在{place}附近拔营，正在行军。"
+
 msgid "letter.battle.host_news_deploying"
 msgstr "{raider_realm}的先头纵队已抵达{place}；大军仍在城前展开。"
 
+msgid "letter.battle.host_news_deploying_rebels"
+msgstr "叛军的先头纵队已抵达{place}；大队仍在城前展开。"
+
 msgid "letter.battle.host_news_moves_on"
 msgstr "{raider_realm}的大军在{place}留下守军，又开拔了。"
+
+msgid "letter.battle.host_news_moves_on_rebels"
+msgstr "叛军在{place}留下守军，又开拔了。"
 
 msgid "letter.battle.host_news_raid"
 msgstr "{raider_realm}的人马在{place}一带四处流窜，见什么烧什么，见什么抢什么。"
@@ -15625,14 +15643,23 @@ msgstr "{raider_realm}的人马在{place}一带四处流窜，见什么烧什么
 msgid "letter.battle.host_news_retreat"
 msgstr "{raider_realm}在{place}附近的大军正在后撤。"
 
+msgid "letter.battle.host_news_retreat_rebels"
+msgstr "{place}附近的叛军正在后撤。"
+
 msgid "letter.battle.host_news_siege"
 msgstr "{raider_realm}的大军已在{place}城前扎营：该城被围。"
+
+msgid "letter.battle.host_news_siege_rebels"
+msgstr "叛军已在{place}城前扎营：该城被围。"
 
 msgid "letter.battle.host_news_title"
 msgstr "敌军消息"
 
 msgid "letter.battle.host_news_withdraw"
 msgstr "{raider_realm}在{place}附近的人马已掉头回国。"
+
+msgid "letter.battle.host_news_withdraw_rebels"
+msgstr "{place}附近的叛军已掉头返回自己的领地。"
 
 #. {prisoners}: a count
 msgid "letter.battle.militia_fallen_freed"
@@ -15688,26 +15715,50 @@ msgstr "我军斥候来报"
 msgid "letter.battle.siege_begin"
 msgstr "{raider_realm}的大军已合围{town}，守军实力为 {defend}。该城每天失守千分之 {gain}。"
 
+msgid "letter.battle.siege_begin_rebels"
+msgstr "叛军已合围{town}，守军实力为 {defend}。该城每天失守千分之 {gain}。"
+
 msgid "letter.battle.siege_fallen"
 msgstr "{town}被围 {days_as_days}后，落入{raider_realm}大军之手。残余的守军撤出城外。"
+
+msgid "letter.battle.siege_fallen_rebels"
+msgstr "{town}被围 {days_as_days}后，落入叛军之手。残余的守军撤出城外。"
 
 msgid "letter.battle.siege_fallen_slain"
 msgstr "{town}被围 {days_as_days}后，落入{raider_realm}大军之手。守军无一幸存。"
 
+msgid "letter.battle.siege_fallen_slain_rebels"
+msgstr "{town}被围 {days_as_days}后，落入叛军之手。守军无一幸存。"
+
 msgid "letter.battle.siege_liberated"
 msgstr "{town}重获自由：{raider_realm}的大军已经离开，各庄园归还原来的家族。"
+
+msgid "letter.battle.siege_liberated_rebels"
+msgstr "{town}重获自由：叛军已经离开，各庄园归还原来的家族。"
 
 msgid "letter.battle.siege_lifted"
 msgstr "{town}之围已解：{raider_realm}的大军已经撤走。"
 
+msgid "letter.battle.siege_lifted_rebels"
+msgstr "{town}之围已解：叛军已经撤走。"
+
 msgid "letter.battle.siege_repulsed"
 msgstr "对{town}的强攻被击退：{raider_realm}的大军失去已夺阵地中的千分之 {lost}，该城目前失守千分之 {progress}。"
+
+msgid "letter.battle.siege_repulsed_rebels"
+msgstr "对{town}的强攻被击退：叛军失去已夺阵地中的千分之 {lost}，该城目前失守千分之 {progress}。"
 
 msgid "letter.battle.siege_starving"
 msgstr "{town}的存粮已尽。饥饿如今在替{raider_realm}的大军作战，该城失守得更快了。"
 
+msgid "letter.battle.siege_starving_rebels"
+msgstr "{town}的存粮已尽。饥饿如今在替叛军作战，该城失守得更快了。"
+
 msgid "letter.battle.siege_undefended"
 msgstr "{town}已无守军：{raider_realm}的人马径直走进城来，见什么拿什么。"
+
+msgid "letter.battle.siege_undefended_rebels"
+msgstr "{town}已无守军：叛军径直走进城来，见什么拿什么。"
 
 msgid "letter.battle_event.metric"
 msgstr "{text}{metric}：{delta_signed}。"
@@ -15849,6 +15900,12 @@ msgstr "第 {from}–{to} 天"
 
 msgid "letter.label.battlefield_decision"
 msgstr "战场决断"
+
+msgid "letter.label.beside_parted"
+msgstr "已从叛军身旁撤出"
+
+msgid "letter.label.beside_still"
+msgstr "仍在叛军身旁"
 
 msgid "letter.label.bond_contentment"
 msgstr "民心"
@@ -16333,6 +16390,12 @@ msgstr "{town}的存粮已空：驻军改由{from}供给。"
 msgid "letter.supply.town_low"
 msgstr "{town}只能再供给{regiment} {days_as_days}。"
 
+msgid "letter.text.beside_parted"
+msgstr "{items}。到{date}为止（含当日），原先同营的叛军不会攻击他们。"
+
+msgid "letter.text.beside_still"
+msgstr "{items}。他们有事在身，走不开，今日就可能遭叛军攻击。"
+
 msgid "letter.text.debate_axis"
 msgstr "{axis}"
 
@@ -16353,6 +16416,9 @@ msgstr "{reason}（{change_signed}）"
 
 msgid "letter.text.person"
 msgstr "{character}"
+
+msgid "letter.text.regiment_at"
+msgstr "{regiment}（{place}）"
 
 msgid "letter.the_field"
 msgstr "战场"
@@ -17221,6 +17287,9 @@ msgstr "语气：{tone}"
 
 msgid "opinion.reason.town_lost"
 msgstr "{town}落入劫掠者之手（{stance}{axis}）"
+
+msgid "opinion.reason.town_lost_rebels"
+msgstr "{town}落入叛军之手（{stance}{axis}）"
 
 msgid "opinion.reason.town_taken"
 msgstr "从{kingdom}手中夺取{town}（{stance}{axis}）"
@@ -18851,6 +18920,9 @@ msgstr "{town}城前一架攻城器械报废：剩 {left} 架"
 msgid "siege.host"
 msgstr "{raider_realm}的{role}军"
 
+msgid "siege.host_rebels"
+msgstr "叛军"
+
 msgid "siege.reason.liberated"
 msgstr "光复：{by}从{occupier}手中夺回{town}"
 
@@ -18890,6 +18962,9 @@ msgstr "{kingdom_label}的军团"
 
 msgid "sighting.host"
 msgstr "{raider_realm}的大军"
+
+msgid "sighting.host_rebels"
+msgstr "叛军"
 
 msgid "sighting.rumour"
 msgstr "边境传闻，{ago}"
@@ -21904,6 +21979,9 @@ msgstr "战利品：{host}在{place}溃败"
 
 msgid "world.reason.town_lost_morale"
 msgstr "−{points}：{town}落入劫掠者之手"
+
+msgid "world.reason.town_lost_morale_rebels"
+msgstr "−{points}：{town}落入叛军之手"
 
 msgid "world.reason.town_lost_treasury"
 msgstr "{town}被{host}夺走"
