@@ -8,6 +8,7 @@ const StateRules := preload("res://tools/state_rules.gd")
 
 const ANSEL := "char_player_ansel_harrow"
 const EDGAR := "char_lord_edgar"
+const CORINA := "char_lady_corina"
 const BRANDT := "char_marshal"
 const CHANCELLOR := "char_chancellor"
 const DUKE := "char_duke_tomas"
@@ -60,18 +61,18 @@ func test_an_order_without_a_mode_is_a_reprimand() -> void:
 
 
 func test_whom_the_king_may_not_send_away() -> void:
-	FactionSystem.found(data, s, PARTY, "petition", 45, [EDGAR])
+	FactionSystem.found(data, s, PARTY, "petition", 45, [CORINA])
 	assert_eq(__why(ANSEL), "")
 	assert_eq(__why(KING), "order.refused.punish_king")
 	assert_eq(__why("char_king_osric"), "order.refused.punish_out_of_reach", "a foreigner")
 	assert_eq(__why("nobody"), "order.refused.no_target_character")
 	assert_eq(__why(BRANDT), "order.refused.punish_no_successor", "nobody can be asked to his seat")
 	assert_eq(__why("char_queen"), "order.refused.punish_unsettled", "the chapter needs her")
-	assert_eq(__why(EDGAR), "order.refused.punish_unsettled", "while the Duke's party stands")
+	assert_eq(__why(CORINA), "order.refused.punish_unsettled", "while the Duke's party stands")
 	FactionSystem.end(data, s, PARTY, "it broke up")
-	assert_eq(__why(EDGAR), "")
-	EventEffects.apply("leave_court:%s:gone" % EDGAR, s, data)
-	assert_eq(__why(EDGAR), "order.refused.punish_out_of_reach", "he has left already")
+	assert_eq(__why(CORINA), "")
+	EventEffects.apply("leave_court:%s:gone" % CORINA, s, data)
+	assert_eq(__why(CORINA), "order.refused.punish_out_of_reach", "she has left already")
 
 
 ## The refusal is the same for one who hides in a faction as for one who stands in none.
@@ -125,7 +126,7 @@ func test_the_kins_feud_does_not_heal() -> void:
 	assert_has(kin, EDGAR)
 	assert_has(kin, BRANDT)
 	assert_does_not_have(kin, ANSEL)
-	assert_does_not_have(kin, "char_lady_corina", "another house")
+	assert_does_not_have(kin, CORINA, "another house")
 	var before := (s.characters[EDGAR] as Character).opinion
 	sys.execute(__exile(ANSEL), s)
 	assert_eq((s.characters[EDGAR] as Character).opinion - before, int(data.bal("feud_opinion")))

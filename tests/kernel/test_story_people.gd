@@ -46,7 +46,7 @@ func test_the_dukes_friends_are_needed_while_his_party_stands() -> void:
 		for who: String in ["char_lady_corina", "char_lord_edgar", AYMER]:
 			assert_true(StoryPeople.needed(data, one, who), "%s, month %d" % [who, month])
 		FactionSystem.end(data, one, PARTY, "it broke up")
-		for who: String in ["char_lady_corina", "char_lord_edgar", AYMER]:
+		for who: String in ["char_lady_corina", AYMER]:
 			assert_eq(StoryPeople.needed(data, one, who), month < 14, "%s, over in month %d" % [who, month])
 
 
@@ -61,7 +61,7 @@ func test_whoever_a_scene_names_has_a_row() -> void:
 		if c.kingdom != realm or c.category in ["player", "officer"] and not who in SIX:
 			continue
 		for scene: String in data.event_scenes_authored:
-			if scene.begins_with("c0_") and String(data.event_scenes_authored[scene]).contains(__called(c)):
+			if not scene.begins_with("ev_") and String(data.event_scenes_authored[scene]).contains(__called(c)):
 				assert_true(data.story_needs.has(who), "%s is in %s" % [who, scene])
 
 
@@ -82,6 +82,18 @@ func test_no_scene_comes_after_the_story_is_done_with_somebody_in_it() -> void:
 					continue
 				var in_time := scene < String(first_after[need.from_tick])
 				assert_true(in_time or (need.done_when != "always" and FactionSystem.is_beat(data, scene)), "%s is in %s" % [who, scene])
+
+
+## The war's scenes come as late as the third year, whatever became of the Duke's party.
+func test_whoever_a_scene_of_the_war_names_is_needed_to_the_end() -> void:
+	s.tick = PROLOGUE_MONTHS
+	var named := {}
+	for who: String in data.story_needs:
+		for scene: String in data.event_scenes_authored:
+			if scene.begins_with("war_") and String(data.event_scenes_authored[scene]).contains(__called(s.characters[who])):
+				named[who] = scene
+				assert_true(StoryPeople.needed(data, s, who), "%s is in %s" % [who, scene])
+	assert_has(named, "char_lord_edgar")
 
 
 ## The name the scenes call somebody by: the given name, after any title.
