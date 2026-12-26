@@ -83,9 +83,9 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# the story, the events, the council's own affairs
 	"council": [
-		"Bond", "ChapterArcs", "ChapterCards", "ConcernScanner", "CouncilDebates", "CouncilLetters", "CouncilSeats",
+		"Bond", "ChapterArcs", "ChapterCards", "ConcernScanner", "CouncilDebates", "CouncilLetters", "CouncilPhase", "CouncilSeats",
 		"CourtTies", "EventEffects", "EventSystem", "FactionCourse", "FactionOrders", "Inquiries", "InquiryLetter",
-		"OrderCosts", "Punishments", "Revolts", "TriggerDsl", "WarBeats",
+		"OrderCosts", "Punishments", "RealmOrders", "RevoltClock", "Revolts", "TriggerDsl", "WarBeats",
 	],
 	# orders and their checks
 	"orders": [
@@ -99,7 +99,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# what a page or a card shows
 	"pages": [
-		"CourierCard", "FactionCards", "Ledger", "LedgerCards", "LedgerFlows", "LedgerLinks", "LedgerResolvers",
+		"Chronicle", "CourierCard", "FactionCards", "Ledger", "LedgerCards", "LedgerFlows", "LedgerLinks", "LedgerResolvers",
 		"MapCards", "MapObjects", "MapRegiments", "RealmCards", "SiegePage", "WarEconomy", "WarFolio", "WarGround",
 		"WarPieceSlip", "WarRoom",
 	],

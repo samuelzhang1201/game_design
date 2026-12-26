@@ -216,6 +216,7 @@ func test_the_cards_write_no_english_of_their_own() -> void:
 
 func test_the_screens_write_no_english_of_their_own() -> void:
 	session.run(&"next_tick")
+	clear_event()
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
@@ -227,7 +228,7 @@ func test_the_screens_write_no_english_of_their_own() -> void:
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)
 	found.append_array(_offences(r))
-	for tab: String in ["MANORS", "FAMILIES", "LAWS", "RELIGION", "MISSIVE"]:
+	for tab: String in ["MANORS", "CHRONICLE", "FAMILIES", "LAWS", "RELIGION", "MISSIVE"]:
 		r.bottom_bar().button(tab).pressed.emit()
 		await wait_process_frames(2)
 		found.append_array(_offences(r).map(func(o: String) -> String: return tab + " / " + o))
@@ -237,6 +238,7 @@ func test_the_screens_write_no_english_of_their_own() -> void:
 
 func test_the_rooms_and_panels_write_no_english_of_their_own() -> void:
 	session.run(&"next_tick")
+	clear_event()
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
@@ -263,6 +265,7 @@ func test_the_rooms_and_panels_write_no_english_of_their_own() -> void:
 func test_an_open_screen_follows_a_change_of_language() -> void:
 	TranslationServer.set_locale("en")
 	session.run(&"next_tick")
+	clear_event()
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
@@ -279,7 +282,7 @@ func test_an_open_screen_follows_a_change_of_language() -> void:
 		"MANOR": func() -> void: card.show_manor(cell),
 		"HOUSE": func() -> void: card.show_house(String(session.kernel.data.house_bindings.values()[0])),
 		"REGIMENT": func() -> void: card.show_target(MapTarget.regiment(_land_regiment())),
-		"MANORS": tab.bind("MANORS"), "FAMILIES": tab.bind("FAMILIES"),
+		"MANORS": tab.bind("MANORS"), "CHRONICLE": tab.bind("CHRONICLE"), "FAMILIES": tab.bind("FAMILIES"),
 		"LAWS": tab.bind("LAWS"), "RELIGION": tab.bind("RELIGION"), "MISSIVE": tab.bind("MISSIVE"),
 		"LETTER": func() -> void: r.missive_screen().select(letter.id),
 		"SPY REPORT": func() -> void: (r.find_child("MissiveReportPopup", true, false) as MissiveReportPopup).open(letter),
@@ -328,6 +331,9 @@ func test_an_open_stage_and_news_log_follow_a_change_of_language() -> void:
 		var queue: Array[ConversationBeats.Beat] = []
 		queue.assign(beats)
 		stage.start(queue, report)
+	session.fixture(func(s: GameState) -> void:   # an ambient one: the main story's would come over the other beats
+		s.pending_event = null
+		session.kernel.engine.events._fire("ev_01", s))
 	var headlines := [Msg.make("ui.shell.drafts_kept"), Msg.make("ui.shell.month_closes", {"crown_signed": 12, "lord_signed": -3}),
 		Msg.make("ui.map.army.awaits_orders", {"regiment": _land_regiment()})]
 	var opens := {"EVENT": play.bind([ConversationBeats.OfEvent.of(state.pending_event)]), "RECORD AND PLACE": stage.enter_council,

@@ -1,9 +1,12 @@
 class_name InfoScreen
 extends Control
-## Centered table overlay for the bottom bar's RELIGION / FAMILIES tabs
-## (LAWS is its own screen, LawsScreen): a
-## titled two-column table of kernel truth (metrics and office holders),
-## refreshed live on each new kernel revision while visible.
+## Centered overlay for the bottom bar's CHRONICLE / RELIGION / FAMILIES tabs
+## (LAWS is its own screen, LawsScreen), refreshed live on each new kernel
+## revision while visible. RELIGION and FAMILIES are a titled table of kernel
+## truth (metrics and office holders); CHRONICLE is a column for each story of
+## the chapter that has opened (Chronicle).
+
+const STORY := preload("res://scenes/panels/chronicle_story.tscn")
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
@@ -11,6 +14,8 @@ var session: Session
 
 var _title: Label
 var _grid: GridContainer
+var __stories: HBoxContainer
+var __nothing_yet: Label
 var _current_tab := ""
 
 func _enter_tree() -> void:
@@ -22,6 +27,8 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	_title = $Panel/Col/Title
 	_grid = $Panel/Col/Table
+	__stories = $Panel/Col/Stories
+	__nothing_yet = $Panel/Col/NothingYet
 	($Panel/Col/CloseButton as Button).pressed.connect(func() -> void: hide())
 	session.on(&"revision", func() -> void:
 		if visible and _current_tab != "":
@@ -48,7 +55,12 @@ func _render() -> void:
 	if session.kernel.state == null:
 		return
 	_title.text = Words.say(session.kernel.data, session.kernel.state, "ui.scene.hud.bottom_bar.bar.row." + _current_tab.to_lower() + ".text")
-	_grid.visible = true
+	_grid.visible = _current_tab != "CHRONICLE"
+	__stories.visible = not _grid.visible
+	__nothing_yet.visible = false
+	if __stories.visible:
+		__show_stories()
+		return
 	for child in _grid.get_children():
 		child.queue_free()
 	# Most tabs are a name/value pair; a tab that needs more (FAMILIES) says
@@ -63,6 +75,22 @@ func _render() -> void:
 			_grid.add_child(label)
 	for row in _rows_for(_current_tab):
 		_add_row_cells(row)
+
+## A column a story. A story never leaves the CHRONICLE once it has opened, so a column is
+## filled again rather than made again, and its list stays where the player scrolled it.
+func __show_stories() -> void:
+	var stories := Chronicle.stories(session.kernel.data, session.kernel.state)
+	__stories.visible = not stories.is_empty()
+	__nothing_yet.visible = stories.is_empty()
+	while __stories.get_child_count() > stories.size():
+		var spare := __stories.get_child(-1)
+		__stories.remove_child(spare)
+		spare.queue_free()
+	for i in stories.size():
+		if i == __stories.get_child_count():
+			__stories.add_child(STORY.instantiate())
+		(__stories.get_child(i) as ChronicleStory).fill(session.kernel.data, session.kernel.state, stories[i])
+
 
 func _add_row_cells(row: Array) -> void:
 	for i in row.size():
@@ -146,3 +174,8 @@ func current_tab() -> String:
 
 func table() -> GridContainer:
 	return _grid
+
+func stories() -> Array[ChronicleStory]:
+	var out: Array[ChronicleStory] = []
+	out.assign(__stories.get_children())
+	return out

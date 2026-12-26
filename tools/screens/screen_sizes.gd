@@ -158,6 +158,7 @@ func __age() -> void:
 				break
 			var decision := out.decision
 			__session.run(&"resolve_battle_decision", [String(decision["token"]), orders.of(decision["choices"])])
+	__answer(orders)   # an event of the main story would open the talk over the court
 
 
 func __answer(orders: RandomOrders) -> void:
@@ -215,7 +216,7 @@ func __tour() -> void:
 	await __open("ARMIES", func() -> void: pass)
 	await __menus(land)
 	__root.set_army_view(false)
-	for name: String in ["FAMILIES", "RELIGION"]:
+	for name: String in ["CHRONICLE", "FAMILIES", "RELIGION"]:
 		await __open(name, tab.bind(name))
 	tab.call("RELIGION")
 	tab.call("LAWS")

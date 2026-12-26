@@ -21,6 +21,7 @@ func before_all() -> void:
 func before_each() -> void:
 	s = SuiteData.campaign(data, 7)
 	s.tick = 17
+	s.council_phase_kept = CouncilPhase.GUIDED   # the council proposes orders for ever
 	s.metrics["treasury"] = 20000.0
 	LawDecrees.impose(data, s, "tax_rate", "5")
 	FactionSystem.found(data, s, PARTY, "petition", 75, [CORINA, EDGAR, "?" + QUEEN])

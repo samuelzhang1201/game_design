@@ -1,0 +1,76 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/chronicle_story.gd" id="1_story"]
+[ext_resource type="Script" path="res://scripts/ui/scroll_fade.gd" id="2_fade"]
+
+[node name="ChronicleStory" type="MarginContainer"]
+editor_description = "One story's column on the CHRONICLE, instanced a story at a time by InfoScreen; ChronicleStory fills its words from the kernel."
+custom_minimum_size = Vector2(344, 0)
+script = ExtResource("1_story")
+
+[node name="Col" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Name" type="Label" parent="Col"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+theme_override_font_sizes/font_size = 20
+text = "…"
+
+[node name="Stage" type="Label" parent="Col"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "…"
+
+[node name="Since" type="Label" parent="Col"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardHint"
+text = "…"
+
+[node name="Stands" type="Label" parent="Col"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DashLine"
+text = "…"
+autowrap_mode = 3
+
+[node name="Help" type="Label" parent="Col"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"InfoLabel"
+theme_override_font_sizes/font_size = 15
+text = "…"
+autowrap_mode = 3
+
+[node name="Moved" type="Label" parent="Col"]
+layout_mode = 2
+theme_type_variation = &"CardSection"
+text = "What moved it"
+
+[node name="Scroll" type="ScrollContainer" parent="Col"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 190)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Moves" type="VBoxContainer" parent="Col/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Over" type="Control" parent="."]
+editor_description = "What lies over the column and scrolls with nothing: the fade at the scroll's foot, placed each frame."
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ScrollFade" type="Control" parent="Over" node_paths=PackedStringArray("scroll")]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("2_fade")
+scroll = NodePath("../../Col/Scroll")

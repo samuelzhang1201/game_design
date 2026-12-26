@@ -75,10 +75,13 @@ func _ready() -> void:
 	refresh()
 
 
-var __refresh_later := FrameWork.new(FrameWork.For.DAY, func() -> bool:
+var __refresh_later := FrameWork.new(FrameWork.For.DAY, __refresh_step)
+
+
+func __refresh_step() -> bool:
 	if is_inside_tree():
 		refresh()
-	return true)
+	return true
 
 
 func refresh() -> void:

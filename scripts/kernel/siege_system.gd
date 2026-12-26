@@ -597,6 +597,8 @@ static func _crown_hold_day(repo: DataRepository, state: GameState, town: String
 	var why := ""
 	if cell >= 0 and occ.took_cell(cell) and MapManors.owner_of(repo, state, cell) != occ.house:
 		why = "the town was taken back"
+	elif MapOwnership.owner_of(repo, state, repo.province_of_burg(town)) == occ.occupier:
+		why = "its province is the crown's again"
 	elif not state.regiments.keys().any(func(c: Variant) -> bool:
 			return not Units.is_naval(repo, String(c), state) \
 				and ArmySystem.fit_count(repo, state, String(c)) > 0 and SiegeGround.at_town(repo, state, String(c), town)):
