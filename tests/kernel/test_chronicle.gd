@@ -111,6 +111,7 @@ func test_a_lost_town_moves_the_wars_story() -> void:
 	EventState.edit_of(s).once.append("war_02e")
 	ChapterArcs.settle_month(data, s)
 	var was := __story(s, SPEARS).moves.size()
+	s.tick = 23
 	var towns := TownStores.realm_towns(data, s)
 	s.town_losses.append(TownTake.Loss.lost(String(towns[0]), Play.host(data, RaidHost.ROLE_MAIN), s.absolute_day()))
 	var story := __story(s, SPEARS)

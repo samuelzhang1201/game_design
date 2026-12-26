@@ -95,18 +95,18 @@ static func __figures(repo: DataRepository, arc: String, outcome: String) -> Dic
 	return {}
 
 
+## Within a month what others did comes before the answers and the stages: a town is lost before the
+## scene that answers it, and who came or went is why the party's stage changed.
 static func __moves(repo: DataRepository, state: GameState, arc: String) -> Array[Move]:
-	var record := state.arcs[arc]
 	var out: Array[Move] = []
-	if arc == __WAR:   # first, since a town is lost before the scene that answers it
+	if arc == __WAR:
 		out.append_array(__of_towns(repo, state))
-	for by in record.moves:
-		out.append(Move.new(by.tick, __because(by.reason) if by.event_id == "" else __answer(repo, by),
-			__stage(repo, by.stage) if by.stage != "" else Msg.ok()))
 	if repo.factions.has(arc) and state.factions.has(arc):
 		out.append_array(__of_faction(repo, state, arc))
-	# by month, and within a month in the order they were put here
-	var at := {}
+	for by in state.arcs[arc].moves:
+		out.append(Move.new(by.tick, __because(by.reason) if by.event_id == "" else __answer(repo, by),
+			__stage(repo, by.stage) if by.stage != "" else Msg.ok()))
+	var at := {}   # the order they were put in
 	for i in out.size():
 		at[out[i]] = i
 	out.sort_custom(func(a: Move, b: Move) -> bool: return a.tick > b.tick if a.tick != b.tick else at[a] > at[b])
