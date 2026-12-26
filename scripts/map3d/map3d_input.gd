@@ -21,6 +21,7 @@ var selection: Map3DSelection
 var picker: Map3DPicker
 var hud: Map3DHud
 var duel_show: Map3DDuelShow  ## the champions' duel (the units layer's): while it plays, a left click is its
+var rite_show: Map3DRiteShow  ## the king's rite, likewise
 var _press_pos := Vector2.ZERO
 var _dragging := false
 var _press_on_hud := false
@@ -44,6 +45,7 @@ func bind(p_area: Control, p_aim: Map3DAim, p_rig: Map3DCameraRig, p_repo: DataR
 	picker = p_picker
 	hud = p_hud
 	duel_show = p_units.duel_show if p_units != null else null
+	rite_show = p_units.rite_show if p_units != null else null
 	route.bind(p_aim, p_units, p_rig, p_game)
 
 
@@ -84,8 +86,8 @@ func _button(mb: InputEventMouseButton) -> bool:
 		rig.zoom_at(mb.position, rig.cam.distance * pow(repo.bal("map3d_zoom_factor"), steps))
 		return true
 	if mb.button_index == MOUSE_BUTTON_LEFT:
-		if mb.pressed and duel_show != null and duel_show.take_click(mb):
-			_press_on_hud = true  # a click that ends the champions' duel is the show's, its release too
+		if mb.pressed and (duel_show != null and duel_show.take_click(mb) or rite_show != null and rite_show.take_click(mb)):
+			_press_on_hud = true  # a click that ends a show before a battle is the show's, its release too
 			return true
 		if mb.pressed and hud.compass_rect().has_point(mb.position):
 			rig.start_north()

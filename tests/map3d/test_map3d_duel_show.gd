@@ -5,56 +5,14 @@ extends GutTest
 ## seconds, a click ending it. It reads no battle state.
 
 const SuiteData := preload("res://tests/suite_data.gd")
-const Play := preload("res://tests/invasion_play.gd")
-const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
+const Field := preload("res://tests/fixtures/drawn_field.gd")
 const Rows := preload("res://tests/view_rows.gd")
-const FLAGS := "res://assets/2D/flags/realms/national_flags.tres"
 const STEP := 0.1
 
 
-func _ctx(repo: DataRepository, state: GameState) -> Map3DContext:
-	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
-	ctx.game.state_fn = func() -> GameState: return state
-	ctx.cam.view_size = Vector2(2560, 1600)
-	ctx.cam.camera = Camera3D.new()
-	add_child_autofree(ctx.cam.camera)
-	ctx.cam.camera.position = Vector3(0, 500, 500)
-	ctx.cam.camera.look_at(Vector3.ZERO)
-	return ctx
-
-
-func _layer(ctx: Map3DContext) -> Map3DLayerUnits:
-	var layer := Map3DLayerUnits.new()
-	layer.realm_flags = load(FLAGS)
-	add_child_autofree(layer)
-	layer.bind(ctx, ctx.cam, ctx.game)
-	layer.shown = true
-	layer.refresh()
-	return layer
-
-
-## The fixture's field battle the day after its contact, both units in their cells on the stand-off's
-## lines, `gap_m` of open ground between them, the camera on it: {repo, state, ctx, layer, own, foe}.
+## The fixture's field battle, drawn: DrawnField.stand.
 func _field(gap_m := 3000) -> Dictionary:
-	var repo := SuiteData.with_standoff(SuiteData.open_country(Play.open_on_invasion(SuiteData.repo())))
-	repo.balance["battle_standoff_gap_m"] = gap_m
-	repo.balance["battle_deploy_step_m"] = gap_m + 1000  # both reach their lines within the day
-	var state := Scenario.contact(repo, 10)
-	var foe := String(state.foes.keys()[0])
-	var own := ""
-	for code: String in state.regiments:
-		if Vector2(state.regiments[code].x_m, state.regiments[code].y_m).distance_to(
-				Vector2(state.foes[foe].x_m, state.foes[foe].y_m)) < 2000:
-			own = code
-	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
-	state.day += 1
-	BattleDeployment.deploy_day(repo, state, state.battles[0])
-	assert_eq((state.battles[0].ground.formed_day as Dictionary).size(), 2, "both are drawn up")
-	var ctx := _ctx(repo, state)
-	var at := ctx.to_world(Units.position_of(repo, state, Units.row(repo, own, state)))
-	ctx.cam.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
-	ctx.cam.camera.look_at(Vector3(at.x, 0.0, at.y))
-	return {"repo": repo, "state": state, "ctx": ctx, "layer": _layer(ctx), "own": own, "foe": foe}
+	return Field.stand(self, gap_m)
 
 
 ## A `duel_shows` row (BattlePresentation.map_snapshot) of the fixture's battle, where the crown is "def":

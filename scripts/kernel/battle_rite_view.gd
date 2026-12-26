@@ -47,6 +47,23 @@ static func result(repo: DataRepository, state: GameState, line: Dictionary) -> 
 	return out
 
 
+## The rite the king did over `battle` today, before any round, for the map; null for none.
+static func show(repo: DataRepository, state: GameState, battle: Battle) -> BattleMapView.RiteShow:
+	var rites := battle.talk.rites
+	if battle.rounds != 0 or rites == null or rites.king == null or rites.day != state.absolute_day():
+		return null
+	var crown := BattleParley.crown_side(state, battle)
+	var out := BattleMapView.RiteShow.new()
+	out.key = "rite:%d" % battle.id
+	out.kind = rites.king.kind
+	var line: Array = battle.side(crown).units
+	out.line_codes.assign(line.filter(func(code: String) -> bool: return state.regiments.has(code)))
+	out.king_code = state.king_state.follow_code if state.king_state.follow_code in line else BattleEnvoysView.rides_from(state, battle, crown)
+	out.man_code = BattleParley.unit_of(state, battle, crown, rites.king.man) if rites.king.man != "" else ""
+	out.realm = repo.resolve_realm("player_realm")
+	return out
+
+
 ## The rite as one line of the day's letter.
 static func letter(line: Dictionary, place: Variant) -> Dictionary:
 	return MissiveLog.letter_words("rite_" + String(line["rite"]), {"character": line["man"], "place": place})

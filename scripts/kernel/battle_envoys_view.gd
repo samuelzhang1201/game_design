@@ -63,15 +63,15 @@ static func meeting(repo: DataRepository, state: GameState, battle: Battle) -> B
 	var crown := BattleParley.crown_side(state, battle)
 	var show := BattleMapView.EnvoyShow.new()
 	show.key = pending.token
-	show.crown_code = __rides_from(state, battle, crown)
-	show.enemy_code = __rides_from(state, battle, BattleParley.other_side(crown))
+	show.crown_code = rides_from(state, battle, crown)
+	show.enemy_code = rides_from(state, battle, BattleParley.other_side(crown))
 	show.crown_realm = ArmySystem.realm_of(repo, show.crown_code, state)
 	show.enemy_realm = ArmySystem.realm_of(repo, show.enemy_code, state)
 	return show
 
 
 ## The unit `side`'s envoy rides from: its commander's, else its first.
-static func __rides_from(state: GameState, battle: Battle, side: String) -> String:
+static func rides_from(state: GameState, battle: Battle, side: String) -> String:
 	var code := BattleParley.unit_of(state, battle, side, battle.side(side).commander)
 	return code if code != "" else String((battle.side(side).units as Array)[0])
 

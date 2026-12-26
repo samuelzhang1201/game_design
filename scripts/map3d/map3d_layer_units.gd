@@ -90,6 +90,7 @@ var __fans_of: Array = []  ## what the scouting fans were last cut from
 var _marks: Map3DTacticMarks  ## a tactic's places, laid while the player points at it
 var duel_show := Map3DDuelShow.new()  ## the champions' duel before a battle; Map3DInput hands it a click
 var envoy_show := Map3DEnvoyShow.new()  ## the envoys who meet between the lines before it
+var rite_show := Map3DRiteShow.new()  ## what the king does for his men before it; Map3DKing plays his own part
 
 
 func _init() -> void:
@@ -131,6 +132,7 @@ func apply_battle_snapshot(snapshot: BattleMapView) -> void:
 	_sync_battle_signals()
 	duel_show.apply(snapshot.duel_shows, _build.pieces)
 	envoy_show.apply(snapshot.envoy_shows, _build.pieces)
+	rite_show.apply(snapshot.rite_shows, _build.pieces)
 
 
 ## The ground its marching feet sound on.
@@ -150,6 +152,9 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 	envoy_show.bind(ctx, cam, realm_flags)
 	if envoy_show.get_parent() == null:
 		add_child(envoy_show)
+	rite_show.bind(ctx, cam, realm_flags, turn_deg_per_s)
+	if rite_show.get_parent() == null:
+		add_child(rite_show)
 	if not cam.camera_moved.is_connected(_on_camera_moved):
 		cam.camera_moved.connect(_on_camera_moved)
 	for table: String in ART:

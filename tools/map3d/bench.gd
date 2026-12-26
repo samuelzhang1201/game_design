@@ -73,7 +73,9 @@ extends Node
 ##                       each, and the row prints both medians and the middle of the
 ##                       pairs' differences. The machine drifts by more between rows
 ##                       than a small layer costs. FireShadows is the shadows of the
-##                       fires (with --hour 0).
+##                       fires (with --hour 0). RiteShow (with --battle-arm) is the royal
+##                       banner's rite before the staged battle, the dearest of them: the king
+##                       and a bearer riding out; the clock stands, as it does in play.
 ##   --wall TOWN         the crown has walled that town (GameState.town_walls): frames it as --at does,
 ##                       so that --switch Walls prices the wall as it stands.
 ##   --wall-up TOWN      price the wall GOING UP instead: over that town, the frames after each of
@@ -139,6 +141,7 @@ const NOON := 12.0
 const SWITCHES := 16
 const SWITCH_FRAMES := 24
 const SWITCH_WARM := 45
+const RITE := "RiteShow"
 ## --zoom: the frames one zoom takes (the same poses every run, however slow a frame is),
 ## how many zooms, the slowest frames printed of each, and the heights priced settled.
 const ZOOM_FRAMES := 90
@@ -192,6 +195,8 @@ const BattleStage := preload("res://tools/screens/battle_stage.gd")
 ## --march's columns and --switch's layer ("" for none).
 var _march := 0
 var _switch := ""
+var _rite_on := false
+var _rites := 0  ## the rites played so far (--switch RiteShow)
 ## --wall's or --wall-up's town ("" for none).
 var _wall := ""
 ## --zoom: when the frame now running began to draw and had drawn (usec).
@@ -300,7 +305,8 @@ func _ready() -> void:
 		for i in 4:
 			await get_tree().process_frame
 		BattleStage.answer_pending(session)
-		session.clock.set_speed(1)  # the encounter stopped the clock: the battle plays on, as the recordings see it
+		# the encounter stopped the clock: the battle plays on, as the recordings see it, but not under a rite
+		session.clock.set_speed(0 if _switch == RITE else 1)
 		var ni := args.find("--battle-rounds")
 		var until := int(args[ni + 1]) if ni >= 0 and ni + 1 < args.size() else 0
 		while not session.kernel.state.battles.is_empty() \
@@ -476,8 +482,29 @@ func _measure_switch(stop: String) -> void:
 func __turn(on: bool) -> void:
 	if _switch == "FireShadows":
 		Map3DFireShadows.on = on
+	elif _switch == RITE:
+		__play_rite(on)
 	else:
 		_view.set_layer_visible(_switch, on)
+
+
+## The king rides out with the royal banner before the staged unit's line, or the show is ended.
+func __play_rite(on: bool) -> void:
+	var units := _view._units
+	if _rite_on and units.rite_show.riders().is_empty():
+		push_error("the rite did not play: its row prices nothing")
+	units.rite_show.finish()
+	_rite_on = on
+	if not on:
+		return
+	_rites += 1
+	var row := BattleMapView.RiteShow.new()
+	row.key = "bench:%d" % _rites
+	row.kind = BattleKingsRite.BANNER
+	row.king_code = _battle
+	row.realm = units.ctx.repo.resolve_realm("player_realm")
+	row.line_codes = [_battle]
+	units.rite_show.apply([row] as Array[BattleMapView.RiteShow], units._build.pieces)
 
 
 ## The wall of --wall's town with this share of its days done.

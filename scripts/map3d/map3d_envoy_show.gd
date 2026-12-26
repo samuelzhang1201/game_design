@@ -96,12 +96,11 @@ func __start() -> void:
 		if not (Map3DDuelShow.lined(crown) and Map3DDuelShow.lined(enemy)):
 			continue
 		__waiting.erase(row)
-		var scene := Map3DAssetCache.scene(Map3DCommanderFigure.SCENE)
-		if scene == null:
-			Map3DWorldLoader.warn_once("commander", "map3d units: no model at " + Map3DCommanderFigure.SCENE)
+		var riders: Array[Rider] = [__rider(row.crown_realm), __rider(row.enemy_realm)]
+		if riders.has(null):
 			continue
-		__meetings[row.key] = __meet([__rider(scene, row.crown_realm), __rider(scene, row.enemy_realm)],
-			Map3DDuelShow.front(__ctx, crown), Map3DDuelShow.front(__ctx, enemy), MapCoords.facing_vector(crown.battle.facing_deg))
+		__meetings[row.key] = __meet(riders, Map3DDuelShow.front(__ctx, crown), Map3DDuelShow.front(__ctx, enemy),
+			MapCoords.facing_vector(crown.battle.facing_deg))
 
 
 ## The meeting of two riders who set out from `ours` and `theirs`; `facing`: our line's, for two
@@ -131,19 +130,15 @@ func __meet(riders: Array[Rider], ours: Vector2, theirs: Vector2, facing: Vector
 	return meeting
 
 
-## A rider of `realm`, as large as a commander among his men in a battle (Map3DCommanderRider).
-func __rider(scene: PackedScene, realm: String) -> Rider:
-	var repo := __ctx.repo
+## A rider of `realm`; null when his model is missing.
+func __rider(realm: String) -> Rider:
+	var figure := Map3DCommanderFigure.rides_for(__ctx.repo, __flags, realm, self)
+	if figure == null:
+		return null
 	var out := Rider.new()
-	out.node = scene.instantiate() as Node3D
-	add_child(out.node)  # no owner: never saved into the authored scene
-	Map3DCommanderFigure.set_flag(out.node, Map3DNationalFlag.texture_for(repo, __flags, realm))
-	Map3DCommanderFigure.set_tint(out.node, repo, realm)
-	Map3DFigureFront.apply(out.node)  # drawn over houses and woods
-	out.anim = Map3DUnits.find_anim(out.node)
-	out.scale = Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), __cam.view_size.y,
-		Map3DGeometry.distance_for_bar(repo, __ctx.meta, repo.bal("map3d_zoom_start_scale"), __cam.view_size.y),
-		maxf(Map3DUnits.model_size(out.node).y, 0.01), repo.bal("map3d_commander_size"))
+	out.node = figure
+	out.anim = Map3DUnits.find_anim(figure)
+	out.scale = Map3DCommanderFigure.battle_scale(__ctx, __cam, figure)
 	return out
 
 

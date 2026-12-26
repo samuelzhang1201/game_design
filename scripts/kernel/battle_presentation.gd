@@ -438,6 +438,9 @@ static func map_snapshot(repo: DataRepository, state: GameState, realm: String) 
 		var meeting := BattleEnvoysView.meeting(repo, state, battle)
 		if meeting != null:
 			out.envoy_shows.append(meeting)
+		var rite := BattleRiteView.show(repo, state, battle)
+		if rite != null:
+			out.rite_shows.append(rite)
 		# A foe the crown sees in a fought battle fights: one clip for all, so it never tells its order.
 		if battle.rounds > 0:
 			for side: String in Battle.SIDES:

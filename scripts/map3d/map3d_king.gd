@@ -6,7 +6,8 @@ extends Node3D
 ##
 ## Riding with a regiment that is drawn up in a battle he is a man among its men: as small as they
 ## are, behind their rear rank. The kernel keeps a fighting unit's point at the battle's place, so
-## at his own point he would stand, a piece's size, between the two lines.
+## at his own point he would stand, a piece's size, between the two lines. A rite before the battle
+## takes him out before those men and back (Map3DRiteShow).
 
 @export var preview := false: set = set_preview
 @export var model: PackedScene
@@ -143,10 +144,16 @@ func step(delta: float) -> void:
 	var ref_m := Map3DGeometry.distance_for_bar(ctx.repo, ctx.meta, ctx.repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
 	var scale_m := Map3DUnits.scale_for(ctx.repo, ctx.repo.bal("map3d_fov_deg"), cam.view_size.y,
 		ref_m, _piece.build.height_m, size_ratio * (ctx.repo.bal("map3d_piece_size") if block == null else 1.0))
+	var part: Map3DRiteShow.Rider = null  # what a rite before the battle has him do
 	if block != null:
 		at = __behind(block, scale_m)
 		yaw = Map3DUnits.facing_yaw(MapCoords.facing_vector(block.battle.facing_deg))
 		moving = block.battle.marching
+		part = __units.rite_show.stage(Map3DRiteShow.Home.new(at, yaw, _piece.build.extent * scale_m, __gallop_m() * scale_m))
+	if part != null:
+		at = part.at
+		yaw = part.yaw
+		moving = part.moving
 	if _seated != [at, yaw, scale_m]:
 		_seated = [at, yaw, scale_m]
 		Map3DUnitRig.seat(ctx.repo, ctx.height_at, _piece, at, yaw, scale_m)
@@ -154,6 +161,8 @@ func step(delta: float) -> void:
 	var anim := _anim()
 	if anim != null:
 		var row := row_for(moving)
+		if part != null and part.situation != "":
+			row = Map3DAnimator.row_of(ctx.repo.map3d_animation, part.situation)
 		var action := row.action
 		var clip := Map3DAnimator.clip_named(anim, action)
 		if clip != "":
@@ -173,9 +182,12 @@ func step(delta: float) -> void:
 		_piece.build.extent.x * scale_m, cam.viewport_px_scale())
 
 
-## The battle block of the regiment he rides with, null when he rides with none or it is in no battle.
+## The battle block he stands with: the one before which he does a rite, else that of the regiment he
+## rides with; null when he rides with none or it is in no battle.
 func __block() -> Map3DPiece:
-	var code := _snapshot.king.follow_code
+	var code := __units.rite_show.king_code() if __units != null else ""
+	if code == "":
+		code = _snapshot.king.follow_code
 	var piece := __units.built_piece(code) if __units != null and code != "" else null
 	return piece if piece != null and piece.in_battle() and not piece.battle.groups.is_empty() else null
 
@@ -194,6 +206,13 @@ func __behind(block: Map3DPiece, k: float) -> Vector2:
 	var aside := 2.0 * half.y if Map3DCommanderRider.of_piece(block) != null else 0.0
 	return Map3DCommanderRider.rear_of(points, tails, face) + Vector2(-face.y, face.x) * aside \
 		- face * Map3DCommanderRider.lead_m(_piece.build.extent.y, ctx.repo.bal("map3d_commander_rear_gap"), k)
+
+
+## The model metres a second his gallop covers.
+func __gallop_m() -> float:
+	var anim := _anim()
+	var clip := Map3DAnimator.clip_named(anim, Map3DAnimator.row_of(ctx.repo.map3d_animation, Map3DSituations.KING_RIDING).action) if anim != null else ""
+	return stride_m / anim.get_animation(clip).length if clip != "" else stride_m
 
 
 ## The king's AnimationPlayer, null before his figure is made (or with none).

@@ -9,6 +9,7 @@ var map_units: Dictionary[String, String] = {}
 var battle_signals: Array[Flag] = []
 var duel_shows: Array[DuelShow] = []
 var envoy_shows: Array[EnvoyShow] = []
+var rite_shows: Array[RiteShow] = []
 var fields: Array[Site] = []
 
 
@@ -50,6 +51,17 @@ class EnvoyShow:
 	var enemy_code := ""
 	var crown_realm := ""
 	var enemy_realm := ""
+
+
+## What the king did for his men on this day (BattleRite.KingsRite), to be played once.
+class RiteShow:
+	extends RefCounted
+	var key := ""
+	var kind := ""
+	var king_code := ""  ## the unit before which he does it
+	var man_code := ""  ## the banneret's, "" for another rite
+	var realm := ""  ## the crown's, whose flag is unfurled
+	var line_codes: Array[String] = []  ## every unit of the crown's there
 
 
 ## One battle of the crown's: where it is, and the units in it the crown sees.

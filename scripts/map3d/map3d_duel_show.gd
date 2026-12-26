@@ -45,14 +45,6 @@ class Call:
 		kind = p_kind
 
 
-## A man of the winner's line still to raise his weapon.
-class Cheer:
-	var at := 0.0
-	var anim: AnimationPlayer
-	var clip := ""
-	var blend_s := 0.0
-
-
 var __ctx: Map3DContext
 var __cam: Map3DCameraView  ## the view the champions' scale follows and their sounds are heard from
 var __duels: Map3DDuelDriver  ## the layer's front-rank duels: their bursts and blow sounds (null: none)
@@ -65,7 +57,7 @@ var __riders: Array[Map3DDuelRider] = []  ## the two champions, the crown's firs
 var __blows: Array[Landing] = []  ## the blows still to land, in time order
 var __calls: Array[Call] = []  ## the parley's calls still to sound, in time order
 var __crown: Node3D  ## the crown's block, where its calls sound from
-var __cheers: Array[Cheer] = []  ## the winner's line's figures still to raise their weapons, in time order
+var __cheer := Map3DLineCheer.new()  ## the winner's line's figures still to raise their weapons
 
 
 func _init() -> void:
@@ -105,7 +97,7 @@ func finish() -> void:
 	__riders.clear()
 	__blows.clear()
 	__calls.clear()
-	__cheers.clear()
+	__cheer.clear()
 
 
 ## A left click while a duel plays ends it; whether the click was the show's.
@@ -149,7 +141,7 @@ static func lined(piece: Map3DPiece) -> bool:
 
 ## Lays out the whole duel of `row` between the blocks `crown` and `enemy`, and poses its first frame.
 func __begin(row: BattleMapView.DuelShow, crown: Map3DPiece, enemy: Map3DPiece) -> void:
-	var champions: Array[Map3DPiece] = [__new_champion(__ctx.repo), __new_champion(__ctx.repo)]
+	var champions: Array[Map3DDuelRider] = [Map3DDuelRider.champion(__ctx, __cam, crown, self), Map3DDuelRider.champion(__ctx, __cam, enemy, self)]
 	if champions.has(null):
 		return  # no model to ride (Map3DFormation warned)
 	var repo := __ctx.repo
@@ -158,7 +150,7 @@ func __begin(row: BattleMapView.DuelShow, crown: Map3DPiece, enemy: Map3DPiece) 
 	if u == Vector2.ZERO:
 		u = MapCoords.facing_vector(crown.battle.facing_deg)
 	var mid := (fronts[0] + fronts[1]) / 2.0
-	__riders = [__rider(champions[0], crown), __rider(champions[1], enemy)]
+	__riders = champions
 	var spacing := Map3DDuel.pair_spacing(__riders[0].duellist, __riders[1].duellist, repo.bal("map3d_duel_close_h"),
 		repo.bal("map3d_melee_press_h"), repo.bal("map3d_melee_skin_m"))
 	var clear := __riders[0].length  # a horse's length off each front
@@ -204,55 +196,10 @@ func __begin(row: BattleMapView.DuelShow, crown: Map3DPiece, enemy: Map3DPiece) 
 	__fate(row.fate, won, t, fronts, u, clear)
 	__crown = crown.node()
 	__calls = [Call.new(0.0, "HORN"), Call.new(t, "CHEER" if won == 0 else "GROAN")]  # at the fate: his man won, or fell
-	__cheers = __cheering(crown if won == 0 else enemy, row.crown_code if won == 0 else row.enemy_code, t)
+	__cheer.clear()
+	__cheer.add(repo, crown if won == 0 else enemy, row.crown_code if won == 0 else row.enemy_code, t)
 	__end = minf(__end, repo.bal("map3d_duel_show_s"))
 	__pose()
-
-
-## A champion's own piece: one figure of the cavalry's knight, built as every piece is; null when
-## its model is missing.
-static func __new_champion(repo: DataRepository) -> Map3DPiece:
-	return Map3DFormation.of_regiment(repo, Unit.from_row({"regiment_code": NAME, "figure": ARM}), 1, 1.0)
-
-
-## The champion `champion` of `block`'s side, in the block's colours and his crest, not yet
-## posed.
-func __rider(champion: Map3DPiece, block: Map3DPiece) -> Map3DDuelRider:
-	var repo := __ctx.repo
-	var build := champion.build
-	var node := build.node
-	add_child(node)  # no owner: never saved into the authored scene
-	var art := repo.figure_art(ARM)
-	var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), __cam.view_size.y,
-		Map3DGeometry.distance_for_bar(repo, __ctx.meta, repo.bal("map3d_zoom_start_scale"), __cam.view_size.y),
-		build.height_m, build.size)
-	if block.looks.has_tint:
-		Map3DUnitDress.paint(champion, block.looks.tint, GameArt.table(GameArt.UNIT_REALM_TINT))
-	Map3DFigureFront.apply(node)  # drawn over houses and woods
-	Map3DUnitGround.shade(repo, champion)
-	var crest := node.find_child(CREST, true, false) as Node3D
-	if crest != null:
-		crest.visible = true  # its dye is the tunic mask's, so the dress above paints it in his realm's colour
-	var anim: AnimationPlayer = build.anims[0] if not build.anims.is_empty() else null
-	var out := Map3DDuelRider.new()
-	out.piece = champion
-	out.anim = anim
-	out.duellist = Map3DDuellist.new(NAME)
-	out.duellist.child = champion
-	out.duellist.anim = anim
-	out.duellist.art = art
-	out.duellist.h = build.height_m * k
-	out.scale = k
-	out.length = 2.0 * build.extent.y * k
-	out.width = build.extent.x * k
-	out.gallop = build.stride_m / maxf(build.clip_s, 0.0001) * k
-	out.walk = repo.bal("map3d_duel_walk_stride_m") / maxf(out.clip_s("MARCH_WALK"), 0.0001) * k
-	out.look = Map3DCourierRide.Fading.new(node, anim)
-	if anim != null:
-		out.skeleton = Map3DLocomotionPolicy.skeleton(anim)
-	if out.skeleton != null:
-		out.bones = Map3DRiderFall.rider(repo, out.skeleton)
-	return out
 
 
 ## A battle block's first-rank front, at its middle, world XZ: where its figures stand.
@@ -334,16 +281,11 @@ func __fate(fate: String, won: int, t: float, fronts: Array[Vector2], u: Vector2
 func __pose() -> void:
 	var repo := __ctx.repo
 	for rider in __riders:
-		var place := rider.place(__t)
-		var xz := place.xz
-		var facing := rider.yaw(minf(__t, rider.still_at), repo.bal("map3d_duel_turn_s"))
-		rider.piece.build.node.transform = Transform3D(Basis(Vector3.UP, facing).scaled(Vector3.ONE * rider.scale),
-			Vector3(xz.x, __ctx.height_at(xz), xz.y))
-		Map3DUnitRig.plant(repo, __ctx.height_at, rider.piece)
+		var speed := rider.stand(__ctx, __t)
 		if __t >= rider.thrown_at:
 			Map3DRiderFall.pose(rider.anim, rider.skeleton, rider.bones, "STANDBY", __t - rider.thrown_at, __t - rider.thrown_at)
 		else:
-			__play(rider, place.velocity.length())
+			rider.play(repo, __t, speed)
 		if __t >= rider.fades_at:
 			Map3DCourierRide.apply(rider.look, Map3DFall.alpha(__t - rider.fades_at, repo.bal("map3d_fall_hold_s"), repo.bal("map3d_fall_fade_s")))
 	while not __blows.is_empty() and __blows[0].at <= __t:
@@ -353,72 +295,7 @@ func __pose() -> void:
 		var parley: Call = __calls.pop_front()
 		if is_instance_valid(__crown):
 			Map3DUnitSound.parley_call(repo, __cam.camera, __crown, parley.kind)
-	while not __cheers.is_empty() and __cheers[0].at <= __t:
-		__cheer(__cheers.pop_front())
-
-
-## The winner's line raises its weapons at the fate `t` (BATTLE_PARLEY.md §6): each figure of `piece`
-## (block `code`) whose arm has a CHEER (army_art.csv `duel`) from its own hashed share of
-## map3d_duel_cheer_spread_s after `t`, so the line never moves as one; in time order.
-func __cheering(piece: Map3DPiece, code: String, t: float) -> Array[Cheer]:
-	var clips: Array = __ctx.repo.figure_art(piece.build.model).duel.get("CHEER", [])
-	var out: Array[Cheer] = []
-	if clips.is_empty():
-		return out
-	var anims := piece.build.anims
-	for i in anims.size():
-		var cheer := Cheer.new()
-		cheer.at = t + Map3DMarchLag.unit("%s|CHEER|%d" % [code, i]) * __ctx.repo.bal("map3d_duel_cheer_spread_s")
-		cheer.anim = anims[i]
-		cheer.clip = clips[Map3DClipChain.pick(code + "|CHEER", i, 0, clips.size())]
-		cheer.blend_s = piece.clip.blend_s
-		out.append(cheer)
-	out.sort_custom(func(a: Cheer, b: Cheer) -> bool: return a.at < b.at)
-	return out
-
-
-## A figure of the winner's line plays its CHEER once, over its piece's blend, then the clip it was playing (its block's action).
-func __cheer(cheer: Cheer) -> void:
-	var anim := cheer.anim
-	if not is_instance_valid(anim) or anim.has_meta("duel"):
-		return  # a front-rank duellist's pair plays it (Map3DDuelDriver)
-	var clip := Map3DAnimator.clip_named(anim, cheer.clip)
-	if clip == "":
-		return
-	var back := anim.current_animation
-	Map3DAnimator.play(anim, clip, cheer.blend_s)
-	if back != "" and back != clip:
-		Map3DAnimator.queue(anim, back)
-
-
-## `rider`'s clip now: his last act while it lasts, else his gait paced to his `speed` on the
-## ground, else STANDBY.
-func __play(rider: Map3DDuelRider, speed: float) -> void:
-	if rider.anim == null:
-		return
-	var repo := __ctx.repo
-	var act := rider.act_at(__t)
-	var walks := __t >= rider.walks_at
-	var situation := Map3DSituations.COMMANDER_STANDING
-	var rate := 1.0
-	if act != null:
-		situation = Map3DSituations.COMMANDER_FIGHTING  # he fights as his block's commander does
-		rate = act.rate
-	elif speed > 0.001:
-		situation = Map3DSituations.COMMANDER_WALK if walks else Map3DSituations.COMMANDER_GALLOP
-		rate = clampf(speed / maxf(rider.walk if walks else rider.gallop, 0.0001), repo.bal("map3d_unit_anim_min"), repo.bal("map3d_unit_anim_max"))
-	var row := Map3DAnimator.row_of(repo.map3d_animation, situation)
-	var action := act.clip if act != null else row.action
-	var began := act.at if act != null else -1.0
-	var named := Map3DAnimator.clip_named(rider.anim, action)
-	if named != "" and (rider.playing != action or rider.playing_at != began):
-		rider.playing = action
-		rider.playing_at = began
-		if act != null:
-			Map3DAnimator.play_at(rider.anim, named, row.blend_s, (__t - began) * rate)
-		else:
-			Map3DAnimator.play(rider.anim, named, row.blend_s)
-	rider.anim.speed_scale = rate
+	__cheer.play(__t)
 
 
 ## A blow of `s` on `d` lands (`kind` HIT or BLOCK): the layer's impact burst and its clash or thud.

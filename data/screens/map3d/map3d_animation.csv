@@ -14,6 +14,7 @@ arrow_struck,all,HIT,100,0.1,a figure a landed arrow strikes plays one of its ar
 fallen,all,DEATH,100,0.1,a figure taken out of its group plays one of its arm's DEATH clips (army_art.csv duel column) then lies until its battle is over and fades
 king_riding,all,MARCH,100,0.3,the king rides his day's road
 king_commanding,all,COMMAND,80,0.3,"the king gives an order: his new route came in today, and he plays it once"
+king_inspiring,all,INSPIRE,80,0.3,"the king raises a banneret or unfurls the royal banner before a battle (Map3DRiteShow)"
 king_observing,all,OBSERVE,60,0.3,"the king is told to look the land over, until he rides again"
 king_standing,all,STANDBY,20,0.3,the king stands otherwise
 courier_galloping,all,GALLOP,100,0.3,"a courier rides while the clock runs, his pace set to the ground he covers"
