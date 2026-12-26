@@ -16344,11 +16344,11 @@ msgid "ledger.card.or_account"
 msgstr "{first} / {next}"
 
 msgid "ledger.card.planned_link"
-msgstr "Not yet built ({milestone}): {note}"
+msgstr "Not yet built: {note}"
 
 #. a LEDGER card's lines (LedgerCards, Ledger's account sources; I18N step 21d)
 msgid "ledger.card.planned_node"
-msgstr "Not yet built ({milestone}). {note}"
+msgstr "Not yet built. {note}"
 
 msgid "ledger.card.route_closed"
 msgstr "Closed — {gold} gold of exports a month in {deals} deals"

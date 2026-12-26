@@ -15965,10 +15965,10 @@ msgid "ledger.card.or_account"
 msgstr "{first} / {next}"
 
 msgid "ledger.card.planned_link"
-msgstr "尚未建成（{milestone}）：{note}"
+msgstr "尚未建成：{note}"
 
 msgid "ledger.card.planned_node"
-msgstr "尚未建成（{milestone}）。{note}"
+msgstr "尚未建成。{note}"
 
 msgid "ledger.card.route_closed"
 msgstr "已关闭 — 每月 {deals} 笔交易，出口 {gold} 金"
