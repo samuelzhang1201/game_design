@@ -33,7 +33,8 @@ const SCENES := {
 ## assault is fought, so the militia stands in its battle (--speed plays it on).
 ## --battle-case siege_eve: two of the king's regiments stand near a walled enemy town he knows of;
 ## crown_siege: they have lain before it for some days (BattleStage.stage_crown_siege). Without
-## --war-piece it is the near regiment's piece; `--town siege` opens the town's card.
+## --war-piece it is the near regiment's piece, whose march siege_eve draws to the town; `--town siege`
+## opens the town's card.
 ## --battle-case field: the same contact, the notice then acknowledged through
 ## the session, so the battle stands with no window over it (the WAR ROOM's task block);
 ## every later contact notice too (a field battle's columns meet days on), each
@@ -2313,6 +2314,8 @@ func _stage_crown_siege() -> void:
 	if _war_room and _war_piece == "":
 		_war_piece = siege.near
 		_war_focus = siege.near
+	if _war_room and _battle_case == "siege_eve" and _war_drag.x < 0.0 and _war_drag_px.x < 0.0:
+		_war_drag_px = session.kernel.data.burgs[siege.town].at
 	if _town == "siege":
 		_town = siege.town
 
