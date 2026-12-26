@@ -6,6 +6,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 
 const BROTHER := "half_brother"
 const CROWD := "hungry_crowd"
+const CASSIAN := "char_prophet_cassian"
 const SPEARS := "spears"
 const LAST_MONTH := 36
 
