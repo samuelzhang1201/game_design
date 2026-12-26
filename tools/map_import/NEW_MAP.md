@@ -57,6 +57,10 @@ fix the `.import` — do not "fix" the test.
   `lon_e` from the export's `mapCoordinates` — the WAR ROOM's graticule,
   `MapCoords`; an older import without them spans the globe and warns);
   `manor_name_overrides.csv` and `arms_bindings.csv` are optional.
+- `place_name_overrides.csv` (optional) — `kind,code,label,full_name`: a name of our own over the
+  export's, for a `kingdom` (its `full_name`: the raiders' is a khanate), a `marker` or a `zone`. The
+  generator's jokes and scraps (a tavern of crocodiles, "Wighamnian") are replaced here.
+  A province's kind (County, March) goes by `data/world/province_forms.csv` instead.
 
 ## 3. Coats of arms — usually nothing to do
 
