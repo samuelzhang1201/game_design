@@ -217,3 +217,20 @@ func test_the_council_judges_a_siege_once_a_month() -> void:
 	state.occupations[town] = Occupation.make(town, repo.resolve_realm("raider_realm"), own, "", "", "", state.absolute_day(), {})
 	siege.besiege([near])
 	assert_eq(moved.call(), once, "his own town won back moves nobody")
+
+
+## A war is a host on the march, and the stance follows it: the king's siege makes its realm an Enemy,
+## as that realm's own host over the border does, and it stays one for a while after.
+func test_the_besieged_realm_is_an_enemy() -> void:
+	var raider := repo.resolve_realm("raider_realm")
+	assert_eq(ForeignCourts.band(siege.state, raider), "Neutral")
+	siege.besiege([near])
+	siege.until_open()
+	siege.day()
+	assert_eq(ForeignCourts.band(siege.state, raider), "Enemy")
+	assert_eq(ForeignCourts.standing(siege.state, raider), int(repo.bal("standing_host_cross")))
+	var told := siege.state.realms[raider].log.filter(func(e: Change.Entry) -> bool:
+		return e.reason == Msg.make("realm.reason.town_besieged", {"town": town}))
+	assert_eq(told.size(), 1, "told once, however long it lasts")
+	siege.state.sieges.clear()
+	assert_true(ForeignCourts.locked(repo, siege.state, raider), "not forgotten the day after")
