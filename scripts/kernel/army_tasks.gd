@@ -1,6 +1,8 @@
 class_name ArmyTasks
 extends RefCounted
-## The area-task PREVIEW: what a circle order would do, shown before anything is paid
+## The area tasks: the PREVIEW, the saved order (ArmyTask) as it is given, changed, recalled and
+## received, and its units' day (a siege's is ArmySieges').
+## The preview is what a circle order would do, shown before anything is paid
 ## or sent. Pure and free: it never writes state and reads only what the crown knows
 ## - its own units, the towns it holds or has a filed report on (Intel), the order
 ## ETA and the laws received. A hidden foe or an unknown town never reaches it. Whole
@@ -149,12 +151,16 @@ static func preview(repo: DataRepository, state: GameState, realm: String, task:
 	if kind == "siege":
 		if towns.is_empty():
 			return Preview.refused(Msg.make("order.refused.task_siege_no_town"))
-		if target == "" and towns.size() > 1:
+		if target != "" and not target in towns:
+			return Preview.refused(Msg.make("order.refused.task_siege_bad_target"))
+		var enemys := towns.filter(func(town: String) -> bool: return ArmySieges.can_besiege(repo, state, realm, town))
+		if enemys.is_empty() or (target != "" and not target in enemys):
+			return Preview.refused(Msg.make("order.refused.task_siege_no_enemy",
+				{"town": target if target != "" else String(towns[0])}))
+		if target == "" and enemys.size() > 1:
 			return Preview.refused(Msg.make("order.refused.task_siege_choose"))
 		if target == "":
-			target = String(towns[0])
-		elif not target in towns:
-			return Preview.refused(Msg.make("order.refused.task_siege_bad_target"))
+			target = String(enemys[0])
 	var dest := MapCoords.metres_to_pack(repo, center)
 	var shown := Preview.new()
 	for c: Variant in codes:
@@ -294,8 +300,8 @@ static func receive(repo: DataRepository, state: GameState, id: String, revision
 	var given := task.numbered(revision)
 	member.received_revision = revision
 	member.received_day = today
-	if _current_task(state, unit) == task and (given.cancel or given.kind != "search"):
-		_stop_travel(state, unit)
+	if current(state, unit) == task and (given.cancel or given.kind != "search"):
+		stop_travel(state, unit)
 	if not given.cancel:
 		Regiment.edit_of(state, unit).unset("follow_foe")
 	var status := Receipt.CANCELLED if given.cancel else Receipt.RECEIVED
@@ -335,7 +341,7 @@ static func release(state: GameState, unit: String, reason: Variant) -> void:
 		task.units[unit].status = ArmyTask.Member.CANCELLED
 		task.units[unit].released = true
 		task.note(state.absolute_day(), task.newest(), ArmyTask.Member.CANCELLED, unit, reason)
-	_stop_travel(state, unit)
+	stop_travel(state, unit)
 
 ## A courier that will never arrive: the unit stays as it was, with the reason.
 static func lapse(state: GameState, id: String, revision: int, unit: String, reason: Variant) -> void:
@@ -347,8 +353,8 @@ static func lapse(state: GameState, id: String, revision: int, unit: String, rea
 ## Latest received task owns the unit, including a received recall; a task
 ## that released it owns it no more. An old task must not wake again when a
 ## newer task ends or changes kind.
-static func _current_task(state: GameState, code: String) -> ArmyTask:
-	var current: ArmyTask = null
+static func current(state: GameState, code: String) -> ArmyTask:
+	var owner: ArmyTask = null
 	var newest: Array[int] = []
 	for task: ArmyTask in state.army_tasks.values():
 		var member: ArmyTask.Member = task.units.get(code)
@@ -357,13 +363,40 @@ static func _current_task(state: GameState, code: String) -> ArmyTask:
 		var given := task.numbered(member.received_revision)
 		# older saves have revisions with no sequence: their days and their tasks' numbers tell them apart
 		var age: Array[int] = [given.sequence, given.issued_day, task.id.trim_prefix("AT").to_int()]
-		if current == null or age > newest:
-			current = task
+		if owner == null or age > newest:
+			owner = task
 			newest = age
-	return current
+	return owner
 
 
-static func _stop_travel(state: GameState, code: String) -> bool:
+## The town `code`'s newest order tells it to besiege; "" when that is another order, or its siege is
+## over (Member.DONE) or cannot be made (Member.FAILED).
+static func besieging(state: GameState, code: String) -> String:
+	var task := current(state, code)
+	var given := acting(state, task.id, code) if task != null else null
+	if given == null or given.kind != "siege":
+		return ""
+	var member := task.units[code]
+	if member.travel_revision == member.received_revision and member.phase in [ArmyTask.Member.DONE, ArmyTask.Member.FAILED]:
+		return ""
+	return given.known_target_id
+
+
+## Every unit whose newest order is to besiege, and its town: those still on the road among them, whom
+## no siege's record holds before the first has camped.
+static func besiegers(state: GameState) -> Dictionary[String, String]:
+	var out: Dictionary[String, String] = {}
+	if state.army_tasks.is_empty():
+		return out
+	for code: String in state.regiments:
+		var town := besieging(state, code)
+		if town != "":
+			out[code] = town
+	return out
+
+
+## The way it goes for its task ends where it stands. Whether it went one.
+static func stop_travel(state: GameState, code: String) -> bool:
 	var record: Regiment = state.regiments.get(code)
 	if record == null or record.march.travel_task_id == "":
 		return false
@@ -388,14 +421,14 @@ static func pause_battles(state: GameState) -> Array:
 	for code: String in codes:
 		if Battle.of(state, code) == null:
 			continue
-		var task := _current_task(state, code)
+		var task := current(state, code)
 		var given := acting(state, task.id, code) if task != null else null
 		if given == null or given.kind != "search":
 			continue
 		var member := task.units[code]
 		if member.phase == ArmyTask.Member.PAUSED_BATTLE and member.travel_revision == member.received_revision:
 			continue
-		if _stop_travel(state, code):
+		if stop_travel(state, code):
 			stopped.append(code)
 		task = ArmyTask.edit_of(state, task.id)
 		member = task.units[code]
@@ -407,21 +440,23 @@ static func pause_battles(state: GameState) -> Array:
 	return stopped
 
 
-## Search travel only. Arrival waits for the search executor; it never marks
-## coverage or claims a search result. Called before route freeze.
+## The day of every unit under a task: a search's travel, a siege (ArmySieges). A search's arrival
+## waits for the search executor; it never marks coverage or claims a search result. Called before
+## route freeze.
 static func step_day(repo: DataRepository, state: GameState) -> void:
 	pause_battles(state)
+	ArmySieges.muster(repo, state)
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for code: String in codes:
-		var task := _current_task(state, code)
+		var task := current(state, code)
 		if task == null or not _own_land_unit(repo, state, repo.resolve_realm("player_realm"), code):
 			continue
 		if task.units[code].travel_day == state.absolute_day():
 			continue
 		var given := acting(state, task.id, code)
-		if given == null or given.kind != "search":
-			_stop_travel(state, code)
+		if given == null or not given.kind in ["search", "siege"]:
+			stop_travel(state, code)
 			continue
 		task = ArmyTask.edit_of(state, task.id)
 		var member := task.units[code]
@@ -429,18 +464,21 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 		if member.travel_revision != member.received_revision:
 			member.travel_revision = member.received_revision
 			member.phase = ArmyTask.Member.TRAVELLING
-		if member.phase == ArmyTask.Member.TRAVELLING:
+			member.reason = ""
+		if given.kind == "siege":
+			ArmySieges.day(repo, state, task, code, given.known_target_id)
+		elif member.phase == ArmyTask.Member.TRAVELLING:
 			var entry := Regiment.edit_of(state, code)
 			entry.march.travel_task_id = task.id
 			var here := entry.at()
 			if _distance_squared(here, given.center()) <= given.radius_m * given.radius_m:
-				_stop_travel(state, code)
+				stop_travel(state, code)
 				member.phase = ArmyTask.Member.AWAITING_SEARCH
 				member.reason = Msg.make("army.task.search_not_begun")
 			else:
 				var target := _travel_target(repo, here, given.center(), given.radius_m)
 				if target == Vector2i(-1, -1):
-					_stop_travel(state, code)
+					stop_travel(state, code)
 					member.phase = ArmyTask.Member.FAILED
 					member.reason = Msg.make("army.task.search_unreachable")
 				else:

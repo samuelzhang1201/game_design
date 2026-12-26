@@ -114,7 +114,7 @@ func test_a_fight_takes_exactly_two_draws_and_replays() -> void:
 	assert_eq(duel.passes, 1 + w % 3)
 	assert_eq(duel.fate, fate)
 	assert_eq(f.state.rng.to_dict(), expect.to_dict(), "a fight is exactly two draws")
-	assert_null(f.battle.talk.rites.pending)
+	assert_eq(f.battle.talk.rites.pending.step, "rite", "the king's own step comes next")
 	assert_eq(Rows.of(f.battle.talk.rites.duel), Rows.of(duel))
 	assert_eq(f.battle.talk.rites.day, f.state.absolute_day())
 	assert_eq(int(f.state.ai_hosts[HOST].parley_after_day), f.state.absolute_day() + 10)
@@ -125,6 +125,7 @@ func test_a_fight_takes_exactly_two_draws_and_replays() -> void:
 	assert_eq(again.status, "duplicate")
 	assert_eq(Rows.of(again.duel), Rows.of(duel))
 	assert_eq(f.state.to_dict(), saved, "a duplicate answer changes nothing")
+	BattleParley.choose(f.repo, f.state, f.battle.talk.rites.pending.token, "pass")
 	assert_eq(BattleParley.offer(f.repo, f.state, int(f.battle["id"])).status, "complete")
 	assert_eq(BattleParley.choose(f.repo, f.state, "parley:999:1", "pass").status, "stale")
 

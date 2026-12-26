@@ -59,10 +59,11 @@ static func __crowns(repo: DataRepository, state: GameState) -> Array[String]:
 	return out
 
 
-## Whether it could go home today: no battle, siege, march or courier with a march holds it, it stands in
+## Whether it could go home today: no battle, siege, order to besiege, march or courier with a march holds it, it stands in
 ## the realm, and no enemy with men under arms is within pay_letter_foe_km.
 static func __is_free(repo: DataRepository, state: GameState, code: String) -> bool:
-	if Units.is_naval(repo, code, state) or HouseLevies.engaged(repo, state, code) or __is_marching(state, code):
+	if Units.is_naval(repo, code, state) or HouseLevies.engaged(repo, state, code) or __is_marching(state, code) \
+			or ArmyTasks.besieging(state, code) != "":
 		return false
 	var province := Units.province_of_code(repo, state, code)
 	if province == "" or not MapOwnership.province_is_players(repo, state, province):
