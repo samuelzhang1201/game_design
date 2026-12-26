@@ -9,7 +9,7 @@ extends RefCounted
 ## cut when the pool shrinks, in CUT_ORDER, each cut a reasoned line in the
 ## record's `history`. Whole men, fixed orders, no random number.
 
-## Nobody digs a mine yet: a doctrine gives it no men, and the king's order none either.
+## Nobody digs a mine yet: the men an enemy's doctrine puts to it do nothing, and the king's order may put none.
 const MINE := "mine"
 const CUT_ORDER := ["engines", "ladders", "mine", "bombard", "blockade"]
 
