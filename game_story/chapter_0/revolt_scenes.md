@@ -42,6 +42,18 @@ Where the beats stand in the chapter: `docs/design/PROLOGUE_ACTS.md` §5.1. Thre
 **Trigger:** the same council, in place of C0-34D: Princess Nora is at court. **Scene:** Princess Nora does not sit down. She has worked out where her uncle will have to cross, and on which day, and has drawn it for you on the back of somebody's petition. The Steward turns it over, to see whose. It is a good drawing. She wants the vanguard, and she asks for it so quietly that the whole table hears. He gave her her first pony, she says, as if one of you had asked. It bit. Then she says that there is one more thing, and that she would sooner it were settled here than on the day. If somebody has to take him, she would like to know now who it is to be.
 **Choices:** ① You will. The vanguard is yours. `nora_vanguard`; Nora +12; Marshal −4; legitimacy −1. ② Somebody else. You stay by me. Nora −10; legitimacy +2 (the heir was kept out of it). ③ I will. He is my brother. The king rides to the army; Nora +4; legitimacy +3.
 
+### C0-34S · The Son — `chapter · template`
+**Trigger:** a month after the opening, the war not over, and the king still holds Aymer (`held=char_aymer`); Lord Edgar is in the Duke's party, and Harrow is not the only house in arms (`rebel_houses>=2`). It comes before C0-34T, which then waits for the next month. The host has not moved until now, and it sets out whatever is answered. **Scene:** Lord Edgar has come for the boy himself. He stands in the yard with a led horse, saddled, and a fur cloak over his arm, and he does not look at either of them. The cloak is your brother's. Aymer is to have it whether he comes or not, because the rooms on that side of your house were always cold. Edgar has learned the rest by heart, and he says it to the horse. Your brother wants his son back. For him you may have Harrow: the land, the men, and Edgar, who would go home tonight and not come out again. That last part was his own idea, he says. He has cattle to see to. Up in the room with the good chimney the chess has stopped. Aymer does not call down. When you look again there is only the guard at the window, with a chessman in his hand.
+**Choices:** ① Put him on the horse. Aymer is let go, and goes to his father; House Harrow goes home, with its land and its men, and Lord Edgar leaves the party, and so does Ser Brandt if he is in it; Tomas +10; Aymer +10; Nora +8. ② Give him the cloak. He stays. He is held still; Aymer −10; Tomas −10; Nora −8; the faction's commitment +10.
+
+### C0-34SH · The Son — `chapter · template`
+**Trigger:** as C0-34S, where Lord Edgar is not in the party and more than one house is in arms (`rebel_houses>=2`). The house that is offered is the one whose most committed member is the least committed of all. **Scene:** An old servant of your brother's has come for the boy. He stands in the yard with a led horse, saddled, and a fur cloak over his arm. The cloak is your brother's. Aymer is to have it whether he comes or not, the old man says, because the rooms on that side of your house were always cold. There is a letter as well. Your brother wants his son back, and he will pay for him with a house: its land, and every man that it has sent him. He gives you the name of it. It is not the one that he would miss the most, he writes, and he would sooner tell you so than have you find it out. Up in the room with the good chimney the chess has stopped. Aymer does not call down. When you look again there is only the guard at the window, with a chessman in his hand.
+**Choices:** ① Put him on the horse. Aymer is let go, and goes to his father; that house goes home, with its land and its men, and its members leave the party; Tomas +10; Aymer +10; Nora +8. ② Give him the cloak. He stays. He is held still; Aymer −10; Tomas −10; Nora −8; the faction's commitment +10.
+
+### C0-34SG · The Son — `chapter · template`
+**Trigger:** as C0-34S, where only one house is in arms (`!rebel_houses>=2`), and Tomas cannot spare it. **Scene:** An old servant of your brother's has come for the boy. He stands in the yard with a led horse, saddled, and a fur cloak over his arm. The cloak is your brother's. Aymer is to have it whether he comes or not, the old man says, because the rooms on that side of your house were always cold. There is a letter as well. Your brother wants his son back. He cannot pay for him in men, he writes, because he has only the one house, and without it he would be sitting in a field by himself. So he has sold his silver. It came to two thousand, and it is in the saddlebags. He would be obliged if you counted it, because he had to do it in a hurry. Up in the room with the good chimney the chess has stopped. Aymer does not call down. When you look again there is only the guard at the window, with a chessman in his hand.
+**Choices:** ① Put him on the horse. Aymer is let go, and goes to his father; 2,000 gold; Tomas +10; Aymer +10; Nora +8. ② Give him the cloak. He stays. He is held still; Aymer −10; Tomas −10; Nora −8; the faction's commitment +10.
+
 ### C0-34T · Under a White Cloth — `chapter · template`
 **Trigger:** a month after the opening, the war not over, and truce days and inviolable envoys both decreed (`truce_days`, `envoys`). **Scene:** It is your own law that a man who comes under a white cloth is not to be touched, and your brother has come to see whether you meant it. He has brought one servant, a folding table and two stools. They have set it up in the wet grass, where both armies can see it. He has thought of a candle as well, but there is a wind. He tries it three times, and then he puts it back in his pocket. He had thought that it would be quicker, he says. He has a book with him, with the names of the men on his side who will not be going home. He wonders whether you keep one. What he would like to know is what it would cost to stop.
 **Choices:** ① Go home, all of you. Nobody will be asked where he was. `revolt_terms`; the war is over; Tomas leaves the court; Corina and Edgar +10; contentment +2; legitimacy −6. Arc 1 *marginalized*. ② Half of it, then. Sit down. `tomas_regent`; the war is over; Tomas +25; Nora −15; legitimacy −12. Arc 1 *conceded*. ③ Take your table away. The war goes on; the faction's commitment +10; legitimacy +2.
@@ -49,6 +61,10 @@ Where the beats stand in the chapter: `docs/design/PROLOGUE_ACTS.md` §5.1. Thre
 ### C0-34V · A Pair of Boots — `chapter · template`
 **Trigger:** the war is won. **Scene:** They found your brother in a barn, sitting on a sack, with his boots off. It was the boots, he says, not the war. Nobody has tied his hands, because nobody cared to be the one to ask him for them. The council got up when he came in, and now it does not know how to sit down again. He looks about for a chair, and there is none free but yours. He would like it written down that the lords came because he asked them, and that their men came because they were told to. The Steward writes it down. After that he does not say anything clever. He stands there in his stockings and asks where his son is.
 **Choices:** ① In the morning, on the block. `tomas_executed`; he dies; Aymer −40; Corina and Edgar −15; Nora −5; unrest −4; contentment −2; legitimacy +5. ② A cell. He may have his boots. He is held (`hold`); he leaves the court; Aymer −10; legitimacy +3. ③ A horse, and the road over the border. `tomas_exiled`; he leaves the court; Tomas +10; Aymer +8; Nora −4; legitimacy −3. Whatever the answer: `revolt_won`, `arc1_crushed`, and the faction is over.
+
+### C0-34VA · A Pair of Boots — `chapter · template`
+**Trigger:** as C0-34V, where the king holds Aymer (`held=char_aymer`). **Scene:** They found your brother in a barn, sitting on a sack, with his boots off. It was the boots, he says, not the war. Nobody has tied his hands, because nobody cared to be the one to ask him for them. The council got up when he came in, and now it does not know how to sit down again. He would like it written down that the lords came because he asked them, and that their men came because they were told to. The Steward writes it down. Then he stands there in his stockings and asks where his son is, and you send for him. Aymer comes down with the guard behind him, and stops inside the door. Your brother asks him whether he has been warm enough. He says that he has. He looks at his father's feet. Then he sits down on the floor, in front of the whole council, and pulls off his own boots, and holds them out. They are much too small. Your brother takes them, and stands there with one in each hand.
+**Choices:** as C0-34V, and Aymer is no longer held.
 
 ### C0-34VN · Nora Comes In — `chapter · template`
 **Trigger:** the same council, behind C0-34V or behind the terms of C0-34T: Nora had gone over (`nora_defected`). **Scene:** Your daughter has come in by herself, on foot, leading her horse. There is a cut over one of her eyes, and somebody has sewn it badly. She gave her sword to the first sentry that she met. He did not know what to do with it, and he is standing behind her in the doorway, still holding it out. You let me wait, she says. She has had a whole war in which to think of something longer. Captain Hale looks at the wall. She does not ask what will become of her uncle, or of her. There is a gate to the churchyard on the north side, where her mother is, and she would like to know whether she may still use it.
@@ -118,12 +134,28 @@ Where the beats stand in the chapter: `docs/design/PROLOGUE_ACTS.md` §5.1. Thre
 **Scene:** Nora 公主没有坐下。她算出了她伯父会从哪里过河，在哪一天，画了张图给你，画在不知谁的请愿书背面。总管把它翻过来，看看是谁的。图画得很好。她要带前锋，说得很轻，全桌的人都听见了。她的第一匹小马是他送的，她说，倒像是你们哪位问过似的。那马咬人。然后她说，还有一件事，她宁可在这里说定，也不想到了那天再说。要是总得有个人去抓他，她想现在就知道是谁。
 **Choices:** ① 你去。前锋归你。 ② 别人去。你跟着我。 ③ 我去。他是我兄长。
 
+### C0-34S · 儿子 — `chapter · template`
+**Scene:** Edgar 勋爵亲自来接那孩子。他站在院子里，牵着一匹备好鞍的空马，胳膊上搭着一件毛皮斗篷，两样他都不看。斗篷是你兄长的。Aymer 走不走，斗篷都归他，因为你家那一侧的屋子向来就冷。其余的话 Edgar 是背下来的，他对着马说。你兄长要儿子回去。拿 Harrow 家来换：地、兵，还有 Edgar 自己，他今晚就回家，再也不出来。最后这一条是他自己的主意，他说。家里还有牛要照看。楼上，烟囱最好的那间屋子里，棋停了。Aymer 没有朝下面喊。你再抬头看，窗口只剩下那个卫兵，手里捏着一枚棋子。
+**Choices:** ① 扶他上马。 ② 斗篷给他。人留下。
+
+### C0-34SH · 儿子 — `chapter · template`
+**Scene:** 来接那孩子的是你兄长家的一个老仆人。他站在院子里，牵着一匹备好鞍的空马，胳膊上搭着一件毛皮斗篷。斗篷是你兄长的。Aymer 走不走，斗篷都归他，老人说，因为你家那一侧的屋子向来就冷。还有一封信。你兄长要儿子回去，愿意拿一个家族来换：那一家的地，还有那一家派给他的每一个人。是哪一家，他写明了。这不是他最舍不得的那一家，他写道，他宁可自己告诉你，也不想等你发现。楼上，烟囱最好的那间屋子里，棋停了。Aymer 没有朝下面喊。你再抬头看，窗口只剩下那个卫兵，手里捏着一枚棋子。
+**Choices:** ① 扶他上马。 ② 斗篷给他。人留下。
+
+### C0-34SG · 儿子 — `chapter · template`
+**Scene:** 来接那孩子的是你兄长家的一个老仆人。他站在院子里，牵着一匹备好鞍的空马，胳膊上搭着一件毛皮斗篷。斗篷是你兄长的。Aymer 走不走，斗篷都归他，老人说，因为你家那一侧的屋子向来就冷。还有一封信。你兄长要儿子回去。他拿不出人来换，他写道，因为跟着他的只有一家，没了这一家，他就得一个人坐在野地里。所以他把家里的银器卖了，卖了两千，就在鞍袋里。请你点一点，他数的时候很匆忙。楼上，烟囱最好的那间屋子里，棋停了。Aymer 没有朝下面喊。你再抬头看，窗口只剩下那个卫兵，手里捏着一枚棋子。
+**Choices:** ① 扶他上马。 ② 斗篷给他。人留下。
+
 ### C0-34T · 白布之下 — `chapter · template`
 **Scene:** 打着白布来的人不可伤害，这是你自己立的法，你兄长来看看你是不是当真。他带了一个仆人、一张折叠桌和两只凳子，摆在湿漉漉的草地上，两边的军队都看得见。他还想到了带蜡烛，可是有风。他点了三次，就把它收回了口袋。他说，他原以为会快一些。他随身带着一个本子，上面记着他那边再也回不了家的人的名字。他想知道你有没有也记一本。他还想知道，要停下来，得付什么价钱。
 **Choices:** ① 都回家去吧。谁去过哪里，没有人会问。 ② 那就分你一半。坐吧。 ③ 把你的桌子搬走。
 
 ### C0-34V · 一双靴子 — `chapter · template`
 **Scene:** 他们在一间谷仓里找到了你兄长，他坐在一只麻袋上，靴子脱了。是靴子的缘故，他说，不是打仗的缘故。没有人绑他的手，因为谁也不愿意去开口叫他伸出来。他进来的时候，议会全站了起来，现在不知道该怎么坐回去。他四下里找椅子，空着的只有你那一把。他说，他希望能记上一笔：勋爵们来，是因为他开了口；他们的人来，是因为接了命令。总管记下了。这以后，他再没说什么聪明话。他穿着袜子站在那儿，问他的儿子在哪里。
+**Choices:** ① 明天早上，斩首。 ② 关起来。靴子可以给他。 ③ 给他一匹马，让他出境。
+
+### C0-34VA · 一双靴子 — `chapter · template`
+**Scene:** 他们在一间谷仓里找到了你兄长，他坐在一只麻袋上，靴子脱了。是靴子的缘故，他说，不是打仗的缘故。没有人绑他的手，因为谁也不愿意去开口叫他伸出来。他进来的时候，议会全站了起来，现在不知道该怎么坐回去。他说，他希望能记上一笔：勋爵们来，是因为他开了口；他们的人来，是因为接了命令。总管记下了。然后他穿着袜子站在那儿，问他的儿子在哪里，你就叫人去带。Aymer 下来了，卫兵跟在后面，他进了门就站住。你兄长问他，这些日子穿得够不够暖。他说够。他看着父亲的脚。然后他当着整个议会的面坐到地上，把自己的靴子脱下来，递了过去。靴子小得多。你兄长接了，就那么站着，一只手里拿一只。
 **Choices:** ① 明天早上，斩首。 ② 关起来。靴子可以给他。 ③ 给他一匹马，让他出境。
 
 ### C0-34VN · Nora 回来 — `chapter · template`
