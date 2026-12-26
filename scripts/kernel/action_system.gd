@@ -311,6 +311,10 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				return LordGoods.refused_amount(data, state, sold_metric(req), pool, gold)
 		"GOODS_GIVE":
 			return LordGoods.refusal(data, state, req)
+		"ROYAL_RELIEF":
+			var relief := int(data.bal("relief_gold"))
+			if Purses.available_gold(state) < relief + needs:
+				return Msg.make("order.refused.no_gold", {"action": rule.named(), "gold": relief})
 		"TREASURY_GIFT":
 			return LordGoods.gold_refusal(state, int(req.params.get("gold", 0)))
 		"SPY_SEND":
@@ -903,6 +907,9 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			GoodsFactor.take_in(state, pool, gold)
 		"GOODS_GIVE":
 			effects.append_array(LordGoods.give(data, state, req))
+		"ROYAL_RELIEF":
+			_apply(state, effects, "treasury", -data.bal("relief_gold"), Msg.make("outcome.relief.paid"))
+			_apply(state, effects, "peasant_contentment", data.bal("relief_contentment"), Msg.make("outcome.relief.thanked"))
 		"TREASURY_GIFT":
 			effects.append_array(LordGoods.give_gold(state, int(req.params["gold"])))
 	var cd := rule.cooldown_ticks

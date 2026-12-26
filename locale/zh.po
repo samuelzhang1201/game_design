@@ -1563,6 +1563,9 @@ msgstr "命密探总管调查{character_upper}"
 msgid "card.order.own_gold"
 msgstr "把{house}家族的 {gold} 金送进国库"
 
+msgid "card.order.relief"
+msgstr "赐百姓赈济：{gold} 金，民心 {points_signed}，每 {months} 个月一次"
+
 msgid "card.order.seize"
 msgstr "强行夺取"
 
@@ -3574,6 +3577,9 @@ msgstr "军士们在每一块草地上操练常备军。"
 msgid "council.template.outcome_recruit_courtier.any.0.text"
 msgstr "侍童掸去空椅子上的灰，到了傍晚，已经有人坐在上面。"
 
+msgid "council.template.outcome_royal_relief.any.0.text"
+msgstr "施赈官带着国库的金出发了，村子里都在念你的名字。"
+
 msgid "council.template.outcome_spy_mission.any.0.text"
 msgstr "金子在僻静的屋子里悄悄易手。"
 
@@ -3666,6 +3672,9 @@ msgstr "Corina 夫人治理着 Ashvale，那里没有人敢迟迟不回话。请
 
 msgid "council.template.pitch_recruit_char_queen.any.0.text"
 msgstr "王后是在账房里长大的，我们给她看过的每一页她都读完了。请她入席吧。{tradeoff}"
+
+msgid "council.template.pitch_royal_relief.any.0.text"
+msgstr "国库里有金，百姓桌上却没有多少面包。分一些给穷人，他们会记得是谁给的。{tradeoff}"
 
 msgid "council.template.pitch_sell_grain.any.0.text"
 msgstr "仓里的粮比用得着的多。卖掉一些吧。{tradeoff}"
@@ -3765,6 +3774,9 @@ msgstr "给 Corina 夫人写信。她愿意的话，椅子就是她的。"
 
 msgid "council.template.reply_recruit_char_queen.any.0.text"
 msgstr "那我去请王后，而且要郑重地请。"
+
+msgid "council.template.reply_royal_relief.any.0.text"
+msgstr "准了。让施赈官这周就出发。"
 
 msgid "council.template.reply_sell_grain.any.0.text"
 msgstr "能省出来的就卖，多一袋也不行。"
@@ -4349,6 +4361,9 @@ msgstr "向外国赠金"
 
 msgid "data.action.recruit_courtier.label"
 msgstr "填补议事会的空席"
+
+msgid "data.action.royal_relief.label"
+msgstr "赐百姓赈济"
 
 msgid "data.action.seat_unlock.label"
 msgstr "设立新的议会席位"
@@ -19312,6 +19327,9 @@ msgstr "眼下有金子；税率高一天，动荡就涨一天。"
 msgid "order.tradeoff.recruit"
 msgstr "{character}愿出任{seat_lower}，要 {gold} 金；没被请到的人会介意。"
 
+msgid "order.tradeoff.royal_relief"
+msgstr "国库出 {gold} 金，民心 {points_signed}。每 {months} 个月只能赐一次。"
+
 msgid "order.tradeoff.sell_grain"
 msgstr "国库进 {gold} 金；卖掉的粮，荒年就没有了。"
 
@@ -19636,6 +19654,12 @@ msgstr[0] "向{kingdom}纳贡：每月 {gold} 金，共 {n} 个月"
 
 msgid "outcome.realm.tribute_ended"
 msgstr "对{kingdom}的纳贡结束"
+
+msgid "outcome.relief.paid"
+msgstr "赈济国中穷人"
+
+msgid "outcome.relief.thanked"
+msgstr "王室赈济"
 
 msgid "outcome.spy.fee"
 msgstr "一名密探前往{place}"

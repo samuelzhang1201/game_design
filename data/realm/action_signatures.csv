@@ -19,6 +19,7 @@ GOODS_SELL,,0,0,0,0,0,0,
 GOODS_GIVE,to=people,0,0,0,10,0,0,half of what the release of the crown's grain says
 GOODS_GIVE,to=town,0,10,0,0,0,0,
 TREASURY_GIFT,,0,0,0,0,0,0,the king pays for his crown himself: no minister is against it
+ROYAL_RELIEF,,0,0,0,20,0,0,what the release of the crown's grain says: the crown spends on the poor
 MANOR_RUSH,,10,0,0,0,0,0,the crown hurries its own works
 ARMY_MARCH,abroad=1,0,15,0,0,5,1,"onto another realm's land: a choice about war"
 ARMY_MARCH,,0,0,0,0,0,0,the defence of the realm moves nobody

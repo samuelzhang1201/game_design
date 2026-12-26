@@ -66,11 +66,14 @@ static func __fill_foreign(page: FactCard, repo: DataRepository, state: GameStat
 
 ## The crown's own realm: what it owes in all, each open loan a row (its
 ## lender, what is owed, its term, its security), what the guilds can still
-## lend; its orders the gifts of the king's own gold (gift_actions), a loan from the guilds, the aids of the knighting and of
+## lend; its orders the gifts of the king's own gold (gift_actions), the relief for the people, a loan from the guilds, the aids of the knighting and of
 ## no custom, and the repayment of each open loan.
 static func __fill_own(page: FactCard, repo: DataRepository, state: GameState) -> void:
 	page.say("owed", __gold(CrownLoans.owed_total(state)))
 	page.actions = gift_actions(repo, state)
+	page.actions.append(OrderOffer.make("ROYAL_RELIEF", {}, Msg.make("card.order.relief", {
+		"gold": Msg.grouped(int(repo.bal("relief_gold"))), "points_signed": int(repo.bal("relief_contentment")),
+		"months": repo.actions["ROYAL_RELIEF"].cooldown_ticks})))
 	page.actions.append(borrow_action(repo, state, CrownLoans.GUILDS))
 	for occasion: String in ["knight", "other"]:
 		var asks := {"occasion": HouseContract.aid_occasion_word(occasion)}
