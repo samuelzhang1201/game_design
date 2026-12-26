@@ -22,32 +22,30 @@ const KingPlay := preload("res://tools/balance/king_play.gd")
 var __code := 1
 
 
-func _initialize() -> void:
-	__code = __run()
-
-
 ## _initialize has played everything or broken off: either way the program ends here.
 func _process(_delta: float) -> bool:
 	quit(__code)
 	return true
 
 
-## Plays what the arguments ask for; the exit code.
-func __run() -> int:
+## Plays what the arguments ask for.
+func _initialize() -> void:
 	var repo := DataRepository.load_all("res://data")
 	if repo == null:
 		push_error("kings: %s" % DataRepository.last_error)
-		return 1
+		return
 	for pair: String in __arg("--bal", "").split(",", false):
 		if not repo.balance.has(pair.get_slice("=", 0)):
 			printerr("kings: no such value: ", pair)
-			return 2
+			__code = 2
+			return
 		repo.balance[pair.get_slice("=", 0)] = float(pair.get_slice("=", 1))
 	var kings := __arg("--kings", ",".join(KingPlay.KINGS)).split(",", false)
 	for king in kings:
 		if not king in KingPlay.KINGS + KingPlay.PROBES:
 			printerr("kings: no such king: ", king)
-			return 2
+			__code = 2
+			return
 	var reign := KingPlay.new(repo)
 	reign.without.assign(Array(__arg("--without", "").split(",", false)))
 	reign.only.assign(Array(__arg("--only", "").split(",", false)))
@@ -67,7 +65,7 @@ func __run() -> int:
 			__write(JSON.stringify(out))
 			print("%s, seed %s: %s, %d s" % [king, seed_value, "played" if out["error"] == "" else out["error"],
 				(Time.get_ticks_msec() - began) / 1000.0])
-	return 1 if failed else 0
+	__code = 1 if failed else 0
 
 
 func __arg(name: String, fallback: String) -> String:
