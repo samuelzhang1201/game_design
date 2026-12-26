@@ -110,6 +110,7 @@ A minister's button is never the only way to an order: what he proposes can be g
 |---|---|
 | A law | the LAWS tab |
 | Buying, selling and giving away civil goods | the LEDGER, on the civil goods |
+| A relief for the people (`ROYAL_RELIEF`) | the realm's own page |
 | A faction's demand granted, or a member bought away | the faction's page, and the letter about it |
 | Drilling the army (`LEVY_RAISE`) | the menu of any land regiment of the realm; it is the whole army that drills |
 | A granary (`BUILD_ECONOMIC`) | the card of any province of the realm; it fills the stores of the whole realm |
