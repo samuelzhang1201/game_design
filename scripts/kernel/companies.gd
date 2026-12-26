@@ -62,7 +62,7 @@ static func hire_refusal(repo: DataRepository, state: GameState, company: String
 	var rule := repo.companies[company]
 	var now := serving(state)
 	if now == company:
-		return Msg.make("order.refused.company_yours", {"company": rule.named()})
+		return Msg.make("order.refused.company_yours")
 	if now != "":
 		return Msg.make("order.refused.company_serving", {"company": repo.companies[now].named()})
 	if state.companies.has(company) and state.companies[company].left_why == CompanyService.UNPAID:
