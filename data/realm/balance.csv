@@ -77,8 +77,8 @@ house_sell_keep_regard,50,HOUSE SERVICE: regard at which a house sells a manor t
 house_sell_keep_dues_months,12,HOUSE SERVICE: months of unpaid dues past which a house sells such a manor
 recruit_house_min_regard,0,HOUSE SERVICE: lowest regard at which the crown recruits in a house's province
 standing_band_margin,5,FOREIGN STANDING: points past a band's edge a realm's standing must go before the stance it shows changes
-standing_lock_days,180,FOREIGN STANDING: days after the last day a realm's host stood in the realm (ForeignCourts.step_day sets host_day to each such day) before its standing can rise again
-standing_host_cross,-100,FOREIGN STANDING: the standing a realm falls to when its host crosses the crown's border
+standing_lock_days,180,FOREIGN STANDING: days after the last day a realm's host stood in the realm or the crown besieged one of its towns (ForeignCourts.step_day sets host_day to each such day) before its standing can rise again
+standing_host_cross,-100,FOREIGN STANDING: the standing a realm falls to when its host crosses the crown's border or the crown besieges one of its towns
 standing_trade_open,1,FOREIGN STANDING: a month of an open trade route raises the buyer realm's standing by this
 standing_trade_cap,25,FOREIGN STANDING: an open trade route raises a realm's standing no higher than this
 standing_trade_closed,-10,FOREIGN STANDING: closing a trade route moves the buyer realm's standing by this
