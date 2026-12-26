@@ -382,6 +382,19 @@ static func besieging(state: GameState, code: String) -> String:
 	return given.known_target_id
 
 
+## Every unit whose newest order is to besiege, and its town: those still on the road among them, whom
+## no siege's record holds before the first has camped.
+static func besiegers(state: GameState) -> Dictionary[String, String]:
+	var out: Dictionary[String, String] = {}
+	if state.army_tasks.is_empty():
+		return out
+	for code: String in state.regiments:
+		var town := besieging(state, code)
+		if town != "":
+			out[code] = town
+	return out
+
+
 ## The way it goes for its task ends where it stands. Whether it went one.
 static func stop_travel(state: GameState, code: String) -> bool:
 	var record: Regiment = state.regiments.get(code)
