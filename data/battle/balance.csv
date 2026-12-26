@@ -125,7 +125,7 @@ duel_chosen_proud_opinion,3,"Duel: opinion the chosen champion gains toward the 
 duel_passed_over_opinion,2,"Duel: opinion each wrathful champion of the crown loses toward the king when the enemy calls and the king sends another or refuses"
 duel_killed_chosen_opinion,5,"Duel: opinion each kinsman charged for a champion's death loses toward the king besides, when the king chose him"
 battle_tactic_stance_permille,40,"battle tactics: per mille a commander favours the tactics of his unit's stance by, over those of the other (BattleTactics.choose)"
-battle_tactic_edge_permille,35,"battle tactics: how far from even (500 per mille) the odds of one tactic against another must stand for the panel to name it as beaten, or as the one that beats it (BattleTactics.edges)"
+battle_tactic_edge_permille,25,"battle tactics: how far from even (500 per mille) the odds of one tactic against another must stand for the panel to name it as beaten, or as the one that beats it (BattleTactics.edges)"
 battle_hint_permille,667,"battle tactics: per mille at which the hint of the foe's tactic is right, from a commander of martial skill 50 about a foe no spy knows (BattleTactics.hint_permille)"
 battle_hint_martial_permille,5,"battle tactics: added to that for each point of martial skill over 50, taken off for each under"
 battle_hint_spied_permille,60,"battle tactics: added to that when the crown's spies know the foe"
