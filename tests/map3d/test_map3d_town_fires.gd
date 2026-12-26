@@ -214,16 +214,18 @@ func test_a_new_wall_moves_the_open_fires() -> void:
 	layer.fires()
 	ctx.clear_ground.finish()
 	var before := layer.fires()[0].at
-	var middle: Vector2 = (__village()[0] as Map3DHouse).at
-	var out := Vector2(before.x, before.z) - middle
-	for i in 48:
-		var way := Vector2.from_angle(TAU * i / 48.0 + out.angle())
-		walls.ring.append(Map3DHouse.new("wall", middle + way * out.length(), 1.0, rad_to_deg(PI / 2.0 - way.angle())))
+	var church: Vector2 = (__village()[0] as Map3DHouse).at
+	var out := church.direction_to(Vector2(before.x, before.z))
+	var middle := Vector2(before.x, before.z) - out * 110.0
+	for i in 32:
+		var way := Vector2.from_angle(TAU * i / 32.0 + out.angle())
+		walls.ring.append(Map3DHouse.new("wall", middle + way * 110.0, 1.0, rad_to_deg(PI / 2.0 - way.angle())))
 	walls.wall_built.emit("A")
+	assert_eq(layer.fires().size(), 1)
 	for fire in layer.fires():
 		for step: Map3DHouse in walls.ring:
 			assert_gt(step.at.distance_to(Vector2(fire.at.x, fire.at.z)), 6.0, "clear of the wall")
-		assert_lt(Vector2(fire.at.x, fire.at.z).distance_to(middle), out.length(), "inside it")
+		assert_lt(Vector2(fire.at.x, fire.at.z).distance_to(middle), 110.0, "inside it")
 
 
 ## Every fire of the nearest settlements has its light; one that would go over the tier's number
