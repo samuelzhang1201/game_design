@@ -240,6 +240,9 @@ var world_log: Array[Change.Entry] = []
 var manor_owner: Dictionary = {}
 ## cell id (String) -> [building codes] raised on it (data/economy/manor_buildings.csv).
 var manor_buildings: Dictionary = {}
+## province code -> the tick its road was built, for the provinces that have one (ProvinceRoads). It
+## stays with the province when that changes hands.
+var province_road: Dictionary[String, int] = {}
 ## The buildings going up (building takes time): ManorBuildings.advance_works moves a finished
 ## one into manor_buildings.
 var manor_works: Array[ManorWork] = []
@@ -526,6 +529,7 @@ func to_dict() -> Dictionary:
 		"manor_owner": manor_owner.duplicate(),
 		"manor_province": manor_province.duplicate(),
 		"manor_buildings": manor_buildings.duplicate(true),
+		"province_road": province_road.duplicate(),
 		"manor_focus": manor_focus.duplicate(true),
 		"workshop_rate": encode_values(workshop_rate.duplicate(true)),
 		"idle_buildings": idle_buildings.duplicate(true),
@@ -748,6 +752,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.day = clampi(int(decode_values(d.get("day", 1))), 1, Calendar.DAYS_PER_TICK)
 	s.rng = Rng.from_dict(d["rng"])
 	s.metrics = decode_values(d["metrics"])
+	s.metrics.erase("road_income_bonus")   # a figure of older saves that nothing read (province_road)
 	# A save written before a metric existed carries no key for it.
 	# The template fills it in,
 	# so no reader (the top bar's strip, the tick's settlement) has to guard.
@@ -810,6 +815,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.manor_owner = d.get("manor_owner", {}).duplicate()
 	s.manor_province = d.get("manor_province", {}).duplicate()
 	s.manor_buildings = d.get("manor_buildings", {}).duplicate(true)
+	for province: String in d.get("province_road", {}):
+		s.province_road[province] = int(d["province_road"][province])
 	s.manor_focus = whole(d.get("manor_focus", {}))
 	# Saves from before the war workshops carry no key: every workshop runs
 	# in full (WorkshopSystem.rate_of's own default).
@@ -986,6 +993,5 @@ static func default_metrics(data: DataRepository = null) -> Dictionary:
 		"army_quality": b.call("start_metric_default"),
 		"church_opinion": b.call("start_metric_default"),
 		"peasant_contentment": b.call("start_metric_default"),
-		"road_income_bonus": 0.0,
 		"grain_ration": 0.0,
 	}

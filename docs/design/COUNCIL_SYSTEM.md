@@ -115,7 +115,7 @@ A minister's button is never the only way to an order: what he proposes can be g
 | A faction's demand granted, or a member bought away | the faction's page, and the letter about it |
 | Drilling the army (`LEVY_RAISE`) | the menu of any land regiment of the realm; it is the whole army that drills |
 | A granary (`BUILD_ECONOMIC`) | the card of any province of the realm; it fills the stores of the whole realm |
-| A road (`BUILD_ECONOMIC`) | none yet: it brings the realm nothing (#1656) |
+| A road (`BUILD_ECONOMIC`) | the card of the province it is built in (`MANOR_SYSTEM.md`, "A province's road") |
 | The Spymaster's whisperers (`SPY_MISSION`) | his own page |
 | Filling a seat (`RECRUIT_COURTIER`) | the empty chair in the council's row by the seal, shown while somebody can be asked to it |
 

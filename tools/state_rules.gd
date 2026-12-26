@@ -349,6 +349,8 @@ static func __manors(repo: DataRepository, state: GameState, out: Array[String])
 		for building: String in state.manor_buildings[cell]:
 			__want(out, repo.manor_buildings.has(building) and not seen.has(building), "manor %s has %s" % [cell, state.manor_buildings[cell]])
 			seen[building] = true
+	for province: String in state.province_road:
+		__want(out, repo.provinces.has(province) and state.province_road[province] <= state.tick, "a road in %s since %d" % [province, state.province_road[province]])
 	for cell: String in state.workshop_rate:
 		__want(out, ManorBuildings.WORKSHOP in state.manor_buildings.get(cell, []), "manor %s has a workshop's rate and no workshop" % cell)
 	var last := {}
