@@ -2,11 +2,13 @@ class_name ActionSignature
 extends RefCounted
 ## A row of data/realm/action_signatures.csv: where a decision stands on the five axes
 ## (AuthoredPerson.AXES), and which of an order's variants it speaks for. A lost battle and a taken
-## town have one too, and are no orders.
+## town have one too, and are no orders. A `monthly` one moves a councillor at most once in a month:
+## what the king does with many orders is one decision to him.
 
 var action_code := ""
 var variant := ""            ## "" for every one; "k=v", "delta_pos", "delta_neg", or several joined by "&"
 var leaning: Dictionary[String, float] = {}   ## axis -> -100..100
+var monthly := false
 
 
 static func of(line: CsvLine) -> ActionSignature:
@@ -14,6 +16,7 @@ static func of(line: CsvLine) -> ActionSignature:
 	out.action_code = line.text("action_code")
 	out.variant = line.text("variant")
 	out.leaning = leaning_in(line)
+	out.monthly = line.flag("monthly")
 	return out
 
 

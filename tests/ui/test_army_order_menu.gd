@@ -71,7 +71,7 @@ func test_a_regiment_on_the_shore_may_be_given_a_march() -> void:
 	for i in range(1, 40):
 		if wet.x < 0.0 and not MapEconomy.is_dry(data, here + Vector2(0, i)):
 			wet = here + Vector2(0, i)
-	assert_gt(wet.x, 0.0, "premise: the sea lies south of Walbover")
+	assert_gt(wet.x, 0.0, "premise: the sea lies south of Walborough")
 	var shore := MapCoords.pack_to_metres(data, ArmyRoute.march_end(data, Unit.from_row({}), wet))
 	session.fixture(func(s: GameState) -> void: ArmyGround.put(s.regiments[code], shore))
 	session.clock.set_speed(0)

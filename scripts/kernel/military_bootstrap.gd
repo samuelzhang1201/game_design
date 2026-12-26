@@ -434,12 +434,10 @@ static func _migration_integrity_error(repo: DataRepository, state: GameState) -
 		var cohort_id := roster.commander_cohort_id
 		var cohort: MilitaryCohort = state.military_cohorts.get(cohort_id)
 		var unit: Unit = state.army_roster.get(code)
-		var character: Character = state.characters.get(person) as Character
 		if commanders.has(person) or cohort == null or cohort.person_id != person \
 				or cohort.unit_code != code or cohort.fit != 1 \
-				or cohort.stage != "active" or character == null \
-				or not Msg.is_ok(Commanders.candidate_error(repo, state, person)) \
-				or character.kingdom != unit.kingdom_code \
+				or cohort.stage != "active" \
+				or not Msg.is_ok(Commanders.command_error(repo, state, person, unit.kingdom_code)) \
 				or not Units.arm_of(repo, unit) in repo.commissions[person].arms:
 			return Msg.diag("military_bootstrap.invalid_saved_commander_appointment", {"detail": code})
 		commanders[person] = true

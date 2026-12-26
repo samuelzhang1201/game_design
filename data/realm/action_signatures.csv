@@ -1,75 +1,76 @@
-action_code,variant,centralism,militarism,orthodoxy,tax_incidence,expansionism,notes
-LEVY_RAISE,,0,40,0,-10,10,
-BUILD_ECONOMIC,,0,-20,0,0,-10,butter over guns
-SPY_MISSION,,20,5,0,0,0,
-CHARACTER_PUNISH,,20,0,0,0,0,asserting royal authority
-COUNCIL_CONSULT,,0,0,0,0,0,
-CHARACTER_REWARD,,0,0,0,0,0,interpersonal; direct deltas already exist
-CHARACTER_CONFIDE,,0,0,0,0,0,
-CHARACTER_INVESTIGATE,,0,0,0,0,0,the council is not told of it
-MANOR_BUY,,20,0,0,0,10,the crown gathers land into its own hands
-MANOR_SELL,,-10,0,0,0,-5,land let go to a house
-MANOR_BUILD,,10,0,0,0,0,the crown improves its own estate
-MANOR_SEIZE,,30,40,-10,0,20,land taken by force
-MANOR_FOCUS,,5,0,0,0,0,the crown sets its estate to work
-MANOR_DEMOLISH,,-5,0,0,0,0,the crown lets an estate go to seed
-GOODS_BUY,,0,0,0,0,0,
-GOODS_SELL,,0,0,0,0,0,
-MANOR_RUSH,,10,0,0,0,0,the crown hurries its own works
-ARMY_MARCH,,0,15,0,0,5,the host takes the road
-KING_MOVE,,0,0,0,0,0,the king travels across his realm
-KING_FOLLOW,,0,5,0,0,0,the king rides to join the host
-KING_SAFE_DEPARTURE,,0,0,0,0,0,the king withdraws from danger
-ARMY_GARRISON,,5,5,0,0,0,the host holds its ground
-ARMY_STANCE,,0,5,0,0,0,the host is told how to stand in battle
-SPY_SEND,,0,5,0,0,0,eyes on another's land
-WORKSHOP_RATE,,0,5,0,0,0,civil goods turned to arms
-GOVERNOR_SET,,5,0,0,0,0,the crown chooses its own men
-LEDGER_AUDIT,,10,0,0,0,0,the crown's clerks in a councillor's books
-TRADE_ROUTE_SET,,5,5,0,0,0,the crown's hand on the trade
-SUPPLY_POINT_SET,,5,5,0,0,0,the crown feeds its host from its own towns
-SUPPLY_POINT_CLEAR,,0,0,0,0,0,the wagons are called home
-SUPPLY_CARRY_SET,,0,3,0,0,0,the host's train is loaded
-BATTLE_LOST,,0,20,0,0,10,"not an order: a town lost to a siege (DefeatSystem); each seat feels battle_defeat_opinion scaled by OpinionDrift.weight of this — the realm's arms and reach"
-TOWN_TAKEN,,0,20,0,0,10,"not an order: a foreign town the crown took by siege (SiegeSystem._gains); each seat feels battle_victory_opinion scaled by OpinionDrift.weight of this — the mirror of BATTLE_LOST"
-ARMY_SEAT,,3,3,0,0,0,the watch is changed at the gate
-LAW_SET,law=tax_rate&delta_pos,10,0,0,-30,0,raising tax burdens the commons
-LAW_SET,law=tax_rate&delta_neg,-5,0,0,30,0,
-LAW_SET,law=tariff_rate&delta_pos,0,0,0,15,-15,tariffs squeeze trade
-LAW_SET,law=tariff_rate&delta_neg,0,0,0,-10,15,
-LAW_SET,law=grain_ration&value=ration,10,0,0,-15,0,
-LAW_SET,law=grain_ration&value=release,0,0,0,20,0,
-LAW_SET,law=grain_ration&value=market,0,0,0,0,0,
-LAW_SET,law=church_policy&value=endow,0,0,50,0,0,
-LAW_SET,law=church_policy&value=tithe,10,0,-50,0,0,
-LAW_SET,law=justice_severity&delta_pos,30,0,10,-10,0,
-LAW_SET,law=justice_severity&delta_neg,-20,0,-5,10,0,
-LAW_SET,,0,0,0,0,0,"a law with no signature of its own: the decree drifts no one"
-LAW_SET,law=knightly_orders&value=on,0,30,20,0,0,sworn orders of knighthood
-LAW_SET,law=tournaments&value=on,0,20,10,-10,0,the lists cost money and glory
-LAW_SET,law=heavy_levy&value=on,0,40,0,-10,10,the heavy horse
-LAW_SET,law=patronage&value=scholars,10,0,-10,0,0,
-LAW_SET,law=patronage&value=court,20,0,-20,-10,0,a learned court
-LAW_SET,law=guild_charter&value=granted,-10,0,0,0,-10,charters cede royal authority
-LAW_SET,law=arsenal_decree&value=bombards,20,20,0,0,10,
-LAW_SET,law=tolerance&value=edict,0,0,-60,0,0,the church is angered
-BATTLE_FORMATION,,0,5,0,0,0,the army is told how to deploy
-BATTLE_ORDER,,0,5,0,0,0,the army receives a lawful battlefield warrant
-BATTLE_TASK,,0,5,0,0,0,the unit receives its primary task
-BATTLE_TASK_CANCEL,,0,5,0,0,0,the crown recalls a unit task
-ARMY_TASK,,0,5,0,0,0,the host is sent to search or strike an area
-ARMY_TASK_CANCEL,,0,5,0,0,0,the crown recalls an area task
-DUES_PRESS,,10,0,0,0,0,the crown's due is taken
-DUES_FORGIVE,,-10,0,0,0,0,the crown lets its due go
-HOUSE_SUMMON,,10,10,0,0,0,the crown calls on its houses' men
-FACTION_NEGOTIATE,terms=all,-15,0,0,0,0,the crown gives way to its lords; the law it concedes is judged beside it
-FACTION_NEGOTIATE,,-5,0,0,0,0,the crown meets its lords half-way
-FACTION_SPLIT,,10,0,0,0,0,the crown takes the lords one by one
-HOUSE_COUNTER,,-10,10,0,0,0,the crown bargains for its houses' men
-HOUSE_SEND_HOME,,0,-10,0,0,0,the crown sends its houses' men home
-REALM_GIFT,,0,-10,0,0,0,the crown buys a foreign realm's goodwill
-TRIBUTE_SET,gold=0,0,30,0,0,10,ending tribute pleases the militarists
-TRIBUTE_SET,,0,-30,0,0,-10,the crown pays a foreign realm for its peace
-LOAN_BORROW,,-10,0,0,0,0,the crown pledges its land to its creditors
-LOAN_REPAY,,0,0,0,0,0,
-AID_ASK,,20,0,0,10,0,the crown asks its houses for gold
+action_code,variant,centralism,militarism,orthodoxy,tax_incidence,expansionism,monthly,notes
+LEVY_RAISE,,0,40,0,-10,10,0,
+BUILD_ECONOMIC,,0,-20,0,0,-10,0,butter over guns
+SPY_MISSION,,20,5,0,0,0,0,
+CHARACTER_PUNISH,,20,0,0,0,0,0,asserting royal authority
+COUNCIL_CONSULT,,0,0,0,0,0,0,
+CHARACTER_REWARD,,0,0,0,0,0,0,interpersonal; direct deltas already exist
+CHARACTER_CONFIDE,,0,0,0,0,0,0,
+CHARACTER_INVESTIGATE,,0,0,0,0,0,0,the council is not told of it
+MANOR_BUY,,20,0,0,0,10,0,the crown gathers land into its own hands
+MANOR_SELL,,-10,0,0,0,-5,0,land let go to a house
+MANOR_BUILD,,10,0,0,0,0,0,the crown improves its own estate
+MANOR_SEIZE,,30,40,-10,0,20,0,land taken by force
+MANOR_FOCUS,,5,0,0,0,0,0,the crown sets its estate to work
+MANOR_DEMOLISH,,-5,0,0,0,0,0,the crown lets an estate go to seed
+GOODS_BUY,,0,0,0,0,0,0,
+GOODS_SELL,,0,0,0,0,0,0,
+MANOR_RUSH,,10,0,0,0,0,0,the crown hurries its own works
+ARMY_MARCH,abroad=1,0,15,0,0,5,1,"onto another realm's land: a choice about war"
+ARMY_MARCH,,0,0,0,0,0,0,the defence of the realm moves nobody
+KING_MOVE,,0,0,0,0,0,0,the king travels across his realm
+KING_FOLLOW,,0,5,0,0,0,0,the king rides to join the host
+KING_SAFE_DEPARTURE,,0,0,0,0,0,0,the king withdraws from danger
+ARMY_GARRISON,,5,5,0,0,0,0,the host holds its ground
+ARMY_STANCE,,0,5,0,0,0,0,the host is told how to stand in battle
+SPY_SEND,,0,5,0,0,0,0,eyes on another's land
+WORKSHOP_RATE,,0,5,0,0,0,0,civil goods turned to arms
+GOVERNOR_SET,,5,0,0,0,0,0,the crown chooses its own men
+LEDGER_AUDIT,,10,0,0,0,0,0,the crown's clerks in a councillor's books
+TRADE_ROUTE_SET,,5,5,0,0,0,0,the crown's hand on the trade
+SUPPLY_POINT_SET,,5,5,0,0,0,0,the crown feeds its host from its own towns
+SUPPLY_POINT_CLEAR,,0,0,0,0,0,0,the wagons are called home
+SUPPLY_CARRY_SET,,0,3,0,0,0,0,the host's train is loaded
+BATTLE_LOST,,0,20,0,0,10,0,"not an order: a town lost to a siege (DefeatSystem); each seat feels battle_defeat_opinion scaled by OpinionDrift.weight of this — the realm's arms and reach"
+TOWN_TAKEN,,0,20,0,0,10,0,"not an order: a foreign town the crown took by siege (SiegeSystem._gains); each seat feels battle_victory_opinion scaled by OpinionDrift.weight of this — the mirror of BATTLE_LOST"
+ARMY_SEAT,,3,3,0,0,0,0,the watch is changed at the gate
+LAW_SET,law=tax_rate&delta_pos,10,0,0,-30,0,0,raising tax burdens the commons
+LAW_SET,law=tax_rate&delta_neg,-5,0,0,30,0,0,
+LAW_SET,law=tariff_rate&delta_pos,0,0,0,15,-15,0,tariffs squeeze trade
+LAW_SET,law=tariff_rate&delta_neg,0,0,0,-10,15,0,
+LAW_SET,law=grain_ration&value=ration,10,0,0,-15,0,0,
+LAW_SET,law=grain_ration&value=release,0,0,0,20,0,0,
+LAW_SET,law=grain_ration&value=market,0,0,0,0,0,0,
+LAW_SET,law=church_policy&value=endow,0,0,50,0,0,0,
+LAW_SET,law=church_policy&value=tithe,10,0,-50,0,0,0,
+LAW_SET,law=justice_severity&delta_pos,30,0,10,-10,0,0,
+LAW_SET,law=justice_severity&delta_neg,-20,0,-5,10,0,0,
+LAW_SET,,0,0,0,0,0,0,"a law with no signature of its own: the decree drifts no one"
+LAW_SET,law=knightly_orders&value=on,0,30,20,0,0,0,sworn orders of knighthood
+LAW_SET,law=tournaments&value=on,0,20,10,-10,0,0,the lists cost money and glory
+LAW_SET,law=heavy_levy&value=on,0,40,0,-10,10,0,the heavy horse
+LAW_SET,law=patronage&value=scholars,10,0,-10,0,0,0,
+LAW_SET,law=patronage&value=court,20,0,-20,-10,0,0,a learned court
+LAW_SET,law=guild_charter&value=granted,-10,0,0,0,-10,0,charters cede royal authority
+LAW_SET,law=arsenal_decree&value=bombards,20,20,0,0,10,0,
+LAW_SET,law=tolerance&value=edict,0,0,-60,0,0,0,the church is angered
+BATTLE_FORMATION,,0,5,0,0,0,0,the army is told how to deploy
+BATTLE_ORDER,,0,5,0,0,0,0,the army receives a lawful battlefield warrant
+BATTLE_TASK,,0,5,0,0,0,0,the unit receives its primary task
+BATTLE_TASK_CANCEL,,0,5,0,0,0,0,the crown recalls a unit task
+ARMY_TASK,,0,5,0,0,0,0,the host is sent to search or strike an area
+ARMY_TASK_CANCEL,,0,5,0,0,0,0,the crown recalls an area task
+DUES_PRESS,,10,0,0,0,0,0,the crown's due is taken
+DUES_FORGIVE,,-10,0,0,0,0,0,the crown lets its due go
+HOUSE_SUMMON,,10,10,0,0,0,0,the crown calls on its houses' men
+FACTION_NEGOTIATE,terms=all,-15,0,0,0,0,0,the crown gives way to its lords; the law it concedes is judged beside it
+FACTION_NEGOTIATE,,-5,0,0,0,0,0,the crown meets its lords half-way
+FACTION_SPLIT,,10,0,0,0,0,0,the crown takes the lords one by one
+HOUSE_COUNTER,,-10,10,0,0,0,0,the crown bargains for its houses' men
+HOUSE_SEND_HOME,,0,-10,0,0,0,0,the crown sends its houses' men home
+REALM_GIFT,,0,-10,0,0,0,0,the crown buys a foreign realm's goodwill
+TRIBUTE_SET,gold=0,0,30,0,0,10,0,ending tribute pleases the militarists
+TRIBUTE_SET,,0,-30,0,0,-10,0,the crown pays a foreign realm for its peace
+LOAN_BORROW,,-10,0,0,0,0,0,the crown pledges its land to its creditors
+LOAN_REPAY,,0,0,0,0,0,0,
+AID_ASK,,20,0,0,10,0,0,the crown asks its houses for gold

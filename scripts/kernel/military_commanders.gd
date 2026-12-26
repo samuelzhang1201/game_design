@@ -38,12 +38,9 @@ static func __eligibility(repo: DataRepository, state: GameState, code: String, 
 	var commission: Commission = repo.commissions.get(person)
 	if unit == null or not state.military_rosters.has(code) or character == null:
 		return Eligible.not_for(Msg.diag("military_commanders.no_unit_or_person"))
-	var refusal := candidate_error(repo, state, person)
+	var refusal := command_error(repo, state, person, unit.kingdom_code)
 	if not Msg.is_ok(refusal):
 		return Eligible.not_for(refusal)
-	var realm := unit.kingdom_code
-	if character.kingdom != realm or commission == null or repo.resolve_realm(commission.realm_slot) != realm:
-		return Eligible.not_for(Msg.diag("military_commanders.other_realm"))
 	if not Units.arm_of(repo, unit) in commission.arms:
 		return Eligible.not_for(Msg.diag("military_commanders.not_qualified"))
 	for other: String in state.military_rosters:
@@ -119,8 +116,26 @@ static func serving(state: GameState) -> Dictionary:
 ## Msg.ok() when `person` may serve as a commander, else why not (a message).
 static func candidate_error(repo: DataRepository, state: GameState, person: String) -> Dictionary:
 	var character: Character = state.characters.get(person) as Character
+	if character == null or Character.LEFT_COURT in character.flags:
+		return Msg.make("order.refused.commander_not_eligible")
+	return __service_error(repo, state, person)
+
+## Msg.ok() when `person` may command for `realm`, else why not: an officer of that realm who may
+## serve. In a revolt the rebels' officers are the crown's own, who left its court or stayed with
+## their regiment (Revolts).
+static func command_error(repo: DataRepository, state: GameState, person: String, realm: String) -> Dictionary:
+	var character: Character = state.characters.get(person) as Character
+	var rebel := state.revolt != null and state.revolt.realm == realm
+	if character != null and character.kingdom != (repo.resolve_realm("player_realm") if rebel else realm):
+		return Msg.diag("military_commanders.other_realm")
+	if character != null and rebel and Character.WENT_OVER in character.flags:
+		return __service_error(repo, state, person)
+	return candidate_error(repo, state, person)
+
+static func __service_error(repo: DataRepository, state: GameState, person: String) -> Dictionary:
+	var character: Character = state.characters[person]
 	var commission: Commission = repo.commissions.get(person)
-	if character == null or commission == null or not commission.eligible or Character.LEFT_COURT in character.flags:
+	if commission == null or not commission.eligible:
 		return Msg.make("order.refused.commander_not_eligible")
 	if character.category == "player" or character.family_name.is_empty():
 		return Msg.make("order.refused.commander_cannot_enlist")

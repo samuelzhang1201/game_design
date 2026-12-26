@@ -67,6 +67,36 @@ static func fill(repo: DataRepository, state: GameState, params: Dictionary) -> 
 	return out
 
 
+## Takes `who` off the court (Character.LEFT_COURT) and out of the council; the
+## seat that falls vacant, "" for none.
+static func vacate(state: GameState, who: String) -> String:
+	var c: Character = state.characters[who]
+	var left := c.seat
+	if not Character.LEFT_COURT in c.flags:
+		c.flags.append(Character.LEFT_COURT)
+	if String(state.council.get(left, "")) == who:
+		state.council.erase(left)
+	c.seat = ""
+	return left
+
+
+## `who` leaves the court to stand with a faction (Character.WENT_OVER).
+static func go_over(state: GameState, who: String) -> void:
+	@warning_ignore("return_value_discarded")  # the seat is a matter of its own
+	vacate(state, who)
+	var flags: Array = (state.characters[who] as Character).flags
+	if not Character.WENT_OVER in flags:
+		flags.append(Character.WENT_OVER)
+
+
+## The way back from `vacate` and `go_over`: the court finds the person again. The seat they held
+## stays as it is.
+static func come_back(state: GameState, who: String) -> void:
+	var flags: Array = (state.characters[who] as Character).flags
+	flags.erase(Character.LEFT_COURT)
+	flags.erase(Character.WENT_OVER)
+
+
 ## At court, free, without a seat, and the row's month and condition have come.
 static func __is_open(repo: DataRepository, state: GameState, row: SeatCandidate) -> bool:
 	var who := row.candidate

@@ -248,14 +248,14 @@ func test_a_duel_reaches_the_kings_report() -> void:
 	var missive := ""
 	for fact in MissiveWriter.king_report_payload(repo, state, [line]).facts:
 		missive += Words.text(repo, state, fact.told())
-	assert_string_contains(missive, "slain", "the missive has no ledger beside it, so it states the fate")
+	assert_string_contains(missive, "killed", "the missive has no ledger beside it, so it states the fate")
 	line["refused_by"] = "def"
 	keys.clear()
 	for fact in MissiveWriter.king_report_payload(repo, state, [line]).facts:
 		keys.append(Msg.key_of(fact.told()))
 	assert_has(keys, "letter.battle.duel_refused_crown")
 	var words := Words.text(repo, state, Msg.make("battle.reason.duel_fate", {"character": mine, "fate": "killed"}))
-	assert_string_contains(words, "slain")
+	assert_string_contains(words, "killed")
 	assert_string_contains(words, state.characters[mine].display_name)
 
 
