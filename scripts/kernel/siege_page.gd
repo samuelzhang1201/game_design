@@ -77,7 +77,7 @@ static func __blockade_buys(repo: DataRepository, state: GameState, rec: Siege, 
 
 
 static func __guns_buy(repo: DataRepository, state: GameState, rec: Siege, with_men: int) -> Dictionary:
-	if TownMilitia.works_rule(repo, rec.town).bombard_damage <= 0:
+	if TownMilitia.works_rule(repo, state, rec.town).bombard_damage <= 0:
 		return Msg.make("siege.buys.no_walls")
 	var have := rec.engines_built
 	for code: String in SiegeGround.stationed(repo, state, Siege.of_town(state, rec.town)):
@@ -89,7 +89,7 @@ static func __guns_buy(repo: DataRepository, state: GameState, rec: Siege, with_
 
 
 static func __engines_buy(repo: DataRepository, rec: Siege, with_men: int) -> Dictionary:
-	if TownMilitia.works_rule(repo, rec.town).bombard_damage <= 0:
+	if TownMilitia.works_rule(repo, state, rec.town).bombard_damage <= 0:
 		return Msg.make("siege.buys.no_walls")
 	if with_men <= 0:
 		return Msg.make("siege.buys.nothing")
@@ -98,13 +98,13 @@ static func __engines_buy(repo: DataRepository, rec: Siege, with_men: int) -> Di
 
 
 static func __ladders_buy(repo: DataRepository, rec: Siege, with_men: int) -> Dictionary:
-	if not Siege.walled(repo, rec.town):
+	if not TownWalls.is_fortified(repo, state, rec.town):
 		return Msg.make("siege.buys.no_walls")
-	if SiegeTactics.ladders_ready(repo, rec):
+	if SiegeTactics.ladders_ready(repo, state, rec):
 		return Msg.make("siege.buys.ladders_ready")
 	if with_men <= 0:
 		return Msg.make("siege.buys.nothing")
-	return Msg.make("siege.buys.ladders", {"days": SiegeTactics.ladders_days(repo, rec, with_men)})
+	return Msg.make("siege.buys.ladders", {"days": SiegeTactics.ladders_days(repo, state, rec, with_men)})
 
 
 ## The order that divides the men as `alloc` says.
