@@ -13,7 +13,7 @@ extends RefCounted
 ## It never sets out itself. Read from the state alone, no random number.
 
 
-## An entry without `parent` is a host of the pack's raid_hosts.csv.
+## An entry without `parent` is a host of the pack's raid_hosts.csv, or the rebels'.
 static func is_garrison(state: GameState, host: String) -> bool:
 	var mind := HostMind.of(state, host)
 	return mind != null and mind.parent != ""
@@ -40,7 +40,7 @@ static func move_on(repo: DataRepository, state: GameState, host: String, events
 	var stay := __who_stays(repo, state, host, held.town)
 	if stay.is_empty():
 		return
-	__fill_stores(repo, state, host)
+	EnemyHostMarch.fill_stores(repo, state, host)
 	var pick := EnemyTargets.choose_target(repo, state, host)
 	if pick.is_empty():
 		return
@@ -59,18 +59,18 @@ static func move_on(repo: DataRepository, state: GameState, host: String, events
 			__set_out(state, h, town, events)
 
 
+## The garrison `host` is home and no garrison any longer: its columns are its parent's.
+static func rejoin(state: GameState, host: String) -> void:
+	var parent := HostMind.parent_of(state, host)
+	for code: String in HostMind.regiments_of(state, host):
+		Regiment.edit_of(state, code).host = parent
+	state.ai_hosts.erase(host)
+
+
 static func __set_out(state: GameState, host: String, town: String, events: Array) -> void:
 	HostMind.set_mode(state, host, HostMind.MODE_ADVANCE, "leaves a garrison and goes on", events)
 	(events.back() as Dictionary)["left"] = town
 	HostMind.edit_of(state, host).aim("", "")
-
-
-## Each of the host's columns has at least the supplies it would start a campaign with.
-static func __fill_stores(repo: DataRepository, state: GameState, host: String) -> void:
-	for code: String in ArmySystem.live_regiments(repo, state, host):
-		var full := ArmySystem.starting_state(repo, Units.row(repo, code, state), state)
-		var entry := Regiment.edit_of(state, code)
-		entry.supplies = maxi(entry.supplies, full.supplies)
 
 
 ## The columns that stay in `town` when the host goes on (`keepers`); [] when that is every

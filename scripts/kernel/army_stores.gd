@@ -184,3 +184,13 @@ static func least_days(repo: DataRepository, state: GameState, host_code: String
 		var days := days_in_hand(supplies, use)
 		least = days if least < 0 else mini(least, days)
 	return least
+
+
+## The mean morale of a host's live columns, whole points; 0 with none.
+static func mean_morale(repo: DataRepository, state: GameState, host_code: String) -> int:
+	var live := ArmySystem.live_regiments(repo, state, host_code)
+	var sum := 0
+	for c: String in live:
+		sum += state.foes[c].morale
+	@warning_ignore("integer_division")  # whole points
+	return sum / maxi(1, live.size())

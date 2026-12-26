@@ -61,6 +61,23 @@ static func faction_stage(repo: DataRepository, state: GameState, faction: Strin
 		Msg.make("letter.title.faction", {"faction": repo.factions[faction].named()}), facts)
 
 
+## The king's regiments that stand `beside` rebels on the day they rise (Revolts): those that `parted`
+## from them, and to which day those rebels let them go, and those that still stand there.
+static func beside_rebels(repo: DataRepository, state: GameState, beside: Array, parted: Array[String], until: int) -> Array[Missive.Fact]:
+	var said := func(codes: Array) -> Array:
+		return codes.map(func(code: String) -> Dictionary: return Msg.make("letter.text.regiment_at", {"regiment": code,
+			"place": MapManors.place_label(repo, state, MapCoords.metres_to_pack(repo, state.regiments[code].at()))}))
+	var out: Array[Missive.Fact] = []
+	if not parted.is_empty():
+		out.append(Missive.Said.new("beside_parted", Msg.make("letter.label.beside_parted"),
+			Msg.make("letter.text.beside_parted", {"items": said.call(parted), "date": Calendar.date_of_day(until)})))
+	var still := beside.filter(func(code: String) -> bool: return not code in parted)
+	if not still.is_empty():
+		out.append(Missive.Said.new("beside_still", Msg.make("letter.label.beside_still"),
+			Msg.make("letter.text.beside_still", {"items": said.call(still)})))
+	return out
+
+
 ## The lender's letter `months` before a loan's term (CrownLoans.settle_month):
 ## what the crown owes, the day it is due, the months to it and the security. It offers the
 ## repayment. About a house's province, else the realm's home province.
