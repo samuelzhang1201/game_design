@@ -124,7 +124,7 @@ func test_a_starving_town_is_stormed_at_any_odds() -> void:
 	_doctrine({"blockade": 1000}, 1001, 99)
 	var id := _besiege(OPEN)
 	assert_false(SiegeStorm.wanted(repo, s, id))
-	s.town_stores.erase(town)
+	s.town_stock.erase(town)
 	Regiment.edit_of(s, guard).supplies = 0
 	assert_true(SiegeSystem.starving(repo, s, town))
 	assert_true(SiegeStorm.wanted(repo, s, id))

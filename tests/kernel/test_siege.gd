@@ -230,6 +230,7 @@ func test_assault_cadence() -> void:
 	Play.storm_rest(repo, 3)
 	var main := _host("main")
 	var g := String(_town_and_garrison(s)[1])
+	repo.burgs[_town_and_garrison(s)[0]].features.clear()   # an open town: stormed without ladders
 	var town := _besiege(s, main, [g])
 	_stocked(s, town)
 	for n in 2:
@@ -258,6 +259,7 @@ func test_an_assault_with_no_battle_is_tried_again_and_never_sticks() -> void:
 	Play.storm_rest(repo, 1)
 	var main := _host("main")
 	var g := String(_town_and_garrison(s)[1])
+	repo.burgs[_town_and_garrison(s)[0]].features.clear()   # an open town: stormed without ladders
 	var town := _besiege(s, main, [g])
 	_stocked(s, town)
 	HostSieges.settle_day(repo, s, [])
