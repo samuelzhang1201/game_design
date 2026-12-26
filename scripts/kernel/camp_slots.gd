@@ -184,6 +184,24 @@ static func free_slot(repo: DataRepository, centre_m: Vector2i, arm: String, tak
 	return _ring_slot(repo, centre_m, arm, taken, town, any_terrain, near_m, from_ring, max_radius_m, radius, "")
 
 
+## The free ground nearest to `place_m` for a unit of clearance `radius`, tried on a lattice of `step`
+## metres, much finer than the camps', ring by ring up to `rings` of them; NONE when there is none. It is
+## for a unit that must stand by this place, wherever the camps lie. With `suits` (point -> bool) only
+## ground it allows. `any_terrain` as in is_free.
+static func nearest_free(repo: DataRepository, taken: Dictionary, place_m: Vector2i, radius: int, step: int, rings: int,
+		any_terrain := false, suits := Callable()) -> Vector2i:
+	for k: int in rings + 1:
+		var best := NONE
+		for hex: Vector2i in ring(k):
+			var at := slot_m(place_m, hex, step)
+			if (not suits.is_valid() or suits.call(at)) and is_free(repo, taken, at, any_terrain, radius) \
+					and (best == NONE or MapCoords.dist2(at, place_m) < MapCoords.dist2(best, place_m)):
+				best = at
+		if best != NONE:
+			return best
+	return NONE
+
+
 static func _ring_slot(repo: DataRepository, centre_m: Vector2i, arm: String, taken: Dictionary,
 		town: String, any_terrain: bool, near_m: Vector2i, from_ring: int, max_radius_m: int,
 		radius: int, province: String) -> Vector2i:
