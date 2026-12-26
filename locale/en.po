@@ -505,7 +505,7 @@ msgid "battle.duel.fate.captured"
 msgstr "taken prisoner"
 
 msgid "battle.duel.fate.killed"
-msgstr "slain"
+msgstr "killed"
 
 msgid "battle.duel.fate.unhorsed"
 msgstr "thrown from his horse"
@@ -878,7 +878,7 @@ msgid "battle.reason.parley_differs"
 msgstr "The two sides would not accept the same terms."
 
 msgid "battle.reason.ranged_defends"
-msgstr "The enemy is upon them: they fight hand to hand"
+msgstr "The enemy has reached them: they fight hand to hand"
 
 msgid "battle.reason.rear_guard"
 msgstr "The rear guard gave up the field, left stores behind and lost heart"
@@ -2197,7 +2197,7 @@ msgid "council.template.debate_centralism_more_against.paranoid.0.text"
 msgstr "They asked for a little to see whether you would give it. Now they know. I would sleep with the door barred."
 
 msgid "council.template.debate_centralism_more_against.schemer.0.text"
-msgstr "It was kindly done. I shall now have to learn what they mean to do with it, and that will cost more than refusing would have."
+msgstr "It was kindly done. Now I will have to learn what they mean to do with it, and that will cost more than refusing would have."
 
 msgid "council.template.debate_centralism_more_for.any.0.text"
 msgstr "The crown has done what a crown is for. A lord who must ask you first is a lord who cannot act without you."
@@ -2230,7 +2230,7 @@ msgid "council.template.debate_militarism_less_against.any.0.text"
 msgstr "Soldiers eat, Majesty, and they go on eating after the reason for them is gone. I have not heard who pays."
 
 msgid "council.template.debate_militarism_less_against.blunt.0.text"
-msgstr "It is a waste. The Marshal will call it honour. I shall be calling it the same thing in the ledger as last time: a loss."
+msgstr "It is a waste. The Marshal will call it honour. I will be calling it the same thing in the ledger as last time: a loss."
 
 msgid "council.template.debate_militarism_less_for.any.0.text"
 msgstr "Peace is cheaper than any victory I have ever had to pay for. Leave it so."
@@ -2269,7 +2269,7 @@ msgid "council.template.debate_orthodoxy_more_against.any.0.text"
 msgstr "The church kept this land when there was no crown to keep it. You will want its voice again one day, and it will remember this one."
 
 msgid "council.template.debate_orthodoxy_more_against.pious.0.text"
-msgstr "I cannot call it anything but a wrong. I shall go on praying for you, Majesty. I would rather not have needed to do it for this."
+msgstr "I cannot call it anything but a wrong. I will go on praying for you, Majesty. I would rather not have needed to do it for this."
 
 msgid "council.template.debate_orthodoxy_more_for.any.0.text"
 msgstr "What is given to God is not lost to the crown. The people will know whose king you are."
@@ -2287,7 +2287,7 @@ msgid "council.template.debate_overruled.pious.0.text"
 msgstr "I accept it, Majesty. I have been overruled by better kings, and I prayed for them as well."
 
 msgid "council.template.debate_overruled.wrathful.0.text"
-msgstr "Then you have no need of me at this table today. By your leave."
+msgstr "Then you have no need of me at this table today. With your permission."
 
 msgid "council.template.debate_tax_incidence_less_against.any.0.text"
 msgstr "The lords already pay in sons and horses. Send them the reckoning as well, and see how many ride next time."
@@ -2314,7 +2314,7 @@ msgid "council.template.debate_tax_incidence_more_for.compassionate.0.text"
 msgstr "Somebody will eat this winter who would not have. The rest of us at this table were going to eat in any case."
 
 msgid "council.template.debate_unsettled.any.0.text"
-msgstr "So neither of us is told. We shall each go on believing that you agree with us, I suppose."
+msgstr "So neither of us is told. We will each go on believing that you agree with us, I suppose."
 
 msgid "council.template.debate_unsettled.schemer.0.text"
 msgstr "No answer. That is an answer too, Majesty, and we have both heard it."
@@ -2323,10 +2323,10 @@ msgid "council.template.debate_unsettled.wrathful.0.text"
 msgstr "I would sooner be told I am wrong than be told nothing!"
 
 msgid "council.template.debate_upheld.any.0.text"
-msgstr "Thank you, Majesty. I shall see that you do not come to regret it."
+msgstr "Thank you, Majesty. I will see that you do not come to regret it."
 
 msgid "council.template.debate_upheld.schemer.0.text"
-msgstr "Majesty. I shall try to look as if I had not expected it."
+msgstr "Majesty. I will try to look as if I had not expected it."
 
 msgid "council.template.debate_upheld.wrathful.0.text"
 msgstr "Good. Then it is said, and I need not say it louder."
@@ -2368,7 +2368,7 @@ msgid "council.template.event_c0_03s_burn_it.any.0.text"
 msgstr "It burns badly and takes most of the morning. The Chancellor sends up a very good wine at supper and does not say why."
 
 msgid "council.template.event_c0_03s_read_it.any.0.text"
-msgstr "You have it opened on the table before the serjeant has left the room."
+msgstr "You have it opened on the table before the sergeant has left the room."
 
 msgid "council.template.event_c0_04a_seal_the_town.any.0.text"
 msgstr "Spears go up at both ends of the Wickleby road. Whoever paid for the knife sleeps soundly; the millers do not."
@@ -2428,7 +2428,7 @@ msgid "council.template.event_c0_07_refuse.any.0.text"
 msgstr "The stores stay shut, and a rider goes to every province to put its tables on the ration. That is the only answer the letter gets, and the Chaplain preaches on it, at length, on Sunday."
 
 msgid "council.template.event_c0_07_sell.any.0.text"
-msgstr "A rider goes to every province with the law, which is that corn has a price. They buy what they can. The crown is nine hundred gold richer and the valley has learned what kind of crown it is."
+msgstr "A rider goes to every province with the law, which is that grain has a price. They buy what they can. The crown is nine hundred gold richer and the valley has learned what kind of crown it is."
 
 msgid "council.template.event_c0_08_deny.any.0.text"
 msgstr "The petition is refused with courtesy. Two hundred and eleven marks go back down the road unanswered."
@@ -2731,7 +2731,7 @@ msgid "council.template.event_c0_25g_open_stores.any.0.text"
 msgstr "Twelve thousand goes down the river road, and the law rides ahead of it. The woman from the Louthton carries her flour bag home as heavy as it came. They are a little put out at the Guildhall, Guildmaster Marden reports. They had been looking forward to being customers."
 
 msgid "council.template.event_c0_25g_sell_autumn.any.0.text"
-msgstr "The Steward counts the money, the woman counts the sacks, and both of them sign. It is the dullest thing that has happened in this room all year. By the end of the week the valley's bread has the crown's corn in it and the guild's mark on the crust."
+msgstr "The Steward counts the money, the woman counts the sacks, and both of them sign. It is the dullest thing that has happened in this room all year. By the end of the week the valley's bread has the crown's grain in it and the guild's mark on the crust."
 
 msgid "council.template.event_c0_25g_take_warehouse.any.0.text"
 msgstr "The crown's officers put a second lock on the guild's warehouse, and a rider goes to every province to put its tables on the ration. The book stays on the Steward's desk. It is still open at the page where the columns stop."
@@ -2854,7 +2854,7 @@ msgid "council.template.event_c0_31g_purse.any.0.text"
 msgstr "He weighs it in his hand. The crown has put in, he tells the street, and somebody had better write it down. It is the best laugh of the day, and he lets it run before he takes up the verse again."
 
 msgid "council.template.event_c0_31g_table.any.0.text"
-msgstr "He sings it in the hall that night, and he leaves nothing out. When he comes to the line about the crown's corn he turns to you, as the street did, and so does the whole table. It is quite a short line."
+msgstr "He sings it in the hall that night, and he leaves nothing out. When he comes to the line about the crown's grain he turns to you, as the street did, and so does the whole table. It is quite a short line."
 
 msgid "council.template.event_c0_31n_speak.any.0.text"
 msgstr "You say that he found a prince with no head for figures, and taught him four. It is not much, said aloud, and the old women at the back cry at it. You leave one thing out. Nobody asks you what it is."
@@ -2929,7 +2929,7 @@ msgid "council.template.event_c0_32_confront_knife.any.0.text"
 msgstr "You go, in a warm cloak, and at breakfast you say that you know about the paper, and that you would sooner talk about the knife. The others find that they are wanted elsewhere. He did not send it, your brother says after a time. It was Aldwin Reeve's knife. He heard of it a week too late to stop it and a year too early to forget it, and he told nobody, because then he would have had to say how he knew. He looks a good deal older when he has said it. The coach takes you home."
 
 msgid "council.template.event_c0_32_strike.any.0.text"
-msgstr "It is done in three nights, and nobody is hurt, except for a steward at Harrow who falls over a dog. Lady Corina receives your officers in her second-best gown, so that they shall know exactly how they stand. Your brother sits down to dinner on the fourth evening with eleven places laid, and eats all of the courses, and nobody comes."
+msgstr "It is done in three nights, and nobody is hurt, except for a steward at Harrow who falls over a dog. Lady Corina receives your officers in her second-best gown, so that they know exactly how they stand. Your brother sits down to dinner on the fourth evening with eleven places laid, and eats all of the courses, and nobody comes."
 
 msgid "council.template.event_c0_32c_arrest.any.0.text"
 msgstr "They find him at supper, and he asks whether he may finish it. The captain, who has not been told what to do about supper, lets him. By morning nobody at court has ever been to Ashvale. The coach is sent back to its maker, who would like to know who is going to pay for the blinds."
@@ -2950,7 +2950,7 @@ msgid "council.template.event_c0_32c_confront_knife.any.0.text"
 msgstr "You go, in a warm cloak, and at breakfast you say that you know about the paper, and that you would sooner talk about the knife. The others find that they are wanted elsewhere. He did not send it, your brother says after a time. It was Aldwin Reeve's knife. He heard of it a week too late to stop it and a year too early to forget it, and he told nobody, because then he would have had to say how he knew. He looks a good deal older when he has said it. The coach takes you home."
 
 msgid "council.template.event_c0_32c_strike.any.0.text"
-msgstr "It is done in three nights, and nobody is hurt, except for a steward at Harrow who falls over a dog. Lady Corina receives your officers in her second-best gown, so that they shall know exactly how they stand. Your brother sits down to dinner on the fourth evening with eleven places laid, and eats all of the courses, and nobody comes."
+msgstr "It is done in three nights, and nobody is hurt, except for a steward at Harrow who falls over a dog. Lady Corina receives your officers in her second-best gown, so that they know exactly how they stand. Your brother sits down to dinner on the fourth evening with eleven places laid, and eats all of the courses, and nobody comes."
 
 msgid "council.template.event_c0_32q_arrest.any.0.text"
 msgstr "They find him at supper, and he asks whether he may finish it. The captain, who has not been told what to do about supper, lets him. By morning nobody at court has ever been to Ashvale. The coach is sent back to its maker, who would like to know who is going to pay for the blinds."
@@ -2965,7 +2965,7 @@ msgid "council.template.event_c0_32q_confront_knife.any.0.text"
 msgstr "You go, in a warm cloak, and at breakfast you say that you know about the paper, and that you would sooner talk about the knife. The others find that they are wanted elsewhere. He did not send it, your brother says after a time. It was Aldwin Reeve's knife. He heard of it a week too late to stop it and a year too early to forget it, and he told nobody, because then he would have had to say how he knew. He looks a good deal older when he has said it. The coach takes you home."
 
 msgid "council.template.event_c0_32q_strike.any.0.text"
-msgstr "It is done in three nights, and nobody is hurt, except for a steward at Harrow who falls over a dog. Lady Corina receives your officers in her second-best gown, so that they shall know exactly how they stand. Your brother sits down to dinner on the fourth evening with eleven places laid, and eats all of the courses, and nobody comes."
+msgstr "It is done in three nights, and nobody is hurt, except for a steward at Harrow who falls over a dog. Lady Corina receives your officers in her second-best gown, so that they know exactly how they stand. Your brother sits down to dinner on the fourth evening with eleven places laid, and eats all of the courses, and nobody comes."
 
 msgid "council.template.event_c0_33_ask.any.0.text"
 msgstr "Nobody has asked him that before, and he needs a little time. He would like to stay, he says, if it is all the same to you. He would like a room that has no other door in it. By the end of the week he is keeping your letters in better order than they have ever been, and he has not once looked behind him when he comes in."
@@ -6671,10 +6671,10 @@ msgid "data.chapter_choice.c0_25.send_half.effects.1"
 msgstr "six thousand sent to the Brotherhood's own list"
 
 msgid "data.chapter_choice.c0_25.send_half.effects.2"
-msgstr "the crown's corn on the Brotherhood's list"
+msgstr "the crown's grain on the Brotherhood's list"
 
 msgid "data.chapter_choice.c0_25.send_half.effects.3"
-msgstr "the crown's corn on the Brotherhood's list"
+msgstr "the crown's grain on the Brotherhood's list"
 
 msgid "data.chapter_choice.c0_25.send_half.effects.4"
 msgstr "put in like any other household"
@@ -6725,7 +6725,7 @@ msgid "data.chapter_choice.c0_25g.sell_autumn.effects.1"
 msgstr "six thousand sold to the Louthton guild"
 
 msgid "data.chapter_choice.c0_25g.sell_autumn.effects.2"
-msgstr "the guild's money for the crown's corn"
+msgstr "the guild's money for the crown's grain"
 
 msgid "data.chapter_choice.c0_25g.sell_autumn.effects.3"
 msgstr "the guild carried the valley through the gap"
@@ -8051,7 +8051,7 @@ msgid "data.chapter_choice.c0_33.hold.effects.6"
 msgstr "a boy held for what his father did"
 
 msgid "data.chapter_choice.c0_33.hold.label"
-msgstr "He stays here, and I shall write to his father"
+msgstr "He stays here, and I will write to his father"
 
 msgid "data.chapter_choice.c0_33.home.effects.2"
 msgstr "her word to her cousin was kept"
@@ -8123,7 +8123,7 @@ msgid "data.chapter_choice.c0_33d.hold.effects.6"
 msgstr "a boy held for what his father did"
 
 msgid "data.chapter_choice.c0_33d.hold.label"
-msgstr "He stays here, and I shall write to his father"
+msgstr "He stays here, and I will write to his father"
 
 msgid "data.chapter_choice.c0_33d.home.effects.2"
 msgstr "her word to her cousin was kept"
@@ -8207,7 +8207,7 @@ msgid "data.chapter_choice.c0_33n.hold.effects.9"
 msgstr "a boy held for what his father did"
 
 msgid "data.chapter_choice.c0_33n.hold.label"
-msgstr "He stays here, and I shall write to his father"
+msgstr "He stays here, and I will write to his father"
 
 msgid "data.chapter_choice.c0_33n.home.effects.2"
 msgstr "her father knew, and let her wait"
@@ -8285,7 +8285,7 @@ msgid "data.chapter_choice.c0_33s.hold.effects.6"
 msgstr "a boy held for what his father did"
 
 msgid "data.chapter_choice.c0_33s.hold.label"
-msgstr "He stays here, and I shall write to his father"
+msgstr "He stays here, and I will write to his father"
 
 msgid "data.chapter_choice.c0_33s.home.effects.2"
 msgstr "her word to her cousin was kept"
@@ -8681,13 +8681,13 @@ msgid "data.chapter_choice.c0_38s.read_names.label"
 msgstr "Have the forty read out in the great church"
 
 msgid "data.chapter_choice.c0_38s.send_corn.effects.0"
-msgstr "corn sent down to the Louthton, late"
+msgstr "grain sent down to the Louthton, late"
 
 msgid "data.chapter_choice.c0_38s.send_corn.effects.1"
-msgstr "corn sent down to the Louthton, late"
+msgstr "grain sent down to the Louthton, late"
 
 msgid "data.chapter_choice.c0_38s.send_corn.effects.2"
-msgstr "corn sent down to the Louthton, late"
+msgstr "grain sent down to the Louthton, late"
 
 msgid "data.chapter_choice.c0_38s.send_corn.effects.3"
 msgstr "the stores opened at last"
@@ -8729,13 +8729,13 @@ msgid "data.chapter_choice.c0_38sh.let_him_out.label"
 msgstr "Let him out, before he agrees with me as well"
 
 msgid "data.chapter_choice.c0_38w.send_it.effects.0"
-msgstr "the winter's last corn for the valley"
+msgstr "the winter's last grain for the valley"
 
 msgid "data.chapter_choice.c0_38w.send_it.effects.1"
-msgstr "the winter's last corn for the valley"
+msgstr "the winter's last grain for the valley"
 
 msgid "data.chapter_choice.c0_38w.send_it.effects.2"
-msgstr "the winter's last corn for the valley"
+msgstr "the winter's last grain for the valley"
 
 msgid "data.chapter_choice.c0_38w.send_it.effects.3"
 msgstr "six thousand gone before the spring"
@@ -9584,7 +9584,7 @@ msgid "data.chapter_choice.war_04b.west.effects.4"
 msgstr "roofs on in time for the snow"
 
 msgid "data.chapter_choice.war_04b.west.effects.5"
-msgstr "seed corn bought before anything else"
+msgstr "seed grain bought before anything else"
 
 msgid "data.chapter_choice.war_04b.west.effects.6"
 msgstr "told to wait for what he was owed"
@@ -9707,7 +9707,7 @@ msgid "data.chapter_choice.war_04p.west.effects.4"
 msgstr "roofs on in time for the snow"
 
 msgid "data.chapter_choice.war_04p.west.effects.5"
-msgstr "seed corn bought before anything else"
+msgstr "seed grain bought before anything else"
 
 msgid "data.chapter_choice.war_04p.west.effects.6"
 msgstr "told to wait for what he was owed"
@@ -15894,13 +15894,13 @@ msgid "letter.battle.battle_rounds"
 msgstr "Days {from} to {round} at {place}. On the last of them: {tier}. We lost {own_dead} dead and {own_wounded} wounded; our men count {foe_lo}–{foe_hi} of the enemy down."
 
 msgid "letter.battle.battle_start"
-msgstr "{att} fell upon {def} at {place}."
+msgstr "{att} attacked {def} at {place}."
 
 msgid "letter.battle.battle_title"
 msgstr "Field report: {place}"
 
 msgid "letter.battle.border_crossed"
-msgstr "“Sire, {raider_realm}'s men have crossed our border and are marching through our land. This is no rumour: our own people have seen them. Decide soon, I beg you, whether we go out to meet them or hold the towns first.”"
+msgstr "“Your Majesty, {raider_realm}'s men have crossed our border and are marching through our land. This is no rumour: our own people have seen them. Decide soon, I beg you, whether we go out to meet them or hold the towns first.”"
 
 msgid "letter.battle.border_crossed_title"
 msgstr "{raider_realm}'s men are in the realm"
@@ -15936,7 +15936,7 @@ msgid "letter.battle.envoys_agreed_crown_leaves"
 msgstr "{text} The king accepted, and his men left the field."
 
 msgid "letter.battle.envoys_agreed_foe_leaves"
-msgstr "{text} The king bade the enemy go home, and the enemy went."
+msgstr "{text} The king told the enemy to go home, and the enemy went."
 
 msgid "letter.battle.envoys_agreed_paid_home"
 msgstr "{text} The king paid {gold} gold, and the enemy went home."
@@ -15951,7 +15951,7 @@ msgid "letter.battle.envoys_opening_defiance"
 msgstr "At {place}, {character} offered no terms."
 
 msgid "letter.battle.envoys_opening_leave"
-msgstr "At {place}, {character} bade the crown's men leave the field with honour."
+msgstr "At {place}, {character} told the crown's men to leave the field with honour."
 
 msgid "letter.battle.envoys_opening_pay"
 msgstr "At {place}, {character} asked {gold} gold to spare the field."
@@ -15960,7 +15960,7 @@ msgid "letter.battle.envoys_opening_truce"
 msgstr "At {place}, {character} asked for a truce."
 
 msgid "letter.battle.envoys_parted_leave"
-msgstr "{text} The king bade the enemy go home, and the enemy would not."
+msgstr "{text} The king told the enemy to go home, and the enemy would not."
 
 msgid "letter.battle.envoys_parted_pay"
 msgstr "{text} The king offered {gold} gold, and the enemy would not take it."
@@ -20620,7 +20620,7 @@ msgid "ui.scene.hud.fps_counter.fpslabel.text"
 msgstr "60 FPS"
 
 msgid "ui.scene.hud.news_ticker.row.crawl.quiet.text"
-msgstr "No tidings yet."
+msgstr "No news yet."
 
 msgid "ui.scene.hud.news_ticker.row.logbutton.text"
 msgstr "Log"
