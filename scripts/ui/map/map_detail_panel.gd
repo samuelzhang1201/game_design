@@ -500,7 +500,7 @@ func _fill_orders(card: FactCard) -> void:
 		# named by what tells two orders of one code apart on a card
 		var p := offer.request.params
 		button.name = code + "_" + str(p.get("building", p.get("focus",
-			p.get("occasion", p.get("loan", p.get("character", p.get("terms", "")))))))
+			p.get("occasion", p.get("loan", p.get("character", p.get("terms", p.get("project", ""))))))))
 		button.text = Words.text(data, state, offer.short)
 		button.focus_mode = Control.FOCUS_NONE
 		button.theme_type_variation = &"CardCommandSmall"
@@ -862,6 +862,10 @@ func _give_order(request: ActionRequest) -> void:
 		# here would silently swap the shown card for the wrong manor's.
 		for reason: Variant in outcome.reasons_under("intel"):
 			session.publish_news(reason)
+		return
+	if request.action_code == RealmOrders.WORKS:
+		session.publish_news(CourtWords.done(session.kernel.data, session.kernel.state, request.action_code))
+		show_province(_card.code)
 		return
 	if _page != null:
 		show_page(_page)
