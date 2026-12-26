@@ -211,6 +211,9 @@ msgstr "看押部队战败后清点战俘：{regiment}"
 msgid "army.personnel.prisoners_unguarded"
 msgstr "已无人看押，战俘释放为民：{regiment}"
 
+msgid "army.personnel.rebelled"
+msgstr "指挥官起兵反对王室"
+
 msgid "army.personnel.siege_yield"
 msgstr "{town}因饥馑而降"
 
@@ -219,6 +222,9 @@ msgstr "任命统领因在编人数上限而拆出的部队"
 
 msgid "army.personnel.surrender_captured"
 msgstr "敌军统领接受投降；余下将士无论伤健，尽数被俘。"
+
+msgid "army.personnel.would_not_rebel"
+msgstr "军官不肯随所部叛乱"
 
 msgid "army.personnel.wound_recovery"
 msgstr "每月伤员归队：{regiment}"
@@ -306,6 +312,9 @@ msgstr "搜索暂停等待"
 
 msgid "army.task.task_reached"
 msgstr "任务已送达部队：{kind_lower}"
+
+msgid "army.task.went_over"
+msgstr "投向叛军"
 
 msgid "army.terrain.desert"
 msgstr "沙漠"
@@ -14784,6 +14793,12 @@ msgstr "只给了一半，而他们要的不是一半"
 msgid "faction.reason.leaderless"
 msgstr "再没有人领头"
 
+msgid "faction.reason.rose"
+msgstr "起兵反对王室"
+
+msgid "faction.reason.rose_with_them"
+msgstr "众人起兵时公开了身份"
+
 msgid "faction.reason.stronger"
 msgstr "势力足以再进一步"
 
@@ -17426,6 +17441,9 @@ msgstr "{Faction}要的，你都已经给了"
 msgid "order.refused.faction_bad_terms"
 msgstr "对一个党派，只能全部答应，或答应一半（terms：all 或 part）"
 
+msgid "order.refused.faction_in_arms"
+msgstr "{faction}已经起兵，不再谈条件"
+
 msgid "order.refused.faction_leader"
 msgstr "{character}是{faction}的首领，收买不了"
 
@@ -18806,6 +18824,12 @@ msgstr "为时已晚：{kingdom}的后备军将于{date}出发，届时连续足
 msgid "record.caught_skimming"
 msgstr "第 {year} 年{season}，私吞{flow}被抓（{gold} 金）"
 
+msgid "revolt.reason.leaderless"
+msgstr "叛军再没有人领头"
+
+msgid "revolt.reason.nobody_left"
+msgstr "起兵的家族都已罢兵回家"
+
 msgid "siege.history.alloc_cut"
 msgstr "{town}之围仅剩 {men} 人：{tactic}由 {from} 减至 {to}"
 
@@ -18890,6 +18914,15 @@ msgstr "王国储备"
 
 msgid "supply.refill.tops_up"
 msgstr "由{Town}补足"
+
+msgid "territory.reason.came_home"
+msgstr "{house}家族退出叛乱，重归王室"
+
+msgid "territory.reason.revolt_over"
+msgstr "叛乱已经结束"
+
+msgid "territory.reason.rose"
+msgstr "{house}家族起兵反对王室"
 
 msgid "ui.battle.agreements"
 msgstr "战场协议\n{agreements}"

@@ -53,6 +53,9 @@ fix the `.import` — do not "fix" the test.
   arms to lend them, so pin theirs in `arms_bindings.csv` (section 3).
 - `house_bindings.csv` — each court family's provinces (the crown's is the
   capital's province alone).
+- `command_bindings.csv` — the lands of a command the story speaks of: `western` is the provinces on
+  the raider's border and those behind them. Who holds it takes its regiments into a revolt
+  (`data/council/revolt_commands.csv`).
 - `map_info.csv` comes from the import (its `lat_n` / `lat_s` / `lon_w` /
   `lon_e` from the export's `mapCoordinates` — the WAR ROOM's graticule,
   `MapCoords`; an older import without them spans the globe and warns);
