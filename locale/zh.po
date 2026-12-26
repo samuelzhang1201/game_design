@@ -1693,6 +1693,9 @@ msgstr "卖出 — {gold} 金入你的私库"
 msgid "card.order.town_wall"
 msgstr "为此城筑墙：{gold} 金，{days} 天"
 
+msgid "card.order.town_wall_whole"
+msgstr "为此城筑墙：{gold} 金，{days} 天。墙后要有兵：只靠城里的民兵，挡不住大军。"
+
 msgid "card.order.whispers"
 msgstr "派出耳目"
 
@@ -1902,6 +1905,9 @@ msgstr "每月有 {count} 名伤员归队"
 
 msgid "card.wall.in_building"
 msgstr "正在修建，还要 {days} 天"
+
+msgid "card.wall.none"
+msgstr "没有；建成要派兵守"
 
 msgid "card.wall.rests"
 msgstr "正在修建，还要 {days} 天；城被围困，工程暂停"
