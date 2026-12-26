@@ -20,9 +20,10 @@ extends RefCounted
 ##   mended    random until MENDED_MONTH, the steward from then on
 ##
 ## The war of the steward, the gentle and the hard king: when a main host makes for a town of the crown's or
-## holds one, he summons the houses and sends every regiment to it, if together they are stronger than the
+## holds one, he summons the houses and sends every regiment against it, if together they are stronger than the
 ## foes about it. If they are not within WAIT_DAYS, or no town is at stake, everybody goes home. The soldier
-## summons the houses too while a host is over the border.
+## summons the houses too while a host is over the border. Neither sends his men in one by one: they gather at
+## the nearest town that is out of the foe's sight, and strike once those who stand together are the stronger.
 ##
 ## What a king knows: where every host stands and how strong it is, as a player does who reads each letter
 ## and sends his spies. That makes him a little better informed than most players.
@@ -46,6 +47,7 @@ const WAR_EVERY := 5           ## days between two looks at the war
 const WAIT_DAYS := 30          ## how long he keeps the houses waiting to be strong enough
 const RECRUITS := 1000         ## the men of a regiment the soldier raises
 const WAGES_KEPT := 2          ## months of wages he keeps in hand
+const TOGETHER_M := 20000      ## within this of one of them, regiments stand together: an army camps that wide round a town
 const MORALE := 40             ## under it a regiment is not sent into a fight
 
 var repo: DataRepository
@@ -54,10 +56,14 @@ var player: Policies
 var without: Array[String] = []
 
 var __realm := ""
+var __fork_months := 0  ## how long each answer of an event is tried on a copy (answers); 0 for a plain reign
+var __forks: Array = []
 var __random: RandomOrders
 var __orders := {}     ## action code -> {given, refused, moved: {figure -> sum}}
 var __battles := {}    ## battle id -> "won", "lost" or "drawn"
 var __men_lost := {"dead": 0, "captured": 0, "killed": 0}
+var __war := {"too_weak": 0, "gathering": 0, "striking": 0}  ## how his looks at a war ended
+var __afield := {}     ## the regiments he has sent out and not yet called home
 var __held := {}       ## the crown's towns a foe holds today
 var __turns: Array[String] = []   ## each town that changed hands, with the day
 var __plundered := {}  ## "host cell" of every manor a host took gold from
@@ -74,7 +80,7 @@ func _init(data: DataRepository) -> void:
 
 
 ## One reign of `king` on `seed_value`, `months` long: {king, seed, months, start, month: a row for each month's
-## end, year: {month: the fuller row at the end of each twelfth}, orders, battles, men_lost, turns, gold, events,
+## end, year: {month: the fuller row at the end of each twelfth}, orders, battles, men_lost, war, turns, gold, events,
 ## ending, missed, state (a hash of the last state), error ("" or why it stopped)}.
 func play(king: String, seed_value: int, months: int) -> Dictionary:
 	__begin()
@@ -82,7 +88,48 @@ func play(king: String, seed_value: int, months: int) -> Dictionary:
 	player.run(&"next_tick")   # the opening month, as GameRoot opens it
 	__random = RandomOrders.new(repo, seed_value * 7919)
 	var out := {"king": king, "seed": seed_value, "months": months, "without": without, "start": __figures(),
-		"month": [], "year": {}, "gold": {}, "error": ""}
+		"month": [], "year": {}, "gold": {}}
+	out["error"] = __reign(king, months, out)
+	out.merge({"orders": __orders, "battles": __tally(), "men_lost": __men_lost, "war": __war, "turns": __turns, "events": __events,
+		"ending": __ending, "missed": __missed, "state": JSON.stringify(__state().to_dict()).sha256_text().left(16)})
+	return out
+
+
+## The events of a reign of `king`, each with all its answers tried from the same save: [{king, seed, event,
+## month, taken, answers: {choice id: the figures `after` months later}}]. Behind the answer the king rules on as he does.
+func answers(king: String, seed_value: int, months: int, after: int) -> Array:
+	__fork_months = after
+	__forks = []
+	play(king, seed_value, months)
+	__fork_months = 0
+	for row: Dictionary in __forks:
+		row.merge({"king": king, "seed": seed_value, "after": after})
+	return __forks
+
+
+## Every answer of the event that waits, each on a copy of its own.
+func __fork(king: String, taken: String) -> void:
+	var event := __state().pending_event
+	var save := __state().to_dict()
+	var row := {"event": event.event_id, "month": __state().tick, "taken": taken, "answers": {}}
+	for choice in event.choices:
+		var twin: RefCounted = (get_script() as GDScript).new(repo)
+		row["answers"][choice.choice_id] = twin.follow(king, save, choice.choice_id, __state().tick + __fork_months - 1)
+	__forks.append(row)
+
+
+## The figures at the end of month `last`, when the event that waits in `save` gets the answer `choice`.
+func follow(king: String, save: Dictionary, choice: String, last: int) -> Dictionary:
+	player.kernel = Kernel.new(repo)
+	player.run(&"adopt_state", [GameState.from_dict(save)])
+	__begin()
+	player.run(&"apply_event_choice", [choice])
+	var why := __reign(king, last, {"month": [], "year": {}, "gold": {}})
+	return __figures().merged({"towns_lost": __state().town_losses.size(), "error": why})
+
+
+## Days on end until month `months` has closed, written into `out`; "" or why a day stopped.
+func __reign(king: String, months: int, out: Dictionary) -> String:
 	while __state().tick <= months:
 		var month := __state().tick
 		var rules := __rules_as(king, month)
@@ -90,8 +137,7 @@ func play(king: String, seed_value: int, months: int) -> Dictionary:
 		__rule(rules)
 		var day := player.play_day()
 		if day.status != Progress.COMPLETE:
-			out["error"] = "stopped on day %d: %s" % [__state().absolute_day(), day.error]
-			break
+			return "stopped on day %d: %s" % [__state().absolute_day(), day.error]
 		__look()
 		if day.ticked:
 			__count_gold()
@@ -100,15 +146,15 @@ func play(king: String, seed_value: int, months: int) -> Dictionary:
 				out["year"][str(month)] = __full_row()
 				out["gold"][str(month)] = __gold
 				__gold = {}
-	out.merge({"orders": __orders, "battles": __tally(), "men_lost": __men_lost, "turns": __turns, "events": __events,
-		"ending": __ending, "missed": __missed, "state": JSON.stringify(__state().to_dict()).sha256_text().left(16)})
-	return out
+	return ""
 
 
 func __begin() -> void:
 	__orders = {}
 	__battles = {}
 	__men_lost = {"dead": 0, "captured": 0, "killed": 0}
+	__war = {"too_weak": 0, "gathering": 0, "striking": 0}
+	__afield = {}
 	__held = {}
 	__turns = []
 	__plundered = {}
@@ -162,6 +208,8 @@ func __answer(king: String) -> void:
 			choice = (__random.of(event.choices) as PendingEvent.Choice).choice_id
 		else:
 			choice = player.pick_of(ANSWERS[king], player.rows_of(event.event_id, event.choices), 0).choice_id
+		if __fork_months > 0 and event.choices.size() > 1:
+			__fork(king, choice)
 		if event.event_id in ["c0_12", "c0_12p"]:
 			__read_bond()
 		if event.event_id in Policies.ENDINGS:
@@ -292,20 +340,15 @@ func __raise() -> void:
 			return
 
 
-## The king's regiments to the town a main host makes for or holds, or home.
+## The king's regiments against the main host that makes for a town or holds it, or home.
 func __defend() -> void:
 	var town := __town_at_stake()
 	if town == "":
 		__go_home(true)
 		return
 	__summon()
-	var ours := __ready_men()
 	var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
-	if __power(ours, "attack") > __power(__foes_near(at), "defend"):
-		for code: String in ours:
-			__send(code, at)
-	else:
-		__go_home(false)
+	__close_in(__ready_men(), __foes_near(at), at)
 
 
 ## The soldier goes for the nearest host he can beat, wherever it stands over the border.
@@ -316,32 +359,76 @@ func __attack() -> void:
 		return
 	__summon()
 	var ours := __ready_men()
-	var ours_power := __power(ours, "attack")
 	if ours.is_empty():
 		return
-	var here := Units.at_m(repo, __state(), ours[0])
+	var ours_power := __power(ours, "attack")
+	var here := Vector2(Units.at_m(repo, __state(), ours[0]))
 	var best: Array = []
 	var best_d := INF
 	for host in hosts:
 		var columns := EnemyAi.live_regiments(repo, __state(), host)
-		if ours_power > __power(columns, "defend"):
-			var far := Vector2(Units.at_m(repo, __state(), columns[0])).distance_to(Vector2(here))
-			if far < best_d:
-				best = columns
-				best_d = far
+		var far := here.distance_to(Vector2(Units.at_m(repo, __state(), columns[0])))
+		if far < best_d and ours_power > __power(columns, "defend"):
+			best = columns
+			best_d = far
 	if best.is_empty():
+		__war["too_weak"] += 1
 		__go_home(false)
 		return
 	__ride_with(ours)
+	__close_in(ours, best, Units.at_m(repo, __state(), best[0]))
+
+
+## `ours` against `foes` about `at`: those who stand together strike when they are the stronger, the others
+## come up to them; until then all gather. If all of them are too weak they go home.
+func __close_in(ours: Array, foes: Array, at: Vector2i) -> void:
+	var against := __power(foes, "defend")
+	if __power(ours, "attack") <= against:
+		__war["too_weak"] += 1
+		__go_home(false)
+		return
+	var body := __together(ours)
+	var strike := __power(body, "attack") > against
+	__war["striking" if strike else "gathering"] += 1
 	var seen := Sighting.seen_foes(repo, __state())
-	var known := best.filter(func(c: String) -> bool: return c in seen)
+	var known := foes.filter(func(c: String) -> bool: return c in seen)
+	var muster := Units.at_m(repo, __state(), body[0]) if strike else __muster_place(at)
 	for code: String in ours:
-		if ArmyAttack.foe_of(__state(), code) in best:
-			continue
-		if known.is_empty():
-			__send(code, Units.at_m(repo, __state(), best[0]))
-		else:
-			__order(ActionRequest.make("ARMY_MARCH", {"regiment": code, "foe": __nearest(code, known)}))
+		__afield[code] = true
+		if not strike or not code in body:
+			__send(code, muster)
+		elif known.is_empty():
+			__send(code, at)
+		elif not ArmyAttack.foe_of(__state(), code) in known:
+			var march := ActionRequest.make("ARMY_MARCH", {"regiment": code, "foe": __nearest(code, known)})
+			if __may(march):
+				__order(march)
+
+
+## The most of `ours` that stand within TOGETHER_M of one of them.
+func __together(ours: Array) -> Array:
+	var best: Array = []
+	for first: String in ours:
+		var near := ours.filter(func(c: String) -> bool:
+			return Units.within(Units.at_m(repo, __state(), c), Units.at_m(repo, __state(), first), TOGETHER_M))
+		if near.size() > best.size():
+			best = near
+			best.erase(first)
+			best.push_front(first)
+	return best
+
+
+## The town the crown holds nearest to `at` that no foe can see; `at` itself when there is none.
+func __muster_place(at: Vector2i) -> Vector2i:
+	var best := at
+	var best_d := INF
+	for town: String in TownStores.realm_towns(repo, __state()):
+		var there := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
+		var far := Vector2(there).distance_to(Vector2(at))
+		if far < best_d and ArmyGround.holds(repo, __state(), __realm, town) and __foes_near(there).is_empty():
+			best = there
+			best_d = far
+	return best
 
 
 ## The king joins the first of his regiments that is out of its town, and stays with it.
@@ -384,14 +471,20 @@ func __town_at_stake() -> String:
 	return mind.target_id
 
 
+## Calls the houses to arms; one he has asked not again before the summons's own rest is over, though a foe in
+## the realm would let him: who has just sent his men home does not call them back the next morning.
 func __summon() -> void:
 	for family: String in HouseContract.houses(repo, __state()):
+		var last := HouseBook.of(__state(), family).summons
+		if last != null and __state().absolute_day() - last.sent_day <= int(repo.bal("summons_cooldown_days")):
+			continue
 		var call_up := ActionRequest.make(HouseSummons.ACTION, {"house": family})
 		if __may(call_up):
 			__order(call_up)
 
 
-## Everybody home: the houses' men at once when the danger is over, else when they have waited long enough.
+## Everybody home whom he called out: the houses' men at once when the danger is over, else when they have
+## waited long enough.
 func __go_home(over: bool) -> void:
 	var s := __state()
 	for family: String in HouseContract.houses(repo, s):
@@ -402,7 +495,8 @@ func __go_home(over: bool) -> void:
 			__order(dismissed)
 	for code: String in __ready_men():
 		var home := HouseLevies.home_town(repo, s, code)
-		if home != "":
+		if home != "" and __afield.has(code):
+			__afield.erase(code)
 			__send(code, EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, home))
 
 
@@ -431,9 +525,11 @@ func __foes_near(at: Vector2i) -> Array:
 ## Marches `code` to `at` unless it is there or on its way.
 func __send(code: String, at: Vector2i) -> void:
 	var unit: Regiment = __state().regiments[code]
-	var reach := int(repo.bal("battle_contact_km") * 2000.0)
+	var reach := int(repo.bal("battle_contact_km") * 1000.0)
 	if Units.within(unit.at(), at, reach) or unit.order == ArmySystem.ORDER_MARCH and Units.within(Vector2i(unit.dest_x_m, unit.dest_y_m), at, reach):
 		return
+	if unit.camp_town != "" and Units.within(EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, unit.camp_town), at, reach):
+		return   # camped round the town, however far out its place is
 	var pack := ArmyRoute.metres_to_pack(repo, at)
 	var march := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": pack.x, "y": pack.y})
 	if __may(march):
@@ -469,8 +565,11 @@ func __full_row() -> Dictionary:
 	var stages := {}
 	for faction: String in s.factions:
 		stages[faction] = s.factions[faction].stage if s.factions[faction].stands() else "over"
+	var laws := {}
+	for law in LawSystem.codes_on(repo, "economy") + LawSystem.codes_on(repo, "politics"):
+		laws[law] = LawSystem.decreed(repo, s, law)
 	var out := __figures()
-	out.merge({"men": men, "owed": owed, "wages": ArmyPay.month_bill(repo, s), "court": court, "houses": houses,
+	out.merge({"laws": laws, "men": men, "owed": owed, "wages": ArmyPay.month_bill(repo, s), "court": court, "houses": houses,
 		"factions": stages, "battles": __tally(), "towns_lost": s.town_losses.size(), "towns_held_by_foes": __held.size(),
 		"towns_back": __turns.filter(func(t: String) -> bool: return "given back" in t).size(),
 		"plundered": __plundered.size(), "men_lost": __men_lost.duplicate()})

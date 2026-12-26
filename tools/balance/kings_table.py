@@ -3,6 +3,9 @@
 
     python3 tools/balance/kings_table.py FILE... [--month 36] [--kings quiet,steward]
 
+Lines of `--answers` runs make a table of the events instead: which answer was at least as good as every
+other on all figures in each save it was tried from (`one right answer`).
+
 Every figure is the middle of the seeds played, with the lowest and the highest behind it. Reigns that
 stopped early are named and left out. Markdown, for the issue.
 """
@@ -17,19 +20,42 @@ REALM = [("treasury", "gold"), ("grain", "grain"), ("legitimacy", "legitimacy"),
 ARMY = [("men.crown", "crown's men"), ("men.houses", "houses' men"), ("wages", "wages a month"), ("owed", "wages owed"),
         ("battles.won", "battles won"), ("battles.lost", "battles lost"), ("men_lost.dead", "own dead"),
         ("men_lost.captured", "own captured"), ("men_lost.killed", "foes dead")]
+GOOD = {"treasury": 1, "grain": 1, "legitimacy": 1, "unrest": -1, "peasant_contentment": 1, "towns_lost": -1}
 LAND = [("towns_lost", "towns lost"), ("towns_back", "towns given back"), ("towns_held_by_foes", "still held by a foe"),
         ("plundered", "manors plundered")]
 
 
 def read(files):
     """The reigns of the files; of two lines for one reign the later stands."""
-    reigns = {}
+    reigns, events = {}, []
     for name in files:
         with open(name, encoding="utf-8") as lines:
             for line in filter(str.strip, lines):
                 reign = json.loads(line)
-                reigns[reign["king"], reign["seed"]] = reign
-    return reigns
+                if "event" in reign:
+                    events.append(reign)
+                else:
+                    reigns[reign["king"], reign["seed"]] = reign
+    return reigns, events
+
+
+def best(answers):
+    """The answers that no figure of another beats, of one event played from one save."""
+    good = {name: [sign * row[figure] for figure, sign in GOOD.items()] for name, row in answers.items()}
+    return [name for name, mine in good.items()
+            if all(all(a >= b for a, b in zip(mine, other)) for other in good.values())]
+
+
+def answers_table(events):
+    rows = []
+    for event in sorted({e["event"] for e in events}):
+        saves = [e for e in events if e["event"] == event]
+        wins = Counter(name for e in saves for name in best(e["answers"]))
+        spread_of = {f: median(max(r[f] for r in e["answers"].values()) - min(r[f] for r in e["answers"].values())
+                               for e in saves) for f in GOOD}
+        rows.append([event, str(len(saves)), ", ".join(f"{n} {k}/{len(saves)}" for n, k in wins.most_common()) or "none",
+                     ", ".join(f"{f} {v:,.1f}" for f, v in spread_of.items() if v)])
+    return table(["Event", "saves", "at least as good on every figure", "how far apart the answers are"], rows)
 
 
 def at(row, path):
@@ -110,7 +136,11 @@ def main():
     parser.add_argument("--month", default="12,24,36")
     parser.add_argument("--kings", default=",".join(KINGS))
     args = parser.parse_args()
-    reigns = read(args.files)
+    reigns, events = read(args.files)
+    if events:
+        print(answers_table(events))
+    if not reigns:
+        return
     by_king = {king: [r for (k, _), r in sorted(reigns.items()) if k == king and not r["error"]]
                for king in args.kings.split(",")}
     kings = [king for king in by_king if by_king[king]]
