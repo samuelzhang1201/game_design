@@ -36,6 +36,31 @@ static func provinces_of(data: DataRepository, state: GameState,
 	return out
 
 
+## The kingdoms that hold a province while those in `province_owner` have moved, in the pack's order.
+static func holders_in(data: DataRepository, province_owner: Dictionary) -> Array[String]:
+	var holding := {}
+	for code: String in data.provinces:
+		holding[holder_in(data, province_owner, code)] = true
+	var out: Array[String] = []
+	out.assign(data.kingdoms.keys().filter(func(k: String) -> bool: return holding.has(k)))
+	return out
+
+
+## The realms there are now, in the pack's order: each that holds a province or has a regiment in the
+## field against the crown. A list of realms that a player or the model meets is made from this and
+## not from the pack's kingdoms, one of which has neither until something gives it land: the rebels'.
+static func realms_in_play(data: DataRepository, state: GameState) -> Array[String]:
+	var there := {}
+	for k in holders_in(data, state.province_owner):
+		there[k] = true
+	for code in state.foes:
+		if state.army_roster.has(code):
+			there[state.army_roster[code].kingdom_code] = true
+	var out: Array[String] = []
+	out.assign(data.kingdoms.keys().filter(func(k: String) -> bool: return there.has(k)))
+	return out
+
+
 ## Move one province to a new kingdom. Carries a reason, like every other
 ## state change in the kernel — a border that moved without one is a border
 ## nobody can explain later. Returns false when nothing changed.

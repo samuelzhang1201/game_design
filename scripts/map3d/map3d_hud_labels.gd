@@ -19,8 +19,8 @@ var _rects: Array[Rect2] = []
 var _pose_key: Array = []
 
 
-## The ground point of every kingdom's LIVE label anchor by its code (MapOwnership.
-## label_anchor), cut again when a province changes hands.
+## The ground point of the LIVE label anchor of every kingdom that holds land, by its code
+## (MapOwnership.label_anchor), cut again when a province changes hands.
 func _ground_anchors() -> Dictionary[String, Vector3]:
 	var st := src.game.state()
 	var key := [st.get_instance_id() if st != null else 0,
@@ -28,7 +28,7 @@ func _ground_anchors() -> Dictionary[String, Vector3]:
 	if key == _anchors_key:
 		return _anchors
 	_anchors = {}
-	for code: String in ctx.repo.kingdoms:
+	for code in MapOwnership.holders_in(ctx.repo, st.province_owner if st != null else {}):
 		var xz := Map3DGeometry.pack_to_world(ctx.meta, MapOwnership.label_anchor(ctx.repo, st, code))
 		_anchors[code] = Vector3(xz.x, ctx.height_at(xz), xz.y)
 	_anchors_key = key
@@ -66,7 +66,7 @@ func entries() -> Array[Map3DName]:
 	var height_m := repo.bal("map_label_scale_px") * float(ctx.meta.get("m_per_px", 0.0))
 	var eye := camera.global_position
 	var frame := Rect2(Vector2.ZERO, cam.view_size)
-	for code: String in repo.kingdoms:
+	for code in anchors:
 		var ground := anchors[code]
 		if camera.is_position_behind(ground):
 			continue

@@ -33,7 +33,7 @@ func _init(ctx: Map3DContext, qual: Map3DQualityView, state: GameState) -> void:
 	_step_m = qual.line_step()
 	_height = ctx.height_at
 	_realm = _repo.resolve_realm("player_realm")
-	for code: String in _repo.kingdoms:
+	for code in __borders.realms():
 		_colours[code] = MapPalette.color_of(_repo, code)
 	# without a terrain (a fixture) every point would read as water
 	if _repo.bal("map3d_border_skip_coast") > 0.0 and ctx.terrain != null:
@@ -44,7 +44,7 @@ func _init(ctx: Map3DContext, qual: Map3DQualityView, state: GameState) -> void:
 func work() -> Map3DBorderDraft:
 	var all: Array = []
 	var colours: Array = []
-	for code: String in _repo.kingdoms:
+	for code in __borders.realms():
 		# turned inward for the band and the rim, which reach one way; the ink reaches both
 		var lines := Map3DBorders.inward_rings(Map3DBorders.kingdom_lines(_repo, __borders, _meta, code, _step_m))
 		if _coast_m > 0.0:
@@ -57,7 +57,7 @@ func work() -> Map3DBorderDraft:
 			colours.append(_colours[code])
 	ink = Map3DBorders.ribbon_arrays(all, _height)
 	band = Map3DBorders.ribbon_arrays(all, _height, [], true, colours)
-	seams = Map3DBorders.ribbon_arrays(Map3DBorders.seam_lines(_repo, __borders, _meta, _step_m), _height)
+	seams = Map3DBorders.ribbon_arrays(Map3DBorders.seam_lines(__borders, _meta, _step_m), _height)
 	return self
 
 

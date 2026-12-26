@@ -1,7 +1,7 @@
 class_name Kingdom
 extends PackPlace
-## A kingdom of the map pack: political/, economy/ and military/kingdoms.csv. Its people in
-## towns and on the land are its provinces' sums (WorldLedger).
+## A kingdom of the map pack: political/, economy/ and military/kingdoms.csv, or a line of
+## landless_realms.csv. Its people in towns and on the land are its provinces' sums (WorldLedger).
 
 var id := 0                  ## its place in the pack's own order
 var capital_burg := ""
@@ -33,6 +33,19 @@ static func of(line: CsvLine) -> Kingdom:
 	out.full_name = line.text("full_name")
 	out.neighbor_codes = line.parts("neighbor_codes")
 	out.color = line.text("color")
+	return out
+
+
+## A realm that opens with no land, no gold and no men, and so with no capital and no neighbours.
+static func landless(line: CsvLine, id_: int, arms: Array) -> Kingdom:
+	var out := Kingdom.new()
+	out.code = line.text("kingdom_code")
+	out.label = line.text("label")
+	out.full_name = out.label
+	out.id = id_
+	out.purse = Purse.new()
+	for arm: String in arms:
+		out.men[arm] = 0
 	return out
 
 

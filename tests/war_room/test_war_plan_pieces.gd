@@ -30,7 +30,7 @@ func _land() -> Vector2:
 
 
 func _foreign() -> String:
-	return String(WarPlans.sides(repo)[0])
+	return String(WarGround.sides(repo, state)[0])
 
 
 func test_the_view_holds_a_plan_pieces_node() -> void:

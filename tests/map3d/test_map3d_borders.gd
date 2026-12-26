@@ -87,7 +87,7 @@ func test_seam_lines_are_fewer_chains_than_segments() -> void:
 	var segments := 0
 	for code: String in repo.kingdoms:
 		segments += RealmBorders.of(repo, st).seams_of(code).size()
-	var lines := Map3DBorders.seam_lines(repo, RealmBorders.of(repo, st), WORLD, 150.0)
+	var lines := Map3DBorders.seam_lines(RealmBorders.of(repo, st), WORLD, 150.0)
 	assert_lt(lines.size(), segments)
 
 
@@ -101,7 +101,7 @@ func test_a_cusp_keeps_the_ribbons_side() -> void:
 
 func test_seam_lines_cover_every_kingdoms_seams() -> void:
 	session.run(&"start_campaign", [42])
-	var lines := Map3DBorders.seam_lines(session.kernel.data, RealmBorders.of(session.kernel.data, session.kernel.state), WORLD, 100.0)
+	var lines := Map3DBorders.seam_lines(RealmBorders.of(session.kernel.data, session.kernel.state), WORLD, 100.0)
 	var m_per_px: float = WORLD["m_per_px"]
 	for code: String in session.kernel.data.kingdoms:
 		for seg: PackedVector2Array in RealmBorders.of(session.kernel.data, session.kernel.state).seams_of(code):

@@ -145,7 +145,12 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   A regiment the pack opens with is an `OpeningRegiment` (`repo.opening_regiments`), read by `ArmySplit`
   alone. The geometry (`repo.routes`, `repo.rivers`, coasts, borders, cells) is dictionaries.
 - `repo.resolve_realm(slot)` binds `player_realm`, `raider_realm`, `neighbor_realm`,
-  `empire_realm` to the pack's kingdoms. Authored text never names a kingdom.
+  `empire_realm`, `rebel_realm` to the pack's kingdoms. Authored text never names a kingdom.
+- The rebels' realm is a kingdom of the pack that holds no land until a revolt gives it some. So a
+  list of realms that a player or the model meets is made from `MapOwnership.realms_in_play` (it
+  holds a province or has a host) or `RealmBorders.realms` (it has a border), never from
+  `repo.kingdoms`; `tests/map3d/test_realms_in_play.gd` holds every such list, and the few scripts
+  that may go over all kingdoms. It is no foreign court, with land or without: `ForeignCourts.ensure`.
 - Design values live in `data/`, never in code (invariant 13).
 
 `DataRepository` holds the tables and the lookups; `DataCsv` reads the files and the
