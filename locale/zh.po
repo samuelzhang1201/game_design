@@ -250,6 +250,9 @@ msgstr "弱"
 msgid "army.task.awaits_delivery"
 msgstr "任务正在送往部队途中。"
 
+msgid "army.task.besieging"
+msgstr "已在{town}城下扎营围攻"
+
 msgid "army.task.cancel_received"
 msgstr "部队已接到王室取消任务的命令。"
 
@@ -273,6 +276,9 @@ msgstr "新任务正在送达途中：{kind_lower}"
 
 msgid "army.task.newer_arrived"
 msgstr "更新的命令已先行送达。"
+
+msgid "army.task.newer_order"
+msgstr "已奉国王更新的命令行事"
 
 msgid "army.task.primary_received"
 msgstr "部队已接到任务。"
@@ -321,6 +327,24 @@ msgstr "搜索暂停等待"
 
 msgid "army.task.sent_to_quarters"
 msgstr "返回驻地"
+
+msgid "army.task.siege_anothers"
+msgstr "另有他国正在围攻{town}"
+
+msgid "army.task.siege_entering"
+msgstr "{town}已无人防守，正入城"
+
+msgid "army.task.siege_over"
+msgstr "{town}已不在敌国手中，围攻作罢"
+
+msgid "army.task.siege_travelling"
+msgstr "正前往{town}城下扎营"
+
+msgid "army.task.siege_unreachable"
+msgstr "没有道路通往{town}城下的营地"
+
+msgid "army.task.siege_won"
+msgstr "{town}已归国王"
 
 msgid "army.task.task_reached"
 msgstr "任务已送达部队：{kind_lower}"
@@ -967,6 +991,21 @@ msgstr "敌方"
 msgid "battle.report_line"
 msgstr "{title} — {choice}。{reason}"
 
+msgid "battle.rite.answer.banner"
+msgstr "升起王旗"
+
+msgid "battle.rite.answer.pass"
+msgstr "挥军前进"
+
+msgid "battle.rite.answer.pray"
+msgstr "跪下祈祷"
+
+msgid "battle.rite.answer.raise"
+msgstr "册封方旗骑士"
+
+msgid "battle.rite.answer.strike"
+msgstr "立即进攻"
+
 msgid "battle.rite.gain.banner"
 msgstr "我军士气 +{morale}，此战中士气下降减缓 {percent}%。"
 
@@ -975,6 +1014,9 @@ msgstr "我军士气 +{morale}，教会好感 +{church}"
 
 msgid "battle.rite.gain.raise"
 msgstr "{character}好感 +{opinion}，威望 +{prestige}。所部士气 +{morale}。"
+
+msgid "battle.rite.gain.raise_any"
+msgstr "一人一生只有一次。可得其人、其家族与其所部之心；名望相当者会心生嫉妒。"
 
 msgid "battle.rite.gain.raise_house"
 msgstr "国中{house}家族每人好感 +{amount}。"
@@ -990,7 +1032,7 @@ msgstr "敌军占得先手：第一轮实力 +{percent}%。"
 
 msgid "battle.rite.price.raise"
 msgid_plural "battle.rite.price.raise"
-msgstr[0] "{n} 名名望相当的将领对你的好感减少 {amount}。"
+msgstr[0] "{n} 位名望相当的将领对你的好感减少 {amount}。"
 
 msgid "battle.rite.price.strike"
 msgstr "正统性 −{legitimacy}，骑士风尚 −{chivalry}，朝中虔诚正直之士好感 −{amount}。此敌不再与你谈判。"
@@ -1244,7 +1286,7 @@ msgid "card.faction.leader"
 msgstr "{character}为首：{goes}，{heading}。对你的好感 {opinion_signed}。"
 
 msgid "card.faction.log.back"
-msgstr "退了一步：{reason}"
+msgstr "{Reason}"
 
 msgid "card.faction.log.commit"
 msgstr "{character}，决心 {change_signed}：{reason}"
@@ -1839,6 +1881,90 @@ msgstr "{weather} — {roads}"
 
 msgid "card.work"
 msgstr "{Building}（还需 {days_as_days}{artisans}）"
+
+msgid "chronicle.answer"
+msgstr "{story_title}。你的回答：{answer}"
+
+msgid "chronicle.because"
+msgstr "{Reason}"
+
+msgid "chronicle.end.border_burned"
+msgstr "边境烧毁"
+
+msgid "chronicle.end.border_lost"
+msgstr "边境失守"
+
+msgid "chronicle.end.co_opted"
+msgstr "自己养活自己"
+
+msgid "chronicle.end.conceded"
+msgstr "半顶王冠"
+
+msgid "chronicle.end.crushed"
+msgstr "平定"
+
+msgid "chronicle.end.fed"
+msgstr "有了面包"
+
+msgid "chronicle.end.marginalized"
+msgstr "孤身一人"
+
+msgid "chronicle.end.reconciled"
+msgstr "和解"
+
+msgid "chronicle.end.spears_never_came"
+msgstr "他们没有来"
+
+msgid "chronicle.end.spears_turned"
+msgstr "长矛折返"
+
+msgid "chronicle.end.suppressed"
+msgstr "不得不安静"
+
+msgid "chronicle.end.unsettled"
+msgstr "仍在对峙"
+
+msgid "chronicle.ended"
+msgstr "{Reason}。"
+
+msgid "chronicle.month_to"
+msgstr "{tick} · {stage_name}"
+
+msgid "chronicle.scene"
+msgstr "{story_title}"
+
+msgid "chronicle.since"
+msgstr "自{tick}起"
+
+msgid "chronicle.stage.gap_again"
+msgstr "又一次青黄不接"
+
+msgid "chronicle.stage.hungry_gap"
+msgstr "青黄不接"
+
+msgid "chronicle.stage.muster"
+msgstr "西境集结"
+
+msgid "chronicle.stage.riders"
+msgstr "西方的骑兵"
+
+msgid "chronicle.stage.sermons"
+msgstr "集镇里的布道"
+
+msgid "chronicle.stage.spears_come"
+msgstr "长矛来了"
+
+msgid "chronicle.story.half_brother"
+msgstr "兄与弟"
+
+msgid "chronicle.story.hungry_crowd"
+msgstr "挨饿的人"
+
+msgid "chronicle.story.spears"
+msgstr "西边的长矛"
+
+msgid "chronicle.town_lost"
+msgstr "敌人攻占了{town}"
 
 #. {legitimacy}: points lost, a positive number
 msgid "conduct.crown_answers"
@@ -4606,6 +4732,156 @@ msgstr "密探总管数清了边境外的帐篷"
 msgid "data.arc_stage.spears.3.reason"
 msgstr "一支大军越过了西部边境"
 
+msgid "data.arc_text.half_brother.conspiracy.help.1.text"
+msgstr "到了这一步，让步恐怕不够了。把你兄长倚仗的人拉走，密探总管的席位不要空着，都城附近要留军团。"
+
+msgid "data.arc_text.half_brother.conspiracy.stands.1.text"
+msgstr "有人打算在 Ashvale 夺走你的王冠，你已经当面告诉兄长，这件事你知道了。事情还没有完。"
+
+msgid "data.arc_text.half_brother.conspiracy.stands.2.text"
+msgstr "有人打算在 Ashvale 夺走你的王冠，你抢先动了手。你兄长还在，朋友却少了。"
+
+msgid "data.arc_text.half_brother.conspiracy.stands.3.text"
+msgstr "有人图谋夺走你的王冠，为首的是你的兄长。"
+
+msgid "data.arc_text.half_brother.grumbling.help.1.text"
+msgstr "他拉拢的都是心里对你有怨的人。让领主和大臣们少些怨气，答应过他的事也要做到。"
+
+msgid "data.arc_text.half_brother.grumbling.stands.1.text"
+msgstr "你的兄长 Tomas 公爵至今觉得王冠本该是他的，也这样说给同桌吃饭的人听。眼下不过是说说而已。"
+
+msgid "data.arc_text.half_brother.obstruction.help.1.text"
+msgstr "他们要的是减税。答应下来，或是把其中一人从你兄长身边收买过来，他们就会退一步。"
+
+msgid "data.arc_text.half_brother.obstruction.help.2.text"
+msgstr "他们要你拿王室的钱捐赠教会。答应下来，或是把其中一人从你兄长身边收买过来，他们就会退一步。"
+
+msgid "data.arc_text.half_brother.obstruction.help.3.text"
+msgstr "税已经低了，教会也得了捐赠，他们却还是挡着你的路。只能一个一个争取：用金子，或是让他们对你改观。"
+
+msgid "data.arc_text.half_brother.obstruction.stands.1.text"
+msgstr "你兄长身边的那些家族处处拖延，直到你把王室的官员派进了他们的厅堂。如今税款照缴，法令照念，只是那里没有一个人原谅你。"
+
+msgid "data.arc_text.half_brother.obstruction.stands.2.text"
+msgstr "你兄长身边的那些家族从不拒绝你什么。税款扣下一部分，法令收进抽屉，你召集兵员，他们也慢慢地答复。"
+
+msgid "data.arc_text.half_brother.open_revolt.help.1.text"
+msgstr "胜负要在战场上见。先把军团聚到一处再打，守住都城，击败他们的大军。"
+
+msgid "data.arc_text.half_brother.open_revolt.stands.1.text"
+msgstr "你兄长那一派起兵了。跟着他起兵的家族占着自己的领地与你为敌，他们的军团已经上了战场。"
+
+msgid "data.arc_text.half_brother.petition.help.1.text"
+msgstr "先听听他们要什么，再作打算。在那之前，你想让步也无从让起。"
+
+msgid "data.arc_text.half_brother.petition.help.2.text"
+msgstr "他们要的是减税。答应下来，或是把其中一人从你兄长身边收买过来，这一派就会弱下去。"
+
+msgid "data.arc_text.half_brother.petition.help.3.text"
+msgstr "他们要你拿王室的钱捐赠教会。答应下来，或是把其中一人从你兄长身边收买过来，这一派就会弱下去。"
+
+msgid "data.arc_text.half_brother.petition.help.4.text"
+msgstr "税已经低了，教会也得了捐赠，他们却还站在他那边。只能一个一个争取：用金子，或是让他们对你改观。"
+
+msgid "data.arc_text.half_brother.petition.stands.1.text"
+msgstr "你兄长身边已经有了一帮人，说话也不再压低声音。他们对你有所求。"
+
+msgid "data.arc_text.half_brother.petition.stands.2.text"
+msgstr "你兄长那一派把要求写成了文书，底下盖着两个家族的印。"
+
+msgid "data.arc_text.hungry_crowd.gap_again.help.1.text"
+msgstr "他们要面包，如今心里还记了你一笔。存粮多于 {grain}、民心高于 {peasant_contentment}，连续保持 {months} 个月，这件事还能了结。"
+
+msgid "data.arc_text.hungry_crowd.gap_again.help.2.text"
+msgstr "他们想自己养活自己，你也准了。让动荡低于 {unrest}，由着 Cassian 去做他的事，他们自己就能撑下去。"
+
+msgid "data.arc_text.hungry_crowd.gap_again.help.3.text"
+msgstr "他们想自己养活自己，你也准了。让动荡低于 {unrest}，由着 Cassian 去做他的事，他们自己就能撑下去。"
+
+msgid "data.arc_text.hungry_crowd.gap_again.help.4.text"
+msgstr "他们想要的，是不必再怕夏天。存粮多于 {grain}、民心高于 {peasant_contentment}，连续保持 {months} 个月，这件事就能了结。"
+
+msgid "data.arc_text.hungry_crowd.gap_again.stands.1.text"
+msgstr "河谷又到了青黄不接的时候，你开了粮仓。"
+
+msgid "data.arc_text.hungry_crowd.gap_again.stands.2.text"
+msgstr "河谷又到了青黄不接的时候，你让那里的人照自己的名单去分粮。"
+
+msgid "data.arc_text.hungry_crowd.gap_again.stands.3.text"
+msgstr "河谷又到了青黄不接的时候，那里的人想自己养活自己，被你制止了。"
+
+msgid "data.arc_text.hungry_crowd.gap_again.stands.4.text"
+msgstr "河谷又到了青黄不接的时候。"
+
+msgid "data.arc_text.hungry_crowd.hungry_gap.help.1.text"
+msgstr "他们想要的，是往后不必再怕夏天。趁有粮的时候多存一些，也别让民心掉下去。"
+
+msgid "data.arc_text.hungry_crowd.hungry_gap.help.2.text"
+msgstr "他们要的是收成之前的面包。粮仓是开是关，由粮食政策决定；吃饱了的人，才割得动自己的庄稼。"
+
+msgid "data.arc_text.hungry_crowd.hungry_gap.stands.1.text"
+msgstr "收成之后，青黄不接的日子过去了。收成之前的那个夏天是怎么熬过来的，Louthton 河谷的人没有忘。"
+
+msgid "data.arc_text.hungry_crowd.hungry_gap.stands.2.text"
+msgstr "去年秋天的粮食吃完了，今年秋天的还青着。Louthton 河谷在挨饿，写了信来求王室的粮。"
+
+msgid "data.arc_text.hungry_crowd.sermons.help.1.text"
+msgstr "他们要面包，如今心里还记了你一笔。存粮多于 {grain}、民心高于 {peasant_contentment}，连续保持 {months} 个月，这件事还能了结。"
+
+msgid "data.arc_text.hungry_crowd.sermons.help.2.text"
+msgstr "他们要面包，如今心里还记了你一笔。存粮多于 {grain}、民心高于 {peasant_contentment}，连续保持 {months} 个月，这件事还能了结。"
+
+msgid "data.arc_text.hungry_crowd.sermons.help.3.text"
+msgstr "他们想自己养活自己，你也准了。让动荡低于 {unrest}，由着 Cassian 去做他的事，他们自己就能撑下去。"
+
+msgid "data.arc_text.hungry_crowd.sermons.help.4.text"
+msgstr "他们想自己养活自己，你也准了。让动荡低于 {unrest}，由着 Cassian 去做他的事，他们自己就能撑下去。"
+
+msgid "data.arc_text.hungry_crowd.sermons.help.5.text"
+msgstr "他们想自己养活自己，你也准了。让动荡低于 {unrest}，由着 Cassian 去做他的事，他们自己就能撑下去。"
+
+msgid "data.arc_text.hungry_crowd.sermons.help.6.text"
+msgstr "他们想自己养活自己，你也准了。让动荡低于 {unrest}，由着 Cassian 去做他的事，他们自己就能撑下去。"
+
+msgid "data.arc_text.hungry_crowd.sermons.help.7.text"
+msgstr "他们想要的，是不必再怕夏天。存粮多于 {grain}、民心高于 {peasant_contentment}，连续保持 {months} 个月，这件事就能了结。"
+
+msgid "data.arc_text.hungry_crowd.sermons.stands.1.text"
+msgstr "你禁了集镇里的布道。集市十字碑前安静了，那些话转到各家的屋里去说了。"
+
+msgid "data.arc_text.hungry_crowd.sermons.stands.2.text"
+msgstr "Cassian 的话传进了集镇。在那里的教堂门口，你叫人同时发起了面包。"
+
+msgid "data.arc_text.hungry_crowd.sermons.stands.3.text"
+msgstr "Cassian 的话传进了集镇。你走到集市十字碑前，亲自作了回答。"
+
+msgid "data.arc_text.hungry_crowd.sermons.stands.4.text"
+msgstr "Cassian 的话传进了集镇，你由着人们去听。"
+
+msgid "data.arc_text.spears.muster.help.1.text"
+msgstr "先别急着把西部的兵撤走。"
+
+msgid "data.arc_text.spears.muster.help.2.text"
+msgstr "他们在等你的收成。操练军团，向各家族召集兵员，守好西部的城镇。纳贡也许能让其中一部分留在家里。"
+
+msgid "data.arc_text.spears.muster.stands.1.text"
+msgstr "第二年，密探在西部边境外的帐篷上数出了五个军团。他们没有过来。"
+
+msgid "data.arc_text.spears.muster.stands.2.text"
+msgstr "五个军团扎营在西部边境外，还带着面包师。没有人会白白养着这么大的一支军队。"
+
+msgid "data.arc_text.spears.riders.help.1.text"
+msgstr "哪里没有人守，他们都记得。在边境大道上布置军团，让密探总管的人留意西边。"
+
+msgid "data.arc_text.spears.riders.stands.1.text"
+msgstr "第一年夏天，有骑兵越过西部边境，又回去了。他们不是来打仗的，是来看看这里有什么。"
+
+msgid "data.arc_text.spears.spears_come.help.1.text"
+msgstr "他们拿下又守住的，就是你丢掉的。把军团聚到一处，在战场上击败他们；哪座城镇被围，就去解围。"
+
+msgid "data.arc_text.spears.spears_come.stands.1.text"
+msgstr "一支大军越过了西部边境，后面跟着面包师。这一次，他们是冲着城镇来的。"
+
 msgid "data.army_order.army_march.hint"
 msgstr "然后在地图上点击目的地"
 
@@ -4914,6 +5190,9 @@ msgstr "军工作坊"
 
 msgid "data.building.winepress.label"
 msgstr "葡萄酒坊"
+
+msgid "data.card_section.all_in_cells.label"
+msgstr "你关押的人"
 
 msgid "data.card_section.at_court.label"
 msgstr "在宫廷的人"
@@ -16205,7 +16484,7 @@ msgid "faction.reason.stronger"
 msgstr "势力足以再进一步"
 
 msgid "faction.reason.weaker"
-msgstr "势力已不足以维持原状"
+msgstr "跟着他的人太少，他只好退了一步"
 
 msgid "goods.factor.barns_empty"
 msgstr "经纪现在用 {price} 金买 100 金的{pool}物资：你先前卖给他的货，他已经全部转手。卖给他的越多，他出价越低。他每月转手 {month} 金的货。"
@@ -19754,6 +20033,9 @@ msgstr "那不是圈内已知的城镇。"
 msgid "order.refused.task_siege_choose"
 msgstr "圈内有数座已知城镇；请选择一座围攻。"
 
+msgid "order.refused.task_siege_no_enemy"
+msgstr "{town}不在与我们交战的国家手中。"
+
 msgid "order.refused.task_siege_no_town"
 msgstr "圈内没有你所知的城镇。"
 
@@ -20554,6 +20836,9 @@ msgstr "{kingdom}的军队越过了我们的边境"
 msgid "realm.reason.route_closed"
 msgstr "通往{kingdom}的商路关闭"
 
+msgid "realm.reason.town_besieged"
+msgstr "我军围攻了{town}"
+
 msgid "realm.reason.trade_open"
 msgstr "与{kingdom}通商一月"
 
@@ -20770,6 +21055,9 @@ msgstr "信使抵达时生效。"
 msgid "ui.battle.order_failed"
 msgstr "{order}：{status_lower}。{why}"
 
+msgid "ui.battle.parley.back"
+msgstr "返回"
+
 msgid "ui.battle.parley.called"
 msgstr "{house}家族的{name}策马驰入两军之间，叫阵求战。"
 
@@ -20778,6 +21066,12 @@ msgstr "{name}：{odds}"
 
 msgid "ui.battle.parley.duel_won"
 msgstr "{character}单挑击败了{character_to}。"
+
+msgid "ui.battle.parley.effect_chivalry"
+msgstr "骑士风尚 {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.effect_church"
+msgstr "教会好感 {delta_signed} — {reason}"
 
 msgid "ui.battle.parley.effect_gold"
 msgstr "国库 {delta_signed} 金 — {reason}"
@@ -20795,6 +21089,13 @@ msgstr[0] "{n} 个军团：士气 {delta_signed} — {reason}"
 msgid "ui.battle.parley.effect_opinion"
 msgstr "{character}：好感 {delta_signed} — {reason}"
 
+msgid "ui.battle.parley.effect_opinion_count"
+msgid_plural "ui.battle.parley.effect_opinion_count"
+msgstr[0] "{n} 人好感各 {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.effect_opinion_many"
+msgstr "{items}：好感各 {delta_signed} — {reason}"
+
 msgid "ui.battle.parley.effect_prestige"
 msgstr "{character}：威望 {delta_signed} — {reason}"
 
@@ -20805,16 +21106,25 @@ msgid "ui.battle.parley.no_duel"
 msgstr "无人出阵；两军向前推进。"
 
 msgid "ui.battle.parley.pass"
-msgstr "挥军前进"
+msgstr "不派人出阵"
 
 msgid "ui.battle.parley.refuse"
 msgstr "拒绝挑战"
+
+msgid "ui.battle.parley.rite_asked"
+msgstr "将士们都在看着你。两军交锋之前，你可以为他们做一件事。"
+
+msgid "ui.battle.parley.rite_whom"
+msgstr "你要将谁的枪旗裁成方旗？"
 
 msgid "ui.battle.parley.title"
 msgstr "两军对阵于{place}"
 
 msgid "ui.battle.parley.title_envoys"
 msgstr "双方使节会于{place}"
+
+msgid "ui.battle.parley.title_rite"
+msgstr "国王立于{place}阵前"
 
 msgid "ui.battle.parley.uncalled"
 msgstr "两军已列阵，尚无人出阵。你可派一名勇士出阵，向对方叫阵。"
@@ -21672,6 +21982,9 @@ msgstr "历时 {days_as_days}，自{from}至{to}"
 msgid "ui.scene.hud.battle_strip.row.back.text"
 msgstr "返回通告"
 
+msgid "ui.scene.hud.bottom_bar.bar.row.chronicle.text"
+msgstr "编年史"
+
 msgid "ui.scene.hud.bottom_bar.bar.row.families.text"
 msgstr "家族"
 
@@ -22002,6 +22315,9 @@ msgstr "畅所欲言……"
 msgid "ui.scene.panels.character_dossier.audiencelayer.audiencecenter.audiencewindow.audiencecol.dossierclose.text"
 msgstr "关闭人物档案"
 
+msgid "ui.scene.panels.chronicle_story.col.moved.text"
+msgstr "因何而动"
+
 msgid "ui.scene.panels.country_panel.head.title.text"
 msgstr "王国"
 
@@ -22277,6 +22593,9 @@ msgstr "画质"
 
 msgid "ui.scene.screens.info_screen.panel.col.closebutton.text"
 msgstr "关闭"
+
+msgid "ui.scene.screens.info_screen.panel.col.nothingyet.text"
+msgstr "还没有什么可记的。统治才刚刚开始。"
 
 msgid "ui.scene.screens.laws_screen.detail.col.detailbuttons.detailclose.text"
 msgstr "关闭"

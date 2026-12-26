@@ -266,6 +266,8 @@ var arc_beats: Array[ArcBeat] = []
 ## each of its stages, and which of the king's answers move one (ChapterArcs).
 var arc_stages: Array[ArcStage] = []
 var arc_moves: Array[ArcAnswers] = []
+## The rows of data/story/arc_texts.csv in file order: what the CHRONICLE says of a story (Chronicle).
+var arc_texts: Array[ArcText] = []
 ## Who can be asked to which empty seat (CouncilSeats), in the order they are put forward.
 var candidates: Array[SeatCandidate] = []
 ## The people the chapter's scenes need, by person: each row a way that need ends (StoryPeople).

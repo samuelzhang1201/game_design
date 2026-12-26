@@ -38,7 +38,7 @@
 
 - A card's **Ask the Council** puts a question about it in the order box; you send it.
 - The card of a **province of yours** builds a granary for the realm.
-- A **house's name** on a card opens that house's page. A country's **stance** opens that realm's page: gifts, tribute and loans. Your own realm's page holds the crown's debts.
+- A **house's name** on a card opens that house's page. A country's **stance** opens that realm's page: gifts, tribute and loans. Your own realm's page holds the crown's debts, and names whoever sits in your cells: click a name to let them go.
 - When lords band together against you, a letter says so. **Open the faction's page** from it: who stands in it, how far each will go and why, what it asks for, and what would weaken it. You can give it what it asks, all or half, or buy a member away. A member who thinks better of you cools without being paid, month by month.
 
 ## Speaking and giving orders
@@ -80,9 +80,10 @@
 
 ## The tabs
 
-`HEIGHTS` | `MANORS` on the left; `FAMILIES` | `LAWS` | `RELIGION` | `MISSIVE` | `WAR ROOM` | `LEDGER` on the right.
+`HEIGHTS` | `MANORS` on the left; `CHRONICLE` | `FAMILIES` | `LAWS` | `RELIGION` | `MISSIVE` | `WAR ROOM` | `LEDGER` on the right.
 
 - **HEIGHTS** and **MANORS** recolour the map, one at a time; press again to turn them off.
+- **CHRONICLE** tells the chapter's stories as far as you know them, a column each: how far each has come, how things stand, what you can do about it, and what moved it.
 - **FAMILIES** and **RELIGION** open tables of the great houses and of the church.
 - **LAWS** has three pages (economy, politics, military), one row a law: what is decreed, how many places the couriers have told, what the value does and what it costs. **Decree** sends the law by courier, and each place follows it only once its courier arrives. **Places** lists those not yet told; **Send again** rides for the ones that were lost or missed.
 - Two ministers may **fall out over what you have just decided**. If it happens while you talk, they come to the talk sheet at once; otherwise both portraits beside the seal are marked and a letter tells you. **Click either** to hear the one and then the other, and rule there, or rule from the letter: take a side, and the one gains what the other loses; take neither, or leave them a month, and it costs you a little with both. What you decided stands either way.
