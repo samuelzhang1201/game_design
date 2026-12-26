@@ -4954,6 +4954,9 @@ msgstr "军工作坊"
 msgid "data.building.winepress.label"
 msgstr "葡萄酒坊"
 
+msgid "data.card_section.all_in_cells.label"
+msgstr "你关押的人"
+
 msgid "data.card_section.at_court.label"
 msgstr "在宫廷的人"
 
