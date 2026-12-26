@@ -1,7 +1,8 @@
 class_name PersonOrders
 extends RefCounted
 ## What the king can order about the person whose page stands open (SpeakerDossier): to set the
-## Spymaster on them, to put them in a cell or send them into exile, or to let them go. Under each
+## Spymaster on them, to put them in a cell or send them into exile, or to let them go; and on the
+## Spymaster's own, to send out his whisperers. Under each
 ## stands what it costs, or why it is refused. A cell and exile make enemies for life, so they
 ## take a second press on the same button.
 
@@ -19,6 +20,7 @@ var __asked := ""
 func _init(scene: ConversationScene) -> void:
 	__host = scene
 	(scene.get_node("%InquiryButton") as Button).pressed.connect(__order_inquiry)
+	(scene.get_node("%WhispersButton") as Button).pressed.connect(__send_whisperers)
 	for what: String in BUTTONS:
 		(scene.get_node(BUTTONS[what]) as Button).pressed.connect(__press.bind(what))
 
@@ -40,6 +42,11 @@ func refresh() -> void:
 	(__host.get_node("%PersonOrders") as Control).visible = here or held
 	(__host.get_node("%InquiryButton") as Control).visible = here
 	(__host.get_node("%InquiryNote") as Control).visible = here
+	var spymaster := here and String(state.council.get(Inquiries.SEAT, "")) == __who
+	(__host.get_node("%WhispersButton") as Control).visible = spymaster
+	(__host.get_node("%WhispersNote") as Control).visible = spymaster
+	if spymaster:
+		__fill_whispers()
 	if here:
 		__fill_inquiry()
 	if here or held:
@@ -61,6 +68,18 @@ func __fill_inquiry() -> void:
 	button.text = UiPalette.command_label(Words.text(data, state, order.label))
 	button.disabled = not order.allowed()
 	(__host.get_node("%InquiryNote") as Label).text = Words.text(data, state, under)
+
+
+func __fill_whispers() -> void:
+	var data := __host.session.kernel.data
+	var state := __host.session.kernel.state
+	var order := RealmOrders.whispers()
+	ActionSystem.check_offers([order], data, state)
+	var button := __host.get_node("%WhispersButton") as Button
+	button.text = UiPalette.command_label(Words.text(data, state, order.label))
+	button.disabled = not order.allowed()
+	(__host.get_node("%WhispersNote") as Label).text = Words.text(data, state,
+		RealmOrders.whispers_hint(data) if order.allowed() else order.error)
 
 
 ## One held has the way out, anybody else the cell and exile. What refuses one of the two refuses
@@ -118,6 +137,11 @@ func __press(what: String) -> void:
 		if __asked_by(offer) == what:
 			await __host.session.ask(&"try_execute", [offer.request])
 	__host.dossier.reword()   # what they think of the king has moved as well
+
+
+func __send_whisperers() -> void:
+	await __host.session.ask(&"try_execute", [RealmOrders.whispers().request])
+	refresh()
 
 
 func __order_inquiry() -> void:

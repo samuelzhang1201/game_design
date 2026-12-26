@@ -13,7 +13,9 @@ extends Button
 ## map's top edge, level with the seal. Each
 ## miniature names its councillor in its own tooltip, and a click on one asks
 ## for an audience with that councillor (councillor_chosen); a click on the
-## seal itself enters the council (council_requested).
+## seal itself enters the council (council_requested). An empty chair that somebody can be asked
+## to (CouncilSeats.to_fill) stands at the row's far end, a brass ring with nobody in it: a click
+## opens the menu of who could have it (SeatMenu).
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
@@ -63,6 +65,9 @@ var session: Session
 @export var bubble_gap_px := 3.0
 @export var bubble_float_px := 1.5
 @export var bubble_float_s := 2.8
+## An empty chair: the dark wood inside its ring, and the chair drawn on it.
+@export var chair_wood := Color("2b1d12")
+@export var chair_ink := Color("c9a45c")
 ## Its shadow on the table (the light is upper left).
 @export var shadow_alpha := 0.34
 @export var shadow_offset := Vector2(3, 5)
@@ -75,6 +80,8 @@ signal councillor_chosen(id: String)
 ## The council in seat order (character ids) and who among them waits.
 var _council: Array[String] = []
 var _waiting: Array[String] = []
+## The empty chairs that can be filled (seat codes), after the councillors in the row.
+var __chairs: Array[String] = []
 
 func _enter_tree() -> void:
 	session = Session.of(self)
@@ -122,14 +129,16 @@ var __nudge_due := false
 ## Who sits and who waits: this month's speakers, until the council is
 ## entered for them.
 func refresh() -> void:
-	var stood := [_council, _waiting]
+	var stood := [_council, _waiting, __chairs]
 	_council = []
 	_waiting = []
+	__chairs = []
 	if not Engine.is_editor_hint() and session != null and session.kernel.state != null:
 		for seat: String in session.kernel.state.council:
 			var id := String(session.kernel.state.council[seat])
 			if id != "" and session.kernel.state.characters.has(id) and not id in _council:
 				_council.append(id)
+		__chairs = CouncilSeats.to_fill(session.kernel.data, session.kernel.state)
 		# an event waiting to be heard is its presenter's matter until answered
 		if session.kernel.state.pending_event != null:
 			var p := ConversationBeats.event_presenter(session.kernel.state, session.kernel.data)
@@ -149,7 +158,7 @@ func refresh() -> void:
 	for id in _waiting:
 		names.append(Msg.person(id))
 	tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.seal.enter") + ("" if names.is_empty() else "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.seal.waiting", {"items": names}))
-	if stood != [_council, _waiting]:   # most days bring the row nothing new, and drawing it takes a millisecond
+	if stood != [_council, _waiting, __chairs]:   # most days bring the row nothing new, and drawing it takes a millisecond
 		_refit()
 	_show_bubble(_waiting[0] if not _waiting.is_empty() else "", __nudge_due and not _waiting.is_empty())
 	__nudge_due = false
@@ -254,10 +263,15 @@ func _gui_input(event: InputEvent) -> void:
 		_press_at = mb.position
 
 func _on_pressed() -> void:
-	var id := councillor_at(_press_at)
+	var at := _press_at
+	var id := councillor_at(at)
+	var chair := chair_at(at)
 	_press_at = Vector2(-1, -1)
 	if id != "":
 		councillor_chosen.emit(id)
+		return
+	if chair != "":
+		(%SeatMenu as SeatMenu).open_for(chair, get_global_rect().position + __under(chair))
 		return
 	if not Engine.is_editor_hint() and session != null and session.kernel.state != null:
 		session.send(&"mark_matters_heard", [[], true])
@@ -270,8 +284,11 @@ func waiting_ids() -> Array[String]:
 func council_ids() -> Array[String]:
 	return _council
 
+func chairs() -> Array[String]:
+	return __chairs
+
 func _refit() -> void:
-	var n := _council.size()
+	var n := _council.size() + __chairs.size()
 	custom_minimum_size = Vector2(seal_px + 8.0 + float(n) * (mini_px + mini_gap_px), seal_px + 8.0)
 	queue_redraw()
 
@@ -279,24 +296,41 @@ func _seal_centre() -> Vector2:
 	var r := seal_px * 0.5
 	return Vector2(size.x - r - 4.0, r)
 
-## Where each miniature stands (its centre), in seat order.
+## Where each miniature stands (its centre), in seat order, and after them each empty chair.
 func mini_centres() -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var c := _seal_centre()
 	var r := mini_px * 0.5
-	for i in _council.size():
+	for i in _council.size() + __chairs.size():
 		out.append(Vector2(c.x - seal_px * 0.5 - mini_gap_px - r - float(i) * (mini_px + mini_gap_px), c.y))
 	return out
 
 ## The councillor whose miniature is under `at`, or "".
 func councillor_at(at: Vector2) -> String:
+	var i := __in_row(at)
+	return _council[i] if i >= 0 and i < _council.size() else ""
+
+## The empty chair under `at`, its seat, or "".
+func chair_at(at: Vector2) -> String:
+	var i := __in_row(at) - _council.size()
+	return __chairs[i] if i >= 0 else ""
+
+## Under the ring of an empty chair, where its menu opens: it covers no face of the row.
+func __under(chair: String) -> Vector2:
+	return mini_centres()[_council.size() + __chairs.find(chair)] + Vector2(0.0, mini_px * 0.5 + mini_gap_px)
+
+## Which of the row's rings is under `at`, -1 for none.
+func __in_row(at: Vector2) -> int:
 	var cs := mini_centres()
 	for i in cs.size():
 		if at.distance_to(cs[i]) <= mini_px * 0.5 + 2.0:
-			return _council[i]
-	return ""
+			return i
+	return -1
 
 func _get_tooltip(at_position: Vector2) -> String:
+	var chair := chair_at(at_position)
+	if chair != "":
+		return Words.say(session.kernel.data, session.kernel.state, "ui.seal.empty_chair", {"seat": chair})
 	var id := councillor_at(at_position)
 	if id == "" or session == null or session.kernel.state == null:
 		return tooltip_text
@@ -369,6 +403,9 @@ func _draw_minis() -> void:
 	var anyone := not _waiting.is_empty()
 	for i in cs.size():
 		var c := cs[i]
+		if i >= _council.size():
+			__draw_empty_chair(c, r)
+			continue
 		var id := _council[i]
 		var waits := id in _waiting
 		BrassStyle.draw_brass(get_canvas_item(), c, r, brass, shadow_alpha, false)
@@ -396,6 +433,16 @@ func _draw_minis() -> void:
 			draw_colored_polygon(_blob(d, dr, 6, 0.7), drop_wax)
 			draw_colored_polygon(_blob(d - Vector2(dr, dr) * 0.22, dr * 0.55, 5, 1.3), drop_wax.lerp(drop_light, 0.45))
 			draw_circle(d - Vector2(dr, dr) * 0.38, dr * 0.18, Color(drop_light.lightened(0.3), 0.7))
+
+## A ring with nobody in it: a high-backed chair on dark wood.
+func __draw_empty_chair(c: Vector2, r: float) -> void:
+	BrassStyle.draw_brass(get_canvas_item(), c, r, brass, shadow_alpha, false)
+	draw_circle(c, r - 2.5, chair_wood)
+	draw_arc(c, r - 2.5, 0.0, TAU, 48, Color(brass[2], 0.9), 1.0, true)
+	var u := r / 14.0
+	for part: Rect2 in [Rect2(-4.0, -8.0, 1.6, 15.5), Rect2(2.4, -8.0, 1.6, 15.5),   # the posts, down to the feet
+			Rect2(-2.4, -6.5, 4.8, 5.0), Rect2(-4.0, 1.0, 8.0, 2.0)]:   # the back and the seat
+		draw_rect(Rect2(c + part.position * u, part.size * u), chair_ink)
 
 ## A wax pour's rim: a circle of `lobes` soft bulges turned by `phase`.
 func _blob(c: Vector2, r: float, lobes: int, phase: float) -> PackedVector2Array:

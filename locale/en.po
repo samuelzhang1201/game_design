@@ -1761,6 +1761,12 @@ msgstr "BUY {character_upper} AWAY: {gold} GOLD"
 msgid "card.order.free"
 msgstr "LET GO"
 
+msgid "card.order.granary"
+msgstr "GRANARY — {gold} gold"
+
+msgid "card.order.granary_full"
+msgstr "BUILD A GRANARY — {gold} gold from the crown's treasury. The crown's stores gain {goods} civil goods."
+
 msgid "card.order.hurry"
 msgstr "HURRY {building_upper} — {gold}g"
 
@@ -1788,6 +1794,9 @@ msgstr "SEND A GIFT OF {gold} GOLD"
 msgid "card.order.relief"
 msgstr "Grant the people a relief: {gold} gold, contentment {points_signed}, once in {months} months"
 
+msgid "card.order.seat"
+msgstr "Ask {character} · {gold} gold"
+
 msgid "card.order.seize"
 msgstr "SEIZE BY FORCE"
 
@@ -1807,6 +1816,9 @@ msgid "card.order.tribute_set"
 msgid_plural "card.order.tribute_set"
 msgstr[0] "PAY TRIBUTE: {gold} GOLD A MONTH FOR {n} MONTH"
 msgstr[1] "PAY TRIBUTE: {gold} GOLD A MONTH FOR {n} MONTHS"
+
+msgid "card.order.whispers"
+msgstr "SEND OUT THE WHISPERERS"
 
 msgid "card.order.work"
 msgstr "WORK {focus_upper} — {gold}g"
@@ -19480,6 +19492,12 @@ msgstr "puppet"
 msgid "opinion.tie.type.rival"
 msgstr "rival"
 
+msgid "order.army.drill.hint"
+msgstr "Every regiment drills, not this one alone. The army's quality rises by {quality} and unrest by {unrest}."
+
+msgid "order.army.drill.label"
+msgstr "Drill the whole army · {gold} gold, {goods} strategic goods"
+
 msgid "order.foe.attack.hint"
 msgstr "They follow it while it is in sight, and fight when they reach it."
 
@@ -21616,6 +21634,9 @@ msgstr "TIES"
 msgid "ui.dossier.title"
 msgstr "Character record — {name}"
 
+msgid "ui.dossier.whispers"
+msgstr "It costs {gold} gold. The crown's legitimacy rises by {legitimacy}, and the Spymaster's people listen for what is said against you."
+
 msgid "ui.info.chaplain"
 msgstr "Chaplain"
 
@@ -21654,6 +21675,15 @@ msgstr "The game cannot start: its data is missing or damaged.\n\n{why}\n\nInsta
 
 msgid "ui.ledger.realm"
 msgstr "Realm"
+
+msgid "ui.ledger.search.planned"
+msgstr "planned"
+
+msgid "ui.ledger.search.pool"
+msgstr "pool"
+
+msgid "ui.ledger.search.type"
+msgstr "type"
 
 #. the manor master panel's own lines (ManorMasterPanel; I18N step 22d4)
 msgid "ui.manors.all_realms"
@@ -23278,8 +23308,14 @@ msgstr "ENTER THE COUNCIL"
 msgid "ui.scene.war_table.council_seal.root.tooltip_text"
 msgstr "Enter the Council"
 
+msgid "ui.seal.ask_hint"
+msgstr "Those not asked will mind"
+
 msgid "ui.seal.bubble"
 msgstr "A matter to report, Majesty."
+
+msgid "ui.seal.empty_chair"
+msgstr "The {seat_lower}'s chair is empty\nAsk somebody to take it"
 
 msgid "ui.seal.enter"
 msgstr "Enter the Council"

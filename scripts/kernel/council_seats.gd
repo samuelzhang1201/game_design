@@ -49,6 +49,16 @@ static func price_of(repo: DataRepository, params: Dictionary) -> int:
 	return 0
 
 
+## The orders that would fill the empty `seat`, one for each who can be asked to it, each with all
+## the gold it takes. Whether one is refused now is asked with ActionSystem.check_offers.
+static func offers(repo: DataRepository, state: GameState, seat: String) -> Array[OrderOffer]:
+	var out: Array[OrderOffer] = []
+	for row in open_rows(repo, state, seat):
+		out.append(OrderOffer.make(RECRUIT, {"seat": seat, "candidate": row.candidate},
+			Msg.make("card.order.seat", {"character": row.candidate, "gold": row.gold + int(OrderCost.gold_of(repo, RECRUIT))})))
+	return out
+
+
 ## Seats the candidate of a valid order: they think the better of the king, those who could
 ## have had the chair the worse. The treasury is charged by the caller. The ledger lines.
 static func fill(repo: DataRepository, state: GameState, params: Dictionary) -> Array[Effect]:
