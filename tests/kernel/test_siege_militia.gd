@@ -264,7 +264,7 @@ func test_fall_stands_the_militia_down() -> void:
 	var s: GameState = f.s
 	var code := (f.rec as Siege).militia[0]
 	(f.rec as Siege).set_progress(1000)
-	var events := SiegeSystem.settle_day(repo, s, [])
+	var events := HostSieges.settle_day(repo, s, [])
 	var fallen := events.filter(func(e: Dictionary) -> bool: return String(e.get("kind", "")) == "siege_fallen")
 	assert_eq(fallen.size(), 1, "the town falls")
 	assert_eq(int(fallen[0]["garrison_out"]), 0, "the militia marches nowhere")
@@ -442,14 +442,14 @@ func test_a_fallen_towns_prisoners_are_told_of() -> void:
 		if beside:
 			Play.place(repo, s, keeper, Play.town_m(repo, f.town), ArmySystem.ORDER_GARRISON)
 		Siege.edit_of(s, Siege.of_town(s, f.town)).set_progress(1000)
-		var told := _told(s, SiegeSystem.settle_day(repo, s, []))
+		var told := _told(s, HostSieges.settle_day(repo, s, []))
 		assert_ne(SiegeSystem.holder_of(repo, s, f.town), repo.resolve_realm("player_realm"), "the town is lost")
 		assert_has(told.keys, "militia_fallen_handed" if beside else "militia_fallen_freed")
 		assert_string_contains(told.text, "40 in all")
 		if beside:
 			assert_string_contains(told.text, Units.label_of(repo, keeper, s))
 		assert_eq(PrisonerSystem.held_counts(s, keeper).total(), 40 if beside else 0, "as the letter says")
-		assert_false("militia_stood_down" in _kinds(SiegeSystem.settle_day(repo, s, [])), "told once")
+		assert_false("militia_stood_down" in _kinds(HostSieges.settle_day(repo, s, [])), "told once")
 
 
 ## A militia beaten on the walls loses its prisoners to the victor before the town falls; some of its
@@ -464,18 +464,18 @@ func test_prisoners_freed_by_the_enemy_are_told_of_when_the_town_falls() -> void
 	var battle := Battle.from_dict({"id": 999, "att": [foe], "def": [f.code], "town": f.town, "rounds": 1})
 	assert_false(BattleSystem.settle_defeated_holders(repo, s, battle).has("error"))
 	Siege.edit_of(s, Siege.of_town(s, f.town)).set_progress(1000)
-	var told := _told(s, SiegeSystem.settle_day(repo, s, []))
+	var told := _told(s, HostSieges.settle_day(repo, s, []))
 	assert_has(told.keys, "militia_fallen_lost")
 	assert_string_contains(told.text, "40 in all")
 	assert_true(s.army_roster.has(f.code), "kept for its captives")
-	assert_false("militia_stood_down" in _kinds(SiegeSystem.settle_day(repo, s, [])), "told once")
+	assert_false("militia_stood_down" in _kinds(HostSieges.settle_day(repo, s, [])), "told once")
 
 
 ## The fall of a town whose militia held nobody says nothing of prisoners.
 func test_a_fallen_town_with_no_prisoners_says_nothing_of_them() -> void:
 	var f := _crown_town()
 	Siege.edit_of(f.s, Siege.of_town(f.s, f.town)).set_progress(1000)
-	var told := _told(f.s, SiegeSystem.settle_day(repo, f.s, []))
+	var told := _told(f.s, HostSieges.settle_day(repo, f.s, []))
 	assert_has(told.keys, "siege_fallen_slain")
 	assert_false((told.keys as Array).any(func(key: String) -> bool: return key.begins_with("militia_")))
 

@@ -502,3 +502,32 @@ static func march_days(repo: DataRepository, state: GameState, code: String, met
 	if step <= 0:
 		return 0
 	return int(ceil(metres / float(step)))
+
+
+## Whether a column halted before a unit (ArmyMarch.halt_before) is still in
+## its standoff: bound for the same `to` it was, its enemy still obstructing
+## the onward road, or its friendly blocker beside the target camp.
+## Such a column is not re-aimed (a new aim_entry would wipe
+## its halt and facing); a changed target, or a blocker gone, releases it.
+static func stands_halted(repo: DataRepository, state: GameState, code: String, e: Regiment, to: Vector2i) -> bool:
+	if e.march.halted_by == "" or e.march.halt_aim_m.is_empty():
+		return false
+	var aim: Array = e.march.halt_aim_m
+	if int(aim[0]) != to.x or int(aim[1]) != to.y:
+		return false
+	var b := e.march.halted_by
+	var be := Regiment.of(state, b)
+	if be == null or ArmySystem.living_count(repo, state, b) <= 0:
+		return false
+	var reach := int(repo.bal("army_spread_reach_m"))
+	var here := e.at()
+	if not MapCoords.within_m(here, be.at(), reach):
+		return false
+	# A displaced enemy releases the march; friendly camps hold their target slot.
+	var theirs := Units.realm_of(repo, b, state)
+	if theirs != repo.resolve_realm("raider_realm"):
+		var radius := ArmyGround.unit_radius(repo, Units.row(repo, code, state)) \
+			+ ArmyGround.unit_radius(repo, Units.row(repo, b, state))
+		return MarchClearance.first_entry(here, [to],
+			[be.at()], [radius]) != null
+	return MapCoords.within_m(here, Vector2i(aim[0], aim[1]), reach)

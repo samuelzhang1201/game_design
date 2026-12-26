@@ -65,7 +65,7 @@ func _take(f: Dictionary, allow := false) -> Array:
 		assert_true(LawSystem.impose(repo, s, "plunder", "allow").is_ok())
 		assert_eq(LawSystem.value(repo, s, "plunder", String(f.unit)), "allow", "the unit reads it")
 	SiegeOpening.open_units(repo, s, String(f.town), repo.resolve_realm("player_realm"), [String(f.unit)], "task_test")
-	var ev := SiegeSystem.settle_day(repo, s, [])
+	var ev := HostSieges.settle_day(repo, s, [])
 	assert_eq(_of(ev, "siege_ours_taken").size(), 1, "the town falls")
 	return ev
 
@@ -167,7 +167,7 @@ func test_town_takes_once_per_occupation() -> void:
 	assert_eq(StateRecord.save_list(back.town_takes), StateRecord.save_list(s.town_takes), "saved")
 	# freed, then taken again on a later day: a new occupation, paid again
 	Play.place(repo, s, String(f.unit), f.away, ArmySystem.ORDER_STANDBY)
-	SiegeSystem.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, [])
 	assert_false(s.occupations.has(town), "freed")
 	s.day += 1
 	_take(f)

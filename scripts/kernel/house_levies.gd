@@ -340,7 +340,7 @@ static func __pinned(repo: DataRepository, state: GameState, code: String) -> bo
 ## battle. When the realm sees foes in the house's provinces
 ## (Sight.seen_foes) that are not turning for home (BattleRetreat.homeward:
 ## a house lets an enemy leaving its land go), its free regiments standing inside those provinces
-## weigh them all as EnemyAi.engages does, and when their odds reach
+## weigh them all as EnemyAnswer.engages does, and when their odds reach
 ## house_engage_odds_permille they all march on the nearest. Every other free
 ## regiment not standing camped by its home town or in its reach marches back
 ## to it. One outside its house's provinces, its march home cut short, is the

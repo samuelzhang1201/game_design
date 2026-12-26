@@ -98,7 +98,7 @@ static func plan(doctrine: AiDoctrine, men: int) -> Dictionary:
 	return whole(TownStores.apportion(maxi(0, men), weights))
 
 
-## Record `id`'s plan for today (SiegeSystem._siege_day, before the blockade):
+## Record `id`'s plan for today (SiegeSystem.siege_day, before the blockade):
 ## an AI record plans its pool by its leading host's doctrine; a standing plan
 ## (the crown's) is cut to the pool, each cut a line in `history`
 ## (a Siege.Line, alloc_cut).
@@ -153,7 +153,7 @@ static func batter(integrity: int, crewed: int, damage: int, repair: int) -> int
 	return mini(1000, left + maxi(0, repair)) if left > 0 else 0
 
 
-## Record `id`'s engines and bombardment today (SiegeSystem._siege_day, after
+## Record `id`'s engines and bombardment today (SiegeSystem.siege_day, after
 ## the plan, before the blockade). A town with no works to batter
 ## (siege_tactics.csv bombard_damage 0) spends nothing. Else: the engines men's
 ## work builds engines (siege_engine_man_days each, siege_engine_gold paid on

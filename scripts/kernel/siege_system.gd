@@ -27,11 +27,6 @@ extends RefCounted
 ## defenders_of. A town taken is OCCUPIED (GameState.occupations[town],
 ## either side's); its holder (holder_of) is the occupier until it is freed.
 
-const SIEGE := "SIEGE"
-const HOLD := "HOLD"
-const RETREAT := "RETREAT"
-const WITHDRAW := "WITHDRAW"
-const RAID := "RAID"
 ## The prefix of a crown besieger's events (siege_ours_begin, _day, _repulsed,
 ## _taken, _lifted, _liberated).
 const OURS := "siege_ours_"
@@ -340,7 +335,7 @@ static func starving(repo: DataRepository, state: GameState, town: String) -> bo
 	return least <= 0
 
 
-## The events settle_day returns that make a letter's line: the siege_* kinds
+## The events HostSieges.settle_day returns that make a letter's line: the siege_* kinds
 ## but the quiet day's wearing down and the crown's own sieges (siege_ours_*:
 ## their letters ride by the commander's courier), the crown's own militia gone
 ## home or lost with its town and prisoners (militia_stood_down with `ours`, TownMilitia), and a
@@ -352,73 +347,11 @@ static func news(events: Array) -> Array:
 			or k.begins_with("defeat_") or (k == "militia_stood_down" and bool(e.get("ours", false))))
 
 
-## The sieges' day, run once a day right AFTER BattleSystem.settle_day (an
-## assault is in that day's `battle_events`). In order:
-##  1. a reserve follows its main host: out of a SIEGE when it goes home
-##     (WITHDRAW, RETREAT) or takes the town (HOLD), out of a HOLD when it goes
-##     home;
-##  2. each town's siege, by its leading host (lead_of; every besieger joins
-##     the town's one record, SiegeOpening.ensure_for — a reserve that sat down
-##     first opened it — and a reserve beside its main host adds its columns): the town no longer the
-##     crown's → the besiegers WITHDRAW (no progress, no capture); today's
-##     assault rounds (a tier `repulsed`: less siege_assault_fail_permille,
-##     never below 0; `breach`, or the besiegers keeping the field: 1000, but
-##     while a defender is still on its feet neither is one, and the storm is
-##     owed again tomorrow);
-##     a defended town falls at 1000; with no fit defenders left a real
-##     column must reach its gate to occupy it (no progress); else the day's gain,
-##     and every siege_assault_days days an assault is owed, armed for
-##     tomorrow's battles (the flag stands while the assault's battle lasts,
-##     and an owed assault that found no battle is tried again the next day);
-##  3. a HOLD host whose town's manor another house holds again (taken back),
-##     or with no live column left, RETREATs; a host that took a town and
-##     holds it no more gives the manors back (liberated);
-##  4. a host that left its siege any other way (beaten, hungry: EnemyAi) has
-##     it told once as lifted.
-## Every mode change is HostMind.set_mode's, its host_mode event ({type}) among
-## the returned events. The siege's own events: {kind, host, town, day,
-## progress, ...}: siege_begin and siege_day {attack, defend, gain, starving},
-## {open_share, stores} (SiegeBlockade.day; stores 0 for a crown town, whose
-## food is TownStores), siege_starving, siege_repulsed {lost}, siege_fallen {days, reason,
-## garrison_out}, siege_lifted {why}, siege_liberated {why};
-## after a siege_fallen, its cost (DefeatSystem.on_town_lost: defeat_town_lost).
-static func settle_day(repo: DataRepository, state: GameState, battle_events: Array = []) -> Array:
-	var events: Array = []
-	var besieged := TownMilitia.listed(state)
-	EnemyHostMarch.ensure_deployments(repo, state, events)
-	if state.ai_hosts.is_empty():
-		events.append_array(TownMilitia.stand_down(repo, state, besieged))
-		events.append_array(TownMilitia.send_back(repo, state))
-		return events
-	follow_main(repo, state, events)
-	for h: String in HostMind.host_codes(state):
-		var mind := HostMind.of(state, h)
-		var mode := mind.mode
-		if mode == SIEGE:
-			var town := mind.target_id
-			if lead_of(repo, state, town) == h or mind.target_kind != HostMind.KIND_TOWN:
-				_siege_day(repo, state, h, "", battle_events, events)
-		elif mode == HostMind.MODE_DEPLOYING:
-			continue
-		elif mode == HOLD:
-			_hold_day(repo, state, h, events)
-		else:
-			if occupation_of_host(state, h) != null:
-				_liberate(repo, state, h, mode.to_lower(), events)
-			if HostMind.of(state, h).siege_id != "":
-				_lifted(repo, state, h, mode.to_lower(), events)
-	_crown_sieges(repo, state, battle_events, events)
-	# a siege over, its militia stand down and its woken units go back
-	events.append_array(TownMilitia.stand_down(repo, state, besieged))
-	events.append_array(TownMilitia.send_back(repo, state))
-	return events
-
-
 ## The crown's sieges (records with `units` and the player's realm as
 ## attacker, id order) after the hosts': each active one runs the shared day
-## (_siege_day, no lead host); one whose units are all gone is lifted. Then
+## (siege_day, no lead host); one whose units are all gone is lifted. Then
 ## each town the crown occupies is held or freed (_crown_hold_day).
-static func _crown_sieges(repo: DataRepository, state: GameState, battle_events: Array, events: Array) -> void:
+static func crown_sieges(repo: DataRepository, state: GameState, battle_events: Array, events: Array) -> void:
 	var player := repo.resolve_realm("player_realm")
 	var ids: Array = state.sieges.keys()
 	ids.sort()
@@ -429,7 +362,7 @@ static func _crown_sieges(repo: DataRepository, state: GameState, battle_events:
 		if rec.attacker != player or rec.units.is_empty():
 			continue
 		if record_active(repo, state, id):
-			_siege_day(repo, state, "", id, battle_events, events)
+			siege_day(repo, state, "", id, battle_events, events)
 		elif not rec.units.any(func(c: String) -> bool:
 				return state.regiments.has(c) and ArmySystem.fit_count(repo, state, c) > 0):
 			_crown_lifted(repo, state, id, "no unit left", events)
@@ -512,10 +445,10 @@ static func _take(repo: DataRepository, state: GameState, town: String, attacker
 	if defender != player:
 		for x: String in HostMind.host_codes(state):
 			var mind := HostMind.of(state, x)
-			if mind.mode == HOLD and mind.target_id == town:
-				_go_home(repo, state, x, RETREAT, "the town was taken back", events)
+			if mind.mode == HostMind.MODE_HOLD and mind.target_id == town:
+				BattleRetreat.send_host_home(repo, state, x, HostMind.MODE_RETREAT, "the town was taken back", events)
 	for h: String in hosts:
-		HostMind.set_mode(state, h, HOLD, "took " + label, events)
+		HostMind.set_mode(state, h, HostMind.MODE_HOLD, "took " + label, events)
 		Siege.drop(state, h)
 	if attacker == player and state.sieges.has(id):
 		state.sieges.erase(id)
@@ -669,7 +602,7 @@ static func host_label(repo: DataRepository, state: GameState, host_code: String
 
 static func active(repo: DataRepository, state: GameState, host: String) -> bool:
 	var mind := HostMind.of(state, host)
-	if mind == null or mind.mode != SIEGE or mind.deployment == null or not mind.deployment.complete:
+	if mind == null or mind.mode != HostMind.MODE_SIEGE or mind.deployment == null or not mind.deployment.complete:
 		return false
 	var town := mind.target_id
 	if mind.target_kind != HostMind.KIND_TOWN or town.is_empty():
@@ -684,40 +617,13 @@ static func _sits_before(repo: DataRepository, state: GameState, host: String, t
 	return active(repo, state, host) and state.ai_hosts[host].target_id == town
 
 
-## A reserve follows its main host: out of a SIEGE when the main host goes
-## home (WITHDRAW, RETREAT) or holds the town it took (HOLD); out of a HOLD
-## when the main host goes home. Run by settle_day and again at the end of
-## EnemyAi.step_day, so a reserve follows its main host home the SAME day,
-## before the day's battles (a host going home strikes no more blows).
-static func follow_main(repo: DataRepository, state: GameState, events: Array) -> void:
-	var lead := HostMind.main_host(repo, state)
-	if lead == "":
-		return
-	var main_mode: String = state.ai_hosts[lead].mode
-	for h: String in HostMind.host_codes(state):
-		if HostMind.role_of(repo, state, h) != RaidHost.ROLE_RESERVE:
-			continue
-		var mode: String = state.ai_hosts[h].mode
-		if mode == SIEGE and main_mode == HOLD:
-			HostMind.set_mode(state, h, HOLD, "holds the town with the main host", events)
-			Siege.drop(state, h)
-		elif mode in [HostMind.MODE_DEPLOYING, SIEGE, HOLD] and main_mode in [WITHDRAW, RETREAT]:
-			_go_home(repo, state, h, main_mode, "the main host is going home", events)
-
-
-## A host leaves for home (RETREAT or WITHDRAW, HostMind.set_mode) and its
-## columns are sent there at once.
-static func _go_home(repo: DataRepository, state: GameState, host_code: String, mode: String, why: String,
-		events: Array) -> void:
-	HostMind.set_mode(state, host_code, mode, why, events)
-	EnemyAi.march_host(repo, state, host_code)
-
-
 ## One town's siege day: an AI record kept by its leading host `lead`, or —
 ## `lead` "" — the crown's record `id`. The same rules for both sides; the
 ## crown's has no assault timer (an assault is owed only by order) and its events are siege_ours_*.
-static func _siege_day(repo: DataRepository, state: GameState, lead: String, id: String, battle_events: Array,
-		events: Array) -> void:
+## Returns the hosts that are to march at once: those before a town whose defenders are gone, a
+## column of theirs for its gate.
+static func siege_day(repo: DataRepository, state: GameState, lead: String, id: String, battle_events: Array,
+		events: Array) -> Array:
 	var crown := lead == ""
 	var k := OURS if crown else "siege_"
 	var rec: Siege = state.sieges.get(id)
@@ -731,16 +637,16 @@ static func _siege_day(repo: DataRepository, state: GameState, lead: String, id:
 	if crown:
 		if holder_of(repo, state, town) != rec.defender:
 			_crown_lifted(repo, state, id, "lost", events)
-			return
+			return []
 	elif mind.target_kind != HostMind.KIND_TOWN \
 			or not target_held(repo, state, HostMind.KIND_TOWN, town):
 		# the town is no longer the crown's: nothing to besiege, nothing to take
 		for x: String in hosts:
-			_go_home(repo, state, x, WITHDRAW, "the town is no longer the enemy's to take", events)
-		_lifted(repo, state, lead, "lost", events)
+			BattleRetreat.send_host_home(repo, state, x, HostMind.MODE_WITHDRAW, "the town is no longer the enemy's to take", events)
+		lifted(repo, state, lead, "lost", events)
 		for x: String in hosts:
 			Siege.drop(state, x)
-		return
+		return []
 	if not crown:
 		# one record a town: the lead joins it first, then every besieger (a
 		# reserve that sat down first opened it; its figures carry on)
@@ -772,14 +678,12 @@ static func _siege_day(repo: DataRepository, state: GameState, lead: String, id:
 		# won today's storm have.
 		if bool(a["breach"]) or _at_gate(repo, state, town, hosts, units):
 			_fall(repo, state, lead, id, hosts, events, false, bool(a["breach"]))
-			return
+			return []
 		rec.arm_assault(false)
-		for x: String in hosts:
-			EnemyAi.march_host(repo, state, x)
-		return
+		return hosts
 	if progress >= 1000:
 		_fall(repo, state, lead, id, hosts, events)
-		return
+		return []
 	# the men's plan for today (SiegeTactics), the engines and the
 	# bombardment against the repair, then the blockade's day:
 	# entries close, the stores move, and a starving garrison may yield
@@ -789,7 +693,7 @@ static func _siege_day(repo: DataRepository, state: GameState, lead: String, id:
 	var blockade := SiegeBlockade.day(repo, state, sid)
 	if SiegeBlockade.yields(repo, state, sid) and SiegeBlockade.hand_over(repo, state, sid).is_ok():
 		_fall(repo, state, lead, id, hosts, events, true)
-		return
+		return []
 	var att := attack_power(repo, state, town)
 	var def := defend_power(repo, state, town)
 	var hungry := starving(repo, state, town)
@@ -811,11 +715,12 @@ static func _siege_day(repo: DataRepository, state: GameState, lead: String, id:
 		events.append({"kind": k + "starving", "host": lead, "town": town, "day": today, "progress": progress})
 	if progress >= 1000:
 		_fall(repo, state, lead, id, hosts, events)
-		return
+		return []
 	if not crown and rec.days % maxi(1, int(repo.bal("siege_assault_days"))) == 0:
 		rec.owe_assault(true)
 	# tomorrow's battles: an owed assault, or the assault still being fought
 	rec.arm_assault(rec.assault_due or _assault_running(state, town, hosts, units))
+	return []
 
 
 ## The town falls to the record's besiegers (an AI record's leading host
@@ -849,25 +754,6 @@ static func _fall(repo: DataRepository, state: GameState, lead: String, id: Stri
 		Siege.drop(state, x)
 
 
-## A HOLD host: when the town's manor is another house's again (taken back)
-## or it has no live column left to hold it, it RETREATs and gives back what
-## it took.
-static func _hold_day(repo: DataRepository, state: GameState, h: String, events: Array) -> void:
-	var town: String = state.ai_hosts[h].target_id
-	var why := ""
-	var occ := occupation_of_host(state, h)
-	var house := occ.house if occ != null else ""
-	var cell := MapManors.target_cell(repo, HostMind.KIND_TOWN, town)
-	if house != "" and cell >= 0 and occ.took_cell(cell) and MapManors.owner_of(repo, state, cell) != house:
-		why = "the town was taken back"
-	elif ArmySystem.live_regiments(repo, state, h).is_empty():
-		why = "no column left to hold the town"
-	if why == "":
-		return
-	_go_home(repo, state, h, RETREAT, why, events)
-	_liberate(repo, state, h, "retreat", events)
-
-
 ## A town the crown occupies: when its manor is another house's again (taken
 ## back) or no land unit of the crown's with fit men stands at it, the crown
 ## holds it no more and its manors go back (_give_back, reason "liberated:
@@ -893,7 +779,7 @@ static func _crown_hold_day(repo: DataRepository, state: GameState, town: String
 ## manor its house still holds returns to the house it had (MapManors.set_owner,
 ## reason "liberated: <host> left <town>"); a manor someone took back already
 ## stays as it is. Told once as siege_liberated.
-static func _liberate(repo: DataRepository, state: GameState, h: String, why: String, events: Array) -> void:
+static func liberate(repo: DataRepository, state: GameState, h: String, why: String, events: Array) -> void:
 	var occ := occupation_of_host(state, h)
 	if occ == null:
 		return
@@ -905,7 +791,7 @@ static func _liberate(repo: DataRepository, state: GameState, h: String, why: St
 
 ## A siege that ended otherwise (the host beaten, hungry, gone home) told once:
 ## siege_lifted {why}, one line a town a day.
-static func _lifted(repo: DataRepository, state: GameState, h: String, why: String, events: Array) -> void:
+static func lifted(repo: DataRepository, state: GameState, h: String, why: String, events: Array) -> void:
 	var rec := Siege.of_host(state, h)
 	var town := rec.town if rec != null else ""
 	if town == "":

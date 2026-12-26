@@ -155,3 +155,10 @@ static func finish_day(repo: DataRepository, state: GameState, day: int) -> void
 				if camp.idle_days >= maxi(1, int(repo.bal("army_camp_idle_days"))):
 					camp.phase = BUILDING
 					camp.build_progress = 0
+
+
+## A column that nobody has to tell (a host's commander is in it) breaks camp and is aimed at `to`.
+static func aim_with_camp_gate(repo: DataRepository, state: GameState, code: String, to: Vector2i) -> void:
+	ensure_legacy(repo, state, code)
+	request_departure(state, code, state.absolute_day(), true)
+	ArmyRoute.aim_entry(repo, Regiment.edit_of(state, code), to, ArmyRoute.is_naval(repo, state, code))

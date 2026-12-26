@@ -194,7 +194,7 @@ static func _camp(repo: DataRepository, state: GameState, code: String, entry: S
 	e.dest_y_m = slot.y
 
 
-## Record `id`'s blockade day (SiegeSystem._siege_day, after the assault):
+## Record `id`'s blockade day (SiegeSystem.siege_day, after the assault):
 ## the entries close; a town with no TownStores moves its stores and, at 0,
 ## each of its defenders' morale falls army_morale_starving_day (a crown
 ## garrison's hunger is ArmyStores.hunger_day's, off its own supplies).
