@@ -1675,7 +1675,7 @@ func __valley_told_wrong(event_id: String, flags: Facts) -> String:
 		"c0_38s":
 			return "" if flags.has("gap_shut") else "the stores were shut"
 		"c0_38w":
-			return "the crown put corn on the road" if flags.has("gap_shut") or flags.has("sermons_stopped") else ""
+			return "the crown put grain on the road" if flags.has("gap_shut") or flags.has("sermons_stopped") else ""
 	return ""
 
 
