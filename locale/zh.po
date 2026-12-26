@@ -16273,6 +16273,9 @@ msgstr "{character}最在意的事"
 msgid "letter.label.joined"
 msgstr "加入"
 
+msgid "letter.label.kin_let_go"
+msgstr "缘由"
+
 msgid "letter.label.last_days"
 msgstr "最后一名送达（天）"
 
@@ -16688,6 +16691,9 @@ msgstr "应召出兵十分迟缓"
 msgid "letter.text.inquiry_why"
 msgstr "{reason}（{change_signed}）"
 
+msgid "letter.text.kin_let_go"
+msgstr "国王扣住{character}，为的是牵制那一党。如今那一党已经散了，扣着人再没有用处，看守都撤了。"
+
 msgid "letter.text.person"
 msgstr "{character}"
 
@@ -16750,6 +16756,9 @@ msgstr "{character}与{character_to}成了朋友"
 
 msgid "letter.title.inquiry"
 msgstr "密探总管的信 — 关于{character}"
+
+msgid "letter.title.kin_let_go"
+msgstr "{character}获释"
 
 msgid "letter.title.king_report"
 msgstr "战报"
