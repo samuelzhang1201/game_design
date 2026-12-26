@@ -575,7 +575,7 @@ func test_no_double_capture_and_no_siege_after_loss() -> void:
 	var main := _host("main")
 	var s := SuiteData.campaign(repo, 7)
 	var g := String(_town_and_garrison(s)[1])
-	_besiege(s, main, [g])
+	var town := _besiege(s, main, [g])
 	HostSieges.settle_day(repo, s, Play.storm_won(repo, s, town))
 	var manor_moves := s.manor_log.size()
 	assert_gt(manor_moves, 0)
