@@ -62,6 +62,8 @@ static func day(repo: DataRepository, state: GameState, task: ArmyTask, code: St
 		return
 	var entry := Regiment.edit_of(state, code)
 	if Battle.of(state, code) != null or entry.tie.battle_retreat or entry.tie.disengaging != 0:
+		if Msg.is_blank(member.reason):   # the order found it so: it sets out when that is over
+			__say(member, ArmyTask.Member.TRAVELLING, Msg.make("army.task.siege_travelling", {"town": town}))
 		return
 	if not can_besiege(repo, state, repo.resolve_realm("player_realm"), town):
 		__end(repo, state, task, code, town)
