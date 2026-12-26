@@ -26,12 +26,13 @@ const BEATEN := "beaten: it lost a battle"
 ## whoever stands there already (CampSlots.free_slot; the first too, when the
 ## point is held; stacked on it when that rule is off) — and a mind in ASSEMBLE. A unit leaves its
 ## camp: a seat it held is emptied and refilled from the camp it left
-## (ArmyGround.refill), so no foe holds a town. Run it after the split (the
+## (ArmyGround.refill), so no unit of a host holds a town. A regiment the crown
+## has met is taken as any other (Sight.meet), but not out of a battle. Run it after the split (the
 ## roster in `state`).
 static func spawn(repo: DataRepository, state: GameState, host: RaidHost) -> void:
 	var code := host.host_code
 	var start := MapCoords.pack_to_metres(repo, host.start_px)
-	var units := ArmySystem.host_units(repo, state, host)
+	var units := ArmySystem.host_units(repo, state, host).filter(func(c: String) -> bool: return Battle.of(state, c) == null)
 	var taken := CampSlots.new_taken(repo)
 	var all := ArmySystem.roster(repo, state)
 	for c: String in all:
@@ -68,7 +69,7 @@ static func spawn(repo: DataRepository, state: GameState, host: RaidHost) -> voi
 	var towns := state.town_seat.keys()
 	towns.sort()
 	for town: String in towns:
-		if Units.is_foe(state, String(state.town_seat[town])):
+		if String(state.town_seat[town]) in units:
 			state.town_seat.erase(town)
 			ArmyGround.refill(repo, state, town)
 	state.ai_hosts[code] = HostMind.make(HostMind.MODE_ASSEMBLE)

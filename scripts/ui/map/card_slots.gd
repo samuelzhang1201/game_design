@@ -192,6 +192,8 @@ static func building_tooltip(data: DataRepository, code: String) -> String:
 		parts.append(Msg.make("ui.map.yield.contentment", {"value_tenths": roundi(yields.contentment * 10.0)}))
 	if yields.unrest != 0.0:
 		parts.append(Msg.make("ui.map.yield.unrest", {"value_tenths": roundi(yields.unrest * 10.0)}))
+	if yields.market != 0:
+		parts.append(Msg.make("ui.map.yield.market", {"gold": yields.market}))
 	var needs: Array = rule.prereqs.map(func(p: String) -> String: return Words.building_name(data, p).to_lower())
 	var name := Words.building_name(data, code)
 	var text := Words.say(data, null, "ui.map.yield.line", {"name": name, "items": parts}) if not parts.is_empty() else Words.say(data, null, "ui.map.yield.none", {"name": name})

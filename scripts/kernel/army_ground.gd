@@ -244,9 +244,9 @@ static func garrison_of(repo: DataRepository, state: GameState, town: String) ->
 
 
 ## Who defends `town`: the crown's garrison (garrison_of) while the
-## crown holds it; else the holder's foes standing at it (not marching, at_town;
-## a woken unit at its post, TownMilitia.at_post, its camp's too) with fit men,
-## in code order — a town's militia and woken units (TownMilitia) among them.
+## crown holds it; else the holder's foes standing at it (not marching, at_town) with fit men,
+## in code order, its militia among them. A garrison (`garrison_of`) defends its own town alone,
+## from its post there (TownMilitia.at_post, its camp's too), however near it stands to the next.
 static func defenders_of(repo: DataRepository, state: GameState, town: String) -> Array:
 	var holder := MapOwnership.town_holder(repo, state, town)
 	if holder == repo.resolve_realm("player_realm"):
@@ -258,6 +258,6 @@ static func defenders_of(repo: DataRepository, state: GameState, town: String) -
 		if ArmySystem.realm_of(repo, c, state) == holder \
 				and state.foes[c].order != ArmySystem.ORDER_MARCH \
 				and ArmySystem.fit_count(repo, state, c) > 0 \
-				and (SiegeGround.at_town(repo, state, c, town) or TownMilitia.at_post(repo, state, c, town)):
+				and (SiegeGround.at_town(repo, state, c, town) if state.foes[c].garrison_of == "" else TownMilitia.at_post(repo, state, c, town)):
 			out.append(c)
 	return out

@@ -1,7 +1,7 @@
 class_name ChapterArcs
 extends RefCounted
-## How the chapter's stories end, and when the chapter is over
-## (docs/design/PROLOGUE_ACTS.md §1a, §5.2). Every rule is a row of
+## How far the chapter's stories have come, how they end, and when the chapter is over
+## (docs/design/PROLOGUE_ACTS.md §1a, §5.2). Every rule of an end is a row of
 ## data/story/chapter_arcs.csv: an arc, an outcome, the condition (TriggerDsl) that
 ## brings it, the month it may come from and the months in a row it has to hold.
 ##
@@ -9,6 +9,14 @@ extends RefCounted
 ## holds, has held long enough and may come. It keeps it, with the month and the
 ## rule's reason. The last rule of every story holds always from the chapter's last
 ## month, so none is open after it. No random number.
+##
+## A story stands at the stage of the last of its rows in data/story/arc_stages.csv, by
+## `order`, that holds, and stays where it is while none does. The rows ask only what the king
+## has been told, so nothing else can be read from the record: the scenes he has answered, and the stage
+## of a faction he last heard of. With the stage the record keeps what moved the story: the
+## answers data/story/arc_moves.csv names, and the changes of stage that no answer brought. An
+## answer moves a story, and closes one that it ends, as it is given; the rest waits for
+## the month. An ended story moves no more.
 ##
 ## An ended story may have a scene of its own (data/story/arc_beats.csv): its branch opens
 ## one, in the month the row names or the first after the ending, once. The row whose arc
@@ -24,6 +32,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 	for arc: String in ids(repo):
 		if outcome_of(state, arc) != "":
 			continue
+		__come_on(repo, state, arc)
 		var before: Dictionary[String, int] = {}
 		if state.arcs.has(arc):
 			before = state.arcs[arc].months_held
@@ -41,6 +50,57 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 		elif now != before:
 			ChapterArc.edit_of(state, arc).count(now)
 	__tell(repo, state)
+
+
+## The king is about to answer a scene: what changed since the month began is not his answer's doing.
+static func before_answer(repo: DataRepository, state: GameState) -> void:
+	for arc: String in ids(repo):
+		if outcome_of(state, arc) == "":
+			__come_on(repo, state, arc)
+
+
+## The king has answered `event_id` with `choice_id`, and what the answer does is done.
+static func answered(repo: DataRepository, state: GameState, event_id: String, choice_id: String) -> void:
+	for arc: String in ids(repo):
+		if outcome_of(state, arc) != "":
+			continue
+		var to := __new_stage(repo, state, arc)
+		if repo.arc_moves.any(func(row: ArcAnswers) -> bool: return row.arc_id == arc and row.has(event_id, choice_id)):
+			ChapterArc.edit_of(state, arc).move(ArcMove.by_answer(state.tick, event_id, choice_id, to.stage if to != null else ""))
+		else:
+			__come_on(repo, state, arc)
+		for rule in rules_of(repo, arc):
+			if rule.run_months <= 1 and state.tick >= rule.from_tick and TriggerDsl.evaluate(rule.requires, state, repo):
+				ChapterArc.edit_of(state, arc).end(rule.outcome, state.tick, rule.explained())
+				break
+
+
+## The story comes to the stage it stands at now, where that is a new one.
+static func __come_on(repo: DataRepository, state: GameState, arc: String) -> void:
+	var to := __new_stage(repo, state, arc)
+	if to != null:
+		ChapterArc.edit_of(state, arc).move(ArcMove.to_stage(state.tick, to.stage, __why(repo, state, to)))
+
+
+## The row that brings `arc` to another stage than the record's; null where it stays.
+static func __new_stage(repo: DataRepository, state: GameState, arc: String) -> ArcStage:
+	var holds: ArcStage = null
+	for row in repo.arc_stages:
+		if row.arc_id == arc and (holds == null or row.order > holds.order) \
+				and TriggerDsl.evaluate(row.requires, state, repo):
+			holds = row
+	return holds if holds != null and holds.stage != stage_of(state, arc) else null
+
+
+## Why the story came to the stage of `row`: a faction's own reason, as far as the king knows
+## its log, where the story is a faction's; the row's otherwise.
+static func __why(repo: DataRepository, state: GameState, row: ArcStage) -> Dictionary:
+	if repo.factions.has(row.arc_id) and state.factions.has(row.arc_id):
+		var steps := FactionCourse.known_log(repo, state, row.arc_id).filter(
+			func(line: Dictionary) -> bool: return String(line["kind"]) == "stage")
+		if not steps.is_empty():
+			return steps.back()["reason"]
+	return row.explained()
 
 
 static func __tell(repo: DataRepository, state: GameState) -> void:
@@ -81,6 +141,11 @@ static func is_beat(repo: DataRepository, event_id: String) -> bool:
 ## How the story `arc` ended, "" while it is open.
 static func outcome_of(state: GameState, arc: String) -> String:
 	return state.arcs[arc].outcome if state.arcs.has(arc) else ""
+
+
+## The stage the story `arc` has come to as far as the king knows, "" before it opens.
+static func stage_of(state: GameState, arc: String) -> String:
+	return state.arcs[arc].stage if state.arcs.has(arc) else ""
 
 
 ## Whether every story of the chapter has ended.

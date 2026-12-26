@@ -6,8 +6,8 @@ ev_02,investigate,"Have the Steward investigated",20,0,0,0,0,"gold:300; opinion:
 ev_02,ignore,"Say nothing",-10,0,0,0,0,"flag:steward_unwatched",,
 ev_02,compliment,"Compliment it publicly",-10,0,0,0,0,"opinion:steward:8:a compliment costs nothing and buys goodwill",,
 ev_03,forbid,"Forbid it",20,0,0,0,0,"metric:unrest:1; opinion:marshal:-3:a duel forbidden feels like honor denied",,
-ev_03,allow,"Allow it",-20,10,0,0,0,"flag:duel_allowed; opinion:marshal:3:approves a fair duel fought clean",,
-ev_03,wrestle,"Decree it be settled by wrestling before the whole court",10,-10,0,0,0,"opinion:chancellor:3:order kept without bloodshed; opinion:steward:2:the court still tells the story fondly",,
+ev_03,allow,"Allow it",-20,10,0,0,0,"flag:duel_allowed; opinion:marshal:3:approves a fair duel fought clean; metric:unrest:2",,
+ev_03,wrestle,"Decree it be settled by wrestling before the whole court",10,-10,0,0,0,"opinion:chancellor:3:order kept without bloodshed; opinion:steward:2:the court still tells the story fondly; gold:-150",,
 ev_04,keep,"Keep it",0,0,0,0,10,"opinion:marshal:3:his gift is the toast of the hall; opinion:steward:3:court delight is good for morale; opinion:spymaster:-3:wanted it strangled, not adored; flag:parrot_kept",,
 ev_04,church,"Give it to the church as a curiosity",0,0,20,0,0,"opinion:chaplain:4:a curiosity, not a threat; opinion:spymaster:2:prudent",,
 ev_04,strangle,"Strangle it",10,10,0,0,0,"opinion:spymaster:4:the bird is silenced; opinion:marshal:-3:his gift, throttled; opinion:steward:-2:a needlessly cruel end; opinion:chaplain:-3:appalled at needless cruelty",,
@@ -36,8 +36,8 @@ ev_12,claim,"Crown claims the mine",50,0,0,30,0,"gold:800; opinion:marshal:-5:la
 ev_12,split,"Split the proceeds",10,0,0,10,0,"gold:400; opinion:marshal:3:fair dealing with one's own; flag:noble_appeased",,
 ev_12,waive,"Waive the crown's share entirely",-20,0,0,-10,0,"opinion:marshal:5:generosity noted among his own; flag:noble_debt",,displeased
 ev_13,suppress,"Suppress it",20,0,-10,0,0,"opinion:chaplain:-8:censored; metric:church_opinion:2",,afraid
-ev_13,endorse,"Endorse it publicly",0,0,40,0,0,"opinion:chaplain:10:endorsed before the whole hierarchy",,
-ev_13,laugh,"Laugh it off at dinner",0,0,0,0,0,"flag:manuscript_circulating",,displeased
+ev_13,endorse,"Endorse it publicly",0,0,40,0,0,"opinion:chaplain:10:endorsed before the whole hierarchy; metric:church_opinion:-3",,
+ev_13,laugh,"Laugh it off at dinner",0,0,0,0,0,"flag:manuscript_circulating; metric:unrest:1",,displeased
 ev_14,arrange,"Arrange it",0,0,0,10,10,"gold:800; opinion:marshal:-10:blood cheapened for coin; opinion:steward:4:merchant favor well earned; flag:kinship_link",,pleased
 ev_14,decline,"Decline gracefully",0,0,0,0,0,"opinion:steward:-2:the snub is noted",,
 ev_14,counter,"Counter-offer a lesser cousin",0,0,0,0,5,"gold:400; opinion:marshal:-3:a smaller insult, still an insult",,

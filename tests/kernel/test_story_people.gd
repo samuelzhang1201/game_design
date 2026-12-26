@@ -65,6 +65,25 @@ func test_whoever_a_scene_names_has_a_row() -> void:
 				assert_true(data.story_needs.has(who), "%s is in %s" % [who, scene])
 
 
+## Somebody the story is done with before the chapter ends is in no scene that can come after that:
+## the king may have sent them away by then (Punishments).
+func test_no_scene_comes_after_the_story_is_done_with_somebody_in_it() -> void:
+	var first_after := {14: "c0_21", 26: "c0_32"}   # the first beat that comes in that month or later
+	var spoken_of := {"char_chancellor": ["c0_36k"]}   # in the past
+	for who: String in data.story_needs:
+		var called := __called(s.characters[who])
+		for need: StoryNeed in data.story_needs[who]:
+			if need.from_tick > PROLOGUE_MONTHS or need.done_when == "never":
+				continue
+			assert_has(first_after, need.from_tick, "say which beat is the first after month %d" % need.from_tick)
+			for scene: String in data.event_scenes_authored:
+				if not scene.begins_with("c0_") or not String(data.event_scenes_authored[scene]).contains(called) \
+						or scene in spoken_of.get(who, []):
+					continue
+				var in_time := scene < String(first_after[need.from_tick])
+				assert_true(in_time or (need.done_when != "always" and FactionSystem.is_beat(data, scene)), "%s is in %s" % [who, scene])
+
+
 ## The war's scenes come as late as the third year, whatever became of the Duke's party.
 func test_whoever_a_scene_of_the_war_names_is_needed_to_the_end() -> void:
 	s.tick = PROLOGUE_MONTHS
