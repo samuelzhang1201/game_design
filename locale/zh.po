@@ -4365,6 +4365,42 @@ msgstr "议定或停止对外国的贡金"
 msgid "data.action.workshop_rate.label"
 msgstr "设定军工作坊的开工率"
 
+msgid "data.arc_stage.half_brother.1.reason"
+msgstr "国王听说 Tomas 公爵有几个爱议论的朋友"
+
+msgid "data.arc_stage.half_brother.2.reason"
+msgstr "公爵的朋友公开提出了要求"
+
+msgid "data.arc_stage.half_brother.3.reason"
+msgstr "站在公爵一边的领主们挡了王室的路"
+
+msgid "data.arc_stage.half_brother.4.reason"
+msgstr "国王查出了针对他的图谋"
+
+msgid "data.arc_stage.half_brother.5.reason"
+msgstr "国王查出了针对他的图谋"
+
+msgid "data.arc_stage.half_brother.6.reason"
+msgstr "公爵一派起兵了"
+
+msgid "data.arc_stage.hungry_crowd.1.reason"
+msgstr "收获之前，谷地来要粮"
+
+msgid "data.arc_stage.hungry_crowd.2.reason"
+msgstr "收获之前，储备又一次见底"
+
+msgid "data.arc_stage.hungry_crowd.3.reason"
+msgstr "布道传进了集镇"
+
+msgid "data.arc_stage.spears.1.reason"
+msgstr "骑兵越过了西部边境"
+
+msgid "data.arc_stage.spears.2.reason"
+msgstr "密探总管数清了边境外的帐篷"
+
+msgid "data.arc_stage.spears.3.reason"
+msgstr "一支大军越过了西部边境"
+
 msgid "data.army_order.army_march.hint"
 msgstr "然后在地图上点击目的地"
 
