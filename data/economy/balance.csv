@@ -28,6 +28,9 @@ harvest_civil_per_1000,6,"ECONOMY: civil goods (gold) the autumn harvest brings 
 economy_check_full,0,ECONOMY (architecture RK-1): 1 = after every settlement recompute every province from scratch and push_error on any that differs from the cache (debug only; slow)
 granary_civil_gain,60,ECONOMY: civil goods a new royal granary is stocked with
 goods_trade_spread,0.25,"ECONOMY: the factor's cut — buying a pool's goods costs gold x (1 + this), selling yields gold x (1 - this)"
+goods_factor_room,5000,"ECONOMY (first guess, #1565): the gold's worth of a pool's goods the factor holds at most; with full barns he buys nothing more"
+goods_factor_least_permille,200,"ECONOMY (first guess, #1565): what he gives with full barns, per mille of his full price; between empty and full it falls in a straight line"
+goods_factor_sells_on,1000,"ECONOMY (first guess, #1565): the gold's worth of a pool's goods he sells on in a month, which brings his price up again"
 build_rush_gold_per_day,3,ECONOMY: gold that takes one day off a work on a crown manor (MANOR_RUSH)
 manor_rush_days_per_click,5,ECONOMY: days one press of a manor card's HURRY button buys (MANOR_RUSH)
 workshop_capacity_gold,40,LEDGER: gold of the lord's civil goods one war workshop takes a month at full rate

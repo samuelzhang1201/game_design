@@ -53,7 +53,7 @@ func test_a_grid_with_no_coast_asks_no_shore() -> void:
 	assert_null(MarchShore.of(r, 9, 5, 1000))
 
 
-## The 1st Heavy, sent 30 km west from Walbover: its road ran 8 km through the bay, more than
+## The 1st Heavy, sent 30 km west from Walborough: its road ran 8 km through the bay, more than
 ## its day's march, so it spent a night there. Played day by day by the kernel's own day.
 func test_a_regiment_sent_past_a_bay_never_stands_in_it() -> void:
 	var repo := SuiteData.loaded()
@@ -79,7 +79,7 @@ func test_a_regiment_sent_past_a_bay_never_stands_in_it() -> void:
 	assert_between(nights, 2, 19, "it arrives, after more than a day")
 
 
-## Walbover's camps stand by the bay: the way round them on its side lies over water, and the
+## Walborough's camps stand by the bay: the way round them on its side lies over water, and the
 ## other is a day longer or more. A column goes through its friends' camps instead, so the days
 ## promised hold.
 func test_the_camps_by_a_bay_do_not_send_a_column_the_long_way() -> void:
@@ -117,7 +117,7 @@ func test_a_march_sent_to_the_water_ends_on_the_nearest_shore() -> void:
 	var code := "kelvarn_1st_heavy_walbover_heavy"
 	var reg := Units.row(repo, code, s)
 	var wet := __water_by_the_shore(repo, Units.position_of(repo, s, reg))
-	assert_gt(wet.x, 0.0, "premise: water near Walbover")
+	assert_gt(wet.x, 0.0, "premise: water near Walborough")
 	var end := ArmyRoute.march_end(repo, reg, wet)
 	assert_true(MapEconomy.is_dry(repo, end), "%s goes to %s, on land" % [wet, end])
 	var inset := repo.bal("army_march_shore_step_m") / MapCoords.metres_per_pack_px(repo)

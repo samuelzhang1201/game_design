@@ -305,6 +305,10 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				var have := int(state.metrics.get(pool_metric(pool), 0.0))
 				if have < gold:
 					return Msg.make("order.refused.goods_stock_low", {"pool": pool, "have": have})
+				var room := GoodsFactor.room(data, state, pool)
+				if room < gold:
+					return Msg.make("order.refused.goods_factor_full", {"pool": pool, "room": Msg.grouped(room),
+						"month": Msg.grouped(int(data.bal("goods_factor_sells_on")))})
 		"SPY_SEND":
 			var to := Vector2(float(req.params.get("x", -1.0)), float(req.params.get("y", -1.0)))
 			var w := float(data.map_info.get("width", "0"))
@@ -467,7 +471,8 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 	if cost > 0.0:
 		_apply(state, effects, "treasury", -cost, Msg.make("outcome.paid_for", {"action_label": named}))
 	# what the opinion drift reads: the request's params, a law's with its
-	# direction (LAW_SET's signature variants, data/realm/action_signatures.csv)
+	# direction, a march's with whether it leaves the realm (the signature variants,
+	# data/realm/action_signatures.csv)
 	var sig_params := req.params
 	var decreed := {}   # LAW_SET's own such params, where the order sends a decree
 	match req.action_code:
@@ -633,6 +638,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var dest := ArmyRoute.march_end(data, reg, Vector2(float(req.params["x"]), float(req.params["y"]))) if foe == "" \
 				else MapCoords.metres_to_pack(data, Units.at_m(data, state, foe))
 			var wps := waypoints_of(req).map(func(w: Vector2) -> Vector2: return ArmyRoute.march_end(data, reg, w))
+			sig_params = {"abroad": int(MarchAbroad.leads(data, state, [dest] + wps))}
 			if CourierSystem.carries_orders(reg):
 				var m := MapCoords.pack_to_metres(data, dest)
 				var through := wps.map(func(w: Vector2) -> Vector2i: return MapCoords.pack_to_metres(data, w))
@@ -875,6 +881,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var paid := ActionValidators.goods_trade_gold(data, req, state)
 			_apply(state, effects, pool_metric(pool), float(-gold), Msg.make("outcome.goods.out", {"pool": pool}))
 			_apply(state, effects, "treasury", float(paid), Msg.make("outcome.goods.sold", {"gold": gold, "pool": pool, "market": ActionValidators.at_market(data, req)}))
+			GoodsFactor.take_in(state, pool, gold)
 	var cd := rule.cooldown_ticks
 	if cd > 0:
 		state.cooldowns[req.action_code] = state.tick + cd
@@ -1044,9 +1051,10 @@ func _courier_fee(state: GameState, effects: Array[Effect], c: Courier, what: Va
 ## ministers against each other (CouncilDebates), over the law itself where one was `decreed`: a
 ## decree sent again carries no value (`_decree`), and moves nobody.
 func __judge(state: GameState, code: String, params: Dictionary, decreed: Dictionary) -> Array[Change.OfOpinion]:
-	var sig := OpinionDrift.signature_for(data, code, params)
+	var row := OpinionDrift.row_for(data, code, params)
+	var sig: Dictionary = row.leaning if row != null else {}
 	var named: Variant = data.action_named(code)
-	var drift := OpinionDrift.apply(data, state, sig, named)
+	var drift := OpinionDrift.apply(data, state, sig, named, row != null and row.monthly)
 	var over: Variant = LawEffects.phrase(String(decreed["law"]), String(decreed["value"])) if decreed.has("value") else named
 	CouncilDebates.open(data, state, code, over, sig, drift)
 	return drift

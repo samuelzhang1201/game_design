@@ -72,12 +72,44 @@ func test_an_aid_outside_custom_costs_every_house_fifteen() -> void:
 	var before := {}
 	for family: String in HouseContract.houses(data, s):
 		before[family] = _memory(family)
-	for round_n: int in 2:
-		assert_eq(_refused("other"), "", "asked again: allowed")
-		sys.execute(_ask("other"), s)
-		for family: String in HouseContract.houses(data, s):
-			assert_eq(_memory(family), int(before[family]) + int(data.bal("aid_memory_outside")) * (round_n + 1))
-	assert_eq(s.aids_asked, [], "outside custom is not recorded")
+	sys.execute(_ask("other"), s)
+	for family: String in HouseContract.houses(data, s):
+		assert_eq(_memory(family), int(before[family]) - 15)
+	assert_eq(s.aids_asked, [], "it is none of custom's")
+	assert_eq(s.aids_outside, [s.tick])
+
+func test_an_aid_outside_custom_may_be_asked_once_a_year() -> void:
+	_rich_houses()
+	sys.execute(_ask("other"), s)
+	assert_eq(_refused("other"), "order.refused.aid_too_soon")
+	assert_eq(_refused("knight"), "", "custom's own is another matter")
+	s.tick += 11
+	assert_eq(_refused("other"), "order.refused.aid_too_soon")
+	s.tick += 1
+	assert_eq(_refused("other"), "")
+
+func test_each_within_three_years_of_the_last_costs_twice_as_much() -> void:
+	assert_eq(HouseContract.aid_price(data, s), -15)
+	s.aids_outside.assign([s.tick - 36])
+	assert_eq(HouseContract.aid_price(data, s), -30, "three years to the month")
+	s.aids_outside.assign([s.tick - 37])
+	assert_eq(HouseContract.aid_price(data, s), -15, "forgotten")
+	s.aids_outside.assign([s.tick - 60, s.tick - 30])
+	assert_eq(HouseContract.aid_price(data, s), -60, "an unbroken row")
+	s.aids_outside.assign([s.tick - 48, s.tick - 36, s.tick - 24, s.tick - 12])
+	assert_eq(HouseContract.aid_price(data, s), -100, "no house can think worse than that")
+
+func test_the_second_aid_costs_the_houses_thirty_and_the_page_says_so() -> void:
+	_rich_houses()
+	sys.execute(_ask("other"), s)
+	s.tick += 12
+	var family: String = HouseContract.houses(data, s)[0]
+	var before := _memory(family)
+	var page := RealmCards.card(data, s, data.resolve_realm("player_realm"))
+	var offer: OrderOffer = page.actions.filter(func(o: OrderOffer) -> bool: return o.request.params.get("occasion", "") == "other")[0]
+	assert_eq(offer.label["params"]["points_signed"], -30)
+	sys.execute(_ask("other"), s)
+	assert_eq(_memory(family), before - 30)
 
 func test_a_house_pays_only_what_its_purse_holds() -> void:
 	_rich_houses()
@@ -132,8 +164,10 @@ func test_ransom_and_marriage_are_not_yet() -> void:
 func test_the_asked_aids_survive_a_save() -> void:
 	_rich_houses()
 	sys.execute(_ask("knight"), s)
+	sys.execute(_ask("other"), s)
 	var back := GameState.from_dict(s.to_dict())
 	assert_eq(back.aids_asked, ["knight"])
+	assert_eq(back.aids_outside, [s.tick])
 
 func test_every_occasion_has_its_words() -> void:
 	for occasion: String in HouseContract.AID_OCCASIONS:

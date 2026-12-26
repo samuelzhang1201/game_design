@@ -55,6 +55,11 @@ func _init() -> void:
 		if cu is Dictionary:
 			culture_bank[int((cu as Dictionary).get("i", 0))] = int((cu as Dictionary).get("base", 0))
 	var json_cells: Array = pack["cells"]
+	# A manor's code is made of its town's name in the export, not of the name the pack lays over
+	# it (place_names.csv): codes stay when names change.
+	var town_names: Dictionary[String, String] = {}
+	DataCsv.read_lines("res://data/maps/%s/political/burgs.csv" % map, func(line: CsvLine) -> void:
+		town_names[line.text("burg_code")] = line.text("label"))
 	# Burg in each cell, and the province under each cell's centre.
 	var burg_in: Dictionary = {}
 	for burg_code: String in MapEconomy.burg_cells(repo):
@@ -78,7 +83,7 @@ func _init() -> void:
 		var prov := repo.province_by_id(MapIndex.id_at(province_img, Vector2i(centre.floor())))
 		var burg := String(burg_in.get(id, ""))
 		specs.append({"cell_id": id, "bank": int(culture_bank.get(culture, 0)),
-			"burg_label": repo.burgs[burg].label if burg != "" else "",
+			"burg_label": town_names.get(burg, ""),
 			"province_code": prov.code if prov != null else "", "burg_code": burg})
 		polys.append(MapEconomy.cell_polygon(repo, cell))
 		ids.append(id)

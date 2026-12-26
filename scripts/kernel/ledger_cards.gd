@@ -70,11 +70,15 @@ static func entry(repo: DataRepository, state: GameState, node_id: String, pictu
 	return LineCard.new(LedgerResolvers.label_of(repo, state, node_id), lines)
 
 
-## The first line of a supply chain card: a supply line's road — "from Walbover, 250
+## The first line of a store of goods' card: the factor's price for them today and why it is low. Of a
+## supply chain card: a supply line's road — "from Walborough, 250
 ## km, 15% lost on the way — flowing" — and a war workshop's rate ("Runs at half"). The
 ## crown's own depots: exact, like their threads.
 static func _head(repo: DataRepository, state: GameState, kind: String, rest: String) -> Variant:
 	match kind:
+		"type":
+			if rest in ["civil_goods", "strategic_goods"]:
+				return GoodsFactor.said(repo, state, rest.trim_suffix("_goods"), GoodsFactor.full_permille(repo))
 		"supply_line":
 			if not state.regiments.has(rest) \
 					or Units.is_naval(repo, rest, state):

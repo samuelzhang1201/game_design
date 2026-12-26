@@ -1512,6 +1512,9 @@ msgstr "无"
 msgid "card.of_hundred"
 msgstr "{count}/100"
 
+msgid "card.order.aid_ask_outside"
+msgstr "为{occasion}征收协助金（各家族态度 {points_signed}）"
+
 msgid "card.order.build"
 msgstr "建造{building_upper} — {civil} 民用物资，{days} 天"
 
@@ -1807,7 +1810,7 @@ msgstr "{province}已被搜刮一空，任何军队都无法在此取食。"
 msgid "council.faction.half_brother.label"
 msgstr "公爵党"
 
-msgid "council.faction_leverage.half_brother.flag_aymer_held.label"
+msgid "council.faction_leverage.half_brother.held_char_aymer.label"
 msgstr "公爵的儿子在你手里"
 
 msgid "council.faction_leverage.half_brother.flag_c0_warden_crown.label"
@@ -2513,7 +2516,7 @@ msgid "council.template.event_c0_25_open_stores.any.0.text"
 msgstr "一万二千沿着河边大道运下去，法令走在前头。兄弟会的车和王室的车在磨坊的院子里碰了面，一时弄不清该是谁谢谁。总管听说，最后他们谢了车夫。"
 
 msgid "council.template.event_c0_25_send_half.any.0.text"
-msgstr "六千在 Mandfow 卸了车，一个拿着笔的小个子女人在旁边看着。她记下送来了多少，想了一会儿，又记下是谁送的。王室的名字头一次写进了那份名单。"
+msgstr "六千在 Mandford 卸了车，一个拿着笔的小个子女人在旁边看着。她记下送来了多少，想了一会儿，又记下是谁送的。王室的名字头一次写进了那份名单。"
 
 msgid "council.template.event_c0_25_stop_carts.any.0.text"
 msgstr "粮车在桥头被拦下，车上的东西由人押着，进了王室的储备。每个省份都有一名信使去宣布配给。再没有第二封信来。"
@@ -2855,7 +2858,7 @@ msgid "council.template.event_c0_38d_write_it.any.0.text"
 msgstr "它写进了案卷，夹在一份磨坊租约和一条通行权中间，一共四行。书记官问，这该叫什么，没有人知道。到了第一个星期一，派去的是宫廷神父。他输了，哑着嗓子回来，玩得很高兴，只是不肯承认。"
 
 msgid "council.template.event_c0_38f_ask_him.any.0.text"
-msgstr "你们两个人走过院子要多久，他就想了多久。有一座桥，他说。还有 Mandfow 的几口井。走到大门的时候已经有十一件了，他扳着手指头一件一件地数，看上去年轻了十岁。"
+msgstr "你们两个人走过院子要多久，他就想了多久。有一座桥，他说。还有 Mandford 的几口井。走到大门的时候已经有十一件了，他扳着手指头一件一件地数，看上去年轻了十岁。"
 
 msgid "council.template.event_c0_38f_count_stores.any.0.text"
 msgstr "总管把钥匙递给他，好像钥匙烫手似的。他去了两天，回来时一身灰，然后走到集市十字碑前，把看见的告诉大家，一袋也不差。王室的数字，他们从前也听过。只是从来没有从一个他们相信的人嘴里听过。"
@@ -4938,6 +4941,9 @@ msgstr "宫廷听见了河谷自己的声音"
 msgid "data.chapter_choice.c0_04s.hear_him.label"
 msgstr "听他说完"
 
+msgid "data.chapter_choice.c0_04s.hold_him.effects.0"
+msgstr "违背了平安往来的许诺"
+
 msgid "data.chapter_choice.c0_04s.hold_him.effects.2"
 msgstr "违背了平安往来的许诺"
 
@@ -4950,8 +4956,14 @@ msgstr "违背了平安往来的许诺"
 msgid "data.chapter_choice.c0_04s.hold_him.effects.5"
 msgstr "违背了平安往来的许诺"
 
+msgid "data.chapter_choice.c0_04s.hold_him.effects.8"
+msgstr "违背了平安往来的许诺"
+
 msgid "data.chapter_choice.c0_04s.hold_him.label"
 msgstr "平安往来只到我门前为止——扣下他"
+
+msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.0"
+msgstr "依严法扣押布道者"
 
 msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.2"
 msgstr "依严法扣押布道者"
@@ -4964,6 +4976,9 @@ msgstr "违背了平安往来的许诺"
 
 msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.5"
 msgstr "违背了平安往来的许诺"
+
+msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.8"
+msgstr "依严法扣押布道者"
 
 msgid "data.chapter_choice.c0_04s.hold_him_by_law.label"
 msgstr "平安往来只到我门前为止——法律会扣下他"
@@ -5175,6 +5190,9 @@ msgstr "布道者仍关在牢中"
 msgid "data.chapter_choice.c0_08s.keep.label"
 msgstr "什么也不给；他就留在那里"
 
+msgid "data.chapter_choice.c0_08s.release.effects.0"
+msgstr "获释并签下自己的特许状"
+
 msgid "data.chapter_choice.c0_08s.release.effects.2"
 msgstr "放出布道者，让他签下自己的特许状"
 
@@ -5186,6 +5204,9 @@ msgstr "获释并签下自己的特许状"
 
 msgid "data.chapter_choice.c0_08s.release.effects.6"
 msgstr "由王室出资为行会建仓"
+
+msgid "data.chapter_choice.c0_08s.release.effects.7"
+msgstr "获释并签下自己的特许状"
 
 msgid "data.chapter_choice.c0_08s.release.label"
 msgstr "释放他，并授予特许状"
@@ -5871,6 +5892,9 @@ msgstr "十个月的功夫被锁进了箱子"
 msgid "data.chapter_choice.c0_20k.keep_him.label"
 msgstr "锁起来——他的椅子照旧"
 
+msgid "data.chapter_choice.c0_20k.take_him.effects.1"
+msgstr "因那把刀从自己的椅子上被带走"
+
 msgid "data.chapter_choice.c0_20k.take_him.effects.2"
 msgstr "王室凭自己的证据拿下了一名大臣"
 
@@ -5886,6 +5910,9 @@ msgstr "因那把刀从自己的椅子上被带走"
 msgid "data.chapter_choice.c0_20k.take_him.label"
 msgstr "今晚就把他从椅子上带走"
 
+msgid "data.chapter_choice.c0_20kc.before_council.effects.1"
+msgstr "在河边大道的渡船上被捕"
+
 msgid "data.chapter_choice.c0_20kc.before_council.effects.2"
 msgstr "那把刀背后的人在议会上当众开了口"
 
@@ -5894,6 +5921,9 @@ msgstr "Aldwin Reeve 被迫在议会面前开口"
 
 msgid "data.chapter_choice.c0_20kc.before_council.label"
 msgstr "让议会听他亲口说"
+
+msgid "data.chapter_choice.c0_20kc.shut_the_door.effects.1"
+msgstr "在河边大道的渡船上被捕"
 
 msgid "data.chapter_choice.c0_20kc.shut_the_door.effects.2"
 msgstr "国王与密探总管之间守住的一件事"
@@ -6540,6 +6570,12 @@ msgstr "名单进了抽屉"
 msgid "data.chapter_choice.c0_25l.keep_list.label"
 msgstr "名单留在这里，他也留在这里"
 
+msgid "data.chapter_choice.c0_25l.let_him_out.effects.1"
+msgstr "获释，去送自己名单上的粮"
+
+msgid "data.chapter_choice.c0_25l.let_him_out.effects.11"
+msgstr "获释，去送自己名单上的粮"
+
 msgid "data.chapter_choice.c0_25l.let_him_out.effects.2"
 msgstr "六千随写名单的人运了下去"
 
@@ -6605,6 +6641,12 @@ msgstr "大门口的东西没有动"
 
 msgid "data.chapter_choice.c0_25m.open_stores.label"
 msgstr "打开粮仓，鞋就留在那里"
+
+msgid "data.chapter_choice.c0_25m.pardon.effects.1"
+msgstr "获得加盖国玺的赦免"
+
+msgid "data.chapter_choice.c0_25m.pardon.effects.11"
+msgstr "获得加盖国玺的赦免"
 
 msgid "data.chapter_choice.c0_25m.pardon.effects.2"
 msgstr "六千随一个获赦的人运了下去"
@@ -6696,6 +6738,9 @@ msgstr "国王既为王室说话，也为信仰说话"
 msgid "data.chapter_choice.c0_26.answer_him.label"
 msgstr "去集市十字碑，亲自回答他"
 
+msgid "data.chapter_choice.c0_26.arrest.effects.0"
+msgstr "因布道而被捕"
+
 msgid "data.chapter_choice.c0_26.arrest.effects.2"
 msgstr "Cassian 在路上被捕"
 
@@ -6706,6 +6751,9 @@ msgid "data.chapter_choice.c0_26.arrest.effects.4"
 msgstr "王室捍卫信仰"
 
 msgid "data.chapter_choice.c0_26.arrest.effects.5"
+msgstr "因布道而被捕"
+
+msgid "data.chapter_choice.c0_26.arrest.effects.6"
 msgstr "因布道而被捕"
 
 msgid "data.chapter_choice.c0_26.arrest.label"
@@ -6735,6 +6783,9 @@ msgstr "长椅空了三分之一，却没有得到答复"
 msgid "data.chapter_choice.c0_26.let_him.label"
 msgstr "让他去布道"
 
+msgid "data.chapter_choice.c0_26h.answer_him.effects.1"
+msgstr "以布道回答布道"
+
 msgid "data.chapter_choice.c0_26h.answer_him.effects.2"
 msgstr "国王在集市十字碑作了回答"
 
@@ -6746,6 +6797,9 @@ msgstr "以布道回答布道"
 
 msgid "data.chapter_choice.c0_26h.answer_him.effects.5"
 msgstr "牢门打开了"
+
+msgid "data.chapter_choice.c0_26h.answer_him.effects.6"
+msgstr "以布道回答布道"
 
 msgid "data.chapter_choice.c0_26h.answer_him.label"
 msgstr "带他上来，我在集市十字碑回答他"
@@ -7404,6 +7458,9 @@ msgstr "回来参加葬礼，并受邀留下"
 msgid "data.chapter_choice.c0_31tn.tomas.label"
 msgstr "请你的兄长来说几句"
 
+msgid "data.chapter_choice.c0_32.arrest.effects.0"
+msgstr "从自家饭桌旁被带进了牢房"
+
 msgid "data.chapter_choice.c0_32.arrest.effects.2"
 msgstr "为首的人连夜被捕"
 
@@ -7421,6 +7478,9 @@ msgstr "只凭旁人的话就抓了自己的兄长"
 
 msgid "data.chapter_choice.c0_32.arrest.label"
 msgstr "今晚就把我兄长抓起来"
+
+msgid "data.chapter_choice.c0_32.arrest_book.effects.0"
+msgstr "从自家饭桌旁被带进了牢房"
 
 msgid "data.chapter_choice.c0_32.arrest_book.effects.2"
 msgstr "为首的人连夜被捕"
@@ -7442,6 +7502,9 @@ msgstr "账本对着他的空椅子当众念了出来"
 
 msgid "data.chapter_choice.c0_32.arrest_book.label"
 msgstr "抓他，再把你保险箱里的那本账拿来"
+
+msgid "data.chapter_choice.c0_32.arrest_book_dear.effects.0"
+msgstr "从自家饭桌旁被带进了牢房"
 
 msgid "data.chapter_choice.c0_32.arrest_book_dear.effects.2"
 msgstr "为首的人连夜被捕"
@@ -7530,6 +7593,9 @@ msgstr "夜里闯进两家宅邸，却没有宣读罪名"
 msgid "data.chapter_choice.c0_32.strike.label"
 msgstr "先拿下 Ashvale 和 Harrow，留他一个人坐在桌边"
 
+msgid "data.chapter_choice.c0_32c.arrest.effects.0"
+msgstr "从自家饭桌旁被带进了牢房"
+
 msgid "data.chapter_choice.c0_32c.arrest.effects.2"
 msgstr "为首的人连夜被捕"
 
@@ -7547,6 +7613,9 @@ msgstr "银子连同封印都当众摆了出来"
 
 msgid "data.chapter_choice.c0_32c.arrest.label"
 msgstr "今晚就把我兄长抓起来"
+
+msgid "data.chapter_choice.c0_32c.arrest_book.effects.0"
+msgstr "从自家饭桌旁被带进了牢房"
 
 msgid "data.chapter_choice.c0_32c.arrest_book.effects.2"
 msgstr "为首的人连夜被捕"
@@ -7568,6 +7637,9 @@ msgstr "账本对着他的空椅子当众念了出来"
 
 msgid "data.chapter_choice.c0_32c.arrest_book.label"
 msgstr "抓他，再把你保险箱里的那本账拿来"
+
+msgid "data.chapter_choice.c0_32c.arrest_book_dear.effects.0"
+msgstr "从自家饭桌旁被带进了牢房"
 
 msgid "data.chapter_choice.c0_32c.arrest_book_dear.effects.2"
 msgstr "为首的人连夜被捕"
@@ -7655,6 +7727,9 @@ msgstr "夜里闯进两家宅邸，却没有宣读罪名"
 
 msgid "data.chapter_choice.c0_32c.strike.label"
 msgstr "先拿下 Ashvale 和 Harrow，留他一个人坐在桌边"
+
+msgid "data.chapter_choice.c0_32q.arrest.effects.0"
+msgstr "从自家饭桌旁被带进了牢房"
 
 msgid "data.chapter_choice.c0_32q.arrest.effects.2"
 msgstr "为首的人连夜被捕"
@@ -7779,6 +7854,9 @@ msgstr "当着议会撤走的椅子，又一声不响地摆了回去"
 msgid "data.chapter_choice.c0_33.ask_chair.label"
 msgstr "问问他自己想要什么"
 
+msgid "data.chapter_choice.c0_33.hold.effects.1"
+msgstr "因为父亲的缘故被扣下"
+
 msgid "data.chapter_choice.c0_33.hold.effects.2"
 msgstr "她对堂弟说过的话没有算数"
 
@@ -7850,6 +7928,9 @@ msgstr "当着议会撤走的椅子，又一声不响地摆了回去"
 
 msgid "data.chapter_choice.c0_33d.ask_chair.label"
 msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.1"
+msgstr "因为父亲的缘故被扣下"
 
 msgid "data.chapter_choice.c0_33d.hold.effects.2"
 msgstr "她对堂弟说过的话没有算数"
@@ -7938,6 +8019,9 @@ msgstr "父亲没有告诉她的事，伯父告诉了她"
 msgid "data.chapter_choice.c0_33n.hold.effects.4"
 msgstr "她留下了剑，骑马投奔公爵去了"
 
+msgid "data.chapter_choice.c0_33n.hold.effects.5"
+msgstr "因为父亲的缘故被扣下"
+
 msgid "data.chapter_choice.c0_33n.hold.effects.6"
 msgstr "儿子被扣在国王的宫里"
 
@@ -8012,6 +8096,9 @@ msgstr "当着议会撤走的椅子，又一声不响地摆了回去"
 
 msgid "data.chapter_choice.c0_33s.ask_chair.label"
 msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.1"
+msgstr "因为父亲的缘故被扣下"
 
 msgid "data.chapter_choice.c0_33s.hold.effects.2"
 msgstr "她对堂弟说过的话没有算数"
@@ -8343,6 +8430,9 @@ msgstr "Cassian 还关在牢里"
 msgid "data.chapter_choice.c0_38fh.keep_him.label"
 msgstr "有。他破坏了安宁，这不是面包能补上的"
 
+msgid "data.chapter_choice.c0_38fh.let_him_out.effects.0"
+msgstr "有了面包，就放了他"
+
 msgid "data.chapter_choice.c0_38fh.let_him_out.effects.1"
 msgstr "有了面包，就放了他"
 
@@ -8357,6 +8447,9 @@ msgstr "有了面包，就放了 Cassian"
 
 msgid "data.chapter_choice.c0_38fh.let_him_out.effects.5"
 msgstr "囚犯问了一句为什么，就被放了"
+
+msgid "data.chapter_choice.c0_38fh.let_him_out.effects.6"
+msgstr "有了面包，就放了他"
 
 msgid "data.chapter_choice.c0_38fh.let_him_out.label"
 msgstr "没有了。放他出来"
@@ -8454,6 +8547,9 @@ msgstr "囚犯留在原处"
 msgid "data.chapter_choice.c0_38sh.leave_him.label"
 msgstr "让他待着。牢房就是干这个用的"
 
+msgid "data.chapter_choice.c0_38sh.let_him_out.effects.0"
+msgstr "从牢里放了出来"
+
 msgid "data.chapter_choice.c0_38sh.let_him_out.effects.1"
 msgstr "从牢里放了出来"
 
@@ -8468,6 +8564,9 @@ msgstr "Cassian 从牢里放了出来"
 
 msgid "data.chapter_choice.c0_38sh.let_him_out.effects.5"
 msgstr "王室对自己的囚犯改了主意"
+
+msgid "data.chapter_choice.c0_38sh.let_him_out.effects.6"
+msgstr "从牢里放了出来"
 
 msgid "data.chapter_choice.c0_38sh.let_him_out.label"
 msgstr "放他出来，趁他还没有连我说的也样样同意"
@@ -11886,6 +11985,9 @@ msgstr "买入 {gold} 金的民用物资"
 msgid "data.ledger_action.civil_goods.goods_sell.0.label"
 msgstr "卖出 {gold} 金的民用物资"
 
+msgid "data.ledger_action.civil_goods.goods_sell.1.label"
+msgstr "卖出 {gold} 金的民用物资"
+
 msgid "data.ledger_action.converts_out.governor_set.0.label"
 msgstr "交给"
 
@@ -14811,6 +14913,15 @@ msgstr "势力足以再进一步"
 msgid "faction.reason.weaker"
 msgstr "势力已不足以维持原状"
 
+msgid "goods.factor.barns_empty"
+msgstr "经纪现在用 {price} 金买 100 金的{pool}物资：你先前卖给他的货，他已经全部转手。卖给他的越多，他出价越低。他每月转手 {month} 金的货。"
+
+msgid "goods.factor.barns_fill"
+msgstr "经纪现在只用 {price} 金买 100 金的{pool}物资，而不是 {full} 金：你先前卖给他的货，还有 {held} 金的压在他仓里。他每月转手 {month} 金的货。"
+
+msgid "goods.factor.barns_full"
+msgstr "经纪不再收{pool}物资：他的仓满了，你卖给他的货还压着 {held} 金的。他每月转手 {month} 金的货。"
+
 msgid "goods.pool.civil"
 msgstr "民用"
 
@@ -15432,6 +15543,9 @@ msgstr "与{kingdom}的贸易"
 
 msgid "ledger.label.workshop"
 msgstr "{manor}的军工作坊"
+
+msgid "ledger.order.brings"
+msgstr "{order}  （得 {gold} 金）"
 
 msgid "ledger.order.cost"
 msgstr "{order}  （{gold} 金）"
@@ -16580,43 +16694,43 @@ msgid "map.biome.9.label"
 msgstr "针叶林"
 
 msgid "map.hazard.bingmorean_fault.label"
-msgstr "Bingmorean断层"
+msgstr "Belovar塌方"
 
 msgid "map.hazard.botfordan_avalanche.label"
-msgstr "Botfordan雪崩"
+msgstr "Bokeley雪崩"
 
 msgid "map.hazard.fadinginese_renegades.label"
-msgstr "Fadinginese叛军"
+msgstr "Dubopol匪帮"
 
 msgid "map.hazard.golden_dropsy.label"
-msgstr "金色水肿病"
+msgstr "黄肿病"
 
 msgid "map.hazard.hinckseytes_eruption.label"
-msgstr "Hinckseytes火山喷发"
+msgstr "Schwarzbrunn火山喷发"
 
 msgid "map.hazard.mertonan_proselytism.label"
-msgstr "Mertonan传教"
+msgstr "Dunsbury传教"
 
 msgid "map.hazard.salsean_fault.label"
-msgstr "Salsean断层"
+msgstr "Brampley塌方"
 
 msgid "map.hazard.thatcham_flood.label"
-msgstr "Thatcham洪水"
+msgstr "Virange洪水"
 
 msgid "map.hazard.unknown_plague.label"
-msgstr "不明瘟疫"
+msgstr "斑疹热"
 
 msgid "map.hazard.watch_tsunami.label"
-msgstr "Watch海啸"
+msgstr "Plavograd海水倒灌"
 
 msgid "map.hazard.watchian_renegades.label"
-msgstr "Watchian叛军"
+msgstr "Malinsk匪帮"
 
 msgid "map.hazard.wighamnian_raid.label"
-msgstr "Wighamnian劫掠"
+msgstr "Rittershaven劫掠"
 
 msgid "map.hazard.wighamnian_revolters.label"
-msgstr "Wighamnian暴民"
+msgstr "Rothwell叛民"
 
 msgid "map.good.amber.label"
 msgstr "琥珀"
@@ -16840,14 +16954,8 @@ msgstr "{name}统领区"
 msgid "map.province_form.clan"
 msgstr "{name}氏族领"
 
-msgid "map.province_form.colony"
-msgstr "{name}殖民地"
-
 msgid "map.province_form.county"
 msgstr "{name}郡"
-
-msgid "map.province_form.department"
-msgstr "{name}辖区"
 
 msgid "map.province_form.earldom"
 msgstr "{name}伯爵领"
@@ -16855,23 +16963,17 @@ msgstr "{name}伯爵领"
 msgid "map.province_form.islands"
 msgstr "{name}群岛"
 
-msgid "map.province_form.land"
-msgstr "{name}领地"
-
-msgid "map.province_form.landgrave"
+msgid "map.province_form.landgraviate"
 msgstr "{name}方伯领"
 
-msgid "map.province_form.margrave"
-msgstr "{name}边境伯领"
+msgid "map.province_form.lordship"
+msgstr "{name}领地"
 
-msgid "map.province_form.prefecture"
-msgstr "{name}府"
+msgid "map.province_form.march"
+msgstr "{name}边境伯领"
 
 msgid "map.province_form.province"
 msgstr "{name}省"
-
-msgid "map.province_form.region"
-msgstr "{name}地区"
 
 msgid "map.province_form.republic"
 msgstr "{name}共和国"
@@ -16879,17 +16981,14 @@ msgstr "{name}共和国"
 msgid "map.province_form.shire"
 msgstr "{name}郡"
 
-msgid "map.province_form.state"
-msgstr "{name}邦"
-
-msgid "map.province_form.territory"
-msgstr "{name}属地"
-
 msgid "map.province_form.tribe"
 msgstr "{name}部落"
 
 msgid "map.realm_form.empire"
 msgstr "{name}帝国"
+
+msgid "map.realm_form.khanate"
+msgstr "{name}汗国"
 
 msgid "map.realm_form.kingdom"
 msgstr "{name}王国"
@@ -17336,6 +17435,9 @@ msgstr "{order} · {gold}金"
 msgid "order.limit.law_plunder"
 msgstr "现行掠夺法令禁止该部队掠夺。"
 
+msgid "order.refused.aid_too_soon"
+msgstr "各家族不到一年前才缴过惯例外的协助金，要到{month}才能再征。"
+
 msgid "order.refused.already_governs"
 msgstr "他已在掌管{flow}"
 
@@ -17521,6 +17623,9 @@ msgstr "部队保持一个紧密方阵；战术阵形已停用。"
 
 msgid "order.refused.formation_unit_gone"
 msgstr "该部队已不在此战场。"
+
+msgid "order.refused.goods_factor_full"
+msgstr "经纪的仓里只放得下 {room} 金的{pool}物资了。他每月转手 {month} 金的货。"
 
 msgid "order.refused.goods_no_gold"
 msgstr "付不起 {gold} 金的{pool}物资（连经纪的佣金共 {price}）"
@@ -18493,6 +18598,9 @@ msgstr "{character}愿出任{seat_lower}，要 {gold} 金；没被请到的人�
 
 msgid "order.tradeoff.sell_grain"
 msgstr "国库进 {gold} 金；卖掉的粮，荒年就没有了。"
+
+msgid "order.tradeoff.sell_grain_at"
+msgstr "国库进 {gold} 金；卖掉的粮，荒年就没有了。{why}"
 
 msgid "order.tradeoff.tithe_church"
 msgstr "银子来得快；Odo 神父可不会感谢你。"
@@ -20310,7 +20418,7 @@ msgid "ui.scene.panels.march_confirm_panel.body.regiments.regimentproto.line.tex
 msgstr "9 天 · 240 补给"
 
 msgid "ui.scene.panels.march_confirm_panel.body.regiments.regimentproto.pick.text"
-msgstr "1st (Axbrigh) Regiment"
+msgstr "1st (Axbridge) Regiment"
 
 msgid "ui.scene.panels.march_confirm_panel.body.regiments.regimentproto.short.text"
 msgstr "缺 3 天的补给"
@@ -20574,7 +20682,7 @@ msgid "ui.scene.screens.ledger_screen.top.title.text"
 msgstr "王国账簿"
 
 msgid "ui.scene.screens.main_menu.caption.place.text"
-msgstr "Walbover，Valorin家族的治所"
+msgstr "Walborough，Valorin家族的治所"
 
 msgid "ui.scene.screens.main_menu.caption.when.text"
 msgstr "统治元年，春"
@@ -21630,9 +21738,6 @@ msgstr "在{town}城内"
 
 msgid "war.ground.level"
 msgstr "与现处地面齐平"
-
-msgid "war.ground.mark"
-msgstr "{place}，{km} 公里"
 
 msgid "war.ground.mark_note"
 msgstr "{place}，{km} 公里 — {note}"

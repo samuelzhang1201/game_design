@@ -28,9 +28,9 @@ func test_the_news_that_a_flood_is_over_names_it_in_chinese() -> void:
 		var reply: DayReply = session.run(&"advance_day")
 		for line: Dictionary in reply.hazards:
 			said.append(Words.text(session.kernel.data, session.kernel.state, line))
-		if said.has("Thatcham洪水已经过去。"):
+		if said.has("Virange洪水已经过去。"):
 			break
-	assert_has(said, "Thatcham洪水已经过去。")
+	assert_has(said, "Virange洪水已经过去。")
 
 
 func test_every_zone_of_the_pack_has_a_chinese_name() -> void:
@@ -46,7 +46,7 @@ func test_a_name_the_pack_does_not_hold_stands_as_it_is() -> void:
 
 
 ## Take the Throne: the strip tells what lies on the crown's own land, the worst first. What lies
-## abroad (the flood at Thatcham) and what does nothing (a fault line, the preaching) is not told.
+## abroad (the flood at Virange) and what does nothing (a fault line, the preaching) is not told.
 func test_a_new_reign_tells_what_lies_on_the_crowns_land() -> void:
 	var root: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(root)
