@@ -21589,6 +21589,15 @@ msgstr "The game cannot start: its data is missing or damaged.\n\n{why}\n\nInsta
 msgid "ui.ledger.realm"
 msgstr "Realm"
 
+msgid "ui.ledger.search.planned"
+msgstr "planned"
+
+msgid "ui.ledger.search.pool"
+msgstr "pool"
+
+msgid "ui.ledger.search.type"
+msgstr "type"
+
 #. the manor master panel's own lines (ManorMasterPanel; I18N step 22d4)
 msgid "ui.manors.all_realms"
 msgstr "ALL REALMS"
