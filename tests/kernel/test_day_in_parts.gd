@@ -9,7 +9,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ## A view reads between the parts; what a read keeps must not change the day.
 func _look(repo: DataRepository, s: GameState) -> void:
 	RealmEconomy.realm(repo, s)
-	Sighting.seen_foes(repo, s)
+	Sight.seen_foes(repo, s)
 	MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s)
 
 

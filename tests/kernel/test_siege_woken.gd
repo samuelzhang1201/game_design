@@ -47,7 +47,7 @@ func _woken() -> Dictionary:
 	var unit := String(Play.land_regiments(repo)[0])
 	Play.place(repo, s, unit, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
 	var seat := ArmyGround.seat_of(repo, s, town)
-	var id := Siege.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
+	var id := SiegeOpening.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
 	return {"s": s, "town": town, "id": id, "unit": unit, "standing": standing, "seat": seat}
 
 
@@ -158,7 +158,7 @@ func test_an_old_saves_siege_wakes_none() -> void:
 		if SiegeSystem.holder_of(repo, s, t) == raider:
 			town = t
 	var before := _standing(s, town, raider)
-	var id := Siege.open(repo, s, town, repo.resolve_realm("player_realm"), false)
+	var id := SiegeOpening.open(repo, s, town, repo.resolve_realm("player_realm"), false)
 	assert_eq(s.sieges[id].woken, [], "no woken units for a siege already running")
 	assert_eq(_standing(s, town, raider), before)
 

@@ -3,12 +3,9 @@ extends RefCounted
 ## Negotiation and fulfillment letters disclose only what has reached the king. A letter is an order
 ## in a courier's bag (CourierOrder.Letter); what it says stands in the proposal's
 ## `communications` from the day it was written.
-const ACTION := "PRISONER_LETTER"
 ## A letter's target when it is no holder: the king, or a kingdom's court (its code follows).
 const TO_KING := "king"
 const TO_REALM := "realm:"
-## The letters that ride to the king.
-const HOMEWARD: Array[String] = ["response", "offer_failure", "receipt"]
 
 
 ## What the king knows of a proposal.
@@ -105,7 +102,7 @@ static func fulfill(repo: DataRepository, state: GameState, id: String) -> Priso
 	letters.fulfillment = word
 	letters.tell("fulfilling", Msg.make("prisoner.fulfillment_riding"))
 	for holder in remote:
-		var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, holder, state)))
+		var at := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, holder, state)))
 		__send(repo, state, holder, at, CourierOrder.Letter.new(id, "fulfill"), done)
 		if not done.is_ok():
 			return done
@@ -125,7 +122,7 @@ static func __court(repo: DataRepository, state: GameState, realm: String) -> Co
 	if capital == null or MapOwnership.owner_of(repo, state, capital.province_code) != realm:
 		court.error = Msg.make("order.refused.prisoner_no_capital")
 	else:
-		court.at = ArmyRoute.pack_to_metres(repo, capital.at)
+		court.at = MapCoords.pack_to_metres(repo, capital.at)
 	return court
 
 
@@ -138,19 +135,19 @@ static func __send(repo: DataRepository, state: GameState, target: String, at: V
 				and (c.first() as CourierOrder.Letter).phase == letter.phase:
 			Courier.edit_of(state, c.id).orders.append(letter)
 			return
-	var fee := CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)
+	var fee := CourierSystem.fee_gold(repo, CourierKind.ORDINARY)
 	if BattleOrders.available_gold(state) < fee:
 		done.error = Msg.make("order.refused.prisoner_postage_unaffordable")
 		return
 	var reason := Msg.make("world.reason.prisoner_postage")
-	var paid := WorldLedger.apply(repo, state, "metrics.treasury", -fee, reason, ACTION, true)
+	var paid := WorldLedger.apply(repo, state, "metrics.treasury", -fee, reason, CourierOrder.Letter.ACTION, true)
 	if not paid.moved() or paid.delta != -fee:
 		done.error = Msg.make("order.refused.prisoner_postage_failed")
 		return
 	done.effects.append(paid.in_order(true))
-	var from := ArmyRoute.pack_to_metres(repo, CourierSystem.origin(repo, state))
+	var from := MapCoords.pack_to_metres(repo, CourierSystem.origin(repo, state))
 	state.next_courier_id += 1
-	var c := Courier.new(state.next_courier_id, CourierSystem.ORDINARY, target, from, at, state.absolute_day())
+	var c := Courier.new(state.next_courier_id, CourierKind.ORDINARY, target, from, at, state.absolute_day())
 	c.orders = [letter]
 	route(repo, c, at)
 	state.couriers.append(c)
@@ -158,8 +155,8 @@ static func __send(repo: DataRepository, state: GameState, target: String, at: V
 
 static func route(repo: DataRepository, c: Courier, at: Vector2i) -> void:
 	c.aim_at(at)
-	c.path = CourierSystem.path_between(repo, ArmyRoute.metres_to_pack(repo, c.at()),
-		ArmyRoute.metres_to_pack(repo, at))
+	c.path = CourierSystem.path_between(repo, MapCoords.metres_to_pack(repo, c.at()),
+		MapCoords.metres_to_pack(repo, at))
 
 
 ## Empty on a lost holder; responses and receipts always follow the king.

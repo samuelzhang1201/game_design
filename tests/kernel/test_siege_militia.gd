@@ -94,7 +94,7 @@ func _foreign() -> Dictionary:
 	var want := TownMilitia.size(repo, s, town)
 	var urban := _urban(s, prov)
 	var held := MilitaryPopulation.occupied(s, prov, TownMilitia.FIELD)
-	var id := Siege.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
+	var id := SiegeOpening.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
 	var militia: Array = s.sieges[id].militia
 	return {"s": s, "town": town, "id": id, "code": "" if militia.is_empty() else String(militia[0]),
 		"want": want, "urban": urban, "held": held, "unit": unit, "prov": prov}
@@ -118,7 +118,7 @@ func _crown_town() -> Dictionary:
 	# conversion, so the siege opens as a fresh one does
 	s.sieges.clear()
 	mind.siege_id = ""
-	return {"s": s, "town": town, "main": main, "rec": Siege.ensure_for(repo, s, main)}
+	return {"s": s, "town": town, "main": main, "rec": SiegeOpening.ensure_for(repo, s, main)}
 
 
 func _total(size: Dictionary) -> int:
@@ -183,7 +183,7 @@ func test_a_garrison_raises_none() -> void:
 	mind.mode = "SIEGE"
 	mind.target_kind = "town"
 	mind.target_id = town
-	var rec := Siege.ensure_for(repo, s, main)
+	var rec := SiegeOpening.ensure_for(repo, s, main)
 	assert_eq(rec.militia, [], "a garrison raises no militia")
 	assert_false(s.army_roster.keys().any(func(c: String) -> bool: return c.begins_with("militia:")))
 
@@ -198,7 +198,7 @@ func test_running_siege_from_an_old_save_raises_none() -> void:
 	mind.target_id = town
 	mind.extra["siege_progress"] = 300
 	mind.extra["siege_days"] = 4
-	Siege.migrate(repo, s)
+	SiegeOpening.migrate(repo, s)
 	var rec := Siege.of_host(s, main)
 	assert_eq(rec.days, 4, "the old siege carries on")
 	assert_eq(rec.militia, [], "no militia for a siege already running")

@@ -6,7 +6,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 
 
 func _line(pairs: Array) -> Array:
-	return MarchRoute.from_pairs(pairs)
+	return StateRecord.from_pairs(pairs)
 
 
 func _check(posts: Array[WarFront.Post], want: Array) -> void:
@@ -66,7 +66,7 @@ func _stroke(pts: Array[Vector2i], flip := 0) -> WarPlans.Stroke:
 
 func test_assign_takes_the_stroke_in_pack_px_and_orders_by_place_along_it() -> void:
 	var repo := SuiteData.repo()
-	var k := ArmyRoute.metres_per_pack_px(repo)
+	var k := MapCoords.metres_per_pack_px(repo)
 	var stroke := _stroke([Vector2i(10 * k, 10 * k), Vector2i(40 * k, 10 * k)])
 	# B stands west, A east, C in the middle: posts go B, C, A along the line
 	var pos := {"A": Vector2(38 * k, 12 * k), "B": Vector2(12 * k, 8 * k), "C": Vector2(25 * k, 20 * k)}
@@ -87,7 +87,7 @@ func test_assign_takes_the_stroke_in_pack_px_and_orders_by_place_along_it() -> v
 
 func test_assign_breaks_a_tie_by_code() -> void:
 	var repo := SuiteData.repo()
-	var k := ArmyRoute.metres_per_pack_px(repo)
+	var k := MapCoords.metres_per_pack_px(repo)
 	var stroke := _stroke([Vector2i(0, 0), Vector2i(20 * k, 0)])
 	var same := {"Z": Vector2(10 * k, 5 * k), "M": Vector2(10 * k, -5 * k)}
 	var got := WarFront.assign(repo, stroke, ["Z", "M"], same)

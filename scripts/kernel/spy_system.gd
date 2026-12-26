@@ -159,7 +159,7 @@ static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, 
 ## it): ours and foreign — ArmySystem.living_count, the fit and the wounded,
 ## so beside an enemy host troops_foreign and foe_troops count the same men.
 static func troops_near(repo: DataRepository, state: GameState, at: Vector2) -> Dictionary:
-	var reach := repo.bal("spy_radius_km") * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
+	var reach := repo.bal("spy_radius_km") * 1000.0 / float(MapCoords.metres_per_pack_px(repo))
 	var realm := repo.resolve_realm("player_realm")
 	var own := 0
 	var foreign := 0
@@ -192,9 +192,9 @@ static func foes_near(repo: DataRepository, state: GameState, at: Vector2) -> Di
 
 ## The foe columns foes_near counts — within spy_radius_km of a point (PACK
 ## px) by their live place in whole metres, with men under arms — in code
-## order. A spy's ghosts are these (Sighting.on_spy).
+## order. A spy's ghosts are these (Sight.on_spy).
 static func foe_codes_near(repo: DataRepository, state: GameState, at: Vector2) -> Array:
-	var here := ArmyRoute.pack_to_metres(repo, at)
+	var here := MapCoords.pack_to_metres(repo, at)
 	var reach := int(round(repo.bal("spy_radius_km") * 1000.0))
 	var out: Array = []
 	var codes: Array = state.foes.keys()
@@ -217,13 +217,13 @@ static func reported_near(repo: DataRepository, state: GameState, at: Vector2i) 
 	var reach := int(round(repo.bal("spy_radius_km") * 1000.0))
 	return state.missives.any(func(letter: Missive) -> bool:
 		return letter.kind == "spy" and state.absolute_day() - letter.day <= int(repo.bal("ghost_keep_days")) \
-			and Units.within(at, ArmyRoute.pack_to_metres(repo, Vector2(letter.subject.at)), reach))
+			and Units.within(at, MapCoords.pack_to_metres(repo, Vector2(letter.subject.at)), reach))
 
 
 ## A spy has arrived: draw his rolls (quality, then — for a rumour — the
 ## bias), file the report, and say so for the news bar and GameRoot.
 static func observe(repo: DataRepository, state: GameState, c: Courier) -> Dictionary:
-	var at := ArmyRoute.metres_to_pack(repo, c.at())
+	var at := MapCoords.metres_to_pack(repo, c.at())
 	var q := quality(repo, state, at, state.rng.randi_range(0, 999))
 	var bias := 0
 	if q < int(repo.bal("spy_credible_threshold")):
@@ -232,6 +232,6 @@ static func observe(repo: DataRepository, state: GameState, c: Courier) -> Dicti
 	var id := MissiveLog.add(repo, state, report(repo, state, at, q, bias))
 	# what he saw of the enemy's columns stays on the map as their ghosts
 	# His own estimate, no new roll
-	Sighting.on_spy(repo, state, at, q, bias)
+	Sight.on_spy(repo, state, at, q, bias)
 	return {"type": "spy_report", "courier": c.id, "missive": id, "regiment": "",
 		"place": Intel.place_label(repo, state, at), "weather": ""}

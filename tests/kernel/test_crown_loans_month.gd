@@ -311,7 +311,7 @@ func test_a_house_purse_logs_what_it_lends() -> void:
 	assert_eq(MapCards.LOG_WORDS[HouseBook.LOAN], "card.log.loan")
 
 func test_a_float_past_an_int_is_no_whole_count() -> void:
-	assert_false(ArmySplit.is_whole_count(1.0e19))
-	assert_true(ArmySplit.is_whole_count(9.0e18))
+	assert_false(GameState.is_whole_count(1.0e19))
+	assert_true(GameState.is_whole_count(9.0e18))
 	assert_eq(String(sys.validate(ActionRequest.make("LOAN_REPAY", {"loan": 1.0e30}), s)["key"]),
 		"order.refused.no_such_loan")

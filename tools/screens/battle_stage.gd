@@ -88,7 +88,7 @@ static func stage(session: Session, arm: String, foe_arm := "", skip := 0) -> St
 				var spot := at + d * off_km
 				if found or not grid.clear(spot, spot + d) or grid.is_water(grid.cell_of(spot)) \
 						or grid.is_water(grid.cell_of(spot + d)) \
-						or ArmyTerrain.town_at(session.kernel.data, ArmyRoute.metres_to_pack(session.kernel.data, spot)) != "" \
+						or ArmyTerrain.town_at(session.kernel.data, MapCoords.metres_to_pack(session.kernel.data, spot)) != "" \
 						or session.kernel.state.regiments.keys().any(func(o: String) -> bool: return o != code \
 							and not ArmyRoute.is_naval(session.kernel.data, session.kernel.state, o) and Vector2(spot + d).distance_to(
 							Vector2(session.kernel.state.regiments[o].at())) < 6000.0) \
@@ -189,7 +189,7 @@ static func _fits(session: Session, at: Vector2i, foe_at: Vector2i) -> bool:
 
 
 ## A crown town with no defenders invested by the main raid host, so it raises
-## its militia (Siege.ensure_for -> TownMilitia.raise): the host's columns
+## its militia (SiegeOpening.ensure_for -> TownMilitia.raise): the host's columns
 ## stood at the first such town (code order, never the capital) and its mind
 ## set on the siege. With `fight` the days then run through the game's day
 ## entry point (each encounter notice acknowledged through the session) until the
@@ -222,7 +222,7 @@ static func stage_militia(session: Session, fight := false) -> String:
 			var mind := HostMind.edit_of(st, main)
 			mind.enter(EnemyAi.MODE_SIEGE, true)
 			mind.aim(EnemyAi.KIND_TOWN, town)
-			var siege := Siege.ensure_for(repo, st, main)
+			var siege := SiegeOpening.ensure_for(repo, st, main)
 			return siege.militia if siege != null else [])
 		print("militia staged at %s: %s" % [town, militia])
 		if militia.is_empty():

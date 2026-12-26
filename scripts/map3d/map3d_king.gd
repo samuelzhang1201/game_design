@@ -130,7 +130,7 @@ func step(delta: float) -> void:
 	if now == __rest and not moving and block == null:
 		return
 	__rest = []
-	var at := ctx.to_world(metres / ArmyRoute.metres_per_pack_px(ctx.repo))
+	var at := ctx.to_world(metres / MapCoords.metres_per_pack_px(ctx.repo))
 	if _previous == Vector2.INF:
 		_previous = at
 	if _track == null:

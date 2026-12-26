@@ -103,7 +103,7 @@ class Security:
 		if not words is Dictionary or (words as Dictionary).size() != 1:
 			return null
 		var d: Dictionary = words
-		if d.has(MANOR) and ArmySplit.is_whole_count(d[MANOR]):
+		if d.has(MANOR) and GameState.is_whole_count(d[MANOR]):
 			return of_manor(int(d[MANOR]))
 		if d.has(TARIFF) and d[TARIFF] is String:
 			return of_tariff(String(d[TARIFF]))

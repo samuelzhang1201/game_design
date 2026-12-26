@@ -60,7 +60,7 @@ func params_of(code: String, state: GameState) -> Dictionary:
 	var unit := __unit(state)
 	var battle := __battle_of(state, unit)
 	var at := __place(state)
-	var pack := ArmyRoute.metres_to_pack(repo, at)
+	var pack := MapCoords.metres_to_pack(repo, at)
 	var cell: int = of(crown_manors if chance(0.7) and not crown_manors.is_empty() else repo.cells.keys())
 	match code:
 		"KING_MOVE":
@@ -72,9 +72,9 @@ func params_of(code: String, state: GameState) -> Dictionary:
 			var near: Battle = of(beside, null)
 			return {"battle_id": near.id if near != null else battle}
 		"ARMY_MARCH":
-			var seen := Sighting.seen_foes(repo, state)
+			var seen := Sight.seen_foes(repo, state)
 			if not seen.is_empty() and chance(0.5): return {"regiment": unit, "foe": of(seen)}
-			var ways: Array = [ArmyRoute.metres_to_pack(repo, __place(state))] if chance(0.3) else []
+			var ways: Array = [MapCoords.metres_to_pack(repo, __place(state))] if chance(0.3) else []
 			return {"regiment": unit, "x": pack.x, "y": pack.y, "waypoints": ways}
 		"ARMY_GARRISON", "ARMY_SEAT": return {"regiment": unit, "town": of(repo.burgs.keys())}
 		"ARMY_STANCE":
@@ -174,7 +174,7 @@ func __place(state: GameState) -> Vector2i:
 		return Units.at_m(repo, state, of(state.foes.keys())) + __off(3000)
 	if chance(0.6):
 		var town := repo.burgs[of(repo.burgs.keys())]
-		return ArmyRoute.pack_to_metres(repo, town.at)
+		return MapCoords.pack_to_metres(repo, town.at)
 	return Units.at_m(repo, state, of(state.regiments.keys())) + __off(60000)
 
 

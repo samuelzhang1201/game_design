@@ -295,8 +295,8 @@ func test_a_pennant_stands_where_the_order_goes_and_its_click_asks_the_route() -
 	var p := _first_land_piece()
 	var code := String(p["code"])
 	var to: Vector2 = (p["at"] as Vector2) + Vector2(6.0, 0.0)
-	var dest := ArmyRoute.pack_to_metres(repo, to)
-	CourierSystem.dispatch(repo, state, CourierSystem.ORDINARY, code,
+	var dest := MapCoords.pack_to_metres(repo, to)
+	CourierSystem.dispatch(repo, state, CourierKind.ORDINARY, code,
 		CourierOrder.March.new(dest))
 	view.refresh()
 	var pennants: WarPennants = view.get_node("%Pennants")
@@ -320,7 +320,7 @@ func test_a_pennant_stands_where_the_order_goes_and_its_click_asks_the_route() -
 	assert_eq(arrows.size(), 1, "the march is its blue crayon arrow from the piece to its pennant, never a dashed line")
 	assert_eq(arrows[0].kind(), WarOrderArrows.SEALED)
 	assert_false((view.get_node("%PlanHud") as WarPlanHud).orders_ink().crayon.is_empty(), "drawn in crayon")
-	CourierSystem.dispatch(repo, state, CourierSystem.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
+	CourierSystem.dispatch(repo, state, CourierKind.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
 	view.refresh()
 	assert_string_starts_with((pennants.pennant(code).get_node("Slip") as Label3D).text, "countermand riding · ")
 	state.couriers.clear()

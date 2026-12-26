@@ -55,8 +55,8 @@ static func action_catalog(state: GameState, data: DataRepository) -> String:
 		if ActionSystem.executes(data, code):
 			catalog += "- %s: %s\n" % [code, data.actions[code].notes]
 	catalog += "Kinds for ARMY_TASK: %s\n" % "|".join(PackedStringArray(ActionSystem.task_kinds(data)))
-	if data.actions.has(LawSystem.ACTION) and not data.laws.is_empty():
-		catalog += "Laws for %s (law: label, values, decreed now):\n" % LawSystem.ACTION
+	if data.actions.has(CourierOrder.Decree.ACTION) and not data.laws.is_empty():
+		catalog += "Laws for %s (law: label, values, decreed now):\n" % CourierOrder.Decree.ACTION
 		for law in data.laws:
 			var d := data.laws[law]
 			var span := "%d..%d" % [d.lowest, d.highest] if d.is_range() else "|".join(PackedStringArray(d.options))

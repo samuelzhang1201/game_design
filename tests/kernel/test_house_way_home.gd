@@ -47,7 +47,7 @@ func before_each() -> void:
 
 ## Stands a regiment no campaign moves at `at`: its row's place.
 func __put(c: String, at: Vector2i) -> void:
-	var px := ArmyRoute.metres_to_pack(data, at)
+	var px := MapCoords.metres_to_pack(data, at)
 	var row := s.army_roster[c].clone() as Unit
 	row.x = px.x
 	row.y = px.y

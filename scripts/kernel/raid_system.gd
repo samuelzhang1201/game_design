@@ -178,7 +178,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 			var at := EnemyTargets.target_point_m(repo, mind.target_kind, mind.target_id)
 			if bool(r["begun"]):
 				events.append({"kind": "raid_begin", "host": h, "cell": int(r["cell"]), "day": today,
-					"place": Intel.place_label(repo, state, ArmyRoute.metres_to_pack(repo, at)),
+					"place": Intel.place_label(repo, state, MapCoords.metres_to_pack(repo, at)),
 					"place_x_m": at.x, "place_y_m": at.y})
 			events.append({"kind": "raid_day", "host": h, "cell": int(r["cell"]), "day": today,
 				"take": int(r["take"]), "food": int(r["food"]), "plunder": mind.plunder,

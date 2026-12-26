@@ -54,7 +54,7 @@ const INVASION := ROLE_MAIN + "|" + ROLE_RESERVE
 ## roster in `state`).
 static func spawn(repo: DataRepository, state: GameState, host: RaidHost) -> void:
 	var code := host.host_code
-	var start := ArmyRoute.pack_to_metres(repo, host.start_px)
+	var start := MapCoords.pack_to_metres(repo, host.start_px)
 	var units := host_units(repo, state, host)
 	var taken := ArmyGround.new_taken(repo)
 	var all := ArmySystem.roster(repo, state)
@@ -77,7 +77,7 @@ static func spawn(repo: DataRepository, state: GameState, host: RaidHost) -> voi
 			first = false
 		# Initial rations use the live personnel and actual assembly terrain.
 		var opening_reg := reg.clone() as Unit
-		var opening_px := ArmyRoute.metres_to_pack(repo, at)
+		var opening_px := MapCoords.metres_to_pack(repo, at)
 		opening_reg.x = opening_px.x
 		opening_reg.y = opening_px.y
 		var st := ArmySystem.starting_state(repo, opening_reg, state)
@@ -219,7 +219,7 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 				set_mode(state, code, next, _arrival_why(next), events)
 				if next == MODE_DEPLOYING:
 					EnemyHostMarch.start_deployment(repo, state, code)
-					Siege.ensure_for(repo, state, code)
+					SiegeOpening.ensure_for(repo, state, code)
 		_march_host(repo, state, code)
 		if mind.mode == MODE_DEPLOYING:
 			EnemyHostMarch.update_deployment(repo, state, code, events)
@@ -312,7 +312,7 @@ static func doctrine_of(repo: DataRepository, state: GameState, host_code: Strin
 ## start_y, PACK px), in whole metres.
 static func home_m(repo: DataRepository, state: GameState, host_code: String) -> Vector2i:
 	var row := row_of(repo, state, host_code)
-	return ArmyRoute.pack_to_metres(repo, row.start_px if row != null else Vector2.ZERO)
+	return MapCoords.pack_to_metres(repo, row.start_px if row != null else Vector2.ZERO)
 
 
 ## --- choosing -------------------------------------------------------
@@ -403,7 +403,7 @@ static func warnings(repo: DataRepository, state: GameState) -> Array[Missive]:
 ## wave in raid_rumour_lead_days. Hosts of this campaign (state.ai_hosts; a save
 ## without hosts hears nothing) that cross within raid_rumour_lead_days of one
 ## another are one wave, opened by the first to cross (ties to the earlier
-## code). The rumour's letter (warnings) and its ghost (Sighting.update) both
+## code). The rumour's letter (warnings) and its ghost (Sight.update) both
 ## ask this.
 static func rumoured_host(repo: DataRepository, state: GameState) -> String:
 	var lead := int(repo.bal("raid_rumour_lead_days"))
@@ -533,7 +533,7 @@ static func _overstayed(repo: DataRepository, state: GameState, host_code: Strin
 ## target → nothing (contact fights it); else a town with no garrison →
 ## DEPLOYING (its militia defends it) and an open manor → RAID. A host that
 ## turns DEPLOYING in the morning's step opens the town's record at once
-## (Siege.ensure_for); one that arrives in a body-day slice opens it as
+## (SiegeOpening.ensure_for); one that arrives in a body-day slice opens it as
 ## the day's siege settles, before any assault or fall.
 static func arrival_mode(repo: DataRepository, state: GameState, host_code: String) -> String:
 	var mind := HostMind.of(state, host_code)
@@ -747,7 +747,7 @@ static func place_m(repo: DataRepository, state: GameState, code: String) -> Vec
 	var e := Regiment.of(state, code)
 	if e != null:
 		return e.at()
-	return ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
+	return MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
 
 
 ## True when two points are no more than `metres` apart (whole numbers).

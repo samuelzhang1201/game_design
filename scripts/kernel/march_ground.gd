@@ -171,7 +171,7 @@ static func __kept(repo: DataRepository, state: GameState, all: Dictionary) -> D
 		var u := Holder.new()
 		u.code = code
 		u.realm = reg.kingdom_code
-		u.at = ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, null, reg))
+		u.at = MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, null, reg))
 		u.radius = ArmyGround.unit_radius(repo, reg)
 		by_code[code] = u
 		of_realm.get_or_add(u.realm, []).append(u)

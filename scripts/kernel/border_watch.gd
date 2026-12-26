@@ -1,7 +1,7 @@
 class_name BorderWatch
 extends RefCounted
 ## The Marshal's word that a wave of the enemy is in the realm: one letter a wave, on the first day the
-## crown sees a unit of it on its own land (Sighting.seen_foes). A rumour says that men have crossed;
+## crown sees a unit of it on its own land (Sight.seen_foes). A rumour says that men have crossed;
 ## this says that ours have seen them. It stops no clock and moves no value. The letter itself is the
 ## memory that a wave has been told of (MissiveLog keeps it apart), so nothing else is saved.
 
@@ -16,7 +16,7 @@ static func day(repo: DataRepository, state: GameState) -> void:
 	var waiting := WAVES.keys().filter(func(wave: String) -> bool: return not __told(state, wave))
 	if waiting.is_empty() or state.foes.is_empty():
 		return
-	for foe: String in Sighting.seen_foes(repo, state):
+	for foe: String in Sight.seen_foes(repo, state):
 		var wave := __wave_of(repo, state, foe)
 		if wave in waiting and __on_our_land(repo, state, state.foes[foe].at()):
 			waiting.erase(wave)
@@ -35,5 +35,5 @@ static func __wave_of(repo: DataRepository, state: GameState, foe: String) -> St
 
 
 static func __on_our_land(repo: DataRepository, state: GameState, at_m: Vector2i) -> bool:
-	var cell := MapEconomy.cell_at(repo, ArmyRoute.metres_to_pack(repo, at_m))
+	var cell := MapEconomy.cell_at(repo, MapCoords.metres_to_pack(repo, at_m))
 	return cell >= 0 and MapOwnership.owner_of(repo, state, MapManors.province_of(repo, cell, state)) == repo.resolve_realm("player_realm")

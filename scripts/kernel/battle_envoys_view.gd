@@ -15,7 +15,7 @@ static func asked(repo: DataRepository, state: GameState, battle: Battle, pendin
 	var out := DecisionView.Envoys.new()
 	out.step = BattleEnvoys.STEP
 	out.place = BattleSystem.place_label(repo, state, battle.town, battle.at())
-	out.place_pack = ArmyRoute.metres_to_pack(repo, battle.at())
+	out.place_pack = MapCoords.metres_to_pack(repo, battle.at())
 	out.crown = BattlePresentation.man_view(repo, state, BattleEnvoys.speaker(repo, state, battle, crown))
 	out.enemy = BattlePresentation.man_view(repo, state, enemy)
 	out.said = [opening_words("battle.envoys.opening.", opened, enemy), Msg.make("battle.envoys.strength",

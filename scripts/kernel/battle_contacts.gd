@@ -55,7 +55,7 @@ static func town_contact_at(repo: DataRepository, state: GameState, town: String
 		var r_seat := ArmyGround.max_radius(repo) if seat == null else ArmyGround.unit_radius(repo, seat)
 		var limit := r_seat + ArmyGround.unit_radius(repo, Units.row(repo, f, state)) \
 			+ int(repo.bal("army_clearance_touch_m"))
-		if roundi(away * float(ArmyRoute.metres_per_pack_px(repo))) <= limit:
+		if roundi(away * float(MapCoords.metres_per_pack_px(repo))) <= limit:
 			return town
 	return ""
 
@@ -63,7 +63,7 @@ static func town_contact_at(repo: DataRepository, state: GameState, town: String
 ## What town_contact_at reads that holds for a whole scan.
 static func contact_scan(repo: DataRepository) -> Dictionary:
 	var clearance := ArmyGround.clearance_on(repo)
-	return {"clearance": clearance, "metres_per_px": ArmyRoute.metres_per_pack_px(repo),
+	return {"clearance": clearance, "metres_per_px": MapCoords.metres_per_pack_px(repo),
 		"touch_bound_m": 2 * ArmyGround.max_radius(repo) + int(repo.bal("army_clearance_touch_m")) if clearance else 0,
 		"reach_px": {}}
 

@@ -234,7 +234,7 @@ static func place(repo: DataRepository, s: GameState, code: String, at: Vector2i
 			s.town_seat.erase(t)
 	if order != ArmySystem.ORDER_GARRISON:
 		return
-	var town := ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, at))
+	var town := ArmyTerrain.town_at(repo, MapCoords.metres_to_pack(repo, at))
 	var k := Units.realm_of(repo, code, s)
 	if town != "" and ArmyGround.holds(repo, s, k, town) and ArmyGround.seat_of(repo, s, town) == "":
 		s.town_seat[town] = code

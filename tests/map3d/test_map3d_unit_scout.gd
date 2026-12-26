@@ -45,7 +45,7 @@ func _crown() -> Array:
 
 func test_world_radius_is_the_engines_metres_over_the_packs_scale() -> void:
 	var repo := SuiteData.repo()
-	assert_eq(ArmyRoute.metres_per_pack_px(repo), 1000, "the pack's measure")
+	assert_eq(MapCoords.metres_per_pack_px(repo), 1000, "the pack's measure")
 	assert_almost_eq(Map3DUnitScout.world_radius(repo, WORLD, 30000), 1500.0, 0.001, "cavalry")
 	assert_almost_eq(Map3DUnitScout.world_radius(repo, WORLD, 15000), 750.0, 0.001, "infantry")
 	assert_eq(repo.arm_rules["cavalry"].scout_km, 30)
@@ -75,7 +75,7 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, code).order = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [], "a standing crown unit sweeps nothing")
-	var here := ArmyRoute.pack_to_metres(session.kernel.data, Vector2(float(r.x), float(r.y)))
+	var here := MapCoords.pack_to_metres(session.kernel.data, Vector2(float(r.x), float(r.y)))
 	session.fixture(func(st: GameState) -> void: ArmyRoute.set_march_m(session.kernel.data, st, code, here + Vector2i(40000, 0)))
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [code], "a marching one has its fan, and only it")
@@ -86,7 +86,7 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	assert_eq(look.get_shader_parameter("colour"), Map3DUnitScout.MATERIAL.get_shader_parameter("colour"), "its look is the .tres")
 	assert_eq(look.get_shader_parameter("sea_y"), 5.0, "laid on this map's ground")
 	assert_almost_eq(float(fan.get_instance_shader_parameter("radius")), Map3DUnitScout.world_radius(session.kernel.data,
-		WORLD, int(Sighting.scout_shape(session.kernel.data, session.kernel.state, code)["r_m"])), 0.001)
+		WORLD, int(Sight.scout_shape(session.kernel.data, session.kernel.state, code)["r_m"])), 0.001)
 	assert_null(fan.owner, "never saved")
 	assert_almost_eq(float(fan.get_instance_shader_parameter("half_arc")), deg_to_rad(60.0), 0.0001)
 	assert_eq(float(fan.get_instance_shader_parameter("phase")), Map3DUnitScout.phase_of(code), "phase hashed from the code")
@@ -112,7 +112,7 @@ func test_a_seen_foe_gets_no_fan() -> void:
 	units.step(0.0)
 	for code: String in units.scout_codes():
 		assert_false(session.kernel.state.foes.has(code), "%s is a foe" % code)
-	assert_eq(Sighting.scout_shape(session.kernel.data, session.kernel.state, String(session.kernel.state.foes.keys()[0]) if not session.kernel.state.foes.is_empty() else "x"), {})
+	assert_eq(Sight.scout_shape(session.kernel.data, session.kernel.state, String(session.kernel.state.foes.keys()[0]) if not session.kernel.state.foes.is_empty() else "x"), {})
 
 
 func test_a_fan_goes_with_its_piece_and_keeps_its_mesh() -> void:

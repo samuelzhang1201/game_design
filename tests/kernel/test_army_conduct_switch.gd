@@ -44,7 +44,7 @@ func _put(c: String, days: int, morale: int, training: int) -> void:
 
 
 func _law(c: String, law: String, value: String) -> void:
-	var key: String = LawSystem.UNIT_PREFIX + c
+	var key: String = LawsHeld.UNIT_PREFIX + c
 	LawsHeld.follow(state, key, law, LawVersion.new(value, 1))
 
 

@@ -147,7 +147,7 @@ func test_power_reads_the_ground_the_regiment_stands_on_now() -> void:
 	var at := repo.burgs[target].at
 	var s := SuiteData.campaign(repo, 7)
 	var home := ArmyPower.power(repo, s, code, "defend")
-	var m := ArmyRoute.pack_to_metres(repo, at)
+	var m := MapCoords.pack_to_metres(repo, at)
 	var entry := Regiment.edit_of(s, code)
 	entry.x_m = m.x
 	entry.y_m = m.y

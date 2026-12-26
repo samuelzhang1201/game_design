@@ -80,7 +80,7 @@ func _march_one_out(codes: Array) -> void:
 			var cell := MapEconomy.cell_at(repo, home + step)
 			if cell < 0 or MapTerrain.is_water(repo.cells[cell]):
 				continue
-			var mm := ArmyRoute.pack_to_metres(repo, home + step)
+			var mm := MapCoords.pack_to_metres(repo, home + step)
 			Regiment.edit_of(s, c).x_m = mm.x
 			Regiment.edit_of(s, c).y_m = mm.y
 			Regiment.edit_of(s, c).camp_town = ""
@@ -89,7 +89,7 @@ func _march_one_out(codes: Array) -> void:
 				town = _eligible_town()
 				if town != "":
 					return
-			var back := ArmyRoute.pack_to_metres(repo, home)
+			var back := MapCoords.pack_to_metres(repo, home)
 			Regiment.edit_of(s, c).x_m = back.x
 			Regiment.edit_of(s, c).y_m = back.y
 			Regiment.edit_of(s, c).camp_town = camp
@@ -312,7 +312,7 @@ func test_a_regiment_in_a_realm_town_is_topped_up_free() -> void:
 func test_a_line_follows_a_marching_column() -> void:
 	var before := SupplyLines.road_km(repo, SupplyLines.road_px(repo, s, code, town))
 	var at := ArmyRoute.position_of(repo, s, Units.row(repo, code)) + Vector2(60.0, 0.0)
-	var m := ArmyRoute.pack_to_metres(repo, at)
+	var m := MapCoords.pack_to_metres(repo, at)
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
 	SupplyLines.day_step(repo, s)

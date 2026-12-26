@@ -216,7 +216,7 @@ func test_a_days_march_in_world_metres_and_the_snap() -> void:
 	var meta := {"m_per_px": 50.0}
 	# By hand: day_march_m pack metres x (50 world m / metres_per_pack_px).
 	var day_world := float(ArmyRoute.day_march_m(repo, s, code)) * 50.0 \
-		/ float(ArmyRoute.metres_per_pack_px(repo))
+		/ float(MapCoords.metres_per_pack_px(repo))
 	assert_almost_eq(Map3DUnits.day_world_m(repo, s, code, meta), day_world, 0.001)
 	assert_almost_eq(Map3DUnits.snap_m(repo, s, code, meta),
 		day_world * repo.bal("map3d_unit_snap_days"), 0.001)

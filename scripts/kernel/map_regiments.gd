@@ -79,7 +79,7 @@ static func grouped(n: int) -> String:
 static func army_card(repo: DataRepository, code: String, state: GameState = null) -> FactCard.Army:
 	# a ghost's piece: what the crown knows
 	if code.begins_with(Sighting.GHOST_CODE):
-		return Sighting.ghost_card(repo, state, code.trim_prefix(Sighting.GHOST_CODE))
+		return Sight.ghost_card(repo, state, code.trim_prefix(Sighting.GHOST_CODE))
 	var r: Unit = Units.row(repo, code, state)
 	if r == null:
 		return null
@@ -140,7 +140,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 	if not Msg.is_blank(stance):
 		card.say("battle_stance", stance)
 	# a foe: when the crown saw it, or what last told of it (Sighting)
-	var sighted: Variant = Sighting.card_line(repo, state, code)
+	var sighted: Variant = Sight.card_line(repo, state, code)
 	if not Msg.is_blank(sighted):
 		card.say("sighted", sighted)
 	if st != null:
@@ -269,6 +269,6 @@ static func __say_house(card: FactCard.Army, repo: DataRepository, state: GameSt
 		Msg.make("card.tip.army_house", {"house": family}), "army_house")
 	held.leads_to = MapCards.house_page(repo, state, family)
 	card.stats.push_front(held)
-	var summon := OrderOffer.make(HouseSummons.ACTION, {"house": family, "regiments": [code]}, Msg.make("card.order.summon"))
+	var summon := OrderOffer.make(CourierOrder.Summons.ACTION, {"house": family, "regiments": [code]}, Msg.make("card.order.summon"))
 	summon.check(ActionSystem.new(repo), state)
 	card.actions.append(summon)

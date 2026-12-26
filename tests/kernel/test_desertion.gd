@@ -39,7 +39,7 @@ func _cond(morale: int, training: int, fed: bool) -> void:
 
 
 func _law(value: String) -> void:
-	state.law_in_force[LawSystem.UNIT_PREFIX + code] = LawsHeld.new({"desertion_penalty": LawVersion.new(value, 1)})
+	state.law_in_force[LawsHeld.UNIT_PREFIX + code] = LawsHeld.new({"desertion_penalty": LawVersion.new(value, 1)})
 
 
 func test_conditions_counts_each_line() -> void:

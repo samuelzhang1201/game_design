@@ -81,7 +81,7 @@ func test_the_cost_is_the_order_the_law_and_the_couriers() -> void:
 	assert_true(preview.is_ok())
 	var n := MapOwnership.provinces_of(repo, s, realm).size()
 	assert_eq(preview.couriers, n)
-	assert_eq(preview.fee, n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
+	assert_eq(preview.fee, n * CourierSystem.fee_gold(repo, CourierKind.ORDINARY))
 	assert_eq(preview.gold, int(OrderCost.gold_of(repo, "LAW_SET"))
 		+ repo.laws["tax_rate"].gold_cost)
 	assert_gt(preview.max_days, 0)

@@ -422,7 +422,7 @@ static func __complete(repo: DataRepository, state: GameState, id: String) -> An
 				var berth := _port_berth(repo, town)
 				if berth == ArmyGround.NONE:
 					return Answer.refused(Msg.make("army.assembly.no_berth"))
-				row.put_px(ArmyRoute.metres_to_pack(repo, berth))
+				row.put_px(MapCoords.metres_to_pack(repo, berth))
 			state.army_roster[target] = row
 			var entry := ArmySystem.starting_state(repo, row)
 			entry.supplies = 0
@@ -476,7 +476,7 @@ static func _port_berth(repo: DataRepository, town: String) -> Vector2i:
 	var at := repo.burgs[town].at
 	var land := MapEconomy.cell_at(repo, at)
 	if land < 0:
-		return ArmyRoute.pack_to_metres(repo, at)
+		return MapCoords.pack_to_metres(repo, at)
 	var best := ArmyGround.NONE
 	var best_distance := -1
 	var neighbors: PackedInt32Array = repo.cells[land].get("neighbor_ids", PackedInt32Array())
@@ -486,8 +486,8 @@ static func _port_berth(repo: DataRepository, town: String) -> Vector2i:
 		var cell: Dictionary = repo.cells.get(id, {})
 		if not MapTerrain.is_sea(cell):
 			continue
-		var point := ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, cell))
-		var distance := MarchClearance.dist2(point, ArmyRoute.pack_to_metres(repo, at))
+		var point := MapCoords.pack_to_metres(repo, MapTerrain.cell_center(repo, cell))
+		var distance := MarchClearance.dist2(point, MapCoords.pack_to_metres(repo, at))
 		if best_distance < 0 or distance < best_distance:
 			best = point
 			best_distance = distance

@@ -251,7 +251,7 @@ static func _latest(repo: DataRepository, state: GameState, about: MapTarget, ke
 	var its_cell := about.cell
 	if about.kind == MapTarget.Kind.BURG:
 		its_cell = int(MapEconomy.burg_cells(repo).get(about.code, -1))
-	var reach := repo.bal("intel_match_km") * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
+	var reach := repo.bal("intel_match_km") * 1000.0 / float(MapCoords.metres_per_pack_px(repo))
 	return MissiveLog.newest_with(state, key, func(letter: Missive, fact: Missive.Fact) -> bool:
 		if is_unclear(fact.told()):
 			return false

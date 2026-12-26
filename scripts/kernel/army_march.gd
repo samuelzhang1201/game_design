@@ -112,12 +112,12 @@ static func resume_departure(repo: DataRepository, state: GameState, code: Strin
 	entry.unset("facing_deg")
 	ArmyRoute.clear_route(entry)
 	var here := entry.at()
-	var waypoints := MarchRoute.from_pairs(departure.waypoints_m)
+	var waypoints := StateRecord.from_pairs(departure.waypoints_m)
 	var route := ArmyRoute.route_m_of(repo, here, waypoints, dest, ArmyRoute.is_naval(repo, state, code))
 	if not waypoints.is_empty() or route.size() > 1:
-		entry.march.route_m = MarchRoute.to_pairs(route)
+		entry.march.route_m = StateRecord.to_pairs(route)
 	if not waypoints.is_empty():
-		entry.march.waypoints_m = MarchRoute.to_pairs(waypoints)
+		entry.march.waypoints_m = StateRecord.to_pairs(waypoints)
 
 
 ## A host column halted by a FRIENDLY unit near its target does not queue down the
@@ -209,7 +209,7 @@ static func march_ahead(repo: DataRepository, state: GameState, code: String, en
 	if entry != null:
 		return march_one(repo, state, code, entry, state.absolute_day(), ground)
 	var stands := MarchWalk.new()
-	stands.at = ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
+	stands.at = MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
 	return stands
 
 
@@ -223,7 +223,7 @@ static func day_walk_budget(repo: DataRepository, state: GameState, code: String
 	if entry == null or entry.order != ArmySystem.ORDER_MARCH:
 		return 0
 	var here := entry.at()
-	var pace := ArmyRoute.day_march_at(repo, state, code, ArmyRoute.metres_to_pack(repo, here), state.absolute_day(),
+	var pace := ArmyRoute.day_march_at(repo, state, code, MapCoords.metres_to_pack(repo, here), state.absolute_day(),
 		entry.carry_days if entry.carry_days > 0 else -1)
 	if pace <= 0:
 		return 0
@@ -364,10 +364,10 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 				# Today's saved walk moved the start of tomorrow's newly ordered road.
 				var here := current.at()
 				var dest := Vector2i(current.dest_x_m, current.dest_y_m)
-				var waypoints := MarchRoute.from_pairs(current.march.waypoints_m)
+				var waypoints := StateRecord.from_pairs(current.march.waypoints_m)
 				var route := ArmyRoute.route_m_of(repo, here, waypoints, dest, ArmyRoute.is_naval(repo, state, code))
 				if not waypoints.is_empty() or route.size() > 1:
-					current.march.route_m = MarchRoute.to_pairs(route)
+					current.march.route_m = StateRecord.to_pairs(route)
 				else:
 					current.march.unset("route_m")
 			# pursuit bounds: a bound reached halts the march, today's saved walk included
@@ -460,7 +460,7 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 		if substep_index < daily_budget % divisor:
 			full += 1
 	else:
-		var daily_pace := ArmyRoute.day_march_at(repo, state, code, ArmyRoute.metres_to_pack(repo, here), abs_day,
+		var daily_pace := ArmyRoute.day_march_at(repo, state, code, MapCoords.metres_to_pack(repo, here), abs_day,
 			entry.carry_days if entry.carry_days > 0 else -1)
 		if daily_pace <= 0:
 			return false
@@ -579,15 +579,15 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 	today.passed = walked.passed
 	if not entry.march.route_m.is_empty() or detoured:
 		# new arrays, never the old ones cut: a preview walks a copy
-		entry.march.route_m = MarchRoute.to_pairs(walked.ahead)
-		var wps := MarchRoute.from_pairs(entry.march.waypoints_m)
+		entry.march.route_m = StateRecord.to_pairs(walked.ahead)
+		var wps := StateRecord.from_pairs(entry.march.waypoints_m)
 		if detoured:
 			wps = wps.filter(func(p: Vector2i) -> bool: return p in path)   # one the way round skipped is gone
 		for p: Vector2i in walked.passed:
 			if not wps.is_empty() and wps[0] == p:
 				wps = wps.slice(1)
 		if not entry.march.waypoints_m.is_empty() or not wps.is_empty():
-			entry.march.waypoints_m = MarchRoute.to_pairs(wps)
+			entry.march.waypoints_m = StateRecord.to_pairs(wps)
 	return false
 
 ## A pursuit limit stops advance at the physical point; camping must not snap

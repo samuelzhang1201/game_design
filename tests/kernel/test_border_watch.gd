@@ -57,7 +57,7 @@ func test_no_word_of_men_nobody_sees_or_beyond_the_border() -> void:
 	var code := _foe(EnemyAi.ROLE_RAIDER, home)
 	Regiment.edit_of(state, state.regiments.keys()[0]).x_m = home.x
 	Regiment.edit_of(state, state.regiments.keys()[0]).y_m = home.y
-	assert_true(code in Sighting.seen_foes(repo, state), "ours stand beside them")
+	assert_true(code in Sight.seen_foes(repo, state), "ours stand beside them")
 	BorderWatch.day(repo, state)
 	assert_eq(_letters(), [], "beyond the border")
 	repo.balance["player_sight_km"] = 0.1
@@ -65,7 +65,7 @@ func test_no_word_of_men_nobody_sees_or_beyond_the_border() -> void:
 		Regiment.edit_of(state, unit).order = ArmySystem.ORDER_GARRISON
 		Regiment.edit_of(state, unit).x_m = home.x
 	_foe(EnemyAi.ROLE_RAIDER, _our_town() + Vector2i(1000, 0))
-	assert_false(code in Sighting.seen_foes(repo, state))
+	assert_false(code in Sight.seen_foes(repo, state))
 	BorderWatch.day(repo, state)
 	assert_eq(_letters(), [], "in the realm, and nobody has seen them")
 

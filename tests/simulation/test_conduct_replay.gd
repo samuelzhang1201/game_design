@@ -44,14 +44,14 @@ func _place(c: String, province: String) -> void:
 	var cells: Array = MapManors.manors_of_province(repo, province, state)
 	assert_false(cells.is_empty())
 	var at := MapTerrain.cell_center(repo, repo.cells[int(cells[0])])
-	var m := ArmyRoute.pack_to_metres(repo, at)
+	var m := MapCoords.pack_to_metres(repo, at)
 	Regiment.edit_of(state, c).x_m = m.x
 	Regiment.edit_of(state, c).y_m = m.y
 	assert_eq(ArmyTerrain.province_of(repo, state, Units.row(repo, c, state)), province)
 
 
 func _law(c: String, law: String, value: String) -> void:
-	var key: String = LawSystem.UNIT_PREFIX + c
+	var key: String = LawsHeld.UNIT_PREFIX + c
 	LawsHeld.follow(state, key, law, LawVersion.new(value, 1))
 
 

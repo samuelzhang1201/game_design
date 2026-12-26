@@ -71,7 +71,7 @@ static func road_between_px(repo: DataRepository, town: String, to: Vector2) -> 
 	var from := burg_px(repo, town)
 	out.append(from)
 	for p: Array in CourierSystem.path_between(repo, from, to):
-		out.append(ArmyRoute.metres_to_pack(repo, Vector2i(int(p[0]), int(p[1]))))
+		out.append(MapCoords.metres_to_pack(repo, Vector2i(int(p[0]), int(p[1]))))
 	if out[out.size() - 1].distance_to(to) > 0.001:
 		out.append(to)
 	return out
@@ -80,7 +80,7 @@ static func road_between_px(repo: DataRepository, town: String, to: Vector2) -> 
 static func road_km(repo: DataRepository, route: PackedVector2Array) -> int:
 	var m := 0.0
 	for i in range(1, route.size()):
-		m += route[i - 1].distance_to(route[i]) * float(ArmyRoute.metres_per_pack_px(repo))
+		m += route[i - 1].distance_to(route[i]) * float(MapCoords.metres_per_pack_px(repo))
 	return int(m / 1000.0)
 
 
@@ -157,7 +157,7 @@ static func mark_ahead(repo: DataRepository, state: GameState, code: String, why
 ## Nearer the rear, or within the tolerance, is not ahead.
 ## `less_km` narrows the tolerance (a broken line's way back, `front_of`).
 static func is_ahead(repo: DataRepository, rear: Vector2, at: Vector2, town: Vector2, less_km := 0.0) -> bool:
-	var tol := (repo.bal("supply_ahead_km") - less_km) * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
+	var tol := (repo.bal("supply_ahead_km") - less_km) * 1000.0 / float(MapCoords.metres_per_pack_px(repo))
 	return town.distance_to(rear) > at.distance_to(rear) + tol
 
 
@@ -294,14 +294,14 @@ static func siege_cut(repo: DataRepository, state: GameState, code: String,
 		route = road_px(repo, state, code, town_of(state, code))
 	var rec := Siege.at_town(state, held)
 	var entries: Dictionary[String, Siege.Entry] = rec.entries if rec != null else {}
-	var reach := float(repo.bal("siege_entry_reach_m")) / float(ArmyRoute.metres_per_pack_px(repo))
+	var reach := float(repo.bal("siege_entry_reach_m")) / float(MapCoords.metres_per_pack_px(repo))
 	var ids: Array = entries.keys()
 	ids.sort()
 	for e: String in ids:
 		var en := entries[e]
 		if en.closed_by == "" or en.group in [SiegeBlockade.COUNTRYSIDE, SiegeBlockade.SEA]:
 			continue
-		var p := ArmyRoute.metres_to_pack(repo, Vector2i(int(en.x_m), int(en.y_m)))
+		var p := MapCoords.metres_to_pack(repo, Vector2i(int(en.x_m), int(en.y_m)))
 		for i in range(1, route.size()):
 			if Geometry2D.get_closest_point_to_segment(p, route[i - 1], route[i]).distance_to(p) <= reach:
 				var host := SiegeSystem.lead_of(repo, state, held)
@@ -320,7 +320,7 @@ static func siege_cut(repo: DataRepository, state: GameState, code: String,
 static func cut_point(repo: DataRepository, state: GameState, route: PackedVector2Array) -> Dictionary:
 	if route.size() < 2:
 		return {}
-	var reach := float(repo.bal("supply_cut_reach_m")) / float(ArmyRoute.metres_per_pack_px(repo))
+	var reach := float(repo.bal("supply_cut_reach_m")) / float(MapCoords.metres_per_pack_px(repo))
 	for h: Array in hostiles(repo, state):
 		var p: Vector2 = h[0]
 		for i in range(1, route.size()):
@@ -761,7 +761,7 @@ static func day_step(repo: DataRepository, state: GameState) -> Array:
 			cut = cut_point(repo, state, route)
 		if not cut.is_empty():
 			if ln.state != CUT:
-				var at := ArmyRoute.pack_to_metres(repo, cut["at"])
+				var at := MapCoords.pack_to_metres(repo, cut["at"])
 				ln.cut_x_m = at.x
 				ln.cut_y_m = at.y
 				ln.cut_by = String(cut["by"])

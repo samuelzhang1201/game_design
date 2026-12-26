@@ -72,7 +72,7 @@ func test_a_regiment_on_the_shore_may_be_given_a_march() -> void:
 		if wet.x < 0.0 and not MapEconomy.is_dry(data, here + Vector2(0, i)):
 			wet = here + Vector2(0, i)
 	assert_gt(wet.x, 0.0, "premise: the sea lies south of Walbover")
-	var shore := ArmyRoute.pack_to_metres(data, ArmyRoute.march_end(data, Unit.from_row({}), wet))
+	var shore := MapCoords.pack_to_metres(data, ArmyRoute.march_end(data, Unit.from_row({}), wet))
 	session.fixture(func(s: GameState) -> void: ArmyGround.put(s.regiments[code], shore))
 	session.clock.set_speed(0)
 	assert_eq(ArmyOrderChecks.refusal(session, false, "ARMY_MARCH", code), Msg.ok(), "it may march from the shore")
@@ -662,7 +662,7 @@ func test_a_town_ahead_is_greyed_and_the_nearest_rear_town_is_pressed() -> void:
 	towns.sort()
 	var ahead := ""   # a town the column can be sent to, farther from the capital than the column
 	var rear := CourierSystem.origin(session.kernel.data, session.kernel.state)
-	var tol := session.kernel.data.bal("supply_ahead_km") * 1000.0 / float(ArmyRoute.metres_per_pack_px(session.kernel.data))
+	var tol := session.kernel.data.bal("supply_ahead_km") * 1000.0 / float(MapCoords.metres_per_pack_px(session.kernel.data))
 	for t: String in towns:
 		var burg := session.kernel.data.burgs[t]
 		var at := burg.at

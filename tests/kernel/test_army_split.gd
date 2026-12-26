@@ -152,7 +152,7 @@ func test_no_two_standing_units_share_ground() -> void:
 		var r: Unit = roster[code]
 		if r.is_naval:
 			continue
-		pts.append(ArmyRoute.pack_to_metres(repo, r.at_px()))
+		pts.append(MapCoords.pack_to_metres(repo, r.at_px()))
 	for i in pts.size():
 		for j in range(i + 1, pts.size()):
 			assert_gte(Vector2(pts[i] - pts[j]).length(), half - 2.0,
@@ -188,7 +188,7 @@ func test_at_most_one_seat_a_town_held_by_its_holder() -> void:
 		var b := repo.burgs[town]
 		assert_eq(roster[code].kingdom_code,
 			MapOwnership.owner_of(repo, null, b.province_code))
-		assert_eq(ArmyRoute.pack_to_metres(repo, roster[code].at_px()),
+		assert_eq(MapCoords.pack_to_metres(repo, roster[code].at_px()),
 			ArmyGround.town_point_m(repo, town), "the seat stands on the town's point")
 
 

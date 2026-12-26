@@ -157,7 +157,7 @@ func label(repo: DataRepository, state: GameState = null) -> Variant:
 		Kind.REGIMENT:
 			if code.begins_with(Sighting.GHOST_CODE) and state != null:
 				var g: Sighting = state.sightings.get(code.trim_prefix(Sighting.GHOST_CODE))
-				return "" if g == null else Sighting.label_of(repo, state, g)
+				return "" if g == null else Sight.label_of(repo, state, g)
 			return Units.label_of(repo, code, state)
 		Kind.MANOR:
 			return MapManors.label_of(repo, cell)

@@ -161,7 +161,7 @@ static func make(repo: DataRepository, unpartitioned := false) -> Muster:
 			gun_sources[k].append(_source_part(repo, row, "artillery", row.artillery))
 		var at := row.at_px()
 		var town := _held(repo, ArmyTerrain.town_at(repo, at), k)
-		var centre := ArmyGround.town_point_m(repo, town) if town != "" else ArmyRoute.pack_to_metres(repo, at)
+		var centre := ArmyGround.town_point_m(repo, town) if town != "" else MapCoords.pack_to_metres(repo, at)
 		if not home.has(k):
 			home[k] = {"town": town, "centre": centre, "province_code": row.province_code}
 		var armed := 0
@@ -204,7 +204,7 @@ static func _preview_crews(repo: DataRepository, roster: Dictionary[String, Unit
 	var taken := ArmyGround.new_taken(repo)
 	for row: Unit in roster.values():
 		if not row.is_naval:
-			ArmyGround.take(taken, ArmyRoute.pack_to_metres(repo, row.at_px()), ArmyGround.arm_radius(repo, MapRegiments.regiment_arm(repo, row)))
+			ArmyGround.take(taken, MapCoords.pack_to_metres(repo, row.at_px()), ArmyGround.arm_radius(repo, MapRegiments.regiment_arm(repo, row)))
 	for code: String in roster.keys():
 		var source: Unit = roster[code]
 		var arm := MapRegiments.regiment_arm(repo, source)
@@ -240,7 +240,7 @@ static func _preview_crews(repo: DataRepository, roster: Dictionary[String, Unit
 				left -= take
 				if part.equipment_count == 0: part_index += 1
 			if i > 0 and not row.is_naval:
-				_place(repo, row, ArmyRoute.pack_to_metres(repo, source.at_px()), arm, taken, row.camp_town)
+				_place(repo, row, MapCoords.pack_to_metres(repo, source.at_px()), arm, taken, row.camp_town)
 			roster[child] = row
 	return Answer.new()
 
@@ -304,7 +304,7 @@ static func _place(repo: DataRepository, unit: Unit, centre: Vector2i, arm: Stri
 
 
 static func put(repo: DataRepository, unit: Unit, p_m: Vector2i) -> void:
-	unit.put_px(ArmyRoute.metres_to_pack(repo, p_m))
+	unit.put_px(MapCoords.metres_to_pack(repo, p_m))
 
 
 ## The men of `parent` in `arm`, as a unit of their own.
@@ -478,7 +478,7 @@ static func saved_sources(repo: DataRepository, unit: Unit) -> Sources:
 	if code.is_empty() or not repo.kingdoms.has(realm):
 		return Sources.unknown(Msg.diag("army_split.saved_equipment_needs_known_realm"))
 	for arm in repo.arms:
-		if not is_whole_count(unit.men(arm)):
+		if not GameState.is_whole_count(unit.men(arm)):
 			return Sources.unknown(Msg.diag("army_split.invalid_saved_equipment_crew", {"detail": code}))
 	if reconstructed:
 		var originals := repo.opening_regiments
@@ -523,8 +523,8 @@ static func saved_sources(repo: DataRepository, unit: Unit) -> Sources:
 		var arm := String(part.get("arm", ""))
 		if not repo.arms.has(arm) or not repo.provinces.has(String(part.get("province_code", ""))) \
 				or String(part.get("regiment_code", "")).is_empty() \
-				or not is_whole_count(part.get("equipment_count", -1)) or int(part.get("equipment_count", 0)) <= 0 \
-				or not is_whole_count(part.get("crew_per_element", -1)) or int(part.get("crew_per_element", 0)) != repo.arms[arm].crew:
+				or not GameState.is_whole_count(part.get("equipment_count", -1)) or int(part.get("equipment_count", 0)) <= 0 \
+				or not GameState.is_whole_count(part.get("crew_per_element", -1)) or int(part.get("crew_per_element", 0)) != repo.arms[arm].crew:
 			return Sources.unknown(Msg.diag("army_split.invalid_saved_equipment_provenance", {"detail": code}))
 		totals[arm] = int(totals.get(arm, 0)) + int(part["equipment_count"])
 	for arm in repo.arms:
@@ -534,20 +534,3 @@ static func saved_sources(repo: DataRepository, unit: Unit) -> Sources:
 	sources.parts = parts
 	sources.reconstructed = reconstructed
 	return sources
-
-## The largest number is_whole_count takes: a float above it does not fit an int.
-const MAX_WHOLE_FLOAT := 9.0e18
-
-## Whether a value is a whole number of 0 or more, at most MAX_WHOLE_FLOAT: an
-## int, a finite float with no fraction, or the String of an int. The kernel's
-## one check of a whole count, an order's gold and months included (a typed
-## 10.5 is refused, never cut to 10).
-static func is_whole_count(value: Variant) -> bool:
-	if value is String:
-		if not value.is_valid_int():
-			return false
-		return int(value) >= 0
-	if not (value is int or value is float):
-		return false
-	return is_finite(float(value)) and float(value) >= 0 and float(value) <= MAX_WHOLE_FLOAT \
-		and float(value) == floor(float(value))

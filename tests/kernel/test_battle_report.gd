@@ -39,7 +39,7 @@ func _theirs() -> Array:
 ## A unit's opening ground, in metres (where the tests meet the enemy).
 func _spot(_s: GameState, code: String) -> Vector2i:
 	var r := Units.row(repo, code)
-	return ArmyRoute.pack_to_metres(repo, Vector2(float(r.x), float(r.y)))
+	return MapCoords.pack_to_metres(repo, Vector2(float(r.x), float(r.y)))
 
 
 ## A suite campaign with the player's army parked out of the way
@@ -246,7 +246,7 @@ func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
 	assert_eq(s.battles.size(), 2, "two battles")
 	assert_eq(_round_events(engine.day_battles).size(), 2)
 	assert_eq(_battle_letters(s).size(), 0, "remote facts are not published immediately")
-	var couriers: Array = s.couriers.filter(func(c: Courier) -> bool: return c.kind == CourierSystem.KING_REPORT)
+	var couriers: Array = s.couriers.filter(func(c: Courier) -> bool: return c.kind == CourierKind.KING_REPORT)
 	assert_eq(couriers.size(), 2, "one physical report courier per battlefield")
 	for courier: Courier in couriers:
 		var fought := BattleSystem.battle_by_id(s, courier.first().battle_id)

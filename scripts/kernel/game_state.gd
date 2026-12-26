@@ -175,6 +175,26 @@ static func whole(value):
 		return int(round(value))
 	return value
 
+
+## The largest number is_whole_count takes: a float above it does not fit an int.
+const __MAX_WHOLE_FLOAT := 9.0e18
+
+
+## Whether a value is a whole number of 0 or more, at most __MAX_WHOLE_FLOAT: an
+## int, a finite float with no fraction, or the String of an int. The kernel's
+## one check of a whole count, an order's gold and months included (a typed
+## 10.5 is refused, never cut to 10).
+static func is_whole_count(value: Variant) -> bool:
+	if value is String:
+		if not value.is_valid_int():
+			return false
+		return int(value) >= 0
+	if not (value is int or value is float):
+		return false
+	return is_finite(float(value)) and float(value) >= 0 and float(value) <= __MAX_WHOLE_FLOAT \
+		and float(value) == floor(float(value))
+
+
 ## Inverse of encode_values: recursively decodes hex-encoded floats back to
 ## float and encoded ints back to int, leaving everything else (plain
 ## strings, bools, already-nested structures) untouched.
@@ -327,7 +347,7 @@ var town_takes: Array[TownTake] = []
 ## ("seen" | "spy" | "rumour"), men (an estimate, 0 unknown)}. Ints and
 ## strings.
 var sightings: Dictionary[String, Sighting] = {}
-## A foe unit's code -> when it was last touched and last in the scouts' sight (Sighting.scout_day).
+## A foe unit's code -> when it was last touched and last in the scouts' sight (Sight.scout_day).
 ## An old save has none.
 var scout_log: Dictionary[String, ScoutedOn] = {}
 ## The last id handed to a foe or a battle (a higher id is a newer one).

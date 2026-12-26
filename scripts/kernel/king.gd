@@ -71,7 +71,7 @@ func at() -> Vector2i:
 
 
 func road() -> Array:
-	return MarchRoute.from_pairs(route)
+	return StateRecord.from_pairs(route)
 
 
 func stand(where: Vector2i) -> void:
@@ -81,7 +81,7 @@ func stand(where: Vector2i) -> void:
 
 ## Sets out along `points`, whole metres: how, with whom ("" for alone) and why.
 func set_out(points: Array, how: String, with: String, why: Variant) -> void:
-	route = MarchRoute.to_pairs(points)
+	route = StateRecord.to_pairs(points)
 	travel_state = how
 	follow_code = with
 	reason = why

@@ -25,7 +25,7 @@ func _made_routes(town: String) -> void:
 	var tp := b.at
 	# the trail comes in over dry land (a closing unit camps at its entry,
 	# never on the water: MapEconomy.is_dry), from the south unless that is sea
-	var entry_px := float(repo.bal("siege_entry_km")) * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
+	var entry_px := float(repo.bal("siege_entry_km")) * 1000.0 / float(MapCoords.metres_per_pack_px(repo))
 	var trail := Vector2(0, 400) if MapEconomy.is_dry(repo, tp + Vector2(0, entry_px)) else Vector2(0, -400)
 	repo.routes.clear()
 	for row: Array in [["zz_road", "roads", PackedVector2Array([tp, tp + Vector2(400, 0)])],
@@ -52,7 +52,7 @@ func _foreign() -> Dictionary:
 	_made_routes(town)
 	var unit := String(Play.land_regiments(repo)[0])
 	Play.place(repo, s, unit, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
-	var id := Siege.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
+	var id := SiegeOpening.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
 	return {"s": s, "town": town, "id": id, "unit": unit}
 
 
@@ -91,11 +91,11 @@ func test_entries_by_route_and_share() -> void:
 	assert_eq(shares, {"zz_road": 333, "zz_trail": 167, "zz_sea": 250, SiegeBlockade.COUNTRYSIDE: 250})
 	var b := repo.burgs[town]
 	var tp := b.at
-	var px := float(repo.bal("siege_entry_km")) * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
-	var road := ArmyRoute.pack_to_metres(repo, tp + Vector2(px, 0))
+	var px := float(repo.bal("siege_entry_km")) * 1000.0 / float(MapCoords.metres_per_pack_px(repo))
+	var road := MapCoords.pack_to_metres(repo, tp + Vector2(px, 0))
 	assert_eq([entries["zz_road"].x_m, entries["zz_road"].y_m], [road.x, road.y],
 		"siege_entry_km along the road from the town")
-	var trail := ArmyRoute.pack_to_metres(repo, tp + Vector2(0, px))
+	var trail := MapCoords.pack_to_metres(repo, tp + Vector2(0, px))
 	assert_eq([entries["zz_trail"].x_m, entries["zz_trail"].y_m], [trail.x, trail.y],
 		"measured from the trail's end at the town, though it is drawn into it")
 	var home := ArmyGround.town_point_m(repo, town)
@@ -158,7 +158,7 @@ func test_a_held_entry_stays_with_its_unit() -> void:
 	var entries: Dictionary[String, Siege.Entry] = s.sieges[f["id"]].entries
 	assert_eq(entries["zz_road"].closed_by, held, "the road, by the first unit there")
 	Play.place(repo, s, early, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
-	Siege.open_units(repo, s, town, repo.resolve_realm("player_realm"), [early], "task_test")
+	SiegeOpening.open_units(repo, s, town, repo.resolve_realm("player_realm"), [early], "task_test")
 	SiegeBlockade.close(repo, s, f["id"])
 	assert_eq(entries["zz_road"].closed_by, held, "the arrival sorting first does not take it over")
 	assert_eq(entries[SiegeBlockade.COUNTRYSIDE].closed_by, early, "the arrival closes the next entry")
@@ -171,7 +171,7 @@ func test_a_sea_entry_never_closes() -> void:
 	var units: Array = Play.land_regiments(repo).slice(0, 4)
 	for c: String in units:
 		Play.place(repo, s, c, Play.town_m(repo, f["town"]), ArmySystem.ORDER_GARRISON)
-	Siege.open_units(repo, s, f["town"], repo.resolve_realm("player_realm"), units, "task_test")
+	SiegeOpening.open_units(repo, s, f["town"], repo.resolve_realm("player_realm"), units, "task_test")
 	SiegeBlockade.close(repo, s, f["id"])
 	var rec: Siege = s.sieges[f["id"]]
 	assert_eq(rec.entries["zz_sea"].closed_by, "", "the sea stays open")
@@ -353,8 +353,8 @@ func test_a_line_is_cut_only_through_a_closed_entry() -> void:
 	var staged := Siege.edit_of(s, c["id"])
 	staged.set_blockade(ways, staged.stores)
 	staged.close_entries({SiegeBlockade.COUNTRYSIDE: c["first"]})
-	var p := ArmyRoute.metres_to_pack(repo, point)
-	var through := PackedVector2Array([p + Vector2(0, -1), p + Vector2(0, 1), ArmyRoute.metres_to_pack(repo, home)])
+	var p := MapCoords.metres_to_pack(repo, point)
+	var through := PackedVector2Array([p + Vector2(0, -1), p + Vector2(0, 1), MapCoords.metres_to_pack(repo, home)])
 	assert_eq(ArmyGround.garrison_town(repo, s, c["guard"]), town, "the guard garrisons it")
 	assert_true(SupplyLines.siege_cut(repo, s, c["guard"], through).is_empty(),
 		"a closed countryside cuts no road, an open road lets the line through")

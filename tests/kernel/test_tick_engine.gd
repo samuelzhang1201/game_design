@@ -306,7 +306,7 @@ func test_the_running_day_is_the_day_shown_and_ends_at_advance_day() -> void:
 	assert_eq([s.tick, s.day], [1, 1], "the reign opens on its first day, still to be played")
 	var home: Vector2 = ArmyRoute.position_of(data, s, reg)
 	var step := float(ArmyRoute.day_march_m(data, s, code))
-	ArmyRoute.set_march(data, s, code, home + Vector2(step * 0.5 / float(ArmyRoute.metres_per_pack_px(data)), 0.0))
+	ArmyRoute.set_march(data, s, code, home + Vector2(step * 0.5 / float(MapCoords.metres_per_pack_px(data)), 0.0))
 	assert_eq(ArmyRoute.days_out(data, s, code), 1, "due as the day now running ends")
 	assert_eq(ArmyRoute.position_of(data, s, reg), home, "nothing moves before the day ends")
 	engine.advance_day(s)

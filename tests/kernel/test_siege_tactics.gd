@@ -38,7 +38,7 @@ func _crown(n: int) -> Dictionary:
 	for i in range(1, units.size()):
 		Play.place(repo, s, units[i], Play.town_m(repo, town) + Vector2i(0, 400000 + 10000 * i),
 			ArmySystem.ORDER_STANDBY)
-	var id := Siege.open_units(repo, s, town, repo.resolve_realm("player_realm"), units, "task_test")
+	var id := SiegeOpening.open_units(repo, s, town, repo.resolve_realm("player_realm"), units, "task_test")
 	return {"s": s, "town": town, "id": id, "units": units}
 
 
@@ -187,7 +187,7 @@ func test_an_ai_siege_plans_by_its_doctrine_each_day() -> void:
 	mind.target_kind = "town"
 	mind.target_id = town
 	EnemyHostMarch.ensure_deployments(repo, s)
-	Siege.ensure_for(repo, s, host)
+	SiegeOpening.ensure_for(repo, s, host)
 	var id := Siege.of_town(s, town)
 	repo.ai_doctrines["main"].siege_shares = {"blockade": 500, "mine": 250, "bombard": 0, "ladders": 125, "engines": 125}
 	var first := SiegeTactics.pool(repo, s, id)

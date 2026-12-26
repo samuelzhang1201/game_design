@@ -43,10 +43,10 @@ func _capital_px() -> Vector2:
 func test_a_courier_rides_from_the_capital_to_the_regiment() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _marcher()
-	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
-	var home := ArmyRoute.pack_to_metres(repo, _capital_px())
+	var c := CourierSystem.dispatch(repo, s, CourierKind.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
+	var home := MapCoords.pack_to_metres(repo, _capital_px())
 	assert_eq(c.at(), home, "he sets out from the capital")
-	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
+	var at := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
 	var last: Array = c.path.back()
 	assert_eq(Vector2i(int(last[0]), int(last[1])), at, "his road ends at the column")
 	assert_eq(c.id, 1)
@@ -58,7 +58,7 @@ func test_a_courier_rides_from_the_capital_to_the_regiment() -> void:
 
 func test_most_of_the_way_is_on_the_roads() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, _marcher(), CourierOrder.new("ARMY_GARRISON"))
+	var c := CourierSystem.dispatch(repo, s, CourierKind.ORDINARY, _marcher(), CourierOrder.new("ARMY_GARRISON"))
 	var kinds: Dictionary = {}
 	for p: Array in c.path:
 		kinds[String(p[2])] = true
@@ -93,16 +93,16 @@ func test_need_along_a_path_by_hand() -> void:
 	var path := [[100000, 0, "road"], [200000, 0, "offroad"]]
 	assert_eq(CourierSystem.need_along(repo, s, Vector2i(0, 0), path, 10), 300000)
 	# 160 km a day at 1000‰: 300,000 / 160,000 -> 2 days, rounded up.
-	assert_eq(CourierSystem.days_for(repo, CourierSystem.ORDINARY, 300000), 2)
-	assert_eq(CourierSystem.days_for(repo, CourierSystem.ORDINARY, 0), 1, "never less than a day")
-	assert_eq(CourierSystem.days_for(repo, CourierSystem.SECRET, 300000), 3, "750‰: 120 km a day")
+	assert_eq(CourierSystem.days_for(repo, CourierKind.ORDINARY, 300000), 2)
+	assert_eq(CourierSystem.days_for(repo, CourierKind.ORDINARY, 0), 1, "never less than a day")
+	assert_eq(CourierSystem.days_for(repo, CourierKind.SECRET, 300000), 3, "750‰: 120 km a day")
 
 
 func test_the_estimate_is_the_dispatched_couriers() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _marcher()
-	var eta := CourierSystem.eta_days(repo, s, CourierSystem.ORDINARY, code)
-	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
+	var eta := CourierSystem.eta_days(repo, s, CourierKind.ORDINARY, code)
+	var c := CourierSystem.dispatch(repo, s, CourierKind.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
 	assert_eq(CourierSystem.days_left(repo, s, c), eta)
 	assert_gt(eta, 0)
 
@@ -117,7 +117,7 @@ func test_a_fleet_takes_no_courier() -> void:
 ## "Across country" while he sits in the capital.
 func test_his_road_does_not_begin_where_he_stands() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, _marcher(), CourierOrder.new("ARMY_GARRISON"))
+	var c := CourierSystem.dispatch(repo, s, CourierKind.ORDINARY, _marcher(), CourierOrder.new("ARMY_GARRISON"))
 	var first: Array = c.path[0]
 	assert_ne(Vector2i(int(first[0]), int(first[1])), c.at(),
 		"no zero-length first leg")
@@ -137,7 +137,7 @@ func _open_sea_px() -> Vector2:
 			var p := Vector2(x, y)
 			if MapEconomy.cell_at(repo, p) >= 0:
 				continue
-			var m := ArmyRoute.pack_to_metres(repo, p)
+			var m := MapCoords.pack_to_metres(repo, p)
 			if Vector2(m).distance_to(Vector2(g.nodes[g.nearest(m)])) > reach:
 				return p
 	return Vector2(-1, -1)
@@ -153,8 +153,8 @@ func test_a_leg_off_the_land_is_a_sea_crossing_by_hand() -> void:
 		"tier_plains": 300, "tier_hills": 300, "tier_mountains": 300, "tier_peak": 300}
 	var sea := _open_sea_px()
 	assert_ne(sea, Vector2(-1, -1), "the pack has open sea far from the roads")
-	var cap := ArmyRoute.pack_to_metres(repo, _capital_px())
-	var out := ArmyRoute.pack_to_metres(repo, sea)
+	var cap := MapCoords.pack_to_metres(repo, _capital_px())
+	var out := MapCoords.pack_to_metres(repo, sea)
 	assert_eq(RoadGraph.leg_kind(repo, cap, out), "sea", "a leg ending off the land grid")
 	assert_eq(RoadGraph.leg_kind(repo, out, cap), "sea", "and one starting there")
 	# the tier is 1000 at sea, even from a point on the land (every tier forced to 300‰)
@@ -174,7 +174,7 @@ func test_a_leg_off_the_land_is_a_sea_crossing_by_hand() -> void:
 func test_far_from_the_network_he_rides_off_road_to_the_capital() -> void:
 	var sea := _open_sea_px()
 	var path := CourierSystem.path_between(repo, sea, _capital_px())
-	var cap := ArmyRoute.pack_to_metres(repo, _capital_px())
+	var cap := MapCoords.pack_to_metres(repo, _capital_px())
 	assert_eq(Vector2i(int(path.back()[0]), int(path.back()[1])), cap, "ends on the capital")
 	assert_eq(String(path[0][2]), "sea", "the first stretch is the crossing")
 	for p: Array in path:

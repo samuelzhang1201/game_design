@@ -1,6 +1,6 @@
 class_name Map3DUnitScout
 extends RefCounted
-## A marching crown unit's SCOUTING FAN: the sector it sweeps (`Sighting.scout_shape`), a
+## A marching crown unit's SCOUTING FAN: the sector it sweeps (`Sight.scout_shape`), a
 ## WORLD-space sibling of the pieces under the Units node (not a child of the tilted piece), at
 ## the piece's drawn XZ and turned to its drawn yaw. View-only: it has no owner (never saved) and
 ## nothing reaches the kernel. Every fan is the same (rings+1) x (spokes+1) lattice, UV u = share
@@ -27,7 +27,7 @@ class Fan:
 
 ## The fan's radius in world metres: the kernel's metres over the pack's px, in built metres.
 static func world_radius(repo: DataRepository, meta: Dictionary, r_m: int) -> float:
-	return float(r_m) * float(meta.get("m_per_px", 50.0)) / float(ArmyRoute.metres_per_pack_px(repo))
+	return float(r_m) * float(meta.get("m_per_px", 50.0)) / float(MapCoords.metres_per_pack_px(repo))
 
 
 ## A stable 0..1 sweep phase from the regiment's code (no RNG, no clock).
@@ -68,7 +68,7 @@ func ground_of(terrain: Node, sea_y: float, lift_m: float) -> void:
 
 
 ## The fans wanted now, by the unit's code: one for each crown unit with a shown
-## piece that is marching with men (`Sighting.scout_shape` says which; a foe, a ghost, a fleet
+## piece that is marching with men (`Sight.scout_shape` says which; a foe, a ghost, a fleet
 ## has none), at `shown_xz` (where it is drawn, world XZ), turned to its `yaw`.
 static func wanted(repo: DataRepository, st: GameState, pieces: Dictionary, shown_xz: Dictionary, yaw: Dictionary) -> Dictionary[String, Fan]:
 	var out: Dictionary[String, Fan] = {}
@@ -78,7 +78,7 @@ static func wanted(repo: DataRepository, st: GameState, pieces: Dictionary, show
 		if code.begins_with(Sighting.GHOST_CODE) or not shown_xz.has(code) \
 				or not (pieces[code] as Map3DPiece).build.node.visible:
 			continue
-		var shape := Sighting.scout_shape(repo, st, code)
+		var shape := Sight.scout_shape(repo, st, code)
 		if shape.is_empty():
 			continue
 		var fan := Fan.new()

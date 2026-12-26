@@ -43,7 +43,7 @@ func _manor_subj(cell: int) -> MapTarget:
 
 
 func _reach() -> float:
-	return repo.bal("intel_match_km") * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
+	return repo.bal("intel_match_km") * 1000.0 / float(MapCoords.metres_per_pack_px(repo))
 
 
 ## Two distinct provinces whose centers sit within intel_match_km of each
@@ -350,7 +350,7 @@ func _tiers_by_hand(s: GameState) -> Dictionary:
 ## in-force entry (a province pays its own rates), so foreign provinces move as well as the realm's.
 func _mid_month_change(s: GameState) -> void:
 	for c: String in repo.provinces:
-		var key := LawSystem.PROVINCE_PREFIX + c
+		var key := LawsHeld.PROVINCE_PREFIX + c
 		LawsHeld.follow(s, key, "tax_rate", LawVersion.new("1"))
 		LawsHeld.follow(s, key, "tariff_rate", LawVersion.new("10"))
 

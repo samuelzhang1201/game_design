@@ -128,11 +128,11 @@ func march_order() -> CourierOrder:
 
 
 func is_spy() -> bool:
-	return kind == CourierSystem.SPY
+	return kind == CourierKind.SPY
 
 
 func is_king_report() -> bool:
-	return kind == CourierSystem.KING_REPORT
+	return kind == CourierKind.KING_REPORT
 
 
 func is_letter() -> bool:
@@ -149,7 +149,7 @@ func to_town() -> String:
 ## place's scope key.
 func place_bound() -> bool:
 	return first() is CourierOrder.Decree \
-		and (target.begins_with(LawSystem.PROVINCE_PREFIX) or target.begins_with(LawSystem.TOWN_PREFIX))
+		and (target.begins_with(LawsHeld.PROVINCE_PREFIX) or target.begins_with(LawsHeld.TOWN_PREFIX))
 
 
 ## A summons (HouseSummons) riding to its house's town.

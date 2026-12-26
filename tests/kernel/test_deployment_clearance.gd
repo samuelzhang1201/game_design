@@ -101,7 +101,7 @@ func _passer_detours(fighting: bool) -> bool:
 	for arm in repo.arm_rules:
 		repo.arm_rules[arm].km_per_day = 3
 	var reg := Units.row(repo, r)
-	var o := ArmyRoute.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
+	var o := MapCoords.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
 	_stand(s, q, o + Vector2i(10000, 2500))
 	_stand(s, r, o)
 	if fighting:

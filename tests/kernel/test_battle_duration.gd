@@ -357,7 +357,7 @@ func test_withdrawal_has_no_straight_line_fallback_across_water() -> void:
 			break
 	assert_ne(town, "")
 	var target := repo.burgs[town]
-	target.at = ArmyRoute.metres_to_pack(repo, Vector2i(21000, 1000))
+	target.at = MapCoords.metres_to_pack(repo, Vector2i(21000, 1000))
 	repo.burgs = {town: target}
 	repo.balance["army_march_grid_px"] = 1
 	var grid := MarchPath.build(repo, 3, 1, 10000, PackedByteArray([0, 255, 0]))

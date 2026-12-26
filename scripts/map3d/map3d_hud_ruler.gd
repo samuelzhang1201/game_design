@@ -34,7 +34,7 @@ func _courier_eta(code: String) -> int:
 	var key := "%s|%s|%d" % [code, ArmyRoute.position_of(ctx.repo, st, reg), st.absolute_day()]
 	if key != _eta_key:
 		_eta_key = key
-		_eta = CourierSystem.eta_days(ctx.repo, st, CourierSystem.ORDINARY, code)
+		_eta = CourierSystem.eta_days(ctx.repo, st, CourierKind.ORDINARY, code)
 	return _eta
 
 
@@ -121,7 +121,7 @@ func _draw_places() -> void:
 		var ink := MapPalette.color_of(ctx.repo, reg.kingdom_code)
 		var place := src.aim.places[code]
 		_draw_way(code, place, Color(ink, way_opacity))
-		var reach := float(ArmyGround.unit_radius(ctx.repo, reg)) / float(ArmyRoute.metres_per_pack_px(ctx.repo))
+		var reach := float(ArmyGround.unit_radius(ctx.repo, reg)) / float(MapCoords.metres_per_pack_px(ctx.repo))
 		var ring := PackedVector2Array()
 		for i: int in RING_POINTS:
 			var at: Variant = on_ground(ctx.to_world(place + Vector2.from_angle(TAU * float(i) / float(RING_POINTS)) * reach))

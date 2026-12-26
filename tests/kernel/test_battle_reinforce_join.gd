@@ -330,7 +330,7 @@ func _town_at(f: Dictionary, ours: bool, at: Vector2i) -> String:
 	towns.sort()
 	for town: String in towns:
 		if SiegeSystem.holder_of(f.repo, f.state, town) != (crown if ours else raiders): continue
-		var px := ArmyRoute.metres_to_pack(f.repo, at)
+		var px := MapCoords.metres_to_pack(f.repo, at)
 		f.repo.burgs[town].at.x = px.x
 		f.repo.burgs[town].at.y = px.y
 		f.repo.derived_cache.drop(&"army_terrain")
@@ -353,7 +353,7 @@ func _besieger(f: Dictionary, town: String, at: Vector2i) -> String:
 			mind.aim("town", town)
 			mind.start_deployment(f.state.absolute_day())
 			mind.deployment.complete = true
-			Siege.ensure_for(f.repo, f.state, host, false)
+			SiegeOpening.ensure_for(f.repo, f.state, host, false)
 			assert_true(SiegeSystem.besieged(f.repo, f.state, town), "the town is besieged")
 			return code
 	fail_test("the pack has a host with a second column")
@@ -375,7 +375,7 @@ func test_a_crown_besieger_is_not_drawn_off_its_siege() -> void:
 	var f := _fixture()
 	_past_line(f, _reach(f))
 	Regiment.edit_of(f.state, f.b).order = ArmySystem.ORDER_GARRISON
-	var id := Siege.open(f.repo, f.state, _town_at(f, false, _at(f, f.b)),
+	var id := SiegeOpening.open(f.repo, f.state, _town_at(f, false, _at(f, f.b)),
 		f.repo.resolve_realm("player_realm"), false)
 	Siege.edit_of(f.state, id).add_units([f.b])
 	BattleContacts.detect_contacts(f.repo, f.state)

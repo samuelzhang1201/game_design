@@ -88,7 +88,7 @@ func _flowing_line(state: GameState) -> Array:
 			var cell := MapEconomy.cell_at(repo, home + step)
 			if cell < 0 or MapTerrain.is_water(repo.cells[cell]):
 				continue
-			var mm := ArmyRoute.pack_to_metres(repo, home + step)
+			var mm := MapCoords.pack_to_metres(repo, home + step)
 			Regiment.edit_of(state, c).x_m = mm.x
 			Regiment.edit_of(state, c).y_m = mm.y
 			Regiment.edit_of(state, c).camp_town = ""
@@ -101,7 +101,7 @@ func _flowing_line(state: GameState) -> Array:
 						var use := ArmyStores.supply_use(repo, Units.row(repo, String(o)), state)
 						Regiment.edit_of(state, o).supplies = ArmyStores.max_units(repo, use) + use
 				return [String(c), town]
-		var back := ArmyRoute.pack_to_metres(repo, home)
+		var back := MapCoords.pack_to_metres(repo, home)
 		Regiment.edit_of(state, c).x_m = back.x
 		Regiment.edit_of(state, c).y_m = back.y
 		Regiment.edit_of(state, c).camp_town = camp

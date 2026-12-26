@@ -76,14 +76,14 @@ func _cut(ctx: Map3DContext, game: Map3DGameView) -> void:
 	for g: Dictionary in game.ghosts():
 		var key := Sighting.GHOST_CODE + String(g["key"])
 		var men := Map3DBlock.full(ctx.repo)
-		if not pieces.has(key) and build(ctx, key, Units.row(ctx.repo, Sighting.model_unit(
+		if not pieces.has(key) and build(ctx, key, Units.row(ctx.repo, Sight.model_unit(
 				game.state(), String(g["kind"]), String(g["code"])), game.state()), men) != null:
 			Map3DCourierRide.fade((pieces[key] as Map3DPiece).build.node, ghost_alpha)
 			var ghost := Map3DAnimator.row_of(ctx.repo.map3d_animation, Map3DSituations.GHOST_STANDING)
 			Map3DUnitAction.play_row(ctx.repo, key, pieces[key], ghost.action, ghost.blend_s)
 		if pieces.has(key):
 			drawn[key] = true
-			walk.put(key, ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(int(g["x_m"]), int(g["y_m"])))))
+			walk.put(key, ctx.to_world(MapCoords.metres_to_pack(ctx.repo, Vector2i(int(g["x_m"]), int(g["y_m"])))))
 	for code: String in pieces.keys():  # no longer drawn: FREED, not hidden (hidden ones pile up)
 		if not drawn.has(code): part(ctx, game, code)
 	live = drawn.keys()

@@ -67,7 +67,7 @@ func test_the_draft_stands_for_a_march_and_a_hold_on_one_courier() -> void:
 	assert_eq(orders.map(func(o: CourierOrder) -> String: return o.action_code), ["ARMY_MARCH", "ARMY_STANCE"])
 	assert_true((orders[1] as CourierOrder.Stance).on_arrival)
 	assert_eq((orders[1] as CourierOrder.Stance).facing, 90)
-	var fee := float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
+	var fee := float(CourierSystem.fee_gold(repo, CourierKind.ORDINARY))
 	assert_almost_eq(float(s.metrics["treasury"]), 1000.0 - 2.0 - 1.0 - fee, 0.001,
 		"the march's 2, the stance's 1 and ONE fee")
 
@@ -75,7 +75,7 @@ func test_the_draft_stands_for_a_march_and_a_hold_on_one_courier() -> void:
 func test_local_arrival_hold_keeps_its_march_link_and_new_stance_order_id() -> void:
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 71))
 	var code := _mine()
-	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code, s)))
+	var at := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code, s)))
 	s.king_state.x_m = at.x
 	s.king_state.y_m = at.y
 	s.metrics["treasury"] = 1000.0

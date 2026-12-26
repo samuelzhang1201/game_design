@@ -271,6 +271,22 @@ static func load_list(saved: Array, list: Array) -> void:
 		list.append(__loaded(of.new(), d))
 
 
+## Points as the save has them: [[x, y], …] whole numbers.
+static func to_pairs(points: Array) -> Array:
+	var out: Array = []
+	for p: Vector2i in points:
+		out.append([p.x, p.y])
+	return out
+
+
+## Points back from the save (a JSON number may come back a float).
+static func from_pairs(pairs: Array) -> Array:
+	var out: Array = []
+	for p: Array in pairs:
+		out.append(Vector2i(int(p[0]), int(p[1])))
+	return out
+
+
 # --- Copying ---------------------------------------------------------------------
 
 ## A record of its own with the same fields: neither sees the other's writes.

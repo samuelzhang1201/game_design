@@ -127,7 +127,7 @@ func test_a_regiment_is_in_the_province_it_marched_into() -> void:
 		return p != "" and p != home)
 	assert_ne(cell, -1)
 	var there := MapManors.province_of(repo, cell, s)
-	var m := ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
+	var m := MapCoords.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
 	var entry := Regiment.edit_of(s, code)
 	entry.x_m = m.x
 	entry.y_m = m.y

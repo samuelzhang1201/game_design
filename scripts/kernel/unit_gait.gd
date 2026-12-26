@@ -79,7 +79,7 @@ static func key_point(repo: DataRepository, state: GameState, code: String, entr
 	if state.foes.has(code) or ArmySystem.realm_of(repo, code, state) != repo.resolve_realm("player_realm"):
 		return ""
 	var dest := Vector2i(entry.dest_x_m, entry.dest_y_m)
-	var town := ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, dest))
+	var town := ArmyTerrain.town_at(repo, MapCoords.metres_to_pack(repo, dest))
 	if town == "" or not ArmyTasks.known_town(repo, state, town):
 		return ""
 	for sight: Sighting in state.sightings.values():
@@ -88,7 +88,7 @@ static func key_point(repo: DataRepository, state: GameState, code: String, entr
 				or sight.men <= 0 or age < 0 or age > int(repo.bal("ghost_keep_days")):
 			continue
 		var point := Vector2i(sight.x_m, sight.y_m)
-		if ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, point)) == town:
+		if ArmyTerrain.town_at(repo, MapCoords.metres_to_pack(repo, point)) == town:
 			return town
 	return ""
 

@@ -21,14 +21,14 @@ func before_each() -> void:
 	from = {}
 	for i: int in codes.size():
 		# coming from the west, the last code the northernmost
-		from[codes[i]] = ArmyRoute.metres_to_pack(repo, spot + Vector2i(-12000, 4000 * (1 - i)))
+		from[codes[i]] = MapCoords.metres_to_pack(repo, spot + Vector2i(-12000, 4000 * (1 - i)))
 
 
 func __placed() -> Dictionary:
 	var out := {}
-	var places := ArmyAbreast.places(repo, state, from, [], ArmyRoute.metres_to_pack(repo, spot))
+	var places := ArmyAbreast.places(repo, state, from, [], MapCoords.metres_to_pack(repo, spot))
 	for c: String in places:
-		out[c] = ArmyRoute.pack_to_metres(repo, places[c]) - spot
+		out[c] = MapCoords.pack_to_metres(repo, places[c]) - spot
 	return out
 
 

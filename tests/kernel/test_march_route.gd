@@ -95,10 +95,10 @@ func test_a_walk_never_changes_the_path_it_was_given() -> void:
 ## The pair form the save keeps ([[x, y], ...] whole numbers) and back.
 func test_the_saved_form_is_pairs_of_whole_metres() -> void:
 	var pts := _v([[1, 2], [3, 4]])
-	var saved := MarchRoute.to_pairs(pts)
+	var saved := StateRecord.to_pairs(pts)
 	assert_eq(saved, [[1, 2], [3, 4]])
 	assert_true(saved[0][0] is int)
-	assert_eq(MarchRoute.from_pairs([[1.0, 2.0], [3, 4]]), pts, "a JSON float reads back whole")
+	assert_eq(StateRecord.from_pairs([[1.0, 2.0], [3, 4]]), pts, "a JSON float reads back whole")
 
 
 ## The leg a point lies nearest, for a waypoint inserted where the line was

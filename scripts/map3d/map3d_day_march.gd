@@ -32,7 +32,7 @@ static func of(repo: DataRepository, state: GameState, code: String, meta: Dicti
 	var start := here if drawn != here and drawn.distance_to(here) > Map3DUnits.snap_m(repo, state, code, meta) else drawn
 	var way := PackedVector2Array()
 	for p: Vector2i in CourierSystem.day_path_of(repo, state, code, ground):
-		way.append(Map3DGeometry.pack_to_world(meta, ArmyRoute.metres_to_pack(repo, p)))
+		way.append(Map3DGeometry.pack_to_world(meta, MapCoords.metres_to_pack(repo, p)))
 	return Map3DDayMarch.new(start, way[way.size() - 1], share, way.slice(0, way.size() - 1))
 
 

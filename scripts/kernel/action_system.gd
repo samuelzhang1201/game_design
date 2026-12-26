@@ -200,7 +200,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 			var soon := HouseSummons.refusal(data, state, family, wanted)
 			if not Msg.is_ok(soon):
 				return soon
-			var fee := needs + float(CourierSystem.fee_gold(data, CourierSystem.ORDINARY))
+			var fee := needs + float(CourierSystem.fee_gold(data, CourierKind.ORDINARY))
 			if BattleOrders.available_gold(state) < fee:
 				return Msg.make("order.refused.no_gold", {"action": rule.named(), "gold": int(fee)})
 		"HOUSE_COUNTER":
@@ -308,7 +308,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				return Msg.make("order.refused.off_map")
 			if data.bal("spy_refuse_controlled") > 0.0 and SpySystem.is_controlled(data, state, to):
 				return Msg.make("order.refused.spy_own_lands")
-			if BattleOrders.available_gold(state) < needs + float(CourierSystem.fee_gold(data, CourierSystem.SPY)):
+			if BattleOrders.available_gold(state) < needs + float(CourierSystem.fee_gold(data, CourierKind.SPY)):
 				return Msg.make("order.refused.spy_no_fee")
 			# A spy out past the fuse is lost with his fee:
 			# refuse the ride he could never finish.
@@ -627,11 +627,11 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 				effects.append(Effect.Note.new("war_draft", Msg.make("outcome.army.draft_set_aside", {"regiment": code})))
 			var foe := String(req.params.get("foe", ""))
 			var dest := ArmyRoute.march_end(data, reg, Vector2(float(req.params["x"]), float(req.params["y"]))) if foe == "" \
-				else ArmyRoute.metres_to_pack(data, Units.at_m(data, state, foe))
+				else MapCoords.metres_to_pack(data, Units.at_m(data, state, foe))
 			var wps := waypoints_of(req).map(func(w: Vector2) -> Vector2: return ArmyRoute.march_end(data, reg, w))
 			if CourierSystem.carries_orders(reg):
-				var m := ArmyRoute.pack_to_metres(data, dest)
-				var through := wps.map(func(w: Vector2) -> Vector2i: return ArmyRoute.pack_to_metres(data, w))
+				var m := MapCoords.pack_to_metres(data, dest)
+				var through := wps.map(func(w: Vector2) -> Vector2i: return MapCoords.pack_to_metres(data, w))
 				_send_courier(state, effects, code, CourierOrder.March.new(m, foe, through), Msg.make("outcome.carry.march"))
 			else:
 				ArmyRoute.set_march(data, state, code, dest, wps)
@@ -723,9 +723,9 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 		FactionOrders.NEGOTIATE:
 			# The demand's decree is a decree like any other, its fees with it.
 			var asked := FactionOrders.decree_of(data, state, req.params)
-			effects.append_array(OrderCosts.charge(data, state, LawSystem.ACTION, ""))
+			effects.append_array(OrderCosts.charge(data, state, CourierOrder.Decree.ACTION, ""))
 			effects.append_array(FactionOrders.concede(data, state, req.params))
-			decreed = _decree(state, effects, ActionRequest.make(LawSystem.ACTION, asked))
+			decreed = _decree(state, effects, ActionRequest.make(CourierOrder.Decree.ACTION, asked))
 			var in_full := String(req.params["terms"]) == FactionOrders.ALL
 			_apply(state, effects, "legitimacy", data.bal("faction_concede_all_legitimacy" if in_full else "faction_concede_part_legitimacy"),
 				Msg.make("outcome.faction.gave_way" if in_full else "outcome.faction.gave_half"))
@@ -742,7 +742,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var to := Vector2(float(req.params["x"]), float(req.params["y"]))
 			var place: Variant = Intel.place_label(data, state, to)
 			var c := CourierSystem.dispatch_spy(data, state, to)
-			_apply(state, effects, "treasury", -float(CourierSystem.fee_gold(data, CourierSystem.SPY)),
+			_apply(state, effects, "treasury", -float(CourierSystem.fee_gold(data, CourierKind.SPY)),
 				Msg.make("outcome.spy.fee", {"place": place}))
 			var days := CourierSystem.days_left(data, state, c)
 			effects.append(Effect.Note.new("intel", Msg.make("outcome.spy.rides", {"place": place, "n": days})))
@@ -807,7 +807,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 		"HOUSE_SUMMON":
 			var family := HouseContract.find(data, state, str(req.params["house"]))
 			var c := HouseSummons.send(data, state, family, req.params.get("regiments", []))
-			_apply(state, effects, "treasury", -float(CourierSystem.fee_gold(data, CourierSystem.ORDINARY)),
+			_apply(state, effects, "treasury", -float(CourierSystem.fee_gold(data, CourierKind.ORDINARY)),
 				Msg.make("outcome.summons.fee", {"house": family}))
 			effects.append(Effect.Note.new("army", Msg.make("outcome.summons.rides",
 				{"house": family, "n": CourierSystem.days_left(data, state, c)})))
@@ -876,7 +876,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 		state.cooldowns[req.action_code] = state.tick + cd
 	var drift := __judge(state, req.action_code, sig_params, decreed)
 	if req.action_code == FactionOrders.NEGOTIATE:   # the law is judged beside the bargain
-		drift.append_array(__judge(state, LawSystem.ACTION, decreed, decreed))
+		drift.append_array(__judge(state, CourierOrder.Decree.ACTION, decreed, decreed))
 	if not decreed.is_empty() and not decreed.has("resend"):
 		drift.append_array(DevelopmentSystem.decree_opinions(data, state,
 			String(decreed["law"]), String(decreed["value"])))
@@ -983,13 +983,13 @@ func _send_courier(state: GameState, effects: Array[Effect], code: String, order
 		return delivered
 	var before := state.next_courier_id
 	var sent := CourierSystem.Sent.new()
-	sent.rider = CourierSystem.dispatch(data, state, CourierSystem.ORDINARY, code, order)
+	sent.rider = CourierSystem.dispatch(data, state, CourierKind.ORDINARY, code, order)
 	sent.order_id = sent.rider.id
 	var days := CourierSystem.days_left(data, state, sent.rider)
 	if state.next_courier_id == before:
 		effects.append(Effect.Note.new("army", Msg.make("outcome.courier.carries_too", {"regiment": code, "what": what, "n": days})))
 		return sent
-	_apply(state, effects, "treasury", -float(CourierSystem.fee_gold(data, CourierSystem.ORDINARY)),
+	_apply(state, effects, "treasury", -float(CourierSystem.fee_gold(data, CourierKind.ORDINARY)),
 		Msg.make("outcome.courier.fee", {"regiment": code}))
 	effects.append(Effect.Note.new("army", Msg.make("outcome.courier.rides", {"regiment": code, "what": what, "n": days})))
 	return sent
@@ -1001,11 +1001,11 @@ func _send_courier(state: GameState, effects: Array[Effect], code: String, order
 ## supply TOWN as the order's own courier.
 func _send_supply(state: GameState, effects: Array[Effect], code: String, order: CourierOrder.Supply, town: String,
 		with_column: bool, to_column: Variant, to_town: Variant) -> CourierSystem.Sent:
-	if with_column or CourierSystem.joinable(state, CourierSystem.ORDINARY, code, order) != null:
+	if with_column or CourierSystem.joinable(state, CourierKind.ORDINARY, code, order) != null:
 		return _send_courier(state, effects, code, order, to_column)
 	order.to_town = town
 	var sent := CourierSystem.Sent.new()
-	sent.rider = CourierSystem.dispatch_to(data, state, CourierSystem.ORDINARY, code, order,
+	sent.rider = CourierSystem.dispatch_to(data, state, CourierKind.ORDINARY, code, order,
 		data.burgs[town].at)
 	sent.order_id = sent.rider.id
 	_courier_fee(state, effects, sent.rider, to_town)
@@ -1047,7 +1047,7 @@ static func send_decree(repo: DataRepository, state: GameState, effects: Array[E
 			Msg.make("outcome.decree.cost", {"law": law}), d.line_of("cost_ops")))
 	var sent := LawSystem.decree(repo, state, law, value)
 	var n := sent.size()
-	_apply(state, effects, "treasury", -float(n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)),
+	_apply(state, effects, "treasury", -float(n * CourierSystem.fee_gold(repo, CourierKind.ORDINARY)),
 		Msg.make("outcome.decree.couriers", {"n": n, "law": law}))
 	var last := 0
 	for c in sent:
@@ -1062,7 +1062,7 @@ static func send_decree(repo: DataRepository, state: GameState, effects: Array[E
 
 ## A supply courier's fee and the army line saying when he gets there.
 func _courier_fee(state: GameState, effects: Array[Effect], c: Courier, what: Variant) -> void:
-	_apply(state, effects, "treasury", -float(CourierSystem.fee_gold(data, CourierSystem.ORDINARY)),
+	_apply(state, effects, "treasury", -float(CourierSystem.fee_gold(data, CourierKind.ORDINARY)),
 		Msg.make("outcome.courier.fee_to", {"what": what}))
 	var days := CourierSystem.days_left(data, state, c)
 	effects.append(Effect.Note.new("army", Msg.make("outcome.courier.rides_to", {"what": what, "n": days})))

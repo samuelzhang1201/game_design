@@ -39,7 +39,7 @@ func test_a_foes_strength_is_the_estimate_in_quarters() -> void:
 		Personnel.move(repo, state, foe, "fit", "dead", before - men)
 		before = men
 		var known := KnownStrength.of(repo, state, battle, foe)
-		var about := Sighting.about(repo, men, int(repo.bal("player_sight_estimate_quality")), 0)
+		var about := Sight.about(repo, men, int(repo.bal("player_sight_estimate_quality")), 0)
 		assert_true(known.estimate)
 		assert_eq(known.men % 250, 0, "%d men: whole quarters of a full unit" % men)
 		assert_gt(known.men, 0, "a foe that stands is never shown as gone")

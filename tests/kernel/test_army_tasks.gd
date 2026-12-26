@@ -67,8 +67,8 @@ func test_refusals_name_their_keys() -> void:
 		[{"radius_m": int(repo.bal("task_max_radius_m")) + 1}, "bad_radius"],
 		[{"center_x_m": -1}, "off_map"],
 		# the map is half-open: x = width × metres-per-px is already off it
-		[{"center_x_m": int(float(repo.map_info.get("width", "0"))) * ArmyRoute.metres_per_pack_px(repo)}, "off_map"],
-		[{"center_y_m": int(float(repo.map_info.get("height", "0"))) * ArmyRoute.metres_per_pack_px(repo)}, "off_map"],
+		[{"center_x_m": int(float(repo.map_info.get("width", "0"))) * MapCoords.metres_per_pack_px(repo)}, "off_map"],
+		[{"center_y_m": int(float(repo.map_info.get("height", "0"))) * MapCoords.metres_per_pack_px(repo)}, "off_map"],
 		[{"kind": "raid", "encounter_policy": "keep_distance"}, "bad_policy"],
 		[{"kind": "destroy"}, "destroy_no_kind"],
 	]
@@ -128,17 +128,17 @@ func test_courier_only_beyond_the_kings_range() -> void:
 	s.king_state.x_m = at.x + int(repo.bal("king_command_radius_m")) + 1
 	var far := ArmyTasks.preview(repo, s, realm, _task("search", at, 3000))
 	assert_true(far.courier)
-	assert_eq(far.gold, near.gold + CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
+	assert_eq(far.gold, near.gold + CourierSystem.fee_gold(repo, CourierKind.ORDINARY))
 	assert_eq(far.cells, TaskCoverage.cells_in_circle(repo, at, 3000).size())
 	assert_eq(far.units[0].code, unit)
 
 
 func test_a_forbidding_law_is_listed_for_a_raid_only() -> void:
 	var at := _unit_m()
-	LawsHeld.follow(s, LawSystem.UNIT_PREFIX + unit, "plunder", LawVersion.new("forbid", 1))
+	LawsHeld.follow(s, LawsHeld.UNIT_PREFIX + unit, "plunder", LawVersion.new("forbid", 1))
 	assert_eq(ArmyTasks.preview(repo, s, realm, _task("raid", at, 3000)).law_limits, [Msg.make("order.limit.law_plunder")])
 	assert_eq(ArmyTasks.preview(repo, s, realm, _task("search", at, 3000)).law_limits, [])
-	LawsHeld.follow(s, LawSystem.UNIT_PREFIX + unit, "plunder", LawVersion.new("allow", 2))
+	LawsHeld.follow(s, LawsHeld.UNIT_PREFIX + unit, "plunder", LawVersion.new("allow", 2))
 	assert_eq(ArmyTasks.preview(repo, s, realm, _task("raid", at, 3000)).law_limits, [])
 
 

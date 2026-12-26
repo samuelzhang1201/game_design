@@ -82,7 +82,7 @@ func test_new_campaign_spawns_every_host() -> void:
 		assert_true(s.ai_hosts.has(code), code)
 		assert_eq(s.ai_hosts[code].to_dict(), {"mode": "ASSEMBLE", "target_kind": "", "target_id": "",
 			"think_day": 0, "plunder": 0}, "the mind of " + code)
-		var start := ArmyRoute.pack_to_metres(repo, h.start_px)
+		var start := MapCoords.pack_to_metres(repo, h.start_px)
 		var first := true
 		for rc: String in EnemyAi.host_units(repo, s, h):
 			seen += 1
@@ -177,8 +177,8 @@ func test_a_foe_is_seated_once_at_its_foe_position() -> void:
 	var rc := String(EnemyAi.host_units(repo, s, h)[0])
 	var reg := Units.row(repo, rc, s)
 	var at := ArmyRoute.position_of(repo, s, reg)
-	var start := ArmyRoute.pack_to_metres(repo, h.start_px)
-	assert_eq(ArmyRoute.pack_to_metres(repo, at), start, "every reader finds the first unit at the assembly point")
+	var start := MapCoords.pack_to_metres(repo, h.start_px)
+	assert_eq(MapCoords.pack_to_metres(repo, at), start, "every reader finds the first unit at the assembly point")
 	# no town of the raider realm keeps a raised unit on its seat or in its
 	# camp: a seat one held went to the camp it left (ArmyGround.refill)
 	var raider := repo.resolve_realm("raider_realm")
@@ -199,17 +199,17 @@ func test_a_foe_is_seated_once_at_its_foe_position() -> void:
 	var here := 0
 	var on_point := 0
 	for hs: Array in hostiles:
-		var m := ArmyRoute.pack_to_metres(repo, hs[0])
+		var m := MapCoords.pack_to_metres(repo, hs[0])
 		if m == start:
 			on_point += 1
 		if Vector2(m - start).length() <= 3.0 * float(repo.bal("army_slot_spacing_m")) + 100.0:   # the units are spread round the point (clearance)
 			here += 1
 	assert_eq(on_point, 1, "the first unit stands on its point")
 	assert_gte(here, EnemyAi.host_units(repo, s, h).size(), "the host is round its point")
-	var old_home := ArmyRoute.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
+	var old_home := MapCoords.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
 	if old_home != start:
 		for hs: Array in hostiles:
-			assert_ne(ArmyRoute.pack_to_metres(repo, hs[0]), old_home, "no ghost left at the pack's own quarters")
+			assert_ne(MapCoords.pack_to_metres(repo, hs[0]), old_home, "no ghost left at the pack's own quarters")
 	assert_eq(hostiles.size(), MapRegiments.regiments_of(repo, raider, s).size(), "each unit once")
 
 

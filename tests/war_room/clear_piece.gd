@@ -81,7 +81,7 @@ static func stand_alone(view: WarRoomView, repo: DataRepository, state: GameStat
 				best_d = d
 				best = at
 	ArmySystem.ensure(repo, state)
-	var m := ArmyRoute.pack_to_metres(repo, best)
+	var m := MapCoords.pack_to_metres(repo, best)
 	Regiment.edit_of(state, code).x_m = m.x
 	Regiment.edit_of(state, code).y_m = m.y
 	view.refresh()

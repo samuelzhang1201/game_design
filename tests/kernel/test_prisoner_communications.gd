@@ -10,7 +10,7 @@ func before_each() -> void:
 	repo.balance.king_command_radius_m = 1
 	state.battles.clear()  # the battle they were taken in is over
 	var cap := String(repo.kingdoms[buyer].capital_burg)
-	var at := ArmyRoute.metres_to_pack(repo, Vector2i(1000, 0))
+	var at := MapCoords.metres_to_pack(repo, Vector2i(1000, 0))
 	repo.burgs[cap].at = at
 
 func _day() -> void:
@@ -45,7 +45,7 @@ func test_production_offer_needs_return_delivery_before_consent() -> void:
 	assert_true(offered.ok, str(offered.to_dict()))
 	assert_eq(state.couriers.size(), 1)
 	assert_eq(state.prisoner_proposals.ransom52.valuation.asking_gold, 600)
-	var fee := 1 + CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)
+	var fee := 1 + CourierSystem.fee_gold(repo, CourierKind.ORDINARY)
 	assert_eq(int(state.metrics.treasury), 100 - fee)
 	_day()
 	assert_eq(state.couriers.size(), 1, "The same physical rider carries the response")
@@ -112,7 +112,7 @@ func test_remote_fulfillment_moves_money_once_and_receipt_follows_king() -> void
 	assert_eq(state.prisoner_proposals.ransom52.communications.fulfillment.phase, "riding")
 	assert_eq(int(state.prisoner_batches[batch_id].nobles), 60)
 	assert_null(_view().result)
-	assert_eq(int(state.metrics.treasury), funds - 1 - CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
+	assert_eq(int(state.metrics.treasury), funds - 1 - CourierSystem.fee_gold(repo, CourierKind.ORDINARY))
 	_day()
 	assert_eq(int(state.prisoner_batches[batch_id].nobles), 50)
 	assert_eq(int(state.unit_prize_gold.holder), 30)
@@ -123,7 +123,7 @@ func test_remote_fulfillment_moves_money_once_and_receipt_follows_king() -> void
 	_day()
 	assert_eq(_view().status, "fulfilled")
 	assert_eq(int(_view().result.released), 10)
-	assert_eq(int(state.metrics.treasury), funds - 1 - CourierSystem.fee_gold(repo, CourierSystem.ORDINARY) + 70)
+	assert_eq(int(state.metrics.treasury), funds - 1 - CourierSystem.fee_gold(repo, CourierKind.ORDINARY) + 70)
 	assert_false(state.regiments.holder.holds("order_id"))
 	var before := state.to_dict()
 	assert_eq(_act("PRISONER_SETTLE", {"proposal_id": "ransom52"}).to_dict(), sent.to_dict())
@@ -303,7 +303,7 @@ func test_ransom_checks_actual_payer_funds_for_every_responding_holder() -> void
 	var second := _second_capture(other, buyer, 10)
 	state.world[_treasury(other)] = 0
 	var cap := String(repo.kingdoms[other].capital_burg)
-	var at := ArmyRoute.metres_to_pack(repo, Vector2i(1000, 0))
+	var at := MapCoords.metres_to_pack(repo, Vector2i(1000, 0))
 	repo.burgs[cap].at = at
 	var proposal := _proposal("multiple")
 	proposal.batches.append({"batch_id": second, "count": 10, "wounded_count": 0})
@@ -344,7 +344,7 @@ func test_later_response_preserves_another_partys_delivery_failure() -> void:
 	var other := repo.resolve_realm("neighbor_realm")
 	var second := _second_capture(other, buyer, 10)
 	var cap := String(repo.kingdoms[other].capital_burg)
-	var at := ArmyRoute.metres_to_pack(repo, Vector2i(1000, 0))
+	var at := MapCoords.metres_to_pack(repo, Vector2i(1000, 0))
 	repo.burgs[cap].at = at
 	var proposal := _proposal("partial")
 	proposal.batches.append({"batch_id": second, "count": 10, "wounded_count": 0})

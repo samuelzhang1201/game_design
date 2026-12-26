@@ -13,7 +13,7 @@ class Reading:
 	var shaken := false  ## an own unit close to breaking, as far as the king knows
 
 
-## `code`'s strength in `battle`. A foe's is the seers' estimate (Sighting.about) in whole steps. An
+## `code`'s strength in `battle`. A foe's is the seers' estimate (Sight.about) in whole steps. An
 ## own unit out of the king's reach stands as its last report has it, before the first as it came (a
 ## battle that never counted it in: as it is).
 static func of(repo: DataRepository, state: GameState, battle: Battle, code: String) -> Reading:
@@ -21,7 +21,7 @@ static func of(repo: DataRepository, state: GameState, battle: Battle, code: Str
 	if ArmySystem.is_foe(state, code) and not Intel.dev_all:
 		var came := __brought(battle.book.personnel_entries, code, ["fit", "wounded"])
 		out.estimate = true
-		out.men = __stepped(repo, Sighting.men_of(repo, state, code))
+		out.men = __stepped(repo, Sight.men_of(repo, state, code))
 		out.brought = maxi(out.men, __stepped(repo, came))
 		return out
 	out.brought = __brought(battle.book.personnel_entries, code, ["fit"])
@@ -94,5 +94,5 @@ static func __stepped(repo: DataRepository, men: int) -> int:
 		return 0
 	var full := int(repo.bal("battle_unit_full_men"))
 	var steps := int(repo.bal("battle_foe_strength_steps"))
-	var about := Sighting.about(repo, men, int(repo.bal("player_sight_estimate_quality")), 0)
+	var about := Sight.about(repo, men, int(repo.bal("player_sight_estimate_quality")), 0)
 	return clampi((about * steps + full / 2) / full, 1, steps) * full / steps

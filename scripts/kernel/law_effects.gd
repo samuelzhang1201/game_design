@@ -83,7 +83,7 @@ static func once_lines(repo: DataRepository, state: GameState, law: String, old_
 		if is_zero_approx(delta):
 			continue
 		if place == "":
-			place = LawSystem.place_label(repo, state, LawSystem.PROVINCE_PREFIX + province)
+			place = LawSystem.place_label(repo, state, LawsHeld.PROVINCE_PREFIX + province)
 		var whole := metric in WHOLE_POOLS
 		out.append(Change.OfMetric.new(metric, delta, Msg.make(
 			"law.reason.once" if whole else "law.reason.once_tenths", {

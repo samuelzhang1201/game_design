@@ -101,7 +101,7 @@ func test_left_alone_the_houses_turn_the_foray_back() -> void:
 
 ## The riders of the foray the crown sees now, those already turning for home left out.
 func _riders_seen() -> Array:
-	return Sighting.seen_foes(session.kernel.data, _state()).filter(func(c: String) -> bool:
+	return Sight.seen_foes(session.kernel.data, _state()).filter(func(c: String) -> bool:
 		return _state().foes[c].host == _foray() \
 			and not BattleRetreat.homeward(_state(), c))
 
@@ -150,11 +150,11 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 				to = Units.at_m(data, _state(), riders[0])
 			elif not (run["gathering"] as Dictionary).has(code):
 				run["gathering"][code] = true
-				to = Play.town_m(data, TownStores.nearest(data, ArmyRoute.metres_to_pack(data,
+				to = Play.town_m(data, TownStores.nearest(data, MapCoords.metres_to_pack(data,
 					EnemyAi.home_m(data, _state(), _foray())), TownStores.realm_towns(data, _state())))
 			else:
 				continue
-			var at := ArmyRoute.metres_to_pack(data, to)
+			var at := MapCoords.metres_to_pack(data, to)
 			order.merge({"x": at.x, "y": at.y})
 			session.run(&"try_execute", [ActionRequest.make("ARMY_MARCH", order)]))
 	var data := session.kernel.data

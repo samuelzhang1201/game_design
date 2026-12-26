@@ -64,7 +64,7 @@ func test_a_regiment_is_in_a_town_within_its_reach() -> void:
 	assert_ne(town, "", "the pack has a town standing alone")
 	var reach := ArmyTerrain.town_reach_px(repo, repo.burgs[town])
 	var km := float(repo.army_town_reach["town"])
-	assert_almost_eq(reach * float(ArmyRoute.metres_per_pack_px(repo)), km * 1000.0, 0.01,
+	assert_almost_eq(reach * float(MapCoords.metres_per_pack_px(repo)), km * 1000.0, 0.01,
 		"the reach is the table's km on the pack's measure")
 	var k := repo.burgs[town].kingdom_code
 	assert_eq(ArmyTerrain.town_of(repo, _reg_at(_xy(town), k)), town, "at its point")
@@ -170,7 +170,7 @@ func test_the_works_follow_the_regiment() -> void:
 		# so the arrival takes it
 		ArmyRoute.set_march(repo, s, code, at)
 		s.town_seat.erase(ArmyTerrain.town_at(repo, at))
-		var m := ArmyRoute.pack_to_metres(repo, at)
+		var m := MapCoords.pack_to_metres(repo, at)
 		Regiment.edit_of(s, code).x_m = m.x
 		Regiment.edit_of(s, code).y_m = m.y
 		ArmyMarch.march_day(repo, s)
@@ -226,7 +226,7 @@ func test_a_garrison_is_the_held_town_it_stands_in() -> void:
 			break
 	ArmyRoute.set_march(repo, s, code, _xy(town))
 	s.town_seat.erase(town)
-	var m := ArmyRoute.pack_to_metres(repo, _xy(town))
+	var m := MapCoords.pack_to_metres(repo, _xy(town))
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
 	assert_eq(ArmyMarch.march_day(repo, s), [code], "it arrives")
@@ -239,7 +239,7 @@ func test_a_halt_in_the_open_is_a_field_camp() -> void:
 	assert_true(field.x >= 0.0, "the crown's province has open country")
 	# marched out of its town and halted on the road in the open
 	ArmyRoute.set_march(repo, s, code, field)
-	var m := ArmyRoute.pack_to_metres(repo, field)
+	var m := MapCoords.pack_to_metres(repo, field)
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
 	ArmyRoute.set_garrison(repo, s, code)
@@ -278,7 +278,7 @@ func test_a_road_is_found_within_its_reach_and_not_beyond() -> void:
 	var p := _a_road_point()
 	assert_true(p.x >= 0.0, "the pack has roads")
 	assert_eq(ArmyTerrain.road_at(repo, p), "road")
-	var reach := repo.bal("army_road_reach_m") / float(ArmyRoute.metres_per_pack_px(repo))
+	var reach := repo.bal("army_road_reach_m") / float(MapCoords.metres_per_pack_px(repo))
 	# straight off the road, far past the reach, until no route is near
 	var far := Vector2(-1, -1)
 	for i in range(1, 200):
@@ -367,7 +367,7 @@ func test_the_days_out_are_the_days_it_takes() -> void:
 	# a full train, so the stores stay above the low mark however the use moves with the ground
 	Regiment.edit_of(s, code).supplies = ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, s))
 	# a town of the realm some five days' clear march away
-	var want := 5.0 * float(ArmyRoute.day_step_m(repo, s, code)) / float(ArmyRoute.metres_per_pack_px(repo))
+	var want := 5.0 * float(ArmyRoute.day_step_m(repo, s, code)) / float(MapCoords.metres_per_pack_px(repo))
 	var dest := home
 	for b: String in repo.burgs:
 		if repo.burgs[b].kingdom_code == reg.kingdom_code \

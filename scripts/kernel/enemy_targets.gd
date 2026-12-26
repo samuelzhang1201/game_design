@@ -155,11 +155,11 @@ static func anchor_of(repo: DataRepository, state: GameState, host_code: String)
 ## A target's point in whole metres: a town's burg, a manor's cell centre.
 static func target_point_m(repo: DataRepository, kind: String, id: String) -> Vector2i:
 	if kind == EnemyAi.KIND_TOWN:
-		return ArmyGround.town_point_m(repo, id) if repo.burgs.has(id) else ArmyRoute.pack_to_metres(repo, Vector2.ZERO)
+		return ArmyGround.town_point_m(repo, id) if repo.burgs.has(id) else MapCoords.pack_to_metres(repo, Vector2.ZERO)
 	var cell := int(id)
 	if not repo.cells.has(cell):
 		return Vector2i.ZERO
-	return ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
+	return MapCoords.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
 
 
 ## A target's manor cell: a manor's own, a town's the manor that carries its
@@ -257,7 +257,7 @@ static func _days(repo: DataRepository, state: GameState, anchor: String, c: Dic
 		return 0
 	var to := target_point_m(repo, String(c["kind"]), String(c["id"]))
 	return ArmyRoute.march_days_between(repo, state, anchor,
-		ArmyRoute.position_of(repo, state, Units.row(repo, anchor, state)), ArmyRoute.metres_to_pack(repo, to),
+		ArmyRoute.position_of(repo, state, Units.row(repo, anchor, state)), MapCoords.metres_to_pack(repo, to),
 		-1, [], -1, max_days)
 
 

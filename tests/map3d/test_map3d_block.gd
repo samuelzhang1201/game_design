@@ -176,7 +176,7 @@ func _layer(repo: DataRepository, state: GameState, at_m: Vector2i) -> Map3DLaye
 	ctx.cam.view_size = Vector2(2560, 1600)
 	ctx.cam.camera = Camera3D.new()
 	add_child_autofree(ctx.cam.camera)
-	var here := ctx.to_world(ArmyRoute.metres_to_pack(repo, at_m))
+	var here := ctx.to_world(MapCoords.metres_to_pack(repo, at_m))
 	ctx.cam.camera.position = Vector3(here.x, 500, here.y + 500)
 	ctx.cam.camera.look_at(Vector3(here.x, 0, here.y))
 	var layer := Map3DLayerUnits.new()

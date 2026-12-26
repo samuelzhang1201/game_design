@@ -92,7 +92,7 @@ func test_the_map_is_told_each_battle_of_the_crowns_once() -> void:
 	assert_eq(fields.size(), 1)
 	assert_eq(fields[0].id, battle.id)
 	assert_true(String(battle.def.units[0]) in fields[0].units)
-	var seen: Array = Sighting.seen_foes(repo, state)
+	var seen: Array = Sight.seen_foes(repo, state)
 	for code: String in fields[0].units:
 		assert_true(not ArmySystem.is_foe(state, code) or code in seen, "a foe out of sight is not told")
 	battle.def.units.assign([])
@@ -103,7 +103,7 @@ func test_a_seen_foe_in_a_fought_battle_fights_without_telling_its_order() -> vo
 	var enemy := String(battle.att.units[0])
 	battle.rounds = 1
 	var realm := repo.resolve_realm("player_realm")
-	assert_true(enemy in Sighting.seen_foes(repo, state), "the fixture's foe stands in sight")
+	assert_true(enemy in Sight.seen_foes(repo, state), "the fixture's foe stands in sight")
 	var map_view: BattleMapView = presentation.map_snapshot(repo, state, realm)
 	assert_eq(map_view.map_units.get(enemy, ""), "ATTACK")
 	var before: Variant = Rows.of(map_view)
@@ -169,7 +169,7 @@ func test_parley_decision_view_names_men_odds_and_worst() -> void:
 	assert_eq(view.kind, "parley")
 	assert_eq(view.step, "duel")
 	assert_null(view.enemy, "no call: no enemy man")
-	assert_eq(view.place_pack, ArmyRoute.metres_to_pack(repo, Vector2i(int(b.spot.place_x_m), int(b.spot.place_y_m))))
+	assert_eq(view.place_pack, MapCoords.metres_to_pack(repo, Vector2i(int(b.spot.place_x_m), int(b.spot.place_y_m))))
 	var man: BattleView.Man = view.options[0].man
 	var id := String(pending.choices[0]).trim_prefix("champion:")
 	assert_eq(man.id, id)

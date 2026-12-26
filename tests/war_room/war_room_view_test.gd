@@ -99,7 +99,7 @@ func _lay_with(n: int) -> bool:
 	var base := ArmyRoute.position_of(repo, state, Units.row(repo, codes[0], state))
 	var k := WarSheets.px_per_unit(repo)   # pack px a km
 	for i in n:
-		var m := ArmyRoute.pack_to_metres(repo, base + Vector2(7.0 * (i + 1), 4.0) * k)
+		var m := MapCoords.pack_to_metres(repo, base + Vector2(7.0 * (i + 1), 4.0) * k)
 		Regiment.edit_of(state, codes[i]).x_m = m.x
 		Regiment.edit_of(state, codes[i]).y_m = m.y
 	view.lay_sheet(WarSheets.sheet_of(repo, base + Vector2(7.0, 4.0) * k))

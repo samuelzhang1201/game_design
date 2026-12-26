@@ -46,7 +46,7 @@ func _taken() -> GameState:
 	s.ai_hosts[main].mode = EnemyAi.MODE_SIEGE
 	s.ai_hosts[main].aim(EnemyAi.KIND_TOWN, town)
 	EnemyHostMarch.ensure_deployments(repo, s)
-	Siege.ensure_for(repo, s, main).set_progress(1000)
+	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
 	SiegeSystem.settle_day(repo, s, [])
 	assert_eq(s.ai_hosts[main].mode, EnemyAi.MODE_HOLD, "the town is taken")
 	return s

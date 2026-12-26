@@ -72,7 +72,7 @@ func _occupied() -> Dictionary:
 	var before := {}
 	for cell: int in SiegeSystem.taken_cells(repo, s, town):
 		before[cell] = MapManors.owner_of(repo, s, cell)
-	Siege.ensure_for(repo, s, main).set_progress(1000)
+	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
 	SiegeSystem.settle_day(repo, s, [])
 	assert_eq(String(mind.mode), "HOLD", "the host holds the town")
 	Play.place(repo, s, g, away, ArmySystem.ORDER_STANDBY)   # the garrison that marched out, gone
@@ -82,7 +82,7 @@ func _occupied() -> Dictionary:
 ## A crown unit stationed at `town` under a crown record: the record's id.
 func _crown_besieges(s: GameState, town: String, unit: String) -> String:
 	Play.place(repo, s, unit, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
-	return Siege.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
+	return SiegeOpening.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
 
 
 ## --- the occupation ---------------------------------------------------------
@@ -120,11 +120,11 @@ func test_old_mind_occupation_migrates_once() -> void:
 	mind.extra["occupied"] = (occ["cells"] as Dictionary).duplicate()
 	mind.extra["occupied_house"] = occ["house"]
 	s.occupations.clear()
-	Siege.migrate(repo, s)
+	SiegeOpening.migrate(repo, s)
 	assert_eq(StateRecord.save_table(s.occupations), {town: occ}, "the mind's occupation, as capture writes it")
 	assert_false(mind.extra.has("occupied") or mind.extra.has("occupied_house"), "the old keys go")
 	assert_not_null(s.military_migration.occupation, "logged")
-	Siege.migrate(repo, s)
+	SiegeOpening.migrate(repo, s)
 	assert_eq(StateRecord.save_table(s.occupations), {town: occ}, "a second run changes nothing")
 
 

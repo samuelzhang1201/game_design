@@ -16,11 +16,6 @@ extends RefCounted
 ## so the column acts on it from the next day. Every day count shown is a count of day-ends, the day
 ## the clock is started on being the first.
 
-const ORDINARY := "ordinary"
-const SECRET := "secret"
-const SPY := "spy"
-const KING_REPORT := "king_report"
-
 
 ## What came of an order that reached its unit: what a receipt says of it, and the wagons it set rolling.
 class Delivery:
@@ -82,7 +77,7 @@ static func day_budget(repo: DataRepository, kind: String) -> int:
 ## then any province by code.
 static func origin(repo: DataRepository, state: GameState) -> Vector2:
 	if state.king_state.is_placed():
-		return ArmyRoute.metres_to_pack(repo, KingSystem.position(state))
+		return MapCoords.metres_to_pack(repo, KingSystem.position(state))
 	var realm := repo.resolve_realm("player_realm")
 	var capital := repo.capital_of(realm)
 	if capital != null and _holds(repo, state, capital.province_code, realm):
@@ -126,8 +121,8 @@ static func _holds(repo: DataRepository, state: GameState, province: String, rea
 ## scarps by MarchPath's water-open grid. Farther than
 ## courier_offroad_max_km from any node: one such leg.
 static func path_between(repo: DataRepository, from_px: Vector2, to_px: Vector2) -> Array:
-	var a := ArmyRoute.pack_to_metres(repo, from_px)
-	var b := ArmyRoute.pack_to_metres(repo, to_px)
+	var a := MapCoords.pack_to_metres(repo, from_px)
+	var b := MapCoords.pack_to_metres(repo, to_px)
 	var g := RoadGraph.courier_of_pack(repo)
 	var grid := MarchPath.of_pack(repo, true)
 	var reach := float(repo.bal("courier_offroad_max_km")) * 1000.0
@@ -158,7 +153,7 @@ static func need_along(repo: DataRepository, state: GameState, from_m: Vector2i,
 	var here := from_m
 	for p: Array in path:
 		var to := Vector2i(int(p[0]), int(p[1]))
-		var wx := Weather.at(repo, state, ArmyRoute.metres_to_pack(repo, here), abs_day)
+		var wx := Weather.at(repo, state, MapCoords.metres_to_pack(repo, here), abs_day)
 		need += RoadGraph.stretch_need(int(round(Vector2(here).distance_to(Vector2(to)))),
 			stretch_factor(repo, String(p[2]), here, wx))
 		here = to
@@ -199,7 +194,7 @@ static func dispatch_to(repo: DataRepository, state: GameState, kind: String, co
 ## A spy bound for a point: a courier whose target is
 ## the point itself; his road is set once and never re-aimed.
 static func dispatch_spy(repo: DataRepository, state: GameState, to_px: Vector2) -> Courier:
-	return __set_out(repo, state, SPY, "", CourierOrder.new("SPY_SEND"), origin(repo, state), to_px)
+	return __set_out(repo, state, CourierKind.SPY, "", CourierOrder.new("SPY_SEND"), origin(repo, state), to_px)
 
 
 ## A battle report rides from the battle to the king's current position. Its
@@ -212,17 +207,17 @@ static func dispatch_king_report(repo: DataRepository, state: GameState, battle_
 		return null
 	var from := Vector2i(int(battle_event.get("place_x_m", 0)), int(battle_event.get("place_y_m", 0))) if told else battle.at()
 	var place: Variant = BattleSystem.place_label(repo, state, String(battle_event.get("town", "")) if told else battle.town, from)
-	return __set_out(repo, state, KING_REPORT, "",
+	return __set_out(repo, state, CourierKind.KING_REPORT, "",
 		CourierOrder.Report.new(battle_id, report.clone() as KingReport, place),
-		ArmyRoute.metres_to_pack(repo, from), ArmyRoute.metres_to_pack(repo, KingSystem.position(state)))
+		MapCoords.metres_to_pack(repo, from), MapCoords.metres_to_pack(repo, KingSystem.position(state)))
 
 
 ## A new courier with `order`, who leaves `from` today for `to`, pack px.
 static func __set_out(repo: DataRepository, state: GameState, kind: String, target: String, order: CourierOrder,
 		from: Vector2, to: Vector2) -> Courier:
 	state.next_courier_id += 1
-	var c := Courier.new(state.next_courier_id, kind, target, ArmyRoute.pack_to_metres(repo, from),
-		ArmyRoute.pack_to_metres(repo, to), state.absolute_day())
+	var c := Courier.new(state.next_courier_id, kind, target, MapCoords.pack_to_metres(repo, from),
+		MapCoords.pack_to_metres(repo, to), state.absolute_day())
 	c.path = path_between(repo, from, to)
 	c.orders = [order]
 	state.couriers.append(c)
@@ -255,7 +250,7 @@ static func deliver_local(repo: DataRepository, state: GameState, code: String, 
 ## (CourierOrder.rides_alone; `order` null: an order like any other). The newest only, so the orders a
 ## column receives keep the order they were given in.
 static func joinable(state: GameState, kind: String, code: String, order: CourierOrder = null) -> Courier:
-	if kind == SPY or (order != null and order.rides_alone()):
+	if kind == CourierKind.SPY or (order != null and order.rides_alone()):
 		return null
 	var newest: Courier = null
 	for c in state.couriers:
@@ -297,7 +292,7 @@ static func days_left(repo: DataRepository, state: GameState, c: Courier) -> int
 static func spy_eta_days(repo: DataRepository, state: GameState, to_px: Vector2) -> int:
 	var from := origin(repo, state)
 	var path := path_between(repo, from, to_px)
-	return days_for(repo, SPY, need_along(repo, state, ArmyRoute.pack_to_metres(repo, from),
+	return days_for(repo, CourierKind.SPY, need_along(repo, state, MapCoords.pack_to_metres(repo, from),
 		path, _ride_day_of(state)))
 
 
@@ -310,7 +305,7 @@ static func eta_days(repo: DataRepository, state: GameState, kind: String, code:
 		return 0
 	var from := origin(repo, state)
 	var path := path_between(repo, from, ArmyRoute.position_of(repo, state, reg))
-	return days_for(repo, kind, need_along(repo, state, ArmyRoute.pack_to_metres(repo, from),
+	return days_for(repo, kind, need_along(repo, state, MapCoords.pack_to_metres(repo, from),
 		path, _ride_day_of(state)))
 
 
@@ -319,7 +314,7 @@ static func eta_days(repo: DataRepository, state: GameState, kind: String, code:
 static func eta_days_to(repo: DataRepository, state: GameState, kind: String, to_px: Vector2) -> int:
 	var from := origin(repo, state)
 	var path := path_between(repo, from, to_px)
-	return days_for(repo, kind, need_along(repo, state, ArmyRoute.pack_to_metres(repo, from),
+	return days_for(repo, kind, need_along(repo, state, MapCoords.pack_to_metres(repo, from),
 		path, _ride_day_of(state)))
 
 
@@ -337,7 +332,7 @@ static func arrival_days(repo: DataRepository, state: GameState, code: String, d
 	if reg == null or ArmyRoute.day_march_m(repo, state, code) <= 0:
 		return 0
 	if ride < 0:
-		ride = eta_days(repo, state, ORDINARY, code) if carries_orders(reg) \
+		ride = eta_days(repo, state, CourierKind.ORDINARY, code) if carries_orders(reg) \
 			and not KingSystem.can_command(repo, state, code) else 0
 	var from := from_px if from_px.x >= 0.0 else ArmyRoute.position_of(repo, state, reg)
 	# the march walked over its own ground and weather, from the day it starts
@@ -423,7 +418,7 @@ static func __aim_anew(repo: DataRepository, state: GameState, c: Courier) -> vo
 		var king := KingSystem.position(state)
 		if king != c.aim():
 			c.aim_at(king)
-			c.path = path_between(repo, ArmyRoute.metres_to_pack(repo, c.at()), ArmyRoute.metres_to_pack(repo, king))
+			c.path = path_between(repo, MapCoords.metres_to_pack(repo, c.at()), MapCoords.metres_to_pack(repo, king))
 	elif not c.fixed_point():
 		reaim(repo, state, c)
 
@@ -512,7 +507,7 @@ static func advance(repo: DataRepository, state: GameState, c: Courier, today: i
 	# a stretch needing nothing (no length) is passed even on a spent pace
 	while not path.is_empty():
 		var to := Vector2i(int(path[0][0]), int(path[0][1]))
-		var wx := Weather.at(repo, state, ArmyRoute.metres_to_pack(repo, here), today)
+		var wx := Weather.at(repo, state, MapCoords.metres_to_pack(repo, here), today)
 		var f := stretch_factor(repo, String(path[0][2]), here, wx)
 		var length := int(round(Vector2(here).distance_to(Vector2(to))))
 		var need := RoadGraph.stretch_need(length, f)
@@ -541,7 +536,7 @@ static func advance(repo: DataRepository, state: GameState, c: Courier, today: i
 ## climb (a column is far slower than a courier, so the network route itself
 ## is not re-planned).
 static func reaim(repo: DataRepository, state: GameState, c: Courier) -> void:
-	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, c.target, state)))
+	var at := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, c.target, state)))
 	if Vector2(at).distance_to(Vector2(c.aim())) <= repo.bal("courier_reaim_m"):
 		return
 	c.aim_at(at)
@@ -571,7 +566,7 @@ static func _note_slow(repo: DataRepository, state: GameState, c: Courier, weath
 ## so the news bar can say where.
 static func _spy_placed(repo: DataRepository, state: GameState, c: Courier, e: Dictionary) -> Dictionary:
 	if c.is_spy():
-		e["place"] = Intel.place_label(repo, state, ArmyRoute.metres_to_pack(repo, c.aim()))
+		e["place"] = Intel.place_label(repo, state, MapCoords.metres_to_pack(repo, c.aim()))
 	return e
 
 
@@ -620,7 +615,7 @@ static func __hand_over_report(repo: DataRepository, state: GameState, report: K
 	if facts.is_empty():
 		facts.append(Missive.Said.new("battle_report", Msg.make("letter.label.report"), Msg.make("letter.battle_report_reached")))
 	var letter := Missive.new("king_report", "credible", state.absolute_day(),
-		MapTarget.king().placed(ArmyRoute.metres_to_pack(repo, KingSystem.position(state))),
+		MapTarget.king().placed(MapCoords.metres_to_pack(repo, KingSystem.position(state))),
 		report.title if report.holds("title") else Msg.make("letter.title.king_report"), facts)
 	letter.battle = Missive.Fought.of_report(report)
 	MissiveLog.add(repo, state, letter)
@@ -738,7 +733,7 @@ static func _deliver_stance(repo: DataRepository, state: GameState, c: Courier, 
 ## the realm holds its capital (origin), and nowhere else it would.
 static func _at_capital(repo: DataRepository, c: Courier) -> bool:
 	var capital := repo.capital_of(repo.resolve_realm("player_realm"))
-	return capital != null and ArmyRoute.pack_to_metres(repo, capital.at) == c.at()
+	return capital != null and MapCoords.pack_to_metres(repo, capital.at) == c.at()
 
 
 static func event_of(type: String, c: Courier, weather: String = "") -> Dictionary:
@@ -935,7 +930,7 @@ static func _law_headline(repo: DataRepository, e: Dictionary) -> Variant:
 	var law := String(e["law"])
 	var target := String(e.get("regiment", ""))
 	var place := LawSystem.place_label(repo, null, target)
-	var to_place := target.begins_with(LawSystem.PROVINCE_PREFIX) or target.begins_with(LawSystem.TOWN_PREFIX)
+	var to_place := target.begins_with(LawsHeld.PROVINCE_PREFIX) or target.begins_with(LawsHeld.TOWN_PREFIX)
 	match String(e.get("type", "")):
 		"set_out":
 			if int(e.get("capital", 0)) == 1:
@@ -950,7 +945,7 @@ static func _law_headline(repo: DataRepository, e: Dictionary) -> Variant:
 		"lost":
 			if not to_place:
 				return Msg.make("news.decree.unit_gone", {"law_label": law, "place": place})
-			if target.begins_with(LawSystem.PROVINCE_PREFIX):
+			if target.begins_with(LawsHeld.PROVINCE_PREFIX):
 				return Msg.make("news.decree.province_lost", {"law_label": law, "place": place})
 			return Msg.make("news.decree.no_host", {"law_label": law, "place": place})
 		"fuse":

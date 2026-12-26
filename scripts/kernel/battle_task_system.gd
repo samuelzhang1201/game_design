@@ -497,7 +497,7 @@ static func pursuing(repo: DataRepository, state: GameState, unit: String) -> bo
 ## and the unit halts. Never reads GameState.sightings or a hidden position.
 static func track_day(repo: DataRepository, state: GameState) -> void:
 	var today := state.absolute_day()
-	var sight := Sighting.sight_m(repo)
+	var sight := Sight.sight_m(repo)
 	var codes: Array = state.unit_tasks.keys()
 	codes.sort()
 	for unit: String in codes:
@@ -518,7 +518,7 @@ static func track_day(repo: DataRepository, state: GameState) -> void:
 		var target_code := task.request.target_unit
 		var target := Units.record(state, target_code)
 		var there := target.at() if target != null else Vector2i.ZERO
-		var seen := target != null and Sighting.men_of(repo, state, target_code) > 0 \
+		var seen := target != null and Sight.men_of(repo, state, target_code) > 0 \
 			and (there - here).length_squared() <= sight * sight
 		if seen and track != null and track.phase == UnitTask.Track.SEARCH:
 			var range_m := int(repo.bal("battle_search_range_m"))
@@ -561,11 +561,11 @@ static func aim(repo: DataRepository, state: GameState, unit: String, entry: Reg
 static func snapshot_flank(repo: DataRepository, state: GameState, unit: String, task: UnitTask) -> void:
 	var target := task.request.target_unit
 	var entry := Units.record(state, target)
-	if entry == null or Sighting.men_of(repo, state, target) <= 0:
+	if entry == null or Sight.men_of(repo, state, target) <= 0:
 		return
 	var here := Units.at_m(repo, state, unit)
 	var there := Units.at_m(repo, state, target)
-	var sight := Sighting.sight_m(repo)
+	var sight := Sight.sight_m(repo)
 	if here.distance_squared_to(there) > sight * sight:
 		return
 	var battle := BattleSystem.battle_of(state, target)
@@ -593,7 +593,7 @@ static func flank_route(repo: DataRepository, here: Vector2i, known: UnitTask.Fo
 	var forward := Vector2(here - centre).dot(face)
 	var bypass := maxf(absf(forward), float(radius)) * (-1.0 if forward < 0.0 else 1.0)
 	var grid := MarchPath.of_pack(repo)
-	var points := MarchRoute.from_pairs(known.points_m)
+	var points := StateRecord.from_pairs(known.points_m)
 	if points.is_empty():
 		return []
 	var reach := float(known.piece_radius_m + known.own_radius_m + int(repo.bal("battle_group_contact_m")))
@@ -649,7 +649,7 @@ static func _flank_path(repo: DataRepository, state: GameState, unit: String, ta
 	if flank == null or flank.known == null:
 		return []
 	var here := Units.at_m(repo, state, unit)
-	var path: Array = MarchRoute.from_pairs(flank.path_m) if flank.routed else flank_route(repo, here, flank.known)
+	var path: Array = StateRecord.from_pairs(flank.path_m) if flank.routed else flank_route(repo, here, flank.known)
 	while not path.is_empty() and path[0] == here:
 		path.pop_front()
 	flank.take_road(path)

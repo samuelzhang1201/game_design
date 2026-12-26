@@ -185,7 +185,7 @@ static func province_of_unit(repo: DataRepository, state: GameState, code: Strin
 	if reg != null:
 		return province_now(repo, state, reg)
 	var entry := Regiment.of(state, code)
-	var at := ArmyRoute.metres_to_pack(repo, entry.at()) if entry != null else Vector2.ZERO
+	var at := MapCoords.metres_to_pack(repo, entry.at()) if entry != null else Vector2.ZERO
 	return MapTarget.point(at).province_in(repo, state)
 
 
@@ -222,7 +222,7 @@ static func based_in(repo: DataRepository, state: GameState, id: String) -> Arra
 
 
 static func _aim_province(repo: DataRepository, state: GameState, c: Courier) -> String:
-	var px := ArmyRoute.metres_to_pack(repo, c.aim())
+	var px := MapCoords.metres_to_pack(repo, c.aim())
 	return MapTarget.point(px).province_in(repo, state)
 
 

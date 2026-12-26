@@ -88,7 +88,7 @@ func _big() -> String:
 ## The courier a decree sent to a province.
 func _courier_for(sent: Array[Courier], code: String) -> Courier:
 	for c: Courier in sent:
-		if c.first().scope_key == LawSystem.PROVINCE_PREFIX + code:
+		if c.first().scope_key == LawsHeld.PROVINCE_PREFIX + code:
 			return c
 	return null
 
@@ -174,7 +174,7 @@ func test_justice_effect_is_the_old_total_times_the_provinces_people_share() -> 
 	assert_ne(want_unrest, 0.0, "the biggest province pays something")
 	assert_almost_eq(_m("unrest") - unrest, want_unrest, EPS, "unrest, its people's part")
 	assert_almost_eq(_m("peasant_contentment") - content, want_content, EPS, "contentment, its people's part")
-	var label := LawSystem.place_label(repo, s, LawSystem.PROVINCE_PREFIX + code)
+	var label := LawSystem.place_label(repo, s, LawsHeld.PROVINCE_PREFIX + code)
 	var unrest_lines := _lines().filter(func(l: Change.OfMetric) -> bool: return l.metric == "unrest")
 	assert_eq(unrest_lines.size(), 1)
 	var reason := Words.text(repo, s, unrest_lines[0].reason)
@@ -308,7 +308,7 @@ func test_a_resend_pays_nothing_for_a_province_that_already_has_the_value() -> v
 		if c != mine:
 			LawSystem.deliver(repo, s, c)
 	s.couriers = s.couriers.filter(func(c: Courier) -> bool:
-		return c.first().action_code != LawSystem.ACTION)
+		return c.first().action_code != CourierOrder.Decree.ACTION)
 	assert_true(LawSystem.is_resend(repo, s, "church_policy", "endow"))
 	var gold := _m("treasury")
 	var church := _m("church_opinion")

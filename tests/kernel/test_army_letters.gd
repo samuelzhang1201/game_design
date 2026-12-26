@@ -150,7 +150,7 @@ func test_a_hungry_regiment_in_the_field_is_offered_a_town_that_feeds_it() -> vo
 	for d: Vector2 in [Vector2(40, 0), Vector2(-40, 0), Vector2(0, 40), Vector2(0, -40)]:
 		if MapEconomy.is_dry(repo, at + d):
 			ArmyRoute.set_march(repo, s, code, at + d)
-			var m := ArmyRoute.pack_to_metres(repo, at + d)
+			var m := MapCoords.pack_to_metres(repo, at + d)
 			for k: String in ["x_m", "dest_x_m"]: Regiment.edit_of(s, code).set(k, m.x)
 			for k: String in ["y_m", "dest_y_m"]: Regiment.edit_of(s, code).set(k, m.y)
 			break

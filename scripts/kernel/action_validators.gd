@@ -23,7 +23,7 @@ static func validate_king_move(data: DataRepository, req: ActionRequest) -> Dict
 	for p: Variant in points:
 		if not p is Vector2i:
 			return Msg.make("order.refused.king_route_not_whole")
-		var px := ArmyRoute.metres_to_pack(data, p)
+		var px := MapCoords.metres_to_pack(data, p)
 		if px.x < 0.0 or px.y < 0.0 or px.x >= float(data.map_info.get("width", 0)) \
 				or px.y >= float(data.map_info.get("height", 0)):
 			return Msg.make("order.refused.king_route_off_map")
@@ -91,7 +91,7 @@ static func validate_army(data: DataRepository, req: ActionRequest, state: GameS
 		var unseen := ArmyAttack.refusal(data, state, reg, foe)
 		if not Msg.is_ok(unseen):
 			return unseen
-		dest = ArmyRoute.metres_to_pack(data, Units.at_m(data, state, foe))
+		dest = MapCoords.metres_to_pack(data, Units.at_m(data, state, foe))
 	else:
 		dest = ArmyRoute.march_end(data, reg, dest)
 	var why := place_refusal(data, reg, dest, "order.refused.off_map", "order.refused.march_into_sea")
@@ -560,6 +560,6 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 static func fee_for(data: DataRepository, state: GameState, code: String, local_ok := true) -> int:
 	if local_ok and KingSystem.can_command(data, state, code):
 		return 0
-	if CourierSystem.joinable(state, CourierSystem.ORDINARY, code) != null:
+	if CourierSystem.joinable(state, CourierKind.ORDINARY, code) != null:
 		return 0
-	return CourierSystem.fee_gold(data, CourierSystem.ORDINARY)
+	return CourierSystem.fee_gold(data, CourierKind.ORDINARY)

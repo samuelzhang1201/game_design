@@ -140,7 +140,7 @@ class Flank:
 
 	func take_road(road: Array) -> void:
 		routed = true
-		path_m = MarchRoute.to_pairs(road)
+		path_m = StateRecord.to_pairs(road)
 
 
 ## A foe as the unit that goes for his flank knows him.

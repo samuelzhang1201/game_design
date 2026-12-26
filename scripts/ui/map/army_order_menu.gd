@@ -189,7 +189,7 @@ func open_for(code: String, at: Vector2) -> void:
 ## any other unit, or with none of the player's selected.
 func __open_attack(foe: String, at: Vector2) -> bool:
 	var state := session.kernel.state
-	if drafting or _map == null or not state.foes.has(foe) or not foe in Sighting.seen_foes(session.kernel.data, state):
+	if drafting or _map == null or not state.foes.has(foe) or not foe in Sight.seen_foes(session.kernel.data, state):
 		return false
 	var mine := _map.selected_armies().filter(func(c: String) -> bool: return state.regiments.has(c))
 	if mine.is_empty():
@@ -389,7 +389,7 @@ func _plan() -> Dictionary:
 	var metres := 0.0
 	var curve := ArmyRoute.curve_px(session.kernel.data, from, _waypoints, _pending, naval)
 	for i in range(1, curve.size()):
-		metres += curve[i - 1].distance_to(curve[i]) * float(ArmyRoute.metres_per_pack_px(session.kernel.data))
+		metres += curve[i - 1].distance_to(curve[i]) * float(MapCoords.metres_per_pack_px(session.kernel.data))
 	var unit := String(session.kernel.data.map_info.get("distance_unit", "km"))
 	var dist := metres / (1609.0 if unit == "mi" else 1000.0)
 	var sub := "%s %s" % [UiPalette.format_int(int(round(dist))), unit]
@@ -888,7 +888,7 @@ func _open_rates(town: String, route: PackedVector2Array, at: Vector2) -> void:
 		set_item_tooltip(get_item_index(RATE_BASE + i), Words.say(session.kernel.data, session.kernel.state, "order.supply.confirm.hint", {
 			"town": town, "km": km, "loss": loss_pct,
 			"wagon_days": SupplyLines.wagon_days(session.kernel.data, km), "stock_days": stock_days,
-			"courier_days": CourierSystem.eta_days_to(session.kernel.data, session.kernel.state, CourierSystem.ORDINARY,
+			"courier_days": CourierSystem.eta_days_to(session.kernel.data, session.kernel.state, CourierKind.ORDINARY,
 				session.kernel.data.burgs[town].at)}))
 	_add_row("cancel", CANCEL, Msg.ok())
 	_pop(at)

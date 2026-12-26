@@ -133,7 +133,7 @@ func test_troops_near_count_men_under_arms() -> void:
 	codes.sort()
 	var code: String = codes[0]
 	var e: Regiment = s.foes[code]
-	var at := ArmyRoute.metres_to_pack(repo, Vector2i(int(e.x_m), int(e.y_m)))
+	var at := MapCoords.metres_to_pack(repo, Vector2i(int(e.x_m), int(e.y_m)))
 	var heads := ArmySystem.headcount(repo, Units.row(repo, code))
 	assert_gt(heads, 300)
 	var t0: Dictionary = SpySystem.troops_near(repo, s, at)
@@ -207,7 +207,7 @@ func test_send_ride_arrive_file() -> void:
 func test_a_thin_chest_cannot_send_a_spy() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var f := _foreign_manor(s)
-	s.metrics["treasury"] = float(CourierSystem.fee_gold(repo, CourierSystem.SPY)) - 0.5
+	s.metrics["treasury"] = float(CourierSystem.fee_gold(repo, CourierKind.SPY)) - 0.5
 	assert_ne(ActionSystem.new(repo).validate(ActionRequest.make("SPY_SEND", {"x": _at(f).x, "y": _at(f).y}), s), Msg.ok())
 
 

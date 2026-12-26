@@ -33,7 +33,7 @@ static func unit_capacity(repo: DataRepository, unit: Unit) -> int:
 static func personnel_capacity(repo: DataRepository, equipment: Dictionary) -> int:
 	var total := 0
 	for arm in repo.arms:
-		if not ArmySplit.is_whole_count(equipment.get(arm, 0)):
+		if not GameState.is_whole_count(equipment.get(arm, 0)):
 			return -1
 		total += int(equipment.get(arm, 0)) * repo.arms[arm].crew
 	return total

@@ -17,17 +17,17 @@ static func fit(repo: DataRepository, samples: PackedVector2Array, tol: float) -
 	var near := float(repo.bal("army_route_sample_m"))
 	var out: Array[Vector2i] = []
 	for i in pts.size():
-		var m := ArmyRoute.pack_to_metres(repo, pts[i])
+		var m := MapCoords.pack_to_metres(repo, pts[i])
 		if not out.is_empty() and Vector2(out.back() - m).length() < near:
 			if i < pts.size() - 1:
 				continue
 			out.pop_back()   # the tip stands; the point just short of it goes
 			if out.is_empty():
-				out.append(ArmyRoute.pack_to_metres(repo, pts[0]))
+				out.append(MapCoords.pack_to_metres(repo, pts[0]))
 		out.append(m)
 	var path := PackedVector2Array()
 	for m: Vector2i in out:
-		path.append(ArmyRoute.metres_to_pack(repo, m))
+		path.append(MapCoords.metres_to_pack(repo, m))
 	return path if path.size() >= 2 and path[0] != path[path.size() - 1] else PackedVector2Array()
 
 

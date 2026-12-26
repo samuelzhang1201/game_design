@@ -349,7 +349,7 @@ func __be_hard() -> void:
 func __decree(law: String, value: String) -> void:
 	if LawSystem.decreed(repo, __state(), law) == value or __state().tick < int(__state().law_cooldown.get(law, 0)):
 		return
-	__order(ActionRequest.make(LawSystem.ACTION, {"law": law, "value": value}))
+	__order(ActionRequest.make(CourierOrder.Decree.ACTION, {"law": law, "value": value}))
 
 
 # ---- his wars ----------------------------------------------------------
@@ -439,7 +439,7 @@ func __close_in(ours: Array, foes: Array, at: Vector2i) -> void:
 	var body := __together(ours)
 	var strike := __power(body, "attack") > against
 	__war["striking" if strike else "gathering"] += 1
-	var seen := Sighting.seen_foes(repo, __state())
+	var seen := Sight.seen_foes(repo, __state())
 	var known := foes.filter(func(c: String) -> bool: return c in seen)
 	var muster := Units.at_m(repo, __state(), body[0]) if strike else __muster_place(at)
 	for code: String in ours:
@@ -527,7 +527,7 @@ func __summon() -> void:
 		var last := HouseBook.of(__state(), family).summons
 		if last != null and __state().absolute_day() - last.sent_day <= int(repo.bal("summons_cooldown_days")):
 			continue
-		var call_up := ActionRequest.make(HouseSummons.ACTION, {"house": family})
+		var call_up := ActionRequest.make(CourierOrder.Summons.ACTION, {"house": family})
 		if __may(call_up):
 			__order(call_up)
 
@@ -579,7 +579,7 @@ func __send(code: String, at: Vector2i) -> void:
 		return
 	if unit.camp_town != "" and Units.within(EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, unit.camp_town), at, reach):
 		return   # camped round the town, however far out its place is
-	var pack := ArmyRoute.metres_to_pack(repo, at)
+	var pack := MapCoords.metres_to_pack(repo, at)
 	var march := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": pack.x, "y": pack.y})
 	if __may(march):
 		__order(march)

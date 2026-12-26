@@ -16,7 +16,7 @@ static func title(repo: DataRepository, state: GameState, id: int) -> Dictionary
 	if c == null:
 		return Msg.make("courier.title.unknown")
 	if c.is_spy():
-		return Msg.make("courier.title.spy", {"place": Intel.place_label(repo, state, ArmyRoute.metres_to_pack(repo, c.aim()))})
+		return Msg.make("courier.title.spy", {"place": Intel.place_label(repo, state, MapCoords.metres_to_pack(repo, c.aim()))})
 	if c.first() is CourierOrder.Decree:
 		return Msg.make("courier.title.decree", {"place": LawSystem.place_label(repo, state, c.target)})
 	if c.to_town() != "":
@@ -99,7 +99,7 @@ static func card(repo: DataRepository, state: GameState, id: int) -> FactCard.Ri
 		return null
 	var realm := repo.resolve_realm("player_realm")
 	var realm_label := repo.realm_label(realm)
-	var wx := Weather.at(repo, state, ArmyRoute.metres_to_pack(repo, c.at()), state.absolute_day())
+	var wx := Weather.at(repo, state, MapCoords.metres_to_pack(repo, c.at()), state.absolute_day())
 	var ground := String(c.path[0][2]) if not c.path.is_empty() else "offroad"
 	var out := FactCard.Rider.new("courier", "", title(repo, state, id), realm, "C")
 	out.subtitle = Msg.make("courier.card.spy_of", {"kingdom_label": realm_label}) if c.is_spy() \

@@ -75,7 +75,7 @@ func _alone(keep: Array) -> GameState:
 ## The origin the cases are laid out from: the first unit's opening ground.
 func _o() -> Vector2i:
 	var r := Units.row(repo, _mine()[0])
-	return ArmyRoute.pack_to_metres(repo, Vector2(float(r.x), float(r.y)))
+	return MapCoords.pack_to_metres(repo, Vector2(float(r.x), float(r.y)))
 
 
 func _stand(s: GameState, code: String, at: Vector2i) -> void:
@@ -198,7 +198,7 @@ func test_a_passer_by_goes_round_a_standing_unit() -> void:
 		arrived = _day(s).has(r)
 		assert_gte(_dist(_at(s, r), _at(s, q)), float(d), "clear of the standing unit at every day's end")
 		var e := _entry(s, r)
-		if e.march.holds("route_m") and (MarchRoute.from_pairs(e.march.route_m) as Array).has(o + Vector2i(10000, MarchClearance.r8(d))):
+		if e.march.holds("route_m") and (StateRecord.from_pairs(e.march.route_m) as Array).has(o + Vector2i(10000, MarchClearance.r8(d))):
 			seen_corner = true
 		if arrived:
 			break
@@ -269,7 +269,7 @@ func test_a_regiment_marches_out_from_among_its_own_sides_camps() -> void:
 	for code: String in ["kelvarn_6th_walbover_regiment_archers", "kelvarn_1st_heavy_walbover_heavy"]:
 		var s := SuiteData.campaign(repo2, 42)
 		var dest := Units.at_m(repo2, s, code) + Vector2i(0, -30000)
-		var to := ArmyRoute.metres_to_pack(repo2, dest)
+		var to := MapCoords.metres_to_pack(repo2, dest)
 		var promised := ArmyRoute.march_days_between(repo2, s, code,
 			ArmyRoute.position_of(repo2, s, Units.row(repo2, code, s)), to)
 		ArmyRoute.set_march(repo2, s, code, to)
@@ -378,7 +378,7 @@ func test_the_raiders_standing_units_are_enemies_too() -> void:
 		pending("the pack has no standing raider unit outside its hosts")
 		return
 	var s := _alone([r, q])
-	var qp := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, q, s)))
+	var qp := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, q, s)))
 	var d := _d(r, q)
 	_stand(s, r, qp - Vector2i(20000, 0))
 	_march(s, r, qp + Vector2i(20000, 0))        # past it: it would be gone round were it not an enemy
@@ -392,7 +392,7 @@ func test_the_raiders_standing_units_are_enemies_too() -> void:
 	assert_eq(_at(s, r), qp - Vector2i(d + 1, 0))
 	assert_eq(_entry(s, r).facing_deg, 0)
 	# and it is a contact: a letter names it, with ITS realm, not a fixed slot
-	Sighting.scout_day(repo, s)
+	Sight.scout_day(repo, s)
 	var letters := Play.letters(s, "contact")
 	assert_eq(letters.size(), 1)
 	var text := Words.text(repo, null, letters[0].facts[0].told())
@@ -598,7 +598,7 @@ func test_a_raised_host_is_spread_round_its_assembly_point() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var checked := 0
 	for h: RaidHost in repo.raid_hosts:
-		var start := ArmyRoute.pack_to_metres(repo, h.start_px)
+		var start := MapCoords.pack_to_metres(repo, h.start_px)
 		var units := EnemyAi.host_units(repo, s, h)
 		if units.size() < 2:
 			continue
@@ -614,7 +614,7 @@ func test_spawn_stacks_when_the_rule_is_off() -> void:
 	SuiteData.no_clearance(repo)
 	var s := SuiteData.campaign(repo, 7)
 	for h: RaidHost in repo.raid_hosts:
-		var start := ArmyRoute.pack_to_metres(repo, h.start_px)
+		var start := MapCoords.pack_to_metres(repo, h.start_px)
 		for u: String in EnemyAi.host_units(repo, s, h):
 			assert_eq(_at(s, u), start, "stacked on the assembly point, as before")
 

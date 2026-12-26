@@ -147,19 +147,3 @@ static func nearest_leg(points: Array, step_m: int, at: Vector2) -> int:
 				best = i
 			prev = Vector2(q)
 	return best
-
-
-## The save's form: [[x, y], …] whole numbers.
-static func to_pairs(points: Array) -> Array:
-	var out: Array = []
-	for p: Vector2i in points:
-		out.append([p.x, p.y])
-	return out
-
-
-## Back from the save's form (a JSON number may come back a float).
-static func from_pairs(pairs: Array) -> Array:
-	var out: Array = []
-	for p: Array in pairs:
-		out.append(Vector2i(int(p[0]), int(p[1])))
-	return out

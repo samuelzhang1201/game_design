@@ -69,7 +69,7 @@ func test_a_province_law_sends_one_courier_to_each_held_province() -> void:
 	for c: Courier in sent:
 		assert_true(c.target.begins_with("province:"), "his target is the place")
 		assert_eq(c.target, c.first().scope_key)
-		assert_eq(c.kind, CourierSystem.ORDINARY)
+		assert_eq(c.kind, CourierKind.ORDINARY)
 		assert_eq(c.first().action_code, "LAW_SET")
 		keys.append(c.target.trim_prefix("province:"))
 	keys.sort()

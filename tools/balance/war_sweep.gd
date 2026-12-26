@@ -184,7 +184,7 @@ func __strike(state: GameState, army: Array) -> void:
 		var near: Array = free.filter(func(c: String) -> bool: return Units.within(Units.at_m(__repo, state, c), Units.at_m(__repo, state, first), BODY_M))
 		if near.size() > body.size():
 			body = near
-	var foes: Array = Sighting.seen_foes(__repo, state).filter(func(f: String) -> bool:
+	var foes: Array = Sight.seen_foes(__repo, state).filter(func(f: String) -> bool:
 		return Units.can_fight(__repo, state, f) and not BattleRetreat.homeward(state, f)).map(func(f: String) -> Array:
 			return [MarchClearance.dist2(Units.at_m(__repo, state, f), Units.at_m(__repo, state, body[0])), f])
 	foes.sort()

@@ -85,7 +85,7 @@ func test_whatever_changes_the_clearing_wakes_it() -> void:
 		"it turns away from them all": func() -> void: v.look_at_pack(here + Vector2(400, 0), NEAR_M),
 		"and comes back": func() -> void: v.look_at_pack(here, NEAR_M),
 		"a unit stands elsewhere": func() -> void:
-			var to := Vector2i(ArmyRoute.pack_to_metres(data, here)) + Vector2i(3000, 0)
+			var to := Vector2i(MapCoords.pack_to_metres(data, here)) + Vector2i(3000, 0)
 			session.fixture(func(st: GameState) -> void: Play.place(data, st, code, to, ArmySystem.ORDER_STANDBY))
 			session.run(&"advance_day"),  # the map walks him there over the day
 		"the view is another size": func() -> void: v.size = Vector2(1000, 450),
@@ -120,7 +120,7 @@ func test_a_march_puts_up_the_fan_and_a_halt_takes_it_down() -> void:
 	var v := await _view()
 	var scouts := func() -> bool:
 		return v._units._build.pieces.keys().any(func(code: String) -> bool:
-			return not Sighting.scout_shape(session.kernel.data, session.kernel.state, code).is_empty())
+			return not Sight.scout_shape(session.kernel.data, session.kernel.state, code).is_empty())
 	assert_eq(v._units.scout_codes().is_empty(), not scouts.call())
 	var data := session.kernel.data
 	var code: String = v._units._build.pieces.keys().filter(func(c: String) -> bool:

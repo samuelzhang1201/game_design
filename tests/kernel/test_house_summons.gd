@@ -32,7 +32,7 @@ func _keep(codes: Array) -> int:
 ## Puts one foe column in the middle of `province`.
 func _foe_in(province: String) -> void:
 	var prov := data.provinces[province]
-	var m := ArmyRoute.pack_to_metres(data, prov.at)
+	var m := MapCoords.pack_to_metres(data, prov.at)
 	var host := data.raid_hosts[0]
 	host.appear_day = s.absolute_day() - 10
 	EnemyAi.spawn(data, s, host)
@@ -132,7 +132,7 @@ func test_the_summons_rides_and_is_answered_on_arrival() -> void:
 	assert_eq(sys.validate(req, s), Msg.ok())
 	var gold: float = s.metrics["treasury"]
 	sys.execute(req, s)
-	assert_eq(s.metrics["treasury"], gold - float(CourierSystem.fee_gold(data, CourierSystem.ORDINARY)))
+	assert_eq(s.metrics["treasury"], gold - float(CourierSystem.fee_gold(data, CourierKind.ORDINARY)))
 	assert_eq(s.couriers.size(), 1)
 	assert_eq(s.couriers[0].target, "")
 	assert_eq(s.houses["Harrow"].summons.answer, "")

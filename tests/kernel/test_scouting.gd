@@ -82,7 +82,7 @@ func _put_foe(at: Vector2i) -> void:
 
 
 func _fan(code: String) -> Dictionary:
-	for f: Dictionary in Sighting.sectors(repo, s):
+	for f: Dictionary in Sight.sectors(repo, s):
 		if String(f["code"]) == code:
 			return f
 	return {}
@@ -101,48 +101,48 @@ func _next_day() -> void:
 func test_the_shapes_are_the_table() -> void:
 	_march_east(horse, far)
 	_march_east(foot, far + Vector2i(0, 20000))
-	assert_eq(Sighting.scout_shape(repo, s, horse), {"r_m": 30000, "arc_deg": 120})
-	assert_eq(Sighting.scout_shape(repo, s, foot), {"r_m": 15000, "arc_deg": 120})
-	assert_eq(Sighting.scout_shape(repo, s, foe), {}, "a foe scouts for no one")
+	assert_eq(Sight.scout_shape(repo, s, horse), {"r_m": 30000, "arc_deg": 120})
+	assert_eq(Sight.scout_shape(repo, s, foot), {"r_m": 15000, "arc_deg": 120})
+	assert_eq(Sight.scout_shape(repo, s, foe), {}, "a foe scouts for no one")
 
 
 func test_a_standing_unit_sweeps_no_sector() -> void:
 	Play.place(repo, s, horse, far, ArmySystem.ORDER_GARRISON)
-	assert_eq(Sighting.scout_shape(repo, s, horse), {})
+	assert_eq(Sight.scout_shape(repo, s, horse), {})
 	_put_foe(far + Vector2i(10000, 0))
-	assert_eq(Sighting.scouted(repo, s, {}), {}, "a garrison sees no sector")
-	assert_false(foe in Sighting.seen_foes(repo, s), "and the circle is 1 km here")
+	assert_eq(Sight.scouted(repo, s, {}), {}, "a garrison sees no sector")
+	assert_false(foe in Sight.seen_foes(repo, s), "and the circle is 1 km here")
 
 
 func test_the_cavalry_sector_reaches_30_km_inclusive() -> void:
 	_march_east(horse, far)
 	assert_eq(ArmyRoute.heading_of(repo, s, horse), Vector2.RIGHT)
 	_put_foe(far + Vector2i(30000, 0))
-	assert_true(foe in Sighting.seen_foes(repo, s), "exactly 30 km: inside")
+	assert_true(foe in Sight.seen_foes(repo, s), "exactly 30 km: inside")
 	_put_foe(far + Vector2i(30001, 0))
-	assert_false(foe in Sighting.seen_foes(repo, s), "30001 m: out")
+	assert_false(foe in Sight.seen_foes(repo, s), "30001 m: out")
 
 
 func test_the_infantry_sector_reaches_15_km() -> void:
 	_march_east(foot, far)
 	_put_foe(far + Vector2i(15000, 0))
-	assert_true(foe in Sighting.seen_foes(repo, s))
+	assert_true(foe in Sight.seen_foes(repo, s))
 	_put_foe(far + Vector2i(15001, 0))
-	assert_false(foe in Sighting.seen_foes(repo, s))
+	assert_false(foe in Sight.seen_foes(repo, s))
 	_put_foe(far + Vector2i(20000, 0))
-	assert_false(foe in Sighting.seen_foes(repo, s), "cavalry's 30 km is not the foot's")
+	assert_false(foe in Sight.seen_foes(repo, s), "cavalry's 30 km is not the foot's")
 
 
 func test_the_sector_is_60_degrees_either_side() -> void:
 	_march_east(horse, far)
 	var fan := _fan(horse)
 	# 10 km out at +60 (south, y down) and -60 degrees: 5000 m along, 8660 across
-	assert_true(Sighting.in_sector(far + Vector2i(5000, 8660), fan))
-	assert_true(Sighting.in_sector(far + Vector2i(5000, -8660), fan))
-	assert_false(Sighting.in_sector(far + Vector2i(5000, 8700), fan), "past 60 degrees")
-	assert_false(Sighting.in_sector(far + Vector2i(5000, -8700), fan))
-	assert_false(Sighting.in_sector(far + Vector2i(-100, 0), fan), "behind it")
-	assert_true(Sighting.in_sector(far, fan), "the apex")
+	assert_true(Sight.in_sector(far + Vector2i(5000, 8660), fan))
+	assert_true(Sight.in_sector(far + Vector2i(5000, -8660), fan))
+	assert_false(Sight.in_sector(far + Vector2i(5000, 8700), fan), "past 60 degrees")
+	assert_false(Sight.in_sector(far + Vector2i(5000, -8700), fan))
+	assert_false(Sight.in_sector(far + Vector2i(-100, 0), fan), "behind it")
+	assert_true(Sight.in_sector(far, fan), "the apex")
 
 
 ## --- the letters -------------------------------------------------------------------
@@ -163,7 +163,7 @@ func test_a_letter_names_a_unit_as_the_campaign_does() -> void:
 func test_a_scout_letter_once_an_episode() -> void:
 	_march_east(horse, far)
 	_put_foe(far + Vector2i(20000, 0))
-	Sighting.scout_day(repo, s)
+	Sight.scout_day(repo, s)
 	var ls := _letters("scout")
 	assert_eq(ls.size(), 1)
 	assert_eq(ls[0].column, "credible")
@@ -174,21 +174,21 @@ func test_a_scout_letter_once_an_episode() -> void:
 	assert_true(text.contains(Units.label_of(repo, horse, s)), "which of ours saw it")
 	assert_true(text.contains("standing"), "what it is doing")
 	assert_false(text.contains("{"), "no template slot left open: " + text)
-	var about := Sighting.about(repo, Sighting.men_of(repo, s, foe), 1000, 0)
+	var about := Sight.about(repo, Sight.men_of(repo, s, foe), 1000, 0)
 	assert_true(text.contains(Intel.num(about)), "about its men")
 	# the days after: no more while it stays in view
 	for d in 6:
 		_next_day()
-		Sighting.scout_day(repo, s)
+		Sight.scout_day(repo, s)
 	assert_eq(_letters("scout").size(), 1, "one an episode")
 	# it leaves the sector for more than the gap, and comes back
 	_put_foe(far + Vector2i(0, 90000))
 	for d in 5:
 		_next_day()
-		Sighting.scout_day(repo, s)
+		Sight.scout_day(repo, s)
 	_put_foe(far + Vector2i(20000, 0))
 	_next_day()
-	Sighting.scout_day(repo, s)
+	Sight.scout_day(repo, s)
 	assert_eq(_letters("scout").size(), 2, "a new episode, a new letter")
 	assert_eq(_letters("contact").size(), 0)
 
@@ -196,7 +196,7 @@ func test_a_scout_letter_once_an_episode() -> void:
 func test_a_foe_at_hand_is_a_contact_letter_in_the_truth_column() -> void:
 	Play.place(repo, s, horse, far, ArmySystem.ORDER_GARRISON)
 	_put_foe(far + Vector2i(3000, 0))
-	Sighting.scout_day(repo, s)
+	Sight.scout_day(repo, s)
 	var ls := _letters("contact")
 	assert_eq(ls.size(), 1)
 	assert_eq(ls[0].column, "truth")
@@ -205,17 +205,17 @@ func test_a_foe_at_hand_is_a_contact_letter_in_the_truth_column() -> void:
 	assert_eq(entry.contact, s.absolute_day())
 	assert_eq(entry.scout, s.absolute_day())
 	_next_day()
-	Sighting.scout_day(repo, s)
+	Sight.scout_day(repo, s)
 	assert_eq(_letters("contact").size(), 1, "one an episode")
 
 
 func test_a_foe_without_men_is_dropped_from_the_log() -> void:
 	Play.place(repo, s, horse, far, ArmySystem.ORDER_GARRISON)
 	_put_foe(far + Vector2i(3000, 0))
-	Sighting.scout_day(repo, s)
+	Sight.scout_day(repo, s)
 	assert_true(s.scout_log.has(foe))
 	assert_true(People.move(repo, s, foe, "fit", "dead", ArmySystem.fit_count(repo, s, foe), "scouted_unit_destroyed").is_ok())
-	Sighting.scout_day(repo, s)
+	Sight.scout_day(repo, s)
 	assert_false(s.scout_log.has(foe))
 
 
@@ -223,7 +223,7 @@ func test_scouting_draws_no_random_number_and_the_log_saves() -> void:
 	_march_east(horse, far)
 	_put_foe(far + Vector2i(20000, 0))
 	var before := JSON.stringify(s.rng.to_dict())
-	Sighting.scout_day(repo, s)
+	Sight.scout_day(repo, s)
 	assert_eq(JSON.stringify(s.rng.to_dict()), before, "no draw")
 	assert_true(s.scout_log.has(foe))
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
