@@ -14,6 +14,7 @@ var engage_odds_permille := 0     ## the odds from which it takes a battle
 var retreat_morale := 0
 var town_bonus := 0               ## gold a town is worth to it beyond its value
 var target_kinds: Array[String] = []
+var relief_bonus := 0              ## gold it is worth to relieve a besieged town of its realm, beyond the town's value
 var leave_after_days := 0         ## it goes home after them, 0 for never
 var hold_days := 0                ## how long it stays in a town it took, 0 for good
 var garrison_permille := 0        ## the men it leaves there
@@ -32,6 +33,7 @@ static func of(line: CsvLine) -> AiDoctrine:
 	out.retreat_morale = line.whole("retreat_morale")
 	out.town_bonus = line.whole("town_bonus")
 	out.target_kinds = line.parts("target_kinds")
+	out.relief_bonus = line.whole("relief_bonus")
 	out.leave_after_days = line.whole("leave_after_days")
 	out.hold_days = line.whole("hold_days")
 	out.garrison_permille = line.whole("garrison_permille")

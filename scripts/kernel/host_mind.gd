@@ -37,6 +37,10 @@ const HOMEWARD := [MODE_RETREAT, MODE_WITHDRAW]
 ## What a target is.
 const KIND_TOWN := "town"
 const KIND_MANOR := "manor"
+## A town of the host's own realm that the crown besieges (EnemyRelief); its id is the town's.
+const KIND_RELIEF := "relief"
+## The kinds whose id is a town's.
+const AT_TOWNS: Array[String] = [KIND_TOWN, KIND_RELIEF]
 
 const ALWAYS: Array[String] = ["mode", "target_kind", "target_id", "think_day", "plunder"]
 const SOMETIMES: Array[String] = ["parent", "kept_home", "meal_due_day", "meal_eaten_day", "deployment",

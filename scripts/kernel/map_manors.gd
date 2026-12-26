@@ -536,7 +536,7 @@ static func __let_speak(state: GameState, id: String, families: Array, out: Dict
 
 ## A target's point in whole metres: a town's burg, a manor's cell centre.
 static func target_point_m(repo: DataRepository, kind: String, id: String) -> Vector2i:
-	if kind == HostMind.KIND_TOWN:
+	if kind in HostMind.AT_TOWNS:
 		return town_point_m(repo, id) if repo.burgs.has(id) else MapCoords.pack_to_metres(repo, Vector2.ZERO)
 	var cell := int(id)
 	if not repo.cells.has(cell):
@@ -547,7 +547,7 @@ static func target_point_m(repo: DataRepository, kind: String, id: String) -> Ve
 ## A target's manor cell: a manor's own, a town's the manor that carries its
 ## burg (political/manors.csv burg_code); -1 for none.
 static func target_cell(repo: DataRepository, kind: String, id: String) -> int:
-	if kind != HostMind.KIND_TOWN:
+	if not kind in HostMind.AT_TOWNS:
 		return int(id) if repo.manors.has(int(id)) else -1
 	var kept := repo_cache(repo)   # burg code -> its manor cell
 	if not kept.has("town_cells"):
