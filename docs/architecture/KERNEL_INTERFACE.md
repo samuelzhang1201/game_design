@@ -82,7 +82,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | | `restart()` | — ; drops the reign |
 | Day | `advance_day(parts := 0)` | a `DayReply`: the day's news, `ticked` on a month's last, its `status` (`Progress`); with `parts` > 0, `RUNNING` until the day's last part (section 5) |
 | | `next_tick()` | `TickReport`, or `null` when a decision blocks the month |
-| | `resolve_battle_decision(token, choice)` | a `DecisionReply`: `ACCEPTED`, `DUPLICATE`, `STALE`, `INVALID` (its `error` says why) or `FAILED`, and the decision's `kind`; for a parley a `BattleParley.Reply`, whose `talk` says how the envoys' step ended (`BattleEnvoysView.result` puts it in messages), because the battle it ends is no longer in `battle_view` |
+| | `resolve_battle_decision(token, choice)` | a `DecisionReply`: `ACCEPTED`, `DUPLICATE`, `STALE`, `INVALID` (its `error` says why) or `FAILED`, and the decision's `kind`; for a parley a `BattleParley.Reply`, whose `talk` says how the envoys' step ended (`BattleEnvoysView.result` puts it in messages), because the battle it ends is no longer in `battle_view`, and whose `rite` is what the king did (`BattleKingsRite.perform`), `{}` for nothing |
 | | `apply_event_choice(choice_id)` | an `OrderOutcome.OfEvent`: the event's `effects` (a `show_manor` deed names the manor the screen should open), the `drift` of opinions and the choice's authored `pose` (a `talk_poses.csv` code or `""`); `null` when no such choice waits |
 | Orders | `try_execute(req: ActionRequest)` | an `OrderOutcome`: what the order did, or refused with its reason; `validate` first, then `execute` |
 | | `form_army_group(codes)`, `disband_army_group(id)` | selection groups; bookkeeping, not orders |
@@ -93,6 +93,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | Letters | `mark_missive_read(id)`, `mark_missives_seen(id := -1)` | — / whether any was unseen |
 | | a letter's offered orders (`Missive.orders`): read with `MissiveBoard.orders_of`, each an `OrderOffer` checked against the state now, as a card's are; a button sends its `request` by `try_execute` | — |
 | Council | `mark_matters_heard(ids, all := false)` | — ; the ministers `ids`, or with `all` the whole council, have been heard on the month's matters (`state.heard_ids`, `heard_all`; a month's close clears them) |
+| | `keep_council_phase(phase)` | whether anything changed; the phase of the council's help the king keeps whatever the month is, `""` to let it follow the months (`CouncilPhase`, `state.council_phase_kept`); bookkeeping, not an order |
 | Chapter | `mark_card_seen(card_id)` | whether the player went on from the card (`ChapterCards`) for the first time |
 | Tests, tools | `fixture(edit: Callable)` | — ; `edit(state)` runs inside the step. `scripts/` never posts it |
 | | `hold_day_before_month_end(day_ceiling)` | whether the day rolled back (`tools/map3d/bench.gd`) |
@@ -109,7 +110,7 @@ not. One that brings something back is a small class that extends it, in its giv
 
 | Query (args) | Returns |
 |---|---|
-| `pending_decision()` | the decision the day waits on (`{token, kind, battle_id, choices, ...}`), `{}` when none. `kind`: `encounter` (a face-off's notice, `continue`), `battle_event` (`BattleEvents`), `parley` (`BattleParley`), a `step` at a time: `envoys` (`BattleEnvoys`: `called` is the enemy's opening, `pay:<gold>`, `truce`, `leave` or `defiance`; choices `accept`, `offer:<term>`, `refuse`), then `duel` (`called` is the enemy's champion; choices `champion:<id>`, `pass` or `refuse`), `tactics` (`BattleTacticChoice`: the choice `commanders` takes every commander's pick, and `<unit>=<tactic>,…` names some or all) |
+| `pending_decision()` | the decision the day waits on (`{token, kind, battle_id, choices, ...}`), `{}` when none. `kind`: `encounter` (a face-off's notice, `continue`), `battle_event` (`BattleEvents`), `parley` (`BattleParley`), a `step` at a time: `envoys` (`BattleEnvoys`: `called` is the enemy's opening, `pay:<gold>`, `truce`, `leave` or `defiance`; choices `accept`, `offer:<term>`, `refuse`), then `duel` (`called` is the enemy's champion; choices `champion:<id>`, `pass` or `refuse`), then `rite` (`BattleKingsRite`: choices `raise:<id>`, `pray`, `strike`, `pass`), `tactics` (`BattleTacticChoice`: the choice `commanders` takes every commander's pick, and `<unit>=<tactic>,…` names some or all) |
 | `battle_view()` | a `BattleView` (`BattlePresentation.snapshot`): what the crown knows of its battles, made new for each call from copied facts and delivered estimates, never battle truth. `decision` is the waiting decision as its window shows it, a `DecisionView` by kind (`BattlePresentation.decision` makes the same of `pending_decision()`); the war room reads a unit's tasks as a `TaskView` and prices one with `BattlePresentation.task_quote` |
 | `event_costs()` | what each choice of the pending event would take: choice id -> `EventSystem.Cost`; `{}` when none waits. A what-if: each choice is answered on a copy |
 | `order_cost(req: ActionRequest)` | what the order would take now, as an `EventSystem.Cost`; null when it would be refused. A what-if: it is run on a copy |

@@ -21,6 +21,20 @@ func test_variant_matching() -> void:
 		"tax_incidence": 0.0, "expansionism": 0.0})
 	assert_eq(OpinionDrift.signature_for(data, "NO_SUCH_ACTION", {}), {})
 
+## The first row that fits speaks for a decision, so one behind its order's blank row, which fits all, is never read.
+func test_no_row_stands_behind_the_blank_one_of_its_order() -> void:
+	var blank := {}
+	for row in data.signatures:
+		assert_false(blank.has(row.action_code), "%s, %s: above the blank row" % [row.action_code, row.variant])
+		if row.variant == "":
+			blank[row.action_code] = true
+
+
+func test_a_decree_is_judged_by_the_row_of_its_own_law() -> void:
+	assert_eq(OpinionDrift.signature_for(data, "LAW_SET", {"law": "tolerance", "value": "edict"})["orthodoxy"], -60.0)
+	assert_eq(OpinionDrift.row_for(data, "LAW_SET", {"law": "tolerance", "value": "none"}).variant, "", "nobody minds its end")
+
+
 func test_odo_hates_the_tithe_worked_example() -> void:
 	# The church law's tithe sig: centralism +10, orthodoxy -50 (L1 norm 60).
 	# Odo: centralism 10, orthodoxy 70, sensitivity 80, pragmatism 30.

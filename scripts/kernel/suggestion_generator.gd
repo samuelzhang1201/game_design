@@ -18,9 +18,11 @@ const FEWEST := 2
 ## is passed over. Each carries its `source`: "concern" when a concern of the month
 ## raised it, "standing" for the menu's. The conversation stage offers only the former
 ## as replies; the court's order bar shows both. `treasury_income` is the month's (TickReport.income),
-## null when it is not known.
+## null when it is not known. None in a phase in which the council only reminds (CouncilPhase).
 func generate(state: GameState, concerns: Array, treasury_income: Variant = null) -> Array:
 	var out: Array = []
+	if not CouncilPhase.of(data, state).proposes:
+		return out
 	for concern: Dictionary in concerns:
 		var heard: Array[String] = []
 		for cand: Dictionary in _candidates_for(concern, state, treasury_income):
@@ -66,8 +68,10 @@ func __may_propose(state: GameState, out: Array, cand: Dictionary) -> bool:
 ## orders the council has for the month is settled at its close; whether one is still
 ## proposed, for how much and in what words is worked out when it is said: an order whose
 ## trouble is over, or that the crown can no longer give, is not here. `concerns` are today's
-## (ConcernScanner.today).
+## (ConcernScanner.today). A king who has just let the council only remind is offered none of them.
 static func today(data: DataRepository, state: GameState, report: TickReport, concerns: Array) -> Dictionary[String, Dictionary]:
+	if not CouncilPhase.of(data, state).proposes:
+		return {}
 	var generator := SuggestionGenerator.new(data, ActionSystem.new(data))
 	var answers: Dictionary[String, Dictionary] = {}
 	var settled := not report.metric_deltas.is_empty()   # else it is told as it was written

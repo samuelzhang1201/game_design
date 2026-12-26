@@ -8,6 +8,8 @@ const WENT_OVER := "went_over"
 ## In `flags` of one the crown holds (EventEffects `hold`, `free`): in a cell where they have left
 ## the court as well, else at court under the king's eye. Nothing else says who is held.
 const HELD := "held"
+## In `flags` of one the king raised to banneret on a field of battle (BattleKingsRite), for life.
+const BANNERET := "banneret"
 
 var id: String = ""
 var display_name: String = ""
@@ -47,6 +49,13 @@ func is_dead() -> bool:
 
 func is_held() -> bool:
 	return HELD in flags
+
+func is_banneret() -> bool:
+	return BANNERET in flags
+
+func raise_to_banneret() -> void:
+	if not is_banneret():
+		flags.append(BANNERET)
 
 ## The crown holds them from now on, or lets them go.
 func hold(held: bool) -> void:

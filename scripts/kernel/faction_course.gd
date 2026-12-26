@@ -203,7 +203,7 @@ static func __tell(repo: DataRepository, state: GameState, faction: String, news
 ## ending, which closes the faction's story, not while the faction keeps a secret at
 ## its own. None is brought while an earlier one still waits for its council.
 static func __bring(repo: DataRepository, state: GameState, faction: String) -> void:
-	if __in_council(repo, state):
+	if FactionSystem.scene_waits(repo, state):
 		return
 	var f := state.factions[faction]
 	var stands_at := repo.faction_stages[f.stage].rank
@@ -235,12 +235,6 @@ static func __unheard(repo: DataRepository, state: GameState, faction: String, s
 	return repo.faction_beats.any(func(beat: FactionBeat) -> bool:
 		return beat.faction_id == faction and beat.stage == stage and beat.secret == secret \
 			and not state.factions[faction].heard.has(stage))
-
-
-## Whether a beat that a faction brought has yet to be answered.
-static func __in_council(repo: DataRepository, state: GameState) -> bool:
-	return FactionSystem.is_beat(repo, PendingEvent.id_of(state.pending_event)) \
-		or state.event_state.scheduled.any(func(beat: EventState.Beat) -> bool: return FactionSystem.is_beat(repo, beat.event_id))
 
 
 ## The king learns that `who` stands in `faction`, and sees him there from now on. Of a faction

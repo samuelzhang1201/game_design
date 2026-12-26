@@ -4,8 +4,8 @@
 > seats, the concern scan, suggestions, opinion drift, tone and promises,
 > the relationship graph's shocks and healing, the rivals and friends that
 > form by themselves, the council debates, the order that fills an empty seat,
-> the random events, and Tomas's faction as far as conspiracy.
-> **Not yet built:** scaffolding decay,
+> the random events, the council's help by phases, and Tomas's faction as far as conspiracy.
+> **Not yet built:** the third phase of the council's help,
 > factions that form by themselves, the revolt and deposition,
 > assassination, aging and succession — those sections below are design
 > intent, marked where they stand; PRD §6 names the issue of each. Time: a tick
@@ -122,18 +122,21 @@ A minister's button is never the only way to an order: what he proposes can be g
 
 ## Scaffolding decay
 
-*Not yet built.* Today every month's concerns produce up to three
-suggestions (concern-driven first, then the standing menu), with no
-phase change over the years. The court shows them until the next month
-closes, whatever talks come between, and greys out the ones already ordered.
+The council teaches in the first year and helps less as the king learns.
 
-| Phase | Ticks | Behaviour |
+| Phase | Months | What the ministers do |
 |---|---|---|
-| **Guided** | Year 1 (months 1–12) | Chancellor opens every tick. 2–3 suggestions with explicit numbers and a plain-language explanation of the trade-off. After execution, explains what moved and why. |
-| **Assisted** | Years 2–5 | Ministers raise concerns but don't pre-fill parameters. "Grain stores are thin going into winter." Player decides the response. |
-| **Independent** | Year 5+ | Ministers speak only on threshold breaches, on disagreement, and when asked via `COUNCIL_CONSULT`. |
+| **Guided** | 1 to 12 | Every month's concerns bring up to three proposals, each an order with its numbers and its trade-off, a button each: those that answer a concern first, then the standing menu. |
+| **Assisted** | from 13 | They raise the same concerns ("Grain stores are thin going into winter") and propose nothing: the order is the king's to find, and every order has a place of its own. |
+| **Independent** | from year 5, *not built* | They speak only on threshold breaches, on disagreement, and when asked via `COUNCIL_CONSULT`. |
 
-Player-overridable in settings. Some people will want Guided forever; let them.
+The phases are the rows of `data/council/council_phases.csv`; `CouncilPhase` says which one it is, from the month and from the one the king keeps. `SuggestionGenerator` proposes nothing in a phase whose row does not propose. `ConcernScanner` does not ask for the phase: the same realm has the same concerns in all of them. In the month in which the council stops proposing, its summary says so.
+
+**The king can keep Guided for ever**, or let it follow the months again: a row of the pause menu. The choice belongs to the reign and is saved with it (`GameState.council_phase_kept`), because it changes what the council proposes. Kept after the first year, the proposals come with the next month's close; let go, those of the month leave at once.
+
+In a phase that proposes, the court shows a month's proposals until the next month closes, whatever talks come between, and greys out the ones already ordered.
+
+*Not built:* what Guided says after an order, to explain what moved and why.
 
 ## Character model
 
@@ -324,7 +327,7 @@ A faction takes up arms by its houses, on one day, and no die is thrown.
 
 `imprison` puts somebody in the crown's cells, and `exile` sends them out of the realm for good. No trial is needed, and no die is thrown. Either way they leave the court and their seat, their command and their regiment, and every faction they stood in; a faction whose leader goes is over.
 
-- **Who cannot be taken**: the king; one who is in a cell already; one who is not at his court or not of his realm; the enemy's prisoner; an officer whose regiment is in a fight; a minister whose seat nobody else can be asked to take (`candidates.csv`); and whoever the chapter's scenes still need (`data/council/story_people.csv`, `PROLOGUE_ACTS.md` §7.4). Lady Corina and Aymer are needed as long as the Duke's party stands, Lord Edgar until the second wave has been and gone, and Aldwin Reeve until the New Year's Council of month 13. No refusal says what the king does not know.
+- **Who cannot be taken**: the king; one who is in a cell already; one who is not at his court or not of his realm; the enemy's prisoner; an officer whose regiment is in a fight; a minister whose seat nobody else can be asked to take (`candidates.csv`); and whoever the chapter's scenes still need (`data/council/story_people.csv`, `PROLOGUE_ACTS.md` §7.4). Aymer is needed as long as the Duke's party stands, and Aldwin Reeve until the New Year's Council of month 13. Lady Corina is needed until the Duke's petition has been answered (C0-23) or his party is over, and Lord Edgar until then and until the council after the second wave (W-04). Neither can be taken while a scene of the party lies before the council. No refusal says what the king does not know.
 - **Legitimacy** pays: −3 for a cell and −4 for exile, or −1 for either where the king can prove what he punishes. He can where an audit caught the person skimming, where he has been told of a conspiracy and knows them to stand in it, and where the story gave him the proof (`data/council/crown_proofs.csv`: the clerk and the receipt against Aldwin Reeve).
 - **Their kin never forgive it.** Kin are those at court who are tied to them by blood or marriage (`relationships.csv`), and those of their house who sit at the council or have a part in the story (`story_people.csv`), but not one who has no love for them. Each thinks the worse of the king (−20), and their tie to him becomes a blood feud at −60 or lower. The tie returns to that whatever is done for them later, and in a faction's reckoning ("Factions", commitment) they think no better of the king than their feud. The rest of the house answers through the house's regard for the crown. So a cell or exile takes one enemy from the table and leaves the kin at it.
 - **Who is held** is one mark on the person (`Character.HELD`), which the story writes too (`hold`, `free`, `PROLOGUE_ACTS.md` §7.1). In a cell: held, and gone from the court. Held without that: at court under the king's eye, as Aymer is by C0-33 ②; he can still be put in a cell.
