@@ -204,7 +204,7 @@ These entries belong only to the battle tables; the monthly pool never samples t
 **Choices:** Promise the rallying bounty; commit an available reserve; contract the line and give ground.
 
 ### EV-32 · The Nobles Ask to Charge — `battle · authored`
-**Trigger:** Fit noble personnel are present and the battle is engaged. **Scene:** The noble riders gather behind their captain, lances upright. They have watched the fighting long enough, they say: give them leave and they will break the enemy line. The captain waits for a word. Beyond the horses, common soldiers are trying to close the gaps in their own ranks.
+**Trigger:** Fit noble horse stand in the line of an engaged battle, and the king could let them charge: not where the units fight by tactics. **Scene:** The noble riders gather behind their captain, lances upright. They have watched the fighting long enough, they say: give them leave and they will break the enemy line. The captain waits for a word. Beyond the horses, common soldiers are trying to close the gaps in their own ranks.
 **Choices:** Permit a lawful charge with greater exposure; retain the nobles to organize the line.
 
 ### EV-33 · Standards at the Rear — `battle · authored`
