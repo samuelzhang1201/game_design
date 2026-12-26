@@ -416,7 +416,7 @@ func __open_substep(state: GameState) -> void:
 	if index == 0 or not state.day_resolution.march_entries.is_empty():   # nobody comes in sight while nobody marches
 		Sight.meet(data, state)
 	var contacts := BattleDay.prepare_day(data, state) if index == 0 \
-		else BattleContacts.discover_contacts(data, state)
+		else BattleContacts.discover_contacts(data, state, ArmyTasks.besiegers(state))
 	var paused := ArmyTasks.pause_battles(state)
 	today = DayResolution.edit_of(state)
 	for code: String in paused:

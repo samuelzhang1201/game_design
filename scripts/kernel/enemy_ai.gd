@@ -90,12 +90,12 @@ static func __muster(repo: DataRepository, state: GameState) -> void:
 ## One day of the hosts' minds, in host-code order, once the hosts whose
 ## camp_day it is have come to their camp (__muster) and their commanders have
 ## looked at the battles they are in (EnemyAnswer.look). A host beaten in its camp
-## goes home from there. A host
+## goes home from there, unless it musters. A host
 ## assembled until its appear_day (the campaign's absolute day, the pack's
 ## row) sets out on that day's end: ASSEMBLE becomes ADVANCE, unless
 ## ForeignCourts.keeps_home keeps it home that day; then its mind keeps the
-## reason (kept_home) and it stays assembled for good. A host that musters in the land (EnemyMuster)
-## also gathers its days first, and again when it has come home. A host under a truce eats
+## reason (kept_home) and it stays assembled for good. A host that musters (EnemyMuster)
+## also gathers its days first, and again when it has come home or was beaten in its camp. A host under a truce eats
 ## its own supplies and does nothing else; the day after its last it is in
 ## ADVANCE again. A host in the field then
 ##  1. reserves its day-end meal (assembling and town-holding hosts are fed locally);
@@ -122,7 +122,8 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 		var mind := HostMind.edit_of(state, code)
 		var mode := mind.mode
 		if mode == HostMind.MODE_ASSEMBLE:
-			if mind.kept_home == "" and not EnemyMuster.musters(repo, state, code) and __lost_battle(repo, state, code, ArmySystem.live_regiments(repo, state, code)):
+			if not EnemyMuster.beaten_in_camp(repo, state, code) and mind.kept_home == "" \
+					and not EnemyMuster.musters(repo, state, code) and __lost_battle(repo, state, code, ArmySystem.live_regiments(repo, state, code)):
 				BattleRetreat.send_host_home(repo, state, code, HostMind.MODE_RETREAT, BEATEN, events)
 				continue
 			march_host(repo, state, code)
@@ -133,6 +134,8 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 			var kept := ForeignCourts.keeps_home(repo, state, code)
 			if kept != "":
 				mind.keep_home(kept)
+				continue
+			if EnemyMuster.waits_for_the_main(repo, state, code):
 				continue
 			EnemyMuster.set_out(repo, state, code)
 			mind.enter(HostMind.MODE_ADVANCE, true)

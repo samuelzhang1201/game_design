@@ -428,7 +428,7 @@ static func ghost_card(repo: DataRepository, state: GameState, key: String) -> F
 ## wave in raid_rumour_lead_days. Hosts of this campaign (state.ai_hosts; a save
 ## without hosts hears nothing) that cross within raid_rumour_lead_days of one
 ## another are one wave, opened by the first to cross (ties to the earlier
-## code). The rumour's letter (EnemyAi.warnings) and its ghost (update) both
+## code); a host that has gone home and gathers to come again opens one more (HostMind.sets_out_on). The rumour's letter (EnemyAi.warnings) and its ghost (update) both
 ## ask this.
 static func rumoured_host(repo: DataRepository, state: GameState) -> String:
 	var lead := int(repo.bal("raid_rumour_lead_days"))
@@ -438,7 +438,7 @@ static func rumoured_host(repo: DataRepository, state: GameState) -> String:
 		var row := HostMind.row_of(repo, state, h)
 		if row == null or row.role == RaidHost.ROLE_REBEL:
 			continue                     # the rebels cross no border
-		var day := row.appear_day
+		var day := HostMind.sets_out_on(repo, state, h)
 		if day < crossing and day >= crossing - lead:
 			return ""                    # its wave has been told of already
 		if day == crossing and opens == "":

@@ -20,7 +20,7 @@ const TONE_DELTAS := {
 const UNBUILT := ["COURT_MARRIAGE", "GUARD_ADJUST", "SEAT_UNLOCK"]
 const RETIRED := ["BATTLE_FORMATION"]
 ## The kinds of area task (`task_kinds`) that nothing carries out yet: the same rule, one level down.
-const UNBUILT_TASKS := ["destroy", "raid", "siege"]
+const UNBUILT_TASKS := ["destroy", "raid"]
 
 static func executes(repo: DataRepository, code: String) -> bool:
 	return repo.actions.has(code) and not code in UNBUILT and not code in RETIRED
@@ -710,6 +710,8 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 				var raw: Dictionary = req.params.duplicate(true)
 				raw["id"] = String(raw.get("task_id", ""))
 				issued = ArmyTasks.issue(data, state, raw, rid)
+				var center := Vector2i(int(raw["center_x_m"]), int(raw["center_y_m"]))
+				sig_params = {"kind": raw["kind"], "abroad": int(MarchAbroad.leads(data, state, [MapCoords.metres_to_pack(data, center)]))}
 			else:
 				issued = ArmyTasks.cancel(state, String(req.params["task_id"]), rid)
 			assert(issued.is_ok())
