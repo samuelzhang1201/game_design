@@ -2,8 +2,7 @@ extends GutTest
 ## Who may start a background thread, and what it may hold. The kernel's state is written on the
 ## main thread only, so a thread that reads it may find a day half written.
 ##
-## - Under scripts/ only FrameJob starts one. LEFT names the scripts that still do so themselves;
-##   it only shrinks, and nothing joins it.
+## - Under scripts/ only FrameJob starts one.
 ## - What a FrameJob's thread works on is a FrameLabour, whose members hold and lead to none of
 ##   STATE. A member that is a Callable or has no type cannot be judged, so a labour does without
 ##   wherever it can.
@@ -11,10 +10,6 @@ extends GutTest
 const SourceCode := preload("res://tests/source_code.gd")
 
 const HOME := "scripts/common/frame/frame_job.gd"
-const LEFT: Array[String] = [
-	"scripts/war_room/war_pictures.gd",
-	"scripts/war_room/war_relief.gd",
-]
 ## The campaign and the way to it; a class that extends one of them counts as it. A Node is in the
 ## scene tree, which belongs to the main thread.
 const STATE: Array[String] = ["Session", "Kernel", "GameState", "StateRecord", "Node"]
@@ -26,10 +21,7 @@ func test_only_a_frame_job_starts_a_thread() -> void:
 	for path in _scripts_under("res://scripts"):
 		if starts.search(SourceCode.of(path)) != null:
 			found.append(path.trim_prefix("res://"))
-	var allowed: Array[String] = [HOME]
-	allowed.append_array(LEFT)
-	assert_eq(found.filter(func(p: String) -> bool: return not p in allowed), [], "give FrameShare a FrameJob instead")
-	assert_eq(allowed.filter(func(p: String) -> bool: return not p in found), [], "moved: take it out of LEFT")
+	assert_eq(found, [HOME] as Array[String], "give FrameShare a FrameJob instead")
 
 
 func test_no_labour_reaches_the_state() -> void:
