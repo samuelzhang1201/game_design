@@ -25,7 +25,7 @@ func __sell(gold: int, more := {}) -> int:
 	var before := int(s.metrics["treasury"])
 	var out := sys.execute(ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": gold}.merged(more)), s)
 	assert_true(out.ok, str(out.error))
-	return int(s.metrics["treasury"]) - before - int(OrderCost.gold_of(data, "GOODS_SELL"))
+	return int(s.metrics["treasury"]) - before + int(OrderCost.gold_of(data, "GOODS_SELL"))
 
 
 func __full(gold: int) -> float:
@@ -109,6 +109,12 @@ func test_the_ledger_says_what_a_sale_brings_and_why() -> void:
 		var before := int(trial.metrics["treasury"])
 		sys.execute(ActionRequest.make(row.action_code, row.params_on("type:civil_goods")), trial)
 		assert_eq(int(line["params"]["gold"]), int(trial.metrics["treasury"]) - before)
+
+
+func test_the_stores_card_says_the_price() -> void:
+	__sell(2000)
+	var card := LedgerCards.entry(data, s, "type:civil_goods", Ledger.galaxy(data, s, {}))
+	assert_true(Array(Words.each(data, s, card.lines)).any(func(line: String) -> bool: return line.contains("2,000 of what you sold him")), str(card.lines))
 
 
 ## The Steward offers no more than the factor sells on in a month, and says the price.

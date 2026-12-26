@@ -17,6 +17,11 @@ static func room(repo: DataRepository, state: GameState, pool: String) -> int:
 	return maxi(int(repo.bal("goods_factor_room")) - held(state, pool), 0)
 
 
+## His full price, per mille of the goods' worth, while his barns are empty.
+static func full_permille(repo: DataRepository) -> int:
+	return int(roundf(1000.0 * (1.0 - repo.bal("goods_trade_spread"))))
+
+
 ## What he pays for `gold` worth of the pool's goods, whole gold, where the full price is `full_permille`
 ## of their worth: the price half way through the sale, for all of it.
 static func pays(repo: DataRepository, state: GameState, pool: String, gold: int, full_permille: int) -> int:

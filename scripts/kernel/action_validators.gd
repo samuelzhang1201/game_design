@@ -400,7 +400,7 @@ static func goods_trade_gold(data: DataRepository, req: ActionRequest, state: Ga
 static func goods_full_permille(data: DataRepository, req: ActionRequest, state: GameState) -> int:
 	if req.params.has("market"):
 		return MarketSystem.sell_permille(data, state, MarketSystem.market_key(req.params["market"]), String(req.params["pool"]))
-	return int(roundf(1000.0 * (1.0 - data.bal("goods_trade_spread"))))
+	return GoodsFactor.full_permille(data)
 
 
 ## " at <the market's town>" for a trade at a market (a message), else "".
