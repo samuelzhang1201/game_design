@@ -1866,6 +1866,9 @@ msgstr "SUMMON ITS MEN"
 msgid "card.order.town_wall"
 msgstr "Wall the town: {gold} gold, {days} days"
 
+msgid "card.order.town_wall_whole"
+msgstr "Wall the town: {gold} gold, {days} days. A wall wants men behind it: the town's militia alone cannot hold it against a host."
+
 msgid "card.order.tribute_end"
 msgstr "END THE TRIBUTE"
 
@@ -2120,6 +2123,9 @@ msgstr "{count} wounded return to the ranks each month"
 
 msgid "card.wall.in_building"
 msgstr "in building, {days} days left"
+
+msgid "card.wall.none"
+msgstr "none; needs a regiment"
 
 msgid "card.wall.rests"
 msgstr "in building, {days} days left; the work rests while the town is besieged"
