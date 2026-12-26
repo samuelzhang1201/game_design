@@ -614,8 +614,7 @@ func test_the_ending_follows_the_four_figures() -> void:
 		s.tick = 11
 		for k: String in (case[0] as Dictionary):
 			s.metrics[k] = float((case[0] as Dictionary)[k])
-		for f: String in (case[1] as Array):
-			EventState.edit_of(s).flags.append(f)
+		__set_facts(s, case[1])
 		EventState.edit_of(s).scheduled.clear()
 		EventEffects.apply("branch:c0_br_ending", s, data, "test")
 		assert_eq(s.event_state.scheduled[0].event_id, String(case[2]),
