@@ -19259,7 +19259,8 @@ msgid "ui.battle.parley.effect_opinion"
 msgstr "{character}：好感 {delta_signed} — {reason}"
 
 msgid "ui.battle.parley.effect_opinion_count"
-msgstr "{n} 人好感各 {delta_signed} — {reason}"
+msgid_plural "ui.battle.parley.effect_opinion_count"
+msgstr[0] "{n} 人好感各 {delta_signed} — {reason}"
 
 msgid "ui.battle.parley.effect_opinion_many"
 msgstr "{items}：好感各 {delta_signed} — {reason}"

@@ -19977,7 +19977,9 @@ msgid "ui.battle.parley.effect_opinion"
 msgstr "{character}: opinion {delta_signed} — {reason}"
 
 msgid "ui.battle.parley.effect_opinion_count"
-msgstr "{n} people: opinion {delta_signed} each — {reason}"
+msgid_plural "ui.battle.parley.effect_opinion_count"
+msgstr[0] "{n} person: opinion {delta_signed} — {reason}"
+msgstr[1] "{n} people: opinion {delta_signed} each — {reason}"
 
 msgid "ui.battle.parley.effect_opinion_many"
 msgstr "{items}: opinion {delta_signed} each — {reason}"

@@ -345,6 +345,7 @@ func __effect_lines(effects: Array[BattleView.Moved]) -> PackedStringArray:
 		elif alike.size() > MAX_NAMED:
 			out.append(__say("ui.battle.parley.effect_opinion_count", told))
 		else:
+			told.erase("n")   # they are named, not counted
 			told["items"] = alike.map(func(e: BattleView.Moved) -> Dictionary: return Msg.person(e.who))
 			out.append(__say("ui.battle.parley.effect_opinion_many", told))
 	return out

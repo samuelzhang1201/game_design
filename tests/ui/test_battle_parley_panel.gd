@@ -585,6 +585,21 @@ func test_a_banneret_is_chosen_among_the_men_and_the_last_result_ends_in_battle(
 	assert_eq(session.clock.speed, 2, "to battle")
 
 
+func test_a_few_people_are_named_and_many_are_counted() -> void:
+	var root: GameRoot = await _to_rite(1)
+	var ids: Array = session.kernel.state.characters.keys().filter(func(id: String) -> bool: return id != "you")
+	for locale: String in ["en", "zh"]:
+		TranslationServer.set_locale(locale)
+		for many: int in [2, 5]:
+			var effects: Array = ids.slice(0, many).map(func(id: String) -> Dictionary:
+				return {"kind": "opinion", "who": id, "delta": 4, "reason": Msg.make("battle.reason.rite_prayed")})
+			_parley(root).show_rite({"rite": "pray", "man": "", "effects": effects, "town": "", "place_x_m": 0, "place_y_m": 0})
+			var told := (_parley(root).find_child("Call", true, false) as Label).text
+			assert_false(told.contains("effect_opinion") or told.contains("{"), "%s: %s" % [locale, told])
+			var name := Words.text(session.kernel.data, session.kernel.state, Msg.person(ids[0]))
+			assert_eq(told.contains(name), many == 2, "%s: %d" % [locale, many])
+
+
 func test_a_barred_strike_says_why() -> void:
 	session.fixture(func(s: GameState) -> void: DevelopmentSystem.move(session.kernel.data, s,
 		session.kernel.data.resolve_realm("player_realm"), "chivalry", 1000, Msg.make("test")))
