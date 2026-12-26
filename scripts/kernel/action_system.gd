@@ -78,7 +78,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 		return Msg.make("order.refused.cooldown", {"action": rule.named(), "tick": int(state.cooldowns[req.action_code])})
 	# The cost row's gold counts too (the clerks' fees, the factor's fee...),
 	# so an order never leaves the chest below zero.
-	var needs := rule.gold_cost(data) + OrderCost.gold_of(data, req.action_code)
+	var needs := __treasury_price(req) + OrderCost.gold_of(data, req.action_code)
 	if req.action_code == "BATTLE_ORDER" and req.params.get("kind", "") == "surrender":
 		needs = 0
 	if needs > 0 and Purses.available_gold(state) < needs:
@@ -110,8 +110,10 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				return Msg.make("order.refused.recruit_reserved_rewards")
 			return offer.error
 		"BUILD_ECONOMIC":
-			if not req.params.get("project", "") in ["granary", "road"]:
+			if not req.params.get("project", "") in ["granary", ProvinceRoads.PROJECT]:
 				return Msg.make("order.refused.bad_project")
+			if __is_road(req):
+				return ProvinceRoads.refusal(data, state, str(req.params.get("province", "")))
 		"CHARACTER_REWARD":
 			if not req.params.get("mode", "gold") in ["gold"]:
 				return Msg.make("order.refused.bad_reward_mode")
@@ -313,6 +315,13 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				return LordGoods.refused_amount(data, state, sold_metric(req), pool, gold)
 		"GOODS_GIVE":
 			return LordGoods.refusal(data, state, req)
+		"TOWN_WALL":
+			var why := TownWalls.refusal(data, state, String(req.params.get("town", "")))
+			if not Msg.is_ok(why):
+				return why
+			var price := int(data.bal("town_wall_gold"))
+			if Purses.available_gold(state) < price + needs:
+				return Msg.make("order.refused.no_gold", {"action": rule.named(), "gold": price})
 		"ROYAL_RELIEF":
 			var relief := int(data.bal("relief_gold"))
 			if Purses.available_gold(state) < relief + needs:
@@ -449,6 +458,16 @@ func cost_of(req: ActionRequest, state: GameState) -> EventSystem.Cost:
 	return EventSystem.Cost.between(state, after, execute(req, after).effects)
 
 
+## A road is paid from the king's own purse, where its gain goes too, and not from the treasury.
+static func __is_road(req: ActionRequest) -> bool:
+	return req.action_code == "BUILD_ECONOMIC" and req.params.get("project", "") == ProvinceRoads.PROJECT
+
+
+## The gold the order itself takes from the treasury, before the fee of its cost row.
+func __treasury_price(req: ActionRequest) -> float:
+	return 0.0 if __is_road(req) else data.actions[req.action_code].gold_cost(data)
+
+
 ## The answer to a battle's or a task's order that was given before under the same request id: what
 ## it did then, or a refusal when the id stood for another order. Null for a new one.
 func __answered_before(req: ActionRequest, state: GameState) -> OrderOutcome:
@@ -487,7 +506,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 	var before := OrderCosts.snapshot_opinions(state)
 	var effects: Array[Effect] = []
 	var named: Variant = rule.named()   # the order's name, a message
-	var cost := rule.gold_cost(data)
+	var cost := __treasury_price(req)
 	if cost > 0.0:
 		_apply(state, effects, "treasury", -cost, Msg.make("outcome.paid_for", {"action_label": named}))
 	# what the opinion drift reads: the request's params, a law's with its
@@ -526,7 +545,11 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			if req.params["project"] == "granary":
 				_apply(state, effects, "grain", data.bal("granary_civil_gain"), Msg.make("outcome.build.granary"))
 			else:
-				_apply(state, effects, "road_income_bonus", data.bal("road_income_gain"), Msg.make("outcome.build.road"))
+				var province := ProvinceRoads.find(data, str(req.params["province"]))
+				var gain := ProvinceRoads.gain_of(data, state, province)
+				_apply(state, effects, "lord_gold", -float(ProvinceRoads.price_of(data, state, province)),
+					Msg.make("outcome.build.road", {"province": province, "gold": Msg.grouped(gain)}))
+				ProvinceRoads.build(state, province)
 		"SPY_MISSION":
 			_apply(state, effects, "legitimacy", data.bal("spy_legitimacy_gain"), Msg.make("outcome.spy.rumours_answered"))
 		"COUNCIL_CONSULT":
@@ -921,6 +944,11 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			GoodsFactor.take_in(state, pool, gold)
 		"GOODS_GIVE":
 			effects.append_array(LordGoods.give(data, state, req))
+		"TOWN_WALL":
+			var town := String(req.params["town"])
+			_apply(state, effects, "treasury", -data.bal("town_wall_gold"), Msg.make("outcome.wall.paid", {"town": town}))
+			TownWalls.begin(data, state, town)
+			effects.append(Effect.Note.new("town", Msg.make("outcome.wall.begun", {"town": town, "days": state.town_walls[town].days})))
 		"ROYAL_RELIEF":
 			_apply(state, effects, "treasury", -data.bal("relief_gold"), Msg.make("outcome.relief.paid"))
 			_apply(state, effects, "peasant_contentment", data.bal("relief_contentment"), Msg.make("outcome.relief.thanked"))

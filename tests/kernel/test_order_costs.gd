@@ -92,7 +92,7 @@ func test_every_handled_action_leaves_a_cost() -> void:
 		ActionRequest.make("LAW_SET", {"law": "grain_ration", "value": "release"}),
 		ActionRequest.make("LAW_SET", {"law": "church_policy", "value": "endow"}),
 		ActionRequest.make("LAW_SET", {"law": "justice_severity", "value": "2"}),
-		ActionRequest.make("BUILD_ECONOMIC", {"project": "road"}),
+		ActionRequest.make("BUILD_ECONOMIC", {"project": "granary"}),
 		ActionRequest.make("SPY_MISSION"),
 		ActionRequest.make("CHARACTER_REWARD", {"mode": "gold"}, "char_marshal"),
 		ActionRequest.make("CHARACTER_PUNISH", {}, "char_marshal"),

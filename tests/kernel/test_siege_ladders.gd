@@ -80,20 +80,20 @@ func test_the_men_at_the_ladders_make_them() -> void:
 	for day: int in 2:
 		SiegeTactics.make_ladders(repo, s, id)
 		assert_eq(s.sieges[id].ladders, men * (day + 1), "a day's work a man")
-		assert_false(SiegeStorm.possible(repo, s.sieges[id]), "not on day %d" % (day + 1))
+		assert_false(SiegeStorm.possible(repo, s, s.sieges[id]), "not on day %d" % (day + 1))
 	SiegeTactics.make_ladders(repo, s, id)
 	assert_eq(s.sieges[id].ladders, 2 * men + 1, "and no more than they take")
-	assert_true(SiegeStorm.possible(repo, s.sieges[id]))
+	assert_true(SiegeStorm.possible(repo, s, s.sieges[id]))
 	SiegeTactics.make_ladders(repo, s, id)
 	assert_eq(_kinds(id), ["ladders_ready"], "told once")
 
 
 func test_what_can_be_stormed() -> void:
 	var id := _besiege(WALLS)
-	assert_false(SiegeStorm.possible(repo, s.sieges[id]), "whole walls and no ladders")
+	assert_false(SiegeStorm.possible(repo, s, s.sieges[id]), "whole walls and no ladders")
 	Siege.edit_of(s, id).bombarded(0, 0, 0, 100, true)
-	assert_true(SiegeStorm.possible(repo, s.sieges[id]), "a breach")
-	assert_true(SiegeStorm.possible(repo, s.sieges[_besiege(OPEN)]), "an open town at any time")
+	assert_true(SiegeStorm.possible(repo, s, s.sieges[id]), "a breach")
+	assert_true(SiegeStorm.possible(repo, s, s.sieges[_besiege(OPEN)]), "an open town at any time")
 
 
 func test_a_host_without_ladders_never_storms_walls() -> void:
