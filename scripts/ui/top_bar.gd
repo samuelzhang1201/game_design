@@ -114,15 +114,16 @@ func refresh() -> void:
 			dl.text = __a_month(delta) if delta != 0 else ""
 			dl.add_theme_color_override("font_color",
 				UiPalette.good_color() if delta > 0 else UiPalette.bad_color())
-	# What the month brings (RealmEconomy.purses). A day that moved the realm has the first read
-	# work it out again (~3 ms, ~9 after a month's close): that waits for what is left of the next
-	# frames, a province at a time, with the figures shown standing meanwhile. The first
-	# ones are filled at once.
-	if _monthly.is_empty() or RealmEconomy.is_warm(session.kernel.data, session.kernel.state):
+	# What the month brings (RealmEconomy.purses) takes milliseconds whether or not the day moved the
+	# realm: it waits for what is left of the next frames, with the figures shown standing
+	# meanwhile. The first ones are filled at once.
+	if _monthly.is_empty():
 		_fill_monthly()
 	else:
-		__provinces_owed = MapOwnership.provinces_of(session.kernel.data, session.kernel.state,
-			session.kernel.data.resolve_realm("player_realm"))
+		__provinces_owed.clear()
+		if not RealmEconomy.is_warm(session.kernel.data, session.kernel.state):
+			__provinces_owed = MapOwnership.provinces_of(session.kernel.data, session.kernel.state,
+				session.kernel.data.resolve_realm("player_realm"))
 		FrameShare.soon(session.frame_share, __monthly_later)
 
 
@@ -131,12 +132,15 @@ var __provinces_owed: Array[String] = []
 var __monthly_later := FrameWork.new(FrameWork.For.DAY, __monthly_step)
 
 
-## A province a step, then the figures from all of them.
+## A province a step, then the realm from all of them, then the figures.
 func __monthly_step() -> bool:
 	if not is_inside_tree() or session.kernel.state == null:
 		return true
 	if not __provinces_owed.is_empty():
 		RealmEconomy.province(session.kernel.data, session.kernel.state, __provinces_owed.pop_back())
+		return false
+	if not RealmEconomy.is_warm(session.kernel.data, session.kernel.state):
+		RealmEconomy.realm(session.kernel.data, session.kernel.state)
 		return false
 	_fill_monthly()
 	return true

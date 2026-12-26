@@ -2,7 +2,7 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
 ## A foreign town's standing roster units
-## wake as its defenders when a siege opens and go back with their losses; the
+## wake as its defenders when a siege opens and go back with their losses once out of sight; the
 ## enemy weighs the militia an empty town would raise, and besieges an empty
 ## town instead of raiding it (RAID only for a plain manor).
 
@@ -106,6 +106,10 @@ func test_the_woken_unit_returns_with_its_losses() -> void:
 	assert_true(died.is_ok(), str(died.error))
 	assert_eq(TownMilitia.send_back(repo, s), [], "not while its siege runs")
 	s.sieges.erase(f.id)
+	for c: String in f.standing:
+		Sighting.record(s, c, Sighting.unit_entry(s, c, Sighting.SEEN, 100))
+	assert_eq(TownMilitia.send_back(repo, s), [], "nor while the crown sees or remembers them")
+	s.sightings.clear()
 	var events := TownMilitia.send_back(repo, s)
 	assert_eq(events.size(), (f.standing as Array).size(), "every woken unit goes back")
 	assert_eq(String(events[0]["kind"]), "garrison_returned")

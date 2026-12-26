@@ -256,6 +256,21 @@ static func person_died(repo: DataRepository, state: GameState, person: String, 
 	return Answer.new()
 
 
+## `person` leaves whatever regiment holds a place for him, and goes home: his places are released
+## (transition, event `event_id` and the cohort). A command he held is the caller's to end
+## (MilitaryCommanders.relieve). Done, too, for a person no roster holds.
+static func person_goes_home(repo: DataRepository, state: GameState, event_id: String, person: String, reason: Variant) -> Answer:
+	var ids := MilitaryIndex.cohorts_of(state, person)
+	ids.sort()
+	for id: String in ids:
+		for from: String in ["fit", "wounded"]:
+			if state.military_cohorts[id].count_of(from) > 0:
+				var gone := transition(repo, state, "%s:%s" % [event_id, id], [MenMove.OfCohort.new(id, from, "released", 1)], reason)
+				if not gone.is_ok():
+					return gone
+	return Answer.new()
+
+
 static func assign_commander(repo: DataRepository, state: GameState, code: String, character_id: String, reason: Variant) -> Answer:
 	return Commanders.assign(repo, state, code, character_id, reason)
 

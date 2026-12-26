@@ -731,7 +731,7 @@ func test_siege_begins_with_the_first_deployed_column_and_no_lone_battle() -> vo
 		if String(s.ai_hosts[host].mode) == "DEPLOYING":
 			assert_false(SiegeGround.besieged(repo, s, town))
 			var rec := SiegeSystem.record_of(s, host)
-			assert_eq(rec.progress if rec != null else 0, 0)
+			assert_eq(rec.days if rec != null else 0, 0)
 		var fought := BattleDay.settle_day(repo, s)
 		assert_false(fought.any(func(e: Dictionary) -> bool: return String(e["kind"]) == "start"),
 			"day %d: no lone column fights the town" % n)

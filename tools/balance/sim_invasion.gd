@@ -98,7 +98,7 @@ func _init() -> void:
 	var start := {"treasury": _metric(s, "treasury"), "content": _metric(s, "peasant_contentment"),
 		"strategic": _metric(s, "strategic")}
 	var sums := {"battles": 0, "won": 0, "lost": 0, "drawn": 0, "taken": 0, "fell": -1, "town": "",
-		"garrison": [], "letters": 0, "best": 0}
+		"garrison": [], "letters": 0, "days": 0}
 	var think_us: Array = []   # per day: EnemyAi.think_day's wall-clock cost (a TOOL may read the clock)
 	var day_us: Array = []
 	for n in days:
@@ -167,14 +167,14 @@ func _init() -> void:
 			if e.has("type"):
 				continue  # a host_mode, told above among the minds
 			if k == "siege_day":
-				sums["best"] = maxi(int(sums["best"]), int(e["progress"]))
+				sums["days"] += 1
 				# the blockade: the open share of the town's entries, and its food (a crown
 				# town's is its TownStores, any other's the record's stores)
 				var food := int(e.get("stores", 0))
 				if MapOwnership.town_holder(repo, s, String(e["town"])) == repo.resolve_realm("player_realm"):
 					food = TownStores.stock_of(s, String(e["town"])).total()
-				lines.append("  SIEGE  %s: attack %d defend %d gain %d -> %d/1000, open %d/1000, stores %d%s" % [
-					e["town"], int(e["attack"]), int(e["defend"]), int(e["gain"]), int(e["progress"]),
+				lines.append("  SIEGE  %s: attack %d defend %d, ways shut %d of %d, open %d/1000, stores %d%s" % [
+					e["town"], int(e["attack"]), int(e["defend"]), int(e["closed"]), int(e["ways"]),
 					int(e.get("open_share", 1000)), food, " STARVING" if bool(e["starving"]) else ""])
 			elif k == "siege_fallen":
 				sums["fell"] = today
@@ -347,9 +347,9 @@ func _summary(repo: DataRepository, s: GameState, start: Dictionary, sums: Dicti
 			m.target_id, m.plunder, ArmySystem.live_regiments(repo, s, h).size()])
 	var town := String(sums["town"])
 	if town != "":
-		print("  town %s %s; best siege progress %d/1000" % [town,
+		print("  town %s %s; days of siege %d" % [town,
 			"FELL on day %d" % int(sums["fell"]) if int(sums["fell"]) > 0 else "HELD",
-			int(sums["best"])])
+			int(sums["days"])])
 		for c: String in sums["garrison"]:
 			var e: Regiment = s.regiments[c]
 			print("  garrison %s: dead %d wounded %d morale %d" % [c, e.dead, e.wounded, e.morale])

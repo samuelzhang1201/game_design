@@ -137,6 +137,17 @@ static func _clause(c: String, state: GameState, data: DataRepository, figures: 
 		return last >= state.tick - int(parts2[1])
 	if c.begins_with("flag="):
 		return c.substr(5) in state.event_state.flags
+	if c.begins_with("heard="):
+		# heard=<event>|<event> — the king has answered one of these scenes; one that
+		# waits before him, or with the councillor who brings it, he has not
+		var waits := PendingEvent.id_of(state.pending_event)
+		return Array(c.substr(6).split("|")).any(func(id: String) -> bool:
+			return id in state.event_state.once and id != waits)
+	if c.begins_with("faction_told="):
+		# faction_told=<faction>:<stage> — the stage the king was last told of, whatever it
+		# has come to since
+		var heard_of: Faction = state.factions.get(c.substr(13).get_slice(":", 0))
+		return heard_of != null and heard_of.told == c.get_slice(":", 1)
 	if c.begins_with("faction>="):
 		# faction>=<faction>:<stage> — it stands, at that stage or past it
 		var reached := c.substr(9).split(":")
