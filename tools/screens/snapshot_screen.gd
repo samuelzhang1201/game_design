@@ -2314,6 +2314,9 @@ func _stage_crown_siege() -> void:
 	if _war_room and _war_piece == "":
 		_war_piece = siege.near
 		_war_focus = siege.near
+		if _war_sheet < 0:
+			_war_sheet = WarSheets.sheet_of(session.kernel.data, Units.position_of(session.kernel.data, session.kernel.state,
+				Units.row(session.kernel.data, siege.near, session.kernel.state)))
 	if _war_room and _battle_case == "siege_eve" and _war_drag.x < 0.0 and _war_drag_px.x < 0.0:
 		_war_drag_px = session.kernel.data.burgs[siege.town].at
 	if _town == "siege":
