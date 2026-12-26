@@ -47,6 +47,7 @@ const ASSETS := [
 	"map3d/map3d_locomotion_policy.gd:_cache",
 	"map3d/map3d_national_flag.gd:_cloth_materials",
 	"map3d/map3d_horse_pivot.gd:_plans",
+	"map3d/map3d_unit_dress.gd:_dyed",
 	"map3d/map3d_unit_turn.gd:solved",
 	"map3d/map3d_world_cache.gd:_path", "map3d/map3d_world_cache.gd:_world",
 	"map3d/map3d_world_cache.gd:_lent",

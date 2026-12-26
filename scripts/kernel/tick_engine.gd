@@ -211,6 +211,14 @@ func _offer_parley(state: GameState, id: int) -> Progress:
 	return offer
 
 
+## The day's work on the manors' buildings and the towns' walls. Returns the buildings finished; a wall
+## that stands is told by letter.
+func __work_day(state: GameState) -> Array:
+	for town in TownWalls.work_day(data, state):
+		MissiveLog.add(data, state, RealmLetters.wall_stands(state, town))
+	return ManorBuildings.advance_works(data, state)
+
+
 ## The day's lists as its journal has them.
 func __restore_day(journal: DayJournal) -> void:
 	day_arrivals = journal.arrivals.duplicate(true)
@@ -227,7 +235,7 @@ func __restore_day(journal: DayJournal) -> void:
 func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progress:
 	match phase:
 		"WORKS":
-			var finished := ManorBuildings.advance_works(data, state)
+			var finished := __work_day(state)
 			DayResolution.edit_of(state).journal.works = finished
 		"MARCH_ORDERS_AND_ROUTE_SETUP":
 			ArmySystem.ensure(data, state)
@@ -529,7 +537,7 @@ func _before_battles(state: GameState) -> Array:
 	day_conduct = []
 	day_siege = []
 	day_raid = []
-	var done := ManorBuildings.advance_works(data, state)
+	var done := __work_day(state)
 	# A day on the road for every regiment under a march order.
 	# The arrivals go on day_arrivals rather than into the
 	# return value, which is the finished WORKS and is asserted as such by

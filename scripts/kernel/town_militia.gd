@@ -26,14 +26,9 @@ const FIELD := "urban_population"
 const FIGURE := "militia"
 
 
-## The town's best works (Burg.works).
-static func works_of_town(repo: DataRepository, town: String) -> String:
-	return repo.burgs[town].works() if repo.burgs.has(town) else "town"
-
-
-## What those works mean in a siege.
-static func works_rule(repo: DataRepository, town: String) -> TownWorks:
-	var known: TownWorks = repo.siege_tactics.get(works_of_town(repo, town))
+## What the town's works (TownWalls.works_of) mean in a siege.
+static func works_rule(repo: DataRepository, state: GameState, town: String) -> TownWorks:
+	var known: TownWorks = repo.siege_tactics.get(TownWalls.works_of(repo, state, town))
 	return known if known != null else TownWorks.new()
 
 
@@ -150,7 +145,7 @@ static func defend_power(repo: DataRepository, state: GameState, town: String) -
 		men += int(arms[arm])
 	return ArmyPower.power_of_arms(repo, elements, men, int(repo.bal("army_start_training")),
 		int(repo.bal("army_start_morale")), "defend", ArmyTerrain.terrain_at(repo, repo.burgs[town].at),
-		works_of_town(repo, town))
+		TownWalls.works_of(repo, state, town))
 
 
 ## The militia `town` would raise: arm -> men, in table order, arms with no men
@@ -160,7 +155,7 @@ static func size(repo: DataRepository, state: GameState, town: String) -> Dictio
 	if burg == null:
 		return {}
 	var people := burg.population
-	var works := works_of_town(repo, town)
+	var works := TownWalls.works_of(repo, state, town)
 	var left := int(repo.bal("army_living_cap_men"))
 	if state != null:
 		left = mini(left, MilitaryPopulation.available(repo, state, burg.province_code, FIELD))

@@ -56,12 +56,25 @@ static func rates_of(repo: DataRepository, state: GameState, province: String) -
 	return Vector2i(int(tax) if tax.is_valid_int() else int(repo.bal("tax_rate_base")),
 		int(tariff) if tariff.is_valid_int() else 0)
 
-## The manor's month: {people, tax, tariff, strategic, civil, units, fed}
+## A manor's tax before its town's tariff, whole gold: people / 1000 x manor_tax_per_1000 x tax_rate /
+## tax_rate_base x (1 + Σ the buildings' tax + `more`).
+static func __tax(repo: DataRepository, state: GameState, cell: int, people: int, rates: Vector2i, more: float) -> int:
+	return int(roundf(float(people) / 1000.0 * repo.bal("manor_tax_per_1000")
+		* float(rates.x) / repo.bal("tax_rate_base")
+		* (1.0 + ManorBuildings.yields_of(repo, state, cell).tax + more)))
+
+
+## The whole gold a month that a road in its province adds to a crown manor's tax, whether or not one
+## stands there (ProvinceRoads).
+static func road_tax(repo: DataRepository, state: GameState, cell: int, people: int, rates: Vector2i) -> int:
+	return __tax(repo, state, cell, people, rates, repo.bal("road_tax_bonus")) - __tax(repo, state, cell, people, rates, 0.0)
+
+
+## The manor's month: {people, tax, tariff, road, strategic, civil, units, fed}
 ## — `fed` is building code -> {good: own units eaten} for each working
 ## input building, `units` what is left after it ate.
-## `tax` INCLUDES the tariff (the tariff is also given on its own for the
-## card). tax = round(people / 1000 x manor_tax_per_1000 x tax_rate /
-## tax_rate_base x (1 + Σ the buildings' tax)); tariff = round(town goods' gold x
+## `tax` INCLUDES the tariff and what the province's road adds to a manor of the crown
+## (both are also given on their own for the card). tariff = round(town goods' gold x
 ## tariff_rate x tariff_per_sales_tax / 100); a town's lines are the pack's
 ## production rows for its burg, each x growth x (1 + Σ their output).
 ## The rates are the manor's province's in force (`rates_of`); a caller that
@@ -73,9 +86,11 @@ static func line_of(repo: DataRepository, state: GameState, cell: int, tick: int
 		rates = rates_of(repo, state, MapManors.province_of(repo, cell, state))
 	if people < 0:
 		people = MapManors.people_of(repo, state, cell)
-	var tax := int(roundf(float(people) / 1000.0 * repo.bal("manor_tax_per_1000")
-		* float(rates.x) / repo.bal("tax_rate_base")
-		* (1.0 + ManorBuildings.yields_of(repo, state, cell).tax)))
+	var tax := __tax(repo, state, cell, people, rates, 0.0)
+	var road := 0
+	if state != null and not state.province_road.is_empty() \
+			and state.province_road.has(MapManors.province_of(repo, cell, state)) and MapManors.is_crowns(repo, state, cell):
+		road = road_tax(repo, state, cell, people, rates)
 	var units: Dictionary = {}
 	var f := focus_units(repo, state, cell, people, tick)
 	if int(f["units"]) > 0:
@@ -135,5 +150,5 @@ static func line_of(repo: DataRepository, state: GameState, cell: int, tick: int
 			strategic += gold
 		else:
 			civil += gold
-	return {"people": people, "tax": tax + tariff, "tariff": tariff,
+	return {"people": people, "tax": tax + road + tariff, "tariff": tariff, "road": road,
 		"strategic": strategic, "civil": civil, "units": units, "fed": fed}

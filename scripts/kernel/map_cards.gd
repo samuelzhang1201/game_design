@@ -62,7 +62,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> F
 	card.known = Intel.level(repo, state, about)
 	if b.is_port:
 		card.features.append("port")
-	card.features.append_array(b.features)
+	card.features.append_array(TownWalls.features_of(repo, state, code))
 	card.say("group", __town_word("map.town_group.", b.group))
 	card.say("type", __town_word("map.town_type.", b.type))
 	card.say("culture", culture.label if culture != null else b.culture_code)
@@ -90,6 +90,8 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> F
 		var controller := MapManors.controller_of(repo, state, province)
 		card.say("controlled_by", _holder(state, controller), house_page(repo, state, controller))
 	card.actions.append(MapObjects.spy_send_action(repo, state, card.center))
+	if state != null:
+		__say_wall(card, repo, state)
 	return card
 
 ## The siege of a town the crown sees: its own, or one it besieges. Who, how long, the ways closed, the
@@ -104,11 +106,27 @@ static func __say_siege(card: FactCard.Land, repo: DataRepository, state: GameSt
 	card.say("besieged_by", SiegeSystem.side_label(repo, state, id))
 	card.say("siege_days", Msg.make("card.siege.days", {"days": maxi(rec.days, 1)}))
 	card.say("siege_ways", Msg.make("card.siege.ways", {"closed": rec.closed_ways(), "ways": rec.entries.size()}))
-	card.say("siege_walls", SiegeTactics.walls_word(repo, rec))
+	card.say("siege_walls", SiegeTactics.walls_word(repo, state, rec))
 	if rec.ladders > 0:
-		card.say("siege_ladders", Msg.make("card.siege.ladders_ready") if SiegeTactics.ladders_ready(repo, rec) \
-			else Msg.make("card.siege.ladders", {"percent": SiegeTactics.ladders_percent(repo, rec)}))
+		card.say("siege_ladders", Msg.make("card.siege.ladders_ready") if SiegeTactics.ladders_ready(repo, state, rec) \
+			else Msg.make("card.siege.ladders", {"percent": SiegeTactics.ladders_percent(repo, state, rec)}))
 
+
+## The wall the crown pays for: how far it is or since when it stands, and, in an open town of the
+## realm's, the order for one with its price and its days.
+static func __say_wall(card: FactCard.Land, repo: DataRepository, state: GameState) -> void:
+	var town := card.code
+	var wall := TownWalls.in_building(state, town)
+	if wall != null:
+		card.say("wall", Msg.make("card.wall.rests" if Siege.at_town(state, town) != null else "card.wall.in_building",
+			{"days": wall.days_left()}))
+	elif state.town_walls.has(town):
+		card.say("wall", Msg.make("card.wall.stands", {"date": Calendar.date_of_day(state.town_walls[town].built)}))
+	elif not TownWalls.is_fortified(repo, state, town) and MapOwnership.town_holder(repo, state, town) == repo.resolve_realm("player_realm"):
+		var offer := OrderOffer.make("TOWN_WALL", {"town": town}, Msg.make("card.order.town_wall", {
+			"gold": Msg.grouped(int(repo.bal("town_wall_gold"))), "days": int(repo.bal("town_wall_days"))}))
+		ActionSystem.check_offers([offer], repo, state)
+		card.actions.append(offer)
 
 ## What the realm's town holds in its stores, what it buys at, the lines it
 ## feeds and how long the stores last them.
@@ -156,12 +174,14 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 	card.known = Intel.level(repo, state, about)
 	card.actions.append(MapObjects.spy_send_action(repo, state, card.center))
 	if state != null and owner == repo.resolve_realm("player_realm"):
-		var works := RealmOrders.works(repo)
+		var works := RealmOrders.works(repo, state, code)
 		ActionSystem.check_offers(works, repo, state)
 		card.actions.append_array(works)
 	card.say("held_by", MapObjects.house_of(repo, code), house_page(repo, state, MapManors.province_house(repo, state, code)))
 	card.say("seat", repo.burg_label(prov.capital_burg))
 	card.say("weather", Weather.describe(repo, state, code))
+	if state != null and owner == repo.resolve_realm("player_realm"):
+		__say_road(card, repo, state)
 	var urban: Variant = WorldFigures.value_of(repo, state, "economy.provinces.%s.urban_population" % code)
 	var rural: Variant = WorldFigures.value_of(repo, state, "economy.provinces.%s.rural_population" % code)
 	if not card.is_full():
@@ -215,6 +235,15 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 		__say_troubles(card, repo, state)
 	card.production = production_of(repo, codes)
 	return card
+
+## The province's road: what it brings the king a month and since when, or what one would bring.
+static func __say_road(card: FactCard.Land, repo: DataRepository, state: GameState) -> void:
+	var gain := Msg.grouped(ProvinceRoads.gain_of(repo, state, card.code))
+	if ProvinceRoads.stands(state, card.code):
+		card.say("road", Msg.make("card.road.stands", {"gold": gain, "tick": state.province_road[card.code]}))
+	elif gain != "0":
+		card.say("road", Msg.make("card.road.would_bring", {"gold": gain}))
+
 
 ## The hazards in play in the province that the crown knows, and the last
 ## time the province changed hands.
@@ -440,7 +469,8 @@ static func __fill_stats(card: FactCard.Manor, repo: DataRepository, state: Game
 		Msg.make("card.tip.people_town" if MapManors.burg_of(repo, cell) != "" else "card.tip.people", {"people": people})))
 	var tariff := int(line["tariff"])
 	card.stats.append(FactCard.Stat.month("manor_tax", int(line["tax"]), Msg.make("card.tip.tax", {"gold": int(line["tax"]),
-		"tariff": Msg.make("card.tip.tariff", {"gold": tariff}) if tariff > 0 else ""})))
+		"tariff": Msg.make("card.tip.tariff", {"gold": tariff}) if tariff > 0 else "",
+		"road": Msg.make("card.tip.road", {"gold": int(line["road"])}) if int(line["road"]) > 0 else ""})))
 	card.stats.append(FactCard.Stat.month("manor_strategic", int(line["strategic"]), Msg.make("card.tip.strategic", {"gold": int(line["strategic"])})))
 	card.stats.append(FactCard.Stat.month("manor_civil", int(line["civil"]), Msg.make("card.tip.civil", {"gold": int(line["civil"])})))
 	var focus := ManorFocus.focus_of(repo, state, cell)

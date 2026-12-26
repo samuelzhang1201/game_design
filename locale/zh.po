@@ -1453,6 +1453,9 @@ msgstr "驻扎于"
 msgid "card.field.regiments"
 msgstr "军团"
 
+msgid "card.field.road"
+msgstr "道路"
+
 msgid "card.field.seat"
 msgstr "治所"
 
@@ -1506,6 +1509,9 @@ msgstr "在役"
 
 msgid "card.field.value"
 msgstr "价值"
+
+msgid "card.field.wall"
+msgstr "城墙"
 
 msgid "card.field.wealth"
 msgstr "财富"
@@ -1687,6 +1693,12 @@ msgstr "把{house}家族的 {gold} 金送进国库"
 msgid "card.order.relief"
 msgstr "赐百姓赈济：{gold} 金，民心 {points_signed}，每 {months} 个月一次"
 
+msgid "card.order.road"
+msgstr "修路 — {price} 金"
+
+msgid "card.order.road_full"
+msgstr "修路 — 从你的私库支付 {price} 金。王室在{province}的庄园每月为你多收 {gain} 金。"
+
 msgid "card.order.seat"
 msgstr "请{character}入席 · {gold}金"
 
@@ -1695,6 +1707,9 @@ msgstr "强行夺取"
 
 msgid "card.order.sell"
 msgstr "卖出 — {gold} 金入你的私库"
+
+msgid "card.order.town_wall"
+msgstr "为此城筑墙：{gold} 金，{days} 天"
 
 msgid "card.order.whispers"
 msgstr "派出耳目"
@@ -1710,6 +1725,12 @@ msgstr "{count}/月"
 
 msgid "card.population_towns"
 msgstr "{people} — 其中 {in_towns} 在城镇"
+
+msgid "card.road.stands"
+msgstr "每月多收 {gold} 金，建于{tick}"
+
+msgid "card.road.would_bring"
+msgstr "尚无。修成后每月多收 {gold} 金"
 
 msgid "card.settling"
 msgstr "（正在安顿，{pct}%）"
@@ -1861,6 +1882,9 @@ msgstr "驻扎于{province}"
 msgid "card.tip.quartered_on"
 msgstr "驻扎在{ground_lower}"
 
+msgid "card.tip.road"
+msgstr "，其中 {gold} 来自道路"
+
 msgid "card.tip.seat"
 msgstr "治所 — {town}城坐落其中"
 
@@ -1880,7 +1904,7 @@ msgid "card.tip.tariff"
 msgstr "，其中 {gold} 为城镇关税"
 
 msgid "card.tip.tax"
-msgstr "税收 — 每月 {gold} 金{tariff}"
+msgstr "税收 — 每月 {gold} 金{tariff}{road}"
 
 msgid "card.tip.terrain"
 msgstr "地形 — {what}"
@@ -1905,6 +1929,15 @@ msgstr "此处天气 — {what}"
 
 msgid "card.tip.wound_return"
 msgstr "每月有 {count} 名伤员归队"
+
+msgid "card.wall.in_building"
+msgstr "正在修建，还要 {days} 天"
+
+msgid "card.wall.rests"
+msgstr "正在修建，还要 {days} 天；城被围困，工程暂停"
+
+msgid "card.wall.stands"
+msgstr "王室所建，{date}"
 
 msgid "card.weather_roads"
 msgstr "{weather} — {roads}"
@@ -2170,6 +2203,9 @@ msgstr "陛下，秋收已经入账。照现在的样子，到约定到期时仓
 
 msgid "council.template.concern_legitimacy.any.0.text"
 msgstr "陛下，有人在私下议论王室本身。最好趁流言尚未坐大就加以回应。"
+
+msgid "council.template.concern_open_towns.any.0.text"
+msgstr "他们正在西部边境外集结，而我们的城镇大多连一块城砖都没有。现在动工，还来得及筑起一两座城的墙，再晚就难说了。"
 
 msgid "council.template.concern_peasant_contentment.any.0.text"
 msgstr "陛下，我到村子里听过他们说话。他们要的已经不多了，只问您知不知道。民心只剩 {value}。"
@@ -3917,6 +3953,9 @@ msgstr "施赈官带着国库的金出发了，村子里都在念你的名字。
 msgid "council.template.outcome_spy_mission.any.0.text"
 msgstr "金子在僻静的屋子里悄悄易手。"
 
+msgid "council.template.outcome_town_wall.any.0.text"
+msgstr "石匠用木桩和绳子标出了墙线，运石头的大车陆续来了。"
+
 msgid "council.template.outcome_treasury_gift.any.0.text"
 msgstr "你自己的钱箱抬进国库，逐一点清入账。"
 
@@ -4019,6 +4058,9 @@ msgstr "王室没有余粮，你自己的仓却是满的。就从那里卖吧。
 msgid "council.template.pitch_tithe_church.any.0.text"
 msgstr "教会拿得出什一税。{tradeoff}"
 
+msgid "council.template.pitch_wall_town.any.0.text"
+msgstr "他们会先挑没有城墙的城下手，因为不费力气。趁还有时间，给一座城筑起墙来，再派人守在墙后。{tradeoff}"
+
 msgid "council.template.promise_broken.any.0.text"
 msgstr "一个承诺到期未履行。宫廷也会记住这件事。"
 
@@ -4120,6 +4162,9 @@ msgstr "那就卖我的。国库该谢我一声。"
 
 msgid "council.template.reply_tithe_church.any.0.text"
 msgstr "收取什一税。这一季教会拿得出来。"
+
+msgid "council.template.reply_wall_town.any.0.text"
+msgstr "去把石匠叫来。我要墙在他们来之前立起来。"
 
 msgid "council.trait.amb_content.label"
 msgstr "知足"
@@ -4731,6 +4776,9 @@ msgstr "撤销军团的补给点"
 
 msgid "data.action.supply_point_set.label"
 msgstr "为军团指定补给点"
+
+msgid "data.action.town_wall.label"
+msgstr "为城镇筑墙"
 
 msgid "data.action.trade_route_set.label"
 msgstr "开放或关闭商路"
@@ -13955,7 +14003,7 @@ msgid "data.order_cost.battle_task_cancel.cost.0"
 msgstr "元帅拟写部队任务取消令"
 
 msgid "data.order_cost.build_economic.cost.0"
-msgstr "国库为这笔开支发愁"
+msgstr "总管为这笔开支发愁"
 
 msgid "data.order_cost.character_confide.cost.0"
 msgstr "吐露心事的国王，也露出了自己的需要"
@@ -16393,9 +16441,6 @@ msgstr "你的金子"
 msgid "data.world_field.metrics_peasant_contentment.label"
 msgstr "民心"
 
-msgid "data.world_field.metrics_road_income_bonus.label"
-msgstr "道路收入"
-
 msgid "data.world_field.metrics_strategic.label"
 msgstr "战略物资"
 
@@ -17823,6 +17868,9 @@ msgstr "{character}最在意的事"
 msgid "letter.label.joined"
 msgstr "加入"
 
+msgid "letter.label.kin_let_go"
+msgstr "缘由"
+
 msgid "letter.label.last_days"
 msgstr "最后一名送达（天）"
 
@@ -17999,6 +18047,9 @@ msgstr "缘由"
 
 msgid "letter.label.total"
 msgstr "应送达之处"
+
+msgid "letter.label.wall_stands"
+msgstr "城墙"
 
 msgid "letter.label.weather"
 msgstr "天气"
@@ -18310,6 +18361,9 @@ msgstr "应召出兵十分迟缓"
 msgid "letter.text.inquiry_why"
 msgstr "{reason}（{change_signed}）"
 
+msgid "letter.text.kin_let_go"
+msgstr "国王扣住{character}，为的是牵制那一党。如今那一党已经散了，扣着人再没有用处，看守都撤了。"
+
 msgid "letter.text.person"
 msgstr "{character}"
 
@@ -18327,6 +18381,9 @@ msgstr "双方议和。起兵的土地重归王室，各部归营。"
 
 msgid "letter.text.revolt_won"
 msgstr "国王胜了。起兵的土地重归王室，叛军余部各自归营。"
+
+msgid "letter.text.wall_stands"
+msgstr "最后一块石头砌上了，城门也装好了。从今往后，谁想拿下{town}，就得带上云梯或火炮。"
 
 msgid "letter.the_field"
 msgstr "战场"
@@ -18372,6 +18429,9 @@ msgstr "{character}与{character_to}成了朋友"
 
 msgid "letter.title.inquiry"
 msgstr "密探总管的信 — 关于{character}"
+
+msgid "letter.title.kin_let_go"
+msgstr "{character}获释"
 
 msgid "letter.title.king_report"
 msgstr "战报"
@@ -18429,6 +18489,9 @@ msgstr "断粮：{who}"
 
 msgid "letter.title.supply_month"
 msgstr "元帅的补给报告 — 第 {year} 年{Season} {month}"
+
+msgid "letter.title.wall_stands"
+msgstr "{town}的城墙建成了"
 
 msgid "loan.lender.guilds"
 msgstr "行会"
@@ -20081,6 +20144,18 @@ msgstr "该请求编号已指向另一项部队任务。"
 msgid "order.refused.request_id_reused_warrant"
 msgstr "该请求编号已指向另一道战场军令。"
 
+msgid "order.refused.road_no_manors"
+msgstr "王室在{province}没有能因道路受益的庄园"
+
+msgid "order.refused.road_purse_short"
+msgstr "你的私库付不起在{province}修路的钱（{price} 金）"
+
+msgid "order.refused.road_stands"
+msgstr "{province}已经有路了"
+
+msgid "order.refused.road_where"
+msgstr "路要修在本国的某一个省，这里不是"
+
 msgid "order.refused.rush_no_work"
 msgstr "{manor}的{building}已没有剩余工程"
 
@@ -20201,6 +20276,9 @@ msgstr "请用 BATTLE_TASK_CANCEL 取消部队任务。"
 msgid "order.refused.too_many_waypoints"
 msgstr "一次行军最多 {max} 个途经点"
 
+msgid "order.refused.town_walled"
+msgstr "{town}已经有城防了"
+
 msgid "order.refused.trade_already_closed"
 msgstr "与{kingdom}的贸易已经关闭"
 
@@ -20293,6 +20371,12 @@ msgstr "未知的行动：{action}"
 
 msgid "order.refused.unknown_kingdom"
 msgstr "没有这个王国：{kingdom}"
+
+msgid "order.refused.wall_besieged"
+msgstr "{town}正被围困，石匠没法在那里筑墙"
+
+msgid "order.refused.wall_in_building"
+msgstr "{town}的城墙已经在修了，还要 {days} 天"
 
 msgid "order.refused.warrant_army_left"
 msgstr "该部队已离开此战场。"
@@ -20502,7 +20586,7 @@ msgid "order.tradeoff.build_granary"
 msgstr "眼下花金子；收成不再白白烂掉。"
 
 msgid "order.tradeoff.build_road"
-msgstr "花金子；此后每月贸易都更快。"
+msgstr "从你的私库出 {price} 金，在{province}修路；王室在当地的庄园每月为你多收 {gain} 金。"
 
 msgid "order.tradeoff.buy_grain"
 msgstr "粮仓进 {goods} 民用物资，离够用近一步。"
@@ -20591,6 +20675,9 @@ msgstr "国库进 {gold} 金；卖掉的货，就不能用来在你的庄园建�
 msgid "order.tradeoff.tithe_church"
 msgstr "银子来得快；Odo 神父可不会感谢你。"
 
+msgid "order.tradeoff.wall_town"
+msgstr "国库出 {gold} 金，为{town}筑墙，{days} 天建成。"
+
 msgid "outcome.army.draft_set_aside"
 msgstr "{regiment}在军议厅里的草案已搁置"
 
@@ -20635,7 +20722,7 @@ msgid "outcome.build.granary"
 msgstr "王家粮仓储备完毕"
 
 msgid "outcome.build.road"
-msgstr "道路促进贸易"
+msgstr "{province}的道路：王室在当地的庄园每月多收 {gold} 金"
 
 msgid "outcome.carry.area_recall"
 msgstr "携区域任务的召回令"
@@ -20934,6 +21021,12 @@ msgstr "与{kingdom}的贸易已关闭；不再收取过路税"
 
 msgid "outcome.trade.opened"
 msgstr "与{kingdom}的贸易重新开放"
+
+msgid "outcome.wall.begun"
+msgstr "{town}的城墙动工了，要 {days} 天"
+
+msgid "outcome.wall.paid"
+msgstr "为{town}筑城墙"
 
 msgid "outcome.workshop.rate"
 msgstr "{manor}的军工作坊现在{rate_word}"

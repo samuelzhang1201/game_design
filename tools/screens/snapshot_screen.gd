@@ -156,6 +156,8 @@ var _lang := ""
 ## real mouse-motion events, on the Nth control of that card that carries a
 ## tooltip (0 the first), so the shot shows the tooltip as the player sees it.
 var _town := ""
+## --wall DAYS (with --town): the crown has paid to wall that town, and so many days of the work are done.
+var _wall := -1
 ## --regiment CODE opens that regiment's card in the left column ("first":
 ## the player's first land regiment), as a click on its piece does.
 var _regiment := ""
@@ -524,6 +526,8 @@ func _ready() -> void:
 			_person_press = args[i + 1].split(",")
 		elif args[i] == "--town":
 			_town = args[i + 1]
+		elif args[i] == "--wall":
+			_wall = int(args[i + 1])
 		elif args[i] == "--regiment":
 			_regiment = args[i + 1]
 		elif args[i] == "--hover-icon":
@@ -1395,6 +1399,11 @@ func _process(_delta: float) -> void:
 		if burg == null:
 			push_error("no such town: " + _town)
 		else:
+			if _wall >= 0:
+				session.fixture(func(s: GameState) -> void:
+					TownWalls.begin(session.kernel.data, s, _town)
+					for day in mini(_wall, s.town_walls[_town].days):
+						TownWall.edit_of(s, _town).work(s.absolute_day()))
 			var v3: Map3DView = _root.current_screen.map3d_view()
 			if v3 != null:
 				v3.look_at_pack(burg.at)
