@@ -83,7 +83,7 @@ func test_legacy_siege_without_deployed_columns_preserves_history_but_pauses() -
 	s.ai_hosts[host].extra["assault"] = 1
 	EnemyAi.step_day(repo, s)
 	assert_eq(s.ai_hosts[host].mode, "DEPLOYING")
-	assert_eq(SiegeSystem.record_of(s, host).progress, 250)
+	assert_eq(SiegeSystem.record_of(s, host).assault_due, true)
 	assert_eq(SiegeSystem.record_of(s, host).days, 4)
 	assert_false(SiegeSystem.record_of(s, host).assault)
 	assert_false(SiegeGround.besieged(repo, s, town))
@@ -117,7 +117,6 @@ func test_only_arrived_personnel_contribute_and_late_reinforcements_do_not_reset
 	repo.balance["army_training_step_permille"] = 0
 	repo.balance["army_morale_base_permille"] = 1000
 	repo.balance["army_morale_step_permille"] = 0
-	repo.balance["siege_rate"] = 100
 	_plain_power(first, 100)
 	_plain_power(late, 200)
 	_plain_power(guard, 200)
@@ -125,14 +124,14 @@ func test_only_arrived_personnel_contribute_and_late_reinforcements_do_not_reset
 	TownStores.sync_metrics(repo, s)
 	EnemyAi.step_day(repo, s)
 	HostSieges.settle_day(repo, s)
-	assert_eq(SiegeSystem.record_of(s, host).progress, 33)
+	assert_eq(SiegeSystem.attack_power(repo, s, town), 100, "the first column alone")
 	Play.place(repo, s, late, Play.town_m(repo, town) + Vector2i(-3000, 0), ArmySystem.ORDER_STANDBY)
 	s.day += 1
 	EnemyAi.step_day(repo, s)
 	assert_eq(SiegeSystem.attack_power(repo, s, town), 300)
 	assert_eq(SiegeSystem.defend_power(repo, s, town), 200)
 	HostSieges.settle_day(repo, s)
-	assert_eq(SiegeSystem.record_of(s, host).progress, 93)
+	assert_eq(SiegeSystem.record_of(s, host).days, 2)
 	var deployment: Dictionary = s.ai_hosts[host].deployment.to_dict()
 	var reserve := "deployment_reinforcement"
 	s.army_roster[reserve] = s.army_roster[first].clone()
@@ -148,7 +147,7 @@ func test_only_arrived_personnel_contribute_and_late_reinforcements_do_not_reset
 	assert_eq(s.ai_hosts[host].mode, "SIEGE")
 	assert_eq(SiegeSystem.attack_power(repo, s, town), 1300)
 	HostSieges.settle_day(repo, s)
-	assert_eq(SiegeSystem.record_of(s, host).progress, 179, "33 + 60 + floor(100*1300/1500)")
+	assert_eq(SiegeSystem.record_of(s, host).days, 3)
 	assert_eq(s.ai_hosts[host].deployment.to_dict(), deployment)
 
 func test_legacy_restore_keeps_transaction_cursor_and_defers_assault() -> void:
@@ -167,7 +166,7 @@ func test_legacy_restore_keeps_transaction_cursor_and_defers_assault() -> void:
 	EnemyAi.step_day(repo, s)
 	assert_false(SiegeSystem.record_of(s, host).assault, "deployment completed before battles; no immediate assault")
 	assert_true(BattleDay.prepare_day(repo, s).is_empty())
-	assert_eq(SiegeSystem.record_of(s, host).progress, 250)
+	assert_eq(SiegeSystem.record_of(s, host).assault_due, true)
 	assert_eq(SiegeSystem.record_of(s, host).days, 4)
 	HostSieges.settle_day(repo, s)
 	assert_true(SiegeSystem.record_of(s, host).assault, "owed assault armed after today's battles")
@@ -181,7 +180,7 @@ func test_completed_deployment_with_no_column_present_cannot_blockade_or_capture
 		Play.place(repo, s, code, Play.town_m(repo, town) + Vector2i(46000, 0), ArmySystem.ORDER_STANDBY)
 	assert_false(SiegeGround.besieged(repo, s, town))
 	assert_true(SupplyLines.siege_cut(repo, s, guard).is_empty())
-	SiegeOpening.ensure_for(repo, s, host).set_progress(1000)
+	SiegeOpening.ensure_for(repo, s, host)
 	assert_true(SiegeSystem.capture(repo, s, host).is_empty())
 	var days := SiegeSystem.record_of(s, host).days
 	HostSieges.settle_day(repo, s)
@@ -215,7 +214,6 @@ func test_a_storm_breaks_an_outer_camp_before_the_town_behind_it() -> void:
 	var siege_events := HostSieges.settle_day(repo, s, events)
 	assert_true(siege_events.filter(func(e: Dictionary) -> bool: return e.get("kind", "") == "siege_fallen").is_empty())
 	assert_true(SiegeSystem.target_held(repo, s, "town", town))
-	assert_lt(SiegeSystem.record_of(s, host).progress, 1000)
 	assert_true(SiegeSystem.record_of(s, host).assault, "and the storm goes on tomorrow")
 
 
@@ -285,7 +283,7 @@ func test_a_column_held_in_a_field_battle_cannot_remotely_occupy_the_empty_town(
 	assert_false(Battle.of(s, first) == null)
 	Play.place(repo, s, guard, at + Vector2i(-50000, 0), ArmySystem.ORDER_MARCH)
 	var before := Units.position_of(repo, s, Units.row(repo, first, s))
-	SiegeOpening.ensure_for(repo, s, host).set_progress(300)
+	SiegeOpening.ensure_for(repo, s, host).set_ladders(300)
 	for day in 3:
 		ArmyMarch.march_day(repo, s)
 		EnemyAi.step_day(repo, s)
@@ -293,7 +291,7 @@ func test_a_column_held_in_a_field_battle_cannot_remotely_occupy_the_empty_town(
 		s.day += 1
 	assert_eq(Units.position_of(repo, s, Units.row(repo, first, s)), before)
 	assert_eq(s.ai_hosts[host].mode, "SIEGE")
-	assert_eq(SiegeSystem.record_of(s, host).progress, 300)
+	assert_eq(SiegeSystem.record_of(s, host).ladders, 300)
 	assert_true(s.manor_log.is_empty())
 
 func _arriving_day(late_distance: int) -> DayResolution:
@@ -308,7 +306,6 @@ func _arriving_day(late_distance: int) -> DayResolution:
 	repo.balance["army_training_step_permille"] = 0
 	repo.balance["army_morale_base_permille"] = 1000
 	repo.balance["army_morale_step_permille"] = 0
-	repo.balance["siege_rate"] = 100
 	_plain_power(first, 100)
 	_plain_power(late, 200)
 	_plain_power(guard, 200)
@@ -337,7 +334,7 @@ func test_tactical_arrivals_station_both_columns_and_invest_once_that_day() -> v
 	assert_eq(int(s.foes[late].x_m), Play.town_m(repo, town).x + 5000)
 	assert_eq(String(s.foes[first].order), ArmySystem.ORDER_GARRISON)
 	assert_eq(String(s.foes[late].order), ArmySystem.ORDER_GARRISON)
-	assert_eq(SiegeSystem.record_of(s, host).progress, 60, "floor(100 * 300 / (300 + 200)), settled once")
+	assert_eq(SiegeSystem.attack_power(repo, s, town), 300, "both columns, and one day settled")
 	assert_eq(SiegeSystem.record_of(s, host).days, 1)
 	assert_eq(int(s.foes[first].supplies), supplies - bite, "one meal despite ten arrival scans")
 	assert_eq(int(s.ai_hosts[host].think_day), today)
@@ -353,7 +350,7 @@ func test_remote_column_keeps_frozen_route_and_contributes_no_siege_power() -> v
 	assert_eq(int(s.foes[late].x_m), Play.town_m(repo, town).x + 44000)
 	assert_eq(String(s.foes[late].order), ArmySystem.ORDER_MARCH)
 	assert_eq(s.foes[late].dest_x_m, road_to)
-	assert_eq(SiegeSystem.record_of(s, host).progress, 33, "floor(100 * 100 / (100 + 200))")
+	assert_eq(SiegeSystem.attack_power(repo, s, town), 100, "the first column alone")
 	assert_eq(SiegeSystem.record_of(s, host).days, 1)
 
 func test_substep_arrivals_and_retired_walk_survive_json_before_reinforcement() -> void:
@@ -383,5 +380,5 @@ func test_substep_arrivals_and_retired_walk_survive_json_before_reinforcement() 
 			assert_eq(tx.march_entries[late].order, ArmySystem.ORDER_GARRISON)
 			assert_eq(tx.march_entries[late].day_walked_m, 1600)
 	HostSieges.settle_day(repo, s)
-	assert_eq(SiegeSystem.record_of(s, host).progress, 60)
+	assert_eq(SiegeSystem.attack_power(repo, s, town), 300)
 	assert_eq(SiegeSystem.record_of(s, host).days, 1)

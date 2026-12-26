@@ -4,10 +4,9 @@ const SuiteData := preload("res://tests/suite_data.gd")
 const RunDir := preload("res://tests/run_dir.gd")
 const Play := preload("res://tests/invasion_play.gd")
 ## The siege: a host in
-## SIEGE wears a garrisoned town down a day at a time (SiegeSystem.step),
-## storms it every storm_rest_days through an ordinary town battle, starves
-## it faster once its stores are spent, takes it at 1000 (or with its garrison
-## gone to the last man) — the province and the town's manor change hands with
+## SIEGE closes a garrisoned town in, storms it through an ordinary town battle
+## (when it does: test_siege_ladders.gd), and takes it when it wins that storm (or
+## with its garrison gone to the last man), and by no count of days — the province and the town's manor change hands with
 ## a reason, the host HOLDs it — and lifts the siege when beaten, hungry, or
 ## when the town is no longer the crown's. A relief force in the open fights
 ## the besiegers; the garrison waits for the assault. Sieges are placed by hand
@@ -142,28 +141,10 @@ func _taken_cells(s: GameState, town: String) -> Array:
 	return out
 
 
-## --- the day's wearing down --------------------------------------------------
+## --- the day's work --------------------------------------------------
 
-func test_siege_step() -> void:
-	# 100 x 3000 / (3000 + 1000) = 75
-	assert_eq(SiegeSystem.step(3000, 1000, 100), 75)
-	assert_eq(SiegeSystem.step(0, 0, 100), 0, "no power on either side: nothing")
-	# 40 x 1000 / 1000 = 40: an undefended wall gives the whole rate
-	assert_eq(SiegeSystem.step(1000, 0, 40), 40)
-	# 100 x 1 / 3 = 33.3 -> 33, rounded down
-	assert_eq(SiegeSystem.step(1000, 2000, 100), 33)
-
-
-func test_day_gain_with_hunger() -> void:
-	# fed: the step; starving: the step + step x 500 / 1000 = 75 + 37
-	assert_eq(SiegeSystem.day_gain(3000, 1000, 100, false, 500), 75)
-	assert_eq(SiegeSystem.day_gain(3000, 1000, 100, true, 500), 112)
-	assert_eq(SiegeSystem.day_gain(0, 0, 100, true, 500), 0)
-
-
-func test_progress_accumulates_daily() -> void:
+func test_a_day_of_siege_is_told_with_its_figures() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	repo.balance["siege_rate"] = 100.0
 	Play.storm_rest(repo, 99)
 	var main := _host("main")
 	var g := String(_town_and_garrison(s)[1])
@@ -178,26 +159,34 @@ func test_progress_accumulates_daily() -> void:
 	assert_eq(def, ArmyPower.power(repo, s, g, "defend"), "the garrison's: its defence, the town's works in it")
 	assert_gt(att, 0)
 	assert_gt(def, 0)
-	var gain := SiegeSystem.step(att, def, 100)
-	assert_gt(gain, 0)
-	gut.p("attack %d, defence %d: %d a day" % [att, def, gain])
 	var first := HostSieges.settle_day(repo, s, [])
-	assert_eq(SiegeSystem.record_of(s, main).progress, gain, "the first day")
 	assert_eq(_of(first, "siege_begin").size(), 1, "the siege begins, once")
 	var day: Dictionary = _of(first, "siege_day")[0]
-	assert_eq([int(day["attack"]), int(day["defend"]), int(day["gain"]), bool(day["starving"])],
-		[att, def, gain, false], "the day's figures ride in its event")
+	var rec := SiegeSystem.record_of(s, main)
+	assert_eq([int(day["attack"]), int(day["defend"]), bool(day["starving"])], [att, def, false], "the day's figures ride in its event")
+	assert_eq([int(day["ways"]), int(day["closed"])], [rec.entries.size(), rec.closed_ways()], "and its ways")
+	assert_gt(rec.closed_ways(), 0, "a host closes some")
 	HostSieges.settle_day(repo, s, [])
 	var third := HostSieges.settle_day(repo, s, [])
-	assert_eq(SiegeSystem.record_of(s, main).progress, 3 * gain, "a day's gain each day")
 	assert_eq(SiegeSystem.record_of(s, main).days, 3)
 	assert_eq(_of(third, "siege_begin").size(), 0, "begun only once")
 	assert_eq(s.territory_log.size(), 0, "nothing changes hands")
 
 
-func test_starving_town_speeds_the_siege() -> void:
+func test_a_fed_and_held_town_falls_to_no_count_of_days() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	repo.balance["siege_rate"] = 100.0
+	Play.storm_rest(repo, 999)
+	var main := _host("main")
+	var town := _besiege(s, main, [String(_town_and_garrison(s)[1])])
+	_stocked(s, town)
+	for _day: int in 60:
+		assert_eq(_of(HostSieges.settle_day(repo, s, []), "siege_fallen").size(), 0)
+	assert_eq(SiegeSystem.record_of(s, main).days, 60)
+	assert_true(SiegeSystem.target_held(repo, s, "town", town), "the crown's still")
+
+
+func test_a_town_starves_when_its_stores_and_its_garrisons_are_spent() -> void:
+	var s := SuiteData.campaign(repo, 7)
 	var main := _host("main")
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
@@ -211,14 +200,8 @@ func test_starving_town_speeds_the_siege() -> void:
 	_stocked(fed, town)
 	assert_true(SiegeSystem.starving(repo, s, town), "stores spent AND the garrison's own: the town starves")
 	assert_false(SiegeSystem.starving(repo, fed, town), "a stocked town does not")
-	var gain := SiegeSystem.step(SiegeSystem.attack_power(repo, s, town), SiegeSystem.defend_power(repo, s, town), 100)
 	var ev := HostSieges.settle_day(repo, s, [])
-	HostSieges.settle_day(repo, fed, [])
-	@warning_ignore("integer_division")
-	var hungry := gain + gain * int(repo.bal("siege_starve_bonus_permille")) / 1000
-	assert_eq(SiegeSystem.record_of(fed, main).progress, gain, "fed: the step")
-	assert_eq(SiegeSystem.record_of(s, main).progress, hungry, "starving: the step and the bonus")
-	assert_gt(hungry, gain)
+	assert_eq(_of(HostSieges.settle_day(repo, fed, []), "siege_starving").size(), 0)
 	assert_eq(_of(ev, "siege_starving").size(), 1, "the town's hunger is news")
 	assert_eq(_of(HostSieges.settle_day(repo, s, []), "siege_starving").size(), 0, "once")
 
@@ -301,65 +284,34 @@ func test_an_assault_with_no_battle_is_tried_again_and_never_sticks() -> void:
 	assert_null(SiegeSystem.record_of(s, main), "no record, so no flag, on a host that left")
 
 
-## A checked assault (data/battle/battle_outcomes.csv `siege` repulsed: the pack's
-## attacker_checked) costs the besieger siege_assault_fail_permille — read
-## from the REAL round the day's battle fought.
-func test_checked_assault_lowers_progress() -> void:
+## A storm that is over and has not taken the town is thrown back: told once, on the day it ends.
+func test_a_storm_thrown_back_is_told_once() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	repo.balance["siege_rate"] = 100.0
 	_only_tier("attacker_checked")
-	assert_eq(repo.battle_outcomes[0].siege, "repulsed", "the tier's siege effect is data")
 	var main := _host("main")
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
 	_stocked(s, town)
-	SiegeOpening.ensure_for(repo, s, main).set_progress(500)
-	var fail := int(repo.bal("siege_assault_fail_permille"))
-	assert_gt(fail, 0, "a failed assault costs the besieger")
 	var r := _storm(s, main, g)
-	var rounds := _of(r[0], "round")
-	assert_eq(rounds.size(), 1, "the assault fought a round today")
-	assert_eq(String(rounds[0]["tier"]), "attacker_checked")
-	assert_eq(_of(r[0], "end").size(), 0, "and goes on: no end event to read")
-	# the round's gain is taken on the powers AFTER the round's losses
-	var gain := SiegeSystem.step(SiegeSystem.attack_power(repo, s, town), SiegeSystem.defend_power(repo, s, town), 100)
-	assert_eq(SiegeSystem.record_of(s, main).progress, 500 - fail + gain, "500 - fail, then the day's gain")
-	var rep := _of(r[1], "siege_repulsed")
-	assert_eq(rep.size(), 1, "the check is news")
-	if not rep.is_empty():
-		assert_eq(int(rep[0]["lost"]), fail)
-	# a check never takes the progress below 0
-	SiegeOpening.ensure_for(repo, s, main).set_progress(10)
-	s.day += 1
-	var r2 := _storm(s, main, g)
-	gain = SiegeSystem.step(SiegeSystem.attack_power(repo, s, town), SiegeSystem.defend_power(repo, s, town), 100)
-	assert_eq(_of(r2[0], "round").size(), 1)
-	assert_eq(SiegeSystem.record_of(s, main).progress, gain, "held at 0, then the day's gain")
+	assert_eq(_of(r[0], "round").size(), 1, "the assault fought a round today")
+	assert_eq(_of(r[0], "end").size(), 0, "and goes on")
+	assert_eq(_of(r[1], "siege_repulsed").size(), 0, "so nobody is thrown back yet")
+	assert_true(SiegeSystem.record_of(s, main).assault, "tomorrow it is still fought")
+	var over := {"kind": "end", "town": town, "winner": "def", "att": SiegeGround.stationed(repo, s, Siege.of_town(s, town)),
+		"def": [g], "left": []}
+	BattleRetreat.call_off(s, Battle.of(s, g).id, repo, "def")
+	var ev := HostSieges.settle_day(repo, s, [over])
+	assert_eq(_of(ev, "siege_repulsed").size(), 1, "thrown back")
+	assert_eq(SiegeSystem.record_of(s, main).quiet_days, 1, "and the host rests")
+	assert_eq(_of(HostSieges.settle_day(repo, s, []), "siege_repulsed").size(), 0, "once")
 
 
-func test_a_standoff_assault_changes_nothing() -> void:
-	var s := SuiteData.campaign(repo, 7)
-	repo.balance["siege_rate"] = 100.0
-	_only_tier("stalemate")
-	var main := _host("main")
-	var g := String(_town_and_garrison(s)[1])
-	var town := _besiege(s, main, [g])
-	_stocked(s, town)
-	SiegeOpening.ensure_for(repo, s, main).set_progress(500)
-	var r := _storm(s, main, g)
-	assert_eq(_of(r[0], "round").size(), 1)
-	var gain := SiegeSystem.step(SiegeSystem.attack_power(repo, s, town), SiegeSystem.defend_power(repo, s, town), 100)
-	assert_eq(SiegeSystem.record_of(s, main).progress, 500 + gain, "a standoff: the day's gain alone")
-	assert_eq(_of(r[1], "siege_repulsed").size(), 0)
-
-
-func test_routed_defender_adds_the_rest() -> void:
+func test_a_routed_garrison_loses_the_town() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	_only_tier("defender_routed")
 	var main := _host("main")
 	var g := String(_town_and_garrison(s)[1])
 	_besiege(s, main, [g])
-	SiegeOpening.ensure_for(repo, s, main).set_progress(120)
 	var r := _storm(s, main, g)
 	assert_eq(String((_of(r[0], "round")[0] as Dictionary)["tier"]), "defender_routed")
 	assert_eq(_of(r[1], "siege_fallen").size(), 1, "the garrison broken: the town falls that day")
@@ -374,21 +326,19 @@ func test_routed_besiegers_go_home() -> void:
 	s.day = 20
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
-	SiegeOpening.ensure_for(repo, s, main).set_progress(400)
 	var r := _storm(s, main, g)
 	assert_eq(String((_of(r[0], "round")[0] as Dictionary)["tier"]), "attacker_routed")
 	EnemyAi.step_day(repo, s)
 	assert_eq(String(s.ai_hosts[main].mode), "RETREAT", "routed: the host turns home")
-	assert_eq(SiegeSystem.record_of(s, main).progress, 0)
+	assert_eq(SiegeSystem.record_of(s, main).days, 0)
 	assert_eq(_of(HostSieges.settle_day(repo, s, []), "siege_lifted").size(), 1)
 	assert_true(SiegeSystem.target_held(repo, s, "town", town), "the town is the crown's")
 
 
 ## --- the fall (manor-level) ------------------------------------------------------
 
-func test_capture_at_1000_takes_the_towns_manors_with_a_reason() -> void:
+func test_a_capture_takes_the_towns_manors_with_a_reason() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	repo.balance["siege_rate"] = 100.0
 	var main := _host("main")
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
@@ -400,8 +350,7 @@ func test_capture_at_1000_takes_the_towns_manors_with_a_reason() -> void:
 	var before := {}
 	for c: int in cells:
 		before[c] = MapManors.owner_of(repo, s, c)
-	SiegeOpening.ensure_for(repo, s, main).set_progress(999)
-	var ev := HostSieges.settle_day(repo, s, [])
+	var ev := HostSieges.settle_day(repo, s, Play.storm_won(repo, s, town))
 	assert_eq(MapOwnership.owner_of(repo, s, prov), player, "no province moves")
 	assert_eq(s.territory_log.size(), 0, "no border moves")
 	var town_label := repo.burgs[town].label
@@ -435,8 +384,7 @@ func test_hold_host_leaving_liberates_the_manors() -> void:
 	var before := {}
 	for c: int in cells:
 		before[c] = MapManors.owner_of(repo, s, c)
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	HostSieges.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, Play.storm_won(repo, s, town))
 	assert_eq(String(s.ai_hosts[main].mode), "HOLD")
 	# beaten in the town: its columns fall back
 	for c: String in HostMind.regiments_of(s, main):
@@ -475,8 +423,7 @@ func test_liberation_restores_a_non_default_prior_holder() -> void:
 				break
 	assert_ne(buyer, default, "a holder other than the province's own")
 	assert_true(MapManors.set_owner(repo, s, cell, buyer, "bought before the war"), "the manor changed hands")
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	HostSieges.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, Play.storm_won(repo, s, town))
 	assert_eq(String(s.ai_hosts[main].mode), "HOLD")
 	assert_ne(MapManors.owner_of(repo, s, cell), buyer, "taken")
 	assert_eq(String(s.occupations[town].cells.get(str(cell), "")), buyer, "its holder kept")
@@ -508,8 +455,7 @@ func test_save_and_load_mid_occupation_continues_identically() -> void:
 	var before := {}
 	for c: int in _taken_cells(s, town):
 		before[c] = MapManors.owner_of(repo, s, c)
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	HostSieges.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, Play.storm_won(repo, s, town))
 	assert_eq(String(s.ai_hosts[main].mode), "HOLD", "occupied")
 	var path := RunDir.dir("siege").path_join("mid_occupation.json")
 	assert_true(SaveLoad.save_game(s, path), "saved")
@@ -529,9 +475,8 @@ func test_save_and_load_mid_occupation_continues_identically() -> void:
 
 
 ## The shipped data/battle/battle_outcomes.csv (the file, not the loaded table) maps
-## SiegeSystem's two assault tiers: `breach` on defender_routed, `repulsed` on
-## attacker_checked, and no other row moves a siege.
-func test_shipped_outcomes_map_breach_and_repulsed() -> void:
+## The one tier whose round takes the walls: `breach` on defender_routed.
+func test_shipped_outcomes_map_the_breach() -> void:
 	var f := FileAccess.open("res://data/battle/battle_outcomes.csv", FileAccess.READ)
 	assert_not_null(f, "the shipped table")
 	if f == null:
@@ -548,8 +493,7 @@ func test_shipped_outcomes_map_breach_and_repulsed() -> void:
 		if row[siege_at] != "":
 			by_siege[row[siege_at]] = row[tier_at]
 	assert_eq(SiegeSystem.TIER_BREACH, "breach")
-	assert_eq(SiegeSystem.TIER_REPULSED, "repulsed")
-	assert_eq(by_siege, {"breach": "defender_routed", "repulsed": "attacker_checked"}, "the two siege rows")
+	assert_eq(by_siege, {"breach": "defender_routed"}, "the one siege row")
 
 
 func test_hold_host_with_no_column_left_frees_the_town() -> void:
@@ -557,8 +501,7 @@ func test_hold_host_with_no_column_left_frees_the_town() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	HostSieges.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, Play.storm_won(repo, s, town))
 	for c: String in HostMind.regiments_of(s, main):
 		assert_true(People.move(repo, s, c, "fit", "dead", MilitaryRoster.fit(s, c), "slain:" + c).is_ok())
 	var ev := HostSieges.settle_day(repo, s, [])
@@ -592,8 +535,7 @@ func test_hold_host_stays_and_is_not_rethought() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	HostSieges.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, Play.storm_won(repo, s, town))
 	assert_eq(String(s.ai_hosts[main].mode), "HOLD")
 	for c: String in HostMind.regiments_of(s, main):
 		Regiment.edit_of(s, c).supplies = 0           # it lives off the town it took
@@ -623,37 +565,34 @@ func test_other_hosts_skip_an_occupied_town() -> void:
 	var ids := func() -> Array:
 		return EnemyTargets.candidates(repo, s, raiders).map(func(c: Dictionary) -> String: return String(c["id"]))
 	assert_true(town in ids.call(), "the town is a candidate before it falls")
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	HostSieges.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, Play.storm_won(repo, s, town))
 	assert_false(town in ids.call(), "an occupied town is no other host's target")
 	for c: int in _taken_cells(s, town):
 		assert_false(str(c) in ids.call(), "nor an occupied manor")
 
 
-func test_no_double_capture_and_no_progress_after_loss() -> void:
+func test_no_double_capture_and_no_siege_after_loss() -> void:
 	var main := _host("main")
 	var s := SuiteData.campaign(repo, 7)
 	var g := String(_town_and_garrison(s)[1])
-	_besiege(s, main, [g])
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	HostSieges.settle_day(repo, s, [])
+	var town := _besiege(s, main, [g])
+	HostSieges.settle_day(repo, s, Play.storm_won(repo, s, town))
 	var manor_moves := s.manor_log.size()
 	assert_gt(manor_moves, 0)
 	assert_eq(SiegeSystem.capture(repo, s, main), {}, "a town taken is not taken twice")
 	s.ai_hosts[main].mode = "SIEGE"           # even a host put back to the siege
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	HostSieges.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, Play.storm_won(repo, s, town))
 	assert_eq(s.manor_log.size(), manor_moves, "no manor moves twice")
-	# a town lost some other way mid-siege: no progress, no capture
+	# a town lost some other way mid-siege: no siege, no capture
 	var s2 := SuiteData.campaign(repo, 7)
 	var town2 := _besiege(s2, main, [String(_town_and_garrison(s2)[1])])
-	SiegeOpening.ensure_for(repo, s2, main).set_progress(300)
+	SiegeOpening.ensure_for(repo, s2, main)
 	MapOwnership.set_owner(repo, s2, repo.burgs[town2].province_code, repo.resolve_realm("raider_realm"),
 		"test: lost elsewhere")
 	var ev := HostSieges.settle_day(repo, s2, [])
 	assert_eq(s2.manor_log.size(), 0, "nothing taken by the siege")
-	assert_eq(_of(ev, "siege_day").size(), 0, "no day's progress")
-	assert_null(SiegeSystem.record_of(s2, main), "no record, no progress")
+	assert_eq(_of(ev, "siege_day").size(), 0, "no day of siege")
+	assert_null(SiegeSystem.record_of(s2, main), "no record")
 	assert_eq(String(s2.ai_hosts[main].mode), "WITHDRAW")
 	assert_eq(_modes(ev, main, "WITHDRAW").size(), 1, "told as a host_mode")
 
@@ -665,15 +604,15 @@ func test_departed_garrison_keeps_siege_intent_until_an_actual_column_reaches_th
 	var town := _besiege(s, main, [g])
 	for code: String in ArmySystem.live_regiments(repo, s, main):
 		Play.place(repo, s, code, _town_m(town) + Vector2i(15000, 0), ArmySystem.ORDER_GARRISON)
-	SiegeOpening.ensure_for(repo, s, main).set_progress(300)
+	SiegeOpening.ensure_for(repo, s, main).set_ladders(30)
 	Regiment.edit_of(s, g).order = ArmySystem.ORDER_MARCH
 	assert_true(SiegeSystem.capture(repo, s, main).is_empty(), "capture itself refuses a remote occupation")
 	var ev := HostSieges.settle_day(repo, s, [])
-	assert_eq(_of(ev, "siege_day").size(), 0, "no engineering progress on an empty town")
+	assert_eq(_of(ev, "siege_day").size(), 0, "no siege work on an empty town")
 	assert_eq(s.manor_log.size(), 0, "no remote occupation")
 	assert_eq(String(s.ai_hosts[main].mode), "SIEGE")
 	assert_eq(String(s.ai_hosts[main].target_id), town)
-	assert_eq(SiegeSystem.record_of(s, main).progress, 300)
+	assert_eq(SiegeSystem.record_of(s, main).ladders, 30)
 	var moving: Array[String] = []
 	for code: String in ArmySystem.live_regiments(repo, s, main):
 		if String(s.foes[code].order) == ArmySystem.ORDER_MARCH:
@@ -696,8 +635,7 @@ func test_retaken_town_sends_hold_host_retreating() -> void:
 	var town := _besiege(s, main, [g])
 	var cell := MapManors.target_cell(repo, "town", town)
 	var was := MapManors.owner_of(repo, s, cell)
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	HostSieges.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, Play.storm_won(repo, s, town))
 	assert_eq(String(s.ai_hosts[main].mode), "HOLD")
 	assert_eq(_of(HostSieges.settle_day(repo, s, []), "siege_liberated").size(), 0, "a quiet day in the town")
 	MapManors.set_owner(repo, s, cell, was, "test: retaken")
@@ -722,8 +660,7 @@ func test_capture_mid_assault_ends_the_assault() -> void:
 	assert_eq(_of(fight, "round").size(), 1)
 	assert_false(Battle.of(s, g) == null, "the assault goes on")
 	var assault_id := Battle.of(s, g).id
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	HostSieges.settle_day(repo, s, fight)
+	HostSieges.settle_day(repo, s, fight + Play.storm_won(repo, s, town))
 	assert_eq(String(s.ai_hosts[main].mode), "HOLD")
 	for b: Battle in s.battles:
 		assert_ne(b.town, town, "no assault goes on in a fallen town")
@@ -762,14 +699,14 @@ func test_starving_besieger_retreats() -> void:
 	s.day = 20
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
-	SiegeOpening.ensure_for(repo, s, main).set_progress(400)
+	SiegeOpening.ensure_for(repo, s, main).set_ladders(400)
 	HostSieges.settle_day(repo, s, [])          # the siege is under way
 	SiegeOpening.ensure_for(repo, s, main).arm_assault(true)              # and an assault armed
 	for c: String in HostMind.regiments_of(s, main):
 		Regiment.edit_of(s, c).supplies = 0
 	EnemyAi.step_day(repo, s)
 	assert_eq(String(s.ai_hosts[main].mode), "RETREAT", "a hungry besieger goes home")
-	assert_eq(SiegeSystem.record_of(s, main).progress, 0, "its siege is over")
+	assert_eq(SiegeSystem.record_of(s, main).ladders, 0, "its siege is over")
 	assert_false(SiegeSystem.record_of(s, main).assault, "no assault flag left")
 	var ev := HostSieges.settle_day(repo, s, [])
 	assert_eq(_of(ev, "siege_lifted").size(), 1, "the siege lifted is news")
@@ -785,7 +722,7 @@ func test_relief_force_joins_battle_and_can_lift_siege() -> void:
 	s.day = 20
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
-	SiegeOpening.ensure_for(repo, s, main).set_progress(400)
+	SiegeOpening.ensure_for(repo, s, main).set_ladders(400)
 	# a battered host: fifty fit men a column
 	for c: String in HostMind.regiments_of(s, main):
 		assert_true(People.move(repo, s, c, "fit", "dead", MilitaryRoster.fit(s, c) - 50, "battered:" + c).is_ok())
@@ -826,7 +763,7 @@ func test_relief_force_joins_battle_and_can_lift_siege() -> void:
 	HostSieges.settle_day(repo, s, ev)
 	EnemyAi.step_day(repo, s)
 	assert_eq(String(s.ai_hosts[main].mode), "RETREAT", "beaten: the host turns home")
-	assert_eq(SiegeSystem.record_of(s, main).progress, 0, "the siege is lifted")
+	assert_eq(SiegeSystem.record_of(s, main).ladders, 0, "the siege is lifted")
 	assert_eq(_of(HostSieges.settle_day(repo, s, []), "siege_lifted").size(), 1)
 
 
@@ -972,8 +909,7 @@ func test_a_beaten_holding_host_still_pays_spoils_and_frees_the_town() -> void:
 	var before := {}
 	for c: int in _taken_cells(s, town):
 		before[c] = MapManors.owner_of(repo, s, c)
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	HostSieges.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, Play.storm_won(repo, s, town))
 	assert_eq(String(s.ai_hosts[main].mode), "HOLD", "the town taken")
 	s.ai_hosts[main].plunder = 600
 	# a fresh regiment of the crown's stands at the town; the foes attack it
@@ -1049,7 +985,6 @@ func _with_reserve(s: GameState) -> Array:
 
 func test_one_siege_a_town_with_the_reserve_beside_its_main_host() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	repo.balance["siege_rate"] = 100.0
 	var r := _with_reserve(s)
 	var main: String = r[0]
 	var reserve: String = r[1]
@@ -1062,21 +997,18 @@ func test_one_siege_a_town_with_the_reserve_beside_its_main_host() -> void:
 	assert_eq(SiegeSystem.attack_power(repo, s, town), att, "both hosts' columns press the town")
 	var ev := HostSieges.settle_day(repo, s, [])
 	assert_eq(_of(ev, "siege_day").size(), 1, "one siege, not two")
-	assert_eq(SiegeSystem.record_of(s, main).progress, SiegeSystem.step(att, SiegeSystem.defend_power(repo, s, town), 100),
-		"kept on the main host")
+	assert_eq(SiegeSystem.record_of(s, main).days, 1, "one day of it")
 	assert_eq(String(s.ai_hosts[reserve].siege_id), String(s.ai_hosts[main].siege_id), "one record for the town")
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	HostSieges.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, Play.storm_won(repo, s, town))
 	assert_eq(String(s.ai_hosts[main].mode), "HOLD")
 	assert_eq(String(s.ai_hosts[reserve].mode), "HOLD", "the reserve holds the town with it")
 	assert_eq(s.manor_log.size(), _taken_cells(s, town).size(), "taken once")
 
 
 ## A siege the reserve began alone is the main host's when it comes up —
-## the progress follows the lead, none is left behind on the reserve.
-func test_progress_follows_the_lead_host() -> void:
+## its days and its work follow the lead, none is left behind on the reserve.
+func test_the_siege_follows_the_lead_host() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	repo.balance["siege_rate"] = 100.0
 	var r := _with_reserve(s)
 	var main: String = r[0]
 	var reserve: String = r[1]
@@ -1085,13 +1017,11 @@ func test_progress_follows_the_lead_host() -> void:
 	s.ai_hosts[main].mode = "ADVANCE"         # the reserve sits alone
 	HostSieges.settle_day(repo, s, [])
 	HostSieges.settle_day(repo, s, [])
-	var so_far := SiegeSystem.record_of(s, reserve).progress
-	assert_gt(so_far, 0, "the reserve keeps the siege while alone")
+	SiegeSystem.record_of(s, reserve).set_ladders(123)
 	assert_eq(SiegeSystem.record_of(s, reserve).days, 2)
 	s.ai_hosts[main].mode = "SIEGE"           # the main host sits down beside it
-	var gain := SiegeSystem.step(SiegeSystem.attack_power(repo, s, town), SiegeSystem.defend_power(repo, s, town), 100)
 	var ev := HostSieges.settle_day(repo, s, [])
-	assert_eq(SiegeSystem.record_of(s, main).progress, so_far + gain, "the progress moved to the main host")
+	assert_gte(SiegeSystem.record_of(s, main).ladders, 123, "its work goes on")
 	assert_eq(SiegeSystem.record_of(s, main).days, 3, "and its days")
 	assert_eq(String(s.ai_hosts[reserve].siege_id), String(s.ai_hosts[main].siege_id), "one record for the town")
 	assert_eq(_of(ev, "siege_begin").size(), 0, "the same siege, not a new one")
@@ -1121,17 +1051,19 @@ func test_siege_reserve_follows_its_main_host_home() -> void:
 
 func test_siege_news_is_a_battle_letter_in_fixed_words() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	_only_tier("attacker_checked")
 	var main := _host("main")
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
 	var ev := HostSieges.settle_day(repo, s, [])
-	ev.append_array(_storm(s, main, g)[1])
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	ev.append_array(HostSieges.settle_day(repo, s, []))
+	SiegeSystem.record_of(s, main).set_ladders(1)
+	ev.append_array(HostSieges.settle_day(repo, s, [{"kind": "end", "town": town, "winner": "def",
+		"att": SiegeGround.stationed(repo, s, Siege.of_town(s, town)), "def": [g], "left": []}]))
+	for k: String in ["siege_breached", "siege_ladders"]:
+		ev.append({"kind": k, "host": main, "town": town, "day": s.absolute_day()})
+	ev.append_array(HostSieges.settle_day(repo, s, Play.storm_won(repo, s, town)))
 	var news := SiegeSystem.news(ev)
 	assert_eq(_of(news, "siege_day").size(), 0, "a day's wearing down is no news")
-	for k: String in ["siege_begin", "siege_repulsed", "siege_fallen"]:
+	for k: String in ["siege_begin", "siege_repulsed", "siege_breached", "siege_ladders", "siege_fallen"]:
 		assert_eq(_of(news, k).size(), 1, k + " is")
 	var m := MissiveWriter.battle_report(repo, s, news)
 	assert_eq(m.kind, "battle")
@@ -1161,7 +1093,7 @@ func test_siege_templates_spell_no_kingdom() -> void:
 			var label := repo.kingdoms[k].label
 			if label != "":
 				assert_false(line.contains(label), "no kingdom spelled: " + line)
-	assert_gte(found, 8, "begin, starving, repulsed, fallen, fallen_slain, lifted, undefended, liberated")
+	assert_gte(found, 11, "begin, breached, ladders, starving, repulsed, repulsed_ladders, fallen, fallen_slain, lifted, undefended, liberated")
 
 
 ## --- the real day loop ---------------------------------------------------------
@@ -1299,22 +1231,7 @@ func test_a_siege_on_the_day_loop_wears_down_storms_and_takes_the_town() -> void
 	var main := _host("main")
 	assert_gt(int(run["begun"]), 0, "the host sat down before the town")
 	assert_gt((run["assault_rounds"] as Array).size(), 0, "an actual town assault round fought before capture")
-	# every day's gain is the hand formula on that day's figures, added up
-	var progress := 0
-	var rate := int(repo.bal("siege_rate"))
-	var bonus := int(repo.bal("siege_starve_bonus_permille"))
-	var days := 0
-	for e: Dictionary in run["events"]:
-		match String(e.get("kind", "")):
-			"siege_repulsed":
-				progress = maxi(0, progress - int(e["lost"]))
-			"siege_day":
-				days += 1
-				assert_eq(int(e["gain"]), SiegeSystem.day_gain(int(e["attack"]), int(e["defend"]), rate,
-					bool(e["starving"]), bonus), "the day's gain is the formula's")
-				progress = mini(1000, progress + int(e["gain"]))
-				assert_eq(int(e["progress"]), progress, "accumulated day by day")
-	assert_gt(days, 0)
+	assert_gt(_of(run["events"], "siege_day").size(), 0)
 	assert_gt(int(run["fell"]), 0, "a weakly held town falls")
 	var fell_after := int(run["fell"]) - int(run["begun"]) + 1
 	assert_eq(int(run["lifted"]), -1, "the weak garrison falls before the host abandons its siege")
@@ -1397,15 +1314,13 @@ func test_a_strongly_held_walled_town_outlasts_the_besiegers_supplies() -> void:
 	assert_true(SiegeSystem.target_held(repo, s, "town", town), "the town is still the crown's")
 	assert_true(s.manor_log.filter(func(e: Change.Entry) -> bool:
 		return Words.text(repo, s, e.reason).contains("siege of " + repo.burgs[town].label)).is_empty(), "this siege took no manor")
-	var best := 0
 	var hungry := 0
 	for e: Dictionary in run["events"]:
 		if String(e.get("kind", "")) == "siege_day":
-			best = maxi(best, int(e["progress"]))
 			hungry += 1 if bool(e["starving"]) else 0
 	assert_eq(hungry, 0, "the garrison does not starve during the siege")
-	gut.p("strong walled town, unstocked: siege from day %d, lifted day %d, best progress %d, starving days %d, checked assault rounds %d" % [
-		int(run["begun"]), int(run["lifted"]), best, hungry, _of(run["events"], "siege_repulsed").size()])
+	gut.p("strong walled town, unstocked: siege from day %d, lifted day %d, starving days %d, storms thrown back %d" % [
+		int(run["begun"]), int(run["lifted"]), hungry, _of(run["events"], "siege_repulsed").size()])
 
 
 func test_siege_is_deterministic() -> void:
@@ -1425,7 +1340,7 @@ func test_siege_is_deterministic() -> void:
 	_day(b_engine, b)
 	played += 1
 	assert_eq(String(b.ai_hosts[main].mode), "SIEGE", "saved mid-siege")
-	assert_gt(SiegeSystem.record_of(b, main).progress, 0, "with progress made")
+	assert_gt(SiegeSystem.record_of(b, main).days, 0, "with days behind it")
 	var mid := b.to_dict()
 	var path := RunDir.dir("siege").path_join("mid_siege.json")
 	SaveLoad.save_game(b, path)
@@ -1456,8 +1371,7 @@ func test_siege_draws_no_random_number() -> void:
 	var before: Dictionary = s.rng.to_dict()
 	for n in 3:
 		HostSieges.settle_day(repo, s, [])
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	HostSieges.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, Play.storm_won(repo, s, town))
 	assert_eq(s.rng.to_dict(), before, "GameState.rng untouched")
 	assert_eq(String(s.ai_hosts[main].target_id), town)
 
@@ -1489,7 +1403,7 @@ func test_capturing_one_town_does_not_take_a_nearby_towns_manor() -> void:
 	mind.mode = "SIEGE"
 	mind.target_kind = "town"
 	mind.target_id = town
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
+	SiegeOpening.ensure_for(repo, s, main)
 	for code: String in ArmySystem.live_regiments(repo, s, main):
 		Play.place(repo, s, code, _town_m(town), ArmySystem.ORDER_GARRISON)
 	EnemyHostMarch.ensure_deployments(repo, s)
