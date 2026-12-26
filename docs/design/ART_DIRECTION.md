@@ -120,6 +120,8 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   follows the ground, but its courses, its walk and its battlements stay level and
   step down, with stairs between: masonry is never sheared or stretched to a
   slope. Damp low down, rain's streaks under the crest, moss on what faces the sky.
+  A wall the crown pays for is the same work, and goes up where it can be watched: a third of
+  the curtain, two thirds, the whole of it, then the gates and the towers. No scaffold and no builders.
 - **A town's bank is a stone quay.** Where houses front the sea or a river, a wall of the
   town's stone runs along the water, coped with larger blocks and dark where the tide
   reaches, with fenders on its face, mooring posts on its edge and a cobbled walk behind. Steps go down

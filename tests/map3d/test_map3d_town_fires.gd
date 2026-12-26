@@ -191,6 +191,43 @@ func test_the_fires_found_are_said_when_the_view_goes_on() -> void:
 	assert_eq(said, [3] as Array[int])
 
 
+## Walls whose masons follow a ring through the place where the village's fire burnt.
+class __NewWall extends Map3DLayerWalls:
+	var ring: Array = []
+
+
+	func crown_line(_code: String) -> Array: return ring
+	func fires_of(_code: String) -> Array[Map3DTownFires.Fire]: return []
+
+
+## A town the crown walls keeps its fires off the new wall, and inside it.
+func test_a_new_wall_moves_the_open_fires() -> void:
+	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
+	ctx.height_fn = __ground
+	var layer := Map3DLayerFires.new()
+	layer.flame = load("res://scenes/map3d/materials/fire_flame.tres")
+	layer.wood = load("res://scenes/map3d/materials/town_wall.tres")
+	add_child_autofree(layer)
+	var walls: __NewWall = autofree(__NewWall.new())
+	layer.bind(ctx, ctx.cam, ctx.qual, null, walls)
+	layer.show_burgs(["A"], {"A": __village()})
+	layer.fires()
+	ctx.clear_ground.finish()
+	var before := layer.fires()[0].at
+	var church: Vector2 = (__village()[0] as Map3DHouse).at
+	var out := church.direction_to(Vector2(before.x, before.z))
+	var middle := Vector2(before.x, before.z) - out * 110.0
+	for i in 32:
+		var way := Vector2.from_angle(TAU * i / 32.0 + out.angle())
+		walls.ring.append(Map3DHouse.new("wall", middle + way * 110.0, 1.0, rad_to_deg(PI / 2.0 - way.angle())))
+	walls.wall_built.emit("A")
+	assert_eq(layer.fires().size(), 1)
+	for fire in layer.fires():
+		for step: Map3DHouse in walls.ring:
+			assert_gt(step.at.distance_to(Vector2(fire.at.x, fire.at.z)), 6.0, "clear of the wall")
+		assert_lt(Vector2(fire.at.x, fire.at.z).distance_to(middle), 110.0, "inside it")
+
+
 ## Every fire of the nearest settlements has its light; one that would go over the tier's number
 ## lies in a single glow instead of being half lit.
 func test_a_settlement_is_lit_whole_or_lies_in_one_glow() -> void:

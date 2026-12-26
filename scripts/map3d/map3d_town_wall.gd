@@ -63,6 +63,55 @@ class Works:
 	var posts: Array[Post] = []
 
 
+	func length() -> float: return runs.reduce(func(sum: float, run: Run) -> float: return sum + run.length(), 0.0)
+
+
+## The stages a wall goes up in: a third of its length, two thirds, all of it, and with the last its
+## gates and towers.
+const STAGES := 4
+
+
+## The stage a wall of `days` of work has reached after `done` of them: STAGES once it stands.
+static func stage_of(done: int, days: int) -> int:
+	@warning_ignore("integer_division")  # whole stages
+	return clampi(done * STAGES / maxi(days, 1), 0, STAGES)
+
+
+## `whole` as far as it stands at `stage`: the curtain from its first gate on.
+static func in_building(whole: Works, stage: int) -> Works:
+	if stage >= STAGES:
+		return whole
+	var out := Works.new()
+	out.origin = whole.origin
+	var left := whole.length() * stage / (STAGES - 1)
+	for run in whole.runs:
+		if left < STEP_M:
+			break
+		out.runs.append(run if left >= run.length() else __first(run, left))
+		left -= run.length()
+	return out
+
+
+## The first `u` metres of `run`.
+static func __first(run: Run, u: float) -> Run:
+	var end := run.point(u)
+	var cuts := run.along.bsearch(u)
+	var out := Run.new()
+	out.at = run.at.slice(0, cuts)
+	out.lean = run.lean.slice(0, cuts)
+	out.out = run.out.slice(0, cuts)
+	out.along = run.along.slice(0, cuts)
+	out.at.append(end[0])
+	out.lean.append(end[1])
+	out.out.append(end[2])
+	out.along.append(u)
+	for corner in run.corners:
+		if corner < u:
+			out.corners.append(corner)
+	out.corners.append(u)
+	return out
+
+
 ## One settlement's works, from the same rows as runs().
 static func works(rows: Array, module_m: float, height_at: Callable) -> Works:
 	var out := Works.new()
