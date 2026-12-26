@@ -90,7 +90,7 @@ Rounding: each payment is a whole number, rounded once, and the remainder stays 
 | Leaves its men unpaid | −8 a month |
 | Sends its men home before the free days end | +5, once a summons, for men that had come |
 | Repays its loan on time / defaults on it | +10 / −25 |
-| Asks an aid outside custom (§6.2) | −15, every house |
+| Asks an aid outside custom (§6.2) | −15, every house; twice the last when that was within three years |
 | Leaves an enemy in its province for a month with no king's regiment there | −5 |
 
 Only a regiment of the king's with living men, and not captured, defends a province; a town's own militia does not. A province of the realm whose manors the enemy has taken still counts, for the house it belongs to by name.
@@ -188,7 +188,7 @@ Nobles keep today's ratio, five times a common soldier. The king's own men cost 
 
 ### 6.2 Aids
 
-By custom the king may ask every house for a special payment, a tenth of a year's tax each, on three occasions: to ransom the king, to knight his heir, to marry his eldest daughter. Each is once a reign and costs no memory. The knighting is available from the start of Act II; the other two open only when the game has a captured king and a royal marriage. An aid asked for any other reason brings the same money and costs memory with every house.
+By custom the king may ask every house for a special payment, a tenth of a year's tax each, on three occasions: to ransom the king, to knight his heir, to marry his eldest daughter. Each is once a reign and costs no memory. The knighting is available from the start of Act II; the other two open only when the game has a captured king and a royal marriage. An aid asked for any other reason brings the same money and costs memory with every house: 15 points (`aid_memory_outside`), and twice as much each time when the last was within three years (`aid_repeat_months`): 15, 30, 60, at most 100. The crown may ask for one a year (`aid_rest_months`), and the button says what it costs now.
 
 ## 7. Abroad
 
