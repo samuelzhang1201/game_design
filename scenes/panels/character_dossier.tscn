@@ -415,7 +415,7 @@ text = "Wave them on"
 
 [node name="PersonOrders" type="VBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide"]
 unique_name_in_owner = true
-editor_description = "What the king can order about this person, and a line that says what comes of it or why it is refused. Shown for whoever is at his court (SpeakerDossier.refresh_inquiry)."
+editor_description = "What the king can order about this person, and a line that says what comes of it or why it is refused. Shown for whoever is at his court or in his cells (PersonOrders)."
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 2
@@ -429,6 +429,48 @@ theme_type_variation = &"CardCommandSmall"
 autowrap_mode = 3
 
 [node name="InquiryNote" type="Label" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/PersonOrders"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_type_variation = &"CardHint"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="RemovalRow" type="HBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/PersonOrders"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ImprisonButton" type="Button" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/PersonOrders/RemovalRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"CardCommandSmall"
+autowrap_mode = 3
+
+[node name="ExileButton" type="Button" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/PersonOrders/RemovalRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"CardCommandSmall"
+autowrap_mode = 3
+
+[node name="FreeButton" type="Button" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/PersonOrders/RemovalRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"CardCommandSmall"
+autowrap_mode = 3
+
+[node name="RemovalNote" type="Label" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/PersonOrders"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2

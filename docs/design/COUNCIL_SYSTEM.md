@@ -308,6 +308,8 @@ A faction takes up arms by its houses, on one day, and no die is thrown.
 - **Who is held** is one mark on the person (`Character.HELD`), which the story writes too (`hold`, `free`, `PROLOGUE_ACTS.md` §7.1). In a cell: held, and gone from the court. Held without that: at court under the king's eye, as Aymer is by C0-33 ②; he can still be put in a cell.
 - **`CHARACTER_FREE`** lets go whomever the crown holds, the story's prisoners as well, unless a scene of the chapter still counts on finding them there. They are at court again without a seat or a command, and think better of the king (+15); legitimacy pays −1, and their kin's feud stands.
 
+The person's own page offers the cell and exile, with what each costs and how many of their kin will never forgive it, or why they are refused; it takes a second press, since the feud cannot be undone. One the king holds has the way out there instead, and their house's page names them under "In Your Cells". Any of it may be typed.
+
 The numbers are the `imprison_*`, `exile_*`, `free_*` and `feud_*` rows of `data/council/balance.csv`.
 
 ### The Spymaster's inquiry

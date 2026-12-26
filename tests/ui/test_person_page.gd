@@ -1,11 +1,13 @@
 extends SessionTest
-## The one order on a person's page, to set the Spymaster on them (COUNCIL_SYSTEM.md, "The
-## Spymaster's inquiry"): the window over the map (CharacterDossier) and the talk's card in the
-## LEFT column (ConversationScene), both filled by SpeakerDossier.
+## The orders on a person's page: to set the Spymaster on them (COUNCIL_SYSTEM.md, "The
+## Spymaster's inquiry"), to lock them up, send them away or let them go ("Arrest and exile"): the window over the map (CharacterDossier) and the talk's card in the
+## LEFT column (ConversationScene), both filled by
+## SpeakerDossier and PersonOrders.
 
 const QUEEN := "char_queen"
 const EDGAR := "char_lord_edgar"
 const QUILL := "char_spymaster"
+const ANSEL := "char_player_ansel_harrow"
 
 
 func before_each() -> void:
@@ -117,3 +119,74 @@ func test_a_name_on_the_houses_page_opens_the_persons() -> void:
 		assert_eq(r.battles.dossier.inspected_id, EDGAR)
 		assert_true(r.battles.dossier.visible)
 		r.battles.dossier.hide()
+
+
+func __order_button(page: Control, what: String) -> Button:
+	return page.get_node(PersonOrders.BUTTONS[what])
+
+
+func __price(page: Control) -> String:
+	return (page.get_node("%RemovalNote") as Label).text
+
+
+## The price stands under the two orders, and neither is given by one press. In the cell he has the
+## way out on his page and nothing else.
+func test_a_person_goes_to_a_cell_and_out_of_it_from_their_page() -> void:
+	var page := __page_of(ANSEL)
+	var kin := Punishments.kin_of(session.kernel.data, session.kernel.state, ANSEL).size()
+	assert_eq(__price(page), "A cell costs the crown 3 legitimacy, and exile 4.\n%d of their kin at court will never forgive you." % kin)
+	__order_button(page, Punishments.IMPRISON).pressed.emit()
+	await wait_process_frames(2)
+	assert_false(session.kernel.state.characters[ANSEL].is_held(), "one press asks")
+	assert_eq(__order_button(page, Punishments.IMPRISON).text.to_upper(), "PRESS AGAIN: PUT IN A CELL")
+	__order_button(page, Punishments.EXILE).pressed.emit()
+	assert_eq(__order_button(page, Punishments.IMPRISON).text.to_upper(), "PUT IN A CELL", "the other is asked about now")
+	__order_button(page, Punishments.IMPRISON).pressed.emit()
+	__order_button(page, Punishments.IMPRISON).pressed.emit()
+	await wait_process_frames(2)
+	assert_true(Punishments.in_a_cell(session.kernel.state, ANSEL))
+	assert_false(__order_button(page, Punishments.IMPRISON).is_visible_in_tree())
+	assert_false(__order_button(page, Punishments.EXILE).is_visible_in_tree())
+	assert_false(__button(page).is_visible_in_tree(), "the Spymaster need not look for him")
+	assert_eq(__price(page), "You are holding Ser Ansel Harrow. To let them go costs the crown 1 legitimacy.")
+	__order_button(page, Punishments.FREE).pressed.emit()
+	await wait_process_frames(2)
+	assert_true(FactionSystem.at_court(session.kernel.state, ANSEL))
+	assert_false(__order_button(page, Punishments.FREE).is_visible_in_tree())
+
+
+func test_exile_leaves_no_order_on_the_page() -> void:
+	var page := __page_of(ANSEL)
+	for press in 2:
+		__order_button(page, Punishments.EXILE).pressed.emit()
+	await wait_process_frames(2)
+	assert_false(FactionSystem.at_court(session.kernel.state, ANSEL))
+	assert_false((page.get_node("%PersonOrders") as Control).visible)
+
+
+## A first press is forgotten on somebody else's page.
+func test_a_first_press_is_about_one_person() -> void:
+	var page := __page_of(ANSEL)
+	__order_button(page, Punishments.EXILE).pressed.emit()
+	page.show_character(QUILL)
+	page.show_character(ANSEL)
+	__order_button(page, Punishments.EXILE).pressed.emit()
+	await wait_process_frames(2)
+	assert_true(FactionSystem.at_court(session.kernel.state, ANSEL))
+
+
+func test_why_somebody_cannot_be_taken_stands_under_both() -> void:
+	var page := __page_of(QUEEN)
+	for what: String in Punishments.MODES.slice(1):
+		assert_true(__order_button(page, what).disabled, what)
+	assert_string_contains(__price(page), "There is unfinished business between you and Queen Victoria")
+	page.show_character("you")
+	assert_false((page.get_node("%PersonOrders") as Control).visible)
+
+
+func test_the_price_is_read_in_chinese() -> void:
+	var page := __page_of(ANSEL)
+	TranslationServer.set_locale("zh")
+	page.reword()
+	assert_string_contains(__price(page), "正统性减少 3")
+	assert_eq(__order_button(page, Punishments.EXILE).text, "流放")
