@@ -703,8 +703,7 @@ class Plan:
 
     def middle(self):
         """The middle of the town's houses, where its wall is drawn round."""
-        xs, zs = [q["x_m"] for q in self.rows], [q["z_m"] for q in self.rows]
-        return (0.5 * (min(xs) + max(xs)), 0.5 * (min(zs) + max(zs)))
+        return middle_of(self.rows)
 
     def lay_suburb(self, wall):
         """A few houses along each road outside its gate, sparser as they go."""
@@ -845,6 +844,18 @@ def ease_ground(burg, rules, land, height, k, reach, keep=None, line=None):
     return float(np.abs(moved).max())
 
 
+def middle_of(rows):
+    """The middle of the box round `rows`."""
+    xs, zs = [q["x_m"] for q in rows], [q["z_m"] for q in rows]
+    return (0.5 * (min(xs) + max(xs)), 0.5 * (min(zs) + max(zs)))
+
+
+def wall_rules(rules):
+    """The bake's rules with a street town's own numbers for its wall, which stands close round its houses."""
+    return dict(rules, wall_margin_m=rules["street_wall_margin_m"], wall_dilate_bins=rules["street_wall_dilate_bins"],
+                wall_smooth_passes=rules["street_wall_smooth_passes"])
+
+
 def place(burg, rules, types, land, height, k, vw, vh, ground):
     """The Plan of one settlement: its `rows` as houses.csv takes them, its
     landmark first, its wall's and its `streets`."""
@@ -861,9 +872,7 @@ def place(burg, rules, types, land, height, k, vw, vh, ground):
     plan.lay_lone()
     plan.trim_lanes()
     if plan.rows and "walls" in plan.features:
-        tight = dict(rules, wall_margin_m=rules["street_wall_margin_m"], wall_dilate_bins=rules["street_wall_dilate_bins"],
-                     wall_smooth_passes=rules["street_wall_smooth_passes"])
-        plan.wall = bake_houses.fortify(burg, plan.rows, tight, types, land, k, vw, vh, ground, height=height, centre=plan.middle(),
+        plan.wall = bake_houses.fortify(burg, plan.rows, wall_rules(rules), types, land, k, vw, vh, ground, height=height, centre=plan.middle(),
                                         within=[(x, z, s.half + rules["wall_clear_m"]) for s in plan.streets if s.rank > 0 for x, z in s.points])
         if plan.wall:
             plan.lay_suburb(plan.wall)

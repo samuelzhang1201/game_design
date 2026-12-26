@@ -122,7 +122,7 @@ static func __tell(repo: DataRepository, state: GameState) -> void:
 static func __chain_goes_on(repo: DataRepository, state: GameState) -> bool:
 	return state.event_state.scheduled.any(func(beat: EventState.Beat) -> bool:
 		var event: StoryEvent = repo.events_by_id.get(beat.event_id)
-		return beat.due_tick > state.tick and event != null and event.category == "chapter" \
+		return beat.due_tick > state.tick and event != null and event.is_story() \
 			and not beat.event_id.begins_with(DefeatSystem.BEAT_PREFIX))
 
 

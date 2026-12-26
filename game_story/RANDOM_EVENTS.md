@@ -21,7 +21,7 @@ All event selection is **engine math on the seeded RNG stream — the LLM never 
 
 **The monthly roll.** The clock runs day by day under play/pause, 30 days to a month, and the roll comes at the month's end. Every time in this document and in the tables is in months; the kernel's word for a month is a tick, which is why a column may be named `…_ticks`.
 
-1. At most **one event a month**, rolled at the month's end after the concern scan and the suggestions, so events and council briefings can reference each other. A rolled event **does not stop the clock**: it waits with the councillor who brings it and plays on the talk sheet once the player clicks them; while it waits, no further event is rolled.
+1. At most **one event a month**, rolled at the month's end after the concern scan and the suggestions, so events and council briefings can reference each other. A rolled event **does not stop the clock**: it waits with the councillor who brings it and plays on the talk sheet once the player clicks them; while it waits, no further event is rolled. A chapter event (`data/story/chapter_events.csv`) that comes due meanwhile takes its place, and it comes again, before any roll, in the first month without one.
 2. **Chains first:** a scheduled follow-up whose due month has come fires before any roll.
 3. Base chance **35% per month** (`story/balance.csv` `event_base_chance`; ≈4–5 events a year with the pity timer). After **3 quiet months** (`event_pity_ticks`) the next roll is forced (pity timer, also deterministic).
 4. Build the **eligible set**: every event whose `trigger` holds, whose cooldown has elapsed, and whose `once` flag is unspent. Sample by `weight`.

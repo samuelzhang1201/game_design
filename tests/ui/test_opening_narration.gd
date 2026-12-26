@@ -76,11 +76,10 @@ func test_continue_walks_every_page_then_the_reign_begins() -> void:
 		assert_lte(bar.max_value, bar.page + 1.0, "page %d needs no scrolling" % (i + 1))
 		btn.pressed.emit()
 		await wait_process_frames(2)
-	assert_true(r.current_screen is CourtScreen, "the table after the last page")
-	# The chapter opener waits for its presenter before showing authored prose.
-	assert_eq(PendingEvent.id_of(session.kernel.state.pending_event), "c0_01")
-	r.audience_with(ConversationBeats.event_presenter(session.kernel.state, session.kernel.data))
-	await wait_process_frames(2)
+	# The chapter's opener comes by itself, on a stage of its own.
+	await wait_until(func() -> bool:
+		var talk := r.current_screen as ConversationScene
+		return talk != null and talk != scene and talk.current_beat() is ConversationBeats.OfEvent, 5.0)
 	var stage: ConversationScene = r.current_screen
 	assert_eq((stage.current_beat() as ConversationBeats.OfEvent).event.event_id, "c0_01")
 	assert_string_contains(stage.speech_text(), "older than the kingdom",

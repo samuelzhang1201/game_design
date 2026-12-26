@@ -10,10 +10,12 @@ func before_each() -> void:
 	sys = ActionSystem.new(data)
 	gen = SuggestionGenerator.new(data, sys)
 
-## A state past the first year that no line of concerns.csv is crossed in.
+## A state past the first year that no line of concerns.csv is crossed in, under a king who has
+## the council propose orders for ever.
 func __healthy() -> GameState:
 	var s := SuiteData.campaign(data, 42)
 	s.tick = 14
+	s.council_phase_kept = CouncilPhase.GUIDED
 	s.metrics["treasury"] = 60000.0
 	s.metrics["grain"] = 60000.0
 	return s

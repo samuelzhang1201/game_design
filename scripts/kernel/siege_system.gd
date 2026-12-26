@@ -197,7 +197,8 @@ static func headlines(repo: DataRepository, state: GameState, events: Array) -> 
 
 ## The crown's sieges (records with `units` and the player's realm as
 ## attacker, id order) after the hosts': each active one runs the shared day
-## (siege_day, no lead host); one whose units are all gone is lifted. Then
+## (siege_day, no lead host); one with no unit left in it is lifted, `recalled` when the king
+## called the last of them away. Then
 ## each town the crown occupies is held or freed (_crown_hold_day).
 static func crown_sieges(repo: DataRepository, state: GameState, battle_events: Array, events: Array) -> void:
 	var player := repo.resolve_realm("player_realm")
@@ -207,9 +208,11 @@ static func crown_sieges(repo: DataRepository, state: GameState, battle_events: 
 		if not state.sieges.has(id):
 			continue
 		var rec: Siege = state.sieges[id]
-		if rec.attacker != player or rec.units.is_empty():
+		if rec.attacker != player:
 			continue
-		if record_active(repo, state, id):
+		if rec.units.is_empty():
+			_crown_lifted(repo, state, id, "recalled", events)
+		elif record_active(repo, state, id):
 			siege_day(repo, state, "", id, battle_events, events)
 		elif not rec.units.any(func(c: String) -> bool:
 				return state.regiments.has(c) and ArmySystem.fit_count(repo, state, c) > 0):
@@ -590,6 +593,8 @@ static func _crown_hold_day(repo: DataRepository, state: GameState, town: String
 	var why := ""
 	if cell >= 0 and occ.took_cell(cell) and MapManors.owner_of(repo, state, cell) != occ.house:
 		why = "the town was taken back"
+	elif MapOwnership.owner_of(repo, state, repo.province_of_burg(town)) == occ.occupier:
+		why = "its province is the crown's again"
 	elif not state.regiments.keys().any(func(c: Variant) -> bool:
 			return not Units.is_naval(repo, String(c), state) \
 				and ArmySystem.fit_count(repo, state, String(c)) > 0 and SiegeGround.at_town(repo, state, String(c), town)):

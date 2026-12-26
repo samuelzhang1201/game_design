@@ -14,6 +14,7 @@ func before_each() -> void:
 	session.run(&"start_campaign", [42])
 	session.fixture(func(s: GameState) -> void:
 		s.tick = 14
+		s.council_phase_kept = CouncilPhase.GUIDED   # the council proposes orders for ever
 		s.metrics["treasury"] = 60000.0
 		s.metrics["grain"] = 60000.0
 		EventEffects.apply("leave_court:%s:gone" % s.council[SEAT], s, session.kernel.data))

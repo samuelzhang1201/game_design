@@ -239,7 +239,7 @@ func __recut_step() -> bool:
 		for code: String in _build.live:
 			if _build.pieces[code].in_battle():
 				_place(code, _build.pieces[code])
-		BattleGroupsView.set_off_together(game.state(), _build.pieces)
+		BattleGroupsView.set_off_together(ctx.repo, game.state(), _build.pieces)
 	return true
 
 
@@ -284,7 +284,7 @@ func refresh() -> void:
 	_rects.clear()
 	_unboxed.clear()
 	for code: String in _build.live: _place(code, _build.pieces[code])
-	BattleGroupsView.set_off_together(game.state(), _build.pieces)
+	BattleGroupsView.set_off_together(ctx.repo, game.state(), _build.pieces)
 
 
 ## The pieces to draw cut anew when the state they read moved; true when it did.

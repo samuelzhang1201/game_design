@@ -51,7 +51,7 @@ static func __settle_invasion(repo: DataRepository, state: GameState) -> void:
 	var crossed: Array[String] = []
 	for h: String in HostMind.hosts_in(repo, state, RaidHost.INVASION):
 		var mind := HostMind.of(state, h)
-		if mind.mode != HostMind.MODE_ASSEMBLE:
+		if mind.mode != HostMind.MODE_ASSEMBLE or mind.returns > 0:
 			crossed.append(h)
 		elif mind.kept_home == "":
 			return
@@ -112,11 +112,14 @@ static func __note_lost_fields(repo: DataRepository, state: GameState, battle_ev
 				columns.append(String(l["code"]))
 	for id: int in lost:
 		var leaders := __leaders(repo, state, ends[id], __field_kept_by(ends[id]))
+		var town_held: bool = ends[id].get("town", "") != "" and __field_kept_by(ends[id]) == "def"
 		for h: String in lost[id]:
 			var mind := HostMind.edit_of(state, h)
 			mind.field_was_held_by(leaders)
 			if EnemyAnswer.beaten_by(repo, state, h, id, lost[id][h]):
 				mind.lost_field(state.absolute_day())
+				if not town_held:   # a storm thrown back: the walls did that, not the king
+					RevoltClock.lose_heart(repo, state, h)
 
 
 ## Who led the units of `side` that kept the field of the battle `end` closes:
@@ -157,11 +160,12 @@ static func __field_kept_by(end: Dictionary) -> String:
 
 
 ## Whether a host that crossed the border is over: it has no man left to fight,
-## or it is going home and no column of it fights or stands on the crown's land.
+## or it is going home and no column of it fights or stands on the crown's land, or it is home and gathers
+## to come again (EnemyMuster).
 static func gone(repo: DataRepository, state: GameState, host: String) -> bool:
 	var mode: String = state.ai_hosts[host].mode
 	if mode == HostMind.MODE_ASSEMBLE:
-		return false
+		return state.ai_hosts[host].returns > 0
 	var live := ArmySystem.live_regiments(repo, state, host)
 	if live.is_empty():
 		return true

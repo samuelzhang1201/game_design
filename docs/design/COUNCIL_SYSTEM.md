@@ -4,8 +4,8 @@
 > seats, the concern scan, suggestions, opinion drift, tone and promises,
 > the relationship graph's shocks and healing, the rivals and friends that
 > form by themselves, the council debates, the order that fills an empty seat,
-> the random events, and Tomas's faction as far as conspiracy.
-> **Not yet built:** scaffolding decay,
+> the random events, the council's help by phases, and Tomas's faction as far as conspiracy.
+> **Not yet built:** the third phase of the council's help,
 > factions that form by themselves, the revolt and deposition,
 > assassination, aging and succession — those sections below are design
 > intent, marked where they stand; PRD §6 names the issue of each. Time: a tick
@@ -20,7 +20,8 @@ Right now the loop is: player types → parse → execute → narrate. Adding th
 the clock runs day by day; the 30th day's end is the tick (the month's settlement)
   → [KERNEL] concern scan: which metrics crossed a threshold in whose domain
   → [KERNEL] advisor heuristics generate concrete suggested actions
-  → [KERNEL] event roll — an event waits with the councillor who brings it; the clock runs on
+  → [KERNEL] event roll — one of the main story opens by itself and the clock stands until it is
+       answered; an ambient one waits with the councillor who brings it, and the clock runs on
   → [TEMPLATES] ministers voice their concerns and pitch their suggestions
        (trait-tinted lines from data/council/templates.csv, no API call)
   → PLAYER responds on the talk sheet — click a suggestion, or type freely
@@ -90,7 +91,7 @@ A minister who leaves the court or dies leaves an empty seat, and what it costs 
 - **Not before month 14**: the New Year's Council of month 13 (C0-20) finds the chair empty.
 - **Nobody who thinks ill of the king serves him**: below `recruit_min_opinion` (0) the candidate refuses, and the refusal says what may change it. One who has a seat, has left the court, is dead or is a prisoner cannot be asked.
 - **It is remembered**: the one seated thinks the better of the king (+10), each other candidate who could have had the seat the worse (−5). A commander gives up the regiment.
-- **The council asks for it** every month the chair is empty, and two ministers name two people for it. A grave trouble, such as a dearth, is heard first.
+- **The council asks for it** every month the chair is empty, and two ministers name two people for it. A grave trouble, such as a dearth, is heard first. The empty chair by the seal names all who can be asked.
 
 Only the Chancellor's seat has candidates: nothing in the prologue empties another. A minister whose seat has no candidate cannot be sent away ("Arrest and exile", below). Whatever first empties another seat adds the rows, and with them the check of the scenes that call that minister by name.
 
@@ -102,20 +103,41 @@ A free text box with no prompt is intimidating and produces bad input. A chancel
 
 Suggestions are also **clickable, which means zero LLM parse cost**. Early-game players who mostly click are cheap to serve. That's a nice alignment between tutorial design and unit economics.
 
+## Every order has a place of its own
+
+A minister's button is never the only way to an order: what he proposes can be given without him and without typing, with its price said beforehand and, where it is refused, the reason. `test_orders_of_their_own_place.gd` asks every place for whatever `SuggestionGenerator` can propose, so an order the council learns to propose needs its place in the same change.
+
+| Order | Its place |
+|---|---|
+| A law | the LAWS tab |
+| Buying, selling and giving away civil goods | the LEDGER, on the civil goods |
+| A relief for the people (`ROYAL_RELIEF`) | the realm's own page |
+| A faction's demand granted, or a member bought away | the faction's page, and the letter about it |
+| Drilling the army (`LEVY_RAISE`) | the menu of any land regiment of the realm; it is the whole army that drills |
+| A granary (`BUILD_ECONOMIC`) | the card of any province of the realm; it fills the stores of the whole realm |
+| A road (`BUILD_ECONOMIC`) | the card of the province it is built in (`MANOR_SYSTEM.md`, "A province's road") |
+| The Spymaster's whisperers (`SPY_MISSION`) | his own page |
+| Filling a seat (`RECRUIT_COURTIER`) | the empty chair in the council's row by the seal, shown while somebody can be asked to it |
+
+`RealmOrders` and `CouncilSeats.offers` make the offers of the last four.
+
 ## Scaffolding decay
 
-*Not yet built.* Today every month's concerns produce up to three
-suggestions (concern-driven first, then the standing menu), with no
-phase change over the years. The court shows them until the next month
-closes, whatever talks come between, and greys out the ones already ordered.
+The council teaches in the first year and helps less as the king learns.
 
-| Phase | Ticks | Behaviour |
+| Phase | Months | What the ministers do |
 |---|---|---|
-| **Guided** | Year 1 (months 1–12) | Chancellor opens every tick. 2–3 suggestions with explicit numbers and a plain-language explanation of the trade-off. After execution, explains what moved and why. |
-| **Assisted** | Years 2–5 | Ministers raise concerns but don't pre-fill parameters. "Grain stores are thin going into winter." Player decides the response. |
-| **Independent** | Year 5+ | Ministers speak only on threshold breaches, on disagreement, and when asked via `COUNCIL_CONSULT`. |
+| **Guided** | 1 to 12 | Every month's concerns bring up to three proposals, each an order with its numbers and its trade-off, a button each: those that answer a concern first, then the standing menu. |
+| **Assisted** | from 13 | They raise the same concerns ("Grain stores are thin going into winter") and propose nothing: the order is the king's to find, and every order has a place of its own. |
+| **Independent** | from year 5, *not built* | They speak only on threshold breaches, on disagreement, and when asked via `COUNCIL_CONSULT`. |
 
-Player-overridable in settings. Some people will want Guided forever; let them.
+The phases are the rows of `data/council/council_phases.csv`; `CouncilPhase` says which one it is, from the month and from the one the king keeps. `SuggestionGenerator` proposes nothing in a phase whose row does not propose. `ConcernScanner` does not ask for the phase: the same realm has the same concerns in all of them. In the month in which the council stops proposing, its summary says so.
+
+**The king can keep Guided for ever**, or let it follow the months again: a row of the pause menu. The choice belongs to the reign and is saved with it (`GameState.council_phase_kept`), because it changes what the council proposes. Kept after the first year, the proposals come with the next month's close; let go, those of the month leave at once.
+
+In a phase that proposes, the court shows a month's proposals until the next month closes, whatever talks come between, and greys out the ones already ordered.
+
+*Not built:* what Guided says after an order, to explain what moved and why.
 
 ## Character model
 
@@ -158,7 +180,7 @@ opinion_delta = round(alignment × policy_sensitivity/100
 
 `opinion_drift_scale` is 20 (`council/balance.csv`). A zero delta writes nothing; every other delta carries its reason — `<label> (approves|opposes, <dominant axis>)`.
 
-**A march is judged as a choice about war, not by the regiment** (`MarchAbroad`). A march inside the realm, or at a host that stands on its land, moves nobody, and neither does one to win back a town taken from the realm. A march onto another realm's land does, and all such marches of a month are one decision: each councillor is moved by the first and by no other until the month turns. Sending the houses' men home (`HOUSE_SEND_HOME`) is one decision a month too, however many houses. The `monthly` column of `action_signatures.csv` marks an order judged so.
+**A march is judged as a choice about war, not by the regiment** (`MarchAbroad`). A march inside the realm, or at a host that stands on its land, moves nobody, and neither does one to win back a town taken from the realm. A march onto another realm's land does, and all such marches of a month are one decision: each councillor is moved by the first and by no other until the month turns. An order to besiege is judged the same way, by where the town lies. Sending the houses' men home (`HOUSE_SEND_HOME`) is one decision a month too, however many houses. The `monthly` column of `action_signatures.csv` marks an order judged so.
 
 A pious Chaplain with `orthodoxy +80` loses opinion every time you tax the clergy — deterministically, predictably, and for a reason the player can understand and plan around. A pragmatic one barely notices.
 
@@ -233,7 +255,7 @@ The feud is the sharpest tool in the box. Executing a troublesome noble solves t
 
 ## Factions
 
-*Built as far as conspiracy, for one faction, Tomas's* (`FactionSystem`, `GameState.factions`; #1120, #1132, #1145, #1231). The king's two orders against it are built too (`FactionOrders`). Open revolt is built in the kernel but for its end, and is not yet brought about by the game ("Open revolt", below). Not built: a faction that forms by itself, and stage 6. PRD §6 Steps 5 and 7 schedule them.
+*Built as far as conspiracy, for one faction, Tomas's* (`FactionSystem`, `GameState.factions`; #1120, #1132, #1145, #1231). The king's two orders against it are built too (`FactionOrders`). Open revolt is built in the kernel, and is not yet brought about by the game ("Open revolt", below). Not built: a faction that forms by itself, and stage 6. PRD §6 Steps 5 and 7 schedule them.
 
 A faction has a row in `data/council/factions.csv`: its leader, and the highest stage it may stand at (`stage_cap`). `data/council/faction_beats.csv` names the story branch it brings before the council at a stage, and the month before which it does not. An event founds it (`PROLOGUE_ACTS.md` §7.3). To come: factions form when the kernel detects ≥2 characters sharing a grievance axis, with `loyalty` below threshold and `ambition` above it; a `kin_of_king` or `amb_ruthless` character can seed one alone.
 
@@ -283,7 +305,7 @@ Both spend from `order_costs.csv` as every order does: the bargain 2 influence, 
 
 ### Open revolt
 
-*Built: the rising, the rebels' host, who comes home, and what an end leaves (`Revolts`, `EnemyMuster`, `GameState.revolt`; #1232). Not built: the lines that say when the war is won or lost. No reign meets a revolt yet: a faction's `stage_cap` stops before it.*
+*Built in the kernel (`Revolts`, `EnemyMuster`, `GameState.revolt`; #1232). Not built: its scenes (#1233). No reign meets a revolt yet: a faction's `stage_cap` stops before it.*
 
 A faction takes up arms by its houses, on one day, and no die is thrown.
 
@@ -294,9 +316,24 @@ A faction takes up arms by its houses, on one day, and no die is thrown.
 - **Commands** (`data/council/revolt_commands.csv`): a person may take regiments of other houses along. A Nora who was given the west takes those raised in the western command (`command_bindings.csv` of the pack), as far as she herself will go; a Nora who was not takes the regiment she last led. The land stays the king's.
 - **The people**: open members leave the court and their seats. Kin go with them (`data/council/revolt_kin.csv`): the Duke's son, unless the king holds him or has won him. A member who leads a regiment that went keeps his command. An officer of the story who is no rebel goes home from it; the others go with their men.
 - **The parting**: a loyal regiment that camps beside rebels that morning marches out for the nearest town of the crown's, and meets no battle for 5 days (`revolt_parting_days`). One on the march, in a battle or in a siege stays at what it does. The letter of the rising names them all: who has marched out and until which day he is safe, and who still stands beside rebels.
-- **Their host** makes war by the raiders' rules (`GAME_RULES.md`, "The enemy"), with a doctrine of its own (role `rebel` in `ai_doctrines.csv`): it wants towns, never plunder, and the capital draws it most. It gathers at the seat for 10 days (`muster_days`) and sets out. Its own land feeds it. **It does not go away**: hungry, or with nothing worth taking in reach, it comes home and gathers again; beaten, it comes home too, takes heart there (1 morale a day, `muster_morale_day`) and sets out again when its columns stand at 50 on the mean (`muster_morale`). In trial runs against a king who gave no orders it stood before the capital about every six weeks, each time with somewhat fewer men. It offers no terms between the lines and cares nothing for the invader, nor he for it.
+- **Their host** makes war by the raiders' rules (`GAME_RULES.md`, "The enemy"), with a doctrine of its own (role `rebel` in `ai_doctrines.csv`): it wants towns, never plunder; it looks for what is weakly held first, leaves a garrison in a town it took and turns to the next, and the capital draws it most of the strong ones. It gathers at the seat for 10 days (`muster_days`) and sets out. Its own land feeds it. **It does not go away**: hungry, or with nothing worth taking in reach, it comes home and gathers again; beaten, it comes home too, takes heart there (1 morale a day, `muster_morale_day`) and sets out again when its columns stand at 50 on the mean (`muster_morale`). In trial runs against a king who gave no orders it took two weakly held towns in most of them, and then stood before the capital again and again. It offers no terms between the lines and cares nothing for the invader, nor he for it.
 - **While it lasts** commitment moves as before, but the faction's stage stands still, nobody new is drawn in, and the king's two orders against it are refused. A house whose last open member leaves goes home the same day with its land and what is left of its men, and its people are at court again.
-- **The end**: when the last house has gone home or nobody leads the faction, the crown has won. Won or on terms, the land is the crown's again at once, and each regiment once it is out of battle. Lost, nothing moves back.
+- **The end** is asked every day, after the day's sieges. The crown has won when the last house has gone home or nobody leads the faction. Beside that the lines of `data/council/revolt_ends.csv` decide, the first that holds *(tune)*:
+
+  | | Line |
+  |---|---|
+  | lost | the rebels hold the capital |
+  | lost | they hold 8 towns that they took from the crown, each for 30 days |
+  | won | they have no column left that can fight |
+  | won | their host was beaten in the field since it last set out, and the crown holds the town they muster at |
+  | won | the crown has held the town they muster at for 20 days |
+  | won | the crown holds the chief town of every province that rose, each for 10 days |
+  | lost | the realm waits no longer: the king has had no success for 180 days (`revolt_patience_days`) |
+
+  A town the invader holds counts for neither side. A war may also end by an answer of the king's, on terms or by his signature.
+- **Time works against the king** (`RevoltClock`). He has 180 days from the rising, and as many again from each success: a chief town of theirs taken, as long as he holds it, or a province come home. Two letters warn him, when 90 and when 30 days are left, with the day and with what would count. **A lost field works against them**: each time their host is beaten, by a field or in a town of its own, every lord who rose loses 12 commitment (`revolt_defeat_commitment`), and one under 25 goes home at the month's end with his land and his men. A storm of theirs that a town throws back costs them nothing but the men: its walls did that, not the king. So a war nobody presses is lost, and a king who beats them again and again wins without taking a town.
+- **What it leaves**: a letter says how it ended and why. Won or on terms, the land is the crown's again at once, each side leaves the towns it took, and each regiment comes home once it is out of battle. Whom it holds of the king's men, and whom they hold of it, go free. Lost, nothing moves back, and the faction keeps its stage until the story sets it to deposition.
+- **What the king knows**: the towns that rose were his the day before, so he knows them as he did, and needs no report to send his men there.
 
 ### Arrest and exile
 
@@ -306,13 +343,13 @@ A faction takes up arms by its houses, on one day, and no die is thrown.
 
 `imprison` puts somebody in the crown's cells, and `exile` sends them out of the realm for good. No trial is needed, and no die is thrown. Either way they leave the court and their seat, their command and their regiment, and every faction they stood in; a faction whose leader goes is over.
 
-- **Who cannot be taken**: the king; one who is in a cell already; one who is not at his court or not of his realm; the enemy's prisoner; an officer whose regiment is in a fight; a minister whose seat nobody else can be asked to take (`candidates.csv`); and whoever the chapter's scenes still need (`data/council/story_people.csv`, `PROLOGUE_ACTS.md` §7.4). Lady Corina and Aymer are needed as long as the Duke's party stands, Lord Edgar until the second wave has been and gone, and Aldwin Reeve until the New Year's Council of month 13. No refusal says what the king does not know.
+- **Who cannot be taken**: the king; one who is in a cell already; one who is not at his court or not of his realm; the enemy's prisoner; an officer whose regiment is in a fight; a minister whose seat nobody else can be asked to take (`candidates.csv`); and whoever the chapter's scenes still need (`data/council/story_people.csv`, `PROLOGUE_ACTS.md` §7.4). Aymer is needed as long as the Duke's party stands, and Aldwin Reeve until the New Year's Council of month 13. Lady Corina is needed until the Duke's petition has been answered (C0-23) or his party is over, and Lord Edgar until then and until the council after the second wave (W-04). Neither can be taken while a scene of the party lies before the council. No refusal says what the king does not know.
 - **Legitimacy** pays: −3 for a cell and −4 for exile, or −1 for either where the king can prove what he punishes. He can where an audit caught the person skimming, where he has been told of a conspiracy and knows them to stand in it, and where the story gave him the proof (`data/council/crown_proofs.csv`: the clerk and the receipt against Aldwin Reeve).
 - **Their kin never forgive it.** Kin are those at court who are tied to them by blood or marriage (`relationships.csv`), and those of their house who sit at the council or have a part in the story (`story_people.csv`), but not one who has no love for them. Each thinks the worse of the king (−20), and their tie to him becomes a blood feud at −60 or lower. The tie returns to that whatever is done for them later, and in a faction's reckoning ("Factions", commitment) they think no better of the king than their feud. The rest of the house answers through the house's regard for the crown. So a cell or exile takes one enemy from the table and leaves the kin at it.
 - **Who is held** is one mark on the person (`Character.HELD`), which the story writes too (`hold`, `free`, `PROLOGUE_ACTS.md` §7.1). In a cell: held, and gone from the court. Held without that: at court under the king's eye, as Aymer is by C0-33 ②; he can still be put in a cell.
 - **`CHARACTER_FREE`** lets go whomever the crown holds, the story's prisoners as well, unless a scene of the chapter still counts on finding them there. They are at court again without a seat or a command, and think better of the king (+15); legitimacy pays −1, and their kin's feud stands.
 
-The person's own page offers the cell and exile, with what each costs and how many of their kin will never forgive it, or why they are refused; it takes a second press, since the feud cannot be undone. One the king holds has the way out there instead, and their house's page names them under "In Your Cells". Any of it may be typed.
+The person's own page offers the cell and exile, with what each costs and how many of their kin will never forgive it, or why they are refused; it takes a second press, since the feud cannot be undone. One the king holds has the way out there instead, and is named under "In Your Cells" on their house's page and on the king's own realm's page, which names everybody in his cells, those without a house too. Any of it may be typed.
 
 The numbers are the `imprison_*`, `exile_*`, `free_*` and `feud_*` rows of `data/council/balance.csv`.
 

@@ -13,8 +13,11 @@ char_guildmaster_tessa,37,always,"C0-25G, the valley's answer (C0-38)"
 char_prophet_cassian,37,always,"the gap, the sermons, the valley's answer (C0-38)"
 char_lord_malvern,1,never,C0-30 takes him
 char_lady_corina,37,always,the chapter is over
-char_lady_corina,14,!faction>=half_brother:grumbling,"she is in the scenes of the Duke's party (C0-23, C0-32, C0-37) and in none after it is over"
-char_lord_edgar,37,always,"the scenes of the Duke's party, and the council before the second wave and after it (W-03, W-04)"
+char_lady_corina,14,!faction>=half_brother:grumbling,she is in the scenes of the Duke's party and in none after it is over
+char_lady_corina,16,flag=petition_granted|petition_split|petition_refused&!faction_scene_waits,"the petition (C0-23) has been answered; the party's later scenes have a text without her (C0-32G, C0-37G)"
+char_lord_edgar,37,always,the chapter is over
+char_lord_edgar,23,flag=border_lost|border_burned|spears_turned|spears_never_came&!faction>=half_brother:grumbling,the council after the second wave (W-04) is over and so is the Duke's party
+char_lord_edgar,23,flag=border_lost|border_burned|spears_turned|spears_never_came&flag=petition_granted|petition_split|petition_refused&!faction_scene_waits,"W-04 is over and the petition (C0-23) answered; the party's later scenes have a text without him (C0-37G)"
 char_aymer,37,always,the chapter is over
 char_aymer,14,!faction>=half_brother:grumbling,"C0-33 comes while his father's party stands"
 char_bard_corvin,26,always,the lament behind the funeral of month 25 (C0-31F)

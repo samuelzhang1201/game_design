@@ -7,6 +7,7 @@ extends SessionTest
 func _court() -> GameRoot:
 	session.run(&"start_campaign", [44])   # the seed Start Game begins
 	session.run(&"next_tick")
+	clear_event()
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)

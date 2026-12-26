@@ -1,13 +1,13 @@
 class_name BottomBar
 extends Control
 ## Bottom tab strip on every gameplay screen,
-## outside the map: HEIGHTS | MANORS | FAMILIES | LAWS | RELIGION | MISSIVE
-## (the Missive board) | WAR ROOM (the plotting room) | LEDGER (the realm's
+## outside the map: HEIGHTS | MANORS | CHRONICLE | FAMILIES | LAWS | RELIGION |
+## MISSIVE (the Missive board) | WAR ROOM (the plotting room) | LEDGER (the realm's
 ## ontology); WAR ROOM and LEDGER at the right end in red, MISSIVE and
 ## RELIGION in purple. The province view is always on, so it has no tab. Pure chrome — GameShell owns it and decides what
 ## each tab opens (HEIGHTS and MANORS turn a map view on or off, LAWS, MISSIVE,
-## WAR ROOM and LEDGER toggle their screens, FAMILIES and RELIGION open their
-## InfoScreen table).
+## WAR ROOM and LEDGER toggle their screens, CHRONICLE, FAMILIES and RELIGION open
+## their InfoScreen page).
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
@@ -16,7 +16,7 @@ var session: Session
 signal tab_selected(tab: String)
 
 const TABS := ["HEIGHTS", "MANORS",
-	"FAMILIES", "LAWS", "RELIGION", "MISSIVE", "WAR ROOM", "LEDGER"]
+	"CHRONICLE", "FAMILIES", "LAWS", "RELIGION", "MISSIVE", "WAR ROOM", "LEDGER"]
 ## Tabs that stay lit while their view is on rather than opening an overlay
 ## (the regiments are always on the map, so they have none): HEIGHTS the
 ## height ramp over the land, MANORS its theme (MANOR_SYSTEM.md §6: house
@@ -44,7 +44,7 @@ func _enter_tree() -> void:
 ## The strip is the scene's (the look lives in the editor —
 ## scenes/hud/bottom_bar.tscn): every tab a cloth bookmark of
 ## assets/2D/ui/war_table/styles/ribbons/ in its group's colour (lens green;
-## FAMILIES and LAWS blue; RELIGION and MISSIVE purple; WAR ROOM and LEDGER
+## CHRONICLE, FAMILIES and LAWS blue; RELIGION and MISSIVE purple; WAR ROOM and LEDGER
 ## red), the gap between the groups where the news slip lies
 ## (slip_band). _ready only finds the tabs and wires them.
 func _ready() -> void:
@@ -61,7 +61,7 @@ func _emit_slip() -> void:
 	slip_moved.emit(slip_band())
 
 ## The free band between the two bookmark groups (global rect): from the last
-## map tab (MANORS) to the first screen tab (FAMILIES), ui_slip_pad_px kept
+## map tab (MANORS) to the first screen tab (CHRONICLE), ui_slip_pad_px kept
 ## clear of each (not under the report, where it would cover the compass).
 func slip_band() -> Rect2:
 	var left: Button = null

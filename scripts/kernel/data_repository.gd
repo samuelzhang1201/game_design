@@ -266,8 +266,13 @@ var arc_beats: Array[ArcBeat] = []
 ## each of its stages, and which of the king's answers move one (ChapterArcs).
 var arc_stages: Array[ArcStage] = []
 var arc_moves: Array[ArcAnswers] = []
+## The rows of data/story/arc_texts.csv in file order: what the CHRONICLE says of a story (Chronicle).
+var arc_texts: Array[ArcText] = []
 ## Who can be asked to which empty seat (CouncilSeats), in the order they are put forward.
 var candidates: Array[SeatCandidate] = []
+## The rows of data/council/council_phases.csv in file order: how much the council helps, by month
+## (CouncilPhase).
+var council_phases: Array[PhaseRule] = []
 ## The people the chapter's scenes need, by person: each row a way that need ends (StoryPeople).
 var story_needs: Dictionary[String, Array] = {}
 ## What the story lets the king prove against somebody (Punishments).
@@ -284,6 +289,8 @@ var faction_beats: Array[FactionBeat] = []
 ## Who follows a rebel (Revolts): the regiments, and the kin who leave the court with them.
 var revolt_commands: Array[RevoltCommand] = []
 var revolt_kin: Array[RevoltKin] = []
+## The lines at which a revolt is won or lost, in the order they are asked.
+var revolt_ends: Array[RevoltEnd] = []
 ## The claims nobody believes, by rule_code, in the order they are asked (WorldRules).
 var world_rules: Dictionary[String, WorldRule] = {}
 ## event_id -> scene prose from game_story/RANDOM_EVENTS.md (see StorySource), with

@@ -240,6 +240,9 @@ var world_log: Array[Change.Entry] = []
 var manor_owner: Dictionary = {}
 ## cell id (String) -> [building codes] raised on it (data/economy/manor_buildings.csv).
 var manor_buildings: Dictionary = {}
+## province code -> the tick its road was built, for the provinces that have one (ProvinceRoads). It
+## stays with the province when that changes hands.
+var province_road: Dictionary[String, int] = {}
 ## The buildings going up (building takes time): ManorBuildings.advance_works moves a finished
 ## one into manor_buildings.
 var manor_works: Array[ManorWork] = []
@@ -324,7 +327,7 @@ var foes: Dictionary[String, Regiment] = {}
 ## The enemy hosts' minds (EnemyAi), each from its host's camp_day: host code -> {mode, target_kind,
 ## target_id, think_day, plunder, siege_id (the record in `sieges` it is in),
 ## kept_home (why it stayed home on its appear_day: "tribute" / "road_closed",
-## ForeignCourts.keeps_home), and what the war beats read of it (WarBeats)},
+## ForeignCourts.keeps_home), returns (how often it came home to set out again, EnemyMuster), and what the war beats read of it (WarBeats)},
 ## ints, strings and an array of ids.
 var ai_hosts: Dictionary[String, HostMind] = {}
 ## One record per besieged town: id "s<n>" -> its Siege.
@@ -448,6 +451,9 @@ var law_in_force: Dictionary[String, LawsHeld] = {}
 var law_cooldown: Dictionary = {}
 ## The orders the council proposed (SuggestionGenerator.order_key) -> the tick it last did.
 var advice: Dictionary = {}
+## The phase of the council's help the king keeps whatever the month is (CouncilPhase), "" when it
+## follows the months.
+var council_phase_kept := ""
 ## Foraging and desertion. Whole
 ## numbers and plain Strings only. province code -> per mille of its stores
 ## stripped by foragers (non-zero entries only).
@@ -523,6 +529,7 @@ func to_dict() -> Dictionary:
 		"manor_owner": manor_owner.duplicate(),
 		"manor_province": manor_province.duplicate(),
 		"manor_buildings": manor_buildings.duplicate(true),
+		"province_road": province_road.duplicate(),
 		"manor_focus": manor_focus.duplicate(true),
 		"workshop_rate": encode_values(workshop_rate.duplicate(true)),
 		"idle_buildings": idle_buildings.duplicate(true),
@@ -595,6 +602,7 @@ func to_dict() -> Dictionary:
 		"law_in_force": encode_values(StateRecord.save_table(law_in_force)),
 		"law_cooldown": encode_values(law_cooldown.duplicate(true)),
 		"advice": encode_values(advice.duplicate()),
+		"council_phase_kept": council_phase_kept,
 		"forage_stripped": encode_values(forage_stripped.duplicate(true)),
 		"grievance": encode_values(grievance.duplicate(true)),
 		"conduct_marks": encode_values(conduct_marks.duplicate(true)),
@@ -744,6 +752,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.day = clampi(int(decode_values(d.get("day", 1))), 1, Calendar.DAYS_PER_TICK)
 	s.rng = Rng.from_dict(d["rng"])
 	s.metrics = decode_values(d["metrics"])
+	s.metrics.erase("road_income_bonus")   # a figure of older saves that nothing read (province_road)
 	# A save written before a metric existed carries no key for it.
 	# The template fills it in,
 	# so no reader (the top bar's strip, the tick's settlement) has to guard.
@@ -806,6 +815,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.manor_owner = d.get("manor_owner", {}).duplicate()
 	s.manor_province = d.get("manor_province", {}).duplicate()
 	s.manor_buildings = d.get("manor_buildings", {}).duplicate(true)
+	for province: String in d.get("province_road", {}):
+		s.province_road[province] = int(d["province_road"][province])
 	s.manor_focus = whole(d.get("manor_focus", {}))
 	# Saves from before the war workshops carry no key: every workshop runs
 	# in full (WorkshopSystem.rate_of's own default).
@@ -920,6 +931,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	StateRecord.load_table(decode_values(d.get("law_in_force", {})), s.law_in_force)
 	s.law_cooldown = decode_values(d.get("law_cooldown", {}))
 	s.advice = decode_values(d.get("advice", {}))
+	s.council_phase_kept = String(d.get("council_phase_kept", ""))
 	s.forage_stripped = decode_values(d.get("forage_stripped", {}))
 	s.grievance = decode_values(d.get("grievance", {}))
 	s.conduct_marks = decode_values(d.get("conduct_marks", {}))
@@ -981,6 +993,5 @@ static func default_metrics(data: DataRepository = null) -> Dictionary:
 		"army_quality": b.call("start_metric_default"),
 		"church_opinion": b.call("start_metric_default"),
 		"peasant_contentment": b.call("start_metric_default"),
-		"road_income_bonus": 0.0,
 		"grain_ration": 0.0,
 	}

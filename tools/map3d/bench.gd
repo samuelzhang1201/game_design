@@ -235,6 +235,8 @@ func _ready() -> void:
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(size)
 	get_window().size = size
+	for beat in session.kernel.data.chapter_events:
+		beat.category = "bench"   # the story's events wait like the ambient ones: a talk would take the map being measured
 	session.run(&"start_campaign", [42])
 	if args.has("--days"):
 		session.run(&"next_tick")  # the opening month, as a new reign has it: day 1 comes once

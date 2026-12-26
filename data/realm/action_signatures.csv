@@ -50,7 +50,6 @@ LAW_SET,law=church_policy&value=endow,0,0,50,0,0,0,
 LAW_SET,law=church_policy&value=tithe,10,0,-50,0,0,0,
 LAW_SET,law=justice_severity&delta_pos,30,0,10,-10,0,0,
 LAW_SET,law=justice_severity&delta_neg,-20,0,-5,10,0,0,
-LAW_SET,,0,0,0,0,0,0,"a law with no signature of its own: the decree drifts no one"
 LAW_SET,law=knightly_orders&value=on,0,30,20,0,0,0,sworn orders of knighthood
 LAW_SET,law=tournaments&value=on,0,20,10,-10,0,0,the lists cost money and glory
 LAW_SET,law=heavy_levy&value=on,0,40,0,-10,10,0,the heavy horse
@@ -59,10 +58,13 @@ LAW_SET,law=patronage&value=court,20,0,-20,-10,0,0,a learned court
 LAW_SET,law=guild_charter&value=granted,-10,0,0,0,-10,0,charters cede royal authority
 LAW_SET,law=arsenal_decree&value=bombards,20,20,0,0,10,0,
 LAW_SET,law=tolerance&value=edict,0,0,-60,0,0,0,the church is angered
+LAW_SET,,0,0,0,0,0,0,"a law with no signature of its own: the decree drifts no one"
 BATTLE_FORMATION,,0,5,0,0,0,0,the army is told how to deploy
 BATTLE_ORDER,,0,5,0,0,0,0,the army receives a lawful battlefield warrant
 BATTLE_TASK,,0,5,0,0,0,0,the unit receives its primary task
 BATTLE_TASK_CANCEL,,0,5,0,0,0,0,the crown recalls a unit task
+ARMY_TASK,kind=siege&abroad=1,0,15,0,0,5,1,"a siege on another realm's land: a choice about war"
+ARMY_TASK,kind=siege,0,0,0,0,0,0,a town of the realm's won back moves nobody
 ARMY_TASK,,0,5,0,0,0,0,the host is sent to search or strike an area
 ARMY_TASK_CANCEL,,0,5,0,0,0,0,the crown recalls an area task
 DUES_PRESS,,10,0,0,0,0,0,the crown's due is taken

@@ -2,7 +2,7 @@ section,label,fields,list,cards,notes
 holding,The Holding,held_by|controlled_by|seat|manors|stance,0,province|burg,"a province's or town's fields under short ruled headings instead of one long grid; fields are matched by their code (a regiment's: its stat's key; a fact with no code: its label's message key), in this order; a field no row names falls under no heading at the end"
 town,The Town,group|type|culture|features,0,burg,"what kind of place a town is; Features its glyphs (port, walls, market …), a field since AR-4 follow-up 3"
 people,The People,population|towns,0,province|burg,
-land,The Land,terrain|area|weather|hazard|changed_hands,0,province|burg,
+land,The Land,terrain|area|weather|road|hazard|changed_hands,0,province|burg,
 trade,Trade,production|wealth|treasury,0,province|burg,"what the place makes (its chief goods, art + name + units) and its purses"
 stores,War Stores,in_store|buys_at|supply_lines|stores_last,0,burg,a realm town's strategic stores
 military,Under Arms,regiments,1,province,"list 1: the value is a list (MapCards.LIST_SEP), one line an item, no label"
@@ -16,5 +16,6 @@ at_court,At Court,at_court,3,house,"list 3: as 2, below the orders and the log, 
 in_cells,In Your Cells,in_cells,3,house,"as at_court, for the house's people the king holds in a cell"
 realm,The Realm,standing|band|toll|treasury|you_owe|tribute|tribute_buys,0,realm,"a foreign realm's page (ECONOMY_SYSTEM.md §7): its standing toward the crown and the band it shows, this month's toll on the crown's trade with it, its treasury as a word, what the crown owes it, the tribute set and what a tribute buys"
 credit,The Crown's Credit,owed|loan|guild_stock,0,realm,"the player's own realm's page (ECONOMY_SYSTEM.md §6): what the crown owes in all, each open loan a row, what the guilds can still lend"
+all_in_cells,In Your Cells,in_cells,2,realm,"the player's own realm's page: everybody the king holds in a cell, a line each that leads to the person's own page; above the orders, so that a prisoner is found without scrolling"
 faction,The Faction,faction_stage|faction_next|faction_asks|faction_strength|faction_helped|faction_hurt,0,faction,"a faction's page (FactionCards): the stage the king was told of, what comes next, what it asks for, what its strength is enough for, and what the king's own answers gave it or took from it"
 faction_members,Who Stands In It,faction_member,2,faction,"list 2: each of the field's rows is a sentence across the column, no label; every member the king sees"

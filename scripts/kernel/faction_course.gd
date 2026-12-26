@@ -8,12 +8,13 @@ extends RefCounted
 
 
 const OPEN_REVOLT := "open_revolt"   # the stage of a faction in arms (Revolts)
+const DEPOSITION := "deposition"     # and of one that has won
 const __SETTLED_BY := ["family", "relative", "noble", "council"]   # who may be drawn in
 
 
 ## The month of every faction that stands: a leader who is dead or gone ends it;
 ## its members' commitment moves, some leave, one may be drawn in; then its stage,
-## the letter about it and the beat it brings. One in arms draws nobody in and keeps its stage.
+## the letter about it and the beat it brings. One in arms, or that has won, draws nobody in and keeps its stage.
 static func settle_month(repo: DataRepository, state: GameState) -> void:
 	var ids: Array = state.factions.keys()
 	ids.sort()
@@ -26,7 +27,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 			FactionSystem.end(repo, state, faction, Msg.make("faction.reason.leaderless"))
 			continue
 		__move_members(repo, state, f, leader)
-		if not Revolt.is_raised_by(state, faction):
+		if not Revolt.keeps_stage(state, faction):
 			__draw_in(repo, state, f, leader)
 			__settle_stage(repo, state, faction)
 		__tell(repo, state, faction)
@@ -152,11 +153,25 @@ static func men_of(repo: DataRepository, state: GameState, family: String) -> in
 ## The faction takes up arms (Revolts.open): it stands at open revolt, whatever its power and its
 ## cap, and the king is told, with `news` of the day itself. No month moves its stage or draws anybody in until the war is over.
 static func rise(repo: DataRepository, state: GameState, faction: String, reason: Variant, news: Array[Missive.Fact]) -> void:
-	var f := state.factions[faction]
-	FactionSystem.log_line(state, f, "stage", "", repo.faction_stages[OPEN_REVOLT].rank - repo.faction_stages[f.stage].rank, reason)
-	f.stage = OPEN_REVOLT
-	f.stage_tick = state.tick
+	__set_stage(repo, state, faction, OPEN_REVOLT, reason)
 	__tell(repo, state, faction, news)
+
+
+## The faction has taken the crown: the game is lost (chapter_cards.csv, "The Crown Is Lost"). False,
+## and nothing done, unless its revolt was lost by the king. No letter tells of it: the scene does.
+static func depose(repo: DataRepository, state: GameState, faction: String, reason: Variant) -> bool:
+	if not FactionSystem.stands(state, faction) or not Revolts.stands(state, faction, Revolt.LOST, 0):
+		return false
+	__set_stage(repo, state, faction, DEPOSITION, reason)
+	state.factions[faction].told = DEPOSITION
+	return true
+
+
+static func __set_stage(repo: DataRepository, state: GameState, faction: String, stage: String, reason: Variant) -> void:
+	var f := state.factions[faction]
+	FactionSystem.log_line(state, f, "stage", "", repo.faction_stages[stage].rank - repo.faction_stages[f.stage].rank, reason)
+	f.stage = stage
+	f.stage_tick = state.tick
 
 
 ## One stage up once it has stood out the stage's months and has the next one's
@@ -203,7 +218,7 @@ static func __tell(repo: DataRepository, state: GameState, faction: String, news
 ## ending, which closes the faction's story, not while the faction keeps a secret at
 ## its own. None is brought while an earlier one still waits for its council.
 static func __bring(repo: DataRepository, state: GameState, faction: String) -> void:
-	if __in_council(repo, state):
+	if FactionSystem.scene_waits(repo, state):
 		return
 	var f := state.factions[faction]
 	var stands_at := repo.faction_stages[f.stage].rank
@@ -235,12 +250,6 @@ static func __unheard(repo: DataRepository, state: GameState, faction: String, s
 	return repo.faction_beats.any(func(beat: FactionBeat) -> bool:
 		return beat.faction_id == faction and beat.stage == stage and beat.secret == secret \
 			and not state.factions[faction].heard.has(stage))
-
-
-## Whether a beat that a faction brought has yet to be answered.
-static func __in_council(repo: DataRepository, state: GameState) -> bool:
-	return FactionSystem.is_beat(repo, PendingEvent.id_of(state.pending_event)) \
-		or state.event_state.scheduled.any(func(beat: EventState.Beat) -> bool: return FactionSystem.is_beat(repo, beat.event_id))
 
 
 ## The king learns that `who` stands in `faction`, and sees him there from now on. Of a faction
