@@ -2177,6 +2177,9 @@ msgstr "本次议会决议：{label}。"
 msgid "council.template.council_summary_open.any.0.text"
 msgstr "自上次议会以来："
 
+msgid "council.template.council_summary_reminds.any.0.text"
+msgstr "学步的一年已经过去。从今往后，议会只说哪里出了问题，怎么办由你定夺。"
+
 msgid "council.template.debate_centralism_less_against.any.0.text"
 msgstr "那些权利，我们谁都还没出生就立过誓了。您一项一项地拿走吧，再数数还有几个领主听您召唤。"
 
@@ -21527,6 +21530,9 @@ msgstr "{place}，{house}家族的治所"
 msgid "ui.menu.caption_when"
 msgstr "{Season}，在位第一年"
 
+msgid "ui.menu.council_help_next_month"
+msgstr "从下个月起，大臣会重新代拟命令。"
+
 msgid "ui.menu.no_save"
 msgstr "没有找到存档。"
 
@@ -22821,6 +22827,12 @@ msgstr "等候觐见：{items}"
 
 msgid "ui.settings.auto"
 msgstr "自动"
+
+msgid "ui.settings.council_help_always"
+msgstr "大臣代拟命令：一直"
+
+msgid "ui.settings.council_help_first_year"
+msgstr "大臣代拟命令：仅第一年"
 
 msgid "ui.settings.daylight"
 msgstr "昼夜：{way}"

@@ -2402,6 +2402,9 @@ msgstr "This session it is resolved: {label}."
 msgid "council.template.council_summary_open.any.0.text"
 msgstr "Since the council last convened:"
 
+msgid "council.template.council_summary_reminds.any.0.text"
+msgstr "The year of learning is over. From now on the council will say what is wrong and leave the remedy to you."
+
 msgid "council.template.debate_centralism_less_against.any.0.text"
 msgstr "Those rights were sworn to before any of us was born. Take them one by one, and count how many lords still come when you call."
 
@@ -22279,6 +22282,9 @@ msgstr "{place}, seat of House {house}"
 msgid "ui.menu.caption_when"
 msgstr "{Season}, the first year of the reign"
 
+msgid "ui.menu.council_help_next_month"
+msgstr "From next month your ministers propose again."
+
 msgid "ui.menu.no_save"
 msgstr "No saved realm found."
 
@@ -23585,6 +23591,12 @@ msgstr "Waiting to be heard: {items}"
 
 msgid "ui.settings.auto"
 msgstr "Auto"
+
+msgid "ui.settings.council_help_always"
+msgstr "Council proposes orders: always"
+
+msgid "ui.settings.council_help_first_year"
+msgstr "Council proposes orders: first year"
 
 #. how the 3D map's sky goes, day to night
 msgid "ui.settings.daylight"
