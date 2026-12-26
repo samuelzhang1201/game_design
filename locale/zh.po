@@ -15039,6 +15039,12 @@ msgstr "经纪现在只用 {price} 金买 100 金的{pool}物资，而不是 {fu
 msgid "goods.factor.barns_full"
 msgstr "经纪不再收{pool}物资：他的仓满了，你卖给他的货还压着 {held} 金的。他每月转手 {month} 金的货。"
 
+msgid "goods.factor.buildings"
+msgstr "其中 {more} 金的生意，是你的粮仓、市场和港口带来的。"
+
+msgid "goods.factor.no_buildings"
+msgstr "在你的土地上建粮仓、市场或港口，他每月就能转手更多。"
+
 msgid "goods.give.people"
 msgstr "送出去的货，按能卖的价钱算人情：民心 {points_tenths}。{why}"
 
@@ -19888,6 +19894,9 @@ msgstr "每月 {gold_signed} 金"
 
 msgid "ui.map.yield.line"
 msgstr "{name} — {items}"
+
+msgid "ui.map.yield.market"
+msgstr "经纪每月多转手 {gold} 金的货"
 
 msgid "ui.map.yield.needs"
 msgstr "（需要{items}）"
