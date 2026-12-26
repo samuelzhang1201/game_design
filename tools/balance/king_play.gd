@@ -28,6 +28,9 @@ extends RefCounted
 ##             and stay; he calls nobody
 ##   asker     asks the houses for an aid outside custom each month
 ##
+## When the marshal writes that the men are unpaid, all but the quiet king and these two give the orders his letter
+## offers: the men who stand in the field for nothing go home.
+##
 ## The war of the steward, the gentle and the hard king: when a main host makes for a town of the crown's or
 ## holds one, he summons the houses and sends every regiment against it, if together they are stronger than the
 ## foes about it. If they are not within WAIT_DAYS, or no town is at stake, everybody goes home. The soldier
@@ -215,6 +218,8 @@ func __rule(king: String) -> void:
 			__order(__random.order(s, player.kernel.engine.actions))
 		return
 	if s.day == 2:
+		if not king in ["quiet", "warden", "asker"]:
+			__heed_the_pay()
 		match king:
 			"steward": __take_advice()
 			"builder": __build(int(repo.bal("goods_factor_sells_on")))
@@ -285,6 +290,17 @@ func __order(request: ActionRequest) -> bool:
 
 func __may(request: ActionRequest) -> bool:
 	return Msg.is_ok(player.kernel.engine.actions.validate(request, __state()))
+
+
+## Gives the orders the marshal's letter on missed pay offers: the men who stand in the field for nothing go home.
+func __heed_the_pay() -> void:
+	var s := __state()
+	var letters := s.missives.filter(func(m: Missive) -> bool: return m.kind == "pay_missed" and s.absolute_day() - m.day < Calendar.DAYS_PER_TICK)
+	if letters.is_empty():
+		return
+	for offer in MissiveBoard.orders_of(repo, s, letters[-1]):
+		if Msg.is_ok(offer.error):
+			__order(offer.request)
 
 
 func __take_advice() -> void:
