@@ -147,3 +147,4 @@ task_max_radius_m,20000,"the widest circle an area task may draw, whole metres (
 army_living_cap_men,1000,Maximum assigned active plus assembling fit and wounded per unit excluding captives
 army_group_min_members,2,an army (selection group) needs this many live land regiments; fewer and it dissolves
 army_group_log_keep,200,how many army-group changes the saved log keeps
+company_unpaid_leave_months,2,"months in a row a hired company goes short of pay before it leaves (Companies); its captain writes at the first"

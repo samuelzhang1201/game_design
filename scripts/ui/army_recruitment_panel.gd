@@ -1,6 +1,9 @@
 class_name ArmyRecruitmentPanel
 extends Control
-## The scene owns the form; the kernel owns every qualification and quote.
+## The scene owns the form; the kernel owns every qualification and quote. Below the form stand the
+## companies for hire (Companies), a CompanyOffer each.
+
+const COMPANY := preload("res://scenes/panels/company_offer.tscn")
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
@@ -46,7 +49,8 @@ func open() -> void:
 			_add(%Town, session.kernel.data.burgs[code].label, code)
 	_add(%Target, "", "")
 	for row: Unit in Units.regiments_of(session.kernel.data, realm, session.kernel.state):
-		_add(%Target, "", row.regiment_code)
+		if row.company == "":
+			_add(%Target, "", row.regiment_code)
 	for arm in session.kernel.data.arm_rules:
 		if session.kernel.data.arm_rules[arm].hire != null:
 			_add(%Arm, "", arm)
@@ -185,6 +189,7 @@ func refresh_quote() -> void:
 		%Quote.text = Words.say(repo, state, "ui.recruit.quote", {"gold": UiPalette.format_int(_quote.gold), "people": int(%People.value), "commoners": c.commoners, "nobles": c.noble_troops, "commander": c.commander, "food": food, "daily": daily_food, "wages": UiPalette.format_int(int(quality["monthly_wages"])), "power_tenths": int(quality["power_permille"]) - 1000, "discipline_tenths": int(quality["discipline_permille"]) - 1000, "days": _quote.build_days, "date": Calendar.date_of_day(_quote.earliest_completion_day)})
 		if not form.is_new():
 			%Quote.text += "\n" + Words.say(repo, state, "ui.recruit.final_unit", {"commoners": final.commoners, "nobles": final.noble_troops, "commander": final.commander})
+	__show_companies()
 	var lines: Array[String] = []
 	for project: RecruitmentProject in state.recruitment_projects.values():
 		lines.append(Words.say(repo, state, "ui.recruit.project", {"name": _project_name(project), "status": Words.word("ui.recruit.status", project.status), "worked": project.worked_days, "days": project.quote.build_days}))
@@ -199,6 +204,28 @@ func refresh_quote() -> void:
 			lines.append(Words.say(repo, state, "ui.recruit.survivors", {"people": UiPalette.format_int(people),
 				"nobles": UiPalette.format_int(nobles), "share": "%.2f" % (100.0 * nobles / people if people > 0 else 0.0)}))
 	%Projects.text = Words.say(session.kernel.data, session.kernel.state, "ui.recruit.no_projects") if lines.is_empty() else "\n".join(lines)
+
+## The companies as the crown could hire them now.
+func __show_companies() -> void:
+	var offers := Companies.offers(session.kernel.data)
+	ActionSystem.check_offers(offers, session.kernel.data, session.kernel.state)
+	for i in offers.size():
+		if i >= %Companies.get_child_count():
+			var made := COMPANY.instantiate() as CompanyOffer
+			made.chosen.connect(__hire)
+			%Companies.add_child(made)
+		(%Companies.get_child(i) as CompanyOffer).show_offer(offers[i], session.kernel.data, session.kernel.state)
+
+
+func __hire(request: ActionRequest) -> void:
+	var outcome: OrderOutcome = await session.ask(&"try_execute", [request])
+	if outcome.ok:
+		session.publish_news(Msg.make("ui.recruit.hired", {"company": session.kernel.data.companies[String(request.params["company"])].named()}))
+		recruited.emit(outcome)
+		close()
+	else:
+		__show_companies()
+
 
 func confirm() -> void:
 	if not visible:

@@ -124,6 +124,8 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 	else:
 		if unit == null or unit.kingdom_code != realm or not state.regiments.has(code) or state.regiments[code].tie.captured:
 			return Quote.refused(Msg.make("order.refused.recruit_no_unit"))
+		if unit.company != "":
+			return Quote.refused(Msg.make("order.refused.recruit_company"))
 		arm = Units.arm_of(repo, unit)
 		if request.arm != "" and request.arm != arm:
 			return Quote.refused(Msg.make("order.refused.recruit_wrong_arm"))

@@ -21,6 +21,15 @@ class Eligible:
 static func eligible_for_unit(repo: DataRepository, state: GameState, code: String, person: String) -> bool:
 	return __eligibility(repo, state, code, person).is_ok()
 
+## Whether somebody leads regiment `code` where it is sent: an officer who may command it, or the
+## captain a hired company brings (ECONOMY_SYSTEM.md §5.6), who is no person of the court.
+static func is_led(repo: DataRepository, state: GameState, code: String) -> bool:
+	var unit := Units.row(repo, code, state)
+	if unit != null and unit.company != "":
+		return true
+	var person := UnitRoster.commander_of(state, code)
+	return person != "" and eligible_for_unit(repo, state, code, person)
+
 static func assign(repo: DataRepository, state: GameState, code: String, person: String, reason: Variant) -> Answer:
 	if Msg.is_blank(reason):
 		return Answer.refused(Msg.diag("military_commanders.no_reason"))

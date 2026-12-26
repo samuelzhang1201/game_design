@@ -177,6 +177,17 @@ theme_type_variation = &"CardText"
 text = "No paid assemblies in progress."
 autowrap_mode = 3
 
+[node name="CompaniesTitle" type="Label" parent="Frame/Col/Scroll/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardSection"
+text = "SOLDIERS FOR HIRE"
+
+[node name="Companies" type="VBoxContainer" parent="Frame/Col/Scroll/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
 [node name="Confirm" type="Button" parent="Frame/Col" unique_id=315254384]
 unique_name_in_owner = true
 layout_mode = 2

@@ -187,10 +187,8 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Courier, orde
 		return __stale()
 	match order.action_code:
 		"ARMY_MARCH":
-			if state.military_rosters.has(code):
-				var commander := UnitRoster.commander_of(state, code)
-				if commander == "" or not MilitaryCommanders.eligible_for_unit(repo, state, code, commander):
-					return Delivery.new(Delivery.LAPSED, Msg.make("courier.said.no_commander"))
+			if state.military_rosters.has(code) and not MilitaryCommanders.is_led(repo, state, code):
+				return Delivery.new(Delivery.LAPSED, Msg.make("courier.said.no_commander"))
 			__leave_tasks(state, code)
 			var march := order as CourierOrder.March
 			ArmyRoute.set_march_m(repo, state, code, march.dest(), march.waypoints(), not local)

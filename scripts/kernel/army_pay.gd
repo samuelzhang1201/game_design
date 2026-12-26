@@ -69,7 +69,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> Paid:
 	for code: String in own + others:
 		var service := (state.regiments[code] as Regiment).house_service
 		var days: Dictionary = service.pay_days.to_dict() if service.pay_days != null else {}
-		var wage_milli := int(MilitaryQuality.profile(repo, state, code)["wage_milli"])
+		var wage_milli := __wage_milli(repo, state, code)
 		var crown_exact := exact(repo, wage_milli, int(days.get("crown_home", 0)), int(days.get("crown_field", 0)))
 		var house_part := exact(repo, wage_milli, int(days.get("house_home", 0)), int(days.get("house_field", 0)))
 		var share := (run + crown_exact) / DIVISOR - run / DIVISOR
@@ -172,7 +172,7 @@ static func month_bill(repo: DataRepository, state: GameState) -> int:
 	var at := Units.provinces_now(repo, state)
 	for code: String in __paid_regiments(repo, state, at):
 		var key := __payer(repo, state, code, at[code])
-		var wage_milli := int(MilitaryQuality.profile(repo, state, code)["wage_milli"])
+		var wage_milli := __wage_milli(repo, state, code)
 		if key == "crown_home":
 			total += exact(repo, wage_milli, Calendar.DAYS_PER_TICK, 0)
 		elif key == "crown_field":
@@ -183,7 +183,7 @@ static func month_bill(repo: DataRepository, state: GameState) -> int:
 class Upkeep:
 	var code := ""
 	var here := 0     ## where it stands
-	var at_home := 0  ## at home: nothing for a house's men, whom their own house pays there
+	var at_home := 0  ## at home: nothing for a house's men, whom their own house pays there; a company has no home
 
 
 ## What a month of each regiment the crown pays today costs it, where it stands and at home, each floored
@@ -196,12 +196,13 @@ static func month_of_each(repo: DataRepository, state: GameState) -> Dictionary[
 		var key := __payer(repo, state, code, at[code])
 		if not key in ["crown_home", "crown_field"]:
 			continue
-		var wage_milli := int(MilitaryQuality.profile(repo, state, code)["wage_milli"])
+		var wage_milli := __wage_milli(repo, state, code)
 		var home := exact(repo, wage_milli, Calendar.DAYS_PER_TICK, 0) / DIVISOR
 		var one := Upkeep.new()
 		one.code = code
 		one.here = home if key == "crown_home" else exact(repo, wage_milli, 0, Calendar.DAYS_PER_TICK) / DIVISOR
-		one.at_home = home if HouseMen.house_of(repo, state, code) == MapManors.crown(state) else 0
+		one.at_home = one.here if Companies.of_unit(repo, state, code) != null \
+			else home if HouseMen.house_of(repo, state, code) == MapManors.crown(state) else 0
 		out[code] = one
 	return out
 
@@ -212,10 +213,27 @@ static func month_of_each(repo: DataRepository, state: GameState) -> Dictionary[
 static func exact(repo: DataRepository, wage_milli: int, home_days: int, field_days: int) -> int:
 	return wage_milli * (home_days * int(repo.bal("army_pay_home_permille")) + field_days * 1000)
 
+## What the crown owes regiment `code` now, in whole gold: its arrears, and its pay for the days of this
+## month so far.
+@warning_ignore("integer_division")  # whole gold, floored once
+static func due_now(repo: DataRepository, state: GameState, code: String) -> int:
+	var service := (state.regiments[code] as Regiment).house_service
+	var days := service.pay_days if service.pay_days != null else Regiment.PayDays.new()
+	return service.owed + exact(repo, __wage_milli(repo, state, code), days.crown_home, days.crown_field) / DIVISOR
+
+
+## A month's field pay of the regiment's living men at the rate it serves for, in milli-gold.
+@warning_ignore("integer_division")  # whole milli-gold
+static func __wage_milli(repo: DataRepository, state: GameState, code: String) -> int:
+	return int(MilitaryQuality.profile(repo, state, code)["wage_milli"]) * Companies.pay_permille(repo, state, code) / 1000
+
+
 ## Who pays the regiment's day where it stands (`province`, "" for none). A
 ## land regiment in no province counts at home; a fleet there is at sea, in
-## the field.
+## the field; a hired company has no home and is always in it.
 static func __payer(repo: DataRepository, state: GameState, code: String, province: String) -> String:
+	if Companies.of_unit(repo, state, code) != null:
+		return "crown_field"
 	var family := HouseMen.house_of(repo, state, code)
 	var home := MapManors.controller_of(repo, state, province) == family if province != "" \
 		else not Units.is_naval(repo, code, state)

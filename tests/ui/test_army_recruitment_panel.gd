@@ -211,3 +211,24 @@ func test_completed_assembly_displays_actual_survivors_instead_of_quoted_share()
 	var text := (panel.get_node("%Projects") as Label).text
 	assert_string_contains(text, "Actual survivors: 330 people")
 	assert_string_contains(text, "60 nobles (18.18%, commander included)")
+
+
+func test_the_companies_for_hire_say_both_costs_and_one_is_hired() -> void:
+	var panel := _panel()
+	var offers := panel.get_node("%Companies").get_children()
+	assert_eq(offers.size(), session.kernel.data.companies.size())
+	var foot := session.kernel.data.companies["ravens"]
+	var words: String = (offers[0].get_node("%Terms") as Label).text
+	assert_string_contains(words, "The Raven Company")
+	assert_string_contains(words, UiPalette.format_int(foot.gold))
+	assert_string_contains(words, "%d gold a month" % Companies.month_gold(session.kernel.data, foot))
+	var button := offers[0].get_node("%Hire") as Button
+	assert_false(button.disabled)
+	watch_signals(panel)
+	button.pressed.emit()
+	await wait_process_frames(2)
+	assert_signal_emitted(panel, "recruited")
+	assert_eq(Companies.serving(session.kernel.state), "ravens")
+	panel.open()
+	assert_true((offers[1].get_node("%Hire") as Button).disabled, "one at a time")
+	assert_string_contains((offers[1].get_node("%Refusal") as Label).text, "Only one company")

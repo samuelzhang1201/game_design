@@ -178,6 +178,12 @@ msgstr "{place}之战第 {day} 天：{outcome}；攻方{attacker_lower}，守方
 msgid "army.personnel.called_to_council"
 msgstr "指挥官应召入议事会任职"
 
+msgid "army.personnel.company_came"
+msgstr "{company}开始为王室效力"
+
+msgid "army.personnel.company_left"
+msgstr "{company}不再为王室效力"
+
 msgid "army.personnel.desertion"
 msgstr "逃亡为民：{regiment}"
 
@@ -1209,6 +1215,9 @@ msgstr[0] "还有 {n} 天"
 msgid "card.army.fleet_of"
 msgstr "{kingdom}的舰队"
 
+msgid "card.army.for_hire"
+msgstr "雇佣兵 · 每月 {gold} 金"
+
 msgid "card.army.in_hand"
 msgid_plural "card.army.in_hand"
 msgstr[0] "可支撑 {n} 天"
@@ -1829,6 +1838,9 @@ msgstr "王室"
 
 msgid "card.tip.area"
 msgstr "面积 — {area} {unit}²"
+
+msgid "card.tip.army_company"
+msgstr "雇来的兵：听你号令，无论驻在哪里，军饷都是普通士兵的三倍。连续两个月领不足饷，他们就走。"
 
 msgid "card.tip.arrives"
 msgid_plural "card.tip.arrives"
@@ -4740,6 +4752,12 @@ msgstr "强夺庄园"
 
 msgid "data.action.manor_sell.label"
 msgstr "卖出庄园"
+
+msgid "data.action.mercenary_dismiss.label"
+msgstr "遣走雇来的佣兵团"
+
+msgid "data.action.mercenary_hire.label"
+msgstr "雇一个佣兵团"
 
 msgid "data.action.prisoner_propose.label"
 msgstr "提议战俘处置方案"
@@ -11359,6 +11377,12 @@ msgstr "全国最好的证据拿去发了军饷"
 msgid "data.chapter_choice.war_05.spend.label"
 msgstr "拆开封蜡，拿它来付军饷"
 
+msgid "data.company.ravens.label"
+msgstr "渡鸦团"
+
+msgid "data.company.white_lances.label"
+msgstr "白枪骑团"
+
 msgid "data.councillor.char_chancellor.display_name"
 msgstr "Aldwin Reeve"
 
@@ -17595,6 +17619,12 @@ msgstr "一份战报送到国王手中。"
 msgid "letter.battle_spoils_at"
 msgstr "在{place}收缴战利品"
 
+msgid "letter.company.left"
+msgstr "“两个月里，你用着我们的剑，我们只拿到你的空话。剑，我们带走了。”"
+
+msgid "letter.company.unpaid"
+msgstr "“我的人从不赊账打仗。{date}结束前把欠饷付清，不然你只会看到我们拔营后的空地。”"
+
 msgid "letter.cut_off.goes_round"
 msgstr "{regiment}回乡途中在{place}受阻：{foe}挡住了去路。该部正设法绕过敌军，继续回乡。"
 
@@ -17762,6 +17792,15 @@ msgstr "购自无主城镇（单位）"
 
 msgid "letter.label.broke"
 msgstr "溃散"
+
+msgid "letter.label.company_men"
+msgstr "人数"
+
+msgid "letter.label.company_month"
+msgstr "每月军饷（金）"
+
+msgid "letter.label.company_owed"
+msgstr "王室欠他们的军饷（金）"
 
 msgid "letter.label.conduct_crown_answers"
 msgstr "王室名声"
@@ -18378,6 +18417,15 @@ msgstr "查账 — {Flow}"
 
 msgid "letter.title.bond"
 msgstr "Louthton 之约"
+
+msgid "letter.title.company_came"
+msgstr "{company}到了"
+
+msgid "letter.title.company_left"
+msgstr "{company}因欠饷离开了"
+
+msgid "letter.title.company_unpaid"
+msgstr "还欠着{company}的军饷"
 
 msgid "letter.title.conduct"
 msgstr "元帅的报告"
@@ -19394,6 +19442,18 @@ msgstr "操练的是全军，不只这一个团。军队素质增加 {quality}�
 msgid "order.army.drill.label"
 msgstr "操练全军 · {gold}金，{goods} 战略物资"
 
+msgid "order.company.dismiss"
+msgstr "遣走他们 — {gold} 金，结清到今天的军饷"
+
+msgid "order.company.dismiss_short"
+msgstr "遣走他们 · {gold} 金"
+
+msgid "order.company.hire"
+msgstr "{company}：{arm}，{men} 人。先付 {gold} 金，{days} 天后到达王都，此后每月 {month} 金。"
+
+msgid "order.company.hire_short"
+msgstr "雇佣 · {gold} 金"
+
 msgid "order.foe.attack.hint"
 msgstr "只要看得见它就一路追去，追上便交战。"
 
@@ -19537,6 +19597,30 @@ msgstr "{reason}（无限期）。"
 
 msgid "order.refused.commander_promised_until"
 msgstr "{reason}（至绝对第 {day} 天，含当天）。"
+
+msgid "order.refused.company_engaged"
+msgstr "{company}正在交战或守在被围的城里，走不了"
+
+msgid "order.refused.company_gold"
+msgstr "国库付不起{company}的钱（{gold} 金）"
+
+msgid "order.refused.company_no_men"
+msgstr "{company}凑不齐人手，来不了"
+
+msgid "order.refused.company_no_way_in"
+msgstr "{town}被围或失守时，雇佣兵进不来"
+
+msgid "order.refused.company_none"
+msgstr "境内没有你雇的佣兵团"
+
+msgid "order.refused.company_serving"
+msgstr "{company}正为你效力，或已在路上。同一时间只能雇一个佣兵团"
+
+msgid "order.refused.company_was_unpaid"
+msgstr "{company}上次没领到军饷就走了，不肯再来"
+
+msgid "order.refused.company_yours"
+msgstr "已在为你效力，或正在路上"
 
 msgid "order.refused.cooldown"
 msgstr "“{action_lower}”为时过早：{tick}之前不能再下此令"
@@ -19748,6 +19832,9 @@ msgstr "眼下不能请这个人出任{seat_lower}"
 msgid "order.refused.no_debate"
 msgstr "议会中没有等你裁决的争执"
 
+msgid "order.refused.no_such_company"
+msgstr "没有这个佣兵团"
+
 msgid "order.refused.no_such_faction"
 msgstr "你不知道有这样一个党派：{named}"
 
@@ -19795,6 +19882,9 @@ msgstr "眼下没有王室军团白白驻在外面"
 
 msgid "order.refused.own_gold_low"
 msgstr "{house}家族的钱袋里只有 {have} 金"
+
+msgid "order.refused.recruit_company"
+msgstr "佣兵团不收本国的新兵"
 
 msgid "order.refused.recruit_house_regard"
 msgstr "{house}家族对你的好感不够，不许你在{province}征兵。"
@@ -20763,6 +20853,19 @@ msgstr "携补给凭令前往{town}"
 
 msgid "outcome.carry.warrant"
 msgstr "携战场军令：{kind_lower}"
+
+msgid "outcome.company.dismissed"
+msgstr "{company}领清军饷，离开了"
+
+msgid "outcome.company.hired"
+msgid_plural "outcome.company.hired"
+msgstr[0] "{company}将在 {n} 天后到达王都"
+
+msgid "outcome.company.paid_down"
+msgstr "{company}的定金"
+
+msgid "outcome.company.paid_off"
+msgstr "{company}到今天的军饷"
 
 msgid "outcome.council.books_in_order"
 msgstr "{flow_lower}的账目清楚无误"
@@ -22108,6 +22211,9 @@ msgstr "无法募兵：{why}"
 msgid "ui.recruit.final_unit"
 msgstr "成军后：平民 {commoners} · 贵族士兵 {nobles} · 统领 {commander}"
 
+msgid "ui.recruit.hired"
+msgstr "已雇下{company}"
+
 msgid "ui.recruit.new_unit"
 msgstr "组建新部队"
 
@@ -22425,6 +22531,9 @@ msgstr "付清并开始集结"
 
 msgid "ui.scene.panels.army_recruitment_panel.frame.col.head.title.text"
 msgstr "募兵与补员"
+
+msgid "ui.scene.panels.army_recruitment_panel.frame.col.scroll.body.companiestitle.text"
+msgstr "雇佣兵"
 
 msgid "ui.scene.panels.army_recruitment_panel.frame.col.scroll.body.fields.armlabel.text"
 msgstr "兵种"
