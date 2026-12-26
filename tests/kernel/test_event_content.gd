@@ -7,7 +7,7 @@ func before_each() -> void:
 	data = SuiteData.repo()
 
 func test_pool_inventory() -> void:
-	assert_eq(data.events.size(), 30)
+	assert_eq(data.events.size(), 34, "the pool of 30, and the four petitions of the factions that form by themselves")
 	for row in data.events:
 		var id := row.event_id
 		var n := 0
@@ -51,7 +51,7 @@ func test_effects_and_triggers_parse() -> void:
 			if op == "":
 				continue
 			var head := op.split(":")[0]
-			assert_true(head in ["metric", "gold", "opinion", "schedule", "flag", "promise", "law", "world", "loan"],
+			assert_true(head in ["metric", "gold", "opinion", "schedule", "flag", "promise", "law", "world", "loan", "decree", "faction_commit"],
 				"unknown op '%s' in %s/%s" % [head, c.event_id, c.choice_id])
 
 ## The prologue is 36 months. An event of its second or third year does not come again in it;
@@ -66,8 +66,8 @@ func test_an_event_of_the_later_prologue_does_not_come_twice() -> void:
 const TOLD_BY_THE_CHAPTER := {"ev_10": "c0_26"}
 
 func test_every_event_reachable_or_chained() -> void:
-	# every event is trigger-reachable, the target of a schedule op, or told by
-	# a chapter beat instead
+	# every event is trigger-reachable, the target of a schedule op, brought by a
+	# faction, or told by a chapter beat instead
 	var chained := {}
 	for c in data.event_choices:
 		for raw: String in c.effects.split(";", false):
@@ -79,7 +79,7 @@ func test_every_event_reachable_or_chained() -> void:
 			assert_eq(trig, "never", row.event_id + " is the chapter's")
 			assert_true(data.events_by_id.has(TOLD_BY_THE_CHAPTER[row.event_id]))
 			continue
-		var ok: bool = trig != "never" or chained.has(row.event_id)
+		var ok: bool = trig != "never" or chained.has(row.event_id) or FactionSystem.is_beat(data, row.event_id)
 		assert_true(ok, row.event_id + " unreachable")
 
 ## The claimant's chain belongs to a chapter after the prologue, so the event
@@ -102,7 +102,7 @@ func test_the_orphan_waits_until_the_prologue_is_over() -> void:
 ## catches nothing new by itself — it documents the invariant explicitly,
 ## on purpose).
 func test_effect_op_arity_and_colon_safety() -> void:
-	var arity := {"metric": 3, "gold": 2, "opinion": 4, "schedule": 3, "flag": 2, "promise": 4, "law": 3, "world": 4, "loan": 2}
+	var arity := {"metric": 3, "gold": 2, "opinion": 4, "schedule": 3, "flag": 2, "promise": 4, "law": 3, "world": 4, "loan": 2, "decree": 3, "faction_commit": 5}
 	for c in data.event_choices:
 		for raw: String in c.effects.split(";", false):
 			var op := raw.strip_edges()

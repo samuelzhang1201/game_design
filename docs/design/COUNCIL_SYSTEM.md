@@ -255,9 +255,9 @@ The feud is the sharpest tool in the box. Executing a troublesome noble solves t
 
 ## Factions
 
-*Built as far as conspiracy, for one faction, Tomas's* (`FactionSystem`, `GameState.factions`; #1120, #1132, #1145, #1231). The king's two orders against it are built too (`FactionOrders`). Open revolt is built in the kernel, and is not yet brought about by the game ("Open revolt", below). Not built: a faction that forms by itself, and stage 6. PRD §6 Steps 5 and 7 schedule them.
+*Built: Tomas's faction as far as conspiracy, and those that form by themselves as far as obstruction* (`FactionSystem`, `GameState.factions`; #1120, #1132, #1145, #1231, #1247). The king's two orders against it are built too (`FactionOrders`). Open revolt is built in the kernel, and is not yet brought about by the game ("Open revolt", below). Not built: stage 6. PRD §6 Steps 5 and 7 schedule them.
 
-A faction has a row in `data/council/factions.csv`: its leader, and the highest stage it may stand at (`stage_cap`). `data/council/faction_beats.csv` names the story branch it brings before the council at a stage, and the month before which it does not. An event founds it (`PROLOGUE_ACTS.md` §7.3). To come: factions form when the kernel detects ≥2 characters sharing a grievance axis, with `loyalty` below threshold and `ambition` above it; a `kin_of_king` or `amb_ruthless` character can seed one alone.
+A faction has a row in `data/council/factions.csv`: the highest stage it may stand at (`stage_cap`), and its leader, or for one that forms by itself the grievance it stands for. `data/council/faction_beats.csv` names the story branch it brings before the council at a stage, and the month before which it does not. An event founds the Duke's party (`PROLOGUE_ACTS.md` §7.3); the others form by themselves (below).
 
 **Commitment** is how far a member will go, 0 to 100. Each month it moves 2 toward his resolve: 50, plus half of (his tie to the leader − his opinion of the king); the leader's own tie counts as 50. So whatever moves an opinion, a reward or a broken promise, works on the faction by itself, slowly; only a blood feud does not yield to it. A member below 25 leaves, and one whom an event takes out of it is not drawn in again; the leader never does, and a faction whose leader dies or leaves the court is over. Once a month the faction draws in the one person of the king's family, the nobility or the council with the highest resolve, among those who sit at the council or have a tie to its leader, if it is 60 or more, his loyalty at most 45 and his ambition at least 45. He begins at 40.
 
@@ -302,6 +302,31 @@ The faction's `enforced_by` (`factions.csv`) stops the first two while it holds:
 Both spend from `order_costs.csv` as every order does: the bargain 2 influence, the purchase 30 gold for the go-between. The letter about the faction offers them as they stand on the day it is read, and the page of a house whose people are in it offers the purchase. The numbers are the `faction_concede_*`, `faction_split_*` and `faction_moderate_commitment` rows of `data/council/balance.csv`. A hidden member never shows in either: naming him is refused in the words used for one who is no member. The Spymaster can find him out.
 
 **Telegraphing is a hard design rule.** Stage 2 (petition) is always visible and always states the demand explicitly. A player who reaches stage 5 has ignored at least three clear warnings. The exception is stage 4 (conspiracy), which is hidden *without a Spymaster* — that's the mechanical consequence of leaving the seat empty, and it needs to be spelled out in the tutorial.
+
+### Factions that form by themselves
+
+*Built (`Grievances`, `FactionFounding`, #1247).*
+
+**A grievance** is what the king's own decisions have cost him with a minister on one axis. Every decision that moves a minister leaves its axis in the reason; over the last 12 months the losses on an axis are summed and what pleased him there is taken off. At 10 points or more, held by somebody who thinks no better of the king than 0, it is a grievance, and which way the minister leans on that axis says which. Somebody without a seat is moved by no decision: he shares a grievance if his views lie that way by 20 or more and he thinks no better of the king.
+
+**It forms** at the month's end, once two share a grievance and stand in no faction. One of them has to be a minister whose loyalty is at most 50 and whose ambition is at least 45: he founds it and leads it, the one who will go farthest where several could. Whoever stands with him needs neither: to sign a petition is no treason, and these factions never go past obstruction. Somebody without a seat needs a tie to the founder. A founder of the king's blood (`kin_of_king`), or one whom nothing stops (`amb_ruthless`), does it alone.
+
+| Faction | Its grievance | What it asks for | Who, in measured reigns |
+|---|---|---|---|
+| the peace party (`war_weary`) | too much war | the guilds' charter | the Steward, with the Chaplain or the Queen |
+| the party of the crown's rights (`crown_rights`) | the crown gives its rights away | severity of justice at 4 | the Spymaster, with the Chaplain, under a king who forgives his lords their dues |
+| the party of the old liberties (`old_liberties`) | the crown takes too much | severity of justice at 2 | the Marshal, with Lord Edgar, under a hard king; while the Duke's party stands it draws them in first |
+| the toll party (`lords_burden`) | the lords pay for everything | the tariff at 1 | the Marshal, with Lord Edgar |
+
+Nobody was found to have a grievance about the Church, and of too little war the Marshal alone complains, so neither has a faction.
+
+**From then on** it is a faction like the Duke's: it grumbles, brings its petition before the council (EV-37 to EV-40, presented by its leader), and holds back dues once it obstructs. The king's two orders work on it, and so does whatever makes its people think better of him.
+
+**Beside the Duke's party**: none forms before month 17, so no petition comes before month 19 and none stands among the Duke's. One stands at a time, each forms once in a reign, and nobody stands in two: the Duke's party settles its month first, and whoever joins it has left the other. A petition that waits holds up none of the Duke's scenes.
+
+**It is over** when it has what it asked for, when its leader thinks well of the king again (15), when nobody stands with its leader any more, and like every faction when the leader is gone. One whose demand is met already does not form.
+
+The numbers are the `grievance_*` and `faction_found_*` rows of `data/council/balance.csv` *(tune)*.
 
 ### Open revolt
 
