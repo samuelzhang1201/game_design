@@ -150,13 +150,13 @@ static func men_of(repo: DataRepository, state: GameState, family: String) -> in
 
 
 ## The faction takes up arms (Revolts.open): it stands at open revolt, whatever its power and its
-## cap, and the king is told. No month moves its stage or draws anybody in until the war is over.
-static func rise(repo: DataRepository, state: GameState, faction: String, reason: Variant) -> void:
+## cap, and the king is told, with `news` of the day itself. No month moves its stage or draws anybody in until the war is over.
+static func rise(repo: DataRepository, state: GameState, faction: String, reason: Variant, news: Array[Missive.Fact]) -> void:
 	var f := state.factions[faction]
 	FactionSystem.log_line(state, f, "stage", "", repo.faction_stages[OPEN_REVOLT].rank - repo.faction_stages[f.stage].rank, reason)
 	f.stage = OPEN_REVOLT
 	f.stage_tick = state.tick
-	__tell(repo, state, faction)
+	__tell(repo, state, faction, news)
 
 
 ## One stage up once it has stood out the stage's months and has the next one's
@@ -182,15 +182,18 @@ static func __settle_stage(repo: DataRepository, state: GameState, faction: Stri
 
 
 ## The letter about a stage the king has not been told of, where it can be seen:
-## by anybody, or by a Spymaster; a stage with a secret beat, once the king has heard it.
-static func __tell(repo: DataRepository, state: GameState, faction: String) -> void:
+## by anybody, or by a Spymaster; a stage with a secret beat, once the king has heard it. `news` is
+## what it says besides.
+static func __tell(repo: DataRepository, state: GameState, faction: String, news: Array[Missive.Fact] = []) -> void:
 	var f := state.factions[faction]
 	if f.told == f.stage \
 			or (not repo.faction_stages[f.stage].seen_by_all and not state.council.has("spymaster")) \
 			or __hidden(repo, state, faction, f.stage):
 		return
 	f.told = f.stage
-	MissiveLog.add(repo, state, RealmLetters.faction_stage(repo, state, faction))
+	var letter := RealmLetters.faction_stage(repo, state, faction)
+	letter.facts.append_array(news)
+	MissiveLog.add(repo, state, letter)
 
 
 ## Each beat goes before the council once, when the faction first stands at its

@@ -68,14 +68,15 @@ func params_on(node_id: String) -> Dictionary:
 
 
 ## Its line in the menu, as a message: its label with the params filled
-## in ("Buy {gold} gold of civil goods" -> "Buy 50 gold of civil goods"), the
+## in ("Buy {gold} gold of civil goods" -> "Buy 50 gold of civil goods") and with
+## the `names` only the state knows (the king's house: Ledger.line_of), the
 ## councillor it names when it is one of a per-councillor set, then what
 ## order_costs.csv charges. An order that spends a sum of its own names that
 ## sum in its label, so the charge is written as the fee beside it; any other
 ## order writes its charge as its cost. A sale says what it brings instead, the fee taken off: `brings`,
 ## which the caller works out (Ledger.line_of).
-func line_on(repo: DataRepository, node_id: String, brings := NO_SALE) -> Variant:
-	var filled := params_on(node_id)
+func line_on(repo: DataRepository, node_id: String, names: Dictionary = {}, brings := NO_SALE) -> Variant:
+	var filled := params_on(node_id).merged(names)
 	var called: Variant = named()
 	var text: Variant = Msg.make(String(called["key"]), filled) if Msg.is_message(called) else String(called).format(filled)
 	if character != "":

@@ -1,6 +1,6 @@
 class_name HostMind
 extends StateRecord
-## A raider host's mind: GameState.ai_hosts[host code] (EnemyAi; a garrison's, EnemyGarrison).
+## The mind of a host at war with the crown: GameState.ai_hosts[host code] (EnemyAi; a garrison's, EnemyGarrison).
 ## A StateRecord (docs/architecture/KERNEL_INTERNALS.md §4): read its fields, write it only
 ## through its methods, on the record HostMind.edit_of hands out.
 ##
@@ -152,22 +152,51 @@ static func regiments_of(state: GameState, host_code: String) -> Array:
 	return out
 
 
+## The regiment codes of a host and of the garrisons it left, in code order.
+static func columns_of(state: GameState, host_code: String) -> Array[String]:
+	var out: Array[String] = []
+	for c: String in state.foes:
+		if state.foes[c].host != "" and parent_of(state, state.foes[c].host) == host_code:
+			out.append(c)
+	out.sort()
+	return out
+
+
 ## The host a garrison came from; any other host is its own.
 static func parent_of(state: GameState, host: String) -> String:
 	var mind := of(state, host)
 	return mind.parent if mind != null and mind.parent != "" else host
 
 
-## The host's row of repo.raid_hosts, a garrison's its parent's (EnemyGarrison), null for none.
+## Whether `host` is the rebels' (GameState.revolt), or a garrison it left.
+static func is_rebels(state: GameState, host: String) -> bool:
+	return state.revolt != null and parent_of(state, host) == state.revolt.host
+
+
+## The host's row of repo.raid_hosts, the rebels' by GameState.revolt, a garrison's its parent's
+## (EnemyGarrison); null for none.
 static func row_of(repo: DataRepository, state: GameState, host_code: String) -> RaidHost:
 	var parent := parent_of(state, host_code)
 	for row in repo.raid_hosts:
 		if row.host_code == parent:
 			return row
-	return null
+	return __rebel_row(repo, state.revolt) if state.revolt != null and state.revolt.host == parent else null
 
 
-## The host's role (raid_hosts.csv: main / raider / reserve), "" for none.
+## The rebels' host: its camp is the town they muster at, where it gathers from the day they rose, as
+## its doctrine's `muster_days` say.
+static func __rebel_row(repo: DataRepository, revolt: Revolt) -> RaidHost:
+	var out := RaidHost.new()
+	out.host_code = revolt.host
+	out.camp_day = revolt.day
+	out.appear_day = revolt.day
+	out.role = RaidHost.ROLE_REBEL
+	if repo.burgs.has(revolt.seat):
+		out.start_px = repo.burgs[revolt.seat].at
+	return out
+
+
+## The host's role (RaidHost.ROLE_*), "" for none.
 static func role_of(repo: DataRepository, state: GameState, host_code: String) -> String:
 	var row := row_of(repo, state, host_code)
 	return row.role if row != null else ""
