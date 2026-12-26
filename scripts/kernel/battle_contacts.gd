@@ -151,7 +151,9 @@ static func detect_contacts(repo: DataRepository, state: GameState) -> void:
 	detect(repo, state, [])
 
 
-static func detect(repo: DataRepository, state: GameState, events: Array) -> void:
+## `bound`: the crown's units told to besiege, and their town (ArmyTasks.besiegers): on the road to it
+## too they pass its garrison by.
+static func detect(repo: DataRepository, state: GameState, events: Array, bound: Dictionary[String, String] = {}) -> void:
 	ArmySystem.ensure(repo, state)
 	# a column that fell back is fair game again once its march has ended; one
 	# a quiet battle let go (`let_go`, BattleSystem) meets no one until then or
@@ -197,8 +199,8 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 	var at: Dictionary = {}                       # code -> where it stands, metres
 	# the mirror: a crown besieger waits for its assault before the town's
 	# defenders, and storms them in the town battle once its record's flag is
-	# up; read only while the crown besieges somewhere
-	var crown_sieges := state.sieges.values().any(func(r: Siege) -> bool: return not r.units.is_empty())
+	# up; read only while the crown besieges somewhere, or has units on the way to
+	var crown_sieges := not bound.is_empty() or state.sieges.values().any(func(r: Siege) -> bool: return not r.units.is_empty())
 	var invest: Dictionary = {}   # p -> the town it besieges while the flag is down
 	var storm: Dictionary = {}    # p -> the town it storms today
 	var guards: Dictionary = {}   # town -> its defenders (ArmyGround.defenders_of)
@@ -211,6 +213,8 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 		for pc: Variant in mine:
 			invest[pc] = SiegeGround.investing(repo, state, String(pc))
 			storm[pc] = SiegeGround.storming(repo, state, String(pc))
+			if invest[pc] == "" and storm[pc] == "":
+				invest[pc] = bound.get(pc, "")
 	# Most pairs stand far apart: one glance passes them over. A crown siege reads its
 	# record, not the distance, so then every pair is read in full.
 	var near := {}   # _near_bounds, laid again after a contact acted on
@@ -564,7 +568,7 @@ static func _decline(state: GameState, p: String, f: String, b: Battle, reason: 
 
 
 ## Contact discovery after another substep never repeats daily withdrawals.
-static func discover_contacts(repo: DataRepository, state: GameState) -> Array:
+static func discover_contacts(repo: DataRepository, state: GameState, bound: Dictionary[String, String] = {}) -> Array:
 	var events: Array = []
-	detect(repo, state, events)
+	detect(repo, state, events, bound)
 	return events

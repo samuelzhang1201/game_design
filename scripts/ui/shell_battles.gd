@@ -185,13 +185,18 @@ func __battle_view() -> BattleView:
 
 
 ## A new parley turns the camera to the field between the lines (the player may move it
-## after: showing the same parley again, or its champions after its envoys, leaves the camera
+## after: showing the same parley again, or its next step, leaves the camera
 ## where he put it).
 func __open_parley(decision: DecisionView.Called) -> void:
-	if parley.token().trim_suffix(":" + BattleEnvoys.STEP) != decision.token.trim_suffix(":" + BattleEnvoys.STEP):
+	if __parley_of(parley.token()) != __parley_of(decision.token):
 		__look_at_field(decision.place_pack, "map3d_parley_camera_m")
 	parley.show_parley(decision)
 	__fit_encounter()
+
+
+## The parley a step's token belongs to: the token without the step's name.
+static func __parley_of(token: String) -> String:
+	return token.trim_suffix(":" + BattleEnvoys.STEP).trim_suffix(":" + BattleKingsRite.STEP)
 
 
 ## A new choice of tactics turns the camera as a new parley does, with the field beside the panel.
@@ -232,8 +237,8 @@ func __on_tactics_selected(token: String, choice: String) -> void:
 
 
 ## The parley answered: an accepted answer (or one already given) keeps the window, shows
-## how the envoys' talk or the duel ended and holds the clock until it is read; the envoys sent
-## back with no terms bring the champions at once; a refused answer says why.
+## how the envoys' talk, the duel or the rite ended and holds the clock until it is read; the envoys sent
+## back with no terms bring the champions at once, and a step passed over the next; a refused answer says why.
 func __on_parley_selected(token: String, choice: String) -> void:
 	var battle_id := parley.battle_id()
 	var result := await __on_decision_selected(token, choice)
@@ -251,15 +256,26 @@ func __on_parley_selected(token: String, choice: String) -> void:
 		host.session.clock.hold("parley_result")
 		__fit_encounter()
 		return
+	if parley_reply != null and choice == BattleKingsRite.PASS and parley_reply.duel == null:
+		__on_parley_read()   # the king did nothing: there is nothing to read
+		return
+	if parley_reply != null and not parley_reply.rite.is_empty():
+		parley.show_rite(parley_reply.rite)
+		host.session.clock.hold("parley_result")
+		__fit_encounter()
+		return
 	var field := __battle_view().field_of(battle_id)
 	if field != null:
+		if field.duel != null and field.duel.rite_waits and choice == BattleKingsRite.PASS:
+			__on_parley_read()   # no champion rode, and the king's own step comes next
+			return
 		parley.show_result(field.duel)
 		host.session.clock.hold("parley_result")
 		__fit_encounter()
 
 
 ## The result is read ("Go on", "To battle"): the window closes (letting the result's hold go)
-## and the clock runs on at the speed the player had; the champions' step stops it again.
+## and the clock runs on at the speed the player had; the parley's next step stops it again.
 func __on_parley_read() -> void:
 	parley.hide()
 	host.session.clock.set_speed(host.session.clock.resume_speed)

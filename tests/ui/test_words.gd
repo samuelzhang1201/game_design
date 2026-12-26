@@ -90,8 +90,9 @@ func test_the_same_message_reads_in_another_language() -> void:
 ## Key prefixes the code builds from a code (`"army.arm." + arm`): a line
 ## under one is named by its code, which the data's completeness test below
 ## checks, not by a literal.
-const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "letter.battle.envoys_opening_", "letter.battle.envoys_agreed_", "letter.battle.envoys_parted_",
-	"battle.envoys.opening.", "battle.envoys.agreed.", "battle.envoys.parted.", "battle.envoys.answer.", "battle.envoys.follows.", "battle.envoys.price.",
+const COMPUTED := ["chronicle.story.", "chronicle.stage.", "chronicle.end.",
+	"army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "letter.battle.envoys_opening_", "letter.battle.envoys_agreed_", "letter.battle.envoys_parted_",
+	"battle.envoys.opening.", "battle.envoys.agreed.", "battle.envoys.parted.", "battle.envoys.answer.", "battle.envoys.follows.", "battle.envoys.price.", "battle.rite.answer.",
 	"ui.recruit.status.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.",
 	"army.terrain.", "battle.outcome.", "battle.phase.", "supply.line.", "development.axis.", "battle.policy.", "battle.warrant_status.", "prisoner.status.", "card.king.travel.", "ui.settings.quality.", "ui.settings.daylight.",
 	"army.strength.", "army.compass.", "map.town_group.", "map.town_type.", "map.town_works.", "map.province_form.", "map.realm_form.", "ui.skill.", "ui.skill_short.",
@@ -110,7 +111,7 @@ const RETIRED: Dictionary[String, String] = {
 	"letter.title.conduct": "the title of the Marshal's letters on deserters and plunder that names nobody",
 }
 ## The domains a key literal starts with.
-const DOMAINS := "(?:revolt|territory|ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|map|house|realm|loan|faction)"
+const DOMAINS := "(?:chronicle|revolt|territory|ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|map|house|realm|loan|faction)"
 
 
 func _table() -> Dictionary:
@@ -489,6 +490,14 @@ func test_every_code_word_is_in_the_table() -> void:
 				want.append("law.value_" + v)
 	for tier: String in repo.intel_facts["wealth"].tiers:
 		want.append("intel.wealth." + tier)
+	for arc: String in ChapterArcs.ids(repo):
+		want.append("chronicle.story." + arc)
+	for row in repo.arc_stages:
+		if not repo.faction_stages.has(row.stage) and not want.has("chronicle.stage." + row.stage):
+			want.append("chronicle.stage." + row.stage)
+	for rule in repo.chapter_arcs:
+		if not want.has("chronicle.end." + rule.outcome):
+			want.append("chronicle.end." + rule.outcome)
 	var table := _table()
 	assert_eq(want.filter(func(k: String) -> bool: return not table.has(k)), [], "codes with no words")
 
