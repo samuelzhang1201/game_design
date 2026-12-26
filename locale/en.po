@@ -17876,6 +17876,9 @@ msgstr "What counts most with {character}"
 msgid "letter.label.joined"
 msgstr "Joined"
 
+msgid "letter.label.kin_let_go"
+msgstr "Why"
+
 msgid "letter.label.last_days"
 msgstr "The last arrives in (days)"
 
@@ -18407,6 +18410,9 @@ msgstr "is slow to answer a summons"
 msgid "letter.text.inquiry_why"
 msgstr "{reason} ({change_signed})"
 
+msgid "letter.text.kin_let_go"
+msgstr "The party the king held {character} against is no more. There is nobody left to hold them for, and the guards have been sent away."
+
 msgid "letter.text.person"
 msgstr "{character}"
 
@@ -18479,6 +18485,9 @@ msgstr "{character} and {character_to} have become friends"
 
 msgid "letter.title.inquiry"
 msgstr "The Spymaster: on {character}"
+
+msgid "letter.title.kin_let_go"
+msgstr "{character} is free"
 
 msgid "letter.title.king_report"
 msgstr "Battle report"
