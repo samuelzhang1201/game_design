@@ -25,6 +25,7 @@ MANOR_FOCUS,gold:-1:the reeve's ledger,1,the switch itself is charged by the ord
 MANOR_DEMOLISH,gold:-1:the wreckers' ale,1,the refund itself is paid by the order
 GOODS_BUY,gold:-1:the factor's fee,1,the spread is the cost; this is the paperwork
 GOODS_SELL,gold:-1:the factor's fee,1,
+GOODS_GIVE,gold:-1:the carters' pay,1,
 MANOR_RUSH,gold:-1:the foreman's bonus,1,
 ARMY_MARCH,gold:-2:the column's provisions on the road,1,a regiment on the march eats off the chest
 KING_MOVE,gold:-1:the king's road provisions,1,one journey order carries its explicit provisioning cost
@@ -58,6 +59,7 @@ DUES_FORGIVE,gold:-2:the letter under the great seal,1,
 HOUSE_SUMMON,none,0,the ordinary courier's fee (courier_kinds) is charged by the order itself
 HOUSE_COUNTER,none,0,"the offer itself is the cost: its gold, the manor or the dues struck out"
 HOUSE_SEND_HOME,none,0,the house's men leave the king's hand
+CROWN_SEND_HOME,none,0,"the marshal's regard, from its signature; no gold, so that a king with an empty treasury can give it"
 REALM_GIFT,none,0,the gift itself is the cost: its gold
 TRIBUTE_SET,gold:-2:the letter under the great seal,1,the tribute's own gold is paid each month at the month's end
 LOAN_BORROW,gold:-2:the letter under the great seal,1,the loan itself is repaid with the lender's gift at its term

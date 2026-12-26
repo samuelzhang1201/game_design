@@ -34,14 +34,14 @@ const __GRASPING := ["venal", "vain"]
 
 
 ## The hosts a parley with `battle`'s enemy binds, in code order: every one with a unit in it. None
-## when a unit there has no host, a host is going home, or one parleyed too lately.
+## when a unit there has no host or the rebels', a host is going home, or one parleyed too lately.
 static func bound_hosts(repo: DataRepository, state: GameState, battle: Battle) -> Array[String]:
 	var out: Array[String] = []
 	var foe := BattleParley.other_side(BattleParley.crown_side(state, battle))
 	for code: String in battle.side(foe).units:
 		var row: Regiment = state.foes.get(code)
 		var host := row.host if row != null else ""
-		if HostMind.role_of(repo, state, host) == "" or not state.ai_hosts.has(host) or HostMind.homeward(state, code):
+		if not HostMind.role_of(repo, state, host) in __STRICTEST or not state.ai_hosts.has(host) or HostMind.homeward(state, code):
 			return []
 		if not host in out:
 			out.append(host)

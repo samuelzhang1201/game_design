@@ -44,6 +44,7 @@ battle_context_shock_permille,1250,Mounted shock causes this share of tier casua
 battle_context_pursuit_permille,1500,Lawful attack pursuit causes this share of tier casualties
 battle_context_arm_threshold_permille,500,Fit equipment share needed for ranged or shock context
 battle_retreat_morale_loss,5,One morale loss when a real withdrawal starts
+muster_morale_day,1,"the morale a column of a host that musters in the land (EnemyMuster) regains in a day at its camp, up to army_morale_fed"
 battle_retreat_supply_loss_permille,100,Carried stores abandoned when withdrawal starts
 battle_event_max,2,"battlefield events: the most one battle has, those of a battle merged into it included"
 battle_event_gap_rounds,3,"battlefield events: rounds fought between one and the next"

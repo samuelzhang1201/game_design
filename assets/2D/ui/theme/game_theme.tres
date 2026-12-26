@@ -631,6 +631,24 @@ bg_color = Color(0, 0, 0, 0)
 border_width_bottom = 2
 border_color = Color(0.93333334, 0.8901961, 0.79607844, 1)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_foliofig"]
+content_margin_left = 4.0
+content_margin_top = 1.0
+content_margin_right = 4.0
+content_margin_bottom = 1.0
+draw_center = false
+border_width_bottom = 1
+border_color = Color(0.16862746, 0.12941177, 0.09411765, 0.55)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_foliofigf"]
+content_margin_left = 4.0
+content_margin_top = 1.0
+content_margin_right = 4.0
+content_margin_bottom = 1.0
+draw_center = false
+border_width_bottom = 2
+border_color = Color(0.60784316, 0.17254902, 0.12156863, 1)
+
 [resource]
 default_font = ExtResource("4_66g1x")
 default_font_size = 20
@@ -768,6 +786,14 @@ DeployBad/base_type = &"Label"
 DeployBad/colors/font_color = Color(0.7529412, 0.47843137, 0.4, 1)
 DeployText/base_type = &"Label"
 DeployText/colors/font_color = Color(0.93333334, 0.8901961, 0.79607844, 1)
+FolioFigure/base_type = &"LineEdit"
+FolioFigure/colors/caret_color = Color(0.16862746, 0.12941177, 0.09411765, 1)
+FolioFigure/colors/font_color = Color(0.16862746, 0.12941177, 0.09411765, 1)
+FolioFigure/colors/selection_color = Color(0.60784316, 0.17254902, 0.12156863, 0.2)
+FolioFigure/font_sizes/font_size = 14
+FolioFigure/fonts/font = ExtResource("2_8x4xl")
+FolioFigure/styles/focus = SubResource("StyleBoxFlat_foliofigf")
+FolioFigure/styles/normal = SubResource("StyleBoxFlat_foliofig")
 FolioHeader/base_type = &"Label"
 FolioHeader/colors/font_color = Color(0.60784316, 0.17254902, 0.12156863, 1)
 FolioHeader/font_sizes/font_size = 14
@@ -776,6 +802,15 @@ FolioLabel/base_type = &"Label"
 FolioLabel/colors/font_color = Color(0.16862746, 0.12941177, 0.09411765, 0.7)
 FolioLabel/font_sizes/font_size = 12
 FolioLabel/fonts/font = ExtResource("3_8x4xl")
+FolioSpin/base_type = &"SpinBox"
+FolioSpin/colors/down_disabled_icon_modulate = Color(0.16862746, 0.12941177, 0.09411765, 0.3)
+FolioSpin/colors/down_hover_icon_modulate = Color(0.60784316, 0.17254902, 0.12156863, 1)
+FolioSpin/colors/down_icon_modulate = Color(0.16862746, 0.12941177, 0.09411765, 0.7)
+FolioSpin/colors/down_pressed_icon_modulate = Color(0.60784316, 0.17254902, 0.12156863, 1)
+FolioSpin/colors/up_disabled_icon_modulate = Color(0.16862746, 0.12941177, 0.09411765, 0.3)
+FolioSpin/colors/up_hover_icon_modulate = Color(0.60784316, 0.17254902, 0.12156863, 1)
+FolioSpin/colors/up_icon_modulate = Color(0.16862746, 0.12941177, 0.09411765, 0.7)
+FolioSpin/colors/up_pressed_icon_modulate = Color(0.60784316, 0.17254902, 0.12156863, 1)
 FolioTab/base_type = &"Button"
 FolioTab/colors/font_color = Color(0.16862746, 0.12941177, 0.09411765, 0.7)
 FolioTab/colors/font_hover_color = Color(0.60784316, 0.17254902, 0.12156863, 1)

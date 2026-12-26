@@ -419,7 +419,7 @@ static func __copy_keys(to: Regiment, from: Regiment, keys: Array[String]) -> vo
 
 static func _publish_march_state(current: Regiment, marched: Regiment) -> void:
 	__copy_keys(current, marched, ["x_m", "y_m", "dest_x_m", "dest_y_m", "order", "route_m", "waypoints_m",
-			"waited", "waited_day", "wait_on", "halted_by", "halt_day", "halt_aim_m", "road_blocked_by"])
+			"waited", "waited_day", "wait_on", "halted_by", "halt_day", "halt_aim_m", "road_blocked_by", "gone_round"])
 
 
 ## The column is done for the day: it stands where `current` does.
@@ -529,6 +529,7 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 				break
 			path = verdict.path
 			seed_names.append_array(verdict.members)
+			__remember_round(entry, verdict.members, ground)
 			detoured = true
 			if entry is DayColumn:
 				(entry as DayColumn).day_detoured = true
@@ -600,6 +601,14 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 		if not entry.march.waypoints_m.is_empty() or not wps.is_empty():
 			entry.march.waypoints_m = StateRecord.to_pairs(wps)
 	return false
+
+## Keeps on the march which of `members`, the units its road was just bent round, stand.
+static func __remember_round(entry: Regiment, members: Array, ground: MarchGround) -> void:
+	var known := entry.march.gone_round
+	var fresh := members.filter(func(c: String) -> bool: return not c in known and not ground.unit(c).marching)
+	if not fresh.is_empty():
+		entry.march.gone_round = known + fresh   # a new array: a preview walks a copy
+
 
 ## A pursuit limit stops advance at the physical point; camping must not snap
 ## it to a town slot or remove an encounter that is still in contact.

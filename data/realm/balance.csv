@@ -72,6 +72,8 @@ house_engage_odds_permille,600,HOUSE SERVICE: odds per mille at which a house's 
 army_morale_unpaid_mark,-15,ARMY PAY: the morale mark a regiment takes for each month the crown leaves it unpaid
 army_unpaid_desert_months,2,ARMY PAY: months unpaid before men of a regiment desert
 army_unpaid_leave_months,3,ARMY PAY: months unpaid before a house's regiments go home
+pay_letter_regiments,4,ARMY PAY: how many of the regiments kept in the field for nothing the marshal's letter on missed pay names
+pay_letter_foe_km,60,ARMY PAY: an enemy within this many km of a regiment is a reason to keep it in the field
 steward_treasury_warn_months,3,ARMY PAY: months of the host's pay left in the treasury at which the steward warns
 house_sell_keep_regard,50,HOUSE SERVICE: regard at which a house sells a manor that would cost it control of its province
 house_sell_keep_dues_months,12,HOUSE SERVICE: months of unpaid dues past which a house sells such a manor
@@ -108,6 +110,8 @@ loan_church_months,3,LOANS: the months of the crown's income it may owe before t
 loan_church_opinion,-2,LOANS: the chaplain's opinion each month the crown owes more than loan_church_months of its income
 aid_permille,100,ECONOMY: the share of a house's year of tax it gives the crown for an aid
 aid_memory_outside,-15,ECONOMY: the memory every house keeps of an aid asked outside custom
+aid_rest_months,12,ECONOMY: the months from one aid outside custom to the next the crown may ask
+aid_repeat_months,36,ECONOMY: an aid outside custom asked within this many months of the last costs twice the memory of the last
 aid_knight_from_tick,13,ECONOMY: the tick the knighting aid opens: Act II opens in month 13 (PROLOGUE_ACTS.md)
 plot_spare_months,6,PLOTS: a Rival or Enemy realm plots only with more than this many months of its crown income in its treasury
 plot_permille,50,PLOTS: the share per mille of the treasury above that line a realm pays the most aggrieved house each month
