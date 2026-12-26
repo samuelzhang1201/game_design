@@ -18317,10 +18317,10 @@ msgid "letter.title.company_came"
 msgstr "{company}到了"
 
 msgid "letter.title.company_left"
-msgstr "{company}没领到军饷，走了"
+msgstr "{company}因欠饷离开了"
 
 msgid "letter.title.company_unpaid"
-msgstr "{company}没有领到军饷"
+msgstr "还欠着{company}的军饷"
 
 msgid "letter.title.conduct"
 msgstr "元帅的报告"

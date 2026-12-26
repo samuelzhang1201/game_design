@@ -18835,7 +18835,7 @@ msgid "letter.title.company_left"
 msgstr "{company}: gone, for want of pay"
 
 msgid "letter.title.company_unpaid"
-msgstr "{company}: no pay this month"
+msgstr "{company}: pay is owing"
 
 msgid "letter.title.conduct"
 msgstr "Marshal's report"
