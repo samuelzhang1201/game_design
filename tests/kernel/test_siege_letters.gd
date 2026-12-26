@@ -64,7 +64,7 @@ func test_a_hosts_change_of_mode_is_no_letter_of_ours() -> void:
 
 func test_it_says_how_many_days_the_ladders_want() -> void:
 	var id := Siege.of_town(siege.state, siege.town)
-	var need := TownMilitia.works_rule(siege.repo, siege.town).ladder_man_days
+	var need := TownMilitia.works_rule(siege.repo, siege.state, siege.town).ladder_man_days
 	var rec := Siege.edit_of(siege.state, id)
 	rec.alloc = {"ladders": 100}
 	rec.set_ladders(need - 250)

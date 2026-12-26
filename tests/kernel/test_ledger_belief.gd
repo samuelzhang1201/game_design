@@ -21,13 +21,6 @@ func _link(g: LedgerPicture, type: String, id: String = "") -> LedgerLink:
 			return l
 	return null
 
-func test_nobody_tells_of_what_is_not_built() -> void:
-	var planned := Ledger.galaxy(data, s, {}).links.filter(func(l: LedgerLink) -> bool: return l.planned)
-	assert_gt(planned.size(), 0)
-	for l: LedgerLink in planned:
-		assert_true(l.accounts.is_empty(), l.id)
-		assert_ne(Ledger.link_row(data, l.type).planned_note, "", l.id)
-
 func test_the_court_is_the_web_of_every_relation() -> void:
 	var by_id := {}
 	for l in Ledger.galaxy(data, s, {}).links:

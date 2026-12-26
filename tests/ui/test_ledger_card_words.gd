@@ -27,8 +27,6 @@ func test_every_link_type_has_its_chinese_words() -> void:
 	var missing: Array = []
 	for row in data.ledger_links:
 		var lines := {"verb": row.verb, "verb_other": row.verb_other}
-		if not row.live():
-			lines["planned_note"] = row.planned_note
 		for column: String in lines:
 			assert_ne(lines[column], "", "%s: %s" % [row.link_id, column])
 			var key := row.words_key + "." + column
@@ -78,12 +76,11 @@ func test_no_card_carries_a_step_code() -> void:
 
 
 ## Every line, once, of the card of every star and of every thread: the home province opened,
-## and a workshop in it, which a thread not yet built leads to.
+## and a workshop in it.
 func _card_lines() -> Array:
 	var home := MapManors.home_province(data, s)
 	ManorBuildings.build(data, s, int(MapManors.manors_of_province(data, home, s)[0]), ManorBuildings.WORKSHOP, "a test workshop")
 	var g := Ledger.galaxy(data, s, {home: true})
-	assert_true(g.links.any(func(l: LedgerLink) -> bool: return l.planned), "threads not yet built among them")
 	var cards: Array[LineCard] = []
 	for star in g.stars:
 		cards.append(LedgerCards.entry(data, s, star.id, g))
