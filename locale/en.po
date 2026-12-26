@@ -1535,6 +1535,9 @@ msgstr "Regard"
 msgid "card.field.regiments"
 msgstr "Regiments"
 
+msgid "card.field.road"
+msgstr "Road"
+
 msgid "card.field.seat"
 msgstr "Seat"
 
@@ -1839,6 +1842,12 @@ msgstr "SEND A GIFT OF {gold} GOLD"
 msgid "card.order.relief"
 msgstr "Grant the people a relief: {gold} gold, contentment {points_signed}, once in {months} months"
 
+msgid "card.order.road"
+msgstr "ROAD — {price} gold"
+
+msgid "card.order.road_full"
+msgstr "BUILD A ROAD — {price} gold from your own purse. The crown's manors in {province} bring you {gain} gold more a month."
+
 msgid "card.order.seat"
 msgstr "Ask {character} · {gold} gold"
 
@@ -1899,6 +1908,12 @@ msgid "card.realm.tribute"
 msgid_plural "card.realm.tribute"
 msgstr[0] "{gold} gold a month, {n} month left"
 msgstr[1] "{gold} gold a month, {n} months left"
+
+msgid "card.road.stands"
+msgstr "{gold} gold a month, since {tick}"
+
+msgid "card.road.would_bring"
+msgstr "None. It would bring {gold} gold a month"
 
 msgid "card.serving"
 msgid_plural "card.serving"
@@ -2055,6 +2070,9 @@ msgstr "Quartered in {province}"
 msgid "card.tip.quartered_on"
 msgstr "Quartered on {ground_lower}"
 
+msgid "card.tip.road"
+msgstr ", {gold} of it thanks to the road"
+
 msgid "card.tip.seat"
 msgstr "Seat — the town of {town} stands in it"
 
@@ -2074,7 +2092,7 @@ msgid "card.tip.tariff"
 msgstr ", {gold} of it the town's tariff"
 
 msgid "card.tip.tax"
-msgstr "Tax — {gold} gold a month{tariff}"
+msgstr "Tax — {gold} gold a month{tariff}{road}"
 
 msgid "card.tip.terrain"
 msgstr "Terrain — {what}"
@@ -14238,7 +14256,7 @@ msgid "data.order_cost.battle_task_cancel.cost.0"
 msgstr "the marshal prepares a unit task cancellation"
 
 msgid "data.order_cost.build_economic.cost.0"
-msgstr "the treasury frets over the outlay"
+msgstr "the Steward frets over the outlay"
 
 msgid "data.order_cost.character_confide.cost.0"
 msgstr "a king who confides shows his need"
@@ -16687,9 +16705,6 @@ msgstr "Your gold"
 
 msgid "data.world_field.metrics_peasant_contentment.label"
 msgstr "Peasant contentment"
-
-msgid "data.world_field.metrics_road_income_bonus.label"
-msgstr "Road income"
 
 msgid "data.world_field.metrics_strategic.label"
 msgstr "Strategic goods"
@@ -20607,6 +20622,18 @@ msgstr "This request id already names another unit task."
 msgid "order.refused.request_id_reused_warrant"
 msgstr "This request id already names another battlefield warrant."
 
+msgid "order.refused.road_no_manors"
+msgstr "The crown has no manors in {province} that a road would help"
+
+msgid "order.refused.road_purse_short"
+msgstr "Your own purse cannot afford a road in {province} ({price} gold)"
+
+msgid "order.refused.road_stands"
+msgstr "{province} has its road already"
+
+msgid "order.refused.road_where"
+msgstr "A road is built in one province of the realm, and that is none"
+
 msgid "order.refused.rush_no_building"
 msgstr "Name the work to hurry at {manor}"
 
@@ -21044,7 +21071,7 @@ msgid "order.tradeoff.build_granary"
 msgstr "Costs gold now; we stop losing harvests to rot."
 
 msgid "order.tradeoff.build_road"
-msgstr "Costs gold; trade moves quicker every tick after."
+msgstr "{price} gold from your own purse for a road in {province}; the crown's manors there bring you {gain} gold more a month."
 
 msgid "order.tradeoff.buy_grain"
 msgstr "{goods} civil goods into the stores, that much nearer to enough."
@@ -21185,7 +21212,7 @@ msgid "outcome.build.granary"
 msgstr "a royal granary stocked"
 
 msgid "outcome.build.road"
-msgstr "road improves trade"
+msgstr "the road in {province}: the crown's manors there bring {gold} gold more a month"
 
 msgid "outcome.carry.area_recall"
 msgstr "with a recall of the area task"

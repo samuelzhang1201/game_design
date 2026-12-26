@@ -100,6 +100,10 @@ func test_apply_choice_carries_the_authored_pose() -> void:
 	engine.events = es
 	var answer := CourtAnswer.new()
 	answer.actions = [ActionRequest.make("EVENT_CHOICE", {"choice_id": "refuse"})]
+	answer.event_id = "ev_once"
+	assert_eq(OrderPipeline.apply_order(data, s, engine, answer, "test").rejected.size(), 1, "an answer to another event is none to this")
+	assert_eq(PendingEvent.id_of(s.pending_event), "ev_a")
+	answer.event_id = "ev_a"
 	var out := OrderPipeline.apply_order(data, s, engine, answer, "test")
 	assert_eq(out.executed[0].pose, "afraid")
 
@@ -163,3 +167,45 @@ func test_no_eligible_choices_returns_empty() -> void:
 	assert_eq(s.event_state.cooldowns, cooldowns_before)
 	assert_eq(s.event_state.once, once_before)
 	assert_eq(s.pending_event, pending_before)
+
+
+## A beat of the main story and an ambient event in the pool, and nothing drawn by chance.
+func _with_a_story() -> void:
+	var beat: StoryEvent = SuiteData.filled(StoryEvent.new(), {"event_id": "c_beat", "category": "chapter", "trigger": "never",
+		"once": true, "voice": "template", "title_key": "event_c_beat"})
+	data.chapter_events = [beat]
+	data.events_by_id["c_beat"] = beat
+	data.chapter_event_choices = [SuiteData.filled(EventChoice.new(), {"event_id": "c_beat", "choice_id": "on", "label": "On", "effects": "", "requires": ""})]
+	data.balance["event_base_chance"] = 0.0
+	data.balance["event_pity_ticks"] = 1000.0
+	s.pending_event = null
+	EventState.edit_of(s).scheduled.clear()
+
+
+## An ambient event nobody has heard never keeps the main story back: the beat takes its place, and
+## the ambient one comes again in the first month without a beat.
+func test_the_main_story_passes_an_unheard_ambient_event() -> void:
+	_with_a_story()
+	es._fire("ev_once", s)
+	s.tick += 1
+	assert_eq(es.roll(s).event_id, "ev_once", "it waits on while no beat is due")
+	EventState.edit_of(s).schedule("c_beat", s.tick + 1)
+	s.tick += 1
+	assert_eq(es.roll(s).event_id, "c_beat")
+	s.tick += 1
+	assert_eq(es.roll(s).event_id, "c_beat", "a beat is never passed")
+	es.apply_choice("on", s)
+	assert_null(s.pending_event, "the ambient one is not of this council")
+	assert_eq(es.roll(s).event_id, "ev_once")
+	assert_eq(s.event_state.once.count("ev_once"), 1)
+	assert_eq(s.event_state.scheduled.size(), 0)
+
+
+func test_an_ambient_event_put_off_yields_to_every_beat_that_is_due() -> void:
+	_with_a_story()
+	EventState.edit_of(s).schedule("ev_a", s.tick)
+	EventState.edit_of(s).schedule("c_beat", s.tick)
+	assert_eq(es.roll(s).event_id, "c_beat", "though it stood first in the queue")
+	es.apply_choice("on", s)
+	s.tick += 1
+	assert_eq(es.roll(s).event_id, "ev_a")

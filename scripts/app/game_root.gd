@@ -183,8 +183,8 @@ func __lay_reign(story: Array[ConversationBeats.Beat] = []) -> void:
 ## this one, under the title as it lies; the title hands its map over and the
 ## screen is laid in the next, so no single frame does both. It opens with the
 ## game background as a nameless narration beat —
-## and only that: the
-## council's matters then wait on the table by the seal until the player
+## and only that: the first event of the main story opens behind it (ShellDay.bring_story), and the
+## council's other matters wait on the table by the seal until the player
 ## clicks that minister (audience_with).
 func begin_new_reign() -> void:
 	var claimed: bool = await __claim_entry()
@@ -213,8 +213,7 @@ func begin_new_reign() -> void:
 ## the title stays), then the title leaves exactly as Take the Throne does —
 ## the sweep to the loaded reign's home, the map laid on the table.
 ## A save of another pack swaps the world under the title, so
-## that one goes straight in. A decision still pending waits on the table with
-## its presenter, as it does in play.
+## that one goes straight in. An event still pending opens or waits as it does in play.
 func continue_saved_reign() -> void:
 	var claimed: bool = await __claim_entry()
 	if not claimed:
@@ -233,8 +232,7 @@ func continue_saved_reign() -> void:
 	__lay_reign()
 
 ## Load Game from the pause menu: the court reconvenes on the loaded state,
-## suggestions returning next tick; a decision still pending waits on the
-## table with its presenter.
+## suggestions returning next tick; an event still pending opens or waits as it does in play.
 func load_saved_reign() -> void:
 	var loaded: Kernel.Result = await session.ask(&"load_campaign", [session.save_path])
 	if loaded != Kernel.Result.OK:
@@ -263,9 +261,10 @@ func _land_on_table() -> void:
 		move_child(_pause_menu, get_child_count() - 1)
 
 
-## The frame: the king's map, then the play clock while time may run.
+## The frame: the king's map, the main story's event, then the play clock while time may run.
 func _process(delta: float) -> void:
 	day.refresh_king_map()
+	day.bring_story()
 	if day.time_may_run():
 		session.clock.step(delta, reports.none_waiting, day.on_day_ended)
 

@@ -2,8 +2,9 @@ class_name ShellDay
 extends RefCounted
 ## The day as the player meets it: whether time may run, a finished day's news
 ## and letters, the month's close, a work's milestones, the matter waiting on
-## the table, and the king's map kept up with the state. GameShell makes one
-## (`day`); the flow asks it each frame (`time_may_run`, `on_day_ended`).
+## the table, the main story's event that opens by itself, and the king's map kept up with the
+## state. GameShell makes one (`day`); the flow asks it each frame (`bring_story`, `time_may_run`,
+## `on_day_ended`).
 
 ## The shell these stand in.
 var host: GameShell
@@ -12,16 +13,24 @@ var __announced_event := ""
 ## The king's and his couriers' snapshot for the map, made again only when the
 ## state moved.
 var __king_bridge := KingMapBridge.new()
+## Who holds the clock while an event of the main story waits (PlayClock.hold).
+const STORY := "story_event"
+## The speed the clock ran at as the story stopped it, 0 when it stood.
+var __speed_before := 0
+## What stands on the talk sheet and is heard to its end before the story's event opens: a debate
+## or the narration that was open as it came, or the event whose answer brought it (the stage has
+## that next one in its queue).
+var __heard_out: ConversationBeats.Beat
 
 
 func _init(shell: GameShell) -> void:
 	host = shell
 
 
-## The news bar names who waits with the event on the table, once a month
+## The news bar names who waits with the ambient event on the table, once a month
 ## while it waits.
 func announce_waiting_matter() -> void:
-	if host.session.kernel.state == null or host.session.kernel.state.pending_event == null:
+	if host.session.kernel.state == null or host.session.kernel.state.pending_event == null or __story_waits():
 		return
 	var key := "%d|%s" % [host.session.kernel.state.tick, PendingEvent.id_of(host.session.kernel.state.pending_event)]
 	if key == __announced_event:
@@ -30,6 +39,46 @@ func announce_waiting_matter() -> void:
 	var p := ConversationBeats.event_presenter(host.session.kernel.state, host.session.kernel.data)
 	if p != "":
 		host.session.publish_news(Msg.make("ui.shell.waits", {"character": p}))
+
+
+## Each frame: an event of the main story that waits before the crown opens the talk by itself, as a
+## click on its presenter would, as soon as nothing covers the screen, the player neither writes
+## nor reads what he was just told, and what was open on the talk sheet is over. The clock is held until it is answered.
+func bring_story() -> void:
+	if host.session.kernel.state == null or host.reign_screen() == null or host.session.clock.settling:
+		return   # a day still settling has its letters to bring first (on_day_ended)
+	var stage := host.current_screen as ConversationScene
+	var on_sheet := stage.current_beat() if stage != null else null
+	if stage != null and stage.is_unanswered():
+		__heard_out = on_sheet
+	elif host.session.kernel.state.pending_event == null or (stage != null and stage.is_put_off()):
+		__heard_out = null
+	__hold_for_story()
+	if not __story_waits() or host.is_covered():
+		return
+	if stage != null and (on_sheet == null or on_sheet == __heard_out):   # null: it is opening
+		return
+	if host.reign_screen().is_occupied():
+		return
+	__heard_out = on_sheet   # an open stage walks to the presenter first, over a frame or two
+	host.bring_event()
+
+
+func __story_waits() -> bool:
+	return EventSystem.is_story(host.session.kernel.data, PendingEvent.id_of(host.session.kernel.state.pending_event))
+
+
+## The clock held while the story's event waits, and let go as it was before.
+func __hold_for_story() -> void:
+	var clock := host.session.clock
+	if __story_waits() == clock.is_holding(STORY):
+		return
+	if clock.is_holding(STORY):
+		clock.release(STORY)
+		clock.set_speed(__speed_before)
+	else:
+		__speed_before = clock.speed
+		clock.hold(STORY)
 
 
 ## The map of the current screen kept up with the state: the king's order menu
@@ -115,13 +164,11 @@ func on_day_ended(out: DayReply) -> void:
 	host.reports.on_new_missives(new_ids)
 	if out.ticked:
 		announce_month(host.session.kernel.current_report)
-		if host.session.kernel.state.pending_event != null:
-			# The event WAITS on the table as its presenter's matter:
-			# the screen stays, the
-			# presenter's miniature is marked and the bubble rises under it;
-			# a click on them brings it on. Time runs on — an unheard matter
-			# never stops the clock; the kernel holds it, and any chapter beat behind
-			# it, until it is heard.
+		__hold_for_story()   # before another day of the same frame can begin
+		if host.session.kernel.state.pending_event != null and not __story_waits():
+			# An ambient event waits on the table as its presenter's matter: the screen stays, the
+			# presenter's miniature is marked and the bubble rises under it; a click on them brings
+			# it on. Time runs on meanwhile.
 			if host.reign_screen() != null:
 				var seal := host.reign_screen().council_handle() as WaxSeal
 				if seal != null:

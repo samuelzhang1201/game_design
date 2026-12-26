@@ -12,7 +12,8 @@
 
 - Time runs in **days**. The top bar's clock has pause, play, `2x` and `4x`; **Space** pauses and resumes. A new or loaded reign starts paused. There is no End Turn, and an order never starts the clock.
 - The thirtieth day ends the **month**: taxes and goods are settled, ministers' concerns are scanned, and an event may come up.
-- **An event does not stop the clock.** It waits with the councillor who brings it, whose portrait beside the council's seal is marked, until you click them. No other event comes while one waits.
+- **The main story comes to you.** Each of its events opens the talk by itself, and the clock stands still until you have answered; then it goes on as it was. If you are in a battle's window, a report or another screen, the event opens as soon as you are done there.
+- **Every other event waits.** The councillor who brings it has a marked portrait beside the council's seal until you click them, and the clock runs on. No second one comes while one waits; if an event of the main story comes up first, the waiting one comes again in a later month.
 - Some things do stop it: a spy's report opening, the first contact of a battle, a decision on a battlefield, and the WAR ROOM, the LEDGER and the recruitment window while they are open. Start it again yourself, except after a battle's first contact: Continue runs it on.
 - The **news slip** between the two groups of tabs reports the month's close, building progress, couriers and who waits for you. **Log** opens its history.
 
@@ -37,7 +38,7 @@
 | **Esc** | give up an order you are aiming |
 
 - A card's **Ask the Council** puts a question about it in the order box; you send it.
-- The card of a **province of yours** builds a granary for the realm.
+- The card of a **province of yours** builds a granary for the realm, and the province's **road**: your own manors there bring you more gold, and the card says how much before you pay.
 - A **house's name** on a card opens that house's page. A country's **stance** opens that realm's page: gifts, tribute and loans. Your own realm's page holds the crown's debts, and names whoever sits in your cells: click a name to let them go.
 - When lords band together against you, a letter says so. **Open the faction's page** from it: who stands in it, how far each will go and why, what it asks for, and what would weaken it. You can give it what it asks, all or half, or buy a member away. A member who thinks better of you cools without being paid, month by month.
 

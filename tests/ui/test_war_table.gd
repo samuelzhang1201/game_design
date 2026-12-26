@@ -173,47 +173,7 @@ func test_a_councillor_miniature_opens_an_audience() -> void:
 	await wait_process_frames(2)
 	assert_true(r.current_screen is CourtScreen, "waving them on returns to the court")
 
-## After the opening narration the reign does not run into
-## its first event; the event waits on the table with its presenter marked,
-## and clicking the presenter brings it before the crown.
-func test_the_first_event_waits_with_its_presenter() -> void:
-	var r := _root()
-	await wait_process_frames(2)
-	r.begin_new_reign()
-	await wait_process_frames(2)
-	assert_not_null(session.kernel.state.pending_event, "the chapter's first event is pending")
-	var stage := r.current_screen as ConversationScene
-	assert_not_null(stage, "the narration plays first")
-	assert_true(stage.current_beat() is OpeningNarration.Page)
-	# The narration is paged: press its lone option (Continue, Ready on the
-	# last page) as it shows, until the table is laid.
-	for _i in 40:
-		var st := r.current_screen as ConversationScene
-		if st == null or not st.current_beat() is OpeningNarration.Page:
-			break
-		assert_false(st.continue_button().visible, "a page turns by its option, not the talk's Continue")
-		var options := st.reply_buttons()
-		assert_eq(options.size(), 1, "a narration page has one option")
-		var option: Button = options[0]
-		await wait_until(func() -> bool: return ConversationScene.surfaced(option), 5.0)
-		assert_true(ConversationScene.surfaced(option), "the page's option shows")
-		option.pressed.emit()
-		await wait_process_frames(2)
-	var court := r.current_screen as CourtScreen
-	assert_not_null(court, "after the narration, the table — not the event")
-	var presenter := ConversationBeats.event_presenter(session.kernel.state, session.kernel.data)
-	assert_eq(presenter, String(session.kernel.state.council["chancellor"]), "the Chancellor presents events")
-	var seal := court.council_handle() as WaxSeal
-	seal.refresh()
-	assert_has(seal.waiting_ids(), presenter, "marked as having a matter")
-	assert_eq(seal.bubble_for(), presenter, "the cream bubble rises under the presenter")
-	assert_true(seal.get_node("Bubble").visible)
-	seal.councillor_chosen.emit(presenter)
-	await wait_process_frames(2)
-	stage = r.current_screen as ConversationScene
-	assert_true(stage.current_beat() is ConversationBeats.OfEvent, "the event stands in the window")
-
-## A matter with nobody to bring it could never be opened: with the Chancellor
+## With the Chancellor
 ## gone from the court, the Steward brings what was the Chancellor's.
 func test_the_steward_brings_matters_when_the_chancellor_is_gone() -> void:
 	var repo: DataRepository = session.kernel.data
@@ -261,7 +221,7 @@ func test_the_stewards_accounts_lead_to_a_manors_card() -> void:
 	assert_eq(court.detail_panel().shown_manor(), site, "on the manor where the mill can stand")
 
 
-## An event does not take the
+## An ambient event does not take the
 ## screen — the table stays and the event's presenter (event_presenters.csv by
 ## id, then category) is marked; and an unheard matter never stops time — days pass and the matter still waits.
 func test_a_months_event_waits_on_the_table_while_time_runs() -> void:

@@ -20,7 +20,8 @@ Right now the loop is: player types → parse → execute → narrate. Adding th
 the clock runs day by day; the 30th day's end is the tick (the month's settlement)
   → [KERNEL] concern scan: which metrics crossed a threshold in whose domain
   → [KERNEL] advisor heuristics generate concrete suggested actions
-  → [KERNEL] event roll — an event waits with the councillor who brings it; the clock runs on
+  → [KERNEL] event roll — one of the main story opens by itself and the clock stands until it is
+       answered; an ambient one waits with the councillor who brings it, and the clock runs on
   → [TEMPLATES] ministers voice their concerns and pitch their suggestions
        (trait-tinted lines from data/council/templates.csv, no API call)
   → PLAYER responds on the talk sheet — click a suggestion, or type freely
@@ -115,7 +116,7 @@ A minister's button is never the only way to an order: what he proposes can be g
 | Walling a town (`TOWN_WALL`) | the card of an open town of the realm |
 | Drilling the army (`LEVY_RAISE`) | the menu of any land regiment of the realm; it is the whole army that drills |
 | A granary (`BUILD_ECONOMIC`) | the card of any province of the realm; it fills the stores of the whole realm |
-| A road (`BUILD_ECONOMIC`) | none yet: it brings the realm nothing (#1656) |
+| A road (`BUILD_ECONOMIC`) | the card of the province it is built in (`MANOR_SYSTEM.md`, "A province's road") |
 | The Spymaster's whisperers (`SPY_MISSION`) | his own page |
 | Filling a seat (`RECRUIT_COURTIER`) | the empty chair in the council's row by the seal, shown while somebody can be asked to it |
 

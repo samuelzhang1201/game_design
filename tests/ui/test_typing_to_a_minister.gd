@@ -41,6 +41,7 @@ func test_words_typed_before_the_first_month_closes_are_answered() -> void:
 func test_the_text_box_opens_again_in_a_loaded_reign() -> void:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
+	clear_event()
 	assert_true(session.run(&"save_campaign", [session.save_path, 1]))
 	var root: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(root)
@@ -55,6 +56,6 @@ func test_the_text_box_opens_again_in_a_loaded_reign() -> void:
 	root.audience_with(String(session.kernel.state.council["marshal"]))
 	await wait_process_frames(2)
 	var stage := root.current_screen as ConversationScene
-	stage.free_text_field().text_submitted.emit("And bar it.")
-	assert_true(stage.free_text_field().editable, "in an audience")
+	stage.text_box().text_submitted.emit("And bar it.")
+	assert_true(stage.text_box().editable, "in an audience")
 	assert_eq(model.asked.size(), 2)
