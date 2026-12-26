@@ -72,8 +72,11 @@ func __place_of(req: ActionRequest) -> String:
 		"ROYAL_RELIEF":
 			if RealmCards.card(data, state, data.resolve_realm("player_realm")).actions.any(same):
 				return "the realm's page"
+		"TOWN_WALL":
+			if MapCards.burg_card(data, state, String(req.params["town"])).actions.any(same):
+				return "the town's card"
 		RealmOrders.WORKS:
-			if MapCards.province_card(data, state, __home()).actions.any(same):
+			if MapCards.province_card(data, state, String(req.params.get("province", __home()))).actions.any(same):
 				return "the province's card"
 		RealmOrders.DRILL:
 			return "the army's menu" if same.call(RealmOrders.drill(data)) else ""
@@ -117,8 +120,7 @@ func test_whatever_a_minister_may_propose_has_another_place() -> void:
 		codes[req.action_code] = true
 		if __place_of(req) == "":
 			homeless[SuggestionGenerator.order_key(req)] = true
-	# a road brings the realm nothing yet (#1656), so no place offers it
-	assert_eq(homeless.keys(), ["BUILD_ECONOMIC:road"], "orders only a minister's button gives")
+	assert_eq(homeless.keys(), [], "orders only a minister's button gives")
 	for code: String in [RealmOrders.DRILL, RealmOrders.WORKS, RealmOrders.WHISPERS, CouncilSeats.RECRUIT, "GOODS_BUY",
 			"GOODS_SELL", "GOODS_GIVE", CourierOrder.Decree.ACTION]:
 		assert_true(codes.has(code), "premise: %s is among what they may propose" % code)
@@ -190,7 +192,6 @@ func test_a_granary_is_built_from_the_provinces_card() -> void:
 	assert_string_contains(granary.text.to_upper(), "GRANARY — 60 GOLD")
 	assert_string_contains(granary.tooltip_text, "The crown's stores gain 60 civil goods")
 	assert_false(granary.disabled)
-	assert_null(__works(panel, "road"))
 	var before: Dictionary = __state().metrics.duplicate()
 	granary.pressed.emit()
 	await wait_process_frames(2)
@@ -199,6 +200,26 @@ func test_a_granary_is_built_from_the_provinces_card() -> void:
 	assert_eq(__news.size(), 1)
 	assert_true(__works(panel, "granary").disabled, "the card is drawn again")
 	assert_string_contains(__works(panel, "granary").tooltip_text, "Too soon")
+
+
+func test_a_road_is_built_from_the_card_of_its_province() -> void:
+	session.fixture(func(s: GameState) -> void: s.metrics["lord_gold"] = 60000.0)
+	var province := ProvinceRoads.sites(__data(), __state())[0]
+	var price := ProvinceRoads.price_of(__data(), __state(), province)
+	var gain := ProvinceRoads.gain_of(__data(), __state(), province)
+	var says := func() -> String: return Words.text(__data(), __state(), MapCards.province_card(__data(), __state(), province).fact("road").text)
+	assert_eq(says.call(), "None. It would bring %d gold a month" % gain)
+	var panel := MapDetailPanel.create()
+	add_child_autofree(panel)
+	panel.show_province(province)
+	var road := __works(panel, "road")
+	assert_eq(road.text.to_upper(), "ROAD — %s GOLD" % Msg.grouped(price))
+	assert_string_contains(road.tooltip_text, "bring you %d gold more a month" % gain)
+	road.pressed.emit()
+	await wait_process_frames(2)
+	assert_eq(__state().metrics["lord_gold"], 60000.0 - price)
+	assert_null(__works(panel, "road"), "a province has its road once")
+	assert_string_contains(says.call(), "%d gold a month, since Spring" % gain)
 
 
 func test_no_works_are_offered_abroad() -> void:

@@ -534,7 +534,8 @@ func _fill_orders(card: FactCard) -> void:
 		_actions.add_child(button)
 		# Foreign land's facts read "—", and the way to learn them stands
 		# close by: the spy is its first order.
-		if card is FactCard.Land and (card as FactCard.Land).known == "basic" and code == "SPY_SEND":
+		if card is FactCard.Land and (card as FactCard.Land).known == "basic" and code == "SPY_SEND" \
+				and card.kingdom_code != data.resolve_realm("player_realm"):
 			_actions.move_child(button, 0)
 	if not builds.is_empty():
 		card_slots.add_menu(builds, _actions)

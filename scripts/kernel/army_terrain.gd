@@ -102,10 +102,10 @@ static func held_town_of(repo: DataRepository, reg: Unit, state: GameState = nul
 	return town
 
 ## The works a unit fights from: "citadel", "walls" or "town" for the best the
-## town whose SEAT it holds has (ArmySeats.seated_in, Burg.works), "" in the field and in a camp round a town.
+## town whose SEAT it holds has (ArmySeats.seated_in, TownWalls.works_of), "" in the field and in a camp round a town.
 static func works_of(repo: DataRepository, reg: Unit, state: GameState = null) -> String:
 	var town := ArmySeats.seated_in(repo, state, reg.regiment_code)
-	return repo.burgs[town].works() if town != "" else ""
+	return TownWalls.works_of(repo, state, town) if town != "" else ""
 
 ## An arm's modifier on a terrain, per mille (1000 when the table has no
 ## row); the town's works (data/army/army_town_defence.csv) multiply onto it for

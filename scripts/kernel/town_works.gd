@@ -1,7 +1,7 @@
 class_name TownWorks
 extends RefCounted
 ## What a town's works mean in a siege: a row of data/battle/siege_tactics.csv
-## (TownMilitia.works_of_town).
+## (TownWalls.works_of).
 
 var works := ""           ## town, walls, citadel
 var stores_days := 0      ## the food it opens a siege with

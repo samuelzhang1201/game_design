@@ -26,7 +26,7 @@ func _walled(defenders: int) -> Dictionary:
 	towns.sort()
 	var town := ""
 	for t: String in towns:
-		if MapOwnership.town_holder(repo, s, t) == raider and TownMilitia.works_of_town(repo, t) == "walls":
+		if MapOwnership.town_holder(repo, s, t) == raider and TownWalls.works_of(repo, s, t) == "walls":
 			town = t
 			break
 	assert_ne(town, "", "a walled raider town")
@@ -183,7 +183,7 @@ func test_an_open_town_is_not_bombarded() -> void:
 	towns.sort()
 	var town := ""
 	for t: String in towns:
-		if MapOwnership.town_holder(repo, s, t) == raider and TownMilitia.works_of_town(repo, t) == "town":
+		if MapOwnership.town_holder(repo, s, t) == raider and TownWalls.works_of(repo, s, t) == "town":
 			town = t
 			break
 	assert_ne(town, "", "an open raider town")

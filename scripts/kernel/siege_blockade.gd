@@ -64,13 +64,13 @@ static func need(repo: DataRepository, state: GameState, town: String) -> int:
 
 
 ## The stores a town with no TownStores opens with: need x stores_days of its
-## works (TownMilitia.works_of_town); 0 for a crown town (TownStores feeds it).
+## works (TownWalls.works_of); 0 for a crown town (TownStores feeds it).
 static func opening_stores(repo: DataRepository, state: GameState, id: String) -> int:
 	var rec: Siege = state.sieges[id]
 	var town := rec.town
 	if rec.defender == repo.resolve_realm("player_realm"):
 		return 0
-	var days := TownMilitia.works_rule(repo, town).stores_days
+	var days := TownMilitia.works_rule(repo, state, town).stores_days
 	return need(repo, state, town) * days
 
 

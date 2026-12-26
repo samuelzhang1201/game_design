@@ -38,7 +38,7 @@
 | **Esc** | give up an order you are aiming |
 
 - A card's **Ask the Council** puts a question about it in the order box; you send it.
-- The card of a **province of yours** builds a granary for the realm.
+- The card of a **province of yours** builds a granary for the realm, and the province's **road**: your own manors there bring you more gold, and the card says how much before you pay.
 - A **house's name** on a card opens that house's page. A country's **stance** opens that realm's page: gifts, tribute and loans. Your own realm's page holds the crown's debts, and names whoever sits in your cells: click a name to let them go.
 - When lords band together against you, a letter says so. **Open the faction's page** from it: who stands in it, how far each will go and why, what it asks for, and what would weaken it. You can give it what it asks, all or half, or buy a member away. A member who thinks better of you cools without being paid, month by month.
 
@@ -90,7 +90,7 @@
 - Two ministers may **fall out over what you have just decided**. If it happens while you talk, they come to the talk sheet at once; otherwise both portraits beside the seal are marked and a letter tells you. **Click either** to hear the one and then the other, and rule there, or rule from the letter: take a side, and the one gains what the other loses; take neither, or leave them a month, and it costs you a little with both. What you decided stands either way.
 - People at court make **rivals and friends** of their own, from what you decide and from who sits where. A letter tells you and says why; the reason stays in their dossiers and on the LEDGER.
 - **MISSIVE** is the board of every letter, in four columns by how far it can be believed, from ground truth to rumour. The number on the tab counts letters you have not seen. **Show on Map** goes to the place.
-- **WAR ROOM** lays the front on a table. Choose blue (yours) or red (theirs; **Tab** switches) and draw with the tools, keys **1** to **4**. An arrow (**1**) drawn for selected regiments of yours is a march: it stays a **draft**, with no courier and no fee, until you seal the council's resolutions. Leaving with drafts on the table asks what to do with them.
+- **WAR ROOM** lays the front on a table. Choose blue (yours) or red (theirs; **Tab** switches) and draw with the tools, keys **1** to **4**. An arrow (**1**) drawn for selected regiments of yours is a march: it stays a **draft**, with no courier and no fee, until you seal the council's resolutions. Where it ends at a town of a realm you are at war with, you may choose **Besiege** instead, if you have a report of the town (a spy brings one). Select a unit that lies before the town and its folio has the siege's page: divide the men among the blockade, the guns, the siege engines and the ladders, and order the storm once there is a way in. Leaving with drafts on the table asks what to do with them.
 - **LEDGER** draws the realm as stars and the links between them: money, war, court and intelligence, as far as you know. Click a star for its card, double-click to open it up, right-click for its orders, or search by name.
 
 ## Other keys

@@ -183,7 +183,7 @@ func test_crown_record_storms_only_by_order() -> void:
 	rec.touch()
 	rec.quiet_days = 100
 	rec.breach = true
-	assert_true(SiegeStorm.possible(repo, rec), "the town can be stormed")
+	assert_true(SiegeStorm.possible(repo, s, rec), "the town can be stormed")
 	HostSieges.settle_day(repo, s, [])
 	assert_false(rec.assault_due, "no assault without an order")
 	assert_false(rec.assault)
@@ -295,6 +295,7 @@ func test_raised_flag_gives_the_town_battle_with_the_crown_attacking() -> void:
 	var id := _crown_besieges(s, town, f.crown)
 	Siege.edit_of(s, id).owe_assault(true)
 	Siege.edit_of(s, id).arm_assault(true)
+	SiegeStorm.day(repo, s, [])
 	BattleContacts.detect_contacts(repo, s)
 	assert_eq(s.battles.size(), 1, "one battle a town")
 	if s.battles.size() == 1:

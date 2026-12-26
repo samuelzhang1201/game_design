@@ -13,9 +13,10 @@ var near := ""   ## 26 km from the town
 var far := ""    ## 60 km from it
 
 
-## `works`: "town" (an open one), "walls" or "citadel". No regiment stands in it.
-func _init(works := "town") -> void:
-	repo = SuiteData.open_country(SuiteData.repo())
+## `works`: "town" (an open one), "walls" or "citadel". No regiment stands in it. `data`: a session's own,
+## when its kernel is to hold the siege.
+func _init(works := "town", data: DataRepository = null) -> void:
+	repo = SuiteData.open_country(data if data != null else SuiteData.repo())
 	state = SuiteData.campaign(repo, 7)
 	state.ai_hosts.clear()
 	state.foes.clear()
@@ -25,7 +26,7 @@ func _init(works := "town") -> void:
 	near = kings[0]
 	far = kings[1]
 	__stand_before(__enemy_town(func(code: String) -> bool:
-		return repo.burgs[code].works() == works and __garrison(code).is_empty() \
+		return TownWalls.works_of(repo, state, code) == works and __garrison(code).is_empty() \
 			and not SiegeSystem.taken_cells(repo, state, code).is_empty()))
 	repo.balance["king_command_radius_m"] = 100000.0
 	state.metrics["treasury"] = 1000

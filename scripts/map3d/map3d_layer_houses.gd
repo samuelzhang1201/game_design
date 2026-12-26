@@ -137,7 +137,7 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 	if aprons: aprons.bind(ctx, cam, self)
 	if streets: streets.bind(ctx, cam, self)
 	if quays: quays.bind(ctx, self)
-	if walls: walls.bind(ctx, self)
+	if walls: walls.bind(ctx, game, self)
 	if fires: fires.bind(ctx, cam, qual, self, walls)
 	if farms: farms.bind(ctx, cam, self)
 	if national_flags: national_flags.bind(ctx, cam, game, self)

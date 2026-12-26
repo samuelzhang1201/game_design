@@ -98,7 +98,8 @@ const COMPUTED := ["chronicle.story.", "chronicle.stage.", "chronicle.end.",
 	"army.strength.", "army.compass.", "map.town_group.", "map.town_type.", "map.town_works.", "map.province_form.", "map.realm_form.", "ui.skill.", "ui.skill_short.",
 	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.", "aid.occasion.", "ui.talk.opinion_word.", "ui.talk.costs_from.", "hazard.label.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_", "battle.duel.fate.", "battle.duel.worst.", "battle.duel.odds.",
-	"news.siege.", "revolt.reason.", "letter.text.revolt_", "battle.tactic.name.", "battle.tactic.about.", "battle.tactic.foe.", "ui.battle.tactics."]
+	"news.siege.", "revolt.reason.", "letter.text.revolt_", "battle.tactic.name.", "battle.tactic.about.", "battle.tactic.foe.", "ui.battle.tactics.",
+	"siege.tactic."]
 ## The keys that only a save's history still holds, and what holds each (docs/design/I18N.md §3):
 ## they stay in every table, and the code names them no more.
 const RETIRED: Dictionary[String, String] = {
@@ -325,6 +326,7 @@ const CODE_PARAMS := {
 	"ui.map.army.halt_pencilled|regiment": "the regiment's code: the news bar words the line again",
 	"ui.map.army.march_pencilled|regiment": "the regiment's code: the news bar words the line again",
 	"ui.map.army.refused_one|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.siege_pencilled|town": "the town's code: the news bar words the line again",
 	"ui.map.army.waypoints_left_out|regiment": "the regiment's code: the news bar words the line again",
 	"ui.map.army.will_set_out|regiment": "the regiment's code: the news bar words the line again",
 	"ui.news.built|building": "the work's building code",
@@ -336,6 +338,8 @@ const CODE_PARAMS := {
 	"ui.battle.parley.effect_morale|regiment": "the unit's code, a duel effect's `who`",
 	"ui.battle.parley.effect_opinion|character": "the person's id, a duel effect's `who`",
 	"ui.battle.parley.effect_prestige|character": "the person's id, a duel effect's `who`",
+	"ui.war.deploy.besiege|town": "the besieged town's code",
+	"ui.war.siege.title|town": "the besieged town's code",
 	"ui.map.yield.produce|good": "the good's code",
 	"ui.shell.report_in|season": "the season's code, from the report's title",
 }
@@ -440,6 +444,8 @@ func test_every_code_word_is_in_the_table() -> void:
 			want.append("battle.tactic.%s.%s" % [part, tactic])
 	for sure: int in 3:
 		want.append("ui.battle.tactics.hint_%d" % sure)
+	for tactic: String in AiDoctrine.SIEGE_TACTICS:
+		want.append("siege.tactic." + tactic)
 	want.append_array(["ui.battle.tactics.strong", "ui.battle.tactics.weak"])
 	for phase: String in BattleOrderRule.PHASES:
 		want.append("battle.phase." + phase)

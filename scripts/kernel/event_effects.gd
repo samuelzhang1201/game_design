@@ -329,6 +329,16 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# could answer the rebels
 				Revolts.give_start(state, int(p[1]))
 				results.append(Effect.Deed.new("revolt_start"))
+			"revolt_go_home":
+				# revolt_go_home:<who>:<reason> — his house leaves the revolt with its land
+				# and men, or the house that goes least far where his is not in arms; never the last
+				var home := Revolts.send_home(data, state, p[1], why)
+				if home != "":
+					results.append(Effect.Deed.new("revolt_go_home", home, "", why))
+			"revolt_march":
+				# revolt_march:<reason> — the rebels' host, still waiting, sets out today
+				if RevoltHostage.let_loose(data, state):
+					results.append(Effect.Deed.new("revolt_march", state.revolt.faction, "", why))
 			"revolt_end":
 				# revolt_end:<won|lost|terms>:<reason> — the war is over by an answer
 				# of the king's; nothing where none is fought
@@ -382,7 +392,7 @@ static func __answer_loan(data: DataRepository, state: GameState, called: CrownL
 const REASON_AT := {"metric": 3, "gold": 2, "law": 3, "world": 3, "attribute": 4, "opinion": 3,
 	"rel": 4, "leave_court": 2, "return_court": 2, "hold": 2, "free": 2, "die": 2, "harvest_works": 1,
 	"faction_join": 4, "go_over": 4, "faction_commit": 4, "faction_leave": 3, "faction_end": 2,
-	"faction_depose": 2, "revolt_end": 2}
+	"faction_depose": 2, "revolt_end": 2, "revolt_go_home": 2, "revolt_march": 1}
 
 
 ## Op `n`'s own reason: its line of the table, the text as written when no table

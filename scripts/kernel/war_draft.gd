@@ -1,13 +1,14 @@
 class_name WarDraft
 extends StateRecord
-## An order pencilled on the WAR ROOM's table for one regiment: a march or a halt, no fee and no
+## An order pencilled on the WAR ROOM's table for one regiment: a march, a march to besiege a town, or a halt, no fee and no
 ## courier until the council seals it (WarDrafts). `state.war_drafts`, saved, in whole metres.
 
 const MARCH := "march"
 const GARRISON := "garrison"
 
 const ALWAYS: Array[String] = ["order", "dest_x_m", "dest_y_m", "tick", "day", "refused"]
-const SOMETIMES: Array[String] = ["hold", "front", "waypoints_m", "carry_days", "supply_town", "supply_rate"]
+const SOMETIMES: Array[String] = ["hold", "front", "waypoints_m", "carry_days", "supply_town", "supply_rate",
+	"besieged"]
 
 
 ## The stance taken where the march arrives, or at once for a halt.
@@ -31,7 +32,15 @@ var front := ""                          ## the front's stroke it was pencilled 
 var waypoints_m: Array[Vector2i] = []    ## in order; saved as pairs
 var carry_days := -1                     ## the load it should carry, -1 leaves it alone
 var supply_town := ""                    ## the town to supply it from, "" leaves its line alone
+var besieged := ""                       ## the town a march is to besiege, "" for any other march
 var supply_rate := 1000                  ## the per-mille asked of that town; saved with it
+
+
+## A march to besiege `town`. The regiment finds its own way: the order names the town alone.
+static func siege(repo: DataRepository, town: String) -> WarDraft:
+	var d := march(repo, repo.burgs[town].at)
+	d.besieged = town
+	return d
 
 
 ## A march to `to_px` by `way_px` (pack px, in order).

@@ -82,7 +82,7 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 		storm_town = town if town != "" else _storming_town(state, code)
 	else:
 		held_town = town if town != "" else _held_town(state, code)
-	var storm_works := repo.burgs[storm_town].works() if storm_town != "" else ""
+	var storm_works := TownWalls.works_of(repo, state, storm_town) if storm_town != "" else ""
 	var storm_weight := 0
 	var storm_arms: Array[String] = []
 	var siege := _besieged_works(repo, state, code, held_town)
@@ -171,7 +171,7 @@ static func _besieged_works(repo: DataRepository, state: GameState, code: String
 	if town == "":
 		return {}
 	var rec := Siege.at_town(state, town)
-	var works := repo.burgs[town].works()
+	var works := TownWalls.works_of(repo, state, town)
 	if rec == null or works == "town" or not code in ArmyGround.defenders_of(repo, state, town):
 		return {}
 	return {"works": works, "integrity": rec.standing_integrity(),
