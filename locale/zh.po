@@ -999,7 +999,7 @@ msgstr "敌军占得先手：第一轮实力 +{percent}%。"
 
 msgid "battle.rite.price.raise"
 msgid_plural "battle.rite.price.raise"
-msgstr[0] "{n} 名名望相当的将领对你的好感减少 {amount}。"
+msgstr[0] "{n} 位名望相当的将领对你的好感减少 {amount}。"
 
 msgid "battle.rite.price.strike"
 msgstr "正统性 −{legitimacy}，骑士风尚 −{chivalry}，朝中虔诚正直之士好感 −{amount}。此敌不再与你谈判。"
