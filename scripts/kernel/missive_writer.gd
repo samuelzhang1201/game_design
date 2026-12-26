@@ -343,7 +343,7 @@ static func _militia_fact(repo: DataRepository, state: GameState, e: Dictionary)
 			"prisoners": int(e["prisoners"]), "unit": _unit_label(repo, state, to)}))
 
 
-## One line of siege news: `letter.battle.<kind>` (siege_begin, siege_starving,
+## One line of siege news: `letter.battle.<kind>` (siege_begin as siege_sat_down, siege_starving,
 ## siege_breached, siege_ladders, siege_repulsed (siege_repulsed_ladders when
 ## the besiegers lost theirs in it), siege_fallen (siege_fallen_slain when no one of the
 ## garrison marched out), siege_lifted, siege_liberated) with
@@ -354,6 +354,8 @@ static func _siege_fact(repo: DataRepository, e: Dictionary) -> Missive.Fact:
 		kind = "siege_fallen_slain"     # no one of the garrison left to march out
 	if kind == "siege_repulsed" and bool(e.get("ladders", false)):
 		kind = "siege_repulsed_ladders"
+	if kind == "siege_begin":
+		kind = "siege_sat_down"
 	var town := String(e["town"])
 	var vars := {"town": repo.burg_label(town), "defend": int(e.get("defend", 0)), "days": int(e.get("days", 0)),
 		"ways": int(e.get("ways", 0)), "closed": int(e.get("closed", 0))}

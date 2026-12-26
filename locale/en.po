@@ -16049,8 +16049,9 @@ msgstr "{unit} sights {realm}'s {foe_arm}, the {foe}, near {place}, {doing}: abo
 msgid "letter.battle.scout_title"
 msgstr "Our scouts report"
 
+#. Only the letters of older saves hold it; siege_sat_down is the line now.
 msgid "letter.battle.siege_begin"
-msgstr "{raider_realm}'s host has closed round {town}, against the garrison's strength of {defend}. It holds {closed} of the {ways} ways into the town."
+msgstr "{raider_realm}'s host has closed round {town}, against the garrison's strength of {defend}. The town gives way {gain} in a thousand a day."
 
 msgid "letter.battle.siege_breached"
 msgstr "{raider_realm}'s engines have broken the walls of {town}. The host can storm through the breach on any day."
@@ -16075,6 +16076,9 @@ msgstr "The storm of {town} is thrown back, and {raider_realm}'s host returns to
 
 msgid "letter.battle.siege_repulsed_ladders"
 msgstr "The storm of {town} is thrown back. {raider_realm}'s host has lost its ladders and must make new ones before it can come over the walls again."
+
+msgid "letter.battle.siege_sat_down"
+msgstr "{raider_realm}'s host has closed round {town}, against the garrison's strength of {defend}. It holds {closed} of the {ways} ways into the town."
 
 msgid "letter.battle.siege_starving"
 msgstr "{town}'s stores are spent. {raider_realm}'s host will not wait for better odds against hungry men."
