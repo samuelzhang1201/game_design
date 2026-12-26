@@ -186,7 +186,7 @@ static func walk_figure(repo: DataRepository, piece: Map3DPiece, child: Map3DPie
 				Map3DBattleWalk.paced_s(at.xz.distance_to(xz), k, child.build.clip_s, child.build.stride_m, walk.s))
 		else:  # its block's walk: `place` gives every walk begun with it the longest one's length
 			walk.need = Map3DBattleWalk.walk_in_s([at.xz.distance_to(xz)], [at.delay], k,
-				child.build.clip_s, child.build.stride_m, 0.0) \
+				child.build.clip_s, child.build.stride_m, 0.0, repo.bal("map3d_battle_pace_least_mps")) \
 				/ Map3DBattleWalk.walk_share(at, xz, yaw, child.build.stand_deg)  # its turns in place take their share
 		fig.walk = walk
 	var from := walk.from  # a lane sets off its `delay`, a share of the walk, late
@@ -201,7 +201,7 @@ static func walk_figure(repo: DataRepository, piece: Map3DPiece, child: Map3DPie
 ## the last of them has turned into his way, and keep the pace of their slowest arm; those of one block
 ## are as long on their way as its farthest man. So a crowd closes into its block evenly, and two lines
 ## that will stand apart never pass through each other, though one of them walks back from the foe.
-static func set_off_together(state: GameState, pieces: Dictionary) -> void:
+static func set_off_together(repo: DataRepository, state: GameState, pieces: Dictionary) -> void:
 	if state == null:
 		return
 	for battle: Battle in state.battles:
@@ -213,7 +213,7 @@ static func set_off_together(state: GameState, pieces: Dictionary) -> void:
 				blocks.append(piece)
 		var slowest := INF
 		for piece in blocks:
-			slowest = minf(slowest, _pace(piece))
+			slowest = minf(slowest, _pace(repo, piece))
 		var turned := 0.0  # seconds until the last of them has turned into its way
 		for piece in blocks:
 			var on_foot := 0.0  # seconds its farthest man walks, his turns left out
@@ -232,10 +232,12 @@ static func set_off_together(state: GameState, pieces: Dictionary) -> void:
 				walk.from.delay = wait / walk.s if walk.s > 0.0 else 0.0
 
 
-## The ground `piece`'s men cover a second at their MARCH's own pace, world metres.
-static func _pace(piece: Map3DPiece) -> float:
+## The ground `piece`'s men cover a second as they walk into their block, world metres: at their MARCH's own pace,
+## or the foot's when that is slower.
+static func _pace(repo: DataRepository, piece: Map3DPiece) -> float:
 	var figure := piece.battle.groups[0].figure.build if not piece.battle.groups.is_empty() else null
-	return figure.stride_m * figure.node.scale.x / figure.clip_s if figure != null and figure.clip_s > 0.0 else 0.0
+	return Map3DBattleWalk.pace(figure.node.scale.x, figure.clip_s, figure.stride_m, repo.bal("map3d_battle_pace_least_mps")) \
+		if figure != null else 0.0
 
 
 ## The share of the man `child`'s walk that he walks, his turns in place left out.
