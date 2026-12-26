@@ -102,6 +102,23 @@ func test_the_talks_card_holds_the_order_too() -> void:
 	assert_string_contains(__note(c), "will write by")
 
 
+## The column keeps its width whatever the card says: the talk box beside it is placed by it.
+func test_the_orders_fit_the_talks_column() -> void:
+	var c: ConversationScene = load("res://scenes/screens/conversation.tscn").instantiate()
+	add_child_autofree(c)
+	c.start([ConversationBeats.OfSummary.new()], TickReport.new())
+	var column := c.get_node("%MinisterPanel") as Control
+	for language: String in ["en", "zh"]:
+		TranslationServer.set_locale(language)
+		for who: String in [ANSEL, QUEEN]:
+			c.dossier.show_speaker(who, "x")
+			c.show_person_card(true)
+			__order_button(c, Punishments.IMPRISON).pressed.emit()
+			await wait_process_frames(2)
+			assert_true(__order_button(c, Punishments.EXILE).is_visible_in_tree())
+			assert_lte(column.get_combined_minimum_size().x, column.offset_right - column.offset_left, "%s, %s" % [who, language])
+
+
 ## The whole way in the game: a name on a house's page opens the person's own.
 func test_a_name_on_the_houses_page_opens_the_persons() -> void:
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
