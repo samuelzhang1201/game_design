@@ -102,6 +102,9 @@ msgstr "W"
 msgid "army.facing"
 msgstr "{point} ({bearing}°)"
 
+msgid "army.folio.besieging"
+msgstr "Besieging {town}"
+
 msgid "army.folio.heading_for"
 msgstr "{mark} — the ranks are {band}"
 

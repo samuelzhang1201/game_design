@@ -86,6 +86,9 @@ msgstr "西"
 msgid "army.facing"
 msgstr "{point}（{bearing}°）"
 
+msgid "army.folio.besieging"
+msgstr "正在围攻{town}"
+
 msgid "army.folio.heading_for"
 msgstr "{mark} — 将士{band}"
 
