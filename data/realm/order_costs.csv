@@ -57,6 +57,7 @@ DUES_FORGIVE,gold:-2:the letter under the great seal,1,
 HOUSE_SUMMON,none,0,the ordinary courier's fee (courier_kinds) is charged by the order itself
 HOUSE_COUNTER,none,0,"the offer itself is the cost: its gold, the manor or the dues struck out"
 HOUSE_SEND_HOME,none,0,the house's men leave the king's hand
+CROWN_SEND_HOME,none,0,"the marshal's regard, from its signature; no gold, so that a king with an empty treasury can give it"
 REALM_GIFT,none,0,the gift itself is the cost: its gold
 TRIBUTE_SET,gold:-2:the letter under the great seal,1,the tribute's own gold is paid each month at the month's end
 LOAN_BORROW,gold:-2:the letter under the great seal,1,the loan itself is repaid with the lender's gift at its term

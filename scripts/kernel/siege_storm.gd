@@ -1,9 +1,42 @@
 class_name SiegeStorm
 extends RefCounted
 ## How a town is stormed: which of a host's columns go in, which defenders meet them, and how
-## the stormers reach them. SiegeSystem says when a storm is owed and what it wins.
+## the stormers reach them; when a town can be stormed at all, and when a host wants to.
+## SiegeSystem owes the storm and says what it wins.
 
 const BEARINGS: Array[int] = [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180]
+
+
+## Whether the town of `rec` can be stormed: an open town at any time, walls and a citadel by a
+## breach or by ladders.
+static func possible(repo: DataRepository, rec: Siege) -> bool:
+	return rec.breach or SiegeTactics.ladders_ready(repo, rec)
+
+
+## Whether the leading host of record `id` storms its town tomorrow. The town can be stormed, and
+## either it starves, or the host has waited its doctrine's storm_rest_days since it sat down or last
+## stormed and its odds are at least the doctrine's storm_odds_permille.
+static func wanted(repo: DataRepository, state: GameState, id: String) -> bool:
+	var rec: Siege = state.sieges[id]
+	if not possible(repo, rec):
+		return false
+	if SiegeSystem.starving(repo, state, rec.town):
+		return true
+	var doctrine := HostMind.doctrine_of(repo, state, SiegeGround.lead_of(repo, state, rec.town))
+	return rec.quiet_days >= doctrine.storm_rest_days and odds(repo, state, id) >= doctrine.storm_odds_permille
+
+
+## The besiegers' odds, per mille, if record `id`'s town were stormed now: those who would go in, up
+## to battle_max_units, against all its defenders behind the works as they stand.
+static func odds(repo: DataRepository, state: GameState, id: String) -> int:
+	var town: String = state.sieges[id].town
+	var att := 0
+	for code: String in __stormers(repo, state, id).slice(0, int(repo.bal("battle_max_units"))):
+		att += int(BattleStrength.unit(repo, state, code, true, [], -1, 0, town).get("power", 0))
+	var def := 0
+	for code: String in ArmyGround.defenders_of(repo, state, town):
+		def += int(BattleStrength.unit(repo, state, code, false, [], -1, 0, town).get("power", 0))
+	return BattleRounds.odds_permille(att, def)
 
 
 ## The day's storms: every record whose assault flag is up and that a host besieges sends its
@@ -25,16 +58,8 @@ static func day(repo: DataRepository, state: GameState, events: Array) -> void:
 ## days are out (BattleBreak.let_go), and a column too worn to stand goes in only when no other can.
 static func __send(repo: DataRepository, state: GameState, id: String, events: Array) -> void:
 	var town: String = state.sieges[id].town
-	var point := MapManors.town_point_m(repo, town)
-	var free := func(c: String) -> bool: return Units.can_fight(repo, state, c) \
-		and state.absolute_day() > Units.record(state, c).tie.let_go_until
-	var columns := __by_distance(repo, state, SiegeGround.stationed(repo, state, id).filter(free).filter(
-		func(c: String) -> bool: return Battle.of(state, c) == null), point)
-	var fresh := columns.filter(func(c: String) -> bool: return not BattleBreak.worn(repo, state, c))
-	if not fresh.is_empty():
-		columns = fresh
-	var guards: Array = ArmyGround.defenders_of(repo, state, town).filter(free)
-	for column: String in columns:
+	var guards: Array = ArmyGround.defenders_of(repo, state, town).filter(__free.bind(repo, state))
+	for column: String in __stormers(repo, state, id):
 		var battle := BattleContacts.battle_at(state, town)
 		if battle != null and not BattleContacts.has_room(repo, state, battle, "att"):
 			break
@@ -46,6 +71,19 @@ static func __send(repo: DataRepository, state: GameState, id: String, events: A
 				continue
 			if __go_in(repo, state, battle, town, column, guard, events):
 				break
+
+
+## The columns of record `id` that would go in, nearest to the town first: the free stationed ones
+## that fight nowhere, the worn only when there is no other.
+static func __stormers(repo: DataRepository, state: GameState, id: String) -> Array:
+	var columns := __by_distance(repo, state, SiegeGround.stationed(repo, state, id).filter(__free.bind(repo, state)).filter(
+		func(c: String) -> bool: return Battle.of(state, c) == null), MapManors.town_point_m(repo, state.sieges[id].town))
+	var fresh := columns.filter(func(c: String) -> bool: return not BattleBreak.worn(repo, state, c))
+	return columns if fresh.is_empty() else fresh
+
+
+static func __free(code: String, repo: DataRepository, state: GameState) -> bool:
+	return Units.can_fight(repo, state, code) and state.absolute_day() > Units.record(state, code).tie.let_go_until
 
 
 ## `guards` with those whom battle_storm_columns attackers of `battle` can strike moved to the end.

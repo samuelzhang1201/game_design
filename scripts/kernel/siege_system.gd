@@ -10,8 +10,8 @@ extends RefCounted
 ##   progress (of 1000, on the town's record in GameState.sieges) += gain
 ##
 ## A = the besiegers' columns at the town, ArmyPower.power "attack"; D = the
-## garrison's ArmyPower.power "defend" (the town's works are inside it). Every
-## siege_assault_days days of siege the host STORMS the town: the assault is one
+## garrison's ArmyPower.power "defend" (the town's works are inside it). A host
+## STORMS the town by its doctrine, once that can be done (SiegeStorm): the assault is one
 ## battle at the town, which SiegeStorm sends its columns into while the record's
 ## `assault` flag is up; each of its rounds moves the siege by its tier's `siege`
 ## column (data/battle/battle_outcomes.csv). At 1000, or with the garrison slain to the
@@ -499,9 +499,13 @@ static func siege_day(repo: DataRepository, state: GameState, lead: String, id: 
 	rec = Siege.edit_of(state, sid)
 	if bool(a["fought"]):
 		rec.owe_assault(false)
+		rec.note_storm()
 	if bool(a["breach"]) and __holds_out(repo, state, town):
 		a["breach"] = false
 		rec.owe_assault(true)
+	if bool(a["fought"]) and not bool(a["breach"]) and not rec.assault_due \
+			and not _assault_running(state, town, hosts, units):
+		SiegeTactics.lose_ladders(state, sid)
 	if bool(a["breach"]):
 		progress = 1000
 	elif int(a["checks"]) > 0:
@@ -524,11 +528,12 @@ static func siege_day(repo: DataRepository, state: GameState, lead: String, id: 
 		_fall(repo, state, lead, id, hosts, events)
 		return []
 	# the men's plan for today (SiegeTactics), the engines and the
-	# bombardment against the repair, then the blockade's day:
+	# bombardment against the repair, the ladders, then the blockade's day:
 	# entries close, the stores move, and a starving garrison may yield
 	# under the laws, handing the town over
 	SiegeTactics.day(repo, state, sid)
 	SiegeTactics.bombard(repo, state, sid)
+	SiegeTactics.make_ladders(repo, state, sid)
 	var blockade := SiegeBlockade.day(repo, state, sid)
 	if SiegeBlockade.yields(repo, state, sid) and SiegeBlockade.hand_over(repo, state, sid).is_ok():
 		_fall(repo, state, lead, id, hosts, events, true)
@@ -555,7 +560,7 @@ static func siege_day(repo: DataRepository, state: GameState, lead: String, id: 
 	if progress >= 1000:
 		_fall(repo, state, lead, id, hosts, events)
 		return []
-	if not crown and rec.days % maxi(1, int(repo.bal("siege_assault_days"))) == 0:
+	if not crown and SiegeStorm.wanted(repo, state, sid):
 		rec.owe_assault(true)
 	# tomorrow's battles: an owed assault, or the assault still being fought
 	rec.arm_assault(rec.assault_due or _assault_running(state, town, hosts, units))

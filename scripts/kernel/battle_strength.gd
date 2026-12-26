@@ -52,9 +52,10 @@ static func combine(base: int, factors: Array[Dictionary]) -> Dictionary:
 ## With `melee` 0 or more, power counts the source's union of eligible melee (`melee`, M) and
 ## direct-fire (`firing`, J) personnel: every arm uses E = M (ranged/machinery E = M + J) in
 ## m0 = trunc(N * E * H * 1000 / (C * F)), one per-arm rounding chain, H = F - guards. `melee` < 0
-## (what the daily round uses) counts every fit head: E = F, no guards.
+## (what the daily round uses) counts every fit head: E = F, no guards. `town` names a besieged town
+## to count the unit as if it stormed or held it now; "" goes by the battle it is in.
 static func unit(repo: DataRepository, state: GameState, code: String,
-		attacking: bool, extra_factors: Array[Dictionary] = [], melee := -1, firing := 0) -> Dictionary:
+		attacking: bool, extra_factors: Array[Dictionary] = [], melee := -1, firing := 0, town := "") -> Dictionary:
 	var reg := Units.row(repo, code, state)
 	var entry := Units.record_or_start(repo, state, code)
 	if reg == null or entry == null:
@@ -75,11 +76,16 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 	var terrain := ArmyTerrain.terrain_of(repo, reg, state)
 	var works := ArmyTerrain.works_of(repo, reg, state)
 	var stance := "attack" if attacking else "defend"
-	var storm_town := _storming_town(state, code) if attacking else ""
+	var storm_town := ""
+	var held_town := ""
+	if attacking:
+		storm_town = town if town != "" else _storming_town(state, code)
+	else:
+		held_town = town if town != "" else _held_town(state, code)
 	var storm_works := repo.burgs[storm_town].works() if storm_town != "" else ""
 	var storm_weight := 0
 	var storm_arms: Array[String] = []
-	var siege := {} if attacking else _besieged_works(repo, state, code)
+	var siege := _besieged_works(repo, state, code, held_town)
 	var walls_weight := 0
 	if capacity > 0:
 		for arm: String in repo.arms:
@@ -151,14 +157,18 @@ static func _storming_town(state: GameState, code: String) -> String:
 	return battle.town if battle != null and code in battle.att.units else ""
 
 
-## The besieged works defender `code` fights from
-## ("siege works"): {works, integrity (0 with a breach), label} when it stands on the defending
-## side of a battle at a walled town with a siege record and the record's town lists it among
-## its defenders (ArmyGround.defenders_of); {} else (an open town keeps its `town` row).
-static func _besieged_works(repo: DataRepository, state: GameState, code: String) -> Dictionary:
+## The town `code` holds: the battle's town when it stands on the defending side, "" else.
+static func _held_town(state: GameState, code: String) -> String:
 	var battle := Battle.of(state, code)
-	var town := battle.town if battle != null else ""
-	if town == "" or not code in battle.def.units:
+	return battle.town if battle != null and code in battle.def.units else ""
+
+
+## The besieged works defender `code` fights from at `town`
+## ("siege works"): {works, integrity (0 with a breach), label} when it is a walled town with a
+## siege record and lists it among its defenders (ArmyGround.defenders_of); {} else (an open town
+## keeps its `town` row).
+static func _besieged_works(repo: DataRepository, state: GameState, code: String, town: String) -> Dictionary:
+	if town == "":
 		return {}
 	var rec := Siege.at_town(state, town)
 	var works := repo.burgs[town].works()
