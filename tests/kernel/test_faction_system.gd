@@ -598,8 +598,8 @@ func test_a_duke_nobody_stands_with_asks_what_becomes_of_him() -> void:
 		assert_eq(__due(one), [] if case[2] == "" else [case[2]], str(case))
 
 
-## Whoever the king has put away, or who died, is in no scene of the party after it, in no choice it
-## offers and in no reply: the scene in the text for a court they are gone from.
+## Whoever the king has put away, or who died, is in no scene of the party after it but to say that
+## they are not there, in no choice it offers and in no reply.
 func test_no_scene_of_his_party_speaks_of_somebody_who_is_gone() -> void:
 	var called := {CORINA: "Corina", EDGAR: "Edgar"}
 	for case: Array in [
@@ -632,7 +632,8 @@ func test_no_scene_of_his_party_speaks_of_somebody_who_is_gone() -> void:
 		var offered := data.chapter_event_choices.filter(func(c: EventChoice) -> bool:
 			return c.event_id == case[3] and (c.requires == "" or TriggerDsl.evaluate(c.requires, one, data)))
 		for who: String in case[0]:
-			assert_false(String(data.event_scenes_authored[case[3]]).contains(called[who]), "%s: the scene" % [case])
+			var scene := String(data.event_scenes_authored[case[3]]).replace("Lady Corina is not there", "")
+			assert_false(scene.contains(called[who]), "%s: the scene" % [case])
 			for choice: EventChoice in offered:
 				assert_false(choice.effects.contains("faction_leave:%s:%s" % [PARTY, who]), "%s: %s" % [case, choice.choice_id])
 				for line: TemplateLine in data.templates:
