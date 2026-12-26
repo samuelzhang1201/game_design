@@ -448,9 +448,20 @@ func __try_execute(req: ActionRequest) -> OrderOutcome:
 	var err := engine.actions.validate(req, state)
 	if not Msg.is_ok(err):
 		return OrderOutcome.refused(req.action_code, err)
+	var known := state.event_state.last_action_tick.duplicate()
 	var outcome := engine.actions.execute(req, state)
 	__changed = true
+	__explain(known, [outcome])
 	return outcome
+
+## The `order_explained` events of orders just carried out (OrderLessons); `known` is when each kind
+## was last given before them.
+func __explain(known: Dictionary, outcomes: Array[OrderOutcome]) -> void:
+	for outcome in outcomes:
+		var lesson := OrderLessons.of(data, state, current_report, known, outcome)
+		if lesson != null:
+			known[lesson.kind] = state.tick
+			__event(&"order_explained", lesson)
 
 ## Armies as selection groups: the
 ## crown's bookkeeping, not an order.
@@ -485,8 +496,10 @@ func __hear(speaker: String, text: String, heard_by: Array) -> bool:
 ## ResponseValidator read it): the kernel applies its actions, world deltas and court
 ## reaction through OrderPipeline. Replies OrderPipeline.apply_order's result.
 func __apply_order(answer: CourtAnswer) -> OrderPipeline.Done:
+	var known := state.event_state.last_action_tick.duplicate()
 	var out := OrderPipeline.apply_order(data, state, engine, answer, "order")
 	__changed = true
+	__explain(known, out.executed)
 	return out
 
 

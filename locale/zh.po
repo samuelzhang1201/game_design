@@ -3899,6 +3899,120 @@ msgstr "她看了那枚封蜡好一会儿。她说，这是一件非常好的仿
 msgid "council.template.event_war_05_spend.any.0.text"
 msgstr "箱盖掀开，果然如她所说，全是新的，而且多得很。不到一个星期，它就流进了西部大道上的每一家酒馆。Quill 说，这样的东西是装不回箱子里的；他说的不只是钱。"
 
+msgid "council.template.lesson_aid.any.0.text"
+msgstr "按惯例，能收协助金的场合就那么几个，每个只有一次。为别的事开口，金子一样多，可每个家族都会记在心里。"
+
+msgid "council.template.lesson_church_policy.any.0.text"
+msgstr "给教会捐赠要花金子，换来它的好感；收什一税能进账，好感就会掉。日子一久，好感又会慢慢回到中间，感激和怨气都不会长久。"
+
+msgid "council.template.lesson_drill.any.0.text"
+msgstr "操练的成果看军队素质，往后每个月会退一点。村里人不喜欢操练，等这个数掉下去了再练不迟。"
+
+msgid "council.template.lesson_dues_forgive.any.0.text"
+msgstr "这笔欠税一笔勾销，他们对你的看法会好些。对你不满的家族会扣下一部分税，所以往后多留意他们的态度。"
+
+msgid "council.template.lesson_dues_press.any.0.text"
+msgstr "他们付得出的都付了，也会记着被你催过。对你不满的家族会扣下一部分税，所以要是别的都不变，欠税还会再涨起来。"
+
+msgid "council.template.lesson_envoys.any.0.text"
+msgstr "这条规矩在一天，正统性和骑士风尚每个月都会涨一点。要过上几年，才看得出攒了多少。"
+
+msgid "council.template.lesson_faction_negotiate.any.0.text"
+msgstr "给他们的东西如今成了法律，跟别的法律一样由信使送出去。只求这个的人会冷下来。可全国也看见王室让了步，名声要折一些。"
+
+msgid "council.template.lesson_faction_split.any.0.text"
+msgstr "他们少了一个人，那人带来的势力也跟着没了。他们的首领知道是谁出的钱，会记在你账上。"
+
+msgid "council.template.lesson_goods_buy.any.0.text"
+msgstr "经纪会在价钱上再加一份自己的，所以买货填仓是贵办法，留到没有别的法子的月份再用。"
+
+msgid "council.template.lesson_goods_sell.any.0.text"
+msgstr "经纪手里压的货越多，出价越低，等他卖掉一些，价钱又会回来。每个月卖一点，比一次卖一大批划算。"
+
+msgid "council.template.lesson_goods_to_people.any.0.text"
+msgstr "这是从你自己的仓里出的，王室的存粮没动。经纪手里压的货越多，送出去的就越不值钱，等他卖掉一些再送。"
+
+msgid "council.template.lesson_goods_to_town.any.0.text"
+msgstr "这是从你自己的仓里出的，如今换成军用的物资，存在那座城里。从那里领补给的团都用得上。"
+
+msgid "council.template.lesson_grain_ration.any.0.text"
+msgstr "配给能让存粮撑得更久，民心会降一些；开仓当时就能让人吃饱，可过冬的粮就少了。不管选哪样，秋收前都再看一眼存粮。"
+
+msgid "council.template.lesson_granary.any.0.text"
+msgstr "随粮仓来的物资已经入库，只有这一次。存粮要是还往下掉，就得买粮，或者改粮食政策。"
+
+msgid "council.template.lesson_guild_charter.any.0.text"
+msgstr "有了特许状，行会就肯教手艺，王国的学问每个月都会长一点。这要按年头看，别拿这一个月来断。"
+
+msgid "council.template.lesson_justice_severity.any.0.text"
+msgstr "判得重，动荡会降，民心也跟着降；判得轻，两样都会升。信使到的时候变这一次，不是月月都变。"
+
+msgid "council.template.lesson_law.any.0.text"
+msgstr "信使到了，新法律才在那个地方生效，没到之前还照旧的办。哪些地方已经收到，法律那一页上看得见。"
+
+msgid "council.template.lesson_loan.any.0.text"
+msgstr "到期那天，本金连同给出借人的谢礼要从国库一次付清。到时拿不出来，他就从你押上的东西里拿。"
+
+msgid "council.template.lesson_manor_build.any.0.text"
+msgstr "钱现在就付了，完工之前什么都不会有。建成以后，它月月出力，不用你再吩咐。"
+
+msgid "council.template.lesson_manor_buy.any.0.text"
+msgstr "王室的庄园，税进你自己的钱袋，不进国库。上面已有的东西也归你，还可以再建。"
+
+msgid "council.template.lesson_march.any.0.text"
+msgstr "你不在附近的时候，命令要靠信使送，送到那天他们才动身。他们吃随身带的，也吃补给线送来的，派远路之前先看看补给。"
+
+msgid "council.template.lesson_no_havoc.any.0.text"
+msgstr "乡下会一个月比一个月安稳些。士兵没了劫掠的指望，规矩在一天，士气就低一些。"
+
+msgid "council.template.lesson_own_gold.any.0.text"
+msgstr "现在是拿你自己的金子替王室付账，这钱不会再回来。下个月军饷照样要发，这一笔只是买了些时间。"
+
+msgid "council.template.lesson_patronage.any.0.text"
+msgstr "王室肯出这份钱，王国的学问每个月就长一点。这要按年头看，别拿这一个月来断。"
+
+msgid "council.template.lesson_protect_church.any.0.text"
+msgstr "军队守着这条规矩，教会的好感每个月会升一点。这事慢，别指望这个月就看得出来。"
+
+msgid "council.template.lesson_protect_women.any.0.text"
+msgstr "军队守着这条规矩，村子里每个月都会多放心一点。士兵心里不痛快，规矩在一天，士气就低一点。"
+
+msgid "council.template.lesson_recruit.any.0.text"
+msgstr "装备的钱已经付清，人会在往后这些天里从那个省的百姓中招来。军饷是另一回事：从此月月要发，出征在外比在家时更高。"
+
+msgid "council.template.lesson_relief.any.0.text"
+msgstr "金子到了手头没钱的人那里，他们也知道是谁给的。{months_as_months}之内不能再发，这中间他们要是又有难处，得想别的办法。"
+
+msgid "council.template.lesson_road.any.0.text"
+msgstr "这条路花的是你自己的钱，没动国库。往后王室在那个省的庄园每个月都会多交些税，钱会回来，只是慢。"
+
+msgid "council.template.lesson_seat.any.0.text"
+msgstr "这把椅子从今天起又有人说话了，薪俸也要每个月从国库里出。落选的人会记着这件事。"
+
+msgid "council.template.lesson_send_home.any.0.text"
+msgstr "他们会自己走回去，到了家，没有再次召集就不听你的命令。每年春天免饷的日子重新算起，可只算给那时已经在家的人。"
+
+msgid "council.template.lesson_spy.any.0.text"
+msgstr "人到了地方就会写信来，信在信件里找得到。有些地方不好打探，所以他报的数只能当估计，也要留意是哪天写的。"
+
+msgid "council.template.lesson_summon.any.0.text"
+msgstr "信要先送到，他们当天就会答复，肯派多少人，看他们对你的态度。头些日子由他们自己的家族发饷，往后就归你发。"
+
+msgid "council.template.lesson_tariff_rate.any.0.text"
+msgstr "关税按城里的买卖抽，城镇越热闹，交得越多。信使到了哪个省，就从哪个省算起。"
+
+msgid "council.template.lesson_tax_rate.any.0.text"
+msgstr "信使到了哪个省，新税率就从哪个省算起，月底收税时你就看得出来。税率一直高，动荡就月月往上走，所以这两个数要一起看。"
+
+msgid "council.template.lesson_tournaments.any.0.text"
+msgstr "比武场开着，骑士们有了露脸的地方，骑士风尚每个月都会涨一点。这要按年头看，别拿这一个月来断。"
+
+msgid "council.template.lesson_wall.any.0.text"
+msgstr "石匠完工之前，它还算不上城墙，那是几个月以后的事。墙后面没有团守着也挡不住人，敌人来之前，先派一个过去。"
+
+msgid "council.template.lesson_whispers.any.0.text"
+msgstr "我的人把最难听的闲话顶了回去，正统性好了一点。这东西挣得慢：派系要什么就全给什么，一次丢掉的比我一次挣回来的多。"
+
 msgid "council.template.outcome_build_economic.any.0.text"
 msgstr "已聘请测量师和石匠，工程开始。"
 
@@ -4611,6 +4725,21 @@ msgstr "{items}"
 
 msgid "court.ledger_line"
 msgstr "{notes} — {line}"
+
+msgid "court.lesson.displeased"
+msgstr "{character}因此对你有些不满。"
+
+msgid "court.lesson.down"
+msgstr "{field_lower}少了{num}"
+
+msgid "court.lesson.moved"
+msgstr "眼下变了的有：{items}。"
+
+msgid "court.lesson.pleased"
+msgstr "{character}因此更看重你。"
+
+msgid "court.lesson.up"
+msgstr "{field_lower}涨了{num}"
 
 msgid "data.action.army_garrison.label"
 msgstr "命军团就地停驻"

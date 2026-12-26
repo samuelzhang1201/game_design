@@ -4124,6 +4124,120 @@ msgstr "She looks at the seal for some time. It is a very good copy, she says. S
 msgid "council.template.event_war_05_spend.any.0.text"
 msgstr "The lid goes back, and it is all new, as she said, and there is a great deal of it. By the end of the week it is in every tavern on the western road. A thing like that cannot be put back in its box, Quill says, and he does not only mean the money."
 
+msgid "council.template.lesson_aid.any.0.text"
+msgstr "Custom allows an aid on a few occasions, and once for each. Asked for any other reason it brings the same gold, and every house holds it against you."
+
+msgid "council.template.lesson_church_policy.any.0.text"
+msgstr "A gift to the church costs gold and wins its regard; a tithe brings gold and loses it. That regard drifts back toward the middle over the years, so neither the thanks nor the grudge lasts for ever."
+
+msgid "council.template.lesson_drill.any.0.text"
+msgstr "The drill shows in the army's quality, and it wears off a little every month. The villages do not love it, so I would wait until the figure has sunk before we do it again."
+
+msgid "council.template.lesson_dues_forgive.any.0.text"
+msgstr "The debt is struck out, and they think better of you for it. A house that thinks ill of you keeps back part of its dues, so mind how this one regards you from now on."
+
+msgid "council.template.lesson_dues_press.any.0.text"
+msgstr "They have paid what they could, and they will remember being pressed. A house that thinks ill of you keeps back part of its dues, so if nothing else changes, the debt will grow again."
+
+msgid "council.template.lesson_envoys.any.0.text"
+msgstr "While this stands, the crown's legitimacy and the realm's chivalry both gain a little every month. It adds up over years."
+
+msgid "council.template.lesson_faction_negotiate.any.0.text"
+msgstr "What they were given is a law now, and the couriers carry it out like any other. Those who wanted only that will cool. But the whole realm has seen the crown give way, and that costs some of its name."
+
+msgid "council.template.lesson_faction_split.any.0.text"
+msgstr "They are one member fewer, and weaker by whatever that one brought them. Their leader knows whose gold it was, and will hold it against you."
+
+msgid "council.template.lesson_goods_buy.any.0.text"
+msgstr "The factor puts his own share on top of the price, so this is the dear way to fill the stores. Keep it for a month when there is no other."
+
+msgid "council.template.lesson_goods_sell.any.0.text"
+msgstr "The more the factor has lying with him, the less he pays, and his price recovers as he sells it on. A little every month brings more than a great deal at once."
+
+msgid "council.template.lesson_goods_to_people.any.0.text"
+msgstr "It came out of your own barns, and the crown's stores are untouched. The more goods the factor has lying with him, the less a gift is worth, so let him sell some on before you give again."
+
+msgid "council.template.lesson_goods_to_town.any.0.text"
+msgstr "It came out of your own barns, and it lies in that town now as stores for the army. The regiments that draw on the town can live on it."
+
+msgid "council.template.lesson_grain_ration.any.0.text"
+msgstr "Rationing makes the stores last longer, and the people are less content for it. Opening the stores feeds them at once and leaves less for the winter. Either way, look at the stores again before the harvest."
+
+msgid "council.template.lesson_granary.any.0.text"
+msgstr "The goods that came with it are in the stores already, and it gives them only this once. If the stores go on falling, buy grain or change the grain law."
+
+msgid "council.template.lesson_guild_charter.any.0.text"
+msgstr "Chartered guilds teach their crafts, and the realm's learning grows a little every month for it. It adds up over years, so do not judge it by this one."
+
+msgid "council.template.lesson_justice_severity.any.0.text"
+msgstr "Harder courts bring unrest down, and contentment with it; gentler ones raise them both. It is felt once, when the courier arrives, and not again every month."
+
+msgid "council.template.lesson_law.any.0.text"
+msgstr "A law binds a place only once the courier has reached it, and until then the old one holds there. The page of the laws shows which places have it."
+
+msgid "council.template.lesson_loan.any.0.text"
+msgstr "When the term is up, the whole sum leaves the treasury at once, with the lender's gift on top. If the gold is not there, he takes it out of what you pledged."
+
+msgid "council.template.lesson_manor_build.any.0.text"
+msgstr "It is paid for now, and it brings nothing until it is finished. After that it works every month without another word from you."
+
+msgid "council.template.lesson_manor_buy.any.0.text"
+msgstr "A manor of the crown's pays its tax into your own purse and not the treasury. What stands on it is yours too, and you may build more."
+
+msgid "council.template.lesson_march.any.0.text"
+msgstr "If you are not near them the order goes by courier, and they set out on the day it reaches them. They eat what they carry and what the supply line brings, so look at their supplies before you send them far."
+
+msgid "council.template.lesson_no_havoc.any.0.text"
+msgstr "The countryside will grow a little calmer each month. The men lose their plunder by it, and their morale is lower while the rule stands."
+
+msgid "council.template.lesson_own_gold.any.0.text"
+msgstr "Your own gold pays the crown's bills now, and it will not come back to you. The men's pay falls due again next month, so this has bought time and no more."
+
+msgid "council.template.lesson_patronage.any.0.text"
+msgstr "The realm's learning grows a little every month the crown pays for it. It adds up over years, so do not judge it by this one."
+
+msgid "council.template.lesson_protect_church.any.0.text"
+msgstr "The church's regard rises a little each month our host keeps to this. It is slow work, so do not look for much of it this month."
+
+msgid "council.template.lesson_protect_women.any.0.text"
+msgstr "The villages will be a little more content each month the host keeps to this. The men chafe at it, and their morale is a little lower while it stands."
+
+msgid "council.template.lesson_recruit.any.0.text"
+msgstr "Their gear is paid for, and they gather over the days to come, out of the people of that province. Their pay is another matter: it falls due every month from now on, and it is higher in the field than at home."
+
+msgid "council.template.lesson_relief.any.0.text"
+msgstr "The gold has gone to people who had none, and they know who gave it. It cannot be granted again for {months_as_months}, so if they are in trouble before then, it will have to be met some other way."
+
+msgid "council.template.lesson_road.any.0.text"
+msgstr "It was paid for from your own purse, not the treasury. The crown's manors in that province bring you more tax every month from now on, so the gold comes back, but slowly."
+
+msgid "council.template.lesson_seat.any.0.text"
+msgstr "The chair has a voice again from today, and its salary leaves the treasury every month. Whoever was passed over for it will remember that."
+
+msgid "council.template.lesson_send_home.any.0.text"
+msgstr "They walk home by themselves, and then take no order from you until you summon them again. Each spring their free days are counted afresh, but only for men who are at home by then."
+
+msgid "council.template.lesson_spy.any.0.text"
+msgstr "He writes when he has got there, and you will find his letter among the missives. Some places are harder to look into than others, so take his figures for an estimate, and mind the day he wrote them."
+
+msgid "council.template.lesson_summon.any.0.text"
+msgstr "The letter has to ride there first, and they answer on the day it comes. How many they send depends on how they regard you. For the first weeks their own house pays them, and after that you do."
+
+msgid "council.template.lesson_tariff_rate.any.0.text"
+msgstr "The tariff is taken on what the towns trade, so a busy town pays most of it. It begins in a province once the courier has been there."
+
+msgid "council.template.lesson_tax_rate.any.0.text"
+msgstr "The new rate counts in a province once the courier has reached it, and you will see it in the gold at the month's end. While the rate stands high, unrest climbs every month, so watch the two together."
+
+msgid "council.template.lesson_tournaments.any.0.text"
+msgstr "The knights will be seen, and chivalry grows a little every month the lists are open. It adds up over years, so do not judge it by this one."
+
+msgid "council.template.lesson_wall.any.0.text"
+msgstr "It is no wall until the masons are done, and that is months away. A wall with no regiment behind it does not hold, so have one there before the enemy comes."
+
+msgid "council.template.lesson_whispers.any.0.text"
+msgstr "My people have answered the worst of the talk, and the crown's legitimacy is a little better for it. It is slow to win: give a faction all it asks, and you lose more of it than I bring back in one go."
+
 msgid "council.template.outcome_build_economic.any.0.text"
 msgstr "Surveyors and masons are engaged; work begins."
 
@@ -4842,6 +4956,22 @@ msgstr "{items}"
 #. a typed order's ledger (OrderPipeline): the order's notes, then what it did
 msgid "court.ledger_line"
 msgstr "{notes} — {line}"
+
+msgid "court.lesson.displeased"
+msgstr "{character} thinks worse of you for it."
+
+msgid "court.lesson.down"
+msgstr "{field_lower} down {num}"
+
+#. what a minister says his king's order has moved (OrderLessons); items: council.lesson.up / .down
+msgid "court.lesson.moved"
+msgstr "So far this has moved: {items}."
+
+msgid "court.lesson.pleased"
+msgstr "{character} thinks better of you for it."
+
+msgid "court.lesson.up"
+msgstr "{field_lower} up {num}"
 
 msgid "data.action.aid_ask.label"
 msgstr "Ask the houses for an aid"

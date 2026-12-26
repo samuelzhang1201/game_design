@@ -128,7 +128,7 @@ The council teaches in the first year and helps less as the king learns.
 
 | Phase | Months | What the ministers do |
 |---|---|---|
-| **Guided** | 1 to 12 | Every month's concerns bring up to three proposals, each an order with its numbers and its trade-off, a button each: those that answer a concern first, then the standing menu. |
+| **Guided** | 1 to 12 | Every month's concerns bring up to three proposals, each an order with its numbers and its trade-off, a button each: those that answer a concern first, then the standing menu. The first order of each kind is explained afterwards. |
 | **Assisted** | from 13 | They raise the same concerns ("Grain stores are thin going into winter") and propose nothing: the order is the king's to find, and every order has a place of its own. |
 | **Independent** | from year 5, *not built* | They speak only on threshold breaches, on disagreement, and when asked via `COUNCIL_CONSULT`. |
 
@@ -138,7 +138,12 @@ The phases are the rows of `data/council/council_phases.csv`; `CouncilPhase` say
 
 In a phase that proposes, the court shows a month's proposals until the next month closes, whatever talks come between, and greys out the ones already ordered.
 
-*Not built:* what Guided says after an order, to explain what moved and why.
+**In Guided a minister explains the king's first order of each kind** (`OrderLessons`): what it has moved so far, whom it pleased most and whom it displeased most, then what follows from it and what to watch. The figures are the sums of the lines the order really filed, and every line is a template (`lesson_*` in `data/council/templates.csv`): no model call.
+
+- `data/council/order_lessons.csv` names the orders that are explained and who holds the matter. Whoever proposed the order this month explains it instead. An order the council can propose has a row; orders in a battle or a siege, on a regiment's camp and between persons have none, and nobody explains them.
+- The first of its kind is read from the record of orders (`EventState.last_action_tick`). A law with a row is a kind of its own, and the others share one line, given with the first law of the reign if that has no row. A law the story has already changed counts as given.
+- It stands in the talk, as the minister's own words, and opens nothing. After an order given in a talk, or in the council's column, it follows at once. After one given elsewhere (a card, the laws, the LEDGER), the minister says it when the king next faces him, or before the council's last word if he is in the room. It is said once, and what was not yet said is not saved.
+- A phase whose row does not explain (`council_phases.csv`, `explains`) has none; a king who keeps Guided goes on being told.
 
 ## Character model
 
