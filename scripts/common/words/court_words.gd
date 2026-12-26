@@ -27,6 +27,12 @@ static func nobody_here(data: DataRepository, state: GameState) -> Line:
 	return Line.new("herald", TemplateVoicer.line(data, "converse_no_one", [], state.tick))
 
 
+## What is said as an order is carried out (`outcome_<code>` in data/council/templates.csv), a message.
+static func done(data: DataRepository, state: GameState, code: String) -> Dictionary:
+	var said: Variant = TemplateVoicer.line(data, "outcome_" + code, [], state.tick)
+	return said if Msg.is_message(said) else Msg.legacy(String(said))
+
+
 ## What each purse pays, a message a purse; none for what costs nothing or is refused (a null cost).
 static func paid(cost: EventSystem.Cost) -> Array:
 	var lines: Array = []
