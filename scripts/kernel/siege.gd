@@ -24,7 +24,7 @@ const ALWAYS: Array[String] = ["town", "attacker", "defender", "hosts", "units",
 	"integrity", "progress", "assault", "assault_due", "starved", "militia", "woken"]
 const SOMETIMES: Array[String] = ["alloc", "history", "engines_built", "engine_work", "engine_wear", "breach",
 	"entries", "stores"]
-## The figures an old save kept on the host minds (migrate erases them).
+## The figures an old save kept on the host minds (SiegeOpening.migrate erases them).
 const LEGACY := ["siege_progress", "siege_days", "siege_town", "assault", "assault_due", "starved"]
 
 var town := ""
@@ -156,6 +156,19 @@ func clone() -> Siege:
 	return super() as Siege
 
 
+## A record as it stands when the siege opens: it saves its plan and its bombardment from the first day.
+static func opened(town_code: String, by: String, held_by: String, today: int, has_walls: bool) -> Siege:
+	var rec := Siege.new()
+	rec.town = town_code
+	rec.attacker = by
+	rec.defender = held_by
+	rec.opened_day = today
+	rec.integrity = 1000 if has_walls else 0
+	for f: String in ["alloc", "history", "engines_built", "engine_work", "engine_wear", "breach"]:
+		rec._hold(f)
+	return rec
+
+
 # --- Finding a record --------------------------------------------------------------
 
 ## True when the town's burg features hold walls or a citadel.
@@ -185,28 +198,6 @@ static func of_host(state: GameState, host: String) -> Siege:
 ## Record `id`, to be written (StateRecord.edit).
 static func edit_of(state: GameState, id: String) -> Siege:
 	return edit(state.sieges, id) as Siege
-
-
-## The record of the town a host in DEPLOYING or SIEGE besieges, opened if the town has none,
-## to be written; the host joins its `hosts` and its mind names it. Null for any other host.
-## `levy` false opens it with no militia (an old save's siege, already running: migrate).
-static func ensure_for(repo: DataRepository, state: GameState, host: String, levy := true) -> Siege:
-	var mind := HostMind.of(state, host)
-	if mind == null or mind.mode not in [EnemyAi.MODE_DEPLOYING, EnemyAi.MODE_SIEGE] \
-			or mind.target_kind != EnemyAi.KIND_TOWN:
-		return null
-	var target := mind.target_id
-	var old := of_host(state, host)
-	if old != null and old.town != target:
-		leave(state, host)
-		drop(state, host)
-	var id := of_town(state, target)
-	if id == "":
-		id = open(repo, state, target, SiegeSystem.kingdom_of(repo, state, host), levy)
-	var rec := edit_of(state, id)
-	rec.add_host(host)
-	HostMind.edit_of(state, host).join_siege(id)
-	return rec
 
 
 ## The host leaves its town's record; the figures reset once no host is left. The mind keeps
@@ -239,94 +230,6 @@ static func __forget(state: GameState, id: String) -> void:
 		if state.ai_hosts[h].siege_id == id:
 			return
 	state.sieges.erase(id)
-
-
-## A besieger with no host (the crown's): the record of `town_code` with `codes` (sorted)
-## besieging for `side` and task `task`, opened if the town has none, joined (its units
-## added) when its attacker is the same. Returns the id; "" when the town's record is another
-## attacker's.
-static func open_units(repo: DataRepository, state: GameState, town_code: String, side: String, codes: Array,
-		task: String) -> String:
-	var id := of_town(state, town_code)
-	if id == "":
-		id = open(repo, state, town_code, side)
-		edit_of(state, id).set_task(task)
-	if state.sieges[id].attacker != side:
-		return ""
-	edit_of(state, id).add_units(codes)
-	return id
-
-
-## An old save's minds, converted once: a mind in DEPLOYING or SIEGE before a town joins its
-## record, which takes the larger of its own and the mind's progress, days, assault_due and
-## starved (an armed `assault` is owed: assault_due 1, assault 0; a walled town's integrity
-## is 1000 − progress); a mind in any other mode with a `siege_town` names a record of that
-## town with no host, so its lift is still told once. Every mind loses the six old keys. A
-## mind's occupation (`occupied`: cell string -> house before, and `occupied_house`) becomes
-## GameState.occupations[its target town], `host` that host, `day` the day it converts (the
-## capture's day was not saved), and the two keys go. Logged in
-## GameState.military_migration (`siege_record`, `occupation`); a second run changes nothing.
-static func migrate(repo: DataRepository, state: GameState) -> void:
-	var minds := 0
-	var occupied := 0
-	for h: String in EnemyAi.host_codes(state):
-		var mind := HostMind.of(state, h)
-		if mind.extra.has("occupied") or mind.extra.has("occupied_house"):
-			var old := HostMind.edit_of(state, h).take_old(["occupied", "occupied_house"])
-			var cells: Dictionary = old.get("occupied", {})
-			var target_town := HostMind.of(state, h).target_id
-			if not cells.is_empty() and target_town != "" and not state.occupations.has(target_town):
-				var by: Variant = SiegeSystem.host_label(repo, state, h)
-				state.occupations[target_town] = Occupation.make(target_town, SiegeSystem.kingdom_of(repo, state, h),
-					repo.resolve_realm("player_realm"), String(old.get("occupied_house", "")), h, by, state.absolute_day(), cells)
-				occupied += 1
-		var kept: Dictionary = HostMind.of(state, h).extra
-		if not LEGACY.any(func(k: String) -> bool: return kept.has(k)):
-			continue
-		var rec := ensure_for(repo, state, h, false)
-		var figures := HostMind.edit_of(state, h).take_old(LEGACY)
-		var old_town := String(figures.get("siege_town", ""))
-		if rec != null:
-			rec.take_old_figures(repo, int(figures.get("siege_progress", 0)), int(figures.get("siege_days", 0)),
-				int(figures.get("assault_due", 0)) == 1 or int(figures.get("assault", 0)) == 1, int(figures.get("starved", 0)) == 1)
-			minds += 1
-		elif old_town != "":
-			var id := of_town(state, old_town)
-			if id == "":
-				id = open(repo, state, old_town, SiegeSystem.kingdom_of(repo, state, h), false)
-			HostMind.edit_of(state, h).join_siege(id)
-			minds += 1
-	if occupied > 0:
-		var moved := MilitaryMigration.Moved.new(state.absolute_day(), Msg.diag("siege_record.occupations_moved"))
-		moved.towns = occupied
-		MilitaryMigration.edit_of(state).occupation = moved
-	if minds > 0:
-		var moved := MilitaryMigration.Moved.new(state.absolute_day(), Msg.diag("siege_record.siege_figures_moved"))
-		moved.minds = minds
-		MilitaryMigration.edit_of(state).siege_record = moved
-
-
-## Opens `town_code`'s record for `side`; with `levy`, a foreign town's standing garrison
-## wakes (TownMilitia.wake, the record's `woken`), then a town with no defenders raises its
-## militia (TownMilitia.raise, the record's `militia`). Returns its id.
-static func open(repo: DataRepository, state: GameState, town_code: String, side: String, levy := true) -> String:
-	state.siege_next_id += 1
-	var id := "s%d" % state.siege_next_id
-	var rec := Siege.new()
-	rec.town = town_code
-	rec.attacker = side
-	rec.defender = SiegeSystem.holder_of(repo, state, town_code)
-	rec.opened_day = state.absolute_day()
-	rec.integrity = 1000 if walled(repo, town_code) else 0
-	for f: String in ["alloc", "history", "engines_built", "engine_work", "engine_wear", "breach"]:
-		rec._hold(f)
-	state.sieges[id] = rec
-	if levy:
-		TownMilitia.wake(repo, state, id)
-		TownMilitia.raise(repo, state, id)
-	# its entries and its food, once its defenders stand (SiegeBlockade)
-	SiegeBlockade.ensure(repo, state, id)
-	return id
 
 
 # --- Reading ---------------------------------------------------------------------

@@ -52,7 +52,7 @@ func _foreign() -> Dictionary:
 	_made_routes(town)
 	var unit := String(Play.land_regiments(repo)[0])
 	Play.place(repo, s, unit, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
-	var id := Siege.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
+	var id := SiegeOpening.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
 	return {"s": s, "town": town, "id": id, "unit": unit}
 
 
@@ -158,7 +158,7 @@ func test_a_held_entry_stays_with_its_unit() -> void:
 	var entries: Dictionary[String, Siege.Entry] = s.sieges[f["id"]].entries
 	assert_eq(entries["zz_road"].closed_by, held, "the road, by the first unit there")
 	Play.place(repo, s, early, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
-	Siege.open_units(repo, s, town, repo.resolve_realm("player_realm"), [early], "task_test")
+	SiegeOpening.open_units(repo, s, town, repo.resolve_realm("player_realm"), [early], "task_test")
 	SiegeBlockade.close(repo, s, f["id"])
 	assert_eq(entries["zz_road"].closed_by, held, "the arrival sorting first does not take it over")
 	assert_eq(entries[SiegeBlockade.COUNTRYSIDE].closed_by, early, "the arrival closes the next entry")
@@ -171,7 +171,7 @@ func test_a_sea_entry_never_closes() -> void:
 	var units: Array = Play.land_regiments(repo).slice(0, 4)
 	for c: String in units:
 		Play.place(repo, s, c, Play.town_m(repo, f["town"]), ArmySystem.ORDER_GARRISON)
-	Siege.open_units(repo, s, f["town"], repo.resolve_realm("player_realm"), units, "task_test")
+	SiegeOpening.open_units(repo, s, f["town"], repo.resolve_realm("player_realm"), units, "task_test")
 	SiegeBlockade.close(repo, s, f["id"])
 	var rec: Siege = s.sieges[f["id"]]
 	assert_eq(rec.entries["zz_sea"].closed_by, "", "the sea stays open")

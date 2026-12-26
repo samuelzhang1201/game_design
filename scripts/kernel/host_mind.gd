@@ -14,7 +14,7 @@ extends StateRecord
 ## war beats' `came_on_day`, `field_lost_day`, `beat_day` and `after_day`, with `field_held_by`,
 ## who kept such a field (WarBeats).
 ##
-## The keys an old save kept here stay in `extra` until Siege.migrate takes them.
+## The keys an old save kept here stay in `extra` until SiegeOpening.migrate takes them.
 
 const ALWAYS: Array[String] = ["mode", "target_kind", "target_id", "think_day", "plunder"]
 const SOMETIMES: Array[String] = ["parent", "kept_home", "meal_due_day", "meal_eaten_day", "deployment",

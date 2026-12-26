@@ -37,7 +37,7 @@ func _walled(defenders: int) -> Dictionary:
 			break
 	assert_ne(code, "", "a crown unit with no guns")
 	Play.place(repo, s, code, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
-	var id := Siege.open_units(repo, s, town, repo.resolve_realm("player_realm"), [code], "task_test")
+	var id := SiegeOpening.open_units(repo, s, town, repo.resolve_realm("player_realm"), [code], "task_test")
 	_trim(s, code, 300)
 	var def: Array = SiegeSystem.defenders_of(repo, s, town)
 	assert_false(def.is_empty(), "the town has defenders (its militia)")
@@ -189,7 +189,7 @@ func test_an_open_town_is_not_bombarded() -> void:
 	assert_ne(town, "", "an open raider town")
 	var code: String = Play.land_regiments(repo, 300)[0]
 	Play.place(repo, s, code, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
-	var id := Siege.open_units(repo, s, town, repo.resolve_realm("player_realm"), [code], "task_test")
+	var id := SiegeOpening.open_units(repo, s, town, repo.resolve_realm("player_realm"), [code], "task_test")
 	WorldLedger.apply(repo, s, "metrics.treasury", 1000.0, "test purse", "test")
 	var gold := _treasury(s)
 	SiegeTactics.allocate(repo, s, id, {"engines": 200})

@@ -101,7 +101,7 @@ class OldLedger:
 		super(row)
 
 
-## Once that figures an older save kept elsewhere were moved to a record of their own (Siege.migrate).
+## Once that figures an older save kept elsewhere were moved to a record of their own (SiegeOpening.migrate).
 class Moved:
 	extends StateRecord
 

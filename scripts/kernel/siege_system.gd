@@ -350,7 +350,7 @@ static func news(events: Array) -> Array:
 ##     (WITHDRAW, RETREAT) or takes the town (HOLD), out of a HOLD when it goes
 ##     home;
 ##  2. each town's siege, by its leading host (lead_of; every besieger joins
-##     the town's one record, Siege.ensure_for — a reserve that sat down
+##     the town's one record, SiegeOpening.ensure_for — a reserve that sat down
 ##     first opened it — and a reserve beside its main host adds its columns): the town no longer the
 ##     crown's → the besiegers WITHDRAW (no progress, no capture); today's
 ##     assault rounds (a tier `repulsed`: less siege_assault_fail_permille,
@@ -736,9 +736,9 @@ static func _siege_day(repo: DataRepository, state: GameState, lead: String, id:
 	if not crown:
 		# one record a town: the lead joins it first, then every besieger (a
 		# reserve that sat down first opened it; its figures carry on)
-		Siege.ensure_for(repo, state, lead)
+		SiegeOpening.ensure_for(repo, state, lead)
 		for x: String in hosts:
-			Siege.ensure_for(repo, state, x)
+			SiegeOpening.ensure_for(repo, state, x)
 	var sid := id if crown else Siege.of_town(state, town)
 	var progress: int = state.sieges[sid].progress
 	# today's assault, round by round

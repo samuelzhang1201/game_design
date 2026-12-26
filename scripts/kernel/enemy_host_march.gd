@@ -93,7 +93,7 @@ static func stands_halted(repo: DataRepository, state: GameState, code: String, 
 
 
 ## Normalize legacy siege minds without advancing time or touching a day cursor,
-## then convert an old save's siege figures (Siege.migrate).
+## then convert an old save's siege figures (SiegeOpening.migrate).
 ## Called after a repository-backed load and before the day's battles.
 static func ensure_deployments(repo: DataRepository, state: GameState, events: Array = []) -> void:
 	for h: String in EnemyAi.host_codes(state):
@@ -108,7 +108,7 @@ static func ensure_deployments(repo: DataRepository, state: GameState, events: A
 				EnemyAi.set_mode(state, h, EnemyAi.MODE_DEPLOYING, "restoring deployment from actual column positions", events)
 			update_deployment(repo, state, h, events)
 	# an old save's siege figures move from the minds to GameState.sieges, once
-	Siege.migrate(repo, state)
+	SiegeOpening.migrate(repo, state)
 
 
 static func start_deployment(_repo: DataRepository, state: GameState, host: String) -> void:
