@@ -215,6 +215,9 @@ msgstr "{character} got away before the arms were given up."
 msgid "army.personnel.hazard_wounds"
 msgstr "Hazard wounds: {hazard}"
 
+msgid "army.personnel.imprisoned"
+msgstr "The king had them put in a cell"
+
 msgid "army.personnel.migration_appointed"
 msgstr "Appointed to surviving saved personnel during migration"
 
@@ -1688,7 +1691,7 @@ msgid "card.order.dues_press"
 msgstr "PRESS FOR THE DUES"
 
 msgid "card.order.exile"
-msgstr "SEND {character_upper} INTO EXILE"
+msgstr "SEND INTO EXILE"
 
 msgid "card.order.faction_all"
 msgstr "GIVE THEM ALL THEY ASK — {law_label_upper}: {value_word_upper}"
@@ -1699,8 +1702,14 @@ msgstr "MEET THEM HALF-WAY — {law_label_upper}: {value_word_upper}"
 msgid "card.order.faction_split"
 msgstr "BUY {character_upper} AWAY: {gold} GOLD"
 
+msgid "card.order.free"
+msgstr "LET GO"
+
 msgid "card.order.hurry"
 msgstr "HURRY {building_upper} — {gold}g"
+
+msgid "card.order.imprison"
+msgstr "PUT IN A CELL"
 
 msgid "card.order.inquiry"
 msgstr "SET THE SPYMASTER ON {character_upper}"
@@ -2693,6 +2702,24 @@ msgstr "She bows as an officer bows, and not as a daughter. The Marshal tells yo
 
 msgid "council.template.event_c0_22_west.any.0.text"
 msgstr "When they come, she says after you, to be sure of the words. Lord Edgar, whose march it is, has heard of it before supper. In the morning, before it is light, she is out at the mustering field."
+
+msgid "council.template.event_c0_22e_bag.any.0.text"
+msgstr "Forty-three, says Nora. The Steward does up the string. When you look round for the princess she has gone down to see about the boots."
+
+msgid "council.template.event_c0_22e_seal.any.0.text"
+msgstr "The Steward melts the wax. Nora has her mother's ring on a cord round her neck, and she holds it over the place until the wax in the spoon has gone dull. Then she puts it away again. If they would not, she says, they had a reason, and she is not going to put a seal on top of it without knowing what it was."
+
+msgid "council.template.event_c0_22e_write.any.0.text"
+msgstr "The answer takes three weeks. It is two pages long, and very civil. It hopes that you are well, and that the princess is eating. Of the deed it says nothing at all, not even that you asked. It has come under the O-kala seal, and the seal is beautifully clear."
+
+msgid "council.template.event_c0_22w_pay.any.0.text"
+msgstr "She writes it in under all the others, as always, and pulls a face at the words. The cart goes out before it is light. When the carter comes back she asks him how they took it, and he says that they were pleased, as always."
+
+msgid "council.template.event_c0_22w_send.any.0.text"
+msgstr "A clerk rides with the cart, and is back in nine days with a cold. It is a small house, he says, with a very good wall. The old abbot gave him soup, and thanked the crown for the wax. He asked what it was for, and the abbot said that it was for candles."
+
+msgid "council.template.event_c0_22w_strike.any.0.text"
+msgstr "She rules a line through it, and it is the straightest line in the book. A month later she tells you that nobody has written to complain. She does not say it as if it were good news. Somewhere a house of monks is short of forty pounds of wax, and it would sooner not mention it."
 
 msgid "council.template.event_c0_23_grant.any.0.text"
 msgstr "Lady Corina thanks you as if you had thought of it yourself. The Steward has begun to work out what it comes to, and stops, and turns the slate over. Of the four people in front of you your brother is the only one who looks disappointed, and it is gone at once."
@@ -3720,6 +3747,9 @@ msgstr "Surveyors and masons are engaged; work begins."
 msgid "council.template.outcome_character_confide.any.0.text"
 msgstr "You speak privately; the rest of the council pretends not to notice."
 
+msgid "council.template.outcome_character_free.any.0.text"
+msgstr "A door that has been shut for some time is opened, and nobody on the stairs says anything."
+
 msgid "council.template.outcome_character_investigate.any.0.text"
 msgstr "A name is written on a slip of paper, read once, and put into the fire."
 
@@ -4436,6 +4466,9 @@ msgstr "Commission a public work"
 msgid "data.action.character_confide.label"
 msgstr "Confide in a courtier"
 
+msgid "data.action.character_free.label"
+msgstr "Free a prisoner"
+
 msgid "data.action.character_investigate.label"
 msgstr "Investigate a courtier"
 
@@ -4952,6 +4985,9 @@ msgstr "The Ground"
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.card_section.holding.label"
 msgstr "The Holding"
+
+msgid "data.card_section.in_cells.label"
+msgstr "In Your Cells"
 
 msgid "data.card_section.intel.label"
 msgstr "What We Know"
@@ -6453,6 +6489,51 @@ msgstr "a girl of nineteen set over the Harrow march"
 
 msgid "data.chapter_choice.c0_22.west.label"
 msgstr "The west — when they come, its regiments are yours"
+
+msgid "data.chapter_choice.c0_22e.bag.effects.1"
+msgstr "her question went back in the bag with the deed"
+
+msgid "data.chapter_choice.c0_22e.bag.label"
+msgstr "Put it back in its bag. It is forty years ago"
+
+msgid "data.chapter_choice.c0_22e.seal.effects.1"
+msgstr "asked to seal in her mother's name"
+
+msgid "data.chapter_choice.c0_22e.seal.label"
+msgstr "Nora, you are O-kala's daughter. Seal it for them"
+
+msgid "data.chapter_choice.c0_22e.write.effects.1"
+msgstr "he put her question to her mother's house"
+
+msgid "data.chapter_choice.c0_22e.write.label"
+msgstr "Write to O-kala, and ask them"
+
+msgid "data.chapter_choice.c0_22w.pay.effects.0"
+msgstr "forty pounds of wax for a monastery"
+
+msgid "data.chapter_choice.c0_22w.pay.effects.2"
+msgstr "an old gift to the monks was kept"
+
+msgid "data.chapter_choice.c0_22w.pay.label"
+msgstr "Pay it, as always"
+
+msgid "data.chapter_choice.c0_22w.send.effects.0"
+msgstr "forty pounds of wax for a monastery"
+
+msgid "data.chapter_choice.c0_22w.send.effects.2"
+msgstr "the king wanted to know as well"
+
+msgid "data.chapter_choice.c0_22w.send.label"
+msgstr "Pay it, and send somebody with the cart"
+
+msgid "data.chapter_choice.c0_22w.strike.effects.1"
+msgstr "a line that nobody could explain was struck out"
+
+msgid "data.chapter_choice.c0_22w.strike.effects.2"
+msgstr "a house of monks lost its wax"
+
+msgid "data.chapter_choice.c0_22w.strike.label"
+msgstr "Strike it out"
 
 msgid "data.chapter_choice.c0_23.grant.effects.0"
 msgstr "she wrote the petition"
@@ -17997,17 +18078,26 @@ msgstr "{family} lost {heads} {part}, {kind}, at {place} ({order_lower})"
 msgid "opinion.reason.fell_out"
 msgstr "on opposite sides of the king's decisions {count} times in a year, the last: {label}"
 
+msgid "opinion.reason.freed"
+msgstr "let out of your cells"
+
 msgid "opinion.reason.friend_bought"
 msgstr "bought {character} away"
 
 msgid "opinion.reason.given_to_govern"
 msgstr "given {flow_lower} to govern"
 
+msgid "opinion.reason.imprisoned"
+msgstr "put in a cell"
+
 msgid "opinion.reason.inquired"
 msgstr "the Spymaster's people were caught asking questions"
 
 msgid "opinion.reason.kin_exiled"
 msgstr "you sent {character} into exile"
+
+msgid "opinion.reason.kin_imprisoned"
+msgstr "you put {character} in a cell"
 
 msgid "opinion.reason.left_for_gold"
 msgstr "{character} left for the king's gold"
@@ -18357,6 +18447,9 @@ msgstr "Units hold one compact block; tactical formations are retired."
 
 msgid "order.refused.formation_unit_gone"
 msgstr "The unit is no longer available on this battlefield."
+
+msgid "order.refused.free_not_held"
+msgstr "You are not holding {character}"
 
 msgid "order.refused.give_to_whom"
 msgstr "Give it to the people, or name a town"
@@ -18768,13 +18861,16 @@ msgid "order.refused.prisoner_wrong_payer"
 msgstr "The ransom payer must represent the selected prisoners' original realm."
 
 msgid "order.refused.punish_bad_mode"
-msgstr "A courtier can be reprimanded or sent into exile"
+msgstr "A courtier can be reprimanded, put in a cell or sent into exile"
 
 msgid "order.refused.punish_captive"
 msgstr "{character} is the enemy's prisoner"
 
 msgid "order.refused.punish_engaged"
 msgstr "{character} is with {regiment}, which is in a fight. Wait until it is over"
+
+msgid "order.refused.punish_in_a_cell"
+msgstr "{character} is in your cells already"
 
 msgid "order.refused.punish_king"
 msgstr "The king cannot punish himself"
@@ -19543,8 +19639,17 @@ msgstr "{character} is taken to the border, and may not come back"
 msgid "outcome.council.feud"
 msgstr "{character}'s kin at court will never forgive it"
 
+msgid "outcome.council.freed"
+msgstr "{character} is let go, and may come to court again"
+
 msgid "outcome.council.gave_no_reason"
 msgstr "nothing was proved against {character}"
+
+msgid "outcome.council.imprisoned"
+msgstr "{character} is taken to a cell"
+
+msgid "outcome.council.let_go"
+msgstr "the crown let {character} go"
 
 msgid "outcome.council.now_governs"
 msgstr "{character} now governs {flow_lower}"
@@ -20175,8 +20280,25 @@ msgstr "Of every hundred souls, {towns} live in towns and {rural} keep the land.
 msgid "ui.dashboard.the_realm"
 msgstr "The realm"
 
+msgid "ui.dossier.feud"
+msgid_plural "ui.dossier.feud"
+msgstr[0] "One of their kin at court will never forgive you."
+msgstr[1] "{n} of their kin at court will never forgive you."
+
+msgid "ui.dossier.free"
+msgstr "You are holding {name}. To let them go costs the crown {legitimacy} legitimacy."
+
 msgid "ui.dossier.inquiry"
 msgstr "It costs {gold} gold, and the Spymaster writes in {days_as_days}."
+
+msgid "ui.dossier.press_again"
+msgstr "Press again: {order}"
+
+msgid "ui.dossier.removal"
+msgstr "A cell costs the crown {cell} legitimacy, and exile {exile}."
+
+msgid "ui.dossier.removal_proven"
+msgstr "You can prove what they did, so a cell costs the crown {cell} legitimacy, and exile {exile}."
 
 msgid "ui.dossier.tab.bio"
 msgstr "BIO"

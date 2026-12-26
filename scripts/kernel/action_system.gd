@@ -117,6 +117,8 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				return Msg.make("order.refused.bad_reward_mode")
 		Punishments.ORDER:
 			return Punishments.refusal(data, state, req.target, req.params)
+		Punishments.FREE:
+			return Punishments.free_refusal(data, state, req.target)
 		"MANOR_BUY", "MANOR_SELL", "MANOR_BUILD", "MANOR_SEIZE", "MANOR_FOCUS", "MANOR_DEMOLISH", "MANOR_RUSH", "WORKSHOP_RATE":
 			return ActionValidators.validate_manor(data, req, state, needs)
 		"ARMY_MARCH", "ARMY_GARRISON", "ARMY_SEAT":
@@ -531,6 +533,8 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			c.change_opinion(gain, Msg.make("opinion.reason.rewarded"), state.tick)
 		Punishments.ORDER:
 			effects.append_array(Punishments.carry_out(data, state, req.target, req.params))
+		Punishments.FREE:
+			effects.append_array(Punishments.set_free(data, state, req.target))
 		"CHARACTER_CONFIDE":
 			state.characters[req.target].change_opinion(
 				int(data.bal("confide_opinion")), Msg.make("opinion.reason.confided"), state.tick)

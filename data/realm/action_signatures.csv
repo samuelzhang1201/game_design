@@ -5,6 +5,7 @@ SPY_MISSION,,20,5,0,0,0,0,
 CHARACTER_PUNISH,,20,0,0,0,0,0,asserting royal authority
 COUNCIL_CONSULT,,0,0,0,0,0,0,
 CHARACTER_REWARD,,0,0,0,0,0,0,interpersonal; direct deltas already exist
+CHARACTER_FREE,,-10,0,0,0,0,0,the crown opens its hand
 CHARACTER_CONFIDE,,0,0,0,0,0,0,
 CHARACTER_INVESTIGATE,,0,0,0,0,0,0,the council is not told of it
 MANOR_BUY,,20,0,0,0,10,0,the crown gathers land into its own hands
