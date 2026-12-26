@@ -15668,13 +15668,19 @@ msgid "letter.battle.scout_title"
 msgstr "我军斥候来报"
 
 msgid "letter.battle.siege_begin"
-msgstr "{raider_realm}的大军已合围{town}，守军实力为 {defend}。该城每天失守千分之 {gain}。"
+msgstr "{raider_realm}的大军已合围{town}，守军实力为 {defend}。进城的 {ways} 条路，它已封住 {closed} 条。"
+
+msgid "letter.battle.siege_breached"
+msgstr "{raider_realm}的攻城器械打破了{town}的城墙。敌军随时可能从缺口强攻。"
 
 msgid "letter.battle.siege_fallen"
 msgstr "{town}被围 {days_as_days}后，落入{raider_realm}大军之手。残余的守军撤出城外。"
 
 msgid "letter.battle.siege_fallen_slain"
 msgstr "{town}被围 {days_as_days}后，落入{raider_realm}大军之手。守军无一幸存。"
+
+msgid "letter.battle.siege_ladders"
+msgstr "{raider_realm}的大军已在{town}城外备好云梯，随时可能攀墙强攻。"
 
 msgid "letter.battle.siege_liberated"
 msgstr "{town}重获自由：{raider_realm}的大军已经离开，各庄园归还原来的家族。"
@@ -15683,10 +15689,13 @@ msgid "letter.battle.siege_lifted"
 msgstr "{town}之围已解：{raider_realm}的大军已经撤走。"
 
 msgid "letter.battle.siege_repulsed"
-msgstr "对{town}的强攻被击退：{raider_realm}的大军失去已夺阵地中的千分之 {lost}，该城目前失守千分之 {progress}。"
+msgstr "对{town}的强攻被击退，{raider_realm}的大军退回营地。"
+
+msgid "letter.battle.siege_repulsed_ladders"
+msgstr "对{town}的强攻被击退。{raider_realm}的大军丢了云梯，要重新造好才能再次攀墙。"
 
 msgid "letter.battle.siege_starving"
-msgstr "{town}的存粮已尽。饥饿如今在替{raider_realm}的大军作战，该城失守得更快了。"
+msgstr "{town}的存粮已尽。守军挨着饿，{raider_realm}的大军不会再等更好的胜算。"
 
 msgid "letter.battle.siege_undefended"
 msgstr "{town}已无守军：{raider_realm}的人马径直走进城来，见什么拿什么。"

@@ -16050,13 +16050,19 @@ msgid "letter.battle.scout_title"
 msgstr "Our scouts report"
 
 msgid "letter.battle.siege_begin"
-msgstr "{raider_realm}'s host has closed round {town}, against the garrison's strength of {defend}. The town gives way {gain} in a thousand a day."
+msgstr "{raider_realm}'s host has closed round {town}, against the garrison's strength of {defend}. It holds {closed} of the {ways} ways into the town."
+
+msgid "letter.battle.siege_breached"
+msgstr "{raider_realm}'s engines have broken the walls of {town}. The host can storm through the breach on any day."
 
 msgid "letter.battle.siege_fallen"
 msgstr "{town} has fallen to {raider_realm}'s host after {days_as_days} of siege. What is left of the garrison marches out."
 
 msgid "letter.battle.siege_fallen_slain"
 msgstr "{town} has fallen to {raider_realm}'s host after {days_as_days} of siege. Not one of the garrison is left standing."
+
+msgid "letter.battle.siege_ladders"
+msgstr "{raider_realm}'s host has made its ladders before {town}. It can storm the walls on any day."
 
 msgid "letter.battle.siege_liberated"
 msgstr "{town} is free again: {raider_realm}'s host has left it, and its manors return to their houses."
@@ -16065,10 +16071,13 @@ msgid "letter.battle.siege_lifted"
 msgstr "The siege of {town} is lifted: {raider_realm}'s host has drawn off."
 
 msgid "letter.battle.siege_repulsed"
-msgstr "The assault on {town} is thrown back: {raider_realm}'s host loses {lost} in a thousand of the ground they had won, and the town has given way {progress} in a thousand."
+msgstr "The storm of {town} is thrown back, and {raider_realm}'s host returns to its camps."
+
+msgid "letter.battle.siege_repulsed_ladders"
+msgstr "The storm of {town} is thrown back. {raider_realm}'s host has lost its ladders and must make new ones before it can come over the walls again."
 
 msgid "letter.battle.siege_starving"
-msgstr "{town}'s stores are spent. Hunger fights for {raider_realm}'s host now, and the town gives way faster."
+msgstr "{town}'s stores are spent. {raider_realm}'s host will not wait for better odds against hungry men."
 
 msgid "letter.battle.siege_undefended"
 msgstr "No garrison holds {town} any more: {raider_realm}'s men walk in and take what they find."

@@ -344,17 +344,19 @@ static func _militia_fact(repo: DataRepository, state: GameState, e: Dictionary)
 
 
 ## One line of siege news: `letter.battle.<kind>` (siege_begin, siege_starving,
-## siege_repulsed, siege_fallen (siege_fallen_slain when no one of the
+## siege_breached, siege_ladders, siege_repulsed (siege_repulsed_ladders when
+## the besiegers lost theirs in it), siege_fallen (siege_fallen_slain when no one of the
 ## garrison marched out), siege_lifted, siege_liberated) with
 ## the town's name and the event's own figures.
 static func _siege_fact(repo: DataRepository, e: Dictionary) -> Missive.Fact:
 	var kind := String(e["kind"])
 	if kind == "siege_fallen" and int(e.get("garrison_out", 1)) == 0:
 		kind = "siege_fallen_slain"     # no one of the garrison left to march out
+	if kind == "siege_repulsed" and bool(e.get("ladders", false)):
+		kind = "siege_repulsed_ladders"
 	var town := String(e["town"])
-	var vars := {"town": repo.burg_label(town),
-		"progress": int(e.get("progress", 0)), "attack": int(e.get("attack", 0)), "defend": int(e.get("defend", 0)),
-		"gain": int(e.get("gain", 0)), "lost": int(e.get("lost", 0)), "days": int(e.get("days", 0))}
+	var vars := {"town": repo.burg_label(town), "defend": int(e.get("defend", 0)), "days": int(e.get("days", 0)),
+		"ways": int(e.get("ways", 0)), "closed": int(e.get("closed", 0))}
 	return Missive.Said.new("%s@%s.%d" % [kind, town, int(e.get("day", 0))], Msg.make("letter.label.siege"),
 		MissiveLog.letter_words(kind, vars))
 
