@@ -235,6 +235,7 @@ func test_every_faction_that_forms_by_itself_is_whole() -> void:
 func test_its_page_is_its_leaders() -> void:
 	FactionSystem.found(data, s, "crown_rights", "petition", 60, [CHAPLAIN], SPYMASTER)
 	s.factions["crown_rights"].told = "petition"
+	s.factions["crown_rights"].heard["petition"] = s.tick
 	var page := FactionCards.card(data, s, "crown_rights")
 	assert_eq([page.house, page.initial], ["", (s.characters[SPYMASTER] as Character).display_name.left(1)])
 	assert_eq(page.actions.size(), 2, "its demand granted, or the Chaplain bought: a step of the severity has no half")
