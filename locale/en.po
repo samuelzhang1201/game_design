@@ -4715,6 +4715,9 @@ msgstr "Orders to take the seat"
 msgid "courier.order.siege_assault"
 msgstr "Order to storm {town}"
 
+msgid "courier.order.siege_letter"
+msgstr "A letter from the camp before {town}"
+
 msgid "courier.order.siege_plan"
 msgstr "The men's division before {town}"
 
@@ -18576,6 +18579,9 @@ msgstr "Stance: {stance_label} on arrival, facing {compass}"
 msgid "letter.order.stand"
 msgstr "Stand"
 
+msgid "letter.order.storm_town"
+msgstr "Storm {town}"
+
 msgid "letter.order.summon"
 msgstr "Summon House {house}"
 
@@ -18610,6 +18616,66 @@ msgstr "This needs your hand, my lord: {matter}"
 
 msgid "letter.report.needs_too"
 msgstr "And this: {matter}"
+
+msgid "letter.siege.awaits_order"
+msgstr "We can storm the town, and await your order."
+
+msgid "letter.siege.begun"
+msgstr "We have sat down before {town} and the siege has begun."
+
+msgid "letter.siege.breached"
+msgstr "Our engines have broken the walls of {town}. There is a breach that men can go through."
+
+msgid "letter.siege.ladders"
+msgstr "The ladders for the walls of {town} are made."
+
+msgid "letter.siege.ladders_days"
+msgstr "The ladders are {percent} per cent made and will stand in {days_as_days}."
+
+msgid "letter.siege.ladders_part"
+msgstr "The ladders are {percent} per cent made."
+
+msgid "letter.siege.lifted_no_one"
+msgstr "No regiment is left before {town}, and the siege is over."
+
+msgid "letter.siege.lifted_over"
+msgstr "{town} has changed hands, and there is nothing left for us to besiege."
+
+msgid "letter.siege.lifted_recalled"
+msgstr "We have left {town} as you ordered."
+
+msgid "letter.siege.lost_again"
+msgstr "None of our men hold {town} any more, and its manors have gone back to their houses."
+
+msgid "letter.siege.odds"
+msgstr "If we stormed now we would be about {ours} against {theirs}, their walls counted."
+
+msgid "letter.siege.repulsed"
+msgstr "The storm of {town} was thrown back, and we are in our camps again."
+
+msgid "letter.siege.repulsed_ladders"
+msgstr "The storm of {town} was thrown back and the ladders are lost. We must make new ones before we can go over the walls."
+
+msgid "letter.siege.sacked"
+msgstr "The men sacked the town: goods worth {goods} go to your war stores."
+
+msgid "letter.siege.storm_goes_in"
+msgstr "The storm is ordered and goes in."
+
+msgid "letter.siege.strength"
+msgstr "We are {men} fit men before the town."
+
+msgid "letter.siege.strength_engines"
+msgstr "We are {men} fit men before the town, with siege engines: {engines}."
+
+msgid "letter.siege.taken"
+msgstr "{town} is yours after {days_as_days} of siege. Our regiments hold it."
+
+msgid "letter.siege.ways"
+msgstr "We hold {closed} of the {ways} ways into the town."
+
+msgid "letter.siege.yielded"
+msgstr "The garrison of {town} was starving and has given itself up, after {days_as_days} of siege. The town is yours, and our regiments hold it."
 
 msgid "letter.steward.grain"
 msgstr "the crown's stores hold {value} grain, and they should not be under {line}."
@@ -18878,6 +18944,18 @@ msgstr "The end of the revolt — {faction}"
 
 msgid "letter.title.rivals"
 msgstr "{character} and {character_to} have become rivals"
+
+msgid "letter.title.siege_camp"
+msgstr "From the camp before {town}"
+
+msgid "letter.title.siege_lifted"
+msgstr "The siege of {town} is lifted"
+
+msgid "letter.title.siege_lost_again"
+msgstr "{town} is no longer ours"
+
+msgid "letter.title.siege_taken"
+msgstr "{town} is taken"
 
 msgid "letter.title.spy"
 msgstr "Spy report — {place}"
@@ -21757,6 +21835,21 @@ msgstr "the ladders"
 
 msgid "siege.tactic.mine"
 msgstr "the mine"
+
+msgid "siege.walls.breached"
+msgstr "Its walls are breached."
+
+msgid "siege.walls.crumbling"
+msgstr "Its walls are near breaking."
+
+msgid "siege.walls.none"
+msgstr "It has no walls."
+
+msgid "siege.walls.whole"
+msgstr "Its walls are whole."
+
+msgid "siege.walls.worn"
+msgstr "Its walls are battered, but hold."
 
 msgid "sighting.ago"
 msgid_plural "sighting.ago"

@@ -4486,6 +4486,9 @@ msgstr "进驻治所的命令"
 msgid "courier.order.siege_assault"
 msgstr "强攻{town}的命令"
 
+msgid "courier.order.siege_letter"
+msgstr "来自{town}城下大营的信"
+
 msgid "courier.order.siege_plan"
 msgstr "{town}城下的兵力分派"
 
@@ -18120,6 +18123,9 @@ msgstr "姿态：抵达后{stance_label}，面向{compass}"
 msgid "letter.order.stand"
 msgstr "停驻"
 
+msgid "letter.order.storm_town"
+msgstr "强攻{town}"
+
 msgid "letter.order.supply_from"
 msgstr "由{town}以 {times}× 供给"
 
@@ -18147,6 +18153,66 @@ msgstr "陛下，这件事要您拿主意：{matter}"
 
 msgid "letter.report.needs_too"
 msgstr "还有一件：{matter}"
+
+msgid "letter.siege.awaits_order"
+msgstr "我军随时可以强攻，静候您的命令。"
+
+msgid "letter.siege.begun"
+msgstr "我军已在{town}城下扎营，围攻开始。"
+
+msgid "letter.siege.breached"
+msgstr "我军的器械打破了{town}的城墙，缺口已容得下士兵冲入。"
+
+msgid "letter.siege.ladders"
+msgstr "攻打{town}城墙的云梯已经造好。"
+
+msgid "letter.siege.ladders_days"
+msgstr "云梯已造好百分之 {percent}，再有{days_as_days}可以完工。"
+
+msgid "letter.siege.ladders_part"
+msgstr "云梯已造好百分之 {percent}。"
+
+msgid "letter.siege.lifted_no_one"
+msgstr "{town}城下已没有我们的军队，围攻到此为止。"
+
+msgid "letter.siege.lifted_over"
+msgstr "{town}已经易主，我们无城可围了。"
+
+msgid "letter.siege.lifted_recalled"
+msgstr "我军已奉命撤离{town}。"
+
+msgid "letter.siege.lost_again"
+msgstr "{town}已没有我们的人驻守，各庄园归还原来的家族。"
+
+msgid "letter.siege.odds"
+msgstr "若此刻强攻，连城防算在内，我军与守军约为 {ours} 比 {theirs}。"
+
+msgid "letter.siege.repulsed"
+msgstr "对{town}的强攻被击退，我军已回到营地。"
+
+msgid "letter.siege.repulsed_ladders"
+msgstr "对{town}的强攻被击退，云梯尽失。要重新造好才能再次攀墙。"
+
+msgid "letter.siege.sacked"
+msgstr "士兵洗劫了城镇：价值 {goods} 的物资归入您的军需储备。"
+
+msgid "letter.siege.storm_goes_in"
+msgstr "强攻的命令已下，部队即将出击。"
+
+msgid "letter.siege.strength"
+msgstr "城下我军能战者 {men} 人。"
+
+msgid "letter.siege.strength_engines"
+msgstr "城下我军能战者 {men} 人，攻城器械 {engines} 架。"
+
+msgid "letter.siege.taken"
+msgstr "围攻 {days_as_days}后，{town}已归您所有，由我军驻守。"
+
+msgid "letter.siege.ways"
+msgstr "进城的 {ways} 条路，我们已封住 {closed} 条。"
+
+msgid "letter.siege.yielded"
+msgstr "围攻 {days_as_days}后，{town}守军粮尽投降。城镇已归您所有，由我军驻守。"
 
 msgid "letter.steward.grain"
 msgstr "王室粮仓存粮只有 {value}，不该少于 {line}。"
@@ -18345,6 +18411,18 @@ msgstr "叛乱终结——{faction}"
 
 msgid "letter.title.rivals"
 msgstr "{character}与{character_to}成了对手"
+
+msgid "letter.title.siege_camp"
+msgstr "{town}城下大营来信"
+
+msgid "letter.title.siege_lifted"
+msgstr "{town}之围已撤"
+
+msgid "letter.title.siege_lost_again"
+msgstr "{town}已不归我们所有"
+
+msgid "letter.title.siege_taken"
+msgstr "{town}已被攻下"
 
 msgid "letter.title.spy"
 msgstr "密探报告 — {place}"
@@ -21061,6 +21139,21 @@ msgstr "云梯"
 
 msgid "siege.tactic.mine"
 msgstr "地道"
+
+msgid "siege.walls.breached"
+msgstr "城墙已被打开缺口。"
+
+msgid "siege.walls.crumbling"
+msgstr "城墙快要垮了。"
+
+msgid "siege.walls.none"
+msgstr "此城没有城墙。"
+
+msgid "siege.walls.whole"
+msgstr "城墙完好。"
+
+msgid "siege.walls.worn"
+msgstr "城墙已有破损，但仍守得住。"
 
 msgid "sighting.ago"
 msgid_plural "sighting.ago"
