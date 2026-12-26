@@ -18959,6 +18959,9 @@ msgstr "{kingdom}的军队越过了我们的边境"
 msgid "realm.reason.route_closed"
 msgstr "通往{kingdom}的商路关闭"
 
+msgid "realm.reason.town_besieged"
+msgstr "我军围攻了{town}"
+
 msgid "realm.reason.trade_open"
 msgstr "与{kingdom}通商一月"
 

@@ -19644,6 +19644,9 @@ msgstr "the host of {kingdom} crossed our border"
 msgid "realm.reason.route_closed"
 msgstr "the trade route to {kingdom} closed"
 
+msgid "realm.reason.town_besieged"
+msgstr "we laid siege to {town}"
+
 msgid "realm.reason.trade_open"
 msgstr "a month of open trade with {kingdom}"
 
