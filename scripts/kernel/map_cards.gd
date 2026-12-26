@@ -625,7 +625,8 @@ static func _holder(state: GameState, h: String) -> Dictionary:
 ## send home, borrow and, while a loan stands, repay the oldest, each validated;
 ## for each of its people whom the king knows to stand in a faction, a row that says
 ## so and leads to the faction's page, and the order to buy them
-## away where he can deal with it.
+## away where he can deal with it; for each of them at court, the order to set the
+## Spymaster on them.
 ## null for a family with no record. With no report of the purse, no figure of
 ## it or of its change is on the card.
 static func house_card(repo: DataRepository, state: GameState, family: String) -> FactCard:
@@ -673,6 +674,9 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 		card.actions.append(RealmCards.repay_action(loan))
 	for stands: Array in FactionOrders.of_house(repo, state, family):
 		card.actions.append(FactionOrders.split_offer(repo, state, stands[0], stands[1]))
+	for who: String in __people_of(state, family):
+		if Inquiries.within_reach(repo, state, who):
+			card.actions.append(Inquiries.offer(who))
 	OrderOffer.check_all(card.actions, repo, state)
 	return card
 

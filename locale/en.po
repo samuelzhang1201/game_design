@@ -1219,6 +1219,9 @@ msgstr "It fell back: {reason}"
 msgid "card.faction.log.commit"
 msgstr "{character}, resolve {change_signed}: {reason}"
 
+msgid "card.faction.log.found"
+msgstr "{character} was found to stand with it: {reason}"
+
 msgid "card.faction.log.further"
 msgstr "It went further: {reason}"
 
@@ -1677,6 +1680,9 @@ msgstr "BUY {character_upper} AWAY: {gold} GOLD"
 
 msgid "card.order.hurry"
 msgstr "HURRY {building_upper} — {gold}g"
+
+msgid "card.order.inquiry"
+msgstr "SET THE SPYMASTER ON {character_upper}"
 
 msgid "card.order.loan_borrow"
 msgstr "BORROW {gold} GOLD"
@@ -2793,6 +2799,15 @@ msgstr "The weavers lend half of what the Weighhouse would have, in small coin, 
 msgid "council.template.event_c0_27_salt.any.0.text"
 msgstr "You sign, and the money is in the chest before breakfast, in bags that have been standing ready tied. By the end of the week a pinch of salt costs what a handful did, and Guildmaster Marden, who has been asked not to mention it, wears a small bag of it round her neck on a ribbon. The Queen thanks you on behalf of her family. She uses exactly those words."
 
+msgid "council.template.event_c0_27k_house.any.0.text"
+msgstr "The money comes over in the morning. It is a very fair sum, and there is a very civil note with it from the head of her family, who has never thought of the crown with anything but affection. The Queen reads the note, and gives it back to you, and goes to change for dinner. She does not say whose, and you do not ask. You have not needed to ask for some time."
+
+msgid "council.template.event_c0_27k_husband.any.0.text"
+msgstr "She tears the leaf out of the book, along the stitching, so that it hardly shows. Her family calls in every small debt that it can find by the end of the week, and sends her winter clothes over in a cart. Your brother keeps a chair for her at two more dinners. After that he has the table made shorter."
+
+msgid "council.template.event_c0_27k_secret.any.0.text"
+msgstr "She thinks about it for as long as it takes the lantern to need trimming. Then she writes one more line in the day-book, in the same hand as the others: oats for one horse, until further notice. She asks whether you mean to tell anybody. You say no. That makes two of us, she says, and it is one more than she would have chosen."
+
 msgid "council.template.event_c0_27w_house.any.0.text"
 msgstr "The money comes over in the morning. It is a very fair sum, and there is a very civil note with it from the head of her family, who has never thought of the crown with anything but affection. The Queen reads the note, and gives it back to you, and goes to change for dinner. She does not say whose, and now you both know that you have not asked."
 
@@ -3683,6 +3698,9 @@ msgstr "Surveyors and masons are engaged; work begins."
 
 msgid "council.template.outcome_character_confide.any.0.text"
 msgstr "You speak privately; the rest of the council pretends not to notice."
+
+msgid "council.template.outcome_character_investigate.any.0.text"
+msgstr "A name is written on a slip of paper, read once, and put into the fire."
 
 msgid "council.template.outcome_character_punish.any.0.text"
 msgstr "The rebuke lands before the whole court."
@@ -7071,6 +7089,51 @@ msgstr "a duty of the crown's pledged by lantern light"
 
 msgid "data.chapter_choice.c0_27.salt.label"
 msgstr "Take the money, and let them have the salt"
+
+msgid "data.chapter_choice.c0_27k.house.effects.1"
+msgstr "the Weighhouse's money, and no questions"
+
+msgid "data.chapter_choice.c0_27k.house.effects.2"
+msgstr "the king knew, and took her family's money"
+
+msgid "data.chapter_choice.c0_27k.house.effects.3"
+msgstr "she told him, and he asked what it was worth"
+
+msgid "data.chapter_choice.c0_27k.house.effects.4"
+msgstr "the crown was seen to be bought cheaply"
+
+msgid "data.chapter_choice.c0_27k.house.label"
+msgstr "Let your family lend, and nobody need mention oats"
+
+msgid "data.chapter_choice.c0_27k.husband.effects.1"
+msgstr "she closed the day-book and kept to her husband"
+
+msgid "data.chapter_choice.c0_27k.husband.effects.2"
+msgstr "the Weighhouse called in what it could"
+
+msgid "data.chapter_choice.c0_27k.husband.effects.3"
+msgstr "the king asked her to stay, and not what she had said"
+
+msgid "data.chapter_choice.c0_27k.husband.effects.4"
+msgstr "an empty chair at his table"
+
+msgid "data.chapter_choice.c0_27k.husband.effects.5"
+msgstr "the Queen was seen to cross the square one way"
+
+msgid "data.chapter_choice.c0_27k.husband.label"
+msgstr "Then stay on my side of the square"
+
+msgid "data.chapter_choice.c0_27k.secret.effects.1"
+msgstr "she keeps her chair at his table for the king's sake"
+
+msgid "data.chapter_choice.c0_27k.secret.effects.2"
+msgstr "asked to spy on her own family"
+
+msgid "data.chapter_choice.c0_27k.secret.effects.3"
+msgstr "told that there are things he need not be told"
+
+msgid "data.chapter_choice.c0_27k.secret.label"
+msgstr "Go on dining there, and tell me what is said"
 
 msgid "data.chapter_choice.c0_27w.house.effects.1"
 msgstr "the Weighhouse's money, and no questions"
@@ -15029,6 +15092,9 @@ msgstr "lost interest in the cause"
 msgid "faction.reason.drawn_in"
 msgstr "drawn in by a grievance against the crown"
 
+msgid "faction.reason.found_out"
+msgstr "found out by {character}"
+
 msgid "faction.reason.founded"
 msgstr "stood with it from the first"
 
@@ -16056,6 +16122,69 @@ msgstr "{gold_signed} gold"
 msgid "letter.house"
 msgstr "House {house}"
 
+msgid "letter.inquiry.disloyal"
+msgstr "If it came to a choice, {character} would not stand with the crown."
+
+msgid "letter.inquiry.for_sale"
+msgstr "For {gold} gold, {character} could still be brought to leave {faction}."
+
+msgid "letter.inquiry.gone"
+msgstr "My lord, {character} is no longer at court, and there is nobody left for my people to watch."
+
+msgid "letter.inquiry.heard"
+msgstr "I must own to one thing: {character} has learned that I was asking, and thinks the worse of you for it, by {lost}."
+
+msgid "letter.inquiry.hearsay"
+msgstr "My lord, you asked me about {character}. What follows reached me at second hand, and I would not swear to it."
+
+msgid "letter.inquiry.himself"
+msgstr "My lord, my predecessor was asked to look into me. I have gone through what was found, and there is nothing in it."
+
+msgid "letter.inquiry.loyal"
+msgstr "If it came to a choice, {character} would stand with the crown."
+
+msgid "letter.inquiry.loyal_even_so"
+msgstr "Even so, if it came to a choice, {character} would stand with the crown."
+
+msgid "letter.inquiry.no_spymaster"
+msgstr "The Spymaster's seat stands empty, and the inquiry into {character} has ended with nothing learned. A new Spymaster could begin it again."
+
+msgid "letter.inquiry.nothing"
+msgstr "I found nothing to show that {character} stands with anybody against you."
+
+msgid "letter.inquiry.said_ill"
+msgstr "{character} is said to think ill of you."
+
+msgid "letter.inquiry.said_little"
+msgstr "{character} is said to have no strong feeling about you, one way or the other."
+
+msgid "letter.inquiry.said_well"
+msgstr "{character} is said to think well of you."
+
+msgid "letter.inquiry.stands"
+msgstr "{character} stands with {faction}, and has kept it from you."
+
+msgid "letter.inquiry.stands_known"
+msgstr "{character} stands with {faction}, as you know already."
+
+msgid "letter.inquiry.sure"
+msgstr "My lord, you asked me about {character}. I would put my name to what follows."
+
+msgid "letter.inquiry.thinks_ill"
+msgstr "{character} thinks ill of you ({opinion_signed})."
+
+msgid "letter.inquiry.thinks_little"
+msgstr "{character} has no strong feeling about you, one way or the other ({opinion_signed})."
+
+msgid "letter.inquiry.thinks_well"
+msgstr "{character} thinks well of you ({opinion_signed})."
+
+msgid "letter.inquiry.unclear"
+msgstr "My lord, my people watched {character} for {days_as_days} and brought back nothing that I can use. I cannot tell you what {character} thinks of you, or whether {character} stands with anybody against you."
+
+msgid "letter.inquiry.wavering"
+msgstr "If it came to a choice, {character} would wait to see who was winning."
+
 msgid "letter.kin.char_princess"
 msgstr "It is the house of your daughter, {character}."
 
@@ -16209,6 +16338,9 @@ msgstr "House {house} — regard of the crown"
 
 msgid "letter.label.house_withheld"
 msgstr "House {house} — dues withheld"
+
+msgid "letter.label.inquiry_why"
+msgstr "What counts most with {character}"
 
 msgid "letter.label.joined"
 msgstr "Joined"
@@ -16706,6 +16838,9 @@ msgstr "{next}, no sooner than {date}, if it grows"
 msgid "letter.text.faction_slow"
 msgstr "is slow to answer a summons"
 
+msgid "letter.text.inquiry_why"
+msgstr "{reason} ({change_signed})"
+
 msgid "letter.text.person"
 msgstr "{character}"
 
@@ -16760,6 +16895,9 @@ msgstr "The marshal: House {house}'s free days run out"
 
 msgid "letter.title.friends"
 msgstr "{character} and {character_to} have become friends"
+
+msgid "letter.title.inquiry"
+msgstr "The Spymaster: on {character}"
 
 msgid "letter.title.king_report"
 msgstr "Battle report"
@@ -17581,6 +17719,9 @@ msgstr "bought {character} away"
 msgid "opinion.reason.given_to_govern"
 msgstr "given {flow_lower} to govern"
 
+msgid "opinion.reason.inquired"
+msgstr "the Spymaster's people were caught asking questions"
+
 msgid "opinion.reason.left_for_gold"
 msgstr "{character} left for the king's gold"
 
@@ -17947,6 +18088,21 @@ msgstr "{regiment} is House {house}'s, not yours to command; summon the house to
 
 msgid "order.refused.house_regiment_late"
 msgstr "{regiment} is House {house}'s and comes to you on {day}; it takes your orders from then"
+
+msgid "order.refused.inquiry_himself"
+msgstr "{character} is the Spymaster, and there is nobody else to look into it"
+
+msgid "order.refused.inquiry_king"
+msgstr "The Spymaster does not look into the king"
+
+msgid "order.refused.inquiry_no_spymaster"
+msgstr "There is no Spymaster to send. Fill the seat first"
+
+msgid "order.refused.inquiry_out_of_reach"
+msgstr "{character} is not at your court, where the Spymaster's people could get near"
+
+msgid "order.refused.inquiry_under_way"
+msgstr "The Spymaster is still looking into {character}, and takes one person at a time"
 
 msgid "order.refused.king_coord_not_whole"
 msgstr "{field} must be a whole metre coordinate"
@@ -19124,6 +19280,9 @@ msgid "outcome.house.sent_home"
 msgid_plural "outcome.house.sent_home"
 msgstr[0] "{n} regiment of House {house}'s marches home"
 msgstr[1] "{n} regiments of House {house}'s march home"
+
+msgid "outcome.inquiry.begun"
+msgstr "the Spymaster looks into {character}, and will write by {day}"
 
 msgid "outcome.king.journey"
 msgstr "the king begins a journey from his present position"

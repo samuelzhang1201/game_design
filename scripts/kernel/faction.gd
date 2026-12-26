@@ -31,7 +31,7 @@ var heard: Dictionary[String, int] = {}   # stage, or an ending's branch -> the 
 var over_tick := -1            # the month it ended, -1 while it stands
 var members: Dictionary[String, Member] = {}   # character id -> Member; the leader is one
 var left: Array[String] = []   # who left by the story's word, and is not drawn in again
-## [{tick, kind, who, delta, reason}]: who joined and left, the king's answers that
+## [{tick, kind, who, delta, reason}]: who joined, left and was found out, the king's answers that
 ## moved a member's commitment, the stages, the end. The monthly drift of commitment
 ## is not in it. Saved as "log".
 var history: Array = []

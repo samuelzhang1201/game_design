@@ -358,6 +358,9 @@ static func __court(repo: DataRepository, state: GameState, out: Array[String]) 
 		__want(out, state.characters.has(debate.favours) and state.characters.has(debate.opposes) and debate.favours != debate.opposes,
 			"a debate between %s and %s" % [debate.favours, debate.opposes])
 		__want(out, debate.axis in OpinionDrift.AXES and debate.since_day <= state.absolute_day(), "a debate over %s since day %d" % [debate.axis, debate.since_day])
+	if state.inquiry != null:
+		__want(out, state.characters.has(state.inquiry.who), "an inquiry into %s, nobody known" % state.inquiry.who)
+		__want(out, state.inquiry.due_day >= state.absolute_day(), "a letter on %s that was due on day %d" % [state.inquiry.who, state.inquiry.due_day])
 
 
 ## Every figure is a number, and a pool is not below nothing.

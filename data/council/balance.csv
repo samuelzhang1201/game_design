@@ -88,3 +88,13 @@ faction_split_leader_tie,-20,and of him
 recruit_min_opinion,0,a candidate who thinks less of the king than this will not take a seat
 recruit_opinion,10,what the one who is given the seat thinks the better of the king
 recruit_passed_over_opinion,-5,what each other candidate who could have had it thinks the worse
+inquiry_days,20,days from the order to look into somebody to the Spymaster's letter
+inquiry_middling_skill,10,the Spymaster's intrigue at which his skill neither helps an inquiry nor hurts it
+inquiry_skill_step,25,"per mille on the quality roll for each point of intrigue above that, and off the chance to be heard of"
+inquiry_middling_loyalty,50,the Spymaster's loyalty at which it neither helps an inquiry nor hurts it
+inquiry_loyalty_step,4,per mille on the quality roll for each point of loyalty above that
+inquiry_heard_chance,300,"per mille: how likely the person is to hear of it, for a Spymaster of middling skill"
+inquiry_heard_opinion,-6,what the person thinks of the king for it
+inquiry_regard_line,20,an opinion of the king at or past this is good will (or with a minus ill will); between the two it is neither
+inquiry_loyal,60,a loyalty from here on is told as one that would stand with the crown
+inquiry_wavering,40,"from here on as one that would wait and see; below, as one that would not stand with it"

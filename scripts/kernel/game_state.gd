@@ -41,6 +41,8 @@ var event_state := EventState.new()
 var pending_event: PendingEvent = null
 ## Two ministers fallen out over what the king did, until he rules (CouncilDebates); null for none.
 var debate: CouncilDebate = null
+## The one person the Spymaster is looking into (Inquiries); null for nobody.
+var inquiry: Inquiry = null
 ## The last month closed (TickReport), null before one has; and who has been heard on its
 ## matters: the ministers one by one, or with `heard_all` the whole council.
 var month_report: TickReport = null
@@ -476,6 +478,7 @@ func to_dict() -> Dictionary:
 		"event_state": encode_values(event_state.to_dict()),
 		"pending_event": encode_values(pending_event.to_dict()) if pending_event != null else {},
 		"debate": encode_values(debate.to_dict()) if debate != null else {},
+		"inquiry": encode_values(inquiry.to_dict()) if inquiry != null else {},
 		"month_report": encode_values(month_report.to_dict()) if month_report != null else {},
 		"heard_ids": heard_ids.duplicate(),
 		"heard_all": heard_all,
@@ -570,7 +573,7 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 ## holds the same records, never written again (StateRecord, "SHARING").
 const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "military_events", "prisoner_batches", "prisoner_events",
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
-	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event", "debate", "month_report",
+	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event", "debate", "inquiry", "month_report",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
 	"battle_orders", "unit_tasks", "army_tasks", "battle_events", "battle_records",
 	"houses", "realms", "loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state", "couriers", "missives",
@@ -740,6 +743,10 @@ static func from_dict(d: Dictionary) -> GameState:
 	if not argued.is_empty():
 		s.debate = CouncilDebate.new()
 		s.debate.read(argued)
+	var asked: Dictionary = decode_values(d.get("inquiry", {}))   # absent from an earlier save
+	if not asked.is_empty():
+		s.inquiry = Inquiry.new()
+		s.inquiry.read(asked)
 	var closed: Dictionary = decode_values(d.get("month_report", {}))   # absent from an earlier save
 	if not closed.is_empty():
 		s.month_report = TickReport.new()

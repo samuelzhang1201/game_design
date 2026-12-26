@@ -9,7 +9,7 @@ COUNCIL_DEBATE_RULE,attribute:you:influence:-1:a ruling spends the crown's autho
 RECRUIT_COURTIER,gold:-40:a courtier's retainer,1,what the candidate asks for is charged by the order (CouncilSeats.price_of)
 CHARACTER_REWARD,attribute:you:wealth:-1:the privy purse thins,0,
 CHARACTER_PUNISH,opinion:target:-2:the punished nurse the grudge,0,
-CHARACTER_INVESTIGATE,gold:-15:the spymaster's informants are paid,0,formula_investigate is not a real formula yet
+CHARACTER_INVESTIGATE,gold:-15:the spymaster's informants are paid,1,
 CHARACTER_CONFIDE,attribute:you:prestige:-1:a king who confides shows his need,0,
 FACTION_NEGOTIATE,attribute:you:influence:-2:bargaining with subjects spends authority,1,"the decree pays its own way as LAW_SET does, and the crown's name pays with legitimacy (faction_concede_*)"
 FACTION_SPLIT,gold:-30:the go-between's purse,1,the price of the member is charged by the order (FactionOrders.price_of)

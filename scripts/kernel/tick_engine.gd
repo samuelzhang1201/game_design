@@ -314,6 +314,7 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 			var fights: Array = day_battles + SiegeSystem.news(day_siege) + RaidSystem.news(day_raid)
 			BattleLetters.route(data, state, fights)
 			ArmyLetters.file(data, state, day_supply + day_conduct)
+			Inquiries.step_day(data, state)
 		"MONTH_END_IF_NEEDED":
 			if state.day_resolution.closes_month():
 				var pieces := __month_pieces(state)
@@ -609,6 +610,7 @@ func _after_battles(state: GameState) -> void:
 	ArmyPay.unpaid_leave(data, state)
 	# day_supply holds all of the day's supply news now
 	ArmyLetters.file(data, state, day_supply + day_conduct)
+	Inquiries.step_day(data, state)
 
 ## The regiments that came to rest on the last day and were not told of before
 ## (ArmyMarch.untold_arrivals), for the news bar.

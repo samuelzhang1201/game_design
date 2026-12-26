@@ -118,6 +118,15 @@ static func _clause(c: String, state: GameState, data: DataRepository, figures: 
 	if c.begins_with("faction_spent="):
 		# faction_spent=<faction> — it stands in name only (FactionSystem.spent)
 		return FactionSystem.spent(data, state, c.substr(14))
+	if c.begins_with("faction_seen="):
+		# faction_seen=<faction>:<character id> — the king has seen that person in it,
+		# who may have left it since
+		return FactionSystem.was_seen(state, c.substr(13).get_slice(":", 0), c.get_slice(":", 1))
+	if c.begins_with("faction_left="):
+		# faction_left=<faction>:<character id> — that person was bought out of it, or left
+		# it by an answer of the king's, and is not back
+		var once_in: Faction = state.factions.get(c.substr(13).get_slice(":", 0))
+		return once_in != null and c.get_slice(":", 1) in once_in.left
 	if c.begins_with("action_since="):
 		var parts2 := c.substr(13).split(":")
 		var last := state.event_state.last_action(parts2[0])

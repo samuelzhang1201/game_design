@@ -6,7 +6,7 @@ extends RefCounted
 ## others, and a log with neither them nor a secret stage in it. Read only.
 
 const __HEADLINES := {"join": "card.faction.log.join", "leave": "card.faction.log.leave",
-	"commit": "card.faction.log.commit", "over": "card.faction.log.over"}
+	"commit": "card.faction.log.commit", "found": "card.faction.log.found", "over": "card.faction.log.over"}
 
 
 ## The page; null for a faction the king was never told of. One that is over keeps its log.

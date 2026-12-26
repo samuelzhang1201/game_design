@@ -277,9 +277,23 @@ The faction's `enforced_by` (`factions.csv`) stops the first two while it holds:
 - `FACTION_NEGOTIATE` gives it what it demands: the first row of `data/council/faction_demands.csv` that is not met, for Tomas's the lower tax and then the church's endowment. A demand is a law, and the concession is its decree, which costs, rides and is judged by the council like any other. *All* of it cools every member (−30 commitment) and warms all but the leader; the crown's legitimacy pays (−3). *Half*, where the law is a number and there is a half of the way, parts the moderates from the determined: a member below 60 commitment cools (−15), one at 60 or above hardens (+5). Refusing needs no order; the petition itself asks for that answer.
 - `FACTION_SPLIT` buys one member away. He must be one the king can see, not the leader, and below 60 commitment; a reward, a word in private or a concession brings a more determined one within reach. The price is 400 gold and 100 for each point he brings the faction at full commitment, his own weight and, if he is the last of his house in it, his house's men. It goes to his house's purse. He is out for good, he thinks better of the king (+8), and the leader thinks worse of the king (−6) and of him (−20).
 
-Both spend from `order_costs.csv` as every order does: the bargain 2 influence, the purchase 30 gold for the go-between. The letter about the faction offers them as they stand on the day it is read, and the page of a house whose people are in it offers the purchase. The numbers are the `faction_concede_*`, `faction_split_*` and `faction_moderate_commitment` rows of `data/council/balance.csv`. A hidden member never shows in either: naming him is refused in the words used for one who is no member.
+Both spend from `order_costs.csv` as every order does: the bargain 2 influence, the purchase 30 gold for the go-between. The letter about the faction offers them as they stand on the day it is read, and the page of a house whose people are in it offers the purchase. The numbers are the `faction_concede_*`, `faction_split_*` and `faction_moderate_commitment` rows of `data/council/balance.csv`. A hidden member never shows in either: naming him is refused in the words used for one who is no member. The Spymaster can find him out.
 
 **Telegraphing is a hard design rule.** Stage 2 (petition) is always visible and always states the demand explicitly. A player who reaches stage 5 has ignored at least three clear warnings. The exception is stage 4 (conspiracy), which is hidden *without a Spymaster* — that's the mechanical consequence of leaving the seat empty, and it needs to be spelled out in the tutorial.
+
+### The Spymaster's inquiry
+
+`CHARACTER_INVESTIGATE` sets the Spymaster on one person of the king's realm who is at court (`Inquiries`; `GameState.inquiry`). It costs 15 gold, he looks into one person at a time, and four months pass before he can be sent again. It is offered on the page of the person's house, and may be typed for anybody. With the seat empty it is refused, and so are the king and the Spymaster himself; no refusal says what an inquiry would find.
+
+After `inquiry_days` (20) he writes. Two rolls are made on that day and not before, so a save holds only whom he looks into and when the letter is due.
+
+- **How sure he is**: a roll of 0 to 999, 25 more for each point of his intrigue over 10 and 4 more for each point of his loyalty over 50, or as much less for each under. It is held to a spy's lines: from `spy_credible_threshold` the letter is highly credible, under it a rumour, and under `spy_text_threshold` he can say nothing at all, whether or not there was something to find.
+- **What he writes**: what the person thinks of the king (the figure only where he is sure), each faction they stand in, whether they would stand by the crown when it came to a choice, and the order to buy them out of it where that can be done. A letter that is sure adds what counted most with the person.
+- **A hidden member** he finds is seen from then on, and the faction's log says who found him. A faction the king had not been told of is told of with its member.
+- **A Spymaster who stands in the same faction** writes that he found nothing, in the words and the column he would use if it were true. The rest of his letter is honest.
+- **The person may hear of it** (30%, less 2.5 points for each point of his intrigue over 10): their opinion falls by 6, and he owns up to it in the letter.
+
+The letter is written by whoever holds the seat on that day. If nobody does, if the person has left the court, or if the person now has the seat, it says so and the inquiry is over. The numbers are the `inquiry_*` rows of `data/council/balance.csv`.
 
 ## Assassination
 
@@ -289,7 +303,7 @@ Rules:
 
 1. **Only reachable from stage 4.** Never a random event.
 2. **Always telegraphed.** With a Spymaster: explicit warnings. Without: ambient signs — a guard reassigned, a dish tasted twice, a courtier absent from council. The information is available; the player has to be paying attention.
-3. **Player has counters.** `GUARD_ADJUST`, `CHARACTER_INVESTIGATE`, arrest, preemptive concession.
+3. **Player has counters.** `GUARD_ADJUST`, `CHARACTER_INVESTIGATE` (built), arrest, preemptive concession.
 4. **Success is not instant death.** Roll on a table: failed attempt (conspiracy exposed) → wounded (`maimed`, temporary capacity loss) → incapacitated (regency) → killed. Weight heavily toward the first two.
 5. **Death is not necessarily game over.** Succession to your heir is the better outcome — it continues the campaign, adds narrative weight, and turns a punishment into a story. Reserve hard game-over for stage 6 deposition with no heir.
 
