@@ -649,7 +649,7 @@ func test_with_no_foe_the_houses_men_stay_where_they_are() -> void:
 func test_a_seen_weaker_foe_in_harrows_land_draws_its_free_regiments() -> void:
 	var free := _harrow_free()
 	var foes := _foes_at(_near_penkley(), true)
-	assert_true(foes[0] in Sighting.seen_foes(data, s), "seen")
+	assert_true(foes[0] in Sight.seen_foes(data, s), "seen")
 	assert_true(_odds(free, foes) >= int(data.bal("house_engage_odds_permille")), "weaker")
 	HouseLevies.defend_day(data, s)
 	var at := Vector2i(int(s.foes[foes[0]].x_m), int(s.foes[foes[0]].y_m))
@@ -693,14 +693,14 @@ func test_a_foe_in_the_crowns_province_does_not_draw_them() -> void:
 	var foes := _foes_at(Play.town_m(data, capital) + Vector2i(3000, 0), true)
 	var province := LedgerLinks.province_now(data, s, Unit.from_row({"regiment_code": foes[0]}))
 	assert_true(province in MapManors.controlled_provinces(data, s), province)
-	assert_true(foes[0] in Sighting.seen_foes(data, s), "seen")
+	assert_true(foes[0] in Sight.seen_foes(data, s), "seen")
 	HouseLevies.defend_day(data, s)
 	for c: String in free:
 		assert_ne(String(s.regiments[c].order), ArmySystem.ORDER_MARCH, c)
 
 func test_an_unseen_foe_in_harrows_land_does_not_draw_them() -> void:
 	var free := _harrow_free()
-	var viewers := Sighting.viewers_m(data, s)
+	var viewers := Sight.viewers_m(data, s)
 	var far := Vector2i.ZERO
 	var far_d := -1
 	for province: String in HouseContract.provinces_of(data, s, "Harrow"):
@@ -714,7 +714,7 @@ func test_an_unseen_foe_in_harrows_land_does_not_draw_them() -> void:
 				far_d = d
 	var foes := _foes_at(far, true)
 	assert_true(LedgerLinks.province_now(data, s, Unit.from_row({"regiment_code": foes[0]})) in HouseContract.provinces_of(data, s, "Harrow"))
-	assert_false(foes[0] in Sighting.seen_foes(data, s), "unseen")
+	assert_false(foes[0] in Sight.seen_foes(data, s), "unseen")
 	HouseLevies.defend_day(data, s)
 	for c: String in free:
 		assert_ne(String(s.regiments[c].order), ArmySystem.ORDER_MARCH, c)

@@ -86,7 +86,7 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	assert_eq(look.get_shader_parameter("colour"), Map3DUnitScout.MATERIAL.get_shader_parameter("colour"), "its look is the .tres")
 	assert_eq(look.get_shader_parameter("sea_y"), 5.0, "laid on this map's ground")
 	assert_almost_eq(float(fan.get_instance_shader_parameter("radius")), Map3DUnitScout.world_radius(session.kernel.data,
-		WORLD, int(Sighting.scout_shape(session.kernel.data, session.kernel.state, code)["r_m"])), 0.001)
+		WORLD, int(Sight.scout_shape(session.kernel.data, session.kernel.state, code)["r_m"])), 0.001)
 	assert_null(fan.owner, "never saved")
 	assert_almost_eq(float(fan.get_instance_shader_parameter("half_arc")), deg_to_rad(60.0), 0.0001)
 	assert_eq(float(fan.get_instance_shader_parameter("phase")), Map3DUnitScout.phase_of(code), "phase hashed from the code")
@@ -112,7 +112,7 @@ func test_a_seen_foe_gets_no_fan() -> void:
 	units.step(0.0)
 	for code: String in units.scout_codes():
 		assert_false(session.kernel.state.foes.has(code), "%s is a foe" % code)
-	assert_eq(Sighting.scout_shape(session.kernel.data, session.kernel.state, String(session.kernel.state.foes.keys()[0]) if not session.kernel.state.foes.is_empty() else "x"), {})
+	assert_eq(Sight.scout_shape(session.kernel.data, session.kernel.state, String(session.kernel.state.foes.keys()[0]) if not session.kernel.state.foes.is_empty() else "x"), {})
 
 
 func test_a_fan_goes_with_its_piece_and_keeps_its_mesh() -> void:

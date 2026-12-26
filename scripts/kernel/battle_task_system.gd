@@ -497,7 +497,7 @@ static func pursuing(repo: DataRepository, state: GameState, unit: String) -> bo
 ## and the unit halts. Never reads GameState.sightings or a hidden position.
 static func track_day(repo: DataRepository, state: GameState) -> void:
 	var today := state.absolute_day()
-	var sight := Sighting.sight_m(repo)
+	var sight := Sight.sight_m(repo)
 	var codes: Array = state.unit_tasks.keys()
 	codes.sort()
 	for unit: String in codes:
@@ -518,7 +518,7 @@ static func track_day(repo: DataRepository, state: GameState) -> void:
 		var target_code := task.request.target_unit
 		var target := Units.record(state, target_code)
 		var there := target.at() if target != null else Vector2i.ZERO
-		var seen := target != null and Sighting.men_of(repo, state, target_code) > 0 \
+		var seen := target != null and Sight.men_of(repo, state, target_code) > 0 \
 			and (there - here).length_squared() <= sight * sight
 		if seen and track != null and track.phase == UnitTask.Track.SEARCH:
 			var range_m := int(repo.bal("battle_search_range_m"))
@@ -561,11 +561,11 @@ static func aim(repo: DataRepository, state: GameState, unit: String, entry: Reg
 static func snapshot_flank(repo: DataRepository, state: GameState, unit: String, task: UnitTask) -> void:
 	var target := task.request.target_unit
 	var entry := Units.record(state, target)
-	if entry == null or Sighting.men_of(repo, state, target) <= 0:
+	if entry == null or Sight.men_of(repo, state, target) <= 0:
 		return
 	var here := Units.at_m(repo, state, unit)
 	var there := Units.at_m(repo, state, target)
-	var sight := Sighting.sight_m(repo)
+	var sight := Sight.sight_m(repo)
 	if here.distance_squared_to(there) > sight * sight:
 		return
 	var battle := BattleSystem.battle_of(state, target)

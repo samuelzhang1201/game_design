@@ -10,7 +10,7 @@ extends RefCounted
 static func refusal(repo: DataRepository, state: GameState, reg: Unit, foe: String) -> Dictionary:
 	if reg.is_naval:
 		return Msg.make("order.refused.attack_by_fleet", {"regiment": reg.regiment_code})
-	if not state.foes.has(foe) or not foe in Sighting.seen_foes(repo, state):
+	if not state.foes.has(foe) or not foe in Sight.seen_foes(repo, state):
 		return Msg.make("order.refused.attack_unseen")
 	return Msg.ok()
 
@@ -31,15 +31,15 @@ static func name_of(repo: DataRepository, state: GameState, foe: String) -> Vari
 ## Whether the regiment knows where `foe` stands today: it sees him itself or scouts him on its
 ## march, or a unit of the crown's near enough to report to it the same day (player_sight_km) does.
 static func sees(repo: DataRepository, state: GameState, code: String, foe: String) -> bool:
-	var sight := Sighting.sight_m(repo)
+	var sight := Sight.sight_m(repo)
 	var here := Units.at_m(repo, state, code)
 	var there := Units.at_m(repo, state, foe)
-	for unit: Dictionary in Sighting.crown_units(repo, state):
+	for unit: Dictionary in Sight.crown_units(repo, state):
 		var at: Vector2i = unit["at"]
 		if (at - here).length_squared() <= sight * sight and (at - there).length_squared() <= sight * sight:
 			return true
-	return Sighting.sectors(repo, state).any(func(fan: Dictionary) -> bool:
-		return String(fan["code"]) == code and Sighting.in_sector(there, fan))
+	return Sight.sectors(repo, state).any(func(fan: Dictionary) -> bool:
+		return String(fan["code"]) == code and Sight.in_sector(there, fan))
 
 
 ## Once a day, before the march: every regiment after a foe is aimed at him anew, or its attack
@@ -76,7 +76,7 @@ static func follow_day(repo: DataRepository, state: GameState) -> Array:
 ## The news that ends the attack today (a message's key), "" while it goes on.
 static func __end_of(repo: DataRepository, state: GameState, code: String, foe: String) -> String:
 	var entry: Regiment = state.regiments[code]
-	if not state.foes.has(foe) or Sighting.men_of(repo, state, foe) <= 0:
+	if not state.foes.has(foe) or Sight.men_of(repo, state, foe) <= 0:
 		return "news.army.attack_destroyed"
 	if entry.tie.battle_retreat or entry.tie.captured or not Units.can_fight(repo, state, code):
 		return "news.army.attack_broken_off"

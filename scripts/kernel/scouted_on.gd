@@ -1,7 +1,7 @@
 class_name ScoutedOn
 extends StateRecord
 ## When a foe was last touched and last in the scouts' sight: a row of GameState.scout_log by the
-## foe's code (Sighting.scout_day). It tells a foe in view all along, of whom one letter was
+## foe's code (Sight.scout_day). It tells a foe in view all along, of whom one letter was
 ## written, from one met again. A StateRecord (docs/architecture/KERNEL_INTERNALS.md §4).
 
 const SOMETIMES: Array[String] = ["contact", "scout"]

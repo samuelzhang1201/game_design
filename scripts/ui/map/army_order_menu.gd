@@ -189,7 +189,7 @@ func open_for(code: String, at: Vector2) -> void:
 ## any other unit, or with none of the player's selected.
 func __open_attack(foe: String, at: Vector2) -> bool:
 	var state := session.kernel.state
-	if drafting or _map == null or not state.foes.has(foe) or not foe in Sighting.seen_foes(session.kernel.data, state):
+	if drafting or _map == null or not state.foes.has(foe) or not foe in Sight.seen_foes(session.kernel.data, state):
 		return false
 	var mine := _map.selected_armies().filter(func(c: String) -> bool: return state.regiments.has(c))
 	if mine.is_empty():

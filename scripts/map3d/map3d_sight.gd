@@ -2,11 +2,11 @@ class_name Map3DSight
 extends RefCounted
 ## What the map draws of the armies,
 ## behind Map3DGameView.regiments / fogged / ghosts: in DEV MODE every realm's
-## units; else the player's and the foe units the crown SEES (Sighting.seen_foes,
+## units; else the player's and the foe units the crown SEES (Sight.seen_foes,
 ## kept while the state, the day and every unit's place stand still — the pieces
 ## and the HUD ask it several times a frame), each at its true place. A FOGGED
 ## unit (a foe out of DEV MODE) shows no bars, no road ahead and no order menu,
-## and its men only as an estimate; the GHOSTS are Sighting.ghosts, data only.
+## and its men only as an estimate; the GHOSTS are Sight.ghosts, data only.
 
 var _key: Array = []
 var _seen: Array = []
@@ -29,7 +29,7 @@ func seen(repo: DataRepository, st: GameState) -> Array:
 	var key := [st.get_instance_id(), st.absolute_day(), places_key(st)]
 	if key != _key:
 		_key = key
-		_seen = Sighting.seen_foes(repo, st)
+		_seen = Sight.seen_foes(repo, st)
 	return _seen
 
 

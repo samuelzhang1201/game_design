@@ -438,7 +438,7 @@ static func __change_percent(permille: int) -> int:
 static func map_snapshot(repo: DataRepository, state: GameState, realm: String) -> BattleMapView:
 	var out := BattleMapView.new()
 	if state == null or state.battles.is_empty() or realm != repo.resolve_realm("player_realm"): return out
-	var seen := Sighting.seen_foes(repo, state)
+	var seen := Sight.seen_foes(repo, state)
 	for battle: Battle in state.battles:
 		var meeting := BattleEnvoysView.meeting(repo, state, battle)
 		if meeting != null:

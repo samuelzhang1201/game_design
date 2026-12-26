@@ -92,7 +92,7 @@ func test_the_map_is_told_each_battle_of_the_crowns_once() -> void:
 	assert_eq(fields.size(), 1)
 	assert_eq(fields[0].id, battle.id)
 	assert_true(String(battle.def.units[0]) in fields[0].units)
-	var seen: Array = Sighting.seen_foes(repo, state)
+	var seen: Array = Sight.seen_foes(repo, state)
 	for code: String in fields[0].units:
 		assert_true(not ArmySystem.is_foe(state, code) or code in seen, "a foe out of sight is not told")
 	battle.def.units.assign([])
@@ -103,7 +103,7 @@ func test_a_seen_foe_in_a_fought_battle_fights_without_telling_its_order() -> vo
 	var enemy := String(battle.att.units[0])
 	battle.rounds = 1
 	var realm := repo.resolve_realm("player_realm")
-	assert_true(enemy in Sighting.seen_foes(repo, state), "the fixture's foe stands in sight")
+	assert_true(enemy in Sight.seen_foes(repo, state), "the fixture's foe stands in sight")
 	var map_view: BattleMapView = presentation.map_snapshot(repo, state, realm)
 	assert_eq(map_view.map_units.get(enemy, ""), "ATTACK")
 	var before: Variant = Rows.of(map_view)

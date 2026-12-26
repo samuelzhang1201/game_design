@@ -24,7 +24,7 @@ func before_each() -> void:
 	add_child_autofree(_map)
 	_menu.follow(_map)
 	_foe = String(session.kernel.state.foes.keys()[0])
-	_mine = Sighting.crown_units(session.kernel.data, session.kernel.state).map(func(u: Dictionary) -> String: return u["code"]).slice(0, 2)
+	_mine = Sight.crown_units(session.kernel.data, session.kernel.state).map(func(u: Dictionary) -> String: return u["code"]).slice(0, 2)
 	_foe_beside(8000)
 
 

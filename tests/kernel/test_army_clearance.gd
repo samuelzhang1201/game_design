@@ -392,7 +392,7 @@ func test_the_raiders_standing_units_are_enemies_too() -> void:
 	assert_eq(_at(s, r), qp - Vector2i(d + 1, 0))
 	assert_eq(_entry(s, r).facing_deg, 0)
 	# and it is a contact: a letter names it, with ITS realm, not a fixed slot
-	Sighting.scout_day(repo, s)
+	Sight.scout_day(repo, s)
 	var letters := Play.letters(s, "contact")
 	assert_eq(letters.size(), 1)
 	var text := Words.text(repo, null, letters[0].facts[0].told())

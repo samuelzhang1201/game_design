@@ -101,7 +101,7 @@ func test_left_alone_the_houses_turn_the_foray_back() -> void:
 
 ## The riders of the foray the crown sees now, those already turning for home left out.
 func _riders_seen() -> Array:
-	return Sighting.seen_foes(session.kernel.data, _state()).filter(func(c: String) -> bool:
+	return Sight.seen_foes(session.kernel.data, _state()).filter(func(c: String) -> bool:
 		return _state().foes[c].host == _foray() \
 			and not BattleRetreat.homeward(_state(), c))
 

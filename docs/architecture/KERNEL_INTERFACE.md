@@ -327,7 +327,7 @@ and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
   query exists.
 - Never keep a reference to a state dictionary across a new `revision`; the kernel may
   replace it.
-- The player sees only what reached the king. `Intel`, `Sighting` and
+- The player sees only what reached the king. `Intel`, `Sight` and
   `BattlePresentation` decide that; a view never reads `foes` or `battles` to show the
   enemy's truth.
 

@@ -732,7 +732,7 @@ static func _siege_fact(repo: DataRepository, e: Dictionary) -> Missive.Fact:
 ## A scouts' letter: each of `rows` ({foe, unit}: a foe unit in one of our marching
 ## units' sectors, and that unit) as a fact (`letter.battle.scout_line`) — which
 ## of ours saw it, the foe's unit and arm, where, what it is doing, and ABOUT
-## how many men (Sighting.about). Kind `scout`, column `credible`: our own men's
+## how many men (Sight.about). Kind `scout`, column `credible`: our own men's
 ## word from a distance. About the first foe's place.
 static func scout_report(repo: DataRepository, state: GameState, rows: Array) -> Missive:
 	return _sighting_letter(repo, state, rows, "scout", "credible", Msg.make("letter.label.scouts"))
@@ -754,7 +754,7 @@ static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array
 		var unit := String(row["unit"])
 		if Units.row(repo, foe, state) == null:
 			continue
-		var at := MapCoords.metres_to_pack(repo, Sighting.unit_at_m(repo, state, foe))
+		var at := MapCoords.metres_to_pack(repo, Sight.unit_at_m(repo, state, foe))
 		if facts.is_empty():
 			first_at = at
 		var doing := letter_words("scout_doing_stand", {})
@@ -767,7 +767,7 @@ static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array
 			"unit": _unit_label(repo, state, unit),
 			"foe": _unit_label(repo, state, foe), "foe_arm": _arm_word(repo, state, foe), "realm": _realm_word(repo, state, foe),
 			"place": Intel.place_label(repo, state, at), "doing": doing,
-			"men": Intel.num(Sighting.about(repo, Sighting.men_of(repo, state, foe), q, 0))})))
+			"men": Intel.num(Sight.about(repo, Sight.men_of(repo, state, foe), q, 0))})))
 	if facts.is_empty():
 		return null
 	return Missive.new(kind, column, state.absolute_day(), MapTarget.point(first_at),
