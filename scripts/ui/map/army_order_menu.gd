@@ -48,6 +48,8 @@ signal drafts_planted(codes: Array)
 const BATTLE := 500
 ## The orders that name an enemy (ArmyFoeOrders): FOE_BASE + the row's place in `_foe_rows`.
 const FOE_BASE := 510
+## The drill of the whole army (RealmOrders.drill).
+const DRILL := 600
 const CANCEL := 101
 const EDIT := 200
 const HALT := 201
@@ -180,6 +182,7 @@ func open_for(code: String, at: Vector2) -> void:
 		add_item(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.battlefield_orders"), BATTLE)
 	if not drafting:
 		__add_foe_rows(ArmyFoeOrders.in_battle(session, _codes))
+		__add_drill_row(code)
 	if item_count == 0:
 		return
 	_pop(at)
@@ -219,6 +222,29 @@ func _supply_row(key: String, id: int, why: Dictionary) -> void:
 	var i := get_item_index(id)
 	set_item_disabled(i, not Msg.is_ok(why))
 	set_item_tooltip(i, Words.text(session.kernel.data, session.kernel.state, Msg.make("order.supply.%s.hint" % key) if Msg.is_ok(why) else why))
+
+
+## The drill of the whole army, below the orders to the regiment itself: in the menu of a regiment
+## of the realm. The clock may run: no courier carries it.
+func __add_drill_row(code: String) -> void:
+	var data := session.kernel.data
+	var state := session.kernel.state
+	var reg := Units.row(data, code, state)
+	if reg == null or reg.is_naval or reg.kingdom_code != data.resolve_realm("player_realm"):
+		return
+	var offer := RealmOrders.drill(data)
+	ActionSystem.check_offers([offer], data, state)
+	add_separator()
+	add_item(Words.text(data, state, offer.label), DRILL)
+	var at := get_item_index(DRILL)
+	set_item_disabled(at, not offer.allowed())
+	set_item_tooltip(at, Words.text(data, state, RealmOrders.drill_hint(data) if offer.allowed() else offer.error))
+
+
+func __drill() -> void:
+	var request := RealmOrders.drill(session.kernel.data).request
+	var outcome: OrderOutcome = await session.ask(&"try_execute", [request])
+	session.publish_news(CourtWords.done(session.kernel.data, session.kernel.state, request.action_code) if outcome.ok else outcome.error)
 
 
 ## The regiment's supply rows: offered only for a land regiment of the realm.
@@ -437,6 +463,9 @@ func _pop(at: Vector2) -> void:
 func _on_chosen(id: int) -> void:
 	if id == BATTLE:
 		session.battle_view_requested.emit(_code)
+		return
+	if id == DRILL:
+		__drill()
 		return
 	if id >= FOE_BASE and id < FOE_BASE + _foe_rows.size():
 		for request: ActionRequest in _foe_rows[id - FOE_BASE]["requests"]:

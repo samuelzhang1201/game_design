@@ -33,10 +33,11 @@
 | Left-click | select, and open its card: a province, a town, a regiment, a courier, the king, a landmark. From far out regiments are symbols; a click on a stack of them fans it out |
 | Left-drag | select every regiment of yours in the box; with **Shift**, add them |
 | Shift + click | add or remove one regiment |
-| Right-click | a regiment: its orders; the ground: send a spy there, with the days and the fee |
+| Right-click | a regiment: its orders, and the drill of the whole army; the ground: send a spy there, with the days and the fee |
 | **Esc** | give up an order you are aiming |
 
 - A card's **Ask the Council** puts a question about it in the order box; you send it.
+- The card of a **province of yours** builds a granary for the realm.
 - A **house's name** on a card opens that house's page. A country's **stance** opens that realm's page: gifts, tribute and loans. Your own realm's page holds the crown's debts, and names whoever sits in your cells: click a name to let them go.
 - When lords band together against you, a letter says so. **Open the faction's page** from it: who stands in it, how far each will go and why, what it asks for, and what would weaken it. You can give it what it asks, all or half, or buy a member away. A member who thinks better of you cools without being paid, month by month.
 
@@ -46,7 +47,7 @@
 - During a talk the council column shows where you are, who is present and all that was said. Click a face to speak to that person; with nobody picked out you speak to everyone there. **Move** takes you to another place in the capital, at no cost in time.
 - Outside a talk the column holds the court's record, the council's lettered suggestions and the order box. The suggestions are the month's: they stand until the month closes and the next ones take their place, and one you have taken is greyed out.
 - **Click a suggestion** to carry it out at once, or **type an order** in plain words. A typed order gets a reply, then the ledger lines that actually applied. The council hears only so many typed lines a month.
-- When a chair at the council stands empty, the council says so and names people for it. Take one of them, or type whom you want: each asks a price, one who thinks ill of you refuses, and those passed over mind.
+- When a chair at the council stands empty, the council says so and names people for it. Take one of them, click the **empty chair** beside the seal to see everybody who can be asked, or type whom you want: each asks a price, one who thinks ill of you refuses, and those passed over mind.
 - Every order costs something: gold, goods, or someone's opinion. Ministers remember: opinions move for stated reasons, promises you make fall due, and a broken promise is the worst insult you can give.
 
 ## Land and money
@@ -54,7 +55,7 @@
 - Every piece of land is a **manor** held by a house. Open **MANORS**: the map is coloured by house and the left column lists them. Click a row to find a manor, double-click it for its card, or click the land itself.
 - On the card of your own manor: **BUILD** (paid in civil goods; it takes days and a slot), **HURRY** a building with gold, **WORK** to change its chief good, **SELL**, and the × on a slot to pull a building down. You build only in provinces you control, which means your house holds the most manors there.
 - **BUY** another house's manor from your own purse, in a province you control or one beside it. Land across the border can be bought where it touches the realm, and the crown's treasury pays.
-- A **house's page** says what it thinks of you and why, how rich it is as far as you know, what it owes and what men it has. A house that thinks ill of you withholds part of its dues. **PRESS** takes what it owes and is resented; **FORGIVE** strikes the debt out and is remembered kindly. The names of its people at court open their own pages, where you can set the **Spymaster** on them.
+- A **house's page** says what it thinks of you and why, how rich it is as far as you know, what it owes and what men it has. A house that thinks ill of you withholds part of its dues. **PRESS** takes what it owes and is resented; **FORGIVE** strikes the debt out and is remembered kindly. The names of its people at court open their own pages, where you can set the **Spymaster** on them; on his own page you send out his whisperers.
 - Short of gold, you can **BORROW** from a house, the guilds or a foreign realm, against land or a town's revenue, or **ASK AN AID** of every house. A loan left unpaid costs you what you pledged.
 
 ## The houses' men

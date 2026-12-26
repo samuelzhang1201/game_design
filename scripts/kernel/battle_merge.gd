@@ -206,6 +206,7 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Battle, gon
 		survivor.ground.joined_day = int(gone.ground.joined_day)
 	if survivor.talk.rites == null and gone.talk.rites != null:   # one parley a battle: a survivor without one takes the absorbed's
 		survivor.talk.rites = gone.talk.rites.clone() as BattleRite
+	BattleKingsRite.fold(survivor, gone)
 	if survivor.conduct.hint == null and gone.conduct.hint != null:
 		survivor.conduct.hint = gone.conduct.hint.clone() as Battle.Hint
 	survivor.start_day = mini(survivor.start_day, gone.start_day)

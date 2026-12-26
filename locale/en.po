@@ -904,6 +904,27 @@ msgstr "The rear guard gave up the field, left stores behind and lost heart"
 msgid "battle.reason.resume_engagement"
 msgstr "Back into the fight it was in"
 
+msgid "battle.reason.rite_banner"
+msgstr "The king raised the royal banner over his men."
+
+msgid "battle.reason.rite_banner_lost"
+msgstr "The field was lost under the royal banner."
+
+msgid "battle.reason.rite_first_blow"
+msgstr "The king's side was on its knees: the enemy has the first blow."
+
+msgid "battle.reason.rite_prayed"
+msgstr "The king knelt and prayed with his men before the battle."
+
+msgid "battle.reason.rite_raised"
+msgstr "The king raised {character} to banneret on the field."
+
+msgid "battle.reason.rite_slighted"
+msgstr "The king raised {character} to banneret and passed over others of as high a name."
+
+msgid "battle.reason.rite_struck"
+msgstr "The king struck before the heralds were back in their lines."
+
 msgid "battle.reason.side_action"
 msgstr "The order in force: {action_lower}"
 
@@ -979,6 +1000,38 @@ msgstr "The opposing side"
 
 msgid "battle.report_line"
 msgstr "{title} — {choice}. {reason}"
+
+msgid "battle.rite.gain.banner"
+msgstr "Your men's morale +{morale}; they lose it {percent}% more slowly in this battle."
+
+msgid "battle.rite.gain.pray"
+msgstr "Your men's morale +{morale}, the church +{church}"
+
+msgid "battle.rite.gain.raise"
+msgstr "{character}: opinion +{opinion}, prestige +{prestige}. The unit's morale +{morale}."
+
+msgid "battle.rite.gain.raise_house"
+msgstr "Each of House {house} in the realm +{amount}."
+
+msgid "battle.rite.gain.strike"
+msgstr "The enemy −{percent}% in the first round."
+
+msgid "battle.rite.price.banner"
+msgstr "If it is lost: legitimacy −{legitimacy}, every councillor −{amount}."
+
+msgid "battle.rite.price.pray"
+msgstr "The first blow is the enemy's: +{percent}% in the first round."
+
+msgid "battle.rite.price.raise"
+msgid_plural "battle.rite.price.raise"
+msgstr[0] "{n} commander of as high a name thinks {amount} less of you."
+msgstr[1] "{n} commanders of as high a name think {amount} less of you."
+
+msgid "battle.rite.price.strike"
+msgstr "Legitimacy −{legitimacy}, Chivalry −{chivalry}, the pious and honest at court −{amount}. This host never talks again."
+
+msgid "battle.rite.refused.honour_bound"
+msgstr "Your knights are bound by their honour: they will not strike an enemy who is not ready."
 
 msgid "battle.stance_next"
 msgstr "{stance_now}, {stance_next} from tomorrow"
@@ -1705,6 +1758,12 @@ msgstr "BUY {character_upper} AWAY: {gold} GOLD"
 msgid "card.order.free"
 msgstr "LET GO"
 
+msgid "card.order.granary"
+msgstr "GRANARY — {gold} gold"
+
+msgid "card.order.granary_full"
+msgstr "BUILD A GRANARY — {gold} gold from the crown's treasury. The crown's stores gain {goods} civil goods."
+
 msgid "card.order.hurry"
 msgstr "HURRY {building_upper} — {gold}g"
 
@@ -1732,6 +1791,9 @@ msgstr "SEND A GIFT OF {gold} GOLD"
 msgid "card.order.relief"
 msgstr "Grant the people a relief: {gold} gold, contentment {points_signed}, once in {months} months"
 
+msgid "card.order.seat"
+msgstr "Ask {character} · {gold} gold"
+
 msgid "card.order.seize"
 msgstr "SEIZE BY FORCE"
 
@@ -1751,6 +1813,9 @@ msgid "card.order.tribute_set"
 msgid_plural "card.order.tribute_set"
 msgstr[0] "PAY TRIBUTE: {gold} GOLD A MONTH FOR {n} MONTH"
 msgstr[1] "PAY TRIBUTE: {gold} GOLD A MONTH FOR {n} MONTHS"
+
+msgid "card.order.whispers"
+msgstr "SEND OUT THE WHISPERERS"
 
 msgid "card.order.work"
 msgstr "WORK {focus_upper} — {gold}g"
@@ -17067,11 +17132,11 @@ msgid "ledger.card.or_account"
 msgstr "{first} / {next}"
 
 msgid "ledger.card.planned_link"
-msgstr "Not yet built ({milestone}): {note}"
+msgstr "Not yet built: {note}"
 
 #. a LEDGER card's lines (LedgerCards, Ledger's account sources; I18N step 21d)
 msgid "ledger.card.planned_node"
-msgstr "Not yet built ({milestone}). {note}"
+msgstr "Not yet built. {note}"
 
 msgid "ledger.card.route_closed"
 msgstr "Closed — {gold} gold of exports a month in {deals} deals"
@@ -17438,6 +17503,21 @@ msgstr "Rumour from the border"
 
 msgid "letter.battle.raid_spoils"
 msgstr "{raider_realm}'s beaten host leaves its plunder on the field at {place}: {spoils} in strategic goods come into {player_realm}'s stores."
+
+msgid "letter.battle.rite_banner"
+msgstr "Before the lines met at {place}, the royal banner went up beside the king."
+
+msgid "letter.battle.rite_banner_lost"
+msgstr "The field at {place} was lost under the royal banner, and the whole realm will hear of it."
+
+msgid "letter.battle.rite_pray"
+msgstr "Before the lines met at {place}, the king knelt and prayed with his men."
+
+msgid "letter.battle.rite_raise"
+msgstr "Before the lines met at {place}, the king cut the tails from {character}'s pennon: it is a banneret's banner now."
+
+msgid "letter.battle.rite_strike"
+msgstr "At {place} the king gave the word to strike at once, and the enemy was caught unready."
 
 msgid "letter.battle.scout_doing_march"
 msgstr "marching toward the {compass}"
@@ -17919,6 +17999,9 @@ msgstr "Report"
 
 msgid "letter.label.result"
 msgstr "Result"
+
+msgid "letter.label.rite"
+msgstr "The king's rite"
 
 msgid "letter.label.scouts"
 msgstr "Scouts"
@@ -19366,6 +19449,12 @@ msgstr "puppet"
 
 msgid "opinion.tie.type.rival"
 msgstr "rival"
+
+msgid "order.army.drill.hint"
+msgstr "Every regiment drills, not this one alone. The army's quality rises by {quality} and unrest by {unrest}."
+
+msgid "order.army.drill.label"
+msgstr "Drill the whole army · {gold} gold, {goods} strategic goods"
 
 msgid "order.foe.attack.hint"
 msgstr "They follow it while it is in sight, and fight when they reach it."
@@ -21482,6 +21571,9 @@ msgstr "TIES"
 msgid "ui.dossier.title"
 msgstr "Character record — {name}"
 
+msgid "ui.dossier.whispers"
+msgstr "It costs {gold} gold. The crown's legitimacy rises by {legitimacy}, and the Spymaster's people listen for what is said against you."
+
 msgid "ui.info.chaplain"
 msgstr "Chaplain"
 
@@ -21520,6 +21612,15 @@ msgstr "The game cannot start: its data is missing or damaged.\n\n{why}\n\nInsta
 
 msgid "ui.ledger.realm"
 msgstr "Realm"
+
+msgid "ui.ledger.search.planned"
+msgstr "planned"
+
+msgid "ui.ledger.search.pool"
+msgstr "pool"
+
+msgid "ui.ledger.search.type"
+msgstr "type"
 
 #. the manor master panel's own lines (ManorMasterPanel; I18N step 22d4)
 msgid "ui.manors.all_realms"
@@ -23144,8 +23245,14 @@ msgstr "ENTER THE COUNCIL"
 msgid "ui.scene.war_table.council_seal.root.tooltip_text"
 msgstr "Enter the Council"
 
+msgid "ui.seal.ask_hint"
+msgstr "Those not asked will mind"
+
 msgid "ui.seal.bubble"
 msgstr "A matter to report, Majesty."
+
+msgid "ui.seal.empty_chair"
+msgstr "The {seat_lower}'s chair is empty\nAsk somebody to take it"
 
 msgid "ui.seal.enter"
 msgstr "Enter the Council"
