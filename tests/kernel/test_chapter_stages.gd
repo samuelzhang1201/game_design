@@ -224,8 +224,13 @@ func test_a_stage_asks_only_what_the_king_was_told() -> void:
 
 
 ## The answers that move a story are those that touch what its ends read: for the first the Duke's
-## opinion of the king, his faction and the flags, for the others the flags and Cassian himself.
+## opinion of the king, his faction and the flags, for the others the flags and Cassian himself. A
+## scene told once the story has ended (arc_beats.csv) moves it no more.
 func test_no_answer_that_moves_a_story_is_left_out() -> void:
+	var afterwards: Array = []
+	for beat in data.arc_beats:
+		afterwards.append_array((data.chapter_branches[beat.branch] as Array[BranchRule]).map(
+			func(rule: BranchRule) -> String: return rule.event_id))
 	var flags := {}   # arc -> the flags its ends read, or its faction's strength
 	var note := func(arc: String, requires: String) -> void:
 		for clause in requires.split("&"):
@@ -235,7 +240,8 @@ func test_no_answer_that_moves_a_story_is_left_out() -> void:
 		note.call(rule.arc_id, rule.requires)
 	for given in data.faction_leverage:
 		note.call(given.faction_id, given.requires)
-	for choice in data.event_choices_all().filter(func(c: EventChoice) -> bool: return not c.event_id.begins_with("ev_")):
+	for choice in data.event_choices_all().filter(func(c: EventChoice) -> bool:
+			return not c.event_id.begins_with("ev_") and not c.event_id in afterwards):
 		var ops := Array(choice.effects.split(";")).map(func(op: String) -> String: return op.strip_edges())
 		for arc: String in ChapterArcs.ids(data):
 			var touches := ops.any(func(op: String) -> bool:
