@@ -53,7 +53,7 @@ func test_the_draft_stands_for_a_march_and_a_hold_on_one_courier() -> void:
 	s.metrics["treasury"] = 1000.0
 	var d := _front_draft(s, code, 20.0)
 	assert_eq([d.hold.stance, d.hold.facing, d.front], ["hold", 90, "f1"])
-	var reqs := d.orders(repo, s, code)
+	var reqs := WarDrafts.orders_of(repo, s, code, d)
 	assert_eq(reqs.map(func(r: ActionRequest) -> String: return r.action_code), ["ARMY_MARCH", "ARMY_STANCE"])
 	assert_eq(reqs[1].params["stance"], "hold")
 	assert_eq(int(reqs[1].params["facing"]), 90)
@@ -80,7 +80,7 @@ func test_local_arrival_hold_keeps_its_march_link_and_new_stance_order_id() -> v
 	s.king_state.y_m = at.y
 	s.metrics["treasury"] = 1000.0
 	var actions := ActionSystem.new(repo)
-	for req: ActionRequest in _front_draft(s, code, 20.0).orders(repo, s, code):
+	for req: ActionRequest in WarDrafts.orders_of(repo, s, code, _front_draft(s, code, 20.0)):
 		assert_eq(actions.validate(req, s), Msg.ok())
 		actions.execute(req, s)
 	actions.execute(ActionRequest.make("ARMY_STANCE", {"regiment": code, "stance": "evade"}), s)
@@ -101,7 +101,7 @@ func test_a_halt_with_a_hold_takes_it_at_once() -> void:
 	var code := _mine()
 	var draft := WarDraft.halt()
 	draft.take_post(270, "f1")
-	var reqs := draft.orders(repo, s, code)
+	var reqs := WarDrafts.orders_of(repo, s, code, draft)
 	assert_eq(reqs.map(func(r: ActionRequest) -> String: return r.action_code), ["ARMY_GARRISON", "ARMY_STANCE"])
 	assert_false(reqs[1].params.has("on_arrival"))
 	var actions := ActionSystem.new(repo)
@@ -121,7 +121,7 @@ func test_the_hold_waits_for_the_arrival() -> void:
 	var code := _mine()
 	s.metrics["treasury"] = 1000.0
 	var actions := ActionSystem.new(repo)
-	for r: ActionRequest in _front_draft(s, code, 20.0).orders(repo, s, code):
+	for r: ActionRequest in WarDrafts.orders_of(repo, s, code, _front_draft(s, code, 20.0)):
 		actions.execute(r, s)
 	_deliver(s)
 	assert_eq(s.regiments[code].order, ArmySystem.ORDER_MARCH)
@@ -144,7 +144,7 @@ func test_a_newer_march_drops_the_hold_and_a_newer_stance_wins() -> void:
 	var code := _mine()
 	s.metrics["treasury"] = 1000.0
 	var actions := ActionSystem.new(repo)
-	for r: ActionRequest in _front_draft(s, code, 20.0).orders(repo, s, code):
+	for r: ActionRequest in WarDrafts.orders_of(repo, s, code, _front_draft(s, code, 20.0)):
 		actions.execute(r, s)
 	_deliver(s)
 	assert_true(s.regiments[code].hold_after != null)
@@ -159,7 +159,7 @@ func test_a_newer_march_drops_the_hold_and_a_newer_stance_wins() -> void:
 	# (b) a newer stance (evade) mid-way: the arrival keeps evade, takes the facing
 	var t := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	t.metrics["treasury"] = 1000.0
-	for r: ActionRequest in _front_draft(t, code, 20.0).orders(repo, t, code):
+	for r: ActionRequest in WarDrafts.orders_of(repo, t, code, _front_draft(t, code, 20.0)):
 		actions.execute(r, t)
 	_deliver(t)
 	actions.execute(ActionRequest.make("ARMY_STANCE", {"regiment": code, "stance": "evade"}), t)
@@ -172,7 +172,7 @@ func test_a_newer_march_drops_the_hold_and_a_newer_stance_wins() -> void:
 	# (d) a battle's halt drops a parked hold
 	var u := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	u.metrics["treasury"] = 1000.0
-	for r: ActionRequest in _front_draft(u, code, 20.0).orders(repo, u, code):
+	for r: ActionRequest in WarDrafts.orders_of(repo, u, code, _front_draft(u, code, 20.0)):
 		actions.execute(r, u)
 	_deliver(u)
 	assert_true(u.regiments[code].hold_after != null)

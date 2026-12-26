@@ -24,7 +24,7 @@ static func card(repo: DataRepository, state: GameState, faction: String) -> Fac
 	else:
 		page.say("faction_stage", Msg.make("card.faction.over"))
 	__tell_log(page, repo, state)
-	OrderOffer.check_all(page.actions, repo, state)
+	ActionSystem.check_offers(page.actions, repo, state)
 	return page
 
 

@@ -159,7 +159,7 @@ func test_a_riding_pennant_carries_the_day_its_courier_left() -> void:
 
 func test_a_regiment_in_a_sheets_collar_is_on_that_sheet_and_off_no_other_twice() -> void:
 	var code := _land_code()
-	var collar := repo.bal("war_sheet_collar_km") * 0.5 * WarSheets.px_per_unit(repo)
+	var collar := repo.bal("war_sheet_collar_km") * 0.5 * MapCoords.px_per_unit(repo)
 	var sheet := -1
 	var pt := Vector2.ZERO
 	for s: Dictionary in WarSheets.series(repo):

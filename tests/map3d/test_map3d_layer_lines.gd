@@ -130,7 +130,7 @@ func test_ownership_change_invalidates_cached_hover_geometry() -> void:
 	borders.settle()
 	assert_not_same(lines.line_mesh("Hover"), first, "a conquest regenerates the active hover")
 	var expected := Map3DBorders.ribbon_arrays(Map3DBorders.kingdom_lines(
-		session.kernel.data, session.kernel.state, WORLD, mine, Map3DQualityView.new(session.kernel.data).line_step()), lines.ctx.height_at)
+		session.kernel.data, RealmBorders.of(session.kernel.data, session.kernel.state), WORLD, mine, Map3DQualityView.new(session.kernel.data).line_step()), lines.ctx.height_at)
 	assert_eq(lines.line_mesh("Hover").surface_get_array_len(0),
 		(expected[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, raider, "test: hover conquest undone"))

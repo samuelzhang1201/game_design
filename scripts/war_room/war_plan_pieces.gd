@@ -54,7 +54,7 @@ func follow(id: String, pack_px: Vector2, facing_deg: int) -> void:
 
 ## "supposed · 2,000 foot".
 static func tag_text(repo: DataRepository, p: WarPlans.Piece) -> String:
-	return Words.say(repo, null, "ui.war.supposed", {"men": Intel.num(p.heads), "arm_word": Msg.make("army.arm." + p.arm)})
+	return Words.say(repo, null, "ui.war.supposed", {"men": Msg.num(p.heads), "arm_word": Msg.make("army.arm." + p.arm)})
 
 
 ## The facing in whole degrees of a heading in pack px (y down): 0 east, 90 south.

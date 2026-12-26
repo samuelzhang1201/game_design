@@ -96,7 +96,7 @@ static func smooth_open(pts: PackedVector2Array, steps: int) -> PackedVector2Arr
 ## `pinned[i] == 1` reflects point i's own segment for its neighbour's
 ## tangent instead of reading past it, so the curve leaves (or arrives at)
 ## a pinned point along the edge itself. Two kingdoms sharing a border edge
-## pin its endpoints (MapOwnership.outline_pins) so both smooth that edge
+## pin its endpoints (RealmBorders.outline_pins) so both smooth that edge
 ## into the exact same curve instead of two copies that part company near
 ## the junction.
 static func smooth_closed_through(pts: PackedVector2Array, steps: int,

@@ -7,7 +7,7 @@ extends RefCounted
 var request: ActionRequest
 var label: Dictionary        ## what the order says, a message
 var short: Dictionary        ## the same for a narrow button, a message; the label where it has no shorter one
-var error := Msg.ok()        ## why it is refused now, Msg.ok() when it may be given (check)
+var error := Msg.ok()        ## why it is refused now, Msg.ok() when it may be given (ActionSystem.check_offers)
 
 
 func _init(p_request: ActionRequest, p_label: Dictionary) -> void:
@@ -27,17 +27,6 @@ func copy() -> OrderOffer:
 
 func allowed() -> bool:
 	return Msg.is_ok(error)
-
-
-## Its `error`, by the kernel's own validation against `state`.
-func check(system: ActionSystem, state: GameState) -> void:
-	error = system.validate(request, state)
-
-
-static func check_all(offers: Array[OrderOffer], repo: DataRepository, state: GameState) -> void:
-	var system := ActionSystem.new(repo)
-	for offer in offers:
-		offer.check(system, state)
 
 
 ## A letter keeps the request and the words: whether it may be given is asked

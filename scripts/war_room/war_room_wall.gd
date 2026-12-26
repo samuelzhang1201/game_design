@@ -64,7 +64,7 @@ static func build_chart(chart: MeshInstance3D, repo: DataRepository, font: Font,
 	var every := maxi(1, int(repo.bal("war_chart_label_every")))
 	for col in range(0, g.x, every):
 		var cx := (minf(MapCoords.cell_rect(repo, Vector2i(col, 0), deg).get_center().x, w) / w - 0.5) * size.x
-		var letters := WarSheets.column_letters(col)
+		var letters := MapCoords.column_letters(col)
 		var l := _label(letters, font, repo.war_palette["chart_label"],
 			Vector3(cx, -(size.y * 0.5 + margin + _extent(font, letters, font_px, pixel_m).y * 0.5), lift), font_px, pixel_m, false)
 		l.set_meta("axis", "col")

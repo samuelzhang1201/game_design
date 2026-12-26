@@ -96,14 +96,15 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 			(out["coasts"] as Array).append(to_tex(r, k, poly))
 	var kingdoms: Array = repo.kingdoms.keys()
 	kingdoms.sort()
+	var live := RealmBorders.of(repo, state)
 	for kd: String in kingdoms:
 		var loops: Array = []
-		for loop: PackedVector2Array in MapOwnership.outline_of(repo, state, kd):
+		for loop: PackedVector2Array in live.outline_of(kd):
 			if touches(r, loop):
 				loops.append(to_tex(r, k, loop))
 		if not loops.is_empty():
 			(out["borders"] as Array).append({"kingdom": kd, "color": MapPalette.color_of(repo, kd), "loops": loops})
-		for seam: PackedVector2Array in MapOwnership.seams_of(repo, state, kd):
+		for seam: PackedVector2Array in live.seams_of(kd):
 			if touches(r, seam):
 				(out["seams"] as Array).append(to_tex(r, k, seam))
 	# a window keeps what reaches into it: a town's name runs a dozen letters
@@ -173,7 +174,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 		(out["places"] as Array).append({"at": glyph_at, "ring_at": spot, "glyph": String(m["glyph"]),
 			"hazard_r": 0.0 if hz == null else hz.reach_km / per_px * k})
 	if bake != null:
-		var step := repo.bal("war_ink_wood_step_km") * WarSheets.px_per_unit(repo)
+		var step := repo.bal("war_ink_wood_step_km") * MapCoords.px_per_unit(repo)
 		var min_cover := repo.bal("war_ink_wood_min_cover")
 		# sampled on the SHEET's grid (a window starts on it), each point taken
 		# back to its grid index, so a patch draws exactly the sheet's trees

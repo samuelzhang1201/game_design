@@ -337,7 +337,7 @@ and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 |---|---|
 | A unit's roster row / its record | `Units.row(repo, code, state)`, `Units.record(state, code)`, `Units.record_or_start(repo, state, code)`, `Units.at_m(repo, state, code)`, `Units.can_fight(repo, state, code)` |
 | The player's or a realm's units | `MapRegiments.regiments_of(repo, realm, state)`, `MapRegiments.army_piece`, `MapRegiments.regiment_arm` |
-| One thing on the map: a pick, a selection, a card's or an order's target, a letter's subject | `MapTarget`: a constructor for each kind, `label`, `province_in`, `realm_in`, `same_as`; a letter's is `Missive.subject`. Two kinds lie nowhere on the map and only a letter is about them: a flow of the LEDGER and a faction |
+| One thing on the map: a pick, a selection, a card's or an order's target, a letter's subject | `MapTarget`: a constructor for each kind, `same_as`; what the map knows of it now, `MapTargets`: `on_map`, `label`, `province_in`, `realm_in`; a letter's is `Missive.subject`. Two kinds lie nowhere on the map and only a letter is about them: a flow of the LEDGER and a faction |
 | Positions | `ArmyRoute.position_of`, `MapCoords.metres_to_pack`, `MapCoords.pack_to_metres`, `MapCoords.metres_per_pack_px`, `ArmyRoute.order_of`, `ArmyRoute.curve_px` |
 | Counts | `ArmySystem.fit_count`, `ArmySystem.wounded_count`, `MilitaryRoster.fit(state, code)`, `MilitaryRoster.living(state, code)`, `MilitaryQuality.profile` |
 | Commander, cohorts | `UnitRoster.commander_of(state, code)`, `UnitRoster.cohort_ids_of(state, code)` |
@@ -347,7 +347,7 @@ and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 | Letters | `MissiveLog.find`, `Calendar.date_of_day` |
 | World ledger | `WorldLedger.value_of(repo, state, path)` |
 | Laws | `LawSystem.def`, `LawSystem.received` |
-| War room | `WarDrafts.of`, `WarDrafts.any`, `WarPlans.*`, `WarSheets.series`, `WarRoom.on_sheet`, `WarFront.*` |
+| War room | `WarDrafts.of`, `WarDrafts.any`, `WarPlans.*`, `WarGround.side_at`, `WarGround.on_land`, `WarSheets.series`, `WarRoom.on_sheet`, `WarFront.*` |
 | Costs | `OrderCost.gold_of`, `OrderCosts.opinion_seats_of` |
 
 ### 6.3 Change keys

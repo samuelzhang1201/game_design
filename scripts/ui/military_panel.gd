@@ -188,7 +188,7 @@ static func sighting(repo: DataRepository, state: GameState, code: String) -> St
 	var found := MissiveLog.newest_with(state, "troops_foreign", func(m: Missive, _fact: Missive.Fact) -> bool:
 		if m.kind != "spy":
 			return false
-		var prov := m.subject.province_in(repo, state)
+		var prov := MapTargets.province_in(repo, m.subject, state)
 		return prov != "" and MapOwnership.owner_of(repo, state, prov) == code)
 	if found == null:
 		return ""

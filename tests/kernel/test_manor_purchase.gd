@@ -116,7 +116,7 @@ func test_buying_across_the_border_pays_from_the_treasury_and_annexes_the_manor(
 	assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.manor_treasury_short",
 		"the lord's purse does not buy land abroad")
 	s.metrics["treasury"] = price + 1000.0
-	var outline_before := MapOwnership.outline_of(data, s, _realm()).duplicate(true)
+	var outline_before := RealmBorders.of(data, s).outline_of(_realm()).duplicate(true)
 	assert_eq(sys.validate(req, s), Msg.ok())
 	sys.execute(req, s)
 	assert_almost_eq(s.metrics["treasury"], 1000.0 - 2.0, 0.001, "the price and the notary's fee")
@@ -129,7 +129,7 @@ func test_buying_across_the_border_pays_from_the_treasury_and_annexes_the_manor(
 	assert_ne(MapManors.owner_of(data, s, cell), seller)
 	assert_eq(MapOwnership.owner_of(data, s, MapManors.province_of(data, cell, s)), _realm(),
 		"it lies in the realm now")
-	assert_ne(MapOwnership.outline_of(data, s, _realm()), outline_before, "the realm's border takes it in")
+	assert_ne(RealmBorders.of(data, s).outline_of(_realm()), outline_before, "the realm's border takes it in")
 	var annexed := false
 	for entry in s.manor_log:
 		if entry.kind == ChangeLog.ANNEXED and int(entry.about) == cell:

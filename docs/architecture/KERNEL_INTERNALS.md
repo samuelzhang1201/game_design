@@ -15,7 +15,8 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   `static func`s that take `(repo: DataRepository, state: GameState, ...)`. They hold
   no state of their own. Exceptions that are instances: `TickEngine` (holds the
   `ActionSystem`, `SuggestionGenerator`, `EventSystem` and the last month's report),
-  `ActionSystem`, `EventSystem`, `SuggestionGenerator`, `StateTx`, and the records
+  `ActionSystem`, `EventSystem`, `SuggestionGenerator`, `StateTx`, `RealmBorders` (the borders of one
+  moment, which another thread may hold), and the records
   `GameState`, `Character`, `Faction`, `MilitaryCohort`, `UnitRoster`, `Rng`, `ActionRequest`,
   `TickReport`.
 - **One class per file**, `class_name` = the file name in PascalCase.
@@ -37,8 +38,7 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   A static function that needs a rule is a rule and stands in a rule's file, not in the
   record's. A record that needs one number of a rule is handed it by its caller. A function
   that only passes a call on, a getter, an interface with one implementation or a signal does
-  not take a reference away, it hides it. The references upward that still stand are the test's
-  list `LEFT`, which only shrinks (issue #1536).
+  not take a reference away, it hides it. There is no exception (issue #1536).
 - **The kernel stops at the regiment.** It keeps regiment-level state (position in
   whole metres, order, counts). Where each figure stands is the 3D map's, derived and
   never saved.
@@ -249,7 +249,7 @@ a clone (`StateRecord`, section 4). Unsaved caches start empty, the `StateCache`
 | `ForeignRealm` | `foreign_realm.gd` | `realms` | how one foreign realm stands toward the crown: its standing and band, the day its host last crossed, the months of the crown's gifts, the `Tribute` agreed to (null for none), the `PaidRow` of months paid in full, and its log. Read with `ForeignRealm.of`, written on `ForeignRealm.edit_of`. |
 | `MenMove` | `men_move.gd` | the `moves` of a `PersonnelReceipt`; as rows in a surrender's hand-over | so many men going from one condition to another: `OfUnit` (a unit's, `MilitaryRoster.transfer_units`) or `OfCohort` (one cohort's, `MilitaryRoster.transition`). |
 | `WarPlans` | `war_plans.gd` | `war_plans` (one record) | the player's paper on the plotting table: `pieces` (`WarPlans.Piece`: arm, heads, side, place, facing), `strokes` (`WarPlans.Stroke`: kind, colour, points), the last number given, and `rev`, the key of the room's caches. A `StateRecord`, edited in place through its methods; no kernel rule reads it. |
-| `WarDraft` | `war_draft.gd` | `war_drafts` | an order pencilled for one regiment: a march or a halt, its waypoints, load and supply town, the `WarDraft.Hold` it takes and the front it was pencilled for, and why the last seal refused it. It says which real orders it stands for (`orders`). A `StateRecord`. |
+| `WarDraft` | `war_draft.gd` | `war_drafts` | an order pencilled for one regiment: a march or a halt, its waypoints, load and supply town, the `WarDraft.Hold` it takes and the front it was pencilled for, and why the last seal refused it. `WarDrafts.orders_of` says which real orders it stands for. A `StateRecord`. |
 | `OrderOutcome` | `order_outcome.gd` | `recent_outcomes`; as rows in the receipts of paid orders | what an order did, or why it did nothing: `effects`, the order's name, `drift` (what the council thinks of it). The month's laws and development file theirs the same way. `OfEvent` answers a council's choice. |
 | `PendingEvent` | `pending_event.gd` | `pending_event` (one record, `null` when nothing waits, saved as `{}`) | the event that waits before the crown: its id, its title's key, its voice, the `choices` it was opened with (`PendingEvent.Choice`: id, label) and the `note` said before its scene. A `StateRecord`, opened by `EventSystem` and not written after. |
 | `King` | `king.gd` | `king_state` | where the king is and where he is bound, whom he rides with, the battle reports he has and what his battles have not told him yet. Always there; a save from before he had a place reads as one who is not placed (`is_placed`), and `KingSystem.ensure` puts him in his capital. |
@@ -410,7 +410,7 @@ warm caches and keeps what it built, committed or not. That rests on one rule: a
 bucket's key is everything the answer reads (content hashes), or includes the state
 object. What `work` built is then either right for the live state or never matched
 by it, and no write, commit or rollback has to drop anything.
-The owners: `MapOwnership` (outlines, seams, pins), `MapManors` (annexed provinces, a
+The owners: `RealmBorders` (itself: every outline, seam and pin while nothing moves), `MapManors` (annexed provinces, a
 house's manors, a province's people, who controls a province, the crown's provinces), `TownStores`
 (catchments, nearest towns), `MarketSystem` (route sums), `RealmEconomy` (its whole
 `Cache`, read with `RealmEconomy.layout(repo, state)`), `Hazards` (cell index),
@@ -507,7 +507,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Orders | `action_system` (validate and execute: the dispatch), `action_rule`, `order_cost` and `action_signature` (an order's rows in the tables: what it is, what it always costs, what the council thinks of it), `action_validators` (the per-kind checks, warrants and replays), `action_request`, `court_answer` (what the model answered to a typed order, as `ResponseValidator` lets it in), `order_pipeline`, `order_outcome` (what an order did), `effect` and `change` (one line of it), `order_costs`, `world_ledger`, `world_rules`, `suggestion_generator`, `concern_scanner`, `court_speech` | validating and executing orders; the world ledger |
 | Council and people | `character`, `opinion_drift`, `relationship_graph`, `tie`, `court_ties`, `council_debate`, `council_debates` (who clashes over a decision, the king's ruling), `council_seats` and `seat_candidate` (an empty seat at the council, who may take it and the order that fills it), `knowledge` and `known_fact`, `source_trust`, `claims` and `claim`, `statement` (what a fact holds and a claim asserts), `agent_memory`, `belief`, `character_tools`, `family_losses`, `faction`, `faction_system`, `faction_orders`, `faction_cards` (a faction's page: what the king knows of it) | opinions, relationships, who knows what, the factions |
 | Events and story | `event_system`, `event_effects`, `trigger_dsl`, `story_source`, `story_people`, `location_system`, `chapter_arc`, `chapter_arcs`, `bond` | how the chapter's stories end, random events (`game_story/RANDOM_EVENTS.md`), whom the story keeps through the war, locations, the bond the king gives his council |
-| Territory and map | `map_ownership`, `map_geometry`, `map_terrain`, `map_index`, `map_coords`, `elevation`, `road_graph`, `name_forge`, `azgaar_json`, `map_objects` (labels, descriptions), `map_cards` (the info cards), `line_card` (a card of plain lines), `map_regiments` (the regiments as the map shows them) | who holds what; map math |
+| Territory and map | `map_ownership`, `realm_borders` (what the borders look like), `map_geometry`, `map_terrain`, `map_index`, `map_coords`, `elevation`, `road_graph`, `name_forge`, `azgaar_json`, `map_objects` (labels, descriptions), `map_cards` (the info cards), `line_card` (a card of plain lines), `map_regiments` (the regiments as the map shows them) | who holds what; map math |
 | Manors and economy | `purses` and `purse_month` (the six purses' only writer, and the month's lines), `map_manors` (identity, ownership, land and people, price), `manor_buildings` (buildings, slots, works), `manor_focus` (the chief good, rent, defence, output), `manor_names`, `manor_economy`, `manor_bars` (with `manor_bar` and `manor_figure`), `realm_economy`, `map_economy`, `industry_system`, `workshop_system`, `market_system`, `town_stores` | production, taxes, trade, stores |
 | Houses | `house_book` (what stands between the crown and one house), `house_contract` (purse, dues, regard and memory, press and forgive, what is known of a purse), `house_levies` (whose a regiment is, its service and free days, the house's men at home), `house_summons` (the summons, its answer, the counter-offer) | the houses of the player's realm and their men (`ECONOMY_SYSTEM.md` §4, §5) |
 | Credit and abroad | `crown_loans` (lenders, securities, borrowing, repaying, the month's loans due and defaults, the church), `foreign_realm` (how one realm stands toward the crown), `foreign_courts` (each foreign realm's standing, the band it shows, the lock after its host crosses, gifts, tribute and the reserve it keeps home, plots), `realm_cards` (a realm's page: a foreign realm's standing and orders, the crown's own credit) | the crown's loans and the realms abroad (`ECONOMY_SYSTEM.md` §6, §7) |
@@ -571,7 +571,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | `tests/test_layers.gd` | a script under `scripts/` names a class or script of a higher layer (`CLAUDE.md`, "Layers") — by `class_name` in its code, by `preload`/`load` of a script, or through the scripts a preloaded scene or resource attaches — and the pair is not in its sorted `KNOWN` list; or a `KNOWN` entry no longer occurs |
 | `test_kernel_access.gd` | code outside the kernel writes its state or steps it; a war class is not `RefCounted` |
 | `tests/test_threads.gd` | a script under `scripts/` but `FrameJob` starts a thread, or what a thread works on (`FrameLabour`) holds or leads to the session, the kernel, its state or a node |
-| `test_kernel_layers.gd` | a file of the kernel names one of a higher layer (§1) and the pair is not in its sorted list `LEFT`, or an entry of `LEFT` no longer occurs |
+| `test_kernel_layers.gd` | a file of the kernel names one of a higher layer (§1) |
 | `test_no_private_reach.gd` | a class uses another class's `__member` |
 | `test_static_state.gd` | a `static var` under `scripts/` that is not listed with its reason (§4.1), or a listed one that is gone |
 | `tests/test_suite_memory.gd` | a finished test file is still held (`tests/pre_run.gd` frees each one as it ends, with the repository and campaign in its fields) |

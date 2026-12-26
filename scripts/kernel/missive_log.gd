@@ -86,7 +86,7 @@ static func orders_of(repo: DataRepository, state: GameState, m: Missive) -> Arr
 	else:
 		for kept in m.orders:
 			out.append(kept.copy())
-	OrderOffer.check_all(out, repo, state)
+	ActionSystem.check_offers(out, repo, state)
 	return out
 
 

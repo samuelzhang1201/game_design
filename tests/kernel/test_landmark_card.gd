@@ -26,7 +26,7 @@ func test_the_lines_of_the_highest_landmark() -> void:
 ## (test_map3d_hover).
 func test_the_label_is_the_name() -> void:
 	var m: Dictionary = Elevation.landmarks(session.kernel.data)[0]
-	assert_eq(MapTarget.landmark(int(m["cell"])).label(session.kernel.data), String(m["name"]))
+	assert_eq(MapTargets.label(session.kernel.data, MapTarget.landmark(int(m["cell"]))), String(m["name"]))
 
 ## The where/holder line never doubles up a name it already carries, and
 ## never opens with a bare " — " when there is nothing to name before it.

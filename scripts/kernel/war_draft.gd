@@ -13,7 +13,7 @@ const SOMETIMES: Array[String] = ["hold", "front", "waypoints_m", "carry_days", 
 ## The stance taken where the march arrives, or at once for a halt.
 class Hold extends StateRecord:
 	const ALWAYS: Array[String] = ["stance", "facing"]
-	var stance := WarFront.HOLD_STANCE
+	var stance := StanceRule.HOLD
 	var facing := 0          # a whole degree, 0 east, 90 south
 
 	func _always() -> Array[String]:
@@ -159,37 +159,3 @@ static func same(a: WarDraft, b: WarDraft) -> bool:
 	if a == null or b == null:
 		return a == b
 	return a.fingerprint() == b.fingerprint()
-
-
-## Every real order it stands for, in the order they run: the supply
-## point (SUPPLY_POINT_SET, only for a town its line does not draw on
-## already), the load (SUPPLY_CARRY_SET, only when it changes the
-## regiment's), the march or the halt, then the stance — one courier carrying
-## all of them to the regiment (CourierSystem.joinable).
-func orders(repo: DataRepository, state: GameState, code: String) -> Array[ActionRequest]:
-	var out: Array[ActionRequest] = []
-	if is_march() and supply_town != "" and SupplyLines.town_of(state, code) != supply_town:
-		# the warrant rides with the march's courier to the column
-		out.append(ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": supply_town,
-			"rate": supply_rate, "with_column": true}))
-	if is_march() and carry_days >= 0 \
-			and carry_days != ArmyStores.carry_of(repo, Units.record_or_start(repo, state, code)):
-		out.append(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": carry_days}))
-	out.append(__march_or_halt(repo, code))
-	# the hold rides the same courier, taken where the march arrives; a halt's at once
-	if hold != null:
-		var params := {"regiment": code, "stance": hold.stance, "facing": hold.facing}
-		if is_march():
-			params["on_arrival"] = true
-		out.append(ActionRequest.make("ARMY_STANCE", params))
-	return out
-
-
-func __march_or_halt(repo: DataRepository, code: String) -> ActionRequest:
-	if not is_march():
-		return ActionRequest.make("ARMY_GARRISON", {"regiment": code})
-	var to := dest_px(repo)
-	var params := {"regiment": code, "x": to.x, "y": to.y}
-	if not waypoints_m.is_empty():
-		params["waypoints"] = Array(waypoints_px(repo)).map(func(w: Vector2) -> Array: return [w.x, w.y])
-	return ActionRequest.make("ARMY_MARCH", params)

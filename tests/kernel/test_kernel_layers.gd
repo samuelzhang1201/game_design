@@ -7,10 +7,9 @@ extends GutTest
 ## - STATE: a StateRecord, and STATE_TOO: the state itself and what holds, copies and saves it.
 ## - RULES: every other file. So a new table or record that is in no list shows as soon as one
 ##   below names it.
-## - LEFT: the references upward still to remove, one a pair, sorted. It only shrinks: nothing
-##   joins it, and an entry that no longer occurs is taken out. A reference goes when the function
-##   moves to where it belongs or the caller hands the value in, not through a function that only
-##   passes the call on.
+##
+## There is no exception. A reference upward goes when the function moves to where it belongs or the
+## caller hands the value in, not through a function that only passes the call on.
 
 const SourceCode := preload("res://tests/source_code.gd")
 
@@ -18,41 +17,25 @@ enum {TABLES, STATE, RULES}
 
 const TABLES_TOO: Array[String] = [
 	"ActionRequest", "Answer", "Calendar", "CsvLine", "DataCsv", "DataLoad", "DataRepository", "DecisionReply",
-	"DerivedCache", "MapCoords", "MapGeometry", "MapPackLoader", "Msg", "PackPlace", "StorySource", "WordedRow",
+	"DerivedCache", "MapCoords", "MapGeometry", "MapPackLoader", "MapTarget", "Msg", "OrderOffer", "PackPlace", "StorySource",
+	"WordedRow",
 ]
 const STATE_TOO: Array[String] = [
 	"ChangeLog", "Character", "Faction", "GameState", "MilitaryIndex", "Rng", "SaveLoad", "StateCache", "StateRecord",
 	"StateTx",
-]
-const LEFT: Array[String] = [
-	"missive.gd -> Intel",
-	"missive.gd -> MapTarget",
-	"missive.gd -> OrderOffer",
-	"war_draft.gd -> ArmyStores",
-	"war_draft.gd -> SupplyLines",
-	"war_draft.gd -> Units",
-	"war_draft.gd -> WarFront",
-	"war_plans.gd -> MapEconomy",
-	"war_plans.gd -> MapManors",
-	"war_plans.gd -> MapOwnership",
-	"war_plans.gd -> MapTerrain",
-	"war_plans.gd -> WarSheets",
 ]
 
 
 func test_no_file_names_a_higher_layer() -> void:
 	var found := upward()
 	assert_gt(kernel_scripts().size(), 300, "the scan reads the kernel")
-	var new := found.filter(func(e: String) -> bool: return not e in LEFT)
-	assert_eq(new.size(), 0, "move the function to where it belongs, or let the caller hand the value in (#1536): "
-		+ ", ".join(new))
-	var gone := LEFT.filter(func(e: String) -> bool: return not e in found)
-	assert_eq(gone.size(), 0, "gone, take it out of LEFT: " + ", ".join(gone))
+	assert_eq(found.size(), 0, "move the function to where it belongs, or let the caller hand the value in (#1536): "
+		+ ", ".join(found))
 
 
 func test_the_lists_are_sorted_and_name_what_is_there() -> void:
 	var there := kernel_scripts().map(SourceCode.shown)
-	for list: Array in [TABLES_TOO, STATE_TOO, LEFT]:
+	for list: Array in [TABLES_TOO, STATE_TOO]:
 		var sorted := list.duplicate()
 		sorted.sort()
 		assert_eq(list, sorted, "sorted")

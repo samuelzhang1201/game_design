@@ -52,7 +52,7 @@ func test_the_dues_letter_says_what_was_kept_whose_house_it_is_and_the_two_answe
 	var letter := _withholds(HOUSE)
 	var book := HouseBook.of(s, HOUSE)
 	var first := _said(letter, "withheld@" + HOUSE)
-	assert_string_contains(first, "House O-kala has kept back %s of the " % Intel.num(book.unpaid))
+	assert_string_contains(first, "House O-kala has kept back %s of the " % Msg.num(book.unpaid))
 	assert_eq(letter.facts[0].key, "withheld@" + HOUSE)
 	assert_string_contains(first, "your daughter, Princess Nora O-kala")
 	assert_string_contains(_said(letter, "choice@" + HOUSE), "falls by %d" % absi(int(data.bal("house_memory_press"))))
@@ -75,7 +75,7 @@ func test_the_dues_letters_figures_are_what_the_orders_bring() -> void:
 	var before := HouseBook.of(forgiving, HOUSE).memory
 	HouseContract.forgive(data, forgiving, HOUSE)
 	assert_eq(HouseBook.of(forgiving, HOUSE).memory - before, worth)
-	assert_eq(Intel.num(HouseContract.press(data, s, HOUSE)), String(press["gold"]))
+	assert_eq(Msg.num(HouseContract.press(data, s, HOUSE)), String(press["gold"]))
 	for offer in MissiveLog.orders_of(data, s, letter):
 		assert_false(offer.allowed(), "nothing is owed any more")
 

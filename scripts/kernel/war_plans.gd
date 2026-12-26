@@ -134,22 +134,6 @@ static func heads_of(repo: DataRepository, heads: int) -> int:
 	return clampi(h, int(repo.bal("war_plan_heads_min")), int(repo.bal("war_plan_heads_max")))
 
 
-## The side the Place form offers first: the ground's holder when foreign,
-## else the side chosen last, else Unknown.
-static func default_side(repo: DataRepository, state: GameState, pos: Vector2, last: String) -> String:
-	var cell := MapEconomy.cell_at(repo, pos)
-	var prov := MapManors.province_of(repo, cell, state) if cell >= 0 else ""
-	var holder := MapOwnership.owner_of(repo, state, prov) if prov != "" else ""
-	if holder != "" and holder != repo.resolve_realm("player_realm") and repo.kingdoms.has(holder):
-		return holder
-	return last if last in sides(repo) else UNKNOWN
-
-
-static func __on_land(repo: DataRepository, pos: Vector2) -> bool:
-	var cell := MapEconomy.cell_at(repo, pos)
-	return cell >= 0 and not MapTerrain.is_water(repo.cells[cell])
-
-
 func __number() -> int:
 	next_id += 1
 	return next_id
@@ -162,13 +146,14 @@ func __changed() -> void:
 
 # --- supposed pieces --------------------------------------------------------
 
-## Why a supposed piece cannot stand there, a message; "" when it can.
-func refusal(repo: DataRepository, arm: String, side: String, pos: Vector2) -> Variant:
+## Why a supposed piece cannot be placed, a message; "" when it can. `on_land`: what the ground is
+## where it would stand (WarGround.on_land).
+func refusal(repo: DataRepository, arm: String, side: String, on_land: bool) -> Variant:
 	if not arm in arms(repo):
 		return Msg.make("war.plan.refused.arm")
 	if not side in sides(repo):
 		return Msg.make("war.plan.refused.side")
-	if not __on_land(repo, pos):
+	if not on_land:
 		return Msg.make("war.plan.refused.on_land")
 	var cap := int(repo.bal("war_plan_pieces_max"))
 	if pieces.size() >= cap:
@@ -176,9 +161,9 @@ func refusal(repo: DataRepository, arm: String, side: String, pos: Vector2) -> V
 	return ""
 
 
-## Places a supposed piece; its id, "" when refused.
-func place(repo: DataRepository, arm: String, heads: int, side: String, pos: Vector2, facing_deg := 0) -> String:
-	if not Msg.is_blank(refusal(repo, arm, side, pos)):
+## Places a supposed piece; its id, "" when refused (refusal).
+func place(repo: DataRepository, arm: String, heads: int, side: String, pos: Vector2, on_land: bool, facing_deg := 0) -> String:
+	if not Msg.is_blank(refusal(repo, arm, side, on_land)):
 		return ""
 	__changed()
 	var p := Piece.new()
@@ -202,8 +187,8 @@ static func __stand(repo: DataRepository, p: Piece, pos: Vector2, facing_deg: in
 	p.facing_deg = posmod(facing_deg, 360)
 
 
-func move_piece(repo: DataRepository, id: String, to_px: Vector2, facing_deg: int) -> bool:
-	if not pieces.has(id) or not __on_land(repo, to_px):
+func move_piece(repo: DataRepository, id: String, to_px: Vector2, on_land: bool, facing_deg: int) -> bool:
+	if not pieces.has(id) or not on_land:
 		return false
 	__changed()
 	__stand(repo, pieces[id], to_px, facing_deg)
@@ -232,7 +217,7 @@ func pieces_in(repo: DataRepository, rect: Rect2) -> Dictionary[String, Piece]:
 ## The supposed piece nearest a pack point within `km` of the pack's measure,
 ## null when none.
 func piece_near(repo: DataRepository, at: Vector2, km: float) -> Piece:
-	var reach := km * WarSheets.px_per_unit(repo)
+	var reach := km * MapCoords.px_per_unit(repo)
 	var best: Piece = null
 	for p: Piece in pieces_in(repo, Rect2(at - Vector2.ONE * reach, Vector2.ONE * reach * 2.0)).values():
 		var d := p.at_px(repo).distance_to(at)
@@ -467,4 +452,4 @@ static func roman(n: int) -> String:
 
 ## 1 -> A, 26 -> Z, 27 -> AA (the sheets' own column letters).
 static func letters(n: int) -> String:
-	return WarSheets.column_letters(n - 1)
+	return MapCoords.column_letters(n - 1)

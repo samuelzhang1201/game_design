@@ -59,7 +59,7 @@ func test_points_closer_than_a_route_sample_are_one() -> void:
 
 func test_a_regiment_joins_the_path_on_its_nearest_leg_and_never_goes_back() -> void:
 	var path := PackedVector2Array([Vector2(100, 100), Vector2(200, 100), Vector2(300, 100), Vector2(400, 200)])
-	var reach := repo.bal("war_order_join_km") * WarSheets.px_per_unit(repo)
+	var reach := repo.bal("war_order_join_km") * MapCoords.px_per_unit(repo)
 	assert_eq(WarOrderSketch.route_for(repo, Vector2(100, 100) + Vector2(reach * 0.5, 0), path),
 		[Vector2(200, 100), Vector2(300, 100)], "standing at the start: it joins there, no waypoint for it")
 	assert_eq(WarOrderSketch.route_for(repo, Vector2(40, 100), path),

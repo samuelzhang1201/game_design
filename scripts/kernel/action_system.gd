@@ -39,6 +39,14 @@ static func task_kinds(repo: DataRepository) -> Array:
 func _init(d: DataRepository) -> void:
 	data = d
 
+
+## Each offer's `error`: why the order it would send is refused now, Msg.ok() when it may be given.
+static func check_offers(offers: Array[OrderOffer], repo: DataRepository, state: GameState) -> void:
+	var system := ActionSystem.new(repo)
+	for offer in offers:
+		offer.error = system.validate(offer.request, state)
+
+
 ## Presentation may defer an unobserved task target's condition; execution uses the default.
 func validate(req: ActionRequest, state: GameState, task_target_observed := true) -> Dictionary:
 	if not data.actions.has(req.action_code):

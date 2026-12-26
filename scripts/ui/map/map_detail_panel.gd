@@ -192,7 +192,7 @@ func show_target(target: MapTarget) -> void:
 		MapTarget.Kind.KING:
 			show_lines(LineCard.new(Msg.make("ui.king.title"), MapObjects.king_lines(repo, state)))
 		MapTarget.Kind.LANDMARK:
-			show_lines(LineCard.new(target.label(repo, state), MapObjects.landmark_lines(repo, state, target.cell)))
+			show_lines(LineCard.new(MapTargets.label(repo, target, state), MapObjects.landmark_lines(repo, state, target.cell)))
 
 
 ## A card of plain lines.

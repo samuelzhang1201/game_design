@@ -282,7 +282,7 @@ func redraw() -> void:
 			ls.append(Map3DGeometry.resample(pts, qual.line_step()))
 	elif target != null and target.kind == MapTarget.Kind.PROVINCE:
 		var steps := int(repo.bal("map_border_smoothing_steps"))
-		for loop: PackedVector2Array in MapOwnership.province_loops(repo, game.state(), target.code):
+		for loop: PackedVector2Array in RealmBorders.of(repo, game.state()).province_loops(target.code):
 			if loop.size() < 3:
 				continue
 			var pts := PackedVector2Array()

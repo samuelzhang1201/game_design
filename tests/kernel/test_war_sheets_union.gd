@@ -55,7 +55,7 @@ func test_union_rect() -> void:
 	var b: Dictionary = all[p[1]]
 	var u := WarSheets.union(repo, [p[1], p[0]])
 	var s := MapCoords.px_per_deg(repo) * repo.bal("war_sheet_deg")   # one cell, pack px
-	var collar := repo.bal("war_sheet_collar_km") * WarSheets.px_per_unit(repo)
+	var collar := repo.bal("war_sheet_collar_km") * MapCoords.px_per_unit(repo)
 	var want_cell := Rect2(Vector2(float(a["col"]) * s.x, float(a["row"]) * s.y), Vector2(2.0 * s.x, s.y))
 	assert_almost_eq((u["cell"] as Rect2).position.x, want_cell.position.x, 0.01)
 	assert_almost_eq((u["cell"] as Rect2).size.x, want_cell.size.x, 0.01)

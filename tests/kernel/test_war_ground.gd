@@ -333,7 +333,7 @@ func test_a_road_carrying_trade_names_it() -> void:
 	var at := MapCoords.metres_to_pack(repo, Vector2i((Vector2(g.nodes[busiest.x]) + Vector2(g.nodes[busiest.y])) * 0.5))
 	var r := WarGround.reading(repo, state, at, "")
 	assert_eq(int(r["trade"]), WarEconomy.trade_at(repo, at))
-	assert_true(_texts(r).any(func(t: String) -> bool: return t == "Trade: about %s gold a month passes" % Intel.num(int(r["trade"]))))
+	assert_true(_texts(r).any(func(t: String) -> bool: return t == "Trade: about %s gold a month passes" % Msg.num(int(r["trade"]))))
 
 
 func test_a_work_names_its_goods_and_at_home_its_month() -> void:
@@ -356,7 +356,7 @@ func test_a_work_names_its_goods_and_at_home_its_month() -> void:
 	var w: Dictionary = WarEconomy.works(repo)[abroad]
 	assert_true(String(line_a[0]).begins_with("Works: %s" % Words.text(repo, null, MapEconomy.good_label(repo, String(w["goods"][0]["good"]))).to_lower()), String(line_a[0]))
 	assert_false(String(line_a[0]).contains(" %d," % roundi(float(w["goods"][0]["units"]))), "no pack units")
-	assert_string_contains(String(line_a[0]), "(%s gold a month)" % Intel.num(int(w["gold"])))
+	assert_string_contains(String(line_a[0]), "(%s gold a month)" % Msg.num(int(w["gold"])))
 	if home != "":
 		var rh := WarGround.reading(repo, state, _town_point(home), "")
 		assert_true(_texts(rh).any(func(t: String) -> bool: return t.begins_with("Works: ") and t.contains("(this month: ")))

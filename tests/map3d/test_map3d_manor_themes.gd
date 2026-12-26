@@ -160,7 +160,7 @@ func test_hovering_a_manor_names_it_and_its_holder() -> void:
 	v._picker.hover_pick(MapTarget.manor(cell), Vector2(100, 100))
 	assert_eq(v._picker.hover_tooltip(), MapManors.label_of(session.kernel.data, cell))
 	assert_eq(v._picker.hovered_kingdom(), session.kernel.data.resolve_realm("player_realm"))
-	assert_eq(MapTarget.manor(cell).realm_in(session.kernel.data, session.kernel.state),
+	assert_eq(MapTargets.realm_in(session.kernel.data, MapTarget.manor(cell), session.kernel.state),
 		session.kernel.data.resolve_realm("player_realm"))
 
 

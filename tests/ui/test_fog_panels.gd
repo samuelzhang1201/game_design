@@ -75,7 +75,7 @@ func test_the_neighbours_are_not_counted_for_you() -> void:
 			var v: Variant = WorldLedger.value_of(session.kernel.data, session.kernel.state, "military.kingdoms.%s.%s" % [code, u])
 			total += int(float(v)) if v != null else 0
 		if total >= 100:
-			assert_false(text.contains(str(total)) or text.contains(Intel.num(total)), code)
+			assert_false(text.contains(str(total)) or text.contains(Msg.num(total)), code)
 
 
 func test_the_manor_master_shows_no_foreign_figures() -> void:
@@ -94,7 +94,7 @@ func test_the_manor_master_shows_no_foreign_figures() -> void:
 			continue
 		var people := int(RealmEconomy.line_of(session.kernel.data, session.kernel.state, id)["people"])
 		if people >= 1000:
-			assert_false(text.contains(str(people)) or text.contains(Intel.num(people)), str(id))
+			assert_false(text.contains(str(people)) or text.contains(Msg.num(people)), str(id))
 			checked += 1
 		if checked >= 5:
 			break

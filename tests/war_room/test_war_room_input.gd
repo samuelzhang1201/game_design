@@ -147,7 +147,7 @@ func test_a_plain_drag_with_the_red_row_lit_boxes_only_supposed_pieces() -> void
 	var c := _box_corners()
 	assert_false(c.is_empty())
 	var mid := view.pack_at((c[1] as Vector2).lerp(c[2], 0.5))
-	var id := WarPlans.edit_of(state).place(repo, "cavalry", 2000, WarPlans.UNKNOWN, mid, 0)
+	var id := WarPlans.edit_of(state).place(repo, "cavalry", 2000, WarPlans.UNKNOWN, mid, WarGround.on_land(repo, mid), 0)
 	view.refresh_plans()
 	await wait_process_frames(2)
 	view.plan_input().pick_stick("red")

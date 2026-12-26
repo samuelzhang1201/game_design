@@ -51,7 +51,7 @@ func _unknown_town() -> String:
 	var codes: Array = repo.burgs.keys()
 	codes.sort()
 	for c: String in codes:
-		var subj := MapTarget.burg(c).on_map(repo)
+		var subj := MapTargets.on_map(repo, MapTarget.burg(c))
 		if Intel.level(repo, s, subj) == "basic" and Intel.estimate(repo, s, subj, "town_people").is_empty():
 			return c
 	return ""

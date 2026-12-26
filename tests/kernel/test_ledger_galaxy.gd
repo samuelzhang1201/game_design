@@ -305,7 +305,7 @@ func test_a_merge_takes_the_worse_accounts_words_and_source() -> void:
 	var f := _told(full)
 	f.merge(_told(LedgerLink.Account.new(30, "30", "steward's report", 10)))
 	assert_eq(f.flow(), 150)
-	assert_eq(f.accounts[0].text, Intel.num(150))
+	assert_eq(f.accounts[0].text, Msg.num(150))
 	assert_eq(f.accounts[0].source, "own records", "a tie keeps the first source")
 
 

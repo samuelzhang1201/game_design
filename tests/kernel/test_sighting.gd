@@ -320,10 +320,10 @@ func test_a_seen_foes_card_has_the_line_and_never_its_exact_men() -> void:
 	for st in card.stats:
 		words.append(Words.text(repo, s, st.text))
 		words.append(Words.text(repo, s, st.tooltip))
-	assert_eq(Words.text(repo, s, card.fact("sighted").text), "Seen today — about %s men" % Intel.num(Sight.about(repo, men, 1000, 0)))
+	assert_eq(Words.text(repo, s, card.fact("sighted").text), "Seen today — about %s men" % Msg.num(Sight.about(repo, men, 1000, 0)))
 	assert_ne(men % 100, 0, "a figure the estimate cannot hit by chance")
 	for w: String in words:
-		assert_false(w.contains(str(men)) or w.contains(Intel.num(men)), "the exact men are not on the card: " + w)
+		assert_false(w.contains(str(men)) or w.contains(Msg.num(men)), "the exact men are not on the card: " + w)
 
 
 func test_a_ghosts_card_stands_at_the_ghost() -> void:
@@ -335,8 +335,8 @@ func test_a_ghosts_card_stands_at_the_ghost() -> void:
 	assert_eq(card.code, Sighting.GHOST_CODE + foe)
 	assert_eq(card.fact("last_known_near").text, Intel.place_label(repo, s, MapCoords.metres_to_pack(repo, far + Vector2i(r, 0))),
 		"where it was seen, not where it is")
-	assert_eq(Words.text(repo, s, card.fact("sighted").text), "Last seen 4 days ago — about %s men" % Intel.num(s.sightings[foe].men))
-	assert_eq(Words.text(repo, s, card.fact("under_arms").text), "about " + Intel.num(s.sightings[foe].men))
-	assert_eq(MapTarget.regiment(Sighting.GHOST_CODE + foe).label(repo, s),
+	assert_eq(Words.text(repo, s, card.fact("sighted").text), "Last seen 4 days ago — about %s men" % Msg.num(s.sightings[foe].men))
+	assert_eq(Words.text(repo, s, card.fact("under_arms").text), "about " + Msg.num(s.sightings[foe].men))
+	assert_eq(MapTargets.label(repo, MapTarget.regiment(Sighting.GHOST_CODE + foe), s),
 		Units.label_of(repo, foe, s))
 	assert_null(MapRegiments.army_card(repo, Sighting.GHOST_CODE + "nobody", s), "no such ghost: no card")

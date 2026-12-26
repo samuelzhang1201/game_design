@@ -25,7 +25,7 @@ static func min_burg_pop_for_scale(repo: DataRepository, view_scale: float) -> i
 static func spy_send_action(repo: DataRepository, state: GameState, centre: Vector2) -> OrderOffer:
 	var offer := OrderOffer.make("SPY_SEND", {"x": centre.x, "y": centre.y}, Msg.make("card.action.send_spy"))
 	if state != null:
-		offer.check(ActionSystem.new(repo), state)
+		ActionSystem.check_offers([offer], repo, state)
 	return offer
 
 static func burg_visible(b: Burg, min_pop: int) -> bool:
@@ -121,7 +121,7 @@ static func king_lines(repo: DataRepository, state: GameState) -> Array:
 	var king := state.king_state
 	var lines: Array = [Msg.make("card.king.travel." + king.travel_state)]
 	if king.follow_code != "":
-		lines.append(Msg.make("card.king.with", {"who": MapTarget.regiment(king.follow_code).label(repo, state)}))
+		lines.append(Msg.make("card.king.with", {"who": MapTargets.label(repo, MapTarget.regiment(king.follow_code), state)}))
 	if not king.route.is_empty():
 		lines.append(Msg.make("card.king.on_road", {"n": king.route.size()}))
 	return lines
@@ -154,7 +154,7 @@ static func kingdom_lines(repo: DataRepository, kingdom: Kingdom,
 	# town for all to see, so counting them leaks nothing a spyglass would
 	# not (an exception to the "magnitude words" rule).
 	var foreign := code != repo.resolve_realm("player_realm") and not Intel.dev_all
-	var pop_text: Variant = Intel.magnitude(repo, kingdom.population) if foreign else Intel.num(kingdom.population)
+	var pop_text: Variant = Intel.magnitude(repo, kingdom.population) if foreign else Msg.num(kingdom.population)
 	var lines: Array = [
 		Msg.make("card.kingdom.capital", {"town": kingdom.capital_burg}),
 		Msg.make("card.kingdom.provinces", {"count": province_count}),

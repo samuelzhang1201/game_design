@@ -2,9 +2,9 @@ class_name MapTarget
 extends RefCounted
 ## One thing on the map somebody points at: what a click or the hover picks,
 ## what the map has selected, what a card or an order is about, the subject of a
-## letter. `null` is nothing. Made by the constructor of its kind (`placed` or
-## `on_map` right after it, where its place matters) and not changed
-## afterwards, so it may be kept and shared.
+## letter. `null` is nothing. Made by the constructor of its kind (`placed` right after it, or handed
+## to MapTargets.on_map, where its place matters) and not changed afterwards, so it may be kept and
+## shared.
 
 enum Kind { MANOR, PROVINCE, BURG, REGIMENT, STACK, COURIER, KING, BATTLE, ROUTE, LANDMARK, HOUSE, POINT, LEDGER, FACTION, REALM }
 
@@ -118,26 +118,6 @@ func placed(px: Vector2) -> MapTarget:
 	return self
 
 
-## This target where the map has it now: a manor at its cell's centre (its code
-## with it), a province at its centre, a burg at its point, a regiment at the
-## place it has reached. One the pack does not know stays NOWHERE.
-func on_map(repo: DataRepository, state: GameState = null) -> MapTarget:
-	match kind:
-		Kind.MANOR:
-			code = MapManors.code_of(repo, cell)
-			if repo.cells.has(cell):
-				placed(MapTerrain.cell_center(repo, repo.cells[cell]))
-		Kind.PROVINCE:
-			if repo.provinces.has(code):
-				placed(repo.provinces[code].at)
-		Kind.BURG:
-			if repo.burgs.has(code):
-				placed(repo.burgs[code].at)
-		Kind.REGIMENT:
-			placed(ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
-	return self
-
-
 func same_as(other: MapTarget) -> bool:
 	return other != null and kind == other.kind and code == other.code and cell == other.cell \
 		and id == other.id and at == other.at and codes == other.codes
@@ -146,52 +126,6 @@ func same_as(other: MapTarget) -> bool:
 ## What tells it from another in a cache: a value, so an Array key finds it.
 func key() -> Array:
 	return [kind, code, cell, id, at]
-
-
-## Its name: a data label, or a message (a sighted host's name) the reader
-## words; "" for a kind the map gives no name.
-func label(repo: DataRepository, state: GameState = null) -> Variant:
-	match kind:
-		Kind.BURG:
-			return repo.burgs[code].label if repo.burgs.has(code) else ""
-		Kind.REGIMENT:
-			if code.begins_with(Sighting.GHOST_CODE) and state != null:
-				var g: Sighting = state.sightings.get(code.trim_prefix(Sighting.GHOST_CODE))
-				return "" if g == null else Sight.label_of(repo, state, g)
-			return Units.label_of(repo, code, state)
-		Kind.MANOR:
-			return MapManors.label_of(repo, cell)
-		Kind.LANDMARK:
-			# its name; the hover adds its lines (MapObjects.landmark_lines)
-			return String(Elevation.landmark_at(repo, cell).get("name", ""))
-	return ""
-
-
-## The province it lies in NOW, "" for none (the sea, the wildlands, a flow).
-func province_in(repo: DataRepository, state: GameState) -> String:
-	match kind:
-		Kind.PROVINCE:
-			return code
-		Kind.MANOR, Kind.LANDMARK:
-			return MapManors.province_of(repo, cell, state)
-		Kind.BURG:
-			return repo.province_of_burg(code)
-	var ground := MapEconomy.cell_at(repo, Vector2(at)) if at != NOWHERE else -1
-	return MapManors.province_of(repo, ground, state) if ground >= 0 else ""
-
-
-## The kingdom that holds it NOW, or whose unit it is; "" for none.
-func realm_in(repo: DataRepository, state: GameState) -> String:
-	var realm := ""
-	match kind:
-		Kind.KING:
-			return repo.resolve_realm("player_realm")
-		Kind.REGIMENT, Kind.STACK:
-			realm = Units.realm_of(repo, code, state)
-		Kind.BURG, Kind.PROVINCE, Kind.MANOR, Kind.LANDMARK:
-			var prov := province_in(repo, state)
-			realm = MapOwnership.owner_of(repo, state, prov) if prov != "" else ""
-	return realm if repo.kingdoms.has(realm) else ""
 
 
 ## The LEDGER node that stands for it, "" when the LEDGER has none.
