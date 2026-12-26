@@ -30,20 +30,14 @@ static func days_left(repo: DataRepository, state: GameState) -> int:
 	return last + int(repo.bal("revolt_patience_days")) - state.absolute_day()
 
 
-## `host` was beaten in the battle that `end` closes (WarBeats). If it is the rebels', those of a house in
-## arms who stand with the faction for all to see go less far from today. One it leaves cold goes home as any
-## other (FactionCourse), and his house after him (Revolts). A storm of theirs that a town threw back costs
-## nothing: its walls did that, not the king.
-static func note_beaten(repo: DataRepository, state: GameState, host: String, end: Dictionary) -> void:
-	if state.revolt == null or not state.revolt.is_open() or state.revolt.host != host or __is_a_storm_of(state, host, end):
+## `host` lost a field, or a town of its own (WarBeats; a storm that a town threw back is neither). If it is
+## the rebels', those of a house in arms who stand with the faction for all to see go less far from today.
+## One it leaves cold goes home as any other (FactionCourse), and his house after him (Revolts).
+static func lose_heart(repo: DataRepository, state: GameState, host: String) -> void:
+	if state.revolt == null or not state.revolt.is_open() or state.revolt.host != host:
 		return
 	var f := state.factions[state.revolt.faction]
 	for who in f.member_ids():
 		if not f.members[who].hidden and (state.characters[who] as Character).family_name in state.revolt.houses:
 			FactionSystem.commit(state, state.revolt.faction, who, int(repo.bal("revolt_defeat_commitment")),
 				Msg.make("faction.reason.field_lost"))
-
-
-static func __is_a_storm_of(state: GameState, host: String, end: Dictionary) -> bool:
-	return end["town"] != "" and (end["att"] as Array).any(func(code: String) -> bool:
-		return state.foes.has(code) and state.foes[code].host == host)

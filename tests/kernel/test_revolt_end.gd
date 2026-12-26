@@ -179,23 +179,31 @@ func test_a_house_that_comes_home_buys_time() -> void:
 
 
 ## Each lord who rose goes less far for a field their host lost; the Duke, who has no house in arms, as before.
-## A storm that a town threw back is no such field, nor is a field another host lost.
+## A storm that a town threw back is no such field.
 func test_a_lost_field_costs_the_lords_heart() -> void:
 	var f := s.factions[PARTY]
 	var before := {}
 	for who in f.member_ids():
 		before[who] = f.members[who].commitment
-	var column: String = HostMind.columns_of(s, s.revolt.host)[0]
-	var capital := repo.capital_of(ours).code
-	RevoltClock.note_beaten(repo, s, s.revolt.host, {"town": capital, "att": [column], "def": []})
-	RevoltClock.note_beaten(repo, s, "another", {"town": "", "att": [], "def": []})
-	assert_eq(__fallen(before), [], "nothing the king did")
-	RevoltClock.note_beaten(repo, s, s.revolt.host, {"town": "", "att": [column], "def": []})
-	RevoltClock.note_beaten(repo, s, s.revolt.host, {"town": s.revolt.seat, "att": [], "def": [column]})
 	var rose := before.keys().filter(func(who: String) -> bool:
 		return (s.characters[who] as Character).family_name in s.revolt.houses)
 	assert_between(rose.size(), 1, before.size() - 1)
-	assert_eq(__fallen(before), rose.map(func(who: String) -> Array: return [who, -24]))
+	__lose_a_battle(repo.capital_of(ours).code, "att")
+	assert_true(Revolts.is_beaten(s))
+	assert_eq(__fallen(before), [], "the walls did that, not the king")
+	__lose_a_battle("", "att")
+	assert_eq(__fallen(before), rose.map(func(who: String) -> Array: return [who, -12]))
+	__lose_a_battle(s.revolt.seat, "def")
+	assert_eq(__fallen(before), rose.map(func(who: String) -> Array: return [who, -24]), "a town of their own")
+
+
+## All the rebels' columns rout out of a battle at `town`, in which they were `side`.
+func __lose_a_battle(town: String, side: String) -> void:
+	var other := "def" if side == "att" else "att"
+	var mine: String = s.regiments.keys().filter(func(c: String) -> bool: return Units.can_fight(repo, s, c))[0]
+	var left := HostMind.columns_of(s, s.revolt.host).map(func(c: String) -> Dictionary: return {"code": c, "side": side, "why": "rout"})
+	WarBeats.settle_day(repo, s, [{"kind": "end", "battle_id": 1, "winner": other, "rounds": 3, "town": town,
+		side: [], other: [mine], "place_x_m": 0, "place_y_m": 0, "left": left}])
 
 
 ## Who goes less far than `before`, and by how much.
