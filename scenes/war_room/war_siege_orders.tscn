@@ -41,6 +41,7 @@ text = "the ladders"
 [node name="Men" type="SpinBox" parent="Works/WorkProto" unique_id=418822307]
 custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
+theme_type_variation = &"FolioSpin"
 max_value = 1840.0
 rounded = true
 custom_arrow_step = 10.0

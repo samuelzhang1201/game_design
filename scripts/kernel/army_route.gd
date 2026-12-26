@@ -371,6 +371,7 @@ static func path_of(entry: Regiment) -> Array:
 static func clear_route(entry: Regiment) -> void:
 	entry.march.unset("route_m")
 	entry.march.unset("waypoints_m")
+	entry.march.unset("gone_round")
 
 
 ## Halt where the regiment stands. Outside a battle a marcher settles as an
@@ -427,8 +428,7 @@ static func stands_halted(repo: DataRepository, state: GameState, code: String, 
 	if not MapCoords.within_m(here, be.at(), reach):
 		return false
 	# A displaced enemy releases the march; friendly camps hold their target slot.
-	var theirs := Units.realm_of(repo, b, state)
-	if theirs != repo.resolve_realm("raider_realm"):
+	if not Units.is_foe(state, b) and Units.realm_of(repo, b, state) != repo.resolve_realm("raider_realm"):
 		var radius := CampSlots.unit_radius(repo, Units.row(repo, code, state)) \
 			+ CampSlots.unit_radius(repo, Units.row(repo, b, state))
 		return MarchClearance.first_entry(here, [to],

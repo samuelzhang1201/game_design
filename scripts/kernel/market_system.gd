@@ -127,9 +127,9 @@ static func buy_price(repo: DataRepository, market_id: String, pool: String, gol
 
 
 ## GOODS_SELL at a realm market: what `gold` of the pool's goods brings the
-## treasury, whole gold (sell_permille).
+## treasury, whole gold: the market's price (sell_permille), less what lies with the factor (GoodsFactor).
 static func sell_price(repo: DataRepository, state: GameState, market_id: String, pool: String, gold: int) -> int:
-	return int(roundf(float(gold) * float(sell_permille(repo, state, market_id, pool)) / 1000.0))
+	return GoodsFactor.pays(repo, state, pool, gold, sell_permille(repo, state, market_id, pool))
 
 
 ## The per-kingdom sums of the realm's exports — every deal a realm MARKET

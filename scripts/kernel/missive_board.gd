@@ -7,7 +7,7 @@ extends RefCounted
 ## A letter's orders as the screen draws them, each checked against the
 ## state now. A letter about a faction keeps no orders: who stands in
 ## it and at what price changes, so they are the faction's now; so are the supply letter's, the
-## siege's and the prices of the Spymaster's.
+## siege's, the missed pay's and the prices of the Spymaster's.
 static func orders_of(repo: DataRepository, state: GameState, m: Missive) -> Array[OrderOffer]:
 	var out: Array[OrderOffer] = []
 	if m.kind == "faction":
@@ -20,6 +20,8 @@ static func orders_of(repo: DataRepository, state: GameState, m: Missive) -> Arr
 		out = Inquiries.offers(repo, state, m)
 	elif m.kind == SiegeLetters.KIND:
 		out = SiegeLetters.offers(repo, state, m)
+	elif m.kind == "pay_missed":
+		out = IdleRegiments.offers(repo, state)
 	elif m.supply != null:
 		out = ArmyLetters.offers(repo, state, m.supply)
 	else:

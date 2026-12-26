@@ -234,3 +234,16 @@ func test_the_besieged_realm_is_an_enemy() -> void:
 	assert_eq(told.size(), 1, "told once, however long it lasts")
 	siege.state.sieges.clear()
 	assert_true(ForeignCourts.locked(repo, siege.state, raider), "not forgotten the day after")
+
+
+## A regiment told to win back a town of the realm stands on the realm's own ground, and is not idle.
+func test_a_besieger_is_not_sent_home_as_idle() -> void:
+	var own := repo.resolve_realm("player_realm")
+	MapOwnership.set_owner(repo, siege.state, Units.province_of_code(repo, siege.state, near), own, "a test")
+	MapOwnership.set_owner(repo, siege.state, repo.province_of_burg(town), own, "a test")
+	siege.state.occupations[town] = Occupation.make(town, repo.resolve_realm("raider_realm"), own, "", "", "", siege.state.absolute_day(), {})
+	var idle := func() -> Array:
+		return IdleRegiments.of(repo, siege.state).map(func(u: ArmyPay.Upkeep) -> String: return u.code)
+	assert_has(idle.call(), near)
+	siege.besiege([near])
+	assert_does_not_have(idle.call(), near)
