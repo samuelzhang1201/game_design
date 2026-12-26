@@ -25,7 +25,7 @@ static func quality(repo: DataRepository, state: GameState, at: Vector2, roll: i
 		q += int(repo.spy_difficulty.get("home", 0))
 	else:
 		q += int(repo.spy_difficulty.get("foreign", 0))
-	if cell >= 0 and _walled(repo, cell):
+	if cell >= 0 and _walled(repo, state, cell):
 		q += int(repo.spy_difficulty.get("walled", 0))
 	q += int(repo.spy_difficulty.get("weather_" + Weather.at(repo, state, at, state.absolute_day()), 0))
 	return clampi(q, 0, 999)
@@ -34,10 +34,10 @@ static func quality(repo: DataRepository, state: GameState, at: Vector2, roll: i
 ## Whether walls or a citadel stand in this cell, by MapEconomy.burg_cells
 ## (burg_code -> cell_id, so the cell is found by scanning for the burg whose
 ## cell matches, not looked up by cell).
-static func _walled(repo: DataRepository, cell: int) -> bool:
+static func _walled(repo: DataRepository, state: GameState, cell: int) -> bool:
 	var cells := MapEconomy.burg_cells(repo)
 	for code: String in cells:
-		if int(cells[code]) == cell and Siege.walled(repo, code):
+		if int(cells[code]) == cell and TownWalls.is_fortified(repo, state, code):
 			return true
 	return false
 
