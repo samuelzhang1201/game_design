@@ -18,8 +18,16 @@ static func eat_day(repo: DataRepository, state: GameState) -> void:
 static func _eat(repo: DataRepository, state: GameState, host_code: String) -> void:
 	for c: String in HostMind.regiments_of(state, host_code):
 		var reg := Units.row(repo, c, state)
-		if reg != null:
+		if reg != null and not EnemyMuster.fed_by_the_land(repo, state, host_code, c):
 			ArmyStores.eat_one(repo, state, reg, Regiment.edit_of(state, c))
+
+## Each of the host's columns has at least the supplies it would start a campaign with.
+static func fill_stores(repo: DataRepository, state: GameState, host: String) -> void:
+	for code: String in ArmySystem.live_regiments(repo, state, host):
+		var full := ArmySystem.starting_state(repo, Units.row(repo, code, state), state)
+		var entry := Regiment.edit_of(state, code)
+		entry.supplies = maxi(entry.supplies, full.supplies)
+
 
 ## Stop only arrived columns; distant frozen routes keep their daily budget.
 static func station_at_town(repo: DataRepository, state: GameState, code: String,

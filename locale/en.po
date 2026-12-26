@@ -15974,6 +15974,9 @@ msgstr "The battle at {place} is broken off on its day {rounds}: neither side ha
 msgid "letter.battle.battle_end_lost"
 msgstr "The battle at {place} is over on its day {rounds}: {raider_realm}'s host holds the field and ours is driven off."
 
+msgid "letter.battle.battle_end_lost_rebels"
+msgstr "The battle at {place} is over on its day {rounds}: the rebels hold the field and ours are driven off."
+
 msgid "letter.battle.battle_end_none"
 msgstr "The battle at {place} is over on its day {rounds}: no one is left standing to claim the field."
 
@@ -15991,6 +15994,12 @@ msgstr "The battle at {place} is broken off on its day {rounds}: {raider_realm}'
 
 msgid "letter.battle.battle_end_withdrawn_ours"
 msgstr "The battle at {place} is broken off on its day {rounds}: {player_realm}'s men draw off, and {raider_realm}'s host is left holding the field."
+
+msgid "letter.battle.battle_end_withdrawn_ours_rebels"
+msgstr "The battle at {place} is broken off on its day {rounds}: {player_realm}'s men draw off, and the rebels are left holding the field."
+
+msgid "letter.battle.battle_end_withdrawn_rebels"
+msgstr "The battle at {place} is broken off on its day {rounds}: the rebels draw off, and {player_realm}'s men are left holding the field."
 
 msgid "letter.battle.battle_end_won"
 msgstr "The battle at {place} is over on its day {rounds}: {player_realm}'s banners hold the field."
@@ -16112,11 +16121,20 @@ msgstr "{text} The king was not there, and his commander may grant no terms."
 msgid "letter.battle.host_news_advance"
 msgstr "{raider_realm}'s men have crossed the border near {place}."
 
+msgid "letter.battle.host_news_advance_rebels"
+msgstr "The rebels have broken camp near {place} and are on the march."
+
 msgid "letter.battle.host_news_deploying"
 msgstr "{raider_realm}'s leading columns have reached {place}; the host is still deploying before the town."
 
+msgid "letter.battle.host_news_deploying_rebels"
+msgstr "The rebels' leading columns have reached {place}; their host is still deploying before the town."
+
 msgid "letter.battle.host_news_moves_on"
 msgstr "{raider_realm}'s host has left a garrison in {place} and is on the march again."
+
+msgid "letter.battle.host_news_moves_on_rebels"
+msgstr "The rebels have left a garrison in {place} and are on the march again."
 
 msgid "letter.battle.host_news_raid"
 msgstr "{raider_realm}'s men are loose about {place}, burning and taking what they find."
@@ -16124,14 +16142,23 @@ msgstr "{raider_realm}'s men are loose about {place}, burning and taking what th
 msgid "letter.battle.host_news_retreat"
 msgstr "{raider_realm}'s host near {place} is falling back."
 
+msgid "letter.battle.host_news_retreat_rebels"
+msgstr "The rebels near {place} are falling back."
+
 msgid "letter.battle.host_news_siege"
 msgstr "{raider_realm}'s host has sat down before {place}: the town is besieged."
+
+msgid "letter.battle.host_news_siege_rebels"
+msgstr "The rebels have sat down before {place}: the town is besieged."
 
 msgid "letter.battle.host_news_title"
 msgstr "Word of the enemy"
 
 msgid "letter.battle.host_news_withdraw"
 msgstr "{raider_realm}'s men near {place} have turned for home."
+
+msgid "letter.battle.host_news_withdraw_rebels"
+msgstr "The rebels near {place} have turned back for their own lands."
 
 #. {prisoners}: a count
 msgid "letter.battle.militia_fallen_freed"
@@ -16187,26 +16214,50 @@ msgstr "Our scouts report"
 msgid "letter.battle.siege_begin"
 msgstr "{raider_realm}'s host has closed round {town}, against the garrison's strength of {defend}. The town gives way {gain} in a thousand a day."
 
+msgid "letter.battle.siege_begin_rebels"
+msgstr "The rebels have closed round {town}, against the garrison's strength of {defend}. The town gives way {gain} in a thousand a day."
+
 msgid "letter.battle.siege_fallen"
 msgstr "{town} has fallen to {raider_realm}'s host after {days_as_days} of siege. What is left of the garrison marches out."
+
+msgid "letter.battle.siege_fallen_rebels"
+msgstr "{town} has fallen to the rebels after {days_as_days} of siege. What is left of the garrison marches out."
 
 msgid "letter.battle.siege_fallen_slain"
 msgstr "{town} has fallen to {raider_realm}'s host after {days_as_days} of siege. Not one of the garrison is left standing."
 
+msgid "letter.battle.siege_fallen_slain_rebels"
+msgstr "{town} has fallen to the rebels after {days_as_days} of siege. Not one of the garrison is left standing."
+
 msgid "letter.battle.siege_liberated"
 msgstr "{town} is free again: {raider_realm}'s host has left it, and its manors return to their houses."
+
+msgid "letter.battle.siege_liberated_rebels"
+msgstr "{town} is free again: the rebels have left it, and its manors return to their houses."
 
 msgid "letter.battle.siege_lifted"
 msgstr "The siege of {town} is lifted: {raider_realm}'s host has drawn off."
 
+msgid "letter.battle.siege_lifted_rebels"
+msgstr "The siege of {town} is lifted: the rebels have drawn off."
+
 msgid "letter.battle.siege_repulsed"
 msgstr "The assault on {town} is thrown back: {raider_realm}'s host loses {lost} in a thousand of the ground they had won, and the town has given way {progress} in a thousand."
+
+msgid "letter.battle.siege_repulsed_rebels"
+msgstr "The assault on {town} is thrown back: the rebels lose {lost} in a thousand of the ground they had won, and the town has given way {progress} in a thousand."
 
 msgid "letter.battle.siege_starving"
 msgstr "{town}'s stores are spent. Hunger fights for {raider_realm}'s host now, and the town gives way faster."
 
+msgid "letter.battle.siege_starving_rebels"
+msgstr "{town}'s stores are spent. Hunger fights for the rebels now, and the town gives way faster."
+
 msgid "letter.battle.siege_undefended"
 msgstr "No garrison holds {town} any more: {raider_realm}'s men walk in and take what they find."
+
+msgid "letter.battle.siege_undefended_rebels"
+msgstr "No garrison holds {town} any more: the rebels walk in and take what they find."
 
 msgid "letter.battle_event.metric"
 msgstr "{text} {metric}: {delta_signed}."
@@ -16350,6 +16401,12 @@ msgstr "Days {from}–{to}"
 
 msgid "letter.label.battlefield_decision"
 msgstr "Battlefield decision"
+
+msgid "letter.label.beside_parted"
+msgstr "Marched out from beside the rebels"
+
+msgid "letter.label.beside_still"
+msgstr "Still beside the rebels"
 
 msgid "letter.label.bond_contentment"
 msgstr "Contentment"
@@ -16960,6 +17017,12 @@ msgstr "{town} can feed {regiment} for only {days_as_days} more."
 msgid "letter.supply.town_low_today"
 msgstr "{town} cannot feed {regiment} for another whole day."
 
+msgid "letter.text.beside_parted"
+msgstr "{items}. The rebels they stood beside will not fall upon them up to and including {date}."
+
+msgid "letter.text.beside_still"
+msgstr "{items}. They are at a task they cannot leave, and the rebels may fall upon them today."
+
 msgid "letter.text.bond_over"
 msgstr "{now}, past its line of {line}"
 
@@ -16995,6 +17058,9 @@ msgstr "{reason} ({change_signed})"
 
 msgid "letter.text.person"
 msgstr "{character}"
+
+msgid "letter.text.regiment_at"
+msgstr "{regiment} ({place})"
 
 msgid "letter.the_field"
 msgstr "the field"
@@ -17909,6 +17975,9 @@ msgstr "tone: {tone}"
 
 msgid "opinion.reason.town_lost"
 msgstr "lost {town} to the raiders ({stance}, {axis})"
+
+msgid "opinion.reason.town_lost_rebels"
+msgstr "lost {town} to the rebels ({stance}, {axis})"
 
 msgid "opinion.reason.town_taken"
 msgstr "took {town} from {kingdom} ({stance}, {axis})"
@@ -19689,6 +19758,9 @@ msgstr "the ladders for the walls of {town} are ready"
 msgid "siege.host"
 msgstr "{raider_realm}'s {role} host"
 
+msgid "siege.host_rebels"
+msgstr "the rebels' host"
+
 msgid "siege.reason.liberated"
 msgstr "liberated: {by} retook {town} from {occupier}"
 
@@ -19731,6 +19803,9 @@ msgstr "Regiment of {kingdom_label}"
 #. a sighting's words (Sighting: a ghost's name, its line, its card; I18N step 21c2)
 msgid "sighting.host"
 msgstr "{raider_realm}'s host"
+
+msgid "sighting.host_rebels"
+msgstr "the rebels' host"
 
 msgid "sighting.rumour"
 msgstr "Rumoured at the border, {ago}"
@@ -22855,6 +22930,9 @@ msgstr "spoils: {host} routed at {place}"
 
 msgid "world.reason.town_lost_morale"
 msgstr "−{points}: lost {town} to the raiders"
+
+msgid "world.reason.town_lost_morale_rebels"
+msgstr "−{points}: lost {town} to the rebels"
 
 msgid "world.reason.town_lost_treasury"
 msgstr "lost {town} to {host}"
