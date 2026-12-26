@@ -211,7 +211,7 @@ static func _apply_transition(repo: DataRepository, state: GameState, event_id: 
 	sources.sort()
 	for source: String in sources:
 		var current: Variant = WorldLedger.value_of(repo, state, source)
-		var schema := WorldLedger.schema_for(repo, source)
+		var schema := WorldField.schema_for(repo, source)
 		if current == null or schema == null or schema.type != "int":
 			return Answer.refused(Msg.diag("military_roster.no_population_ledger", {"detail": source}))
 		var target := int(current) - int(deaths[source])

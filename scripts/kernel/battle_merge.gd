@@ -276,7 +276,7 @@ static func _remap_warrants(state: GameState, gid: int, side_map: Dictionary) ->
 	ids.sort()
 	for id: String in ids:
 		var order: BattleOrder = state.battle_orders[id]
-		if order.status != BattleOrder.PENDING or BattleSystem.canonical(state, order.request.battle_id) != gid:
+		if order.status != BattleOrder.PENDING or Battle.canonical(state, order.request.battle_id) != gid:
 			continue
 		var from := order.request.side
 		var into := String(side_map.get(from, from))

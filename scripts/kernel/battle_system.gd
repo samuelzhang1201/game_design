@@ -64,15 +64,6 @@ static func battle_of(state: GameState, code: String) -> Battle:
 	return null
 
 
-## The id a (possibly merged-away) battle id stands for (BattleMerge aliases, chains too).
-static func canonical(state: GameState, id: int) -> int:
-	var hops := 0
-	while state.battle_aliases.has(str(id)) and hops < 64:
-		id = int(state.battle_aliases[str(id)])
-		hops += 1
-	return id
-
-
 ## The battle with this id (an alias resolves to its survivor), null when none.
 static func battle_by_id(state: GameState, id: int) -> Battle:
 	var i := __index_of(state, id)
@@ -94,7 +85,7 @@ static func edit_all(state: GameState) -> Array[Battle]:
 
 
 static func __index_of(state: GameState, id: int) -> int:
-	id = canonical(state, id)
+	id = Battle.canonical(state, id)
 	for i: int in state.battles.size():
 		if state.battles[i].id == id:
 			return i
@@ -114,7 +105,7 @@ static func place_of(state: GameState, id: int) -> Dictionary:
 	if battle != null:
 		return {} if battle.spot == null else {"town": battle.town,
 			"place_x_m": battle.spot.place_x_m, "place_y_m": battle.spot.place_y_m}
-	var record: BattleRecord = state.battle_records.get(str(canonical(state, id)))
+	var record: BattleRecord = state.battle_records.get(str(Battle.canonical(state, id)))
 	if record == null or record.place_x_m == null:
 		return {}
 	return {"town": record.town, "place_x_m": int(record.place_x_m), "place_y_m": int(record.place_y_m)}

@@ -243,9 +243,9 @@ func test_world_paths_are_schema_listed() -> void:
 			if not op.begins_with("world:"):
 				continue
 			var path := String(op.split(":")[1])
-			assert_not_null(WorldLedger.schema_for(data, WorldLedger.resolve(data, path)),
+			assert_not_null(WorldField.schema_for(data, WorldField.resolve(data, path)),
 				"%s/%s writes unlisted path %s" % [c.event_id, c.choice_id, path])
-			assert_not_null(WorldLedger.value_of(data, s, WorldLedger.resolve(data, path)),
+			assert_not_null(WorldLedger.value_of(data, s, WorldField.resolve(data, path)),
 				"%s has no value behind it" % path)
 
 func test_decrees_name_a_law_and_one_of_its_values() -> void:
@@ -1196,11 +1196,11 @@ func test_the_manor_shown_can_take_the_mill() -> void:
 	var stores := float(s.metrics["lord_civil"])
 	var out := EventSystem.new(data).apply_choice("show_me", s)
 	var shown := out.effects.filter(func(e: Effect) -> bool:
-		return e is EventEffects.Deed and (e as EventEffects.Deed).kind == "show_manor")
+		return e is Effect.Deed and (e as Effect.Deed).kind == "show_manor")
 	assert_eq(shown.size(), 1)
 	assert_true(s.manor_works.is_empty())
 	assert_eq(float(s.metrics["lord_civil"]), stores)
-	var req := ActionRequest.make("MANOR_BUILD", {"cell": (shown[0] as EventEffects.Deed).manor, "building": "mill"})
+	var req := ActionRequest.make("MANOR_BUILD", {"cell": (shown[0] as Effect.Deed).manor, "building": "mill"})
 	assert_eq(ActionSystem.new(data).validate(req, s), Msg.ok())
 
 

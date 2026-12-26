@@ -309,8 +309,8 @@ static func surrender(repo: DataRepository, state: GameState, battle: Battle, si
 		battle.book.personnel_entries[cohort_id] = candidate_battle.book.personnel_entries[cohort_id].clone() as BattleRecord.PersonnelEntry
 	battle.book.family_loss_ids.assign(candidate_battle.book.family_loss_ids)
 	battle.book.family_changes.clear()
-	for grief: FamilyLosses.Grief in candidate_battle.book.family_changes:
-		battle.book.family_changes.append(grief.clone() as FamilyLosses.Grief)
+	for grief: BattleRecord.Grief in candidate_battle.book.family_changes:
+		battle.book.family_changes.append(grief.clone() as BattleRecord.Grief)
 	for code: String in codes:
 		var kept := __kept_row(repo, state, code)
 		if kept != null:

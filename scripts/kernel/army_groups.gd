@@ -7,32 +7,6 @@ extends RefCounted
 ## fewer than `army_group_min_members` live members dissolves.
 
 
-## One group, in `state.army_groups` under its id.
-class Group:
-	extends StateRecord
-
-	const ALWAYS: Array[String] = ["name", "members", "formed_tick", "formed_day"]
-
-	var name := ""
-	## The regiments' codes, in the order they were given.
-	var members: Array[String] = []
-	var formed_tick := 0
-	var formed_day := 0
-
-
-	func _always() -> Array[String]:
-		return ALWAYS
-
-
-	static func edit_of(state: GameState, id: String) -> Group:
-		return StateRecord.edit(state.army_groups, id)
-
-
-	func lose(code: String) -> void:
-		touch()
-		members.erase(code)
-
-
 ## A group formed, and the id it stands under.
 class Formed:
 	extends Answer
@@ -103,7 +77,7 @@ static func form(repo: DataRepository, state: GameState, codes: Array, reason: V
 	state.army_group_next_id += 1
 	var formed := Formed.new()
 	formed.id = str(state.army_group_next_id)
-	var group := Group.new()
+	var group := ArmyGroup.new()
 	group.name = name
 	group.members = members
 	group.formed_tick = state.tick
@@ -127,7 +101,7 @@ static func leave(repo: DataRepository, state: GameState, code: String, reason: 
 	var id := group_of(state, code)
 	if id == "":
 		return
-	Group.edit_of(state, id).lose(code)
+	ArmyGroup.edit_of(state, id).lose(code)
 	_log(repo, state, id, "left", code, reason)
 	_dissolve_if_small(repo, state, id)
 
@@ -140,7 +114,7 @@ static func reconcile(repo: DataRepository, state: GameState) -> void:
 	for id: String in ids:
 		for c: String in state.army_groups[id].members.duplicate():
 			if not eligible(repo, state, c):
-				Group.edit_of(state, id).lose(c)
+				ArmyGroup.edit_of(state, id).lose(c)
 				_log(repo, state, id, "left", c, Msg.make("army.group.reason.not_under_arms"))
 		_dissolve_if_small(repo, state, id)
 

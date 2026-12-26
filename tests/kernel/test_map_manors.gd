@@ -157,7 +157,7 @@ func test_set_owner_needs_a_manor_a_known_house_a_change_and_a_reason() -> void:
 	assert_true(MapManors.is_crowns(r, s, 1))
 	assert_eq(s.manor_owner, {"1": "Rex"}, "sparse: only the moved manor")
 	assert_eq(s.manor_log.size(), 1)
-	assert_eq(s.manor_log[0].to_dict(), {"tick": 3, "delta": 0.0, "about": "1", "kind": MapManors.OWNER, "from": "Valorin", "to": "Rex",
+	assert_eq(s.manor_log[0].to_dict(), {"tick": 3, "delta": 0.0, "about": "1", "kind": ChangeLog.OWNER, "from": "Valorin", "to": "Rex",
 		"reason": "bought from House Valorin for 81 gold"})
 	assert_eq(MapManors.holdings_of_province(r, s, "p"), {"Valorin": 1, "Rex": 1})
 	assert_eq(MapManors.manors_of_house(r, s, "Rex"), [1])
@@ -441,7 +441,7 @@ func test_works_take_days_and_slots_and_can_be_pulled_down() -> void:
 	assert_true(ManorBuildings.start_work(r, s, 1, "chapel", "begun"))
 	assert_eq(ManorBuildings.free_slots(r, s, 1), 0)
 	assert_false(ManorBuildings.start_work(r, s, 1, "palisade", "begun"), "no room")
-	assert_eq(s.manor_log[0].kind, MapManors.BEGUN)
+	assert_eq(s.manor_log[0].kind, ChangeLog.BEGUN)
 	assert_eq(s.manor_log[0].delta, 4.0)
 	# Two days on: half a mill.
 	s.day = 3
@@ -471,7 +471,7 @@ func test_works_take_days_and_slots_and_can_be_pulled_down() -> void:
 	assert_almost_eq(ManorBuildings.demolish(r, s, 1, "chapel", "stopped"), 5.0, 0.001)
 	assert_eq(ManorBuildings.works_of(s, 1), [])
 	assert_eq(ManorBuildings.free_slots(r, s, 1), 2)
-	assert_eq(s.manor_log[-1].kind, MapManors.DEMOLISHED)
+	assert_eq(s.manor_log[-1].kind, ChangeLog.DEMOLISHED)
 	assert_eq(s.manor_log[-1].delta, 5.0)
 	# It all survives a save.
 	assert_true(ManorBuildings.start_work(r, s, 1, "chapel", "begun again"))

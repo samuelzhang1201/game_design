@@ -103,11 +103,11 @@ func test_lie_is_caught_when_the_listener_learns_the_truth() -> void:
 
 func test_caught_lie_costs_relationship_sentiment_with_a_reason() -> void:
 	_tell_lie_to_malvern()
-	var edge_before: float = RelationshipGraph.feeling(state, "char_lord_malvern", "you")
+	var edge_before: float = Tie.feeling(state, "char_lord_malvern", "you")
 	KnowledgeBase.add_fact(state, "fact_eastmarch_empty", _empty_granaries())
 	KnowledgeBase.learn(state, "char_lord_malvern", "fact_eastmarch_empty", 90.0)
 	ClaimLedger.resolve_due(data, state, 9)
-	var edge := RelationshipGraph.edge(state, "char_lord_malvern", "you")
+	var edge := Tie.edge(state, "char_lord_malvern", "you")
 	assert_almost_eq(edge.sentiment, edge_before - 12.0, 0.001)
 	assert_string_contains(Words.text(data, state, edge.why()), "lied")
 

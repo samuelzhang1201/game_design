@@ -40,6 +40,14 @@ func _unit(code: String, arm: String, count: int) -> Dictionary:
 			"arm": arm, "equipment_count": count,
 			"crew_per_element": repo.arms[arm].crew}]}
 
+## The same as a regiment of the pack.
+func _opening(row: Dictionary) -> OpeningRegiment:
+	var arms: Dictionary[String, int] = {}
+	for arm: String in repo.arms:
+		arms[arm] = int(row.get(arm, "0"))
+	return SuiteData.filled(OpeningRegiment.new(), {"regiment_code": row["regiment_code"], "kingdom_code": row["kingdom_code"],
+		"province_code": row["province_code"], "men": arms})
+
 func _legacy() -> void:
 	state.army_roster["old_unit"] = Unit.from_row(_unit("old_unit", "cavalry", 200))
 	state.regiments["old_unit"] = Regiment.from_dict({"dead": 10, "wounded": 20, "deserted": 5,
@@ -136,7 +144,7 @@ func test_missing_source_uses_known_parent_not_current_station() -> void:
 	Unit.edit_of(state, "old_unit").parent_code = "saved_parent"
 	var original := _unit("saved_parent", "cavalry", 400)
 	original["province_code"] = second
-	repo.opening_regiments["saved_parent"] = Unit.from_row(original)
+	repo.opening_regiments["saved_parent"] = _opening(original)
 	assert_true(_migrate().is_ok())
 	assert_eq(_count("initial", "source_province", second), 400)
 	assert_eq(_count("initial", "source_province", province), 0)
@@ -149,8 +157,8 @@ func test_pooled_saved_guns_reconstruct_proportions_without_adding_pack_guns() -
 	var a := _unit("source_a", "artillery", 2)
 	var b := _unit("source_b", "artillery", 3)
 	b["province_code"] = second
-	originals["source_a"] = Unit.from_row(a)
-	originals["source_b"] = Unit.from_row(b)
+	originals["source_a"] = _opening(a)
+	originals["source_b"] = _opening(b)
 	var train_code := ""
 	train_code = repo.resolve_realm("player_realm") + "_" + repo.arm_rules[ArmySplit.pooled_arm(repo)].split.code_word
 	var train := _unit(train_code, "artillery", 3)

@@ -8,39 +8,6 @@ extends RefCounted
 ## own reason, not player wording.
 static var last_error: Variant = ""   # a message (a diagnostic), or ""
 
-## Every metric a campaign starts with, in one place: new_campaign seeds a
-## fresh state from it and GameState.from_dict fills whatever an older save is
-## missing, so nothing that reads `state.metrics` can meet an absent key.
-## Called without a repository (from_dict has none at hand) every figure is
-## 0 — the honest default for the pools, and an older save carries the rest.
-static func default_metrics(data: DataRepository = null) -> Dictionary:
-	var b := func(key: String) -> float: return 0.0 if data == null else data.bal(key)
-	return {
-		# The CROWN's pools — the realm's treasury and stores 
-		# (marked with the crown).
-		"treasury": b.call("start_treasury"),
-		"strategic": 0.0,
-		"grain": 0.0,  # the CIVIL pool; the key stays for its readers
-		# The LORD's own purse — what the player's house holds as lord of its
-		# own provinces and may spend freely (marked with
-		# the family's arms). Its own manors pay into it; manors inside the
-		# realm are bought from it.
-		"lord_gold": 0.0,
-		"lord_strategic": 0.0,
-		"lord_civil": 0.0,
-		"tax_rate": b.call("start_tax_rate"),
-		"tariff_rate": b.call("start_tariff_rate"),
-		"tax_income": 0.0,
-		"admin_capacity": b.call("admin_base"),
-		"legitimacy": b.call("start_metric_default"),
-		"unrest": 0.0,
-		"army_quality": b.call("start_metric_default"),
-		"church_opinion": b.call("start_metric_default"),
-		"peasant_contentment": b.call("start_metric_default"),
-		"road_income_bonus": 0.0,
-		"grain_ration": 0.0,
-	}
-
 ## A fresh reign from `seed_value`, or null with last_error set.
 static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	last_error = ""
@@ -52,7 +19,7 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	s.map_id = data.map_id
 	s.king_state = KingSystem.initial_state(data)
 	s.rng = Rng.new(seed_value)
-	s.metrics = default_metrics(data)
+	s.metrics = GameState.default_metrics(data)
 	s.characters = CharacterFactory.build_roster(data)
 	# One truth: the pack's economy row seeds the
 	# player's treasury and rates over the balance defaults above — after the

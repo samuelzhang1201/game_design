@@ -54,7 +54,7 @@ func test_alias_reissue_keeps_pending_metres_and_stops_the_real_walk_after_json(
 		assert_eq(_receive(f, "original").status, "received")
 		assert_false(BattleTaskSystem.credit_pursuit(f.repo, f.state, f.p2, 400))
 		assert_eq(BattleMerge.day(f.repo, f.state).size(), 1)
-		assert_eq(BattleSystem.canonical(f.state, 2), 1)
+		assert_eq(Battle.canonical(f.state, 2), 1)
 		var req := ActionRequest.make("BATTLE_TASK", {"request_id": "reissue", "regiment": f.p2,
 			"battle_id": 1, "task": "pursue", "target_unit": f.f2, "max_route_m": 1000})
 		assert_true(ActionSystem.new(f.repo).execute(req, f.state).ok)

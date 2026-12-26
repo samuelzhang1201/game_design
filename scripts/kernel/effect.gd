@@ -2,7 +2,7 @@
 class_name Effect
 extends StateRecord
 ## Something an order, an event or a month did, and why: one line of its list, in the order it
-## happened. A Change moved a number; the kinds here moved none, and EventEffects has two more.
+## happened. A Change moved a number; the kinds here moved none, and EventEffects has one more.
 
 ## A message (Msg), or a text a table holds.
 var reason: Variant = ""
@@ -70,7 +70,7 @@ class Note:
 	## What is said of a law names the law and its value.
 	func line(data: DataRepository) -> Variant:
 		return reason if metric == "law" else numbered(Msg.make("court.effect_what.field",
-			{"field_lower": WorldLedger.label_of(data, "metrics." + metric)}), 0.0, reason)
+			{"field_lower": WorldField.label_of(data, "metrics." + metric)}), 0.0, reason)
 
 
 ## The men a surrender gave up, unit by unit (BattleOrders).
@@ -86,3 +86,42 @@ class OfMen:
 
 	func _always() -> Array[String]:
 		return ALWAYS
+
+
+## What an operation did besides moving a number: a flag set, a person gone from the court, a
+## beat to come. `kind` is the operation's name.
+class Deed:
+	extends Effect
+	const ALWAYS: Array[String] = ["kind"]
+	const SOMETIMES: Array[String] = ["about", "character_id", "manor", "reason"]
+
+	var kind := ""
+	## The code of what it was done to or with: the flag, the event, the hazard, the building, the
+	## fact, the faction, the seat left empty, the answer to a lender.
+	var about := ""
+	## Whom it befell.
+	var character_id := ""
+	## The manor it was done at, or to show; -1 for none.
+	var manor := -1
+
+
+	func _init(p_kind := "", p_about := "", p_character_id := "", p_reason: Variant = "", p_manor := -1) -> void:
+		kind = p_kind
+		about = p_about
+		character_id = p_character_id
+		reason = p_reason
+		manor = p_manor
+
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+
+	func _sometimes() -> Array[String]:
+		return SOMETIMES
+
+
+	## Of these the ledger names only what became of a loan, who was bought out of a faction and
+	## who took a seat at the council.
+	func line(_data: DataRepository) -> Variant:
+		return reason if kind in ["loan", "departure", "seated"] else ""

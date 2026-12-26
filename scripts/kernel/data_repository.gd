@@ -377,7 +377,7 @@ var manor_by_label: Dictionary = {}
 var landmark_name_overrides: Dictionary = {}
 ## The regiments the pack opens with, whole, by code: what ArmySplit makes the units of, and nobody
 ## else reads (the army is ArmySystem.roster). Never written.
-var opening_regiments: Dictionary[String, Unit] = {}
+var opening_regiments: Dictionary[String, OpeningRegiment] = {}
 ## The pack's trade (economy/deals.csv) in the file's order, a month's units each, read by
 ## MarketSystem through live ownership. Cleared by MapPackLoader.load_map.
 var deals: Array[TradeDeal] = []

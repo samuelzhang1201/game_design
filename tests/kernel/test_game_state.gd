@@ -84,5 +84,5 @@ func test_a_save_from_before_the_pools_loads_with_them_empty() -> void:
 	var s2 := GameState.from_dict(d)
 	assert_eq(s2.metrics["strategic"], 0.0)
 	assert_eq(s2.metrics["grain"], 0.0)
-	for key: String in CampaignFactory.default_metrics().keys():
+	for key: String in GameState.default_metrics().keys():
 		assert_true(s2.metrics.has(key), "the loaded metrics hold %s" % key)

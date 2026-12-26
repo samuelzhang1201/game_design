@@ -849,7 +849,7 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 ## harvest in autumn. Whole gold, from RealmEconomy's sums. Fills
 ## `began_withholding` with the families that began to withhold this month.
 func _settle_economy(state: GameState, r: TickReport) -> void:
-	# Every key is there: CampaignFactory.default_metrics is the one place a
+	# Every key is there: GameState.default_metrics is the one place a
 	# metric's presence is settled, for a fresh campaign and an old save alike.
 	var m := state.metrics
 	HouseContract.ensure(data, state)

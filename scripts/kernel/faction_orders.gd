@@ -145,7 +145,7 @@ static func buy(repo: DataRepository, state: GameState, params: Dictionary, gold
 	var tie := int(repo.bal("faction_split_leader_tie"))
 	var why := Msg.make("opinion.reason.left_for_gold", {"character": who})
 	RelationshipGraph.adjust(state, leader, who, tie, why, state.tick)
-	return [EventEffects.Deed.new("departure", "", who,
+	return [Effect.Deed.new("departure", "", who,
 			Msg.make("outcome.faction.bought", {"character": who, "faction": __label(repo, faction)})),
 		OpinionDrift.move(state, who, int(repo.bal("faction_split_opinion")), Msg.make("opinion.reason.bought")),
 		OpinionDrift.move(state, leader, int(repo.bal("faction_split_leader_opinion")), Msg.make("opinion.reason.friend_bought", {"character": who})),

@@ -55,7 +55,7 @@ func test_every_answer_to_the_dukes_offer_writes_the_page() -> void:
 			assert_eq(MissiveLog.column(one, "truth").size(), 1, "%s/%s" % [beat, id])
 			assert_eq(MissiveLog.unseen(one), 1)
 			assert_true(done.any(func(e: Effect) -> bool:
-				return e is EventEffects.Deed and e.kind == "bond" and Words.text(data, one, e.reason).contains("MISSIVE")),
+				return e is Effect.Deed and e.kind == "bond" and Words.text(data, one, e.reason).contains("MISSIVE")),
 				"and the player is told where it lies")
 
 

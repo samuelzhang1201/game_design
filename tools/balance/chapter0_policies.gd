@@ -39,7 +39,7 @@ func _init(data: DataRepository) -> void:
 ## One campaign of `seed_value` under `policy`: {policy, ending, day, beats,
 ## picked (event id -> choice id), at_07 {grain}, told_07 (the day the answer's
 ## decree had reached the valley, LawSystem.untold; -1 before), harvest (the day of the harvest beat; -1 before), at_12 {treasury, grain,
-## unrest, content} (the figures the bond is decided on, Bond.Reckoning, taken when the
+## unrest, content} (the figures the bond is decided on, EventState.Reckoning, taken when the
 ## last reckoning opens), peak_unrest (before the harvest), hunger_unrest (the hazards' own
 ## unrest before the harvest, from the months' reports), error ("" or why the
 ## run stopped)}. The first beat whose id begins with `held` waits `months` months before it is

@@ -138,7 +138,7 @@ static func set_focus(repo: DataRepository, state: GameState, cell_id: int, focu
 	if focus_of(repo, state, cell_id) == focus_code:
 		return false
 	state.manor_focus[str(cell_id)] = {"focus": focus_code, "since": state.tick}
-	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, str(cell_id), MapManors.FOCUS, reason).between("", focus_code))
+	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, str(cell_id), ChangeLog.FOCUS, reason).between("", focus_code))
 	return true
 
 ## The manor's month of tax, for the card: whole

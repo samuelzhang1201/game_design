@@ -34,7 +34,7 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Battle
 	var result := UnitAction.make(fallback, Msg.make("battle.reason.side_action", {"action": BattleOrders.word(repo, fallback)}))
 	var held := Units.record(state, unit)
 	var hold_battle := held.tie.living_hold_battle if held != null else -1
-	if hold_battle >= 0 and BattleSystem.canonical(state, hold_battle) == battle.id:
+	if hold_battle >= 0 and Battle.canonical(state, hold_battle) == battle.id:
 		result = UnitAction.make("hold", Msg.make("battle.reason.detachment_holds"))
 		result.living_hold = true
 	if side == "":
@@ -59,13 +59,13 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Battle
 	if given.is_flank() and request.target_unit != "" \
 			and given.status in [UnitTask.RECEIVED, UnitTask.SEARCH_FAILED, UnitTask.COMPLETED]:
 		var paused := given.status != UnitTask.RECEIVED or not _interceptors(repo, state, battle, unit, request).is_empty() \
-			or BattleSystem.canonical(state, request.battle_id) != battle.id
+			or Battle.canonical(state, request.battle_id) != battle.id
 		if paused:
 			return UnitAction.make("hold", Msg.make("battle.reason.flank_holds") if given.status == UnitTask.RECEIVED else given.reason,
 				request.id)
 	if not given.status in [UnitTask.RECEIVED, UnitTask.BOUNDED]:
 		return result
-	if BattleSystem.canonical(state, request.battle_id) != battle.id:
+	if Battle.canonical(state, request.battle_id) != battle.id:
 		return result
 	if given.status == UnitTask.BOUNDED:
 		return UnitAction.make("hold", Msg.make("army.task.pursuit_bound_reached", {"why": given.reason}), request.id)
@@ -117,7 +117,7 @@ static func _interceptors(repo: DataRepository, state: GameState, battle: Battle
 		return []
 	var target := request.target_unit
 	var near: Array = [BattleLines.opposite(battle, unit)]
-	if BattleSystem.canonical(state, request.battle_id) != battle.id:
+	if Battle.canonical(state, request.battle_id) != battle.id:
 		near = battle.side("def" if side == "att" else "att").units.filter(func(enemy: String) -> bool:
 			return Units.within(Units.at_m(repo, state, unit), Units.at_m(repo, state, enemy), int(repo.bal("battle_contact_km") * 1000)))
 	var out := near.filter(func(enemy: String) -> bool:
@@ -386,7 +386,7 @@ static func deliver_task(repo: DataRepository, state: GameState, id: String) -> 
 ## Whether `now` asks again what `before` asked: the same task against the same foe in the same battle.
 static func __same_aim(state: GameState, before: UnitTask.Request, now: UnitTask.Request) -> bool:
 	return before.task == now.task and before.target_unit == now.target_unit \
-		and BattleSystem.canonical(state, before.battle_id) == BattleSystem.canonical(state, now.battle_id)
+		and Battle.canonical(state, before.battle_id) == Battle.canonical(state, now.battle_id)
 
 
 ## What `request`'s task does in a round, "" for one the table lacks.

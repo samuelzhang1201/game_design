@@ -93,9 +93,9 @@ func test_a_ruling_leaves_its_reason_on_both_and_between_them() -> void:
 	assert_eq(_opinion(STEWARD) - before[1], int(data.bal("debate_side_opinion")))
 	assert_eq(_opinion(MARSHAL) - before[0], int(data.bal("debate_against_opinion")))
 	assert_eq([_said(STEWARD), _said(MARSHAL)], ["opinion.reason.debate_upheld", "opinion.reason.debate_overruled"])
-	assert_lt(RelationshipGraph.feeling(state, MARSHAL, STEWARD), RelationshipGraph.feeling(state, STEWARD, MARSHAL),
+	assert_lt(Tie.feeling(state, MARSHAL, STEWARD), Tie.feeling(state, STEWARD, MARSHAL),
 		"the one ruled against takes it harder")
-	assert_eq(Msg.key_of(RelationshipGraph.edge(state, MARSHAL, STEWARD).why()), "opinion.reason.debate_beaten_by")
+	assert_eq(Msg.key_of(Tie.edge(state, MARSHAL, STEWARD).why()), "opinion.reason.debate_beaten_by")
 	assert_eq(outcome.effects.size(), 4, "the ledger prints both opinions and both ties")
 	assert_eq(OrderOutcome.of_row(outcome.to_dict()).to_dict(), outcome.to_dict())
 	assert_null(state.debate)

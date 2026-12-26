@@ -26,7 +26,7 @@ static func route(repo: DataRepository, state: GameState, fights: Array) -> void
 			other.append(fight)
 			continue
 		# a battle merged into another during the day is told with it
-		var id := BattleSystem.canonical(state, of)
+		var id := Battle.canonical(state, of)
 		grouped.get_or_add(id, []).append(fight)
 	var ids := grouped.keys()
 	ids.sort()
@@ -113,7 +113,7 @@ static func tells(e: Dictionary) -> bool:
 ## longer held.
 static func __take_held(state: GameState, id: int) -> Array:
 	var held := state.king_state.battle_untold
-	var keys: Array = held.keys().filter(func(key: String) -> bool: return BattleSystem.canonical(state, int(key)) == id)
+	var keys: Array = held.keys().filter(func(key: String) -> bool: return Battle.canonical(state, int(key)) == id)
 	keys.sort_custom(func(a: String, b: String) -> bool: return int(a) < int(b))
 	var out: Array = []
 	if not keys.is_empty():
@@ -127,7 +127,7 @@ static func __take_held(state: GameState, id: int) -> Array:
 ## A battle that is gone writes no more.
 static func __forget_ended(state: GameState) -> void:
 	for key: String in state.king_state.battle_untold.keys():
-		if BattleSystem.battle_by_id(state, BattleSystem.canonical(state, int(key))) == null:
+		if BattleSystem.battle_by_id(state, Battle.canonical(state, int(key))) == null:
 			King.edit_of(state).battle_untold.erase(key)
 
 

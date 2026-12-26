@@ -94,7 +94,7 @@ func test_a_house_pays_only_what_its_purse_holds() -> void:
 ## to its range, and the houses keep what does not fit.
 func test_an_aid_takes_from_the_purses_only_what_the_treasury_receives() -> void:
 	_rich_houses()
-	var most := WorldLedger.schema_for(data, "metrics.treasury").highest
+	var most := WorldField.schema_for(data, "metrics.treasury").highest
 	s.metrics["treasury"] = most - 10.0
 	var before := 0
 	for family: String in HouseContract.houses(data, s):
@@ -115,9 +115,9 @@ func test_an_aid_the_ledger_refuses_costs_the_houses_nothing() -> void:
 	_rich_houses()
 	var family: String = HouseContract.houses(data, s)[0]
 	var purse := HouseContract.purse_of(s, family)
-	data.derived_cache.bucket(&"world_ledger")["metrics.treasury"] = null
+	data.derived_cache.bucket(&"world_field")["metrics.treasury"] = null
 	assert_eq(HouseContract.ask_aid(data, s, "knight"), 0)
-	data.derived_cache.bucket(&"world_ledger").erase("metrics.treasury")
+	data.derived_cache.bucket(&"world_field").erase("metrics.treasury")
 	assert_eq(HouseContract.purse_of(s, family), purse)
 
 func test_the_knighting_is_refused_before_act_two() -> void:

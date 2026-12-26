@@ -1120,7 +1120,6 @@ func map_panel() -> PanelContainer:
 	return %MapPanel
 
 
-
 func _advance() -> void:
 	if _manor_to_show >= 0:
 		# The answer was to go and look: the talk closes on it. What was left to
@@ -1446,7 +1445,7 @@ func close_matter() -> void:
 func _resolve_event(out: OrderOutcome.OfEvent, since: int) -> void:
 	close_matter()
 	for effect in out.effects:
-		var deed := effect as EventEffects.Deed
+		var deed := effect as Effect.Deed
 		if deed != null and deed.kind == "show_manor":
 			_manor_to_show = deed.manor
 	# A war beat the answer opened is the same council's next matter.
@@ -1461,7 +1460,7 @@ func _resolve_event(out: OrderOutcome.OfEvent, since: int) -> void:
 	# The bond he gave: where its page lies.
 	for effect in out.effects:
 		var law := effect as EventEffects.LawSet
-		var deed := effect as EventEffects.Deed
+		var deed := effect as Effect.Deed
 		if (law != null and law.decreed) or (deed != null and deed.kind in ["loan", "king_rides", "bond"]):
 			_say("herald", effect.reason)
 
@@ -1547,5 +1546,3 @@ func detail_panel() -> MapDetailPanel:
 
 func dashboard() -> RealmDashboard:
 	return _dashboard
-
-

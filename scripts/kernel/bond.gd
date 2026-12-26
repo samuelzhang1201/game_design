@@ -6,18 +6,6 @@ extends RefCounted
 ## `bond` (MissiveLog): while the bond stands the letter carries `bond` {branches, due_tick} and its
 ## figures are the realm's now, or the reckoning's once its month has come (`facts`); once read, it keeps the figures it was read at.
 
-## The month (a tick) the council reads the figures of, answered in time or not
-## (bond_month, data/story/balance.csv).
-class Reckoning extends StateRecord:
-	const ALWAYS: Array[String] = ["tick", "figures"]
-	var tick := 0
-	## metric -> the realm's figure when that month opened.
-	var figures: Dictionary[String, float] = {}
-
-	func _always() -> Array[String]:
-		return ALWAYS
-
-
 ## A line's name on the page, by its metric.
 const LABELS := {"treasury": "letter.label.bond_treasury", "grain": "letter.label.bond_grain",
 	"unrest": "letter.label.bond_unrest", "peasant_contentment": "letter.label.bond_contentment"}
@@ -32,7 +20,7 @@ const NAMES := {"treasury": "outcome.bond.figure.treasury", "grain": "outcome.bo
 static func open_month(repo: DataRepository, state: GameState) -> void:
 	if state.tick != int(repo.bal("bond_month")):
 		return
-	var noted := Reckoning.new()
+	var noted := EventState.Reckoning.new()
 	noted.tick = state.tick
 	for metric: String in LABELS:
 		noted.figures[metric] = float(state.metrics[metric])

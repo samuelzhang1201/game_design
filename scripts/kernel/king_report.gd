@@ -45,7 +45,7 @@ class Told:
 	var prisoners: Array[BattleRecord.Captive] = []
 	var equipment: Array[BattleRecord.Gear] = []
 	var supplies: Array[BattleRecord.Stores] = []
-	var family_changes: Array[FamilyLosses.Grief] = []
+	var family_changes: Array[BattleRecord.Grief] = []
 	var foe_tactics: Array[String] = []   ## the tactics the foe was seen to use, each once
 	var hint: Hint = null   ## the commander's word, beside the truth
 

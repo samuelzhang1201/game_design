@@ -158,7 +158,7 @@ static func thread_entry(repo: DataRepository, state: GameState, link: LedgerLin
 	for acc in link.accounts:
 		lines.append(_account(acc, state.absolute_day()))
 	if Ledger.link_row(repo, link.type).resolver == "court_relations":
-		var tie := RelationshipGraph.edge(state, LedgerLinks.rest(link.from), LedgerLinks.rest(link.to))
+		var tie := Tie.edge(state, LedgerLinks.rest(link.from), LedgerLinks.rest(link.to))
 		if tie != null:
 			lines.append(Msg.make("ledger.card.tie_why", {"reason": tie.why()}))
 	if link.governor != "":

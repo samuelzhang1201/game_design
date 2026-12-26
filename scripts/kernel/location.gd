@@ -2,6 +2,9 @@ class_name Location
 extends WordedRow
 ## A place where the court can be: a row of data/story/locations.csv (LocationSystem).
 
+## Where the court is until the king moves it.
+const DEFAULT := "council_chamber"
+
 var location_code := ""
 var region_code := ""
 var label := ""

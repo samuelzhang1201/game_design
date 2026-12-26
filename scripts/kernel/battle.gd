@@ -106,6 +106,15 @@ func read(d: Dictionary) -> void:
 	super(by_side(d))
 
 
+## The id a (possibly merged-away) battle id stands for (BattleMerge aliases, chains too).
+static func canonical(state: GameState, id: int) -> int:
+	var hops := 0
+	while state.battle_aliases.has(str(id)) and hops < 64:
+		id = int(state.battle_aliases[str(id)])
+		hops += 1
+	return id
+
+
 ## `row` with what each side has under its side. An older save keeps the units as two lists and
 ## the rest under keys of their own, by side (OLD_SIDE_KEYS): they are turned round here, and
 ## nowhere else.
@@ -427,7 +436,7 @@ class Book:
 	var unit_entries: Dictionary[String, BattleRecord.UnitEntry] = {}             ## by unit
 	var report_events: Array = []
 	var report_outcome: BattleRecord.Outcome = null   ## null while it is fought
-	var family_changes: Array[FamilyLosses.Grief] = []
+	var family_changes: Array[BattleRecord.Grief] = []
 	var family_loss_ids: Array[String] = []
 	## The commanders chosen when two sides of a battle merged (BattleCommand).
 	var command_unions: Array = []

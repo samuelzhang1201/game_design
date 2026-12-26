@@ -32,7 +32,7 @@ func test_the_purses_over_thirty_six_months() -> void:
 		_day(engine, s)
 		_note_foes(s, disturbed)
 		for e in s.manor_log:
-			if e.kind == MapManors.OWNER:
+			if e.kind == ChangeLog.OWNER:
 				disturbed[e.from] = true
 				disturbed[e.to] = true
 		s.pending_event = null   # nobody is at the table to answer it

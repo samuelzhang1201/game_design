@@ -55,7 +55,7 @@ func test_round_death_moves_opinion_and_reports_place_and_order() -> void:
 	var heads := _dead_heads()
 	assert_gt(heads, 0)
 	assert_eq((state.characters["h1"] as Character).opinion, 10 - 2 * heads)
-	var rows: Array[FamilyLosses.Grief] = state.battles[0].book.family_changes
+	var rows: Array[BattleRecord.Grief] = state.battles[0].book.family_changes
 	assert_gt(rows.size(), 0)
 	var reason := Words.text(repo, state, rows[0].reason)
 	assert_true(reason.contains(BattleSystem.place_label(repo, state, state.battles[0].town, state.battles[0].at())), reason)
