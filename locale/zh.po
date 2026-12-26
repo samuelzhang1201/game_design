@@ -1515,6 +1515,9 @@ msgstr "无"
 msgid "card.of_hundred"
 msgstr "{count}/100"
 
+msgid "card.order.aid_ask_outside"
+msgstr "为{occasion}征收协助金（各家族态度 {points_signed}）"
+
 msgid "card.order.build"
 msgstr "建造{building_upper} — {civil} 民用物资，{days} 天"
 
@@ -17443,6 +17446,9 @@ msgstr "{order} · {gold}金"
 
 msgid "order.limit.law_plunder"
 msgstr "现行掠夺法令禁止该部队掠夺。"
+
+msgid "order.refused.aid_too_soon"
+msgstr "各家族不到一年前才缴过惯例外的协助金，要到{month}才能再征。"
 
 msgid "order.refused.already_governs"
 msgstr "他已在掌管{flow}"

@@ -286,6 +286,10 @@ var loan_next_id: int = 0
 ## The custom occasions the crown has asked the houses for an aid on this
 ## reign (HouseContract.ask_aid), once each.
 var aids_asked: Array[String] = []
+
+## The months (ticks) in which the crown has asked for an aid outside custom, oldest first
+## (HouseContract.aid_price).
+var aids_outside: Array[int] = []
 ## The factions founded this reign: faction_id -> Faction, written by FactionSystem;
 ## saved as each one's to_dict().
 var factions: Dictionary[String, Faction] = {}
@@ -531,6 +535,7 @@ func to_dict() -> Dictionary:
 		"loans": encode_values(StateRecord.save_list(loans)),
 		"loan_next_id": loan_next_id,
 		"aids_asked": aids_asked.duplicate(),
+		"aids_outside": aids_outside.duplicate(),
 		"factions": factions_to_dict(factions),
 		"arcs": StateRecord.save_table(arcs),
 		"regiments": encode_values(StateRecord.save_table(regiments)),
@@ -828,6 +833,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.loan_next_id = int(d.get("loan_next_id", 0))
 	# Saves from before the aids carry none: nothing has been asked.
 	s.aids_asked.assign(decode_values(d.get("aids_asked", [])))
+	s.aids_outside.assign(decode_values(d.get("aids_outside", [])))
 	s.factions = factions_from_dict(d.get("factions", {}))
 	if d.has("revolt"):
 		s.revolt = Revolt.new()

@@ -1663,6 +1663,9 @@ msgstr "{count} of 100"
 msgid "card.order.aid_ask"
 msgstr "ASK AN AID FOR {occasion}"
 
+msgid "card.order.aid_ask_outside"
+msgstr "ASK AN AID FOR {occasion} ({points_signed} with every house)"
+
 msgid "card.order.build"
 msgstr "BUILD {building_upper} — {civil} civil, {days}d"
 
@@ -18007,6 +18010,9 @@ msgstr "The houses have given their aid for this already: {occasion}"
 
 msgid "order.refused.aid_not_yet"
 msgstr "The houses cannot be asked for this aid yet: {occasion}"
+
+msgid "order.refused.aid_too_soon"
+msgstr "The houses gave an aid outside custom less than a year ago. They can be asked again from {month}."
 
 msgid "order.refused.already_governs"
 msgstr "He already governs {flow}"
