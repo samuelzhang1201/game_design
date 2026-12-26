@@ -28,9 +28,9 @@ func test_the_news_that_a_flood_is_over_names_it_in_chinese() -> void:
 		var reply: DayReply = session.run(&"advance_day")
 		for line: Dictionary in reply.hazards:
 			said.append(Words.text(session.kernel.data, session.kernel.state, line))
-		if said.has("Thatcham洪水已经过去。"):
+		if said.has("Virange洪水已经过去。"):
 			break
-	assert_has(said, "Thatcham洪水已经过去。")
+	assert_has(said, "Virange洪水已经过去。")
 
 
 func test_every_zone_of_the_pack_has_a_chinese_name() -> void:
