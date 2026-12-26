@@ -88,6 +88,10 @@ static func __set(repo: DataRepository, state: GameState, clause: String, wanted
 		"holds":
 			if wanted: state.council[value.get_slice(":", 0)] = value.get_slice(":", 1)
 			else: state.council.erase(value.get_slice(":", 0))
+		"held":   # in a cell, as every scene that asks has it: gone from the court as well
+			(state.characters[value] as Character).hold(wanted)
+			if wanted: CouncilSeats.vacate(state, value)
+			else: CouncilSeats.come_back(state, value)
 		"trait_at_court", "trait_of":
 			var who := String(state.council.get(value.get_slice(":", 0), value.get_slice(":", 0))) if name == "trait_of" else String(state.council.values()[0])
 			if who != "" and wanted: state.characters[who].traits.append(value.get_slice(":", 1) if name == "trait_of" else value)

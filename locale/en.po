@@ -12292,6 +12292,9 @@ msgstr "Buy {gold} gold of civil goods"
 msgid "data.ledger_action.civil_goods.goods_sell.0.label"
 msgstr "Sell {gold} gold of civil goods"
 
+msgid "data.ledger_action.civil_goods.goods_sell.1.label"
+msgstr "Sell {gold} gold of civil goods"
+
 msgid "data.ledger_action.converts_out.governor_set.0.label"
 msgstr "Give it to"
 
@@ -15254,6 +15257,15 @@ msgstr "grown strong enough to go further"
 msgid "faction.reason.weaker"
 msgstr "no longer strong enough to stand there"
 
+msgid "goods.factor.barns_empty"
+msgstr "The factor gives {price} gold for 100 of {pool} goods: nothing you sold him is left in his barns. The more he is sold, the less he gives. He sells on {month} a month."
+
+msgid "goods.factor.barns_fill"
+msgstr "The factor gives {price} gold for 100 of {pool} goods, not {full}: {held} of what you sold him still lies in his barns. He sells on {month} a month."
+
+msgid "goods.factor.barns_full"
+msgstr "The factor buys no more {pool} goods: his barns are full, with {held} of what you sold him. He sells on {month} a month."
+
 msgid "goods.pool.civil"
 msgstr "civil"
 
@@ -15930,6 +15942,9 @@ msgstr "Trade with {kingdom}"
 
 msgid "ledger.label.workshop"
 msgstr "War workshop at {manor}"
+
+msgid "ledger.order.brings"
+msgstr "{order}  (brings {gold} gold)"
 
 msgid "ledger.order.cost"
 msgstr "{order}  ({gold} gold)"
@@ -18215,6 +18230,9 @@ msgstr "You are not holding {character}"
 msgid "order.refused.going_home"
 msgstr "{regiment} is marching home to House {house} and takes no more orders"
 
+msgid "order.refused.goods_factor_full"
+msgstr "The factor has room for only {room} gold more of {pool} goods. He sells on {month} a month."
+
 msgid "order.refused.goods_no_gold"
 msgstr "Cannot afford {gold} gold of {pool} goods ({price} with the factor's cut)"
 
@@ -19255,6 +19273,9 @@ msgstr "{character} would take the {seat_lower}'s seat for {gold} gold, and thos
 
 msgid "order.tradeoff.sell_grain"
 msgstr "{gold} gold into the treasury; what is sold is not there in a bad year."
+
+msgid "order.tradeoff.sell_grain_at"
+msgstr "{gold} gold into the treasury; what is sold is not there in a bad year. {why}"
 
 msgid "order.tradeoff.tithe_church"
 msgstr "Quick silver; Father Odo will not thank you."

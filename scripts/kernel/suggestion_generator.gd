@@ -237,15 +237,20 @@ func __buy_grain(state: GameState, concern: Dictionary, treasury_income: Variant
 	return [_sug("chancellor", req, "buy_grain", said)]
 
 
-## The grain the realm can spare: what stands above the Steward's line for it.
+## The grain the realm can spare: what stands above the Steward's line for it, and no more than the
+## factor sells on in a month, so that his price stays up.
 func __sell_grain(state: GameState) -> Array:
 	var spare: float = state.metrics["grain"] - ConcernScanner.line_of(state, data, "grain")
-	var gold := __in_steps(mini(int(spare), int(state.metrics["grain"] * data.bal("advice_trade_permille") / 1000.0)))
+	var most := mini(int(state.metrics["grain"] * data.bal("advice_trade_permille") / 1000.0), int(data.bal("goods_factor_sells_on")))
+	var gold := __in_steps(mini(mini(int(spare), most), GoodsFactor.room(data, state, "civil")))
 	if gold == 0:
 		return []
 	var req := ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": gold})
 	var paid := ActionValidators.goods_trade_gold(data, req, state) - int(OrderCost.gold_of(data, req.action_code))
-	return [_sug("steward", req, "sell_grain", {"gold": Msg.grouped(paid)})]
+	var offer := _sug("steward", req, "sell_grain")
+	offer["tradeoff"] = Msg.make("order.tradeoff.sell_grain_at", {"gold": Msg.grouped(paid),
+		"why": GoodsFactor.said(data, state, "civil", ActionValidators.goods_full_permille(data, req, state))})
+	return [offer]
 
 
 ## `gold` in whole steps of advice_trade_step, 0 when it is less than one.

@@ -1,6 +1,7 @@
 target,action_code,label,params,needs_map,hint
 civil_goods,GOODS_BUY,Buy {gold} gold of civil goods,pool=civil|gold=50,0,
 civil_goods,GOODS_SELL,Sell {gold} gold of civil goods,pool=civil|gold=50,0,
+civil_goods,GOODS_SELL,Sell {gold} gold of civil goods,pool=civil|gold=1000,0,
 strategic_goods,GOODS_BUY,Buy {gold} gold of strategic goods,pool=strategic|gold=50,0,
 strategic_goods,GOODS_SELL,Sell {gold} gold of strategic goods,pool=strategic|gold=50,0,
 trade_gold,GOODS_BUY,Buy {gold} gold of civil goods,pool=civil|gold=50,0,

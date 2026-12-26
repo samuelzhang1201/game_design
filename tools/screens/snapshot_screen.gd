@@ -314,6 +314,10 @@ var _show_on_map := false
 ## a real double click. --ledger-search TEXT clicks the search box and types
 ## TEXT into it key by key (its list of matches shown); --ledger-search-pick
 ## then presses Enter. The moment is `ledger`, once the chart has settled.
+## --ledger-menu ID opens the orders of that star, as a right click on it does; --factor-stock N has the
+## factor hold that much of the crown's civil goods, so that his price is low.
+var _ledger_menu := ""
+var _factor_stock := 0
 var _ledger := ""
 var _ledger_search := ""
 var _ledger_search_pick := false
@@ -611,6 +615,10 @@ func _ready() -> void:
 			_ledger_open = args[i + 1]
 		elif args[i] == "--ledger-search":
 			_ledger_search = args[i + 1]
+		elif args[i] == "--ledger-menu":
+			_ledger_menu = args[i + 1]
+		elif args[i] == "--factor-stock":
+			_factor_stock = int(args[i + 1])
 		elif args[i] == "--ledger-select":
 			_ledger_select = args[i + 1]
 		elif args[i] == "--war-room-at":
@@ -1652,6 +1660,8 @@ func _ledger_step() -> void:
 	var start := 30
 	var screen := _root.ledger_screen()
 	if _frames == start:
+		if _factor_stock > 0:
+			session.fixture(func(s: GameState) -> void: s.factor_stock["civil"] = _factor_stock)
 		var tab := _root.bottom_bar().button("LEDGER")
 		_real_click(tab, tab.size * 0.5)
 		print("ledger: open=%s" % screen.visible)
@@ -1684,6 +1694,12 @@ func _ledger_step() -> void:
 		print("ledger: picked %s, opened %s" % [screen.view().selected(), screen.opened().keys()])
 	elif _frames == start + 32 and _ledger_search_pick:
 		screen.view().settle_now()
+	elif _frames == start + 32 and _ledger_menu != "":
+		screen.get_viewport().gui_embed_subwindows = true   # a menu is a window of its own, which no shot holds
+	elif _frames == start + 36 and _ledger_menu != "":
+		screen.view().orders_requested.emit(_ledger_menu, screen.view().size * 0.5)
+		var menu := screen.find_child("Orders", true, false) as PopupMenu
+		print("ledger: orders of %s: %d, shown=%s at %s" % [_ledger_menu, menu.item_count, menu.visible, menu.position])
 	elif _frames == start + 40:
 		_moment("ledger")
 

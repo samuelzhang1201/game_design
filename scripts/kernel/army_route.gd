@@ -371,6 +371,7 @@ static func path_of(entry: Regiment) -> Array:
 static func clear_route(entry: Regiment) -> void:
 	entry.march.unset("route_m")
 	entry.march.unset("waypoints_m")
+	entry.march.unset("gone_round")
 
 
 ## Halt where the regiment stands. Outside a battle a marcher settles as an
