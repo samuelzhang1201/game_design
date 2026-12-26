@@ -10,14 +10,12 @@ script = ExtResource("1_comp")
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"CardText"
-text = "The Raven Company"
 autowrap_mode = 3
 
 [node name="Hire" type="Button" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"CardCommandSmall"
-text = "Hire"
 
 [node name="Refusal" type="Label" parent="."]
 unique_name_in_owner = true

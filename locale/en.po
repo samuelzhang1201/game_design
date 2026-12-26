@@ -4913,6 +4913,12 @@ msgstr "Seize a manor by force"
 msgid "data.action.manor_sell.label"
 msgstr "Sell a manor"
 
+msgid "data.action.mercenary_dismiss.label"
+msgstr "Send the hired company away"
+
+msgid "data.action.mercenary_hire.label"
+msgstr "Hire a company of soldiers"
+
 msgid "data.action.prisoner_propose.label"
 msgstr "Propose a prisoner disposition"
 
@@ -4961,6 +4967,7 @@ msgstr "Set or end a tribute to a foreign realm"
 msgid "data.action.workshop_rate.label"
 msgstr "Set a war workshop's rate"
 
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.arc_stage.half_brother.1.reason"
 msgstr "the king was told that Duke Tomas has friends who talk"
 
@@ -5012,6 +5019,7 @@ msgstr "There is a plan to take the crown from you, and your brother is at the h
 msgid "data.arc_text.half_brother.grumbling.help.1.text"
 msgstr "He gathers people who hold something against you. Keep the lords and your ministers content, and keep the promises you have made to him."
 
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.arc_text.half_brother.grumbling.stands.1.text"
 msgstr "Your brother Duke Tomas still thinks that the crown should have been his, and he says so to the people he dines with. So far it is only talk."
 
@@ -11541,6 +11549,7 @@ msgstr "the best evidence in the kingdom spent on wages"
 msgid "data.chapter_choice.war_05.spend.label"
 msgstr "Break the seal, and pay the army with it"
 
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.company.ravens.label"
 msgstr "The Raven Company"
 
@@ -13631,7 +13640,6 @@ msgstr "Intelligence"
 msgid "data.ledger_lens.war.label"
 msgstr "War"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.ledger_link.acquaintance.verb"
 msgstr "knows"
 
@@ -13965,6 +13973,7 @@ msgstr "saw"
 msgid "data.ledger_link.witnessed.verb_other"
 msgstr "saw {other}"
 
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.ledger_link.works.verb"
 msgstr "work"
 
@@ -19231,44 +19240,44 @@ msgid "map.good.wood.label"
 msgstr "Wood"
 
 msgid "map.hazard.bingmorean_fault.label"
-msgstr "Belovar Landslip"
+msgstr "Bingmorean Fault"
 
 msgid "map.hazard.botfordan_avalanche.label"
-msgstr "Bokeley Avalanche"
+msgstr "Botfordan Avalanche"
 
 msgid "map.hazard.fadinginese_renegades.label"
-msgstr "Dubopol Outlaws"
+msgstr "Fadinginese Renegades"
 
 msgid "map.hazard.golden_dropsy.label"
-msgstr "Yellow Dropsy"
+msgstr "Golden Dropsy"
 
 msgid "map.hazard.hinckseytes_eruption.label"
-msgstr "Schwarzbrunn Eruption"
+msgstr "Hinckseytes Eruption"
 
 msgid "map.hazard.mertonan_proselytism.label"
-msgstr "Dunsbury Preaching"
+msgstr "Mertonan Proselytism"
 
 msgid "map.hazard.salsean_fault.label"
-msgstr "Brampley Landslip"
+msgstr "Salsean Fault"
 
 msgid "map.hazard.thatcham_flood.label"
-msgstr "Virange Flood"
+msgstr "Thatcham Flood"
 
 msgid "map.hazard.unknown_plague.label"
-msgstr "Spotted Fever"
+msgstr "Unknown Plague"
 
 msgid "map.hazard.watch_tsunami.label"
-msgstr "Plavograd Sea Flood"
+msgstr "Watch Tsunami"
 
 msgid "map.hazard.watchian_renegades.label"
-msgstr "Malinsk Outlaws"
+msgstr "Watchian Renegades"
 
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "map.hazard.wighamnian_raid.label"
-msgstr "Rittershaven Raid"
+msgstr "Wighamnian Raid"
 
 msgid "map.hazard.wighamnian_revolters.label"
-msgstr "Rothwell Rebels"
+msgstr "Wighamnian Revolters"
 
 msgid "map.province_form.barony"
 msgstr "{name} Barony"
