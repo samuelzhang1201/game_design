@@ -167,22 +167,22 @@ func test_the_kings_page_names_whom_he_holds() -> void:
 	var p := await _panel()
 	watch_signals(p)
 	await _open(p, _own())
-	assert_null(p.find_child("Section_in_cells", true, false), "his cells are empty")
+	assert_null(p.find_child("Section_all_in_cells", true, false), "his cells are empty")
 	assert_eq(_state().characters[CORVIN].family_name, "")
 	session.fixture(func(s: GameState) -> void:
 		for who: String in [CORVIN, EDGAR]:
 			EventEffects.apply("hold:%s:taken; leave_court:%s:taken" % [who, who], s, session.kernel.data)
 		EventEffects.apply("hold:char_aymer:his father's sake", s, session.kernel.data))
 	await _open(p, _own())
-	assert_not_null(p.find_child("Section_in_cells", true, false))
-	var links := p.rows().find_children("PersonLink_*", "Button", true, false)
+	assert_not_null(p.find_child("Section_all_in_cells", true, false))
+	var links := p.fields().find_children("PersonLink_*", "Button", true, false)
 	assert_eq(links.map(func(b: Node) -> String: return String(b.name).trim_prefix("PersonLink_")), [CORVIN, EDGAR],
 		"a hostage at court is in no cell")
 	(links[0] as Button).pressed.emit()
 	assert_signal_emitted_with_parameters(p, "person_requested", [CORVIN])
 	session.fixture(func(s: GameState) -> void: Punishments.set_free(session.kernel.data, s, CORVIN))
 	await wait_process_frames(1)
-	assert_eq(p.rows().find_children("PersonLink_*", "Button", true, false).map(func(b: Node) -> String: return String(b.name)),
+	assert_eq(p.fields().find_children("PersonLink_*", "Button", true, false).map(func(b: Node) -> String: return String(b.name)),
 		["PersonLink_" + EDGAR], "let go from their own page, the name is gone from the open page")
 	await _open(p, _foreign())
-	assert_null(p.find_child("Section_in_cells", true, false))
+	assert_null(p.find_child("Section_all_in_cells", true, false))

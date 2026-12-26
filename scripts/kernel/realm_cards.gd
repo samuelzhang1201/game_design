@@ -67,7 +67,7 @@ static func __fill_foreign(page: FactCard, repo: DataRepository, state: GameStat
 ## The crown's own realm: what it owes in all, each open loan a row (its
 ## lender, what is owed, its term, its security), what the guilds can still
 ## lend; its orders the gifts of the king's own gold (gift_actions), the relief for the people, a loan from the guilds, the aids of the knighting and of
-## no custom, and the repayment of each open loan. Last, everybody in the king's cells, each leading
+## no custom, and the repayment of each open loan. Then everybody in the king's cells, each leading
 ## to their own page: the one place to find a prisoner who has no house.
 static func __fill_own(page: FactCard, repo: DataRepository, state: GameState) -> void:
 	page.say("owed", __gold(CrownLoans.owed_total(state)))

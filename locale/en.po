@@ -5102,6 +5102,9 @@ msgstr "War workshop"
 msgid "data.building.winepress.label"
 msgstr "Winepress"
 
+msgid "data.card_section.all_in_cells.label"
+msgstr "In Your Cells"
+
 msgid "data.card_section.at_court.label"
 msgstr "At Court"
 

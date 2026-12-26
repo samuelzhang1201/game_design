@@ -547,7 +547,7 @@ func _fill_orders(card: FactCard) -> void:
 ## data/screens/ui/fact_card_sections.csv that name this card's kind, each a
 ## CardSection heading over its fields in the table's order; a `list` field's
 ## items one line each with no label; a `sentences` field's rows whole across the
-## column, with no label; a section `at the foot` below the orders and the log
+## column, with no label, or a link where it names a page; a section `at the foot` below the orders and the log
 ## (__add_foot); the estimates under the
 ## `intel` heading; a field no row names last, headed by nothing, but one named
 ## by a message is told below the orders (_tell). Each row is
@@ -586,6 +586,9 @@ func _fill_fields(card: FactCard, facts: Array) -> void:
 		var head := _section_head(sec.section, Words.text(data, state, sec.named()))
 		if sec.list == FactCardSection.SENTENCES:   # one a row, the whole of it across the column
 			for f in mine:
+				if f.leads_to != null:
+					_fields.add_child(page_link(f.leads_to.code, Words.text(data, state, f.text), f.leads_to))
+					continue
 				var told := card_line(Words.text(data, state, f.text))
 				told.name = "Item_%d" % _fields.get_child_count()
 				_fields.add_child(told)
