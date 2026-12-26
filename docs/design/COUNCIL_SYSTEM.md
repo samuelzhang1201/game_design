@@ -300,17 +300,19 @@ A faction takes up arms by its houses, on one day, and no die is thrown.
 
 ### Arrest and exile
 
-*Built: exile (`Punishments`, #1244). Not built: the cell, and execution.*
+*Built: the cell, the way out of it and exile (`Punishments`, #1244). Not built: execution.*
 
 `CHARACTER_PUNISH` names a person and a mode. Without a mode it is a reprimand, which costs the person's goodwill (−10) and nothing else.
 
-`exile` sends somebody out of the realm for good. No trial is needed, and no die is thrown. They leave the court and their seat, their command and their regiment, and every faction they stood in; a faction whose leader goes is over.
+`imprison` puts somebody in the crown's cells, and `exile` sends them out of the realm for good. No trial is needed, and no die is thrown. Either way they leave the court and their seat, their command and their regiment, and every faction they stood in; a faction whose leader goes is over.
 
-- **Who cannot be sent away**: the king; one who is not at his court or not of his realm; the enemy's prisoner; an officer whose regiment is in a fight; a minister whose seat nobody else can be asked to take (`candidates.csv`); and whoever the chapter's scenes still need (`data/council/story_people.csv`, `PROLOGUE_ACTS.md` §7.4). Lady Corina and Aymer are needed as long as the Duke's party stands, Lord Edgar until the second wave has been and gone, and Aldwin Reeve until the New Year's Council of month 13. No refusal says what the king does not know.
-- **Legitimacy** pays: −4, or −1 where the king can prove what he punishes. He can where an audit caught the person skimming, where he has been told of a conspiracy and knows them to stand in it, and where the story gave him the proof (`data/council/crown_proofs.csv`: the clerk and the receipt against Aldwin Reeve).
-- **Their kin never forgive it.** Kin are those at court who are tied to them by blood or marriage (`relationships.csv`), and those of their house who sit at the council or have a part in the story (`story_people.csv`), but not one who has no love for them. Each thinks the worse of the king (−20), and their tie to him becomes a blood feud at −60 or lower. The tie returns to that whatever is done for them later, and in a faction's reckoning ("Factions", commitment) they think no better of the king than their feud. The rest of the house answers through the house's regard for the crown. So exile takes one enemy from the table and leaves the kin at it.
+- **Who cannot be taken**: the king; one who is in a cell already; one who is not at his court or not of his realm; the enemy's prisoner; an officer whose regiment is in a fight; a minister whose seat nobody else can be asked to take (`candidates.csv`); and whoever the chapter's scenes still need (`data/council/story_people.csv`, `PROLOGUE_ACTS.md` §7.4). Lady Corina and Aymer are needed as long as the Duke's party stands, Lord Edgar until the second wave has been and gone, and Aldwin Reeve until the New Year's Council of month 13. No refusal says what the king does not know.
+- **Legitimacy** pays: −3 for a cell and −4 for exile, or −1 for either where the king can prove what he punishes. He can where an audit caught the person skimming, where he has been told of a conspiracy and knows them to stand in it, and where the story gave him the proof (`data/council/crown_proofs.csv`: the clerk and the receipt against Aldwin Reeve).
+- **Their kin never forgive it.** Kin are those at court who are tied to them by blood or marriage (`relationships.csv`), and those of their house who sit at the council or have a part in the story (`story_people.csv`), but not one who has no love for them. Each thinks the worse of the king (−20), and their tie to him becomes a blood feud at −60 or lower. The tie returns to that whatever is done for them later, and in a faction's reckoning ("Factions", commitment) they think no better of the king than their feud. The rest of the house answers through the house's regard for the crown. So a cell or exile takes one enemy from the table and leaves the kin at it.
+- **Who is held** is one mark on the person (`Character.HELD`), which the story writes too (`hold`, `free`, `PROLOGUE_ACTS.md` §7.1). In a cell: held, and gone from the court. Held without that: at court under the king's eye, as Aymer is by C0-33 ②; he can still be put in a cell.
+- **`CHARACTER_FREE`** lets go whomever the crown holds, the story's prisoners as well, unless a scene of the chapter still counts on finding them there. They are at court again without a seat or a command, and think better of the king (+15); legitimacy pays −1, and their kin's feud stands.
 
-The numbers are the `exile_*` and `feud_*` rows of `data/council/balance.csv`.
+The numbers are the `imprison_*`, `exile_*`, `free_*` and `feud_*` rows of `data/council/balance.csv`.
 
 ### The Spymaster's inquiry
 
@@ -334,7 +336,7 @@ Rules:
 
 1. **Only reachable from stage 4.** Never a random event.
 2. **Always telegraphed.** With a Spymaster: explicit warnings. Without: ambient signs — a guard reassigned, a dish tasted twice, a courtier absent from council. The information is available; the player has to be paying attention.
-3. **Player has counters.** `GUARD_ADJUST`, `CHARACTER_INVESTIGATE` and exile (built), arrest, preemptive concession.
+3. **Player has counters.** `GUARD_ADJUST`, `CHARACTER_INVESTIGATE`, arrest and exile (built), preemptive concession.
 4. **Success is not instant death.** Roll on a table: failed attempt (conspiracy exposed) → wounded (`maimed`, temporary capacity loss) → incapacitated (regency) → killed. Weight heavily toward the first two.
 5. **Death is not necessarily game over.** Succession to your heir is the better outcome — it continues the campaign, adds narrative weight, and turns a punishment into a story. Reserve hard game-over for stage 6 deposition with no heir.
 

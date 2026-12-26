@@ -1,6 +1,7 @@
 extends GutTest
-## CHARACTER_PUNISH (COUNCIL_SYSTEM.md, "Arrest and exile"): whom the king may send away and what
-## says no, what it costs with proof and without, and the kin's feud that no month heals.
+## CHARACTER_PUNISH (COUNCIL_SYSTEM.md, "Arrest and exile"): whom the king may lock up or send
+## away and what says no, what it costs with proof and without, the way out of the cell, and the
+## kin's feud that no month heals.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const StateRules := preload("res://tools/state_rules.gd")
@@ -39,6 +40,14 @@ func __exile(who: String) -> ActionRequest:
 
 func __why(who: String) -> String:
 	return Msg.key_of(sys.validate(__exile(who), s))
+
+
+func __jail(who: String) -> ActionRequest:
+	return ActionRequest.make(Punishments.ORDER, {"mode": Punishments.IMPRISON}, who)
+
+
+func __free(who: String) -> ActionRequest:
+	return ActionRequest.make(Punishments.FREE, {}, who)
 
 
 func test_an_order_without_a_mode_is_a_reprimand() -> void:
@@ -148,3 +157,59 @@ func test_the_ledger_says_it_in_both_languages() -> void:
 	TranslationServer.set_locale("zh")
 	for key: String in ["punish_king", "punish_bad_mode"]:
 		assert_ne(Words.text(data, s, Msg.make("order.refused." + key)), "order.refused." + key)
+
+
+## A cell takes the same things from him as exile, and his kin the same; but the king holds him, and
+## can let him go. Then he is at court with nothing, and the feud stands.
+func test_a_cell_and_the_way_out_of_it() -> void:
+	assert_eq(Msg.key_of(sys.validate(__free(ANSEL), s)), "order.refused.free_not_held")
+	var before := float(s.metrics["legitimacy"])
+	assert_true(sys.execute(__jail(ANSEL), s).ok)
+	assert_eq(float(s.metrics["legitimacy"]) - before, data.bal("imprison_legitimacy"))
+	assert_true((s.characters[ANSEL] as Character).is_held())
+	assert_true(Punishments.in_a_cell(s, ANSEL))
+	assert_true(TriggerDsl.evaluate("held=" + ANSEL, s, data), "the story reads the same mark")
+	assert_eq(Tie.edge(s, EDGAR, KING).type, Tie.FEUD)
+	s.cooldowns.clear()
+	assert_eq(__why(ANSEL), "order.refused.punish_in_a_cell")
+	assert_eq(StateRules.broken(data, s), [] as Array[String])
+	before = float(s.metrics["legitimacy"])
+	var opinion := (s.characters[ANSEL] as Character).opinion
+	var fell := Tie.feeling(s, EDGAR, KING)
+	assert_true(sys.execute(__free(ANSEL), s).ok)
+	assert_eq(float(s.metrics["legitimacy"]) - before, data.bal("free_legitimacy"))
+	assert_eq((s.characters[ANSEL] as Character).opinion - opinion, int(data.bal("free_opinion")))
+	assert_false((s.characters[ANSEL] as Character).is_held())
+	assert_true(FactionSystem.at_court(s, ANSEL))
+	assert_eq(MilitaryIndex.cohorts_of(s, ANSEL).filter(func(id: String) -> bool:
+		return s.military_cohorts[id].fit + s.military_cohorts[id].wounded > 0), [], "no command comes back with him")
+	assert_eq(Tie.feeling(s, EDGAR, KING), fell, "his kin have not forgotten")
+	assert_eq(StateRules.broken(data, s), [] as Array[String])
+
+
+## Whom the story put in a cell the king may let go once no scene counts on finding them there.
+func test_the_storys_prisoners_are_the_kings_too() -> void:
+	EventEffects.apply("hold:%s:taken; leave_court:%s:taken" % [CHANCELLOR, CHANCELLOR], s, data)
+	assert_true(Punishments.in_a_cell(s, CHANCELLOR))
+	s.tick = 13
+	assert_eq(Msg.key_of(sys.validate(__free(CHANCELLOR), s)), "order.refused.punish_unsettled")
+	s.tick = 17
+	assert_true(sys.execute(__free(CHANCELLOR), s).ok)
+	assert_true(FactionSystem.at_court(s, CHANCELLOR))
+	assert_false(s.council.has("chancellor"), "his seat does not come back with him")
+
+
+## One held at court under the king's eye is not in a cell, and can be put in one.
+func test_a_hostage_at_court_can_go_to_a_cell() -> void:
+	FactionSystem.end(data, s, PARTY, "it broke up")
+	EventEffects.apply("hold:char_aymer:his father's sake", s, data)
+	assert_false(Punishments.in_a_cell(s, "char_aymer"))
+	assert_true(sys.execute(__jail("char_aymer"), s).ok)
+	assert_true(Punishments.in_a_cell(s, "char_aymer"))
+
+
+## What the person's page offers: the cell and the border, or for one he holds the way out.
+func test_the_orders_for_a_persons_page() -> void:
+	assert_eq(Punishments.offers(ANSEL, false).map(func(o: OrderOffer) -> Variant: return o.request.params.get("mode")),
+		[Punishments.IMPRISON, Punishments.EXILE])
+	assert_eq(Punishments.offers(ANSEL, true).map(func(o: OrderOffer) -> String: return o.request.action_code), [Punishments.FREE])

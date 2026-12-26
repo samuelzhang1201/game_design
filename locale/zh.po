@@ -190,6 +190,9 @@ msgstr "{character}在交出兵器之前脱身了。"
 msgid "army.personnel.hazard_wounds"
 msgstr "灾患致伤：{hazard}"
 
+msgid "army.personnel.imprisoned"
+msgstr "国王下令将其关入牢房"
+
 msgid "army.personnel.migration_appointed"
 msgstr "存档迁移时任命统领幸存人员"
 
@@ -1545,8 +1548,14 @@ msgstr "各让一步——{law_label_upper}：{value_word_upper}"
 msgid "card.order.faction_split"
 msgstr "收买{character_upper}：{gold} 金"
 
+msgid "card.order.free"
+msgstr "释放{character_upper}"
+
 msgid "card.order.hurry"
 msgstr "加急{building_upper} — {gold} 金"
+
+msgid "card.order.imprison"
+msgstr "关押{character_upper}"
 
 msgid "card.order.inquiry"
 msgstr "命密探总管调查{character_upper}"
@@ -3496,6 +3505,9 @@ msgstr "已聘请测量师和石匠，工程开始。"
 msgid "council.template.outcome_character_confide.any.0.text"
 msgstr "你们私下交谈；议会其他人装作没有看见。"
 
+msgid "council.template.outcome_character_free.any.0.text"
+msgstr "关了一阵子的门打开了，楼梯上的人谁也没有说话。"
+
 msgid "council.template.outcome_character_investigate.any.0.text"
 msgstr "一个名字写在纸条上，看过一遍，就扔进了火里。"
 
@@ -4202,6 +4214,9 @@ msgstr "兴建公共工程"
 
 msgid "data.action.character_confide.label"
 msgstr "向廷臣吐露心事"
+
+msgid "data.action.character_free.label"
+msgstr "释放囚犯"
 
 msgid "data.action.character_investigate.label"
 msgstr "调查廷臣"
@@ -17403,17 +17418,26 @@ msgstr "{family}家族在{place}损失 {heads} 名{part}，{kind}（{order_lower
 msgid "opinion.reason.fell_out"
 msgstr "一年内在国王的决定上{count}次站在对立面，最近一次：{label}"
 
+msgid "opinion.reason.freed"
+msgstr "获释出狱"
+
 msgid "opinion.reason.friend_bought"
 msgstr "收买走了{character}"
 
 msgid "opinion.reason.given_to_govern"
 msgstr "受命掌管{flow_lower}"
 
+msgid "opinion.reason.imprisoned"
+msgstr "被关进牢房"
+
 msgid "opinion.reason.inquired"
 msgstr "密探总管的人暗中打听，被发觉了"
 
 msgid "opinion.reason.kin_exiled"
 msgstr "你流放了{character}"
+
+msgid "opinion.reason.kin_imprisoned"
+msgstr "你把{character}关进了牢房"
 
 msgid "opinion.reason.left_for_gold"
 msgstr "{character}为国王的金子离开了"
@@ -17748,6 +17772,9 @@ msgstr "部队保持一个紧密方阵；战术阵形已停用。"
 msgid "order.refused.formation_unit_gone"
 msgstr "该部队已不在此战场。"
 
+msgid "order.refused.free_not_held"
+msgstr "你并没有关押{character}"
+
 msgid "order.refused.give_to_whom"
 msgstr "要么给百姓，要么指明一座城镇"
 
@@ -17905,13 +17932,16 @@ msgid "order.refused.no_tribute"
 msgstr "并未向{kingdom}纳贡"
 
 msgid "order.refused.punish_bad_mode"
-msgstr "对廷臣可以当众训斥，也可以流放"
+msgstr "对廷臣可以当众训斥、关进牢房，或者流放"
 
 msgid "order.refused.punish_captive"
 msgstr "{character}现在是敌人的俘虏"
 
 msgid "order.refused.punish_engaged"
 msgstr "{character}正随{regiment}作战，要等战斗结束"
+
+msgid "order.refused.punish_in_a_cell"
+msgstr "{character}已经关在你的牢房里"
 
 msgid "order.refused.punish_king"
 msgstr "国王不能处罚自己"
@@ -18854,8 +18884,17 @@ msgstr "{character}被押送出境，不得再回来"
 msgid "outcome.council.feud"
 msgstr "{character}在宫廷里的亲族永远不会原谅此事"
 
+msgid "outcome.council.freed"
+msgstr "{character}获释，可以重新出入宫廷"
+
 msgid "outcome.council.gave_no_reason"
 msgstr "{character}的罪名没有任何证据"
+
+msgid "outcome.council.imprisoned"
+msgstr "{character}被押入牢房"
+
+msgid "outcome.council.let_go"
+msgstr "王室放走了{character}"
 
 msgid "outcome.council.now_governs"
 msgstr "{character}现掌管{flow_lower}"

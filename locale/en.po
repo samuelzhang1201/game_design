@@ -215,6 +215,9 @@ msgstr "{character} got away before the arms were given up."
 msgid "army.personnel.hazard_wounds"
 msgstr "Hazard wounds: {hazard}"
 
+msgid "army.personnel.imprisoned"
+msgstr "The king had them put in a cell"
+
 msgid "army.personnel.migration_appointed"
 msgstr "Appointed to surviving saved personnel during migration"
 
@@ -1699,8 +1702,14 @@ msgstr "MEET THEM HALF-WAY — {law_label_upper}: {value_word_upper}"
 msgid "card.order.faction_split"
 msgstr "BUY {character_upper} AWAY: {gold} GOLD"
 
+msgid "card.order.free"
+msgstr "LET {character_upper} GO"
+
 msgid "card.order.hurry"
 msgstr "HURRY {building_upper} — {gold}g"
+
+msgid "card.order.imprison"
+msgstr "PUT {character_upper} IN A CELL"
 
 msgid "card.order.inquiry"
 msgstr "SET THE SPYMASTER ON {character_upper}"
@@ -3720,6 +3729,9 @@ msgstr "Surveyors and masons are engaged; work begins."
 msgid "council.template.outcome_character_confide.any.0.text"
 msgstr "You speak privately; the rest of the council pretends not to notice."
 
+msgid "council.template.outcome_character_free.any.0.text"
+msgstr "A door that has been shut for some time is opened, and nobody on the stairs says anything."
+
 msgid "council.template.outcome_character_investigate.any.0.text"
 msgstr "A name is written on a slip of paper, read once, and put into the fire."
 
@@ -4435,6 +4447,9 @@ msgstr "Commission a public work"
 
 msgid "data.action.character_confide.label"
 msgstr "Confide in a courtier"
+
+msgid "data.action.character_free.label"
+msgstr "Free a prisoner"
 
 msgid "data.action.character_investigate.label"
 msgstr "Investigate a courtier"
@@ -17961,17 +17976,26 @@ msgstr "{family} lost {heads} {part}, {kind}, at {place} ({order_lower})"
 msgid "opinion.reason.fell_out"
 msgstr "on opposite sides of the king's decisions {count} times in a year, the last: {label}"
 
+msgid "opinion.reason.freed"
+msgstr "let out of your cells"
+
 msgid "opinion.reason.friend_bought"
 msgstr "bought {character} away"
 
 msgid "opinion.reason.given_to_govern"
 msgstr "given {flow_lower} to govern"
 
+msgid "opinion.reason.imprisoned"
+msgstr "put in a cell"
+
 msgid "opinion.reason.inquired"
 msgstr "the Spymaster's people were caught asking questions"
 
 msgid "opinion.reason.kin_exiled"
 msgstr "you sent {character} into exile"
+
+msgid "opinion.reason.kin_imprisoned"
+msgstr "you put {character} in a cell"
 
 msgid "opinion.reason.left_for_gold"
 msgstr "{character} left for the king's gold"
@@ -18321,6 +18345,9 @@ msgstr "Units hold one compact block; tactical formations are retired."
 
 msgid "order.refused.formation_unit_gone"
 msgstr "The unit is no longer available on this battlefield."
+
+msgid "order.refused.free_not_held"
+msgstr "You are not holding {character}"
 
 msgid "order.refused.give_to_whom"
 msgstr "Give it to the people, or name a town"
@@ -18732,13 +18759,16 @@ msgid "order.refused.prisoner_wrong_payer"
 msgstr "The ransom payer must represent the selected prisoners' original realm."
 
 msgid "order.refused.punish_bad_mode"
-msgstr "A courtier can be reprimanded or sent into exile"
+msgstr "A courtier can be reprimanded, put in a cell or sent into exile"
 
 msgid "order.refused.punish_captive"
 msgstr "{character} is the enemy's prisoner"
 
 msgid "order.refused.punish_engaged"
 msgstr "{character} is with {regiment}, which is in a fight. Wait until it is over"
+
+msgid "order.refused.punish_in_a_cell"
+msgstr "{character} is in your cells already"
 
 msgid "order.refused.punish_king"
 msgstr "The king cannot punish himself"
@@ -19507,8 +19537,17 @@ msgstr "{character} is taken to the border, and may not come back"
 msgid "outcome.council.feud"
 msgstr "{character}'s kin at court will never forgive it"
 
+msgid "outcome.council.freed"
+msgstr "{character} is let go, and may come to court again"
+
 msgid "outcome.council.gave_no_reason"
 msgstr "nothing was proved against {character}"
+
+msgid "outcome.council.imprisoned"
+msgstr "{character} is taken to a cell"
+
+msgid "outcome.council.let_go"
+msgstr "the crown let {character} go"
 
 msgid "outcome.council.now_governs"
 msgstr "{character} now governs {flow_lower}"
