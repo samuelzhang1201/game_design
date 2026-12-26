@@ -203,7 +203,7 @@ func test_a_town_farther_from_the_capital_than_the_column_is_greyed_with_why() -
 	var here := Units.position_of(repo, s, Units.row(repo, code))
 	repo.balance["supply_point_max_days"] = 1000
 	_tol5()
-	var rear := KingSystem.origin(repo, s)
+	var rear := KingSystem.rear(repo, s)
 	var now := SupplyLines.eligibility(repo, s, code)
 	var tol := 5.0
 	var checked := 0
