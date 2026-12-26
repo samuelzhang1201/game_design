@@ -94,6 +94,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> F
 		__say_wall(card, repo, state)
 	return card
 
+
 ## The siege of a town the crown sees: its own, or one it besieges. Who, how long, the ways closed, the
 ## walls and the ladders, as both sides see them; never the other side's stores or its mind.
 static func __say_siege(card: FactCard.Land, repo: DataRepository, state: GameState) -> void:
@@ -127,6 +128,7 @@ static func __say_wall(card: FactCard.Land, repo: DataRepository, state: GameSta
 			"gold": Msg.grouped(int(repo.bal("town_wall_gold"))), "days": int(repo.bal("town_wall_days"))}))
 		ActionSystem.check_offers([offer], repo, state)
 		card.actions.append(offer)
+
 
 ## What the realm's town holds in its stores, what it buys at, the lines it
 ## feeds and how long the stores last them.
