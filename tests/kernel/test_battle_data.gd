@@ -37,13 +37,14 @@ func test_doctrines_cover_every_host_role() -> void:
 	for role: String in ["main", "raider", "reserve"]:
 		var doctrine := repo.ai_doctrines[role]
 		for kind in doctrine.target_kinds:
-			assert_has([HostMind.KIND_TOWN, HostMind.KIND_MANOR], kind, role + "'s target kind")
+			assert_has([HostMind.KIND_TOWN, HostMind.KIND_MANOR, HostMind.KIND_RELIEF], kind, role + "'s target kind")
 		var share := 0
 		for tactic in doctrine.siege_shares:
 			assert_gte(doctrine.siege_shares[tactic], 0, "%s: %s" % [role, tactic])
 			share += doctrine.siege_shares[tactic]
 		assert_eq(share, 1000, "%s's siege shares sum to 1000" % role)
-	assert_eq(repo.ai_doctrines["raider"].target_kinds, [HostMind.KIND_MANOR] as Array[String], "the foray takes manors, never a town")
+	assert_eq(repo.ai_doctrines["raider"].target_kinds, [HostMind.KIND_MANOR, HostMind.KIND_RELIEF] as Array[String],
+		"the foray takes manors, never a town, and relieves its own")
 	assert_gt(repo.ai_doctrines["raider"].leave_after_days, 0, "and does not stay")
 
 func test_balance_keys_present() -> void:
