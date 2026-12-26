@@ -98,7 +98,7 @@ func test_a_merged_thread_names_how_many_it_stands_for() -> void:
 	var label := Ledger.type_row(data, row.from_type).label.to_lower()
 	var prefix := "%d %s: " % [merged.count, label]
 	var lines: Array = Array(Words.each(data, s, LedgerCards.entry(data, s, home, g).lines))
-	assert_true(lines.any(func(t: String) -> bool: return t.begins_with(prefix + merged.verb)),
+	assert_true(lines.any(func(t: String) -> bool: return t.begins_with(prefix + row.verb)),
 		"the province's card: " + prefix)
 	assert_true(Words.text(data, s, LedgerCards.thread_entry(data, s, merged).title).begins_with(prefix), "the thread's own card")
 

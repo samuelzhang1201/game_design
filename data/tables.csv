@@ -92,6 +92,8 @@ story,chapter_event_choices
 story,chapter_branches
 story,chapter_arcs
 story,arc_beats
+story,arc_stages
+story,arc_moves
 story,chapter_cards
 story,locations
 story,regions
