@@ -871,6 +871,27 @@ msgstr "后卫让出战场，丢下存粮，士气受挫"
 msgid "battle.reason.resume_engagement"
 msgstr "重返先前的战斗"
 
+msgid "battle.reason.rite_banner"
+msgstr "国王在军前升起王旗。"
+
+msgid "battle.reason.rite_banner_lost"
+msgstr "王旗之下，此战落败。"
+
+msgid "battle.reason.rite_first_blow"
+msgstr "王军尚在跪祷，敌人占得先手。"
+
+msgid "battle.reason.rite_prayed"
+msgstr "战前，国王与将士一同跪下祈祷。"
+
+msgid "battle.reason.rite_raised"
+msgstr "国王在阵前将{character}册封为方旗骑士。"
+
+msgid "battle.reason.rite_slighted"
+msgstr "国王将{character}册封为方旗骑士，名望相当者却被略过。"
+
+msgid "battle.reason.rite_struck"
+msgstr "传令官尚未归阵，国王便下令进攻。"
+
 msgid "battle.reason.side_action"
 msgstr "现行命令：{action_lower}"
 
@@ -945,6 +966,37 @@ msgstr "敌方"
 
 msgid "battle.report_line"
 msgstr "{title} — {choice}。{reason}"
+
+msgid "battle.rite.gain.banner"
+msgstr "我军士气 +{morale}，此战中士气下降减缓 {percent}%。"
+
+msgid "battle.rite.gain.pray"
+msgstr "我军士气 +{morale}，教会好感 +{church}"
+
+msgid "battle.rite.gain.raise"
+msgstr "{character}好感 +{opinion}，威望 +{prestige}。所部士气 +{morale}。"
+
+msgid "battle.rite.gain.raise_house"
+msgstr "国中{house}家族每人好感 +{amount}。"
+
+msgid "battle.rite.gain.strike"
+msgstr "敌军第一轮实力 −{percent}%。"
+
+msgid "battle.rite.price.banner"
+msgstr "若战败：正统性 −{legitimacy}，每位朝臣好感 −{amount}。"
+
+msgid "battle.rite.price.pray"
+msgstr "敌军占得先手：第一轮实力 +{percent}%。"
+
+msgid "battle.rite.price.raise"
+msgid_plural "battle.rite.price.raise"
+msgstr[0] "{n} 名名望相当的将领对你的好感减少 {amount}。"
+
+msgid "battle.rite.price.strike"
+msgstr "正统性 −{legitimacy}，骑士风尚 −{chivalry}，朝中虔诚正直之士好感 −{amount}。此敌不再与你谈判。"
+
+msgid "battle.rite.refused.honour_bound"
+msgstr "你的骑士恪守荣誉，不肯袭击尚未备战的敌人。"
 
 msgid "battle.stance_next"
 msgstr "{stance_now}，明日起{stance_next}"
@@ -17059,6 +17111,21 @@ msgstr "边境传闻"
 msgid "letter.battle.raid_spoils"
 msgstr "{raider_realm}的败军把掠来的财物丢在了{place}的战场上：{spoils} 战略物资收入{player_realm}的储备。"
 
+msgid "letter.battle.rite_banner"
+msgstr "在{place}，两军交锋之前，王旗在国王身旁升起。"
+
+msgid "letter.battle.rite_banner_lost"
+msgstr "{place}一战，王旗之下落败，举国都将听闻此事。"
+
+msgid "letter.battle.rite_pray"
+msgstr "在{place}，两军交锋之前，国王与将士一同跪下祈祷。"
+
+msgid "letter.battle.rite_raise"
+msgstr "在{place}，两军交锋之前，国王剪去{character}枪旗的燕尾，枪旗从此成为方旗。"
+
+msgid "letter.battle.rite_strike"
+msgstr "在{place}，国王下令立即进攻，敌军措手不及。"
+
 msgid "letter.battle.scout_doing_march"
 msgstr "正向{compass}行进"
 
@@ -17512,6 +17579,9 @@ msgstr "最多等到"
 
 msgid "letter.label.revolt_why"
 msgstr "缘由"
+
+msgid "letter.label.rite"
+msgstr "国王阵前之举"
 
 msgid "letter.label.scouts"
 msgstr "斥候"

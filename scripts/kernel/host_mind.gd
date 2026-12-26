@@ -12,7 +12,7 @@ extends StateRecord
 ##
 ## Its days, -1 until they happen: `meal_due_day` and `meal_eaten_day` (EnemyHostMarch), and the
 ## war beats' `came_on_day`, `field_lost_day`, `beat_day` and `after_day`, with `field_held_by`,
-## who kept such a field (WarBeats).
+## who kept such a field (WarBeats). `returns` is how often it has come home to set out again (EnemyMuster).
 ##
 ## The keys an old save kept here stay in `extra` until SiegeOpening.migrate takes them.
 
@@ -38,10 +38,13 @@ const HOMEWARD := [MODE_RETREAT, MODE_WITHDRAW]
 const KIND_TOWN := "town"
 const KIND_MANOR := "manor"
 
+## The day of a host that never talks with the crown again (`parley_after_day`).
+const FOR_GOOD := 1 << 30
+
 const ALWAYS: Array[String] = ["mode", "target_kind", "target_id", "think_day", "plunder"]
 const SOMETIMES: Array[String] = ["parent", "kept_home", "meal_due_day", "meal_eaten_day", "deployment",
 	"siege_id", "raided", "parley_after_day", "came_on_day", "field_lost_day", "field_held_by", "beat_day",
-	"after_day"]
+	"after_day", "returns"]
 
 var mode := ""
 var target_kind := ""
@@ -62,6 +65,8 @@ var field_lost_day := -1
 var field_held_by: Array[String] = []
 var beat_day := -1
 var after_day := -1
+## How many times it has come home to set out again (EnemyMuster), of those its doctrine counts.
+var returns := 0
 
 
 ## A host's columns coming up before `town`: complete once one of them stands there.
@@ -213,6 +218,20 @@ static func home_m(repo: DataRepository, state: GameState, host_code: String) ->
 	return MapCoords.pack_to_metres(repo, row.start_px if row != null else Vector2.ZERO)
 
 
+## The day `host` sets out, as far as is known today: its row's, or the end of its muster at the camp when
+## that is later (EnemyMuster); a reserve not before its main host.
+static func sets_out_on(repo: DataRepository, state: GameState, host: String) -> int:
+	var day := row_of(repo, state, host).appear_day
+	if state.ai_hosts[host].mode != MODE_ASSEMBLE:
+		return day
+	if role_of(repo, state, host) == RaidHost.ROLE_RESERVE:
+		for lead in hosts_in(repo, state, RaidHost.ROLE_MAIN):
+			day = maxi(day, sets_out_on(repo, state, lead))
+	var since: int = state.ai_hosts[host].think_day
+	var muster := doctrine_of(repo, state, host).muster_days
+	return maxi(day, since + muster) if muster > 0 and since > 0 else day
+
+
 ## The hosts whose role is one of `roles` ("main", or several: "main|reserve"), in code order.
 static func hosts_in(repo: DataRepository, state: GameState, roles: String) -> Array[String]:
 	var wanted := roles.split("|")
@@ -345,9 +364,10 @@ func forget_siege() -> void:
 
 # --- Parleys and war beats -------------------------------------------------------
 
+## A later day the host already keeps stands (FOR_GOOD: it never talks again).
 func hold_talks_until(day: int) -> void:
 	touch()
-	parley_after_day = day
+	parley_after_day = maxi(parley_after_day, day)
 
 
 func came(day: int) -> void:
@@ -368,6 +388,13 @@ func field_was_held_by(leaders: Array[String]) -> void:
 		if not person in field_held_by:
 			field_held_by.append(person)
 	_hold("field_held_by")
+
+
+## It is home and gathers again from `day`; a `counted` time is one of those its doctrine allows.
+func muster_again(day: int, counted: bool) -> void:
+	aim("", "")
+	think_on(day)
+	returns += 1 if counted else 0
 
 
 func schedule_beat(day: int) -> void:

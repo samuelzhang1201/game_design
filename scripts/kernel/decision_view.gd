@@ -37,7 +37,7 @@ class Option:
 	var legal := true
 
 
-## A step of the parley (BattleParley): the envoys', then the champions'.
+## A step of the parley (BattleParley): the envoys', the champions', then the king's rite.
 class Called:
 	extends DecisionView
 	var step := ""
@@ -80,6 +80,24 @@ class EnvoyAnswer:
 	var label: Variant = ""
 	var detail: Variant = ""
 	var price: Array = []
+
+
+## The one thing the king may do for his men (BattleRiteView.asked).
+class Rite:
+	extends Called
+	var king: BattleView.Man = null
+	var options: Array[RiteAnswer] = []
+
+
+class RiteAnswer:
+	extends RefCounted
+	var choice := ""
+	var gains: Array = []
+	var price: Array = []
+	## The man it raises to banneret, null for any other.
+	var man: BattleView.Man = null
+	## Why it is barred, a message; Msg.ok() when it is not.
+	var refused: Variant = Msg.ok()
 
 
 ## The choice of tactics (BattleTacticChoice): each of the king's units that has one. What the foe

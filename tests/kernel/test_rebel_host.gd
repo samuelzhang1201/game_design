@@ -196,7 +196,7 @@ func test_what_is_only_for_raiders() -> void:
 	Revolt.edit_of(s).day = s.absolute_day()
 	assert_eq(Sight.rumoured_host(repo, s), foray.host_code)
 	for role: String in repo.ai_doctrines:
-		assert_eq(repo.ai_doctrines[role].muster_days > 0, role == RaidHost.ROLE_REBEL, role)
+		assert_eq(repo.ai_doctrines[role].comes_again < 0, role == RaidHost.ROLE_REBEL, role)
 	var battle := Battle.new()
 	var theirs := HostMind.columns_of(s, host)[0]
 	battle.att.units.assign([s.regiments.keys()[0]])
