@@ -6,11 +6,7 @@ extends GutTest
 ## - The layer of a script is the layer of its first folder under scripts/
 ##   (LAYERS); a folder missing from LAYERS fails the test. tests/, tools/
 ##   and scenes/ are not checked: they may name anything.
-## - What a script names (comments cut at the first #): every
-##   class_name declared under scripts/ that its code mentions; every
-##   preload/load of a res://scripts/….gd path; every preload/load of a
-##   .tscn/.tres, followed to the scripts its ext_resource lines attach, and
-##   on through the scenes and resources those lines name.
+## - What a script names: SourceCode.named_by.
 ## - A violation is one entry per pair, "<path under scripts/> -> <target>",
 ##   where the target is the class_name of the named script, or its path
 ##   under scripts/ when it declares none.
@@ -60,7 +56,7 @@ func test_known_is_sorted_and_unique() -> void:
 
 func test_no_script_names_a_higher_layer() -> void:
 	var found := violations()
-	assert_gt(__scripts_under("res://scripts").size(), 300, "the scan reads the scripts")
+	assert_gt(SourceCode.scripts().size(), 300, "the scan reads the scripts")
 	var diff := compare(found, Array(KNOWN))
 	assert_eq(diff["new"], [], "a script names a higher layer: pass its data down instead (#513)")
 	assert_eq(diff["gone"], [], "fixed: delete these entries from KNOWN")
@@ -85,73 +81,15 @@ static func compare(found: Array, known: Array) -> Dictionary:
 
 ## Every upward reference under scripts/, sorted, one entry per pair.
 static func violations() -> Array:
-	var classes := {}  # class_name -> path
-	var class_of := {}  # path -> class_name
-	var paths := __scripts_under("res://scripts")
-	var decl := RegEx.create_from_string("(?m)^class_name\\s+(\\w+)")
-	for p in paths:
-		var m := decl.search(SourceCode.of(p))
-		if m != null:
-			classes[m.get_string(1)] = p
-			class_of[p] = m.get_string(1)
-	var names: Array = classes.keys()
-	names.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
-	var name_re := RegEx.create_from_string("\\b(%s)\\b" % "|".join(names))
-	var load_re := RegEx.create_from_string("\\b(?:pre)?load\\(\\s*\"(res://[^\"]+)\"")
-	var out := {}
-	for p in paths:
-		var layer := layer_of(p)
-		var code := SourceCode.of(p)
-		var targets := {}
-		for m in name_re.search_all(code):
-			targets[classes[m.get_string(1)]] = true
-		for m in load_re.search_all(code):
-			var target := m.get_string(1)
-			if target.ends_with(".gd"):
-				targets[target] = true
-			elif target.ends_with(".tscn") or target.ends_with(".tres"):
-				for s in __scripts_of(target, {}):
-					targets[s] = true
-		for t: String in targets:
-			if t == p or not t.begins_with("res://scripts/") or layer_of(t) <= layer:
-				continue
-			var shown: String = class_of.get(t, t.trim_prefix("res://scripts/"))
-			out["%s -> %s" % [p.trim_prefix("res://scripts/"), shown]] = true
-	var list: Array = out.keys()
-	list.sort()
-	return list
+	var out: Array = []
+	for path: String in SourceCode.scripts():
+		for named: String in SourceCode.named_by(path):
+			if layer_of(named) > layer_of(path):
+				out.append("%s -> %s" % [path.trim_prefix("res://scripts/"), SourceCode.shown(named)])
+	out.sort()
+	return out
 
 
 ## The layer of a script under scripts/ (-1 for a folder with none).
 static func layer_of(path: String) -> int:
 	return LAYERS.get(path.trim_prefix("res://scripts/").get_slice("/", 0), -1)
-
-
-## The scripts a scene or resource attaches through its ext_resource lines,
-## following the scenes and resources it names in turn.
-static func __scripts_of(res_path: String, seen: Dictionary) -> Array:
-	if seen.has(res_path) or not FileAccess.file_exists(res_path):
-		return []
-	seen[res_path] = true
-	var out: Array = []
-	var ext := RegEx.create_from_string("(?m)^\\[ext_resource[^\\]]*\\bpath=\"([^\"]+)\"")
-	for m in ext.search_all(SourceCode.of(res_path)):
-		var p := m.get_string(1)
-		if p.ends_with(".gd"):
-			out.append(p)
-		elif p.ends_with(".tscn") or p.ends_with(".tres"):
-			out.append_array(__scripts_of(p, seen))
-	return out
-
-
-static func __scripts_under(dir: String) -> PackedStringArray:
-	var out := PackedStringArray()
-	var d := DirAccess.open(dir)
-	if d == null:
-		return out
-	for f in d.get_files():
-		if f.ends_with(".gd"):
-			out.append(dir + "/" + f)
-	for sub in d.get_directories():
-		out.append_array(__scripts_under(dir + "/" + sub))
-	return out
