@@ -6422,7 +6422,7 @@ msgid "data.chapter_choice.c0_22e.seal.effects.1"
 msgstr "asked to seal in her mother's name"
 
 msgid "data.chapter_choice.c0_22e.seal.label"
-msgstr "You are O-kala's daughter. Seal it for them"
+msgstr "Nora, you are O-kala's daughter. Seal it for them"
 
 msgid "data.chapter_choice.c0_22e.write.effects.1"
 msgstr "he put her question to her mother's house"
