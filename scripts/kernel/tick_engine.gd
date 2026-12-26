@@ -741,6 +741,7 @@ func __month_goods(state: GameState, r: TickReport) -> void:
 	# (ForeignCourts.settle_month) and for next month's loans.
 	for line in MarketSystem.settle_month(data, state):
 		_apply(r, state, line.metric, line.delta, line.reason)
+	GoodsFactor.settle_month(data, state)
 
 
 func __month_towns(state: GameState) -> void:
