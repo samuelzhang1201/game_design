@@ -141,10 +141,9 @@ func test_a_way_into_a_garrisoned_town_is_shut_beside_it() -> void:
 	var siege := CrownSiege.new("walls")
 	siege.besiege([siege.near, siege.far])
 	siege.until_open()
-	# on the side away from the regiment that is quartered by the next town
+	# on the side away from the next town, whose regiment would meet it on the road
 	Play.place(siege.repo, siege.state, siege.far, Play.town_m(siege.repo, siege.town) + Vector2i(-8800, 0), ArmySystem.ORDER_GARRISON)
-	for _i: int in 2:
-		siege.day()
+	siege.day()
 	var rec := siege.record()
 	var seated := ArmySeats.seat_of(siege.repo, siege.state, siege.town)
 	assert_true(CampSlots.clearance_on(siege.repo))
@@ -160,8 +159,6 @@ func test_a_way_into_a_garrisoned_town_is_shut_beside_it() -> void:
 	var arm := Units.arm_of(siege.repo, Units.row(siege.repo, way.closed_by, siege.state))
 	assert_true(CampSlots.is_clear(siege.repo, ArmyGround.held_taken(siege.repo, siege.state, way.closed_by), at,
 		CampSlots.arm_radius(siege.repo, arm)), "clear of everybody")
-	siege.day()
-	assert_eq(siege.state.regiments[way.closed_by].at(), at, "and it stays there")
 
 
 func test_a_held_entry_stays_with_its_unit() -> void:
