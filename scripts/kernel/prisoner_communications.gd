@@ -4,8 +4,6 @@ extends RefCounted
 ## in a courier's bag (CourierOrder.Letter); what it says stands in the proposal's
 ## `communications` from the day it was written.
 ## A letter's target when it is no holder: the king, or a kingdom's court (its code follows).
-const TO_KING := "king"
-const TO_REALM := "realm:"
 
 
 ## What the king knows of a proposal.
@@ -58,7 +56,7 @@ static func propose(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 		if not court.is_ok():
 			done.error = court.error
 			return done
-		__send(repo, state, TO_REALM + realm, court.at, CourierOrder.Letter.new(id, "offer", realm), done)
+		__send(repo, state, Courier.TO_REALM + realm, court.at, CourierOrder.Letter.new(id, "offer", realm), done)
 		if not done.is_ok():
 			return done
 		letters.offers[realm] = PrisonerProposal.Offer.new()
@@ -145,7 +143,7 @@ static func __send(repo: DataRepository, state: GameState, target: String, at: V
 		done.error = Msg.make("order.refused.prisoner_postage_failed")
 		return
 	done.effects.append(paid.in_order(true))
-	var from := MapCoords.pack_to_metres(repo, CourierSystem.origin(repo, state))
+	var from := MapCoords.pack_to_metres(repo, KingSystem.origin(repo, state))
 	state.next_courier_id += 1
 	var c := Courier.new(state.next_courier_id, CourierKind.ORDINARY, target, from, at, state.absolute_day())
 	c.orders = [letter]
@@ -155,7 +153,7 @@ static func __send(repo: DataRepository, state: GameState, target: String, at: V
 
 static func route(repo: DataRepository, c: Courier, at: Vector2i) -> void:
 	c.aim_at(at)
-	c.path = CourierSystem.path_between(repo, MapCoords.metres_to_pack(repo, c.at()),
+	c.path = RoadGraph.ride_between(repo, MapCoords.metres_to_pack(repo, c.at()),
 		MapCoords.metres_to_pack(repo, at))
 
 
@@ -204,7 +202,7 @@ static func ride(repo: DataRepository, state: GameState, c: Courier, today: int,
 	if returning.is_empty():
 		return false
 	c.orders = returning
-	c.target = TO_KING
+	c.target = Courier.TO_KING
 	c.days = 0
 	c.day_m = 0
 	route(repo, c, KingSystem.position(state))

@@ -30,9 +30,9 @@ var __gapped := false
 ## player picks another.
 var _chosen := ""
 var _preview_key := ""
-var _preview: LawSystem.Quote
+var _preview: LawDecrees.Quote
 var _delivery_key := ""
-var _delivery: LawSystem.Reach
+var _delivery: LawDecrees.Reach
 
 
 func _enter_tree() -> void:
@@ -115,7 +115,7 @@ func refresh(places := "") -> void:
 	var dkey := "%d|%d|%d|%d|%s" % [state.tick, state.day, state.couriers.size(), id, places]
 	if dkey != _delivery_key:
 		_delivery_key = dkey
-		_delivery = LawSystem.delivery(repo, state, _law)
+		_delivery = LawDecrees.delivery(repo, state, _law)
 	%Delivery.text = _delivery_words(_delivery)
 	# Places only while something is outstanding: a courier riding, a place
 	# lost or not sent
@@ -124,7 +124,7 @@ func refresh(places := "") -> void:
 		state.couriers.size(), int(float(state.metrics.get("treasury", 0.0))), places]
 	if pkey != _preview_key:
 		_preview_key = pkey
-		_preview = LawSystem.preview(repo, state, _law, _chosen)
+		_preview = LawDecrees.preview(repo, state, _law, _chosen)
 	# The note under the row speaks only while the player decides: the chosen
 	# value's effects when it differs from the decree, its cost or the real
 	# reason it cannot be sent; the decreed value itself says nothing (the
@@ -146,7 +146,7 @@ func refresh(places := "") -> void:
 ## "20 / 20 provinces"; "8 / 10 camps and 3 / 5 units in the field"; then
 ## " · 6 couriers riding · the last in 5 days" while any ride, " · 1 lost",
 ## " · 2 laid aside".
-func _delivery_words(d: LawSystem.Reach) -> String:
+func _delivery_words(d: LawDecrees.Reach) -> String:
 	var parts: PackedStringArray = []
 	for kind: String in ["province", "town", "unit"]:
 		if d.kinds.has(kind):
@@ -172,7 +172,7 @@ func _delivery_words(d: LawSystem.Reach) -> String:
 ## A preview's refusal in the screen's words (law.refusal_<key>, a
 ## cooldown's days filled in); the refusal's own message for a key the screen
 ## has no words for (invalid).
-static func refusal_words(data: DataRepository, state: GameState, no: LawSystem.Refusal) -> String:
+static func refusal_words(data: DataRepository, state: GameState, no: LawDecrees.Refusal) -> String:
 	var key := "law.refusal_" + no.key
 	if String(TranslationServer.translate(key)) == key:
 		return Words.text(data, state, no.error)
@@ -182,7 +182,7 @@ static func refusal_words(data: DataRepository, state: GameState, no: LawSystem.
 
 
 ## "20 couriers · 40 gold · order 5 gold · 9 days at most".
-func _cost_words(quote: LawSystem.Quote) -> String:
+func _cost_words(quote: LawDecrees.Quote) -> String:
 	var n := quote.couriers
 	return "%d %s · %d %s · %s %d %s · %d %s" % [n, _word("courier") if n == 1 else _word("couriers"),
 		quote.fee, _word("gold"), _word("order"), quote.gold, _word("gold"),

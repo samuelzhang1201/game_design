@@ -38,7 +38,7 @@ func _init(data: DataRepository) -> void:
 
 ## One campaign of `seed_value` under `policy`: {policy, ending, day, beats,
 ## picked (event id -> choice id), at_07 {grain}, told_07 (the day the answer's
-## decree had reached the valley, LawSystem.untold; -1 before), harvest (the day of the harvest beat; -1 before), at_12 {treasury, grain,
+## decree had reached the valley, LawDecrees.untold; -1 before), harvest (the day of the harvest beat; -1 before), at_12 {treasury, grain,
 ## unrest, content} (the figures the bond is decided on, EventState.Reckoning, taken when the
 ## last reckoning opens), peak_unrest (before the harvest), hunger_unrest (the hazards' own
 ## unrest before the harvest, from the months' reports), error ("" or why the
@@ -60,7 +60,7 @@ func play(policy: String, seed_value: int, held := "", months := 0) -> Dictionar
 			break
 		var m: Dictionary = state().metrics
 		if int(out["told_07"]) < 0 and not (out["at_07"] as Dictionary).is_empty() \
-				and not LawSystem.untold(repo, state(), "grain_ration").any(func(place: LawSystem.Untold) -> bool:
+				and not LawDecrees.untold(repo, state(), "grain_ration").any(func(place: LawDecrees.Untold) -> bool:
 					return place.scope_key == LawsHeld.PROVINCE_PREFIX + VALLEY):
 			out["told_07"] = state().absolute_day()
 		if int(out["harvest"]) < 0:

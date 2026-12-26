@@ -7,6 +7,8 @@ extends RefCounted
 
 ## Azgaar's convention: cells below this height are water.
 const SEA_LEVEL := 20.0
+## The groups of the pack's routes that are roads on land -> what each is as ground.
+const ROAD_GROUPS := {"roads": "road", "trails": "trail"}
 
 static func is_water(cell: Dictionary) -> bool:
 	return String(cell.get("water", "")) != ""

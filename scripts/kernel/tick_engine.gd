@@ -247,7 +247,7 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 						columns[code] = column
 			DayResolution.edit_of(state).march_entries = columns
 		"COURIERS":
-			var rode := CourierSystem.ride_day(data, state)
+			var rode := CourierArrivals.ride_day(data, state)
 			DayResolution.edit_of(state).journal.couriers = rode
 		"AI_AND_SCOUT":
 			return __run_pieces([
@@ -388,7 +388,7 @@ func __open_substep(state: GameState) -> void:
 		ArmyMarch.march_day_saved(data, state, today.substep_count, index, today.march_entries))
 	DayResolution.edit_of(state).journal.arrivals.append_array(arrivals)
 	ArmyGround.reconcile(data, state)
-	LawSystem.reconcile(data, state)
+	CampLaws.reconcile(data, state)
 	if state.day_resolution.protocol_version >= 4:
 		KingSystem.step_substep(data, state)
 	var host_arrivals := EnemyAi.arrival_substep(data, state, DayResolution.edit_of(state).march_entries)
@@ -530,11 +530,11 @@ func _before_battles(state: GameState) -> Array:
 		DayResolution.edit_of(state).journal.king_advanced = true
 	# A province or a camp the realm lost, or a camp left empty, forgets its
 	# laws.
-	LawSystem.reconcile(data, state)
+	CampLaws.reconcile(data, state)
 	# The couriers ride AFTER the columns march (a one-day
 	# courier arrives as the day ENDS): he reaches the column where its day
 	# left it, and the order he delivers is marched on from tomorrow.
-	day_couriers = CourierSystem.ride_day(data, state)
+	day_couriers = CourierArrivals.ride_day(data, state)
 	# The raider realm's hosts, ONCE
 	# a day: after the march and the couriers, so a host reads the places and
 	# the garrisons the day's battles will read; BEFORE the battles, so a column
@@ -616,7 +616,7 @@ func _after_battles(state: GameState) -> void:
 ## (ArmyMarch.untold_arrivals), for the news bar.
 var day_arrivals: Array = []
 
-## The couriers' events of the last day (CourierSystem.ride_day), for the news bar.
+## The couriers' events of the last day (CourierArrivals.ride_day), for the news bar.
 var day_couriers: Array = []
 
 ## The supply lines' events of the last day (SupplyLines.day_step), for the
@@ -956,7 +956,7 @@ func _drift(state: GameState, r: TickReport) -> void:
 		_apply(r, state, toll.metric, toll.delta, toll.reason)
 	# the tax in force across the realm, weighted by each province's people
 	# (laws), not the decreed mirror
-	var taxed := LawSystem.weighted_number(data, state, "tax_rate")
+	var taxed := RealmEconomy.weighted_number(data, state, "tax_rate")
 	var unrest_delta: float = (taxed - data.bal("unrest_tax_pivot")) * data.bal("unrest_tax_pressure") - data.bal("unrest_decay")
 	if m["grain"] <= 0.0:
 		unrest_delta += data.bal("unrest_famine")

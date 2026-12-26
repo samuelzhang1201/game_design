@@ -55,7 +55,7 @@ func test_an_old_formation_courier_lapses_on_arrival() -> void:
 	var before := [f.battle.att.formation.to_dict(), f.battle.def.formation.to_dict()]
 	var courier := Courier.new(7, "", f.a)
 	var order := CourierOrder.of_row({"action_code": "BATTLE_FORMATION", "battle_id": 981, "formation": "line"})
-	var result := CourierSystem.deliver_one(f.repo, f.state, courier, order)
+	var result := CourierArrivals.deliver_one(f.repo, f.state, courier, order)
 	assert_eq(result.type, "lapsed")
 	assert_eq(result.said, Msg.make(BattleFormation.RETIRED))
 	assert_eq([f.battle.att.formation.to_dict(), f.battle.def.formation.to_dict()], before)

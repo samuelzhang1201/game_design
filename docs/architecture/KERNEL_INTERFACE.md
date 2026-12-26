@@ -346,7 +346,7 @@ and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 | Supply | `SupplyLines.line`, `SupplyLines.road_between_px`, `SupplyRoad.of`, `SupplyRoad.months`, `SupplyRoad.route_px`, `RoadLoss.of` |
 | Letters | `MissiveLog.find`, `Calendar.date_of_day` |
 | World ledger | `WorldLedger.value_of(repo, state, path)` |
-| Laws | `LawSystem.def`, `LawSystem.received` |
+| Laws | `LawSystem.def`, `CampLaws.received` |
 | War room | `WarDrafts.of`, `WarDrafts.any`, `WarPlans.*`, `WarGround.side_at`, `WarGround.on_land`, `WarSheets.series`, `WarRoom.on_sheet`, `WarFront.*` |
 | Costs | `OrderCost.gold_of`, `OrderCosts.opinion_seats_of` |
 

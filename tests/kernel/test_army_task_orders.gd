@@ -45,7 +45,7 @@ func _req(id: String, extra: Dictionary = {}) -> ActionRequest:
 func _ride_all() -> void:
 	var guard := 0
 	while not s.couriers.is_empty() and guard < 400:
-		CourierSystem.ride_day(repo, s)
+		CourierArrivals.ride_day(repo, s)
 		guard += 1
 
 
@@ -177,7 +177,7 @@ func test_a_lost_courier_leaves_the_unit_pending_with_a_reason() -> void:
 	actions.execute(_req("r1"), s)
 	var id := String(s.army_tasks.keys()[0])
 	s.couriers[0].days = int(repo.bal("courier_max_days"))
-	CourierSystem.ride_day(repo, s)
+	CourierArrivals.ride_day(repo, s)
 	assert_true(s.couriers.is_empty())
 	assert_eq(_unit(id, b).status, "pending")
 	assert_eq(_unit(id, b).received_revision, 0)

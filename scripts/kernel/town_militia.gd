@@ -219,7 +219,7 @@ static func raise(repo: DataRepository, state: GameState, id: String) -> String:
 		state.foes[code] = entry
 	state.town_seat[town] = code
 	if crown:
-		LawSystem.on_settle(repo, state, code)
+		CampLaws.on_settle(repo, state, code)
 	Siege.edit_of(state, id).add_militia(code)
 	return code
 

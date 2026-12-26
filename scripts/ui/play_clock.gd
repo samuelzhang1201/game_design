@@ -144,13 +144,13 @@ func __run_part() -> bool:
 ## A courier sets out as the clock starts the day he rides,
 ## so the news says so now — not at the day's
 ## end, when a one-day courier is already delivering. A decree's couriers are
-## said as one line (CourierSystem.news); a new reign counts afresh.
+## said as one line (CourierNews.news); a new reign counts afresh.
 func __say_couriers_setting_out() -> void:
 	if __said_state != __session.kernel.state:
 		__said_state = __session.kernel.state
 		__said_set_out = 0
 	var leaving := CourierSystem.setting_out(__session.kernel.data, __session.kernel.state, __said_set_out)
-	for said: Dictionary in CourierSystem.news(__session.kernel.data, leaving):
+	for said: Dictionary in CourierNews.news(__session.kernel.data, leaving):
 		__session.publish_news(said)
 	for e: Dictionary in leaving:
 		__said_set_out = maxi(__said_set_out, int(e["courier"]))

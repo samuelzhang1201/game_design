@@ -499,7 +499,7 @@ func test_the_days_path_carries_the_corners_a_detour_splices_in() -> void:
 	_stand(s, ids[0], o + Vector2i(10000, 0))
 	_stand(s, ids[1], o)
 	_march(s, ids[1], o + Vector2i(20000, 0))
-	var path := CourierSystem.day_path_of(repo, s, ids[1], MarchGround.of(repo, s))
+	var path := ArmyMarch.day_path_of(repo, s, ids[1], MarchGround.of(repo, s))
 	assert_true(path.has(o + Vector2i(10000, MarchClearance.r8(d))), "the piece walks the unit's far corner, not through it")
 	assert_eq(path[path.size() - 1], ArmyMarch.march_ahead(repo, s, ids[1],
 		s.regiments[ids[1]].clone(), MarchGround.of(repo, s)).at)
@@ -821,7 +821,7 @@ func test_a_detour_then_an_enemy_halt_keeps_the_drawn_corners() -> void:
 	_stand(s, ids[1], o)
 	_foe(s, f, o + Vector2i(24000, 0))
 	_march(s, ids[1], o + Vector2i(35000, 0))
-	var path := CourierSystem.day_path_of(repo, s, ids[1], MarchGround.of(repo, s))
+	var path := ArmyMarch.day_path_of(repo, s, ids[1], MarchGround.of(repo, s))
 	assert_true(path.has(o + Vector2i(10000, MarchClearance.r8(_d(ids[0], ids[1])))),
 		"halting after a detour preserves the corner around the standing friendly unit")
 	var copy: Regiment = s.regiments[ids[1]].clone()

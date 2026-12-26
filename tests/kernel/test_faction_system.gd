@@ -194,8 +194,8 @@ func test_the_king_is_told_of_what_can_be_seen() -> void:
 func test_the_demand_is_the_law_that_can_still_be_asked_for() -> void:
 	for case: Array in [["5", "none", "c0_23"], ["3", "none", "c0_23c"], ["2", "endow", "c0_23p"]]:
 		var one := s.copy()
-		LawSystem.impose(data, one, "tax_rate", case[0])
-		LawSystem.impose(data, one, "church_policy", case[1])
+		LawDecrees.impose(data, one, "tax_rate", case[0])
+		LawDecrees.impose(data, one, "church_policy", case[1])
 		FactionSystem.found(data, one, PARTY, "petition", 75, [CORINA, EDGAR])
 		for tick in [14, 15]:
 			one.tick = tick
@@ -299,20 +299,20 @@ func test_a_house_that_obstructs_lays_a_decree_aside() -> void:
 	s.metrics["treasury"] = 50000.0
 	var hers: Array = HouseContract.provinces_of(data, s, "Ashvale")
 	assert_gt(hers.size(), 0)
-	LawSystem.decree(data, s, "tax_rate", "3")
+	LawDecrees.decree(data, s, "tax_rate", "3")
 	var events := __ride_all()
 	for province: String in hers:
 		assert_eq(LawSystem.value(data, s, "tax_rate", province), "5", "the old tax stands in " + province)
 	assert_eq(LawSystem.value(data, s, "tax_rate", MapManors.home_province(data, s)), "3")
 	var aside := events.filter(func(e: Dictionary) -> bool: return e["type"] == "laid_aside")
 	assert_eq(aside.size(), hers.size())
-	assert_string_contains(Words.text(data, s, CourierSystem.news(data, [aside[0]])[0]), "laid it aside")
-	var untold := LawSystem.untold(data, s, "tax_rate").filter(func(place: LawSystem.Untold) -> bool: return place.laid_aside)
+	assert_string_contains(Words.text(data, s, CourierNews.news(data, [aside[0]])[0]), "laid it aside")
+	var untold := LawDecrees.untold(data, s, "tax_rate").filter(func(place: LawDecrees.Untold) -> bool: return place.laid_aside)
 	assert_eq(untold.size(), hers.size())
-	var told := LawSystem.delivery(data, s, "tax_rate")
+	var told := LawDecrees.delivery(data, s, "tax_rate")
 	assert_eq([told.laid_aside, told.lost], [hers.size(), 0], "counted as laid aside, not as lost")
 	EventState.edit_of(s).flags.append("crown_officers")
-	LawSystem.decree(data, s, "tax_rate", "3")
+	LawDecrees.decree(data, s, "tax_rate", "3")
 	__ride_all()
 	for province: String in hers:
 		assert_eq(LawSystem.value(data, s, "tax_rate", province), "3", "read out by the crown's officers")
@@ -323,7 +323,7 @@ func __ride_all() -> Array:
 	for i in int(data.bal("courier_max_days")) + 2:
 		if s.couriers.is_empty():
 			break
-		events.append_array(CourierSystem.ride_day(data, s))
+		events.append_array(CourierArrivals.ride_day(data, s))
 	return events
 
 

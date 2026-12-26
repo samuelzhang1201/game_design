@@ -1,8 +1,8 @@
 extends GutTest
 const SourceCode := preload("res://tests/source_code.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-## The laws have one way in:
-## `LawSystem.value`. The rate metrics (`tax_rate`, `tariff_rate`,
+## The laws have one way in: `LawSystem.value` for a province,
+## `CampLaws.value` for a unit. The rate metrics (`tax_rate`, `tariff_rate`,
 ## `grain_ration`) only mirror the decree, so no script reads them as the
 ## rate in force; and no script reads `law_in_force`, by its name
 ## or through `LawsHeld.at`, but the law layer and the save. A source scan of scripts/ and tools/.
@@ -14,6 +14,7 @@ const RATE_FILES := ["res://scripts/kernel/law_system.gd", "res://scripts/kernel
 	"res://scripts/kernel/game_state.gd", "res://scripts/kernel/world_ledger.gd"]
 ## Files that may read law_in_force: the law layer and the save.
 const FORCE_FILES := ["res://scripts/kernel/law_system.gd", "res://scripts/kernel/law_effects.gd",
+	"res://scripts/kernel/camp_laws.gd", "res://scripts/kernel/law_decrees.gd",
 	"res://scripts/kernel/laws_held.gd", "res://scripts/kernel/game_state.gd"]
 ## Functions elsewhere that may: path -> function names. The realm
 ## economy's cache signature hashes the laws in force (a courier's arrival

@@ -29,6 +29,23 @@ class Done:
 	var effects: Array[Effect] = []
 
 
+## A captor's share of a ransom, in thousandths.
+class __CaptorShare:
+	extends Answer
+
+	var permille := 0
+
+
+	func _init(p_permille := 0) -> void:
+		permille = p_permille
+
+
+	static func refused(why: Variant) -> __CaptorShare:
+		var share := __CaptorShare.new()
+		share.error = why
+		return share
+
+
 ## One part of a ransom, moved.
 class __Moved:
 	extends Answer
@@ -350,10 +367,10 @@ static func __look(repo: DataRepository, state: GameState, terms: PrisonerPropos
 		var realm := ArmySystem.realm_of(repo, code, state)
 		if not repo.kingdoms.has(realm) or not repo.kingdoms.has(batch.origin_realm) or realm == batch.origin_realm:
 			return Msg.make("order.refused.prisoner_same_realm")
-		var refusal := LawSystem.prisoner_refusal(repo, state, batch, terms.kind)
+		var refusal := prisoner_refusal(repo, state, batch, terms.kind)
 		if not Msg.is_ok(refusal):
 			return refusal
-		var share := LawSystem.prisoner_share(repo, state, code)
+		var share := prisoner_share(repo, state, code)
 		if not share.is_ok():
 			return share.error
 		custody.batches[some.batch_id] = batch.clone()
@@ -379,4 +396,41 @@ static func __look(repo: DataRepository, state: GameState, terms: PrisonerPropos
 		return Msg.make("order.refused.prisoner_not_holder")
 	custody.required_parties.assign(required.keys())
 	custody.required_parties.sort()
+	return Msg.ok()
+
+
+## The captor follows the division delivered to its own column.
+static func prisoner_share(repo: DataRepository, state: GameState, holder: String) -> __CaptorShare:
+	var d := LawSystem.def(repo, "ransom_captor_share")
+	if d == null or not d.is_range() or not d.for_camps or d.lowest != 0 or d.highest != 1000:
+		return __CaptorShare.refused(Msg.diag("law_system.ransom_share_law_invalid"))
+	var told := CampLaws.received(repo, state, "ransom_captor_share", holder).value
+	if not LawSystem.allowed(repo, "ransom_captor_share", told):
+		return __CaptorShare.refused(Msg.diag("law_system.ransom_share_unlawful", {"value": told}))
+	return __CaptorShare.new(int(told))
+
+
+## Execution is never a disposition; an accepted ransom protection remains binding.
+## Msg.ok() when the holder may dispose of `batch` by `kind`, else why not.
+static func prisoner_refusal(repo: DataRepository, state: GameState, batch: PrisonerBatch, kind: String) -> Dictionary:
+	if not kind in ["ransom", "exchange", "release"]:
+		return Msg.make("order.refused.prisoner_kind_unavailable")
+	if kind != "ransom":
+		return Msg.ok()
+	if batch.commoners > 0 or batch.nobles <= 0:
+		return Msg.make("order.refused.prisoner_ransom_nobles_only")
+	if batch.ransom_protected:
+		return Msg.ok()
+	var battle_id := Battle.canonical(state, batch.battle_id)
+	var battle := Battle.by_id(state, battle_id)
+	var agreed := BattleRules.agreements(battle)
+	if battle == null and state.battle_records.has(str(battle_id)):
+		agreed = state.battle_records[str(battle_id)].agreements
+	var cohort: MilitaryCohort = state.military_cohorts.get(batch.source_cohort)
+	var source := cohort.unit_code if cohort != null else ""
+	if source != "" and BattleRules.binds_in(agreed, "noble_ransom", "allow", state.absolute_day(),
+			[batch.holder_code], source):
+		return Msg.ok()
+	if CampLaws.received(repo, state, "ransom", batch.holder_code).value != "ransom":
+		return Msg.make("order.refused.prisoner_law_forbids_ransom")
 	return Msg.ok()

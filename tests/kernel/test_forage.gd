@@ -139,7 +139,7 @@ func test_protect_laws_cut_the_yield() -> void:
 	assert_eq(Forage.shares(repo, state, prov, [a], 1)[a], 9)
 	repo.balance["forage_protect_cut_permille"] = 100.0
 	for law: String in ["protect_church", "protect_women"]:
-		LawSystem.impose(repo, state, law, "on")
+		LawDecrees.impose(repo, state, law, "on")
 	assert_eq(Forage.cut_permille(repo, state, a), 800)
 	assert_eq(Forage.shares(repo, state, prov, [a], 1)[a], 7)
 

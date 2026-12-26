@@ -1447,7 +1447,7 @@ func _lay_supply_flow() -> void:
 ## regiment that has one, then the kernel's own day step (which breaks it).
 func _lay_supply_front() -> void:
 	var repo := session.kernel.data
-	var rear := CourierSystem.origin(repo, session.kernel.state)
+	var rear := KingSystem.origin(repo, session.kernel.state)
 	var towns: Array = TownStores.realm_towns(repo, session.kernel.state)
 	towns.sort()
 	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):

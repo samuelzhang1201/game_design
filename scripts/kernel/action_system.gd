@@ -979,13 +979,13 @@ static func _apply(state: GameState, effects: Array[Effect], metric: String, del
 ## An order for a regiment whose courier has not yet set out rides WITH him
 ## (CourierSystem.joinable): no second fee, and the army
 ## line says he carries it too.
-func _send_courier(state: GameState, effects: Array[Effect], code: String, order: CourierOrder, what: Variant) -> CourierSystem.Sent:
+func _send_courier(state: GameState, effects: Array[Effect], code: String, order: CourierOrder, what: Variant) -> CourierArrivals.Sent:
 	if KingSystem.can_command(data, state, code):
-		var delivered := CourierSystem.deliver_local(data, state, code, order)
+		var delivered := CourierArrivals.deliver_local(data, state, code, order)
 		effects.append(Effect.Note.new("army", Msg.make("outcome.courier.king_direct", {"regiment": code, "what": what})))
 		return delivered
 	var before := state.next_courier_id
-	var sent := CourierSystem.Sent.new()
+	var sent := CourierArrivals.Sent.new()
 	sent.rider = CourierSystem.dispatch(data, state, CourierKind.ORDINARY, code, order)
 	sent.order_id = sent.rider.id
 	var days := CourierSystem.days_left(data, state, sent.rider)
@@ -1003,11 +1003,11 @@ func _send_courier(state: GameState, effects: Array[Effect], code: String, order
 ## regiment, and the wagons leave the town when he arrives); else to the
 ## supply TOWN as the order's own courier.
 func _send_supply(state: GameState, effects: Array[Effect], code: String, order: CourierOrder.Supply, town: String,
-		with_column: bool, to_column: Variant, to_town: Variant) -> CourierSystem.Sent:
+		with_column: bool, to_column: Variant, to_town: Variant) -> CourierArrivals.Sent:
 	if with_column or CourierSystem.joinable(state, CourierKind.ORDINARY, code, order) != null:
 		return _send_courier(state, effects, code, order, to_column)
 	order.to_town = town
-	var sent := CourierSystem.Sent.new()
+	var sent := CourierArrivals.Sent.new()
 	sent.rider = CourierSystem.dispatch_to(data, state, CourierKind.ORDINARY, code, order,
 		data.burgs[town].at)
 	sent.order_id = sent.rider.id
@@ -1021,7 +1021,7 @@ func _send_supply(state: GameState, effects: Array[Effect], code: String, order:
 func _decree(state: GameState, effects: Array[Effect], req: ActionRequest) -> Dictionary:
 	var law := str(req.params["law"])
 	var value := LawSystem.canonical(data, law, req.params["value"])
-	var again := LawSystem.is_resend(data, state, law, value)
+	var again := LawDecrees.is_resend(data, state, law, value)
 	var sent := send_decree(data, state, effects, law, value)
 	effects.append(Effect.Note.new("law", sent.reason))
 	if again:
@@ -1032,7 +1032,7 @@ func _decree(state: GameState, effects: Array[Effect], req: ActionRequest) -> Di
 	return out
 
 ## Decree `law` to `value` (one of its values) and pay for it: the law's own gold
-## and cost ops, the decree and its couriers (LawSystem.decree), and one ordinary
+## and cost ops, the decree and its couriers (LawDecrees.decree), and one ordinary
 ## fee a courier as one ledger line. The one way a decree is sent, for LAW_SET and
 ## for an event's `decree` op; the order's own row (order_costs.csv) is its
 ## caller's to charge. Where the value already stands the law does not change, so
@@ -1042,13 +1042,13 @@ static func send_decree(repo: DataRepository, state: GameState, effects: Array[E
 		value: String) -> EventEffects.LawSet:
 	var d := LawSystem.def(repo, law)
 	var was := LawSystem.decreed(repo, state, law)
-	var again := LawSystem.is_resend(repo, state, law, value)
+	var again := LawDecrees.is_resend(repo, state, law, value)
 	if d.gold_cost > 0 and was != value:
 		_apply(state, effects, "treasury", -float(d.gold_cost), Msg.make("outcome.decree.cost", {"law": law}))
 	if d.cost_ops != "" and was != value:
 		effects.append_array(EventEffects.apply(d.cost_ops, state, repo,
 			Msg.make("outcome.decree.cost", {"law": law}), d.line_of("cost_ops")))
-	var sent := LawSystem.decree(repo, state, law, value)
+	var sent := LawDecrees.decree(repo, state, law, value)
 	var n := sent.size()
 	_apply(state, effects, "treasury", -float(n * CourierSystem.fee_gold(repo, CourierKind.ORDINARY)),
 		Msg.make("outcome.decree.couriers", {"n": n, "law": law}))

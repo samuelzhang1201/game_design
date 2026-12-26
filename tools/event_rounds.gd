@@ -112,7 +112,7 @@ static func __set(repo: DataRepository, state: GameState, clause: String, wanted
 			var held := value.get_slice(":", 1)
 			if not wanted:
 				held = repo.laws[law].default_value
-			LawSystem.impose(repo, state, law, held)
+			LawDecrees.impose(repo, state, law, held)
 		_:
 			for mark: String in ["<", ">"]:
 				if mark in clause:

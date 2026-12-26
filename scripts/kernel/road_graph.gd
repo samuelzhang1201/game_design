@@ -15,7 +15,6 @@ extends RefCounted
 ## Weather is not in the cost: the route is chosen once, on the static
 ## network; the weather changes the pace along it day by day.
 
-const GROUPS := {"roads": "road", "trails": "trail"}
 const RIVER := "river"
 ## The kinds of a stretch off the network: across country, or over open water.
 const ACROSS := ["offroad", "sea"]
@@ -43,7 +42,7 @@ static func courier_of_pack(repo: DataRepository) -> RoadGraph:
 
 static func build(repo: DataRepository, routes: Dictionary, rivers: Dictionary = {},
 		grid: MarchPath = null) -> RoadGraph:
-	var g := RoadGraph.new()
+	var g := new()
 	var snap := maxf(repo.bal("courier_graph_snap_px"), 0.001)
 	var index: Dictionary = {}
 	var codes := routes.keys()
@@ -51,9 +50,9 @@ static func build(repo: DataRepository, routes: Dictionary, rivers: Dictionary =
 	for code in codes:
 		var r: Dictionary = routes[code]
 		var group := String(r.get("group", ""))
-		if not GROUPS.has(group):
+		if not MapTerrain.ROAD_GROUPS.has(group):
 			continue
-		g._add_line(repo, index, snap, r["polyline"], String(GROUPS[group]), grid)
+		g._add_line(repo, index, snap, r["polyline"], String(MapTerrain.ROAD_GROUPS[group]), grid)
 	var river_codes := rivers.keys()
 	river_codes.sort()
 	for code in river_codes:
@@ -310,3 +309,28 @@ func _edge_between(u: int, v: int) -> Array:
 		if int(e[0]) == v:
 			return e
 	return []
+
+
+## The waypoints from one point to another, [x_m, y_m, kind] each (the kind
+## of the stretch INTO it): across country to the nearest road node, the
+## courier network's fastest route (roads, trails and rivers, gone round
+## ground too steep) to the reached node nearest the target, across country
+## (water open, at sea pace) to the target; the off-network legs go round
+## scarps by MarchPath's water-open grid. Farther than
+## courier_offroad_max_km from any node: one such leg.
+static func ride_between(repo: DataRepository, from_px: Vector2, to_px: Vector2) -> Array:
+	var a := MapCoords.pack_to_metres(repo, from_px)
+	var b := MapCoords.pack_to_metres(repo, to_px)
+	var g := courier_of_pack(repo)
+	var grid := MarchPath.of_pack(repo, true)
+	var reach := float(repo.bal("courier_offroad_max_km")) * 1000.0
+	var start := g.nearest(a)
+	if start < 0 or Vector2(a).distance_to(Vector2(g.nodes[start])) > reach:
+		return across(repo, grid, a, b)
+	var tree := g.shortest(start)
+	var goal := g.nearest(b, tree["dist"])
+	# a start ON the network (the capital is a road node) takes no leg to itself
+	var way: Array = [] if g.nodes[start] == a else across(repo, grid, a, g.nodes[start])
+	way.append_array(g.route(tree, goal))
+	way.append_array(across(repo, grid, g.nodes[goal], b))
+	return way

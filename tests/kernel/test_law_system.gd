@@ -99,9 +99,9 @@ func test_a_fresh_campaign_follows_the_defaults_and_the_metrics() -> void:
 		assert_eq(LawSystem.value(repo, s, "justice_severity", code), "3", code)
 		assert_eq(LawSystem.value(repo, s, "church_policy", code), "none", code)
 	var unit := String(s.regiments.keys()[0]) if not s.regiments.is_empty() else "no_such_unit"
-	assert_eq(LawSystem.value(repo, s, "plunder", unit), "forbid", "a military law reads its default")
-	assert_eq(LawSystem.value(repo, s, "obey_command", unit), "off", "a toggle defaults to off")
-	assert_eq(LawSystem.number(repo, s, "obey_command", unit), 0)
+	assert_eq(CampLaws.value(repo, s, "plunder", unit), "forbid", "a military law reads its default")
+	assert_eq(CampLaws.value(repo, s, "obey_command", unit), "off", "a toggle defaults to off")
+	assert_eq(LawSystem.as_number(repo, "obey_command", CampLaws.value(repo, s, "obey_command", unit)), 0)
 	for law in repo.laws:
 		assert_true(s.law_decree.has(law), law)
 		assert_eq(s.law_decree[law].decree_id, 0)
@@ -164,10 +164,10 @@ func test_weighted_number_is_the_people_weighted_mean() -> void:
 		weighted += here * v
 		people += here
 	assert_gt(people, 0)
-	assert_almost_eq(LawSystem.weighted_number(repo, s, "tax_rate"), float(weighted) / float(people), 0.00001)
+	assert_almost_eq(RealmEconomy.weighted_number(repo, s, "tax_rate"), float(weighted) / float(people), 0.00001)
 	if held.size() > 1:
-		var mean := LawSystem.weighted_number(repo, s, "tax_rate")
+		var mean := RealmEconomy.weighted_number(repo, s, "tax_rate")
 		assert_true(mean > 2.0 and mean < 8.0, "between the two values: %s" % mean)
 	# one place alone: its own value
 	if held.size() == 1:
-		assert_eq(LawSystem.weighted_number(repo, s, "tax_rate"), 2.0)
+		assert_eq(RealmEconomy.weighted_number(repo, s, "tax_rate"), 2.0)

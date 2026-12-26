@@ -2,7 +2,7 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## A supply line whose town ends up AHEAD of its column breaks by itself and
 ## says so, checked daily. The column is laid on the straight ray from the crown's rear
-## (CourierSystem.origin) to its supply town, so its distance to the rear is
+## (KingSystem.origin) to its supply town, so its distance to the rear is
 ## the town's less `excess` km and the town lies exactly `excess` km farther
 ## from the rear than the column. With supply_ahead_km 5 and
 ## supply_front_resume_km 1 (set here), by hand:
@@ -28,7 +28,7 @@ func before_each() -> void:
 	m.opinion = 50
 	m.traits = []
 	m.attributes["integrity"] = 50
-	rear = CourierSystem.origin(repo, s)
+	rear = KingSystem.origin(repo, s)
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:

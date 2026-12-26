@@ -127,7 +127,7 @@ func test_gold_and_metric_ops_take_an_optional_reason() -> void:
 ## the same couriers, and is in force nowhere until one arrives.
 func test_a_decree_is_the_laws_screens_order() -> void:
 	var twin := GameState.from_dict(s.to_dict())
-	var quote := LawSystem.preview(data, s, "grain_ration", "release")
+	var quote := LawDecrees.preview(data, s, "grain_ration", "release")
 	var purse := float(s.metrics["treasury"])
 	var res := EventEffects.apply("decree:grain_ration:release", s, data)
 	ActionSystem.new(data).execute(ActionRequest.make("LAW_SET", {"law": "grain_ration", "value": "release"}), twin)
@@ -151,7 +151,7 @@ func test_a_decree_of_the_standing_law_is_proclaimed() -> void:
 	var purse := float(s.metrics["treasury"])
 	var steward := (s.characters["char_steward"] as Character).opinion
 	EventEffects.apply("decree:grain_ration:market", s, data)
-	assert_eq(s.couriers.size(), LawSystem.recipients(data, s, "grain_ration").size())
+	assert_eq(s.couriers.size(), LawDecrees.recipients(data, s, "grain_ration").size())
 	assert_eq(purse - float(s.metrics["treasury"]), OrderCost.gold_of(data, "LAW_SET")
 		+ s.couriers.size() * CourierSystem.fee_gold(data, CourierKind.ORDINARY))
 	assert_eq((s.characters["char_steward"] as Character).opinion, steward)
@@ -162,7 +162,7 @@ func test_a_decree_of_the_standing_law_is_proclaimed() -> void:
 func test_a_decree_is_not_refused_by_the_cooldown() -> void:
 	EventEffects.apply("decree:grain_ration:ration", s, data)
 	s.tick += 1
-	assert_ne(LawSystem.refusal(data, s, "grain_ration", "release"), Msg.ok(), "an order would be refused")
+	assert_ne(LawDecrees.refusal(data, s, "grain_ration", "release"), Msg.ok(), "an order would be refused")
 	EventEffects.apply("decree:grain_ration:release", s, data)
 	assert_eq(LawSystem.decreed(data, s, "grain_ration"), "release")
 	assert_eq(int(s.law_cooldown["grain_ration"]), s.tick + data.laws["grain_ration"].cooldown_ticks)

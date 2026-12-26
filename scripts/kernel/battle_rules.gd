@@ -39,7 +39,7 @@ static func freeze(repo: DataRepository, state: GameState, battle: Battle) -> vo
 		representatives.set(side, code)
 		for id: String in repo.parley_clauses:
 			var clause := repo.parley_clauses[id]
-			var law := LawSystem.received(repo, state, clause.law, code)
+			var law := CampLaws.received(repo, state, clause.law, code)
 			received.of(side)[id] = law.clone() as LawVersion
 			proposals.of(side)[id] = ParleyTerms.Term.from_dict({"policy": clause.policies.get(law.value, "unspecified"),
 				"scope": clause.scope, "until_day": 0, "end_condition": "battle_end", "conditions": {}})
@@ -134,11 +134,11 @@ static func legal_actions(repo: DataRepository, state: GameState, battle_id: int
 	var members: Array = battle.side(side).units if unit == "" else [unit]
 	var actions: Array[String] = ["attack", "hold", "inspire", "retreat", "surrender", "pursue", "charge", "red_flag"]
 	for code: String in members:
-		if LawSystem.received(repo, state, "quarter", code).value == "give":
+		if CampLaws.received(repo, state, "quarter", code).value == "give":
 			actions.erase("red_flag")
-		if LawSystem.received(repo, state, "own_surrender", code).value == "forbid":
+		if CampLaws.received(repo, state, "own_surrender", code).value == "forbid":
 			actions.erase("surrender")
-		if LawSystem.received(repo, state, "battle_tactics", code).value == "restrained":
+		if CampLaws.received(repo, state, "battle_tactics", code).value == "restrained":
 			actions.erase("charge")
 			actions.erase("pursue")
 	for code: String in members:

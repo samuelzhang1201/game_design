@@ -26,8 +26,8 @@ func before_each() -> void:
 	s = SuiteData.campaign(data, 7)
 	s.tick = 17
 	s.metrics["treasury"] = 20000.0
-	LawSystem.impose(data, s, "tax_rate", "5")
-	LawSystem.impose(data, s, "church_policy", "none")
+	LawDecrees.impose(data, s, "tax_rate", "5")
+	LawDecrees.impose(data, s, "church_policy", "none")
 	FactionSystem.found(data, s, PARTY, "petition", 75, [CORINA, EDGAR])
 	__party().heard["petition"] = 16
 	__party().members[EDGAR].commitment = 45
@@ -81,21 +81,21 @@ func test_a_faction_is_known_by_its_name_too() -> void:
 
 func test_the_demand_is_the_first_one_not_met() -> void:
 	assert_eq([FactionOrders.demand(data, s, PARTY).law, FactionOrders.demand(data, s, PARTY).value], ["tax_rate", "3"])
-	LawSystem.impose(data, s, "tax_rate", "2")
+	LawDecrees.impose(data, s, "tax_rate", "2")
 	assert_eq([FactionOrders.demand(data, s, PARTY).law, FactionOrders.demand(data, s, PARTY).value], ["church_policy", "endow"])
-	LawSystem.impose(data, s, "church_policy", "endow")
+	LawDecrees.impose(data, s, "church_policy", "endow")
 	assert_null(FactionOrders.demand(data, s, PARTY))
 	assert_eq(__why(__negotiate("all")), "order.refused.faction_asks_nothing")
 
 
 func test_half_of_a_demand_is_half_of_the_way() -> void:
 	assert_eq(FactionOrders.demand(data, s, PARTY).half, "4")
-	LawSystem.impose(data, s, "tax_rate", "8")
+	LawDecrees.impose(data, s, "tax_rate", "8")
 	assert_eq(FactionOrders.demand(data, s, PARTY).half, "6", "never more than half: from 8 toward 3")
-	LawSystem.impose(data, s, "tax_rate", "4")
+	LawDecrees.impose(data, s, "tax_rate", "4")
 	assert_eq(FactionOrders.demand(data, s, PARTY).half, "", "one step has no half")
 	assert_eq(__why(__negotiate("part")), "order.refused.faction_no_half")
-	LawSystem.impose(data, s, "tax_rate", "3")
+	LawDecrees.impose(data, s, "tax_rate", "3")
 	assert_eq(FactionOrders.demand(data, s, PARTY).half, "", "nor has a yes or a no")
 	assert_eq(__why(__negotiate("some")), "order.refused.faction_bad_terms")
 
@@ -203,7 +203,7 @@ func test_the_offers_are_the_orders_the_king_can_see() -> void:
 	var asked := FactionOrders.offers(data, s, PARTY).map(func(o: OrderOffer) -> String:
 		return String(o.request.params.get("terms", o.request.params.get("character", ""))))
 	assert_eq(asked, ["all", "part", CORINA, EDGAR])
-	LawSystem.impose(data, s, "tax_rate", "4")
+	LawDecrees.impose(data, s, "tax_rate", "4")
 	assert_eq(FactionOrders.offers(data, s, PARTY).size(), 3, "no half to offer")
 
 

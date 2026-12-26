@@ -90,7 +90,7 @@ static func land_kind(repo: DataRepository, state: GameState, province: String) 
 static func cut_permille(repo: DataRepository, state: GameState, code: String) -> int:
 	var out := 1000
 	for law: String in PROTECT_LAWS:
-		if LawSystem.value(repo, state, law, code) == "on":
+		if CampLaws.value(repo, state, law, code) == "on":
 			out -= int(repo.bal("forage_protect_cut_permille"))
 	return maxi(out, 0)
 

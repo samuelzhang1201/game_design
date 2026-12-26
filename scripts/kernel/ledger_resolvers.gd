@@ -155,7 +155,7 @@ static func ration_parts(repo: DataRepository, state: GameState) -> Dictionary:
 	var provinces := MapManors.controlled_provinces(repo, state)
 	var people := PackedFloat64Array()
 	for code: String in provinces:
-		people.append(float(LawSystem.people_of(repo, state, code)))
+		people.append(float(RealmEconomy.people_of(repo, state, code)))
 	var parts := MapManors.apportion(provinces, people, TickEngine.ration_of(repo, state))
 	if memo_active():
 		memo_put("ration_parts", parts)

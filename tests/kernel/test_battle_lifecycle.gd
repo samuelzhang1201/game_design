@@ -550,7 +550,7 @@ func test_march_away_mid_battle_removes_unit() -> void:
 	_foe(s, f, _spot(s) + Vector2i(1000, 0))
 	BattleSystem.settle_day(repo, s)
 	assert_eq(s.battles[0].def.units, [mine[0], mine[1]])
-	# a courier's march order lands (CourierSystem.deliver -> set_march)
+	# a courier's march order lands (CourierArrivals.deliver -> set_march)
 	var away := MapCoords.metres_to_pack(repo, _spot(s) - Vector2i(30_000, 0))
 	ArmyRoute.set_march(repo, s, mine[0], away)
 	_next_day(s)

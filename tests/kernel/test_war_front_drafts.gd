@@ -34,7 +34,7 @@ func _front_draft(s: GameState, code: String, dx_px: float) -> WarDraft:
 
 func _deliver(s: GameState) -> void:
 	for day in int(repo.bal("courier_max_days")):
-		CourierSystem.ride_day(repo, s)
+		CourierArrivals.ride_day(repo, s)
 		if s.couriers.is_empty():
 			return
 

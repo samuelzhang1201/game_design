@@ -48,7 +48,7 @@ static func drawn_broken(state: GameState) -> Array:
 
 
 ## The road from `town` to the regiment, pack px (the courier's road:
-## CourierSystem.path_between), the town first and the column last.
+## RoadGraph.ride_between), the town first and the column last.
 static func road_px(repo: DataRepository, state: GameState, code: String, town: String) -> PackedVector2Array:
 	var reg := Units.row(repo, code, state)
 	if reg == null:
@@ -66,7 +66,7 @@ static func road_between_px(repo: DataRepository, town: String, to: Vector2) -> 
 		return out
 	var from := MapManors.burg_px(repo, town)
 	out.append(from)
-	for p: Array in CourierSystem.path_between(repo, from, to):
+	for p: Array in RoadGraph.ride_between(repo, from, to):
 		out.append(MapCoords.metres_to_pack(repo, Vector2i(int(p[0]), int(p[1]))))
 	if out[out.size() - 1].distance_to(to) > 0.001:
 		out.append(to)
@@ -140,7 +140,7 @@ static func mark_ahead(repo: DataRepository, state: GameState, code: String, why
 	if reg == null:
 		return why
 	var at := Units.position_of(repo, state, reg)
-	var rear := CourierSystem.origin(repo, state)
+	var rear := KingSystem.origin(repo, state)
 	for town: String in why:
 		if Msg.is_ok(why[town]) and is_ahead(repo, rear, at, MapManors.burg_px(repo, town)):
 			why[town] = Msg.make("order.refused.supply_ahead", {"town": town})
@@ -166,7 +166,7 @@ static func front_of(repo: DataRepository, state: GameState, code: String, town:
 	var reg := Units.row(repo, code, state)
 	if reg == null or not repo.burgs.has(town):
 		return false
-	return is_ahead(repo, CourierSystem.origin(repo, state), Units.position_of(repo, state, reg),
+	return is_ahead(repo, KingSystem.origin(repo, state), Units.position_of(repo, state, reg),
 		MapManors.burg_px(repo, town), repo.bal("supply_front_resume_km") if broken else 0.0)
 
 
@@ -214,7 +214,7 @@ static func news(repo: DataRepository, state: GameState, events: Array) -> Array
 
 
 ## The supply-point warrants delivered in a day's courier events whose
-## wagons now set out (CourierSystem.deliver's `supply`), for the day's
+## wagons now set out (CourierArrivals.deliver's `supply`), for the day's
 ## supply dispatch.
 static func set_out_events(courier_events: Array) -> Array:
 	var out: Array = []
@@ -253,7 +253,7 @@ static func rear_sorted(why: Dictionary, km: Dictionary, to_capital: Dictionary)
 static func rear_order(repo: DataRepository, state: GameState, code: String, why: Dictionary) -> Array:
 	var km := {}
 	var to_capital := {}
-	var cap_px := CourierSystem.origin(repo, state)
+	var cap_px := KingSystem.origin(repo, state)
 	for town: String in why:
 		km[town] = road_km(repo, road_px(repo, state, code, town))
 		to_capital[town] = MapManors.burg_px(repo, town).distance_to(cap_px)
@@ -376,21 +376,21 @@ static func order_set(state: GameState, code: String, town: String, rate: int, o
 		SupplyLine.edit_of(state, code).pending = SupplyLine.Point.new(town, rate, order_id)
 
 
-## A supply order delivered (CourierSystem.deliver: `order`, one of the
+## A supply order delivered (CourierArrivals.deliver: `order`, one of the
 ## courier's orders, his first when none is given) — at its town, or with the
 ## column's own courier. An older order than the line's
 ## newest is set aside; a SET for the town a flowing or cut line already
 ## draws on changes only its rate. A SET that starts the wagons from the town
 ## carries `set_out` (the day's supply dispatch: set_out_news).
-static func deliver(repo: DataRepository, state: GameState, c: Courier, order: CourierOrder) -> CourierSystem.Delivery:
+static func deliver(repo: DataRepository, state: GameState, c: Courier, order: CourierOrder) -> Delivery:
 	var code := c.target
 	var id := c.id
-	var done := CourierSystem.Delivery.new()
+	var done := Delivery.new()
 	match order.action_code:
 		"SUPPLY_CARRY_SET":
 			var entry: Regiment = state.regiments.get(code)
 			if entry == null or entry.carry_order_id > id:
-				done.type = CourierSystem.Delivery.STALE
+				done.type = Delivery.STALE
 				return done
 			entry = Regiment.edit_of(state, code)
 			entry.carry_days = (order as CourierOrder.Carry).days
@@ -409,7 +409,7 @@ static func deliver(repo: DataRepository, state: GameState, c: Courier, order: C
 				ln = _renewed(ln, p)
 				state.supply_lines[code] = ln
 			elif ln == null or ln.order_id != id:
-				done.type = CourierSystem.Delivery.STALE
+				done.type = Delivery.STALE
 				return done
 			else:
 				ln = SupplyLine.edit_of(state, code)
@@ -421,7 +421,7 @@ static func deliver(repo: DataRepository, state: GameState, c: Courier, order: C
 		"SUPPLY_POINT_CLEAR":
 			var ln := line(state, code)
 			if ln == null or ln.order_id > id:
-				done.type = CourierSystem.Delivery.STALE
+				done.type = Delivery.STALE
 				return done
 			var held := ln.pending
 			if held != null and held.order_id > id:

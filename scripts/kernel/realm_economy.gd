@@ -367,3 +367,26 @@ static func check_full(repo: DataRepository, state: GameState) -> Array:
 ## The one number the military reads as the army's capacity and reach.
 static func strategic_stock(state: GameState) -> int:
 	return int(state.metrics.get("strategic", 0))
+
+
+## A province's people: rural plus urban, the figures `TickEngine.court_people`
+## sums. The weight of `weighted_number` and of the one-shots' shares.
+static func people_of(repo: DataRepository, state: GameState, code: String) -> int:
+	return figure(repo, state, "economy.provinces.%s.rural_population" % code) \
+		+ figure(repo, state, "economy.provinces.%s.urban_population" % code)
+
+
+## The in-force numbers of the realm's provinces weighted by each province's
+## people (rural plus urban, the figures `TickEngine.court_people` sums).
+## With no people anywhere, what a place with no entry reads (the default;
+## the metric with no law state).
+static func weighted_number(repo: DataRepository, state: GameState, law: String) -> float:
+	var weighted := 0
+	var people := 0
+	for code: String in MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm")):
+		var here := people_of(repo, state, code)
+		weighted += here * LawSystem.number(repo, state, law, code)
+		people += here
+	if people == 0:
+		return float(LawSystem.number(repo, state, law, ""))
+	return float(weighted) / float(people)

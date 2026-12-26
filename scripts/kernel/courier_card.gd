@@ -18,14 +18,14 @@ static func title(repo: DataRepository, state: GameState, id: int) -> Dictionary
 	if c.is_spy():
 		return Msg.make("courier.title.spy", {"place": MapManors.place_label(repo, state, MapCoords.metres_to_pack(repo, c.aim()))})
 	if c.first() is CourierOrder.Decree:
-		return Msg.make("courier.title.decree", {"place": LawSystem.place_label(repo, state, c.target)})
+		return Msg.make("courier.title.decree", {"place": LawDecrees.place_label(repo, state, c.target)})
 	if c.to_town() != "":
 		return Msg.make("courier.title.to_town", {"town": c.to_town()})
 	if c.house_bound():
 		return Msg.make("courier.title.to_house", {"house": (c.first() as CourierOrder.Summons).house})
 	if not Msg.is_blank(c.report_place()):
 		return Msg.make("courier.title.report", {"place": c.report_place()})
-	return Msg.make("courier.title.to_regiment", {"regiment": CourierSystem.recipient(c.target)})
+	return Msg.make("courier.title.to_regiment", {"regiment": CourierNews.recipient(c.target)})
 
 
 ## What a courier carries, an order after another in the sequence they run

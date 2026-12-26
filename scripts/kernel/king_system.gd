@@ -246,3 +246,45 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 	var home := initial_state(repo)
 	if home.is_placed():
 		King.edit_of(state).stand(home.at())
+
+
+## Where couriers ride from, in pack px: the realm's capital while the realm
+## holds its province; else the most populous town of the first province the
+## realm holds, in order: the crown's home province, its controlled provinces,
+## then any province by code.
+static func origin(repo: DataRepository, state: GameState) -> Vector2:
+	if state.king_state.is_placed():
+		return MapCoords.metres_to_pack(repo, position(state))
+	var realm := repo.resolve_realm("player_realm")
+	var capital := repo.capital_of(realm)
+	if capital != null and __holds(repo, state, capital.province_code, realm):
+		return capital.at
+	var order: Array = []
+	var home := MapManors.home_province(repo, state)
+	if home != "":
+		order.append(home)
+	for p: String in MapManors.controlled_provinces(repo, state):
+		if not p in order:
+			order.append(p)
+	var rest := repo.provinces.keys()
+	rest.sort()
+	for p: String in rest:
+		if not p in order:
+			order.append(p)
+	var codes := repo.burgs.keys()
+	codes.sort()
+	for p: String in order:
+		if not __holds(repo, state, p, realm):
+			continue
+		var best: Burg = null
+		for b: String in codes:
+			var burg := repo.burgs[b]
+			if burg.province_code == p and (best == null or burg.population > best.population):
+				best = burg
+		if best != null:
+			return best.at
+	return capital.at if capital != null else Vector2.ZERO
+
+
+static func __holds(repo: DataRepository, state: GameState, province: String, realm: String) -> bool:
+	return MapOwnership.owner_of(repo, state, province) == realm

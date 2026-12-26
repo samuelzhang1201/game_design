@@ -156,7 +156,7 @@ func test_choosing_a_value_shows_the_cost_from_the_preview() -> void:
 	assert_true(row.decree_button().disabled)
 	var v := _other_tax()
 	await _choose(r, row, v)
-	var p := LawSystem.preview(session.kernel.data, session.kernel.state, "tax_rate", v)
+	var p := LawDecrees.preview(session.kernel.data, session.kernel.state, "tax_rate", v)
 	assert_true(p.is_ok())
 	assert_string_contains(row.preview_text(), "%d %s" % [p.couriers, _word("couriers")])
 	assert_string_contains(row.preview_text(), "%d %s" % [p.max_days, _word("days_at_most")])
@@ -166,7 +166,7 @@ func test_choosing_a_value_shows_the_cost_from_the_preview() -> void:
 	session.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 0.0)
 	session.fixture()
 	await wait_process_frames(2)
-	var refused := LawSystem.preview(session.kernel.data, session.kernel.state, "tax_rate", v)
+	var refused := LawDecrees.preview(session.kernel.data, session.kernel.state, "tax_rate", v)
 	assert_false(refused.is_ok())
 	assert_true(row.decree_button().disabled, "a refused choice greys Decree")
 	assert_eq(refused.key, "gold")
@@ -186,7 +186,7 @@ func test_decree_sends_the_order_and_the_delivery_text_follows_the_days() -> voi
 	var row := screen.row("tax_rate")
 	var v := _other_tax()
 	await _choose(r, row, v)
-	var p := LawSystem.preview(session.kernel.data, session.kernel.state, "tax_rate", v)
+	var p := LawDecrees.preview(session.kernel.data, session.kernel.state, "tax_rate", v)
 	var n := p.couriers
 	assert_gt(n, 0)
 	var before := session.kernel.state.couriers.size()
@@ -204,7 +204,7 @@ func test_decree_sends_the_order_and_the_delivery_text_follows_the_days() -> voi
 	for i in p.max_days + 2:
 		session.run(&"advance_day")
 		await wait_process_frames(1)
-		if LawSystem.delivery(session.kernel.data, session.kernel.state, "tax_rate").reached == n:
+		if LawDecrees.delivery(session.kernel.data, session.kernel.state, "tax_rate").reached == n:
 			break
 	await wait_process_frames(2)
 	assert_string_contains(row.delivery_text(), "%d / %d %s" % [n, n, _word("provinces")],
@@ -212,7 +212,7 @@ func test_decree_sends_the_order_and_the_delivery_text_follows_the_days() -> voi
 
 
 ## A decree is said ONCE in the news as it is sent: the couriers' one line
-## as the clock runs their first day (CourierSystem.news), never the order's
+## as the clock runs their first day (CourierNews.news), never the order's
 ## own ledger line beside it on the press.
 func test_a_decree_is_one_news_line_at_send() -> void:
 	var r: GameRoot = await _court()
@@ -223,7 +223,7 @@ func test_a_decree_is_one_news_line_at_send() -> void:
 	var row := screen.row("tax_rate")
 	var v := _other_tax()
 	await _choose(r, row, v)
-	var n := LawSystem.preview(session.kernel.data, session.kernel.state, "tax_rate", v).couriers
+	var n := LawDecrees.preview(session.kernel.data, session.kernel.state, "tax_rate", v).couriers
 	assert_gt(n, 0)
 	await _click_on(r, row.decree_button())
 	assert_eq(said, [], "nothing said on the press of a paused clock")
@@ -284,7 +284,7 @@ func test_the_missing_places_list_names_each_with_days_left() -> void:
 	await _click_on(r, row.places_button())
 	assert_true(screen.detail().visible, "the list of places not yet told opens")
 	var text := screen.detail_text()
-	var untold := LawSystem.untold(session.kernel.data, session.kernel.state, "tax_rate")
+	var untold := LawDecrees.untold(session.kernel.data, session.kernel.state, "tax_rate")
 	assert_gt(untold.size(), 1)
 	for u in untold:
 		assert_string_contains(text, u.label)
@@ -334,7 +334,7 @@ func test_a_cooldown_refusal_names_days_not_ticks() -> void:
 	await _click_on(r, row.decree_button())
 	var back := str(int(v) - 1) if int(v) > 1 else str(int(v) + 1)
 	await _choose(r, row, back)
-	var p := LawSystem.preview(session.kernel.data, session.kernel.state, "tax_rate", back)
+	var p := LawDecrees.preview(session.kernel.data, session.kernel.state, "tax_rate", back)
 	assert_eq(p.key, "cooldown")
 	var n := p.days
 	assert_gt(n, 0)
@@ -438,7 +438,7 @@ func test_a_place_gained_since_is_listed_as_not_sent() -> void:
 	await wait_process_frames(2)
 	assert_string_contains(row.delivery_text(), "1 %s" % _word("not_sent"))
 	await _click_on(r, row.places_button())
-	var label := LawSystem.place_label(session.kernel.data, session.kernel.state, "province:" + gained)
+	var label := LawDecrees.place_label(session.kernel.data, session.kernel.state, "province:" + gained)
 	assert_string_contains(screen.detail_text(), "%s — %s" % [label, _word("not_sent")])
 	assert_false(screen.detail_text().contains("%s — %s" % [label, _word("lost")]))
 
@@ -491,17 +491,17 @@ func test_places_shows_only_while_a_place_is_untold() -> void:
 	assert_false(row.places_button().visible, "every place told: nothing to list")
 	var v := _other_tax()
 	await _choose(r, row, v)
-	var n := LawSystem.preview(session.kernel.data, session.kernel.state, "tax_rate", v).couriers
+	var n := LawDecrees.preview(session.kernel.data, session.kernel.state, "tax_rate", v).couriers
 	await _click_on(r, row.decree_button())
 	await wait_process_frames(2)
 	assert_true(row.places_button().visible, "couriers riding: the list has places")
 	for i in 60:
 		session.run(&"advance_day")
 		await wait_process_frames(1)
-		var dl := LawSystem.delivery(session.kernel.data, session.kernel.state, "tax_rate")
+		var dl := LawDecrees.delivery(session.kernel.data, session.kernel.state, "tax_rate")
 		if dl.riding.size() == 0:
 			break
 	await wait_process_frames(2)
-	var d := LawSystem.delivery(session.kernel.data, session.kernel.state, "tax_rate")
+	var d := LawDecrees.delivery(session.kernel.data, session.kernel.state, "tax_rate")
 	assert_eq(d.reached, n)
 	assert_false(row.places_button().visible, "all told again: Places hides")

@@ -199,8 +199,19 @@ static func arrival_headline(repo: DataRepository, state: GameState, code: Strin
 		"place": MapManors.place_label(repo, state, Units.position_of(repo, state, reg))})
 
 
+## The day now running's march of a regiment, whole metres: the corners of its route it
+## passes today (a detour's too), then where the day leaves it (march_ahead on a
+## copy of its row; `ground` as there). A courier delivering today changes nothing: his
+## order takes effect as the day ENDS, after the march. Nothing is written.
+static func day_path_of(repo: DataRepository, state: GameState, code: String, ground: MarchGround) -> Array:
+	var record: Regiment = state.regiments.get(code)
+	var entry: Regiment = record.clone() as Regiment if record != null else null
+	var walked := march_ahead(repo, state, code, entry, ground)
+	return walked.passed + [walked.at]
+
+
 ## Where the day now running's march leaves a regiment whose state row is `entry`
-## (a copy — CourierSystem.day_path_of; a courier's order takes effect only
+## (a copy — day_path_of; a courier's order takes effect only
 ## as the day ends), and the corners it passes on the way; the map draws the piece
 ## walking it as the day runs. `ground` is made once for every column asked
 ## about, null for one that does not march. Nothing is written but `entry`.

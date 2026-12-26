@@ -123,7 +123,7 @@ func _ride() -> void:
 	for i in 200:
 		if s.couriers.is_empty():
 			return
-		CourierSystem.ride_day(data, s)
+		CourierArrivals.ride_day(data, s)
 
 func test_the_summons_rides_and_is_answered_on_arrival() -> void:
 	_regard(25)
@@ -445,7 +445,7 @@ func test_while_the_summons_rides_the_refusal_names_the_day_it_reopens() -> void
 	assert_eq(Msg.key_of(said), "order.refused.summons_too_soon")
 	for i in 200:
 		said = sys.validate(req, s)  # weather on the way moves the day; the last ride's is certain
-		CourierSystem.ride_day(data, s)
+		CourierArrivals.ride_day(data, s)
 		if s.houses["Harrow"].summons.answer != "":
 			break
 		s.day += 1

@@ -51,7 +51,7 @@ func test_a_courier_to_no_regiment_is_named_on_his_card() -> void:
 	var foe := String(repo.kingdoms.keys().filter(func(k: String) -> bool: return k != repo.resolve_realm("player_realm"))[0])
 	assert_eq(of.call(CourierKind.KING_REPORT, "", CourierOrder.Report.new()),
 		["Courier to the king", "A battle report"])
-	assert_eq(of.call("ordinary", PrisonerCommunications.TO_REALM + foe, CourierOrder.Letter.new("", "offer")),
+	assert_eq(of.call("ordinary", Courier.TO_REALM + foe, CourierOrder.Letter.new("", "offer")),
 		["Courier to %s's court" % MarketSystem.label_of(repo, foe), "A letter about prisoners"])
 	assert_eq(of.call("ordinary", "", CourierOrder.Summons.new("Harrow")),
 		["Courier to House Harrow", "The summons"])

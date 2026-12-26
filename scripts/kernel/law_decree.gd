@@ -1,7 +1,7 @@
 class_name LawDecree
 extends LawVersion
 ## What the crown has decreed about a law: a row of GameState.law_decree by the law's code
-## (LawSystem.decree and impose write it). A StateRecord (docs/architecture/KERNEL_INTERNALS.md §4).
+## (LawDecrees.decree and impose write it). A StateRecord (docs/architecture/KERNEL_INTERNALS.md §4).
 
 const DECREED: Array[String] = ["day"]
 const SENT: Array[String] = ["sent"]

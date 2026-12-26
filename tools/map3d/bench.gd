@@ -75,7 +75,7 @@ extends Node
 ##                       than a small layer costs. FireShadows is the shadows of the
 ##                       fires (with --hour 0).
 ##   --decree LAW        before each zoom's rows, decree LAW to a value other than
-##                       the one decreed (LawSystem.decree, no cost charged), so a
+##                       the one decreed (LawDecrees.decree, no cost charged), so a
 ##                       decree's couriers are on the road while it is priced (a
 ##                       camp law sends one to each camp and each unit in the field).
 ##   --zoom              price a ZOOM instead of still poses: first the one every player
@@ -746,7 +746,7 @@ func _send_decree() -> void:
 			if v != was:
 				to = v
 				break
-	var sent: Array = session.fixture(func(st: GameState) -> Variant: return LawSystem.decree(session.kernel.data, st, _decree, to))
+	var sent: Array = session.fixture(func(st: GameState) -> Variant: return LawDecrees.decree(session.kernel.data, st, _decree, to))
 	print("decree %s %s -> %s: %d couriers sent, %d on the road" % [_decree, was, to, sent.size(),
 		session.kernel.state.couriers.size()])
 

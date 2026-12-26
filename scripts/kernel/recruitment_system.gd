@@ -458,7 +458,7 @@ static func __complete(repo: DataRepository, state: GameState, id: String) -> An
 				return Answer.refused(Msg.make("army.assembly.no_camp_space"))
 			ArmyGround.put(Regiment.edit_of(state, target), point)
 			Regiment.edit_of(state, target).camp_town = town
-			LawSystem.on_settle(repo, state, target)
+			CampLaws.on_settle(repo, state, target)
 	# The paid composition stays fixed. Subsequent casualties may change the
 	# survivors' ratio; record the actual result rather than the old quote.
 	var there: Dictionary[String, People] = {}

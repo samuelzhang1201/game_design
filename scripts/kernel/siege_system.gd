@@ -505,7 +505,7 @@ static func _council_gain(repo: DataRepository, state: GameState, town: String, 
 static func _sack(repo: DataRepository, state: GameState, town: String, units: Array, month: int) -> int:
 	var lead := units.duplicate()
 	lead.sort()
-	if lead.is_empty() or LawSystem.value(repo, state, "plunder", String(lead[0])) != "allow":
+	if lead.is_empty() or CampLaws.value(repo, state, "plunder", String(lead[0])) != "allow":
 		return 0
 	@warning_ignore("integer_division")  # whole gold, rounded down
 	var gold := maxi(month, 0) * int(repo.bal("siege_sack_permille")) / 1000

@@ -22,7 +22,7 @@ func before_each() -> void:
 	s = SuiteData.campaign(data, 7)
 	s.tick = 17
 	s.metrics["treasury"] = 20000.0
-	LawSystem.impose(data, s, "tax_rate", "5")
+	LawDecrees.impose(data, s, "tax_rate", "5")
 	FactionSystem.found(data, s, PARTY, "petition", 75, [CORINA, EDGAR, "?" + QUEEN])
 	__party().told = "petition"
 	__party().heard["petition"] = 16
@@ -68,8 +68,8 @@ func test_it_says_where_it_stands_and_what_it_asks() -> void:
 	assert_eq(__rows("faction_stage"), ["Formal Petition"])
 	assert_string_contains(__rows("faction_next")[0], "Open Obstruction")
 	assert_string_contains(__rows("faction_asks")[0], "3")
-	LawSystem.impose(data, s, "tax_rate", "3")
-	LawSystem.impose(data, s, "church_policy", "endow")
+	LawDecrees.impose(data, s, "tax_rate", "3")
+	LawDecrees.impose(data, s, "church_policy", "endow")
 	assert_eq(__rows("faction_asks"), ["Nothing you have not given"])
 
 
@@ -190,7 +190,7 @@ func test_the_chancellor_raises_it_and_proposes_the_cheapest_order() -> void:
 	assert_eq(__proposed(), {"faction": PARTY, "character": EDGAR})
 	s.metrics["treasury"] = 700.0
 	assert_eq(__proposed(), {"faction": PARTY, "terms": "part"}, "what the crown can pay")
-	LawSystem.impose(data, s, "tax_rate", "4")
+	LawDecrees.impose(data, s, "tax_rate", "4")
 	assert_eq(__proposed(), {"faction": PARTY, "terms": "all"})
 
 

@@ -37,7 +37,7 @@ static func conditions(repo: DataRepository, state: GameState, code: String) -> 
 
 ## The law's multiplier, per mille: `desert_mult_<fine|lenient|hanging>`.
 static func multiplier_permille(repo: DataRepository, state: GameState, code: String) -> int:
-	return int(repo.bal("desert_mult_" + LawSystem.value(repo, state, "desertion_penalty", code)))
+	return int(repo.bal("desert_mult_" + CampLaws.value(repo, state, "desertion_penalty", code)))
 
 
 ## How many men a regiment lost to desertion so far (`deserters`), not counting other releases such as prisoners.

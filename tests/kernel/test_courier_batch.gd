@@ -62,7 +62,7 @@ func _ride_out() -> Array:
 	for i in int(repo.bal("courier_max_days")) + 1:
 		if s.couriers.is_empty():
 			break
-		events.append_array(CourierSystem.ride_day(repo, s))
+		events.append_array(CourierArrivals.ride_day(repo, s))
 	return events
 
 
@@ -120,7 +120,7 @@ func test_a_courier_on_the_road_takes_no_more_orders() -> void:
 	var code := _land()
 	var dest := _dest(code)
 	actions.execute(ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": dest.x, "y": dest.y}), s)
-	CourierSystem.ride_day(repo, s)
+	CourierArrivals.ride_day(repo, s)
 	if s.couriers.is_empty():
 		pending("delivered in a day")
 		return

@@ -2,7 +2,7 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The drawn rider follows his ROAD (not straight across the fields to where
 ## the kernel put him, with his dashed road beginning ahead of him) — today's, as the day
-## runs (CourierSystem.ride_ahead). The helpers are pure.
+## runs (CourierArrivals.ride_ahead). The helpers are pure.
 
 
 func test_the_points_he_passed_are_the_waypoints_dropped_then_where_he_is() -> void:

@@ -76,7 +76,7 @@ func test_map_projection_obeys_our_delivered_law_and_omits_hidden_armies() -> vo
 	var refusals := func(flag: BattleMapView.Flag) -> bool: return flag.kind == "refusal"
 	assert_eq(map_view.battle_signals.filter(refusals).size(), 0)
 	battle.talk.parley.agreed.erase("surrender")
-	LawSystem.impose(repo, state, "quarter", "refuse")
+	LawDecrees.impose(repo, state, "quarter", "refuse")
 	map_view = presentation.map_snapshot(repo, state, repo.resolve_realm("player_realm"))
 	assert_eq(map_view.battle_signals.filter(refusals).size(), 1)
 	var before: Variant = Rows.of(map_view)

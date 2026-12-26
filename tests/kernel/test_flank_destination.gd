@@ -215,9 +215,9 @@ func test_actual_day_delivery_json_and_retry_strike_the_same_flank() -> void:
 		"task": "flank", "target_unit": f.def[0]}).is_ok())
 	var courier := Courier.new(0, "", flanker)
 	var order := CourierOrder.UnitWarrant.new("flank")
-	assert_eq(CourierSystem.deliver_one(f.repo, f.state, courier, order).type, "delivered")
+	assert_eq(CourierArrivals.deliver_one(f.repo, f.state, courier, order).type, "delivered")
 	var received: Dictionary = StateRecord.save_table(f.state.unit_tasks)
-	CourierSystem.deliver_one(f.repo, f.state, courier, order)
+	CourierArrivals.deliver_one(f.repo, f.state, courier, order)
 	assert_eq(StateRecord.save_table(f.state.unit_tasks), received)
 	f.state.day += 1
 	var restored := Drawn.roundtrip(f.state)
@@ -299,7 +299,7 @@ func test_contact_in_an_old_battle_does_not_pass_to_a_new_one() -> void:
 func test_field_side_route_uses_saved_substep_budget_and_json_continuity() -> void:
 	var f := _fixture()
 	Regiment.edit_of(f.state, f.enemy).x_m = BASE.x + 8000
-	assert_eq(CourierSystem.deliver_one(f.repo, f.state, Courier.new(0, "", f.a),
+	assert_eq(CourierArrivals.deliver_one(f.repo, f.state, Courier.new(0, "", f.a),
 		CourierOrder.UnitWarrant.new("flank")).type, "delivered")
 	f.state.battles.clear()
 	Regiment.edit_of(f.state, f.a).unset("camp_state")

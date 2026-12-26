@@ -184,7 +184,7 @@ class Departure:
 		return ALWAYS
 
 
-## What a regiment does once its march ends (CourierSystem): its stance, its facing, the order.
+## What a regiment does once its march ends (CourierArrivals): its stance, its facing, the order.
 class HoldAfter:
 	extends StateRecord
 	const ALWAYS: Array[String] = ["stance", "facing", "id"]

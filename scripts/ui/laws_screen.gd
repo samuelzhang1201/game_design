@@ -177,7 +177,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Give the order; a refusal is said in the news bar. A decree given is said
-## once, by its couriers as they set out (CourierSystem.news), not here.
+## once, by its couriers as they set out (CourierNews.news), not here.
 func _decree(law: String, value: String) -> void:
 	var outcome: OrderOutcome = await session.ask(&"try_execute", [ActionRequest.make(CourierOrder.Decree.ACTION, {"law": law, "value": value})])
 	if not outcome.ok:
@@ -198,7 +198,7 @@ func _fill_detail() -> void:
 	%DetailTitle.text = "%s — %s" % [_word("not_told"), Words.law_label(session.kernel.data, _detail_law)]
 	var lines: PackedStringArray = []
 	var any_lost := false
-	for place in LawSystem.untold(session.kernel.data, session.kernel.state, _detail_law):
+	for place in LawDecrees.untold(session.kernel.data, session.kernel.state, _detail_law):
 		if place.lost:
 			any_lost = true
 			lines.append("%s — %s" % [place.label, _word("laid_aside") if place.laid_aside
@@ -207,7 +207,7 @@ func _fill_detail() -> void:
 			var d := place.days
 			lines.append("%s — %d %s" % [place.label, d, _word("day") if d == 1 else _word("days")])
 	%DetailList.text = "\n".join(lines) if not lines.is_empty() else _word("all_told")
-	var again := LawSystem.preview(session.kernel.data, session.kernel.state, _detail_law,
+	var again := LawDecrees.preview(session.kernel.data, session.kernel.state, _detail_law,
 		LawSystem.decreed(session.kernel.data, session.kernel.state, _detail_law))
 	%SendAgain.disabled = not any_lost or not again.is_ok()
 

@@ -164,7 +164,7 @@ static func preview(repo: DataRepository, state: GameState, realm: String, task:
 			CourierSystem.arrival_days(repo, state, code, dest)))
 		for narrowed in spec.law_limits:
 			var limit := Msg.make("order.limit." + narrowed.limit)
-			if LawSystem.received(repo, state, narrowed.law, code).value == narrowed.value and not limit in shown.law_limits:
+			if CampLaws.received(repo, state, narrowed.law, code).value == narrowed.value and not limit in shown.law_limits:
 				shown.law_limits.append(limit)
 	shown.towns = towns
 	shown.target = target

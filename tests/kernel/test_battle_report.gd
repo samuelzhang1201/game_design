@@ -252,7 +252,7 @@ func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
 		var fought := Battle.by_id(s, courier.first().battle_id)
 		var place := Words.text(repo, s, MapManors.field_label(repo, s, fought.town, fought.at()))
 		assert_ne(place, "")
-		assert_eq(Words.text(repo, s, CourierSystem.headline(repo, CourierSystem.event_of("delivered", courier))),
+		assert_eq(Words.text(repo, s, CourierNews.headline(repo, CourierSystem.event_of("delivered", courier))),
 			"The battle report from %s has come." % place, "the news names the battle's place")
 	var expected: Array = []
 	for courier: Courier in couriers:
@@ -266,7 +266,7 @@ func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
 			s.day = 1
 		else:
 			s.day += 1
-		CourierSystem.ride_day(repo, s)
+		CourierArrivals.ride_day(repo, s)
 	assert_true(s.couriers.is_empty(), "the actual report rides arrived")
 	var letters := Play.letters(s, "king_report")
 	assert_eq(letters.size(), 2, "two separate delivered battlefield reports")
@@ -564,7 +564,7 @@ func test_delivered_battle_reports_share_battle_cap_and_preserve_general_letters
 		var payload := {"battle_id": 700 + i, "day": s.absolute_day(), "event_tokens": [],
 			"title": "Remote battle %d" % i, "facts": [Missive.Said.new("report", "Report", "The commander's battlefield report.").to_dict()]}
 		CourierSystem.dispatch_king_report(repo, s, 700 + i, KingReport.from_dict(payload), {"place_x_m": at.x, "place_y_m": at.y})
-		CourierSystem.ride_day(repo, s)
+		CourierArrivals.ride_day(repo, s)
 	assert_true(s.couriers.is_empty(), "Reports were physically delivered beside the king")
 	assert_not_null(MissiveLog.find(s, spy), "Remote battle reports cannot evict spy intelligence")
 	assert_not_null(MissiveLog.find(s, general), "Remote battle reports cannot evict general correspondence")

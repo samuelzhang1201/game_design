@@ -79,8 +79,8 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# law:<code>:<value>[:<reason>] — a law's value, or a range
 				# law's signed step (+1) clamped to its range; decreed and in
 				# force everywhere at once, for an event is no courier
-				# (LawSystem.impose).
-				var l := LawSystem.impose(data, state, p[1], p[2] if p.size() > 2 else "")
+				# (LawDecrees.impose).
+				var l := LawDecrees.impose(data, state, p[1], p[2] if p.size() > 2 else "")
 				if not l.is_ok():
 					push_error("EventEffects: %s" % [l.error])
 				else:

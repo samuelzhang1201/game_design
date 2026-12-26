@@ -193,9 +193,9 @@ static func _road_grid(repo: DataRepository) -> Dictionary:
 	for code in codes:
 		var r: Dictionary = repo.routes[code]
 		var group := String(r.get("group", ""))
-		if not RoadGraph.GROUPS.has(group):
+		if not MapTerrain.ROAD_GROUPS.has(group):
 			continue
-		var kind := String(RoadGraph.GROUPS[group])
+		var kind := String(MapTerrain.ROAD_GROUPS[group])
 		var pts: Array = r["polyline"]
 		for i in range(1, pts.size()):
 			var a: Vector2 = pts[i - 1]

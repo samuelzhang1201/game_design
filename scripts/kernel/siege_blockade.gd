@@ -239,8 +239,8 @@ static func yields(repo: DataRepository, state: GameState, id: String) -> bool:
 	if defs.is_empty() or besiegers.is_empty() or not SiegeSystem.starving(repo, state, town) \
 			or mean_morale(repo, state, town) >= int(repo.bal("siege_yield_morale")):
 		return false
-	return LawSystem.value(repo, state, "own_surrender", String(defs[0])) == "allow" \
-		and LawSystem.value(repo, state, "quarter", String(besiegers[0])) == "give"
+	return CampLaws.value(repo, state, "own_surrender", String(defs[0])) == "allow" \
+		and CampLaws.value(repo, state, "quarter", String(besiegers[0])) == "give"
 
 
 ## The hand-over with no terms: every defender's fit and wounded become

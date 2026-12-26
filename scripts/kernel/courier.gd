@@ -1,9 +1,14 @@
 class_name Courier
 extends StateRecord
 ## One courier on the road, an entry of GameState.couriers: whom he rides to, by which road, how far
-## he is and what he carries. CourierSystem sends him, rides him and delivers for him; he is gone
+## he is and what he carries. CourierSystem sends him and rides him, CourierArrivals delivers for him; he is gone
 ## once he has. His id is the number of his orders too: of two orders the higher id is the newer.
 ## A StateRecord (docs/architecture/KERNEL_INTERNALS.md §4): a writer takes him with edit_of.
+
+## Whom the courier of a prisoner's letter rides to (`target`): the king, or a foreign court, TO_REALM and
+## the kingdom's code.
+const TO_KING := "king"
+const TO_REALM := "realm:"
 
 const ALWAYS: Array[String] = ["id", "kind", "x_m", "y_m", "path", "target", "orders", "issued",
 	"aim_x_m", "aim_y_m", "days", "day_m", "slow_spell"]
@@ -14,7 +19,7 @@ var id := 0
 var kind := ""  ## a row of courier_kinds: ordinary, secret, spy, king_report
 var x_m := 0
 var y_m := 0
-## The road ahead: [x_m, y_m, the ground of the stretch into it] each (CourierSystem.path_between).
+## The road ahead: [x_m, y_m, the ground of the stretch into it] each (RoadGraph.ride_between).
 var path: Array = []
 ## A regiment's code, a law's place, whom a prisoner letter is for; "" for a spy, a summons and a
 ## report to the king.

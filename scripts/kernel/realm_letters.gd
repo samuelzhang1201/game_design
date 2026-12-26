@@ -1,7 +1,7 @@
 class_name RealmLetters
 extends RefCounted
 ## The letters of the realm's own affairs: a decree sent and how far it reached, a faction's stage, a
-## loan's term and its default, a plot found. LawSystem, FactionSystem, CrownLoans and ForeignCourts file them.
+## loan's term and its default, a plot found. LawDecrees, FactionSystem, CrownLoans and ForeignCourts file them.
 
 
 ## The chancery's letter as a decree is sealed: the law, its value and how
@@ -18,19 +18,16 @@ static func law_decree(repo: DataRepository, state: GameState, law: String, cour
 
 
 ## The chancery's letter when the decree's last courier is home or lost:
-## "reached X of Y places in N days", and the places it has not reached.
+## "reached X of Y places in N days", and the places it has not (`not_reached`, their labels).
 static func law_reach(repo: DataRepository, state: GameState, law: String, reached: int, total: int,
-		days: int) -> Missive:
+		days: int, not_reached: Array[String]) -> Missive:
 	var value := LawSystem.decreed(repo, state, law)
 	var facts: Array[Missive.Fact] = [Missive.Said.new("decree", Msg.make("letter.label.decree"), __law_said(repo, law, value)),
 		Missive.Exact.new("reached", Msg.make("letter.label.reached"), reached),
 		Missive.Exact.new("total", Msg.make("letter.label.total"), total),
 		Missive.Exact.new("days", Msg.make("letter.label.days"), days)]
-	var names: PackedStringArray = []
-	for place in LawSystem.untold(repo, state, law):
-		names.append(place.label)
-	if not names.is_empty():
-		facts.append(Missive.Said.new("not_reached", Msg.make("letter.label.not_reached"), Msg.make("letter.places", {"items": Array(names)})))
+	if not not_reached.is_empty():
+		facts.append(Missive.Said.new("not_reached", Msg.make("letter.label.not_reached"), Msg.make("letter.places", {"items": not_reached})))
 	var title := Msg.make("letter.title.decree_in_force", {"law_label": law})
 	if reached < total:
 		title = Msg.make("letter.title.decree_reached", {"reached": reached, "total": total, "law_label": law})

@@ -456,7 +456,7 @@ func test_an_order_riding_to_a_regiment_gone_home_is_set_aside() -> void:
 	for i in 60:
 		if s.couriers.is_empty():
 			break
-		CourierSystem.ride_day(data, s)
+		CourierArrivals.ride_day(data, s)
 	assert_eq(Vector2i(int(s.regiments[code].dest_x_m), int(s.regiments[code].dest_y_m)), dest, "still marching home")
 
 func test_a_regiment_in_a_battle_is_refused_and_not_sent() -> void:
@@ -903,7 +903,7 @@ func test_summoned_men_defend_their_land_until_an_order_reaches_them() -> void:
 	var got := _summoned_and_raided()
 	var free: Array = got[0]
 	var ordered := String(free[0])
-	CourierSystem.deliver_local(data, s, ordered, CourierOrder.new("ARMY_GARRISON"))
+	CourierArrivals.deliver_local(data, s, ordered, CourierOrder.new("ARMY_GARRISON"))
 	HouseLevies.defend_day(data, s)
 	assert_eq(String(s.regiments[ordered].order), ArmySystem.ORDER_GARRISON, "the king told it to stand")
 	assert_gt(free.size(), 1)
@@ -916,14 +916,14 @@ func test_an_area_task_is_an_order_and_a_load_of_food_is_not() -> void:
 	for code: String in free.slice(0, 2):
 		s.army_tasks["AT90"].units[code].received_day = s.absolute_day()
 	var fed := String(free[2])
-	CourierSystem.deliver_local(data, s, fed, CourierOrder.Carry.new(5))
+	CourierArrivals.deliver_local(data, s, fed, CourierOrder.Carry.new(5))
 	assert_false(HouseLevies.on_its_own(s, String(free[0])), "on the king's task")
 	assert_true(HouseLevies.on_its_own(s, fed), "its bread is no place to stand")
 
 func test_men_summoned_a_second_time_defend_again_until_the_next_order() -> void:
 	var free: Array = _summoned_and_raided()[0]
 	var code := String(free[0])
-	CourierSystem.deliver_local(data, s, code, CourierOrder.new("ARMY_GARRISON"))
+	CourierArrivals.deliver_local(data, s, code, CourierOrder.new("ARMY_GARRISON"))
 	HouseLevies.send_home(data, s, "Harrow", free, false)
 	Regiment.edit_of(s, code).order = ArmySystem.ORDER_GARRISON   # it is home
 	HouseLevies.step_day(data, s)

@@ -18,15 +18,15 @@ const Layers := preload("res://tests/kernel/test_kernel_layers.gd")
 const SUBJECTS: Dictionary[String, Array] = {
 	# plain values that name no rule of a subject
 	"plain": [
-		"AzgaarJson", "BattleMapView", "BattleView", "CourtAnswer", "DayReply", "DecisionView", "FactCard",
-		"LedgerLink", "LedgerPicture", "LineCard", "ManorBar", "ManorFigure", "MissiveLog", "MonthYield",
+		"AzgaarJson", "BattleMapView", "BattleView", "CourtAnswer", "DayReply", "DecisionView", "Delivery",
+		"FactCard", "LedgerLink", "LedgerPicture", "LineCard", "ManorBar", "ManorFigure", "MissiveLog", "MonthYield",
 		"NameForge", "OrderQuote", "PrisonerView", "Progress", "TaskCoverage", "TaskView",
 	],
 	# the map, its manors, weather and works
 	"land": [
-		"Elevation", "Governance", "Hazards", "IndustrySystem", "ManorBuildings", "ManorEconomy", "ManorFocus",
-		"ManorNames", "MapEconomy", "MapIndex", "MapManors", "MapOwnership", "MapTerrain", "RealmBorders",
-		"RoadGraph", "WarMarks", "Weather", "WorkshopSystem", "WorldRules",
+		"Elevation", "Governance", "Hazards", "IndustrySystem", "LawSystem", "ManorBuildings", "ManorEconomy",
+		"ManorFocus", "ManorNames", "MapEconomy", "MapIndex", "MapManors", "MapOwnership", "MapTerrain",
+		"RealmBorders", "WarMarks", "Weather", "WorkshopSystem", "WorldRules",
 	],
 	# who there is, their ties and minds
 	"people": [
@@ -35,23 +35,24 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# money, laws, houses, factions, the realms abroad
 	"realm": [
-		"CrownLoans", "DevelopmentSystem", "FactionSystem", "ForeignCourts", "HouseContract", "LawEffects",
-		"LawSystem", "MarketSystem", "Purses", "RealmEconomy", "RealmLetters", "TownStores", "WorldLedger",
+		"CrownLoans", "FactionSystem", "ForeignCourts", "HouseContract", "MarketSystem", "Purses", "RealmEconomy",
+		"RealmLetters", "TownStores", "WorldLedger",
 	],
 	# units, their men, stores and pay
 	"force": [
 		"ArmyPay", "ArmyPower", "ArmySeats", "ArmySplit", "ArmyStores", "ArmySystem", "ArmyTerrain", "BattleMatchup",
-		"CampSlots", "Desertion", "MilitaryCommanders", "MilitaryPopulation", "MilitaryQuality", "MilitaryRoster",
-		"PrisonerBurden", "PrisonerSystem", "Units",
+		"CampLaws", "CampSlots", "Desertion", "DevelopmentSystem", "LawEffects", "MilitaryCommanders",
+		"MilitaryPopulation", "MilitaryQuality", "MilitaryRoster", "PrisonerBurden", "PrisonerSystem", "Units",
 	],
 	# the ground, the way and the camps, supply, where the king is
 	"march": [
 		"ArmyGround", "ArmyRoute", "CampSystem", "Forage", "KingSystem", "MarchClearance", "MarchGround",
-		"MarchPath", "MarchRoute", "MarchShore", "MarchWalk", "RoadLoss", "SupplyLines", "SupplyRoad", "WarSheets",
+		"MarchPath", "MarchRoute", "MarchShore", "MarchWalk", "RoadGraph", "RoadLoss", "SupplyLines", "SupplyRoad",
+		"WarSheets",
 	],
 	# the couriers' ride and the letters' store
 	"post": [
-		"CourierSystem", "MarchLoad",
+		"CourierNews", "CourierSystem", "LawDecrees", "MarchLoad",
 	],
 	# what the crown sees and knows
 	"sight": [
@@ -87,8 +88,8 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# orders and their checks
 	"orders": [
-		"ActionSystem", "ActionValidators", "ArmyAbreast", "AuditWriter", "CharacterTools", "SuggestionGenerator",
-		"WarDrafts", "WarFront",
+		"ActionSystem", "ActionValidators", "ArmyAbreast", "AuditWriter", "CharacterTools", "CourierArrivals",
+		"SuggestionGenerator", "WarDrafts", "WarFront",
 	],
 	# the letters written for the king
 	"letters": [
@@ -120,17 +121,6 @@ const LEFT: Array[String] = [
 	"BattleSystem -> MilitaryReorganization",
 	"CampSystem -> SiegeSystem",
 	"ConcernScanner -> TickEngine",
-	"CourierSystem -> ArmyMarch",
-	"CourierSystem -> ArmyTasks",
-	"CourierSystem -> BattleEvents",
-	"CourierSystem -> BattleFormation",
-	"CourierSystem -> BattleOrders",
-	"CourierSystem -> BattleTaskSystem",
-	"CourierSystem -> HouseSummons",
-	"CourierSystem -> OrderLetters",
-	"CourierSystem -> PrisonerCommunications",
-	"CourierSystem -> SpySystem",
-	"DevelopmentSystem -> Units",
 	"EventEffects -> ActionSystem",
 	"FactionSystem -> ArmySystem",
 	"FactionSystem -> EventEffects",
@@ -147,23 +137,14 @@ const LEFT: Array[String] = [
 	"HouseContract -> Units",
 	"KingSystem -> HouseLevies",
 	"KnownStrength -> BattlePresentation",
-	"LawEffects -> ArmySystem",
-	"LawEffects -> Units",
-	"LawSystem -> ArmySeats",
-	"LawSystem -> BattleRules",
-	"LawSystem -> CourierSystem",
-	"LawSystem -> Units",
 	"LedgerResolvers -> TickEngine",
 	"ManorBuildings -> RealmEconomy",
-	"ManorEconomy -> LawSystem",
 	"MapManors -> RealmEconomy",
 	"MapManors -> WorldLedger",
 	"MarchClearance -> BattleWayRound",
 	"MissiveWriter -> BattleEnvoysView",
 	"PrisonerSystem -> BattleRules",
-	"RoadGraph -> MarchPath",
 	"StoryPeople -> TriggerDsl",
-	"SupplyLines -> CourierSystem",
 	"SupplyLines -> HouseLevies",
 	"SupplyLines -> SiegeSystem",
 	"TownStores -> SiegeSystem",
