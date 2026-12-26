@@ -204,8 +204,8 @@ static func _clause(c: String, state: GameState, data: DataRepository, figures: 
 		return capital != null and capital.code in Revolts.towns_taken(data, state, 0)
 	if c.begins_with("rebels_hold>="):
 		# rebels_hold>=<n>[:<days>] — so many towns taken from the crown, each held so long
-		var many := c.substr(13)
-		return Revolts.towns_taken(data, state, int(many.get_slice(":", 1)) if ":" in many else 0).size() >= int(many)
+		var many := c.substr(13).split(":")
+		return Revolts.towns_taken(data, state, int(many[1]) if many.size() > 1 else 0).size() >= int(many[0])
 	if c.begins_with("crown_holds="):
 		# crown_holds=<seat|chief_towns>[:<days>] — the rebels' seat, or the chief town of
 		# every province that rose, taken by the crown and each held so long
