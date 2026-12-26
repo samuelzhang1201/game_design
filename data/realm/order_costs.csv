@@ -28,6 +28,7 @@ GOODS_BUY,gold:-1:the factor's fee,1,the spread is the cost; this is the paperwo
 GOODS_SELL,gold:-1:the factor's fee,1,
 GOODS_GIVE,gold:-1:the carters' pay,1,
 TREASURY_GIFT,none,0,the gift itself is the cost: the land his own gold could have bought
+ROYAL_RELIEF,none,0,the relief itself is the cost: its gold
 MANOR_RUSH,gold:-1:the foreman's bonus,1,
 ARMY_MARCH,gold:-2:the column's provisions on the road,1,a regiment on the march eats off the chest
 KING_MOVE,gold:-1:the king's road provisions,1,one journey order carries its explicit provisioning cost

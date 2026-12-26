@@ -121,6 +121,7 @@ func params_of(code: String, state: GameState) -> Dictionary:
 		"AID_ASK": return {"occasion": of(["knight", "ransom", "marriage", "other"])}
 		"GOODS_BUY": return {"pool": of(["strategic", "civil"]), "gold": rng.randi_range(10, 400)}
 		"GOODS_SELL": return {"pool": of(["strategic", "civil"]), "gold": rng.randi_range(10, 400), "from": of(["crown", "lord"])}
+		"ROYAL_RELIEF": return {}
 		"TREASURY_GIFT": return {"gold": rng.randi_range(10, 1000)}
 		"GOODS_GIVE": return {"gold": rng.randi_range(10, 1000), "to": of(["people", "town"]), "town": of(towns)}
 		"DUES_PRESS", "DUES_FORGIVE", "HOUSE_SUMMON", "HOUSE_SEND_HOME": return {"house": of(state.houses.keys())}

@@ -185,7 +185,7 @@ func _candidates_for(concern: Dictionary, state: GameState, treasury_income: Var
 				+ _law_sug(state, "chancellor", "justice_severity", -1, "", "gentle_justice") \
 				+ _law_sug(state, "marshal", "protect_women", 0, "on", "protect_villages") \
 				+ _law_sug(state, "chaplain", "no_havoc", 0, "on", "forbid_havoc") \
-				+ __feed_people(state)
+				+ __feed_people(state) + __grant_relief(state)
 		"church_opinion":
 			return _law_sug(state, "chaplain", "church_policy", 0, "endow", "endow_church") \
 				+ _law_sug(state, "marshal", "protect_church", 0, "on", "protect_church")
@@ -282,6 +282,15 @@ func __feed_people(state: GameState) -> Array:
 		return []
 	var req := ActionRequest.make("GOODS_GIVE", {"gold": gold, "to": LordGoods.PEOPLE})
 	return [_sug("chaplain", req, "give_to_people", {"goods": Msg.grouped(gold), "what": LordGoods.said(data, state, req)})]
+
+
+## A royal relief, while it leaves the treasury over the line the Steward worries at, the bond's among them.
+func __grant_relief(state: GameState) -> Array:
+	var gold := int(data.bal("relief_gold"))
+	if int(state.metrics["treasury"]) - gold < ConcernScanner.line_of(state, data, "treasury"):
+		return []
+	return [_sug("chaplain", ActionRequest.make("ROYAL_RELIEF"), "royal_relief", {"gold": Msg.grouped(gold),
+		"points_signed": int(data.bal("relief_contentment")), "months": data.actions["ROYAL_RELIEF"].cooldown_ticks})]
 
 
 ## What a minister would put on the market of a purse of goods today, in whole steps: what stands over
