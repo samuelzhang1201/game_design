@@ -262,6 +262,10 @@ var concerns: Array[ConcernRule] = []
 ## The rows of data/story/arc_beats.csv: the branch an ended story brings before the
 ## council, and the first month it may come (ChapterArcs).
 var arc_beats: Array[ArcBeat] = []
+## The rows of data/story/arc_stages.csv and arc_moves.csv in file order: what brings a story to
+## each of its stages, and which of the king's answers move one (ChapterArcs).
+var arc_stages: Array[ArcStage] = []
+var arc_moves: Array[ArcAnswers] = []
 ## Who can be asked to which empty seat (CouncilSeats), in the order they are put forward.
 var candidates: Array[SeatCandidate] = []
 ## The people the chapter's scenes need, by person: each row a way that need ends (StoryPeople).

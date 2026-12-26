@@ -400,7 +400,6 @@ static func _star(repo: DataRepository, state: GameState, id: String) -> LedgerP
 static func _planned(repo: DataRepository, state: GameState, r: LedgerLinkType) -> LedgerLink:
 	var l := LedgerLink.of_type(r, "type:" + r.from_type, "type:" + r.to_type)
 	l.planned = true
-	l.planned_note = r.planned_note
 	l.governor = governor(repo, state, r)
 	return l
 
