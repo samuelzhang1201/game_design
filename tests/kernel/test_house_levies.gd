@@ -777,6 +777,23 @@ func test_sending_home_one_at_a_time_gives_five_once() -> void:
 		sys.execute(req, s)
 	assert_eq(s.houses["Harrow"].memory, memory + 5)
 
+func test_sending_the_houses_men_home_is_one_decision_a_month_to_the_marshal() -> void:
+	var two := _serving(s.absolute_day() - 10, 30)
+	_summoned(10)
+	var marshal: Character = s.characters[s.council["marshal"]]
+	marshal.opinion = 0
+	var sys := ActionSystem.new(data)
+	assert_true(sys.execute(ActionRequest.make("HOUSE_SEND_HOME", {"house": "Harrow", "regiments": [two[0]]}), s).ok)
+	var once := marshal.opinion
+	assert_lt(once, 0, "he dislikes it")
+	assert_true(sys.execute(ActionRequest.make("HOUSE_SEND_HOME", {"house": "Harrow", "regiments": [two[1]]}), s).ok)
+	assert_eq(marshal.opinion, once, "the second of the month")
+	s.tick += 1
+	for code: String in _serving(s.absolute_day() - 10, 30):
+		Regiment.edit_of(s, code).house_service.unset("going_home")
+	assert_true(sys.execute(ActionRequest.make("HOUSE_SEND_HOME", {"house": "Harrow"}), s).ok)
+	assert_lt(marshal.opinion, once, "a new month")
+
 func test_sending_home_before_they_come_gives_nothing() -> void:
 	var two := _serving(s.absolute_day() + 15, 40)
 	_summoned(0)

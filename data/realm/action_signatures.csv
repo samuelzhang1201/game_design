@@ -67,7 +67,7 @@ FACTION_NEGOTIATE,terms=all,-15,0,0,0,0,0,the crown gives way to its lords; the 
 FACTION_NEGOTIATE,,-5,0,0,0,0,0,the crown meets its lords half-way
 FACTION_SPLIT,,10,0,0,0,0,0,the crown takes the lords one by one
 HOUSE_COUNTER,,-10,10,0,0,0,0,the crown bargains for its houses' men
-HOUSE_SEND_HOME,,0,-10,0,0,0,0,the crown sends its houses' men home
+HOUSE_SEND_HOME,,0,-10,0,0,0,1,"the crown sends its houses' men home: one decision a month, however many houses"
 CROWN_SEND_HOME,,0,-10,0,0,0,0,the crown sends its own men home
 REALM_GIFT,,0,-10,0,0,0,0,the crown buys a foreign realm's goodwill
 TRIBUTE_SET,gold=0,0,30,0,0,10,0,ending tribute pleases the militarists
