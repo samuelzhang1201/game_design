@@ -383,7 +383,8 @@ func test_the_queen_chooses() -> void:
 
 ## What the king has learned of the Queen since the scene was scheduled decides how it opens:
 ## a variant where he has seen her in the faction, though she has cooled and left it since;
-## nothing once she has been bought away, and the month is free for whatever else is due.
+## once she has been bought away, only her family's offer to a crown that is short, or nothing,
+## and the month is free for whatever else is due.
 func test_the_queens_scene_knows_what_the_king_knows() -> void:
 	var opens := func(one: GameState) -> String:
 		one.tick = 20
@@ -405,6 +406,9 @@ func test_the_queens_scene_knows_what_the_king_knows() -> void:
 	FactionSystem.settle_month(data, cooled)
 	assert_eq(opens.call(cooled), "c0_27k")
 	FactionSystem.leave(data, s, PARTY, QUEEN, "bought")
+	s.metrics["treasury"] = 3999.0
+	assert_eq(opens.call(s.copy()), "c0_27")
+	s.metrics["treasury"] = 4000.0
 	s.tick = 20
 	EventState.edit_of(s).scheduled = [EventState.Beat.new("c0_27w", 20), EventState.Beat.new("c0_30", 20)]
 	assert_eq(EventSystem.new(data).roll(s).event_id, "c0_30")

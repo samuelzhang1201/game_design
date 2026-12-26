@@ -1523,6 +1523,8 @@ func _false_for(event_id: String, flags: Facts) -> String:
 			return "the king does not know what he knows of the Queen"
 		if flags.has(QUEEN_LEFT):
 			return "a matter he has settled is still open"
+	if event_id == "c0_27" and flags.has("coup_pending") and not flags.has(QUEEN_LEFT):
+		return "she says nothing of the rider"
 	if __names(event_id, "Chancellor") and gone:
 		return "the Chancellor is still at court"
 	if __names(event_id, "Aldwin Reeve's chair is empty") and not gone:

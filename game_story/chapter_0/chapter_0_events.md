@@ -371,7 +371,7 @@ The endings close the act and not the chain. The next council sits in month 13, 
 **Choices:** ① Take up everyone who climbs the steps (`sermons_stopped`; unrest up, contentment down). ② Let the Church answer with bread (as C0-26). ③ Bring him up, and answer him at the market cross (clears `c0_cassian_held`; `prophet_debated`). ④ Let them read (`prophet_grievance`).
 
 ### C0-27 · The Queen's Counting-House — `chapter · template`
-**Trigger:** chained from C0-25 (`c0_br_counting`), month 20, where the treasury was below 4,000 when C0-25 was answered. **Scene:** Queen Victoria takes you across the square herself, after dark, with one lantern, to the house she was married out of. The head of her family has had a fire lit and gone to bed, which is his way of saying that he was never in the room. On the table there is a page of figures in her own neat hand. It is your chest, and it is right to the penny. The Steward looks at the page, and then at the fire. There will be an army to feed before the leaves are down, the Queen says, and you cannot feed it on that. Her family can. They would like the salt duty for six years, and they would like Guildmaster Marden to stop asking people what salt costs. She says it as she might read out somebody else's letter. She does not say what she would do in your place. She waits a moment, in case you should ask.
+**Trigger:** chained from C0-25 (`c0_br_counting`), month 20, where the treasury was below 4,000 when C0-25 was answered; or in the place of C0-27W, where the king found the Queen in Tomas's faction and has bought her away, and the treasury is below 4,000 as it opens. **Scene:** Queen Victoria takes you across the square herself, after dark, with one lantern, to the house she was married out of. The head of her family has had a fire lit and gone to bed, which is his way of saying that he was never in the room. On the table there is a page of figures in her own neat hand. It is your chest, and it is right to the penny. The Steward looks at the page, and then at the fire. There will be an army to feed before the leaves are down, the Queen says, and you cannot feed it on that. Her family can. They would like the salt duty for six years, and they would like Guildmaster Marden to stop asking people what salt costs. She says it as she might read out somebody else's letter. She does not say what she would do in your place. She waits a moment, in case you should ask.
 **Choices:** ① Take the money for the salt duty (`weighhouse_salt`; 5,000 gold, the Queen +4, Guildmaster Tessa −12, contentment −4, legitimacy −2). ② Borrow of the weavers (`guild_money`; 2,500 gold, Tessa +10, the Queen −6, legitimacy +1). ③ Ask the Queen what she would do (`queen_asked`; 800 gold, the Queen +14, the Steward +4, legitimacy +2).
 
 ### C0-27W · The Queen's Counting-House — `chapter · template`
@@ -706,7 +706,8 @@ The endings close the act and not the chain. The next council sits in month 13, 
 | `c0_br_counting` (C0-25 and its variants) | `flag=coup_pending` | C0-27W, in two months |
 | | `treasury<4000` | C0-27, in two months |
 | | `always` | nothing |
-| `c0_27w`, read as C0-27W opens | `faction_left=half_brother:char_queen`: she was found, and bought away | nothing |
+| `c0_27w`, read as C0-27W opens | `faction_left=half_brother:char_queen` **and** `treasury<4000`: she was found, and bought away, and the crown is short | C0-27, in its place |
+| | `faction_left=half_brother:char_queen` | nothing |
 | | `faction_seen=half_brother:char_queen`: she was found | C0-27K, in its place |
 | | `always` | C0-27W |
 | `c0_br_funeral` (C0-30) | `flag=malvern_shamed` **and** `flag=c0_betrothal` | C0-31SN, the next month |

@@ -108,7 +108,7 @@ func __fire_due(due: EventState.Beat, state: GameState) -> PendingEvent:
 
 ## The scene that a due beat opens as: a branch of the beat's own name (chapter_branches.csv) is
 ## read as it opens, for what may change between the answer that scheduled it and its month. Its
-## rule names the beat itself, a variant of it, or nothing ("") for a matter settled since. A
+## rule names the beat itself, another in its place, or nothing ("") for a matter settled since. A
 ## beat without such a branch opens as itself.
 func __scene_of(event_id: String, state: GameState) -> String:
 	for rule: BranchRule in data.chapter_branches.get(event_id, []):
