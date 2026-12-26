@@ -543,8 +543,8 @@ func test_no_land_unit_starts_on_the_water() -> void:
 
 
 func test_no_land_unit_starts_on_foreign_ground() -> void:
-	# A harbour's dry slots can cross a border (Rothbridbu's run into farhold's
-	# Thetland): a camp by a town takes a slot in the town's own province first.
+	# A harbour's dry slots can cross a border (Rothbridge's run into farhold's
+	# Reinmoor): a camp by a town takes a slot in the town's own province first.
 	var state: GameState = SuiteData.campaign(repo, 42)
 	var checked := 0
 	for code: String in ArmySystem.roster(repo, state):

@@ -7,10 +7,17 @@ const REASON := "opinion.reason.drift"
 
 ## What a decision stands for on the five axes, {} for one no row speaks of.
 static func signature_for(data: DataRepository, code: String, params: Dictionary) -> Dictionary:
+	var row := row_for(data, code, params)
+	return row.leaning if row != null else {}
+
+
+## The row of the signature table that speaks for a decision, null for none.
+static func row_for(data: DataRepository, code: String, params: Dictionary) -> ActionSignature:
 	for row in data.signatures:
 		if row.action_code == code and row.fits(params):
-			return row.leaning
-	return {}
+			return row
+	return null
+
 
 static func alignment(sig: Dictionary, ideology: Dictionary) -> float:
 	var dot := 0.0
@@ -55,7 +62,9 @@ static func weight(sig: Dictionary, c: Character) -> float:
 	return alignment(sig, c.ideology) * float(c.ideology.get("policy_sensitivity", 50)) / 100.0 \
 		* (1.0 - float(c.attributes.get("pragmatism", 50)) / 100.0)
 
-static func apply(data: DataRepository, state: GameState, sig: Dictionary, label: Variant) -> Array[Change.OfOpinion]:
+## Moves every seated councillor by what a decision stands for. A `monthly` one leaves alone whom a
+## decision of the same name has moved in this month (ActionSignature).
+static func apply(data: DataRepository, state: GameState, sig: Dictionary, label: Variant, monthly := false) -> Array[Change.OfOpinion]:
 	var out: Array[Change.OfOpinion] = []
 	if sig.is_empty():
 		return out
@@ -67,9 +76,19 @@ static func apply(data: DataRepository, state: GameState, sig: Dictionary, label
 		var char_id: String = state.council[seat]
 		var c: Character = state.characters[char_id]
 		var delta := roundi(weight(sig, c) * data.bal("opinion_drift_scale"))
-		if delta == 0:
+		if delta == 0 or (monthly and __moved_this_month(state, c, label)):
 			continue
 		var reason := Msg.make(REASON, {"label": label, "stance": "approves" if delta > 0 else "opposes", "axis": dominant_axis(sig, c.ideology)})
 		c.change_opinion(delta, reason, state.tick)
 		out.append(Change.OfOpinion.new(char_id, delta, reason))
 	return out
+
+
+static func __moved_this_month(state: GameState, c: Character, label: Variant) -> bool:
+	for i in range(c.opinion_log.size() - 1, -1, -1):
+		var entry := c.opinion_log[i]
+		if entry.tick < state.tick:
+			return false
+		if Msg.key_of(entry.reason) == REASON and entry.reason["params"]["label"] == label:
+			return true
+	return false

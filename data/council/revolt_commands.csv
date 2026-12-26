@@ -1,0 +1,3 @@
+faction_id,person,requires,command,notes
+half_brother,char_princess,flag=nora_west,western,"C0-22: the king gave her the west. The regiments raised in the command's provinces (maps/<id>/command_bindings.csv) follow her; an empty command is the one regiment the person serves in"
+half_brother,char_princess,!flag=nora_west,,"she was given something else: the regiment she last led, and no more"

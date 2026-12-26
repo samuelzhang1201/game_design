@@ -48,6 +48,8 @@ placeholders and checks are in `docs/design/I18N.md`.
 | Duke / Lord | 公爵 / 勋爵 | a lord who holds land: 领主 |
 | reeve | 庄头 | a workshop's: 管事 |
 | the chancery | 文书院 | its clerk: 书记官; the clerk who speaks at court: 宫廷书记 |
+| the royal guard / its captain | 禁卫军 / 禁卫队长 | the guard that keeps order in the streets: 卫队 |
+| the deed of resignation | 让位书 | to resign the crown: 让位, never 禅让 or 逊位 |
 | Warchief (Osric's title) | 战争首领 | |
 | King / Queen / Princess | 国王 / 王后 / 公主 | a queen who rules: 女王 |
 | Emperor | 皇帝 | |
@@ -111,9 +113,9 @@ placeholders and checks are in `docs/design/I18N.md`.
 | English | Chinese | Use |
 |---|---|---|
 | province / manor / town | 省份 / 庄园 / 城镇 | town kinds: 都城、城市、要塞、镇、村 |
-| Province / County, Shire / Earldom / Barony / Prefecture (in a province's title) | 省 / 郡 / 伯爵领 / 男爵领 / 府 | after the name with no space: Treton省 |
-| Kingdom of / Empire of (in a realm's title) | 王国 / 帝国 | after the name: Kelvarn王国 |
-| Flood / Plague / Dropsy / Eruption / Avalanche / Fault / Tsunami / Raid / Renegades / Revolters / Proselytism (in a hazard zone's name) | 洪水 / 瘟疫 / 水肿病 / 火山喷发 / 雪崩 / 断层 / 海啸 / 劫掠 / 叛军 / 暴民 / 传教 | after the name with no space: Thatcham洪水 |
+| Province / County, Shire / Earldom / Barony / March / Landgraviate / Lordship (in a province's title) | 省 / 郡 / 伯爵领 / 男爵领 / 边境伯领 / 方伯领 / 领地 | after the name with no space: Treton省 |
+| Kingdom of / Empire of / Khanate of (in a realm's title) | 王国 / 帝国 / 汗国 | after the name: Kelvarn王国 |
+| Flood / Spotted Fever / Yellow Dropsy / Eruption / Avalanche / Landslip / Sea Flood / Raid / Outlaws / Rebels / Preaching (in a hazard zone's name) | 洪水 / 斑疹热 / 黄肿病 / 火山喷发 / 雪崩 / 塌方 / 海水倒灌 / 劫掠 / 匪帮 / 叛民 / 传教 | after the name with no space: Virange洪水 |
 | capital | 都城 | not 首都 |
 | seat | 治所 | of a province or a house; a chair at the council is 席位 |
 | estate | 产业 | what a manor lives on |

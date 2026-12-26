@@ -133,6 +133,24 @@ func test_when_nobody_would_attack_the_side_that_came_to_does() -> void:
 	assert_false(Drawn.fight(f).is_empty(), "and fight")
 
 
+func test_two_units_that_would_both_hold_fight_while_others_attack() -> void:
+	var f := _joined(["infantry", "cavalry"], ["infantry", "infantry"], ["guard_flanks", "charge", "guard_flanks", "turtle"])
+	assert_eq(BattleLines.opposite(f.battle, f.att[0]), f.def[0])
+	var pair := Drawn.pair_of(f, f.att[0])
+	assert_not_null(pair, "the horse attack beside them, and they fight too")
+	if pair == null:
+		return
+	assert_eq([pair.att, pair.def], [f.att[0], f.def[0]])
+	for code: String in [f.att[0], f.def[0]]:
+		assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, code).kind, "hold", "each keeps to its tactic")
+
+
+func test_a_unit_kept_in_reserve_brings_on_no_fight() -> void:
+	var f := _joined(["infantry", "cavalry"], ["infantry", "infantry"], ["guard_flanks", "charge", "guard_flanks", "turtle"])
+	f.battle.ground.reserves[f.att[0]] = {"since_day": f.state.absolute_day(), "reason": Msg.make("battle.reason.keep_distance")}
+	assert_null(Drawn.pair_of(f, f.att[0]))
+
+
 func test_horse_of_the_second_line_ride_at_an_open_flank() -> void:
 	var foot := ["infantry", "infantry", "infantry", "cavalry"]
 	var f := _joined(foot, ["infantry"], ["advance", "advance", "advance", "strike_flank", "turtle"])

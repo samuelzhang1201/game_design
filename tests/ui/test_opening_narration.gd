@@ -50,7 +50,7 @@ func test_continue_walks_every_page_then_the_reign_begins() -> void:
 	assert_true(scene.current_beat() is OpeningNarration.Page)
 	assert_eq(scene.current_beat().speaker, "", "narration is nameless")
 	assert_true(scene.event_popup().is_visible_in_tree(), "the narration lies on the talk sheet")
-	assert_string_contains(scene.said_text(), "ascended to the throne")
+	assert_string_contains(scene.said_text(), "Your father died")
 	# Keep the sheet and its Continue inside the viewport.
 	var panel: PanelContainer = scene.find_child("TalkSheet", true, false)
 	var viewport_h := scene.get_viewport_rect().size.y
