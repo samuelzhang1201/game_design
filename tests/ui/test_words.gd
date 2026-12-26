@@ -97,7 +97,8 @@ const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "o
 	"army.strength.", "army.compass.", "map.town_group.", "map.town_type.", "map.town_works.", "map.province_form.", "map.realm_form.", "ui.skill.", "ui.skill_short.",
 	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.", "aid.occasion.", "ui.talk.opinion_word.", "ui.talk.costs_from.", "hazard.label.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_", "battle.duel.fate.", "battle.duel.worst.", "battle.duel.odds.",
-	"battle.tactic.name.", "battle.tactic.about.", "battle.tactic.foe.", "ui.battle.tactics."]
+	"battle.tactic.name.", "battle.tactic.about.", "battle.tactic.foe.", "ui.battle.tactics.",
+	"siege.tactic."]
 ## The keys that only a save's history still holds, and what holds each (docs/design/I18N.md §3):
 ## they stay in every table, and the code names them no more.
 const RETIRED: Dictionary[String, String] = {
@@ -436,6 +437,8 @@ func test_every_code_word_is_in_the_table() -> void:
 			want.append("battle.tactic.%s.%s" % [part, tactic])
 	for sure: int in 3:
 		want.append("ui.battle.tactics.hint_%d" % sure)
+	for tactic: String in AiDoctrine.SIEGE_TACTICS:
+		want.append("siege.tactic." + tactic)
 	want.append_array(["ui.battle.tactics.strong", "ui.battle.tactics.weak"])
 	for phase: String in BattleOrderRule.PHASES:
 		want.append("battle.phase." + phase)
