@@ -1,0 +1,201 @@
+extends GutTest
+## How a revolt ends (Revolts, data/council/revolt_ends.csv; COUNCIL_SYSTEM.md, "Open revolt"): the lines
+## that decide it, what the story may ask of it and do to it, and what the end closes behind it.
+
+const SuiteData := preload("res://tests/suite_data.gd")
+const Play := preload("res://tests/invasion_play.gd")
+const StateRules := preload("res://tools/state_rules.gd")
+
+const PARTY := "half_brother"
+const CORINA := "char_lady_corina"
+
+var repo: DataRepository
+var s: GameState
+var ours := ""
+var theirs := ""
+
+
+func before_each() -> void:
+	repo = SuiteData.repo()
+	ours = repo.resolve_realm("player_realm")
+	theirs = repo.resolve_realm("rebel_realm")
+	s = SuiteData.campaign(repo, 7)
+	s.tick = 1
+	s.day = 1
+	s.metrics["peasant_contentment"] = 30.0
+	FactionSystem.found(repo, s, PARTY, "conspiracy", 70, [CORINA, "char_lord_edgar"])
+	assert_true(Revolts.open(repo, s, PARTY))
+
+
+func __pass(days: int) -> void:
+	s.day += days
+	while s.day > Calendar.DAYS_PER_TICK:
+		s.day -= Calendar.DAYS_PER_TICK
+		s.tick += 1
+
+
+## Held since today by the other side.
+func __hold(town: String, by: String) -> void:
+	s.occupations[town] = Occupation.make(town, by, ours if by == theirs else theirs, "", s.revolt.host if by == theirs else "",
+		"a test", s.absolute_day(), {})
+
+
+func __towns(realm: String) -> Array:
+	var out := repo.burgs.keys().filter(func(town: String) -> bool:
+		return repo.province_of_burg(town) != "" and MapOwnership.owner_of(repo, s, repo.province_of_burg(town)) == realm)
+	out.sort()
+	return out
+
+
+func __chief_towns() -> Array:
+	return repo.provinces.keys().filter(func(p: String) -> bool: return MapOwnership.owner_of(repo, s, p) == theirs) \
+		.map(func(p: String) -> String: return repo.provinces[p].capital_burg)
+
+
+## How it stands after the day: [verdict, the reason's key].
+func __judged() -> Array:
+	Revolts.step_day(repo, s)
+	return [s.revolt.verdict, Msg.key_of(s.revolt.reason)]
+
+
+func test_every_line_can_be_asked() -> void:
+	assert_eq(repo.revolt_ends.size(), 5)
+	for line in repo.revolt_ends:
+		assert_true(line.verdict in [Revolt.WON, Revolt.LOST], line.end_code)
+		assert_false(TriggerDsl.evaluate(line.requires, s, repo), "%s does not hold on the first day" % line.end_code)
+		for locale: String in ["en", "zh"]:
+			var table: Translation = load("res://locale/%s.po" % locale)
+			assert_ne(String(table.get_message("revolt.reason." + line.end_code)), "", line.end_code)
+	assert_eq(__judged(), ["", ""], "the war goes on")
+
+
+func test_lost_with_the_capital() -> void:
+	__hold(repo.capital_of(ours).code, theirs)
+	assert_eq(__judged(), [Revolt.LOST, "revolt.reason.capital_lost"])
+
+
+func test_lost_with_eight_towns_for_a_month() -> void:
+	var capital := repo.capital_of(ours).code
+	var towns := __towns(ours).filter(func(town: String) -> bool: return town != capital)
+	for i in 7:
+		__hold(towns[i], theirs)
+	__pass(30)
+	assert_eq(__judged()[0], "", "seven are not enough")
+	__hold(towns[7], theirs)
+	__pass(29)
+	assert_eq(__judged()[0], "", "the eighth has not been theirs for a month")
+	__pass(1)
+	assert_eq(__judged(), [Revolt.LOST, "revolt.reason.towns_lost"])
+
+
+## A town the invader took is nobody's in this war.
+func test_the_invaders_towns_are_not_counted() -> void:
+	var raider := repo.resolve_realm("raider_realm")
+	for town: String in __towns(ours):
+		s.occupations[town] = Occupation.make(town, raider, ours, "", "", "a test", s.absolute_day(), {})
+	__pass(60)
+	assert_eq(__judged()[0], "")
+	for town: String in __chief_towns():
+		s.occupations[town] = Occupation.make(town, raider, theirs, "", "", "a test", s.absolute_day(), {})
+	__pass(60)
+	assert_eq(__judged()[0], "", "nor are those of the rebels' land, when he holds them all")
+
+
+func test_won_when_they_have_no_regiment_left() -> void:
+	for code in HostMind.columns_of(s, s.revolt.host):
+		s.foes.erase(code)
+	assert_eq(__judged(), [Revolt.WON, "revolt.reason.no_army"])
+
+
+func test_won_with_a_field_and_their_seat() -> void:
+	__hold(s.revolt.seat, ours)
+	assert_eq(__judged()[0], "", "the seat alone is not the war")
+	HostMind.edit_of(s, s.revolt.host).lost_field(s.absolute_day())
+	assert_eq(__judged(), [Revolt.WON, "revolt.reason.seat_taken"])
+
+
+func test_won_with_all_their_chief_towns() -> void:
+	var towns := __chief_towns()
+	assert_gt(towns.size(), 1)
+	for town: String in towns.slice(1):
+		__hold(town, ours)
+	__pass(10)
+	assert_eq(__judged()[0], "", "one is still theirs")
+	__hold(towns[0], ours)
+	__pass(9)
+	assert_eq(__judged()[0], "")
+	__pass(1)
+	assert_eq(__judged(), [Revolt.WON, "revolt.reason.land_taken"])
+
+
+func test_a_letter_tells_of_the_end() -> void:
+	for verdict: String in [Revolt.WON, Revolt.LOST, Revolt.TERMS]:
+		var before := s.missives.size()
+		s.revolt.verdict = ""
+		Revolts.end(repo, s, verdict, Msg.make("revolt.reason.no_army"))
+		assert_eq(s.missives.size(), before + 1, verdict)
+		var letter: Missive = s.missives[-1]
+		assert_eq([letter.title["key"], letter.facts[0].text["key"]], ["letter.title.revolt_over", "letter.text.revolt_" + verdict])
+
+
+## The town of a province that is the crown's again is no conquest any longer, though his men still stand in it.
+func test_the_crowns_occupation_ends_with_the_war() -> void:
+	var town := s.revolt.seat
+	var code: String = s.regiments.keys().filter(func(c: String) -> bool: return Units.can_fight(repo, s, c) and not Units.is_naval(repo, c, s))[0]
+	Play.place(repo, s, code, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
+	__hold(town, ours)
+	HostSieges.settle_day(repo, s, [])
+	assert_true(s.occupations.has(town))
+	Revolts.end(repo, s, Revolt.WON, "a test")
+	HostSieges.settle_day(repo, s, [])
+	assert_false(s.occupations.has(town))
+	assert_eq(MapOwnership.town_holder(repo, s, town), ours)
+
+
+func test_the_king_knows_the_towns_that_were_his() -> void:
+	for town: String in __towns(theirs):
+		assert_true(ArmyTasks.known_town(repo, s, town), town)
+
+
+func test_what_the_story_can_ask() -> void:
+	var asked := {"revolt=half_brother:open": true, "revolt=half_brother:open:1": false, "revolt=half_brother:won": false,
+		"revolt=nobody:open": false, "faction_in=half_brother:" + CORINA: true, "faction_in=half_brother:char_princess": false,
+		"at_court=" + CORINA: false, "at_court=char_princess": true, "king_with_army": false}
+	for clause: String in asked:
+		assert_eq(TriggerDsl.evaluate(clause, s, repo), asked[clause], clause)
+	s.factions[PARTY].members[CORINA].hidden = true
+	assert_false(TriggerDsl.evaluate("faction_in=half_brother:" + CORINA, s, repo), "nobody has seen her in it")
+	King.edit_of(s).halt(King.FOLLOWING)
+	assert_true(TriggerDsl.evaluate("king_with_army", s, repo))
+	__pass(30)
+	assert_true(TriggerDsl.evaluate("revolt=half_brother:open:1", s, repo))
+	Revolts.end(repo, s, Revolt.TERMS, "a test")
+	assert_true(TriggerDsl.evaluate("revolt=half_brother:terms&!revolt=half_brother:open", s, repo))
+	assert_false(TriggerDsl.evaluate("revolt=half_brother:terms:1", s, repo), "counted from its end")
+
+
+func test_what_the_story_can_do() -> void:
+	var day := s.revolt.day
+	var muster := s.ai_hosts[s.revolt.host].think_day
+	assert_eq(EventEffects.apply("faction_depose:half_brother:he won", s, repo), [] as Array[Effect], "not while it is fought")
+	EventEffects.apply("revolt_start:3", s, repo)
+	assert_eq([s.revolt.day, s.ai_hosts[s.revolt.host].think_day], [day - 3, muster - 3])
+	EventEffects.apply("revolt_end:lost:he signed", s, repo)
+	assert_eq([s.revolt.verdict, s.revolt.reason], [Revolt.LOST, "he signed"])
+	assert_eq(EventEffects.apply("revolt_end:won:too late", s, repo), [] as Array[Effect])
+	FactionCourse.settle_month(repo, s)
+	assert_eq(s.factions[PARTY].stage, FactionCourse.OPEN_REVOLT, "it has won, and does not fall back")
+	EventEffects.apply("faction_depose:half_brother:he won", s, repo)
+	assert_eq(s.factions[PARTY].stage, "deposition")
+	assert_true(TriggerDsl.evaluate("faction>=half_brother:deposition", s, repo))
+	FactionCourse.settle_month(repo, s)
+	assert_eq(s.factions[PARTY].stage, "deposition")
+	assert_eq(StateRules.broken(repo, s, false), [] as Array[String])
+
+
+func test_the_story_opens_it() -> void:
+	s = SuiteData.campaign(repo, 7)
+	assert_eq(EventEffects.apply("revolt_open:half_brother", s, repo), [] as Array[Effect], "nobody is in arms")
+	FactionSystem.found(repo, s, PARTY, "conspiracy", 70, [CORINA])
+	assert_eq(EventEffects.apply("revolt_open:half_brother", s, repo).size(), 1)
+	assert_true(s.revolt.is_open())

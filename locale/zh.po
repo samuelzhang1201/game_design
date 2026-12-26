@@ -16117,6 +16117,12 @@ msgstr "报告"
 msgid "letter.label.result"
 msgstr "结果"
 
+msgid "letter.label.revolt_over"
+msgstr "战事已了"
+
+msgid "letter.label.revolt_why"
+msgstr "缘由"
+
 msgid "letter.label.scouts"
 msgstr "斥候"
 
@@ -16420,6 +16426,15 @@ msgstr "{character}"
 msgid "letter.text.regiment_at"
 msgstr "{regiment}（{place}）"
 
+msgid "letter.text.revolt_lost"
+msgstr "国王败了。"
+
+msgid "letter.text.revolt_terms"
+msgstr "双方议和。起兵的土地重归王室，各部归营。"
+
+msgid "letter.text.revolt_won"
+msgstr "国王胜了。起兵的土地重归王室，叛军余部各自归营。"
+
 msgid "letter.the_field"
 msgstr "战场"
 
@@ -16485,6 +16500,9 @@ msgstr "劫掠：{who}"
 
 msgid "letter.title.receipt"
 msgstr "回执 — {regiment}"
+
+msgid "letter.title.revolt_over"
+msgstr "叛乱终结——{faction}"
 
 msgid "letter.title.rivals"
 msgstr "{character}与{character_to}成了对手"
@@ -18899,11 +18917,26 @@ msgstr "为时已晚：{kingdom}的后备军将于{date}出发，届时连续足
 msgid "record.caught_skimming"
 msgstr "第 {year} 年{season}，私吞{flow}被抓（{gold} 金）"
 
+msgid "revolt.reason.capital_lost"
+msgstr "叛军攻下了都城"
+
+msgid "revolt.reason.land_taken"
+msgstr "起兵各省的主城都已落入国王手中"
+
 msgid "revolt.reason.leaderless"
 msgstr "叛军再没有人领头"
 
+msgid "revolt.reason.no_army"
+msgstr "叛军再没有能打仗的部队"
+
 msgid "revolt.reason.nobody_left"
 msgstr "起兵的家族都已罢兵回家"
+
+msgid "revolt.reason.seat_taken"
+msgstr "叛军野战落败，集结的城也被攻下"
+
+msgid "revolt.reason.towns_lost"
+msgstr "叛军占去了太多城镇"
 
 msgid "siege.history.alloc_cut"
 msgstr "{town}之围仅剩 {men} 人：{tactic}由 {from} 减至 {to}"

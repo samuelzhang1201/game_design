@@ -235,7 +235,7 @@ That last one is the sharpest tool in the box. Executing a troublesome noble sol
 
 ## Factions
 
-*Built as far as conspiracy, for one faction, Tomas's* (`FactionSystem`, `GameState.factions`; #1120, #1132, #1145, #1231). The king's two orders against it are built too (`FactionOrders`). Open revolt is built in the kernel but for its end, and is not yet brought about by the game ("Open revolt", below). Not built: a faction that forms by itself, and stage 6. PRD §6 Steps 5 and 7 schedule them.
+*Built as far as conspiracy, for one faction, Tomas's* (`FactionSystem`, `GameState.factions`; #1120, #1132, #1145, #1231). The king's two orders against it are built too (`FactionOrders`). Open revolt is built in the kernel, and is not yet brought about by the game ("Open revolt", below). Not built: a faction that forms by itself, and stage 6. PRD §6 Steps 5 and 7 schedule them.
 
 A faction has a row in `data/council/factions.csv`: its leader, and the highest stage it may stand at (`stage_cap`). `data/council/faction_beats.csv` names the story branch it brings before the council at a stage, and the month before which it does not. An event founds it (`PROLOGUE_ACTS.md` §7.3). To come: factions form when the kernel detects ≥2 characters sharing a grievance axis, with `loyalty` below threshold and `ambition` above it; a `kin_of_king` or `amb_ruthless` character can seed one alone.
 
@@ -285,7 +285,7 @@ Both spend from `order_costs.csv` as every order does: the bargain 2 influence, 
 
 ### Open revolt
 
-*Built: the rising, the rebels' host, who comes home, and what an end leaves (`Revolts`, `EnemyMuster`, `GameState.revolt`; #1232). Not built: the lines that say when the war is won or lost. No reign meets a revolt yet: a faction's `stage_cap` stops before it.*
+*Built in the kernel (`Revolts`, `EnemyMuster`, `GameState.revolt`; #1232). Not built: its scenes (#1233). No reign meets a revolt yet: a faction's `stage_cap` stops before it.*
 
 A faction takes up arms by its houses, on one day, and no die is thrown.
 
@@ -298,7 +298,19 @@ A faction takes up arms by its houses, on one day, and no die is thrown.
 - **The parting**: a loyal regiment that camps beside rebels that morning marches out for the nearest town of the crown's, and meets no battle for 5 days (`revolt_parting_days`). One on the march, in a battle or in a siege stays at what it does. The letter of the rising names them all: who has marched out and until which day he is safe, and who still stands beside rebels.
 - **Their host** makes war by the raiders' rules (`GAME_RULES.md`, "The enemy"), with a doctrine of its own (role `rebel` in `ai_doctrines.csv`): it wants towns, never plunder, and the capital draws it most. It gathers at the seat for 10 days (`muster_days`) and sets out. Its own land feeds it. **It does not go away**: hungry, or with nothing worth taking in reach, it comes home and gathers again; beaten, it comes home too, takes heart there (1 morale a day, `muster_morale_day`) and sets out again when its columns stand at 50 on the mean (`muster_morale`). In trial runs against a king who gave no orders it stood before the capital about every six weeks, each time with somewhat fewer men. It offers no terms between the lines and cares nothing for the invader, nor he for it.
 - **While it lasts** commitment moves as before, but the faction's stage stands still, nobody new is drawn in, and the king's two orders against it are refused. A house whose last open member leaves goes home the same day with its land and what is left of its men, and its people are at court again.
-- **The end**: when the last house has gone home or nobody leads the faction, the crown has won. Won or on terms, the land is the crown's again at once, and each regiment once it is out of battle. Lost, nothing moves back.
+- **The end** is asked every day, after the day's sieges. The crown has won when the last house has gone home or nobody leads the faction. Beside that the lines of `data/council/revolt_ends.csv` decide, the first that holds *(tune)*:
+
+  | | Line |
+  |---|---|
+  | lost | the rebels hold the capital |
+  | lost | they hold 8 towns that they took from the crown, each for 30 days |
+  | won | they have no column left that can fight |
+  | won | their host was beaten in the field since it last set out, and the crown holds the town they muster at |
+  | won | the crown holds the chief town of every province that rose, each for 10 days |
+
+  A town the invader holds counts for neither side. A war may also end by an answer of the king's, on terms or by his signature.
+- **What it leaves**: a letter says how it ended and why. Won or on terms, the land is the crown's again at once, each side leaves the towns it took, and each regiment comes home once it is out of battle. Lost, nothing moves back, and the faction keeps its stage until the story sets it to deposition.
+- **What the king knows**: the towns that rose were his the day before, so he knows them as he did, and needs no report to send his men there.
 
 ### The Spymaster's inquiry
 

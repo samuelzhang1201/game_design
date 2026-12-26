@@ -61,6 +61,15 @@ static func faction_stage(repo: DataRepository, state: GameState, faction: Strin
 		Msg.make("letter.title.faction", {"faction": repo.factions[faction].named()}), facts)
 
 
+## How the revolt ended and why (Revolts.end). About the faction.
+static func revolt_over(repo: DataRepository, state: GameState) -> Missive:
+	var facts: Array[Missive.Fact] = [
+		Missive.Said.new("verdict", Msg.make("letter.label.revolt_over"), Msg.make("letter.text.revolt_" + state.revolt.verdict)),
+		Missive.Said.new("reason", Msg.make("letter.label.revolt_why"), state.revolt.reason)]
+	return Missive.new("faction", "truth", state.absolute_day(), MapTarget.faction(state.revolt.faction),
+		Msg.make("letter.title.revolt_over", {"faction": repo.factions[state.revolt.faction].named()}), facts)
+
+
 ## The king's regiments that stand `beside` rebels on the day they rise (Revolts): those that `parted`
 ## from them, and to which day those rebels let them go, and those that still stand there.
 static func beside_rebels(repo: DataRepository, state: GameState, beside: Array, parted: Array[String], until: int) -> Array[Missive.Fact]:

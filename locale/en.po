@@ -16538,6 +16538,12 @@ msgstr "Report"
 msgid "letter.label.result"
 msgstr "Result"
 
+msgid "letter.label.revolt_over"
+msgstr "The war is over"
+
+msgid "letter.label.revolt_why"
+msgstr "Why"
+
 msgid "letter.label.scouts"
 msgstr "Scouts"
 
@@ -16931,6 +16937,15 @@ msgstr "{character}"
 msgid "letter.text.regiment_at"
 msgstr "{regiment} ({place})"
 
+msgid "letter.text.revolt_lost"
+msgstr "The king has lost."
+
+msgid "letter.text.revolt_terms"
+msgstr "Both sides have agreed on terms. The land that rose is the crown's again, and its regiments come home."
+
+msgid "letter.text.revolt_won"
+msgstr "The king has won. The land that rose is the crown's again, and what is left of its regiments comes home."
+
 msgid "letter.the_field"
 msgstr "the field"
 
@@ -17015,6 +17030,9 @@ msgstr "Plunder: {who}"
 
 msgid "letter.title.receipt"
 msgstr "Receipt — {regiment}"
+
+msgid "letter.title.revolt_over"
+msgstr "The end of the revolt — {faction}"
 
 msgid "letter.title.rivals"
 msgstr "{character} and {character_to} have become rivals"
@@ -19586,11 +19604,26 @@ msgstr "Too late: {kingdom}'s reserve host sets out on {date}, before the tribut
 msgid "record.caught_skimming"
 msgstr "Caught skimming {flow}, {season} of year {year} ({gold} gold)"
 
+msgid "revolt.reason.capital_lost"
+msgstr "the rebels have taken the capital"
+
+msgid "revolt.reason.land_taken"
+msgstr "the chief town of every province that rose is in the king's hands"
+
 msgid "revolt.reason.leaderless"
 msgstr "nobody was left to lead the revolt"
 
+msgid "revolt.reason.no_army"
+msgstr "the rebels have no regiment left to fight with"
+
 msgid "revolt.reason.nobody_left"
 msgstr "every house that rose had gone home"
+
+msgid "revolt.reason.seat_taken"
+msgstr "their host was beaten in the field and the town they mustered at taken"
+
+msgid "revolt.reason.towns_lost"
+msgstr "the rebels hold too much of the realm"
 
 msgid "siege.history.alloc_cut"
 msgstr "siege of {town} down to {men} men: {tactic} cut from {from} to {to}"
