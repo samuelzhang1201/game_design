@@ -17,11 +17,11 @@ extends Node3D
 const MATERIAL := preload("res://scenes/map3d/materials/sward.tres")
 const ROWS := 40          ## a tile is this many tufts a side
 const BLADE_M := 12.0     ## over the ground's highest point in a tile: the tallest corn, and to spare
-## The tiles made in one frame, at most, but for what a jump has in sight.
+## The tiles made in one frame, at most, but for those a jump has in view.
 const TILES_A_FRAME := 40
 const JUMP_M := 400.0     ## the eye moved this far in a frame: another place
 const TO_BAND := 0.2      ## the share of a level's reach its blades shrink over (sward.gdshader's to_band)
-const PROBES := 6         ## a tile's ground is read at this many points a side
+const PROBES := 6         ## a tile's ground is read at this many points a side, at most
 const REGION_MAP_SIZE := 32  ## Terrain3D's regions a side (its shader's _region_map_size)
 
 var ctx: Map3DContext
@@ -54,6 +54,8 @@ class Level:
 	var side := 0.0  ## a tile's, metres
 	var from := 0.0  ## metres from the eye
 	var to := 0.0
+	var probes := PROBES  ## a side; no closer together than the ground's own points
+	var round_eye: Array[Vector2i] = []  ## `wanted` of an eye on the tile (0, 0)
 	var tiles: Dictionary[Vector2i, MeshInstance3D] = {}  ## null where nothing grows
 	var eye := Vector2i.ZERO  ## the tile the eye was over when they were laid
 	var whole := false  ## every tile in reach of it is laid
@@ -123,9 +125,10 @@ func _process(_delta: float) -> void:
 		_eye = Vector3.INF
 		return
 	var bare_moved := _bare.follow(Vector2(eye.x, eye.z), reach)
-	# the first look and a jump lay at once each level that stands in sight; the rest, and a
+	# the first look and a jump lay at once the tiles in view, and those alone; the rest, and a
 	# moving view, a few tiles a frame
 	var jumped := not _eye.is_finite() or _eye.distance_to(eye) > JUMP_M
+	var frame := cam.camera.get_frustum() if jumped else ([] as Array[Plane])
 	_eye = eye
 	var weather := {}
 	if _weather != null and _weather.turns() != _turns:
@@ -137,8 +140,8 @@ func _process(_delta: float) -> void:
 			_maps = _weather.maps()
 	var left := TILES_A_FRAME
 	for level in by_need(_levels, height):
-		if jumped and in_sight(level.to, height):
-			__lay(level, Vector2(eye.x, eye.z), 1 << 30)
+		if jumped:
+			__lay_in_view(level, eye, frame if in_sight(level.to, height) else ([] as Array[Plane]))
 		else:
 			left = __lay(level, Vector2(eye.x, eye.z), left)
 		var mat := level.mat
@@ -189,7 +192,8 @@ func __make_levels() -> void:
 		mat.set_shader_parameter("from_m", 0.0 if _levels.is_empty() else row.from_m)
 		mat.set_shader_parameter("to_m", to)
 		var min_h := 0.0 if _levels.is_empty() else row.min_blade_h
-		var lay := __lay_for(gap, min_h, wanted(Vector2.ZERO, gap * ROWS, to).size(), float(mat.get_shader_parameter("row_m")))
+		var round_eye := wanted(Vector2.ZERO, gap * ROWS, to)
+		var lay := __lay_for(gap, min_h, round_eye.size(), float(mat.get_shader_parameter("row_m")))
 		for i in lay.textures.size():
 			mat.set_shader_parameter("d%d" % i, lay.textures[i])
 		mat.set_shader_parameter("cols", Map3DSwardLay.COLS)
@@ -205,6 +209,8 @@ func __make_levels() -> void:
 		level.side = gap * ROWS
 		level.from = 0.0 if _levels.is_empty() else row.from_m * 0.8
 		level.to = to
+		level.round_eye = round_eye
+		level.probes = probes_for(level.side, float(ctx.terrain.get("vertex_spacing")))
 		_levels.append(level)
 
 
@@ -242,24 +248,42 @@ func __pack_origin() -> Vector2:
 	return Vector2(float(origin[0]), float(origin[1]))
 
 
+## After a jump to `eye`: take up the `level`'s tiles out of its reach, and lay those that may show
+## a blade through `frame` (the camera's planes; none: lay none). `__lay` lays the rest from the next
+## frame on.
+func __lay_in_view(level: Level, eye: Vector3, frame: Array[Plane]) -> void:
+	var want := __take_up(level, Vector2(eye.x, eye.z))
+	level.whole = false
+	if frame.is_empty():
+		return
+	for key: Vector2i in want:
+		if level.tiles.has(key):
+			continue
+		var middle := (Vector2(key) + Vector2.ONE * 0.5) * level.side
+		if in_view(Vector3(middle.x, ctx.height_at(middle), middle.y), level.side, level.from, level.to, eye, frame):
+			level.tiles[key] = __tile(level, key)
+
+
+## Whether a tile `side` metres wide with its ground's `middle` there may show a blade through
+## `frame` (a camera's planes, facing out) to an `eye` its level is drawn `from` and `to` metres off.
+## It is judged as a ball that holds the tile on any slope up to 45 degrees.
+static func in_view(middle: Vector3, side: float, from: float, to: float, eye: Vector3, frame: Array[Plane]) -> bool:
+	var reach := side + BLADE_M
+	var off := eye.distance_to(middle)
+	if off - reach > to or off + reach < from:
+		return false
+	for plane in frame:
+		if plane.distance_to(middle) > reach:
+			return false
+	return true
+
+
 ## Lay the `level`'s tiles within its reach of `eye` (world XZ), nearest first and `left` new ones
 ## at most, and take up those out of it; what is left of `left`.
 func __lay(level: Level, eye: Vector2, left: int) -> int:
-	var at := Vector2i((eye / level.side).floor())
-	if level.eye == at and level.whole:
+	if level.eye == Vector2i((eye / level.side).floor()) and level.whole:
 		return left
-	level.eye = at
-	var want := wanted(eye, level.side, level.to)
-	var keep := {}
-	for key: Vector2i in want:
-		keep[key] = true
-	for key: Vector2i in level.tiles.keys():
-		if not keep.has(key):
-			var gone := level.tiles[key]
-			if gone != null:
-				level.lay.give_back(int(gone.get_meta("slot")))
-				gone.queue_free()
-			level.tiles.erase(key)
+	var want := __take_up(level, eye)
 	level.whole = true
 	for key: Vector2i in want:
 		if level.tiles.has(key):
@@ -270,6 +294,26 @@ func __lay(level: Level, eye: Vector2, left: int) -> int:
 		left -= 1
 		level.tiles[key] = __tile(level, key)
 	return left
+
+
+## Take up the `level`'s tiles out of its reach of `eye` (world XZ); those within it, laid or not,
+## nearest first.
+func __take_up(level: Level, eye: Vector2) -> Array[Vector2i]:
+	level.eye = Vector2i((eye / level.side).floor())
+	var want: Array[Vector2i] = []
+	for step in level.round_eye:
+		want.append(level.eye + step)
+	var keep := {}
+	for key: Vector2i in want:
+		keep[key] = true
+	for key: Vector2i in level.tiles.keys():
+		if not keep.has(key):
+			var gone := level.tiles[key]
+			if gone != null:
+				level.lay.give_back(int(gone.get_meta("slot")))
+				gone.queue_free()
+			level.tiles.erase(key)
+	return want
 
 
 ## The tiles of a grid `side` metres wide that may hold a blade within `to` metres of
@@ -288,6 +332,12 @@ static func wanted(eye: Vector2, side: float, to: float) -> Array[Vector2i]:
 	return out
 
 
+## The points a side at which a tile `side` metres wide is read, on ground whose own points are
+## `spacing` metres apart: one for each of them, up to PROBES.
+static func probes_for(side: float, spacing: float) -> int:
+	return clampi(ceili(side / spacing) + 1, 2, PROBES)
+
+
 ## One tile, its box on the ground under it; null where nothing grows.
 func __tile(level: Level, key: Vector2i) -> MeshInstance3D:
 	var side := level.side
@@ -296,9 +346,11 @@ func __tile(level: Level, key: Vector2i) -> MeshInstance3D:
 	var low := INF
 	var high := -INF
 	var grows := false
-	for a in PROBES:
-		for b in PROBES:
-			var p := Vector3(from.x + a * side / (PROBES - 1), 0.0, from.y + b * side / (PROBES - 1))
+	var probes := level.probes
+	var step := side / (probes - 1)
+	for a in probes:
+		for b in probes:
+			var p := Vector3(from.x + a * step, 0.0, from.y + b * step)
 			var h: float = data.call("get_height", p)
 			if is_nan(h):
 				continue
@@ -321,7 +373,7 @@ func __tile(level: Level, key: Vector2i) -> MeshInstance3D:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.position = Vector3(from.x, low, from.y)
 	# the ground may rise and fall a little more between two probes
-	var slack := side / (PROBES - 1) * 0.25
+	var slack := step * 0.25
 	node.custom_aabb = AABB(Vector3(-BLADE_M, -slack, -BLADE_M),
 		Vector3(side + BLADE_M * 2.0, high - low + slack * 2.0 + BLADE_M, side + BLADE_M * 2.0))
 	# no work for a tile wholly nearer or farther than its level is drawn at
