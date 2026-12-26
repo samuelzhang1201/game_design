@@ -264,6 +264,8 @@ var concerns: Array[ConcernRule] = []
 var arc_beats: Array[ArcBeat] = []
 ## Who can be asked to which empty seat (CouncilSeats), in the order they are put forward.
 var candidates: Array[SeatCandidate] = []
+## The people the chapter's scenes need, by person: each row a way that need ends (StoryPeople).
+var story_needs: Dictionary[String, Array] = {}
 ## The factions (FactionSystem), by faction_id, and the stages one can stand at, by stage_code,
 ## the first first.
 var factions: Dictionary[String, FactionRule] = {}
