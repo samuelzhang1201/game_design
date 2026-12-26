@@ -284,6 +284,8 @@ var faction_beats: Array[FactionBeat] = []
 ## Who follows a rebel (Revolts): the regiments, and the kin who leave the court with them.
 var revolt_commands: Array[RevoltCommand] = []
 var revolt_kin: Array[RevoltKin] = []
+## The lines at which a revolt is won or lost, in the order they are asked.
+var revolt_ends: Array[RevoltEnd] = []
 ## The claims nobody believes, by rule_code, in the order they are asked (WorldRules).
 var world_rules: Dictionary[String, WorldRule] = {}
 ## event_id -> scene prose from game_story/RANDOM_EVENTS.md (see StorySource), with

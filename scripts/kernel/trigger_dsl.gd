@@ -208,6 +208,45 @@ static func _clause(c: String, state: GameState, data: DataRepository, figures: 
 		var led := c.substr(14).split(":")
 		return led.size() == 2 and HostMind.hosts_in(data, state, led[1]).any(func(h: String) -> bool:
 			return led[0] in state.ai_hosts[h].field_held_by)
+	if c.begins_with("revolt="):
+		# revolt=<faction>:<open|won|lost|terms>[:<months>] — it is in arms, or its war
+		# ended so, and that for so many months at least
+		var war := c.substr(7).split(":")
+		if war.size() < 2 or not war[1] in ["open", Revolt.WON, Revolt.LOST, Revolt.TERMS]:
+			push_error("TriggerDsl: no such end of a revolt: " + c)
+			return false
+		return Revolts.stands(state, war[0], war[1], int(war[2]) if war.size() > 2 else 0)
+	if c == "rebels_in_arms":
+		return Revolts.is_in_arms(data, state)
+	if c == "rebels_beaten":
+		return Revolts.is_beaten(state)
+	if c == "realm_waits_no_longer":
+		return state.revolt != null and RevoltClock.days_left(data, state) <= 0
+	if c == "rebels_hold=capital":
+		var capital := data.capital_of(data.resolve_realm("player_realm"))
+		return capital != null and capital.code in Revolts.towns_taken(data, state, 0)
+	if c.begins_with("rebels_hold>="):
+		# rebels_hold>=<n>[:<days>] — so many towns taken from the crown, each held so long
+		var many := c.substr(13).split(":")
+		return Revolts.towns_taken(data, state, int(many[1]) if many.size() > 1 else 0).size() >= int(many[0])
+	if c.begins_with("crown_holds="):
+		# crown_holds=<seat|chief_towns>[:<days>] — the rebels' seat, or the chief town of
+		# every province that rose, taken by the crown and each held so long
+		var what := c.substr(12).split(":")
+		var for_days := int(what[1]) if what.size() > 1 else 0
+		if what[0] == "seat":
+			return Revolts.seat_is_taken(data, state, for_days)
+		if what[0] == "chief_towns":
+			return Revolts.chief_towns_are_taken(data, state, for_days)
+	if c.begins_with("faction_in="):
+		# faction_in=<faction>:<character id> — that person stands in it now, for all to see
+		var joined: Faction = state.factions.get(c.substr(11).get_slice(":", 0))
+		var person_in := c.get_slice(":", 1)
+		return joined != null and joined.stands() and joined.members.has(person_in) and not joined.members[person_in].hidden
+	if c.begins_with("at_court="):
+		return FactionSystem.at_court(state, c.substr(9))
+	if c == "king_with_army":
+		return state.king_state.travel_state == King.FOLLOWING
 	var line := metric_line(c)
 	if line != null:
 		return line.holds(state, figures)
