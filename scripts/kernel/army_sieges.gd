@@ -102,8 +102,22 @@ static func day(repo: DataRepository, state: GameState, task: ArmyTask, code: St
 		ArmyTasks.stop_travel(state, code)
 		__say(member, ArmyTask.Member.FAILED, Msg.make("army.task.siege_unreachable", {"town": town}))
 		return
+	if __kept_out_by_a_fellow(repo, state, entry, town):
+		ArmyGround.put(entry, camp)
+		entry.march.unset("travel_task_id")
+		__say(member, ArmyTask.Member.BESIEGING, Msg.make("army.task.besieging", {"town": town}))
+		return
 	__march(repo, state, task, code, entry, camp)
 	__say(member, ArmyTask.Member.TRAVELLING, Msg.make("army.task.siege_travelling", {"town": town}))
+
+
+## Whether the unit was halted on the road by one that already besieges `town`: where a town has a
+## single road, the first camp on it would keep all who come after out of the siege. It takes its camp
+## round the town then, as a host's column does (ArmyMarch.spread_foe).
+static func __kept_out_by_a_fellow(repo: DataRepository, state: GameState, entry: Regiment, town: String) -> bool:
+	var before := entry.march.halted_by
+	return entry.order == ArmySystem.ORDER_GARRISON and before != "" and ArmyTasks.besieging(state, before) == town \
+		and SiegeGround.deployed_at(repo, state, before, town)
 
 
 ## The town is no enemy's now. Where the crown has taken it, those who stand before it camp by it,
