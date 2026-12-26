@@ -42,9 +42,10 @@ static func read_lines(path: String, build: Callable) -> bool:
 		if cells.size() == 1 and cells[0].strip_edges() == "":
 			continue
 		line.take(n + 1, cells)
-		if DataRepository.last_error == "":
+		if line.error == "":
 			build.call(line)
-		if DataRepository.last_error != "":
+		if line.error != "":
+			DataRepository.last_error = line.error
 			return false
 	return true
 

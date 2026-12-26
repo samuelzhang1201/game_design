@@ -76,7 +76,6 @@ static func art(cells: Dictionary) -> FigureArt:
 		"pivot": "", "torch": ""}
 	row.merge(cells, true)
 	var line := CsvLine.new("a test's art", PackedStringArray(row.keys()))
-	DataRepository.last_error = ""
 	line.take(2, PackedStringArray(row.values()))
 	return FigureArt.of(line)
 

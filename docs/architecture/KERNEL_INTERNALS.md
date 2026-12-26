@@ -138,7 +138,8 @@ each column is in, and answers what its readers would work out from it (`Burg.wo
 `static func of(line: CsvLine)` builds it while the file is read (`DataCsv.read_lines`):
 
 - Each getter of `CsvLine` converts and checks one cell. A missing column or a wrong cell
-  ends the loading, and `DataRepository.last_error` names the file, the row and the column.
+  ends the loading: the line keeps the file, the row and the column in its own `error`, and
+  `DataCsv.read_lines` hands it on to `DataRepository.last_error`.
 - The object is made once and never written again. It is not a `StateRecord`: it has no
   `edit_of` and no saved form, and a thread may read it. What changes in play is the state's
   (`MapOwnership`, `WorldLedger`).

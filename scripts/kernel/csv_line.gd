@@ -2,10 +2,11 @@ class_name CsvLine
 extends RefCounted
 ## One line of a table while the object of its row is built from it (DataCsv.read_lines): each
 ## getter takes a column's name and gives the cell as what it is. A column the file does not
-## have, and a cell that is not what the getter asks for, end the loading:
-## DataRepository.last_error then names the file, the row and the column. A column nobody asks
-## for is a note to whoever writes the table.
+## have, and a cell that is not what the getter asks for, end the loading: `error` then names the
+## file, the row and the column. A column nobody asks for is a note to whoever writes the table.
 
+## The first thing wrong with the line, "" while there is none.
+var error := ""
 var __file := ""
 var __row := 1
 var __columns: Dictionary[String, int] = {}
@@ -23,7 +24,7 @@ func take(row: int, cells: PackedStringArray) -> void:
 	__row = row
 	__cells = cells
 	if cells.size() != __columns.size():
-		DataRepository.last_error = "%s row %d: expected %d columns, got %d" % [__file, row, __columns.size(), cells.size()]
+		error = "%s row %d: expected %d columns, got %d" % [__file, row, __columns.size(), cells.size()]
 
 
 func text(column: String) -> String:
@@ -85,5 +86,5 @@ func point(x_column: String, y_column: String) -> Vector2:
 
 ## Ends the loading at this line. The first thing wrong is the one told.
 func wrong(column: String, why: String) -> void:
-	if DataRepository.last_error == "":
-		DataRepository.last_error = "%s row %d, column %s: %s" % [__file, __row, column, why]
+	if error == "":
+		error = "%s row %d, column %s: %s" % [__file, __row, column, why]
