@@ -22,7 +22,13 @@ func _commander() -> Node:
 
 
 func _dye(figure: Node) -> Color:
-	return _mesh(figure).get_instance_shader_parameter("realm_tint")
+	var body := _mesh(figure).get_surface_override_material(0)
+	return (body.next_pass as ShaderMaterial).get_shader_parameter("realm_tint")
+
+
+## The overlay in the colour of `realm`, as his body's next pass wears it.
+func _dyed(repo: DataRepository, realm: String) -> Material:
+	return Map3DUnitDress.dyed(_overlay(), Map3DUnitDress.tint_of(repo, realm))
 
 
 func _overlay() -> ShaderMaterial:
@@ -79,7 +85,7 @@ func test_the_trapper_is_a_second_pass_at_the_cavalrys_anchor() -> void:
 	var trapper := coat.next_pass as ShaderMaterial
 	assert_not_null(trapper, "the coat's overlay passes on to the trapper's")
 	if trapper == null: return
-	assert_same(trapper.shader, coat.shader, "the same shader, so the mesh's one `realm_tint` colours both")
+	assert_same(trapper.shader, coat.shader, "the same shader, so one `realm_tint` colours both")
 	for key: String in ["albedo_atlas", "mr_atlas", "normal_atlas"]:
 		assert_same(trapper.get_shader_parameter(key), coat.get_shader_parameter(key), key)
 	assert_eq((trapper.get_shader_parameter("tunic_mask") as Texture2D).resource_path, DIR + "commander_trapper_mask.png")
@@ -100,7 +106,9 @@ func test_the_trapper_is_a_second_pass_at_the_cavalrys_anchor() -> void:
 	var he := _commander()
 	Map3DCommanderFigure.set_tint(he, repo, repo.resolve_realm("player_realm"))
 	var body := _mesh(he).get_surface_override_material(0)
-	assert_same(body.next_pass.next_pass, trapper, "body, coat overlay, trapper overlay")
+	var worn := body.next_pass.next_pass as ShaderMaterial
+	assert_same(worn.get_shader_parameter("tunic_mask"), trapper.get_shader_parameter("tunic_mask"), "body, coat overlay, trapper overlay")
+	assert_eq(worn.get_shader_parameter("realm_tint"), _dye(he), "the trapper in the coat's colour")
 	assert_null(_mesh(he).get_surface_override_material(1).next_pass, "the banner's cloth takes no pass")
 
 
@@ -121,7 +129,7 @@ func test_each_realms_commander_wears_his_soldiers_dye_on_his_body_only() -> voi
 	var worn := _mesh(a).get_surface_override_material(0) as BaseMaterial3D
 	assert_ne(worn, plain, "a copy: the scene's own material is never written to")
 	assert_null(plain.next_pass, "the scene's body has no tint of its own")
-	assert_same(worn.next_pass, _overlay(), "the overlay is the body surface's next pass")
+	assert_same(worn.next_pass, _dyed(repo, crown), "the overlay is the body surface's next pass")
 	assert_same(worn.albedo_texture, (plain as BaseMaterial3D).albedo_texture, "otherwise the scene's body")
 	assert_null(_mesh(a).material_overlay, "never an overlay on the whole mesh: it would paint the mask across the flag")
 	assert_same(_mesh(a).get_surface_override_material(1), cloth, "the cloth keeps its flag material")
@@ -129,13 +137,14 @@ func test_each_realms_commander_wears_his_soldiers_dye_on_his_body_only() -> voi
 	assert_eq(_dye(a), _soldiers_dye(repo, crown), "the crown's commander wears the crown's soldiers' dye")
 	assert_eq(_dye(b), _soldiers_dye(repo, raider), "the raiders' commander wears theirs")
 	assert_ne(_dye(a), _dye(b), "two realms, two colours")
-	assert_same(_mesh(b).get_surface_override_material(0), worn, "every commander shares the one dyed body")
+	var theirs := _mesh(b).get_surface_override_material(0)
+	assert_same(_mesh(c).get_surface_override_material(0), worn, "one realm's commanders share one dyed body")
 	assert_eq(_dye(c), _dye(a), "two commanders of one realm wear one colour")
 	# a realm with no palette colour (MapPalette.FALLBACK) has no dye: the model's own coat
 	assert_eq(MapPalette.color_of(repo, ""), MapPalette.FALLBACK)
 	Map3DCommanderFigure.set_tint(a, repo, "")
 	assert_same(_mesh(a).get_surface_override_material(0), plain, "no colour: the scene's own body again")
-	assert_same(_mesh(b).get_surface_override_material(0), worn, "the others keep theirs")
+	assert_same(_mesh(b).get_surface_override_material(0), theirs, "the others keep theirs")
 
 
 func test_on_the_map_the_crowns_commanders_share_their_soldiers_colour() -> void:
@@ -156,7 +165,7 @@ func test_on_the_map_the_crowns_commanders_share_their_soldiers_colour() -> void
 	assert_gt(bodies.size(), 1, "the fixture has several commanded crown units")
 	for body: Material in bodies:
 		assert_same(body, bodies[0], "one realm's commanders share one material")
-		assert_same(body.next_pass, _overlay())
+		assert_same(body.next_pass, _dyed(repo, crown))
 	assert_eq(SaveLoad.state_hash(state), frozen, "drawing only: nothing is saved")
 
 
@@ -192,6 +201,7 @@ func test_the_torch_in_his_hand_is_not_dyed() -> void:
 	he.move_child(torch, 0)
 	Map3DCommanderFigure.set_tint(he, repo, repo.resolve_realm("player_realm"))
 	assert_null(torch.get_surface_override_material(0), "the torch keeps its own look")
-	assert_null(torch.get_instance_shader_parameter("realm_tint"))
-	assert_eq((Map3DUnits.meshes(he)[1] as MeshInstance3D).get_instance_shader_parameter("realm_tint"),
+	assert_null(torch.material_overlay)
+	var coat := (Map3DUnits.meshes(he)[1] as MeshInstance3D).get_surface_override_material(0)
+	assert_eq((coat.next_pass as ShaderMaterial).get_shader_parameter("realm_tint"),
 		_soldiers_dye(repo, repo.resolve_realm("player_realm")), "and he wears his realm's colour")

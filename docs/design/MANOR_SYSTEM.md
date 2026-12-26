@@ -202,6 +202,12 @@ buildings and town together) for the ECONOMY column.
 The card shows "Chief good" and one `WORK <focus> â€” N gold` button per
 allowed focus it does not work; the Manor Master's tooltip names it.
 
+### 5b-1. A province's road
+
+The king can build one road in each province of the realm (`BUILD_ECONOMIC`, `project=road`, `province`; `ProvinceRoads`). With it the crown's **own** manors there pay `road_tax_bonus` more tax, worked out and rounded at each manor (`ManorEconomy.road_tax`); the manors of other houses pay as before. It costs `road_payback_months` times what it brings a month on the day it is ordered, so it is paid back in about a year in a rich province and in a poor one, and it is paid from the king's own purse, where the tax of his manors goes. A province where it would bring nothing is refused.
+
+The province's card says what a road would bring before it is ordered, and what it brings once it stands; a manor's tax names the road's part. The Steward proposes the one that brings most among those the king's purse can pay. A road stays with its province when that changes hands, and helps whatever manors there are the crown's at the time.
+
 ### 5c. The purses and where land may be bought (2026-09-14)
 
 **Whom a manor pays.** A manor's tax goes to the house that **holds** it
@@ -383,7 +389,7 @@ His own gold he may give to the treasury (`TREASURY_GIFT`, `ECONOMY_SYSTEM.md` Â
 ## 7. Save
 
 `GameState`: `manor_owner`, `manor_province`, `manor_buildings`,
-`manor_works`, `manor_focus` and `manor_log` in `to_dict` / `from_dict` with
+`manor_works`, `manor_focus`, `province_road` and `manor_log` in `to_dict` / `from_dict` with
 `.get` defaults (old saves load), keys as strings in JSON and re-int'd on
 load, numeric leaves through `_encode_values`. They were additive, so
 `SAVE_VERSION` was not bumped for them. The save format as a whole is in

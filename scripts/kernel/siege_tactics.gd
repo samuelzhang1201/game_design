@@ -139,8 +139,8 @@ static func men_for(repo: DataRepository, state: GameState, id: String, tactic: 
 ## --- the ladders ----------------------------------------
 
 ## Whether the ladders for the works of `rec`'s town are made; an open town needs none.
-static func ladders_ready(repo: DataRepository, rec: Siege) -> bool:
-	return rec.ladders >= TownMilitia.works_rule(repo, rec.town).ladder_man_days
+static func ladders_ready(repo: DataRepository, state: GameState, rec: Siege) -> bool:
+	return rec.ladders >= TownMilitia.works_rule(repo, state, rec.town).ladder_man_days
 
 
 ## The days until `men` have made the ladders `rec`'s town still wants; -1 when nobody makes them.
@@ -175,11 +175,11 @@ static func walls_word(repo: DataRepository, rec: Siege) -> Dictionary:
 static func make_ladders(repo: DataRepository, state: GameState, id: String) -> void:
 	var rec: Siege = state.sieges[id]
 	var men := men_for(repo, state, id, "ladders")
-	if men <= 0 or ladders_ready(repo, rec):
+	if men <= 0 or ladders_ready(repo, state, rec):
 		return
 	rec = Siege.edit_of(state, id)
-	rec.set_ladders(mini(rec.ladders + men, TownMilitia.works_rule(repo, rec.town).ladder_man_days))
-	if ladders_ready(repo, rec):
+	rec.set_ladders(mini(rec.ladders + men, TownMilitia.works_rule(repo, state, rec.town).ladder_man_days))
+	if ladders_ready(repo, state, rec):
 		rec.add_lines([Siege.Line.of_ladders(state.absolute_day(), "ladders_ready",
 			Msg.make("siege.history.ladders_ready", {"town": rec.town}))])
 
@@ -234,7 +234,7 @@ static func batter(integrity: int, crewed: int, damage: int, repair: int) -> int
 static func bombard(repo: DataRepository, state: GameState, id: String) -> void:
 	var rec: Siege = state.sieges[id]
 	var town := rec.town
-	var damage := TownMilitia.works_rule(repo, town).bombard_damage
+	var damage := TownMilitia.works_rule(repo, state, town).bombard_damage
 	if damage <= 0:
 		return
 	var lines: Array[Siege.Line] = []

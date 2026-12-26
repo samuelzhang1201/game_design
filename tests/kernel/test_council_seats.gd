@@ -109,6 +109,7 @@ func test_the_price_must_be_in_the_purse() -> void:
 ## The council speaks of the empty chair, and two ministers name two people for it; it says
 ## no more of it when the chair is taken.
 func test_the_council_raises_the_empty_chair() -> void:
+	TownWalls.begin(data, state, TownWalls.most_exposed(data, state))   # or the Marshal speaks of the open towns too
 	var concerns := ConcernScanner.scan(state, data)
 	assert_eq(concerns.map(func(c: Dictionary) -> String: return c["metric"]), [ConcernScanner.EMPTY_SEATS])
 	var advice := __advice()

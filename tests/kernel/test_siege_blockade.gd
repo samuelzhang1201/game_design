@@ -216,7 +216,7 @@ func test_a_foreign_town_opens_with_its_stores_and_starves() -> void:
 	var civil := repo.burgs[town].population * int(repo.bal("siege_civil_need_permille")) / 1000
 	var need := ration + civil
 	assert_eq(SiegeBlockade.need(repo, s, town), need, "the defenders' ration and the people's")
-	var days := repo.siege_tactics[TownMilitia.works_of_town(repo, town)].stores_days
+	var days := repo.siege_tactics[TownWalls.works_of(repo, s, town)].stores_days
 	assert_eq(rec.stores, need * days, "need × stores_days by works at open")
 	repo.balance["siege_blockade_men_per_entry"] = ArmySystem.fit_count(repo, s, f["unit"])
 	var before := rec.stores
