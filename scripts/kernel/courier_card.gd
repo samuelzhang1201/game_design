@@ -52,12 +52,12 @@ static func __order_words(repo: DataRepository, state: GameState, c: Courier, or
 			else Msg.make("courier.order.area_task", {"kind": task.label(repo) if task != null else ""})
 	if order is CourierOrder.BattleWarrant:
 		var warrant: BattleOrder = state.battle_orders.get(order.battle_order_id)
-		return Msg.make("courier.order.warrant", {"kind": BattleOrders.word(repo, warrant.request.kind if warrant != null else "")})
+		return Msg.make("courier.order.warrant", {"kind": BattleOrderRule.word(repo, warrant.request.kind if warrant != null else "")})
 	if order is CourierOrder.UnitWarrant:
 		var task := BattleTaskSystem.task_by_id(state, order.unit_task_id)
 		var what := task.request.task if task != null else ""
 		return Msg.make("courier.order.unit_recall") if what == "cancel" \
-			else Msg.make("courier.order.unit_task", {"task": BattleOrders.word(repo, what)})
+			else Msg.make("courier.order.unit_task", {"task": BattleOrderRule.word(repo, what)})
 	if order is CourierOrder.Carry:
 		return Msg.make("courier.order.carry", {"n": order.days})
 	if order is CourierOrder.Supply:

@@ -31,7 +31,7 @@ static func current(state: GameState, unit: String) -> UnitTask:
 static func combat_action(repo: DataRepository, state: GameState, battle: Battle, unit: String) -> UnitAction:
 	var side := Battle.side_of(battle, unit)
 	var fallback := BattleOrders.kind(battle, side)
-	var result := UnitAction.make(fallback, Msg.make("battle.reason.side_action", {"action": BattleOrders.word(repo, fallback)}))
+	var result := UnitAction.make(fallback, Msg.make("battle.reason.side_action", {"action": BattleOrderRule.word(repo, fallback)}))
 	var held := Units.record(state, unit)
 	var hold_battle := held.tie.living_hold_battle if held != null else -1
 	if hold_battle >= 0 and Battle.canonical(state, hold_battle) == battle.id:
@@ -72,7 +72,7 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Battle
 	var action := __action_of(repo, request)
 	if not action in ["attack", "charge", "hold", "retreat", "pursue"]:
 		return result
-	result = UnitAction.make("hold", Msg.make("battle.reason.task_received", {"task": BattleOrders.word(repo, request.task)}), request.id)
+	result = UnitAction.make("hold", Msg.make("battle.reason.task_received", {"task": BattleOrderRule.word(repo, request.task)}), request.id)
 	var target := request.target_unit
 	var legal := BattleRules.legal_actions(repo, state, battle.id, side, unit, target)
 	if not action in legal or not Units.can_fight(repo, state, unit) \

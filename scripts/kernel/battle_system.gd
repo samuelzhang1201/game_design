@@ -370,7 +370,7 @@ static func settle_family_losses(repo: DataRepository, state: GameState, b: Batt
 		var side := "att" if code in pending.att else "def"
 		var order: String = pending.unit_actions[code].kind if pending.unit_actions.has(code) else pending.contexts[side].kind
 		var loss_id := "battle:%d:round:%d:%s" % [b.id, n, code]
-		var charged := FamilyLosses.consume(repo, state, loss_id, by_unit[code], {"place": place, "order": BattleOrders.word(repo, order)})
+		var charged := FamilyLosses.consume(repo, state, loss_id, by_unit[code], {"place": place, "order": order})
 		# The id is fixed per round and unit, so an {error} cannot arise; if it did, nothing is appended.
 		if not charged.is_ok():
 			if refused.is_ok():
@@ -484,4 +484,4 @@ static func outcome_word(repo: DataRepository, tier: String) -> Variant:
 
 ## What a side was in this round (its combat context's kind) in words.
 static func __order_word(repo: DataRepository, kind: String) -> Variant:
-	return BattleOrders.word(repo, kind)
+	return BattleOrderRule.word(repo, kind)

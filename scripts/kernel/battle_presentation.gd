@@ -345,7 +345,7 @@ static func task_view(repo: DataRepository, state: GameState, code: String) -> T
 		out.battle_id = battle.id
 		out.place = MapManors.field_label(repo, state, battle.town, battle.at())
 		for task: String in repo.battle_behaviors:
-			out.tasks.append(TaskView.Pick.new(task, BattleOrders.word(repo, task)))
+			out.tasks.append(TaskView.Pick.new(task, BattleOrderRule.word(repo, task)))
 		for enemy: String in battle.side("def" if side == "att" else "att").units:
 			# Remote battlefield membership names a target; only royal observation can filter its live condition.
 			if not KnownStrength.local_unit(repo, state, enemy) or (Units.can_fight(repo, state, enemy) \
@@ -378,7 +378,7 @@ static func _task_row(repo: DataRepository, state: GameState, task: UnitTask) ->
 	row.sequence = task.sequence
 	row.status = task.status
 	row.reason = task.reason
-	row.task = Msg.make("battle.task.cancel") if request.task == "cancel" else BattleOrders.word(repo, request.task)
+	row.task = Msg.make("battle.task.cancel") if request.task == "cancel" else BattleOrderRule.word(repo, request.task)
 	row.target = "" if target == "" else Units.label_of(repo, target, state, target)
 	row.formation = formation.named() if formation != null else ""
 	return row

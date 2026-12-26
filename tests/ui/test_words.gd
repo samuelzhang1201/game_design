@@ -437,7 +437,7 @@ func test_every_code_word_is_in_the_table() -> void:
 	for sure: int in 3:
 		want.append("ui.battle.tactics.hint_%d" % sure)
 	want.append_array(["ui.battle.tactics.strong", "ui.battle.tactics.weak"])
-	for phase: String in BattleOrders.PHASES:
+	for phase: String in BattleOrderRule.PHASES:
 		want.append("battle.phase." + phase)
 	for line_state: String in [SupplyLines.ORDERED, SupplyLines.RIDING, SupplyLines.FLOWING, SupplyLines.CUT, SupplyLines.FRONT]:
 		want.append("supply.line." + line_state)
@@ -554,15 +554,15 @@ func test_law_phrases_and_values() -> void:
 ## code; {…_lower} puts the label inside a sentence.
 func test_orders_tasks_and_battle_choices_are_named_by_their_labels() -> void:
 	var r := func(key: String, p: Dictionary) -> String: return Words.text(repo, state, Msg.make(key, p))
-	assert_eq(r.call("outcome.carry.warrant", {"kind": BattleOrders.word(repo, "attack")}), "with a battlefield warrant: all-out attack")
-	assert_eq(r.call("outcome.carry.task", {"task": BattleOrders.word(repo, "flank")}), "with a unit task: flank attack")
+	assert_eq(r.call("outcome.carry.warrant", {"kind": BattleOrderRule.word(repo, "attack")}), "with a battlefield warrant: all-out attack")
+	assert_eq(r.call("outcome.carry.task", {"task": BattleOrderRule.word(repo, "flank")}), "with a unit task: flank attack")
 	assert_eq(r.call("outcome.carry.area_task", {"kind": TaskKind.name_of(repo, "raid")}), "with an area task: raid")
 	assert_eq(r.call("battle.report_line", {"title": "The Nobles Ask to Charge",
 		"choice": BattleEvents.choice_label(repo, "ev_32", "charge"), "reason": "They ride."}),
 		"The Nobles Ask to Charge — Let the nobles charge. They ride.")
 	assert_eq(r.call("battle.reason.casualties", {"phase": "shock"}),
 		"Losses in a mounted charge")
-	assert_eq(BattleOrders.word(repo, "no_such_order"), "no_such_order")
+	assert_eq(BattleOrderRule.word(repo, "no_such_order"), "no_such_order")
 
 
 ## A supply line's state, a development axis, a month and a law's value are

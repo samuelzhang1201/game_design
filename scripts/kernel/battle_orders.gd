@@ -50,17 +50,6 @@ static func kind(battle: Battle, side: String) -> String:
 	var order := battle.side(side).order
 	return order.kind if order != null else "hold"
 
-## How a unit is being fought this day (its combat context's kind): the words battle.phase.<kind>.
-const PHASES := ["melee", "shock", "ranged", "pursuit", "withdrawal"]
-
-## What a side or a unit does, by its label: a battle order's, a unit task's, or how it is being fought.
-static func word(repo: DataRepository, action: String) -> Variant:
-	if action in PHASES:
-		return Msg.make("battle.phase." + action)
-	if repo.battle_orders.has(action):
-		return repo.battle_orders[action].named()
-	return repo.battle_behaviors[action].named() if repo.battle_behaviors.has(action) else action
-
 ## What an order does; a blank one, which changes nothing, for a kind the table lacks.
 static func rule_of(repo: DataRepository, action: String) -> BattleOrderRule:
 	var rule: BattleOrderRule = repo.battle_orders.get(action)
@@ -76,7 +65,7 @@ static func refusal(repo: DataRepository, state: GameState, request: BattleOrder
 	if battle == null or not side in Battle.SIDES:
 		return Msg.make("order.refused.warrant_no_battle")
 	if not repo.battle_orders.has(action):
-		return Msg.make("order.refused.warrant_unknown_kind", {"kind": word(repo, action)})
+		return Msg.make("order.refused.warrant_unknown_kind", {"kind": BattleOrderRule.word(repo, action)})
 	var code := request.regiment()
 	if code == "" or not code in battle.side(side).units or Units.record_or_start(repo, state, code) == null:
 		return Msg.make("order.refused.warrant_army_left")
@@ -85,7 +74,7 @@ static func refusal(repo: DataRepository, state: GameState, request: BattleOrder
 		if entry == null or entry.tie.captured or (MilitaryRoster.fit(state, member) <= 0 and (action != "surrender" or MilitaryRoster.living(state, member) <= 0)):
 			return Msg.make("order.refused.warrant_army_unable")
 	if not action in BattleRules.legal_actions(repo, state, battle.id, side):
-		return Msg.make("order.refused.warrant_forbidden", {"kind": word(repo, action)})
+		return Msg.make("order.refused.warrant_forbidden", {"kind": BattleOrderRule.word(repo, action)})
 	if battle.conduct.tactics != null and action in ["hold", "attack"] and kind(battle, side) != "retreat":   # either still turns back a retreat
 		return Msg.make("order.refused.warrant_tactics_set")
 	if battle.flight.routed_side == side and action in ["hold", "attack"]:
@@ -217,9 +206,9 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Battl
 			for code: String in battle.side(side).units:
 				battle.ground.reserves.erase(code)
 		battle.side(side).order = Battle.Order.new(action,
-			Msg.make("army.warrant.orders", {"action": word(repo, action)}), id, state.absolute_day())
+			Msg.make("army.warrant.orders", {"action": BattleOrderRule.word(repo, action)}), id, state.absolute_day())
 	order = BattleOrder.edit_of(state, id)
-	order.close(BattleOrder.DELIVERED, Msg.make("army.warrant.executed", {"action": word(repo, action)}), result)
+	order.close(BattleOrder.DELIVERED, Msg.make("army.warrant.executed", {"action": BattleOrderRule.word(repo, action)}), result)
 	return order
 
 

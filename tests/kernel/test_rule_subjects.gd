@@ -110,11 +110,8 @@ const SUBJECTS: Dictionary[String, Array] = {
 }
 
 const LEFT: Array[String] = [
-	# a faction's row names its condition in the events' language, which may ask anything of the state
 	"FactionSystem -> TriggerDsl",
-	# a column that draws off from a battle goes round that battle's foes, found in the middle of its walk
 	"MarchClearance -> BattleWayRound",
-	# a commander's row says in the events' language until when the story needs him
 	"StoryPeople -> TriggerDsl",
 ]
 

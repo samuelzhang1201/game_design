@@ -658,7 +658,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			assert(issued.is_ok())
 			var sent := _send_courier(state, effects, String(req.params["regiment"]),
 				CourierOrder.BattleWarrant.new(warrant.id),
-				Msg.make("outcome.carry.warrant", {"kind": BattleOrders.word(data, String(req.params["kind"]))}))
+				Msg.make("outcome.carry.warrant", {"kind": BattleOrderRule.word(data, String(req.params["kind"]))}))
 			if sent.obeyed != null:
 				effects.append_array(state.battle_orders[warrant.id].result.effects)
 		"BATTLE_TASK", "BATTLE_TASK_CANCEL":
@@ -668,7 +668,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			_send_courier(state, effects, String(req.params["regiment"]),
 				CourierOrder.UnitWarrant.new(String(warrant["id"])),
 				Msg.make("outcome.carry.task_cancel") if req.action_code == "BATTLE_TASK_CANCEL" else \
-				Msg.make("outcome.carry.task", {"task": BattleOrders.word(data, String(req.params["task"]))}))
+				Msg.make("outcome.carry.task", {"task": BattleOrderRule.word(data, String(req.params["task"]))}))
 		"ARMY_TASK", "ARMY_TASK_CANCEL":
 			var rid := String(req.params["request_id"])
 			var issued: ArmyTasks.Issued
