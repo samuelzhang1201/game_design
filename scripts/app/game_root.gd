@@ -437,11 +437,13 @@ func toggle_pause_menu() -> void:
 ## The council proposes orders for ever, or only in its first year.
 func __turn_council_help() -> void:
 	var kept := session.kernel.state.council_phase_kept
+	var reminded := not CouncilPhase.of(session.kernel.data, session.kernel.state).proposes
 	await session.ask(&"keep_council_phase", ["" if kept != "" else CouncilPhase.GUIDED])
 	__word_council_help()
 	if current_screen is CourtScreen and session.kernel.current_report != null:   # its column shows what may be proposed now
 		(current_screen as CourtScreen).enter_court(session.kernel.current_report)
-	__say_in_pause(Msg.make("ui.menu.council_help_first_year" if kept != "" else "ui.menu.council_help_always"))
+	# the proposals are made at a month's close: past the first year they come back with the next
+	__say_in_pause(Msg.make("ui.menu.council_help_next_month") if reminded else Msg.ok())
 
 
 func __word_council_help() -> void:

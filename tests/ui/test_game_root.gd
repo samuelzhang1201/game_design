@@ -534,6 +534,8 @@ func test_the_pause_menu_keeps_the_council_proposing() -> void:
 	await wait_process_frames(2)
 	assert_eq(session.kernel.state.council_phase_kept, CouncilPhase.GUIDED)
 	assert_eq(row.text, "Council proposes orders: always")
+	var status := r.pause_menu().find_child("Status", true, false) as Label
+	assert_eq(status.text, "", "in the first year nothing changes")
 	TranslationServer.set_locale("zh")
 	await wait_process_frames(2)
 	assert_eq(row.text, "大臣代拟命令：一直")
@@ -541,6 +543,12 @@ func test_the_pause_menu_keeps_the_council_proposing() -> void:
 	row.pressed.emit()
 	await wait_process_frames(2)
 	assert_eq(session.kernel.state.council_phase_kept, "")
+	session.fixture(func(s: GameState) -> void: s.tick = 14)
+	row.pressed.emit()
+	await wait_process_frames(2)
+	assert_string_contains(status.text, "From next month")
+	assert_lte((r.pause_menu().get_node("Panel") as Control).get_combined_minimum_size().y,
+		float(ProjectSettings.get_setting("display/window/size/viewport_height")), "the menu fits the window")
 
 ## Save from the pause menu, restart, load: the loaded campaign resumes at
 ## court (no pending event) with the saved tick intact.

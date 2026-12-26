@@ -21201,11 +21201,8 @@ msgstr "{place}, seat of House {house}"
 msgid "ui.menu.caption_when"
 msgstr "{Season}, the first year of the reign"
 
-msgid "ui.menu.council_help_always"
-msgstr "Your ministers go on proposing orders. After the first year, from the next month on."
-
-msgid "ui.menu.council_help_first_year"
-msgstr "From the second year on your ministers say what is wrong, and leave the order to you."
+msgid "ui.menu.council_help_next_month"
+msgstr "From next month your ministers propose again."
 
 msgid "ui.menu.no_save"
 msgstr "No saved realm found."

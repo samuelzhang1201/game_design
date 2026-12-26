@@ -20451,11 +20451,8 @@ msgstr "{place}，{house}家族的治所"
 msgid "ui.menu.caption_when"
 msgstr "{Season}，在位第一年"
 
-msgid "ui.menu.council_help_always"
-msgstr "大臣会一直代拟命令。若第一年已过，从下个月开始。"
-
-msgid "ui.menu.council_help_first_year"
-msgstr "从第二年起，大臣只说哪里出了问题，命令由你来下。"
+msgid "ui.menu.council_help_next_month"
+msgstr "从下个月起，大臣会重新代拟命令。"
 
 msgid "ui.menu.no_save"
 msgstr "没有找到存档。"
