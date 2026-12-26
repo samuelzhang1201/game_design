@@ -346,7 +346,7 @@ func test_an_arrow_drawn_to_an_enemy_town_pencils_its_siege() -> void:
 	session.fixture(func(s: GameState) -> void:
 		var facts: Array[Missive.Fact] = [Missive.Span.new("town_people", Msg.make("letter.label.siege"), 5000, 9000)]
 		MissiveLog.add(data, s, Missive.new("spy", "credible", s.absolute_day(),
-			MapTargets.on_map(data, MapTarget.burg(town)), Msg.make("letter.title.king_report"), facts)))
+			MapTargets.on_map(data, MapTarget.manor(int(MapEconomy.burg_cells(data)[town]))), Msg.make("letter.title.king_report"), facts)))
 	button = draw.call(data.burgs[town].at)
 	assert_false(button.disabled)
 	button.pressed.emit()

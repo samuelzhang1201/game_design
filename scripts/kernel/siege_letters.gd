@@ -16,7 +16,8 @@ const TOLD: Array[String] = ["siege_ours_begin", "siege_ours_breached", "siege_o
 static func route(repo: DataRepository, state: GameState, events: Array) -> void:
 	var news: Dictionary[String, Array] = {}
 	for e: Dictionary in events:
-		if String(e["kind"]) in TOLD or (e["kind"] == "siege_ours_day" and __due(repo, state, String(e["town"]))):
+		var kind := String(e.get("kind", ""))   # a host's change of mode among them has none
+		if kind in TOLD or (kind == "siege_ours_day" and __due(repo, state, String(e["town"]))):
 			news.get_or_add(String(e["town"]), []).append(e)
 	var towns := news.keys()
 	towns.sort()
