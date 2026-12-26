@@ -247,14 +247,29 @@ static func stage_militia(session: Session, fight := false) -> String:
 ## Returns the siege; its unit `near` is the one to look at.
 static func stage_crown_siege(session: Session, laid: bool) -> CrownSiege:
 	var siege := CrownSiege.new("walls", session.kernel.data)
+	var data := session.kernel.data
 	if laid:
 		siege.besiege([siege.near, siege.far])
 		siege.until_open()
-		siege.give(ActionRequest.make("SIEGE_PLAN", {"town": siege.town, "alloc": {"blockade": 400, "ladders": 100, "engines": 60}}))
-		for _day: int in 5:
+		var id := Siege.of_town(siege.state, siege.town)
+		for _day: int in 6:
+			if SiegeGround.stationed(data, siege.state, id).size() < 2:
+				siege.day()
+		@warning_ignore("integer_division")  # whole men
+		var tenth := SiegeTactics.pool(data, siege.state, id) / 10
+		var why := siege.give(ActionRequest.make("SIEGE_PLAN", {"town": siege.town,
+			"alloc": {"blockade": tenth * 6, "ladders": tenth * 2, "engines": tenth}}))
+		if not Msg.is_ok(why):
+			push_error("crown siege: the plan is refused: %s" % why)
+		for _day: int in 3:
 			siege.day()
+	else:
+		# on the town's own sheet of the WAR ROOM, so that one arrow reaches from the one to the other
+		var town_px: Vector2 = data.burgs[siege.town].at
+		var sheet: Rect2 = WarSheets.series(data)[WarSheets.sheet_of(data, town_px)]["rect"]
+		Play.place(data, siege.state, siege.near, Play.town_m(data, siege.town) \
+			+ Vector2i((sheet.get_center() - town_px).normalized() * 26000.0), ArmySystem.ORDER_GARRISON)
 	session.run(&"adopt_state", [siege.state])
-	var data := session.kernel.data
 	print("crown siege: town %s at %s, near %s at %s" % [siege.town, data.burgs[siege.town].at, siege.near,
 		Units.position_of(data, session.kernel.state, Units.row(data, siege.near, session.kernel.state))])
 	return siege
