@@ -59,6 +59,7 @@ var __row: BattleMapView.RiteShow  ## the one that plays, null for none
 var __home: Home  ## the king's, as he last told it; null before he has
 var __king: Rider
 var __bearer: Rider  ## the royal banner's, null in another rite
+var __aside := Vector2.ZERO  ## where he rides beside the king
 var __bearer_node: Node3D
 var __bearer_anim: AnimationPlayer
 var __bearer_scale := 1.0
@@ -196,10 +197,12 @@ func __start() -> void:
 	__king = __rider_from(__home.at)
 	__send(__king, block, place, Map3DUnits.facing_yaw(face) if row.kind == BattleKingsRite.STRIKE else to_men)
 	if row.kind == BattleKingsRite.BANNER:
-		__add_bearer(across * __bal("map3d_rite_side_lengths") * __home.length)
+		__aside = across * __bal("map3d_rite_side_lengths") * __home.length
+		__add_bearer()
 		if __bearer != null:
-			# turned to the king, so both lines see the banner's face and not its edge
-			__send(__bearer, block, place + __bearer.at - __king.at, Map3DUnits.facing_yaw(__king.at - __bearer.at))
+			# half a horse further out, so neither hides the other from a line or along it, and turned to
+			# the king, so both lines see the banner's face and not its edge
+			__send(__bearer, block, place + __aside + face * 0.5 * __home.length, Map3DUnits.facing_yaw(-__aside))
 	elif row.man_code != "":
 		__add_man(place, across)
 	__pose()
@@ -215,7 +218,8 @@ func __add_man(king_at: Vector2, across: Vector2) -> void:
 	__man = Map3DDuelRider.champion(__ctx, __cam, block, self)
 	if __man == null:
 		return  # no model to ride (Map3DFormation warned)
-	var from := Map3DDuelShow.front(__ctx, block)
+	# clear of his first rank, as a champion of the duel is
+	var from := Map3DDuelShow.front(__ctx, block) + MapCoords.facing_vector(block.battle.facing_deg) * __man.length
 	var rode_in := king_at - (__king.route[-2] if __king.route.size() > 1 else __king.at)
 	var side := across if rode_in.dot(across) >= 0.0 else -across
 	var halt := king_at + side * (__home.length + __man.length) / 2.0 * (1.0 + __bal("map3d_rite_meet_lengths"))
@@ -231,15 +235,15 @@ func __add_man(king_at: Vector2, across: Vector2) -> void:
 	__king.faces = Map3DUnits.facing_yaw(side)
 
 
-## The bearer of the royal banner sets out with the king, `aside` of him.
-func __add_bearer(aside: Vector2) -> void:
+## The bearer of the royal banner sets out with the king, from beside him.
+func __add_bearer() -> void:
 	__bearer_node = Map3DCommanderFigure.rides_for(__ctx.repo, __flags, __row.realm, self)
 	if __bearer_node == null:
 		return
 	__bearer_anim = Map3DUnits.find_anim(__bearer_node)
 	__bearer_scale = Map3DCommanderFigure.battle_scale(__ctx, __cam, __bearer_node)
 	__bearer_plays = ""
-	__bearer = __rider_from(__home.at + aside)
+	__bearer = __rider_from(__home.at + __aside)
 
 
 func __rider_from(at: Vector2) -> Rider:
@@ -319,10 +323,9 @@ func __go_back() -> void:
 		return
 	__phase = Phase.BACK
 	__answers_at = INF
-	var aside := __bearer.at - __king.at if __bearer != null else Vector2.ZERO
 	__send(__king, block, __home.at, __home.yaw)
 	if __bearer != null:
-		__send(__bearer, block, __home.at + aside, __home.yaw)
+		__send(__bearer, block, __home.at + __aside, __home.yaw)
 	if __man != null:
 		__man.walks_at = INF
 		var turned := __t + __bal("map3d_duel_turn_s")
