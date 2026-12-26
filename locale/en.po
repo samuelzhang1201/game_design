@@ -345,6 +345,9 @@ msgstr "the search is waiting"
 msgid "army.task.sent_home"
 msgstr "sent home to House {house}"
 
+msgid "army.task.sent_to_quarters"
+msgstr "sent home"
+
 msgid "army.task.task_reached"
 msgstr "its orders reached the unit: {kind_lower}"
 
@@ -4451,6 +4454,9 @@ msgstr "Rule on a council dispute"
 
 msgid "data.action.court_marriage.label"
 msgstr "Arrange a marriage at court"
+
+msgid "data.action.crown_send_home.label"
+msgstr "Send the crown's men home"
 
 msgid "data.action.dues_forgive.label"
 msgstr "Forgive a house its unpaid dues"
@@ -16793,6 +16799,9 @@ msgstr "Offer {gold} gold — then: {answer}"
 msgid "letter.order.counter_manor"
 msgstr "Offer {manor} — then: {answer}"
 
+msgid "letter.order.crown_home"
+msgstr "SEND THE CROWN'S MEN HOME"
+
 msgid "letter.order.debate_neither"
 msgstr "Take neither side"
 
@@ -16804,6 +16813,9 @@ msgstr "FORGIVE HOUSE {house}"
 
 msgid "letter.order.dues_press"
 msgstr "PRESS HOUSE {house}"
+
+msgid "letter.order.house_home"
+msgstr "SEND HOUSE {house}'S MEN HOME"
 
 msgid "letter.order.loan_repay"
 msgstr "Repay {gold} gold"
@@ -16840,6 +16852,14 @@ msgstr "Supply {regiment} from {town}"
 
 msgid "letter.order.supply_withdrawn"
 msgstr "Supply point withdrawn"
+
+msgid "letter.pay.idle"
+msgid_plural "letter.pay.idle"
+msgstr[0] "My lord, {n} regiment stands in the field with no enemy near. It costs you {here} gold a month there, and {home} at home."
+msgstr[1] "My lord, {n} regiments stand in the field with no enemy near. They cost you {here} gold a month there, and {home} at home."
+
+msgid "letter.pay.idle_one"
+msgstr "{here} gold a month in the field, {home} at home"
 
 msgid "letter.places"
 msgstr "{items}"
@@ -18462,6 +18482,9 @@ msgstr "{regiment} has no one under arms to march"
 msgid "order.refused.no_workshop"
 msgstr "{manor} has no war workshop"
 
+msgid "order.refused.none_idle"
+msgstr "None of the crown's men stand in the field for nothing"
+
 msgid "order.refused.none_serving"
 msgstr "No regiment of House {house}'s serves you"
 
@@ -19377,6 +19400,11 @@ msgstr "to {town} with a supply warrant"
 msgid "outcome.carry.warrant"
 msgstr "with a battlefield warrant: {kind_lower}"
 
+msgid "outcome.crown.sent_home"
+msgid_plural "outcome.crown.sent_home"
+msgstr[0] "{n} regiment of the crown's marches home"
+msgstr[1] "{n} regiments of the crown's march home"
+
 msgid "outcome.council.books_in_order"
 msgstr "The books on {flow_lower} are in order"
 
@@ -19738,6 +19766,12 @@ msgstr "siege engine {count} built before {town}"
 
 msgid "siege.history.engine_worn"
 msgstr "a siege engine before {town} worn out: {left} left"
+
+msgid "siege.history.ladders_lost"
+msgstr "the storm of {town} is thrown back and its ladders are lost"
+
+msgid "siege.history.ladders_ready"
+msgstr "the ladders for the walls of {town} are ready"
 
 msgid "siege.host"
 msgstr "{raider_realm}'s {role} host"
