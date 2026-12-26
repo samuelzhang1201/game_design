@@ -138,7 +138,7 @@ var battle_behaviors: Dictionary[String, BattleTaskKind] = {}
 var battle_tactics: Dictionary[String, TacticRule] = {}
 var battle_events: Dictionary[String, BattleEventRule] = {}
 var battle_event_choices: Array[BattleChoice] = []
-## By a host's role (EnemyAi.doctrine_of).
+## By a host's role (HostMind.doctrine_of).
 var ai_doctrines: Dictionary[String, AiDoctrine] = {}
 ## In the file's order (TownMilitia.size).
 var town_militia: Array[MilitiaRule] = []

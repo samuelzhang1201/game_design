@@ -167,25 +167,25 @@ static func _clause(c: String, state: GameState, data: DataRepository, figures: 
 		return want.size() == 2 and EnemyAi.plunder_of(data, state, want[0]) >= int(want[1])
 	if c.begins_with("host_came_on="):
 		# host_came_on=<host role>: one of them fought, besieged or raided
-		return EnemyAi.hosts_in(data, state, c.substr(13)).any(func(h: String) -> bool:
+		return HostMind.hosts_in(data, state, c.substr(13)).any(func(h: String) -> bool:
 			return state.ai_hosts[h].came_on_day >= 0)
 	if c.begins_with("host_out="):
 		# host_out=<host role>: one of them crossed the border and is not gone
-		return EnemyAi.hosts_in(data, state, c.substr(9)).any(func(h: String) -> bool:
-			return state.ai_hosts[h].mode != EnemyAi.MODE_ASSEMBLE and not WarBeats.gone(data, state, h))
+		return HostMind.hosts_in(data, state, c.substr(9)).any(func(h: String) -> bool:
+			return state.ai_hosts[h].mode != HostMind.MODE_ASSEMBLE and not WarBeats.gone(data, state, h))
 	if c.begins_with("town_lost="):
 		# town_lost=<host role>: one of them took a town of the crown's, held still or not
-		var takers := EnemyAi.hosts_in(data, state, c.substr(10))
+		var takers := HostMind.hosts_in(data, state, c.substr(10))
 		return state.town_losses.any(func(l: TownTake.Loss) -> bool: return l.host in takers)
 	if c.begins_with("town_held="):
 		# town_held=<host role>: a town one of them took is still the enemy's
-		var holders := EnemyAi.hosts_in(data, state, c.substr(10))
+		var holders := HostMind.hosts_in(data, state, c.substr(10))
 		return state.occupations.values().any(func(o: Occupation) -> bool: return o.host in holders)
 	if c.begins_with("field_held_by="):
 		# field_held_by=<character id>:<host role>: that person led the crown on a
 		# field one of them left ("you" is the king)
 		var led := c.substr(14).split(":")
-		return led.size() == 2 and EnemyAi.hosts_in(data, state, led[1]).any(func(h: String) -> bool:
+		return led.size() == 2 and HostMind.hosts_in(data, state, led[1]).any(func(h: String) -> bool:
 			return led[0] in state.ai_hosts[h].field_held_by)
 	var line := metric_line(c)
 	if line != null:

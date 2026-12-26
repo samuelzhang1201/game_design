@@ -39,7 +39,7 @@ func _hosts(standoff: bool) -> Dictionary:
 	state.day = 5
 	var out := {"repo": repo, "state": state, "ours": [], "theirs": []}
 	for host: RaidHost in repo.raid_hosts:
-		for code: String in EnemyAi.host_units(repo, state, host):
+		for code: String in ArmySystem.host_units(repo, state, host):
 			if not state.foes.has(code):
 				state.foes[code] = ArmySystem.starting_state(repo, Units.row(repo, code, state), state)
 	for pair: Array in [["ours", state.regiments], ["theirs", state.foes]]:

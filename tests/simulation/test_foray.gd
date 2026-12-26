@@ -14,7 +14,7 @@ const C0_07_TICK := 6
 
 func test_the_foray_spares_the_towns_and_is_gone_before_the_hungry_gap() -> void:
 	var repo := SuiteData.repo()
-	var foray := Play.host(repo, EnemyAi.ROLE_RAIDER)
+	var foray := Play.host(repo, RaidHost.ROLE_RAIDER)
 	var seen := {}
 	for seed_value: int in SEEDS:
 		var engine := TickEngine.new(repo)
@@ -24,7 +24,7 @@ func test_the_foray_spares_the_towns_and_is_gone_before_the_hungry_gap() -> void
 		while s.tick < C0_07_TICK:
 			_day(repo, engine, s)
 			var mode := String(s.ai_hosts[foray].mode)
-			assert_false(mode in [EnemyAi.MODE_DEPLOYING, EnemyAi.MODE_SIEGE, EnemyAi.MODE_HOLD],
+			assert_false(mode in [HostMind.MODE_DEPLOYING, HostMind.MODE_SIEGE, HostMind.MODE_HOLD],
 				"seed %d day %d: %s" % [seed_value, s.absolute_day(), mode])
 			while s.pending_event != null:
 				var id := s.pending_event.event_id

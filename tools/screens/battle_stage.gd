@@ -210,9 +210,9 @@ static func stage_militia(session: Session, fight := false) -> String:
 				or ArmyGround.seat_of(repo, s, town) != "" or repo.burgs[town].is_capital \
 				or not SiegeSystem.defenders_of(repo, s, town).is_empty() or not s.ai_hosts.has(main):
 			continue
-		var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
+		var at := MapManors.target_point_m(repo, HostMind.KIND_TOWN, town)
 		var militia: Array = session.fixture(func(st: GameState) -> Variant:
-			for c: String in EnemyAi.regiments_of(st, main):
+			for c: String in HostMind.regiments_of(st, main):
 				var e := Regiment.edit_of(st, c)
 				e.x_m = at.x
 				e.dest_x_m = at.x
@@ -220,8 +220,8 @@ static func stage_militia(session: Session, fight := false) -> String:
 				e.dest_y_m = at.y
 				e.order = ArmySystem.ORDER_GARRISON
 			var mind := HostMind.edit_of(st, main)
-			mind.enter(EnemyAi.MODE_SIEGE, true)
-			mind.aim(EnemyAi.KIND_TOWN, town)
+			mind.enter(HostMind.MODE_SIEGE, true)
+			mind.aim(HostMind.KIND_TOWN, town)
 			var siege := SiegeOpening.ensure_for(repo, st, main)
 			return siege.militia if siege != null else [])
 		print("militia staged at %s: %s" % [town, militia])

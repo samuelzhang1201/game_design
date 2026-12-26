@@ -128,7 +128,7 @@ func test_foe_spawn_load_contains_its_live_identity_weighted_start_days() -> voi
 	var host := repo.raid_hosts[0]
 	var opening := SuiteData.campaign(repo, 19)
 	EnemyAi.spawn(repo, opening, host)
-	for unit: String in EnemyAi.host_units(repo, opening, host):
+	for unit: String in ArmySystem.host_units(repo, opening, host):
 		var use := ArmyStores.supply_use(repo, Units.row(repo, unit, opening), opening)
 		if use < Calendar.DAYS_PER_TICK:
 			continue

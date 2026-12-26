@@ -68,11 +68,6 @@ static func food_gold(units: int, gold_permille: int) -> int:
 	return (maxi(0, units) * maxi(0, gold_permille) + 999) / 1000
 
 
-## A manor's month in whole gold: ManorEconomy.line_of's tax and goods' worth.
-static func month_of(repo: DataRepository, state: GameState, cell: int) -> int:
-	return ManorBars.worth_of(ManorEconomy.line_of(repo, state, cell, state.tick))
-
-
 ## What every host has taken of manor `cell`.
 static func taken_of(state: GameState, cell: int) -> int:
 	var key := str(cell)
@@ -91,7 +86,7 @@ static func stripped(repo: DataRepository, state: GameState, cell: int) -> bool:
 		raided = raided or state.ai_hosts[h].raided.has(key)
 	if not raided:
 		return false
-	return taken_of(state, cell) >= cap_of(month_of(repo, state, cell), int(repo.bal("raid_plunder_permille")))
+	return taken_of(state, cell) >= cap_of(ManorBars.month_of(repo, state, cell), int(repo.bal("raid_plunder_permille")))
 
 
 ## The Raided hazard's id for manor `cell`.
@@ -153,7 +148,7 @@ static func headlines(events: Array) -> Array:
 ##     first day at a manor, raid_day {host, cell, take, food, plunder, debit,
 ##     purse} every day it took);
 ##  3. a host in RAID whose manor is stripped bare or no longer the crown's
-##     sets out again: ADVANCE, target dropped, think_day 0 (EnemyAi.set_mode,
+##     sets out again: ADVANCE, target dropped, think_day 0 (HostMind.set_mode,
 ##     its host_mode event among the returned).
 static func settle_day(repo: DataRepository, state: GameState, battle_events: Array = []) -> Array:
 	var events: Array = []
@@ -161,7 +156,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 		return events
 	var beaten := _beaten(repo, state, battle_events)
 	var today := state.absolute_day()
-	for h: String in EnemyAi.host_codes(state):
+	for h: String in HostMind.host_codes(state):
 		var mind := HostMind.edit_of(state, h)
 		if beaten.has(h):
 			var b: Dictionary = beaten[h]
@@ -175,7 +170,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 			continue
 		var r := _take(repo, state, h)
 		if not r.is_empty():
-			var at := EnemyTargets.target_point_m(repo, mind.target_kind, mind.target_id)
+			var at := MapManors.target_point_m(repo, mind.target_kind, mind.target_id)
 			if bool(r["begun"]):
 				events.append({"kind": "raid_begin", "host": h, "cell": int(r["cell"]), "day": today,
 					"place": Intel.place_label(repo, state, MapCoords.metres_to_pack(repo, at)),
@@ -186,7 +181,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 		var why := _done_why(repo, state, h)
 		if why != "":
 			mind.choose_again()
-			EnemyAi.set_mode(state, h, ADVANCE, why, events)
+			HostMind.set_mode(state, h, ADVANCE, why, events)
 	return events
 
 
@@ -196,7 +191,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 static func _cell_of(repo: DataRepository, state: GameState, mind: HostMind) -> int:
 	if mind.target_id == "":
 		return -1
-	return EnemyTargets.target_cell(repo, state, mind.target_kind, mind.target_id)
+	return MapManors.target_cell(repo, mind.target_kind, mind.target_id)
 
 
 ## Why a RAIDing host leaves its target, "" while it stays: the target no
@@ -204,7 +199,7 @@ static func _cell_of(repo: DataRepository, state: GameState, mind: HostMind) -> 
 static func _done_why(repo: DataRepository, state: GameState, h: String) -> String:
 	var mind := HostMind.of(state, h)
 	var cell := _cell_of(repo, state, mind)
-	if cell < 0 or not EnemyTargets.target_held(repo, state, mind.target_kind, mind.target_id):
+	if cell < 0 or not SiegeSystem.target_held(repo, state, mind.target_kind, mind.target_id):
 		return "the target is no longer the enemy's"
 	if stripped(repo, state, cell):
 		return "the manor is stripped bare"
@@ -215,19 +210,19 @@ static func _done_why(repo: DataRepository, state: GameState, h: String) -> Stri
 ## (within battle_contact_km of its point, or a town's reach), none of its
 ## columns is in a battle or falling back beaten.
 static func _at_target(repo: DataRepository, state: GameState, h: String, mind: HostMind) -> bool:
-	var live := EnemyAi.live_regiments(repo, state, h)
+	var live := ArmySystem.live_regiments(repo, state, h)
 	if live.is_empty():
 		return false
-	for c: String in EnemyAi.regiments_of(state, h):
+	for c: String in HostMind.regiments_of(state, h):
 		if state.foes[c].tie.disengaging == 1 \
 				or BattleSystem.battle_of(state, c) != null:
 			return false
 	var kind := mind.target_kind
 	var id := mind.target_id
-	var at := EnemyTargets.target_point_m(repo, kind, id)
+	var at := MapManors.target_point_m(repo, kind, id)
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
 	for c: String in live:
-		if kind == EnemyAi.KIND_TOWN and SiegeSystem.at_town(repo, state, c, id):
+		if kind == HostMind.KIND_TOWN and SiegeSystem.at_town(repo, state, c, id):
 			return true
 		var e: Regiment = state.foes[c]
 		var dx := e.x_m - at.x
@@ -246,11 +241,11 @@ static func _take(repo: DataRepository, state: GameState, h: String) -> Dictiona
 	if mind.mode != RAID:
 		return {}
 	var cell := _cell_of(repo, state, mind)
-	if cell < 0 or not EnemyTargets.target_held(repo, state, mind.target_kind, mind.target_id) \
+	if cell < 0 or not SiegeSystem.target_held(repo, state, mind.target_kind, mind.target_id) \
 			or not _at_target(repo, state, h, mind):
 		return {}
 	var permille := int(repo.bal("raid_plunder_permille"))
-	var month := month_of(repo, state, cell)
+	var month := ManorBars.month_of(repo, state, cell)
 	var key := str(cell)
 	var rec: HostMind.Raid = mind.raided.get(key)
 	var days := rec.days if rec != null else 0
@@ -273,7 +268,7 @@ static func _take(repo: DataRepository, state: GameState, h: String) -> Dictiona
 static func _feed(repo: DataRepository, state: GameState, h: String, take: int) -> Dictionary:
 	var gp := int(repo.bal("army_supply_gold_permille"))
 	var units := food_units(take, int(repo.bal("raid_supply_permille")), gp)
-	var live := EnemyAi.live_regiments(repo, state, h)
+	var live := ArmySystem.live_regiments(repo, state, h)
 	var rooms: Array = []
 	var room := 0
 	for c: String in live:

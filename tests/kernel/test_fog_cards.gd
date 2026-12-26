@@ -112,7 +112,7 @@ func test_a_foreign_regiments_army_card_carries_no_exact_headcount() -> void:
 
 func test_a_foes_army_card_shows_words_not_figures() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	var code := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
+	var code := String(ArmySystem.host_units(repo, null, repo.raid_hosts[0])[0])
 	var r: Unit = Units.row(repo, code, s)
 	var total := int(MapRegiments.regiment_size(repo, r))
 	assert_true(s.foes.has(code), "a spawned foe")

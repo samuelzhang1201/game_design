@@ -187,21 +187,21 @@ func test_three_months_of_tribute_before_the_crossing_keep_the_reserve_home() ->
 	assert_eq(ForeignCourts.keeps_home(data, s, "raid_reserve"), "tribute")
 	assert_eq(ForeignCourts.keeps_home(data, s, "raid_main"), "", "the main host always comes")
 	_on_crossing_day("raid_reserve")
-	assert_eq(String(s.ai_hosts["raid_reserve"].mode), EnemyAi.MODE_ASSEMBLE)
-	assert_ne(String(s.ai_hosts["raid_main"].mode), EnemyAi.MODE_ASSEMBLE, "raid_main advances")
+	assert_eq(String(s.ai_hosts["raid_reserve"].mode), HostMind.MODE_ASSEMBLE)
+	assert_ne(String(s.ai_hosts["raid_main"].mode), HostMind.MODE_ASSEMBLE, "raid_main advances")
 	_paid_in_row(0)
 	s.day += 1
 	EnemyAi.step_day(data, s)
-	assert_eq(String(s.ai_hosts["raid_reserve"].mode), EnemyAi.MODE_ASSEMBLE,
+	assert_eq(String(s.ai_hosts["raid_reserve"].mode), HostMind.MODE_ASSEMBLE,
 		"a host kept home on its day stays home for good")
-	for code: String in EnemyAi.regiments_of(s, "raid_reserve"):
+	for code: String in HostMind.regiments_of(s, "raid_reserve"):
 		assert_eq(String(s.foes[code].order), ArmySystem.ORDER_STANDBY, "%s never sets out" % code)
 
 func test_two_months_are_not_enough() -> void:
 	_paid_in_row(2)
 	assert_eq(ForeignCourts.keeps_home(data, s, "raid_reserve"), "")
 	_on_crossing_day("raid_reserve")
-	assert_ne(String(s.ai_hosts["raid_reserve"].mode), EnemyAi.MODE_ASSEMBLE)
+	assert_ne(String(s.ai_hosts["raid_reserve"].mode), HostMind.MODE_ASSEMBLE)
 
 func test_the_closed_road_keeps_the_reserve_home_and_tribute_says_so() -> void:
 	assert_eq(Msg.key_of(ForeignCourts.tribute_buys(data, s, "corwyn")), "realm.tribute.keeps_reserve")
@@ -209,7 +209,7 @@ func test_the_closed_road_keeps_the_reserve_home_and_tribute_says_so() -> void:
 	assert_eq(ForeignCourts.keeps_home(data, s, "raid_reserve"), "road_closed")
 	assert_eq(Msg.key_of(ForeignCourts.tribute_buys(data, s, "corwyn")), "realm.tribute.road_already_closed")
 	_on_crossing_day("raid_reserve")
-	assert_eq(String(s.ai_hosts["raid_reserve"].mode), EnemyAi.MODE_ASSEMBLE)
+	assert_eq(String(s.ai_hosts["raid_reserve"].mode), HostMind.MODE_ASSEMBLE)
 	var other := ""
 	for k: String in s.realms:
 		if k != "corwyn":
@@ -254,7 +254,7 @@ func test_a_three_month_tribute_that_ends_before_the_crossing_keeps_the_reserve_
 	assert_null(s.realms["corwyn"].tribute, "the term is over")
 	assert_eq(s.realms["corwyn"].tribute_row.paid, 3, "the row outlives the term")
 	_on_crossing_day("raid_reserve")
-	assert_eq(String(s.ai_hosts["raid_reserve"].mode), EnemyAi.MODE_ASSEMBLE)
+	assert_eq(String(s.ai_hosts["raid_reserve"].mode), HostMind.MODE_ASSEMBLE)
 	assert_eq(String(s.ai_hosts["raid_reserve"].kept_home), "tribute")
 
 func test_a_month_without_tribute_breaks_the_row() -> void:

@@ -132,15 +132,15 @@ func test_it_ends_with_the_foe() -> void:
 func test_it_ends_when_he_is_home() -> void:
 	var host := repo.raid_hosts[0].host_code
 	var garrison := EnemyGarrison.key_of(host, "castleton")
-	s.ai_hosts[host] = HostMind.from_dict({"mode": EnemyAi.MODE_RETREAT})
-	s.ai_hosts[garrison] = HostMind.from_dict({"parent": host, "mode": EnemyAi.MODE_RETREAT})
+	s.ai_hosts[host] = HostMind.from_dict({"mode": HostMind.MODE_RETREAT})
+	s.ai_hosts[garrison] = HostMind.from_dict({"parent": host, "mode": HostMind.MODE_RETREAT})
 	var there := Units.at_m(repo, s, foe)
 	for of: String in [host, garrison]:
 		_put(Regiment.edit_of(s, foe), there)
 		_attack()
 		Regiment.edit_of(s, foe).host = of
 		assert_eq(ArmyAttack.follow_day(repo, s), [], "a foe on his way home is still followed: " + of)
-		_put(Regiment.edit_of(s, foe), EnemyAi.home_m(repo, s, host) + Vector2i(8800, 0))   # an outer place of its camp
+		_put(Regiment.edit_of(s, foe), HostMind.home_m(repo, s, host) + Vector2i(8800, 0))   # an outer place of its camp
 		Regiment.edit_of(s, foe).order = ArmySystem.ORDER_MARCH
 		assert_eq(ArmyAttack.follow_day(repo, s), [], "nor is he home while he marches through it: " + of)
 		Regiment.edit_of(s, foe).order = ArmySystem.ORDER_GARRISON

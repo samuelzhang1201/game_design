@@ -33,8 +33,8 @@ func before_each() -> void:
 	r = Sight.sight_m(repo)
 	# the assembly point farthest from the crown's held towns
 	var best := -1
-	for h: String in EnemyAi.host_codes(s):
-		var at := EnemyAi.home_m(repo, s, h)
+	for h: String in HostMind.host_codes(s):
+		var at := HostMind.home_m(repo, s, h)
 		var d := _nearest_town_m(at)
 		if d > best:
 			best = d
@@ -232,7 +232,7 @@ func test_the_rumour_leaves_a_host_ghost_at_its_assembly_point() -> void:
 	assert_false(s.sightings.has(Sighting.HOST_KEY + host), "the day before: nothing")
 	s.day = rumour_day
 	Sight.update(repo, s)
-	var home := EnemyAi.home_m(repo, s, host)
+	var home := HostMind.home_m(repo, s, host)
 	assert_eq(s.sightings[Sighting.HOST_KEY + host].to_dict(), {"kind": "host", "code": host, "x_m": home.x,
 		"y_m": home.y, "day": rumour_day, "source": "rumour", "men": 0})
 	var gs := Sight.ghosts(repo, s)
@@ -243,7 +243,7 @@ func test_the_rumour_leaves_a_host_ghost_at_its_assembly_point() -> void:
 
 func test_a_units_ghost_takes_its_hosts_rumour_away() -> void:
 	var host := String(s.foes[foe].host)
-	var home := EnemyAi.home_m(repo, s, host)
+	var home := HostMind.home_m(repo, s, host)
 	Sighting.record(s, Sighting.HOST_KEY + host, Sighting.from_dict({"kind": "host", "code": host, "x_m": home.x, "y_m": home.y,
 		"day": s.absolute_day(), "source": "rumour", "men": 0}))
 	_seen_now()

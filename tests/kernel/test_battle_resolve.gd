@@ -171,7 +171,7 @@ func test_apply_round_zero_heads_no_divide() -> void:
 
 func test_apply_round_hits_a_foe_in_its_own_state() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	var foe := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
+	var foe := String(ArmySystem.host_units(repo, null, repo.raid_hosts[0])[0])
 	var heads := _heads(foe)
 	s.foes[foe] = ArmySystem.starting_state(repo, Units.row(repo, foe))
 	var tier := {"attacker_loss_permille": 0, "defender_loss_permille": 200, "wounded_share_permille": 600,
@@ -202,7 +202,7 @@ func test_morale_stays_within_bounds() -> void:
 
 func test_a_foe_stands_where_its_own_state_says() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	var foe := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
+	var foe := String(ArmySystem.host_units(repo, null, repo.raid_hosts[0])[0])
 	var st := ArmySystem.starting_state(repo, Units.row(repo, foe))
 	st.x_m = 12_000
 	st.y_m = 34_000

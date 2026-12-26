@@ -73,9 +73,9 @@ static func ride_to_army(repo: DataRepository, state: GameState) -> Variant:
 	if with != "" and state.army_roster.has(with):
 		return state.king_state.reason
 	var near := position(state)
-	for h: String in EnemyAi.hosts_in(repo, state, EnemyAi.INVASION):
-		var live := EnemyAi.live_regiments(repo, state, h)
-		if state.ai_hosts[h].mode != EnemyAi.MODE_ASSEMBLE and not live.is_empty():
+	for h: String in HostMind.hosts_in(repo, state, RaidHost.INVASION):
+		var live := ArmySystem.live_regiments(repo, state, h)
+		if state.ai_hosts[h].mode != HostMind.MODE_ASSEMBLE and not live.is_empty():
 			near = Units.at_m(repo, state, String(live[0]))
 			break
 	var codes: Array = state.regiments.keys()

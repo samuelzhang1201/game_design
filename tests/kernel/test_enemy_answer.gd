@@ -17,15 +17,15 @@ var battle: Battle
 
 func before_each() -> void:
 	repo = SuiteData.with_standoff(SuiteData.open_country(Play.open_on_invasion(SuiteData.repo())))
-	main = Play.host(repo, EnemyAi.ROLE_MAIN)
+	main = Play.host(repo, RaidHost.ROLE_MAIN)
 	repo.ai_doctrines["main"].engage_odds_permille = 1
 	repo.ai_doctrines["main"].garrison_permille = 250
 	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	s.tick = 1
 	s.day = 5
-	camp = EnemyAi.home_m(repo, s, main)
+	camp = HostMind.home_m(repo, s, main)
 	Play.park_army(repo, s, camp)
-	columns = EnemyAi.live_regiments(repo, s, main)
+	columns = ArmySystem.live_regiments(repo, s, main)
 	for code: String in s.foes:
 		Regiment.edit_of(s, code).supplies = 400000
 		Regiment.edit_of(s, code).morale = 90
@@ -56,7 +56,7 @@ func _besieging(mode: String) -> String:
 	var town := String(TownStores.realm_towns(repo, s)[0])
 	camp = Play.town_m(repo, town)
 	s.ai_hosts[main].mode = mode
-	s.ai_hosts[main].aim(EnemyAi.KIND_TOWN, town)
+	s.ai_hosts[main].aim(HostMind.KIND_TOWN, town)
 	return town
 
 
@@ -69,7 +69,7 @@ func test_the_columns_within_two_days_come_as_many_as_there_is_room_for() -> voi
 	EnemyAi.step_day(repo, s)
 	assert_eq(_on_the_way().size(), int(repo.bal("battle_max_units")) - 1, "one stands there already")
 	assert_false(far in _on_the_way(), "too far off to come in time")
-	assert_eq(s.ai_hosts[main].mode, EnemyAi.MODE_ASSEMBLE, "the host keeps its mode")
+	assert_eq(s.ai_hosts[main].mode, HostMind.MODE_ASSEMBLE, "the host keeps its mode")
 
 
 func test_nobody_far_off_is_counted_on() -> void:
@@ -131,10 +131,10 @@ func test_he_attacks_once_the_odds_are_his() -> void:
 
 func test_a_storm_a_truce_and_the_way_home_are_not_asked_about() -> void:
 	_attacked()
-	for mode: String in [EnemyAi.MODE_TRUCE, EnemyAi.MODE_RETREAT, EnemyAi.MODE_WITHDRAW]:
+	for mode: String in [HostMind.MODE_TRUCE, HostMind.MODE_RETREAT, HostMind.MODE_WITHDRAW]:
 		s.ai_hosts[main].mode = mode
 		assert_true(EnemyAnswer.called(repo, s, main).is_empty(), mode)
-	s.ai_hosts[main].mode = EnemyAi.MODE_SIEGE
+	s.ai_hosts[main].mode = HostMind.MODE_SIEGE
 	battle.town = String(TownStores.realm_towns(repo, s)[0])
 	assert_true(EnemyAnswer.called(repo, s, main).is_empty(), "a storm")
 
@@ -157,7 +157,7 @@ func test_a_storm_is_weighed_with_the_whole_host() -> void:
 # --- the town ---
 
 func test_a_siege_goes_on_with_those_who_stay() -> void:
-	var town := _besieging(EnemyAi.MODE_SIEGE)
+	var town := _besieging(HostMind.MODE_SIEGE)
 	_attacked()
 	for c: String in columns.slice(1):
 		Regiment.edit_of(s, c).order = ArmySystem.ORDER_GARRISON
@@ -169,7 +169,7 @@ func test_a_siege_goes_on_with_those_who_stay() -> void:
 	var stay: Array = columns.slice(1).filter(func(c: String) -> bool: return not c in gone)
 	assert_gt(gone.size(), 0)
 	assert_true(men.call(stay) * 1000 >= men.call(columns) * 250, "the garrison's share stays")
-	assert_eq(s.ai_hosts[main].mode, EnemyAi.MODE_SIEGE)
+	assert_eq(s.ai_hosts[main].mode, HostMind.MODE_SIEGE)
 	EnemyAi.arrival_substep(repo, s)
 	assert_eq(_on_the_way(), gone, "nobody called is halted at the town he leaves")
 	for c: String in stay:
@@ -179,9 +179,9 @@ func test_a_siege_goes_on_with_those_who_stay() -> void:
 # --- afterwards ---
 
 func test_the_called_go_back_to_their_camp_or_town() -> void:
-	for mode: String in [EnemyAi.MODE_ASSEMBLE, EnemyAi.MODE_HOLD]:
+	for mode: String in [HostMind.MODE_ASSEMBLE, HostMind.MODE_HOLD]:
 		before_each()
-		if mode == EnemyAi.MODE_HOLD:
+		if mode == HostMind.MODE_HOLD:
 			_besieging(mode)
 		_attacked()
 		EnemyAi.step_day(repo, s)
@@ -209,7 +209,7 @@ func test_a_small_loss_does_not_send_the_host_home() -> void:
 	_lost(1)
 	assert_eq(EnemyAi.should_retreat(repo, s, main), "")
 	EnemyAi.step_day(repo, s)
-	assert_eq(s.ai_hosts[main].mode, EnemyAi.MODE_ASSEMBLE)
+	assert_eq(s.ai_hosts[main].mode, HostMind.MODE_ASSEMBLE)
 
 
 func test_a_third_of_its_men_beaten_sends_it_home_from_its_camp_at_once() -> void:
@@ -218,7 +218,7 @@ func test_a_third_of_its_men_beaten_sends_it_home_from_its_camp_at_once() -> voi
 	_lost(columns.size() / 2 + 1)
 	assert_eq(EnemyAi.should_retreat(repo, s, main), EnemyAi.BEATEN)
 	var events := EnemyAi.step_day(repo, s)
-	assert_eq(s.ai_hosts[main].mode, EnemyAi.MODE_RETREAT)
+	assert_eq(s.ai_hosts[main].mode, HostMind.MODE_RETREAT)
 	assert_eq(events.filter(func(e: Dictionary) -> bool: return e.get("host", "") == main)[0]["why"], EnemyAi.BEATEN)
 
 

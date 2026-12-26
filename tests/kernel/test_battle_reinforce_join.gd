@@ -341,8 +341,8 @@ func _town_at(f: Dictionary, ours: bool, at: Vector2i) -> String:
 
 ## A raised host's column besieging `town`, stationed at `at`; the host's others are far away.
 func _besieger(f: Dictionary, town: String, at: Vector2i) -> String:
-	for host: String in EnemyAi.host_codes(f.state):
-		for code: String in EnemyAi.live_regiments(f.repo, f.state, host):
+	for host: String in HostMind.host_codes(f.state):
+		for code: String in ArmySystem.live_regiments(f.repo, f.state, host):
 			if code == f.enemy: continue
 			var e := Regiment.edit_of(f.state, code)
 			e.x_m = at.x

@@ -107,7 +107,7 @@ static func day(repo: DataRepository, state: GameState, id: String) -> void:
 	var men := pool(repo, state, id)
 	if rec.attacker != repo.resolve_realm("player_realm"):
 		var lead := SiegeSystem.lead_of(repo, state, rec.town)
-		Siege.edit_of(state, id).set_plan(plan(EnemyAi.doctrine_of(repo, state, lead), men))
+		Siege.edit_of(state, id).set_plan(plan(HostMind.doctrine_of(repo, state, lead), men))
 		return
 	if rec.alloc.is_empty():
 		return

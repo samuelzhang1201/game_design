@@ -346,7 +346,7 @@ The chapter is the tutorial, so it teaches the laws. They are woven into existin
 - *(Built)* **Dates and units** of the two waves in the pack's `raid_hosts.csv`.
 - *(Built)* **Target kinds** a host may take, as a doctrine column read by `EnemyTargets` (§3.5), and a leave-by limit for the foray.
 - *(Built)* **A condition on a host's row**: the reserve does not cross when `c0_smuggling_cut` is set (§4.1): the row's `stays_if_flag`, read by `ForeignCourts.keeps_home`, which also keeps the reserve home after three months of tribute (`ECONOMY_SYSTEM.md` §7).
-- *(Built)* **A rumour for each wave**: `EnemyAi.rumoured_host` names the host that opens each wave.
+- *(Built)* **A rumour for each wave**: `Sight.rumoured_host` names the host that opens each wave.
 - A revolt (PRD FS-3) can take a character's units with her: Nora's, under `nora_defected` (twist 3).
 - *(Built)* **The pack's diplomacy**: {neighbor_realm} is an independent kingdom, no one's vassal. {raider_realm} opens Neutral and pays its tolls; it is an Enemy from the day the foray crosses the border (`ECONOMY_SYSTEM.md` §7).
 - *(Built)* The tests that fight the opening invasion set their own host rows (`tests/invasion_play.gd`, `open_on_invasion`) rather than lean on the pack's.

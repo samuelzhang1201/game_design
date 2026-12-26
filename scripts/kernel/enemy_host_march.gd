@@ -7,7 +7,7 @@ extends RefCounted
 
 ## Deduct after all battles, from the current custody holders, once per day.
 static func eat_day(repo: DataRepository, state: GameState) -> void:
-	for code: String in EnemyAi.host_codes(state):
+	for code: String in HostMind.host_codes(state):
 		var mind := HostMind.of(state, code)
 		if mind.meal_due_day != state.absolute_day() or mind.meal_eaten_day == state.absolute_day():
 			continue
@@ -16,7 +16,7 @@ static func eat_day(repo: DataRepository, state: GameState) -> void:
 
 ## A day's meal for every foe of the host (ArmyStores.eat_one).
 static func _eat(repo: DataRepository, state: GameState, host_code: String) -> void:
-	for c: String in EnemyAi.regiments_of(state, host_code):
+	for c: String in HostMind.regiments_of(state, host_code):
 		var reg := Units.row(repo, c, state)
 		if reg != null:
 			ArmyStores.eat_one(repo, state, reg, Regiment.edit_of(state, c))
@@ -50,7 +50,7 @@ static func aim_with_camp_gate(repo: DataRepository, state: GameState, code: Str
 static func occupation_column(repo: DataRepository, state: GameState, host: String, to: Vector2i) -> String:
 	var chosen := ""
 	var best := 0
-	for c: String in EnemyAi.live_regiments(repo, state, host):
+	for c: String in ArmySystem.live_regiments(repo, state, host):
 		var e: Regiment = state.foes[c]
 		if e.tie.disengaging != 0 or BattleSystem.battle_of(state, c) != null:
 			continue
@@ -80,7 +80,7 @@ static func stands_halted(repo: DataRepository, state: GameState, code: String, 
 		return false
 	var reach := int(repo.bal("army_spread_reach_m"))
 	var here := e.at()
-	if not EnemyAi.within_m(here, be.at(), reach):
+	if not MapCoords.within_m(here, be.at(), reach):
 		return false
 	# A displaced enemy releases the march; friendly camps hold their target slot.
 	var theirs := Units.realm_of(repo, b, state)
@@ -89,23 +89,23 @@ static func stands_halted(repo: DataRepository, state: GameState, code: String, 
 			+ ArmyGround.unit_radius(repo, Units.row(repo, b, state))
 		return MarchClearance.first_entry(here, [to],
 			[be.at()], [radius]) != null
-	return EnemyAi.within_m(here, Vector2i(aim[0], aim[1]), reach)
+	return MapCoords.within_m(here, Vector2i(aim[0], aim[1]), reach)
 
 
 ## Normalize legacy siege minds without advancing time or touching a day cursor,
 ## then convert an old save's siege figures (SiegeOpening.migrate).
 ## Called after a repository-backed load and before the day's battles.
 static func ensure_deployments(repo: DataRepository, state: GameState, events: Array = []) -> void:
-	for h: String in EnemyAi.host_codes(state):
+	for h: String in HostMind.host_codes(state):
 		var found := HostMind.of(state, h)
-		if found.mode not in [EnemyAi.MODE_DEPLOYING, EnemyAi.MODE_SIEGE]:
+		if found.mode not in [HostMind.MODE_DEPLOYING, HostMind.MODE_SIEGE]:
 			continue
 		if found.deployment == null:
 			start_deployment(repo, state, h)
 			var mind := HostMind.edit_of(state, h)
 			mind.owe_old_assault()
-			if mind.mode == EnemyAi.MODE_SIEGE:
-				EnemyAi.set_mode(state, h, EnemyAi.MODE_DEPLOYING, "restoring deployment from actual column positions", events)
+			if mind.mode == HostMind.MODE_SIEGE:
+				HostMind.set_mode(state, h, HostMind.MODE_DEPLOYING, "restoring deployment from actual column positions", events)
 			update_deployment(repo, state, h, events)
 	# an old save's siege figures move from the minds to GameState.sieges, once
 	SiegeOpening.migrate(repo, state)
@@ -119,9 +119,9 @@ static func start_deployment(_repo: DataRepository, state: GameState, host: Stri
 ## original column. Late columns keep marching and contribute only on arrival.
 static func update_deployment(repo: DataRepository, state: GameState, host: String, events: Array) -> void:
 	var town := HostMind.of(state, host).deployment.town
-	for c: String in EnemyAi.live_regiments(repo, state, host):
+	for c: String in ArmySystem.live_regiments(repo, state, host):
 		if not SiegeSystem.deployed_at(repo, state, c, town):
 			continue
 		HostMind.edit_of(state, host).complete_deployment(state.absolute_day())
-		EnemyAi.set_mode(state, host, EnemyAi.MODE_SIEGE, "leading columns deployed at the town", events)
+		HostMind.set_mode(state, host, HostMind.MODE_SIEGE, "leading columns deployed at the town", events)
 		return

@@ -8,7 +8,7 @@ extends RefCounted
 ## the border with.
 ##
 ## The garrison is a host of its own in GameState.ai_hosts, its `parent` the host
-## that left it, whose row and doctrine it has (EnemyAi.row_of): it HOLDs the town,
+## that left it, whose row and doctrine it has (HostMind.row_of): it HOLDs the town,
 ## the occupation is its own, and it ends as any holding host's does (SiegeSystem).
 ## It never sets out itself. Read from the state alone, no random number.
 
@@ -17,11 +17,6 @@ extends RefCounted
 static func is_garrison(state: GameState, host: String) -> bool:
 	var mind := HostMind.of(state, host)
 	return mind != null and mind.parent != ""
-
-
-## The host a garrison came from; any other host is its own.
-static func parent_of(state: GameState, host: String) -> String:
-	return HostMind.of(state, host).parent if is_garrison(state, host) else host
 
 
 ## The key in ai_hosts of the garrison `host` leaves in `town`: a name, which nothing reads apart.
@@ -34,7 +29,7 @@ static func key_of(host: String, town: String) -> String:
 ## go with it: they are set to ADVANCE too, and follow its target (EnemyAi.think).
 static func move_on(repo: DataRepository, state: GameState, host: String, events: Array) -> void:
 	var mind := HostMind.of(state, host)
-	var days := EnemyAi.doctrine_of(repo, state, host).hold_days
+	var days := HostMind.doctrine_of(repo, state, host).hold_days
 	var held := SiegeSystem.occupation_of_host(state, host)
 	var today := state.absolute_day()
 	if days <= 0 or held == null or is_garrison(state, host) or today - held.day < days \
@@ -51,28 +46,28 @@ static func move_on(repo: DataRepository, state: GameState, host: String, events
 		return
 	var town := held.town
 	var garrison := key_of(host, town)
-	state.ai_hosts[garrison] = HostMind.make(EnemyAi.MODE_HOLD, EnemyAi.KIND_TOWN, town, today, host)
+	state.ai_hosts[garrison] = HostMind.make(HostMind.MODE_HOLD, HostMind.KIND_TOWN, town, today, host)
 	for code: String in stay:
 		Regiment.edit_of(state, code).host = garrison
 	Occupation.edit_of(state, town).hand_to(garrison)
 	__set_out(state, host, town, events)
 	mind.aim(String(pick["kind"]), String(pick["id"]))
 	EnemyAi.march_host(repo, state, host)
-	for h: String in EnemyAi.host_codes(state):
+	for h: String in HostMind.host_codes(state):
 		var other := HostMind.of(state, h)
-		if EnemyAi.role_of(repo, state, h) == EnemyAi.ROLE_RESERVE and other.mode == EnemyAi.MODE_HOLD and other.target_id == town:
+		if HostMind.role_of(repo, state, h) == RaidHost.ROLE_RESERVE and other.mode == HostMind.MODE_HOLD and other.target_id == town:
 			__set_out(state, h, town, events)
 
 
 static func __set_out(state: GameState, host: String, town: String, events: Array) -> void:
-	EnemyAi.set_mode(state, host, EnemyAi.MODE_ADVANCE, "leaves a garrison and goes on", events)
+	HostMind.set_mode(state, host, HostMind.MODE_ADVANCE, "leaves a garrison and goes on", events)
 	(events.back() as Dictionary)["left"] = town
 	HostMind.edit_of(state, host).aim("", "")
 
 
 ## Each of the host's columns has at least the supplies it would start a campaign with.
 static func __fill_stores(repo: DataRepository, state: GameState, host: String) -> void:
-	for code: String in EnemyAi.live_regiments(repo, state, host):
+	for code: String in ArmySystem.live_regiments(repo, state, host):
 		var full := ArmySystem.starting_state(repo, Units.row(repo, code, state), state)
 		var entry := Regiment.edit_of(state, code)
 		entry.supplies = maxi(entry.supplies, full.supplies)
@@ -81,7 +76,7 @@ static func __fill_stores(repo: DataRepository, state: GameState, host: String) 
 ## The columns that stay in `town` when the host goes on (`keepers`); [] when that is every
 ## column, or while one of the host's is in a battle.
 static func __who_stays(repo: DataRepository, state: GameState, host: String, town: String) -> Array:
-	var live := EnemyAi.live_regiments(repo, state, host)
+	var live := ArmySystem.live_regiments(repo, state, host)
 	if live.any(func(c: String) -> bool: return BattleSystem.battle_of(state, c) != null):
 		return []
 	var out := keepers(repo, state, host, town, live)
@@ -91,16 +86,16 @@ static func __who_stays(repo: DataRepository, state: GameState, host: String, to
 ## Those of `columns` that keep `town` while the others are away: the nearest to it (ties in code
 ## order), at least one and until they are `garrison_permille` of all the host's fit men.
 static func keepers(repo: DataRepository, state: GameState, host: String, town: String, columns: Array) -> Array:
-	var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
+	var at := MapManors.target_point_m(repo, HostMind.KIND_TOWN, town)
 	var far := {}
 	for c: String in columns:
-		far[c] = EnemyAi.place_m(repo, state, c).distance_squared_to(at)
+		far[c] = Units.at_m(repo, state, c).distance_squared_to(at)
 	var nearest := columns.duplicate()
 	nearest.sort_custom(func(a: String, b: String) -> bool: return a < b if far[a] == far[b] else far[a] < far[b])
 	var men := 0
-	for c: String in EnemyAi.live_regiments(repo, state, host):
+	for c: String in ArmySystem.live_regiments(repo, state, host):
 		men += MilitaryRoster.fit(state, c)
-	var share := EnemyAi.doctrine_of(repo, state, host).garrison_permille
+	var share := HostMind.doctrine_of(repo, state, host).garrison_permille
 	var out: Array = []
 	var staying := 0
 	for c: String in nearest:

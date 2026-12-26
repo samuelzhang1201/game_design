@@ -62,7 +62,7 @@ func _occupied() -> Dictionary:
 		if c != g:
 			Play.place(repo, s, c, away, ArmySystem.ORDER_STANDBY)
 	Play.place(repo, s, g, at, ArmySystem.ORDER_GARRISON)
-	for c: String in EnemyAi.regiments_of(s, main):
+	for c: String in HostMind.regiments_of(s, main):
 		Play.place(repo, s, c, at, ArmySystem.ORDER_GARRISON)
 	var mind: HostMind = s.ai_hosts[main]
 	mind.mode = "SIEGE"
@@ -136,7 +136,7 @@ func test_reserve_leaving_does_not_free_the_town() -> void:
 	mind.mode = "HOLD"
 	mind.target_kind = "town"
 	mind.target_id = f.town
-	EnemyAi.set_mode(s, reserve, "WITHDRAW", "test: the reserve goes home", [])
+	HostMind.set_mode(s, reserve, "WITHDRAW", "test: the reserve goes home", [])
 	var ev := SiegeSystem.settle_day(repo, s, [])
 	assert_true(s.occupations.has(f.town), "the main host still occupies it")
 	assert_eq(_of(ev, "siege_liberated").size(), 0, "nothing freed")
@@ -157,7 +157,7 @@ func test_crown_record_day_gain_is_the_shared_formula() -> void:
 	assert_eq(rec.hosts, [])
 	assert_eq(SiegeSystem.stationed(repo, s, id), [unit], "the crown's unit stands at the town")
 	var foes := SiegeSystem.defenders_of(repo, s, town)
-	assert_eq(foes, EnemyAi.live_regiments(repo, s, f.main), "the occupying host's columns defend it")
+	assert_eq(foes, ArmySystem.live_regiments(repo, s, f.main), "the occupying host's columns defend it")
 	var a := ArmyPower.power(repo, s, unit, "attack")
 	var d := 0
 	for c: String in foes:
@@ -210,7 +210,7 @@ func test_foe_held_town_is_retaken_through_the_shared_path() -> void:
 		assert_eq(_last_reason(s, cell), back, "the liberation's reason")
 	assert_false(s.occupations.has(town), "no longer occupied")
 	assert_eq(Siege.of_town(s, town), "", "the siege is over")
-	assert_true(EnemyTargets.target_held(repo, s, "town", town), "the crown's again")
+	assert_true(SiegeSystem.target_held(repo, s, "town", town), "the crown's again")
 	assert_eq(String(s.ai_hosts[f.main].mode), "RETREAT", "the occupier goes home")
 	assert_eq(ev.filter(func(e: Dictionary) -> bool:
 		return String(e.get("type", "")) == "host_mode" and String(e["host"]) == f.main \
@@ -219,7 +219,7 @@ func test_foe_held_town_is_retaken_through_the_shared_path() -> void:
 	assert_eq(taken.size(), 1, "taken")
 	if taken.size() == 1:
 		assert_eq(Words.text(repo, s, taken[0]["reason"]), back)
-		assert_eq(int(taken[0]["garrison_out"]), EnemyAi.live_regiments(repo, s, f.main).size())
+		assert_eq(int(taken[0]["garrison_out"]), ArmySystem.live_regiments(repo, s, f.main).size())
 	assert_eq(ev.filter(func(e: Dictionary) -> bool: return String(e.get("kind", "")).begins_with("defeat_")), [],
 		"the crown lost nothing")
 	assert_true(s.town_takes.is_empty(), "a retake is no capture: it pays nothing (step 3b)")

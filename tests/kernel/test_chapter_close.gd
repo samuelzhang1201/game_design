@@ -45,7 +45,7 @@ func __reign(act_one: String, brother: String, valley: String, west: String, nor
 		ChapterArc.edit_of(one, ending[0]).end(ending[1], 30, Msg.make("ui.close"))
 		ChapterArc.edit_of(one, ending[0]).tell(31)
 	if west.get_slice("|", 1) == "held":
-		var host: String = EnemyAi.hosts_in(data, one, "main|reserve")[0]
+		var host: String = HostMind.hosts_in(data, one, "main|reserve")[0]
 		one.occupations["a_town"] = Occupation.make("a_town", "raider", "player", "", host, "", 0, {})
 	return one
 

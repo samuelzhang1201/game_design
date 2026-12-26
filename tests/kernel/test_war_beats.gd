@@ -18,7 +18,7 @@ func before_each() -> void:
 	repo = SuiteData.repo()
 	s = SuiteData.campaign(repo, 7)
 	EventState.edit_of(s).scheduled.clear()
-	foray = Play.host(repo, EnemyAi.ROLE_RAIDER)
+	foray = Play.host(repo, RaidHost.ROLE_RAIDER)
 
 
 ## --- helpers ----------------------------------------------------------------
@@ -38,14 +38,14 @@ func _appear(host: String) -> int:
 
 ## The foray on its way home, its columns at `at` (whole metres).
 func _homeward(at: Vector2i) -> void:
-	s.ai_hosts[foray].mode = EnemyAi.MODE_WITHDRAW
-	for c: String in EnemyAi.regiments_of(s, foray):
+	s.ai_hosts[foray].mode = HostMind.MODE_WITHDRAW
+	for c: String in HostMind.regiments_of(s, foray):
 		Play.place(repo, s, c, at, ArmySystem.ORDER_STANDBY)
 
 
 ## Settles the day with the foray home, and gives the beat it scheduled.
 func _beat() -> String:
-	_homeward(EnemyAi.home_m(repo, s, foray))
+	_homeward(HostMind.home_m(repo, s, foray))
 	WarBeats.settle_day(repo, s)
 	var due := s.event_state.scheduled
 	assert_eq(due.size(), 1, "one beat")
@@ -60,28 +60,28 @@ func test_the_foray_never_has_a_town_among_its_targets() -> void:
 	var town := ""
 	for t: String in TownStores.realm_towns(repo, s):
 		town = t
-		for c: String in EnemyAi.regiments_of(s, foray):
+		for c: String in HostMind.regiments_of(s, foray):
 			Play.place(repo, s, c, Play.town_m(repo, t), ArmySystem.ORDER_STANDBY)
 		for cand: Dictionary in EnemyTargets.candidates(repo, s, foray):
-			assert_eq(String(cand["kind"]), EnemyAi.KIND_MANOR, "beside " + t)
+			assert_eq(String(cand["kind"]), HostMind.KIND_MANOR, "beside " + t)
 	assert_ne(town, "", "the crown has towns to leave alone")
-	repo.ai_doctrines[EnemyAi.ROLE_RAIDER].target_kinds = [EnemyAi.KIND_TOWN]
+	repo.ai_doctrines[RaidHost.ROLE_RAIDER].target_kinds = [HostMind.KIND_TOWN]
 	var kinds := EnemyTargets.candidates(repo, s, foray).map(func(c: Dictionary) -> String: return String(c["kind"]))
-	assert_has(kinds, EnemyAi.KIND_TOWN, "the column is what keeps the town out")
-	assert_does_not_have(kinds, EnemyAi.KIND_MANOR)
+	assert_has(kinds, HostMind.KIND_TOWN, "the column is what keeps the town out")
+	assert_does_not_have(kinds, HostMind.KIND_MANOR)
 
 
 func test_the_foray_turns_home_when_its_days_are_done() -> void:
-	var leaves := _appear(foray) + repo.ai_doctrines[EnemyAi.ROLE_RAIDER].leave_after_days
+	var leaves := _appear(foray) + repo.ai_doctrines[RaidHost.ROLE_RAIDER].leave_after_days
 	_at_day(_appear(foray))
 	EnemyAi.step_day(repo, s)
 	_at_day(leaves - 1)
 	EnemyAi.step_day(repo, s)
-	assert_eq(String(s.ai_hosts[foray].mode), EnemyAi.MODE_ADVANCE, "the day before: still out")
+	assert_eq(String(s.ai_hosts[foray].mode), HostMind.MODE_ADVANCE, "the day before: still out")
 	_at_day(leaves)
 	EnemyAi.step_day(repo, s)
-	assert_eq(String(s.ai_hosts[foray].mode), EnemyAi.MODE_WITHDRAW)
-	var main := Play.host(repo, EnemyAi.ROLE_MAIN)
+	assert_eq(String(s.ai_hosts[foray].mode), HostMind.MODE_WITHDRAW)
+	var main := Play.host(repo, RaidHost.ROLE_MAIN)
 	_at_day(_appear(main))
 	EnemyAi.step_day(repo, s)
 	_at_day(_appear(main) + leaves)
@@ -94,11 +94,11 @@ func test_the_foray_turns_home_when_its_days_are_done() -> void:
 
 func test_each_wave_has_one_rumour_and_one_ghost() -> void:
 	var lead := int(repo.bal("raid_rumour_lead_days"))
-	var main := Play.host(repo, EnemyAi.ROLE_MAIN)
+	var main := Play.host(repo, RaidHost.ROLE_MAIN)
 	var heard := {}
 	for day in range(1, _appear(main) + lead * 2):
 		_at_day(day)
-		var host := EnemyAi.rumoured_host(repo, s)
+		var host := Sight.rumoured_host(repo, s)
 		if host != "":
 			heard[day] = host
 	assert_eq(heard, {_appear(foray) - lead: foray, _appear(main) - lead: main})
@@ -136,18 +136,18 @@ func test_home_loaded() -> void:
 func test_a_lost_field_is_turned_back_whatever_they_carry() -> void:
 	s.ai_hosts[foray].plunder = 50
 	var mine := String(Play.land_regiments(repo)[0])
-	var theirs := String(EnemyAi.regiments_of(s, foray)[0])
+	var theirs := String(HostMind.regiments_of(s, foray)[0])
 	var ended := {"kind": "end", "battle_id": 1, "winner": "att", "rounds": 1, "left": [{"code": mine, "side": "def", "why": "rout"}]}
 	WarBeats.settle_day(repo, s, [ended])
-	assert_false(EnemyAi.beaten(repo, s, EnemyAi.ROLE_RAIDER), "a field the crown lost")
+	assert_false(EnemyAi.beaten(repo, s, RaidHost.ROLE_RAIDER), "a field the crown lost")
 	ended["winner"] = ""
 	ended["left"] = [{"code": theirs, "side": "att", "why": "withdrawn"}]
 	WarBeats.settle_day(repo, s, [ended])
-	assert_false(EnemyAi.beaten(repo, s, EnemyAi.ROLE_RAIDER), "a field nobody kept")
+	assert_false(EnemyAi.beaten(repo, s, RaidHost.ROLE_RAIDER), "a field nobody kept")
 	ended["winner"] = "def"
 	WarBeats.settle_day(repo, s, [ended])
-	assert_true(EnemyAi.beaten(repo, s, EnemyAi.ROLE_RAIDER))
-	assert_false(EnemyAi.beaten(repo, s, EnemyAi.ROLE_MAIN), "the role asked about")
+	assert_true(EnemyAi.beaten(repo, s, RaidHost.ROLE_RAIDER))
+	assert_false(EnemyAi.beaten(repo, s, RaidHost.ROLE_MAIN), "the role asked about")
 	assert_eq(_beat(), "war_02t")
 
 
@@ -155,34 +155,34 @@ func test_a_lost_field_is_turned_back_whatever_they_carry() -> void:
 ## that still stands on it when every unit of the other drew off.
 func test_a_foray_that_drew_off_alone_is_turned_back() -> void:
 	var land := Play.land_regiments(repo)
-	var theirs := String(EnemyAi.regiments_of(s, foray)[0])
+	var theirs := String(HostMind.regiments_of(s, foray)[0])
 	var ended := {"kind": "end", "battle_id": 1, "why": "withdrawn", "winner": "", "rounds": 0,
 		"att": [theirs], "def": [land[0], land[1]], "left": [{"code": theirs, "side": "att", "why": "withdrawn"}]}
 	WarBeats.settle_day(repo, s, [ended])
-	assert_false(EnemyAi.beaten(repo, s, EnemyAi.ROLE_RAIDER), "no round was fought")
+	assert_false(EnemyAi.beaten(repo, s, RaidHost.ROLE_RAIDER), "no round was fought")
 	ended["rounds"] = 2
 	(ended["left"] as Array).append_array([{"code": land[0], "side": "def", "why": "withdrawn"},
 		{"code": land[1], "side": "def", "why": "withdrawn"}])
 	WarBeats.settle_day(repo, s, [ended])
-	assert_false(EnemyAi.beaten(repo, s, EnemyAi.ROLE_RAIDER), "both drew off")
+	assert_false(EnemyAi.beaten(repo, s, RaidHost.ROLE_RAIDER), "both drew off")
 	(ended["left"] as Array).pop_back()
 	WarBeats.settle_day(repo, s, [ended])
-	assert_true(EnemyAi.beaten(repo, s, EnemyAi.ROLE_RAIDER), "one unit of the crown's still stands there")
+	assert_true(EnemyAi.beaten(repo, s, RaidHost.ROLE_RAIDER), "one unit of the crown's still stands there")
 	assert_eq(_beat(), "war_02t")
 
 
 ## The riders turn away from the crown's men before a blow is struck. The battle names the crown its
 ## winner, for no one else is left there, but the council is told of no victory.
 func test_a_foray_that_drew_off_before_a_blow_is_not_turned_back() -> void:
-	var theirs := String(EnemyAi.regiments_of(s, foray)[0])
+	var theirs := String(HostMind.regiments_of(s, foray)[0])
 	WarBeats.settle_day(repo, s, [{"kind": "end", "battle_id": 1, "why": "emptied", "winner": "def", "rounds": 0,
 		"att": [theirs], "def": [Play.land_regiments(repo)[0]], "left": [{"code": theirs, "side": "att", "why": "withdrawn"}]}])
-	assert_false(EnemyAi.beaten(repo, s, EnemyAi.ROLE_RAIDER))
+	assert_false(EnemyAi.beaten(repo, s, RaidHost.ROLE_RAIDER))
 	assert_eq(_beat(), "war_02e")
 
 
 func test_a_column_that_gave_itself_up_is_turned_back() -> void:
-	Regiment.edit_of(s, EnemyAi.regiments_of(s, foray)[0]).tie.captured = true
+	Regiment.edit_of(s, HostMind.regiments_of(s, foray)[0]).tie.captured = true
 	assert_eq(_beat(), "war_02t")
 
 

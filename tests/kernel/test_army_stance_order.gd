@@ -20,7 +20,7 @@ func _mine() -> String:
 
 
 func _foe_code() -> String:
-	return String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
+	return String(ArmySystem.host_units(repo, null, repo.raid_hosts[0])[0])
 
 
 func _stance(code: String, stance: String) -> ActionRequest:

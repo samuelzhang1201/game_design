@@ -10,8 +10,8 @@ extends RefCounted
 ## A storm of a town, a truce and the way home are not asked about.
 
 ## The modes in which a host answers.
-const ANSWERING := EnemyAi.TARGETING + [EnemyAi.MODE_ASSEMBLE]
-const TOWN_MODES := [EnemyAi.MODE_DEPLOYING, EnemyAi.MODE_SIEGE, EnemyAi.MODE_HOLD]
+const ANSWERING := HostMind.TARGETING + [HostMind.MODE_ASSEMBLE]
+const TOWN_MODES := [HostMind.MODE_DEPLOYING, HostMind.MODE_SIEGE, HostMind.MODE_HOLD]
 
 
 ## The day's look at every field battle a host has a column in, before the hosts march: a side that
@@ -35,7 +35,7 @@ static func look(repo: DataRepository, state: GameState) -> void:
 static func takes_fight(repo: DataRepository, state: GameState, battle: Battle, side: String) -> bool:
 	var host := __hosts(state, battle, side)[0]
 	var foes := __seen_foes(repo, state, battle, side, host)
-	var columns := EnemyAi.live_regiments(repo, state, host) if battle.town != "" \
+	var columns := ArmySystem.live_regiments(repo, state, host) if battle.town != "" \
 		else __standing(repo, state, battle, side) + __callable(repo, state, battle, side, {})
 	return not foes.is_empty() and EnemyAi.engages(repo, state, host, columns, foes)
 
@@ -75,7 +75,7 @@ static func beaten_by(repo: DataRepository, state: GameState, host: String, batt
 	for code: String in came:
 		fought += came[code]
 	var others := 0
-	for code: String in EnemyAi.live_regiments(repo, state, host):
+	for code: String in ArmySystem.live_regiments(repo, state, host):
 		if not came.has(code):
 			others += MilitaryRoster.fit(state, code)
 	return not came.is_empty() and fought * 1000 >= (fought + others) * int(repo.bal("host_beaten_permille"))
@@ -158,7 +158,7 @@ static func __callable(repo: DataRepository, state: GameState, battle: Battle, s
 
 ## The free columns of `host` that its town does not need.
 static func __spared(repo: DataRepository, state: GameState, host: String) -> Array:
-	var free := EnemyAi.live_regiments(repo, state, host).filter(func(code: String) -> bool:
+	var free := ArmySystem.live_regiments(repo, state, host).filter(func(code: String) -> bool:
 		var tie := (state.foes[code] as Regiment).tie
 		return BattleSystem.battle_of(state, code) == null and tie.disengaging == 0 and tie.let_go.is_empty() \
 			and tie.let_go_until < 0 and Units.can_fight(repo, state, code) and not BattleBreak.worn(repo, state, code))

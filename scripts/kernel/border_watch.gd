@@ -5,9 +5,8 @@ extends RefCounted
 ## this says that ours have seen them. It stops no clock and moves no value. The letter itself is the
 ## memory that a wave has been told of (MissiveLog keeps it apart), so nothing else is saved.
 
-const KIND := "border_crossed"
 ## Each wave by the name its letter's fact carries: the roles of its hosts (EnemyAi).
-const WAVES: Dictionary[String, String] = {"foray": EnemyAi.ROLE_RAIDER, "invasion": EnemyAi.INVASION}
+const WAVES: Dictionary[String, String] = {"foray": RaidHost.ROLE_RAIDER, "invasion": RaidHost.INVASION}
 
 
 ## Once a day, after the hosts have moved and before the battles, so that the king hears of an enemy
@@ -24,12 +23,12 @@ static func day(repo: DataRepository, state: GameState) -> void:
 
 
 static func __told(state: GameState, wave: String) -> bool:
-	return state.missives.any(func(m: Missive) -> bool: return m.kind == KIND and m.facts[0].key == wave)
+	return state.missives.any(func(m: Missive) -> bool: return m.kind == MissiveLog.BORDER and m.facts[0].key == wave)
 
 
 static func __wave_of(repo: DataRepository, state: GameState, foe: String) -> String:
 	for wave: String in WAVES:
-		if state.foes[foe].host in EnemyAi.hosts_in(repo, state, WAVES[wave]):
+		if state.foes[foe].host in HostMind.hosts_in(repo, state, WAVES[wave]):
 			return wave
 	return ""
 

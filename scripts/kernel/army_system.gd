@@ -302,3 +302,43 @@ const ORDER_MARCH := "march"
 ## The battle stance (data/battle/battle_stances.csv) a regiment starts with and an
 ## old save's regiments read as; ARMY_STANCE changes it by courier.
 const STANCE_DEFAULT := "steady"
+
+
+## The roster units a raid_hosts row raises, in code order: each entry of its
+## `regiments` (the pack's regiment codes of the raider realm) is that unit
+## when the roster has one by the code, else every LAND unit split from it
+## (`parent_code`, ArmySplit: its foot, archers and horse; its guns are in its
+## kingdom's royal train, which no host takes). An entry the roster does not
+## know is left out; no unit is raised twice.
+static func host_units(repo: DataRepository, state: GameState, host: RaidHost) -> Array:
+	var all := roster(repo, state)
+	var codes := all.keys()
+	codes.sort()
+	var out: Array = []
+	for entry in host.regiments:
+		var found: Array = []
+		if all.has(entry):
+			found.append(entry)
+		else:
+			for c: String in codes:
+				var r: Unit = all[c]
+				if r.parent_code == entry and not r.is_naval:
+					found.append(c)
+		for c: String in found:
+			if not c in out:
+				out.append(c)
+	out.sort()
+	return out
+
+
+## The host's foes that can still fight: land regiments with fit men
+## (fit_count > 0), in code order.
+static func live_regiments(repo: DataRepository, state: GameState, host_code: String) -> Array:
+	var out: Array = []
+	for c: String in HostMind.regiments_of(state, host_code):
+		var reg := Units.row(repo, c, state)
+		if reg == null or reg.is_naval:
+			continue
+		if fit_count(repo, state, c) > 0:
+			out.append(c)
+	return out

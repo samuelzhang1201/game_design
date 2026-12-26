@@ -119,3 +119,8 @@ static func words_of(bar: ManorBar) -> Variant:
 		return Msg.make("manor.bars.estimate", figures)
 	figures.merge({"worth_lo": Msg.num(bar.worth.lo), "worth_hi": Msg.num(bar.worth.hi)})
 	return Msg.make("manor.bars.estimate_worth", figures)
+
+
+## A manor's month in whole gold: ManorEconomy.line_of's tax and goods' worth.
+static func month_of(repo: DataRepository, state: GameState, cell: int) -> int:
+	return worth_of(ManorEconomy.line_of(repo, state, cell, state.tick))

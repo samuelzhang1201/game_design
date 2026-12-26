@@ -200,7 +200,7 @@ func _benchmark(label: String, size: int, morale: int, reinforce := false) -> Di
 				var reserve := ""
 				if is_foe:
 					for host: RaidHost in repo.raid_hosts:
-						for code: String in EnemyAi.host_units(repo, state, host):
+						for code: String in ArmySystem.host_units(repo, state, host):
 							if code != attacker:
 								reserve = code
 				else:
@@ -425,7 +425,7 @@ func test_a_column_let_go_and_apart_from_its_old_battle_meets_a_fresh_enemy() ->
 	Play.place(repo, state, old, at + Vector2i(20000, 0), ArmySystem.ORDER_STANDBY)
 	var fresh := ""
 	for host: RaidHost in repo.raid_hosts:
-		for c: String in EnemyAi.host_units(repo, state, host):
+		for c: String in ArmySystem.host_units(repo, state, host):
 			if fresh == "" and not state.foes.has(c):
 				fresh = c
 	state.foes[fresh] = ArmySystem.starting_state(repo, Units.row(repo, fresh, state))

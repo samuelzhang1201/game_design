@@ -44,7 +44,7 @@ func _mine() -> Array:
 func _foe_codes() -> Array:
 	var out: Array = []
 	for h: RaidHost in repo.raid_hosts:
-		for c: String in EnemyAi.host_units(repo, null, h):
+		for c: String in ArmySystem.host_units(repo, null, h):
 			var reg := Units.row(repo, c)
 			if not reg.is_naval and ArmySystem.headcount(repo, reg) >= 400:
 				out.append(c)
@@ -599,7 +599,7 @@ func test_a_raised_host_is_spread_round_its_assembly_point() -> void:
 	var checked := 0
 	for h: RaidHost in repo.raid_hosts:
 		var start := MapCoords.pack_to_metres(repo, h.start_px)
-		var units := EnemyAi.host_units(repo, s, h)
+		var units := ArmySystem.host_units(repo, s, h)
 		if units.size() < 2:
 			continue
 		assert_eq(_at(s, units[0]), start, "the first unit stands on the assembly point")
@@ -615,7 +615,7 @@ func test_spawn_stacks_when_the_rule_is_off() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	for h: RaidHost in repo.raid_hosts:
 		var start := MapCoords.pack_to_metres(repo, h.start_px)
-		for u: String in EnemyAi.host_units(repo, s, h):
+		for u: String in ArmySystem.host_units(repo, s, h):
 			assert_eq(_at(s, u), start, "stacked on the assembly point, as before")
 
 
@@ -687,7 +687,7 @@ func test_each_seed_establishes_a_siege_with_only_physically_deployed_columns() 
 				continue
 			var expected_attack := 0
 			for h: String in SiegeSystem.besiegers(repo2, s, town):
-				for c: String in EnemyAi.live_regiments(repo2, s, h):
+				for c: String in ArmySystem.live_regiments(repo2, s, h):
 					var e: Regiment = s.foes[c]
 					if SiegeSystem.deployed_at(repo2, s, c, town):
 						assert_true(SiegeSystem.at_town(repo2, s, c, town))
@@ -720,7 +720,7 @@ func test_a_besieging_host_stands_at_the_town_within_days_of_sitting_down() -> v
 	if definition == null:
 		return
 	var cavalry: Array = []
-	for code: String in EnemyAi.host_units(repo, null, definition):
+	for code: String in ArmySystem.host_units(repo, null, definition):
 		if MapRegiments.regiment_arm(repo, Units.row(repo, code)) == "cavalry":
 			cavalry.append(code)
 	cavalry.sort()
@@ -752,8 +752,8 @@ func test_a_besieging_host_stands_at_the_town_within_days_of_sitting_down() -> v
 		_stand(state, garrison, centre)
 		Regiment.edit_of(state, garrison).order = ArmySystem.ORDER_GARRISON
 		state.town_seat[town] = garrison
-		state.ai_hosts = {host: HostMind.from_dict({"mode": EnemyAi.MODE_SIEGE,
-			"target_kind": EnemyAi.KIND_TOWN, "target_id": town})}
+		state.ai_hosts = {host: HostMind.from_dict({"mode": HostMind.MODE_SIEGE,
+			"target_kind": HostMind.KIND_TOWN, "target_id": town})}
 		for i in cavalry.size():
 			var code := String(cavalry[i])
 			_foe(state, code, centre + Vector2i(pitch * (i + 1), 0))
@@ -796,7 +796,7 @@ func test_a_column_halted_by_its_own_side_camps_round_the_town_it_was_bound_for(
 	var town := String(TownStores.realm_towns(repo, state)[0])
 	var centre := Play.town_m(repo, town)
 	state.town_seat.clear()
-	state.ai_hosts = {host: HostMind.make(EnemyAi.MODE_ADVANCE, EnemyAi.KIND_TOWN, town, state.absolute_day())}
+	state.ai_hosts = {host: HostMind.make(HostMind.MODE_ADVANCE, HostMind.KIND_TOWN, town, state.absolute_day())}
 	_foe(state, codes[0], centre)
 	_foe(state, codes[1], centre + Vector2i(30000, 0))
 	Regiment.edit_of(state, codes[1]).host = host

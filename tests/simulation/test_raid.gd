@@ -18,7 +18,7 @@ func _state() -> GameState:
 
 func _foray() -> String:
 	for row: RaidHost in session.kernel.data.raid_hosts:
-		if row.role == EnemyAi.ROLE_RAIDER:
+		if row.role == RaidHost.ROLE_RAIDER:
 			return row.host_code
 	return ""
 
@@ -40,7 +40,7 @@ func _day(seen: Dictionary) -> void:
 		session.run(&"resolve_battle_decision", [token, choice])
 		out = session.run(&"advance_day")
 	assert_eq(String(out.status), "complete", "day %d" % _state().absolute_day())
-	for c: String in EnemyAi.regiments_of(_state(), _foray()):
+	for c: String in HostMind.regiments_of(_state(), _foray()):
 		var b := BattleSystem.battle_of(_state(), c)
 		if b == null:
 			continue
@@ -90,7 +90,7 @@ func test_left_alone_the_houses_turn_the_foray_back() -> void:
 	var seen := _played(func(_seen: Dictionary) -> void: pass)
 	var data := session.kernel.data
 	assert_eq(String(seen["beat"]), "war_02t", "turned back")
-	assert_true(EnemyAi.beaten(data, _state(), EnemyAi.ROLE_RAIDER))
+	assert_true(EnemyAi.beaten(data, _state(), RaidHost.ROLE_RAIDER))
 	var codes := _lost_to(seen)
 	assert_false(codes.is_empty(), "the foray lost a field")
 	for code: String in codes:
@@ -151,7 +151,7 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 			elif not (run["gathering"] as Dictionary).has(code):
 				run["gathering"][code] = true
 				to = Play.town_m(data, TownStores.nearest(data, MapCoords.metres_to_pack(data,
-					EnemyAi.home_m(data, _state(), _foray())), TownStores.realm_towns(data, _state())))
+					HostMind.home_m(data, _state(), _foray())), TownStores.realm_towns(data, _state())))
 			else:
 				continue
 			var at := MapCoords.metres_to_pack(data, to)
@@ -160,7 +160,7 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 	var data := session.kernel.data
 	var house := String(run["house"])
 	assert_ne(house, "", "the rumour offered a summons")
-	assert_true(EnemyAi.beaten(data, _state(), EnemyAi.ROLE_RAIDER), "the foray is beaten")
+	assert_true(EnemyAi.beaten(data, _state(), RaidHost.ROLE_RAIDER), "the foray is beaten")
 	var summoned := HouseLevies.regiments_of(data, _state(), house).filter(
 		func(c: String) -> bool: return _state().regiments[c].house_service.service != null)
 	var codes: Array = _lost_to(seen).keys()

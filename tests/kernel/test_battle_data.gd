@@ -37,13 +37,13 @@ func test_doctrines_cover_every_host_role() -> void:
 	for role: String in ["main", "raider", "reserve"]:
 		var doctrine := repo.ai_doctrines[role]
 		for kind in doctrine.target_kinds:
-			assert_has([EnemyAi.KIND_TOWN, EnemyAi.KIND_MANOR], kind, role + "'s target kind")
+			assert_has([HostMind.KIND_TOWN, HostMind.KIND_MANOR], kind, role + "'s target kind")
 		var share := 0
 		for tactic in doctrine.siege_shares:
 			assert_gte(doctrine.siege_shares[tactic], 0, "%s: %s" % [role, tactic])
 			share += doctrine.siege_shares[tactic]
 		assert_eq(share, 1000, "%s's siege shares sum to 1000" % role)
-	assert_eq(repo.ai_doctrines["raider"].target_kinds, [EnemyAi.KIND_MANOR] as Array[String], "the foray takes manors, never a town")
+	assert_eq(repo.ai_doctrines["raider"].target_kinds, [HostMind.KIND_MANOR] as Array[String], "the foray takes manors, never a town")
 	assert_gt(repo.ai_doctrines["raider"].leave_after_days, 0, "and does not stay")
 
 func test_balance_keys_present() -> void:
@@ -65,7 +65,7 @@ func test_raid_hosts_name_real_regiments() -> void:
 		assert_false(h.regiments.is_empty(), h.host_code + " has regiments")
 		for code: String in h.regiments:
 			# a pack regiment code raises the units split from it, a unit code that unit
-			var units := EnemyAi.host_units(repo, null, SuiteData.filled(RaidHost.new(), {"regiments": [code]}))
+			var units := ArmySystem.host_units(repo, null, SuiteData.filled(RaidHost.new(), {"regiments": [code]}))
 			assert_false(units.is_empty(), "regiment " + code + " raises units")
 			for u: String in units:
 				var reg := Units.row(repo, u)
@@ -77,7 +77,7 @@ func test_raid_hosts_name_real_regiments() -> void:
 
 func test_state_of_reads_foes() -> void:
 	var s := SuiteData.campaign(repo, 11)
-	var code := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
+	var code := String(ArmySystem.host_units(repo, null, repo.raid_hosts[0])[0])
 	s.foes.erase(code)   # the campaign spawns every host's regiments (EnemyAi.spawn)
 	assert_null(Units.record_or_start(repo, s, code), "not a foe yet, not the player's: nothing")
 	assert_false(ArmySystem.is_foe(s, code))
@@ -89,7 +89,7 @@ func test_state_of_reads_foes() -> void:
 
 func test_foes_never_in_player_iteration() -> void:
 	var s := SuiteData.campaign(repo, 11)
-	var code := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
+	var code := String(ArmySystem.host_units(repo, null, repo.raid_hosts[0])[0])
 	s.foes[code] = Regiment.from_dict({"morale": 80})
 	assert_false(s.regiments.has(code))
 

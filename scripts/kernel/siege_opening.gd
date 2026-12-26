@@ -8,8 +8,8 @@ extends RefCounted
 ## `levy` false opens it with no militia (an old save's siege, already running: migrate).
 static func ensure_for(repo: DataRepository, state: GameState, host: String, levy := true) -> Siege:
 	var mind := HostMind.of(state, host)
-	if mind == null or mind.mode not in [EnemyAi.MODE_DEPLOYING, EnemyAi.MODE_SIEGE] \
-			or mind.target_kind != EnemyAi.KIND_TOWN:
+	if mind == null or mind.mode not in [HostMind.MODE_DEPLOYING, HostMind.MODE_SIEGE] \
+			or mind.target_kind != HostMind.KIND_TOWN:
 		return null
 	var target := mind.target_id
 	var old := Siege.of_host(state, host)
@@ -53,7 +53,7 @@ static func open_units(repo: DataRepository, state: GameState, town_code: String
 static func migrate(repo: DataRepository, state: GameState) -> void:
 	var minds := 0
 	var occupied := 0
-	for h: String in EnemyAi.host_codes(state):
+	for h: String in HostMind.host_codes(state):
 		var mind := HostMind.of(state, h)
 		if mind.extra.has("occupied") or mind.extra.has("occupied_house"):
 			var old := HostMind.edit_of(state, h).take_old(["occupied", "occupied_house"])
