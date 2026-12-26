@@ -380,14 +380,9 @@ static func __answer_loan(data: DataRepository, state: GameState, called: CrownL
 ## The part of an op that is its reason, by the op's name (tools/words/data_words.py
 ## mirrors the same part).
 const REASON_AT := {"metric": 3, "gold": 2, "law": 3, "world": 3, "attribute": 4, "opinion": 3,
-<<<<<<< HEAD
-	"rel": 4, "leave_court": 2, "return_court": 2, "die": 2, "harvest_works": 1,
+	"rel": 4, "leave_court": 2, "return_court": 2, "hold": 2, "free": 2, "die": 2, "harvest_works": 1,
 	"faction_join": 4, "go_over": 4, "faction_commit": 4, "faction_leave": 3, "faction_end": 2,
 	"faction_depose": 2, "revolt_end": 2}
-=======
-	"rel": 4, "leave_court": 2, "return_court": 2, "hold": 2, "free": 2, "die": 2, "harvest_works": 1,
-	"faction_join": 4, "go_over": 4, "faction_commit": 4, "faction_leave": 3, "faction_end": 2}
->>>>>>> samuel/revolt-host
 
 
 ## Op `n`'s own reason: its line of the table, the text as written when no table
