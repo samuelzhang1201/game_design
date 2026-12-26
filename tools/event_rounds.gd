@@ -80,8 +80,12 @@ static func __set(repo: DataRepository, state: GameState, clause: String, wanted
 	var value := clause.get_slice("=", 1)
 	match name:
 		"flag":
-			if wanted: flags.append(value)
-			else: flags.erase(value)
+			if wanted: flags.append(value.get_slice("|", 0))
+			else:
+				for flag in value.split("|"): flags.erase(flag)
+		"at_court":
+			if wanted: CouncilSeats.come_back(state, value)
+			else: CouncilSeats.vacate(state, value)
 		"seat_filled":
 			if wanted: __seat(state, value)
 			else: state.council.erase(value)
