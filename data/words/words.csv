@@ -52,6 +52,7 @@ order_costs,order_costs,action_code,,data.order_cost,cost
 relationships,relationships,from_id|to_id,reason,data.tie,
 world_schema,world_schema,path,label,data.world_field,
 workshop_rates,workshop_rates,rate_permille,word,data.workshop_rate,
+political/landless_realms,landless,code,label,map.realm,
 society/zones,zones,zone_code,label,map.hazard,
 economy/goods,goods,good_code,label,map.good,
 geography/biomes,biomes,biome_id,label,map.biome,

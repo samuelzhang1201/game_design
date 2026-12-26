@@ -67,11 +67,13 @@ static func province_title(repo: DataRepository, code: String) -> Variant:
 	var province: Province = repo.provinces.get(code)
 	return __title(province.label, province.full_name, "map.province_form.") if province != null else code
 
-## A realm with what it is ("Kingdom of Corwyn"), a message that holds its name; its code for
-## one the pack lacks.
+## A realm with what it is ("Kingdom of Corwyn"), a message that holds its name; the name alone of a
+## realm without a state behind it; its code for one the pack lacks.
 static func realm_title(repo: DataRepository, code: String) -> Variant:
 	var kingdom: Kingdom = repo.kingdoms.get(code)
-	return __title(kingdom.label, kingdom.full_name, "map.realm_form.") if kingdom != null else code
+	if kingdom == null:
+		return code
+	return kingdom.named() if repo.landless.has(code) else __title(kingdom.label, kingdom.full_name, "map.realm_form.")
 
 ## The line under `prefix` for a place's form. The form is the first word its
 ## `full_name` has beside its `label`; a place without one is its label alone.

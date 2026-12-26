@@ -110,6 +110,13 @@ static func diagnostic(data: DataRepository, state: GameState, code: String, par
 	return code if values.is_empty() else "%s: %s" % [code, ", ".join(values)]
 
 
+## A realm's name in the current language: a kingdom's is one in every language, that of a realm without a
+## state behind it (Kingdom.named) is worded.
+static func realm_name(data: DataRepository, code: String) -> String:
+	var named: Variant = data.realm_named(code)
+	return text(data, null, named) if Msg.is_message(named) else str(named)
+
+
 ## The word for a code from a table of code words: `prefix`.`code`
 ## ("army.arm", "infantry" → "foot").
 static func word(prefix: String, code: String) -> String:
@@ -341,7 +348,7 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		"flow":
 			return text(data, null, data.ledger_governance[id].named()) if data.ledger_governance.has(id) else id
 		"kingdom":
-			return MarketSystem.label_of(data, id)
+			return realm_name(data, id)
 		"market":
 			return data.burg_label(data.market_towns.get(id, ""))
 		"town":

@@ -2,7 +2,7 @@ extends SessionTest
 ## Kingdom names on the 3D map: blackletter in the name's own case,
 ## the coast ink, faint — standing upright on the HUD over each kingdom's
 ## LIVE label anchor, pinned to it, sized as a map_label_scale_px-pack-px-tall
-## word on the ground seen from the camera, and shown only at the far zoom: it
+## word on the ground (less where its largest piece of land is small) seen from the camera, and shown only at the far zoom: it
 ## fades out from map_label_fade_from_px to map_label_hide_px.
 ## The built scene is
 ## git-ignored, so the view loads a flat fixture world.
@@ -182,6 +182,69 @@ func test_a_conquest_moves_the_label() -> void:
 	assert_not_null(before)
 	assert_not_null(after)
 	assert_ne(after.pos, before.pos, "the anchor follows the land held")
+
+
+## Two provinces of theirs that touch and a third far off: the name stands on the two.
+func test_a_realm_in_pieces_is_named_over_the_largest() -> void:
+	var repo := session.kernel.data
+	var rebels := repo.resolve_realm("rebel_realm")
+	var mine := MapOwnership.provinces_of(repo, session.kernel.state, repo.resolve_realm("player_realm"))
+	var touching := MapManors.province_neighbours(repo)
+	var pair: Array[String] = []
+	var alone := ""
+	for first in mine:
+		var beside: Array = touching.get(first, []).filter(func(p: String) -> bool: return p in mine)
+		for second: String in beside:
+			var two: Array[String] = [first, second]
+			for third in mine:
+				var one: Array[String] = [third]
+				if not third in two and not first in touching.get(third, []) and not second in touching.get(third, []) \
+						and MapOwnership.ground_of(repo, one) < MapOwnership.ground_of(repo, two):
+					pair = two
+					alone = third
+	assert_ne(alone, "")
+	session.fixture(func(st: GameState) -> void:
+		for province: String in [alone, pair[0], pair[1]]:
+			MapOwnership.set_owner(repo, st, province, rebels, "test: a revolt"))
+	var piece := MapOwnership.largest_piece(repo, session.kernel.state, rebels)
+	pair.sort()
+	piece.sort()
+	assert_eq(piece, pair)
+	var one := MapOwnership.ground_of(repo, [pair[0]] as Array[String])
+	var other := MapOwnership.ground_of(repo, [pair[1]] as Array[String])
+	var middle := (repo.provinces[pair[0]].at * one + repo.provinces[pair[1]].at * other) / (one + other)
+	assert_almost_eq(MapOwnership.label_anchor(repo, session.kernel.state, rebels), middle, Vector2.ONE * 0.01)
+
+
+func test_a_name_is_no_longer_than_its_land() -> void:
+	var repo := session.kernel.data
+	var font := UiPalette.map_label_font()
+	var whole := repo.bal("map_label_scale_px")
+	assert_almost_eq(Map3DHudLabels.height_px(repo, font, "Rebel Lords", 1000000.0), whole, 0.001)
+	var small := Map3DHudLabels.height_px(repo, font, "Rebel Lords", 10000.0)
+	assert_lt(small, whole)
+	var length := MapLettering.box_centred(repo, font, "Rebel Lords", Vector2.ZERO, whole).size.x * small / whole
+	assert_almost_eq(length, 100.0 * repo.bal("map_label_fill"), 0.1)
+
+
+## A kingdom's name is one in every language; the rebels' is a common noun.
+func test_the_rebels_are_named_in_the_players_language() -> void:
+	var repo := session.kernel.data
+	var rebels := repo.resolve_realm("rebel_realm")
+	var mine := repo.resolve_realm("player_realm")
+	var province := MapOwnership.provinces_of(repo, session.kernel.state, mine)[0]
+	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(repo, st, province, rebels, "test: a revolt"))
+	var before := TranslationServer.get_locale()
+	var labels := _view()._hud.labels()
+	TranslationServer.set_locale("en")
+	labels._ground_anchors()
+	assert_eq(labels._texts[rebels], "Rebel Lords")
+	assert_eq(labels._texts[mine], repo.realm_label(mine))
+	TranslationServer.set_locale("zh")
+	labels._ground_anchors()
+	assert_eq(labels._texts[rebels], "叛军")
+	assert_eq(labels._texts[mine], repo.realm_label(mine))
+	TranslationServer.set_locale(before)
 
 
 func test_the_hud_letters_the_names() -> void:

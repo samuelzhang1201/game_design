@@ -11,6 +11,9 @@ var _drawn: PackedStringArray = []
 ## provinces' holders stand (label_anchor walks every
 ## province, once per kingdom per camera pose) ...
 var _anchors: Dictionary[String, Vector3] = {}
+## ... what it is called there, and how tall it is lettered on the ground, in metres ...
+var _texts: Dictionary[String, String] = {}
+var _heights: Dictionary[String, float] = {}
 var _anchors_key: Array = []
 ## ... and entries() and rects(), cut once per camera pose (Map3DHudArmies
 ## asks for rects() too).
@@ -24,13 +27,19 @@ var _pose_key: Array = []
 func _ground_anchors() -> Dictionary[String, Vector3]:
 	var st := src.game.state()
 	var key := [st.get_instance_id() if st != null else 0,
-		st.province_owner.hash() if st != null else 0, ctx.repo.get_instance_id()]
+		st.province_owner.hash() if st != null else 0, ctx.repo.get_instance_id(), TranslationServer.get_locale()]
 	if key == _anchors_key:
 		return _anchors
 	_anchors = {}
+	_texts = {}
+	_heights = {}
+	var font := UiPalette.map_label_font()
 	for code in MapOwnership.holders_in(ctx.repo, st.province_owner if st != null else {}):
 		var xz := Map3DGeometry.pack_to_world(ctx.meta, MapOwnership.label_anchor(ctx.repo, st, code))
 		_anchors[code] = Vector3(xz.x, ctx.height_at(xz), xz.y)
+		_texts[code] = Words.realm_name(ctx.repo, code)
+		_heights[code] = height_px(ctx.repo, font, _texts[code],
+			MapOwnership.ground_of(ctx.repo, MapOwnership.largest_piece(ctx.repo, st, code))) * float(ctx.meta.get("m_per_px", 0.0))
 	_anchors_key = key
 	return _anchors
 
@@ -46,10 +55,21 @@ func _same_pose() -> bool:
 	return false
 
 
+## How tall `text` is lettered on the ground, in the pack's px: map_label_scale_px, or as much less as it
+## takes for the word to be no longer than map_label_fill of the side of a square of `ground` square px,
+## the piece of land it stands on.
+static func height_px(repo: DataRepository, font: Font, text: String, ground: float) -> float:
+	var whole := repo.bal("map_label_scale_px")
+	if font == null:
+		return whole
+	var length := MapLettering.box_centred(repo, font, text, Vector2.ZERO, whole).size.x
+	return whole * minf(1.0, sqrt(ground) * repo.bal("map_label_fill") / maxf(length, 1.0))
+
+
 ## One name per kingdom whose LIVE
 ## label anchor (MapOwnership.label_anchor) is ON SCREEN — a name is pinned to
 ## its ground and goes with it when the view leaves it — sized as a word
-## map_label_scale_px pack px tall on the ground seen from its own distance
+## map_label_scale_px pack px tall, or less where its land is small (height_px), on the ground seen from its own distance
 ## (label_px), so it grows and shrinks with the land, and shown only at the
 ## far, strategic zoom: whole up to map_label_fade_from_px, fading out to
 ## nothing at map_label_hide_px (label_fade).
@@ -63,7 +83,6 @@ func entries() -> Array[Map3DName]:
 	var repo := ctx.repo
 	var camera := cam.camera
 	var s := cam.viewport_px_scale()
-	var height_m := repo.bal("map_label_scale_px") * float(ctx.meta.get("m_per_px", 0.0))
 	var eye := camera.global_position
 	var frame := Rect2(Vector2.ZERO, cam.view_size)
 	for code in anchors:
@@ -75,14 +94,14 @@ func entries() -> Array[Map3DName]:
 			continue
 		var mpp := Map3DGeometry.metres_per_pixel(eye.distance_to(ground),
 			repo.bal("map3d_fov_deg"), maxf(cam.view_size.y, 1.0))
-		var px := label_px(height_m, mpp, repo.bal("map_label_min_px"))
+		var px := label_px(_heights[code], mpp, repo.bal("map_label_min_px"))
 		var fade := label_fade(px, repo.bal("map_label_fade_from_px"),
 			repo.bal("map_label_hide_px"))
 		if px <= 0.0 or fade <= 0.0:
 			continue
 		var named := Map3DName.new()
 		named.code = code
-		named.text = repo.kingdoms[code].label
+		named.text = _texts[code]
 		named.pos = pos
 		named.px = px
 		named.cut = MapLettering.cut_px(px, repo.bal("map_label_min_px"))
