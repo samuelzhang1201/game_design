@@ -75,6 +75,12 @@ func _process(_delta: float) -> void:
 
 ## One frame's steps.
 func share_out() -> void:
+	__give_steps()
+	for work in __works:
+		work.waited()
+
+
+func __give_steps() -> void:
 	var left_ms := __repo.bal("frame_target_ms") - float(Time.get_ticks_usec() - __began) / 1000.0 - __draw_ms()
 	var until := Time.get_ticks_usec() + int(minf(left_ms, __repo.bal("frame_share_ms")) * 1000.0)
 	var uploads := int(__repo.bal("frame_uploads"))

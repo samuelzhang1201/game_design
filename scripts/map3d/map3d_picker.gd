@@ -246,11 +246,22 @@ func _front_piece(rects: Dictionary, pos: Vector2) -> String:
 	var best := ""
 	var best_d := INF
 	for code: String in rects:
-		var d := ray_depth(units.built_piece(code), from, dir)
+		var piece := units.built_piece(code)
+		if piece == null or not may_meet(rects[code], pos, piece.in_battle()):
+			continue
+		var d := ray_depth(piece, from, dir)
 		if d < best_d or (d == best_d and d < INF and code < best):
 			best = code
 			best_d = d
 	return best
+
+
+## Whether the ray through `pos` may meet a figure of a piece whose box on the screen is `box`: its
+## bows, its standard and its commander reach out of the box by less than the box's longer side. In a
+## battle its figures may stand anywhere (`in_battle`). Asking every figure of every piece takes
+## milliseconds.
+static func may_meet(box: Rect2, pos: Vector2, in_battle: bool) -> bool:
+	return in_battle or box.grow(maxf(box.size.x, box.size.y)).has_point(pos)
 
 
 ## How far along the ray (world `from`, `dir`) the first of a piece's shown

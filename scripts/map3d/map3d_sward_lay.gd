@@ -70,11 +70,6 @@ func take() -> int:
 	return -1 if _free.is_empty() else _free.pop_back()
 
 
-func give_back(slot: int) -> void:
-	if slot >= 0:
-		_free.append(slot)
-
-
 ## The bare square is another now: tiles laid from here on read `map`.
 func set_bare(map: RID) -> void:
 	_maps["bare"] = map

@@ -8,10 +8,15 @@ extends RefCounted
 
 ## The shell these stand in.
 var host: GameShell
+## The card of the place the camera has just leapt to: a frame after the leap, whose own frame has
+## the new place to draw.
+var __card := FrameWork.new(FrameWork.For.NOW, __show_card)
+var __card_of: MapTarget
 
 
 func _init(shell: GameShell) -> void:
 	host = shell
+	__card.from_next = true
 
 
 ## The door every tool but the room itself passes: not on the title, and out
@@ -274,12 +279,23 @@ func on_missive_show(subject: MapTarget) -> void:
 	if view == null:
 		return
 	view.look_at_pack(Vector2(subject.at))
-	match subject.kind:
+	__card.drop()
+	__card_of = subject
+	FrameShare.soon(host.session.frame_share, __card)
+
+
+## The left column shows what "Show on map" leapt to.
+func __show_card() -> bool:
+	var view: Map3DView = host.reign_screen().map3d_view() if host.reign_screen() != null else null
+	if view == null:
+		return true
+	match __card_of.kind:
 		MapTarget.Kind.MANOR, MapTarget.Kind.PROVINCE, MapTarget.Kind.BURG:
-			view.object_selected.emit(subject)
+			view.object_selected.emit(__card_of)
 		MapTarget.Kind.REGIMENT:  # a receipt: its regiment's card
-			if Units.row(host.session.kernel.data, subject.code, host.session.kernel.state) != null:
-				view.object_selected.emit(subject)
+			if Units.row(host.session.kernel.data, __card_of.code, host.session.kernel.state) != null:
+				view.object_selected.emit(__card_of)
+	return true
 
 
 ## An audit letter's "Open the LEDGER": the LEDGER opens

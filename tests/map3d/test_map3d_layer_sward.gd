@@ -69,8 +69,7 @@ func test_a_jump_lays_the_tiles_in_view() -> void:
 	var laid := 0
 	var tiles := Map3DLayerSward.wanted(Vector2(eye.x, eye.z), side, 220.0)
 	for key in tiles:
-		var middle := (Vector2(key) + Vector2.ONE * 0.5) * side
-		var got := Map3DLayerSward.in_view(Vector3(middle.x, 0.0, middle.y), side, 0.0, 220.0, eye, frame)
+		var got := Map3DLayerSward.in_view(Map3DLayerSward.box_of(Vector2(key) * side, side, 0.0, 0.0, 0.0), 0.0, 220.0, eye, frame)
 		laid += int(got)
 		for a in 5:
 			for b in 5:
@@ -78,7 +77,7 @@ func test_a_jump_lays_the_tiles_in_view() -> void:
 				if camera.is_position_in_frustum(p) and eye.distance_to(p) <= 220.0:
 					assert_true(got, "%s shows on the screen" % key)
 	assert_between(laid, 1, tiles.size() / 2.0, "what lies behind the camera can wait")
-	assert_false(Map3DLayerSward.in_view(Vector3(28.0, 0.0, -100.0), side, 400.0, 540.0, eye, frame), "nearer than its level is drawn")
+	assert_false(Map3DLayerSward.in_view(Map3DLayerSward.box_of(Vector2(0.0, -112.0), side, 0.0, 0.0, 0.0), 400.0, 540.0, eye, frame), "nearer than its level is drawn")
 
 
 func test_a_tile_is_the_triangles_its_level_says() -> void:
@@ -219,7 +218,7 @@ func test_the_look_is_the_materials() -> void:
 			assert_false(layer.contains('set_shader_parameter("%s"' % key), key + " is set in code")
 
 
-## Without a rendering device (a headless run) a level lays nothing, and its slots still come and go.
+## Without a rendering device (a headless run) a level lays nothing, and its slots are still handed out.
 func test_a_lay_without_a_device_lays_nothing() -> void:
 	var lay := Map3DSwardLay.new(Map3DLayerSward.ROWS, 2, {}, {})
 	if RenderingServer.get_rendering_device() != null:
@@ -230,8 +229,6 @@ func test_a_lay_without_a_device_lays_nothing() -> void:
 	var b := lay.take()
 	assert_eq([a, b], [0, 1])
 	assert_eq(lay.take(), -1, "two tiles at once, no more")
-	lay.give_back(a)
-	assert_eq(lay.take(), a)
 	var tile := Map3DSwardLay.Tile.new()
 	tile.slot = a
 	lay.lay([tile] as Array[Map3DSwardLay.Tile])
