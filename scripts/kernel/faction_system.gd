@@ -35,6 +35,11 @@ static func found(repo: DataRepository, state: GameState, faction: String, stage
 	return true
 
 
+## Who leads `faction`, whether it still stands or is over.
+static func leader_of(repo: DataRepository, _state: GameState, faction: String) -> String:
+	return repo.factions[faction].leader
+
+
 ## Whether `faction` stands: founded and not over.
 static func stands(state: GameState, faction: String) -> bool:
 	return state.factions.has(faction) and state.factions[faction].stands()
@@ -75,7 +80,7 @@ static func commit(state: GameState, faction: String, who: String, delta: int, r
 ## `who` leaves `faction` by the story's word, and is not drawn in again; an event may
 ## still bring him back (`join`). False for its leader and for one who is no member.
 static func leave(repo: DataRepository, state: GameState, faction: String, who: String, reason: Variant) -> bool:
-	if not stands(state, faction) or who == repo.factions[faction].leader \
+	if not stands(state, faction) or who == leader_of(repo, state, faction) \
 			or not state.factions[faction].members.has(who):
 		return false
 	var f := state.factions[faction]
@@ -90,7 +95,7 @@ static func end(repo: DataRepository, state: GameState, faction: String, reason:
 	if not stands(state, faction):
 		return false
 	state.factions[faction].over_tick = state.tick
-	log_line(state, state.factions[faction], "over", repo.factions[faction].leader, 0, reason)
+	log_line(state, state.factions[faction], "over", leader_of(repo, state, faction), 0, reason)
 	return true
 
 

@@ -93,7 +93,7 @@ static func concede(repo: DataRepository, state: GameState, params: Dictionary) 
 			continue
 		if moved.has(who):
 			out.append(Change.OfCommitment.new(who, int(moved[who]), why))
-		if who != __leader(repo, faction) and (all or moderate):
+		if who != FactionSystem.leader_of(repo, state, faction) and (all or moderate):
 			out.append(OpinionDrift.move(state, who, int(repo.bal("faction_concede_all_opinion" if all else "faction_concede_part_opinion")),
 				Msg.make("opinion.reason.faction_conceded" if all else "opinion.reason.faction_conceded_half")))
 	return out
@@ -110,7 +110,7 @@ static func split_refusal(repo: DataRepository, state: GameState, params: Dictio
 	var f := state.factions[faction]
 	if not f.members.has(who) or f.members[who].hidden:
 		return Msg.make("order.refused.faction_not_member", {"character": who, "faction": __label(repo, faction)})
-	if who == __leader(repo, faction):
+	if who == FactionSystem.leader_of(repo, state, faction):
 		return Msg.make("order.refused.faction_leader", {"character": who, "faction": __label(repo, faction)})
 	if not __is_moderate(repo, f.members[who]):
 		return Msg.make("order.refused.faction_not_for_sale", {"character": who})
@@ -137,7 +137,7 @@ static func price_of(repo: DataRepository, state: GameState, faction: String, wh
 static func buy(repo: DataRepository, state: GameState, params: Dictionary, gold: int) -> Array[Effect]:
 	var faction := find(repo, state, str(params["faction"]))
 	var who := String(params["character"])
-	var leader := __leader(repo, faction)
+	var leader := FactionSystem.leader_of(repo, state, faction)
 	var family := (state.characters[who] as Character).family_name
 	if family != MapManors.crown(state):   # the crown's own purse does not pay itself
 		HouseContract.pay_in(repo, state, family, gold)
@@ -164,7 +164,7 @@ static func offers(repo: DataRepository, state: GameState, faction: String) -> A
 		if asked.half != "":
 			out.append(__concession(faction, asked, PART))
 	for who: String in state.factions[faction].member_ids():
-		if who != __leader(repo, faction) and not state.factions[faction].members[who].hidden:
+		if who != FactionSystem.leader_of(repo, state, faction) and not state.factions[faction].members[who].hidden:
 			out.append(split_offer(repo, state, faction, who))
 	return out
 
@@ -186,7 +186,7 @@ static func of_house(repo: DataRepository, state: GameState, family: String) -> 
 		if not is_open(repo, state, faction):
 			continue
 		for who: String in state.factions[faction].member_ids():
-			if (state.characters[who] as Character).family_name == family and who != __leader(repo, faction) \
+			if (state.characters[who] as Character).family_name == family and who != FactionSystem.leader_of(repo, state, faction) \
 					and not state.factions[faction].members[who].hidden:
 				out.append([faction, who])
 	return out
@@ -229,10 +229,6 @@ static func __known(f: Faction) -> bool:
 
 static func __is_moderate(repo: DataRepository, member: Faction.Member) -> bool:
 	return member.commitment < int(repo.bal("faction_moderate_commitment"))
-
-
-static func __leader(repo: DataRepository, faction: String) -> String:
-	return repo.factions[faction].leader
 
 
 static func __label(repo: DataRepository, faction: String) -> Variant:

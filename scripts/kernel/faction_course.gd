@@ -22,7 +22,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 		if not FactionSystem.stands(state, faction) or not repo.factions.has(faction):
 			continue
 		var f := state.factions[faction]
-		var leader := repo.factions[faction].leader
+		var leader := FactionSystem.leader_of(repo, state, faction)
 		if not FactionSystem.may_stand(state, leader):
 			FactionSystem.end(repo, state, faction, Msg.make("faction.reason.leaderless"))
 			continue

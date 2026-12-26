@@ -57,7 +57,7 @@ static func __stands(repo: DataRepository, who: String, faction: String, key: St
 ## leader is not for sale.
 static func __offer_to_buy(facts: Array[Missive.Fact], orders: Array[OrderOffer], repo: DataRepository, state: GameState,
 		who: String, faction: String) -> void:
-	if who == repo.factions[faction].leader:
+	if who == FactionSystem.leader_of(repo, state, faction):
 		return
 	orders.append(FactionOrders.split_offer(repo, state, faction, who))
 	if Msg.is_ok(FactionOrders.split_refusal(repo, state, {"faction": faction, "character": who})):
