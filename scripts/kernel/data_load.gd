@@ -49,6 +49,10 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 		return false
 	if not __load_factions(repo, dir):
 		return false
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "story_people"), func(line: CsvLine) -> void:
+			var need := StoryNeed.of(line)
+			(repo.story_needs.get_or_add(need.person, [] as Array[StoryNeed]) as Array[StoryNeed]).append(need)):
+		return false
 	if not DataCsv.read_lines(DataCsv.table_path(dir, "candidates"), func(line: CsvLine) -> void:
 			repo.candidates.append(SeatCandidate.of(line))):
 		return false
@@ -130,7 +134,11 @@ static func __load_factions(repo: DataRepository, dir: String) -> bool:
 		and DataCsv.read_lines(DataCsv.table_path(dir, "faction_demands"), func(line: CsvLine) -> void:
 			repo.faction_demands.append(FactionDemand.of(line))) \
 		and DataCsv.read_lines(DataCsv.table_path(dir, "faction_beats"), func(line: CsvLine) -> void:
-			repo.faction_beats.append(FactionBeat.of(line)))
+			repo.faction_beats.append(FactionBeat.of(line))) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "revolt_commands"), func(line: CsvLine) -> void:
+			repo.revolt_commands.append(RevoltCommand.of(line))) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "revolt_kin"), func(line: CsvLine) -> void:
+			repo.revolt_kin.append(RevoltKin.of(line)))
 
 
 static func __load_orders(repo: DataRepository, dir: String) -> bool:

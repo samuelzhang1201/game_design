@@ -108,7 +108,7 @@ custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 14
-text = "1st (Axbrigh) Regiment"
+text = "1st (Axbridge) Regiment"
 
 [node name="Line" type="Label" parent="Body/Regiments/RegimentProto" unique_id=261625183]
 layout_mode = 2

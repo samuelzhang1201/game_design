@@ -14,6 +14,9 @@ const ALWAYS: Array[String] = ["morale", "wounded", "dead", "supplies", "carry_d
 const SOMETIMES: Array[String] = ["host", "garrison_of", "militia_town", "received_laws",
 	"organization_reason", "order_id", "stance_order_id", "carry_order_id", "facing_deg",
 	"stance_next", "follow_foe", "hold_after", "camp_state", "gait", "hold_days", "event_march_after"]
+## The fields that are the same on either side of the war (go_over).
+const __GOES_OVER: Array[String] = ["morale", "wounded", "dead", "supplies", "carry_days", "training",
+	"x_m", "y_m", "stance", "facing_deg"]
 const FLAT: Array[String] = ["march", "tie", "provisions", "desertion", "house_service"]
 
 var morale := 0
@@ -125,6 +128,31 @@ static func edit_of(state: GameState, code: String) -> Regiment:
 		return null
 	var r := StateRecord.edit(table, code) as Regiment
 	r.touch()
+	return r
+
+
+## Moves the regiment `code` to the other side of the war: from one table to the other, under
+## `realm`, marching with `host` ("" on the crown's side). It stands where it stood, with its men's
+## state, its stores, its camp and the house it is of. Every order, march and tie of its old side is
+## gone; Revolts lets go first of what other records hold of it, and says what it does now.
+static func go_over(state: GameState, code: String, realm: String, p_host: String) -> Regiment:
+	var was := of(state, code)
+	var r := Regiment.new()
+	for field in __GOES_OVER:
+		r.set(field, was.get(field))
+	r.dest_x_m = was.x_m
+	r.dest_y_m = was.y_m
+	r.desertion = was.desertion.clone() as Deserters
+	if was.camp_state != null:
+		r.camp_state = was.camp_state.clone() as Camp
+	r.house_service.house = was.house_service.house
+	r.house_service.free_days = was.house_service.free_days
+	r.host = p_host
+	var ours := state.foes.has(code)   # it was a foe's and comes home
+	state.foes.erase(code)
+	state.regiments.erase(code)
+	(state.regiments if ours else state.foes)[code] = r
+	Unit.edit_of(state, code).kingdom_code = realm
 	return r
 
 

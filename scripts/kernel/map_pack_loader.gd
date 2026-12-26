@@ -33,6 +33,7 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 	repo.coasts.clear()
 	repo.realm_bindings.clear()
 	repo.house_bindings.clear()
+	repo.commands.clear()
 	repo.arms_bindings.clear()
 	repo.manors.clear()
 	repo.manor_by_code.clear()
@@ -98,6 +99,9 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 				for pc in String(r["province_codes"]).split("|", false):
 					repo.house_bindings[pc] = String(r["family_name"])):
 		return false
+	if not DataCsv.read_lines(dir + "/command_bindings.csv", func(line: CsvLine) -> void:
+			repo.commands[line.text("command")] = line.parts("province_codes")):
+		return false
 	if not repo.load_if_present(dir + "/arms_bindings.csv", ["key", "arms"],
 			func(r: Dictionary) -> void:
 				repo.arms_bindings[String(r["key"])] = String(r["arms"])):
@@ -106,17 +110,15 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 			var manor := ManorPlace.of(line)
 			repo.manors[manor.cell_id] = manor):
 		return false
-	if not repo.load_if_present(dir + "/manor_name_overrides.csv", ["cell_id", "label"],
-			func(r: Dictionary) -> void:
-				var cell := int(r["cell_id"])
-				if repo.manors.has(cell):
-					repo.manors[cell].label = String(r["label"])):
-		return false
+	for cell: int in repo.manors:
+		repo.manor_by_code[repo.manors[cell].manor_code] = cell
+	for names: String in ["/place_names.csv", "/place_name_overrides.csv"]:
+		if not DataCsv.read_lines(dir + names, func(line: CsvLine) -> void: __rename(repo, line)):
+			return false
 	if not repo.load_if_present(dir + "/landmark_name_overrides.csv", ["cell_id", "name"],
 			func(r): repo.landmark_name_overrides[int(r["cell_id"])] = String(r["name"])):
 		return false
 	for cell: int in repo.manors:
-		repo.manor_by_code[repo.manors[cell].manor_code] = cell
 		repo.manor_by_label[repo.manors[cell].label.to_lower()] = cell
 	repo.map_id = id
 	repo.index_texture_path = pack.index_texture
@@ -129,6 +131,44 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 		return false
 	repo.resolve_realm_slots()
 	return true
+
+
+## A row of the pack's place_names.csv (tools/map_import/name_places.py) or, after it, of its
+## place_name_overrides.csv, written by hand: our own name over the import's. An empty label leaves
+## the one there is; `full_name` is a kingdom's alone, and only the second table has it.
+static func __rename(repo: DataRepository, line: CsvLine) -> void:
+	var code := line.text("code")
+	var label := line.text("label")
+	var kind := line.text("kind")
+	if not __is_in_pack(repo, kind, code):
+		line.wrong("code", "the pack has no %s \"%s\"" % [kind, code])
+		return
+	if kind == "kingdom" and line.has("full_name") and line.text("full_name") != "":
+		repo.kingdoms[code].full_name = line.text("full_name")
+	if label == "":
+		return
+	match kind:
+		"kingdom": repo.kingdoms[code].label = label
+		"province": repo.provinces[code].label = label
+		"burg": repo.burgs[code].label = label
+		"manor": repo.manors[int(repo.manor_by_code[code])].label = label
+		"river": repo.rivers[code]["label"] = label
+		"regiment": repo.opening_regiments[code].label = label
+		"marker": repo.markers[code].label = label
+		"zone": repo.zones[code].label = label
+
+
+static func __is_in_pack(repo: DataRepository, kind: String, code: String) -> bool:
+	match kind:
+		"kingdom": return repo.kingdoms.has(code)
+		"province": return repo.provinces.has(code)
+		"burg": return repo.burgs.has(code)
+		"manor": return repo.manor_by_code.has(code)
+		"river": return repo.rivers.has(code)
+		"regiment": return repo.opening_regiments.has(code)
+		"marker": return repo.markers.has(code)
+		"zone": return repo.zones.has(code)
+	return false
 
 
 ## What the land is, and what of note stands or is amiss on it.
@@ -175,8 +215,14 @@ static func __load_places(repo: DataRepository, dir: String) -> bool:
 	if not DataCsv.read_lines(dir + "/political/kingdoms.csv", func(line: CsvLine) -> void:
 			repo.kingdoms[line.text("kingdom_code")] = Kingdom.of(line)):
 		return false
+	# The export mixes in modern offices and titles of persons (Department, Margrave).
+	var forms: Dictionary[String, String] = {}
+	if not DataCsv.read_lines("res://data/world/province_forms.csv", func(line: CsvLine) -> void:
+			forms[line.text("export_form")] = line.text("form")):
+		return false
 	if not DataCsv.read_lines(dir + "/political/provinces.csv", func(line: CsvLine) -> void:
 			var province := Province.of(line)
+			province.form = forms.get(province.form, province.form)
 			repo.provinces[province.code] = province
 			repo.provinces_by_id[province.id] = province):
 		return false

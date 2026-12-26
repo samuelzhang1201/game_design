@@ -32,9 +32,9 @@ static func find(repo: DataRepository, state: GameState, named: String) -> Strin
 
 
 ## Whether the king has heard what the faction wants, so that he can deal with it and with
-## its members (`bargain_after` in factions.csv, the stage whose beat says so).
+## its members (`bargain_after` in factions.csv, the stage whose beat says so). Never with one in arms.
 static func is_open(repo: DataRepository, state: GameState, faction: String) -> bool:
-	return FactionSystem.stands(state, faction) \
+	return FactionSystem.stands(state, faction) and not Revolt.is_raised_by(state, faction) \
 		and state.factions[faction].heard.has(repo.factions[faction].bargain_after)
 
 
@@ -216,6 +216,8 @@ static func __half(repo: DataRepository, state: GameState, asked: Demand) -> Str
 static func __shut(repo: DataRepository, state: GameState, faction: String, params: Dictionary) -> Dictionary:
 	if faction == "":
 		return Msg.make("order.refused.no_such_faction", {"named": str(params.get("faction", ""))})
+	if Revolt.is_raised_by(state, faction):
+		return Msg.make("order.refused.faction_in_arms", {"faction": __label(repo, faction)})
 	if not is_open(repo, state, faction):
 		return Msg.make("order.refused.faction_unheard", {"faction": __label(repo, faction)})
 	return Msg.ok()

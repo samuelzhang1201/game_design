@@ -81,7 +81,7 @@ anchor_bottom = 1.0
 theme_override_colors/font_color = Color(0.3529412, 0.27450982, 0.19607843, 1)
 theme_override_fonts/font = ExtResource("4_xrwcj")
 theme_override_font_sizes/font_size = 13
-text = "No tidings yet."
+text = "No news yet."
 vertical_alignment = 1
 
 [node name="History" type="PanelContainer" parent="." unique_id=2096339590]

@@ -152,12 +152,13 @@ static func __battle_ids(state: GameState) -> Dictionary:
 	return out
 
 
-## What never changes about a roster unit, {units: code -> Holder at its pack place (a fleet has
+## What a roster unit is, wherever it stands today, {units: code -> Holder at its pack place (a fleet has
 ## none), codes: the roster's, sorted, of_realm: realm -> its Units by code}, kept on the state
-## (StateCache, bucket &"army_units") for the roster it was made from (the roster's rows are immutable; a changed size rebuilds).
+## (StateCache, bucket &"army_units") for the roster it was made from. A row is
+## written when a regiment goes over to the other side of the war or takes recruits, so the key counts that.
 static func __kept(repo: DataRepository, state: GameState, all: Dictionary) -> Dictionary:
 	var kept := StateCache.of(state, &"army_units")
-	var key := [all.size(), repo.get_instance_id(), int(repo.bal("army_clearance_on"))]
+	var key := [StateRecord.revision_of(all), repo.get_instance_id(), int(repo.bal("army_clearance_on"))]
 	if kept.get("key", []) == key and is_same(kept.get("all"), all):
 		return kept
 	var by_code: Dictionary = {}

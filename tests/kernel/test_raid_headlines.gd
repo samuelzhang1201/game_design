@@ -15,13 +15,13 @@ func before_each() -> void:
 func test_a_raid_begun_and_spoils_make_one_line_each() -> void:
 	var raider := String(repo.realm_vars()["raider_realm"])
 	var lines := Words.each(repo, null, RaidSystem.headlines([
-		{"kind": "raid_begin", "host": "H1", "day": 40, "cell": 7, "place": "Walbover"},
+		{"kind": "raid_begin", "host": "H1", "day": 40, "cell": 7, "place": "Walborough"},
 		{"kind": "raid_day", "host": "H1", "day": 40, "cell": 7, "take": 12},
 		{"kind": "host_mode", "type": "host_mode", "host": "H1", "mode": "ADVANCE"},
 		{"kind": "raid_spoils", "host": "H2", "day": 40, "spoils": 340, "plunder": 500, "place": "Treton"},
 	]))
 	assert_eq(lines.size(), 2)
-	assert_eq(lines[0], "%s's raiders are stripping Walbover." % raider)
+	assert_eq(lines[0], "%s's raiders are stripping Walborough." % raider)
 	assert_eq(lines[1], "Spoils at Treton: 340 in strategic goods come into the stores.")
 
 

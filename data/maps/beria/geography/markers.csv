@@ -1,57 +1,57 @@
-marker_code,label,type,x,y,legend
-hinckseytes_volcano,Hinckseytes Volcano,volcanoes,1815.44,417.72,Erupting volcano. Height: 5041m.
-swabingford_hot_springs,Swabingford Hot Springs,hot-springs,1369.79,615.59,A geothermal springs with naturally heated water that provide relaxation and medicinal benefits. Average temperature is 66°C.
-wiverham_purifying_well,Wiverham Purifying Well,water-sources,1925.84,560.59,"This legendary water source is whispered about in ancient tales and believed to possess mystical properties. The spring emanates crystal-clear water, shimmering with an otherworldly iridescence that sparkles even in the dimmest light."
-charton_copper_mining_town,Charton — copper mining town,mines,1784.77,566.84,Charton is a mining town of 11159 people just nearby the copper mine.
-yeorough_tin_mining_town,Yeorough — tin mining town,mines,1340.14,411.89,Yeorough is a mining town of 12512 people just nearby the tin mine.
-harhamburgh_silver_mining_town,Harhamburgh — silver mining town,mines,1736.25,458.1,Harhamburgh is a mining town of 6577 people just nearby the silver mine.
-bokegoreley_iron_mining_town,Bokegoreley — iron mining town,mines,965.89,502.8,Bokegoreley is a mining town of 3871 people just nearby the iron mine.
-pickingle_iron_mining_town,Pickingle — iron mining town,mines,905.72,398.32,Pickingle is a mining town of 14371 people just nearby the iron mine.
-sholeshole_salt_mining_town,Sholeshole — salt mining town,mines,1042.61,334.75,Sholeshole is a mining town of 5652 people just nearby the salt mine.
-besokewich_salt_mining_town,Besokewich — salt mining town,mines,1102.71,336.67,Besokewich is a mining town of 1849 people just nearby the salt mine.
-southam_gold_mining_town,Southam — gold mining town,mines,1861.8,566.91,Southam is a mining town of 1564 people just nearby the gold mine.
-newcesbury_bridge,Newcesbury Bridge,bridges,1289.9,288.48,A lengthy bridge spans over the Tazion River near Newcesbury.
-browey_bridge,Browey Bridge,bridges,1617.51,294.94,A stone bridge spans over the Extedbume Fork near Browey.
-ashampound_bridge,Ashampound Bridge,bridges,1276.32,273.83,"An old crossing of the Ashampound River, rarely used since the old waypoints crumbled."
-the_new_tavern,The New Tavern,inns,1674.56,585,A big and famous roadside tavern. Delicious stewed spinach with black liquor is served here.
-the_divine_inn,The Divine Inn,inns,1206.39,235.73,A big and famous roadside inn. Delicious smoked turkey with brown juice is served here.
-the_proud_inn,The Proud Inn,inns,1977.01,314.42,A big and famous roadside inn. Delicious boiled sturgeon with smelly beer is served here.
-the_old_goose,The Old Goose,inns,1625.23,469.2,A big and famous roadside tavern. Delicious dried badger with smelly beer is served here.
-the_old_crocodile,The Old Crocodile,inns,1561.73,250.39,A big and famous roadside tavern. Delicious steamed crocodile with amber tequila is served here.
-the_honest_snake,The Honest Snake,inns,1050.28,291.26,A big and famous roadside inn. Delicious boiled snake with fire tea is served here.
-the_fat_tavern,The Fat Tavern,inns,1563.82,317.49,A big and famous roadside tavern. Delicious marinated beans with fire wine is served here.
-the_brave_elk,The Brave Elk,inns,897.98,558.12,A big and famous roadside tavern. Delicious syrupped elk with shiny liquor is served here.
-carfordan_lighthouse,Carfordan Lighthouse,lighthouses,1572.55,693.72,A lighthouse to serve as a beacon for ships in the open sea.
-daldockhamp_lighthouse,Daldockhamp Lighthouse,lighthouses,1884.38,198.62,A lighthouse to serve as a beacon for ships in the open sea.
-halcesham_waterfall,Halcesham Waterfall,waterfalls,1166.1,278.54,The cascades of a stunning waterfall.
-clifordge_battlefield,Clifordge Battlefield,battlefields,1619.96,362.38,"A historical battle of the Watchian War. Date: October 16, 1155 Titlan Era."
-castford_battlefield,Castford Battlefield,battlefields,1731.77,311.2,"A historical battle of the Yeoroughian Campaign. Date: July 25, 1518 Titlan Era."
-ateston_battlefield,Ateston Battlefield,battlefields,904.89,597.25,"A historical battle of the Stotresian War. Date: June 2, 1390 Titlan Era."
-binelis_forest,Binelis Forest,sacred-forests,1473.68,628.5,A forest sacred to local Old Manch Pantheon.
-barden_forest,Barden Forest,sacred-forests,1645.52,345.1,A forest sacred to local Old Manch Pantheon.
-wivermouth_pinery,Wivermouth Pinery,sacred-pineries,1917.38,782.46,A pinery sacred to local Manch Religion.
-clifnaltash_jaguars,Clifnaltash Jaguars,brigands,1007.62,260.01,A gang of forest bandits.
-berley_jaguars,Berley Jaguars,brigands,1029.78,248.03,A gang of forest brigands.
-pirates,Pirates,pirates,1820.74,780.21,Pirate ships have been spotted in these waters.
-pirates_2,Pirates,pirates,936.44,196.6,Pirate ships have been spotted in these waters.
-pirates_3,Pirates,pirates,700.55,805.57,Pirate ships have been spotted in these waters.
-loutham_column,Loutham Column,statues,1587.11,206.73,"An ancient column. It has an inscription, but no one can translate it: <div style=""font-size: 1.8em; line-break: anywhere;"">ᡳᠩᡆᡑᢒᠾᡐᡗᢟᠩᠮᠰᡍᢁᠡᡭᡱᡁᡁ᠑ᢟᠩᡞᡟᠾᠪᡲᠲᠩᢦᠦᠰ᠑ᢞᡟᡰᢛᢂᠼᠿᢞᡞᡡᡴᡆᠳᠻᡁᠵᢥ᠀ᠵᡔᡯᡲᡐᡟᢟᡖᠻᢓᠧᠵᢟᢀᢦᡴᢢᡆᡔᢦᡖᢤᢀᠦᡯᠼᡴᡀᢐᢜᢁᢁᢤᡠᡲᢦᡴᡏᢠ</div>"
-yeomerden_megalith,Yeomerden Megalith,statues,1987.58,690.91,"An ancient megalith. It has an inscription, but no one can translate it: <div style=""font-size: 1.8em; line-break: anywhere;"">𐠚 𐠟𐠎𐠳𐠠 𐠖𐠝𐠗 𐠅𐠴 𐠩𐠸 </div>"
-ruined_outpost,Ruined Outpost,ruins,985.23,567.72,Ruins of an ancient outpost. Untold riches may lie within.
-ruined_fortress,Ruined Fortress,ruins,1055.89,321.28,Ruins of an ancient fortress. Untold riches may lie within.
-ruined_town,Ruined Town,ruins,1274.83,568.27,Ruins of an ancient town. Untold riches may lie within.
-swacury_collection,Swacury Collection,libraries,881.5,670.06,"A vast collection of knowledge, including many rare and ancient tomes."
-travelling_breathtaking_circus,Travelling Breathtaking Circus,circuses,1288.88,414.43,"Roll up, roll up, this breathtaking circus is here for a limited time only."
-travelling_incomprehensible_circus,Travelling Incomprehensible Circus,circuses,980.29,279.15,"Roll up, roll up, this incomprehensible circus is here for a limited time only."
-portscom_contest,Portscom Contest,jousts,844.23,722.21,"Warriors from around the land gather for a contest of the greats in Portscom, with fame, fortune and favour on offer to the victor."
-baford_fair,Baford Fair,fairs,1575,320.9,"A fair is being held in Baford, with all manner of local and foreign goods and services on offer."
-minor_jetty,Minor Jetty,canoes,761.19,504.36,"A small location along the Cocheapton River to launch boats from sits here, along with a weary looking owner, willing to sell passage along the river."
-mooses_migration,Mooses migration,migration,915.46,420.7,"A huge group of mooses are migrating, whether part of their annual routine, or something more extraordinary."
-felton_grotto,Felton Grotto,caves,943.66,496.91,The Felton Grotto. Locals claim that it is completely flooded.
-badeton_graveyard,Badeton Graveyard,necropolises,1025.55,212.46,"A labyrinthine necropolis where each step echoes with haunting murmurs. The walls are adorned with ancient runes, and restless spirits guide or hinder those who dare to delve into its depths."
-poachers_of_lympscom,Poachers of Lympscom,encounters,2026.47,443.24,Poachers have been active in the wetland of Lympscom lands.
-a_pilgrim_of_hornley,A pilgrim of Hornley,encounters,1256.36,564.01,A pilgrim walks the road in the grassland of Hornley lands.
-mercenaries_of_cokerewen,Mercenaries of Cokerewen,encounters,1053.22,694.94,Mercenaries ride through in the temperate deciduous forest of Cokerewen lands.
-cultists_of_preshamber,Cultists of Preshamber,encounters,1112.41,638.54,Cultists gather in secret in the grassland of Preshamber lands.
-mercenaries_of_boshead,Mercenaries of Boshead,encounters,1493,361.23,Mercenaries ride through in the savanna of Boshead lands.
-a_pilgrim_of_kingraford,A pilgrim of Kingraford,encounters,1531.15,456.03,A pilgrim walks the road in the tropical seasonal forest of Kingraford lands.
+marker_code,label,type,x,y
+hinckseytes_volcano,Hinckseytes Volcano,volcanoes,1815.44,417.72
+swabingford_hot_springs,Swabingford Hot Springs,hot-springs,1369.79,615.59
+wiverham_purifying_well,Wiverham Purifying Well,water-sources,1925.84,560.59
+charton_copper_mining_town,Charton — copper mining town,mines,1784.77,566.84
+yeorough_tin_mining_town,Yeorough — tin mining town,mines,1340.14,411.89
+harhamburgh_silver_mining_town,Harhamburgh — silver mining town,mines,1736.25,458.1
+bokegoreley_iron_mining_town,Bokegoreley — iron mining town,mines,965.89,502.8
+pickingle_iron_mining_town,Pickingle — iron mining town,mines,905.72,398.32
+sholeshole_salt_mining_town,Sholeshole — salt mining town,mines,1042.61,334.75
+besokewich_salt_mining_town,Besokewich — salt mining town,mines,1102.71,336.67
+southam_gold_mining_town,Southam — gold mining town,mines,1861.8,566.91
+newcesbury_bridge,Newcesbury Bridge,bridges,1289.9,288.48
+browey_bridge,Browey Bridge,bridges,1617.51,294.94
+ashampound_bridge,Ashampound Bridge,bridges,1276.32,273.83
+the_new_tavern,The New Tavern,inns,1674.56,585
+the_divine_inn,The Divine Inn,inns,1206.39,235.73
+the_proud_inn,The Proud Inn,inns,1977.01,314.42
+the_old_goose,The Old Goose,inns,1625.23,469.2
+the_old_crocodile,The Old Crocodile,inns,1561.73,250.39
+the_honest_snake,The Honest Snake,inns,1050.28,291.26
+the_fat_tavern,The Fat Tavern,inns,1563.82,317.49
+the_brave_elk,The Brave Elk,inns,897.98,558.12
+carfordan_lighthouse,Carfordan Lighthouse,lighthouses,1572.55,693.72
+daldockhamp_lighthouse,Daldockhamp Lighthouse,lighthouses,1884.38,198.62
+halcesham_waterfall,Halcesham Waterfall,waterfalls,1166.1,278.54
+clifordge_battlefield,Clifordge Battlefield,battlefields,1619.96,362.38
+castford_battlefield,Castford Battlefield,battlefields,1731.77,311.2
+ateston_battlefield,Ateston Battlefield,battlefields,904.89,597.25
+binelis_forest,Binelis Forest,sacred-forests,1473.68,628.5
+barden_forest,Barden Forest,sacred-forests,1645.52,345.1
+wivermouth_pinery,Wivermouth Pinery,sacred-pineries,1917.38,782.46
+clifnaltash_jaguars,Clifnaltash Jaguars,brigands,1007.62,260.01
+berley_jaguars,Berley Jaguars,brigands,1029.78,248.03
+pirates,Pirates,pirates,1820.74,780.21
+pirates_2,Pirates,pirates,936.44,196.6
+pirates_3,Pirates,pirates,700.55,805.57
+loutham_column,Loutham Column,statues,1587.11,206.73
+yeomerden_megalith,Yeomerden Megalith,statues,1987.58,690.91
+ruined_outpost,Ruined Outpost,ruins,985.23,567.72
+ruined_fortress,Ruined Fortress,ruins,1055.89,321.28
+ruined_town,Ruined Town,ruins,1274.83,568.27
+swacury_collection,Swacury Collection,libraries,881.5,670.06
+travelling_breathtaking_circus,Travelling Breathtaking Circus,circuses,1288.88,414.43
+travelling_incomprehensible_circus,Travelling Incomprehensible Circus,circuses,980.29,279.15
+portscom_contest,Portscom Contest,jousts,844.23,722.21
+baford_fair,Baford Fair,fairs,1575,320.9
+minor_jetty,Minor Jetty,canoes,761.19,504.36
+mooses_migration,Mooses migration,migration,915.46,420.7
+felton_grotto,Felton Grotto,caves,943.66,496.91
+badeton_graveyard,Badeton Graveyard,necropolises,1025.55,212.46
+poachers_of_lympscom,Poachers of Lympscom,encounters,2026.47,443.24
+a_pilgrim_of_hornley,A pilgrim of Hornley,encounters,1256.36,564.01
+mercenaries_of_cokerewen,Mercenaries of Cokerewen,encounters,1053.22,694.94
+cultists_of_preshamber,Cultists of Preshamber,encounters,1112.41,638.54
+mercenaries_of_boshead,Mercenaries of Boshead,encounters,1493,361.23
+a_pilgrim_of_kingraford,A pilgrim of Kingraford,encounters,1531.15,456.03
