@@ -82,8 +82,8 @@ func test_an_area_task_nothing_carries_out_is_refused_before_any_cost() -> void:
 	for kind: String in ActionSystem.UNBUILT_TASKS:
 		assert_true(data.task_kinds.has(kind), "%s is a kind of the table" % kind)
 		var state := SuiteData.campaign(data, 42)
-		var before := SaveLoad.state_hash(state)
 		var order := _area_task(state, kind)
+		var before := SaveLoad.state_hash(state)
 		assert_eq(ActionSystem.new(data).validate(order, state), Msg.make("order.refused.not_built",
 			{"action": TaskKind.name_of(data, kind)}), kind)
 		var answer := CourtAnswer.new()
