@@ -5893,7 +5893,7 @@ msgid "data.chapter_choice.c0_20k.keep_him.label"
 msgstr "锁起来——他的椅子照旧"
 
 msgid "data.chapter_choice.c0_20k.take_him.effects.1"
-msgstr "因那把刀从自己的椅子上被带走"
+msgstr "因为那把刀，在自己的座位上被带走"
 
 msgid "data.chapter_choice.c0_20k.take_him.effects.2"
 msgstr "王室凭自己的证据拿下了一名大臣"
@@ -5902,10 +5902,10 @@ msgid "data.chapter_choice.c0_20k.take_him.effects.3"
 msgstr "首相从自己的椅子上被带走"
 
 msgid "data.chapter_choice.c0_20k.take_him.effects.4"
-msgstr "因那把刀从自己的椅子上被带走"
+msgstr "因为那把刀，在自己的座位上被带走"
 
 msgid "data.chapter_choice.c0_20k.take_him.effects.6"
-msgstr "因那把刀从自己的椅子上被带走"
+msgstr "因为那把刀，在自己的座位上被带走"
 
 msgid "data.chapter_choice.c0_20k.take_him.label"
 msgstr "今晚就把他从椅子上带走"

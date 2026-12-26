@@ -51,8 +51,9 @@ static func is_proven(repo: DataRepository, state: GameState, who: String) -> bo
 			return proof.person == who and TriggerDsl.evaluate(proof.requires, state, repo))
 
 
-## Those at court who would hold it against the king, sorted: of `who`'s house, or tied by blood or
-## marriage; not one who has no love for them.
+## Those at court who would hold it against the king, sorted: tied to `who` by blood or marriage,
+## or of their house with a seat at the council or a part in the story (StoryPeople); not one who
+## has no love for them. The rest of a house answers through its regard for the crown.
 static func kin_of(repo: DataRepository, state: GameState, who: String) -> Array[String]:
 	var family := (state.characters[who] as Character).family_name
 	var out: Array[String] = []
@@ -60,8 +61,9 @@ static func kin_of(repo: DataRepository, state: GameState, who: String) -> Array
 		if id == who or not FactionSystem.at_kings_court(repo, state, id) or Tie.feeling(state, id, who) < 0.0:
 			continue
 		var tie := Tie.edge(state, id, who)
-		if (family != "" and (state.characters[id] as Character).family_name == family) \
-				or (tie != null and tie.type in __BY_BLOOD):
+		var one := state.characters[id] as Character
+		if (tie != null and tie.type in __BY_BLOOD) \
+				or (family != "" and one.family_name == family and (one.seat != "" or repo.story_needs.has(id))):
 			out.append(id)
 	out.sort()
 	return out
