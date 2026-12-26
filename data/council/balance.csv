@@ -105,3 +105,8 @@ revolt_share_obey_command,-150,per mille on the share where Obey command is in f
 revolt_share_no_feuds,-75,per mille on the share where No private feuds is in force with it
 revolt_share_desertion_hanging,-75,per mille on the share where a deserter hangs
 revolt_share_desertion_lenient,75,per mille on the share where a deserter is forgiven
+exile_legitimacy,-4,what sending somebody into exile moves the crown's legitimacy by when the king can prove nothing against them (Punishments)
+exile_legitimacy_proven,-1,and when he can
+exile_opinion,-40,what the one sent away thinks of the king
+feud_tie,-60,"the feud of the punished one's kin: their tie to the king falls to this at least, and no month heals it"
+feud_opinion,-20,and what they think of the king

@@ -1,8 +1,8 @@
 person,from_tick,done_when,notes
-char_marshal,1,never,"nobody can be asked to the seat (candidates.csv), and the scenes call its holder by name"
-char_steward,1,never,as the Marshal
-char_spymaster,1,never,as the Marshal
-char_chaplain,1,never,as the Marshal
+char_marshal,37,always,"the riders, the muster, the second wave and the revolt"
+char_steward,37,always,"the gap, the counting-house and every page of the close"
+char_spymaster,37,always,"the knife, the muster and the conspiracy"
+char_chaplain,37,always,"the gap, the sermons, the funeral and the valley's answer"
 char_chancellor,14,always,"the New Year's Council of month 13 settles who paid for the knife (C0-20K); from then on no scene has him in it, and others can be asked to his seat"
 char_queen,37,always,"C0-20, C0-22, C0-27 and the close: to the end of the chapter's third year"
 char_princess,37,always,"C0-22, the funeral, C0-33 and the revolt"

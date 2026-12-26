@@ -1,0 +1,148 @@
+extends GutTest
+## CHARACTER_PUNISH (COUNCIL_SYSTEM.md, "Arrest and exile"): whom the king may send away and what
+## says no, what it costs with proof and without, and the kin's feud that no month heals.
+
+const SuiteData := preload("res://tests/suite_data.gd")
+const StateRules := preload("res://tools/state_rules.gd")
+
+const ANSEL := "char_player_ansel_harrow"
+const EDGAR := "char_lord_edgar"
+const BRANDT := "char_marshal"
+const CHANCELLOR := "char_chancellor"
+const DUKE := "char_duke_tomas"
+const PARTY := "half_brother"
+const KING := "you"
+
+var data: DataRepository
+var s: GameState
+var sys: ActionSystem
+
+
+func before_all() -> void:
+	data = SuiteData.repo()
+	sys = ActionSystem.new(data)
+
+
+func before_each() -> void:
+	s = SuiteData.campaign(data, 7)
+	s.tick = 17
+
+
+func after_each() -> void:
+	TranslationServer.set_locale("en")
+
+
+func __exile(who: String) -> ActionRequest:
+	return ActionRequest.make(Punishments.ORDER, {"mode": Punishments.EXILE}, who)
+
+
+func __why(who: String) -> String:
+	return Msg.key_of(sys.validate(__exile(who), s))
+
+
+func test_an_order_without_a_mode_is_a_reprimand() -> void:
+	var before := (s.characters[ANSEL] as Character).opinion
+	assert_true(sys.execute(ActionRequest.make(Punishments.ORDER, {}, ANSEL), s).ok)
+	assert_eq((s.characters[ANSEL] as Character).opinion - before, int(data.bal("punish_opinion")))
+	assert_true(FactionSystem.at_court(s, ANSEL))
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make(Punishments.ORDER, {"mode": "behead"}, EDGAR), s)), "order.refused.cooldown")
+	s.cooldowns.clear()
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make(Punishments.ORDER, {"mode": "behead"}, EDGAR), s)), "order.refused.punish_bad_mode")
+
+
+func test_whom_the_king_may_not_send_away() -> void:
+	FactionSystem.found(data, s, PARTY, "petition", 45, [EDGAR])
+	assert_eq(__why(ANSEL), "")
+	assert_eq(__why(KING), "order.refused.punish_king")
+	assert_eq(__why("char_king_osric"), "order.refused.punish_out_of_reach", "a foreigner")
+	assert_eq(__why("nobody"), "order.refused.no_target_character")
+	assert_eq(__why(BRANDT), "order.refused.punish_no_successor", "nobody can be asked to his seat")
+	assert_eq(__why("char_queen"), "order.refused.punish_unsettled", "the chapter needs her")
+	assert_eq(__why(EDGAR), "order.refused.punish_unsettled", "while the Duke's party stands")
+	FactionSystem.end(data, s, PARTY, "it broke up")
+	assert_eq(__why(EDGAR), "")
+	EventEffects.apply("leave_court:%s:gone" % EDGAR, s, data)
+	assert_eq(__why(EDGAR), "order.refused.punish_out_of_reach", "he has left already")
+
+
+## The refusal is the same for one who hides in a faction as for one who stands in none.
+func test_a_refusal_does_not_give_a_hidden_member_away() -> void:
+	FactionSystem.found(data, s, PARTY, "conspiracy", 45, ["?" + ANSEL])
+	s.factions[PARTY].told = "conspiracy"
+	assert_eq(__why(ANSEL), "")
+	assert_false(Punishments.is_proven(data, s, ANSEL))
+	s.factions[PARTY].members[ANSEL].hidden = false
+	assert_true(Punishments.is_proven(data, s, ANSEL))
+
+
+func test_he_is_gone_from_the_court_the_council_and_his_faction() -> void:
+	FactionSystem.found(data, s, PARTY, "petition", 45, [CHANCELLOR])
+	assert_true(sys.execute(__exile(CHANCELLOR), s).ok)
+	assert_false(FactionSystem.at_court(s, CHANCELLOR))
+	assert_false(s.council.has("chancellor"))
+	assert_false(s.factions[PARTY].members.has(CHANCELLOR))
+	assert_has(CouncilSeats.to_fill(data, s), "chancellor", "somebody can be asked to his seat")
+	assert_eq(StateRules.broken(data, s), [] as Array[String])
+
+
+## An officer leaves his regiment, which is one man and its commander the fewer.
+func test_an_officer_leaves_his_regiment() -> void:
+	var place := String(MilitaryIndex.cohorts_of(s, ANSEL)[0])
+	var code := s.military_cohorts[place].unit_code
+	var men := MilitaryRoster.living(s, code)
+	assert_true(sys.execute(__exile(ANSEL), s).ok)
+	assert_eq(MilitaryRoster.living(s, code), men - 1)
+	assert_ne(UnitRoster.commander_of(s, code), ANSEL)
+	assert_eq(s.military_cohorts[place].released, 1)
+	assert_eq(StateRules.broken(data, s), [] as Array[String])
+	assert_eq(TickEngine.new(data).resolve_day(s).status, "complete")
+
+
+func test_legitimacy_pays_less_where_the_king_has_proof() -> void:
+	for case: Array in [[func(_one: GameState) -> void: pass, "exile_legitimacy"],
+			[func(one: GameState) -> void: one.caught.append(CaughtSkim.new(CHANCELLOR, "taxes", 1, 50)), "exile_legitimacy_proven"],
+			[func(one: GameState) -> void: EventState.edit_of(one).raise_flag("knife_traced"), "exile_legitimacy_proven"]]:
+		var one := s.copy()
+		(case[0] as Callable).call(one)
+		var before := float(one.metrics["legitimacy"])
+		assert_true(sys.execute(__exile(CHANCELLOR), one).ok)
+		assert_eq(float(one.metrics["legitimacy"]) - before, data.bal(case[1]), case[1])
+
+
+## His kin at court hold it against the king for good: years later the tie stands where it fell,
+## and no gift since makes them think better of him in a faction's reckoning.
+func test_the_kins_feud_does_not_heal() -> void:
+	var kin := Punishments.kin_of(data, s, ANSEL)
+	assert_has(kin, EDGAR)
+	assert_has(kin, BRANDT)
+	assert_does_not_have(kin, ANSEL)
+	assert_does_not_have(kin, "char_lady_corina", "another house")
+	var before := (s.characters[EDGAR] as Character).opinion
+	sys.execute(__exile(ANSEL), s)
+	assert_eq((s.characters[EDGAR] as Character).opinion - before, int(data.bal("feud_opinion")))
+	var fell := Tie.feeling(s, EDGAR, KING)
+	assert_lte(fell, data.bal("feud_tie"))
+	RelationshipGraph.adjust(s, EDGAR, KING, 30.0, "a gift", s.tick)
+	for month in 120:
+		RelationshipGraph.drift(s, data)
+	assert_almost_eq(Tie.feeling(s, EDGAR, KING), fell, 0.001)
+	assert_eq(Tie.edge(s, EDGAR, KING).type, Tie.FEUD)
+	(s.characters[EDGAR] as Character).opinion = 100
+	assert_eq(FactionSystem.resolve_of(s, EDGAR, DUKE),
+		clampi(50 + roundi((Tie.feeling(s, EDGAR, DUKE) - fell) / 2.0), 0, 100))
+	assert_eq(SaveLoad.state_hash(GameState.from_dict(s.to_dict())), SaveLoad.state_hash(s))
+
+
+## Kin with no love for him have no feud over him, and one without kin leaves none.
+func test_who_does_not_take_it_up() -> void:
+	RelationshipGraph.adjust(s, EDGAR, ANSEL, -40.0, "an old quarrel", s.tick)
+	assert_does_not_have(Punishments.kin_of(data, s, ANSEL), EDGAR)
+	assert_eq(Punishments.kin_of(data, s, "char_bard_corvin"), [] as Array[String])
+
+
+func test_the_ledger_says_it_in_both_languages() -> void:
+	var said := sys.execute(__exile(ANSEL), s).effects.map(func(e: Effect) -> String: return Words.text(data, s, e.line(data)))
+	assert_has(said, "Ser Ansel Harrow is taken to the border, and may not come back")
+	TranslationServer.set_locale("zh")
+	for key: String in ["punish_king", "punish_bad_mode"]:
+		assert_ne(Words.text(data, s, Msg.make("order.refused." + key)), "order.refused." + key)

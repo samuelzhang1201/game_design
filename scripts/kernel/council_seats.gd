@@ -101,6 +101,5 @@ static func come_back(state: GameState, who: String) -> void:
 static func __is_open(repo: DataRepository, state: GameState, row: SeatCandidate) -> bool:
 	var who := row.candidate
 	return FactionSystem.at_court(state, who) and (state.characters[who] as Character).seat == "" \
-		and not MilitaryIndex.cohorts_of(state, who).any(func(id: String) -> bool:
-			return state.military_cohorts[id].captured_current > 0) \
+		and not MilitaryIndex.is_captive(state, who) \
 		and state.tick >= row.from_tick and TriggerDsl.evaluate(row.requires, state, repo)

@@ -238,17 +238,12 @@ static func __go_over(repo: DataRepository, state: GameState, code: String) -> v
 static func __send_loyal_officers_home(repo: DataRepository, state: GameState, code: String) -> void:
 	var why := Msg.make("army.personnel.would_not_rebel")
 	for id: String in UnitRoster.cohort_ids_of(state, code).duplicate():
-		var place := state.military_cohorts[id]
-		var who := place.person_id
+		var who := state.military_cohorts[id].person_id
 		if who == "" or __is_rebel(state, who) or not repo.commissions.has(who) or not repo.commissions[who].story_cast:
-			continue
-		var from := "fit" if place.fit > 0 else "wounded" if place.wounded > 0 else ""
-		if from == "":
 			continue
 		if UnitRoster.commander_of(state, code) == who:
 			MilitaryCommanders.relieve(state, who, why)
-		var gone := MilitaryRoster.transition(repo, state, "would_not_rebel:%d:%s" % [state.absolute_day(), id],
-			[MenMove.OfCohort.new(id, from, "released", 1)], why)
+		var gone := MilitaryRoster.person_goes_home(repo, state, "would_not_rebel:%d" % state.absolute_day(), who, why)
 		if not gone.is_ok():
 			push_error("Revolts: %s" % [gone.error])
 

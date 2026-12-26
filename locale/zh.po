@@ -178,6 +178,9 @@ msgstr "指挥官应召入议事会任职"
 msgid "army.personnel.desertion"
 msgstr "逃亡为民：{regiment}"
 
+msgid "army.personnel.exiled"
+msgstr "国王下令将其流放"
+
 msgid "army.personnel.forage_harassment"
 msgstr "就地征粮遭袭扰：{regiment}"
 
@@ -1523,6 +1526,9 @@ msgstr "买下 — 从国库支付 {gold} 金"
 
 msgid "card.order.demolish"
 msgstr "拆除{building} — 收回 {civil} 民用物资"
+
+msgid "card.order.exile"
+msgstr "流放{character_upper}"
 
 msgid "card.order.faction_all"
 msgstr "全部答应——{law_label_upper}：{value_word_upper}"
@@ -3488,7 +3494,7 @@ msgid "council.template.outcome_character_investigate.any.0.text"
 msgstr "一个名字写在纸条上，看过一遍，就扔进了火里。"
 
 msgid "council.template.outcome_character_punish.any.0.text"
-msgstr "斥责当着满朝落下。"
+msgstr "不到天黑，整个宫廷都听说了。"
 
 msgid "council.template.outcome_character_reward.any.0.text"
 msgstr "宫廷仔细记下了你的恩宠。"
@@ -17146,6 +17152,9 @@ msgstr "颁布{law}（{stance}{dev_axis}发展）"
 msgid "opinion.reason.drift"
 msgstr "{label}（{stance}{axis}）"
 
+msgid "opinion.reason.exiled"
+msgstr "遭到流放"
+
 msgid "opinion.reason.faction_conceded"
 msgstr "请愿所求得到应允"
 
@@ -17182,6 +17191,9 @@ msgstr "受命掌管{flow_lower}"
 
 msgid "opinion.reason.inquired"
 msgstr "密探总管的人暗中打听，被发觉了"
+
+msgid "opinion.reason.kin_exiled"
+msgstr "你流放了{character}"
 
 msgid "opinion.reason.left_for_gold"
 msgstr "{character}为国王的金子离开了"
@@ -17269,6 +17281,9 @@ msgstr "仰慕"
 
 msgid "opinion.tie.type.ally"
 msgstr "盟友"
+
+msgid "opinion.tie.type.blood_feud"
+msgstr "血仇"
 
 msgid "opinion.tie.type.envoy"
 msgstr "使节"
@@ -17650,6 +17665,27 @@ msgstr "议事会里没有这个席位"
 
 msgid "order.refused.no_tribute"
 msgstr "并未向{kingdom}纳贡"
+
+msgid "order.refused.punish_bad_mode"
+msgstr "对廷臣可以当众训斥，也可以流放"
+
+msgid "order.refused.punish_captive"
+msgstr "{character}现在是敌人的俘虏"
+
+msgid "order.refused.punish_engaged"
+msgstr "{character}正随{regiment}作战，要等战斗结束"
+
+msgid "order.refused.punish_king"
+msgstr "国王不能处罚自己"
+
+msgid "order.refused.punish_no_successor"
+msgstr "再没有别人可以出任{seat_lower}，{character}只能留任"
+
+msgid "order.refused.punish_out_of_reach"
+msgstr "{character}不在你的宫廷"
+
+msgid "order.refused.punish_unsettled"
+msgstr "你和{character}之间还有事情没有了结，要先了结才行"
 
 msgid "order.refused.recruit_house_regard"
 msgstr "{house}家族对你的好感不够，不许你在{province}征兵。"
@@ -18562,6 +18598,15 @@ msgstr "{flow_lower}的账目清楚无误"
 msgid "outcome.council.caught_skimming"
 msgstr "{character}私吞{flow_lower}被抓（{gold} 金）"
 
+msgid "outcome.council.exiled"
+msgstr "{character}被押送出境，不得再回来"
+
+msgid "outcome.council.feud"
+msgstr "{character}在宫廷里的亲族永远不会原谅此事"
+
+msgid "outcome.council.gave_no_reason"
+msgstr "{character}的罪名没有任何证据"
+
 msgid "outcome.council.now_governs"
 msgstr "{character}现掌管{flow_lower}"
 
@@ -18570,6 +18615,9 @@ msgstr "请{character}出任的花费"
 
 msgid "outcome.council.seated"
 msgstr "{character}出任{seat_lower}"
+
+msgid "outcome.council.shown_why"
+msgstr "{character}的罪证已当众宣读"
 
 msgid "outcome.courier.carries_too"
 msgid_plural "outcome.courier.carries_too"
