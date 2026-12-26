@@ -108,6 +108,8 @@ loan_church_months,3,LOANS: the months of the crown's income it may owe before t
 loan_church_opinion,-2,LOANS: the chaplain's opinion each month the crown owes more than loan_church_months of its income
 aid_permille,100,ECONOMY: the share of a house's year of tax it gives the crown for an aid
 aid_memory_outside,-15,ECONOMY: the memory every house keeps of an aid asked outside custom
+aid_rest_months,12,ECONOMY: the months from one aid outside custom to the next the crown may ask
+aid_repeat_months,36,ECONOMY: an aid outside custom asked within this many months of the last costs twice the memory of the last
 aid_knight_from_tick,13,ECONOMY: the tick the knighting aid opens: Act II opens in month 13 (PROLOGUE_ACTS.md)
 plot_spare_months,6,PLOTS: a Rival or Enemy realm plots only with more than this many months of its crown income in its treasury
 plot_permille,50,PLOTS: the share per mille of the treasury above that line a realm pays the most aggrieved house each month
