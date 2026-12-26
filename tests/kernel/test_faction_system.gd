@@ -489,6 +489,7 @@ func test_what_each_answer_to_the_conspiracy_does() -> void:
 		var f := one.factions[PARTY]
 		assert_eq(f.stands(), choice in ["confront", "strike"], choice)
 		assert_eq(Character.LEFT_COURT in one.characters[DUKE].flags, choice == "arrest", choice)
+		assert_eq((one.characters[DUKE] as Character).is_held(), choice == "arrest", choice)
 		assert_eq("arc1_crushed" in one.event_state.flags, choice == "arrest", choice)
 		if choice == "strike":
 			assert_eq(f.member_ids(), [DUKE] as Array[String])

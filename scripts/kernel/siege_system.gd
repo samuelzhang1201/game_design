@@ -367,7 +367,7 @@ static func _occupy(repo: DataRepository, state: GameState, town: String, attack
 		_give_back(repo, state, town, Msg.make("manor.reason.liberated", {"by": by, "town": town, "occupier": occ.by}))
 		return back
 	var reason := Msg.make("siege.reason.taken", {"by": by, "town": town})
-	var house := MapManors.crown(state) if attacker == repo.resolve_realm("player_realm") else _house_of(repo, attacker)
+	var house := MapManors.crown(state) if attacker == repo.resolve_realm("player_realm") else _house_of(repo, state, attacker)
 	if house == "":
 		return reason
 	var cells: Dictionary = {}
@@ -421,10 +421,10 @@ static func taken_cells(repo: DataRepository, state: GameState, town: String) ->
 	return out
 
 
-## A host in words for a reason, a message: "<raider realm>'s <role> host".
+## A host in words for a reason, a message: "<raider realm>'s <role> host", or the rebels' host.
 static func host_label(repo: DataRepository, state: GameState, host_code: String) -> Dictionary:
 	var role := HostMind.role_of(repo, state, host_code)
-	return Msg.make("siege.host", {"role": role if role != "" else host_code})
+	return Msg.make(MissiveLog.told_of(state, host_code, "siege.host"), {"role": role if role != "" else host_code})
 
 
 ## --- inside ------------------------------------------------------------------
@@ -704,7 +704,9 @@ static func kingdom_of(repo: DataRepository, state: GameState, host_code: String
 
 
 ## A kingdom's ruling house: the house of the province its capital stands in
-## (MapManors.house_name_of); "" with none.
-static func _house_of(repo: DataRepository, kingdom: String) -> String:
+## (MapManors.house_name_of), the rebels' their first house in arms; "" with none.
+static func _house_of(repo: DataRepository, state: GameState, kingdom: String) -> String:
+	if state.revolt != null and state.revolt.realm == kingdom:
+		return "" if state.revolt.houses.is_empty() else state.revolt.houses[0]
 	var capital := repo.capital_of(kingdom)
 	return MapManors.house_name_of(repo, capital.province_code) if capital != null else ""

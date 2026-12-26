@@ -394,10 +394,11 @@ static func _open(side: Array, leg_ok: Callable) -> bool:
 ## road), or before a unit standing within clearance of the destination, or
 ## one whose clump's hull holds the destination; else ROUND the clump of the
 ## other units (`detour`, each leg checked against the march grid). There is no way
-## round when neither side of it is open, or when the way an earlier pass took round a
-## unit runs into that unit again (a column that sets out from among the camps): then
-## THROUGH those of the clump that stand and are not at war with it, or WAIT behind a
-## unit on the march.
+## round when neither side of it is open, or when the way it took round a unit leads
+## back to that unit, in an earlier pass of the day (a column that sets out from among the
+## camps) or earlier on this march (`gone_round`: in a ring of camps the way round one group
+## leads to the next): then THROUGH those of the clump that stand and are not at war with it,
+## or WAIT behind a unit on the march.
 ## `seed_names` are the units an earlier pass of the day went round: kept in the clump.
 ## `through` are those an earlier pass found it goes through: they no longer bar the road (none holds the
 ## destination, or that pass had halted it).
@@ -468,7 +469,7 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 	var camped := __camped_friends(ground, code, clump_units)
 	var go_through := Verdict.new(Verdict.Kind.THROUGH, blocker)
 	go_through.members = camped
-	if blocker in seed_names and blocker in camped:
+	if (blocker in seed_names or blocker in entry.march.gone_round) and blocker in camped:
 		return go_through
 	var grid: MarchPath = null if ArmyRoute.is_naval(repo, state, code) else MarchPath.of_pack(repo)
 	var leg_ok := Callable()
