@@ -143,6 +143,26 @@ static func ladders_ready(repo: DataRepository, rec: Siege) -> bool:
 	return rec.ladders >= TownMilitia.works_rule(repo, rec.town).ladder_man_days
 
 
+## How far the ladders are, whole per cent; 100 for an open town.
+static func ladders_percent(repo: DataRepository, rec: Siege) -> int:
+	var work := TownMilitia.works_rule(repo, rec.town).ladder_man_days
+	@warning_ignore("integer_division")
+	return 100 if work <= 0 else mini(rec.ladders * 100 / work, 100)
+
+
+## The town's walls as they look from outside, a message: none, whole, worn down less or more than half
+## of the way to a breach, or breached.
+static func walls_word(repo: DataRepository, rec: Siege) -> Dictionary:
+	var falls_at := int(repo.bal("siege_breach_integrity"))
+	if not Siege.walled(repo, rec.town):
+		return Msg.make("siege.walls.none")
+	if rec.breach:
+		return Msg.make("siege.walls.breached")
+	if rec.integrity >= 1000:
+		return Msg.make("siege.walls.whole")
+	return Msg.make("siege.walls.worn" if 2 * rec.integrity >= 1000 + falls_at else "siege.walls.crumbling")
+
+
 ## Record `id`'s ladders today (SiegeSystem.siege_day, after the bombardment): each man the plan puts
 ## to them does a day's work, until there is ladder_man_days (siege_tactics.csv) of it for the town's
 ## works. The day they are ready is a reasoned `history` line.

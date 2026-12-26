@@ -313,6 +313,7 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 				MissiveLog.add(data, state, host_news)
 			var fights: Array = day_battles + SiegeSystem.news(day_siege) + RaidSystem.news(day_raid)
 			BattleLetters.route(data, state, fights)
+			SiegeLetters.route(data, state, day_siege)
 			ArmyLetters.file(data, state, day_supply + day_conduct)
 			Inquiries.step_day(data, state)
 		"MONTH_END_IF_NEEDED":
@@ -576,6 +577,7 @@ func _after_battles(state: GameState) -> void:
 	day_ai.append_array(day_raid.filter(func(e: Dictionary) -> bool: return e.has("type")))
 	var fights: Array = day_battles + SiegeSystem.news(day_siege) + RaidSystem.news(day_raid)
 	BattleLetters.route(data, state, fights)
+	SiegeLetters.route(data, state, day_siege)
 	# The crown's sight, once a day
 	# when every column has marched and fought: the rumour's host ghost on its
 	# day, each foe the crown sees refreshed where it stands, the stale and
