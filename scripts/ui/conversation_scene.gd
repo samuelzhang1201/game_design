@@ -300,11 +300,15 @@ func __place_stage() -> void:
 	stage.offset_right = left + width - layer.size.x
 
 ## The talk box's height: the one height on every page, but an event's grows
-## with what is said on it, from there to event_sheet_height.
+## with what is said on it, from there to event_sheet_height, and a debate's whose
+## words are still to come has that height from the start. The answers make it as
+## tall as they all need, seen or not (_add_reply).
 func _fit_sheet() -> void:
 	var sheet: Control = %TalkSheet
 	var height := sheet_height
-	if current_beat() is ConversationBeats.OfEvent or current_beat() is ConversationBeats.OfDebate:
+	if _debate.waited_for_words():
+		height = event_sheet_height
+	elif current_beat() is ConversationBeats.OfEvent or current_beat() is ConversationBeats.OfDebate:
 		var round_the_words: float = sheet.size.y - %SpeechScroll.size.y
 		height = clampf(ceilf(round_the_words + _speech_label.get_content_height()), sheet_height, event_sheet_height)
 	sheet.custom_minimum_size = Vector2(0.0, height)
@@ -1168,10 +1172,7 @@ func _advance() -> void:
 	# is running now. The fresh reply buttons added below coexist with
 	# the outgoing (pending-delete) ones for at most one frame, so a test
 	# awaits a frame before asserting on reply_buttons().
-	for child in _replies_box.get_children():
-		child.queue_free()
-	for child in %PopupChoices.get_children():
-		child.queue_free()
+	__clear_answers()
 	%EventPopup.visible = false
 	_fit_sheet()
 	if not %AudienceLayer.visible:
@@ -1201,7 +1202,8 @@ func _advance() -> void:
 	else:
 		_continue_btn.visible = true
 		_say(b.speaker, ConversationBeats.summary_lines(_report, session.kernel.state, session.kernel.data))
-	_reveal_replies_staggered()
+	if not b is ConversationBeats.OfDebate:   # its answers come with its words
+		_reveal_replies_staggered()
 	# A selection surviving from the previous beat still gates whose reply
 	# options may show.
 	_update_reply_relevance()
@@ -1306,16 +1308,25 @@ func _costs_their_goodwill(sug: Dictionary) -> bool:
 	return request != null and String(sug.get("seat", "")) in \
 		OrderCosts.opinion_seats_of(session.kernel.data, String(request.action_code))
 
+## The answers go. They leave the sheet at once, before they are freed: the next page's take
+## their room in the same frame.
+func __clear_answers() -> void:
+	for child: Control in _replies_box.get_children() + %PopupChoices.get_children():
+		child.visible = false
+		child.queue_free()
+
+
 ## An option written on the sheet: a ¶ in rubric, the words (`label`, a message) in ink,
 ## and its cost (messages) in a small line under it when it has one, in rubric when `rubric`
 ## (it costs the speaker's goodwill, or leaves the treasury short). The look is the sheet's theme
-## (TalkOption, TalkMark, TalkCost, TalkCostRubric in paper_theme.tres). The option
-## starts hidden; _reveal_replies_staggered surfaces them one by one, and the
-## cost line shows with its option.
+## (TalkOption, TalkMark, TalkCost, TalkCostRubric in paper_theme.tres). The option takes
+## its room at once and cannot be seen or clicked until _reveal_replies_staggered surfaces
+## it, so the sheet has its height before the first comes and none moves for the next.
 func _add_reply(label: Variant, handler: Callable, cost: Array = [], rubric := false) -> Node:
 	var line := VBoxContainer.new()
 	line.name = "Option%d" % _replies_box.get_child_count()
 	line.add_theme_constant_override("separation", 0)
+	line.modulate.a = 0.0
 	var btn := Button.new()
 	btn.name = "Pick"
 	btn.set_meta("said", label)
@@ -1323,7 +1334,7 @@ func _add_reply(label: Variant, handler: Callable, cost: Array = [], rubric := f
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.visible = false
+	btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.pressed.connect(handler)
 	line.add_child(btn)
 	var mark := Label.new()
@@ -1347,17 +1358,11 @@ func __write_cost(option: Node, cost: Array, rubric: bool) -> void:
 		under.name = "Cost"
 		under.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		option.add_child(under)
-		btn.visibility_changed.connect(__show_cost.bind(btn, under))
 	if under != null:
 		under.set_meta("said", cost)
 		under.theme_type_variation = &"TalkCostRubric" if rubric else &"TalkCost"
-		__show_cost(btn, under)
+		under.visible = not cost.is_empty()
 	__word_option(option)
-
-
-## The cost line stands when its option does.
-func __show_cost(btn: Button, under: Label) -> void:
-	under.visible = btn.visible and not (under.get_meta("said") as Array).is_empty()
 
 
 ## An option's words and its cost line in the current language (_add_reply).
@@ -1368,13 +1373,18 @@ func __word_option(option: Node) -> void:
 	if under != null:
 		under.text = " · ".join(Words.each(session.kernel.data, session.kernel.state, under.get_meta("said")))
 
+## Whether an answer (one of reply_buttons) has surfaced.
+static func surfaced(answer: Button) -> bool:
+	return (answer.get_parent() as CanvasItem).modulate.a > 0.0
+
+
 ## Replies surface in sequence (REPLY_REVEAL_STEP apart), not all at once.
-## Buttons stay clickable-by-signal for tests even while hidden; a freed
+## Buttons stay clickable-by-signal for tests before they surface; a freed
 ## button (beat advanced early) is skipped safely.
 func _reveal_replies_staggered() -> void:
 	var i := 0
-	for btn in reply_buttons():
-		if not btn.visible:
+	for btn: Button in reply_buttons():
+		if not surfaced(btn):
 			# weakref: a freed button (beat advanced early) must not leave a
 			# dangling lambda capture behind the pending timer.
 			var ref: WeakRef = weakref(btn)
@@ -1382,7 +1392,8 @@ func _reveal_replies_staggered() -> void:
 				func() -> void:
 					var b: Button = ref.get_ref()
 					if b != null:
-						b.visible = true)
+						(b.get_parent() as CanvasItem).modulate.a = 1.0
+						b.mouse_filter = Control.MOUSE_FILTER_STOP)
 			i += 1
 
 
@@ -1417,10 +1428,7 @@ func _on_event_choice(choice_id: String) -> void:
 ## The event or the debate on the stage has its answer: its options go, and the king may move
 ## and wave the council on. The talk box stays: he can keep talking to the room before that.
 func close_matter() -> void:
-	for child in _replies_box.get_children():
-		child.queue_free()
-	for child in %PopupChoices.get_children():
-		child.queue_free()
+	__clear_answers()
 	__drop_the_answer()
 	_resolved_event = true
 	__word_continue()

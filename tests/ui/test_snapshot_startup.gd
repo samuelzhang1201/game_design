@@ -38,7 +38,7 @@ func test_the_shot_of_a_talk_waits_for_every_answer() -> void:
 	shot._process(0.016)
 	assert_eq(shot._shot_frame, 2, "put off by a frame while an answer is to come")
 	await wait_until(func() -> bool: return not shot._answers_to_come(), 2.0)
-	assert_true(stage.reply_buttons().all(func(b: Button) -> bool: return b.visible))
+	assert_true(stage.reply_buttons().all(ConversationScene.surfaced))
 
 
 func test_frozen_save_flags_reject_writers_and_missing_values() -> void:

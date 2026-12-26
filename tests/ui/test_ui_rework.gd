@@ -50,8 +50,6 @@ func test_the_window_fits_with_an_illustration_and_four_choices() -> void:
 	stand_in.size = Vector2(1280, 294)
 	band.texture = stand_in
 	scene.get_node("%EventPainting").visible = true
-	for btn in scene.reply_buttons():
-		btn.visible = true
 	await wait_process_frames(3)
 	var panel: PanelContainer = scene.find_child("TalkSheet", true, false)
 	var viewport_h := scene.get_viewport_rect().size.y

@@ -13,6 +13,8 @@ var __known := -1
 ## null for the template lines: both pages speak from the same source.
 var __worded_day := -1
 var __lines: DebateLines
+## The page whose words did not stand ready as it opened, null for none.
+var __waited: ConversationBeats.OfDebate
 
 
 func _init(stage: ConversationScene) -> void:
@@ -25,6 +27,7 @@ func begin() -> void:
 	__known = debate.since_day if debate != null else -1
 	__worded_day = -1
 	__lines = null
+	__waited = null
 
 
 ## The debate that something said in this talk has opened, as its two beats, before the
@@ -44,13 +47,21 @@ func stands(beat: ConversationBeats.OfDebate) -> bool:
 	return debate != null and debate.since_day == beat.debate.since_day
 
 
+## Whether the page on the sheet had to wait for its words: nobody knows then how long they
+## will be, and the sheet has its full height from the start (ConversationScene._fit_sheet).
+func waited_for_words() -> bool:
+	return __waited != null and __stage.current_beat() == __waited
+
+
 ## The page of `beat`: who has fallen out and over what (on the first), the words, then what
-## the king may answer. He may leave it from the start, while the words are still coming.
+## the king may answer. He may leave it from the start, while the words are still coming; the
+## answers have their room on the sheet by then, and surface with the words.
 func play(beat: ConversationBeats.OfDebate) -> void:
 	__stage.continue_button().visible = true
 	if not beat.is_answer:
 		__stage._say("", Msg.make("ui.talk.debate_opens",
 			{"name": Msg.person(beat.debate.favours), "other": Msg.person(beat.debate.opposes), "label": beat.debate.label}))
+	__add_answers(beat)
 	if __worded_day == beat.debate.since_day:
 		__speak(beat)
 		return
@@ -67,6 +78,8 @@ func play(beat: ConversationBeats.OfDebate) -> void:
 			__speak(beat)
 	__stage.session.voice_debate(beat.debate, settle)
 	if not settled[0]:
+		__waited = beat
+		__stage._fit_sheet()
 		__stage.get_tree().create_timer(__stage.session.kernel.data.bal("ui_debate_wait_s")).timeout.connect(settle.bind(null))
 
 
@@ -77,12 +90,17 @@ func __speak(beat: ConversationBeats.OfDebate) -> void:
 	if __lines != null and not beat.speaker in __lines.heard:
 		__lines.heard.append(beat.speaker)
 		session.send(&"hear", [beat.speaker, __lines.of(debate, beat.speaker), [debate.favours, debate.opposes]])
+	__stage._reveal_replies_staggered()
+
+
+## What the king may answer on the page of `beat`.
+func __add_answers(beat: ConversationBeats.OfDebate) -> void:
+	var debate := beat.debate
 	if not beat.is_answer:
 		__stage._add_reply(Msg.make("ui.talk.debate_hear", {"name": Msg.person(debate.opposes)}), __stage._advance)
 	else:
-		for offer in CouncilDebates.offers(session.kernel.state, debate.since_day):
+		for offer in CouncilDebates.offers(__stage.session.kernel.state, debate.since_day):
 			__stage._add_reply(offer.label, __rule.bind(offer.request), [__cost(debate, String(offer.request.params["side"]))])
-	__stage._reveal_replies_staggered()
 
 
 ## The model's words, else the template line for the speaker's side of the axis and for what
