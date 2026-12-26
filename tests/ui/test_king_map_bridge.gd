@@ -32,6 +32,27 @@ func test_projection_keeps_route_corners_and_never_advances_live_king() -> void:
 	snapshot.king.route.clear()
 	assert_eq(state.king_state.to_dict(), before, "the renderer owns only copied state")
 
+## The king's day is played ahead on a copy of the regiment he rides with; every live record stays as it was.
+func test_a_king_with_a_marching_regiment_is_foreseen_on_a_copy_of_it() -> void:
+	var repo := SuiteData.repo()
+	var state := SuiteData.campaign(repo, 996)
+	var code: String = Units.regiments_of(repo, repo.resolve_realm("player_realm"), state).filter(func(u: Unit) -> bool:
+		return not u.is_naval)[0].regiment_code
+	var stands := Units.position_of(repo, state, Units.row(repo, code, state))
+	ArmyRoute.set_march(repo, state, code, stands + Vector2(60.0, 0.0))
+	Regiment.edit_of(state, code).march.unset("departure")   # struck camp already
+	var king := King.edit_of(state)
+	king.stand(Regiment.of(state, code).at())
+	king.follow_code = code
+	king.travel_state = King.FOLLOWING
+	var regiments := StateRecord.save_table(state.regiments)
+	var foes := StateRecord.save_table(state.foes)
+	var snapshot := Bridge.new().make(repo, state)
+	assert_gt(snapshot.king_path.size(), 1, "he goes the regiment's way")
+	assert_ne(snapshot.king_path.back(), snapshot.king_path[0])
+	assert_eq(StateRecord.save_table(state.regiments), regiments)
+	assert_eq(StateRecord.save_table(state.foes), foes)
+
 func test_camps_hide_unseen_enemies_and_keep_attacked_packing_progress() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 994)

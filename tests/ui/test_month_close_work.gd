@@ -97,3 +97,27 @@ func test_the_seal_and_the_top_bar_fill_themselves_once() -> void:
 	assert_eq(seal.filled, 1)
 	assert_eq((bar as CountingTopBar).filled, 1)
 	assert_ne((bar as CountingTopBar).delta_text("treasury"), "", "with the month that closed in it")
+
+
+## A day that moved the state leaves the seal's row and the bar's month to what is left of the next frames.
+func test_the_seal_and_the_months_figures_wait_for_a_share_of_a_frame() -> void:
+	var seal: CountingSeal = autofree(CountingSeal.new())
+	add_child(seal)
+	var bar: TopBar = load("res://scenes/hud/top_bar.tscn").instantiate()
+	add_child_autofree(bar)
+	session.kernel.data.balance["frame_share_ms"] = 6.0
+	session.frame_share = autofree(FrameShare.new(session.kernel.data))
+	session.frame_share.steps_a_frame = 1
+	seal.filled = 0
+	assert_true(RealmEconomy.is_warm(session.kernel.data, session.kernel.state), "what costs is not the realm alone")
+	bar._monthly["treasury"] = -1
+	session.fixture()
+	assert_eq(seal.filled, 0, "nothing in the frame of the day's end")
+	assert_eq(int(bar._monthly["treasury"]), -1)
+	seal.nudge()
+	for i in 2:
+		session.frame_share.share_out()
+	assert_eq(seal.filled, 1)
+	assert_eq(int(bar._monthly["treasury"]), RealmEconomy.purses(session.kernel.data, session.kernel.state).crown.tax)
+	session.kernel.data.balance["frame_share_ms"] = 0.0
+	session.frame_share = null

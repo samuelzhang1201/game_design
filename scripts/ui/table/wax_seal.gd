@@ -100,12 +100,23 @@ func _ready() -> void:
 			if _bubble_for != "":
 				councillor_chosen.emit(_bubble_for))
 	if not Engine.is_editor_hint() and session != null:
-		session.on(&"revision", refresh)   # a month's close moves it too
+		session.on(&"revision", func() -> void:   # a month's close moves it too
+			FrameShare.soon(session.frame_share, __refresh_later))
 	refresh()
 
 func _refit_if_ready() -> void:
 	if is_node_ready():
 		_refit()
+
+## Who waits is read from all the council would say now, milliseconds of work: a moved state's waits
+## for what is left of a frame, the row standing as it was meanwhile.
+var __refresh_later := FrameWork.new(FrameWork.For.DAY, func() -> bool:
+	if is_inside_tree():
+		refresh()
+	return true)
+## nudge() was asked for while the row still stood as before.
+var __nudge_due := false
+
 
 ## Who sits and who waits: this month's speakers, until the council is
 ## entered for them.
@@ -137,7 +148,8 @@ func refresh() -> void:
 		names.append(Msg.person(id))
 	tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.seal.enter") + ("" if names.is_empty() else "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.seal.waiting", {"items": names}))
 	_refit()
-	_show_bubble(_waiting[0] if not _waiting.is_empty() else "")
+	_show_bubble(_waiting[0] if not _waiting.is_empty() else "", __nudge_due and not _waiting.is_empty())
+	__nudge_due = false
 	queue_redraw()
 
 ## A language change words this again: Godot tells every node in the tree
@@ -226,7 +238,8 @@ func _place_bubble() -> void:
 ## The bubble rises again for a matter still unheard (ShellDay, at a month's
 ## end with an event waiting).
 func nudge() -> void:
-	if not _waiting.is_empty():
+	__nudge_due = __refresh_later.pending
+	if not __nudge_due and not _waiting.is_empty():
 		_show_bubble(_waiting[0], true)
 
 ## Where the last press landed (the button's own pressed carries no position).

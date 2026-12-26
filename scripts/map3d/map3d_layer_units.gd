@@ -117,11 +117,16 @@ func weigh(weighed: Dictionary, pointed: Dictionary) -> void:
 	_marks.lay(ctx, cam, _build.pieces.get(String(pointed.get("unit", ""))), String(pointed.get("tactic", "")))
 
 
+## A piece in no battle, before or now, does what it did: `step` gives it what is next once it has its day.
 func apply_battle_snapshot(snapshot: BattleMapView) -> void:
-	_battle.apply_snapshot(snapshot)
-	_resting.clear()
+	var did := {}
 	for code: String in _build.live:
-		_sync_action(code)
+		did[code] = _battle.action_of(code)
+	_battle.apply_snapshot(snapshot)
+	for code: String in _build.live:
+		if _build.pieces[code].in_battle() or did[code] != _battle.action_of(code):
+			_resting.erase(code)
+			_sync_action(code)
 	_sync_battle_signals()
 	duel_show.apply(snapshot.duel_shows, _build.pieces)
 	envoy_show.apply(snapshot.envoy_shows, _build.pieces)

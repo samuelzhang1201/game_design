@@ -147,3 +147,22 @@ func test_standing_pieces_rest_until_the_state_moves() -> void:
 	_run(0.5)
 	units.step(0.1)
 	assert_gt(units._walk.position_of(_code).distance_to(start), 1.0, "it marches")
+
+
+## Every day's end brings a battle snapshot. One that tells a piece nothing new leaves it at rest.
+func test_a_battle_snapshot_stirs_only_the_pieces_it_is_about() -> void:
+	var units := _near_a_regiment()._units as Map3DLayerUnits
+	for i in 3:
+		units.step(0.1)
+	assert_true(units._resting.has(_code), "it stands")
+	var at_rest := units._resting.size()
+	units.apply_battle_snapshot(BattleMapView.new())
+	assert_eq(units._resting.size(), at_rest, "no battle: nobody is asked")
+	var fights := BattleMapView.new()
+	fights.map_units[_code] = "ATTACK"
+	units.apply_battle_snapshot(fights)
+	assert_false(units._resting.has(_code))
+	assert_eq(units._resting.size(), at_rest - 1)
+	units.step(0.1)
+	units.apply_battle_snapshot(BattleMapView.new())
+	assert_false(units._resting.has(_code), "nor does it go on fighting when the battle is gone")
