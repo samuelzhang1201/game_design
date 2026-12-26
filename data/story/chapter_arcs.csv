@@ -6,8 +6,8 @@ half_brother,4,conceded,flag=tomas_regent,13,1,the king gave his brother half of
 half_brother,5,marginalized,!faction>=half_brother:obstruction,36,1,Duke Tomas's friends never went further than a petition,the deadline (PROLOGUE_ACTS.md §5.2)
 half_brother,6,unsettled,always,36,1,the king and his brother still stand against each other,the deadline with a faction at obstruction or beyond
 hungry_crowd,1,fed,grain>39600&peasant_contentment>45,25,6,the valley has had bread for half a year,the lines of the crown's bond (PROLOGUE_ACTS.md §1a and §3.4)
-hungry_crowd,2,co_opted,flag=gap_shared&flag=c0_charter&!flag=sermons_stopped&!flag=prophet_grievance&!flag=c0_cassian_held&unrest<40,25,3,Cassian's people feed their own with the crown's leave,"the guild has its charter, and the crown let it do its work"
-hungry_crowd,3,co_opted,flag=gap_shared&flag=c0_charter_tithe&!flag=sermons_stopped&!flag=prophet_grievance&!flag=c0_cassian_held&unrest<40,25,3,Cassian's people feed their own with the crown's leave,the same with the charter the Church had a hand in
+hungry_crowd,2,co_opted,flag=gap_shared&flag=c0_charter&!flag=sermons_stopped&!flag=prophet_grievance&!held=char_prophet_cassian&unrest<40,25,3,Cassian's people feed their own with the crown's leave,"the guild has its charter, and the crown let it do its work"
+hungry_crowd,3,co_opted,flag=gap_shared&flag=c0_charter_tithe&!flag=sermons_stopped&!flag=prophet_grievance&!held=char_prophet_cassian&unrest<40,25,3,Cassian's people feed their own with the crown's leave,the same with the charter the Church had a hand in
 hungry_crowd,4,co_opted,flag=gap_shared&flag=church_bread&unrest<40,25,3,Cassian's people and the Church hand out the bread together,the Church answered his sermons with bread
 hungry_crowd,5,co_opted,flag=gap_shared&flag=prophet_debated&unrest<40,25,3,Cassian has a place to speak and speaks there,the king answered him before the people
 hungry_crowd,6,suppressed,flag=gap_shut&unrest<40,25,6,the crown shut the stores and the crowd went home hungry,C0-25

@@ -2024,9 +2024,6 @@ msgstr "{province} is stripped bare; no army can live off it now."
 msgid "council.faction.half_brother.label"
 msgstr "the Duke's party"
 
-msgid "council.faction_leverage.half_brother.flag_aymer_held.label"
-msgstr "The Duke's son is in your keeping"
-
 msgid "council.faction_leverage.half_brother.flag_c0_warden_crown.label"
 msgstr "You took the Louthton's keys from the Duke"
 
@@ -2048,6 +2045,9 @@ msgstr "The lords have what they asked for"
 
 msgid "council.faction_leverage.half_brother.flag_tomas_retired.label"
 msgstr "The Duke sits on his estates and has to be visited"
+
+msgid "council.faction_leverage.half_brother.held_char_aymer.label"
+msgstr "The Duke's son is in your keeping"
 
 msgid "council.faction_stage.conspiracy.label"
 msgstr "Conspiracy"
@@ -5224,6 +5224,9 @@ msgstr "the valley's own voice was heard at court"
 msgid "data.chapter_choice.c0_04s.hear_him.label"
 msgstr "Hear him out"
 
+msgid "data.chapter_choice.c0_04s.hold_him.effects.0"
+msgstr "a safe conduct broken"
+
 msgid "data.chapter_choice.c0_04s.hold_him.effects.2"
 msgstr "a safe conduct broken"
 
@@ -5236,8 +5239,14 @@ msgstr "a safe conduct broken"
 msgid "data.chapter_choice.c0_04s.hold_him.effects.5"
 msgstr "a safe conduct broken"
 
+msgid "data.chapter_choice.c0_04s.hold_him.effects.8"
+msgstr "a safe conduct broken"
+
 msgid "data.chapter_choice.c0_04s.hold_him.label"
 msgstr "Safe conduct ends at my door — hold him"
+
+msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.0"
+msgstr "a preacher held under a hard law"
 
 msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.2"
 msgstr "a preacher held under a hard law"
@@ -5250,6 +5259,9 @@ msgstr "a safe conduct broken"
 
 msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.5"
 msgstr "a safe conduct broken"
+
+msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.8"
+msgstr "a preacher held under a hard law"
 
 msgid "data.chapter_choice.c0_04s.hold_him_by_law.label"
 msgstr "Safe conduct ends at my door — the law will hold him"
@@ -5461,6 +5473,9 @@ msgstr "the preacher kept in the cells"
 msgid "data.chapter_choice.c0_08s.keep.label"
 msgstr "Grant nothing; he stays where he is"
 
+msgid "data.chapter_choice.c0_08s.release.effects.0"
+msgstr "let out to sign his own charter"
+
 msgid "data.chapter_choice.c0_08s.release.effects.2"
 msgstr "the preacher let out to sign his own charter"
 
@@ -5472,6 +5487,9 @@ msgstr "let out to sign his own charter"
 
 msgid "data.chapter_choice.c0_08s.release.effects.6"
 msgstr "the guild's warehouse at the crown's charge"
+
+msgid "data.chapter_choice.c0_08s.release.effects.7"
+msgstr "let out to sign his own charter"
 
 msgid "data.chapter_choice.c0_08s.release.label"
 msgstr "Release him, and grant the charter"
@@ -6157,6 +6175,9 @@ msgstr "ten months' work put away in a box"
 msgid "data.chapter_choice.c0_20k.keep_him.label"
 msgstr "Lock it away — he keeps his chair"
 
+msgid "data.chapter_choice.c0_20k.take_him.effects.1"
+msgstr "taken from his chair for the knife"
+
 msgid "data.chapter_choice.c0_20k.take_him.effects.2"
 msgstr "a minister taken on the crown's own proof"
 
@@ -6172,6 +6193,9 @@ msgstr "taken from his chair for the knife"
 msgid "data.chapter_choice.c0_20k.take_him.label"
 msgstr "Take him from his chair tonight"
 
+msgid "data.chapter_choice.c0_20kc.before_council.effects.1"
+msgstr "taken off a ferry on the river road"
+
 msgid "data.chapter_choice.c0_20kc.before_council.effects.2"
 msgstr "the hand behind the knife heard in open council"
 
@@ -6180,6 +6204,9 @@ msgstr "Aldwin Reeve made to speak before the council"
 
 msgid "data.chapter_choice.c0_20kc.before_council.label"
 msgstr "The council will hear it from his own mouth"
+
+msgid "data.chapter_choice.c0_20kc.shut_the_door.effects.1"
+msgstr "taken off a ferry on the river road"
 
 msgid "data.chapter_choice.c0_20kc.shut_the_door.effects.2"
 msgstr "a thing kept between the king and his Spymaster"
@@ -6826,6 +6853,12 @@ msgstr "the list put in a drawer"
 msgid "data.chapter_choice.c0_25l.keep_list.label"
 msgstr "The list stays here, and so does he"
 
+msgid "data.chapter_choice.c0_25l.let_him_out.effects.1"
+msgstr "let out to carry his own list"
+
+msgid "data.chapter_choice.c0_25l.let_him_out.effects.11"
+msgstr "let out to carry his own list"
+
 msgid "data.chapter_choice.c0_25l.let_him_out.effects.2"
 msgstr "six thousand sent down with the man who wrote the list"
 
@@ -6891,6 +6924,12 @@ msgstr "the gate left as it was"
 
 msgid "data.chapter_choice.c0_25m.open_stores.label"
 msgstr "Open the stores, and leave the shoes where they are"
+
+msgid "data.chapter_choice.c0_25m.pardon.effects.1"
+msgstr "pardoned under the great seal"
+
+msgid "data.chapter_choice.c0_25m.pardon.effects.11"
+msgstr "pardoned under the great seal"
 
 msgid "data.chapter_choice.c0_25m.pardon.effects.2"
 msgstr "six thousand sent down with a pardoned man"
@@ -6982,6 +7021,9 @@ msgstr "the king spoke for the crown and the faith both"
 msgid "data.chapter_choice.c0_26.answer_him.label"
 msgstr "Go to the market cross, and answer him yourself"
 
+msgid "data.chapter_choice.c0_26.arrest.effects.0"
+msgstr "arrested for preaching"
+
 msgid "data.chapter_choice.c0_26.arrest.effects.2"
 msgstr "Cassian taken on the road"
 
@@ -6992,6 +7034,9 @@ msgid "data.chapter_choice.c0_26.arrest.effects.4"
 msgstr "the crown defends the faith"
 
 msgid "data.chapter_choice.c0_26.arrest.effects.5"
+msgstr "arrested for preaching"
+
+msgid "data.chapter_choice.c0_26.arrest.effects.6"
 msgstr "arrested for preaching"
 
 msgid "data.chapter_choice.c0_26.arrest.label"
@@ -7021,6 +7066,9 @@ msgstr "a third of his pews and no answer"
 msgid "data.chapter_choice.c0_26.let_him.label"
 msgstr "Let him preach"
 
+msgid "data.chapter_choice.c0_26h.answer_him.effects.1"
+msgstr "answered sermon for sermon"
+
 msgid "data.chapter_choice.c0_26h.answer_him.effects.2"
 msgstr "the king answered at the market cross"
 
@@ -7032,6 +7080,9 @@ msgstr "answered sermon for sermon"
 
 msgid "data.chapter_choice.c0_26h.answer_him.effects.5"
 msgstr "the cell door opened"
+
+msgid "data.chapter_choice.c0_26h.answer_him.effects.6"
+msgstr "answered sermon for sermon"
 
 msgid "data.chapter_choice.c0_26h.answer_him.label"
 msgstr "Bring him up, and I will answer him at the market cross"
@@ -7690,6 +7741,9 @@ msgstr "home for the funeral and asked to stay"
 msgid "data.chapter_choice.c0_31tn.tomas.label"
 msgstr "Ask your brother to say the words"
 
+msgid "data.chapter_choice.c0_32.arrest.effects.0"
+msgstr "taken from his own table to a cell"
+
 msgid "data.chapter_choice.c0_32.arrest.effects.2"
 msgstr "its leader was taken in the night"
 
@@ -7707,6 +7761,9 @@ msgstr "a brother taken on another man's word"
 
 msgid "data.chapter_choice.c0_32.arrest.label"
 msgstr "Take my brother tonight"
+
+msgid "data.chapter_choice.c0_32.arrest_book.effects.0"
+msgstr "taken from his own table to a cell"
 
 msgid "data.chapter_choice.c0_32.arrest_book.effects.2"
 msgstr "its leader was taken in the night"
@@ -7728,6 +7785,9 @@ msgstr "the book was read over his empty chair"
 
 msgid "data.chapter_choice.c0_32.arrest_book.label"
 msgstr "Take him, and bring me the book from your strongbox"
+
+msgid "data.chapter_choice.c0_32.arrest_book_dear.effects.0"
+msgstr "taken from his own table to a cell"
 
 msgid "data.chapter_choice.c0_32.arrest_book_dear.effects.2"
 msgstr "its leader was taken in the night"
@@ -7816,6 +7876,9 @@ msgstr "two houses entered by night, and no charge read"
 msgid "data.chapter_choice.c0_32.strike.label"
 msgstr "Take Ashvale and Harrow first, and leave him alone at the table"
 
+msgid "data.chapter_choice.c0_32c.arrest.effects.0"
+msgstr "taken from his own table to a cell"
+
 msgid "data.chapter_choice.c0_32c.arrest.effects.2"
 msgstr "its leader was taken in the night"
 
@@ -7833,6 +7896,9 @@ msgstr "the silver was shown, seal and all"
 
 msgid "data.chapter_choice.c0_32c.arrest.label"
 msgstr "Take my brother tonight"
+
+msgid "data.chapter_choice.c0_32c.arrest_book.effects.0"
+msgstr "taken from his own table to a cell"
 
 msgid "data.chapter_choice.c0_32c.arrest_book.effects.2"
 msgstr "its leader was taken in the night"
@@ -7854,6 +7920,9 @@ msgstr "the book was read over his empty chair"
 
 msgid "data.chapter_choice.c0_32c.arrest_book.label"
 msgstr "Take him, and bring me the book from your strongbox"
+
+msgid "data.chapter_choice.c0_32c.arrest_book_dear.effects.0"
+msgstr "taken from his own table to a cell"
 
 msgid "data.chapter_choice.c0_32c.arrest_book_dear.effects.2"
 msgstr "its leader was taken in the night"
@@ -7941,6 +8010,9 @@ msgstr "two houses entered by night, and no charge read"
 
 msgid "data.chapter_choice.c0_32c.strike.label"
 msgstr "Take Ashvale and Harrow first, and leave him alone at the table"
+
+msgid "data.chapter_choice.c0_32q.arrest.effects.0"
+msgstr "taken from his own table to a cell"
 
 msgid "data.chapter_choice.c0_32q.arrest.effects.2"
 msgstr "its leader was taken in the night"
@@ -8065,6 +8137,9 @@ msgstr "a chair taken away before the council, and put back without a word"
 msgid "data.chapter_choice.c0_33.ask_chair.label"
 msgstr "Ask him what he wants himself"
 
+msgid "data.chapter_choice.c0_33.hold.effects.1"
+msgstr "held for his father's sake"
+
 msgid "data.chapter_choice.c0_33.hold.effects.2"
 msgstr "her word to her cousin was broken"
 
@@ -8136,6 +8211,9 @@ msgstr "a chair taken away before the council, and put back without a word"
 
 msgid "data.chapter_choice.c0_33d.ask_chair.label"
 msgstr "Ask him what he wants himself"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.1"
+msgstr "held for his father's sake"
 
 msgid "data.chapter_choice.c0_33d.hold.effects.2"
 msgstr "her word to her cousin was broken"
@@ -8224,6 +8302,9 @@ msgstr "her uncle told her what her father did not"
 msgid "data.chapter_choice.c0_33n.hold.effects.4"
 msgstr "she left her sword behind, and rode to the duke"
 
+msgid "data.chapter_choice.c0_33n.hold.effects.5"
+msgstr "held for his father's sake"
+
 msgid "data.chapter_choice.c0_33n.hold.effects.6"
 msgstr "his son kept in the king's house"
 
@@ -8298,6 +8379,9 @@ msgstr "a chair taken away before the council, and put back without a word"
 
 msgid "data.chapter_choice.c0_33s.ask_chair.label"
 msgstr "Ask him what he wants himself"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.1"
+msgstr "held for his father's sake"
 
 msgid "data.chapter_choice.c0_33s.hold.effects.2"
 msgstr "her word to her cousin was broken"
@@ -8629,6 +8713,9 @@ msgstr "Cassian kept in the cells"
 msgid "data.chapter_choice.c0_38fh.keep_him.label"
 msgstr "There is. He broke the peace, and bread does not mend it"
 
+msgid "data.chapter_choice.c0_38fh.let_him_out.effects.0"
+msgstr "let out when there was bread"
+
 msgid "data.chapter_choice.c0_38fh.let_him_out.effects.1"
 msgstr "let out when there was bread"
 
@@ -8643,6 +8730,9 @@ msgstr "Cassian let out when there was bread"
 
 msgid "data.chapter_choice.c0_38fh.let_him_out.effects.5"
 msgstr "a prisoner let out because he asked why"
+
+msgid "data.chapter_choice.c0_38fh.let_him_out.effects.6"
+msgstr "let out when there was bread"
 
 msgid "data.chapter_choice.c0_38fh.let_him_out.label"
 msgstr "There is nothing. Let him out"
@@ -8740,6 +8830,9 @@ msgstr "the prisoner left where he was"
 msgid "data.chapter_choice.c0_38sh.leave_him.label"
 msgstr "Leave him. It is what a cell is for"
 
+msgid "data.chapter_choice.c0_38sh.let_him_out.effects.0"
+msgstr "let out of the cells"
+
 msgid "data.chapter_choice.c0_38sh.let_him_out.effects.1"
 msgstr "let out of the cells"
 
@@ -8754,6 +8847,9 @@ msgstr "Cassian let out of the cells"
 
 msgid "data.chapter_choice.c0_38sh.let_him_out.effects.5"
 msgstr "the crown thought better of its prisoner"
+
+msgid "data.chapter_choice.c0_38sh.let_him_out.effects.6"
+msgstr "let out of the cells"
 
 msgid "data.chapter_choice.c0_38sh.let_him_out.label"
 msgstr "Let him out, before he agrees with me as well"

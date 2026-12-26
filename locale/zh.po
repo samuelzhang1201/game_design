@@ -1804,7 +1804,7 @@ msgstr "{province}已被搜刮一空，任何军队都无法在此取食。"
 msgid "council.faction.half_brother.label"
 msgstr "公爵党"
 
-msgid "council.faction_leverage.half_brother.flag_aymer_held.label"
+msgid "council.faction_leverage.half_brother.held_char_aymer.label"
 msgstr "公爵的儿子在你手里"
 
 msgid "council.faction_leverage.half_brother.flag_c0_warden_crown.label"
@@ -4953,6 +4953,9 @@ msgstr "宫廷听见了河谷自己的声音"
 msgid "data.chapter_choice.c0_04s.hear_him.label"
 msgstr "听他说完"
 
+msgid "data.chapter_choice.c0_04s.hold_him.effects.0"
+msgstr "违背了平安往来的许诺"
+
 msgid "data.chapter_choice.c0_04s.hold_him.effects.2"
 msgstr "违背了平安往来的许诺"
 
@@ -4965,8 +4968,14 @@ msgstr "违背了平安往来的许诺"
 msgid "data.chapter_choice.c0_04s.hold_him.effects.5"
 msgstr "违背了平安往来的许诺"
 
+msgid "data.chapter_choice.c0_04s.hold_him.effects.8"
+msgstr "违背了平安往来的许诺"
+
 msgid "data.chapter_choice.c0_04s.hold_him.label"
 msgstr "平安往来只到我门前为止——扣下他"
+
+msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.0"
+msgstr "依严法扣押布道者"
 
 msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.2"
 msgstr "依严法扣押布道者"
@@ -4979,6 +4988,9 @@ msgstr "违背了平安往来的许诺"
 
 msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.5"
 msgstr "违背了平安往来的许诺"
+
+msgid "data.chapter_choice.c0_04s.hold_him_by_law.effects.8"
+msgstr "依严法扣押布道者"
 
 msgid "data.chapter_choice.c0_04s.hold_him_by_law.label"
 msgstr "平安往来只到我门前为止——法律会扣下他"
@@ -5190,6 +5202,9 @@ msgstr "布道者仍关在牢中"
 msgid "data.chapter_choice.c0_08s.keep.label"
 msgstr "什么也不给；他就留在那里"
 
+msgid "data.chapter_choice.c0_08s.release.effects.0"
+msgstr "获释并签下自己的特许状"
+
 msgid "data.chapter_choice.c0_08s.release.effects.2"
 msgstr "放出布道者，让他签下自己的特许状"
 
@@ -5201,6 +5216,9 @@ msgstr "获释并签下自己的特许状"
 
 msgid "data.chapter_choice.c0_08s.release.effects.6"
 msgstr "由王室出资为行会建仓"
+
+msgid "data.chapter_choice.c0_08s.release.effects.7"
+msgstr "获释并签下自己的特许状"
 
 msgid "data.chapter_choice.c0_08s.release.label"
 msgstr "释放他，并授予特许状"
@@ -5886,6 +5904,9 @@ msgstr "十个月的功夫被锁进了箱子"
 msgid "data.chapter_choice.c0_20k.keep_him.label"
 msgstr "锁起来——他的椅子照旧"
 
+msgid "data.chapter_choice.c0_20k.take_him.effects.1"
+msgstr "因那把刀从自己的椅子上被带走"
+
 msgid "data.chapter_choice.c0_20k.take_him.effects.2"
 msgstr "王室凭自己的证据拿下了一名大臣"
 
@@ -5901,6 +5922,9 @@ msgstr "因那把刀从自己的椅子上被带走"
 msgid "data.chapter_choice.c0_20k.take_him.label"
 msgstr "今晚就把他从椅子上带走"
 
+msgid "data.chapter_choice.c0_20kc.before_council.effects.1"
+msgstr "在河边大道的渡船上被捕"
+
 msgid "data.chapter_choice.c0_20kc.before_council.effects.2"
 msgstr "那把刀背后的人在议会上当众开了口"
 
@@ -5909,6 +5933,9 @@ msgstr "Aldwin Reeve 被迫在议会面前开口"
 
 msgid "data.chapter_choice.c0_20kc.before_council.label"
 msgstr "让议会听他亲口说"
+
+msgid "data.chapter_choice.c0_20kc.shut_the_door.effects.1"
+msgstr "在河边大道的渡船上被捕"
 
 msgid "data.chapter_choice.c0_20kc.shut_the_door.effects.2"
 msgstr "国王与密探总管之间守住的一件事"
@@ -6555,6 +6582,12 @@ msgstr "名单进了抽屉"
 msgid "data.chapter_choice.c0_25l.keep_list.label"
 msgstr "名单留在这里，他也留在这里"
 
+msgid "data.chapter_choice.c0_25l.let_him_out.effects.1"
+msgstr "获释，去送自己名单上的粮"
+
+msgid "data.chapter_choice.c0_25l.let_him_out.effects.11"
+msgstr "获释，去送自己名单上的粮"
+
 msgid "data.chapter_choice.c0_25l.let_him_out.effects.2"
 msgstr "六千随写名单的人运了下去"
 
@@ -6620,6 +6653,12 @@ msgstr "大门口的东西没有动"
 
 msgid "data.chapter_choice.c0_25m.open_stores.label"
 msgstr "打开粮仓，鞋就留在那里"
+
+msgid "data.chapter_choice.c0_25m.pardon.effects.1"
+msgstr "获得加盖国玺的赦免"
+
+msgid "data.chapter_choice.c0_25m.pardon.effects.11"
+msgstr "获得加盖国玺的赦免"
 
 msgid "data.chapter_choice.c0_25m.pardon.effects.2"
 msgstr "六千随一个获赦的人运了下去"
@@ -6711,6 +6750,9 @@ msgstr "国王既为王室说话，也为信仰说话"
 msgid "data.chapter_choice.c0_26.answer_him.label"
 msgstr "去集市十字碑，亲自回答他"
 
+msgid "data.chapter_choice.c0_26.arrest.effects.0"
+msgstr "因布道而被捕"
+
 msgid "data.chapter_choice.c0_26.arrest.effects.2"
 msgstr "Cassian 在路上被捕"
 
@@ -6721,6 +6763,9 @@ msgid "data.chapter_choice.c0_26.arrest.effects.4"
 msgstr "王室捍卫信仰"
 
 msgid "data.chapter_choice.c0_26.arrest.effects.5"
+msgstr "因布道而被捕"
+
+msgid "data.chapter_choice.c0_26.arrest.effects.6"
 msgstr "因布道而被捕"
 
 msgid "data.chapter_choice.c0_26.arrest.label"
@@ -6750,6 +6795,9 @@ msgstr "长椅空了三分之一，却没有得到答复"
 msgid "data.chapter_choice.c0_26.let_him.label"
 msgstr "让他去布道"
 
+msgid "data.chapter_choice.c0_26h.answer_him.effects.1"
+msgstr "以布道回答布道"
+
 msgid "data.chapter_choice.c0_26h.answer_him.effects.2"
 msgstr "国王在集市十字碑作了回答"
 
@@ -6761,6 +6809,9 @@ msgstr "以布道回答布道"
 
 msgid "data.chapter_choice.c0_26h.answer_him.effects.5"
 msgstr "牢门打开了"
+
+msgid "data.chapter_choice.c0_26h.answer_him.effects.6"
+msgstr "以布道回答布道"
 
 msgid "data.chapter_choice.c0_26h.answer_him.label"
 msgstr "带他上来，我在集市十字碑回答他"
@@ -7419,6 +7470,9 @@ msgstr "回来参加葬礼，并受邀留下"
 msgid "data.chapter_choice.c0_31tn.tomas.label"
 msgstr "请你的兄长来说几句"
 
+msgid "data.chapter_choice.c0_32.arrest.effects.0"
+msgstr "从自家饭桌旁被带进了牢房"
+
 msgid "data.chapter_choice.c0_32.arrest.effects.2"
 msgstr "为首的人连夜被捕"
 
@@ -7436,6 +7490,9 @@ msgstr "只凭旁人的话就抓了自己的兄长"
 
 msgid "data.chapter_choice.c0_32.arrest.label"
 msgstr "今晚就把我兄长抓起来"
+
+msgid "data.chapter_choice.c0_32.arrest_book.effects.0"
+msgstr "从自家饭桌旁被带进了牢房"
 
 msgid "data.chapter_choice.c0_32.arrest_book.effects.2"
 msgstr "为首的人连夜被捕"
@@ -7457,6 +7514,9 @@ msgstr "账本对着他的空椅子当众念了出来"
 
 msgid "data.chapter_choice.c0_32.arrest_book.label"
 msgstr "抓他，再把你保险箱里的那本账拿来"
+
+msgid "data.chapter_choice.c0_32.arrest_book_dear.effects.0"
+msgstr "从自家饭桌旁被带进了牢房"
 
 msgid "data.chapter_choice.c0_32.arrest_book_dear.effects.2"
 msgstr "为首的人连夜被捕"
@@ -7545,6 +7605,9 @@ msgstr "夜里闯进两家宅邸，却没有宣读罪名"
 msgid "data.chapter_choice.c0_32.strike.label"
 msgstr "先拿下 Ashvale 和 Harrow，留他一个人坐在桌边"
 
+msgid "data.chapter_choice.c0_32c.arrest.effects.0"
+msgstr "从自家饭桌旁被带进了牢房"
+
 msgid "data.chapter_choice.c0_32c.arrest.effects.2"
 msgstr "为首的人连夜被捕"
 
@@ -7562,6 +7625,9 @@ msgstr "银子连同封印都当众摆了出来"
 
 msgid "data.chapter_choice.c0_32c.arrest.label"
 msgstr "今晚就把我兄长抓起来"
+
+msgid "data.chapter_choice.c0_32c.arrest_book.effects.0"
+msgstr "从自家饭桌旁被带进了牢房"
 
 msgid "data.chapter_choice.c0_32c.arrest_book.effects.2"
 msgstr "为首的人连夜被捕"
@@ -7583,6 +7649,9 @@ msgstr "账本对着他的空椅子当众念了出来"
 
 msgid "data.chapter_choice.c0_32c.arrest_book.label"
 msgstr "抓他，再把你保险箱里的那本账拿来"
+
+msgid "data.chapter_choice.c0_32c.arrest_book_dear.effects.0"
+msgstr "从自家饭桌旁被带进了牢房"
 
 msgid "data.chapter_choice.c0_32c.arrest_book_dear.effects.2"
 msgstr "为首的人连夜被捕"
@@ -7670,6 +7739,9 @@ msgstr "夜里闯进两家宅邸，却没有宣读罪名"
 
 msgid "data.chapter_choice.c0_32c.strike.label"
 msgstr "先拿下 Ashvale 和 Harrow，留他一个人坐在桌边"
+
+msgid "data.chapter_choice.c0_32q.arrest.effects.0"
+msgstr "从自家饭桌旁被带进了牢房"
 
 msgid "data.chapter_choice.c0_32q.arrest.effects.2"
 msgstr "为首的人连夜被捕"
@@ -7794,6 +7866,9 @@ msgstr "当着议会撤走的椅子，又一声不响地摆了回去"
 msgid "data.chapter_choice.c0_33.ask_chair.label"
 msgstr "问问他自己想要什么"
 
+msgid "data.chapter_choice.c0_33.hold.effects.1"
+msgstr "因为父亲的缘故被扣下"
+
 msgid "data.chapter_choice.c0_33.hold.effects.2"
 msgstr "她对堂弟说过的话没有算数"
 
@@ -7865,6 +7940,9 @@ msgstr "当着议会撤走的椅子，又一声不响地摆了回去"
 
 msgid "data.chapter_choice.c0_33d.ask_chair.label"
 msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33d.hold.effects.1"
+msgstr "因为父亲的缘故被扣下"
 
 msgid "data.chapter_choice.c0_33d.hold.effects.2"
 msgstr "她对堂弟说过的话没有算数"
@@ -7953,6 +8031,9 @@ msgstr "父亲没有告诉她的事，伯父告诉了她"
 msgid "data.chapter_choice.c0_33n.hold.effects.4"
 msgstr "她留下了剑，骑马投奔公爵去了"
 
+msgid "data.chapter_choice.c0_33n.hold.effects.5"
+msgstr "因为父亲的缘故被扣下"
+
 msgid "data.chapter_choice.c0_33n.hold.effects.6"
 msgstr "儿子被扣在国王的宫里"
 
@@ -8027,6 +8108,9 @@ msgstr "当着议会撤走的椅子，又一声不响地摆了回去"
 
 msgid "data.chapter_choice.c0_33s.ask_chair.label"
 msgstr "问问他自己想要什么"
+
+msgid "data.chapter_choice.c0_33s.hold.effects.1"
+msgstr "因为父亲的缘故被扣下"
 
 msgid "data.chapter_choice.c0_33s.hold.effects.2"
 msgstr "她对堂弟说过的话没有算数"
@@ -8358,6 +8442,9 @@ msgstr "Cassian 还关在牢里"
 msgid "data.chapter_choice.c0_38fh.keep_him.label"
 msgstr "有。他破坏了安宁，这不是面包能补上的"
 
+msgid "data.chapter_choice.c0_38fh.let_him_out.effects.0"
+msgstr "有了面包，就放了他"
+
 msgid "data.chapter_choice.c0_38fh.let_him_out.effects.1"
 msgstr "有了面包，就放了他"
 
@@ -8372,6 +8459,9 @@ msgstr "有了面包，就放了 Cassian"
 
 msgid "data.chapter_choice.c0_38fh.let_him_out.effects.5"
 msgstr "囚犯问了一句为什么，就被放了"
+
+msgid "data.chapter_choice.c0_38fh.let_him_out.effects.6"
+msgstr "有了面包，就放了他"
 
 msgid "data.chapter_choice.c0_38fh.let_him_out.label"
 msgstr "没有了。放他出来"
@@ -8469,6 +8559,9 @@ msgstr "囚犯留在原处"
 msgid "data.chapter_choice.c0_38sh.leave_him.label"
 msgstr "让他待着。牢房就是干这个用的"
 
+msgid "data.chapter_choice.c0_38sh.let_him_out.effects.0"
+msgstr "从牢里放了出来"
+
 msgid "data.chapter_choice.c0_38sh.let_him_out.effects.1"
 msgstr "从牢里放了出来"
 
@@ -8483,6 +8576,9 @@ msgstr "Cassian 从牢里放了出来"
 
 msgid "data.chapter_choice.c0_38sh.let_him_out.effects.5"
 msgstr "王室对自己的囚犯改了主意"
+
+msgid "data.chapter_choice.c0_38sh.let_him_out.effects.6"
+msgstr "从牢里放了出来"
 
 msgid "data.chapter_choice.c0_38sh.let_him_out.label"
 msgstr "放他出来，趁他还没有连我说的也样样同意"
