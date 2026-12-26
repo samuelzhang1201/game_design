@@ -3,6 +3,8 @@ extends RefCounted
 ## A step of a development axis: a row of data/realm/development_axes.csv. A realm rises to it at
 ## `min_score` and falls from it once its score is `hysteresis` below that.
 
+const AXES: Array = ["renaissance", "chivalry"]
+
 var axis := ""
 var tier := 0
 var min_score := 0

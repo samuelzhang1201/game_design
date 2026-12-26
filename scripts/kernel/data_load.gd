@@ -399,7 +399,7 @@ static func tactics(repo: DataRepository, dir: String) -> bool:
 ## they begin at.
 static func __load_battle(repo: DataRepository, dir: String) -> bool:
 	if not (DataCsv.read_lines(DataCsv.table_path(dir, "army_matchups"), func(line: CsvLine) -> void:
-				var met := BattleMatchup.of_arm(repo, line.text("arm"))
+				var met := FightFactor.of_arm(repo, line.text("arm"))
 				met[line.text("vs_arm")] = FightFactor.of(line, "defense_permille")
 				repo.army_matchups[line.text("arm")] = met) \
 			and DataCsv.read_lines(DataCsv.table_path(dir, "battle_outcomes"), func(line: CsvLine) -> void:

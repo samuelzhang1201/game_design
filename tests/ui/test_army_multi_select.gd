@@ -353,7 +353,7 @@ func test_one_march_sends_a_courier_to_each() -> void:
 		var order := c.march_order() as CourierOrder.March
 		assert_eq(order.dest(), ArmyRoute.pack_to_metres(session.kernel.data, shown[c.target]),
 			"and each is sent to the one shown")
-	var one := OrderCosts.gold_of(session.kernel.data, "ARMY_MARCH") \
+	var one := OrderCost.gold_of(session.kernel.data, "ARMY_MARCH") \
 		+ float(CourierSystem.fee_gold(session.kernel.data, CourierSystem.ORDINARY))
 	assert_gt(one, 0.0)
 	assert_almost_eq(before - float(session.kernel.state.metrics["treasury"]), 2.0 * one, 0.001,

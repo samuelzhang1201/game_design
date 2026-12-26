@@ -85,7 +85,7 @@ func test_king_in_command_range_delivers_army_order_without_a_courier_or_fee() -
 	assert_true(result.ok)
 	assert_eq(s.couriers.size(), 1, "the local order adds no courier")
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_MARCH)
-	assert_eq(float(s.metrics["treasury"]), treasury - OrderCosts.gold_of(repo, "ARMY_MARCH"))
+	assert_eq(float(s.metrics["treasury"]), treasury - OrderCost.gold_of(repo, "ARMY_MARCH"))
 	var old_id := s.couriers[0].id
 	assert_gt(int(s.regiments[code].order_id), old_id, "a local order supersedes the waiting remote order")
 	assert_true(CourierSystem.pending_for(s, code) == null, "superseded courier does not delay the local order")
@@ -121,7 +121,7 @@ func test_the_garrison_window_is_the_fee_and_the_orders_own_cost() -> void:
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var req := ActionRequest.make("ARMY_GARRISON", {"regiment": String(_marcher()["regiment_code"])})
-	var needs := OrderCosts.gold_of(repo, "ARMY_GARRISON") + float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
+	var needs := OrderCost.gold_of(repo, "ARMY_GARRISON") + float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
 	s.metrics["treasury"] = needs - 0.5
 	assert_eq(Msg.key_of(actions.validate(req, s)), "order.refused.courier_fee", "half a gold under the window")
 	s.metrics["treasury"] = needs
@@ -135,7 +135,7 @@ func test_the_march_window_is_the_fee_and_the_orders_own_cost() -> void:
 	var dest := _land_near(s, r)
 	assert_ne(dest, Vector2.ZERO, "open land near the regiment")
 	var req := ActionRequest.make("ARMY_MARCH", {"regiment": r.regiment_code, "x": dest.x, "y": dest.y})
-	var needs := OrderCosts.gold_of(repo, "ARMY_MARCH") + float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
+	var needs := OrderCost.gold_of(repo, "ARMY_MARCH") + float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
 	s.metrics["treasury"] = needs - 0.5
 	assert_eq(Msg.key_of(actions.validate(req, s)), "order.refused.courier_fee", "half a gold under the window")
 	s.metrics["treasury"] = needs

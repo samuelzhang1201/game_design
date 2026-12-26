@@ -6,7 +6,7 @@ extends WordedRow
 var event_id := ""
 var choice_id := ""
 var label := ""
-var leaning: Dictionary[String, float] = {}   ## where it stands on OpinionDrift.AXES
+var leaning: Dictionary[String, float] = {}   ## where it stands on AuthoredPerson.AXES
 var effects := ""    ## EventEffects' ops
 var requires := ""   ## TriggerDsl; "" for an answer always offered
 var pose := ""       ## how who brought the matter takes it (the optional column `pose`)

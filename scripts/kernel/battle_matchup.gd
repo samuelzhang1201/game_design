@@ -46,7 +46,7 @@ static func permille(repo: DataRepository, own: Dictionary, foes: Array, attacki
 		if people <= 0 or foe_people <= 0:
 			continue
 		var stance := "attack" if attacking else "defend"
-		var rows := of_arm(repo, arm)
+		var rows := FightFactor.of_arm(repo, arm)
 		var column := 0
 		for vs: String in rows:
 			column += rows[vs].by(stance)
@@ -61,13 +61,6 @@ static func permille(repo: DataRepository, own: Dictionary, foes: Array, attacki
 		own_people += people
 	@warning_ignore("integer_division")  # the unit's whole people-weighted mean
 	return weighted / own_people if own_people > 0 else 1000
-
-
-## What each arm it meets makes of `arm`'s fighting, in the file's order; none for an arm the table
-## lacks.
-static func of_arm(repo: DataRepository, arm: String) -> Dictionary[String, FightFactor]:
-	var none: Dictionary[String, FightFactor] = {}
-	return repo.army_matchups.get(arm, none)
 
 
 static func _people(repo: DataRepository, row: Dictionary, arm: String) -> int:

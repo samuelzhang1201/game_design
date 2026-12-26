@@ -330,7 +330,7 @@ static func order_options(repo: DataRepository, state: GameState, battle: Battle
 		option.reserved_gold = BattleOrders.preview(repo, state, ActionValidators.battle_warrant(req, state)).reserved_gold
 		option.courier_gold = ActionValidators.fee_for(repo, state, code)
 		if option.courier_gold == 0 and option.reserved_gold == 0 and kind != "surrender":
-			option.filing_gold = int(OrderCosts.gold_of(repo, "BATTLE_ORDER"))
+			option.filing_gold = int(OrderCost.gold_of(repo, "BATTLE_ORDER"))
 		if kind == "inspire":
 			option.cooldown_days = maxi(0, battle.side(side).inspire_cooldown - state.absolute_day())
 		option.reason = actions.validate(req, state)
@@ -409,7 +409,7 @@ static func task_quote(repo: DataRepository, state: GameState, code: String, tas
 		params.merge({"task": task, "target_unit": target, "formation": formation})
 	quote.request = ActionRequest.make(action, params)
 	quote.reason = ActionSystem.new(repo).validate(ActionRequest.make(action, params), state, local_unit(repo, state, target))
-	quote.filing_gold = int(OrderCosts.gold_of(repo, action))
+	quote.filing_gold = int(OrderCost.gold_of(repo, action))
 	quote.courier_gold = ActionValidators.fee_for(repo, state, code)
 	quote.local = KingSystem.can_command(repo, state, code)
 	return quote

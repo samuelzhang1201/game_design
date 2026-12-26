@@ -9,7 +9,6 @@ extends RefCounted
 ## cut when the pool shrinks, in CUT_ORDER, each cut a reasoned line in the
 ## record's `history`. Whole men, fixed orders, no random number.
 
-const TACTICS := ["blockade", "mine", "bombard", "ladders", "engines"]
 const CUT_ORDER := ["engines", "ladders", "mine", "bombard", "blockade"]
 
 
@@ -33,12 +32,12 @@ static func pool(repo: DataRepository, state: GameState, id: String) -> int:
 
 
 ## Why `alloc` is no plan for `men` ("" when it is): a tactic it names is not
-## one of TACTICS, a figure is not whole and non-negative, or the sum is above
+## one of AiDoctrine.SIEGE_TACTICS, a figure is not whole and non-negative, or the sum is above
 ## the pool.
 static func refusal(alloc: Dictionary, men: int) -> Variant:
 	var sum := 0
 	for t: Variant in alloc:
-		if not String(t) in TACTICS:
+		if not String(t) in AiDoctrine.SIEGE_TACTICS:
 			return Msg.make("siege.refused.no_tactic", {"tactic": String(t)})
 		var v: Variant = alloc[t]
 		if not (v is int or (v is float and v == floorf(v))) or int(v) < 0:
@@ -49,10 +48,10 @@ static func refusal(alloc: Dictionary, men: int) -> Variant:
 	return ""
 
 
-## Every tactic's men in `alloc`, in TACTICS order (0 for one it leaves out).
+## Every tactic's men in `alloc`, in AiDoctrine.SIEGE_TACTICS order (0 for one it leaves out).
 static func whole(alloc: Dictionary) -> Dictionary:
 	var out := {}
-	for t: String in TACTICS:
+	for t: String in AiDoctrine.SIEGE_TACTICS:
 		out[t] = int(alloc.get(t, 0))
 	return out
 
@@ -74,7 +73,7 @@ static func allocate(repo: DataRepository, state: GameState, id: String, alloc: 
 ## {tactic, from, to} a tactic cut; [] when it fits.
 static func cut(alloc: Dictionary, men: int) -> Array:
 	var over := -maxi(0, men)
-	for t: String in TACTICS:
+	for t: String in AiDoctrine.SIEGE_TACTICS:
 		over += int(alloc.get(t, 0))
 	var out: Array = []
 	for t: String in CUT_ORDER:
@@ -94,7 +93,7 @@ static func cut(alloc: Dictionary, men: int) -> Array:
 ## (TownStores.apportion, largest remainder), whole men summing to `men`.
 static func plan(doctrine: AiDoctrine, men: int) -> Dictionary:
 	var weights := {}
-	for t: String in TACTICS:
+	for t: String in AiDoctrine.SIEGE_TACTICS:
 		weights[t] = int(doctrine.siege_shares.get(t, 0))
 	return whole(TownStores.apportion(maxi(0, men), weights))
 

@@ -16,7 +16,7 @@ static func float_factor(repo: DataRepository, code: String, vs_arm: String, tic
 ## defense) / 2, each scaled by the month's float — none (1000) for an empty
 ## code, a host the crown cannot know the float of (a supposed one).
 static func arm_base(repo: DataRepository, code: String, arm: String, tick: int) -> int:
-	var rows := BattleMatchup.of_arm(repo, arm)
+	var rows := FightFactor.of_arm(repo, arm)
 	if rows.is_empty():
 		return 1000
 	var sum := 0

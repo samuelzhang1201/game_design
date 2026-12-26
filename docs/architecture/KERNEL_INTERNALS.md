@@ -94,7 +94,7 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   `StanceRule` (`BattleSystem.stance_rule`), an order to a side a `BattleOrderRule`
   (`BattleOrders.rule_of`), a unit's task a `BattleTaskKind`, its tactic a `TacticRule`, which
   holds what it is worth against each other one. What an arm makes of one it meets is a
-  `FightFactor` too (`BattleMatchup.of_arm`). Something that happens in a battle is a
+  `FightFactor` too (`FightFactor.of_arm`). Something that happens in a battle is a
   `BattleEventRule`, an answer to it a `BattleChoice`; a `FormationRule` is only what an older
   save may name. Where a figure of a tactic's block stands is a `BlockPlace` (`repo.places_of`),
   a host the raider raises a `RaidHost` (`EnemyAi.row_of`).

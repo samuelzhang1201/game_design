@@ -208,7 +208,7 @@ static func _arms(repo: DataRepository, state: GameState, code: String, _reg: Un
 		var good: Array = []
 		var holds: Array = []
 		var wary: Array = []
-		var met := BattleMatchup.of_arm(repo, arm)
+		var met := FightFactor.of_arm(repo, arm)
 		for foe: String in met:
 			var vs := Msg.make("war.folio.arm_lower", {"arm_label_lower": arm_label(repo, foe)})
 			if met[foe].attack > 1000:

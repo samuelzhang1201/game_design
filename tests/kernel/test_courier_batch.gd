@@ -78,7 +78,7 @@ func test_the_march_batch_is_one_courier_one_fee() -> void:
 	for req: ActionRequest in _march_batch(code, town, dest):
 		assert_eq(actions.validate(req, s), Msg.ok(), req.action_code)
 		assert_true(bool(actions.execute(req, s).ok), req.action_code)
-		own_costs += OrderCosts.gold_of(repo, req.action_code)
+		own_costs += OrderCost.gold_of(repo, req.action_code)
 	assert_eq(s.couriers.size(), 1, "one courier carries all three")
 	var c: Courier = s.couriers[0]
 	assert_eq(c.orders.map(func(o: CourierOrder) -> String: return o.action_code),
@@ -143,7 +143,7 @@ func test_a_lone_supply_point_rides_to_the_town_unless_a_courier_waits() -> void
 	actions.execute(ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": town, "rate": 1000}), s)
 	assert_eq(s.couriers.size(), 1, "rides with the stance's courier")
 	assert_eq(s.couriers[0].to_town(), "")
-	assert_almost_eq(before - float(s.metrics["treasury"]), OrderCosts.gold_of(repo, "SUPPLY_POINT_SET"), 0.001,
+	assert_almost_eq(before - float(s.metrics["treasury"]), OrderCost.gold_of(repo, "SUPPLY_POINT_SET"), 0.001,
 		"no second fee")
 
 

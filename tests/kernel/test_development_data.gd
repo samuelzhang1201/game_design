@@ -49,7 +49,7 @@ func test_tier_effect_rows_are_well_formed() -> void:
 
 func test_no_trait_leans_past_the_scale() -> void:
 	for code in repo.traits:
-		for axis: String in DevelopmentSystem.AXES:
+		for axis: String in DevelopmentTier.AXES:
 			assert_between(repo.traits[code].leanings[axis], -100, 100, code + " " + axis)
 
 

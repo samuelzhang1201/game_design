@@ -66,7 +66,7 @@ static func validate_army(data: DataRepository, req: ActionRequest, state: GameS
 	# this is MANOR_BUY's own pattern, gold_of summed with the extra spend), so an order the chest cannot
 	# cover in full is refused, not sent into the red.
 	if check_purse and CourierSystem.carries_orders(reg) and BattleOrders.available_gold(state) \
-			< OrderCosts.gold_of(data, req.action_code) + float(fee_for(data, state, code)):
+			< OrderCost.gold_of(data, req.action_code) + float(fee_for(data, state, code)):
 		return Msg.make("order.refused.courier_fee", {"regiment": code})
 	if req.action_code == "ARMY_SEAT":
 		if not CourierSystem.carries_orders(reg):
@@ -188,7 +188,7 @@ static func validate_army_task(data: DataRepository, req: ActionRequest, state: 
 				return Msg.make("order.refused.task_task_units")
 			if task.live_units().is_empty():
 				return Msg.make("order.refused.task_task_over")
-	if BattleOrders.available_gold(state) < OrderCosts.gold_of(data, req.action_code) + ArmyTasks.courier_fees(data, state, codes):
+	if BattleOrders.available_gold(state) < OrderCost.gold_of(data, req.action_code) + ArmyTasks.courier_fees(data, state, codes):
 		return Msg.make("order.refused.task_cannot_pay")
 	return Msg.ok()
 
@@ -237,7 +237,7 @@ static func validate_task(data: DataRepository, req: ActionRequest, state: GameS
 	if ArmySystem.realm_of(data, code, state) != data.resolve_realm("player_realm") \
 			or not CourierSystem.carries_orders(reg):
 		return Msg.make("order.refused.field_unit_not_yours")
-	if BattleOrders.available_gold(state) < OrderCosts.gold_of(data, req.action_code) + fee_for(data, state, code):
+	if BattleOrders.available_gold(state) < OrderCost.gold_of(data, req.action_code) + fee_for(data, state, code):
 		return Msg.make("order.refused.task_no_fee")
 	return Msg.ok()
 
@@ -272,7 +272,7 @@ static func validate_battle_order(data: DataRepository, req: ActionRequest, stat
 		return quote.error
 	var fee := fee_for(data, state, code)
 	var reserve := quote.reserved_gold
-	var filing := OrderCosts.gold_of(data, req.action_code) if fee == 0 and reserve == 0 and req.params.get("kind", "") != "surrender" else 0.0
+	var filing := OrderCost.gold_of(data, req.action_code) if fee == 0 and reserve == 0 and req.params.get("kind", "") != "surrender" else 0.0
 	if reserve + fee + filing > 0 and BattleOrders.available_gold(state) < reserve + fee + filing:
 		return Msg.make("order.refused.warrant_no_gold")
 	return Msg.ok()
@@ -306,7 +306,7 @@ static func validate_stance(data: DataRepository, req: ActionRequest, state: Gam
 		return Msg.make("order.refused.no_stance", {"stance": stance})
 	if req.params.has("facing") and (int(req.params["facing"]) < 0 or int(req.params["facing"]) > 359):
 		return Msg.make("order.refused.bad_facing", {"facing": str(req.params["facing"])})
-	if BattleOrders.available_gold(state) < OrderCosts.gold_of(data, req.action_code) \
+	if BattleOrders.available_gold(state) < OrderCost.gold_of(data, req.action_code) \
 			+ float(fee_for(data, state, code)):
 		return Msg.make("order.refused.courier_fee", {"regiment": code})
 	return Msg.ok()
@@ -326,7 +326,7 @@ static func validate_supply(data: DataRepository, req: ActionRequest, state: Gam
 		return Msg.make("order.refused.fleet_no_supply", {"regiment": code})
 	var local_ok := (req.action_code == "SUPPLY_CARRY_SET" or (req.action_code == "SUPPLY_POINT_SET"
 		and bool(req.params.get("with_column", false)))) and KingSystem.can_command(data, state, code)
-	if BattleOrders.available_gold(state) < OrderCosts.gold_of(data, req.action_code) \
+	if BattleOrders.available_gold(state) < OrderCost.gold_of(data, req.action_code) \
 			+ float(fee_for(data, state, code, local_ok)):
 		return Msg.make("order.refused.courier_fee", {"regiment": code})
 	match req.action_code:

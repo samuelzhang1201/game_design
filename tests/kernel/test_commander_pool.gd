@@ -92,8 +92,8 @@ func test_authored_fields_are_valid_and_each_priority_is_stable() -> void:
 		assert_eq(Commanders.candidate_error(repo, state, id), Msg.ok(), id)
 		for key: String in role.attributes: assert_between(role.attributes[key], 0, 100, id + " " + key)
 		assert_between(role.ideology["policy_sensitivity"], 0, 100, id)
-		for key: String in CharacterFactory.SKILLS: assert_between(role.skills[key], 0, 20)
-		for key: String in CharacterFactory.AXES: assert_between(role.ideology[key], -100, 100)
+		for key: String in AuthoredPerson.SKILLS: assert_between(role.skills[key], 0, 20)
+		for key: String in AuthoredPerson.AXES: assert_between(role.ideology[key], -100, 100)
 		assert_between(role.opinion, -100, 100)
 		assert_between(role.attributes["age"], 18, 100)
 		var priority_key := "%s:%s" % [commission.realm_slot, commission.priority]

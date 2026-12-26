@@ -72,9 +72,9 @@ func test_the_old_signatures_survive_as_law_variants() -> void:
 		params.merge(row[1], true)
 		var sig := OpinionDrift.signature_for(repo, "LAW_SET", params)
 		var want: Array = row[2]
-		for i in OpinionDrift.AXES.size():
-			assert_eq(float(sig[OpinionDrift.AXES[i]]), float(want[i]),
-				"%s %s %s" % [row[0], str(row[1]), OpinionDrift.AXES[i]])
+		for i in AuthoredPerson.AXES.size():
+			assert_eq(float(sig[AuthoredPerson.AXES[i]]), float(want[i]),
+				"%s %s %s" % [row[0], str(row[1]), AuthoredPerson.AXES[i]])
 	# Executed, a tax raised by one drifts the council as the old delta_pos
 	# row did: the same ministers by the same amounts as applying that row
 	# to a twin of the state.

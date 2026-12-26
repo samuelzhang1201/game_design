@@ -4,6 +4,15 @@ extends WordedRow
 ## roles.csv, before their traits are counted in. What becomes of them in play is the state's
 ## (Character, made from this by CharacterFactory).
 
+## The columns of a person, in the order a Character keeps them: what they are by nature, what
+## they can do, and where they stand on the five axes.
+const ATTRS := ["ambition", "loyalty", "integrity", "boldness", "piety", "compassion", "vanity", "temper"]
+const SKILLS := ["sk_admin", "sk_martial", "sk_intrigue", "sk_diplomacy", "sk_steward"]
+const AXES := ["centralism", "militarism", "orthodoxy", "tax_incidence", "expansionism"]
+## Role-level 0-100 metrics (data/council/roles.csv columns). Live in `attributes` beside the personality axes so they
+## serialize and clamp identically.
+const ROLE_METRICS := ["health", "wealth", "prestige", "influence"]
+
 var id := ""
 var display_name := ""
 var authored_name := ""                        ## display_name as written: it may name a kingdom by its part
@@ -33,11 +42,11 @@ static func of(line: CsvLine) -> AuthoredPerson:
 	out.kingdom = out.kingdom_slot
 	out.opinion = line.whole("opinion")
 	out.traits = line.parts("traits")
-	for name: String in CharacterFactory.ROLE_METRICS + ["age"] + CharacterFactory.ATTRS + ["pragmatism"]:
+	for name: String in ROLE_METRICS + ["age"] + ATTRS + ["pragmatism"]:
 		out.attributes[name] = line.whole(name)
-	for name: String in CharacterFactory.SKILLS:
+	for name: String in SKILLS:
 		out.skills[name] = line.whole(name)
-	for name: String in CharacterFactory.AXES + ["policy_sensitivity"]:
+	for name: String in AXES + ["policy_sensitivity"]:
 		out.ideology[name] = line.whole(name)
 	return out
 

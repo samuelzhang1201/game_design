@@ -24,3 +24,10 @@ static func at(table: Dictionary[String, FightFactor], place: String, arm: Strin
 ## By how the regiment stands: "attack", else "defend".
 func by(stance: String) -> int:
 	return attack if stance == "attack" else defend
+
+
+## What each arm it meets makes of `arm`'s fighting, in the file's order; none for an arm the table
+## lacks.
+static func of_arm(repo: DataRepository, arm: String) -> Dictionary[String, FightFactor]:
+	var none: Dictionary[String, FightFactor] = {}
+	return repo.army_matchups.get(arm, none)

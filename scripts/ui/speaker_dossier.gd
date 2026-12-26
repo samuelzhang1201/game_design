@@ -71,7 +71,7 @@ func reword() -> void:
 
 
 func __build_skill_rows() -> void:
-	for sk in CharacterFactory.SKILLS:
+	for sk in AuthoredPerson.SKILLS:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		var name_l := Label.new()
@@ -111,7 +111,7 @@ func __build_skill_rows() -> void:
 		chip.bg_color = Color(0, 0, 0, 0)
 		chip.content_margin_left = 4.0
 		chip.content_margin_right = 4.0
-		if CharacterFactory.SKILLS.find(sk) > 0:
+		if AuthoredPerson.SKILLS.find(sk) > 0:
 			chip.border_color = Color(UiPalette.EDGE, 0.9)
 			chip.border_width_left = 1
 		badge.add_theme_stylebox_override("panel", chip)
@@ -324,7 +324,7 @@ func show_speaker(portrait_id: String, speaker: String) -> void:
 	# and read why.
 	var why := CharacterPortrait.opinion_summary(c, host.session.kernel.data, host.session.kernel.state)
 	host.get_node("%OpinionValue").tooltip_text = Words.say(host.session.kernel.data, host.session.kernel.state, "ui.talk.opinion", {"opinion_signed": c.opinion}) + (why if why != "" else "\n" + Words.say(host.session.kernel.data, host.session.kernel.state, "ui.talk.opinion_still"))
-	for sk in CharacterFactory.SKILLS:
+	for sk in AuthoredPerson.SKILLS:
 		var value := int(c.skills.get(sk, 0))
 		skill_bars[sk].value = value
 		skill_values[sk].text = str(value)

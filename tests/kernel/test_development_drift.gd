@@ -86,7 +86,7 @@ func _settle() -> Array:
 
 
 func test_default_laws_drift_nothing() -> void:
-	for axis: String in DevelopmentSystem.AXES:
+	for axis: String in DevelopmentTier.AXES:
 		assert_eq(DevelopmentSystem.law_drift(repo, s, axis).size(), 0, axis)
 	assert_eq(_settle().size(), 0)
 

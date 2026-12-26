@@ -24,7 +24,7 @@ func test_seed_gives_every_realm_start_scores_and_tier_zero() -> void:
 	var realms := DevelopmentSystem.realms(repo, s)
 	assert_eq(realms.size(), 4)
 	for r: String in realms:
-		for axis: String in DevelopmentSystem.AXES:
+		for axis: String in DevelopmentTier.AXES:
 			assert_eq(DevelopmentSystem.score(s, r, axis), int(repo.bal("dev_start_" + axis)))
 			assert_eq(DevelopmentSystem.tier(s, r, axis), 0)
 

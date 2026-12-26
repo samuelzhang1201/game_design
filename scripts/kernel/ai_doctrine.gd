@@ -3,6 +3,9 @@ extends RefCounted
 ## How a host of the enemy makes war: a row of data/battle/ai_doctrines.csv, by the host's role.
 ## A blank one wants nothing.
 
+## The ways to take a town that a doctrine shares its men out to.
+const SIEGE_TACTICS := ["blockade", "mine", "bombard", "ladders", "engines"]
+
 var role := ""
 var greed_permille := 0           ## of a target's value
 var caution_permille := 0         ## of its defence
@@ -14,7 +17,7 @@ var target_kinds: Array[String] = []
 var leave_after_days := 0         ## it goes home after them, 0 for never
 var hold_days := 0                ## how long it stays in a town it took, 0 for good
 var garrison_permille := 0        ## the men it leaves there
-var siege_shares: Dictionary[String, int] = {}   ## a tactic of SiegeTactics.TACTICS -> the men it gets
+var siege_shares: Dictionary[String, int] = {}   ## a tactic of AiDoctrine.SIEGE_TACTICS -> the men it gets
 
 
 static func of(line: CsvLine) -> AiDoctrine:
@@ -30,6 +33,6 @@ static func of(line: CsvLine) -> AiDoctrine:
 	out.leave_after_days = line.whole("leave_after_days")
 	out.hold_days = line.whole("hold_days")
 	out.garrison_permille = line.whole("garrison_permille")
-	for tactic: String in SiegeTactics.TACTICS:
+	for tactic: String in AiDoctrine.SIEGE_TACTICS:
 		out.siege_shares[tactic] = line.whole("siege_%s_permille" % tactic)
 	return out

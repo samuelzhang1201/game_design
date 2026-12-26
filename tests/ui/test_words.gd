@@ -441,7 +441,7 @@ func test_every_code_word_is_in_the_table() -> void:
 		want.append("battle.phase." + phase)
 	for line_state: String in [SupplyLines.ORDERED, SupplyLines.RIDING, SupplyLines.FLOWING, SupplyLines.CUT, SupplyLines.FRONT]:
 		want.append("supply.line." + line_state)
-	for axis: String in DevelopmentSystem.AXES:
+	for axis: String in DevelopmentTier.AXES:
 		want.append("development.axis." + axis)
 	want.append("battle.policy.unspecified")   # a law's value a clause has no policy for (BattleRules)
 	for clause: ParleyClause in repo.parley_clauses.values():
@@ -470,7 +470,7 @@ func test_every_code_word_is_in_the_table() -> void:
 		want.append(Msg.key_of(MapObjects.province_title(repo, prov.code)))
 	for realm: Kingdom in repo.kingdoms.values():
 		want.append(Msg.key_of(MapObjects.realm_title(repo, realm.code)))
-	for sk: String in CharacterFactory.SKILLS:
+	for sk: String in AuthoredPerson.SKILLS:
 		want.append_array(["ui.skill." + sk, "ui.skill_short." + sk])
 	for tab: String in SpeakerDossier.TAB_NAMES:
 		want.append("ui.dossier.tab." + tab.to_lower())

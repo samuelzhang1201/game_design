@@ -74,7 +74,7 @@ func test_each_event_has_a_reachable_trigger_flag() -> void:
 	# Drive a realm up through every tier and back down, and collect the flags.
 	var made := {}
 	for realm: String in [player, neighbor, repo.resolve_realm("raider_realm")]:
-		for axis: String in DevelopmentSystem.AXES:
+		for axis: String in DevelopmentTier.AXES:
 			EventState.edit_of(s).flags.clear()
 			DevelopmentSystem.move(repo, s, realm, axis, 1000, "up")
 			DevelopmentSystem.move(repo, s, realm, axis, -1000, "down")
@@ -202,4 +202,3 @@ func test_shipped_roster_reaches_tier_one_in_a_year() -> void:
 	assert_gte(DevelopmentSystem.score(s, raider, "chivalry"), 250)
 	assert_true(_flags().has("dev_foreign_neighbor_realm_renaissance_up_1"))
 	assert_true(_flags().has("dev_foreign_raider_realm_chivalry_up_1"))
-

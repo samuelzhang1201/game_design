@@ -90,7 +90,7 @@ func test_king_in_command_range_sets_supply_load_without_courier_fee() -> void:
 	actions.execute(req, s)
 	assert_eq(ArmyStores.carry_of(repo, s.regiments[code]), 30)
 	assert_true(s.couriers.is_empty())
-	assert_eq(before - float(s.metrics["treasury"]), OrderCosts.gold_of(repo, "SUPPLY_CARRY_SET"))
+	assert_eq(before - float(s.metrics["treasury"]), OrderCost.gold_of(repo, "SUPPLY_CARRY_SET"))
 
 func test_local_column_warrant_starts_the_supply_line_immediately() -> void:
 	var code := ""
@@ -123,7 +123,7 @@ func test_local_column_warrant_starts_the_supply_line_immediately() -> void:
 	assert_true(s.couriers.is_empty())
 	assert_eq(String(SupplyLines.line(s, code).state), SupplyLines.RIDING)
 	assert_eq(String(SupplyLines.line(s, code).town), town)
-	assert_eq(before - float(s.metrics["treasury"]), OrderCosts.gold_of(repo, "SUPPLY_POINT_SET"))
+	assert_eq(before - float(s.metrics["treasury"]), OrderCost.gold_of(repo, "SUPPLY_POINT_SET"))
 
 func test_clear_ends_the_line_when_its_courier_reaches_the_town() -> void:
 	var code := _land()

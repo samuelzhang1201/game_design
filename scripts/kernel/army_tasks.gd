@@ -169,7 +169,7 @@ static func preview(repo: DataRepository, state: GameState, realm: String, task:
 	shown.towns = towns
 	shown.target = target
 	shown.cells = TaskCoverage.cells_in_circle(repo, center, radius).size()
-	shown.gold = int(OrderCosts.gold_of(repo, "ARMY_TASK")) + courier_fees(repo, state, codes)
+	shown.gold = int(OrderCost.gold_of(repo, "ARMY_TASK")) + courier_fees(repo, state, codes)
 	shown.encounter_policy = policy
 	return shown
 

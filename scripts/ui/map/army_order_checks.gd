@@ -135,5 +135,5 @@ static func gold_of_sends(session: Session, sends: Array) -> int:
 	for reqs: Array in sends:
 		gold += ActionValidators.fee_for(session.kernel.data, session.kernel.state, String((reqs[0] as ActionRequest).params["regiment"]))
 		for req: ActionRequest in reqs:
-			gold += int(OrderCosts.gold_of(session.kernel.data, req.action_code))
+			gold += int(OrderCost.gold_of(session.kernel.data, req.action_code))
 	return gold

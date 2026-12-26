@@ -21,7 +21,7 @@ func test_every_biome_of_the_pack_names_a_terrain() -> void:
 func test_every_arm_has_matchups() -> void:
 	for arm: String in repo.arms:
 		assert_true(repo.army_matchups.has(arm), "%s has matchups" % arm)
-		var met := BattleMatchup.of_arm(repo, arm)
+		var met := FightFactor.of_arm(repo, arm)
 		assert_gt(met.size(), 0)
 		for foe: String in met:
 			assert_gt(met[foe].attack, 0, "%s vs %s attacks at some strength" % [arm, foe])

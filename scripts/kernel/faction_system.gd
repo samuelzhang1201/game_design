@@ -418,9 +418,9 @@ static func cohesion_of(repo: DataRepository, state: GameState, f: Faction) -> i
 					and RelationshipGraph.feeling(state, ids[j], ids[i]) < 0.0:
 				rivals += 1
 	var spread := 0.0
-	for axis: String in OpinionDrift.AXES:
+	for axis: String in AuthoredPerson.AXES:
 		var stands_at := ids.map(func(id: String) -> float: return float((state.characters[id] as Character).ideology.get(axis, 0)))
-		spread += (float(stands_at.max()) - float(stands_at.min())) / 200.0 / OpinionDrift.AXES.size()
+		spread += (float(stands_at.max()) - float(stands_at.min())) / 200.0 / AuthoredPerson.AXES.size()
 	var held := 1.0 - repo.bal("faction_cohesion_member") * (ids.size() - 1) \
 		- repo.bal("faction_cohesion_rivals") * rivals - repo.bal("faction_cohesion_spread") * spread
 	return roundi(maxf(held, repo.bal("faction_cohesion_min")) * 1000.0)

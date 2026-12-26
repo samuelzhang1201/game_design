@@ -559,8 +559,8 @@ static func _ops_gold(ops: String) -> int:
 static func order_gold(repo: DataRepository, law: String, resend := false) -> int:
 	var d := def(repo, law)
 	if resend:
-		return int(OrderCosts.gold_of(repo, ACTION))
-	return int(OrderCosts.gold_of(repo, ACTION)) + (d.gold_cost + _ops_gold(d.cost_ops) if d != null else 0)
+		return int(OrderCost.gold_of(repo, ACTION))
+	return int(OrderCost.gold_of(repo, ACTION)) + (d.gold_cost + _ops_gold(d.cost_ops) if d != null else 0)
 
 
 ## Whether a decree of `value` would re-send the standing decree.

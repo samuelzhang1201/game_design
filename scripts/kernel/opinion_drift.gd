@@ -2,7 +2,6 @@ class_name OpinionDrift
 extends RefCounted
 ## Deterministic ideology-distance opinion drift. No RNG.
 
-const AXES := ["centralism", "militarism", "orthodoxy", "tax_incidence", "expansionism"]
 ## The key of the reason a decision leaves in the log of a minister it moved (CourtTies reads it).
 const REASON := "opinion.reason.drift"
 
@@ -16,7 +15,7 @@ static func signature_for(data: DataRepository, code: String, params: Dictionary
 static func alignment(sig: Dictionary, ideology: Dictionary) -> float:
 	var dot := 0.0
 	var norm := 0.0
-	for ax in AXES:
+	for ax in AuthoredPerson.AXES:
 		dot += float(sig.get(ax, 0)) * float(ideology.get(ax, 0))
 		norm += absf(float(sig.get(ax, 0)))
 	if norm == 0.0:
@@ -26,7 +25,7 @@ static func alignment(sig: Dictionary, ideology: Dictionary) -> float:
 static func dominant_axis(sig: Dictionary, ideology: Dictionary) -> String:
 	var best := ""
 	var best_v := -1.0
-	for ax in AXES:
+	for ax in AuthoredPerson.AXES:
 		var v := absf(float(sig.get(ax, 0)) * float(ideology.get(ax, 0)))
 		if v > best_v:
 			best_v = v
@@ -36,7 +35,7 @@ static func dominant_axis(sig: Dictionary, ideology: Dictionary) -> String:
 ## How far apart two ideologies lie: the straight line across the five axes, 0 to about 447.
 static func distance(one: Dictionary, other: Dictionary) -> float:
 	var sum := 0.0
-	for ax: String in AXES:
+	for ax: String in AuthoredPerson.AXES:
 		sum += pow(float(one.get(ax, 0)) - float(other.get(ax, 0)), 2.0)
 	return sqrt(sum)
 

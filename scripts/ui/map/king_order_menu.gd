@@ -58,7 +58,7 @@ func _open(at: Vector2) -> void:
 	clear()
 	_rows.clear()
 	_at = at
-	_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.travel", {"gold": int(OrderCosts.gold_of(session.kernel.data, "KING_MOVE"))}), {"mode": "move"}, session.clock.speed > 0)
+	_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.travel", {"gold": int(OrderCost.gold_of(session.kernel.data, "KING_MOVE"))}), {"mode": "move"}, session.clock.speed > 0)
 	_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.observe"), {"mode": "observe"})
 	_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.issue_orders"), {"mode": "orders"}, session.clock.speed > 0)
 	for code: String in session.kernel.state.regiments:
@@ -66,14 +66,14 @@ func _open(at: Vector2) -> void:
 		if reg.is_naval: continue
 		var params := {"regiment": code}
 		if Msg.is_ok(ActionSystem.new(session.kernel.data).validate(ActionRequest.make("KING_FOLLOW", params), session.kernel.state)):
-			_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.follow", {"who": reg.label, "gold": int(OrderCosts.gold_of(session.kernel.data, "KING_FOLLOW"))}), {"action": "KING_FOLLOW", "params": params})
+			_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.follow", {"who": reg.label, "gold": int(OrderCost.gold_of(session.kernel.data, "KING_FOLLOW"))}), {"action": "KING_FOLLOW", "params": params})
 	if session.kernel.state.king_state.follow_code != "":
 		var here := KingSystem.position(session.kernel.state)
-		_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.leave", {"gold": int(OrderCosts.gold_of(session.kernel.data, "KING_MOVE"))}), {"action": "KING_MOVE", "params": {"x_m": here.x, "y_m": here.y, "route_m": [here]}})
+		_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.leave", {"gold": int(OrderCost.gold_of(session.kernel.data, "KING_MOVE"))}), {"action": "KING_MOVE", "params": {"x_m": here.x, "y_m": here.y, "route_m": [here]}})
 	for battle: Battle in session.kernel.state.battles:
 		var id := battle.id
 		if KingSystem.present(session.kernel.data, session.kernel.state, id):
-			_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.safe_departure", {"gold": int(OrderCosts.gold_of(session.kernel.data, "KING_SAFE_DEPARTURE"))}), {"action": "KING_SAFE_DEPARTURE", "params": {"battle_id": id}})
+			_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.safe_departure", {"gold": int(OrderCost.gold_of(session.kernel.data, "KING_SAFE_DEPARTURE"))}), {"action": "KING_SAFE_DEPARTURE", "params": {"battle_id": id}})
 	_pop(at)
 
 func _row(label: String, row: Dictionary, disabled: bool = false) -> void:
@@ -131,7 +131,7 @@ func _confirm(row: Dictionary, at: Vector2) -> void:
 	_rows.clear()
 	var action := String(row["action"])
 	var why := ActionSystem.new(session.kernel.data).validate(ActionRequest.make(action, row["params"]), session.kernel.state)
-	_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.confirm", {"gold": int(OrderCosts.gold_of(session.kernel.data, action))}), {"confirm": true}, Words.refuses(why))
+	_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.confirm", {"gold": int(OrderCost.gold_of(session.kernel.data, action))}), {"confirm": true}, Words.refuses(why))
 	if Words.refuses(why): set_item_tooltip(0, Words.text(session.kernel.data, session.kernel.state, why))
 	_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.cancel"), {"mode": "cancel"})
 	_pop(at)
