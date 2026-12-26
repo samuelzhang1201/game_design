@@ -34,6 +34,14 @@ static func law_reach(repo: DataRepository, state: GameState, law: String, reach
 	return Missive.new("law", "truth", state.absolute_day(), MapManors.home_target(repo, state), title, facts)
 
 
+## The master of works' letter on the day a wall the crown paid for stands (TownWalls).
+static func wall_stands(state: GameState, town: String) -> Missive:
+	var facts: Array[Missive.Fact] = [
+		Missive.Said.new("wall", Msg.make("letter.label.wall_stands"), Msg.make("letter.text.wall_stands", {"town": town}))]
+	return Missive.new("wall", "truth", state.absolute_day(), MapTarget.burg(town),
+		Msg.make("letter.title.wall_stands", {"town": town}), facts)
+
+
 ## "<law>: <value>", as a message (the letter's screen words it).
 static func __law_said(_repo: DataRepository, law: String, value: String) -> Dictionary:
 	return Msg.make("law.said", {"law_label": law, "value_word": value})
@@ -78,6 +86,14 @@ static func revolt_drags_on(repo: DataRepository, state: GameState, days: int) -
 		Missive.Said.new("needs", Msg.make("letter.label.revolt_needs"), Msg.make("letter.text.revolt_needs"))]
 	return Missive.new("faction", "truth", state.absolute_day(), MapTarget.faction(state.revolt.faction),
 		Msg.make("letter.title.revolt_drags_on", {"faction": repo.factions[state.revolt.faction].named()}), facts)
+
+
+## The king lets `who` go, whom he held against a `faction` that is no more (RevoltHostage). About the faction.
+static func kin_let_go(repo: DataRepository, state: GameState, faction: String, who: String) -> Missive:
+	var facts: Array[Missive.Fact] = [
+		Missive.Said.new("let_go", Msg.make("letter.label.kin_let_go"), Msg.make("letter.text.kin_let_go", {"character": who}))]
+	return Missive.new("faction", "truth", state.absolute_day(), MapTarget.faction(faction),
+		Msg.make("letter.title.kin_let_go", {"character": who}), facts)
 
 
 ## The king's regiments that stand `beside` rebels on the day they rise (Revolts): those that `parted`

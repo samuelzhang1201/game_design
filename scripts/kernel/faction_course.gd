@@ -19,7 +19,10 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 	var ids: Array = state.factions.keys()
 	ids.sort()
 	for faction: String in ids:
-		if not FactionSystem.stands(state, faction) or not repo.factions.has(faction):
+		if not repo.factions.has(faction):
+			continue
+		if not FactionSystem.stands(state, faction):
+			RevoltHostage.release(repo, state, faction)
 			continue
 		var f := state.factions[faction]
 		var leader := repo.factions[faction].leader

@@ -26,7 +26,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	"land": [
 		"Elevation", "Governance", "Hazards", "IndustrySystem", "LawSystem", "ManorBuildings", "ManorEconomy",
 		"ManorFocus", "ManorNames", "MapEconomy", "MapIndex", "MapManors", "MapOwnership", "MapTerrain",
-		"MarchAbroad", "ProvinceRoads", "RealmBorders", "WarMarks", "Weather", "WorldFigures", "WorldRules",
+		"MarchAbroad", "ProvinceRoads", "RealmBorders", "TownWalls", "WarMarks", "Weather", "WorldFigures", "WorldRules",
 	],
 	# who there is, their ties and minds
 	"people": [
@@ -69,7 +69,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# towns taken and held
 	"siege": [
-		"DefeatSystem", "SiegeBlockade", "SiegeOpening", "SiegeStorm", "SiegeSystem", "SiegeTactics",
+		"DefeatSystem", "SiegeBlockade", "SiegeOpening", "SiegeOrders", "SiegeStorm", "SiegeSystem", "SiegeTactics",
 	],
 	# what a regiment does in its day: marches, tasks, raising, pay, going home; the day of the battles
 	"regiments": [
@@ -79,13 +79,14 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# what the enemy wants and does
 	"enemy": [
-		"BorderWatch", "EnemyAi", "EnemyGarrison", "EnemyHostMarch", "EnemyMuster", "EnemyTargets", "HostSieges", "RaidSystem",
+		"BorderWatch", "EnemyAi", "EnemyGarrison", "EnemyHostMarch", "EnemyMuster", "EnemyRelief", "EnemyTargets", "HostSieges",
+		"RaidSystem",
 	],
 	# the story, the events, the council's own affairs
 	"council": [
 		"Bond", "ChapterArcs", "ChapterCards", "ConcernScanner", "CouncilDebates", "CouncilLetters", "CouncilPhase", "CouncilSeats",
 		"CourtTies", "EventEffects", "EventSystem", "FactionCourse", "FactionOrders", "Inquiries", "InquiryLetter",
-		"OrderCosts", "Punishments", "RealmOrders", "RevoltClock", "Revolts", "TriggerDsl", "WarBeats",
+		"OrderCosts", "Punishments", "RealmOrders", "RevoltClock", "RevoltHostage", "Revolts", "TriggerDsl", "WarBeats",
 	],
 	# orders and their checks
 	"orders": [

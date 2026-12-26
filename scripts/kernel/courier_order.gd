@@ -41,6 +41,10 @@ static func of_row(row: Dictionary) -> CourierOrder:
 			order = UnitWarrant.new()
 		"ARMY_TASK":
 			order = AreaWarrant.new()
+		"SIEGE_PLAN":
+			order = SiegePlan.new()
+		"SIEGE_ASSAULT":
+			order = Assault.new()
 		Decree.ACTION:
 			order = Decree.new()
 		Summons.ACTION:
@@ -199,6 +203,36 @@ class UnitWarrant:
 	func _init(id := "") -> void:
 		super("BATTLE_TASK")
 		unit_task_id = id
+
+	func _always() -> Array[String]:
+		return WHICH
+
+
+## SIEGE_PLAN: how the men before `town` are divided, tactic -> men (SiegeOrders).
+class SiegePlan:
+	extends CourierOrder
+	const WHICH: Array[String] = ["action_code", "town", "alloc"]
+	var town := ""
+	var alloc: Dictionary = {}
+
+	func _init(p_town := "", p_alloc: Dictionary = {}) -> void:
+		super("SIEGE_PLAN")
+		town = p_town
+		alloc = p_alloc
+
+	func _always() -> Array[String]:
+		return WHICH
+
+
+## SIEGE_ASSAULT: the town `town` is to be stormed (SiegeOrders).
+class Assault:
+	extends CourierOrder
+	const WHICH: Array[String] = ["action_code", "town"]
+	var town := ""
+
+	func _init(p_town := "") -> void:
+		super("SIEGE_ASSAULT")
+		town = p_town
 
 	func _always() -> Array[String]:
 		return WHICH

@@ -200,6 +200,8 @@ func _candidates_for(concern: Dictionary, state: GameState, treasury_income: Var
 				+ _law_sug(state, "marshal", "envoys", 0, "on", "honour_envoys")
 		ConcernScanner.EMPTY_SEATS:
 			return __recruits(state)
+		ConcernScanner.OPEN_TOWNS:
+			return __wall_town(state)
 		"faction":
 			return _faction_sug(state, String(concern["seat"]), String(concern["faction"]))
 	return []
@@ -310,6 +312,17 @@ func __for_the_factor(state: GameState, metric: String, line: float) -> int:
 func __in_steps(gold: int) -> int:
 	var step := int(data.bal("advice_trade_step"))
 	return maxi(gold, 0) / step * step
+
+
+## A wall for the open town nearest to the raider realm's, while it leaves the treasury over the line the
+## Steward worries at.
+func __wall_town(state: GameState) -> Array:
+	var gold := int(data.bal("town_wall_gold"))
+	var town := TownWalls.most_exposed(data, state)
+	if town == "" or int(state.metrics["treasury"]) - gold < ConcernScanner.line_of(state, data, "treasury"):
+		return []
+	return [_sug("marshal", ActionRequest.make("TOWN_WALL", {"town": town}), "wall_town",
+		{"town": town, "gold": Msg.grouped(gold), "days": int(data.bal("town_wall_days"))})]
 
 
 ## A road where it brings the king most, among those his own purse can pay. [] when there is none.

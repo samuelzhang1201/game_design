@@ -102,9 +102,11 @@ func test_the_champion_wears_a_crest_in_his_realms_colour() -> void:
 			continue
 		var body := rider.find_child(Map3DDuelShow.ARM, true, false) as MeshInstance3D
 		assert_true(crest.is_visible_in_tree(), "shown on the champion")
-		assert_eq(crest.material_overlay, overlay, "the dress paints it")
-		assert_eq(crest.get_instance_shader_parameter("realm_tint"), body.get_instance_shader_parameter("realm_tint"),
-			"in the colour of his surcoat")
+		var worn := crest.material_overlay as ShaderMaterial
+		assert_not_null(worn, "the dress paints it")
+		assert_same(crest.material_overlay, body.material_overlay, "in the colour of his surcoat")
+		if worn != null:
+			assert_same(worn, Map3DUnitDress.dyed(overlay, worn.get_shader_parameter("realm_tint")))
 	show.finish()
 	layer.apply_battle_snapshot(_duels())
 

@@ -255,7 +255,7 @@ static func _span(p: Vector2, d: Vector2, lo: Vector2, hi: Vector2) -> Vector2:
 ## The name boxes (ring, name, marks; WarSheetInk's layout) of every town on
 ## `sheet` whose name could reach into `around`, pack px: what a bar must keep
 ## off (the seat's town and any other name by the march's start).
-static func town_boxes(repo: DataRepository, sheet: Dictionary, around: Rect2) -> Array[Rect2]:
+static func town_boxes(repo: DataRepository, state: GameState, sheet: Dictionary, around: Rect2) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	if sheet.is_empty():
 		return out
@@ -274,7 +274,7 @@ static func town_boxes(repo: DataRepository, sheet: Dictionary, around: Rect2) -
 			continue
 		var tier := WarSheetInk.tier_of(b)
 		var t := {"at": (at - r.position) * k, "tier": tier, "label": b.label if tier >= name_tier else "",
-			"name_dx": WarSheetInk.name_dx(repo, tier, 1.0, sheet), "walls": b.has_walls()}
+			"name_dx": WarSheetInk.name_dx(repo, tier, 1.0, sheet), "walls": TownWalls.has_walls(repo, state, code)}
 		t.merge(WarSheetInk.town_marks(repo, code))
 		var box := WarSheetInk.town_label_box(repo, t)
 		out.append(Rect2(box.position / k + r.position, box.size / k))

@@ -165,7 +165,7 @@ func test_a_lit_name_crosses_dimmed_stars_and_no_others() -> void:
 	var under := Rect2(0, 112, 400, 300)
 	var sides := [Rect2(0, 88, 88, 24), Rect2(112, 88, 300, 24)]
 	var place := func(entry: Dictionary, bright: Array, dimmed: Array, walls: Array = []) -> Array:
-		return LedgerHud.cull([entry], 14.0, null, LedgerHud.DEFAULT_GAUGE, bright, null, walls, Rect2(), [], dimmed)
+		return LedgerHud.cull([entry], 14.0, null, LedgerHud.DEFAULT_GAUGE, bright, null, walls, Rect2(), dimmed)
 	assert_eq(place.call(e, [over, under] + sides, []).size(), 0, "every place on a bright star: dropped")
 	var kept: Array = place.call(e, [over] + sides, [under])
 	assert_eq(kept.size(), 1, "named over the dimmed star")
@@ -283,11 +283,10 @@ func test_a_name_takes_the_nearest_ring_and_is_never_clipped() -> void:
 		assert_true(Rect2(0, 0, 400, 400).encloses(Rect2(q - Vector2(w * 0.5 + 3.5, 14.0 * 0.45), Vector2(w + 7.0, 14.0 * 1.05))))
 
 
-## A `first` label becomes a wall; a `lit` label
-## prefers a place in its ring that no planned dash crosses; a `dim` name only
+## A `first` label becomes a wall; a `dim` name only
 ## tries its nearest ring; over and under its star a name slides inside the
 ## view's edge.
-func test_the_first_label_walls_off_lit_avoids_dashes_dim_stays_near() -> void:
+func test_the_first_label_walls_off_dim_stays_near() -> void:
 	var sel := {"text": "10th (Rothbridbu)", "at": Vector2(200, 160), "strong": true, "first": true,
 		"beside": [Vector2(200, 200), 10.0]}
 	var other := {"text": "Enemy hosts", "at": Vector2(200, 170), "strong": false, "keep": true,
@@ -299,19 +298,12 @@ func test_the_first_label_walls_off_lit_avoids_dashes_dim_stays_near() -> void:
 		var w2 := 11.0 * 14.0 * 0.55
 		var b := Rect2((k["at"] as Vector2) - Vector2(w2 * 0.5, 14.0 * 0.45), Vector2(w2, 14.0 * 1.05))
 		assert_false(b.intersects(mine), "nothing touches the selected label")
-	var lit := sel.duplicate()
-	lit.erase("first")
-	lit["lit"] = true
-	var dash := [[Vector2(100, 175), Vector2(300, 175)]]   # a dashed link right over its star
-	var off := LedgerHud.cull([lit], 14.0, null, LedgerHud.DEFAULT_GAUGE, [], null, [], Rect2(), dash)
-	var at: Vector2 = off[0]["at"]
-	assert_gt(at.y, 200.0, "it takes the place under its star, off the dashes")
 	var dim := {"text": "Enemy hosts", "at": Vector2(200, 160), "strong": false, "dim": true,
 		"beside": [Vector2(200, 200), 6.0]}
 	var walls := [Rect2(0, 0, 400, 400)]
 	walls[0] = Rect2(140, 150, 120, 100)   # its whole nearest ring taken
 	assert_eq(LedgerHud.cull([dim], 14.0, null, LedgerHud.DEFAULT_GAUGE, [], null, walls).size(), 0,
-		"a ghost name drops rather than wander")
+		"a dimmed star's name drops rather than wander")
 	var edge := {"text": "10th (Rothbridbu)", "at": Vector2(395, 160), "strong": true,
 		"beside": [Vector2(395, 200), 4.0]}
 	var slid := LedgerHud.cull([edge], 14.0, null, LedgerHud.DEFAULT_GAUGE, [], null, [], Rect2(0, 0, 400, 400))
