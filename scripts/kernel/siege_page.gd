@@ -61,9 +61,9 @@ static func buys(repo: DataRepository, state: GameState, town: String, tactic: S
 		"bombard":
 			return __guns_buy(repo, state, rec, with_men)
 		"engines":
-			return __engines_buy(repo, rec, with_men)
+			return __engines_buy(repo, state, rec, with_men)
 		"ladders":
-			return __ladders_buy(repo, rec, with_men)
+			return __ladders_buy(repo, state, rec, with_men)
 	return Msg.make("order.refused.not_built", {"action": SiegeTactics.word(tactic)})
 
 
@@ -88,7 +88,7 @@ static func __guns_buy(repo: DataRepository, state: GameState, rec: Siege, with_
 	return Msg.make("siege.buys.crews", {"crewed": mini(with_men / int(repo.bal("siege_engine_crew")), have), "have": have})
 
 
-static func __engines_buy(repo: DataRepository, rec: Siege, with_men: int) -> Dictionary:
+static func __engines_buy(repo: DataRepository, state: GameState, rec: Siege, with_men: int) -> Dictionary:
 	if TownMilitia.works_rule(repo, state, rec.town).bombard_damage <= 0:
 		return Msg.make("siege.buys.no_walls")
 	if with_men <= 0:
@@ -97,7 +97,7 @@ static func __engines_buy(repo: DataRepository, rec: Siege, with_men: int) -> Di
 	return Msg.make("siege.buys.engine", {"days": ceili(float(left) / with_men), "gold": int(repo.bal("siege_engine_gold"))})
 
 
-static func __ladders_buy(repo: DataRepository, rec: Siege, with_men: int) -> Dictionary:
+static func __ladders_buy(repo: DataRepository, state: GameState, rec: Siege, with_men: int) -> Dictionary:
 	if not TownWalls.is_fortified(repo, state, rec.town):
 		return Msg.make("siege.buys.no_walls")
 	if SiegeTactics.ladders_ready(repo, state, rec):
