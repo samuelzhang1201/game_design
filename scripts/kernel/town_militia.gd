@@ -112,21 +112,19 @@ static func send_back(repo: DataRepository, state: GameState) -> Array:
 
 
 ## True when woken unit `code` stands at its post for `town`: woken for it
-## (`garrison_of`), not on the march, and at the town (SiegeGround.at_town) or
-## within battle_contact_km of its own camp spot (its roster row's point) — a
-## camp is invested with its town, as a crown camp is (ArmySeats.camped_by).
+## (`garrison_of`), not on the march, and in the town or within battle_contact_km of it or of its own camp
+## spot (its roster row's point) — a camp is invested with its town, as a crown camp is
+## (ArmySeats.camped_by). The wide ring of a host's camps (SiegeGround.at_town) is not its post: the
+## next town, where it stays once it is broken, can lie inside that ring.
 static func at_post(repo: DataRepository, state: GameState, code: String, town: String) -> bool:
 	var e: Regiment = state.foes.get(code)
 	if e == null or e.garrison_of != town or e.order == ArmySystem.ORDER_MARCH:
 		return false
-	if SiegeGround.at_town(repo, state, code, town):
+	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
+	if CampSlots.in_reach(repo, town, e.at()) or MapCoords.within_m(e.at(), MapManors.town_point_m(repo, town), reach):
 		return true
 	var r: Unit = state.army_roster.get(code)
-	var home := MapCoords.pack_to_metres(repo, r.at_px() if r != null else Vector2.ZERO)
-	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
-	var dx := e.x_m - home.x
-	var dy := e.y_m - home.y
-	return dx * dx + dy * dy <= reach * reach
+	return MapCoords.within_m(e.at(), MapCoords.pack_to_metres(repo, r.at_px() if r != null else Vector2.ZERO), reach)
 
 
 ## The defence the enemy reads in the militia `town` would raise
