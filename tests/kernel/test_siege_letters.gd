@@ -92,6 +92,7 @@ func test_each_end_has_its_own_words() -> void:
 
 func test_it_rides_to_a_king_who_is_away() -> void:
 	siege.state.king_state.x_m += 60000
+	siege.repo.balance["courier_base_km_per_day"] = 20.0
 	var before := _letters().size()
 	SiegeLetters.route(siege.repo, siege.state, [_event("repulsed", {"ladders": true})])
 	assert_eq(_letters().size(), before, "not yet with him")
