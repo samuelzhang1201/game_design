@@ -104,8 +104,10 @@ static func __say_wall(card: FactCard.Land, repo: DataRepository, state: GameSta
 	elif state.town_walls.has(town):
 		card.say("wall", Msg.make("card.wall.stands", {"date": Calendar.date_of_day(state.town_walls[town].built)}))
 	elif not TownWalls.is_fortified(repo, state, town) and MapOwnership.town_holder(repo, state, town) == repo.resolve_realm("player_realm"):
-		card.actions.append(OrderOffer.make("TOWN_WALL", {"town": town}, Msg.make("card.order.town_wall", {
-			"gold": Msg.grouped(int(repo.bal("town_wall_gold"))), "days": int(repo.bal("town_wall_days"))})))
+		var offer := OrderOffer.make("TOWN_WALL", {"town": town}, Msg.make("card.order.town_wall", {
+			"gold": Msg.grouped(int(repo.bal("town_wall_gold"))), "days": int(repo.bal("town_wall_days"))}))
+		ActionSystem.check_offers([offer], repo, state)
+		card.actions.append(offer)
 
 ## What the realm's town holds in its stores, what it buys at, the lines it
 ## feeds and how long the stores last them.
