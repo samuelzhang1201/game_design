@@ -29,6 +29,7 @@ council,roles
 army,commanders
 council,concerns
 council,candidates
+council,council_phases
 council,faction_escalation
 council,factions
 council,faction_leverage
@@ -94,6 +95,7 @@ story,chapter_arcs
 story,arc_beats
 story,arc_stages
 story,arc_moves
+story,arc_texts
 story,chapter_cards
 story,locations
 story,regions

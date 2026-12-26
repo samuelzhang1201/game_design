@@ -450,6 +450,9 @@ var law_in_force: Dictionary[String, LawsHeld] = {}
 var law_cooldown: Dictionary = {}
 ## The orders the council proposed (SuggestionGenerator.order_key) -> the tick it last did.
 var advice: Dictionary = {}
+## The phase of the council's help the king keeps whatever the month is (CouncilPhase), "" when it
+## follows the months.
+var council_phase_kept := ""
 ## Foraging and desertion. Whole
 ## numbers and plain Strings only. province code -> per mille of its stores
 ## stripped by foragers (non-zero entries only).
@@ -598,6 +601,7 @@ func to_dict() -> Dictionary:
 		"law_in_force": encode_values(StateRecord.save_table(law_in_force)),
 		"law_cooldown": encode_values(law_cooldown.duplicate(true)),
 		"advice": encode_values(advice.duplicate()),
+		"council_phase_kept": council_phase_kept,
 		"forage_stripped": encode_values(forage_stripped.duplicate(true)),
 		"grievance": encode_values(grievance.duplicate(true)),
 		"conduct_marks": encode_values(conduct_marks.duplicate(true)),
@@ -925,6 +929,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	StateRecord.load_table(decode_values(d.get("law_in_force", {})), s.law_in_force)
 	s.law_cooldown = decode_values(d.get("law_cooldown", {}))
 	s.advice = decode_values(d.get("advice", {}))
+	s.council_phase_kept = String(d.get("council_phase_kept", ""))
 	s.forage_stripped = decode_values(d.get("forage_stripped", {}))
 	s.grievance = decode_values(d.get("grievance", {}))
 	s.conduct_marks = decode_values(d.get("conduct_marks", {}))
