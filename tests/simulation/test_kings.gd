@@ -18,6 +18,7 @@ func test_each_king_reigns_and_the_same_seed_gives_the_same_reign(king: String =
 	assert_eq(reign["error"], "", king)
 	assert_eq((reign["month"] as Array).size(), MONTHS, "%s: a row a month" % king)
 	assert_true((reign["year"] as Dictionary).has(str(MONTHS)), "%s: the last month has the fuller row" % king)
+	assert_eq(reign["year"][str(MONTHS)]["revolt"], "none", "%s: nobody rises in the first month" % king)
 	for code: String in HIS_OWN[king]:
 		assert_gt(int((reign["orders"] as Dictionary).get(code, {}).get("given", 0)), 0, "%s gives %s" % [king, code])
 	if king == "quiet":
