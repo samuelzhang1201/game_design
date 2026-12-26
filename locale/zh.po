@@ -1560,6 +1560,9 @@ msgstr "关进牢房"
 msgid "card.order.inquiry"
 msgstr "命密探总管调查{character_upper}"
 
+msgid "card.order.own_gold"
+msgstr "把{house}家族的 {gold} 金送进国库"
+
 msgid "card.order.seize"
 msgstr "强行夺取"
 
@@ -3574,6 +3577,9 @@ msgstr "侍童掸去空椅子上的灰，到了傍晚，已经有人坐在上面
 msgid "council.template.outcome_spy_mission.any.0.text"
 msgstr "金子在僻静的屋子里悄悄易手。"
 
+msgid "council.template.outcome_treasury_gift.any.0.text"
+msgstr "你自己的钱箱抬进国库，逐一点清入账。"
+
 msgid "council.template.pitch_build_granary.any.0.text"
 msgstr "下令建一座粮仓。{tradeoff}"
 
@@ -3630,6 +3636,9 @@ msgstr "由王室出钱养几位学者吧。{tradeoff}"
 
 msgid "council.template.pitch_open_stores.any.0.text"
 msgstr "向村子开仓吧。{tradeoff}"
+
+msgid "council.template.pitch_own_gold.any.0.text"
+msgstr "国库撑不了多久军饷了，你自己的钱还够。{tradeoff}"
 
 msgid "council.template.pitch_protect_church.any.0.text"
 msgstr "让王室护住教堂，连自己的军队也不许犯。{tradeoff}"
@@ -3729,6 +3738,9 @@ msgstr "给他们找几间屋子，让他们安心读书。"
 
 msgid "council.template.reply_open_stores.any.0.text"
 msgstr "开仓。让他们吃上饭。"
+
+msgid "council.template.reply_own_gold.any.0.text"
+msgstr "那就用我自己的钱。军饷不能欠。"
 
 msgid "council.template.reply_protect_church.any.0.text"
 msgstr "教堂由我护着。告诉全军。"
@@ -4358,6 +4370,9 @@ msgstr "为军团指定补给点"
 
 msgid "data.action.trade_route_set.label"
 msgstr "开放或关闭商路"
+
+msgid "data.action.treasury_gift.label"
+msgstr "拿出你自己的金"
 
 msgid "data.action.tribute_set.label"
 msgstr "议定或停止对外国的贡金"
@@ -18484,6 +18499,9 @@ msgstr "你和{character}之间还有事情没有了结，要先了结才行"
 msgid "order.refused.none_idle"
 msgstr "眼下没有王室军团白白驻在外面"
 
+msgid "order.refused.own_gold_low"
+msgstr "{house}家族的钱袋里只有 {have} 金"
+
 msgid "order.refused.recruit_house_regard"
 msgstr "{house}家族对你的好感不够，不许你在{province}征兵。"
 
@@ -19273,6 +19291,9 @@ msgstr "学问逐月增长；总管会为年金发愁。"
 msgid "order.tradeoff.open_stores"
 msgstr "王室出粮；百姓吃饱了，也会这么说。"
 
+msgid "order.tradeoff.own_gold"
+msgstr "从{house}家族的 {have} 金里拿出 {gold} 金。给了就收不回来，也不能再用来买地。"
+
 msgid "order.tradeoff.protect_church"
 msgstr "军队守规矩一个月，教会对王室的看法就好一分。"
 
@@ -19593,6 +19614,12 @@ msgstr "强夺{manor}"
 
 msgid "outcome.manor.sold"
 msgstr "将{manor}卖给{family}家族"
+
+msgid "outcome.own_gold.given"
+msgstr "送进国库"
+
+msgid "outcome.own_gold.received"
+msgstr "{house}家族钱袋的赠金"
 
 msgid "outcome.paid_for"
 msgstr "支付{action_label}的费用"

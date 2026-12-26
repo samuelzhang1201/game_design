@@ -1723,6 +1723,9 @@ msgstr "BORROW"
 msgid "card.order.loan_repay"
 msgstr "REPAY {gold} GOLD"
 
+msgid "card.order.own_gold"
+msgstr "Give {gold} of House {house}'s gold to the treasury"
+
 msgid "card.order.realm_gift"
 msgstr "SEND A GIFT OF {gold} GOLD"
 
@@ -3798,6 +3801,9 @@ msgstr "A page dusts the empty chair, and by evening somebody is sitting in it."
 msgid "council.template.outcome_spy_mission.any.0.text"
 msgstr "Coin changes hands in quiet rooms."
 
+msgid "council.template.outcome_treasury_gift.any.0.text"
+msgstr "Your own chests are carried down to the treasury and counted in."
+
 msgid "council.template.pitch_build_granary.any.0.text"
 msgstr "Commission a granary. {tradeoff}"
 
@@ -3854,6 +3860,9 @@ msgstr "Keep a few scholars at the crown's cost. {tradeoff}"
 
 msgid "council.template.pitch_open_stores.any.0.text"
 msgstr "Open the stores to the villages. {tradeoff}"
+
+msgid "council.template.pitch_own_gold.any.0.text"
+msgstr "The treasury will not pay the men much longer, but your own purse can. {tradeoff}"
 
 msgid "council.template.pitch_protect_church.any.0.text"
 msgstr "Put the churches under the crown's guard against our own host. {tradeoff}"
@@ -3953,6 +3962,9 @@ msgstr "Find them rooms, and leave them to their books."
 
 msgid "council.template.reply_open_stores.any.0.text"
 msgstr "Open the doors. Let them be fed."
+
+msgid "council.template.reply_own_gold.any.0.text"
+msgstr "Take it from my own purse, then. The men will be paid."
 
 msgid "council.template.reply_protect_church.any.0.text"
 msgstr "The churches are under my hand. Tell the host."
@@ -4607,6 +4619,9 @@ msgstr "Give a regiment a supply point"
 
 msgid "data.action.trade_route_set.label"
 msgstr "Open or close a trade route"
+
+msgid "data.action.treasury_gift.label"
+msgstr "Give of your own gold"
 
 msgid "data.action.tribute_set.label"
 msgstr "Set or end a tribute to a foreign realm"
@@ -19153,6 +19168,9 @@ msgstr "House {house} owes no dues"
 msgid "order.refused.off_map"
 msgstr "That is off the map"
 
+msgid "order.refused.own_gold_low"
+msgstr "House {house}'s purse holds only {have} gold"
+
 msgid "order.refused.prisoner_all_must_accept"
 msgstr "Every required party must accept before fulfillment."
 
@@ -19917,6 +19935,9 @@ msgstr "Learning grows month by month; the Steward frets over the pensions."
 msgid "order.tradeoff.open_stores"
 msgstr "Grain out of the crown's stores; the people are fed and will say so."
 
+msgid "order.tradeoff.own_gold"
+msgstr "{gold} of the {have} gold in House {house}'s purse. It does not come back, and it will buy you no land."
+
 msgid "order.tradeoff.protect_church"
 msgstr "The church thinks better of the crown each month the host keeps to it."
 
@@ -20273,6 +20294,12 @@ msgstr "the seizure of {manor}"
 
 msgid "outcome.manor.sold"
 msgstr "sold {manor} to House {family}"
+
+msgid "outcome.own_gold.given"
+msgstr "given to the treasury"
+
+msgid "outcome.own_gold.received"
+msgstr "a gift from House {house}'s purse"
 
 #. a clicked order's outcome: the reason saved with each effect (ActionSystem; I18N step 22c)
 msgid "outcome.paid_for"

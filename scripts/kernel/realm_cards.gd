@@ -66,10 +66,11 @@ static func __fill_foreign(page: FactCard, repo: DataRepository, state: GameStat
 
 ## The crown's own realm: what it owes in all, each open loan a row (its
 ## lender, what is owed, its term, its security), what the guilds can still
-## lend; its orders a loan from the guilds, the aids of the knighting and of
+## lend; its orders the gifts of the king's own gold (gift_actions), a loan from the guilds, the aids of the knighting and of
 ## no custom, and the repayment of each open loan.
 static func __fill_own(page: FactCard, repo: DataRepository, state: GameState) -> void:
 	page.say("owed", __gold(CrownLoans.owed_total(state)))
+	page.actions = gift_actions(repo, state)
 	page.actions.append(borrow_action(repo, state, CrownLoans.GUILDS))
 	for occasion: String in ["knight", "other"]:
 		var asks := {"occasion": HouseContract.aid_occasion_word(occasion)}
@@ -83,6 +84,22 @@ static func __fill_own(page: FactCard, repo: DataRepository, state: GameState) -
 			"security": RealmLetters.security_said(loan.security)}))
 		page.actions.append(repay_action(loan))
 	page.say("guild_stock", __gold(CrownLoans.can_lend(repo, state, CrownLoans.GUILDS)))
+
+## The gifts of the king's own gold to the treasury: a step of own_gold_gift_step, and all he has. An
+## empty purse still shows the step, and its validation says why.
+static func gift_actions(repo: DataRepository, state: GameState) -> Array[OrderOffer]:
+	var have := int(state.metrics["lord_gold"])
+	var step := int(repo.bal("own_gold_gift_step"))
+	var gifts: Array[int] = [step]
+	if have > 0 and have < step:
+		gifts = [have]
+	elif have > step:
+		gifts.append(have)
+	var out: Array[OrderOffer] = []
+	for gold in gifts:
+		out.append(OrderOffer.make("TREASURY_GIFT", {"gold": gold},
+			Msg.make("card.order.own_gold", {"gold": Msg.grouped(gold), "house": MapManors.crown(state)})))
+	return out
 
 ## The order to borrow from the lender: all it can lend, capped to the worth
 ## of the security offered: CrownLoans.default_security for that sum, else the
