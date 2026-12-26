@@ -169,25 +169,27 @@ func test_markers_lie_inside_the_map_and_have_names() -> void:
 		assert_true(x >= 0.0 and x <= w and y >= 0.0 and y <= h, "%s at (%s, %s)" % [code, x, y])
 		assert_ne(m.label, "", code)
 
-## No province wears a form that the importer replaces (data/world/province_forms.csv).
+## No province wears a form of the export's that this world replaces (data/world/province_forms.csv).
 func test_no_province_wears_a_modern_form() -> void:
 	var replaced: Array[String] = []
 	DataCsv.read_lines("res://data/world/province_forms.csv", func(line: CsvLine) -> void:
 		replaced.append(line.text("export_form")))
 	assert_false(replaced.is_empty())
 	for p: Province in repo.provinces.values():
-		for form in replaced:
-			assert_false(p.full_name == "%s %s" % [p.label, form], p.full_name)
+		assert_false(p.form in replaced, p.full_name)
 
 ## The pack's hand-written names stand over the import's (place_name_overrides.csv).
 func test_a_hand_written_name_stands_over_the_imports() -> void:
 	assert_eq(repo.kingdoms[repo.resolve_realm("raider_realm")].full_name,
 		"Khanate of " + repo.realm_label("raider_realm"), "the story's khanate is one on the map")
-	DataCsv.read_lines("res://data/maps/%s/place_name_overrides.csv" % repo.map_id, func(line: CsvLine) -> void:
-		var code := line.text("code")
-		match line.text("kind"):
-			"marker": assert_eq(repo.markers[code].label, line.text("label"))
-			"zone": assert_eq(repo.zones[code].label, line.text("label")))
+	var rows := DataCsv.parse_csv("res://data/maps/%s/place_name_overrides.csv" % repo.map_id, ["kind", "code", "label"])
+	assert_false(rows.is_empty())
+	for row in rows:
+		var code := String(row["code"])
+		if row["kind"] == "marker":
+			assert_eq(repo.markers[code].label, String(row["label"]))
+		elif row["kind"] == "zone":
+			assert_eq(repo.zones[code].label, String(row["label"]))
 
 func test_province_bitmap_decodes_each_province_at_its_center() -> void:
 	var img: Image = (load(repo.province_texture_path) as Texture2D).get_image()

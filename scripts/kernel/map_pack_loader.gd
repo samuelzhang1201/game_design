@@ -198,8 +198,14 @@ static func __load_places(repo: DataRepository, dir: String) -> bool:
 	if not DataCsv.read_lines(dir + "/political/kingdoms.csv", func(line: CsvLine) -> void:
 			repo.kingdoms[line.text("kingdom_code")] = Kingdom.of(line)):
 		return false
+	# The export mixes in modern offices and titles of persons (Department, Margrave).
+	var forms: Dictionary[String, String] = {}
+	if not DataCsv.read_lines("res://data/world/province_forms.csv", func(line: CsvLine) -> void:
+			forms[line.text("export_form")] = line.text("form")):
+		return false
 	if not DataCsv.read_lines(dir + "/political/provinces.csv", func(line: CsvLine) -> void:
 			var province := Province.of(line)
+			province.form = forms.get(province.form, province.form)
 			repo.provinces[province.code] = province
 			repo.provinces_by_id[province.id] = province):
 		return false
