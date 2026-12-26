@@ -203,6 +203,8 @@ static func _clause(c: String, state: GameState, data: DataRepository, figures: 
 		return Revolts.is_in_arms(data, state)
 	if c == "rebels_beaten":
 		return Revolts.is_beaten(state)
+	if c == "realm_waits_no_longer":
+		return state.revolt != null and RevoltClock.days_left(data, state) <= 0
 	if c == "rebels_hold=capital":
 		var capital := data.capital_of(data.resolve_realm("player_realm"))
 		return capital != null and capital.code in Revolts.towns_taken(data, state, 0)

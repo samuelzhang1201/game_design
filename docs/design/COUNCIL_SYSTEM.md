@@ -308,8 +308,10 @@ A faction takes up arms by its houses, on one day, and no die is thrown.
   | won | their host was beaten in the field since it last set out, and the crown holds the town they muster at |
   | won | the crown has held the town they muster at for 20 days |
   | won | the crown holds the chief town of every province that rose, each for 10 days |
+  | lost | the realm waits no longer: the king has had no success for 180 days (`revolt_patience_days`) |
 
   A town the invader holds counts for neither side. A war may also end by an answer of the king's, on terms or by his signature.
+- **Time works against the king** (`RevoltClock`). He has 180 days from the rising, and as many again from each success: a chief town of theirs taken, as long as he holds it, or a province come home. Two letters warn him, when 90 and when 30 days are left, with the day and with what would count. **A lost field works against them**: each time their host is beaten, every lord who rose loses 12 commitment (`revolt_defeat_commitment`), and one under 25 goes home at the month's end with his land and his men. So a war nobody presses is lost, and a king who beats them again and again wins without taking a town.
 - **What it leaves**: a letter says how it ended and why. Won or on terms, the land is the crown's again at once, each side leaves the towns it took, and each regiment comes home once it is out of battle. Lost, nothing moves back, and the faction keeps its stage until the story sets it to deposition.
 - **What the king knows**: the towns that rose were his the day before, so he knows them as he did, and needs no report to send his men there.
 

@@ -15206,6 +15206,9 @@ msgstr "lost interest in the cause"
 msgid "faction.reason.drawn_in"
 msgstr "drawn in by a grievance against the crown"
 
+msgid "faction.reason.field_lost"
+msgstr "their host was beaten in the field"
+
 msgid "faction.reason.found_out"
 msgstr "found out by {character}"
 
@@ -16649,8 +16652,14 @@ msgstr "Report"
 msgid "letter.label.result"
 msgstr "Result"
 
+msgid "letter.label.revolt_needs"
+msgstr "What would hold it"
+
 msgid "letter.label.revolt_over"
 msgstr "The war is over"
+
+msgid "letter.label.revolt_until"
+msgstr "It waits until"
 
 msgid "letter.label.revolt_why"
 msgstr "Why"
@@ -17051,6 +17060,9 @@ msgstr "{regiment} ({place})"
 msgid "letter.text.revolt_lost"
 msgstr "The king has lost."
 
+msgid "letter.text.revolt_needs"
+msgstr "A chief town of the rebels taken and held, or a rebel house come home. With neither by that day, the crown is lost."
+
 msgid "letter.text.revolt_terms"
 msgstr "Both sides have agreed on terms. The land that rose is the crown's again, and its regiments come home."
 
@@ -17141,6 +17153,9 @@ msgstr "Plunder: {who}"
 
 msgid "letter.title.receipt"
 msgstr "Receipt — {regiment}"
+
+msgid "letter.title.revolt_drags_on"
+msgstr "The realm grows tired of the war: {faction}"
 
 msgid "letter.title.revolt_over"
 msgstr "The end of the revolt — {faction}"
@@ -19735,6 +19750,9 @@ msgstr "the rebels have no regiment left to fight with"
 
 msgid "revolt.reason.nobody_left"
 msgstr "every house that rose had gone home"
+
+msgid "revolt.reason.out_of_patience"
+msgstr "the realm would wait no longer for a king who could not end it"
 
 msgid "revolt.reason.seat_held"
 msgstr "the town they mustered at has stayed in the king's hands"

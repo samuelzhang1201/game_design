@@ -59,7 +59,7 @@ func __judged() -> Array:
 
 
 func test_every_line_can_be_asked() -> void:
-	assert_eq(repo.revolt_ends.size(), 6)
+	assert_eq(repo.revolt_ends.size(), 7)
 	for line in repo.revolt_ends:
 		assert_true(line.verdict in [Revolt.WON, Revolt.LOST], line.end_code)
 		assert_false(TriggerDsl.evaluate(line.requires, s, repo), "%s does not hold on the first day" % line.end_code)
@@ -136,6 +136,63 @@ func test_won_with_all_their_chief_towns() -> void:
 	assert_eq(__judged()[0], "")
 	__pass(1)
 	assert_eq(__judged(), [Revolt.WON, "revolt.reason.land_taken"])
+
+
+func __letters(key: String) -> int:
+	return s.missives.filter(func(m: Missive) -> bool: return Msg.key_of(m.title) == key).size()
+
+
+## The realm waits half a year for a king who gets nowhere, and he is told twice.
+func test_lost_when_the_realm_waits_no_longer() -> void:
+	var told := "letter.title.revolt_drags_on"
+	for step: Array in [[89, 0], [1, 1], [1, 1], [58, 1], [1, 2], [29, 2]]:
+		__pass(step[0])
+		assert_eq([__judged()[0], __letters(told)], ["", step[1]], "day %d" % (s.absolute_day() - s.revolt.day))
+	__pass(1)
+	assert_eq(__judged(), [Revolt.LOST, "revolt.reason.out_of_patience"])
+
+
+## A chief town he holds gives him as long again from the day he took it, and only while he holds it.
+func test_a_town_taken_buys_time() -> void:
+	var town: String = __chief_towns().filter(func(t: String) -> bool: return t != s.revolt.seat)[0]
+	__pass(100)
+	__hold(town, ours)
+	assert_eq(RevoltClock.days_left(repo, s), 180)
+	__pass(100)
+	assert_eq(__judged()[0], "")
+	assert_eq(RevoltClock.days_left(repo, s), 80)
+	s.occupations.erase(town)
+	assert_eq(__judged(), [Revolt.LOST, "revolt.reason.out_of_patience"])
+
+
+func test_a_house_that_comes_home_buys_time() -> void:
+	__pass(100)
+	var family: String = s.revolt.houses[-1]
+	for who in s.factions[PARTY].member_ids():
+		if (s.characters[who] as Character).family_name == family:
+			s.factions[PARTY].members.erase(who)
+	assert_eq(__judged()[0], "")
+	assert_false(family in s.revolt.houses)
+	assert_eq(RevoltClock.days_left(repo, s), 180)
+	__pass(100)
+	assert_eq(__judged()[0], "", "two hundred days after they rose")
+
+
+## Each lord who rose goes less far for a field lost, once for each, and the Duke, who has no house in arms, as before.
+func test_a_lost_field_costs_the_lords_heart() -> void:
+	var f := s.factions[PARTY]
+	var before := {}
+	for who in f.member_ids():
+		before[who] = f.members[who].commitment
+	__judged()
+	HostMind.edit_of(s, s.revolt.host).lost_field(s.absolute_day())
+	__judged()
+	__pass(1)
+	__judged()
+	for who: String in before:
+		var rose: bool = (s.characters[who] as Character).family_name in s.revolt.houses
+		assert_eq(s.factions[PARTY].members[who].commitment, before[who] - (12 if rose else 0), who)
+	assert_true(before.keys().any(func(who: String) -> bool: return not (s.characters[who] as Character).family_name in s.revolt.houses))
 
 
 func test_a_letter_tells_of_the_end() -> void:

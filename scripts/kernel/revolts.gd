@@ -67,7 +67,7 @@ static func share_permille(repo: DataRepository, state: GameState, code: String,
 	return clampi(share, 0, 1000)
 
 
-## The day of the revolt, after the day's fighting: a house whose open members have all left the
+## The day of the revolt, after the day's fighting and with its clock (RevoltClock): a house whose open members have all left the
 ## faction goes home with its land, a revolt without a house or a leader is over, and so is one that a
 ## line of data/council/revolt_ends.csv has decided, and each column
 ## that follows nobody any longer comes back to the crown once it is out of battle. Their host goes
@@ -78,6 +78,7 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 	if state.revolt.is_open():
 		__lose_houses(repo, state)
 	if state.revolt.is_open():
+		RevoltClock.step_day(repo, state)
 		__judge(repo, state)
 	if state.revolt.verdict != Revolt.LOST:
 		__bring_home(repo, state)

@@ -14880,6 +14880,9 @@ msgstr "对这件事失了兴致"
 msgid "faction.reason.drawn_in"
 msgstr "因对王室不满而加入"
 
+msgid "faction.reason.field_lost"
+msgstr "叛军野战落败"
+
 msgid "faction.reason.found_out"
 msgstr "由{character}查出"
 
@@ -16228,8 +16231,14 @@ msgstr "报告"
 msgid "letter.label.result"
 msgstr "结果"
 
+msgid "letter.label.revolt_needs"
+msgstr "怎样才能稳住人心"
+
 msgid "letter.label.revolt_over"
 msgstr "战事已了"
+
+msgid "letter.label.revolt_until"
+msgstr "最多等到"
 
 msgid "letter.label.revolt_why"
 msgstr "缘由"
@@ -16540,6 +16549,9 @@ msgstr "{regiment}（{place}）"
 msgid "letter.text.revolt_lost"
 msgstr "国王败了。"
 
+msgid "letter.text.revolt_needs"
+msgstr "攻下并守住叛军的一座主城，或者让一个起兵的家族回头。到那天两样都没做到，王位就保不住了。"
+
 msgid "letter.text.revolt_terms"
 msgstr "双方议和。起兵的土地重归王室，各部归营。"
 
@@ -16611,6 +16623,9 @@ msgstr "劫掠：{who}"
 
 msgid "letter.title.receipt"
 msgstr "回执 — {regiment}"
+
+msgid "letter.title.revolt_drags_on"
+msgstr "举国厌战——{faction}"
 
 msgid "letter.title.revolt_over"
 msgstr "叛乱终结——{faction}"
@@ -19048,6 +19063,9 @@ msgstr "叛军再没有能打仗的部队"
 
 msgid "revolt.reason.nobody_left"
 msgstr "起兵的家族都已罢兵回家"
+
+msgid "revolt.reason.out_of_patience"
+msgstr "战事久拖不决，举国不愿再等国王"
 
 msgid "revolt.reason.seat_held"
 msgstr "叛军集结的城一直在国王手中"
