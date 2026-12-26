@@ -16682,6 +16682,9 @@ msgstr "March"
 msgid "letter.order.seat"
 msgstr "Take the seat"
 
+msgid "letter.order.send_home"
+msgstr "SEND {regiment} HOME"
+
 msgid "letter.order.stance"
 msgstr "Stance: {stance_label}, from the next day"
 
@@ -16708,6 +16711,14 @@ msgstr "Supply {regiment} from {town}"
 
 msgid "letter.order.supply_withdrawn"
 msgstr "Supply point withdrawn"
+
+msgid "letter.pay.idle"
+msgid_plural "letter.pay.idle"
+msgstr[0] "My lord, {n} regiment stands in the field with no enemy near. It costs you {here} gold a month there, and {home} at home."
+msgstr[1] "My lord, {n} regiments stand in the field with no enemy near. They cost you {here} gold a month there, and {home} at home."
+
+msgid "letter.pay.idle_one"
+msgstr "{here} gold a month in the field, {home} at home"
 
 msgid "letter.places"
 msgstr "{items}"

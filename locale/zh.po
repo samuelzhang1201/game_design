@@ -16228,6 +16228,9 @@ msgstr "行军"
 msgid "letter.order.seat"
 msgstr "进驻治所"
 
+msgid "letter.order.send_home"
+msgstr "让{regiment}回驻地"
+
 msgid "letter.order.stance"
 msgstr "姿态：{stance_label}，次日起生效"
 
@@ -16251,6 +16254,13 @@ msgstr "由{town}供给{regiment}"
 
 msgid "letter.order.supply_withdrawn"
 msgstr "补给点已撤销"
+
+msgid "letter.pay.idle"
+msgid_plural "letter.pay.idle"
+msgstr[0] "陛下，有 {n} 个军团驻在外面，附近并没有敌人。他们在外每月要花 {here} 金，回到驻地只要 {home} 金。"
+
+msgid "letter.pay.idle_one"
+msgstr "在外每月 {here} 金，在驻地 {home} 金"
 
 msgid "letter.places"
 msgstr "{items}"

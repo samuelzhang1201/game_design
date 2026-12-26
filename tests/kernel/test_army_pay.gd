@@ -416,3 +416,83 @@ func __pay_round(repo: DataRepository, live: GameState) -> void:
 	ArmyPay.month_bill(repo, live)
 	ArmyPay.settle_month(repo, live)
 	HouseLevies.settle_owners(repo, live)
+
+
+## The campaign as it opens, its regiments with their men and commanders, one of the crown's own standing
+## on another house's land; the others at home, its enemies out of the way.
+func _whole_campaign() -> Dictionary[String, Regiment]:
+	s = SuiteData.campaign(data, 44)
+	HouseLevies.ensure(data, s)
+	HouseContract.ensure(data, s)
+	var foes := s.foes.duplicate()
+	s.foes.clear()
+	_place(crown_reg, harrow_home)
+	return foes
+
+
+func _a_month_owed() -> Missive:
+	s.metrics["treasury"] = 0.0
+	_days(30)
+	ArmyPay.settle_month(data, s)
+	ArmyPay.settle_arrears(data, s)
+	return _letters("pay_missed")[-1]
+
+
+## The order the letter offers for `code`, null for none.
+func _offer_for(letter: Missive, code: String) -> OrderOffer:
+	for offer in MissiveBoard.orders_of(data, s, letter):
+		if offer.label["params"]["regiment"] == code:
+			return offer
+	return null
+
+
+func test_the_letter_on_missed_pay_names_the_men_kept_in_the_field_for_nothing() -> void:
+	_whole_campaign()
+	var each := ArmyPay.month_of_each(data, s)[crown_reg]
+	assert_between(each.here, each.at_home * 5, each.at_home * 5 + 4, "five times the pay, each floored")
+	var letter := _a_month_owed()
+	var facts := _facts(letter)
+	assert_eq(facts["idle@" + crown_reg].told(),
+		Msg.make("letter.pay.idle_one", {"here": Msg.num(each.here), "home": Msg.num(each.at_home)}))
+	assert_eq(facts["idle"].told()["params"]["n"], IdleRegiments.of(data, s).size())
+	var offer := _offer_for(letter, crown_reg)
+	assert_eq([offer.request.action_code, offer.error], ["ARMY_MARCH", Msg.ok()])
+
+
+func test_the_order_under_it_brings_the_regiment_to_the_crowns_land_and_is_gone() -> void:
+	_whole_campaign()
+	var letter := _a_month_owed()
+	s.metrics["treasury"] = 100.0
+	var request := _offer_for(letter, crown_reg).request
+	var to := MapTarget.point(Vector2(request.params["x"], request.params["y"]))
+	assert_eq(MapManors.controller_of(data, s, MapManors.province_at(data, to, s)), MapManors.crown(s))
+	assert_true(ActionSystem.new(data).execute(request, s).ok)
+	assert_null(_offer_for(letter, crown_reg), "its rider is on the road")
+
+
+func test_a_houses_men_past_their_free_days_go_home_by_its_order() -> void:
+	_whole_campaign()
+	_place(harrow_reg, harrow_home)
+	_serve(harrow_reg, 0)
+	var letter := _a_month_owed()
+	var offer := _offer_for(letter, harrow_reg)
+	assert_eq([offer.request.action_code, offer.request.params["house"], offer.request.params["regiments"], offer.error],
+		["HOUSE_SEND_HOME", "Harrow", [harrow_reg], Msg.ok()])
+	assert_eq(_facts(letter)["idle@" + harrow_reg].told()["params"]["home"], Msg.num(0), "its house pays it there")
+
+
+func test_men_at_home_or_near_an_enemy_are_not_idle() -> void:
+	var foes := _whole_campaign()
+	var idle := func() -> bool: return IdleRegiments.of(data, s).any(func(one: ArmyPay.Upkeep) -> bool: return one.code == crown_reg)
+	assert_true(idle.call())
+	var foe: String = foes.keys().filter(func(code: String) -> bool: return foes[code] != null)[0]
+	s.foes[foe] = foes[foe]
+	assert_gt(ArmySystem.living_count(data, s, foe), 0)
+	var at := Regiment.of(s, crown_reg).at()
+	Regiment.edit_of(s, foe).y_m = at.y
+	Regiment.edit_of(s, foe).x_m = at.x + 50000
+	assert_false(idle.call(), "an enemy 50 km away")
+	Regiment.edit_of(s, foe).x_m = at.x + 70000
+	assert_true(idle.call(), "70 km away")
+	_place(crown_reg, crown_home)
+	assert_false(idle.call(), "at home")
