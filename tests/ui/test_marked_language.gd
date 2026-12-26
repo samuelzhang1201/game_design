@@ -216,6 +216,7 @@ func test_the_cards_write_no_english_of_their_own() -> void:
 
 func test_the_screens_write_no_english_of_their_own() -> void:
 	session.run(&"next_tick")
+	clear_event()
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
@@ -237,6 +238,7 @@ func test_the_screens_write_no_english_of_their_own() -> void:
 
 func test_the_rooms_and_panels_write_no_english_of_their_own() -> void:
 	session.run(&"next_tick")
+	clear_event()
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
@@ -263,6 +265,7 @@ func test_the_rooms_and_panels_write_no_english_of_their_own() -> void:
 func test_an_open_screen_follows_a_change_of_language() -> void:
 	TranslationServer.set_locale("en")
 	session.run(&"next_tick")
+	clear_event()
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
@@ -328,6 +331,9 @@ func test_an_open_stage_and_news_log_follow_a_change_of_language() -> void:
 		var queue: Array[ConversationBeats.Beat] = []
 		queue.assign(beats)
 		stage.start(queue, report)
+	session.fixture(func(s: GameState) -> void:   # an ambient one: the main story's would come over the other beats
+		s.pending_event = null
+		session.kernel.engine.events._fire("ev_01", s))
 	var headlines := [Msg.make("ui.shell.drafts_kept"), Msg.make("ui.shell.month_closes", {"crown_signed": 12, "lord_signed": -3}),
 		Msg.make("ui.map.army.awaits_orders", {"regiment": _land_regiment()})]
 	var opens := {"EVENT": play.bind([ConversationBeats.OfEvent.of(state.pending_event)]), "RECORD AND PLACE": stage.enter_council,

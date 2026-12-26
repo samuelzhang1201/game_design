@@ -543,7 +543,7 @@ func test_pause_menu_save_then_load_resumes_at_court() -> void:
 	assert_eq(session.kernel.state.tick, saved_tick, "the loaded realm keeps its date")
 	assert_false(r.pause_menu().visible)
 
-## A save carrying an unresolved event resumes on the court with the event
+## A save carrying an unresolved ambient event resumes on the court with the event
 ## waiting as its presenter's matter, as in play; clicking the presenter
 ## brings its choices on.
 func test_load_with_pending_event_waits_with_its_presenter() -> void:
@@ -571,6 +571,7 @@ func test_load_with_pending_event_waits_with_its_presenter() -> void:
 func test_heights_tab_toggles_the_maps_height_theme() -> void:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
+	clear_event()
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameShell.State.COURT)
@@ -590,6 +591,7 @@ func test_the_war_room_tab_opens_the_plotting_room() -> void:
 	assert_false("WAR ROOM" in BottomBar.TOGGLES, "it opens a page, it is not a map toggle")
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
+	clear_event()
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameShell.State.COURT)
@@ -612,9 +614,9 @@ func test_the_clock_runs_on_the_council_and_the_court_and_stops_paused() -> void
 	assert_eq(r.state, GameShell.State.CONVERSATION, "the reign opens on the council")
 	var day_s: float = session.kernel.data.balance["time_day_seconds"]
 	session.kernel.data.balance["time_day_seconds"] = 0.001
-	# Tick 1 may have rolled an event; a pending event holds the clock, so
-	# clear it to watch the days.
-	session.fixture(func(s: GameState) -> void: s.pending_event = null)
+	# the main story's first event holds the clock
+	clear_event()
+	await wait_process_frames(1)
 	var before: int = session.kernel.state.absolute_day()
 	r.current_screen.top_bar().clock_button(1).pressed.emit()
 	assert_eq(session.clock.speed, 1)
@@ -635,11 +637,7 @@ func test_the_clock_runs_on_the_council_and_the_court_and_stops_paused() -> void
 	var frozen: int = session.kernel.state.absolute_day()
 	await wait_process_frames(5)
 	assert_eq(session.kernel.state.absolute_day(), frozen, "paused again")
-	# A tick rolled by the clock stays on the court unless an event pends.
-	if session.kernel.state.pending_event == null:
-		assert_eq(r.state, GameShell.State.COURT)
-	else:
-		assert_eq(r.state, GameShell.State.CONVERSATION, "an event takes the player to the council")
+	assert_eq(r.state, GameShell.State.COURT)
 	session.kernel.data.balance["time_day_seconds"] = day_s
 
 
@@ -809,6 +807,8 @@ func test_space_pauses_and_resumes_the_game() -> void:
 	await wait_process_frames(2)
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
+	clear_event()   # the main story's first, which holds the clock
+	await wait_process_frames(1)
 	session.clock.set_speed(int(session.kernel.data.bal("time_speed_fast")))
 	r._input(_space())
 	assert_eq(session.clock.speed, 0, "Space pauses")

@@ -9,8 +9,7 @@ const OPEN_STORES := {"law": "grain_ration", "value": "release"}
 var root: GameRoot
 
 
-## A month in which the Chaplain asks for the stores to be opened, with the
-## hungry gap waiting before the crown.
+## A month in which the Chaplain asks for the stores to be opened.
 func before_each() -> void:
 	super()
 	session.run(&"start_campaign", [42])
@@ -20,8 +19,7 @@ func before_each() -> void:
 		session.run(&"apply_event_choice", [session.kernel.state.pending_event.choices[0].choice_id])
 	session.fixture(func(s: GameState) -> void:
 		s.debate = null
-		s.pending_event = null
-		session.kernel.engine.events._fire("c0_07", s))
+		s.pending_event = null)
 	assert_true(_asks_for_the_stores(session.kernel.current_report.suggestions), "the month's offers have it")
 	root = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(root)
@@ -55,9 +53,14 @@ func _hear(id: String) -> void:
 	await wait_until(func() -> bool: return _matter_of(id) != null, 5.0)
 
 
-## The hungry gap, brought by the Steward.
+## The hungry gap comes before the crown.
+func _the_event_comes() -> void:
+	session.fixture(func(s: GameState) -> void: session.kernel.engine.events._fire("c0_07", s))
+
+
+## The hungry gap, brought by the Steward: it opens by itself.
 func _hear_the_event() -> void:
-	root.audience_with(String(session.kernel.state.council["steward"]))
+	_the_event_comes()
 	await wait_until(func() -> bool: return _stage() != null and not _stage().reply_buttons().is_empty(), 5.0)
 
 
@@ -99,6 +102,7 @@ func test_an_audience_after_the_answer_makes_no_offer_already_made_good() -> voi
 func test_a_matter_that_waits_behind_the_answer_drops_the_offer() -> void:
 	await _hear(_chaplain())
 	var stage := _stage()
+	_the_event_comes()
 	var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfEvent.of(session.kernel.state.pending_event), stage.current_beat()]
 	stage.start(beats, session.kernel.current_report)
 	await wait_process_frames(3)

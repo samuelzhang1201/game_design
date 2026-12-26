@@ -119,7 +119,7 @@ func test_a_reply_without_both_voices_leaves_the_template_lines() -> void:
 func test_the_kings_own_words_rule_and_wait_their_turn_with_the_model() -> void:
 	var model := _model()
 	var stage := _debate()
-	stage.free_text_field().text_submitted.emit("The Steward has the right of it.")
+	stage.text_box().text_submitted.emit("The Steward has the right of it.")
 	assert_eq(model.asked.size(), 1, "the debate's call is still out")
 	model.answer({"favours": "Spears, Majesty.", "opposes": "And who feeds them?"})
 	assert_eq(model.asked.size(), 2)

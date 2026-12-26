@@ -65,6 +65,7 @@ func test_the_window_fits_with_an_illustration_and_four_choices() -> void:
 func test_bottom_bar_tabs_and_info_tables() -> void:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
+	clear_event()
 	var r := _root()
 	await wait_process_frames(2)
 	assert_false(r.bottom_bar().visible, "hidden on the title screen")
@@ -195,14 +196,14 @@ func test_no_selection_addresses_everyone_present() -> void:
 	var scene := await _conversation_at("council_chamber")
 	assert_eq(scene.selected_ids().size(), 0, "nothing selected by default")
 	assert_eq(scene.audience().size(), 5, "the whole council chamber is addressed")
-	assert_string_contains(scene.free_text_field().placeholder_text, "everyone")
+	assert_string_contains(scene.text_box().placeholder_text, "everyone")
 
 func test_selecting_one_character_narrows_the_audience_and_names_them() -> void:
 	var scene := await _conversation_at("council_chamber")
 	scene.find_child("Occupant_char_marshal", true, false).pressed.emit()
 	await wait_process_frames(1)
 	assert_eq(scene.audience(), ["char_marshal"])
-	assert_string_contains(scene.free_text_field().placeholder_text,
+	assert_string_contains(scene.text_box().placeholder_text,
 		"Ser Brandt of Harrow", "the box names who you are addressing")
 
 func test_selecting_several_reports_a_count() -> void:
@@ -211,7 +212,7 @@ func test_selecting_several_reports_a_count() -> void:
 	scene.find_child("Occupant_char_steward", true, false).pressed.emit()
 	await wait_process_frames(1)
 	assert_eq(scene.audience().size(), 2)
-	assert_string_contains(scene.free_text_field().placeholder_text, "2 people")
+	assert_string_contains(scene.text_box().placeholder_text, "2 people")
 
 func test_moving_location_clears_the_selection() -> void:
 	var scene := await _conversation_at("council_chamber")

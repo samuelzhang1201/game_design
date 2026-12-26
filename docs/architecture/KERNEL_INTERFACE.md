@@ -289,7 +289,7 @@ live in the state (`military_events`, `battle_orders`, `unit_tasks`, `army_tasks
 
 `Session.submit_free_text` → `CourtVoice` → `Voicer` makes **one** model call that returns a
 narrative and its impacts. The words the player typed reach the kernel first, as the
-`hear` command; the model's answer, a `CourtAnswer`, reaches it as `apply_order`. `ResponseValidator`
+`hear` command; the model's answer, a `CourtAnswer`, reaches it as `apply_order`. It carries the event that waited as the king spoke (`event_id`): a choice in it answers that event and no other. `ResponseValidator`
 makes it of the model's text and keeps only legal action codes, clamped deltas and schema-listed world paths on the
 player's realm. Inside the kernel, `OrderPipeline.apply_order` executes the actions, applies the world deltas through `WorldLedger`, applies the
 court reaction, charges the generic cost if nothing else cost anything, and returns the

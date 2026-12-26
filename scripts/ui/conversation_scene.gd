@@ -1004,6 +1004,18 @@ func __word_continue() -> void:
 func matter_open() -> bool:
 	return not _resolved_event
 
+## Whether the king still has to answer what is on the stage: the opening narration, a debate, or
+## the event that waits before the crown.
+func is_unanswered() -> bool:
+	return authored_scene_on() and matter_open() and not is_put_off()
+
+## Whether the event on the stage was put off before its answer: the main story has taken its place
+## (EventSystem.roll).
+func is_put_off() -> bool:
+	var matter := current_beat() as ConversationBeats.OfEvent
+	return matter != null and matter_open() \
+		and matter.event.event_id != PendingEvent.id_of(session.kernel.state.pending_event)
+
 ## Everyone the next typed line reaches: the explicit selection, or the whole
 ## room when nothing is selected. Filtered against who is actually here, so a
 ## stale id can never be addressed.
@@ -1101,7 +1113,7 @@ func _speaker_present(portrait_id: String) -> bool:
 	return portrait_id in LocationSystem.occupants(
 		session.kernel.data, session.kernel.state, session.kernel.state.current_location)
 
-func free_text_field() -> LineEdit:
+func text_box() -> LineEdit:
 	return _free_text
 
 func dialogue_panel() -> PanelContainer:
@@ -1427,6 +1439,8 @@ func __drop_stale_offers() -> void:
 
 
 func _on_event_choice(choice_id: String) -> void:
+	if is_put_off():   # the answer would go to the event in its place
+		return
 	var since := _opinion_mark()
 	var out: OrderOutcome.OfEvent = await session.ask(&"apply_event_choice", [choice_id])
 	if out == null:
@@ -1439,6 +1453,7 @@ func close_matter() -> void:
 	__clear_answers()
 	__drop_the_answer()
 	_resolved_event = true
+	_told_ms = Time.get_ticks_msec()
 	__word_continue()
 	_continue_btn.visible = true
 	%EventPopup.visible = false
@@ -1497,6 +1512,7 @@ func _on_free_text(text: String) -> void:
 	session.submit_free_text(text, func(res: Session.OrderReply) -> void:
 		_free_text.editable = true
 		_free_text.clear()
+		_told_ms = Time.get_ticks_msec()
 		# Swallow ONLY the genuinely stale case above: chat typed AFTER
 		# the event was resolved on this beat must display normally.
 		if aimed_at_open_matter and _resolved_event:

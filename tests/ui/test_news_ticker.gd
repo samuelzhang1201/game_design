@@ -12,6 +12,7 @@ func _root() -> GameRoot:
 func test_ticker_hidden_on_menu_and_a_paper_slip_between_the_bookmarks_in_game() -> void:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
+	clear_event()
 	var r := _root()
 	await wait_process_frames(2)
 	assert_false(r.news_ticker().visible, "no ticker on the title screen")
@@ -43,7 +44,7 @@ func test_ticker_hidden_on_menu_and_a_paper_slip_between_the_bookmarks_in_game()
 func test_published_news_joins_the_crawl_and_moves_leftward() -> void:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
-	# an unheard event holds the clock and speaks on the news
+	# an event of the main story opens the talk, and an ambient one speaks on the news
 	if session.kernel.state.pending_event != null:
 		session.run(&"apply_event_choice", [session.kernel.state.pending_event.choices[0].choice_id])
 	var r := _root()
@@ -91,10 +92,10 @@ func test_works_are_announced_at_their_milestones() -> void:
 	await wait_process_frames(2)
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
+	clear_event()
 	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(1)
-	session.fixture(func(s: GameState) -> void: s.pending_event = null)
 	var cell := -1
 	for c: int in MapManors.manors_of_house(session.kernel.data, session.kernel.state, MapManors.crown(session.kernel.state),
 			session.kernel.data.resolve_realm("player_realm")):
@@ -127,10 +128,10 @@ func test_a_newly_idle_building_is_announced() -> void:
 	await wait_process_frames(2)
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
+	clear_event()
 	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(1)
-	session.fixture(func(s: GameState) -> void: s.pending_event = null)
 	var cell := -1
 	for c: int in MapManors.manors_of_house(session.kernel.data, session.kernel.state, MapManors.crown(session.kernel.state),
 			session.kernel.data.resolve_realm("player_realm")):
