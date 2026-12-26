@@ -97,8 +97,9 @@ static func __figures(repo: DataRepository, arc: String, outcome: String) -> Dic
 
 static func __moves(repo: DataRepository, state: GameState, arc: String) -> Array[Move]:
 	var record := state.arcs[arc]
-	# a town is lost before the scene that answers it
-	var out: Array[Move] = __of_towns(repo, state) if arc == __WAR else [] as Array[Move]
+	var out: Array[Move] = []
+	if arc == __WAR:   # first, since a town is lost before the scene that answers it
+		out.append_array(__of_towns(repo, state))
 	for by in record.moves:
 		out.append(Move.new(by.tick, __because(by.reason) if by.event_id == "" else __answer(repo, by),
 			__stage(repo, by.stage) if by.stage != "" else Msg.ok()))
