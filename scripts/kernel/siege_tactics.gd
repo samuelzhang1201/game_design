@@ -143,6 +143,12 @@ static func ladders_ready(repo: DataRepository, rec: Siege) -> bool:
 	return rec.ladders >= TownMilitia.works_rule(repo, rec.town).ladder_man_days
 
 
+## The days until `men` have made the ladders `rec`'s town still wants; -1 when nobody makes them.
+static func ladders_days(repo: DataRepository, rec: Siege, men: int) -> int:
+	var left := maxi(TownMilitia.works_rule(repo, rec.town).ladder_man_days - rec.ladders, 0)
+	return ceili(float(left) / men) if men > 0 else -1
+
+
 ## How far the ladders are, whole per cent; 100 for an open town.
 static func ladders_percent(repo: DataRepository, rec: Siege) -> int:
 	var work := TownMilitia.works_rule(repo, rec.town).ladder_man_days

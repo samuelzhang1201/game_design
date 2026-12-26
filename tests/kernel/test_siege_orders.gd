@@ -87,10 +87,13 @@ func test_a_storm_thrown_back_waits_for_another_order() -> void:
 	_set_out("town")
 	SuiteData.only_tier(repo, "attacker_routed")
 	assert_eq(siege.give(_storm()), Msg.ok())
+	var told := 0
 	for _i: int in 5:
 		siege.day()
+		told += siege.engine.day_siege.filter(func(e: Dictionary) -> bool: return e["kind"] == "siege_ours_repulsed").size()
+	assert_eq(told, 1, "both were driven from the town, and that is told once")
 	assert_not_null(siege.record(), "the siege goes on")
-	assert_false(siege.record().assault_due, "nobody storms again by himself")
+	assert_eq([siege.record().assault_due, siege.record().assault], [false, false], "nobody storms again by himself")
 
 
 func test_a_courier_carries_it_to_the_commander_there() -> void:
@@ -125,3 +128,15 @@ func test_an_order_is_asked_again_when_it_arrives() -> void:
 	assert_eq([siege.record().alloc["blockade"], siege.record().alloc["ladders"]], [men, 0], "cut to the men there are, the blockade last")
 	var late := Courier.new(899, "", lead)
 	assert_eq(CourierArrivals.deliver_one(repo, siege.state, late, CourierOrder.SiegePlan.new(town, {"ladders": 1})).type, Delivery.STALE)
+
+
+func test_the_commander_reckons_the_odds_by_the_men_he_sees() -> void:
+	_set_out("walls")
+	var id := Siege.of_town(siege.state, town)
+	var odds := SiegeStorm.odds(repo, siege.state, id)
+	assert_between(SiegeStorm.known_odds(repo, siege.state, id), 1, 999)
+	SpySystem.fact_of(repo, "foe_troops").round_to = 20000
+	assert_lt(SiegeStorm.known_odds(repo, siege.state, id), odds, "he takes the few there for many")
+	assert_eq(SiegeStorm.odds(repo, siege.state, id), odds)
+	siege.state.foes.clear()
+	assert_eq(SiegeStorm.known_odds(repo, siege.state, id), -1, "nobody defends it")

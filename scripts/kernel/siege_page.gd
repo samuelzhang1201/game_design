@@ -42,7 +42,7 @@ static func of(repo: DataRepository, state: GameState, code: String) -> SiegePag
 	for tactic: String in AiDoctrine.SIEGE_TACTICS:
 		if tactic != SiegeTactics.MINE:
 			page.works.append(Work.new(tactic, SiegeTactics.men_for(repo, state, id, tactic)))
-	page.stands = SiegeLetters.camp_lines(repo, state, rec)
+	page.stands.assign(SiegeLetters.camp_lines(repo, state, rec))
 	for courier in state.couriers:
 		for order in courier.orders:
 			if order is CourierOrder.SiegePlan and order.town == rec.town:
@@ -104,8 +104,7 @@ static func __ladders_buy(repo: DataRepository, rec: Siege, with_men: int) -> Di
 		return Msg.make("siege.buys.ladders_ready")
 	if with_men <= 0:
 		return Msg.make("siege.buys.nothing")
-	var left := TownMilitia.works_rule(repo, rec.town).ladder_man_days - rec.ladders
-	return Msg.make("siege.buys.ladders", {"days": ceili(float(left) / with_men)})
+	return Msg.make("siege.buys.ladders", {"days": SiegeTactics.ladders_days(repo, rec, with_men)})
 
 
 ## The order that divides the men as `alloc` says.

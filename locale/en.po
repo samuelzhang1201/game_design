@@ -16812,6 +16812,9 @@ msgstr "Our engines have broken the walls of {town}. There is a breach that men 
 msgid "letter.siege.ladders"
 msgstr "The ladders for the walls of {town} are made."
 
+msgid "letter.siege.ladders_days"
+msgstr "The ladders are {percent} per cent made and will stand in {days_as_days}."
+
 msgid "letter.siege.ladders_part"
 msgstr "The ladders are {percent} per cent made."
 
@@ -16826,6 +16829,9 @@ msgstr "We have left {town} as you ordered."
 
 msgid "letter.siege.lost_again"
 msgstr "None of our men hold {town} any more, and its manors have gone back to their houses."
+
+msgid "letter.siege.odds"
+msgstr "If we stormed now we would be about {ours} against {theirs}, their walls counted."
 
 msgid "letter.siege.repulsed"
 msgstr "The storm of {town} was thrown back, and we are in our camps again."
