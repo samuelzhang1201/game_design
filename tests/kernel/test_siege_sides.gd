@@ -183,7 +183,7 @@ func test_crown_record_storms_only_by_order() -> void:
 	rec.touch()
 	rec.quiet_days = 100
 	rec.breach = true
-	assert_true(SiegeStorm.possible(repo, rec), "the town can be stormed")
+	assert_true(SiegeStorm.possible(repo, s, rec), "the town can be stormed")
 	HostSieges.settle_day(repo, s, [])
 	assert_false(rec.assault_due, "no assault without an order")
 	assert_false(rec.assault)

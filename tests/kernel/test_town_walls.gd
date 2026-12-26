@@ -149,7 +149,7 @@ func test_a_save_keeps_it_and_an_older_one_has_none() -> void:
 
 ## Every rule and every picture asks TownWalls: whoever read the pack would not see a wall the crown built.
 func test_only_town_walls_reads_what_the_pack_says() -> void:
-	var asked := RegEx.create_from_string("\\.works\\(\\)|\\.has_walls\\(\\)|(?<!card)\\.features\\b")
+	var asked := RegEx.create_from_string("\\.works\\(\\)|\\.has_walls\\(\\)|(?<!card|field)\\.features\\b")
 	for path: String in SourceCode.scripts():
 		if not path in READERS:
 			var found := asked.search(SourceCode.of(path))

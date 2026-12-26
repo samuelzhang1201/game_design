@@ -417,6 +417,7 @@ func test_a_bar_over_the_start_plinth_moves_along_the_march_or_is_dropped() -> v
 
 
 func test_the_town_names_by_the_march_are_found() -> void:
+	var state := SuiteData.campaign(repo, 42)
 	var codes: Array = repo.burgs.keys()
 	codes.sort()
 	var b := repo.burgs[codes[0]]

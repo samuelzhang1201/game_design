@@ -71,7 +71,7 @@ static func migrate(repo: DataRepository, state: GameState) -> void:
 		var figures := HostMind.edit_of(state, h).take_old(Siege.LEGACY)
 		var old_town := String(figures.get("siege_town", ""))
 		if rec != null:
-			rec.take_old_figures(repo, int(figures.get("siege_progress", 0)), int(figures.get("siege_days", 0)),
+			rec.take_old_figures(int(figures.get("siege_progress", 0)), int(figures.get("siege_days", 0)),
 				int(figures.get("assault_due", 0)) == 1 or int(figures.get("assault", 0)) == 1, int(figures.get("starved", 0)) == 1)
 			minds += 1
 		elif old_town != "":

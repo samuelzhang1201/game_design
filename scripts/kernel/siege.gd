@@ -321,15 +321,14 @@ func reset_figures() -> void:
 
 
 ## An old mind's figures (migrate): the longer days, an owed assault, the hunger told; an armed
-## assault is owed, not armed; the walls stand at 1000 less the progress it had made.
-func take_old_figures(repo: DataRepository, old_progress: int, old_days: int, owed: bool, hungry: bool) -> void:
+## assault is owed, not armed; the walls, where it has any, stand at 1000 less the progress it had made.
+func take_old_figures(old_progress: int, old_days: int, owed: bool, hungry: bool) -> void:
 	touch()
 	days = maxi(days, old_days)
 	assault_due = assault_due or owed
 	starved = starved or hungry
 	assault = false
-	if walled(repo, town):
-		integrity = mini(integrity, 1000 - old_progress)
+	integrity = mini(integrity, maxi(1000 - old_progress, 0))
 
 
 ## One more day of the siege, and one more since its last storm.
