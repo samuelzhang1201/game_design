@@ -201,6 +201,21 @@ func test_a_town_with_a_garrison_is_shut_in_without_a_battle() -> void:
 	assert_eq(siege.state.battles, [])
 
 
+## The order can find a regiment in a battle or on its way out of one: it goes when that is over, and its
+## task says from the first day what it is about.
+func test_the_order_finds_a_regiment_that_leaves_a_battle() -> void:
+	var task := siege.besiege([near])
+	Regiment.edit_of(siege.state, near).tie.disengaging = 1
+	ArmyTasks.step_day(repo, siege.state)
+	assert_eq(Msg.key_of(siege.state.army_tasks[task.id].units[near].reason), "army.task.siege_travelling")
+	assert_ne(siege.state.regiments[near].order, ArmySystem.ORDER_MARCH, "it does not march yet")
+	Regiment.edit_of(siege.state, near).tie.unset("disengaging")
+	siege.until_open()
+	assert_eq(_phase(siege.state.army_tasks[task.id], near), ArmyTask.Member.BESIEGING)
+	for line in siege.state.army_tasks[task.id].history:
+		assert_false(Msg.is_blank(line.reason), "every line of its history says something: " + line.status)
+
+
 ## The next town's garrison camps within reach of this one, and defends its own alone.
 func test_a_garrison_defends_no_town_but_its_own() -> void:
 	var raider := repo.resolve_realm("raider_realm")
