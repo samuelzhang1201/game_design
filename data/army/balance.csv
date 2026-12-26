@@ -54,7 +54,6 @@ war_trade_tier2_gold,700,WAR ROOM: a road segment carrying this much is drawn tw
 war_trade_tier3_gold,1400,WAR ROOM: a road segment carrying this much is drawn three weights heavier
 war_mark_hover_km,6,WAR ROOM: the hover slip names the marks within this many km of the pointer
 war_mark_hover_max,3,"WAR ROOM: at most this many marks in the slip, nearest first"
-war_mark_legend_chars,90,WAR ROOM: the nearest mark's legend is cut to this many characters
 war_hazard_sample_km,2,WAR ROOM: a supply route is sampled every this many km for the hazards it crosses (a cell is ~20 km)
 army_start_supply_days,20,army supply: days of its own use a regiment starts a campaign with
 army_supply_low_days,5,army supply: below this many days in hand a regiment is hungry — morale falls daily and the march drags

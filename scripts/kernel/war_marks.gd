@@ -26,7 +26,7 @@ static func inked(repo: DataRepository, layer: String) -> Array:
 			continue
 		out.append({"code": code, "label": m.label, "type": kind.type,
 			"at": m.at, "glyph": kind.glyph,
-			"note": kind.noted(), "legend": m.legend})
+			"note": kind.noted()})
 	return out
 
 

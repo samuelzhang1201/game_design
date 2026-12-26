@@ -307,6 +307,7 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 			ArmyPay.step_day(data, state)
 			HouseLevies.step_day(data, state)
 			ArmyPay.unpaid_leave(data, state)
+			Revolts.step_day(data, state)
 		"REPORTS":
 			var host_news := MissiveWriter.host_news(data, state, day_ai)
 			if host_news != null:
@@ -610,6 +611,7 @@ func _after_battles(state: GameState) -> void:
 	HouseLevies.step_day(data, state)
 	# a house's unpaid regiment held by a battle goes home the day it is free
 	ArmyPay.unpaid_leave(data, state)
+	Revolts.step_day(data, state)
 	# day_supply holds all of the day's supply news now
 	ArmyLetters.file(data, state, day_supply + day_conduct)
 	Inquiries.step_day(data, state)

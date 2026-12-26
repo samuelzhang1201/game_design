@@ -159,7 +159,7 @@ func test_roads_snap_their_endpoints_to_real_towns() -> void:
 				"road %s %s is the burg %s" % [code, end_col, burg])
 	assert_gt(snapped_ends, 0, "some road snapped to a town")
 
-func test_markers_lie_inside_the_map_and_carry_legends() -> void:
+func test_markers_lie_inside_the_map_and_have_names() -> void:
 	var w := float(repo.map_info["width"])
 	var h := float(repo.map_info["height"])
 	for code: String in repo.markers:
@@ -167,14 +167,29 @@ func test_markers_lie_inside_the_map_and_carry_legends() -> void:
 		var x := m.at.x
 		var y := m.at.y
 		assert_true(x >= 0.0 and x <= w and y >= 0.0 and y <= h, "%s at (%s, %s)" % [code, x, y])
-		assert_false(m.legend.contains("\n"), "%s legend is one line" % code)
-	# Named markers carry their legend through, whichever ones an export has.
-	var named := 0
-	for code: String in repo.markers:
-		if repo.markers[code].label != "" \
-				and repo.markers[code].legend != "":
-			named += 1
-	assert_gt(named, 0, "markers imported with both a name and a legend")
+		assert_ne(m.label, "", code)
+
+## No province wears a form of the export's that this world replaces (data/world/province_forms.csv).
+func test_no_province_wears_a_modern_form() -> void:
+	var replaced: Array[String] = []
+	DataCsv.read_lines("res://data/world/province_forms.csv", func(line: CsvLine) -> void:
+		replaced.append(line.text("export_form")))
+	assert_false(replaced.is_empty())
+	for p: Province in repo.provinces.values():
+		assert_false(p.form in replaced, p.full_name)
+
+## The pack's hand-written names stand over the import's (place_name_overrides.csv).
+func test_a_hand_written_name_stands_over_the_imports() -> void:
+	assert_eq(repo.kingdoms[repo.resolve_realm("raider_realm")].full_name,
+		"Khanate of " + repo.realm_label("raider_realm"), "the story's khanate is one on the map")
+	var rows := DataCsv.parse_csv("res://data/maps/%s/place_name_overrides.csv" % repo.map_id, ["kind", "code", "label"])
+	assert_false(rows.is_empty())
+	for row in rows:
+		var code := String(row["code"])
+		if row["kind"] == "marker":
+			assert_eq(repo.markers[code].label, String(row["label"]))
+		elif row["kind"] == "zone":
+			assert_eq(repo.zones[code].label, String(row["label"]))
 
 func test_province_bitmap_decodes_each_province_at_its_center() -> void:
 	var img: Image = (load(repo.province_texture_path) as Texture2D).get_image()

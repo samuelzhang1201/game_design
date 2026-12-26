@@ -37,6 +37,17 @@ static func action(repo: DataRepository, state: GameState, battle: Battle, code:
 	return UnitAction.make(kind, reason)
 
 
+## Whether `code`, whose `action` today is to hold, brings on the fight in its file all the same: the
+## lines have closed, and of two units that face each other there the one of the side that came to
+## attack closes with the other. Both keep to their tactics and lose heart as holders do.
+static func closes_in(repo: DataRepository, battle: Battle, code: String, action: UnitAction) -> bool:
+	var tactic := of(battle, code)
+	return tactic != "" and repo.battle_tactics[tactic].stance == "hold" and action.kind == "hold" and not action.living_hold \
+		and code in battle.att.units and not battle.ground.reserves.has(code) \
+		and BattleLines.cell_of(battle, code).get("line", BattleCells.SECOND) == BattleCells.FRONT \
+		and BattleLines.opposite(battle, code) != ""
+
+
 static func __nobody_attacks(repo: DataRepository, state: GameState, battle: Battle) -> bool:
 	for code: String in battle.att.units + battle.def.units:
 		var tactic := of(battle, code)

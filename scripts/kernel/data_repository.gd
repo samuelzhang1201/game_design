@@ -264,6 +264,8 @@ var concerns: Array[ConcernRule] = []
 var arc_beats: Array[ArcBeat] = []
 ## Who can be asked to which empty seat (CouncilSeats), in the order they are put forward.
 var candidates: Array[SeatCandidate] = []
+## The people the chapter's scenes need, by person: each row a way that need ends (StoryPeople).
+var story_needs: Dictionary[String, Array] = {}
 ## The factions (FactionSystem), by faction_id, and the stages one can stand at, by stage_code,
 ## the first first.
 var factions: Dictionary[String, FactionRule] = {}
@@ -273,6 +275,9 @@ var faction_stages: Dictionary[String, FactionStage] = {}
 var faction_leverage: Array[FactionLeverage] = []
 var faction_demands: Array[FactionDemand] = []
 var faction_beats: Array[FactionBeat] = []
+## Who follows a rebel (Revolts): the regiments, and the kin who leave the court with them.
+var revolt_commands: Array[RevoltCommand] = []
+var revolt_kin: Array[RevoltKin] = []
 ## The claims nobody believes, by rule_code, in the order they are asked (WorldRules).
 var world_rules: Dictionary[String, WorldRule] = {}
 ## event_id -> scene prose from game_story/RANDOM_EVENTS.md (see StorySource), with
@@ -360,14 +365,17 @@ var realm_bindings: Dictionary = {}
 ## hand-maintained like realm_bindings). Unbound provinces are held by a house
 ## named after their capital town — see MapObjects.house_of.
 var house_bindings: Dictionary = {}
+## A command the story speaks of -> the province codes whose regiments are in it
+## (maps/<id>/command_bindings.csv, hand-maintained): `western`, the raiders' border.
+var commands: Dictionary[String, Array] = {}
 ## arms key -> the art it wears, as maps/<id>/arms_bindings.csv writes it (a
 ## res:// path or the <pack>/<key> shorthand; optional, hand-maintained): pins
 ## a kingdom or a house to a chosen coat of arms, from this pack or any other.
 ## HouseArms (scripts/common/) turns the value into a path and reads it first.
 var arms_bindings: Dictionary = {}
 ## By cell_id: one named manor per land cell (maps/<id>/political/manors.csv),
-## forged by tools/bake_manors.gd (ManorNames); maps/<id>/manor_name_overrides.csv
-## (cell_id,label), hand-maintained, replaces labels last. MANOR_SYSTEM.md §1.
+## forged by tools/bake_manors.gd (ManorNames); the pack's place_names.csv and
+## place_name_overrides.csv replace the labels. MANOR_SYSTEM.md §1.
 var manors: Dictionary[int, ManorPlace] = {}
 ## manor_code -> cell_id, and lower-cased label -> cell_id, for orders that
 ## name a manor ("buy Ashcombe").
