@@ -21,14 +21,15 @@ static func contact_m(repo: DataRepository) -> int:
 ## Whether the crown's `own` and the foe `foe`, farther apart than contact, draw up against each other
 ## where they stand.
 static func faces(repo: DataRepository, state: GameState, own: String, foe: String) -> bool:
-	return faces_from(repo, state, own, foe, Units.at_m(repo, state, own), way_of(state, own))
+	return __faces_from(repo, state, own, foe, Units.at_m(repo, state, own), way_of(state, own),
+		Units.at_m(repo, state, foe), way_of(state, foe))
 
 
-## `faces` for `own` standing at `at` and going `way` (ZERO: it stands), as a forecast of its march asks.
-static func faces_from(repo: DataRepository, state: GameState, own: String, foe: String, at: Vector2i, way: Vector2) -> bool:
-	var there := Units.at_m(repo, state, foe)
+## `faces` for `own` at `at` going `way` (ZERO: it stands), and `foe` at `there` going `his_way`.
+static func __faces_from(repo: DataRepository, state: GameState, own: String, foe: String, at: Vector2i,
+		way: Vector2, there: Vector2i, his_way: Vector2) -> bool:
 	if not MapCoords.within_m(at, there, sight_m(repo)) \
-			or not (comes_on(repo, way, at, there) or comes_on(repo, way_of(state, foe), there, at)) \
+			or not (comes_on(repo, way, at, there) or comes_on(repo, his_way, there, at)) \
 			or not draws_up(state, own) or not draws_up(state, foe) \
 			or ArmyGround.garrison_town(repo, state, own) != "":
 		return false
@@ -44,8 +45,11 @@ static func comes_on(repo: DataRepository, way: Vector2, at: Vector2i, there: Ve
 
 
 ## The way `code` goes today, along the next stretch of its road; ZERO for one that stands or packs.
+## While the day runs it is the road it set out on (DayColumn): one sent another way walks it from tomorrow.
 static func way_of(state: GameState, code: String) -> Vector2:
 	var entry := Units.record(state, code)
+	if entry != null and state.day_resolution != null and state.day_resolution.march_entries.has(code):
+		entry = state.day_resolution.march_entries[code]
 	if entry == null or entry.order != ArmySystem.ORDER_MARCH \
 			or not CampSystem.can_march_entry(entry, state.absolute_day()):
 		return Vector2.ZERO
@@ -85,25 +89,21 @@ static func battle_in_sight(repo: DataRepository, state: GameState, own: String,
 	return out
 
 
-## How much of the day goes by, 0 to 1, before the regiment `code`, which walks `day_m` metres a day and
-## goes the way `walked` from `from`, draws up against, or runs into, one of the foes it sees (`seen`,
-## where they stand today): the same tactical steps as the day itself takes.
-static func share_before_foes(repo: DataRepository, state: GameState, code: String, from: Vector2i,
-		walked: MarchWalk, day_m: int, seen: Array) -> float:
-	if seen.is_empty() or Battle.of(state, code) != null or not Units.can_fight(repo, state, code):
+## How much of the day goes by, 0 to 1, before `own` draws up against, or runs into, one of the `foes`:
+## the same tactical steps as the day itself takes.
+static func share_before_foes(repo: DataRepository, state: GameState, own: MarchDay, foes: Array[MarchDay]) -> float:
+	if foes.is_empty() or Battle.of(state, own.code) != null or not Units.can_fight(repo, state, own.code):
 		return 1.0
-	var road := PackedVector2Array([Vector2(from)] + (walked.passed + [walked.at]).map(func(point: Vector2i) -> Vector2: return Vector2(point)))
 	var steps := int(repo.bal("battle_substeps"))
-	var length := maxf(MarchRoute.length_from(from, walked.passed + [walked.at]), 1.0)
 	var contact := contact_m(repo)
-	var before := Vector2(from)
 	for step: int in range(1, steps):
 		var share := float(step) / steps
-		var at := MarchRoute.along(road, minf(day_m * share / length, 1.0))
-		var stands := Vector2i(at.round())
-		for foe: String in seen:
-			if MapCoords.within_m(stands, Units.at_m(repo, state, foe), contact) \
-					or faces_from(repo, state, code, foe, stands, at - before):
+		var before := float(step - 1) / steps
+		var at := own.at(share)
+		for foe: MarchDay in foes:
+			var there := foe.at(share)
+			if MapCoords.within_m(Vector2i(at.round()), Vector2i(there.round()), contact) \
+					or __faces_from(repo, state, own.code, foe.code, Vector2i(at.round()), at - own.at(before),
+						Vector2i(there.round()), there - foe.at(before)):
 				return share
-		before = at
 	return 1.0

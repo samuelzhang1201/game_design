@@ -47,7 +47,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# the ground, the way and the camps, who defends a town, supply, where the king is
 	"march": [
-		"ArmyGround", "ArmyRoute", "CampSystem", "Forage", "KingSystem", "MarchClearance", "MarchGround",
+		"ArmyGround", "ArmyRoute", "CampSystem", "Forage", "KingSystem", "MarchClearance", "MarchDay", "MarchGround",
 		"MarchPath", "MarchRoute", "MarchShore", "MarchWalk", "RoadGraph", "RoadLoss", "SupplyLines", "SupplyRoad",
 		"TownMilitia", "WarSheets",
 	],

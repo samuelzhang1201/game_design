@@ -127,7 +127,44 @@ func test_a_second_pair_in_sight_joins_the_battle() -> void:
 	assert_null(BattleApproach.battle_in_sight(repo, state, friend, other), "far away it is another matter")
 
 
-## The map walks a column no nearer to a foe it sees than where the two will face each other.
+## The day's road is the one he set out on: orders given while it runs turn nobody round before tomorrow.
+func test_one_turned_round_during_the_day_is_faced_on_the_road_he_walks() -> void:
+	_march(own, AT, AT + Vector2i(60000, 0))
+	_stand(foe, AT + Vector2i(11000, 0))
+	state.day_resolution = DayResolution.begin(state.day, false, state.absolute_day(), int(repo.bal("battle_substeps")))
+	state.day_resolution.march_entries = {own: DayColumn.of_unit(state.regiments[own], 10000)}
+	Regiment.edit_of(state, own).dest_x_m = AT.x - 60000
+	var today := state.day_resolution
+	state.day_resolution = null
+	assert_false(_met(), "tomorrow he goes the other way")
+	state.day_resolution = today
+	assert_true(_met())
+
+
+## Two who march at each other are drawn where the day has them meet, the foe's own march reckoned in.
+func test_the_day_s_walk_reckons_with_the_foe_s_march() -> void:
+	_march(own, AT, AT + Vector2i(60000, 0))
+	_march(foe, AT + Vector2i(20000, 0), AT)
+	for code: String in [own, foe]:
+		var entry := Regiment.edit_of(state, code)
+		entry.supplies = 100000
+		entry.morale = 100
+	var told := ArmyMarch.day_walk_of(repo, state, own, MarchGround.of(repo, state))
+	assert_between(told.share, 0.1, 0.9, "they see each other during the day")
+	var steps := int(repo.bal("battle_substeps"))
+	state.day_resolution = DayResolution.begin(state.day, false, state.absolute_day(), steps)
+	for code: String in [own, foe]:
+		state.day_resolution.march_entries[code] = DayColumn.of_unit(Units.record(state, code), ArmyMarch.day_walk_budget(repo, state, code))
+	for step in steps:
+		ArmyMarch.march_day_saved(repo, state, steps, step, state.day_resolution.march_entries)
+		if _met():
+			assert_almost_eq(told.share, float(step + 1) / steps, 0.001)
+			break
+	assert_false(state.battles.is_empty())
+	assert_lt(Vector2(told.at).distance_to(Vector2(Units.at_m(repo, state, own))), 50.0, "drawn where he halts")
+
+
+## The map walks a column no nearer to a foe than where the two will face each other.
 func test_the_day_s_walk_ends_where_a_foe_in_sight_is_faced() -> void:
 	_stand(foe, AT + Vector2i(40000, 0))
 	_march(own, AT, AT + Vector2i(60000, 0))
