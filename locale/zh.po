@@ -4599,6 +4599,9 @@ msgstr "军工作坊"
 msgid "data.building.winepress.label"
 msgstr "葡萄酒坊"
 
+msgid "data.card_section.at_court.label"
+msgstr "在宫廷的人"
+
 msgid "data.card_section.faction.label"
 msgstr "派系"
 
@@ -19067,6 +19070,9 @@ msgstr "每一百人中，{towns} 人住在城镇，{rural} 人耕守土地。"
 msgid "ui.dashboard.the_realm"
 msgstr "王国"
 
+msgid "ui.dossier.inquiry"
+msgstr "花费 {gold} 金，{days_as_days}后密探总管来信。"
+
 msgid "ui.dossier.tab.bio"
 msgstr "生平"
 
@@ -19292,6 +19298,9 @@ msgstr "对外国土地所知仅此而已。"
 
 msgid "ui.map.card.output_month"
 msgstr "每月产出"
+
+msgid "ui.map.card.person_page"
+msgstr "{what}\n点击查看此人的档案。"
 
 msgid "ui.map.card.rate_short"
 msgstr "+{units} / 月"

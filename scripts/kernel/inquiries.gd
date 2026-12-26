@@ -44,7 +44,7 @@ static func within_reach(repo: DataRepository, state: GameState, who: String) ->
 		and (state.characters[who] as Character).kingdom == repo.resolve_realm("player_realm")
 
 
-## The order to look into `who`, for a card.
+## The order to look into `who`, for their page.
 static func offer(who: String) -> OrderOffer:
 	return OrderOffer.new(ActionRequest.make(ORDER, {}, who), Msg.make("card.order.inquiry", {"character_upper": who}))
 
@@ -52,8 +52,13 @@ static func offer(who: String) -> OrderOffer:
 ## The Spymaster begins. The ledger line, with the day his letter comes.
 static func begin(repo: DataRepository, state: GameState, who: String) -> Effect:
 	state.inquiry = Inquiry.of(who, state.absolute_day() + int(repo.bal("inquiry_days")))
-	return Effect.Note.new("intel", Msg.make("outcome.inquiry.begun",
-		{"character": who, "day": Calendar.date_of_day(state.inquiry.due_day)}))
+	return Effect.Note.new("intel", begun(state))
+
+
+## Whom the Spymaster looks into, and the day his letter comes: the inquiry that stands.
+static func begun(state: GameState) -> Dictionary:
+	return Msg.make("outcome.inquiry.begun",
+		{"character": state.inquiry.who, "day": Calendar.date_of_day(state.inquiry.due_day)})
 
 
 ## The day of an inquiry: on its last the letter is written by whoever holds the seat now.

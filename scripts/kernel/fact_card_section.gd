@@ -5,6 +5,7 @@ extends WordedRow
 
 const EACH_ON_A_LINE := 1   ## `list`: a fact's items one a line
 const SENTENCES := 2        ## `list`: a fact's words across the whole card
+const AT_THE_FOOT := 3      ## `list`: the same, last on the card, below its orders and its log
 
 var section := ""
 var label := ""
