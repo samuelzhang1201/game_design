@@ -16322,6 +16322,9 @@ msgstr "我军的器械打破了{town}的城墙，缺口已容得下士兵冲入
 msgid "letter.siege.ladders"
 msgstr "攻打{town}城墙的云梯已经造好。"
 
+msgid "letter.siege.ladders_days"
+msgstr "云梯已造好百分之 {percent}，再有{days_as_days}可以完工。"
+
 msgid "letter.siege.ladders_part"
 msgstr "云梯已造好百分之 {percent}。"
 
@@ -16336,6 +16339,9 @@ msgstr "我军已奉命撤离{town}。"
 
 msgid "letter.siege.lost_again"
 msgstr "{town}已没有我们的人驻守，各庄园归还原来的家族。"
+
+msgid "letter.siege.odds"
+msgstr "若此刻强攻，连城防算在内，敌我强弱约为 {theirs} 比 {ours}。"
 
 msgid "letter.siege.repulsed"
 msgstr "对{town}的强攻被击退，我军已回到营地。"
