@@ -17,7 +17,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 	for faction: String in repo.factions:
 		if repo.factions[faction].forms_by_itself() and FactionSystem.stands(state, faction):
 			var why := __why_over(repo, state, faction)
-			if not Msg.is_blank(why):
+			if not why.is_empty():
 				FactionSystem.end(repo, state, faction, why)
 	if state.tick < int(repo.bal("faction_found_from_tick")) or repo.factions.keys().any(func(faction: String) -> bool:
 			return repo.factions[faction].forms_by_itself() and FactionSystem.stands(state, faction)):
@@ -75,9 +75,9 @@ static func __goes_alone(state: GameState, who: String) -> bool:
 	return __ALONE.any(func(kind: String) -> bool: return kind in (state.characters[who] as Character).traits)
 
 
-## Why a faction that formed by itself is over, "" while it is not: it has what it asked for, its leader has
+## Why a faction that formed by itself is over, {} while it is not: it has what it asked for, its leader has
 ## made his peace with the king, or nobody stands with him any longer.
-static func __why_over(repo: DataRepository, state: GameState, faction: String) -> Variant:
+static func __why_over(repo: DataRepository, state: GameState, faction: String) -> Dictionary:
 	var leader := FactionSystem.leader_of(repo, state, faction)
 	if FactionOrders.demand(repo, state, faction) == null:
 		return Msg.make("faction.reason.has_it")
@@ -85,4 +85,4 @@ static func __why_over(repo: DataRepository, state: GameState, faction: String) 
 		return Msg.make("faction.reason.made_peace")
 	if state.factions[faction].members.size() == 1 and not __goes_alone(state, leader):
 		return Msg.make("faction.reason.alone")
-	return ""
+	return {}
