@@ -338,6 +338,7 @@ const CODE_PARAMS := {
 	"ui.battle.parley.effect_opinion|character": "the person's id, a duel effect's `who`",
 	"ui.battle.parley.effect_prestige|character": "the person's id, a duel effect's `who`",
 	"ui.war.deploy.besiege|town": "the besieged town's code",
+	"ui.war.siege.title|town": "the besieged town's code",
 	"ui.map.yield.produce|good": "the good's code",
 	"ui.shell.report_in|season": "the season's code, from the report's title",
 }
