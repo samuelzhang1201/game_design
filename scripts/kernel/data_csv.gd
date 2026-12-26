@@ -5,16 +5,18 @@ extends RefCounted
 ## folders) and the balance files merged. Static; a failure sets
 ## DataRepository.last_error.
 
-static func parse_csv(path: String, required_cols: Array) -> Array[Dictionary]:
+## The rows of the file at `path`; with `only`, those whose first cell is that and no others, which
+## spares cutting up the rest of a long table.
+static func parse_csv(path: String, required_cols: Array, only := "") -> Array[Dictionary]:
 	DataRepository.last_error = ""
 	var out: Array[Dictionary] = []
-	var lines := __cells_of(path)
+	var lines := __cells_of(path, only)
 	if lines.is_empty():
 		return []
 	var header := lines[0]
 	for n in range(1, lines.size()):
 		var line := lines[n]
-		if line.size() == 1 and line[0].strip_edges() == "":
+		if line.size() == 1 and line[0].strip_edges() == "" or only != "" and line[0] != only:
 			continue
 		if line.size() < required_cols.size():
 			DataRepository.last_error = "%s row %d: expected at least %d columns, got %d" % [
@@ -53,8 +55,8 @@ static func read_lines(path: String, build: Callable) -> bool:
 ## Every line of the file cut into its cells, the header first; none, with
 ## DataRepository.last_error, for a file that does not open. A file with a quote or a carriage return
 ## in it goes through the engine's CSV reader; any other is cut at its commas, which takes a
-## seventh of the time.
-static func __cells_of(path: String) -> Array[PackedStringArray]:
+## seventh of the time, and there only the lines `only` opens are cut.
+static func __cells_of(path: String, only := "") -> Array[PackedStringArray]:
 	var out: Array[PackedStringArray] = []
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
@@ -67,7 +69,8 @@ static func __cells_of(path: String) -> Array[PackedStringArray]:
 			out.append(f.get_csv_line())
 		return out
 	for line in whole.split("\n"):
-		out.append(line.split(","))
+		if out.is_empty() or only == "" or line.begins_with(only + ","):
+			out.append(line.split(","))
 	return out
 
 

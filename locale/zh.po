@@ -86,6 +86,9 @@ msgstr "西"
 msgid "army.facing"
 msgstr "{point}（{bearing}°）"
 
+msgid "army.folio.besieging"
+msgstr "正在围攻{town}"
+
 msgid "army.folio.heading_for"
 msgstr "{mark} — 将士{band}"
 
@@ -1354,6 +1357,9 @@ msgstr "要价"
 msgid "card.field.battle_stance"
 msgstr "战斗姿态"
 
+msgid "card.field.besieged_by"
+msgstr "围城者"
+
 msgid "card.field.buildings"
 msgstr "建筑"
 
@@ -1464,6 +1470,18 @@ msgstr "治所"
 
 msgid "card.field.sells_for"
 msgstr "售价"
+
+msgid "card.field.siege_days"
+msgstr "已围"
+
+msgid "card.field.siege_ladders"
+msgstr "云梯"
+
+msgid "card.field.siege_walls"
+msgstr "城墙"
+
+msgid "card.field.siege_ways"
+msgstr "进城道路"
 
 msgid "card.field.sighted"
 msgstr "目击"
@@ -1728,6 +1746,18 @@ msgstr "尚无。修成后每月多收 {gold} 金"
 
 msgid "card.settling"
 msgstr "（正在安顿，{pct}%）"
+
+msgid "card.siege.days"
+msgstr "{days_as_days}"
+
+msgid "card.siege.ladders"
+msgstr "造好百分之 {percent}"
+
+msgid "card.siege.ladders_ready"
+msgstr "已造好"
+
+msgid "card.siege.ways"
+msgstr "{ways} 条中已封 {closed} 条"
 
 msgid "card.slots_taken"
 msgstr "已用 {used}/{of}"
@@ -5316,6 +5346,9 @@ msgstr "人口"
 
 msgid "data.card_section.ranks.label"
 msgstr "行伍"
+
+msgid "data.card_section.siege.label"
+msgstr "围城"
 
 msgid "data.card_section.stores.label"
 msgstr "战争储备"
@@ -21192,6 +21225,30 @@ msgstr "叛军野战落败，集结的城也被攻下"
 msgid "revolt.reason.towns_lost"
 msgstr "叛军占去了太多城镇"
 
+msgid "siege.buys.crews"
+msgstr "人手够操作 {have} 门炮械中的 {crewed} 门"
+
+msgid "siege.buys.engine"
+msgstr "{days_as_days}造一架，每架 {gold} 金"
+
+msgid "siege.buys.ladders"
+msgstr "{days_as_days}后造好"
+
+msgid "siege.buys.ladders_ready"
+msgstr "已造好"
+
+msgid "siege.buys.no_guns"
+msgstr "还没有火炮和器械"
+
+msgid "siege.buys.no_walls"
+msgstr "此城没有城墙"
+
+msgid "siege.buys.nothing"
+msgstr "无人动工"
+
+msgid "siege.buys.ways"
+msgstr "人手够封 {ways} 条路中的 {closed} 条"
+
 msgid "siege.history.alloc_cut"
 msgstr "{town}之围仅剩 {men} 人：{tactic}由 {from} 减至 {to}"
 
@@ -21215,6 +21272,12 @@ msgstr "{raider_realm}的{role}军"
 
 msgid "siege.host_rebels"
 msgstr "叛军"
+
+msgid "siege.page.riding_plan"
+msgstr "新的人手分派正在途中。"
+
+msgid "siege.page.riding_storm"
+msgstr "强攻的命令正在途中。"
 
 msgid "siege.reason.liberated"
 msgstr "光复：{by}从{occupier}手中夺回{town}"
@@ -23156,6 +23219,36 @@ msgstr "阵营"
 msgid "ui.scene.war_room.war_plan_name.margin.nameedit.placeholder_text"
 msgstr "它的名称"
 
+msgid "ui.scene.war_room.war_siege_orders.idle.text"
+msgstr "闲置：1,840 人中的 40 人"
+
+msgid "ui.scene.war_room.war_siege_orders.riding.text"
+msgstr "强攻的命令正在途中。"
+
+msgid "ui.scene.war_room.war_siege_orders.siegebuttons.divide.text"
+msgstr "如此分派"
+
+msgid "ui.scene.war_room.war_siege_orders.siegebuttons.lift.text"
+msgstr "撤围"
+
+msgid "ui.scene.war_room.war_siege_orders.siegebuttons.storm.text"
+msgstr "强攻城镇"
+
+msgid "ui.scene.war_room.war_siege_orders.siegequote.text"
+msgstr "归档 2 金 + 信使 3 金。信使到达后生效。"
+
+msgid "ui.scene.war_room.war_siege_orders.siegetitle.text"
+msgstr "围攻 Hallow Ford"
+
+msgid "ui.scene.war_room.war_siege_orders.stands.text"
+msgstr "城下我军能战者 1,840 人。进城的 4 条路，我们已封住 2 条。城墙完好。"
+
+msgid "ui.scene.war_room.war_siege_orders.works.workproto.buys.text"
+msgstr "8 天后造好"
+
+msgid "ui.scene.war_room.war_siege_orders.works.workproto.work.text"
+msgstr "云梯"
+
 msgid "ui.scene.war_room.war_tool_roll.row.sides.ours.arrow.tooltip_text"
 msgstr "箭头（1）：选择我方军团，然后画出行军 — 路线沿笔迹而行"
 
@@ -23794,6 +23887,12 @@ msgstr "图幅 {id} · {name}"
 
 msgid "ui.war.sheet_plain"
 msgstr "图幅 {id}"
+
+msgid "ui.war.siege.idle"
+msgstr "闲置：{men} 人中的 {idle} 人"
+
+msgid "ui.war.siege.title"
+msgstr "围攻{town}"
 
 msgid "ui.war.supply_from"
 msgstr "来自{name} · {sheet}"

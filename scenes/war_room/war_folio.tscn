@@ -5,6 +5,7 @@
 [ext_resource type="StyleBox" uid="uid://llar7yyxc7o7" path="res://assets/2D/ui/war_table/styles/folio_page.tres" id="3_dxf06"]
 [ext_resource type="Script" uid="uid://cwq3y8n3u0nmo" path="res://scripts/ui/war_room/war_formation_dots.gd" id="4_bjtl2"]
 [ext_resource type="Script" uid="uid://c4hwft7o3c535" path="res://scripts/war_room/war_ink_figure.gd" id="5_orwk8"]
+[ext_resource type="PackedScene" path="res://scenes/war_room/war_siege_orders.tscn" id="6_siege"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_whoqo"]
 
@@ -342,6 +343,10 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"FolioTab"
 text = "Cancel task"
+
+[node name="SiegeOrders" parent="Docket/DockBook/DockPage/DockBody" unique_id=418822301 instance=ExtResource("6_siege")]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="DockEnlarge" type="Button" parent="Docket" unique_id=2034690741]
 unique_name_in_owner = true

@@ -8,7 +8,8 @@ extends Node3D
 ## them lies in one broad glow (graphics_quality.csv `fire_lights`); the armies' fires
 ## (Map3DUnitFires) share that number. The few nearest the camera throw shadows (Map3DFireShadows).
 ## Finding the fires and drawing them is a work of the frame's share (FrameShare); until the last is
-## found those known before burn. Never reaches for the session.
+## found those known before burn. A town the crown walls looks for its open fires again, inside the line
+## of its new wall. Never reaches for the session.
 
 ## Fires on the settlements' open ground are found, said once for all the settlements shown: the grass
 ## keeps off them (Map3DLayerSward), and lays its tiles again for it.
@@ -60,6 +61,7 @@ var armies: Map3DUnitFires
 
 var __of: Dictionary = {}
 var __open: Dictionary[String, Array] = {}  ## each settlement's open fires, once found
+var __lined: Dictionary[String, bool] = {}  ## the towns whose open fires keep inside the crown's new wall
 var __shown: Array = []
 var __unfound: Array[String] = []  ## the settlements shown whose open fires are still to find, the next one last
 var __found: Array[Map3DTownFires.Fire] = []  ## the open fires found and not yet said (opened)
@@ -131,6 +133,7 @@ func clear() -> void:
 	__making.drop()
 	__stale = false
 	__open.clear()
+	__lined.clear()
 	__shown.clear()
 	__unfound.clear()
 	__found.clear()
@@ -200,8 +203,12 @@ func open_fires() -> Array[Map3DTownFires.Fire]:
 	return out
 
 
-func __on_wall_built(_code: String) -> void:
+func __on_wall_built(code: String) -> void:
 	__stale = true
+	if not __lined.has(code) and __open.has(code) and not walls.crown_line(code).is_empty():
+		__open.erase(code)
+		if __shown.has(code):
+			__unfound.append(code)
 
 
 ## Whether a step would do anything now. The open fires wait for the houses, and for the clear ground,
@@ -230,7 +237,12 @@ func __find_next() -> void:
 	if not __unfound.is_empty():
 		var code: String = __unfound.pop_back()
 		var burg: Burg = ctx.repo.burgs.get(code)
-		__open[code] = Map3DTownFires.in_the_open(__of.get(code, []), burg.group if burg != null else "",
+		var rows: Array = __of.get(code, [])
+		var line := walls.crown_line(code) if walls != null else []
+		if not line.is_empty():
+			__lined[code] = true
+			rows = rows + line
+		__open[code] = Map3DTownFires.in_the_open(rows, burg.group if burg != null else "",
 			ctx.repo, ctx.height_at, ctx.clear_ground.find(ctx, qual.road_step()).clear, __market(code))
 		__found.append_array(__open[code])
 	if __unfound.is_empty():
