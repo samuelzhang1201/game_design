@@ -449,6 +449,7 @@ func __try_execute(req: ActionRequest) -> OrderOutcome:
 	if not Msg.is_ok(err):
 		return OrderOutcome.refused(req.action_code, err)
 	var outcome := engine.actions.execute(req, state)
+	engine.events.withdraw_settled(state)
 	__changed = true
 	return outcome
 
@@ -486,6 +487,7 @@ func __hear(speaker: String, text: String, heard_by: Array) -> bool:
 ## reaction through OrderPipeline. Replies OrderPipeline.apply_order's result.
 func __apply_order(answer: CourtAnswer) -> OrderPipeline.Done:
 	var out := OrderPipeline.apply_order(data, state, engine, answer, "order")
+	engine.events.withdraw_settled(state)
 	__changed = true
 	return out
 

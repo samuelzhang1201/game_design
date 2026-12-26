@@ -67,7 +67,7 @@ static func __draw_in(repo: DataRepository, state: GameState, faction: String, l
 	var ids: Array = state.characters.keys()
 	ids.sort()
 	for who: String in ids:
-		if f.members.has(who) or who in f.left or not may_join(repo, state, faction, leader, who):
+		if not __may_be_drawn_in(repo, state, faction, leader, who):
 			continue
 		var resolve := FactionSystem.resolve_of(state, who, leader)
 		if resolve > most:
@@ -77,10 +77,22 @@ static func __draw_in(repo: DataRepository, state: GameState, faction: String, l
 		FactionSystem.enter(state, f, best, int(repo.bal("faction_join_commitment")), false, Msg.make("faction.reason.drawn_in"))
 
 
+static func __may_be_drawn_in(repo: DataRepository, state: GameState, faction: String, leader: String, who: String) -> bool:
+	var f := state.factions[faction]
+	return not f.members.has(who) and not who in f.left and may_join(repo, state, faction, leader, who)
+
+
+## Whether a faction of the story stands that may yet draw `who` in, however far from it he is today.
+static func story_calls(repo: DataRepository, state: GameState, who: String) -> bool:
+	return state.factions.keys().any(func(faction: String) -> bool:
+		return repo.factions.has(faction) and FactionSystem.stands(state, faction) and not repo.factions[faction].forms_by_itself() \
+			and __may_be_drawn_in(repo, state, faction, FactionSystem.leader_of(repo, state, faction), who))
+
+
 ## Whether `who` may stand in `faction` beside `leader`: of the king's family, a noble or a minister of the
 ## realm, who sits at the council or has a tie to the leader. One of the story wins only who is not loyal
 ## and not without ambition; one that formed by itself, whoever shares its grievance, stands in no other and
-## is not in a cell.
+## is in nobody's hands.
 static func may_join(repo: DataRepository, state: GameState, faction: String, leader: String, who: String) -> bool:
 	var c: Character = state.characters[who]
 	if not c.category in __SETTLED_BY or c.kingdom != repo.resolve_realm("player_realm") or not FactionSystem.may_stand(state, who) \
@@ -88,7 +100,8 @@ static func may_join(repo: DataRepository, state: GameState, faction: String, le
 		return false
 	var rule := repo.factions[faction]
 	if rule.forms_by_itself():
-		return Grievances.has(repo, state, who, rule) and not c.is_held() and FactionSystem.all_of(state, who).is_empty()
+		return Grievances.has(repo, state, who, rule) and FactionSystem.all_of(state, who).is_empty() \
+			and not c.is_held() and not MilitaryIndex.is_captive(state, who)
 	return int(c.attributes.get("loyalty", 100)) <= int(repo.bal("faction_join_max_loyalty")) \
 		and int(c.attributes.get("ambition", 0)) >= int(repo.bal("faction_join_min_ambition"))
 

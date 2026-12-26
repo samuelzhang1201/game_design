@@ -5,7 +5,7 @@ half_brother,conspiracy,c0_br_conspiracy,25,35,yes,no,"C0-32. secret: looked for
 half_brother,,c0_br_cousins,27,35,no,no,"C0-33. No stage: looked for each month at every stage until the branch opens a scene"
 half_brother,,c0_br_brothers,27,35,no,yes,"C0-36. ending: it closes the faction's story, so it is not looked for while the faction keeps a secret at its stage"
 half_brother,,c0_br_alone,27,35,no,yes,C0-37
-war_weary,petition,br_war_weary,19,,no,no,EV-37
-crown_rights,petition,br_crown_rights,19,,no,no,EV-38
-old_liberties,petition,br_old_liberties,19,,no,no,EV-40
-lords_burden,petition,br_lords_burden,19,,no,no,EV-39
+war_weary,petition,ev_37,19,,no,no,EV-37
+crown_rights,petition,ev_38,19,,no,no,EV-38
+old_liberties,petition,ev_40,19,,no,no,EV-40
+lords_burden,petition,ev_39,19,,no,no,EV-39

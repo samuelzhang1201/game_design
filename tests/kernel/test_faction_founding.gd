@@ -41,8 +41,9 @@ func __found() -> void:
 
 func __month() -> void:
 	s.tick += 1
-	__found()
+	FactionFounding.end_spent(data, s)
 	FactionCourse.settle_month(data, s)
+	__found()
 
 
 ## The Steward and the Chaplain stand together against the war.
@@ -223,7 +224,7 @@ func test_every_faction_that_forms_by_itself_is_whole() -> void:
 		events.apply_choice("grant", one)
 		assert_eq(LawSystem.decreed(data, one, asked.law), asked.value, faction)
 		assert_eq(one.factions[faction].members[STEWARD].commitment, 30, faction)
-		FactionFounding.settle_month(data, one)
+		FactionFounding.end_spent(data, one)
 		assert_false(FactionSystem.stands(one, faction), faction)
 		events.apply_choice("refuse", refused)
 		assert_eq(refused.factions[faction].members[STEWARD].commitment, 72, faction)
@@ -245,6 +246,63 @@ func test_whom_the_duke_draws_in_has_left_the_other() -> void:
 func test_nobody_of_the_dukes_party_founds_another() -> void:
 	FactionSystem.found(data, s, DUKES, "grumbling", 60, [STEWARD])
 	assert_null(__weary())
+
+
+## The Marshal is one whom the Duke's party may yet draw in: he founds his own once it is over, or once
+## the king has bought him out of it.
+func test_nobody_founds_one_whom_the_duke_may_yet_draw_in() -> void:
+	FactionSystem.found(data, s, DUKES, "grumbling", 60, [])
+	__wrong(MARSHAL, "centralism")
+	(s.characters[MARSHAL] as Character).traits.append("amb_ruthless")
+	__found()
+	assert_false(s.factions.has("old_liberties"))
+	var bought := s.copy()
+	FactionSystem.join(bought, DUKES, MARSHAL, 40, "asked to dinner")
+	FactionSystem.leave(data, bought, DUKES, MARSHAL, "bought")
+	FactionFounding.settle_month(data, bought)
+	assert_true(FactionSystem.stands(bought, "old_liberties"))
+	FactionSystem.end(data, s, DUKES, "over")
+	__found()
+	assert_true(FactionSystem.stands(s, "old_liberties"))
+
+
+## A petition is taken back once there is nothing left to ask, whether it waits in the queue or before the king.
+func test_a_petition_without_a_cause_is_not_heard() -> void:
+	FactionSystem.found(data, s, WEARY, "petition", 60, [CHAPLAIN], STEWARD)
+	EventState.edit_of(s).scheduled = [EventState.Beat.new("ev_37", s.tick)]
+	var met := s.copy()
+	LawDecrees.impose(data, met, "guild_charter", "granted")
+	var events := EventSystem.new(data)
+	events.roll(met)
+	assert_ne(PendingEvent.id_of(met.pending_event), "ev_37", "its demand was met while it lay in the queue")
+	events.roll(s)
+	events.withdraw_settled(s)
+	assert_eq(PendingEvent.id_of(s.pending_event), "ev_37", "it waits while its cause stands")
+	var over := s.copy()
+	FactionSystem.end(data, over, WEARY, "over")
+	events.withdraw_settled(over)
+	assert_null(over.pending_event, "nobody stands behind it any more")
+	LawDecrees.impose(data, s, "guild_charter", "granted")
+	events.withdraw_settled(s)
+	assert_null(s.pending_event)
+
+
+## The same through the king's order, as he gives it with the petition before him.
+func test_an_order_that_meets_the_demand_takes_the_petition_back() -> void:
+	FactionSystem.found(data, s, WEARY, "petition", 60, [CHAPLAIN], STEWARD)
+	s.factions[WEARY].heard["petition"] = s.tick
+	s.factions[WEARY].told = "petition"
+	EventState.edit_of(s).scheduled = [EventState.Beat.new("ev_37", s.tick)]
+	EventSystem.new(data).roll(s)
+	s.metrics["treasury"] = 50000.0
+	var kernel := Kernel.new(data)
+	kernel.post(&"adopt_state", [s])
+	var id := kernel.post(&"try_execute", [ActionRequest.make("FACTION_NEGOTIATE", {"faction": WEARY, "terms": "all"})])
+	kernel.step()
+	var reply: OrderOutcome = kernel.drain_outbox().filter(func(m: Dictionary) -> bool: return int(m["id"]) == id)[0]["reply"]
+	assert_true(Msg.is_ok(reply.error), str(reply.error))
+	assert_eq(LawSystem.decreed(data, kernel.state, "guild_charter"), "granted")
+	assert_null(kernel.state.pending_event)
 
 
 ## A petition that waits for its council holds up no scene of the Duke's party.

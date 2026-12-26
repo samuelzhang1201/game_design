@@ -11,14 +11,18 @@ const __STAGE := "grumbling"
 const __ALONE: Array[String] = ["kin_of_king", "amb_ruthless"]
 
 
-## The month of the factions that form by themselves, before all of them settle theirs (FactionCourse): one
-## that has lost its cause is over, and where none stands one may form.
-static func settle_month(repo: DataRepository, state: GameState) -> void:
+## Ends those that have lost their cause, before all of them settle the month (FactionCourse).
+static func end_spent(repo: DataRepository, state: GameState) -> void:
 	for faction: String in repo.factions:
 		if repo.factions[faction].forms_by_itself() and FactionSystem.stands(state, faction):
 			var why := __why_over(repo, state, faction)
 			if not why.is_empty():
 				FactionSystem.end(repo, state, faction, why)
+
+
+## Where none stands one may form, once all of them have settled the month: the Duke's party has drawn in
+## whom it could.
+static func settle_month(repo: DataRepository, state: GameState) -> void:
 	if state.tick < int(repo.bal("faction_found_from_tick")) or repo.factions.keys().any(func(faction: String) -> bool:
 			return repo.factions[faction].forms_by_itself() and FactionSystem.stands(state, faction)):
 		return
@@ -39,15 +43,15 @@ static func __found(repo: DataRepository, state: GameState, faction: String) -> 
 	return false
 
 
-## The ministers who would lead it, who will go farthest first: they have its grievance, and are neither
-## loyal nor without ambition.
+## The ministers who would lead it, who will go farthest first: they have its grievance, are neither
+## loyal nor without ambition, and are nobody whom a faction of the story may yet draw in.
 static func __founders(repo: DataRepository, state: GameState, faction: String) -> Array[String]:
 	var out: Array[String] = []
 	for who: String in state.council.values():
 		var c: Character = state.characters[who]
 		if int(c.attributes.get("loyalty", 100)) <= int(repo.bal("faction_found_max_loyalty")) \
 				and int(c.attributes.get("ambition", 0)) >= int(repo.bal("faction_found_min_ambition")) \
-				and FactionCourse.may_join(repo, state, faction, who, who):
+				and __is_free(repo, state, faction, who, who):
 			out.append(who)
 	return __by_resolve(state, out, "")
 
@@ -56,9 +60,13 @@ static func __founders(repo: DataRepository, state: GameState, faction: String) 
 static func __sharers(repo: DataRepository, state: GameState, faction: String, founder: String) -> Array[String]:
 	var out: Array[String] = []
 	for who: String in state.characters:
-		if who != founder and FactionCourse.may_join(repo, state, faction, founder, who):
+		if who != founder and __is_free(repo, state, faction, founder, who):
 			out.append(who)
 	return __by_resolve(state, out, founder)
+
+
+static func __is_free(repo: DataRepository, state: GameState, faction: String, leader: String, who: String) -> bool:
+	return FactionCourse.may_join(repo, state, faction, leader, who) and not FactionCourse.story_calls(repo, state, who)
 
 
 ## `people` by how far each would go beside `leader`, or as the leader himself for "", then by id.

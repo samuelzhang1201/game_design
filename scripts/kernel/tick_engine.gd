@@ -869,8 +869,9 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 	# After the month's opinions have moved, before the council's matter is chosen; the new
 	# tie first, since a faction holds together by its members' ties.
 	r.relationship_deltas.append_array(CourtTies.settle_month(data, state))
-	FactionFounding.settle_month(data, state)
+	FactionFounding.end_spent(data, state)
 	FactionCourse.settle_month(data, state)
+	FactionFounding.settle_month(data, state)
 	ChapterArcs.settle_month(data, state)
 	Bond.open_month(data, state)
 	r.concerns = ConcernScanner.today(state, data, r)
