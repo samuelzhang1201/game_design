@@ -311,6 +311,8 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				return LordGoods.refused_amount(data, state, sold_metric(req), pool, gold)
 		"GOODS_GIVE":
 			return LordGoods.refusal(data, state, req)
+		"TREASURY_GIFT":
+			return LordGoods.gold_refusal(state, int(req.params.get("gold", 0)))
 		"SPY_SEND":
 			var to := Vector2(float(req.params.get("x", -1.0)), float(req.params.get("y", -1.0)))
 			var w := float(data.map_info.get("width", "0"))
@@ -901,6 +903,8 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			GoodsFactor.take_in(state, pool, gold)
 		"GOODS_GIVE":
 			effects.append_array(LordGoods.give(data, state, req))
+		"TREASURY_GIFT":
+			effects.append_array(LordGoods.give_gold(state, int(req.params["gold"])))
 	var cd := rule.cooldown_ticks
 	if cd > 0:
 		state.cooldowns[req.action_code] = state.tick + cd
