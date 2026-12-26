@@ -28,7 +28,7 @@ func test_untouched_campaign_reports_the_packs_own_owners() -> void:
 ## did not, a merged outline would not be the kingdom's border.
 func test_merged_outline_reproduces_the_packs_border() -> void:
 	for code: String in data.kingdoms:
-		var merged := MapOwnership.outline_of(data, state, code)
+		var merged := RealmBorders.of(data, state).outline_of(code)
 		var packed: Array = data.borders.get(code, [])
 		var merged_pts := 0
 		for l: PackedVector2Array in merged:
@@ -55,20 +55,21 @@ func test_transfer_moves_the_province_and_says_why() -> void:
 
 func test_transfer_redraws_both_borders() -> void:
 	var mine := MapOwnership.provinces_of(data, state, _player())
-	var before := MapOwnership.outline_of(data, state, _player()).duplicate(true)
+	var before := RealmBorders.of(data, state).outline_of(_player()).duplicate(true)
 	MapOwnership.set_owner(data, state, mine[0], _raider(), "raid")
-	var after := MapOwnership.outline_of(data, state, _player())
+	var after := RealmBorders.of(data, state).outline_of(_player())
 	assert_ne(after, before, "the player's outline changed")
-	var taker := MapOwnership.outline_of(data, state, _raider())
+	var taker := RealmBorders.of(data, state).outline_of(_raider())
 	assert_false(taker.is_empty(), "and the taker still has one")
 
-func test_a_copy_keeps_the_borders_it_was_made_with() -> void:
+func test_borders_of_ones_own_stay_as_they_were_made() -> void:
 	var mine := MapOwnership.provinces_of(data, state, _player())
 	MapOwnership.set_owner(data, state, mine[0], _raider(), "raid")
-	var copy := MapOwnership.copy_of(state)
-	assert_eq(MapOwnership.outline_of(data, copy, _player()), MapOwnership.outline_of(data, state, _player()))
+	var then := RealmBorders.of(data, state).outline_of(_player())
+	var own := RealmBorders.now(data, state)
 	MapOwnership.set_owner(data, state, mine[1], _raider(), "raid")
-	assert_eq(MapOwnership.owner_of(data, copy, mine[1]), _player())
+	assert_eq(own.outline_of(_player()), then, "worked out after the move, it shows who held what before")
+	assert_ne(RealmBorders.of(data, state).outline_of(_player()), then, "the state's own follows")
 
 func test_a_no_op_transfer_changes_nothing() -> void:
 	var mine := MapOwnership.provinces_of(data, state, _player())
@@ -120,10 +121,10 @@ func test_describe_counts_follow_ownership() -> void:
 ## Province seams: the edges two held provinces share,
 ## and never an edge on the kingdom's outline.
 func test_seams_are_shared_edges_inside_the_kingdom() -> void:
-	var seams := MapOwnership.seams_of(data, state, _player())
+	var seams := RealmBorders.of(data, state).seams_of(_player())
 	assert_gt(seams.size(), 0, "a kingdom with several provinces has seams")
 	var outline_edges: Dictionary = {}
-	for loop: PackedVector2Array in MapOwnership.outline_of(data, state, _player()):
+	for loop: PackedVector2Array in RealmBorders.of(data, state).outline_of(_player()):
 		for i in loop.size():
 			outline_edges[_edge_key(loop[i], loop[(i + 1) % loop.size()])] = true
 	for seg: PackedVector2Array in seams:
@@ -131,10 +132,10 @@ func test_seams_are_shared_edges_inside_the_kingdom() -> void:
 		assert_false(outline_edges.has(_edge_key(seg[0], seg[1])), "seams are never outline edges")
 
 func test_a_transfer_removes_the_moved_provinces_seams_from_the_old_owner() -> void:
-	var before := MapOwnership.seams_of(data, state, _player()).size()
+	var before := RealmBorders.of(data, state).seams_of(_player()).size()
 	var mine := MapOwnership.provinces_of(data, state, _player())
 	MapOwnership.set_owner(data, state, mine[0], _raider(), "raid")
-	assert_lt(MapOwnership.seams_of(data, state, _player()).size(), before)
+	assert_lt(RealmBorders.of(data, state).seams_of(_player()).size(), before)
 
 func _edge_key(a: Vector2, b: Vector2) -> String:
 	var ka := "%d,%d" % [roundi(a.x * 100.0), roundi(a.y * 100.0)]

@@ -177,12 +177,12 @@ static func chain_segments(segments: Array) -> Array:
 ## A kingdom's live outline rings in world metres, smoothed through the
 ## province corners (map_border_smoothing_steps),
 ## closed, and resampled to `step_m` so they drape over the relief.
-static func kingdom_lines(repo: DataRepository, state: GameState, world: Dictionary,
+static func kingdom_lines(repo: DataRepository, borders: RealmBorders, world: Dictionary,
 		kingdom_code: String, step_m: float) -> Array:
 	var steps := int(repo.bal("map_border_smoothing_steps"))
 	var out: Array = []
-	var loops := MapOwnership.outline_of(repo, state, kingdom_code)
-	var pins := MapOwnership.outline_pins(repo, state, kingdom_code)
+	var loops := borders.outline_of(kingdom_code)
+	var pins := borders.outline_pins(kingdom_code)
 	for li in loops.size():
 		var loop: PackedVector2Array = loops[li]
 		if loop.size() < 3:
@@ -250,11 +250,11 @@ static func land_runs(rings: Array, is_water: Callable, probe_m: float, min_poin
 ## shared joints into as few polylines as possible (chain_segments) — one
 ## strip per seam, no overlapping caps at a junction and one unbroken dash —
 ## the province view is always on, so all of them.
-static func seam_lines(repo: DataRepository, state: GameState, world: Dictionary,
+static func seam_lines(repo: DataRepository, borders: RealmBorders, world: Dictionary,
 		step_m: float) -> Array:
 	var out: Array = []
 	for code: String in repo.kingdoms:
-		var segments: Array = MapOwnership.seams_of(repo, state, code)
+		var segments: Array = borders.seams_of(code)
 		for chain: PackedVector2Array in chain_segments(segments):
 			var pts := PackedVector2Array()
 			for p in chain:

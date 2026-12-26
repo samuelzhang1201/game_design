@@ -250,7 +250,7 @@ reason and logs `annexed_from`/`annexed_to`). `MapManors.province_of` and
 `manors_of_province` take the state, and so does everything that counts a
 province's manors — owner, holdings, control, people, `RealmEconomy`'s
 columnar index (rebuilt when the annexations change). A province's live
-outline is `MapOwnership.province_loops`: its pack loops merged with the
+outline is `RealmBorders.province_loops`: its pack loops merged with the
 outline of every cell annexed into or out of it by EDGE PARITY — cells share
 the provinces' exact vertices — so the kingdom border, the seams and the
 political wash redraw with no new art (the map's borders rebuild when

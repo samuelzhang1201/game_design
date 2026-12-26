@@ -538,7 +538,7 @@ static func region_exit(repo: DataRepository, state: GameState, here: Vector2i,
 	var scale := float(MapCoords.metres_per_pack_px(repo))
 	for code: String in region.split("|"):
 		var loops: Array = []
-		for loop: PackedVector2Array in MapOwnership.province_loops(repo, state, code):
+		for loop: PackedVector2Array in RealmBorders.of(repo, state).province_loops(code):
 			var metres := PackedVector2Array()
 			for p: Vector2 in loop:
 				metres.append(p * scale)

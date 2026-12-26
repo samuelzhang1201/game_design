@@ -15,7 +15,8 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   `static func`s that take `(repo: DataRepository, state: GameState, ...)`. They hold
   no state of their own. Exceptions that are instances: `TickEngine` (holds the
   `ActionSystem`, `SuggestionGenerator`, `EventSystem` and the last month's report),
-  `ActionSystem`, `EventSystem`, `SuggestionGenerator`, `StateTx`, and the records
+  `ActionSystem`, `EventSystem`, `SuggestionGenerator`, `StateTx`, `RealmBorders` (the borders of one
+  moment, which another thread may hold), and the records
   `GameState`, `Character`, `Faction`, `MilitaryCohort`, `UnitRoster`, `Rng`, `ActionRequest`,
   `TickReport`.
 - **One class per file**, `class_name` = the file name in PascalCase.
@@ -409,7 +410,7 @@ warm caches and keeps what it built, committed or not. That rests on one rule: a
 bucket's key is everything the answer reads (content hashes), or includes the state
 object. What `work` built is then either right for the live state or never matched
 by it, and no write, commit or rollback has to drop anything.
-The owners: `MapOwnership` (outlines, seams, pins), `MapManors` (annexed provinces, a
+The owners: `RealmBorders` (itself: every outline, seam and pin while nothing moves), `MapManors` (annexed provinces, a
 house's manors, a province's people, who controls a province, the crown's provinces), `TownStores`
 (catchments, nearest towns), `MarketSystem` (route sums), `RealmEconomy` (its whole
 `Cache`, read with `RealmEconomy.layout(repo, state)`), `Hazards` (cell index),
@@ -506,7 +507,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Orders | `action_system` (validate and execute: the dispatch), `action_rule`, `order_cost` and `action_signature` (an order's rows in the tables: what it is, what it always costs, what the council thinks of it), `action_validators` (the per-kind checks, warrants and replays), `action_request`, `court_answer` (what the model answered to a typed order, as `ResponseValidator` lets it in), `order_pipeline`, `order_outcome` (what an order did), `effect` and `change` (one line of it), `order_costs`, `world_ledger`, `world_rules`, `suggestion_generator`, `concern_scanner`, `court_speech` | validating and executing orders; the world ledger |
 | Council and people | `character`, `opinion_drift`, `relationship_graph`, `tie`, `court_ties`, `council_debate`, `council_debates` (who clashes over a decision, the king's ruling), `council_seats` and `seat_candidate` (an empty seat at the council, who may take it and the order that fills it), `knowledge` and `known_fact`, `source_trust`, `claims` and `claim`, `statement` (what a fact holds and a claim asserts), `agent_memory`, `belief`, `character_tools`, `family_losses`, `faction`, `faction_system`, `faction_orders`, `faction_cards` (a faction's page: what the king knows of it) | opinions, relationships, who knows what, the factions |
 | Events and story | `event_system`, `event_effects`, `trigger_dsl`, `story_source`, `story_people`, `location_system`, `chapter_arc`, `chapter_arcs`, `bond` | how the chapter's stories end, random events (`game_story/RANDOM_EVENTS.md`), whom the story keeps through the war, locations, the bond the king gives his council |
-| Territory and map | `map_ownership`, `map_geometry`, `map_terrain`, `map_index`, `map_coords`, `elevation`, `road_graph`, `name_forge`, `azgaar_json`, `map_objects` (labels, descriptions), `map_cards` (the info cards), `line_card` (a card of plain lines), `map_regiments` (the regiments as the map shows them) | who holds what; map math |
+| Territory and map | `map_ownership`, `realm_borders` (what the borders look like), `map_geometry`, `map_terrain`, `map_index`, `map_coords`, `elevation`, `road_graph`, `name_forge`, `azgaar_json`, `map_objects` (labels, descriptions), `map_cards` (the info cards), `line_card` (a card of plain lines), `map_regiments` (the regiments as the map shows them) | who holds what; map math |
 | Manors and economy | `purses` and `purse_month` (the six purses' only writer, and the month's lines), `map_manors` (identity, ownership, land and people, price), `manor_buildings` (buildings, slots, works), `manor_focus` (the chief good, rent, defence, output), `manor_names`, `manor_economy`, `manor_bars` (with `manor_bar` and `manor_figure`), `realm_economy`, `map_economy`, `industry_system`, `workshop_system`, `market_system`, `town_stores` | production, taxes, trade, stores |
 | Houses | `house_book` (what stands between the crown and one house), `house_contract` (purse, dues, regard and memory, press and forgive, what is known of a purse), `house_levies` (whose a regiment is, its service and free days, the house's men at home), `house_summons` (the summons, its answer, the counter-offer) | the houses of the player's realm and their men (`ECONOMY_SYSTEM.md` §4, §5) |
 | Credit and abroad | `crown_loans` (lenders, securities, borrowing, repaying, the month's loans due and defaults, the church), `foreign_realm` (how one realm stands toward the crown), `foreign_courts` (each foreign realm's standing, the band it shows, the lock after its host crosses, gifts, tribute and the reserve it keeps home, plots), `realm_cards` (a realm's page: a foreign realm's standing and orders, the crown's own credit) | the crown's loans and the realms abroad (`ECONOMY_SYSTEM.md` §6, §7) |

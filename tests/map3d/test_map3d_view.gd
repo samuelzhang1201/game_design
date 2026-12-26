@@ -492,7 +492,7 @@ func test_borders_and_seams_are_laid_from_the_live_outlines() -> void:
 	v.activate()
 	var rings: Array = []
 	for code: String in session.kernel.data.kingdoms:
-		rings.append_array(Map3DBorders.kingdom_lines(session.kernel.data, session.kernel.state, WORLD, code,
+		rings.append_array(Map3DBorders.kingdom_lines(session.kernel.data, RealmBorders.of(session.kernel.data, session.kernel.state), WORLD, code,
 			session.kernel.data.bal("map3d_line_step_m")))
 	var expected: PackedVector3Array = Map3DBorders.ribbon_arrays(rings,
 		func(_xz: Vector2) -> float: return 5.0)[Mesh.ARRAY_VERTEX]

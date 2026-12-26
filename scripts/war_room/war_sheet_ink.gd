@@ -96,14 +96,15 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 			(out["coasts"] as Array).append(to_tex(r, k, poly))
 	var kingdoms: Array = repo.kingdoms.keys()
 	kingdoms.sort()
+	var live := RealmBorders.of(repo, state)
 	for kd: String in kingdoms:
 		var loops: Array = []
-		for loop: PackedVector2Array in MapOwnership.outline_of(repo, state, kd):
+		for loop: PackedVector2Array in live.outline_of(kd):
 			if touches(r, loop):
 				loops.append(to_tex(r, k, loop))
 		if not loops.is_empty():
 			(out["borders"] as Array).append({"kingdom": kd, "color": MapPalette.color_of(repo, kd), "loops": loops})
-		for seam: PackedVector2Array in MapOwnership.seams_of(repo, state, kd):
+		for seam: PackedVector2Array in live.seams_of(kd):
 			if touches(r, seam):
 				(out["seams"] as Array).append(to_tex(r, k, seam))
 	# a window keeps what reaches into it: a town's name runs a dozen letters

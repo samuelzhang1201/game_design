@@ -49,8 +49,8 @@ func test_an_empty_set_makes_no_arrays() -> void:
 func test_kingdom_lines_follow_the_live_outline_in_world_metres() -> void:
 	session.run(&"start_campaign", [42])
 	var code := session.kernel.data.resolve_realm("player_realm")
-	var lines: Array = Map3DBorders.kingdom_lines(session.kernel.data, session.kernel.state, WORLD, code, 100.0)
-	var loops: Array = MapOwnership.outline_of(session.kernel.data, session.kernel.state, code)
+	var lines: Array = Map3DBorders.kingdom_lines(session.kernel.data, RealmBorders.of(session.kernel.data, session.kernel.state), WORLD, code, 100.0)
+	var loops: Array = RealmBorders.of(session.kernel.data, session.kernel.state).outline_of(code)
 	assert_eq(lines.size(), loops.size(), "one line per ring")
 	var ring: PackedVector2Array = lines[0]
 	assert_eq(ring[0], ring[ring.size() - 1], "a ring is closed")
@@ -86,8 +86,8 @@ func test_seam_lines_are_fewer_chains_than_segments() -> void:
 	var st := SuiteData.campaign(repo, 7)
 	var segments := 0
 	for code: String in repo.kingdoms:
-		segments += MapOwnership.seams_of(repo, st, code).size()
-	var lines := Map3DBorders.seam_lines(repo, st, WORLD, 150.0)
+		segments += RealmBorders.of(repo, st).seams_of(code).size()
+	var lines := Map3DBorders.seam_lines(repo, RealmBorders.of(repo, st), WORLD, 150.0)
 	assert_lt(lines.size(), segments)
 
 
@@ -101,10 +101,10 @@ func test_a_cusp_keeps_the_ribbons_side() -> void:
 
 func test_seam_lines_cover_every_kingdoms_seams() -> void:
 	session.run(&"start_campaign", [42])
-	var lines := Map3DBorders.seam_lines(session.kernel.data, session.kernel.state, WORLD, 100.0)
+	var lines := Map3DBorders.seam_lines(session.kernel.data, RealmBorders.of(session.kernel.data, session.kernel.state), WORLD, 100.0)
 	var m_per_px: float = WORLD["m_per_px"]
 	for code: String in session.kernel.data.kingdoms:
-		for seg: PackedVector2Array in MapOwnership.seams_of(session.kernel.data, session.kernel.state, code):
+		for seg: PackedVector2Array in RealmBorders.of(session.kernel.data, session.kernel.state).seams_of(code):
 			for end: Vector2 in seg:
 				var target := end * m_per_px
 				var near := INF
@@ -119,7 +119,7 @@ func test_kingdom_lines_do_not_curl() -> void:
 	var repo := SuiteData.repo()
 	var st := SuiteData.campaign(repo, 7)
 	for code: String in repo.kingdoms:
-		for line: PackedVector2Array in Map3DBorders.kingdom_lines(repo, st, WORLD, code, 150.0):
+		for line: PackedVector2Array in Map3DBorders.kingdom_lines(repo, RealmBorders.of(repo, st), WORLD, code, 150.0):
 			var n := line.size()
 			for i in range(1, n - 1):
 				var a := line[i] - line[i - 1]
@@ -131,7 +131,7 @@ func test_kingdom_lines_do_not_curl() -> void:
 
 ## A shared border is ONE curve: each kingdom's copy of a shared
 ## kingdom-kingdom edge lies on the other's, once both sides are pinned and
-## smoothed (MapOwnership.outline_pins).
+## smoothed (RealmBorders.outline_pins).
 ##
 ## A blind "nearest point anywhere on the other ring" scan would ALSO flag
 ## ~150 points on the default pack that sit close to a
@@ -141,7 +141,7 @@ func test_kingdom_lines_do_not_curl() -> void:
 ## 0.02 px, then a gap with NOTHING between 0.02 and 0.1 px before the ~150
 ## junction-adjacent false positives start (0.1 px up to the 3 px scan
 ## radius). So this matches the ACTUAL shared raw edge between two kingdoms'
-## outlines (the same edge-key walk `MapOwnership._merge_loops` and the
+## outlines (the same edge-key walk `RealmBorders.__merge_loops` and the
 ## probe's own divergence check use) and compares that edge's two smoothed
 ## copies directly — 323 shared kingdom-kingdom edges on the default pack.
 func test_shared_borders_draw_one_curve() -> void:
@@ -154,8 +154,8 @@ func test_shared_borders_draw_one_curve() -> void:
 	# regardless of which kingdom's ring walked it forward or backward.
 	var copies: Dictionary = {}
 	for code: String in repo.kingdoms:
-		var loops := MapOwnership.outline_of(repo, st, code)
-		var pins := MapOwnership.outline_pins(repo, st, code)
+		var loops := RealmBorders.of(repo, st).outline_of(code)
+		var pins := RealmBorders.of(repo, st).outline_pins(code)
 		for li in loops.size():
 			var loop: PackedVector2Array = loops[li]
 			if loop.size() < 3:
@@ -248,7 +248,7 @@ func test_no_kingdoms_band_falls_into_its_holes() -> void:
 	session.run(&"start_campaign", [42])
 	var holes := 0
 	for code: String in session.kernel.data.kingdoms:
-		var own := Map3DBorders.kingdom_lines(session.kernel.data, session.kernel.state, WORLD, code, 500.0)
+		var own := Map3DBorders.kingdom_lines(session.kernel.data, RealmBorders.of(session.kernel.data, session.kernel.state), WORLD, code, 500.0)
 		var turned := Map3DBorders.inward_rings(own)
 		for i in own.size():
 			var probe := ((own[i] as PackedVector2Array)[0] + (own[i] as PackedVector2Array)[1]) * 0.5

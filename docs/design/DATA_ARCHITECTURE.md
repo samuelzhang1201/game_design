@@ -40,7 +40,7 @@ flowchart TB
 | L0 上游原料 | Azgaar 地图 JSON、提示词库、生成的原图、Tripo 原始模型、裁决 | `assets/maps/model_wip/<id>/*Full*.json`、`docs/references/`、`assets/3D/model_wip/`、`assets/2D/model_wip/`、`assets/maps/model_wip/`（git 忽略） | 人和外部工具 | 重新导入或重新安装 |
 | L1 定义层 | 规则和内容：所有数值、表、地图包、故事文本、美术 | `data/`、`data/maps/<id>/`、`assets/`、`game_story/` | 人、导入器、安装脚本、构建脚本 | 多数只要重启游戏；3D 外观相关的要重建世界（§6） |
 | L2 状态层 | 一局游戏此刻的样子 | `GameState`（`scripts/kernel/game_state.gd`）、`Character` | 只有内核（`Kernel` 经 `ActionSystem` / `TickEngine` / `WorldLedger`） | 新字段要进 `to_dict` / `from_dict` |
-| L3 派生层 | 由 L1 + L2 算出来、可丢弃的结果 | `RealmEconomy` 缓存、`Intel`、`Ledger.galaxy`、`MapOwnership` 的边界线、3D 图层 | 内核和视图 | 不用管，输入变了自动重算 |
+| L3 派生层 | 由 L1 + L2 算出来、可丢弃的结果 | `RealmEconomy` 缓存、`Intel`、`Ledger.galaxy`、`RealmBorders` 的边界线、3D 图层 | 内核和视图 | 不用管，输入变了自动重算 |
 | L4 输出 | 玩家看到的和存下来的 | 界面、3D 地图、新闻条、信件、存档 JSON、`TickReport` | 界面层（只读状态） | — |
 
 ---
@@ -296,7 +296,7 @@ LEDGER 星图（`Ledger.galaxy`）同样只画认知：官员报给你的数字�
 - **改了什么**：`MANOR_BUY` 买下一个只和本国接壤的外国庄园。状态里写入：`manor_owner`（新主人）、`manor_province`（并入接壤省份中税收最高的那个）、`manor_log`（带理由）。钱从**国库**付。
 - **怎么传导**：
   1. `MapManors.province_of` 现在把这个格子算进本国省份。
-  2. `MapOwnership.province_loops` 按边的奇偶把格子并进省界，于是**国界、省界缝线、王国色带都重画**。
+  2. `RealmBorders.province_loops` 按边的奇偶把格子并进省界，于是**国界、省界缝线、王国色带都重画**。
   3. 原省份和新省份的 `manors_of_province` 都变了，两省的缓存键都变，两省重算。人口按面积 × 地价重新分配，省内人口总和仍然精确。
   4. 如果这让某个家族在该省持有的庄园最多，`MapManors.controller_of` 会翻转，**受控省份集合**随之变化，于是"领主钱袋全额 / 王室抽成 200‰"的划分也变。
   5. 受控省份在 `Intel` 里升为 `full`：这个省的卡片从文字档变成精确数字。
