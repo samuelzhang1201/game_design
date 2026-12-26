@@ -508,6 +508,9 @@ func test_a_province_and_a_realm_are_titled_in_the_players_language() -> void:
 		assert_null(latin.search(said.trim_prefix(prov.label)), said)
 	for realm: Kingdom in repo.kingdoms.values():
 		assert_null(latin.search(Words.text(repo, null, MapObjects.realm_title(repo, realm.code)).trim_prefix(realm.label)))
+	var rebels := repo.resolve_realm("rebel_realm")
+	assert_eq(Words.text(repo, null, MapObjects.realm_title(repo, rebels)), "叛军")
+	assert_eq(Words.text(repo, null, Msg.make("card.army.regiment_of", {"kingdom": rebels})).contains("叛军"), true)
 
 
 ## Every diplomatic stance the data uses has its words (Intel.STANCE_WORDS):
@@ -521,11 +524,14 @@ func test_every_stance_code_has_its_word() -> void:
 	assert_eq(missing, [], "stances with no words")
 
 
-## Invariant 5 holds for the tables too: no line names a kingdom.
+## Invariant 5 holds for the tables too: no line names a kingdom. The one line that may say "Rebel Lords" is
+## that realm's own name (map.realm.*), mirrored from the map pack.
 func test_no_line_names_a_kingdom() -> void:
 	var table := _table()
 	for k: String in table:
 		for kingdom: Kingdom in repo.kingdoms.values():
+			if kingdom.words_key != "" and k == kingdom.line_of("label"):
+				continue
 			var name := kingdom.label.to_lower()
 			assert_false(name != "" and String(table[k]).to_lower().contains(name), "%s names %s" % [k, kingdom.label])
 

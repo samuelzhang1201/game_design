@@ -348,7 +348,7 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		"flow":
 			return text(data, null, data.ledger_governance[id].named()) if data.ledger_governance.has(id) else id
 		"kingdom":
-			return MarketSystem.label_of(data, id)
+			return realm_name(data, id)
 		"market":
 			return data.burg_label(data.market_towns.get(id, ""))
 		"town":
