@@ -213,6 +213,8 @@ static func __add_cells(row: Object, out: Array) -> void:
 		var held: Variant = row.get(field)
 		if held is Object:
 			__add_cells(held, out)
+		elif __holds_objects(held):
+			out.append_array(__cells(held))
 		else:
 			out.append(held)
 
