@@ -76,6 +76,8 @@ var _shown_province := ""
 ## The page shown (a house's, a realm's or a faction's), null while the panel shows
 ## anything else (_clear and _close_panel forget it).
 var _page: MapTarget
+## Who was at court and who was held (__whereabouts) as the page was drawn.
+var __people_were := 0
 ## The shown regiment as the map selected it, with the units selected with it (the army
 ## block's FORM ARMY reads them; a group change draws the card again).
 var _army: MapTarget
@@ -136,6 +138,10 @@ func _ready() -> void:
 	# Nothing is selected when a screen opens: the card is closed and the
 	# column shows its own content.
 	_close_panel()
+	# A page names people by where they are, and the king moves them from their own pages.
+	session.on(&"revision", func() -> void:
+		if _page != null and __people_were != __whereabouts():
+			show_page(_page))
 
 
 ## The card as the game makes it: its scene.
@@ -276,6 +282,12 @@ func show_page(target: MapTarget) -> void:
 		MapTarget.Kind.FACTION: card = FactionCards.card(data, state, target.code)
 	show_card(card)
 	_page = target if card != null else null
+	__people_were = __whereabouts()
+
+
+## A figure that changes when somebody leaves the court, comes back, or is held or let go.
+func __whereabouts() -> int:
+	return session.kernel.state.characters.values().map(func(who: Character) -> Array: return who.flags).hash()
 
 
 func show_house(family: String) -> void:

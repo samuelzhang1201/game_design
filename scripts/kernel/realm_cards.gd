@@ -4,7 +4,7 @@ extends RefCounted
 ## a FactCard of kind "realm", its orders each validated. A foreign realm's page says how it
 ## stands with the crown and offers a gift, a tribute and a loan from it; the
 ## player's own realm's page is the crown's credit: its open loans, the guilds'
-## stock, the aids. Read only.
+## stock, the aids; and whom the king holds. Read only.
 
 ## The page of a kingdom, for the value that names it (a card's stance): the
 ## player's own, or a foreign realm with a record; null for one without a page.
@@ -67,7 +67,8 @@ static func __fill_foreign(page: FactCard, repo: DataRepository, state: GameStat
 ## The crown's own realm: what it owes in all, each open loan a row (its
 ## lender, what is owed, its term, its security), what the guilds can still
 ## lend; its orders the gifts of the king's own gold (gift_actions), the relief for the people, a loan from the guilds, the aids of the knighting and of
-## no custom, and the repayment of each open loan.
+## no custom, and the repayment of each open loan. Last, everybody in the king's cells, each leading
+## to their own page: the one place to find a prisoner who has no house.
 static func __fill_own(page: FactCard, repo: DataRepository, state: GameState) -> void:
 	page.say("owed", __gold(CrownLoans.owed_total(state)))
 	page.actions = gift_actions(repo, state)
@@ -87,6 +88,8 @@ static func __fill_own(page: FactCard, repo: DataRepository, state: GameState) -
 			"security": RealmLetters.security_said(loan.security)}))
 		page.actions.append(repay_action(loan))
 	page.say("guild_stock", __gold(CrownLoans.can_lend(repo, state, CrownLoans.GUILDS)))
+	for who in Punishments.in_cells(state):
+		page.say("in_cells", Msg.person(who), MapTarget.person(who))
 
 ## The gifts of the king's own gold to the treasury: a step of own_gold_gift_step, and all he has. An
 ## empty purse still shows the step, and its validation says why.
