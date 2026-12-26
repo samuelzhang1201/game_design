@@ -12,6 +12,7 @@ var enforced_by := ""      ## TriggerDsl; while it holds, its houses pay their d
 var bargain_after := ""    ## the stage whose beat tells the king what it wants; he can deal with it from then on
 var axis := ""             ## what the grievance is about, one of AuthoredPerson.AXES; "" for one of the story's
 var side := 0              ## and which way those lean who have it, 1 or -1
+var least := 0             ## how heavy it has to be: points of a minister's opinion (Grievances.weight)
 
 
 static func of(line: CsvLine) -> FactionRule:
@@ -24,6 +25,7 @@ static func of(line: CsvLine) -> FactionRule:
 	out.bargain_after = line.text("bargain_after")
 	out.axis = line.text("axis")
 	out.side = line.whole("side") if out.axis != "" else 0
+	out.least = line.whole("least") if out.axis != "" else 0
 	return out
 
 

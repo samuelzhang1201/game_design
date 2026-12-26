@@ -61,7 +61,6 @@ faction_leave_commitment,25,a member below this leaves; the leader never does
 faction_join_max_loyalty,45,only a person of at most this loyalty is drawn in
 faction_join_min_ambition,45,only a person of at least this ambition is drawn in
 grievance_months,12,how many months back a minister counts what the king's decisions did to him on one axis (Grievances)
-grievance_least,10,"a grievance is so many points of his opinion lost on that axis in those months, what pleased him there counted against it"
 grievance_max_opinion,0,nobody whose opinion of the king is above this stands up for a grievance
 grievance_lean,20,somebody without a seat shares a grievance only if his own views lie that way by so much
 faction_found_from_tick,17,no faction forms by itself before this month: its petition would come among the scenes of the Duke's party

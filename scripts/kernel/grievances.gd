@@ -27,13 +27,13 @@ static func leaning(state: GameState, who: String, axis: String, side: int) -> i
 	return int((state.characters[who] as Character).ideology.get(axis, 0)) * side
 
 
-## Whether `who` thinks little enough of the king to stand up for a grievance on `side` of `axis`, and has
-## it: a minister by what the decisions did to him, `grievance_least` or more; anybody else, whom they do
+## Whether `who` thinks little enough of the king to stand up for the grievance of the faction `rule`, and
+## has it: a minister by what the decisions did to him, `rule.least` or more; anybody else, whom they do
 ## not move, by leaning that way by `grievance_lean` or more.
-static func has(repo: DataRepository, state: GameState, who: String, axis: String, side: int) -> bool:
+static func has(repo: DataRepository, state: GameState, who: String, rule: FactionRule) -> bool:
 	var c: Character = state.characters[who]
 	if c.opinion > int(repo.bal("grievance_max_opinion")):
 		return false
 	if c.seat == "":
-		return leaning(state, who, axis, side) >= int(repo.bal("grievance_lean"))
-	return leaning(state, who, axis, side) > 0 and weight(repo, state, who, axis) >= int(repo.bal("grievance_least"))
+		return leaning(state, who, rule.axis, rule.side) >= int(repo.bal("grievance_lean"))
+	return leaning(state, who, rule.axis, rule.side) > 0 and weight(repo, state, who, rule.axis) >= rule.least

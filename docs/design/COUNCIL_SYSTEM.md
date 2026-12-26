@@ -308,13 +308,13 @@ Both spend from `order_costs.csv` as every order does: the bargain 2 influence, 
 
 *Built (`Grievances`, `FactionFounding`, #1247).*
 
-**A grievance** is what the king's own decisions have cost him with a minister on one axis. Every decision that moves a minister leaves its axis in the reason; over the last 12 months the losses on an axis are summed and what pleased him there is taken off. At 10 points or more, held by somebody who thinks no better of the king than 0, it is a grievance, and which way the minister leans on that axis says which. Somebody without a seat is moved by no decision: he shares a grievance if his views lie that way by 20 or more and he thinks no better of the king.
+**A grievance** is what the king's own decisions have cost him with a minister on one axis. Every decision that moves a minister leaves its axis in the reason; over the last 12 months the losses on an axis are summed and what pleased him there is taken off. Once it is as heavy as the faction's row asks (`least`: 40 points for the peace party, 10 for the others), held by somebody who thinks no better of the king than 0, it is a grievance, and which way the minister leans on that axis says which. Somebody without a seat is moved by no decision: he shares a grievance if his views lie that way by 20 or more and he thinks no better of the king.
 
-**It forms** at the month's end, once two share a grievance and stand in no faction. One of them has to be a minister whose loyalty is at most 50 and whose ambition is at least 45: he founds it and leads it, the one who will go farthest where several could. Whoever stands with him needs neither: to sign a petition is no treason, and these factions never go past obstruction. Somebody without a seat needs a tie to the founder. A founder of the king's blood (`kin_of_king`), or one whom nothing stops (`amb_ruthless`), does it alone.
+**It forms** at the month's end, once two share a grievance and stand in no faction. One of them has to be a minister whose loyalty is at most 50 and whose ambition is at least 45: he founds it and leads it, the one who will go farthest where several could. Whoever stands with him needs neither: to sign a petition is no treason, and these factions never go past obstruction. Somebody without a seat needs a tie to the founder, and nobody signs from a cell. A founder of the king's blood (`kin_of_king`), or one whom nothing stops (`amb_ruthless`), does it alone.
 
 | Faction | Its grievance | What it asks for | Who, in measured reigns |
 |---|---|---|---|
-| the peace party (`war_weary`) | too much war | the guilds' charter | the Steward, with the Chaplain or the Queen |
+| the peace party (`war_weary`) | too much war: the heaviest, since nearly every king makes some, so that it comes to the one who hardly stops | the guilds' charter | the Steward, with the Chaplain or the Queen |
 | the party of the crown's rights (`crown_rights`) | the crown gives its rights away | severity of justice at 4 | the Spymaster, with the Chaplain, under a king who forgives his lords their dues |
 | the party of the old liberties (`old_liberties`) | the crown takes too much | severity of justice at 2 | the Marshal, with Lord Edgar, under a hard king; while the Duke's party stands it draws them in first |
 | the toll party (`lords_burden`) | the lords pay for everything | the tariff at 1 | the Marshal, with Lord Edgar |
@@ -327,7 +327,7 @@ Nobody was found to have a grievance about the Church, and of too little war the
 
 **It is over** when it has what it asked for, when its leader thinks well of the king again (15), when nobody stands with its leader any more, and like every faction when the leader is gone. One whose demand is met already does not form.
 
-The numbers are the `grievance_*` and `faction_found_*` rows of `data/council/balance.csv` *(tune)*.
+The other numbers are the `grievance_*` and `faction_found_*` rows of `data/council/balance.csv` *(tune)*.
 
 ### Open revolt
 

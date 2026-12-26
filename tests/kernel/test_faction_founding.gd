@@ -28,7 +28,7 @@ func before_each() -> void:
 
 
 ## The king's decision has cost him `points` with `who` on `axis`, and `who` thinks nothing of him.
-func __wrong(who: String, axis: String, points := 20) -> void:
+func __wrong(who: String, axis: String, points := 45) -> void:
 	var c: Character = s.characters[who]
 	c.opinion = -10 + points
 	c.change_opinion(-points, Msg.make(OpinionDrift.REASON, {"label": "the levy", "stance": "opposes", "axis": axis}), s.tick)
@@ -57,14 +57,18 @@ func __reason_over(faction: String) -> String:
 
 
 func test_a_grievance_is_what_a_year_of_decisions_took_on_one_axis() -> void:
-	__wrong(STEWARD, "militarism", 12)
-	assert_eq(Grievances.weight(data, s, STEWARD, "militarism"), 12)
+	var rule := data.factions[WEARY]
+	__wrong(STEWARD, "militarism", 42)
+	assert_eq(Grievances.weight(data, s, STEWARD, "militarism"), 42)
 	assert_eq(Grievances.weight(data, s, STEWARD, "centralism"), 0)
-	assert_true(Grievances.has(data, s, STEWARD, "militarism", -1))
-	assert_false(Grievances.has(data, s, STEWARD, "militarism", 1), "she wants no more war than there is")
+	assert_true(Grievances.has(data, s, STEWARD, rule))
+	var other := FactionRule.new()
+	other.axis = rule.axis
+	other.side = -rule.side
+	assert_false(Grievances.has(data, s, STEWARD, other), "she wants no more war than there is")
 	__wrong(STEWARD, "militarism", -5)
-	assert_eq(Grievances.weight(data, s, STEWARD, "militarism"), 7, "what pleased her counts against it")
-	assert_false(Grievances.has(data, s, STEWARD, "militarism", -1))
+	assert_eq(Grievances.weight(data, s, STEWARD, "militarism"), 37, "what pleased her counts against it")
+	assert_false(Grievances.has(data, s, STEWARD, rule))
 	s.tick += int(data.bal("grievance_months"))
 	assert_eq(Grievances.weight(data, s, STEWARD, "militarism"), 0, "and a year heals it")
 
@@ -72,7 +76,7 @@ func test_a_grievance_is_what_a_year_of_decisions_took_on_one_axis() -> void:
 func test_nobody_who_thinks_well_of_the_king_has_one() -> void:
 	__wrong(STEWARD, "militarism")
 	s.characters[STEWARD].opinion = 1
-	assert_false(Grievances.has(data, s, STEWARD, "militarism", -1))
+	assert_false(Grievances.has(data, s, STEWARD, data.factions[WEARY]))
 
 
 func test_two_who_share_a_grievance_found_a_faction() -> void:
@@ -107,6 +111,10 @@ func test_somebody_without_a_seat_stands_with_his_kin() -> void:
 	__found()
 	assert_eq(s.factions.size(), 0, "he thinks well of the king")
 	s.characters[EDGAR].opinion = -5
+	(s.characters[EDGAR] as Character).hold(true)
+	__found()
+	assert_eq(s.factions.size(), 0, "he is in a cell")
+	(s.characters[EDGAR] as Character).hold(false)
 	__found()
 	assert_eq(s.factions["lords_burden"].member_ids(), [EDGAR, MARSHAL] as Array[String])
 
@@ -192,6 +200,7 @@ func test_every_faction_that_forms_by_itself_is_whole() -> void:
 		assert_eq(rule.leader, "", faction)
 		assert_has(AuthoredPerson.AXES, rule.axis, faction)
 		assert_eq(absi(rule.side), 1, faction)
+		assert_gt(rule.least, 0, faction)
 		assert_eq(rule.stage_cap, data.faction_stages["obstruction"].rank, faction)
 		var beats := data.faction_beats.filter(func(beat: FactionBeat) -> bool: return beat.faction_id == faction)
 		assert_eq(beats.map(func(beat: FactionBeat) -> String: return beat.stage), [rule.bargain_after], faction)

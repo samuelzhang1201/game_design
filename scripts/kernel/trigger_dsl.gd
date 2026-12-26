@@ -69,7 +69,7 @@ static func _clause(c: String, state: GameState, data: DataRepository, figures: 
 	if c == "loan_renewable":
 		return CrownLoans.renewable(data, state, CrownLoans.to_call(state))
 	if c == "faction_scene_waits":
-		return FactionSystem.scene_waits(data, state)
+		return FactionSystem.scene_waits(data, state, true)
 	if c.begins_with("season="):
 		return state.season() == c.substr(7)
 	if c.begins_with("year>="):
