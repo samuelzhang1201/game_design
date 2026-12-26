@@ -43,7 +43,7 @@ static func repo() -> DataRepository:
 static func loaded() -> DataRepository:
 	if _pristine == null:
 		_pristine = DataRepository.load_all("res://data")
-	DataRepository.forget_derived()  # the last tests' copies' caches, else the run holds them all
+	_pristine.forget_derived()  # the colours and pictures of the last tests' copies, else the run holds them all
 	var out := _copy(_pristine)
 	out.balance["frame_share_ms"] = 0.0
 	_install_grids(out)
@@ -76,8 +76,8 @@ static func with_standoff(data: DataRepository) -> DataRepository:
 
 
 ## The pack's two march grids (land and water-open) are read and their A*
-## built once per run, not once per test: forget_derived dropped them with the
-## rest, and each test that asks a courier for a road would read the PNG and
+## built once per run, not once per test: what a copy works out goes with
+## it, and each test that asks a courier for a road would read the PNG and
 ## build the grid again (~200 ms). The grid is geometry only; the road graph
 ## on it (costs from road_speed, which a test may tune) is built per test.
 static func _install_grids(data: DataRepository) -> void:
@@ -182,7 +182,7 @@ static func clear_campaigns() -> void:
 
 
 ## One hash over every table the repository holds. Memos (`*_cache`, such as
-## WorldLedger's schema_cache) are left out: they fill as a test reads, so the
+## the repository's derived_cache) are left out: they fill as a test reads, so the
 ## same data would hash differently after each test's first reads and never hit.
 static func content_hash(data: DataRepository) -> int:
 	var h := 0

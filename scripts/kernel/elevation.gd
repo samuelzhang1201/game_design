@@ -3,27 +3,6 @@ extends RefCounted
 ## Height as numbers: the pack's CELL height in metres, the supply tier it
 ## falls in, and the named high and low points. Pure and deterministic;
 ## the 3D mesh's synthesized ridges are look only and never enter here.
-## Caches are per pack, forgotten by MapPackLoader.load_map.
-
-static var _landmarks: Array = []
-static var _landmarks_map := ""
-static var _landmarks_computed := false
-
-
-static func forget() -> void:
-	_landmarks = []
-	_landmarks_map = ""
-	_landmarks_computed = false
-
-
-## Test seam: the pack id the landmark cache holds, "" when it has never
-## been computed (or was just forgotten) — so a test can tell a real
-## recompute from a cache hit without a counter. Recomputing landmarks()
-## and finding the same map id here proves nothing new ran only together
-## with a side effect (an override, a balance change) that a fresh compute
-## would have picked up and a cache hit would not.
-static func computed_for() -> String:
-	return _landmarks_map if _landmarks_computed else ""
 
 
 ## Whole metres above the waterline of an Azgaar height (negative under it).
@@ -130,8 +109,9 @@ static func local_edge_m(repo: DataRepository, id: int) -> int:
 ## Every landmark of the pack, biggest prominence first (ties by cell id),
 ## named; cached per pack.
 static func landmarks(repo: DataRepository) -> Array:
-	if _landmarks_computed and _landmarks_map == repo.map_id:
-		return _landmarks
+	var kept := repo.derived_cache.bucket(&"elevation")
+	if kept.has("landmarks"):
+		return kept["landmarks"]
 	var e := extremes(repo.cells)
 	var out: Array = []
 	var floor_m := int(repo.bal("landmark_min_prominence_m"))
@@ -149,9 +129,7 @@ static func landmarks(repo: DataRepository) -> Array:
 			return int(a["cell"]) < int(b["cell"])
 		return a["prominence"] > b["prominence"])
 	_name_all(repo, out)
-	_landmarks = out
-	_landmarks_map = repo.map_id
-	_landmarks_computed = true
+	kept["landmarks"] = out
 	return out
 
 

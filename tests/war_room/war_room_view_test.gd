@@ -12,7 +12,6 @@ var view: WarRoomView
 func before_each() -> void:
 	repo = SuiteData.repo()
 	state = SuiteData.campaign(repo, 42)
-	WarSheets.forget()
 	view = load("res://scenes/war_room/war_room.tscn").instantiate()
 	view.set_anchors_preset(Control.PRESET_TOP_LEFT)  # a sized view, not one stretched to its parent
 	view.size = Vector2(1000, 600)

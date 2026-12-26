@@ -187,7 +187,7 @@ func test_host_bars_and_summary_use_only_received_remote_readings() -> void:
 	var code := String(session.kernel.state.battles[0].def.units[0])
 	var strength_path := "military.kingdoms.%s.strength" % session.kernel.data.resolve_realm("player_realm")
 	session.kernel.data.world_schema.append(SuiteData.filled(WorldField.new(), {"path": strength_path, "type": "int"}))
-	session.kernel.data.schema_cache.clear()
+	session.kernel.data.derived_cache.drop(&"world_ledger")
 	session.fixture(func(s: GameState) -> void: s.world[strength_path] = 777)
 	var panel := MilitaryPanel.create()
 	add_child_autofree(panel)

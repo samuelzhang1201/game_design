@@ -22,7 +22,6 @@ func before_each() -> void:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
 	for g in repo.army_town_reach:
 		repo.army_town_reach[g] = 0.0       # no town's reach in the way of a halt point
-	Weather.forget()
 
 
 func _pace(km: int) -> void:
@@ -259,7 +258,6 @@ func test_a_column_goes_through_a_friend_in_camp_where_there_is_no_way_round() -
 	assert_eq(_at(s, ids[1]), o + Vector2i(20000, 0), "it gets where it was sent")
 	assert_false(_entry(s, ids[1]).march.holds("road_blocked_by"))
 	assert_eq(_at(s, ids[0]), o + Vector2i(10000, 0), "and the friend's camp stays where it was")
-	MarchPath.forget()
 
 
 ## A regiment among the camps by the capital, sent off on the first day: the ring round them all
@@ -267,7 +265,6 @@ func test_a_column_goes_through_a_friend_in_camp_where_there_is_no_way_round() -
 ## promised count that way round.
 func test_a_regiment_marches_out_from_among_its_own_sides_camps() -> void:
 	var repo2 := Play.open_on_invasion(SuiteData.repo())
-	Weather.forget()
 	var engine := TickEngine.new(repo2)
 	for code: String in ["kelvarn_6th_walbover_regiment_archers", "kelvarn_1st_heavy_walbover_heavy"]:
 		var s := SuiteData.campaign(repo2, 42)
@@ -336,7 +333,6 @@ func test_of_two_columns_waiting_on_each_other_the_later_code_gives_way() -> voi
 	assert_true(line.contains("blocked"), line)
 	assert_false(line.contains("{"), line)
 	assert_eq(_entry(s, a).order, ArmySystem.ORDER_MARCH, "the earlier keeps its order")
-	MarchPath.forget()
 
 
 ## --- an enemy is never gone round ---------------------------------------------
@@ -629,7 +625,6 @@ func test_spawn_stacks_when_the_rule_is_off() -> void:
 ## day inside their clearance.
 func test_the_invasion_keeps_every_pair_clear_each_day_across_a_save() -> void:
 	var repo2 := Play.open_on_invasion(SuiteData.repo())
-	Weather.forget()
 	var engine := TickEngine.new(repo2)
 	var s := Play.opened_summoned(repo2, engine)
 	var worst := 1.0e9
@@ -673,7 +668,6 @@ func test_each_seed_establishes_a_siege_with_only_physically_deployed_columns() 
 	for seed_value in [11, 42, 7]:
 		var repo2 := Play.open_on_invasion(SuiteData.repo())
 		repo2.balance["ai_think_days"] = 999.0
-		Weather.forget()
 		var engine := TickEngine.new(repo2)
 		var s := Play.opened_summoned(repo2, engine, seed_value)
 		while s.absolute_day() <= Play.first_appear(repo2):

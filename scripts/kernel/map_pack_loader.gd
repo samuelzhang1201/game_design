@@ -22,7 +22,7 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 	repo.borders.clear()
 	repo.province_borders.clear()
 	repo.provinces_by_id.clear()
-	DataRepository.forget_derived()
+	repo.forget_derived()
 	repo.routes.clear()
 	repo.rivers.clear()
 	repo.markers.clear()
@@ -49,7 +49,6 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 	repo.production.clear()
 	repo.deals.clear()
 	repo.raid_hosts.clear()
-	MarketSystem.forget()
 	if not __load_places(repo, dir):
 		return false
 	if not repo.load_if_present(dir + "/political/borders.csv", ["kingdom_code", "loop", "points"],

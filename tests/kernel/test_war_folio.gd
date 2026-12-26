@@ -12,7 +12,6 @@ var code := ""
 func before_each() -> void:
 	repo = SuiteData.repo()
 	state = SuiteData.campaign(repo, 42)
-	WarSheets.forget()
 	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if not r.is_naval and ArmyRoute.base_pace_km(repo, r) > 0 \
 				and r.infantry > 0:

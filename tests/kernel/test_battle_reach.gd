@@ -119,7 +119,6 @@ func test_a_pursuit_that_cannot_close_ends_the_battle() -> void:
 	while not ended and days < 10:
 		ended = _day(f)
 		days += 1
-	MarchPath.forget()
 	assert_eq(_at(f, f.a), Vector2i(4900, 0), "water between them")
 	assert_true(ended, "a battle nobody can fight is not kept")
 	assert_eq(days, int(f.repo.bal("battle_quiet_end_days")) + 1, "ended once it stood quiet")

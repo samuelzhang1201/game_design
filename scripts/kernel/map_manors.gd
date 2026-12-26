@@ -55,15 +55,6 @@ class Purchase:
 		return purchase
 
 
-## Per-repo caches of the geometry that never changes: the manors of each
-## province and each cell's weight. Dropped by invalidate(). What depends on
-## a state (annexations, a house's manors, a province's people) is cached on
-## the state (StateCache, bucket &"map_manors"), keyed by what it reads.
-static var _cache: Dictionary = {}
-
-static func invalidate() -> void:
-	_cache.clear()
-
 ## One of the state's map_manors caches (a throwaway one with no state).
 static func _state_cache(state: GameState, name: String) -> Dictionary:
 	var bucket := StateCache.of(state, &"map_manors")
@@ -71,11 +62,14 @@ static func _state_cache(state: GameState, name: String) -> Dictionary:
 		bucket[name] = {}
 	return bucket[name]
 
+## The geometry that never changes (the manors of each province, each cell's weight), kept on the
+## repository. What depends on a state (annexations, a house's manors, a province's people) is
+## kept on the state, under the same name and keyed by what it reads.
 static func repo_cache(repo: DataRepository) -> Dictionary:
-	var key := repo.get_instance_id()
-	if not _cache.has(key):
-		_cache[key] = {"by_province": {}, "weight": {}, "area": {}}
-	return _cache[key]
+	var kept := repo.derived_cache.bucket(&"map_manors")
+	if kept.is_empty():
+		kept.merge({"by_province": {}, "weight": {}, "area": {}})
+	return kept
 
 # ---- identity ---------------------------------------------------------------
 

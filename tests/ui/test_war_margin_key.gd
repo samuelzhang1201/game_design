@@ -13,7 +13,6 @@ var key: WarMarginKey
 func before_each() -> void:
 	repo = SuiteData.repo()
 	state = SuiteData.campaign(repo, 42)
-	WarSheets.forget()
 	view = load("res://scenes/war_room/war_room.tscn").instantiate()
 	view.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	view.size = Vector2(1000, 600)

@@ -12,22 +12,12 @@ var s: GameState
 var realm: String
 
 
-func before_all() -> void:
-	RoadGraph.forget()
-
-
-func after_all() -> void:
-	RoadGraph.forget()
-	Weather.forget()
-
-
 func before_each() -> void:
 	repo = SuiteData.repo()
 	s = SuiteData.campaign(repo, 42)
 	realm = repo.resolve_realm("player_realm")
 	s.metrics["treasury"] = 5000.0
 	s.missives = []
-	Weather.forget()
 
 
 ## The law letters on the board, oldest first.

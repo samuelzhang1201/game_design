@@ -32,7 +32,6 @@ func _repo() -> DataRepository:
 		"orphan:iron": SuiteData.filled(TownOutput.new(), {"burg_code": "orphan", "good_code": "iron", "units": 99.0}),
 		"ghost:iron": SuiteData.filled(TownOutput.new(), {"burg_code": "ghost", "good_code": "iron", "units": 99.0}),
 	}
-	MapEconomy.forget()
 	return r
 
 func test_a_province_sums_the_burgs_inside_it() -> void:

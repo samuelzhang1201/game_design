@@ -168,7 +168,6 @@ func test_hand_derived_route_chooses_reachable_side_and_rejects_severed_ground()
 		slopes[y * 20 + 7] = MarchPath.WATER
 	MarchPath.use(repo, MarchPath.build(repo, 20, 20, 100, slopes))
 	assert_eq(BattleTaskSystem.flank_route(repo, Vector2i(500, 1000), known), [])
-	MarchPath.forget()
 
 
 func test_unseen_position_and_facing_cannot_change_known_route_or_search() -> void:

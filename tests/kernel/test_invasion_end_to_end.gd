@@ -34,7 +34,6 @@ var repo: DataRepository
 
 func before_each() -> void:
 	repo = Play.open_on_invasion(SuiteData.repo())
-	Weather.forget()
 
 
 ## --- the scenarios ------------------------------------------------------------
@@ -72,7 +71,6 @@ func _prepare(scenario: String) -> String:
 		SuiteData.only_tier(repo, "defender_routed")
 	if scenario == "strong":
 		repo.burgs[town].features = ["walls", "citadel"]
-		ArmyTerrain.forget_grids()
 		repo.balance["ai_think_days"] = 999.0
 	return town
 
@@ -458,7 +456,6 @@ func _stormed(units: int, walls: bool) -> Dictionary:
 	SuiteData.with_standoff(repo)
 	if not walls:
 		repo.burgs[town].features = []
-		ArmyTerrain.forget_grids()
 	var garrison := _garrison("strong").slice(0, units)
 	var engine := TickEngine.new(repo)
 	var s := Play.opened_summoned(repo, engine)

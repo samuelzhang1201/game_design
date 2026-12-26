@@ -7,17 +7,8 @@ const SuiteData := preload("res://tests/suite_data.gd")
 var repo: DataRepository
 
 
-func before_all() -> void:
-	RoadGraph.forget()
-
-
 func before_each() -> void:
 	repo = SuiteData.repo()
-	Weather.forget()
-
-
-func after_all() -> void:
-	RoadGraph.forget()
 
 
 func _marcher() -> Unit:

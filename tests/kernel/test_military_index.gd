@@ -106,5 +106,5 @@ func test_pick_skips_the_taken_in_the_same_order() -> void:
 			continue
 		var second := MilitaryCommanders.pick(repo, s, realm, arm, {first: true})
 		assert_ne(second, first, arm)
-		repo.commander_order_cache = {}
+		repo.derived_cache.drop(&"military_commanders")
 		assert_eq(MilitaryCommanders.pick(repo, s, realm, arm, {first: true}), second, arm + ": the memo agrees with a fresh sort")

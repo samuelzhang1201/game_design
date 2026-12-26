@@ -15,7 +15,6 @@ var repo: DataRepository
 
 func before_each() -> void:
 	repo = Play.open_on_invasion(SuiteData.repo())
-	Weather.forget()
 
 
 ## --- helpers ----------------------------------------------------------------

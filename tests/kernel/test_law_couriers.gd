@@ -11,20 +11,11 @@ var s: GameState
 var realm: String
 
 
-func before_all() -> void:
-	RoadGraph.forget()
-
-
 func before_each() -> void:
 	repo = SuiteData.repo()
 	s = SuiteData.campaign(repo, 42)
 	realm = repo.resolve_realm("player_realm")
 	s.metrics["treasury"] = 5000.0
-	Weather.forget()
-
-
-func after_all() -> void:
-	RoadGraph.forget()
 
 
 ## Ride every courier home; the events of every day.

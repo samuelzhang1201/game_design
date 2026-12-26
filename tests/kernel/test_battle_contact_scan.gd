@@ -104,4 +104,3 @@ func test_a_refused_contact_is_not_drawn_up_again_until_something_changes() -> v
 	MarchPath.use(repo, _grid(repo, true))
 	BattleContacts.detect_contacts(repo, state)
 	assert_eq(state.battles.size(), 1, "a refusal is forgotten once its ground changes")
-	MarchPath.forget()

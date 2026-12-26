@@ -46,7 +46,7 @@ static func put_output(repo: DataRepository, burg: String, good: String, units: 
 static func add_row(repo: DataRepository, province: String, good: String, units: int) -> void:
 	var burg := burg_of(repo, province)
 	put_output(repo, burg, good, units)
-	Forage.forget()
+	repo.derived_cache.drop(&"forage")
 
 
 ## The province's food rows removed, one row of `units` of a food good put in.

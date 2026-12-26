@@ -21,7 +21,7 @@ static var _mesh_cache: Dictionary = {}
 static var __generation: int = -1
 
 ## Forget every built mesh: a repo that swaps packs must not keep drawing the
-## old world. Runs by itself when DataRepository.forget_derived has run since.
+## old world. Runs by itself when DataRepository.derived_generation moved.
 static func invalidate() -> void:
 	_mesh_cache.clear()
 

@@ -49,10 +49,6 @@ func _dry_ground() -> Vector2i:
 	return Vector2i.ZERO
 
 
-func after_each() -> void:
-	MarchPath.forget()
-
-
 func _put(e: Regiment, at: Vector2i) -> void:
 	e.x_m = at.x
 	e.y_m = at.y

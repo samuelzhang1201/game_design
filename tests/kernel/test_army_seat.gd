@@ -7,12 +7,6 @@ var repo: DataRepository
 
 func before_each() -> void:
 	repo = SuiteData.repo()
-	RoadGraph.forget()
-	Weather.forget()
-
-
-func after_all() -> void:
-	RoadGraph.forget()
 
 
 func _setup() -> Dictionary:

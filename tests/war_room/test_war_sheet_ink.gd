@@ -9,7 +9,6 @@ var state: GameState
 func before_all() -> void:
 	repo = SuiteData.repo()
 	state = SuiteData.campaign(repo, 42)
-	WarSheets.forget()
 
 
 func test_dashes_alternate_on_and_off_along_the_line() -> void:

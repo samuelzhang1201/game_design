@@ -60,9 +60,6 @@ func _repo() -> DataRepository:
 	r.production = {
 		"shole:wood": SuiteData.filled(TownOutput.new(), {"burg_code": "shole", "good_code": "wood", "units": 7.0}),
 		"shole:iron": SuiteData.filled(TownOutput.new(), {"burg_code": "shole", "good_code": "iron", "units": 2.0})}
-	MapManors.invalidate()
-	MapEconomy.forget()
-	ManorEconomy.forget()
 	return r
 
 func _state() -> GameState:

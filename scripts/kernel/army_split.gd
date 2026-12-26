@@ -3,8 +3,6 @@ extends RefCounted
 ## Pure-arm opening sources and a whole-equipment capped preview.
 ## Actual campaigns partition their source-derived living plan in bootstrap.
 
-static var _cache: Dictionary[int, Muster] = {}
-
 
 ## A pack's armies as its units.
 class Muster:
@@ -47,20 +45,12 @@ class Sources:
 		return sources
 
 
-## Forget the per-pack splits (MapPackLoader.load_map, as the town grid is).
-static func forget() -> void:
-	_cache.clear()
-
-
 ## The pack's split, made once a repository; never edited — split() copies.
-## Four at most are kept: the suite makes a repository copy per test.
 static func _of(repo: DataRepository) -> Muster:
-	var key := repo.get_instance_id()
-	if not _cache.has(key):
-		if _cache.size() >= 4:
-			_cache.erase(_cache.keys()[0])
-		_cache[key] = make(repo)
-	return _cache[key]
+	var kept := repo.derived_cache.bucket(&"army_split")
+	if not kept.has("muster"):
+		kept["muster"] = make(repo)
+	return kept["muster"]
 
 
 ## The roster where there is no campaign (the editor's previews, a reader

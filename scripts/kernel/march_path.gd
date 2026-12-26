@@ -38,8 +38,6 @@ var _run_from := PackedInt32Array()  # the rows' runs of open cells, in cell ord
 var _run_piece := PackedInt32Array() # and the piece of open ground it belongs to
 var _found: Dictionary = {}          # "start,goal" cell ids -> Array of Vector2i cells
 
-static var _cached: Dictionary = {}  # "map id:army_max_slope:open|land" -> MarchPath (null: no grid)
-
 
 ## A* over the cells, eight ways (a diagonal only past two open sides): a
 ## straight step costs STEP, a diagonal DIAGONAL (7 / 5 for the root of two),
@@ -58,10 +56,6 @@ class _Grid extends AStarGrid2D:
 		return float(cost if shore == null or shore.dry_step(a, b) else cost * WET)
 
 
-static func forget() -> void:
-	_cached.clear()
-
-
 ## The pack's grid, read once per pack and army_max_slope; null when the pack
 ## has none (a fresh pack before its build) or army_march_grid_px is 0 (open
 ## country: a test of the march's own mechanics) — every march then walks the
@@ -72,21 +66,22 @@ static func forget() -> void:
 static func of_pack(repo: DataRepository, open_water := false) -> MarchPath:
 	if int(repo.bal("army_march_grid_px")) <= 0:
 		return null
+	var kept := repo.derived_cache.bucket(&"march_path")   # null: no grid
 	var key := _key(repo, open_water)
-	if not _cached.has(key):
-		_cached[key] = load_pack(repo, open_water)
-	return _cached[key]
+	if not kept.has(key):
+		kept[key] = load_pack(repo, open_water)
+	return kept[key]
 
 
 ## Stand `grid` in for the pack's (tests: a grid built by hand). The courier
 ## road graph cached on the old grid is forgotten with it.
 static func use(repo: DataRepository, grid: MarchPath, open_water := false) -> void:
-	_cached[_key(repo, open_water)] = grid
-	RoadGraph.forget()
+	repo.derived_cache.bucket(&"march_path")[_key(repo, open_water)] = grid
+	repo.derived_cache.drop(&"road_graph")
 
 
 static func _key(repo: DataRepository, open_water: bool) -> String:
-	return "%s:%d:%s" % [repo.map_id, int(repo.bal("army_max_slope")), "open" if open_water else "land"]
+	return "%d:%s" % [int(repo.bal("army_max_slope")), "open" if open_water else "land"]
 
 
 static func load_pack(repo: DataRepository, open_water := false) -> MarchPath:

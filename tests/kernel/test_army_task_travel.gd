@@ -31,9 +31,6 @@ func before_each() -> void:
 	e.camp_state = Regiment.from_dict({"camp_state": {"phase": CampSystem.NONE}}).camp_state
 	id = _issue(center)
 
-func after_each() -> void:
-	MarchPath.forget()
-
 func _issue(at: Vector2i, task_id := "") -> String:
 	var out := ArmyTasks.issue(repo, s, {"id": task_id, "kind": "search", "unit_codes": [code],
 		"center_x_m": at.x, "center_y_m": at.y, "radius_m": 2000})

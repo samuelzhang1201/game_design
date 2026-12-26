@@ -3,6 +3,9 @@ extends RefCounted
 
 static var last_error: String = ""
 
+## What the rules work out from the tables and keep, a bucket each (KERNEL_INTERNALS.md §4.1).
+## The one thing here that is written during play.
+var derived_cache := DerivedCache.new()
 var balance: Dictionary = {}
 var traits: Dictionary[String, CharacterTrait] = {}
 var seats: Dictionary[String, CouncilSeat] = {}
@@ -21,17 +24,6 @@ var templates: Array[TemplateLine] = []
 var signatures: Array[ActionSignature] = []
 ## Every field the world ledger can address (WorldLedger).
 var world_schema: Array[WorldField] = []
-## path -> the field of world_schema that governs it, null for none, memoised by
-## WorldLedger.schema_for (matching a path walks the whole
-## table, splitting and realm-resolving every row: unmemoised, on EVERY ledger
-## read, that is 75 of the 87 us a manor's month costs). Pure of game state: the pack's
-## schema and realm bindings are loaded once and never rewritten. Code
-## that does rewrite `world_schema` after load must clear this.
-var schema_cache: Dictionary[String, WorldField] = {}
-## MilitaryCommanders.pick's order of officers per "realm|arm" (a pure function of
-## `commanders` and the realm bindings; sorting the pool on every pick was most of
-## a new campaign's officer appointments). Checked against both on every use.
-var commander_order_cache: Dictionary = {}
 ## data/realm/metric_polarity.csv: metric -> which direction is good for the crown
 ## (1, -1, or 0 for neutral rates). OrderCosts reads it to tell a cost from a gain.
 var metric_polarity: Dictionary = {}
@@ -192,8 +184,6 @@ var courier_kinds: Dictionary[String, CourierKind] = {}
 var laws: Dictionary[String, LawRule] = {}
 ## data/realm/law_effects.csv in file order, the order the months pay them in.
 var law_effects: Array[LawEffect] = []
-## The rows a unit pays, by law and value (LawEffects.unit_rows).
-var law_unit_cache: LawEffects.UnitRows = null
 ## data/realm/development_axes.csv in file order, the tiers of an axis from 0 up.
 var development_axes: Array[DevelopmentTier] = []
 ## data/realm/development_tier_effects.csv in file order, the order the month's ledger names them.
@@ -749,28 +739,14 @@ func bal(key: String) -> float:
 	return balance[key]
 
 
-## Bumped by every forget_derived. Caches kept outside the kernel (the
-## colours, arms and terrain paint in scripts/common/) compare it and drop
-## what they hold when it moved, so the kernel never names them.
+## Moves whenever a repository forgets what was derived from it. The static caches outside the
+## kernel (colours, arms, terrain paint, the war room's pictures) compare it and drop what they
+## hold when it moved.
 static var derived_generation: int = 0
 
-## Drop every static cache derived from a repository's tables (most keyed by
-## the repository's instance): a pack swap must not draw the old world, and a
-## run that makes many repositories (the suite's SuiteData.repo per test) must
-## not keep every one's derived tables alive.
-static func forget_derived() -> void:
+
+## Forgets all that was derived from the tables: another pack's are being loaded
+## (MapPackLoader.load_map), and nobody may draw or reckon with the old world.
+func forget_derived() -> void:
 	derived_generation += 1
-	MapManors.invalidate()
-	MapEconomy.forget()
-	ManorEconomy.forget()
-	MarketSystem.forget()
-	Elevation.forget()
-	Weather.forget()
-	RoadGraph.forget()
-	MarchPath.forget()
-	ArmyTerrain.forget_grids()
-	ArmySplit.forget()
-	WarSheets.forget()
-	WarEconomy.forget()
-	EnemyTargets.forget()
-	Forage.forget()
+	derived_cache.clear()

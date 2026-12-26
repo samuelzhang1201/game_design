@@ -17,7 +17,6 @@ var battle: Battle
 
 func before_each() -> void:
 	repo = SuiteData.with_standoff(SuiteData.open_country(Play.open_on_invasion(SuiteData.repo())))
-	Weather.forget()
 	main = Play.host(repo, EnemyAi.ROLE_MAIN)
 	repo.ai_doctrines["main"].engage_odds_permille = 1
 	repo.ai_doctrines["main"].garrison_permille = 250

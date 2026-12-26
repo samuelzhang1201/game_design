@@ -53,6 +53,16 @@ func test_no_authored_csv_names_a_map_kingdom_directly() -> void:
 				"%s: '%s' is a raw kingdom code from this map — use a realm slot"
 					% [String(spec[0]).get_file(), v])
 
+## What a rule works out from the tables is the repository's own, and goes when a map is loaded.
+func test_loading_a_map_forgets_what_the_rules_worked_out() -> void:
+	var repo := _fresh()
+	Weather.tier_of_province(repo, repo.provinces.keys()[0])
+	assert_eq(repo.derived_cache.bucket(&"weather").size(), 1)
+	assert_true(_fresh().derived_cache.bucket(&"weather").is_empty(), "another repository has its own")
+	assert_true(MapPackLoader.load_map(repo, repo.map_id))
+	assert_true(repo.derived_cache.bucket(&"weather").is_empty())
+
+
 ## Re-resolving must read the pristine authored slot, never a code a previous
 ## map already resolved, or the second map swap would silently keep map one's
 ## realms.

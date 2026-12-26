@@ -12,19 +12,10 @@ var repo: DataRepository
 ## The pack's road graph is cached by map id and every test's repository
 ## carries the same routes and road speeds, so it is built once per script
 ## (and forgotten around it, so no other script's graph is read).
-func before_all() -> void:
-	RoadGraph.forget()
-
-
 func before_each() -> void:
 	repo = Play.open_on_invasion(SuiteData.repo())
-	Weather.forget()
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
-
-
-func after_all() -> void:
-	RoadGraph.forget()
 
 
 ## burg_cells() is keyed by burg CODE (String) -> cell id (int), so a plain
@@ -273,7 +264,6 @@ func test_a_spys_news_lines_name_his_place() -> void:
 	assert_false(slow.contains("to  "), slow)
 	# and the ride itself stamps the place on a slow day
 	var s2 := SuiteData.campaign(repo, 7)
-	Weather.forget()
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 0, "rain": 0, "mud": 0, "snow": 0, "blizzard": 1}
 	CourierSystem.dispatch_spy(repo, s2, _at(f))

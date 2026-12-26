@@ -291,7 +291,6 @@ func test_day_resolution_follows_the_armys_actual_same_day_endpoint() -> void:
 	var repo := SuiteData.flat_ground(SuiteData.repo())
 	for key: String in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
-	Weather.forget()
 	var state := SuiteData.campaign(repo, 42)
 	state.tick = 1
 	state.day = 10

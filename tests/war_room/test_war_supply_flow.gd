@@ -10,7 +10,6 @@ var state: GameState
 func before_each() -> void:
 	repo = SuiteData.repo()
 	state = SuiteData.campaign(repo, 42)
-	WarSheets.forget()
 
 
 func _land_codes() -> Array:

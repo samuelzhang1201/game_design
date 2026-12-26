@@ -10,17 +10,8 @@ var s: GameState
 var actions: ActionSystem
 
 
-func before_all() -> void:
-	RoadGraph.forget()
-
-
-func after_all() -> void:
-	RoadGraph.forget()
-
-
 func before_each() -> void:
 	repo = SuiteData.repo()
-	Weather.forget()
 	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 42))
 	s.couriers.clear()
 	s.missives.clear()

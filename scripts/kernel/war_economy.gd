@@ -4,27 +4,16 @@ extends RefCounted
 ## war_works_min_gold of strategic goods a month, marked by the family of their
 ## largest listed good (data/army/war_works.csv) — the markets and their food price,
 ## and the pack's trade flows laid on the road network. Public, static facts of the
-## pack; pure; cached per repo and map, as MapEconomy caches.
-
-static var _cache: Dictionary = {}
-
-## Drop the per-repo cache (DataRepository.forget_derived).
-static func forget() -> void:
-	_cache.clear()
-
-
-
-static func _key(repo: DataRepository, what: String) -> String:
-	return "%d:%s:%s" % [repo.get_instance_id(), repo.map_id, what]
+## pack; pure; kept on the repository, as MapEconomy's are.
 
 
 ## Every town at or over war_works_min_gold: {burg: {gold, family, glyph,
 ## goods: [{good, units, gold}]}}, goods largest gold first (ties on the code).
 ## A town none of whose strategic goods is listed in war_works is not a work.
 static func works(repo: DataRepository) -> Dictionary:
-	var key := _key(repo, "works")
-	if _cache.has(key):
-		return _cache[key]
+	var kept := repo.derived_cache.bucket(&"war_economy")
+	if kept.has("works"):
+		return kept["works"]
 	var by: Dictionary = {}   # burg -> {good: units}
 	for row: TownOutput in repo.production.values():
 		var good := row.good_code
@@ -61,7 +50,7 @@ static func works(repo: DataRepository) -> Dictionary:
 			continue
 		var made := repo.war_works[top]
 		out[burg] = {"gold": total, "family": made.family, "glyph": made.glyph, "goods": goods}
-	_cache[key] = out
+	kept["works"] = out
 	return out
 
 
@@ -109,9 +98,9 @@ static func food_price_permille(repo: DataRepository, market_id: String) -> int:
 ## markets in numeric order. A town farther than courier_offroad_max_km from the
 ## network, or not reached, adds nothing.
 static func trade_flows(repo: DataRepository) -> Dictionary:
-	var key := _key(repo, "flows")
-	if _cache.has(key):
-		return _cache[key]
+	var kept := repo.derived_cache.bucket(&"war_economy")
+	if kept.has("flows"):
+		return kept["flows"]
 	var centre: Dictionary = {}
 	for m: Dictionary in markets(repo):
 		centre[String(m["id"])] = String(m["burg"])
@@ -160,7 +149,7 @@ static func trade_flows(repo: DataRepository) -> Dictionary:
 				var seg := Vector2i(mini(p, at), maxi(p, at))
 				out[seg] = int(out.get(seg, 0)) + gold
 				at = p
-	_cache[key] = out
+	kept["flows"] = out
 	return out
 
 

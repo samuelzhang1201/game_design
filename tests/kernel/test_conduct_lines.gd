@@ -110,7 +110,6 @@ func test_stripped_bare_list() -> void:
 
 
 func test_the_intel_ink_names_a_stripped_province() -> void:
-	WarSheets.forget()
 	var sheet: Dictionary = {}
 	var rows: Array = repo.provinces.keys()
 	rows.sort()

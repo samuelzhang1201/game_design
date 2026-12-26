@@ -252,10 +252,10 @@ func test_actual_legacy_equipment_roster_migrates_all_realms_without_reorganizin
 	var cavalry := repo.arms["cavalry"]
 	var crew := cavalry.crew
 	cavalry.crew = 1
-	ArmySplit.forget()
+	repo.derived_cache.drop(&"army_split")
 	state.army_roster = ArmySplit.split(repo).roster
 	cavalry.crew = crew
-	ArmySplit.forget()
+	repo.derived_cache.drop(&"army_split")
 	var saved_ids := state.army_roster.keys()
 	for code: String in state.army_roster.keys(): _without_parts(state, code)
 	var saved_equipment := StateRecord.save_table(state.army_roster)

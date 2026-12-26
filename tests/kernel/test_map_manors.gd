@@ -73,8 +73,6 @@ func _repo() -> DataRepository:
 		SuiteData.filled(WorldField.new(), {"path": "economy.provinces.*.urban_population", "type": "int",
 			"lowest": 0.0, "highest": 100000000.0, "good_direction": 1, "llm_cap": 1000.0}),
 	]
-	MapManors.invalidate()
-	MapEconomy.forget()
 	return r
 
 ## The manor's chief-good yield, whole units a month.
@@ -177,7 +175,7 @@ func test_provinces_that_touch_take_different_shades() -> void:
 	var apart := MapManors.province_shades(r, 5)
 	assert_eq(int(apart["p"]), 0)
 	assert_eq(int(apart["q"]), 0, "apart, both take the first level")
-	MapManors.invalidate()
+	r.derived_cache.drop(&"map_manors")
 	r.cells[2]["neighbor_ids"] = PackedInt32Array([1, 4])
 	r.cells[4]["neighbor_ids"] = PackedInt32Array([2])
 	var touching := MapManors.province_neighbours(r)
@@ -539,10 +537,10 @@ func test_the_default_focus_follows_the_terrain() -> void:
 	}
 	assert_eq(ManorFocus.default_focus(r, 1), "fish", "a coastal manor fishes")
 	assert_eq(ManorFocus.default_focus(r, 2), "grain", "inland lowland: the first allowed")
-	MapManors.invalidate()
+	r.derived_cache.drop(&"map_manors")
 	r.cells[2]["height"] = 60.0
 	assert_eq(ManorFocus.default_focus(r, 2), "ore", "high ground: the claim wins")
-	MapManors.invalidate()
+	r.derived_cache.drop(&"map_manors")
 	r.cells[2]["height"] = 30.0
 	r.cells[2]["biome_id"] = 3
 	assert_eq(ManorFocus.default_focus(r, 2), "grain", "biome 3 is claimed by ore but ore is not allowed there")

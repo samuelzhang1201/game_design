@@ -4,14 +4,6 @@ extends RefCounted
 ## host sees, the candidates within its supply reach, a target's point and its
 ## defenders, and the pick of the best. Read only.
 
-## "repo instance id|map id" -> {burg code -> its manor cell}, built once per
-## repository and map.
-static var _town_cells: Dictionary = {}
-
-## Drop the per-repo town cells (DataRepository.forget_derived).
-static func forget() -> void:
-	_town_cells.clear()
-
 
 ## --- the score ---------------------------------------------------------
 
@@ -175,8 +167,8 @@ static func target_point_m(repo: DataRepository, kind: String, id: String) -> Ve
 static func target_cell(repo: DataRepository, _state: GameState, kind: String, id: String) -> int:
 	if kind != EnemyAi.KIND_TOWN:
 		return int(id) if repo.manors.has(int(id)) else -1
-	var key := "%d|%s" % [repo.get_instance_id(), repo.map_id]
-	if not _town_cells.has(key):
+	var kept := repo.derived_cache.bucket(&"enemy_targets")   # burg code -> its manor cell
+	if not kept.has("town_cells"):
 		var map: Dictionary = {}
 		var ids: Array = repo.manors.keys()
 		ids.sort()
@@ -184,8 +176,8 @@ static func target_cell(repo: DataRepository, _state: GameState, kind: String, i
 			var b := MapManors.burg_of(repo, cell)
 			if b != "" and not map.has(b):
 				map[b] = cell
-		_town_cells[key] = map
-	return int((_town_cells[key] as Dictionary).get(id, -1))
+		kept["town_cells"] = map
+	return int((kept["town_cells"] as Dictionary).get(id, -1))
 
 
 ## True while the player's realm holds the target: a town's holder

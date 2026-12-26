@@ -5,8 +5,6 @@ func before_each() -> void:
 	repo = SuiteData.flat_ground(repo)
 	repo.routes = {}
 	repo.rivers = {}
-	RoadGraph.forget()
-	Weather.forget()
 	state.metrics.treasury = 100
 	state.king_state = King.from_dict({"x_m": 0, "y_m": 0})
 	repo.balance.king_command_radius_m = 1
@@ -14,10 +12,6 @@ func before_each() -> void:
 	var cap := String(repo.kingdoms[buyer].capital_burg)
 	var at := ArmyRoute.metres_to_pack(repo, Vector2i(1000, 0))
 	repo.burgs[cap].at = at
-
-func after_each() -> void:
-	RoadGraph.forget()
-	Weather.forget()
 
 func _day() -> void:
 	CourierSystem.ride_day(repo, state)

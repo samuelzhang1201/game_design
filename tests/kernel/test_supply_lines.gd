@@ -10,9 +10,6 @@ func before_each() -> void:
 	s = SuiteData.campaign(repo, 42)
 
 
-func after_each() -> void:
-	MarchPath.forget()
-
 func _land() -> String:
 	var codes: Array = s.regiments.keys()
 	codes.sort()

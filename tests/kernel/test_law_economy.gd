@@ -228,9 +228,6 @@ func test_older_fixtures_still_work() -> void:
 	assert_eq(RealmEconomy.province(r, st, "p").tax, 161, "the key follows the metric")
 	st.metrics["tariff_rate"] = 0.0
 	assert_eq(ManorEconomy.line_of(r, st, 2, 0)["tariff"], 0)
-	MapManors.invalidate()
-	MapEconomy.forget()
-	ManorEconomy.forget()
 
 func _hand_repo() -> DataRepository:
 	var r := DataRepository.new()
@@ -280,7 +277,4 @@ func _hand_repo() -> DataRepository:
 	r.production = {
 		"shole:wood": SuiteData.filled(TownOutput.new(), {"burg_code": "shole", "good_code": "wood", "units": 7.0}),
 		"shole:iron": SuiteData.filled(TownOutput.new(), {"burg_code": "shole", "good_code": "iron", "units": 2.0})}
-	MapManors.invalidate()
-	MapEconomy.forget()
-	ManorEconomy.forget()
 	return r

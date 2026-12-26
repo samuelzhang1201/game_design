@@ -186,7 +186,7 @@ func _region_fixture(inside_m: int) -> Dictionary:
 		2: SuiteData.filled(ManorPlace.new(), {"province_code": f.outside})}
 	repo.province_borders = {f.inside: [MapEconomy.cell_polygon(repo, repo.cells[1])],
 		f.outside: [MapEconomy.cell_polygon(repo, repo.cells[2])]}
-	MapEconomy.forget()
+	repo.derived_cache.drop(&"map_economy")
 	f.state.manor_province.clear()
 	assert_eq(_receive(f, "in-region", {"region": f.inside}).status, "received")
 	assert_eq(ArmyTerrain.province_of(repo, f.state, Units.row(repo, f.a, f.state)), f.inside if inside_m > 0 else f.outside)

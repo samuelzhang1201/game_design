@@ -13,7 +13,6 @@ func before_all() -> void:
 	# Force clear skies so every hand-sum match still holds
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
-	Weather.forget()
 
 
 ## The size rule, by hand at

@@ -20,7 +20,6 @@ func before_each() -> void:
 		order.morale_decay_permille = 1000
 	for context: String in ["ranged", "shock", "withdrawal", "pursuit"]:
 		repo.balance["battle_context_" + context + "_permille"] = 1000
-	Weather.forget()
 
 
 ## The player's land units of 400 men or more, in code order.

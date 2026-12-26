@@ -10,8 +10,6 @@ var repo: DataRepository
 
 func before_each() -> void:
 	repo = SuiteData.repo()
-	RoadGraph.forget()
-	MarchPath.forget()
 	repo.road_speed = {"road": 1000, "trail": 800, "offroad": 500, "river": 800, "sea": 800,
 		"tier_plains": 1000, "tier_hills": 1000, "tier_mountains": 1000, "tier_peak": 1000}
 	repo.balance["courier_graph_snap_px"] = 2.0
@@ -20,12 +18,6 @@ func before_each() -> void:
 		for k: String in repo.weather_kinds:
 			w[k] = 1 if k == "clear" else 0
 		repo.weather_odds[key] = w
-	Weather.forget()
-
-
-func after_each() -> void:
-	RoadGraph.forget()
-	MarchPath.forget()
 
 
 func _grid(cols: int, rows: int, ground: int, cells: Array, value: int) -> MarchPath:
@@ -59,7 +51,7 @@ func test_a_courier_rides_the_river() -> void:
 	repo.balance["army_march_grid_px"] = 0
 	repo.routes = {"r1": {"group": "roads", "polyline": PackedVector2Array([Vector2(0, 0), Vector2(10, 0)])}}
 	repo.rivers = {"rv": {"polyline": PackedVector2Array([Vector2(10, 0), Vector2(10, 10), Vector2(20, 10)])}}
-	RoadGraph.forget()
+	repo.derived_cache.drop(&"road_graph")
 	var path := CourierSystem.path_between(repo, Vector2(0, 0), Vector2(20, 10))
 	assert_eq(path, [[10000, 0, "road"], [10000, 10000, "river"], [20000, 10000, "river"], [20000, 10000, "offroad"]])
 

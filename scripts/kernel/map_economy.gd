@@ -10,22 +10,6 @@ extends RefCounted
 ## cannot change (the pack's burgs never move between provinces) and computed
 ## fresh where it can (who holds what).
 
-## {province_code: {good_code: units}}. Cached: burgs do not change province.
-static var _output_cache: Dictionary = {}
-## {burg_code: cell_id} and {cell_id: manor}, per repository. Cached: a burg
-## never moves out of its cell.
-static var _burg_cell_cache: Dictionary = {}
-static var _manor_cache: Dictionary = {}
-## {repo instance id: {"bucket": float, "grid": Dictionary}}. Cached: the
-## pack's land cells never move.
-static var _land_grid_cache: Dictionary = {}
-
-static func forget() -> void:
-	_output_cache.clear()
-	_burg_cell_cache.clear()
-	_manor_cache.clear()
-	_land_grid_cache.clear()
-
 ## --- Manors ----------------------------------
 ## The ECONOMY view draws the land as its MANORS: the pack's Voronoi cells,
 ## each one an estate. A manor with a settlement in it is a working manor —
@@ -35,9 +19,9 @@ static func forget() -> void:
 
 ## {burg_code: cell_id} for every burg that stands inside a land cell.
 static func burg_cells(repo: DataRepository) -> Dictionary:
-	var key := repo.get_instance_id()
-	if _burg_cell_cache.has(key):
-		return _burg_cell_cache[key]
+	var kept := repo.derived_cache.bucket(&"map_economy")
+	if kept.has("burg_cells"):
+		return kept["burg_cells"]
 	var out: Dictionary = {}
 	for code: String in repo.burgs:
 		var id := cell_at(repo, repo.burgs[code].at)
@@ -45,15 +29,15 @@ static func burg_cells(repo: DataRepository) -> Dictionary:
 		# it belongs to the nearest land cell around it.
 		if id >= 0:
 			out[code] = id
-	_burg_cell_cache[key] = out
+	kept["burg_cells"] = out
 	return out
 
 ## The land cells bucketed by centre, so a point only tests a handful of
 ## polygons, not all of them. Cached: the pack's land cells never move.
 static func land_grid(repo: DataRepository) -> Dictionary:
-	var key := repo.get_instance_id()
-	if _land_grid_cache.has(key):
-		return _land_grid_cache[key]
+	var kept := repo.derived_cache.bucket(&"map_economy")
+	if kept.has("land_grid"):
+		return kept["land_grid"]
 	var reach := 0.0
 	var land: Array = []
 	for id: int in repo.cells:
@@ -85,7 +69,7 @@ static func land_grid(repo: DataRepository) -> Dictionary:
 			grid[g] = []
 		(grid[g] as Array).append(id)
 	var out := {"bucket": bucket, "grid": grid, "polys": polys, "boxes": boxes, "centres": centres}
-	_land_grid_cache[key] = out
+	kept["land_grid"] = out
 	return out
 
 ## The land cell holding a map point: the cell whose polygon contains it, else
@@ -180,9 +164,9 @@ static func cell_polygon(repo: DataRepository, cell: Dictionary) -> PackedVector
 ## `goods` everything its settlements make, `good` / `units` the one it makes
 ## most of (ties break on the good code, as in dominant), `total` the lot.
 static func manors(repo: DataRepository) -> Dictionary:
-	var key := repo.get_instance_id()
-	if _manor_cache.has(key):
-		return _manor_cache[key]
+	var kept := repo.derived_cache.bucket(&"map_economy")
+	if kept.has("manors"):
+		return kept["manors"]
 	var cells := burg_cells(repo)
 	var out: Dictionary = {}
 	for row: TownOutput in repo.production.values():
@@ -212,7 +196,7 @@ static func manors(repo: DataRepository) -> Dictionary:
 		m["good"] = best
 		m["units"] = best_units
 		m["total"] = total
-	_manor_cache[key] = out
+	kept["manors"] = out
 	return out
 
 ## How good a manor's land is, 0..1: its biome's habitability from the pack
@@ -223,9 +207,9 @@ static func land_value(repo: DataRepository, cell: Dictionary) -> float:
 	return clampf(float(ground.habitability) / 100.0, 0.0, 1.0) if ground != null else 0.0
 
 static func province_output(repo: DataRepository) -> Dictionary:
-	var key := repo.get_instance_id()
-	if _output_cache.has(key):
-		return _output_cache[key]
+	var kept := repo.derived_cache.bucket(&"map_economy")
+	if kept.has("province_output"):
+		return kept["province_output"]
 	var out: Dictionary = {}
 	for row: TownOutput in repo.production.values():
 		var province := repo.province_of_burg(row.burg_code)
@@ -236,7 +220,7 @@ static func province_output(repo: DataRepository) -> Dictionary:
 		var good := row.good_code
 		var by: Dictionary = out[province]
 		by[good] = float(by.get(good, 0.0)) + row.units
-	_output_cache[key] = out
+	kept["province_output"] = out
 	return out
 
 ## The one good a province makes most of: {good, units, share} — share being

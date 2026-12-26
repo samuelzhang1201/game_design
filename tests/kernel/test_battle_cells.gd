@@ -14,10 +14,6 @@ func before_each() -> void:
 	_repo = SuiteData.open_country(SuiteData.repo())
 
 
-func after_each() -> void:
-	MarchPath.forget()
-
-
 func _at(side: String, line: int, file: int, gap := GAP) -> Vector2i:
 	return BattleCells.centre(_repo, Vector2i.ZERO, Vector2.RIGHT, side, line, file, gap)
 
