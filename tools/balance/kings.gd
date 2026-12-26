@@ -5,12 +5,13 @@ extends SceneTree
 ## go to `--out` (appended) or are printed; tools/balance/kings_table.py makes the tables of them.
 ##
 ##   Godot --headless --path . -s tools/balance/kings.gd -- [--kings quiet,steward] [--seeds 1,2,3,4,5]
-##         [--months 36] [--out FILE] [--without ACTION,ACTION] [--bal key=value,key=value] [--answers MONTHS [--from 1]]
+##         [--months 36] [--out FILE] [--without ACTION,ACTION] [--only ACTION] [--bal key=value,key=value] [--answers MONTHS [--from 1]]
 ##
 ## `--answers 3` plays every event's answers too, each from the same save and three months on, and writes a line an
 ## event with the figures behind each answer in place of the reign's line: that takes ten times as long,
 ## and `--from 7 --months 12` tries only the events of those months, so that it can be split.
-## `--without` leaves orders out: the same reign without them shows what they are worth. `--bal` overrides a
+## `--without` leaves orders out: the same reign without them shows what they are worth; `--only` leaves out all but
+## those. `--bal` overrides a
 ## balance value for the run. The same king, seed and data give the same line. Not a CI check: a reign of
 ## 36 months takes minutes, and reigns of different kings and seeds can run side by side.
 
@@ -31,12 +32,13 @@ func _initialize() -> void:
 		repo.balance[pair.get_slice("=", 0)] = float(pair.get_slice("=", 1))
 	var kings := __arg("--kings", ",".join(KingPlay.KINGS)).split(",", false)
 	for king in kings:
-		if not king in KingPlay.KINGS:
+		if not king in KingPlay.KINGS + KingPlay.PROBES:
 			printerr("kings: no such king: ", king)
 			quit(2)
 			return
 	var reign := KingPlay.new(repo)
 	reign.without.assign(Array(__arg("--without", "").split(",", false)))
+	reign.only.assign(Array(__arg("--only", "").split(",", false)))
 	var failed := false
 	for seed_value in __arg("--seeds", "1,2,3,4,5").split(",", false):
 		for king in kings:

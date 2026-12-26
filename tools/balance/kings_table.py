@@ -14,7 +14,7 @@ import json
 from collections import Counter
 from statistics import median
 
-KINGS = ["quiet", "steward", "builder", "soldier", "gentle", "hard", "random", "mended"]
+KINGS = ["quiet", "steward", "builder", "soldier", "gentle", "hard", "random", "mended", "warden", "asker"]
 REALM = [("treasury", "gold"), ("grain", "grain"), ("legitimacy", "legitimacy"), ("unrest", "unrest"),
          ("peasant_contentment", "contentment"), ("lord_gold", "the lord's own gold")]
 ARMY = [("men.crown", "crown's men"), ("men.houses", "houses' men"), ("wages", "wages a month"), ("owed", "wages owed"),
@@ -42,6 +42,8 @@ def read(files):
 def name_of(reign):
     """The king, and what his reign was played without or with another value of."""
     without = f" without {', '.join(reign['without'])}" if reign["without"] else ""
+    if reign.get("only"):
+        without += f" with only {', '.join(reign['only'])}"
     return reign["king"] + without + (f" with {reign['bal']}" if reign.get("bal") else "")
 
 
@@ -52,6 +54,22 @@ def why(kings, by_king, figure):
         books = [r["why"].get(figure, {}) for r in by_king[king] if "why" in r]
         rows.append([king, largest(books, 7)])
     return table(["King", f"what moved {figure} in the reign"], rows)
+
+
+def fights(kings, by_king):
+    """The battles by whose they were and where: won, lost, drawn a reign, and the men who met."""
+    rows = []
+    for king in kings:
+        reigns = [r["fights"] for r in by_king[king] if "fights" in r]
+        for who in ("king", "house", "militia"):
+            for place in ("in the field", "at a town"):
+                mine = [[f for f in fought if f["who"] == who and bool(f["town"]) == (place == "at a town")] for fought in reigns]
+                every = [f for fought in mine for f in fought]
+                if every:
+                    rows.append([king, who, place] + [spread([sum(f["came"] == end for f in fought) for fought in mine])
+                                                      for end in ("won", "lost", "drawn")]
+                                + [f"{median(f['men'] for f in every):,.0f}", f"{median(f['foes'] for f in every):,.0f}"])
+    return table(["King", "whose men", "where", "won", "lost", "drawn", "own men in one", "foes in one"], rows)
 
 
 def minds(kings, by_king):
@@ -188,6 +206,7 @@ def main():
     print("### Why the figures moved\n")
     for figure, _ in REALM[:5]:
         print(why(kings, by_king, figure))
+    print(f"### Whose battles they were\n\n{fights(kings, by_king)}")
     print(f"### Why the ministers think so\n\n{minds(kings, by_king)}")
     print(f"### The story\n\n{story(kings, by_king)}\n### The orders\n\n{orders(kings, by_king)}")
 
