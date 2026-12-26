@@ -18,7 +18,7 @@ static func meet(repo: DataRepository, seed_value: int, ours: int, theirs: int, 
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, seed_value))
 	var spot := ground(repo, riverside)
 	Play.park_army(repo, s, spot)
-	s.town_seat.clear()   # a unit that keeps its town's seat would fight in the field as if behind its walls (ArmyGround.seated_in)
+	s.town_seat.clear()   # a unit that keeps its town's seat would fight in the field as if behind its walls (ArmySeats.seated_in)
 	var foes: Array = []
 	for host: RaidHost in repo.raid_hosts:
 		for code: String in ArmySystem.host_units(repo, null, host):

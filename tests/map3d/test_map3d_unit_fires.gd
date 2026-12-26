@@ -66,7 +66,7 @@ func __layer() -> Map3DLayerUnits:
 
 
 func __one(layer: Map3DLayerUnits) -> String:
-	for reg: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for reg: Unit in Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		var piece := layer.built_piece(reg.regiment_code)
 		if piece != null and Map3DCommanderRider.of_piece(piece) != null \
 				and reg.regiment_code not in __marched:
@@ -77,7 +77,7 @@ func __one(layer: Map3DLayerUnits) -> String:
 func __march(code: String) -> void:
 	__marched.append(code)
 	session.fixture(func(st: GameState) -> void:
-		var here := ArmyRoute.position_of(session.kernel.data, st, Units.row(session.kernel.data, code, st))
+		var here := Units.position_of(session.kernel.data, st, Units.row(session.kernel.data, code, st))
 		ArmyRoute.set_march(session.kernel.data, st, code, here + Vector2(60.0, 0.0))
 		var stored := Regiment.edit_of(st, code)
 		stored.march.departure = null

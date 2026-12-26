@@ -18,14 +18,14 @@ func _near(v: Vector2, want: Vector2, what := "") -> void:
 
 
 func _mine() -> String:
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if not r.is_naval and ArmyRoute.base_pace_km(repo, r) > 0:
 			return r.regiment_code
 	return ""
 
 
 func _front_draft(s: GameState, code: String, dx_px: float) -> WarDraft:
-	var here := ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
+	var here := Units.position_of(repo, s, Units.row(repo, code, s))
 	var draft := WarDraft.march(repo, here + Vector2(dx_px, 0))
 	draft.take_post(90, "f1")
 	WarDrafts.plant(s, code, draft)
@@ -75,7 +75,7 @@ func test_the_draft_stands_for_a_march_and_a_hold_on_one_courier() -> void:
 func test_local_arrival_hold_keeps_its_march_link_and_new_stance_order_id() -> void:
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 71))
 	var code := _mine()
-	var at := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code, s)))
+	var at := MapCoords.pack_to_metres(repo, Units.position_of(repo, s, Units.row(repo, code, s)))
 	s.king_state.x_m = at.x
 	s.king_state.y_m = at.y
 	s.metrics["treasury"] = 1000.0
@@ -149,7 +149,7 @@ func test_a_newer_march_drops_the_hold_and_a_newer_stance_wins() -> void:
 	_deliver(s)
 	assert_true(s.regiments[code].hold_after != null)
 	# (a) a plain march delivered mid-way: no front
-	var here := ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
+	var here := Units.position_of(repo, s, Units.row(repo, code, s))
 	actions.execute(ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": here.x + 25.0, "y": here.y}), s)
 	_deliver(s)
 	assert_false(s.regiments[code].hold_after != null)

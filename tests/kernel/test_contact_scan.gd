@@ -9,14 +9,14 @@ const Corpus := preload("res://tests/state_corpus.gd")
 ## town_contact without the bound (no early return).
 func _unbounded(repo: DataRepository, state: GameState, town: String, f: String) -> String:
 	var b := repo.burgs[town]
-	var at := ArmyRoute.position_of(repo, state, Units.row(repo, f, state))
+	var at := Units.position_of(repo, state, Units.row(repo, f, state))
 	var away := at.distance_to(b.at)
 	if away <= ArmyTerrain.town_reach_px(repo, b):
 		return town
-	if ArmyGround.clearance_on(repo):
-		var seat := Units.row(repo, ArmyGround.seat_of(repo, state, town), state)
-		var r_seat := ArmyGround.max_radius(repo) if seat == null else ArmyGround.unit_radius(repo, seat)
-		var limit := r_seat + ArmyGround.unit_radius(repo, Units.row(repo, f, state)) \
+	if CampSlots.clearance_on(repo):
+		var seat := Units.row(repo, ArmySeats.seat_of(repo, state, town), state)
+		var r_seat := CampSlots.max_radius(repo) if seat == null else CampSlots.unit_radius(repo, seat)
+		var limit := r_seat + CampSlots.unit_radius(repo, Units.row(repo, f, state)) \
 			+ int(repo.bal("army_clearance_touch_m"))
 		if roundi(away * float(MapCoords.metres_per_pack_px(repo))) <= limit:
 			return town
@@ -30,7 +30,7 @@ func test_the_bound_never_changes_a_town_contact() -> void:
 		var s := Corpus.build(name)
 		var scan := BattleContacts.contact_scan(repo)
 		for f: String in s.foes:
-			var at := ArmyRoute.position_of(repo, s, Units.row(repo, f, s))
+			var at := Units.position_of(repo, s, Units.row(repo, f, s))
 			for town: String in repo.burgs:
 				var want := _unbounded(repo, s, town, f)
 				if want != "":
@@ -42,7 +42,7 @@ func test_the_bound_never_changes_a_town_contact() -> void:
 func test_a_foe_just_past_the_town_reach_still_touches_within_the_radii() -> void:
 	var repo := Corpus.repo_for("opening")
 	var s := Corpus.build("opening")
-	assert_true(ArmyGround.clearance_on(repo), "the pack's clearance is on")
+	assert_true(CampSlots.clearance_on(repo), "the pack's clearance is on")
 	var f := String(s.foes.keys()[0])
 	var town := String(repo.burgs.keys()[0])
 	var b := repo.burgs[town]
@@ -53,5 +53,5 @@ func test_a_foe_just_past_the_town_reach_still_touches_within_the_radii() -> voi
 		var place := MapCoords.pack_to_metres(repo, centre + Vector2((reach_m + extra_m) / mpp, 0.0))
 		Regiment.edit_of(s, f).x_m = place.x
 		Regiment.edit_of(s, f).y_m = place.y
-		var at := ArmyRoute.position_of(repo, s, Units.row(repo, f, s))
+		var at := Units.position_of(repo, s, Units.row(repo, f, s))
 		assert_eq(BattleContacts.town_contact_at(repo, s, town, f, at), _unbounded(repo, s, town, f), "%d m past the reach" % extra_m)

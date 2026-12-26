@@ -25,7 +25,7 @@ func before_each() -> void:
 ## The player's land units of 400 men or more, in code order.
 func _mine() -> Array:
 	var out: Array = []
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if not r.is_naval and ArmySystem.headcount(repo, r) >= 400:
 			out.append(r.regiment_code)
 	out.sort()
@@ -203,7 +203,7 @@ func test_town_contact_needs_a_garrison() -> void:
 	assert_eq(fight.att.units, [f], "the foe assaults the town")
 	assert_eq(fight.def.units, [p])
 	assert_eq(Vector2i(int(fight.spot.place_x_m), int(fight.spot.place_y_m)), town_m, "fought at the town")
-	# the unit on the town's seat garrisons it standing by (ArmyGround.seated_in)
+	# the unit on the town's seat garrisons it standing by (ArmySeats.seated_in)
 	var s2 := _campaign(7)
 	_place(s2, p, town_m)
 	s2.town_seat[town] = p
@@ -238,7 +238,7 @@ func test_a_sieging_host_fights_only_on_its_assault_day() -> void:
 	Regiment.edit_of(s, p).order = ArmySystem.ORDER_GARRISON
 	assert_eq(ArmyGround.garrison_town(repo, s, p), town, "the town's garrison")
 	s.town_seat[town] = p
-	var gate_distance := ArmyGround.unit_radius(repo, Units.row(repo, p, s)) + ArmyGround.unit_radius(repo, Units.row(repo, f, s))
+	var gate_distance := CampSlots.unit_radius(repo, Units.row(repo, p, s)) + CampSlots.unit_radius(repo, Units.row(repo, f, s))
 	var besieger := _foe(s, f, town_m + Vector2i(gate_distance, 0), "raid_main")
 	besieger.order = ArmySystem.ORDER_GARRISON
 	assert_eq(BattleContacts.town_contact(repo, s, town, f), town, "the deployed column stands at the physical gate")

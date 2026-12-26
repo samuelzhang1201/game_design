@@ -61,7 +61,7 @@ static func order_refusal(repo: DataRepository, state: GameState, req: ActionReq
 		codes.append_array(units)
 	for c: Variant in codes:
 		var code := str(c)
-		if not state.regiments.has(code) or ArmySystem.is_foe(state, code) \
+		if not state.regiments.has(code) or Units.is_foe(state, code) \
 				or ArmySystem.realm_of(repo, code, state) != repo.resolve_realm("player_realm") \
 				or is_kings(repo, state, code):
 			continue
@@ -357,7 +357,7 @@ static func defend_day(repo: DataRepository, state: GameState) -> void:
 	var held := {} if seen.is_empty() else HouseContract.provinces_by_holder(repo, state)
 	for family: String in HouseContract.houses(repo, state):
 		var free: Array = regiments_of(repo, state, family).filter(func(c: String) -> bool:
-			var seat := ArmyGround.seated_in(repo, state, c)
+			var seat := ArmySeats.seated_in(repo, state, c)
 			return on_its_own(state, c) and not (state.regiments[c] as Regiment).tie.battle_retreat \
 				and (seat == "" or seat != home_town(repo, state, c)) and not engaged(repo, state, c))
 		if free.is_empty():
@@ -379,7 +379,7 @@ static func defend_day(repo: DataRepository, state: GameState) -> void:
 				continue
 			var town := home_town(repo, state, code)
 			var standing := (state.regiments[code] as Regiment).order != ArmySystem.ORDER_MARCH
-			var home := ArmyGround.camped_by(repo, state, code) == town \
+			var home := ArmySeats.camped_by(repo, state, code) == town \
 				or ArmyTerrain.town_of(repo, Units.row(repo, code, state), state) == town
 			if not repo.burgs.has(town):
 				continue

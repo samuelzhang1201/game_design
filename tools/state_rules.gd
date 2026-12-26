@@ -179,9 +179,9 @@ static func __battles(repo: DataRepository, state: GameState, out: Array[String]
 				__want(out, not fights.has(code), "%s fights in battles %s and %d" % [code, fights.get(code), id])
 				fights[code] = id
 				__want(out, Units.record(state, code) != null, "%s fights in battle %d and has no record" % [code, id])
-				__want(out, ArmySystem.is_foe(state, code) == ArmySystem.is_foe(state, battle.side(side).units[0]), "battle %d has friend and foe on the side %s" % [id, side])
+				__want(out, Units.is_foe(state, code) == Units.is_foe(state, battle.side(side).units[0]), "battle %d has friend and foe on the side %s" % [id, side])
 		if not (battle.att.units as Array).is_empty() and not (battle.def.units as Array).is_empty():
-			__want(out, ArmySystem.is_foe(state, battle.att.units[0]) != ArmySystem.is_foe(state, battle.def.units[0]), "battle %d is between friends" % id)
+			__want(out, Units.is_foe(state, battle.att.units[0]) != Units.is_foe(state, battle.def.units[0]), "battle %d is between friends" % id)
 	for old: String in state.battle_aliases:
 		__want(out, not ids.has(int(old)), "battle %s was merged away and is there" % old)
 
@@ -212,8 +212,8 @@ static func __seats(repo: DataRepository, state: GameState, out: Array[String]) 
 		__want(out, not sits.has(code), "%s has the seats of %s and %s" % [code, sits.get(code), town])
 		sits[code] = town
 		if state.regiments.has(code) and TownMilitia.town_of(state, code) == "":   # a militia stands beside a point that is taken
-			__want(out, Units.within(Units.at_m(repo, state, code), ArmyGround.town_point_m(repo, town), int(ArmyGround.town_reach_m(repo, town))),
-				"%s has the seat of %s and stands %d m off it" % [code, town, Vector2(Units.at_m(repo, state, code) - ArmyGround.town_point_m(repo, town)).length()])
+			__want(out, MapCoords.within_m(Units.at_m(repo, state, code), MapManors.town_point_m(repo, town), int(CampSlots.town_reach_m(repo, town))),
+				"%s has the seat of %s and stands %d m off it" % [code, town, Vector2(Units.at_m(repo, state, code) - MapManors.town_point_m(repo, town)).length()])
 
 
 ## A faction stands at a stage there is, no higher than its cap, and its members are people of the realm.

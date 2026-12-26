@@ -13,7 +13,7 @@ func before_each() -> void:
 
 
 func _land_code() -> String:
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if not r.is_naval and ArmyRoute.base_pace_km(repo, r) > 0:
 			return r.regiment_code
 	return ""
@@ -24,13 +24,13 @@ func _marching_code() -> String:
 	var code := _land_code()
 	ArmySystem.ensure(repo, state)
 	var reg := Units.row(repo, code)
-	ArmyRoute.set_march(repo, state, code, ArmyRoute.position_of(repo, state, reg) + Vector2(40.0, 0.0))
+	ArmyRoute.set_march(repo, state, code, Units.position_of(repo, state, reg) + Vector2(40.0, 0.0))
 	return code
 
 
 func test_the_table_believes_the_truth_until_intel_p2() -> void:
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		assert_eq(WarRoom.believed_position(repo, state, r), ArmyRoute.position_of(repo, state, r))
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		assert_eq(WarRoom.believed_position(repo, state, r), Units.position_of(repo, state, r))
 	assert_eq(WarRoom.believed_hosts(repo, state), [], "no enemy is on the table before P2")
 
 
@@ -41,7 +41,7 @@ func test_every_crown_regiment_is_a_piece_on_exactly_one_side_of_each_sheet() ->
 		assert_false(p.has("garrison"), "no piece stands for a garrison")
 		assert_false(seen.has(String(p["code"])), "%s is one piece" % p["code"])
 		seen[String(p["code"])] = true
-	assert_eq(seen.size(), MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state).size(),
+	assert_eq(seen.size(), Units.regiments_of(repo, repo.resolve_realm("player_realm"), state).size(),
 		"every unit is its own piece")
 	for s: Dictionary in WarSheets.series(repo):
 		var on := WarRoom.on_sheet(repo, state, int(s["index"]))
@@ -77,7 +77,7 @@ func test_the_pose_follows_the_order() -> void:
 func test_no_order_no_pennant_then_riding_then_received() -> void:
 	var code := _land_code()
 	assert_eq(WarRoom.pennant_of(repo, state, code), {})
-	var here := ArmyRoute.position_of(repo, state, Units.row(repo, code))
+	var here := Units.position_of(repo, state, Units.row(repo, code))
 	var to := here + Vector2(20.0, 0.0)
 	var dest_m := MapCoords.pack_to_metres(repo, to)
 	CourierSystem.dispatch(repo, state, CourierKind.ORDINARY, code,
@@ -94,7 +94,7 @@ func test_no_order_no_pennant_then_riding_then_received() -> void:
 
 func test_a_newer_garrison_courier_countermands_a_riding_march_and_a_received_one() -> void:
 	var code := _land_code()
-	var here := ArmyRoute.position_of(repo, state, Units.row(repo, code))
+	var here := Units.position_of(repo, state, Units.row(repo, code))
 	var to := here + Vector2(20.0, 0.0)
 	var dest_m := MapCoords.pack_to_metres(repo, to)
 	CourierSystem.dispatch(repo, state, CourierKind.ORDINARY, code,
@@ -113,7 +113,7 @@ func test_a_newer_garrison_courier_countermands_a_riding_march_and_a_received_on
 
 func test_a_march_older_than_a_delivered_order_plants_no_pennant() -> void:
 	var code := _land_code()
-	var here := ArmyRoute.position_of(repo, state, Units.row(repo, code))
+	var here := Units.position_of(repo, state, Units.row(repo, code))
 	var dest_m := MapCoords.pack_to_metres(repo, here + Vector2(20.0, 0.0))
 	CourierSystem.dispatch(repo, state, CourierKind.ORDINARY, code,
 		CourierOrder.March.new(dest_m))
@@ -148,7 +148,7 @@ func test_grouping() -> void:
 
 func test_a_riding_pennant_carries_the_day_its_courier_left() -> void:
 	var code := _land_code()
-	var here := ArmyRoute.position_of(repo, state, Units.row(repo, code))
+	var here := Units.position_of(repo, state, Units.row(repo, code))
 	var dest_m := MapCoords.pack_to_metres(repo, here + Vector2(20.0, 0.0))
 	var c := CourierSystem.dispatch(repo, state, CourierKind.ORDINARY, code,
 		CourierOrder.March.new(dest_m))
@@ -185,7 +185,7 @@ func test_a_regiment_in_a_sheets_collar_is_on_that_sheet_and_off_no_other_twice(
 func test_a_drawn_spot_is_where_the_piece_stands() -> void:
 	var code := _marching_code()
 	var reg := Units.row(repo, code)
-	var engine := ArmyRoute.position_of(repo, state, reg)
+	var engine := Units.position_of(repo, state, reg)
 	var drawn := {code: engine + Vector2(3.0, 2.0)}
 	assert_eq(WarRoom.believed_position(repo, state, reg, drawn), engine + Vector2(3.0, 2.0))
 	assert_eq(WarRoom.believed_position(repo, state, reg, {"someone_else": Vector2.ZERO}), engine)
@@ -199,7 +199,7 @@ func test_a_drawn_spot_is_where_the_piece_stands() -> void:
 func test_the_sheets_split_by_the_drawn_spot() -> void:
 	var code := _marching_code()
 	var reg := Units.row(repo, code)
-	var home := WarSheets.sheet_of(repo, ArmyRoute.position_of(repo, state, reg))
+	var home := WarSheets.sheet_of(repo, Units.position_of(repo, state, reg))
 	var far := Vector2.ZERO
 	for s: Dictionary in WarSheets.series(repo):
 		if not (s["rect"] as Rect2).intersects(WarSheets.series(repo)[home]["rect"]):
@@ -220,11 +220,11 @@ func test_every_unit_round_a_town_is_its_own_piece() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	var capital := repo.kingdoms[realm].capital_burg
 	var b := repo.burgs[capital]
-	var seat := ArmyGround.seat_of(repo, state, capital)
+	var seat := ArmySeats.seat_of(repo, state, capital)
 	assert_ne(seat, "", "the capital's seat is held")
 	var around: Array = []
-	for r: Unit in MapRegiments.regiments_of(repo, realm, state):
-		if ArmyGround.camped_by(repo, state, r.regiment_code) == capital:
+	for r: Unit in Units.regiments_of(repo, realm, state):
+		if ArmySeats.camped_by(repo, state, r.regiment_code) == capital:
 			around.append(r.regiment_code)
 	assert_gt(around.size(), 1, "more than one unit stands round the capital")
 	var pieces: Dictionary = {}

@@ -155,7 +155,7 @@ func test_the_regiment_province_index_matches_the_scan() -> void:
 	LedgerResolvers.begin_memo()
 	var idx := LedgerLinks.regiment_provinces(data, s)
 	LedgerResolvers.end_memo()
-	for reg: Unit in MapRegiments.regiments_of(data, data.resolve_realm("player_realm"), s):
+	for reg: Unit in Units.regiments_of(data, data.resolve_realm("player_realm"), s):
 		var code := reg.regiment_code
 		assert_eq(String((idx[code] as Dictionary)["province"]), LedgerLinks.province_now(data, s, reg), code)
 

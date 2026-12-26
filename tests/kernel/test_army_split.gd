@@ -189,7 +189,7 @@ func test_at_most_one_seat_a_town_held_by_its_holder() -> void:
 		assert_eq(roster[code].kingdom_code,
 			MapOwnership.owner_of(repo, null, b.province_code))
 		assert_eq(MapCoords.pack_to_metres(repo, roster[code].at_px()),
-			ArmyGround.town_point_m(repo, town), "the seat stands on the town's point")
+			MapManors.town_point_m(repo, town), "the seat stands on the town's point")
 
 
 func test_the_seat_goes_to_the_most_infantry() -> void:
@@ -219,19 +219,19 @@ func test_a_new_campaign_carries_the_roster_and_seats() -> void:
 	var seats: Dictionary = ArmySplit.opening_sources(repo).seats
 	for town: String in seats:
 		var was := String(seats[town])
-		if not ArmySystem.is_foe(s, was):
+		if not Units.is_foe(s, was):
 			assert_eq(String(s.town_seat.get(town, "")), was, town + " keeps its seat")
 		elif s.town_seat.has(town):
 			var now := String(s.town_seat[town])
-			assert_false(ArmySystem.is_foe(s, now), town + "'s seat is no foe's")
-			assert_eq(ArmyGround.camped_by(repo, s, now), town, town + "'s seat refilled from its camp")
+			assert_false(Units.is_foe(s, now), town + "'s seat is no foe's")
+			assert_eq(ArmySeats.camped_by(repo, s, now), town, town + "'s seat refilled from its camp")
 	for town: String in s.town_seat:
 		assert_true(seats.has(town), town + ": no seat the split did not make")
 
 
 func test_lists_put_the_crown_first_then_group_by_regiment() -> void:
 	var s := SuiteData.campaign(repo, 2)
-	var codes: Array = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s) \
+	var codes: Array = Units.regiments_of(repo, repo.resolve_realm("player_realm"), s) \
 		.map(func(r: Unit) -> String: return r.regiment_code)
 	codes.reverse()
 	var out := ArmySystem.ordered(repo, s, codes)

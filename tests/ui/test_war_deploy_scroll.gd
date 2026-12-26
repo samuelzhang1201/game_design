@@ -11,7 +11,7 @@ func before_each() -> void:
 	session.run(&"start_campaign", [44])
 	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	codes.clear()
-	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Unit in Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if not r.is_naval and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
 			codes.append(r.regiment_code)
 	codes.sort()
@@ -25,7 +25,7 @@ func before_each() -> void:
 
 
 func _draft(i: int) -> void:
-	session.run(&"plant_draft", [codes[i], WarDraft.march(session.kernel.data, ArmyRoute.position_of(session.kernel.data, session.kernel.state,
+	session.run(&"plant_draft", [codes[i], WarDraft.march(session.kernel.data, Units.position_of(session.kernel.data, session.kernel.state,
 		Units.row(session.kernel.data, codes[i], session.kernel.state)) + Vector2(12, 0))])
 
 
@@ -152,7 +152,7 @@ func test_cancelling_a_seal_puts_it_away_and_sends_nothing() -> void:
 ## march — ONE courier to the column carrying both.
 func test_a_draft_with_a_supply_town_counts_its_courier_and_sends_it_first() -> void:
 	var code := String(codes[0])
-	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	var here := Units.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var town := ""
 	var ok := SupplyLines.march_eligibility(session.kernel.data, session.kernel.state, code, here + Vector2(12, 0))
 	var towns: Array = ok.keys()

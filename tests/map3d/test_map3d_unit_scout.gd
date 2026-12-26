@@ -37,7 +37,7 @@ func _view() -> Map3DView:
 
 func _crown() -> Array:
 	var out: Array = []
-	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Unit in Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if not r.is_naval and ArmySystem.headcount(session.kernel.data, r) > 0:
 			out.append(r.regiment_code)
 	return out

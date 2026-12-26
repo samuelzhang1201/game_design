@@ -12,7 +12,7 @@ func before_each() -> void:
 
 
 func _marcher() -> Unit:
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if ArmyRoute.base_pace_km(repo, r) > 0 and not r.is_naval:
 			return r
 	return null
@@ -28,7 +28,7 @@ func _probe(from: Vector2, dir: Vector2, sea := false) -> Vector2:
 
 
 func _route(s: GameState, r: Unit) -> Dictionary:
-	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
+	var home: Vector2 = Units.position_of(repo, s, r)
 	return {"wp": _probe(home, Vector2(0.7, 0.7)), "to": _probe(home, Vector2(1, 0))}
 
 
@@ -48,10 +48,10 @@ func test_waypoints_are_checked_as_the_end_is() -> void:
 	assert_true(rt["wp"].x >= 0.0 and rt["to"].x >= 0.0, "land about the regiment")
 	assert_eq(actions.validate(_march(code, rt["to"], [rt["wp"]]), s), Msg.ok())
 	assert_eq(actions.validate(_march(code, rt["to"], [Vector2(-5, 3)]), s), Msg.make("order.refused.waypoint_off_map"))
-	var sea := _probe(ArmyRoute.position_of(repo, s, r), Vector2(1, 0), true)
+	var sea := _probe(Units.position_of(repo, s, r), Vector2(1, 0), true)
 	for d: Vector2 in [Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 		if sea.x < 0.0:
-			sea = _probe(ArmyRoute.position_of(repo, s, r), d, true)
+			sea = _probe(Units.position_of(repo, s, r), d, true)
 	if sea.x >= 0.0:
 		assert_eq(actions.validate(_march(code, rt["to"], [sea]), s),
 			Msg.make("order.refused.march_through_sea", {"regiment": code}))

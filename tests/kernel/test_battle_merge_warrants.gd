@@ -79,7 +79,7 @@ func test_retry_of_a_remapped_warrant_is_still_the_same_warrant() -> void:
 func test_presentation_reads_stored_ids_canonically() -> void:
 	var f := _fixture(true)
 	_warrant(f, "def")
-	var at := MapCoords.pack_to_metres(f.repo, ArmyRoute.position_of(f.repo, f.state, Units.row(f.repo, f.p2, f.state)))
+	var at := MapCoords.pack_to_metres(f.repo, Units.position_of(f.repo, f.state, Units.row(f.repo, f.p2, f.state)))
 	f.state.king_state.x_m = at.x
 	f.state.king_state.y_m = at.y
 	var quote := BattlePresentation.task_quote(f.repo, f.state, f.p2, "defend")

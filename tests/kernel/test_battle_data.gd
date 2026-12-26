@@ -71,7 +71,7 @@ func test_raid_hosts_name_real_regiments() -> void:
 				var reg := Units.row(repo, u)
 				assert_true(code in [u, reg.parent_code], u + " is, or is split from, " + code)
 				if h.role == "raider":
-					assert_eq(MapRegiments.regiment_arm(repo, reg), "cavalry", u + ": the foray is horse only")
+					assert_eq(Units.arm_of(repo, reg), "cavalry", u + ": the foray is horse only")
 				assert_eq(reg.kingdom_code, raiders, u + " is the raider realm's")
 	assert_eq(days, [595, 105, 598], "the foray in the first summer, the main hosts in month 20")
 
@@ -80,10 +80,10 @@ func test_state_of_reads_foes() -> void:
 	var code := String(ArmySystem.host_units(repo, null, repo.raid_hosts[0])[0])
 	s.foes.erase(code)   # the campaign spawns every host's regiments (EnemyAi.spawn)
 	assert_null(Units.record_or_start(repo, s, code), "not a foe yet, not the player's: nothing")
-	assert_false(ArmySystem.is_foe(s, code))
+	assert_false(Units.is_foe(s, code))
 	var entry := Regiment.from_dict({"morale": 80, "wounded": 0, "supplies": 40, "x_m": 5, "y_m": 6})
 	s.foes[code] = entry
-	assert_true(ArmySystem.is_foe(s, code))
+	assert_true(Units.is_foe(s, code))
 	assert_same(Units.record_or_start(repo, s, code), entry)
 	assert_null(Units.record_or_start(repo, s, "no_such_regiment"))
 

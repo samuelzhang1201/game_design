@@ -236,7 +236,7 @@ func __commander(piece: Map3DPiece, seen: Seen, code: String) -> void:
 		seen.leaderless[code] = true
 		return
 	rider.stand(DT)
-	var face := WarFront.facing_vector(piece.battle.lay_deg)
+	var face := MapCoords.facing_vector(piece.battle.lay_deg)
 	var back := INF
 	for p in __stood(piece):
 		back = minf(back, p.dot(face))
@@ -257,7 +257,7 @@ func __blows(f: Dictionary, piece: Map3DPiece, fights: Array[LinePair], seen: Se
 
 
 func __ground(f: Dictionary, layer: Map3DLayerUnits, piece: Map3DPiece, seen: Seen, side: String, code: String) -> void:
-	var face := WarFront.facing_vector(piece.battle.lay_deg)
+	var face := MapCoords.facing_vector(piece.battle.lay_deg)
 	var across := Vector2(-face.y, face.x)
 	for other_side: String in BattleSystem.SIDES:
 		for other: String in f.battle.side(other_side).units:

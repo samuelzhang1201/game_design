@@ -16,10 +16,10 @@ func _check(repo: DataRepository, s: GameState, low: int) -> String:
 		var reg := Units.row(repo, String(c), s)
 		if reg == null or reg.is_naval:
 			continue
-		# camped by a town of the realm (ArmyGround.camped_by): every camped
+		# camped by a town of the realm (ArmySeats.camped_by): every camped
 		# unit, the seat's and the camp's beyond the town's reach alike, is fed
 		# by its town
-		if ArmyGround.camped_by(repo, s, String(c)) == "":
+		if ArmySeats.camped_by(repo, s, String(c)) == "":
 			continue
 		var days := ArmyStores.days_in_hand(int(s.regiments[c].supplies), ArmyStores.supply_use(repo, reg, s))
 		if days < low:

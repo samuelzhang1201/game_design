@@ -15,7 +15,7 @@ func before_each() -> void:
 	panel = load("res://scenes/war_room/war_folio.tscn").instantiate()
 	panel.size = Vector2(1000, 640)
 	add_child_autofree(panel)
-	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Unit in Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if not r.is_naval:
 			code = r.regiment_code
 			break
@@ -271,7 +271,7 @@ func test_the_screens_refresh_lays_an_open_folio_again() -> void:
 func test_the_drill_tabs_are_the_arms_clips_and_the_current_order_plays() -> void:
 	panel.open_for(code)
 	var fig: WarInkFigure = panel.get_node("%Figure")
-	var arm := MapRegiments.regiment_arm(session.kernel.data, Units.row(session.kernel.data, code))
+	var arm := Units.arm_of(session.kernel.data, Units.row(session.kernel.data, code))
 	var clips := fig.show_arm(session.kernel.data, arm)
 	var drills := WarFolio.drills_for(session.kernel.data, arm, clips)
 	var tabs := panel.get_node("%Drills").get_children()
@@ -325,7 +325,7 @@ func test_a_changed_order_replays_the_current_drill_without_a_reload() -> void:
 	session.fixture(func(s: GameState) -> void: s.regiments[code] = st)
 	panel.refresh()
 	assert_eq(fig.loads(), before)
-	var arm := MapRegiments.regiment_arm(session.kernel.data, Units.row(session.kernel.data, code))
+	var arm := Units.arm_of(session.kernel.data, Units.row(session.kernel.data, code))
 	var drills := WarFolio.drills_for(session.kernel.data, arm, fig.clips())
 	var cur := WarFolio.current_drill(drills, ArmySystem.ORDER_MARCH)
 	assert_eq(fig.playing(), String(drills[cur]["clip_name"]))
@@ -333,7 +333,7 @@ func test_a_changed_order_replays_the_current_drill_without_a_reload() -> void:
 
 ## A crown land regiment with the given arm among its men ("" when none).
 func _code_with(arm: String) -> String:
-	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Unit in Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if not r.is_naval and r.men(arm) > 0:
 			return r.regiment_code
 	return ""
@@ -424,7 +424,7 @@ func test_playing_a_clip_loops_a_copy_never_the_shared_animation() -> void:
 
 func test_take_apart_shows_only_when_the_arms_parts_exist() -> void:
 	panel.open_for(code)
-	var arm := MapRegiments.regiment_arm(session.kernel.data, Units.row(session.kernel.data, code))
+	var arm := Units.arm_of(session.kernel.data, Units.row(session.kernel.data, code))
 	var want := WarFolio.modelled(session.kernel.data, arm) and ResourceLoader.exists(WarExplode.parts_path(arm))
 	assert_eq((panel.get_node("%TakeApart") as Button).visible, want)
 
@@ -448,7 +448,7 @@ func test_take_apart_is_hidden_for_an_unmodelled_arm() -> void:
 
 func test_take_apart_toggles_the_exploded_view() -> void:
 	panel.open_for(code)
-	var arm := MapRegiments.regiment_arm(session.kernel.data, Units.row(session.kernel.data, code))
+	var arm := Units.arm_of(session.kernel.data, Units.row(session.kernel.data, code))
 	var btn: Button = panel.get_node("%TakeApart")
 	var fig: WarInkFigure = panel.get_node("%Figure")
 	panel._show_arm(arm)
@@ -463,7 +463,7 @@ func test_take_apart_toggles_the_exploded_view() -> void:
 
 func test_another_arm_puts_the_kit_back_together() -> void:
 	panel.open_for(code)
-	var arm := MapRegiments.regiment_arm(session.kernel.data, Units.row(session.kernel.data, code))
+	var arm := Units.arm_of(session.kernel.data, Units.row(session.kernel.data, code))
 	panel._show_arm(arm)
 	panel.toggle_take_apart(_stand_in())
 	panel._show_arm(arm)
@@ -499,7 +499,7 @@ func _parts_file(arm: String) -> String:
 
 func test_take_apart_shows_when_the_arms_parts_file_exists() -> void:
 	panel.open_for(code)
-	var arm := MapRegiments.regiment_arm(session.kernel.data, Units.row(session.kernel.data, code))
+	var arm := Units.arm_of(session.kernel.data, Units.row(session.kernel.data, code))
 	assert_true(WarFolio.modelled(session.kernel.data, arm))
 	_parts_file(arm)
 	panel._show_arm(arm)
@@ -512,7 +512,7 @@ func test_take_apart_shows_when_the_arms_parts_file_exists() -> void:
 
 func test_a_second_press_kills_the_running_tween() -> void:
 	panel.open_for(code)
-	panel._show_arm(MapRegiments.regiment_arm(session.kernel.data, Units.row(session.kernel.data, code)))
+	panel._show_arm(Units.arm_of(session.kernel.data, Units.row(session.kernel.data, code)))
 	panel.toggle_take_apart(_stand_in())
 	var tween: Tween = panel._fly
 	assert_not_null(tween)
@@ -524,7 +524,7 @@ func test_a_second_press_kills_the_running_tween() -> void:
 
 func test_closing_puts_the_kit_back_together() -> void:
 	panel.open_for(code)
-	panel._show_arm(MapRegiments.regiment_arm(session.kernel.data, Units.row(session.kernel.data, code)))
+	panel._show_arm(Units.arm_of(session.kernel.data, Units.row(session.kernel.data, code)))
 	panel.toggle_take_apart(_stand_in())
 	panel.close()
 	assert_null((panel.get_node("%Figure") as WarInkFigure).parts_root())
@@ -536,7 +536,7 @@ func test_closing_puts_the_kit_back_together() -> void:
 ## runs the quoted BATTLE_TASK through the session and the page then reads it pending.
 func _on_battlefield() -> String:
 	var enemy := String(session.kernel.state.foes.keys()[0])
-	var at := MapCoords.pack_to_metres(session.kernel.data, ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state)))
+	var at := MapCoords.pack_to_metres(session.kernel.data, Units.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state)))
 	session.fixture(func(s: GameState) -> void: s.battles = [Battle.from_dict({"id": 77, "att": [code], "def": [enemy], "rounds": 0, "town": "", "place_x_m": at.x, "place_y_m": at.y})])
 	session.fixture(func(s: GameState) -> void: s.king_state.x_m = 100000000)
 	session.fixture(func(s: GameState) -> void: s.king_state.y_m = 100000000)

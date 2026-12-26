@@ -125,7 +125,7 @@ func _a_land_piece(view: WarRoomView) -> Node3D:
 	var pieces := view.get_node("%Pieces") as WarPieces
 	for p: Dictionary in WarRoom.on_sheet(session.kernel.data, session.kernel.state, view.sheet_index(), view.drawn()):
 		var code := String(p["code"])
-		if MapRegiments.regiment_arm(session.kernel.data, Units.row(session.kernel.data, code, session.kernel.state)) != "fleet":
+		if Units.arm_of(session.kernel.data, Units.row(session.kernel.data, code, session.kernel.state)) != "fleet":
 			return pieces.piece(code)
 	return null
 

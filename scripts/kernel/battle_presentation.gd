@@ -342,7 +342,7 @@ static func order_options(repo: DataRepository, state: GameState, battle: Battle
 ## One crown unit's task choices and ledger status on its battlefield; null off any.
 ## Opponents are named only (seen in contact); their strength stays with intel.
 static func task_view(repo: DataRepository, state: GameState, code: String) -> TaskView:
-	if state == null or not state.regiments.has(code) or ArmySystem.is_foe(state, code) \
+	if state == null or not state.regiments.has(code) or Units.is_foe(state, code) \
 			or ArmySystem.realm_of(repo, code, state) != repo.resolve_realm("player_realm"):
 		return null
 	for battle: Battle in state.battles:
@@ -487,7 +487,7 @@ static func __site(repo: DataRepository, state: GameState, battle: Battle, seen:
 	site.place = BattleSystem.place_label(repo, state, battle.town, battle.at())
 	site.at_pack = MapCoords.metres_to_pack(repo, battle.at())
 	site.units.assign((battle.att.units + battle.def.units).filter(func(code: String) -> bool:
-		return not ArmySystem.is_foe(state, code) or Intel.dev_all or code in seen))
+		return not Units.is_foe(state, code) or Intel.dev_all or code in seen))
 	return site
 
 ## The duel to be played over `battle`: the one fought today, before any round; null for none.
@@ -517,7 +517,7 @@ static func __flag(id: int, side: String, kind: String, code: String) -> BattleM
 ## battle it fights in.
 static func local_unit(repo: DataRepository, state: GameState, code: String) -> bool:
 	var unit := Units.record_or_start(repo, state, code)
-	return unit != null and (Units.within(KingSystem.position(state),
+	return unit != null and (MapCoords.within_m(KingSystem.position(state),
 		unit.at(), int(repo.bal("king_command_radius_m")))
 		or KingSystem.attends_battle_of(repo, state, code))
 

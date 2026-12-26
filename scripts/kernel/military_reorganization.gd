@@ -260,10 +260,10 @@ static func __split(repo: DataRepository, state: GameState, code: String, divisi
 		parts: Array, cohort_mapping: Dictionary, taken: Dictionary, serving: Dictionary) -> Answer:
 	var children := division.codes
 	var parent: Unit = state.army_roster[code]
-	var arm := MapRegiments.regiment_arm(repo, parent)
+	var arm := Units.arm_of(repo, parent)
 	var units: Array[Unit] = []
-	var at := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, parent))
-	var town := ArmyGround.camped_by(repo, state, code)
+	var at := MapCoords.pack_to_metres(repo, Units.position_of(repo, state, parent))
+	var town := ArmySeats.camped_by(repo, state, code)
 	var battle := _in_battle(state, code)
 	var naval := parent.is_naval
 	if naval:
@@ -273,7 +273,7 @@ static func __split(repo: DataRepository, state: GameState, code: String, divisi
 			return Answer.refused(Msg.diag("military_reorganization.saved_fleet_no_legal_water", {"detail": code}))
 		arm = "fleet"
 	var camps: Array[Vector2i] = []   # held for this split alone, by the parent's arm
-	var centre := ArmyGround.town_point_m(repo, town) if town != "" else at
+	var centre := MapManors.town_point_m(repo, town) if town != "" else at
 	for i: int in children.size():
 		var unit := parent.clone() as Unit
 		unit.regiment_code = children[i]
@@ -286,16 +286,16 @@ static func __split(repo: DataRepository, state: GameState, code: String, divisi
 			unit.is_royal = false
 			var point := at
 			if not naval and not battle:
-				point = ArmyGround.free_slot(repo, centre, arm, taken, town)
-				if point == ArmyGround.NONE:
+				point = CampSlots.free_slot(repo, centre, arm, taken, town)
+				if point == CampSlots.NONE:
 					return Answer.refused(Msg.diag("military_reorganization.no_legal_neighboring_camp", {"detail": String(children[i])}))
-				ArmyGround.take(taken, point, ArmyGround.arm_radius(repo, arm))
+				CampSlots.take(taken, point, CampSlots.arm_radius(repo, arm))
 				camps.append(point)
 			ArmySplit.put(repo, unit, point)
 			unit.camp_town = town if not battle else ""
 		units.append(unit)
 	for kind: String in repo.arms:
-		var amounts := BattleRounds.apportion(division.men, parent.men(kind))
+		var amounts := MilitaryRoster.apportion(division.men, parent.men(kind))
 		for i: int in children.size():
 			units[i].set(kind, int(amounts[i]))
 	for part: Dictionary in parts:
@@ -347,7 +347,7 @@ static func __split(repo: DataRepository, state: GameState, code: String, divisi
 				entry.pending = null
 			state.supply_lines[children[i]] = entry
 	if state.unit_prize_gold.has(code):
-		var prizes := BattleRounds.apportion(division.men, int(state.unit_prize_gold[code]))
+		var prizes := MilitaryRoster.apportion(division.men, int(state.unit_prize_gold[code]))
 		for i: int in children.size(): state.unit_prize_gold[children[i]] = int(prizes[i])
 	LawSystem.inherit_unit_scopes(state, code, children)
 	for current: Battle in BattleSystem.edit_all(state):
@@ -362,9 +362,9 @@ static func __split(repo: DataRepository, state: GameState, code: String, divisi
 	if not done.is_ok():
 		return done
 	for point: Vector2i in camps:
-		ArmyGround.give_back(taken, point, ArmyGround.arm_radius(repo, arm))
+		CampSlots.give_back(taken, point, CampSlots.arm_radius(repo, arm))
 	if not naval:
-		ArmyGround.give_back(taken, at, ArmyGround.unit_radius(repo, parent))
+		CampSlots.give_back(taken, at, CampSlots.unit_radius(repo, parent))
 	for child: String in children:
 		ArmyGround.take_unit(repo, state, taken, state.army_roster[child])
 	return Answer.new()
@@ -482,7 +482,7 @@ static func __appoint(repo: DataRepository, state: GameState, children: Array[St
 						and cohort.stage == "active" and cohort.fit > 0:
 					donor = id
 		if donor == "": continue
-		var person := Commanders.pick(repo, state, unit.kingdom_code, MapRegiments.regiment_arm(repo, unit), taken)
+		var person := Commanders.pick(repo, state, unit.kingdom_code, Units.arm_of(repo, unit), taken)
 		if person == "": continue
 		var named_id := "living:v2:commander:" + child
 		if state.military_cohorts.has(named_id):
@@ -558,7 +558,7 @@ static func _line_quantities(out: SupplyLine, old: SupplyLine, weights: Array, i
 	_quantities(out.extra, old.extra, weights, index)
 
 static func _share(weights: Array, total: int, index: int) -> int:
-	return int(BattleRounds.apportion(weights, total)[index])
+	return int(MilitaryRoster.apportion(weights, total)[index])
 
 static func _shares(weights: Array, totals: Dictionary, index: int) -> Dictionary:
 	var out: Dictionary = {}
@@ -603,7 +603,7 @@ static func __projects(repo: DataRepository, state: GameState, code: String, div
 		for id in project.cohort_ids: ids.append_array(mapping.get(id, [id]))
 		if not repo.arms.has(project.quote.arm) or project.equipment_of(code) < 0:
 			return Answer.refused(Msg.diag("military_reorganization.invalid_pending_paid_equipment", {"detail": code}))
-		var amounts := BattleRounds.apportion(division.men, project.equipment_of(code))
+		var amounts := MilitaryRoster.apportion(division.men, project.equipment_of(code))
 		var equipment: Dictionary[String, int] = {}
 		for unit in project.units():
 			if unit != code: equipment[unit] = project.equipment_of(unit)

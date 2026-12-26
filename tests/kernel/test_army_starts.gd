@@ -236,8 +236,8 @@ func test_a_new_campaign_raises_them() -> void:
 				pack += 1
 		assert_between(pack, int(rule["units_min"]), int(rule["units_max"]), "the player's kingdom opens with " + arm)
 		var units := 0
-		for reg: Unit in MapRegiments.regiments_of(repo, realm, state):
-			if MapRegiments.regiment_arm(repo, reg) == arm:
+		for reg: Unit in Units.regiments_of(repo, realm, state):
+			if Units.arm_of(repo, reg) == arm:
 				units += 1
 		assert_gt(units, 0, "and its roster has %s units" % arm)
 
@@ -259,5 +259,5 @@ func test_an_old_save_gains_none() -> void:
 	var organization := MilitaryReorganization.reconcile(repo, loaded)
 	assert_true(organization.is_ok(), str(organization.error))
 	ArmySystem.ensure(repo, loaded)
-	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), loaded):
-		assert_false(arms.has(MapRegiments.regiment_arm(repo, reg)), reg.regiment_code)
+	for reg: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), loaded):
+		assert_false(arms.has(Units.arm_of(repo, reg)), reg.regiment_code)

@@ -113,7 +113,7 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 	var base := equipment * int(quality["power_permille"]) / 1000
 	@warning_ignore("integer_division")
 	var terrain_permille := terrain_weight / equipment if equipment > 0 else 1000
-	var support := KingSystem.morale_support(repo, state, code) if not ArmySystem.is_foe(state, code) else 0
+	var support := KingSystem.morale_support(repo, state, code) if not Units.is_foe(state, code) else 0
 	var morale := clampi(entry.morale + support, 0, 100)
 	var factors: Array[Dictionary] = [
 		{"category": "training", "source": "unit:training", "permille": int(repo.bal("army_training_base_permille"))

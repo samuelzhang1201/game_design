@@ -33,7 +33,7 @@ func test_entering_a_battle_keeps_the_figures_spacing() -> void:
 	ctx.cam.camera = Camera3D.new()
 	add_child_autofree(ctx.cam.camera)
 	var foe := String(state.foes.keys()[0])
-	var here := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, foe, state)))
+	var here := ctx.to_world(Units.position_of(repo, state, Units.row(repo, foe, state)))
 	ctx.cam.camera.position = Vector3(here.x, 500, here.y + 500)
 	ctx.cam.camera.look_at(Vector3(here.x, 0, here.y))
 	var layer := Map3DLayerUnits.new()

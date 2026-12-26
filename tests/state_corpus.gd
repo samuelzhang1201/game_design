@@ -52,7 +52,7 @@ static func paused_day(repo: DataRepository) -> GameState:
 	state.day = 16
 	var host := repo.raid_hosts[0]
 	var mine := String(state.regiments.keys()[0])
-	var at := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state,
+	var at := MapCoords.pack_to_metres(repo, Units.position_of(repo, state,
 		Units.row(repo, mine, state)))
 	var home_px := MapCoords.metres_to_pack(repo, at)
 	var foe_px := Vector2(home_px.x + 0.2, home_px.y)

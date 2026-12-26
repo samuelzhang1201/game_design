@@ -154,7 +154,7 @@ func test_a_town_is_still_clickable_with_no_dot_shown_in_the_no_dot_gap() -> voi
 ## He has no box on screen then; it is not a change to draw, frame after frame.
 func test_a_courier_behind_the_camera_asks_for_no_redraw() -> void:
 	var v := _view()
-	var code: String = MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state) \
+	var code: String = Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state) \
 		.filter(func(r: Unit) -> bool: return CourierSystem.carries_orders(r))[0]["regiment_code"]
 	session.fixture(func(st: GameState) -> void: CourierSystem.dispatch(session.kernel.data, st, CourierKind.ORDINARY, code,
 		CourierOrder.new("ARMY_GARRISON")))
@@ -175,7 +175,7 @@ func test_a_courier_behind_the_camera_asks_for_no_redraw() -> void:
 ## camera has no place to measure from then, and he is placed as the map is shown again.
 func test_couriers_are_not_placed_while_the_map_is_out_of_the_tree() -> void:
 	var v := _view()
-	var code: String = MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state) \
+	var code: String = Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state) \
 		.filter(func(r: Unit) -> bool: return CourierSystem.carries_orders(r))[0]["regiment_code"]
 	session.fixture(func(st: GameState) -> void: CourierSystem.dispatch(session.kernel.data, st, CourierKind.ORDINARY, code,
 		CourierOrder.new("ARMY_GARRISON")))
@@ -200,7 +200,7 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 	var v := _view()
 	v.set_military(false)  # this comparison is courier versus town; symbol picking has its own test
 	var code := ""
-	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Unit in Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if CourierSystem.carries_orders(r):
 			code = r.regiment_code
 			break
@@ -301,7 +301,7 @@ func _click_figures(v: Map3DView, me: String, cam: Camera3D, sc: float, units: M
 	var camped := 0
 	var clicked := 0
 	for code: String in rects:
-		var town := ArmyGround.camped_by(session.kernel.data, session.kernel.state, code)
+		var town := ArmySeats.camped_by(session.kernel.data, session.kernel.state, code)
 		if town == "" or Units.realm_of(session.kernel.data, code, session.kernel.state) != me:
 			continue
 		camped += 1

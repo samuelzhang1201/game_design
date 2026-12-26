@@ -11,7 +11,7 @@ class Holder extends RefCounted:
 	var realm := ""
 	## Where it stands, whole metres.
 	var at := Vector2i.ZERO
-	## The ground it holds round itself, metres (ArmyGround.unit_radius; its block in a battle).
+	## The ground it holds round itself, metres (CampSlots.unit_radius; its block in a battle).
 	var radius := 0
 	## Whether it is on the march itself.
 	var marching := false
@@ -28,7 +28,7 @@ var __feuds: RealmFeuds
 
 static func of(repo: DataRepository, state: GameState) -> MarchGround:
 	var out := MarchGround.new()
-	if not ArmyGround.clearance_on(repo) or state == null:
+	if not CampSlots.clearance_on(repo) or state == null:
 		return out
 	out.__feuds = RealmFeuds.new(repo)
 	var all := ArmySystem.roster(repo, state)
@@ -51,7 +51,7 @@ static func of(repo: DataRepository, state: GameState) -> MarchGround:
 ## friend on the march, who will be elsewhere by then.
 static func camps_beside(repo: DataRepository, state: GameState, code: String) -> MarchGround:
 	var out := MarchGround.new()
-	if not ArmyGround.clearance_on(repo) or state == null:
+	if not CampSlots.clearance_on(repo) or state == null:
 		return out
 	var kept := __kept(repo, state, ArmySystem.roster(repo, state))
 	var plain: Holder = (kept["units"] as Dictionary).get(code)
@@ -171,8 +171,8 @@ static func __kept(repo: DataRepository, state: GameState, all: Dictionary) -> D
 		var u := Holder.new()
 		u.code = code
 		u.realm = reg.kingdom_code
-		u.at = MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, null, reg))
-		u.radius = ArmyGround.unit_radius(repo, reg)
+		u.at = MapCoords.pack_to_metres(repo, Units.position_of(repo, null, reg))
+		u.radius = CampSlots.unit_radius(repo, reg)
 		by_code[code] = u
 		of_realm.get_or_add(u.realm, []).append(u)
 	kept["key"] = key

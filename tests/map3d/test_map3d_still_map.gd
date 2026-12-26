@@ -39,13 +39,13 @@ func _view() -> Map3DView:
 
 func _mine() -> String:
 	var data := session.kernel.data
-	return MapRegiments.regiments_of(data, data.resolve_realm("player_realm"), session.kernel.state).filter(
+	return Units.regiments_of(data, data.resolve_realm("player_realm"), session.kernel.state).filter(
 		func(r: Unit) -> bool: return not r.is_naval)[0].regiment_code
 
 
 func _at(code: String) -> Vector2:
 	var data := session.kernel.data
-	return ArmyRoute.position_of(data, session.kernel.state, Units.row(data, code, session.kernel.state))
+	return Units.position_of(data, session.kernel.state, Units.row(data, code, session.kernel.state))
 
 
 ## The clearing the woods wear, and what it would be worked out from nothing now.
@@ -124,7 +124,7 @@ func test_a_march_puts_up_the_fan_and_a_halt_takes_it_down() -> void:
 	assert_eq(v._units.scout_codes().is_empty(), not scouts.call())
 	var data := session.kernel.data
 	var code: String = v._units._build.pieces.keys().filter(func(c: String) -> bool:
-		var rule: ArmRule = data.arm_rules.get(MapRegiments.regiment_arm(data, Units.row(data, c, session.kernel.state)))
+		var rule: ArmRule = data.arm_rules.get(Units.arm_of(data, Units.row(data, c, session.kernel.state)))
 		return c in session.kernel.state.regiments and rule != null and rule.scout_km > 0)[0]
 	v.look_at_pack(_at(code), NEAR_M)
 	await wait_process_frames(REST_FRAMES)

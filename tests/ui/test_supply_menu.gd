@@ -22,7 +22,7 @@ func before_each() -> void:
 	_menu.follow(_map)
 
 func _land() -> String:
-	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Unit in Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if not r.is_naval:
 			return r.regiment_code
 	return ""
@@ -199,7 +199,7 @@ func test_the_menu_greys_withdraw_while_time_runs() -> void:
 		assert_false(_menu.is_item_disabled(_menu.get_item_index(id)), "paused, row %d is offered" % id)
 
 func test_a_fleet_has_no_supply_rows() -> void:
-	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Unit in Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if r.is_naval:
 			_map.army_menu_requested.emit(r.regiment_code, Vector2(10, 10))
 			assert_eq(_row("add"), -1)
@@ -225,7 +225,7 @@ func test_escape_ends_the_pick_before_it_lets_the_selection_go() -> void:
 	assert_eq(_map.picked, "", "the next Escape lets it go")
 
 func _other_land(not_code: String) -> String:
-	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Unit in Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if not r.is_naval and r.regiment_code != not_code \
 				and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
 			return r.regiment_code
@@ -242,7 +242,7 @@ func test_opening_another_regiments_menu_ends_the_pick() -> void:
 	_menu.hide()
 	_menu.id_pressed.emit(0)   # MARCH
 	assert_eq(_menu.aiming(), second)
-	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, second))
+	var here := Units.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, second))
 	_map.ground_clicked.emit(here + Vector2(20.0, 0.0), Vector2(20, 20))
 	assert_eq(_menu.supply_town(), "", "the click was the march's, not a supply pick")
 	assert_ne(_menu.pending(), Vector2(-1, -1), "the confirm is asked")

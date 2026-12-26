@@ -77,7 +77,7 @@ func test_ground_turns_the_line_beside_water() -> void:
 	var found := BattleCells.ground(_repo, att, def, GAP)
 	assert_gte((found["files"] as Array).size(), straight.size())
 	assert_eq(found["files"], BattleCells.open_files(_repo, found["place"],
-		WarFront.facing_vector(int(found["axis_deg"])), GAP), "the files are those of the ground it names")
+		MapCoords.facing_vector(int(found["axis_deg"])), GAP), "the files are those of the ground it names")
 	assert_eq(BattleCells.ground(_repo, att, def, GAP), found, "the same answer twice")
 
 

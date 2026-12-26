@@ -57,7 +57,7 @@ static func road_px(repo: DataRepository, state: GameState, code: String, town: 
 	var reg := Units.row(repo, code, state)
 	if reg == null:
 		return PackedVector2Array()
-	return road_between_px(repo, town, ArmyRoute.position_of(repo, state, reg))
+	return road_between_px(repo, town, Units.position_of(repo, state, reg))
 
 
 ## The road from `town` to any pack point (the courier's road), the town first
@@ -143,7 +143,7 @@ static func mark_ahead(repo: DataRepository, state: GameState, code: String, why
 	var reg := Units.row(repo, code, state)
 	if reg == null:
 		return why
-	var at := ArmyRoute.position_of(repo, state, reg)
+	var at := Units.position_of(repo, state, reg)
 	var rear := CourierSystem.origin(repo, state)
 	for town: String in why:
 		if Msg.is_ok(why[town]) and is_ahead(repo, rear, at, burg_px(repo, town)):
@@ -170,7 +170,7 @@ static func front_of(repo: DataRepository, state: GameState, code: String, town:
 	var reg := Units.row(repo, code, state)
 	if reg == null or not repo.burgs.has(town):
 		return false
-	return is_ahead(repo, CourierSystem.origin(repo, state), ArmyRoute.position_of(repo, state, reg),
+	return is_ahead(repo, CourierSystem.origin(repo, state), Units.position_of(repo, state, reg),
 		burg_px(repo, town), repo.bal("supply_front_resume_km") if broken else 0.0)
 
 
@@ -275,7 +275,7 @@ static func hostiles(repo: DataRepository, state: GameState) -> Array:
 		var k := r.kingdom_code
 		if k == realm or not Intel.stance_of(repo, state, k) in repo.army_hostile_stances:
 			continue
-		out.append([ArmyRoute.position_of(repo, state, r), k])
+		out.append([Units.position_of(repo, state, r), k])
 	return out
 
 
@@ -474,10 +474,10 @@ static func _room(repo: DataRepository, supplies: int, use: int, day: int, targe
 	return maxi(mini(target, ArmyStores.max_units(repo, use) + bite) - supplies, 0)
 
 
-## The realm town a land unit camps by (ArmyGround.camped_by), which tops it
+## The realm town a land unit camps by (ArmySeats.camped_by), which tops it
 ## up each day; "" on the march, in the field or afloat.
 static func home_town(repo: DataRepository, state: GameState, code: String) -> String:
-	var held := ArmyGround.camped_by(repo, state, code)
+	var held := ArmySeats.camped_by(repo, state, code)
 	return held if held != "" and TownStores.is_realm_town(repo, state, held) else ""
 
 

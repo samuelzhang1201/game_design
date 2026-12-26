@@ -41,7 +41,7 @@ func test_a_commanded_unit_leads_and_the_kings_own_does_not() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var royal := 0
-	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for reg: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var code := reg.regiment_code
 		var led := UnitRoster.commander_of(state, code) != ""
 		if reg.is_royal:
@@ -132,7 +132,7 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 	var layer := _layer(ctx)
 	var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.cam.view_size.y)
 	var seen := {}
-	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for reg: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var code := reg.regiment_code
 		var piece := layer.built_piece(code)
 		if piece == null:
@@ -218,7 +218,7 @@ func test_a_unit_whose_commander_fell_is_seen_leaderless() -> void:
 	var state := SuiteData.campaign(repo, 7)
 	var layer := _layer(_ctx(repo, state))
 	var code := ""
-	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for reg: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if Map3DCommanderRider.of_piece(layer.built_piece(reg.regiment_code)) != null:
 			code = reg.regiment_code
 			break
@@ -491,7 +491,7 @@ func _field() -> Dictionary:
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	_draw_up(repo, state)
 	var ctx := _ctx(repo, state)
-	var at := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, own, state)))
+	var at := ctx.to_world(Units.position_of(repo, state, Units.row(repo, own, state)))
 	ctx.cam.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
 	ctx.cam.camera.look_at(Vector3(at.x, 0.0, at.y))
 	return {"repo": repo, "state": state, "ctx": ctx, "layer": _layer(ctx), "own": own, "foe": foe}
@@ -501,7 +501,7 @@ func _field() -> Dictionary:
 ## {face, across, left (the left file's outside), mid (the middle of its files), back (the rear rank's
 ## backs), rank (the first rank's line), front (the first rank's front)}.
 func _block(ctx: Map3DContext, piece: Map3DPiece) -> Dictionary:
-	var face := WarFront.facing_vector(int(piece.battle.facing_deg))
+	var face := MapCoords.facing_vector(int(piece.battle.facing_deg))
 	var across := Vector2(-face.y, face.x)
 	var root: Node3D = piece.build.node
 	var out := {"face": face, "across": across, "left": INF, "mid": 0.0, "back": INF, "front": -INF, "rank": -INF}
@@ -655,7 +655,7 @@ func test_in_the_fight_he_keeps_with_a_block_walking_to_new_points() -> void:
 	var rider := Map3DCommanderRider.of_piece(piece)
 	rider.stand(0.1)  # first seen in the fight: behind his men
 	var home := rider.global_position
-	var face := WarFront.facing_vector(int(piece.battle.facing_deg))
+	var face := MapCoords.facing_vector(int(piece.battle.facing_deg))
 	var along := Vector3(face.x, 0.0, face.y)
 	var across := Vector3(-face.y, 0.0, face.x)
 	# the block walks to new points, 2 m a frame ahead for 40 frames: he walks with it, never jumps.
@@ -721,7 +721,7 @@ func test_in_the_fight_he_keeps_with_a_block_walking_to_new_points() -> void:
 ## A battle piece's block where its figures are DRAWN now, in the frame of its facing from its
 ## root: {face, across, left, right, rear (the rear rank's back), front (the first rank's front)}.
 func _live(piece: Map3DPiece) -> Dictionary:
-	var face := WarFront.facing_vector(int(piece.battle.facing_deg))
+	var face := MapCoords.facing_vector(int(piece.battle.facing_deg))
 	var across := Vector2(-face.y, face.x)
 	var root: Node3D = piece.build.node
 	var out := {"face": face, "across": across, "left": INF, "right": -INF, "rear": INF, "front": -INF}
@@ -756,7 +756,7 @@ func _walk_in(drawn_up: bool, right_m := 0.0, bal := {}) -> Dictionary:
 				Vector2(state.foes[foe].x_m, state.foes[foe].y_m)) < 2000:
 			own = code
 	var ctx := _ctx(repo, state)
-	var at := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, own, state)))
+	var at := ctx.to_world(Units.position_of(repo, state, Units.row(repo, own, state)))
 	ctx.cam.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
 	ctx.cam.camera.look_at(Vector3(at.x, 0.0, at.y))
 	var layer := _layer(ctx)
@@ -888,7 +888,7 @@ func test_he_comes_in_with_his_block_on_the_day_of_contact() -> void:
 	var state := Scenario.contact(repo2, 10)
 	var ctx := _ctx(repo2, state)
 	var own := String(f["own"])
-	var here := ctx.to_world(ArmyRoute.position_of(repo2, state, Units.row(repo2, own, state)))
+	var here := ctx.to_world(Units.position_of(repo2, state, Units.row(repo2, own, state)))
 	ctx.cam.camera.position = Vector3(here.x, 500.0, here.y + 500.0)
 	ctx.cam.camera.look_at(Vector3(here.x, 0.0, here.y))
 	layer = _layer(ctx)
@@ -1020,7 +1020,7 @@ func test_no_ride_after_a_state_swap_or_from_nowhere() -> void:
 	rider.stand()
 	_fought(f["state"])
 	var aside := layer.built_piece(f["own"])  # his block walks 40 m to its right: he rides after it
-	var right := WarFront.facing_vector(int(aside.battle.facing_deg)).orthogonal() * -1.0
+	var right := MapCoords.facing_vector(int(aside.battle.facing_deg)).orthogonal() * -1.0
 	for group: Map3DPiece.Group in aside.battle.groups:
 		group.figure.build.node.global_position += Vector3(right.x, 0.0, right.y) * 40.0
 	rider.stand(0.1)

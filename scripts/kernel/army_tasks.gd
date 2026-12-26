@@ -19,7 +19,7 @@ static func known_town(repo: DataRepository, state: GameState, burg: String) -> 
 ## The crown's own land unit with men under arms and not captured.
 static func _own_land_unit(repo: DataRepository, state: GameState, realm: String, code: String) -> bool:
 	var reg := Units.row(repo, code, state)
-	if reg == null or ArmySystem.is_foe(state, code) or not state.regiments.has(code):
+	if reg == null or Units.is_foe(state, code) or not state.regiments.has(code):
 		return false
 	return reg.kingdom_code == realm and not reg.is_naval \
 		and not (state.regiments[code] as Regiment).tie.captured \
@@ -32,7 +32,7 @@ static func known_towns_in(repo: DataRepository, state: GameState, center_m: Vec
 	codes.sort()
 	var r2 := radius_m * radius_m
 	for c: String in codes:
-		var d := ArmyGround.town_point_m(repo, c) - center_m
+		var d := MapManors.town_point_m(repo, c) - center_m
 		if d.x * d.x + d.y * d.y <= r2 and known_town(repo, state, c):
 			out.append(c)
 	return out

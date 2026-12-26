@@ -156,7 +156,7 @@ func __begin(row: BattleMapView.DuelShow, crown: Map3DPiece, enemy: Map3DPiece) 
 	var fronts: Array[Vector2] = [front(__ctx, crown), front(__ctx, enemy)]
 	var u := (fronts[1] - fronts[0]).normalized()  # from the crown's line to the foe's
 	if u == Vector2.ZERO:
-		u = WarFront.facing_vector(crown.battle.facing_deg)
+		u = MapCoords.facing_vector(crown.battle.facing_deg)
 	var mid := (fronts[0] + fronts[1]) / 2.0
 	__riders = [__rider(champions[0], crown), __rider(champions[1], enemy)]
 	var spacing := Map3DDuel.pair_spacing(__riders[0].duellist, __riders[1].duellist, repo.bal("map3d_duel_close_h"),
@@ -263,7 +263,7 @@ static func front(ctx: Map3DContext, piece: Map3DPiece) -> Vector2:
 		var figure := group.figure.build
 		points.append(Map3DBattleGroups.stand_xz(ctx, piece, group))
 		reaches.append(figure.extent.y * figure.node.global_basis.get_scale().x)
-	return Map3DCommanderRider.front_of(points, reaches, WarFront.facing_vector(piece.battle.facing_deg))
+	return Map3DCommanderRider.front_of(points, reaches, MapCoords.facing_vector(piece.battle.facing_deg))
 
 
 ## The strike of rider `striker` and the other's `reply`, the two halted from `at`: when each

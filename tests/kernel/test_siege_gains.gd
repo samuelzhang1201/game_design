@@ -39,7 +39,7 @@ func _ready_to_take() -> Dictionary:
 	var codes: Array = repo.burgs.keys()
 	codes.sort()
 	for t: String in codes:
-		if SiegeSystem.holder_of(repo, s, t) == raider and SiegeSystem.defenders_of(repo, s, t).is_empty() \
+		if MapOwnership.town_holder(repo, s, t) == raider and SiegeSystem.defenders_of(repo, s, t).is_empty() \
 				and not SiegeSystem.taken_cells(repo, s, t).is_empty():
 			town = t
 			break

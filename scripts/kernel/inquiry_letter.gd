@@ -64,7 +64,7 @@ static func __offer_to_buy(facts: Array[Missive.Fact], orders: Array[OrderOffer]
 	if Msg.is_ok(FactionOrders.split_refusal(repo, state, {"faction": faction, "character": who})):
 		facts.append(__sentence("price@" + faction, "letter.inquiry.for_sale", {"character": who,
 			"faction": repo.factions[faction].named(),
-			"gold": MapRegiments.grouped(FactionOrders.price_of(repo, state, faction, who))}))
+			"gold": Msg.grouped(FactionOrders.price_of(repo, state, faction, who))}))
 
 
 static func __own_up(facts: Array[Missive.Fact], findings: Inquiries.Findings) -> void:

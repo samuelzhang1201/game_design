@@ -63,7 +63,7 @@ func test_refusals() -> void:
 		"no line to withdraw")
 	assert_ne(actions.validate(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": 12}), s), Msg.ok(),
 		"12 days is not a load")
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), s):
 		if r.is_naval:
 			assert_ne(actions.validate(ActionRequest.make("SUPPLY_CARRY_SET",
 				{"regiment": r.regiment_code, "days": 20}), s), Msg.ok(), "a fleet carries no train")
@@ -78,7 +78,7 @@ func test_carry_rides_to_the_regiment_and_sets_the_load() -> void:
 
 func test_king_in_command_range_sets_supply_load_without_courier_fee() -> void:
 	var code := _land()
-	var pos := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
+	var pos := MapCoords.pack_to_metres(repo, Units.position_of(repo, s, Units.row(repo, code)))
 	Regiment.edit_of(s, code).x_m = pos.x
 	Regiment.edit_of(s, code).y_m = pos.y
 	Regiment.edit_of(s, code).camp_town = ""
@@ -101,7 +101,7 @@ func test_local_column_warrant_starts_the_supply_line_immediately() -> void:
 		var reg := Units.row(repo, candidate, s)
 		if reg == null or reg.is_naval:
 			continue
-		var pos := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, reg))
+		var pos := MapCoords.pack_to_metres(repo, Units.position_of(repo, s, reg))
 		s.king_state.x_m = pos.x
 		s.king_state.y_m = pos.y
 		var ahead := SupplyLines.mark_ahead(repo, s, candidate, SupplyLines.eligibility(repo, s, candidate))
@@ -197,7 +197,7 @@ func test_a_replacing_point_keeps_the_months_counters() -> void:
 
 func test_a_supply_courier_does_not_move_the_march_readers() -> void:
 	var code := _land()
-	var at := ArmyRoute.position_of(repo, s, Units.row(repo, code))
+	var at := Units.position_of(repo, s, Units.row(repo, code))
 	var dest := Vector2.ZERO
 	var towns: Array = SupplyLines.eligibility(repo, s, code).keys()
 	towns.sort()

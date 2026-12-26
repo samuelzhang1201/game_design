@@ -116,7 +116,7 @@ func test_the_host_counts_live_people() -> void:
 	var realm := session.kernel.data.resolve_realm("player_realm")
 	var fleet_code := ""
 	var fleet_people := 0
-	for regiment: Unit in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
+	for regiment: Unit in Units.regiments_of(session.kernel.data, realm, session.kernel.state):
 		var code := regiment.regiment_code
 		fleet_people += regiment.fleet * session.kernel.data.arms["fleet"].crew
 		if regiment.fleet > 0 and fleet_code == "":
@@ -139,7 +139,7 @@ func test_the_host_counts_live_people() -> void:
 	assert_string_contains(dashboard.host_line().text, "%s\u00a0%s" % [Words.icon_label(session.kernel.data, "fleet", "fleet"),
 		RealmDashboard.compact(expected)])
 	var total := 0
-	for regiment: Unit in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
+	for regiment: Unit in Units.regiments_of(session.kernel.data, realm, session.kernel.state):
 		var code := regiment.regiment_code
 		total += ArmySystem.living_count(session.kernel.data, session.kernel.state, code)
 	assert_eq(dashboard.resource_text("army"), RealmDashboard.compact(total))

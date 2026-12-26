@@ -12,7 +12,7 @@ func before_all() -> void:
 	repo = SuiteData.repo()
 
 func _mine() -> Array:
-	return MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))
+	return Units.regiments_of(repo, repo.resolve_realm("player_realm"))
 
 func _other_code() -> String:
 	var mine := repo.resolve_realm("player_realm")
@@ -127,7 +127,7 @@ func test_the_yellow_bar_falls_day_by_day() -> void:
 
 func test_supply_use_is_the_base_scaled_by_the_cells_height_tier() -> void:
 	var r: Unit = _mine()[0]
-	var heads := int(MapRegiments.regiment_size(repo, r))
+	var heads := ArmySystem.headcount(repo, r)
 	@warning_ignore("integer_division")  # the formula's own whole per-mille
 	assert_eq(ArmyStores.supply_use(repo, r),
 		heads * 100 * ArmyTerrain.height_tier(repo, r).supply_permille / 1_000_000)
@@ -136,7 +136,7 @@ func test_wounded_never_exceed_the_headcount() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var r: Unit = _mine()[0]
 	var code := r.regiment_code
-	var heads := int(MapRegiments.regiment_size(repo, r))
+	var heads := ArmySystem.headcount(repo, r)
 	var before := StateRecord.save_table(s.military_cohorts)
 	assert_false(Personnel.move(repo, s, code, "fit", "wounded", heads * 10).is_ok())
 	assert_eq(StateRecord.save_table(s.military_cohorts), before, "an impossible loss is rejected atomically")

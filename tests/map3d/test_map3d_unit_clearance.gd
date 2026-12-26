@@ -20,7 +20,7 @@ func _half_extents(repo: DataRepository, state: GameState) -> Dictionary:
 	var to_pack_m := float(MapCoords.metres_per_pack_px(repo)) / float(WORLD["m_per_px"])
 	for code: String in ArmySystem.roster(repo, state):
 		var reg := Units.row(repo, code, state)
-		var arm := MapRegiments.regiment_arm(repo, reg)
+		var arm := Units.arm_of(repo, reg)
 		if Map3DFormation.figure_of(repo, reg) != arm:
 			continue  # a royal unit rides whatever its arm, whose radius it has
 		var built := Map3DFormation.of_regiment(repo, reg,
@@ -42,12 +42,12 @@ func test_each_arms_radius_holds_its_crowd_but_for_a_figure_and_the_pitch_holds_
 	assert_gt(half.size(), 0, "some arm has a piece")
 	var report := []
 	for arm: String in half:
-		var radius := float(ArmyGround.arm_radius(repo, arm))
+		var radius := float(CampSlots.arm_radius(repo, arm))
 		report.append("%s %.0f m, a figure %.0f m (radius %.0f)" % [arm, half[arm][0], half[arm][1], radius])
 		assert_lte(float(half[arm][0]), radius + float(half[arm][1]), "%s: past its radius by a figure at most" % arm)
 	gut.p("half extents (pack metres): %s; army_slot_spacing_m %.0f" % [", ".join(report), repo.bal("army_slot_spacing_m")])
 	var largest := 0
 	for arm: String in repo.arm_rules:
-		largest = maxi(largest, ArmyGround.arm_radius(repo, arm))
+		largest = maxi(largest, CampSlots.arm_radius(repo, arm))
 	assert_gte(int(repo.bal("army_slot_spacing_m")), 2 * largest,
 		"the camp lattice's pitch holds two of the widest units (%s)" % ", ".join(report))

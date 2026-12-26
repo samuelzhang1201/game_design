@@ -24,7 +24,7 @@ func _battle_of(state: GameState, code: String, at: Vector2i, facing := 0) -> Ba
 
 ## Where each figure of a placed piece stands from its unit's point: across the block, and ahead.
 static func _spots(piece: Map3DPiece) -> Array:
-	var face := WarFront.facing_vector(piece.battle.lay_deg)
+	var face := MapCoords.facing_vector(piece.battle.lay_deg)
 	return piece.battle.groups.map(func(group: Map3DPiece.Group) -> Vector2:
 		var off := group.figure.figure.at.xz - piece.battle.centre
 		return Vector2(off.dot(Vector2(-face.y, face.x)), off.dot(face)))
@@ -159,8 +159,8 @@ func test_every_battle_arm_uses_its_ordinary_reference_scale() -> void:
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
 	ctx.cam.view_size = Vector2(2560, 1600)
 	var checked := {}
-	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		var arm := MapRegiments.army_piece(repo, reg)
+	for reg: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
+		var arm := Units.piece_of(repo, reg)
 		if checked.has(arm) or reg.is_naval: continue
 		var ordinary := Map3DFormation.of_regiment(repo, reg, 1, 1.6)
 		autofree(ordinary.build.node)
@@ -205,7 +205,7 @@ func test_hand_computed_world_points_and_facing() -> void:
 	repo.balance["map3d_battle_walk_s"] = 0.0   # the points and facing themselves, not the walk to them
 	var ctx := Map3DContext.new(repo, {"pack_origin": [-100, 50], "m_per_px": 2.0})
 	ctx.height_fn = func(xz: Vector2) -> float: return xz.x * 0.1
-	var reg: Unit = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
+	var reg: Unit = Units.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
 	var piece := Map3DBattleGroups.build(repo, reg,
 		Fixture.sample([[1, 50, "front"], [5, 1, "reserve"]], 0, Vector2i(200, 300)))
 	var parent := Node3D.new()
@@ -222,7 +222,7 @@ func test_hand_computed_world_points_and_facing() -> void:
 		ctx.cam.target += Vector2(10, 20)
 		var evidence: Array = Map3DBattleGroups.evidence(piece)
 		var shape := piece.battle.shape
-		var face := WarFront.facing_vector(facing)
+		var face := MapCoords.facing_vector(facing)
 		var right := Vector2(-face.y, face.x)
 		# slot 1 is the third of the four files: half a pitch right of the block's middle
 		var front := Vector2(-60, 110) + right * (shape.side + 0.5 * shape.pitch.x) + face * shape.front
@@ -235,10 +235,10 @@ func test_hand_computed_world_points_and_facing() -> void:
 	piece.battle.facing_deg = 217  # broken, it turns to leave
 	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2(-70, 100), false)
 	var turned: Array = Map3DBattleGroups.evidence(piece)
-	assert_almost_eq(wrapf(float(turned[0]["yaw_rad"]) - Map3DUnits.facing_yaw(WarFront.facing_vector(217)), -PI, PI), 0.0, 0.0001)
+	assert_almost_eq(wrapf(float(turned[0]["yaw_rad"]) - Map3DUnits.facing_yaw(MapCoords.facing_vector(217)), -PI, PI), 0.0, 0.0001)
 	assert_almost_eq(Vector2(turned[0]["xz_world"][0], turned[0]["xz_world"][1]).distance_to(piece.battle.centre + \
-		Vector2(-WarFront.facing_vector(37).y, WarFront.facing_vector(37).x) * (piece.battle.shape.side + 0.5 * piece.battle.shape.pitch.x) \
-		+ WarFront.facing_vector(37) * piece.battle.shape.front), 0.0, 0.001, "and turns about in its rank, its place kept")
+		Vector2(-MapCoords.facing_vector(37).y, MapCoords.facing_vector(37).x) * (piece.battle.shape.side + 0.5 * piece.battle.shape.pitch.x) \
+		+ MapCoords.facing_vector(37) * piece.battle.shape.front), 0.0, 0.001, "and turns about in its rank, its place kept")
 
 
 func test_a_unit_starts_as_twelve_figures_whatever_its_headcount() -> void:
@@ -376,7 +376,7 @@ func test_group_mode_preserves_unit_seams() -> void:
 	assert_true(layer.has_piece(code))
 	assert_eq(layer.drawn_count(), 1, "a block of models remains one selectable unit")
 	assert_eq(layer.shown_positions()[code], Vector2.ZERO, "WAR ROOM receives the unit anchor")
-	assert_eq(piece.build.model, MapRegiments.army_piece(repo, Units.row(repo, code, state)), "sound still looks up the arm")
+	assert_eq(piece.build.model, Units.piece_of(repo, Units.row(repo, code, state)), "sound still looks up the arm")
 	assert_eq(piece.build.node.basis.get_scale(), Vector3.ONE)
 	assert_gt(piece.seat.camp_scale, 0.0, "camp scale must retain the ordinary model reference scale")
 	assert_true(layer.has_method("group_geometry"))
@@ -409,7 +409,7 @@ func test_group_mode_preserves_unit_seams() -> void:
 
 func test_group_signal_uses_built_dimensions_and_camp_keeps_ordinary_scale() -> void:
 	var repo := SuiteData.repo()
-	var reg: Unit = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
+	var reg: Unit = Units.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
 	var piece := Map3DBattleGroups.build(repo, reg, Fixture.sample([[0, 1, "front"]], 90, Vector2i(200, 300)))
 	add_child_autofree(piece.build.node)
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
@@ -466,7 +466,7 @@ func test_physical_footprint_measures_nested_model_transforms() -> void:
 
 func test_evidence_bounds_enclose_actual_rotated_model() -> void:
 	var repo := SuiteData.repo()
-	var reg: Unit = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
+	var reg: Unit = Units.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
 	var piece := Map3DBattleGroups.build(repo, reg, Fixture.sample([[0, 1, "front"]], 37, Vector2i(200, 300)))
 	add_child_autofree(piece.build.node)
 	var ctx := Map3DContext.new(repo, {"pack_origin": [-100, 50], "m_per_px": 2.0})
@@ -502,7 +502,7 @@ func test_stale_nodes_cannot_export_hidden_live_groups() -> void:
 
 func test_signal_resizes_when_physical_model_scale_changes() -> void:
 	var repo := SuiteData.repo()
-	var reg: Unit = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
+	var reg: Unit = Units.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
 	var piece := Map3DBattleGroups.build(repo, reg, Fixture.sample([[0, 1, "front"]], 90, Vector2i(200, 300)))
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
@@ -579,8 +579,8 @@ func test_physical_groups_keep_informed_attack_chains_and_slot_keys() -> void:
 	repo.balance["map3d_unit_chain_rest_min_s"] = 0.0
 	repo.balance["map3d_unit_chain_rest_max_s"] = 0.0
 	var reg: Unit = null
-	for row: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if MapRegiments.army_piece(repo, row) == "infantry":
+	for row: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if Units.piece_of(repo, row) == "infantry":
 			reg = row
 			break
 	assert_not_null(reg)
@@ -608,7 +608,7 @@ func test_physical_groups_keep_informed_attack_chains_and_slot_keys() -> void:
 func test_nonbattle_fit_count_and_same_day_recovery_rebuild() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
-	var reg: Unit = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state)[0]
+	var reg: Unit = Units.regiments_of(repo, repo.resolve_realm("player_realm"), state)[0]
 	var code := String(reg.regiment_code)
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
@@ -701,7 +701,7 @@ func test_every_ordinary_arm_retains_original_readable_scale() -> void:
 	layer.bind(ctx, ctx.cam, ctx.game)
 	var checked := {}
 	for reg: Unit in ctx.game.regiments():
-		var arm := MapRegiments.army_piece(repo, reg)
+		var arm := Units.piece_of(repo, reg)
 		if checked.has(arm) or reg.is_naval: continue
 		var code := reg.regiment_code
 		var piece := layer._build.piece_of(layer.ctx, layer.ctx.game, code)
@@ -736,7 +736,7 @@ func test_glow_follows_each_figure() -> void:
 	# a selected unit's men are lit where they are drawn, on a walk too, and each has its own pick box
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
-	var reg: Unit = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state)[0]
+	var reg: Unit = Units.regiments_of(repo, repo.resolve_realm("player_realm"), state)[0]
 	var code := reg.regiment_code
 	state.battles.assign([_battle_of(state, code, Vector2i(200, 300))])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})

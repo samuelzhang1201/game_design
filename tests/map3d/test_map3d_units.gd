@@ -204,7 +204,7 @@ func test_the_menu_rows_are_data_and_every_one_is_a_real_order() -> void:
 # --- the walk between two days ---
 
 func _walker(s: GameState) -> String:
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if ArmyRoute.day_march_m(repo, s, r.regiment_code) > 0:
 			return r.regiment_code
 	return ""
@@ -424,7 +424,7 @@ func test_a_held_facing_turns_the_piece_about() -> void:
 	var repo := SuiteData.repo()
 	var s := SuiteData.campaign(repo, 7)
 	var code := ""
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), s):
 		if not r.is_naval:
 			code = r.regiment_code
 			break

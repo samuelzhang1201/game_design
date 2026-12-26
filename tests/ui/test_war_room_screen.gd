@@ -380,21 +380,21 @@ func test_the_pieces_stand_where_the_map_draws_them() -> void:
 	var engine := Vector2.ZERO
 	# a land regiment whose sheet holds another of ours, so there is a second
 	# piece to compare (the series' scale decides which: derived, not named)
-	var mine := MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state)
+	var mine := Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state)
 	for reg: Unit in mine:
 		if reg.is_naval:
 			continue
-		var reg_at := ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg)
+		var reg_at := Units.position_of(session.kernel.data, session.kernel.state, reg)
 		var sheet := WarSheets.sheet_of(session.kernel.data, reg_at + Vector2(4.5, -1.25))
 		var rect: Rect2 = WarSheets.series(session.kernel.data)[sheet]["rect"]
 		var shared := mine.any(func(o: Unit) -> bool:
 			return o.regiment_code != reg.regiment_code \
-				and rect.has_point(ArmyRoute.position_of(session.kernel.data, session.kernel.state, o)))
+				and rect.has_point(Units.position_of(session.kernel.data, session.kernel.state, o)))
 		# and in open ground: a neighbour within a plinth's reach of the drawn point
 		# would spread this piece off it (the 4400 m camp pitch)
 		var crowded := mine.any(func(o: Unit) -> bool:
 			return o.regiment_code != reg.regiment_code \
-				and ArmyRoute.position_of(session.kernel.data, session.kernel.state, o).distance_to(reg_at + Vector2(4.5, -1.25)) < 6.0)
+				and Units.position_of(session.kernel.data, session.kernel.state, o).distance_to(reg_at + Vector2(4.5, -1.25)) < 6.0)
 		if shared and not crowded:
 			code = reg.regiment_code
 			engine = reg_at
@@ -415,14 +415,14 @@ func test_the_pieces_stand_where_the_map_draws_them() -> void:
 	assert_almost_eq(screen.view().position_of(code).distance_to(drawn), 0.0, 0.001, "and the rake measures from it")
 	var other := ""
 	var reach := session.kernel.data.bal("war_spread_max_m") * screen.view().sheet_rect().size.x / session.kernel.data.bal("war_table_w_m")
-	for reg: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for reg: Unit in Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		var c := reg.regiment_code
 		if c != code and at.has(c):
 			other = c
 			# every unit at its own kernel spot (the seat's is its town's point),
 			# or stepped aside on the table from a neighbour sharing it
 			# (war_spread_max_m at most)
-			var want := ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg)
+			var want := Units.position_of(session.kernel.data, session.kernel.state, reg)
 			var off := (at[c] as Vector2) - want
 			assert_lte(maxf(absf(off.x), absf(off.y)), reach + 0.001,
 				"a regiment the map does not name stands at the engine's spot")
@@ -449,7 +449,7 @@ func test_the_arrows_slip_goes_when_the_aim_ends() -> void:
 	var view := screen.view()
 	var slip := screen.get_node("%HoverSlip") as WarHoverSlip
 	var code := ""
-	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Unit in Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if not r.is_naval:
 			code = r.regiment_code
 			break

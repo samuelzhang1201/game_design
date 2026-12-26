@@ -48,7 +48,7 @@ func before_each() -> void:
 		var reg := Units.row(repo, code, s)
 		if reg.is_naval or ArmySystem.personnel_capacity(repo, reg) < 400:
 			continue
-		var arm := MapRegiments.regiment_arm(repo, reg)
+		var arm := Units.arm_of(repo, reg)
 		if arm == "cavalry" and (horse == "" or code < horse):
 			horse = code
 		if arm == "infantry" and (foot == "" or code < foot):
@@ -67,7 +67,7 @@ func before_each() -> void:
 func _nearest_town_m(at: Vector2i) -> int:
 	var best := 1 << 40
 	for t: String in TownStores.realm_towns(repo, s):
-		best = mini(best, int(Vector2(ArmyGround.town_point_m(repo, t) - at).length()))
+		best = mini(best, int(Vector2(MapManors.town_point_m(repo, t) - at).length()))
 	return best
 
 

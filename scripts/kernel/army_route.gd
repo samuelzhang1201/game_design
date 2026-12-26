@@ -38,7 +38,7 @@ static func speed_km_per_day(repo: DataRepository, state: GameState, code: Strin
 		ArmyStores.supply_score(repo, st.supplies, ArmyStores.supply_use(repo, reg, state)),
 		st.morale, st.training) / 10.0 \
 		* float(ArmyStores.load_permille(repo, ArmyStores.carry_of(repo, st))) / 1000.0 \
-		* float(ArmyTerrain.ground_permille(repo, reg, position_of(repo, state, reg), state)) / 1000.0 \
+		* float(ArmyTerrain.ground_permille(repo, reg, Units.position_of(repo, state, reg), state)) / 1000.0 \
 		* float(LawEffects.unit_pace_permille(repo, state, code)) / 1000.0 \
 		* float(PrisonerBurden.pace_permille(repo, state, code)) / 1000.0
 
@@ -58,23 +58,6 @@ static func speed_km_per_day(repo: DataRepository, state: GameState, code: Strin
 ## float surviving a round trip through text. A day's march is
 ## pace_tenths x 100 metres, which is already a whole number, so nothing is
 ## lost by keeping the whole thing in metres.
-
-## Where a regiment IS, in pack pixels: its marched position when it has one,
-## else the pack's own row. Everything that draws or measures a regiment goes
-## through this — the counters, the 3D pieces, the terrain it fights on — so
-## a regiment on the road is somewhere else on every one of them at once.
-## No unit (a code with no row) stands at the origin.
-static func position_of(repo: DataRepository, state: GameState, reg: Unit) -> Vector2:
-	if reg == null:
-		return Vector2.ZERO
-	var home := Vector2(float(reg.x), float(reg.y))
-	if state == null:
-		return home
-	var code := reg.regiment_code
-	var entry := Regiment.of(state, code)   # a foe's live place is its own
-	if entry == null:
-		return home
-	return MapCoords.metres_to_pack(repo, entry.at())
 
 
 ## A battle stance taking hold: `stance_next` and its newest-wins
@@ -99,7 +82,7 @@ static func facing_of(state: GameState, code: String) -> Vector2:
 	var entry := Regiment.of(state, code)
 	if entry == null or entry.order == ArmySystem.ORDER_MARCH or entry.facing_deg < 0:
 		return Vector2.ZERO
-	return WarFront.facing_vector(entry.facing_deg)
+	return MapCoords.facing_vector(entry.facing_deg)
 
 
 ## The way its piece is turned: its road while marching, else its facing.
@@ -127,7 +110,7 @@ static func order_of(repo: DataRepository, state: GameState, code: String) -> St
 static func destination_of(repo: DataRepository, state: GameState, code: String) -> Vector2:
 	var entry := Units.record_or_start(repo, state, code)
 	if entry == null:
-		return position_of(repo, state, Units.row(repo, code, state))
+		return Units.position_of(repo, state, Units.row(repo, code, state))
 	return MapCoords.metres_to_pack(repo, Vector2i(entry.dest_x_m, entry.dest_y_m))
 
 
@@ -140,7 +123,7 @@ static func heading_of(repo: DataRepository, state: GameState, code: String) -> 
 	# the next point of its route, else the end
 	var ahead := route_px(repo, state, code)
 	var next := ahead[0] if not ahead.is_empty() else destination_of(repo, state, code)
-	var away := next - position_of(repo, state, Units.row(repo, code, state))
+	var away := next - Units.position_of(repo, state, Units.row(repo, code, state))
 	return away.normalized() if away.length() > 0.0001 else Vector2.ZERO
 
 
@@ -172,7 +155,7 @@ static func day_step_m(repo: DataRepository, state: GameState, code: String, car
 ## under it — on `abs_day` when given (the map's preview of the next day),
 ## else today.
 static func day_march_m(repo: DataRepository, state: GameState, code: String, abs_day: int = -1) -> int:
-	return day_march_at(repo, state, code, position_of(repo, state, Units.row(repo, code, state)), abs_day)
+	return day_march_at(repo, state, code, Units.position_of(repo, state, Units.row(repo, code, state)), abs_day)
 
 
 ## day_march_m for a column standing at `at` (pack px): its day_step_m under
@@ -411,7 +394,7 @@ static func set_garrison(repo: DataRepository, state: GameState, code: String) -
 
 ## The facing from `at` toward `target` (whole metres): WarFront's whole degree.
 static func facing_to(at: Vector2i, target: Vector2i) -> int:
-	return WarFront.facing_deg(Vector2(target - at))
+	return MapCoords.facing_deg(Vector2(target - at))
 
 
 ## Days still on the road, rounded up; 0 for a regiment that is not marching.
@@ -526,8 +509,8 @@ static func stands_halted(repo: DataRepository, state: GameState, code: String, 
 	# A displaced enemy releases the march; friendly camps hold their target slot.
 	var theirs := Units.realm_of(repo, b, state)
 	if theirs != repo.resolve_realm("raider_realm"):
-		var radius := ArmyGround.unit_radius(repo, Units.row(repo, code, state)) \
-			+ ArmyGround.unit_radius(repo, Units.row(repo, b, state))
+		var radius := CampSlots.unit_radius(repo, Units.row(repo, code, state)) \
+			+ CampSlots.unit_radius(repo, Units.row(repo, b, state))
 		return MarchClearance.first_entry(here, [to],
 			[be.at()], [radius]) != null
 	return MapCoords.within_m(here, Vector2i(aim[0], aim[1]), reach)

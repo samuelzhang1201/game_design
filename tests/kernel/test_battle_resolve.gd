@@ -14,7 +14,7 @@ func before_each() -> void:
 
 func _land_codes() -> Array:
 	var out: Array = []
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if not r.is_naval:
 			out.append(r.regiment_code)
 	out.sort()
@@ -59,11 +59,11 @@ func test_split_losses() -> void:
 
 func test_largest_remainder() -> void:
 	# 7 over 5:3:2 -> 3.5, 2.1, 1.4 -> floors 3,2,1 and the one left to.5
-	assert_eq(BattleRounds.apportion([5, 3, 2], 7), [4, 2, 1])
+	assert_eq(MilitaryRoster.apportion([5, 3, 2], 7), [4, 2, 1])
 	# ties go to the earlier: 2 over 1:1:1 -> the first two
-	assert_eq(BattleRounds.apportion([1, 1, 1], 2), [1, 1, 0])
-	assert_eq(BattleRounds.apportion([0, 0], 5), [0, 0], "no weight, nothing to give")
-	assert_eq(BattleRounds.apportion([4, 6], 0), [0, 0])
+	assert_eq(MilitaryRoster.apportion([1, 1, 1], 2), [1, 1, 0])
+	assert_eq(MilitaryRoster.apportion([0, 0], 5), [0, 0], "no weight, nothing to give")
+	assert_eq(MilitaryRoster.apportion([4, 6], 0), [0, 0])
 
 
 func test_strength_preview_leaves_saved_rng_unchanged() -> void:
@@ -139,9 +139,9 @@ func test_apply_round_spreads_a_side_by_fit_heads() -> void:
 		"attacker_morale": 0, "defender_morale": -5}
 	@warning_ignore("integer_division")
 	var lost_total := total * 130 / 1000
-	var lost_each := BattleRounds.apportion(weights, lost_total)
+	var lost_each := MilitaryRoster.apportion(weights, lost_total)
 	@warning_ignore("integer_division")
-	var wounded_each := BattleRounds.apportion(lost_each, lost_total * 500 / 1000)
+	var wounded_each := MilitaryRoster.apportion(lost_each, lost_total * 500 / 1000)
 	BattleRounds.apply_round(repo, s, [], codes, PendingRound.Toll.from_dict(tier), "held the ridge", Callable(), "test:held_the_ridge")
 	var dead_sum := 0
 	var wounded_sum := 0
@@ -207,7 +207,7 @@ func test_a_foe_stands_where_its_own_state_says() -> void:
 	st.x_m = 12_000
 	st.y_m = 34_000
 	s.foes[foe] = st
-	var at := ArmyRoute.position_of(repo, s, Units.row(repo, foe))
+	var at := Units.position_of(repo, s, Units.row(repo, foe))
 	assert_eq(MapCoords.pack_to_metres(repo, at), Vector2i(12_000, 34_000))
 
 

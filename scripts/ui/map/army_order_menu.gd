@@ -158,7 +158,7 @@ func open_for(code: String, at: Vector2) -> void:
 	# card is the click's answer, or the selected units' attack on it
 	if __open_attack(code, at):
 		return
-	if code.begins_with(Sighting.GHOST_CODE) or (ArmySystem.is_foe(session.kernel.state, code) and not Intel.dev_all):
+	if code.begins_with(Sighting.GHOST_CODE) or (Units.is_foe(session.kernel.state, code) and not Intel.dev_all):
 		return
 	_end_supply_pick()
 	_set_aim("")
@@ -385,7 +385,7 @@ func _plan() -> Dictionary:
 		for c: String in many:
 			per[c] = MarchLoad.of(session.kernel.data, session.kernel.state, c, _place_of(c), _wps_of(c))
 		rows = MarchLoad.together(per)
-	var from := ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg)
+	var from := Units.position_of(session.kernel.data, session.kernel.state, reg)
 	var metres := 0.0
 	var curve := ArmyRoute.curve_px(session.kernel.data, from, _waypoints, _pending, naval)
 	for i in range(1, curve.size()):
@@ -961,7 +961,7 @@ func _pos_of(code: String) -> Vector2:
 	var believed: Variant = _map.believed_position(code) if _map != null else null
 	if believed != null:
 		return believed   # the WAR ROOM's believed place
-	return ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	return Units.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 
 
 ## The units the pending march sends: a drawn group's ticked, unrefused ones;
@@ -1096,7 +1096,7 @@ var _rear_cache: Dictionary = {}
 ## The towns in the list's order for the lead's column where it stands
 ## (SupplyLines.rear_order; the roads measured once a place).
 func _rear_order(lead: String) -> Array:
-	var at := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, lead, session.kernel.state))
+	var at := Units.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, lead, session.kernel.state))
 	var key := [lead, at, _supply_ok.hash()]
 	if not _rear_cache.has(key):
 		if _rear_cache.size() > 32:

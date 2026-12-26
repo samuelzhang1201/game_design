@@ -110,7 +110,7 @@ func test_a_regiment_opens_its_painted_card() -> void:
 	var p := _panel()
 	await wait_process_frames(1)
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	var r: Unit = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
+	var r: Unit = Units.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
 	p.show_target(MapTarget.regiment(r.regiment_code))
 	await wait_process_frames(1)
 	assert_true(p.visible)
@@ -142,7 +142,7 @@ func test_a_broken_supply_line_is_written_in_the_warning_ink() -> void:
 	await wait_process_frames(1)
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var code := ""
-	for r: Unit in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
+	for r: Unit in Units.regiments_of(session.kernel.data, mine, session.kernel.state):
 		if not r.is_naval and session.kernel.state.regiments.has(r.regiment_code):
 			code = r.regiment_code
 			break
@@ -169,7 +169,7 @@ func test_a_courier_flies_his_kingdoms_arms() -> void:
 	await wait_process_frames(1)
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var code := ""
-	for r: Unit in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
+	for r: Unit in Units.regiments_of(session.kernel.data, mine, session.kernel.state):
 		if not r.is_naval:
 			code = r.regiment_code
 			break

@@ -378,7 +378,7 @@ static func _can_take_food(repo: DataRepository, state: GameState, battle: Battl
 		return false
 	var at := Units.at_m(repo, state, unit)
 	var place := Vector2i(int(cache.x_m), int(cache.y_m))
-	return Units.within(at, place, int(repo.bal("battle_event_capture_reach_m")))
+	return MapCoords.within_m(at, place, int(repo.bal("battle_event_capture_reach_m")))
 
 
 static func _apply_special(repo: DataRepository, state: GameState, battle: Battle, event: BattleEvent, row: BattleChoice,

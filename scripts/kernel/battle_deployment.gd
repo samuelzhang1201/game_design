@@ -31,7 +31,7 @@ static func formed(battle: Battle, code: String) -> bool:
 
 ## The way from the defenders to the attackers, as the lines were laid.
 static func axis_of(battle: Battle) -> Vector2:
-	return WarFront.facing_vector(int(maxi(battle.ground.deployment_axis_deg, 0)))
+	return MapCoords.facing_vector(int(maxi(battle.ground.deployment_axis_deg, 0)))
 
 
 ## The open ground between the two fronts today: the stand-off's until the lines close.
@@ -63,7 +63,7 @@ static func line_offset_m(repo: DataRepository, state: GameState, battle: Battle
 static func facing(repo: DataRepository, state: GameState, battle: Battle, code: String) -> int:
 	var side := BattleRules.side_of(battle, code)
 	if not BattleLines.cell_of(battle, code).is_empty() and not BattleEngagement.leaving(state, battle, code):
-		return WarFront.facing_deg(-axis_of(battle) if side == "att" else axis_of(battle))
+		return MapCoords.facing_deg(-axis_of(battle) if side == "att" else axis_of(battle))
 	var entry := Units.record(state, code)
 	if entry != null and entry.facing_deg >= 0:
 		return entry.facing_deg
@@ -74,7 +74,7 @@ static func facing(repo: DataRepository, state: GameState, battle: Battle, code:
 	if foes.is_empty():
 		return 0
 	@warning_ignore("integer_division")
-	return WarFront.facing_deg(Vector2(sum / foes.size() - Units.at_m(repo, state, code)))
+	return MapCoords.facing_deg(Vector2(sum / foes.size() - Units.at_m(repo, state, code)))
 
 
 ## Chooses the ground of a new field battle, its place and the way its lines face, from where its units
@@ -243,7 +243,7 @@ static func __may_join(repo: DataRepository, state: GameState, battle: Battle) -
 ## A unit on a town's seat keeps it.
 static func __step(repo: DataRepository, state: GameState, battle: Battle, code: String) -> void:
 	var from := Units.at_m(repo, state, code)
-	var to := cell_place(repo, state, battle, code) if ArmyGround.seated_in(repo, state, code) == "" else from
+	var to := cell_place(repo, state, battle, code) if ArmySeats.seated_in(repo, state, code) == "" else from
 	var at := BattleCells.step(repo, from, to, int(repo.bal("battle_deploy_step_m")), foes_of(repo, state, battle, code))
 	__stand(state, code, at)
 	if at == to or at == from:

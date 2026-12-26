@@ -53,16 +53,16 @@ func _arrive_at_home(code: String, seated: bool) -> Province:
 	if seated:
 		# the seat is emptied for it: the holder that stood on the town's point leaves it
 		# (a seat is taken only while no unit stands within clearance of the point)
-		var holder := ArmyGround.seat_of(data, s, town)
+		var holder := ArmySeats.seat_of(data, s, town)
 		if holder != "" and holder != code and s.regiments.has(holder):
 			Regiment.edit_of(s, holder).x_m = int(s.regiments[holder].x_m) + 40000
 			Regiment.edit_of(s, holder).dest_x_m = int(s.regiments[holder].x_m)
 		s.town_seat.erase(town)
-	assert_true(seated or ArmyGround.seat_of(data, s, town) != "", "another holds the seat")
+	assert_true(seated or ArmySeats.seat_of(data, s, town) != "", "another holds the seat")
 	_place(code, at)
 	assert_eq(ArmyMarch.march_day(data, s), [code], "it arrives")
-	assert_eq(ArmyGround.seated_in(data, s, code), town if seated else "")
-	assert_eq(ArmyGround.camped_by(data, s, code), town)
+	assert_eq(ArmySeats.seated_in(data, s, code), town if seated else "")
+	assert_eq(ArmySeats.camped_by(data, s, code), town)
 	return p
 
 func _card_stat(code: String, key: String) -> FactCard.Stat:
@@ -95,13 +95,13 @@ func test_a_supply_road_reads_the_line() -> void:
 func test_a_garrison_in_a_crown_town_reads_its_town() -> void:
 	var code: String = _land_codes()[0]
 	var p := _arrive_at_home(code, true)
-	assert_eq(ArmyGround.seated_in(data, s, code), p.capital_burg)
+	assert_eq(ArmySeats.seated_in(data, s, code), p.capital_burg)
 
 func test_a_garrison_reads_in_garrison_at_its_town() -> void:
 	var code: String = _land_codes()[0]
 	var p := _arrive_at_home(code, true)
 	var town := data.burgs[p.capital_burg].label
-	assert_ne(ArmyGround.seated_in(data, s, code), "")
+	assert_ne(ArmySeats.seated_in(data, s, code), "")
 	assert_eq(Words.text(data, s, _card_stat(code, "army_supply_line").text), "Own stores", "no line ordered")
 	assert_string_contains(Words.text(data, s, _card_stat(code, "army_supply_line").tooltip).to_lower(),
 		(town + " tops it up").to_lower())
@@ -112,7 +112,7 @@ func test_a_standing_regiment_reads_that_its_town_tops_it_up() -> void:
 	var code: String = _land_codes()[0]
 	var p := _arrive_at_home(code, false)
 	var town := data.burgs[p.capital_burg].label
-	assert_eq(ArmyGround.seated_in(data, s, code), "", "not on the seat")
+	assert_eq(ArmySeats.seated_in(data, s, code), "", "not on the seat")
 	var tip := Words.text(data, s, _card_stat(code, "army_supply_line").tooltip)
 	assert_string_contains(tip.to_lower(), (town + " tops it up").to_lower())
 

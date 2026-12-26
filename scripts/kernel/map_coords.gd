@@ -102,3 +102,19 @@ static func within_m(a: Vector2i, b: Vector2i, metres: int) -> bool:
 	var dx := int(b.x) - int(a.x)
 	var dy := int(b.y) - int(a.y)
 	return dx * dx + dy * dy <= metres * metres
+
+
+## A direction as a whole degree 0..359 (0 along +x, 90 along +y).
+static func facing_deg(normal: Vector2) -> int:
+	return posmod(int(round(rad_to_deg(atan2(normal.y, normal.x)))), 360)
+
+
+## A facing back as a unit direction in the same frame.
+static func facing_vector(deg: int) -> Vector2:
+	return Vector2.from_angle(deg_to_rad(float(deg)))
+
+
+## Squared distance in whole numbers.
+static func dist2(a: Vector2i, b: Vector2i) -> int:
+	var d := a - b
+	return d.x * d.x + d.y * d.y

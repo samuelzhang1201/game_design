@@ -58,7 +58,7 @@ func _settle(f: Dictionary) -> void:
 ## Where each man of `code` is drawn, across his own unit's front (+ its right) and ahead of its place.
 func _men(f: Dictionary, code: String) -> Array[Vector2]:
 	var horse: Map3DPiece = f.layer._build.pieces[f.horse]
-	var face := WarFront.facing_vector(horse.battle.lay_deg)
+	var face := MapCoords.facing_vector(horse.battle.lay_deg)
 	var out: Array[Vector2] = []
 	for group in (f.layer._build.pieces[code] as Map3DPiece).battle.groups:
 		var off := group.figure.figure.at.xz - horse.battle.centre

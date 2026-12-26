@@ -33,7 +33,7 @@ func before_each() -> void:
 
 func _land_units(state: GameState = s) -> Array:
 	var out: Array = []
-	for r: Unit in MapRegiments.regiments_of(repo, realm, state):
+	for r: Unit in Units.regiments_of(repo, realm, state):
 		if not r.is_naval:
 			out.append(r.regiment_code)
 	return out
@@ -70,7 +70,7 @@ func _rows_sum(law: String, value: String, channel: String) -> float:
 ## A held town with a camp, and a land unit camped by it.
 func _a_camp() -> Dictionary:
 	for code: String in _land_units():
-		var town := ArmyGround.camped_by(repo, s, code)
+		var town := ArmySeats.camped_by(repo, s, code)
 		if town != "":
 			return {"town": town, "unit": code}
 	return {}
@@ -79,7 +79,7 @@ func _a_camp() -> Dictionary:
 ## A land unit with arms not camped by `town`.
 func _another_unit(town: String) -> String:
 	for code: String in _land_units():
-		if ArmyGround.camped_by(repo, s, code) != town \
+		if ArmySeats.camped_by(repo, s, code) != town \
 				and ArmyRoute.base_pace_km(repo, Units.row(repo, code, s)) > 0:
 			return code
 	return ""
@@ -87,7 +87,7 @@ func _another_unit(town: String) -> String:
 
 ## `code` arrives at `town` and halts there (as march_day's arrival does).
 func _arrive(code: String, town: String) -> void:
-	var p := ArmyGround.town_point_m(repo, town)
+	var p := MapManors.town_point_m(repo, town)
 	var entry := Regiment.edit_of(s, code)
 	entry.x_m = p.x
 	entry.y_m = p.y
@@ -147,7 +147,7 @@ func test_a_unit_pays_the_mark_of_its_own_value() -> void:
 		var reg := Units.row(repo, code, s)
 		var st := Regiment.edit_of(s, code)
 		var score := ArmyStores.supply_score(repo, int(st.supplies), ArmyStores.supply_use(repo, reg, s))
-		base[code] = ArmyStores.morale_mark(repo, score, ArmyGround.seated_in(repo, s, code) != "")
+		base[code] = ArmyStores.morale_mark(repo, score, ArmySeats.seated_in(repo, s, code) != "")
 		st.morale = int(base[code])
 	ArmySystem.settle_month(repo, s)
 	assert_eq(int(s.regiments[a].morale), mini(int(base[a]) + 2, 100), "A heads for its mark + 2")
@@ -194,7 +194,7 @@ func test_pace_follows_truce_days() -> void:
 	assert_eq(ArmyRoute.day_step_m(repo, s, code), off * 950 / 1000, "the day's metres are 950/1000 of off")
 	assert_almost_eq(ArmyRoute.speed_km_per_day(repo, s, code), off_km * 0.95, 0.0001, "the shown pace agrees")
 	# the estimate is the march: a town some five days off
-	var home: Vector2 = ArmyRoute.position_of(repo, s, reg)
+	var home: Vector2 = Units.position_of(repo, s, reg)
 	var want := 5.0 * float(ArmyRoute.day_step_m(repo, s, code)) / float(MapCoords.metres_per_pack_px(repo))
 	var dest := home
 	for b: String in repo.burgs:
@@ -334,7 +334,7 @@ func test_a_units_entering_a_camp_takes_the_higher_decree() -> void:
 	_put(s, LawsHeld.TOWN_PREFIX + town, "plunder", "allow", 2)
 	_put(s, LawsHeld.UNIT_PREFIX + u, "plunder", "forbid", 1)
 	_arrive(u, town)
-	assert_eq(ArmyGround.camped_by(repo, s, u), town, "it camped there")
+	assert_eq(ArmySeats.camped_by(repo, s, u), town, "it camped there")
 	assert_eq(_entry(s, LawsHeld.UNIT_PREFIX + u, "plunder").to_dict(), {"value": "allow", "decree_id": 2},
 		"the camp's newer decree is its own now")
 	assert_eq(LawSystem.value(repo, s, "plunder", u), "allow")
@@ -347,7 +347,7 @@ func test_an_older_town_entry_does_not_beat_a_newer_unit_entry() -> void:
 	_put(s, LawsHeld.TOWN_PREFIX + town, "plunder", "forbid", 2)
 	_put(s, LawsHeld.UNIT_PREFIX + u, "plunder", "allow", 3)
 	_arrive(u, town)
-	assert_eq(ArmyGround.camped_by(repo, s, u), town)
+	assert_eq(ArmySeats.camped_by(repo, s, u), town)
 	assert_eq(_entry(s, LawsHeld.UNIT_PREFIX + u, "plunder").to_dict(), {"value": "allow", "decree_id": 3},
 		"it keeps the newer order it carried")
 	assert_eq(LawSystem.value(repo, s, "plunder", u), "allow", "and follows it in camp")
@@ -376,10 +376,10 @@ func test_leaving_a_camp_copies_what_it_read() -> void:
 	_put(s, LawsHeld.UNIT_PREFIX + c, "truce_days", "off", 3)
 	assert_eq(LawSystem.value(repo, s, "plunder", c), "allow", "in camp it reads the camp")
 	var reg := Units.row(repo, c, s)
-	var home: Vector2 = ArmyRoute.position_of(repo, s, reg)
+	var home: Vector2 = Units.position_of(repo, s, reg)
 	ArmyRoute.set_march(repo, s, c, home + Vector2(30.0, 0.0))
 	assert_eq(ArmyRoute.order_of(repo, s, c), ArmySystem.ORDER_MARCH)
-	assert_eq(ArmyGround.camped_by(repo, s, c), "", "on the march")
+	assert_eq(ArmySeats.camped_by(repo, s, c), "", "on the march")
 	assert_eq(_entry(s, LawsHeld.UNIT_PREFIX + c, "plunder").to_dict(), {"value": "allow", "decree_id": 2},
 		"it took the camp's plunder law with it")
 	assert_eq(_entry(s, LawsHeld.UNIT_PREFIX + c, "truce_days").to_dict(), {"value": "off", "decree_id": 3},
@@ -416,7 +416,7 @@ func test_reconcile_forgets_a_lost_province_and_a_campless_town() -> void:
 	var burgs: Array = repo.burgs.keys()
 	burgs.sort()
 	for b: String in burgs:
-		if ArmyGround.holds(repo, s, realm, b) and not LawSystem.has_camp(repo, s, b):
+		if ArmySeats.holds(repo, s, realm, b) and not LawSystem.has_camp(repo, s, b):
 			empty = b
 			break
 	assert_ne(empty, "", "a held town with no camp")
@@ -452,7 +452,7 @@ func test_reconcile_drops_a_gone_units_entry_and_gives_none_to_a_foreign_one() -
 	for k: String in kingdoms:
 		if k == realm or foreign != "":
 			continue
-		for reg: Unit in MapRegiments.regiments_of(repo, k, s):
+		for reg: Unit in Units.regiments_of(repo, k, s):
 			if not reg.is_naval:
 				foreign = reg.regiment_code
 				s.regiments[foreign] = ArmySystem.starting_state(repo, reg)
@@ -462,7 +462,7 @@ func test_reconcile_drops_a_gone_units_entry_and_gives_none_to_a_foreign_one() -
 	var burgs: Array = repo.burgs.keys()
 	burgs.sort()
 	for b: String in burgs:
-		if ArmyGround.holds(repo, s, realm, b) and not LawSystem.has_camp(repo, s, b):
+		if ArmySeats.holds(repo, s, realm, b) and not LawSystem.has_camp(repo, s, b):
 			empty = b
 			break
 	assert_ne(empty, "", "a held town with no camp of ours")
@@ -488,7 +488,7 @@ func test_a_camp_whose_units_all_carry_the_decree_is_told() -> void:
 	assert_true(key in LawSystem.delivery(repo, s, "plunder").missing, "no courier reached it")
 	var here: Array = []
 	for code: String in _land_units():
-		if ArmyGround.camped_by(repo, s, code) == town:
+		if ArmySeats.camped_by(repo, s, code) == town:
 			here.append(code)
 	for code: String in here:
 		_put(s, LawsHeld.UNIT_PREFIX + code, "plunder", "allow", id)

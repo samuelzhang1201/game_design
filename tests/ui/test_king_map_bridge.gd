@@ -165,7 +165,7 @@ func test_blocked_encounter_keeps_the_committed_king_and_camp_stationary() -> vo
 	camp.pack_start_day = state.absolute_day()
 	camp.move_not_before_day = state.absolute_day() + 1
 	Regiment.edit_of(state, mine).camp_state = camp
-	var here := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state,
+	var here := MapCoords.pack_to_metres(repo, Units.position_of(repo, state,
 		Units.row(repo, mine, state)))
 	var home_px := MapCoords.metres_to_pack(repo, here)
 	var foe_px := home_px + Vector2(0.2, 0.0)

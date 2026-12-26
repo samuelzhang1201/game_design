@@ -13,9 +13,9 @@ func before_each() -> void:
 
 
 func _land() -> Vector2:
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if not r.is_naval:
-			return ArmyRoute.position_of(repo, state, r)
+			return Units.position_of(repo, state, r)
 	return Vector2(-1, -1)
 
 

@@ -17,7 +17,7 @@ func before_each() -> void:
 ## The player's land units of 400 men or more, in code order.
 func _mine() -> Array:
 	var out: Array = []
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if not r.is_naval and ArmySystem.headcount(repo, r) >= 400:
 			out.append(r.regiment_code)
 	out.sort()
@@ -348,7 +348,7 @@ func test_every_morale_change_carries_a_reason_the_letter_leaves_out() -> void:
 	var changed := 0
 	for code: String in round_ev["results"]:
 		var r: Dictionary = round_ev["results"][code]
-		if int(r["morale"]) == 0 or ArmySystem.is_foe(s, code):
+		if int(r["morale"]) == 0 or Units.is_foe(s, code):
 			continue
 		changed += 1
 		assert_ne(Words.text(repo, s, r["reason"]), "", "the engine gave a reason")

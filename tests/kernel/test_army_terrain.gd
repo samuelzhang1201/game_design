@@ -115,8 +115,8 @@ func test_a_regiment_is_in_the_province_it_marched_into() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	var reg: Unit = null
 	# a unit holding its town's seat stands on the town's point, in the pack's province
-	for r: Unit in MapRegiments.regiments_of(repo, realm):
-		if not r.is_naval and ArmyGround.seated_in(repo, s, r.regiment_code) != "":
+	for r: Unit in Units.regiments_of(repo, realm):
+		if not r.is_naval and ArmySeats.seated_in(repo, s, r.regiment_code) != "":
 			reg = r
 			break
 	var code := reg.regiment_code
@@ -137,7 +137,7 @@ func test_a_regiment_is_in_the_province_it_marched_into() -> void:
 		"the card names the province it is in now")
 
 func test_a_fleet_keeps_its_home_province() -> void:
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if r.is_naval:
 			assert_eq(ArmyTerrain.province_of(repo, null, r), r.province_code)
 			return

@@ -9,7 +9,7 @@ extends RefCounted
 ##
 ## `drawn` (code -> pack px) is where the 3D map DRAWS each regiment — its
 ## piece walks the kernel's next day by the day's share, so mid-day it stands
-## up to a day's march ahead of ArmyRoute.position_of (measured 6.5 pack px).
+## up to a day's march ahead of Units.position_of (measured 6.5 pack px).
 ## The room's pieces must stand exactly where the map shows them,
 ## so a drawn spot wins; the screen hands it in (presentation only — the
 ## kernel never reads it, and a regiment the map does not draw keeps the
@@ -21,7 +21,7 @@ static func believed_position(repo: DataRepository, state: GameState, reg: Unit,
 	var code := reg.regiment_code
 	if drawn.has(code):
 		return drawn[code]
-	return ArmyRoute.position_of(repo, state, reg)
+	return Units.position_of(repo, state, reg)
 
 
 ## The foreign hosts the crown believes in, as intel_hints reads them: {code, at,
@@ -67,7 +67,7 @@ static func hint_of(repo: DataRepository, state: GameState, id: String) -> Dicti
 ## home sheet.
 static func pieces(repo: DataRepository, state: GameState, drawn: Dictionary = {}) -> Array:
 	var out: Array = []
-	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for reg: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var at := believed_position(repo, state, reg, drawn)
 		out.append({"code": reg.regiment_code, "at": at,
 			"naval": reg.is_naval, "sheet": WarSheets.sheet_of(repo, at)})

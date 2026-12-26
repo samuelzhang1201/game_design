@@ -94,3 +94,11 @@ static func label_anchor(data: DataRepository, state: GameState,
 	if weight > 0.0:
 		return sum / weight
 	return data.kingdoms[kingdom_code].at if data.kingdoms.has(kingdom_code) else Vector2.ZERO
+
+
+## The kingdom holding `town` now: its occupier (GameState.occupations), else
+## its province's owner; "" for no such town.
+static func town_holder(repo: DataRepository, state: GameState, town: String) -> String:
+	if state != null and state.occupations.has(town):
+		return state.occupations[town].occupier
+	return owner_of(repo, state, repo.burgs[town].province_code) if repo.burgs.has(town) else ""

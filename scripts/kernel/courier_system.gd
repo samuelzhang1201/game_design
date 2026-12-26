@@ -173,7 +173,7 @@ static func days_for(repo: DataRepository, kind: String, need: int) -> int:
 static func dispatch(repo: DataRepository, state: GameState, kind: String, code: String,
 		order: CourierOrder) -> Courier:
 	return dispatch_to(repo, state, kind, code, order,
-		ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
+		Units.position_of(repo, state, Units.row(repo, code, state)))
 
 
 ## A courier for regiment `code` whose road ends at `to_px` — the regiment
@@ -181,7 +181,7 @@ static func dispatch(repo: DataRepository, state: GameState, kind: String, code:
 ## never re-aimed at the column. Null for a foe's code (GameState.foes): callers must validate first.
 static func dispatch_to(repo: DataRepository, state: GameState, kind: String, code: String,
 		order: CourierOrder, to_px: Vector2) -> Courier:
-	if ArmySystem.is_foe(state, code):
+	if Units.is_foe(state, code):
 		return null   # a foe is nobody's to command: Units.record_or_start reads it, the crown's couriers never ride to it
 	var waiting := joinable(state, kind, code, order)
 	if waiting != null:
@@ -304,7 +304,7 @@ static func eta_days(repo: DataRepository, state: GameState, kind: String, code:
 	if reg == null:
 		return 0
 	var from := origin(repo, state)
-	var path := path_between(repo, from, ArmyRoute.position_of(repo, state, reg))
+	var path := path_between(repo, from, Units.position_of(repo, state, reg))
 	return days_for(repo, kind, need_along(repo, state, MapCoords.pack_to_metres(repo, from),
 		path, _ride_day_of(state)))
 
@@ -334,7 +334,7 @@ static func arrival_days(repo: DataRepository, state: GameState, code: String, d
 	if ride < 0:
 		ride = eta_days(repo, state, CourierKind.ORDINARY, code) if carries_orders(reg) \
 			and not KingSystem.can_command(repo, state, code) else 0
-	var from := from_px if from_px.x >= 0.0 else ArmyRoute.position_of(repo, state, reg)
+	var from := from_px if from_px.x >= 0.0 else Units.position_of(repo, state, reg)
 	# the march walked over its own ground and weather, from the day it starts
 	return ride + ArmyRoute.march_days_between(repo, state, code, from, dest_px,
 		state.absolute_day() + ride, waypoints, carry)
@@ -408,7 +408,7 @@ static func ride_one(repo: DataRepository, state: GameState, c: Courier, today: 
 
 ## Whether the unit he rides for is gone.
 static func __lost_his_unit(repo: DataRepository, state: GameState, c: Courier) -> bool:
-	return c.chases() and (Units.row(repo, c.target, state) == null or ArmySystem.is_foe(state, c.target)
+	return c.chases() and (Units.row(repo, c.target, state) == null or Units.is_foe(state, c.target)
 		or Units.record_or_start(repo, state, c.target) == null)
 
 
@@ -536,7 +536,7 @@ static func advance(repo: DataRepository, state: GameState, c: Courier, today: i
 ## climb (a column is far slower than a courier, so the network route itself
 ## is not re-planned).
 static func reaim(repo: DataRepository, state: GameState, c: Courier) -> void:
-	var at := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, c.target, state)))
+	var at := MapCoords.pack_to_metres(repo, Units.position_of(repo, state, Units.row(repo, c.target, state)))
 	if Vector2(at).distance_to(Vector2(c.aim())) <= repo.bal("courier_reaim_m"):
 		return
 	c.aim_at(at)

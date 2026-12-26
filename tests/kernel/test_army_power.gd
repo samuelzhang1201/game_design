@@ -12,7 +12,7 @@ func before_all() -> void:
 
 func _land_codes() -> Array:
 	var out: Array = []
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if not r.is_naval:
 			out.append(r.regiment_code)
 	out.sort()
@@ -20,7 +20,7 @@ func _land_codes() -> Array:
 
 func _naval_codes() -> Array:
 	var out: Array = []
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if r.is_naval:
 			out.append(r.regiment_code)
 	out.sort()
@@ -101,7 +101,7 @@ func test_a_lone_kind_is_average() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var realm := repo.resolve_realm("player_realm")
 	var fleets: Array = []
-	for r: Unit in MapRegiments.regiments_of(repo, realm, s):
+	for r: Unit in Units.regiments_of(repo, realm, s):
 		if r.is_naval:
 			fleets.append(r)
 	assert_gt(fleets.size(), 0, "the player's realm has a fleet")

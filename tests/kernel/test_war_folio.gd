@@ -12,7 +12,7 @@ var code := ""
 func before_each() -> void:
 	repo = SuiteData.repo()
 	state = SuiteData.campaign(repo, 42)
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if not r.is_naval and ArmyRoute.base_pace_km(repo, r) > 0 \
 				and r.infantry > 0:
 			code = r.regiment_code
@@ -56,7 +56,7 @@ func test_morale_names_its_mark_and_the_months_drift() -> void:
 	var reg := Units.row(repo, code)
 	var score := ArmyStores.supply_score(repo, st.supplies, ArmyStores.supply_use(repo, reg, state))
 	# the seat's unit heads for the garrison's mark
-	var mark := ArmyStores.morale_mark(repo, score, ArmyGround.seated_in(repo, state, code) != "")
+	var mark := ArmyStores.morale_mark(repo, score, ArmySeats.seated_in(repo, state, code) != "")
 	var rows := _rows("morale")
 	assert_eq(rows["Morale"], "%d / 100" % st.morale)
 	assert_eq(rows["Heading for (by today's stores)"], _said(Msg.make("army.folio.heading_for", {"mark": mark, "band": ArmyStores.morale_band(repo, score)})))
@@ -136,7 +136,7 @@ func test_supply_gives_stores_and_line() -> void:
 
 func test_march_under_orders_names_destination_and_arrival() -> void:
 	var reg := Units.row(repo, code)
-	var from := ArmyRoute.position_of(repo, state, reg)
+	var from := Units.position_of(repo, state, reg)
 	ArmyRoute.set_march(repo, state, code, from + Vector2(30, 0))
 	var rows := _rows("march")
 	var dest := ArmyRoute.destination_of(repo, state, code)
@@ -152,9 +152,9 @@ func test_march_under_orders_names_destination_and_arrival() -> void:
 
 func test_garrison_adds_its_morale_row() -> void:
 	var held := ""   # the unit holding the seat of a town the crown holds
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var c := r.regiment_code
-		if ArmyGround.seated_in(repo, state, c) != "":
+		if ArmySeats.seated_in(repo, state, c) != "":
 			held = c
 			break
 	assert_ne(held, "", "the pack has a land unit on a crown town's seat")
@@ -176,10 +176,10 @@ func test_garrison_adds_its_morale_row() -> void:
 ## A unit camped round its realm town (not on the seat) is
 ## topped up by it, and the folio says so.
 func test_a_standing_regiment_reads_the_town_that_tops_it_up() -> void:
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var c := r.regiment_code
 		var held := SupplyLines.home_town(repo, state, c)
-		if held == "" or ArmyGround.seated_in(repo, state, c) != "":
+		if held == "" or ArmySeats.seated_in(repo, state, c) != "":
 			continue
 		for sec: Dictionary in WarFolio.sections(repo, state, c):
 			if String(sec["key"]) != "supply":
@@ -198,14 +198,14 @@ func test_the_order_row_tells_the_seat_from_the_camp_and_the_field() -> void:
 	var seated := ""
 	var camped := ""
 	ArmySystem.ensure(repo, state)
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var c := r.regiment_code
 		if r.is_naval:
 			continue
 		Regiment.edit_of(state, c).order = ArmySystem.ORDER_GARRISON   # as an arrival leaves it
-		if seated == "" and ArmyGround.seated_in(repo, state, c) != "":
+		if seated == "" and ArmySeats.seated_in(repo, state, c) != "":
 			seated = c
-		elif camped == "" and ArmyGround.seated_in(repo, state, c) == "" and ArmyGround.camped_by(repo, state, c) != "":
+		elif camped == "" and ArmySeats.seated_in(repo, state, c) == "" and ArmySeats.camped_by(repo, state, c) != "":
 			camped = c
 	assert_ne(seated, "", "premise: a unit on a seat")
 	assert_ne(camped, "", "premise: a unit camped off the seat")
@@ -374,7 +374,7 @@ func test_the_brief_gives_morale_and_the_stores_days() -> void:
 func test_the_briefs_order_names_a_march_with_its_end_and_days() -> void:
 	var reg := Units.row(repo, code)
 	assert_eq(_brief_rows(code)["Order"], _said(WarFolio.order_word(ArmyRoute.order_of(repo, state, code))))
-	ArmyRoute.set_march(repo, state, code, ArmyRoute.position_of(repo, state, reg) + Vector2(30, 0))
+	ArmyRoute.set_march(repo, state, code, Units.position_of(repo, state, reg) + Vector2(30, 0))
 	var dest := ArmyRoute.destination_of(repo, state, code)
 	var sheet: Dictionary = WarSheets.series(repo)[WarSheets.sheet_of(repo, dest)]
 	var days := CourierSystem.days_to_arrival(repo, state, code)

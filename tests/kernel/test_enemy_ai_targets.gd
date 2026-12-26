@@ -80,7 +80,7 @@ func _place_mine(s: GameState, code: String, at: Vector2i, order: String) -> voi
 ## The player's land regiments, in code order.
 func _mine() -> Array:
 	var out: Array = []
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if not r.is_naval and ArmySystem.headcount(repo, r) > 0:
 			out.append(r.regiment_code)
 	out.sort()
@@ -1013,7 +1013,7 @@ func test_think_withdraw_is_an_event() -> void:
 func test_the_march_walk_stops_at_the_cap() -> void:
 	var s := _field(_appear(_host("main")))
 	var c: String = HostMind.regiments_of(s, _host("main"))[0]
-	var from := ArmyRoute.position_of(repo, s, Units.row(repo, c))
+	var from := Units.position_of(repo, s, Units.row(repo, c))
 	var to := from + Vector2(400.0, 0.0)
 	var days := ArmyRoute.march_days_between(repo, s, c, from, to)
 	assert_gt(days, 3, "a long march")

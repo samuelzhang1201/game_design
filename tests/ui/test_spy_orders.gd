@@ -74,7 +74,7 @@ func test_a_right_click_while_aiming_withdraws_the_aim_not_a_spy() -> void:
 	var spies := SpyOrderMenu.new()
 	add_child_autofree(spies)
 	spies.follow(map, army)
-	var code := String(MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state)[0]["regiment_code"])
+	var code := String(Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state)[0]["regiment_code"])
 	map.army_menu_requested.emit(code, Vector2(10, 10))
 	army.hide()
 	army.id_pressed.emit(0)   # MARCH: aims

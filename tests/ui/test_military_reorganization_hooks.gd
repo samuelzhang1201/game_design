@@ -14,7 +14,7 @@ func before_each() -> void:
 	var codes := campaign.regiments.keys()
 	codes.sort()
 	for unit: String in codes:
-		if MapRegiments.regiment_arm(repo, campaign.army_roster[unit]) == "cavalry" \
+		if Units.arm_of(repo, campaign.army_roster[unit]) == "cavalry" \
 				and not campaign.military_migration.living_unit_mapping.has(unit):
 			code = unit
 			break

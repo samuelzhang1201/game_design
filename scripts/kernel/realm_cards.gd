@@ -39,14 +39,14 @@ static func __fill_foreign(page: FactCard, repo: DataRepository, state: GameStat
 	var toll: Variant = Msg.make("card.none")
 	for r: Dictionary in MarketSystem.routes(repo, state):
 		if String(r["kingdom"]) == kingdom:
-			toll = Msg.make("card.gold", {"gold": MapRegiments.grouped(int(r["toll"]))})
+			toll = Msg.make("card.gold", {"gold": Msg.grouped(int(r["toll"]))})
 	var t := ForeignRealm.of(state, kingdom).tribute
 	page.say("standing", MapCards.signed(ForeignCourts.standing(state, kingdom)))
 	page.say("band", Intel.stance_word(Intel.stance_of(repo, state, kingdom)))
 	page.say("toll", toll)
 	page.say("treasury", Intel.wealth_word(repo, Intel.kingdom_wealth_tier(repo, state, kingdom)))
 	page.say("you_owe", __gold(CrownLoans.owed_to(state, kingdom)))
-	page.say("tribute", Msg.make("card.realm.tribute", {"gold": MapRegiments.grouped(t.gold),
+	page.say("tribute", Msg.make("card.realm.tribute", {"gold": Msg.grouped(t.gold),
 		"n": t.months_left}) if t != null else Msg.make("card.none"))
 	var buys := ForeignCourts.tribute_buys(repo, state, kingdom)
 	if not Msg.is_ok(buys):
@@ -55,13 +55,13 @@ static func __fill_foreign(page: FactCard, repo: DataRepository, state: GameStat
 	var each := income * int(repo.bal("tribute_default_permille")) / 1000
 	var months := int(repo.bal("tribute_default_months"))
 	var tribute := OrderOffer.make("TRIBUTE_SET", {"kingdom": kingdom, "gold": each, "months": months},
-		Msg.make("card.order.tribute_set", {"gold": MapRegiments.grouped(each), "n": months}))
+		Msg.make("card.order.tribute_set", {"gold": Msg.grouped(each), "n": months}))
 	if t != null:
 		tribute = OrderOffer.make("TRIBUTE_SET", {"kingdom": kingdom, "gold": 0, "months": 0},
 			Msg.make("card.order.tribute_end"))
 	page.actions = [
 		OrderOffer.make("REALM_GIFT", {"kingdom": kingdom, "gold": income},
-			Msg.make("card.order.realm_gift", {"gold": MapRegiments.grouped(income)})),
+			Msg.make("card.order.realm_gift", {"gold": Msg.grouped(income)})),
 		tribute, borrow_action(repo, state, kingdom)]
 
 ## The crown's own realm: what it owes in all, each open loan a row (its
@@ -77,7 +77,7 @@ static func __fill_own(page: FactCard, repo: DataRepository, state: GameState) -
 	for loan in state.loans:
 		page.say("loan", Msg.make("card.realm.loan", {
 			"lender": CrownLoans.lender_word(repo, state, loan.to),
-			"gold": MapRegiments.grouped(loan.owed()), "date": Calendar.date(loan.due_tick),
+			"gold": Msg.grouped(loan.owed()), "date": Calendar.date(loan.due_tick),
 			"security": MissiveWriter.security_said(loan.security)}))
 		page.actions.append(repay_action(loan))
 	page.say("guild_stock", __gold(CrownLoans.can_lend(repo, state, CrownLoans.GUILDS)))
@@ -98,12 +98,12 @@ static func borrow_action(repo: DataRepository, state: GameState, lender: String
 			security = best.security.words()
 			gold = mini(gold, best.worth)
 	return OrderOffer.make("LOAN_BORROW", {"lender": lender, "gold": gold, "security": security},
-		Msg.make("card.order.loan_borrow", {"gold": MapRegiments.grouped(gold)}) if gold > 0 else Msg.make("card.order.loan_borrow_none"))
+		Msg.make("card.order.loan_borrow", {"gold": Msg.grouped(gold)}) if gold > 0 else Msg.make("card.order.loan_borrow_none"))
 
 ## The order to repay the loan, all the crown owes on it.
 static func repay_action(loan: CrownLoan) -> OrderOffer:
 	return OrderOffer.make("LOAN_REPAY", {"loan": loan.id},
-		Msg.make("card.order.loan_repay", {"gold": MapRegiments.grouped(loan.owed())}))
+		Msg.make("card.order.loan_repay", {"gold": Msg.grouped(loan.owed())}))
 
 ## The lender's open loan of least id, null for none.
 static func oldest_loan(state: GameState, lender: String) -> CrownLoan:
@@ -114,4 +114,4 @@ static func oldest_loan(state: GameState, lender: String) -> CrownLoan:
 	return oldest
 
 static func __gold(gold: int) -> Dictionary:
-	return Msg.make("card.gold", {"gold": MapRegiments.grouped(gold)})
+	return Msg.make("card.gold", {"gold": Msg.grouped(gold)})

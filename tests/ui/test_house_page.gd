@@ -490,7 +490,7 @@ func test_any_other_card_forgets_the_house() -> void:
 	var spy := MapObjects.spy_send_action(data, _state(), MapTerrain.cell_center(data, data.cells[_harrow_manor()]))
 	var sent: OrderOutcome = session.run(&"try_execute", [spy.request])
 	assert_true(sent.ok, "a courier rides")
-	var regiment := String(MapRegiments.regiments_of(data, _realm(), _state())[0]["regiment_code"])
+	var regiment := String(Units.regiments_of(data, _realm(), _state())[0]["regiment_code"])
 	var home := MapManors.home_province(data, _state())
 	var others := {
 		"army": func() -> void: p.show_target(MapTarget.regiment(regiment)),
@@ -543,7 +543,7 @@ func test_the_page_shows_what_the_crown_owes_and_offers_borrow_and_repay() -> vo
 	assert_eq(loan.to, HOUSE)
 	assert_eq(loan.security.kind, "manor", "a house takes a manor")
 	assert_eq(p.shown_house(), HOUSE, "the page is drawn again")
-	assert_eq(_value(p, "you_owe"), "%s gold" % MapRegiments.grouped(loan.repay))
+	assert_eq(_value(p, "you_owe"), "%s gold" % Msg.grouped(loan.repay))
 	assert_eq(_value(p, "due"), Words.say(session.kernel.data, _state(), "card.loan_due",
 		{"date": Calendar.date(loan.due_tick)}))
 	var repay := _order(p, "LOAN_REPAY")

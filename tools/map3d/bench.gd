@@ -339,7 +339,7 @@ func _ready() -> void:
 	var worst := 0.0
 	for stop: Array in STOPS:
 		if _battle != "":
-			v.look_at_pack(ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, _battle, session.kernel.state)),
+			v.look_at_pack(Units.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, _battle, session.kernel.state)),
 				session.kernel.data.bal(String(stop[1])))
 		elif _at.x >= 0.0:
 			v.look_at_pack(_at, session.kernel.data.bal(String(stop[1])))
@@ -541,7 +541,7 @@ func _measure_days(days: int) -> void:
 	for i in DAYS_WARM:
 		_root.day.hold_clock_before_month_end(DAY_CEILING)
 		await get_tree().process_frame
-	var mine: Array[Unit] = MapRegiments.regiments_of(kernel.data, kernel.data.resolve_realm("player_realm"), kernel.state)
+	var mine: Array[Unit] = Units.regiments_of(kernel.data, kernel.data.resolve_realm("player_realm"), kernel.state)
 	var from_day: int = kernel.state.absolute_day()
 	var ms := PackedFloat64Array()
 	var ends := PackedFloat64Array()  # the slowest frame of each day's end and of DAY_END_FRAMES after it
@@ -550,7 +550,7 @@ func _measure_days(days: int) -> void:
 	while kernel.state.absolute_day() < from_day + days:
 		if ms.size() % CARRY_FRAMES == CARRY_FRAMES - 1:
 			var reg: Unit = mine[(ms.size() / CARRY_FRAMES) % mine.size()]
-			_view.look_at_pack(ArmyRoute.position_of(kernel.data, kernel.state,
+			_view.look_at_pack(Units.position_of(kernel.data, kernel.state,
 				Units.row(kernel.data, reg.regiment_code, kernel.state)), CARRY_M)
 			carried = ms.size()
 		if session.clock.speed == 0:  # a battle asks: play on
@@ -713,7 +713,7 @@ func _set_marching() -> void:
 	var at := _view.context().to_pack(_view.context().cam.target)
 	session.fixture(func(st: GameState) -> void:
 		var n := 0
-		for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 			var code := r.regiment_code
 			if n >= _march or r.is_naval or not st.regiments.has(code):
 				continue

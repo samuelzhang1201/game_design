@@ -134,7 +134,7 @@ func test_action_replay_and_remote_fee_fixture() -> void:
 
 func test_local_king_and_same_courier_batch() -> void:
 	var f := _fixture()
-	var at := MapCoords.pack_to_metres(f.repo, ArmyRoute.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
+	var at := MapCoords.pack_to_metres(f.repo, Units.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
 	f.state.king_state.x_m = at.x
 	f.state.king_state.y_m = at.y
 	f.battle.spot.place_x_m = at.x
@@ -217,7 +217,7 @@ func test_reward_scales_with_living_personnel_hand_values() -> void:
 func test_surrender_cost_is_personnel_without_a_local_filing_fee() -> void:
 	for accepts: bool in [true, false]:
 		var f := _fixture()
-		var at := MapCoords.pack_to_metres(f.repo, ArmyRoute.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
+		var at := MapCoords.pack_to_metres(f.repo, Units.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
 		f.state.king_state.x_m = at.x
 		f.state.king_state.y_m = at.y
 		var enemy := String(f.battle.def.units[0])
@@ -324,7 +324,7 @@ func test_free_local_surrender_survives_underfunded_reward_reservation() -> void
 		assert_true(BattleOrders.issue(f.repo, f.state, _order(f, "pending-reward", "inspire")).is_ok())
 		f.state.metrics.treasury = 3.0
 		assert_eq(BattleOrders.available_gold(f.state), -4)
-		var at := MapCoords.pack_to_metres(f.repo, ArmyRoute.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
+		var at := MapCoords.pack_to_metres(f.repo, Units.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
 		f.state.king_state.x_m = at.x
 		f.state.king_state.y_m = at.y
 		var enemy := String(f.battle.def.units[0])

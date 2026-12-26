@@ -59,13 +59,13 @@ static func goal_m(repo: DataRepository, state: GameState, code: String, ground:
 	var standing := (state.regiments[code] as Regiment).order != ArmySystem.ORDER_MARCH
 	if town == "" or (standing and __stands_at(repo, state, code, town)):
 		return STAY
-	return ArmyGround.town_point_m(repo, town)
+	return MapManors.town_point_m(repo, town)
 
 
 ## Its home town's point, whole metres; STAY for a regiment with no known home town.
 static func home_m(repo: DataRepository, state: GameState, code: String) -> Vector2i:
 	var town := HouseLevies.home_town(repo, state, code)
-	return ArmyGround.town_point_m(repo, town) if repo.burgs.has(town) else STAY
+	return MapManors.town_point_m(repo, town) if repo.burgs.has(town) else STAY
 
 
 ## The nearest town the realm holds, one it took abroad too, that is not besieged and where no enemy
@@ -75,18 +75,18 @@ static func __refuge(repo: DataRepository, state: GameState, code: String, groun
 	var realm := repo.resolve_realm("player_realm")
 	var near: Array = []
 	for town: String in repo.burgs:
-		near.append([MarchClearance.dist2(here, ArmyGround.town_point_m(repo, town)), town])
+		near.append([MapCoords.dist2(here, MapManors.town_point_m(repo, town)), town])
 	near.sort()
 	for pair: Array in near:
 		var town := String(pair[1])
-		if ArmyGround.holds(repo, state, realm, town) and not SiegeSystem.besieged(repo, state, town) \
-				and not __shut(repo, state, code, ArmyGround.town_point_m(repo, town), ground):
+		if ArmySeats.holds(repo, state, realm, town) and not SiegeSystem.besieged(repo, state, town) \
+				and not __shut(repo, state, code, MapManors.town_point_m(repo, town), ground):
 			return town
 	return ""
 
 
 static func __stands_at(repo: DataRepository, state: GameState, code: String, town: String) -> bool:
-	return ArmyGround.camped_by(repo, state, code) == town \
+	return ArmySeats.camped_by(repo, state, code) == town \
 		or ArmyTerrain.town_of(repo, Units.row(repo, code, state), state) == town
 
 
@@ -101,7 +101,7 @@ static func __shut(repo: DataRepository, state: GameState, code: String, to: Vec
 	var centres: Array = []
 	var reaches: Array = []
 	for other: MarchGround.Holder in ground.units:
-		if other == me or other.marching or MarchClearance.dist2(other.at, to) > 4 * limit * limit:
+		if other == me or other.marching or MapCoords.dist2(other.at, to) > 4 * limit * limit:
 			continue
 		if ground.enemies(code, other.code):
 			enemies.append(centres.size())

@@ -298,7 +298,7 @@ static func __asked(repo: DataRepository, state: GameState, family: String, want
 	for code: String in HouseLevies.regiments_of(repo, state, family):
 		if (state.regiments[code] as Regiment).house_service.service != null:
 			continue
-		if ArmyGround.seated_in(repo, state, code) == "" if wanted.is_empty() else code in wanted:
+		if ArmySeats.seated_in(repo, state, code) == "" if wanted.is_empty() else code in wanted:
 			out.append(code)
 	return out
 

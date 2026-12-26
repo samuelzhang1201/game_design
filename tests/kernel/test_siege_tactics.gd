@@ -28,7 +28,7 @@ func _crown(n: int) -> Dictionary:
 	towns.sort()
 	var town := ""
 	for t: String in towns:
-		if SiegeSystem.holder_of(repo, s, t) == raider:
+		if MapOwnership.town_holder(repo, s, t) == raider:
 			town = t
 			break
 	assert_ne(town, "", "a raider town")
@@ -172,7 +172,7 @@ func test_an_ai_siege_plans_by_its_doctrine_each_day() -> void:
 	var host := Play.host(repo, "main")
 	var town := ""
 	for c: String in Play.land_regiments(repo):
-		var t := ArmyGround.seated_in(repo, s, c)
+		var t := ArmySeats.seated_in(repo, s, c)
 		if t != "" and t != TownStores.depot(repo, s):
 			town = t
 			break

@@ -14,7 +14,7 @@ func test_a_thing_the_map_knows_opens_the_maps_own_card() -> void:
 	var home := MapManors.home_province(data, s)
 	var cell := int(MapManors.manors_of_province(data, home, s)[0])
 	assert_eq(str(LedgerCards.carded(data, s, "manor:%d" % cell)), str(MapTarget.manor(cell)))
-	var reg: Unit = MapRegiments.regiments_of(data, data.resolve_realm("player_realm"), s)[0]
+	var reg: Unit = Units.regiments_of(data, data.resolve_realm("player_realm"), s)[0]
 	var code := reg.regiment_code
 	assert_eq(str(LedgerCards.carded(data, s, "regiment:" + code)), str(MapTarget.regiment(code)))
 

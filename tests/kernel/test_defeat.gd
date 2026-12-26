@@ -63,7 +63,7 @@ func _place(s: GameState, code: String, at: Vector2i, order: String) -> void:
 func _town_and_garrison(s: GameState) -> Array:
 	var dep := TownStores.depot(repo, s)
 	for c: String in _mine():
-		var t := ArmyGround.seated_in(repo, s, c)
+		var t := ArmySeats.seated_in(repo, s, c)
 		if t != "" and t != dep:
 			return [t, c]
 	return ["", ""]

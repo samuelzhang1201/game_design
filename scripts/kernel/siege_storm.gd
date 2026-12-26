@@ -25,7 +25,7 @@ static func day(repo: DataRepository, state: GameState, events: Array) -> void:
 ## days are out (BattleBreak.let_go), and a column too worn to stand goes in only when no other can.
 static func __send(repo: DataRepository, state: GameState, id: String, events: Array) -> void:
 	var town: String = state.sieges[id].town
-	var point := ArmyGround.town_point_m(repo, town)
+	var point := MapManors.town_point_m(repo, town)
 	var free := func(c: String) -> bool: return Units.can_fight(repo, state, c) \
 		and state.absolute_day() > Units.record(state, c).tie.let_go_until
 	var columns := __by_distance(repo, state, SiegeSystem.stationed(repo, state, id).filter(free).filter(
@@ -95,7 +95,7 @@ static func __place(state: GameState, code: String, at: Vector2i, face: int) -> 
 static func close_in(repo: DataRepository, state: GameState, battle: Battle) -> void:
 	if battle.town == "" or battle.pending_round != null:
 		return
-	for code: String in __by_distance(repo, state, battle.att.units, ArmyGround.town_point_m(repo, battle.town)):
+	for code: String in __by_distance(repo, state, battle.att.units, MapManors.town_point_m(repo, battle.town)):
 		var action := BattleRounds.unit_action(repo, state, battle, code)
 		if action.kind == "attack" and action.task_id == "" and not battle.ground.reserves.has(code) \
 				and BattleEngagement.stands(repo, state, battle, code):
@@ -121,10 +121,10 @@ static func at_walls(repo: DataRepository, state: GameState, town: String, code:
 	if battle == null or BattleRules.side_of(battle, code) == "":
 		return false
 	var at := Units.at_m(repo, state, code)
-	var point := ArmyGround.town_point_m(repo, town)
+	var point := MapManors.town_point_m(repo, town)
 	@warning_ignore("integer_division")
-	var reach := int(ArmyGround.town_reach_m(repo, town)) + BattleCells.cell_m(repo) / 2
-	return Units.within(at, point, reach) or BattleCells.touch(repo, at, point)
+	var reach := int(CampSlots.town_reach_m(repo, town)) + BattleCells.cell_m(repo) / 2
+	return MapCoords.within_m(at, point, reach) or BattleCells.touch(repo, at, point)
 
 
 ## Where `code` strikes `foe` from, front to him: `{at, facing_deg}`. Of the open places round him,
@@ -148,8 +148,8 @@ static func __beside(repo: DataRepository, state: GameState, code: String, foe: 
 		var away := bearing.rotated(deg_to_rad(turn))
 		var spot := at + Vector2i((away * gap).round())
 		if grid == null or (grid.clear(spot, spot) and grid.joins(from, spot)):
-			var crowd := others.filter(func(other: Vector2i) -> bool: return MarchClearance.dist2(spot, other) < cell * cell).size()
-			ranked.append([crowd, MarchClearance.dist2(spot, from), spot.x, spot.y, WarFront.facing_deg(-away)])
+			var crowd := others.filter(func(other: Vector2i) -> bool: return MapCoords.dist2(spot, other) < cell * cell).size()
+			ranked.append([crowd, MapCoords.dist2(spot, from), spot.x, spot.y, MapCoords.facing_deg(-away)])
 	ranked.sort()
 	return {} if ranked.is_empty() else {"at": Vector2i(int(ranked[0][2]), int(ranked[0][3])), "facing_deg": int(ranked[0][4])}
 
@@ -157,6 +157,6 @@ static func __beside(repo: DataRepository, state: GameState, code: String, foe: 
 ## `codes` by distance from `point`, ties in code order.
 static func __by_distance(repo: DataRepository, state: GameState, codes: Array, point: Vector2i) -> Array:
 	var ranked: Array = codes.map(func(code: String) -> Array:
-		return [MarchClearance.dist2(Units.at_m(repo, state, code), point), code])
+		return [MapCoords.dist2(Units.at_m(repo, state, code), point), code])
 	ranked.sort()
 	return ranked.map(func(r: Array) -> String: return r[1])

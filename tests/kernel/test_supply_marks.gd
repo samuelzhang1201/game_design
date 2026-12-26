@@ -80,10 +80,10 @@ func _flowing_line(state: GameState) -> Array:
 	codes.sort()
 	for c in codes:
 		var reg := Units.row(repo, String(c))
-		if reg.is_naval or ArmyGround.seated_in(repo, state, String(c)) != "":
+		if reg.is_naval or ArmySeats.seated_in(repo, state, String(c)) != "":
 			continue
 		var camp := String(state.regiments[c].camp_town)
-		var home := ArmyRoute.position_of(repo, state, reg)
+		var home := Units.position_of(repo, state, reg)
 		for step: Vector2 in [Vector2.ZERO, Vector2(40.0, 0.0), Vector2(-40.0, 0.0), Vector2(0.0, 40.0), Vector2(0.0, -40.0)]:
 			var cell := MapEconomy.cell_at(repo, home + step)
 			if cell < 0 or MapTerrain.is_water(repo.cells[cell]):
@@ -175,7 +175,7 @@ func test_a_fleet_pays_no_mark_toll() -> void:
 		var reg := Units.row(repo, code)
 		if not reg.is_naval:
 			continue
-		var at := ArmyRoute.position_of(repo, state, reg)
+		var at := Units.position_of(repo, state, reg)
 		var m := _mark_of("pirates")
 		repo.markers[m["code"]].at = Vector2(at.x + 2.0, at.y)
 		var robbed := RoadLoss.of(repo, state, code, PackedVector2Array([at + Vector2(-5, 0), at]))

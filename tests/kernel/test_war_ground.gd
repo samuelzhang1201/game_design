@@ -15,14 +15,14 @@ func before_each() -> void:
 
 
 func _land_code() -> String:
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if not r.is_naval:
 			return r.regiment_code
 	return ""
 
 
 func _naval_code() -> String:
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if r.is_naval:
 			return r.regiment_code
 	return ""
@@ -30,7 +30,7 @@ func _naval_code() -> String:
 
 func _land_point() -> Vector2:
 	var code := _land_code()
-	return ArmyRoute.position_of(repo, state, Units.row(repo, code))
+	return Units.position_of(repo, state, Units.row(repo, code))
 
 
 func _sea_point() -> Vector2:
@@ -68,7 +68,7 @@ func test_a_chosen_regiment_reads_its_factors_against_open_plains() -> void:
 	var town := String(r["town"])
 	# a town's works only for the unit on its seat, or one that would take an
 	# empty seat
-	var seat := ArmyGround.seat_of(repo, state, town) if town != "" else ""
+	var seat := ArmySeats.seat_of(repo, state, town) if town != "" else ""
 	var works := String(r["works"]) if town != "" and String(r["town_holder"]) == Units.realm_of(repo, code) \
 		and (seat == "" or seat == code) else ""
 	var plains := ArmyPower.power_on(repo, state, code, "defend", "plains", "")
@@ -124,11 +124,11 @@ func test_a_foreign_town_never_shows_a_garrison() -> void:
 func _capital_camp() -> Dictionary:
 	var realm := repo.resolve_realm("player_realm")
 	var town := repo.kingdoms[realm].capital_burg
-	var seat := ArmyGround.seat_of(repo, state, town)
+	var seat := ArmySeats.seat_of(repo, state, town)
 	var camped: Array = []
-	for r: Unit in MapRegiments.regiments_of(repo, realm, state):
+	for r: Unit in Units.regiments_of(repo, realm, state):
 		var c := r.regiment_code
-		if c != seat and ArmyGround.camped_by(repo, state, c) == town:
+		if c != seat and ArmySeats.camped_by(repo, state, c) == town:
 			camped.append(c)
 	var b := repo.burgs[town]
 	return {"town": town, "seat": seat, "camped": camped, "at": b.at}

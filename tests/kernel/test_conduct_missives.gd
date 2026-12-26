@@ -37,7 +37,7 @@ func _place(c: String, province: String) -> void:
 func _place_in_field(c: String, province: String) -> void:
 	_place(c, province)
 	Regiment.edit_of(state, c).camp_town = ""
-	assert_eq(ArmyGround.camped_by(repo, state, c), "")
+	assert_eq(ArmySeats.camped_by(repo, state, c), "")
 
 
 func _fed(c: String) -> void:

@@ -106,7 +106,7 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 	if not repo.provinces.has(province) or not request.source_population_field in MilitaryPopulation.FIELDS:
 		return Quote.refused(Msg.make("order.refused.recruit_bad_origin"))
 	if MapOwnership.owner_of(repo, state, province) != realm or not repo.burgs.has(town) \
-			or repo.burgs[town].province_code != province or not ArmyGround.holds(repo, state, realm, town):
+			or repo.burgs[town].province_code != province or not ArmySeats.holds(repo, state, realm, town):
 		return Quote.refused(Msg.make("order.refused.recruit_town_not_held"))
 	# ECONOMY_SYSTEM.md §5.1: in a house's province the crown recruits only at its regard
 	var holder := MapManors.controller_of(repo, state, province)
@@ -124,7 +124,7 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 	else:
 		if unit == null or unit.kingdom_code != realm or not state.regiments.has(code) or state.regiments[code].tie.captured:
 			return Quote.refused(Msg.make("order.refused.recruit_no_unit"))
-		arm = MapRegiments.regiment_arm(repo, unit)
+		arm = Units.arm_of(repo, unit)
 		if request.arm != "" and request.arm != arm:
 			return Quote.refused(Msg.make("order.refused.recruit_wrong_arm"))
 		living = MilitaryRoster.living(state, code)
@@ -152,11 +152,11 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 		return Quote.refused(Msg.make("order.refused.recruit_partial_crew"))
 	if hire.requires_port and not repo.burgs[town].is_port:
 		return Quote.refused(Msg.make("order.refused.recruit_needs_port"))
-	if arm == "fleet" and _port_berth(repo, town) == ArmyGround.NONE:
+	if arm == "fleet" and _port_berth(repo, town) == CampSlots.NONE:
 		return Quote.refused(Msg.make("order.refused.recruit_port_no_water"))
 	if request.is_new() and rule.split != null and rule.split.pooled:
 		for other: Unit in state.army_roster.values():
-			if other.kingdom_code == realm and MapRegiments.regiment_arm(repo, other) == arm:
+			if other.kingdom_code == realm and Units.arm_of(repo, other) == arm:
 				return Quote.refused(Msg.make("order.refused.recruit_reinforce_train"))
 	var capacity := MilitaryRoster.unit_capacity(repo, unit) if unit != null else 0
 	@warning_ignore("integer_division")
@@ -305,7 +305,7 @@ static func __progress_refusal(repo: DataRepository, state: GameState, project: 
 	var realm := repo.resolve_realm("player_realm")
 	var town := request.assembly_town
 	if not repo.burgs.has(town) or MapOwnership.owner_of(repo, state, request.source_province) != realm \
-			or not ArmyGround.holds(repo, state, realm, town):
+			or not ArmySeats.holds(repo, state, realm, town):
 		return Msg.make("order.refused.recruit_town_lost")
 	# only a commander the levy brings is needed: recruits join a regiment whoever commands it, or nobody
 	if project.quote.needs_commander:
@@ -339,7 +339,7 @@ static func __place_refusal(repo: DataRepository, state: GameState, code: String
 		var berth := _port_berth(repo, town)
 		var here := entry.at()
 		var reach := int(repo.bal("recruitment_port_reach_m"))
-		if berth == ArmyGround.NONE or MarchClearance.dist2(here, berth) > reach * reach:
+		if berth == CampSlots.NONE or MapCoords.dist2(here, berth) > reach * reach:
 			return Msg.make("order.refused.recruit_fleet_off_berth")
 	elif ArmyGround.garrison_town(repo, state, code) != town:
 		return Msg.make("order.refused.recruit_unit_absent")
@@ -389,7 +389,7 @@ static func __end(repo: DataRepository, state: GameState, id: String, why: Dicti
 		return false
 	var gear := project.quote.equipment * repo.arm_rules[project.quote.arm].hire.equipment_gold
 	var kept := TownStores.is_realm_town(repo, state, town) \
-		and ArmyGround.holds(repo, state, repo.resolve_realm("player_realm"), town)
+		and ArmySeats.holds(repo, state, repo.resolve_realm("player_realm"), town)
 	if kept and gear > 0:
 		TownStores.add(state, town, "crown", gear * TownStores.units_per_gold(repo))
 		WorldLedger.apply(repo, state, "metrics.strategic", gear, Msg.make("world.reason.levy_gear", {"town": town}), "recruit:ended:" + id)
@@ -420,7 +420,7 @@ static func __complete(repo: DataRepository, state: GameState, id: String) -> An
 			row.put_px(repo.burgs[town].at)
 			if arm == "fleet":
 				var berth := _port_berth(repo, town)
-				if berth == ArmyGround.NONE:
+				if berth == CampSlots.NONE:
 					return Answer.refused(Msg.make("army.assembly.no_berth"))
 				row.put_px(MapCoords.metres_to_pack(repo, berth))
 			state.army_roster[target] = row
@@ -451,10 +451,10 @@ static func __complete(repo: DataRepository, state: GameState, id: String) -> An
 			return appointed
 	if request.is_new() and arm != "fleet":
 		for target in codes:
-			var centre := ArmyGround.town_point_m(repo, town)
+			var centre := MapManors.town_point_m(repo, town)
 			var taken := ArmyGround.held_taken(repo, state, target)
-			var point := ArmyGround.free_slot(repo, centre, arm, taken, town)
-			if point == ArmyGround.NONE:
+			var point := CampSlots.free_slot(repo, centre, arm, taken, town)
+			if point == CampSlots.NONE:
 				return Answer.refused(Msg.make("army.assembly.no_camp_space"))
 			ArmyGround.put(Regiment.edit_of(state, target), point)
 			Regiment.edit_of(state, target).camp_town = town
@@ -477,7 +477,7 @@ static func _port_berth(repo: DataRepository, town: String) -> Vector2i:
 	var land := MapEconomy.cell_at(repo, at)
 	if land < 0:
 		return MapCoords.pack_to_metres(repo, at)
-	var best := ArmyGround.NONE
+	var best := CampSlots.NONE
 	var best_distance := -1
 	var neighbors: PackedInt32Array = repo.cells[land].get("neighbor_ids", PackedInt32Array())
 	neighbors = neighbors.duplicate()
@@ -487,7 +487,7 @@ static func _port_berth(repo: DataRepository, town: String) -> Vector2i:
 		if not MapTerrain.is_sea(cell):
 			continue
 		var point := MapCoords.pack_to_metres(repo, MapTerrain.cell_center(repo, cell))
-		var distance := MarchClearance.dist2(point, MapCoords.pack_to_metres(repo, at))
+		var distance := MapCoords.dist2(point, MapCoords.pack_to_metres(repo, at))
 		if best_distance < 0 or distance < best_distance:
 			best = point
 			best_distance = distance

@@ -173,7 +173,7 @@ static func _round_div(a: int, b: int) -> int:
 ## (never a foe in the field, GameState.foes).
 static func _bound(repo: DataRepository, state: GameState, code: String) -> bool:
 	var reg := Units.row(repo, code, state)
-	return reg != null and not ArmySystem.is_foe(state, code) and not reg.is_naval \
+	return reg != null and not Units.is_foe(state, code) and not reg.is_naval \
 		and reg.kingdom_code == repo.resolve_realm("player_realm")
 
 
@@ -210,10 +210,10 @@ static func _host(repo: DataRepository, state: GameState, law: String) -> Dictio
 	var men := {}
 	var units := {}
 	var total := 0
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if r.is_naval:
 			continue
-		var n := int(MapRegiments.regiment_personnel(repo, r))
+		var n := ArmySystem.headcount(repo, r)
 		var v := LawSystem.value(repo, state, law, r.regiment_code)
 		men[v] = int(men.get(v, 0)) + n
 		units[v] = int(units.get(v, 0)) + 1
@@ -228,7 +228,7 @@ static func _share_of(host: Dictionary, value: String) -> int:
 	return _round_div(int((host["men"] as Dictionary).get(value, 0)) * 1000, total)
 
 
-## Per mille of the realm's land men (MapRegiments.regiment_size) whose unit
+## Per mille of the realm's land men (ArmySystem.headcount) whose unit
 ## follows `value` of `law`, rounded once; 0 with no land men.
 static func army_share_permille(repo: DataRepository, state: GameState, law: String, value: String) -> int:
 	return _share_of(_host(repo, state, law), value)

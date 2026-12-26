@@ -117,7 +117,7 @@ func test_zero_recovery_still_consumes_this_month_for_an_idle_unit() -> void:
 func test_hazards_transfer_fit_people_once_and_preserve_legacy_counters() -> void:
 	state.hazards.clear()
 	var reg := Units.row(repo, code, state)
-	var cell := MapEconomy.cell_at(repo, ArmyRoute.position_of(repo, state, reg))
+	var cell := MapEconomy.cell_at(repo, Units.position_of(repo, state, reg))
 	assert_gte(cell, 0)
 	repo.hazard_kinds["personnel_hazard"] = SuiteData.filled(HazardKind.new(), {"wounds_permille": 100, "morale": -5, "public": true})
 	Hazards.add(state, "personnel_hazard", "personnel_hazard", "Test hazard", [cell], state.tick, -1, "fixture")

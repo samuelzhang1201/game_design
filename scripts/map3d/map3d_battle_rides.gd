@@ -267,17 +267,17 @@ static func __look(ctx: Map3DContext, piece: Map3DPiece, group: Map3DPiece.Group
 
 
 static func __across(piece: Map3DPiece) -> Vector2:
-	var face := WarFront.facing_vector(piece.battle.lay_deg)
+	var face := MapCoords.facing_vector(piece.battle.lay_deg)
 	return Vector2(-face.y, face.x)
 
 
 static func __local(piece: Map3DPiece, xz: Vector2) -> Vector2:
 	var off := xz - piece.battle.centre
-	return Vector2(off.dot(__across(piece)), off.dot(WarFront.facing_vector(piece.battle.lay_deg)))
+	return Vector2(off.dot(__across(piece)), off.dot(MapCoords.facing_vector(piece.battle.lay_deg)))
 
 
 static func __turned(piece: Map3DPiece, way: Vector2) -> Vector2:
-	return __across(piece) * way.x + WarFront.facing_vector(piece.battle.lay_deg) * way.y
+	return __across(piece) * way.x + MapCoords.facing_vector(piece.battle.lay_deg) * way.y
 
 
 static func __world(piece: Map3DPiece, corners: PackedVector2Array) -> PackedVector2Array:

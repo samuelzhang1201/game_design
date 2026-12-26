@@ -160,7 +160,7 @@ func test_the_works_follow_the_regiment() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var realm := repo.resolve_realm("player_realm")
 	var code := ""
-	for r: Unit in MapRegiments.regiments_of(repo, realm):
+	for r: Unit in Units.regiments_of(repo, realm):
 		if not r.is_naval:
 			code = r.regiment_code
 			break
@@ -192,7 +192,7 @@ func test_the_works_follow_the_regiment() -> void:
 # --- the garrison -------------------------------------------------------------
 
 func _player_land(_s: GameState) -> String:
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if not r.is_naval:
 			return r.regiment_code
 	return ""
@@ -230,7 +230,7 @@ func test_a_garrison_is_the_held_town_it_stands_in() -> void:
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
 	assert_eq(ArmyMarch.march_day(repo, s), [code], "it arrives")
-	assert_eq(ArmyGround.seated_in(repo, s, code), town, "it garrisons THAT town")
+	assert_eq(ArmySeats.seated_in(repo, s, code), town, "it garrisons THAT town")
 
 func test_a_halt_in_the_open_is_a_field_camp() -> void:
 	var s := SuiteData.campaign(repo, 7)
@@ -243,8 +243,8 @@ func test_a_halt_in_the_open_is_a_field_camp() -> void:
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
 	ArmyRoute.set_garrison(repo, s, code)
-	assert_eq(ArmyGround.seated_in(repo, s, code), "", "no garrison in the open")
-	assert_eq(ArmyGround.camped_by(repo, s, code), "", "nor a camp by a town")
+	assert_eq(ArmySeats.seated_in(repo, s, code), "", "no garrison in the open")
+	assert_eq(ArmySeats.camped_by(repo, s, code), "", "nor a camp by a town")
 	var rows: Array = []
 	for sec: Dictionary in WarFolio.sections(repo, s, code):
 		rows.append_array(sec.get("rows", []))
@@ -257,7 +257,7 @@ func test_a_halt_in_the_open_is_a_field_camp() -> void:
 	var reg := Units.row(repo, code)
 	var use := ArmyStores.supply_use(repo, reg, s)
 	var score := ArmyStores.supply_score(repo, s.regiments[code].supplies, use)
-	assert_eq(ArmyStores.morale_mark(repo, score, ArmyGround.seated_in(repo, s, code) != ""),
+	assert_eq(ArmyStores.morale_mark(repo, score, ArmySeats.seated_in(repo, s, code) != ""),
 		ArmyStores.morale_mark(repo, score, false))
 
 # --- the ground's pace ------------------------------------------------------
@@ -363,7 +363,7 @@ func test_the_days_out_are_the_days_it_takes() -> void:
 	var engine := TickEngine.new(repo)
 	var code := _player_land(s)
 	var reg := Units.row(repo, code)
-	var home := ArmyRoute.position_of(repo, s, reg)
+	var home := Units.position_of(repo, s, reg)
 	# a full train, so the stores stay above the low mark however the use moves with the ground
 	Regiment.edit_of(s, code).supplies = ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, s))
 	# a town of the realm some five days' clear march away
@@ -399,7 +399,7 @@ func test_every_land_regiment_starts_in_a_town_its_kingdom_holds() -> void:
 			continue
 		var town := ArmyTerrain.held_town_of(repo, reg)
 		assert_ne(town, "", code + " stands in a town of its own")
-		assert_true(_land_at(ArmyRoute.position_of(repo, null, reg)), code + " stands on land")
+		assert_true(_land_at(Units.position_of(repo, null, reg)), code + " stands on land")
 		assert_eq(ArmyTerrain.province_of(repo, null, reg), reg.province_code, code + " in its province")
 
 ## The LIVE units the split made of them: every land unit whose regiment stood
@@ -427,12 +427,12 @@ func test_every_live_land_unit_starts_camped_by_a_town_its_kingdom_holds() -> vo
 		assert_ne(want, "", code + ": its regiment stood in a held town")
 		assert_eq(unit.camp_town, want, code + " was placed by that town")
 		var camp := unit.camp_town
-		if camp != "" and ArmySystem.is_foe(s, code):
+		if camp != "" and Units.is_foe(s, code):
 			# a raid host raised it: it left its camp (EnemyAi.spawn)
-			assert_eq(ArmyGround.camped_by(repo, s, code), "", code + " raised: camps by no town")
+			assert_eq(ArmySeats.camped_by(repo, s, code), "", code + " raised: camps by no town")
 		elif camp != "":
-			assert_eq(ArmyGround.camped_by(repo, s, code), camp, code + " camps by it")
-			assert_true(ArmyGround.holds(repo, s, unit.kingdom_code, camp), code + ": its kingdom holds it")
+			assert_eq(ArmySeats.camped_by(repo, s, code), camp, code + " camps by it")
+			assert_true(ArmySeats.holds(repo, s, unit.kingdom_code, camp), code + ": its kingdom holds it")
 	assert_gt(land, 0)
 
 ## The crown's banner flies over the roster's household (`is_royal`), one unit
@@ -442,7 +442,7 @@ func test_the_household_camps_by_the_capital() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	var capital := repo.kingdoms[realm].capital_burg
 	var crowned: Array = []
-	for r: Unit in MapRegiments.regiments_of(repo, realm):
+	for r: Unit in Units.regiments_of(repo, realm):
 		if r.is_royal:
 			crowned.append(r)
 	assert_eq(crowned.size(), 1, "one household a crown")

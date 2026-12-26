@@ -47,7 +47,7 @@ func test_ground_a_camped_unit_holds_is_left_to_it_and_nobody_stands_ahead_of_th
 	assert_eq(at.size(), 3)
 	for c: String in at:
 		assert_lte((at[c] as Vector2i).x, 1, "in the line or behind it")
-		assert_gte(Vector2(at[c]).length(), float(ArmyGround.unit_radius(repo, Units.row(repo, c, state)) + ArmyGround.unit_radius(repo, Units.row(repo, camped, state))))
+		assert_gte(Vector2(at[c]).length(), float(CampSlots.unit_radius(repo, Units.row(repo, c, state)) + CampSlots.unit_radius(repo, Units.row(repo, camped, state))))
 
 
 func test_a_town_is_marched_to_as_one() -> void:

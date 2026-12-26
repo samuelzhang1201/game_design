@@ -145,7 +145,7 @@ func _offences(root: Node) -> Array:
 ## The first land regiment of the player's realm, by code.
 func _land_regiment() -> String:
 	var repo := session.kernel.data
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):
 		if not r.is_naval:
 			return r.regiment_code
 	return ""
@@ -154,7 +154,7 @@ func _land_regiment() -> String:
 ## `code` put on a march eastward (a fixture's write).
 func _sent_east(s: GameState, code: String) -> void:
 	var repo := session.kernel.data
-	ArmyRoute.set_march(repo, s, code, ArmyRoute.position_of(repo, s, Units.row(repo, code, s)) + Vector2(30, 0))
+	ArmyRoute.set_march(repo, s, code, Units.position_of(repo, s, Units.row(repo, code, s)) + Vector2(30, 0))
 
 
 func _panel() -> MapDetailPanel:

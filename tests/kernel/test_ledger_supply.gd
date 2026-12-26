@@ -83,7 +83,7 @@ func test_a_garrison_stands_in_its_town() -> void:
 	ArmyRoute.set_march(data, s, code, at)
 	# the seat is emptied for it: the holder that stood on the town's point leaves it (a seat
 	# is taken only while no unit stands within clearance of the point)
-	var holder := ArmyGround.seat_of(data, s, town)
+	var holder := ArmySeats.seat_of(data, s, town)
 	if holder != "" and holder != code and s.regiments.has(holder):
 		Regiment.edit_of(s, holder).x_m = int(s.regiments[holder].x_m) + 40000
 		Regiment.edit_of(s, holder).dest_x_m = int(s.regiments[holder].x_m)

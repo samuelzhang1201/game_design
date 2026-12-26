@@ -264,7 +264,7 @@ static func _take(repo: DataRepository, state: GameState, h: String) -> Dictiona
 
 
 ## Loads the take's food into the host's live columns by their free room (never
-## past army_supply_max_days, BattleRounds.apportion); {units, gold}.
+## past army_supply_max_days, MilitaryRoster.apportion); {units, gold}.
 static func _feed(repo: DataRepository, state: GameState, h: String, take: int) -> Dictionary:
 	var gp := int(repo.bal("army_supply_gold_permille"))
 	var units := food_units(take, int(repo.bal("raid_supply_permille")), gp)
@@ -278,7 +278,7 @@ static func _feed(repo: DataRepository, state: GameState, h: String, take: int) 
 		rooms.append(free)
 		room += free
 	var carried := mini(units, room)
-	var shares := BattleRounds.apportion(rooms, carried)
+	var shares := MilitaryRoster.apportion(rooms, carried)
 	for i in live.size():
 		var e := Regiment.edit_of(state, live[i])
 		e.supplies += int(shares[i])

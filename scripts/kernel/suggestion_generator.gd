@@ -158,7 +158,7 @@ func _faction_sug(state: GameState, seat: String, faction: String) -> Array:
 		bought.sort_custom(func(a: ActionRequest, b: ActionRequest) -> bool:
 			return price.call(a) < price.call(b) if price.call(a) != price.call(b) else a.params["character"] < b.params["character"])
 		return [_sug(seat, bought[0], "faction_split", {"character": String(bought[0].params["character"]),
-			"gold": MapRegiments.grouped(price.call(bought[0]) + int(OrderCost.gold_of(data, FactionOrders.SPLIT))), "faction": label})]
+			"gold": Msg.grouped(price.call(bought[0]) + int(OrderCost.gold_of(data, FactionOrders.SPLIT))), "faction": label})]
 	if granted.is_empty():
 		return []
 	var decree := FactionOrders.decree_of(data, state, granted[0].params)
@@ -208,7 +208,7 @@ func __recruits(state: GameState) -> Array:
 			var who := row.candidate
 			var sug := _sug(row.put_forward_by,
 				ActionRequest.make(CouncilSeats.RECRUIT, {"seat": seat, "candidate": who}), "recruit",
-				{"character": who, "seat": seat, "gold": MapRegiments.grouped(row.gold + int(OrderCost.gold_of(data, CouncilSeats.RECRUIT)))})
+				{"character": who, "seat": seat, "gold": Msg.grouped(row.gold + int(OrderCost.gold_of(data, CouncilSeats.RECRUIT)))})
 			sug["pitch_key"] = "recruit_" + who   # each has a line of their own; what it costs reads alike
 			out.append(sug)
 	return out
@@ -225,14 +225,14 @@ func __buy_grain(state: GameState, concern: Dictionary, treasury_income: Variant
 	if gold == 0:
 		return []
 	var req := ActionRequest.make("GOODS_BUY", {"pool": "civil", "gold": gold})
-	var said := {"goods": MapRegiments.grouped(gold)}
+	var said := {"goods": Msg.grouped(gold)}
 	var purse: ConcernScanner.BondPurse = null
 	if treasury_income != null:
 		purse = ConcernScanner.bond_purse(state, data, int(treasury_income))
 	if purse != null:
 		var left := purse.gold - ActionValidators.goods_trade_gold(data, req, state) - int(OrderCost.gold_of(data, req.action_code))
 		if left < purse.line:
-			said.merge({"purse": MapRegiments.grouped(left), "line": MapRegiments.grouped(purse.line)})
+			said.merge({"purse": Msg.grouped(left), "line": Msg.grouped(purse.line)})
 			return [_sug("chancellor", req, "buy_grain_bond", said)]
 	return [_sug("chancellor", req, "buy_grain", said)]
 
@@ -245,7 +245,7 @@ func __sell_grain(state: GameState) -> Array:
 		return []
 	var req := ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": gold})
 	var paid := ActionValidators.goods_trade_gold(data, req, state) - int(OrderCost.gold_of(data, req.action_code))
-	return [_sug("steward", req, "sell_grain", {"gold": MapRegiments.grouped(paid)})]
+	return [_sug("steward", req, "sell_grain", {"gold": Msg.grouped(paid)})]
 
 
 ## `gold` in whole steps of advice_trade_step, 0 when it is less than one.

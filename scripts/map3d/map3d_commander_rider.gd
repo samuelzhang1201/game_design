@@ -323,8 +323,8 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 	var sides := PackedFloat32Array()
 	var stands := PackedVector2Array()  # a battle block: where each figure will stand
 	if battle:
-		face = WarFront.facing_vector(_piece.battle.lay_deg)
-		look = WarFront.facing_vector(_piece.battle.facing_deg)
+		face = MapCoords.facing_vector(_piece.battle.lay_deg)
+		look = MapCoords.facing_vector(_piece.battle.facing_deg)
 		var here := Vector2(root.global_position.x, root.global_position.z)
 		if _drawn and here != _anchor:  # the block's root went to its unit's new place: he keeps his ground
 			_at -= here - _anchor

@@ -101,7 +101,7 @@ static func sells_to(repo: DataRepository, state: GameState, id: String) -> Arra
 			continue
 		var town := SupplyLines.town_of(state, code)
 		if town == "":
-			town = ArmyGround.camped_by(repo, state, code)
+			town = ArmySeats.camped_by(repo, state, code)
 		if town == "":
 			continue
 		for house: String in sold:
@@ -211,7 +211,7 @@ static func skims(repo: DataRepository, state: GameState, id: String, to_t: Stri
 	return out
 
 
-## The unit holding a town's seat garrisons that town (ArmyGround.seated_in;
+## The unit holding a town's seat garrisons that town (ArmySeats.seated_in;
 ## one camped round it, or halted in the open, does not).
 static func garrisons(repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	var seats := LedgerResolvers.memo_bucket("garrison_towns") if LedgerResolvers.memo_active() else {}
@@ -219,7 +219,7 @@ static func garrisons(repo: DataRepository, state: GameState, id: String) -> Arr
 		var codes: Array = state.regiments.keys()
 		codes.sort()
 		for c: String in codes:
-			seats[c] = ArmyGround.seated_in(repo, state, c)
+			seats[c] = ArmySeats.seated_in(repo, state, c)
 	var out: Array[LedgerLink.Reading] = []
 	for c: String in seats:
 		var town := String(seats[c])

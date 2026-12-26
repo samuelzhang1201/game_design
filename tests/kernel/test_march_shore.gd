@@ -60,7 +60,7 @@ func test_a_regiment_sent_past_a_bay_never_stands_in_it() -> void:
 	var s := SuiteData.campaign(repo, 42)
 	s.pending_event = null
 	var code := "kelvarn_1st_heavy_walbover_heavy"
-	var from := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code, s)))
+	var from := MapCoords.pack_to_metres(repo, Units.position_of(repo, s, Units.row(repo, code, s)))
 	var to := from + Vector2i(-30000, 0)
 	var grid := MarchPath.of_pack(repo)
 	assert_false(grid.shore.dry(from, to), "premise: a bay lies on the straight line")
@@ -74,7 +74,7 @@ func test_a_regiment_sent_past_a_bay_never_stands_in_it() -> void:
 	while ArmyRoute.order_of(repo, s, code) == ArmySystem.ORDER_MARCH and nights < 20:
 		engine.resolve_day(s)
 		nights += 1
-		var at := ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
+		var at := Units.position_of(repo, s, Units.row(repo, code, s))
 		assert_true(MapEconomy.is_dry(repo, at), "night %d is on land, at %s" % [nights, at])
 	assert_between(nights, 2, 19, "it arrives, after more than a day")
 
@@ -88,7 +88,7 @@ func test_the_camps_by_a_bay_do_not_send_a_column_the_long_way() -> void:
 	for way: Vector2i in [Vector2i(60000, 0), Vector2i(21213, -21213)]:
 		var s := SuiteData.campaign(repo, 42)
 		s.pending_event = null
-		var from := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code, s)))
+		var from := MapCoords.pack_to_metres(repo, Units.position_of(repo, s, Units.row(repo, code, s)))
 		ArmyRoute.set_march_m(repo, s, code, from + way)
 		var promised := ArmyRoute.days_out(repo, s, code)
 		var engine := TickEngine.new(repo)
@@ -96,7 +96,7 @@ func test_the_camps_by_a_bay_do_not_send_a_column_the_long_way() -> void:
 		while ArmyRoute.order_of(repo, s, code) == ArmySystem.ORDER_MARCH and days < 20:
 			engine.resolve_day(s)
 			days += 1
-			var at := ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
+			var at := Units.position_of(repo, s, Units.row(repo, code, s))
 			assert_true(MapEconomy.is_dry(repo, at), "night %d of %s is on land" % [days, way])
 		assert_between(days, 2, promised + 1, "%s: promised %d days" % [way, promised])
 
@@ -116,7 +116,7 @@ func test_a_march_sent_to_the_water_ends_on_the_nearest_shore() -> void:
 	var s := SuiteData.campaign(repo, 42)
 	var code := "kelvarn_1st_heavy_walbover_heavy"
 	var reg := Units.row(repo, code, s)
-	var wet := __water_by_the_shore(repo, ArmyRoute.position_of(repo, s, reg))
+	var wet := __water_by_the_shore(repo, Units.position_of(repo, s, reg))
 	assert_gt(wet.x, 0.0, "premise: water near Walbover")
 	var end := ArmyRoute.march_end(repo, reg, wet)
 	assert_true(MapEconomy.is_dry(repo, end), "%s goes to %s, on land" % [wet, end])
@@ -135,7 +135,7 @@ func test_the_order_carries_the_shore_not_the_water() -> void:
 	s.pending_event = null
 	var code := "kelvarn_1st_heavy_walbover_heavy"
 	var reg := Units.row(repo, code, s)
-	var wet := __water_by_the_shore(repo, ArmyRoute.position_of(repo, s, reg))
+	var wet := __water_by_the_shore(repo, Units.position_of(repo, s, reg))
 	var out := ActionSystem.new(repo).execute(ActionRequest.make("ARMY_MARCH",
 		{"regiment": code, "x": wet.x, "y": wet.y, "waypoints": [[wet.x, wet.y]]}), s)
 	assert_true(out.ok, str(out.error))

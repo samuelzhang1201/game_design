@@ -36,7 +36,7 @@ func _open_a_line() -> void:
 	# in the field: camped by no town, so no town tops it up
 	for c in codes:
 		var reg := Units.row(repo, String(c))
-		if not reg.is_naval and ArmyGround.camped_by(repo, s, String(c)) == "":
+		if not reg.is_naval and ArmySeats.camped_by(repo, s, String(c)) == "":
 			code = String(c)
 			break
 	if code != "":
@@ -71,11 +71,11 @@ func _eligible_town() -> String:
 func _march_one_out(codes: Array) -> void:
 	for c in codes:
 		var reg := Units.row(repo, String(c))
-		if reg.is_naval or ArmyGround.seated_in(repo, s, String(c)) != "" \
+		if reg.is_naval or ArmySeats.seated_in(repo, s, String(c)) != "" \
 				or ArmyStores.supply_use(repo, reg, s) < Calendar.DAYS_PER_TICK:
 			continue
 		var camp := String(s.regiments[c].camp_town)
-		var home := ArmyRoute.position_of(repo, s, reg)
+		var home := Units.position_of(repo, s, reg)
 		for step: Vector2 in [Vector2(40.0, 0.0), Vector2(-40.0, 0.0), Vector2(0.0, 40.0), Vector2(0.0, -40.0)]:
 			var cell := MapEconomy.cell_at(repo, home + step)
 			if cell < 0 or MapTerrain.is_water(repo.cells[cell]):
@@ -311,7 +311,7 @@ func test_a_regiment_in_a_realm_town_is_topped_up_free() -> void:
 
 func test_a_line_follows_a_marching_column() -> void:
 	var before := SupplyLines.road_km(repo, SupplyLines.road_px(repo, s, code, town))
-	var at := ArmyRoute.position_of(repo, s, Units.row(repo, code)) + Vector2(60.0, 0.0)
+	var at := Units.position_of(repo, s, Units.row(repo, code)) + Vector2(60.0, 0.0)
 	var m := MapCoords.pack_to_metres(repo, at)
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y

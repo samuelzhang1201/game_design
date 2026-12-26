@@ -42,10 +42,10 @@ func open() -> void:
 	var towns: Array = session.kernel.data.burgs.keys()
 	towns.sort()
 	for code: String in towns:
-		if ArmyGround.holds(session.kernel.data, session.kernel.state, realm, code):
+		if ArmySeats.holds(session.kernel.data, session.kernel.state, realm, code):
 			_add(%Town, session.kernel.data.burgs[code].label, code)
 	_add(%Target, "", "")
-	for row: Unit in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
+	for row: Unit in Units.regiments_of(session.kernel.data, realm, session.kernel.state):
 		_add(%Target, "", row.regiment_code)
 	for arm in session.kernel.data.arm_rules:
 		if session.kernel.data.arm_rules[arm].hire != null:
@@ -117,7 +117,7 @@ func _selection_changed(_index: int) -> void:
 	var code := _chosen(%Target)
 	%Arm.disabled = code != ""
 	if code != "":
-		var arm := MapRegiments.regiment_arm(session.kernel.data, session.kernel.state.army_roster[code])
+		var arm := Units.arm_of(session.kernel.data, session.kernel.state.army_roster[code])
 		for i: int in %Arm.item_count:
 			if String(%Arm.get_item_metadata(i)) == arm:
 				%Arm.select(i)

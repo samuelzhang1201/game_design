@@ -50,7 +50,7 @@ func _occupied() -> Dictionary:
 	var town := ""
 	var g := ""
 	for c: String in Play.land_regiments(repo):
-		var t := ArmyGround.seated_in(repo, s, c)
+		var t := ArmySeats.seated_in(repo, s, c)
 		if t != "" and t != dep:
 			town = t
 			g = c
@@ -105,9 +105,9 @@ func test_capture_writes_one_occupation() -> void:
 		assert_eq(String(cells.get(str(cell), "")), String(f.before[cell]), "manor %d's house before" % cell)
 		assert_eq(_last_reason(s, cell), "taken by %s: siege of %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, s, f.main)),
 			_label(town)], "the occupation's reason")
-	assert_eq(SiegeSystem.holder_of(repo, s, town), raider, "held by its occupier")
-	assert_true(ArmyGround.holds(repo, s, raider, town), "the occupier holds it")
-	assert_false(ArmyGround.holds(repo, s, player, town), "the crown does not")
+	assert_eq(MapOwnership.town_holder(repo, s, town), raider, "held by its occupier")
+	assert_true(ArmySeats.holds(repo, s, raider, town), "the occupier holds it")
+	assert_false(ArmySeats.holds(repo, s, player, town), "the crown does not")
 	assert_false(s.ai_hosts[f.main].extra.has("occupied"), "nothing on the mind")
 
 
@@ -239,7 +239,7 @@ func test_crown_occupation_and_liberation_reasons() -> void:
 	var codes: Array = repo.burgs.keys()
 	codes.sort()
 	for t: String in codes:
-		if SiegeSystem.holder_of(repo, s, t) == raider and SiegeSystem.defenders_of(repo, s, t).is_empty() \
+		if MapOwnership.town_holder(repo, s, t) == raider and SiegeSystem.defenders_of(repo, s, t).is_empty() \
 				and not SiegeSystem.taken_cells(repo, s, t).is_empty():
 			town = t
 			break
@@ -259,7 +259,7 @@ func test_crown_occupation_and_liberation_reasons() -> void:
 	for cell: int in before:
 		assert_eq(MapManors.owner_of(repo, s, cell), MapManors.crown(s), "manor %d to the crown's house" % cell)
 		assert_eq(_last_reason(s, cell), taken)
-	assert_eq(SiegeSystem.holder_of(repo, s, town), player, "the crown occupies it")
+	assert_eq(MapOwnership.town_holder(repo, s, town), player, "the crown occupies it")
 	assert_eq(s.occupations[town].from, raider)
 	assert_eq(s.occupations[town].host, "")
 	assert_eq(MapOwnership.owner_of(repo, s, repo.burgs[town].province_code), raider, "no province moves")
@@ -272,7 +272,7 @@ func test_crown_occupation_and_liberation_reasons() -> void:
 		assert_eq(_last_reason(s, cell), freed)
 	assert_eq(_of(ev, "siege_ours_liberated").size(), 1, "told once")
 	assert_false(s.occupations.has(town))
-	assert_eq(SiegeSystem.holder_of(repo, s, town), raider)
+	assert_eq(MapOwnership.town_holder(repo, s, town), raider)
 
 
 ## --- contact: the mirror ----------------------------------------------------

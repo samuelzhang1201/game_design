@@ -32,7 +32,7 @@ static func ordered(repo: DataRepository, state: GameState, codes: Array) -> Arr
 		elif r.parent_code != "":
 			rank = 2
 		return "%d|%s|%02d|%s" % [rank, r.parent_code,
-			int(arm_at.get(MapRegiments.regiment_arm(repo, r), 99)), c]
+			int(arm_at.get(Units.arm_of(repo, r), 99)), c]
 	var keys: Dictionary = {}   # each unit's key once, not once a comparison
 	for c: String in codes:
 		keys[c] = key.call(c)
@@ -69,13 +69,13 @@ static func personnel_by_arm(repo: DataRepository, state: GameState, realm: Stri
 	var counts: Dictionary = {}
 	for arm: String in arms:
 		counts[arm] = 0
-	for reg_row: Unit in MapRegiments.regiments_of(repo, realm, state):
+	for reg_row: Unit in Units.regiments_of(repo, realm, state):
 		var code := reg_row.regiment_code
 		var people := living_count(repo, state, code)
 		var weights: Array = []
 		for arm: String in arms:
 			weights.append(reg_row.men(arm) * repo.arms[arm].crew)
-		var shares := BattleRounds.apportion(weights, people)
+		var shares := MilitaryRoster.apportion(weights, people)
 		for i in arms.size():
 			counts[arms[i]] += int(shares[i])
 	return counts
@@ -118,7 +118,7 @@ static func starting_state(repo: DataRepository, reg: Unit, state: GameState = n
 ## Seeds every regiment of the player's realm that has no state yet — a new
 ## campaign, and an old save at its next settlement.
 static func ensure(repo: DataRepository, state: GameState) -> void:
-	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for reg: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var code := reg.regiment_code
 		if not state.regiments.has(code):
 			state.regiments[code] = starting_state(repo, reg, state)
@@ -145,9 +145,6 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 		if entry.stance == "":
 			Regiment.edit_of(state, code).stance = STANCE_DEFAULT
 
-## True for a regiment of the raider realm in the field (GameState.foes).
-static func is_foe(state: GameState, code: String) -> bool:
-	return state != null and state.foes.has(code)
 
 ## Wounded who return to the ranks in a month: a share, at least one while
 ## any are wounded.
@@ -196,7 +193,7 @@ static func month_mark(repo: DataRepository, state: GameState, code: String) -> 
 	var use := ArmyStores.supply_use(repo, Units.row(repo, code, state), state)
 	var unpaid := int(repo.bal("army_morale_unpaid_mark")) if entry.house_service.owed_months > 0 else 0
 	return clampi(ArmyStores.morale_mark(repo, ArmyStores.supply_score(repo, entry.supplies, use),
-		ArmyGround.seated_in(repo, state, code) != "") + LawEffects.unit_mark(repo, state, code) + unpaid, 0, 100)
+		ArmySeats.seated_in(repo, state, code) != "") + LawEffects.unit_mark(repo, state, code) + unpaid, 0, 100)
 
 ## Recovery includes personnel not deployed into regiments/foes. A zero-wound
 ## month is consumed too, so later wounds cannot be healed by replaying it.
@@ -239,7 +236,7 @@ static func strength_grade(repo: DataRepository, state: GameState, code: String)
 	var naval := reg.is_naval
 	var sum := 0
 	var n := 0
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if (r.is_naval) != naval:
 			continue
 		sum += ArmyPower.power(repo, state, r.regiment_code, "defend")

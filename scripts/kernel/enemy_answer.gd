@@ -186,7 +186,7 @@ static func __callable(repo: DataRepository, state: GameState, battle: Battle, s
 	var ranked: Array = []
 	for host: String in __hosts(state, battle, side):
 		for code: String in __spared(repo, state, host):
-			var away := MarchClearance.dist2(Units.at_m(repo, state, code), battle.at())
+			var away := MapCoords.dist2(Units.at_m(repo, state, code), battle.at())
 			if not taken.has(code) and __in_time(repo, state, code, battle.at()):
 				ranked.append([away, code])
 	ranked.sort()
@@ -210,7 +210,7 @@ static func __spared(repo: DataRepository, state: GameState, host: String) -> Ar
 static func __in_time(repo: DataRepository, state: GameState, code: String, place: Vector2i) -> bool:
 	var reach := ArmyRoute.day_step_m(repo, state, code) * int(repo.bal("host_call_days"))
 	var here := Units.at_m(repo, state, code)
-	return Units.within(here, place, reach) \
+	return MapCoords.within_m(here, place, reach) \
 		and MarchRoute.length_from(here, ArmyRoute.route_m_of(repo, here, [], place)) <= reach
 
 

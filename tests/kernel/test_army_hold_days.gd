@@ -9,7 +9,7 @@ func before_each() -> void:
 	repo = SuiteData.repo()
 	repo.balance["camp_after_days"] = 5.0
 	state = SuiteData.campaign(repo, 7)
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if not r.is_naval:
 			code = r.regiment_code
 			break
@@ -48,7 +48,7 @@ func test_legacy_town_garrison_does_not_migrate_to_field_camp() -> void:
 	var e := Regiment.edit_of(state, code)
 	var town := ""
 	for t: String in repo.burgs:
-		if ArmyGround.holds(repo, state, repo.resolve_realm("player_realm"), t):
+		if ArmySeats.holds(repo, state, repo.resolve_realm("player_realm"), t):
 			town = t
 			break
 	assert_ne(town, "")

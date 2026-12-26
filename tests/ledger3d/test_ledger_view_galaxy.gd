@@ -103,7 +103,7 @@ func _one_unit_a_regiment() -> void:
 		if reg.kingdom_code != repo.resolve_realm("player_realm"):
 			continue
 		var parent := reg.parent_code
-		if opening.has(MapRegiments.regiment_arm(repo, reg)):
+		if opening.has(Units.arm_of(repo, reg)):
 			pass
 		elif parent == "" or not seen.has(parent):
 			seen[parent] = true

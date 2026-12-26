@@ -143,39 +143,10 @@ static func split_losses(fit: int, loss_permille: int, wounded_share_permille: i
 	return {"lost": lost, "wounded": wounded, "dead": lost - wounded}
 
 
-## `total` shared out over `weights` by largest remainder (the method of
-## MapManors.apportion, in whole numbers only): each gets the floor of its
-## share, the units left go to the largest remainders, ties to the earlier
-## index. All zeros when there is nothing to give or no weight to give by.
-static func apportion(weights: Array, total: int) -> Array:
-	var out: Array = []
-	var sum := 0
-	for w: Variant in weights:
-		sum += maxi(0, int(w))
-	out.resize(weights.size())
-	out.fill(0)
-	if total <= 0 or sum <= 0:
-		return out
-	var rem: Array = []
-	var given := 0
-	for i in weights.size():
-		var share := total * maxi(0, int(weights[i]))
-		@warning_ignore("integer_division")  # the floor of the share
-		out[i] = share / sum
-		rem.append(share % sum)
-		given += int(out[i])
-	var order: Array = range(weights.size())
-	order.sort_custom(func(a: int, b: int) -> bool:
-		return a < b if rem[a] == rem[b] else rem[a] > rem[b])
-	for k in total - given:
-		out[order[k]] += 1
-	return out
-
-
 ## The state entry a round writes: a foe's own, else the player's regiment's
 ## (seeded if it has none yet); null for a code that is neither.
 static func _entry_of(repo: DataRepository, state: GameState, code: String) -> Regiment:
-	if not ArmySystem.is_foe(state, code):
+	if not Units.is_foe(state, code):
 		ArmySystem.ensure(repo, state)
 	return Regiment.edit_of(state, code)
 
@@ -218,8 +189,8 @@ static func __plan_group(repo: DataRepository, state: GameState, codes: Array, l
 		fits.append(fit)
 		total_fit += fit
 	var split := split_losses(total_fit, loss_permille, tier.wounded_share_permille)
-	var lost_each := apportion(fits, int(split["lost"]))
-	var wounded_each := apportion(lost_each, int(split["wounded"]))
+	var lost_each := MilitaryRoster.apportion(fits, int(split["lost"]))
+	var wounded_each := MilitaryRoster.apportion(lost_each, int(split["wounded"]))
 	for i: int in codes.size():
 		var code := String(codes[i])
 		var entry := Units.record(state, code)

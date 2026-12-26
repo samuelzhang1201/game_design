@@ -156,18 +156,18 @@ func test_goods_are_shown_under_a_tag_with_a_glyph() -> void:
 func test_a_regiment_card_paints_its_piece_and_lists_its_arms() -> void:
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var checked := 0
-	for r: Unit in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
+	for r: Unit in Units.regiments_of(session.kernel.data, mine, session.kernel.state):
 		var code := r.regiment_code
 		var card := MapRegiments.army_card(session.kernel.data, code, session.kernel.state)
 		assert_eq(card.kind, "army")
 		assert_eq(card.title, r.label)
-		var piece := MapRegiments.army_piece(session.kernel.data, r)
+		var piece := Units.piece_of(session.kernel.data, r)
 		if r.is_naval:
 			assert_eq(piece, "fleet")
 		elif r.is_royal:
 			assert_eq(piece, "royal")
 		else:
-			assert_eq(piece, MapRegiments.regiment_arm(session.kernel.data, r))
+			assert_eq(piece, Units.arm_of(session.kernel.data, r))
 		assert_true(session.kernel.data.army_art.has(piece), "%s has art" % piece)
 		assert_eq(card.piece, piece, "the card names its piece; CardArt finds the painting")
 		var keys: Dictionary = {}
@@ -181,17 +181,17 @@ func test_a_regiment_card_paints_its_piece_and_lists_its_arms() -> void:
 			var n := r.men(unit)
 			assert_eq(keys.has(unit), n > 0 and arms > 1, "%s: %s shown only when mustered beside another arm" % [code, unit])
 			if keys.has(unit):
-				assert_eq(keys[unit], MapRegiments.grouped(n))
+				assert_eq(keys[unit], Msg.grouped(n))
 		var hurt := ArmySystem.wounded_count(session.kernel.data, session.kernel.state, code)
-		var men := MapRegiments.grouped(ArmySystem.living_count(session.kernel.data, session.kernel.state, code))
-		assert_eq(keys["army"], men if hurt == 0 else "%s (%s wounded)" % [men, MapRegiments.grouped(hurt)], "the host under arms")
+		var men := Msg.grouped(ArmySystem.living_count(session.kernel.data, session.kernel.state, code))
+		assert_eq(keys["army"], men if hurt == 0 else "%s (%s wounded)" % [men, Msg.grouped(hurt)], "the host under arms")
 		checked += 1
 	assert_gt(checked, 0)
 	assert_null(MapRegiments.army_card(session.kernel.data, "no_such_regiment"))
 	var arms := session.kernel.data.arms
 	for piece: String in session.kernel.data.army_art:
 		if not (arms.has(piece) or piece in ["fleet", "royal"]):
-			continue  # a figure only (the militia's): MapRegiments.army_piece never returns it, so no card shows it
+			continue  # a figure only (the militia's): Units.piece_of never returns it, so no card shows it
 		assert_true(GameArt.table(GameArt.ARMY_PAINTINGS).of(piece) is Texture2D, "%s's card painting is installed" % piece)
 
 ## The regiment card names its BATTLE stance (battle_stances.csv label; not
@@ -200,7 +200,7 @@ func test_a_regiment_card_paints_its_piece_and_lists_its_arms() -> void:
 func test_a_regiment_card_names_its_battle_stance() -> void:
 	var s := SuiteData.campaign(session.kernel.data, 7)
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	var code := MapRegiments.regiments_of(session.kernel.data, mine)[0].regiment_code
+	var code := Units.regiments_of(session.kernel.data, mine)[0].regiment_code
 	Regiment.edit_of(s, code).stance = "hold"
 	var stance := func() -> String:
 		return Words.text(session.kernel.data, s, MapRegiments.army_card(session.kernel.data, code, s).fact("battle_stance").text)
@@ -222,9 +222,9 @@ func test_a_regiment_card_names_its_battle_stance() -> void:
 func test_a_regiment_card_shows_its_state() -> void:
 	var s := SuiteData.campaign(session.kernel.data, 7)
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	var r: Unit = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
+	var r: Unit = Units.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
 	var code := r.regiment_code
-	var heads := int(MapRegiments.regiment_size(session.kernel.data, r))
+	var heads := ArmySystem.headcount(session.kernel.data, r)
 	assert_true(People.move(session.kernel.data, s, code, "fit", "wounded", 120, "card_wounded").is_ok())
 	var card := MapRegiments.army_card(session.kernel.data, code, s)
 	var order: Array = []
@@ -237,7 +237,7 @@ func test_a_regiment_card_shows_its_state() -> void:
 		assert_true(text.has(key), key)
 	assert_true(text.has("army_height"))
 	assert_true(order.find("army_terrain") < order.find("army_strength"), "the state reads in order")
-	assert_eq(text["army"], "%s (120 wounded)" % MapRegiments.grouped(heads))
+	assert_eq(text["army"], "%s (120 wounded)" % Msg.grouped(heads))
 	assert_eq(text["army_morale"], "%d of 100" % int(s.regiments[code].morale))
 	assert_eq(text["army_wounded"], "%d a month" % ArmySystem.wound_recovery(session.kernel.data, 120))
 	var use := ArmyStores.supply_use(session.kernel.data, r, s)
@@ -245,7 +245,7 @@ func test_a_regiment_card_shows_its_state() -> void:
 	var in_hand := mini(held, 999)
 	assert_eq(text["army_supply"], "%d day%s in hand" % [in_hand, "" if in_hand == 1 else "s"],
 		"the days the stores last, in words (AR-4: no multiplier, no ≈)")
-	assert_eq(text["army_height"], "%s m" % MapRegiments.grouped(ArmyTerrain.elevation_of(session.kernel.data, r, s)), "the metres alone")
+	assert_eq(text["army_height"], "%s m" % Msg.grouped(ArmyTerrain.elevation_of(session.kernel.data, r, s)), "the metres alone")
 	assert_string_contains(Words.text(session.kernel.data, s, card.stat("army_supply").tooltip), "it carries %d days" % ArmyStores.carry_of(session.kernel.data, s.regiments[code]))
 	assert_eq(text["army_training"], Words.text(session.kernel.data, s, ArmySystem.training_grade(session.kernel.data, int(s.regiments[code].training))))
 	assert_true(text["army_strength"] in ["Strong", "Average", "Weak"])
@@ -254,11 +254,11 @@ func test_a_regiment_card_shows_its_state() -> void:
 	assert_false(text["army_training"].is_valid_int())
 
 func test_grouped_puts_commas_between_thousands() -> void:
-	assert_eq(MapRegiments.grouped(0), "0")
-	assert_eq(MapRegiments.grouped(999), "999")
-	assert_eq(MapRegiments.grouped(1240), "1,240")
-	assert_eq(MapRegiments.grouped(1000000), "1,000,000")
-	assert_eq(MapRegiments.grouped(-5000), "-5,000")
+	assert_eq(Msg.grouped(0), "0")
+	assert_eq(Msg.grouped(999), "999")
+	assert_eq(Msg.grouped(1240), "1,240")
+	assert_eq(Msg.grouped(1000000), "1,000,000")
+	assert_eq(Msg.grouped(-5000), "-5,000")
 
 ## --- Manors (MANOR_SYSTEM.md §3, §6) ----------------------------------------
 
@@ -446,8 +446,8 @@ func test_the_crown_is_the_household() -> void:
 	var data := SuiteData.repo()
 	var s := SuiteData.campaign(data, 1)
 	var crowned: Array = []
-	for r: Unit in MapRegiments.regiments_of(data, data.resolve_realm("player_realm"), s):
-		if MapRegiments.army_piece(data, r) == "royal":
+	for r: Unit in Units.regiments_of(data, data.resolve_realm("player_realm"), s):
+		if Units.piece_of(data, r) == "royal":
 			crowned.append(r.regiment_code)
 	assert_eq(crowned.size(), 1)
 	assert_true(Units.is_royal(data, String(crowned[0]), s))

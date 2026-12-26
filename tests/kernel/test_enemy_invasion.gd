@@ -437,11 +437,11 @@ func test_a_host_that_goes_home_leaves_the_crowns_land() -> void:
 	var main := _host(RaidHost.ROLE_MAIN)
 	var town := Play.town_m(repo, "castleton")
 	Play.park_army(repo, s, town)
-	var taken := ArmyGround.new_taken(repo)
+	var taken := CampSlots.new_taken(repo)
 	for c: String in ArmySystem.live_regiments(repo, s, main):
 		var reg := Units.row(repo, c, s)
-		var at := ArmyGround.free_slot(repo, town, MapRegiments.regiment_arm(repo, reg), taken, "castleton")
-		ArmyGround.take(taken, at, ArmyGround.unit_radius(repo, reg))
+		var at := CampSlots.free_slot(repo, town, Units.arm_of(repo, reg), taken, "castleton")
+		CampSlots.take(taken, at, CampSlots.unit_radius(repo, reg))
 		Play.place(repo, s, c, at, ArmySystem.ORDER_STANDBY)
 	s.ai_hosts[main].mode = HostMind.MODE_RETREAT
 	assert_false(WarBeats.gone(repo, s, main), "it stands on the crown's land")

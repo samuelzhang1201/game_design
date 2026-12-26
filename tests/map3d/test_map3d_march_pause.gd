@@ -30,7 +30,7 @@ func _near_a_regiment() -> Map3DView:
 	v.set_military(true)
 	v.set_process(false)
 	var repo := session.kernel.data
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):
 		if not r.is_naval and ArmySystem.headcount(repo, r) > 0:
 			_code = r.regiment_code
 			break

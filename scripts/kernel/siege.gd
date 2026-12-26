@@ -5,7 +5,7 @@ extends StateRecord
 ## through its methods, on the record Siege.edit_of hands out.
 ##
 ## The sides: `town`, `attacker` and `defender` (kingdom codes; the defender is the town's
-## holder when it opened, SiegeSystem.holder_of: the occupier for an occupied town), `hosts`
+## holder when it opened, MapOwnership.town_holder: the occupier for an occupied town), `hosts`
 ## (the AI hosts in it, code order), `units` (a crown besieger's unit codes, code order; empty
 ## for the AI) and `task_id` ("" for the AI). The figures: `days`, `integrity` (0..1000, set
 ## at the opening: 1000 for walls or a citadel, else 0), `progress` (0..1000), `assault` (the

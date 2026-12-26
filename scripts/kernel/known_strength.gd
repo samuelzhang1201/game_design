@@ -18,14 +18,14 @@ class Reading:
 ## battle that never counted it in: as it is).
 static func of(repo: DataRepository, state: GameState, battle: Battle, code: String) -> Reading:
 	var out := Reading.new()
-	if ArmySystem.is_foe(state, code) and not Intel.dev_all:
+	if Units.is_foe(state, code) and not Intel.dev_all:
 		var came := __brought(battle.book.personnel_entries, code, ["fit", "wounded"])
 		out.estimate = true
 		out.men = __stepped(repo, Sight.men_of(repo, state, code))
 		out.brought = maxi(out.men, __stepped(repo, came))
 		return out
 	out.brought = __brought(battle.book.personnel_entries, code, ["fit"])
-	var remote := not ArmySystem.is_foe(state, code) and out.brought > 0 and BattlePresentation.awaits_report(repo, state, code)
+	var remote := not Units.is_foe(state, code) and out.brought > 0 and BattlePresentation.awaits_report(repo, state, code)
 	var known := BattlePresentation.known_unit(repo, state, code) if remote else null
 	# a round fought since the last word of it: what the king knows is no longer what stands
 	out.stale = remote and battle.rounds > 0 and int(battle.last_resolved_day) > (known.day if known != null else -1)

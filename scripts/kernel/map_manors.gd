@@ -635,7 +635,7 @@ static func sell_price_of(repo: DataRepository, state: GameState, cell_id: int) 
 ## A target's point in whole metres: a town's burg, a manor's cell centre.
 static func target_point_m(repo: DataRepository, kind: String, id: String) -> Vector2i:
 	if kind == HostMind.KIND_TOWN:
-		return MapCoords.pack_to_metres(repo, repo.burgs[id].at) if repo.burgs.has(id) else MapCoords.pack_to_metres(repo, Vector2.ZERO)
+		return town_point_m(repo, id) if repo.burgs.has(id) else MapCoords.pack_to_metres(repo, Vector2.ZERO)
 	var cell := int(id)
 	if not repo.cells.has(cell):
 		return Vector2i.ZERO
@@ -658,3 +658,8 @@ static func target_cell(repo: DataRepository, kind: String, id: String) -> int:
 				map[b] = cell
 		kept["town_cells"] = map
 	return int((kept["town_cells"] as Dictionary).get(id, -1))
+
+
+## A town's own point (its seat) in whole metres.
+static func town_point_m(repo: DataRepository, town: String) -> Vector2i:
+	return MapCoords.pack_to_metres(repo, repo.burgs[town].at)

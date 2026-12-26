@@ -13,7 +13,7 @@ func before_each() -> void:
 
 
 func _land() -> String:
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if not r.is_naval:
 			return r.regiment_code
 	return ""
@@ -57,7 +57,7 @@ func test_one_regiments_slip_names_it_and_says_its_figures() -> void:
 
 func test_a_garrisons_slip_lists_each_regiment_briefly() -> void:
 	var codes: Array = []
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if not r.is_naval and codes.size() < 2:
 			codes.append(r.regiment_code)
 	var town := String(repo.burgs.keys()[0])

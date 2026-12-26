@@ -17,8 +17,8 @@ func before_each() -> void:
 
 func _mine() -> Array:
 	var out: Array = []
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if not r.is_naval and MapRegiments.regiment_arm(repo, r) == "infantry" \
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval and Units.arm_of(repo, r) == "infantry" \
 				and ArmySystem.headcount(repo, r) >= 400:
 			out.append(r.regiment_code)
 	out.sort()

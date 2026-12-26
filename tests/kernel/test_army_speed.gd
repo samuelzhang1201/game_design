@@ -67,7 +67,7 @@ func test_the_pace_in_tenths_of_a_km() -> void:
 func test_a_real_regiment_of_the_player_has_a_speed() -> void:
 	session.run(&"start_campaign", [42])
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	var reg: Unit = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
+	var reg: Unit = Units.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
 	var code := reg.regiment_code
 	var km := ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code)
 	assert_gt(km, 0.0)
@@ -76,7 +76,7 @@ func test_a_real_regiment_of_the_player_has_a_speed() -> void:
 		ArmyStores.supply_score(session.kernel.data, st.supplies, ArmyStores.supply_use(session.kernel.data, reg, session.kernel.state)),
 		st.morale, st.training)
 	# on the ground it stands on
-	var ground := ArmyTerrain.ground_permille(session.kernel.data, reg, ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg))
+	var ground := ArmyTerrain.ground_permille(session.kernel.data, reg, Units.position_of(session.kernel.data, session.kernel.state, reg))
 	var carried := ArmyStores.load_permille(session.kernel.data, ArmyStores.carry_of(session.kernel.data, st))
 	assert_almost_eq(km, expect / 10.0 * float(carried) / 1000.0 * float(ground) / 1000.0, 0.0001)
 
@@ -84,7 +84,7 @@ func test_a_real_regiment_of_the_player_has_a_speed() -> void:
 func test_hunger_and_low_morale_slow_the_march() -> void:
 	session.run(&"start_campaign", [42])
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	var code := String(MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]["regiment_code"])
+	var code := String(Units.regiments_of(session.kernel.data, mine, session.kernel.state)[0]["regiment_code"])
 	session.fixture(func(st: GameState) -> void: ArmySystem.ensure(session.kernel.data, st))
 	var before := ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code)
 	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, code).supplies = 0)
@@ -97,7 +97,7 @@ func test_hunger_and_low_morale_slow_the_march() -> void:
 func test_the_regiments_detail_card_carries_its_march() -> void:
 	session.run(&"start_campaign", [42])
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	var code := String(MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]["regiment_code"])
+	var code := String(Units.regiments_of(session.kernel.data, mine, session.kernel.state)[0]["regiment_code"])
 	var march := MapRegiments.army_card(session.kernel.data, code, session.kernel.state).stat("army_march")
 	assert_not_null(march, "the card's icons include the march")
 	assert_eq(Words.text(session.kernel.data, session.kernel.state, march.text), "%d km a day" % roundi(ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code)))
@@ -110,7 +110,7 @@ func test_the_bars_are_readiness_and_supply() -> void:
 	# the first of the realm's units whose month's use is a multiple of ten,
 	# so the hand sums below take a whole number of units a day
 	var reg: Unit = null
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), st):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), st):
 		if ArmyStores.supply_use(repo, r, st) > 0 and ArmyStores.supply_use(repo, r, st) % 10 == 0:
 			reg = r
 			break

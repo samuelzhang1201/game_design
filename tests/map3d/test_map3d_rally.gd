@@ -32,7 +32,7 @@ func _battle() -> Dictionary:
 	ctx.cam.view_size = Vector2(2560, 1600)
 	ctx.cam.camera = Camera3D.new()
 	add_child_autofree(ctx.cam.camera)
-	var here := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, foe, state)))
+	var here := ctx.to_world(Units.position_of(repo, state, Units.row(repo, foe, state)))
 	ctx.cam.camera.position = Vector3(here.x, 500, here.y + 500)
 	ctx.cam.camera.look_at(Vector3(here.x, 0, here.y))
 	var layer := Map3DLayerUnits.new()
@@ -85,7 +85,7 @@ func test_a_unit_gone_out_of_sight_walks_off_the_field() -> void:
 	var piece: Map3DPiece = layer.built_piece(foe)
 	var men: Array = piece.battle.groups.map(func(g: Map3DPiece.Group) -> Node3D: return g.figure.build.node)
 	var from: Vector3 = men[0].global_position
-	var front := WarFront.facing_vector(int(piece.battle.facing_deg))
+	var front := MapCoords.facing_vector(int(piece.battle.facing_deg))
 	layer._build.part(layer.ctx, layer.ctx.game, foe)
 	assert_null(layer.built_piece(foe), "the unit itself is drawn no more")
 	for i in 60:

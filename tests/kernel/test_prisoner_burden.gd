@@ -59,7 +59,7 @@ func test_guards_reduce_both_combat_reads_without_changing_personnel_or_wages() 
 func test_prisoner_load_slows_actual_step_speed_and_forecast() -> void:
 	var step := ArmyRoute.day_step_m(repo, state, code)
 	var speed := ArmyRoute.speed_km_per_day(repo, state, code)
-	var from := ArmyRoute.position_of(repo, state, Units.row(repo, code, state))
+	var from := Units.position_of(repo, state, Units.row(repo, code, state))
 	var to := from + MapCoords.metres_to_pack(repo, Vector2i(300000, 0))
 	var days := ArmyRoute.march_days_between(repo, state, code, from, to)
 	_hold(1000, 0, 0)

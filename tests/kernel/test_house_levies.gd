@@ -595,7 +595,7 @@ func test_a_revision_after_a_new_summons_leaves_the_released_unit_out() -> void:
 func _harrow_free() -> Array:
 	HouseLevies.ensure(data, s)
 	return HouseLevies.regiments_of(data, s, "Harrow").filter(func(c: String) -> bool:
-		return ArmyGround.seated_in(data, s, c) == "")
+		return ArmySeats.seated_in(data, s, c) == "")
 
 ## Spawns the first raid host and stands its units at `at`; keeps only the one
 ## with the fewest men when `weakest`. The foe codes kept, in code order.
@@ -671,13 +671,13 @@ func test_a_house_marches_on_a_host_besieging_its_town() -> void:
 func test_a_seated_regiment_holds_its_town() -> void:
 	HouseLevies.ensure(data, s)
 	var seated: Array = HouseLevies.regiments_of(data, s, "Harrow").filter(func(c: String) -> bool:
-		return ArmyGround.seated_in(data, s, c) != "")
+		return ArmySeats.seated_in(data, s, c) != "")
 	assert_false(seated.is_empty())
 	_foes_at(_near_penkley(), true)
 	HouseLevies.defend_day(data, s)
 	for c: String in seated:
 		assert_ne(String(s.regiments[c].order), ArmySystem.ORDER_MARCH, c)
-		assert_ne(ArmyGround.seated_in(data, s, c), "", c)
+		assert_ne(ArmySeats.seated_in(data, s, c), "", c)
 
 func test_a_stronger_foe_does_not_draw_them() -> void:
 	var free := _harrow_free()

@@ -32,7 +32,7 @@ func _unit_m() -> Vector2i:
 
 
 func _town_m(t: String) -> Vector2i:
-	return ArmyGround.town_point_m(repo, t)
+	return MapManors.town_point_m(repo, t)
 
 
 ## Two realm towns and a circle (centre, radius) that holds both; the radius cap
@@ -81,7 +81,7 @@ func test_refusals_name_their_keys() -> void:
 
 func test_a_fleet_is_not_a_land_unit() -> void:
 	var fleet := ""
-	for reg: Unit in MapRegiments.regiments_of(repo, realm, s):
+	for reg: Unit in Units.regiments_of(repo, realm, s):
 		if reg.is_naval and s.regiments.has(reg.regiment_code):
 			fleet = reg.regiment_code
 	if fleet == "":

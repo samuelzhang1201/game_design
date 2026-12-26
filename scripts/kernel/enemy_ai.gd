@@ -23,7 +23,7 @@ const BEATEN := "beaten: it lost a battle"
 ## by the unit's code, standing at the host's assembly point (whole metres of
 ## the pack's measure) with no order — the first unit ON it, the rest spread
 ## round it on the camp lattice in code order, each clear of the others and of
-## whoever stands there already (ArmyGround.free_slot; the first too, when the
+## whoever stands there already (CampSlots.free_slot; the first too, when the
 ## point is held; stacked on it when that rule is off) — and a mind in ASSEMBLE. A unit leaves its
 ## camp: a seat it held is emptied and refilled from the camp it left
 ## (ArmyGround.refill), so no foe holds a town. Run it after the split (the
@@ -32,7 +32,7 @@ static func spawn(repo: DataRepository, state: GameState, host: RaidHost) -> voi
 	var code := host.host_code
 	var start := MapCoords.pack_to_metres(repo, host.start_px)
 	var units := ArmySystem.host_units(repo, state, host)
-	var taken := ArmyGround.new_taken(repo)
+	var taken := CampSlots.new_taken(repo)
 	var all := ArmySystem.roster(repo, state)
 	for c: String in all:
 		if not c in units:
@@ -41,15 +41,15 @@ static func spawn(repo: DataRepository, state: GameState, host: RaidHost) -> voi
 	for unit: String in units:
 		var reg := Units.row(repo, unit, state)
 		var at := start
-		if ArmyGround.clearance_on(repo):
-			if not first or not ArmyGround.is_clear(repo, taken, at, ArmyGround.unit_radius(repo, reg)):
-				var arm := MapRegiments.regiment_arm(repo, reg)
-				at = ArmyGround.free_slot(repo, start, arm, taken, "")
-				if at == ArmyGround.NONE:
-					at = ArmyGround.free_slot(repo, start, arm, taken, "", true)
-				if at == ArmyGround.NONE:
+		if CampSlots.clearance_on(repo):
+			if not first or not CampSlots.is_clear(repo, taken, at, CampSlots.unit_radius(repo, reg)):
+				var arm := Units.arm_of(repo, reg)
+				at = CampSlots.free_slot(repo, start, arm, taken, "")
+				if at == CampSlots.NONE:
+					at = CampSlots.free_slot(repo, start, arm, taken, "", true)
+				if at == CampSlots.NONE:
 					at = start
-			ArmyGround.take(taken, at, ArmyGround.unit_radius(repo, reg))
+			CampSlots.take(taken, at, CampSlots.unit_radius(repo, reg))
 			first = false
 		# Initial rations use the live personnel and actual assembly terrain.
 		var opening_reg := reg.clone() as Unit
@@ -68,7 +68,7 @@ static func spawn(repo: DataRepository, state: GameState, host: RaidHost) -> voi
 	var towns := state.town_seat.keys()
 	towns.sort()
 	for town: String in towns:
-		if ArmySystem.is_foe(state, String(state.town_seat[town])):
+		if Units.is_foe(state, String(state.town_seat[town])):
 			state.town_seat.erase(town)
 			ArmyGround.refill(repo, state, town)
 	state.ai_hosts[code] = HostMind.make(HostMind.MODE_ASSEMBLE)
@@ -401,7 +401,7 @@ static func arrival_mode(repo: DataRepository, state: GameState, host_code: Stri
 	if kind == HostMind.KIND_TOWN:
 		var garrison := ArmyGround.garrison_of(repo, state, id)
 		if not garrison.is_empty():
-			var town_m := int(round(ArmyGround.town_reach_m(repo, id)))
+			var town_m := int(round(CampSlots.town_reach_m(repo, id)))
 			for c: String in live:
 				var here := Units.at_m(repo, state, c)
 				var touches := MapCoords.within_m(here, at, maxi(reach, town_m))

@@ -236,7 +236,7 @@ func test_the_columns_of_a_host_storm_together_and_take_the_town() -> void:
 	assert_eq((battle.att.units as Array).size(), 2, "both columns are in it")
 	for code: String in battle.att.units:
 		assert_true(BattleEngagement.reaches(repo, s, code, guard), code + " has reached the defenders")
-	assert_false(Units.within(Units.at_m(repo, s, first), Units.at_m(repo, s, late), BattleCells.cell_m(repo) - 1),
+	assert_false(MapCoords.within_m(Units.at_m(repo, s, first), Units.at_m(repo, s, late), BattleCells.cell_m(repo) - 1),
 		"neither stands on the other's ground")
 	var fought := BattleSystem.settle_day(repo, s)
 	var fallen := HostSieges.settle_day(repo, s, fought).filter(
@@ -284,14 +284,14 @@ func test_a_column_held_in_a_field_battle_cannot_remotely_occupy_the_empty_town(
 	BattleContacts.prepare_day(repo, s)
 	assert_false(BattleSystem.battle_of(s, first) == null)
 	Play.place(repo, s, guard, at + Vector2i(-50000, 0), ArmySystem.ORDER_MARCH)
-	var before := ArmyRoute.position_of(repo, s, Units.row(repo, first, s))
+	var before := Units.position_of(repo, s, Units.row(repo, first, s))
 	SiegeOpening.ensure_for(repo, s, host).set_progress(300)
 	for day in 3:
 		ArmyMarch.march_day(repo, s)
 		EnemyAi.step_day(repo, s)
 		HostSieges.settle_day(repo, s)
 		s.day += 1
-	assert_eq(ArmyRoute.position_of(repo, s, Units.row(repo, first, s)), before)
+	assert_eq(Units.position_of(repo, s, Units.row(repo, first, s)), before)
 	assert_eq(s.ai_hosts[host].mode, "SIEGE")
 	assert_eq(SiegeSystem.record_of(s, host).progress, 300)
 	assert_true(s.manor_log.is_empty())

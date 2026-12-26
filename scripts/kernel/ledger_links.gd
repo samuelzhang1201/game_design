@@ -171,10 +171,10 @@ static func sits(state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	return []
 
 
-## The province a regiment has REACHED (ArmyRoute.position_of), not the one
+## The province a regiment has REACHED (Units.position_of), not the one
 ## the pack seeded it in.
 static func province_now(repo: DataRepository, state: GameState, reg: Unit) -> String:
-	var at := ArmyRoute.position_of(repo, state, reg)
+	var at := Units.position_of(repo, state, reg)
 	return MapTargets.province_in(repo, MapTarget.point(at), state)
 
 
@@ -192,12 +192,12 @@ static func province_of_unit(repo: DataRepository, state: GameState, code: Strin
 ## Every regiment's province NOW (province_now) plus its own row, from ONE pass — a galaxy asks `based_in` once per province
 ## AND once per regiment, and each call scanned every regiment's position afresh (the costliest reader after `holds`'s house
 ## index). Built once regardless of the memo (no duplicated loop) and cached only while a memo is on, so `based_in` never has
-## to call `MapRegiments.regiments_of` a second time to get at the regiment rows.
+## to call `Units.regiments_of` a second time to get at the regiment rows.
 static func regiment_provinces(repo: DataRepository, state: GameState) -> Dictionary:
 	if LedgerResolvers.memo_active() and LedgerResolvers.memo_has("regiment_provinces"):
 		return LedgerResolvers.memo_value("regiment_provinces")
 	var idx := {}
-	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for reg: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		idx[reg.regiment_code] = {"province": province_now(repo, state, reg), "reg": reg}
 	if LedgerResolvers.memo_active():
 		LedgerResolvers.memo_put("regiment_provinces", idx)

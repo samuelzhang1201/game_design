@@ -141,7 +141,7 @@ static func make(repo: DataRepository, unpartitioned := false) -> Muster:
 	rows.sort_custom(func(a: Unit, b: Unit) -> bool:
 		return "%s|%s" % [a.kingdom_code, a.regiment_code] < "%s|%s" % [b.kingdom_code, b.regiment_code])
 	var roster: Dictionary[String, Unit] = {}
-	var taken := ArmyGround.new_taken(repo)
+	var taken := CampSlots.new_taken(repo)
 	var own_arms := arms_split(repo)
 	var guns: Dictionary = {}
 	var gun_sources: Dictionary = {}
@@ -161,7 +161,7 @@ static func make(repo: DataRepository, unpartitioned := false) -> Muster:
 			gun_sources[k].append(_source_part(repo, row, "artillery", row.artillery))
 		var at := row.at_px()
 		var town := _held(repo, ArmyTerrain.town_at(repo, at), k)
-		var centre := ArmyGround.town_point_m(repo, town) if town != "" else MapCoords.pack_to_metres(repo, at)
+		var centre := MapManors.town_point_m(repo, town) if town != "" else MapCoords.pack_to_metres(repo, at)
 		if not home.has(k):
 			home[k] = {"town": town, "centre": centre, "province_code": row.province_code}
 		var armed := 0
@@ -184,7 +184,7 @@ static func make(repo: DataRepository, unpartitioned := false) -> Muster:
 			var train := _train(repo, k, arm, int(guns[k]), home[k])
 			train.set_parts(gun_sources[k])
 			var t_town := train.camp_town
-			var t_centre: Vector2i = ArmyGround.town_point_m(repo, t_town) if t_town != "" else home[k]["centre"]
+			var t_centre: Vector2i = MapManors.town_point_m(repo, t_town) if t_town != "" else home[k]["centre"]
 			if not _place(repo, train, t_centre, arm, taken, t_town, unpartitioned):
 				return Muster.none(Msg.diag("army_split.no_legal_opening_camp", {"detail": train.regiment_code}))
 			roster[train.regiment_code] = train
@@ -201,13 +201,13 @@ static func make(repo: DataRepository, unpartitioned := false) -> Muster:
 
 ## Preview every arm with whole crews; binary IDs share the actual sources.
 static func _preview_crews(repo: DataRepository, roster: Dictionary[String, Unit], cap: int) -> Answer:
-	var taken := ArmyGround.new_taken(repo)
+	var taken := CampSlots.new_taken(repo)
 	for row: Unit in roster.values():
 		if not row.is_naval:
-			ArmyGround.take(taken, MapCoords.pack_to_metres(repo, row.at_px()), ArmyGround.arm_radius(repo, MapRegiments.regiment_arm(repo, row)))
+			CampSlots.take(taken, MapCoords.pack_to_metres(repo, row.at_px()), CampSlots.arm_radius(repo, Units.arm_of(repo, row)))
 	for code: String in roster.keys():
 		var source: Unit = roster[code]
-		var arm := MapRegiments.regiment_arm(repo, source)
+		var arm := Units.arm_of(repo, source)
 		var crew := repo.arms[arm].crew
 		@warning_ignore("integer_division")
 		var element_cap := cap / crew
@@ -292,13 +292,13 @@ static func _held(repo: DataRepository, town: String, k: String) -> String:
 ## field) outside its reach — its centre when none is free.
 static func _place(repo: DataRepository, unit: Unit, centre: Vector2i, arm: String,
 		taken: Dictionary, town: String, strict := false) -> bool:
-	var slot := ArmyGround.free_slot(repo, centre, arm, taken, town)
-	if slot == ArmyGround.NONE:  # a town among the blocked terrains camps on them
-		slot = ArmyGround.free_slot(repo, centre, arm, taken, town, true)
-	if slot == ArmyGround.NONE:
+	var slot := CampSlots.free_slot(repo, centre, arm, taken, town)
+	if slot == CampSlots.NONE:  # a town among the blocked terrains camps on them
+		slot = CampSlots.free_slot(repo, centre, arm, taken, town, true)
+	if slot == CampSlots.NONE:
 		if strict: return false
 		slot = centre
-	ArmyGround.take(taken, slot, ArmyGround.arm_radius(repo, arm))
+	CampSlots.take(taken, slot, CampSlots.arm_radius(repo, arm))
 	put(repo, unit, slot)
 	return true
 
@@ -381,7 +381,7 @@ static func _crown(repo: DataRepository, rows: Array[Unit], roster: Dictionary[S
 				var r: Unit = roster[c]
 				if r.parent_code != nearest:
 					continue
-				var men := int(MapRegiments.regiment_size(repo, r)) if arm == "" else r.men(arm)
+				var men := ArmySystem.headcount(repo, r) if arm == "" else r.men(arm)
 				if men > most:
 					most = men
 					pick = c
@@ -417,13 +417,13 @@ static func _seat(repo: DataRepository, roster: Dictionary[String, Unit]) -> Dic
 				pick = c
 		if pick == "":
 			for c: String in by_town[town]:
-				var size := int(MapRegiments.regiment_size(repo, roster[c]))
+				var size := ArmySystem.headcount(repo, roster[c])
 				if size > best:
 					best = size
 					pick = c
 		if pick != "":
 			seats[town] = pick
-			put(repo, roster[pick], ArmyGround.town_point_m(repo, town))
+			put(repo, roster[pick], MapManors.town_point_m(repo, town))
 	return seats
 
 
@@ -502,7 +502,7 @@ static func saved_sources(repo: DataRepository, unit: Unit) -> Sources:
 				estimated["origin_basis"] = "estimated_saved_garrison"
 				estimated["origin_reason"] = Msg.diag("army_split.origin_estimated_from_garrison", {"province": unit.province_code})
 				parts.append(estimated)
-			var counts := BattleRounds.apportion(weights, unit.artillery)
+			var counts := MilitaryRoster.apportion(weights, unit.artillery)
 			for i: int in sources.size():
 				if int(counts[i]) > 0:
 					parts.append(_source_part(repo, sources[i], "artillery", int(counts[i])))

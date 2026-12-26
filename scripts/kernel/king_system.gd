@@ -20,10 +20,10 @@ static func position(state: GameState) -> Vector2i:
 ## battle it fights in.
 static func can_command(repo: DataRepository, state: GameState, code: String) -> bool:
 	var reg := Units.row(repo, code, state)
-	if reg == null or ArmySystem.is_foe(state, code) or not state.regiments.has(code):
+	if reg == null or Units.is_foe(state, code) or not state.regiments.has(code):
 		return false
 	var target := MapCoords.pack_to_metres(repo,
-		ArmyRoute.position_of(repo, state, reg))
+		Units.position_of(repo, state, reg))
 	return Vector2(position(state)).distance_to(Vector2(target)) <= int(repo.bal("king_command_radius_m")) \
 		or attends_battle_of(repo, state, code)
 
@@ -50,12 +50,12 @@ static func set_route(repo: DataRepository, state: GameState, route: Array, reas
 ## Travel to a field regiment, then follow its actual position each day.
 static func follow(repo: DataRepository, state: GameState, code: String) -> Answer:
 	var reg := Units.row(repo, code, state)
-	if reg == null or ArmySystem.is_foe(state, code) or not state.army_roster.has(code):
+	if reg == null or Units.is_foe(state, code) or not state.army_roster.has(code):
 		return Answer.refused(Msg.make("order.refused.king_follow_not_friendly"))
 	var entry: Regiment = state.regiments.get(code)
 	if (entry.camp_town if entry != null else reg.camp_town) != "":
 		return Answer.refused(Msg.make("order.refused.king_follow_not_in_field"))
-	var target := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg))
+	var target := MapCoords.pack_to_metres(repo, Units.position_of(repo, state, reg))
 	King.edit_of(state).set_out(ArmyRoute.route_m_of(repo, position(state), [], target),
 		King.RENDEZVOUS if position(state) != target else King.FOLLOWING, code,
 		Msg.make("outcome.king.rides_to_join", {"regiment": code}))
@@ -136,7 +136,7 @@ static func _advance(repo: DataRepository, state: GameState, step: int) -> void:
 	var king := King.edit_of(state)
 	var follow_reg := Units.row(repo, king.follow_code, state) if king.follow_code != "" else null
 	if follow_reg != null and state.army_roster.has(king.follow_code):
-		var target := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, follow_reg))
+		var target := MapCoords.pack_to_metres(repo, Units.position_of(repo, state, follow_reg))
 		if king.travel_state == King.FOLLOWING:
 			king.stand(target)
 			return
@@ -195,15 +195,15 @@ static func attends_battle_of(repo: DataRepository, state: GameState, code: Stri
 
 static func __within(repo: DataRepository, state: GameState, codes: Array, at: Vector2i, over: bool,
 		radius: int) -> bool:
-	return Units.within(position(state), at, radius) or codes.any(func(code: String) -> bool:
-		return (state.regiments.has(code) or over and state.foes.has(code)) and Units.within(position(state), Units.at_m(repo, state, code), radius))
+	return MapCoords.within_m(position(state), at, radius) or codes.any(func(code: String) -> bool:
+		return (state.regiments.has(code) or over and state.foes.has(code)) and MapCoords.within_m(position(state), Units.at_m(repo, state, code), radius))
 
 
 ## A battle's passive royal morale support: the king close to it, within `king_command_radius_m`.
 ## Derived on read, never stored.
 static func morale_support(repo: DataRepository, state: GameState, code: String) -> int:
 	var reg := Units.row(repo, code, state)
-	if reg == null or ArmySystem.is_foe(state, code):
+	if reg == null or Units.is_foe(state, code):
 		return 0
 	var battle := BattleSystem.battle_of(state, code)
 	if battle == null or not __within(repo, state, battle.att.units + battle.def.units, battle.at(), false, int(repo.bal("king_command_radius_m"))):
@@ -225,7 +225,7 @@ static func safe_departure(repo: DataRepository, state: GameState, battle_id: in
 	for code: String in burgs:   # in code order: of two as near, the first
 		if MapOwnership.owner_of(repo, state, repo.burgs[code].province_code) != realm:
 			continue
-		var metres := ArmyGround.town_point_m(repo, code)
+		var metres := MapManors.town_point_m(repo, code)
 		var route := ArmyRoute.route_m_of(repo, here, [], metres)
 		var length := MarchRoute.length_from(here, route)
 		if length > 0.0 and ceilf(length) < nearest and not route.is_empty() and Vector2i(route.back()) == metres \
