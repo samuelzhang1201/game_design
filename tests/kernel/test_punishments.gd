@@ -127,6 +127,7 @@ func test_the_kins_feud_does_not_heal() -> void:
 	assert_has(kin, BRANDT)
 	assert_does_not_have(kin, ANSEL)
 	assert_does_not_have(kin, CORINA, "another house")
+	assert_eq(kin, [EDGAR, BRANDT] as Array[String], "an officer of the house who is not close to him has no feud")
 	var before := (s.characters[EDGAR] as Character).opinion
 	sys.execute(__exile(ANSEL), s)
 	assert_eq((s.characters[EDGAR] as Character).opinion - before, int(data.bal("feud_opinion")))
