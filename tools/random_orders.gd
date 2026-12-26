@@ -119,7 +119,9 @@ func params_of(code: String, state: GameState) -> Dictionary:
 				"security": {"manor": cell} if chance(0.7) else {"tariff": of(repo.burgs.keys())}}
 		"LOAN_REPAY": return {"loan": of(state.loans.map(func(l: CrownLoan) -> int: return l.id), 0)}
 		"AID_ASK": return {"occasion": of(["knight", "ransom", "marriage", "other"])}
-		"GOODS_BUY", "GOODS_SELL": return {"pool": of(["strategic", "civil"]), "gold": rng.randi_range(10, 400)}
+		"GOODS_BUY": return {"pool": of(["strategic", "civil"]), "gold": rng.randi_range(10, 400)}
+		"GOODS_SELL": return {"pool": of(["strategic", "civil"]), "gold": rng.randi_range(10, 400), "from": of(["crown", "lord"])}
+		"GOODS_GIVE": return {"gold": rng.randi_range(10, 1000), "to": of(["people", "town"]), "town": of(towns)}
 		"DUES_PRESS", "DUES_FORGIVE", "HOUSE_SUMMON", "HOUSE_SEND_HOME": return {"house": of(state.houses.keys())}
 		"HOUSE_COUNTER":
 			return {"house": of(state.houses.keys()), "offer": of(["gold", "manor", "forgive"]), "gold": rng.randi_range(10, 500), "manor": cell}
@@ -132,6 +134,7 @@ func params_of(code: String, state: GameState) -> Dictionary:
 		"RECRUIT_COURTIER":
 			var asked: SeatCandidate = of(repo.candidates)
 			return {"seat": asked.seat, "candidate": asked.candidate}
+		"CHARACTER_PUNISH": return {"mode": of(Punishments.MODES)}
 		"BUILD_ECONOMIC": return {"project": of(["granary", "road"])}
 		"WORKSHOP_RATE": return {"cell": cell, "rate": of(WorkshopSystem.rates(repo))}
 		"MANOR_FOCUS": return {"cell": cell, "focus": of(repo.manor_focus.keys())}

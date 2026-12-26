@@ -658,8 +658,10 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 		for faction: String in FactionSystem.known_of(repo, state, who):
 			card.say("party", Msg.make("card.house.party", {"character": who,
 				"faction": repo.factions[faction].named()}), MapTarget.faction(faction))
-		if Inquiries.within_reach(repo, state, who):
+		if FactionSystem.at_kings_court(repo, state, who):
 			card.say("at_court", Msg.person(who), MapTarget.person(who))
+		elif Punishments.in_a_cell(state, who):
+			card.say("in_cells", Msg.person(who), MapTarget.person(who))
 	__say_men(card, repo, state, family)
 	for entry in __told(repo, book.log):
 		card.tell(Msg.make("house.reason.unknown") if entry.kind == HouseBook.PLOT else entry.reason,

@@ -85,6 +85,49 @@ func test_a_sale_at_a_market_lowers_the_price_everywhere() -> void:
 	assert_lt(GoodsFactor.price_of_hundred(data, s, "civil", 750), 75)
 
 
+## A building that brings him trade widens the market while it works on the crown's own land: he sells on
+## more, holds more in the same measure, and so pays more for the same sale.
+func test_a_building_widens_the_market() -> void:
+	var cell := int(MapManors.manors_of_house(data, s, MapManors.crown(s))[0])
+	var trade := data.manor_buildings["market"].yields.market
+	assert_gt(trade, 0)
+	__sell(2 * a_month)
+	var low := GoodsFactor.price_of_hundred(data, s, "civil", 750)
+	assert_eq(GoodsFactor.said_of_buildings(data, s), Msg.make("goods.factor.no_buildings"))
+	assert_true(ManorBuildings.build(data, s, cell, "market", "test"))
+	assert_eq(GoodsFactor.a_month(data, s), a_month + trade)
+	@warning_ignore("integer_division")
+	assert_eq(GoodsFactor.barns(data, s), room + trade * room / a_month)
+	assert_gt(GoodsFactor.price_of_hundred(data, s, "civil", 750), low)
+	assert_string_contains(Words.text(data, s, GoodsFactor.said_of_buildings(data, s)), str(trade))
+	GoodsFactor.settle_month(data, s)
+	assert_eq(GoodsFactor.held(s, "civil"), a_month - trade)
+
+
+func test_a_building_that_idles_or_is_not_the_crowns_brings_nothing() -> void:
+	var cell := int(MapManors.manors_of_house(data, s, MapManors.crown(s))[0])
+	ManorBuildings.build(data, s, cell, "market", "test")
+	s.idle_buildings[str(cell)] = ["market"]
+	assert_eq(GoodsFactor.brought(data, s), 0, "it idles")
+	s.idle_buildings.clear()
+	s.manor_owner[str(cell)] = HouseContract.houses(data, s)[0]
+	assert_eq(GoodsFactor.brought(data, s), 0, "it is a house's")
+
+
+## The build menu says what such a building brings.
+func test_a_buildings_tooltip_says_how_far_it_widens_the_market() -> void:
+	for code: String in data.manor_buildings:
+		var trade := data.manor_buildings[code].yields.market
+		assert_eq(CardSlots.building_tooltip(data, code).contains("the factor sells on %d more a month" % trade), trade > 0, code)
+
+
+## Every building that brings him trade is named where the player learns what would.
+func test_the_card_names_the_buildings_that_widen_the_market() -> void:
+	var text := Words.text(data, s, Msg.make("goods.factor.no_buildings")).to_lower()
+	for code: String in data.manor_buildings:
+		assert_eq(text.contains(Words.building_name(data, code).to_lower()), data.manor_buildings[code].yields.market > 0, code)
+
+
 func test_the_price_as_it_stands_survives_a_save() -> void:
 	__sell(1234)
 	var read := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))

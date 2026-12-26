@@ -619,3 +619,7 @@ func test_its_people_at_court_lead_to_their_own_pages() -> void:
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	assert_null(p.find_child("PersonLink_char_lord_edgar", true, false))
+	session.fixture(func(s: GameState) -> void: s.characters["char_lord_edgar"].hold(true))
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	assert_not_null(p.find_child("PersonLink_char_lord_edgar", true, false), "one in the king's cells is, under a heading of its own")

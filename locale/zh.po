@@ -178,6 +178,9 @@ msgstr "指挥官应召入议事会任职"
 msgid "army.personnel.desertion"
 msgstr "逃亡为民：{regiment}"
 
+msgid "army.personnel.exiled"
+msgstr "国王下令将其流放"
+
 msgid "army.personnel.forage_harassment"
 msgstr "就地征粮遭袭扰：{regiment}"
 
@@ -186,6 +189,9 @@ msgstr "{character}在交出兵器之前脱身了。"
 
 msgid "army.personnel.hazard_wounds"
 msgstr "灾患致伤：{hazard}"
+
+msgid "army.personnel.imprisoned"
+msgstr "国王下令将其关入牢房"
 
 msgid "army.personnel.migration_appointed"
 msgstr "存档迁移时任命统领幸存人员"
@@ -1530,6 +1536,9 @@ msgstr "买下 — 从国库支付 {gold} 金"
 msgid "card.order.demolish"
 msgstr "拆除{building} — 收回 {civil} 民用物资"
 
+msgid "card.order.exile"
+msgstr "流放"
+
 msgid "card.order.faction_all"
 msgstr "全部答应——{law_label_upper}：{value_word_upper}"
 
@@ -1539,8 +1548,14 @@ msgstr "各让一步——{law_label_upper}：{value_word_upper}"
 msgid "card.order.faction_split"
 msgstr "收买{character_upper}：{gold} 金"
 
+msgid "card.order.free"
+msgstr "释放"
+
 msgid "card.order.hurry"
 msgstr "加急{building_upper} — {gold} 金"
+
+msgid "card.order.imprison"
+msgstr "关进牢房"
 
 msgid "card.order.inquiry"
 msgstr "命密探总管调查{character_upper}"
@@ -2463,6 +2478,24 @@ msgstr "她行的是军官的礼，不是女儿的礼。元帅事后对你说，
 
 msgid "council.template.event_c0_22_west.any.0.text"
 msgstr "等他们来的时候，她跟着你念了一遍，好把这句话记准。那片边疆是 Edgar 勋爵的，还没到晚饭时候，他就已经听说了。第二天早上，天还没亮，她已经在校场上了。"
+
+msgid "council.template.event_c0_22e_bag.any.0.text"
+msgstr "四十三年，Nora 说。总管把绳子系好。等你回头找公主，她已经下去办靴子的事了。"
+
+msgid "council.template.event_c0_22e_seal.any.0.text"
+msgstr "总管把蜡化开。Nora 用一根绳把母亲的戒指挂在脖子上，她把戒指举在那个空处上方，一直举到勺子里的蜡都暗了下去。然后她又把戒指收了起来。她说，他们当年不肯盖，总有他们的道理；不知道是什么道理，她不会往上面盖印。"
+
+msgid "council.template.event_c0_22e_write.any.0.text"
+msgstr "回信过了三个星期才到，写了两页，十分客气。信里祝你安好，也盼着公主好好吃饭。关于让位书，一个字也没有提，连你问过也没有提。信上盖着 O-kala 家族的印，印得清清楚楚。"
+
+msgid "council.template.event_c0_22w_pay.any.0.text"
+msgstr "她把它记在历年那些的下面，照旧，写完对着这两个字皱了皱眉。天还没亮，车就走了。赶车的人回来，她问那边是怎么收下的。他说他们很高兴，照旧。"
+
+msgid "council.template.event_c0_22w_send.any.0.text"
+msgstr "一个书记官跟着车去了，九天后回来，着了凉。他说，那是座小修道院，墙倒是修得很好。老院长给他喝了汤，还感谢了王室的蜡。他问这些蜡是做什么用的，院长说，做蜡烛。"
+
+msgid "council.template.event_c0_22w_strike.any.0.text"
+msgstr "她画了一道线把它划掉，那是整本账里最直的一道线。一个月后她告诉你，没有人写信来抱怨。她的口气不像在报喜。不知哪里的一座修道院少了四十磅蜡，却宁可不提。"
 
 msgid "council.template.event_c0_23_grant.any.0.text"
 msgstr "Corina 夫人向你道谢，好像这主意是你自己想出来的。总管开始算这一下要少收多少，算到一半停了，把石板翻了过去。站在你面前的人里，只有你兄长露出失望的神色，而且一闪就没了。"
@@ -3490,11 +3523,14 @@ msgstr "已聘请测量师和石匠，工程开始。"
 msgid "council.template.outcome_character_confide.any.0.text"
 msgstr "你们私下交谈；议会其他人装作没有看见。"
 
+msgid "council.template.outcome_character_free.any.0.text"
+msgstr "关了一阵子的门打开了，楼梯上的人谁也没有说话。"
+
 msgid "council.template.outcome_character_investigate.any.0.text"
 msgstr "一个名字写在纸条上，看过一遍，就扔进了火里。"
 
 msgid "council.template.outcome_character_punish.any.0.text"
-msgstr "斥责当着满朝落下。"
+msgstr "不到天黑，整个宫廷都听说了。"
 
 msgid "council.template.outcome_character_reward.any.0.text"
 msgstr "宫廷仔细记下了你的恩宠。"
@@ -3516,6 +3552,9 @@ msgstr "金子在夜里送到，他们桌边空出了一把椅子。"
 
 msgid "council.template.outcome_goods_buy.any.0.text"
 msgstr "经纪点清了金币，粮车进了城。"
+
+msgid "council.template.outcome_goods_give.any.0.text"
+msgstr "车队从你自己的仓里满载而去，空车回来。"
 
 msgid "council.template.outcome_goods_sell.any.0.text"
 msgstr "经纪的车满载而去，钱箱也沉了些。"
@@ -3571,6 +3610,9 @@ msgstr "没有您的话，哪个营地也不许纵兵劫掠。{tradeoff}"
 msgid "council.template.pitch_gentle_justice.any.0.text"
 msgstr "让法庭手下留些情。{tradeoff}"
 
+msgid "council.template.pitch_give_to_people.any.0.text"
+msgstr "你自己的庄园用不完，村子里却不够。{tradeoff}"
+
 msgid "council.template.pitch_grain_ration.any.0.text"
 msgstr "现在就对存粮实行配给。{tradeoff}"
 
@@ -3619,6 +3661,9 @@ msgstr "王后是在账房里长大的，我们给她看过的每一页她都读
 msgid "council.template.pitch_sell_grain.any.0.text"
 msgstr "仓里的粮比用得着的多。卖掉一些吧。{tradeoff}"
 
+msgid "council.template.pitch_sell_own_goods.any.0.text"
+msgstr "王室没有余粮，你自己的仓却是满的。就从那里卖吧。{tradeoff}"
+
 msgid "council.template.pitch_tithe_church.any.0.text"
 msgstr "教会拿得出什一税。{tradeoff}"
 
@@ -3664,6 +3709,9 @@ msgstr "没有我的话，不许纵兵劫掠。让每个营地都听见。"
 msgid "council.template.reply_gentle_justice.any.0.text"
 msgstr "让法庭宽和些。规矩他们已经立下了。"
 
+msgid "council.template.reply_give_to_people.any.0.text"
+msgstr "装车。送到村子里去。"
+
 msgid "council.template.reply_grain_ration.any.0.text"
 msgstr "好吧——对存粮实行配给。务必温和行事。"
 
@@ -3708,6 +3756,9 @@ msgstr "那我去请王后，而且要郑重地请。"
 
 msgid "council.template.reply_sell_grain.any.0.text"
 msgstr "能省出来的就卖，多一袋也不行。"
+
+msgid "council.template.reply_sell_own_goods.any.0.text"
+msgstr "那就卖我的。国库该谢我一声。"
 
 msgid "council.template.reply_tithe_church.any.0.text"
 msgstr "收取什一税。这一季教会拿得出来。"
@@ -4182,6 +4233,9 @@ msgstr "兴建公共工程"
 msgid "data.action.character_confide.label"
 msgstr "向廷臣吐露心事"
 
+msgid "data.action.character_free.label"
+msgstr "释放囚犯"
+
 msgid "data.action.character_investigate.label"
 msgstr "调查廷臣"
 
@@ -4211,6 +4265,9 @@ msgstr "收买派系中的一部分人"
 
 msgid "data.action.goods_buy.label"
 msgstr "买入货物"
+
+msgid "data.action.goods_give.label"
+msgstr "送出你自己的货物"
 
 msgid "data.action.goods_sell.label"
 msgstr "卖出货物"
@@ -4631,6 +4688,9 @@ msgstr "地势"
 
 msgid "data.card_section.holding.label"
 msgstr "归属"
+
+msgid "data.card_section.in_cells.label"
+msgstr "你关押的人"
 
 msgid "data.card_section.intel.label"
 msgstr "已知情报"
@@ -5893,7 +5953,7 @@ msgid "data.chapter_choice.c0_20k.keep_him.label"
 msgstr "锁起来——他的椅子照旧"
 
 msgid "data.chapter_choice.c0_20k.take_him.effects.1"
-msgstr "因那把刀从自己的椅子上被带走"
+msgstr "因为那把刀，在自己的座位上被带走"
 
 msgid "data.chapter_choice.c0_20k.take_him.effects.2"
 msgstr "王室凭自己的证据拿下了一名大臣"
@@ -5902,10 +5962,10 @@ msgid "data.chapter_choice.c0_20k.take_him.effects.3"
 msgstr "首相从自己的椅子上被带走"
 
 msgid "data.chapter_choice.c0_20k.take_him.effects.4"
-msgstr "因那把刀从自己的椅子上被带走"
+msgstr "因为那把刀，在自己的座位上被带走"
 
 msgid "data.chapter_choice.c0_20k.take_him.effects.6"
-msgstr "因那把刀从自己的椅子上被带走"
+msgstr "因为那把刀，在自己的座位上被带走"
 
 msgid "data.chapter_choice.c0_20k.take_him.label"
 msgstr "今晚就把他从椅子上带走"
@@ -6122,6 +6182,51 @@ msgstr "一个十九岁的姑娘压在 Harrow 家族的边疆之上"
 
 msgid "data.chapter_choice.c0_22.west.label"
 msgstr "西境——等他们来的时候，那里的军团归你"
+
+msgid "data.chapter_choice.c0_22e.bag.effects.1"
+msgstr "她的问题跟让位书一起收回了袋子"
+
+msgid "data.chapter_choice.c0_22e.bag.label"
+msgstr "收回袋子里去。都四十年了"
+
+msgid "data.chapter_choice.c0_22e.seal.effects.1"
+msgstr "请她以母亲的名义盖印"
+
+msgid "data.chapter_choice.c0_22e.seal.label"
+msgstr "Nora，你也是 O-kala 家族的女儿，替他们盖上吧"
+
+msgid "data.chapter_choice.c0_22e.write.effects.1"
+msgstr "他替她去问了她母亲的家族"
+
+msgid "data.chapter_choice.c0_22e.write.label"
+msgstr "写信去问 O-kala 家族"
+
+msgid "data.chapter_choice.c0_22w.pay.effects.0"
+msgstr "给一座修道院的四十磅蜡"
+
+msgid "data.chapter_choice.c0_22w.pay.effects.2"
+msgstr "给修士的旧例保留了下来"
+
+msgid "data.chapter_choice.c0_22w.pay.label"
+msgstr "付，照旧"
+
+msgid "data.chapter_choice.c0_22w.send.effects.0"
+msgstr "给一座修道院的四十磅蜡"
+
+msgid "data.chapter_choice.c0_22w.send.effects.2"
+msgstr "国王也想知道"
+
+msgid "data.chapter_choice.c0_22w.send.label"
+msgstr "付，再派个人跟车去看看"
+
+msgid "data.chapter_choice.c0_22w.strike.effects.1"
+msgstr "一笔谁也说不清的账划掉了"
+
+msgid "data.chapter_choice.c0_22w.strike.effects.2"
+msgstr "一座修道院没了蜡"
+
+msgid "data.chapter_choice.c0_22w.strike.label"
+msgstr "划掉这一笔"
 
 msgid "data.chapter_choice.c0_23.grant.effects.0"
 msgstr "请愿书是她写的"
@@ -11140,7 +11245,7 @@ msgid "data.icon.lord_civil.label"
 msgstr "你的民用物资"
 
 msgid "data.icon.lord_civil.tooltip"
-msgstr "你自己的省份出产的民用物资 — 木材、布匹与粮食，用于在你自己的庄园建造。"
+msgstr "你自己的省份出产的民用物资 — 木材、布匹与粮食。可用于在你自己的庄园建造，也可在账簿里卖出或送出。"
 
 msgid "data.icon.lord_gold.label"
 msgstr "你的金子"
@@ -11980,13 +12085,19 @@ msgid "data.ledger_action.builds.governor_set.0.label"
 msgstr "交给"
 
 msgid "data.ledger_action.civil_goods.goods_buy.0.label"
-msgstr "买入 {gold} 金的民用物资"
+msgstr "为王室买入 {gold} 金的民用物资"
+
+msgid "data.ledger_action.civil_goods.goods_give.0.label"
+msgstr "把{house}家族的 {gold} 金民用物资分给百姓"
 
 msgid "data.ledger_action.civil_goods.goods_sell.0.label"
-msgstr "卖出 {gold} 金的民用物资"
+msgstr "卖出王室的 {gold} 金民用物资"
 
 msgid "data.ledger_action.civil_goods.goods_sell.1.label"
-msgstr "卖出 {gold} 金的民用物资"
+msgstr "卖出王室的 {gold} 金民用物资"
+
+msgid "data.ledger_action.civil_goods.goods_sell.2.label"
+msgstr "卖出{house}家族的 {gold} 金民用物资"
 
 msgid "data.ledger_action.converts_out.governor_set.0.label"
 msgstr "交给"
@@ -12022,10 +12133,10 @@ msgid "data.ledger_action.manor.manor_focus.0.label"
 msgstr "在地图上显示以便更改产业…"
 
 msgid "data.ledger_action.market.goods_buy.0.label"
-msgstr "在此买入 {gold} 金的民用物资"
+msgstr "在此为王室买入 {gold} 金的民用物资"
 
 msgid "data.ledger_action.market.goods_buy.1.label"
-msgstr "在此买入 {gold} 金的战略物资"
+msgstr "在此为王室买入 {gold} 金的战略物资"
 
 msgid "data.ledger_action.province.spy_send.0.label"
 msgstr "在地图上显示以便派出密探…"
@@ -12040,10 +12151,10 @@ msgid "data.ledger_action.routes.ledger_audit.0.label"
 msgstr "查贸易过路税的账"
 
 msgid "data.ledger_action.strategic_goods.goods_buy.0.label"
-msgstr "买入 {gold} 金的战略物资"
+msgstr "为王室买入 {gold} 金的战略物资"
 
 msgid "data.ledger_action.strategic_goods.goods_sell.0.label"
-msgstr "卖出 {gold} 金的战略物资"
+msgstr "卖出王室的 {gold} 金战略物资"
 
 msgid "data.ledger_action.supplies_out.governor_set.0.label"
 msgstr "交给"
@@ -12051,11 +12162,14 @@ msgstr "交给"
 msgid "data.ledger_action.supplies_out.ledger_audit.0.label"
 msgstr "查补给线的账"
 
+msgid "data.ledger_action.town.goods_give.0.label"
+msgstr "把{house}家族的 {gold} 金民用物资送进{town}的军需仓"
+
 msgid "data.ledger_action.town.spy_send.0.label"
 msgstr "在地图上显示以便派出密探…"
 
 msgid "data.ledger_action.trade_gold.goods_buy.0.label"
-msgstr "买入 {gold} 金的民用物资"
+msgstr "为王室买入 {gold} 金的民用物资"
 
 msgid "data.ledger_action.trade_route.trade_route_set.0.hint"
 msgstr "停收这条商路的过路税。该国邦交下降，行会会长对王室的好感也降低。"
@@ -12368,6 +12482,9 @@ msgstr "文书院的书记官与信使"
 
 msgid "data.order_cost.goods_buy.cost.0"
 msgstr "经纪的佣金"
+
+msgid "data.order_cost.goods_give.cost.0"
+msgstr "车夫的工钱"
 
 msgid "data.order_cost.goods_sell.cost.0"
 msgstr "经纪的佣金"
@@ -14925,6 +15042,18 @@ msgstr "经纪现在只用 {price} 金买 100 金的{pool}物资，而不是 {fu
 msgid "goods.factor.barns_full"
 msgstr "经纪不再收{pool}物资：他的仓满了，你卖给他的货还压着 {held} 金的。他每月转手 {month} 金的货。"
 
+msgid "goods.factor.buildings"
+msgstr "其中 {more} 金的生意，是你的粮仓、市场和港口带来的。"
+
+msgid "goods.factor.no_buildings"
+msgstr "在你的土地上建粮仓、市场或港口，他每月就能转手更多。"
+
+msgid "goods.give.people"
+msgstr "送出去的货，按能卖的价钱算人情：民心 {points_tenths}。{why}"
+
+msgid "goods.give.town"
+msgstr "经纪把它换成价值 {gold} 金的军需。{why}"
+
 msgid "goods.pool.civil"
 msgstr "民用"
 
@@ -17363,6 +17492,9 @@ msgstr "颁布{law}（{stance}{dev_axis}发展）"
 msgid "opinion.reason.drift"
 msgstr "{label}（{stance}{axis}）"
 
+msgid "opinion.reason.exiled"
+msgstr "遭到流放"
+
 msgid "opinion.reason.faction_conceded"
 msgstr "请愿所求得到应允"
 
@@ -17391,14 +17523,26 @@ msgstr "{family}家族在{place}损失 {heads} 名{part}，{kind}（{order_lower
 msgid "opinion.reason.fell_out"
 msgstr "一年内在国王的决定上{count}次站在对立面，最近一次：{label}"
 
+msgid "opinion.reason.freed"
+msgstr "获释出狱"
+
 msgid "opinion.reason.friend_bought"
 msgstr "收买走了{character}"
 
 msgid "opinion.reason.given_to_govern"
 msgstr "受命掌管{flow_lower}"
 
+msgid "opinion.reason.imprisoned"
+msgstr "被关进牢房"
+
 msgid "opinion.reason.inquired"
 msgstr "密探总管的人暗中打听，被发觉了"
+
+msgid "opinion.reason.kin_exiled"
+msgstr "你流放了{character}"
+
+msgid "opinion.reason.kin_imprisoned"
+msgstr "你把{character}关进了牢房"
 
 msgid "opinion.reason.left_for_gold"
 msgstr "{character}为国王的金子离开了"
@@ -17489,6 +17633,9 @@ msgstr "仰慕"
 
 msgid "opinion.tie.type.ally"
 msgstr "盟友"
+
+msgid "opinion.tie.type.blood_feud"
+msgstr "血仇"
 
 msgid "opinion.tie.type.envoy"
 msgstr "使节"
@@ -17730,6 +17877,15 @@ msgstr "部队保持一个紧密方阵；战术阵形已停用。"
 msgid "order.refused.formation_unit_gone"
 msgstr "该部队已不在此战场。"
 
+msgid "order.refused.free_not_held"
+msgstr "你并没有关押{character}"
+
+msgid "order.refused.give_to_whom"
+msgstr "要么给百姓，要么指明一座城镇"
+
+msgid "order.refused.give_town_besieged"
+msgstr "{town}正被围困，车队进不去"
+
 msgid "order.refused.goods_factor_full"
 msgstr "经纪的仓里只放得下 {room} 金的{pool}物资了。他每月转手 {month} 金的货。"
 
@@ -17740,7 +17896,7 @@ msgid "order.refused.goods_no_gold_market"
 msgstr "在{market}的市场付不起 {gold} 金的{pool}物资（{price} 金）"
 
 msgid "order.refused.goods_stock_low"
-msgstr "{pool}物资储备只有价值 {have} 金的货物"
+msgstr "王室的{pool}物资储备只有价值 {have} 金的货物"
 
 msgid "order.refused.governor_not_councillor"
 msgstr "只有议会大臣才能掌管{flow}"
@@ -17820,6 +17976,9 @@ msgstr "{lender}最多只能借出 {gold} 金"
 msgid "order.refused.loan_short"
 msgstr "偿还此借款需 {gold} 金，超过国库所有"
 
+msgid "order.refused.lord_goods_low"
+msgstr "{house}家族的仓里只有 {have} 金的{pool}物资"
+
 msgid "order.refused.manor_abroad_not_touching"
 msgstr "{Manor}位于境外，且不与王国边境相接"
 
@@ -17876,6 +18035,30 @@ msgstr "议事会里没有这个席位"
 
 msgid "order.refused.no_tribute"
 msgstr "并未向{kingdom}纳贡"
+
+msgid "order.refused.punish_bad_mode"
+msgstr "对廷臣可以当众训斥、关进牢房，或者流放"
+
+msgid "order.refused.punish_captive"
+msgstr "{character}现在是敌人的俘虏"
+
+msgid "order.refused.punish_engaged"
+msgstr "{character}正随{regiment}作战，要等战斗结束"
+
+msgid "order.refused.punish_in_a_cell"
+msgstr "{character}已经关在你的牢房里"
+
+msgid "order.refused.punish_king"
+msgstr "国王不能处罚自己"
+
+msgid "order.refused.punish_no_successor"
+msgstr "再没有别人可以出任{seat_lower}，{character}只能留任"
+
+msgid "order.refused.punish_out_of_reach"
+msgstr "{character}不在你的宫廷"
+
+msgid "order.refused.punish_unsettled"
+msgstr "你和{character}之间还有事情没有了结，要先了结才行"
 
 msgid "order.refused.none_idle"
 msgstr "眼下没有王室军团白白驻在外面"
@@ -18648,6 +18831,9 @@ msgstr "乡间逐月安稳；士兵没了掳掠的机会，士气也低一些。
 msgid "order.tradeoff.gentle_justice"
 msgstr "百姓松一口气；胆大的会更胆大。"
 
+msgid "order.tradeoff.give_to_people"
+msgstr "从你自己的仓里拨 {goods} 金的货给村子。{what}"
+
 msgid "order.tradeoff.grain_ration"
 msgstr "存粮能撑过冬天；村庄会有怨言。"
 
@@ -18689,6 +18875,9 @@ msgstr "国库进 {gold} 金；卖掉的粮，荒年就没有了。"
 
 msgid "order.tradeoff.sell_grain_at"
 msgstr "国库进 {gold} 金；卖掉的粮，荒年就没有了。{why}"
+
+msgid "order.tradeoff.sell_own_goods"
+msgstr "国库进 {gold} 金；卖掉的货，就不能用来在你的庄园建造。{why}"
 
 msgid "order.tradeoff.tithe_church"
 msgstr "银子来得快；Odo 神父可不会感谢你。"
@@ -18794,6 +18983,24 @@ msgstr "{flow_lower}的账目清楚无误"
 msgid "outcome.council.caught_skimming"
 msgstr "{character}私吞{flow_lower}被抓（{gold} 金）"
 
+msgid "outcome.council.exiled"
+msgstr "{character}被押送出境，不得再回来"
+
+msgid "outcome.council.feud"
+msgstr "{character}在宫廷里的亲族永远不会原谅此事"
+
+msgid "outcome.council.freed"
+msgstr "{character}获释，可以重新出入宫廷"
+
+msgid "outcome.council.gave_no_reason"
+msgstr "{character}的罪名没有任何证据"
+
+msgid "outcome.council.imprisoned"
+msgstr "{character}被押入牢房"
+
+msgid "outcome.council.let_go"
+msgstr "王室放走了{character}"
+
 msgid "outcome.council.now_governs"
 msgstr "{character}现掌管{flow_lower}"
 
@@ -18802,6 +19009,9 @@ msgstr "请{character}出任的花费"
 
 msgid "outcome.council.seated"
 msgstr "{character}出任{seat_lower}"
+
+msgid "outcome.council.shown_why"
+msgstr "{character}的罪证已当众宣读"
 
 msgid "outcome.courier.carries_too"
 msgid_plural "outcome.courier.carries_too"
@@ -18852,14 +19062,23 @@ msgstr "（在{town}的市场）"
 msgid "outcome.goods.bought"
 msgstr "买入 {gold} 金的{pool}物资{market}"
 
+msgid "outcome.goods.given"
+msgstr "送出你自己 {gold} 金的货"
+
 msgid "outcome.goods.in"
 msgstr "买入{pool}物资"
 
 msgid "outcome.goods.out"
 msgstr "卖出{pool}物资"
 
+msgid "outcome.goods.people_fed"
+msgstr "领主向百姓开了自己的仓"
+
 msgid "outcome.goods.sold"
 msgstr "卖出 {gold} 金的{pool}物资{market}"
+
+msgid "outcome.goods.town_stocked"
+msgstr "领主用自己的货为{town}添置军需"
 
 msgid "outcome.inquiry.begun"
 msgstr "密探总管开始调查{character}，{day}前来信"
@@ -19368,8 +19587,24 @@ msgstr "每一百人中，{towns} 人住在城镇，{rural} 人耕守土地。"
 msgid "ui.dashboard.the_realm"
 msgstr "王国"
 
+msgid "ui.dossier.feud"
+msgid_plural "ui.dossier.feud"
+msgstr[0] "此人在宫廷里的 {n} 名亲族永远不会原谅你。"
+
+msgid "ui.dossier.free"
+msgstr "{name}在你的关押之下。释放会让正统性减少 {legitimacy}。"
+
 msgid "ui.dossier.inquiry"
 msgstr "花费 {gold} 金，{days_as_days}后密探总管来信。"
+
+msgid "ui.dossier.press_again"
+msgstr "再按一次：{order}"
+
+msgid "ui.dossier.removal"
+msgstr "关进牢房会让正统性减少 {cell}，流放减少 {exile}。"
+
+msgid "ui.dossier.removal_proven"
+msgstr "你握有罪证，关进牢房会让正统性减少 {cell}，流放减少 {exile}。"
 
 msgid "ui.dossier.tab.bio"
 msgstr "生平"
@@ -19713,6 +19948,9 @@ msgstr "每月 {gold_signed} 金"
 
 msgid "ui.map.yield.line"
 msgstr "{name} — {items}"
+
+msgid "ui.map.yield.market"
+msgstr "经纪每月多转手 {gold} 金的货"
 
 msgid "ui.map.yield.needs"
 msgstr "（需要{items}）"
