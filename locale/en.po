@@ -2703,6 +2703,24 @@ msgstr "She bows as an officer bows, and not as a daughter. The Marshal tells yo
 msgid "council.template.event_c0_22_west.any.0.text"
 msgstr "When they come, she says after you, to be sure of the words. Lord Edgar, whose march it is, has heard of it before supper. In the morning, before it is light, she is out at the mustering field."
 
+msgid "council.template.event_c0_22e_bag.any.0.text"
+msgstr "Forty-three, says Nora. The Steward does up the string. When you look round for the princess she has gone down to see about the boots."
+
+msgid "council.template.event_c0_22e_seal.any.0.text"
+msgstr "The Steward melts the wax. Nora has her mother's ring on a cord round her neck, and she holds it over the place until the wax in the spoon has gone dull. Then she puts it away again. If they would not, she says, they had a reason, and she is not going to put a seal on top of it without knowing what it was."
+
+msgid "council.template.event_c0_22e_write.any.0.text"
+msgstr "The answer takes three weeks. It is two pages long, and very civil. It hopes that you are well, and that the princess is eating. Of the deed it says nothing at all, not even that you asked. It has come under the O-kala seal, and the seal is beautifully clear."
+
+msgid "council.template.event_c0_22w_pay.any.0.text"
+msgstr "She writes it in under all the others, as always, and pulls a face at the words. The cart goes out before it is light. When the carter comes back she asks him how they took it, and he says that they were pleased, as always."
+
+msgid "council.template.event_c0_22w_send.any.0.text"
+msgstr "A clerk rides with the cart, and is back in nine days with a cold. It is a small house, he says, with a very good wall. The old abbot gave him soup, and thanked the crown for the wax. He asked what it was for, and the abbot said that it was for candles."
+
+msgid "council.template.event_c0_22w_strike.any.0.text"
+msgstr "She rules a line through it, and it is the straightest line in the book. A month later she tells you that nobody has written to complain. She does not say it as if it were good news. Somewhere a house of monks is short of forty pounds of wax, and it would sooner not mention it."
+
 msgid "council.template.event_c0_23_grant.any.0.text"
 msgstr "Lady Corina thanks you as if you had thought of it yourself. The Steward has begun to work out what it comes to, and stops, and turns the slate over. Of the four people in front of you your brother is the only one who looks disappointed, and it is gone at once."
 
@@ -6432,6 +6450,51 @@ msgstr "a girl of nineteen set over the Harrow march"
 
 msgid "data.chapter_choice.c0_22.west.label"
 msgstr "The west — when they come, its regiments are yours"
+
+msgid "data.chapter_choice.c0_22e.bag.effects.1"
+msgstr "her question went back in the bag with the deed"
+
+msgid "data.chapter_choice.c0_22e.bag.label"
+msgstr "Put it back in its bag. It is forty years ago"
+
+msgid "data.chapter_choice.c0_22e.seal.effects.1"
+msgstr "asked to seal in her mother's name"
+
+msgid "data.chapter_choice.c0_22e.seal.label"
+msgstr "Nora, you are O-kala's daughter. Seal it for them"
+
+msgid "data.chapter_choice.c0_22e.write.effects.1"
+msgstr "he put her question to her mother's house"
+
+msgid "data.chapter_choice.c0_22e.write.label"
+msgstr "Write to O-kala, and ask them"
+
+msgid "data.chapter_choice.c0_22w.pay.effects.0"
+msgstr "forty pounds of wax for a monastery"
+
+msgid "data.chapter_choice.c0_22w.pay.effects.2"
+msgstr "an old gift to the monks was kept"
+
+msgid "data.chapter_choice.c0_22w.pay.label"
+msgstr "Pay it, as always"
+
+msgid "data.chapter_choice.c0_22w.send.effects.0"
+msgstr "forty pounds of wax for a monastery"
+
+msgid "data.chapter_choice.c0_22w.send.effects.2"
+msgstr "the king wanted to know as well"
+
+msgid "data.chapter_choice.c0_22w.send.label"
+msgstr "Pay it, and send somebody with the cart"
+
+msgid "data.chapter_choice.c0_22w.strike.effects.1"
+msgstr "a line that nobody could explain was struck out"
+
+msgid "data.chapter_choice.c0_22w.strike.effects.2"
+msgstr "a house of monks lost its wax"
+
+msgid "data.chapter_choice.c0_22w.strike.label"
+msgstr "Strike it out"
 
 msgid "data.chapter_choice.c0_23.grant.effects.0"
 msgstr "she wrote the petition"

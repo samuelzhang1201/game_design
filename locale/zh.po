@@ -2479,6 +2479,24 @@ msgstr "她行的是军官的礼，不是女儿的礼。元帅事后对你说，
 msgid "council.template.event_c0_22_west.any.0.text"
 msgstr "等他们来的时候，她跟着你念了一遍，好把这句话记准。那片边疆是 Edgar 勋爵的，还没到晚饭时候，他就已经听说了。第二天早上，天还没亮，她已经在校场上了。"
 
+msgid "council.template.event_c0_22e_bag.any.0.text"
+msgstr "四十三年，Nora 说。总管把绳子系好。等你回头找公主，她已经下去办靴子的事了。"
+
+msgid "council.template.event_c0_22e_seal.any.0.text"
+msgstr "总管把蜡化开。Nora 用一根绳把母亲的戒指挂在脖子上，她把戒指举在那个空处上方，一直举到勺子里的蜡都暗了下去。然后她又把戒指收了起来。她说，他们当年不肯盖，总有他们的道理；不知道是什么道理，她不会往上面盖印。"
+
+msgid "council.template.event_c0_22e_write.any.0.text"
+msgstr "回信过了三个星期才到，写了两页，十分客气。信里祝你安好，也盼着公主好好吃饭。关于让位书，一个字也没有提，连你问过也没有提。信上盖着 O-kala 家族的印，印得清清楚楚。"
+
+msgid "council.template.event_c0_22w_pay.any.0.text"
+msgstr "她把它记在历年那些的下面，照旧，写完对着这两个字皱了皱眉。天还没亮，车就走了。赶车的人回来，她问那边是怎么收下的。他说他们很高兴，照旧。"
+
+msgid "council.template.event_c0_22w_send.any.0.text"
+msgstr "一个书记官跟着车去了，九天后回来，着了凉。他说，那是座小修道院，墙倒是修得很好。老院长给他喝了汤，还感谢了王室的蜡。他问这些蜡是做什么用的，院长说，做蜡烛。"
+
+msgid "council.template.event_c0_22w_strike.any.0.text"
+msgstr "她画了一道线把它划掉，那是整本账里最直的一道线。一个月后她告诉你，没有人写信来抱怨。她的口气不像在报喜。不知哪里的一座修道院少了四十磅蜡，却宁可不提。"
+
 msgid "council.template.event_c0_23_grant.any.0.text"
 msgstr "Corina 夫人向你道谢，好像这主意是你自己想出来的。总管开始算这一下要少收多少，算到一半停了，把石板翻了过去。站在你面前的人里，只有你兄长露出失望的神色，而且一闪就没了。"
 
@@ -6161,6 +6179,51 @@ msgstr "一个十九岁的姑娘压在 Harrow 家族的边疆之上"
 
 msgid "data.chapter_choice.c0_22.west.label"
 msgstr "西境——等他们来的时候，那里的军团归你"
+
+msgid "data.chapter_choice.c0_22e.bag.effects.1"
+msgstr "她的问题跟让位书一起收回了袋子"
+
+msgid "data.chapter_choice.c0_22e.bag.label"
+msgstr "收回袋子里去。都四十年了"
+
+msgid "data.chapter_choice.c0_22e.seal.effects.1"
+msgstr "请她以母亲的名义盖印"
+
+msgid "data.chapter_choice.c0_22e.seal.label"
+msgstr "Nora，你也是 O-kala 家族的女儿，替他们盖上吧"
+
+msgid "data.chapter_choice.c0_22e.write.effects.1"
+msgstr "他替她去问了她母亲的家族"
+
+msgid "data.chapter_choice.c0_22e.write.label"
+msgstr "写信去问 O-kala 家族"
+
+msgid "data.chapter_choice.c0_22w.pay.effects.0"
+msgstr "给一座修道院的四十磅蜡"
+
+msgid "data.chapter_choice.c0_22w.pay.effects.2"
+msgstr "给修士的旧例保留了下来"
+
+msgid "data.chapter_choice.c0_22w.pay.label"
+msgstr "付，照旧"
+
+msgid "data.chapter_choice.c0_22w.send.effects.0"
+msgstr "给一座修道院的四十磅蜡"
+
+msgid "data.chapter_choice.c0_22w.send.effects.2"
+msgstr "国王也想知道"
+
+msgid "data.chapter_choice.c0_22w.send.label"
+msgstr "付，再派个人跟车去看看"
+
+msgid "data.chapter_choice.c0_22w.strike.effects.1"
+msgstr "一笔谁也说不清的账划掉了"
+
+msgid "data.chapter_choice.c0_22w.strike.effects.2"
+msgstr "一座修道院没了蜡"
+
+msgid "data.chapter_choice.c0_22w.strike.label"
+msgstr "划掉这一笔"
 
 msgid "data.chapter_choice.c0_23.grant.effects.0"
 msgstr "请愿书是她写的"
