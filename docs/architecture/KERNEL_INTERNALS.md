@@ -25,6 +25,20 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
 - **Headless.** Nothing in the kernel touches a Node, a scene, the session or a view class
   (`tests/test_layers.gd`). Art, colours and terrain paint for kernel keys live in
   `scripts/common/art/`.
+- **Three layers, and names go downward only**, so whoever changes a rule needs to know only
+  what lies under it (`tests/kernel/test_kernel_layers.gd`, which says how a file's layer is
+  told):
+  1. *Tables*: the rows' classes, their reader, `DataRepository`, and the plain values that
+     name neither a table nor the state (`Msg`, `Calendar`, `Answer`).
+  2. *State*: `GameState` and its records, which may name each other, and what holds, copies
+     and saves them.
+  3. *Rules*: what works on the state, up to `TickEngine` and the orders.
+
+  A static function that needs a rule is a rule and stands in a rule's file, not in the
+  record's. A record that needs one number of a rule is handed it by its caller. A function
+  that only passes a call on, a getter, an interface with one implementation or a signal does
+  not take a reference away, it hides it. The references upward that still stand are the test's
+  list `LEFT`, which only shrinks (issue #1536).
 - **The kernel stops at the regiment.** It keeps regiment-level state (position in
   whole metres, order, counts). Where each figure stands is the 3D map's, derived and
   never saved.
@@ -542,6 +556,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | `tests/test_layers.gd` | a script under `scripts/` names a class or script of a higher layer (`CLAUDE.md`, "Layers") — by `class_name` in its code, by `preload`/`load` of a script, or through the scripts a preloaded scene or resource attaches — and the pair is not in its sorted `KNOWN` list; or a `KNOWN` entry no longer occurs |
 | `test_kernel_access.gd` | code outside the kernel writes its state or steps it; a war class is not `RefCounted` |
 | `tests/test_threads.gd` | a script under `scripts/` but `FrameJob` starts a thread, or what a thread works on (`FrameLabour`) holds or leads to the session, the kernel, its state or a node |
+| `test_kernel_layers.gd` | a file of the kernel names one of a higher layer (§1) and the pair is not in its sorted list `LEFT`, or an entry of `LEFT` no longer occurs |
 | `test_no_private_reach.gd` | a class uses another class's `__member` |
 | `test_static_state.gd` | a `static var` under `scripts/` that is not listed with its reason (§4.1), or a listed one that is gone |
 | `tests/test_suite_memory.gd` | a finished test file is still held (`tests/pre_run.gd` frees each one as it ends, with the repository and campaign in its fields) |
