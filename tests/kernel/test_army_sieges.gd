@@ -140,3 +140,16 @@ func test_a_town_nobody_defends_is_entered_and_held() -> void:
 	assert_eq(MapOwnership.town_holder(repo, siege.state, town), player, "and held")
 	assert_eq([_phase(task, near), _phase(task, far)], [ArmyTask.Member.DONE, ArmyTask.Member.DONE])
 	assert_true(near in ArmyGround.garrison_of(repo, siege.state, town), "its garrison now")
+
+
+## A rebel town comes back to the crown when its revolt ends; the siege of it ends with it.
+func test_a_town_that_becomes_the_crowns_is_besieged_no_more() -> void:
+	var task := siege.besiege([near])
+	siege.until_open()
+	MapOwnership.set_owner(repo, siege.state, repo.burgs[town].province_code, repo.resolve_realm("player_realm"), "test: given back")
+	siege.day()
+	assert_null(siege.record())
+	assert_eq(_lifted(), ["lost"], "nobody called them away")
+	assert_true(ArmyGround.defenders_of(repo, siege.state, town).filter(func(c: String) -> bool: return Units.is_foe(siege.state, c)).is_empty())
+	siege.day()
+	assert_eq(_phase(task, near), ArmyTask.Member.DONE)
