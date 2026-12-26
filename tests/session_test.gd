@@ -50,6 +50,12 @@ func map_view(scene_path := "") -> Map3DView:
 	return MapScreen.feed_from(Map3DView.create(session.kernel.data, scene_path), session)
 
 
+## Takes the event that waits before the crown off the table: one of the main story would open the talk
+## over the court a test lays, and hold its clock.
+func clear_event() -> void:
+	session.fixture(func(s: GameState) -> void: s.pending_event = null)
+
+
 ## A session with the suite's settings (see the header), not yet in the tree.
 ## (Its preloads are local: test files declare their own RunDir and SuiteData.)
 static func make_session() -> Session:

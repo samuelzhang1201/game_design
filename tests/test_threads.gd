@@ -6,9 +6,12 @@ extends GutTest
 ## - What a FrameJob's thread works on is a FrameLabour, whose members hold and lead to none of
 ##   STATE. A member that is a Callable or has no type cannot be judged, so a labour does without
 ##   wherever it can.
+## - What FrameShare calls back, a FrameWork's step or what takes a FrameJob's result, is a method:
+##   a lambda calls itself valid after its owner was freed, and its work would never be dropped.
 
 const SourceCode := preload("res://tests/source_code.gd")
 
+const LAMBDA_HANDED_OVER := "\\bFrame(Work|Job)\\.new\\((?:[^()]|\\([^()]*\\))*\\bfunc\\b"
 const HOME := "scripts/common/frame/frame_job.gd"
 ## The campaign and the way to it; a class that extends one of them counts as it. A Node is in the
 ## scene tree, which belongs to the main thread.
@@ -22,6 +25,18 @@ func test_only_a_frame_job_starts_a_thread() -> void:
 		if starts.search(SourceCode.of(path)) != null:
 			found.append(path.trim_prefix("res://"))
 	assert_eq(found, [HOME] as Array[String], "give FrameShare a FrameJob instead")
+
+
+func test_no_work_is_handed_over_as_a_lambda() -> void:
+	var lambda := RegEx.create_from_string(LAMBDA_HANDED_OVER)
+	assert_not_null(lambda.search("FrameWork.new(FrameWork.For.DAY, func() -> bool:"))
+	assert_not_null(lambda.search("FrameJob.new(FrameWork.For.NOW, Draft.new(a, b),\n\tfunc(made: int) -> void: pass)"))
+	assert_null(lambda.search("FrameWork.new(FrameWork.For.DAY, __step)\n\nfunc __step() -> bool:"))
+	var found: Array[String] = []
+	for path in _scripts_under("res://scripts"):
+		if lambda.search(SourceCode.of(path)) != null:
+			found.append(path.trim_prefix("res://"))
+	assert_eq(found, [] as Array[String], "hand over a method of the owner")
 
 
 func test_no_labour_reaches_the_state() -> void:

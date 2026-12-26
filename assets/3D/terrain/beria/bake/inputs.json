@@ -73,10 +73,11 @@
   "tools/map3d/bake_farmsteads.py": "41d1db1d2057",
   "tools/map3d/bake_houses.py": "a02163188f40",
   "tools/map3d/bake_quays.py": "000459240c44",
-  "tools/map3d/bake_streets.py": "b093c95d1695",
+  "tools/map3d/bake_streets.py": "76329e9dc59b",
   "tools/map3d/bake_things.py": "9dc9dbfe85c8",
+  "tools/map3d/bake_walls.py": "8b9b6742d665",
   "tools/map3d/bake_works.py": "311e30a89d4b",
-  "tools/map3d/bake_world.py": "91eb15a07a7c",
+  "tools/map3d/bake_world.py": "a0c43a5949d6",
   "tools/map3d/landform.py": "e108c306dd9f",
   "tools/map3d/taken_ground.py": "66c186d6f4f1"
  }
