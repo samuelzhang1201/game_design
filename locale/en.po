@@ -1011,7 +1011,7 @@ msgid "battle.rite.answer.strike"
 msgstr "Strike now"
 
 msgid "battle.rite.gain.banner"
-msgstr "Your men's morale +{morale}. They lose heart {percent}% more slowly to the end of the battle."
+msgstr "Your men's morale +{morale}; they lose it {percent}% more slowly in this battle."
 
 msgid "battle.rite.gain.pray"
 msgstr "Your men's morale +{morale}, the church +{church}"
@@ -1026,13 +1026,13 @@ msgid "battle.rite.gain.raise_house"
 msgstr "Each of House {house} in the realm +{amount}."
 
 msgid "battle.rite.gain.strike"
-msgstr "The enemy is caught unready: {percent}% weaker in the first round."
+msgstr "The enemy −{percent}% in the first round."
 
 msgid "battle.rite.price.banner"
-msgstr "If the battle is lost: legitimacy −{legitimacy}, every councillor −{amount}."
+msgstr "If it is lost: legitimacy −{legitimacy}, every councillor −{amount}."
 
 msgid "battle.rite.price.pray"
-msgstr "The enemy has the first blow: {percent}% stronger in the first round."
+msgstr "The first blow is the enemy's: +{percent}% in the first round."
 
 msgid "battle.rite.price.raise"
 msgid_plural "battle.rite.price.raise"
@@ -1040,7 +1040,7 @@ msgstr[0] "{n} commander of as high a name thinks {amount} less of you."
 msgstr[1] "{n} commanders of as high a name think {amount} less of you."
 
 msgid "battle.rite.price.strike"
-msgstr "Legitimacy −{legitimacy}, Chivalry −{chivalry}, the pious and honest at court −{amount}. This host never talks with you again."
+msgstr "Legitimacy −{legitimacy}, Chivalry −{chivalry}, the pious and honest at court −{amount}. This host never talks again."
 
 msgid "battle.rite.refused.honour_bound"
 msgstr "Your knights are bound by their honour: they will not strike an enemy who is not ready."
