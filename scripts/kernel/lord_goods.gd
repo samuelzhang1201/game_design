@@ -1,7 +1,8 @@
 class_name LordGoods
 extends RefCounted
-## The king gives of his own civil goods, as lord of his land (GOODS_GIVE, MANOR_SYSTEM.md §5e): to the
-## people, or to the stores of a town of the realm. A gift goes through the factor's hands like a sale
+## What the king gives of his own, as lord of his land (MANOR_SYSTEM.md §5e): his gold to the treasury
+## (TREASURY_GIFT), and his civil goods to the people or to the stores of a town of the realm
+## (GOODS_GIVE). A gift of goods goes through the factor's hands like a sale
 ## (GoodsFactor): it is worth what he would pay for it today, and it fills his barns, so giving and selling
 ## share one market and neither is without end.
 
@@ -26,6 +27,26 @@ static func refusal(repo: DataRepository, state: GameState, req: ActionRequest) 
 		_:
 			return Msg.make("order.refused.give_to_whom")
 	return refused_amount(repo, state, "lord_civil", "civil", gold)
+
+
+## Why the gift of gold to the treasury is refused, Msg.ok() when it may be given.
+static func gold_refusal(state: GameState, gold: int) -> Dictionary:
+	if gold <= 0:
+		return Msg.make("order.refused.bad_gold_amount")
+	var have := int(state.metrics["lord_gold"])
+	if have < gold:
+		return Msg.make("order.refused.own_gold_low", {"house": MapManors.crown(state), "have": Msg.grouped(have)})
+	return Msg.ok()
+
+
+## Moves `gold` from his own purse into the treasury; returns what it moved.
+static func give_gold(state: GameState, gold: int) -> Array[Effect]:
+	var out: Array[Effect] = [
+		Change.OfMetric.new("lord_gold", -float(gold), Msg.make("outcome.own_gold.given")),
+		Change.OfMetric.new("treasury", float(gold), Msg.make("outcome.own_gold.received", {"house": MapManors.crown(state)}))]
+	for change: Change.OfMetric in out:
+		Purses.move(state, change.metric, change.delta, change.reason, true)
+	return out
 
 
 ## Why the lord's own purse of goods, or the factor's barns, do not bear `gold` worth; Msg.ok() when they do.
