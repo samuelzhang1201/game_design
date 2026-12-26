@@ -63,6 +63,14 @@ const BATTLE_EVENTS := "res://assets/2D/events/battle/battle_events.tres"
 static var _tables: Dictionary = {}
 
 
+## The table of the pictures of one shot of the opening, by the `art` key of
+## opening_layers.csv; tools/art/cut_opening_layers.py cuts them from a still. They are large
+## and shown once, so OpeningLayerShot reads the table itself and lets it go: `table` would
+## keep it.
+static func opening_layers(shot: String) -> String:
+	return "res://assets/2D/opening/%s/%s_layers.tres" % [shot, shot]
+
+
 static func table(table_path: String) -> ArtTable:
 	if not _tables.has(table_path):
 		_tables[table_path] = load(table_path) as ArtTable if ResourceLoader.exists(table_path) else ArtTable.new()

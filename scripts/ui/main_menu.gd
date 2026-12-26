@@ -295,6 +295,10 @@ func _show_sound() -> void:
 	sound.icon = speaker_on if on else speaker_off
 	sound.tooltip_text = _music.text if _music != null else ""
 
+## Whether the living map stands behind the title.
+func is_living() -> bool:
+	return _realm != null and _realm.is_open()
+
 ## The live view handed to the game's first screen (TitleRealm.hand_over),
 ## once; nothing when the title has none.
 func hand_over() -> void:

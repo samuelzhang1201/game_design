@@ -72,7 +72,7 @@ func __go() -> void:
 		await __resize(s)
 		await create_timer(2.5).timeout   # its lines rise into place
 		await __open("TITLE", func() -> void: pass)
-	__root.begin_new_reign()
+	await __root.begin_new_reign()   # the opening plays first, over a living title
 	await __frames(4)
 	for s: String in sizes:
 		await __resize(s)

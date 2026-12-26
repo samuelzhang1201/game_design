@@ -91,7 +91,7 @@ func __walk() -> void:
 		__map = RandomMap.new(__root, __session, __rng, __note, __fault)
 	__root.game_settings.set_language(lang)
 	await __frames(2)
-	__root.begin_new_reign()
+	await __root.begin_new_reign()   # the opening plays first, over a living title
 	await __frames(4)
 	await __through_the_narration()
 	__age(int(__arg("--days", "20")))

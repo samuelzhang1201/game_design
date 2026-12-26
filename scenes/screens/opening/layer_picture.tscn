@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[node name="LayerPicture" type="TextureRect"]
+texture_filter = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0

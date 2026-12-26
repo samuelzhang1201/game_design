@@ -1,0 +1,6 @@
+shot,at_s,focus_x,focus_y,zoom,shift_x,shift_y,light,notes
+throne,0.0,0.59,0.27,1.00,0,0,ffffff,"a key of a shot's camera, at_s seconds into the shot: it looks at the point focus_x, focus_y of the picture (shares of its width and height from its top left), stands zoom times as near as the picture filling the screen (1), and has moved so that the nearest layer has slid by shift_x and shift_y (shares of the picture's width and height, down positive: a camera that rises). A layer takes its own share of both (opening_layers.csv, depth). light is the light on the pictures (rrggbb, ffffff the still's own). Between two keys everything moves evenly; before the first and after the last it stands"
+throne,1.2,0.59,0.27,1.03,0,0,ffffff,"the push in on the king's face has begun, the light still the still's own"
+throne,4.0,0.59,0.27,1.10,0,0,9fb4d6,"a tenth nearer in four seconds, so that the wall, which takes under a third of it, is seen to fall behind him; the light has turned colder and lower, only the candles keep their warmth"
+first_light,0.0,0.50,0.40,1.05,0,-0.02,ffffff,"behind the front rank's shoulders"
+first_light,5.0,0.50,0.40,1.08,0,0.09,ffffff,"the camera has risen over the shoulders: the near men sink in the picture and the enemy stands clear behind their helmets"

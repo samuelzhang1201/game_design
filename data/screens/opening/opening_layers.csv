@@ -1,0 +1,12 @@
+shot,layer,kind,art,depth,x,y,w,h,amount,colour,notes
+throne,wall,picture,wall,0.30,0,0,0,0,0,ffffff,"the layers of a shot (OpeningLayerShot), drawn in file order, the farthest first. kind picture is one layer of the cut still, art its key in the shot's art table (GameArt.opening_layers); depth is how much of the camera's move the layer takes (opening_push.csv): 1 the nearest, less the farther it lies, so the layers part as the camera moves"
+throne,candle_left,glow,,0.30,0.8630,0.4224,0.085,0.19,0.45,ffb866a0,"kind glow is a light that flickers, added over what lies behind it: x and y its middle and w and h its size, as shares of the picture's width and height; colour its colour and strength (rrggbbaa); amount how far it dims at the bottom of a flicker, 0 not at all to 1 out"
+throne,candle_right,glow,,0.30,0.8984,0.4289,0.085,0.19,0.45,ffb866a0,the second candle
+throne,dust,dust,,0.55,0.20,0.30,0.44,0.62,70,fff0d25c,"kind dust is motes drifting in a shaft of light, added over what lies behind them: x, y, w and h the shaft's middle and size as shares of the picture; amount how many motes; colour their colour and the brightest they glint (rrggbbaa). Their size and drift: opening_dust_* (balance.csv)"
+throne,chair,picture,chair,0.80,0,0,0,0,0,ffffff,the chair's back and its posts
+throne,king,picture,king,1.00,0,0,0,0,0,ffffff,the king
+first_light,field,picture,field,0.00,0,0,0,0,0,ffffff,"the field, the enemy's ranks and the trees behind them: so far off that a rising camera leaves them where they are"
+first_light,mist_far,mist,,0.05,0.5,0.40,1.3,0.30,0.012,c4cbc6c0,"kind mist is a bank of mist that drifts across, laid over what lies behind it: x, y, w and h its middle and size as shares of the picture, thin at its edges; amount how far it drifts in a second, a share of its own width; colour its colour and how thick it is at its thickest (rrggbbaa)"
+first_light,mist_near,mist,,0.35,0.5,0.56,1.4,0.26,-0.020,c4cbc6a0,"a lower bank, nearer, that drifts the other way over the open ground"
+first_light,outer,picture,outer,0.78,0,0,0,0,0,ffffff,the man at each edge
+first_light,middle,picture,middle,1.00,0,0,0,0,0,ffffff,the two men in the middle

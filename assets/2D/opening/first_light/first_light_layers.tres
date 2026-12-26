@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ArtTable" format=3]
+
+[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/common/art/art_table.gd" id="0_table"]
+[ext_resource type="Texture2D" path="res://assets/2D/opening/first_light/field.webp" id="1_field"]
+[ext_resource type="Texture2D" path="res://assets/2D/opening/first_light/outer.webp" id="2_outer"]
+[ext_resource type="Texture2D" path="res://assets/2D/opening/first_light/middle.webp" id="3_middle"]
+
+[resource]
+script = ExtResource("0_table")
+art = Dictionary[String, Resource]({
+"field": ExtResource("1_field"),
+"middle": ExtResource("3_middle"),
+"outer": ExtResource("2_outer")
+})

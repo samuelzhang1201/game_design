@@ -20,6 +20,7 @@ extends GameShell
 ## _build_pause_menu) are overridden here.
 
 const BGM_PATH := "res://assets/audio/BGM.mp3"
+const OPENING_SCENE := preload("res://scenes/screens/opening_player.tscn")
 const BGM_VOLUME_DB := -12.0
 
 var _pause_status: Label
@@ -178,7 +179,8 @@ func __lay_reign(story: Array[ConversationBeats.Beat] = []) -> void:
 ## Take the Throne. The reign begins over two frames (no
 ## stall as the game opens): the campaign and its opening month are made in
 ## this one, under the title as it lies; the title hands its map over and the
-## screen is laid in the next, so no single frame does both. It opens with the
+## screen is laid in the next, so no single frame does both. Between the two the
+## opening plays (__play_opening). The reign opens with the
 ## game background as a nameless narration beat —
 ## and only that: the
 ## council's matters then wait on the table by the seal until the player
@@ -203,8 +205,25 @@ func begin_new_reign() -> void:
 	for said: Dictionary in began:
 		session.publish_news(said)
 	await get_tree().process_frame
+	var opening: OpeningPlayer = await __play_opening()
 	__entering = false
 	__lay_reign(OpeningNarration.beats(session.kernel.data))
+	if opening != null:
+		move_child(opening, get_child_count() - 1)   # its black lifts off the table as it is laid
+		opening.leave()
+
+## The opening (OpeningFilm: data/screens/opening) played over the title, before the new
+## reign is laid, skipped whole by one key. Returns its player, the screen black under it;
+## null, with nothing shown, over a title with no living map (no built world, a headless
+## run), which goes straight to the reign.
+func __play_opening() -> OpeningPlayer:
+	var menu := current_screen as MainMenu
+	if menu == null or not menu.is_living():
+		return null
+	var player := OPENING_SCENE.instantiate() as OpeningPlayer
+	add_child(player)
+	await player.play(OpeningFilm.of())
+	return player
 
 ## Continue the Chronicle: the save is read first (a missing one says so and
 ## the title stays), then the title leaves exactly as Take the Throne does —

@@ -1,0 +1,4 @@
+key,value,notes
+opening_black_s,0.5,"OPENING: seconds the screen goes to black before the first shot, and comes back from black over the reign's first screen after the last or after a skip"
+opening_dust_radius_px,6.5,"OPENING: the radius of a mote of dust in a layered shot, in thousandths of the width of the picture it drifts over, soft edge included; each mote is a third of this to the whole"
+opening_dust_drift_px_s,3.0,"OPENING: how far a mote of dust drifts in a second, in thousandths of the picture's width; each mote drifts its own way at 0.4 to 1.4 times this"

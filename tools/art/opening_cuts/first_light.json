@@ -1,0 +1,11 @@
+{
+  "comment": "The opening's shot over the front rank's shoulders (shot 5). The still was put together from its parts, so its layers are those parts: `mask` and `picture` are files of the --parts folder.",
+  "size": [1664, 928],
+  "out_width": 3328,
+  "back": "field",
+  "back_picture": "field.png",
+  "layers": [
+    {"name": "middle", "mask": "middle_mask.png"},
+    {"name": "outer", "mask": "outer_mask.png", "picture": "outer.png"}
+  ]
+}
