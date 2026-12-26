@@ -141,7 +141,9 @@ func test_a_way_into_a_garrisoned_town_is_shut_beside_it() -> void:
 	var siege := CrownSiege.new("walls")
 	siege.besiege([siege.near, siege.far])
 	siege.until_open()
-	for _i: int in 8:
+	# on the side away from the regiment that is quartered by the next town
+	Play.place(siege.repo, siege.state, siege.far, Play.town_m(siege.repo, siege.town) + Vector2i(-8800, 0), ArmySystem.ORDER_GARRISON)
+	for _i: int in 2:
 		siege.day()
 	var rec := siege.record()
 	var seated := ArmySeats.seat_of(siege.repo, siege.state, siege.town)
