@@ -3,7 +3,8 @@ build_cost,60,
 grain_release_amount,100,gold of civil goods opened to the villages by the release order
 grain_release_contentment,5,
 grain_ration_contentment,-3,
-road_income_gain,2,road_income_bonus added per road built
+road_tax_bonus,0.2,"ECONOMY (first guess, #1656): the share a province's road adds to the tax of the crown's manors there (ProvinceRoads)"
+road_payback_months,12,ECONOMY (#1656): a road costs the king this many months of what it brings
 manor_price_per_1000,400,manors: the value of a manor per 1 000 people
 manor_price_per_unit,10,manors: the value per unit of goods a working manor makes
 manor_price_building_ratio,0.5,manors: the share of a building's cost that stays in the manor's value

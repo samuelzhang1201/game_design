@@ -68,6 +68,12 @@ static func action_catalog(state: GameState, data: DataRepository) -> String:
 	for company in data.companies:
 		if Msg.is_ok(Companies.hire_refusal(data, state, company)):
 			catalog += "Company for %s: %s, %s\n" % [Companies.HIRE, company, Words.text(data, state, Companies.offers(data)[data.companies.keys().find(company)].label)]
+	var sites := ProvinceRoads.sites(data, state)
+	if not sites.is_empty():
+		catalog += "Provinces for BUILD_ECONOMIC, project road (code: name, price from the ruler's own purse, gold a month it brings):\n"
+		for province in sites:
+			catalog += "  %s: %s, %d, %d\n" % [province, data.provinces[province].label,
+				ProvinceRoads.price_of(data, state, province), ProvinceRoads.gain_of(data, state, province)]
 	for seat: String in CouncilSeats.to_fill(data, state):
 		catalog += "Candidates for %s, seat %s: %s\n" % [CouncilSeats.RECRUIT, seat, ", ".join(PackedStringArray(
 			CouncilSeats.open_rows(data, state, seat).map(func(row: SeatCandidate) -> String: return row.candidate)))]

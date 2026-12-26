@@ -3,7 +3,7 @@ ARMY_RECRUIT,military,Recruit and equip a unit,none,0,none,0,0,,army_recruit,0,n
 MERCENARY_HIRE,military,Hire a company of soldiers,none,1.0,none,0,0,,mercenary_hire,1,no,"params: company (a code of the list of companies). Paid down at once; it comes to the capital in some days and is paid each month at three times a soldier's pay."
 MERCENARY_DISMISS,military,Send the hired company away,none,0.5,none,0,0,,mercenary_dismiss,1,no,"no params. What it is owed is paid first."
 LEVY_RAISE,military,Train the standing army,none,1.5,levy_cost,4,0,,levy_raise,1,no,"Trains existing troops; costs gold and supplies."
-BUILD_ECONOMIC,economy,Commission a public work,none,1.5,build_cost,6,0,,build_economic,1,no,"params: project (granary|road)."
+BUILD_ECONOMIC,economy,Commission a public work,none,1.5,build_cost,6,0,,build_economic,1,no,"params: project (granary|road); a road also province (its code). A road is built once in a province, from the ruler's own purse."
 SPY_MISSION,intrigue,Send out the whisperers,none,1.0,spy_cost,4,0,,spy_mission,1,no,"Quiets rumors; costs gold."
 BATTLE_ORDER,military,Issue a battlefield warrant,none,0,none,0,0,,battle_order,0,no,"params: regiment battle_id kind request_id; paid once and revalidated on arrival"
 PRISONER_PROPOSE,military,Propose a prisoner disposition,none,0,none,0,0,,prisoner_propose,0,no,params: raw proposal dictionary

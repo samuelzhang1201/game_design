@@ -4,7 +4,7 @@ generic_order,gold:-5:the chancery's clerks and couriers,0,an order that execute
 MERCENARY_HIRE,none,0,the company's own price (data/army/companies.csv) is charged by the order
 MERCENARY_DISMISS,none,0,the company's pay to the day is charged by the order
 LEVY_RAISE,metric:strategic:-20:supplies for training the standing ranks,1,training supplies beside the gold
-BUILD_ECONOMIC,opinion:steward:-1:the treasury frets over the outlay,0,
+BUILD_ECONOMIC,opinion:steward:-1:the Steward frets over the outlay,0,
 SPY_MISSION,attribute:you:prestige:-1:whispers about the crown's whisperers,0,
 COUNCIL_CONSULT,none,0,a question is not an order
 COUNCIL_DEBATE_RULE,attribute:you:influence:-1:a ruling spends the crown's authority,0,

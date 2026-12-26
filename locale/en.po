@@ -1544,6 +1544,9 @@ msgstr "Regard"
 msgid "card.field.regiments"
 msgstr "Regiments"
 
+msgid "card.field.road"
+msgstr "Road"
+
 msgid "card.field.seat"
 msgstr "Seat"
 
@@ -1845,6 +1848,12 @@ msgstr "SEND A GIFT OF {gold} GOLD"
 msgid "card.order.relief"
 msgstr "Grant the people a relief: {gold} gold, contentment {points_signed}, once in {months} months"
 
+msgid "card.order.road"
+msgstr "ROAD — {price} gold"
+
+msgid "card.order.road_full"
+msgstr "BUILD A ROAD — {price} gold from your own purse. The crown's manors in {province} bring you {gain} gold more a month."
+
 msgid "card.order.seat"
 msgstr "Ask {character} · {gold} gold"
 
@@ -1902,6 +1911,12 @@ msgid "card.realm.tribute"
 msgid_plural "card.realm.tribute"
 msgstr[0] "{gold} gold a month, {n} month left"
 msgstr[1] "{gold} gold a month, {n} months left"
+
+msgid "card.road.stands"
+msgstr "{gold} gold a month, since {tick}"
+
+msgid "card.road.would_bring"
+msgstr "None. It would bring {gold} gold a month"
 
 msgid "card.serving"
 msgid_plural "card.serving"
@@ -2061,6 +2076,9 @@ msgstr "Quartered in {province}"
 msgid "card.tip.quartered_on"
 msgstr "Quartered on {ground_lower}"
 
+msgid "card.tip.road"
+msgstr ", {gold} of it thanks to the road"
+
 msgid "card.tip.seat"
 msgstr "Seat — the town of {town} stands in it"
 
@@ -2080,7 +2098,7 @@ msgid "card.tip.tariff"
 msgstr ", {gold} of it the town's tariff"
 
 msgid "card.tip.tax"
-msgstr "Tax — {gold} gold a month{tariff}"
+msgstr "Tax — {gold} gold a month{tariff}{road}"
 
 msgid "card.tip.terrain"
 msgstr "Terrain — {what}"
@@ -4967,7 +4985,6 @@ msgstr "Set or end a tribute to a foreign realm"
 msgid "data.action.workshop_rate.label"
 msgstr "Set a war workshop's rate"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.arc_stage.half_brother.1.reason"
 msgstr "the king was told that Duke Tomas has friends who talk"
 
@@ -5019,7 +5036,6 @@ msgstr "There is a plan to take the crown from you, and your brother is at the h
 msgid "data.arc_text.half_brother.grumbling.help.1.text"
 msgstr "He gathers people who hold something against you. Keep the lords and your ministers content, and keep the promises you have made to him."
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.arc_text.half_brother.grumbling.stands.1.text"
 msgstr "Your brother Duke Tomas still thinks that the crown should have been his, and he says so to the people he dines with. So far it is only talk."
 
@@ -11549,7 +11565,6 @@ msgstr "the best evidence in the kingdom spent on wages"
 msgid "data.chapter_choice.war_05.spend.label"
 msgstr "Break the seal, and pay the army with it"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.company.ravens.label"
 msgstr "The Raven Company"
 
@@ -13640,6 +13655,7 @@ msgstr "Intelligence"
 msgid "data.ledger_lens.war.label"
 msgstr "War"
 
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.ledger_link.acquaintance.verb"
 msgstr "knows"
 
@@ -13973,7 +13989,6 @@ msgstr "saw"
 msgid "data.ledger_link.witnessed.verb_other"
 msgstr "saw {other}"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.ledger_link.works.verb"
 msgstr "work"
 
@@ -14235,7 +14250,7 @@ msgid "data.order_cost.battle_task_cancel.cost.0"
 msgstr "the marshal prepares a unit task cancellation"
 
 msgid "data.order_cost.build_economic.cost.0"
-msgstr "the treasury frets over the outlay"
+msgstr "the Steward frets over the outlay"
 
 msgid "data.order_cost.character_confide.cost.0"
 msgstr "a king who confides shows his need"
@@ -16685,9 +16700,6 @@ msgstr "Your gold"
 msgid "data.world_field.metrics_peasant_contentment.label"
 msgstr "Peasant contentment"
 
-msgid "data.world_field.metrics_road_income_bonus.label"
-msgstr "Road income"
-
 msgid "data.world_field.metrics_strategic.label"
 msgstr "Strategic goods"
 
@@ -18212,6 +18224,9 @@ msgstr "What counts most with {character}"
 msgid "letter.label.joined"
 msgstr "Joined"
 
+msgid "letter.label.kin_let_go"
+msgstr "Why"
+
 msgid "letter.label.last_days"
 msgstr "The last arrives in (days)"
 
@@ -18743,6 +18758,9 @@ msgstr "is slow to answer a summons"
 msgid "letter.text.inquiry_why"
 msgstr "{reason} ({change_signed})"
 
+msgid "letter.text.kin_let_go"
+msgstr "The party the king held {character} against is no more. There is nobody left to hold them for, and the guards have been sent away."
+
 msgid "letter.text.person"
 msgstr "{character}"
 
@@ -18824,6 +18842,9 @@ msgstr "{character} and {character_to} have become friends"
 
 msgid "letter.title.inquiry"
 msgstr "The Spymaster: on {character}"
+
+msgid "letter.title.kin_let_go"
+msgstr "{character} is free"
 
 msgid "letter.title.king_report"
 msgstr "Battle report"
@@ -19240,44 +19261,44 @@ msgid "map.good.wood.label"
 msgstr "Wood"
 
 msgid "map.hazard.bingmorean_fault.label"
-msgstr "Bingmorean Fault"
+msgstr "Belovar Landslip"
 
 msgid "map.hazard.botfordan_avalanche.label"
-msgstr "Botfordan Avalanche"
+msgstr "Bokeley Avalanche"
 
 msgid "map.hazard.fadinginese_renegades.label"
-msgstr "Fadinginese Renegades"
+msgstr "Dubopol Outlaws"
 
 msgid "map.hazard.golden_dropsy.label"
-msgstr "Golden Dropsy"
+msgstr "Yellow Dropsy"
 
 msgid "map.hazard.hinckseytes_eruption.label"
-msgstr "Hinckseytes Eruption"
+msgstr "Schwarzbrunn Eruption"
 
 msgid "map.hazard.mertonan_proselytism.label"
-msgstr "Mertonan Proselytism"
+msgstr "Dunsbury Preaching"
 
 msgid "map.hazard.salsean_fault.label"
-msgstr "Salsean Fault"
+msgstr "Brampley Landslip"
 
 msgid "map.hazard.thatcham_flood.label"
-msgstr "Thatcham Flood"
+msgstr "Virange Flood"
 
 msgid "map.hazard.unknown_plague.label"
-msgstr "Unknown Plague"
+msgstr "Spotted Fever"
 
 msgid "map.hazard.watch_tsunami.label"
-msgstr "Watch Tsunami"
+msgstr "Plavograd Sea Flood"
 
 msgid "map.hazard.watchian_renegades.label"
-msgstr "Watchian Renegades"
+msgstr "Malinsk Outlaws"
 
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "map.hazard.wighamnian_raid.label"
-msgstr "Wighamnian Raid"
+msgstr "Rittershaven Raid"
 
 msgid "map.hazard.wighamnian_revolters.label"
-msgstr "Wighamnian Revolters"
+msgstr "Rothwell Rebels"
 
 msgid "map.province_form.barony"
 msgstr "{name} Barony"
@@ -20655,6 +20676,18 @@ msgstr "This request id already names another unit task."
 msgid "order.refused.request_id_reused_warrant"
 msgstr "This request id already names another battlefield warrant."
 
+msgid "order.refused.road_no_manors"
+msgstr "The crown has no manors in {province} that a road would help"
+
+msgid "order.refused.road_purse_short"
+msgstr "Your own purse cannot afford a road in {province} ({price} gold)"
+
+msgid "order.refused.road_stands"
+msgstr "{province} has its road already"
+
+msgid "order.refused.road_where"
+msgstr "A road is built in one province of the realm, and that is none"
+
 msgid "order.refused.rush_no_building"
 msgstr "Name the work to hurry at {manor}"
 
@@ -21083,7 +21116,7 @@ msgid "order.tradeoff.build_granary"
 msgstr "Costs gold now; we stop losing harvests to rot."
 
 msgid "order.tradeoff.build_road"
-msgstr "Costs gold; trade moves quicker every tick after."
+msgstr "{price} gold from your own purse for a road in {province}; the crown's manors there bring you {gain} gold more a month."
 
 msgid "order.tradeoff.buy_grain"
 msgstr "{goods} civil goods into the stores, that much nearer to enough."
@@ -21221,7 +21254,7 @@ msgid "outcome.build.granary"
 msgstr "a royal granary stocked"
 
 msgid "outcome.build.road"
-msgstr "road improves trade"
+msgstr "the road in {province}: the crown's manors there bring {gold} gold more a month"
 
 msgid "outcome.carry.area_recall"
 msgstr "with a recall of the area task"
