@@ -1,7 +1,6 @@
 key,color,notes
-sphere_planned,#5A5550,a thing not yet built
+cluster_unknown,#5A5550,a cluster whose colour is not in this table
 thread_live,#E0BB6A,gold wire
-thread_planned,#6E6862,not yet built
 thread_aged,#B89A5A,a report yellowing with age
 loop_virtuous,#F2D27A,a virtuous loop running
 loop_vicious,#B0322A,a vicious loop running

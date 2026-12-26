@@ -62,7 +62,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> F
 	card.known = Intel.level(repo, state, about)
 	if b.is_port:
 		card.features.append("port")
-	card.features.append_array(b.features)
+	card.features.append_array(TownWalls.features_of(repo, state, code))
 	card.say("group", __town_word("map.town_group.", b.group))
 	card.say("type", __town_word("map.town_type.", b.type))
 	card.say("culture", culture.label if culture != null else b.culture_code)
@@ -89,7 +89,25 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> F
 		var controller := MapManors.controller_of(repo, state, province)
 		card.say("controlled_by", _holder(state, controller), house_page(repo, state, controller))
 	card.actions.append(MapObjects.spy_send_action(repo, state, card.center))
+	if state != null:
+		__say_wall(card, repo, state)
 	return card
+
+## The wall the crown pays for: how far it is or since when it stands, and, in an open town of the
+## realm's, the order for one with its price and its days.
+static func __say_wall(card: FactCard.Land, repo: DataRepository, state: GameState) -> void:
+	var town := card.code
+	var wall := TownWalls.in_building(state, town)
+	if wall != null:
+		card.say("wall", Msg.make("card.wall.rests" if Siege.at_town(state, town) != null else "card.wall.in_building",
+			{"days": wall.days_left()}))
+	elif state.town_walls.has(town):
+		card.say("wall", Msg.make("card.wall.stands", {"date": Calendar.date_of_day(state.town_walls[town].built)}))
+	elif not TownWalls.is_fortified(repo, state, town) and MapOwnership.town_holder(repo, state, town) == repo.resolve_realm("player_realm"):
+		var offer := OrderOffer.make("TOWN_WALL", {"town": town}, Msg.make("card.order.town_wall", {
+			"gold": Msg.grouped(int(repo.bal("town_wall_gold"))), "days": int(repo.bal("town_wall_days"))}))
+		ActionSystem.check_offers([offer], repo, state)
+		card.actions.append(offer)
 
 ## What the realm's town holds in its stores, what it buys at, the lines it
 ## feeds and how long the stores last them.

@@ -34,6 +34,14 @@ static func law_reach(repo: DataRepository, state: GameState, law: String, reach
 	return Missive.new("law", "truth", state.absolute_day(), MapManors.home_target(repo, state), title, facts)
 
 
+## The master of works' letter on the day a wall the crown paid for stands (TownWalls).
+static func wall_stands(state: GameState, town: String) -> Missive:
+	var facts: Array[Missive.Fact] = [
+		Missive.Said.new("wall", Msg.make("letter.label.wall_stands"), Msg.make("letter.text.wall_stands", {"town": town}))]
+	return Missive.new("wall", "truth", state.absolute_day(), MapTarget.burg(town),
+		Msg.make("letter.title.wall_stands", {"town": town}), facts)
+
+
 ## "<law>: <value>", as a message (the letter's screen words it).
 static func __law_said(_repo: DataRepository, law: String, value: String) -> Dictionary:
 	return Msg.make("law.said", {"law_label": law, "value_word": value})

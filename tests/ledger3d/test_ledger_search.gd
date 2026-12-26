@@ -50,12 +50,11 @@ func test_a_folded_manor_is_found_with_its_province() -> void:
 	assert_eq(String(hit[0]["kind"]), "manor")
 
 
-## Each kind the list writes is Chinese in the Chinese game: a type's own star, a thing not
-## yet built, and every instance by its type's name.
+## Each kind the list writes is Chinese in the Chinese game: a type's own star
+## and every instance by its type's name.
 func test_the_kinds_are_in_the_players_language() -> void:
 	var locale := TranslationServer.get_locale()
 	assert_eq(LedgerSearch.kind_of(repo, "type:gold"), "pool")
-	assert_eq(LedgerSearch.kind_of(repo, "type:faction"), "planned")
 	TranslationServer.set_locale("zh")
 	var latin := RegEx.create_from_string("[A-Za-z]")
 	var english := {}
@@ -63,10 +62,9 @@ func test_the_kinds_are_in_the_players_language() -> void:
 		if latin.search(String(e["kind"])) != null:
 			english[e["kind"]] = e["id"]
 	var gold := LedgerSearch.kind_of(repo, "type:gold")
-	var faction := LedgerSearch.kind_of(repo, "type:faction")
 	TranslationServer.set_locale(locale)
 	assert_eq(english, {}, "English kinds in the Chinese list")
-	assert_eq([gold, faction], ["储备", "尚未建成"])
+	assert_eq(gold, "储备")
 
 
 func test_a_prefix_ranks_before_a_substring_and_the_limit_holds() -> void:

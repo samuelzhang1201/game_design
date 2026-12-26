@@ -1,6 +1,6 @@
 section,label,fields,list,cards,notes
 holding,The Holding,held_by|controlled_by|seat|manors|stance,0,province|burg,"a province's or town's fields under short ruled headings instead of one long grid; fields are matched by their code (a regiment's: its stat's key; a fact with no code: its label's message key), in this order; a field no row names falls under no heading at the end"
-town,The Town,group|type|culture|features,0,burg,"what kind of place a town is; Features its glyphs (port, walls, market …), a field since AR-4 follow-up 3"
+town,The Town,group|type|culture|features|wall,0,burg,"what kind of place a town is; Features its glyphs (port, walls, market …), a field since AR-4 follow-up 3"
 people,The People,population|towns,0,province|burg,
 land,The Land,terrain|area|weather|road|hazard|changed_hands,0,province|burg,
 trade,Trade,production|wealth|treasury,0,province|burg,"what the place makes (its chief goods, art + name + units) and its purses"

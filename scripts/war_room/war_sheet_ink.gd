@@ -18,7 +18,7 @@ static func tier_of(town: Burg) -> int:
 
 ## `sheet` is the laid sheet's key (WarSheets.union) or a sheet index.
 static func cache_key(state: GameState, sheet: Variant) -> int:
-	return hash([sheet, state.province_owner.hash(), state.manor_province.hash()])
+	return hash([sheet, state.province_owner.hash(), state.manor_province.hash(), TownWalls.standing(state)])
 
 
 static func to_tex(r: Rect2, k: float, poly: PackedVector2Array) -> PackedVector2Array:
@@ -124,7 +124,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 			continue
 		var tier := tier_of(b)
 		var t := {"code": code, "at": (at - r.position) * k, "tier": tier, "label": b.label if tier >= name_tier else "",
-			"walls": b.has_walls(), "port": b.is_port}
+			"walls": TownWalls.has_walls(repo, state, code), "port": b.is_port}
 		t.merge(town_marks(repo, code))
 		t["name_dx"] = name_dx(repo, tier, px_k, sheet)
 		# a works glyph stands above the ring, a market's scales below it — clear
