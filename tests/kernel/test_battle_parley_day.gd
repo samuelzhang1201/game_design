@@ -56,9 +56,10 @@ func test_the_day_stops_on_the_parley_once_lines_stand() -> void:
 	assert_eq(engine.resolve_decision(s, String(decision["token"]), choice).status, "accepted")
 	assert_eq(engine.resolve_decision(s, String(decision["token"]), choice).status, "duplicate")
 	var done := engine.resolve_day(s)
-	while done.status == "blocked" and done.decision["kind"] != "parley":
+	assert_eq(done.decision.get("step"), "rite", "the king's own step comes last")
+	while done.status == "blocked" and done.decision.get("step") != decision["step"]:
 		var other: Dictionary = done.decision
-		var answer := Play.unattended_choice(f.repo, s, other)
+		var answer: String = "pass" if other["kind"] == "parley" else Play.unattended_choice(f.repo, s, other)
 		if answer == "":
 			answer = BattleEvents.commander_choice(f.repo, s, s.battle_events[String(other["token"])])
 		engine.resolve_decision(s, String(other["token"]), answer)
@@ -140,6 +141,7 @@ func test_merged_battle_keeps_its_duel_and_offers_no_second() -> void:
 	var choice := String(offer.decision["choices"][0])
 	var answer := BattleParley.choose(repo, s, String(offer.decision["token"]), choice)
 	assert_eq(answer.status, "accepted")
+	assert_eq(BattleParley.choose(repo, s, gone.talk.rites.pending.token, "pass").status, "accepted")
 	var rites := gone.talk.rites.clone() as BattleRite
 	BattleMerge.fold_battles(repo, s, survivor, gone)
 	assert_eq(s.battles.size(), 1)

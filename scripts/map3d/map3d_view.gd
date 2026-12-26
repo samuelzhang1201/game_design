@@ -158,7 +158,9 @@ func _fit_viewport() -> void:
 	_viewport.size = Vector2i(maxi(1, int(size.x * s)), maxi(1, int(size.y * s)))
 	if _ctx != null:
 		_ctx.cam.view_size = size
-	if _loaded:  # a shorter view reads a longer scale bar: take the new ceiling
+	# a shorter view reads a longer scale bar: take the new ceiling. A loaded view that enters a new
+	# screen is sized before its camera is in the tree; activate() fits it again.
+	if _loaded and _rig.is_inside_tree():
 		_rig.place(_ctx.cam.target, _ctx.cam.distance, _ctx.cam.yaw)
 	_update_line_scale()
 

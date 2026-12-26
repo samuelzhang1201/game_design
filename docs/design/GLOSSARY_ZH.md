@@ -106,6 +106,7 @@ placeholders and checks are in `docs/design/I18N.md`.
 | a flow (of the ledger), its books | 账目 | |
 | audit | 查账 | not 审计 |
 | LEDGER, ledger | 账簿 | |
+| CHRONICLE | 编年史 | the tab of the chapter's stories; the title screen uses the word for the reign itself |
 | civil goods / strategic goods | 民用物资 / 战略物资 | |
 
 ## Land and places

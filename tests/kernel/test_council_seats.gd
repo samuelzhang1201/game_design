@@ -16,6 +16,7 @@ func before_each() -> void:
 	data = SuiteData.repo()
 	state = SuiteData.campaign(data, 42)
 	state.tick = 14
+	state.council_phase_kept = CouncilPhase.GUIDED   # the council proposes orders for ever
 	state.metrics["treasury"] = 60000.0
 	state.metrics["grain"] = 60000.0
 	EventEffects.apply("leave_court:%s:gone" % state.council[SEAT], state, data)
