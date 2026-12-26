@@ -176,7 +176,8 @@ func test_the_fires_found_are_said_when_the_view_goes_on() -> void:
 	var layer := __layer_of(ctx, 30, 1)
 	var said: Array[int] = []
 	layer.opened.connect(func(fires: Array[Map3DTownFires.Fire]) -> void: said.append(fires.size()))
-	__frame(layer)
+	for i in 2:
+		__frame(layer)  # the walls' fires first, then the clear ground is asked for
 	ctx.clear_ground.finish()
 	__frame(layer)  # handed over in this one, begun in the next
 	for i in 3:
