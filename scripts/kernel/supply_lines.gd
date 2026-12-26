@@ -140,7 +140,7 @@ static func mark_ahead(repo: DataRepository, state: GameState, code: String, why
 	if reg == null:
 		return why
 	var at := Units.position_of(repo, state, reg)
-	var rear := KingSystem.origin(repo, state)
+	var rear := KingSystem.rear(repo, state)
 	for town: String in why:
 		if Msg.is_ok(why[town]) and is_ahead(repo, rear, at, MapManors.burg_px(repo, town)):
 			why[town] = Msg.make("order.refused.supply_ahead", {"town": town})
@@ -166,7 +166,7 @@ static func front_of(repo: DataRepository, state: GameState, code: String, town:
 	var reg := Units.row(repo, code, state)
 	if reg == null or not repo.burgs.has(town):
 		return false
-	return is_ahead(repo, KingSystem.origin(repo, state), Units.position_of(repo, state, reg),
+	return is_ahead(repo, KingSystem.rear(repo, state), Units.position_of(repo, state, reg),
 		MapManors.burg_px(repo, town), repo.bal("supply_front_resume_km") if broken else 0.0)
 
 
@@ -253,7 +253,7 @@ static func rear_sorted(why: Dictionary, km: Dictionary, to_capital: Dictionary)
 static func rear_order(repo: DataRepository, state: GameState, code: String, why: Dictionary) -> Array:
 	var km := {}
 	var to_capital := {}
-	var cap_px := KingSystem.origin(repo, state)
+	var cap_px := KingSystem.rear(repo, state)
 	for town: String in why:
 		km[town] = road_km(repo, road_px(repo, state, code, town))
 		to_capital[town] = MapManors.burg_px(repo, town).distance_to(cap_px)

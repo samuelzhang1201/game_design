@@ -45,7 +45,7 @@ Each province has weather in spells, by season and terrain. It slows couriers an
 
 ## Supply, hunger and conduct
 
-- Supplies are eaten a day at a time. A unit's home garrison tops up from its town, then the capital, then the crown's stock in the nearest towns; supply lines run along roads and lose a share to distance, hazards and enemy action. The war workshop turns goods into army stores.
+- Supplies are eaten a day at a time. A unit's home garrison tops up from its town, then the capital, then the crown's stock in the nearest towns; supply lines run along roads and lose a share to distance, hazards and enemy action. A line draws only on a town no farther from the capital than the column is, give or take `supply_ahead_km`, wherever the king rides; when the column turns back behind its town the line stands still until it is past it again. The war workshop turns goods into army stores.
 - A hungry column slows. On **enemy land**, the `plunder` law permits foraging; without it a unit forages anyway when supplies, morale or training fall below a line (desperate). Foraging strips the province's food for months, causes incidents, grievance and a Raided hazard; `no_havoc`, `protect_church`, `protect_women` soften it.
 - On **home land**, low morale, training and supplies, and pay two months behind (`ECONOMY_SYSTEM.md` §8), together cause **desertion**, scaled by the `desertion_penalty` law.
 
