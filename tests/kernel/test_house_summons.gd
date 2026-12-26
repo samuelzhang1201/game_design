@@ -18,7 +18,7 @@ func _regard(r: int) -> void:
 	assert_eq(HouseContract.regard(data, s, "Harrow"), r)
 
 func _four() -> Array:
-	var own := HouseLevies.regiments_of(data, s, "Harrow")
+	var own := HouseMen.regiments_of(data, s, "Harrow")
 	assert_gte(own.size(), 4)
 	return own.slice(0, 4)
 
@@ -114,7 +114,7 @@ func test_by_default_a_regiment_on_a_towns_seat_stays() -> void:
 	assert_eq(ArmySeats.seated_in(data, s, code), town)
 	var sent: Array = HouseSummons.answer(data, s, "Harrow", []).sent
 	assert_false(code in sent)
-	assert_eq(sent.size(), HouseLevies.regiments_of(data, s, "Harrow").filter(
+	assert_eq(sent.size(), HouseMen.regiments_of(data, s, "Harrow").filter(
 		func(c: String) -> bool: return ArmySeats.seated_in(data, s, c) == "").size())
 
 ## --- the order ---
@@ -141,9 +141,9 @@ func test_the_summons_rides_and_is_answered_on_arrival() -> void:
 	var summons := s.houses["Harrow"].summons
 	assert_eq(summons.answer, "all")
 	assert_eq(summons.answered_day, s.absolute_day())
-	for code: String in HouseLevies.regiments_of(data, s, "Harrow"):
+	for code: String in HouseMen.regiments_of(data, s, "Harrow"):
 		if ArmySeats.seated_in(data, s, code) == "":
-			assert_true(HouseLevies.is_kings(data, s, code), code)
+			assert_true(HouseMen.is_kings(data, s, code), code)
 	var letters := s.missives.filter(func(m: Missive) -> bool: return m.kind == "summons")
 	assert_eq(letters.size(), 1)
 	var keys: Array = letters[0].facts.map(func(f: Missive.Fact) -> String: return f.key)
@@ -203,7 +203,7 @@ func test_a_house_that_lost_its_land_refuses_with_its_score() -> void:
 
 func test_a_summons_again_leaves_a_serving_regiment_as_it_is() -> void:
 	_regard(5)
-	var code := String(HouseLevies.regiments_of(data, s, "Harrow").filter(
+	var code := String(HouseMen.regiments_of(data, s, "Harrow").filter(
 		func(c: String) -> bool: return ArmySeats.seated_in(data, s, c) == "")[0])
 	var since := s.absolute_day() - 3
 	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(since)
@@ -252,8 +252,8 @@ func test_gold_worth_a_tenth_of_the_yearly_tax_adds_ten_and_shows_the_answer_fir
 	assert_eq(sys.validate(_counter(offer), s), Msg.ok())
 	sys.execute(_counter(offer), s)
 	assert_eq(s.houses["Harrow"].memory, memory + 10)
-	assert_true(HouseLevies.is_kings(data, s, String(four[2])), "sent on the new answer")
-	assert_false(HouseLevies.is_kings(data, s, String(four[3])))
+	assert_true(HouseMen.is_kings(data, s, String(four[2])), "sent on the new answer")
+	assert_false(HouseMen.is_kings(data, s, String(four[3])))
 	assert_lt(float(s.metrics["treasury"]), treasury - float(gold) + 1.0 + float(s.houses["Harrow"].summons.shield_gold))
 
 func test_a_counter_that_lifts_the_answer_to_all_late_sends_the_rest_and_returns_the_shield() -> void:
@@ -266,7 +266,7 @@ func test_a_counter_that_lifts_the_answer_to_all_late_sends_the_rest_and_returns
 	ActionSystem.new(data).execute(_counter({"offer": "forgive"}), s)
 	assert_eq(s.houses["Harrow"].summons.answer, "all_late", "-10 and the most forgiving gives")
 	for code: String in four.slice(0, 2):
-		assert_true(HouseLevies.is_kings(data, s, code), code)
+		assert_true(HouseMen.is_kings(data, s, code), code)
 	for code: String in four.slice(2):
 		assert_eq(s.regiments[code].house_service.service.from_day, s.absolute_day() + 15, code)
 	assert_eq(s.houses["Harrow"].summons.shield_gold, 0)
@@ -280,9 +280,9 @@ func test_gold_counts_twenty_at_most_and_a_manor_thirty() -> void:
 	var best := -1
 	var value := 0.0
 	for cell: int in MapManors.manors_of_house(data, s, crown):
-		if MapManors.base_value_of(data, s, cell) > value:
+		if ManorPrice.base_value_of(data, s, cell) > value:
 			best = cell
-			value = MapManors.base_value_of(data, s, cell)
+			value = ManorPrice.base_value_of(data, s, cell)
 	assert_ne(best, -1)
 	var worth := HouseSummons.counter_worth(data, s, "Harrow", {"offer": "manor", "manor": best})
 	assert_eq(worth, mini(int(value) * 100 / _year_tax(), 30))
@@ -423,7 +423,7 @@ func test_a_number_among_the_regiments_is_refused_not_a_crash() -> void:
 
 func test_a_summons_with_no_one_to_ask_is_refused() -> void:
 	var today := s.absolute_day()
-	for code: String in HouseLevies.regiments_of(data, s, "Harrow"):
+	for code: String in HouseMen.regiments_of(data, s, "Harrow"):
 		Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(today + 15)
 	var sys := ActionSystem.new(data)
 	var want := Msg.make("order.refused.none_to_summon", {"house": "Harrow"})
@@ -434,7 +434,7 @@ func test_a_summons_with_no_one_to_ask_is_refused() -> void:
 
 ## Harrow's first regiment on no town's seat.
 func _unseated() -> String:
-	return String(HouseLevies.regiments_of(data, s, "Harrow").filter(
+	return String(HouseMen.regiments_of(data, s, "Harrow").filter(
 		func(c: String) -> bool: return ArmySeats.seated_in(data, s, c) == "")[0])
 
 func test_while_the_summons_rides_the_refusal_names_the_day_it_reopens() -> void:

@@ -317,7 +317,7 @@ func test_the_kernels_winner_wins_on_the_field() -> void:
 	repo.balance["battle_standoff_days"] = 1
 	repo.balance["parley_min_fit_men"] = 300  # the fixture's foe is 306 men
 	var formed := {}
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for code: String in battle.side(side).units:
 			formed[code] = state.absolute_day()
 	battle.ground.formed_day = formed

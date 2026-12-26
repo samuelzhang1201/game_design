@@ -75,10 +75,10 @@ func test_the_courier_carries_the_waypoints_and_delivers_the_route() -> void:
 	var order: CourierOrder.March = s.couriers[0].first()
 	var wm := MapCoords.pack_to_metres(repo, rt["wp"])
 	assert_eq(order.waypoints_m, [[wm.x, wm.y]], "whole metres on the courier")
-	var promised := CourierSystem.days_to_arrival(repo, s, code)
-	assert_eq(promised, CourierSystem.arrival_days(repo, s, code, rt["to"], Vector2(-1, -1), -1, [rt["wp"]]),
+	var promised := MarchForecast.days_to_arrival(repo, s, code)
+	assert_eq(promised, MarchForecast.arrival_days(repo, s, code, rt["to"], Vector2(-1, -1), -1, [rt["wp"]]),
 		"the arrival read off a riding order counts its route")
-	assert_gte(promised, CourierSystem.arrival_days(repo, s, code, rt["to"]), "never shorter than the straight line")
+	assert_gte(promised, MarchForecast.arrival_days(repo, s, code, rt["to"]), "never shorter than the straight line")
 	var engine := TickEngine.new(repo)
 	for i in int(repo.bal("courier_max_days")) + 1:
 		if s.couriers.is_empty():
@@ -108,7 +108,7 @@ func test_a_draft_keeps_its_waypoints_and_its_load() -> void:
 	var d := WarDraft.march(repo, rt["to"], [rt["wp"]])
 	d.carry(other)
 	WarDrafts.plant(s, code, d)
-	d = WarDrafts.of(s, code)
+	d = WarDraft.of(s, code)
 	var wm := MapCoords.pack_to_metres(repo, rt["wp"])
 	assert_eq(d.waypoints_m, [wm] as Array[Vector2i])
 	assert_eq(d.carry_days, other)
@@ -124,4 +124,4 @@ func test_a_draft_keeps_its_waypoints_and_its_load() -> void:
 	assert_eq(WarDrafts.orders_of(repo, s, code, straight).size(), 1, "the load it already carries is no order")
 	assert_false(straight.to_dict().has("waypoints_m"), "a straight draft keeps none")
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-	assert_eq(WarDrafts.of(back, code).waypoints_m, [wm] as Array[Vector2i], "a draft's route survives the save")
+	assert_eq(WarDraft.of(back, code).waypoints_m, [wm] as Array[Vector2i], "a draft's route survives the save")

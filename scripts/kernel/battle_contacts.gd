@@ -97,11 +97,11 @@ static func halt(state: GameState, code: String, toward := Vector2i(-1, -1)) -> 
 ## holding its own allegiance, else the free one; "" when neither fits.
 static func side_for(state: GameState, b: Battle, code: String) -> String:
 	var foe := Units.is_foe(state, code)
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for c: Variant in b.side(side).units:
 			if Units.is_foe(state, String(c)) == foe:
 				return side
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		if (b.side(side).units as Array).is_empty():
 			return side
 	return ""
@@ -114,7 +114,7 @@ static func side_for(state: GameState, b: Battle, code: String) -> String:
 ## any (BattleBreak.worn), a side that is beaten, and one without room (`has_room`). A joiner halts, and takes an empty cell (BattleDeployment.lay_out).
 static func join(repo: DataRepository, state: GameState, battle_id: int, code: String, side: String) -> bool:
 	var b := Battle.edit_of(state, battle_id)
-	if b == null or not side in BattleSystem.SIDES or Units.record(state, code) == null \
+	if b == null or not side in Battle.SIDES or Units.record(state, code) == null \
 			or b.pending_round != null:
 		return false
 	if Battle.of(state, code) != null or side_for(state, b, code) != side \
@@ -201,7 +201,7 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 	var crown_sieges := state.sieges.values().any(func(r: Siege) -> bool: return not r.units.is_empty())
 	var invest: Dictionary = {}   # p -> the town it besieges while the flag is down
 	var storm: Dictionary = {}    # p -> the town it storms today
-	var guards: Dictionary = {}   # town -> its defenders (SiegeSystem.defenders_of)
+	var guards: Dictionary = {}   # town -> its defenders (ArmyGround.defenders_of)
 	# A refused contact (no way between the two, a full side) is not tried again while nothing
 	# it read has changed: the scan runs every tactical substep.
 	var refused: Dictionary = {}   # "p|f" -> what this scan's refusals read (_contact_sig)
@@ -209,8 +209,8 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 	var read: Dictionary = {}      # code -> what an attempt reads of that unit (_unit_sig)
 	if crown_sieges:
 		for pc: Variant in mine:
-			invest[pc] = SiegeSystem.investing(repo, state, String(pc))
-			storm[pc] = SiegeSystem.storming(repo, state, String(pc))
+			invest[pc] = SiegeGround.investing(repo, state, String(pc))
+			storm[pc] = SiegeGround.storming(repo, state, String(pc))
 	# Most pairs stand far apart: one glance passes them over. A crown siege reads its
 	# record, not the distance, so then every pair is read in full.
 	var near := {}   # _near_bounds, laid again after a contact acted on
@@ -236,7 +236,7 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 				var sieged := String(invest[pc]) if String(invest[pc]) != "" else String(storm[pc])
 				if sieged != "":
 					if not guards.has(sieged):
-						guards[sieged] = SiegeSystem.defenders_of(repo, state, sieged)
+						guards[sieged] = ArmyGround.defenders_of(repo, state, sieged)
 					if f in (guards[sieged] as Array):
 						if String(invest[pc]) != "":
 							continue    # the besieger waits for its assault
@@ -399,10 +399,10 @@ static func _reinforce(repo: DataRepository, state: GameState, codes: Array, rea
 static func _siege_posts(repo: DataRepository, state: GameState) -> Dictionary:
 	var out := {}
 	for id: String in state.sieges:
-		var besiegers := SiegeSystem.stationed(repo, state, id)
+		var besiegers := SiegeGround.stationed(repo, state, id)
 		if besiegers.is_empty():
 			continue
-		for code: String in besiegers + SiegeSystem.defenders_of(repo, state, state.sieges[id].town):
+		for code: String in besiegers + ArmyGround.defenders_of(repo, state, state.sieges[id].town):
 			out[code] = true
 	return out
 
@@ -422,7 +422,7 @@ static func _holds_the_line(state: GameState, unit: String) -> bool:
 static func _fields_sig(repo: DataRepository, state: GameState) -> int:
 	var units: Array = []
 	for b: Battle in state.battles:
-		for side: String in BattleSystem.SIDES:
+		for side: String in Battle.SIDES:
 			for code: Variant in b.side(side).units:
 				units.append(_unit_sig(repo, state, String(code)))
 	var fields := state.battles.map(func(b: Battle) -> int: return b.fingerprint())
@@ -452,7 +452,7 @@ static func join_event(repo: DataRepository, state: GameState, b: Battle, code: 
 ## A host's commander meets the foe as he will look at the fight every morning (EnemyAnswer): he
 ## attacks if he would take it, else he holds.
 static func _contact_doctrine(repo: DataRepository, state: GameState, b: Battle) -> void:
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		var actor := String(b.side(side).units[0])
 		if Units.is_foe(state, actor):
 			var host := Units.record(state, actor).host
@@ -482,7 +482,7 @@ static func contact_skeleton_candidate(repo: DataRepository, state: GameState, p
 		"rounds": 0, "place_x_m": place.x, "place_y_m": place.y, "town": town})
 	b.att.order = null
 	b.def.order = null
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		var actor := String(b.side(side).units[0])
 		var entry := Units.record(state, actor)
 		var kind := String(entry.extra.get("battle_plan", "hold"))
@@ -512,7 +512,7 @@ static func start_battle(repo: DataRepository, state: GameState, p: String, f: S
 		return false
 	state.foe_next_id += 1
 	state.battles.append(b)
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for member: String in b.side(side).units:
 			if not BattleBreak.worn(repo, state, member):   # his flight is no loss to the friends beside him
 				BattleBreak.bring(b, side, member)
@@ -559,35 +559,6 @@ static func _decline(state: GameState, p: String, f: String, b: Battle, reason: 
 	events.append({"kind": "declined", "battle_id": -1, "att": b.att.codes(), "def": b.def.codes(),
 		"fighters": fighters,
 		"town": b.town, "place_x_m": b.at().x, "place_y_m": b.at().y, "reason": reason})
-
-
-## The day's battles: contacts, then one round for every battle in id
-## order, then who leaves and which battles end; then today's delivered
-## stances take hold. Returns the day's events, for the battle report:
-## {kind: "start", battle_id, att, def, town, place_x_m, place_y_m},
-## {kind: "join", battle_id, code, side},
-## {kind: "declined", ...} (`_decline`),
-## {kind: "round", battle_id, round, att_power, def_power, odds, roll, eff, tier
-##  (the day's one outcome, BattlePairs.verdict), pairs (each fight resolved, BattlePairs.resolve),
-##  results (apply_round's), left [{code, side, why}], att, def (who fought it,
-##  before anyone left), town, place_x_m, place_y_m} and
-## {kind: "end", battle_id, why ("rout_attacker" / "rout_defender" / "emptied" /
-##  "rounds": a draw / "withdrawn": the foes' host went home / "truce", "terms_foe",
-##  "terms_crown": the envoys agreed, BattleEnvoys.ENDS), winner ("att" / "def" / ""), att, def (the survivors), rounds,
-##  town, place_x_m, place_y_m}.
-static func prepare_day(repo: DataRepository, state: GameState) -> Array:
-	var events: Array = []
-	for battle: Battle in Battle.edit_all(state):
-		BattleRules.freeze(repo, state, battle)
-		BattleFormation.ensure(battle)
-		BattleDeployment.deploy_day(repo, state, battle)
-	events.append_array(BattleMerge.day(repo, state))
-	BattleRetreat.withdraw_homeward(repo, state, events)
-	SiegeStorm.day(repo, state, events)
-	detect(repo, state, events)
-	for battle: Battle in Battle.edit_all(state):
-		SiegeStorm.close_in(repo, state, battle)
-	return events
 
 
 ## Contact discovery after another substep never repeats daily withdrawals.

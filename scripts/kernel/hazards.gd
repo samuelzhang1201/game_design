@@ -115,7 +115,7 @@ static func reach_px(repo: DataRepository, state: GameState, id: String) -> Rect
 
 ## In the crown's realm every hazard is known; abroad only a public kind.
 static func known(repo: DataRepository, state: GameState, id: String) -> bool:
-	if Intel.dev_all:
+	if DevMode.on:
 		return true
 	var h := state.hazards[id]
 	if kind_of(repo, h.kind).public:
@@ -173,45 +173,6 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array:
 		var h := state.hazards[id]
 		if h.end == state.tick and known(repo, state, id):
 			news.append(Msg.make("hazard.news.over", {"hazard": h.label}))
-	return news
-
-
-## The month's toll on the crown's land regiments standing in an active
-## hazard: its kind's wounds_permille of the fit heads (whole, never past the
-## headcount) and its morale, each reported with its reason. Code order. The
-## news are messages.
-static func settle_regiments(repo: DataRepository, state: GameState) -> Array:
-	var news: Array = []
-	var codes: Array = state.regiments.keys()
-	codes.sort()
-	for c in codes:
-		var code := String(c)
-		var reg := Units.row(repo, code, state)
-		if reg == null or reg.is_naval or not state.military_rosters.has(code):
-			continue
-		for id: String in at_point(repo, state, Units.position_of(repo, state, reg)):
-			var marker := "hazard:" + code + ":" + id
-			if int(state.conduct_marks.get(marker, -1)) == state.tick:
-				continue
-			var h := state.hazards[id]
-			var k := kind_of(repo, h.kind)
-			var fit := ArmySystem.fit_count(repo, state, code)
-			@warning_ignore("integer_division")  # whole heads
-			var lost := fit * k.wounds_permille / 1000
-			if lost > 0:
-				var result := MilitaryRoster.transfer_units(repo, state, "hazard:%d:%s:%s" % [state.tick, code, id],
-					[MenMove.OfUnit.new(code, "fit", "wounded", lost)], Msg.make("army.personnel.hazard_wounds", {"hazard": h.label}))
-				if not result.is_ok():
-					continue
-				# a hazard we do not know is felt, never named
-				var what := Msg.make("hazard.news.the", {"hazard": h.label}) if known(repo, state, id) \
-					else Msg.make("hazard.news.trouble")
-				news.append(Msg.make("hazard.news.wounds", {"regiment": code, "lost": lost, "what": what}))
-			state.conduct_marks[marker] = state.tick
-			# the month's drift toward the supply mark gives back more than this
-			# takes, so the regiment is HELD lower while it stands here: no news
-			var entry := Regiment.edit_of(state, code)
-			entry.morale = clampi(entry.morale + k.morale, 0, 100)
 	return news
 
 

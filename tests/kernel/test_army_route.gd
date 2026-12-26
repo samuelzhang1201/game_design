@@ -91,7 +91,7 @@ func test_the_column_walks_its_route_leg_by_leg() -> void:
 	entry.dest_y_m = dest.y
 	entry.march.route_m = [[corner.x, corner.y], [dest.x, dest.y]]
 	entry.march.waypoints_m = [[corner.x, corner.y]]
-	assert_eq(ArmyRoute.days_out(repo, s, code), 3, "2a = about 3 S: three days")
+	assert_eq(MarchForecast.days_out(repo, s, code), 3, "2a = about 3 S: three days")
 	assert_eq(ArmyRoute.heading_of(repo, s, code), Vector2.RIGHT, "it faces its first leg")
 	assert_eq(ArmyMarch.march_day(repo, s), [])
 	assert_eq(_here_m(s, code), h + Vector2i(big, 0), "day 1: S along the first leg")
@@ -114,11 +114,11 @@ func test_march_days_along_a_route_are_the_days_it_walks() -> void:
 	var h := _here_m(s, code)
 	var wp := h + Vector2i(40_000, 60_000)
 	var dest := h + Vector2i(90_000, 0)
-	var promised := ArmyRoute.march_days_between(repo, s, code, _px(h), _px(dest), -1, [_px(wp)])
-	var straight := ArmyRoute.march_days_between(repo, s, code, _px(h), _px(dest))
+	var promised := MarchForecast.march_days_between(repo, s, code, _px(h), _px(dest), -1, [_px(wp)])
+	var straight := MarchForecast.march_days_between(repo, s, code, _px(h), _px(dest))
 	assert_gt(promised, straight, "the bent road is the longer")
 	ArmyRoute.set_march(repo, s, code, _px(dest), [_px(wp)])
-	assert_eq(ArmyRoute.days_out(repo, s, code), promised, "days out reads the stored route")
+	assert_eq(MarchForecast.days_out(repo, s, code), promised, "days out reads the stored route")
 	var walked := 0
 	while ArmyRoute.order_of(repo, s, code) == ArmySystem.ORDER_MARCH and walked < 400:
 		walked += 1
@@ -153,8 +153,8 @@ func test_a_load_marches_at_its_own_pace() -> void:
 		"no load given is the standing order's")
 	var h := _here_m(s, code)
 	var far := _px(h + Vector2i(200_000, 0))
-	assert_gt(ArmyRoute.march_days_between(repo, s, code, _px(h), far, -1, [], 30),
-		ArmyRoute.march_days_between(repo, s, code, _px(h), far, -1, [], 10), "the heavy train is the slower")
+	assert_gt(MarchForecast.march_days_between(repo, s, code, _px(h), far, -1, [], 30),
+		MarchForecast.march_days_between(repo, s, code, _px(h), far, -1, [], 10), "the heavy train is the slower")
 
 
 func test_a_halt_drops_the_route() -> void:

@@ -191,10 +191,10 @@ func test_the_days_promised_are_the_days_walked_round_it() -> void:
 	var g := _pack_grid(s, code)
 	var h := _here_m(s, code)
 	var dest := h + Vector2i(6 * g.cell_m, 0)
-	var promised := ArmyRoute.march_days_between(repo, s, code, MapCoords.metres_to_pack(repo, h),
+	var promised := MarchForecast.march_days_between(repo, s, code, MapCoords.metres_to_pack(repo, h),
 		MapCoords.metres_to_pack(repo, dest))
 	MarchPath.use(repo, null)   # open country: the straight line
-	var straight := ArmyRoute.march_days_between(repo, s, code, MapCoords.metres_to_pack(repo, h),
+	var straight := MarchForecast.march_days_between(repo, s, code, MapCoords.metres_to_pack(repo, h),
 		MapCoords.metres_to_pack(repo, dest))
 	MarchPath.use(repo, g)
 	assert_gt(promised, straight, "the way round is longer")

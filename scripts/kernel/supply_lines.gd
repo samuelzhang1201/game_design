@@ -276,7 +276,7 @@ static func hostiles(repo: DataRepository, state: GameState) -> Array:
 
 
 ## A line whose regiment GARRISONS a town under siege (ArmyGround.garrison_town,
-## SiegeSystem.besieged) is cut by the besiegers only where its road (`route`,
+## SiegeGround.besieged) is cut by the besiegers only where its road (`route`,
 ## pack px; its line's road_px when empty) passes within siege_entry_reach_m of
 ## a CLOSED road entry of the town (SiegeBlockade; never the countryside or a
 ## sea entry; entry id order): {at (that entry's point, PACK px), by (the
@@ -284,7 +284,7 @@ static func hostiles(repo: DataRepository, state: GameState) -> Array:
 static func siege_cut(repo: DataRepository, state: GameState, code: String,
 		route := PackedVector2Array()) -> Dictionary:
 	var held := ArmyGround.garrison_town(repo, state, code)
-	if held == "" or not SiegeSystem.besieged(repo, state, held):
+	if held == "" or not SiegeGround.besieged(repo, state, held):
 		return {}
 	if route.is_empty() and line(state, code) != null:
 		route = road_px(repo, state, code, town_of(state, code))
@@ -300,7 +300,7 @@ static func siege_cut(repo: DataRepository, state: GameState, code: String,
 		var p := MapCoords.metres_to_pack(repo, Vector2i(int(en.x_m), int(en.y_m)))
 		for i in range(1, route.size()):
 			if Geometry2D.get_closest_point_to_segment(p, route[i - 1], route[i]).distance_to(p) <= reach:
-				var host := SiegeSystem.lead_of(repo, state, held)
+				var host := SiegeGround.lead_of(repo, state, held)
 				var kingdom := ""
 				for c: String in HostMind.regiments_of(state, host):
 					kingdom = Units.realm_of(repo, c, state)
@@ -512,7 +512,7 @@ static func fed_from_words(repo: DataRepository, from: String) -> Variant:
 ## A land regiment standing in a realm town is topped up to its carried load each day, free of
 ## cartage and road, from: its own town (crown, lord, the houses' stock bought); then the depot
 ## (crown, lord); then the CROWN's stock of the other realm towns, nearest first — but a
-## town under siege (SiegeSystem.besieged) feeds its garrison from its own stores alone. Nothing
+## town under siege (SiegeGround.besieged) feeds its garrison from its own stores alone. Nothing
 ## past its own town is bought. The first day its town falls short returns a `town_dry` event
 ## {depot, realm: the other towns were drawn}, said once until its town fills it again
 ## (`supply_dry`);
@@ -536,7 +536,7 @@ static func _refill_in_town(repo: DataRepository, state: GameState, code: String
 	if room <= 0:
 		return {}
 	entry = Regiment.edit_of(state, code)
-	var family := HouseLevies.house_of(repo, state, code)
+	var family := HouseMen.house_of(repo, state, code)
 	var serving := entry.house_service.service != null
 	if not serving and family != MapManors.crown(state) \
 			and MapManors.controller_of(repo, state, repo.burgs[held].province_code) == family:
@@ -553,7 +553,7 @@ static func _refill_in_town(repo: DataRepository, state: GameState, code: String
 	if rest <= 0:
 		_wet(state, code)
 		return {}
-	if SiegeSystem.besieged(repo, state, held):
+	if SiegeGround.besieged(repo, state, held):
 		return {}   # the besiegers let nothing in: the garrison eats what it carries
 	var dep := TownStores.depot(repo, state)
 	var got := 0

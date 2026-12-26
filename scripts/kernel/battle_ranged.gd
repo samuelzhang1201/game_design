@@ -38,7 +38,7 @@ static func shooting(repo: DataRepository, state: GameState, battle: Battle, rea
 		var cell := BattleLines.cell_of(battle, code)
 		return int(cell["line"]) == BattleCells.SECOND and BattleLines.is_shooter(repo, state, code) \
 			and not battle.ground.reserves.has(code) \
-			and (not flat(repo, state, code) or __lane_open(battle, BattleRules.side_of(battle, code), code)))
+			and (not flat(repo, state, code) or __lane_open(battle, Battle.side_of(battle, code), code)))
 
 
 ## Whether a flat shot has a way to the foe: no friend with a cell in the gun's file or beside it is
@@ -57,7 +57,7 @@ static func defends(repo: DataRepository, state: GameState, battle: Battle, code
 		return false
 	var foes: Array = []
 	if battle.town != "":
-		foes = battle.side("def" if BattleRules.side_of(battle, code) == "att" else "att").units.filter(func(foe: String) -> bool:
+		foes = battle.side("def" if Battle.side_of(battle, code) == "att" else "att").units.filter(func(foe: String) -> bool:
 			return BattleCells.touch(repo, Units.at_m(repo, state, code), Units.at_m(repo, state, foe)))
 	elif battle.ground.joined_day >= 0:
 		foes = [BattleLines.opposite(battle, code)]

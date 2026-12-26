@@ -4,9 +4,7 @@ extends RefCounted
 ## TRUE value and gets back what may be shown: exact for land the crown
 ## controls; else the newest report's estimate; else, in the player's own
 ## realm, a word; else (abroad) only who holds it, the stance and a wealth
-## word. DEV MODE (dev_all, set by GameRoot) sees everything.
-
-static var dev_all := false
+## word. DEV MODE (DevMode.on) sees everything.
 
 ## The keys a
 ## manor's report may answer for its whole province.
@@ -19,7 +17,7 @@ const REPORT_WORDS := {"spy": "intel.source.spy", "audit": "intel.source.audit",
 
 
 static func level(repo: DataRepository, state: GameState, about: MapTarget) -> String:
-	if dev_all:
+	if DevMode.on:
 		return "full"
 	var realm := repo.resolve_realm("player_realm")
 	if about.kind == MapTarget.Kind.REGIMENT:
@@ -77,8 +75,8 @@ static func compute_wealth_tiers(repo: DataRepository, state: GameState) -> Dict
 	var codes := repo.provinces.keys()
 	codes.sort()
 	for c: String in codes:
-		var people := RealmEconomy.figure(repo, state, "economy.provinces.%s.rural_population" % c) \
-			+ RealmEconomy.figure(repo, state, "economy.provinces.%s.urban_population" % c)
+		var people := WorldFigures.whole(repo, state, "economy.provinces.%s.rural_population" % c) \
+			+ WorldFigures.whole(repo, state, "economy.provinces.%s.urban_population" % c)
 		if people <= 0:
 			continue
 		@warning_ignore("integer_division")  # gold per 1000 people, whole

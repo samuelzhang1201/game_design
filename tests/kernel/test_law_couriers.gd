@@ -205,11 +205,11 @@ func test_a_courier_to_a_lost_province_is_dropped() -> void:
 func test_a_law_courier_never_moves_a_columns_arrival() -> void:
 	var marcher := _march_one()
 	assert_ne(marcher, "")
-	var days := CourierSystem.days_to_arrival(repo, s, marcher)
+	var days := MarchForecast.days_to_arrival(repo, s, marcher)
 	LawDecrees.decree(repo, s, "plunder", "allow")
 	assert_true(s.couriers.any(func(c: Courier) -> bool: return c.target == marcher))
 	assert_true(CourierSystem.pending_for(s, marcher) == null, "a law courier is no march or halt")
-	assert_eq(CourierSystem.days_to_arrival(repo, s, marcher), days)
+	assert_eq(MarchForecast.days_to_arrival(repo, s, marcher), days)
 	var order_id := int(s.regiments[marcher].order_id)
 	_ride_all()
 	assert_eq(int(s.regiments[marcher].order_id), order_id, "a decree is no order to the column")

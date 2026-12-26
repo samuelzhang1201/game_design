@@ -210,7 +210,7 @@ static func capture(repo: DataRepository, state: GameState, taking: Capture) -> 
 				continue
 			var wounded := mini(source.wounded, count)
 			var batch := PrisonerBatch.taken(taking.id, cohort, source.realm, code, count, wounded, taking.battle_id, taking.reason)
-			batch.ransom_protected = BattleRules.binds(battle, "noble_ransom", "allow", state.absolute_day(), [code], cohort.unit_code)
+			batch.ransom_protected = Battle.binds(battle, "noble_ransom", "allow", state.absolute_day(), [code], cohort.unit_code)
 			if state.prisoner_batches.has(batch.id):
 				return Captured.not_done(Msg.diag("prisoner_system.capture_batch_id_already_exists"))
 			batches[batch.id] = batch
@@ -252,7 +252,7 @@ static func __source_refusal(repo: DataRepository, state: GameState, taking: Cap
 	if cohort.stage != "active" or Units.realm_of(repo, cohort.unit_code, state).is_empty() \
 			or not cohort.identity in ["commoner", "noble"] \
 			or not repo.provinces.has(cohort.source_province) \
-			or not cohort.source_population_field in MilitaryPopulation.FIELDS \
+			or not cohort.source_population_field in WorldField.PEOPLE \
 			or cohort.count_of(move.from) < move.count:
 		return Msg.diag("prisoner_system.capture_source_inactive_missing_insufficient", {"detail": move.cohort_id})
 	if not cohort.id in UnitRoster.cohort_ids_of(state, cohort.unit_code):

@@ -29,9 +29,9 @@ static func current(state: GameState, unit: String) -> UnitTask:
 
 ## Resolve received tasks through existing combat and withdrawal effects.
 static func combat_action(repo: DataRepository, state: GameState, battle: Battle, unit: String) -> UnitAction:
-	var side := BattleRules.side_of(battle, unit)
+	var side := Battle.side_of(battle, unit)
 	var fallback := BattleOrders.kind(battle, side)
-	var result := UnitAction.make(fallback, Msg.make("battle.reason.side_action", {"action": BattleOrders.word(repo, fallback)}))
+	var result := UnitAction.make(fallback, Msg.make("battle.reason.side_action", {"action": BattleOrderRule.word(repo, fallback)}))
 	var held := Units.record(state, unit)
 	var hold_battle := held.tie.living_hold_battle if held != null else -1
 	if hold_battle >= 0 and Battle.canonical(state, hold_battle) == battle.id:
@@ -72,7 +72,7 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Battle
 	var action := __action_of(repo, request)
 	if not action in ["attack", "charge", "hold", "retreat", "pursue"]:
 		return result
-	result = UnitAction.make("hold", Msg.make("battle.reason.task_received", {"task": BattleOrders.word(repo, request.task)}), request.id)
+	result = UnitAction.make("hold", Msg.make("battle.reason.task_received", {"task": BattleOrderRule.word(repo, request.task)}), request.id)
 	var target := request.target_unit
 	var legal := BattleRules.legal_actions(repo, state, battle.id, side, unit, target)
 	if not action in legal or not Units.can_fight(repo, state, unit) \
@@ -83,7 +83,7 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Battle
 			or ArmySystem.realm_of(repo, unit, state) != repo.resolve_realm("player_realm")):
 		result.reason = Msg.make("battle.reason.task_not_ours")
 		return result
-	if target != "" and (BattleRules.side_of(battle, target) != ("def" if side == "att" else "att") \
+	if target != "" and (Battle.side_of(battle, target) != ("def" if side == "att" else "att") \
 			or not Units.can_fight(repo, state, target) \
 			or Units.record(state, target).tie.captured):
 		result.reason = Msg.make("battle.reason.task_no_enemy")
@@ -112,7 +112,7 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Battle
 ## The foes that keep a unit from its flank: on the way to it, in another battle, those within
 ## contact of it; in the battle itself the one that stands face to face with it. The target is none.
 static func _interceptors(repo: DataRepository, state: GameState, battle: Battle, unit: String, request: UnitTask.Request) -> Array:
-	var side := BattleRules.side_of(battle, unit)
+	var side := Battle.side_of(battle, unit)
 	if side == "":
 		return []
 	var target := request.target_unit
@@ -140,7 +140,7 @@ static func flanking(repo: DataRepository, state: GameState, battle: Battle) -> 
 ## A fight of the day was fought: a unit whose task was the flank it struck there has made its
 ## contact, and never circles for it again.
 static func note_flank(state: GameState, pair: LinePair) -> void:
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for unit in pair.flank(side):
 			var task := current(state, unit)
 			if task == null or task.status != UnitTask.RECEIVED or not task.is_flank() \
@@ -218,7 +218,7 @@ static func _format_error(order: Dictionary) -> Dictionary:
 static func _refusal(repo: DataRepository, state: GameState, request: UnitTask.Request, target_observed := true) -> Dictionary:
 	var unit := request.unit
 	var battle := Battle.by_id(state, request.battle_id)
-	var side := BattleRules.side_of(battle, unit)
+	var side := Battle.side_of(battle, unit)
 	if request.id == "":
 		return Msg.make("order.refused.unit_task_no_request_id")
 	if battle == null or side == "":
@@ -276,7 +276,7 @@ static func _refusal(repo: DataRepository, state: GameState, request: UnitTask.R
 		return Msg.make("order.refused.unit_task_local_commander")
 	var target := request.target_unit
 	if target != "":
-		var target_side := BattleRules.side_of(battle, target)
+		var target_side := Battle.side_of(battle, target)
 		if target_side == "" or target_side == side:
 			return Msg.make("order.refused.unit_task_target_gone")
 		if target_observed and (not Units.can_fight(repo, state, target) \

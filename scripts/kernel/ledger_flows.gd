@@ -323,7 +323,7 @@ static func routes_to_gold(repo: DataRepository, state: GameState, id: String) -
 
 
 ## civil goods -> peasants: the bread the crown gives a province this month,
-## its part of the court's ration (TickEngine.ration_of) by its people. The
+## its part of the court's ration (RealmEconomy.ration_of) by its people. The
 ## provinces' parts add up to the ration.
 static func rations(repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	if not id.begins_with("peasants:"):

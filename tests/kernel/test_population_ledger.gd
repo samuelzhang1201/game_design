@@ -22,11 +22,11 @@ func test_kingdom_people_are_live_province_sums_not_a_second_pool() -> void:
 		state.world["economy.provinces.%s.rural_population" % code] = 1000
 	var path := "economy.kingdoms.%s.rural_population" % repo.resolve_realm("player_realm")
 	state.world[path] = 77  # an obsolete saved override must not shadow the sum
-	assert_eq(int(WorldLedger.value_of(repo, state, path)), provinces.size() * 1000)
+	assert_eq(int(WorldFigures.value_of(repo, state, path)), provinces.size() * 1000)
 	WorldLedger.apply(repo, state, "economy.provinces.%s.rural_population" % province, -8, "rural losses", "test")
-	assert_eq(int(WorldLedger.value_of(repo, state, path)), provinces.size() * 1000 - 8)
+	assert_eq(int(WorldFigures.value_of(repo, state, path)), provinces.size() * 1000 - 8)
 	MapOwnership.set_owner(repo, state, province, repo.resolve_realm("raider_realm"), "province occupied")
-	assert_eq(int(WorldLedger.value_of(repo, state, path)), (provinces.size() - 1) * 1000)
+	assert_eq(int(WorldFigures.value_of(repo, state, path)), (provinces.size() - 1) * 1000)
 	var before := SaveLoad.state_hash(state)
 	assert_false(WorldLedger.apply(repo, state, path, -10, "duplicate kingdom loss", "test").moved())
 	assert_eq(SaveLoad.state_hash(state), before)
@@ -39,6 +39,6 @@ func test_civil_population_change_cannot_delete_reserved_people() -> void:
 	assert_false(WorldLedger.apply(repo, state, path, -401, "civil losses", "test").moved())
 	assert_eq(SaveLoad.state_hash(state), before)
 	assert_true(WorldLedger.apply(repo, state, path, -400, "civil losses", "test").moved())
-	assert_eq(int(WorldLedger.value_of(repo, state, path)), 600)
+	assert_eq(int(WorldFigures.value_of(repo, state, path)), 600)
 	assert_true(Roster.transition(repo, state, "death", [MenMove.OfCohort.new("c", "fit", "dead", 40)], "battle loss").is_ok())
-	assert_eq(int(WorldLedger.value_of(repo, state, path)), 560, "death checks the post-transition reservation")
+	assert_eq(int(WorldFigures.value_of(repo, state, path)), 560, "death checks the post-transition reservation")

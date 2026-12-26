@@ -55,7 +55,7 @@ func test_an_own_unit_the_king_can_reach_is_known_to_the_man() -> void:
 	var battle := _battle(900)
 	state.king_state.x_m = Units.at_m(repo, state, own).x
 	state.king_state.y_m = Units.at_m(repo, state, own).y
-	assert_true(BattlePresentation.local_unit(repo, state, own), "the king is by")
+	assert_true(KnownStrength.local_unit(repo, state, own), "the king is by")
 	Personnel.move(repo, state, own, "fit", "wounded", 60)
 	Personnel.move(repo, state, own, "fit", "dead", 17)
 	var known := KnownStrength.of(repo, state, battle, own)
@@ -70,7 +70,7 @@ func test_an_own_unit_far_from_the_king_stands_as_last_reported() -> void:
 	var at := Units.at_m(repo, state, own)
 	state.king_state.x_m = at.x + 10 * int(repo.bal("king_command_radius_m"))
 	state.king_state.y_m = at.y
-	assert_true(BattlePresentation.awaits_report(repo, state, own), "nobody has told him")
+	assert_true(KnownStrength.awaits_report(repo, state, own), "nobody has told him")
 	assert_false(KnownStrength.of(repo, state, battle, own).stale, "nor has there been anything to tell")
 	battle.rounds = 2
 	battle.last_resolved_day = state.absolute_day()

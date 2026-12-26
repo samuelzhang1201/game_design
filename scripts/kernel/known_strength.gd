@@ -18,15 +18,15 @@ class Reading:
 ## battle that never counted it in: as it is).
 static func of(repo: DataRepository, state: GameState, battle: Battle, code: String) -> Reading:
 	var out := Reading.new()
-	if Units.is_foe(state, code) and not Intel.dev_all:
+	if Units.is_foe(state, code) and not DevMode.on:
 		var came := __brought(battle.book.personnel_entries, code, ["fit", "wounded"])
 		out.estimate = true
 		out.men = __stepped(repo, Sight.men_of(repo, state, code))
 		out.brought = maxi(out.men, __stepped(repo, came))
 		return out
 	out.brought = __brought(battle.book.personnel_entries, code, ["fit"])
-	var remote := not Units.is_foe(state, code) and out.brought > 0 and BattlePresentation.awaits_report(repo, state, code)
-	var known := BattlePresentation.known_unit(repo, state, code) if remote else null
+	var remote := not Units.is_foe(state, code) and out.brought > 0 and awaits_report(repo, state, code)
+	var known := known_unit(repo, state, code) if remote else null
 	# a round fought since the last word of it: what the king knows is no longer what stands
 	out.stale = remote and battle.rounds > 0 and int(battle.last_resolved_day) > (known.day if known != null else -1)
 	if remote and known == null:
@@ -96,3 +96,50 @@ static func __stepped(repo: DataRepository, men: int) -> int:
 	var steps := int(repo.bal("battle_foe_strength_steps"))
 	var about := Sight.about(repo, men, int(repo.bal("player_sight_estimate_quality")), 0)
 	return clampi((about * steps + full / 2) / full, 1, steps) * full / steps
+
+
+## Shared by the map's regiment card and the military panel: remote live losses are private.
+static func awaits_report(repo: DataRepository, state: GameState, code: String) -> bool:
+	if state == null or local_unit(repo, state, code): return false
+	for battle: Battle in state.battles:
+		for side: String in Battle.SIDES:
+			if code in battle.side(side).units: return true
+	for record: BattleRecord in state.battle_records.values():
+		var involved := false
+		for row in record.participants:
+			if row.code == code: involved = true
+		if not involved: continue
+		var received := false
+		for report in state.king_state.battle_reports:
+			if report.details != null and report.details.battle_id == record.battle_id: received = true
+		if not received: return true
+	return false
+
+
+## What the king knows of `code`: how it stands, or, while its report has not come, the last
+## reading he has of it; null for none.
+static func known_unit(repo: DataRepository, state: GameState, code: String) -> KingReport.UnitReading:
+	var entry := Units.record_or_start(repo, state, code)
+	if not awaits_report(repo, state, code):
+		var now := KingReport.UnitReading.new()
+		now.fit = MilitaryRoster.fit(state, code)
+		now.wounded = MilitaryRoster.living(state, code) - now.fit
+		now.morale = entry.morale if entry != null else 0
+		now.supplies = entry.supplies if entry != null else 0
+		now.day = state.absolute_day()
+		return now
+	var known: KingReport.UnitReading = null
+	for report in state.king_state.battle_reports:
+		var reading: KingReport.UnitReading = report.unit_readings.get(code)
+		if reading != null and (known == null or reading.day > known.day):
+			known = reading.clone() as KingReport.UnitReading
+	return known
+
+
+## Whether the king sees unit `code` with his own eyes: he is by it, or it is his and he is at the
+## battle it fights in.
+static func local_unit(repo: DataRepository, state: GameState, code: String) -> bool:
+	var unit := Units.record_or_start(repo, state, code)
+	return unit != null and (MapCoords.within_m(KingSystem.position(state),
+		unit.at(), int(repo.bal("king_command_radius_m")))
+		or KingSystem.attends_battle_of(repo, state, code))

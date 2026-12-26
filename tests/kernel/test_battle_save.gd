@@ -150,7 +150,7 @@ func test_a_saved_battle_round_trips_bit_exact() -> void:
 	var battle: Battle = state.battles[0]
 	for key: String in ["cells", "cells_version", "joined_day", "formed_day"]:
 		assert_true(battle.to_dict().has(key), key)
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		assert_true(battle.side(side).to_dict().has("brought"), side)
 	var text := JSON.stringify(state.to_dict(), "", true)
 	var back := GameState.from_dict(JSON.parse_string(text))

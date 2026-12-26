@@ -29,7 +29,7 @@ func _front_draft(s: GameState, code: String, dx_px: float) -> WarDraft:
 	var draft := WarDraft.march(repo, here + Vector2(dx_px, 0))
 	draft.take_post(90, "f1")
 	WarDrafts.plant(s, code, draft)
-	return WarDrafts.of(s, code)
+	return WarDraft.of(s, code)
 
 
 func _deliver(s: GameState) -> void:

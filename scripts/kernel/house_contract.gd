@@ -266,30 +266,6 @@ static func forgive_worth(repo: DataRepository, state: GameState, family: String
 	return most if month_dues <= 0 \
 		else mini(int(repo.bal("house_memory_forgive")) * gold / month_dues, most)
 
-## The day's count of enemy days, once per house: a day counts when a province
-## of the house's (__house_left) holds a foe and no regiment of the king's
-## (__guarded_provinces). Any other day sets the count back to 0. After
-## house_undefended_days counted days the house's memory falls by
-## house_memory_undefended and the count starts again.
-static func step_day(repo: DataRepository, state: GameState) -> void:
-	var foes := foe_provinces(repo, state)
-	var stood: Dictionary = {}
-	if not foes.is_empty():
-		var held := __guarded_provinces(repo, state)
-		for province: String in foes:
-			if not held.has(province):
-				stood[__house_left(repo, state, province)] = true
-	for family: String in state.houses:
-		if not stood.has(family):
-			if HouseBook.of(state, family).enemy_days != 0:
-				HouseBook.edit_of(state, family).enemy_days = 0
-			continue
-		var book := HouseBook.edit_of(state, family)
-		book.enemy_days += 1
-		if book.enemy_days >= int(repo.bal("house_undefended_days")):
-			book.enemy_days = 0
-			remember(repo, state, family, int(repo.bal("house_memory_undefended")),
-				Msg.make("house.reason.undefended"))
 
 ## What the player knows of a house's purse: the newest Steward's letter that
 ## states it; with none, null, and he has only its band (purse_band).
@@ -318,38 +294,4 @@ static func __provinces(repo: DataRepository, state: GameState) -> Array:
 	for code: String in repo.provinces:
 		if MapOwnership.province_is_players(repo, state, code):
 			out.append(code)
-	return out
-
-## The provinces where a regiment of the king's stands, as keys: one with living
-## men and not captured. A town's own militia is not the king's.
-static func __guarded_provinces(repo: DataRepository, state: GameState) -> Dictionary:
-	var out: Dictionary = {}
-	var at := Units.provinces_now(repo, state)
-	for code: String in at:
-		if ArmySystem.living_count(repo, state, code) > 0 and Regiment.militia_town_of(state, code) == "" \
-				and not (state.regiments.has(code) and (state.regiments[code] as Regiment).tie.captured):
-			out[at[code]] = true
-	return out
-
-## The house an undefended province of the realm is charged to: the one that
-## controls it, and when an enemy does, the one it belongs to by name
-## (MapManors.province_house), which keeps its record though it may hold no
-## manor any more. The crown's own house has no record, so a province of its
-## own, held or taken, is charged to nobody.
-static func __house_left(repo: DataRepository, state: GameState, province: String) -> String:
-	var holder := MapManors.controller_of(repo, state, province)
-	if holder == MapManors.crown(state) or holder in houses(repo, state):
-		return holder
-	return MapManors.province_house(repo, state, province)
-
-## The provinces of the player's realm that hold a foe column with men under
-## arms; an enemy garrison holding a town of the realm counts.
-static func foe_provinces(repo: DataRepository, state: GameState) -> Array:
-	var out: Array = []
-	for code: String in state.foes:
-		if ArmySystem.living_count(repo, state, code) <= 0:
-			continue
-		var province := Units.province_of_code(repo, state, code)
-		if province != "" and not province in out and MapOwnership.province_is_players(repo, state, province):
-			out.append(province)
 	return out

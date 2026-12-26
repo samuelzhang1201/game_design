@@ -50,7 +50,7 @@ extends RefCounted
 ##   line_state — a supply line's state (SupplyLines), its word; dev_axis — a
 ##     development axis, its name; tick — a month by its tick, as its season,
 ##     place in the season and year (Calendar.month);
-##   phase — how a unit is fighting (BattleOrders.PHASES), its word;
+##   phase — how a unit is fighting (BattleOrderRule.PHASES), its word;
 ##   anything else — shown as it is (numbers, codes, raw ids such as code,
 ##     building_id, focus_id, market_id).
 ## A placeholder written with a capital first letter ({Flow}) gets the same

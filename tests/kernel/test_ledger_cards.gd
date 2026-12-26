@@ -46,7 +46,7 @@ func test_a_thread_card_names_its_governor() -> void:
 ## A thread not yet built names the milestone that lights it.
 func test_a_planned_thread_names_its_milestone() -> void:
 	var cell := int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
-	ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
+	ManorBuildings.build(data, s, cell, ManorBuildings.WORKSHOP, "a test workshop")
 	for l in Ledger.galaxy(data, s, {}).links:
 		if l.type == "faction_governs":
 			var e := LedgerCards.thread_entry(data, s, l)

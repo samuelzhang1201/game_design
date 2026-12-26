@@ -61,7 +61,7 @@ func _init() -> void:
 		print("  %-8d %-18s %-10s %8d %8d %8d %8d %10d" % [cell,
 			MapManors.label_of(repo, cell), ManorFocus.focus_of(repo, state, cell),
 			int(line["people"]), int(line["tax"]), int(line["civil"]), int(line["units"]),
-			int(MapManors.price_of(repo, state, cell))])
+			int(ManorPrice.price_of(repo, state, cell))])
 	if ticks > 0:
 		print("")
 		print("THE UNTOUCHED YEAR — %d months with no order given" % ticks)

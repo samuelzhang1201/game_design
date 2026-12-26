@@ -82,13 +82,13 @@ func refresh() -> void:
 		counts[u] = 0
 	for row: Unit in _regiments_of(mine):
 		var code := row.regiment_code
-		var reading := BattlePresentation.known_unit(data, state, code)
+		var reading := KnownStrength.known_unit(data, state, code)
 		readings[code] = reading
 		if reading == null:
 			unknown += 1
 			unknown_arms[Units.arm_of(data, row)] = true
 			continue
-		dated = dated or BattlePresentation.awaits_report(data, state, code)
+		dated = dated or KnownStrength.awaits_report(data, state, code)
 		var count := reading.fit + reading.wounded
 		counts[Units.arm_of(data, row)] += count
 		total += count
@@ -104,7 +104,7 @@ func refresh() -> void:
 	_arms.set_rows(arm_rows, top)
 	var total_text := Words.say(data, state, "ui.military.unknown") if unknown > 0 else RealmDashboard.compact(total)
 	_summary.text = Words.say(data, state, "ui.military.summary", {"total": total_text, "n": _regiments_of(mine).size()}) + (Words.say(data, state, "ui.military.latest_readings") if dated or unknown > 0 else "")
-	var strength: Variant = WorldLedger.value_of(data, state, "military.kingdoms.%s.strength" % mine)
+	var strength: Variant = WorldFigures.value_of(data, state, "military.kingdoms.%s.strength" % mine)
 	if dated or unknown > 0:
 		_summary.text += Words.say(data, state, "ui.military.strength_awaiting")
 	elif strength != null:
@@ -123,7 +123,7 @@ func refresh() -> void:
 		var said := Words.say(data, state, "ui.military.awaiting")
 		if reading != null:
 			said = Words.say(data, state, "ui.military.people", {"count": RealmDashboard.compact(reg_size)})
-			if BattlePresentation.awaits_report(data, state, code):
+			if KnownStrength.awaits_report(data, state, code):
 				said += Words.say(data, state, "ui.military.observed", {"day": reading.day})
 			else:
 				said += _equipment_note(data, r, main_arm)
@@ -142,7 +142,7 @@ func refresh() -> void:
 	for code: String in data.kingdoms[mine].neighbor_codes:
 		var theirs := 0.0
 		for u: String in units:
-			var v: Variant = WorldLedger.value_of(data, state, "military.kingdoms.%s.%s" % [code, u])
+			var v: Variant = WorldFigures.value_of(data, state, "military.kingdoms.%s.%s" % [code, u])
 			theirs += float(v) if v != null else 0.0
 		_neighbours.add_child(_row(Words.say(data, state, "ui.military.neighbour", {"realm": data.kingdoms[code].label,
 			"strength": Intel.magnitude(data, int(theirs))})))

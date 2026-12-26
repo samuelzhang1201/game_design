@@ -4,6 +4,8 @@ extends RefCounted
 ## needs first, its slots and the works in progress, demolition, and what the
 ## buildings yield (docs/design/MANOR_SYSTEM.md §5).
 
+const WORKSHOP := "war_workshop"
+
 # ---- buildings, rent, defence -------------------------------------------------
 
 static func buildings_of(state: GameState, cell_id: int) -> Array:
@@ -213,7 +215,7 @@ static func work_speed_permille(repo: DataRepository, state: GameState, province
 	# node, which names nothing there either.
 	if not MapManors.controlled_provinces(repo, state).has(province):
 		return 1000
-	var urban := RealmEconomy.figure(repo, state, "economy.provinces.%s.urban_population" % province)
+	var urban := WorldFigures.whole(repo, state, "economy.provinces.%s.urban_population" % province)
 	@warning_ignore("integer_division")
 	var bonus := mini(int(repo.bal("artisan_speed_cap_permille")),
 		urban / maxi(int(repo.bal("artisan_per_step")), 1) * int(repo.bal("artisan_step_permille")))
@@ -265,8 +267,8 @@ static func demolish(repo: DataRepository, state: GameState, cell_id: int, build
 		(state.manor_buildings[key] as Array).erase(building_code)
 		if (state.manor_buildings[key] as Array).is_empty():
 			state.manor_buildings.erase(key)
-		if building_code == WorkshopSystem.BUILDING:
-			WorkshopSystem.forget(state, cell_id)  # its rate goes with it
+		if building_code == WORKSHOP:
+			forget_rate(state, cell_id)  # its rate goes with it
 		# An idle mark goes with it too: a new one raised this month
 		# starts working, not idle for its predecessor's unpaid bill.
 		if state.idle_buildings.has(key):
@@ -341,3 +343,9 @@ static func building_cost(repo: DataRepository, state: GameState, cell_id: int) 
 		if repo.manor_buildings.has(code):
 			sum += float(repo.manor_buildings[code].civil_cost)
 	return sum
+
+
+## Forget a cell's rate: its workshop is pulled down, or its manor has left
+## the crown (demolish / MapManors.set_owner).
+static func forget_rate(state: GameState, cell: int) -> void:
+	state.workshop_rate.erase(str(cell))

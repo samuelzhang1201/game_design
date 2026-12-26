@@ -29,7 +29,7 @@ static func plan(battle: Battle, ready: Array[String], attacking: Array[String],
 	for pair in pairs:
 		used[pair.att] = true
 		used[pair.def] = true
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for code: String in __in_cell_order(battle, side, ready):
 			if used.has(code) or code in held:
 				continue
@@ -91,7 +91,7 @@ static func resolve(repo: DataRepository, pair: LinePair, powers: Dictionary, ro
 	came.roll = roll
 	came.eff = BattleRounds.eff_permille(came.odds, roll, int(repo.bal("battle_variance_permille")))
 	var tier := BattleRounds.tier_of(repo, came.eff)
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for code: String in pair.fighters(side):
 			came.loss_permille[code] = tier.loss_permille(side)
 			came.morale[code] = tier.morale(side)
@@ -125,7 +125,7 @@ static func verdict(repo: DataRepository, resolved: Array[LinePair], fit: Dictio
 	var men := 0
 	for pair in resolved:
 		var here := 0
-		for side: String in BattleSystem.SIDES:
+		for side: String in Battle.SIDES:
 			for code in pair.fighters(side):
 				here += int(fit.get(code, 0))
 		eff += pair.outcome.eff * here

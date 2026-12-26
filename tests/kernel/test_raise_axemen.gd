@@ -23,7 +23,7 @@ func before_each() -> void:
 	state.ai_hosts.clear()
 	state.metrics["treasury"] = 5000
 	repo.balance["recruitment_eligible_permille"] = 1000
-	state.world[MilitaryPopulation.path(province, "rural_population")] = 1000
+	state.world[WorldField.people_path(province, "rural_population")] = 1000
 	var officers := RecruitmentSystem.available_commanders(repo, state, "axemen")
 	assert_gt(officers.size(), 0, "a commander may lead axemen")
 	request = {"request_id": "raise-axemen", "mode": "new", "arm": "axemen", "total": 300,

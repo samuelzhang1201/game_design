@@ -87,7 +87,7 @@ func test_at_regard_minus_thirty_a_summons_of_all_gives_only_his_own() -> void:
 	var s := _summoned_at(-30).state
 	var share := _kings_share(s)
 	var own := 0
-	for code: String in HouseLevies.regiments_of(repo, s, MapManors.crown(s)):
+	for code: String in HouseMen.regiments_of(repo, s, MapManors.crown(s)):
 		own += ArmySystem.living_count(repo, s, code)
 	gut.p("at regard -30 the king holds %d of %d men, %d his own" % [share.x, share.y, own])
 	assert_eq(share.x, own, "only the crown's own")
@@ -147,7 +147,7 @@ func _hold(k: Kernel, regard: int) -> void:
 func _summon_all(k: Kernel) -> int:
 	var asked := 0
 	for family: String in HouseContract.houses(repo, k.state):
-		if HouseLevies.regiments_of(repo, k.state, family).is_empty():
+		if HouseMen.regiments_of(repo, k.state, family).is_empty():
 			continue
 		var result: OrderOutcome = _run(k, &"try_execute", [ActionRequest.make("HOUSE_SUMMON", {"house": family})])
 		assert_eq(result.error, Msg.ok(), family)
@@ -173,10 +173,10 @@ func _kings_share(s: GameState) -> Vector2i:
 	var kings := 0
 	var all := 0
 	for family: String in [MapManors.crown(s)] + HouseContract.houses(repo, s):
-		for code: String in HouseLevies.regiments_of(repo, s, family):
+		for code: String in HouseMen.regiments_of(repo, s, family):
 			var men := ArmySystem.living_count(repo, s, code)
 			all += men
-			if HouseLevies.is_kings(repo, s, code):
+			if HouseMen.is_kings(repo, s, code):
 				kings += men
 	return Vector2i(kings, all)
 

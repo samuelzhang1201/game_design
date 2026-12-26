@@ -60,7 +60,7 @@ func test_the_arrival_is_the_ride_and_the_march_at_the_loads_pace() -> void:
 	var to := _far(s, r)
 	var rows := MarchLoad.of(repo, s, code, to, [])
 	for row: MarchLoad in rows:
-		assert_eq(row.arrive, CourierSystem.arrival_days(repo, s, code, to, Vector2(-1, -1), -1, [],
+		assert_eq(row.arrive, MarchForecast.arrival_days(repo, s, code, to, Vector2(-1, -1), -1, [],
 			row.days))
 		assert_eq(row.arrive - row.march, CourierSystem.eta_days(repo, s, CourierKind.ORDINARY, code),
 			"the ride, then the march")
@@ -76,7 +76,7 @@ func test_local_command_march_rows_do_not_add_a_courier_day() -> void:
 	s.king_state.y_m = pos.y
 	var to := _far(s, r)
 	for row: MarchLoad in MarchLoad.of(repo, s, code, to, []):
-		assert_eq(row.arrive, CourierSystem.arrival_days(repo, s, code, to,
+		assert_eq(row.arrive, MarchForecast.arrival_days(repo, s, code, to,
 			Vector2(-1, -1), 0, [], row.days))
 
 

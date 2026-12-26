@@ -7,7 +7,7 @@ const HOUSE := "Harrow"
 
 func _panel() -> MapDetailPanel:
 	session.run(&"start_campaign", [44])
-	Intel.dev_all = false
+	DevMode.on = false
 	var p := MapDetailPanel.create()
 	add_child_autofree(p)
 	p.ask_enabled = true
@@ -138,7 +138,7 @@ func test_the_page_says_how_the_house_stands() -> void:
 func test_the_page_counts_the_houses_men() -> void:
 	var p := await _panel()
 	var data := session.kernel.data
-	var own := HouseLevies.regiments_of(data, _state(), HOUSE)
+	var own := HouseMen.regiments_of(data, _state(), HOUSE)
 	var men := 0
 	for code: String in own:
 		men += ArmySystem.living_count(data, _state(), code)
@@ -182,7 +182,7 @@ func test_a_house_with_no_one_to_summon_greys_the_summons() -> void:
 	var p := await _panel()
 	var data := session.kernel.data
 	session.fixture(func(s: GameState) -> void:
-		for code: String in HouseLevies.regiments_of(data, s, HOUSE):
+		for code: String in HouseMen.regiments_of(data, s, HOUSE):
 			Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(s.absolute_day() + 5))
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
@@ -193,7 +193,7 @@ func test_a_house_with_no_one_to_summon_greys_the_summons() -> void:
 
 func test_send_home_from_the_page() -> void:
 	var p := await _panel()
-	var code := String(HouseLevies.regiments_of(session.kernel.data, _state(), HOUSE)[0])
+	var code := String(HouseMen.regiments_of(session.kernel.data, _state(), HOUSE)[0])
 	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(s.absolute_day() + 5))
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
@@ -221,7 +221,7 @@ func test_the_pay_of_its_men_stands_in_the_log() -> void:
 func test_a_house_regiments_card_names_its_house_and_offers_its_summons() -> void:
 	var p := await _panel()
 	var data := session.kernel.data
-	var code := String(HouseLevies.regiments_of(data, _state(), HOUSE)[0])
+	var code := String(HouseMen.regiments_of(data, _state(), HOUSE)[0])
 	p.show_target(MapTarget.regiment(code))
 	await wait_process_frames(1)
 	var link := p.find_child("HouseLink_army_house", true, false) as Button
@@ -241,7 +241,7 @@ func test_a_house_regiments_card_names_its_house_and_offers_its_summons() -> voi
 func test_the_crowns_regiment_is_the_crowns_and_offers_no_summons() -> void:
 	var p := await _panel()
 	var data := session.kernel.data
-	var code := String(HouseLevies.regiments_of(data, _state(), MapManors.crown(_state()))[0])
+	var code := String(HouseMen.regiments_of(data, _state(), MapManors.crown(_state()))[0])
 	p.show_target(MapTarget.regiment(code))
 	await wait_process_frames(1)
 	assert_null(p.find_child("HouseLink_army_house", true, false))

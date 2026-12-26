@@ -729,10 +729,10 @@ func test_siege_begins_with_the_first_deployed_column_and_no_lone_battle() -> vo
 				near += 1 if dx * dx < 5000 * 5000 * 4 else 0
 			assert_lt(near, cols.size(), "the siege uses deployed columns while the other columns are still approaching")
 		if String(s.ai_hosts[host].mode) == "DEPLOYING":
-			assert_false(SiegeSystem.besieged(repo, s, town))
+			assert_false(SiegeGround.besieged(repo, s, town))
 			var rec := SiegeSystem.record_of(s, host)
 			assert_eq(rec.progress if rec != null else 0, 0)
-		var fought := BattleSystem.settle_day(repo, s)
+		var fought := BattleDay.settle_day(repo, s)
 		assert_false(fought.any(func(e: Dictionary) -> bool: return String(e["kind"]) == "start"),
 			"day %d: no lone column fights the town" % n)
 		assert_eq(s.battles, [], "day %d: no battle stands" % n)
@@ -803,7 +803,7 @@ func test_a_rethinking_host_halts_but_remains_contactable_until_separated() -> v
 	for c: String in HostMind.regiments_of(s, host):
 		positions[c] = Vector2i(int(s.foes[c].x_m), int(s.foes[c].y_m))
 		assert_true(Units.can_fight(repo, s, c), "dropping a target grants no contact immunity")
-	var fought := BattleSystem.settle_day(repo, s)
+	var fought := BattleDay.settle_day(repo, s)
 	assert_true(fought.any(func(e: Dictionary) -> bool: return String(e["kind"]) == "start"),
 		"the halted columns remain exposed within physical contact range")
 	for c: String in positions:
@@ -830,7 +830,7 @@ func test_reserve_joins_its_main_hosts_siege() -> void:
 	EnemyAi.step_day(repo, s)
 	assert_eq(String(s.ai_hosts[reserve].mode), "SIEGE", "the reserve joins the siege")
 	assert_eq(String(s.ai_hosts[reserve].target_id), town)
-	var fought := BattleSystem.settle_day(repo, s)
+	var fought := BattleDay.settle_day(repo, s)
 	assert_false(fought.any(func(e: Dictionary) -> bool: return String(e["kind"]) == "start"),
 		"no assault day: nobody fights")
 	assert_eq(s.battles, [])
@@ -1015,10 +1015,10 @@ func test_the_march_walk_stops_at_the_cap() -> void:
 	var c: String = HostMind.regiments_of(s, _host("main"))[0]
 	var from := Units.position_of(repo, s, Units.row(repo, c))
 	var to := from + Vector2(400.0, 0.0)
-	var days := ArmyRoute.march_days_between(repo, s, c, from, to)
+	var days := MarchForecast.march_days_between(repo, s, c, from, to)
 	assert_gt(days, 3, "a long march")
 	for cap: int in [1, days - 1, days, days + 3]:
-		assert_eq(ArmyRoute.march_days_between(repo, s, c, from, to, -1, [], -1, cap), mini(days, cap), "cap %d" % cap)
+		assert_eq(MarchForecast.march_days_between(repo, s, c, from, to, -1, [], -1, cap), mini(days, cap), "cap %d" % cap)
 	var horizon := EnemyTargets.supply_reach_days(repo, s, _host("main"))
 	for cand: Dictionary in EnemyTargets.candidates(repo, s, _host("main")):
 		assert_lte(int(cand["distance_days"]), horizon, "within supply reach, walked exactly")

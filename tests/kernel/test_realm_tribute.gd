@@ -15,7 +15,7 @@ func before_each() -> void:
 	sys = ActionSystem.new(data)
 
 func _realm_treasury(kingdom: String) -> float:
-	return float(WorldLedger.value_of(data, s, "economy.kingdoms.%s.treasury" % kingdom))
+	return float(WorldFigures.value_of(data, s, "economy.kingdoms.%s.treasury" % kingdom))
 
 func _gift(kingdom: String, gold: int) -> void:
 	var req := ActionRequest.make("REALM_GIFT", {"kingdom": kingdom, "gold": gold})

@@ -321,7 +321,7 @@ func _ahead_of(code: String) -> Map3DPiece:
 	var cell := BattleLines.cell_of(battle, code)
 	if cell.is_empty() or int(cell["line"]) == BattleCells.FRONT:
 		return null
-	return _build.pieces.get(BattleLines.holder(battle, BattleRules.side_of(battle, code), int(cell["line"]) - 1, int(cell["file"])))
+	return _build.pieces.get(BattleLines.holder(battle, Battle.side_of(battle, code), int(cell["line"]) - 1, int(cell["file"])))
 
 
 ## Where a placed piece lies on screen: hidden behind the camera, its clips frozen off the view's

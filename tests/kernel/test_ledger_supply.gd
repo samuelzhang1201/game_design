@@ -16,7 +16,7 @@ func before_each() -> void:
 	s = SuiteData.campaign(data, 42)
 	_able_honest_governors()
 	cell = int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
-	ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
+	ManorBuildings.build(data, s, cell, ManorBuildings.WORKSHOP, "a test workshop")
 	s.metrics["lord_civil"] = 100.0
 	# the supply lines are the regiments' own: the first land regiment
 	# runs one
@@ -29,7 +29,7 @@ func before_each() -> void:
 			break
 
 func after_each() -> void:
-	Intel.dev_all = false
+	DevMode.on = false
 
 ## An able, honest governor: efficiency 1000, no skim — so the
 ## figures stay the plain arithmetic they were written against.
@@ -169,7 +169,7 @@ func test_a_foreign_regiment_shows_no_gauge_unless_in_dev_mode() -> void:
 		pass_test("the pack has no foreign regiment")
 		return
 	assert_eq(LedgerResolvers.gauges_of(data, s, "regiment:" + foreign).size(), 0)
-	Intel.dev_all = true
+	DevMode.on = true
 	assert_eq(LedgerResolvers.gauges_of(data, s, "regiment:" + foreign).size(), 2)
 
 # --- cards ---------------------------------------------

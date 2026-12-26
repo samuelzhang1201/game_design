@@ -119,10 +119,10 @@ func _foreign() -> String:
 
 
 func test_dev_mode_foreign_regiment_gets_all_six_sections() -> void:
-	var was := Intel.dev_all
-	Intel.dev_all = true
+	var was := DevMode.on
+	DevMode.on = true
 	var secs := WarFolio.sections(repo, state, _foreign())
-	Intel.dev_all = was
+	DevMode.on = was
 	var keys: Array = secs.map(func(s: Dictionary) -> String: return String(s["key"]))
 	assert_eq(keys, ["composition", "arms", "morale", "supply", "ground", "march"])
 
@@ -314,12 +314,12 @@ func test_the_battle_stance_is_on_the_march_page() -> void:
 	assert_eq(_rows("march").get("Battle stance", ""), "%s, %s from tomorrow" % [
 		repo.battle_stances["hold"].label, repo.battle_stances["evade"].label])
 	var foe: String = (state.foes.keys() as Array)[0]
-	Intel.dev_all = true
+	DevMode.on = true
 	var rows := {}
 	for s: Dictionary in WarFolio.sections(repo, state, foe):
 		for row: Dictionary in s["rows"]:
 			rows[_said(row["label"])] = _said(row["text"])
-	Intel.dev_all = false
+	DevMode.on = false
 	assert_false(rows.has("Battle stance"), "not a foe's, even in dev mode")
 
 
@@ -377,7 +377,7 @@ func test_the_briefs_order_names_a_march_with_its_end_and_days() -> void:
 	ArmyRoute.set_march(repo, state, code, Units.position_of(repo, state, reg) + Vector2(30, 0))
 	var dest := ArmyRoute.destination_of(repo, state, code)
 	var sheet: Dictionary = WarSheets.series(repo)[WarSheets.sheet_of(repo, dest)]
-	var days := CourierSystem.days_to_arrival(repo, state, code)
+	var days := MarchForecast.days_to_arrival(repo, state, code)
 	assert_eq(_brief_rows(code)["Order"], _said(Msg.make("army.folio.march_to", {"order": Msg.make("army.order.march"),
 		"n": days, "grid": WarSheets.grid_ref(repo, sheet, dest)})))
 

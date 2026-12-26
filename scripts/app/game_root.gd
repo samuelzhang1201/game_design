@@ -114,7 +114,7 @@ func __prepare() -> void:
 	game_settings.changed.connect(__on_setting_changed)
 	game_settings.graphics_asked.connect(open_graphics_page)
 	EffectsLoudness.apply(game_settings.effects_percent())
-	Intel.dev_all = game_settings.dev_mode()
+	DevMode.on = game_settings.dev_mode()
 	Map3DDaylight.mode = game_settings.daylight()
 	Map3DFireShadows.on = game_settings.fire_shadows()
 
@@ -405,7 +405,7 @@ func __reword_scenes() -> void:
 ## DEV MODE: the showing map follows at once, a map made later on its first
 ## sync; the LEDGER's fog lifts on its next snapshot.
 func _apply_dev_mode() -> void:
-	Intel.dev_all = game_settings.dev_mode()
+	DevMode.on = game_settings.dev_mode()
 	if reign_screen() != null:
 		var v := reign_screen().map3d_view()
 		if v != null:

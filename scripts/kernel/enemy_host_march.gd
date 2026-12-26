@@ -28,7 +28,7 @@ static func station_at_town(repo: DataRepository, state: GameState, code: String
 		return false
 	if code == occupation and BattleContacts.town_contact(repo, state, town, code) == "":
 		return false
-	if not SiegeSystem.at_town(repo, state, code, town):
+	if not SiegeGround.at_town(repo, state, code, town):
 		return false
 	var entry := Regiment.edit_of(state, code)
 	entry.order = ArmySystem.ORDER_GARRISON
@@ -85,7 +85,7 @@ static func start_deployment(_repo: DataRepository, state: GameState, host: Stri
 static func update_deployment(repo: DataRepository, state: GameState, host: String, events: Array) -> void:
 	var town := HostMind.of(state, host).deployment.town
 	for c: String in ArmySystem.live_regiments(repo, state, host):
-		if not SiegeSystem.deployed_at(repo, state, c, town):
+		if not SiegeGround.deployed_at(repo, state, c, town):
 			continue
 		HostMind.edit_of(state, host).complete_deployment(state.absolute_day())
 		HostMind.set_mode(state, host, HostMind.MODE_SIEGE, "leading columns deployed at the town", events)

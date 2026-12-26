@@ -34,7 +34,7 @@ func _fixture(f2_at := Vector2i(3000, 0), p2_at := Vector2i.MAX) -> Dictionary:
 	state.day = 7
 	for b: Battle in state.battles:
 		BattleFormation.ensure(b)
-		for side: String in BattleSystem.SIDES:
+		for side: String in Battle.SIDES:
 			BattleReport.enroll(state, b, String(b.side(side).units[0]), side)
 			BattleBreak.bring(b, side, String(b.side(side).units[0]))
 		BattleDeployment.choose_ground(repo, state, b)
@@ -125,7 +125,7 @@ func test_records_migrate_without_loss_or_doubling() -> void:
 	assert_eq(s.book.unit_entries[f.p2].side, "def", "the absorbed crown unit sits on the crown side")
 	assert_eq(s.book.unit_entries[f.f2].side, "att")
 	for id: String in s.book.personnel_entries:
-		assert_eq(s.book.personnel_entries[id].side, BattleRules.side_of(s, String(s.book.personnel_entries[id].unit_code)))
+		assert_eq(s.book.personnel_entries[id].side, Battle.side_of(s, String(s.book.personnel_entries[id].unit_code)))
 	assert_eq(s.happenings.event_checks["6"].token, "a", "the survivor's mark for a day stands")
 	assert_eq(s.happenings.event_checks["5"].token, "c")
 	assert_eq(s.happenings.event_reinforcements_consumed, [f.p2])
@@ -141,7 +141,7 @@ func test_a_merge_never_fights_a_unit_twice_a_day() -> void:
 	f.b2.att.order = Battle.Order.new("attack")
 	f.b2.def.order = Battle.Order.new("hold")
 	BattleDeployment.deploy_day(f.repo, f.state, f.b2)
-	assert_eq(BattleSystem.step_battle(f.repo, f.state, 2).status, "complete")
+	assert_eq(BattleDay.step(f.repo, f.state, 2).status, "complete")
 	assert_eq(f.b2.rounds, 4, "battle 2 has fought today")
 	assert_eq(BattleMerge.day(f.repo, f.state).size(), 1)
 	var s: Battle = f.state.battles[0]
@@ -149,7 +149,7 @@ func test_a_merge_never_fights_a_unit_twice_a_day() -> void:
 	s.def.order = Battle.Order.new("attack")
 	var people := _people(f.state)
 	for id: int in [1, 2]:
-		assert_eq(BattleSystem.step_battle(f.repo, f.state, id).events, [])
+		assert_eq(BattleDay.step(f.repo, f.state, id).events, [])
 	assert_eq(s.rounds, 4, "no second round")
 	assert_eq(_people(f.state), people, "nor a second loss")
 
@@ -262,7 +262,7 @@ func test_a_pending_round_blocks_the_merge() -> void:
 
 func test_prepare_day_runs_the_merge() -> void:
 	var f := _fixture()
-	var events := BattleContacts.prepare_day(f.repo, f.state)
+	var events := BattleDay.prepare_day(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1)
 	assert_true(events.any(func(e: Dictionary) -> bool: return e.kind == "merge"))
 

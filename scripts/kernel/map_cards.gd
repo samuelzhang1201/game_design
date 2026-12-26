@@ -139,8 +139,8 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 	card.say("held_by", MapObjects.house_of(repo, code), house_page(repo, state, MapManors.province_house(repo, state, code)))
 	card.say("seat", repo.burg_label(prov.capital_burg))
 	card.say("weather", Weather.describe(repo, state, code))
-	var urban: Variant = WorldLedger.value_of(repo, state, "economy.provinces.%s.urban_population" % code)
-	var rural: Variant = WorldLedger.value_of(repo, state, "economy.provinces.%s.rural_population" % code)
+	var urban: Variant = WorldFigures.value_of(repo, state, "economy.provinces.%s.urban_population" % code)
+	var rural: Variant = WorldFigures.value_of(repo, state, "economy.provinces.%s.rural_population" % code)
 	if not card.is_full():
 		var true_people := (int(urban) + int(rural)) if (urban != null and rural != null) \
 			else prov.population
@@ -257,11 +257,11 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Fac
 	__fill_ground(card, repo, state, line)
 	__fill_work(card, repo, state, line)
 	__fill_slots(card, repo, state, province)
-	card.say("value", Msg.make("card.gold", {"gold": roundi(MapManors.base_value_of(repo, state, cell))}))
+	card.say("value", Msg.make("card.gold", {"gold": roundi(ManorPrice.base_value_of(repo, state, cell))}))
 	if crowns:
-		card.say("sells_for", Msg.make("card.gold", {"gold": roundi(MapManors.sell_price_of(repo, state, cell))}))
+		card.say("sells_for", Msg.make("card.gold", {"gold": roundi(ManorPrice.sell_price_of(repo, state, cell))}))
 	else:
-		card.say("asking_price", Msg.make("card.gold", {"gold": roundi(MapManors.price_of(repo, state, cell))}))
+		card.say("asking_price", Msg.make("card.gold", {"gold": roundi(ManorPrice.price_of(repo, state, cell))}))
 	__fill_stats(card, repo, state, line)
 	card.stats.append(__price_stat(repo, state, cell, crowns))
 	# What it makes a month, good by good: the same line
@@ -292,7 +292,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Fac
 static func __fill_foreign_manor(card: FactCard.Manor, repo: DataRepository, state: GameState, line: Dictionary, about: MapTarget) -> void:
 	var crowns := MapManors.is_crowns(repo, state, card.cell)
 	if state != null and (card.known == "general" or (not crowns \
-			and MapManors.purchase_of(repo, state, card.cell).kind == "foreign")):
+			and ManorPrice.purchase_of(repo, state, card.cell).kind == "foreign")):
 		card.actions = manor_actions(repo, state, card.cell)
 	card.stats.append(__price_stat(repo, state, card.cell, crowns))
 	var output_total := 0
@@ -431,7 +431,7 @@ static func __fill_stats(card: FactCard.Manor, repo: DataRepository, state: Game
 	card.stats.append(FactCard.Stat.new("manor_defence", str(roundi(ManorFocus.defence_of(repo, state, cell))), Msg.make("card.tip.defence")))
 	card.stats.append(FactCard.Stat.new("manor_slots", "%d/%d" % [ManorBuildings.slots_used(state, cell), card.slot_count],
 		Msg.make("card.tip.slots", {"slots": card.fact("slots").text, "buildings": card.fact("buildings").text})))
-	card.stats.append(FactCard.Stat.new("manor_value", _short_num(MapManors.base_value_of(repo, state, cell)),
+	card.stats.append(FactCard.Stat.new("manor_value", _short_num(ManorPrice.base_value_of(repo, state, cell)),
 		Msg.make("card.tip.value", {"what": card.fact("value").text})))
 
 ## A town's kind from its pack code (map.town_group.<code>, map.town_type.<code>),
@@ -446,9 +446,9 @@ static func __town_word(prefix: String, code: String) -> Variant:
 ## exactly regardless of `known`, so the stat beside it always agrees.
 static func __price_stat(repo: DataRepository, state: GameState, cell: int, crowns: bool) -> FactCard.Stat:
 	if crowns:
-		var sell := roundi(MapManors.sell_price_of(repo, state, cell))
+		var sell := roundi(ManorPrice.sell_price_of(repo, state, cell))
 		return FactCard.Stat.new("manor_price", _short_num(sell), Msg.make("card.tip.sells_for", {"gold": sell}))
-	var ask := roundi(MapManors.price_of(repo, state, cell))
+	var ask := roundi(ManorPrice.price_of(repo, state, cell))
 	return FactCard.Stat.new("manor_price", _short_num(ask), Msg.make("card.tip.asking", {"gold": ask}))
 
 ## What a card the crown does not see in full shows: each of `facts`
@@ -541,7 +541,7 @@ static func manor_actions(repo: DataRepository, state: GameState, cell: int) -> 
 	var specs: Array[OrderOffer] = []
 	if MapManors.is_crowns(repo, state, cell):
 		specs.append(OrderOffer.make("MANOR_SELL", {"manor": code},
-			Msg.make("card.order.sell", {"gold": roundi(MapManors.sell_price_of(repo, state, cell))})))
+			Msg.make("card.order.sell", {"gold": roundi(ManorPrice.sell_price_of(repo, state, cell))})))
 		# The chief goods the land allows, less the one it works,
 		# ahead of the buildings: the choice the economy turns on.
 		var working := ManorFocus.focus_of(repo, state, cell)
@@ -580,9 +580,9 @@ static func manor_actions(repo: DataRepository, state: GameState, cell: int) -> 
 	else:
 		# The button says which purse pays: your own for
 		# the realm, the crown's treasury across the border.
-		var how := MapManors.purchase_of(repo, state, cell)
+		var how := ManorPrice.purchase_of(repo, state, cell)
 		var key := "card.order.buy_treasury" if how.kind == "foreign" else "card.order.buy_purse"
-		var price := roundi(MapManors.price_of(repo, state, cell))
+		var price := roundi(ManorPrice.price_of(repo, state, cell))
 		var buy := OrderOffer.make("MANOR_BUY", {"manor": code}, Msg.make(key, {"gold": price}))
 		buy.short = Msg.make("card.order.buy_short", {"gold": price})
 		specs.append(buy)
@@ -717,10 +717,10 @@ const LOG_WORDS := {HouseBook.MEMORY: "card.log.regard", HouseBook.DUES: "card.l
 
 
 ## A house's men on its page: its living land regiments and their men
-## (HouseLevies.regiments_of), how many of them serve the king (summoned
+## (HouseMen.regiments_of), how many of them serve the king (summoned
 ## included), and the fewest free days any of them has left this year.
 static func __say_men(card: FactCard, repo: DataRepository, state: GameState, family: String) -> void:
-	var own := HouseLevies.regiments_of(repo, state, family)
+	var own := HouseMen.regiments_of(repo, state, family)
 	var men := 0
 	var free := -1
 	for code: String in own:

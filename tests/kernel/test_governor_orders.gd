@@ -12,7 +12,7 @@ func before_each() -> void:
 	s = SuiteData.campaign(data, 42)
 	sys = ActionSystem.new(data)
 	cell = int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
-	ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
+	ManorBuildings.build(data, s, cell, ManorBuildings.WORKSHOP, "a test workshop")
 
 ## What audits have caught him at, in order: each a flow, a day and an amount.
 func __caught(who: String) -> Array:

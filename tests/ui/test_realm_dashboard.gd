@@ -30,9 +30,9 @@ func test_charts_carry_engine_truth() -> void:
 	var people := 0.0
 	for code: String in own:
 		for key in ["urban", "rural"]:
-			people += float(WorldLedger.value_of(session.kernel.data, session.kernel.state,
+			people += float(WorldFigures.value_of(session.kernel.data, session.kernel.state,
 				"economy.provinces.%s.%s_population" % [code, key]))
-	var realm_rural := float(WorldLedger.value_of(session.kernel.data, session.kernel.state,
+	var realm_rural := float(WorldFigures.value_of(session.kernel.data, session.kernel.state,
 		"economy.kingdoms.player_realm.rural_population"))
 	assert_eq(d.resource_text("population"), RealmDashboard.compact(people), "the crown's own people are counted")
 	assert_lt(people, realm_rural, "the crown's people are fewer than the realm's")

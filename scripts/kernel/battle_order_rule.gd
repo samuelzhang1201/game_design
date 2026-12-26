@@ -3,6 +3,9 @@ extends WordedRow
 ## What an order to a side of a battle does: a row of data/battle/orders.csv. A blank one changes
 ## nothing.
 
+## How a unit is being fought this day (its combat context's kind): the words battle.phase.<kind>.
+const PHASES := ["melee", "shock", "ranged", "pursuit", "withdrawal"]
+
 var kind := ""
 var label := ""
 var reserve_gold_per_1000 := 0           ## what a reward costs for a thousand men
@@ -36,3 +39,12 @@ static func of(line: CsvLine) -> BattleOrderRule:
 
 func named() -> Variant:
 	return said("label", label)
+
+
+## What a side or a unit does, by its label: a battle order's, a unit task's, or how it is being fought.
+static func word(repo: DataRepository, action: String) -> Variant:
+	if action in PHASES:
+		return Msg.make("battle.phase." + action)
+	if repo.battle_orders.has(action):
+		return repo.battle_orders[action].named()
+	return repo.battle_behaviors[action].named() if repo.battle_behaviors.has(action) else action

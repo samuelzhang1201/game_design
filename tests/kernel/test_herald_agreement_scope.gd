@@ -37,7 +37,7 @@ func _fixture(protected_source: int, reverse := false) -> Dictionary:
 		BattleDeployment.lay_out(repo, state, battle)
 		state.battles.append(battle)
 	BattleMerge.day(repo, state)
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		state.battles[0].side(side).units.sort()
 	return {"repo": repo, "state": state, "protected": protected}
 
@@ -71,7 +71,7 @@ func test_expired_or_fighting_agreement_has_no_herald() -> void:
 func test_departed_party_does_not_protect_an_unrelated_ally_or_disclose_to_foreign_realm() -> void:
 	var f := _fixture(1)
 	var battle: Battle = f.state.battles[0]
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		battle.side(side).units.erase(f.protected)
 	assert_eq(_heralds(f).size(), 0)
 	assert_eq(Rows.of(BattlePresentation.map_snapshot(f.repo, f.state, f.repo.resolve_realm("raider_realm"))),
@@ -81,9 +81,9 @@ func test_departed_counterparty_cannot_be_replaced_by_an_unrelated_opponent() ->
 	var f := _fixture(2)
 	var battle: Battle = f.state.battles[0]
 	var parties: ParleyTerms.Parties = battle.sources["2"].talk.parley.parties
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for code: String in parties.of(side):
 			if code != f.protected:
-				for live_side: String in BattleSystem.SIDES:
+				for live_side: String in Battle.SIDES:
 					battle.side(live_side).units.erase(code)
 	assert_eq(_heralds(f).size(), 0)

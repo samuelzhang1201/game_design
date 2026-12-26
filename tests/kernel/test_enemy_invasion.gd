@@ -416,7 +416,7 @@ func test_a_garrisoned_target_is_besieged_on_arrival_without_a_battle() -> void:
 		assert_eq(engine.day_battles, [], "no battle on the road, day %d" % today)
 	assert_gt(arrived, 0, "the leading columns reached the town and began deployment")
 	assert_eq(String(s.ai_hosts[main].mode), "SIEGE")
-	assert_true(SiegeSystem.besieged(repo, s, town))
+	assert_true(SiegeGround.besieged(repo, s, town))
 	gut.p("deployment before %s begun on day %d" % [town, arrived])
 
 ## The English table's letter.battle.* lines: {key without the prefix: text}.

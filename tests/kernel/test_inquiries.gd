@@ -130,7 +130,7 @@ func test_a_hidden_member_is_found_and_seen_from_then_on() -> void:
 	assert_has(__says(letter), "letter.inquiry.for_sale")
 	assert_false(s.factions[PARTY].members[QUEEN].hidden)
 	assert_eq(__split_why(QUEEN), "")
-	var line: Dictionary = FactionSystem.known_log(data, s, PARTY).back()
+	var line: Dictionary = FactionCourse.known_log(data, s, PARTY).back()
 	assert_eq([line["kind"], line["who"], line["reason"]["params"]["character"]], ["found", QUEEN, QUILL], "the log says who found her")
 	var offers := MissiveBoard.orders_of(data, s, letter)
 	assert_eq(offers.map(func(o: OrderOffer) -> String: return o.request.action_code), ["FACTION_SPLIT"])

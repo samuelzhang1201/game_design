@@ -48,7 +48,7 @@ func test_direct_observation_refreshes_condition_refusal() -> void:
 		var f := _fixture()
 		f.state.king_state.x_m = int(f.state.foes[f.enemy].x_m)
 		f.state.king_state.y_m = int(f.state.foes[f.enemy].y_m)
-		assert_true(BattlePresentation.local_unit(f.repo, f.state, f.enemy))
+		assert_true(KnownStrength.local_unit(f.repo, f.state, f.enemy))
 		assert_eq(_quote(f).reason, Msg.ok())
 		if change == "personnel": _remove_fit(f)
 		else: Regiment.edit_of(f.state, f.enemy).tie.captured = true

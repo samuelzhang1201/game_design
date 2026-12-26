@@ -156,7 +156,7 @@ func test_no_order_changes_a_tactic_but_the_unit_may_still_leave() -> void:
 func test_the_record_names_each_units_tactic_and_the_hint() -> void:
 	var f := _field(["infantry"], ["cavalry"])
 	_choose(f, "%s=turtle" % f.att[0])
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for code: String in f.battle.side(side).units:
 			BattleReport.enroll(f.state, f.battle, code, side)
 	var record := BattleReport.snapshot(f.repo, f.state, Drawn.ID)
@@ -175,7 +175,7 @@ func test_the_record_names_each_units_tactic_and_the_hint() -> void:
 ## and a word about him is neither right nor wrong. The king on the field would have seen both.
 func test_a_report_from_afar_tells_only_the_tactics_our_men_met() -> void:
 	var f := _joined(["infantry"], ["infantry", "cavalry"], ["advance", "turtle", "charge"])
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for code: String in f.battle.side(side).units:
 			BattleReport.enroll(f.state, f.battle, code, side)
 	var met: String = f.def[0]

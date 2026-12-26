@@ -106,7 +106,7 @@ static func __set(repo: DataRepository, state: GameState, clause: String, wanted
 			state.factions.erase(value)
 			FactionSystem.found(repo, state, value, "petition", 60, [])
 		"faction_seen":
-			if wanted: FactionSystem.find_out(repo, state, value.get_slice(":", 0), value.get_slice(":", 1), "seen")
+			if wanted: FactionCourse.find_out(repo, state, value.get_slice(":", 0), value.get_slice(":", 1), "seen")
 		"law", "law>":
 			var law := value.get_slice(":", 0)
 			var held := value.get_slice(":", 1)

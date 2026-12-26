@@ -17,7 +17,7 @@ static func lay_out_old(repo: DataRepository, state: GameState, battle: Battle) 
 		return false
 	for key: String in OLD_KEYS:
 		battle.extra.erase(key)
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for code: String in battle.side(side).units:
 			BattleBreak.bring(battle, side, code)
 			var entry := Units.record(state, code)

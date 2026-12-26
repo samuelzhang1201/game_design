@@ -190,7 +190,7 @@ func __recruits(state: GameState, id: String, unit: String) -> Dictionary:
 		return {}
 	var who: String = of(free)
 	var out := {"request_id": id, "mode": "new", "arm": of(repo.commissions[who].arms), "unit_code": "",
-		"commander_id": who, "noble_permille": of([0, 20, 50]), "source_population_field": of(Array(MilitaryPopulation.FIELDS)),
+		"commander_id": who, "noble_permille": of([0, 20, 50]), "source_population_field": of(Array(WorldField.PEOPLE)),
 		"total": rng.randi_range(1, 12) * 100, "source_province": repo.burgs[town].province_code, "assembly_town": town}
 	if chance(0.5):
 		out.merge({"mode": "reinforce", "unit_code": unit, "arm": "", "commander_id": UnitRoster.commander_of(state, unit)}, true)

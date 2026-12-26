@@ -5,12 +5,12 @@ extends RefCounted
 ## SiegeSystem's; here stands what a host does about it.
 
 
-## The sieges' day, run once a day right AFTER BattleSystem.settle_day (an
+## The sieges' day, run once a day right AFTER BattleDay.settle_day (an
 ## assault is in that day's `battle_events`). In order:
 ##  1. a reserve follows its main host: out of a SIEGE when it goes home
 ##     (WITHDRAW, RETREAT) or takes the town (HOLD), out of a HOLD when it goes
 ##     home;
-##  2. each town's siege, by its leading host (SiegeSystem.lead_of; every besieger joins
+##  2. each town's siege, by its leading host (SiegeGround.lead_of; every besieger joins
 ##     the town's one record, SiegeOpening.ensure_for — a reserve that sat down
 ##     first opened it — and a reserve beside its main host adds its columns): the town no longer the
 ##     crown's → the besiegers WITHDRAW (no progress, no capture); today's
@@ -49,7 +49,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 		var mode := mind.mode
 		if mode == HostMind.MODE_SIEGE:
 			var town := mind.target_id
-			if SiegeSystem.lead_of(repo, state, town) == h or mind.target_kind != HostMind.KIND_TOWN:
+			if SiegeGround.lead_of(repo, state, town) == h or mind.target_kind != HostMind.KIND_TOWN:
 				for x: String in SiegeSystem.siege_day(repo, state, h, "", battle_events, events):
 					EnemyAi.march_host(repo, state, x)
 		elif mode == HostMind.MODE_DEPLOYING:

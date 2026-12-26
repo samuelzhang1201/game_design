@@ -49,7 +49,7 @@ func _on_the_way() -> Array:
 
 
 func _foes_side() -> String:
-	return BattleRules.side_of(battle, columns[0])
+	return Battle.side_of(battle, columns[0])
 
 
 func _besieging(mode: String) -> String:
@@ -173,7 +173,7 @@ func test_a_siege_goes_on_with_those_who_stay() -> void:
 	EnemyAi.arrival_substep(repo, s)
 	assert_eq(_on_the_way(), gone, "nobody called is halted at the town he leaves")
 	for c: String in stay:
-		assert_true(SiegeSystem.deployed_at(repo, s, c, town), c)
+		assert_true(SiegeGround.deployed_at(repo, s, c, town), c)
 
 
 # --- afterwards ---

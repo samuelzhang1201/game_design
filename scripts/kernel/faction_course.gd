@@ -1,0 +1,265 @@
+class_name FactionCourse
+extends RefCounted
+## The factions' month (COUNCIL_SYSTEM.md, "Factions"; PROLOGUE_ACTS.md §7.3): how strong each is and how well it
+## holds together, who comes and goes, the stage it reaches, and the letter and the beat that bring it before
+## the king. Who stands in one is FactionSystem's.
+##
+## Power is kept in hundredths and cohesion per mille, both whole, so a stage is never decided by a rounding.
+
+
+const __SETTLED_BY := ["family", "relative", "noble", "council"]   # who may be drawn in
+
+
+## The month of every faction that stands: a leader who is dead or gone ends it;
+## its members' commitment moves, some leave, one may be drawn in; then its stage,
+## the letter about it and the beat it brings.
+static func settle_month(repo: DataRepository, state: GameState) -> void:
+	var ids: Array = state.factions.keys()
+	ids.sort()
+	for faction: String in ids:
+		if not FactionSystem.stands(state, faction) or not repo.factions.has(faction):
+			continue
+		var f := state.factions[faction]
+		var leader := repo.factions[faction].leader
+		if not FactionSystem.may_stand(state, leader):
+			FactionSystem.end(repo, state, faction, Msg.make("faction.reason.leaderless"))
+			continue
+		__move_members(repo, state, f, leader)
+		__draw_in(repo, state, f, leader)
+		__settle_stage(repo, state, faction)
+		__tell(repo, state, faction)
+		__bring(repo, state, faction)
+
+
+## Each member's commitment one step toward his resolve; one whose commitment is
+## spent, or who is dead or gone, leaves.
+static func __move_members(repo: DataRepository, state: GameState, f: Faction, leader: String) -> void:
+	var step := int(repo.bal("faction_commit_step"))
+	for who: String in f.member_ids():
+		var member := f.members[who]
+		if not FactionSystem.may_stand(state, who):
+			FactionSystem.let_go(state, f, who, Msg.make("faction.reason.gone"))
+			continue
+		member.commitment = int(move_toward(float(member.commitment), float(FactionSystem.resolve_of(state, who, leader)), float(step)))
+		if who != leader and member.commitment < int(repo.bal("faction_leave_commitment")):
+			FactionSystem.let_go(state, f, who, Msg.make("faction.reason.cooled"))
+
+
+## Draws in the one person of the realm with the most resolve, if it is enough:
+## of the king's family, a noble or a minister, who sits at the council or has a
+## tie to the leader, not loyal and not without ambition.
+static func __draw_in(repo: DataRepository, state: GameState, f: Faction, leader: String) -> void:
+	var realm := repo.resolve_realm("player_realm")
+	var best := ""
+	var most := int(repo.bal("faction_join_resolve")) - 1
+	var ids: Array = state.characters.keys()
+	ids.sort()
+	for who: String in ids:
+		var c: Character = state.characters[who]
+		if f.members.has(who) or who in f.left or not c.category in __SETTLED_BY or c.kingdom != realm \
+				or int(c.attributes.get("loyalty", 100)) > int(repo.bal("faction_join_max_loyalty")) \
+				or int(c.attributes.get("ambition", 0)) < int(repo.bal("faction_join_min_ambition")) \
+				or not FactionSystem.may_stand(state, who) \
+				or (c.seat == "" and Tie.edge(state, who, leader) == null):
+			continue
+		var resolve := FactionSystem.resolve_of(state, who, leader)
+		if resolve > most:
+			most = resolve
+			best = who
+	if best != "":
+		FactionSystem.enter(state, f, best, int(repo.bal("faction_join_commitment")), false, Msg.make("faction.reason.drawn_in"))
+
+
+## The faction's power, in hundredths of a point: what its members and their houses
+## bring, each as far as he will go, as well as they hold together, and what the state
+## gives it.
+static func power_of(repo: DataRepository, state: GameState, faction: String) -> int:
+	return __power(repo, state, faction, state.factions[faction])
+
+
+## The same without the members the king does not see: the strength he can know of.
+static func known_power(repo: DataRepository, state: GameState, faction: String) -> int:
+	var seen := state.factions[faction].clone()
+	for who: String in seen.member_ids():
+		if seen.members[who].hidden:
+			seen.members.erase(who)
+	return __power(repo, state, faction, seen)
+
+
+static func __power(repo: DataRepository, state: GameState, faction: String, f: Faction) -> int:
+	var sum := 0
+	var houses := {}   # family -> the commitment of its most committed member
+	for who: String in f.members:
+		var goes := f.members[who].commitment
+		var family := (state.characters[who] as Character).family_name
+		sum += weight_of(repo, state, who) * goes
+		houses[family] = maxi(int(houses.get(family, 0)), goes)
+	for family: String in houses:
+		sum += men_of(repo, state, family) * int(houses[family])
+	var leverage := 0
+	for given in leverage_of(repo, state, faction):
+		leverage += given.power
+	@warning_ignore("integer_division")  # hundredths of a point
+	return maxi(0, sum * cohesion_of(repo, state, f) / 1000 + leverage * 100)
+
+
+## What the state gives the faction or takes from it now: the rows of faction_leverage.csv.
+static func leverage_of(repo: DataRepository, state: GameState, faction: String) -> Array[FactionLeverage]:
+	return repo.faction_leverage.filter(func(given: FactionLeverage) -> bool:
+		return given.faction_id == faction and TriggerDsl.evaluate(given.requires, state, repo))
+
+
+## How well the members hold together, per mille: less for each one more, for each
+## pair of rivals and for how far apart their ideologies lie.
+static func cohesion_of(repo: DataRepository, state: GameState, f: Faction) -> int:
+	var ids: Array = f.member_ids()
+	var rivals := 0
+	for i in ids.size():
+		for j in range(i + 1, ids.size()):
+			if Tie.feeling(state, ids[i], ids[j]) < 0.0 \
+					and Tie.feeling(state, ids[j], ids[i]) < 0.0:
+				rivals += 1
+	var spread := 0.0
+	for axis: String in AuthoredPerson.AXES:
+		var stands_at := ids.map(func(id: String) -> float: return float((state.characters[id] as Character).ideology.get(axis, 0)))
+		spread += (float(stands_at.max()) - float(stands_at.min())) / 200.0 / AuthoredPerson.AXES.size()
+	var held := 1.0 - repo.bal("faction_cohesion_member") * (ids.size() - 1) \
+		- repo.bal("faction_cohesion_rivals") * rivals - repo.bal("faction_cohesion_spread") * spread
+	return roundi(maxf(held, repo.bal("faction_cohesion_min")) * 1000.0)
+
+
+## What a person brings to a faction: intrigue, arms and the weight of a title.
+static func weight_of(repo: DataRepository, state: GameState, who: String) -> int:
+	var c: Character = state.characters[who]
+	return int(c.skills.get("sk_intrigue", 0)) + int(c.skills.get("sk_martial", 0)) \
+		+ (int(repo.bal("faction_title_" + c.category)) if c.category in __SETTLED_BY else 0)
+
+
+## What a house brings to a faction: a point for so many living men of its
+## regiments. The crown's own house brings none, its men are the king's.
+static func men_of(repo: DataRepository, state: GameState, family: String) -> int:
+	if family == "" or family == MapManors.crown(state):
+		return 0
+	var men := 0
+	for code: String in HouseMen.regiments_of(repo, state, family):
+		men += ArmySystem.living_count(repo, state, code)
+	@warning_ignore("integer_division")  # whole points
+	return men / maxi(1, int(repo.bal("faction_men_per_point")))
+
+
+## One stage up once it has stood out the stage's months and has the next one's
+## power, never past the faction's cap, nor past a stage whose beat the king has yet
+## to hear; one stage down when it has lost the power of its own.
+static func __settle_stage(repo: DataRepository, state: GameState, faction: String) -> void:
+	var f := state.factions[faction]
+	var at := repo.faction_stages[f.stage]
+	var power := power_of(repo, state, faction)
+	var next := FactionSystem.stage_after(repo, faction, f.stage)
+	var to: FactionStage = null
+	if not at.borne_by(power):
+		to = repo.faction_stages.get(at.deescalates_to)
+	elif next != null and state.tick - f.stage_tick >= at.least_ticks and next.borne_by(power) \
+			and not __waits(repo, state, faction, f.stage):
+		to = next
+	if to == null:
+		return
+	FactionSystem.log_line(state, f, "stage", "", to.rank - at.rank,
+		Msg.make("faction.reason.stronger" if to == next else "faction.reason.weaker"))
+	f.stage = to.stage_code
+	f.stage_tick = state.tick
+
+
+## The letter about a stage the king has not been told of, where it can be seen:
+## by anybody, or by a Spymaster; a stage with a secret beat, once the king has heard it.
+static func __tell(repo: DataRepository, state: GameState, faction: String) -> void:
+	var f := state.factions[faction]
+	if f.told == f.stage \
+			or (not repo.faction_stages[f.stage].seen_by_all and not state.council.has("spymaster")) \
+			or __hidden(repo, state, faction, f.stage):
+		return
+	f.told = f.stage
+	MissiveLog.add(repo, state, RealmLetters.faction_stage(repo, state, faction))
+
+
+## Each beat goes before the council once, when the faction first stands at its
+## stage or past it and no earlier than the story allows; one a month. A secret one
+## is looked for every month the faction stands at that very stage, until its branch
+## opens a scene. A beat without a stage is looked for the same way at every stage; an
+## ending, which closes the faction's story, not while the faction keeps a secret at
+## its own. None is brought while an earlier one still waits for its council.
+static func __bring(repo: DataRepository, state: GameState, faction: String) -> void:
+	if __in_council(repo, state):
+		return
+	var f := state.factions[faction]
+	var stands_at := repo.faction_stages[f.stage].rank
+	for beat in repo.faction_beats:
+		if beat.faction_id != faction or f.heard.has(beat.key()) or not beat.in_season(state.tick):
+			continue
+		if beat.ending and __hidden(repo, state, faction, f.stage):
+			continue
+		if beat.stage != "" and (stands_at < repo.faction_stages[beat.stage].rank or (beat.secret and beat.stage != f.stage)):
+			continue
+		if EventEffects.apply("branch:" + beat.branch, state, repo).is_empty() and (beat.secret or beat.stage == ""):
+			continue
+		f.heard[beat.key()] = state.tick
+		return
+
+
+## Whether the faction has a beat at `stage` that the king has yet to hear, one it
+## brings itself: a faction that keeps a secret waits for nobody to find it out.
+static func __waits(repo: DataRepository, state: GameState, faction: String, stage: String) -> bool:
+	return __unheard(repo, state, faction, stage, false)
+
+
+## Whether the faction keeps a secret at `stage` that nobody has found out.
+static func __hidden(repo: DataRepository, state: GameState, faction: String, stage: String) -> bool:
+	return __unheard(repo, state, faction, stage, true)
+
+
+static func __unheard(repo: DataRepository, state: GameState, faction: String, stage: String, secret: bool) -> bool:
+	return repo.faction_beats.any(func(beat: FactionBeat) -> bool:
+		return beat.faction_id == faction and beat.stage == stage and beat.secret == secret \
+			and not state.factions[faction].heard.has(stage))
+
+
+## Whether a beat that a faction brought has yet to be answered.
+static func __in_council(repo: DataRepository, state: GameState) -> bool:
+	return FactionSystem.is_beat(repo, PendingEvent.id_of(state.pending_event)) \
+		or state.event_state.scheduled.any(func(beat: EventState.Beat) -> bool: return FactionSystem.is_beat(repo, beat.event_id))
+
+
+## The king learns that `who` stands in `faction`, and sees him there from now on. Of a faction
+## he was never told of, he is told with it. Nothing for one who does not stand in it.
+static func find_out(repo: DataRepository, state: GameState, faction: String, who: String, reason: Variant) -> void:
+	if not FactionSystem.stands(state, faction) or not state.factions[faction].members.has(who):
+		return
+	var f := state.factions[faction]
+	f.members[who].hidden = false
+	FactionSystem.log_line(state, f, "found", who, 0, reason)
+	if f.told == "":
+		__tell(repo, state, faction)
+
+
+## The lines of the faction's log that the king knows of, oldest first: not one about a
+## member he did not see, unless he sees him now, nor one to or from a stage whose secret
+## nobody has found out.
+static func known_log(repo: DataRepository, state: GameState, faction: String) -> Array:
+	var f := state.factions[faction]
+	var out: Array = []
+	var at := repo.faction_stages[f.stage].rank   # the stage after the line read, from the last one back
+	var secret: Array = repo.faction_stages.keys().filter(func(stage: String) -> bool:
+		return __hidden(repo, state, faction, stage)).map(func(stage: String) -> int:
+			return repo.faction_stages[stage].rank)
+	for i in range(f.history.size() - 1, -1, -1):
+		var line: Dictionary = f.history[i]
+		var who := String(line["who"])
+		if String(line["kind"]) == "stage":
+			var before := at - int(line["delta"])
+			var kept := at in secret or before in secret
+			at = before
+			if kept:
+				continue
+		elif line.get("hidden", false) and not (f.members.has(who) and not f.members[who].hidden):
+			continue
+		out.push_front(line)
+	return out

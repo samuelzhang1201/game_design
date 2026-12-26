@@ -209,10 +209,10 @@ func test_a_regiment_card_names_its_battle_stance() -> void:
 	assert_eq(stance.call(), "%s, %s from tomorrow" % [
 		session.kernel.data.battle_stances["hold"].label, session.kernel.data.battle_stances["steady"].label])
 	var foe: String = (s.foes.keys() as Array)[0]
-	var was := Intel.dev_all
-	Intel.dev_all = true
+	var was := DevMode.on
+	DevMode.on = true
 	var foe_card := MapRegiments.army_card(session.kernel.data, foe, s)
-	Intel.dev_all = was
+	DevMode.on = was
 	assert_null(foe_card.fact("battle_stance"), "never a foe's, even in dev mode")
 
 

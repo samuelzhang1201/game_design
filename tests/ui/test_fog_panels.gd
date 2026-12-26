@@ -12,11 +12,11 @@ extends SessionTest
 
 func before_each() -> void:
 	session.run(&"start_campaign", [42])
-	Intel.dev_all = false
+	DevMode.on = false
 
 
 func after_each() -> void:
-	Intel.dev_all = false
+	DevMode.on = false
 
 
 func _all_text(n: Node) -> String:
@@ -72,7 +72,7 @@ func test_the_neighbours_are_not_counted_for_you() -> void:
 	for code: String in session.kernel.data.kingdoms[realm].neighbor_codes:
 		var total := 0
 		for u: String in session.kernel.data.arms:
-			var v: Variant = WorldLedger.value_of(session.kernel.data, session.kernel.state, "military.kingdoms.%s.%s" % [code, u])
+			var v: Variant = WorldFigures.value_of(session.kernel.data, session.kernel.state, "military.kingdoms.%s.%s" % [code, u])
 			total += int(float(v)) if v != null else 0
 		if total >= 100:
 			assert_false(text.contains(str(total)) or text.contains(Msg.num(total)), code)

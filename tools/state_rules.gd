@@ -124,10 +124,10 @@ static func __prisoners(repo: DataRepository, state: GameState, out: Array[Strin
 static func __population(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	var serving := {}
 	for c: MilitaryCohort in state.military_cohorts.values():
-		var path := MilitaryPopulation.path(c.source_province, c.source_population_field)
+		var path := WorldField.people_path(c.source_province, c.source_population_field)
 		serving[path] = int(serving.get(path, 0)) + c.held()
 	for path: String in serving:
-		var people_there: Variant = WorldLedger.value_of(repo, state, path)
+		var people_there: Variant = WorldFigures.value_of(repo, state, path)
 		__want(out, people_there != null and int(people_there) >= int(serving[path]), "%s is %s, and %d serve" % [path, people_there, serving[path]])
 	var told := {}
 	for line in state.world_log:
@@ -136,7 +136,7 @@ static func __population(repo: DataRepository, state: GameState, out: Array[Stri
 	for path: String in state.world:
 		var row := WorldField.schema_for(repo, path)
 		if not state.world[path] is String:
-			var base := float(WorldLedger.value_of(repo, none, path))
+			var base := float(WorldFigures.value_of(repo, none, path))
 			__want(out, absf(base + float(told.get(path, 0.0)) - float(state.world[path])) < 0.01,
 				"%s began at %s, was moved by %s and is %s" % [path, base, told.get(path, 0.0), state.world[path]])
 		__want(out, row != null, "%s is in no schema" % path)
@@ -174,7 +174,7 @@ static func __battles(repo: DataRepository, state: GameState, out: Array[String]
 		__want(out, not ids.has(id) and id <= state.foe_next_id, "battle %d is there twice or was never numbered" % id)
 		ids[id] = true
 		__want(out, battle.town == "" or repo.burgs.has(battle.town), "battle %d is at %s" % [id, battle.town])
-		for side: String in BattleSystem.SIDES:
+		for side: String in Battle.SIDES:
 			for code: String in battle.side(side).units:
 				__want(out, not fights.has(code), "%s fights in battles %s and %d" % [code, fights.get(code), id])
 				fights[code] = id
@@ -253,7 +253,7 @@ static func __supplies(repo: DataRepository, state: GameState, out: Array[String
 ## A battle that a day left has somebody on both sides.
 static func __filled(_repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	for battle: Battle in state.battles:
-		for side: String in BattleSystem.SIDES:
+		for side: String in Battle.SIDES:
 			__want(out, not (battle.side(side).units as Array).is_empty(), "battle %s has nobody on the side %s" % [battle.id, side])
 
 
@@ -329,7 +329,7 @@ static func __manors(repo: DataRepository, state: GameState, out: Array[String])
 			__want(out, repo.manor_buildings.has(building) and not seen.has(building), "manor %s has %s" % [cell, state.manor_buildings[cell]])
 			seen[building] = true
 	for cell: String in state.workshop_rate:
-		__want(out, WorkshopSystem.BUILDING in state.manor_buildings.get(cell, []), "manor %s has a workshop's rate and no workshop" % cell)
+		__want(out, ManorBuildings.WORKSHOP in state.manor_buildings.get(cell, []), "manor %s has a workshop's rate and no workshop" % cell)
 	var last := {}
 	for line in state.manor_log:
 		if line.kind == ChangeLog.OWNER:

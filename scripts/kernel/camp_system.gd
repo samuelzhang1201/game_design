@@ -137,7 +137,7 @@ static func finish_day(repo: DataRepository, state: GameState, day: int) -> void
 					camp.idle_days = 0
 				continue
 			if state.foes.has(code):
-				if SiegeSystem.at_any_town(repo, state, code):
+				if SiegeGround.at_any_town(repo, state, code):
 					if phase == NONE:
 						camp.idle_days = 0
 					continue

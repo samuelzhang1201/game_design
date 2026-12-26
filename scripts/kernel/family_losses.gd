@@ -83,4 +83,4 @@ static func rows_for(repo: DataRepository, state: GameState, moves: Array[MenMov
 
 ## The order they were lost under: a message as it is, an order's code by its label.
 static func __order(repo: DataRepository, order: Variant) -> Variant:
-	return order if Msg.is_message(order) else BattleOrders.word(repo, String(order))
+	return order if Msg.is_message(order) else BattleOrderRule.word(repo, String(order))

@@ -12,7 +12,7 @@ func before_each() -> void:
 	s = SuiteData.campaign(data, 42)
 
 func after_each() -> void:
-	Intel.dev_all = false
+	DevMode.on = false
 
 ## The picture's first link of `type` (that touches `id`, when one is given), or null.
 func _link(g: LedgerPicture, type: String, id: String = "") -> LedgerLink:
@@ -61,7 +61,7 @@ func test_the_intel_gate_blurs_what_the_crown_does_not_control() -> void:
 	var acc: LedgerLink.Account = _link(Ledger.galaxy(data, s, {other: true}), "yields_civil", id).accounts[0]
 	assert_eq(acc.level, "general")
 	assert_eq(acc.value, LedgerLink.Account.IN_WORDS, "words, not a figure")
-	Intel.dev_all = true
+	DevMode.on = true
 	acc = _link(Ledger.galaxy(data, s, {other: true}), "yields_civil", id).accounts[0]
 	assert_eq(acc.level, "full")
 	assert_eq(acc.value, int(RealmEconomy.line_of(data, s, cell)["civil"]))

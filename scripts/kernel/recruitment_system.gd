@@ -103,7 +103,7 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 	var realm := repo.resolve_realm("player_realm")
 	var province := request.source_province
 	var town := request.assembly_town
-	if not repo.provinces.has(province) or not request.source_population_field in MilitaryPopulation.FIELDS:
+	if not repo.provinces.has(province) or not request.source_population_field in WorldField.PEOPLE:
 		return Quote.refused(Msg.make("order.refused.recruit_bad_origin"))
 	if MapOwnership.owner_of(repo, state, province) != realm or not repo.burgs.has(town) \
 			or repo.burgs[town].province_code != province or not ArmySeats.holds(repo, state, realm, town):

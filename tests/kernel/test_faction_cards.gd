@@ -102,7 +102,7 @@ func test_a_hidden_member_leaves_no_trace_on_the_page() -> void:
 	s.characters[QUEEN].skills["sk_intrigue"] = 60
 	assert_eq(__rows("faction_strength"), strength, "her weight does not show either")
 	FactionSystem.commit(s, PARTY, QUEEN, -90, "she thought better of it")
-	FactionSystem.settle_month(data, s)
+	FactionCourse.settle_month(data, s)
 	s = GameState.from_dict(s.to_dict())
 	assert_false(__party().members.has(QUEEN), "she has left")
 	assert_false(__all_words().contains("Victoria"), "nor does her leaving, in a loaded game too")

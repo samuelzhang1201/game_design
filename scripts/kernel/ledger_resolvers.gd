@@ -147,7 +147,7 @@ static func routes(repo: DataRepository, state: GameState) -> Array:
 	return memo_value("routes")
 
 
-## The month's ration (TickEngine.ration_of) shared among the provinces the
+## The month's ration (RealmEconomy.ration_of) shared among the provinces the
 ## crown controls by their people: province code -> gold.
 static func ration_parts(repo: DataRepository, state: GameState) -> Dictionary:
 	if memo_active() and memo_has("ration_parts"):
@@ -156,7 +156,7 @@ static func ration_parts(repo: DataRepository, state: GameState) -> Dictionary:
 	var people := PackedFloat64Array()
 	for code: String in provinces:
 		people.append(float(RealmEconomy.people_of(repo, state, code)))
-	var parts := MapManors.apportion(provinces, people, TickEngine.ration_of(repo, state))
+	var parts := MapManors.apportion(provinces, people, RealmEconomy.ration_of(repo, state))
 	if memo_active():
 		memo_put("ration_parts", parts)
 	return parts

@@ -71,7 +71,7 @@ static func mobilize(repo: DataRepository, state: GameState, event_id: String, r
 				or ids.has(cohort.id) or state.military_cohorts.has(cohort.id):
 			return Answer.refused(Msg.diag("military_roster.enlistment_needs_unique_cohort_unit"))
 		ids[cohort.id] = true
-		if not cohort.source_population_field in Population.FIELDS or not repo.provinces.has(cohort.source_province):
+		if not cohort.source_population_field in WorldField.PEOPLE or not repo.provinces.has(cohort.source_province):
 			return Answer.refused(Msg.diag("military_roster.enlistment_needs_known_rural_urban"))
 		if not cohort.stage in ["assembling", "active"] or not cohort.identity in ["commoner", "noble"]:
 			return Answer.refused(Msg.diag("military_roster.enlistment_invalid_stage_identity"))
@@ -85,7 +85,7 @@ static func mobilize(repo: DataRepository, state: GameState, event_id: String, r
 			if character.family_name != cohort.family_name or int(character.attributes.get("health", 0)) <= 0:
 				return Answer.refused(Msg.diag("military_roster.named_personnel_retain_their_family"))
 			people[person] = true
-		var source := Population.path(cohort.source_province, cohort.source_population_field)
+		var source := WorldField.people_path(cohort.source_province, cohort.source_population_field)
 		reserved[source] = reserved.get(source, 0) + count
 		if reserved[source] > Population.available(repo, state, cohort.source_province, cohort.source_population_field):
 			return Answer.refused(Msg.diag("military_roster.not_enough_eligible_civilians_at", {"detail": source}))
@@ -204,13 +204,13 @@ static func _apply_transition(repo: DataRepository, state: GameState, event_id: 
 		cohort.set_count(from, cohort.count_of(from) - count)
 		cohort.set_count(to, cohort.count_of(to) + count)
 		if to == "dead":
-			var source := Population.path(cohort.source_province, cohort.source_population_field)
+			var source := WorldField.people_path(cohort.source_province, cohort.source_population_field)
 			deaths[source] = int(deaths.get(source, 0)) + count
 	# Preflight the exact ledger writes: never accept clamping a death away.
 	var sources := deaths.keys()
 	sources.sort()
 	for source: String in sources:
-		var current: Variant = WorldLedger.value_of(repo, state, source)
+		var current: Variant = WorldFigures.value_of(repo, state, source)
 		var schema := WorldField.schema_for(repo, source)
 		if current == null or schema == null or schema.type != "int":
 			return Answer.refused(Msg.diag("military_roster.no_population_ledger", {"detail": source}))
@@ -218,7 +218,7 @@ static func _apply_transition(repo: DataRepository, state: GameState, event_id: 
 		if target < schema.lowest or target > schema.highest:
 			return Answer.refused(Msg.diag("military_roster.population_cannot_account_these_deaths", {"detail": source}))
 		var parts := source.split(".")
-		var occupied_after := Population.occupied(state, parts[2], parts[3])
+		var occupied_after := MilitaryCohort.held_from(state, parts[2], parts[3])
 		for id: String in updated:
 			var after: MilitaryCohort = updated[id]
 			if after.source_province != parts[2] or after.source_population_field != parts[3]:
@@ -376,7 +376,7 @@ static func forget_spent(state: GameState) -> void:
 ## Validate original balances before any source is consumed by an atomic batch.
 static func cohort_error(repo: DataRepository, cohort: MilitaryCohort) -> Variant:
 	if not repo.provinces.has(cohort.source_province) \
-			or not cohort.source_population_field in Population.FIELDS \
+			or not cohort.source_population_field in WorldField.PEOPLE \
 			or not cohort.identity in ["commoner", "noble"] \
 			or not cohort.stage in ["active", "assembling"]:
 		return Msg.diag("military_roster.invalid_personnel_identity_origin")

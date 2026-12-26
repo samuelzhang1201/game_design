@@ -20,7 +20,7 @@ static func rows(repo: DataRepository, state: GameState) -> Array[ManorBar]:
 	if state == null:
 		return out
 	var seen: Dictionary = {}
-	var everything := Intel.dev_all
+	var everything := DevMode.on
 	var provinces: Array = MapManors.controlled_provinces(repo, state)
 	if everything:
 		provinces = repo.provinces.keys()
@@ -65,7 +65,7 @@ static func row_of(repo: DataRepository, state: GameState, cell: int) -> ManorBa
 	if state == null:
 		return null
 	var province := MapManors.province_of(repo, cell, state)
-	var known := repo.provinces.has(province) if Intel.dev_all \
+	var known := repo.provinces.has(province) if DevMode.on \
 		else province in MapManors.controlled_provinces(repo, state)
 	if known and cell in MapManors.manors_of_province(repo, province, state):
 		return __known(repo, state, cell)

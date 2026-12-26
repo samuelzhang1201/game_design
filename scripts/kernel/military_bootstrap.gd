@@ -195,19 +195,19 @@ static func _origins(repo: DataRepository, state: GameState, unit: Unit) -> Orig
 		if not repo.provinces.has(province) or not repo.arms.has(arm) or count <= 0 or crew <= 0:
 			return Origins.unknown(Msg.diag("military_bootstrap.invalid_opening_equipment_origin"))
 		var weights: Array = []
-		for field: String in Population.FIELDS:
-			var people: Variant = WorldLedger.value_of(repo, state, Population.path(province, field))
+		for field: String in WorldField.PEOPLE:
+			var people: Variant = WorldFigures.value_of(repo, state, WorldField.people_path(province, field))
 			if people == null or int(people) < 0:
 				return Origins.unknown(Msg.diag("military_bootstrap.invalid_opening_population"))
 			weights.append(int(people) * roundi(repo.arms[arm].rate_of(field) * RATE_SCALE))
 		if int(weights[0]) + int(weights[1]) == 0:
 			return Origins.unknown(Msg.diag("military_bootstrap.no_supported_population_origin", {"detail": arm + " in " + province}))
 		var shares := MilitaryRoster.apportion(weights, count * crew)
-		for i: int in Population.FIELDS.size():
+		for i: int in WorldField.PEOPLE.size():
 			if int(shares[i]) <= 0:
 				continue
-			var field := Population.FIELDS[i]
-			var key := Population.path(province, field)
+			var field := WorldField.PEOPLE[i]
+			var key := WorldField.people_path(province, field)
 			if not totals.has(key):
 				totals[key] = Origin.new(province, field)
 			totals[key].count += int(shares[i])
@@ -274,19 +274,19 @@ static func migrate(repo: DataRepository, state: GameState) -> Answer:
 			var province := String(part["province_code"])
 			var weighted_total := 0
 			var arm := repo.arms[String(part["arm"])]
-			for field: String in Population.FIELDS:
-				var residents: Variant = WorldLedger.value_of(repo, candidate, Population.path(province, field))
+			for field: String in WorldField.PEOPLE:
+				var residents: Variant = WorldFigures.value_of(repo, candidate, WorldField.people_path(province, field))
 				if residents == null or not GameState.is_whole_count(residents):
 					return Answer.refused(Msg.diag("military_bootstrap.invalid_saved_population", {"detail": province}))
 				weighted_total += int(residents) * roundi(arm.rate_of(field) * RATE_SCALE)
 			if weighted_total != 0:
 				continue
 			var opening: Province = repo.provinces.get(province)
-			for field: String in Population.FIELDS:
+			for field: String in WorldField.PEOPLE:
 				var people: Variant = opening.figure(field) if opening != null else null
 				if people == null:
 					return Answer.refused(Msg.diag("military_bootstrap.no_valid_opening_population_fallback", {"detail": province}))
-				origin_state.world[Population.path(province, field)] = int(people)
+				origin_state.world[WorldField.people_path(province, field)] = int(people)
 			if not province in fallback_sources:
 				fallback_sources.append(province)
 		var origins := _origins(repo, origin_state, unit)
@@ -406,7 +406,7 @@ static func _migration_integrity_error(repo: DataRepository, state: GameState) -
 	for id: String in state.military_cohorts:
 		var cohort: MilitaryCohort = state.military_cohorts[id]
 		if cohort.id != id or not repo.provinces.has(cohort.source_province) \
-				or not cohort.source_population_field in Population.FIELDS \
+				or not cohort.source_population_field in WorldField.PEOPLE \
 				or not cohort.identity in ["commoner", "noble"] \
 				or not cohort.stage in ["active", "assembling"]:
 			return Msg.diag("military_bootstrap.invalid_personnel_identity_origin", {"detail": id})
@@ -448,13 +448,13 @@ static func _migration_integrity_error(repo: DataRepository, state: GameState) -
 static func _migration_conflicts(repo: DataRepository, state: GameState) -> Array:
 	var origins: Dictionary = {}
 	for cohort: MilitaryCohort in state.military_cohorts.values():
-		var source := Population.path(cohort.source_province, cohort.source_population_field)
+		var source := WorldField.people_path(cohort.source_province, cohort.source_population_field)
 		origins[source] = int(origins.get(source, 0)) + cohort.held()
 	var keys := origins.keys()
 	keys.sort()
 	var conflicts: Array = []
 	for source: String in keys:
-		var population := int(WorldLedger.value_of(repo, state, source))
+		var population := int(WorldFigures.value_of(repo, state, source))
 		@warning_ignore("integer_division")
 		var eligible := population * clampi(int(repo.bal("recruitment_eligible_permille")), 0, 1000) / 1000
 		if int(origins[source]) > eligible:

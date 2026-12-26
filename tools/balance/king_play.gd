@@ -363,7 +363,7 @@ func __raise() -> void:
 	for town: String in TownStores.realm_towns(repo, s):
 		var form := {"request_id": "raise %d %s" % [s.absolute_day(), town], "mode": RecruitmentProject.Request.NEW,
 			"arm": "infantry", "unit_code": "", "commander_id": free[0], "noble_permille": 0,
-			"source_population_field": MilitaryPopulation.FIELDS[0], "total": RECRUITS,
+			"source_population_field": WorldField.PEOPLE[0], "total": RECRUITS,
 			"source_province": repo.burgs[town].province_code, "assembly_town": town}
 		var offer := RecruitmentSystem.quote(repo, s, RecruitmentProject.Request.of(form))
 		if Msg.is_ok(offer.error):
@@ -553,7 +553,7 @@ func __go_home(over: bool) -> void:
 func __ready_men() -> Array:
 	var s := __state()
 	var out: Array = s.regiments.keys().filter(func(c: String) -> bool:
-		return HouseLevies.is_kings(repo, s, c) and Regiment.militia_town_of(s, c) == "" and Units.can_fight(repo, s, c) \
+		return HouseMen.is_kings(repo, s, c) and Regiment.militia_town_of(s, c) == "" and Units.can_fight(repo, s, c) \
 			and not HouseLevies.engaged(repo, s, c) and s.regiments[c].tie.disengaging == 0 \
 			and not s.regiments[c].tie.captured and s.regiments[c].morale >= MORALE)
 	out.sort()
@@ -633,7 +633,7 @@ func __full_row() -> Dictionary:
 		var unit: Regiment = s.regiments[code]
 		if Units.is_naval(repo, code, s) or Regiment.militia_town_of(s, code) != "" or unit.tie.captured:
 			continue
-		men["crown" if HouseLevies.house_of(repo, s, code) == MapManors.crown(s) else "houses"] += MilitaryRoster.living(s, code)
+		men["crown" if HouseMen.house_of(repo, s, code) == MapManors.crown(s) else "houses"] += MilitaryRoster.living(s, code)
 		owed += unit.house_service.owed
 	var court := {}
 	for seat: String in s.council:
@@ -716,7 +716,7 @@ func __who_fought(record: BattleRecord, side: String) -> String:
 	for unit in record.participants:
 		if unit.side != side or unit.code.begins_with("militia:"):
 			continue
-		if HouseLevies.is_kings(repo, __state(), unit.code):
+		if HouseMen.is_kings(repo, __state(), unit.code):
 			return "king"
 		who = "house"
 	return who

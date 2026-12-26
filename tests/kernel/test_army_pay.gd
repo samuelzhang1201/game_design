@@ -33,8 +33,8 @@ func before_each() -> void:
 			break
 	assert_ne(crown_reg, "")
 	assert_ne(harrow_reg, "")
-	assert_eq(HouseLevies.house_of(data, s, crown_reg), MapManors.crown(s))
-	assert_eq(HouseLevies.house_of(data, s, harrow_reg), "Harrow")
+	assert_eq(HouseMen.house_of(data, s, crown_reg), MapManors.crown(s))
+	assert_eq(HouseMen.house_of(data, s, harrow_reg), "Harrow")
 
 ## A land regiment of a parent regiment raised in `province`, not royal.
 func _raised_in(province: String) -> String:
@@ -224,7 +224,7 @@ func test_one_payer_is_floored_once_a_month() -> void:
 	codes.sort()
 	for code: String in codes:
 		var r := Units.row(data, code, s)
-		if code != crown_reg and HouseLevies.house_of(data, s, code) == MapManors.crown(s) \
+		if code != crown_reg and HouseMen.house_of(data, s, code) == MapManors.crown(s) \
 				and not r.is_naval and r.parent_code != "":
 			second = code
 			break
@@ -254,7 +254,7 @@ func test_house_days_are_charged_to_the_house_that_kept_the_regiment() -> void:
 	for cell: int in MapManors.manors_of_province(data, raised, s):
 		MapManors.set_owner(data, s, cell, MapManors.crown(s), "a test conquest")
 	TickEngine.new(data).advance(s)
-	assert_eq(HouseLevies.house_of(data, s, harrow_reg), MapManors.crown(s), "the regiment passed at the month's end")
+	assert_eq(HouseMen.house_of(data, s, harrow_reg), MapManors.crown(s), "the regiment passed at the month's end")
 	assert_true(s.military_events.has("military_wages:1"))
 	var pay := s.houses["Harrow"].log.filter(func(line: Change.Entry) -> bool: return line.kind == HouseBook.PAY)
 	assert_eq(pay.size(), 1)
@@ -275,6 +275,8 @@ func _facts(letter: Missive) -> Dictionary:
 ## The month's end as the kernel runs it: the regiments' month, then the houses'.
 func _settle() -> void:
 	_days(30)
+	ArmyPay.settle_month(data, s)
+	ArmyPay.settle_arrears(data, s)
 	ArmySystem.settle_month(data, s)
 	HouseLevies.settle_month(data, s)
 	s.tick += 1
@@ -300,7 +302,11 @@ func test_the_marshal_writes_when_pay_is_missed_naming_the_day_the_houses_go_hom
 	s.metrics["treasury"] = 0.0
 	var first_tick := s.tick
 	_days(30)
+	ArmyPay.settle_month(data, s)
+	ArmyPay.settle_arrears(data, s)
 	ArmySystem.settle_month(data, s)
+	ArmyPay.settle_month(data, s)
+	ArmyPay.settle_arrears(data, s)
 	ArmySystem.settle_month(data, s)
 	var letters := _letters("pay_missed")
 	assert_eq(letters.size(), 1, "one letter a month")
@@ -311,6 +317,8 @@ func test_the_marshal_writes_when_pay_is_missed_naming_the_day_the_houses_go_hom
 	assert_eq(facts["home_day"].told(), home_day, "the end of the third month unpaid")
 	s.tick += 1
 	_days(30)
+	ArmyPay.settle_month(data, s)
+	ArmyPay.settle_arrears(data, s)
 	ArmySystem.settle_month(data, s)
 	letters = _letters("pay_missed")
 	assert_eq(letters.size(), 2)
@@ -327,6 +335,8 @@ func test_three_months_unpaid_send_the_houses_regiments_home() -> void:
 	_settle()
 	assert_true(_letters("left_unpaid").is_empty())
 	_days(30)
+	ArmyPay.settle_month(data, s)
+	ArmyPay.settle_arrears(data, s)
 	ArmySystem.settle_month(data, s)
 	var memory := s.houses["Harrow"].memory
 	HouseLevies.settle_month(data, s)
@@ -354,6 +364,8 @@ func test_a_regiment_in_a_battle_leaves_when_the_battle_ends() -> void:
 	s.metrics["treasury"] = 0.0
 	s.battles.append(Battle.from_dict({"id": 900, "att": [harrow_reg], "def": []}))
 	_days(30)
+	ArmyPay.settle_month(data, s)
+	ArmyPay.settle_arrears(data, s)
 	ArmySystem.settle_month(data, s)
 	assert_eq(s.regiments[harrow_reg].house_service.owed_months, 3)
 	assert_false(s.regiments[harrow_reg].house_service.going_home, "it fights on")

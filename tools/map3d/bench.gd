@@ -245,7 +245,7 @@ func _ready() -> void:
 	add_child(root)
 	# the realm as a new player sees it: dev mode, left on in this machine's settings, draws every realm's units
 	root.settings().override_unsaved(false, false)
-	Intel.dev_all = false
+	DevMode.on = false
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for i in 4:
 		await get_tree().process_frame

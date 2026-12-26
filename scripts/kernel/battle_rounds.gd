@@ -37,7 +37,7 @@ static func unit_action(repo: DataRepository, state: GameState, battle: Battle, 
 	if pending != null and pending.unit_actions.has(code):
 		return pending.unit_actions[code].clone() as UnitAction
 	if pending != null and pending.unit_actions.is_empty():
-		return UnitAction.make(BattleOrders.kind(battle, BattleRules.side_of(battle, code)),
+		return UnitAction.make(BattleOrders.kind(battle, Battle.side_of(battle, code)),
 			Msg.make("battle.reason.legacy_round"))
 	var action := BattleTaskSystem.combat_action(repo, state, battle, code)
 	if action.kind == "attack" and (ArmySystem.fit_count(repo, state, code) <= 0 or not can_attack(repo, state, code)):
@@ -213,7 +213,7 @@ static func __plan_group(repo: DataRepository, state: GameState, codes: Array, l
 			var rule := BattleOrders.rule_of(repo, unit_action(repo, state, battle, code).kind)
 			@warning_ignore("integer_division")
 			fall = fall * rule.morale_decay_permille / 1000
-			if state.absolute_day() < battle.side(BattleRules.side_of(battle, code)).inspire_until:
+			if state.absolute_day() < battle.side(Battle.side_of(battle, code)).inspire_until:
 				@warning_ignore("integer_division")
 				fall = fall * BattleOrders.rule_of(repo, "inspire").inspire_morale_decay_permille / 1000
 		out[code] = {"dead": dead, "wounded": wounded,
@@ -244,7 +244,7 @@ static func apply_round(repo: DataRepository, state: GameState, codes_att: Array
 		return state.military_events[event_id].losses.duplicate(true) if repeated.is_ok() else {"error": repeated.error}
 	var out: Dictionary = {}
 	var orders: Array[MenMove.OfUnit] = []
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		var planned := _plan_side(repo, state, att if side == "att" else def, side, tier, reason, out, orders, stance_fn)
 		if planned.has("error"):
 			return planned

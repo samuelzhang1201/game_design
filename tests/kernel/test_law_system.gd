@@ -159,8 +159,8 @@ func test_weighted_number_is_the_people_weighted_mean() -> void:
 		var code: String = held[i]
 		var v := 2 if i == 0 else 8
 		LawsHeld.follow(s, LawsHeld.PROVINCE_PREFIX + code, "tax_rate", LawVersion.new(str(v)))
-		var here := int(roundf(float(WorldLedger.value_of(repo, s, "economy.provinces.%s.rural_population" % code)))) \
-			+ int(roundf(float(WorldLedger.value_of(repo, s, "economy.provinces.%s.urban_population" % code))))
+		var here := int(roundf(float(WorldFigures.value_of(repo, s, "economy.provinces.%s.rural_population" % code)))) \
+			+ int(roundf(float(WorldFigures.value_of(repo, s, "economy.provinces.%s.urban_population" % code))))
 		weighted += here * v
 		people += here
 	assert_gt(people, 0)

@@ -18,11 +18,11 @@ func before_all() -> void:
 
 
 func before_each() -> void:
-	Intel.dev_all = false
+	DevMode.on = false
 
 
 func after_each() -> void:
-	Intel.dev_all = false
+	DevMode.on = false
 
 
 func _all_foe_codes() -> Array:
@@ -347,7 +347,7 @@ func test_foe_marches_with_the_same_even_step() -> void:
 	var f := Regiment.edit_of(s, rc)
 	var from := Units.position_of(repo, s, Units.row(repo, rc))
 	var to := ArmyRoute.destination_of(repo, s, rc)
-	var want := ArmyRoute.march_days_between(repo, s, rc, from, to)
+	var want := MarchForecast.march_days_between(repo, s, rc, from, to)
 	assert_gte(want, 2, "a multi-day march")
 	var days := 0
 	var last_x := int(f.x_m)

@@ -266,3 +266,14 @@ static func ground_word(repo: DataRepository, state: GameState, reg: Unit) -> Di
 	@warning_ignore("integer_division")  # a whole share of the base pace
 	var pct := ground_permille(repo, reg, at, state) / 10
 	return Msg.make("army.ground.pace", {"what": what, "pct": pct})
+
+
+## The "siege works" figure for one arm: the walls' bonus
+## `defend` (army_town_defence.csv) scaled by `integrity`,
+## 1000 + (defend − 1000) × integrity / 1000; for a unit that already `holds`
+## the works (works_of), that over the full figure, never above 1000.
+static func works_permille(defend: int, integrity: int, holds: bool) -> int:
+	@warning_ignore("integer_division")
+	var scaled := 1000 + (defend - 1000) * clampi(integrity, 0, 1000) / 1000
+	@warning_ignore("integer_division")
+	return mini(1000, scaled * 1000 / defend) if holds and defend > 0 else scaled

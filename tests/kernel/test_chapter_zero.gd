@@ -245,7 +245,7 @@ func test_world_paths_are_schema_listed() -> void:
 			var path := String(op.split(":")[1])
 			assert_not_null(WorldField.schema_for(data, WorldField.resolve(data, path)),
 				"%s/%s writes unlisted path %s" % [c.event_id, c.choice_id, path])
-			assert_not_null(WorldLedger.value_of(data, s, WorldField.resolve(data, path)),
+			assert_not_null(WorldFigures.value_of(data, s, WorldField.resolve(data, path)),
 				"%s has no value behind it" % path)
 
 func test_decrees_name_a_law_and_one_of_its_values() -> void:

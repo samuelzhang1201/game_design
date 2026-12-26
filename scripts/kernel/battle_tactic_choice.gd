@@ -83,7 +83,7 @@ static func crown_units(repo: DataRepository, state: GameState, battle: Battle) 
 static func options(repo: DataRepository, state: GameState, battle: Battle, code: String) -> Array[DecisionView.TacticOption]:
 	var out: Array[DecisionView.TacticOption] = []
 	var open := __side_open(battle, code)
-	var legal := BattleRules.legal_actions(repo, state, battle.id, BattleRules.side_of(battle, code), code)
+	var legal := BattleRules.legal_actions(repo, state, battle.id, Battle.side_of(battle, code), code)
 	for tactic: String in BattleTactics.of_arm(repo, BattleTacticUse.arm_of(repo, state, code)):
 		var reason := Msg.ok()
 		if repo.battle_tactics[tactic].needs_open_side and not open:
@@ -103,7 +103,7 @@ static func pick(repo: DataRepository, state: GameState, battle: Battle, code: S
 	for row in options(repo, state, battle, code):
 		if Msg.is_ok(row.reason):
 			offered.append(row.tactic)
-	var stance := BattleOrders.kind(battle, BattleRules.side_of(battle, code))
+	var stance := BattleOrders.kind(battle, Battle.side_of(battle, code))
 	return BattleTactics.choose(repo, offered, __faced_arms(repo, state, battle, code),
 		__stat(state, UnitRoster.commander_of(state, code), "boldness"), stance)
 

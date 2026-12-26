@@ -255,10 +255,10 @@ func test_thirty_days_undefended_cost_five() -> void:
 	assert_ne(province, "")
 	_foe_in(province)
 	for i in 29:
-		HouseContract.step_day(data, s)
+		HouseMen.step_day(data, s)
 	assert_eq(s.houses["Harrow"].memory, 0)
 	assert_eq(s.houses["Harrow"].enemy_days, 29)
-	HouseContract.step_day(data, s)
+	HouseMen.step_day(data, s)
 	assert_eq(s.houses["Harrow"].memory, -5)
 	assert_eq(s.houses["Harrow"].enemy_days, 0)
 	assert_eq(Msg.key_of(s.houses["Harrow"].log[-1].reason), "house.reason.undefended")
@@ -272,10 +272,10 @@ func test_a_kings_regiment_there_starts_the_count_again() -> void:
 	var province := _harrow_province()
 	_foe_in(province)
 	for i in 20:
-		HouseContract.step_day(data, s)
+		HouseMen.step_day(data, s)
 	assert_eq(s.houses["Harrow"].enemy_days, 20)
 	_crown_regiment_in(province)
-	HouseContract.step_day(data, s)
+	HouseMen.step_day(data, s)
 	assert_eq(s.houses["Harrow"].enemy_days, 0)
 
 func test_a_regiment_without_living_men_defends_nothing() -> void:
@@ -286,7 +286,7 @@ func test_a_regiment_without_living_men_defends_nothing() -> void:
 		var cohort: MilitaryCohort = s.military_cohorts[id]
 		cohort.fit = 0
 		cohort.wounded = 0
-	HouseContract.step_day(data, s)
+	HouseMen.step_day(data, s)
 	assert_eq(String(LedgerLinks.regiment_provinces(data, s)[code]["province"]), province, "the roster keeps it there")
 	assert_eq(s.houses["Harrow"].enemy_days, 1)
 
@@ -294,14 +294,14 @@ func test_a_captured_regiment_defends_nothing() -> void:
 	var province := _harrow_province()
 	_foe_in(province)
 	Regiment.edit_of(s, _crown_regiment_in(province)).tie.captured = true
-	HouseContract.step_day(data, s)
+	HouseMen.step_day(data, s)
 	assert_eq(s.houses["Harrow"].enemy_days, 1)
 
 func test_a_towns_own_militia_is_not_the_kings_regiment() -> void:
 	var province := _harrow_province()
 	_foe_in(province)
 	Regiment.edit_of(s, _crown_regiment_in(province)).militia_town = data.provinces[province].capital_burg
-	HouseContract.step_day(data, s)
+	HouseMen.step_day(data, s)
 	assert_eq(s.houses["Harrow"].enemy_days, 1)
 
 ## Every manor of `province` passes to the raider's house, as a capture passes them.
@@ -319,12 +319,12 @@ func test_a_province_the_enemy_takes_still_counts_for_its_own_house() -> void:
 	var province := _harrow_province()
 	_foe_in(province)
 	for i in 29:
-		HouseContract.step_day(data, s)
+		HouseMen.step_day(data, s)
 	assert_eq(s.houses["Harrow"].enemy_days, 29)
 	var taker := _raider_takes(province)
 	assert_eq(MapManors.controller_of(data, s, province), taker)
 	assert_false(taker in HouseContract.houses(data, s))
-	HouseContract.step_day(data, s)
+	HouseMen.step_day(data, s)
 	assert_eq(s.houses["Harrow"].memory, -5)
 	assert_eq(s.houses["Harrow"].enemy_days, 0)
 	assert_eq(Msg.key_of(s.houses["Harrow"].log[-1].reason), "house.reason.undefended")
@@ -342,12 +342,12 @@ func test_the_crowns_own_province_taken_counts_for_no_house() -> void:
 		Regiment.edit_of(s, code).tie.captured = true
 	_raider_takes(province)
 	var before := StateRecord.save_table(s.houses)
-	HouseContract.step_day(data, s)
+	HouseMen.step_day(data, s)
 	assert_eq(StateRecord.save_table(s.houses), before)
 
 func test_a_quiet_realm_has_no_count() -> void:
 	HouseBook.edit_of(s, "Harrow").enemy_days = 7
-	HouseContract.step_day(data, s)
+	HouseMen.step_day(data, s)
 	assert_eq(s.houses["Harrow"].enemy_days, 0)
 
 func _dues_letters() -> Array:
@@ -472,7 +472,7 @@ func test_the_dues_letter_stands_on_land_the_house_controls() -> void:
 
 func test_only_the_house_with_a_foe_in_its_province_counts() -> void:
 	_foe_in(_harrow_province())
-	HouseContract.step_day(data, s)
+	HouseMen.step_day(data, s)
 	for family: String in s.houses:
 		assert_eq(s.houses[family].enemy_days, 1 if family == "Harrow" else 0, family)
 
@@ -483,7 +483,7 @@ func test_a_foe_without_men_does_not_count() -> void:
 			var cohort: MilitaryCohort = s.military_cohorts[id]
 			cohort.fit = 0
 			cohort.wounded = 0
-	HouseContract.step_day(data, s)
+	HouseMen.step_day(data, s)
 	assert_eq(s.houses["Harrow"].enemy_days, 0)
 
 ## The province outside the realm is Harrow's by its manors, so only the realm
@@ -508,7 +508,7 @@ func test_a_foe_outside_the_realm_does_not_count() -> void:
 		Regiment.edit_of(s, code).x_m = m.x
 		Regiment.edit_of(s, code).y_m = m.y
 		assert_eq(Units.province_now(data, s, Unit.from_row({"regiment_code": code})), outside)
-	HouseContract.step_day(data, s)
+	HouseMen.step_day(data, s)
 	for family: String in s.houses:
 		assert_eq(s.houses[family].enemy_days, 0, family)
 

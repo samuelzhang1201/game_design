@@ -60,7 +60,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> Paid:
 		if service.pay_days != null or service.owed > 0:
 			codes.append(code)
 	codes = ArmySystem.ordered(repo, state, codes)
-	var own: Array = codes.filter(func(c: String) -> bool: return HouseLevies.house_of(repo, state, c) == crown)
+	var own: Array = codes.filter(func(c: String) -> bool: return HouseMen.house_of(repo, state, c) == crown)
 	var others: Array = codes.filter(func(c: String) -> bool: return not c in own)
 	var left := maxi(int(state.metrics.get("treasury", 0.0)), 0)
 	var run := 0
@@ -79,7 +79,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> Paid:
 		left -= gets
 		dues[code] = {"due": due, "paid": gets}
 		if house_part > 0:
-			var family := HouseLevies.house_of(repo, state, code)
+			var family := HouseMen.house_of(repo, state, code)
 			house_exact[family] = int(house_exact.get(family, 0)) + house_part
 	paid.crown = maxi(int(state.metrics.get("treasury", 0.0)), 0) - left
 	if paid.crown > 0:
@@ -131,7 +131,7 @@ static func settle_arrears(repo: DataRepository, state: GameState) -> void:
 		owed += service.owed
 		regiments += 1
 		var months := service.owed_months
-		if HouseLevies.house_of(repo, state, code) != crown and service.service != null \
+		if HouseMen.house_of(repo, state, code) != crown and service.service != null \
 				and not service.going_home and months < leave:
 			behind = maxi(behind, months)
 	if regiments > 0:
@@ -154,7 +154,7 @@ static func unpaid_leave(repo: DataRepository, state: GameState) -> void:
 		var service := (state.regiments[code] as Regiment).house_service
 		if service.owed_months < leave or service.service == null or service.going_home:
 			continue
-		var family := HouseLevies.house_of(repo, state, code)
+		var family := HouseMen.house_of(repo, state, code)
 		if family != crown:
 			(by_house.get_or_add(family, []) as Array).append(code)
 	var families: Array = by_house.keys()
@@ -190,12 +190,12 @@ static func exact(repo: DataRepository, wage_milli: int, home_days: int, field_d
 ## land regiment in no province counts at home; a fleet there is at sea, in
 ## the field.
 static func __payer(repo: DataRepository, state: GameState, code: String, province: String) -> String:
-	var family := HouseLevies.house_of(repo, state, code)
+	var family := HouseMen.house_of(repo, state, code)
 	var home := MapManors.controller_of(repo, state, province) == family if province != "" \
 		else not Units.is_naval(repo, code, state)
 	if family == MapManors.crown(state):
 		return "crown_home" if home else "crown_field"
-	if HouseLevies.is_kings(repo, state, code):
+	if HouseMen.is_kings(repo, state, code):
 		return "house_field" if (state.regiments[code] as Regiment).house_service.free_days > 0 else "crown_field"
 	return "house_home" if home else "house_field"
 

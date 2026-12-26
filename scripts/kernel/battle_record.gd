@@ -36,7 +36,7 @@ var supplies: Array[Stores] = []
 var events: Array = []   ## the rows of its days, then of its events
 var family_changes: Array[Grief] = []
 var outcome: Outcome = null   ## how it ended
-## The parleys that bind after it (BattleRules.agreements): its own and those of the battles merged
+## The parleys that bind after it (Battle.agreements): its own and those of the battles merged
 ## into it, each with its parties. An older record has none.
 var agreements: Array[ParleyTerms] = []
 

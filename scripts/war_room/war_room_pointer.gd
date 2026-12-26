@@ -278,7 +278,7 @@ func orders() -> Array[WarOrderArrows.Arrow]:
 		var pen := WarRoom.pennant_of(_repo, state, code)
 		if not pen.is_empty() and rect.has_point(pen["at"]):
 			marches.append(WarOrderArrows.March.new(code, WarOrderArrows.SEALED, from, _pennant_waypoints(code, pen), pen["at"]))
-		var d := WarDrafts.of(state, code)
+		var d := WarDraft.of(state, code)
 		if d == null or not d.is_march() \
 				or (_view.aim.aiming and (code == _view.aim.code or _view.aim.group.has(code))):
 			continue   # a draft being drawn again shows only as the pending arrow

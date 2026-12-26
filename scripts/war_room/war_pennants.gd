@@ -38,7 +38,7 @@ func rebuild(state: GameState, force := false) -> void:
 	for p: Dictionary in WarRoom.pieces(_repo, state, _view.drawn()):
 		var code := String(p["code"])
 		var pen := WarRoom.pennant_of(_repo, state, code)
-		var draft := WarDrafts.of(state, code)
+		var draft := WarDraft.of(state, code)
 		var why := Words.text(_repo, state, draft.refused) if draft != null else ""
 		if not pen.is_empty() and rect.has_point(pen["at"]):
 			var status := String(pen["status"])

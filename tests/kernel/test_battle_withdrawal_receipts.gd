@@ -37,7 +37,7 @@ func test_partial_withdrawal_without_an_attack_has_one_public_receipt() -> void:
 	var saved := Scenario.roundtrip(f.state)
 	var before: Dictionary = f.state.to_dict()
 	var supplies: int = f.state.regiments[f.unit].supplies
-	var out := BattleSystem.step_battle(f.repo, f.state, f.battle.id)
+	var out := BattleDay.step(f.repo, f.state, f.battle.id)
 	assert_eq(out.status, "complete")
 	assert_false(f.unit in f.battle.def.units, "the separated unit really leaves")
 	assert_true(f.other in f.battle.def.units, "contact still holds the other unit")
@@ -53,7 +53,7 @@ func test_partial_withdrawal_without_an_attack_has_one_public_receipt() -> void:
 	assert_eq(events[0].kind, "withdrawal")
 	assert_eq(events[0].left, [{"code": f.unit, "side": "def", "why": "withdrawn"}])
 	assert_eq(events[0].day, f.state.absolute_day())
-	var resumed := BattleSystem.step_battle(f.repo, saved, f.battle.id)
+	var resumed := BattleDay.step(f.repo, saved, f.battle.id)
 	assert_eq(resumed.events, events, "saving before separation settlement retains the same receipt")
 	assert_eq(SaveLoad.state_hash(saved), SaveLoad.state_hash(f.state))
 	assert_eq(f.battle.book.report_events, events, "the saved journal carries the receipt")
@@ -61,13 +61,13 @@ func test_partial_withdrawal_without_an_attack_has_one_public_receipt() -> void:
 	assert_eq(letter.facts.size(), 1, "the public letter reports departure, not combat")
 	var twin := Scenario.roundtrip(f.state)
 	assert_eq(SaveLoad.state_hash(twin), SaveLoad.state_hash(f.state))
-	assert_eq(BattleSystem.step_battle(f.repo, twin, f.battle.id).events, [], "JSON retry cannot duplicate it")
-	assert_eq(BattleSystem.step_battle(f.repo, f.state, f.battle.id).events, [], "same-day retry is inert")
+	assert_eq(BattleDay.step(f.repo, twin, f.battle.id).events, [], "JSON retry cannot duplicate it")
+	assert_eq(BattleDay.step(f.repo, f.state, f.battle.id).events, [], "same-day retry is inert")
 
 
 func test_contact_without_separation_has_no_departure_receipt() -> void:
 	var f := _fixture()
-	var out := BattleSystem.step_battle(f.repo, f.state, f.battle.id)
+	var out := BattleDay.step(f.repo, f.state, f.battle.id)
 	assert_true(f.unit in f.battle.def.units, "retreat intent grants no contact immunity")
 	assert_eq(out.events, [])
 	assert_eq(f.battle.rounds, 0)
@@ -77,7 +77,7 @@ func test_last_departure_uses_the_existing_end_receipt_only() -> void:
 	var f := _fixture()
 	f.battle.def.units.erase(f.other)
 	_separate(f)
-	var out := BattleSystem.step_battle(f.repo, f.state, f.battle.id)
+	var out := BattleDay.step(f.repo, f.state, f.battle.id)
 	assert_eq(f.state.battles.size(), 0)
 	assert_eq(out.events.size(), 1)
 	assert_eq(out.events[0].kind, "end")

@@ -14,7 +14,7 @@ func before_each() -> void:
 	s.tick = 1   # orders are given from the reign's first month on
 	sys = ActionSystem.new(data)
 	cell = int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
-	ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
+	ManorBuildings.build(data, s, cell, ManorBuildings.WORKSHOP, "a test workshop")
 	s.metrics["lord_civil"] = 100.0
 	s.metrics["strategic"] = 1000000.0
 	for c in s.regiments.keys():

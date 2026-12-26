@@ -32,7 +32,7 @@ static func freeze(repo: DataRepository, state: GameState, battle: Battle) -> vo
 	var proposals := ParleyTerms.Proposals.new()
 	var received := ParleyTerms.Received.new()
 	var representatives := ParleyTerms.Representatives.new()
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		var codes: Array = battle.side(side).codes()
 		codes.sort()
 		var code := String(codes[0]) if not codes.is_empty() else ""
@@ -57,77 +57,13 @@ static func freeze(repo: DataRepository, state: GameState, battle: Battle) -> vo
 ## the reinforcements that joined that battle). A parley saved without them takes the battle's current members.
 static func ensure_parties(battle: Battle) -> void:
 	if battle.talk.parley != null and battle.talk.parley.parties == null:
-		battle.talk.parley.parties = __members(battle)
-
-
-static func __members(battle: Battle) -> ParleyTerms.Parties:
-	var parties := ParleyTerms.Parties.new()
-	for side: String in BattleSystem.SIDES:
-		var codes: Array = battle.side(side).codes()
-		codes.sort()
-		parties.of(side).assign(codes)
-	return parties
-
-
-## Every agreement the battle carries: its own, then each absorbed source's (in id order).
-static func agreements(battle: Battle) -> Array[ParleyTerms]:
-	var out: Array[ParleyTerms] = []
-	if battle == null:
-		return out
-	if battle.talk.parley != null:
-		out.append(__with_parties(battle))
-	var ids: Array = (battle.sources as Dictionary).keys()
-	ids.sort()
-	for id: Variant in ids:
-		var parley := battle.sources[id].talk.parley
-		if parley != null:
-			out.append(parley)
-	return out
-
-
-## The battle's own agreement with its parties named. It is read, never written: a parley saved
-## without them is filled by the next writer of the battle (ensure_parties).
-static func __with_parties(battle: Battle) -> ParleyTerms:
-	var parley := battle.talk.parley
-	if parley.parties != null:
-		return parley
-	var named := parley.clone() as ParleyTerms
-	named.parties = __members(battle)
-	return named
-
-
-## True when an agreement that sets `clause` to `policy` binds one of `members`. With a `target` the target
-## must be a party on the agreement's other side; without one the object cannot be confirmed, so it applies.
-static func binds(battle: Battle, clause: String, policy: String, today: int, members: Array, target: String) -> bool:
-	return binds_in(agreements(battle), clause, policy, today, members, target)
-
-
-## `binds` over the agreements themselves, as a battle's record keeps them.
-static func binds_in(parleys: Array[ParleyTerms], clause: String, policy: String, today: int, members: Array, target: String) -> bool:
-	for parley in parleys:
-		if _policy(parley, clause, today) != policy or parley.parties == null:
-			continue
-		for code: String in members:
-			for side: String in BattleSystem.SIDES:
-				if not code in parley.parties.of(side):
-					continue
-				var other := "def" if side == "att" else "att"
-				if target == "" or target in parley.parties.of(other):
-					return true
-	return false
-
-
-static func _policy(parley: ParleyTerms, clause: String, today: int) -> String:
-	var term: ParleyTerms.Term = parley.agreed.get(clause)
-	if term == null or (term.until_day > 0 and today > term.until_day):
-		return ""
-	return term.policy
+		battle.talk.parley.parties = Battle.members_of(battle)
 
 
 ## A live own law may be stricter; it can never revoke a shared obligation.
 static func legal_actions(repo: DataRepository, state: GameState, battle_id: int, side: String, unit := "", target := "") -> Array[String]:
 	var battle := Battle.by_id(state, battle_id)
-	if battle == null or not side in BattleSystem.SIDES or (battle.side(side).units as Array).is_empty():
+	if battle == null or not side in Battle.SIDES or (battle.side(side).units as Array).is_empty():
 		return []
 	if unit != "" and not unit in battle.side(side).units:
 		return []
@@ -145,26 +81,18 @@ static func legal_actions(repo: DataRepository, state: GameState, battle_id: int
 		if DevelopmentSystem.flag(repo, state, ArmySystem.realm_of(repo, code, state), "honour_bound"):
 			actions.erase("red_flag")
 	var today := state.absolute_day()
-	if binds(battle, "surrender", "accept", today, members, target):
+	if Battle.binds(battle, "surrender", "accept", today, members, target):
 		actions.erase("red_flag")
-	if binds(battle, "tactics", "restrained", today, members, target):
+	if Battle.binds(battle, "tactics", "restrained", today, members, target):
 		actions.erase("charge")
 		actions.erase("pursue")
-	var ceasefire := binds(battle, "ceasefire", "protect", today, members, target)
-	if ceasefire or binds(battle, "safe_withdrawal", "protect", today, members, target):
+	var ceasefire := Battle.binds(battle, "ceasefire", "protect", today, members, target)
+	if ceasefire or Battle.binds(battle, "safe_withdrawal", "protect", today, members, target):
 		actions.erase("pursue")
 		if ceasefire:
 			actions.erase("attack")
 			actions.erase("charge")
 	return actions
-
-static func side_of(battle: Battle, code: String) -> String:
-	if battle == null:
-		return ""
-	for side: String in BattleSystem.SIDES:
-		if code in battle.side(side).units:
-			return side
-	return ""
 
 
 ## A side's version of a clause: its decree, or the founding law.

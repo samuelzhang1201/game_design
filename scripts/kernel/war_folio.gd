@@ -94,7 +94,7 @@ static func brief(repo: DataRepository, state: GameState, code: String) -> Dicti
 	if order == ArmySystem.ORDER_MARCH:
 		var dest := ArmyRoute.destination_of(repo, state, code)
 		var si := WarSheets.sheet_of(repo, dest)
-		var days := CourierSystem.days_to_arrival(repo, state, code)
+		var days := MarchForecast.days_to_arrival(repo, state, code)
 		said = Msg.make("army.folio.march_to", {"order": said, "n": days,
 			"grid": WarSheets.grid_ref(repo, WarSheets.series(repo)[si], dest)}) if si >= 0 \
 			else Msg.make("army.folio.march", {"order": said, "n": days})
@@ -349,7 +349,7 @@ static func _march(repo: DataRepository, state: GameState, code: String, reg: Un
 		var si := WarSheets.sheet_of(repo, dest)
 		if si >= 0:
 			rows.append(_row(Msg.make("war.folio.label.bound_for"), WarSheets.grid_ref(repo, WarSheets.series(repo)[si], dest)))
-		var days := CourierSystem.days_to_arrival(repo, state, code)
+		var days := MarchForecast.days_to_arrival(repo, state, code)
 		rows.append(_row(Msg.make("war.folio.label.arrives"), Msg.make("war.folio.in_days", {"n": days})))
 	return rows
 

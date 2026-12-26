@@ -66,9 +66,9 @@ func __fight(repo: DataRepository, att: String, def: String, number: int, arms: 
 	for day: int in int(repo.bal("battle_max_rounds")):
 		var acting := {}
 		var powers := {}
-		for side: String in BattleSystem.SIDES:
+		for side: String in Battle.SIDES:
 			acting[side] = BattleTactics.acts(repo, tactic[side], true, ready[side], day)
-		for side: String in BattleSystem.SIDES:
+		for side: String in Battle.SIDES:
 			var other := "def" if side == "att" else "att"
 			powers[side] = men[side] * BattleTactics.strength_permille(repo, tactic[side], tactic[other], acting[side])
 			powers[side] = powers[side] * (int(repo.bal("army_morale_base_permille")) + morale[side] * int(repo.bal("army_morale_step_permille"))) / 1000
@@ -78,7 +78,7 @@ func __fight(repo: DataRepository, att: String, def: String, number: int, arms: 
 				ready[side] = BattleTactics.ready_after(repo, tactic[side], day)
 		var out := BattlePairs.resolve(repo, pair, powers, rng.randi_range(0, 999))
 		var broken: Array[String] = []
-		for side: String in BattleSystem.SIDES:
+		for side: String in Battle.SIDES:
 			men[side] -= men[side] * int(out.outcome.loss_permille[side]) / 1000
 			morale[side] += int(out.outcome.morale[side])
 			if morale[side] <= int(repo.bal("battle_break_morale")) or __routed(repo, out.outcome.tier) == side:

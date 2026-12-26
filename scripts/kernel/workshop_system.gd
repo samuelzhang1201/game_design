@@ -6,7 +6,6 @@ extends RefCounted
 ## goods. Whole gold, cell order; plan() is the one function the tick, the
 ## cards and the LEDGER read.
 
-const BUILDING := "war_workshop"
 
 
 ## A war workshop works for the LORD only while the crown's own house holds
@@ -15,7 +14,7 @@ static func cells(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	for key: String in state.manor_buildings:
 		var cell := int(key)
-		if BUILDING in (state.manor_buildings[key] as Array) and MapManors.is_crowns(repo, state, cell):
+		if ManorBuildings.WORKSHOP in (state.manor_buildings[key] as Array) and MapManors.is_crowns(repo, state, cell):
 			out.append(cell)
 	out.sort()
 	return out
@@ -25,7 +24,7 @@ static func cells(repo: DataRepository, state: GameState) -> Array:
 ## a cell with no war workshop standing — a rate never outlives its
 ## workshop, whatever the state still holds.
 static func rate_of(state: GameState, cell: int) -> int:
-	if not BUILDING in ManorBuildings.buildings_of(state, cell):
+	if not ManorBuildings.WORKSHOP in ManorBuildings.buildings_of(state, cell):
 		return 1000
 	return int(state.workshop_rate.get(str(cell), 1000))
 
@@ -35,12 +34,6 @@ static func set_rate(state: GameState, cell: int, rate: int) -> void:
 		state.workshop_rate.erase(str(cell))
 	else:
 		state.workshop_rate[str(cell)] = rate
-
-
-## Forget a cell's rate: its workshop is pulled down, or its manor has left
-## the crown (ManorBuildings.demolish / set_owner).
-static func forget(state: GameState, cell: int) -> void:
-	state.workshop_rate.erase(str(cell))
 
 
 ## The rates WORKSHOP_RATE accepts (data/economy/workshop_rates.csv), lowest first.

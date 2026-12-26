@@ -32,7 +32,7 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 				or entry.tie.captured \
 				or StateRecord.from_pairs([halt_aim])[0] != home_m(repo, state, code):
 			continue
-		var family := HouseLevies.house_of(repo, state, code)
+		var family := HouseMen.house_of(repo, state, code)
 		if family == MapManors.crown(state) or HouseLevies.engaged(repo, state, code):
 			continue
 		if ground == null:
@@ -79,7 +79,7 @@ static func __refuge(repo: DataRepository, state: GameState, code: String, groun
 	near.sort()
 	for pair: Array in near:
 		var town := String(pair[1])
-		if ArmySeats.holds(repo, state, realm, town) and not SiegeSystem.besieged(repo, state, town) \
+		if ArmySeats.holds(repo, state, realm, town) and not SiegeGround.besieged(repo, state, town) \
 				and not __shut(repo, state, code, MapManors.town_point_m(repo, town), ground):
 			return town
 	return ""

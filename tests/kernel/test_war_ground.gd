@@ -196,7 +196,7 @@ func test_a_reading_walks_its_march_once() -> void:
 	var far := from + Vector2(60, 40)
 	WarGround.reading(counted, state, far, code)   # warm the grids
 	counted.asked = 0
-	var days := ArmyRoute.march_days_between(counted, state, code, from, far)
+	var days := MarchForecast.march_days_between(counted, state, code, from, far)
 	var march := counted.asked
 	counted.asked = 0
 	var r := WarGround.reading(counted, state, far, code)

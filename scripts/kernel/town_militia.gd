@@ -104,14 +104,14 @@ static func send_back(repo: DataRepository, state: GameState) -> Array:
 
 
 ## True when woken unit `code` stands at its post for `town`: woken for it
-## (`garrison_of`), not on the march, and at the town (SiegeSystem.at_town) or
+## (`garrison_of`), not on the march, and at the town (SiegeGround.at_town) or
 ## within battle_contact_km of its own camp spot (its roster row's point) — a
 ## camp is invested with its town, as a crown camp is (ArmySeats.camped_by).
 static func at_post(repo: DataRepository, state: GameState, code: String, town: String) -> bool:
 	var e: Regiment = state.foes.get(code)
 	if e == null or e.garrison_of != town or e.order == ArmySystem.ORDER_MARCH:
 		return false
-	if SiegeSystem.at_town(repo, state, code, town):
+	if SiegeGround.at_town(repo, state, code, town):
 		return true
 	var r: Unit = state.army_roster.get(code)
 	var home := MapCoords.pack_to_metres(repo, r.at_px() if r != null else Vector2.ZERO)
@@ -165,7 +165,7 @@ static func size(repo: DataRepository, state: GameState, town: String) -> Dictio
 
 
 ## Raises the militia of siege `id`'s town when it has no defenders
-## (SiegeSystem.defenders_of) and no unit on its seat (a standing one
+## (ArmyGround.defenders_of) and no unit on its seat (a standing one
 ## is woken instead): one unit "militia:<id>" of the size (size), for the record's
 ## defender, its men one commoner cohort enlisted from the town's province
 ## (MilitaryRoster.mobilize, reason "militia of <town> raised"), an army_roster
@@ -174,7 +174,7 @@ static func size(repo: DataRepository, state: GameState, town: String) -> Dictio
 static func raise(repo: DataRepository, state: GameState, id: String) -> String:
 	var rec: Siege = state.sieges.get(id)
 	var town := rec.town if rec != null else ""
-	if town == "" or not SiegeSystem.defenders_of(repo, state, town).is_empty() \
+	if town == "" or not ArmyGround.defenders_of(repo, state, town).is_empty() \
 			or ArmySeats.seat_of(repo, state, town) != "":
 		return ""
 	var arms := size(repo, state, town)
@@ -284,12 +284,12 @@ static func _label(repo: DataRepository, town: String) -> String:
 
 
 ## The prisoners the militia `code` holds go to the nearest unit of its own realm with fit men at the
-## town (SiegeSystem.at_town); with none there nobody can guard them, and they are released.
+## town (SiegeGround.at_town); with none there nobody can guard them, and they are released.
 static func __hand_over(repo: DataRepository, state: GameState, code: String, town: String) -> Answer:
 	var realm := ArmySystem.realm_of(repo, code, state)
 	var beside := (state.regiments.keys() + state.foes.keys()).filter(func(c: String) -> bool:
 		return c != code and Regiment.militia_town_of(state, c) == "" and ArmySystem.realm_of(repo, c, state) == realm \
-			and PrisonerSystem.live_holder(repo, state, c) and SiegeSystem.at_town(repo, state, c, town))
+			and PrisonerSystem.live_holder(repo, state, c) and SiegeGround.at_town(repo, state, c, town))
 	return PrisonerSystem.holder_defeated(repo, state, code, PrisonerSystem.nearest(repo, state, code, beside))
 
 

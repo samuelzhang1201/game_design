@@ -13,7 +13,7 @@ var repo: DataRepository
 
 func before_each() -> void:
 	repo = Play.open_on_invasion(SuiteData.repo())
-	Intel.dev_all = false
+	DevMode.on = false
 
 
 func _rumour_host() -> String:

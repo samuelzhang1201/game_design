@@ -35,17 +35,17 @@ func test_the_most_specific_schema_row_wins() -> void:
 func test_reads_fall_through_from_override_to_pack() -> void:
 	var men := data.kingdoms[_player()].men
 	var path := "military.kingdoms.player_realm.infantry"
-	assert_eq(int(WorldLedger.value_of(data, state, path)), men["infantry"], "pack value")
+	assert_eq(int(WorldFigures.value_of(data, state, path)), men["infantry"], "pack value")
 	var out := WorldLedger.apply(data, state, path, -100.0, "a skirmish", "test")
 	assert_true(out.moved(), str(out.refused))
-	assert_eq(int(WorldLedger.value_of(data, state, path)), men["infantry"] - 100, "override")
+	assert_eq(int(WorldFigures.value_of(data, state, path)), men["infantry"] - 100, "override")
 	assert_eq(state.world.size(), 1, "only the moved field is stored")
 	assert_eq(String(state.world_log[0].reason), "a skirmish")
 	assert_eq(String(state.world_log[0].source), "test")
 
 func test_alias_reads_and_writes_the_metric() -> void:
 	state.metrics["treasury"] = 300.0
-	assert_eq(float(WorldLedger.value_of(data, state, "economy.kingdoms.player_realm.treasury")), 300.0)
+	assert_eq(float(WorldFigures.value_of(data, state, "economy.kingdoms.player_realm.treasury")), 300.0)
 	var out := WorldLedger.apply(data, state, "economy.kingdoms.player_realm.treasury", -40.0,
 		"surveyors", "test")
 	assert_eq(out.delta, -40.0)
@@ -53,7 +53,7 @@ func test_alias_reads_and_writes_the_metric() -> void:
 	assert_false(state.world.has("economy.kingdoms.%s.treasury" % _player()), "no shadow copy")
 	# Scaled alias: poll_tax is the tax rate divided by the balance factor.
 	state.metrics["tax_rate"] = 6.0
-	assert_almost_eq(float(WorldLedger.value_of(data, state, "economy.kingdoms.player_realm.poll_tax")),
+	assert_almost_eq(float(WorldFigures.value_of(data, state, "economy.kingdoms.player_realm.poll_tax")),
 		6.0 / data.bal("tax_rate_per_poll_tax"), 0.0001)
 
 ## The treasury's range is the pools': the month's
@@ -96,7 +96,7 @@ func test_set_enum_accepts_only_listed_values() -> void:
 	assert_false(WorldLedger.set_enum(data, state, path, "Dragon", "why", "test").moved())
 	var out := WorldLedger.set_enum(data, state, path, "Enemy", "a border raid", "test")
 	assert_true(out.moved(), str(out.refused))
-	assert_eq(String(WorldLedger.value_of(data, state, path)), "Enemy")
+	assert_eq(String(WorldFigures.value_of(data, state, path)), "Enemy")
 
 func test_polarity_and_caps_read_from_the_schema() -> void:
 	assert_eq(WorldField.polarity_of(data, "metrics.unrest"), -1)
@@ -136,8 +136,8 @@ func test_overrides_survive_a_save_round_trip() -> void:
 	WorldLedger.apply(data, state, "military.kingdoms.player_realm.cavalry", -50.0, "lost horses",
 		"test")
 	var back := GameState.from_dict(state.to_dict())
-	assert_eq(int(WorldLedger.value_of(data, back, "military.kingdoms.player_realm.cavalry")),
-		int(WorldLedger.value_of(data, state, "military.kingdoms.player_realm.cavalry")))
+	assert_eq(int(WorldFigures.value_of(data, back, "military.kingdoms.player_realm.cavalry")),
+		int(WorldFigures.value_of(data, state, "military.kingdoms.player_realm.cavalry")))
 	assert_eq(back.world_log.size(), 1)
 
 func test_prompt_catalog_lists_writable_fields_with_caps() -> void:

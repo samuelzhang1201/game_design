@@ -73,7 +73,7 @@ func test_letter_for_each_event_type() -> void:
 
 ## The crown's name falls once a month for plunder: the letter says so, by how much and for whom.
 func test_the_letter_says_why_the_crowns_name_fell() -> void:
-	var units := H.land_units(repo, state).filter(func(c: String) -> bool: return HouseLevies.is_kings(repo, state, c)).slice(0, 2)
+	var units := H.land_units(repo, state).filter(func(c: String) -> bool: return HouseMen.is_kings(repo, state, c)).slice(0, 2)
 	var prov := H.foreign_province(repo, state)
 	var was := float(state.metrics["legitimacy"])
 	var events: Array = []

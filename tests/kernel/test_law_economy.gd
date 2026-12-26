@@ -160,8 +160,8 @@ func test_the_unrest_pressure_reads_the_weighted_rate() -> void:
 		var code: String = held[i]
 		var v := 2 if i == 0 else 8
 		_set_in_force(code, "tax_rate", str(v))
-		var here := int(roundf(float(WorldLedger.value_of(data, s, "economy.provinces.%s.rural_population" % code)))) \
-			+ int(roundf(float(WorldLedger.value_of(data, s, "economy.provinces.%s.urban_population" % code))))
+		var here := int(roundf(float(WorldFigures.value_of(data, s, "economy.provinces.%s.rural_population" % code)))) \
+			+ int(roundf(float(WorldFigures.value_of(data, s, "economy.provinces.%s.urban_population" % code))))
 		weighted += here * v
 		people += here
 	s.metrics["tax_rate"] = 5.0  # the mirror says the pivot: it must not be read
@@ -190,20 +190,20 @@ func test_ration_halves_the_courts_bread_only_where_the_court_sits() -> void:
 			other = code
 			break
 	assert_ne(other, "")
-	var full := int(roundf(float(TickEngine.court_people(data, s)) / 1000.0 * data.bal("ration_gold_per_1000")))
+	var full := int(roundf(float(RealmEconomy.court_people(data, s)) / 1000.0 * data.bal("ration_gold_per_1000")))
 	assert_gt(full, 1, "a ration that halving shows")
 	for code: String in held:
 		_set_in_force(code, "grain_ration", "market")
 	_set_in_force(capital, "grain_ration", "ration")
 	s.metrics["grain_ration"] = 0.0  # the mirror says market: it must not be read
 	@warning_ignore("integer_division")
-	assert_eq(TickEngine.ration_of(data, s), full / 2, "ration in the capital's province halves it")
+	assert_eq(RealmEconomy.ration_of(data, s), full / 2, "ration in the capital's province halves it")
 	_set_in_force(capital, "grain_ration", "market")
 	_set_in_force(other, "grain_ration", "ration")
 	s.metrics["grain_ration"] = 1.0
-	assert_eq(TickEngine.ration_of(data, s), full, "ration elsewhere leaves the court's bread")
+	assert_eq(RealmEconomy.ration_of(data, s), full, "ration elsewhere leaves the court's bread")
 	_set_in_force(capital, "grain_ration", "release")
-	assert_eq(TickEngine.ration_of(data, s), full, "release is market for the court's bread")
+	assert_eq(RealmEconomy.ration_of(data, s), full, "release is market for the court's bread")
 
 ## A hand-built repository with no law tables and a state with no law
 ## state read the metrics. The repository is

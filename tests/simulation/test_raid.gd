@@ -46,7 +46,7 @@ func _day(seen: Dictionary) -> void:
 			continue
 		var entry: Dictionary = (seen["battles"] as Dictionary).get(b.id, {"codes": {}})
 		for code: String in (b.def.units if c in b.att.units else b.att.units):
-			entry["codes"][code] = HouseLevies.house_of(data, _state(), code)
+			entry["codes"][code] = HouseMen.house_of(data, _state(), code)
 		entry["last_day"] = _state().absolute_day()
 		seen["battles"][b.id] = entry
 	var lost: int = _state().ai_hosts[_foray()].field_lost_day
@@ -137,7 +137,7 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 			return
 		var riders := _riders_seen()
 		for code: String in HouseLevies.serving(data, _state(), String(run["house"])):
-			if not HouseLevies.is_kings(data, _state(), code) or not _idle(code):
+			if not HouseMen.is_kings(data, _state(), code) or not _idle(code):
 				continue
 			var order := {"regiment": code}
 			var to := Vector2i.ZERO
@@ -161,7 +161,7 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 	var house := String(run["house"])
 	assert_ne(house, "", "the rumour offered a summons")
 	assert_true(EnemyAi.beaten(data, _state(), RaidHost.ROLE_RAIDER), "the foray is beaten")
-	var summoned := HouseLevies.regiments_of(data, _state(), house).filter(
+	var summoned := HouseMen.regiments_of(data, _state(), house).filter(
 		func(c: String) -> bool: return _state().regiments[c].house_service.service != null)
 	var codes: Array = _lost_to(seen).keys()
 	assert_true(codes.any(func(c: String) -> bool: return c in summoned),

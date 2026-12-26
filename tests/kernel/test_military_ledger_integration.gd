@@ -8,9 +8,9 @@ func test_realm_people_are_province_sum_and_have_no_write_bypass() -> void:
 	var path := "economy.kingdoms.%s.rural_population" % realm
 	var total := 0
 	for code: String in MapOwnership.provinces_of(repo, state, realm):
-		total += int(WorldLedger.value_of(repo, state, "economy.provinces.%s.rural_population" % code))
+		total += int(WorldFigures.value_of(repo, state, "economy.provinces.%s.rural_population" % code))
 	state.world[path] = 1
-	assert_eq(int(WorldLedger.value_of(repo, state, path)), total)
+	assert_eq(int(WorldFigures.value_of(repo, state, path)), total)
 	assert_false(WorldLedger.apply(repo, state, path, -10, "no origin", "test").moved())
 
 func test_training_does_not_remove_a_second_population() -> void:
@@ -35,7 +35,7 @@ func test_population_write_cannot_erase_people_still_in_service() -> void:
 	var field := String(cohort.source_population_field)
 	var path := "economy.provinces.%s.%s" % [p, field]
 	var before := state.to_dict()
-	assert_false(WorldLedger.apply(repo, state, path, -int(WorldLedger.value_of(repo, state, path)), "erase residents", "test").moved())
+	assert_false(WorldLedger.apply(repo, state, path, -int(WorldFigures.value_of(repo, state, path)), "erase residents", "test").moved())
 	assert_eq(state.to_dict(), before)
 
 func test_battle_retains_general_then_replaces_an_incapacitated_one() -> void:

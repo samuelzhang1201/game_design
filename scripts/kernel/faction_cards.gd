@@ -38,7 +38,7 @@ static func __say_standing(page: FactCard, repo: DataRepository, state: GameStat
 		page.say("faction_next", next)
 	page.say("faction_asks", __asks(repo, state, faction))
 	page.say("faction_strength", __strength(repo, state, faction))
-	for given in FactionSystem.leverage_of(repo, state, faction):
+	for given in FactionCourse.leverage_of(repo, state, faction):
 		page.say("faction_helped" if given.power > 0 else "faction_hurt", given.named())
 	for who: String in __by_weight(repo, state, faction):
 		page.say("faction_member", __member(repo, state, faction, who))
@@ -54,7 +54,7 @@ static func __asks(repo: DataRepository, state: GameState, faction: String) -> D
 
 ## What the strength he can see is enough for, by the stage he was told of.
 static func __strength(repo: DataRepository, state: GameState, faction: String) -> Dictionary:
-	var power := FactionSystem.known_power(repo, state, faction)
+	var power := FactionCourse.known_power(repo, state, faction)
 	if not repo.faction_stages[state.factions[faction].told].borne_by(power):
 		return Msg.make("card.faction.too_weak")
 	var next := FactionSystem.stage_after(repo, faction, state.factions[faction].told)
@@ -69,8 +69,8 @@ static func __by_weight(repo: DataRepository, state: GameState, faction: String)
 	var ids: Array = f.member_ids().filter(func(who: String) -> bool: return not f.members[who].hidden)
 	var brings := {}
 	for who: String in ids:
-		brings[who] = 1 << 30 if who == leader else f.members[who].commitment * (FactionSystem.weight_of(repo, state, who)
-			+ FactionSystem.men_of(repo, state, (state.characters[who] as Character).family_name))
+		brings[who] = 1 << 30 if who == leader else f.members[who].commitment * (FactionCourse.weight_of(repo, state, who)
+			+ FactionCourse.men_of(repo, state, (state.characters[who] as Character).family_name))
 	ids.sort_custom(func(a: String, b: String) -> bool:
 		return int(brings[a]) > int(brings[b]) if brings[a] != brings[b] else a < b)
 	return ids
@@ -102,7 +102,7 @@ static func __band(repo: DataRepository, commitment: int) -> String:
 ## The newest faction_card_max_log lines of its log that the king knows of, newest first,
 ## each a row named by what happened.
 static func __tell_log(page: FactCard, repo: DataRepository, state: GameState) -> void:
-	var known := FactionSystem.known_log(repo, state, page.code)
+	var known := FactionCourse.known_log(repo, state, page.code)
 	known.reverse()
 	for e: Dictionary in known.slice(0, int(repo.bal("faction_card_max_log"))):
 		var kind := String(e["kind"])

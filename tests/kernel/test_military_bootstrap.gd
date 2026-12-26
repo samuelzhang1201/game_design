@@ -59,8 +59,8 @@ func test_initial_cavalry_uses_personnel_and_weighted_population_origins() -> vo
 	assert_eq(_counts("identity", "noble"), 9)
 	assert_eq(int(state.army_roster["u"].cavalry), 90)
 	assert_eq(UnitRoster.commander_of(state, "u"), "char_captain_hale")
-	assert_eq(int(WorldLedger.value_of(repo, state, _path(province, "rural_population"))), 1000)
-	assert_eq(int(WorldLedger.value_of(repo, state, _path(province, "urban_population"))), 500)
+	assert_eq(int(WorldFigures.value_of(repo, state, _path(province, "rural_population"))), 1000)
+	assert_eq(int(WorldFigures.value_of(repo, state, _path(province, "urban_population"))), 500)
 
 func test_pooled_train_retains_each_contributing_province() -> void:
 	var second := ""

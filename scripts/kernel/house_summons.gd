@@ -24,7 +24,7 @@ class Reply extends RefCounted:
 ## enemy_house (on the house's own provinces), owed (the crown owes its men pay) and
 ## faction (what the faction it stands in asks of it).
 static func score(repo: DataRepository, state: GameState, family: String, memory_delta := 0) -> Dictionary[String, int]:
-	var foes := HouseContract.foe_provinces(repo, state)
+	var foes := HouseMen.foe_provinces(repo, state)
 	var held := HouseContract.provinces_of(repo, state, family)
 	var owed := false
 	for code: String in state.regiments:
@@ -123,7 +123,7 @@ static func arrive(repo: DataRepository, state: GameState, family: String) -> vo
 ## What an offer (HOUSE_COUNTER's params: offer gold with `gold`, manor with
 ## `manor`, or forgive) adds to the house's memory: gold and a manor 1 for
 ## each hundredth of the house's yearly tax they are worth (a manor at
-## MapManors.base_value_of), at most summons_counter_gold_max and
+## ManorPrice.base_value_of), at most summons_counter_gold_max and
 ## summons_counter_manor_max; forgiving its unpaid dues
 ## HouseContract.forgive_worth. A house with no tax gets the most.
 @warning_ignore("integer_division")  # whole points, floored once
@@ -134,7 +134,7 @@ static func counter_worth(repo: DataRepository, state: GameState, family: String
 	var year := __year_tax(repo, state, family)
 	var most := int(repo.bal("summons_counter_gold_max" if kind == "gold" else "summons_counter_manor_max"))
 	var gold := int(offer.get("gold", 0)) if kind == "gold" \
-		else int(MapManors.base_value_of(repo, state, int(offer.get("manor", -1))))
+		else int(ManorPrice.base_value_of(repo, state, int(offer.get("manor", -1))))
 	return most if year <= 0 else mini(gold * 100 / year, most)
 
 ## The house's new answer to its summons if the king makes `offer`, before he
@@ -217,7 +217,7 @@ static func counter(repo: DataRepository, state: GameState, family: String, offe
 	var result := answer(repo, state, family, HouseBook.of(state, family).summons.regiments)
 	__start(repo, state, result)
 	var latest := state.absolute_day() + result.delay_days
-	for code: String in HouseLevies.regiments_of(repo, state, family):
+	for code: String in HouseMen.regiments_of(repo, state, family):
 		var service := (state.regiments[code] as Regiment).house_service.service
 		if service != null and service.from_day > latest:
 			Regiment.edit_of(state, code).house_service.service.from_day = latest
@@ -260,7 +260,7 @@ static func refusal(repo: DataRepository, state: GameState, family: String, want
 		for c in state.couriers:
 			if c.house_bound() and (c.first() as CourierOrder.Summons).house == family:
 				again = today + CourierSystem.days_left(repo, state, c) - 1 + int(repo.bal("summons_cooldown_days"))
-	if riding or (answered and today < again and HouseContract.foe_provinces(repo, state).is_empty()):
+	if riding or (answered and today < again and HouseMen.foe_provinces(repo, state).is_empty()):
 		return Msg.make("order.refused.summons_too_soon", {"house": family, "day": Calendar.date_of_day(again)})
 	return __none_asked(repo, state, family, wanted)
 
@@ -295,7 +295,7 @@ static func __start(repo: DataRepository, state: GameState, result: Reply) -> vo
 ## town's seat.
 static func __asked(repo: DataRepository, state: GameState, family: String, wanted: Array) -> Array[String]:
 	var out: Array[String] = []
-	for code: String in HouseLevies.regiments_of(repo, state, family):
+	for code: String in HouseMen.regiments_of(repo, state, family):
 		if (state.regiments[code] as Regiment).house_service.service != null:
 			continue
 		if ArmySeats.seated_in(repo, state, code) == "" if wanted.is_empty() else code in wanted:
@@ -322,7 +322,7 @@ static func __manor_worth(repo: DataRepository, state: GameState, family: String
 		return -1
 	var value := {}
 	for c: int in cells:
-		value[c] = MapManors.base_value_of(repo, state, c)
+		value[c] = ManorPrice.base_value_of(repo, state, c)
 	cells.sort_custom(func(a: int, b: int) -> bool: return a < b if value[a] == value[b] else value[a] < value[b])
 	for c: int in cells:
 		if counter_worth(repo, state, family, {"offer": "manor", "manor": c}) >= points:

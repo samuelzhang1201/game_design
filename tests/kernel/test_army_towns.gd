@@ -374,14 +374,14 @@ func test_the_days_out_are_the_days_it_takes() -> void:
 				and absf(_xy(b).distance_to(home) - want) < absf(dest.distance_to(home) - want):
 			dest = _xy(b)
 	ArmyRoute.set_march(repo, s, code, dest)
-	var n := ArmyRoute.days_out(repo, s, code)
+	var n := MarchForecast.days_out(repo, s, code)
 	assert_gt(n, 3, "a march of days")
-	assert_eq(n, ArmyRoute.march_days_between(repo, s, code, home, dest), "one figure")
+	assert_eq(n, MarchForecast.march_days_between(repo, s, code, home, dest), "one figure")
 	for day in n:
 		engine.advance_day(s)
 		if day < n - 1:
 			assert_eq(engine.day_arrivals, [], "still on the road at the end of day %d" % (day + 1))
-			assert_eq(ArmyRoute.days_out(repo, s, code), n - day - 1, "one day fewer each day")
+			assert_eq(MarchForecast.days_out(repo, s, code), n - day - 1, "one day fewer each day")
 	assert_eq(engine.day_arrivals, [code], "it arrives as day %d ends" % n)
 	repo.balance["army_clearance_on"] = clearance
 

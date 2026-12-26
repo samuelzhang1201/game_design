@@ -43,7 +43,7 @@ func _initialize() -> void:
 	for mix: String in __option("--mix", ",".join(MIXES.keys())).split(","):
 		var here := {}
 		for seed_value: int in range(from, from + int(__option("--seeds", "18"))):
-			for crown: String in BattleSystem.SIDES:
+			for crown: String in Battle.SIDES:
 				var out := __battle(mix, crown, seed_value)
 				for tally: Dictionary in [here, sum]:
 					__count(tally, out, crown)
@@ -99,7 +99,7 @@ func __battle(mix: String, crown: String, seed_value: int) -> Dictionary:
 				return out
 		var battle := Battle.by_id(state, main)
 		if battle != null and battle.rounds == 1 and (out["units"] as Array).is_empty():
-			for side: String in BattleSystem.SIDES:
+			for side: String in Battle.SIDES:
 				for code: String in battle.side(side).units:
 					out["units"].append(__row(state, battle, side, code))
 	return out

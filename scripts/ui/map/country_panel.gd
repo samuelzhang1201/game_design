@@ -108,7 +108,7 @@ func __write() -> void:
 		return
 	var data := session.kernel.data
 	var state := session.kernel.state
-	var from := [_shown_code, session.kernel.revision, state, Intel.dev_all]
+	var from := [_shown_code, session.kernel.revision, state, DevMode.on]
 	if from == __written:
 		return
 	__written = from

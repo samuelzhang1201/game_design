@@ -26,7 +26,7 @@ static func men_of(repo: DataRepository, state: GameState, code: String, town: S
 static func pool(repo: DataRepository, state: GameState, id: String) -> int:
 	var town: String = state.sieges[id].town
 	var total := 0
-	for c: String in SiegeSystem.stationed(repo, state, id):
+	for c: String in SiegeGround.stationed(repo, state, id):
 		total += men_of(repo, state, c, town)
 	return total
 
@@ -106,7 +106,7 @@ static func day(repo: DataRepository, state: GameState, id: String) -> void:
 	var rec: Siege = state.sieges[id]
 	var men := pool(repo, state, id)
 	if rec.attacker != repo.resolve_realm("player_realm"):
-		var lead := SiegeSystem.lead_of(repo, state, rec.town)
+		var lead := SiegeGround.lead_of(repo, state, rec.town)
 		Siege.edit_of(state, id).set_plan(plan(HostMind.doctrine_of(repo, state, lead), men))
 		return
 	if rec.alloc.is_empty():
@@ -185,7 +185,7 @@ static func bombard(repo: DataRepository, state: GameState, id: String) -> void:
 		lines.append(Siege.Line.of_engines(today, "engine_built", built,
 			Msg.make("siege.history.engine_built", {"count": built, "town": town})))
 	var guns := 0
-	for c: String in SiegeSystem.stationed(repo, state, id):
+	for c: String in SiegeGround.stationed(repo, state, id):
 		guns += fit_guns(repo, state, c)
 	@warning_ignore("integer_division")
 	var crewed := mini(guns + built, men_for(repo, state, id, "bombard") / maxi(1, int(repo.bal("siege_engine_crew"))))
@@ -215,24 +215,13 @@ static func bombard(repo: DataRepository, state: GameState, id: String) -> void:
 static func _pay_engine(repo: DataRepository, state: GameState, rec: Siege) -> bool:
 	var gold := int(repo.bal("siege_engine_gold"))
 	if rec.attacker == repo.resolve_realm("player_realm"):
-		if float(WorldLedger.value_of(repo, state, "metrics.treasury")) < float(gold):
+		if float(WorldFigures.value_of(repo, state, "metrics.treasury")) < float(gold):
 			return false
 		return WorldLedger.apply(repo, state, "metrics.treasury", -float(gold),
 			Msg.make("world.reason.siege_engine", {"town": rec.town}), "siege_engine").moved()
-	var lead := SiegeSystem.lead_of(repo, state, rec.town)
+	var lead := SiegeGround.lead_of(repo, state, rec.town)
 	var mind := HostMind.of(state, lead)
 	if mind == null or mind.plunder < gold:
 		return false
 	HostMind.edit_of(state, lead).add_plunder(-gold)
 	return true
-
-
-## The "siege works" figure for one arm: the walls' bonus
-## `defend` (army_town_defence.csv) scaled by `integrity`,
-## 1000 + (defend − 1000) × integrity / 1000; for a unit that already `holds`
-## the works (ArmyTerrain.works_of), that over the full figure, never above 1000.
-static func works_permille(defend: int, integrity: int, holds: bool) -> int:
-	@warning_ignore("integer_division")
-	var scaled := 1000 + (defend - 1000) * clampi(integrity, 0, 1000) / 1000
-	@warning_ignore("integer_division")
-	return mini(1000, scaled * 1000 / defend) if holds and defend > 0 else scaled

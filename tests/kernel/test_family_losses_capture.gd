@@ -15,7 +15,7 @@ func before_each() -> void:
 	realm = repo.resolve_realm("player_realm")
 	province = String(repo.provinces.keys()[0])
 	repo.balance.recruitment_eligible_permille = 1000
-	state.world[MilitaryPopulation.path(province, "rural_population")] = 1000
+	state.world[WorldField.people_path(province, "rural_population")] = 1000
 	_add_unit("source", realm, 3, "noble")
 	_add_unit("holder", repo.resolve_realm("raider_realm"), 20, "commoner")
 	state.battles.assign([Battle.from_dict({"id": 52, "att": ["holder"], "def": ["source"], "town": "", "place_x_m": 0, "place_y_m": 0})])

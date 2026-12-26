@@ -153,7 +153,7 @@ static func kingdom_lines(repo: DataRepository, kingdom: Kingdom,
 	# provinces and towns stay exact: the map draws every border and every
 	# town for all to see, so counting them leaks nothing a spyglass would
 	# not (an exception to the "magnitude words" rule).
-	var foreign := code != repo.resolve_realm("player_realm") and not Intel.dev_all
+	var foreign := code != repo.resolve_realm("player_realm") and not DevMode.on
 	var pop_text: Variant = Intel.magnitude(repo, kingdom.population) if foreign else Msg.num(kingdom.population)
 	var lines: Array = [
 		Msg.make("card.kingdom.capital", {"town": kingdom.capital_burg}),

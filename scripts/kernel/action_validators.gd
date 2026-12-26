@@ -245,7 +245,7 @@ static func validate_task(data: DataRepository, req: ActionRequest, state: GameS
 static func battle_warrant(req: ActionRequest, state: GameState) -> BattleOrder.Request:
 	var battle := Battle.by_id(state, int(req.params.get("battle_id", -1)))
 	return BattleOrder.Request.new(String(req.params.get("request_id", "")), int(req.params.get("battle_id", -1)),
-		BattleRules.side_of(battle, String(req.params.get("regiment", ""))), String(req.params.get("kind", "")),
+		Battle.side_of(battle, String(req.params.get("regiment", ""))), String(req.params.get("kind", "")),
 		state.absolute_day(), req.params)
 
 
@@ -286,7 +286,7 @@ static func validate_formation(data: DataRepository, req: ActionRequest, state: 
 		return Msg.make("order.refused.army_not_yours")
 	var id := int(req.params.get("battle_id", -1))
 	var battle := Battle.by_id(state, id)
-	return BattleFormation.refusal(data, state, id, BattleRules.side_of(battle, code), String(req.params.get("formation", "")))
+	return BattleFormation.refusal(data, state, id, Battle.side_of(battle, code), String(req.params.get("formation", "")))
 
 
 ## ARMY_STANCE: a land regiment
@@ -442,10 +442,10 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 	if req.action_code == "MANOR_BUY":
 		if crowns:
 			return Msg.make("order.refused.manor_already_crowns", {"manor": cell})
-		var how := MapManors.purchase_of(data, state, cell)
+		var how := ManorPrice.purchase_of(data, state, cell)
 		if not how.is_ok():
 			return how.error
-		var price := MapManors.price_of(data, state, cell)
+		var price := ManorPrice.price_of(data, state, cell)
 		var asks := {"manor": cell, "house": MapManors.owner_of(data, state, cell), "price": int(price)}
 		var kept := __house_keeps_province(data, state, cell)
 		if kept != "":
@@ -472,7 +472,7 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 			var buyer := MapManors.default_owner(data, state, cell)
 			if buyer == "" or buyer == MapManors.crown(state):
 				return Msg.make("order.refused.manor_no_buyer", {"manor": cell})
-			var asked := int(MapManors.sell_price_of(data, state, cell))
+			var asked := int(ManorPrice.sell_price_of(data, state, cell))
 			if HouseContract.has_purse(data, state, buyer) and HouseContract.purse_of(state, buyer) < asked:
 				return Msg.make("order.refused.house_cannot_pay", {"house": buyer, "price": asked})
 		"MANOR_BUILD":
@@ -542,7 +542,7 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 		"WORKSHOP_RATE":
 			if not crowns:
 				return Msg.make("order.refused.manor_not_crowns", {"manor": cell})
-			if not WorkshopSystem.BUILDING in ManorBuildings.buildings_of(state, cell):
+			if not ManorBuildings.WORKSHOP in ManorBuildings.buildings_of(state, cell):
 				return Msg.make("order.refused.no_workshop", {"manor": cell})
 			var rate := int(req.params.get("rate", -1))
 			if not rate in WorkshopSystem.rates(data):

@@ -28,12 +28,12 @@ static func __send(repo: DataRepository, state: GameState, id: String, events: A
 	var point := MapManors.town_point_m(repo, town)
 	var free := func(c: String) -> bool: return Units.can_fight(repo, state, c) \
 		and state.absolute_day() > Units.record(state, c).tie.let_go_until
-	var columns := __by_distance(repo, state, SiegeSystem.stationed(repo, state, id).filter(free).filter(
+	var columns := __by_distance(repo, state, SiegeGround.stationed(repo, state, id).filter(free).filter(
 		func(c: String) -> bool: return Battle.of(state, c) == null), point)
 	var fresh := columns.filter(func(c: String) -> bool: return not BattleBreak.worn(repo, state, c))
 	if not fresh.is_empty():
 		columns = fresh
-	var guards: Array = SiegeSystem.defenders_of(repo, state, town).filter(free)
+	var guards: Array = ArmyGround.defenders_of(repo, state, town).filter(free)
 	for column: String in columns:
 		var battle := BattleContacts.battle_at(state, town)
 		if battle != null and not BattleContacts.has_room(repo, state, battle, "att"):
@@ -118,7 +118,7 @@ static func __come_up(repo: DataRepository, state: GameState, battle: Battle, co
 ## reach, or the block on its seat.
 static func at_walls(repo: DataRepository, state: GameState, town: String, code: String) -> bool:
 	var battle := BattleContacts.battle_at(state, town)
-	if battle == null or BattleRules.side_of(battle, code) == "":
+	if battle == null or Battle.side_of(battle, code) == "":
 		return false
 	var at := Units.at_m(repo, state, code)
 	var point := MapManors.town_point_m(repo, town)

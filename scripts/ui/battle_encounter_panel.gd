@@ -42,7 +42,7 @@ func open(repo: DataRepository, state: GameState, decision: DecisionView) -> voi
 	var enemy: Array[String] = []
 	var own_realms: Array[String] = []
 	var enemy_realms: Array[String] = []
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for code: String in battle.side(side).units:
 			var brief: Dictionary = Words.worded(repo, state, WarFolio.brief(repo, state, code))
 			var rows: Array = brief.get("rows", [])

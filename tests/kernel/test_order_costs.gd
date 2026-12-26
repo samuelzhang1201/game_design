@@ -69,7 +69,7 @@ func test_ensure_charges_only_when_nothing_else_did() -> void:
 	assert_eq(free.size(), 1, "the charge rides on the outcome's effects")
 
 func test_training_keeps_a_real_cost_without_mobilizing_fictitious_people() -> void:
-	var pop_before := int(WorldLedger.value_of(data, state,
+	var pop_before := int(WorldFigures.value_of(data, state,
 		"economy.kingdoms.player_realm.rural_population"))
 	var gold_before := int(state.metrics.treasury)
 	var supplies_before := int(state.metrics.strategic)
@@ -77,7 +77,7 @@ func test_training_keeps_a_real_cost_without_mobilizing_fictitious_people() -> v
 	assert_true(out.ok)
 	assert_eq(int(state.metrics.treasury), gold_before - int(data.actions["LEVY_RAISE"].gold_cost(data)), "intrinsic gold cost")
 	assert_eq(int(state.metrics.strategic), supplies_before - 20, "training materials cost")
-	assert_eq(int(WorldLedger.value_of(data, state,
+	assert_eq(int(WorldFigures.value_of(data, state,
 		"economy.kingdoms.player_realm.rural_population")), pop_before,
 		"training is not a second personnel recruitment path")
 	assert_true(out.under("strategic").any(func(e: Change.OfMetric) -> bool: return e.delta < 0.0), "training materials remain an explicit cost beside gold")

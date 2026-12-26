@@ -72,7 +72,7 @@ static func foes_about(repo: DataRepository, state: GameState, code: String) -> 
 		if not MapCoords.within_m(here, at, sight) or not __holds(repo, state, foe):
 			continue
 		var keep := BattleCells.cell_m(repo) - gap
-		if BattleRules.side_of(battle, foe) == "":
+		if Battle.side_of(battle, foe) == "":
 			keep = maxi(keep, own + CampSlots.unit_radius(repo, Units.row(repo, foe, state)) + gap)
 		out[at] = maxi(keep, int(out.get(at, 0)))
 	return out
@@ -89,7 +89,7 @@ static func __holds(repo: DataRepository, state: GameState, foe: String) -> bool
 
 ## The way back from the foe: behind its own line in a field battle, from the middle of the foes elsewhere.
 static func __back(battle: Battle, code: String, here: Vector2i, foes: Dictionary) -> Vector2:
-	var side := BattleRules.side_of(battle, code)
+	var side := Battle.side_of(battle, code)
 	if side != "" and battle.ground.deployment_axis_deg >= 0:
 		var axis := BattleDeployment.axis_of(battle)
 		return axis if side == "att" else -axis

@@ -161,7 +161,7 @@ static func preview(repo: DataRepository, state: GameState, realm: String, task:
 		var code := String(c)
 		shown.courier = shown.courier or not KingSystem.can_command(repo, state, code)
 		shown.units.append(UnitLine.new(code, UnitRoster.commander_of(state, code),
-			CourierSystem.arrival_days(repo, state, code, dest)))
+			MarchForecast.arrival_days(repo, state, code, dest)))
 		for narrowed in spec.law_limits:
 			var limit := Msg.make("order.limit." + narrowed.limit)
 			if CampLaws.received(repo, state, narrowed.law, code).value == narrowed.value and not limit in shown.law_limits:

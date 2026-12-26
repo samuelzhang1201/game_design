@@ -20,7 +20,7 @@ func before_each() -> void:
 	s = SuiteData.campaign(data, 44)
 	engine = TickEngine.new(data)
 	HouseLevies.ensure(data, s)
-	for c: String in HouseLevies.regiments_of(data, s, "Harrow"):
+	for c: String in HouseMen.regiments_of(data, s, "Harrow"):
 		if ArmySeats.seated_in(data, s, c) == "":
 			code = c
 			break

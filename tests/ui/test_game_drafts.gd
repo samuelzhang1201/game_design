@@ -84,7 +84,7 @@ func test_what_the_chest_cannot_pay_stays_a_draft_with_its_reason() -> void:
 	assert_eq(out.done, [codes[0]] as Array[String])
 	assert_true(out.refused.has(codes[1]))
 	assert_eq(WarDrafts.codes(session.kernel.state), [codes[1]])
-	assert_ne(WarDrafts.of(session.kernel.state, codes[1]).refused, Msg.ok())
+	assert_ne(WarDraft.of(session.kernel.state, codes[1]).refused, Msg.ok())
 
 
 func test_discard_and_strike() -> void:

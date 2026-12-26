@@ -80,9 +80,9 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 ## rural) × its poll tax × foreign_income_per_head_milli / 1000, floored once.
 static func month_income(repo: DataRepository, state: GameState, kingdom: String) -> int:
 	var base := "economy.kingdoms.%s." % kingdom
-	var people := int(WorldLedger.value_of(repo, state, base + "urban_population")) \
-		+ int(WorldLedger.value_of(repo, state, base + "rural_population"))
-	var poll := float(WorldLedger.value_of(repo, state, base + "poll_tax"))
+	var people := int(WorldFigures.value_of(repo, state, base + "urban_population")) \
+		+ int(WorldFigures.value_of(repo, state, base + "rural_population"))
+	var poll := float(WorldFigures.value_of(repo, state, base + "poll_tax"))
 	return int(floorf(float(people) * poll * repo.bal("foreign_income_per_head_milli") / 1000.0))
 
 ## The month abroad, per kingdom in code order: an open trade route raises the
@@ -300,7 +300,7 @@ static func __plot(repo: DataRepository, state: GameState, kingdom: String) -> v
 	var path := "economy.kingdoms.%s.treasury" % kingdom
 	var line := int(repo.bal("plot_spare_months")) * month_income(repo, state, kingdom)
 	@warning_ignore("integer_division")
-	var gold := (int(WorldLedger.value_of(repo, state, path)) - line) * int(repo.bal("plot_permille")) / 1000
+	var gold := (int(WorldFigures.value_of(repo, state, path)) - line) * int(repo.bal("plot_permille")) / 1000
 	var families := HouseContract.houses(repo, state)
 	if gold <= 0 or families.is_empty():
 		return
@@ -324,7 +324,7 @@ static func __gifts_in_last_year(state: GameState, kingdom: String) -> Array[int
 static func __refill(repo: DataRepository, state: GameState, kingdom: String) -> void:
 	var path := "economy.kingdoms.%s.treasury" % kingdom
 	var target := int(repo.bal("foreign_treasury_months")) * month_income(repo, state, kingdom)
-	var gap := float(target) - float(WorldLedger.value_of(repo, state, path))
+	var gap := float(target) - float(WorldFigures.value_of(repo, state, path))
 	var step := int(gap * repo.bal("foreign_treasury_refill_permille") / 1000.0)
 	if step != 0:
 		WorldLedger.apply(repo, state, path, float(step),

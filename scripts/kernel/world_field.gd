@@ -2,6 +2,8 @@ class_name WorldField
 extends WordedRow
 ## A field the world ledger can move (WorldLedger): a row of data/realm/world_schema.csv.
 
+## The two fields of a province's people.
+const PEOPLE: Array[String] = ["rural_population", "urban_population"]
 const SEP := "."
 const WILDCARD := "*"
 
@@ -94,3 +96,7 @@ static func __match_schema(data: DataRepository, at: String) -> WorldField:
 static func polarity_of(data: DataRepository, at: String) -> int:
 	var field := schema_for(data, at)
 	return field.good_direction if field != null else 0
+
+
+static func people_path(province: String, field: String) -> String:
+	return "economy.provinces.%s.%s" % [province, field]

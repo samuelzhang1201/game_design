@@ -56,7 +56,7 @@ static func _along(repo: DataRepository, line: PackedVector2Array, town_px: Vect
 ## siege_civil_need_permille / 1000.
 static func need(repo: DataRepository, state: GameState, town: String) -> int:
 	var total := 0
-	for c: String in SiegeSystem.defenders_of(repo, state, town):
+	for c: String in ArmyGround.defenders_of(repo, state, town):
 		total += ArmyStores.day_bite(ArmyStores.supply_use(repo, Units.row(repo, c, state), state), state.day)
 	@warning_ignore("integer_division")  # whole supply units
 	total += (repo.burgs[town].population if repo.burgs.has(town) else 0) * int(repo.bal("siege_civil_need_permille")) / 1000
@@ -90,7 +90,7 @@ static func stores_day(stores: int, day_need: int, share: int) -> int:
 
 
 ## The besiegers close the entries: every entry but a sea one, by share descending then id,
-## takes the stationed besiegers (SiegeSystem.stationed) until it holds
+## takes the stationed besiegers (SiegeGround.stationed) until it holds
 ## siege_blockade_men_per_entry of the plan's blockade men (SiegeTactics.men_for; each unit
 ## gives SiegeTactics.men_of at most) — first those already standing at it (a road entry;
 ## code order), then the others in code order; an entry short of them stays open, and so
@@ -108,7 +108,7 @@ static func close(repo: DataRepository, state: GameState, id: String) -> void:
 		var sa := entries[a].inflow_share
 		var sb := entries[b].inflow_share
 		return sa > sb or (sa == sb and a < b))
-	var free := SiegeSystem.stationed(repo, state, id)
+	var free := SiegeGround.stationed(repo, state, id)
 	free.sort()
 	# a unit already standing at a road entry keeps it, so an arrival that
 	# sorts first does not move the blockade round
@@ -153,10 +153,10 @@ static func close(repo: DataRepository, state: GameState, id: String) -> void:
 
 
 ## True when unit `code` stands at the entry: for the countryside, stationed
-## at the town (SiegeSystem.deployed_at); else within siege_entry_reach_m of
+## at the town (SiegeGround.deployed_at); else within siege_entry_reach_m of
 ## its point.
 static func _holds(repo: DataRepository, state: GameState, code: String, entry: Siege.Entry, town: String) -> bool:
-	if ArmySystem.fit_count(repo, state, code) <= 0 or not SiegeSystem.deployed_at(repo, state, code, town):
+	if ArmySystem.fit_count(repo, state, code) <= 0 or not SiegeGround.deployed_at(repo, state, code, town):
 		return false
 	if entry.group == Siege.COUNTRYSIDE:
 		return true
@@ -208,7 +208,7 @@ static func day(repo: DataRepository, state: GameState, id: String) -> Dictionar
 		rec.set_stores(stores_day(rec.stores, need(repo, state, town), share))
 		if rec.stores == 0:
 			var loss := int(repo.bal("army_morale_starving_day"))
-			for c: String in SiegeSystem.defenders_of(repo, state, town):
+			for c: String in ArmyGround.defenders_of(repo, state, town):
 				if state.foes.has(c):
 					var e := Regiment.edit_of(state, c)
 					e.morale = maxi(0, e.morale - loss)
@@ -219,7 +219,7 @@ static func day(repo: DataRepository, state: GameState, id: String) -> Dictionar
 static func mean_morale(repo: DataRepository, state: GameState, town: String) -> int:
 	var men := 0
 	var sum := 0
-	for c: String in SiegeSystem.defenders_of(repo, state, town):
+	for c: String in ArmyGround.defenders_of(repo, state, town):
 		var fit := ArmySystem.fit_count(repo, state, c)
 		men += fit
 		sum += fit * Units.record(state, c).morale
@@ -233,8 +233,8 @@ static func mean_morale(repo: DataRepository, state: GameState, town: String) ->
 ## quarter is give (code order each).
 static func yields(repo: DataRepository, state: GameState, id: String) -> bool:
 	var town: String = state.sieges[id].town
-	var defs := SiegeSystem.defenders_of(repo, state, town)
-	var besiegers := SiegeSystem.stationed(repo, state, id)
+	var defs := ArmyGround.defenders_of(repo, state, town)
+	var besiegers := SiegeGround.stationed(repo, state, id)
 	besiegers.sort()
 	if defs.is_empty() or besiegers.is_empty() or not SiegeSystem.starving(repo, state, town) \
 			or mean_morale(repo, state, town) >= int(repo.bal("siege_yield_morale")):
@@ -249,9 +249,9 @@ static func yields(repo: DataRepository, state: GameState, id: String) -> bool:
 ## Nothing moves when the capture cannot be made.
 static func hand_over(repo: DataRepository, state: GameState, id: String) -> Answer:
 	var town: String = state.sieges[id].town
-	var besiegers := SiegeSystem.stationed(repo, state, id)
+	var besiegers := SiegeGround.stationed(repo, state, id)
 	besiegers.sort()
-	var defs := SiegeSystem.defenders_of(repo, state, town)
+	var defs := ArmyGround.defenders_of(repo, state, town)
 	if besiegers.is_empty() or defs.is_empty():
 		return Answer.refused(Msg.diag("siege_blockade.no_one_to_yield_to"))
 	var captor := String(besiegers[0])

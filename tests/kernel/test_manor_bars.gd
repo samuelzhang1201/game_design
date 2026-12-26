@@ -7,11 +7,11 @@ var repo: DataRepository
 
 func before_each() -> void:
 	repo = SuiteData.repo()
-	Intel.dev_all = false
+	DevMode.on = false
 
 
 func after_each() -> void:
-	Intel.dev_all = false
+	DevMode.on = false
 
 
 ## A manor of a province the crown does not control.
@@ -87,7 +87,7 @@ func test_one_manors_row_is_the_row_the_bars_show() -> void:
 		MissiveLog.add(repo, s, Missive.new("spy", "credible", 2, subj, "report",
 			[Missive.Span.new("people", "People", people, 1400)]))
 	for dev: bool in [false, true]:
-		Intel.dev_all = dev
+		DevMode.on = dev
 		var shown: Dictionary = {}
 		for bar in ManorBars.rows(repo, s):
 			shown[bar.cell] = _shown(bar)

@@ -61,11 +61,11 @@ func test_prisoner_load_slows_actual_step_speed_and_forecast() -> void:
 	var speed := ArmyRoute.speed_km_per_day(repo, state, code)
 	var from := Units.position_of(repo, state, Units.row(repo, code, state))
 	var to := from + MapCoords.metres_to_pack(repo, Vector2i(300000, 0))
-	var days := ArmyRoute.march_days_between(repo, state, code, from, to)
+	var days := MarchForecast.march_days_between(repo, state, code, from, to)
 	_hold(1000, 0, 0)
 	assert_lt(ArmyRoute.day_step_m(repo, state, code), step)
 	assert_lt(ArmyRoute.speed_km_per_day(repo, state, code), speed)
-	assert_gt(ArmyRoute.march_days_between(repo, state, code, from, to), days)
+	assert_gt(MarchForecast.march_days_between(repo, state, code, from, to), days)
 
 func test_hand_computed_guard_ceiling_cap_and_pace() -> void:
 	state.military_cohorts["burden_commoner"]["wounded"] = 20

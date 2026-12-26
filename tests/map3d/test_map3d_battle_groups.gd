@@ -260,8 +260,8 @@ func test_a_unit_starts_as_twelve_figures_whatever_its_headcount() -> void:
 		assert_eq(piece.build.figures, wants[i])
 	# a unit past that most is never made, so no block is drawn larger than its cell
 	var origin: MilitaryCohort = state.military_cohorts[state.military_rosters[code].cohort_ids[0]]
-	var path := MilitaryPopulation.path(origin.source_province, origin.source_population_field)
-	state.world[path] = maxi(int(WorldLedger.value_of(repo, state, path)), MilitaryPopulation.occupied(state, origin.source_province, origin.source_population_field) + 20000)
+	var path := WorldField.people_path(origin.source_province, origin.source_population_field)
+	state.world[path] = maxi(int(WorldFigures.value_of(repo, state, path)), MilitaryCohort.held_from(state, origin.source_province, origin.source_population_field) + 20000)
 	var before := SaveLoad.state_hash(state)
 	var refused := MilitaryRoster.mobilize(repo, state, "oversized-model-input", [MilitaryCohort.of("oversized-model-input", code, origin.source_province, origin.source_population_field,
 			"commoner", 10000)], "Rejected oversized model fixture")

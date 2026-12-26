@@ -43,8 +43,8 @@ func test_unit_casualties_reach_both_origins_and_leave_other_unit_unchanged() ->
 	assert_eq(int(state.military_cohorts["c"]["dead"]), 1)
 	assert_eq(int(state.military_cohorts["r"]["wounded"]), 4)
 	assert_eq(int(state.military_cohorts["c"]["wounded"]), 1)
-	assert_eq(int(WorldLedger.value_of(repo, state, _path("rural_population"))), 996)
-	assert_eq(int(WorldLedger.value_of(repo, state, _path("urban_population"))), 499)
+	assert_eq(int(WorldFigures.value_of(repo, state, _path("rural_population"))), 996)
+	assert_eq(int(WorldFigures.value_of(repo, state, _path("urban_population"))), 499)
 	assert_eq(Roster.fit(state, "v"), 50)
 
 func test_invalid_second_unit_cannot_partially_kill_first_side() -> void:
@@ -69,8 +69,8 @@ func test_recovery_and_discharge_do_not_create_population() -> void:
 	assert_true(_apply("desertion", [_move("u", "fit", "released", 10)]).is_ok())
 	assert_eq(Roster.fit(state, "u"), 75)
 	assert_eq(Roster.living(state, "u"), 90)
-	assert_eq(int(WorldLedger.value_of(repo, state, _path("rural_population"))), 1000)
-	assert_eq(int(WorldLedger.value_of(repo, state, _path("urban_population"))), 500)
+	assert_eq(int(WorldFigures.value_of(repo, state, _path("rural_population"))), 1000)
+	assert_eq(int(WorldFigures.value_of(repo, state, _path("urban_population"))), 500)
 	var before := SaveLoad.state_hash(state)
 	assert_false(_apply("return", [_move("u", "released", "fit", 1)]).is_ok())
 	assert_eq(SaveLoad.state_hash(state), before)

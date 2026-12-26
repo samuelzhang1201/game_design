@@ -133,8 +133,8 @@ static func steward(repo: DataRepository, state: GameState, tick: int) -> Missiv
 	var total := 0
 	for code: String in MapManors.controlled_provinces(repo, state):
 		var p := RealmEconomy.province(repo, state, code)
-		var people := RealmEconomy.figure(repo, state, "economy.provinces.%s.rural_population" % code) \
-			+ RealmEconomy.figure(repo, state, "economy.provinces.%s.urban_population" % code)
+		var people := WorldFigures.whole(repo, state, "economy.provinces.%s.rural_population" % code) \
+			+ WorldFigures.whole(repo, state, "economy.provinces.%s.urban_population" % code)
 		total += p.tax
 		facts.append(Missive.Said.new("province@" + code, Msg.make("letter.label.province", {"province": code}),
 			Msg.make("letter.steward.province", {"tax": Msg.num(p.tax), "strategic": Msg.num(p.strategic),

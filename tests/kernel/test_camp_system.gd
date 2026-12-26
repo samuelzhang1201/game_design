@@ -209,11 +209,11 @@ func test_stationary_camp_estimate_includes_two_late_packing_days() -> void:
 	e.camp_state = _camp({"phase": CampSystem.NONE, "build_progress": 0,
 		"pack_start_day": -1, "move_not_before_day": -1,
 		"site": {"x_m": origin.x, "y_m": origin.y}})
-	var walking_days := ArmyRoute.march_days_between(repo, s, code,
+	var walking_days := MarchForecast.march_days_between(repo, s, code,
 		MapCoords.metres_to_pack(repo, origin), MapCoords.metres_to_pack(repo, dest), s.absolute_day() + 2)
 	e = Regiment.edit_of(s, code)
 	e.camp_state.phase = CampSystem.CAMPED
-	var camp_days := ArmyRoute.march_days_between(repo, s, code,
+	var camp_days := MarchForecast.march_days_between(repo, s, code,
 		MapCoords.metres_to_pack(repo, origin), MapCoords.metres_to_pack(repo, dest))
 	assert_eq(camp_days, walking_days + 2)
 

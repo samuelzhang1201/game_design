@@ -12,7 +12,7 @@ var __share := 0.0
 
 
 func after_each() -> void:
-	Intel.dev_all = false
+	DevMode.on = false
 
 
 ## A battle on the morning its lines close, the crown's last unit horse with `tactic`, and the layer that
@@ -51,7 +51,7 @@ func _field(tactic: String, att := ["cavalry"], def := ["infantry"], losses := 1
 
 
 func _settle(f: Dictionary) -> void:
-	BattleSystem.settle_day(f.repo, f.state)
+	BattleDay.settle_day(f.repo, f.state)
 	f.state.day += 1
 
 
@@ -142,7 +142,7 @@ func test_every_ride_is_laid_out_against_a_front_of_any_width() -> void:
 
 func test_a_charge_at_a_thinned_block_rides_nobody_through() -> void:
 	for left: int in [1, 2, 3]:
-		Intel.dev_all = true  # his men to a head, not in steps
+		DevMode.on = true  # his men to a head, not in steps
 		var f := _field("charge", ["cavalry"], ["infantry"], ceili(12.0 / left))
 		var foe: Map3DPiece = f.layer._build.pieces[f.def[0]]
 		assert_eq(foe.battle.groups.size(), left)

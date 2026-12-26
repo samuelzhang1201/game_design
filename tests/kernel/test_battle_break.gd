@@ -40,7 +40,7 @@ func _field(ours: int, theirs: int, town := "") -> Dictionary:
 		_foot(s, foes[i], AT + Vector2i(1500, i * 100))
 	var battle := Battle.from_dict({"id": 1, "att": foes, "def": mine, "rounds": 0, "start_day": s.absolute_day(), "town": town,
 		"place_x_m": AT.x, "place_y_m": AT.y, "actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for code: String in battle.side(side).units:
 			BattleBreak.bring(battle, side, code)
 	s.battles.assign([battle])
@@ -71,7 +71,7 @@ func _one_tier(att_loss: int, def_loss: int, att_morale := 0, def_morale := 0) -
 
 
 func _day(f: Dictionary) -> Array:
-	var events := BattleSystem.settle_day(repo, f["state"])
+	var events := BattleDay.settle_day(repo, f["state"])
 	f["state"].day += 1
 	return events
 
@@ -237,7 +237,7 @@ func test_the_last_fit_man_frees_the_cell() -> void:
 func test_the_same_save_gives_the_same_round() -> void:
 	var f := _field(3, 3)
 	var twin := GameState.from_dict(JSON.parse_string(JSON.stringify(f["state"].to_dict())))
-	assert_eq(BattleSystem.settle_day(repo, twin), BattleSystem.settle_day(repo, f["state"]))
+	assert_eq(BattleDay.settle_day(repo, twin), BattleDay.settle_day(repo, f["state"]))
 	assert_eq(SaveLoad.state_hash(twin), SaveLoad.state_hash(f["state"]))
 
 

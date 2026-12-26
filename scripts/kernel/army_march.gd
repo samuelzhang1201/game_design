@@ -69,9 +69,9 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 			# the column holds its ground: a halt pencilled in the war room has
 			# nothing left to stop (a pencilled new march still stands; a halt
 			# with a hold of its own still has its stance to give)
-			var draft := WarDrafts.of(state, code)
+			var draft := WarDraft.of(state, code)
 			if draft != null and draft.only_halts():
-				WarDrafts.strike(state, code)
+				WarDraft.strike(state, code)
 		ground.moved(code, state.regiments[code])
 	# The foes' second pass, in code
 	# order and by the same even step: a column in a battle stands; one that
@@ -338,9 +338,9 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 							current.facing_deg = posmod(hold.facing, 360)
 							if hold.id >= current.stance_order_id:
 								ArmyRoute.apply_hold(current, hold.stance, -1, hold.id)
-						var draft := WarDrafts.of(state, code)
+						var draft := WarDraft.of(state, code)
 						if draft != null and draft.only_halts():
-							WarDrafts.strike(state, code)
+							WarDraft.strike(state, code)
 				else:
 					var halted_by := saved.march.halted_by
 					if Battle.of(state, code) == null and halted_by != "" and not ground.enemies(code, halted_by):

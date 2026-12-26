@@ -8,13 +8,13 @@ var repo: DataRepository
 
 func before_each() -> void:
 	repo = SuiteData.repo()
-	Intel.dev_all = false
+	DevMode.on = false
 
 
 ## DEV MODE is a static — never let one test's switch outlive it,
 ## even when the test aborts before its own last line.
 func after_each() -> void:
-	Intel.dev_all = false
+	DevMode.on = false
 
 
 func _foreign_manor(s: GameState) -> int:
@@ -128,7 +128,7 @@ func test_a_foes_army_card_shows_words_not_figures() -> void:
 	assert_false(_leaks(text, total), "no exact headcount")
 	assert_false(text.contains("321"), "no exact wounded")
 	assert_false(text.contains("123"), "no exact dead")
-	Intel.dev_all = true
+	DevMode.on = true
 	var seen := MapRegiments.army_card(repo, code, s)
 	assert_eq(Words.text(repo, s, seen.stat("army").text), "%s (321 wounded)" % Msg.grouped(total - 123), "dev mode still sees it all")
 
@@ -177,9 +177,9 @@ func test_our_own_kingdoms_population_is_grouped() -> void:
 
 func test_dev_mode_lifts_the_fog() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	Intel.dev_all = true
+	DevMode.on = true
 	assert_eq(MapCards.manor_card(repo, s, _foreign_manor(s)).known, "full")
-	Intel.dev_all = false
+	DevMode.on = false
 
 
 ## "Send a spy" from a town card must change that card. A

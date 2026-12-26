@@ -3,7 +3,7 @@ extends RefCounted
 ## One faction founded this reign: the stage it stands at, who stands in it and how
 ## far each will go. `state.factions` holds faction_id -> Faction; the save holds
 ## `to_dict()`. Fields are read directly; only FactionSystem writes them. Its power
-## and its cohesion are worked out when they are asked for (FactionSystem.power_of).
+## and its cohesion are worked out when they are asked for (FactionCourse.power_of).
 
 
 ## A person who stands in a faction.

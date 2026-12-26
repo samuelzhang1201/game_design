@@ -148,7 +148,7 @@ func test_staggered_arrival() -> void:
 	Play.place(repo, s, u[1], Play.town_m(repo, f["town"]), ArmySystem.ORDER_GARRISON)
 	assert_eq(SiegeTactics.pool(repo, s, f["id"]), 300, "the second has arrived")
 	assert_eq(SiegeTactics.men_for(repo, s, f["id"], "blockade"), 300)
-	assert_false(SiegeSystem.deployed_at(repo, s, u[2], f["town"]), "the third never came")
+	assert_false(SiegeGround.deployed_at(repo, s, u[2], f["town"]), "the third never came")
 
 
 ## --- the AI's plan ------------------------------------------------------------------

@@ -15,7 +15,7 @@ func before_each() -> void:
 	seller = repo.resolve_realm("player_realm")
 	province = String(repo.provinces.keys()[0])
 	repo.balance.recruitment_eligible_permille = 1000
-	state.world[MilitaryPopulation.path(province, "rural_population")] = 1000
+	state.world[WorldField.people_path(province, "rural_population")] = 1000
 	state.world[_treasury(buyer)] = 500
 	state.metrics.treasury = 0
 	_add_unit("source", buyer, 60, "noble")

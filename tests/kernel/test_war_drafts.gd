@@ -24,11 +24,11 @@ func _somewhere() -> Vector2:
 
 func test_a_draft_is_planted_in_whole_metres_and_replaces_the_last() -> void:
 	WarDrafts.plant(state, code, WarDraft.march(repo, _somewhere()))
-	var d := WarDrafts.of(state, code)
+	var d := WarDraft.of(state, code)
 	assert_true(d.is_march())
 	assert_almost_eq(d.dest_px(repo).distance_to(_somewhere()), 0.0, 0.01)
 	WarDrafts.plant(state, code, WarDraft.halt())
-	assert_false(WarDrafts.of(state, code).is_march())
+	assert_false(WarDraft.of(state, code).is_march())
 	assert_eq(WarDrafts.codes(state), [code], "one draft a regiment")
 
 
@@ -36,26 +36,26 @@ func test_strike_and_any() -> void:
 	assert_false(WarDrafts.any(state))
 	WarDrafts.plant(state, code, WarDraft.march(repo, _somewhere()))
 	assert_true(WarDrafts.any(state))
-	assert_true(WarDrafts.strike(state, code))
-	assert_false(WarDrafts.strike(state, code), "nothing left to strike")
+	assert_true(WarDraft.strike(state, code))
+	assert_false(WarDraft.strike(state, code), "nothing left to strike")
 	assert_false(WarDrafts.any(state))
 
 
 func test_a_draft_stands_for_its_real_order() -> void:
 	WarDrafts.plant(state, code, WarDraft.march(repo, _somewhere()))
-	var req := WarDrafts.orders_of(repo, state, code, WarDrafts.of(state, code))[0]
+	var req := WarDrafts.orders_of(repo, state, code, WarDraft.of(state, code))[0]
 	assert_eq(req.action_code, "ARMY_MARCH")
 	assert_eq(String(req.params["regiment"]), code)
 	assert_almost_eq(Vector2(float(req.params["x"]), float(req.params["y"])).distance_to(_somewhere()), 0.0, 0.01)
 	WarDrafts.plant(state, code, WarDraft.halt())
-	assert_eq(WarDrafts.orders_of(repo, state, code, WarDrafts.of(state, code))[0].action_code, "ARMY_GARRISON")
+	assert_eq(WarDrafts.orders_of(repo, state, code, WarDraft.of(state, code))[0].action_code, "ARMY_GARRISON")
 
 
 func test_drafts_survive_a_save_and_a_load() -> void:
 	WarDrafts.plant(state, code, WarDraft.march(repo, _somewhere()))
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	assert_eq(WarDrafts.codes(back), [code])
-	assert_true(WarDraft.same(WarDrafts.of(back, code), WarDrafts.of(state, code)))
+	assert_true(WarDraft.same(WarDraft.of(back, code), WarDraft.of(state, code)))
 	assert_eq(var_to_str(back.to_dict()["war_drafts"]), var_to_str(state.to_dict()["war_drafts"]), "saved again, the same")
 
 
@@ -63,7 +63,7 @@ func test_an_older_saves_draft_keeps_its_refusal_as_written() -> void:
 	var d := state.to_dict()
 	d["war_drafts"] = {code: {"order": "garrison", "dest_x_m": 0, "dest_y_m": 0, "tick": 1, "day": 1, "refused": "No road."}}
 	var back := GameState.from_dict(d)
-	assert_eq(WarDrafts.of(back, code).refused, "No road.")
+	assert_eq(WarDraft.of(back, code).refused, "No road.")
 
 
 func test_an_old_save_has_no_drafts() -> void:
@@ -145,7 +145,7 @@ func test_a_march_draft_carries_its_supply_town_and_runs_it_first() -> void:
 	given.carry(carry)
 	given.supply_from(town, 1200)
 	WarDrafts.plant(state, code, given)
-	var d := WarDrafts.of(state, code)
+	var d := WarDraft.of(state, code)
 	assert_eq([d.supply_town, d.supply_rate], [town, 1200])
 	var reqs := WarDrafts.orders_of(repo, state, code, d)
 	assert_eq(reqs.map(func(r: ActionRequest) -> String: return r.action_code),
@@ -160,20 +160,20 @@ func test_the_line_it_has_already_is_no_new_order() -> void:
 	var given := WarDraft.march(repo, _somewhere())
 	given.supply_from(town, 1000)
 	WarDrafts.plant(state, code, given)
-	assert_eq(WarDrafts.orders_of(repo, state, code, WarDrafts.of(state, code)).map(
+	assert_eq(WarDrafts.orders_of(repo, state, code, WarDraft.of(state, code)).map(
 		func(r: ActionRequest) -> String: return r.action_code), ["ARMY_MARCH"])
 	WarDrafts.plant(state, code, WarDraft.march(repo, _somewhere()))
-	assert_eq(WarDrafts.of(state, code).supply_town, "", "no town named, none kept")
+	assert_eq(WarDraft.of(state, code).supply_town, "", "no town named, none kept")
 
 
 func test_restore_puts_back_and_erases() -> void:
 	WarDrafts.plant(state, code, WarDraft.march(repo, _somewhere()))
 	var given := WarDraft.halt()
 	WarDrafts.restore(state, {code: null, "other": given})
-	assert_null(WarDrafts.of(state, code), "no draft before: none after")
-	assert_true(WarDraft.same(WarDrafts.of(state, "other"), given))
+	assert_null(WarDraft.of(state, code), "no draft before: none after")
+	assert_true(WarDraft.same(WarDraft.of(state, "other"), given))
 	given.take_post(90, "s1")
-	assert_null(WarDrafts.of(state, "other").hold, "it is a copy")
+	assert_null(WarDraft.of(state, "other").hold, "it is a copy")
 
 
 ## WarDrafts.review / deploy run headless on the kernel alone (no session).

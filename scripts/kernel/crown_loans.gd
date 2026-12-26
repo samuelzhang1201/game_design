@@ -93,7 +93,7 @@ static func can_lend(repo: DataRepository, state: GameState, lender: String) -> 
 					lent += loan.left if loan.is_broken() else loan.sum
 			return maxi(int(repo.bal("guild_loan_stock")) - lent, 0)
 		"realm":
-			return maxi(int(WorldLedger.value_of(repo, state, __treasury_path(lender))), 0)
+			return maxi(int(WorldFigures.value_of(repo, state, __treasury_path(lender))), 0)
 	return 0
 
 ## What a security is worth now, whole gold: a manor its base value while the
@@ -103,7 +103,7 @@ static func security_worth(repo: DataRepository, state: GameState, security: Cro
 	if not __crowns(repo, state, security):
 		return 0
 	if security.kind == CrownLoan.Security.MANOR:
-		return int(floorf(MapManors.base_value_of(repo, state, security.cell)))
+		return int(floorf(ManorPrice.base_value_of(repo, state, security.cell)))
 	return int(repo.bal("loan_tariff_worth_months")) * revenue_of(repo, state, security.burg)
 
 ## A town's month of revenue, whole gold: ManorEconomy's tax of the manor it
@@ -138,7 +138,7 @@ static func securities(repo: DataRepository, state: GameState, lender: String) -
 		var lines := RealmEconomy.lines_table(repo, state, cells)
 		for c: int in cells:
 			manors.append(Pledge.new(CrownLoan.Security.of_manor(c),
-				int(floorf(MapManors.value_of_line(repo, state, c, lines.get(c, {}))))))
+				int(floorf(ManorPrice.value_of_line(repo, state, c, lines.get(c, {}))))))
 	# only the towns of the provinces the crown controls: any other is worth nothing
 	var towns := MapEconomy.burg_cells(repo)
 	var held := MapManors.controlled_provinces(repo, state)

@@ -7,11 +7,11 @@ var repo: DataRepository
 
 func before_each() -> void:
 	repo = SuiteData.repo()
-	Intel.dev_all = false
+	DevMode.on = false
 
 
 func after_each() -> void:
-	Intel.dev_all = false
+	DevMode.on = false
 
 
 func _province_where(pred: Callable, s: GameState) -> String:
@@ -82,7 +82,7 @@ func test_three_levels() -> void:
 	if ours != "":
 		assert_eq(Intel.level(repo, s, _subj(ours)), "general")
 	assert_eq(Intel.level(repo, s, _subj(_foreign(s))), "basic")
-	Intel.dev_all = true
+	DevMode.on = true
 	assert_eq(Intel.level(repo, s, _subj(_foreign(s))), "full", "DEV MODE sees everything")
 
 
@@ -329,8 +329,8 @@ func _tiers_by_hand(s: GameState) -> Dictionary:
 	var codes := repo.provinces.keys()
 	codes.sort()
 	for c: String in codes:
-		var people := RealmEconomy.figure(repo, s, "economy.provinces.%s.rural_population" % c) \
-			+ RealmEconomy.figure(repo, s, "economy.provinces.%s.urban_population" % c)
+		var people := WorldFigures.whole(repo, s, "economy.provinces.%s.rural_population" % c) \
+			+ WorldFigures.whole(repo, s, "economy.provinces.%s.urban_population" % c)
 		if people <= 0:
 			continue
 		@warning_ignore("integer_division")

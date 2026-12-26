@@ -37,6 +37,6 @@ func is_ranged() -> bool:
 	return type in ["ranged", "machinery"]
 
 
-## The weight of one part of the people (Population.FIELDS) among its opening men.
+## The weight of one part of the people (WorldField.PEOPLE) among its opening men.
 func rate_of(field: String) -> float:
 	return rural_rate if field == "rural_population" else urban_rate

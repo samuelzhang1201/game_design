@@ -134,14 +134,14 @@ reeve…); the prices below are charged by the order itself.
 | `MANOR_BUILD` | `manor, building` | crown-held, province crown-controlled, the ground and prerequisites allow it (§5d), not standing or begun, a free slot, the lord's CIVIL stores (`lord_civil`) ≥ the building's `civil_cost` | the work begins (`manor_works`), finishing after `build_days`; `lord_civil` −`civil_cost` | building's `civil_cost` + 1 gold fee |
 | `MANOR_SEIZE` | `manor` | in the player's realm, not crown-held, `manor_seize_enabled` = 1 (it is **0**: the order is refused and its button hidden) | **skeleton**: owner → crown with reason "seized by force"; legitimacy −`manor_seize_legitimacy`; unrest +`manor_seize_unrest`; the house's characters opinion −`manor_seize_outrage`; `manor_log`. Resolution is automatic success; the defence number is displayed but not rolled. Field battles are resolved (`GAME_RULES.md`, "Battles"), but a seizure fights none: its outcome tier (PRD RD-1..3) would plug in here. **Not yet built.** | 10 gold fee (the men-at-arms' pay) |
 
-**Price** (`MapManors.price_of`), every term in `balance.csv`:
+**Price** (`ManorPrice.price_of`), every term in `balance.csv`:
 
 ```
 base   = people / 1000 × manor_price_per_1000
        + units × manor_price_per_unit        (the month's units, every good, §3)
        + Σ building civil_cost × manor_price_building_ratio
 land   = 1 + (land_value − 0.5) × manor_price_land_swing
-value  = base × land                          (MapManors.value_of_line)
+value  = base × land                          (ManorPrice.value_of_line)
 ask    = round(value × (1 + manor_markup_max × clamp((100 − opinion) / 200, 0, 1)))
 sell   = round(value × manor_sell_ratio)
 ```
@@ -235,7 +235,7 @@ other side of a sale is a house's purse: the king's gold for a manor of the
 realm enters the seller's, and a house pays for a manor out of its own and
 cannot buy what it cannot pay.
 
-**Where a manor may be bought** (`MapManors.purchase_of`):
+**Where a manor may be bought** (`ManorPrice.purchase_of`):
 
 | Kind | Where | Paid from | What becomes of it |
 |---|---|---|---|
