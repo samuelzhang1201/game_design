@@ -51,29 +51,29 @@ static func move(repo: DataRepository, state: GameState, kingdom: String, delta:
 	__reband(repo, r)
 	return applied
 
-## Whether nothing raises the realm's standing: its host has crossed, and a
-## host of it is still in the realm or standing_lock_days have not passed.
+## Whether nothing raises the realm's standing: it has been at arms with the crown
+## (__at_arms), and still is or standing_lock_days have not passed.
 static func locked(repo: DataRepository, state: GameState, kingdom: String) -> bool:
 	var host_day := ForeignRealm.of(state, kingdom).host_day
 	if host_day < 0:
 		return false
 	return state.absolute_day() < host_day + int(repo.bal("standing_lock_days")) \
-		or __host_in_realm(repo, state, kingdom)
+		or not __at_arms(repo, state, kingdom).is_empty()
 
-## The day's border (§7): a foreign realm whose host stands in the player's
-## realm falls to standing_host_cross on the first such day (no lock running),
+## The day's war (§7): a foreign realm at arms with the crown (__at_arms) falls to
+## standing_host_cross on the first such day (no lock running),
 ## and every such day restarts its lock: host_day is today.
 static func step_day(repo: DataRepository, state: GameState) -> void:
 	var today := state.absolute_day()
 	var kingdoms: Array = state.realms.keys()
 	kingdoms.sort()
 	for kingdom: String in kingdoms:
-		if not __host_in_realm(repo, state, kingdom):
+		var why := __at_arms(repo, state, kingdom)
+		if why.is_empty():
 			continue
 		var host_day := ForeignRealm.of(state, kingdom).host_day
 		if host_day < 0 or today >= host_day + int(repo.bal("standing_lock_days")):
-			move(repo, state, kingdom, int(repo.bal("standing_host_cross")) - standing(state, kingdom),
-				Msg.make("realm.reason.host_crossed", {"kingdom": kingdom}))
+			move(repo, state, kingdom, int(repo.bal("standing_host_cross")) - standing(state, kingdom), why)
 		ForeignRealm.edit_of(state, kingdom).host_day = today
 
 ## A foreign realm's month of crown income, whole gold: its people (urban and
@@ -359,6 +359,19 @@ static func __band_row(repo: DataRepository, band_code: String) -> StandingBand:
 		if row.band == band_code:
 			return row
 	return null
+
+## Why the kingdom is at arms with the crown today, a message: its host stands in the player's
+## realm, or the crown besieges a town it defends; {} when neither is so.
+static func __at_arms(repo: DataRepository, state: GameState, kingdom: String) -> Dictionary:
+	if __host_in_realm(repo, state, kingdom):
+		return Msg.make("realm.reason.host_crossed", {"kingdom": kingdom})
+	var player := repo.resolve_realm("player_realm")
+	for id: String in state.sieges:
+		var siege := state.sieges[id]
+		if siege.attacker == player and siege.defender == kingdom:
+			return Msg.make("realm.reason.town_besieged", {"town": siege.town})
+	return {}
+
 
 ## Whether a foe column of the kingdom with men under arms stands in a province
 ## of the player's realm.
