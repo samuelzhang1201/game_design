@@ -1,7 +1,7 @@
 class_name EnemyAi
 extends RefCounted
-## The raider realm's hosts.
-## A host is a row of the pack's raid_hosts.csv: its regiments stand in
+## The hosts at war with the crown: the raider realm's, and the rebels' (GameState.revolt).
+## A raider's is a row of the pack's raid_hosts.csv: its regiments stand in
 ## GameState.foes (never in `regiments`) at the assembly point, and its mind is
 ## a HostMind in GameState.ai_hosts. Pure and deterministic: no random number, no
 ## wall-clock; the commander is in the column, so a host's orders take effect
@@ -26,12 +26,13 @@ const BEATEN := "beaten: it lost a battle"
 ## whoever stands there already (CampSlots.free_slot; the first too, when the
 ## point is held; stacked on it when that rule is off) — and a mind in ASSEMBLE. A unit leaves its
 ## camp: a seat it held is emptied and refilled from the camp it left
-## (ArmyGround.refill), so no foe holds a town. Run it after the split (the
+## (ArmyGround.refill), so no unit of a host holds a town. A regiment the crown
+## has met is taken as any other (Sight.meet), but not out of a battle. Run it after the split (the
 ## roster in `state`).
 static func spawn(repo: DataRepository, state: GameState, host: RaidHost) -> void:
 	var code := host.host_code
 	var start := MapCoords.pack_to_metres(repo, host.start_px)
-	var units := ArmySystem.host_units(repo, state, host)
+	var units := ArmySystem.host_units(repo, state, host).filter(func(c: String) -> bool: return Battle.of(state, c) == null)
 	var taken := CampSlots.new_taken(repo)
 	var all := ArmySystem.roster(repo, state)
 	for c: String in all:
@@ -68,7 +69,7 @@ static func spawn(repo: DataRepository, state: GameState, host: RaidHost) -> voi
 	var towns := state.town_seat.keys()
 	towns.sort()
 	for town: String in towns:
-		if Units.is_foe(state, String(state.town_seat[town])):
+		if String(state.town_seat[town]) in units:
 			state.town_seat.erase(town)
 			ArmyGround.refill(repo, state, town)
 	state.ai_hosts[code] = HostMind.make(HostMind.MODE_ASSEMBLE)
@@ -93,7 +94,8 @@ static func __muster(repo: DataRepository, state: GameState) -> void:
 ## assembled until its appear_day (the campaign's absolute day, the pack's
 ## row) sets out on that day's end: ASSEMBLE becomes ADVANCE, unless
 ## ForeignCourts.keeps_home keeps it home that day; then its mind keeps the
-## reason (kept_home) and it stays assembled for good. A host under a truce eats
+## reason (kept_home) and it stays assembled for good. A host that musters in the land (EnemyMuster)
+## also gathers its days first, and again when it has come home. A host under a truce eats
 ## its own supplies and does nothing else; the day after its last it is in
 ## ADVANCE again. A host in the field then
 ##  1. reserves its day-end meal (assembling and town-holding hosts are fed locally);
@@ -120,19 +122,23 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 		var mind := HostMind.edit_of(state, code)
 		var mode := mind.mode
 		if mode == HostMind.MODE_ASSEMBLE:
-			if mind.kept_home == "" and __lost_battle(repo, state, code, ArmySystem.live_regiments(repo, state, code)):
+			if mind.kept_home == "" and not EnemyMuster.musters(repo, state, code) and __lost_battle(repo, state, code, ArmySystem.live_regiments(repo, state, code)):
 				BattleRetreat.send_host_home(repo, state, code, HostMind.MODE_RETREAT, BEATEN, events)
 				continue
 			march_host(repo, state, code)
+			EnemyMuster.rest_day(repo, state, code)
 			var row := HostMind.row_of(repo, state, code)
-			if row == null or today < row.appear_day or mind.kept_home != "":
+			if row == null or today < row.appear_day or mind.kept_home != "" or EnemyMuster.gathers(repo, state, code):
 				continue
 			var kept := ForeignCourts.keeps_home(repo, state, code)
 			if kept != "":
 				mind.keep_home(kept)
 				continue
+			EnemyMuster.set_out(repo, state, code)
 			mind.enter(HostMind.MODE_ADVANCE, true)
 			events.append({"type": "host_advance", "host": code, "day": today})
+			continue
+		if mode in HostMind.HOMEWARD and EnemyMuster.come_home(repo, state, code, events):
 			continue
 		if mode == HostMind.MODE_TRUCE:
 			if __truce_holds(state, code):
@@ -310,12 +316,8 @@ static func should_retreat(repo: DataRepository, state: GameState, host_code: St
 		return BEATEN
 	if live.is_empty():
 		return ""
-	var morale := 0
-	for c: String in live:
-		morale += state.foes[c].morale
+	var morale := ArmyStores.mean_morale(repo, state, host_code)
 	var least := ArmyStores.least_days(repo, state, host_code, after_meal)
-	@warning_ignore("integer_division")  # whole points
-	morale /= live.size()
 	var floor_morale := HostMind.doctrine_of(repo, state, host_code).retreat_morale
 	if morale < floor_morale:
 		return "morale %d below %d" % [morale, floor_morale]

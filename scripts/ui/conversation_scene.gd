@@ -180,7 +180,7 @@ func _ready() -> void:
 			_refresh_location()
 			_refresh_event_costs()
 			if person_card_open():
-				dossier.refresh_inquiry()
+				dossier.orders.refresh()
 			_debate.check.call_deferred())   # a ruling in the king's own words is told first
 	_refresh_location()
 	_map_right = %MapPanel.offset_right
@@ -252,7 +252,7 @@ func show_person_card(on: bool) -> void:
 	if _person_view and _detail.has_content():
 		_detail.show_card(null)
 	if _person_view:
-		dossier.refresh_inquiry()   # it is not kept up while the card is shut
+		dossier.orders.refresh()   # it is not kept up while the card is shut
 	_refresh_left()
 
 func person_card_open() -> bool:

@@ -41,7 +41,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	"force": [
 		"ArmyPower", "ArmySeats", "ArmySplit", "ArmyStores", "ArmySystem", "ArmyTerrain", "BattleMatchup",
 		"CampLaws", "CampSlots", "CrownLoans", "Desertion", "DevelopmentSystem", "ForeignCourts", "GoodsFactor", "HouseMen",
-		"LawEffects", "MarketSystem", "MilitaryCommanders", "MilitaryPopulation", "MilitaryQuality",
+		"LawEffects", "LordGoods", "MarketSystem", "MilitaryCommanders", "MilitaryPopulation", "MilitaryQuality",
 		"MilitaryRoster", "PrisonerBurden", "PrisonerSystem", "RealmLetters", "SiegeGround", "TownStores", "Units",
 		"WorkshopSystem",
 	],
@@ -79,13 +79,13 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# what the enemy wants and does
 	"enemy": [
-		"BorderWatch", "EnemyAi", "EnemyGarrison", "EnemyHostMarch", "EnemyTargets", "HostSieges", "RaidSystem",
+		"BorderWatch", "EnemyAi", "EnemyGarrison", "EnemyHostMarch", "EnemyMuster", "EnemyTargets", "HostSieges", "RaidSystem",
 	],
 	# the story, the events, the council's own affairs
 	"council": [
 		"Bond", "ChapterArcs", "ChapterCards", "ConcernScanner", "CouncilDebates", "CouncilLetters", "CouncilSeats",
 		"CourtTies", "EventEffects", "EventSystem", "FactionCourse", "FactionOrders", "Inquiries", "InquiryLetter",
-		"OrderCosts", "Revolts", "TriggerDsl", "WarBeats",
+		"OrderCosts", "Punishments", "Revolts", "TriggerDsl", "WarBeats",
 	],
 	# orders and their checks
 	"orders": [

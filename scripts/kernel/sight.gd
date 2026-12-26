@@ -43,39 +43,68 @@ static func viewers_m(repo: DataRepository, state: GameState) -> Array:
 	return out
 
 
-## The foe units the crown SEES now, in code order: each with men under arms
-## standing within player_sight_km (inclusive) of a point of viewers_m, or in
-## the scouting sector of a marching unit (`sectors`).
-static func seen_foes(repo: DataRepository, state: GameState) -> Array:
-	var out: Array = []
-	if state == null or state.foes.is_empty():
+## What the crown sees from as it stands when this is made (`of`): the points of viewers_m, each
+## player_sight_km round it (inclusive), and the scouting sectors of its marching units (`sectors`).
+## Whoever asks of many places on one day makes one and asks it.
+class View:
+	extends RefCounted
+	var reach_m := 0
+	var points: Array = []
+	var fans: Array = []
+
+	static func of(repo: DataRepository, state: GameState) -> View:
+		var out := View.new()
+		out.reach_m = Sight.sight_m(repo)
+		out.points = Sight.viewers_m(repo, state)
+		out.fans = Sight.sectors(repo, state)
 		return out
-	var r := sight_m(repo)
-	var viewers := viewers_m(repo, state)
-	var fans := sectors(repo, state)
-	var codes: Array = state.foes.keys()
-	codes.sort()
-	for c: Variant in codes:
-		var unit := String(c)
-		if men_of(repo, state, unit) <= 0:
-			continue
-		var e: Regiment = state.foes[unit]
-		var at := e.at()
-		var found := false
-		for v: Vector2i in viewers:
-			var dx := at.x - v.x
-			var dy := at.y - v.y
-			if dx * dx + dy * dy <= r * r:
-				found = true
-				break
-		if not found:
-			for fan: Dictionary in fans:
-				if in_sector(at, fan):
-					found = true
-					break
-		if found:
-			out.append(unit)
+
+	## Whether the crown sees the place `at`, whole metres.
+	func sees(at: Vector2i) -> bool:
+		return points.any(func(from: Vector2i) -> bool: return MapCoords.within_m(at, from, reach_m)) \
+			or fans.any(func(fan: Dictionary) -> bool: return Sight.in_sector(at, fan))
+
+
+## The enemy's units, in code order: the foes with men under arms. The one list the letters, the
+## crown's sight and the contacts go by. A regiment of a realm at war with the crown that stands at
+## its place enters it once the crown sees that place (meet).
+static func living_foes(repo: DataRepository, state: GameState) -> Array:
+	var out := state.foes.keys().filter(func(c: String) -> bool: return men_of(repo, state, c) > 0)
+	out.sort()
 	return out
+
+
+## The foe units the crown SEES now, in code order: the living_foes in its `View`.
+static func seen_foes(repo: DataRepository, state: GameState) -> Array:
+	if state == null or state.foes.is_empty():
+		return []
+	var view := View.of(repo, state)
+	return living_foes(repo, state).filter(func(c: String) -> bool: return view.sees(state.foes[c].at()))
+
+
+## The land regiments standing at their places, of the realms at war with the crown (RealmFeuds),
+## that the crown sees there are met: each comes into `foes` as its town's garrison
+## (TownMilitia.rouse), the seat's or the camp's. Asked after a march and before the contacts
+## (TickEngine). Returns their codes, in code order.
+static func meet(repo: DataRepository, state: GameState) -> Array:
+	var crown := repo.resolve_realm("player_realm")
+	var feuds := RealmFeuds.new(repo)
+	var view: View = null   # made for the first who could be met
+	var met: Array = []
+	for code: String in state.army_roster:
+		var row: Unit = state.army_roster[code]
+		if row.is_naval or state.foes.has(code) or state.regiments.has(code) or not feuds.at_war(crown, row.kingdom_code) \
+				or men_of(repo, state, code) <= 0:
+			continue
+		if view == null:
+			view = View.of(repo, state)
+		if view.sees(Units.at_m(repo, state, code)):
+			met.append(code)
+	met.sort()
+	for code: String in met:
+		var seat: Variant = state.town_seat.find_key(code)
+		TownMilitia.rouse(repo, state, code, String(seat) if seat != null else state.army_roster[code].camp_town)
+	return met
 
 
 ## --- Scouting ----------
@@ -155,38 +184,6 @@ static func crown_units(repo: DataRepository, state: GameState) -> Array:
 	return out
 
 
-## The units the crown's contact and scouting letters may name, in code order,
-## all with men under arms: the foes (the raiders' hosts in the field) and the
-## raider realm's STANDING roster units at their pack places (they are
-## the crown's enemies too).
-static func hostile_units(repo: DataRepository, state: GameState) -> Array:
-	var out: Array = []
-	var raider := repo.resolve_realm("raider_realm")
-	var all := ArmySystem.roster(repo, state)
-	var codes: Array = all.keys()
-	for f: Variant in state.foes:
-		if not all.has(f):
-			codes.append(f)
-	codes.sort()
-	for c: Variant in codes:
-		var unit := String(c)
-		var reg: Unit = all.get(unit)
-		if reg == null or reg.is_naval:
-			continue
-		if not state.foes.has(unit) and reg.kingdom_code != raider:
-			continue
-		if men_of(repo, state, unit) > 0:
-			out.append(unit)
-	return out
-
-
-## Where a hostile unit stands, whole metres: a foe's live place, else its pack place.
-static func unit_at_m(repo: DataRepository, state: GameState, unit: String) -> Vector2i:
-	if state.foes.has(unit):
-		return state.foes[unit].at()
-	return MapCoords.pack_to_metres(repo, Units.position_of(repo, state, Units.row(repo, unit, state)))
-
-
 ## The foe units in CONTACT — within battle_contact_km of a land unit of the
 ## crown's with men, marching or standing — each with the first (code order)
 ## unit of ours that has it so: {foe code -> our unit's code}, foe code order.
@@ -194,8 +191,8 @@ static func contacts(repo: DataRepository, state: GameState) -> Dictionary:
 	var out: Dictionary = {}
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
 	var mine := crown_units(repo, state)
-	for unit: String in hostile_units(repo, state):
-		var at := unit_at_m(repo, state, unit)
+	for unit: String in living_foes(repo, state):
+		var at := state.foes[unit].at()
 		for u: Dictionary in mine:
 			var d: Vector2i = at - (u["at"] as Vector2i)
 			if d.x * d.x + d.y * d.y <= reach * reach:
@@ -209,10 +206,10 @@ static func contacts(repo: DataRepository, state: GameState) -> Dictionary:
 static func scouted(repo: DataRepository, state: GameState, in_contact: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
 	var fans := sectors(repo, state)
-	for unit: String in hostile_units(repo, state):
+	for unit: String in living_foes(repo, state):
 		if in_contact.has(unit):
 			continue
-		var at := unit_at_m(repo, state, unit)
+		var at := state.foes[unit].at()
 		for fan: Dictionary in fans:
 			if in_sector(at, fan):
 				out[unit] = String(fan["code"])
@@ -236,15 +233,15 @@ static func scout_day(repo: DataRepository, state: GameState) -> void:
 		return
 	var today := state.absolute_day()
 	var gap := int(repo.bal("scout_report_gap_days"))
-	var hostile := hostile_units(repo, state)
+	var foes := living_foes(repo, state)
 	for unit: String in state.scout_log.keys():
-		if not unit in hostile:
+		if not unit in foes:
 			state.scout_log.erase(unit)
 	var touching := contacts(repo, state)
 	var sighted := scouted(repo, state, touching)
 	var contact_rows: Array = []
 	var scout_rows: Array = []
-	for unit: String in hostile:
+	for unit: String in foes:
 		if touching.has(unit):
 			var seen_on := ScoutedOn.edit_of(state, unit)
 			if Battle.of(state, unit) != null:
@@ -366,10 +363,10 @@ static func model_unit(state: GameState, of_kind: String, of_code: String) -> St
 	return String(cols[0]) if not cols.is_empty() else ""
 
 
-## A ghost's name: its unit's roster label, or a message ("<raider realm>'s host").
+## A ghost's name: its unit's roster label, or a message ("<raider realm>'s host", "the rebels' host").
 static func label_of(repo: DataRepository, state: GameState, g: Sighting) -> Variant:
 	if g.kind == Sighting.KIND_HOST:
-		return Msg.make("sighting.host")
+		return Msg.make(MissiveLog.told_of(state, g.code, "sighting.host"))
 	return Units.label_of(repo, g.code, state, g.code)
 
 
@@ -439,8 +436,8 @@ static func rumoured_host(repo: DataRepository, state: GameState) -> String:
 	var opens := ""
 	for h: String in HostMind.host_codes(state):
 		var row := HostMind.row_of(repo, state, h)
-		if row == null:
-			continue
+		if row == null or row.role == RaidHost.ROLE_REBEL:
+			continue                     # the rebels cross no border
 		var day := row.appear_day
 		if day < crossing and day >= crossing - lead:
 			return ""                    # its wave has been told of already

@@ -138,6 +138,11 @@ var _manor := ""
 ## owes that much first, the Steward has written of it, and its log holds several entries.
 var _house := ""
 var _house_dues := 0
+## --person ID (with --screen root) opens that person's own page over the map, as their name on
+## a house's page does; --person-press CODE,CODE presses those of its orders in turn (a key of
+## PersonOrders.BUTTONS).
+var _person := ""
+var _person_press := PackedStringArray()
 ## --lang zh draws the shot in that language, whatever the player's settings say.
 var _lang := ""
 ## --town CODE selects that settlement as a click on the map does and opens
@@ -505,6 +510,10 @@ func _ready() -> void:
 			_house = args[i + 1]
 		elif args[i] == "--house-dues":
 			_house_dues = int(args[i + 1])
+		elif args[i] == "--person":
+			_person = args[i + 1]
+		elif args[i] == "--person-press":
+			_person_press = args[i + 1].split(",")
 		elif args[i] == "--town":
 			_town = args[i + 1]
 		elif args[i] == "--regiment":
@@ -1270,6 +1279,10 @@ func _process(_delta: float) -> void:
 					HouseContract.settle_month(session.kernel.data, s, {_house: kept})
 					MissiveLog.add(session.kernel.data, s, MonthLetters.dues_withheld(session.kernel.data, s, [_house])))
 			_root.current_screen.detail_panel().show_target(MapTarget.house(_house))
+		if _person != "":
+			_root.battles.open_character_record(_person)
+			for order in _person_press:
+				(_root.battles.dossier.get_node(PersonOrders.BUTTONS[order]) as Button).pressed.emit()
 		# A march is given on a PAUSED clock: with --march3d
 		# the clock starts only once the order is in, as the player's play would.
 		if _speed >= 0 and _march3d.x < 0.0 and _spy3d.is_empty():

@@ -243,9 +243,10 @@ static func __revolt(repo: DataRepository, state: GameState, out: Array[String])
 	__want(out, revolt.is_open() == (revolt.ended_day == 0), "the revolt ended on day %d as '%s'" % [revolt.ended_day, revolt.verdict])
 	__want(out, revolt.is_open() or revolt.verdict == Revolt.LOST or land.is_empty(), "the revolt is over (%s), and the rebels hold %s" % [revolt.verdict, land])
 	for code: String in units:
-		__want(out, state.foes.has(code) and (state.foes[code].host == revolt.host or __is_militia(code)), "%s is the rebels' and of no host of theirs" % code)
+		__want(out, state.foes.has(code) and (HostMind.parent_of(state, state.foes[code].host) == revolt.host or __is_militia(code)), "%s is the rebels' and of no host of theirs" % code)
 	if not revolt.is_open():
 		return
+	__want(out, state.ai_hosts.has(revolt.host), "the rebels are in arms without a host")
 	__want(out, not revolt.houses.is_empty() and repo.burgs.has(revolt.seat), "a revolt of the houses %s, seated at '%s'" % [revolt.houses, revolt.seat])
 	for who: String in state.factions[revolt.faction].members:
 		__want(out, state.factions[revolt.faction].members[who].hidden or not FactionSystem.at_court(state, who), "%s is in arms, and at court" % who)
@@ -291,9 +292,7 @@ static func __sieges(repo: DataRepository, state: GameState, out: Array[String])
 			__want(out, in_siege == id, "siege %s has the host %s, which is in '%s'" % [id, host, in_siege])
 		for code: String in siege.units:
 			__want(out, state.regiments.has(code), "siege %s has %s, no regiment of the crown's" % [id, code])
-		for key: String in ["progress", "integrity"]:
-			var figure := int(siege.get(key))
-			__want(out, figure >= 0 and figure <= 1000, "siege %s has %s %d" % [id, key, figure])
+		__want(out, siege.integrity >= 0 and siege.integrity <= 1000, "siege %s has integrity %d" % [id, siege.integrity])
 
 
 static func __riders(repo: DataRepository, state: GameState, out: Array[String]) -> void:

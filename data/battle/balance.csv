@@ -16,9 +16,6 @@ ai_retreat_supply_days,3,enemy AI: a host with fewer days of supply than this re
 ai_supply_margin_days,1,"enemy AI: a host chooses no target more march days away than its days in hand less ai_retreat_supply_days less this margin (EnemyTargets.supply_reach_days): days_in_hand rounds down and the whole-unit daily meals can eat a unit more than the even share, so a target at the bare horizon would turn the host home at the gate"
 host_call_days,2,"enemy AI: a host with a column in a field battle counts on, and calls, its columns within this many days' march of it, breaking camp not counted (EnemyAnswer)"
 host_beaten_permille,333,"enemy AI: a host that loses a battle is beaten and goes home when its columns in it were at least this share, per mille, of its fit men; a smaller loss costs it those columns and nothing more (EnemyAnswer.beaten_by)"
-siege_rate,100,"siege: siege_progress (of 1000) a day = siege_rate x A / (A + D), A the besiegers' attack, D the garrison's defence (works in it). weak open garrisons fall while the host can sustain its siege; strong walled garrisons outlast its supply (test_siege; personnel ledger and fixed tactical substeps)"
-siege_starve_bonus_permille,500,"siege: how much faster a town whose stores are spent falls, per mille over siege_rate"
-siege_assault_fail_permille,200,siege: the siege_progress (of 1000) a host loses for each assault round of a tier whose battle_outcomes.csv siege column is repulsed (attacker_checked)
 siege_capture_radius_km,15,siege (manor-level capture): a fallen town's own manor and its province's manors whose centre lies within this many km of the town go to the raider's house while its host holds the town; on the first pack about the town's manor and one neighbour
 siege_sack_permille,500,"capture (SiegeSystem._gains): share of a taken town's own manor month (ManorBars.month_of), per mille, the crown sacks into the strategic stores when the plunder law of its lead unit reads allow; whole gold rounded down, once per occupation"
 siege_entry_km,3,"blockade (SiegeBlockade): a besieged town has one entry per pack route that ends at it, placed on the route this many km from the town, plus the countryside entry at the town itself. 3 keeps every entry inside the town's camp reach (army_spread_reach_m), so a column camped at an entry still besieges the town"
@@ -46,6 +43,7 @@ battle_context_shock_permille,1250,Mounted shock causes this share of tier casua
 battle_context_pursuit_permille,1500,Lawful attack pursuit causes this share of tier casualties
 battle_context_arm_threshold_permille,500,Fit equipment share needed for ranged or shock context
 battle_retreat_morale_loss,5,One morale loss when a real withdrawal starts
+muster_morale_day,1,"the morale a column of a host that musters in the land (EnemyMuster) regains in a day at its camp, up to army_morale_fed"
 battle_retreat_supply_loss_permille,100,Carried stores abandoned when withdrawal starts
 battle_event_max,2,"battlefield events: the most one battle has, those of a battle merged into it included"
 battle_event_gap_rounds,3,"battlefield events: rounds fought between one and the next"
@@ -143,7 +141,7 @@ rite_strike_legitimacy,2,"King's rite, first guess: legitimacy the king loses by
 rite_strike_upright_opinion,4,"King's rite, first guess: opinion each upright councillor loses toward a king who strikes at once"
 rite_strike_chivalry,20,"King's rite, first guess: points of the realm's Chivalry score a strike costs"
 battle_tactic_stance_permille,40,"battle tactics: per mille a commander favours the tactics of his unit's stance by, over those of the other (BattleTactics.choose)"
-battle_tactic_edge_permille,35,"battle tactics: how far from even (500 per mille) the odds of one tactic against another must stand for the panel to name it as beaten, or as the one that beats it (BattleTactics.edges)"
+battle_tactic_edge_permille,25,"battle tactics: how far from even (500 per mille) the odds of one tactic against another must stand for the panel to name it as beaten, or as the one that beats it (BattleTactics.edges)"
 battle_hint_permille,667,"battle tactics: per mille at which the hint of the foe's tactic is right, from a commander of martial skill 50 about a foe no spy knows (BattleTactics.hint_permille)"
 battle_hint_martial_permille,5,"battle tactics: added to that for each point of martial skill over 50, taken off for each under"
 battle_hint_spied_permille,60,"battle tactics: added to that when the crown's spies know the foe"

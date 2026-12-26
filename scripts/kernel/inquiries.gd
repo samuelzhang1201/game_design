@@ -33,15 +33,9 @@ static func refusal(repo: DataRepository, state: GameState, who: String) -> Dict
 		return Msg.make("order.refused.inquiry_king")
 	if who == spymaster:
 		return Msg.make("order.refused.inquiry_himself", {"character": who})
-	if not within_reach(repo, state, who):
+	if not FactionSystem.at_kings_court(repo, state, who):
 		return Msg.make("order.refused.inquiry_out_of_reach", {"character": who})
 	return Msg.ok()
-
-
-## Whether the Spymaster's people can get near `who`: one of the king's own realm, at his court.
-static func within_reach(repo: DataRepository, state: GameState, who: String) -> bool:
-	return who != __KING and FactionSystem.at_court(state, who) \
-		and (state.characters[who] as Character).kingdom == repo.resolve_realm("player_realm")
 
 
 ## The order to look into `who`, for their page.
@@ -72,7 +66,7 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 		__file(repo, state, InquiryLetter.ended(state, who, "letter.inquiry.no_spymaster"))
 	elif spymaster == who:
 		__file(repo, state, InquiryLetter.ended(state, who, "letter.inquiry.himself"))
-	elif not within_reach(repo, state, who):
+	elif not FactionSystem.at_kings_court(repo, state, who):
 		__file(repo, state, InquiryLetter.ended(state, who, "letter.inquiry.gone"))
 	else:
 		__answer(repo, state, who, spymaster)

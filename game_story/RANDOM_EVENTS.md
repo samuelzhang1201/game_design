@@ -68,7 +68,7 @@ All event selection is **engine math on the seeded RNG stream — the LLM never 
 
 ### EV-03 · Duel at Dawn — `court · mini`
 **Trigger:** two courtiers with `temper` > 60 or trait `wrathful`, weight 3. **Scene:** An insult over seating precedence, gloves thrown; a duel is set for dawn and half the court has money on it.
-**Choices:** ① Forbid it — both parties −4 *(resents: honor denied)*, court order preserved. ② Allow it — winner gains `honoured`-style glow, loser risks `maimed` or `disgraced` (weighted heavily toward wounded pride, per the no-rage-quit rule). ③ Decree it be settled by wrestling before the whole court — both −2 dignity, court opinion +3, the story gets retold for years (recurrence guard: `once`).
+**Choices:** ① Forbid it — both parties −4 *(resents: honor denied)*, court order preserved. ② Allow it — winner gains `honoured`-style glow, loser risks `maimed` or `disgraced` (weighted heavily toward wounded pride, per the no-rage-quit rule); unrest +2 (a man is badly hurt, and two houses have a feud). ③ Decree it be settled by wrestling before the whole court — both −2 dignity, court opinion +3, 150 gold (the stage and the guests), the story gets retold for years (recurrence guard: `once`).
 
 ### EV-04 · The Marshal's Parrot — `folk · mini · once · chain-starter`
 **Trigger:** Marshal seated, year 2+. **Scene:** A returning sea captain gifts the Marshal a parrot — which, it emerges at council, has learned to repeat fragments of whatever it hears. The Spymaster wants it strangled today. The court adores it.
@@ -108,7 +108,7 @@ All event selection is **engine math on the seeded RNG stream — the LLM never 
 
 ### EV-13 · The Chaplain's Manuscript — `church · mini · once`
 **Trigger:** Chaplain seated ≥ 24 months. **Scene:** A treatise is circulating in the seminaries, unsigned but unmistakably in your Chaplain's hand. If he is `pious`: it scolds the crown for worldliness, by name. If `cynical`: it is quietly, dangerously reformist. Either way, it is *good* — which is the problem.
-**Choices:** ① Suppress it — Chaplain −8 *(resents: censored)*, church opinion stabilized. ② Endorse it publicly — Chaplain +10, `orthodoxy` signature swings by its content (±40), the hierarchy takes notes. ③ Laugh it off at dinner — nothing moves now; the manuscript keeps circulating (chain: it resurfaces in a faction demand if orthodoxy grievance forms).
+**Choices:** ① Suppress it — Chaplain −8 *(resents: censored)*, church opinion stabilized. ② Endorse it publicly — Chaplain +10, `orthodoxy` signature swings by its content (±40), church opinion −3 (the hierarchy takes notes). ③ Laugh it off at dinner — unrest +1: the manuscript keeps circulating (chain: it resurfaces in a faction demand if orthodoxy grievance forms).
 
 ### EV-14 · An Offer of Marriage — `court · mini`
 **Trigger:** courtier with `merchant_family` in candidate pool or at court, weight 2. **Scene:** The house of a shipping magnate offers a dowry that would refloat your treasury — in exchange for marrying into one of your noble courtiers' families. The noble in question would rather drown.

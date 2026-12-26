@@ -400,7 +400,6 @@ static func _star(repo: DataRepository, state: GameState, id: String) -> LedgerP
 static func _planned(repo: DataRepository, state: GameState, r: LedgerLinkType) -> LedgerLink:
 	var l := LedgerLink.of_type(r, "type:" + r.from_type, "type:" + r.to_type)
 	l.planned = true
-	l.planned_note = r.planned_note
 	l.governor = governor(repo, state, r)
 	return l
 
@@ -540,7 +539,7 @@ static func _loops(repo: DataRepository, state: GameState, out: LedgerPicture) -
 # --- orders ------------------------------------------------------------------
 
 ## The orders a sphere or a thread offers (data/ledger/ledger_actions.csv). A type
-## with an instance list takes its orders per instance; a type without one
+## with a star for each instance takes its orders per instance; a type without
 ## (a pool) takes them on its type sphere; a thread takes its link's rows.
 ## A row whose params name `character=@council` is generated from the
 ## council as it sits: one row
@@ -550,7 +549,7 @@ static func actions_for(repo: DataRepository, node_id: String, state: GameState 
 	var target := node_id.get_slice("|", 0) if node_id.contains("|") else type_of(node_id)
 	var on_type := node_id.begins_with("type:")
 	var type := type_row(repo, target)
-	var has_list := type != null and type.instances != ""
+	var has_list := type != null and type.star == "instance"
 	var out: Array[LedgerOrder] = []
 	for a in repo.ledger_actions:
 		if a.target != target:
@@ -566,20 +565,25 @@ static func actions_for(repo: DataRepository, node_id: String, state: GameState 
 	return out
 
 
-## An order's line in the menu, as a message: a sale's with what it brings today.
+## An order's line in the menu, as a message: whose goods it moves, by the name of the king's house where
+## they are his, and a sale's with what it brings today.
 static func line_of(repo: DataRepository, state: GameState, order: LedgerOrder, node_id: String) -> Variant:
+	var names := {"house": MapManors.crown(state)}
 	if order.action_code != "GOODS_SELL":
-		return order.line_on(repo, node_id)
+		return order.line_on(repo, node_id, names)
 	var request := ActionRequest.make(order.action_code, order.params_on(node_id))
 	var paid := ActionValidators.goods_trade_gold(repo, request, state) - int(OrderCost.gold_of(repo, order.action_code))
-	return order.line_on(repo, node_id, maxi(paid, 0))
+	return order.line_on(repo, node_id, names, maxi(paid, 0))
 
 
-## What an order's line is explained by, as a message: a sale's by the factor's price and why it is low.
+## What an order's line is explained by, as a message: a sale's by the factor's price and why it is low,
+## a gift's by what it comes to.
 static func hint_of(repo: DataRepository, state: GameState, order: LedgerOrder, node_id: String) -> Variant:
+	var request := ActionRequest.make(order.action_code, order.params_on(node_id))
+	if order.action_code == "GOODS_GIVE":
+		return LordGoods.said(repo, state, request)
 	if order.action_code != "GOODS_SELL":
 		return order.explained()
-	var request := ActionRequest.make(order.action_code, order.params_on(node_id))
 	return GoodsFactor.said(repo, state, String(request.params["pool"]), ActionValidators.goods_full_permille(repo, request, state))
 
 

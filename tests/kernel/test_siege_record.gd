@@ -54,7 +54,6 @@ func test_first_record_is_s1_and_one_per_town() -> void:
 	sorted.sort()
 	assert_eq(rec.hosts, sorted, "hosts in code order")
 	assert_eq(rec.integrity, 1000)
-	assert_eq(rec.progress, 0)
 	assert_eq(rec.days, 0)
 	assert_eq(rec.task_id, "")
 	assert_eq(rec.attacker, repo.resolve_realm("raider_realm"))
@@ -82,17 +81,17 @@ func test_leave_resets_only_when_empty() -> void:
 	var hs := _two_hosts(s, _crown_town(true))
 	SiegeOpening.ensure_for(repo, s, hs[0])
 	var rec := SiegeOpening.ensure_for(repo, s, hs[1])
-	rec.set_progress(300)
+	rec.set_ladders(300)
 	rec.touch()
 	rec.days = 5
 	rec.arm_assault(true)
 	rec.owe_assault(true)
 	rec.mark_starved()
 	Siege.leave(s, hs[0])
-	assert_eq(rec.progress, 300, "a host is left: the figures stay with the town")
+	assert_eq(rec.ladders, 300, "a host is left: the figures stay with the town")
 	assert_eq(rec.hosts, [hs[1]])
 	Siege.leave(s, hs[1])
-	for f: String in ["progress", "days"]:
+	for f: String in ["ladders", "days"]:
 		assert_eq(int(rec.get(f)), 0, f + " resets once no host is left")
 	for f: String in ["assault", "assault_due", "starved"]:
 		assert_false(bool(rec.get(f)), f + " resets once no host is left")
@@ -121,7 +120,7 @@ func test_round_trip() -> void:
 	var main := Play.host(repo, "main")
 	_sit(s, main, _crown_town(true))
 	var rec := SiegeOpening.ensure_for(repo, s, main)
-	rec.set_progress(412)
+	rec.set_ladders(412)
 	rec.touch()
 	rec.days = 9
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
@@ -156,14 +155,22 @@ func test_old_mind_converts_once() -> void:
 	mind.extra["starved"] = 1
 	SiegeOpening.migrate(repo, s)
 	var rec := SiegeSystem.record_of(s, main)
-	assert_eq([rec.progress, rec.days, rec.assault, rec.assault_due, rec.starved, rec.integrity],
-		[250, 4, false, true, true, 750])
+	assert_eq([rec.days, rec.assault, rec.assault_due, rec.starved, rec.integrity],
+		[4, false, true, true, 750])
 	for k: String in Siege.LEGACY:
 		assert_false(s.ai_hosts[main].extra.has(k), k + " leaves the mind")
 	assert_eq(s.military_migration.siege_record.minds, 1)
 	var hash := SaveLoad.state_hash(s)
 	SiegeOpening.migrate(repo, s)
 	assert_eq(SaveLoad.state_hash(s), hash, "a second run changes nothing")
+
+
+## A record of a save from before had a figure by which the town gave way: it is read past.
+func test_an_older_records_progress_is_dropped() -> void:
+	var row := Siege.opened("t", "a", "d", 3, true).to_dict()
+	var older := row.duplicate()
+	older["progress"] = 412
+	assert_eq(Siege.from_dict(older).to_dict(), row)
 
 
 func test_reserve_and_main_minds_merge() -> void:
@@ -176,7 +183,7 @@ func test_reserve_and_main_minds_merge() -> void:
 	SiegeOpening.migrate(repo, s)
 	assert_eq(s.sieges.size(), 1, "one record for the town")
 	var rec := SiegeSystem.record_of(s, hs[0])
-	assert_eq([rec.progress, rec.days], [180, 3], "the most of each, as the lead's adoption kept")
+	assert_eq([rec.integrity, rec.days], [820, 3], "the most done of each")
 	assert_eq(String(s.ai_hosts[hs[1]].siege_id), String(s.ai_hosts[hs[0]].siege_id))
 
 

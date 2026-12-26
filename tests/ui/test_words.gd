@@ -60,7 +60,7 @@ func test_a_capitalised_placeholder_opens_the_sentence() -> void:
 
 func test_a_pool_code_is_worded_through_the_table() -> void:
 	assert_eq(Words.text(repo, state, Msg.make("order.refused.goods_stock_low", {"pool": "civil", "have": 5})),
-		"The civil stock holds only 5 gold of goods")
+		"The crown's civil stock holds only 5 gold of goods")
 
 
 ## A source that has no key hands over English: shown as it is, whether
@@ -97,7 +97,7 @@ const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "o
 	"army.strength.", "army.compass.", "map.town_group.", "map.town_type.", "map.town_works.", "map.province_form.", "map.realm_form.", "ui.skill.", "ui.skill_short.",
 	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.", "aid.occasion.", "ui.talk.opinion_word.", "ui.talk.costs_from.", "hazard.label.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_", "battle.duel.fate.", "battle.duel.worst.", "battle.duel.odds.",
-	"battle.tactic.name.", "battle.tactic.about.", "battle.tactic.foe.", "ui.battle.tactics."]
+	"news.siege.", "battle.tactic.name.", "battle.tactic.about.", "battle.tactic.foe.", "ui.battle.tactics."]
 ## The keys that only a save's history still holds, and what holds each (docs/design/I18N.md §3):
 ## they stay in every table, and the code names them no more.
 const RETIRED: Dictionary[String, String] = {
@@ -375,7 +375,7 @@ func test_the_reserved_names_are_the_formatters() -> void:
 
 ## Every key the code names is in the English table; every line of the table
 ## is named by the code — by a literal, by a computed prefix, or (the laws
-## screen's words) by `_word("<w>")` for law.<w> — or is a retired key (RETIRED).
+## screen's words) by `_word("<w>")` for law.<w>, or by `told_of(…, "<key>")` for <key>_rebels — or is a retired key (RETIRED).
 func test_the_english_table_holds_exactly_the_keys_the_code_names() -> void:
 	var in_table := _table()
 	assert_false(in_table.is_empty(), EN + " loads")
@@ -388,6 +388,9 @@ func test_the_english_table_holds_exactly_the_keys_the_code_names() -> void:
 		words["law." + m.get_string(1)] = true
 	for m: RegExMatch in RegEx.create_from_string("Words\\.word\\(\"([a-z_.]+)\", \"([a-z0-9_]+)\"\\)").search_all(src):
 		words[m.get_string(1) + "." + m.get_string(2)] = true
+	# a line told of a host has a second wording for the rebels' (MissiveLog.told_of)
+	for m: RegExMatch in RegEx.create_from_string("told_of\\([^\"\n]*\"([a-z0-9_.]+)\"\\)").search_all(src):
+		words[m.get_string(1) + "_rebels"] = true
 	var missing: Array = literal.keys().filter(func(k: String) -> bool:
 		return not in_table.has(k) and not COMPUTED.any(func(p: String) -> bool: return k == p or k == p.trim_suffix(".")))
 	var mirrored: Array = repo.mirrored_tables.map(func(m: MirroredTable) -> String: return m.prefix + ".")
@@ -418,7 +421,7 @@ func test_every_code_word_is_in_the_table() -> void:
 			want.append("order.limit." + narrowed.limit)
 	for row: AuthoredTie in repo.relationships:
 		want.append("opinion.tie.type." + row.rel_type)
-	for kind: String in [Tie.MET, Tie.FRIEND, Tie.RIVAL]:
+	for kind: String in [Tie.MET, Tie.FRIEND, Tie.RIVAL, Tie.FEUD]:
 		if not want.has("opinion.tie.type." + kind):
 			want.append("opinion.tie.type." + kind)
 	# A kind the hazard op can lay is labelled hazard.label.<its id> (Hazards.lay_over_goods).
