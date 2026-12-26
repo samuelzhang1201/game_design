@@ -273,6 +273,9 @@ var faction_stages: Dictionary[String, FactionStage] = {}
 var faction_leverage: Array[FactionLeverage] = []
 var faction_demands: Array[FactionDemand] = []
 var faction_beats: Array[FactionBeat] = []
+## Who follows a rebel (Revolts): the regiments, and the kin who leave the court with them.
+var revolt_commands: Array[RevoltCommand] = []
+var revolt_kin: Array[RevoltKin] = []
 ## The claims nobody believes, by rule_code, in the order they are asked (WorldRules).
 var world_rules: Dictionary[String, WorldRule] = {}
 ## event_id -> scene prose from game_story/RANDOM_EVENTS.md (see StorySource), with
@@ -360,6 +363,9 @@ var realm_bindings: Dictionary = {}
 ## hand-maintained like realm_bindings). Unbound provinces are held by a house
 ## named after their capital town — see MapObjects.house_of.
 var house_bindings: Dictionary = {}
+## A command the story speaks of -> the province codes whose regiments are in it
+## (maps/<id>/command_bindings.csv, hand-maintained): `western`, the raiders' border.
+var commands: Dictionary[String, Array] = {}
 ## arms key -> the art it wears, as maps/<id>/arms_bindings.csv writes it (a
 ## res:// path or the <pack>/<key> shorthand; optional, hand-maintained): pins
 ## a kingdom or a house to a chosen coat of arms, from this pack or any other.

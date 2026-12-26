@@ -1,6 +1,9 @@
 class_name PromptBuilder
 extends RefCounted
 
+## How the court speaks, asked of every line the model writes (I18N.md §4, "The English voice").
+const PLAIN_WORDS := "Use plain, modern, everyday words that a player understands at first sight: no archaic words, forms or word order."
+
 ## One role's full persona sheet for an LLM context window: identity,
 ## numeric attributes, skills, traits, and their live 1-hop relationship
 ## graph (design: role_player.md §LLM context contract). The model roleplays
@@ -72,7 +75,7 @@ static func action_catalog(state: GameState, data: DataRepository) -> String:
 ## player reads now (TranslationServer's locale, named in English for the
 ## model). Codes, paths and tones stay as the catalog gives them.
 static func language_line() -> String:
-	return "Write the narrative and every reason in %s; keep every code, path, id and tone exactly as given." % language()
+	return "Write the narrative and every reason in %s; keep every code, path, id and tone exactly as given. %s" % [language(), PLAIN_WORDS]
 
 
 ## The language the player reads now, named in English.
@@ -154,9 +157,9 @@ Output ONLY a JSON object, no prose outside it, shaped exactly:
 - Two to four spoken sentences each, to the ruler, in that person's own voice and temper. No names before the words, no stage directions.
 - The second answers what the first has just said.
 - They argue. Nobody decides anything, promises anything, or tells of anything that has happened beyond the decision and the facts above.
-Write both in %s.""" % [Words.text(data, state, debate.label), Words.word("ideology.axis", debate.axis),
+Write both in %s. %s""" % [Words.text(data, state, debate.label), Words.word("ideology.axis", debate.axis),
 		persona_context(debate.favours, state, data), persona_context(debate.opposes, state, data),
-		realm_facts(state), language()]
+		realm_facts(state), language(), PLAIN_WORDS]
 	return {"system": system, "user": "Let them speak."}
 
 
