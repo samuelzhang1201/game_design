@@ -508,6 +508,11 @@ fifth.
 | `MONTH_END_IF_NEEDED` | on the 30th: `_settle_month` (below) |
 | `CALENDAR` | `day += 1`; on the 30th the month's close has already set `tick += 1`, `day = 1` |
 
+The game runs a day in parts, one a step of a frame's share (`KERNEL_INTERFACE.md` §5). A phase that
+takes milliseconds is therefore cut into pieces, one a part (`TickEngine.__run_pieces`,
+`__month_pieces`). What a piece leaves for the next stays on the engine, never in the state: nothing
+is asked of the kernel, and nothing saved, between two parts.
+
 The month (`TickEngine._settle_month`) settles, in order: manor economy
 (`RealmEconomy.purses` split by holder, the houses' purses and unpaid dues by
 `HouseContract.settle_month`, then the loans due before the ministers' salaries

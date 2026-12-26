@@ -70,19 +70,29 @@ static func wealth_tier(_repo: DataRepository, state: GameState, province: Strin
 ## Every province's tier from the state as it stands: its tax per person
 ## against every province's terciles, in code order. Pure.
 static func compute_wealth_tiers(repo: DataRepository, state: GameState) -> Dictionary:
-	var rates: Array = []
+	return tiers_of(wealth_rates(repo, state))
+
+
+## The month's tax in gold per 1000 people of each province with people, in code order. Working out
+## all of them takes milliseconds, so a day run in parts asks for share `share` of `shares` at a time.
+static func wealth_rates(repo: DataRepository, state: GameState, share := 0, shares := 1) -> Dictionary:
 	var per: Dictionary = {}
 	var codes := repo.provinces.keys()
 	codes.sort()
-	for c: String in codes:
+	@warning_ignore("integer_division")  # whole provinces
+	for c: String in codes.slice(codes.size() * share / shares, codes.size() * (share + 1) / shares):
 		var people := WorldFigures.whole(repo, state, "economy.provinces.%s.rural_population" % c) \
 			+ WorldFigures.whole(repo, state, "economy.provinces.%s.urban_population" % c)
 		if people <= 0:
 			continue
 		@warning_ignore("integer_division")  # gold per 1000 people, whole
-		var rate := RealmEconomy.province(repo, state, c).tax * 1000 / people
-		per[c] = rate
-		rates.append(rate)
+		per[c] = RealmEconomy.province(repo, state, c).tax * 1000 / people
+	return per
+
+
+## The tiers of provinces with these rates (wealth_rates, all shares together).
+static func tiers_of(per: Dictionary) -> Dictionary:
+	var rates: Array = per.values()
 	rates.sort()
 	var out: Dictionary = {}
 	for c: String in per:
