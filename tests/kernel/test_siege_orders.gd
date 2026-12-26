@@ -87,10 +87,13 @@ func test_a_storm_thrown_back_waits_for_another_order() -> void:
 	_set_out("town")
 	SuiteData.only_tier(repo, "attacker_routed")
 	assert_eq(siege.give(_storm()), Msg.ok())
+	var told := 0
 	for _i: int in 5:
 		siege.day()
+		told += siege.engine.day_siege.filter(func(e: Dictionary) -> bool: return e["kind"] == "siege_ours_repulsed").size()
+	assert_eq(told, 1, "both were driven from the town, and that is told once")
 	assert_not_null(siege.record(), "the siege goes on")
-	assert_false(siege.record().assault_due, "nobody storms again by himself")
+	assert_eq([siege.record().assault_due, siege.record().assault], [false, false], "nobody storms again by himself")
 
 
 func test_a_courier_carries_it_to_the_commander_there() -> void:
