@@ -22,26 +22,26 @@ static func full_permille(repo: DataRepository) -> int:
 	return int(roundf(1000.0 * (1.0 - repo.bal("goods_trade_spread"))))
 
 
-## What he pays for `gold` worth of the pool's goods, whole gold, where the full price is `full_permille`
+## What he pays for `gold` worth of the pool's goods, whole gold, where the full price is `full`
 ## of their worth: the price half way through the sale, for all of it.
-static func pays(repo: DataRepository, state: GameState, pool: String, gold: int, full_permille: int) -> int:
-	return int(roundf(float(gold) * full_permille / 1000.0 * __share(repo, held(state, pool) + gold / 2.0)))
+static func pays(repo: DataRepository, state: GameState, pool: String, gold: int, full: int) -> int:
+	return int(roundf(float(gold) * full / 1000.0 * __share(repo, held(state, pool) + gold / 2.0)))
 
 
-## Today's price for the next hundred gold's worth, where the full price is `full_permille`.
-static func price_of_hundred(repo: DataRepository, state: GameState, pool: String, full_permille: int) -> int:
-	return int(roundf(full_permille / 10.0 * __share(repo, held(state, pool))))
+## Today's price for the next hundred gold's worth, where the full price is `full`.
+static func price_of_hundred(repo: DataRepository, state: GameState, pool: String, full: int) -> int:
+	return int(roundf(full / 10.0 * __share(repo, held(state, pool))))
 
 
 ## His price as the player reads it before he sells, and why it is low.
-static func said(repo: DataRepository, state: GameState, pool: String, full_permille: int) -> Dictionary:
-	var facts := {"price": price_of_hundred(repo, state, pool, full_permille), "pool": pool,
+static func said(repo: DataRepository, state: GameState, pool: String, full: int) -> Dictionary:
+	var facts := {"price": price_of_hundred(repo, state, pool, full), "pool": pool,
 		"month": Msg.grouped(int(repo.bal("goods_factor_sells_on")))}
 	var lying := held(state, pool)
 	if lying == 0:
 		return Msg.make("goods.factor.barns_empty", facts)
 	@warning_ignore("integer_division")
-	facts.merge({"full": full_permille / 10, "held": Msg.grouped(lying)})
+	facts.merge({"full": full / 10, "held": Msg.grouped(lying)})
 	return Msg.make("goods.factor.barns_fill" if room(repo, state, pool) > 0 else "goods.factor.barns_full", facts)
 
 
