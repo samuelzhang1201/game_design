@@ -10,6 +10,7 @@ extends StateRecord
 const MET := "acquaintance"   ## of two whom a change first brought together
 const FRIEND := "friend"
 const RIVAL := "rival"
+const FEUD := "blood_feud"    ## of the kin of one the king has punished (Punishments)
 
 const ALWAYS: Array[String] = ["from", "to", "type", "sentiment", "baseline", "log"]
 

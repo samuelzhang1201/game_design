@@ -143,7 +143,7 @@ Full design in `ECONOMY_SYSTEM.md`. A faction lives on its houses' money and men
 - **CS-5.3** Counters: `FACTION_NEGOTIATE`, `FACTION_SPLIT`, `CHARACTER_REWARD/PUNISH/CONFIDE`, concessions.
 - **CS-5.4** Stage-3 obstruction gets loud, explicit in-fiction signalling.
 
-*Status: built for Tomas's faction, founded by C0-20: CS-5.1 and CS-5.2 (`FactionSystem`, #1120), CS-5.4 (#1132), CS-5.3 (`FactionOrders`, #1238; `CHARACTER_REWARD` / `_PUNISH` / `_CONFIDE`), and the faction's page (`FactionCards`, #1246). `CHARACTER_PUNISH` is a reprimand; arrest and exile are #1244. Not built: factions that form by themselves (#1247).*
+*Status: built for Tomas's faction, founded by C0-20: CS-5.1 and CS-5.2 (`FactionSystem`, #1120), CS-5.4 (#1132), CS-5.3 (`FactionOrders`, #1238; `CHARACTER_REWARD` / `_PUNISH` / `_CONFIDE`), and the faction's page (`FactionCards`, #1246). `CHARACTER_PUNISH` is a reprimand, a cell or exile, and `CHARACTER_FREE` opens the cell (`Punishments`). Not built: factions that form by themselves (#1247).*
 
 ### Credit and diplomacy (after Step 5)
 
@@ -170,7 +170,7 @@ Full design in `game_story/RANDOM_EVENTS.md`.
 - **CH-4** The chapter's title card on campaign start, after the opening narration.
 - **CH-5** Pacing guardrails in data: dwell minimums, forced escalation for an idle arc, and a deadline. The prologue's are `docs/design/PROLOGUE_ACTS.md` §2 and §5.2.
 
-*Status: in part. CH-1 (#1234): how each arc ends, and that none is open past month 36, is built (`ChapterArcs`, `data/story/chapter_arcs.csv`); an arc's stages are the faction's own and the story's flags, and no table names them. CH-5: the dwell times (`faction_escalation.csv`) and the deadline are built; the forced escalation from month 33 is not (#1233). CH-2: the chapter's close is built (C0-40), and its card and the lost game's wait for their pictures; the deposition's scene is not built (C0-35, #1233). CH-4: the title card is built and waits for its picture. Not built: the CHRONICLE (CH-3), which has no issue yet. The opening narration from `game_story/chapter_0/game_start.md` is built; as moving pictures it is #1300.*
+*Status: in part. CH-1 (#1234): how each arc ends, and that none is open past month 36, is built (`ChapterArcs`, `data/story/chapter_arcs.csv`); how far each has come and what moved it is kept too (`arc_stages.csv`, `arc_moves.csv`). CH-5: the dwell times (`faction_escalation.csv`) and the deadline are built; the forced escalation from month 33 is not (#1233). CH-2: the chapter's close is built (C0-40), and its card and the lost game's wait for their pictures; the deposition's scene is not built (C0-35, #1233). CH-4: the title card is built and waits for its picture. CH-3: the record is built, the CHRONICLE page is not (#1338). The opening narration from `game_story/chapter_0/game_start.md` is built; as moving pictures it is #1300.*
 
 ### Step 7 — Faction stages 4–6, Tomas only
 
@@ -179,7 +179,7 @@ Full design in `game_story/RANDOM_EVENTS.md`.
 - **FS-3** Revolt (stage 5) is fought on the map, as the invasion is (RD-1), not settled by a formula: the rebels' provinces defect, their units take the field against the crown, and the simulation decides it. A lost revolt leads to deposition (stage 6). What this needs is in `docs/design/PROLOGUE_ACTS.md` §7.3. Every threshold telegraphed at stage 4+ through the Chronicle and minister warnings.
 - **FS-4** Deposition = game over with an authored scene (C0-35). All existing counters (CS-5.3) plus `CHARACTER_PUNISH` (arrest/exile) remain the player's tools; crushing, marginalizing, or genuinely reconciling Tomas are all valid arc resolutions (`docs/design/PROLOGUE_ACTS.md` §1a).
 
-*Status: in part. FS-1: `stage_cap` stands in `data/council/factions.csv`, and Tomas's faction may go as far as stage 4. FS-2 is built (`FactionSystem`, C0-32, #1145): nobody tells the king of the conspiracy until somebody has found it out. Not built: FS-3, the revolt on the map (#1232, #1233), and FS-4, deposition (#1233) and arrest or exile as an order (#1244).*
+*Status: in part. FS-1: `stage_cap` stands in `data/council/factions.csv`, and Tomas's faction may go as far as stage 4. FS-2 is built (`FactionSystem`, C0-32, #1145): nobody tells the king of the conspiracy until somebody has found it out. Not built: FS-3, the revolt on the map (#1232, #1233), and of FS-4, deposition (#1233); arrest and exile are built (`Punishments`).*
 
 ### Step 8 — Raid defense
 
