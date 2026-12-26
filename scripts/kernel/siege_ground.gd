@@ -1,7 +1,7 @@
 class_name SiegeGround
 extends RefCounted
-## Who sits before a town: the hosts and the crown's columns, which of them stand close enough to count,
-## and which of the crown's wait or storm today. Read only; what a siege does is SiegeSystem's.
+## Who sits before a town: the hosts and the crown's columns, and which of them stand close enough to
+## count. Read only; what a siege does is SiegeSystem's.
 
 
 static func active(repo: DataRepository, state: GameState, host: String) -> bool:
@@ -100,24 +100,11 @@ static func at_any_town(repo: DataRepository, state: GameState, code: String) ->
 	return false
 
 
-## The town a unit of the crown's besieges while it waits for its assault: in
-## a record's `units` and that record's assault flag down; "" any other time.
-## Such a unit makes no contact with the town's defenders (the mirror of
-## BattleContacts.siege_town_of).
-static func investing(repo: DataRepository, state: GameState, code: String) -> String:
+## The town a unit of the crown's besieges (a record's `units`), "" for none. It meets the town's
+## defenders only in the storm the king orders (SiegeStorm), the mirror of BattleContacts.siege_town_of.
+static func investing(state: GameState, code: String) -> String:
 	var rec := crown_record_of(state, code)
-	if rec == null or not storming(repo, state, code).is_empty():
-		return ""
-	return rec.town
-
-
-## The town a unit of the crown's storms today: stationed at it (deployed_at)
-## for a record whose assault flag is up; "" otherwise.
-static func storming(repo: DataRepository, state: GameState, code: String) -> String:
-	var rec := crown_record_of(state, code)
-	if rec == null or not rec.assault or not deployed_at(repo, state, code, rec.town):
-		return ""
-	return rec.town
+	return rec.town if rec != null else ""
 
 
 ## The record's besieging units stationed at its town (deployed_at, fit men):
