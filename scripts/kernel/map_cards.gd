@@ -80,6 +80,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> F
 			["stance", Msg.make("card.field.stance"), ForeignCourts.stance_of(repo, state, owner)]], owner)
 	if state != null and TownStores.is_realm_town(repo, state, code):
 		__say_stores(card, repo, state)
+	__say_siege(card, repo, state)
 	# the house that holds the manor the town stands on, as that manor's card says
 	var cell := int(MapEconomy.burg_cells(repo).get(code, -1))
 	var holder := MapManors.owner_of(repo, state, cell) if MapManors.is_manor(repo, cell) \
@@ -90,6 +91,24 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> F
 		card.say("controlled_by", _holder(state, controller), house_page(repo, state, controller))
 	card.actions.append(MapObjects.spy_send_action(repo, state, card.center))
 	return card
+
+## The siege of a town the crown sees: its own, or one it besieges. Who, how long, the ways closed, the
+## walls and the ladders, as both sides see them; never the other side's stores or its mind.
+static func __say_siege(card: FactCard.Land, repo: DataRepository, state: GameState) -> void:
+	var id := Siege.of_town(state, card.code) if state != null else ""
+	if id == "" or not SiegeSystem.record_active(repo, state, id):
+		return
+	var rec: Siege = state.sieges[id]
+	if not repo.resolve_realm("player_realm") in [rec.attacker, rec.defender]:
+		return
+	card.say("besieged_by", SiegeSystem.side_label(repo, state, id))
+	card.say("siege_days", Msg.make("card.siege.days", {"days": maxi(rec.days, 1)}))
+	card.say("siege_ways", Msg.make("card.siege.ways", {"closed": rec.closed_ways(), "ways": rec.entries.size()}))
+	card.say("siege_walls", SiegeTactics.walls_word(repo, rec))
+	if rec.ladders > 0:
+		card.say("siege_ladders", Msg.make("card.siege.ladders_ready") if SiegeTactics.ladders_ready(repo, rec) \
+			else Msg.make("card.siege.ladders", {"percent": SiegeTactics.ladders_percent(repo, rec)}))
+
 
 ## What the realm's town holds in its stores, what it buys at, the lines it
 ## feeds and how long the stores last them.
