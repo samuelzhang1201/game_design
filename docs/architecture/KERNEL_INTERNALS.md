@@ -377,7 +377,8 @@ reads it. An older save keeps a side's things by side under keys of their own;
 What was said before blows is `talk`, both null until there is something to say: `parley`, the
 `ParleyTerms` frozen at contact (each side's `LawVersion` and `ParleyTerms.Term` per clause,
 what they agreed, a `Split` for what they did not, and the units bound), and `rites`, a
-`BattleRite` (the king's waiting `Choice`, and the day's `Duel` once it is settled). `conduct.hint` is a
+`BattleRite` (the king's waiting `Choice`, the day's `Duel` once it is settled, and the
+`KingsRite` he did, saved only when he did one). `conduct.hint` is a
 `Battle.Hint`. `pending_decision` and the report's lines keep a choice and a duel as plain rows.
 
 A round drawn and priced but not yet written is the battle's `pending_round`, a `PendingRound`

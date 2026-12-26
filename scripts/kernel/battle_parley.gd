@@ -375,7 +375,7 @@ static func __king_refused(repo: DataRepository, state: GameState, token: String
 
 
 ## What an answer at a parley costs the king at court, each entry of `price` signed and left out for
-## none: legitimacy, and the opinion of each `bold` councillor (council_bold_min), each `cautious` one
+## none: legitimacy, and the opinion of `every` councillor, of each `bold` councillor (council_bold_min), each `cautious` one
 ## (council_cautious_max) and each `upright` one (council_upright_min: his piety or his integrity).
 ## Written to `effects`.
 static func charge_court(repo: DataRepository, state: GameState, token: String, reason: Dictionary, price: Dictionary, effects: Array) -> void:
@@ -391,7 +391,7 @@ static func charge_court(repo: DataRepository, state: GameState, token: String, 
 		if c == null:
 			continue
 		var boldness := __stat(c.attributes, "boldness")
-		var delta := 0
+		var delta := int(price.get("every", 0))
 		if boldness >= int(repo.bal("council_bold_min")):
 			delta += int(price.get("bold", 0))
 		elif boldness <= int(repo.bal("council_cautious_max")):

@@ -196,7 +196,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Battl
 			cheered.regiment = code
 			result.effects.append(cheered)
 		battle.side(side).inspire_cooldown = state.absolute_day() + rule.cooldown_days
-		battle.side(side).inspire_until = state.absolute_day() + rule.inspire_duration_days
+		battle.side(side).inspire_until = maxi(battle.side(side).inspire_until, state.absolute_day() + rule.inspire_duration_days)
 	else:
 		if action in ["hold", "attack"]:
 			for code: String in battle.side(side).units:

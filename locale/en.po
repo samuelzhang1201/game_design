@@ -898,6 +898,12 @@ msgstr "The rear guard gave up the field, left stores behind and lost heart"
 msgid "battle.reason.resume_engagement"
 msgstr "Back into the fight it was in"
 
+msgid "battle.reason.rite_banner"
+msgstr "The king raised the royal banner over his men."
+
+msgid "battle.reason.rite_banner_lost"
+msgstr "The field was lost under the royal banner."
+
 msgid "battle.reason.rite_first_blow"
 msgstr "The king's side was on its knees: the enemy has the first blow."
 
@@ -988,6 +994,35 @@ msgstr "The opposing side"
 
 msgid "battle.report_line"
 msgstr "{title} — {choice}. {reason}"
+
+msgid "battle.rite.gain.banner"
+msgstr "Your men's morale +{morale}. They lose heart {percent}% more slowly to the end of the battle."
+
+msgid "battle.rite.gain.pray"
+msgstr "Your men's morale +{morale}, the church +{church}"
+
+msgid "battle.rite.gain.raise"
+msgstr "{character}: opinion +{opinion}, prestige +{prestige}. The unit's morale +{morale}."
+
+msgid "battle.rite.gain.raise_house"
+msgstr "Each of House {house} in the realm +{amount}."
+
+msgid "battle.rite.gain.strike"
+msgstr "The enemy is caught unready: {percent}% weaker in the first round."
+
+msgid "battle.rite.price.banner"
+msgstr "If the battle is lost: legitimacy −{legitimacy}, every councillor −{amount}."
+
+msgid "battle.rite.price.pray"
+msgstr "The enemy has the first blow: {percent}% stronger in the first round."
+
+msgid "battle.rite.price.raise"
+msgid_plural "battle.rite.price.raise"
+msgstr[0] "{n} commander of as high a name thinks {amount} less of you."
+msgstr[1] "{n} commanders of as high a name think {amount} less of you."
+
+msgid "battle.rite.price.strike"
+msgstr "Legitimacy −{legitimacy}, Chivalry −{chivalry}, the pious and honest at court −{amount}. This host never talks with you again."
 
 msgid "battle.rite.refused.honour_bound"
 msgstr "Your knights are bound by their honour: they will not strike an enemy who is not ready."
@@ -16189,6 +16224,12 @@ msgstr "Rumour from the border"
 
 msgid "letter.battle.raid_spoils"
 msgstr "{raider_realm}'s beaten host leaves its plunder on the field at {place}: {spoils} in strategic goods come into {player_realm}'s stores."
+
+msgid "letter.battle.rite_banner"
+msgstr "Before the lines met at {place}, the royal banner went up beside the king."
+
+msgid "letter.battle.rite_banner_lost"
+msgstr "The field at {place} was lost under the royal banner, and the whole realm will hear of it."
 
 msgid "letter.battle.rite_pray"
 msgstr "Before the lines met at {place}, the king knelt and prayed with his men."
