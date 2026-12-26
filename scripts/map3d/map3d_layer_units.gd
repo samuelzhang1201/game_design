@@ -78,7 +78,8 @@ var _rects: Dictionary = {}
 var _unboxed: Dictionary = {}  ## the battle pieces whose boxes are owed (screen_rects)
 var _placed_size := Vector2.ZERO  ## the view's size the pieces were placed for
 ## The pieces that stand with nothing left to do, {code: true}: `step` passes them by until the
-## kernel's state moves (`_rest_of`), they are placed anew or they come into view.
+## kernel's state moves (`_rest_of`) and their turn for it comes, they are placed anew or they come
+## into view.
 var _resting: Dictionary = {}
 var _rest_of: Array = []  ## the [state, revision] _resting holds for
 var _selected: Array = []  ## the selected codes: their pieces glow (Map3DUnitGlow)
@@ -117,11 +118,16 @@ func weigh(weighed: Dictionary, pointed: Dictionary) -> void:
 	_marks.lay(ctx, cam, _build.pieces.get(String(pointed.get("unit", ""))), String(pointed.get("tactic", "")))
 
 
+## A piece in no battle, before or now, does what it did: `step` gives it what is next once it has its day.
 func apply_battle_snapshot(snapshot: BattleMapView) -> void:
-	_battle.apply_snapshot(snapshot)
-	_resting.clear()
+	var did := {}
 	for code: String in _build.live:
-		_sync_action(code)
+		did[code] = _battle.action_of(code)
+	_battle.apply_snapshot(snapshot)
+	for code: String in _build.live:
+		if _build.pieces[code].in_battle() or did[code] != _battle.action_of(code):
+			_resting.erase(code)
+			_sync_action(code)
 	_sync_battle_signals()
 	duel_show.apply(snapshot.duel_shows, _build.pieces)
 	envoy_show.apply(snapshot.envoy_shows, _build.pieces)
@@ -382,7 +388,9 @@ func step(delta: float) -> bool:
 	var now := [game.state(), game.revision()]
 	if now != _rest_of or now[1] < 0:  # with no kernel behind the state nothing says when it moves
 		_rest_of = now
-		_resting.clear()
+		for code: String in _resting.keys():
+			if not _walk.owes(code):   # one that waits for its day stands on until `_place` gives it
+				_resting.erase(code)
 	# with nobody in a battle, and nobody afoot, the parts below that have nothing to follow are not asked
 	var war := game.state() != null and not game.state().battles.is_empty()
 	if war or __fought:

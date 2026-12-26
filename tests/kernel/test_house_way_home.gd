@@ -45,7 +45,8 @@ func before_each() -> void:
 	HouseLevies.send_home(data, s, "Harrow", [code], false)
 
 
-## Stands a regiment no campaign moves at `at`: its row's place.
+## Stands a regiment no campaign moves at `at`: its row's place. It is an enemy under a truce
+## (`let_go_until`), who bars a road and fights nobody.
 func __put(c: String, at: Vector2i) -> void:
 	var px := MapCoords.metres_to_pack(data, at)
 	var row := s.army_roster[c].clone() as Unit
@@ -53,9 +54,12 @@ func __put(c: String, at: Vector2i) -> void:
 	row.y = px.y
 	s.army_roster = s.army_roster.duplicate()   # what is worked out from the roster is kept by the roster
 	s.army_roster[c] = row
+	s.foes[c] = ArmySystem.starting_state(data, row, s)
+	s.foes[c].tie.let_go_until = s.absolute_day() + 1000
 
 
 func __gone(c: String) -> void:
+	s.foes.erase(c)
 	s.army_roster = s.army_roster.duplicate()
 	s.army_roster.erase(c)
 
@@ -160,3 +164,13 @@ func test_summoned_again_it_goes_on_home_until_an_order_of_the_kings_reaches_it(
 	Regiment.edit_of(s, code).order_id = s.next_courier_id
 	_days(1)
 	assert_false(s.regiments[code].house_service.holds("cut_off"), "the king leads it: it halts before an enemy again")
+
+
+func test_a_garrison_in_its_road_fights_it_and_it_gets_home_all_the_same() -> void:
+	__gone(keeper)
+	s.foes.erase(barrier)   # a regiment in its quarters, not met yet
+	_days(1)
+	assert_true(s.foes.has(barrier), "seen, he is an enemy as any other")
+	assert_true(Battle.of(s, code) != null and Battle.of(s, code) == Battle.of(s, barrier), "and the two fight")
+	_days_until(func() -> bool: return ArmySeats.camped_by(data, s, code) == HouseLevies.home_town(data, s, code), 30)
+	assert_eq(ArmySeats.camped_by(data, s, code), HouseLevies.home_town(data, s, code), "it is home")

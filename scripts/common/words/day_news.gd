@@ -3,7 +3,7 @@ extends RefCounted
 ## The news bar's lines (messages) for one completed day, in the order they are said: works completed, the
 ## columns that arrived (they march before the couriers ride, TickEngine), the attacks that ended,
 ## the couriers, the supply lines, buildings newly idle, the month's hazards,
-## the raids. The works' milestones are ShellDay's (announce_milestones).
+## the raids, the sieges. The works' milestones are ShellDay's (announce_milestones).
 
 static func lines(data: DataRepository, state: GameState, out: DayReply) -> Array:
 	var said: Array = []
@@ -29,6 +29,7 @@ static func lines(data: DataRepository, state: GameState, out: DayReply) -> Arra
 	# A raid begun or a beaten raider's spoils: the letter
 	# carries the whole story, the bar its one line.
 	said.append_array(RaidSystem.headlines(out.raids))
+	said.append_array(SiegeSystem.headlines(data, state, out.sieges))
 	return said
 
 

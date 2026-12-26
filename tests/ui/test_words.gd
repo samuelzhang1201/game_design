@@ -97,7 +97,7 @@ const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "o
 	"army.strength.", "army.compass.", "map.town_group.", "map.town_type.", "map.town_works.", "map.province_form.", "map.realm_form.", "ui.skill.", "ui.skill_short.",
 	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.", "aid.occasion.", "ui.talk.opinion_word.", "ui.talk.costs_from.", "hazard.label.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_", "battle.duel.fate.", "battle.duel.worst.", "battle.duel.odds.",
-	"battle.tactic.name.", "battle.tactic.about.", "battle.tactic.foe.", "ui.battle.tactics.",
+	"news.siege.", "battle.tactic.name.", "battle.tactic.about.", "battle.tactic.foe.", "ui.battle.tactics.",
 	"siege.tactic."]
 ## The keys that only a save's history still holds, and what holds each (docs/design/I18N.md §3):
 ## they stay in every table, and the code names them no more.
@@ -422,7 +422,7 @@ func test_every_code_word_is_in_the_table() -> void:
 			want.append("order.limit." + narrowed.limit)
 	for row: AuthoredTie in repo.relationships:
 		want.append("opinion.tie.type." + row.rel_type)
-	for kind: String in [Tie.MET, Tie.FRIEND, Tie.RIVAL]:
+	for kind: String in [Tie.MET, Tie.FRIEND, Tie.RIVAL, Tie.FEUD]:
 		if not want.has("opinion.tie.type." + kind):
 			want.append("opinion.tie.type." + kind)
 	# A kind the hazard op can lay is labelled hazard.label.<its id> (Hazards.lay_over_goods).

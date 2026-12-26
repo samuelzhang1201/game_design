@@ -82,7 +82,7 @@ moves.
 | Land value | `MapEconomy.land_value` (habitability 0..1) | `biomes.csv` |
 | People | WHOLE people (spec 2026-09-14 §4.1): the province's **rural** population (ledger `economy.provinces.<p>.rural_population`) apportioned by weight `area × land_value` over the province's manors, plus its **urban** population apportioned over the manors that have a burg by the burgs' pack populations — both by the largest-remainder method (`MapManors.apportion`, `people_table`, `people_of`). Manors therefore always sum EXACTLY to the province — the tie to province data that was asked for, and nothing to keep in sync. The earlier float share (`population_of`) is gone. | ledger |
 | Output | `ManorEconomy.line_of`'s `units`: the chief good (§5a), the buildings' `produce_good/units`, and, for a manor with a town, the pack's `production.csv` rows for its burg — each × the good's growth index, whole units a month, their worth split into the strategic and civil pools by `data/economy/goods_economy.csv` | `production.csv`, `goods_economy.csv` |
-| Buildings | the list in `GameState.manor_buildings {cell_id: [building_code]}`, works in progress in `manor_works` (§5b); catalogue **`data/economy/manor_buildings.csv`** (`building_code,label,tier,land,prereq,cost_gold,civil_cost,build_days,tax_bonus,output_bonus,defence_bonus,church_bonus,gold_per_tick,grain_per_tick,contentment_per_tick,unrest_per_tick,produce_good,produce_units,notes` — `civil_cost` is the one price the game charges and `cost_gold` is unused, kept for the library): 22 buildings in three tiers (§5d) | CSV |
+| Buildings | the list in `GameState.manor_buildings {cell_id: [building_code]}`, works in progress in `manor_works` (§5b); catalogue **`data/economy/manor_buildings.csv`** (`building_code,label,tier,land,prereq,cost_gold,civil_cost,build_days,tax_bonus,output_bonus,defence_bonus,church_bonus,gold_per_tick,grain_per_tick,contentment_per_tick,unrest_per_tick,market_per_tick,produce_good,produce_units,notes` — `civil_cost` is the one price the game charges and `cost_gold` is unused, kept for the library): 22 buildings in three tiers (§5d) | CSV |
 | Tax (rent) | A MONTH of whole gold, §4.2 of the economy-and-staging spec (2026-09-14, removed in b2e83ec; see git history): `round(people / 1000 × manor_tax_per_1000 × tax_rate / tax_rate_base × (1 + Σ tax_bonus))`, plus its town's tariff `round(town_goods_gold × tariff_rate × tariff_per_sales_tax / 100)`. `ManorEconomy.line_of` computes it (the only rounding in the economy), `RealmEconomy` sums it into provinces and the realm, and the month's end settles it into the purse of the house that holds the manor (§5c). | `balance.csv` `manor_tax_per_1000`, `tax_rate_base`, `tariff_per_sales_tax` |
 | Defence | `manor_defence_base + Σ defence_bonus` — displayed now, for the seizure resolution later | `economy/balance.csv` |
 | Value (price) | see §5 | `balance.csv` |
@@ -320,7 +320,7 @@ the `*_per_tick` columns are a MONTH's worth): `gold_per_tick` into
 `lord_civil` (mill 2, granary 3), `church_bonus` → church opinion (chapel
 0.3, abbey 0.8), `contentment_per_tick` (manor house 0.2, abbey and brewery
 0.1, apiary and winepress 0.05), `unrest_per_tick` (palisade −0.1, castle
-−0.3), plus the standing `tax_bonus` / `output_bonus` / `defence_bonus`;
+−0.3), `market_per_tick` the factor's wider trade (granary, market, harbour: §5e), plus the standing `tax_bonus` / `output_bonus` / `defence_bonus`;
 `produce_good/units` join the manor's line and the ECONOMY column (§3).
 `TickEngine` applies the purse lines with the month's settlement and the
 metric lines in its drift, each as its own ledger line. In the prologue the
@@ -343,6 +343,10 @@ grain, which sells to the same factor.
 The LEDGER offers them on its star of the civil goods and on a town's, with what each comes to today. The Steward
 proposes the sale when the treasury worries him and the crown has no grain to spare, the Chaplain the gift
 when the people are discontented. The rules are `LordGoods` and `GoodsFactor`.
+
+The market is as wide as the king builds it: `market_per_tick` of a building that works on the crown's land is
+what the factor sells on more each month, and his barns grow with it. So a building is felt in what its lord can
+sell or give, and not only in goods that are plentiful already.
 
 ## 6. Map and views
 

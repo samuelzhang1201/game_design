@@ -151,7 +151,9 @@ static func detect_contacts(repo: DataRepository, state: GameState) -> void:
 	detect(repo, state, [])
 
 
-static func detect(repo: DataRepository, state: GameState, events: Array) -> void:
+## `bound`: the crown's units told to besiege, and their town (ArmyTasks.besiegers): on the road to it
+## too they pass its garrison by.
+static func detect(repo: DataRepository, state: GameState, events: Array, bound: Dictionary[String, String] = {}) -> void:
 	ArmySystem.ensure(repo, state)
 	# a column that fell back is fair game again once its march has ended; one
 	# a quiet battle let go (`let_go`, BattleSystem) meets no one until then or
@@ -196,8 +198,8 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 	var scan := contact_scan(repo)                # town_contact_at's reads for the whole scan
 	var at: Dictionary = {}                       # code -> where it stands, metres
 	# the mirror: a crown besieger meets the town's defenders only in the storm
-	# (SiegeStorm); read only while the crown besieges somewhere
-	var crown_sieges := state.sieges.values().any(func(r: Siege) -> bool: return not r.units.is_empty())
+	# (SiegeStorm); read only while the crown besieges somewhere, or has units on the way to
+	var crown_sieges := not bound.is_empty() or state.sieges.values().any(func(r: Siege) -> bool: return not r.units.is_empty())
 	var invest: Dictionary = {}   # p -> the town it besieges
 	var guards: Dictionary = {}   # town -> its defenders (ArmyGround.defenders_of)
 	# A refused contact (no way between the two, a full side) is not tried again while nothing
@@ -208,6 +210,8 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 	if crown_sieges:
 		for pc: Variant in mine:
 			invest[pc] = SiegeGround.investing(state, String(pc))
+			if invest[pc] == "":
+				invest[pc] = bound.get(pc, "")
 	# Most pairs stand far apart: one glance passes them over. A crown siege reads its
 	# record, not the distance, so then every pair is read in full.
 	var near := {}   # _near_bounds, laid again after a contact acted on
@@ -460,11 +464,13 @@ static func contact_skeleton_candidate(repo: DataRepository, state: GameState, p
 		crown_storms := false) -> Battle:
 	var pe := Units.record(state, p)
 	# the side that marched into a standing enemy attacks: a column that halted
-	# in front of one today (halt_day, ArmyMarch.halt_before) did exactly that
+	# in front of one today (halt_day, ArmyMarch.halt_before) did exactly that. A garrison
+	# at its post (TownMilitia) comes to nobody
 	var marched := pe.order == ArmySystem.ORDER_MARCH \
 		or pe.march.halt_day == state.absolute_day()
-	var player_attacks := crown_storms or (town == "" and marched \
-		and Units.record(state, f).order != ArmySystem.ORDER_MARCH)
+	var fe := Units.record(state, f)
+	var player_attacks := crown_storms or (town == "" and (marched or fe.garrison_of != "") \
+		and fe.order != ArmySystem.ORDER_MARCH)
 	var att: Array = [p] if player_attacks else [f]
 	var def: Array = [f] if player_attacks else [p]
 	var place := Units.at_m(repo, state, String(def[0]))
@@ -554,7 +560,7 @@ static func _decline(state: GameState, p: String, f: String, b: Battle, reason: 
 
 
 ## Contact discovery after another substep never repeats daily withdrawals.
-static func discover_contacts(repo: DataRepository, state: GameState) -> Array:
+static func discover_contacts(repo: DataRepository, state: GameState, bound: Dictionary[String, String] = {}) -> Array:
 	var events: Array = []
-	detect(repo, state, events)
+	detect(repo, state, events, bound)
 	return events
