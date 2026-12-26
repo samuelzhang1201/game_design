@@ -13,16 +13,6 @@ extends RefCounted
 ## cached on the state (StateCache, bucket &"market_system") against the
 ## ownership signature: 10,815 deals are walked only when a province or an
 ## annexed manor has moved, never once per LEDGER snapshot.
-## market id -> [market_goods rows], per pack.
-static var _goods_by_market: Dictionary = {}
-static var _goods_key := ""
-
-
-## Drop the per-pack goods table (a pack swap: MapPackLoader.load_map).
-static func forget() -> void:
-	_goods_by_market.clear()
-	_goods_key = ""
-
 
 ## A market id as the tables key it: the LEDGER hands ids over as ints
 ## (Ledger.params_of) and JSON as floats; the pack's tables key on Strings.
@@ -71,16 +61,15 @@ static func is_realm_market(repo: DataRepository, state: GameState, id: Variant)
 
 ## A market's goods rows (market_goods.csv), in file order.
 static func goods_of_market(repo: DataRepository, market_id: String) -> Array:
-	var key := "%d:%s" % [repo.get_instance_id(), repo.map_id]
-	if _goods_key != key:
-		_goods_by_market.clear()
+	var kept := repo.derived_cache.bucket(&"market_system")
+	if not kept.has("goods"):
+		var by_market := {}
 		for row in repo.market_goods:
-			var id := row.market_id
-			if not _goods_by_market.has(id):
-				_goods_by_market[id] = []
-			(_goods_by_market[id] as Array).append(row)
-		_goods_key = key
-	return _goods_by_market.get(market_id, [])
+			if not by_market.has(row.market_id):
+				by_market[row.market_id] = []
+			(by_market[row.market_id] as Array).append(row)
+		kept["goods"] = by_market
+	return (kept["goods"] as Dictionary).get(market_id, [])
 
 
 ## Σ stock × price of a market's goods in one pool, whole gold.

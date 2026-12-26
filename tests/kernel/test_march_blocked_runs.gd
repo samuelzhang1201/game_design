@@ -13,7 +13,7 @@ func before_all() -> void:
 
 
 func after_each() -> void:
-	MarchPath.forget()
+	repo.derived_cache.drop(&"march_path")   # the file shares one repository
 
 
 func _use(walls: Array, wall: int) -> MarchPath:

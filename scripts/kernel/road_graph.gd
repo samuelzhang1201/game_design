@@ -23,34 +23,22 @@ const ACROSS := ["offroad", "sea"]
 var nodes: Array[Vector2i] = []
 var edges: Array = []
 
-static var _cached: RoadGraph = null
-static var _cached_map := ""
-static var _courier: RoadGraph = null
-static var _courier_key := ""
-
-
-static func forget() -> void:
-	_cached = null
-	_cached_map = ""
-	_courier = null
-	_courier_key = ""
-
 
 static func of_pack(repo: DataRepository) -> RoadGraph:
-	if _cached == null or _cached_map != repo.map_id:
-		_cached = build(repo, repo.routes)
-		_cached_map = repo.map_id
-	return _cached
+	var kept := repo.derived_cache.bucket(&"road_graph")
+	if not kept.has("roads"):
+		kept["roads"] = build(repo, repo.routes)
+	return kept["roads"]
 
 
 ## The courier's network: the routes, then the rivers, every edge over
 ## ground too steep gone round (the water-open grid of MarchPath).
 static func courier_of_pack(repo: DataRepository) -> RoadGraph:
-	var key := "%s:%d:%d" % [repo.map_id, int(repo.bal("army_max_slope")), int(repo.bal("army_march_grid_px"))]
-	if _courier == null or _courier_key != key:
-		_courier = build(repo, repo.routes, repo.rivers, MarchPath.of_pack(repo, true))
-		_courier_key = key
-	return _courier
+	var kept := repo.derived_cache.bucket(&"road_graph")
+	var key := "courier:%d:%d" % [int(repo.bal("army_max_slope")), int(repo.bal("army_march_grid_px"))]
+	if not kept.has(key):
+		kept[key] = build(repo, repo.routes, repo.rivers, MarchPath.of_pack(repo, true))
+	return kept[key]
 
 
 static func build(repo: DataRepository, routes: Dictionary, rivers: Dictionary = {},

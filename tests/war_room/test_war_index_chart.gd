@@ -7,7 +7,6 @@ var repo: DataRepository
 
 func before_all() -> void:
 	repo = SuiteData.repo()
-	WarSheets.forget()
 
 
 func test_the_chart_keeps_the_maps_ratio() -> void:

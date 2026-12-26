@@ -48,8 +48,6 @@ func __repo(work: String) -> DataRepository:
 	repo.balance["ai_think_days"] = 999.0
 	for town: String in repo.burgs:
 		repo.burgs[town].features.assign(FEATURES[work])
-	ArmyTerrain.forget_grids()
-	Weather.forget()
 	return repo
 
 

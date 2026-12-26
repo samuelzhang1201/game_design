@@ -9,14 +9,9 @@ var repo: DataRepository
 
 func before_each() -> void:
 	repo = SuiteData.repo()
-	RoadGraph.forget()
 	repo.road_speed = {"road": 1000, "trail": 500, "offroad": 250, "sea": 625,
 		"tier_plains": 1000, "tier_hills": 1000, "tier_mountains": 1000, "tier_peak": 1000}
 	repo.balance["courier_graph_snap_px"] = 2.0
-
-
-func after_all() -> void:
-	RoadGraph.forget()
 
 
 func _routes() -> Dictionary:
@@ -76,7 +71,6 @@ func test_stretch_need_rounds_up() -> void:
 
 func test_the_capital_reaches_nearly_the_whole_pack() -> void:
 	var fresh := SuiteData.repo()
-	RoadGraph.forget()
 	var g := RoadGraph.of_pack(fresh)
 	var cap := fresh.burgs[fresh.kingdoms[fresh.resolve_realm("player_realm")].capital_burg]
 	var tree := g.shortest(g.nearest(ArmyRoute.pack_to_metres(fresh, cap.at)))
@@ -85,7 +79,6 @@ func test_the_capital_reaches_nearly_the_whole_pack() -> void:
 		if d >= 0:
 			reached += 1
 	assert_gt(float(reached) / float(g.nodes.size()), 0.95, "97% of nodes are one component (2026-09-27)")
-	RoadGraph.forget()
 
 
 ## --- the courier's network: rivers, and the way round ---
@@ -170,7 +163,6 @@ func test_a_route_is_a_copy() -> void:
 
 func test_the_real_pack_courier_network() -> void:
 	var fresh := SuiteData.repo()
-	RoadGraph.forget()
 	var plain := RoadGraph.of_pack(fresh)
 	var g := RoadGraph.courier_of_pack(fresh)
 	assert_gt(g.nodes.size(), plain.nodes.size(), "the rivers add nodes")
@@ -206,16 +198,13 @@ func test_the_real_pack_courier_network() -> void:
 	gut.p("river-only nodes reached from the capital: %d of %d" % [reached, river_only])
 	# some headwaters never touch a road or trail (the same with no detours at all)
 	assert_gt(float(reached) / float(maxi(1, river_only)), 0.8)
-	RoadGraph.forget()
 
 
 func test_installing_a_grid_rebuilds_the_courier_network() -> void:
 	var fresh := SuiteData.repo()
-	RoadGraph.forget()
 	var g := RoadGraph.courier_of_pack(fresh)
 	MarchPath.use(fresh, MarchPath.of_pack(fresh, true), true)
 	assert_false(is_same(g, RoadGraph.courier_of_pack(fresh)))
-	RoadGraph.forget()
 
 
 ## The squares are only a quicker way round the nodes: every point, on a node, half way

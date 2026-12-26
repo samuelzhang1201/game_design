@@ -126,7 +126,6 @@ func test_a_crowded_or_narrow_place_still_starts_a_battle() -> void:
 	for i: int in 2:
 		_day(narrow)
 	assert_eq(BattleEngagement.pairs(narrow.repo, narrow.state, narrow.battle).size(), 1, "and it is fought there")
-	MarchPath.forget()
 
 
 func test_no_way_between_them_starts_none() -> void:
@@ -146,7 +145,6 @@ func test_no_way_between_them_starts_none() -> void:
 	f.state.day += 2
 	assert_eq(_of_kind(BattleContacts.prepare_day(f.repo, f.state), "declined").size(), 1, "a day's gap makes it another meeting")
 	assert_eq(f.state.battles, [])
-	MarchPath.forget()
 
 
 # --- a reinforcement ---
@@ -335,7 +333,7 @@ func _town_at(f: Dictionary, ours: bool, at: Vector2i) -> String:
 		var px := ArmyRoute.metres_to_pack(f.repo, at)
 		f.repo.burgs[town].at.x = px.x
 		f.repo.burgs[town].at.y = px.y
-		ArmyTerrain.forget_grids()
+		f.repo.derived_cache.drop(&"army_terrain")
 		return town
 	fail_test("the pack has such a town")
 	return ""

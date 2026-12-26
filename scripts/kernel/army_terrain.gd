@@ -32,14 +32,6 @@ static func terrain_at(repo: DataRepository, at: Vector2) -> String:
 
 ## --- Towns -------
 
-static var _town_grid_cache: Dictionary = {}
-static var _road_grid_cache: Dictionary = {}
-
-## Forget the per-pack grids (MapPackLoader.load_map, like MapEconomy's).
-static func forget_grids() -> void:
-	_town_grid_cache.clear()
-	_road_grid_cache.clear()
-
 ## How far a town reaches, by its group (data/army/army_town_reach.csv): 0 for a group with no
 ## row and for no town.
 static func town_reach_km(repo: DataRepository, burg: Burg) -> float:
@@ -53,9 +45,9 @@ static func town_reach_px(repo: DataRepository, burg: Burg) -> float:
 ## The burgs bucketed by a grid as wide as the widest reach, so a point's
 ## towns are in its own bucket and the eight around it.
 static func _town_grid(repo: DataRepository) -> Dictionary:
-	var key := repo.get_instance_id()
-	if _town_grid_cache.has(key):
-		return _town_grid_cache[key]
+	var kept := repo.derived_cache.bucket(&"army_terrain")
+	if kept.has("towns"):
+		return kept["towns"]
 	var size := 1.0
 	for g: String in repo.army_town_reach:
 		size = maxf(size, float(repo.army_town_reach[g]) * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo)))
@@ -68,7 +60,7 @@ static func _town_grid(repo: DataRepository) -> Dictionary:
 			grid[cell] = []
 		(grid[cell] as Array).append(code)
 	var out := {"size": size, "grid": grid}
-	_town_grid_cache[key] = out
+	kept["towns"] = out
 	return out
 
 ## The town whose reach holds a pack point: the nearest (ties to the earlier
@@ -190,9 +182,9 @@ static func height_factor(repo: DataRepository, delta_m: int) -> int:
 ## The roads' and trails' segments bucketed by a grid of the road reach, each
 ## segment in every bucket its box (grown by the reach) touches.
 static func _road_grid(repo: DataRepository) -> Dictionary:
-	var key := repo.get_instance_id()
-	if _road_grid_cache.has(key):
-		return _road_grid_cache[key]
+	var kept := repo.derived_cache.bucket(&"army_terrain")
+	if kept.has("roads"):
+		return kept["roads"]
 	var reach := repo.bal("army_road_reach_m") / float(ArmyRoute.metres_per_pack_px(repo))
 	var size := maxf(reach * 4.0, 1.0)
 	var grid: Dictionary = {}
@@ -217,7 +209,7 @@ static func _road_grid(repo: DataRepository) -> Dictionary:
 						grid[cell] = []
 					(grid[cell] as Array).append([a, b, kind])
 	var out := {"size": size, "reach": reach, "grid": grid}
-	_road_grid_cache[key] = out
+	kept["roads"] = out
 	return out
 
 ## "road" or "trail" when a pack point is within army_road_reach_m of one (a

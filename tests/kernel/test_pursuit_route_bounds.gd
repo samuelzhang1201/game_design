@@ -48,7 +48,7 @@ func _fixture(path: Array, extra: Dictionary) -> Dictionary:
 	repo.province_borders = {inside: [], outside: []}
 	for i in polys.size():
 		repo.province_borders[outside if i == 3 else inside].append(MapEconomy.cell_polygon(repo, repo.cells[i + 1]))
-	MapEconomy.forget()
+	repo.derived_cache.drop(&"map_economy")
 	state.manor_province.clear()
 	state.battles = [Battle.from_dict({"id": 9460, "att": [code], "def": [enemy], "rounds": 0, "town": "",
 		"actions": {"att": {"kind": "hold"}, "def": {"kind": "retreat"}}})]

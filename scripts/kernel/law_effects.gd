@@ -146,7 +146,8 @@ class UnitRows:
 
 
 static func unit_rows(repo: DataRepository) -> UnitRows:
-	var held := repo.law_unit_cache
+	var kept := repo.derived_cache.bucket(&"law_effects")
+	var held: UnitRows = kept.get("unit_rows")
 	if held != null and is_same(held.rows, repo.law_effects) and held.size == repo.law_effects.size():
 		return held
 	var mark := {}
@@ -166,7 +167,7 @@ static func unit_rows(repo: DataRepository) -> UnitRows:
 			out.marks[law] = mark[law]
 		if pace.has(law):
 			out.paces[law] = pace[law]
-	repo.law_unit_cache = out
+	kept["unit_rows"] = out
 	return out
 
 

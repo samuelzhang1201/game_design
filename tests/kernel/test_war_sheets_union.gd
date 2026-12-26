@@ -9,7 +9,6 @@ var state: GameState
 func before_each() -> void:
 	repo = SuiteData.repo()
 	state = SuiteData.campaign(repo, 42)
-	WarSheets.forget()
 
 
 ## Sheet index at (col, row), -1 none.

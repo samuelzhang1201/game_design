@@ -15,7 +15,6 @@ func before_all() -> void:
 	# Force clear skies so every hand-sum march holds
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
-	Weather.forget()
 
 
 func _mine() -> Array:
@@ -326,7 +325,6 @@ func test_the_weather_where_it_stands_scales_its_day() -> void:
 	var saved := repo.weather_odds.duplicate(true)
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 0, "rain": 0, "mud": 0, "snow": 0, "blizzard": 1}
-	Weather.forget()
 	@warning_ignore("integer_division")
 	assert_eq(ArmyRoute.day_march_m(repo, s, code), step * repo.weather_kinds["blizzard"].speed_permille / 1000,
 		"a blizzard slows it by its weather.csv speed")
@@ -343,7 +341,6 @@ func test_in_rain_the_card_the_days_out_and_the_ruler_agree() -> void:
 	var saved := repo.weather_odds.duplicate(true)
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 0, "rain": 1, "mud": 0, "snow": 0, "blizzard": 0}
-	Weather.forget()
 	# five clear days of road in rain take the next whole day past 5 / rain
 	var rain := repo.weather_kinds["rain"].speed_permille
 	assert_lt(rain, 1000, "rain slows a march")
@@ -368,7 +365,6 @@ func test_in_rain_the_card_the_days_out_and_the_ruler_agree() -> void:
 	assert_string_contains(Words.text(repo, s, weather.tooltip), Words.text(repo, s, Weather.describe_kind(repo, "rain")), "what it does, in its tooltip")
 	assert_true(repo.resource_icons.has("army_weather"), "with its icon row")
 	repo.weather_odds = saved
-	Weather.forget()
 
 
 ## A regiment halted on its road shuffles forward and halts again: its news is said once, and again

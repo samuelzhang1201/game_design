@@ -9,7 +9,6 @@ var repo: DataRepository
 
 func before_each() -> void:
 	repo = SuiteData.repo()
-	WarSheets.forget()
 
 
 func test_every_sheet_is_a_graticule_cell_grown_by_the_collar() -> void:

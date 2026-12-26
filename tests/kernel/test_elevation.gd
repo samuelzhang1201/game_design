@@ -105,32 +105,30 @@ func test_the_lod_follows_prominence() -> void:
 ## An EMPTY result must cache too: a guard on `not is_empty()` would
 ## recompute every call when nothing qualifies. Prove the second call is a cache hit, not a recompute, by
 ## mutating something only a recompute would pick up (an override) and
-## showing it has no effect until forget().
+## showing it has no effect until the cache is dropped.
 func test_an_empty_result_is_cached_too() -> void:
 	var saved: float = repo.balance["landmark_min_prominence_m"]
 	repo.balance["landmark_min_prominence_m"] = 1000000.0
-	Elevation.forget()
-	assert_eq(Elevation.computed_for(), "", "nothing computed yet")
+	repo.derived_cache.drop(&"elevation")
 	var first := Elevation.landmarks(repo)
 	assert_eq(first.size(), 0, "the floor is unreachable")
-	assert_eq(Elevation.computed_for(), repo.map_id, "the empty result is now cached")
-	# Restore the floor WITHOUT forget(): a recompute would now find
+	# Restore the floor WITHOUT dropping the cache: a recompute would now find
 	# landmarks, so a still-empty result proves the second call was a cache
 	# hit, not a real walk of the pack.
 	repo.balance["landmark_min_prominence_m"] = saved
 	var second := Elevation.landmarks(repo)
 	assert_eq(second.size(), 0, "still the cached empty result, not a recompute at the restored floor")
-	Elevation.forget()
+	repo.derived_cache.drop(&"elevation")
 	var third := Elevation.landmarks(repo)
 	assert_gt(third.size(), 0, "forgetting the cache lets the restored floor recompute")
 
 func test_a_name_override_wins() -> void:
 	var m: Dictionary = Elevation.landmarks(repo)[0]
 	repo.landmark_name_overrides[int(m["cell"])] = "The Old Man"
-	Elevation.forget()
+	repo.derived_cache.drop(&"elevation")
 	assert_eq(Elevation.landmark_at(repo, int(m["cell"]))["name"], "The Old Man")
 	repo.landmark_name_overrides.erase(int(m["cell"]))
-	Elevation.forget()
+	repo.derived_cache.drop(&"elevation")
 
 func test_local_edge() -> void:
 	var m: Dictionary = Elevation.landmarks(repo)[0]
@@ -143,10 +141,10 @@ func test_an_override_never_collides_with_a_more_prominent_name() -> void:
 	var lesser: Dictionary = marks[marks.size() - 1]
 	var top_name := String(top["name"])
 	repo.landmark_name_overrides[int(lesser["cell"])] = top_name
-	Elevation.forget()
+	repo.derived_cache.drop(&"elevation")
 	var top_after := String(Elevation.landmark_at(repo, int(top["cell"]))["name"])
 	var lesser_after := String(Elevation.landmark_at(repo, int(lesser["cell"]))["name"])
 	assert_eq(lesser_after, top_name, "the override wins its own cell")
 	assert_ne(top_after, lesser_after, "names stay unique after the override")
 	repo.landmark_name_overrides.erase(int(lesser["cell"]))
-	Elevation.forget()
+	repo.derived_cache.drop(&"elevation")

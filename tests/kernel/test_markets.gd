@@ -14,10 +14,6 @@ func before_each() -> void:
 	sys = ActionSystem.new(data)
 	realm = data.resolve_realm("player_realm")
 	_able_honest_steward()
-	MarketSystem.forget()
-
-func after_each() -> void:
-	MarketSystem.forget()
 
 ## An able, honest steward: efficiency 1000, no skim — so a toll is the
 ## plain arithmetic value × trade_toll_permille / 1000.

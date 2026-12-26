@@ -99,7 +99,6 @@ func test_delivered_march_waits_for_a_valid_commander() -> void:
 func test_invalid_crew_capacity_refuses_a_new_campaign() -> void:
 	var repo := SuiteData.repo()
 	repo.arms["cavalry"].crew = int(repo.bal("army_split_cap_men")) + 1
-	ArmySplit.forget()
 	assert_null(CampaignFactory.new_campaign(repo, 42))
 
 func test_crew_power_uses_equipment_scaled_by_fit_people() -> void:

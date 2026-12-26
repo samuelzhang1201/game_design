@@ -9,7 +9,6 @@ var state: GameState
 func before_each() -> void:
 	repo = SuiteData.repo()
 	state = SuiteData.campaign(repo, 42)
-	WarSheets.forget()
 
 
 func test_figures_lie_on_their_contour_and_keep_apart() -> void:

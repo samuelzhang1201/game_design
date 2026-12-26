@@ -10,24 +10,14 @@ var _own_roads := false
 ## The pack's road graph is cached by map id and every test's repository
 ## carries the same routes and road speeds, so it is built once per script
 ## (and forgotten around it, so no other script's graph is read).
-func before_all() -> void:
-	RoadGraph.forget()
-
-
 func before_each() -> void:
 	repo = SuiteData.repo()
-	Weather.forget()
 
 
 ## A test that sets its own road speeds may have built the graph with them.
 func after_each() -> void:
 	if _own_roads:
-		RoadGraph.forget()
 		_own_roads = false
-
-
-func after_all() -> void:
-	RoadGraph.forget()
 
 
 func _skies(kind: String) -> void:

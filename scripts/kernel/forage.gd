@@ -14,23 +14,13 @@ const NONE := "none"
 ## The laws that thin a column's yield (balance forage_protect_cut_permille each).
 const PROTECT_LAWS: Array[String] = ["protect_church", "protect_women"]
 
-## repo instance id -> {province: food units}; tests build a repo per test.
-static var cache: Dictionary = {}
-
-
-## Drop the cached food counts (a test that rewrites the production table).
-static func forget() -> void:
-	cache.clear()
-
 
 ## Food units a province's burgs produce a month, whole.
 static func food_units(repo: DataRepository, province: String) -> int:
-	var key := repo.get_instance_id()
-	if not cache.has(key):
-		if cache.size() >= 4:
-			cache.erase(cache.keys()[0])
-		cache[key] = _count(repo)
-	return int((cache[key] as Dictionary).get(province, 0))
+	var kept := repo.derived_cache.bucket(&"forage")
+	if not kept.has("food"):
+		kept["food"] = _count(repo)
+	return int((kept["food"] as Dictionary).get(province, 0))
 
 
 static func _count(repo: DataRepository) -> Dictionary:

@@ -9,25 +9,19 @@ extends RefCounted
 ## buildings, focus and ledger figures, and the tick. Iteration is by good
 ## code, ascending, so a line is the same integers on every machine.
 
-## "repo id|good" -> PackedInt32Array, index tick -> per-mille growth.
-static var _growth: Dictionary = {}
-
-static func forget() -> void:
-	_growth.clear()
-
 ## A good's growth index at a tick, per mille: 1000 at tick 0, compounding
 ## growth_permille a month in INTEGERS (next = round(prev x (1000 + g) /
 ## 1000)), tabulated once per good as ticks pass. Integer, so a save ticks
 ## to the same numbers on every machine (invariant 2).
 static func growth_index(repo: DataRepository, good: String, tick: int) -> int:
 	var g := repo.goods_economy_of(good).growth_permille
-	var key := "%d|%s" % [repo.get_instance_id(), good]
-	var table: PackedInt32Array = _growth.get(key, PackedInt32Array([1000]))
+	var kept := repo.derived_cache.bucket(&"manor_economy")   # good -> its growth, tick by tick
+	var table: PackedInt32Array = kept.get(good, PackedInt32Array([1000]))
 	while table.size() <= tick:
 		var prev := table[table.size() - 1]
 		@warning_ignore("integer_division")  # whole per-mille, rounded half up (invariant 11)
 		table.append((prev * (1000 + g) + 500) / 1000)
-	_growth[key] = table
+	kept[good] = table
 	return table[maxi(tick, 0)]
 
 ## What the chief good yields this month: {good, units} — people / 1000 x

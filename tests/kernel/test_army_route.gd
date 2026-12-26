@@ -14,7 +14,6 @@ func before_all() -> void:
 	SuiteData.no_clearance(repo)
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
-	Weather.forget()
 
 
 func _marcher() -> Unit:

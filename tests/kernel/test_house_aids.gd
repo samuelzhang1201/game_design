@@ -115,9 +115,9 @@ func test_an_aid_the_ledger_refuses_costs_the_houses_nothing() -> void:
 	_rich_houses()
 	var family: String = HouseContract.houses(data, s)[0]
 	var purse := HouseContract.purse_of(s, family)
-	data.schema_cache["metrics.treasury"] = null
+	data.derived_cache.bucket(&"world_ledger")["metrics.treasury"] = null
 	assert_eq(HouseContract.ask_aid(data, s, "knight"), 0)
-	data.schema_cache.erase("metrics.treasury")
+	data.derived_cache.bucket(&"world_ledger").erase("metrics.treasury")
 	assert_eq(HouseContract.purse_of(s, family), purse)
 
 func test_the_knighting_is_refused_before_act_two() -> void:

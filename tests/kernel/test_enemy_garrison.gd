@@ -16,7 +16,6 @@ var garrison: String
 
 func before_each() -> void:
 	repo = SuiteData.open_country(Play.open_on_invasion(SuiteData.repo()))
-	Weather.forget()
 	repo.balance["ai_target_reach_km"] = 1000.0
 	for role: String in repo.ai_doctrines:
 		repo.ai_doctrines[role].hold_days = 0

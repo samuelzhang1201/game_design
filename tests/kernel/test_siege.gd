@@ -20,7 +20,6 @@ var repo: DataRepository
 
 func before_each() -> void:
 	repo = Play.open_on_invasion(SuiteData.repo())
-	Weather.forget()
 
 
 ## --- helpers ----------------------------------------------------------------
@@ -1377,7 +1376,6 @@ func test_a_strongly_held_walled_town_outlasts_the_besiegers_supplies() -> void:
 		_day(probe_engine, probe)
 	var town := String(probe.ai_hosts[_host("main")].target_id)
 	repo.burgs[town].features = ["walls", "citadel"]
-	ArmyTerrain.forget_grids()
 	var r := _invaded(engine, 3, false)
 	var s: GameState = r[0]
 	assert_eq(String(r[1]), town, "the same town")

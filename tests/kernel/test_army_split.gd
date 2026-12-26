@@ -203,7 +203,7 @@ func test_the_seat_goes_to_the_most_infantry() -> void:
 
 
 func test_deterministic_and_copied() -> void:
-	ArmySplit.forget()  # so _make runs again, not the cached split
+	repo.derived_cache.drop(&"army_split")  # so _make runs again, not the cached split
 	var again := ArmySplit.split(repo)
 	assert_eq(JSON.stringify([StateRecord.save_table(again.roster), again.seats], "", true),
 		JSON.stringify([StateRecord.save_table(split.roster), split.seats], "", true))

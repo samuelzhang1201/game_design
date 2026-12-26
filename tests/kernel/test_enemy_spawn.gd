@@ -15,7 +15,6 @@ func before_all() -> void:
 	repo = SuiteData.flat_ground(Play.open_on_invasion(SuiteData.repo()))
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
-	Weather.forget()
 
 
 func before_each() -> void:

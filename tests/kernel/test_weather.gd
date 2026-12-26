@@ -8,7 +8,6 @@ var repo: DataRepository
 
 func before_each() -> void:
 	repo = SuiteData.repo()
-	Weather.forget()
 
 
 func _a_province() -> String:

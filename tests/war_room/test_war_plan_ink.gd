@@ -13,7 +13,6 @@ const TEX := 1400   # 1 texture px per table mm on a 1.4 m table
 func before_each() -> void:
 	repo = SuiteData.repo()
 	state = SuiteData.campaign(repo, 42)
-	WarSheets.forget()
 	sheet = WarSheets.series(repo)[0]
 
 

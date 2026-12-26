@@ -32,7 +32,7 @@ func _init(share: FrameShare = null) -> void:
 
 ## Gives `mat` the picture under `key` for `repo`: the one already painted, else
 ## by `hang` what `painter` (-> Image, called on a thread) makes of it. Pictures
-## painted before the last DataRepository.forget_derived are dropped (the kernel
+## painted before DataRepository.derived_generation moved are dropped (the kernel
 ## bumps a counter and names no class out here).
 func paint(mat: StandardMaterial3D, repo: DataRepository, key: Array, painter: Callable) -> void:
 	if __generation != DataRepository.derived_generation:

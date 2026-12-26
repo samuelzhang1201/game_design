@@ -10,12 +10,6 @@ extends RefCounted
 ## named. Pure and cached per repository. Up to war_tray_max cells held by
 ## the war markers are laid as ONE sheet (`union`).
 
-static var _cache: Dictionary = {}
-
-
-static func forget() -> void:
-	_cache.clear()
-
 
 ## Pack px per unit of the pack's own measure (map_info distance_scale is
 ## units per px), so the war_* sizes are in the measure the scale bar reads.
@@ -40,9 +34,9 @@ static func id_of(col: int, row: int) -> String:
 
 
 static func series(repo: DataRepository) -> Array:
-	var key := repo.get_instance_id()
-	if _cache.has(key):
-		return _cache[key]
+	var kept := repo.derived_cache.bucket(&"war_sheets")
+	if kept.has("series"):
+		return kept["series"]
 	var deg := repo.bal("war_sheet_deg")
 	var collar := repo.bal("war_sheet_collar_km") * px_per_unit(repo)
 	var tallies: Dictionary = {}   # Vector2i cell -> {kingdom: count}
@@ -66,7 +60,7 @@ static func series(repo: DataRepository) -> Array:
 		out.append({"index": out.size(), "id": id_of(at.x, at.y), "kingdom": best,
 			"name": repo.realm_label(best),
 			"cell": cell, "rect": cell.grow(collar), "col": at.x, "row": at.y})
-	_cache[key] = out
+	kept["series"] = out
 	return out
 
 

@@ -24,21 +24,11 @@ var s: GameState
 var realm: String
 
 
-func before_all() -> void:
-	RoadGraph.forget()
-
-
-func after_all() -> void:
-	RoadGraph.forget()
-	Weather.forget()
-
-
 func before_each() -> void:
 	repo = SuiteData.repo()
 	s = SuiteData.campaign(repo, 42)
 	realm = repo.resolve_realm("player_realm")
 	s.metrics["treasury"] = 5000.0
-	Weather.forget()
 
 
 func _land_units(state: GameState = s) -> Array:
@@ -191,7 +181,6 @@ func test_pace_follows_truce_days() -> void:
 	repo = SuiteData.no_clearance(SuiteData.flat_ground(SuiteData.repo()))
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
-	Weather.forget()
 	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 42))
 	var code := _another_unit("")
 	var reg := Units.row(repo, code, s)

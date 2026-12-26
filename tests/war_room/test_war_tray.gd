@@ -14,7 +14,7 @@ func before_all() -> void:
 
 
 func after_each() -> void:
-	MarchPath.forget()
+	repo.derived_cache.drop(&"march_path")   # the file shares one repository
 
 
 ## A hand-made chart: sheets 0..8 on a 3 x 3 block of cells from (4, 4), and
@@ -225,7 +225,7 @@ func test_a_union_leaves_out_the_lower_towns_names() -> void:
 ## The view with four authored markers (the test's own nodes): a toss onto a
 ## neighbour lays both cells as one; an edge arrow moves both and never adds one.
 func test_the_view_lays_the_held_cells_and_its_arrows_move_every_marker() -> void:
-	WarSheets.forget()
+	repo.derived_cache.drop(&"war_sheets")
 	var state := SuiteData.campaign(repo, 42)
 	var view: WarRoomView = load("res://scenes/war_room/war_room.tscn").instantiate()
 	view.set_anchors_preset(Control.PRESET_TOP_LEFT)

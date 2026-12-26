@@ -9,17 +9,8 @@ var repo: DataRepository
 ## The pack's road graph is cached by map id and every test's repository
 ## carries the same routes and road speeds, so it is built once per script
 ## (and forgotten around it, so no other script's graph is read).
-func before_all() -> void:
-	RoadGraph.forget()
-
-
 func before_each() -> void:
 	repo = SuiteData.repo()
-	Weather.forget()
-
-
-func after_all() -> void:
-	RoadGraph.forget()
 
 
 func _code() -> String:
@@ -91,7 +82,6 @@ func test_a_warrants_courier_says_what_it_commands() -> void:
 func test_the_weather_reads_short_on_his_card() -> void:
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 0, "rain": 1, "mud": 0, "snow": 0, "blizzard": 0}
-	Weather.forget()
 	var s := SuiteData.campaign(repo, 7)
 	var c := CourierSystem.dispatch(repo, s, "ordinary", _code(), CourierOrder.March.new(Vector2i(0, 0)))
 	var card := CourierCard.card(repo, s, c.id)

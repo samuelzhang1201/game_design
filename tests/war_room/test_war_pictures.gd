@@ -46,7 +46,7 @@ func test_a_picture_is_painted_once_for_a_repository() -> void:
 	assert_not_null(first.albedo_texture)
 	assert_same(second.albedo_texture, first.albedo_texture, "shared")
 	assert_eq(painted[0], 1)
-	DataRepository.forget_derived()
+	repo.forget_derived()
 	pictures.paint(second, repo, [&"test", 1], paint)
 	pictures.hang()
 	assert_eq(painted[0], 2, "painted again once what is derived was forgotten")

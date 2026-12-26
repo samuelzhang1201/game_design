@@ -22,7 +22,7 @@ func test_rejected_campaign_preserves_the_existing_reign() -> void:
 	var previous: GameState = session.kernel.state
 	session.kernel.campaign_maker = CampaignFactory.new_campaign
 	session.kernel.data.balance["army_living_cap_men"] = 0
-	ArmySplit.forget()
+	session.kernel.data.derived_cache.drop(&"army_split")
 	assert_eq(session.run(&"start_campaign", [44]), Kernel.Result.CAMPAIGN_INVALID)
 	assert_same(session.kernel.state, previous, "an invalid army configuration must not replace the current campaign")
 	assert_false(session.kernel.last_error_detail.is_empty(), "player can see why creation failed")

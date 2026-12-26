@@ -8,17 +8,8 @@ const Play := preload("res://tests/invasion_play.gd")
 var repo: DataRepository
 
 
-func before_all() -> void:
-	RoadGraph.forget()
-
-
 func before_each() -> void:
 	repo = SuiteData.repo()
-	Weather.forget()
-
-
-func after_all() -> void:
-	RoadGraph.forget()
 
 
 func _mine() -> String:

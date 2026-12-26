@@ -157,9 +157,8 @@ each column is in, and answers what its readers would work out from it (`Burg.wo
 
 A test that changes a row changes its own: `SuiteData.repo()` copies the objects too.
 
-The repository is read-only during play. Its fields ending in `_cache` are memos
-(`commander_order_cache`, `schema_cache`, ...), filled on first use; tests skip them
-when hashing a repository.
+The repository is read-only during play, but for `derived_cache`: what the rules work out
+from the tables, filled on first use (§4.1). Tests skip it when they hash or copy a repository.
 
 ## 3. The state: `GameState`
 
@@ -383,14 +382,27 @@ Derived indexes are never saved and are rebuilt when stale:
   `added` / `removed` after each write; rebuilt when the table object or its size
   changes; a commit takes the work's along with its table. `cohorts_of` re-checks each id, so it
   never returns a cohort that no longer holds the person.
-- `MilitaryCommanders.__order`: a realm's officers in pick order, memoised in
-  `repo.commander_order_cache`.
 - `Hazards` cell index, keyed by the state object and `state.hazards_rev`.
 - `BattleContacts.contact_scan`: per-scan bounds and distances for contact detection.
 
-### 4.1 State caches and static state
+### 4.1 Caches and static state
 
-What a subsystem derives from a state and keeps between reads lives on that state:
+What a rule works out and keeps between reads lives on what it was worked out from, in named
+buckets (`DerivedCache`): never saved, never read as truth, gone with its owner. No rule holds a
+static cache, so nobody has to be named to be told to forget.
+
+**From the tables: `repo.derived_cache`.** `repo.derived_cache.bucket(&"weather")`. It is emptied in
+one place, `DataRepository.forget_derived`, when a map is loaded (`MapPackLoader.load_map`); a
+key names only what may change without that (a balance value a test tunes). The owners:
+`MapEconomy`, `MapManors` (with `ManorFocus`), `ManorEconomy`, `MarketSystem`, `Elevation`,
+`Weather`, `RoadGraph`, `MarchPath`, `ArmyTerrain`, `ArmySplit`, `EnemyTargets`, `Forage`, `LawEffects`,
+`WorldLedger` (a path's schema row), `MilitaryCommanders` (a realm's officers in pick order),
+`WarSheets`, `WarEconomy`.
+Asking for a bucket may write it, so a cache is asked only on the thread that made it, and
+`bucket` asserts it. A `FrameLabour` may read the repository's tables; what it needs of the
+cache it asks for as it is made, on the main thread, and takes along.
+
+**From a state.** What a subsystem derives from a state lives on that state:
 `state.cache`, a `StateCache` of named buckets (`StateCache.of(state, &"owner")`, a
 throwaway bucket when there is no state). Never saved, never read as truth. A copy's
 starts empty; `StateTx.begin` shares the live state's with `work`, so a command reads
@@ -405,8 +417,9 @@ house's manors, a province's people, who controls a province, the crown's provin
 `MarchGround` (the units that can hold ground).
 
 A `static var` is process-wide, so it never holds what depends on a campaign's
-state. It may hold data derived only from the repository or the map pack and keyed
-by it, loaded assets and memos of pure functions, process switches and test seams,
+state. In the kernel it holds nothing worked out from the tables either. It may hold, outside
+the kernel, data derived only from the repository or the map pack and keyed
+by it or by `DataRepository.derived_generation`, loaded assets and memos of pure functions, process switches and test seams,
 instrumentation, a static loader's last error, or the scope of one call
 (`LedgerResolvers._memo`). `tests/kernel/test_static_state.gd`
 lists every one under `scripts/` with its reason; a new one fails until listed. A

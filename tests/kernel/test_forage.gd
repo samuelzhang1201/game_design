@@ -12,7 +12,6 @@ var prov: String
 func before_each() -> void:
 	repo = SuiteData.repo()
 	state = SuiteData.campaign(repo, 11)
-	Forage.forget()
 	repo.balance["forage_supply_per_food_unit"] = 30.0
 	repo.balance["forage_summer_permille"] = 1000.0
 	repo.balance["forage_share_permille"] = 1000.0
@@ -27,10 +26,6 @@ func before_each() -> void:
 	assert_eq(Calendar.season_of_day(state.absolute_day()), "summer")
 
 
-func after_each() -> void:
-	Forage.forget()
-
-
 func test_food_units_counts_only_food_tagged() -> void:
 	var burg := H.burg_of(repo, prov)
 	var other_food := ""
@@ -43,19 +38,19 @@ func test_food_units_counts_only_food_tagged() -> void:
 	assert_ne(other_food, "")
 	var before := Forage.food_units(repo, prov)
 	H.put_output(repo, burg, other_food, 7)
-	Forage.forget()
+	repo.derived_cache.drop(&"forage")
 	assert_eq(Forage.food_units(repo, prov), before + 7)
 	var other := H.other_good(repo)
 	H.put_output(repo, burg, other, 5)
-	Forage.forget()
+	repo.derived_cache.drop(&"forage")
 	assert_eq(Forage.food_units(repo, prov), before + 7)
 
 
 func test_load_map_forgets_the_food_counts() -> void:
 	assert_eq(Forage.food_units(repo, prov), 9)
-	assert_false(Forage.cache.is_empty())
+	assert_false(repo.derived_cache.bucket(&"forage").is_empty())
 	assert_true(MapPackLoader.load_map(repo, repo.map_id))
-	assert_true(Forage.cache.is_empty(), "a new pack's production is counted afresh")
+	assert_true(repo.derived_cache.bucket(&"forage").is_empty(), "a new pack's production is counted afresh")
 
 
 func test_monthly_capacity_by_season() -> void:

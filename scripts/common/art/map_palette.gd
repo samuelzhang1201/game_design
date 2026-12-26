@@ -36,7 +36,7 @@ static func forget_colors() -> void:
 ## The DataRepository.derived_generation these caches were filled under.
 static var __generation: int = -1
 
-## Drop the caches when DataRepository.forget_derived has run since they were
+## Drop the caches when a repository forgot what was derived from it since they were
 ## filled (the kernel bumps a counter and names no class out here).
 static func __sync() -> void:
 	if __generation != DataRepository.derived_generation:

@@ -13,11 +13,10 @@ func before_all() -> void:
 	repo.balance["army_march_grid_px"] = 4   # flat_ground walks straight; this file is the detour
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
-	Weather.forget()
 
 
 func after_each() -> void:
-	MarchPath.forget()
+	repo.derived_cache.drop(&"march_path")   # the file shares one repository
 
 
 ## `cols` x `rows` cells of 1 km, every cell `ground` but those in `walls`.

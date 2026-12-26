@@ -12,20 +12,11 @@ var repo: DataRepository
 ## carries the same routes and road speeds (this script's own, set below),
 ## so it is built once per script
 ## (and forgotten around it, so no other script's graph is read).
-func before_all() -> void:
-	RoadGraph.forget()
-
-
 func before_each() -> void:
 	repo = SuiteData.flat_ground(SuiteData.repo())
-	Weather.forget()
 	repo.road_speed = {"road": 1000, "trail": 800, "offroad": 500, "sea": 625,
 		"tier_plains": 1000, "tier_hills": 1000, "tier_mountains": 1000, "tier_peak": 1000}
 	_skies("clear")
-
-
-func after_all() -> void:
-	RoadGraph.forget()
 
 
 func _skies(kind: String) -> void:

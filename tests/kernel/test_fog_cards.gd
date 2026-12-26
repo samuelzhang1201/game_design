@@ -187,7 +187,6 @@ func test_dev_mode_lifts_the_fog() -> void:
 ## report — which carries the TOWN's own people as its own estimate — and
 ## the town card reads that, never the manor's people.
 func test_a_spy_sent_to_a_town_answers_its_card() -> void:
-	RoadGraph.forget()
 	var s := SuiteData.campaign(repo, 7)
 	var actions := ActionSystem.new(repo)
 	var realm := repo.resolve_realm("player_realm")

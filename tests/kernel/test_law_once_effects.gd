@@ -21,19 +21,10 @@ var s: GameState
 var realm: String
 
 
-func before_all() -> void:
-	RoadGraph.forget()
-
-
-func after_all() -> void:
-	RoadGraph.forget()
-
-
 func before_each() -> void:
 	repo = SuiteData.repo()
 	s = SuiteData.campaign(repo, 42)
 	realm = repo.resolve_realm("player_realm")
-	Weather.forget()
 	s.recent_outcomes = []
 
 

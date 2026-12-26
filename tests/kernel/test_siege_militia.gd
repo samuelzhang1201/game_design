@@ -12,7 +12,6 @@ var repo: DataRepository
 
 func before_each() -> void:
 	repo = SuiteData.repo()
-	Weather.forget()
 
 
 ## --- helpers ----------------------------------------------------------------
@@ -383,7 +382,7 @@ func test_the_letter_of_a_declined_contact_knows_the_militia() -> void:
 	closed.fill(MarchPath.WATER)
 	MarchPath.use(repo, MarchPath.build(repo, 500, 500, 10000, closed))   # no ground to draw up on
 	assert_false(BattleContacts.start_battle(repo, s, f.unit, code, "", events))
-	MarchPath.forget()
+	repo.derived_cache.drop(&"march_path")
 	assert_eq(String(events[0]["kind"]), "declined")
 	s.sieges.erase(f.id)
 	TownMilitia.stand_down(repo, s)

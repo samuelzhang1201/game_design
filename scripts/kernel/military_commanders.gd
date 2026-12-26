@@ -76,17 +76,17 @@ static func pick(repo: DataRepository, state: GameState, realm: String, arm: Str
 	return ""
 
 ## Every officer of `realm` qualified for `arm`, in pick's order. The order is total
-## (ties end on the id), so leaving the taken out afterwards keeps it.
+## (ties end on the id), so leaving the taken out afterwards keeps it. Kept on the
+## repository: sorting the pool on every pick was most of a new campaign's officer appointments.
 static func __order(repo: DataRepository, realm: String, arm: String) -> Array[String]:
-	var cache := repo.commander_order_cache
+	var kept := repo.derived_cache.bucket(&"military_commanders")
 	var bindings := hash(repo.realm_bindings)
-	if cache.is_empty() or not is_same(cache["commissions"], repo.commissions) \
-			or int(cache["size"]) != repo.commissions.size() or int(cache["bindings"]) != bindings:
-		cache = {"commissions": repo.commissions, "size": repo.commissions.size(), "bindings": bindings, "orders": {}}
-		repo.commander_order_cache = cache
+	if kept.is_empty() or not is_same(kept["commissions"], repo.commissions) \
+			or int(kept["size"]) != repo.commissions.size() or int(kept["bindings"]) != bindings:
+		kept.merge({"commissions": repo.commissions, "size": repo.commissions.size(), "bindings": bindings, "orders": {}}, true)
 	var key := realm + "|" + arm
-	if cache["orders"].has(key):
-		return cache["orders"][key]
+	if kept["orders"].has(key):
+		return kept["orders"][key]
 	var candidates: Array[String] = []
 	for id in repo.commissions:
 		if repo.resolve_realm(repo.commissions[id].realm_slot) == realm and arm in repo.commissions[id].arms:
@@ -99,7 +99,7 @@ static func __order(repo: DataRepository, realm: String, arm: String) -> Array[S
 		if ac.arms.size() != bc.arms.size():
 			return ac.arms.size() < bc.arms.size()
 		return a < b if ac.priority == bc.priority else ac.priority < bc.priority)
-	cache["orders"][key] = candidates
+	kept["orders"][key] = candidates
 	return candidates
 
 ## Everyone who holds or has held a personnel place, or a command: none of them is free to be

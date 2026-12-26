@@ -9,14 +9,6 @@ extends RefCounted
 
 const CLEAR := "clear"
 
-static var _tiers: Dictionary = {}
-static var _tiers_map := ""
-
-
-static func forget() -> void:
-	_tiers = {}
-	_tiers_map = ""
-
 
 ## The spell a day falls in: whole spells of weather_spell_days from day 1.
 static func spell_of(repo: DataRepository, abs_day: int) -> int:
@@ -27,11 +19,9 @@ static func spell_of(repo: DataRepository, abs_day: int) -> int:
 ## A province's height tier: its seat's cell, else its first manor's; plains
 ## when it has neither. Cached per pack.
 static func tier_of_province(repo: DataRepository, province: String) -> String:
-	if _tiers_map != repo.map_id:
-		_tiers = {}
-		_tiers_map = repo.map_id
-	if _tiers.has(province):
-		return _tiers[province]
+	var kept := repo.derived_cache.bucket(&"weather")   # province -> its tier
+	if kept.has(province):
+		return kept[province]
 	var cell := -1
 	var seat: Burg = repo.burgs.get(repo.provinces[province].capital_burg) if repo.provinces.has(province) else null
 	if seat != null:
@@ -42,7 +32,7 @@ static func tier_of_province(repo: DataRepository, province: String) -> String:
 	var tier := "plains"
 	if repo.cells.has(cell):
 		tier = Elevation.tier_of(repo, float(repo.cells[cell]["height"])).tier
-	_tiers[province] = tier
+	kept[province] = tier
 	return tier
 
 

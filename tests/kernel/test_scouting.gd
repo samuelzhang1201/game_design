@@ -26,7 +26,6 @@ func before_each() -> void:
 	repo = SuiteData.open_country(SuiteData.repo())
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
-	Weather.forget()
 	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 11))
 	s.tick = 1
 	s.day = 5

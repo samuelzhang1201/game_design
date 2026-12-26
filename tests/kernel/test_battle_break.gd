@@ -14,7 +14,6 @@ func before_each() -> void:
 	for stance: StanceRule in repo.battle_stances.values():
 		stance.retreat_odds_permille = 0
 	repo.balance["battle_variance_permille"] = 0
-	Weather.forget()
 
 
 ## A field battle of `ours` of the crown's (they hold) against `theirs` (they attack), each a body of

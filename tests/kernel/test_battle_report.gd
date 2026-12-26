@@ -12,7 +12,6 @@ var repo: DataRepository
 
 func before_each() -> void:
 	repo = SuiteData.open_country(Play.open_on_invasion(SuiteData.repo()))
-	Weather.forget()
 
 
 ## The player's land units of 400 men or more, in code order.
