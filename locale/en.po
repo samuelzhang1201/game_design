@@ -203,6 +203,9 @@ msgstr "The commander was called to a seat at the council"
 msgid "army.personnel.desertion"
 msgstr "Desertion into civilian life: {regiment}"
 
+msgid "army.personnel.exiled"
+msgstr "The king sent them into exile"
+
 msgid "army.personnel.forage_harassment"
 msgstr "Foraging harassment: {regiment}"
 
@@ -1683,6 +1686,9 @@ msgstr "FORGIVE THE DUES"
 
 msgid "card.order.dues_press"
 msgstr "PRESS FOR THE DUES"
+
+msgid "card.order.exile"
+msgstr "SEND {character_upper} INTO EXILE"
 
 msgid "card.order.faction_all"
 msgstr "GIVE THEM ALL THEY ASK — {law_label_upper}: {value_word_upper}"
@@ -3718,7 +3724,7 @@ msgid "council.template.outcome_character_investigate.any.0.text"
 msgstr "A name is written on a slip of paper, read once, and put into the fire."
 
 msgid "council.template.outcome_character_punish.any.0.text"
-msgstr "The rebuke lands before the whole court."
+msgstr "By evening the whole court has heard of it."
 
 msgid "council.template.outcome_character_reward.any.0.text"
 msgstr "The court takes careful note of your favour."
@@ -17923,6 +17929,9 @@ msgstr "decreed {law} ({stance} development towards {dev_axis})"
 msgid "opinion.reason.drift"
 msgstr "{label} ({stance}, {axis})"
 
+msgid "opinion.reason.exiled"
+msgstr "sent into exile"
+
 msgid "opinion.reason.faction_conceded"
 msgstr "given what the petition asked for"
 
@@ -17960,6 +17969,9 @@ msgstr "given {flow_lower} to govern"
 
 msgid "opinion.reason.inquired"
 msgstr "the Spymaster's people were caught asking questions"
+
+msgid "opinion.reason.kin_exiled"
+msgstr "you sent {character} into exile"
 
 msgid "opinion.reason.left_for_gold"
 msgstr "{character} left for the king's gold"
@@ -18050,6 +18062,9 @@ msgstr "admires"
 
 msgid "opinion.tie.type.ally"
 msgstr "ally"
+
+msgid "opinion.tie.type.blood_feud"
+msgstr "blood feud"
 
 msgid "opinion.tie.type.envoy"
 msgstr "envoy"
@@ -18715,6 +18730,27 @@ msgstr "The complete transfer cannot fit its treasury account."
 
 msgid "order.refused.prisoner_wrong_payer"
 msgstr "The ransom payer must represent the selected prisoners' original realm."
+
+msgid "order.refused.punish_bad_mode"
+msgstr "A courtier can be reprimanded or sent into exile"
+
+msgid "order.refused.punish_captive"
+msgstr "{character} is the enemy's prisoner"
+
+msgid "order.refused.punish_engaged"
+msgstr "{character} is with {regiment}, which is in a fight. Wait until it is over"
+
+msgid "order.refused.punish_king"
+msgstr "The king cannot punish himself"
+
+msgid "order.refused.punish_no_successor"
+msgstr "Nobody else can be asked to take the {seat_lower}'s seat, and {character} has to keep it"
+
+msgid "order.refused.punish_out_of_reach"
+msgstr "{character} is not at your court"
+
+msgid "order.refused.punish_unsettled"
+msgstr "There is unfinished business between you and {character}, and it has to be settled first"
 
 msgid "order.refused.recruit_already_assembling"
 msgstr "This unit already has a paid assembly in progress."
@@ -19465,6 +19501,15 @@ msgstr "The books on {flow_lower} are in order"
 msgid "outcome.council.caught_skimming"
 msgstr "{character} caught skimming {flow_lower} ({gold} gold)"
 
+msgid "outcome.council.exiled"
+msgstr "{character} is taken to the border, and may not come back"
+
+msgid "outcome.council.feud"
+msgstr "{character}'s kin at court will never forgive it"
+
+msgid "outcome.council.gave_no_reason"
+msgstr "nothing was proved against {character}"
+
 msgid "outcome.council.now_governs"
 msgstr "{character} now governs {flow_lower}"
 
@@ -19473,6 +19518,9 @@ msgstr "what {character} asked for"
 
 msgid "outcome.council.seated"
 msgstr "{character} takes the {seat_lower}'s seat"
+
+msgid "outcome.council.shown_why"
+msgstr "what was proved against {character} was read out"
 
 msgid "outcome.counter.answered"
 msgid_plural "outcome.counter.answered"

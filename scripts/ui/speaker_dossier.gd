@@ -367,7 +367,7 @@ func refresh_inquiry() -> void:
 	var state := host.session.kernel.state
 	var box := host.get_node("%PersonOrders") as Control
 	box.visible = state != null and state.characters.has(__shown_id) \
-		and Inquiries.within_reach(data, state, __shown_id)
+		and FactionSystem.at_kings_court(data, state, __shown_id)
 	if not box.visible:
 		return
 	var order := Inquiries.offer(__shown_id)

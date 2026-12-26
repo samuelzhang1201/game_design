@@ -421,7 +421,7 @@ func test_every_code_word_is_in_the_table() -> void:
 			want.append("order.limit." + narrowed.limit)
 	for row: AuthoredTie in repo.relationships:
 		want.append("opinion.tie.type." + row.rel_type)
-	for kind: String in [Tie.MET, Tie.FRIEND, Tie.RIVAL]:
+	for kind: String in [Tie.MET, Tie.FRIEND, Tie.RIVAL, Tie.FEUD]:
 		if not want.has("opinion.tie.type." + kind):
 			want.append("opinion.tie.type." + kind)
 	# A kind the hazard op can lay is labelled hazard.label.<its id> (Hazards.lay_over_goods).
