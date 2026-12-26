@@ -117,7 +117,7 @@ func __press(what: String) -> void:
 	for offer in Punishments.offers(__who, (state.characters[__who] as Character).is_held()):
 		if __asked_by(offer) == what:
 			await __host.session.ask(&"try_execute", [offer.request])
-	refresh()
+	__host.dossier.reword()   # what they think of the king has moved as well
 
 
 func __order_inquiry() -> void:

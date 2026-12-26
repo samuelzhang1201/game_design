@@ -148,6 +148,7 @@ func test_a_person_goes_to_a_cell_and_out_of_it_from_their_page() -> void:
 	assert_false(__order_button(page, Punishments.IMPRISON).is_visible_in_tree())
 	assert_false(__order_button(page, Punishments.EXILE).is_visible_in_tree())
 	assert_false(__button(page).is_visible_in_tree(), "the Spymaster need not look for him")
+	assert_eq((page.get_node("%OpinionValue") as Label).text, "%+d" % session.kernel.state.characters[ANSEL].opinion)
 	assert_eq(__price(page), "You are holding Ser Ansel Harrow. To let them go costs the crown 1 legitimacy.")
 	__order_button(page, Punishments.FREE).pressed.emit()
 	await wait_process_frames(2)
