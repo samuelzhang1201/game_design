@@ -231,6 +231,9 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 			BattleEnvoys.STEP:
 				facts.append(Missive.Said.new("envoys@%d.%d" % [id, int(state.absolute_day())], Msg.make("letter.label.envoys"),
 					BattleEnvoysView.letter(e, place)))
+			BattleKingsRite.STEP:
+				facts.append(Missive.Said.new("rite@%d.%d" % [id, int(state.absolute_day())], Msg.make("letter.label.rite"),
+					MissiveLog.letter_words("rite_" + String(e["rite"]), {"character": e["man"], "place": place})))
 			"duel":
 				facts.append(Missive.Said.new("duel@%d.%d" % [id, int(state.absolute_day())], Msg.make("letter.label.duel"), _duel_words(e, place)))
 			"round":

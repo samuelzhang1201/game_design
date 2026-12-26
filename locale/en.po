@@ -898,6 +898,21 @@ msgstr "The rear guard gave up the field, left stores behind and lost heart"
 msgid "battle.reason.resume_engagement"
 msgstr "Back into the fight it was in"
 
+msgid "battle.reason.rite_first_blow"
+msgstr "The king's side was on its knees: the enemy has the first blow."
+
+msgid "battle.reason.rite_prayed"
+msgstr "The king knelt and prayed with his men before the battle."
+
+msgid "battle.reason.rite_raised"
+msgstr "The king raised {character} to banneret on the field."
+
+msgid "battle.reason.rite_slighted"
+msgstr "The king raised {character} to banneret and passed over men of as high a name."
+
+msgid "battle.reason.rite_struck"
+msgstr "The king struck before the heralds were back in their lines."
+
 msgid "battle.reason.side_action"
 msgstr "The order in force: {action_lower}"
 
@@ -973,6 +988,9 @@ msgstr "The opposing side"
 
 msgid "battle.report_line"
 msgstr "{title} — {choice}. {reason}"
+
+msgid "battle.rite.refused.honour_bound"
+msgstr "Your knights are bound by their honour: they will not strike an enemy who is not ready."
 
 msgid "battle.stance_next"
 msgstr "{stance_now}, {stance_next} from tomorrow"
@@ -16172,6 +16190,15 @@ msgstr "Rumour from the border"
 msgid "letter.battle.raid_spoils"
 msgstr "{raider_realm}'s beaten host leaves its plunder on the field at {place}: {spoils} in strategic goods come into {player_realm}'s stores."
 
+msgid "letter.battle.rite_pray"
+msgstr "Before the lines met at {place}, the king knelt and prayed with his men."
+
+msgid "letter.battle.rite_raise"
+msgstr "Before the lines met at {place}, the king cut the tails from {character}'s pennon and made him a banneret."
+
+msgid "letter.battle.rite_strike"
+msgstr "At {place} the king gave the word to strike at once, and the enemy was caught unready."
+
 msgid "letter.battle.scout_doing_march"
 msgstr "marching toward the {compass}"
 
@@ -16597,6 +16624,9 @@ msgstr "Report"
 
 msgid "letter.label.result"
 msgstr "Result"
+
+msgid "letter.label.rite"
+msgstr "The king's rite"
 
 msgid "letter.label.scouts"
 msgstr "Scouts"
