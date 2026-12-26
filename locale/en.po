@@ -1396,6 +1396,9 @@ msgstr "Stance"
 msgid "card.field.battle_stance"
 msgstr "Battle stance"
 
+msgid "card.field.besieged_by"
+msgstr "Besieged by"
+
 msgid "card.field.buildings"
 msgstr "Buildings"
 
@@ -1546,6 +1549,18 @@ msgstr "Sells for"
 
 msgid "card.field.serving"
 msgstr "Serving you"
+
+msgid "card.field.siege_days"
+msgstr "For"
+
+msgid "card.field.siege_ladders"
+msgstr "Ladders"
+
+msgid "card.field.siege_walls"
+msgstr "Walls"
+
+msgid "card.field.siege_ways"
+msgstr "Ways in"
 
 msgid "card.field.sighted"
 msgstr "Sighted"
@@ -1925,6 +1940,18 @@ msgstr[1] "{n} serving"
 
 msgid "card.settling"
 msgstr " (settling in, {pct}%)"
+
+msgid "card.siege.days"
+msgstr "{days_as_days}"
+
+msgid "card.siege.ladders"
+msgstr "{percent} per cent made"
+
+msgid "card.siege.ladders_ready"
+msgstr "made"
+
+msgid "card.siege.ways"
+msgstr "{closed} of {ways} closed"
 
 msgid "card.signed"
 msgstr "{figure_signed}"
@@ -5566,6 +5593,9 @@ msgstr "The Ranks"
 
 msgid "data.card_section.realm.label"
 msgstr "The Realm"
+
+msgid "data.card_section.siege.label"
+msgstr "The Siege"
 
 msgid "data.card_section.stores.label"
 msgstr "War Stores"

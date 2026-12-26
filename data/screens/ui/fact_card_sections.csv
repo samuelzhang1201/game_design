@@ -4,6 +4,7 @@ town,The Town,group|type|culture|features|wall,0,burg,"what kind of place a town
 people,The People,population|towns,0,province|burg,
 land,The Land,terrain|area|weather|road|hazard|changed_hands,0,province|burg,
 trade,Trade,production|wealth|treasury,0,province|burg,"what the place makes (its chief goods, art + name + units) and its purses"
+siege,The Siege,besieged_by|siege_days|siege_ways|siege_walls|siege_ladders,0,burg,"a besieged town the crown sees: its own, or one it besieges"
 stores,War Stores,in_store|buys_at|supply_lines|stores_last,0,burg,a realm town's strategic stores
 military,Under Arms,regiments,1,province,"list 1: the value is a list (MapCards.LIST_SEP), one line an item, no label"
 ranks,The Ranks,sighted|last_known_near|army_house|army_total|army|infantry|heavy_infantry|axemen|militia|archers|cavalry|artillery|fleet|army_training|army_strength|battle_stance|army_morale|army_wounded|conduct.row_deserted,0,army,a regiment's stats as named rows like a province's; matched by the stat's label
