@@ -108,7 +108,7 @@ static func offers(repo: DataRepository, state: GameState, news: Missive.SupplyN
 
 
 ## The order that feeds `code`: more from its own town while that line flows, else the nearest town
-## behind it whose road is open. null when there is none, or none is wanted.
+## behind it whose road is open and whose stores feed it for supply_warn_town_days. null when there is none, or none is wanted.
 static func __order_for(repo: DataRepository, state: GameState, code: String) -> OrderOffer:
 	if SupplyLines.home_town(repo, state, code) != "" or not HouseMen.is_kings(repo, state, code):
 		return null
@@ -122,9 +122,12 @@ static func __order_for(repo: DataRepository, state: GameState, code: String) ->
 			return null
 		return __order(code, line.town, most, "letter.order.supply_more")
 	var towns := SupplyLines.mark_ahead(repo, state, code, SupplyLines.eligibility(repo, state, code))
+	var use := ArmyStores.supply_use(repo, Units.row(repo, code, state), state)
 	for town: String in SupplyLines.rear_order(repo, state, code, towns):
 		if not Msg.is_ok(towns[town]):
 			return null
+		if TownStores.days_of_stock(state, town, use) < int(repo.bal("supply_warn_town_days")):
+			continue
 		var road := SupplyLines.road_px(repo, state, code, town)
 		if SupplyLines.siege_cut(repo, state, code, road).is_empty() and SupplyLines.cut_point(repo, state, road).is_empty():
 			return __order(code, town, 1000, "letter.order.supply_regiment")
