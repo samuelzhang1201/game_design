@@ -39,7 +39,7 @@ Each is placed with its rule for a screen switch (`place_overlay`), and `_overla
 
 **The map panel** is `MapScreen`'s: it puts a `Map3DView` in the screen's map panel, feeds it from the session, and connects the panels that open on its signals:
 
-- the fact card (`MapDetailPanel`);
+- the fact card (`MapDetailPanel`); a person's name on it opens their own page over the map (`CharacterDossier`, which `ShellBattles` holds);
 - the hovered country (`CountryPanel`);
 - the regiments' order menu (`ArmyOrderMenu`).
 

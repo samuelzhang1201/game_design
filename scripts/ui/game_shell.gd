@@ -185,6 +185,7 @@ func _make_ledger() -> void:
 	_ledger_screen.closed.connect(sync_map_view)
 	_ledger_screen.ask_requested.connect(tools.on_ledger_ask)
 	_ledger_screen.host_requested.connect(tools.on_ledger_host)
+	_ledger_screen.person_requested.connect(battles.open_character_record)
 	place_overlay(_ledger_screen, func(_s: State) -> void: _ledger_screen.close())
 	get_viewport().size_changed.connect(tools.fit_ledger)
 
@@ -482,6 +483,7 @@ func _switch_to(new_state: State) -> void:
 		screen.military_panel().recruitment_requested.connect(open_recruitment)
 		screen.military_panel().prisoners_requested.connect(battles.open_prisoners)
 		screen.military_panel().battle_reports_requested.connect(battles.open_reports)
+		screen.detail_panel().person_requested.connect(battles.open_character_record)
 		screen.set_military_view(_army_view)
 	sync_map_view()
 	# Overlays stay above screens across swaps: bottom bar, then info and

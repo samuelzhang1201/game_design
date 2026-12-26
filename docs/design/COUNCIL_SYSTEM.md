@@ -283,7 +283,7 @@ Both spend from `order_costs.csv` as every order does: the bargain 2 influence, 
 
 ### The Spymaster's inquiry
 
-`CHARACTER_INVESTIGATE` sets the Spymaster on one person of the king's realm who is at court (`Inquiries`; `GameState.inquiry`). It costs 15 gold, he looks into one person at a time, and four months pass before he can be sent again. It is offered on the page of the person's house, and may be typed for anybody. With the seat empty it is refused, and so are the king and the Spymaster himself; no refusal says what an inquiry would find.
+`CHARACTER_INVESTIGATE` sets the Spymaster on one person of the king's realm who is at court (`Inquiries`; `GameState.inquiry`). It costs 15 gold, he looks into one person at a time, and four months pass before he can be sent again. It is offered on the person's own page, with its price and the day of the letter or why it is refused, and may be typed for anybody. With the seat empty it is refused, and so are the king and the Spymaster himself; no refusal says what an inquiry would find.
 
 After `inquiry_days` (20) he writes. Two rolls are made on that day and not before, so a save holds only whom he looks into and when the letter is due.
 

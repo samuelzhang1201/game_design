@@ -73,7 +73,7 @@ corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
 [node name="CharacterDossier" type="Control" unique_id=1292863644]
-editor_description = "Read-only original character dossier; inherited projection only, no conversation lifecycle or travel."
+editor_description = "A person's record over the map; inherited projection only, no conversation lifecycle or travel. Its one order sets the Spymaster on them."
 visible = false
 layout_mode = 3
 anchors_preset = 0
@@ -412,6 +412,29 @@ theme_override_styles/pressed = SubResource("StyleBoxFlat_tu635")
 theme_override_styles/hover = SubResource("StyleBoxFlat_0ixgi")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_73ewc")
 text = "Wave them on"
+
+[node name="PersonOrders" type="VBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide"]
+unique_name_in_owner = true
+editor_description = "What the king can order about this person, and a line that says what comes of it or why it is refused. Shown for whoever is at his court (SpeakerDossier.refresh_inquiry)."
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="InquiryButton" type="Button" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/PersonOrders"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"CardCommandSmall"
+autowrap_mode = 3
+
+[node name="InquiryNote" type="Label" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/PersonOrders"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_type_variation = &"CardHint"
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="NarrationRightFrame" type="PanelContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody" unique_id=759812131]
 visible = false

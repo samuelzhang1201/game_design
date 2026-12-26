@@ -54,7 +54,7 @@
 - Every piece of land is a **manor** held by a house. Open **MANORS**: the map is coloured by house and the left column lists them. Click a row to find a manor, double-click it for its card, or click the land itself.
 - On the card of your own manor: **BUILD** (paid in civil goods; it takes days and a slot), **HURRY** a building with gold, **WORK** to change its chief good, **SELL**, and the × on a slot to pull a building down. You build only in provinces you control, which means your house holds the most manors there.
 - **BUY** another house's manor from your own purse, in a province you control or one beside it. Land across the border can be bought where it touches the realm, and the crown's treasury pays.
-- A **house's page** says what it thinks of you and why, how rich it is as far as you know, what it owes and what men it has. A house that thinks ill of you withholds part of its dues. **PRESS** takes what it owes and is resented; **FORGIVE** strikes the debt out and is remembered kindly.
+- A **house's page** says what it thinks of you and why, how rich it is as far as you know, what it owes and what men it has. A house that thinks ill of you withholds part of its dues. **PRESS** takes what it owes and is resented; **FORGIVE** strikes the debt out and is remembered kindly. The names of its people at court open their own pages, where you can set the **Spymaster** on them.
 - Short of gold, you can **BORROW** from a house, the guilds or a foreign realm, against land or a town's revenue, or **ASK AN AID** of every house. A loan left unpaid costs you what you pledged.
 
 ## The houses' men

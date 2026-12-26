@@ -21,6 +21,8 @@ signal closed
 ## A regiment's card's THE HOST button: the screen puts the
 ## MilitaryPanel in the left column.
 signal host_requested
+## The name of a person on a card was pressed: the shell opens their page.
+signal person_requested(id: String)
 ## A row of a LEDGER instance list was chosen (show_list).
 signal list_row_chosen(id: String)
 ## An army's SELECT ARMY: the map selects these units.
@@ -292,10 +294,12 @@ func show_faction(faction: String) -> void:
 const PAGE_LINKS := {
 	MapTarget.Kind.HOUSE: ["HouseLink_", "ui.map.card.house_page"],
 	MapTarget.Kind.REALM: ["RealmLink_", "ui.map.card.realm_page"],
-	MapTarget.Kind.FACTION: ["FactionLink_", "ui.map.card.faction_page"]}
+	MapTarget.Kind.FACTION: ["FactionLink_", "ui.map.card.faction_page"],
+	MapTarget.Kind.PERSON: ["PersonLink_", "ui.map.card.person_page"]}
 
 
-## A value that names a house, a realm or a faction and opens its page: a button in the
+## A value that names a house, a realm, a faction or a person and opens its page (a person's
+## stands over the map, and the card stays): a button in the
 ## value's place, with no face but a line under it (CardLink), ellipsising within the
 ## fixed column; its tooltip says the fact (`tip`, else the text) and what a click does.
 ## `code` is the fact's.
@@ -313,6 +317,9 @@ func page_link(code: String, text: String, page: MapTarget, tip := "") -> Button
 	b.theme_type_variation = &"CardLink"
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(func() -> void:
+		if page.kind == MapTarget.Kind.PERSON:
+			person_requested.emit(page.code)
+			return
 		show_page(page)
 		_scroll.scroll_vertical = 0)   # the new page from its top, however far down the link stood
 	return b
@@ -528,7 +535,8 @@ func _fill_orders(card: FactCard) -> void:
 ## data/screens/ui/fact_card_sections.csv that name this card's kind, each a
 ## CardSection heading over its fields in the table's order; a `list` field's
 ## items one line each with no label; a `sentences` field's rows whole across the
-## column, with no label; the estimates under the
+## column, with no label; a section `at the foot` below the orders and the log
+## (__add_foot); the estimates under the
 ## `intel` heading; a field no row names last, headed by nothing, but one named
 ## by a message is told below the orders (_tell). Each row is
 ## its label (top-aligned, as wide as the card's widest label) and its value,
@@ -541,6 +549,7 @@ func _fill_fields(card: FactCard, facts: Array) -> void:
 		estimates = (card as FactCard.Land).estimates
 	var placed := {}
 	var intel_done := false
+	var foot := {}
 	for sec in data.fact_card_sections:
 		if not sec.cards.has(card.kind):
 			continue
@@ -558,6 +567,9 @@ func _fill_fields(card: FactCard, facts: Array) -> void:
 					mine.append(f)
 					placed[f] = true
 		if mine.is_empty():
+			continue
+		if sec.list == FactCardSection.AT_THE_FOOT:
+			foot[sec] = mine
 			continue
 		var head := _section_head(sec.section, Words.text(data, state, sec.named()))
 		if sec.list == FactCardSection.SENTENCES:   # one a row, the whole of it across the column
@@ -591,6 +603,8 @@ func _fill_fields(card: FactCard, facts: Array) -> void:
 			_fields.add_child(_fact_row(f, card))
 		else:
 			_tell(f)
+	for sec: FactCardSection in foot:
+		__add_foot(sec, foot[sec])
 	if not intel_done:
 		__fill_estimates(estimates)
 	# one label column for the whole card: as wide as its widest label
@@ -738,6 +752,19 @@ func _tell(f: FactCard.Fact) -> void:
 	told.add_child(card_line(__name_of(f), &"CardValue"))
 	told.add_child(card_line(Words.text(session.kernel.data, session.kernel.state, f.text), &"CardTag"))
 	_lines.add_child(told)
+
+
+## A section below the orders and the log, its facts a line each across the column, linked
+## where one leads to a page.
+func __add_foot(sec: FactCardSection, facts: Array) -> void:
+	var data := session.kernel.data
+	var state := session.kernel.state
+	var head := card_line(Words.text(data, state, sec.named()), &"CardSection")
+	head.name = "Section_" + sec.section
+	_lines.add_child(head)
+	for f: FactCard.Fact in facts:
+		var words := Words.text(data, state, f.text)
+		_lines.add_child(page_link(f.leads_to.code, words, f.leads_to) if f.leads_to != null else card_line(words))
 
 
 func _section_head(section: String, title: String) -> Label:
