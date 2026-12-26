@@ -2731,7 +2731,7 @@ msgid "council.template.event_c0_25_open_stores.any.0.text"
 msgstr "Twelve thousand goes down the river road, and the law rides ahead of it. The Brotherhood's carts meet the crown's in the mill yards, and there is some confusion about who is to thank whom. In the end, the Steward hears, they thanked the drivers."
 
 msgid "council.template.event_c0_25_send_half.any.0.text"
-msgstr "Six thousand is unloaded at Mandfow under the eyes of a small woman with a pen. She writes down what came, and then, after thinking about it, who sent it. It is the first time that the crown has been on the list."
+msgstr "Six thousand is unloaded at Mandford under the eyes of a small woman with a pen. She writes down what came, and then, after thinking about it, who sent it. It is the first time that the crown has been on the list."
 
 msgid "council.template.event_c0_25_stop_carts.any.0.text"
 msgstr "The carts are stopped at the bridges, and what was in them goes into the crown's stores under guard. A rider goes to every province to put its tables on the ration. No second letter comes."
@@ -3073,7 +3073,7 @@ msgid "council.template.event_c0_38d_write_it.any.0.text"
 msgstr "It goes into the roll between the lease of a mill and a right of way, and it is four lines long. The clerk asks what he ought to call it, and nobody knows. On the first Monday the Chaplain is sent, and loses, and comes home hoarse, having enjoyed himself more than he will admit."
 
 msgid "council.template.event_c0_38f_ask_him.any.0.text"
-msgstr "He thinks about it for as long as it takes the two of you to cross the yard. There is a bridge, he says. There are the wells at Mandfow. By the time you reach the gate there are eleven things, and he is counting them off on his fingers, and he looks ten years younger."
+msgstr "He thinks about it for as long as it takes the two of you to cross the yard. There is a bridge, he says. There are the wells at Mandford. By the time you reach the gate there are eleven things, and he is counting them off on his fingers, and he looks ten years younger."
 
 msgid "council.template.event_c0_38f_count_stores.any.0.text"
 msgstr "The Steward hands him the keys as if they were hot. He is gone for two days. He comes back grey with dust, and he goes to the market cross and tells them what he saw, to the sack. They have heard the crown's figures before. They have never heard them from somebody whom they believed."
@@ -17326,44 +17326,44 @@ msgid "map.good.wood.label"
 msgstr "Wood"
 
 msgid "map.hazard.bingmorean_fault.label"
-msgstr "Bingmorean Fault"
+msgstr "Belovar Landslip"
 
 msgid "map.hazard.botfordan_avalanche.label"
-msgstr "Botfordan Avalanche"
+msgstr "Bokeley Avalanche"
 
 msgid "map.hazard.fadinginese_renegades.label"
-msgstr "Fadinginese Renegades"
+msgstr "Dubopol Outlaws"
 
 msgid "map.hazard.golden_dropsy.label"
-msgstr "Golden Dropsy"
+msgstr "Yellow Dropsy"
 
 msgid "map.hazard.hinckseytes_eruption.label"
-msgstr "Hinckseytes Eruption"
+msgstr "Schwarzbrunn Eruption"
 
 msgid "map.hazard.mertonan_proselytism.label"
-msgstr "Mertonan Proselytism"
+msgstr "Dunsbury Preaching"
 
 msgid "map.hazard.salsean_fault.label"
-msgstr "Salsean Fault"
+msgstr "Brampley Landslip"
 
 msgid "map.hazard.thatcham_flood.label"
-msgstr "Thatcham Flood"
+msgstr "Virange Flood"
 
 msgid "map.hazard.unknown_plague.label"
-msgstr "Unknown Plague"
+msgstr "Spotted Fever"
 
 msgid "map.hazard.watch_tsunami.label"
-msgstr "Watch Tsunami"
+msgstr "Plavograd Sea Flood"
 
 msgid "map.hazard.watchian_renegades.label"
-msgstr "Watchian Renegades"
+msgstr "Malinsk Outlaws"
 
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "map.hazard.wighamnian_raid.label"
-msgstr "Wighamnian Raid"
+msgstr "Rittershaven Raid"
 
 msgid "map.hazard.wighamnian_revolters.label"
-msgstr "Wighamnian Revolters"
+msgstr "Rothwell Rebels"
 
 msgid "map.province_form.barony"
 msgstr "{name} Barony"
@@ -17374,14 +17374,8 @@ msgstr "{name} Captaincy"
 msgid "map.province_form.clan"
 msgstr "{name} Clan"
 
-msgid "map.province_form.colony"
-msgstr "{name} Colony"
-
 msgid "map.province_form.county"
 msgstr "{name} County"
-
-msgid "map.province_form.department"
-msgstr "{name} Department"
 
 msgid "map.province_form.earldom"
 msgstr "{name} Earldom"
@@ -17389,23 +17383,17 @@ msgstr "{name} Earldom"
 msgid "map.province_form.islands"
 msgstr "{name} Islands"
 
-msgid "map.province_form.land"
-msgstr "{name} Land"
+msgid "map.province_form.landgraviate"
+msgstr "{name} Landgraviate"
 
-msgid "map.province_form.landgrave"
-msgstr "{name} Landgrave"
+msgid "map.province_form.lordship"
+msgstr "{name} Lordship"
 
-msgid "map.province_form.margrave"
-msgstr "{name} Margrave"
-
-msgid "map.province_form.prefecture"
-msgstr "{name} Prefecture"
+msgid "map.province_form.march"
+msgstr "{name} March"
 
 msgid "map.province_form.province"
 msgstr "{name} Province"
-
-msgid "map.province_form.region"
-msgstr "{name} Region"
 
 msgid "map.province_form.republic"
 msgstr "{name} Republic"
@@ -17413,17 +17401,14 @@ msgstr "{name} Republic"
 msgid "map.province_form.shire"
 msgstr "{name} Shire"
 
-msgid "map.province_form.state"
-msgstr "{name} State"
-
-msgid "map.province_form.territory"
-msgstr "{name} Territory"
-
 msgid "map.province_form.tribe"
 msgstr "{name} Tribe"
 
 msgid "map.realm_form.empire"
 msgstr "Empire of {name}"
+
+msgid "map.realm_form.khanate"
+msgstr "Khanate of {name}"
 
 msgid "map.realm_form.kingdom"
 msgstr "Kingdom of {name}"
@@ -21016,7 +21001,7 @@ msgid "ui.scene.panels.march_confirm_panel.body.regiments.regimentproto.line.tex
 msgstr "9 days · 240 supplies"
 
 msgid "ui.scene.panels.march_confirm_panel.body.regiments.regimentproto.pick.text"
-msgstr "1st (Axbrigh) Regiment"
+msgstr "1st (Axbridge) Regiment"
 
 msgid "ui.scene.panels.march_confirm_panel.body.regiments.regimentproto.short.text"
 msgstr "runs 3 days short"
@@ -21280,7 +21265,7 @@ msgid "ui.scene.screens.ledger_screen.top.title.text"
 msgstr "The Ledger of the Realm"
 
 msgid "ui.scene.screens.main_menu.caption.place.text"
-msgstr "Walbover, seat of House Valorin"
+msgstr "Walborough, seat of House Valorin"
 
 msgid "ui.scene.screens.main_menu.caption.when.text"
 msgstr "Spring, the first year of the reign"
@@ -22359,9 +22344,6 @@ msgstr "In {town}"
 
 msgid "war.ground.level"
 msgstr "Level with its ground now"
-
-msgid "war.ground.mark"
-msgstr "{place}, {km} km"
 
 msgid "war.ground.mark_note"
 msgstr "{place}, {km} km — {note}"

@@ -13,7 +13,7 @@ func test_the_slip_sits_below_right_and_flips_at_the_edges() -> void:
 func test_the_lines_become_labels_of_their_kinds() -> void:
 	var slip: WarHoverSlip = load("res://scenes/war_room/war_hover_slip.tscn").instantiate()
 	add_child_autofree(slip)
-	slip.show_lines([{"text": "Knutham (Axbrigh)", "kind": "title"}, {"text": "", "kind": "rule"},
+	slip.show_lines([{"text": "Knutham (Axbridge)", "kind": "title"}, {"text": "", "kind": "rule"},
 		{"text": "Hills · 780 m", "kind": "line"}], Vector2(10, 10), Rect2(0, 0, 800, 600))
 	await wait_process_frames(1)
 	assert_true(slip.visible)

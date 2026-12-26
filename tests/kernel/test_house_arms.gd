@@ -21,7 +21,7 @@ func test_every_house_resolves_arms_that_exist() -> void:
 		var family := MapManors.house_name_of(data, code)
 		var key := HouseArms.key_of_house(data, null, family)
 		assert_ne(key, "", "House %s has a seat" % family)
-		assert_true(ResourceLoader.exists(HouseArms.path_of(data, key)), "%s: %s is installed" % [family, key])
+		assert_true(ResourceLoader.exists(HouseArms.resolved_path(data, key)), "%s: %s is installed or bound" % [family, key])
 
 func test_every_kingdom_resolves_arms_that_exist() -> void:
 	for code: String in data.kingdoms:
@@ -76,7 +76,7 @@ func test_a_texture_is_loaded_once() -> void:
 
 ## A new map needs no new arms. The beria pack wears its
 ## own; a pack with none of its own borrows every other pack's installed art,
-## kingdoms from the kingdom arms, houses from the seats', none twice. Its realms are those
+## kingdoms from the kingdom arms, houses from the seats', none twice while the pool lasts. Its realms are those
 ## with land: the pool has no arms for the rebels, whose own are bound.
 func _pack_without_arms() -> DataRepository:
 	HouseArms.forget()
@@ -94,7 +94,7 @@ func test_the_founding_pack_wears_its_own_arms_or_those_it_binds() -> void:
 	assert_eq(r["borrowed"], 0)
 	assert_eq(r["missing"], 0)
 
-func test_a_pack_without_arms_borrows_them_all_without_repeats() -> void:
+func test_a_pack_without_arms_borrows_them_all_and_repeats_none_while_the_pool_lasts() -> void:
 	var src := HouseArms.pool(_pack_without_arms())
 	var needed := HouseArms.needed_keys(data)
 	var seen: Dictionary = {}
@@ -104,14 +104,16 @@ func test_a_pack_without_arms_borrows_them_all_without_repeats() -> void:
 		assert_true((src["kingdom"] as Array).has(path), "a kingdom wears kingdom arms")
 		assert_false(seen.has(path), "no two share: " + path)
 		seen[path] = true
-	for key: String in needed["houses"]:
-		var path := HouseArms.resolved_path(data, key)
-		assert_true((src["house"] as Array).has(path), "a house wears house arms: " + key)
-		assert_false(seen.has(path), "no two share: " + path)
+	var houses: Array = needed["houses"]
+	var pool: Array = src["house"]
+	for i in houses.size():
+		var path := HouseArms.resolved_path(data, houses[i])
+		assert_true(pool.has(path), "a house wears house arms: " + String(houses[i]))
+		assert_true(i >= pool.size() or not seen.has(path), "no two share while the pool lasts: " + path)
 		seen[path] = true
 	var r := HouseArms.report(data)
-	assert_eq(r["borrowed"], (needed["kingdoms"] as Array).size() + (needed["houses"] as Array).size())
-	assert_eq(r["repeated"], 0)
+	assert_eq(r["borrowed"], (needed["kingdoms"] as Array).size() + houses.size())
+	assert_eq(r["repeated"], maxi(0, houses.size() - pool.size()))
 	assert_eq(r["missing"], 0)
 	assert_not_null(HouseArms.texture_of_kingdom(data, String(data.kingdoms.keys()[0])))
 

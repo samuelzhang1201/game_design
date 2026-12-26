@@ -289,7 +289,7 @@ The chapter is the tutorial, so it teaches the laws. They are woven into existin
 
 | Act | Beat | Law | How |
 |---|---|---|---|
-| I | **C0-07 The Hungry Gap** *(built)* — the laws tutorial | grain policy (`grain_ration`: market / ration / release) | The three choices are this law's three values: send the relief = release, sell = market, shut the stores = ration. Each **decrees** it (by courier, §7.1); the answer's outcome says how many couriers ride and for how long, and the law takes effect in Bineterston when its courier gets there. The law brings its own contentment and goods with it, so the choice's own contentment is smaller by as much. The beat teaches that a law rides by courier. |
+| I | **C0-07 The Hungry Gap** *(built)* — the laws tutorial | grain policy (`grain_ration`: market / ration / release) | The three choices are this law's three values: send the relief = release, sell = market, shut the stores = ration. Each **decrees** it (by courier, §7.1); the answer's outcome says how many couriers ride and for how long, and the law takes effect in Binton when its courier gets there. The law brings its own contentment and goods with it, so the choice's own contentment is smaller by as much. The beat teaches that a law rides by courier. |
 | I | C0-04S / C0-08S (Cassian held, Cassian tried) *(built)* | severity of justice (`justice_severity`) | The beats read the decreed law: at severity 4 or 5 (*tune*) the answer that holds or tries him gives way to one *by the law*, which surprises nobody at court (less unrest, no legitimacy lost) and costs more contentment. Both lead to the same place. Teaches that a law is standing state that events read. |
 | I | C0-06 / C0-06P and the months after *(built)* | tax rate | As the bond is written down, the Steward says that the first figure need not wait on the valley: the rate of the tax is a law, and the laws are the king's to give. It points at the LAWS screen — the player's first free use of it. |
 | II | **C0-23 The Formal Petition** *(built)* | tax rate or church policy | Tomas's demand is a named law change; conceding is decreeing it yourself. |
@@ -375,7 +375,7 @@ PRD §6's order stands; this is the content its steps deliver.
 - the foray never besieges or holds a town, for several seeds with no order given, and is gone before C0-07;
 - each row of §4.1's table, from a state built for it;
 - the knife is answered on every path that saw it, and never mentioned on one that did not;
-- C0-07's decree reaches Bineterston by courier before the harvest on every path;
+- C0-07's decree reaches Binton by courier before the harvest on every path;
 - each twist both ways: the chest found and not found; Nora told, buried, shamed; Nora defecting and staying;
 - no path loses the chapter on Nora's defection alone;
 - the balance statements of §3.4;

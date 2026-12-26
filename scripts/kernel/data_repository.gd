@@ -374,8 +374,8 @@ var commands: Dictionary[String, Array] = {}
 ## HouseArms (scripts/common/) turns the value into a path and reads it first.
 var arms_bindings: Dictionary = {}
 ## By cell_id: one named manor per land cell (maps/<id>/political/manors.csv),
-## forged by tools/bake_manors.gd (ManorNames); maps/<id>/manor_name_overrides.csv
-## (cell_id,label), hand-maintained, replaces labels last. MANOR_SYSTEM.md §1.
+## forged by tools/bake_manors.gd (ManorNames); the pack's place_names.csv and
+## place_name_overrides.csv replace the labels. MANOR_SYSTEM.md §1.
 var manors: Dictionary[int, ManorPlace] = {}
 ## manor_code -> cell_id, and lower-cased label -> cell_id, for orders that
 ## name a manor ("buy Ashcombe").

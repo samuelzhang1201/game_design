@@ -7,7 +7,6 @@ var marker_code := ""
 var label := ""
 var type := ""
 var at := Vector2.ZERO   ## in the pack's pixels
-var legend := ""
 
 
 static func of(line: CsvLine) -> MapMarker:
@@ -16,5 +15,4 @@ static func of(line: CsvLine) -> MapMarker:
 	out.label = line.text("label")
 	out.type = line.text("type")
 	out.at = line.point("x", "y")
-	out.legend = line.text("legend")
 	return out

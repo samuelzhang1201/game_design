@@ -204,7 +204,7 @@ func _glyph(unit: String) -> String:
 	var named: ResourceName = session.kernel.data.resource_icons.get(unit)
 	return named.icon if named != null else ""
 
-## "3rd (Stotreso) Regiment" -> "3rd Stotreso".
+## "3rd (Rudograd) Regiment" -> "3rd Rudograd".
 static func short(label: String) -> String:
 	return label.replace(" Regiment", "").replace("(", "").replace(")", "")
 
