@@ -42,7 +42,7 @@ static func of(repo: DataRepository, state: GameState, code: String) -> SiegePag
 	for tactic: String in AiDoctrine.SIEGE_TACTICS:
 		if tactic != SiegeTactics.MINE:
 			page.works.append(Work.new(tactic, SiegeTactics.men_for(repo, state, id, tactic)))
-	page.stands = SiegeLetters.camp_lines(repo, state, rec)
+	page.stands.assign(SiegeLetters.camp_lines(repo, state, rec))
 	for courier in state.couriers:
 		for order in courier.orders:
 			if order is CourierOrder.SiegePlan and order.town == rec.town:
