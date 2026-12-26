@@ -17828,6 +17828,48 @@ msgstr "{raider_realm}'s raiders are stripping {place}."
 msgid "news.raid.spoils"
 msgstr "Spoils at {place}: {spoils} in strategic goods come into the stores."
 
+msgid "news.siege.begin"
+msgstr "{raider_realm}'s host besieges {town}."
+
+msgid "news.siege.begin_capital"
+msgstr "The capital is under siege: {raider_realm}'s host stands before {town}."
+
+msgid "news.siege.begin_capital_rebels"
+msgstr "The capital is under siege: the rebels stand before {town}."
+
+msgid "news.siege.begin_rebels"
+msgstr "The rebels besiege {town}."
+
+msgid "news.siege.fallen"
+msgstr "{town} has fallen to {raider_realm}'s host."
+
+msgid "news.siege.fallen_capital"
+msgstr "The capital has fallen: {town} is in the hands of {raider_realm}'s host."
+
+msgid "news.siege.fallen_capital_rebels"
+msgstr "The capital has fallen: {town} is in the hands of the rebels."
+
+msgid "news.siege.fallen_rebels"
+msgstr "{town} has fallen to the rebels."
+
+msgid "news.siege.liberated"
+msgstr "{town} is free again."
+
+msgid "news.siege.liberated_rebels"
+msgstr "{town} is free again."
+
+msgid "news.siege.lifted"
+msgstr "The siege of {town} is lifted."
+
+msgid "news.siege.lifted_rebels"
+msgstr "The siege of {town} is lifted."
+
+msgid "news.siege.repulsed"
+msgstr "The storm on {town} is thrown back."
+
+msgid "news.siege.repulsed_rebels"
+msgstr "The storm on {town} is thrown back."
+
 msgid "opinion.reason.audited"
 msgstr "the crown's clerks went through his books on {flow_lower}"
 
