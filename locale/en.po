@@ -21160,6 +21160,9 @@ msgstr "Ask the Council"
 msgid "ui.scene.panels.march_confirm_panel.body.buttons.addwaypoint.text"
 msgstr "Add waypoint"
 
+msgid "ui.scene.panels.march_confirm_panel.body.buttons.besiege.text"
+msgstr "Besiege Hallow Ford"
+
 msgid "ui.scene.panels.march_confirm_panel.body.buttons.cancel.text"
 msgstr "Cancel"
 

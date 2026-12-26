@@ -20406,6 +20406,9 @@ msgstr "征询议会"
 msgid "ui.scene.panels.march_confirm_panel.body.buttons.addwaypoint.text"
 msgstr "添加途经点"
 
+msgid "ui.scene.panels.march_confirm_panel.body.buttons.besiege.text"
+msgstr "围攻哈洛渡口"
+
 msgid "ui.scene.panels.march_confirm_panel.body.buttons.cancel.text"
 msgstr "取消"
 
