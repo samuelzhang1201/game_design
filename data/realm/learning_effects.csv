@@ -1,0 +1,9 @@
+code,channel,target,amount,timing,reason
+bombard,flag,bombard,1,permanent,the founders cast bombards for the crown
+masons_school,town_wall_gold_permille,,-300,permanent,the masons' school sends its own men
+masons_school,town_wall_days,,-30,permanent,the masons' school sends its own men
+printing_house,legitimacy,,0.5,monthly,the printing house carries the crown's word
+printing_house,church_opinion,,-0.5,monthly,the printing house prints what the church would not
+couched_lance,charge_permille,,150,permanent,the horse ride with the lance couched
+college_of_arms,house_regard,,10,permanent,the college of arms keeps every house's name and shield
+knights_oath,break_morale,,-6,permanent,the knights have sworn not to leave the field

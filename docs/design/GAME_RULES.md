@@ -150,6 +150,12 @@ Each province has weather in spells, by season and terrain. It slows couriers an
 
 - Every realm has two independent scores, **Renaissance** and **Chivalry**, moving monthly by the laws the crown has decreed (foreign realms step toward a target set by their ruler's hidden preference). Scores cross tiers with hysteresis; tiers grant arm strength, upkeep costs, flags and unlocks. Chivalry binds the realm to honour (it rejects ranged and gunpowder, keeps honour-bound battle, pays heavy cavalry upkeep).
 - Crossing a tier fires events (`ev_21`–`ev_30`). Ministers react to decrees by their own leanings.
+- **What the realm masters.** The first time a score of the player's realm stands at a tier, the king may choose **one of three** for his realm to learn (`data/realm/learning.csv`): of Renaissance the bombard, the masons' school or the printing house; of Chivalry the couched lance, the college of arms or the knights' oath. The prologue has the first tier of both.
+  - The order (`REALM_LEARN`) is paid from the treasury when it is given, 3,000 gold, and the thing is mastered 120 days later *(tune)*. Nothing hurries it, holds it up or takes it back.
+  - The other two of the tier are closed for good, and the realm's **other score loses 40** *(tune)*: leaning to one side leads away from the other.
+  - Until he chooses, the choice stands open, with no date. It opens while the score holds the tier; what is chosen stays when the score falls again.
+  - What each brings, from the day it is mastered (`data/realm/learning_effects.csv`, *(tune)*): the bombard, siege guns that break walls; the masons' school, a town's wall for 2,800 gold and 60 days in place of 4,000 and 90; the printing house, legitimacy +0.5 and the church −0.5 a month; the couched lance, 15% on what a charge of the crown's horse strikes with; the college of arms, +10 on every house's regard as long as it stands, and with it a fuller answer to a summons (`ECONOMY_SYSTEM.md` §5.3); the knights' oath, the crown's units break at morale 14 in place of `battle_break_morale` (20).
+  - The other realms keep their scores and tiers and choose nothing.
 - An equipment system (people and gear modelled apart: weapons, uniforms, formations and tactics as attachments) is planned to read the tiers' unlocks.
 
 ## Height and the land
