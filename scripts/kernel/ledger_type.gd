@@ -15,7 +15,6 @@ var cluster := ""
 var fold_to := ""                ## the type its stars fold into from afar, or ""
 var star := ""                   ## "pool" or "instance"
 var hub := false
-var notes := ""                  ## what a planned one will be, for its card
 
 
 static func of(line: CsvLine) -> LedgerType:
@@ -33,11 +32,10 @@ static func of(line: CsvLine) -> LedgerType:
 	out.fold_to = line.text("fold_to")
 	out.star = line.text("star")
 	out.hub = line.flag("hub")
-	out.notes = line.text("notes")
 	return out
 
 
-## Whether the game has none of it yet: the LEDGER draws a ghost for it.
+## Whether the LEDGER has none of it yet: it stays out of the picture (Ledger.galaxy).
 func planned() -> bool:
 	return status == "planned"
 

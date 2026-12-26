@@ -41,7 +41,7 @@ func test_the_folio_says_that_the_unit_besieges_the_town() -> void:
 func test_the_page_says_the_odds_and_the_ladders_days() -> void:
 	var rec := Siege.edit_of(siege.state, Siege.of_town(siege.state, siege.town))
 	rec.alloc = {"ladders": 100}
-	rec.set_ladders(TownMilitia.works_rule(siege.repo, siege.town).ladder_man_days - 250)
+	rec.set_ladders(TownMilitia.works_rule(siege.repo, siege.state, siege.town).ladder_man_days - 250)
 	var stands := _page(siege.near).stands
 	var keys := stands.map(Msg.key_of)
 	assert_has(keys, "letter.siege.odds")

@@ -13,7 +13,6 @@ var resolver := ""               ## the reader of LedgerResolvers that finds its
 var governor_seat := ""          ## the seat of the council that runs it, or ""
 var governor_kind := ""          ## "", "seat" or "faction"
 var milestone := ""              ## the developers' code of the step that builds a planned one; no screen shows it
-var planned_note := ""
 var look := ""                   ## "flow", "tie", "kin" or "structure"
 
 
@@ -30,12 +29,11 @@ static func of(line: CsvLine) -> LedgerLinkType:
 	out.governor_seat = line.text("governor_seat")
 	out.governor_kind = line.text("governor_kind")
 	out.milestone = line.text("milestone")
-	out.planned_note = line.text("planned_note")
 	out.look = line.text("look")
 	return out
 
 
-## Whether its threads are drawn; one that is not live is planned.
+## Whether its threads are drawn; one that is not live is planned, and out of the picture.
 func live() -> bool:
 	return status == "live"
 
@@ -50,7 +48,3 @@ func does() -> Variant:
 func does_to(other: Variant) -> Variant:
 	return said("verb_other", verb_other, {"other": other})
 
-
-## What a planned one waits for.
-func waits_for() -> Variant:
-	return said("planned_note", planned_note)
