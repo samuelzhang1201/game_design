@@ -70,14 +70,14 @@ func test_a_name_set_under_its_sphere_carries_its_gauges_under_it() -> void:
 
 func test_a_name_never_sits_on_a_star() -> void:
 	var star := Rect2(Vector2(90, 90), Vector2(20, 20))
-	var kept := LedgerHud.cull([{"text": "Walborough", "at": Vector2(100, 100), "strong": false}], 14.0, null,
+	var kept := LedgerHud.cull([{"text": "Walbover", "at": Vector2(100, 100), "strong": false}], 14.0, null,
 		LedgerHud.DEFAULT_GAUGE, [star])
 	assert_true(kept.is_empty(), "the only place covers the star")
 
 
 func test_a_name_on_a_star_takes_its_other_place() -> void:
 	var star := Rect2(Vector2(90, 90), Vector2(20, 20))
-	var kept := LedgerHud.cull([{"text": "Walborough", "at": Vector2(100, 100), "alt": Vector2(100, 140),
+	var kept := LedgerHud.cull([{"text": "Walbover", "at": Vector2(100, 100), "alt": Vector2(100, 140),
 		"strong": false}], 14.0, null, LedgerHud.DEFAULT_GAUGE, [star])
 	assert_eq(kept.size(), 1)
 	assert_eq(kept[0]["at"], Vector2(100, 140))
@@ -137,7 +137,7 @@ func test_a_title_is_measured_in_the_title_font() -> void:
 func test_a_kept_name_never_lies_on_another_star() -> void:
 	var own := [Vector2(100, 100), 10.0]
 	var other := Rect2(60, 40, 80, 40)   # a star over its own
-	var e := {"text": "Walborough", "at": Vector2(100, 76), "alt": Vector2(100, 130), "strong": true, "keep": true,
+	var e := {"text": "Walbover", "at": Vector2(100, 76), "alt": Vector2(100, 130), "strong": true, "keep": true,
 		"beside": own}
 	var kept := LedgerHud.cull([e], 14.0, null, LedgerHud.DEFAULT_GAUGE, [other, Rect2(90, 90, 20, 20)])
 	assert_eq(kept.size(), 1, "kept")
@@ -145,7 +145,7 @@ func test_a_kept_name_never_lies_on_another_star() -> void:
 	var w := 8.0 * 14.0 * 0.55
 	assert_false(other.intersects(Rect2(at - Vector2(w * 0.5, 14.0 * 0.45), Vector2(w, 14.0 * 1.05))),
 		"not on the other star")
-	var crowd := {"text": "Walborough", "at": Vector2(100, 76), "strong": false, "keep": true}
+	var crowd := {"text": "Walbover", "at": Vector2(100, 76), "strong": false, "keep": true}
 	var first := LedgerHud.cull([crowd, e], 14.0)
 	assert_eq(first.size(), 2, "crowded by a name, a kept name still stands")
 	var wall := LedgerHud.cull([e], 14.0, null, LedgerHud.DEFAULT_GAUGE, [], null, [Rect2(0, 0, 400, 400)])
@@ -160,7 +160,7 @@ func test_a_kept_name_never_lies_on_another_star() -> void:
 ## A lit name (a tie of the selected star) ringed by dimmed stars crosses them, in the place that covers
 ## least of them; never a star that is not dimmed, another name or a wall. An ordinary name is dropped there.
 func test_a_lit_name_crosses_dimmed_stars_and_no_others() -> void:
-	var e := {"text": "Walborough", "at": Vector2(100, 76), "beside": [Vector2(100, 100), 10.0], "lit": true}
+	var e := {"text": "Walbover", "at": Vector2(100, 76), "beside": [Vector2(100, 100), 10.0], "lit": true}
 	var over := Rect2(0, 0, 400, 88)
 	var under := Rect2(0, 112, 400, 300)
 	var sides := [Rect2(0, 88, 88, 24), Rect2(112, 88, 300, 24)]
@@ -183,7 +183,7 @@ func test_a_lit_name_crosses_dimmed_stars_and_no_others() -> void:
 ## an ordinary or kept name is dropped; never into a wall.
 func test_the_first_name_stands_when_every_place_is_on_another_star() -> void:
 	var own := [Vector2(100, 100), 10.0]
-	var e := {"text": "Walborough", "at": Vector2(100, 76), "strong": true, "keep": true, "first": true,
+	var e := {"text": "Walbover", "at": Vector2(100, 76), "strong": true, "keep": true, "first": true,
 		"beside": own}
 	var boxed := [Rect2(0, 0, 400, 88), Rect2(0, 112, 400, 300), Rect2(0, 88, 88, 24), Rect2(112, 88, 300, 24)]
 	var kept := LedgerHud.cull([e], 14.0, null, LedgerHud.DEFAULT_GAUGE, boxed)
@@ -263,7 +263,7 @@ func test_a_name_wears_a_soft_halo_under_its_outline() -> void:
 ## A name round its own star takes the
 ## nearest clear ring first, and never a place the view's edge would clip.
 func test_a_name_takes_the_nearest_ring_and_is_never_clipped() -> void:
-	var e := {"text": "8th (Caneswick)", "at": Vector2(100, 60), "strong": false, "beside": [Vector2(100, 100), 6.0]}
+	var e := {"text": "8th (Canceswest)", "at": Vector2(100, 60), "strong": false, "beside": [Vector2(100, 100), 6.0]}
 	var kept := LedgerHud.cull([e], 14.0)
 	var at: Vector2 = kept[0]["at"]
 	assert_almost_eq(at.y, 100.0 - 6.0 - 14.0 * 0.35 - 14.0 * 0.6, 0.001, "over its star at the nearest ring")
@@ -288,7 +288,7 @@ func test_a_name_takes_the_nearest_ring_and_is_never_clipped() -> void:
 ## tries its nearest ring; over and under its star a name slides inside the
 ## view's edge.
 func test_the_first_label_walls_off_lit_avoids_dashes_dim_stays_near() -> void:
-	var sel := {"text": "10th (Rothbridge)", "at": Vector2(200, 160), "strong": true, "first": true,
+	var sel := {"text": "10th (Rothbridbu)", "at": Vector2(200, 160), "strong": true, "first": true,
 		"beside": [Vector2(200, 200), 10.0]}
 	var other := {"text": "Enemy hosts", "at": Vector2(200, 170), "strong": false, "keep": true,
 		"beside": [Vector2(200, 210), 1.0]}
@@ -312,7 +312,7 @@ func test_the_first_label_walls_off_lit_avoids_dashes_dim_stays_near() -> void:
 	walls[0] = Rect2(140, 150, 120, 100)   # its whole nearest ring taken
 	assert_eq(LedgerHud.cull([dim], 14.0, null, LedgerHud.DEFAULT_GAUGE, [], null, walls).size(), 0,
 		"a ghost name drops rather than wander")
-	var edge := {"text": "10th (Rothbridge)", "at": Vector2(395, 160), "strong": true,
+	var edge := {"text": "10th (Rothbridbu)", "at": Vector2(395, 160), "strong": true,
 		"beside": [Vector2(395, 200), 4.0]}
 	var slid := LedgerHud.cull([edge], 14.0, null, LedgerHud.DEFAULT_GAUGE, [], null, [], Rect2(0, 0, 400, 400))
 	assert_eq(slid.size(), 1)

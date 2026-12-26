@@ -79,7 +79,7 @@ fix the `.import` — do not "fix" the test.
 `G -s tools/map_import/arms_report.gd -- --map <id>` says where each kingdom's and
 house's arms come from. A pack with no arms of its own BORROWS every other
 pack's installed art, in its own fixed order and never twice while the pool
-lasts (HouseArms; beria gives 7 kingdom and 191 house arms). A house is a
+lasts (HouseArms; beria gives 7 kingdom and 191 house arms, and nine of its own 200 houses are bound to one of them). A house is a
 family, and every unbound province is its own family, so a map needs about
 one house arms per province. Pin any key to a chosen coat of arms with
 `arms_bindings.csv` (`key,arms`; `arms` is `res://...png` or
