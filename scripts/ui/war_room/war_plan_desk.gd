@@ -149,7 +149,7 @@ func _open_ground_menu(pack: Vector2, at: Vector2) -> void:
 	_for = {"what": "ground", "pack": pack, "at": at}
 	_menu.clear()
 	_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.place_enemy"), PLACE)
-	var why: Variant = session.kernel.state.war_plans.refusal(session.kernel.data, String(WarPlans.arms(session.kernel.data)[0]), WarPlans.UNKNOWN, pack)
+	var why: Variant = session.kernel.state.war_plans.refusal(session.kernel.data, String(WarPlans.arms(session.kernel.data)[0]), WarPlans.UNKNOWN, WarGround.on_land(session.kernel.data, pack))
 	_menu.set_item_disabled(_menu.get_item_index(PLACE), not Msg.is_blank(why))
 	_menu.set_item_tooltip(_menu.get_item_index(PLACE), Words.text(session.kernel.data, session.kernel.state, why))
 	_menu.add_separator()
@@ -250,7 +250,7 @@ func _remove(id: String) -> void:
 func _open_form(pack: Vector2, at: Vector2) -> void:
 	_form_edit = ""
 	_form_at = pack
-	var side := WarPlans.default_side(session.kernel.data, session.kernel.state, pack, _last_side)
+	var side := WarGround.side_at(session.kernel.data, session.kernel.state, pack, _last_side)
 	_form.open_at(_origin() + at, _bounds(), String(WarPlans.arms(session.kernel.data)[0]),
 		int(session.kernel.data.bal("war_plan_heads_default")), side)
 

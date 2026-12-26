@@ -79,7 +79,7 @@ static func review(repo: DataRepository, state: GameState, actions: ActionSystem
 		var d := of(state, code)
 		# a march draft may carry a new load: its order runs first, the line its
 		# gold and the march's
-		var reqs := d.orders(repo, state, code)
+		var reqs := orders_of(repo, state, code, d)
 		# each order weighed after the one before it has spent; a draft of two
 		# runs on its own copy, kept only when both pass (nothing half-spent)
 		var trial := sim if reqs.size() == 1 else StateTx.trial(sim)
@@ -117,7 +117,7 @@ static func deploy(repo: DataRepository, state: GameState, actions: ActionSystem
 		var why := line.refusal
 		if Msg.is_ok(why):
 			state.war_drafts.erase(code)
-			for r: ActionRequest in d.orders(repo, state, code):
+			for r: ActionRequest in orders_of(repo, state, code, d):
 				why = actions.validate(r, state)
 				if not Msg.is_ok(why):
 					break
@@ -130,3 +130,36 @@ static func deploy(repo: DataRepository, state: GameState, actions: ActionSystem
 		out.refused[code] = why
 	return out
 
+
+## Every real order `draft` stands for, given to `code`, in the order they run: the supply
+## point (SUPPLY_POINT_SET, only for a town its line does not draw on
+## already), the load (SUPPLY_CARRY_SET, only when it changes the
+## regiment's), the march or the halt, then the stance — one courier carrying
+## all of them to the regiment (CourierSystem.joinable).
+static func orders_of(repo: DataRepository, state: GameState, code: String, draft: WarDraft) -> Array[ActionRequest]:
+	var out: Array[ActionRequest] = []
+	if draft.is_march() and draft.supply_town != "" and SupplyLines.town_of(state, code) != draft.supply_town:
+		# the warrant rides with the march's courier to the column
+		out.append(ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": draft.supply_town,
+			"rate": draft.supply_rate, "with_column": true}))
+	if draft.is_march() and draft.carry_days >= 0 \
+			and draft.carry_days != ArmyStores.carry_of(repo, Units.record_or_start(repo, state, code)):
+		out.append(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": draft.carry_days}))
+	out.append(__march_or_halt(repo, code, draft))
+	# the hold rides the same courier, taken where the march arrives; a halt's at once
+	if draft.hold != null:
+		var params := {"regiment": code, "stance": draft.hold.stance, "facing": draft.hold.facing}
+		if draft.is_march():
+			params["on_arrival"] = true
+		out.append(ActionRequest.make("ARMY_STANCE", params))
+	return out
+
+
+static func __march_or_halt(repo: DataRepository, code: String, draft: WarDraft) -> ActionRequest:
+	if not draft.is_march():
+		return ActionRequest.make("ARMY_GARRISON", {"regiment": code})
+	var to := draft.dest_px(repo)
+	var params := {"regiment": code, "x": to.x, "y": to.y}
+	if not draft.waypoints_m.is_empty():
+		params["waypoints"] = Array(draft.waypoints_px(repo)).map(func(w: Vector2) -> Array: return [w.x, w.y])
+	return ActionRequest.make("ARMY_MARCH", params)

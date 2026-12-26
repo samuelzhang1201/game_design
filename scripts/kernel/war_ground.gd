@@ -415,3 +415,20 @@ static func plan_lines(repo: DataRepository, r: Dictionary) -> Array:
 ## A slip line: a String, or a message (Msg) the slip words.
 static func _add(out: Array, text: Variant) -> void:
 	out.append({"text": text, "kind": "line"})
+
+
+## The side the Place form offers first: the ground's holder when foreign,
+## else the side chosen last, else Unknown.
+static func side_at(repo: DataRepository, state: GameState, pos: Vector2, last: String) -> String:
+	var cell := MapEconomy.cell_at(repo, pos)
+	var prov := MapManors.province_of(repo, cell, state) if cell >= 0 else ""
+	var holder := MapOwnership.owner_of(repo, state, prov) if prov != "" else ""
+	if holder != "" and holder != repo.resolve_realm("player_realm") and repo.kingdoms.has(holder):
+		return holder
+	return last if last in WarPlans.sides(repo) else WarPlans.UNKNOWN
+
+
+## Whether a supposed piece can stand at `pos`: the ground there is no water.
+static func on_land(repo: DataRepository, pos: Vector2) -> bool:
+	var cell := MapEconomy.cell_at(repo, pos)
+	return cell >= 0 and not MapTerrain.is_water(repo.cells[cell])

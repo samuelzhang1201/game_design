@@ -77,3 +77,21 @@ static func pack_to_metres(repo: DataRepository, p: Vector2) -> Vector2i:
 static func metres_to_pack(repo: DataRepository, m: Vector2i) -> Vector2:
 	var k := float(metres_per_pack_px(repo))
 	return Vector2(float(m.x) / k, float(m.y) / k)
+
+
+## Pack px per unit of the pack's own measure (map_info distance_scale is
+## units per px), so the war_* sizes are in the measure the scale bar reads.
+static func px_per_unit(repo: DataRepository) -> float:
+	return 1.0 / maxf(float(repo.map_info.get("distance_scale", "1")), 0.0001)
+
+
+## A column's letters, spreadsheet style: A..Z, then AA..AZ, BA.. (a 10°
+## series runs past Z).
+static func column_letters(col: int) -> String:
+	var out := ""
+	var n := col + 1
+	while n > 0:
+		out = char(65 + (n - 1) % 26) + out
+		@warning_ignore("integer_division")  # whole letters
+		n = (n - 1) / 26
+	return out

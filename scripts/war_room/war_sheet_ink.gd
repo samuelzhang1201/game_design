@@ -173,7 +173,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 		(out["places"] as Array).append({"at": glyph_at, "ring_at": spot, "glyph": String(m["glyph"]),
 			"hazard_r": 0.0 if hz == null else hz.reach_km / per_px * k})
 	if bake != null:
-		var step := repo.bal("war_ink_wood_step_km") * WarSheets.px_per_unit(repo)
+		var step := repo.bal("war_ink_wood_step_km") * MapCoords.px_per_unit(repo)
 		var min_cover := repo.bal("war_ink_wood_min_cover")
 		# sampled on the SHEET's grid (a window starts on it), each point taken
 		# back to its grid index, so a patch draws exactly the sheet's trees

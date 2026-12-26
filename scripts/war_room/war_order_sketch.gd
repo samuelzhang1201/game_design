@@ -49,7 +49,7 @@ static func route_for(repo: DataRepository, from: Vector2, path: PackedVector2Ar
 			best = d
 			leg = i
 	var out: Array = []
-	var reach := repo.bal("war_order_join_km") * WarSheets.px_per_unit(repo)
+	var reach := repo.bal("war_order_join_km") * MapCoords.px_per_unit(repo)
 	var q := Geometry2D.get_closest_point_to_segment(from, path[0], path[1])
 	if leg == 0 and q.distance_to(path[0]) < 0.0001 and from.distance_to(path[0]) > reach:
 		out.append(path[0])   # short of the start: onto the path first

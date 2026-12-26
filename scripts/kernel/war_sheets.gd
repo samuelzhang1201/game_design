@@ -11,26 +11,8 @@ extends RefCounted
 ## the war markers are laid as ONE sheet (`union`).
 
 
-## Pack px per unit of the pack's own measure (map_info distance_scale is
-## units per px), so the war_* sizes are in the measure the scale bar reads.
-static func px_per_unit(repo: DataRepository) -> float:
-	return 1.0 / maxf(float(repo.map_info.get("distance_scale", "1")), 0.0001)
-
-
-## A column's letters, spreadsheet style: A..Z, then AA..AZ, BA.. (a 10°
-## series runs past Z).
-static func column_letters(col: int) -> String:
-	var out := ""
-	var n := col + 1
-	while n > 0:
-		out = char(65 + (n - 1) % 26) + out
-		@warning_ignore("integer_division")  # whole letters
-		n = (n - 1) / 26
-	return out
-
-
 static func id_of(col: int, row: int) -> String:
-	return "%s%d" % [column_letters(col), row + 1]
+	return "%s%d" % [MapCoords.column_letters(col), row + 1]
 
 
 static func series(repo: DataRepository) -> Array:
@@ -38,7 +20,7 @@ static func series(repo: DataRepository) -> Array:
 	if kept.has("series"):
 		return kept["series"]
 	var deg := repo.bal("war_sheet_deg")
-	var collar := repo.bal("war_sheet_collar_km") * px_per_unit(repo)
+	var collar := repo.bal("war_sheet_collar_km") * MapCoords.px_per_unit(repo)
 	var tallies: Dictionary = {}   # Vector2i cell -> {kingdom: count}
 	for c: Dictionary in _land_centres(repo):
 		var at := MapCoords.cell_of(repo, c["at"], deg)
@@ -95,7 +77,7 @@ static func union(repo: DataRepository, indices: Array) -> Dictionary:
 		var deg := repo.bal("war_sheet_deg")
 		var cell := MapCoords.cell_rect(repo, lo, deg).merge(MapCoords.cell_rect(repo, hi, deg))
 		out["cell"] = cell
-		out["rect"] = cell.grow(repo.bal("war_sheet_collar_km") * px_per_unit(repo))
+		out["rect"] = cell.grow(repo.bal("war_sheet_collar_km") * MapCoords.px_per_unit(repo))
 		out["col"] = lo.x
 		out["row"] = lo.y
 		out["id"] = "%s–%s" % [id_of(lo.x, lo.y), id_of(hi.x, hi.y)]

@@ -542,10 +542,10 @@ static func landed(done: Variant) -> bool:
 	return (done is bool and done) or (done is String and done != "") or (done is int and done > 0)
 
 func __place_plan_piece(arm: String, heads: int, side: String, at: Vector2, facing_deg: int) -> String:
-	return __plans(WarPlans.edit_of(state).place(data, arm, heads, side, at, facing_deg))
+	return __plans(WarPlans.edit_of(state).place(data, arm, heads, side, at, WarGround.on_land(data, at), facing_deg))
 
 func __move_plan_piece(id: String, to: Vector2, facing_deg: int) -> bool:
-	return __plans(WarPlans.edit_of(state).move_piece(data, id, to, facing_deg))
+	return __plans(WarPlans.edit_of(state).move_piece(data, id, to, WarGround.on_land(data, to), facing_deg))
 
 func __edit_plan_piece(id: String, arm: String, heads: int, side: String) -> bool:
 	return __plans(WarPlans.edit_of(state).edit_piece(data, id, arm, heads, side))

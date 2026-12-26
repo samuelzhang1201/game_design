@@ -3,6 +3,9 @@ extends WordedRow
 ## A standing order a regiment fights by: a row of data/battle/battle_stances.csv. A blank one
 ## changes nothing.
 
+## The stance a post on the war room's front takes.
+const HOLD := "hold"
+
 var stance := ""
 var label := ""
 var defence_permille := 1000

@@ -7,8 +7,6 @@ extends RefCounted
 ## 270 north (the WarPlans pieces' `facing_deg`). The teeth's side is the
 ## stroke's `flip` (WarPlans.facing_flip: 0 the drawer's right, 1 the left).
 
-const HOLD_STANCE := "hold"
-
 
 ## A regiment's place on the line.
 class Post:
