@@ -260,6 +260,32 @@ func test_a_column_goes_through_a_friend_in_camp_where_there_is_no_way_round() -
 	assert_eq(_at(s, ids[0]), o + Vector2i(10000, 0), "and the friend's camp stays where it was")
 
 
+## Four camps before the place it is bound for, too far apart to be one clump: the way round either
+## end leads to the other, for ever, unless it knows whom it has gone round. Walked by the tenths of
+## a day the game walks by.
+func test_a_ring_of_its_own_sides_camps_does_not_send_a_column_back_and_forth() -> void:
+	_pace(9)
+	var ids := _mine()
+	var code: String = ids[4]
+	var s := _alone(ids.slice(0, 5))
+	var o := _o()
+	var camps := [Vector2i(14300, -5200), Vector2i(15600, 1600), Vector2i(16800, 6200), Vector2i(16500, -2100)]
+	for i in camps.size():
+		_stand(s, ids[i], o + camps[i])
+	_stand(s, code, o)
+	_march(s, code, o + Vector2i(20000, 0))
+	var remembered := false
+	for day in 12:
+		for tenth in 10:
+			ArmyMarch.march_day(repo, s, 10, tenth)
+		s.day += 1
+		remembered = remembered or not _entry(s, code).march.gone_round.is_empty()
+		s = GameState.from_dict(s.to_dict())   # a save and a load every night
+	assert_true(remembered, "it knows across the nights whom it has gone round")
+	assert_eq(_at(s, code), o + Vector2i(20000, 0), "it gets where it was sent")
+	assert_eq(_entry(s, code).march.gone_round, [], "and forgets them with the march")
+
+
 ## A regiment among the camps by the capital, sent off on the first day: the ring round them all
 ## lies beyond its own camp, and no way out of it is clear of every one. The days the player is
 ## promised count that way round.

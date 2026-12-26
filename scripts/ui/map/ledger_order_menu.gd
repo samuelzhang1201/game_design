@@ -31,8 +31,8 @@ func open_for(node_id: String, rows: Array[LedgerOrder], at: Vector2) -> void:
 	clear()
 	for i in rows.size():
 		var order := rows[i]
-		add_item(Words.text(session.kernel.data, session.kernel.state, order.line_on(session.kernel.data, node_id)), i)
-		var hint := Words.text(session.kernel.data, session.kernel.state, order.explained())
+		add_item(Words.text(session.kernel.data, session.kernel.state, Ledger.line_of(session.kernel.data, session.kernel.state, order, node_id)), i)
+		var hint := Words.text(session.kernel.data, session.kernel.state, Ledger.hint_of(session.kernel.data, session.kernel.state, order, node_id))
 		if hint != "":
 			set_item_tooltip(i, hint)
 	popup_on_parent(Rect2i(Vector2i(at.round()), Vector2i(1, 1)))

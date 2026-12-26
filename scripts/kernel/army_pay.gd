@@ -179,6 +179,32 @@ static func month_bill(repo: DataRepository, state: GameState) -> int:
 			total += exact(repo, wage_milli, 0, Calendar.DAYS_PER_TICK)
 	return total / DIVISOR
 
+## What a month of one regiment costs the crown, in whole gold.
+class Upkeep:
+	var code := ""
+	var here := 0     ## where it stands
+	var at_home := 0  ## at home: nothing for a house's men, whom their own house pays there
+
+
+## What a month of each regiment the crown pays today costs it, where it stands and at home, each floored
+## by itself: code -> its figures.
+@warning_ignore("integer_division")  # whole gold, floored once a regiment
+static func month_of_each(repo: DataRepository, state: GameState) -> Dictionary[String, Upkeep]:
+	var out: Dictionary[String, Upkeep] = {}
+	var at := Units.provinces_now(repo, state)
+	for code: String in __paid_regiments(repo, state, at):
+		var key := __payer(repo, state, code, at[code])
+		if not key in ["crown_home", "crown_field"]:
+			continue
+		var wage_milli := int(MilitaryQuality.profile(repo, state, code)["wage_milli"])
+		var home := exact(repo, wage_milli, Calendar.DAYS_PER_TICK, 0) / DIVISOR
+		var one := Upkeep.new()
+		one.code = code
+		one.here = home if key == "crown_home" else exact(repo, wage_milli, 0, Calendar.DAYS_PER_TICK) / DIVISOR
+		one.at_home = home if HouseMen.house_of(repo, state, code) == MapManors.crown(state) else 0
+		out[code] = one
+	return out
+
 ## The exact pay for days at home and in the field, in DIVISORths of a gold,
 ## from a month's field wage in milli-gold (MilitaryQuality.profile's
 ## wage_milli): home days at army_pay_home_permille of the field rate, thirty
