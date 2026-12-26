@@ -11,7 +11,7 @@ extends RefCounted
 static func broken(repo: DataRepository, state: GameState, settled := true) -> Array[String]:
 	var out: Array[String] = []
 	for rules: Callable in [__cohorts, __rosters, __prisoners, __population, __units, __battles, __orders,
-			__seats, __groups, __supplies, __sieges, __riders, __houses, __loans, __manors, __court, __factions, __numbers]:
+			__seats, __groups, __supplies, __sieges, __riders, __houses, __loans, __manors, __court, __factions, __revolt, __numbers]:
 		rules.call(repo, state, out)
 	if settled:
 		__filled(repo, state, out)
@@ -216,17 +216,39 @@ static func __seats(repo: DataRepository, state: GameState, out: Array[String]) 
 				"%s has the seat of %s and stands %d m off it" % [code, town, Vector2(Units.at_m(repo, state, code) - MapManors.town_point_m(repo, town)).length()])
 
 
-## A faction stands at a stage there is, no higher than its cap, and its members are people of the realm.
+## A faction stands at a stage there is, no higher than its cap unless it is in arms, and its members are people of the realm.
 static func __factions(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	for id: String in state.factions:
 		var f := state.factions[id]
 		var stage: FactionStage = repo.faction_stages.get(f.stage)
 		__want(out, repo.factions.has(id) and stage != null, "faction %s stands at %s" % [id, f.stage])
 		if stage != null and repo.factions.has(id):
-			__want(out, stage.rank <= repo.factions[id].stage_cap, "faction %s stands at %s, past its cap" % [id, f.stage])
+			__want(out, stage.rank <= repo.factions[id].stage_cap or (state.revolt != null and state.revolt.faction == id), "faction %s stands at %s, past its cap" % [id, f.stage])
 		for who: String in f.members:
 			var goes := f.members[who].commitment
 			__want(out, state.characters.has(who) and goes >= 0 and goes <= 100, "%s stands in faction %s with commitment %d" % [who, id, goes])
+
+
+## The rebel realm holds land and regiments only by a revolt that is not won. Its land is that of the houses
+## in arms, its regiments are foes of its host or a militia of its towns, and the rebels are not at court.
+static func __revolt(repo: DataRepository, state: GameState, out: Array[String]) -> void:
+	var realm := repo.resolve_realm("rebel_realm")
+	var land := repo.provinces.keys().filter(func(p: String) -> bool: return MapOwnership.owner_of(repo, state, p) == realm)
+	var units := state.army_roster.keys().filter(func(c: String) -> bool: return (state.army_roster[c] as Unit).kingdom_code == realm)
+	var revolt := state.revolt
+	if revolt == null:
+		__want(out, land.is_empty() and units.is_empty(), "there is no revolt, and the rebels hold %s and %s" % [land, units])
+		return
+	__want(out, revolt.realm == realm and state.factions.has(revolt.faction), "the revolt of %s is under %s" % [revolt.faction, revolt.realm])
+	__want(out, revolt.is_open() == (revolt.ended_day == 0), "the revolt ended on day %d as '%s'" % [revolt.ended_day, revolt.verdict])
+	__want(out, revolt.is_open() or revolt.verdict == Revolt.LOST or land.is_empty(), "the revolt is over (%s), and the rebels hold %s" % [revolt.verdict, land])
+	for code: String in units:
+		__want(out, state.foes.has(code) and (state.foes[code].host == revolt.host or __is_militia(code)), "%s is the rebels' and of no host of theirs" % code)
+	if not revolt.is_open():
+		return
+	__want(out, not revolt.houses.is_empty() and repo.burgs.has(revolt.seat), "a revolt of the houses %s, seated at '%s'" % [revolt.houses, revolt.seat])
+	for who: String in state.factions[revolt.faction].members:
+		__want(out, state.factions[revolt.faction].members[who].hidden or not FactionSystem.at_court(state, who), "%s is in arms, and at court" % who)
 
 
 static func __groups(repo: DataRepository, state: GameState, out: Array[String]) -> void:

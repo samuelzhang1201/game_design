@@ -33,6 +33,7 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 	repo.coasts.clear()
 	repo.realm_bindings.clear()
 	repo.house_bindings.clear()
+	repo.commands.clear()
 	repo.arms_bindings.clear()
 	repo.manors.clear()
 	repo.manor_by_code.clear()
@@ -97,6 +98,9 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 			func(r: Dictionary) -> void:
 				for pc in String(r["province_codes"]).split("|", false):
 					repo.house_bindings[pc] = String(r["family_name"])):
+		return false
+	if not DataCsv.read_lines(dir + "/command_bindings.csv", func(line: CsvLine) -> void:
+			repo.commands[line.text("command")] = line.parts("province_codes")):
 		return false
 	if not repo.load_if_present(dir + "/arms_bindings.csv", ["key", "arms"],
 			func(r: Dictionary) -> void:
