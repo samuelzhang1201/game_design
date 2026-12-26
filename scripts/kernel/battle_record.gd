@@ -27,14 +27,14 @@ var participants: Array[Participant] = []
 var reinforcements: Array[Battle.Arrival] = []
 var prisoners: Array[Captive] = []
 ## Those captives and who held them, kept although empty (`keep`): an older record has none.
-var custody: Array[BattleReport.Custody] = []
+var custody: Array[Custody] = []
 var formations: Dictionary[String, Battle.Formation] = {}   ## by side
 var hint: Battle.Hint = null   ## the commander's word on one unit (Battle.Conduct)
 var orders: Array[BattleOrder] = []
 var equipment: Array[Gear] = []
 var supplies: Array[Stores] = []
 var events: Array = []   ## the rows of its days, then of its events
-var family_changes: Array[FamilyLosses.Grief] = []
+var family_changes: Array[Grief] = []
 var outcome: Outcome = null   ## how it ended
 ## The parleys that bind after it (BattleRules.agreements): its own and those of the battles merged
 ## into it, each with its parties. An older record has none.
@@ -207,3 +207,35 @@ static func from_dict(d: Dictionary) -> BattleRecord:
 	var r := BattleRecord.new()
 	r.read(d)
 	return r
+
+
+## What one of the crown's people thinks of it that their family lost men: a row of a battle's
+## record (family_changes).
+class Grief:
+	extends StateRecord
+	const ALWAYS: Array[String] = ["family", "person", "delta", "reason"]
+	var family := ""
+	var person := ""
+	var delta := 0
+	var reason: Variant = ""
+
+	func _init(p_family := "", p_person := "", p_delta := 0, p_reason: Variant = "") -> void:
+		family = p_family
+		person = p_person
+		delta = p_delta
+		reason = p_reason
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+
+## Captives as a battle's record tells of them: with the realms that held them until its fighting
+## took them away.
+class Custody:
+	extends PrisonerBatch
+
+	var previous_holder_realms: Array[String] = []
+
+
+	func _always() -> Array[String]:
+		return super() + (["previous_holder_realms"] as Array[String])

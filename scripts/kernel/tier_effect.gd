@@ -9,7 +9,7 @@ var axis := ""
 var tier := 0
 var channel := ""      ## a metric, paid monthly, or one of DevelopmentSystem's own
 var target := ""       ## the arm, the flag or the unlocked thing it is about; "" for the rest
-var amount := ""       ## LawEffects.amount_of's words
+var amount := ""       ## DataRepository.amount_of's words
 var monthly := false   ## a line of the month's ledger, else in force while the tier stands
 var reason := ""
 
@@ -30,7 +30,7 @@ static func of(line: CsvLine) -> TierEffect:
 
 ## What it is worth under the balance as it stands.
 func worth(repo: DataRepository) -> float:
-	return LawEffects.amount_of(repo, amount)
+	return repo.amount_of(amount)
 
 
 func explained() -> Variant:

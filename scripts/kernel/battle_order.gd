@@ -223,7 +223,7 @@ static func edit_of(state: GameState, id: String) -> BattleOrder:
 
 ## Whether it is for battle `battle_id`, or for one that has become part of it.
 func is_of(state: GameState, battle_id: int) -> bool:
-	return BattleSystem.canonical(state, request.battle_id) == BattleSystem.canonical(state, battle_id)
+	return Battle.canonical(state, request.battle_id) == Battle.canonical(state, battle_id)
 
 
 ## It is over: the reward kept for it is free again.

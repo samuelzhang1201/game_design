@@ -38,11 +38,11 @@ func test_military_totals_equal_the_sum_of_regiments() -> void:
 	assert_gt(units.size(), 0, "unit types imported")
 	for code: String in repo.kingdoms:
 		var sums: Dictionary = {}
-		for r: Unit in repo.opening_regiments.values():
+		for r: OpeningRegiment in repo.opening_regiments.values():
 			if r.kingdom_code != code:
 				continue
 			for u: String in units:
-				sums[u] = int(sums.get(u, 0)) + r.men(u)
+				sums[u] = int(sums.get(u, 0)) + r.men[u]
 		for u: String in units:
 			assert_eq(repo.kingdoms[code].men[u], int(sums.get(u, 0)), "%s %s" % [code, u])
 

@@ -199,7 +199,7 @@ static func is_beat(repo: DataRepository, event_id: String) -> bool:
 ## one who has no feeling about either, more for a grievance against the king and
 ## for a tie to the leader. Commitment moves toward it.
 static func resolve_of(state: GameState, who: String, leader: String) -> int:
-	var tie := LEADERS_TIE if who == leader else RelationshipGraph.feeling(state, who, leader)
+	var tie := LEADERS_TIE if who == leader else Tie.feeling(state, who, leader)
 	return clampi(50 + roundi((tie - float((state.characters[who] as Character).opinion)) / 2.0), 0, 100)
 
 
@@ -311,7 +311,7 @@ static func __draw_in(repo: DataRepository, state: GameState, f: Faction, leader
 				or int(c.attributes.get("loyalty", 100)) > int(repo.bal("faction_join_max_loyalty")) \
 				or int(c.attributes.get("ambition", 0)) < int(repo.bal("faction_join_min_ambition")) \
 				or not __may_stand(state, who) \
-				or (c.seat == "" and RelationshipGraph.edge(state, who, leader) == null):
+				or (c.seat == "" and Tie.edge(state, who, leader) == null):
 			continue
 		var resolve := resolve_of(state, who, leader)
 		if resolve > most:
@@ -414,13 +414,13 @@ static func cohesion_of(repo: DataRepository, state: GameState, f: Faction) -> i
 	var rivals := 0
 	for i in ids.size():
 		for j in range(i + 1, ids.size()):
-			if RelationshipGraph.feeling(state, ids[i], ids[j]) < 0.0 \
-					and RelationshipGraph.feeling(state, ids[j], ids[i]) < 0.0:
+			if Tie.feeling(state, ids[i], ids[j]) < 0.0 \
+					and Tie.feeling(state, ids[j], ids[i]) < 0.0:
 				rivals += 1
 	var spread := 0.0
-	for axis: String in OpinionDrift.AXES:
+	for axis: String in AuthoredPerson.AXES:
 		var stands_at := ids.map(func(id: String) -> float: return float((state.characters[id] as Character).ideology.get(axis, 0)))
-		spread += (float(stands_at.max()) - float(stands_at.min())) / 200.0 / OpinionDrift.AXES.size()
+		spread += (float(stands_at.max()) - float(stands_at.min())) / 200.0 / AuthoredPerson.AXES.size()
 	var held := 1.0 - repo.bal("faction_cohesion_member") * (ids.size() - 1) \
 		- repo.bal("faction_cohesion_rivals") * rivals - repo.bal("faction_cohesion_spread") * spread
 	return roundi(maxf(held, repo.bal("faction_cohesion_min")) * 1000.0)

@@ -81,7 +81,7 @@ static func tally(state: GameState, battle: Battle, identity := "") -> BattleRec
 		var captured_here := 0
 		var released_captives := 0
 		for batch: PrisonerBatch in state.prisoner_batches.values():
-			if batch.source_cohort == id and BattleSystem.canonical(state, batch.battle_id) == battle.id:
+			if batch.source_cohort == id and Battle.canonical(state, batch.battle_id) == battle.id:
 				captured_here += batch.initial_count
 				released_captives += batch.released_count
 		counts.captured += captured_here
@@ -113,7 +113,7 @@ static func fighter(repo: DataRepository, state: GameState, battle_id: int, code
 	var row := Units.row(repo, code, state) if repo != null else null
 	if row != null:
 		return {"label": row.label, "realm": row.kingdom_code}
-	var id := BattleSystem.canonical(state, battle_id)
+	var id := Battle.canonical(state, battle_id)
 	var fighting := BattleSystem.battle_by_id(state, id)
 	var entry: BattleRecord.UnitEntry = fighting.book.unit_entries.get(code) if fighting != null else null
 	if entry == null and state.battle_records.has(str(id)):
@@ -150,7 +150,7 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 	record.custody = custody_batches(repo, state, battle_id)
 	record.keep("custody")
 	for batch: PrisonerBatch in state.prisoner_batches.values():
-		if BattleSystem.canonical(state, batch.battle_id) == battle_id:
+		if Battle.canonical(state, batch.battle_id) == battle_id:
 			var captured := BattleRecord.Captive.new()
 			captured.read(batch.to_dict())
 			captured.holder_label = Units.label_of(repo, batch.holder_code, state, batch.holder_code) if repo != null else batch.holder_code
@@ -203,7 +203,7 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 		if event.battle_id == battle_id:
 			record.events.append(event.to_dict())
 	for change in battle.book.family_changes:
-		record.family_changes.append(change.clone() as FamilyLosses.Grief)
+		record.family_changes.append(change.clone() as BattleRecord.Grief)
 	for parley: ParleyTerms in BattleRules.agreements(battle):
 		if not parley.agreed.is_empty():
 			record.agreements.append(parley.clone() as ParleyTerms)
@@ -222,21 +222,9 @@ static func __fled(state: GameState, battle: Battle, code: String) -> int:
 				out += int(_counts(state, id, battle.book.personnel_entries[id]).fit)
 	return out
 
-## Captives as a battle's record tells of them: with the realms that held them until its fighting
-## took them away.
-class Custody:
-	extends PrisonerBatch
-
-	var previous_holder_realms: Array[String] = []
-
-
-	func _always() -> Array[String]:
-		return super() + (["previous_holder_realms"] as Array[String])
-
-
 ## The captives taken in the battle, and those who changed hands in it: a later defeat changes who
 ## holds them, not the battle they were taken in.
-static func custody_batches(repo: DataRepository, state: GameState, battle_id: int) -> Array[Custody]:
+static func custody_batches(repo: DataRepository, state: GameState, battle_id: int) -> Array[BattleRecord.Custody]:
 	var changed: Dictionary[String, Array] = {}   # batch -> the realms that lost it
 	for event_id: String in state.prisoner_events:
 		if not event_id.begins_with("battle_holder:%d:" % battle_id): continue
@@ -245,14 +233,14 @@ static func custody_batches(repo: DataRepository, state: GameState, battle_id: i
 		for id in event.batch_ids:
 			if not changed.has(id): changed[id] = []
 			if not realm in changed[id]: changed[id].append(realm)
-	var out: Array[Custody] = []
+	var out: Array[BattleRecord.Custody] = []
 	var ids := state.prisoner_batches.keys()
 	ids.sort()
 	for id: String in ids:
 		var batch := state.prisoner_batches[id]
-		if BattleSystem.canonical(state, batch.battle_id) != battle_id and not changed.has(id):
+		if Battle.canonical(state, batch.battle_id) != battle_id and not changed.has(id):
 			continue
-		var custody := Custody.new()
+		var custody := BattleRecord.Custody.new()
 		custody.read(batch.to_dict())
 		custody.previous_holder_realms.assign(changed.get(id, []))
 		out.append(custody)
@@ -315,7 +303,7 @@ static func for_realm(repo: DataRepository, record: BattleRecord, realm: String,
 		if stores.unit_code in own_codes:
 			out.supplies.append(stores.clone() as BattleRecord.Stores)
 	for change in record.family_changes:
-		out.family_changes.append(change.clone() as FamilyLosses.Grief)
+		out.family_changes.append(change.clone() as BattleRecord.Grief)
 	return out
 
 

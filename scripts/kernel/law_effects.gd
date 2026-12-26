@@ -19,16 +19,6 @@ extends RefCounted
 const OUTCOME := "LAW_EFFECTS"
 
 
-## A row's amount: its number, else the balance key it names ("-key" negated).
-static func amount_of(repo: DataRepository, text: String) -> float:
-	var t := text.strip_edges()
-	if t.is_valid_float():
-		return float(t)
-	if t.begins_with("-"):
-		return -repo.bal(t.substr(1))
-	return repo.bal(t)
-
-
 ## The whole pools (root invariant 11, the economy is whole gold): a one-shot
 ## on them is apportioned in whole units; every other channel in tenths.
 const WHOLE_POOLS := ["treasury", "grain"]
@@ -131,10 +121,6 @@ static func apply_lines(repo: DataRepository, state: GameState, lines: Array[Cha
 ## nothing: its law is read by the system it governs through `LawSystem.value`.
 ## Fleets follow no camp law: neutral for both unit channels and no man of the
 ## host's shares.
-
-## A law-effect channel with this prefix moves a development axis, never a
-## metric (DevelopmentSystem.law_drift pays it).
-const DEV_PREFIX := "dev_"
 
 ## The rows each unit pays on the value it follows, read once per repository: they are asked for
 ## each unit each day.
@@ -349,4 +335,3 @@ static func summary(repo: DataRepository, law: String, value: String) -> Array:
 		else:
 			parts.append(Msg.make("law.effect.monthly", p))
 	return parts
-

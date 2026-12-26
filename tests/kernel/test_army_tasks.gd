@@ -123,7 +123,7 @@ func test_courier_only_beyond_the_kings_range() -> void:
 	s.king_state.y_m = at.y
 	var near := ArmyTasks.preview(repo, s, realm, _task("search", at, 3000))
 	assert_false(near.courier)
-	assert_eq(near.gold, int(OrderCosts.gold_of(repo, "ARMY_TASK")), "the row's gold, no courier fee")
+	assert_eq(near.gold, int(OrderCost.gold_of(repo, "ARMY_TASK")), "the row's gold, no courier fee")
 	assert_gt(near.gold, 0)
 	s.king_state.x_m = at.x + int(repo.bal("king_command_radius_m")) + 1
 	var far := ArmyTasks.preview(repo, s, realm, _task("search", at, 3000))

@@ -1,13 +1,6 @@
 class_name CharacterFactory
 extends RefCounted
 
-const ATTRS := ["ambition","loyalty","integrity","boldness","piety","compassion","vanity","temper"]
-const SKILLS := ["sk_admin","sk_martial","sk_intrigue","sk_diplomacy","sk_steward"]
-const AXES := ["centralism","militarism","orthodoxy","tax_incidence","expansionism"]
-## Role-level 0-100 metrics (data/council/roles.csv columns). Live in `attributes` beside the personality axes so they
-## serialize and clamp identically.
-const ROLE_METRICS := ["health","wealth","prestige","influence"]
-
 static func build_founding(data: DataRepository) -> Dictionary:
 	var out := {}
 	for person in data.founding:

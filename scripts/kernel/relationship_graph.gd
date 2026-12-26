@@ -19,35 +19,6 @@ static func init_from_data(data: DataRepository) -> Array[Tie]:
 	return out
 
 
-## The directed tie from_id -> to_id, or null when none exists. Read only.
-static func edge(state: GameState, from_id: String, to_id: String) -> Tie:
-	var at := __find(state, from_id, to_id)
-	return state.relationships[at] if at >= 0 else null
-
-
-## The same to be written (StateRecord.edit_at): made, an acquaintance without a
-## feeling, when the pair has none.
-static func edit_of(state: GameState, from_id: String, to_id: String) -> Tie:
-	var at := __find(state, from_id, to_id)
-	if at < 0:
-		at = state.relationships.size()
-		state.relationships.append(Tie.new(from_id, to_id))
-	return StateRecord.edit_at(state.relationships, at) as Tie
-
-
-## What from_id feels for to_id, 0 for one they have no tie to.
-static func feeling(state: GameState, from_id: String, to_id: String) -> float:
-	var tie := edge(state, from_id, to_id)
-	return tie.sentiment if tie != null else 0.0
-
-
-static func __find(state: GameState, from_id: String, to_id: String) -> int:
-	for i in state.relationships.size():
-		if state.relationships[i].from == from_id and state.relationships[i].to == to_id:
-			return i
-	return -1
-
-
 ## Every tie touching id, outgoing and incoming, in stored (stable) order.
 static func edges_for(state: GameState, id: String) -> Array[Tie]:
 	return state.relationships.filter(func(tie: Tie) -> bool: return tie.from == id or tie.to == id)
@@ -56,7 +27,7 @@ static func edges_for(state: GameState, id: String) -> Array[Tie]:
 ## Applies a sentiment shock, with its reason; two who had no tie are acquainted by it.
 static func adjust(state: GameState, from_id: String, to_id: String,
 		delta: float, reason: Variant, tick: int) -> void:
-	edit_of(state, from_id, to_id).move(delta, reason, tick)
+	Tie.edit_of(state, from_id, to_id).move(delta, reason, tick)
 
 
 ## Per-tick ambient healing: every tie moves relationship_drift_per_tick

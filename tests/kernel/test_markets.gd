@@ -324,7 +324,7 @@ func test_an_unaffordable_buy_at_a_market_does_not_blame_the_factors_cut() -> vo
 	# Just enough for the order's own flat fee (order_costs.csv), not for
 	# the goods themselves: the market-specific refusal below, not the
 	# generic "needs N gold" order-cost gate above it in validate().
-	s.metrics["treasury"] = float(OrderCosts.gold_of(data, "GOODS_BUY"))
+	s.metrics["treasury"] = float(OrderCost.gold_of(data, "GOODS_BUY"))
 	var at_market := sys.validate(ActionRequest.make("GOODS_BUY",
 		{"pool": "civil", "gold": 100, "market": int(id)}), s)
 	assert_eq(Msg.key_of(at_market), "order.refused.goods_no_gold_market", "not the factor's cut")

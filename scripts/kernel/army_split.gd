@@ -134,7 +134,7 @@ static func opening_sources(repo: DataRepository) -> Muster:
 static func make(repo: DataRepository, unpartitioned := false) -> Muster:
 	var cap := int(repo.bal("army_living_cap_men"))
 	var rows: Array[Unit] = []
-	rows.assign(repo.opening_regiments.values())
+	rows.assign(repo.opening_regiments.values().map(Unit.of))
 	var refusal := _configuration_error(repo, rows, cap, unpartitioned)
 	if not Msg.is_ok(refusal):
 		return Muster.none(refusal)
@@ -491,7 +491,7 @@ static func saved_sources(repo: DataRepository, unit: Unit) -> Sources:
 			for key: String in keys:
 				if not authored_train:
 					continue
-				var source := originals[key]
+				var source := Unit.of(originals[key])
 				if source.kingdom_code == realm and source.artillery > 0:
 					sources.append(source)
 					weights.append(source.artillery)
@@ -508,9 +508,10 @@ static func saved_sources(repo: DataRepository, unit: Unit) -> Sources:
 					parts.append(_source_part(repo, sources[i], "artillery", int(counts[i])))
 		else:
 			var parent := unit.parent_code
-			var source: Unit = originals.get(parent if parent != "" else code)
-			if source == null or source.kingdom_code != realm:
+			var opening: OpeningRegiment = originals.get(parent if parent != "" else code)
+			if opening == null or opening.kingdom_code != realm:
 				return Sources.unknown(Msg.diag("army_split.saved_unit_no_documented_parent", {"detail": code}))
+			var source := Unit.of(opening)
 			for arm in repo.arms:
 				var count := unit.men(arm)
 				if count > 0:

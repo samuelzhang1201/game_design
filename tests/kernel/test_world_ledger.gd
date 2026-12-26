@@ -21,16 +21,16 @@ func _other_kingdom() -> String:
 	return ""
 
 func test_slots_resolve_to_the_bound_kingdom() -> void:
-	assert_eq(WorldLedger.resolve(data, "economy.kingdoms.player_realm.treasury"),
+	assert_eq(WorldField.resolve(data, "economy.kingdoms.player_realm.treasury"),
 		"economy.kingdoms.%s.treasury" % _player())
-	assert_eq(WorldLedger.resolve(data, "metrics.grain"), "metrics.grain", "no slot, no change")
+	assert_eq(WorldField.resolve(data, "metrics.grain"), "metrics.grain", "no slot, no change")
 
 func test_the_most_specific_schema_row_wins() -> void:
-	var mine := WorldLedger.schema_for(data, "economy.kingdoms.player_realm.treasury")
+	var mine := WorldField.schema_for(data, "economy.kingdoms.player_realm.treasury")
 	assert_eq(mine.alias_to, "metrics.treasury", "the player's row aliases the metric")
-	var theirs := WorldLedger.schema_for(data, "economy.kingdoms.%s.treasury" % _other_kingdom())
+	var theirs := WorldField.schema_for(data, "economy.kingdoms.%s.treasury" % _other_kingdom())
 	assert_eq(theirs.alias_to, "", "a foreign treasury is its own field")
-	assert_null(WorldLedger.schema_for(data, "no.such.path.here"))
+	assert_null(WorldField.schema_for(data, "no.such.path.here"))
 
 func test_reads_fall_through_from_override_to_pack() -> void:
 	var men := data.kingdoms[_player()].men
@@ -99,9 +99,9 @@ func test_set_enum_accepts_only_listed_values() -> void:
 	assert_eq(String(WorldLedger.value_of(data, state, path)), "Enemy")
 
 func test_polarity_and_caps_read_from_the_schema() -> void:
-	assert_eq(WorldLedger.polarity_of(data, "metrics.unrest"), -1)
-	assert_eq(WorldLedger.polarity_of(data, "metrics.treasury"), 1)
-	assert_eq(WorldLedger.polarity_of(data, "metrics.tax_rate"), 0)
+	assert_eq(WorldField.polarity_of(data, "metrics.unrest"), -1)
+	assert_eq(WorldField.polarity_of(data, "metrics.treasury"), 1)
+	assert_eq(WorldField.polarity_of(data, "metrics.tax_rate"), 0)
 	assert_eq(WorldLedger.llm_cap(data, "opinion.char_marshal"), data.bal("tone_delta_cap"))
 	assert_eq(WorldLedger.llm_cap(data, "metrics.tax_rate"), 0.0, "engine-only")
 

@@ -209,7 +209,7 @@ func test_preview_still_says_courier_when_a_waiting_courier_saves_the_fee() -> v
 		"unit_codes": [b], "center_x_m": at.x, "center_y_m": at.y, "radius_m": 3000})
 	assert_true(p.is_ok(), str(p.error))
 	assert_eq(ArmyTasks.courier_fees(repo, s, [b]), 0, "the waiting courier carries it for no fee")
-	assert_eq(p.gold, int(OrderCosts.gold_of(repo, "ARMY_TASK")))
+	assert_eq(p.gold, int(OrderCost.gold_of(repo, "ARMY_TASK")))
 	assert_true(p.courier, "delivery to B still rides a courier")
 	for codes: Array in [[a, b], [b, a]]:
 		var mixed := ArmyTasks.preview(repo, s, repo.resolve_realm("player_realm"),

@@ -25,20 +25,6 @@ const STATE_TOO: Array[String] = [
 	"StateTx",
 ]
 const LEFT: Array[String] = [
-	"action_signature.gd -> OpinionDrift",
-	"ai_doctrine.gd -> SiegeTactics",
-	"authored_fact.gd -> KnowledgeBase",
-	"authored_person.gd -> CharacterFactory",
-	"battle.gd -> FamilyLosses",
-	"battle_order.gd -> BattleSystem",
-	"battle_record.gd -> BattleReport",
-	"battle_record.gd -> FamilyLosses",
-	"change.gd -> WorldLedger",
-	"change_log.gd -> DevelopmentSystem",
-	"change_log.gd -> MapManors",
-	"character_trait.gd -> CharacterFactory",
-	"character_trait.gd -> DevelopmentSystem",
-	"character_trait.gd -> LawEffects",
 	"courier.gd -> CourierSystem",
 	"courier.gd -> LawSystem",
 	"courier_order.gd -> ArmyRoute",
@@ -47,25 +33,12 @@ const LEFT: Array[String] = [
 	"courier_order.gd -> MarchRoute",
 	"courier_order.gd -> PrisonerCommunications",
 	"crown_loan.gd -> ArmySplit",
-	"data_load.gd -> BattleMatchup",
-	"data_repository.gd -> Unit",
-	"effect.gd -> WorldLedger",
-	"event_state.gd -> Bond",
-	"game_state.gd -> ArmyGroups",
-	"game_state.gd -> CampaignFactory",
-	"game_state.gd -> Desertion",
-	"game_state.gd -> LocationSystem",
 	"king.gd -> MarchRoute",
-	"king_report.gd -> FamilyLosses",
-	"law_effect.gd -> LawEffects",
-	"ledger_order.gd -> OrderCosts",
-	"map_pack_loader.gd -> Unit",
 	"military_migration.gd -> ArmySplit",
 	"military_migration.gd -> MilitaryBootstrap",
 	"missive.gd -> Intel",
 	"missive.gd -> MapTarget",
 	"missive.gd -> OrderOffer",
-	"order_outcome.gd -> EventEffects",
 	"siege.gd -> EnemyAi",
 	"siege.gd -> SiegeBlockade",
 	"siege.gd -> SiegeSystem",
@@ -83,8 +56,6 @@ const LEFT: Array[String] = [
 	"sighting.gd -> SpySystem",
 	"sighting.gd -> TownStores",
 	"sighting.gd -> Units",
-	"source_trust.gd -> RelationshipGraph",
-	"tier_effect.gd -> LawEffects",
 	"unit_task.gd -> MarchRoute",
 	"war_draft.gd -> ArmyRoute",
 	"war_draft.gd -> ArmyStores",
@@ -128,7 +99,6 @@ func test_a_file_is_put_in_its_layer() -> void:
 	assert_eq(layer_of("res://scripts/kernel/data_repository.gd"), TABLES)
 	assert_eq(layer_of("res://scripts/kernel/siege.gd"), STATE, "a record")
 	assert_eq(layer_of("res://scripts/kernel/crown_loan.gd"), STATE, "a record two classes down")
-	assert_eq(layer_of("res://scripts/kernel/unit.gd"), STATE, "a record that a pack's table fills")
 	assert_eq(layer_of("res://scripts/kernel/siege_system.gd"), RULES)
 
 

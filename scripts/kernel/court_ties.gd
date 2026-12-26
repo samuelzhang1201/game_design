@@ -92,7 +92,7 @@ static func settle_month(data: DataRepository, state: GameState) -> Array[Change
 	var pair := pairs[0]
 	var felt := data.bal("tie_rival_sentiment" if pair.kind == Tie.RIVAL else "tie_friend_sentiment")
 	for way: Array in [[pair.one, pair.other, pair.ones_reason], [pair.other, pair.one, pair.others_reason]]:
-		var tie := RelationshipGraph.edit_of(state, way[0], way[1])
+		var tie := Tie.edit_of(state, way[0], way[1])
 		tie.become(pair.kind, felt)
 		tie.move(felt, way[2], state.tick)
 		out.append(Change.OfRelationship.new(way[0], way[1], felt, way[2]))
@@ -178,7 +178,7 @@ static func __without_a_seat(data: DataRepository, state: GameState) -> Array[St
 
 ## Two who have no tie yet, or are acquainted and no more.
 static func __free(state: GameState, one: String, other: String) -> bool:
-	for tie: Tie in [RelationshipGraph.edge(state, one, other), RelationshipGraph.edge(state, other, one)]:
+	for tie: Tie in [Tie.edge(state, one, other), Tie.edge(state, other, one)]:
 		if tie != null and tie.type != Tie.MET:
 			return false
 	return true
@@ -189,7 +189,7 @@ static func __has(state: GameState, who: String, kind: String) -> bool:
 	return state.relationships.any(func(tie: Tie) -> bool:
 		if tie.from != who or tie.type != kind:
 			return false
-		var back := RelationshipGraph.edge(state, tie.to, who)
+		var back := Tie.edge(state, tie.to, who)
 		return back != null and back.type == kind)
 
 

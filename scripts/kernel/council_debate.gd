@@ -11,7 +11,7 @@ var favours := ""         ## the minister who approves of what the king did
 var opposes := ""         ## the one who does not
 var order := ""           ## the order's code; EVENT_CHOICE for an answer given in council
 var label: Variant = ""   ## what it is called, a message: the order's name, a decreed law, the king's answer
-var axis := ""            ## what set them apart, one of OpinionDrift.AXES
+var axis := ""            ## what set them apart, one of AuthoredPerson.AXES
 var since_day := 0        ## the day it broke out, counted from the reign's first
 
 

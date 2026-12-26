@@ -4,8 +4,6 @@ extends RefCounted
 ## per-character: a secret exists as one fact and those who know it, never as a copy per person.
 ## Deterministic, no RNG, no Nodes.
 
-const ALL_KNOWERS := "ALL"
-
 
 ## Builds the starting knowledge from data/intel/facts.csv. The ALL sentinel in
 ## initial_knowers seeds a fact to every character in the roster.

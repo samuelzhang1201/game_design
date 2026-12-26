@@ -188,7 +188,7 @@ func test_a_quarrel_that_ends_under_the_open_sheet_closes_its_page() -> void:
 
 
 func test_every_axis_and_side_has_its_line() -> void:
-	for axis: String in OpinionDrift.AXES:
+	for axis: String in AuthoredPerson.AXES:
 		for leans: String in ["more", "less"]:
 			for stance: String in ["for", "against"]:
 				var said := TemplateVoicer.line_for(session.kernel.data, "debate_%s_%s_%s" % [axis, leans, stance], [], 1)

@@ -78,7 +78,7 @@ func _yields(event_id: String) -> bool:
 func __open_next(state: GameState, effects: Array[Effect]) -> void:
 	var scheduled := EventState.edit_of(state).scheduled
 	for effect in effects:
-		var deed := effect as EventEffects.Deed
+		var deed := effect as Effect.Deed
 		if deed == null or deed.kind not in ["schedule", "branch"]:
 			continue
 		for i in scheduled.size():

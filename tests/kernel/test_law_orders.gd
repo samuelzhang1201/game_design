@@ -82,13 +82,13 @@ func test_the_cost_is_the_order_the_law_and_the_couriers() -> void:
 	var n := MapOwnership.provinces_of(repo, s, realm).size()
 	assert_eq(preview.couriers, n)
 	assert_eq(preview.fee, n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
-	assert_eq(preview.gold, int(OrderCosts.gold_of(repo, "LAW_SET"))
+	assert_eq(preview.gold, int(OrderCost.gold_of(repo, "LAW_SET"))
 		+ repo.laws["tax_rate"].gold_cost)
 	assert_gt(preview.max_days, 0)
 	var before := float(s.metrics["treasury"])
 	actions.execute(_law("tax_rate", value), s)
 	var spent := before - float(s.metrics["treasury"])
-	assert_eq(int(round(spent)), int(OrderCosts.gold_of(repo, "LAW_SET"))
+	assert_eq(int(round(spent)), int(OrderCost.gold_of(repo, "LAW_SET"))
 		+ repo.laws["tax_rate"].gold_cost + n * 2, "the order, the law and n fees")
 	assert_eq(int(round(spent)), preview.gold + preview.fee, "the preview quoted it exactly")
 
@@ -199,7 +199,7 @@ func _resend_moves_no_opinion(law: String, value: String) -> void:
 	assert_eq(OrderCosts.snapshot_opinions(s), before, law + ": every councillor's opinion unchanged")
 	assert_eq(int(round(gold - float(s.metrics["treasury"]))), preview.gold + preview.fee,
 		law + ": the preview quotes the re-send")
-	assert_eq(preview.gold, int(OrderCosts.gold_of(repo, "LAW_SET")), "the order's row alone")
+	assert_eq(preview.gold, int(OrderCost.gold_of(repo, "LAW_SET")), "the order's row alone")
 
 
 func test_a_resend_of_a_choice_law_drifts_no_one() -> void:

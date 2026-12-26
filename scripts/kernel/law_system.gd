@@ -248,7 +248,7 @@ static func prisoner_refusal(repo: DataRepository, state: GameState, batch: Pris
 		return Msg.make("order.refused.prisoner_ransom_nobles_only")
 	if batch.ransom_protected:
 		return Msg.ok()
-	var battle_id := BattleSystem.canonical(state, batch.battle_id)
+	var battle_id := Battle.canonical(state, batch.battle_id)
 	var battle := BattleSystem.battle_by_id(state, battle_id)
 	var agreed := BattleRules.agreements(battle)
 	if battle == null and state.battle_records.has(str(battle_id)):
@@ -559,8 +559,8 @@ static func _ops_gold(ops: String) -> int:
 static func order_gold(repo: DataRepository, law: String, resend := false) -> int:
 	var d := def(repo, law)
 	if resend:
-		return int(OrderCosts.gold_of(repo, ACTION))
-	return int(OrderCosts.gold_of(repo, ACTION)) + (d.gold_cost + _ops_gold(d.cost_ops) if d != null else 0)
+		return int(OrderCost.gold_of(repo, ACTION))
+	return int(OrderCost.gold_of(repo, ACTION)) + (d.gold_cost + _ops_gold(d.cost_ops) if d != null else 0)
 
 
 ## Whether a decree of `value` would re-send the standing decree.

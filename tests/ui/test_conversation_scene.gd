@@ -423,7 +423,7 @@ func test_top_bar_and_dossier_reflect_speaker_and_order() -> void:
 	await wait_process_frames(1)
 	var rows: VBoxContainer = c.find_child("SkillRows", true, false)
 	assert_true(rows.visible, "a minister's dossier shows the skill bars on its SKILLS page")
-	assert_eq(rows.get_child_count(), CharacterFactory.SKILLS.size(),
+	assert_eq(rows.get_child_count(), AuthoredPerson.SKILLS.size(),
 		"one colored bar per council skill, mock-style")
 	var gold_before := c.top_bar().metric_text("treasury")
 	c.reply_buttons()[0].pressed.emit()
@@ -634,7 +634,7 @@ func test_opinion_tooltip_gives_the_reasons() -> void:
 		"ui.talk.opinion_word." + ConversationScene.opinion_band(session.kernel.data, m.opinion)),
 		"and its word, so nothing needs a hover to be understood")
 	var badges: Control = c.find_child("SkillBadges", true, false)
-	assert_eq(badges.get_child_count(), CharacterFactory.SKILLS.size(),
+	assert_eq(badges.get_child_count(), AuthoredPerson.SKILLS.size(),
 		"the row of skills on the person's card")
 
 ## The opinion's word comes from the bands in the UI balance table.

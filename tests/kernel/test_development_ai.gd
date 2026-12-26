@@ -119,7 +119,7 @@ func test_same_seed_same_scores_after_twelve_months() -> void:
 	assert_eq(_scores(a), _scores(b))
 	var moved := false
 	for r: String in _foreign():
-		for axis: String in DevelopmentSystem.AXES:
+		for axis: String in DevelopmentTier.AXES:
 			if DevelopmentSystem.score(a, r, axis) != 100:
 				moved = true
 	assert_true(moved, "a foreign realm has moved in a year")

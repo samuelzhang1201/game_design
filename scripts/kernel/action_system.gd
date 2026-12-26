@@ -75,7 +75,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 		return Msg.make("order.refused.cooldown", {"action": rule.named(), "tick": int(state.cooldowns[req.action_code])})
 	# The cost row's gold counts too (the clerks' fees, the factor's fee...),
 	# so an order never leaves the chest below zero.
-	var needs := rule.gold_cost(data) + OrderCosts.gold_of(data, req.action_code)
+	var needs := rule.gold_cost(data) + OrderCost.gold_of(data, req.action_code)
 	if req.action_code == "BATTLE_ORDER" and req.params.get("kind", "") == "surrender":
 		needs = 0
 	if needs > 0 and BattleOrders.available_gold(state) < needs:
@@ -85,7 +85,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 	# the refusal has to happen here.
 	for pool: String in ["strategic", "civil"]:
 		var metric := pool_metric(pool)
-		var pool_needs := OrderCosts.metric_cost_of(data, req.action_code, metric)
+		var pool_needs := OrderCost.metric_cost_of(data, req.action_code, metric)
 		var stock := float(state.metrics.get(metric, 0.0))
 		if pool_needs > stock:
 			return Msg.make("order.refused.no_goods", {"action": rule.named(), "need": int(pool_needs),
@@ -336,7 +336,6 @@ func validate_place(req: ActionRequest, state: GameState) -> Dictionary:
 const ARMY_TASK_CODES := ["ARMY_TASK", "ARMY_TASK_CANCEL"]
 
 
-
 ## An ARMY_MARCH's waypoints in pack px, in order: params.waypoints as
 ## [[x, y], …] (or Vector2s); [] for none.
 static func waypoints_of(req: ActionRequest) -> Array:
@@ -375,7 +374,7 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Ord
 		if not paid_before.is_for(req):
 			return OrderOutcome.refused(req.action_code, Msg.make("order.refused.prisoner_request_reused"))
 		return paid_before.outcome.clone()
-	var fee := int(OrderCosts.gold_of(data, req.action_code))
+	var fee := int(OrderCost.gold_of(data, req.action_code))
 	if BattleOrders.available_gold(state) < fee:
 		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.prisoner_no_fee"))
 	var tx := StateTx.begin(state)

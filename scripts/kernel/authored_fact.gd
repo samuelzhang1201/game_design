@@ -3,6 +3,9 @@ extends RefCounted
 ## A fact the story starts with: a row of data/intel/facts.csv. Who knows it in play is the
 ## state's (KnownFact, made from this by KnowledgeBase).
 
+## initial_knowers of a fact that everybody knows from the start.
+const ALL_KNOWERS := "ALL"
+
 var fact_code := ""
 var kind := ""
 var claim_type := ""
@@ -12,7 +15,7 @@ var authored_text := ""         ## text as written, likewise
 var text := ""
 var truth := false
 var base_credibility := 0       ## how far a starting knower believes it
-var everyone := false           ## initial_knowers is KnowledgeBase.ALL_KNOWERS
+var everyone := false           ## initial_knowers is ALL_KNOWERS
 var knowers: Array[String] = [] ## else these
 
 
@@ -30,7 +33,7 @@ static func of(line: CsvLine) -> AuthoredFact:
 		line.wrong("truth", "\"%s\" is neither true nor false" % truth_word)
 	out.truth = truth_word == "true"
 	out.base_credibility = line.whole("base_credibility")
-	out.everyone = line.text("initial_knowers") == KnowledgeBase.ALL_KNOWERS
+	out.everyone = line.text("initial_knowers") == ALL_KNOWERS
 	if not out.everyone:
 		out.knowers = line.parts("initial_knowers")
 	return out

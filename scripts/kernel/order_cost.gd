@@ -25,6 +25,21 @@ static func of(line: CsvLine) -> OrderCost:
 	return out
 
 
+## Gold an action's cost row would take, as a positive number (affordability).
+static func gold_of(data: DataRepository, action_code: String) -> float:
+	var row: OrderCost = data.order_costs.get(action_code)
+	return row.gold if row != null else 0.0
+
+
+## What an action's cost row takes OUT of one metric, as a positive number
+## (affordability, gold_of's sibling). A pool the row draws on — the
+## strategic stock, the civil stores — cannot be spent below empty, so
+## ActionSystem.validate refuses the order rather than settling a negative.
+static func metric_cost_of(data: DataRepository, action_code: String, metric: String) -> float:
+	var row: OrderCost = data.order_costs.get(action_code)
+	return row.metrics.get(metric, 0.0) if row != null else 0.0
+
+
 ## The ops with `target` in the place of the word "target", so that a punishment charges the
 ## punished.
 func ops_for(target: String) -> String:

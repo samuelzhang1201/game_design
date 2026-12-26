@@ -232,7 +232,7 @@ func test_an_outcome_is_saved_again_as_it_was_loaded() -> void:
 	outcome.effects = [Change.OfMetric.new("treasury", -40, "paid", true), Change.OfMetric.new("unrest", 0.0, "nothing moved"),
 		Effect.Note.new("army", "he rides"), Change.OfOpinion.new("char_a", 3, "pleased"),
 		Change.OfRelationship.new("char_a", "char_b", -2.0, "a slight"), Change.OfCommitment.new("char_a", -5, "conceded"),
-		EventEffects.Deed.new("departure", "", "char_a", "bought")]
+		Effect.Deed.new("departure", "", "char_a", "bought")]
 	var saved := JSON.stringify(outcome.to_dict(), "", false)
 	assert_eq(JSON.stringify(OrderOutcome.of_row(outcome.to_dict()).to_dict(), "", false), saved)
 

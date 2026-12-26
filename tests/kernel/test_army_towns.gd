@@ -394,7 +394,7 @@ func test_every_land_regiment_starts_in_a_town_its_kingdom_holds() -> void:
 	var codes := rows.keys()
 	codes.sort()
 	for code: String in codes:
-		var reg := rows[code]
+		var reg := Unit.of(rows[code])
 		if reg.is_naval:
 			continue
 		var town := ArmyTerrain.held_town_of(repo, reg)
@@ -421,7 +421,7 @@ func test_every_live_land_unit_starts_camped_by_a_town_its_kingdom_holds() -> vo
 		var parent := unit.parent_code
 		var want := ""
 		if parent != "":
-			want = ArmyTerrain.held_town_of(repo, parents[parent])
+			want = ArmyTerrain.held_town_of(repo, Unit.of(parents[parent]))
 		else:
 			want = repo.kingdoms[unit.kingdom_code].capital_burg
 		assert_ne(want, "", code + ": its regiment stood in a held town")

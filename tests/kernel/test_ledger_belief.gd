@@ -136,7 +136,7 @@ func test_orders_follow_the_node() -> void:
 func test_an_order_names_what_it_spends_and_its_fee() -> void:
 	var buy := Ledger.actions_for(data, "type:civil_goods")[0]
 	var gold := int(buy.params_on("type:civil_goods")["gold"])
-	var fee := int(OrderCosts.gold_of(data, buy.action_code))
+	var fee := int(OrderCost.gold_of(data, buy.action_code))
 	var text := Words.text(data, s, buy.line_on(data, "type:civil_goods"))
 	assert_string_contains(text, "%d gold of civil goods" % gold)
 	assert_string_contains(text, "+%d fee" % fee)

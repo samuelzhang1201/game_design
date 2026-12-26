@@ -11,7 +11,7 @@ func before_each() -> void:
 	repo.balance["recruitment_eligible_permille"] = 1000
 	state = GameState.new()
 	state.rng = Rng.new(42)
-	state.metrics = CampaignFactory.default_metrics(repo)
+	state.metrics = GameState.default_metrics(repo)
 	origins.assign(repo.provinces.keys().slice(0, 2))
 	var realms := [repo.resolve_realm("player_realm"), repo.resolve_realm("raider_realm")]
 	for i: int in 2:

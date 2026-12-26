@@ -107,7 +107,7 @@ var army_town_defence: Dictionary[String, FightFactor] = {}
 ## data/army/army_ground_speed.csv: key -> per mille of a march's pace (road, trail,
 ## tier_<tier>, and each terrain of army_terrain_biomes).
 var army_ground_speed: Dictionary = {}
-## arm -> Dictionary[String, FightFactor] by the arm it meets (BattleMatchup.of_arm).
+## arm -> Dictionary[String, FightFactor] by the arm it meets (FightFactor.of_arm).
 var army_matchups: Dictionary[String, Dictionary] = {}
 ## In the file's order, the first match wins.
 var army_training_grades: Array[TrainingGrade] = []
@@ -377,7 +377,7 @@ var manor_by_label: Dictionary = {}
 var landmark_name_overrides: Dictionary = {}
 ## The regiments the pack opens with, whole, by code: what ArmySplit makes the units of, and nobody
 ## else reads (the army is ArmySystem.roster). Never written.
-var opening_regiments: Dictionary[String, Unit] = {}
+var opening_regiments: Dictionary[String, OpeningRegiment] = {}
 ## The pack's trade (economy/deals.csv) in the file's order, a month's units each, read by
 ## MarketSystem through live ownership. Cleared by MapPackLoader.load_map.
 var deals: Array[TradeDeal] = []
@@ -737,6 +737,16 @@ func load_if_present(path: String, required_cols: Array, sink: Callable) -> bool
 func bal(key: String) -> float:
 	assert(balance.has(key), "balance.csv missing key: " + key)
 	return balance[key]
+
+
+## An amount as a table words it: a number, else the balance key it names ("-key" negated).
+func amount_of(text: String) -> float:
+	var t := text.strip_edges()
+	if t.is_valid_float():
+		return float(t)
+	if t.begins_with("-"):
+		return -bal(t.substr(1))
+	return bal(t)
 
 
 ## Moves whenever a repository forgets what was derived from it. The static caches outside the

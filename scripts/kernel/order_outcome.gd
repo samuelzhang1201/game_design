@@ -69,7 +69,7 @@ static func effects_of(rows: Array) -> Array[Effect]:
 		elif row.get("kind") == "commitment":
 			effect = Change.OfCommitment.new()
 		elif not row.has("delta"):
-			effect = EventEffects.Deed.new()
+			effect = Effect.Deed.new()
 		else:
 			effect = Change.OfOpinion.new()
 		effect.read(row)

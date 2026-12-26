@@ -42,7 +42,7 @@ func _capture(id: String, cohort: String = "source") -> PrisonerSystem.Captured:
 func test_noble_cadre_capture_moves_opinion_once() -> void:
 	assert_true(_capture("c1").is_ok())
 	assert_eq((state.characters["h1"] as Character).opinion, 7)
-	var rows: Array[FamilyLosses.Grief] = state.battles[0].book.family_changes
+	var rows: Array[BattleRecord.Grief] = state.battles[0].book.family_changes
 	assert_eq(rows.size(), 1)
 	var reason := Words.text(repo, state, rows[0].reason)
 	assert_eq(reason, "Harrow had 3 nobles of its following taken prisoner at %s"

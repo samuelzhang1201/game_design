@@ -330,7 +330,7 @@ static func order_options(repo: DataRepository, state: GameState, battle: Battle
 		option.reserved_gold = BattleOrders.preview(repo, state, ActionValidators.battle_warrant(req, state)).reserved_gold
 		option.courier_gold = ActionValidators.fee_for(repo, state, code)
 		if option.courier_gold == 0 and option.reserved_gold == 0 and kind != "surrender":
-			option.filing_gold = int(OrderCosts.gold_of(repo, "BATTLE_ORDER"))
+			option.filing_gold = int(OrderCost.gold_of(repo, "BATTLE_ORDER"))
 		if kind == "inspire":
 			option.cooldown_days = maxi(0, battle.side(side).inspire_cooldown - state.absolute_day())
 		option.reason = actions.validate(req, state)
@@ -363,7 +363,7 @@ static func task_view(repo: DataRepository, state: GameState, code: String) -> T
 		var newest := -1
 		for id in given.orders:
 			var task := given.orders[id]
-			if BattleSystem.canonical(state, task.request.battle_id) != battle.id:
+			if Battle.canonical(state, task.request.battle_id) != battle.id:
 				continue
 			var row := _task_row(repo, state, task)
 			if id == given.current_id:
@@ -409,7 +409,7 @@ static func task_quote(repo: DataRepository, state: GameState, code: String, tas
 		params.merge({"task": task, "target_unit": target, "formation": formation})
 	quote.request = ActionRequest.make(action, params)
 	quote.reason = ActionSystem.new(repo).validate(ActionRequest.make(action, params), state, local_unit(repo, state, target))
-	quote.filing_gold = int(OrderCosts.gold_of(repo, action))
+	quote.filing_gold = int(OrderCost.gold_of(repo, action))
 	quote.courier_gold = ActionValidators.fee_for(repo, state, code)
 	quote.local = KingSystem.can_command(repo, state, code)
 	return quote
@@ -530,7 +530,7 @@ static func custody_observations(repo: DataRepository, state: GameState, realm: 
 	if battle_id < 0:
 		batches.assign(state.prisoner_batches.values())
 	else:
-		var told: Array[BattleReport.Custody] = []
+		var told: Array[BattleRecord.Custody] = []
 		var record: BattleRecord = state.battle_records.get(str(battle_id))
 		if record != null and record.holds("custody"):
 			told = record.custody
@@ -542,7 +542,7 @@ static func custody_observations(repo: DataRepository, state: GameState, realm: 
 	for batch in batches:
 		var holder := batch.holder_code
 		var holder_realm := ArmySystem.realm_of(repo, holder, state) if holder != "" else ""
-		var told_of := batch as BattleReport.Custody
+		var told_of := batch as BattleRecord.Custody
 		if holder_realm != realm and batch.origin_realm != realm and not (told_of != null and realm in told_of.previous_holder_realms) \
 				and not local_unit(repo, state, holder):
 			continue

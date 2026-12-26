@@ -385,7 +385,7 @@ func test_building_spends_civil_goods_and_rushing_spends_gold() -> void:
 	assert_true(sys.execute(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "palisade"}), s).ok)
 	assert_eq(int(s.metrics["lord_civil"]), 10)
 	assert_eq(int(s.metrics["grain"]), 100000, "the crown's stores are not touched")
-	assert_eq(int(s.metrics["treasury"]), t - int(OrderCosts.gold_of(data, "MANOR_BUILD")), "only the surveyor")
+	assert_eq(int(s.metrics["treasury"]), t - int(OrderCost.gold_of(data, "MANOR_BUILD")), "only the surveyor")
 	var per_day := int(data.bal("build_rush_gold_per_day"))
 	t = int(s.metrics["treasury"])
 	var purse := int(s.metrics["lord_gold"])
@@ -393,7 +393,7 @@ func test_building_spends_civil_goods_and_rushing_spends_gold() -> void:
 	assert_true(sys.execute(ActionRequest.make("MANOR_RUSH", {"manor": cell, "building": "palisade", "days": 5}), s).ok)
 	assert_eq(ManorBuildings.work_days_left(data, s, cell, "palisade"), left - 5)
 	assert_eq(int(s.metrics["lord_gold"]), purse - 5 * per_day, "the lord pays the masons")
-	assert_eq(int(s.metrics["treasury"]), t - int(OrderCosts.gold_of(data, "MANOR_RUSH")))
+	assert_eq(int(s.metrics["treasury"]), t - int(OrderCost.gold_of(data, "MANOR_RUSH")))
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_RUSH", {"manor": cell, "building": "chapel", "days": 1}), s)), "order.refused.rush_no_work")
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_RUSH", {"manor": cell, "days": 1}), s)), "order.refused.rush_no_building")
 
@@ -418,9 +418,9 @@ func test_a_levy_on_an_empty_strategic_stock_is_refused() -> void:
 	assert_eq(float(s.metrics["strategic"]), 10.0, "a refused order charges nothing")
 
 func test_metric_cost_of_reads_the_rows_pool_charge() -> void:
-	assert_eq(OrderCosts.metric_cost_of(data, "LEVY_RAISE", "strategic"), 20.0)
-	assert_eq(OrderCosts.metric_cost_of(data, "LEVY_RAISE", "grain"), 0.0)
-	assert_eq(OrderCosts.metric_cost_of(data, "COUNCIL_CONSULT", "strategic"), 0.0)
+	assert_eq(OrderCost.metric_cost_of(data, "LEVY_RAISE", "strategic"), 20.0)
+	assert_eq(OrderCost.metric_cost_of(data, "LEVY_RAISE", "grain"), 0.0)
+	assert_eq(OrderCost.metric_cost_of(data, "COUNCIL_CONSULT", "strategic"), 0.0)
 
 ## Where a building may stand: its `land` must hold on the
 ## manor, the buildings in its `prereq` must already stand, and every

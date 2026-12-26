@@ -77,7 +77,7 @@ func line_on(repo: DataRepository, node_id: String) -> Variant:
 	var text: Variant = Msg.make(String(called["key"]), filled) if Msg.is_message(called) else String(called).format(filled)
 	if character != "":
 		text = Msg.make("ledger.order.for_character", {"order": text, "character": character})
-	var fee := absi(int(OrderCosts.gold_of(repo, action_code)))
+	var fee := absi(int(OrderCost.gold_of(repo, action_code)))
 	if fee == 0:
 		return text
 	return Msg.make("ledger.order.fee" if filled.has("gold") else "ledger.order.cost", {"order": text, "gold": fee})

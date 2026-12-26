@@ -6,7 +6,6 @@ extends RefCounted
 ## with hysteresis, so a score hovering on a bound does not flicker. Every move
 ## carries a reason and is logged in `GameState.development_log`.
 
-const AXES: Array = ["renaissance", "chivalry"]
 const SLOTS: Array = ["player_realm", "raider_realm", "neighbor_realm", "empire_realm"]
 const SCORE_MAX := 1000
 
@@ -27,7 +26,7 @@ static func realms(repo: DataRepository, _state: GameState = null) -> Array:
 static func seed(repo: DataRepository, state: GameState) -> void:
 	for realm: String in realms(repo, state):
 		var entry: Dictionary = state.development.get(realm, {})
-		for axis: String in AXES:
+		for axis: String in DevelopmentTier.AXES:
 			if not entry.has(axis):
 				entry[axis] = clampi(int(repo.bal("dev_start_" + axis)), 0, SCORE_MAX)
 			if not entry.has("tier_" + axis):
@@ -91,11 +90,6 @@ static func tier_for(repo: DataRepository, axis: String, score_value: int, confi
 	return t
 
 
-## What `development_log` calls a realm's score on an axis.
-static func path_of(realm: String, axis: String) -> String:
-	return realm + "." + axis
-
-
 ## Move a score by `delta` (clamped to 0..1000) for a reason. Returns the
 ## line it wrote in the log, between the tiers before and after; null when
 ## nothing moved. A tier change sets its crossing flag.
@@ -116,7 +110,7 @@ static func move(repo: DataRepository, state: GameState, realm: String, axis: St
 	state.development[realm]["tier_" + axis] = to_tier
 	if to_tier != from_tier:
 		_flag(repo, state, realm, axis, from_tier, to_tier)
-	var entry := Change.Entry.of(state.tick, path_of(realm, axis), "", reason).by(applied, true).between(str(from_tier), str(to_tier))
+	var entry := Change.Entry.of(state.tick, DevelopmentTier.path_of(realm, axis), "", reason).by(applied, true).between(str(from_tier), str(to_tier))
 	ChangeLog.add(state.development_log, entry, maxi(int(repo.bal("dev_log_keep")), 1))
 	return entry
 
@@ -217,7 +211,7 @@ static func decree_sign(repo: DataRepository, law: String, value: String, axis: 
 static func decree_opinions(repo: DataRepository, state: GameState, law: String, value: String) -> Array[Change.OfOpinion]:
 	var out: Array[Change.OfOpinion] = []
 	var per_100 := repo.bal("dev_decree_opinion_per_100")
-	for axis: String in AXES:
+	for axis: String in DevelopmentTier.AXES:
 		var s := decree_sign(repo, law, value, axis)
 		if s == 0:
 			continue
@@ -258,7 +252,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array[Step]:
 	DevelopmentSystem.seed(repo, state)
 	var out: Array[Step] = []
 	var player := repo.resolve_realm("player_realm")
-	for axis: String in AXES:
+	for axis: String in DevelopmentTier.AXES:
 		# The decay is read AFTER the drift has moved the score, so it never
 		# overshoots the start.
 		for step in DevelopmentSystem.law_drift(repo, state, axis):
@@ -298,7 +292,7 @@ static func ruler_of(repo: DataRepository, state: GameState, realm: String) -> C
 
 ## Each foreign realm's monthly steps: the score
 ## steps toward clamp(start + preference x dev_ai_target_per_pref, 0, 1000) by
-## at most dev_ai_step. Realms in sorted order, then AXES order; a realm without
+## at most dev_ai_step. Realms in sorted order, then DevelopmentTier.AXES order; a realm without
 ## a ruler, or already at its target, gives no line.
 static func ai_lines(repo: DataRepository, state: GameState) -> Array[Step]:
 	DevelopmentSystem.seed(repo, state)
@@ -312,7 +306,7 @@ static func ai_lines(repo: DataRepository, state: GameState) -> Array[Step]:
 		var ruler := ruler_of(repo, state, realm)
 		if ruler == null:
 			continue
-		for axis: String in AXES:
+		for axis: String in DevelopmentTier.AXES:
 			var pref := preference(repo, ruler, axis)
 			var target := clampi(int(repo.bal("dev_start_" + axis)) + pref * per_pref, 0, SCORE_MAX)
 			var gap := target - score(state, realm, axis)

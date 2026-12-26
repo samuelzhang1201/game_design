@@ -122,6 +122,22 @@ static func edit_of(state: GameState, code: String) -> Regiment:
 	return r
 
 
+## A save from before `deserters` was kept has every desertion's receipt as it was
+## saved then, `rows` by event: each regiment's count is their sum (GameState.from_dict).
+static func count_deserters(state: GameState, rows: Dictionary) -> void:
+	var lost: Dictionary[String, int] = {}
+	for id: String in rows:
+		if not id.begins_with("desertion:"):
+			continue
+		for order: Dictionary in rows[id].get("request", {}).get("orders", []):
+			var code := String(order.get("unit_code", ""))
+			lost[code] = int(lost.get(code, 0)) + int(order.get("count", 0))
+	for code: String in lost:
+		var entry: Regiment = state.regiments.get(code)
+		if entry != null and entry.desertion.deserters == 0:
+			Regiment.edit_of(state, code).desertion.deserters = lost[code]
+
+
 func at() -> Vector2i:
 	return Vector2i(x_m, y_m)
 

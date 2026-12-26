@@ -5,7 +5,6 @@ extends RefCounted
 ## Movement within one region is FREE — no tick, no cost; travel between
 ## regions is post-MVP and will cost time. Deterministic, no RNG, no Nodes.
 
-const DEFAULT_LOCATION := "council_chamber"
 
 ## The place of `code`, null for none.
 static func location(data: DataRepository, code: String) -> Location:
@@ -43,7 +42,7 @@ static func occupants(data: DataRepository, state: GameState, code: String) -> A
 	for id: String in place.occupants:
 		if state.characters.has(id) and not Character.LEFT_COURT in (state.characters[id] as Character).flags:
 			out.append(id)
-	if code == DEFAULT_LOCATION:
+	if code == Location.DEFAULT:
 		for id: String in state.council.values():
 			if not id in out:
 				out.append(id)

@@ -14,7 +14,7 @@ func before_each() -> void:
 			["infantry", "cavalry", 1200, 1300], ["infantry", "artillery", 1100, 900], ["infantry", "axemen", 1000, 800],
 			["axemen", "infantry", 1300, 1000], ["axemen", "archers", 1100, 900], ["axemen", "cavalry", 900, 700],
 			["axemen", "artillery", 1200, 900], ["axemen", "axemen", 1000, 1000], ["fleet", "fleet", 1000, 1000]]:
-		var met := BattleMatchup.of_arm(repo, row[0])
+		var met := FightFactor.of_arm(repo, row[0])
 		met[row[1]] = SuiteData.filled(FightFactor.new(), {"attack": row[2], "defend": row[3]})
 		repo.army_matchups[row[0]] = met
 
@@ -63,7 +63,6 @@ func test_nobody_on_either_side_is_neutral() -> void:
 	assert_eq(BattleMatchup.permille(repo, {}, [{"infantry": 300}], true), 1000)
 	assert_eq(BattleMatchup.permille(repo, {"infantry": 300}, [], true), 1000)
 	assert_eq(BattleMatchup.permille(repo, {"infantry": 0}, [{"infantry": 0}], true), 1000)
-
 
 
 func test_resolved_battles_carry_the_matchup_factor() -> void:

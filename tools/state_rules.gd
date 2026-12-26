@@ -134,7 +134,7 @@ static func __population(repo: DataRepository, state: GameState, out: Array[Stri
 		told[line.about] = float(told.get(line.about, 0.0)) + line.delta
 	var none := GameState.new()
 	for path: String in state.world:
-		var row := WorldLedger.schema_for(repo, path)
+		var row := WorldField.schema_for(repo, path)
 		if not state.world[path] is String:
 			var base := float(WorldLedger.value_of(repo, none, path))
 			__want(out, absf(base + float(told.get(path, 0.0)) - float(state.world[path])) < 0.01,
@@ -332,7 +332,7 @@ static func __manors(repo: DataRepository, state: GameState, out: Array[String])
 		__want(out, WorkshopSystem.BUILDING in state.manor_buildings.get(cell, []), "manor %s has a workshop's rate and no workshop" % cell)
 	var last := {}
 	for line in state.manor_log:
-		if line.kind == MapManors.OWNER:
+		if line.kind == ChangeLog.OWNER:
 			var cell := int(line.about)
 			__want(out, line.from != line.to and last.get(cell, line.from) == line.from, "manor %d went from %s to %s, and was %s's" % [cell, line.from, line.to, last.get(cell)])
 			last[cell] = line.to
@@ -357,7 +357,7 @@ static func __court(repo: DataRepository, state: GameState, out: Array[String]) 
 		var debate := state.debate
 		__want(out, state.characters.has(debate.favours) and state.characters.has(debate.opposes) and debate.favours != debate.opposes,
 			"a debate between %s and %s" % [debate.favours, debate.opposes])
-		__want(out, debate.axis in OpinionDrift.AXES and debate.since_day <= state.absolute_day(), "a debate over %s since day %d" % [debate.axis, debate.since_day])
+		__want(out, debate.axis in AuthoredPerson.AXES and debate.since_day <= state.absolute_day(), "a debate over %s since day %d" % [debate.axis, debate.since_day])
 	if state.inquiry != null:
 		__want(out, state.characters.has(state.inquiry.who), "an inquiry into %s, nobody known" % state.inquiry.who)
 		__want(out, state.inquiry.due_day >= state.absolute_day(), "a letter on %s that was due on day %d" % [state.inquiry.who, state.inquiry.due_day])
@@ -381,6 +381,6 @@ static func __points(repo: DataRepository, state: GameState, out: Array[String])
 
 
 static func __in_bounds(repo: DataRepository, metric: String, value: float, out: Array[String]) -> void:
-	var row := WorldLedger.schema_for(repo, "metrics." + metric)
+	var row := WorldField.schema_for(repo, "metrics." + metric)
 	__want(out, row == null or (value >= row.lowest and value <= row.highest),
 		"%s is %s, outside %s to %s" % [metric, value, row.lowest if row != null else 0.0, row.highest if row != null else 0.0])

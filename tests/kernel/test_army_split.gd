@@ -15,7 +15,7 @@ func before_all() -> void:
 
 
 func _pack_rows() -> Array:
-	var rows: Array = repo.opening_regiments.values()
+	var rows: Array = repo.opening_regiments.values().map(Unit.of)
 	rows.sort_custom(func(a: Unit, b: Unit) -> bool:
 		return a.regiment_code < b.regiment_code)
 	return rows
@@ -141,7 +141,7 @@ func test_one_royal_household_a_kingdom_from_the_regiment_nearest_the_capital() 
 			best = d
 			nearest = r.regiment_code
 	assert_eq(royals[0].parent_code, nearest)
-	if repo.opening_regiments[nearest].cavalry > 0:
+	if repo.opening_regiments[nearest].men["cavalry"] > 0:
 		assert_gt(royals[0].cavalry, 0, "the household is horse when the regiment has any")
 
 
@@ -261,7 +261,7 @@ func test_lists_put_the_crown_first_then_group_by_regiment() -> void:
 ## stands.
 func test_a_kingdom_with_no_capital_keeps_its_guns() -> void:
 	var r2 := SuiteData.repo()
-	var rows: Array = r2.opening_regiments.values()
+	var rows: Array = r2.opening_regiments.values().map(Unit.of)
 	rows.sort_custom(func(a: Unit, b: Unit) -> bool:
 		return a.regiment_code < b.regiment_code)
 	var guns: Dictionary = {}
@@ -307,24 +307,29 @@ func _crew_fixture(equipment: int, crew: int, cap: int) -> DataRepository:
 	fixture.balance["army_living_cap_men"] = cap
 	fixture.arms["cavalry"].crew = crew
 	var rows := fixture.opening_regiments
-	var source: Unit = null
-	for row: Unit in rows.values():
+	var source: OpeningRegiment = null
+	for row: OpeningRegiment in rows.values():
 		if not row.is_naval:
-			source = row.clone()
+			source = row
 			break
 	for arm: String in fixture.arms:
-		source.set_men(arm, 0)
-	source.cavalry = equipment
+		source.men[arm] = 0
+	source.men["cavalry"] = equipment
 	rows.clear()
 	rows[source.regiment_code] = source
 	return fixture
+
+
+## The pack's regiments as they stand, to see that nothing wrote them.
+func _openings(from: DataRepository) -> Array:
+	return from.opening_regiments.values().map(func(r: OpeningRegiment) -> Dictionary: return Unit.of(r).to_dict())
 
 
 func test_split_counts_personnel_without_splitting_equipment() -> void:
 	for example: Array in [[1268, 2, 600, [159, 158, 159, 158, 159, 158, 159, 158]],
 			[301, 2, 600, [151, 150]], [7, 8, 25, [2, 2, 3]]]:
 		var fixture := _crew_fixture(example[0], example[1], example[2])
-		var original := StateRecord.save_table(fixture.opening_regiments)
+		var original := _openings(fixture)
 		var result := ArmySplit.make(fixture)
 		var units: Dictionary = result.roster
 		var codes := units.keys()
@@ -334,7 +339,7 @@ func test_split_counts_personnel_without_splitting_equipment() -> void:
 			quantities.append(units[code].cavalry)
 			assert_lte(MilitaryRoster.unit_capacity(fixture, units[code]), int(example[2]))
 		assert_eq(quantities, example[3], "crew-aware even equipment shares")
-		assert_eq(StateRecord.save_table(fixture.opening_regiments), original)
+		assert_eq(_openings(fixture), original)
 		var again := ArmySplit.make(fixture)
 		assert_eq([StateRecord.save_table(again.roster), again.seats],
 			[StateRecord.save_table(units), result.seats], "IDs and placement are reproducible")
@@ -356,23 +361,24 @@ func test_split_preserves_equipment_origins_before_pooling_the_royal_train() -> 
 	var fixture := _crew_fixture(301, 2, 600)
 	fixture.arms["fleet"].crew = 100
 	var rows := fixture.opening_regiments
-	var original: Unit = rows.values()[0]
+	var first: OpeningRegiment = rows.values()[0]
 	var provinces := fixture.provinces.keys()
 	provinces.sort()
-	var first := original.clone()
 	first.regiment_code = "source_a"
 	first.province_code = provinces[0]
-	first.artillery = 2
-	var second := first.clone()
+	first.men["artillery"] = 2
+	var second: OpeningRegiment = SuiteData.filled(OpeningRegiment.new(), {"kingdom_code": first.kingdom_code,
+		"label": first.label, "x": first.x, "y": first.y, "men": first.men.duplicate()})
 	second.regiment_code = "source_b"
 	second.province_code = provinces[1]
-	second.cavalry = 0
-	second.artillery = 3
-	var fleet := second.clone()
+	second.men["cavalry"] = 0
+	second.men["artillery"] = 3
+	var fleet: OpeningRegiment = SuiteData.filled(OpeningRegiment.new(), {"kingdom_code": first.kingdom_code,
+		"label": first.label, "province_code": provinces[1], "x": first.x, "y": first.y, "men": second.men.duplicate()})
 	fleet.regiment_code = "source_c"
 	fleet.is_naval = true
-	fleet.artillery = 0
-	fleet.fleet = 2
+	fleet.men["artillery"] = 0
+	fleet.men["fleet"] = 2
 	rows.clear()
 	rows["source_a"] = first
 	rows["source_b"] = second

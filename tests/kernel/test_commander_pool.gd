@@ -5,17 +5,17 @@ const SuiteData := preload("res://tests/suite_data.gd")
 func _needs(repo: DataRepository) -> Dictionary:
 	var result: Dictionary = {}
 	var cap := int(repo.bal("army_split_cap_men"))
-	for row: Unit in repo.opening_regiments.values():
+	for row: OpeningRegiment in repo.opening_regiments.values():
 		var realm := row.kingdom_code
 		if not result.has(realm): result[realm] = {"new": 0, "legacy": 0, "guns": false}
 		if row.is_naval:
 			result[realm]["new"] += 1
 			result[realm]["legacy"] += 1
 			continue
-		if row.artillery > 0: result[realm]["guns"] = true
+		if row.men["artillery"] > 0: result[realm]["guns"] = true
 		for arm: String in ["infantry", "archers", "cavalry"]:
 			var crew := repo.arms[arm].crew
-			var count := row.men(arm)
+			var count := row.men[arm]
 			result[realm]["new"] += ArmySplit.shares(count, cap / crew).size()
 			# Older saves already split equipment at cap. Re-splitting must
 			# preserve every old unit, not repool its elements into fewer units.
@@ -92,8 +92,8 @@ func test_authored_fields_are_valid_and_each_priority_is_stable() -> void:
 		assert_eq(Commanders.candidate_error(repo, state, id), Msg.ok(), id)
 		for key: String in role.attributes: assert_between(role.attributes[key], 0, 100, id + " " + key)
 		assert_between(role.ideology["policy_sensitivity"], 0, 100, id)
-		for key: String in CharacterFactory.SKILLS: assert_between(role.skills[key], 0, 20)
-		for key: String in CharacterFactory.AXES: assert_between(role.ideology[key], -100, 100)
+		for key: String in AuthoredPerson.SKILLS: assert_between(role.skills[key], 0, 20)
+		for key: String in AuthoredPerson.AXES: assert_between(role.ideology[key], -100, 100)
 		assert_between(role.opinion, -100, 100)
 		assert_between(role.attributes["age"], 18, 100)
 		var priority_key := "%s:%s" % [commission.realm_slot, commission.priority]
@@ -107,16 +107,16 @@ func test_individual_arm_qualifications_cover_legacy_units_without_using_reserve
 	var repo := SuiteData.repo()
 	var cap := int(repo.bal("army_split_cap_men"))
 	var needs: Dictionary = {}
-	for row: Unit in repo.opening_regiments.values():
+	for row: OpeningRegiment in repo.opening_regiments.values():
 		var realm := row.kingdom_code
 		if not needs.has(realm): needs[realm] = {"infantry": 0, "archers": 0, "cavalry": 0, "artillery": 0, "fleet": 0}
 		if row.is_naval:
 			needs[realm]["fleet"] += 1
 			continue
-		if row.artillery > 0: needs[realm]["artillery"] = 1
+		if row.men["artillery"] > 0: needs[realm]["artillery"] = 1
 		for arm: String in ["infantry", "archers", "cavalry"]:
 			var crew := repo.arms[arm].crew
-			for old_count: int in ArmySplit.shares(row.men(arm), cap):
+			for old_count: int in ArmySplit.shares(row.men[arm], cap):
 				needs[realm][arm] += ArmySplit.shares(old_count, cap / crew).size()
 	for realm: String in needs:
 		var candidates: Array = []

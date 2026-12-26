@@ -268,7 +268,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Fac
 	# the month's settlement reads.
 	card.rates = production_rates(repo, line)
 	if state != null:
-		var moved := ChangeLog.last(state.manor_log, str(cell), MapManors.OWNER)
+		var moved := ChangeLog.last(state.manor_log, str(cell), ChangeLog.OWNER)
 		if moved != null:
 			card.say("changed_hands", Msg.make("card.changed_hands_crown", {"tick": moved.tick, "reason": moved.reason}) if moved.to == MapManors.crown(state) \
 				else Msg.make("card.changed_hands_house", {"family": moved.to, "tick": moved.tick, "reason": moved.reason}))
