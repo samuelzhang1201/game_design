@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cqhjtpt5ogbag"]
 
 [ext_resource type="Script" path="res://scripts/ui/war_room/war_siege_orders.gd" id="1_siege"]
 
