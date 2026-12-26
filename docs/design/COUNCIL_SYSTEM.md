@@ -176,7 +176,7 @@ opinion_delta = round(alignment × policy_sensitivity/100
 
 `opinion_drift_scale` is 20 (`council/balance.csv`). A zero delta writes nothing; every other delta carries its reason — `<label> (approves|opposes, <dominant axis>)`.
 
-**A march is judged as a choice about war, not by the regiment** (`MarchAbroad`). A march inside the realm, or at a host that stands on its land, moves nobody, and neither does one to win back a town taken from the realm. A march onto another realm's land does, and all such marches of a month are one decision: each councillor is moved by the first and by no other until the month turns. Sending the houses' men home (`HOUSE_SEND_HOME`) is one decision a month too, however many houses. The `monthly` column of `action_signatures.csv` marks an order judged so.
+**A march is judged as a choice about war, not by the regiment** (`MarchAbroad`). A march inside the realm, or at a host that stands on its land, moves nobody, and neither does one to win back a town taken from the realm. A march onto another realm's land does, and all such marches of a month are one decision: each councillor is moved by the first and by no other until the month turns. An order to besiege is judged the same way, by where the town lies. Sending the houses' men home (`HOUSE_SEND_HOME`) is one decision a month too, however many houses. The `monthly` column of `action_signatures.csv` marks an order judged so.
 
 A pious Chaplain with `orthodoxy +80` loses opinion every time you tax the clergy — deterministically, predictably, and for a reason the player can understand and plan around. A pragmatic one barely notices.
 
@@ -346,7 +346,7 @@ A faction takes up arms by its houses, on one day, and no die is thrown.
 - **Who is held** is one mark on the person (`Character.HELD`), which the story writes too (`hold`, `free`, `PROLOGUE_ACTS.md` §7.1). In a cell: held, and gone from the court. Held without that: at court under the king's eye, as Aymer is by C0-33 ②; he can still be put in a cell.
 - **`CHARACTER_FREE`** lets go whomever the crown holds, the story's prisoners as well, unless they sit in a cell and a scene of the chapter still counts on finding them there. Whom he holds at court he can let go on any day. They are at court again without a seat or a command, and think better of the king (+15); legitimacy pays −1, and their kin's feud stands.
 
-The person's own page offers the cell and exile, with what each costs and how many of their kin will never forgive it, or why they are refused; it takes a second press, since the feud cannot be undone. One the king holds has the way out there instead, and their house's page names them under "In Your Cells". Any of it may be typed.
+The person's own page offers the cell and exile, with what each costs and how many of their kin will never forgive it, or why they are refused; it takes a second press, since the feud cannot be undone. One the king holds has the way out there instead, and is named under "In Your Cells" on their house's page and on the king's own realm's page, which names everybody in his cells, those without a house too. Any of it may be typed.
 
 The numbers are the `imprison_*`, `exile_*`, `free_*` and `feud_*` rows of `data/council/balance.csv`.
 

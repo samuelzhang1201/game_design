@@ -90,6 +90,17 @@ theme_override_styles/separator = SubResource("StyleBoxLine_ahnsp")
 layout_mode = 2
 size_flags_horizontal = 3
 
+[node name="Chronicle" type="Button" parent="Bar/Row" unique_id=1684093351]
+layout_mode = 2
+size_flags_vertical = 0
+focus_mode = 0
+theme_type_variation = &"Bookmark"
+theme_override_styles/normal = ExtResource("6_ds4n4")
+theme_override_styles/pressed = ExtResource("7_gus8n")
+theme_override_styles/hover = ExtResource("8_uq61d")
+theme_override_styles/hover_pressed = ExtResource("9_roat6")
+text = "CHRONICLE"
+
 [node name="Families" type="Button" parent="Bar/Row" unique_id=2041910288]
 layout_mode = 2
 size_flags_vertical = 0

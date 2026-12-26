@@ -375,9 +375,9 @@ static func make_peace(repo: DataRepository, state: GameState, code: String, rea
 		var batch := state.prisoner_batches[id]
 		if not batch.is_held():
 			continue
-		var source: MilitaryCohort = state.military_cohorts.get(batch.source_cohort)
+		var place: MilitaryCohort = state.military_cohorts.get(batch.source_cohort)
 		if (batch.holder_code == code and batch.origin_realm == realm) \
-				or (source != null and source.unit_code == code and Units.realm_of(repo, batch.holder_code, state) == realm):
+				or (place != null and place.unit_code == code and Units.realm_of(repo, batch.holder_code, state) == realm):
 			var some := PrisonerBatch.Selection.new()
 			some.batch_id = id
 			some.count = batch.held()

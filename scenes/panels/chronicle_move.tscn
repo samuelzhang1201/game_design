@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[node name="ChronicleMove" type="VBoxContainer"]
+editor_description = "One line of what moved a story: its month and the stage it brought, and what happened. Instanced and worded by ChronicleStory."
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="When" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"CardHint"
+text = "…"
+autowrap_mode = 3
+
+[node name="Said" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"CardText"
+text = "…"
+autowrap_mode = 3

@@ -105,6 +105,16 @@ static func in_a_cell(state: GameState, who: String) -> bool:
 	return (state.characters[who] as Character).is_held() and not FactionSystem.at_court(state, who)
 
 
+## Everybody in the crown's cells, by id.
+static func in_cells(state: GameState) -> Array[String]:
+	var held: Array[String] = []
+	for who: String in state.characters:
+		if in_a_cell(state, who):
+			held.append(who)
+	held.sort()
+	return held
+
+
 static func __removal_refusal(repo: DataRepository, state: GameState, who: String) -> Dictionary:
 	if who == __KING:
 		return Msg.make("order.refused.punish_king")
