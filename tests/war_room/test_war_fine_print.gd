@@ -50,14 +50,14 @@ func test_a_town_note_says_size_works_souls_and_height() -> void:
 	for code: String in repo.burgs:
 		var b := repo.burgs[code]
 		if r.has_point(b.at):
-			expected.append(WarFinePrint.town_note(b))
+			expected.append(WarFinePrint.town_note(b, TownWalls.works_of(repo, state, code)))
 	var notes: Array = (fine["notes"] as Array).map(func(n: Dictionary) -> String: return String(n["text"]))
 	for t: String in notes:
 		assert_true(expected.has(t) or t.begins_with("works: "), t)
 	assert_eq(WarFinePrint.town_note(SuiteData.filled(Burg.new(), {"group": "city",
-			"features": ["walls", "citadel"] as Array[String], "population": 14061, "elevation_m": 961})),
+			"features": ["walls", "citadel"] as Array[String], "population": 14061, "elevation_m": 961}), "citadel"),
 		"city · citadel · 14,061 souls · 961 m")
-	assert_eq(WarFinePrint.town_note(SuiteData.filled(Burg.new(), {"group": "village", "population": 1644, "elevation_m": 729})),
+	assert_eq(WarFinePrint.town_note(SuiteData.filled(Burg.new(), {"group": "village", "population": 1644, "elevation_m": 729}), "town"),
 		"village · open · 1,644 souls · 729 m")
 
 

@@ -44,7 +44,7 @@ static func carry_out(repo: DataRepository, state: GameState, who: String, param
 static func free_refusal(repo: DataRepository, state: GameState, who: String) -> Dictionary:
 	if not (state.characters[who] as Character).is_held():
 		return Msg.make("order.refused.free_not_held", {"character": who})
-	if StoryPeople.needed(repo, state, who):
+	if in_a_cell(state, who) and StoryPeople.needed(repo, state, who):
 		return Msg.make("order.refused.punish_unsettled", {"character": who})
 	return Msg.ok()
 

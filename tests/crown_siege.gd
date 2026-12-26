@@ -25,7 +25,7 @@ func _init(works := "town") -> void:
 	near = kings[0]
 	far = kings[1]
 	__stand_before(__enemy_town(func(code: String) -> bool:
-		return repo.burgs[code].works() == works and __garrison(code).is_empty() \
+		return TownWalls.works_of(repo, state, code) == works and __garrison(code).is_empty() \
 			and not SiegeSystem.taken_cells(repo, state, code).is_empty()))
 	repo.balance["king_command_radius_m"] = 100000.0
 	state.metrics["treasury"] = 1000

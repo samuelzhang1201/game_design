@@ -17,7 +17,7 @@ func _scripted_inputs() -> Dictionary:
 		9: ActionRequest.make("LEVY_RAISE"),
 		14: ActionRequest.make("LAW_SET", {"law": "grain_ration", "value": "ration"}),
 		20: ActionRequest.make("CHARACTER_REWARD", {"mode": "gold"}, "char_marshal"),
-		30: ActionRequest.make("BUILD_ECONOMIC", {"project": "road"}),
+		30: ActionRequest.make("BUILD_ECONOMIC", {"project": "road", "province": ProvinceRoads.sites(data, SuiteData.campaign(data, 42))[0]}),
 		41: ActionRequest.make("LAW_SET", {"law": "justice_severity", "value": "4"}),
 	}
 
