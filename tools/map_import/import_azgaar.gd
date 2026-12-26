@@ -37,7 +37,7 @@ extends SceneTree
 ##       endpoints snapped to a burg within SNAP_RADIUS px; a road that the export
 ##       draws across a bay is led round it by land, one down a river along its bank (tools/map_import/routes_ashore.gd)
 ##   <pack>/geography/rivers.csv       named rivers as polylines through their cells
-##   <pack>/geography/markers.csv      points of interest with their legend notes
+##   <pack>/geography/markers.csv      points of interest; the export's notes on them stay out
 ##   <pack>/geography/biomes.csv       biome id -> label, color, habitability
 ##   <pack>/geography/vertices.csv     every Voronoi vertex: vertex_id,x,y
 ##   <pack>/geography/cells.csv        every cell: its vertex ids, height (0-100),
@@ -145,7 +145,6 @@ func _majority_religion(cells: Array, sid: int) -> int:
 	return best
 
 var _slug_regex := RegEx.create_from_string("[^a-z0-9]+")
-var _ws_regex := RegEx.create_from_string("\\s+")
 
 
 func _init() -> void:
@@ -170,9 +169,6 @@ func _humanize(kind: String) -> String:
 	var t := kind.replace("-", " ").replace("_", " ")
 	return t.substr(0, 1).to_upper() + t.substr(1) if t != "" else ""
 
-
-func _collapse_ws(text: String) -> String:
-	return _ws_regex.sub(text, " ", true).strip_edges()
 
 
 ## Azgaar leaves most trails and sea routes nameless; the card and tooltip
@@ -1154,7 +1150,7 @@ func _run() -> int:
 	for n in (world.get("notes", []) as Array):
 		if n is Dictionary:
 			notes[String((n as Dictionary).get("id", ""))] = n
-	out = _csv_line(["marker_code", "label", "type", "x", "y", "legend"])
+	out = _csv_line(["marker_code", "label", "type", "x", "y"])
 	var marker_slugs: Dictionary = {}
 	var unnoted := 0
 	var markers := _active(pack.get("markers", []))
@@ -1176,8 +1172,7 @@ func _run() -> int:
 			unnoted += 1
 		var label := String(note.get("name", _humanize(String(m.get("type", "marker")))))
 		out += _csv_line([_take_slug(marker_slugs, label), label, String(m.get("type", "")),
-			_num2(float(m["x"])), _num2(float(m["y"])),
-			_collapse_ws(String(note.get("legend", "")))])
+			_num2(float(m["x"])), _num2(float(m["y"]))])
 	if not _write_text(out_data + "/geography/markers.csv", out):
 		return 1
 	if unnoted > 0:

@@ -224,7 +224,7 @@ theme_type_variation = &"HeaderLabel"
 theme_override_colors/font_color = Color(0.9411765, 0.8901961, 0.76862746, 1)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
 theme_override_font_sizes/font_size = 13
-text = "Walbover, seat of House Valorin"
+text = "Walborough, seat of House Valorin"
 horizontal_alignment = 2
 
 [node name="When" type="Label" parent="Caption" unique_id=458146123]

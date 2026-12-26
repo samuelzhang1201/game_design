@@ -95,7 +95,7 @@ func test_six_regiments_are_all_in_sight() -> void:
 	while view.units.size() < 6:
 		var more := DecisionView.TacticUnit.new()
 		more.code = "more_%d" % view.units.size()
-		more.label = "1st (Walbover) Heavy Foot"
+		more.label = "1st (Walborough) Heavy Foot"
 		more.pick = first.pick
 		more.options = first.options
 		view.units.append(more)
