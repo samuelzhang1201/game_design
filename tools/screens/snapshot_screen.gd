@@ -2319,6 +2319,7 @@ func _stage_crown_siege() -> void:
 				Units.row(session.kernel.data, siege.near, session.kernel.state)))
 	if _war_room and _battle_case == "siege_eve" and _war_drag.x < 0.0 and _war_drag_px.x < 0.0:
 		_war_drag_px = session.kernel.data.burgs[siege.town].at
+		_war_drag = Vector2(0.5, 0.5)
 	if _town == "siege":
 		_town = siege.town
 

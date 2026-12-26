@@ -53,17 +53,33 @@ fix the `.import` — do not "fix" the test.
   arms to lend them, so pin theirs in `arms_bindings.csv` (section 3).
 - `house_bindings.csv` — each court family's provinces (the crown's is the
   capital's province alone).
+- `command_bindings.csv` — the lands of a command the story speaks of: `western` is the provinces on
+  the raider's border and those behind them. Who holds it takes its regiments into a revolt
+  (`data/council/revolt_commands.csv`).
 - `map_info.csv` comes from the import (its `lat_n` / `lat_s` / `lon_w` /
   `lon_e` from the export's `mapCoordinates` — the WAR ROOM's graticule,
   `MapCoords`; an older import without them spans the globe and warns);
-  `manor_name_overrides.csv` and `arms_bindings.csv` are optional.
+  `arms_bindings.csv` is optional.
+- **Names.** The export's names are forged letter by letter, so every place gets one of our own.
+  `realm_name_styles.csv` says in which style each realm names its places (`english`, `french`,
+  `german`, …; the row with no kingdom is the land no realm holds) and what share of them keeps an
+  older people's names. The words of each style are in `data/world/place_name_parts.csv`. Then run
+  `python3 tools/map_import/name_places.py --map <id>`: it writes `place_names.csv`
+  (`kind,code,label`; towns, manors, provinces, rivers, regiments, landmarks), and no two towns,
+  manors or rivers share a name. Run it again after an import, or after a change to these tables;
+  `tools/map_import/test_name_places.py` fails while the file is not what the tool makes.
+- `place_name_overrides.csv` — `kind,code,label,full_name`, written by hand, has the last word: the
+  capitals, the player's own towns and rivers, the places the story names, the hazards (`zone`), a
+  kingdom's `full_name` (the raiders' is a khanate). Codes never change: saves, data and tests go by them.
+  A hazard's name is also in `locale/en.po` and `zh.po` (`map.hazard.<code>.label`).
+  A province's kind (County, March) goes by `data/world/province_forms.csv` instead.
 
 ## 3. Coats of arms — usually nothing to do
 
 `G -s tools/map_import/arms_report.gd -- --map <id>` says where each kingdom's and
 house's arms come from. A pack with no arms of its own BORROWS every other
 pack's installed art, in its own fixed order and never twice while the pool
-lasts (HouseArms; beria gives 7 kingdom and 191 house arms). A house is a
+lasts (HouseArms; beria gives 7 kingdom and 191 house arms, and nine of its own 200 houses are bound to one of them). A house is a
 family, and every unbound province is its own family, so a map needs about
 one house arms per province. Pin any key to a chosen coat of arms with
 `arms_bindings.csv` (`key,arms`; `arms` is `res://...png` or

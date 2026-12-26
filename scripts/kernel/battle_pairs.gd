@@ -8,7 +8,8 @@ extends RefCounted
 
 ## The day's fights in file order.
 ## `ready`: the units standing in their cells and free to fight. `attacking`: those of them on the
-## attack; a fight none of whose units attacks is not fought. `shooting`: those that can shoot from
+## attack, or who bring on the fight of their file (BattleTacticUse.closes_in); a fight with none of
+## them in it is not fought. `shooting`: those that can shoot from
 ## the second line. `flanking`: code -> the foe it is ordered to strike on the flank, which waits
 ## while a foe stands opposite it or the target's sides are covered. `held`: those kept in reserve,
 ## who fight only a foe opposite, or one who finds nobody else before him.

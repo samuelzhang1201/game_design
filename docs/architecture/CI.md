@@ -13,8 +13,6 @@ How CI chooses, deals and guards its tests. Read it before changing the workflow
 
 The PR gate, `tools/check_pr_gate.py`, checks the branch name. Editing a PR's body runs the workflow again.
 
-`art-apart.yml`, a workflow of its own for the time of #1179, fails a PR that changes both the kernel (`scripts/kernel/`) and art: the pictures and models in `assets/`, shaders, the map's bake, the opening.
-
 Branch protection on `main` requires `harness-checks` and `gut-tests` and a PR for every change, admins included, and blocks force pushes and deletion. In an emergency it is turned off in Settings → Branches, and back on afterwards.
 
 ## The full run

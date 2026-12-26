@@ -11,7 +11,7 @@ ev_03,marshal,"A duel is the Marshal's to report."
 ev_07,marshal,"Bandits on the salt road are a matter for the sword."
 war_01,marshal,"A town lost to a siege is the Marshal's to report (DefeatSystem schedules it)."
 c0_02,spymaster,Quill brings the letter himself.
-c0_03s,marshal,His serjeant found the book in the ash.
+c0_03s,marshal,His sergeant found the book in the ash.
 c0_03l,spymaster,Quill brings the book himself.
 c0_03a,spymaster,The offer is his own.
 c0_05,steward,The book convicts the Chancellor: the Steward reads the figures.

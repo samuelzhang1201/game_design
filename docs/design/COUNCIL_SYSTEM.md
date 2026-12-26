@@ -158,6 +158,8 @@ opinion_delta = round(alignment × policy_sensitivity/100
 
 `opinion_drift_scale` is 20 (`council/balance.csv`). A zero delta writes nothing; every other delta carries its reason — `<label> (approves|opposes, <dominant axis>)`.
 
+**A march is judged as a choice about war, not by the regiment** (`MarchAbroad`). A march inside the realm, or at a host that stands on its land, moves nobody, and neither does one to win back a town taken from the realm. A march onto another realm's land does, and all such marches of a month are one decision: each councillor is moved by the first and by no other until the month turns. An order to besiege is judged the same way, by where the town lies. The `monthly` column of `action_signatures.csv` marks an order judged so.
+
 A pious Chaplain with `orthodoxy +80` loses opinion every time you tax the clergy — deterministically, predictably, and for a reason the player can understand and plan around. A pragmatic one barely notices.
 
 This is what generates genuine disagreement without the LLM deciding anything. It also means **council conflict is fully reproducible in a save**, which matters for your determinism requirement.
@@ -170,7 +172,7 @@ Two ministers who want opposite things fall out over what the king has just done
 
 - it moved one's opinion up and the other's down, and for both the axis that weighed most is the same;
 - on that axis their ideologies lie at least `debate_distance` (50) apart;
-- the decision's own signature on that axis is at least `debate_weight` (20). The drift does not see how heavy a decision is, so without this line two ministers would quarrel over where one regiment stands;
+- the decision's own signature on that axis is at least `debate_weight` (20). The drift does not see how heavy a decision is, so without this line two ministers would quarrel over a watch changed at a gate;
 - both have a `temper` of at least `debate_temper` (30), traits counted.
 
 Of several pairs the one farthest apart argues. In the founding council that makes four standing quarrels: the Marshal and the Steward over the army, the Spymaster and the Marshal over the crown's power, the Chaplain and the Spymaster over the church, the Chaplain and the Marshal over who pays the tax. The Chancellor (25) keeps his temper.
@@ -233,7 +235,7 @@ That last one is the sharpest tool in the box. Executing a troublesome noble sol
 
 ## Factions
 
-*Built as far as conspiracy, for one faction, Tomas's* (`FactionSystem`, `GameState.factions`; #1120, #1132, #1145, #1231). The king's two orders against it are built too (`FactionOrders`). Not built: a faction that forms by itself, and stages 5 and 6. PRD §6 Steps 5 and 7 schedule them.
+*Built as far as conspiracy, for one faction, Tomas's* (`FactionSystem`, `GameState.factions`; #1120, #1132, #1145, #1231). The king's two orders against it are built too (`FactionOrders`). Open revolt is built in the kernel as far as who goes over, and is not yet brought about by the game ("Open revolt", below). Not built: a faction that forms by itself, and stage 6. PRD §6 Steps 5 and 7 schedule them.
 
 A faction has a row in `data/council/factions.csv`: its leader, and the highest stage it may stand at (`stage_cap`). `data/council/faction_beats.csv` names the story branch it brings before the council at a stage, and the month before which it does not. An event founds it (`PROLOGUE_ACTS.md` §7.3). To come: factions form when the kernel detects ≥2 characters sharing a grievance axis, with `loyalty` below threshold and `ambition` above it; a `kin_of_king` or `amb_ruthless` character can seed one alone.
 
@@ -280,6 +282,21 @@ The faction's `enforced_by` (`factions.csv`) stops the first two while it holds:
 Both spend from `order_costs.csv` as every order does: the bargain 2 influence, the purchase 30 gold for the go-between. The letter about the faction offers them as they stand on the day it is read, and the page of a house whose people are in it offers the purchase. The numbers are the `faction_concede_*`, `faction_split_*` and `faction_moderate_commitment` rows of `data/council/balance.csv`. A hidden member never shows in either: naming him is refused in the words used for one who is no member. The Spymaster can find him out.
 
 **Telegraphing is a hard design rule.** Stage 2 (petition) is always visible and always states the demand explicitly. A player who reaches stage 5 has ignored at least three clear warnings. The exception is stage 4 (conspiracy), which is hidden *without a Spymaster* — that's the mechanical consequence of leaving the seat empty, and it needs to be spelled out in the tutorial.
+
+### Open revolt
+
+*Built: the rising, who comes home, and what an end leaves (`Revolts`, `GameState.revolt`; #1232). Not built: the rebel host's own mind, and the lines that say when the war is won or lost. No reign meets a revolt yet: a faction's `stage_cap` stops before it.*
+
+A faction takes up arms by its houses, on one day, and no die is thrown.
+
+- **Who rises**: each house that holds land in the realm and has an open member in the faction. A hidden member at 60 commitment or more (`faction_moderate_commitment`) comes into the open that day; any other stays hidden, and out of it. The crown's own house is never one, so the Duke brings no land, and a faction without a landed house cannot rise. The house of the most committed member comes first, and the chief town of its first province is the rebels' seat.
+- **The land**: the provinces those houses control pass to the rebel realm, each with its reason. Dues, summonses, taxes and laws stop there by themselves. A town that an invader holds stays the invader's.
+- **The men**: a share of each house's regiments, each one whole. The share is 10 per mille for each point of commitment, plus 6 for each point the people's contentment is under 50 and less 6 for each point over it, less 150 under *Obey command*, less 75 under *No private feuds*, less 75 where deserters hang and plus 75 where they are forgiven (`revolt_*` in `balance.csv`). Those at home go before those that serve the king, and the nearest to the seat first. A regiment in battle, in a siege or with the king himself stays, and so does what is the crown's for good.
+- **Who stays** is the crown's as long as the war lasts, and its house's again when the house is the realm's again.
+- **Commands** (`data/council/revolt_commands.csv`): a person may take regiments of other houses along. A Nora who was given the west takes those raised in the western command (`command_bindings.csv` of the pack), as far as she herself will go; a Nora who was not takes the regiment she last led. The land stays the king's.
+- **The people**: open members leave the court and their seats. Kin go with them (`data/council/revolt_kin.csv`): the Duke's son, unless the king holds him or has won him. A member who leads a regiment that went keeps his command. An officer of the story who is no rebel goes home from it; the others go with their men.
+- **While it lasts** commitment moves as before, but the faction's stage stands still, nobody new is drawn in, and the king's two orders against it are refused. A house whose last open member leaves goes home the same day with its land and what is left of its men, and its people are at court again.
+- **The end**: when the last house has gone home or nobody leads the faction, the crown has won. Won or on terms, the land is the crown's again at once, and each regiment once it is out of battle. Lost, nothing moves back.
 
 ### The Spymaster's inquiry
 
@@ -383,7 +400,7 @@ Don't build all of this at once. Order (the authoritative build order is PRD §6
 3. **Council debates and `COUNCIL_DEBATE_RULE`.** — *built*
 4. **Recruitment pool and `RECRUIT_COURTIER`** at year 1. — *built* for the Chancellor's seat, the only one the prologue empties
 5. **Factions through stage 3 (obstruction).** Stop here for the first playable build. — *built, for Tomas's, with the king's two orders against it, and stage 4*
-6. Stages 4–6, conspiracies, assassination, succession. — *not yet built*
+6. Stages 4–6, conspiracies, assassination, succession. — *stage 4 built, stage 5 in part (#1232), the rest not yet*
 
 Steps 1–3 give you a council that feels alive. Steps 5–6 give you the drama, but they're only meaningful once players have spent enough hours to have real relationships to betray.
 
