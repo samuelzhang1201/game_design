@@ -71,7 +71,7 @@ static func taken_by_others(repo: DataRepository, state: GameState, host_code: S
 ## slowest live column), as {kind, id, cell, value, distance_days, defence}, in id
 ## order. A manor with a town is the TOWN (kind "town", id the burg code, its
 ## value plus the doctrine's town_bonus); any other is kind "manor", id its cell
-## id. Only the kinds the doctrine's target_kinds lists are candidates. value =
+## id. A town of the host's own realm that the crown besieges is kind "relief" (EnemyRelief). Only the kinds the doctrine's target_kinds lists are candidates. value =
 ## ManorPrice.value_of_line, whole; distance_days = MarchForecast.march_days_between
 ## for the anchor; defence = the summed ArmyPower.power in the defend stance (the
 ## town's works, data/army/army_town_defence.csv, in it) of the player's regiments
@@ -164,6 +164,7 @@ static func gather(repo: DataRepository, state: GameState, host_code: String) ->
 				defence = TownMilitia.defend_power(repo, state, id)
 			out.append({"kind": kind, "id": id, "cell": cell, "value": target_value(base, kind, doctrine),
 				"distance_days": -1, "defence": defence})
+	out.append_array(EnemyRelief.candidates(repo, state, host_code, from, reach, seen))
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _key(a) < _key(b))
 	return out
 

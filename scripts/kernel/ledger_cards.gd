@@ -36,10 +36,6 @@ static func entry(repo: DataRepository, state: GameState, node_id: String, pictu
 	var written := LedgerLinks.static_node(repo, node_id)
 	if written != null and written.note != "":
 		lines.append(written.note)   # a data note
-	var t := Ledger.type_of(node_id)
-	var row := Ledger.type_row(repo, t)
-	if row != null and row.planned():
-		lines.append(Msg.make("ledger.card.planned_node", {"note": row.notes}))
 	var head: Variant = _head(repo, state, kind, rest)
 	if not Msg.is_blank(head):
 		lines.append(head)
@@ -161,8 +157,6 @@ static func thread_entry(repo: DataRepository, state: GameState, link: LedgerLin
 		"from": LedgerResolvers.label_of(repo, state, link.from),
 		"does": type.does_to(LedgerResolvers.label_of(repo, state, link.to))})
 	var lines: Array = []
-	if link.planned:
-		lines.append(Msg.make("ledger.card.planned_link", {"note": type.waits_for()}))
 	if link.accounts.size() > 1:
 		lines.append(Msg.make("ledger.card.accounts_head"))
 	for acc in link.accounts:
@@ -206,7 +200,7 @@ static func factors_text(repo: DataRepository, state: GameState, flow: String) -
 ## for any other link.
 static func _governed_flow(repo: DataRepository, link: LedgerLink) -> String:
 	var row := Ledger.link_row(repo, link.type)
-	if row.resolver != "governs" or link.planned:
+	if row.resolver != "governs":
 		return ""
 	return Governance.flow_of_type(repo, row.to_type)
 
@@ -231,8 +225,6 @@ static func _line(repo: DataRepository, state: GameState, l: LedgerLink, node_id
 	var type := Ledger.link_row(repo, l.type)
 	var head := Msg.make("ledger.card.link_out", {"prefix": _count_prefix(repo, l), "does": type.does_to(other)}) if l.leaves(node_id) \
 		else Msg.make("ledger.card.link_in", {"prefix": _count_prefix(repo, l), "other": other, "does": type.does()})
-	if l.planned:
-		return Msg.make("ledger.card.not_built", {"head": head})
 	var accs := l.accounts
 	if accs.size() > 1:  # accounts that differ are all named
 		var each: Variant = _account(accs[0], today)

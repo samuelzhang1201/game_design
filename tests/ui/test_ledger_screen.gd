@@ -328,6 +328,42 @@ func test_the_crumb_and_back_follow_the_opened_provinces() -> void:
 	assert_false((screen.find_child("Back", true, false) as Button).visible)
 
 
+## A thing not yet built (a type or link its row marks planned) is on no page, in no page's
+## count and not in the search, in either language.
+func test_a_thing_not_yet_built_is_nowhere() -> void:
+	var data := session.kernel.data
+	var r: GameRoot = await _court()
+	var screen := await _open(r)
+	var planned := data.ledger_types.filter(func(t: LedgerType) -> bool: return t.planned())
+	assert_gt(planned.size(), 0, "the table plans some")
+	var before := TranslationServer.get_locale()
+	for locale: String in ["en", "zh"]:
+		TranslationServer.set_locale(locale)
+		await wait_process_frames(3)
+		var names := planned.map(func(t: LedgerType) -> String: return Words.text(data, null, t.named()))
+		var stood: Array = screen.picture().stars.filter(func(n: LedgerPicture.Star) -> bool:
+			return Ledger.type_row(data, n.type).planned())
+		assert_eq(stood, [], "no star (%s)" % locale)
+		assert_true(screen.picture().links.all(func(l: LedgerLink) -> bool:
+			return Ledger.link_row(data, l.type).live()), "no thread (%s)" % locale)
+		for lens in data.ledger_lenses:
+			screen.set_lens(lens.lens)
+			screen.view().names.update_hud()
+			for e: Dictionary in screen.view()._hud._entries:
+				assert_false(String(e["text"]) in names, "%s, %s: %s" % [locale, lens.lens, e["text"]])
+				if not bool(e.get("title", false)):
+					continue
+				# a cluster's title counts its stars in view: never more than those built
+				var built := {}
+				for id: String in screen.view().stars():
+					built[screen.view().cluster_of(id)] = int(built.get(screen.view().cluster_of(id), 0)) + 1
+				assert_lte(int(String(e["text"]).get_slice("·", 1)), int(built.values().max()), "%s: %s" % [locale, e["text"]])
+		for name: String in names:
+			assert_true(screen.search(name).all(func(e: Dictionary) -> bool:
+				return not Ledger.type_row(data, Ledger.type_of(String(e["id"]))).planned()), "the search for %s" % name)
+	TranslationServer.set_locale(before)
+
+
 ## The selected star's card follows a redraw (its
 ## figures are the day's it was redrawn on).
 func test_the_selected_stars_card_follows_a_redraw() -> void:
