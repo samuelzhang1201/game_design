@@ -60,7 +60,7 @@ func test_a_capitalised_placeholder_opens_the_sentence() -> void:
 
 func test_a_pool_code_is_worded_through_the_table() -> void:
 	assert_eq(Words.text(repo, state, Msg.make("order.refused.goods_stock_low", {"pool": "civil", "have": 5})),
-		"The civil stock holds only 5 gold of goods")
+		"The crown's civil stock holds only 5 gold of goods")
 
 
 ## A source that has no key hands over English: shown as it is, whether
