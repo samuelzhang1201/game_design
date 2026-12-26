@@ -89,7 +89,6 @@ func _exit_tree() -> void:
 func bind(p_ctx: Map3DContext, p_houses: Map3DLayerHouses) -> void:
 	ctx = p_ctx
 	houses_layer = p_houses
-	__starting.from_next = true
 	for work: FrameWork in [__starting, __laying]:
 		work.distance = ctx.repo.bal("map3d_house_view_m")
 
@@ -101,6 +100,7 @@ func show_burgs(codes: Array, near: Array, houses: Dictionary, eye: Vector2) -> 
 		clear()
 		__of = houses
 	__settled = false
+	__starting.from_next = true  # the frame that finds a new place has much else to do
 	__shown.assign(codes)
 	__near.clear()
 	__close.clear()
@@ -173,9 +173,9 @@ func _process(_delta: float) -> void:
 		__starting.drop()
 
 
-## One wall, and no other in this frame: reading its line off the ground takes a millisecond or more,
-## and the frame that finds a new place has much else to do.
+## One wall, and no other in this frame: reading its line off the ground takes a millisecond or more.
 func __start_step() -> bool:
+	__starting.from_next = false
 	__settled = not __next()
 	return true
 

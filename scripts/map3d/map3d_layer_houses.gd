@@ -237,6 +237,7 @@ func build() -> void:
 		_meshes[type] = drawn
 		_aabbs[type] = model.mesh.get_aabb()
 		_cull_aabbs[type] = _animated_bounds(drawn)
+	if national_flags and national_flags.ctx != null: national_flags.measure(ctx.houses())
 
 
 
