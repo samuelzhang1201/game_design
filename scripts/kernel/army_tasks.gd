@@ -464,6 +464,7 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 		if member.travel_revision != member.received_revision:
 			member.travel_revision = member.received_revision
 			member.phase = ArmyTask.Member.TRAVELLING
+			member.reason = ""
 		if given.kind == "siege":
 			ArmySieges.day(repo, state, task, code, given.known_target_id)
 		elif member.phase == ArmyTask.Member.TRAVELLING:
