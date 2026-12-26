@@ -4648,7 +4648,7 @@ msgid "data.card_section.holding.label"
 msgstr "归属"
 
 msgid "data.card_section.in_cells.label"
-msgstr "在你牢房里的人"
+msgstr "你关押的人"
 
 msgid "data.card_section.intel.label"
 msgstr "已知情报"
@@ -19303,7 +19303,7 @@ msgstr "王国"
 
 msgid "ui.dossier.feud"
 msgid_plural "ui.dossier.feud"
-msgstr[0] "此人在宫廷里有 {n} 名亲族，他们永远不会原谅你。"
+msgstr[0] "此人在宫廷里的 {n} 名亲族永远不会原谅你。"
 
 msgid "ui.dossier.free"
 msgstr "{name}在你的关押之下。释放会让正统性减少 {legitimacy}。"
