@@ -80,6 +80,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> F
 			["stance", Msg.make("card.field.stance"), ForeignCourts.stance_of(repo, state, owner)]], owner)
 	if state != null and TownStores.is_realm_town(repo, state, code):
 		__say_stores(card, repo, state)
+	__say_siege(card, repo, state)
 	# the house that holds the manor the town stands on, as that manor's card says
 	var cell := int(MapEconomy.burg_cells(repo).get(code, -1))
 	var holder := MapManors.owner_of(repo, state, cell) if MapManors.is_manor(repo, cell) \
@@ -88,13 +89,32 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> F
 	if card.is_full():
 		var controller := MapManors.controller_of(repo, state, province)
 		card.say("controlled_by", _holder(state, controller), house_page(repo, state, controller))
-	card.actions.append(MapObjects.spy_send_action(repo, state, card.center))
 	if state != null:
-		__say_wall(card, repo, state)
+		__say_wall(card, repo, state)   # before the spy: the last order may stand under the card's fold
+	card.actions.append(MapObjects.spy_send_action(repo, state, card.center))
 	return card
 
+
+## The siege of a town the crown sees: its own, or one it besieges. Who, how long, the ways closed, the
+## walls and the ladders, as both sides see them; never the other side's stores or its mind.
+static func __say_siege(card: FactCard.Land, repo: DataRepository, state: GameState) -> void:
+	var id := Siege.of_town(state, card.code) if state != null else ""
+	if id == "" or not SiegeSystem.record_active(repo, state, id):
+		return
+	var rec: Siege = state.sieges[id]
+	if not repo.resolve_realm("player_realm") in [rec.attacker, rec.defender]:
+		return
+	card.say("besieged_by", SiegeSystem.side_label(repo, state, id))
+	card.say("siege_days", Msg.make("card.siege.days", {"days": maxi(rec.days, 1)}))
+	card.say("siege_ways", Msg.make("card.siege.ways", {"closed": rec.closed_ways(), "ways": rec.entries.size()}))
+	card.say("siege_walls", SiegeTactics.walls_word(repo, state, rec))
+	if rec.ladders > 0:
+		card.say("siege_ladders", Msg.make("card.siege.ladders_ready") if SiegeTactics.ladders_ready(repo, state, rec) \
+			else Msg.make("card.siege.ladders", {"percent": SiegeTactics.ladders_percent(repo, state, rec)}))
+
+
 ## The wall the crown pays for: how far it is or since when it stands, and, in an open town of the
-## realm's, the order for one with its price and its days.
+## realm's, what a wall needs to be held and the order for one with its price and its days.
 static func __say_wall(card: FactCard.Land, repo: DataRepository, state: GameState) -> void:
 	var town := card.code
 	var wall := TownWalls.in_building(state, town)
@@ -104,10 +124,13 @@ static func __say_wall(card: FactCard.Land, repo: DataRepository, state: GameSta
 	elif state.town_walls.has(town):
 		card.say("wall", Msg.make("card.wall.stands", {"date": Calendar.date_of_day(state.town_walls[town].built)}))
 	elif not TownWalls.is_fortified(repo, state, town) and MapOwnership.town_holder(repo, state, town) == repo.resolve_realm("player_realm"):
-		var offer := OrderOffer.make("TOWN_WALL", {"town": town}, Msg.make("card.order.town_wall", {
-			"gold": Msg.grouped(int(repo.bal("town_wall_gold"))), "days": int(repo.bal("town_wall_days"))}))
+		card.say("wall", Msg.make("card.wall.none"))
+		var terms := {"gold": Msg.grouped(int(repo.bal("town_wall_gold"))), "days": int(repo.bal("town_wall_days"))}
+		var offer := OrderOffer.make("TOWN_WALL", {"town": town}, Msg.make("card.order.town_wall_whole", terms))
+		offer.short = Msg.make("card.order.town_wall", terms)
 		ActionSystem.check_offers([offer], repo, state)
 		card.actions.append(offer)
+
 
 ## What the realm's town holds in its stores, what it buys at, the lines it
 ## feeds and how long the stores last them.

@@ -13,8 +13,11 @@ extends Node3D
 ## no per-pose rebuild. The photo cards throw shadows in the squares near enough for a tree of
 ## middle height to be map3d_shadow_min_px high on the screen. Takes everything from Map3DContext — never the session. The
 ## crown atlas the photo cards wear (tools/map3d/build_tree_atlas.py).
+## Where the crown walls a town (Map3DLayerWalls), the clumps on the wall's line are felled.
 const CROWN_ATLAS := "res://assets/3D/vegetation/crowns/crowns_atlas.png"
 const ROW := 6
+## A clump whose middle is no farther than this from a step of a new wall is in its way.
+const FELL_M := 10.0
 ## Floats one clump takes in its MultiMesh's buffer: the 3x4 transform, then the colour.
 const BUFFER_STRIDE := 16
 
@@ -34,6 +37,8 @@ var _ground := Map3DUnitGround.new()
 ## The boxes last handed to the material, as the shader takes them (clear_box, clear_turn).
 var __clear_box := PackedVector4Array()
 var __clear_turn := PackedVector4Array()
+var __walls: Map3DLayerWalls  ## whose new walls fell the trees in their way
+var __felled: Dictionary[String, bool] = {}  ## the towns whose line is clear
 var __cleared: Array = []  ## what they were worked out from: who stands where, and the camera
 var _far_m := 0.0  ## the farthest a crown is drawn from the camera
 var __squares: Dictionary[Vector2i, Array] = {}  ## square -> its nodes that may cast
@@ -170,6 +175,10 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_qual: Map3DQualityView
 	cam = p_cam
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	_units = get_node_or_null("../Units") as Map3DLayerUnits
+	__walls = get_node_or_null("../Walls") as Map3DLayerWalls
+	if __walls != null and not __walls.wall_built.is_connected(__fell):
+		__walls.wall_built.connect(__fell)
+	__felled.clear()
 	__clear_box = PackedVector4Array()
 	__clear_turn = PackedVector4Array()
 	__cleared = []
@@ -248,6 +257,36 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_qual: Map3DQualityView
 	_count = _kept.count
 	_shown = true
 	gate(cam.distance)
+
+
+## Takes out the clumps on the line of the wall the crown builds round `code`. The woods' MultiMeshes
+## are every view's (_kept): the square that loses one gets a copy of its own.
+func __fell(code: String) -> void:
+	var line := __walls.crown_line(code)
+	if line.is_empty() or __felled.has(code) or _woods == null:
+		return
+	__felled[code] = true
+	var bounds := Rect2((line[0] as Map3DHouse).at, Vector2.ZERO)
+	for step: Map3DHouse in line:
+		bounds = bounds.expand(step.at)
+	bounds = bounds.grow(FELL_M)
+	var chunk := ctx.repo.bal("map3d_tree_chunk_m")
+	for node: MultiMeshInstance3D in _woods.get_children():
+		var middle := Vector2(node.position.x, node.position.z)
+		if not bounds.intersects(Rect2(middle - Vector2.ONE * chunk * 0.5, Vector2.ONE * chunk)):
+			continue
+		var buffer := node.multimesh.buffer
+		var felled := false
+		for o in range(0, buffer.size(), BUFFER_STRIDE):
+			var at := middle + Vector2(buffer[o + 3], buffer[o + 11])
+			if bounds.has_point(at) and line.any(func(step: Map3DHouse) -> bool: return step.at.distance_to(at) <= FELL_M):
+				for k in 12:
+					buffer[o + k] = 0.0
+				felled = true
+		if felled:
+			var own := node.multimesh.duplicate() as MultiMesh
+			own.buffer = buffer
+			node.multimesh = own
 
 
 static var _kept_key := ""

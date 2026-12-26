@@ -76,6 +76,11 @@ extends Node
 ##                       fires (with --hour 0). RiteShow (with --battle-arm) is the royal
 ##                       banner's rite before the staged battle, the dearest of them: the king
 ##                       and a bearer riding out; the clock stands, as it does in play.
+##   --wall TOWN         the crown has walled that town (GameState.town_walls): frames it as --at does,
+##                       so that --switch Walls prices the wall as it stands.
+##   --wall-up TOWN      price the wall GOING UP instead: over that town, the frames after each of
+##                       its stages (Map3DTownWall.STAGES) at three heights, the slowest printed,
+##                       beside as many frames in which nothing is built. Gates nothing.
 ##   --decree LAW        before each zoom's rows, decree LAW to a value other than
 ##                       the one decreed (LawDecrees.decree, no cost charged), so a
 ##                       decree's couriers are on the road while it is priced (a
@@ -142,6 +147,9 @@ const RITE := "RiteShow"
 const ZOOM_FRAMES := 90
 const ZOOM_PASSES := 3
 const ZOOM_SLOWEST := 6
+## --wall-up: the heights it is watched from, and the frames after each stage.
+const WALL_UP_M := [300.0, 1000.0, 4500.0]
+const WALL_UP_FRAMES := 120
 ## The wheel's zoom: a notch every so many frames, and how many.
 const WHEEL_EVERY := 3
 const WHEEL_NOTCHES := 30
@@ -189,6 +197,8 @@ var _march := 0
 var _switch := ""
 var _rite_on := false
 var _rites := 0  ## the rites played so far (--switch RiteShow)
+## --wall's or --wall-up's town ("" for none).
+var _wall := ""
 ## --zoom: when the frame now running began to draw and had drawn (usec).
 var _draw_from := 0
 var _draw_to := 0
@@ -240,6 +250,13 @@ func _ready() -> void:
 	session.run(&"start_campaign", [42])
 	if args.has("--days"):
 		session.run(&"next_tick")  # the opening month, as a new reign has it: day 1 comes once
+	for flag: String in ["--wall", "--wall-up"]:
+		var wa := args.find(flag)
+		if wa >= 0 and wa + 1 < args.size():
+			_wall = args[wa + 1]
+			_at = session.kernel.data.burgs[_wall].at
+			if flag == "--wall":
+				__work_on_wall(1.0)
 	# --bal key=value (repeatable) overrides one balance.csv number for the run
 	for i in args.size() - 1:
 		if args[i] == "--bal":
@@ -323,6 +340,11 @@ func _ready() -> void:
 		"held at %.1f h" % hour if hi >= 0 or not (args.has("--days") or args.has("--load")) else "turning"])
 	if args.has("--zoom"):
 		await _measure_zoom()
+		Map3DWorldCache.clear()  # the kept world leaks at exit otherwise
+		get_tree().quit()
+		return
+	if args.has("--wall-up"):
+		await _measure_wall_up()
 		Map3DWorldCache.clear()  # the kept world leaks at exit otherwise
 		get_tree().quit()
 		return
@@ -483,6 +505,31 @@ func __play_rite(on: bool) -> void:
 	row.realm = units.ctx.repo.resolve_realm("player_realm")
 	row.line_codes = [_battle]
 	units.rite_show.apply([row] as Array[BattleMapView.RiteShow], units._build.pieces)
+
+
+## The wall of --wall's town with this share of its days done.
+func __work_on_wall(share: float) -> void:
+	session.fixture(func(s: GameState) -> void:
+		if not s.town_walls.has(_wall):
+			TownWalls.begin(session.kernel.data, s, _wall)
+		var wall := TownWall.edit_of(s, _wall)
+		while wall.done < wall.days * share:
+			wall.work(s.absolute_day()))
+
+
+## --wall-up: at each height the frames with nothing to build, then those after each stage.
+func _measure_wall_up() -> void:
+	for at: float in WALL_UP_M:
+		var stay := func(_i: int) -> void: _view.look_at_pack(_at, at)
+		await _frames_of(WALL_UP_FRAMES * 3, stay)
+		_print_zoom("nothing built", at, await _frames_of(WALL_UP_FRAMES, stay))
+		for stage in range(1, Map3DTownWall.STAGES + 1):
+			var share := float(stage) / Map3DTownWall.STAGES
+			_print_zoom("stage %d" % stage, at, await _frames_of(WALL_UP_FRAMES, func(i: int) -> void:
+				stay.call(i)
+				if i == 5:
+					__work_on_wall(share)))
+		session.fixture(func(s: GameState) -> void: s.town_walls.clear())
 
 
 ## --zoom: ZOOM_PASSES zooms from the farthest to the closest, then the settled poses.

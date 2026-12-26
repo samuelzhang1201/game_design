@@ -326,6 +326,7 @@ const CODE_PARAMS := {
 	"ui.map.army.halt_pencilled|regiment": "the regiment's code: the news bar words the line again",
 	"ui.map.army.march_pencilled|regiment": "the regiment's code: the news bar words the line again",
 	"ui.map.army.refused_one|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.siege_pencilled|town": "the town's code: the news bar words the line again",
 	"ui.map.army.waypoints_left_out|regiment": "the regiment's code: the news bar words the line again",
 	"ui.map.army.will_set_out|regiment": "the regiment's code: the news bar words the line again",
 	"ui.news.built|building": "the work's building code",
@@ -337,6 +338,8 @@ const CODE_PARAMS := {
 	"ui.battle.parley.effect_morale|regiment": "the unit's code, a duel effect's `who`",
 	"ui.battle.parley.effect_opinion|character": "the person's id, a duel effect's `who`",
 	"ui.battle.parley.effect_prestige|character": "the person's id, a duel effect's `who`",
+	"ui.war.deploy.besiege|town": "the besieged town's code",
+	"ui.war.siege.title|town": "the besieged town's code",
 	"ui.map.yield.produce|good": "the good's code",
 	"ui.shell.report_in|season": "the season's code, from the report's title",
 }

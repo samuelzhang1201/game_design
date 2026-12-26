@@ -8,6 +8,10 @@ extends Node3D
 ## plain ones are kept, the carved ones dropped again when the camera leaves. The look is the three
 ## exported materials (scenes/map3d/materials/town_wall*.tres, all on town_wall.gdshader). Never
 ## reaches for the session.
+##
+## A town the crown walls (GameState.town_walls) has the line the bake planned for it (Map3DContext.
+## wall_line), as far as its work has come (Map3DTownWall.STAGES): each stage is built like any wall and
+## takes the place of the one before once it is laid.
 
 ## A settlement's wall stands; its fires are fires_of(code).
 signal wall_built(code: String)
@@ -20,6 +24,8 @@ signal wall_built(code: String)
 const WORKERS := 3
 
 var ctx: Map3DContext
+## The game whose towns the crown walls (Map3DGameView), given at bind.
+var game: Map3DGameView
 ## The Houses layer whose weather the walls wear (its surface_mats / weather).
 var houses_layer: Map3DLayerHouses
 
@@ -32,6 +38,7 @@ var __lod_shown := true
 var __mats: Array[ShaderMaterial] = []  ## the drawn copies, by Map3DWallMasonry's surfaces
 var __jobs: Array[Job] = []  ## those being built
 var __landings: Array[Landing] = []  ## those built, on their way to the graphics card
+var __crowned: Dictionary[String, int] = {}  ## the towns the crown walls -> the stage each has reached
 var __settled := false  ## every wall asked for stands or is on its way
 ## What the player waits for, after the houses: the next wall read off the ground and sent to be
 ## built; and the next surface of a built one laid.
@@ -42,6 +49,7 @@ var __laying := FrameWork.new(FrameWork.For.NOW, __lay_step, true)
 ## One settlement's masonry: null nodes until they are built.
 class Wall:
 	var bare := false  ## the settlement has no wall
+	var stage := Map3DTownWall.STAGES  ## how far the plain one is up; the carved one never stands behind it
 	var plain: MeshInstance3D
 	var carved: MeshInstance3D
 	var fires: Array[Map3DTownFires.Fire] = []
@@ -50,6 +58,7 @@ class Wall:
 class Job:
 	var code := ""
 	var carved := false
+	var stage := Map3DTownWall.STAGES
 	var origin := Vector3.ZERO
 	var building: FrameJob  ## null once it is taken or dropped: it holds the job as well
 
@@ -86,8 +95,9 @@ func _exit_tree() -> void:
 	__landings.clear()
 
 
-func bind(p_ctx: Map3DContext, p_houses: Map3DLayerHouses) -> void:
+func bind(p_ctx: Map3DContext, p_game: Map3DGameView, p_houses: Map3DLayerHouses) -> void:
 	ctx = p_ctx
+	game = p_game
 	houses_layer = p_houses
 	for work: FrameWork in [__starting, __laying]:
 		work.distance = ctx.repo.bal("map3d_house_view_m")
@@ -138,6 +148,7 @@ func clear() -> void:
 	__near.clear()
 	__close.clear()
 	__mats.clear()
+	__crowned = {}
 	__of = {}
 
 
@@ -155,8 +166,13 @@ func fires_of(code: String) -> Array[Map3DTownFires.Fire]:
 	return wall.fires if wall != null else ([] as Array[Map3DTownFires.Fire])
 
 
+## The line the crown's masons follow round `code`, as rows of the bake; [] where the crown walls none.
+func crown_line(code: String) -> Array: return ctx.wall_line(code) if __crowned.has(code) else []
+
+
 ## Every wall asked for, built at once (tests, a still picture).
 func finish() -> void:
+	__follow()
 	while __next() or not __jobs.is_empty() or not __landings.is_empty():
 		if not __jobs.is_empty():
 			__jobs[0].building.finish()
@@ -167,10 +183,53 @@ func finish() -> void:
 func _process(_delta: float) -> void:
 	if ctx == null:
 		return
+	__follow()
 	if not __settled and __jobs.size() < WORKERS and not (houses_layer != null and houses_layer.is_busy()):
 		FrameShare.soon(ctx.share, __starting)
 	else:
 		__starting.drop()
+
+
+## Takes up what the crown's towns have come to since: a stage more, or another campaign's walls.
+func __follow() -> void:
+	if game == null:
+		return
+	var now: Dictionary[String, int] = game.per_revision(&"town_walls", __stages)
+	if is_same(now, __crowned):
+		return
+	for code: String in __crowned.keys() + now.keys():
+		if __crowned.get(code, 0) == now.get(code, 0):
+			continue
+		__settled = false
+		if __walls.has(code) and __walls[code].bare:
+			__walls.erase(code)
+		elif not now.has(code):
+			__raze(code)
+	__crowned = now
+
+
+func __stages() -> Dictionary[String, int]:
+	var out: Dictionary[String, int] = {}
+	var state := game.state()
+	if state != null:
+		for code in state.town_walls:
+			var wall := state.town_walls[code]
+			out[code] = Map3DTownWall.stage_of(wall.done, wall.days)
+	return out
+
+
+## The stage `code`'s wall is to stand at.
+func __due(code: String) -> int: return __crowned.get(code, Map3DTownWall.STAGES)
+
+
+func __raze(code: String) -> void:
+	var wall: Wall = __walls.get(code)
+	if wall == null:
+		return
+	for node: MeshInstance3D in [wall.plain, wall.carved]:
+		if node != null:
+			node.queue_free()
+	__walls.erase(code)
 
 
 ## One wall, and no other in this frame: reading its line off the ground takes a millisecond or more.
@@ -197,17 +256,23 @@ func __next() -> bool:
 			if carved and not __close.has(code):
 				continue
 			var wall: Wall = __walls.get(code)
-			if wall != null and (wall.bare or (wall.carved if carved else wall.plain) != null):
+			var stage := __due(code)
+			if carved and wall != null and wall.stage != stage:
+				continue  # the plain one of that stage comes first
+			if wall != null and wall.stage == stage and (wall.bare or (wall.carved if carved else wall.plain) != null):
 				continue
-			if in_hand.any(func(j: Job) -> bool: return j.code == code and j.carved == carved):
+			if in_hand.any(func(j: Job) -> bool: return j.code == code and j.carved == carved and j.stage == stage):
 				continue
 			var job := Job.new()
 			job.code = code
 			job.carved = carved
-			var works := Map3DTownWall.works(__of.get(code, []), ctx.repo.map3d_houses[Map3DTownWall.CURTAIN].footprint_m, ctx.height_at)
+			job.stage = stage
+			var works := Map3DTownWall.works(crown_line(code) if __crowned.has(code) else __of.get(code, []), ctx.repo.map3d_houses[Map3DTownWall.CURTAIN].footprint_m, ctx.height_at)
+			works = Map3DTownWall.in_building(works, stage)
 			if works.runs.is_empty():
 				__walls[code] = Wall.new()
 				__walls[code].bare = true
+				__walls[code].stage = stage
 				continue
 			job.origin = works.origin
 			job.building = FrameJob.new(FrameWork.For.NOW, __Masonry.new(works, carved), __on_built.bind(job), "map3d town wall")
@@ -224,8 +289,8 @@ func __lay_step() -> bool:
 		return true
 	var landing: Landing = __landings[0]
 	var job := landing.job
-	if job.carved and not __close.has(job.code):
-		__landings.pop_front()  # the camera has left
+	if job.carved and not __close.has(job.code) or job.stage != __due(job.code):
+		__landings.pop_front()  # the camera has left, or the masons have gone on
 		return __landings.is_empty()
 	var surfaces := landing.built.surfaces
 	while landing.laid < surfaces.size() and surfaces[landing.laid].is_empty():
@@ -252,9 +317,14 @@ func __stand(landing: Landing) -> void:
 	if not __walls.has(job.code):
 		__walls[job.code] = Wall.new()
 	var wall := __walls[job.code]
+	wall.stage = job.stage
 	if job.carved:
 		wall.carved = node
 	else:
+		for old: MeshInstance3D in [wall.plain, wall.carved]:
+			if old != null:
+				old.queue_free()
+		wall.carved = null
 		wall.plain = node
 		wall.fires = landing.built.fires
 	__apply()

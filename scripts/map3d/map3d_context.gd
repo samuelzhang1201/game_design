@@ -33,6 +33,7 @@ var _pack_ground: Dictionary = {}
 var _houses: Dictionary = {}
 ## What a camp and a town's fire keep off in this world.
 var clear_ground := Map3DCampGround.Seeker.new()
+var __wall_lines: Dictionary[String, Array] = {}  ## wall_line() by settlement
 var _houses_loaded := false
 var _farms: Dictionary = {}
 var _farms_loaded := false
@@ -150,6 +151,14 @@ func houses() -> Dictionary:
 		_houses_loaded = true
 		_houses = Map3DAssetCache.houses(repo.map3d_dir() + "/bake/houses.csv", world)
 	return _houses
+
+
+## The wall an open settlement would have (bake/town_walls.csv), as rows of houses(); [] for one the
+## bake found no line for. Read when it is asked for: the crown walls few towns.
+func wall_line(code: String) -> Array:
+	if not __wall_lines.has(code):
+		__wall_lines[code] = Map3DHouses.load_csv(repo.map3d_dir() + "/bake/town_walls.csv", code).get(code, [])
+	return __wall_lines[code]
 
 
 ## The settlements' own streets and markets (Map3DStreets); a build without them is {}.
