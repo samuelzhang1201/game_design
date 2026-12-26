@@ -198,14 +198,17 @@ func __start() -> void:
 	if row.kind == BattleKingsRite.BANNER:
 		__add_bearer(across * __bal("map3d_rite_side_lengths") * __home.length)
 		if __bearer != null:
-			__send(__bearer, block, place + __bearer.at - __king.at, to_men)
+			# turned to the king, so both lines see the banner's face and not its edge
+			__send(__bearer, block, place + __bearer.at - __king.at, Map3DUnits.facing_yaw(__king.at - __bearer.at))
 	elif row.man_code != "":
-		__add_man(place)
+		__add_man(place, across)
 	__pose()
 
 
-## The banneret rides out from the front of his unit and halts before the king, who turns to him.
-func __add_man(king_at: Vector2) -> void:
+## The banneret rides out from the front of his unit, comes round to the king's side (`across`: along
+## the lines), the one the king does not ride in on, and halts before him, and the king turns to him:
+## seen from either line, neither hides the other.
+func __add_man(king_at: Vector2, across: Vector2) -> void:
 	var block: Map3DPiece = __pieces.get(__row.man_code)
 	if not Map3DDuelShow.lined(block):
 		return
@@ -213,11 +216,19 @@ func __add_man(king_at: Vector2) -> void:
 	if __man == null:
 		return  # no model to ride (Map3DFormation warned)
 	var from := Map3DDuelShow.front(__ctx, block)
-	var way := (from - king_at).normalized()
-	var halt := king_at + way * (__home.length + __man.length) / 2.0 * (1.0 + __bal("map3d_rite_meet_lengths"))
+	var rode_in := king_at - (__king.route[-2] if __king.route.size() > 1 else __king.at)
+	var side := across if rode_in.dot(across) >= 0.0 else -across
+	var halt := king_at + side * (__home.length + __man.length) / 2.0 * (1.0 + __bal("map3d_rite_meet_lengths"))
+	var wheels := halt + side * __man.length  # a length further out he wheels toward the king
+	var gallop := maxf(__man.gallop, 0.0001)
+	var there := from.distance_to(wheels) / gallop
+	var turned := there + __bal("map3d_duel_turn_s")
 	__man.ride_to(0.0, from)
-	__man.ride_to(from.distance_to(halt) / maxf(__man.gallop, 0.0001), halt)
-	__king.faces = Map3DUnits.facing_yaw(way)
+	__man.ride_to(there, wheels)
+	__man.ride_to(turned, wheels)
+	__man.ride_to(turned + __man.length / maxf(__man.walk, 0.0001), halt)
+	__man.walks_at = turned
+	__king.faces = Map3DUnits.facing_yaw(side)
 
 
 ## The bearer of the royal banner sets out with the king, `aside` of him.
@@ -313,6 +324,7 @@ func __go_back() -> void:
 	if __bearer != null:
 		__send(__bearer, block, __home.at + aside, __home.yaw)
 	if __man != null:
+		__man.walks_at = INF
 		var turned := __t + __bal("map3d_duel_turn_s")
 		var home := __man.stops[0].xz
 		var halt := __man.place(__t).xz

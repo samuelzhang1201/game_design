@@ -112,23 +112,26 @@ func test_the_king_rides_round_his_line_does_his_part_and_rides_back() -> void:
 func test_the_banneret_rides_to_the_king_and_salutes() -> void:
 	_begin("raise", f["own"])
 	assert_eq(show.riders().size(), 1)
-	var seen := {"near": INF, "saluted": -1, "answered": -1, "frame": 0}
+	var seen := {"near": INF, "saluted": -1, "answered": -1, "frame": 0, "apart": 0.0}
 	_play_out(func() -> void:
 		seen["frame"] += 1
 		if show.riders().is_empty():
 			return
-		seen["near"] = minf(seen["near"], _xz(show.riders()[0]).distance_to(_xz(king)))
+		var apart := _xz(show.riders()[0]).distance_to(_xz(king))
+		seen["near"] = minf(seen["near"], apart)
 		if seen["saluted"] < 0 and String(Map3DUnits.find_anim(show.riders()[0]).current_animation).get_file() == "SALUTE":
 			seen["saluted"] = seen["frame"]
+			seen["apart"] = apart
 		if seen["answered"] < 0 and _king_plays() == "INSPIRE":
 			seen["answered"] = seen["frame"])
 	assert_gt(int(seen["saluted"]), 0, "he salutes")
 	assert_gt(int(seen["answered"]), int(seen["saluted"]), "and the king answers")
 	var model := king.model.instantiate() as Node3D
 	autofree(model)
-	var length := 2.0 * Map3DUnits.stand_extent(model).y * king.scale.y
-	assert_gt(float(seen["near"]), length, "the horses never stand in each other")
-	assert_lt(float(seen["near"]), 2.0 * length, "and he comes up to him")
+	var half := Map3DUnits.stand_extent(model) * king.scale.y
+	assert_gt(float(seen["apart"]), 2.0 * half.y, "their horses stand clear of each other, head to head")
+	assert_lt(float(seen["apart"]), 4.0 * half.y, "and he has come up to him")
+	assert_gt(float(seen["near"]), 2.0 * half.x, "and never ride through each other")
 
 
 func test_a_click_ends_it_and_it_never_plays_twice() -> void:

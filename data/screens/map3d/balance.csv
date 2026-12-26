@@ -311,7 +311,7 @@ map3d_envoy_gap_lengths,0.4,"Envoy show (view-only): the clear ground between th
 map3d_envoy_side_lengths,0.35,"Envoy show (view-only): how far to his own right of that way each envoy halts, in lengths of a horse, so that from behind a line neither hides the other"
 map3d_rite_show_s,20,"Rite show (view-only, Map3DRiteShow): the most real seconds the king's rite before a battle plays"
 map3d_rite_ride_pace,1.5,"Rite show (view-only): how fast the king and the banner's bearer ride out before the line and back, x the king's gallop's own pace (their hooves keep the ground)"
-map3d_rite_ground_lengths,3,"Rite show (view-only): how far before the first rank the king halts, in his horse's lengths"
+map3d_rite_ground_lengths,2,"Rite show (view-only): how far before the first rank the king halts, in his horse's lengths"
 map3d_rite_side_lengths,0.9,"Rite show (view-only): how far beside the king the bearer of the royal banner rides, in the king's horse's lengths"
 map3d_rite_meet_lengths,0.25,"Rite show (view-only): the clear ground between the king and the banneret who halts before him, in lengths of a horse"
 map3d_rite_part_s,4,"Rite show (view-only): real seconds the king's part lasts: his INSPIRE or COMMAND clip once"
