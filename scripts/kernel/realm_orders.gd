@@ -21,13 +21,22 @@ static func drill_hint(repo: DataRepository) -> Dictionary:
 	return Msg.make("order.army.drill.hint", {"quality": int(repo.bal("levy_army_gain")), "unrest": int(repo.bal("levy_unrest"))})
 
 
-## The public works: a granary. A road has no place yet, since it brings the realm nothing (#1656).
-static func works(repo: DataRepository) -> Array[OrderOffer]:
+## The public works as the card of `province` offers them: a granary for the whole realm, and the
+## province's road while it has none and the crown holds manors there that it would help.
+static func works(repo: DataRepository, state: GameState, province: String) -> Array[OrderOffer]:
 	var gold := gold_of(repo, WORKS)
 	var granary := OrderOffer.make(WORKS, {"project": "granary"},
 		Msg.make("card.order.granary_full", {"gold": gold, "goods": int(repo.bal("granary_civil_gain"))}))
 	granary.short = Msg.make("card.order.granary", {"gold": gold})
-	return [granary]
+	var out: Array[OrderOffer] = [granary]
+	var gain := ProvinceRoads.gain_of(repo, state, province)
+	if gain > 0 and not ProvinceRoads.stands(state, province):
+		var price := Msg.grouped(ProvinceRoads.price_of(repo, state, province))
+		var road := OrderOffer.make(WORKS, {"project": ProvinceRoads.PROJECT, "province": province},
+			Msg.make("card.order.road_full", {"price": price, "gain": Msg.grouped(gain), "province": province}))
+		road.short = Msg.make("card.order.road", {"price": price})
+		out.append(road)
+	return out
 
 
 ## The Spymaster's people sent among the talk of the taverns.

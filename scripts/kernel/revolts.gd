@@ -40,6 +40,7 @@ static func open(repo: DataRepository, state: GameState, faction: String) -> boo
 			FactionCourse.find_out(repo, state, faction, who, Msg.make("faction.reason.rose_with_them"))
 	state.revolt = Revolt.of(faction, repo.resolve_realm(__REALM), state.absolute_day(), rising, __chief_town(repo, lands[rising[0]]))
 	state.ai_hosts[state.revolt.host] = HostMind.make(HostMind.MODE_ASSEMBLE, "", "", state.absolute_day())
+	RevoltHostage.hold_back(repo, state)
 	for code in __going(repo, state, __claims(repo, state)):
 		__go_over(repo, state, code)
 	__keep_the_loyal(repo, state)
@@ -78,6 +79,9 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 	if state.revolt.is_open():
 		__lose_houses(repo, state)
 	if state.revolt.is_open():
+		__kin_go_over(repo, state)
+		RevoltHostage.step_day(repo, state)
+	if state.revolt.is_open():
 		RevoltClock.step_day(repo, state)
 		__judge(repo, state)
 	if state.revolt.verdict != Revolt.LOST:
@@ -109,6 +113,28 @@ static func give_start(state: GameState, days: int) -> void:
 	Revolt.edit_of(state).day -= days
 	var mind := HostMind.edit_of(state, state.revolt.host)
 	mind.think_on(mind.think_day - days)
+
+
+## The house of `who` leaves the revolt today with its land and its men, everyone of it who stands with the
+## faction: an exchange of the king's. Where that house is not in arms, it is the one that goes least far.
+## The house, "" where nothing is done: no revolt is open, or one house alone is left in arms.
+static func send_home(repo: DataRepository, state: GameState, who: String, reason: Variant) -> String:
+	if state.revolt == null or not state.revolt.is_open() or state.revolt.houses.size() < 2:
+		return ""
+	var house: String = (state.characters[who] as Character).family_name if state.characters.has(who) else ""
+	if not house in state.revolt.houses:
+		house = __families(state, state.revolt.faction, 101).keys().filter(
+			func(family: String) -> bool: return family in state.revolt.houses).back()
+	for id in state.factions[state.revolt.faction].member_ids():
+		if (state.characters[id] as Character).family_name == house:
+			FactionSystem.leave(repo, state, state.revolt.faction, id, reason)
+	__lose_houses(repo, state)
+	return house
+
+
+## How many houses are in arms today; 0 with no revolt open.
+static func houses_in_arms(state: GameState) -> int:
+	return state.revolt.houses.size() if state.revolt != null and state.revolt.is_open() else 0
 
 
 ## Whether `faction`'s revolt stands so (`how`: "open", or its verdict), for `months` at least: since
@@ -390,6 +416,12 @@ static func __leave_the_court(repo: DataRepository, state: GameState) -> void:
 		if state.regiments.keys().any(func(code: String) -> bool: return UnitRoster.commander_of(state, code) == who):
 			MilitaryCommanders.relieve(state, who, Msg.make("army.personnel.rebelled"))
 		CouncilSeats.go_over(state, who)
+	__kin_go_over(repo, state)
+
+
+## Whoever goes with a rebel of the faction and is at court without the king holding or having won them
+## goes after him: on the day they rise, and on the day the king lets one go while the war lasts.
+static func __kin_go_over(repo: DataRepository, state: GameState) -> void:
 	for kin in repo.revolt_kin:
 		if kin.faction_id == state.revolt.faction and __is_rebel(state, kin.goes_with) \
 				and FactionSystem.at_court(state, kin.person) and TriggerDsl.evaluate(kin.requires, state, repo):

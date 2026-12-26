@@ -18,6 +18,7 @@ const __SETTLED_BY := ["family", "relative", "noble", "council"]   # who may be 
 static func settle_month(repo: DataRepository, state: GameState) -> void:
 	for faction: String in __in_order(repo, state):
 		if not FactionSystem.stands(state, faction):
+			RevoltHostage.release(repo, state, faction)
 			continue
 		var f := state.factions[faction]
 		var leader := FactionSystem.leader_of(repo, state, faction)

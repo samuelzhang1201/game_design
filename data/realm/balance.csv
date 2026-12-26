@@ -117,3 +117,5 @@ plot_spare_months,6,PLOTS: a Rival or Enemy realm plots only with more than this
 plot_permille,50,PLOTS: the share per mille of the treasury above that line a realm pays the most aggrieved house each month
 plot_memory,-5,PLOTS: the house's memory of the crown moves by this when a hostile realm pays it
 plot_find_skill,15,"PLOTS: the intrigue a spymaster needs to find who paid and who was paid: the founding council's intrigue runs 3 to 13 (Quill, the opening spymaster, has 13), so the opening seat does not find a plot and a more skilled man in it does"
+town_wall_gold,4000,"SIEGES (first guess, #1634): the gold the treasury pays to wall an open town (TOWN_WALL)"
+town_wall_days,90,"SIEGES (first guess, #1634): the days of work the wall takes (TownWalls)"

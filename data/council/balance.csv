@@ -115,6 +115,7 @@ revolt_share_no_feuds,-75,per mille on the share where No private feuds is in fo
 revolt_share_desertion_hanging,-75,per mille on the share where a deserter hangs
 revolt_share_desertion_lenient,75,per mille on the share where a deserter is forgiven
 revolt_parting_days,5,the days for which a loyal regiment that camped beside rebels when they rose meets no battle: it marches out of their camp
+revolt_hostage_days,30,"(tune) the days from the rising for which the rebels' host stays in its camp while the king holds somebody of theirs (RevoltHostage)"
 revolt_patience_days,180,"(tune) the days the realm waits for a king who has no success against rebels, from their rising or from his last one (RevoltClock)"
 revolt_first_warning_days,90,a letter warns him when so many of those days are left
 revolt_last_warning_days,30,and again when so many are left
