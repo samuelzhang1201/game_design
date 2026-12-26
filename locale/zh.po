@@ -310,6 +310,9 @@ msgstr "搜索地界内没有可到达之处"
 msgid "army.task.search_waiting"
 msgstr "搜索暂停等待"
 
+msgid "army.task.sent_to_quarters"
+msgstr "返回驻地"
+
 msgid "army.task.task_reached"
 msgstr "任务已送达部队：{kind_lower}"
 
@@ -4196,6 +4199,9 @@ msgstr "裁决议会争端"
 
 msgid "data.action.court_marriage.label"
 msgstr "安排宫廷联姻"
+
+msgid "data.action.crown_send_home.label"
+msgstr "让王室军团回驻地"
 
 msgid "data.action.faction_negotiate.label"
 msgstr "与派系谈判"
@@ -16318,6 +16324,9 @@ msgstr "进攻{foe}"
 msgid "letter.order.carry"
 msgstr "携带 {days_as_days}补给"
 
+msgid "letter.order.crown_home"
+msgstr "让王室军团回驻地"
+
 msgid "letter.order.debate_neither"
 msgstr "两边都不支持"
 
@@ -16329,6 +16338,9 @@ msgstr "免除{house}家族的欠税"
 
 msgid "letter.order.dues_press"
 msgstr "向{house}家族催缴欠税"
+
+msgid "letter.order.house_home"
+msgstr "让{house}家族的军团回驻地"
 
 msgid "letter.order.loan_repay"
 msgstr "偿还 {gold} 金"
@@ -16362,6 +16374,13 @@ msgstr "由{town}供给{regiment}"
 
 msgid "letter.order.supply_withdrawn"
 msgstr "补给点已撤销"
+
+msgid "letter.pay.idle"
+msgid_plural "letter.pay.idle"
+msgstr[0] "陛下，有 {n} 个军团驻在外面，附近并没有敌人。他们在外每月要花 {here} 金，回到驻地只要 {home} 金。"
+
+msgid "letter.pay.idle_one"
+msgstr "在外每月 {here} 金，在驻地 {home} 金"
 
 msgid "letter.places"
 msgstr "{items}"
@@ -17755,6 +17774,9 @@ msgstr "议事会里没有这个席位"
 
 msgid "order.refused.no_tribute"
 msgstr "并未向{kingdom}纳贡"
+
+msgid "order.refused.none_idle"
+msgstr "眼下没有王室军团白白驻在外面"
 
 msgid "order.refused.recruit_house_regard"
 msgstr "{house}家族对你的好感不够，不许你在{province}征兵。"
@@ -22324,6 +22346,10 @@ msgstr[0] "{house}家族重新答复，再派出 {n} 个军团"
 
 msgid "outcome.counter.answered_none"
 msgstr "{house}家族重新答复，不再增派军团"
+
+msgid "outcome.crown.sent_home"
+msgid_plural "outcome.crown.sent_home"
+msgstr[0] "{n} 个王室军团开拔回驻地"
 
 msgid "outcome.house.sent_home"
 msgid_plural "outcome.house.sent_home"

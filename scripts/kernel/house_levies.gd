@@ -138,11 +138,8 @@ static func __warn_free_days(repo: DataRepository, state: GameState) -> void:
 
 ## The king sends regiments of `family` home (ECONOMY_SYSTEM.md §5.4): each
 ## of `codes` that serves and is not engaged. One summoned but not yet come
-## stops serving where it is; one that has come drops its area task, its
-## battle task and its supply line, carries the default days' load again and
-## marches to its home town going home, where step_day ends its service. Its
-## newest-order marks (order_id, stance_order_id, carry_order_id) pass every
-## courier sent so far, so an order still riding to it is set aside. With `early_ok` the
+## stops serving where it is; one that has come walks home (walk_home), where
+## step_day ends its service. With `early_ok` the
 ## house remembers house_memory_sent_early once per summons (the `sent_early`
 ## mark on its record), when any sent had come and still had free days; with
 ## no summons on record there is none. Returns the codes sent, in their order.
@@ -159,19 +156,7 @@ static func send_home(repo: DataRepository, state: GameState, family: String, co
 			Regiment.edit_of(state, code).house_service.unset("service")
 			continue
 		early = early or seen.house_service.free_days > 0
-		var why := Msg.make("army.task.sent_home", {"house": family})
-		ArmyTasks.release(state, code, why)
-		BattleTaskSystem.clear(state, code, why)
-		SupplyLines.retire(state, code)
-		var entry := Regiment.edit_of(state, code)
-		entry.carry_days = int(repo.bal("army_carry_default_days"))
-		var mark := state.next_courier_id + 1   # PLACE_MARKS and the carry mark
-		entry.order_id = mark
-		entry.stance_order_id = mark
-		entry.carry_order_id = mark
-		var town := home_town(repo, state, code)
-		if repo.burgs.has(town):
-			ArmyRoute.set_march(repo, state, code, MapManors.burg_px(repo, town))
+		walk_home(repo, state, code, home_town(repo, state, code), Msg.make("army.task.sent_home", {"house": family}))
 		Regiment.edit_of(state, code).house_service.going_home = true
 	var summons := HouseBook.of(state, family).summons
 	if early_ok and early and summons != null and not summons.sent_early:
@@ -179,6 +164,23 @@ static func send_home(repo: DataRepository, state: GameState, family: String, co
 		HouseContract.remember(repo, state, family, int(repo.bal("house_memory_sent_early")),
 			Msg.make("house.reason.sent_early"))
 	return sent
+
+## Sends a regiment that is not engaged marching to `town` by itself, no courier and no gold: it drops
+## its area task and its battle task, `why` the reason, and its supply line, and carries the default days'
+## load again. Its newest-order marks (order_id, stance_order_id, carry_order_id) pass every courier sent
+## so far, so an order still riding to it is set aside.
+static func walk_home(repo: DataRepository, state: GameState, code: String, town: String, why: Dictionary) -> void:
+	ArmyTasks.release(state, code, why)
+	BattleTaskSystem.clear(state, code, why)
+	SupplyLines.retire(state, code)
+	var entry := Regiment.edit_of(state, code)
+	entry.carry_days = int(repo.bal("army_carry_default_days"))
+	var mark := state.next_courier_id + 1   # PLACE_MARKS and the carry mark
+	entry.order_id = mark
+	entry.stance_order_id = mark
+	entry.carry_order_id = mark
+	if repo.burgs.has(town):
+		ArmyRoute.set_march(repo, state, code, MapManors.burg_px(repo, town))
 
 ## The month's end, after ArmyPay's: each house with a serving regiment that
 ## has come and has no free days left remembers house_memory_kept_late once,
