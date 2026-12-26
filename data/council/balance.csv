@@ -105,6 +105,7 @@ revolt_share_obey_command,-150,per mille on the share where Obey command is in f
 revolt_share_no_feuds,-75,per mille on the share where No private feuds is in force with it
 revolt_share_desertion_hanging,-75,per mille on the share where a deserter hangs
 revolt_share_desertion_lenient,75,per mille on the share where a deserter is forgiven
+revolt_parting_days,5,the days for which a loyal regiment that camped beside rebels when they rose meets no battle: it marches out of their camp
 exile_legitimacy,-4,what sending somebody into exile moves the crown's legitimacy by when the king can prove nothing against them (Punishments)
 exile_legitimacy_proven,-1,and when he can
 exile_opinion,-40,what the one sent away thinks of the king

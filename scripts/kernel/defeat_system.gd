@@ -19,7 +19,8 @@ extends RefCounted
 ##     reason in OpinionDrift's form "lost <town> to the raiders (opposes, <axis>)";
 ##  4. the beat: the fixed-prose chapter beat EVENT_ID is scheduled for the
 ##     next roll (event_state.scheduled, as a chain's `schedule:` op does),
-##     unless one already waits there.
+##     unless one already waits there. Its scene is about the raider realm, so a
+##     town the rebels take brings none: the letters tell of it.
 ##
 ## Once per loss: GameState.town_losses keeps a TownTake.Loss; the same key
 ## again does nothing. Taking the town back (liberation) calls nothing here, so
@@ -40,7 +41,7 @@ const SOURCE := "defeat"
 ## [] for a loss already paid, else one event {kind "defeat_town_lost", town,
 ## host, day, gold (taken from the treasury), morale (points taken), opinion
 ## [{character_id, delta, reason}], event_id (the beat scheduled, "" if one
-## already waited)}.
+## already waited or the rebels took the town)}.
 static func on_town_lost(repo: DataRepository, state: GameState, town_code: String, host_code: String) -> Array:
 	var day := state.absolute_day()
 	for l: TownTake.Loss in state.town_losses:
@@ -49,9 +50,9 @@ static func on_town_lost(repo: DataRepository, state: GameState, town_code: Stri
 	state.town_losses.append(TownTake.Loss.lost(town_code, host_code, day))
 	return [{"kind": "defeat_town_lost", "town": town_code, "host": host_code, "day": state.absolute_day(),
 		"gold": _treasury(repo, state, town_code, host_code),
-		"morale": _morale(repo, state, town_code),
-		"opinion": StateRecord.save_list(_council(repo, state, town_code)),
-		"event_id": _schedule(state)}]
+		"morale": _morale(repo, state, town_code, host_code),
+		"opinion": StateRecord.save_list(_council(repo, state, town_code, host_code)),
+		"event_id": _schedule(state, host_code)}]
 
 
 ## The gold a loss takes from `treasury`: permille of it, rounded down; 0 for
@@ -79,7 +80,7 @@ static func _treasury(repo: DataRepository, state: GameState, town: String, host
 	return -int(out.delta)
 
 
-static func _morale(repo: DataRepository, state: GameState, town: String) -> int:
+static func _morale(repo: DataRepository, state: GameState, town: String, host_code: String) -> int:
 	var path := "metrics.peasant_contentment"
 	var points := float(int(repo.bal("battle_defeat_morale")))
 	var now: Variant = WorldFigures.value_of(repo, state, path)
@@ -92,7 +93,7 @@ static func _morale(repo: DataRepository, state: GameState, town: String) -> int
 	if lose <= 0.0:
 		return 0
 	var out := WorldLedger.apply(repo, state, path, -lose,
-		Msg.make("world.reason.town_lost_morale", {"points": _points(lose), "town": town}), SOURCE)
+		Msg.make(MissiveLog.told_of(state, host_code, "world.reason.town_lost_morale"), {"points": _points(lose), "town": town}), SOURCE)
 	return roundi(-out.delta)
 
 
@@ -101,7 +102,7 @@ static func _points(v: float) -> String:
 	return str(int(v)) if v == floorf(v) else String.num(v, 2)
 
 
-static func _council(repo: DataRepository, state: GameState, town: String) -> Array[Change.OfOpinion]:
+static func _council(repo: DataRepository, state: GameState, town: String, host_code: String) -> Array[Change.OfOpinion]:
 	var out: Array[Change.OfOpinion] = []
 	var sig := OpinionDrift.signature_for(repo, SIGNATURE, {})
 	var base := int(repo.bal("battle_defeat_opinion"))
@@ -116,13 +117,15 @@ static func _council(repo: DataRepository, state: GameState, town: String) -> Ar
 		if delta == 0:
 			continue
 		var axis := OpinionDrift.dominant_axis(sig, c.ideology) if not sig.is_empty() else "realm"
-		var reason := Msg.make("opinion.reason.town_lost", {"town": town, "stance": "opposes", "axis": axis})
+		var reason := Msg.make(MissiveLog.told_of(state, host_code, "opinion.reason.town_lost"), {"town": town, "stance": "opposes", "axis": axis})
 		c.change_opinion(delta, reason, state.tick)
 		out.append(Change.OfOpinion.new(id, delta, reason))
 	return out
 
 
-static func _schedule(state: GameState) -> String:
+static func _schedule(state: GameState, host_code: String) -> String:
+	if HostMind.is_rebels(state, host_code):
+		return ""
 	for beat in state.event_state.scheduled:
 		if beat.event_id == EVENT_ID:
 			return ""

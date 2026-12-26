@@ -192,7 +192,7 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 	var gone: Dictionary = {}     # the units whose leaving is told: a round and the end of one day both name them
 	for e: Dictionary in events:
 		if String(e["kind"]).begins_with("siege_"):
-			facts.append(_siege_fact(repo, e))
+			facts.append(_siege_fact(repo, state, e))
 			continue
 		if String(e["kind"]).begins_with("defeat_"):
 			facts.append(_defeat_fact(repo, e))
@@ -345,9 +345,9 @@ static func _militia_fact(repo: DataRepository, state: GameState, e: Dictionary)
 
 ## One line of siege news: `letter.battle.<kind>` (siege_begin, siege_starving,
 ## siege_repulsed, siege_fallen (siege_fallen_slain when no one of the
-## garrison marched out), siege_lifted, siege_liberated) with
-## the town's name and the event's own figures.
-static func _siege_fact(repo: DataRepository, e: Dictionary) -> Missive.Fact:
+## garrison marched out), siege_lifted, siege_liberated), the enemy's as told of his host
+## (MissiveLog.told_of), with the town's name and the event's own figures.
+static func _siege_fact(repo: DataRepository, state: GameState, e: Dictionary) -> Missive.Fact:
 	var kind := String(e["kind"])
 	if kind == "siege_fallen" and int(e.get("garrison_out", 1)) == 0:
 		kind = "siege_fallen_slain"     # no one of the garrison left to march out
@@ -356,7 +356,7 @@ static func _siege_fact(repo: DataRepository, e: Dictionary) -> Missive.Fact:
 		"progress": int(e.get("progress", 0)), "attack": int(e.get("attack", 0)), "defend": int(e.get("defend", 0)),
 		"gain": int(e.get("gain", 0)), "lost": int(e.get("lost", 0)), "days": int(e.get("days", 0))}
 	return Missive.Said.new("%s@%s.%d" % [kind, town, int(e.get("day", 0))], Msg.make("letter.label.siege"),
-		MissiveLog.letter_words(kind, vars))
+		MissiveLog.letter_words(kind if kind.begins_with(SiegeSystem.OURS) else MissiveLog.told_of(state, String(e["host"]), kind), vars))
 
 
 ## --- Scouts and contact ---
@@ -398,7 +398,7 @@ static func host_news(repo: DataRepository, state: GameState, events: Array) -> 
 		if facts.is_empty():
 			first_at = at
 		facts.append(Missive.Said.new("host@%s.%s" % [host, mode.to_lower()], Msg.make("letter.label.enemy"),
-			MissiveLog.letter_words("host_news_" + mode.to_lower(), {"place": MapManors.place_label(repo, state, at)})))
+			MissiveLog.letter_words(MissiveLog.told_of(state, host, "host_news_" + mode.to_lower()), {"place": MapManors.place_label(repo, state, at)})))
 	if facts.is_empty():
 		return null
 	return Missive.new("host_news", "credible" if seen_close else "rumour", state.absolute_day(),
@@ -487,7 +487,14 @@ static func _end_key(repo: DataRepository, state: GameState, e: Dictionary, roun
 	var codes: Array = round_ev.get(winner, e[winner])
 	if codes.is_empty():
 		return "battle_end_none"
-	return "battle_end_lost" if _is_theirs(repo, state, e, String(codes[0])) else "battle_end_won"
+	return __told_of_foe(repo, state, e, "battle_end_lost") if _is_theirs(repo, state, e, String(codes[0])) else "battle_end_won"
+
+
+## `key` as it is told of the enemy in the battle `e` ends (MissiveLog.told_of).
+static func __told_of_foe(repo: DataRepository, state: GameState, e: Dictionary, key: String) -> String:
+	var rebels := repo.resolve_realm("rebel_realm")
+	return MissiveLog.told_of(state, rebels, key) if (e["att"] + e["def"]).any(func(code: String) -> bool:
+		return String(_fighter(repo, state, e, code)["realm"]) == rebels) else key
 
 
 ## The duel line as a message: who called and was refused, or who bested whom and the loser's fate.
@@ -514,7 +521,7 @@ static func _withdrawn_key(repo: DataRepository, state: GameState, e: Dictionary
 			ours = true
 	if ours and theirs:
 		return "battle_end_draw"
-	return "battle_end_withdrawn_ours" if ours else "battle_end_withdrawn"
+	return __told_of_foe(repo, state, e, "battle_end_withdrawn_ours" if ours else "battle_end_withdrawn")
 
 
 static func _first_mine(repo: DataRepository, state: GameState, e: Dictionary) -> String:
