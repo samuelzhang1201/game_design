@@ -1,6 +1,6 @@
 # Before the battle: envoys, champions and the king's rite
 
-What happens between two armies once their lines stand and before they fight. **Batches 1 and 2, the champions (§5.2, with the window, the camera and "To battle") and the envoys (§5.1), are built and are described as they play in `GAME_RULES.md`, "Battles". The king's rite (§5.3) is design. Where this document and the game differ in what is built, the game's rule is in `GAME_RULES.md`.**
+What happens between two armies once their lines stand and before they fight. **Batches 1 and 2, the champions (§5.2, with the window, the camera and "To battle") and the envoys (§5.1), are built and are described as they play in `GAME_RULES.md`, "Battles". Of the king's rite (§5.3) the rules are built, not the window or the show. Where this document and the game differ in what is built, the game's rule is in `GAME_RULES.md`.**
 
 Every number marked *(tune)* is a starting value for `data/`, not a rule.
 
@@ -105,7 +105,7 @@ Only with the king present, after the duel, and only ONE:
 | **Raise a banneret** | the king cuts the tails from a knight's pennon, making it a square banner: the chosen noble and his house gain opinion, he gains prestige, his unit's morale rises. Once in a man's life | every other noble commander in the host of equal or higher prestige loses a little opinion |
 | **Kneel and pray** | morale to every unit, more in a pious realm; church opinion | the enemy gets the first blow: his side fights the first round stronger |
 | **Unfurl the royal banner** | the largest morale gain; units break later for this battle | if this battle is lost, the price in §5.4 |
-| **Strike now** | the crown's units skip what is left of the stand-off and advance at once; the enemy, caught unready, fights the first round at 800 per mille of its defence *(tune)* | Chivalry and the price in §5.4; barred to an honour-bound realm; that host never parleys with the crown again |
+| **Strike now** | the crown's units are ordered to attack; the enemy, caught unready, fights the first round at 800 per mille of its strength *(tune)* and cannot draw off before it | Chivalry and the price in §5.4; barred to an honour-bound realm; that host never parleys with the crown again |
 | **Nothing** | — | — |
 
 No rite is best everywhere: the banner suits a battle you will win, prayer a weary army, knighting a house to be won over, the strike a weaker army with nothing to lose. The enemy has no rite.

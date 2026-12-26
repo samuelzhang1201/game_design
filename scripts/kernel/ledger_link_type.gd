@@ -12,7 +12,7 @@ var status := ""                 ## one of Ledger.STATUSES
 var resolver := ""               ## the reader of LedgerResolvers that finds its threads
 var governor_seat := ""          ## the seat of the council that runs it, or ""
 var governor_kind := ""          ## "", "seat" or "faction"
-var milestone := ""              ## when a planned one comes
+var milestone := ""              ## the developers' code of the step that builds a planned one; no screen shows it
 var planned_note := ""
 var look := ""                   ## "flow", "tie", "kin" or "structure"
 

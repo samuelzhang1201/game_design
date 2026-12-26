@@ -16,7 +16,8 @@ const TOWN_MODES := [HostMind.MODE_DEPLOYING, HostMind.MODE_SIEGE, HostMind.MODE
 
 ## The day's look at every field battle a host has a column in, before the hosts march: a side that
 ## would not take the fight is ordered off; one that would attacks again if its commander had only
-## held till now. Nobody is ordered off before the envoys have had their day (BattleParley).
+## held till now. Nobody is ordered off before the envoys have had their day (BattleParley), nor one
+## the king struck at once before the first round.
 static func look(repo: DataRepository, state: GameState) -> void:
 	for battle: Battle in state.battles:
 		var side := __side_asking(repo, state, battle)
@@ -25,7 +26,7 @@ static func look(repo: DataRepository, state: GameState) -> void:
 		var takes := takes_fight(repo, state, battle, side)
 		if takes and __holds_by_doctrine(battle, side):
 			__order(state, battle, side, "attack", "battle.reason.doctrine")
-		elif not takes and __talked(repo, state, battle):
+		elif not takes and __talked(repo, state, battle) and not BattleKingsRite.struck(state, battle):
 			__order(state, battle, side, "retreat", "battle.reason.host_draws_off")
 
 
