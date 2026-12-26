@@ -29,8 +29,7 @@ static func candidates(repo: DataRepository, state: GameState, host_code: String
 ## The towns of `host_code`'s realm that the crown besieges, in code order.
 static func besieged(repo: DataRepository, state: GameState, host_code: String) -> Array[String]:
 	var out: Array[String] = []
-	var columns := HostMind.regiments_of(state, host_code)
-	var realm := Units.realm_of(repo, columns[0], state) if not columns.is_empty() else ""
+	var realm := SiegeSystem.kingdom_of(repo, state, host_code)
 	for id: String in state.sieges:
 		if state.sieges[id].defender == realm and SiegeSystem.target_held(repo, state, HostMind.KIND_RELIEF, state.sieges[id].town):
 			out.append(state.sieges[id].town)
