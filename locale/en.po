@@ -13629,9 +13629,6 @@ msgstr "allied with"
 msgid "data.ledger_link.ally.verb_other"
 msgstr "allied with {other}"
 
-msgid "data.ledger_link.attacks.planned_note"
-msgstr "lit by battle"
-
 msgid "data.ledger_link.attacks.verb"
 msgstr "attacks"
 
@@ -13656,9 +13653,6 @@ msgstr "carries orders to"
 msgid "data.ledger_link.carries.verb_other"
 msgstr "carries orders to {other}"
 
-msgid "data.ledger_link.commands.planned_note"
-msgstr "lit by battle: each regiment gets its commander"
-
 msgid "data.ledger_link.commands.verb"
 msgstr "commands"
 
@@ -13676,9 +13670,6 @@ msgstr "eats"
 
 msgid "data.ledger_link.consumes_strategic.verb_other"
 msgstr "eats {other}"
-
-msgid "data.ledger_link.contradicts.planned_note"
-msgstr "lit when accounts may differ"
 
 msgid "data.ledger_link.contradicts.verb"
 msgstr "contradicts"
@@ -13733,9 +13724,6 @@ msgstr "envoy to"
 
 msgid "data.ledger_link.envoy.verb_other"
 msgstr "envoy to {other}"
-
-msgid "data.ledger_link.faction_governs.planned_note"
-msgstr "lit when factions exist"
 
 msgid "data.ledger_link.faction_governs.verb"
 msgstr "governs"
@@ -13934,9 +13922,6 @@ msgstr "trades"
 
 msgid "data.ledger_link.trades_strategic.verb_other"
 msgstr "trades {other}"
-
-msgid "data.ledger_link.witnessed.planned_note"
-msgstr "lit when every report has its source"
 
 msgid "data.ledger_link.witnessed.verb"
 msgstr "saw"
@@ -17404,19 +17389,10 @@ msgstr "{prefix}{does}"
 msgid "ledger.card.link_title"
 msgstr "{prefix}{from} {does}"
 
-msgid "ledger.card.not_built"
-msgstr "{head} — not yet built"
-
 msgid "ledger.card.or_account"
 msgstr "{first} / {next}"
 
-msgid "ledger.card.planned_link"
-msgstr "Not yet built: {note}"
-
 #. a LEDGER card's lines (LedgerCards, Ledger's account sources; I18N step 21d)
-msgid "ledger.card.planned_node"
-msgstr "Not yet built. {note}"
-
 msgid "ledger.card.route_closed"
 msgstr "Closed — {gold} gold of exports a month in {deals} deals"
 
@@ -21923,9 +21899,6 @@ msgstr "The game cannot start: its data is missing or damaged.\n\n{why}\n\nInsta
 
 msgid "ui.ledger.realm"
 msgstr "Realm"
-
-msgid "ui.ledger.search.planned"
-msgstr "planned"
 
 msgid "ui.ledger.search.pool"
 msgstr "pool"
