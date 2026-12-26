@@ -405,9 +405,9 @@ func test_an_answer_of_all_offers_no_counter() -> void:
 func test_the_raid_rumour_offers_the_summons_of_the_threatened_march() -> void:
 	var host := ""
 	for row: RaidHost in data.raid_hosts:
-		if row.role == EnemyAi.ROLE_RAIDER:
+		if row.role == RaidHost.ROLE_RAIDER:
 			host = row.host_code
-	var letter := MissiveWriter.raid_rumour(data, s, EnemyAi.home_m(data, s, host))
+	var letter := MissiveWriter.raid_rumour(data, s, HostMind.home_m(data, s, host))
 	var actions: Array = letter.orders
 	assert_eq(actions.size(), 1)
 	assert_eq(actions[0].request.action_code, "HOUSE_SUMMON")

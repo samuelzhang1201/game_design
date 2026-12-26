@@ -286,9 +286,9 @@ static func about(repo: DataRepository, v: int, q: int, bias: int) -> int:
 static func update(repo: DataRepository, state: GameState) -> void:
 	if state == null:
 		return
-	var host := EnemyAi.rumoured_host(repo, state)
+	var host := rumoured_host(repo, state)
 	if host != "" and not _host_has_unit_ghost(state, host):
-		var at := EnemyAi.home_m(repo, state, host)
+		var at := HostMind.home_m(repo, state, host)
 		Sighting.record(state, Sighting.HOST_KEY + host, Sighting.make(Sighting.KIND_HOST, host, at, state.absolute_day(), Sighting.RUMOUR, 0))
 	var q := int(repo.bal("player_sight_estimate_quality"))
 	for c: String in seen_foes(repo, state):
@@ -362,7 +362,7 @@ static func ghosts(repo: DataRepository, state: GameState) -> Array:
 static func model_unit(state: GameState, of_kind: String, of_code: String) -> String:
 	if of_kind != Sighting.KIND_HOST:
 		return of_code
-	var cols := EnemyAi.regiments_of(state, of_code)
+	var cols := HostMind.regiments_of(state, of_code)
 	return String(cols[0]) if not cols.is_empty() else ""
 
 
@@ -425,3 +425,25 @@ static func ghost_card(repo: DataRepository, state: GameState, key: String) -> F
 	card.say("last_known_near", Intel.place_label(repo, state, at))
 	card.say("sighted", line_of(repo, state, g))
 	return card
+
+
+## The host the border rumour is about TODAY, "" for none: the one that opens a
+## wave in raid_rumour_lead_days. Hosts of this campaign (state.ai_hosts; a save
+## without hosts hears nothing) that cross within raid_rumour_lead_days of one
+## another are one wave, opened by the first to cross (ties to the earlier
+## code). The rumour's letter (EnemyAi.warnings) and its ghost (update) both
+## ask this.
+static func rumoured_host(repo: DataRepository, state: GameState) -> String:
+	var lead := int(repo.bal("raid_rumour_lead_days"))
+	var crossing := state.absolute_day() + lead
+	var opens := ""
+	for h: String in HostMind.host_codes(state):
+		var row := HostMind.row_of(repo, state, h)
+		if row == null:
+			continue
+		var day := row.appear_day
+		if day < crossing and day >= crossing - lead:
+			return ""                    # its wave has been told of already
+		if day == crossing and opens == "":
+			opens = h
+	return opens

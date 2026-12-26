@@ -4,7 +4,7 @@ extends StateRecord
 ## A StateRecord (docs/architecture/KERNEL_INTERNALS.md §4): read its fields, write it only
 ## through its methods, on the record HostMind.edit_of hands out.
 ##
-## What it is about: `mode` (EnemyAi.MODE_*), its target (`target_kind`, `target_id`, "" for
+## What it is about: `mode` (MODE_*), its target (`target_kind`, `target_id`, "" for
 ## none) and `think_day`, the day it last chose; `plunder`, whole gold; `parent`, the host a
 ## garrison came from; `kept_home`, why it never set out; `deployment`, its columns coming up
 ## before a town; `siege_id`, its town's record (Siege), held until the end has been told;
@@ -15,6 +15,28 @@ extends StateRecord
 ## who kept such a field (WarBeats).
 ##
 ## The keys an old save kept here stay in `extra` until SiegeOpening.migrate takes them.
+
+## The modes.
+const MODE_ASSEMBLE := "ASSEMBLE"
+const MODE_ADVANCE := "ADVANCE"
+const MODE_DEPLOYING := "DEPLOYING"
+const MODE_SIEGE := "SIEGE"
+const MODE_RAID := "RAID"
+const MODE_HOLD := "HOLD"
+const MODE_RETREAT := "RETREAT"
+const MODE_WITHDRAW := "WITHDRAW"
+## A host that granted the crown a truce (BattleEnvoys): it camps where it stands and keeps its
+## target, until the days its columns were let go for are out (`let_go_until`).
+const MODE_TRUCE := "TRUCE"
+## The modes in which a host's target is its own: another host counts it as
+## taken (the overlap), and a host in one of them can be turned to RETREAT.
+const TARGETING := [MODE_ADVANCE, MODE_DEPLOYING, MODE_SIEGE, MODE_RAID, MODE_HOLD]
+## The modes of a host going home: it chooses nothing more.
+const HOMEWARD := [MODE_RETREAT, MODE_WITHDRAW]
+
+## What a target is.
+const KIND_TOWN := "town"
+const KIND_MANOR := "manor"
 
 const ALWAYS: Array[String] = ["mode", "target_kind", "target_id", "think_day", "plunder"]
 const SOMETIMES: Array[String] = ["parent", "kept_home", "meal_due_day", "meal_eaten_day", "deployment",
@@ -108,9 +130,95 @@ static func edit_of(state: GameState, host: String) -> HostMind:
 	return edit(state.ai_hosts, host) as HostMind
 
 
+# --- The hosts and their rows ---------------------------------------------------
+
+## Every host's code, in dictionary order.
+static func host_codes(state: GameState) -> Array:
+	var codes: Array = state.ai_hosts.keys()
+	codes.sort()
+	return codes
+
+
+## The regiment codes of a host's foes, in code order; [] for an unknown host.
+static func regiments_of(state: GameState, host_code: String) -> Array:
+	var out: Array = []
+	for c: Variant in state.foes:
+		if state.foes[c].host == host_code:
+			out.append(String(c))
+	out.sort()
+	return out
+
+
+## The host a garrison came from; any other host is its own.
+static func parent_of(state: GameState, host: String) -> String:
+	var mind := of(state, host)
+	return mind.parent if mind != null and mind.parent != "" else host
+
+
+## The host's row of repo.raid_hosts, a garrison's its parent's (EnemyGarrison), null for none.
+static func row_of(repo: DataRepository, state: GameState, host_code: String) -> RaidHost:
+	var parent := parent_of(state, host_code)
+	for row in repo.raid_hosts:
+		if row.host_code == parent:
+			return row
+	return null
+
+
+## The host's role (raid_hosts.csv: main / raider / reserve), "" for none.
+static func role_of(repo: DataRepository, state: GameState, host_code: String) -> String:
+	var row := row_of(repo, state, host_code)
+	return row.role if row != null else ""
+
+
+## The host's doctrine: its role's row of data/battle/ai_doctrines.csv; a blank one, which wants
+## nothing, for a host with no role.
+static func doctrine_of(repo: DataRepository, state: GameState, host_code: String) -> AiDoctrine:
+	var known: AiDoctrine = repo.ai_doctrines.get(role_of(repo, state, host_code))
+	return known if known != null else AiDoctrine.new()
+
+
+## Where the host goes home to: its start point (raid_hosts.csv start_x /
+## start_y, PACK px), in whole metres.
+static func home_m(repo: DataRepository, state: GameState, host_code: String) -> Vector2i:
+	var row := row_of(repo, state, host_code)
+	return MapCoords.pack_to_metres(repo, row.start_px if row != null else Vector2.ZERO)
+
+
+## The hosts whose role is one of `roles` ("main", or several: "main|reserve"), in code order.
+static func hosts_in(repo: DataRepository, state: GameState, roles: String) -> Array[String]:
+	var wanted := roles.split("|")
+	var out: Array[String] = []
+	for h: String in host_codes(state):
+		if role_of(repo, state, h) in wanted:
+			out.append(h)
+	return out
+
+
+## The first main host (code order) out of ASSEMBLE, the one a reserve
+## follows; "" when none.
+static func main_host(repo: DataRepository, state: GameState) -> String:
+	for h: String in host_codes(state):
+		if role_of(repo, state, h) == RaidHost.ROLE_MAIN and state.ai_hosts[h].mode != MODE_ASSEMBLE:
+			return h
+	return ""
+
+
 # --- Its mode and target ---------------------------------------------------------
 
-## The new mode (EnemyAi.set_mode); one that leaves a town drops the deployment.
+## A change of mode, told as a host_mode event {type, host, mode, why, day} in `events`: every
+## change goes through here. A host that leaves a town (SIEGE, DEPLOYING) leaves its siege's record
+## and its figures (Siege.leave); SiegeSystem tells the siege lifted.
+static func set_mode(state: GameState, host_code: String, mode: String, why: String, events: Array) -> void:
+	var mind := edit_of(state, host_code)
+	var leaves := mind.mode in [MODE_DEPLOYING, MODE_SIEGE] and mode not in [MODE_DEPLOYING, MODE_SIEGE]
+	if leaves:
+		Siege.leave(state, host_code)
+	mind.enter(mode, not leaves)
+	events.append({"type": "host_mode", "host": host_code, "mode": mode, "why": why,
+		"day": state.absolute_day()})
+
+
+## The new mode (set_mode); one that leaves a town drops the deployment.
 func enter(next: String, keeps_deployment: bool) -> void:
 	touch()
 	if not keeps_deployment:

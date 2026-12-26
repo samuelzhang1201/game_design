@@ -21,7 +21,7 @@ static func meet(repo: DataRepository, seed_value: int, ours: int, theirs: int, 
 	s.town_seat.clear()   # a unit that keeps its town's seat would fight in the field as if behind its walls (ArmyGround.seated_in)
 	var foes: Array = []
 	for host: RaidHost in repo.raid_hosts:
-		for code: String in EnemyAi.host_units(repo, null, host):
+		for code: String in ArmySystem.host_units(repo, null, host):
 			if not Units.is_naval(repo, code) and not code in foes:
 				foes.append(code)
 	foes.sort()

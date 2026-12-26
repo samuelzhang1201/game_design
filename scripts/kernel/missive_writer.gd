@@ -622,7 +622,7 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 			first_mine = _first_mine(repo, state, e)
 	var head: Dictionary = at.get(first_battle, {})
 	if head.is_empty() and siege_town != "":
-		var town_m := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, siege_town)
+		var town_m := MapManors.target_point_m(repo, HostMind.KIND_TOWN, siege_town)
 		head = {"town": siege_town, "place_x_m": town_m.x, "place_y_m": town_m.y}
 	if head.is_empty() and not raid_at.is_empty():
 		head = {"town": "", "place_x_m": int(raid_at["place_x_m"]), "place_y_m": int(raid_at["place_y_m"])}
@@ -813,7 +813,7 @@ static func raid_rumour(repo: DataRepository, state: GameState, at_m: Vector2i) 
 ## border.
 static func border_crossed(repo: DataRepository, state: GameState, wave: String, at_m: Vector2i) -> Missive:
 	var marshal := String(state.council.get("marshal", ""))
-	return Missive.new(BorderWatch.KIND, "truth", state.absolute_day(), MapTarget.point(MapCoords.metres_to_pack(repo, at_m)),
+	return Missive.new(MissiveLog.BORDER, "truth", state.absolute_day(), MapTarget.point(MapCoords.metres_to_pack(repo, at_m)),
 		letter_words("border_crossed_title", {}),
 		[Missive.Said.new(wave, Msg.person(marshal) if marshal != "" else Msg.make("letter.label.border_word"),
 			letter_words("border_crossed", {}))])
@@ -843,10 +843,10 @@ static func host_news(repo: DataRepository, state: GameState, events: Array) -> 
 		var mind := HostMind.of(state, host)
 		var at_m := _host_at_m(repo, state, host)
 		if mode in ["DEPLOYING", "SIEGE", "RAID"] and mind != null and mind.target_id != "":
-			at_m = EnemyTargets.target_point_m(repo, mind.target_kind, mind.target_id)
+			at_m = MapManors.target_point_m(repo, mind.target_kind, mind.target_id)
 			seen_close = true
 		elif mode == "MOVES_ON":
-			at_m = EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, String(e["left"]))
+			at_m = MapManors.target_point_m(repo, HostMind.KIND_TOWN, String(e["left"]))
 			seen_close = true
 		var at := MapCoords.metres_to_pack(repo, at_m)
 		if facts.is_empty():
@@ -861,9 +861,9 @@ static func host_news(repo: DataRepository, state: GameState, events: Array) -> 
 
 ## A host's first foe's place in whole metres (code order); its home with none.
 static func _host_at_m(repo: DataRepository, state: GameState, host: String) -> Vector2i:
-	for c: String in EnemyAi.regiments_of(state, host):
+	for c: String in HostMind.regiments_of(state, host):
 		return state.foes[c].at()
-	return EnemyAi.home_m(repo, state, host)
+	return HostMind.home_m(repo, state, host)
 
 
 ## Where a battle was fought, in words ("" with no event to ask).

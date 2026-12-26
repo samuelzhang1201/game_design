@@ -81,8 +81,8 @@ static func __end_of(repo: DataRepository, state: GameState, code: String, foe: 
 	if entry.tie.battle_retreat or entry.tie.captured or not Units.can_fight(repo, state, code):
 		return "news.army.attack_broken_off"
 	# his host camps round its home (ArmyMarch.spread_foe): he is home where he has stopped in that camp
-	if state.foes[foe].order != ArmySystem.ORDER_MARCH and BattleRetreat.homeward(state, foe) and EnemyAi.within_m(Units.at_m(repo, state, foe),
-			EnemyAi.home_m(repo, state, state.foes[foe].host), int(repo.bal("army_spread_reach_m"))):
+	if state.foes[foe].order != ArmySystem.ORDER_MARCH and BattleRetreat.homeward(state, foe) and MapCoords.within_m(Units.at_m(repo, state, foe),
+			HostMind.home_m(repo, state, state.foes[foe].host), int(repo.bal("army_spread_reach_m"))):
 		return "news.army.attack_foe_home"
 	if entry.order != ArmySystem.ORDER_MARCH and not sees(repo, state, code, foe):
 		return "news.army.attack_lost"

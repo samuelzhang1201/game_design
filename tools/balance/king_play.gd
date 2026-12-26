@@ -379,20 +379,20 @@ func __defend() -> void:
 		__go_home(true)
 		return
 	__summon()
-	var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
+	var at := MapManors.target_point_m(repo, HostMind.KIND_TOWN, town)
 	__close_in(__ready_men(), __foes_near(at), at)
 
 
 ## The king's own regiments to the town nearest to the main host's camp, for as long as he reigns.
 func __watch() -> void:
-	var hosts := EnemyAi.hosts_in(repo, __state(), EnemyAi.ROLE_MAIN)
+	var hosts := HostMind.hosts_in(repo, __state(), RaidHost.ROLE_MAIN)
 	if hosts.is_empty():
 		return
-	var camp := Vector2(EnemyAi.home_m(repo, __state(), hosts[0]))
+	var camp := Vector2(HostMind.home_m(repo, __state(), hosts[0]))
 	var post := Vector2i.ZERO
 	var best := INF
 	for town: String in TownStores.realm_towns(repo, __state()):
-		var there := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
+		var there := MapManors.target_point_m(repo, HostMind.KIND_TOWN, town)
 		if Vector2(there).distance_to(camp) < best:
 			best = Vector2(there).distance_to(camp)
 			post = there
@@ -415,7 +415,7 @@ func __attack() -> void:
 	var best: Array = []
 	var best_d := INF
 	for host in hosts:
-		var columns := EnemyAi.live_regiments(repo, __state(), host)
+		var columns := ArmySystem.live_regiments(repo, __state(), host)
 		var far := here.distance_to(Vector2(Units.at_m(repo, __state(), columns[0])))
 		if far < best_d and ours_power > __power(columns, "defend"):
 			best = columns
@@ -472,7 +472,7 @@ func __muster_place(at: Vector2i) -> Vector2i:
 	var best := at
 	var best_d := INF
 	for town: String in TownStores.realm_towns(repo, __state()):
-		var there := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
+		var there := MapManors.target_point_m(repo, HostMind.KIND_TOWN, town)
 		var far := Vector2(there).distance_to(Vector2(at))
 		if far < best_d and ArmyGround.holds(repo, __state(), __realm, town) and __foes_near(there).is_empty():
 			best = there
@@ -502,10 +502,10 @@ func __nearest(code: String, foes: Array) -> String:
 
 ## The hosts over the border that are not on their way home.
 func __hosts_afield() -> Array[String]:
-	return EnemyAi.host_codes(__state()).filter(func(host: String) -> bool:
+	return HostMind.host_codes(__state()).filter(func(host: String) -> bool:
 		var mind := __state().ai_hosts[host]
-		return not mind.mode in EnemyAi.HOMEWARD and mind.mode != EnemyAi.MODE_ASSEMBLE and mind.kept_home == "" \
-			and not EnemyAi.live_regiments(repo, __state(), host).is_empty())
+		return not mind.mode in HostMind.HOMEWARD and mind.mode != HostMind.MODE_ASSEMBLE and mind.kept_home == "" \
+			and not ArmySystem.live_regiments(repo, __state(), host).is_empty())
 
 
 ## The crown's town a main host holds, besieges or marches on; "" for none.
@@ -514,8 +514,8 @@ func __town_at_stake() -> String:
 	for town: String in s.occupations:
 		if s.occupations[town].from == __realm:
 			return town
-	var mind := HostMind.of(s, EnemyAi.main_host(repo, s))
-	if mind == null or not mind.mode in EnemyAi.TARGETING or mind.target_kind != EnemyAi.KIND_TOWN:
+	var mind := HostMind.of(s, HostMind.main_host(repo, s))
+	if mind == null or not mind.mode in HostMind.TARGETING or mind.target_kind != HostMind.KIND_TOWN:
 		return ""
 	return mind.target_id
 
@@ -546,7 +546,7 @@ func __go_home(over: bool) -> void:
 		var home := HouseLevies.home_town(repo, s, code)
 		if home != "" and __afield.has(code):
 			__afield.erase(code)
-			__send(code, EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, home))
+			__send(code, MapManors.target_point_m(repo, HostMind.KIND_TOWN, home))
 
 
 ## The land regiments that take the king's orders today and can march, in code order.
@@ -577,7 +577,7 @@ func __send(code: String, at: Vector2i) -> void:
 	var reach := int(repo.bal("battle_contact_km") * 1000.0)
 	if Units.within(unit.at(), at, reach) or unit.order == ArmySystem.ORDER_MARCH and Units.within(Vector2i(unit.dest_x_m, unit.dest_y_m), at, reach):
 		return
-	if unit.camp_town != "" and Units.within(EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, unit.camp_town), at, reach):
+	if unit.camp_town != "" and Units.within(MapManors.target_point_m(repo, HostMind.KIND_TOWN, unit.camp_town), at, reach):
 		return   # camped round the town, however far out its place is
 	var pack := MapCoords.metres_to_pack(repo, at)
 	var march := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": pack.x, "y": pack.y})

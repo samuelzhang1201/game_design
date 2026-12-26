@@ -92,7 +92,7 @@ func __play(repo: DataRepository, units: int, seed_value: int) -> Dictionary:
 			for code: String in garrison:
 				Play.arrive(repo, state, code, Play.town_m(repo, town))
 				out["men"] += ArmySystem.fit_count(repo, state, code)
-			for code: String in EnemyAi.live_regiments(repo, state, main):
+			for code: String in ArmySystem.live_regiments(repo, state, main):
 				out["host"] += ArmySystem.fit_count(repo, state, code)
 				if "--feed" in __args:
 					Regiment.edit_of(state, code).supplies = 1000000
@@ -103,7 +103,7 @@ func __play(repo: DataRepository, units: int, seed_value: int) -> Dictionary:
 				__note(out, String(event.get("kind", "")), today)
 		var here := 0
 		for host: String in SiegeSystem.besiegers(repo, state, String(out["town"])):
-			here += EnemyAi.live_regiments(repo, state, host).filter(func(code: String) -> bool:
+			here += ArmySystem.live_regiments(repo, state, host).filter(func(code: String) -> bool:
 				return SiegeSystem.deployed_at(repo, state, code, String(out["town"]))).size()
 		out["camped"] = maxi(int(out["camped"]), here)
 		for event: Dictionary in engine.day_battles:

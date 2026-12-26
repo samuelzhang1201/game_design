@@ -177,7 +177,7 @@ func test_an_ai_siege_plans_by_its_doctrine_each_day() -> void:
 			town = t
 			break
 	assert_ne(town, "")
-	var cols := EnemyAi.regiments_of(s, host)
+	var cols := HostMind.regiments_of(s, host)
 	cols.sort()
 	Play.place(repo, s, cols[0], Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
 	for i in range(1, cols.size()):

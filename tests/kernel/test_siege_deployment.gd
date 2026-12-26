@@ -18,7 +18,7 @@ func before_each() -> void:
 	s.tick = 1
 	s.day = 10
 	host = Play.host(repo, "main")
-	var units := EnemyAi.live_regiments(repo, s, host)
+	var units := ArmySystem.live_regiments(repo, s, host)
 	first = units[0]
 	late = units[1]
 	guard = Play.land_regiments(repo)[0]
@@ -211,10 +211,10 @@ func test_a_storm_breaks_an_outer_camp_before_the_town_behind_it() -> void:
 	assert_eq(String(rounds[0]["town"]), town, "the camp is stormed as part of the town")
 	assert_eq(rounds[0]["def"], [outer], "the seat behind it is not in the battle")
 	assert_gt(int(rounds[0]["results"][outer]["dead"]) + int(rounds[0]["results"][outer]["wounded"]), 0, "the camp loses men")
-	assert_true(guard in EnemyAi.garrison_of(repo, s, town), "the town's own defender still holds")
+	assert_true(guard in ArmyGround.garrison_of(repo, s, town), "the town's own defender still holds")
 	var siege_events := SiegeSystem.settle_day(repo, s, events)
 	assert_true(siege_events.filter(func(e: Dictionary) -> bool: return e.get("kind", "") == "siege_fallen").is_empty())
-	assert_true(EnemyTargets.target_held(repo, s, "town", town))
+	assert_true(SiegeSystem.target_held(repo, s, "town", town))
 	assert_lt(SiegeSystem.record_of(s, host).progress, 1000)
 	assert_true(SiegeSystem.record_of(s, host).assault, "and the storm goes on tomorrow")
 

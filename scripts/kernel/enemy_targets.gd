@@ -28,7 +28,7 @@ static func overlap_of(score_base: int, permille: int) -> int:
 ## A target's value to a doctrine: a manor's value, a town's plus the
 ## doctrine's town_bonus.
 static func target_value(base_value: int, kind: String, doctrine: AiDoctrine) -> int:
-	return base_value + (doctrine.town_bonus if kind == EnemyAi.KIND_TOWN else 0)
+	return base_value + (doctrine.town_bonus if kind == HostMind.KIND_TOWN else 0)
 
 
 ## The best of `cands` (candidates() rows, each with its distance_days) under
@@ -51,14 +51,14 @@ static func rank(cands: Array, doctrine: AiDoctrine, taken: Dictionary, overlap_
 
 
 ## The targets the OTHER hosts hold ("kind|id" -> true): each one in a
-## EnemyAi.TARGETING mode with a target, but a reserve (it follows, it does not take).
+## HostMind.TARGETING mode with a target, but a reserve (it follows, it does not take).
 static func taken_by_others(repo: DataRepository, state: GameState, host_code: String) -> Dictionary:
 	var out: Dictionary = {}
-	for h: String in EnemyAi.host_codes(state):
-		if h == host_code or EnemyAi.role_of(repo, state, h) == EnemyAi.ROLE_RESERVE:
+	for h: String in HostMind.host_codes(state):
+		if h == host_code or HostMind.role_of(repo, state, h) == RaidHost.ROLE_RESERVE:
 			continue
 		var m := HostMind.of(state, h)
-		if m.mode in EnemyAi.TARGETING and m.target_id != "":
+		if m.mode in HostMind.TARGETING and m.target_id != "":
 			out["%s|%s" % [m.target_kind, m.target_id]] = true
 	return out
 
@@ -70,8 +70,8 @@ static func taken_by_others(repo: DataRepository, state: GameState, host_code: S
 ## symmetric).
 static func seen_by(repo: DataRepository, state: GameState, host_code: String) -> Array:
 	var eyes: Array = []
-	for c: String in EnemyAi.live_regiments(repo, state, host_code):
-		eyes.append(EnemyAi.place_m(repo, state, c))
+	for c: String in ArmySystem.live_regiments(repo, state, host_code):
+		eyes.append(Units.at_m(repo, state, c))
 	var sight := int(round(repo.bal("ai_sight_km") * 1000.0))
 	var out: Array = []
 	var codes: Array = state.regiments.keys()
@@ -83,9 +83,9 @@ static func seen_by(repo: DataRepository, state: GameState, host_code: String) -
 			continue
 		if ArmySystem.fit_count(repo, state, code) <= 0:
 			continue
-		var at := EnemyAi.place_m(repo, state, code)
+		var at := Units.at_m(repo, state, code)
 		for e: Vector2i in eyes:
-			if EnemyAi.within_m(e, at, sight):
+			if MapCoords.within_m(e, at, sight):
 				out.append(code)
 				break
 	return out
@@ -120,22 +120,9 @@ static func candidates(repo: DataRepository, state: GameState, host_code: String
 ## (should_retreat) before it arrived — less ai_supply_margin_days (the whole-
 ## unit meals can run a unit ahead of the even share). No live column: -1.
 static func supply_reach_days(repo: DataRepository, state: GameState, host_code: String) -> int:
-	var least := least_days(repo, state, host_code)
+	var least := ArmyStores.least_days(repo, state, host_code)
 	return -1 if least < 0 else least - int(repo.bal("ai_retreat_supply_days")) \
 		- int(repo.bal("ai_supply_margin_days"))
-
-
-## The hungriest live column's whole days in hand; -1 with none.
-static func least_days(repo: DataRepository, state: GameState, host_code: String, after_meal := false) -> int:
-	var least := -1
-	for c: String in EnemyAi.live_regiments(repo, state, host_code):
-		var use := ArmyStores.supply_use(repo, Units.row(repo, c, state), state)
-		var supplies: int = state.foes[c].supplies
-		if after_meal:
-			supplies = maxi(0, supplies - ArmyStores.day_bite(use, state.day))
-		var days := ArmyStores.days_in_hand(supplies, use)
-		least = days if least < 0 else mini(least, days)
-	return least
 
 
 ## The live column a host's distances are measured for: the slowest that can
@@ -144,7 +131,7 @@ static func least_days(repo: DataRepository, state: GameState, host_code: String
 static func anchor_of(repo: DataRepository, state: GameState, host_code: String) -> String:
 	var best := ""
 	var best_step := 0
-	for c: String in EnemyAi.live_regiments(repo, state, host_code):
+	for c: String in ArmySystem.live_regiments(repo, state, host_code):
 		var step := ArmyRoute.day_step_m(repo, state, c)
 		if step > 0 and (best == "" or step < best_step):
 			best = c
@@ -152,60 +139,16 @@ static func anchor_of(repo: DataRepository, state: GameState, host_code: String)
 	return best
 
 
-## A target's point in whole metres: a town's burg, a manor's cell centre.
-static func target_point_m(repo: DataRepository, kind: String, id: String) -> Vector2i:
-	if kind == EnemyAi.KIND_TOWN:
-		return ArmyGround.town_point_m(repo, id) if repo.burgs.has(id) else MapCoords.pack_to_metres(repo, Vector2.ZERO)
-	var cell := int(id)
-	if not repo.cells.has(cell):
-		return Vector2i.ZERO
-	return MapCoords.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
-
-
-## A target's manor cell: a manor's own, a town's the manor that carries its
-## burg (political/manors.csv burg_code); -1 for none.
-static func target_cell(repo: DataRepository, _state: GameState, kind: String, id: String) -> int:
-	if kind != EnemyAi.KIND_TOWN:
-		return int(id) if repo.manors.has(int(id)) else -1
-	var kept := repo.derived_cache.bucket(&"enemy_targets")   # burg code -> its manor cell
-	if not kept.has("town_cells"):
-		var map: Dictionary = {}
-		var ids: Array = repo.manors.keys()
-		ids.sort()
-		for cell: int in ids:
-			var b := MapManors.burg_of(repo, cell)
-			if b != "" and not map.has(b):
-				map[b] = cell
-		kept["town_cells"] = map
-	return int((kept["town_cells"] as Dictionary).get(id, -1))
-
-
-## True while the player's realm holds the target: a town's holder
-## (SiegeSystem.holder_of: its occupier while occupied, else its province's
-## owner), a manor's province as it stands now (MapManors.province_of) — and no
-## one OCCUPIES that manor (SiegeSystem.occupier_of: a town taken by a siege
-## and its manors around it are no target while the occupier holds them).
-static func target_held(repo: DataRepository, state: GameState, kind: String, id: String) -> bool:
-	var player := repo.resolve_realm("player_realm")
-	if kind == EnemyAi.KIND_TOWN:
-		return repo.burgs.has(id) and SiegeSystem.holder_of(repo, state, id) == player
-	var cell := int(id)
-	if not repo.manors.has(cell):
-		return false
-	return MapOwnership.owner_of(repo, state, MapManors.province_of(repo, cell, state)) == player \
-		and SiegeSystem.occupier_of(state, cell) == ""
-
-
 ## Of `codes` (player regiments), those standing at the target: within
 ## battle_contact_km of its point, or — a town — in its reach (ArmyTerrain.town_of).
 static func defenders_of(repo: DataRepository, state: GameState, kind: String, id: String, codes: Array) -> Array:
-	var at := target_point_m(repo, kind, id)
+	var at := MapManors.target_point_m(repo, kind, id)
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
 	var out: Array = []
 	for c: Variant in codes:
 		var code := String(c)
-		if EnemyAi.within_m(EnemyAi.place_m(repo, state, code), at, reach) \
-				or (kind == EnemyAi.KIND_TOWN and ArmyTerrain.town_of(repo, Units.row(repo, code, state), state) == id):
+		if MapCoords.within_m(Units.at_m(repo, state, code), at, reach) \
+				or (kind == HostMind.KIND_TOWN and ArmyTerrain.town_of(repo, Units.row(repo, code, state), state) == id):
 			out.append(code)
 	return out
 
@@ -216,9 +159,9 @@ static func gather(repo: DataRepository, state: GameState, host_code: String) ->
 	var anchor := anchor_of(repo, state, host_code)
 	if anchor == "":
 		return out
-	var from := EnemyAi.place_m(repo, state, anchor)
+	var from := Units.at_m(repo, state, anchor)
 	var reach := int(round(repo.bal("ai_target_reach_km") * 1000.0))
-	var doctrine := EnemyAi.doctrine_of(repo, state, host_code)
+	var doctrine := HostMind.doctrine_of(repo, state, host_code)
 	var kinds := doctrine.target_kinds
 	var seen := seen_by(repo, state, host_code)
 	var player := repo.resolve_realm("player_realm")
@@ -226,12 +169,12 @@ static func gather(repo: DataRepository, state: GameState, host_code: String) ->
 		var lines: Dictionary = {}   # the province's months, read when a manor of it is a candidate
 		for cell: int in MapManors.manors_of_province(repo, prov, state):
 			var town := MapManors.burg_of(repo, cell)
-			var kind := EnemyAi.KIND_TOWN if town != "" else EnemyAi.KIND_MANOR
+			var kind := HostMind.KIND_TOWN if town != "" else HostMind.KIND_MANOR
 			if not kind in kinds:
 				continue
 			var id := town if town != "" else str(cell)
-			var at := target_point_m(repo, kind, id)
-			if not EnemyAi.within_m(from, at, reach) or not target_held(repo, state, kind, id) \
+			var at := MapManors.target_point_m(repo, kind, id)
+			if not MapCoords.within_m(from, at, reach) or not SiegeSystem.target_held(repo, state, kind, id) \
 					or RaidSystem.stripped(repo, state, cell):
 				continue
 			if lines.is_empty():
@@ -241,7 +184,7 @@ static func gather(repo: DataRepository, state: GameState, host_code: String) ->
 			var seen_here := defenders_of(repo, state, kind, id, seen)
 			for p: String in seen_here:
 				defence += ArmyPower.power(repo, state, p, "defend")
-			if kind == EnemyAi.KIND_TOWN and seen_here.is_empty():
+			if kind == HostMind.KIND_TOWN and seen_here.is_empty():
 				# no garrison in sight: the militia it would raise
 				defence = TownMilitia.defend_power(repo, state, id)
 			out.append({"kind": kind, "id": id, "cell": cell, "value": target_value(base, kind, doctrine),
@@ -255,7 +198,7 @@ static func gather(repo: DataRepository, state: GameState, host_code: String) ->
 static func _days(repo: DataRepository, state: GameState, anchor: String, c: Dictionary, max_days: int = -1) -> int:
 	if anchor == "":
 		return 0
-	var to := target_point_m(repo, String(c["kind"]), String(c["id"]))
+	var to := MapManors.target_point_m(repo, String(c["kind"]), String(c["id"]))
 	return ArmyRoute.march_days_between(repo, state, anchor,
 		ArmyRoute.position_of(repo, state, Units.row(repo, anchor, state)), MapCoords.metres_to_pack(repo, to),
 		-1, [], -1, max_days)
@@ -284,7 +227,7 @@ static func _better(sc: int, c: Dictionary, best_score: int, best: Dictionary) -
 ## rank(candidates(...)), for a fraction of the walks.
 static func choose_target(repo: DataRepository, state: GameState, host_code: String) -> Dictionary:
 	var cands := gather(repo, state, host_code)
-	var doctrine := EnemyAi.doctrine_of(repo, state, host_code)
+	var doctrine := HostMind.doctrine_of(repo, state, host_code)
 	var taken := taken_by_others(repo, state, host_code)
 	var permille := int(repo.bal("ai_target_overlap_permille"))
 	var anchor := anchor_of(repo, state, host_code)

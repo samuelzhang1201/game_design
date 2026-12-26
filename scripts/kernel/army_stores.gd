@@ -171,3 +171,16 @@ static func any_hungry(repo: DataRepository, state: GameState) -> bool:
 		if days_in_hand(state.regiments[code].supplies, supply_use(repo, reg, state)) < low:
 			return true
 	return false
+
+
+## The hungriest live column of a host: its whole days in hand; -1 with none.
+static func least_days(repo: DataRepository, state: GameState, host_code: String, after_meal := false) -> int:
+	var least := -1
+	for c: String in ArmySystem.live_regiments(repo, state, host_code):
+		var use := supply_use(repo, Units.row(repo, c, state), state)
+		var supplies: int = state.foes[c].supplies
+		if after_meal:
+			supplies = maxi(0, supplies - day_bite(use, state.day))
+		var days := days_in_hand(supplies, use)
+		least = days if least < 0 else mini(least, days)
+	return least

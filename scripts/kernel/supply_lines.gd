@@ -306,7 +306,7 @@ static func siege_cut(repo: DataRepository, state: GameState, code: String,
 			if Geometry2D.get_closest_point_to_segment(p, route[i - 1], route[i]).distance_to(p) <= reach:
 				var host := SiegeSystem.lead_of(repo, state, held)
 				var kingdom := ""
-				for c: String in EnemyAi.regiments_of(state, host):
+				for c: String in HostMind.regiments_of(state, host):
 					kingdom = Units.realm_of(repo, c, state)
 					break
 				return {"at": p, "by": kingdom if kingdom != "" else host, "host": host}

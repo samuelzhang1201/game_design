@@ -28,7 +28,7 @@ func _field(ours: int, theirs: int, town := "") -> Dictionary:
 	var mine: Array = Play.land_regiments(repo, 100).slice(0, ours)
 	var foes: Array = []
 	for host: RaidHost in repo.raid_hosts:
-		for code: String in EnemyAi.host_units(repo, s, host):
+		for code: String in ArmySystem.host_units(repo, s, host):
 			if not Units.is_naval(repo, code, s) and not code in foes and foes.size() < theirs:
 				foes.append(code)
 	assert_eq([mine.size(), foes.size()], [ours, theirs], "enough units for the field")

@@ -32,11 +32,11 @@ func _mine() -> Array:
 	return out
 
 
-## The raider hosts' units (EnemyAi.host_units) of 400 men or more, in code order.
+## The raider hosts' units (ArmySystem.host_units) of 400 men or more, in code order.
 func _theirs() -> Array:
 	var out: Array = []
 	for h: RaidHost in repo.raid_hosts:
-		for c: String in EnemyAi.host_units(repo, null, h):
+		for c: String in ArmySystem.host_units(repo, null, h):
 			var reg := Units.row(repo, c)
 			if not reg.is_naval and ArmySystem.headcount(repo, reg) >= 400:
 				out.append(c)
@@ -233,7 +233,7 @@ func test_a_sieging_host_fights_only_on_its_assault_day() -> void:
 	var f: String = _theirs()[0]
 	var town := Units.row(repo, p).camp_town
 	assert_ne(town, "", "the split camps the unit by a town of its own")
-	var town_m := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
+	var town_m := MapManors.target_point_m(repo, HostMind.KIND_TOWN, town)
 	_place(s, p, town_m)
 	Regiment.edit_of(s, p).order = ArmySystem.ORDER_GARRISON
 	assert_eq(ArmyGround.garrison_town(repo, s, p), town, "the town's garrison")

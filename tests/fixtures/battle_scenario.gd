@@ -18,7 +18,7 @@ static func contact(repo: DataRepository, day: int) -> GameState:
 	Play.place(repo, s, String(mine[0]), at, ArmySystem.ORDER_STANDBY)
 	var foes: Array = []
 	for host: RaidHost in repo.raid_hosts:
-		foes.append_array(EnemyAi.host_units(repo, s, host))
+		foes.append_array(ArmySystem.host_units(repo, s, host))
 	foes.sort()
 	var code := String(foes[0])
 	s.foes[code] = ArmySystem.starting_state(repo, Units.row(repo, code, s))
@@ -42,7 +42,7 @@ static func two_battles(repo: DataRepository, day: int) -> GameState:
 	var at := Vector2i(first.x_m, first.y_m) + Vector2i(0, 100000)
 	Play.place(repo, s, String(mine[1]), at, ArmySystem.ORDER_STANDBY)
 	for host: RaidHost in repo.raid_hosts:
-		for code: String in EnemyAi.host_units(repo, s, host):
+		for code: String in ArmySystem.host_units(repo, s, host):
 			if not s.foes.has(code):
 				s.foes[code] = ArmySystem.starting_state(repo, Units.row(repo, code, s))
 				Regiment.edit_of(s, code).extra["battle_plan"] = "attack"
@@ -68,7 +68,7 @@ static func moving_contact(repo: DataRepository, day: int) -> GameState:
 	state.foes.clear()
 	state.ai_hosts.clear()
 	var host := repo.raid_hosts[0]
-	var enemies: Array = EnemyAi.host_units(repo, state, host)
+	var enemies: Array = ArmySystem.host_units(repo, state, host)
 	var player_code := String(mine[0])
 	var foe_code := String(enemies[0])
 	var player_reg := Units.row(repo, player_code, state)
@@ -111,7 +111,7 @@ static func moving_two_battles(repo: DataRepository, day: int) -> GameState:
 		mine.append(alias_player)
 	var enemy_codes: Array = []
 	for host: RaidHost in repo.raid_hosts:
-		enemy_codes.append_array(EnemyAi.host_units(repo, state, host))
+		enemy_codes.append_array(ArmySystem.host_units(repo, state, host))
 	enemy_codes = enemy_codes.filter(func(code: String) -> bool: return not state.foes.has(code))
 	enemy_codes.sort()
 	if enemy_codes.is_empty():

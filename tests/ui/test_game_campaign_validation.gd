@@ -34,7 +34,7 @@ func test_loading_legacy_siege_checks_actual_deployment_without_replaying_day() 
 	var host := Play.host(session.kernel.data, "main")
 	var town := TownStores.depot(session.kernel.data, state)
 	var at := Play.town_m(session.kernel.data, town)
-	var units := EnemyAi.live_regiments(session.kernel.data, state, host)
+	var units := ArmySystem.live_regiments(session.kernel.data, state, host)
 	for i: int in units.size():
 		Play.place(session.kernel.data, state, units[i], at + Vector2i(100000 + i * 5000, 0), ArmySystem.ORDER_STANDBY)
 	var mind: HostMind = state.ai_hosts[host]

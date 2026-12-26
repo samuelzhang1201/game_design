@@ -14,7 +14,7 @@ static func homeward(state: GameState, code: String) -> bool:
 	var foe: Regiment = state.foes.get(code)
 	var host := foe.host if foe != null else ""
 	return host != "" and state.ai_hosts.has(host) \
-		and state.ai_hosts[host].mode in EnemyAi.HOMEWARD
+		and state.ai_hosts[host].mode in HostMind.HOMEWARD
 
 
 ## Turning home requests withdrawal while leaving the army exposed in contact.

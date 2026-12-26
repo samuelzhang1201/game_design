@@ -28,7 +28,7 @@ const ENDS := {PAID_HOME: "terms_foe", PAID_TRUCE: "truce", AGREED_TRUCE: "truce
 	FOE_LEAVES: "terms_foe", CROWN_LEAVES: "terms_crown"}
 
 ## The roles whose terms bind a mixed host, the strictest first.
-const __STRICTEST := [EnemyAi.ROLE_MAIN, EnemyAi.ROLE_RESERVE, EnemyAi.ROLE_RAIDER]
+const __STRICTEST := [RaidHost.ROLE_MAIN, RaidHost.ROLE_RESERVE, RaidHost.ROLE_RAIDER]
 ## The traits of a man whom gold moves (character_traits.csv).
 const __GRASPING := ["venal", "vain"]
 
@@ -41,7 +41,7 @@ static func bound_hosts(repo: DataRepository, state: GameState, battle: Battle) 
 	for code: String in battle.side(foe).units:
 		var row: Regiment = state.foes.get(code)
 		var host := row.host if row != null else ""
-		if EnemyAi.role_of(repo, state, host) == "" or not state.ai_hosts.has(host) or BattleRetreat.homeward(state, code):
+		if HostMind.role_of(repo, state, host) == "" or not state.ai_hosts.has(host) or BattleRetreat.homeward(state, code):
 			return []
 		if not host in out:
 			out.append(host)
@@ -53,14 +53,14 @@ static func bound_hosts(repo: DataRepository, state: GameState, battle: Battle) 
 static func leading_host(repo: DataRepository, state: GameState, hosts: Array[String]) -> String:
 	for role: String in __STRICTEST:
 		for host: String in hosts:
-			if EnemyAi.role_of(repo, state, host) == role:
+			if HostMind.role_of(repo, state, host) == role:
 				return host
 	return ""
 
 
 ## Whether the enemy may go home on terms: a foray, with no host of the invasion beside it.
 static func may_go_home(repo: DataRepository, state: GameState, hosts: Array[String]) -> bool:
-	return EnemyAi.role_of(repo, state, leading_host(repo, state, hosts)) == EnemyAi.ROLE_RAIDER
+	return HostMind.role_of(repo, state, leading_host(repo, state, hosts)) == RaidHost.ROLE_RAIDER
 
 
 ## The one who speaks for `side`: its commander, else its ablest officer; "" for none.
@@ -77,7 +77,7 @@ static func due(repo: DataRepository, state: GameState, battle: Battle) -> bool:
 
 
 ## The gold the enemy asks: a share of what the richest target of the bound hosts yields in a month
-## (RaidSystem.month_of), in whole tens, never under the floor.
+## (ManorBars.month_of), in whole tens, never under the floor.
 @warning_ignore("integer_division")  # whole gold
 static func price(repo: DataRepository, state: GameState, hosts: Array[String]) -> int:
 	var month := 0
@@ -85,9 +85,9 @@ static func price(repo: DataRepository, state: GameState, hosts: Array[String]) 
 		var mind := HostMind.of(state, host)
 		var target := mind.target_id
 		if target != "":
-			var cell := EnemyTargets.target_cell(repo, state, mind.target_kind, target)
+			var cell := MapManors.target_cell(repo, mind.target_kind, target)
 			if cell >= 0:
-				month = maxi(month, RaidSystem.month_of(repo, state, cell))
+				month = maxi(month, ManorBars.month_of(repo, state, cell))
 	return maxi(month * int(repo.bal("envoys_price_permille")) / 10000 * 10, int(repo.bal("envoys_price_min")))
 
 
@@ -110,7 +110,7 @@ static func reluctance(repo: DataRepository, state: GameState, battle: Battle, h
 	morale /= theirs.size()
 	var days := -1
 	for host: String in hosts:
-		var least := EnemyTargets.least_days(repo, state, host)
+		var least := ArmyStores.least_days(repo, state, host)
 		days = least if days < 0 else mini(days, least)
 	var chief: Character = state.characters.get(speaker(repo, state, battle, foe)) as Character
 	var boldness := 50 if chief == null else int(chief.attributes.get("boldness", 50))
@@ -122,7 +122,7 @@ static func reluctance(repo: DataRepository, state: GameState, battle: Battle, h
 
 ## How far gold moves the enemy, per mille: his doctrine's greed, and his commander's own.
 static func greed(repo: DataRepository, state: GameState, battle: Battle, hosts: Array[String]) -> int:
-	var out := EnemyAi.doctrine_of(repo, state, leading_host(repo, state, hosts)).greed_permille
+	var out := HostMind.doctrine_of(repo, state, leading_host(repo, state, hosts)).greed_permille
 	var foe := BattleParley.other_side(BattleParley.crown_side(state, battle))
 	var chief: Character = state.characters.get(speaker(repo, state, battle, foe)) as Character
 	if chief != null:

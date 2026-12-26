@@ -485,3 +485,14 @@ static func reconcile(repo: DataRepository, state: GameState) -> void:
 		if reg == null or not holds(repo, state, reg.kingdom_code, town):
 			state.town_seat.erase(town)
 
+
+## The player's regiments that GARRISON a town (garrison_town), in
+## code order.
+static func garrison_of(repo: DataRepository, state: GameState, town: String) -> Array:
+	var out: Array = []
+	var codes: Array = state.regiments.keys()
+	codes.sort()
+	for c: Variant in codes:
+		if garrison_town(repo, state, String(c)) == town:
+			out.append(String(c))
+	return out

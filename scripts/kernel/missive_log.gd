@@ -25,7 +25,8 @@ const SCOUT_KINDS := ["scout", "contact"]
 const BOND_KINDS := ["bond"]
 ## The word that a wave of the enemy is in the realm (BorderWatch): one a wave, and no other letter
 ## pushes it off (missive_keep_border), since it is also how the watch knows whom it has told of.
-const BORDER_KINDS := [BorderWatch.KIND]
+const BORDER := "border_crossed"
+const BORDER_KINDS := [BORDER]
 
 
 ## Which cap a kind of letter counts against: "supply", "battle", "law",

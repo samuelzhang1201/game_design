@@ -95,3 +95,10 @@ static func column_letters(col: int) -> String:
 		@warning_ignore("integer_division")  # whole letters
 		n = (n - 1) / 26
 	return out
+
+
+## True when two points are no more than `metres` apart (whole numbers).
+static func within_m(a: Vector2i, b: Vector2i, metres: int) -> bool:
+	var dx := int(b.x) - int(a.x)
+	var dy := int(b.y) - int(a.y)
+	return dx * dx + dy * dy <= metres * metres

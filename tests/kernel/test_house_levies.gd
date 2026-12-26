@@ -308,7 +308,7 @@ func test_a_regiment_going_home_is_refused() -> void:
 	assert_eq(actions.validate_place(_march(code), s), want)
 
 func test_a_foe_keeps_its_own_refusal() -> void:
-	var foe := String(EnemyAi.host_units(data, null, data.raid_hosts[0])[0])
+	var foe := String(ArmySystem.host_units(data, null, data.raid_hosts[0])[0])
 	var key := Msg.key_of(ActionSystem.new(data).validate(_march(foe), s))
 	assert_false(key.begins_with("order.refused.house_regiment"), key)
 
@@ -531,7 +531,7 @@ func test_a_regiment_defending_a_besieged_town_is_refused_and_not_sent() -> void
 	var town := HouseLevies.home_town(repo, st, code)
 	var at := Play.town_m(repo, town)
 	Play.place(repo, st, code, at, ArmySystem.ORDER_GARRISON)
-	for c: String in EnemyAi.regiments_of(st, host):
+	for c: String in HostMind.regiments_of(st, host):
 		Play.place(repo, st, c, at, ArmySystem.ORDER_GARRISON)
 	var mind: HostMind = st.ai_hosts[host]
 	mind.mode = "SIEGE"
@@ -661,8 +661,8 @@ func test_a_house_marches_on_a_host_besieging_its_town() -> void:
 	var free := _harrow_free()
 	var foes := _foes_at(_near_penkley(), true)
 	var mind: HostMind = s.ai_hosts[data.raid_hosts[0].host_code]
-	mind.mode = EnemyAi.MODE_SIEGE
-	mind.target_kind = EnemyAi.KIND_TOWN
+	mind.mode = HostMind.MODE_SIEGE
+	mind.target_kind = HostMind.KIND_TOWN
 	mind.target_id = HouseLevies.home_town(data, s, String(free[0]))
 	HouseLevies.defend_day(data, s)
 	for c: String in free:
@@ -705,7 +705,7 @@ func test_an_unseen_foe_in_harrows_land_does_not_draw_them() -> void:
 	var far_d := -1
 	for province: String in HouseContract.provinces_of(data, s, "Harrow"):
 		for cell: int in MapManors.manors_of_province(data, province, s):
-			var m := EnemyTargets.target_point_m(data, EnemyAi.KIND_MANOR, str(cell))
+			var m := MapManors.target_point_m(data, HostMind.KIND_MANOR, str(cell))
 			var d := 1 << 62
 			for v: Vector2i in viewers:
 				d = mini(d, (m - v).length_squared())
@@ -753,7 +753,7 @@ func test_a_foe_turning_for_home_is_let_go() -> void:
 	var free := _harrow_free()
 	var foes := _foes_at(_near_penkley(), true)
 	var host := String(s.foes[foes[0]].host)
-	s.ai_hosts[host].mode = EnemyAi.MODE_RETREAT
+	s.ai_hosts[host].mode = HostMind.MODE_RETREAT
 	assert_true(BattleRetreat.homeward(s, foes[0]))
 	HouseLevies.defend_day(data, s)
 	for c: String in free:

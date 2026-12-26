@@ -7,7 +7,7 @@ extends RefCounted
 ##
 ##  FORAY_BRANCH   once a raiding host has left the crown's land for good
 ##                 (docs/design/PROLOGUE_ACTS.md §3.5), once a host;
-##  SPEARS_BRANCH  once every host of the invasion (EnemyAi.INVASION) has
+##  SPEARS_BRANCH  once every host of the invasion (RaidHost.INVASION) has
 ##                 crossed or is kept home, and one has crossed (§4, C0-28);
 ##  AFTER_BRANCH   in a later month, once every host that crossed is gone, or
 ##                 `war_aftermath_days` after SPEARS_BRANCH if they are not
@@ -31,14 +31,14 @@ const CHEST_BRANCH := "war_br_chest"
 const BRANCHES := [FORAY_BRANCH, SPEARS_BRANCH, AFTER_BRANCH, CHEST_BRANCH]
 
 ## The modes in which a host has reached what it came for.
-const __AT_WORK := [EnemyAi.MODE_SIEGE, EnemyAi.MODE_RAID, EnemyAi.MODE_HOLD]
+const __AT_WORK := [HostMind.MODE_SIEGE, HostMind.MODE_RAID, HostMind.MODE_HOLD]
 
 
 ## Once a day, after the day's battles (`battle_events`) and raids.
 static func settle_day(repo: DataRepository, state: GameState, battle_events: Array = []) -> void:
 	__note_what_they_did(state, battle_events)
 	__note_lost_fields(repo, state, battle_events)
-	for h: String in EnemyAi.hosts_in(repo, state, EnemyAi.ROLE_RAIDER):
+	for h: String in HostMind.hosts_in(repo, state, RaidHost.ROLE_RAIDER):
 		if state.ai_hosts[h].beat_day >= 0 or not gone(repo, state, h):
 			continue
 		HostMind.edit_of(state, h).schedule_beat(state.absolute_day())
@@ -49,9 +49,9 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 ## The invasion's two beats: the news that it has come, and what it left.
 static func __settle_invasion(repo: DataRepository, state: GameState) -> void:
 	var crossed: Array[String] = []
-	for h: String in EnemyAi.hosts_in(repo, state, EnemyAi.INVASION):
+	for h: String in HostMind.hosts_in(repo, state, RaidHost.INVASION):
 		var mind := HostMind.of(state, h)
-		if mind.mode != EnemyAi.MODE_ASSEMBLE:
+		if mind.mode != HostMind.MODE_ASSEMBLE:
 			crossed.append(h)
 		elif mind.kept_home == "":
 			return
@@ -160,12 +160,12 @@ static func __field_kept_by(end: Dictionary) -> String:
 ## or it is going home and no column of it fights or stands on the crown's land.
 static func gone(repo: DataRepository, state: GameState, host: String) -> bool:
 	var mode: String = state.ai_hosts[host].mode
-	if mode == EnemyAi.MODE_ASSEMBLE:
+	if mode == HostMind.MODE_ASSEMBLE:
 		return false
-	var live := EnemyAi.live_regiments(repo, state, host)
+	var live := ArmySystem.live_regiments(repo, state, host)
 	if live.is_empty():
 		return true
-	if not mode in EnemyAi.HOMEWARD:
+	if not mode in HostMind.HOMEWARD:
 		return false
 	var player := repo.resolve_realm("player_realm")
 	for c: String in live:

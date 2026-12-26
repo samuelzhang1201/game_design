@@ -126,7 +126,7 @@ func test_a_rout_told_by_a_withdrawal_event_pays_spoils_once() -> void:
 	repo.balance["battle_spoils_permille"] = 500.0
 	var state := SuiteData.campaign(repo, 7)
 	var host := Play.host(repo, "main")
-	var columns := EnemyAi.regiments_of(state, host)
+	var columns := HostMind.regiments_of(state, host)
 	state.ai_hosts[host].plunder = 600
 	var strategic := float(state.metrics["strategic"])
 	var event := {"kind": "withdrawal", "battle_id": 1, "town": "", "place_x_m": 0, "place_y_m": 0, "left": columns.map(func(c: String) -> Dictionary:
@@ -146,7 +146,7 @@ func test_a_rout_told_by_a_withdrawal_event_pays_spoils_once() -> void:
 func test_a_retreating_column_gives_up_its_deployed_clearance() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
-	var column := String(EnemyAi.regiments_of(state, Play.host(repo, "main"))[0])
+	var column := String(HostMind.regiments_of(state, Play.host(repo, "main"))[0])
 	Drawn.set_arm(repo, state, column, "infantry", 50)
 	var undeployed := MarchGround.of(repo, state).unit(column).radius
 	assert_lt(undeployed, 1500, "a small column")
@@ -164,7 +164,7 @@ func test_only_a_withdrawing_column_goes_round_an_enemy_on_its_road() -> void:
 	var repo := SuiteData.flat_ground(SuiteData.repo())
 	var state := SuiteData.campaign(repo, 7)
 	var host := Play.host(repo, "main")
-	var column := String(EnemyAi.regiments_of(state, host)[0])
+	var column := String(HostMind.regiments_of(state, host)[0])
 	var enemy := String(Play.land_regiments(repo, 400)[0])
 	for code: String in state.army_roster.keys():
 		if code != column and code != enemy:

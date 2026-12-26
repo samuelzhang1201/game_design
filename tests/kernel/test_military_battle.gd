@@ -141,4 +141,4 @@ func test_defeated_foreign_column_cannot_fight_from_legacy_full_strength() -> vo
 	Regiment.edit_of(state, "b").host = "test_host"
 	assert_true(Roster.transfer_units(repo, state, "all-wounded", [MenMove.OfUnit.new("b", "fit", "wounded", 400)], "incapacitated").is_ok())
 	assert_false(Units.can_fight(repo, state, "b"))
-	assert_eq(EnemyAi.live_regiments(repo, state, "test_host"), [])
+	assert_eq(ArmySystem.live_regiments(repo, state, "test_host"), [])

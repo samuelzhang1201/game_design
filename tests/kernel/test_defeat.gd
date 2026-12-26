@@ -51,7 +51,7 @@ func _host(role: String) -> String:
 
 
 func _town_m(town: String) -> Vector2i:
-	return EnemyTargets.target_point_m(repo, "town", town)
+	return MapManors.target_point_m(repo, "town", town)
 
 
 func _place(s: GameState, code: String, at: Vector2i, order: String) -> void:
@@ -82,7 +82,7 @@ func _besiege(s: GameState, host: String) -> String:
 		if c != String(tg[1]):
 			_place(s, c, away, ArmySystem.ORDER_STANDBY)
 	_place(s, String(tg[1]), at, ArmySystem.ORDER_GARRISON)
-	for c: String in EnemyAi.regiments_of(s, host):
+	for c: String in HostMind.regiments_of(s, host):
 		_place(s, c, at, ArmySystem.ORDER_GARRISON)
 	var mind: HostMind = s.ai_hosts[host]
 	mind.mode = "SIEGE"
@@ -382,7 +382,7 @@ func test_recapture_refunds_nothing() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	s.metrics["treasury"] = 10000.0
 	var town := _besiege(s, main)
-	var cell := EnemyTargets.target_cell(repo, s, "town", town)
+	var cell := MapManors.target_cell(repo, "town", town)
 	var was := MapManors.owner_of(repo, s, cell)
 	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
 	SiegeSystem.settle_day(repo, s, [])

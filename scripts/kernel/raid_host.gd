@@ -2,6 +2,13 @@ class_name RaidHost
 extends RefCounted
 ## A host the raider realm raises: a row of the pack's military/raid_hosts.csv.
 
+## The roles (role).
+const ROLE_MAIN := "main"
+const ROLE_RAIDER := "raider"
+const ROLE_RESERVE := "reserve"
+## The roles of the second wave, the invasion itself (HostMind.hosts_in).
+const INVASION := ROLE_MAIN + "|" + ROLE_RESERVE
+
 var host_code := ""
 var regiments: Array[String] = []   ## a pack regiment, every land unit split from it, or one unit
 var camp_day := 0                   ## the day it stands at its camp

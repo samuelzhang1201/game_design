@@ -435,7 +435,7 @@ func _with_envoys(role: String, takes: bool) -> void:
 	session.fixture(func(s: GameState) -> void:
 		for code: String in s.foes:
 			Regiment.edit_of(s, code).host = host
-		s.ai_hosts[host] = HostMind.from_dict({"mode": EnemyAi.MODE_ADVANCE, "target_kind": "", "target_id": "", "think_day": 0, "plunder": 0}))
+		s.ai_hosts[host] = HostMind.from_dict({"mode": HostMind.MODE_ADVANCE, "target_kind": "", "target_id": "", "think_day": 0, "plunder": 0}))
 
 
 ## Presses the envoys' answer `choice` and waits for the talk's result; the "Go on" button.
@@ -450,7 +450,7 @@ func _tell_envoys(parley: BattleParleyPanel, choice: String) -> Button:
 
 
 func test_the_envoys_part_and_the_champions_step_follows() -> void:
-	_with_envoys(EnemyAi.ROLE_MAIN, false)
+	_with_envoys(RaidHost.ROLE_MAIN, false)
 	var root: GameRoot = await _to_parley(2)
 	var parley := _parley(root)
 	assert_null(_first_champion(parley), "the envoys come before the champions")
@@ -470,7 +470,7 @@ func test_the_envoys_part_and_the_champions_step_follows() -> void:
 
 
 func test_no_terms_go_to_the_champions_in_one_click() -> void:
-	_with_envoys(EnemyAi.ROLE_MAIN, false)
+	_with_envoys(RaidHost.ROLE_MAIN, false)
 	var root: GameRoot = await _to_parley(2)
 	var parley := _parley(root)
 	assert_true((parley.find_child("Customs", true, false) as Label).visible, "the customs both sides keep are shown")
@@ -485,7 +485,7 @@ func test_no_terms_go_to_the_champions_in_one_click() -> void:
 
 
 func test_an_agreed_truce_is_told_though_the_battle_is_gone() -> void:
-	_with_envoys(EnemyAi.ROLE_MAIN, true)
+	_with_envoys(RaidHost.ROLE_MAIN, true)
 	var root: GameRoot = await _to_parley(1)
 	var parley := _parley(root)
 	var go_on := await _tell_envoys(parley, "offer:truce")

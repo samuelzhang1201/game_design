@@ -187,7 +187,7 @@ func test_relief_requires_an_open_route() -> void:
 	assert_eq(rec.open_share(), 667)
 	# a relief column of the town's kingdom comes up beside the entry: flags on
 	# the horizon reopen nothing
-	var relief := String(EnemyAi.live_regiments(repo, s, Play.host(repo, "main"))[0])
+	var relief := String(ArmySystem.live_regiments(repo, s, Play.host(repo, "main"))[0])
 	var road := Vector2i(rec.entries["zz_road"].x_m, rec.entries["zz_road"].y_m)
 	Play.place(repo, s, relief, road + Vector2i(1000, 0), ArmySystem.ORDER_GARRISON)
 	SiegeBlockade.close(repo, s, f["id"])
@@ -286,7 +286,7 @@ func _crown_besieged() -> Dictionary:
 	s.tick = 1
 	s.day = 10
 	var host := Play.host(repo, "main")
-	var units := EnemyAi.live_regiments(repo, s, host)
+	var units := ArmySystem.live_regiments(repo, s, host)
 	var first := String(units[0])
 	var guard := String(Play.land_regiments(repo)[0])
 	var town := TownStores.depot(repo, s)

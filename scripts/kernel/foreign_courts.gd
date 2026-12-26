@@ -206,12 +206,12 @@ static func __pay_tribute(repo: DataRepository, state: GameState, kingdom: Strin
 ## settled last before the host's appear_day (no month boundary between
 ## them). The main host and the foray always come.
 static func keeps_home(repo: DataRepository, state: GameState, host_code: String) -> String:
-	var row := EnemyAi.row_of(repo, state, host_code)
+	var row := HostMind.row_of(repo, state, host_code)
 	if row == null:
 		return ""
 	if row.stays_if_flag != "" and row.stays_if_flag in state.event_state.flags:
 		return "road_closed"
-	if row.role != EnemyAi.ROLE_RESERVE:
+	if row.role != RaidHost.ROLE_RESERVE:
 		return ""
 	var row_now := ForeignRealm.of(state, __realm_of_host(repo, state, host_code)).tribute_row
 	@warning_ignore("integer_division")
@@ -237,15 +237,15 @@ static func tribute_buys(repo: DataRepository, state: GameState, kingdom: String
 	rows.sort_custom(func(a: RaidHost, b: RaidHost) -> bool: return a.host_code < b.host_code)
 	for row in rows:
 		var code := row.host_code
-		if row.role != EnemyAi.ROLE_RESERVE or today >= row.appear_day:
+		if row.role != RaidHost.ROLE_RESERVE or today >= row.appear_day:
 			continue
 		if state.ai_hosts.has(code):
 			var mind := HostMind.of(state, code)
-			if mind.mode != EnemyAi.MODE_ASSEMBLE or mind.kept_home != "":
+			if mind.mode != HostMind.MODE_ASSEMBLE or mind.kept_home != "":
 				continue
 		elif today >= row.camp_day:
 			continue
-		var units := EnemyAi.host_units(repo, state, row)
+		var units := ArmySystem.host_units(repo, state, row)
 		if units.is_empty() or ArmySystem.realm_of(repo, String(units[0]), state) != kingdom:
 			continue
 		any = true
@@ -278,7 +278,7 @@ static func __months_needed(repo: DataRepository, state: GameState, kingdom: Str
 
 ## The kingdom a host's columns serve, "" for a host with none.
 static func __realm_of_host(repo: DataRepository, state: GameState, host_code: String) -> String:
-	var codes := EnemyAi.regiments_of(state, host_code)
+	var codes := HostMind.regiments_of(state, host_code)
 	return "" if codes.is_empty() else ArmySystem.realm_of(repo, String(codes[0]), state)
 
 ## A plot (§7): a Rival or Enemy realm whose treasury holds more than

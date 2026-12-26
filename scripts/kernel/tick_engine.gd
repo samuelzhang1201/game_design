@@ -570,7 +570,7 @@ func _after_battles(state: GameState) -> void:
 	day_raid = RaidSystem.settle_day(data, state, day_battles)
 	# A line held another day, read after the stances have settled.
 	CampSystem.finish_day(data, state, state.absolute_day())
-	# the sieges' and the raids' mode changes (EnemyAi.set_mode's host_mode
+	# the sieges' and the raids' mode changes (HostMind.set_mode's host_mode
 	# events) join the day's record of the hosts; their news is the battle letter's
 	day_ai.append_array(day_siege.filter(func(e: Dictionary) -> bool: return e.has("type")))
 	day_ai.append_array(day_raid.filter(func(e: Dictionary) -> bool: return e.has("type")))

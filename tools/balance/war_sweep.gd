@@ -20,7 +20,7 @@ extends SceneTree
 
 const Play := preload("res://tests/invasion_play.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-const ROLES := {"foray": EnemyAi.ROLE_RAIDER, "invasion": EnemyAi.INVASION}
+const ROLES := {"foray": RaidHost.ROLE_RAIDER, "invasion": RaidHost.INVASION}
 const DAYS := {"foray": 45, "invasion": 150}
 const ARMY := 8
 const BODY := 4          # as many units together before they strike
@@ -105,8 +105,8 @@ func __war(state: GameState, days: int) -> String:
 			__strike(state, army)
 		__day(engine, state)
 		for event: Dictionary in engine.day_ai:
-			if event.get("type", "") == "host_mode" and event["mode"] in EnemyAi.HOMEWARD \
-					and EnemyAi.role_of(__repo, state, event["host"]) in __roles.split("|"):
+			if event.get("type", "") == "host_mode" and event["mode"] in HostMind.HOMEWARD \
+					and HostMind.role_of(__repo, state, event["host"]) in __roles.split("|"):
 				turned[event["host"]] = event["day"]
 				print("TURNED day %d %s %s: %s" % [int(event["day"]) - __crossing(), event["host"], event["mode"], event["why"]])
 				tally["beaten"] += 1 if String(event["why"]).begins_with("beaten") else 0
@@ -136,7 +136,7 @@ func __result(state: GameState, event: Dictionary) -> String:
 
 
 func __over(state: GameState) -> bool:
-	return EnemyAi.hosts_in(__repo, state, __roles).all(func(host: String) -> bool:
+	return HostMind.hosts_in(__repo, state, __roles).all(func(host: String) -> bool:
 		return WarBeats.gone(__repo, state, host) or state.ai_hosts[host].kept_home != "")
 
 
@@ -144,8 +144,8 @@ func __over(state: GameState) -> bool:
 func __men(state: GameState, foes: bool) -> int:
 	var codes: Array = []
 	if foes:
-		for host: String in EnemyAi.hosts_in(__repo, state, __roles):
-			codes.append_array(EnemyAi.regiments_of(state, host))
+		for host: String in HostMind.hosts_in(__repo, state, __roles):
+			codes.append_array(HostMind.regiments_of(state, host))
 	else:
 		codes = state.regiments.keys().filter(func(c: String) -> bool: return TownMilitia.town_of(state, c) == "")
 	return codes.reduce(func(sum: int, c: String) -> int: return sum + MilitaryRoster.living(state, c), 0)
@@ -154,7 +154,7 @@ func __men(state: GameState, foes: bool) -> int:
 ## Every house serves; the strongest units stand at the crown's town nearest to where the wave crosses.
 func __raise(state: GameState) -> Array:
 	SuiteData.summoned(__repo, state)
-	var home := EnemyAi.home_m(__repo, state, EnemyAi.hosts_in(__repo, state, __roles)[0])
+	var home := HostMind.home_m(__repo, state, HostMind.hosts_in(__repo, state, __roles)[0])
 	var towns: Array = TownStores.realm_towns(__repo, state).map(func(town: String) -> Array:
 		return [MarchClearance.dist2(Play.town_m(__repo, town), home), town])
 	towns.sort()

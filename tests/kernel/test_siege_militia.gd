@@ -107,7 +107,7 @@ func _crown_town() -> Dictionary:
 	var town := _empty_town(s, repo.resolve_realm("player_realm"))
 	assert_ne(town, "", "an empty crown town")
 	var main := Play.host(repo, "main")
-	for c: String in EnemyAi.regiments_of(s, main):
+	for c: String in HostMind.regiments_of(s, main):
 		Play.place(repo, s, c, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
 	var mind: HostMind = s.ai_hosts[main]
 	mind.mode = "SIEGE"
@@ -161,7 +161,7 @@ func test_crown_town_militia_is_its_garrison() -> void:
 	var code := String(militia[0])
 	assert_true(s.regiments.has(code), "the crown's own unit")
 	assert_eq(ArmySystem.realm_of(repo, code, s), repo.resolve_realm("player_realm"))
-	assert_eq(EnemyAi.garrison_of(repo, s, f.town), [code], "the town's garrison")
+	assert_eq(ArmyGround.garrison_of(repo, s, f.town), [code], "the town's garrison")
 	assert_gt(SiegeSystem.defend_power(repo, s, f.town), 0, "it defends")
 	assert_eq(s.regiments[code].house_service.house, MapManors.crown(s), "the king's, as the design says")
 	var before: Dictionary = s.regiments[code].to_dict()
@@ -306,7 +306,7 @@ func test_a_beaten_militia_breaks_up_instead_of_marching() -> void:
 	var f := _crown_town()
 	var s: GameState = f.s
 	var code := (f.rec as Siege).militia[0]
-	var foe := String(EnemyAi.regiments_of(s, f.main)[0])
+	var foe := String(HostMind.regiments_of(s, f.main)[0])
 	var fit := ArmySystem.fit_count(repo, s, code)
 	var battle := Battle.from_dict({"id": 999, "att": [foe], "def": [code], "town": "", "place_x_m": 0, "place_y_m": 0})
 	s.battles.append(battle)
@@ -413,7 +413,7 @@ func _crown_town_with_prisoners() -> Dictionary:
 	var f := _crown_town()
 	var s: GameState = f.s
 	f["code"] = String(f.rec.militia[0])
-	var foe := String(EnemyAi.live_regiments(repo, s, f.main)[0])
+	var foe := String(ArmySystem.live_regiments(repo, s, f.main)[0])
 	var cohort: String = UnitRoster.cohort_ids_of(s, foe).filter(func(id: String) -> bool:
 		return s.military_cohorts[id].identity == "commoner")[0]
 	var taken := PrisonerSystem.capture(repo, s, PrisonerSystem.Capture.new("test", 0, {f.code: 1},
@@ -457,7 +457,7 @@ func test_a_fallen_towns_prisoners_are_told_of() -> void:
 func test_prisoners_freed_by_the_enemy_are_told_of_when_the_town_falls() -> void:
 	var f := _crown_town_with_prisoners()
 	var s: GameState = f.s
-	var foe := String(EnemyAi.live_regiments(repo, s, f.main)[0])
+	var foe := String(ArmySystem.live_regiments(repo, s, f.main)[0])
 	MilitaryRoster.transfer_units(repo, s, "test:taken",
 		[MenMove.OfUnit.new(f.code, "fit", "captured_current", 5)], "test: five taken")
 	TownMilitia.disperse(repo, s, f.code)
