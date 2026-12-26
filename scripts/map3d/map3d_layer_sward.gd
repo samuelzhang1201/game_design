@@ -134,6 +134,7 @@ func _process(_delta: float) -> void:
 	# moving view, a few tiles a frame
 	var jumped := not _eye.is_finite() or _eye.distance_to(eye) > JUMP_M
 	var frame := cam.camera.get_frustum() if jumped else ([] as Array[Plane])
+	frame.reverse()  # the near and the far plane last: most tiles are ruled out by the others
 	_eye = eye
 	var weather := {}
 	if _weather != null and _weather.turns() != _turns:

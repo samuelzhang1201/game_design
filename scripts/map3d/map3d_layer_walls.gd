@@ -89,6 +89,7 @@ func _exit_tree() -> void:
 func bind(p_ctx: Map3DContext, p_houses: Map3DLayerHouses) -> void:
 	ctx = p_ctx
 	houses_layer = p_houses
+	__starting.from_next = true
 	for work: FrameWork in [__starting, __laying]:
 		work.distance = ctx.repo.bal("map3d_house_view_m")
 
