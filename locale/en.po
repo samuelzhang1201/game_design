@@ -1001,6 +1001,21 @@ msgstr "The opposing side"
 msgid "battle.report_line"
 msgstr "{title} — {choice}. {reason}"
 
+msgid "battle.rite.answer.banner"
+msgstr "Unfurl the royal banner"
+
+msgid "battle.rite.answer.pass"
+msgstr "Let the lines go forward"
+
+msgid "battle.rite.answer.pray"
+msgstr "Kneel and pray"
+
+msgid "battle.rite.answer.raise"
+msgstr "Raise a banneret"
+
+msgid "battle.rite.answer.strike"
+msgstr "Strike now"
+
 msgid "battle.rite.gain.banner"
 msgstr "Your men's morale +{morale}; they lose it {percent}% more slowly in this battle."
 
@@ -1009,6 +1024,9 @@ msgstr "Your men's morale +{morale}, the church +{church}"
 
 msgid "battle.rite.gain.raise"
 msgstr "{character}: opinion +{opinion}, prestige +{prestige}. The unit's morale +{morale}."
+
+msgid "battle.rite.gain.raise_any"
+msgstr "Once in a life. It wins the one you raise, their house and their unit; others of as high a name will envy it."
 
 msgid "battle.rite.gain.raise_house"
 msgstr "Each of House {house} in the realm +{amount}."
@@ -21430,6 +21448,9 @@ msgstr "Takes effect when the courier arrives."
 msgid "ui.battle.order_failed"
 msgstr "{order}: {status_lower}. {why}"
 
+msgid "ui.battle.parley.back"
+msgstr "Back"
+
 #. the parley's window (BattleParleyPanel; BATTLE_PARLEY.md §6)
 msgid "ui.battle.parley.called"
 msgstr "{name} of House {house} rides out between the lines and calls for a champion."
@@ -21439,6 +21460,12 @@ msgstr "{name}: {odds}"
 
 msgid "ui.battle.parley.duel_won"
 msgstr "{character} bested {character_to} in single combat."
+
+msgid "ui.battle.parley.effect_chivalry"
+msgstr "Chivalry {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.effect_church"
+msgstr "Church opinion {delta_signed} — {reason}"
 
 msgid "ui.battle.parley.effect_gold"
 msgstr "Treasury {delta_signed} — {reason}"
@@ -21457,6 +21484,14 @@ msgstr[1] "{n} regiments: morale {delta_signed} — {reason}"
 msgid "ui.battle.parley.effect_opinion"
 msgstr "{character}: opinion {delta_signed} — {reason}"
 
+msgid "ui.battle.parley.effect_opinion_count"
+msgid_plural "ui.battle.parley.effect_opinion_count"
+msgstr[0] "{n} person: opinion {delta_signed} — {reason}"
+msgstr[1] "{n} people: opinion {delta_signed} each — {reason}"
+
+msgid "ui.battle.parley.effect_opinion_many"
+msgstr "{items}: opinion {delta_signed} each — {reason}"
+
 msgid "ui.battle.parley.effect_prestige"
 msgstr "{character}: prestige {delta_signed} — {reason}"
 
@@ -21467,16 +21502,25 @@ msgid "ui.battle.parley.no_duel"
 msgstr "No champion rides out; the lines go forward."
 
 msgid "ui.battle.parley.pass"
-msgstr "Let the lines go forward"
+msgstr "Send no champion"
 
 msgid "ui.battle.parley.refuse"
 msgstr "Refuse the challenge"
+
+msgid "ui.battle.parley.rite_asked"
+msgstr "Your men look to you. You may do one thing for them before the lines go forward."
+
+msgid "ui.battle.parley.rite_whom"
+msgstr "Whose pennon will you cut into a banner?"
 
 msgid "ui.battle.parley.title"
 msgstr "The lines stand at {place}"
 
 msgid "ui.battle.parley.title_envoys"
 msgstr "The envoys meet at {place}"
+
+msgid "ui.battle.parley.title_rite"
+msgstr "The king before his men at {place}"
 
 msgid "ui.battle.parley.uncalled"
 msgstr "The lines stand formed and no one has ridden out. You may send a champion to call theirs out."
