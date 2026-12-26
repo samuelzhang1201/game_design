@@ -102,6 +102,7 @@ func _ready() -> void:
 	if not Engine.is_editor_hint() and session != null:
 		session.on(&"revision", func() -> void:   # a month's close moves it too
 			FrameShare.soon(session.frame_share, __refresh_later))
+	_refit()
 	refresh()
 
 func _refit_if_ready() -> void:
@@ -121,6 +122,7 @@ var __nudge_due := false
 ## Who sits and who waits: this month's speakers, until the council is
 ## entered for them.
 func refresh() -> void:
+	var stood := [_council, _waiting]
 	_council = []
 	_waiting = []
 	if not Engine.is_editor_hint() and session != null and session.kernel.state != null:
@@ -147,10 +149,11 @@ func refresh() -> void:
 	for id in _waiting:
 		names.append(Msg.person(id))
 	tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.seal.enter") + ("" if names.is_empty() else "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.seal.waiting", {"items": names}))
-	_refit()
+	if stood != [_council, _waiting]:   # most days bring the row nothing new, and drawing it takes a millisecond
+		_refit()
 	_show_bubble(_waiting[0] if not _waiting.is_empty() else "", __nudge_due and not _waiting.is_empty())
 	__nudge_due = false
-	queue_redraw()
+
 
 ## A language change words this again: Godot tells every node in the tree
 ## (a node not ready yet words itself as it is built).

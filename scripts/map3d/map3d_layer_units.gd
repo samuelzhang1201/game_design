@@ -78,7 +78,8 @@ var _rects: Dictionary = {}
 var _unboxed: Dictionary = {}  ## the battle pieces whose boxes are owed (screen_rects)
 var _placed_size := Vector2.ZERO  ## the view's size the pieces were placed for
 ## The pieces that stand with nothing left to do, {code: true}: `step` passes them by until the
-## kernel's state moves (`_rest_of`), they are placed anew or they come into view.
+## kernel's state moves (`_rest_of`) and their turn for it comes, they are placed anew or they come
+## into view.
 var _resting: Dictionary = {}
 var _rest_of: Array = []  ## the [state, revision] _resting holds for
 var _selected: Array = []  ## the selected codes: their pieces glow (Map3DUnitGlow)
@@ -387,7 +388,9 @@ func step(delta: float) -> bool:
 	var now := [game.state(), game.revision()]
 	if now != _rest_of or now[1] < 0:  # with no kernel behind the state nothing says when it moves
 		_rest_of = now
-		_resting.clear()
+		for code: String in _resting.keys():
+			if not _walk.owes(code):   # one that waits for its day stands on until `_place` gives it
+				_resting.erase(code)
 	# with nobody in a battle, and nobody afoot, the parts below that have nothing to follow are not asked
 	var war := game.state() != null and not game.state().battles.is_empty()
 	if war or __fought:
