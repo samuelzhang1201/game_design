@@ -327,6 +327,23 @@ metric lines in its drift, each as its own ledger line. In the prologue the
 mills and granaries standing on the crown's grain manors also add to the first
 harvest (`PROLOGUE_ACTS.md` §3.4).
 
+### 5e. The lord's own goods for the realm
+
+What the lord's lands yield is not only for building. His own goods reach the realm by the king's choice, and
+all three ways go through the factor (`GAME_RULES.md`, "The factor's price"): each is worth what he pays that
+day, and each fills his barns. So the king chooses each month between the three, and with the crown's
+grain, which sells to the same factor.
+
+| Order | Params | Legal when | Effect | Costs |
+|---|---|---|---|---|
+| `GOODS_SELL` | `pool, gold, from=lord` | the lord's stores of the pool ≥ `gold`, the factor has room for it | `lord_civil` or `lord_strategic` −`gold`; `treasury` +what the factor pays | 1 gold fee |
+| `GOODS_GIVE` | `gold, to=people` | `lord_civil` ≥ `gold`, the factor has room for it | `lord_civil` −`gold`; contentment +`goods_give_contentment_per_1000` for each 1 000 gold the factor would pay | 1 gold fee |
+| `GOODS_GIVE` | `gold, to=town, town` | the same, and `town` is a town of the realm that is not besieged | `lord_civil` −`gold`; the crown's army stores in that town, and `strategic`, +what the factor would pay | 1 gold fee |
+
+The LEDGER offers them on its star of the civil goods and on a town's, with what each comes to today. The Steward
+proposes the sale when the treasury worries him and the crown has no grain to spare, the Chaplain the gift
+when the people are discontented. The rules are `LordGoods` and `GoodsFactor`.
+
 ## 6. Map and views
 
 - **Click**: the 3D map's picker reads the manor under the cursor from

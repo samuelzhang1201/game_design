@@ -203,6 +203,9 @@ msgstr "The commander was called to a seat at the council"
 msgid "army.personnel.desertion"
 msgstr "Desertion into civilian life: {regiment}"
 
+msgid "army.personnel.exiled"
+msgstr "The king sent them into exile"
+
 msgid "army.personnel.forage_harassment"
 msgstr "Foraging harassment: {regiment}"
 
@@ -338,6 +341,9 @@ msgstr "the search is waiting"
 
 msgid "army.task.sent_home"
 msgstr "sent home to House {house}"
+
+msgid "army.task.sent_to_quarters"
+msgstr "sent home"
 
 msgid "army.task.task_reached"
 msgstr "its orders reached the unit: {kind_lower}"
@@ -1680,6 +1686,9 @@ msgstr "FORGIVE THE DUES"
 
 msgid "card.order.dues_press"
 msgstr "PRESS FOR THE DUES"
+
+msgid "card.order.exile"
+msgstr "SEND {character_upper} INTO EXILE"
 
 msgid "card.order.faction_all"
 msgstr "GIVE THEM ALL THEY ASK — {law_label_upper}: {value_word_upper}"
@@ -3715,7 +3724,7 @@ msgid "council.template.outcome_character_investigate.any.0.text"
 msgstr "A name is written on a slip of paper, read once, and put into the fire."
 
 msgid "council.template.outcome_character_punish.any.0.text"
-msgstr "The rebuke lands before the whole court."
+msgstr "By evening the whole court has heard of it."
 
 msgid "council.template.outcome_character_reward.any.0.text"
 msgstr "The court takes careful note of your favour."
@@ -3737,6 +3746,9 @@ msgstr "The gold goes by night, and one chair at their table stands empty."
 
 msgid "council.template.outcome_goods_buy.any.0.text"
 msgstr "The factor counts out the coin, and the wagons come in."
+
+msgid "council.template.outcome_goods_give.any.0.text"
+msgstr "The carts leave your own barns full and come back empty."
 
 msgid "council.template.outcome_goods_sell.any.0.text"
 msgstr "The factor's wagons go out full, and the chest is heavier for it."
@@ -3792,6 +3804,9 @@ msgstr "Let no camp cry havoc without your word. {tradeoff}"
 msgid "council.template.pitch_gentle_justice.any.0.text"
 msgstr "Let the courts ease their hand. {tradeoff}"
 
+msgid "council.template.pitch_give_to_people.any.0.text"
+msgstr "Your own manors have more than you can use, and the villages have less. {tradeoff}"
+
 msgid "council.template.pitch_grain_ration.any.0.text"
 msgstr "Ration the stores now. {tradeoff}"
 
@@ -3840,6 +3855,9 @@ msgstr "The Queen was brought up in a counting-house, and she has read every pag
 msgid "council.template.pitch_sell_grain.any.0.text"
 msgstr "The stores hold more than we need. Sell some of it. {tradeoff}"
 
+msgid "council.template.pitch_sell_own_goods.any.0.text"
+msgstr "The crown has no grain to spare, but your own barns are full. Sell from those. {tradeoff}"
+
 msgid "council.template.pitch_tithe_church.any.0.text"
 msgstr "The church can spare a tithe. {tradeoff}"
 
@@ -3885,6 +3903,9 @@ msgstr "No havoc without my word. Let every camp hear it."
 msgid "council.template.reply_gentle_justice.any.0.text"
 msgstr "Let the courts be gentler. They have made their point."
 
+msgid "council.template.reply_give_to_people.any.0.text"
+msgstr "Load the carts. Let it go to the villages."
+
 msgid "council.template.reply_grain_ration.any.0.text"
 msgstr "Very well — ration the stores. See it done gently."
 
@@ -3929,6 +3950,9 @@ msgstr "Then I will ask the Queen, and I will ask her properly."
 
 msgid "council.template.reply_sell_grain.any.0.text"
 msgstr "Sell what we can spare, and not a sack more."
+
+msgid "council.template.reply_sell_own_goods.any.0.text"
+msgstr "Sell from mine, then. The treasury may thank me."
 
 msgid "council.template.reply_tithe_church.any.0.text"
 msgstr "Take the tithe. The church can spare it this season."
@@ -4431,6 +4455,9 @@ msgstr "Rule on a council dispute"
 msgid "data.action.court_marriage.label"
 msgstr "Arrange a marriage at court"
 
+msgid "data.action.crown_send_home.label"
+msgstr "Send the crown's men home"
+
 msgid "data.action.dues_forgive.label"
 msgstr "Forgive a house its unpaid dues"
 
@@ -4445,6 +4472,9 @@ msgstr "Buy off part of a faction"
 
 msgid "data.action.goods_buy.label"
 msgstr "Buy goods"
+
+msgid "data.action.goods_give.label"
+msgstr "Give of your own goods"
 
 msgid "data.action.goods_sell.label"
 msgstr "Sell goods"
@@ -11414,7 +11444,7 @@ msgid "data.icon.lord_civil.label"
 msgstr "Your civil goods"
 
 msgid "data.icon.lord_civil.tooltip"
-msgstr "Civil goods your own provinces make — timber, cloth and food for building on your own manors."
+msgstr "Civil goods your own provinces make — timber, cloth and food. You build with them on your own manors, and in the LEDGER you can sell them or give them away."
 
 msgid "data.icon.lord_gold.label"
 msgstr "Your gold"
@@ -12263,13 +12293,19 @@ msgstr "Give it to"
 
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.ledger_action.civil_goods.goods_buy.0.label"
-msgstr "Buy {gold} gold of civil goods"
+msgstr "Buy {gold} gold of civil goods for the crown"
+
+msgid "data.ledger_action.civil_goods.goods_give.0.label"
+msgstr "Give {gold} gold of House {house}'s civil goods to the people"
 
 msgid "data.ledger_action.civil_goods.goods_sell.0.label"
-msgstr "Sell {gold} gold of civil goods"
+msgstr "Sell {gold} gold of the crown's civil goods"
 
 msgid "data.ledger_action.civil_goods.goods_sell.1.label"
-msgstr "Sell {gold} gold of civil goods"
+msgstr "Sell {gold} gold of the crown's civil goods"
+
+msgid "data.ledger_action.civil_goods.goods_sell.2.label"
+msgstr "Sell {gold} gold of House {house}'s civil goods"
 
 msgid "data.ledger_action.converts_out.governor_set.0.label"
 msgstr "Give it to"
@@ -12305,10 +12341,10 @@ msgid "data.ledger_action.manor.manor_focus.0.label"
 msgstr "Show on the map to change its work…"
 
 msgid "data.ledger_action.market.goods_buy.0.label"
-msgstr "Buy {gold} gold of civil goods here"
+msgstr "Buy {gold} gold of civil goods here for the crown"
 
 msgid "data.ledger_action.market.goods_buy.1.label"
-msgstr "Buy {gold} gold of strategic goods here"
+msgstr "Buy {gold} gold of strategic goods here for the crown"
 
 msgid "data.ledger_action.province.spy_send.0.label"
 msgstr "Show on the map to send a spy…"
@@ -12323,10 +12359,10 @@ msgid "data.ledger_action.routes.ledger_audit.0.label"
 msgstr "Audit the trade tolls"
 
 msgid "data.ledger_action.strategic_goods.goods_buy.0.label"
-msgstr "Buy {gold} gold of strategic goods"
+msgstr "Buy {gold} gold of strategic goods for the crown"
 
 msgid "data.ledger_action.strategic_goods.goods_sell.0.label"
-msgstr "Sell {gold} gold of strategic goods"
+msgstr "Sell {gold} gold of the crown's strategic goods"
 
 msgid "data.ledger_action.supplies_out.governor_set.0.label"
 msgstr "Give it to"
@@ -12334,11 +12370,14 @@ msgstr "Give it to"
 msgid "data.ledger_action.supplies_out.ledger_audit.0.label"
 msgstr "Audit the supply lines"
 
+msgid "data.ledger_action.town.goods_give.0.label"
+msgstr "Send {gold} gold of House {house}'s civil goods to the army stores of {town}"
+
 msgid "data.ledger_action.town.spy_send.0.label"
 msgstr "Show on the map to send a spy…"
 
 msgid "data.ledger_action.trade_gold.goods_buy.0.label"
-msgstr "Buy {gold} gold of civil goods"
+msgstr "Buy {gold} gold of civil goods for the crown"
 
 msgid "data.ledger_action.trade_route.trade_route_set.0.hint"
 msgstr "Stops this route's tolls. That kingdom's standing falls and the guildmaster thinks worse of the crown."
@@ -12667,6 +12706,9 @@ msgstr "the chancery's clerks and couriers"
 
 msgid "data.order_cost.goods_buy.cost.0"
 msgstr "the factor's fee"
+
+msgid "data.order_cost.goods_give.cost.0"
+msgstr "the carters' pay"
 
 msgid "data.order_cost.goods_sell.cost.0"
 msgstr "the factor's fee"
@@ -15242,6 +15284,12 @@ msgstr "The factor gives {price} gold for 100 of {pool} goods, not {full}: {held
 msgid "goods.factor.barns_full"
 msgstr "The factor buys no more {pool} goods: his barns are full, with {held} of what you sold him. He sells on {month} a month."
 
+msgid "goods.give.people"
+msgstr "Given away it counts for what it would fetch: contentment {points_tenths}. {why}"
+
+msgid "goods.give.town"
+msgstr "The factor changes it into army stores worth {gold} gold. {why}"
+
 msgid "goods.pool.civil"
 msgstr "civil"
 
@@ -16829,6 +16877,9 @@ msgstr "Offer {gold} gold — then: {answer}"
 msgid "letter.order.counter_manor"
 msgstr "Offer {manor} — then: {answer}"
 
+msgid "letter.order.crown_home"
+msgstr "SEND THE CROWN'S MEN HOME"
+
 msgid "letter.order.debate_neither"
 msgstr "Take neither side"
 
@@ -16840,6 +16891,9 @@ msgstr "FORGIVE HOUSE {house}"
 
 msgid "letter.order.dues_press"
 msgstr "PRESS HOUSE {house}"
+
+msgid "letter.order.house_home"
+msgstr "SEND HOUSE {house}'S MEN HOME"
 
 msgid "letter.order.loan_repay"
 msgstr "Repay {gold} gold"
@@ -16876,6 +16930,14 @@ msgstr "Supply {regiment} from {town}"
 
 msgid "letter.order.supply_withdrawn"
 msgstr "Supply point withdrawn"
+
+msgid "letter.pay.idle"
+msgid_plural "letter.pay.idle"
+msgstr[0] "My lord, {n} regiment stands in the field with no enemy near. It costs you {here} gold a month there, and {home} at home."
+msgstr[1] "My lord, {n} regiments stand in the field with no enemy near. They cost you {here} gold a month there, and {home} at home."
+
+msgid "letter.pay.idle_one"
+msgstr "{here} gold a month in the field, {home} at home"
 
 msgid "letter.places"
 msgstr "{items}"
@@ -17909,6 +17971,9 @@ msgstr "decreed {law} ({stance} development towards {dev_axis})"
 msgid "opinion.reason.drift"
 msgstr "{label} ({stance}, {axis})"
 
+msgid "opinion.reason.exiled"
+msgstr "sent into exile"
+
 msgid "opinion.reason.faction_conceded"
 msgstr "given what the petition asked for"
 
@@ -17946,6 +18011,9 @@ msgstr "given {flow_lower} to govern"
 
 msgid "opinion.reason.inquired"
 msgstr "the Spymaster's people were caught asking questions"
+
+msgid "opinion.reason.kin_exiled"
+msgstr "you sent {character} into exile"
 
 msgid "opinion.reason.left_for_gold"
 msgstr "{character} left for the king's gold"
@@ -18036,6 +18104,9 @@ msgstr "admires"
 
 msgid "opinion.tie.type.ally"
 msgstr "ally"
+
+msgid "opinion.tie.type.blood_feud"
+msgstr "blood feud"
 
 msgid "opinion.tie.type.envoy"
 msgstr "envoy"
@@ -18293,6 +18364,12 @@ msgstr "Units hold one compact block; tactical formations are retired."
 msgid "order.refused.formation_unit_gone"
 msgstr "The unit is no longer available on this battlefield."
 
+msgid "order.refused.give_to_whom"
+msgstr "Give it to the people, or name a town"
+
+msgid "order.refused.give_town_besieged"
+msgstr "{town} is besieged: no wagon gets in"
+
 msgid "order.refused.going_home"
 msgstr "{regiment} is marching home to House {house} and takes no more orders"
 
@@ -18306,7 +18383,7 @@ msgid "order.refused.goods_no_gold_market"
 msgstr "Cannot afford {gold} gold of {pool} goods at the market of {market} ({price} gold)"
 
 msgid "order.refused.goods_stock_low"
-msgstr "The {pool} stock holds only {have} gold of goods"
+msgstr "The crown's {pool} stock holds only {have} gold of goods"
 
 msgid "order.refused.governor_not_councillor"
 msgstr "Only a councillor can govern {flow}"
@@ -18403,6 +18480,9 @@ msgstr "{lender} can lend no more than {gold} gold"
 
 msgid "order.refused.loan_short"
 msgstr "Repaying the loan takes {gold} gold, more than the treasury holds"
+
+msgid "order.refused.lord_goods_low"
+msgstr "House {house}'s stores hold only {have} gold of {pool} goods"
 
 msgid "order.refused.manor_abroad_not_touching"
 msgstr "{Manor} lies abroad and does not touch the realm's border"
@@ -18530,6 +18610,9 @@ msgstr "{regiment} has no one under arms to march"
 
 msgid "order.refused.no_workshop"
 msgstr "{manor} has no war workshop"
+
+msgid "order.refused.none_idle"
+msgstr "None of the crown's men stand in the field for nothing"
 
 msgid "order.refused.none_serving"
 msgstr "No regiment of House {house}'s serves you"
@@ -18689,6 +18772,27 @@ msgstr "The complete transfer cannot fit its treasury account."
 
 msgid "order.refused.prisoner_wrong_payer"
 msgstr "The ransom payer must represent the selected prisoners' original realm."
+
+msgid "order.refused.punish_bad_mode"
+msgstr "A courtier can be reprimanded or sent into exile"
+
+msgid "order.refused.punish_captive"
+msgstr "{character} is the enemy's prisoner"
+
+msgid "order.refused.punish_engaged"
+msgstr "{character} is with {regiment}, which is in a fight. Wait until it is over"
+
+msgid "order.refused.punish_king"
+msgstr "The king cannot punish himself"
+
+msgid "order.refused.punish_no_successor"
+msgstr "Nobody else can be asked to take the {seat_lower}'s seat, and {character} has to keep it"
+
+msgid "order.refused.punish_out_of_reach"
+msgstr "{character} is not at your court"
+
+msgid "order.refused.punish_unsettled"
+msgstr "There is unfinished business between you and {character}, and it has to be settled first"
 
 msgid "order.refused.recruit_already_assembling"
 msgstr "This unit already has a paid assembly in progress."
@@ -19276,6 +19380,9 @@ msgstr "The countryside is calmer each month; the men lose their plunder and som
 msgid "order.tradeoff.gentle_justice"
 msgstr "The people breathe easier; the bold among them grow bolder."
 
+msgid "order.tradeoff.give_to_people"
+msgstr "{goods} gold of your own goods to the villages. {what}"
+
 #. a suggestion's tradeoff, by its pitch key (SuggestionGenerator; I18N step 24b)
 msgid "order.tradeoff.grain_ration"
 msgstr "Stretches stores through winter; the villages will grumble."
@@ -19318,6 +19425,9 @@ msgstr "{gold} gold into the treasury; what is sold is not there in a bad year."
 
 msgid "order.tradeoff.sell_grain_at"
 msgstr "{gold} gold into the treasury; what is sold is not there in a bad year. {why}"
+
+msgid "order.tradeoff.sell_own_goods"
+msgstr "{gold} gold into the treasury; what you sell cannot build on your manors. {why}"
 
 msgid "order.tradeoff.tithe_church"
 msgstr "Quick silver; Father Odo will not thank you."
@@ -19422,11 +19532,25 @@ msgstr "to {town} with a supply warrant"
 msgid "outcome.carry.warrant"
 msgstr "with a battlefield warrant: {kind_lower}"
 
+msgid "outcome.crown.sent_home"
+msgid_plural "outcome.crown.sent_home"
+msgstr[0] "{n} regiment of the crown's marches home"
+msgstr[1] "{n} regiments of the crown's march home"
+
 msgid "outcome.council.books_in_order"
 msgstr "The books on {flow_lower} are in order"
 
 msgid "outcome.council.caught_skimming"
 msgstr "{character} caught skimming {flow_lower} ({gold} gold)"
+
+msgid "outcome.council.exiled"
+msgstr "{character} is taken to the border, and may not come back"
+
+msgid "outcome.council.feud"
+msgstr "{character}'s kin at court will never forgive it"
+
+msgid "outcome.council.gave_no_reason"
+msgstr "nothing was proved against {character}"
 
 msgid "outcome.council.now_governs"
 msgstr "{character} now governs {flow_lower}"
@@ -19436,6 +19560,9 @@ msgstr "what {character} asked for"
 
 msgid "outcome.council.seated"
 msgstr "{character} takes the {seat_lower}'s seat"
+
+msgid "outcome.council.shown_why"
+msgstr "what was proved against {character} was read out"
 
 msgid "outcome.counter.answered"
 msgid_plural "outcome.counter.answered"
@@ -19507,14 +19634,23 @@ msgstr " at the market of {town}"
 msgid "outcome.goods.bought"
 msgstr "bought {gold} gold of {pool} goods{market}"
 
+msgid "outcome.goods.given"
+msgstr "{gold} gold of your own goods given away"
+
 msgid "outcome.goods.in"
 msgstr "{pool} goods bought"
 
 msgid "outcome.goods.out"
 msgstr "{pool} goods sold"
 
+msgid "outcome.goods.people_fed"
+msgstr "the lord's own barns opened to the people"
+
 msgid "outcome.goods.sold"
 msgstr "sold {gold} gold of {pool} goods{market}"
+
+msgid "outcome.goods.town_stocked"
+msgstr "army stores for {town} from the lord's own goods"
 
 msgid "outcome.house.sent_home"
 msgid_plural "outcome.house.sent_home"

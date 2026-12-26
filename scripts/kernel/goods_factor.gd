@@ -22,6 +22,15 @@ static func full_permille(repo: DataRepository) -> int:
 	return int(roundf(1000.0 * (1.0 - repo.bal("goods_trade_spread"))))
 
 
+## Why he does not take `gold` worth more of the pool's goods; Msg.ok() when he does.
+static func refusal(repo: DataRepository, state: GameState, pool: String, gold: int) -> Dictionary:
+	var left := room(repo, state, pool)
+	if gold <= left:
+		return Msg.ok()
+	return Msg.make("order.refused.goods_factor_full", {"pool": pool, "room": Msg.grouped(left),
+		"month": Msg.grouped(int(repo.bal("goods_factor_sells_on")))})
+
+
 ## What he pays for `gold` worth of the pool's goods, whole gold, where the full price is `full`
 ## of their worth: the price half way through the sale, for all of it.
 static func pays(repo: DataRepository, state: GameState, pool: String, gold: int, full: int) -> int:

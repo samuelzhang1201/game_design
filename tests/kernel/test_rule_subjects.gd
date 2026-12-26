@@ -41,7 +41,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	"force": [
 		"ArmyPower", "ArmySeats", "ArmySplit", "ArmyStores", "ArmySystem", "ArmyTerrain", "BattleMatchup",
 		"CampLaws", "CampSlots", "CrownLoans", "Desertion", "DevelopmentSystem", "ForeignCourts", "GoodsFactor", "HouseMen",
-		"LawEffects", "MarketSystem", "MilitaryCommanders", "MilitaryPopulation", "MilitaryQuality",
+		"LawEffects", "LordGoods", "MarketSystem", "MilitaryCommanders", "MilitaryPopulation", "MilitaryQuality",
 		"MilitaryRoster", "PrisonerBurden", "PrisonerSystem", "RealmLetters", "SiegeGround", "TownStores", "Units",
 		"WorkshopSystem",
 	],
@@ -74,7 +74,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	# what a regiment does in its day: marches, tasks, raising, pay, going home; the day of the battles
 	"regiments": [
 		"ArmyConduct", "ArmyGroups", "ArmyMarch", "ArmyPay", "ArmyTasks", "BattleDay", "HouseLevies", "HouseSummons",
-		"HouseWayHome", "MarchForecast", "MarchLoad", "MilitaryReorganization", "OrderLetters",
+		"HouseWayHome", "IdleRegiments", "MarchForecast", "MarchLoad", "MilitaryReorganization", "OrderLetters",
 		"PrisonerCommunications", "PrisonerDisposition", "RecruitmentSystem", "RegimentLetters", "UnitGait",
 	],
 	# what the enemy wants and does
@@ -85,7 +85,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	"council": [
 		"Bond", "ChapterArcs", "ChapterCards", "ConcernScanner", "CouncilDebates", "CouncilLetters", "CouncilSeats",
 		"CourtTies", "EventEffects", "EventSystem", "FactionCourse", "FactionOrders", "Inquiries", "InquiryLetter",
-		"OrderCosts", "Revolts", "TriggerDsl", "WarBeats",
+		"OrderCosts", "Punishments", "Revolts", "TriggerDsl", "WarBeats",
 	],
 	# orders and their checks
 	"orders": [

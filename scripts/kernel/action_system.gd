@@ -115,6 +115,8 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 		"CHARACTER_REWARD":
 			if not req.params.get("mode", "gold") in ["gold"]:
 				return Msg.make("order.refused.bad_reward_mode")
+		Punishments.ORDER:
+			return Punishments.refusal(data, state, req.target, req.params)
 		"MANOR_BUY", "MANOR_SELL", "MANOR_BUILD", "MANOR_SEIZE", "MANOR_FOCUS", "MANOR_DEMOLISH", "MANOR_RUSH", "WORKSHOP_RATE":
 			return ActionValidators.validate_manor(data, req, state, needs)
 		"ARMY_MARCH", "ARMY_GARRISON", "ARMY_SEAT":
@@ -279,6 +281,8 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 					return Msg.make("order.refused.not_serving", {"regiment": str(code), "house": family})
 				if HouseLevies.engaged(data, state, str(code)):
 					return Msg.make("order.refused.regiment_engaged", {"regiment": str(code)})
+		IdleRegiments.CROWN_HOME:
+			return IdleRegiments.crown_refusal(data, state)
 		"GOODS_BUY", "GOODS_SELL":
 			var pool := String(req.params.get("pool", ""))
 			if not pool in ["strategic", "civil"]:
@@ -300,13 +304,11 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 							"market": MarketSystem.market_key(req.params["market"]), "price": price})
 					return Msg.make("order.refused.goods_no_gold", {"gold": gold, "pool": pool, "price": price})
 			else:
-				var have := int(state.metrics.get(pool_metric(pool), 0.0))
-				if have < gold:
-					return Msg.make("order.refused.goods_stock_low", {"pool": pool, "have": have})
-				var room := GoodsFactor.room(data, state, pool)
-				if room < gold:
-					return Msg.make("order.refused.goods_factor_full", {"pool": pool, "room": Msg.grouped(room),
-						"month": Msg.grouped(int(data.bal("goods_factor_sells_on")))})
+				if not String(req.params.get("from", CROWN)) in [CROWN, LORD]:
+					return Msg.make("order.refused.bad_pool")
+				return LordGoods.refused_amount(data, state, sold_metric(req), pool, gold)
+		"GOODS_GIVE":
+			return LordGoods.refusal(data, state, req)
 		"SPY_SEND":
 			var to := Vector2(float(req.params.get("x", -1.0)), float(req.params.get("y", -1.0)))
 			var w := float(data.map_info.get("width", "0"))
@@ -358,6 +360,16 @@ static func waypoints_of(req: ActionRequest) -> Array:
 ## (the civil pool's key).
 static func pool_metric(pool: String) -> String:
 	return "strategic" if pool == "strategic" else "grain"
+
+
+## Whose goods a GOODS_SELL sells (its `from`): the crown's, where it does not say, or the king's own as
+## lord of his land. The treasury is paid for both.
+const CROWN := "crown"
+const LORD := "lord"
+
+static func sold_metric(req: ActionRequest) -> String:
+	var pool := String(req.params["pool"])
+	return "lord_" + pool if String(req.params.get("from", CROWN)) == LORD else pool_metric(pool)
 
 ## Fee and negotiated transfers commit together; paid retries return before all action side effects.
 func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> OrderOutcome:
@@ -517,9 +529,8 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			if "vain" in c.traits:
 				gain += int(data.bal("reward_opinion_vain_bonus"))
 			c.change_opinion(gain, Msg.make("opinion.reason.rewarded"), state.tick)
-		"CHARACTER_PUNISH":
-			state.characters[req.target].change_opinion(
-				int(data.bal("punish_opinion")), Msg.make("opinion.reason.reprimanded"), state.tick)
+		Punishments.ORDER:
+			effects.append_array(Punishments.carry_out(data, state, req.target, req.params))
 		"CHARACTER_CONFIDE":
 			state.characters[req.target].change_opinion(
 				int(data.bal("confide_opinion")), Msg.make("opinion.reason.confided"), state.tick)
@@ -868,6 +879,9 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var sent := HouseLevies.send_home(data, state, family,
 				asked if not asked.is_empty() else HouseLevies.serving(data, state, family), true)
 			effects.append(Effect.Note.new("army", Msg.make("outcome.house.sent_home", {"house": family, "n": sent.size()})))
+		IdleRegiments.CROWN_HOME:
+			effects.append(Effect.Note.new("army", Msg.make("outcome.crown.sent_home",
+				{"n": IdleRegiments.send_crown_home(data, state).size()})))
 		"GOODS_BUY":
 			var pool := String(req.params["pool"])
 			var gold := int(req.params["gold"])
@@ -878,9 +892,11 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var pool := String(req.params["pool"])
 			var gold := int(req.params["gold"])
 			var paid := ActionValidators.goods_trade_gold(data, req, state)
-			_apply(state, effects, pool_metric(pool), float(-gold), Msg.make("outcome.goods.out", {"pool": pool}))
+			_apply(state, effects, sold_metric(req), float(-gold), Msg.make("outcome.goods.out", {"pool": pool}))
 			_apply(state, effects, "treasury", float(paid), Msg.make("outcome.goods.sold", {"gold": gold, "pool": pool, "market": ActionValidators.at_market(data, req)}))
 			GoodsFactor.take_in(state, pool, gold)
+		"GOODS_GIVE":
+			effects.append_array(LordGoods.give(data, state, req))
 	var cd := rule.cooldown_ticks
 	if cd > 0:
 		state.cooldowns[req.action_code] = state.tick + cd

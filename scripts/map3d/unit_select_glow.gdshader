@@ -25,6 +25,8 @@ instance uniform float inner : hint_range(0.0, 1.0) = 0.75;
 instance uniform float peak : hint_range(0.0, 1.0) = 0.9;
 // the glow's share of its full light (per piece): a held box's preview is fainter
 instance uniform float dim : hint_range(0.0, 1.0) = 1.0;
+// how much of the haze lies inside the band (per piece): none in a battle's block
+instance uniform float fill : hint_range(0.0, 1.0) = 1.0;
 // brightness multiplier on `strength` (light can exceed 1)
 uniform float gain : hint_range(0.0, 8.0) = 3.2;
 // how far the crest of the band burns toward white
@@ -43,7 +45,7 @@ void fragment() {
 	float rise = smoothstep(inner, peak, s);
 	float fall = 1.0 - smoothstep(peak, 1.0, s);
 	float ring = rise * fall;
-	float body = max(ring, haze * (1.0 - smoothstep(0.0, peak, r)) * 0.5);
+	float body = max(ring, fill * haze * (1.0 - smoothstep(0.0, peak, r)) * 0.5);
 	float crest = ring * ring;  // narrow bright line along the band's top
 	vec3 light = mix(tint.rgb, vec3(1.0), hot * crest);
 	ALBEDO = light * clamp(body * strength * gain * tint.a * dim, 0.0, 1.0);

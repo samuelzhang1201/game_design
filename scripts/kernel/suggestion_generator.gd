@@ -110,7 +110,7 @@ static func remember(state: GameState, suggestions: Array) -> void:
 ## of a purchase and the member bought out of a faction do not make a new one.
 static func order_key(req: ActionRequest) -> String:
 	var parts: Array[String] = [req.action_code]
-	for param: String in ["law", "value", "faction", "project", "pool", "candidate"]:
+	for param: String in ["law", "value", "faction", "project", "pool", "candidate", "from", "to"]:
 		if req.params.has(param):
 			parts.append(str(req.params[param]))
 	return ":".join(parts)
@@ -184,7 +184,8 @@ func _candidates_for(concern: Dictionary, state: GameState, treasury_income: Var
 			return _law_sug(state, "chaplain", "grain_ration", 0, "release", "open_stores") \
 				+ _law_sug(state, "chancellor", "justice_severity", -1, "", "gentle_justice") \
 				+ _law_sug(state, "marshal", "protect_women", 0, "on", "protect_villages") \
-				+ _law_sug(state, "chaplain", "no_havoc", 0, "on", "forbid_havoc")
+				+ _law_sug(state, "chaplain", "no_havoc", 0, "on", "forbid_havoc") \
+				+ __feed_people(state)
 		"church_opinion":
 			return _law_sug(state, "chaplain", "church_policy", 0, "endow", "endow_church") \
 				+ _law_sug(state, "marshal", "protect_church", 0, "on", "protect_church")
@@ -237,20 +238,42 @@ func __buy_grain(state: GameState, concern: Dictionary, treasury_income: Variant
 	return [_sug("chancellor", req, "buy_grain", said)]
 
 
-## The grain the realm can spare: what stands above the Steward's line for it, and no more than the
-## factor sells on in a month, so that his price stays up.
+## The grain the realm can spare: what stands above the Steward's line for it; the king's own goods where
+## it can spare none. No more than the factor sells on in a month, so that his price stays up.
 func __sell_grain(state: GameState) -> Array:
-	var spare: float = state.metrics["grain"] - ConcernScanner.line_of(state, data, "grain")
-	var most := mini(int(state.metrics["grain"] * data.bal("advice_trade_permille") / 1000.0), int(data.bal("goods_factor_sells_on")))
-	var gold := __in_steps(mini(mini(int(spare), most), GoodsFactor.room(data, state, "civil")))
+	var gold := __for_the_factor(state, "grain", ConcernScanner.line_of(state, data, "grain"))
+	var pitch := "sell_grain"
+	var params := {"pool": "civil", "gold": gold}
+	if gold == 0:
+		params["gold"] = __for_the_factor(state, "lord_civil", 0.0)
+		params["from"] = ActionSystem.LORD
+		pitch = "sell_own_goods"
+	if params["gold"] == 0:
+		return []
+	var req := ActionRequest.make("GOODS_SELL", params)
+	var paid := Msg.grouped(ActionValidators.goods_trade_gold(data, req, state) - int(OrderCost.gold_of(data, req.action_code)))
+	var why := GoodsFactor.said(data, state, "civil", GoodsFactor.full_permille(data))
+	var offer := _sug("steward", req, pitch)
+	offer["tradeoff"] = Msg.make("order.tradeoff.sell_grain_at", {"gold": paid, "why": why}) if gold > 0 \
+		else Msg.make("order.tradeoff.sell_own_goods", {"gold": paid, "why": why})
+	return [offer]
+
+
+## The king's own goods to the people, as much as the factor sells on in a month.
+func __feed_people(state: GameState) -> Array:
+	var gold := __for_the_factor(state, "lord_civil", 0.0)
 	if gold == 0:
 		return []
-	var req := ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": gold})
-	var paid := ActionValidators.goods_trade_gold(data, req, state) - int(OrderCost.gold_of(data, req.action_code))
-	var offer := _sug("steward", req, "sell_grain")
-	offer["tradeoff"] = Msg.make("order.tradeoff.sell_grain_at", {"gold": Msg.grouped(paid),
-		"why": GoodsFactor.said(data, state, "civil", ActionValidators.goods_full_permille(data, req, state))})
-	return [offer]
+	var req := ActionRequest.make("GOODS_GIVE", {"gold": gold, "to": LordGoods.PEOPLE})
+	return [_sug("chaplain", req, "give_to_people", {"goods": Msg.grouped(gold), "what": LordGoods.said(data, state, req)})]
+
+
+## What a minister would put on the market of a purse of goods today, in whole steps: what stands over
+## `line`, at most the share he advises and what the factor sells on in a month, and only what he takes.
+func __for_the_factor(state: GameState, metric: String, line: float) -> int:
+	var stock: float = state.metrics[metric]
+	var most := mini(int(stock * data.bal("advice_trade_permille") / 1000.0), int(data.bal("goods_factor_sells_on")))
+	return __in_steps(mini(mini(int(stock - line), most), GoodsFactor.room(data, state, "civil")))
 
 
 ## `gold` in whole steps of advice_trade_step, 0 when it is less than one.
