@@ -296,6 +296,7 @@ func _open_confirm(at: Vector2) -> void:
 func _price() -> void:
 	if _panel == null or _aiming == "" or _pending.x < 0.0:
 		return
+	_panel.show_siege(ArmyOrderChecks.siege_row(session, _marching(), __town_at_end()) if drafting else {})
 	if drafting:
 		_panel.show_commit(ArmyOrderChecks.route_row(session, "commit_draft"))
 		return
@@ -360,6 +361,7 @@ func confirm_panel() -> MarchConfirmPanel:
 		var host := get_parent() if get_parent() != null else self
 		host.add_child(_panel)
 		_panel.confirmed.connect(func(_carry: int) -> void: _commit())
+		_panel.siege_chosen.connect(__besiege)
 		_panel.waypoint_added.connect(_add_waypoint)
 		_panel.cancelled.connect(func() -> void: _withdraw(Msg.make("ui.map.army.march_given_up")))
 		_panel.carry_changed.connect(func(_d: int) -> void:
@@ -535,24 +537,12 @@ func _commit() -> void:
 			session.publish_news(why)
 			return
 		var many := _marching()
-		var ways := {}
+		var drafts: Dictionary[String, WarDraft] = {}
 		for c: String in many:
-			ways[c] = _wps_of(c).duplicate()
-		var places := _aim.places.duplicate()
-		_set_aim("")
-		drafts_planting.emit(many)
-		for c: String in many:
-			var mine := ArmyStores.carry_of(session.kernel.data, Units.record_or_start(session.kernel.data, session.kernel.state, c))
-			var draft := WarDraft.march(session.kernel.data, places.get(c, to), ways[c])
-			if carry >= 0 and carry != mine:
-				draft.carry(carry)
-			if town != "" and town != SupplyLines.town_of(session.kernel.state, c):
-				draft.supply_from(town, ArmyOrderChecks.rate_of(session, c))
+			drafts[c] = WarDraft.march(session.kernel.data, _place_of(c), _wps_of(c).duplicate())
 			if _edited.has(c):
-				draft.keep_post_of(_edited[c])
-			session.send(&"plant_draft", [c, draft])
-		_edited.clear()
-		drafts_planted.emit(many)
+				drafts[c].keep_post_of(_edited[c])
+		__pencil(drafts, carry, town)
 		session.publish_news(Msg.make("ui.map.army.march_pencilled", {"regiment": code}) if many.size() <= 1 \
 			else Msg.make("ui.map.army.marches_pencilled", {"n": many.size()}))
 		return
@@ -577,6 +567,40 @@ func _commit() -> void:
 				break
 		if ok:
 			_run(reqs.back())
+
+
+## The aim is over and `drafts` stand on the table, each with the load and the supply town chosen
+## where they are new to its regiment.
+func __pencil(drafts: Dictionary[String, WarDraft], carry: int, town: String) -> void:
+	_set_aim("")
+	drafts_planting.emit(drafts.keys())
+	for c in drafts:
+		var mine := ArmyStores.carry_of(session.kernel.data, Units.record_or_start(session.kernel.data, session.kernel.state, c))
+		if carry >= 0 and carry != mine:
+			drafts[c].carry(carry)
+		if town != "" and town != SupplyLines.town_of(session.kernel.state, c):
+			drafts[c].supply_from(town, ArmyOrderChecks.rate_of(session, c))
+		session.send(&"plant_draft", [c, drafts[c]])
+	_edited.clear()
+	drafts_planted.emit(drafts.keys())
+
+
+## The town the pending march could end in, "" for open ground.
+func __town_at_end() -> String:
+	return ArmyTerrain.town_at(session.kernel.data, _pending) if _pending.x >= 0.0 else ""
+
+
+## Besiege: a draft for each marching unit to besiege the town at the march's end.
+func __besiege() -> void:
+	var town := __town_at_end()
+	var many := _marching()
+	if not drafting or town == "" or many.is_empty():
+		return
+	var drafts: Dictionary[String, WarDraft] = {}
+	for c: String in many:
+		drafts[c] = WarDraft.siege(session.kernel.data, town)
+	__pencil(drafts, _panel.chosen_carry(), _supply_choice)
+	session.publish_news(Msg.make("ui.map.army.siege_pencilled", {"town": town}))
 
 
 ## Add waypoint: the destination becomes the route's next waypoint and the

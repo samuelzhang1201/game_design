@@ -53,6 +53,19 @@ static func refusal(session: Session, drafting: bool, action_code: String, code:
 	return err
 
 
+## The confirm's row that has `codes` besiege `town`: greyed with the reason where the kernel would
+## refuse it. {} where no town of a realm we are at war with is meant ("").
+static func siege_row(session: Session, codes: Array, town: String) -> Dictionary:
+	var data := session.kernel.data
+	var state := session.kernel.state
+	var realm := data.resolve_realm("player_realm")
+	if town == "" or codes.is_empty() or not ArmySieges.can_besiege(data, state, realm, town):
+		return {}
+	var why: Variant = ArmyTasks.preview(data, state, realm, ArmySieges.order_for(data, state, codes, town).params).error
+	return {"label": Words.say(data, state, "order.route.besiege.label", {"town": town}),
+		"hint": Words.say(data, state, "order.route.besiege.hint"), "why": Words.text(data, state, why)}
+
+
 static func name_of(session: Session, code: String) -> String:
 	return Units.label_of(session.kernel.data, code, session.kernel.state, code)
 

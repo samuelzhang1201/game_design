@@ -162,6 +162,13 @@ layout_mode = 2
 theme_type_variation = &"CardCommand"
 text = "Confirm order"
 
+[node name="Besiege" type="Button" parent="Body/Buttons" unique_id=1548820363]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"CardCommand"
+text = "Besiege Hallow Ford"
+
 [node name="AddWaypoint" type="Button" parent="Body/Buttons" unique_id=296770015]
 unique_name_in_owner = true
 layout_mode = 2

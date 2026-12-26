@@ -686,6 +686,8 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var what := Msg.make("outcome.carry.area_recall") if req.action_code == "ARMY_TASK_CANCEL" \
 				else Msg.make("outcome.carry.area_task", {"kind": task.label(data)})
 			for code in issued.units:
+				if req.action_code == "ARMY_TASK" and state.war_drafts.erase(code):
+					effects.append(Effect.Note.new("war_draft", Msg.make("outcome.army.draft_set_aside", {"regiment": code})))
 				_send_courier(state, effects, code, CourierOrder.AreaWarrant.new(issued.id, issued.revision), what)
 		"SIEGE_PLAN":
 			var town := String(req.params["town"])

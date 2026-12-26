@@ -140,3 +140,28 @@ func test_a_town_nobody_defends_is_entered_and_held() -> void:
 	assert_eq(MapOwnership.town_holder(repo, siege.state, town), player, "and held")
 	assert_eq([_phase(task, near), _phase(task, far)], [ArmyTask.Member.DONE, ArmyTask.Member.DONE])
 	assert_true(near in ArmyGround.garrison_of(repo, siege.state, town), "its garrison now")
+
+
+func test_a_siege_pencilled_on_the_table_is_sealed_as_the_order() -> void:
+	for code: String in [near, far]:
+		var draft := WarDraft.siege(repo, town)
+		draft.carry(20)
+		WarDrafts.plant(siege.state, code, draft)
+	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(siege.state.to_dict())))
+	assert_true(WarDraft.same(WarDraft.of(back, near), WarDraft.of(siege.state, near)), "a save keeps it")
+	var actions := ActionSystem.new(repo)
+	var review := WarDrafts.review(repo, siege.state, actions)
+	assert_eq(review.lines.map(func(l: WarDrafts.Line) -> Dictionary: return l.refusal), [Msg.ok(), Msg.ok()])
+	var chest := float(siege.state.metrics["treasury"])
+	var sealed := WarDrafts.deploy(repo, siege.state, actions)
+	assert_eq(sealed.refused, {} as Dictionary[String, Dictionary])
+	assert_almost_eq(chest - float(siege.state.metrics["treasury"]), float(review.total), 0.5, "at the price reviewed")
+	assert_eq([ArmyTasks.besieging(siege.state, near), ArmyTasks.besieging(siege.state, far)], [town, town])
+	siege.until_open()
+	assert_eq(siege.record().units.size(), 2, "both orders are one siege")
+
+
+func test_an_order_to_besiege_sets_a_pencilled_march_aside() -> void:
+	WarDrafts.plant(siege.state, near, WarDraft.halt())
+	siege.besiege([near])
+	assert_null(WarDraft.of(siege.state, near))

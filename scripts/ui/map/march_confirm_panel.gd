@@ -4,7 +4,8 @@ extends PanelContainer
 ## the march goes, a row for each carried load (data/army/army_carry_loads.csv)
 ## with its arrival day, its supplies and the days they last — "runs N days short"
 ## when the stores would not cover the march — the current load pressed, then
-## Confirm, Add waypoint, Cancel. It does not close on a click away: the map stays
+## Confirm, Besiege (in the WAR ROOM, for a march that ends at an enemy town),
+## Add waypoint, Cancel. It does not close on a click away: the map stays
 ## live so the route can be bent under it. A march drawn for several
 ## regiments in the WAR ROOM lists each (%Regiments, a tick to leave one out, a
 ## refused one greyed with its reason), and every land march asks where to SUPPLY
@@ -16,6 +17,7 @@ extends PanelContainer
 var session: Session
 
 signal confirmed(carry_days: int)
+signal siege_chosen
 signal waypoint_added
 signal cancelled
 signal carry_changed(days: int)
@@ -28,6 +30,7 @@ signal supply_chosen(town: String)
 @onready var _rows: VBoxContainer = %Rows
 @onready var _proto: Control = %RowProto
 @onready var _confirm: Button = %Confirm
+@onready var _besiege: Button = %Besiege
 @onready var _add: Button = %AddWaypoint
 @onready var _cancel: Button = %Cancel
 @onready var _regiments: VBoxContainer = %Regiments
@@ -57,6 +60,7 @@ func _ready() -> void:
 		if i >= 0 and i < _towns.size():
 			supply_chosen.emit(String(_towns[i])))
 	_confirm.pressed.connect(func() -> void: confirmed.emit(_carry))
+	_besiege.pressed.connect(func() -> void: siege_chosen.emit())
 	_add.pressed.connect(func() -> void: waypoint_added.emit())
 	_cancel.pressed.connect(func() -> void: cancelled.emit())
 
@@ -87,6 +91,14 @@ func refresh(title: String, sub: String, rows: Array[MarchLoad], add: Dictionary
 ## The Commit button's {label, hint, why} (the gold its hint names moves with the choices above it).
 func show_commit(commit: Dictionary) -> void:
 	_button(_confirm, commit)
+
+
+## The button that besieges the town at the march's end, {label, hint, why}; {} hides it.
+func show_siege(besiege: Dictionary) -> void:
+	_besiege.visible = not besiege.is_empty()
+	if _besiege.visible:
+		_button(_besiege, besiege)
+	reset_size()
 
 
 ## The regiments of a march drawn for several: [{code, label, line, short,
@@ -208,6 +220,10 @@ func shown_rows() -> Array:
 
 func confirm_button() -> Button:
 	return _confirm
+
+
+func siege_button() -> Button:
+	return _besiege
 
 
 func add_button() -> Button:
