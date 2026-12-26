@@ -160,8 +160,7 @@ static func choices_for(repo: DataRepository, state: GameState, event: BattleEve
 			continue
 		var command_refusal := Msg.ok()
 		if row.effect == "charge":
-			command_refusal = BattleOrders.refusal(repo, state, BattleOrder.Request.new(event.token,
-				event.battle_id, event.side, "attack", 0, {"regiment": unit}))
+			command_refusal = __charge_refusal(repo, state, battle, event.side, unit, event.token)
 		var reason: Variant = ""
 		if row.effect == "report":
 			pass
@@ -169,8 +168,7 @@ static func choices_for(repo: DataRepository, state: GameState, event: BattleEve
 			reason = Msg.make("battle.choice.unit_gone")
 		elif not Msg.is_ok(command_refusal):
 			reason = command_refusal
-		elif not row.action in BattleRules.legal_actions(repo, state, battle.id, event.side) \
-				or (row.action == "charge" and not "attack" in BattleRules.legal_actions(repo, state, battle.id, event.side)):
+		elif not row.action in BattleRules.legal_actions(repo, state, battle.id, event.side):
 			reason = Msg.make("battle.choice.barred")
 		elif event.event_id == "ev_33" and (not event.unit in battle.happenings.event_reinforcements or event.unit in battle.happenings.event_reinforcements_consumed):
 			reason = Msg.make("battle.choice.reinforcement_spent")
@@ -188,6 +186,15 @@ static func choices_for(repo: DataRepository, state: GameState, event: BattleEve
 		option.effects_text = row.explained()
 		option.legal = Msg.is_ok(reason)
 		out.append(option)
+	return out
+
+
+## Why the nobles of `unit` may not be let charge: a charge is an attack, and a unit with a tactic keeps to it.
+static func __charge_refusal(repo: DataRepository, state: GameState, battle: Battle, side: String, unit: String,
+		token: String) -> Dictionary:
+	var out := BattleOrders.refusal(repo, state, BattleOrder.Request.new(token, battle.id, side, "attack", 0, {"regiment": unit}))
+	if Msg.is_ok(out) and not "charge" in BattleRules.legal_actions(repo, state, battle.id, side):
+		return Msg.make("battle.choice.barred")
 	return out
 
 
@@ -319,7 +326,8 @@ static func _trigger(repo: DataRepository, state: GameState, battle: Battle, rul
 					matches = entry.morale <= rule.threshold or bool(BattleFormation.context(repo, state, battle, side).flanked)
 				"nobles":
 					matches = battle.rounds > 0 and __horse_in_line(repo, state, battle, code) \
-						and int(MilitaryQuality.profile(repo, state, code).fit_by_identity.noble) >= rule.threshold
+						and int(MilitaryQuality.profile(repo, state, code).fit_by_identity.noble) >= rule.threshold \
+						and Msg.is_ok(__charge_refusal(repo, state, battle, side, code, rule.event_id))  # they ask for what may be granted
 				"reinforcements":
 					matches = code in battle.happenings.event_reinforcements and not code in battle.happenings.event_reinforcements_consumed
 				"wounded":

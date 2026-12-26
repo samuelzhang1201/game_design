@@ -348,6 +348,8 @@ The market is as wide as the king builds it: `market_per_tick` of a building tha
 what the factor sells on more each month, and his barns grow with it. So a building is felt in what its lord can
 sell or give, and not only in goods that are plentiful already.
 
+His own gold he may give to the treasury (`TREASURY_GIFT`, `ECONOMY_SYSTEM.md` §8).
+
 ## 6. Map and views
 
 - **Click**: the 3D map's picker reads the manor under the cursor from

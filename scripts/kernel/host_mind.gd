@@ -42,6 +42,9 @@ const KIND_RELIEF := "relief"
 ## The kinds whose id is a town's.
 const AT_TOWNS: Array[String] = [KIND_TOWN, KIND_RELIEF]
 
+## The day of a host that never talks with the crown again (`parley_after_day`).
+const FOR_GOOD := 1 << 30
+
 const ALWAYS: Array[String] = ["mode", "target_kind", "target_id", "think_day", "plunder"]
 const SOMETIMES: Array[String] = ["parent", "kept_home", "meal_due_day", "meal_eaten_day", "deployment",
 	"siege_id", "raided", "parley_after_day", "came_on_day", "field_lost_day", "field_held_by", "beat_day",
@@ -349,9 +352,10 @@ func forget_siege() -> void:
 
 # --- Parleys and war beats -------------------------------------------------------
 
+## A later day the host already keeps stands (FOR_GOOD: it never talks again).
 func hold_talks_until(day: int) -> void:
 	touch()
-	parley_after_day = day
+	parley_after_day = maxi(parley_after_day, day)
 
 
 func came(day: int) -> void:

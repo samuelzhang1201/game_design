@@ -131,6 +131,8 @@ var _tab := -1
 ## --manor <code|label|cell id> opens that manor's card in the left column
 ## (its fields and order buttons) and centres the map on it.
 var _manor := ""
+## --realm CODE opens that realm's page in the left column ("player_realm": the crown's own).
+var _realm_page := ""
 ## --house FAMILY opens that house's page in the left column; with --house-dues GOLD it
 ## owes that much first, the Steward has written of it, and its log holds several entries.
 var _house := ""
@@ -501,6 +503,8 @@ func _ready() -> void:
 		elif args[i] == "--lang":
 			_lang = args[i + 1]
 			TranslationServer.set_locale(_lang)   # before a screen says its first words
+		elif args[i] == "--realm":
+			_realm_page = args[i + 1]
 		elif args[i] == "--house":
 			_house = args[i + 1]
 		elif args[i] == "--house-dues":
@@ -1261,6 +1265,8 @@ func _process(_delta: float) -> void:
 					MapTerrain.cell_center(session.kernel.data, session.kernel.data.cells[cell]))
 				_root.current_screen.map3d_view().select_object(MapTarget.manor(cell))
 				_root.current_screen.detail_panel().show_manor(cell)
+		if _realm_page != "" and _root.current_screen is CourtScreen:
+			_root.current_screen.detail_panel().show_target(MapTarget.realm(session.kernel.data.resolve_realm(_realm_page)))
 		if _house != "" and _root.current_screen.has_method("detail_panel"):
 			if _house_dues > 0:
 				session.fixture(func(s: GameState) -> void:
