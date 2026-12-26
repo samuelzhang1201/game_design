@@ -27,7 +27,7 @@ class Story extends RefCounted:
 ## One line of what moved a story.
 class Move extends RefCounted:
 	var tick := 0
-	var came_to: Dictionary = {}   ## the stage or the end it brought, by name; Msg.ok() for none
+	var came_to: Dictionary = {}   ## the stage it brought, by name; Msg.ok() for none
 	var said: Variant = {}
 
 	func _init(month: int, line: Variant, to: Dictionary = Msg.ok()) -> void:
@@ -97,16 +97,13 @@ static func __figures(repo: DataRepository, arc: String, outcome: String) -> Dic
 
 static func __moves(repo: DataRepository, state: GameState, arc: String) -> Array[Move]:
 	var record := state.arcs[arc]
-	var out: Array[Move] = []
+	# a town is lost before the scene that answers it
+	var out: Array[Move] = __of_towns(repo, state) if arc == __WAR else [] as Array[Move]
 	for by in record.moves:
 		out.append(Move.new(by.tick, __because(by.reason) if by.event_id == "" else __answer(repo, by),
 			__stage(repo, by.stage) if by.stage != "" else Msg.ok()))
 	if repo.factions.has(arc) and state.factions.has(arc):
 		out.append_array(__of_faction(repo, state, arc))
-	if arc == __WAR:
-		out.append_array(__of_towns(repo, state))
-	if record.outcome != "":
-		out.append(Move.new(record.tick, __because(record.reason), Msg.make("chronicle.end." + record.outcome)))
 	# by month, and within a month in the order they were put here
 	var at := {}
 	for i in out.size():

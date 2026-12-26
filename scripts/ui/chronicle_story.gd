@@ -21,7 +21,7 @@ func fill(data: DataRepository, state: GameState, story: Chronicle.Story) -> voi
 		__list(lines)
 
 
-## The month, and the stage or the end it brought.
+## The month, and the stage it brought.
 func __when(data: DataRepository, state: GameState, move: Chronicle.Move) -> String:
 	if move.came_to == Msg.ok():
 		return Words.text(data, state, Calendar.month(move.tick))

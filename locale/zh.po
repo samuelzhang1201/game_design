@@ -1771,7 +1771,7 @@ msgid "chronicle.answer"
 msgstr "{story_title}。你的回答：{answer}"
 
 msgid "chronicle.because"
-msgstr "{reason}"
+msgstr "{Reason}"
 
 msgid "chronicle.end.border_burned"
 msgstr "边境烧毁"
@@ -1810,7 +1810,7 @@ msgid "chronicle.end.unsettled"
 msgstr "仍在对峙"
 
 msgid "chronicle.ended"
-msgstr "{reason}。"
+msgstr "{Reason}。"
 
 msgid "chronicle.month_to"
 msgstr "{tick} · {stage_name}"

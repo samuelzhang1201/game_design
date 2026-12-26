@@ -129,7 +129,8 @@ func test_an_ended_story_says_why_and_asks_for_nothing() -> void:
 	assert_eq(story.since, 26)
 	assert_eq(__words(story.stands), "Duke Tomas was taken for his plot against the crown.")
 	assert_eq(__words(story.help), "")
-	assert_eq(__words(story.moves[0].came_to), "Put Down", "the newest first")
+	assert_true(__words(story.moves[0].said).begins_with(Words.story_title(data, "c0_32")), "the newest first")
+	assert_false(__words(story.moves[0].said).contains("taken for his plot"), "why it ended is said once")
 
 
 # --- The table ----------------------------------------------------------------------
