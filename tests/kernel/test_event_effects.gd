@@ -189,6 +189,8 @@ func test_whom_the_crown_holds_and_lets_go() -> void:
 	assert_false(TriggerDsl.evaluate("held=" + who, s, data))
 	assert_eq(StateRecord.save_list(EventEffects.apply("free:%s:again" % who, s, data)), [])
 	assert_false(TriggerDsl.evaluate("held=nobody", s, data))
+	EventEffects.apply("hold:%s:taken; die:%s:a fever" % [who, who], s, data)
+	assert_false(s.characters[who].is_held(), "nobody holds the dead")
 
 
 ## The way back from `leave_court`: the court finds the person again, and no

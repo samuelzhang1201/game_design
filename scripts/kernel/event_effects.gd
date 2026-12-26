@@ -281,13 +281,14 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					results.append(Effect.Deed.new("return_court", "", back, why))
 			"die":
 				# die:<who>:<reason> — a death of age or illness, not of battle: the
-				# person goes from the court (as `leave_court`) and their health is
-				# gone. A commander's place in his regiment is a death on its roster,
+				# person goes from the court (as `leave_court`), nobody holds them any
+				# more, and their health is gone. A commander's place in his regiment is a death on its roster,
 				# and the command falls vacant (MilitaryRoster.person_died). No house
 				# holds it against the crown. It happens once.
 				var late := _resolve(p[1], state)
 				if late != "" and not MilitaryIndex.is_dead(state, late):
 					var d: Character = state.characters[late]
+					d.hold(false)
 					d.change_attribute("health", -int(d.attributes.get("health", 0)), why, state.tick)
 					var post := MilitaryRoster.person_died(data, state, late, why)
 					if not post.is_ok():
