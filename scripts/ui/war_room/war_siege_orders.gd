@@ -93,7 +93,9 @@ func __row(i: int) -> HBoxContainer:
 	var row := _proto.duplicate() as HBoxContainer
 	row.visible = true
 	_works.add_child(row)
-	(row.get_node("Men") as SpinBox).value_changed.connect(func(_men: float) -> void: __on_set())
+	var men := row.get_node("Men") as SpinBox
+	men.get_line_edit().theme_type_variation = &"FolioFigure"   # its own child, which no scene holds
+	men.value_changed.connect(func(_men: float) -> void: __on_set())
 	return row
 
 
