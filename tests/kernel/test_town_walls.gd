@@ -115,10 +115,12 @@ func test_the_card_says_its_terms_and_how_far_it_is() -> void:
 	var offers := func() -> Array:
 		return MapCards.burg_card(repo, s, town).actions.filter(func(o: OrderOffer) -> bool: return o.request.action_code == "TOWN_WALL")
 	var said := func() -> String: return Words.text(repo, s, MapCards.burg_card(repo, s, town).fact("wall").text)
-	var text := Words.text(repo, s, (offers.call()[0] as OrderOffer).label)
+	var text := Words.text(repo, s, (offers.call()[0] as OrderOffer).short)
 	for part: String in [Msg.grouped(gold), str(days)]:
 		assert_string_contains(text, part)
 	assert_true((offers.call()[0] as OrderOffer).allowed())
+	assert_eq(String(MapCards.burg_card(repo, s, town).fact("wall").text["key"]), "card.wall.none", "and that a wall wants men")
+	assert_eq(MapCards.burg_card(repo, s, town).actions[0].request.action_code, "TOWN_WALL", "in sight, before the spy")
 	s.metrics["treasury"] = gold - 1.0
 	assert_eq(String((offers.call()[0] as OrderOffer).error["key"]), "order.refused.no_gold", "before the click")
 	s.metrics["treasury"] = gold

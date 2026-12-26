@@ -69,7 +69,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# towns taken and held
 	"siege": [
-		"DefeatSystem", "SiegeBlockade", "SiegeOpening", "SiegeStorm", "SiegeSystem", "SiegeTactics",
+		"DefeatSystem", "SiegeBlockade", "SiegeOpening", "SiegeOrders", "SiegeStorm", "SiegeSystem", "SiegeTactics",
 	],
 	# what a regiment does in its day: marches, tasks, raising, pay, going home; the day of the battles
 	"regiments": [

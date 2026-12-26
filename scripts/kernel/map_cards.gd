@@ -88,13 +88,13 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> F
 	if card.is_full():
 		var controller := MapManors.controller_of(repo, state, province)
 		card.say("controlled_by", _holder(state, controller), house_page(repo, state, controller))
-	card.actions.append(MapObjects.spy_send_action(repo, state, card.center))
 	if state != null:
-		__say_wall(card, repo, state)
+		__say_wall(card, repo, state)   # before the spy: the last order may stand under the card's fold
+	card.actions.append(MapObjects.spy_send_action(repo, state, card.center))
 	return card
 
 ## The wall the crown pays for: how far it is or since when it stands, and, in an open town of the
-## realm's, the order for one with its price and its days.
+## realm's, what a wall needs to be held and the order for one with its price and its days.
 static func __say_wall(card: FactCard.Land, repo: DataRepository, state: GameState) -> void:
 	var town := card.code
 	var wall := TownWalls.in_building(state, town)
@@ -104,8 +104,10 @@ static func __say_wall(card: FactCard.Land, repo: DataRepository, state: GameSta
 	elif state.town_walls.has(town):
 		card.say("wall", Msg.make("card.wall.stands", {"date": Calendar.date_of_day(state.town_walls[town].built)}))
 	elif not TownWalls.is_fortified(repo, state, town) and MapOwnership.town_holder(repo, state, town) == repo.resolve_realm("player_realm"):
-		var offer := OrderOffer.make("TOWN_WALL", {"town": town}, Msg.make("card.order.town_wall", {
-			"gold": Msg.grouped(int(repo.bal("town_wall_gold"))), "days": int(repo.bal("town_wall_days"))}))
+		card.say("wall", Msg.make("card.wall.none"))
+		var terms := {"gold": Msg.grouped(int(repo.bal("town_wall_gold"))), "days": int(repo.bal("town_wall_days"))}
+		var offer := OrderOffer.make("TOWN_WALL", {"town": town}, Msg.make("card.order.town_wall_whole", terms))
+		offer.short = Msg.make("card.order.town_wall", terms)
 		ActionSystem.check_offers([offer], repo, state)
 		card.actions.append(offer)
 
