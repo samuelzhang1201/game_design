@@ -3863,6 +3863,9 @@ msgstr "王室没有余粮，你自己的仓却是满的。就从那里卖吧。
 msgid "council.template.pitch_tithe_church.any.0.text"
 msgstr "教会拿得出什一税。{tradeoff}"
 
+msgid "council.template.pitch_wall_town.any.0.text"
+msgstr "他们会先挑没有城墙的城下手，因为不费力气。趁还有时间，给一座城筑起墙来，再派人守在墙后。{tradeoff}"
+
 msgid "council.template.promise_broken.any.0.text"
 msgstr "一个承诺到期未履行。宫廷也会记住这件事。"
 
@@ -3964,6 +3967,9 @@ msgstr "那就卖我的。国库该谢我一声。"
 
 msgid "council.template.reply_tithe_church.any.0.text"
 msgstr "收取什一税。这一季教会拿得出来。"
+
+msgid "council.template.reply_wall_town.any.0.text"
+msgstr "去把石匠叫来。我要墙在他们来之前立起来。"
 
 msgid "council.trait.amb_content.label"
 msgstr "知足"
@@ -20140,6 +20146,9 @@ msgstr "国库进 {gold} 金；卖掉的货，就不能用来在你的庄园建�
 
 msgid "order.tradeoff.tithe_church"
 msgstr "银子来得快；Odo 神父可不会感谢你。"
+
+msgid "order.tradeoff.wall_town"
+msgstr "国库出 {gold} 金，为{town}筑墙，{days} 天建成。"
 
 msgid "outcome.army.draft_set_aside"
 msgstr "{regiment}在军议厅里的草案已搁置"

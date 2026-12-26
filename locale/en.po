@@ -4088,6 +4088,9 @@ msgstr "The crown has no grain to spare, but your own barns are full. Sell from 
 msgid "council.template.pitch_tithe_church.any.0.text"
 msgstr "The church can spare a tithe. {tradeoff}"
 
+msgid "council.template.pitch_wall_town.any.0.text"
+msgstr "They will come to an open town first, because it costs them nothing. Put a wall round one while there is time, and men behind it. {tradeoff}"
+
 msgid "council.template.promise_broken.any.0.text"
 msgstr "A promise has lapsed unkept. The court remembers that too."
 
@@ -4189,6 +4192,9 @@ msgstr "Sell from mine, then. The treasury may thank me."
 
 msgid "council.template.reply_tithe_church.any.0.text"
 msgstr "Take the tithe. The church can spare it this season."
+
+msgid "council.template.reply_wall_town.any.0.text"
+msgstr "Send for the masons. I want the wall up before they come."
 
 msgid "council.trait.amb_content.label"
 msgstr "Content"
@@ -20785,6 +20791,9 @@ msgstr "{gold} gold into the treasury; what you sell cannot build on your manors
 
 msgid "order.tradeoff.tithe_church"
 msgstr "Quick silver; Father Odo will not thank you."
+
+msgid "order.tradeoff.wall_town"
+msgstr "{gold} gold from the treasury for a wall round {town}. It stands in {days} days."
 
 msgid "outcome.aid.asked"
 msgstr "The houses give {gold} gold ({occasion})"

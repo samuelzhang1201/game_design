@@ -126,6 +126,20 @@ func test_the_card_says_its_terms_and_how_far_it_is() -> void:
 	assert_true("walls" in MapCards.burg_card(repo, s, town).features)
 
 
+## The Marshal proposes it from the month of the muster on, while the treasury stays over the Steward's line.
+func test_the_marshal_proposes_the_most_exposed_town() -> void:
+	var proposed := func() -> Array:
+		return SuggestionGenerator.new(repo, sys)._standing_menu(s).filter(
+			func(sug: Dictionary) -> bool: return (sug["request"] as ActionRequest).action_code == "TOWN_WALL")
+	assert_eq(proposed.call(), [], "not before")
+	s.tick = int(repo.bal("town_wall_advice_tick"))
+	s.metrics["treasury"] = ConcernScanner.line_of(s, repo, "treasury") + gold
+	assert_eq((proposed.call()[0]["request"] as ActionRequest).params["town"], TownWalls.most_exposed(repo, s))
+	assert_eq(TownWalls.works_of(repo, s, TownWalls.most_exposed(repo, s)), "town")
+	s.metrics["treasury"] -= 1.0
+	assert_eq(proposed.call(), [])
+
+
 ## A day of the engine works on it, and the king has a letter when it stands.
 func test_the_day_works_on_it_and_the_letter_tells() -> void:
 	__order()

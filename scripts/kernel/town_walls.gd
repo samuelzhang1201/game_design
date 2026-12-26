@@ -65,6 +65,25 @@ static func refusal(repo: DataRepository, state: GameState, town: String) -> Dic
 	return Msg.ok()
 
 
+## The town that can be walled today and lies nearest to one of the raider realm's, "" for none.
+static func most_exposed(repo: DataRepository, state: GameState) -> String:
+	var raider := repo.resolve_realm("raider_realm")
+	var theirs := repo.burgs.keys().filter(func(town: String) -> bool: return MapOwnership.town_holder(repo, state, town) == raider)
+	var nearest := ""
+	var least := INF
+	var towns := repo.burgs.keys()
+	towns.sort()
+	for town: String in towns:
+		if not Msg.is_ok(refusal(repo, state, town)):
+			continue
+		for other: String in theirs:
+			var far := repo.burgs[town].at.distance_squared_to(repo.burgs[other].at)
+			if far < least:
+				least = far
+				nearest = town
+	return nearest
+
+
 ## Begins a wall round `town`, which refusal() lets be walled: town_wall_days of work.
 static func begin(repo: DataRepository, state: GameState, town: String) -> void:
 	state.town_walls[town] = TownWall.new(state.absolute_day(), int(repo.bal("town_wall_days")))

@@ -22,7 +22,7 @@ extends RefCounted
 ##   random    two random orders a day (tools/random_orders.gd), random answers
 ##   mended    random until MENDED_MONTH, the steward from then on
 ##
-## One more is the builder who sells badly, and four are the quiet king with one habit, to see what that
+## One more is the builder who sells badly, and five are the quiet king with one habit, to see what that
 ## habit alone is worth:
 ##
 ##   dumper    the builder, but he puts all on the market that the factor takes, each month
@@ -32,8 +32,9 @@ extends RefCounted
 ##   almoner   grants a royal relief whenever it can be granted
 ##   mason     walls the crown's open towns, the nearest to the main host's camp first, each month as many
 ##             as leave WAGES_KEPT months of wages in hand
+##   castellan the mason and the warden in one: walls, and his own regiments behind the nearest
 ##
-## When the marshal writes that the men are unpaid, all but the quiet king and these four give the orders his letter
+## When the marshal writes that the men are unpaid, all but the quiet king and these five give the orders his letter
 ## offers: the men who stand in the field for nothing go home.
 ##
 ## The war of the steward, the gentle and the hard king: when a main host makes for a town of the crown's or
@@ -49,8 +50,8 @@ const Policies := preload("res://tools/balance/chapter0_policies.gd")
 const RandomOrders := preload("res://tools/random_orders.gd")
 
 const KINGS: Array[String] = ["quiet", "steward", "builder", "soldier", "gentle", "hard", "random", "mended"]
-const PROBES: Array[String] = ["dumper", "warden", "asker", "almoner", "mason"]
-const ANSWERS := {"dumper": "cheapest", "warden": "cheapest", "asker": "cheapest", "almoner": "cheapest", "mason": "cheapest", "quiet": "cheapest", "steward": "cheapest", "builder": "cheapest", "soldier": "aggressive",
+const PROBES: Array[String] = ["dumper", "warden", "asker", "almoner", "mason", "castellan"]
+const ANSWERS := {"dumper": "cheapest", "warden": "cheapest", "asker": "cheapest", "almoner": "cheapest", "mason": "cheapest", "castellan": "cheapest", "quiet": "cheapest", "steward": "cheapest", "builder": "cheapest", "soldier": "aggressive",
 	"gentle": "gentle", "hard": "aggressive"}
 const FIGURES: Array[String] = ["treasury", "grain", "legitimacy", "unrest", "peasant_contentment"]
 const PURSES: Array[String] = ["lord_gold", "lord_civil", "strategic"]
@@ -223,7 +224,7 @@ func __rule(king: String) -> void:
 			__order(__random.order(s, player.kernel.engine.actions))
 		return
 	if s.day == 2:
-		if not king in ["quiet", "warden", "asker", "almoner", "mason"]:
+		if not king in ["quiet", "warden", "asker", "almoner", "mason", "castellan"]:
 			__heed_the_pay()
 		match king:
 			"steward": __take_advice()
@@ -234,13 +235,13 @@ func __rule(king: String) -> void:
 			"hard": __be_hard()
 			"asker": __order(ActionRequest.make("AID_ASK", {"occasion": "other"}))
 			"almoner": __order(ActionRequest.make("ROYAL_RELIEF"))
-			"mason": __wall()
+			"mason", "castellan": __wall()
 	if s.absolute_day() % WAR_EVERY == 0:
 		if king in ["steward", "gentle", "hard"]:
 			__defend()
 		elif king == "soldier":
 			__attack()
-		elif king == "warden":
+		elif king in ["warden", "castellan"]:
 			__watch()
 
 
