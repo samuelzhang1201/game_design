@@ -280,3 +280,28 @@ func test_a_struck_host_fights_the_first_round() -> void:
 		assert_eq(leaving, [choice == "pass"], choice)
 		assert_eq(told.filter(func(e: Dictionary) -> bool: return e["kind"] == "rite").size(), 0 if choice == "pass" else 1,
 			"the day tells a rite once, and nothing of none")
+
+
+func test_the_map_is_told_of_the_rite_on_its_day_only() -> void:
+	var f := _field()
+	var s: GameState = f.state
+	var realm: String = f.repo.resolve_realm("player_realm")
+	var shows := func(state: GameState) -> Array[BattleMapView.RiteShow]:
+		return BattlePresentation.map_snapshot(f.repo, state, realm).rite_shows
+	_to_rite(f)
+	assert_eq(shows.call(s).size(), 0, "nothing while he chooses")
+	_do(f, "raise:" + String(f.men[1]))
+	for state: GameState in [s, Scenario.roundtrip(s)]:
+		assert_eq(shows.call(state).size(), 1)
+		var show: BattleMapView.RiteShow = shows.call(state)[0]
+		assert_eq([show.key, show.kind, show.realm], ["rite:%d" % f.battle.id, "raise", realm])
+		assert_eq(show.man_code, BattleParley.unit_of(s, f.battle, "def", f.men[1]))
+		assert_has(show.line_codes, show.king_code)
+		assert_eq(show.line_codes.size(), f.battle.def.units.size())
+	s.king_state.follow_code = String(f.battle.def.units[1])
+	assert_eq(shows.call(s)[0].king_code, String(f.battle.def.units[1]), "he stands before the men he rides with")
+	f.battle["rounds"] = 1
+	assert_eq(shows.call(s).size(), 0, "not once they fight")
+	f.battle["rounds"] = 0
+	s.day += 1
+	assert_eq(shows.call(s).size(), 0, "nor the day after")

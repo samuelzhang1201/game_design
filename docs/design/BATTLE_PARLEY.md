@@ -1,6 +1,6 @@
 # Before the battle: envoys, champions and the king's rite
 
-What happens between two armies once their lines stand and before they fight. **Batches 1 and 2, the champions (§5.2, with the window, the camera and "To battle") and the envoys (§5.1), are built and are described as they play in `GAME_RULES.md`, "Battles". Of the king's rite (§5.3) the rules and the window are built, not the show on the map. Where this document and the game differ in what is built, the game's rule is in `GAME_RULES.md`.**
+What happens between two armies once their lines stand and before they fight. **All three batches, the champions (§5.2, with the window, the camera and "To battle"), the envoys (§5.1) and the king's rite (§5.3), are built and are described as they play in `GAME_RULES.md`, "Battles"; art still missing is in §7. Where this document and the game differ in what is built, the game's rule is in `GAME_RULES.md`.**
 
 Every number marked *(tune)* is a starting value for `data/`, not a rule.
 
@@ -146,8 +146,8 @@ All values *(tune)*. A champion's own gain or loss of prestige (§5.2) stays: it
 - **Opening it moves the camera** to see both lines and the ground between; the player may move it freely after.
 - **The envoys** ride out from each commander's corner with a banner, meet, and ride back.
 - **The duel**: both champions ride out, salute, make one to three passes, and the fate is shown: a fall, a man led away, a man helped off, a body. The lines raise their weapons for the winner. At most about 15 seconds *(tune)*; one click ends it.
-- **The rite**: the men of the front rank kneel and rise; the king cuts a kneeling knight's pennon into a banner; the royal banner goes up beside him; or the line simply goes forward.
-- **Sound**: the horn sounds as the champions ride out (not when the window opens), and the crown's line cheers or groans at the end of the duel by its champion's fate. There is no drum yet; drums belong to the king's rite (batch 3).
+- **The rite**: the king rides out before his line, does his part and rides back; one click ends it. As it plays now: for a prayer he faces his men and nobody moves; the banneret rides out to him and salutes, the king answers and the lines cheer; a rider under the realm's flag comes up beside him and the lines cheer; or the horn sounds and he gives the order toward the enemy. Still to be made: the front rank that kneels and rises, a kneeling knight whose pennon the king cuts into a banner, and a royal banner of its own.
+- **Sound**: the horn sounds as the champions ride out (not when the window opens), and the crown's line cheers or groans at the end of the duel by its champion's fate. The horn also sounds as the king orders the strike, and the lines cheer a banneret and the royal banner. There is no drum yet.
 - The kernel has already decided everything when the show begins. Skipping, reloading or looking away changes nothing.
 - The field keeps its rule, "a battle reads as a diagram you could sketch": only the envoys, the champions and the king ever leave their places.
 
@@ -157,7 +157,7 @@ All values *(tune)*. A champion's own gain or loss of prestige (§5.2) stays: it
 |---|---|
 | 1 Duel | A champion on horseback: crest, surcoat and horse cloth in his house's or realm's arms, on the existing cavalry body and its attack, block, hit and fall clips; new clips for the salute and for being led away; a cheer for each foot arm; a horn, a cheer and a groan sound |
 | 2 Envoys | A herald with a tabard and a parley banner, replacing the courier figure that stands in for him, and the mounted commander under his realm's banner who stands in for each envoy: not made yet |
-| 3 Rites | Kneel and rise for each foot arm; the king cutting the pennon and a kneeling knight; a pennon and a banneret's banner; the royal banner with its bearer; drums |
+| 3 Rites | Kneel and rise for each foot arm; the king cutting the pennon and a kneeling knight; a pennon and a banneret's banner; the royal banner with its bearer; drums: none made yet. The king's own clips, the champion's salute and the mounted commander under the realm's flag stand in for them |
 
 House rules hold: game-budget models, dress that is real for about 1450, portraits from the existing cast. No painted event picture is needed.
 

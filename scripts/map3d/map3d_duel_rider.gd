@@ -1,8 +1,8 @@
 class_name Map3DDuelRider
 extends RefCounted
-## One champion of the duel before a battle (Map3DDuelShow): his figure, what it can do, and the
-## duel laid out for him: where he stands when, and what he plays from when. The show makes two,
-## lays both out when the duel begins, and poses them each frame.
+## One knight of a show before a battle, a champion of the duel (Map3DDuelShow) or the banneret of the
+## king's rite (Map3DRiteShow): his figure, what it can do, and the show laid out for him: where he
+## stands when, and what he plays from when. The show lays it out and poses him each frame.
 
 ## A place he has reached at a moment, ridden to from the one before.
 class Stop:
@@ -52,6 +52,49 @@ var fades_at := INF
 
 var playing := ""  ## the action he plays now
 var playing_at := -1.0  ## when it began, below 0 for a gait or a stand
+
+
+## A champion of `block`'s side under `parent`, not yet posed: one figure of the cavalry's knight, built
+## as every piece is, in the block's colours and with his crest; null when its model is missing.
+static func champion(ctx: Map3DContext, cam: Map3DCameraView, block: Map3DPiece, parent: Node3D) -> Map3DDuelRider:
+	var repo := ctx.repo
+	var knight := Map3DFormation.of_regiment(repo, Unit.from_row({"regiment_code": Map3DDuelShow.NAME, "figure": Map3DDuelShow.ARM}), 1, 1.0)
+	if knight == null:
+		return null
+	var build := knight.build
+	var node := build.node
+	parent.add_child(node)  # no owner: never saved into the authored scene
+	var art := repo.figure_art(Map3DDuelShow.ARM)
+	var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), cam.view_size.y,
+		Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), cam.view_size.y),
+		build.height_m, build.size)
+	if block.looks.has_tint:
+		Map3DUnitDress.paint(knight, block.looks.tint, GameArt.table(GameArt.UNIT_REALM_TINT))
+	Map3DFigureFront.apply(node)  # drawn over houses and woods
+	Map3DUnitGround.shade(repo, knight)
+	var crest := node.find_child(Map3DDuelShow.CREST, true, false) as Node3D
+	if crest != null:
+		crest.visible = true  # its dye is the tunic mask's, so the dress above paints it in his realm's colour
+	var player: AnimationPlayer = build.anims[0] if not build.anims.is_empty() else null
+	var out := Map3DDuelRider.new()
+	out.piece = knight
+	out.anim = player
+	out.duellist = Map3DDuellist.new(Map3DDuelShow.NAME)
+	out.duellist.child = knight
+	out.duellist.anim = player
+	out.duellist.art = art
+	out.duellist.h = build.height_m * k
+	out.scale = k
+	out.length = 2.0 * build.extent.y * k
+	out.width = build.extent.x * k
+	out.gallop = build.stride_m / maxf(build.clip_s, 0.0001) * k
+	out.walk = repo.bal("map3d_duel_walk_stride_m") / maxf(out.clip_s("MARCH_WALK"), 0.0001) * k
+	out.look = Map3DCourierRide.Fading.new(node, player)
+	if player != null:
+		out.skeleton = Map3DLocomotionPolicy.skeleton(player)
+	if out.skeleton != null:
+		out.bones = Map3DRiderFall.rider(repo, out.skeleton)
+	return out
 
 
 ## He stands at `xz` at `t`, ridden to from his last stop; a `wheel` is ridden turning about.
@@ -131,3 +174,42 @@ func yaw(t: float, turn_s: float) -> float:
 		return from
 	var turn := minf(turn_s, sets_off - halted)
 	return lerp_angle(from, Map3DUnits.facing_yaw(next), clampf(1.0 - (sets_off - t) / maxf(turn, 0.0001), 0.0, 1.0))
+
+
+## He is stood, turned and planted as he is at `t`; his speed on the ground, world metres a second.
+func stand(ctx: Map3DContext, t: float) -> float:
+	var where := place(t)
+	piece.build.node.transform = Transform3D(
+		Basis(Vector3.UP, yaw(minf(t, still_at), ctx.repo.bal("map3d_duel_turn_s"))).scaled(Vector3.ONE * scale),
+		Vector3(where.xz.x, ctx.height_at(where.xz), where.xz.y))
+	Map3DUnitRig.plant(ctx.repo, ctx.height_at, piece)
+	return where.velocity.length()
+
+
+## His clip at `t`: his last act while it lasts, else his gait paced to his `speed` on the ground,
+## else STANDBY.
+func play(repo: DataRepository, t: float, speed: float) -> void:
+	if anim == null:
+		return
+	var doing := act_at(t)
+	var walks := t >= walks_at
+	var situation := Map3DSituations.COMMANDER_STANDING
+	var rate := 1.0
+	if doing != null:
+		situation = Map3DSituations.COMMANDER_FIGHTING  # he fights as his block's commander does
+		rate = doing.rate
+	elif speed > 0.001:
+		situation = Map3DSituations.COMMANDER_WALK if walks else Map3DSituations.COMMANDER_GALLOP
+		rate = clampf(speed / maxf(walk if walks else gallop, 0.0001), repo.bal("map3d_unit_anim_min"), repo.bal("map3d_unit_anim_max"))
+	var row := Map3DAnimator.row_of(repo.map3d_animation, situation)
+	var action := doing.clip if doing != null else row.action
+	var began := doing.at if doing != null else -1.0
+	var named := Map3DAnimator.clip_named(anim, action)
+	if named != "" and (playing != action or playing_at != began):
+		playing = action
+		playing_at = began
+		if doing != null:
+			Map3DAnimator.play_at(anim, named, row.blend_s, (t - began) * rate)
+		else:
+			Map3DAnimator.play(anim, named, row.blend_s)
+	anim.speed_scale = rate
