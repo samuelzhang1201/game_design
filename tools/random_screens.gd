@@ -301,7 +301,7 @@ func __way_out(name: String) -> String:
 			b.pressed.emit()
 			return "its %s" % b.name
 	if name == "InfoScreen":
-		for tab: String in ["FAMILIES", "RELIGION"]:
+		for tab: String in ["CHRONICLE", "FAMILIES", "RELIGION"]:
 			if (__root.bottom_bar().button(tab) as Button).button_pressed:
 				__root.bottom_bar().button(tab).pressed.emit()
 				return "its tab " + tab

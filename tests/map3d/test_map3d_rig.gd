@@ -152,3 +152,23 @@ func test_a_taller_view_may_zoom_out_farther() -> void:
 	var short_rig := short_v._world.get_node("CameraRig") as Map3DCameraRig
 	var tall_rig := tall_v._world.get_node("CameraRig") as Map3DCameraRig
 	assert_gt(tall_rig.max_distance(), short_rig.max_distance())
+
+
+## The title's loaded map enters its new screen, and the panel's size reaches the view before its
+## children are in the tree: whoever hears camera_moved may ask where the camera stands.
+func test_a_map_handed_to_a_panel_of_another_size_moves_no_camera_out_of_the_tree() -> void:
+	var v := _view()
+	var c := v.context().cam
+	v.get_parent().remove_child(v)
+	var panel := Control.new()
+	panel.size = Vector2(1000, 700)
+	add_child_autofree(panel)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var stood := []
+	c.camera_moved.connect(func() -> void: stood.append(c.camera.is_inside_tree()))
+	panel.add_child(v)
+	assert_false(false in stood, "nobody hears of a camera that is not in the tree yet")
+	assert_eq(c.view_size, panel.size, "the view has the panel's size at once")
+	stood.clear()
+	v.activate()
+	assert_true(true in stood, "and the camera is placed for it as the map is shown")

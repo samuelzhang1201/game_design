@@ -8,39 +8,22 @@ var data: DataRepository
 func _init(d: DataRepository) -> void:
 	data = d
 
-## The event that waits, opened now when none did; null for none.
+## The event that waits, opened now when none did; null for none. A beat of the main story that is
+## due never waits behind an ambient event nobody has heard: it takes that one's place, and the
+## ambient one opens again in the first month that no beat is due.
 func roll(state: GameState) -> PendingEvent:
-	if state.pending_event != null:
-		return state.pending_event
+	var unheard := state.pending_event
+	if unheard != null and is_story(data, unheard.event_id):
+		return unheard
 	# chains first: due scheduled events fire regardless of the random roll.
-	# The first due entry in queue order fires, except that a beat the kernel
-	# fires off the war, a faction or an ended story (_yields) yields to any other due
-	# entry, so the prologue's month-exact chain never slips: the waiting beat
-	# opens once that beat is answered (__open_waiting_beat).
-	var remaining: Array[EventState.Beat] = []
-	for beat in state.event_state.scheduled:
-		if not data.events_by_id.has(beat.event_id):
-			printerr("EventSystem: scheduled event %s not in events_by_id — dropped" % beat.event_id)
-			continue
-		if beat.due_tick <= state.tick and __scene_of(beat.event_id, state) == "":
-			continue   # settled since it was scheduled
-		remaining.append(beat)
-	var pick := -1
-	for i in remaining.size():
-		if remaining[i].due_tick > state.tick:
-			continue
-		if pick < 0:
-			pick = i
-		elif _yields(remaining[pick].event_id) and not _yields(remaining[i].event_id):
-			pick = i
-			break
-	var due: EventState.Beat = null
-	if pick >= 0:
-		due = remaining.pop_at(pick)
-	var story := EventState.edit_of(state)
-	story.scheduled = remaining
+	var due := __take_due(state, unheard != null)
 	if due != null:
-		return __fire_due(due, state)
+		if __fire_due(due, state) != null and unheard != null:
+			EventState.edit_of(state).schedule(unheard.event_id, state.tick, unheard.note)
+		return state.pending_event
+	if unheard != null:
+		return unheard
+	var story := EventState.edit_of(state)
 	story.pity += 1
 	var forced: bool = story.pity > int(data.bal("event_pity_ticks"))
 	if not forced and not state.rng.chance(data.bal("event_base_chance")):
@@ -50,6 +33,47 @@ func roll(state: GameState) -> PendingEvent:
 		return null
 	var weights: Array = pool.map(func(event: StoryEvent) -> float: return event.weight)
 	return _fire(pool[state.rng.pick_weighted(weights)].event_id, state)
+
+## Whether `event_id` is a beat of the main story (StoryEvent.is_story).
+static func is_story(repo: DataRepository, event_id: String) -> bool:
+	var event: StoryEvent = repo.events_by_id.get(event_id)
+	return event != null and event.is_story()
+
+
+## Takes the beat to open this month off the queue, null when none is due; `only_story` leaves an
+## ambient one where it is. Of those due the first by rank (__rank_of) opens, in queue order. A beat
+## settled since it was scheduled leaves the queue.
+func __take_due(state: GameState, only_story: bool) -> EventState.Beat:
+	var remaining: Array[EventState.Beat] = []
+	for beat in state.event_state.scheduled:
+		if not data.events_by_id.has(beat.event_id):
+			printerr("EventSystem: scheduled event %s not in events_by_id — dropped" % beat.event_id)
+			continue
+		if beat.due_tick <= state.tick and __scene_of(beat.event_id, state) == "":
+			continue
+		remaining.append(beat)
+	var pick := -1
+	for i in remaining.size():
+		var event_id := remaining[i].event_id
+		if remaining[i].due_tick > state.tick or (only_story and not is_story(data, event_id)):
+			continue
+		if pick < 0 or __rank_of(event_id) < __rank_of(remaining[pick].event_id):
+			pick = i
+	var due: EventState.Beat = null
+	if pick >= 0:
+		due = remaining.pop_at(pick)
+	EventState.edit_of(state).scheduled = remaining
+	return due
+
+
+## Which of several due events has the council first: the prologue's month-exact chain (0), so that it
+## never slips; then a beat the kernel fires off the war, a faction or an ended story (_yields, 1),
+## which opens once the chain's is answered (__open_waiting_beat); an ambient event last (2).
+func __rank_of(event_id: String) -> int:
+	if _yields(event_id):
+		return 1
+	return 0 if is_story(data, event_id) else 2
+
 
 ## The ambient events that could fire this month, in the table's order: the
 ## trigger holds, the cooldown has run out and a `once` event is unspent.
@@ -134,7 +158,7 @@ func _fire(event_id: String, state: GameState, note := {}) -> PendingEvent:
 	var story := EventState.edit_of(state)
 	story.pity = 0
 	story.cooldowns[event_id] = state.tick + opened.cooldown_ticks
-	if opened.once:
+	if opened.once and not event_id in story.once:   # one put off for the main story opens twice
 		story.once.append(event_id)
 	state.pending_event = event
 	return event

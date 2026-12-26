@@ -38,7 +38,7 @@ var __resume_speed := 1
 var day_progress: float:
 	get: return clampf(__banked, 0.0, 1.0)
 ## Who holds the clock still ("ledger", "war_room", "recruitment",
-## "battle_decision", "simulation_error"): while anyone does, nothing starts it.
+## "battle_decision", "story_event", "simulation_error"): while anyone does, nothing starts it.
 var __holders: Dictionary = {}
 ## Whether anyone holds the clock still.
 var held: bool:

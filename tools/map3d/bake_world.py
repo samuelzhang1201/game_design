@@ -42,6 +42,7 @@ import bake_castles  # noqa: E402
 import bake_farmsteads  # noqa: E402
 import bake_quays  # noqa: E402
 import bake_things  # noqa: E402
+import bake_walls  # noqa: E402
 import bake_works  # noqa: E402
 import bake_houses  # noqa: E402
 import bake_streets  # noqa: E402
@@ -1142,8 +1143,8 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
     """Village footprints, the fields round them, each manor's own shade
     and the houses that stand on that built ground. Adds the fields' and footprints' grounds to `tw` in
     place and returns the colour map's multiplier per vertex (vh, vw, 3, in
-    linear light), the terrain shader's field map, and the houses of every
-    settlement in world metres (`origin` is the world position of pack px
+    linear light), the terrain shader's field map, the houses of every
+    settlement and the walls the open ones would have in world metres (`origin` is the world position of pack px
     (0,0), the same pair `main()` writes into world.json as `pack_origin`).
     Its own random stream, so the rest of the look is unchanged."""
     prng = np.random.default_rng(SEED + 1)
@@ -1460,10 +1461,14 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
                              hrank == HEDGE_MEADOW, rules, types, bake_works.Country(height, dry, field_m, origin, ground))
     tread_yards([dict(r, x_m=r["x_m"] - origin[0], z_m=r["z_m"] - origin[1]) for r in things if r["type"] in bake_things.YARDS],
                 tw, tint, built, rules, rules["thing_yard_worn_m"])
+    # and the wall each open settlement would have, beside the rows and not among them
+    walls = bake_walls.lay([(b, origin[0] + float(b["x"]) * M_PER_PX, origin[1] + float(b["y"]) * M_PER_PX) for b, *_at in burgs],
+                           bake_works.by_code(house_rows), bake_works.by_code(things), streets, rules, types,
+                           bake_works.Country(height, dry, field_m, origin, ground), k)
     house_rows.extend(things)
     print("bake_world: %s" % bake_works.tally(house_rows))
     print("bake_world: %s" % bake_things.tally(things))
-    return tint, field_map(ftint, fangle), house_rows, streets, quay_rows, settled_map(settled), emap, \
+    return tint, field_map(ftint, fangle), house_rows, walls, streets, quay_rows, settled_map(settled), emap, \
         field_marks(edge_in, edge_id, edge_ang), \
         hedge_map(hrank, rules["hedge_line_smooth_m"] / VERTEX_M, rules["hedge_infield_close_m"] / VERTEX_M,
                   rules["hedge_infield_min_km2"] * 1e6 / VERTEX_M ** 2)
@@ -1963,7 +1968,7 @@ def main(argv=None):
     tw[..., DIRT] += 2.0 * beach * (1.0 - grain)
     tw[..., SAND] += 2.0 * beach * grain
     del grain
-    tint, fmap, house_rows, streets, quays, smap, emap, marks, hmap = sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn,
+    tint, fmap, house_rows, town_walls, streets, quays, smap, emap, marks, hmap = sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn,
                                t_rock, beach, wet, k, vw, vh, pw, ph, origin, rivers_out, args.jobs)
     # read by Map3DView for the patched terrain shader (Map3DGroundTint):
     # FIELD_MAP_STEP vertices to a texel, from the pack's own corner
@@ -2100,6 +2105,11 @@ def main(argv=None):
         w.writeheader()
         for r in sorted(house_rows, key=lambda r: (r["burg_code"], r["rank"])):
             w.writerow(r)
+    with open(os.path.join(OUT, "town_walls.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, bake_walls.COLUMNS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(sorted(town_walls, key=lambda r: (r["burg_code"], r["rank"])))
+    print("bake_world: %d pieces of wall planned round %d open settlements" % (len(town_walls), len({r["burg_code"] for r in town_walls})))
     with open(os.path.join(OUT, "streets.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, ["burg_code", "rank", "half_m", "points"])
         w.writeheader()

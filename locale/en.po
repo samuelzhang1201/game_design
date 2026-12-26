@@ -254,6 +254,9 @@ msgstr "Appointed to the unit split off by the living-personnel cap"
 msgid "army.personnel.surrender_captured"
 msgstr "The enemy commander accepts their surrender; every man left, fit or wounded, is taken."
 
+msgid "army.personnel.war_over"
+msgstr "the war between them is over"
+
 msgid "army.personnel.would_not_rebel"
 msgstr "The officer would not follow the regiment into revolt"
 
@@ -1025,6 +1028,21 @@ msgstr "The opposing side"
 msgid "battle.report_line"
 msgstr "{title} — {choice}. {reason}"
 
+msgid "battle.rite.answer.banner"
+msgstr "Unfurl the royal banner"
+
+msgid "battle.rite.answer.pass"
+msgstr "Let the lines go forward"
+
+msgid "battle.rite.answer.pray"
+msgstr "Kneel and pray"
+
+msgid "battle.rite.answer.raise"
+msgstr "Raise a banneret"
+
+msgid "battle.rite.answer.strike"
+msgstr "Strike now"
+
 msgid "battle.rite.gain.banner"
 msgstr "Your men's morale +{morale}; they lose it {percent}% more slowly in this battle."
 
@@ -1033,6 +1051,9 @@ msgstr "Your men's morale +{morale}, the church +{church}"
 
 msgid "battle.rite.gain.raise"
 msgstr "{character}: opinion +{opinion}, prestige +{prestige}. The unit's morale +{morale}."
+
+msgid "battle.rite.gain.raise_any"
+msgstr "Once in a life. It wins the one you raise, their house and their unit; others of as high a name will envy it."
 
 msgid "battle.rite.gain.raise_house"
 msgstr "Each of House {house} in the realm +{amount}."
@@ -1309,7 +1330,7 @@ msgid "card.faction.leader"
 msgstr "{character} leads it: {goes}, {heading}. Regard for you {opinion_signed}."
 
 msgid "card.faction.log.back"
-msgstr "It fell back: {reason}"
+msgstr "{Reason}"
 
 msgid "card.faction.log.commit"
 msgstr "{character}, resolve {change_signed}: {reason}"
@@ -1782,6 +1803,12 @@ msgstr "BUY {character_upper} AWAY: {gold} GOLD"
 msgid "card.order.free"
 msgstr "LET GO"
 
+msgid "card.order.granary"
+msgstr "GRANARY — {gold} gold"
+
+msgid "card.order.granary_full"
+msgstr "BUILD A GRANARY — {gold} gold from the crown's treasury. The crown's stores gain {goods} civil goods."
+
 msgid "card.order.hurry"
 msgstr "HURRY {building_upper} — {gold}g"
 
@@ -1809,6 +1836,9 @@ msgstr "SEND A GIFT OF {gold} GOLD"
 msgid "card.order.relief"
 msgstr "Grant the people a relief: {gold} gold, contentment {points_signed}, once in {months} months"
 
+msgid "card.order.seat"
+msgstr "Ask {character} · {gold} gold"
+
 msgid "card.order.seize"
 msgstr "SEIZE BY FORCE"
 
@@ -1828,6 +1858,9 @@ msgid "card.order.tribute_set"
 msgid_plural "card.order.tribute_set"
 msgstr[0] "PAY TRIBUTE: {gold} GOLD A MONTH FOR {n} MONTH"
 msgstr[1] "PAY TRIBUTE: {gold} GOLD A MONTH FOR {n} MONTHS"
+
+msgid "card.order.whispers"
+msgstr "SEND OUT THE WHISPERERS"
 
 msgid "card.order.work"
 msgstr "WORK {focus_upper} — {gold}g"
@@ -2067,6 +2100,90 @@ msgstr "{weather} — {roads}"
 msgid "card.work"
 msgstr "{Building} ({days_as_days} to go{artisans})"
 
+msgid "chronicle.answer"
+msgstr "{story_title}. You said: {answer}"
+
+msgid "chronicle.because"
+msgstr "{Reason}"
+
+msgid "chronicle.end.border_burned"
+msgstr "The Border Burned"
+
+msgid "chronicle.end.border_lost"
+msgstr "The Border Lost"
+
+msgid "chronicle.end.co_opted"
+msgstr "They Feed Their Own"
+
+msgid "chronicle.end.conceded"
+msgstr "Half a Crown"
+
+msgid "chronicle.end.crushed"
+msgstr "Put Down"
+
+msgid "chronicle.end.fed"
+msgstr "Bread in the Valley"
+
+msgid "chronicle.end.marginalized"
+msgstr "The Duke Alone"
+
+msgid "chronicle.end.reconciled"
+msgstr "Reconciled"
+
+msgid "chronicle.end.spears_never_came"
+msgstr "They Never Came"
+
+msgid "chronicle.end.spears_turned"
+msgstr "The Spears Turned"
+
+msgid "chronicle.end.suppressed"
+msgstr "Quiet Because It Must Be"
+
+msgid "chronicle.end.unsettled"
+msgstr "Unsettled"
+
+msgid "chronicle.ended"
+msgstr "{Reason}."
+
+msgid "chronicle.month_to"
+msgstr "{tick} · {stage_name}"
+
+msgid "chronicle.scene"
+msgstr "{story_title}"
+
+msgid "chronicle.since"
+msgstr "since {tick}"
+
+msgid "chronicle.stage.gap_again"
+msgstr "The Hungry Gap Again"
+
+msgid "chronicle.stage.hungry_gap"
+msgstr "The Hungry Gap"
+
+msgid "chronicle.stage.muster"
+msgstr "The Muster in the West"
+
+msgid "chronicle.stage.riders"
+msgstr "Riders in the West"
+
+msgid "chronicle.stage.sermons"
+msgstr "Sermons in the Market Towns"
+
+msgid "chronicle.stage.spears_come"
+msgstr "The Spears Come"
+
+msgid "chronicle.story.half_brother"
+msgstr "Two Brothers"
+
+msgid "chronicle.story.hungry_crowd"
+msgstr "The Hungry Crowd"
+
+msgid "chronicle.story.spears"
+msgstr "Spears in the West"
+
+msgid "chronicle.town_lost"
+msgstr "The enemy took {town}"
+
 #. {legitimacy}: points lost, a positive number
 msgid "conduct.crown_answers"
 msgstr "Legitimacy −{legitimacy}: {regiment} marches under the king's orders, and he answers for what it takes. This is counted once a month, however many regiments plunder."
@@ -2287,6 +2404,9 @@ msgstr "This session it is resolved: {label}."
 
 msgid "council.template.council_summary_open.any.0.text"
 msgstr "Since the council last convened:"
+
+msgid "council.template.council_summary_reminds.any.0.text"
+msgstr "The year of learning is over. From now on the council will say what is wrong and leave the remedy to you."
 
 msgid "council.template.debate_centralism_less_against.any.0.text"
 msgstr "Those rights were sworn to before any of us was born. Take them one by one, and count how many lords still come when you call."
@@ -4880,6 +5000,156 @@ msgstr "the Spymaster counted the tents beyond the border"
 msgid "data.arc_stage.spears.3.reason"
 msgstr "an army crossed the western border"
 
+msgid "data.arc_text.half_brother.conspiracy.help.1.text"
+msgstr "A concession will hardly be enough for them now. Draw away the people your brother counts on, never leave the Spymaster's chair empty, and keep regiments near the capital."
+
+msgid "data.arc_text.half_brother.conspiracy.stands.1.text"
+msgstr "There was a plan to take the crown from you at Ashvale, and you have told your brother to his face that you know of it. It is not over."
+
+msgid "data.arc_text.half_brother.conspiracy.stands.2.text"
+msgstr "There was a plan to take the crown from you at Ashvale, and you struck first. Your brother is still there, with fewer friends."
+
+msgid "data.arc_text.half_brother.conspiracy.stands.3.text"
+msgstr "There is a plan to take the crown from you, and your brother is at the head of it."
+
+msgid "data.arc_text.half_brother.grumbling.help.1.text"
+msgstr "He gathers people who hold something against you. Keep the lords and your ministers content, and keep the promises you have made to him."
+
+msgid "data.arc_text.half_brother.grumbling.stands.1.text"
+msgstr "Your brother Duke Tomas still thinks that the crown should have been his, and he says so to the people he dines with. So far it is only talk."
+
+msgid "data.arc_text.half_brother.obstruction.help.1.text"
+msgstr "They want the tax lowered. Give them that, or buy one of them away from your brother, and they step back."
+
+msgid "data.arc_text.half_brother.obstruction.help.2.text"
+msgstr "They want the Church endowed out of your purse. Give them that, or buy one of them away from your brother, and they step back."
+
+msgid "data.arc_text.half_brother.obstruction.help.3.text"
+msgstr "The tax is low and the Church has its endowment, and they stand in your way all the same. Win them back one at a time: with gold, or with a better opinion of you."
+
+msgid "data.arc_text.half_brother.obstruction.stands.1.text"
+msgstr "The houses around your brother stood in the crown's way until you put your officers in their halls. The dues come in now and your decrees are read out, and nobody there has forgiven you for it."
+
+msgid "data.arc_text.half_brother.obstruction.stands.2.text"
+msgstr "The houses around your brother never refuse you anything. They keep back part of their dues, lay your decrees in a drawer, and take their time when you call for their men."
+
+msgid "data.arc_text.half_brother.open_revolt.help.1.text"
+msgstr "This is settled in the field. Bring your regiments together before you fight, hold the capital, and beat their host."
+
+msgid "data.arc_text.half_brother.open_revolt.stands.1.text"
+msgstr "Your brother's party has taken up arms. The houses that rose with him hold their land against you, and their regiments are in the field."
+
+msgid "data.arc_text.half_brother.petition.help.1.text"
+msgstr "Hear what they ask before you settle anything. Until then there is nothing you can give them."
+
+msgid "data.arc_text.half_brother.petition.help.2.text"
+msgstr "They want the tax lowered. Give them that, or buy one of them away from your brother, and the party grows weaker."
+
+msgid "data.arc_text.half_brother.petition.help.3.text"
+msgstr "They want the Church endowed out of your purse. Give them that, or buy one of them away from your brother, and the party grows weaker."
+
+msgid "data.arc_text.half_brother.petition.help.4.text"
+msgstr "The tax is low and the Church has its endowment, and they stand with him all the same. Win them back one at a time: with gold, or with a better opinion of you."
+
+msgid "data.arc_text.half_brother.petition.stands.1.text"
+msgstr "There is a party around your brother now, and it no longer keeps its voice down. It wants something from you."
+
+msgid "data.arc_text.half_brother.petition.stands.2.text"
+msgstr "Your brother's party has put what it wants in writing, with the seals of two houses under it."
+
+msgid "data.arc_text.hungry_crowd.gap_again.help.1.text"
+msgstr "They want bread, and now they hold a grudge as well. Grain above {grain} and contentment above {peasant_contentment}, for {months} months together, would still settle it."
+
+msgid "data.arc_text.hungry_crowd.gap_again.help.2.text"
+msgstr "They want to feed their own, and they have your leave. Keep unrest below {unrest} and let Cassian go about his work, and they will manage."
+
+msgid "data.arc_text.hungry_crowd.gap_again.help.3.text"
+msgstr "They want to feed their own, and they have your leave. Keep unrest below {unrest} and let Cassian go about his work, and they will manage."
+
+msgid "data.arc_text.hungry_crowd.gap_again.help.4.text"
+msgstr "They want to stop being afraid of the summer. Grain above {grain} and contentment above {peasant_contentment}, for {months} months together, would settle it."
+
+msgid "data.arc_text.hungry_crowd.gap_again.stands.1.text"
+msgstr "The valley came to the hungry gap a second time, and you opened the stores."
+
+msgid "data.arc_text.hungry_crowd.gap_again.stands.2.text"
+msgstr "The valley came to the hungry gap a second time, and you let it share out the grain by a list of its own."
+
+msgid "data.arc_text.hungry_crowd.gap_again.stands.3.text"
+msgstr "The valley came to the hungry gap a second time and meant to feed itself, and you put a stop to it."
+
+msgid "data.arc_text.hungry_crowd.gap_again.stands.4.text"
+msgstr "The valley has come to the hungry gap a second time."
+
+msgid "data.arc_text.hungry_crowd.hungry_gap.help.1.text"
+msgstr "They want to stop being afraid of the summer. Put grain by while there is some, and do not let contentment fall."
+
+msgid "data.arc_text.hungry_crowd.hungry_gap.help.2.text"
+msgstr "They want bread before the harvest. The grain policy opens your stores to them or shuts them, and people who have eaten can cut their own wheat."
+
+msgid "data.arc_text.hungry_crowd.hungry_gap.stands.1.text"
+msgstr "The harvest has closed the hungry gap. The Louthton valley has not forgotten how it got through the summer before it."
+
+msgid "data.arc_text.hungry_crowd.hungry_gap.stands.2.text"
+msgstr "Last autumn's grain is eaten and this autumn's is still green. The Louthton valley is hungry, and has written to ask for the crown's."
+
+msgid "data.arc_text.hungry_crowd.sermons.help.1.text"
+msgstr "They want bread, and now they hold a grudge as well. Grain above {grain} and contentment above {peasant_contentment}, for {months} months together, would still settle it."
+
+msgid "data.arc_text.hungry_crowd.sermons.help.2.text"
+msgstr "They want bread, and now they hold a grudge as well. Grain above {grain} and contentment above {peasant_contentment}, for {months} months together, would still settle it."
+
+msgid "data.arc_text.hungry_crowd.sermons.help.3.text"
+msgstr "They want to feed their own, and they have your leave. Keep unrest below {unrest} and let Cassian go about his work, and they will manage."
+
+msgid "data.arc_text.hungry_crowd.sermons.help.4.text"
+msgstr "They want to feed their own, and they have your leave. Keep unrest below {unrest} and let Cassian go about his work, and they will manage."
+
+msgid "data.arc_text.hungry_crowd.sermons.help.5.text"
+msgstr "They want to feed their own, and they have your leave. Keep unrest below {unrest} and let Cassian go about his work, and they will manage."
+
+msgid "data.arc_text.hungry_crowd.sermons.help.6.text"
+msgstr "They want to feed their own, and they have your leave. Keep unrest below {unrest} and let Cassian go about his work, and they will manage."
+
+msgid "data.arc_text.hungry_crowd.sermons.help.7.text"
+msgstr "They want to stop being afraid of the summer. Grain above {grain} and contentment above {peasant_contentment}, for {months} months together, would settle it."
+
+msgid "data.arc_text.hungry_crowd.sermons.stands.1.text"
+msgstr "You stopped the sermons in the market towns. It is quiet at the market crosses, and what was said there is said at home now."
+
+msgid "data.arc_text.hungry_crowd.sermons.stands.2.text"
+msgstr "Cassian's words have reached the market towns. At the church doors there you had bread handed out beside them."
+
+msgid "data.arc_text.hungry_crowd.sermons.stands.3.text"
+msgstr "Cassian's words have reached the market towns. You went to the market cross and answered them yourself."
+
+msgid "data.arc_text.hungry_crowd.sermons.stands.4.text"
+msgstr "Cassian's words have reached the market towns, and you have let people listen."
+
+msgid "data.arc_text.spears.muster.help.1.text"
+msgstr "Do not strip the west of its men yet."
+
+msgid "data.arc_text.spears.muster.help.2.text"
+msgstr "They are waiting for your harvest. Drill your regiments, call on the houses for their men, and hold the towns in the west. Tribute may keep some of them at home."
+
+msgid "data.arc_text.spears.muster.stands.1.text"
+msgstr "In the second year five regiments were counted in their tents beyond the western border. They have not come over it."
+
+msgid "data.arc_text.spears.muster.stands.2.text"
+msgstr "Five regiments stand in tents beyond the western border, with bakers. Nobody feeds an army that size for nothing."
+
+msgid "data.arc_text.spears.riders.help.1.text"
+msgstr "They will remember where nobody was watching. Post regiments on the border road, and have the Spymaster's people look west."
+
+msgid "data.arc_text.spears.riders.stands.1.text"
+msgstr "Riders came over the western border in the first summer and went home again. They had not come for a war. They had come to see what was there."
+
+msgid "data.arc_text.spears.spears_come.help.1.text"
+msgstr "What it takes and keeps, you have lost. Bring your regiments together, beat it in the field, and relieve any town that it besieges."
+
+msgid "data.arc_text.spears.spears_come.stands.1.text"
+msgstr "An army has come over the western border with its bakers behind it. This time it came for the towns."
+
 msgid "data.army_order.army_march.hint"
 msgstr "Then click where on the map to send it"
 
@@ -5193,6 +5463,9 @@ msgstr "War workshop"
 
 msgid "data.building.winepress.label"
 msgstr "Winepress"
+
+msgid "data.card_section.all_in_cells.label"
+msgstr "In Your Cells"
 
 msgid "data.card_section.at_court.label"
 msgstr "At Court"
@@ -16535,6 +16808,9 @@ msgstr "lost interest in the cause"
 msgid "faction.reason.drawn_in"
 msgstr "drawn in by a grievance against the crown"
 
+msgid "faction.reason.field_lost"
+msgstr "their host was beaten in the field"
+
 msgid "faction.reason.found_out"
 msgstr "found out by {character}"
 
@@ -16560,7 +16836,7 @@ msgid "faction.reason.stronger"
 msgstr "grown strong enough to go further"
 
 msgid "faction.reason.weaker"
-msgstr "no longer strong enough to stand there"
+msgstr "too few stood with him, and he had to take a step back"
 
 msgid "goods.factor.barns_empty"
 msgstr "The factor gives {price} gold for 100 of {pool} goods: nothing you sold him is left in his barns. The more he is sold, the less he gives. He sells on {month} a month."
@@ -18030,6 +18306,18 @@ msgstr "Report"
 msgid "letter.label.result"
 msgstr "Result"
 
+msgid "letter.label.revolt_needs"
+msgstr "What would hold it"
+
+msgid "letter.label.revolt_over"
+msgstr "The war is over"
+
+msgid "letter.label.revolt_until"
+msgstr "It waits until"
+
+msgid "letter.label.revolt_why"
+msgstr "Why"
+
 msgid "letter.label.rite"
 msgstr "The king's rite"
 
@@ -18509,6 +18797,18 @@ msgstr "{character}"
 msgid "letter.text.regiment_at"
 msgstr "{regiment} ({place})"
 
+msgid "letter.text.revolt_lost"
+msgstr "The king has lost."
+
+msgid "letter.text.revolt_needs"
+msgstr "A chief town of the rebels taken and held, or a rebel house come home. With neither by that day, the crown is lost."
+
+msgid "letter.text.revolt_terms"
+msgstr "Both sides have agreed on terms. The land that rose is the crown's again, and its regiments come home."
+
+msgid "letter.text.revolt_won"
+msgstr "The king has won. The land that rose is the crown's again, and what is left of its regiments comes home."
+
 msgid "letter.the_field"
 msgstr "the field"
 
@@ -18593,6 +18893,12 @@ msgstr "Plunder: {who}"
 
 msgid "letter.title.receipt"
 msgstr "Receipt — {regiment}"
+
+msgid "letter.title.revolt_drags_on"
+msgstr "The realm grows tired of the war: {faction}"
+
+msgid "letter.title.revolt_over"
+msgstr "The end of the revolt — {faction}"
 
 msgid "letter.title.rivals"
 msgstr "{character} and {character_to} have become rivals"
@@ -19560,6 +19866,12 @@ msgstr "puppet"
 
 msgid "opinion.tie.type.rival"
 msgstr "rival"
+
+msgid "order.army.drill.hint"
+msgstr "Every regiment drills, not this one alone. The army's quality rises by {quality} and unrest by {unrest}."
+
+msgid "order.army.drill.label"
+msgstr "Drill the whole army · {gold} gold, {goods} strategic goods"
 
 msgid "order.foe.attack.hint"
 msgstr "They follow it while it is in sight, and fight when they reach it."
@@ -20997,11 +21309,6 @@ msgstr "to {town} with a supply warrant"
 msgid "outcome.carry.warrant"
 msgstr "with a battlefield warrant: {kind_lower}"
 
-msgid "outcome.crown.sent_home"
-msgid_plural "outcome.crown.sent_home"
-msgstr[0] "{n} regiment of the crown's marches home"
-msgstr[1] "{n} regiments of the crown's march home"
-
 msgid "outcome.council.books_in_order"
 msgstr "The books on {flow_lower} are in order"
 
@@ -21072,6 +21379,11 @@ msgid "outcome.courier.rides_to"
 msgid_plural "outcome.courier.rides_to"
 msgstr[0] "A courier rides {what}; about {n} day"
 msgstr[1] "A courier rides {what}; about {n} days"
+
+msgid "outcome.crown.sent_home"
+msgid_plural "outcome.crown.sent_home"
+msgstr[0] "{n} regiment of the crown's marches home"
+msgstr[1] "{n} regiments of the crown's march home"
 
 msgid "outcome.decree.cost"
 msgstr "the decree on {law}"
@@ -21370,11 +21682,32 @@ msgstr "Too late: {kingdom}'s reserve host sets out on {date}, before the tribut
 msgid "record.caught_skimming"
 msgstr "Caught skimming {flow}, {season} of year {year} ({gold} gold)"
 
+msgid "revolt.reason.capital_lost"
+msgstr "the rebels have taken the capital"
+
+msgid "revolt.reason.land_taken"
+msgstr "the chief town of every province that rose is in the king's hands"
+
 msgid "revolt.reason.leaderless"
 msgstr "nobody was left to lead the revolt"
 
+msgid "revolt.reason.no_army"
+msgstr "the rebels have no regiment left to fight with"
+
 msgid "revolt.reason.nobody_left"
 msgstr "every house that rose had gone home"
+
+msgid "revolt.reason.out_of_patience"
+msgstr "the realm would wait no longer for a king who could not end it"
+
+msgid "revolt.reason.seat_held"
+msgstr "the town they mustered at has stayed in the king's hands"
+
+msgid "revolt.reason.seat_taken"
+msgstr "their host was beaten in the field and the town they mustered at taken"
+
+msgid "revolt.reason.towns_lost"
+msgstr "the rebels hold too much of the realm"
 
 msgid "siege.history.alloc_cut"
 msgstr "siege of {town} down to {men} men: {tactic} cut from {from} to {to}"
@@ -21595,6 +21928,9 @@ msgstr "Takes effect when the courier arrives."
 msgid "ui.battle.order_failed"
 msgstr "{order}: {status_lower}. {why}"
 
+msgid "ui.battle.parley.back"
+msgstr "Back"
+
 #. the parley's window (BattleParleyPanel; BATTLE_PARLEY.md §6)
 msgid "ui.battle.parley.called"
 msgstr "{name} of House {house} rides out between the lines and calls for a champion."
@@ -21604,6 +21940,12 @@ msgstr "{name}: {odds}"
 
 msgid "ui.battle.parley.duel_won"
 msgstr "{character} bested {character_to} in single combat."
+
+msgid "ui.battle.parley.effect_chivalry"
+msgstr "Chivalry {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.effect_church"
+msgstr "Church opinion {delta_signed} — {reason}"
 
 msgid "ui.battle.parley.effect_gold"
 msgstr "Treasury {delta_signed} — {reason}"
@@ -21622,6 +21964,14 @@ msgstr[1] "{n} regiments: morale {delta_signed} — {reason}"
 msgid "ui.battle.parley.effect_opinion"
 msgstr "{character}: opinion {delta_signed} — {reason}"
 
+msgid "ui.battle.parley.effect_opinion_count"
+msgid_plural "ui.battle.parley.effect_opinion_count"
+msgstr[0] "{n} person: opinion {delta_signed} — {reason}"
+msgstr[1] "{n} people: opinion {delta_signed} each — {reason}"
+
+msgid "ui.battle.parley.effect_opinion_many"
+msgstr "{items}: opinion {delta_signed} each — {reason}"
+
 msgid "ui.battle.parley.effect_prestige"
 msgstr "{character}: prestige {delta_signed} — {reason}"
 
@@ -21632,16 +21982,25 @@ msgid "ui.battle.parley.no_duel"
 msgstr "No champion rides out; the lines go forward."
 
 msgid "ui.battle.parley.pass"
-msgstr "Let the lines go forward"
+msgstr "Send no champion"
 
 msgid "ui.battle.parley.refuse"
 msgstr "Refuse the challenge"
+
+msgid "ui.battle.parley.rite_asked"
+msgstr "Your men look to you. You may do one thing for them before the lines go forward."
+
+msgid "ui.battle.parley.rite_whom"
+msgstr "Whose pennon will you cut into a banner?"
 
 msgid "ui.battle.parley.title"
 msgstr "The lines stand at {place}"
 
 msgid "ui.battle.parley.title_envoys"
 msgstr "The envoys meet at {place}"
+
+msgid "ui.battle.parley.title_rite"
+msgstr "The king before his men at {place}"
 
 msgid "ui.battle.parley.uncalled"
 msgstr "The lines stand formed and no one has ridden out. You may send a champion to call theirs out."
@@ -21733,6 +22092,9 @@ msgstr "TIES"
 msgid "ui.dossier.title"
 msgstr "Character record — {name}"
 
+msgid "ui.dossier.whispers"
+msgstr "It costs {gold} gold. The crown's legitimacy rises by {legitimacy}, and the Spymaster's people listen for what is said against you."
+
 msgid "ui.info.chaplain"
 msgstr "Chaplain"
 
@@ -21771,6 +22133,15 @@ msgstr "The game cannot start: its data is missing or damaged.\n\n{why}\n\nInsta
 
 msgid "ui.ledger.realm"
 msgstr "Realm"
+
+msgid "ui.ledger.search.planned"
+msgstr "planned"
+
+msgid "ui.ledger.search.pool"
+msgstr "pool"
+
+msgid "ui.ledger.search.type"
+msgstr "type"
 
 #. the manor master panel's own lines (ManorMasterPanel; I18N step 22d4)
 msgid "ui.manors.all_realms"
@@ -22123,6 +22494,9 @@ msgstr "{place}, seat of House {house}"
 
 msgid "ui.menu.caption_when"
 msgstr "{Season}, the first year of the reign"
+
+msgid "ui.menu.council_help_next_month"
+msgstr "From next month your ministers propose again."
 
 msgid "ui.menu.no_save"
 msgstr "No saved realm found."
@@ -22534,6 +22908,9 @@ msgstr "{days_as_days}, from {from} to {to}"
 msgid "ui.scene.hud.battle_strip.row.back.text"
 msgstr "Back to the notice"
 
+msgid "ui.scene.hud.bottom_bar.bar.row.chronicle.text"
+msgstr "CHRONICLE"
+
 msgid "ui.scene.hud.bottom_bar.bar.row.families.text"
 msgstr "FAMILIES"
 
@@ -22864,6 +23241,9 @@ msgstr "Speak your mind..."
 msgid "ui.scene.panels.character_dossier.audiencelayer.audiencecenter.audiencewindow.audiencecol.dossierclose.text"
 msgstr "Close character record"
 
+msgid "ui.scene.panels.chronicle_story.col.moved.text"
+msgstr "What moved it"
+
 msgid "ui.scene.panels.country_panel.head.title.text"
 msgstr "The realm"
 
@@ -23143,6 +23523,9 @@ msgstr "Graphics"
 msgid "ui.scene.screens.info_screen.panel.col.closebutton.text"
 msgstr "Close"
 
+msgid "ui.scene.screens.info_screen.panel.col.nothingyet.text"
+msgstr "Nothing to tell yet. The reign has only begun."
+
 msgid "ui.scene.screens.laws_screen.detail.col.detailbuttons.detailclose.text"
 msgstr "Close"
 
@@ -23401,8 +23784,14 @@ msgstr "ENTER THE COUNCIL"
 msgid "ui.scene.war_table.council_seal.root.tooltip_text"
 msgstr "Enter the Council"
 
+msgid "ui.seal.ask_hint"
+msgstr "Those not asked will mind"
+
 msgid "ui.seal.bubble"
 msgstr "A matter to report, Majesty."
+
+msgid "ui.seal.empty_chair"
+msgstr "The {seat_lower}'s chair is empty\nAsk somebody to take it"
 
 msgid "ui.seal.enter"
 msgstr "Enter the Council"
@@ -23418,6 +23807,12 @@ msgstr "Waiting to be heard: {items}"
 
 msgid "ui.settings.auto"
 msgstr "Auto"
+
+msgid "ui.settings.council_help_always"
+msgstr "Council proposes orders: always"
+
+msgid "ui.settings.council_help_first_year"
+msgstr "Council proposes orders: first year"
 
 #. how the 3D map's sky goes, day to night
 msgid "ui.settings.daylight"

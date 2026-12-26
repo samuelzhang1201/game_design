@@ -42,7 +42,6 @@ func _initialize() -> void:
 		__repo.balance["army_height_bonus_permille_per_100m"] = 0
 	__spot = Field.ground(__repo)
 	__land = Play.land_regiments(__repo, 100)
-	__repo.balance["rite_open"] = 0 if __option("--rite", "") == "" else 1
 	var from := int(__option("--from", "1"))
 	var sum := {}
 	for mix: String in __option("--mix", ",".join(MIXES.keys())).split(","):

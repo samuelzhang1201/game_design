@@ -1,0 +1,8 @@
+end_code,verdict,requires,notes
+capital_lost,lost,rebels_hold=capital,"The king's own town is theirs, and the crown with it"
+towns_lost,lost,rebels_hold>=8:30,"(tune) So many towns taken from the crown, each held for a month"
+no_army,won,!rebels_in_arms,No column of theirs is left that can fight
+seat_taken,won,rebels_beaten&crown_holds=seat,"Their host is beaten in the field, and the town they mustered at is taken"
+seat_held,won,crown_holds=seat:20,"(tune) The town they mustered at has been taken for twenty days, and their host has not won it back"
+land_taken,won,crown_holds=chief_towns:10,"(tune) The chief town of every province that rose, each held for ten days"
+out_of_patience,lost,realm_waits_no_longer,"The king has gone too long without a success (RevoltClock; revolt_patience_days in balance.csv)"

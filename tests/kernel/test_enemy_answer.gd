@@ -212,7 +212,9 @@ func test_a_small_loss_does_not_send_the_host_home() -> void:
 	assert_eq(s.ai_hosts[main].mode, HostMind.MODE_ASSEMBLE)
 
 
+## A host that does not come again: the main one gathers there anew (test_host_comes_again.gd).
 func test_a_third_of_its_men_beaten_sends_it_home_from_its_camp_at_once() -> void:
+	repo.ai_doctrines[RaidHost.ROLE_MAIN].muster_days = 0
 	repo.balance["battle_max_units"] = 99
 	@warning_ignore("integer_division")
 	_lost(columns.size() / 2 + 1)
