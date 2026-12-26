@@ -227,7 +227,7 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 			ArmySystem.ensure(data, state)
 			for said: Dictionary in ArmyAttack.follow_day(data, state):
 				DayResolution.edit_of(state).journal.attacks_ended.append(said)
-				MissiveLog.add(data, state, MissiveWriter.attack_ended(data, state, said))
+				MissiveLog.add(data, state, OrderLetters.attack_ended(data, state, said))
 			BattleTaskSystem.track_day(data, state)
 			ArmyTasks.step_day(data, state)
 			var columns: Dictionary[String, DayColumn] = {}

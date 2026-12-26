@@ -285,14 +285,14 @@ static func think_day(repo: DataRepository, state: GameState) -> Array:
 ## --- the warnings -----------------------------------------------
 
 ## The letters the crown hears of the hosts TODAY, for TickEngine to file: the
-## border rumour (MissiveWriter.raid_rumour) of each wave, about the host that
+## border rumour (SightLetters.raid_rumour) of each wave, about the host that
 ## opens it (Sight.rumoured_host). Today only, so it comes once a wave. The spy's count
 ## of a column near his point is SpySystem's (foe facts).
 static func warnings(repo: DataRepository, state: GameState) -> Array[Missive]:
 	var first := Sight.rumoured_host(repo, state)
 	if first == "":
 		return []
-	return [MissiveWriter.raid_rumour(repo, state, HostMind.home_m(repo, state, first))]
+	return [SightLetters.raid_rumour(repo, state, HostMind.home_m(repo, state, first))]
 
 
 ## --- engage and retreat ---------------------------------------------------

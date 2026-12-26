@@ -691,7 +691,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var order := CourierOrder.Stance.new(stance, int(req.params.get("facing", -1)), bool(req.params.get("on_arrival", false)))
 			var what := Msg.make("outcome.carry.stance", {"stance_label": BattleSystem.stance_label(data, stance)})
 			if req.params.has("facing"):   # a front's post
-				var facing := WarFront.compass_words(order.facing)
+				var facing := MapCoords.compass_words(order.facing)
 				what = Msg.make("outcome.carry.hold_on_arrival", {"facing": facing}) if order.on_arrival \
 					else Msg.make("outcome.carry.hold", {"facing": facing})
 			_send_courier(state, effects, code, order, what)

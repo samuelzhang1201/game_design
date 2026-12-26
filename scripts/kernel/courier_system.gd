@@ -239,7 +239,7 @@ static func deliver_local(repo: DataRepository, state: GameState, code: String, 
 	sent.order_id = by_hand.id
 	sent.obeyed = deliver_one(repo, state, by_hand, order, true)
 	if not Msg.is_ok(sent.obeyed.said):
-		MissiveLog.add(repo, state, MissiveWriter.receipt(repo, state, code, [sent.obeyed.said]))
+		MissiveLog.add(repo, state, OrderLetters.receipt(repo, state, code, [sent.obeyed.said]))
 	return sent
 
 
@@ -603,7 +603,7 @@ static func deliver(repo: DataRepository, state: GameState, c: Courier) -> Dicti
 	if not rolling.is_empty():
 		ev["supply"] = rolling
 	if c.to_town() == "" and said.any(func(t: Variant) -> bool: return not Msg.is_ok(t)):
-		MissiveLog.add(repo, state, MissiveWriter.receipt(repo, state, c.target, said))
+		MissiveLog.add(repo, state, OrderLetters.receipt(repo, state, c.target, said))
 	return ev
 
 
@@ -647,7 +647,7 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Courier, orde
 		return __deliver_warrant(repo, state, c.target, order)
 	if order is CourierOrder.Supply or order is CourierOrder.Carry:
 		var supplied := SupplyLines.deliver(repo, state, c, order)
-		supplied.said = stale_said() if supplied.type == Delivery.STALE else MissiveWriter.order_said(repo, state, order)
+		supplied.said = stale_said() if supplied.type == Delivery.STALE else OrderLetters.order_said(repo, state, order)
 		return supplied
 	if order.action_code == "BATTLE_FORMATION":
 		# A formation courier from an old save arrives to retired formations.
@@ -679,7 +679,7 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Courier, orde
 				return Delivery.new(Delivery.LAPSED)
 	if state.regiments.has(code):
 		Regiment.edit_of(state, code).order_id = c.id
-	return Delivery.new(Delivery.DELIVERED, MissiveWriter.order_said(repo, state, order))
+	return Delivery.new(Delivery.DELIVERED, OrderLetters.order_said(repo, state, order))
 
 
 static func __deliver_warrant(repo: DataRepository, state: GameState, code: String, order: CourierOrder.Warrant) -> Delivery:
@@ -718,7 +718,7 @@ static func _deliver_stance(repo: DataRepository, state: GameState, c: Courier, 
 	if entry == null or entry.stance_order_id > c.id:
 		return __stale()
 	var stance := order.stance if order.stance != "" else ArmySystem.STANCE_DEFAULT
-	var done := Delivery.new(Delivery.DELIVERED, MissiveWriter.order_said(repo, state, order))
+	var done := Delivery.new(Delivery.DELIVERED, OrderLetters.order_said(repo, state, order))
 	if order.on_arrival:
 		if entry.order_given() != (order.march_order_id if order.march_order_id >= 0 else c.id):
 			return __stale()

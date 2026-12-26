@@ -129,7 +129,7 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 	__warn_free_days(repo, state)
 	HouseWayHome.step_day(repo, state)
 
-## The marshal's letter (MissiveWriter.free_days_ending) on a house's regiments
+## The marshal's letter (RegimentLetters.free_days_ending) on a house's regiments
 ## that serve and have come, a summons's or a crown's column that passed into
 ## the house's service: when the fewest free days left of those no letter has
 ## counted reach house_free_days_warn. It counts them all (`warned` on their
@@ -151,7 +151,7 @@ static func __warn_free_days(repo: DataRepository, state: GameState) -> void:
 			continue
 		for c: String in came:
 			Regiment.edit_of(state, c).house_service.service.warned = true
-		MissiveLog.add(repo, state, MissiveWriter.free_days_ending(repo, state, family, fewest, came.size()))
+		MissiveLog.add(repo, state, RegimentLetters.free_days_ending(repo, state, family, fewest, came.size()))
 
 ## The king sends regiments of `family` home (ECONOMY_SYSTEM.md §5.4): each
 ## of `codes` that serves and is not engaged. One summoned but not yet come

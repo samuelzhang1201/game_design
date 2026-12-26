@@ -34,7 +34,7 @@ static func open(data: DataRepository, state: GameState, order: String, label: V
 	debate.label = label
 	debate.since_day = state.absolute_day()
 	state.debate = debate
-	MissiveLog.add(data, state, MissiveWriter.council_debate(debate))
+	MissiveLog.add(data, state, CouncilLetters.council_debate(debate))
 
 
 ## The two who clash over a decision, null where nobody does: it moved one up and the other

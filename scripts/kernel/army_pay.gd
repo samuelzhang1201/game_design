@@ -108,7 +108,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> Paid:
 
 ## The month's arrears (ECONOMY_SYSTEM.md §8 steps 2 and 4), after
 ## settle_month, once a month: while the crown owes any regiment, the marshal's
-## letter (MissiveWriter.pay_missed) gives what is owed, how many regiments,
+## letter (RegimentLetters.pay_missed) gives what is owed, how many regiments,
 ## and, when a serving house regiment is owed and has not yet gone, the day the
 ## houses go home: the end of the month in which the longest owed of them
 ## reaches army_unpaid_leave_months. Then the houses take theirs home
@@ -135,7 +135,7 @@ static func settle_arrears(repo: DataRepository, state: GameState) -> void:
 				and not service.going_home and months < leave:
 			behind = maxi(behind, months)
 	if regiments > 0:
-		MissiveLog.add(repo, state, MissiveWriter.pay_missed(repo, state, owed, regiments,
+		MissiveLog.add(repo, state, RegimentLetters.pay_missed(repo, state, owed, regiments,
 			Calendar.date(state.tick + leave - behind) if behind > 0 else {}))
 	unpaid_leave(repo, state)
 
@@ -144,7 +144,7 @@ static func settle_arrears(repo: DataRepository, state: GameState) -> void:
 ## king's own HouseLevies.send_home with no thanks for an early return. One in
 ## a battle or a besieged town stays until that is over: this runs at the
 ## month's end and every day, so it goes the first day it is free. Each house
-## that sends any files its letter (MissiveWriter.left_unpaid); a regiment
+## that sends any files its letter (RegimentLetters.left_unpaid); a regiment
 ## going home is not sent again.
 static func unpaid_leave(repo: DataRepository, state: GameState) -> void:
 	var leave := int(repo.bal("army_unpaid_leave_months"))
@@ -162,7 +162,7 @@ static func unpaid_leave(repo: DataRepository, state: GameState) -> void:
 	for family: String in families:
 		var sent := HouseLevies.send_home(repo, state, family, ArmySystem.ordered(repo, state, by_house[family]), false)
 		if not sent.is_empty():
-			MissiveLog.add(repo, state, MissiveWriter.left_unpaid(repo, state, family, sent))
+			MissiveLog.add(repo, state, RegimentLetters.left_unpaid(repo, state, family, sent))
 
 ## What a month costs the crown at today's state: each regiment the crown pays
 ## today, for thirty days where it stands now, floored once. Arrears are not in it.

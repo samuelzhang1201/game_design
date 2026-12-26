@@ -46,7 +46,7 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 			line["town"] = __refuge(repo, state, code, ground)
 		(told.get_or_add(family, []) as Array).append(line)
 	for family: String in told:
-		MissiveLog.add(repo, state, MissiveWriter.cut_off(repo, state, family, told[family]))
+		MissiveLog.add(repo, state, RegimentLetters.cut_off(repo, state, family, told[family]))
 
 
 ## Where a cut-off regiment goes today, whole metres: home unless an enemy stands there, else the

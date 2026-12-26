@@ -449,14 +449,6 @@ static func allowed(repo: DataRepository, law: String, text: String) -> bool:
 	return d != null and d.allows(text)
 
 
-## Where a letter to a province goes: its capital town, else its centre (pack px).
-static func province_px(repo: DataRepository, code: String) -> Vector2:
-	var province: Province = repo.provinces.get(code)
-	if province == null:
-		return Vector2.ZERO
-	return repo.burgs[province.capital_burg].at if repo.burgs.has(province.capital_burg) else province.at
-
-
 static func _town_px(repo: DataRepository, town: String) -> Vector2:
 	return repo.burgs[town].at if repo.burgs.has(town) else Vector2.ZERO
 
@@ -477,7 +469,7 @@ static func place_label(repo: DataRepository, state: GameState, target: String) 
 ## A place courier's end point in pack px (where his road was set to end).
 static func place_px(repo: DataRepository, target: String) -> Vector2:
 	if target.begins_with(LawsHeld.PROVINCE_PREFIX):
-		return province_px(repo, target.trim_prefix(LawsHeld.PROVINCE_PREFIX))
+		return MapManors.province_px(repo, target.trim_prefix(LawsHeld.PROVINCE_PREFIX))
 	return _town_px(repo, target.trim_prefix(LawsHeld.TOWN_PREFIX))
 
 
@@ -505,7 +497,7 @@ static func recipients(repo: DataRepository, state: GameState, law: String, only
 	if not d.for_camps:
 		for code: String in MapOwnership.provinces_of(repo, state, realm):
 			out.append({"scope_key": LawsHeld.PROVINCE_PREFIX + code, "kind": "province",
-				"target": LawsHeld.PROVINCE_PREFIX + code, "to_px": province_px(repo, code)})
+				"target": LawsHeld.PROVINCE_PREFIX + code, "to_px": MapManors.province_px(repo, code)})
 	else:
 		var towns := {}
 		for r: Unit in Units.regiments_of(repo, realm, state):
@@ -661,13 +653,13 @@ static func decree(repo: DataRepository, state: GameState, law: String, val: Str
 		var last := 0
 		for c in sent:
 			last = maxi(last, CourierSystem.days_left(repo, state, c))
-		MissiveLog.add(repo, state, MissiveWriter.law_decree(repo, state, law, sent.size(), last))
+		MissiveLog.add(repo, state, RealmLetters.law_decree(repo, state, law, sent.size(), last))
 	return sent
 
 
 ## After a day's ride (CourierSystem.ride_day): a standing decree whose last
 ## courier is now home — delivered, set aside, lost or out of time — and none
-## rides for it any more files its reach letter (`MissiveWriter.law_reach`:
+## rides for it any more files its reach letter (`RealmLetters.law_reach`:
 ## reached of its recipients now, days since it was decreed, the decree's
 ## day counted) and marks that day's LAST event of it with `reach`
 ## ({reached, total, days}), which the news bar says once
@@ -688,7 +680,7 @@ static func close_rides(repo: DataRepository, state: GameState, events: Array) -
 		var t := _tally(repo, state, law)
 		var days := state.absolute_day() - state.law_decree[law].day + 1
 		e["reach"] = {"reached": t.reached, "total": t.total, "days": days}
-		MissiveLog.add(repo, state, MissiveWriter.law_reach(repo, state, law, t.reached,
+		MissiveLog.add(repo, state, RealmLetters.law_reach(repo, state, law, t.reached,
 			t.total, days))
 
 

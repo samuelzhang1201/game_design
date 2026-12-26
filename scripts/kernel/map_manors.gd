@@ -712,3 +712,23 @@ static func province_at(repo: DataRepository, target: MapTarget, state: GameStat
 			return repo.province_of_burg(target.code)
 	var ground := MapEconomy.cell_at(repo, Vector2(target.at)) if target.at != MapTarget.NOWHERE else -1
 	return province_of(repo, ground, state) if ground >= 0 else ""
+
+
+## Where a letter to a province goes: its capital town, else its centre (pack px).
+static func province_px(repo: DataRepository, code: String) -> Vector2:
+	var province: Province = repo.provinces.get(code)
+	if province == null:
+		return Vector2.ZERO
+	return repo.burgs[province.capital_burg].at if repo.burgs.has(province.capital_burg) else province.at
+
+
+## The realm's home province as a letter is about it: at its capital town.
+static func home_target(repo: DataRepository, state: GameState) -> MapTarget:
+	var home := home_province(repo, state)
+	return MapTarget.province(home).placed(province_px(repo, home))
+
+
+## A province at its centre; nowhere for one the pack does not know.
+static func province_target(repo: DataRepository, code: String) -> MapTarget:
+	var target := MapTarget.province(code)
+	return target.placed(repo.provinces[code].at) if repo.provinces.has(code) else target

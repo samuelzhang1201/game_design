@@ -89,7 +89,7 @@ static func subject(repo: DataRepository, state: GameState, of: Array) -> MapTar
 
 
 ## The supply orders that would help the regiments of a letter of `news` as they stand now, unchecked
-## (MissiveLog.orders_of checks them). None for one that a town feeds, whose order is on its way, or that
+## (MissiveBoard.orders_of checks them). None for one that a town feeds, whose order is on its way, or that
 ## is not the king's to command.
 static func offers(repo: DataRepository, state: GameState, news: Missive.SupplyNews) -> Array[OrderOffer]:
 	var out: Array[OrderOffer] = []

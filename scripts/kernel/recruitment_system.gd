@@ -395,7 +395,7 @@ static func __end(repo: DataRepository, state: GameState, id: String, why: Dicti
 		WorldLedger.apply(repo, state, "metrics.strategic", gear, Msg.make("world.reason.levy_gear", {"town": town}), "recruit:ended:" + id)
 	var ended := RecruitmentProject.edit_of(state, id)
 	ended.end(state.absolute_day(), why)
-	MissiveLog.add(repo, state, MissiveWriter.levy_ended(repo, state, ended, home, gear, kept))
+	MissiveLog.add(repo, state, RegimentLetters.levy_ended(repo, state, ended, home, gear, kept))
 	return true
 
 ## The levy's last day: its people take up their equipment and stand in their regiments. `state` is

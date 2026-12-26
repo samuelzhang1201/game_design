@@ -517,7 +517,7 @@ func test_every_answer_and_every_end_has_its_words() -> void:
 				said.append_array(BattleEnvoysView.result(repo, s, talk)["said"])
 	for end: String in BattleEnvoys.ENDS.values():
 		said.append(Msg.make(BattleSystem.ENDS[end]))
-		said.append(MissiveWriter.letter_words("battle_end_" + end, {"place": "the ford"}))
+		said.append(MissiveLog.letter_words("battle_end_" + end, {"place": "the ford"}))
 	for locale: String in ["en", "zh"]:
 		TranslationServer.set_locale(locale)
 		for message: Dictionary in said:

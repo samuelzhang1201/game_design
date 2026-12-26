@@ -55,7 +55,7 @@ func test_a_decree_files_a_letter_with_its_courier_count() -> void:
 	var home := MapManors.home_province(repo, s)
 	assert_eq(m.subject.kind, MapTarget.Kind.PROVINCE)
 	assert_eq(m.subject.code, home, "about the realm's home province")
-	var at := LawSystem.province_px(repo, home)
+	var at := MapManors.province_px(repo, home)
 	assert_eq(Vector2(m.subject.at), Vector2(roundi(at.x), roundi(at.y)),
 		"at its decree point")
 	var last := 0

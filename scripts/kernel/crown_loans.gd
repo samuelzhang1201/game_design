@@ -319,10 +319,10 @@ static func owed_total(state: GameState) -> int:
 ## The month's loans (§6.1, §8 step 5), settled after the crown's dues are in
 ## and before the ministers are paid, in id order:
 ## - two months and one month before its term, the lender writes
-##   (MissiveWriter.loan_due), once each;
+##   (RealmLetters.loan_due), once each;
 ## - at its term the treasury pays what it holds of the repay, never below
 ##   zero, to the lender. Paid whole, the loan closes (settle_good). Short, it
-##   defaults (settle_bad, MissiveWriter.loan_defaulted): a manor the crown
+##   defaults (settle_bad, RealmLetters.loan_defaulted): a manor the crown
 ##   still holds passes to the house that lent on it (only a house takes a
 ##   manor) and the rest is struck out; a town's revenue stays pledged for
 ##   what is left;
@@ -342,7 +342,7 @@ static func settle_month(repo: DataRepository, state: GameState, income: int) ->
 			__fall_due(repo, state, loan.id, lines)
 		elif months <= 2 and loan.warned != months:
 			CrownLoan.edit_of(state, loan.id).warned = months
-			MissiveLog.add(repo, state, MissiveWriter.loan_due(repo, state, loan, months))
+			MissiveLog.add(repo, state, RealmLetters.loan_due(repo, state, loan, months))
 	var debt := owed_total(state)
 	var chaplain := String(state.council.get("chaplain", ""))
 	if debt > 0 and debt > int(repo.bal("loan_church_months")) * income and state.characters.has(chaplain):
@@ -376,7 +376,7 @@ static func __fall_due(repo: DataRepository, state: GameState, id: int, lines: A
 		CrownLoan.strike(state, id)
 	else:
 		taken = loan.security
-	MissiveLog.add(repo, state, MissiveWriter.loan_defaulted(repo, state, loan, paid, taken))
+	MissiveLog.add(repo, state, RealmLetters.loan_defaulted(repo, state, loan, paid, taken))
 	return loan
 
 ## A month of a town's revenue in default: its month of revenue, as far as the treasury

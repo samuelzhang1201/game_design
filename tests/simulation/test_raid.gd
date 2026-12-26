@@ -128,7 +128,7 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 			for m in _state().missives:
 				if m.kind != "rumour":
 					continue
-				for offer in MissiveLog.orders_of(data, _state(), m):
+				for offer in MissiveBoard.orders_of(data, _state(), m):
 					var out: OrderOutcome = session.run(&"try_execute",
 						[offer.request])
 					assert_true(out.ok, str(out.error))

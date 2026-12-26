@@ -258,9 +258,9 @@ static func scout_day(repo: DataRepository, state: GameState) -> void:
 				scout_rows.append({"foe": unit, "unit": String(sighted[unit])})
 			seen_on.sighted(today)
 	if not contact_rows.is_empty():
-		MissiveLog.add(repo, state, MissiveWriter.contact_report(repo, state, contact_rows))
+		MissiveLog.add(repo, state, SightLetters.contact_report(repo, state, contact_rows))
 	if not scout_rows.is_empty():
-		MissiveLog.add(repo, state, MissiveWriter.scout_report(repo, state, scout_rows))
+		MissiveLog.add(repo, state, SightLetters.scout_report(repo, state, scout_rows))
 
 
 ## "About how many": the middle of SpySystem.estimate's span for `v` at

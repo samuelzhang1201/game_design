@@ -178,7 +178,7 @@ func test_nothing_comes_next_for_a_king_who_was_told_nothing() -> void:
 
 
 func test_the_letter_is_about_the_faction() -> void:
-	var letter := MissiveWriter.faction_stage(data, s, PARTY)
+	var letter := RealmLetters.faction_stage(data, s, PARTY)
 	var kept := Missive.from_dict(JSON.parse_string(JSON.stringify(letter.to_dict()))).subject
 	assert_eq([kept.kind, kept.code, kept.at], [MapTarget.Kind.FACTION, PARTY, MapTarget.NOWHERE])
 

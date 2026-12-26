@@ -1,8 +1,8 @@
 class_name Missive
 extends StateRecord
 ## One letter to the crown, an entry of GameState.missives: what it is about, its title and what it
-## says, a fact a line. MissiveWriter and its fellows write letters; MissiveLog files them and is the
-## one that changes a filed letter. Whole numbers and strings only.
+## says, a fact a line. Each subject writes its own letters; MissiveLog files them and is the one that
+## changes a filed letter. Whole numbers and strings only.
 ## A StateRecord (docs/architecture/KERNEL_INTERNALS.md §4): a writer takes one with edit_of.
 ##
 ## A title and a fact's label are messages (letter.title.*, letter.label.*), or a data table's label
@@ -207,7 +207,7 @@ var subject: MapTarget  ## what it is about, and where the map shows it; never c
 var title: Variant = ""
 var facts: Array[Fact] = []
 ## The orders it offers, as they were written, saved as `actions`; never changed. A reader who checks
-## them takes copies (MissiveLog.orders_of).
+## them takes copies (MissiveBoard.orders_of).
 var orders: Array[OrderOffer] = []
 var opened := false  ## the king has had it on his desk
 var seen := false    ## he has seen it in its dialog, not on the board (GameState.missives_seen_id)

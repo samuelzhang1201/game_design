@@ -118,3 +118,12 @@ static func facing_vector(deg: int) -> Vector2:
 static func dist2(a: Vector2i, b: Vector2i) -> int:
 	var d := a - b
 	return d.x * d.x + d.y * d.y
+
+
+## A facing in words for the scroll and the receipts: the compass point and
+## the bearing, a message: 90 -> "S (180°)".
+static func compass_words(deg: int) -> Dictionary:
+	var bearing := posmod(deg + 90, 360)
+	var points := ["n", "ne", "e", "se", "s", "sw", "w", "nw"]
+	var idx := int(round(float(bearing) / 45.0)) % 8
+	return Msg.make("army.facing", {"point": Msg.make("army.compass." + String(points[idx])), "bearing": bearing})

@@ -45,10 +45,10 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
 
   | Subject | What it is |
   |---|---|
-  | plain | values that name no rule |
+  | plain | values that name no rule, and the letters' store. Each subject writes its own letters into it |
   | land, people, realm | the map and its manors; who there is; money, laws, houses, factions, the realms abroad |
   | force, march | units, their men, stores and pay; the ground, the way, the camps, supply |
-  | post | the couriers' ride and the letters' store. What an arriving order does stands with the orders, and each subject writes its own letters |
+  | post | the couriers' ride. What an arriving order does stands with the orders |
   | sight | what the crown sees and knows |
   | battle, siege, regiments | the field; towns; what a regiment does in its day |
   | enemy | what the enemy wants. A battle or a siege is told it, and does not ask |
@@ -542,7 +542,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Enemy | `enemy_ai`, `enemy_targets`, `enemy_host_march`, `enemy_garrison`, `enemy_answer`, `host_sieges` | the raider hosts' minds: modes and orders (a host under a parley's truce is in `TRUCE` until its columns' `let_go_until`); what a host could take and its pick; a host on the ground (meals, stations, deployments); a host that goes on from its town and the garrison it leaves, a host of its own in `ai_hosts` whose `parent` is the host that left it; its key is only a name; what a host does when a column of it is in a field battle (whom it calls, when it draws off, when it is beaten), worked out each day from where everybody stands and kept nowhere; the sieges' day, host by host, then the crown's |
 | Supply | `supply_lines`, `supply_road`, `road_loss` | the lines and their day, a line as it stands and its month to come, what is taken on the way |
 | Intelligence | `intel`, `sighting`, `border_watch` (the Marshal's word that a wave is in the realm), `scouted_on`, `scouted_on`, `spy_system` | what the crown knows; ghosts; spies |
-| Couriers and letters | `courier_system`, `courier`, `courier_order`, `courier_card`, `missive`, `missive_log`, `missive_writer`, `month_letters` (the letters of the month's close), `army_letters`, `weather` | couriers on roads, letters, weather |
+| Couriers and letters | `courier_system`, `courier`, `courier_order`, `courier_card`, `missive`, `missive_log` (the letters' store and the shared way to file one), each subject's own letters (`realm_letters`, `regiment_letters`, `order_letters`, `sight_letters`, `inquiry_letter`, `council_letters`), `missive_writer` (supply, conduct, the battles and the hosts' news), `month_letters` (the letters of the month's close), `army_letters`, `missive_board` (what a letter says and offers on the day the king reads it), `weather` | couriers on roads, letters, weather |
 | War room | `war_room`, `war_draft` (one draft), `war_drafts` (the review and the seal of them all), `war_plans`, `war_front`, `war_sheets`, `war_folio`, `war_ground`, `war_economy`, `war_marks`, `war_piece_slip` | the war room's drafts, plans and readings |
 
 ## 8. Determinism

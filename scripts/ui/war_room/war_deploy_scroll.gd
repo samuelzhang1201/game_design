@@ -135,7 +135,7 @@ static func line_words(data: DataRepository, state: GameState, l: WarDrafts.Line
 	if l.draft.supply_town != "":
 		text += Words.say(data, state, "ui.war.deploy.supplied_from", {"town": l.draft.supply_town})
 	if l.draft.hold != null:
-		text += Words.say(data, state, "ui.war.deploy.then_hold", {"facing": WarFront.compass_words(l.draft.hold.facing)})
+		text += Words.say(data, state, "ui.war.deploy.then_hold", {"facing": MapCoords.compass_words(l.draft.hold.facing)})
 	return text
 
 

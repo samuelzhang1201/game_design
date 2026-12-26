@@ -19,8 +19,8 @@ const SUBJECTS: Dictionary[String, Array] = {
 	# plain values that name no rule of a subject
 	"plain": [
 		"AzgaarJson", "BattleMapView", "BattleView", "CourtAnswer", "DayReply", "DecisionView", "FactCard",
-		"LedgerLink", "LedgerPicture", "LineCard", "ManorBar", "ManorFigure", "MonthYield", "NameForge",
-		"OrderQuote", "PrisonerView", "Progress", "TaskCoverage", "TaskView",
+		"LedgerLink", "LedgerPicture", "LineCard", "ManorBar", "ManorFigure", "MissiveLog", "MonthYield",
+		"NameForge", "OrderQuote", "PrisonerView", "Progress", "TaskCoverage", "TaskView",
 	],
 	# the map, its manors, weather and works
 	"land": [
@@ -36,7 +36,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	# money, laws, houses, factions, the realms abroad
 	"realm": [
 		"CrownLoans", "DevelopmentSystem", "FactionSystem", "ForeignCourts", "HouseContract", "LawEffects",
-		"LawSystem", "MarketSystem", "Purses", "RealmEconomy", "TownStores", "WorldLedger",
+		"LawSystem", "MarketSystem", "Purses", "RealmEconomy", "RealmLetters", "TownStores", "WorldLedger",
 	],
 	# units, their men, stores and pay
 	"force": [
@@ -51,11 +51,11 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# the couriers' ride and the letters' store
 	"post": [
-		"CourierSystem", "MarchLoad", "MissiveLog",
+		"CourierSystem", "MarchLoad",
 	],
 	# what the crown sees and knows
 	"sight": [
-		"Inquiries", "Intel", "KnownStrength", "ManorBars", "MapTargets", "Sight", "SpySystem",
+		"Intel", "KnownStrength", "ManorBars", "MapTargets", "Sight", "SightLetters", "SpySystem",
 	],
 	# the field, and what a commander makes of a fight
 	"battle": [
@@ -72,7 +72,8 @@ const SUBJECTS: Dictionary[String, Array] = {
 	# what a regiment does in its day: marches, tasks, raising, going home
 	"regiments": [
 		"ArmyConduct", "ArmyGroups", "ArmyMarch", "ArmyTasks", "HouseLevies", "HouseSummons", "HouseWayHome",
-		"MilitaryReorganization", "PrisonerCommunications", "PrisonerDisposition", "RecruitmentSystem", "UnitGait",
+		"MilitaryReorganization", "OrderLetters", "PrisonerCommunications", "PrisonerDisposition",
+		"RecruitmentSystem", "RegimentLetters", "UnitGait",
 	],
 	# what the enemy wants and does
 	"enemy": [
@@ -80,8 +81,9 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# the story, the events, the council's own affairs
 	"council": [
-		"Bond", "ChapterArcs", "ChapterCards", "ConcernScanner", "CouncilDebates", "CouncilSeats", "CourtTies",
-		"EventEffects", "EventSystem", "FactionOrders", "OrderCosts", "TriggerDsl", "WarBeats",
+		"Bond", "ChapterArcs", "ChapterCards", "ConcernScanner", "CouncilDebates", "CouncilLetters", "CouncilSeats",
+		"CourtTies", "EventEffects", "EventSystem", "FactionOrders", "Inquiries", "InquiryLetter", "OrderCosts",
+		"TriggerDsl", "WarBeats",
 	],
 	# orders and their checks
 	"orders": [
@@ -90,7 +92,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# the letters written for the king
 	"letters": [
-		"ArmyLetters", "BattleLetters", "BattlePresentation", "InquiryLetter", "MissiveWriter", "MonthLetters",
+		"ArmyLetters", "BattleLetters", "BattlePresentation", "MissiveBoard", "MissiveWriter", "MonthLetters",
 	],
 	# what a page or a card shows
 	"pages": [
@@ -107,8 +109,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 const LEFT: Array[String] = [
 	"ArmyMarch -> WarDrafts",
 	"ArmyPay -> HouseLevies",
-	"ArmyPay -> MissiveLog",
-	"ArmyPay -> MissiveWriter",
+	"ArmyPay -> RegimentLetters",
 	"ArmyRoute -> ArmyMarch",
 	"BattleContacts -> SiegeStorm",
 	"BattleContacts -> SiegeSystem",
@@ -117,11 +118,8 @@ const LEFT: Array[String] = [
 	"BattleStrength -> SiegeSystem",
 	"BattleStrength -> SiegeTactics",
 	"BattleSystem -> MilitaryReorganization",
-	"Bond -> MissiveWriter",
-	"BorderWatch -> MissiveWriter",
 	"CampSystem -> SiegeSystem",
 	"ConcernScanner -> TickEngine",
-	"CouncilDebates -> MissiveWriter",
 	"CourierSystem -> ArmyMarch",
 	"CourierSystem -> ArmyTasks",
 	"CourierSystem -> BattleEvents",
@@ -129,38 +127,24 @@ const LEFT: Array[String] = [
 	"CourierSystem -> BattleOrders",
 	"CourierSystem -> BattleTaskSystem",
 	"CourierSystem -> HouseSummons",
-	"CourierSystem -> MissiveWriter",
+	"CourierSystem -> OrderLetters",
 	"CourierSystem -> PrisonerCommunications",
 	"CourierSystem -> SpySystem",
-	"CourtTies -> MissiveWriter",
-	"CrownLoans -> MissiveLog",
-	"CrownLoans -> MissiveWriter",
 	"DevelopmentSystem -> Units",
-	"EnemyAi -> MissiveWriter",
 	"EventEffects -> ActionSystem",
 	"FactionSystem -> ArmySystem",
 	"FactionSystem -> EventEffects",
 	"FactionSystem -> HouseLevies",
-	"FactionSystem -> MissiveLog",
-	"FactionSystem -> MissiveWriter",
 	"FactionSystem -> TriggerDsl",
 	"FamilyLosses -> BattleOrders",
 	"ForeignCourts -> ArmySystem",
-	"ForeignCourts -> MissiveLog",
-	"ForeignCourts -> MissiveWriter",
 	"ForeignCourts -> Units",
 	"Hazards -> ArmySystem",
 	"Hazards -> Intel",
 	"Hazards -> MilitaryRoster",
 	"Hazards -> Units",
 	"HouseContract -> ArmySystem",
-	"HouseContract -> MissiveLog",
 	"HouseContract -> Units",
-	"HouseLevies -> MissiveWriter",
-	"HouseSummons -> MissiveWriter",
-	"HouseWayHome -> MissiveWriter",
-	"Inquiries -> FactionOrders",
-	"Inquiries -> InquiryLetter",
 	"KingSystem -> HouseLevies",
 	"KnownStrength -> BattlePresentation",
 	"LawEffects -> ArmySystem",
@@ -168,8 +152,6 @@ const LEFT: Array[String] = [
 	"LawSystem -> ArmySeats",
 	"LawSystem -> BattleRules",
 	"LawSystem -> CourierSystem",
-	"LawSystem -> MissiveLog",
-	"LawSystem -> MissiveWriter",
 	"LawSystem -> Units",
 	"LedgerResolvers -> TickEngine",
 	"ManorBuildings -> RealmEconomy",
@@ -177,17 +159,9 @@ const LEFT: Array[String] = [
 	"MapManors -> RealmEconomy",
 	"MapManors -> WorldLedger",
 	"MarchClearance -> BattleWayRound",
-	"MissiveLog -> ActionSystem",
-	"MissiveLog -> ArmyLetters",
-	"MissiveLog -> Bond",
-	"MissiveLog -> CouncilDebates",
-	"MissiveLog -> FactionOrders",
-	"MissiveLog -> Inquiries",
 	"MissiveWriter -> BattleEnvoysView",
 	"PrisonerSystem -> BattleRules",
-	"RecruitmentSystem -> MissiveWriter",
 	"RoadGraph -> MarchPath",
-	"Sight -> MissiveWriter",
 	"StoryPeople -> TriggerDsl",
 	"SupplyLines -> CourierSystem",
 	"SupplyLines -> HouseLevies",

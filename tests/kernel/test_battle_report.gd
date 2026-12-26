@@ -372,7 +372,7 @@ func test_a_regiment_that_leaves_is_named_with_why() -> void:
 	for l: Dictionary in round_ev["left"]:
 		assert_string_contains(text, Units.label_of(repo, String(l["code"]), s))
 		assert_eq(String(l["why"]), "broken")
-		assert_string_contains(text, Words.text(repo, null, MissiveWriter.letter_words("battle_left_broken",
+		assert_string_contains(text, Words.text(repo, null, MissiveLog.letter_words("battle_left_broken",
 			{"unit": Units.label_of(repo, String(l["code"]), s)})))
 	assert_false(text.contains("[missing template"), text)
 
@@ -487,13 +487,13 @@ func _ending_text(rout: String) -> Array:
 func test_the_ending_is_told_from_the_players_side() -> void:
 	# the attacker (the foe) routs: we hold the field
 	var won := _ending_text("attacker")
-	var want_won := Words.text(repo, null, MissiveWriter.letter_words("battle_end_won", {"place": won[1], "rounds": won[2]}))
+	var want_won := Words.text(repo, null, MissiveLog.letter_words("battle_end_won", {"place": won[1], "rounds": won[2]}))
 	assert_string_contains(String(won[0]), want_won)
-	assert_false(String(won[0]).contains(Words.text(repo, null, MissiveWriter.letter_words("battle_end_lost",
+	assert_false(String(won[0]).contains(Words.text(repo, null, MissiveLog.letter_words("battle_end_lost",
 		{"place": won[1], "rounds": won[2]}))))
 	# the defender (us) routs: the foe holds the field
 	var lost := _ending_text("defender")
-	var want_lost := Words.text(repo, null, MissiveWriter.letter_words("battle_end_lost", {"place": lost[1], "rounds": lost[2]}))
+	var want_lost := Words.text(repo, null, MissiveLog.letter_words("battle_end_lost", {"place": lost[1], "rounds": lost[2]}))
 	assert_string_contains(String(lost[0]), want_lost)
 	assert_ne(want_won, want_lost, "told differently")
 	assert_false(want_won.contains("{") or want_lost.contains("{"))
