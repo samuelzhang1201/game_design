@@ -144,7 +144,7 @@ Full design in `ECONOMY_SYSTEM.md`. A faction lives on its houses' money and men
 - **CS-5.3** Counters: `FACTION_NEGOTIATE`, `FACTION_SPLIT`, `CHARACTER_REWARD/PUNISH/CONFIDE`, concessions.
 - **CS-5.4** Stage-3 obstruction gets loud, explicit in-fiction signalling.
 
-*Status: built for Tomas's faction, founded by C0-20: CS-5.1 and CS-5.2 (`FactionSystem`, #1120), CS-5.4 (#1132), CS-5.3 (`FactionOrders`, #1238; `CHARACTER_REWARD` / `_PUNISH` / `_CONFIDE`), and the faction's page (`FactionCards`, #1246). `CHARACTER_PUNISH` is a reprimand, a cell or exile, and `CHARACTER_FREE` opens the cell (`Punishments`). Not built: factions that form by themselves (#1247).*
+*Status: built for Tomas's faction, founded by C0-20, and for those that form by themselves out of the king's decisions (`FactionFounding`, #1247), as far as obstruction: CS-5.1 and CS-5.2 (`FactionSystem`, #1120), CS-5.4 (#1132), CS-5.3 (`FactionOrders`, #1238; `CHARACTER_REWARD` / `_PUNISH` / `_CONFIDE`), and the faction's page (`FactionCards`, #1246). `CHARACTER_PUNISH` is a reprimand, a cell or exile, and `CHARACTER_FREE` opens the cell (`Punishments`).*
 
 ### Credit and diplomacy (after Step 5)
 

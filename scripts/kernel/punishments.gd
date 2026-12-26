@@ -167,7 +167,7 @@ static func __remove(repo: DataRepository, state: GameState, who: String, why: D
 	if not home.is_ok():
 		push_error("Punishments: %s" % [home.error])
 	for faction in FactionSystem.all_of(state, who):
-		if repo.factions[faction].leader == who:
+		if FactionSystem.leader_of(repo, state, faction) == who:
 			FactionSystem.end(repo, state, faction, Msg.make("faction.reason.leaderless"))
 		else:
 			FactionSystem.leave(repo, state, faction, who, Msg.make("faction.reason.gone"))

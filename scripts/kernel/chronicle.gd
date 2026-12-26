@@ -134,7 +134,7 @@ static func __of_faction(repo: DataRepository, state: GameState, faction: String
 	for line: Dictionary in FactionCourse.known_log(repo, state, faction):
 		match String(line["kind"]):
 			"join", "leave", "found":
-				if String(line["who"]) != repo.factions[faction].leader:   # it is his from the first
+				if String(line["who"]) != FactionSystem.leader_of(repo, state, faction):   # it is his from the first
 					out.append(Move.new(int(line["tick"]), FactionCards.log_line(line)))
 			"commit":
 				var once := [line["tick"], line["reason"]]

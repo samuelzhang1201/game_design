@@ -15,8 +15,9 @@ static func card(repo: DataRepository, state: GameState, faction: String) -> Fac
 		return null
 	var rule := repo.factions[faction]
 	var title := Msg.make("card.faction", {"faction": rule.named()})
-	var page := FactCard.new("faction", faction, title, repo.resolve_realm("player_realm"), rule.label)
-	page.house = (state.characters[rule.leader] as Character).family_name
+	var leader: Character = state.characters[FactionSystem.leader_of(repo, state, faction)]
+	var page := FactCard.new("faction", faction, title, repo.resolve_realm("player_realm"), leader.display_name)
+	page.house = leader.family_name
 	page.ask = Msg.make("card.ask.what_known", {"name": title})
 	if FactionSystem.stands(state, faction):
 		__say_standing(page, repo, state)
@@ -65,7 +66,7 @@ static func __strength(repo: DataRepository, state: GameState, faction: String) 
 ## The members the king sees: the leader, then those who bring most as far as they will go.
 static func __by_weight(repo: DataRepository, state: GameState, faction: String) -> Array:
 	var f := state.factions[faction]
-	var leader := repo.factions[faction].leader
+	var leader := FactionSystem.leader_of(repo, state, faction)
 	var ids: Array = f.member_ids().filter(func(who: String) -> bool: return not f.members[who].hidden)
 	var brings := {}
 	for who: String in ids:
@@ -78,7 +79,7 @@ static func __by_weight(repo: DataRepository, state: GameState, faction: String)
 
 ## How far he will go, where that is heading, and the two feelings that move it.
 static func __member(repo: DataRepository, state: GameState, faction: String, who: String) -> Dictionary:
-	var leader := repo.factions[faction].leader
+	var leader := FactionSystem.leader_of(repo, state, faction)
 	var goes := state.factions[faction].members[who].commitment
 	var resolve := FactionSystem.resolve_of(state, who, leader)
 	var said := {"character": who, "goes": Msg.make(__band(repo, goes)),

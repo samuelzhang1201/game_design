@@ -60,6 +60,14 @@ faction_join_commitment,40,the commitment a person drawn in begins with
 faction_leave_commitment,25,a member below this leaves; the leader never does
 faction_join_max_loyalty,45,only a person of at most this loyalty is drawn in
 faction_join_min_ambition,45,only a person of at least this ambition is drawn in
+grievance_months,12,how many months back a minister counts what the king's decisions did to him on one axis (Grievances)
+grievance_max_opinion,0,nobody whose opinion of the king is above this stands up for a grievance
+grievance_lean,20,somebody without a seat shares a grievance only if his own views lie that way by so much
+faction_found_from_tick,17,no faction forms by itself before this month: its petition would come among the scenes of the Duke's party
+faction_found_max_loyalty,50,only a minister of at most this loyalty founds a faction by himself (FactionFounding)
+faction_found_min_ambition,45,only a minister of at least this ambition does
+faction_found_commitment,55,how far those who found one will go for it at first
+faction_found_peace_opinion,15,a faction that formed by itself is over when its leader thinks this well of the king
 faction_men_per_point,400,a member's house adds a point of weight for so many living men of its regiments
 faction_title_family,3,the weight of a title: a person of the king's family
 faction_title_relative,4,the weight of a title: a person of the king's blood

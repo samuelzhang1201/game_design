@@ -156,13 +156,19 @@ static func waiting(report: TickReport, state: GameState, data: DataRepository) 
 static func event_presenter(state: GameState, data: DataRepository) -> String:
 	return presenter_of(state.pending_event, state, data)
 
-## The councillor who brings `event`: the holder of event_presenters.csv's seat for
+## The councillor who brings `event`: for the petition of a faction that formed by itself its leader, while
+## he has a seat; else the holder of event_presenters.csv's seat for
 ## the event's id, else for its category; failing that (a seat empty, an event the
 ## table does not name) the holder of the first council_seats.csv seat with
 ## `presents_events` 1. "" for no event or nobody to bring it.
 static func presenter_of(event: PendingEvent, state: GameState, data: DataRepository) -> String:
 	if event == null:
 		return ""
+	var party := FactionSystem.brought_by(data, event.event_id)
+	if party != "" and state.factions.has(party):
+		var leader := FactionSystem.leader_of(data, state, party)
+		if leader in state.council.values():
+			return leader
 	var known: StoryEvent = data.events_by_id.get(event.event_id)
 	var category := known.category if known != null else ""
 	for key in [event.event_id, category]:

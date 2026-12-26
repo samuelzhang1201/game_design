@@ -156,3 +156,11 @@ c0_br_close_west,5,always,c0_40wn,0
 c0_br_close_north,1,flag=north_acknowledged,c0_40np,0
 c0_br_close_north,2,flag=emperor_answered,c0_40ne,0
 c0_br_close_north,3,always,c0_40ns,0
+ev_37,1,faction>=war_weary:grumbling&!law=guild_charter:granted,ev_37,0
+ev_37,2,always,,0
+ev_38,1,faction>=crown_rights:grumbling&!law>=justice_severity:4,ev_38,0
+ev_38,2,always,,0
+ev_40,1,faction>=old_liberties:grumbling&law>=justice_severity:3,ev_40,0
+ev_40,2,always,,0
+ev_39,1,faction>=lords_burden:grumbling&law>=tariff_rate:2,ev_39,0
+ev_39,2,always,,0

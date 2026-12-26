@@ -28,7 +28,9 @@ static func stand(repo: DataRepository, state: GameState, id: String) -> void:
 		var nobles := state.characters.keys().filter(func(who: String) -> bool:
 			return state.characters[who].category == "noble" and not Character.LEFT_COURT in state.characters[who].flags)
 		state.factions.erase(faction)
-		FactionSystem.found(repo, state, faction, "petition", 60, nobles)
+		var ministers: Array = state.council.values()
+		ministers.sort()
+		FactionSystem.found(repo, state, faction, "petition", 60, nobles, ministers[0])   # who leads one that forms by itself
 	for row in repo.event_choices_all():
 		if row.event_id == id:
 			for op: String in row.effects.split(";", false):

@@ -29,3 +29,7 @@ ev_27,realm,flag=dev_chivalry_up_3,50,999,1,template,event_ev_27
 ev_28,realm,flag=dev_chivalry_down_1,50,999,1,template,event_ev_28
 ev_29,realm,flag=dev_foreign_neighbor_realm_renaissance_up_1,50,999,1,template,event_ev_29
 ev_30,realm,flag=dev_foreign_raider_realm_chivalry_up_1,50,999,1,template,event_ev_30
+ev_37,court,never,1,999,1,template,event_ev_37
+ev_38,court,never,1,999,1,template,event_ev_38
+ev_39,court,never,1,999,1,template,event_ev_39
+ev_40,court,never,1,999,1,template,event_ev_40
