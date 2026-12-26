@@ -138,6 +138,7 @@ func params_of(code: String, state: GameState) -> Dictionary:
 		"RECRUIT_COURTIER":
 			var asked: SeatCandidate = of(repo.candidates)
 			return {"seat": asked.seat, "candidate": asked.candidate}
+		"CHARACTER_PUNISH": return {"mode": of(Punishments.MODES)}
 		"BUILD_ECONOMIC": return {"project": of(["granary", "road"])}
 		"WORKSHOP_RATE": return {"cell": cell, "rate": of(WorkshopSystem.rates(repo))}
 		"MANOR_FOCUS": return {"cell": cell, "focus": of(repo.manor_focus.keys())}

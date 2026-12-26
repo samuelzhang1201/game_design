@@ -8,6 +8,7 @@ extends RefCounted
 
 const LEADERS_TIE := 50.0      # a leader stands by himself
 const ALL := "all"
+const __KING := "you"
 
 
 ## Founds `faction` at `stage` with its leader and `members` (ids; a leading "?"
@@ -160,16 +161,27 @@ static func is_beat(repo: DataRepository, event_id: String) -> bool:
 
 ## How far `who` would go against the king beside `leader`, 0..100: half way for
 ## one who has no feeling about either, more for a grievance against the king and
-## for a tie to the leader. Commitment moves toward it.
+## for a tie to the leader. Commitment moves toward it. One who has a feud with the king thinks no
+## better of him than that, whatever he has been given since.
 static func resolve_of(state: GameState, who: String, leader: String) -> int:
 	var tie := LEADERS_TIE if who == leader else Tie.feeling(state, who, leader)
-	return clampi(50 + roundi((tie - float((state.characters[who] as Character).opinion)) / 2.0), 0, 100)
+	var regard := float((state.characters[who] as Character).opinion)
+	var to_the_king := Tie.edge(state, who, __KING)
+	if to_the_king != null and to_the_king.type == Tie.FEUD:
+		regard = minf(regard, to_the_king.sentiment)
+	return clampi(50 + roundi((tie - regard) / 2.0), 0, 100)
 
 
 ## Whether `who` is a person of the state, alive and not gone from the court.
 static func at_court(state: GameState, who: String) -> bool:
 	return state.characters.has(who) and not Character.LEFT_COURT in (state.characters[who] as Character).flags \
 		and not MilitaryIndex.is_dead(state, who)
+
+
+## Whether `who` is one of the king's own people within his reach: of his realm, at his court.
+static func at_kings_court(repo: DataRepository, state: GameState, who: String) -> bool:
+	return who != __KING and at_court(state, who) \
+		and (state.characters[who] as Character).kingdom == repo.resolve_realm("player_realm")
 
 
 ## Whether `who` may stand with a faction: a person at court, or one who left it to do so.

@@ -178,6 +178,9 @@ msgstr "指挥官应召入议事会任职"
 msgid "army.personnel.desertion"
 msgstr "逃亡为民：{regiment}"
 
+msgid "army.personnel.exiled"
+msgstr "国王下令将其流放"
+
 msgid "army.personnel.forage_harassment"
 msgstr "就地征粮遭袭扰：{regiment}"
 
@@ -186,6 +189,9 @@ msgstr "{character}在交出兵器之前脱身了。"
 
 msgid "army.personnel.hazard_wounds"
 msgstr "灾患致伤：{hazard}"
+
+msgid "army.personnel.imprisoned"
+msgstr "国王下令将其关入牢房"
 
 msgid "army.personnel.migration_appointed"
 msgstr "存档迁移时任命统领幸存人员"
@@ -1554,6 +1560,9 @@ msgstr "买下 — 从国库支付 {gold} 金"
 msgid "card.order.demolish"
 msgstr "拆除{building} — 收回 {civil} 民用物资"
 
+msgid "card.order.exile"
+msgstr "流放"
+
 msgid "card.order.faction_all"
 msgstr "全部答应——{law_label_upper}：{value_word_upper}"
 
@@ -1563,8 +1572,14 @@ msgstr "各让一步——{law_label_upper}：{value_word_upper}"
 msgid "card.order.faction_split"
 msgstr "收买{character_upper}：{gold} 金"
 
+msgid "card.order.free"
+msgstr "释放"
+
 msgid "card.order.hurry"
 msgstr "加急{building_upper} — {gold} 金"
+
+msgid "card.order.imprison"
+msgstr "关进牢房"
 
 msgid "card.order.inquiry"
 msgstr "命密探总管调查{character_upper}"
@@ -2487,6 +2502,24 @@ msgstr "她行的是军官的礼，不是女儿的礼。元帅事后对你说，
 
 msgid "council.template.event_c0_22_west.any.0.text"
 msgstr "等他们来的时候，她跟着你念了一遍，好把这句话记准。那片边疆是 Edgar 勋爵的，还没到晚饭时候，他就已经听说了。第二天早上，天还没亮，她已经在校场上了。"
+
+msgid "council.template.event_c0_22e_bag.any.0.text"
+msgstr "四十三年，Nora 说。总管把绳子系好。等你回头找公主，她已经下去办靴子的事了。"
+
+msgid "council.template.event_c0_22e_seal.any.0.text"
+msgstr "总管把蜡化开。Nora 用一根绳把母亲的戒指挂在脖子上，她把戒指举在那个空处上方，一直举到勺子里的蜡都暗了下去。然后她又把戒指收了起来。她说，他们当年不肯盖，总有他们的道理；不知道是什么道理，她不会往上面盖印。"
+
+msgid "council.template.event_c0_22e_write.any.0.text"
+msgstr "回信过了三个星期才到，写了两页，十分客气。信里祝你安好，也盼着公主好好吃饭。关于让位书，一个字也没有提，连你问过也没有提。信上盖着 O-kala 家族的印，印得清清楚楚。"
+
+msgid "council.template.event_c0_22w_pay.any.0.text"
+msgstr "她把它记在历年那些的下面，照旧，写完对着这两个字皱了皱眉。天还没亮，车就走了。赶车的人回来，她问那边是怎么收下的。他说他们很高兴，照旧。"
+
+msgid "council.template.event_c0_22w_send.any.0.text"
+msgstr "一个书记官跟着车去了，九天后回来，着了凉。他说，那是座小修道院，墙倒是修得很好。老院长给他喝了汤，还感谢了王室的蜡。他问这些蜡是做什么用的，院长说，做蜡烛。"
+
+msgid "council.template.event_c0_22w_strike.any.0.text"
+msgstr "她画了一道线把它划掉，那是整本账里最直的一道线。一个月后她告诉你，没有人写信来抱怨。她的口气不像在报喜。不知哪里的一座修道院少了四十磅蜡，却宁可不提。"
 
 msgid "council.template.event_c0_23_grant.any.0.text"
 msgstr "Corina 夫人向你道谢，好像这主意是你自己想出来的。总管开始算这一下要少收多少，算到一半停了，把石板翻了过去。站在你面前的人里，只有你兄长露出失望的神色，而且一闪就没了。"
@@ -3514,11 +3547,14 @@ msgstr "已聘请测量师和石匠，工程开始。"
 msgid "council.template.outcome_character_confide.any.0.text"
 msgstr "你们私下交谈；议会其他人装作没有看见。"
 
+msgid "council.template.outcome_character_free.any.0.text"
+msgstr "关了一阵子的门打开了，楼梯上的人谁也没有说话。"
+
 msgid "council.template.outcome_character_investigate.any.0.text"
 msgstr "一个名字写在纸条上，看过一遍，就扔进了火里。"
 
 msgid "council.template.outcome_character_punish.any.0.text"
-msgstr "斥责当着满朝落下。"
+msgstr "不到天黑，整个宫廷都听说了。"
 
 msgid "council.template.outcome_character_reward.any.0.text"
 msgstr "宫廷仔细记下了你的恩宠。"
@@ -4227,6 +4263,9 @@ msgstr "兴建公共工程"
 msgid "data.action.character_confide.label"
 msgstr "向廷臣吐露心事"
 
+msgid "data.action.character_free.label"
+msgstr "释放囚犯"
+
 msgid "data.action.character_investigate.label"
 msgstr "调查廷臣"
 
@@ -4361,6 +4400,42 @@ msgstr "议定或停止对外国的贡金"
 
 msgid "data.action.workshop_rate.label"
 msgstr "设定军工作坊的开工率"
+
+msgid "data.arc_stage.half_brother.1.reason"
+msgstr "国王听说 Tomas 公爵有几个爱议论的朋友"
+
+msgid "data.arc_stage.half_brother.2.reason"
+msgstr "公爵的朋友公开提出了要求"
+
+msgid "data.arc_stage.half_brother.3.reason"
+msgstr "站在公爵一边的领主们挡了王室的路"
+
+msgid "data.arc_stage.half_brother.4.reason"
+msgstr "国王查出了针对他的图谋"
+
+msgid "data.arc_stage.half_brother.5.reason"
+msgstr "国王查出了针对他的图谋"
+
+msgid "data.arc_stage.half_brother.6.reason"
+msgstr "公爵一派起兵了"
+
+msgid "data.arc_stage.hungry_crowd.1.reason"
+msgstr "收获之前，谷地来要粮"
+
+msgid "data.arc_stage.hungry_crowd.2.reason"
+msgstr "收获之前，储备又一次见底"
+
+msgid "data.arc_stage.hungry_crowd.3.reason"
+msgstr "布道传进了集镇"
+
+msgid "data.arc_stage.spears.1.reason"
+msgstr "骑兵越过了西部边境"
+
+msgid "data.arc_stage.spears.2.reason"
+msgstr "密探总管数清了边境外的帐篷"
+
+msgid "data.arc_stage.spears.3.reason"
+msgstr "一支大军越过了西部边境"
 
 msgid "data.army_order.army_march.hint"
 msgstr "然后在地图上点击目的地"
@@ -4685,6 +4760,9 @@ msgstr "地势"
 
 msgid "data.card_section.holding.label"
 msgstr "归属"
+
+msgid "data.card_section.in_cells.label"
+msgstr "你关押的人"
 
 msgid "data.card_section.intel.label"
 msgstr "已知情报"
@@ -5947,7 +6025,7 @@ msgid "data.chapter_choice.c0_20k.keep_him.label"
 msgstr "锁起来——他的椅子照旧"
 
 msgid "data.chapter_choice.c0_20k.take_him.effects.1"
-msgstr "因那把刀从自己的椅子上被带走"
+msgstr "因为那把刀，在自己的座位上被带走"
 
 msgid "data.chapter_choice.c0_20k.take_him.effects.2"
 msgstr "王室凭自己的证据拿下了一名大臣"
@@ -5956,10 +6034,10 @@ msgid "data.chapter_choice.c0_20k.take_him.effects.3"
 msgstr "首相从自己的椅子上被带走"
 
 msgid "data.chapter_choice.c0_20k.take_him.effects.4"
-msgstr "因那把刀从自己的椅子上被带走"
+msgstr "因为那把刀，在自己的座位上被带走"
 
 msgid "data.chapter_choice.c0_20k.take_him.effects.6"
-msgstr "因那把刀从自己的椅子上被带走"
+msgstr "因为那把刀，在自己的座位上被带走"
 
 msgid "data.chapter_choice.c0_20k.take_him.label"
 msgstr "今晚就把他从椅子上带走"
@@ -6176,6 +6254,51 @@ msgstr "一个十九岁的姑娘压在 Harrow 家族的边疆之上"
 
 msgid "data.chapter_choice.c0_22.west.label"
 msgstr "西境——等他们来的时候，那里的军团归你"
+
+msgid "data.chapter_choice.c0_22e.bag.effects.1"
+msgstr "她的问题跟让位书一起收回了袋子"
+
+msgid "data.chapter_choice.c0_22e.bag.label"
+msgstr "收回袋子里去。都四十年了"
+
+msgid "data.chapter_choice.c0_22e.seal.effects.1"
+msgstr "请她以母亲的名义盖印"
+
+msgid "data.chapter_choice.c0_22e.seal.label"
+msgstr "Nora，你也是 O-kala 家族的女儿，替他们盖上吧"
+
+msgid "data.chapter_choice.c0_22e.write.effects.1"
+msgstr "他替她去问了她母亲的家族"
+
+msgid "data.chapter_choice.c0_22e.write.label"
+msgstr "写信去问 O-kala 家族"
+
+msgid "data.chapter_choice.c0_22w.pay.effects.0"
+msgstr "给一座修道院的四十磅蜡"
+
+msgid "data.chapter_choice.c0_22w.pay.effects.2"
+msgstr "给修士的旧例保留了下来"
+
+msgid "data.chapter_choice.c0_22w.pay.label"
+msgstr "付，照旧"
+
+msgid "data.chapter_choice.c0_22w.send.effects.0"
+msgstr "给一座修道院的四十磅蜡"
+
+msgid "data.chapter_choice.c0_22w.send.effects.2"
+msgstr "国王也想知道"
+
+msgid "data.chapter_choice.c0_22w.send.label"
+msgstr "付，再派个人跟车去看看"
+
+msgid "data.chapter_choice.c0_22w.strike.effects.1"
+msgstr "一笔谁也说不清的账划掉了"
+
+msgid "data.chapter_choice.c0_22w.strike.effects.2"
+msgstr "一座修道院没了蜡"
+
+msgid "data.chapter_choice.c0_22w.strike.label"
+msgstr "划掉这一笔"
 
 msgid "data.chapter_choice.c0_23.grant.effects.0"
 msgstr "请愿书是她写的"
@@ -12165,6 +12288,357 @@ msgstr "情报"
 msgid "data.ledger_lens.war.label"
 msgstr "战争"
 
+msgid "data.ledger_link.acquaintance.verb"
+msgstr "相识"
+
+msgid "data.ledger_link.acquaintance.verb_other"
+msgstr "与{other}相识"
+
+msgid "data.ledger_link.admires.verb"
+msgstr "心怀仰慕"
+
+msgid "data.ledger_link.admires.verb_other"
+msgstr "仰慕{other}"
+
+msgid "data.ledger_link.ally.verb"
+msgstr "盟友"
+
+msgid "data.ledger_link.ally.verb_other"
+msgstr "与{other}结盟"
+
+msgid "data.ledger_link.attacks.planned_note"
+msgstr "开战后显现"
+
+msgid "data.ledger_link.attacks.verb"
+msgstr "进攻"
+
+msgid "data.ledger_link.attacks.verb_other"
+msgstr "进攻{other}"
+
+msgid "data.ledger_link.based_in.verb"
+msgstr "驻扎于此"
+
+msgid "data.ledger_link.based_in.verb_other"
+msgstr "驻扎在{other}"
+
+msgid "data.ledger_link.builds.verb"
+msgstr "修建"
+
+msgid "data.ledger_link.builds.verb_other"
+msgstr "修建{other}"
+
+msgid "data.ledger_link.carries.verb"
+msgstr "前来传令"
+
+msgid "data.ledger_link.carries.verb_other"
+msgstr "向{other}传令"
+
+msgid "data.ledger_link.commands.planned_note"
+msgstr "开战后显现：每个军团各有统领"
+
+msgid "data.ledger_link.commands.verb"
+msgstr "统领"
+
+msgid "data.ledger_link.commands.verb_other"
+msgstr "统领{other}"
+
+msgid "data.ledger_link.consumes.verb"
+msgstr "消耗"
+
+msgid "data.ledger_link.consumes.verb_other"
+msgstr "消耗{other}"
+
+msgid "data.ledger_link.consumes_strategic.verb"
+msgstr "消耗"
+
+msgid "data.ledger_link.consumes_strategic.verb_other"
+msgstr "消耗{other}"
+
+msgid "data.ledger_link.contradicts.planned_note"
+msgstr "待各方说法可以不一后显现"
+
+msgid "data.ledger_link.contradicts.verb"
+msgstr "说法相左"
+
+msgid "data.ledger_link.contradicts.verb_other"
+msgstr "与{other}说法相左"
+
+msgid "data.ledger_link.converts_in.verb"
+msgstr "供应"
+
+msgid "data.ledger_link.converts_in.verb_other"
+msgstr "供应{other}"
+
+msgid "data.ledger_link.converts_out.verb"
+msgstr "制造"
+
+msgid "data.ledger_link.converts_out.verb_other"
+msgstr "制造{other}"
+
+msgid "data.ledger_link.describes_manor.verb"
+msgstr "述及此地"
+
+msgid "data.ledger_link.describes_manor.verb_other"
+msgstr "述及{other}"
+
+msgid "data.ledger_link.describes_province.verb"
+msgstr "述及此地"
+
+msgid "data.ledger_link.describes_province.verb_other"
+msgstr "述及{other}"
+
+msgid "data.ledger_link.describes_regiment.verb"
+msgstr "述及此军团"
+
+msgid "data.ledger_link.describes_regiment.verb_other"
+msgstr "述及{other}"
+
+msgid "data.ledger_link.describes_town.verb"
+msgstr "述及此地"
+
+msgid "data.ledger_link.describes_town.verb_other"
+msgstr "述及{other}"
+
+msgid "data.ledger_link.dispatches.verb"
+msgstr "发运物资"
+
+msgid "data.ledger_link.dispatches.verb_other"
+msgstr "向{other}发运物资"
+
+msgid "data.ledger_link.envoy.verb"
+msgstr "派来的使节"
+
+msgid "data.ledger_link.envoy.verb_other"
+msgstr "是派往{other}的使节"
+
+msgid "data.ledger_link.faction_governs.planned_note"
+msgstr "待派系出现后显现"
+
+msgid "data.ledger_link.faction_governs.verb"
+msgstr "掌管"
+
+msgid "data.ledger_link.faction_governs.verb_other"
+msgstr "掌管{other}"
+
+msgid "data.ledger_link.friend.verb"
+msgstr "朋友"
+
+msgid "data.ledger_link.friend.verb_other"
+msgstr "是{other}的朋友"
+
+msgid "data.ledger_link.garrisons.verb"
+msgstr "驻防此城"
+
+msgid "data.ledger_link.garrisons.verb_other"
+msgstr "驻防{other}"
+
+msgid "data.ledger_link.governs.verb"
+msgstr "掌管"
+
+msgid "data.ledger_link.governs.verb_other"
+msgstr "掌管{other}"
+
+msgid "data.ledger_link.governs_supply.verb"
+msgstr "掌管"
+
+msgid "data.ledger_link.governs_supply.verb_other"
+msgstr "掌管{other}"
+
+msgid "data.ledger_link.governs_trade.verb"
+msgstr "掌管"
+
+msgid "data.ledger_link.governs_trade.verb_other"
+msgstr "掌管{other}"
+
+msgid "data.ledger_link.governs_works.verb"
+msgstr "掌管"
+
+msgid "data.ledger_link.governs_works.verb_other"
+msgstr "掌管{other}"
+
+msgid "data.ledger_link.grudge.verb"
+msgstr "怀有积怨"
+
+msgid "data.ledger_link.grudge.verb_other"
+msgstr "对{other}怀有积怨"
+
+msgid "data.ledger_link.holds.verb"
+msgstr "领有"
+
+msgid "data.ledger_link.holds.verb_other"
+msgstr "领有{other}"
+
+msgid "data.ledger_link.kin.verb"
+msgstr "亲属"
+
+msgid "data.ledger_link.kin.verb_other"
+msgstr "是{other}的亲属"
+
+msgid "data.ledger_link.liege.verb"
+msgstr "宗主"
+
+msgid "data.ledger_link.liege.verb_other"
+msgstr "是{other}的宗主"
+
+msgid "data.ledger_link.marriage.verb"
+msgstr "配偶"
+
+msgid "data.ledger_link.marriage.verb_other"
+msgstr "与{other}结为夫妻"
+
+msgid "data.ledger_link.member.verb"
+msgstr "家族成员"
+
+msgid "data.ledger_link.member.verb_other"
+msgstr "属于{other}"
+
+msgid "data.ledger_link.part_of.verb"
+msgstr "位于此省"
+
+msgid "data.ledger_link.part_of.verb_other"
+msgstr "位于{other}"
+
+msgid "data.ledger_link.patron.verb"
+msgstr "庇护人"
+
+msgid "data.ledger_link.patron.verb_other"
+msgstr "是{other}的庇护人"
+
+msgid "data.ledger_link.pays_dues.verb"
+msgstr "向王室缴税"
+
+msgid "data.ledger_link.pays_dues.verb_other"
+msgstr "以{other}向王室缴税"
+
+msgid "data.ledger_link.puppet.verb"
+msgstr "傀儡"
+
+msgid "data.ledger_link.puppet.verb_other"
+msgstr "是{other}的傀儡"
+
+msgid "data.ledger_link.rations.verb"
+msgstr "供养"
+
+msgid "data.ledger_link.rations.verb_other"
+msgstr "供养{other}"
+
+msgid "data.ledger_link.rival.verb"
+msgstr "对手"
+
+msgid "data.ledger_link.rival.verb_other"
+msgstr "是{other}的对手"
+
+msgid "data.ledger_link.routes.verb"
+msgstr "缴纳过路税"
+
+msgid "data.ledger_link.routes.verb_other"
+msgstr "以{other}缴纳过路税"
+
+msgid "data.ledger_link.sells_to.verb"
+msgstr "前来出售存货"
+
+msgid "data.ledger_link.sells_to.verb_other"
+msgstr "向{other}出售存货"
+
+msgid "data.ledger_link.sits.verb"
+msgstr "担任此职"
+
+msgid "data.ledger_link.sits.verb_other"
+msgstr "担任{other}"
+
+msgid "data.ledger_link.skims.verb"
+msgstr "从中私吞"
+
+msgid "data.ledger_link.skims.verb_other"
+msgstr "从{other}中私吞"
+
+msgid "data.ledger_link.skims_supply.verb"
+msgstr "从中私吞"
+
+msgid "data.ledger_link.skims_supply.verb_other"
+msgstr "从{other}中私吞"
+
+msgid "data.ledger_link.skims_trade.verb"
+msgstr "从中私吞"
+
+msgid "data.ledger_link.skims_trade.verb_other"
+msgstr "从{other}中私吞"
+
+msgid "data.ledger_link.spies_on.verb"
+msgstr "前来此地"
+
+msgid "data.ledger_link.spies_on.verb_other"
+msgstr "前往{other}"
+
+msgid "data.ledger_link.stands_on.verb"
+msgstr "建于此地"
+
+msgid "data.ledger_link.stands_on.verb_other"
+msgstr "建于{other}"
+
+msgid "data.ledger_link.stocks.verb"
+msgstr "运来物资"
+
+msgid "data.ledger_link.stocks.verb_other"
+msgstr "向{other}运送物资"
+
+msgid "data.ledger_link.supplies_out.verb"
+msgstr "供给"
+
+msgid "data.ledger_link.supplies_out.verb_other"
+msgstr "供给{other}"
+
+msgid "data.ledger_link.taxed.verb"
+msgstr "缴税"
+
+msgid "data.ledger_link.taxed.verb_other"
+msgstr "以{other}缴税"
+
+msgid "data.ledger_link.trade_gold.verb"
+msgstr "用于购入"
+
+msgid "data.ledger_link.trade_gold.verb_other"
+msgstr "用于购入{other}"
+
+msgid "data.ledger_link.trades.verb"
+msgstr "买卖"
+
+msgid "data.ledger_link.trades.verb_other"
+msgstr "买卖{other}"
+
+msgid "data.ledger_link.trades_strategic.verb"
+msgstr "买卖"
+
+msgid "data.ledger_link.trades_strategic.verb_other"
+msgstr "买卖{other}"
+
+msgid "data.ledger_link.witnessed.planned_note"
+msgstr "待每份报告都有出处后显现"
+
+msgid "data.ledger_link.witnessed.verb"
+msgstr "亲眼所见"
+
+msgid "data.ledger_link.witnessed.verb_other"
+msgstr "目睹{other}"
+
+msgid "data.ledger_link.works.verb"
+msgstr "在此劳作"
+
+msgid "data.ledger_link.works.verb_other"
+msgstr "在{other}劳作"
+
+msgid "data.ledger_link.yields_civil.verb"
+msgstr "产出"
+
+msgid "data.ledger_link.yields_civil.verb_other"
+msgstr "产出{other}"
+
+msgid "data.ledger_link.yields_strategic.verb"
+msgstr "产出"
+
+msgid "data.ledger_link.yields_strategic.verb_other"
+msgstr "产出{other}"
+
 msgid "data.ledger_loop.famine.label"
 msgstr "饥荒：存粮空虚滋长动荡，田地随之荒废"
 
@@ -14994,6 +15468,12 @@ msgstr "经纪现在只用 {price} 金买 100 金的{pool}物资，而不是 {fu
 msgid "goods.factor.barns_full"
 msgstr "经纪不再收{pool}物资：他的仓满了，你卖给他的货还压着 {held} 金的。他每月转手 {month} 金的货。"
 
+msgid "goods.factor.buildings"
+msgstr "其中 {more} 金的生意，是你的粮仓、市场和港口带来的。"
+
+msgid "goods.factor.no_buildings"
+msgstr "在你的土地上建粮仓、市场或港口，他每月就能转手更多。"
+
 msgid "goods.give.people"
 msgstr "送出去的货，按能卖的价钱算人情：民心 {points_tenths}。{why}"
 
@@ -15512,13 +15992,13 @@ msgid "ledger.card.governs"
 msgstr "掌管{flow}（{count}） — {factors}"
 
 msgid "ledger.card.link_in"
-msgstr "{prefix}{other}：{verb}"
+msgstr "{prefix}{other}：{does}"
 
 msgid "ledger.card.link_out"
-msgstr "{prefix}{verb}{other}"
+msgstr "{prefix}{does}"
 
 msgid "ledger.card.link_title"
-msgstr "{prefix}{from}{verb}{to}"
+msgstr "{prefix}{from}{does}"
 
 msgid "ledger.card.not_built"
 msgstr "{head} — 尚未建成"
@@ -17400,6 +17880,48 @@ msgstr "{raider_realm}的劫掠者正在搜刮{place}。"
 msgid "news.raid.spoils"
 msgstr "{place}的战利品：{spoils} 战略物资收入储备。"
 
+msgid "news.siege.begin"
+msgstr "{raider_realm}大军围攻{town}。"
+
+msgid "news.siege.begin_capital"
+msgstr "都城被围：{raider_realm}大军兵临{town}城下。"
+
+msgid "news.siege.begin_capital_rebels"
+msgstr "都城被围：叛军兵临{town}城下。"
+
+msgid "news.siege.begin_rebels"
+msgstr "叛军围攻{town}。"
+
+msgid "news.siege.fallen"
+msgstr "{town}陷落，落入{raider_realm}大军之手。"
+
+msgid "news.siege.fallen_capital"
+msgstr "都城陷落：{town}落入{raider_realm}大军之手。"
+
+msgid "news.siege.fallen_capital_rebels"
+msgstr "都城陷落：{town}落入叛军之手。"
+
+msgid "news.siege.fallen_rebels"
+msgstr "{town}陷落，落入叛军之手。"
+
+msgid "news.siege.liberated"
+msgstr "{town}重获自由。"
+
+msgid "news.siege.liberated_rebels"
+msgstr "{town}重获自由。"
+
+msgid "news.siege.lifted"
+msgstr "{town}之围已解。"
+
+msgid "news.siege.lifted_rebels"
+msgstr "{town}之围已解。"
+
+msgid "news.siege.repulsed"
+msgstr "{town}守军击退了攻城。"
+
+msgid "news.siege.repulsed_rebels"
+msgstr "{town}守军击退了攻城。"
+
 msgid "opinion.reason.audited"
 msgstr "王室的书记官查了他的{flow_lower}账目"
 
@@ -17439,6 +17961,9 @@ msgstr "颁布{law}（{stance}{dev_axis}发展）"
 msgid "opinion.reason.drift"
 msgstr "{label}（{stance}{axis}）"
 
+msgid "opinion.reason.exiled"
+msgstr "遭到流放"
+
 msgid "opinion.reason.faction_conceded"
 msgstr "请愿所求得到应允"
 
@@ -17467,14 +17992,26 @@ msgstr "{family}家族在{place}损失 {heads} 名{part}，{kind}（{order_lower
 msgid "opinion.reason.fell_out"
 msgstr "一年内在国王的决定上{count}次站在对立面，最近一次：{label}"
 
+msgid "opinion.reason.freed"
+msgstr "获释出狱"
+
 msgid "opinion.reason.friend_bought"
 msgstr "收买走了{character}"
 
 msgid "opinion.reason.given_to_govern"
 msgstr "受命掌管{flow_lower}"
 
+msgid "opinion.reason.imprisoned"
+msgstr "被关进牢房"
+
 msgid "opinion.reason.inquired"
 msgstr "密探总管的人暗中打听，被发觉了"
+
+msgid "opinion.reason.kin_exiled"
+msgstr "你流放了{character}"
+
+msgid "opinion.reason.kin_imprisoned"
+msgstr "你把{character}关进了牢房"
 
 msgid "opinion.reason.left_for_gold"
 msgstr "{character}为国王的金子离开了"
@@ -17565,6 +18102,9 @@ msgstr "仰慕"
 
 msgid "opinion.tie.type.ally"
 msgstr "盟友"
+
+msgid "opinion.tie.type.blood_feud"
+msgstr "血仇"
 
 msgid "opinion.tie.type.envoy"
 msgstr "使节"
@@ -17806,6 +18346,9 @@ msgstr "部队保持一个紧密方阵；战术阵形已停用。"
 msgid "order.refused.formation_unit_gone"
 msgstr "该部队已不在此战场。"
 
+msgid "order.refused.free_not_held"
+msgstr "你并没有关押{character}"
+
 msgid "order.refused.give_to_whom"
 msgstr "要么给百姓，要么指明一座城镇"
 
@@ -17961,6 +18504,30 @@ msgstr "议事会里没有这个席位"
 
 msgid "order.refused.no_tribute"
 msgstr "并未向{kingdom}纳贡"
+
+msgid "order.refused.punish_bad_mode"
+msgstr "对廷臣可以当众训斥、关进牢房，或者流放"
+
+msgid "order.refused.punish_captive"
+msgstr "{character}现在是敌人的俘虏"
+
+msgid "order.refused.punish_engaged"
+msgstr "{character}正随{regiment}作战，要等战斗结束"
+
+msgid "order.refused.punish_in_a_cell"
+msgstr "{character}已经关在你的牢房里"
+
+msgid "order.refused.punish_king"
+msgstr "国王不能处罚自己"
+
+msgid "order.refused.punish_no_successor"
+msgstr "再没有别人可以出任{seat_lower}，{character}只能留任"
+
+msgid "order.refused.punish_out_of_reach"
+msgstr "{character}不在你的宫廷"
+
+msgid "order.refused.punish_unsettled"
+msgstr "你和{character}之间还有事情没有了结，要先了结才行"
 
 msgid "order.refused.none_idle"
 msgstr "眼下没有王室军团白白驻在外面"
@@ -18903,6 +19470,24 @@ msgstr "{flow_lower}的账目清楚无误"
 msgid "outcome.council.caught_skimming"
 msgstr "{character}私吞{flow_lower}被抓（{gold} 金）"
 
+msgid "outcome.council.exiled"
+msgstr "{character}被押送出境，不得再回来"
+
+msgid "outcome.council.feud"
+msgstr "{character}在宫廷里的亲族永远不会原谅此事"
+
+msgid "outcome.council.freed"
+msgstr "{character}获释，可以重新出入宫廷"
+
+msgid "outcome.council.gave_no_reason"
+msgstr "{character}的罪名没有任何证据"
+
+msgid "outcome.council.imprisoned"
+msgstr "{character}被押入牢房"
+
+msgid "outcome.council.let_go"
+msgstr "王室放走了{character}"
+
 msgid "outcome.council.now_governs"
 msgstr "{character}现掌管{flow_lower}"
 
@@ -18911,6 +19496,9 @@ msgstr "请{character}出任的花费"
 
 msgid "outcome.council.seated"
 msgstr "{character}出任{seat_lower}"
+
+msgid "outcome.council.shown_why"
+msgstr "{character}的罪证已当众宣读"
 
 msgid "outcome.courier.carries_too"
 msgid_plural "outcome.courier.carries_too"
@@ -19483,8 +20071,24 @@ msgstr "每一百人中，{towns} 人住在城镇，{rural} 人耕守土地。"
 msgid "ui.dashboard.the_realm"
 msgstr "王国"
 
+msgid "ui.dossier.feud"
+msgid_plural "ui.dossier.feud"
+msgstr[0] "此人在宫廷里的 {n} 名亲族永远不会原谅你。"
+
+msgid "ui.dossier.free"
+msgstr "{name}在你的关押之下。释放会让正统性减少 {legitimacy}。"
+
 msgid "ui.dossier.inquiry"
 msgstr "花费 {gold} 金，{days_as_days}后密探总管来信。"
+
+msgid "ui.dossier.press_again"
+msgstr "再按一次：{order}"
+
+msgid "ui.dossier.removal"
+msgstr "关进牢房会让正统性减少 {cell}，流放减少 {exile}。"
+
+msgid "ui.dossier.removal_proven"
+msgstr "你握有罪证，关进牢房会让正统性减少 {cell}，流放减少 {exile}。"
 
 msgid "ui.dossier.tab.bio"
 msgstr "生平"
@@ -19828,6 +20432,9 @@ msgstr "每月 {gold_signed} 金"
 
 msgid "ui.map.yield.line"
 msgstr "{name} — {items}"
+
+msgid "ui.map.yield.market"
+msgstr "经纪每月多转手 {gold} 金的货"
 
 msgid "ui.map.yield.needs"
 msgstr "（需要{items}）"
