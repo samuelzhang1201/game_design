@@ -185,7 +185,11 @@ func test_a_town_with_a_garrison_is_shut_in_without_a_battle() -> void:
 	siege.at_a_garrisoned_town()
 	var garrison := TownMilitia.standing_at(repo, siege.state, siege.town, repo.resolve_realm("raider_realm"))
 	siege.besiege([near, far])
-	siege.until_open()
+	for _i: int in 10:
+		if siege.record() != null:
+			break
+		siege.day()
+		assert_eq(siege.state.battles, [], "the garrison has seen them and is in the field: they pass it by")
 	var rec := siege.record()
 	assert_not_null(rec, "the first of them reached a camp")
 	if rec == null:
@@ -195,6 +199,21 @@ func test_a_town_with_a_garrison_is_shut_in_without_a_battle() -> void:
 		siege.day()
 	assert_eq(SiegeGround.stationed(repo, siege.state, Siege.of_town(siege.state, siege.town)).size(), 2)
 	assert_eq(siege.state.battles, [])
+
+
+## The next town's garrison camps within reach of this one, and defends its own alone.
+func test_a_garrison_defends_no_town_but_its_own() -> void:
+	var raider := repo.resolve_realm("raider_realm")
+	var beside := func(code: String) -> bool:
+		return siege.state.foes[code].garrison_of != town and SiegeGround.at_town(repo, siege.state, code, town)
+	siege.besiege([near])
+	siege.day()
+	var met := siege.state.foes.keys().filter(beside)
+	assert_false(met.is_empty(), "the crown has met some")
+	for code: String in met:
+		assert_false(code in ArmyGround.defenders_of(repo, siege.state, town))
+		assert_has(ArmyGround.defenders_of(repo, siege.state, siege.state.foes[code].garrison_of), code)
+		assert_eq(ArmySystem.realm_of(repo, code, siege.state), raider)
 
 
 ## The council judges the king's sieges as his marches: one choice about war a month, however many

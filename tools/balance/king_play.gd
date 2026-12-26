@@ -8,8 +8,8 @@ extends RefCounted
 ##
 ##   quiet     no order; the cheapest answers
 ##   steward   each month the council's first suggestion that answers a concern; the war below; the cheapest
-##   builder   mills, granaries and workshops on the crown's land, and what they need first, as long as the
-##             lord's civil goods last; puts on the market what the factor sells on in a month, so that his
+##   builder   granaries, markets, harbours, mills and workshops on the crown's land, and what they need
+##             first, as long as the lord's civil goods last; puts on the market what the factor sells on in a month, so that his
 ##             price stays up: his own goods first, to the people while they are under the chaplain's line
 ##             and else for gold, then the grain above the Steward's line; the cheapest
 ##   soldier   each month a new regiment while two months of wages stay in hand; goes for every host that is
@@ -51,7 +51,7 @@ const ANSWERS := {"dumper": "cheapest", "warden": "cheapest", "asker": "cheapest
 const FIGURES: Array[String] = ["treasury", "grain", "legitimacy", "unrest", "peasant_contentment"]
 const PURSES: Array[String] = ["lord_gold", "lord_civil", "strategic"]
 
-const WORKS: Array[String] = ["mill", "granary", "war_workshop"]
+const WORKS: Array[String] = ["granary", "market", "harbour", "mill", "war_workshop"]
 const LOW_TAX := 2
 const HIGH_TAX := 8
 const RANDOM_ORDERS := 2       ## a day
@@ -223,8 +223,8 @@ func __rule(king: String) -> void:
 			__heed_the_pay()
 		match king:
 			"steward": __take_advice()
-			"builder": __build(int(repo.bal("goods_factor_sells_on")))
-			"dumper": __build(int(repo.bal("goods_factor_room")))
+			"builder": __build(GoodsFactor.a_month(repo, __state()))
+			"dumper": __build(GoodsFactor.barns(repo, __state()))
 			"soldier": __raise()
 			"gentle": __be_gentle()
 			"hard": __be_hard()

@@ -6,9 +6,7 @@ extends LedgerLink.Edge
 
 var id := ""              ## "<type>|<from>|<to>"
 var type := ""            ## its row's link_id (data/ledger/ledger_link_types.csv)
-var verb := ""
 var planned := false      ## not built yet: a ghost, with no account
-var planned_note := ""
 var governor := ""        ## the character who governs its flow, "" for none
 var accounts: Array[Account] = []
 var count := 1            ## how many links it stands for
@@ -122,7 +120,6 @@ class Reading:
 static func of_type(link_type: LedgerLinkType, from_id: String, to_id: String) -> LedgerLink:
 	var l := LedgerLink.new()
 	l.type = link_type.link_id
-	l.verb = link_type.verb
 	l.move(from_id, to_id)
 	return l
 
@@ -154,9 +151,7 @@ func told_by(account: Account) -> LedgerLink:
 	l.sentiment = sentiment
 	l.id = id
 	l.type = type
-	l.verb = verb
 	l.planned = planned
-	l.planned_note = planned_note
 	l.governor = governor
 	l.count = count
 	l.accounts = [account]

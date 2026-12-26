@@ -1,0 +1,13 @@
+arc_id,order,stage,requires,reason,notes
+half_brother,1,grumbling,faction_told=half_brother:grumbling,the king was told that Duke Tomas has friends who talk,"The stages are the faction's own (faction_escalation.csv), and the one that stands is the one the king was last told of. The reason stands where the faction's own log gives none: it was founded at this stage"
+half_brother,2,petition,faction_told=half_brother:petition,the Duke's friends asked for something in the open,C0-23
+half_brother,3,obstruction,faction_told=half_brother:obstruction,the lords beside the Duke stood in the crown's way,C0-24
+half_brother,4,conspiracy,faction_told=half_brother:conspiracy,the king found out what was planned against him,
+half_brother,5,conspiracy,heard=c0_32|c0_32c|c0_32q&faction>=half_brother:conspiracy,the king found out what was planned against him,C0-32: he heard it in the scene. No Spymaster writes the letter where the Queen told him; a faction that falls back from here is seen by all
+half_brother,6,open_revolt,faction_told=half_brother:open_revolt,the Duke's party took up arms,Its ends join with #1232
+hungry_crowd,1,hungry_gap,heard=c0_07,the valley asked for grain before the harvest,C0-07
+hungry_crowd,2,gap_again,heard=c0_25|c0_25g|c0_25l|c0_25m|c0_25u,the stores ran short before the harvest again,C0-25
+hungry_crowd,3,sermons,heard=c0_26|c0_26h,the preaching reached the market towns,"C0-26, not in every reign"
+spears,1,riders,heard=war_02t|war_02l|war_02e,riders came over the western border,W-02
+spears,2,muster,heard=c0_21|c0_21s,the Spymaster counted the tents beyond the border,C0-21
+spears,3,spears_come,heard=war_03w|war_03h|war_03r|war_03ws|war_03hs|war_03rs,an army crossed the western border,C0-28 (W-03)
