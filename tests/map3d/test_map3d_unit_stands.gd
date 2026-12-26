@@ -42,6 +42,14 @@ func test_no_two_units_stand_in_each_other() -> void:
 		stood.append(at)
 
 
+## Fourteen large units quartered in a town 600 m square: one ring round it does not hold them.
+func test_a_crowded_town_s_units_all_stand_before_it() -> void:
+	__stands.__ground.keep_off(PackedVector2Array([Vector2(-300, -300), Vector2(300, -300), Vector2(300, 300), Vector2(-300, 300)]))
+	for i in 14:
+		var at := __stands.of(__ctx, "u%d" % i, Vector2(i, 0), 115.0)
+		assert_gte(maxf(absf(at.x), absf(at.y)), 414.99, "unit %d is clear of every house" % i)
+
+
 func test_a_commander_stands_clear_of_the_town_too() -> void:
 	__town()
 	var inward := func(at: Vector2) -> Vector2: return -at.normalized()
