@@ -1,15 +1,17 @@
 extends SceneTree
-## Whole reigns under eight kinds of king (tools/balance/king_play.gd, which says how each rules), one line
+## Whole reigns under the kinds of king (tools/balance/king_play.gd, which says how each rules), one line
 ## of JSON a reign: the figures of every month, the fuller row at each year's end, the orders given and
 ## refused with what they moved, the battles, the towns, the treasury's lines by reason, the events. The lines
 ## go to `--out` (appended) or are printed; tools/balance/kings_table.py makes the tables of them.
 ##
 ##   Godot --headless --path . -s tools/balance/kings.gd -- [--kings quiet,steward] [--seeds 1,2,3,4,5]
-##         [--months 36] [--out FILE] [--without ACTION,ACTION] [--only ACTION] [--bal key=value,key=value] [--answers MONTHS [--from 1]]
+##         [--months 36] [--out FILE] [--without ACTION,ACTION] [--only ACTION] [--bal key=value,key=value] [--answers MONTHS [--from 1]] [--rising MONTH]
 ##
 ## `--answers 3` plays every event's answers too, each from the same save and three months on, and writes a line an
 ## event with the figures behind each answer in place of the reign's line: that takes ten times as long,
 ## and `--from 7 --months 12` tries only the events of those months, so that it can be split.
+## `--rising 36` has the Duke's party take up arms in that month, and the reign ends with the war: the line's `revolt`
+## says who rose, what was taken and how it ended.
 ## `--without` leaves orders out: the same reign without them shows what they are worth; `--only` leaves out all but
 ## those. `--bal` overrides a
 ## balance value for the run. The same king, seed and data give the same line. Not a CI check: a reign of
@@ -49,6 +51,7 @@ func _initialize() -> void:
 	var reign := KingPlay.new(repo)
 	reign.without.assign(Array(__arg("--without", "").split(",", false)))
 	reign.only.assign(Array(__arg("--only", "").split(",", false)))
+	reign.rising = int(__arg("--rising", "0"))
 	var failed := false
 	for seed_value in __arg("--seeds", "1,2,3,4,5").split(",", false):
 		for king in kings:
