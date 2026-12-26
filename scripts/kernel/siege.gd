@@ -13,7 +13,9 @@ extends StateRecord
 ## told). The defence it raised: `militia` (TownMilitia.raise) and `woken` (TownMilitia.wake).
 ## The men's plan and its cuts: `alloc` (tactic code -> men) and `history` (SiegeTactics).
 ## The bombardment: `engines_built`, `engine_work`, `engine_wear`, `breach`
-## (SiegeTactics.bombard). The blockade: `entries` and `stores` (SiegeBlockade).
+## (SiegeTactics.bombard). The storm: `ladders` (the man-days of work in them,
+## SiegeTactics.make_ladders) and `quiet_days` (days of siege since it opened or was last
+## stormed). The blockade: `entries` and `stores` (SiegeBlockade).
 ##
 ## An old save lacks the plan, the bombardment and the blockade; such a record reads them at
 ## rest and saves them once they are set. A new record holds all of them from its opening.
@@ -23,7 +25,7 @@ extends StateRecord
 const ALWAYS: Array[String] = ["town", "attacker", "defender", "hosts", "units", "task_id", "opened_day", "days",
 	"integrity", "progress", "assault", "assault_due", "starved", "militia", "woken"]
 const SOMETIMES: Array[String] = ["alloc", "history", "engines_built", "engine_work", "engine_wear", "breach",
-	"entries", "stores"]
+	"ladders", "quiet_days", "entries", "stores"]
 ## The figures an old save kept on the host minds (SiegeOpening.migrate erases them).
 const LEGACY := ["siege_progress", "siege_days", "siege_town", "assault", "assault_due", "starved"]
 
@@ -53,6 +55,8 @@ var engines_built := 0
 var engine_work := 0
 var engine_wear := 0
 var breach := false
+var ladders := 0
+var quiet_days := 0
 ## Entry id (a pack route's code, or COUNTRYSIDE) -> its entry.
 var entries: Dictionary[String, Entry] = {}
 ## A town with no TownStores: its food left, supply units; a crown town keeps 0.
@@ -88,7 +92,8 @@ class Entry:
 
 ## A reasoned line of the siege's history (SiegeTactics), of one `kind`: a cut of the men's
 ## plan (`alloc_cut`: `tactic`, `from` and `to` men), an engine built or worn (`engine_built`,
-## `engine_worn`: `engines`, how many stand after it), the breach (`breach`: `integrity`).
+## `engine_worn`: `engines`, how many stand after it), the breach (`breach`: `integrity`), the
+## ladders ready or lost in a storm thrown back (`ladders_ready`, `ladders_lost`).
 ## A line saves only the fields its kind has.
 class Line:
 	extends StateRecord
@@ -131,6 +136,10 @@ class Line:
 		l._hold("integrity")
 		return l
 
+	## The ladders ready or lost: `ladders_ready` or `ladders_lost`.
+	static func of_ladders(today: int, what: String, why: Variant) -> Line:
+		return __line(today, what, why)
+
 	static func __line(today: int, what: String, why: Variant) -> Line:
 		var l := Line.new()
 		l.day = today
@@ -168,7 +177,7 @@ static func opened(town_code: String, by: String, held_by: String, today: int, h
 	rec.defender = held_by
 	rec.opened_day = today
 	rec.integrity = 1000 if has_walls else 0
-	for f: String in ["alloc", "history", "engines_built", "engine_work", "engine_wear", "breach"]:
+	for f: String in ["alloc", "history", "engines_built", "engine_work", "engine_wear", "breach", "ladders", "quiet_days"]:
 		rec._hold(f)
 	return rec
 
@@ -300,7 +309,9 @@ func reset_figures() -> void:
 	engine_work = 0
 	engine_wear = 0
 	breach = false
-	for f: String in ["engines_built", "engine_work", "engine_wear", "breach"]:
+	ladders = 0
+	quiet_days = 0
+	for f: String in ["engines_built", "engine_work", "engine_wear", "breach", "ladders", "quiet_days"]:
 		_hold(f)
 
 
@@ -323,10 +334,26 @@ func set_progress(value: int) -> void:
 	progress = value
 
 
-## One more day of the siege.
+## One more day of the siege, and one more since its last storm.
 func count_day() -> void:
 	touch()
 	days += 1
+	quiet_days += 1
+	_hold("quiet_days")
+
+
+## The town was stormed today.
+func note_storm() -> void:
+	touch()
+	quiet_days = 0
+	_hold("quiet_days")
+
+
+## The work in the ladders, man-days: 0 when a storm thrown back has lost them.
+func set_ladders(work: int) -> void:
+	touch()
+	ladders = work
+	_hold("ladders")
 
 
 func owe_assault(owed: bool) -> void:
