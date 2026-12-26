@@ -67,8 +67,8 @@ func __take_a_town() -> String:
 	s.ai_hosts[host].mode = HostMind.MODE_SIEGE
 	s.ai_hosts[host].aim(HostMind.KIND_TOWN, town)
 	EnemyHostMarch.ensure_deployments(repo, s)
-	SiegeOpening.ensure_for(repo, s, host).set_progress(1000)
-	HostSieges.settle_day(repo, s, [])
+	SiegeOpening.ensure_for(repo, s, host)
+	HostSieges.settle_day(repo, s, Play.storm_won(repo, s, town))
 	assert_eq(__mode(), HostMind.MODE_HOLD, "the town is taken")
 	return town
 
