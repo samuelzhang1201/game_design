@@ -61,7 +61,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# the field, and what a commander makes of a fight
 	"battle": [
-		"ArmyAttack", "BattleBreak", "BattleCells", "BattleCellsMigration", "BattleCharge", "BattleCommand",
+		"ArmyAttack", "BattleApproach", "BattleBreak", "BattleCells", "BattleCellsMigration", "BattleCharge", "BattleCommand",
 		"BattleContacts", "BattleDeployment", "BattleEngagement", "BattleEnvoys", "BattleEvents", "BattleFormation",
 		"BattleKingsRite", "BattleLines", "BattleMerge", "BattleOrders", "BattlePairs", "BattleParley", "BattleRanged", "BattleReport",
 		"BattleRetreat", "BattleRounds", "BattleRules", "BattleStrength", "BattleSystem", "BattleTacticChoice",

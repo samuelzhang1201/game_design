@@ -1,8 +1,8 @@
 class_name BattleContacts
 extends RefCounted
-## How battles begin: contact between hostile units or with a town, who joins
-## which side, reinforcements, and the day's contact scan before the battles
-## step.
+## How battles begin: contact between hostile units, or their drawing up in sight of each other
+## (BattleApproach), contact with a town, who joins which side, reinforcements, and the day's
+## contact scan before the battles step.
 
 ## The town a foe's host besieges: its host (GameState.ai_hosts) deploying or in a
 ## siege; "" any other time. Such a foe meets that town's GARRISON only in the storm its
@@ -181,7 +181,8 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 		return Units.can_fight(repo, state, String(c)) and tie.let_go.is_empty() and tie.let_go_until < 0)
 	mine.sort()
 	theirs.sort()
-	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
+	var reach := BattleApproach.contact_m(repo)
+	var sight := BattleApproach.sight_m(repo)
 	var garrisons: Dictionary = {}   # the town each of mine garrisons ("" none), read once
 	for pc: Variant in mine:
 		garrisons[pc] = ArmyGround.garrison_town(repo, state, String(pc))
@@ -224,7 +225,7 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 				if near.is_empty():
 					near = _near_bounds(repo, state, mine, now, scan)
 				var apart: Vector2i = f_m - (near["at_m"] as Array[Vector2i])[i]
-				if apart.x * apart.x + apart.y * apart.y > reach * reach \
+				if apart.x * apart.x + apart.y * apart.y > sight * sight \
 						and f_px.distance_to((near["town_px"] as PackedVector2Array)[i]) > (near["town_reach"] as PackedFloat64Array)[i]:
 					continue
 			var pc: Variant = mine[i]
@@ -252,12 +253,14 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 						foe_px[f] = Units.position_of(repo, state, Units.row(repo, f, state))
 					touch[key] = town_contact_at(repo, state, town, f, foe_px[f], scan)
 				town = String(touch[key])
+			var by_sight := false
 			if town == "":
 				if not at.has(fc):
 					at[fc] = Units.at_m(repo, state, f)
 				if not at.has(pc):
 					at[pc] = Units.at_m(repo, state, p)
-				if not MapCoords.within_m(at[fc], at[pc], reach):
+				by_sight = not MapCoords.within_m(at[fc], at[pc], reach)
+				if by_sight and not (MapCoords.within_m(at[fc], at[pc], sight) and BattleApproach.faces(repo, state, p, f)):
 					continue
 			var bf := Battle.of(state, f)
 			var bp := Battle.of(state, p)
@@ -280,6 +283,8 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 				# fought there (each side's cap holding); one left out waits
 				acted = join_event(repo, state, at_town, f, events)
 				acted = join_event(repo, state, at_town, p, events) or acted
+			elif by_sight and bf == null and bp == null and __join_in_sight(repo, state, p, f, events):
+				acted = true
 			elif bf == null and bp == null:
 				acted = start_battle(repo, state, p, f, town, events, stormed != "")
 				if acted and town == "":
@@ -305,6 +310,15 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 	_reinforce(repo, state, mine + theirs, reach, events, refused)
 	__ground_of_all(repo, state, events)
 	state.contact_refused = refused
+
+
+## Two who draw up in sight of a field battle go to its lines; whether either had room there.
+static func __join_in_sight(repo: DataRepository, state: GameState, p: String, f: String, events: Array) -> bool:
+	var battle := BattleApproach.battle_in_sight(repo, state, p, f)
+	if battle == null:
+		return false
+	var came := join_event(repo, state, battle, f, events)
+	return join_event(repo, state, battle, p, events) or came
 
 
 ## The ground of each battle that began in `events` and draws up from tomorrow is chosen for everybody

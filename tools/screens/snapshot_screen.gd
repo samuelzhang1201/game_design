@@ -38,6 +38,8 @@ const SCENES := {
 ## --battle-arm ARM stages a FIELD battle of that arm (code suffix, e.g. foot): the
 ## first own unit with open dry ground off its camp leaves it for there, the
 ## first such foe 1 km beyond; with --zoom3d and no --at3d the 3D map frames it.
+## --battle-apart KM (with --battle-arm, and --speed to play on) puts the foe KM off and sends the unit
+## marching toward him, so a run shows them come in sight, draw up and close.
 ## --battle-raise ARM first raises a unit of that arm through the recruitment order
 ## (BattleStage.raise; its code ends in the --battle-arm suffix) and --battle-foe SUFFIX
 ## picks the foe by its own suffix (an arm no realm fields fights their foot).
@@ -46,6 +48,7 @@ var _battle_case := ""
 var _battle_arm := ""
 var _battle_raise := ""
 var _battle_foe := ""
+var _battle_apart := 1  ## --battle-apart KM
 var _battle_skip := 0  ## --battle-skip N: the field battle stands on the N-th next usable ground (BattleStage.stage)
 var _battle_frame := false
 ## --battle-king: the king rides with the staged unit, as he does when he follows it, so the parley stops for him and
@@ -473,6 +476,8 @@ func _ready() -> void:
 			_rite = args[i + 1]
 		elif args[i] == "--duel-at":
 			_duel_at = int(args[i + 1])
+		elif args[i] == "--battle-apart":
+			_battle_apart = int(args[i + 1])
 		elif args[i] == "--battle-skip":
 			_battle_skip = int(args[i + 1])
 		elif args[i] == "--battle-reinforce":
@@ -1594,7 +1599,9 @@ func _print_lines(battle: Battle, units: Map3DLayerUnits) -> void:
 			var lo := INF
 			var hi := -INF
 			var across := Vector2(INF, -INF)
-			var groups: Array[Map3DPiece.Group] = piece.battle.groups if piece != null and piece.in_battle() else []
+			var groups: Array[Map3DPiece.Group] = []
+			if piece != null and piece.in_battle():
+				groups = piece.battle.groups
 			for group: Map3DPiece.Group in groups:
 				var at := (Map3DBattleGroups.stand_xz(units.ctx, piece, group) - place).dot(axis)
 				var side_at := (Map3DBattleGroups.stand_xz(units.ctx, piece, group) - place).dot(axis.orthogonal())
@@ -2355,7 +2362,7 @@ func _stage_battle_encounter() -> void:
 	if _battle_raise != "" and BattleStage.raise(session, _battle_raise, _battle_arm) == "":
 		return
 	var militia := _battle_case in ["militia", "militia_fight"]  # the siege that raises a town militia, framed on it
-	var own := BattleStage.stage_militia(session, _battle_case == "militia_fight") if militia else BattleStage.stage(session, _battle_arm, _battle_foe, _battle_skip)
+	var own := BattleStage.stage_militia(session, _battle_case == "militia_fight") if militia else BattleStage.stage(session, _battle_arm, _battle_foe, _battle_skip, _battle_apart)
 	_battle_own = own
 	if _battle_king and own != "":
 		var at := Units.at_m(session.kernel.data, session.kernel.state, own)
@@ -2371,10 +2378,13 @@ func _stage_battle_encounter() -> void:
 	if staged != null:
 		staged._build.drop(own)
 		staged._build.live.erase(own)  # a hidden layer (symbols) re-cuts its drawn set only when shown again
-	if _battle_case == "militia_fight" and _speed >= 0:
+	if (_battle_case == "militia_fight" or _battle_apart > 1) and _speed >= 0:
 		_start_clock()  # an encounter stopped the clock: play the assault on
 	if own != "" and (_battle_arm != "" or militia) and _zoom3d > 0.0 and _at3d.x < 0.0:
 		_at3d = Units.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, own, session.kernel.state))
+		if _battle_apart > 1:  # the ground between the two
+			var march := Units.record(session.kernel.state, own)
+			_at3d = MapCoords.metres_to_pack(session.kernel.data, Vector2i((Vector2(march.at()) + Vector2(march.dest_x_m, march.dest_y_m)) * 0.5))
 		_battle_frame = true
 
 

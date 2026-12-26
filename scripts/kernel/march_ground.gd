@@ -24,6 +24,9 @@ var units: Array[Holder] = []
 var widest := 0
 var __by_code: Dictionary = {}
 var __feuds: RealmFeuds
+## The foes the crown sees today, one array for all the columns asked about; put here by who first asks
+## (ArmyMarch.day_walk_of), null until then.
+var seen_foes: Variant = null
 
 
 static func of(repo: DataRepository, state: GameState) -> MarchGround:

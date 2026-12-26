@@ -204,10 +204,28 @@ static func arrival_headline(repo: DataRepository, state: GameState, code: Strin
 ## copy of its row; `ground` as there). A courier delivering today changes nothing: his
 ## order takes effect as the day ENDS, after the march. Nothing is written.
 static func day_path_of(repo: DataRepository, state: GameState, code: String, ground: MarchGround) -> Array:
+	var walked := day_walk_of(repo, state, code, ground)
+	return walked.passed + [walked.at]
+
+
+## The same with the `share` of the day it takes: a foe the crown sees stops the column where the two
+## draw up against each other (BattleApproach), as far as can be told from where he stands today.
+static func day_walk_of(repo: DataRepository, state: GameState, code: String, ground: MarchGround) -> MarchWalk:
 	var record: Regiment = state.regiments.get(code)
 	var entry: Regiment = record.clone() as Regiment if record != null else null
 	var walked := march_ahead(repo, state, code, entry, ground)
-	return walked.passed + [walked.at]
+	if record == null or ground == null or walked.at == record.at():
+		return walked
+	if ground.seen_foes == null:
+		ground.seen_foes = Sight.seen_foes(repo, state)
+	var day_m := maxi(day_walk_budget(repo, state, code), ceili(MarchRoute.length_from(record.at(), walked.passed + [walked.at])))
+	var share := BattleApproach.share_before_foes(repo, state, code, record.at(), walked, day_m, ground.seen_foes)
+	if share >= 1.0:
+		return walked
+	var road: Array = walked.passed + [walked.at]
+	var stopped := MarchRoute.walk(record.at(), road, mini(floori(day_m * share), ceili(MarchRoute.length_from(record.at(), road))))
+	stopped.share = share
+	return stopped
 
 
 ## Where the day now running's march leaves a regiment whose state row is `entry`
