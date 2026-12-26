@@ -110,7 +110,7 @@ func test_a_crowded_or_narrow_place_still_starts_a_battle() -> void:
 	var crowded := _meeting()
 	for code: String in crowded.mine.slice(1, 8):
 		_stand(crowded, code, Vector2i(2000, 0))
-	assert_eq(_of_kind(BattleContacts.prepare_day(crowded.repo, crowded.state), "start").size(), 1)
+	assert_eq(_of_kind(BattleDay.prepare_day(crowded.repo, crowded.state), "start").size(), 1)
 	assert_eq(crowded.state.battles.size(), 1)
 	assert_false(Battle.of(crowded.state, crowded.enemy) == null)
 	# A dyke one cell wide through water: only the middle file is open.
@@ -118,7 +118,7 @@ func test_a_crowded_or_narrow_place_still_starts_a_battle() -> void:
 	_stand(narrow, narrow.a, Vector2i(11500, 1500))
 	_stand(narrow, narrow.enemy, Vector2i(7500, 1500))
 	_ground(narrow, func(_column: int, row: int) -> bool: return row != 1)
-	assert_eq(_of_kind(BattleContacts.prepare_day(narrow.repo, narrow.state), "start").size(), 1)
+	assert_eq(_of_kind(BattleDay.prepare_day(narrow.repo, narrow.state), "start").size(), 1)
 	narrow["battle"] = Battle.of(narrow.state, narrow.a)
 	assert_eq(narrow.battle.ground.cells, {narrow.a: {"line": 0, "file": 0}, narrow.enemy: {"line": 0, "file": 0}})
 	narrow.battle.att.order = Battle.Order.new("attack")
@@ -133,17 +133,17 @@ func test_no_way_between_them_starts_none() -> void:
 	_stand(f, f.a, Vector2i(11500, 1500))
 	_stand(f, f.enemy, Vector2i(7500, 1500))
 	_ground(f, func(column: int, _row: int) -> bool: return column == 9)
-	var told := _of_kind(BattleContacts.prepare_day(f.repo, f.state), "declined")
+	var told := _of_kind(BattleDay.prepare_day(f.repo, f.state), "declined")
 	assert_eq(told.size(), 1)
 	assert_eq(told[0].reason, Msg.diag("battle_contacts.no_way_between"))
 	assert_eq(told[0].att + told[0].def, [f.a, f.enemy])
 	assert_eq(f.state.battles, [])
 	assert_eq(Units.record(f.state, f.a).order, ArmySystem.ORDER_MARCH, "nobody is halted")
-	assert_eq(BattleContacts.prepare_day(f.repo, f.state), [], "told once a day")
+	assert_eq(BattleDay.prepare_day(f.repo, f.state), [], "told once a day")
 	f.state.day += 1
-	assert_eq(BattleContacts.prepare_day(f.repo, f.state), [], "and once for as long as they stand there")
+	assert_eq(BattleDay.prepare_day(f.repo, f.state), [], "and once for as long as they stand there")
 	f.state.day += 2
-	assert_eq(_of_kind(BattleContacts.prepare_day(f.repo, f.state), "declined").size(), 1, "a day's gap makes it another meeting")
+	assert_eq(_of_kind(BattleDay.prepare_day(f.repo, f.state), "declined").size(), 1, "a day's gap makes it another meeting")
 	assert_eq(f.state.battles, [])
 
 
@@ -266,7 +266,7 @@ func _last_round(f: Dictionary) -> void:
 func test_a_draw_makes_no_contact_for_its_days() -> void:
 	var f := _fixture()
 	_last_round(f)
-	var ends := _of_kind(BattleSystem.step_battle(f.repo, f.state, f.battle.id).events, "end")
+	var ends := _of_kind(BattleDay.step(f.repo, f.state, f.battle.id).events, "end")
 	assert_eq(ends.map(func(e: Dictionary) -> Array: return [e.why, e.winner]), [["rounds", ""]])
 	assert_eq(f.state.battles, [])
 	# The attacker halts within contact of the defender instead of marching home.
@@ -309,7 +309,7 @@ func test_units_a_battle_left_on_one_another_open_out() -> void:
 		_stand(f, code, place + Vector2i(1550, 0))
 	for code: String in [f.enemy, friend]:
 		_stand(f, code, place - Vector2i(1550, 0))
-	BattleSystem.step_battle(f.repo, f.state, f.battle.id)
+	BattleDay.step(f.repo, f.state, f.battle.id)
 	assert_eq(f.state.battles, [], "a draw")
 	var apart := 2 * CampSlots.arm_radius(f.repo, "infantry")
 	for pair: Array in [[f.a, f.b], [f.enemy, friend]]:
@@ -354,7 +354,7 @@ func _besieger(f: Dictionary, town: String, at: Vector2i) -> String:
 			mind.start_deployment(f.state.absolute_day())
 			mind.deployment.complete = true
 			SiegeOpening.ensure_for(f.repo, f.state, host, false)
-			assert_true(SiegeSystem.besieged(f.repo, f.state, town), "the town is besieged")
+			assert_true(SiegeGround.besieged(f.repo, f.state, town), "the town is besieged")
 			return code
 	fail_test("the pack has a host with a second column")
 	return ""
@@ -424,7 +424,7 @@ func test_a_unit_kept_in_reserve_does_not_strike() -> void:
 	f.battle.ground.reserves = {f.b: {"since_day": f.state.absolute_day(), "reason": "held"}}   # as the choice ev_33 "reserve" writes it
 	_stand(f, f.b, BattleDeployment.cell_place(f.repo, f.state, f.battle, f.b))
 	_day(f)
-	var rounds: Array = BattleSystem.step_battle(f.repo, f.state, f.battle.id).events.filter(func(e: Dictionary) -> bool: return e.kind == "round")
+	var rounds: Array = BattleDay.step(f.repo, f.state, f.battle.id).events.filter(func(e: Dictionary) -> bool: return e.kind == "round")
 	assert_eq(rounds.size(), 1)
 	assert_false(f.b in rounds[0].att, "it waits until it is committed")
 
@@ -451,7 +451,7 @@ func test_a_march_out_of_a_battle_keeps_its_road() -> void:
 	ArmyRoute.set_march_m(f.repo, f.state, f.a, here + Vector2i(80000, 0), [here + Vector2i(30000, 40000)], true)
 	var entry := Regiment.edit_of(f.state, f.a)
 	entry.hold_after = Regiment.HoldAfter.new("hold", 90, 1)
-	BattleSystem.step_battle(f.repo, f.state, f.battle.id)
+	BattleDay.step(f.repo, f.state, f.battle.id)
 	assert_true(Battle.of(f.state, f.a) == null, "it left on its order")
 	assert_true(entry.march.holds("waypoints_m"), "by the way it was ordered")
 	assert_true(entry.hold_after != null, "to the front it was ordered to")
@@ -476,7 +476,7 @@ func test_a_worn_unit_that_meets_the_foe_does_not_lose_it_for_the_friend_beside_
 			_stand(f, f.b, Vector2i(4000, 3000))
 		BattleContacts.detect(f.repo, f.state, [])
 		var battle: Battle = f.state.battles[0]
-		var side := BattleRules.side_of(battle, f.a)
+		var side := Battle.side_of(battle, f.a)
 		assert_eq(f.b in battle.side(side).units, friend)
 		assert_eq(BattleBreak.settle(f.repo, f.state, battle), [f.a] as Array[String])
 		assert_eq(BattleBreak.beaten(f.repo, f.state, battle, side), not friend, "alone it is beaten")

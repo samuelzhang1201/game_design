@@ -229,7 +229,7 @@ func test_the_dukes_party_can_be_brought_down_to_the_duke() -> void:
 		if __party().members.has(CORINA) and __why(__negotiate("all")) == "":
 			sys.execute(__negotiate("all"), s)
 		s.tick += 1
-		FactionSystem.settle_month(data, s)
+		FactionCourse.settle_month(data, s)
 		months += 1
 	assert_eq(__party().member_ids(), [DUKE] as Array[String])
 	assert_true(FactionSystem.stands(s, PARTY), "how it ends is the story's")

@@ -77,7 +77,7 @@ static func drawn_out(battle: Battle, riding: Dictionary) -> Dictionary:
 		var foe: String = riding[code]
 		var to := foe
 		if BattleTacticUse.of(battle, code) == Map3DBattleRide.RAID:
-			var behind := BattleLines.holder(battle, BattleRules.side_of(battle, foe), BattleCells.SECOND, int(BattleLines.cell_of(battle, foe)["file"]))
+			var behind := BattleLines.holder(battle, Battle.side_of(battle, foe), BattleCells.SECOND, int(BattleLines.cell_of(battle, foe)["file"]))
 			if behind != "" and not out.has(behind):
 				to = behind
 		if not out.has(to):
@@ -167,7 +167,7 @@ static func __field(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, 
 	field.lane = Map3DBattleGroups.lane_m(ctx)
 	# the open sides of the foe, as the rider sees them, the one nearer to his own cell first
 	var cell := BattleLines.cell_of(battle, foe_code)
-	var side := BattleRules.side_of(battle, foe_code)
+	var side := Battle.side_of(battle, foe_code)
 	var here := __local(piece, foe.battle.centre)
 	for step: int in [-1, 1]:
 		if BattleLines.holder(battle, side, BattleCells.FRONT, int(cell["file"]) + step) == "":

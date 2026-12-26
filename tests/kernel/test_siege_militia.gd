@@ -17,11 +17,11 @@ func before_each() -> void:
 ## --- helpers ----------------------------------------------------------------
 
 func _urban(s: GameState, prov: String) -> int:
-	return int(WorldLedger.value_of(repo, s, MilitaryPopulation.path(prov, "urban_population")))
+	return int(WorldFigures.value_of(repo, s, WorldField.people_path(prov, "urban_population")))
 
 
 func _set_urban(s: GameState, prov: String, people: int) -> void:
-	WorldLedger.apply(repo, s, MilitaryPopulation.path(prov, "urban_population"), people - _urban(s, prov),
+	WorldLedger.apply(repo, s, WorldField.people_path(prov, "urban_population"), people - _urban(s, prov),
 		"test: the province's townsfolk", "test")
 
 
@@ -38,7 +38,7 @@ func _empty_town(s: GameState, realm: String) -> String:
 		if MapOwnership.town_holder(repo, s, t) != realm or ArmySeats.seat_of(repo, s, t) != "" \
 				or repo.burgs[t].is_capital:
 			continue
-		if SiegeSystem.defenders_of(repo, s, t).is_empty():
+		if ArmyGround.defenders_of(repo, s, t).is_empty():
 			return t
 	return ""
 
@@ -70,7 +70,7 @@ func test_size_bounded_by_what_the_province_can_mobilise() -> void:
 	var prov := _prov(town)
 	repo.burgs[town].population = 40000
 	repo.burgs[town].features = ["walls"]
-	var held := MilitaryPopulation.occupied(s, prov, "urban_population") \
+	var held := MilitaryCohort.held_from(s, prov, "urban_population") \
 		+ MilitaryPopulation.restricted(s, prov, "urban_population")
 	# available = people x 250/1000 - held = 100
 	_set_urban(s, prov, (100 + held) * 4)
@@ -93,7 +93,7 @@ func _foreign() -> Dictionary:
 	var prov := _prov(town)
 	var want := TownMilitia.size(repo, s, town)
 	var urban := _urban(s, prov)
-	var held := MilitaryPopulation.occupied(s, prov, TownMilitia.FIELD)
+	var held := MilitaryCohort.held_from(s, prov, TownMilitia.FIELD)
 	var id := SiegeOpening.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
 	var militia: Array = s.sieges[id].militia
 	return {"s": s, "town": town, "id": id, "code": "" if militia.is_empty() else String(militia[0]),
@@ -140,7 +140,7 @@ func test_empty_foreign_town_raises_militia() -> void:
 	assert_eq(ArmySystem.realm_of(repo, code, s), repo.resolve_realm("raider_realm"), "the defender's")
 	assert_eq(ArmySeats.seat_of(repo, s, town), code, "on the seat")
 	assert_eq(ArmySeats.seated_in(repo, s, code), town, "it fights from the works")
-	assert_eq(SiegeSystem.defenders_of(repo, s, town), [code], "the town's defender")
+	assert_eq(ArmyGround.defenders_of(repo, s, town), [code], "the town's defender")
 	var row: Unit = s.army_roster[code]
 	for arm: String in f.want:
 		assert_eq(int(row[arm]), int(f.want[arm]), "%s by the table" % arm)
@@ -148,7 +148,7 @@ func test_empty_foreign_town_raises_militia() -> void:
 	assert_eq(Units.piece_of(repo, row), row.organization_arm, "its piece stays its first arm's")
 	assert_eq(ArmySystem.fit_count(repo, s, code), _total(f.want), "every man fit")
 	assert_eq(_urban(s, f.prov), int(f.urban), "no population debit for the levy")
-	assert_eq(MilitaryPopulation.occupied(s, f.prov, TownMilitia.FIELD), int(f.held) + _total(f.want),
+	assert_eq(MilitaryCohort.held_from(s, f.prov, TownMilitia.FIELD), int(f.held) + _total(f.want),
 		"the men reserved at the town's province")
 	assert_eq(MilitaryBootstrap.integrity_error(repo, s), "", "the personnel model holds")
 
@@ -224,7 +224,7 @@ func test_people_conserved_raise_dead_stand_down() -> void:
 	assert_false(s.military_cohorts.has(code + ":commoner"), "and its people's record")
 	assert_eq(ArmySeats.seat_of(repo, s, f.town), "", "the seat empty again")
 	assert_eq(_urban(s, f.prov), int(f.urban) - 10, "release adds no one")
-	assert_eq(MilitaryPopulation.occupied(s, f.prov, TownMilitia.FIELD), int(f.held), "nobody still reserved")
+	assert_eq(MilitaryCohort.held_from(s, f.prov, TownMilitia.FIELD), int(f.held), "nobody still reserved")
 	assert_eq(s.military_events[code + ":stood_down"].reason,
 		Msg.make("army.personnel.militia_stood_down", {"town": f.town}))
 	assert_eq(Words.text(repo, s, s.military_events[code + ":stood_down"].reason),

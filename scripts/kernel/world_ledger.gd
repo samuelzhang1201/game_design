@@ -11,93 +11,10 @@ extends RefCounted
 ## (the province_owner pattern), and an aliased row (the player's treasury)
 ## has no copy at all — it reads and writes the metric. Kernel-pure.
 
-const Population := preload("res://scripts/kernel/military_population.gd")
-
 static func llm_cap(data: DataRepository, path: String) -> float:
 	var field := WorldField.schema_for(data, path)
 	return field.llm_cap if field != null else 0.0
 
-## The field's current value: an alias reads its truth (scaled), an override
-## wins over the pack, the pack row's column is parsed by type. null when the
-## path has no schema row or no value behind it.
-static func value_of(data: DataRepository, state: GameState, path: String) -> Variant:
-	var resolved := WorldField.resolve(data, path)
-	var row := WorldField.schema_for(data, resolved)
-	if row == null:
-		return null
-	var population_parts := resolved.split(WorldField.SEP)
-	if population_parts.size() == 4 and population_parts[0] == "economy" \
-			and population_parts[1] == "kingdoms" and population_parts[3] in ["rural_population", "urban_population"]:
-		var total := 0
-		for province: String in MapOwnership.provinces_of(data, state, population_parts[2]):
-			total += int(value_of(data, state, "economy.provinces.%s.%s" % [province, population_parts[3]]))
-		return total
-	var alias := row.alias_to
-	if alias != "":
-		var truth: Variant = value_of(data, state, alias)
-		if truth == null:
-			return null
-		var key := row.alias_scale_key
-		return float(truth) / data.bal(key) if key != "" else truth
-	var population := resolved.split(WorldField.SEP)
-	if population.size() == 4 and population[0] == "economy" and population[1] == "kingdoms" and population[3] in Population.FIELDS:
-		if not data.kingdoms.has(population[2]):
-			return null
-		var total := 0
-		var provinces := MapOwnership.provinces_of(data, state, population[2])
-		provinces.sort()
-		for province: String in provinces:
-			total += int(value_of(data, state, Population.path(province, population[3])))
-		return total
-	if state != null and state.world.has(resolved):
-		return state.world[resolved]
-	return _base_value(data, state, resolved, row)
-
-static func _base_value(data: DataRepository, state: GameState, resolved: String,
-		row: WorldField) -> Variant:
-	var p := resolved.split(WorldField.SEP)
-	match p[0]:
-		"metrics":
-			if state == null or not state.metrics.has(p[1]):
-				return null
-			return state.metrics[p[1]]
-		"opinion":
-			if state == null or not state.characters.has(p[1]):
-				return null
-			return (state.characters[p[1]] as Character).opinion
-		"attribute":
-			if state == null or p.size() < 3 or not state.characters.has(p[1]):
-				return null
-			var attrs: Dictionary = (state.characters[p[1]] as Character).attributes
-			return attrs.get(p[2]) if attrs.has(p[2]) else null
-	if p.size() != 4:
-		return null
-	var given: Variant = __in_pack(data, p[0], p[1], p[2], p[3])
-	if given == null:
-		return null
-	match row.type:
-		"int":
-			return int(float(given))
-		"enum":
-			return String(given)
-	return float(given)
-
-
-## What the loaded pack gives for one field of one place or row, null for nothing.
-static func __in_pack(data: DataRepository, domain: String, area: String, code: String, field: String) -> Variant:
-	var place: PackPlace
-	match area:
-		"kingdoms":
-			place = data.kingdoms.get(code)
-		"provinces":
-			place = data.provinces.get(code)
-		"burgs":
-			place = data.burgs.get(code)
-		"religions":
-			return data.religions[code].figure(field) if data.religions.has(code) else null
-		"diplomacy":
-			return data.pack_stances.get(code)
-	return place.figure(field) if place != null else null
 
 ## Move a numeric field by delta, clamped to the schema range. Refuses an
 ## unlisted path, an enum, or an empty reason: the change it returns then says
@@ -111,7 +28,7 @@ static func apply(data: DataRepository, state: GameState, path: String, delta: f
 	if Msg.is_blank(reason):
 		return Change.OfWorld.refusal(Msg.make("world.refused.no_reason", {"path": path}))
 	var population := resolved.split(WorldField.SEP)
-	if population.size() == 4 and population[0] == "economy" and population[1] == "kingdoms" and population[3] in Population.FIELDS:
+	if population.size() == 4 and population[0] == "economy" and population[1] == "kingdoms" and population[3] in WorldField.PEOPLE:
 		return Change.OfWorld.refusal(Msg.make("world.refused.derived_population"))
 	if row.type == "enum":
 		return Change.OfWorld.refusal(Msg.make("world.refused.not_numeric", {"path": path}))
@@ -123,14 +40,14 @@ static func apply(data: DataRepository, state: GameState, path: String, delta: f
 		if not out.moved():
 			return out
 		return __told(resolved, out.delta / scale, float(out.value) / scale, reason, source)
-	var current: Variant = value_of(data, state, resolved)
+	var current: Variant = WorldFigures.value_of(data, state, resolved)
 	if current == null:
 		return Change.OfWorld.refusal(Msg.make("world.refused.no_value", {"path": path}))
 	var target := clampf(float(current) + delta, row.lowest, row.highest)
 	if row.type == "int":
 		target = roundf(target)
-	if population.size() == 4 and population[0] == "economy" and population[1] == "provinces" and population[3] in Population.FIELDS:
-		if int(target) < Population.occupied(state, population[2], population[3]):
+	if population.size() == 4 and population[0] == "economy" and population[1] == "provinces" and population[3] in WorldField.PEOPLE:
+		if int(target) < MilitaryCohort.held_from(state, population[2], population[3]):
 			return Change.OfWorld.refusal(Msg.make("world.refused.reserved_personnel"))
 	var applied := target - float(current)
 	_write(state, resolved, target, applied, reason, by_king)
@@ -227,7 +144,7 @@ static func prompt_catalog(data: DataRepository, state: GameState) -> String:
 		if pat.contains(WorldField.WILDCARD):
 			lines.append("- %s (cap %s)" % [pat.replace(WorldField.WILDCARD, "<code>"), _fmt(cap)])
 			continue
-		var v: Variant = value_of(data, state, pat)
+		var v: Variant = WorldFigures.value_of(data, state, pat)
 		if v == null:
 			continue
 		lines.append("- %s = %s (cap %s)" % [pat, _fmt(float(v)), _fmt(cap)])

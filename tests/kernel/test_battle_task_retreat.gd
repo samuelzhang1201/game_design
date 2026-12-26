@@ -248,7 +248,7 @@ func test_a_withdrawing_unit_is_not_held_by_its_own_battle() -> void:
 	f.battle.att.order = Battle.Order.new("hold")
 	f.battle.def.order = Battle.Order.new("attack")
 	var state: GameState = f.state
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		var code: String = f[side][0]
 		var entry := Regiment.edit_of(state, code)
 		var here := Units.at_m(repo, state, code)
@@ -308,7 +308,7 @@ func test_a_fled_unit_enters_no_battle_until_its_day() -> void:
 		Drawn.stand(state, f.unit, f.at + Vector2i(1000, 0) if i == 1 else f.at + Vector2i(0, 30000))
 		Drawn.stand(state, stranger, Units.at_m(f.repo, state, f.unit) + Vector2i(1000, 0))
 		BattleContacts.detect_contacts(f.repo, state)
-		BattleContacts.prepare_day(f.repo, state)
+		BattleDay.prepare_day(f.repo, state)
 		if state.absolute_day() <= until:
 			assert_true(Battle.of(state, f.unit) == null, "day %d after it fled" % i)
 			quiet += 1

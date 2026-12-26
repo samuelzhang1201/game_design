@@ -18,7 +18,7 @@ func before_each() -> void:
 	var codes := Play.land_regiments(repo)
 	a = String(codes[0])
 	b = String(codes[1])
-	Intel.dev_all = false
+	DevMode.on = false
 	actions = ActionSystem.new(repo)
 	repo.balance["king_command_radius_m"] = 1.0
 	s.metrics["treasury"] = 100

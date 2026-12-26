@@ -175,7 +175,7 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 		record.participants.append(participant)
 	record.participants.sort_custom(func(a: BattleRecord.Participant, b: BattleRecord.Participant) -> bool:
 		return a.code < b.code if a.side == b.side else a.side < b.side)
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		if battle.side(side).formation != null:
 			record.formations[side] = battle.side(side).formation.clone() as Battle.Formation
 	record.hint = battle.conduct.hint.clone() as Battle.Hint if battle.conduct.hint != null else null
@@ -204,7 +204,7 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 			record.events.append(event.to_dict())
 	for change in battle.book.family_changes:
 		record.family_changes.append(change.clone() as BattleRecord.Grief)
-	for parley: ParleyTerms in BattleRules.agreements(battle):
+	for parley: ParleyTerms in Battle.agreements(battle):
 		if not parley.agreed.is_empty():
 			record.agreements.append(parley.clone() as ParleyTerms)
 	if battle.book.report_outcome != null:

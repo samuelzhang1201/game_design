@@ -105,11 +105,11 @@ func test_event_state_round_trip() -> void:
 
 ## Ledger ops: events reach the same fields orders do.
 func test_world_and_attribute_ops_go_through_the_ledger() -> void:
-	var before := int(WorldLedger.value_of(data, s, "military.kingdoms.player_realm.infantry"))
+	var before := int(WorldFigures.value_of(data, s, "military.kingdoms.player_realm.infantry"))
 	var results := EventEffects.apply(
 		"world:military.kingdoms.player_realm.infantry:-200:a plague in the barracks;"
 		+ "attribute:you:prestige:-1:the court whispers", s, data)
-	assert_eq(int(WorldLedger.value_of(data, s, "military.kingdoms.player_realm.infantry")),
+	assert_eq(int(WorldFigures.value_of(data, s, "military.kingdoms.player_realm.infantry")),
 		before - 200)
 	assert_true(results[0] is Change.OfWorld)
 	assert_eq(String(results[0].reason), "a plague in the barracks")
@@ -309,4 +309,4 @@ func __command_of(who: String) -> String:
 	return ""
 
 func __people_of(cohort: MilitaryCohort) -> int:
-	return int(WorldLedger.value_of(data, s, MilitaryPopulation.path(cohort.source_province, cohort.source_population_field)))
+	return int(WorldFigures.value_of(data, s, WorldField.people_path(cohort.source_province, cohort.source_population_field)))

@@ -148,7 +148,7 @@ func test_a_march_is_even_and_ends_as_its_last_day_ends() -> void:
 	var k := float(MapCoords.metres_per_pack_px(repo))
 	var dest := home + Vector2(step * 2.3 / k, 0.0)
 	ArmyRoute.set_march(repo, s, code, dest)
-	var n := ArmyRoute.days_out(repo, s, code)
+	var n := MarchForecast.days_out(repo, s, code)
 	assert_eq(n, 3, "2.3 days' road is three days out")
 	var even := step * 2.3 / 3.0
 	var was := home
@@ -159,7 +159,7 @@ func test_a_march_is_even_and_ends_as_its_last_day_ends() -> void:
 		was = now
 		if day < n - 1:
 			assert_eq(engine.day_arrivals, [], "still on the road at the end of day %d" % (day + 1))
-			assert_eq(ArmyRoute.days_out(repo, s, code), n - day - 1, "one day fewer each day")
+			assert_eq(MarchForecast.days_out(repo, s, code), n - day - 1, "one day fewer each day")
 	assert_eq(engine.day_arrivals, [code], "it arrives as day %d ends" % n)
 	assert_almost_eq(Units.position_of(repo, s, r).x, dest.x, 0.0011)
 
@@ -333,7 +333,7 @@ func test_the_weather_where_it_stands_scales_its_day() -> void:
 
 ## The card shows the base pace and a separate weather
 ## line, and its "days out" and the aim ruler's figure are one function
-## (ArmyRoute.march_days_between: in steady rain, today's pace).
+## (MarchForecast.march_days_between: in steady rain, today's pace).
 func test_in_rain_the_card_the_days_out_and_the_ruler_agree() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := String(_marcher()["regiment_code"])
@@ -350,11 +350,11 @@ func test_in_rain_the_card_the_days_out_and_the_ruler_agree() -> void:
 	var here := Units.position_of(repo, s, Units.row(repo, code))
 	ArmyRoute.set_march(repo, s, code, here + Vector2(37.0, 0.0))
 	var left := 37.0 * float(MapCoords.metres_per_pack_px(repo))
-	assert_eq(ArmyRoute.days_out(repo, s, code), ArmyRoute.march_days(repo, s, code, left),
+	assert_eq(MarchForecast.days_out(repo, s, code), ArmyRoute.march_days(repo, s, code, left),
 		"the card's days out is the ruler's figure")
 	var card := MapRegiments.army_card(repo, code, s)
 	var march := card.stat("army_march")
-	var days := ArmyRoute.days_out(repo, s, code)
+	var days := MarchForecast.days_out(repo, s, code)
 	assert_eq(Words.text(repo, s, march.text), "%d day%s out" % [days, "" if days == 1 else "s"])
 	var tip := Words.text(repo, s, march.tooltip)
 	assert_string_contains(tip, "clear weather")

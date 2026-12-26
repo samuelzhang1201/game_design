@@ -102,7 +102,7 @@ static func switch(repo: DataRepository, state: GameState, code: String, provinc
 		var plain := repo.province_label(province)
 		# the crown answers for the men it commands, once a month however many plunder
 		var fell := 0
-		if HouseLevies.is_kings(repo, state, code) and mark_once(repo, state, "crown_answers"):
+		if HouseMen.is_kings(repo, state, code) and mark_once(repo, state, "crown_answers"):
 			var paid := WorldLedger.apply(repo, state, "metrics.legitimacy", -float(repo.bal("forage_incident_legitimacy")),
 				Msg.make("world.reason.plundered_unlawfully", {"regiment": code, "province": province}), "conduct")
 			fell = -roundi(paid.delta)

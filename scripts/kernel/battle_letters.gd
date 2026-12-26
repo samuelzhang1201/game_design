@@ -156,7 +156,7 @@ static func __add_round(sum: Dictionary, e: Dictionary) -> Dictionary:
 		"place_x_m": int(e["place_x_m"]), "place_y_m": int(e["place_y_m"]),
 		"results": (sum.get("results", {}) as Dictionary).duplicate(true),
 		"left": (sum.get("left", []) + e["left"]).duplicate(true)}
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		out[side] = (sum.get(side, []) as Array).duplicate()
 		for code: String in e[side]:
 			if not code in out[side]:

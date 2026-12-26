@@ -417,16 +417,16 @@ func test_the_arrival_day_is_the_ride_and_then_the_march() -> void:
 	var ride := CourierSystem.eta_days(repo, s, CourierKind.ORDINARY, code)
 	var march := ArmyRoute.march_days(repo, s, code, 40.0 * float(MapCoords.metres_per_pack_px(repo)))
 	assert_gt(march, 0)
-	assert_eq(CourierSystem.arrival_days(repo, s, code, dest),
+	assert_eq(MarchForecast.arrival_days(repo, s, code, dest),
 		(ride if CourierSystem.carries_orders(reg) else 0) + march)
 	# a march order on the road: his days left, then the march
 	var m := MapCoords.pack_to_metres(repo, dest)
 	var c := _courier(s, 1, code, [[0, 0, "road"], [160000 * 2 + 5, 0, "road"]],
 		CourierOrder.March.new(m))
 	var left := CourierSystem.days_left(repo, s, c)
-	assert_eq(CourierSystem.days_to_arrival(repo, s, code), left + march,
+	assert_eq(MarchForecast.days_to_arrival(repo, s, code), left + march,
 		"the card counts the courier still riding")
 	# a halt riding: bound nowhere
 	c.orders = [CourierOrder.new("ARMY_GARRISON")]
-	assert_eq(CourierSystem.days_to_arrival(repo, s, code), 0)
+	assert_eq(MarchForecast.days_to_arrival(repo, s, code), 0)
 

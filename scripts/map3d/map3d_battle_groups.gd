@@ -61,7 +61,7 @@ static func tactic_of(game: Map3DGameView, battle: Battle, code: String) -> Stri
 static func _left(ctx: Map3DContext, game: Map3DGameView, battle: Battle, code: String) -> bool:
 	return BattleLines.cell_of(battle, code).is_empty() and BattleEngagement.leaving(game.state(), battle, code) \
 		and not fights(ctx, game, battle).any(func(fight: LinePair) -> bool:
-			return BattleSystem.SIDES.any(func(side: String) -> bool: return code in fight.fighters(side)))
+			return Battle.SIDES.any(func(side: String) -> bool: return code in fight.fighters(side)))
 
 
 ## The fights of `battle` today (BattleEngagement.pairs), worked out once a revision.

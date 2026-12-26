@@ -14,7 +14,7 @@ func before_each() -> void:
 	s = SuiteData.campaign(repo, 42)
 	s.missives.clear()
 	codes = s.regiments.keys().filter(func(c: String) -> bool: return not Units.is_naval(repo, c, s))
-	codes = codes.filter(func(c: String) -> bool: return HouseLevies.is_kings(repo, s, c))
+	codes = codes.filter(func(c: String) -> bool: return HouseMen.is_kings(repo, s, c))
 	codes.sort()
 	towns = TownStores.realm_towns(repo, s)
 

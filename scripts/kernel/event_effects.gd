@@ -88,7 +88,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 						else (reason_label if not Msg.is_blank(reason_label) else Msg.make("outcome.event_changed_law"))))
 			"decree":
 				# decree:<law>:<value> — the council decrees a law, as the LAWS
-				# screen's order does (ActionSystem.send_decree): the order's price,
+				# screen's order does (EventEffects.send_decree): the order's price,
 				# and couriers who bring it into force place by place. It is the
 				# answer to a matter before the council, so nothing refuses it: not
 				# the law's cooldown (which starts again), not a short treasury,
@@ -98,7 +98,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					push_error("EventEffects: no such law or value: " + op)
 					continue
 				results.append_array(OrderCosts.charge(data, state, CourierOrder.Decree.ACTION, ""))
-				results.append(ActionSystem.send_decree(data, state, results, p[1], to))
+				results.append(send_decree(data, state, results, p[1], to))
 			"world":
 				# world:<path>:<delta>:<reason> — any ledger field; the
 				# ledger clamps, logs, and refuses the unlisted.
@@ -378,3 +378,41 @@ static func _resolve(key: String, state: GameState) -> String:
 	if state.council.has(key):
 		return String(state.council[key])
 	return ""
+
+
+## Decree `law` to `value` (one of its values) and pay for it: the law's own gold
+## and cost ops, the decree and its couriers (LawDecrees.decree), and one ordinary
+## fee a courier as one ledger line. The one way a decree is sent, for LAW_SET and
+## for an event's `decree` op; the order's own row (order_costs.csv) is its
+## caller's to charge. Where the value already stands the law does not change, so
+## neither its gold nor its cost ops are paid. The ledger lines go to `effects`; returns the law
+## as it was set, and who rides with it.
+static func send_decree(repo: DataRepository, state: GameState, effects: Array[Effect], law: String,
+		value: String) -> LawSet:
+	var d := LawSystem.def(repo, law)
+	var was := LawSystem.decreed(repo, state, law)
+	var again := LawDecrees.is_resend(repo, state, law, value)
+	if d.gold_cost > 0 and was != value:
+		__pay(state, effects, -float(d.gold_cost), Msg.make("outcome.decree.cost", {"law": law}))
+	if d.cost_ops != "" and was != value:
+		effects.append_array(apply(d.cost_ops, state, repo,
+			Msg.make("outcome.decree.cost", {"law": law}), d.line_of("cost_ops")))
+	var sent := LawDecrees.decree(repo, state, law, value)
+	var n := sent.size()
+	__pay(state, effects, -float(n * CourierSystem.fee_gold(repo, CourierKind.ORDINARY)),
+		Msg.make("outcome.decree.couriers", {"n": n, "law": law}))
+	var last := 0
+	for c in sent:
+		last = maxi(last, CourierSystem.days_left(repo, state, c))
+	var decree := LawSet.new(law, was, value,
+		Msg.make("law.reason.sent_again" if again else "law.reason.decreed", {"law_label": law,
+			"value_word_lower": value, "n": n, "days": Msg.make("words.days", {"n": last})}))
+	decree.decreed = true
+	decree.couriers = n
+	decree.days = last
+	return decree
+
+
+static func __pay(state: GameState, effects: Array[Effect], delta: float, reason: Variant) -> void:
+	Purses.move(state, "treasury", delta, reason, true)
+	effects.append(Change.OfMetric.new("treasury", delta, reason))

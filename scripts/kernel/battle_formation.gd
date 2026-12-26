@@ -4,7 +4,7 @@ extends RefCounted
 const DEFAULT := "double_rank"
 
 static func ensure(battle: Battle) -> void:
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		if battle.side(side).formation == null:
 			battle.side(side).formation = Battle.Formation.from_dict({"current": DEFAULT, "previous": DEFAULT,
 				"target": DEFAULT, "progress": 0, "required_progress": 0, "disorder_until": 0,
@@ -15,7 +15,7 @@ static func of_unit(state: GameState, code: String) -> String:
 	var battle := Battle.of(state, code)
 	if battle == null:
 		return ""
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		if code in battle.side(side).units:
 			var drawn := _deployment(battle, side, code)
 			return drawn.current if drawn != null and drawn.holds("current") else DEFAULT
@@ -62,7 +62,7 @@ const RETIRED := "order.refused.formation_retired"
 
 static func refusal(repo: DataRepository, state: GameState, battle_id: int, side: String, _formation: String, unit := "") -> Dictionary:
 	var battle := Battle.by_id(state, battle_id)
-	if battle == null or not side in BattleSystem.SIDES or (battle.side(side).units as Array).is_empty():
+	if battle == null or not side in Battle.SIDES or (battle.side(side).units as Array).is_empty():
 		return Msg.make("order.refused.formation_army_left")
 	if unit != "" and (not unit in battle.side(side).units or not Units.can_fight(repo, state, unit)
 			or Units.record(state, unit).tie.captured):

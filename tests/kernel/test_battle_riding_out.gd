@@ -15,7 +15,7 @@ func _battle(tactic: String, att := ["infantry", "cavalry"], def := ["infantry",
 
 ## Runs the day as the game does: the lines close and the round is fought in one step.
 func _day(f: Dictionary) -> void:
-	BattleSystem.settle_day(f.repo, f.state)
+	BattleDay.settle_day(f.repo, f.state)
 	f.state.day += 1
 
 

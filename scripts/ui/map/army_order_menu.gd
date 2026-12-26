@@ -158,7 +158,7 @@ func open_for(code: String, at: Vector2) -> void:
 	# card is the click's answer, or the selected units' attack on it
 	if __open_attack(code, at):
 		return
-	if code.begins_with(Sighting.GHOST_CODE) or (Units.is_foe(session.kernel.state, code) and not Intel.dev_all):
+	if code.begins_with(Sighting.GHOST_CODE) or (Units.is_foe(session.kernel.state, code) and not DevMode.on):
 		return
 	_end_supply_pick()
 	_set_aim("")
@@ -243,7 +243,7 @@ func _add_supply_rows(code: String) -> void:
 func _open_route(code: String, at: Vector2) -> void:
 	if session.kernel.state == null:
 		return
-	var draft := drafting and WarDrafts.of(session.kernel.state, code) != null
+	var draft := drafting and WarDraft.of(session.kernel.state, code) != null
 	if not draft and ArmyRoute.order_of(session.kernel.data, session.kernel.state, code) != ArmySystem.ORDER_MARCH \
 			and WarRoom.pennant_of(session.kernel.data, session.kernel.state, code).is_empty():
 		return
@@ -268,7 +268,7 @@ func _open_confirm(at: Vector2) -> void:
 	var p := confirm_panel()
 	var carry := ArmyStores.carry_of(session.kernel.data, Units.record_or_start(session.kernel.data, session.kernel.state, _aiming))
 	if drafting:
-		var d := WarDrafts.of(session.kernel.state, _aiming)
+		var d := WarDraft.of(session.kernel.state, _aiming)
 		if d != null and d.carry_days >= 0:
 			carry = d.carry_days
 	p.set_meta("carry", carry)
@@ -396,7 +396,7 @@ func _plan() -> Dictionary:
 	if not _waypoints.is_empty():
 		sub += Words.say(session.kernel.data, session.kernel.state, "ui.map.army.sub_waypoints", {"n": _waypoints.size()})
 	if naval:
-		var days := CourierSystem.arrival_days(session.kernel.data, session.kernel.state, code, _pending, Vector2(-1, -1), -1, _waypoints)
+		var days := MarchForecast.arrival_days(session.kernel.data, session.kernel.state, code, _pending, Vector2(-1, -1), -1, _waypoints)
 		sub += Words.say(session.kernel.data, session.kernel.state, "ui.map.army.sub_arrives", {"n": days})
 	var who := ArmyOrderChecks.name_of(session, code) if many.size() <= 1 else Words.say(session.kernel.data, session.kernel.state, "ui.map.army.units", {"n": many.size()})
 	return {"title": Words.say(session.kernel.data, session.kernel.state, "ui.map.army.march_title", {"who": who, "place": MapManors.place_label(session.kernel.data, session.kernel.state, _pending)}),
@@ -643,7 +643,7 @@ func _withdraw(news: Dictionary) -> void:
 func _edit_route(code: String) -> void:
 	var dest := ArmyRoute.destination_of(session.kernel.data, session.kernel.state, code)
 	var wps: Array = Array(ArmyRoute.waypoints_of(session.kernel.data, session.kernel.state, code))
-	var draft: WarDraft = WarDrafts.of(session.kernel.state, code) if drafting else null
+	var draft: WarDraft = WarDraft.of(session.kernel.state, code) if drafting else null
 	var riding := CourierSystem.riding_march(session.kernel.state, code)
 	_edited.clear()
 	if draft != null and draft.is_march():
@@ -1075,7 +1075,7 @@ func _open_supply() -> void:
 	for t: String in towns:
 		options.append({"town": t, "label": session.kernel.data.burgs[t].label, "why": Words.text(session.kernel.data, session.kernel.state, _supply_ok[t])})
 	if not _supply_set:
-		var draft: WarDraft = WarDrafts.of(session.kernel.state, lead) if drafting else null
+		var draft: WarDraft = WarDraft.of(session.kernel.state, lead) if drafting else null
 		_supply_choice = draft.supply_town if draft != null else ""
 		if _supply_choice == "" and not (now != "" and keep):
 			for t: String in towns:   # the nearest town on our side

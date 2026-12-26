@@ -342,12 +342,12 @@ func _rout_the_raiders(s: GameState, h: String) -> Array:
 	repo.ai_doctrines["raider"].engage_odds_permille = 1
 	for c: String in HostMind.regiments_of(s, h):
 		Regiment.edit_of(s, c).extra["battle_plan"] = "attack"
-	var events := BattleSystem.settle_day(repo, s)
+	var events := BattleDay.settle_day(repo, s)
 	# Spoils pass only after this routed host physically yields the field.
 	for c: String in HostMind.regiments_of(s, h):
 		_place(s, c, at + Vector2i(100000, 0), ArmySystem.ORDER_STANDBY)
 	s.day += 1
-	events.append_array(BattleSystem.settle_day(repo, s))
+	events.append_array(BattleDay.settle_day(repo, s))
 	return events
 
 
@@ -579,7 +579,7 @@ func _open_town(s: GameState) -> String:
 
 func test_a_town_is_raided_through_its_own_manor_from_inside_its_reach() -> void:
 	# battle_contact_km 0.5 so only the town's reach (army_town_reach.csv, at
-	# least 1 km) lets the column in: SiegeSystem.at_town is the branch tested
+	# least 1 km) lets the column in: SiegeGround.at_town is the branch tested
 	repo.balance["battle_contact_km"] = 0.5
 	repo.balance["raid_plunder_permille"] = 600.0
 	repo.balance["raid_supply_permille"] = 0.0

@@ -383,7 +383,7 @@ func test_merge_of_two_battles_without_the_flag_adds_nothing() -> void:
 	assert_false(not survivor.ground.formed_day.is_empty())
 
 
-# --- a field battle day by day through BattleSystem.settle_day (cells, deployment, rounds) ---
+# --- a field battle day by day through BattleDay.settle_day (cells, deployment, rounds) ---
 
 func test_field_battle_forms_stands_off_closes_then_fights() -> void:
 	var repo := SuiteData.with_standoff(SuiteData.no_clearance(SuiteData.open_country(SuiteData.repo())))
@@ -400,7 +400,7 @@ func test_field_battle_forms_stands_off_closes_then_fights() -> void:
 	var first_round := -1
 	for i: int in 10:
 		var rng := state.rng.to_dict()
-		BattleSystem.settle_day(repo, state)
+		BattleDay.settle_day(repo, state)
 		battle = state.battles[0]
 		if battle.rounds > 0:
 			first_round = state.absolute_day()

@@ -33,7 +33,7 @@ func __settled(flags: Array, month := 27, from: GameState = s) -> Array:
 	var one := from.copy()
 	EventState.edit_of(one).flags.append_array(flags)
 	one.tick = month
-	FactionSystem.settle_month(data, one)
+	FactionCourse.settle_month(data, one)
 	return one.event_state.scheduled.map(func(beat: EventState.Beat) -> String: return beat.event_id)
 
 
@@ -88,9 +88,9 @@ func test_every_answer_leaves_aymer_somewhere_and_the_offer_known() -> void:
 
 
 func test_the_offer_once_known_costs_the_faction() -> void:
-	var before := FactionSystem.power_of(data, s, PARTY)
+	var before := FactionCourse.power_of(data, s, PARTY)
 	EventState.edit_of(s).flags.append("offer_exposed")
-	assert_lt(FactionSystem.power_of(data, s, PARTY), before)
+	assert_lt(FactionCourse.power_of(data, s, PARTY), before)
 
 
 ## She is gone from the court and its seats, and the faction counts her still, month after month
@@ -105,7 +105,7 @@ func test_the_princess_who_goes_over_stands_in_the_faction() -> void:
 	s = GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	EventState.edit_of(s).scheduled.clear()
 	s.tick = 28
-	FactionSystem.settle_month(data, s)
+	FactionCourse.settle_month(data, s)
 	assert_true(s.factions[PARTY].members.has(NORA), "a month does not take her from it")
 	s.characters[DUKE].opinion = 100
 	assert_eq(__settled(["petition_refused"], 29), [], "no candle, and no empty table")

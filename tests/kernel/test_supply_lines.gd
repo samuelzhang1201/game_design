@@ -301,7 +301,7 @@ func _px_length(route: PackedVector2Array) -> float:
 ## regiment topped up first, so only it draws on the next day_step.
 func _harrow_at_home() -> String:
 	HouseLevies.ensure(repo, s)
-	var code := String(HouseLevies.regiments_of(repo, s, "Harrow")[0])
+	var code := String(HouseMen.regiments_of(repo, s, "Harrow")[0])
 	assert_ne(SupplyLines.home_town(repo, s, code), "")
 	SupplyLines.day_step(repo, s)
 	Regiment.edit_of(s, code).supplies = 0

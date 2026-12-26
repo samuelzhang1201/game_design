@@ -119,10 +119,10 @@ func test_a_hazards_name_sits_inside_one_of_its_cells_and_on_the_sheet() -> void
 		return pa.x + pa.y < pb.x + pb.y)
 	var cells: Array = [land[0], land[land.size() - 1]]
 	Hazards.add(state, "hz", "Rebels", "Split Rebels", cells, state.tick, state.tick + 2, "test")
-	Intel.dev_all = true
+	DevMode.on = true
 	var w := int(repo.bal("war_intel_texture_px"))
 	var ink := WarIntelInk.strokes(repo, state, s, w)
-	Intel.dev_all = false
+	DevMode.on = false
 	var mine: Array = (ink["hazards"] as Array).filter(func(h: Dictionary) -> bool: return String(h["text"]).begins_with("Split Rebels"))
 	var at: Vector2 = mine[0]["at"]
 	var k := float(w) / r.size.x

@@ -8,7 +8,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 
 func _panel() -> MapDetailPanel:
 	session.run(&"start_campaign", [44])
-	Intel.dev_all = false
+	DevMode.on = false
 	var p := MapDetailPanel.create()
 	add_child_autofree(p)
 	p.ask_enabled = true

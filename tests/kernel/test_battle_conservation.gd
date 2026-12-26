@@ -142,7 +142,7 @@ func test_battle_defeat_rescues_custody_before_removing_holder() -> void:
 	assert_true(MilitaryRoster.transfer_units(f.repo, f.state, "holder-wiped", [MenMove.OfUnit.new(f.enemy, "fit", "dead", MilitaryRoster.fit(f.state, f.enemy))], "The holder is wiped out").is_ok())
 	assert_true(PrisonerSystem.settle_unguarded(f.repo, f.state).is_ok())
 	assert_eq(PrisonerSystem.held_counts(f.state, f.enemy).total(), 60, "An active battlefield retains controller-based settlement")
-	var result := BattleSystem.step_battle(f.repo, f.state, 5551)
+	var result := BattleDay.step(f.repo, f.state, 5551)
 	assert_eq(result.status, "complete")
 	assert_eq(PrisonerSystem.held_counts(f.state, f.enemy).total(), 0)
 	assert_eq(int(f.state.military_cohorts[String(f.code) + ":common"].released), 60)

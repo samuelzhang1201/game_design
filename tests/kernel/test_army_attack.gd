@@ -161,7 +161,7 @@ func test_reaching_him_it_fights_and_is_after_nobody() -> void:
 	for i in 5:
 		if String(engine.resolve_day(s).status) == "blocked":
 			break   # the day waits on the king: the hosts have met
-	assert_ne(BattleRules.side_of(Battle.of(s, code), foe), "", "it met him")
+	assert_ne(Battle.side_of(Battle.of(s, code), foe), "", "it met him")
 	ArmyAttack.follow_day(repo, s)
 	assert_eq(ArmyAttack.foe_of(s, code), "")
 

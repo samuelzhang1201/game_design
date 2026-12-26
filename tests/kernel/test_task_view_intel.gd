@@ -37,7 +37,7 @@ func test_locally_observed_personnel_refresh_the_target_menu() -> void:
 	var f := _fixture()
 	f.state.king_state.x_m = int(f.state.foes[f.enemy].x_m)
 	f.state.king_state.y_m = int(f.state.foes[f.enemy].y_m)
-	assert_true(BattlePresentation.local_unit(f.repo, f.state, f.enemy))
+	assert_true(KnownStrength.local_unit(f.repo, f.state, f.enemy))
 	assert_eq(BattlePresentation.task_view(f.repo, f.state, f.a).targets.size(), 1)
 	_remove_fit(f)
 	assert_eq(BattlePresentation.task_view(f.repo, f.state, f.a).targets.size(), 0)

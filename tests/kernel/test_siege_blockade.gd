@@ -132,7 +132,7 @@ func test_too_few_men_close_no_entry() -> void:
 	var reach := int(repo.bal("siege_entry_reach_m"))
 	assert_true(MapCoords.dist2(at, Vector2i(entries["zz_road"].x_m, entries["zz_road"].y_m)) \
 		<= reach * reach, "the unit camps at its entry")
-	assert_true(SiegeSystem.deployed_at(repo, s, f["unit"], f["town"]), "and still besieges the town")
+	assert_true(SiegeGround.deployed_at(repo, s, f["unit"], f["town"]), "and still besieges the town")
 
 
 func test_a_held_entry_stays_with_its_unit() -> void:
@@ -207,7 +207,7 @@ func test_a_foreign_town_opens_with_its_stores_and_starves() -> void:
 	var s: GameState = f["s"]
 	var town: String = f["town"]
 	var rec: Siege = s.sieges[f["id"]]
-	var defs := SiegeSystem.defenders_of(repo, s, town)
+	var defs := ArmyGround.defenders_of(repo, s, town)
 	assert_false(defs.is_empty(), "the town has defenders")
 	var ration := 0
 	for c: String in defs:
@@ -240,7 +240,7 @@ func test_a_starving_town_yields_under_quarter() -> void:
 	var f := _foreign()
 	var s: GameState = f["s"]
 	var town: String = f["town"]
-	var defs := SiegeSystem.defenders_of(repo, s, town)
+	var defs := ArmyGround.defenders_of(repo, s, town)
 	var men := 0
 	for c: String in defs:
 		men += ArmySystem.living_count(repo, s, c)
@@ -263,7 +263,7 @@ func test_no_yield_under_refused_quarter() -> void:
 	var f := _foreign()
 	var s: GameState = f["s"]
 	var town: String = f["town"]
-	for c: String in SiegeSystem.defenders_of(repo, s, town):
+	for c: String in ArmyGround.defenders_of(repo, s, town):
 		Regiment.edit_of(s, c).morale = 10
 	Siege.edit_of(s, f["id"]).set_stores(0)
 	s.law_in_force["unit:" + String(f["unit"])] = LawsHeld.new({"quarter": LawVersion.new("refuse", 1)})
@@ -308,7 +308,7 @@ func _crown_besieged() -> Dictionary:
 	EnemyAi.step_day(repo, s)
 	s.day += 1
 	EnemyAi.step_day(repo, s)
-	assert_true(SiegeSystem.besieged(repo, s, town), "the depot is besieged")
+	assert_true(SiegeGround.besieged(repo, s, town), "the depot is besieged")
 	var id := Siege.of_town(s, town)
 	SiegeBlockade.ensure(repo, s, id)
 	return {"s": s, "town": town, "host": host, "first": first, "guard": guard, "id": id}

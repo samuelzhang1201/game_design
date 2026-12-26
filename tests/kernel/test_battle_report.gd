@@ -462,7 +462,7 @@ func _separate_routed_side(s: GameState, engine: TickEngine, meeting: Array, rou
 	var battle: Battle = s.battles[0]
 	var from := Units.at_m(repo, s, code)
 	var away := Vector2.ZERO
-	var side := BattleRules.side_of(battle, code)
+	var side := Battle.side_of(battle, code)
 	for enemy: String in battle.side("def" if side == "att" else "att").units:
 		away += Vector2(from - Units.at_m(repo, s, enemy))
 	Play.shift(s, code, Vector2i((away.normalized() * reach * 3).round()))

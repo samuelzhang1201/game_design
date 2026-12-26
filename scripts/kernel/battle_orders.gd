@@ -73,7 +73,7 @@ static func refusal(repo: DataRepository, state: GameState, request: BattleOrder
 	var action := request.kind
 	if request.id == "":
 		return Msg.make("order.refused.warrant_no_request_id")
-	if battle == null or not side in BattleSystem.SIDES:
+	if battle == null or not side in Battle.SIDES:
 		return Msg.make("order.refused.warrant_no_battle")
 	if not repo.battle_orders.has(action):
 		return Msg.make("order.refused.warrant_unknown_kind", {"kind": word(repo, action)})
@@ -235,7 +235,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Battle, si
 		if CampLaws.received(repo, state, "quarter", receiver).value == "give":
 			continue
 		for unit: String in battle.side(side).units:
-			if not BattleRules.binds(battle, "surrender", "accept", state.absolute_day(), [receiver], unit):
+			if not Battle.binds(battle, "surrender", "accept", state.absolute_day(), [receiver], unit):
 				return Surrendered.new(BattleOrder.Handoff.new())
 	var moves: Array[MenMove.OfCohort] = []
 	var given_up: Array[BattleOrder.Yielded] = []
@@ -274,7 +274,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Battle, si
 	var tx := StateTx.begin(state)
 	var candidate := tx.work
 	var candidate_battle := Battle.edit_of(candidate, battle.id)
-	for entry_side: String in BattleSystem.SIDES:
+	for entry_side: String in Battle.SIDES:
 		for member: String in battle.side(entry_side).units:
 			BattleReport.enroll(candidate, candidate_battle, member, entry_side)
 	var moved := PrisonerSystem.capture(repo, candidate, PrisonerSystem.Capture.new("battle_surrender:" + id,
@@ -287,7 +287,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Battle, si
 		if not custody.is_ok():
 			return Surrendered.refused(custody.error)
 	var king_departure: BattleOrder.Departure = null
-	if KingSystem.present(repo, candidate, battle.id) and side == BattleRules.side_of(battle, String(codes[0])) \
+	if KingSystem.present(repo, candidate, battle.id) and side == Battle.side_of(battle, String(codes[0])) \
 			and ArmySystem.realm_of(repo, String(codes[0]), state) == repo.resolve_realm("player_realm"):
 		var left := KingSystem.safe_departure(repo, candidate, battle.id)
 		king_departure = BattleOrder.Departure.new(left.error)

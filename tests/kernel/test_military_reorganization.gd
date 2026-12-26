@@ -255,7 +255,7 @@ func test_paid_legacy_assembly_completes_once_after_json_and_split() -> void:
 	state.military_cohorts.common.initial = 1197
 	for cohort: MilitaryCohort in state.military_cohorts.values(): cohort.source_province = origin
 	state.metrics.treasury = 1_000_000
-	state.world[MilitaryPopulation.path(origin, "rural_population")] = 100_000
+	state.world[WorldField.people_path(origin, "rural_population")] = 100_000
 	repo.balance.army_living_cap_men = 1800
 	repo.balance.recruitment_eligible_permille = 1000
 	repo.arm_rules["cavalry"].hire = SuiteData.filled(ArmRule.Hire.new(), {"commoner_gold": 2, "noble_gold": 10, "equipment_gold": 3, "build_days": 2})

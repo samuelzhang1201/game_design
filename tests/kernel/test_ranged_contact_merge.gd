@@ -54,7 +54,7 @@ func test_prepare_day_merges_real_cross_battle_fire_without_moving_units() -> vo
 	var positions := {}
 	for code: String in [f.p1, f.p2, f.f1, f.f2]:
 		positions[code] = Units.at_m(f.repo, f.state, code)
-	var events := BattleContacts.prepare_day(f.repo, f.state)
+	var events := BattleDay.prepare_day(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1)
 	assert_true(events.any(func(e: Dictionary) -> bool: return e.kind == "merge"))
 	assert_eq(f.state.battle_aliases, {"2": 1})
@@ -90,7 +90,7 @@ func test_json_and_retry_preserve_once_only_daily_receipt() -> void:
 	assert_eq(JSON.stringify(loaded.to_dict()).sha256_text(), before.sha256_text())
 	var personnel := JSON.stringify(StateRecord.save_table(loaded.military_cohorts)).sha256_text()
 	var supplies := int(loaded.regiments[f.p1].supplies)
-	BattleSystem.step_battle(f.repo, loaded, 2)
+	BattleDay.step(f.repo, loaded, 2)
 	assert_eq(loaded.battles[0].rounds, 3)
 	assert_eq(JSON.stringify(StateRecord.save_table(loaded.military_cohorts)).sha256_text(), personnel)
 	assert_eq(int(loaded.regiments[f.p1].supplies), supplies)
@@ -177,11 +177,11 @@ func test_actual_merged_round_settles_once_through_either_alias() -> void:
 		if Personnel.count(f.state, f.f2, "dead") > 0:
 			break
 		f.state.day += 1
-		BattleContacts.prepare_day(f.repo, f.state)
-		assert_eq(BattleSystem.step_battle(f.repo, f.state, 2).status, "complete")
+		BattleDay.prepare_day(f.repo, f.state)
+		assert_eq(BattleDay.step(f.repo, f.state, 2).status, "complete")
 	assert_gt(Personnel.count(f.state, f.f2, "dead"), 0, "the merged battle's round reaches actual personnel settlement")
 	var after := JSON.stringify(f.state.to_dict()).sha256_text()
-	BattleSystem.step_battle(f.repo, f.state, 1)
+	BattleDay.step(f.repo, f.state, 1)
 	assert_eq(JSON.stringify(f.state.to_dict()).sha256_text(), after)
 
 

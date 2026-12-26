@@ -212,7 +212,7 @@ func test_a_manor_card_buys_the_manor_from_its_button() -> void:
 	for province: String in MapOwnership.provinces_of(session.kernel.data, session.kernel.state, realm):
 		for c: int in MapManors.manors_of_province(session.kernel.data, province):
 			if not MapManors.is_crowns(session.kernel.data, session.kernel.state, c) \
-					and MapManors.purchase_of(session.kernel.data, session.kernel.state, c).kind == "domestic":
+					and ManorPrice.purchase_of(session.kernel.data, session.kernel.state, c).kind == "domestic":
 				cell = c
 				break
 		if cell >= 0:
@@ -422,7 +422,7 @@ func test_a_manor_card_shows_its_painting_its_facts_as_icons_and_its_output_rate
 ## in its column's colour, and the label column only as wide as its words.
 func test_a_reported_fact_wears_a_small_tag_under_its_estimate() -> void:
 	session.run(&"start_campaign", [42])
-	Intel.dev_all = false
+	DevMode.on = false
 	var p := _panel()
 	p.size = Vector2(240, 600)
 	await wait_process_frames(1)
@@ -466,7 +466,7 @@ func test_a_reported_fact_wears_a_small_tag_under_its_estimate() -> void:
 ## separations the spy button would sit below the card's scroll fold.
 func test_a_foreign_manor_card_offers_its_spy_first_and_wastes_no_room() -> void:
 	session.run(&"start_campaign", [42])
-	Intel.dev_all = false
+	DevMode.on = false
 	var p := _panel()
 	await wait_process_frames(1)
 	var realm := session.kernel.data.resolve_realm("player_realm")
@@ -476,7 +476,7 @@ func test_a_foreign_manor_card_offers_its_spy_first_and_wastes_no_room() -> void
 	for c: int in ids:
 		var prov := MapManors.province_of(session.kernel.data, c, session.kernel.state)
 		if prov != "" and MapOwnership.owner_of(session.kernel.data, session.kernel.state, prov) != realm \
-				and MapManors.purchase_of(session.kernel.data, session.kernel.state, c).kind != "":
+				and ManorPrice.purchase_of(session.kernel.data, session.kernel.state, c).kind != "":
 			cell = c
 			break
 	assert_gt(cell, -1, "a foreign manor with an order besides the spy")
@@ -511,7 +511,7 @@ func test_the_buy_button_fits_the_column_and_keeps_its_full_text_as_a_tooltip() 
 	for c: int in ids:
 		var prov := MapManors.province_of(session.kernel.data, c, session.kernel.state)
 		if prov != "" and MapOwnership.owner_of(session.kernel.data, session.kernel.state, prov) != realm \
-				and MapManors.purchase_of(session.kernel.data, session.kernel.state, c).kind == "foreign":
+				and ManorPrice.purchase_of(session.kernel.data, session.kernel.state, c).kind == "foreign":
 			cell = c
 			break
 	assert_gt(cell, -1, "a manor the crown may buy across the border")
@@ -553,7 +553,7 @@ func _point_report(centre: Vector2) -> void:
 ## an approximation of it.
 func test_the_longest_fogged_and_reported_fact_labels_never_widen_the_left_column() -> void:
 	session.run(&"start_campaign", [42])
-	Intel.dev_all = false
+	DevMode.on = false
 	var realm := session.kernel.data.resolve_realm("player_realm")
 	var p := _panel()
 	await wait_process_frames(1)
@@ -652,7 +652,7 @@ func test_the_longest_fogged_and_reported_fact_labels_never_widen_the_left_colum
 ## the fixed left column.
 func test_the_longest_chief_good_row_fits_the_left_column() -> void:
 	session.run(&"start_campaign", [42])
-	Intel.dev_all = false
+	DevMode.on = false
 	var realm := session.kernel.data.resolve_realm("player_realm")
 	var longest := ""
 	for g: GoodKind in session.kernel.data.goods.values():

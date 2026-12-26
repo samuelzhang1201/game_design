@@ -270,7 +270,7 @@ func test_a_regiment_marches_out_from_among_its_own_sides_camps() -> void:
 		var s := SuiteData.campaign(repo2, 42)
 		var dest := Units.at_m(repo2, s, code) + Vector2i(0, -30000)
 		var to := MapCoords.metres_to_pack(repo2, dest)
-		var promised := ArmyRoute.march_days_between(repo2, s, code,
+		var promised := MarchForecast.march_days_between(repo2, s, code,
 			Units.position_of(repo2, s, Units.row(repo2, code, s)), to)
 		ArmyRoute.set_march(repo2, s, code, to)
 		var days := 0
@@ -452,7 +452,7 @@ func test_a_crown_column_halting_at_a_standing_foe_attacks() -> void:
 	_march(s, r, o + Vector2i(10000, 0))
 	ArmyMarch.march_day(repo, s)
 	assert_eq(_entry(s, r).order, ArmySystem.ORDER_GARRISON, "it no longer marches...")
-	var events := BattleSystem.settle_day(repo, s)
+	var events := BattleDay.settle_day(repo, s)
 	var starts := events.filter(func(e: Dictionary) -> bool: return String(e["kind"]) == "start")
 	assert_eq(starts.size(), 1, "the halted column and the foe at D + 1 are in contact")
 	assert_eq(starts[0]["att"], [r], "...yet it is the attacker: it marched into a standing enemy today")
@@ -683,17 +683,17 @@ func test_each_seed_establishes_a_siege_with_only_physically_deployed_columns() 
 		var saw_remote_column := false
 		for d in 60:
 			Play.day(engine, s, true)
-			if not SiegeSystem.active(repo2, s, main):
+			if not SiegeGround.active(repo2, s, main):
 				continue
 			var expected_attack := 0
-			for h: String in SiegeSystem.besiegers(repo2, s, town):
+			for h: String in SiegeGround.besiegers(repo2, s, town):
 				for c: String in ArmySystem.live_regiments(repo2, s, h):
 					var e: Regiment = s.foes[c]
-					if SiegeSystem.deployed_at(repo2, s, c, town):
-						assert_true(SiegeSystem.at_town(repo2, s, c, town))
+					if SiegeGround.deployed_at(repo2, s, c, town):
+						assert_true(SiegeGround.at_town(repo2, s, c, town))
 						assert_true((e.march.route_m as Array).is_empty(), "stationed columns have no stale march route")
 						expected_attack += ArmyPower.power(repo2, s, c, "attack")
-					elif not SiegeSystem.at_town(repo2, s, c, town) and e.tie.disengaging == 0:
+					elif not SiegeGround.at_town(repo2, s, c, town) and e.tie.disengaging == 0:
 						if e.march.road_blocked_by != "":
 							# Clearance stops await the next day's host route planning.
 							assert_eq(e.order, ArmySystem.ORDER_GARRISON)
@@ -758,7 +758,7 @@ func test_a_besieging_host_stands_at_the_town_within_days_of_sitting_down() -> v
 			var code := String(cavalry[i])
 			_foe(state, code, centre + Vector2i(pitch * (i + 1), 0))
 			Regiment.edit_of(state, code).host = host
-		assert_false(SiegeSystem.at_town(repo, state, String(cavalry.back()), town),
+		assert_false(SiegeGround.at_town(repo, state, String(cavalry.back()), town),
 			"the approach queue initially extends beyond the town's spread reach")
 		assert_eq(_within_at_start(repo, state), [], "the fixture starts without overlapping units")
 		# Disable movement's spreading only; both runs use the same final acceptance radius.
@@ -770,7 +770,7 @@ func test_a_besieging_host_stands_at_the_town_within_days_of_sitting_down() -> v
 		repo.balance["army_spread_reach_m"] = reach
 		var outside := 0
 		for code: String in cavalry:
-			if not SiegeSystem.at_town(repo, state, code, town):
+			if not SiegeGround.at_town(repo, state, code, town):
 				outside += 1
 		if disable_spread:
 			assert_gt(outside, 0, "without spreading, the approach queue remains outside")

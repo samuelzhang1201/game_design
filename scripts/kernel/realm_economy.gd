@@ -38,7 +38,7 @@ class Cache extends RefCounted:
 	var strategic := PackedInt32Array()
 	var civil := PackedInt32Array()
 	## i -> how many units of goods the manor ships in the month, every good
-	## counted alike: the price input MapManors.value_of_line reads.
+	## counted alike: the price input ManorPrice.value_of_line reads.
 	var units := PackedInt32Array()
 	var keys: Dictionary = {}             # code -> key computed under
 	var sums: Dictionary[String, MonthYield] = {}   # by province
@@ -124,9 +124,6 @@ static func _manor_count(c: Cache, province_index: int) -> int:
 	var r: Array = c.province_range[c.province_codes[province_index]]
 	return int(r[1]) - int(r[0])
 
-static func figure(repo: DataRepository, state: GameState, path: String) -> int:
-	var v: Variant = WorldLedger.value_of(repo, state, path)
-	return int(roundf(float(v))) if v != null else 0
 
 ## Everything a province's lines depend on, as one string.
 static func province_key(repo: DataRepository, state: GameState, code: String) -> String:
@@ -137,8 +134,8 @@ static func province_key(repo: DataRepository, state: GameState, code: String) -
 	var rates := ManorEconomy.rates_of(repo, state, code)
 	parts.append(str(rates.x))
 	parts.append(str(rates.y))
-	parts.append(str(figure(repo, state, "economy.provinces.%s.rural_population" % code)))
-	parts.append(str(figure(repo, state, "economy.provinces.%s.urban_population" % code)))
+	parts.append(str(WorldFigures.whole(repo, state, "economy.provinces.%s.rural_population" % code)))
+	parts.append(str(WorldFigures.whole(repo, state, "economy.provinces.%s.urban_population" % code)))
 	for id: int in MapManors.manors_of_province(repo, code, state):
 		var k := str(id)
 		if state.manor_owner.has(k):
@@ -369,15 +366,15 @@ static func strategic_stock(state: GameState) -> int:
 	return int(state.metrics.get("strategic", 0))
 
 
-## A province's people: rural plus urban, the figures `TickEngine.court_people`
+## A province's people: rural plus urban, the figures `RealmEconomy.court_people`
 ## sums. The weight of `weighted_number` and of the one-shots' shares.
 static func people_of(repo: DataRepository, state: GameState, code: String) -> int:
-	return figure(repo, state, "economy.provinces.%s.rural_population" % code) \
-		+ figure(repo, state, "economy.provinces.%s.urban_population" % code)
+	return WorldFigures.whole(repo, state, "economy.provinces.%s.rural_population" % code) \
+		+ WorldFigures.whole(repo, state, "economy.provinces.%s.urban_population" % code)
 
 
 ## The in-force numbers of the realm's provinces weighted by each province's
-## people (rural plus urban, the figures `TickEngine.court_people` sums).
+## people (rural plus urban, the figures `RealmEconomy.court_people` sums).
 ## With no people anywhere, what a place with no entry reads (the default;
 ## the metric with no law state).
 static func weighted_number(repo: DataRepository, state: GameState, law: String) -> float:
@@ -390,3 +387,43 @@ static func weighted_number(repo: DataRepository, state: GameState, law: String)
 	if people == 0:
 		return float(LawSystem.number(repo, state, law, ""))
 	return float(weighted) / float(people)
+
+
+## The people of the provinces the crown controls — the mouths the court's
+## ration feeds and the harvest is counted by. Also read by the LEDGER.
+static func court_people(repo: DataRepository, state: GameState) -> int:
+	var people := 0
+	for code: String in MapManors.controlled_provinces(repo, state):
+		people += WorldFigures.whole(repo, state, "economy.provinces.%s.rural_population" % code)
+		people += WorldFigures.whole(repo, state, "economy.provinces.%s.urban_population" % code)
+	return people
+
+
+## The province the court sits in, whose grain law rations its table: the
+## realm's capital's province while the realm holds it, else the crown's
+## home province (MapManors.home_province).
+static func court_province(repo: DataRepository, state: GameState) -> String:
+	var realm := repo.resolve_realm("player_realm")
+	var capital := repo.capital_of(realm)
+	if capital != null and MapOwnership.owner_of(repo, state, capital.province_code) == realm:
+		return capital.province_code
+	return MapManors.home_province(repo, state)
+
+
+## The court's ration of civil goods this month, halved while the grain law
+## in force where the court sits is `ration` (`market` and `release` feed it
+## in full). Whole gold (invariant 11).
+static func ration_of(repo: DataRepository, state: GameState) -> int:
+	var ration := int(roundf(float(court_people(repo, state)) / 1000.0 * repo.bal("ration_gold_per_1000")))
+	if LawSystem.value(repo, state, "grain_ration", court_province(repo, state)) == "ration":
+		@warning_ignore("integer_division")  # whole gold (invariant 11)
+		ration = ration / 2
+	return ration
+
+
+## What the seated ministers draw from the treasury a month.
+static func salaries(repo: DataRepository, state: GameState) -> int:
+	var out := 0
+	for seat: String in state.council:
+		out += repo.seats[seat].salary_gold if repo.seats.has(seat) else 0
+	return out

@@ -26,12 +26,12 @@ func test_every_live_link_has_a_reader() -> void:
 		assert_true(LedgerResolvers.has(r.resolver), r.link_id)
 
 func test_the_ration_reader_is_the_ticks_ration() -> void:
-	var people := TickEngine.court_people(data, s)
+	var people := RealmEconomy.court_people(data, s)
 	var expect := int(roundf(float(people) / 1000.0 * data.bal("ration_gold_per_1000")))
-	assert_eq(TickEngine.ration_of(data, s), expect)
+	assert_eq(RealmEconomy.ration_of(data, s), expect)
 	LawDecrees.impose(data, s, "grain_ration", "ration")
 	var half := int(float(expect) / 2.0)
-	assert_eq(TickEngine.ration_of(data, s), half, "halved under the ration order")
+	assert_eq(RealmEconomy.ration_of(data, s), half, "halved under the ration order")
 
 ## The bread of the famine loop: a line to every province's peasants, together the month's ration.
 func test_the_crown_feeds_the_peasants_of_every_province() -> void:
@@ -43,7 +43,7 @@ func test_the_crown_feeds_the_peasants_of_every_province() -> void:
 	var peasants: Array = MapManors.controlled_provinces(data, s).map(func(code: String) -> String: return "peasants:" + code)
 	assert_gt(peasants.size(), 0)
 	assert_eq_deep(_sorted(fed.keys()), _sorted(peasants))
-	assert_eq(fed.values().reduce(func(sum: int, part: int) -> int: return sum + part, 0), TickEngine.ration_of(data, s))
+	assert_eq(fed.values().reduce(func(sum: int, part: int) -> int: return sum + part, 0), RealmEconomy.ration_of(data, s))
 
 func _sorted(ids: Array) -> Array:
 	var out := ids.duplicate()

@@ -83,7 +83,7 @@ static func ride_to_army(repo: DataRepository, state: GameState) -> Variant:
 	var best := ""
 	var best_d := INF
 	for code: String in codes:
-		if not Units.can_fight(repo, state, code) or not HouseLevies.is_kings(repo, state, code):
+		if not Units.can_fight(repo, state, code) or not HouseMen.is_kings(repo, state, code):
 			continue
 		var d := Vector2(Units.at_m(repo, state, code)).distance_to(Vector2(near))
 		if d < best_d:

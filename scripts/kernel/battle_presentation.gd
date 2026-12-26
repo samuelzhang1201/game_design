@@ -47,7 +47,7 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> B
 static func __field(repo: DataRepository, state: GameState, battle: Battle, realm: String) -> BattleView.Field:
 	var field := BattleView.Field.new()
 	var side := ""
-	for candidate: String in BattleSystem.SIDES:
+	for candidate: String in Battle.SIDES:
 		for code: String in battle.side(candidate).units:
 			if not state.regiments.has(code) or ArmySystem.realm_of(repo, code, state) != realm:
 				continue
@@ -57,7 +57,7 @@ static func __field(repo: DataRepository, state: GameState, battle: Battle, real
 			unit.code = code
 			unit.label = Units.label_of(repo, code, state, code)
 			unit.commander = Msg.person(commander) if state.characters.has(commander) else Msg.make("battle.field_officers")
-			unit.reading = known_unit(repo, state, code)
+			unit.reading = KnownStrength.known_unit(repo, state, code)
 			field.units.append(unit)
 	if field.units.is_empty():
 		return null
@@ -338,7 +338,7 @@ static func task_view(repo: DataRepository, state: GameState, code: String) -> T
 			or ArmySystem.realm_of(repo, code, state) != repo.resolve_realm("player_realm"):
 		return null
 	for battle: Battle in state.battles:
-		var side := BattleRules.side_of(battle, code)
+		var side := Battle.side_of(battle, code)
 		if side == "":
 			continue
 		var out := TaskView.new()
@@ -348,7 +348,7 @@ static func task_view(repo: DataRepository, state: GameState, code: String) -> T
 			out.tasks.append(TaskView.Pick.new(task, BattleOrders.word(repo, task)))
 		for enemy: String in battle.side("def" if side == "att" else "att").units:
 			# Remote battlefield membership names a target; only royal observation can filter its live condition.
-			if not local_unit(repo, state, enemy) or (Units.can_fight(repo, state, enemy) \
+			if not KnownStrength.local_unit(repo, state, enemy) or (Units.can_fight(repo, state, enemy) \
 					and not Units.record(state, enemy).tie.captured):
 				out.targets.append(TaskView.Pick.new(enemy, Units.label_of(repo, enemy, state, enemy)))
 		var given: UnitTasks = state.unit_tasks.get(code, UnitTasks.new())
@@ -400,7 +400,7 @@ static func task_quote(repo: DataRepository, state: GameState, code: String, tas
 	if action == "BATTLE_TASK":
 		params.merge({"task": task, "target_unit": target, "formation": formation})
 	quote.request = ActionRequest.make(action, params)
-	quote.reason = ActionSystem.new(repo).validate(ActionRequest.make(action, params), state, local_unit(repo, state, target))
+	quote.reason = ActionSystem.new(repo).validate(ActionRequest.make(action, params), state, KnownStrength.local_unit(repo, state, target))
 	quote.filing_gold = int(OrderCost.gold_of(repo, action))
 	quote.courier_gold = ActionValidators.fee_for(repo, state, code)
 	quote.local = KingSystem.can_command(repo, state, code)
@@ -437,11 +437,11 @@ static func map_snapshot(repo: DataRepository, state: GameState, realm: String) 
 			out.envoy_shows.append(meeting)
 		# A foe the crown sees in a fought battle fights: one clip for all, so it never tells its order.
 		if battle.rounds > 0:
-			for side: String in BattleSystem.SIDES:
+			for side: String in Battle.SIDES:
 				for code: String in battle.side(side).units:
-					if state.foes.has(code) and (Intel.dev_all or code in seen):
+					if state.foes.has(code) and (DevMode.on or code in seen):
 						out.map_units[code] = "ATTACK"
-		for side: String in BattleSystem.SIDES:
+		for side: String in Battle.SIDES:
 			var own: Array[String] = []
 			for code: String in battle.side(side).units:
 				if state.regiments.has(code) and ArmySystem.realm_of(repo, code, state) == realm:
@@ -465,7 +465,7 @@ static func map_snapshot(repo: DataRepository, state: GameState, realm: String) 
 				var other := "def" if side == "att" else "att"
 				for code: String in own:
 					for target: String in battle.side(other).units:
-						if BattleRules.binds(battle, "herald_safety", "protect", state.absolute_day(), [code], target):
+						if Battle.binds(battle, "herald_safety", "protect", state.absolute_day(), [code], target):
 							herald = code
 							break
 					if herald != "": break
@@ -479,7 +479,7 @@ static func __site(repo: DataRepository, state: GameState, battle: Battle, seen:
 	site.place = MapManors.field_label(repo, state, battle.town, battle.at())
 	site.at_pack = MapCoords.metres_to_pack(repo, battle.at())
 	site.units.assign((battle.att.units + battle.def.units).filter(func(code: String) -> bool:
-		return not Units.is_foe(state, code) or Intel.dev_all or code in seen))
+		return not Units.is_foe(state, code) or DevMode.on or code in seen))
 	return site
 
 ## The duel to be played over `battle`: the one fought today, before any round; null for none.
@@ -505,13 +505,6 @@ static func __flag(id: int, side: String, kind: String, code: String) -> BattleM
 	flag.unit_code = code
 	return flag
 
-## Whether the king sees unit `code` with his own eyes: he is by it, or it is his and he is at the
-## battle it fights in.
-static func local_unit(repo: DataRepository, state: GameState, code: String) -> bool:
-	var unit := Units.record_or_start(repo, state, code)
-	return unit != null and (MapCoords.within_m(KingSystem.position(state),
-		unit.at(), int(repo.bal("king_command_radius_m")))
-		or KingSystem.attends_battle_of(repo, state, code))
 
 ## Copied observations travel with a report. Reading an own holder is not delivery.
 static func custody_observations(repo: DataRepository, state: GameState, realm: String,
@@ -536,7 +529,7 @@ static func custody_observations(repo: DataRepository, state: GameState, realm: 
 		var holder_realm := ArmySystem.realm_of(repo, holder, state) if holder != "" else ""
 		var told_of := batch as BattleRecord.Custody
 		if holder_realm != realm and batch.origin_realm != realm and not (told_of != null and realm in told_of.previous_holder_realms) \
-				and not local_unit(repo, state, holder):
+				and not KnownStrength.local_unit(repo, state, holder):
 			continue
 		var reading := KingReport.CustodyReading.new()
 		reading.id = batch.id
@@ -584,7 +577,7 @@ static func prisoner_view(repo: DataRepository, state: GameState, realm: String)
 			row.named.assign(row.named.filter(func(person: BattleRecord.Named) -> bool: return not person.id in some.named_ids))
 	for row in custody_observations(repo, state, realm):
 		var observing := row.holder_code if row.holder_code != "" else row.captor_code
-		if not local_unit(repo, state, observing): continue
+		if not KnownStrength.local_unit(repo, state, observing): continue
 		row.current_verified = true
 		known[row.id] = row
 	# A holder gone from the roster, a militia sent home, is never near the king again: its town tells who has them now.
@@ -635,39 +628,3 @@ static func __proposal_view(repo: DataRepository, state: GameState, proposal: Pr
 		var holder := Units.row(repo, payment.holder_code, state)
 		out.holder_labels[payment.holder_code] = holder.label if holder != null else Msg.make("battle.prisoner.holding")
 	return out
-
-## Shared by the map's regiment card and the military panel: remote live losses are private.
-static func awaits_report(repo: DataRepository, state: GameState, code: String) -> bool:
-	if state == null or local_unit(repo, state, code): return false
-	for battle: Battle in state.battles:
-		for side: String in BattleSystem.SIDES:
-			if code in battle.side(side).units: return true
-	for record: BattleRecord in state.battle_records.values():
-		var involved := false
-		for row in record.participants:
-			if row.code == code: involved = true
-		if not involved: continue
-		var received := false
-		for report in state.king_state.battle_reports:
-			if report.details != null and report.details.battle_id == record.battle_id: received = true
-		if not received: return true
-	return false
-
-## What the king knows of `code`: how it stands, or, while its report has not come, the last
-## reading he has of it; null for none.
-static func known_unit(repo: DataRepository, state: GameState, code: String) -> KingReport.UnitReading:
-	var entry := Units.record_or_start(repo, state, code)
-	if not awaits_report(repo, state, code):
-		var now := KingReport.UnitReading.new()
-		now.fit = MilitaryRoster.fit(state, code)
-		now.wounded = MilitaryRoster.living(state, code) - now.fit
-		now.morale = entry.morale if entry != null else 0
-		now.supplies = entry.supplies if entry != null else 0
-		now.day = state.absolute_day()
-		return now
-	var known: KingReport.UnitReading = null
-	for report in state.king_state.battle_reports:
-		var reading: KingReport.UnitReading = report.unit_readings.get(code)
-		if reading != null and (known == null or reading.day > known.day):
-			known = reading.clone() as KingReport.UnitReading
-	return known

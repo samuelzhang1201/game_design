@@ -90,7 +90,7 @@ func test_the_camps_by_a_bay_do_not_send_a_column_the_long_way() -> void:
 		s.pending_event = null
 		var from := MapCoords.pack_to_metres(repo, Units.position_of(repo, s, Units.row(repo, code, s)))
 		ArmyRoute.set_march_m(repo, s, code, from + way)
-		var promised := ArmyRoute.days_out(repo, s, code)
+		var promised := MarchForecast.days_out(repo, s, code)
 		var engine := TickEngine.new(repo)
 		var days := 0
 		while ArmyRoute.order_of(repo, s, code) == ArmySystem.ORDER_MARCH and days < 20:

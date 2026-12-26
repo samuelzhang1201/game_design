@@ -179,7 +179,7 @@ func test_real_field_encounter_pauses_task_and_keeps_known_target_geometry() -> 
 		CourierArrivals.deliver_one(f.repo, state, Courier.new(0, "", f.a), CourierOrder.UnitWarrant.new("flank"))
 		assert_eq(StateRecord.save_table(state.unit_tasks), before, "redelivery cannot clear the obstruction or replace the target")
 		var b := Battle.of(state, f.a)
-		b.side(BattleRules.side_of(b, f.interceptor)).order = Battle.Order.new("retreat")
+		b.side(Battle.side_of(b, f.interceptor)).order = Battle.Order.new("retreat")
 		Drawn.stand(state, f.interceptor, at + Vector2i(0, -20000))
 		Regiment.edit_of(state, f.interceptor).tie.battle_retreat = true
 		assert_eq(Play.day(TickEngine.new(f.repo), state, true).status, "complete")

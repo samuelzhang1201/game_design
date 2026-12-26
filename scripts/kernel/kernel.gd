@@ -510,7 +510,7 @@ func __restore_drafts(drafts: Dictionary[String, WarDraft]) -> void:
 	__changed = true
 
 func __strike_draft(code: String) -> bool:
-	var done := WarDrafts.strike(state, code)
+	var done := WarDraft.strike(state, code)
 	__changed = __changed or done
 	return done
 

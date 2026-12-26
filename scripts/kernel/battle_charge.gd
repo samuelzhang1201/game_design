@@ -29,7 +29,7 @@ static func charging(repo: DataRepository, state: GameState, battle: Battle, cod
 		return false
 	var action := BattleRounds.unit_action(repo, state, battle, code)
 	return action.kind == "attack" and action.pursuit == null \
-		and "charge" in BattleRules.legal_actions(repo, state, battle.id, BattleRules.side_of(battle, code), code, foe)
+		and "charge" in BattleRules.legal_actions(repo, state, battle.id, Battle.side_of(battle, code), code, foe)
 
 
 ## The first day `code` may charge: the day the lines closed for horse that stood in them, the day

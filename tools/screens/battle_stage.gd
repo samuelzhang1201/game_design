@@ -182,7 +182,7 @@ static func _fits(session: Session, at: Vector2i, foe_at: Vector2i) -> bool:
 	var gap := int(repo.bal("battle_standoff_gap_m"))
 	var ground := BattleCells.ground(repo, foe_at, at, gap)
 	var grid := MarchPath.of_pack(repo)
-	return BattleSystem.SIDES.all(func(side: String) -> bool:
+	return Battle.SIDES.all(func(side: String) -> bool:
 		var spot := BattleCells.centre(repo, ground["place"], MapCoords.facing_vector(int(ground["axis_deg"])), side,
 			BattleCells.FRONT, BattleCells.FILES[0], gap)
 		return grid.clear(spot, spot) and not grid.is_water(grid.cell_of(spot)))
@@ -208,7 +208,7 @@ static func stage_militia(session: Session, fight := false) -> String:
 	for town: String in towns:
 		if MapOwnership.town_holder(repo, s, town) != repo.resolve_realm("player_realm") \
 				or ArmySeats.seat_of(repo, s, town) != "" or repo.burgs[town].is_capital \
-				or not SiegeSystem.defenders_of(repo, s, town).is_empty() or not s.ai_hosts.has(main):
+				or not ArmyGround.defenders_of(repo, s, town).is_empty() or not s.ai_hosts.has(main):
 			continue
 		var at := MapManors.target_point_m(repo, HostMind.KIND_TOWN, town)
 		var militia: Array = session.fixture(func(st: GameState) -> Variant:

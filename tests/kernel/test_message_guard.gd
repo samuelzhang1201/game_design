@@ -66,7 +66,7 @@ const MOVED := {
 	"battle_task_system.gd": ["_format_error", "_refusal", "refusal_of"],
 	"battle_formation.gd": ["refusal"],
 	"battle_orders.gd": ["refusal", "preview", "issue", "surrender"],
-	"map_manors.gd": ["purchase_of"],
+	"manor_price.gd": ["purchase_of"],
 	"manor_buildings.gd": ["building_blocked"],
 	"supply_lines.gd": ["eligibility", "march_eligibility", "mark_ahead"],
 	"recruitment_system.gd": ["form_refusal", "quote", "__quote_anew", "__progress_refusal"],
@@ -517,7 +517,7 @@ func test_a_kernel_made_hazard_is_labelled_by_a_message() -> void:
 const DIAG_FILES := ["day_resolution.gd", "military_bootstrap.gd", "campaign_factory.gd", "battle_groups.gd", "battle_group_migration.gd", "battle_deployment.gd",
 	"battle_group_geometry.gd", "battle_strength.gd", "battle_system.gd", "battle_rounds.gd", "battle_contacts.gd", "battle_retreat.gd", "military_reorganization.gd", "army_split.gd",
 	"military_roster.gd", "prisoner_system.gd", "recruitment_system.gd", "siege_tactics.gd",
-	"siege_blockade.gd", "siege_record.gd", "tick_engine.gd", "world_ledger.gd", "law_system.gd", "law_decrees.gd", "camp_laws.gd", "prisoner_disposition.gd",
+	"siege_blockade.gd", "siege_record.gd", "tick_engine.gd", "world_ledger.gd", "world_figures.gd", "battle_day.gd", "law_system.gd", "law_decrees.gd", "camp_laws.gd", "prisoner_disposition.gd",
 	"military_commanders.gd", "governance.gd", "workshop_system.gd", "market_system.gd", "industry_system.gd"]
 
 

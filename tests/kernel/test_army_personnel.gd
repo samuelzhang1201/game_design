@@ -123,27 +123,27 @@ func test_hazards_transfer_fit_people_once_and_preserve_legacy_counters() -> voi
 	Hazards.add(state, "personnel_hazard", "personnel_hazard", "Test hazard", [cell], state.tick, -1, "fixture")
 	Regiment.edit_of(state, code).morale = 60
 	Regiment.edit_of(state, code).wounded = 777
-	Hazards.settle_regiments(repo, state)
+	ArmySystem.settle_hazards(repo, state)
 	assert_eq(ArmySystem.fit_count(repo, state, code), 90)
 	assert_eq(ArmySystem.wounded_count(repo, state, code), 10)
 	assert_eq(state.regiments[code].morale, 55)
 	assert_eq(state.regiments[code].wounded, 777, "legacy personnel counters are not written")
 	var before := SaveLoad.state_hash(state)
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
-	assert_true(Hazards.settle_regiments(repo, state).is_empty())
+	assert_true(ArmySystem.settle_hazards(repo, state).is_empty())
 	assert_eq(SaveLoad.state_hash(state), before)
 
 func test_foraging_wounds_use_the_same_ledger_without_changing_population() -> void:
 	repo.balance["forage_harass_permille"] = 200
 	Regiment.edit_of(state, code).provisions.forage_days = 15
 	Regiment.edit_of(state, code).wounded = 777
-	var people: Variant = WorldLedger.value_of(repo, state, "economy.provinces.%s.rural_population" % province)
+	var people: Variant = WorldFigures.value_of(repo, state, "economy.provinces.%s.rural_population" % province)
 	ArmyConduct.settle_units(repo, state)
 	assert_eq(ArmySystem.fit_count(repo, state, code), 90)
 	assert_eq(ArmySystem.wounded_count(repo, state, code), 10, "100 * 200/1000 * 15/30")
 	assert_eq(ArmySystem.living_count(repo, state, code), 100)
 	assert_eq(state.regiments[code].wounded, 777)
-	assert_eq(WorldLedger.value_of(repo, state, "economy.provinces.%s.rural_population" % province), people)
+	assert_eq(WorldFigures.value_of(repo, state, "economy.provinces.%s.rural_population" % province), people)
 	var before := SaveLoad.state_hash(state)
 	ArmyConduct.settle_units(repo, state)
 	assert_eq(SaveLoad.state_hash(state), before)

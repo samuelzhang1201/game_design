@@ -123,10 +123,10 @@ static func split_refusal(repo: DataRepository, state: GameState, params: Dictio
 static func price_of(repo: DataRepository, state: GameState, faction: String, who: String) -> int:
 	var f := state.factions[faction]
 	var family := (state.characters[who] as Character).family_name
-	var points := FactionSystem.weight_of(repo, state, who)
+	var points := FactionCourse.weight_of(repo, state, who)
 	if not f.member_ids().any(func(id: String) -> bool:
 			return id != who and (state.characters[id] as Character).family_name == family):
-		points += FactionSystem.men_of(repo, state, family)
+		points += FactionCourse.men_of(repo, state, family)
 	var gold := repo.bal("faction_split_base_gold") \
 		+ points * f.members[who].commitment * repo.bal("faction_split_gold_per_point") / 100.0
 	return ceili(gold / __PRICE_STEP) * __PRICE_STEP

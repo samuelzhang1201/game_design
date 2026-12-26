@@ -17,7 +17,7 @@ func before_each() -> void:
 	s = SuiteData.campaign(repo, 61)
 	realm = repo.resolve_realm("player_realm")
 	unit = String(Play.land_regiments(repo)[0])
-	Intel.dev_all = false
+	DevMode.on = false
 
 
 func _task(kind: String, at: Vector2i, radius: int, extra: Dictionary = {}) -> Dictionary:

@@ -208,12 +208,12 @@ func test_a_supply_courier_does_not_move_the_march_readers() -> void:
 			break
 	assert_ne(dest, Vector2.ZERO, "a town to march to")
 	actions.execute(ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": dest.x, "y": dest.y}), s)
-	var before := CourierSystem.days_to_arrival(repo, s, code)
+	var before := MarchForecast.days_to_arrival(repo, s, code)
 	var march := CourierSystem.pending_for(s, code)
 	assert_true(march.first() is CourierOrder.March)
 	actions.execute(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": 10}), s)
 	assert_eq(CourierSystem.pending_for(s, code).id, march.id, "the carry courier is not the march's")
-	assert_eq(CourierSystem.days_to_arrival(repo, s, code), before)
+	assert_eq(MarchForecast.days_to_arrival(repo, s, code), before)
 
 func test_a_town_bound_courier_is_named_by_its_town() -> void:
 	var code := _land()

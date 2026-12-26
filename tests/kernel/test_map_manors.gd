@@ -291,16 +291,16 @@ func test_the_price_is_the_value_marked_up_by_the_houses_coolness() -> void:
 	var s := _state()
 	assert_eq(MapManors.house_opinion(r, s, "Valorin"), 40, "the councillor speaks for the house")
 	assert_eq(MapManors.house_opinion(r, s, "Wick"), 0, "a house with no voice is neutral")
-	assert_almost_eq(MapManors.base_value_of(r, s, 1), 70.8, 0.001)
-	assert_almost_eq(MapManors.price_of(r, s, 1), 81.0, 0.001)
-	assert_almost_eq(MapManors.sell_price_of(r, s, 1), 50.0, 0.001)
+	assert_almost_eq(ManorPrice.base_value_of(r, s, 1), 70.8, 0.001)
+	assert_almost_eq(ManorPrice.price_of(r, s, 1), 81.0, 0.001)
+	assert_almost_eq(ManorPrice.sell_price_of(r, s, 1), 50.0, 0.001)
 	# A hostile house asks the full markup: opinion -100 -> coolness 1 -> x 1.5.
 	(s.characters["steward"] as Character).opinion = -100
-	assert_almost_eq(MapManors.price_of(r, s, 1), 106.0, 0.001, "70.8 x 1.5 = 106.2")
+	assert_almost_eq(ManorPrice.price_of(r, s, 1), 106.0, 0.001, "70.8 x 1.5 = 106.2")
 	# Buildings raise the value by half what they cost to raise — the CIVIL
 	# cost: a mill (30) adds 15 to the base before the land factor.
 	assert_true(ManorBuildings.build(r, s, 1, "mill", "raised"))
-	assert_almost_eq(MapManors.base_value_of(r, s, 1), (60.0 + 15.0) * 1.18, 0.001)
+	assert_almost_eq(ManorPrice.base_value_of(r, s, 1), (60.0 + 15.0) * 1.18, 0.001)
 
 func test_manor_state_survives_a_save() -> void:
 	var r := _repo()
@@ -378,7 +378,7 @@ func test_a_manor_works_a_chief_good_its_land_allows() -> void:
 	assert_eq(int(grain["units"]), 12)
 	assert_almost_eq(ManorFocus.rent_of(r, s, 2), float(ManorEconomy.line_of(r, s, 2, s.tick)["tax"]), 0.0001,
 		"the chief good pays in goods, not in tax")
-	assert_almost_eq(MapManors.base_value_of(r, s, 1), (60.0 + 12.0 * 2.0) * 1.18, 0.001,
+	assert_almost_eq(ManorPrice.base_value_of(r, s, 1), (60.0 + 12.0 * 2.0) * 1.18, 0.001,
 		"the yield counts in the value like town trade does")
 	assert_false(ManorFocus.set_focus(r, s, 2, "fish", "turned"), "no sea at cell 2")
 	assert_false(ManorFocus.set_focus(r, s, 1, "grain", "turned"), "already works it")

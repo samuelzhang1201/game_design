@@ -21,7 +21,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	Intel.dev_all = false
+	DevMode.on = false
 
 
 func _stars(g: LedgerPicture) -> Dictionary[String, LedgerPicture.Star]:
@@ -109,7 +109,7 @@ func test_an_annexed_manor_folds_into_its_new_province() -> void:
 	var cell := -1
 	var to := ""
 	for c: int in data.manors.keys():
-		var t := MapManors.annex_target(data, s, c)
+		var t := ManorPrice.annex_target(data, s, c)
 		if t != "" and MapManors.province_of(data, c, s) != t:
 			cell = c
 			to = t

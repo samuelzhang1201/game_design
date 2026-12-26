@@ -155,8 +155,8 @@ func test_crown_record_day_gain_is_the_shared_formula() -> void:
 	assert_eq(rec.defender, repo.resolve_realm("raider_realm"), "the occupier defends")
 	assert_eq(rec.units, [unit])
 	assert_eq(rec.hosts, [])
-	assert_eq(SiegeSystem.stationed(repo, s, id), [unit], "the crown's unit stands at the town")
-	var foes := SiegeSystem.defenders_of(repo, s, town)
+	assert_eq(SiegeGround.stationed(repo, s, id), [unit], "the crown's unit stands at the town")
+	var foes := ArmyGround.defenders_of(repo, s, town)
 	assert_eq(foes, ArmySystem.live_regiments(repo, s, f.main), "the occupying host's columns defend it")
 	var a := ArmyPower.power(repo, s, unit, "attack")
 	var d := 0
@@ -239,7 +239,7 @@ func test_crown_occupation_and_liberation_reasons() -> void:
 	var codes: Array = repo.burgs.keys()
 	codes.sort()
 	for t: String in codes:
-		if MapOwnership.town_holder(repo, s, t) == raider and SiegeSystem.defenders_of(repo, s, t).is_empty() \
+		if MapOwnership.town_holder(repo, s, t) == raider and ArmyGround.defenders_of(repo, s, t).is_empty() \
 				and not SiegeSystem.taken_cells(repo, s, t).is_empty():
 			town = t
 			break
@@ -309,5 +309,5 @@ func test_raised_flag_gives_the_town_battle_with_the_crown_attacking() -> void:
 		assert_eq(b.att.units, [f.crown], "the crown storms")
 		assert_false((b.def.units as Array).is_empty())
 		for c: String in b.def.units:
-			assert_true(c in SiegeSystem.defenders_of(repo, s, town), c + " holds the works")
+			assert_true(c in ArmyGround.defenders_of(repo, s, town), c + " holds the works")
 		assert_eq(b.att.order.kind, "attack", "the ordered assault")

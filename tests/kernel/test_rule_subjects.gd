@@ -16,43 +16,44 @@ const Layers := preload("res://tests/kernel/test_kernel_layers.gd")
 
 ## Lowest first.
 const SUBJECTS: Dictionary[String, Array] = {
-	# plain values that name no rule of a subject
+	# plain values that name no rule of a subject, and the letters' store
 	"plain": [
 		"AzgaarJson", "BattleMapView", "BattleView", "CourtAnswer", "DayReply", "DecisionView", "Delivery",
-		"FactCard", "LedgerLink", "LedgerPicture", "LineCard", "ManorBar", "ManorFigure", "MissiveLog", "MonthYield",
-		"NameForge", "OrderQuote", "PrisonerView", "Progress", "TaskCoverage", "TaskView",
+		"DevMode", "FactCard", "LedgerLink", "LedgerPicture", "LineCard", "ManorBar", "ManorFigure", "MissiveLog",
+		"MonthYield", "NameForge", "OrderQuote", "PrisonerView", "Progress", "TaskCoverage", "TaskView",
 	],
-	# the map, its manors, weather and works
+	# the map, its manors, weather and works; what a law is
 	"land": [
 		"Elevation", "Governance", "Hazards", "IndustrySystem", "LawSystem", "ManorBuildings", "ManorEconomy",
 		"ManorFocus", "ManorNames", "MapEconomy", "MapIndex", "MapManors", "MapOwnership", "MapTerrain",
-		"RealmBorders", "WarMarks", "Weather", "WorkshopSystem", "WorldRules",
+		"RealmBorders", "WarMarks", "Weather", "WorldFigures", "WorldRules",
 	],
 	# who there is, their ties and minds
 	"people": [
 		"Belief", "CharacterFactory", "ClaimLedger", "CourtSpeech", "FamilyLosses", "KnowledgeBase",
 		"LocationSystem", "OpinionDrift", "RealmFeuds", "RelationshipGraph", "StoryPeople",
 	],
-	# money, laws, houses, factions, the realms abroad
+	# money, houses, factions
 	"realm": [
-		"CrownLoans", "FactionSystem", "ForeignCourts", "HouseContract", "MarketSystem", "Purses", "RealmEconomy",
-		"RealmLetters", "TownStores", "WorldLedger",
+		"FactionSystem", "HouseContract", "ManorPrice", "Purses", "RealmEconomy", "WorldLedger",
 	],
-	# units, their men, stores and pay
+	# units, their men and stores; the towns' stores and trade, loans, and the realms abroad
 	"force": [
-		"ArmyPay", "ArmyPower", "ArmySeats", "ArmySplit", "ArmyStores", "ArmySystem", "ArmyTerrain", "BattleMatchup",
-		"CampLaws", "CampSlots", "Desertion", "DevelopmentSystem", "LawEffects", "MilitaryCommanders",
-		"MilitaryPopulation", "MilitaryQuality", "MilitaryRoster", "PrisonerBurden", "PrisonerSystem", "Units",
+		"ArmyPower", "ArmySeats", "ArmySplit", "ArmyStores", "ArmySystem", "ArmyTerrain", "BattleMatchup",
+		"CampLaws", "CampSlots", "CrownLoans", "Desertion", "DevelopmentSystem", "ForeignCourts", "HouseMen",
+		"LawEffects", "MarketSystem", "MilitaryCommanders", "MilitaryPopulation", "MilitaryQuality",
+		"MilitaryRoster", "PrisonerBurden", "PrisonerSystem", "RealmLetters", "SiegeGround", "TownStores", "Units",
+		"WorkshopSystem",
 	],
-	# the ground, the way and the camps, supply, where the king is
+	# the ground, the way and the camps, who defends a town, supply, where the king is
 	"march": [
 		"ArmyGround", "ArmyRoute", "CampSystem", "Forage", "KingSystem", "MarchClearance", "MarchGround",
 		"MarchPath", "MarchRoute", "MarchShore", "MarchWalk", "RoadGraph", "RoadLoss", "SupplyLines", "SupplyRoad",
-		"WarSheets",
+		"TownMilitia", "WarSheets",
 	],
-	# the couriers' ride and the letters' store
+	# the couriers' ride, a decree's among them
 	"post": [
-		"CourierNews", "CourierSystem", "LawDecrees", "MarchLoad",
+		"CourierNews", "CourierSystem", "LawDecrees",
 	],
 	# what the crown sees and knows
 	"sight": [
@@ -68,13 +69,13 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# towns taken and held
 	"siege": [
-		"DefeatSystem", "SiegeBlockade", "SiegeOpening", "SiegeStorm", "SiegeSystem", "SiegeTactics", "TownMilitia",
+		"DefeatSystem", "SiegeBlockade", "SiegeOpening", "SiegeStorm", "SiegeSystem", "SiegeTactics",
 	],
-	# what a regiment does in its day: marches, tasks, raising, going home
+	# what a regiment does in its day: marches, tasks, raising, pay, going home; the day of the battles
 	"regiments": [
-		"ArmyConduct", "ArmyGroups", "ArmyMarch", "ArmyTasks", "HouseLevies", "HouseSummons", "HouseWayHome",
-		"MilitaryReorganization", "OrderLetters", "PrisonerCommunications", "PrisonerDisposition",
-		"RecruitmentSystem", "RegimentLetters", "UnitGait",
+		"ArmyConduct", "ArmyGroups", "ArmyMarch", "ArmyPay", "ArmyTasks", "BattleDay", "HouseLevies", "HouseSummons",
+		"HouseWayHome", "MarchForecast", "MarchLoad", "MilitaryReorganization", "OrderLetters",
+		"PrisonerCommunications", "PrisonerDisposition", "RecruitmentSystem", "RegimentLetters", "UnitGait",
 	],
 	# what the enemy wants and does
 	"enemy": [
@@ -83,8 +84,8 @@ const SUBJECTS: Dictionary[String, Array] = {
 	# the story, the events, the council's own affairs
 	"council": [
 		"Bond", "ChapterArcs", "ChapterCards", "ConcernScanner", "CouncilDebates", "CouncilLetters", "CouncilSeats",
-		"CourtTies", "EventEffects", "EventSystem", "FactionOrders", "Inquiries", "InquiryLetter", "OrderCosts",
-		"TriggerDsl", "WarBeats",
+		"CourtTies", "EventEffects", "EventSystem", "FactionCourse", "FactionOrders", "Inquiries", "InquiryLetter",
+		"OrderCosts", "TriggerDsl", "WarBeats",
 	],
 	# orders and their checks
 	"orders": [
@@ -93,13 +94,14 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# the letters written for the king
 	"letters": [
-		"ArmyLetters", "BattleLetters", "BattlePresentation", "MissiveBoard", "MissiveWriter", "MonthLetters",
+		"ArmyLetters", "BattleEnvoysView", "BattleLetters", "BattlePresentation", "MissiveBoard", "MissiveWriter",
+		"MonthLetters",
 	],
 	# what a page or a card shows
 	"pages": [
-		"BattleEnvoysView", "CourierCard", "FactionCards", "Ledger", "LedgerCards", "LedgerFlows", "LedgerLinks",
-		"LedgerResolvers", "MapCards", "MapObjects", "MapRegiments", "RealmCards", "WarEconomy", "WarFolio",
-		"WarGround", "WarPieceSlip", "WarRoom",
+		"CourierCard", "FactionCards", "Ledger", "LedgerCards", "LedgerFlows", "LedgerLinks", "LedgerResolvers",
+		"MapCards", "MapObjects", "MapRegiments", "RealmCards", "WarEconomy", "WarFolio", "WarGround",
+		"WarPieceSlip", "WarRoom",
 	],
 	# the day, the month and the campaign
 	"month": [
@@ -108,48 +110,12 @@ const SUBJECTS: Dictionary[String, Array] = {
 }
 
 const LEFT: Array[String] = [
-	"ArmyMarch -> WarDrafts",
-	"ArmyPay -> HouseLevies",
-	"ArmyPay -> RegimentLetters",
-	"ArmyRoute -> ArmyMarch",
-	"BattleContacts -> SiegeStorm",
-	"BattleContacts -> SiegeSystem",
-	"BattlePresentation -> BattleEnvoysView",
-	"BattleRetreat -> TownMilitia",
-	"BattleStrength -> SiegeSystem",
-	"BattleStrength -> SiegeTactics",
-	"BattleSystem -> MilitaryReorganization",
-	"CampSystem -> SiegeSystem",
-	"ConcernScanner -> TickEngine",
-	"EventEffects -> ActionSystem",
-	"FactionSystem -> ArmySystem",
-	"FactionSystem -> EventEffects",
-	"FactionSystem -> HouseLevies",
+	# a faction's row names its condition in the events' language, which may ask anything of the state
 	"FactionSystem -> TriggerDsl",
-	"FamilyLosses -> BattleOrders",
-	"ForeignCourts -> ArmySystem",
-	"ForeignCourts -> Units",
-	"Hazards -> ArmySystem",
-	"Hazards -> Intel",
-	"Hazards -> MilitaryRoster",
-	"Hazards -> Units",
-	"HouseContract -> ArmySystem",
-	"HouseContract -> Units",
-	"KingSystem -> HouseLevies",
-	"KnownStrength -> BattlePresentation",
-	"LedgerResolvers -> TickEngine",
-	"ManorBuildings -> RealmEconomy",
-	"MapManors -> RealmEconomy",
-	"MapManors -> WorldLedger",
+	# a column that draws off from a battle goes round that battle's foes, found in the middle of its walk
 	"MarchClearance -> BattleWayRound",
-	"MissiveWriter -> BattleEnvoysView",
-	"PrisonerSystem -> BattleRules",
+	# a commander's row says in the events' language until when the story needs him
 	"StoryPeople -> TriggerDsl",
-	"SupplyLines -> HouseLevies",
-	"SupplyLines -> SiegeSystem",
-	"TownStores -> SiegeSystem",
-	"WorkshopSystem -> TownStores",
-	"WorldLedger -> MilitaryPopulation",
 ]
 
 

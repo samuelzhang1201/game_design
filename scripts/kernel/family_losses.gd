@@ -75,12 +75,7 @@ static func rows_for(repo: DataRepository, state: GameState, moves: Array[MenMov
 				var reason := Msg.make("opinion.reason.family_captured", said)
 				if String(parts[0]) != "captured":
 					said["kind"] = Msg.make(CAUSE_WORDS[String(parts[0])])
-					said["order"] = __order(repo, context.get("order", Msg.make("battle.reason.no_order")))
+					said["order"] = context.get("order", Msg.make("battle.reason.no_order"))
 					reason = Msg.make("opinion.reason.family_losses", said)
 				rows.append(BattleRecord.Grief.new(family, person, delta, reason))
 	return rows
-
-
-## The order they were lost under: a message as it is, an order's code by its label.
-static func __order(repo: DataRepository, order: Variant) -> Variant:
-	return order if Msg.is_message(order) else BattleOrders.word(repo, String(order))

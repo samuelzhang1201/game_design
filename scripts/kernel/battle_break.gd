@@ -77,7 +77,7 @@ static func __standing(repo: DataRepository, state: GameState, battle: Battle, s
 ## A storm of a town and a pursuit under way are not capped.
 static func draw_due(repo: DataRepository, state: GameState, battle: Battle) -> bool:
 	return battle.rounds >= int(repo.bal("battle_max_rounds")) and battle.town == "" \
-		and not battle.flight.routed_side != "" and not BattleSystem.SIDES.any(func(side: String) -> bool:
+		and not battle.flight.routed_side != "" and not Battle.SIDES.any(func(side: String) -> bool:
 			return (battle.side(side).units as Array).is_empty() or BattleEngagement.side_leaves(state, battle, side))
 
 
@@ -94,7 +94,7 @@ static func draw(repo: DataRepository, state: GameState, battle: Battle) -> void
 ## A battle that ends lets go of everybody still on his way out of it: nobody carries a withdrawal
 ## out of the battle he withdrew from.
 static func let_leavers_go(repo: DataRepository, state: GameState, battle: Battle) -> void:
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for code: String in battle.side(side).units:
 			var entry := Units.record(state, code)
 			var tie := entry.tie if entry != null else Regiment.BattleTie.new()

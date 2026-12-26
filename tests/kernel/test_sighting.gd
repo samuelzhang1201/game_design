@@ -22,7 +22,7 @@ func before_each() -> void:
 	s = SuiteData.campaign(repo, 11)
 	s.tick = 1
 	s.day = 5
-	Intel.dev_all = false
+	DevMode.on = false
 	# the figures below are worked by hand on these values
 	repo.balance["player_sight_km"] = 12.0
 	repo.balance["ghost_keep_days"] = 20.0
@@ -58,7 +58,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	Intel.dev_all = false
+	DevMode.on = false
 
 
 func _nearest_town_m(at: Vector2i) -> int:

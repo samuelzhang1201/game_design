@@ -116,7 +116,7 @@ func _only_tier(tier: String) -> void:
 func _storm(s: GameState, main: String, g: String) -> Array:
 	Regiment.edit_of(s, g).stance = "hold"
 	SiegeOpening.ensure_for(repo, s, main).arm_assault(true)
-	var fight := BattleSystem.settle_day(repo, s)
+	var fight := BattleDay.settle_day(repo, s)
 	return [fight, HostSieges.settle_day(repo, s, fight)]
 
 
@@ -232,8 +232,8 @@ func test_a_besieged_garrison_is_fed_only_by_its_town() -> void:
 	Regiment.edit_of(s, g).supplies = 0
 	var free := GameState.from_dict(s.to_dict())
 	free.ai_hosts[main].mode = "ADVANCE"
-	assert_true(SiegeSystem.besieged(repo, s, town))
-	assert_false(SiegeSystem.besieged(repo, free, town))
+	assert_true(SiegeGround.besieged(repo, s, town))
+	assert_false(SiegeGround.besieged(repo, free, town))
 	SupplyLines.day_step(repo, free)
 	SupplyLines.day_step(repo, s)
 	assert_gt(int(free.regiments[g].supplies), 0, "unbesieged, the depot feeds a dry town's garrison")
@@ -250,13 +250,13 @@ func test_assault_cadence() -> void:
 	var town := _besiege(s, main, [g])
 	_stocked(s, town)
 	for n in 2:
-		assert_eq(BattleSystem.settle_day(repo, s), [], "no assault on day %d" % (n + 1))
+		assert_eq(BattleDay.settle_day(repo, s), [], "no assault on day %d" % (n + 1))
 		HostSieges.settle_day(repo, s, [])
 		assert_false(SiegeSystem.record_of(s, main).assault, "not armed after day %d" % (n + 1))
-	assert_eq(BattleSystem.settle_day(repo, s), [], "nor on day 3: the siege's third day arms the next")
+	assert_eq(BattleDay.settle_day(repo, s), [], "nor on day 3: the siege's third day arms the next")
 	HostSieges.settle_day(repo, s, [])
 	assert_true(SiegeSystem.record_of(s, main).assault, "armed after siege_assault_days days")
-	var fight := BattleSystem.settle_day(repo, s)
+	var fight := BattleDay.settle_day(repo, s)
 	var starts := _of(fight, "start")
 	assert_eq(starts.size(), 1, "the assault is a battle")
 	if starts.is_empty():
@@ -282,16 +282,16 @@ func test_an_assault_with_no_battle_is_tried_again_and_never_sticks() -> void:
 	# An owed assault waits for physical contact, without an immunity timer.
 	for code: String in HostMind.regiments_of(s, main):
 		_place(s, code, _town_m(town) + Vector2i(0, 1000000), ArmySystem.ORDER_GARRISON)
-	assert_eq(BattleSystem.settle_day(repo, s), [], "no battle while attackers remain outside contact")
+	assert_eq(BattleDay.settle_day(repo, s), [], "no battle while attackers remain outside contact")
 	HostSieges.settle_day(repo, s, [])
 	assert_true(SiegeSystem.record_of(s, main).assault_due, "the assault is still owed")
 	for n in 2:
 		s.day += 1
-		assert_eq(BattleSystem.settle_day(repo, s), [], "day %d outside contact: still none" % (n + 1))
+		assert_eq(BattleDay.settle_day(repo, s), [], "day %d outside contact: still none" % (n + 1))
 	s.day += 1
 	for code: String in HostMind.regiments_of(s, main):
 		_place(s, code, _town_m(town), ArmySystem.ORDER_GARRISON)
-	var fight := BattleSystem.settle_day(repo, s)
+	var fight := BattleDay.settle_day(repo, s)
 	assert_eq(_of(fight, "start").size(), 1, "tried again once attackers reach the garrison")
 	# the siege ends: no flag outlives it
 	HostMind.set_mode(s, main, "RETREAT", "test: gone home", [])
@@ -716,7 +716,7 @@ func test_capture_mid_assault_ends_the_assault() -> void:
 	var town := _besiege(s, main, [g])
 	Regiment.edit_of(s, g).stance = "hold"
 	SiegeOpening.ensure_for(repo, s, main).arm_assault(true)
-	var fight := BattleSystem.settle_day(repo, s)
+	var fight := BattleDay.settle_day(repo, s)
 	assert_eq(_of(fight, "round").size(), 1)
 	assert_false(Battle.of(s, g) == null, "the assault goes on")
 	var assault_id := Battle.of(s, g).id
@@ -726,7 +726,7 @@ func test_capture_mid_assault_ends_the_assault() -> void:
 	for b: Battle in s.battles:
 		assert_ne(b.town, town, "no assault goes on in a fallen town")
 	assert_true(Battle.of(s, g) == null, "the garrison is out of it")
-	assert_true(_of(BattleSystem.settle_day(repo, s), "round").filter(func(event: Dictionary) -> bool:
+	assert_true(_of(BattleDay.settle_day(repo, s), "round").filter(func(event: Dictionary) -> bool:
 		return int(event["battle_id"]) == assault_id).is_empty(), "the ended assault never resolves another round")
 
 
@@ -794,7 +794,7 @@ func test_relief_force_joins_battle_and_can_lift_siege() -> void:
 		_place(s, c, at, ArmySystem.ORDER_STANDBY)
 		assert_eq(ArmyGround.garrison_town(repo, s, c), "", c + " is no garrison")
 	_attack_on_foot(s, relief)
-	var ev := BattleSystem.settle_day(repo, s)
+	var ev := BattleDay.settle_day(repo, s)
 	var starts := _of(ev, "start")
 	assert_eq(starts.size(), 1, "the relief meets the besiegers in the field")
 	if starts.is_empty():
@@ -809,7 +809,7 @@ func test_relief_force_joins_battle_and_can_lift_siege() -> void:
 		s.tick = 1 + (absolute - 1) / Calendar.DAYS_PER_TICK
 		s.day = 1 + (absolute - 1) % Calendar.DAYS_PER_TICK
 		ArmyMarch.march_day(repo, s)
-		var today := BattleSystem.settle_day(repo, s)
+		var today := BattleDay.settle_day(repo, s)
 		WarBeats.settle_day(repo, s, today)
 		ev.append_array(today)
 	assert_eq(_of(ev, "error"), [], "each observed battle day completes")
@@ -833,9 +833,9 @@ func test_a_garrison_waits_for_the_assault() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var g := String(_town_and_garrison(s)[1])
 	_besiege(s, main, [g])
-	assert_eq(BattleSystem.settle_day(repo, s), [], "besiegers and garrison face each other, no battle")
+	assert_eq(BattleDay.settle_day(repo, s), [], "besiegers and garrison face each other, no battle")
 	SiegeOpening.ensure_for(repo, s, main).arm_assault(true)
-	assert_eq(_of(BattleSystem.settle_day(repo, s), "start").size(), 1, "the assault day's battle")
+	assert_eq(_of(BattleDay.settle_day(repo, s), "start").size(), 1, "the assault day's battle")
 
 
 ## A supply line into a besieged town is CUT where its road passes a closed
@@ -851,7 +851,7 @@ func test_a_supply_line_into_a_besieged_town_is_cut() -> void:
 	s.day = 20
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
-	assert_true(SiegeSystem.besieged(repo, s, town), "besieged")
+	assert_true(SiegeGround.besieged(repo, s, town), "besieged")
 	var dep := TownStores.depot(repo, s)
 	TownStores.add(s, dep, "crown", 100000)
 	for k: String in ["crown", "lord", "house"]:
@@ -905,7 +905,7 @@ func test_a_homeward_host_remains_exposed_at_the_garrison() -> void:
 		var g := String(_town_and_garrison(s)[1])
 		_besiege(s, main, [g])
 		HostMind.set_mode(s, main, mode, "test", [])
-		var fight := BattleSystem.settle_day(repo, s)
+		var fight := BattleDay.settle_day(repo, s)
 		assert_eq(_of(fight, "start").size(), 1, mode + " does not prevent physical contact")
 		var battle := Battle.of(s, g)
 		assert_not_null(battle, "the withdrawing columns remain in contact")
@@ -940,7 +940,7 @@ func test_a_running_assault_withdraws_without_immediate_contact_immunity() -> vo
 	s.day = 21
 	var ai := EnemyAi.step_day(repo, s)
 	assert_eq(_modes(ai, main, "RETREAT").size(), 1, "hungry: home")
-	var fight := BattleSystem.settle_day(repo, s)
+	var fight := BattleDay.settle_day(repo, s)
 	assert_eq(_of(fight, "end").size(), 0, "homeward intent cannot end contact")
 	var battle := Battle.by_id(s, battle_id)
 	assert_not_null(battle, "the same battlefield remains until separation")
@@ -981,7 +981,7 @@ func test_a_beaten_holding_host_still_pays_spoils_and_frees_the_town() -> void:
 	_place(s, mine, _town_m(town) + Vector2i(500, 0), ArmySystem.ORDER_STANDBY)
 	_attack_on_foot(s, HostMind.regiments_of(s, main))
 	s.day = 21
-	var fight := BattleSystem.settle_day(repo, s)
+	var fight := BattleDay.settle_day(repo, s)
 	assert_gt(_of(fight, "round").size(), 0, "a battle")
 	var battle := Battle.of(s, mine)
 	assert_false(battle == null, "the routed host remains in physical contact")
@@ -994,7 +994,7 @@ func test_a_beaten_holding_host_still_pays_spoils_and_frees_the_town() -> void:
 	# Each column that fights breaks; the host is beaten once half of it has.
 	while not battle.flight.routed_side != "" and s.day < Calendar.DAYS_PER_TICK:
 		s.day += 1
-		fight = BattleSystem.settle_day(repo, s)
+		fight = BattleDay.settle_day(repo, s)
 		spoils.append_array(_of(RaidSystem.settle_day(repo, s, fight), "raid_spoils"))
 	assert_eq(battle.flight.routed_side, "att")
 	assert_eq(BattleOrders.kind(battle, "att"), "retreat")
@@ -1010,7 +1010,7 @@ func test_a_beaten_holding_host_still_pays_spoils_and_frees_the_town() -> void:
 		var ai := EnemyAi.step_day(repo, s)
 		if n == 0:
 			assert_eq(_modes(ai, main, "RETREAT").size(), 1, "beaten: home")
-		fight = BattleSystem.settle_day(repo, s)
+		fight = BattleDay.settle_day(repo, s)
 		endings.append_array(_of(fight, "end").filter(func(event: Dictionary) -> bool: return int(event["battle_id"]) == battle_id))
 		liberated.append_array(_of(HostSieges.settle_day(repo, s, fight), "siege_liberated"))
 		spoils.append_array(_of(RaidSystem.settle_day(repo, s, fight), "raid_spoils"))
@@ -1329,7 +1329,7 @@ func test_a_siege_on_the_day_loop_wears_down_storms_and_takes_the_town() -> void
 	for line: Change.Entry in s.world_log.slice(first_line):
 		var path := line.about.split(".")
 		if path.size() != 4 or path[0] != "economy" or path[1] != "provinces" \
-				or not path[3] in MilitaryPopulation.FIELDS or line.delta >= 0:
+				or not path[3] in WorldField.PEOPLE or line.delta >= 0:
 			continue
 		var receipt: PersonnelReceipt = s.military_events.get(line.source)
 		if receipt != null and receipt.moves.any(func(move: MenMove.OfCohort) -> bool: return move.to == "dead" and move.count > 0):
@@ -1522,6 +1522,6 @@ func test_a_storm_waits_for_those_let_go() -> void:
 		for code: String in (HostMind.regiments_of(s, main) if fled == "columns" else [g]):
 			BattleBreak.let_go(repo, s, code, [])
 		for n: int in int(repo.bal("battle_disengage_days")) + 1:
-			assert_eq(_of(BattleSystem.settle_day(repo, s), "start"), [], fled)
+			assert_eq(_of(BattleDay.settle_day(repo, s), "start"), [], fled)
 			s.day += 1
-		assert_eq(_of(BattleSystem.settle_day(repo, s), "start").size(), 1, "then it is stormed")
+		assert_eq(_of(BattleDay.settle_day(repo, s), "start").size(), 1, "then it is stormed")

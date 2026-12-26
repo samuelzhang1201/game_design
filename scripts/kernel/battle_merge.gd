@@ -78,7 +78,7 @@ static func __spared(state: GameState, battle: Battle, code: String, foe: String
 	if BattleEngagement.leaving(state, battle, foe):
 		clauses.merge({"safe_withdrawal": "protect", "tactics": "restrained"})
 	return clauses.keys().any(func(clause: String) -> bool:
-		return BattleRules.binds(battle, clause, clauses[clause], state.absolute_day(), [code], foe))
+		return Battle.binds(battle, clause, clauses[clause], state.absolute_day(), [code], foe))
 
 
 ## The allegiance union must preserve every pair's existing realm hostility.
@@ -95,7 +95,7 @@ static func _compatible(repo: DataRepository, state: GameState, a: Battle, b: Ba
 
 static func _units(battle: Battle) -> Array:
 	var out: Array = []
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		out.append_array(battle.side(side).units)
 	out.sort()
 	return out
@@ -110,7 +110,7 @@ static func fold_battles(repo: DataRepository, state: GameState, a: Battle, b: B
 	var side_map := side_map_of(state, survivor, gone)
 	# union by allegiance: survivor members first, then the absorbed in their old order
 	var moved := {}   # absorbed unit -> the side it stood on there
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for code: String in gone.side(side).units:
 			var into := BattleContacts.side_for(state, survivor, code)
 			if into != "" and not code in survivor.side(into).units:
@@ -130,7 +130,7 @@ static func survivor_of(a: Battle, b: Battle) -> Battle:
 ## Absorbed side -> the survivor side its units fall on, by allegiance.
 static func side_map_of(state: GameState, survivor: Battle, gone: Battle) -> Dictionary:
 	var side_map := {}
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for code: String in gone.side(side).units:
 			var into := BattleContacts.side_for(state, survivor, code)
 			if into != "":
@@ -156,7 +156,7 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Battle, gon
 		var side_old: String = moved[code]
 		if not gone.conduct.unit_formations.has(code) and gone.side(side_old).formation != null:
 			survivor.conduct.unit_formations[code] = gone.side(side_old).formation.clone() as Battle.Formation
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		survivor.side(side).units.assign(_dedupe(survivor.side(side).units))
 	# a unit that broke in one of the two and has since come to stand in the other fights on
 	var stood: Array = (survivor.att.units + survivor.def.units).filter(func(code: String) -> bool:
@@ -182,20 +182,20 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Battle, gon
 	_fold_list(survivor.book.report_events, gone.book.report_events)
 	_fold_list(survivor.book.family_changes, gone.book.family_changes)
 	for entry: BattleRecord.PersonnelEntry in survivor.book.personnel_entries.values():   # the side an entry names is the merged battle's
-		var side := BattleRules.side_of(survivor, entry.unit_code)
+		var side := Battle.side_of(survivor, entry.unit_code)
 		if side != "":
 			entry.side = side
 	for entry: BattleRecord.UnitEntry in survivor.book.unit_entries.values():
-		var side := BattleRules.side_of(survivor, entry.code)
+		var side := Battle.side_of(survivor, entry.code)
 		if side != "":
 			entry.side = side
 	for arrival in survivor.happenings.reinforcement_evidence:
-		var side := BattleRules.side_of(survivor, arrival.unit)
+		var side := Battle.side_of(survivor, arrival.unit)
 		if side != "":
 			arrival.side = side
 	for id: String in survivor.flight.abandoned_supplies:
 		var cache: Dictionary = survivor.flight.abandoned_supplies[id]
-		var side := BattleRules.side_of(survivor, String(cache.get("unit", "")))
+		var side := Battle.side_of(survivor, String(cache.get("unit", "")))
 		if side != "":
 			cache["side"] = side
 	for side: String in side_map:
@@ -239,7 +239,7 @@ static func __kept(gone: Battle) -> Battle.Absorbed:
 	kept.spot = gone.spot.clone() as Battle.Spot if gone.spot != null else null
 	kept.talk.parley = gone.talk.parley.clone() as ParleyTerms if gone.talk.parley != null else null
 	kept.flight.routed_side = gone.flight.routed_side
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		var had := gone.side(side).clone() as Battle.Side
 		had.units.clear()
 		had.brought = null

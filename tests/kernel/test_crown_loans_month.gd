@@ -267,7 +267,7 @@ func test_a_loan_from_a_realm_at_war_is_still_repaid() -> void:
 	var town := _town()
 	var path := "economy.kingdoms.corwyn.treasury"
 	var gold := mini(CrownLoans.security_worth(data, s, CrownLoan.Security.of_tariff(town)),
-		int(WorldLedger.value_of(data, s, path)))
+		int(WorldFigures.value_of(data, s, path)))
 	assert_gt(gold, 0)
 	var loan := CrownLoans.borrow(data, s, "corwyn", gold, {"tariff": town})
 	loan.due_tick = s.tick
@@ -275,11 +275,11 @@ func test_a_loan_from_a_realm_at_war_is_still_repaid() -> void:
 	ForeignRealm.edit_of(s, "corwyn").host_day = s.absolute_day()
 	assert_true(ForeignCourts.locked(data, s, "corwyn"))
 	s.metrics["treasury"] = float(loan.repay + 10)
-	var theirs := float(WorldLedger.value_of(data, s, path))
+	var theirs := float(WorldFigures.value_of(data, s, path))
 	CrownLoans.settle_month(data, s, 1000)
 	assert_eq(s.loans, [])
 	assert_eq(int(s.metrics["treasury"]), 10)
-	assert_almost_eq(float(WorldLedger.value_of(data, s, path)), theirs + loan.repay, 0.001)
+	assert_almost_eq(float(WorldFigures.value_of(data, s, path)), theirs + loan.repay, 0.001)
 	assert_eq(ForeignCourts.standing(s, "corwyn"), -100, "locked: the +10 does not apply")
 
 func test_the_church_frowns_while_the_crown_owes_three_months() -> void:

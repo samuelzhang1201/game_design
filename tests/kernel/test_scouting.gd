@@ -29,7 +29,7 @@ func before_each() -> void:
 	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 11))
 	s.tick = 1
 	s.day = 5
-	Intel.dev_all = false
+	DevMode.on = false
 	repo.balance["player_sight_km"] = 1.0       # the circle out of the way: only sectors and contact count
 	repo.balance["player_sight_estimate_quality"] = 1000.0
 	repo.balance["spy_width_best"] = 100.0

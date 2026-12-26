@@ -305,7 +305,7 @@ static func factors(state: GameState, battle: Battle, unit: String) -> Array[Dic
 
 
 static func _trigger(repo: DataRepository, state: GameState, battle: Battle, rule: BattleEventRule) -> Trigger:
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		var codes: Array = battle.side(side).codes()
 		codes.sort()
 		for code: String in codes:

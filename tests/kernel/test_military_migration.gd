@@ -190,7 +190,7 @@ func test_population_conflict_keeps_soldiers_and_uses_documented_pack_weights() 
 	assert_eq(_count("initial", "source_population_field", "urban_population"), 20)
 	assert_true(state.military_migration.recruitment_blocked)
 	assert_gt(state.military_migration.conflicts.size(), 0)
-	assert_eq(int(WorldLedger.value_of(repo, state, _path(province, "rural_population"))), 0)
+	assert_eq(int(WorldFigures.value_of(repo, state, _path(province, "rural_population"))), 0)
 
 func test_missing_pool_people_are_added_without_resetting_existing_characters() -> void:
 	_legacy()
@@ -351,8 +351,8 @@ func test_main_weighted_sources_are_160_rural_20_urban() -> void:
 	var s: GameState = f.state
 	s.regiments["saved"] = _placed(f.repo, s, "saved", {})
 	assert_true(_compat_ensure(f.repo, s).is_ok())
-	assert_eq(MilitaryPopulation.occupied(s, f.province, "rural_population"), 160)
-	assert_eq(MilitaryPopulation.occupied(s, f.province, "urban_population"), 20)
+	assert_eq(MilitaryCohort.held_from(s, f.province, "rural_population"), 160)
+	assert_eq(MilitaryCohort.held_from(s, f.province, "urban_population"), 20)
 
 func test_main_split_preserves_first_id_inventory_and_typed_references() -> void:
 	var f := _compat_fixture(601, 2)
@@ -534,8 +534,8 @@ func test_main_authored_multi_source_train_never_moves_all_crew_to_capital() -> 
 	s.regiments["saved"] = _placed(f.repo, s, "saved", {})
 	assert_true(_compat_ensure(f.repo, s).is_ok())
 	assert_eq(MilitaryRoster.fit(s, "saved"), 16)
-	assert_eq(MilitaryPopulation.occupied(s, f.province), 8)
-	assert_eq(MilitaryPopulation.occupied(s, other), 8)
+	assert_eq(MilitaryCohort.held_from(s, f.province), 8)
+	assert_eq(MilitaryCohort.held_from(s, other), 8)
 	assert_eq(s.army_roster.saved.artillery, 2)
 	assert_eq(s.military_events[s.military_migration.event_id].reason["params"]["estimates"], [])
 	for part: Unit.Part in s.army_roster.saved.source_parts:
@@ -697,7 +697,7 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	for code: String in state.foes:
 		var distance := BattleCells.cell_m(repo)
 		preload("res://tests/invasion_play.gd").place(repo, state, code, origin + Vector2i(distance, 0), ArmySystem.ORDER_STANDBY)
-	BattleContacts.prepare_day(repo, state)
+	BattleDay.prepare_day(repo, state)
 	var battle: Battle = state.battles[0]
 	battle.rounds = 2
 	battle.last_resolved_day = 9
@@ -743,7 +743,7 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	assert_not_null(imported.att.formation)
 	var row := imported.to_dict()
 	var drawn := battle.to_dict()
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		# The import gives each side its order and formation; the rest of the side is as drawn.
 		for given: String in ["order", "formation"]:
 			(row[side] as Dictionary).erase(given)

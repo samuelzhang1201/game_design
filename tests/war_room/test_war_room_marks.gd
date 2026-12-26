@@ -21,7 +21,7 @@ func test_a_draft_plants_a_pale_pennant_with_a_draft_slip() -> void:
 	assert_eq((pen.get_node("Slip") as Label3D).text, "draft")
 	for m: MeshInstance3D in Map3DUnits.meshes(pen):
 		assert_almost_eq(m.transparency, 1.0 - repo.bal("war_draft_alpha"), 0.001)
-	WarDrafts.strike(state, code)
+	WarDraft.strike(state, code)
 	view.refresh()
 	await wait_process_frames(1)
 	assert_null((view.get_node("%Pennants") as WarPennants).pennant(code + "_draft"))

@@ -77,9 +77,9 @@ func test_king_in_command_range_delivers_army_order_without_a_courier_or_fee() -
 	var treasury := float(s.metrics["treasury"])
 	var req := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": dest.x, "y": dest.y})
 	assert_eq(actions.validate(req, s), Msg.ok())
-	var expected_days := ArmyRoute.march_days_between(repo, s, code, Units.position_of(repo, s, r),
+	var expected_days := MarchForecast.march_days_between(repo, s, code, Units.position_of(repo, s, r),
 		dest, s.absolute_day())
-	assert_eq(CourierSystem.arrival_days(repo, s, code, dest), expected_days,
+	assert_eq(MarchForecast.arrival_days(repo, s, code, dest), expected_days,
 		"a local march preview has no courier day")
 	var result := actions.execute(req, s)
 	assert_true(result.ok)

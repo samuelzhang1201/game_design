@@ -42,7 +42,7 @@ static func of(repo: DataRepository, state: GameState, code: String, dest_px: Ve
 		carried.days = load.days
 		carried.label = load.named()
 		carried.pace_permille = load.pace_permille
-		carried.arrive = CourierSystem.arrival_days(repo, state, code, dest_px, Vector2(-1, -1), ride, waypoints, carried.days)
+		carried.arrive = MarchForecast.arrival_days(repo, state, code, dest_px, Vector2(-1, -1), ride, waypoints, carried.days)
 		carried.march = maxi(0, carried.arrive - ride)
 		@warning_ignore("integer_division")  # whole units, rounded UP as the town's top-up rounds them
 		carried.units = (use * carried.days + Calendar.DAYS_PER_TICK - 1) / Calendar.DAYS_PER_TICK

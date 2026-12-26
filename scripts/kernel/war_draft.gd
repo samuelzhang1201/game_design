@@ -159,3 +159,12 @@ static func same(a: WarDraft, b: WarDraft) -> bool:
 	if a == null or b == null:
 		return a == b
 	return a.fingerprint() == b.fingerprint()
+
+
+## The draft of `code`, null for none.
+static func of(state: GameState, code: String) -> WarDraft:
+	return state.war_drafts.get(code)
+
+
+static func strike(state: GameState, code: String) -> bool:
+	return state.war_drafts.erase(code)

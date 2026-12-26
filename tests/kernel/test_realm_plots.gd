@@ -30,7 +30,7 @@ func _enemy_with_money(extra: int) -> String:
 	ForeignRealm.edit_of(s, "corwyn").band = "Enemy"
 	ForeignRealm.edit_of(s, "corwyn").standing = -80
 	var line := int(data.bal("plot_spare_months")) * ForeignCourts.month_income(data, s, "corwyn")
-	var have := int(WorldLedger.value_of(data, s, _path()))
+	var have := int(WorldFigures.value_of(data, s, _path()))
 	WorldLedger.apply(data, s, _path(), float(line + extra - have), Msg.make("realm.reason.gift", {"kingdom": "corwyn", "gold": 0}), "test")
 	var families := HouseContract.houses(data, s)
 	var regards := HouseContract.regards(data, s, families)

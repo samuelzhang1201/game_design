@@ -15,7 +15,7 @@ func before_each() -> void:
 	seller = repo.resolve_realm("player_realm")
 	province = String(repo.provinces.keys()[0])
 	repo.balance.recruitment_eligible_permille = 1000
-	state.world[MilitaryPopulation.path(province, "rural_population")] = 1000
+	state.world[WorldField.people_path(province, "rural_population")] = 1000
 	state.world[_treasury(buyer)] = 500
 	state.metrics.treasury = 0
 	_add_unit("source", buyer, 60, "noble")
@@ -63,19 +63,19 @@ func test_a_purse_below_nothing_is_a_purse_with_nothing_in_it() -> void:
 
 func test_settlement_releases_once_to_civilians() -> void:
 	var history := StateRecord.save_table(state.battle_records)
-	var people := int(WorldLedger.value_of(repo, state, MilitaryPopulation.path(province, "rural_population")))
+	var people := int(WorldFigures.value_of(repo, state, WorldField.people_path(province, "rural_population")))
 	var available := MilitaryPopulation.available(repo, state, province, "rural_population")
 	_accepted(_proposal())
 	var result := _settled("ransom52")
 	assert_eq(result.released, 10)
 	assert_eq(int(state.metrics.treasury), 70)
 	assert_eq(state.get("unit_prize_gold").get("holder"), 30)
-	assert_eq(int(WorldLedger.value_of(repo, state, _treasury(buyer))), 400)
+	assert_eq(int(WorldFigures.value_of(repo, state, _treasury(buyer))), 400)
 	assert_eq(PrisonerSystem.held_counts(state, "holder").total(), 50)
 	assert_eq(state.military_cohorts.source.captured_current, 50)
 	assert_eq(state.military_cohorts.source.released, 10)
 	assert_eq(MilitaryPopulation.available(repo, state, province, "rural_population"), available + 10)
-	assert_eq(int(WorldLedger.value_of(repo, state, MilitaryPopulation.path(province, "rural_population"))), people)
+	assert_eq(int(WorldFigures.value_of(repo, state, WorldField.people_path(province, "rural_population"))), people)
 	assert_eq(MilitaryRoster.living(state, "source"), 0)
 	assert_eq(MilitaryRoster.living(state, "holder"), 20)
 	assert_eq(StateRecord.save_table(state.battle_records), history)
@@ -154,11 +154,11 @@ func test_release_retains_origin_after_conquest_and_does_not_duplicate_history()
 	var history := StateRecord.save_table(state.battle_records)
 	assert_true(PrisonerDisposition.propose(repo, state, proposal).is_ok())
 	MapOwnership.set_owner(repo, state, province, seller, "Origin conquered")
-	var residents := int(WorldLedger.value_of(repo, state, MilitaryPopulation.path(province, "rural_population")))
+	var residents := int(WorldFigures.value_of(repo, state, WorldField.people_path(province, "rural_population")))
 	var result := _settled("release")
 	assert_eq(result.released, 60)
 	assert_eq(state.military_cohorts.source.source_province, province)
-	assert_eq(int(WorldLedger.value_of(repo, state, MilitaryPopulation.path(province, "rural_population"))), residents)
+	assert_eq(int(WorldFigures.value_of(repo, state, WorldField.people_path(province, "rural_population"))), residents)
 	assert_eq(PrisonerSystem.held_counts(state, "holder").total(), 0)
 	assert_eq(StateRecord.save_table(state.battle_records), history)
 	assert_eq(state.prisoner_batches[batch_id].initial_count, 60)
@@ -260,4 +260,4 @@ func test_ransom_reference_uses_identity_wealth_and_actual_payment_capacity() ->
 	var valuation := state.prisoner_proposals["valuation"].valuation
 	assert_eq(valuation.asking_gold, 238, "3*(2+50) + 1*(2+80)")
 	assert_eq(valuation.affordable_gold, 100)
-	assert_eq(int(WorldLedger.value_of(repo, state, _treasury(buyer))), 100)
+	assert_eq(int(WorldFigures.value_of(repo, state, _treasury(buyer))), 100)

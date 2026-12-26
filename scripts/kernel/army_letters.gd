@@ -110,7 +110,7 @@ static func offers(repo: DataRepository, state: GameState, news: Missive.SupplyN
 ## The order that feeds `code`: more from its own town while that line flows, else the nearest town
 ## behind it whose road is open. null when there is none, or none is wanted.
 static func __order_for(repo: DataRepository, state: GameState, code: String) -> OrderOffer:
-	if SupplyLines.home_town(repo, state, code) != "" or not HouseLevies.is_kings(repo, state, code):
+	if SupplyLines.home_town(repo, state, code) != "" or not HouseMen.is_kings(repo, state, code):
 		return null
 	var line := SupplyLines.line(state, code)
 	var how := SupplyLines.state_of(state, code)

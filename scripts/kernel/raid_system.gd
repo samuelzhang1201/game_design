@@ -222,7 +222,7 @@ static func _at_target(repo: DataRepository, state: GameState, h: String, mind: 
 	var at := MapManors.target_point_m(repo, kind, id)
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
 	for c: String in live:
-		if kind == HostMind.KIND_TOWN and SiegeSystem.at_town(repo, state, c, id):
+		if kind == HostMind.KIND_TOWN and SiegeGround.at_town(repo, state, c, id):
 			return true
 		var e: Regiment = state.foes[c]
 		var dx := e.x_m - at.x

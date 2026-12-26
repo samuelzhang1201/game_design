@@ -121,8 +121,8 @@ func refresh() -> void:
 	_host_line.text = " · ".join(parts)
 	var provs: Array[BarChart.Row] = []
 	for code in MapManors.controlled_provinces(data, state):
-		var v: Variant = WorldLedger.value_of(data, state, "economy.provinces.%s.rural_population" % code)
-		var w: Variant = WorldLedger.value_of(data, state, "economy.provinces.%s.urban_population" % code)
+		var v: Variant = WorldFigures.value_of(data, state, "economy.provinces.%s.rural_population" % code)
+		var w: Variant = WorldFigures.value_of(data, state, "economy.provinces.%s.urban_population" % code)
 		var people := (float(v) if v != null else 0.0) + (float(w) if w != null else 0.0)
 		if people <= 0.0:
 			people = float(data.provinces[code].population)
@@ -147,7 +147,7 @@ func _people_of_crown() -> Dictionary:
 	var out := {"urban": 0.0, "rural": 0.0}
 	for province: String in MapManors.controlled_provinces(session.kernel.data, session.kernel.state):
 		for key in ["urban", "rural"]:
-			var v: Variant = WorldLedger.value_of(session.kernel.data, session.kernel.state,
+			var v: Variant = WorldFigures.value_of(session.kernel.data, session.kernel.state,
 				"economy.provinces.%s.%s_population" % [province, key])
 			out[key] += float(v) if v != null else 0.0
 	return out

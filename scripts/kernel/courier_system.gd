@@ -193,42 +193,6 @@ static func eta_days_to(repo: DataRepository, state: GameState, kind: String, to
 		path, state.absolute_day()))
 
 
-## Days until `code` stands at `dest_px` if a march there were ordered now —
-## ONE figure, the courier's ride and the march after it: his days (none for a
-## regiment that takes its orders directly), then the march from where it
-## stands, walked over the ground and the weather it will meet
-## (ArmyRoute.march_days_between), each counted in day-ends. 0 for a regiment
-## that cannot march. Through `waypoints` (pack px) along the curve it would
-## walk, under the load
-## `carry` (days; -1 its own).
-static func arrival_days(repo: DataRepository, state: GameState, code: String, dest_px: Vector2,
-		from_px := Vector2(-1, -1), ride := -1, waypoints: Array = [], carry := -1) -> int:
-	var reg := Units.row(repo, code, state)
-	if reg == null or ArmyRoute.day_march_m(repo, state, code) <= 0:
-		return 0
-	if ride < 0:
-		ride = eta_days(repo, state, CourierKind.ORDINARY, code) if carries_orders(reg) \
-			and not KingSystem.can_command(repo, state, code) else 0
-	var from := from_px if from_px.x >= 0.0 else Units.position_of(repo, state, reg)
-	# the march walked over its own ground and weather, from the day it starts
-	return ride + ArmyRoute.march_days_between(repo, state, code, from, dest_px,
-		state.absolute_day() + ride, waypoints, carry)
-
-
-## Days until `code` arrives where it was last ordered: a march order still
-## riding with its courier counts his days left and then the march; a column on
-## the march its days out; 0 when it is bound nowhere.
-static func days_to_arrival(repo: DataRepository, state: GameState, code: String) -> int:
-	var c := pending_for(state, code)
-	if c == null:
-		return ArmyRoute.days_out(repo, state, code)
-	var march := c.march_order() as CourierOrder.March
-	if march == null:
-		return 0   # a halt is riding: the column stops where it is
-	return arrival_days(repo, state, code, march.dest_px(repo), Vector2(-1, -1), days_left(repo, state, c),
-		march.waypoints_px(repo))
-
-
 static func in_order(state: GameState) -> Array[Courier]:
 	var list := state.couriers.duplicate()
 	list.sort_custom(func(a: Courier, b: Courier) -> bool: return a.id < b.id)

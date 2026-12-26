@@ -30,18 +30,18 @@ func _change(id: String, from_status: String, to_status: String, count: int) -> 
 
 func test_death_capture_release_conserve_original_population() -> void:
 	assert_true(Roster.mobilize(repo, state, "raise", [_recruit("c", 600)], "levy raised").is_ok())
-	assert_eq(Population.occupied(state, province, "rural_population"), 600)
+	assert_eq(MilitaryCohort.held_from(state, province, "rural_population"), 600)
 	assert_eq(Population.available(repo, state, province, "rural_population"), 400)
 	assert_true(Roster.transition(repo, state, "death", [_change("c", "fit", "dead", 40)], "battle loss").is_ok())
-	assert_eq(int(WorldLedger.value_of(repo, state, _path("rural_population"))), 960)
-	assert_eq(Population.occupied(state, province, "rural_population"), 560)
+	assert_eq(int(WorldFigures.value_of(repo, state, _path("rural_population"))), 960)
+	assert_eq(MilitaryCohort.held_from(state, province, "rural_population"), 560)
 	assert_eq(Population.available(repo, state, province, "rural_population"), 400)
 	Roster.transition(repo, state, "capture", [_change("c", "fit", "captured_current", 60)], "surrender accepted")
-	assert_eq(Population.occupied(state, province, "rural_population"), 560)
+	assert_eq(MilitaryCohort.held_from(state, province, "rural_population"), 560)
 	Roster.transition(repo, state, "release", [_change("c", "captured_current", "released", 60)], "prisoners released")
-	assert_eq(Population.occupied(state, province, "rural_population"), 500)
+	assert_eq(MilitaryCohort.held_from(state, province, "rural_population"), 500)
 	assert_eq(Population.available(repo, state, province, "rural_population"), 460)
-	assert_eq(int(WorldLedger.value_of(repo, state, _path("rural_population"))), 960)
+	assert_eq(int(WorldFigures.value_of(repo, state, _path("rural_population"))), 960)
 	assert_eq(Roster.fit(state, "unit"), 500)
 	assert_eq(Roster.living(state, "unit"), 500)
 
@@ -52,8 +52,8 @@ func test_two_origins_and_failed_batch_are_atomic() -> void:
 	assert_false(Roster.transition(repo, state, "loss", invalid, "battle loss").is_ok())
 	assert_eq(SaveLoad.state_hash(state), before, "no partial rural death or consumed token")
 	assert_true(Roster.transition(repo, state, "loss", [_change("r", "fit", "dead", 8), _change("u", "fit", "dead", 2)], "battle loss").is_ok())
-	assert_eq(int(WorldLedger.value_of(repo, state, _path("rural_population"))), 992)
-	assert_eq(int(WorldLedger.value_of(repo, state, _path("urban_population"))), 498)
+	assert_eq(int(WorldFigures.value_of(repo, state, _path("rural_population"))), 992)
+	assert_eq(int(WorldFigures.value_of(repo, state, _path("urban_population"))), 498)
 	assert_eq(Roster.living(state, "unit"), 90)
 
 func test_wounded_captives_and_recovery_use_mutually_exclusive_counts() -> void:
@@ -65,7 +65,7 @@ func test_wounded_captives_and_recovery_use_mutually_exclusive_counts() -> void:
 	Roster.transition(repo, state, "capture", [_change("c", "fit", "captured_current", 50), _change("c", "wounded", "captured_current", 10)], "surrender accepted")
 	assert_eq(Roster.fit(state, "unit"), 35)
 	assert_eq(Roster.living(state, "unit"), 40)
-	assert_eq(Population.occupied(state, province, "rural_population"), 100)
+	assert_eq(MilitaryCohort.held_from(state, province, "rural_population"), 100)
 	assert_eq(state.military_cohorts["c"].captured_current, 60)
 	assert_eq(state.military_cohorts["c"].wounded, 5)
 
@@ -87,7 +87,7 @@ func test_gathering_is_reserved_once_and_released_people_need_new_enlistment() -
 	var levy := RecruitmentProject.new()
 	levy.cohort_ids = ["c"]
 	state.recruitment_projects["project"] = levy
-	assert_eq(Population.occupied(state, province, "rural_population"), 600)
+	assert_eq(MilitaryCohort.held_from(state, province, "rural_population"), 600)
 	assert_eq(Roster.fit(state, "unit"), 0)
 	var before := SaveLoad.state_hash(state)
 	assert_false(Roster.mobilize(repo, state, "overbook", [_recruit("d", 401)], "extra levy").is_ok())

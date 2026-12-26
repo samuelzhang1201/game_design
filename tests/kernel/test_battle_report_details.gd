@@ -144,12 +144,12 @@ func test_a_record_without_the_fled_tells_only_what_it_holds() -> void:
 
 func test_remote_live_figures_are_private_and_prisoners_have_no_map_models() -> void:
 	_capture()
-	assert_true(BattlePresentation.awaits_report(repo, state, "home"))
-	assert_null(BattlePresentation.known_unit(repo, state, "home"))
+	assert_true(KnownStrength.awaits_report(repo, state, "home"))
+	assert_null(KnownStrength.known_unit(repo, state, "home"))
 	assert_true(BattlePresentation.map_snapshot(repo, state, player).map_units.home in ["ATTACK", "DEFEND", "GARRISON"], "the map is told a clip and no figure")
 	state.king_state.x_m = 1000000
 	state.king_state.y_m = 1000000
-	assert_false(BattlePresentation.awaits_report(repo, state, "home"))
+	assert_false(KnownStrength.awaits_report(repo, state, "home"))
 	assert_true(BattlePresentation.map_snapshot(repo, state, player).map_units.home in ["ATTACK", "DEFEND", "GARRISON"])
 	assert_eq(BattlePresentation.prisoner_view(repo, state, player).current_count, 60)
 

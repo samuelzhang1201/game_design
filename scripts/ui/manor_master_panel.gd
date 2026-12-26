@@ -135,7 +135,7 @@ func refresh() -> void:
 	if session.kernel.state == null or session.kernel.data == null:
 		return
 	var sig := [session.kernel.state.get_instance_id(), RealmEconomy.realm_signature(session.kernel.state),
-		session.kernel.state.next_missive_id, Intel.dev_all, _all, _house_filter, _sort_column, _sort_descending]
+		session.kernel.state.next_missive_id, DevMode.on, _all, _house_filter, _sort_column, _sort_descending]
 	if sig == _sig:
 		return
 	if not _read_now and is_inside_tree() and Engine.get_process_frames() == _settled_frame \
@@ -208,7 +208,7 @@ func _rebuild() -> void:
 		var people_val := int(line.get("people", 0))
 		var people_text := str(people_val) if full else Words.text(repo, state, Intel.fact(repo, state, manor, "people", people_val)["text"])
 		var rent_shown: Variant = rent
-		var value_shown: Variant = MapManors.value_of_line(repo, state, cell, line)
+		var value_shown: Variant = ManorPrice.value_of_line(repo, state, cell, line)
 		if not full:
 			var tax_est := Intel.estimate(repo, state, manor, "tax")
 			rent_shown = Words.text(repo, state, tax_est["text"]) if not tax_est.is_empty() else "—"

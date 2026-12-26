@@ -110,6 +110,18 @@ func set_count(status: String, value: int) -> void:
 		_: push_error("MilitaryCohort: no count " + status)
 
 
+## How many of a province's people its cohorts hold, of one `field` of them or of all.
+static func held_from(state: GameState, province: String, field := "") -> int:
+	var total := 0
+	for cohort: MilitaryCohort in state.military_cohorts.values():
+		if cohort.source_province != province:
+			continue
+		if field != "" and cohort.source_population_field != field:
+			continue
+		total += cohort.held()
+	return total
+
+
 static func from_dict(d: Dictionary) -> MilitaryCohort:
 	var c := MilitaryCohort.new()
 	c.read(d)

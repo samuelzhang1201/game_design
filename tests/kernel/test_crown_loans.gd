@@ -141,14 +141,14 @@ func test_the_guilds_lend_from_their_stock() -> void:
 
 func test_a_realm_lends_from_its_treasury() -> void:
 	var path := "economy.kingdoms.corwyn.treasury"
-	var theirs := float(WorldLedger.value_of(data, s, path))
+	var theirs := float(WorldFigures.value_of(data, s, path))
 	assert_eq(CrownLoans.can_lend(data, s, "corwyn"), maxi(int(theirs), 0))
 	var town := _town()
 	var gold := mini(CrownLoans.security_worth(data, s, CrownLoan.Security.of_tariff(town)), int(theirs))
 	assert_gt(gold, 0)
 	var treasury := int(s.metrics["treasury"])
 	_ok(ActionRequest.make("LOAN_BORROW", {"lender": "corwyn", "gold": gold, "security": {"tariff": town}}))
-	assert_almost_eq(float(WorldLedger.value_of(data, s, path)), theirs - gold, 0.001)
+	assert_almost_eq(float(WorldFigures.value_of(data, s, path)), theirs - gold, 0.001)
 	assert_eq(int(s.metrics["treasury"]), treasury + gold - 2)
 	assert_eq(CrownLoans.lender_kind(data, s, "corwyn"), "realm")
 	assert_eq(String(CrownLoans.refusal(data, s, "corwyn", 1, {"manor": _manor_worth(1)})["key"]),

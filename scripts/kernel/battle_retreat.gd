@@ -12,7 +12,7 @@ const FLED: Array[String] = ["rout", "retreat", "evade"]
 ## Turning home requests withdrawal while leaving the army exposed in contact.
 static func withdraw_homeward(_repo: DataRepository, state: GameState, _events: Array) -> void:
 	for battle: Battle in Battle.edit_all(state):
-		for side: String in BattleSystem.SIDES:
+		for side: String in Battle.SIDES:
 			if (battle.side(side).units as Array).any(func(code: String) -> bool: return HostMind.homeward(state, code)):
 				battle.side(side).order = Battle.Order.new("retreat", Msg.make("battle.reason.host_withdraws"))
 
@@ -74,7 +74,7 @@ static func start_retreat(repo: DataRepository, state: GameState, code: String, 
 	if abandoned > 0:
 		var at := Units.at_m(repo, state, code)
 		var source := "withdrawal:%d:%s:%d" % [battle.id, code, state.absolute_day()]
-		battle.flight.abandoned_supplies[source] = {"unit": code, "side": BattleRules.side_of(battle, code),
+		battle.flight.abandoned_supplies[source] = {"unit": code, "side": Battle.side_of(battle, code),
 			"x_m": at.x, "y_m": at.y, "amount": abandoned,
 			"reason": Msg.make("battle.reason.food_abandoned")}
 	battle.flight.withdrawal_costs.append({"code": code, "morale": -loss, "supplies": -abandoned,
@@ -124,7 +124,7 @@ static func at_refuge(repo: DataRepository, state: GameState, code: String) -> b
 ## day it broke has told so (BattleSystem's `break` event).
 static func exits(repo: DataRepository, state: GameState, b: Battle, odds := {}) -> Array:
 	var left: Array = []
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		var keep: Array = []
 		var codes: Array = b.side(side).codes()
 		codes.sort()
@@ -185,7 +185,7 @@ static func fall_back(repo: DataRepository, state: GameState, code: String, b: B
 		var m := MapManors.town_point_m(repo, town)
 		if MapCoords.within_m(place, m, reach):
 			continue
-		var side := BattleRules.side_of(b, code)
+		var side := Battle.side_of(b, code)
 		if side != "":
 			var other := "def" if side == "att" else "att"
 			if (b.side(other).units as Array).any(func(enemy: String) -> bool: return MapCoords.within_m(m, Units.at_m(repo, state, enemy), reach)):

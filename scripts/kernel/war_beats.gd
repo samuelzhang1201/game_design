@@ -82,7 +82,7 @@ static func __note_what_they_did(state: GameState, battle_events: Array) -> void
 	for e: Dictionary in battle_events:
 		if String(e.get("kind", "")) != "end" or int(e.get("rounds", 0)) == 0:
 			continue
-		for side: String in BattleSystem.SIDES:
+		for side: String in Battle.SIDES:
 			for code: String in e.get(side, []):
 				busy[__host_of(state, code)] = true
 	for h: String in busy:
@@ -151,7 +151,7 @@ static func __field_kept_by(end: Dictionary) -> String:
 	if String(end["winner"]) != "" or end.get("why", "") != "withdrawn":
 		return String(end["winner"])
 	var gone_codes: Array = (end["left"] as Array).map(func(l: Dictionary) -> String: return String(l["code"]))
-	var standing := BattleSystem.SIDES.filter(func(side: String) -> bool:
+	var standing := Battle.SIDES.filter(func(side: String) -> bool:
 		return (end[side] as Array).any(func(code: String) -> bool: return not code in gone_codes))
 	return String(standing[0]) if standing.size() == 1 else ""
 

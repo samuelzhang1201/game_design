@@ -77,7 +77,7 @@ func _cut() -> Array:
 ## only land the crown sees in full has one (Intel.level). No move of the camera
 ## changes that: asked once a kernel revision, not once a pose.
 func _open_manors() -> Array:
-	return src.game.per_revision(&"badge_manors_dev" if Intel.dev_all else &"badge_manors", func() -> Array:
+	return src.game.per_revision(&"badge_manors_dev" if DevMode.on else &"badge_manors", func() -> Array:
 		var repo := ctx.repo
 		var state := src.game.state()
 		return MapEconomy.manors(repo).keys().filter(func(id: int) -> bool:

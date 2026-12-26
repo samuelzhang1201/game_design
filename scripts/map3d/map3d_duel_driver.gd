@@ -110,7 +110,7 @@ static func gather(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary) -
 			var fight := Map3DDuelPairing.Fight.new()
 			fight.a = __front(ctx.repo, pieces, pair.att)
 			fight.b = __front(ctx.repo, pieces, pair.def)
-			for side: String in BattleSystem.SIDES:
+			for side: String in Battle.SIDES:
 				for code: String in pair.fighters(side):
 					var storms: bool = pair.kind == "storm" and side == "att"
 					var mute: bool = code == pair.main(side) and pieces.has(code) \

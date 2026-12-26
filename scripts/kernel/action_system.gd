@@ -196,9 +196,9 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 			var wanted: Variant = req.params.get("regiments", [])
 			if not wanted is Array:
 				return Msg.make("order.refused.not_house_regiment", {"regiment": str(wanted), "house": family})
-			var own := HouseLevies.regiments_of(data, state, family)
+			var own := HouseMen.regiments_of(data, state, family)
 			for code: Variant in wanted:
-				if not str(code) in own or HouseLevies.is_kings(data, state, str(code)):
+				if not str(code) in own or HouseMen.is_kings(data, state, str(code)):
 					return Msg.make("order.refused.not_house_regiment", {"regiment": str(code), "house": family})
 			var soon := HouseSummons.refusal(data, state, family, wanted)
 			if not Msg.is_ok(soon):
@@ -524,8 +524,8 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var cell := ActionValidators.manor_of(data, req)
 			var label := MapManors.label_of(data, cell)
 			var seller := MapManors.owner_of(data, state, cell)
-			var price := MapManors.price_of(data, state, cell)
-			var how := MapManors.purchase_of(data, state, cell)
+			var price := ManorPrice.price_of(data, state, cell)
+			var how := ManorPrice.purchase_of(data, state, cell)
 			if how.kind == "foreign":
 				# Across the border: the crown's treasury pays,
 				# the manor joins the richest province of the realm it touches, and
@@ -557,7 +557,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var cell := ActionValidators.manor_of(data, req)
 			var label := MapManors.label_of(data, cell)
 			var buyer := MapManors.default_owner(data, state, cell)
-			var price := MapManors.sell_price_of(data, state, cell)
+			var price := ManorPrice.sell_price_of(data, state, cell)
 			_apply(state, effects, "lord_gold", price, Msg.make("outcome.manor.sold", {"manor": cell, "family": buyer}))
 			HouseContract.pay_out(data, state, buyer, int(price))
 			MapManors.set_owner(data, state, cell, buyer, Msg.make("manor.reason.sold", {"family": buyer, "gold": int(price)}))
@@ -638,7 +638,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 				_send_courier(state, effects, code, CourierOrder.March.new(m, foe, through), Msg.make("outcome.carry.march"))
 			else:
 				ArmyRoute.set_march(data, state, code, dest, wps)
-				var days := ArmyRoute.days_out(data, state, code)
+				var days := MarchForecast.days_out(data, state, code)
 				effects.append(Effect.Note.new("army", Msg.make("outcome.army.takes_the_road", {"regiment": code, "n": days})))
 		"ARMY_GARRISON":
 			var code := String(req.params["regiment"])
@@ -1022,7 +1022,7 @@ func _decree(state: GameState, effects: Array[Effect], req: ActionRequest) -> Di
 	var law := str(req.params["law"])
 	var value := LawSystem.canonical(data, law, req.params["value"])
 	var again := LawDecrees.is_resend(data, state, law, value)
-	var sent := send_decree(data, state, effects, law, value)
+	var sent := EventEffects.send_decree(data, state, effects, law, value)
 	effects.append(Effect.Note.new("law", sent.reason))
 	if again:
 		return {"law": law, "resend": 1}
@@ -1031,37 +1031,6 @@ func _decree(state: GameState, effects: Array[Effect], req: ActionRequest) -> Di
 		out["delta"] = int(value) - int(sent.was)
 	return out
 
-## Decree `law` to `value` (one of its values) and pay for it: the law's own gold
-## and cost ops, the decree and its couriers (LawDecrees.decree), and one ordinary
-## fee a courier as one ledger line. The one way a decree is sent, for LAW_SET and
-## for an event's `decree` op; the order's own row (order_costs.csv) is its
-## caller's to charge. Where the value already stands the law does not change, so
-## neither its gold nor its cost ops are paid. The ledger lines go to `effects`; returns the law
-## as it was set, and who rides with it.
-static func send_decree(repo: DataRepository, state: GameState, effects: Array[Effect], law: String,
-		value: String) -> EventEffects.LawSet:
-	var d := LawSystem.def(repo, law)
-	var was := LawSystem.decreed(repo, state, law)
-	var again := LawDecrees.is_resend(repo, state, law, value)
-	if d.gold_cost > 0 and was != value:
-		_apply(state, effects, "treasury", -float(d.gold_cost), Msg.make("outcome.decree.cost", {"law": law}))
-	if d.cost_ops != "" and was != value:
-		effects.append_array(EventEffects.apply(d.cost_ops, state, repo,
-			Msg.make("outcome.decree.cost", {"law": law}), d.line_of("cost_ops")))
-	var sent := LawDecrees.decree(repo, state, law, value)
-	var n := sent.size()
-	_apply(state, effects, "treasury", -float(n * CourierSystem.fee_gold(repo, CourierKind.ORDINARY)),
-		Msg.make("outcome.decree.couriers", {"n": n, "law": law}))
-	var last := 0
-	for c in sent:
-		last = maxi(last, CourierSystem.days_left(repo, state, c))
-	var decree := EventEffects.LawSet.new(law, was, value,
-		Msg.make("law.reason.sent_again" if again else "law.reason.decreed", {"law_label": law,
-			"value_word_lower": value, "n": n, "days": Msg.make("words.days", {"n": last})}))
-	decree.decreed = true
-	decree.couriers = n
-	decree.days = last
-	return decree
 
 ## A supply courier's fee and the army line saying when he gets there.
 func _courier_fee(state: GameState, effects: Array[Effect], c: Courier, what: Variant) -> void:

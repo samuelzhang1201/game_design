@@ -80,7 +80,7 @@ func _foreign_manor() -> int:
 	for province: String in MapOwnership.provinces_of(data, s, realm):
 		for cell: int in MapManors.manors_of_province(data, province):
 			if not MapManors.is_crowns(data, s, cell) \
-					and MapManors.purchase_of(data, s, cell).kind == "domestic":
+					and ManorPrice.purchase_of(data, s, cell).kind == "domestic":
 				return cell
 	return -1
 
@@ -104,7 +104,7 @@ func test_buying_a_manor_needs_a_real_one_in_the_realm_and_the_gold() -> void:
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": own}), s)),
 		"order.refused.manor_already_crowns")
 	var cell := _foreign_manor()
-	var price := MapManors.price_of(data, s, cell)
+	var price := ManorPrice.price_of(data, s, cell)
 	s.metrics["lord_gold"] = price - 1.0
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)),
 		"order.refused.manor_purse_short")
@@ -117,7 +117,7 @@ func test_buying_a_manor_needs_a_real_one_in_the_realm_and_the_gold() -> void:
 		if MapOwnership.owner_of(data, s, province) == realm:
 			continue
 		for abroad: int in MapManors.manors_of_province(data, province):
-			if MapManors.purchase_of(data, s, abroad).kind == "":
+			if ManorPrice.purchase_of(data, s, abroad).kind == "":
 				assert_eq(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": abroad}), s),
 					Msg.make("order.refused.manor_abroad_not_touching", {"manor": abroad}))
 				found = true
@@ -129,7 +129,7 @@ func test_buying_a_manor_needs_a_real_one_in_the_realm_and_the_gold() -> void:
 func test_buying_moves_the_manor_pays_the_house_and_warms_it() -> void:
 	var cell := _foreign_manor()
 	var seller := MapManors.owner_of(data, s, cell)
-	var price := MapManors.price_of(data, s, cell)
+	var price := ManorPrice.price_of(data, s, cell)
 	s.metrics["lord_gold"] = price + 500.0
 	var before: float = s.metrics["lord_gold"]
 	var treasury_before: float = s.metrics["treasury"]
@@ -159,7 +159,7 @@ func test_selling_and_building_need_a_crown_manor() -> void:
 		"order.refused.manor_not_crowns")
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "mill"}), s)),
 		"order.refused.manor_not_crowns")
-	s.metrics["lord_gold"] = MapManors.price_of(data, s, cell) + 1000.0
+	s.metrics["lord_gold"] = ManorPrice.price_of(data, s, cell) + 1000.0
 	s.metrics["lord_civil"] = 100000.0
 	sys.execute(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)
 	var house := MapManors.default_owner(data, s, cell)
@@ -193,7 +193,7 @@ func test_selling_and_building_need_a_crown_manor() -> void:
 	assert_eq(sys.validate(sell, s), Msg.ok())
 	before = s.metrics["treasury"]
 	var purse: float = s.metrics["lord_gold"]
-	var price := MapManors.sell_price_of(data, s, cell)
+	var price := ManorPrice.sell_price_of(data, s, cell)
 	sys.execute(sell, s)
 	assert_eq(MapManors.owner_of(data, s, cell), house)
 	assert_almost_eq(s.metrics["lord_gold"], purse + price, 0.001, "the sale goes to the lord's purse")
@@ -463,7 +463,7 @@ func test_buildings_need_their_land_and_their_prerequisites() -> void:
 		# The war workshop yields none of these: it turns the
 		# lord's civil goods into strategic goods through WorkshopSystem
 		# instead.
-		yields = yields or code == WorkshopSystem.BUILDING
+		yields = yields or code == ManorBuildings.WORKSHOP
 		assert_true(yields, "%s yields something" % code)
 		for p in ManorBuildings.building_prereqs(data, code):
 			assert_true(data.manor_buildings.has(p), "%s needs %s, a real building" % [code, p])

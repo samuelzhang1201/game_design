@@ -103,7 +103,7 @@ static func __answer(repo: DataRepository, state: GameState, who: String, spymas
 			findings.known.append(faction)
 		elif not state.factions[faction].members.has(spymaster):   # one of them himself says that he found nothing
 			findings.found.append(faction)
-			FactionSystem.find_out(repo, state, faction, who, Msg.make("faction.reason.found_out", {"character": spymaster}))
+			FactionCourse.find_out(repo, state, faction, who, Msg.make("faction.reason.found_out", {"character": spymaster}))
 	__file(repo, state, InquiryLetter.report(repo, state, findings))
 
 

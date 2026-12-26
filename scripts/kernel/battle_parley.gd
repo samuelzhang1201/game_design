@@ -151,7 +151,7 @@ static func stands_ready(repo: DataRepository, state: GameState, battle: Battle)
 	if not BattleDeployment.standoff_on(repo, battle) or battle.town != "" \
 			or battle.rounds != 0 or battle.talk.rites != null or battle.flight.routed_side != "":
 		return false
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		var fit := 0
 		for code: String in battle.side(side).units:
 			if Units.record(state, code).tie.battle_retreat or Regiment.militia_town_of(state, code) != "":

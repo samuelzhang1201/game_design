@@ -59,7 +59,7 @@ func _empty_crown_town(s: GameState) -> String:
 	for t: String in towns:
 		if MapOwnership.town_holder(repo, s, t) == player and ArmySeats.seat_of(repo, s, t) == "" \
 				and not repo.burgs[t].is_capital \
-				and SiegeSystem.defenders_of(repo, s, t).is_empty() \
+				and ArmyGround.defenders_of(repo, s, t).is_empty() \
 				and EnemyTargets.defenders_of(repo, s, "town", t, s.regiments.keys()).is_empty():
 			return t
 	return ""
@@ -89,7 +89,7 @@ func test_standing_units_wake_as_the_towns_defenders() -> void:
 		assert_true(s.foes.has(c), "%s is a foe now" % c)
 		assert_eq(String(s.foes[c].host), "", "in no host")
 		assert_eq(String(s.foes[c].garrison_of), f.town)
-	assert_eq(SiegeSystem.defenders_of(repo, s, f.town), f.standing, "they defend the town")
+	assert_eq(ArmyGround.defenders_of(repo, s, f.town), f.standing, "they defend the town")
 	assert_eq(rec.militia, [], "a garrison raises no militia")
 	assert_eq(ArmySeats.seat_of(repo, s, f.town), f.seat, "the seat holder keeps its seat")
 	assert_ne(ArmyTerrain.works_of(repo, Units.row(repo, f.seat, s), s), "", "and fights from the works")

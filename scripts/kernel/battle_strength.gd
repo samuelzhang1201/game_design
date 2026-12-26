@@ -108,7 +108,7 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 				storm_arms.append("%s %d" % [arm, attack])
 			if not siege.is_empty():
 				var defend := FightFactor.at(repo.army_town_defence, String(siege["works"]), arm).defend
-				walls_weight += power * SiegeTactics.works_permille(defend, int(siege["integrity"]), works != "")
+				walls_weight += power * ArmyTerrain.works_permille(defend, int(siege["integrity"]), works != "")
 	@warning_ignore("integer_division")
 	var base := equipment * int(quality["power_permille"]) / 1000
 	@warning_ignore("integer_division")
@@ -154,7 +154,7 @@ static func _storming_town(state: GameState, code: String) -> String:
 ## The besieged works defender `code` fights from
 ## ("siege works"): {works, integrity (0 with a breach), label} when it stands on the defending
 ## side of a battle at a walled town with a siege record and the record's town lists it among
-## its defenders (SiegeSystem.defenders_of); {} else (an open town keeps its `town` row).
+## its defenders (ArmyGround.defenders_of); {} else (an open town keeps its `town` row).
 static func _besieged_works(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	var battle := Battle.of(state, code)
 	var town := battle.town if battle != null else ""
@@ -162,7 +162,7 @@ static func _besieged_works(repo: DataRepository, state: GameState, code: String
 		return {}
 	var rec := Siege.at_town(state, town)
 	var works := repo.burgs[town].works()
-	if rec == null or works == "town" or not code in SiegeSystem.defenders_of(repo, state, town):
+	if rec == null or works == "town" or not code in ArmyGround.defenders_of(repo, state, town):
 		return {}
 	return {"works": works, "integrity": rec.standing_integrity(),
 		"label": repo.burgs[town].label}

@@ -140,7 +140,7 @@ func test_the_king_rides_to_his_army() -> void:
 	assert_eq(done.size(), 1)
 	assert_eq(String(done[0]["kind"]), "king_rides")
 	var code := String(done[0]["reason"]["params"]["regiment"])
-	assert_true(HouseLevies.is_kings(repo, s, code), code + " takes his orders")
+	assert_true(HouseMen.is_kings(repo, s, code), code + " takes his orders")
 	assert_ne(s.king_state.travel_state, "stationary")
 	KingSystem.step_day(repo, s)
 	var there := Vector2(Units.at_m(repo, s, code))

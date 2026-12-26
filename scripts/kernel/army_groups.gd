@@ -21,14 +21,14 @@ class Formed:
 
 
 ## Whether `code` may stand in a group: a live land regiment of the player's
-## realm that takes the king's orders (HouseLevies.is_kings).
+## realm that takes the king's orders (HouseMen.is_kings).
 static func eligible(repo: DataRepository, state: GameState, code: String) -> bool:
 	var r := Units.row(repo, code, state)
 	return r != null and state.regiments.has(code) \
 		and not r.is_naval \
 		and r.kingdom_code == repo.resolve_realm("player_realm") \
 		and ArmySystem.living_count(repo, state, code) > 0 \
-		and HouseLevies.is_kings(repo, state, code)
+		and HouseMen.is_kings(repo, state, code)
 
 
 ## The group `code` stands in, "" for none.

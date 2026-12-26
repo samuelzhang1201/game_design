@@ -23,7 +23,7 @@ func test_a_resolved_round_keeps_these_keys() -> void:
 	var state: GameState = f.state
 	var event := {}
 	for day in DAYS:
-		var result := BattleSystem.step_battle(repo, state, DrawnUp.ID)
+		var result := BattleDay.step(repo, state, DrawnUp.ID)
 		for e: Dictionary in result.events:
 			if event.is_empty() and e["kind"] == "round":
 				event = e

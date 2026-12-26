@@ -432,13 +432,13 @@ func test_the_king_commands_and_sees_the_whole_line_of_the_battle_he_stands_at()
 	state.battles.assign([Battle.from_dict({"id": 73, "att": [foe], "def": [near, far], "place_x_m": 200000 + 2 * reach, "place_y_m": 200000})])
 	for code: String in [near, far]:
 		assert_true(KingSystem.can_command(repo, state, code))
-		assert_false(BattlePresentation.awaits_report(repo, state, code))
-	assert_false(BattlePresentation.local_unit(repo, state, foe), "a foe is seen no better for it")
+		assert_false(KnownStrength.awaits_report(repo, state, code))
+	assert_false(KnownStrength.local_unit(repo, state, foe), "a foe is seen no better for it")
 	assert_eq(KingSystem.morale_support(repo, state, near), 0, "the men take heart only when he is close")
 	state.king_state.x_m -= 1
 	for code: String in [near, far]:
 		assert_false(KingSystem.can_command(repo, state, code))
-		assert_true(BattlePresentation.awaits_report(repo, state, code))
+		assert_true(KnownStrength.awaits_report(repo, state, code))
 
 
 ## A camp as a save holds it.

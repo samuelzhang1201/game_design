@@ -125,7 +125,7 @@ static func __bill_of(row: ConcernRule, state: GameState, data: DataRepository) 
 
 
 static func __line(row: ConcernRule, state: GameState, data: DataRepository, bill: int) -> float:
-	return row.line * float(bill + TickEngine.salaries(data, state)) if row.in_months_pay else row.line
+	return row.line * float(bill + RealmEconomy.salaries(data, state)) if row.in_months_pay else row.line
 
 
 static func __speaks_at(row: ConcernRule, state: GameState, data: DataRepository, bill: int) -> float:

@@ -202,10 +202,10 @@ func test_pace_follows_truce_days() -> void:
 		if repo.burgs[b].kingdom_code == realm \
 				and absf(at.distance_to(home) - want) < absf(dest.distance_to(home) - want):
 			dest = at
-	var promised := ArmyRoute.march_days_between(repo, s, code, home, dest)
+	var promised := MarchForecast.march_days_between(repo, s, code, home, dest)
 	ArmyRoute.set_march(repo, s, code, dest)
 	assert_eq(CampLaws.value(repo, s, "truce_days", code), "on", "it carries its law on the march")
-	var n := ArmyRoute.days_out(repo, s, code)
+	var n := MarchForecast.days_out(repo, s, code)
 	assert_gt(n, 3, "a march of days")
 	assert_eq(n, promised, "one figure before and after the order")
 	var engine := TickEngine.new(repo)

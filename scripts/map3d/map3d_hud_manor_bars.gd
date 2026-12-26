@@ -77,7 +77,7 @@ func rows() -> Array[ManorBar]:
 	if st == null:
 		return []
 	var key := [st.tick, st.next_missive_id, st.manor_owner.size(), st.manor_province.size(),
-		Intel.dev_all, ctx.repo]
+		DevMode.on, ctx.repo]
 	if key != _rows_key:
 		_rows = ManorBars.rows(ctx.repo, st)
 		_most_people = ManorBars.most_people(_rows)

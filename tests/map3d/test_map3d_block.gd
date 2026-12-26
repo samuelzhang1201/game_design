@@ -217,7 +217,7 @@ func _play(f: Dictionary, layer: Map3DLayerUnits, seconds: float) -> Seen:
 	_hold_state(layer, true)
 	for i in roundi(seconds / DT):
 		layer.step(DT)
-		for side: String in BattleSystem.SIDES:
+		for side: String in Battle.SIDES:
 			for code: String in f.battle.side(side).units:
 				var piece := layer.built_piece(code)
 				if piece == null or not piece.in_battle() or piece.battle.groups.is_empty():
@@ -259,7 +259,7 @@ func __blows(f: Dictionary, piece: Map3DPiece, fights: Array[LinePair], seen: Se
 func __ground(f: Dictionary, layer: Map3DLayerUnits, piece: Map3DPiece, seen: Seen, side: String, code: String) -> void:
 	var face := MapCoords.facing_vector(piece.battle.lay_deg)
 	var across := Vector2(-face.y, face.x)
-	for other_side: String in BattleSystem.SIDES:
+	for other_side: String in Battle.SIDES:
 		for other: String in f.battle.side(other_side).units:
 			var foe := layer.built_piece(other)
 			if other == code or not (f.battle.ground.cells as Dictionary).has(other) or foe.battle.groups.is_empty():

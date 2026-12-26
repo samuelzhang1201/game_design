@@ -7,6 +7,7 @@ extends StateRecord
 ## value at rest is one that never occurs (-1 for a day or an axis, "" or empty), except
 ## `tactics`, where empty is real and null is none.
 
+const SIDES := ["att", "def"]
 const ALWAYS: Array[String] = ["id", "att", "def", "start_day", "rounds", "town"]
 const SOMETIMES: Array[String] = ["last_resolved_day", "quiet_since", "ended", "finished",
 	"sources", "pending_round"]
@@ -146,6 +147,79 @@ static func __edit_at(state: GameState, i: int) -> Battle:
 	var battle := edit_at(state.battles, i) as Battle
 	battle.touch()
 	return battle
+
+
+static func side_of(battle: Battle, code: String) -> String:
+	if battle == null:
+		return ""
+	for side: String in SIDES:
+		if code in battle.side(side).units:
+			return side
+	return ""
+
+
+## Every agreement the battle carries: its own, then each absorbed source's (in id order).
+static func agreements(battle: Battle) -> Array[ParleyTerms]:
+	var out: Array[ParleyTerms] = []
+	if battle == null:
+		return out
+	if battle.talk.parley != null:
+		out.append(__with_parties(battle))
+	var ids: Array = (battle.sources as Dictionary).keys()
+	ids.sort()
+	for id: Variant in ids:
+		var parley := battle.sources[id].talk.parley
+		if parley != null:
+			out.append(parley)
+	return out
+
+
+## True when an agreement that sets `clause` to `policy` binds one of `members`. With a `target` the target
+## must be a party on the agreement's other side; without one the object cannot be confirmed, so it applies.
+static func binds(battle: Battle, clause: String, policy: String, today: int, members: Array, target: String) -> bool:
+	return binds_in(agreements(battle), clause, policy, today, members, target)
+
+
+## `binds` over the agreements themselves, as a battle's record keeps them.
+static func binds_in(parleys: Array[ParleyTerms], clause: String, policy: String, today: int, members: Array, target: String) -> bool:
+	for parley in parleys:
+		if __policy(parley, clause, today) != policy or parley.parties == null:
+			continue
+		for code: String in members:
+			for side: String in SIDES:
+				if not code in parley.parties.of(side):
+					continue
+				var other := "def" if side == "att" else "att"
+				if target == "" or target in parley.parties.of(other):
+					return true
+	return false
+
+
+static func __policy(parley: ParleyTerms, clause: String, today: int) -> String:
+	var term: ParleyTerms.Term = parley.agreed.get(clause)
+	if term == null or (term.until_day > 0 and today > term.until_day):
+		return ""
+	return term.policy
+
+
+## The battle's own agreement with its parties named. It is read, never written: a parley saved
+## without them is filled by the next writer of the battle (ensure_parties).
+static func __with_parties(battle: Battle) -> ParleyTerms:
+	var parley := battle.talk.parley
+	if parley.parties != null:
+		return parley
+	var named := parley.clone() as ParleyTerms
+	named.parties = members_of(battle)
+	return named
+
+
+static func members_of(battle: Battle) -> ParleyTerms.Parties:
+	var parties := ParleyTerms.Parties.new()
+	for side: String in SIDES:
+		var codes: Array = battle.side(side).codes()
+		codes.sort()
+		parties.of(side).assign(codes)
+	return parties
 
 
 ## The id a (possibly merged-away) battle id stands for (BattleMerge aliases, chains too).

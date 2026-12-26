@@ -10,7 +10,7 @@ static func leaving(state: GameState, battle: Battle, code: String) -> bool:
 	var entry := Units.record(state, code)
 	var tie := entry.tie if entry != null else Regiment.BattleTie.new()
 	return tie.battle_retreat or tie.disengaging != 0 or (battle != null and (battle.flight.broken.has(code) \
-		or BattleOrders.kind(battle, BattleRules.side_of(battle, code)) == "retreat"))
+		or BattleOrders.kind(battle, Battle.side_of(battle, code)) == "retreat"))
 
 
 static func side_leaves(state: GameState, battle: Battle, side: String) -> bool:
@@ -68,7 +68,7 @@ static func pairs(repo: DataRepository, state: GameState, battle: Battle) -> Arr
 	else:
 		if battle.ground.joined_day >= 0:
 			out = __lines(repo, state, battle)
-		for side: String in BattleSystem.SIDES:
+		for side: String in Battle.SIDES:
 			out.append_array(__struck(repo, state, battle, "pursuit", side, (battle.side(side).units as Array).filter(
 				func(code: String) -> bool: return leaving(state, battle, code))))
 	return out
@@ -78,7 +78,7 @@ static func __lines(repo: DataRepository, state: GameState, battle: Battle) -> A
 	var ready: Array[String] = []
 	var attacking: Array[String] = []
 	var held: Array[String] = []
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for code: String in battle.side(side).units:
 			if BattleLines.cell_of(battle, code).is_empty() or not BattleDeployment.formed(battle, code) \
 					or not stands(repo, state, battle, code) or chases(repo, state, battle, code):
@@ -133,7 +133,7 @@ static func __struck(repo: DataRepository, state: GameState, battle: Battle, kin
 static func __keep_lawful(repo: DataRepository, state: GameState, battle: Battle, pair: LinePair,
 		attacking: Array[String]) -> bool:
 	var fought := false
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		var foe := pair.faced(side)
 		for part: Array[String] in [pair.flank(side), pair.shots(side)]:
 			var kept := part.filter(func(code: String) -> bool: return lawful(repo, state, battle, code, foe))
@@ -148,7 +148,7 @@ static func __keep_lawful(repo: DataRepository, state: GameState, battle: Battle
 ## to attack him, or to pursue one who leaves.
 static func lawful(repo: DataRepository, state: GameState, battle: Battle, code: String, foe: String) -> bool:
 	var action := "pursue" if leaving(state, Battle.of(state, foe), foe) else "attack"
-	return action in BattleRules.legal_actions(repo, state, battle.id, BattleRules.side_of(battle, code), code, foe)
+	return action in BattleRules.legal_actions(repo, state, battle.id, Battle.side_of(battle, code), code, foe)
 
 
 ## The fight of `pairs` that `code` is in, null when it is in none.
@@ -172,7 +172,7 @@ static func flanked(repo: DataRepository, state: GameState, battle: Battle, code
 static func powers(repo: DataRepository, state: GameState, battle: Battle, pair: LinePair) -> Dictionary:
 	var out := {}
 	var stance := func(code: String) -> String: return BattleSystem.stance_of(state, code)
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		var foes := pair.fighters("def" if side == "att" else "att")
 		for code in pair.fighters(side) + pair.shots(side):
 			out[code] = int(BattleRounds.unit_strength(repo, state, code, stance,
@@ -184,7 +184,7 @@ static func powers(repo: DataRepository, state: GameState, battle: Battle, pair:
 ## down (`pursuit`); a block that horse charges takes the `shock`; one that only shooters face is
 ## `ranged`; the rest is `melee`. The battle's events may expose or cover a unit besides.
 static func context(repo: DataRepository, state: GameState, battle: Battle, pair: LinePair, code: String) -> PendingRound.Context:
-	var side := BattleRules.side_of(battle, code)
+	var side := Battle.side_of(battle, code)
 	var foes := pair.fighters("def" if side == "att" else "att")
 	var kind := "melee"
 	if leaving(state, battle, code):
@@ -206,7 +206,7 @@ static func context(repo: DataRepository, state: GameState, battle: Battle, pair
 
 
 static func __other(battle: Battle, code: String) -> String:
-	return "def" if BattleRules.side_of(battle, code) == "att" else "att"
+	return "def" if Battle.side_of(battle, code) == "att" else "att"
 
 
 static func __nearest(repo: DataRepository, state: GameState, code: String, foes: Array) -> String:

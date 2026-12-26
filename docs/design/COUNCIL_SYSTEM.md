@@ -223,7 +223,7 @@ Designed types not yet in the data: `mentor` `debt` `blood_feud`.
 
 A minister takes a side on a decision when it moves their opinion of the king; it counts for a pair when it moved both by at least `tie_sides_least` (2). The sides are read from the reasons in the two opinion logs, so nothing more is saved. A minister who has a rival finds no second one this way, and the same for a friend. Of several pairs, rivals come before friends, then the widest gap between rivals or the narrowest between friends. In random reigns of three years this makes one to three pairs.
 
-The player reads why in the letter that tells of it, in the dossier's ties and on the thread's card on the LEDGER's Court lens. Two rivals in one faction loosen it (`FactionSystem.cohesion_of`).
+The player reads why in the letter that tells of it, in the dossier's ties and on the thread's card on the LEDGER's Court lens. Two rivals in one faction loosen it (`FactionCourse.cohesion_of`).
 
 *Not yet built*:
 
@@ -252,10 +252,10 @@ A faction keeps a log, each line with its reason: who joined and who left, what 
 **The faction's page** (`FactionCards`) stands in the LEFT column like a house's, reached from the letter about the faction, from the page of a member's house and from a member's dossier. It says what the king knows and nothing else:
 
 - the stage he was last told of, what comes after it and from when, and what the faction asks for, once he has heard it;
-- its strength, not as a figure but as what it is enough for: to go further, to stand where it is, or neither for long. It is counted without the members he does not see (`FactionSystem.known_power`);
+- its strength, not as a figure but as what it is enough for: to go further, to stand where it is, or neither for long. It is counted without the members he does not see (`FactionCourse.known_power`);
 - what his own answers gave it or took from it, the rows of `faction_leverage.csv` that hold;
 - each member he sees, the leader first and then those who bring most: how far they will go, in words (`faction_band_*` in `balance.csv`), whether that is rising or cooling, and the two feelings that move it, for the king and for the leader;
-- the newest six lines of its log (`faction_card_max_log`), without a hidden member's and without a stage whose secret nobody has found out (`FactionSystem.known_log`);
+- the newest six lines of its log (`faction_card_max_log`), without a hidden member's and without a stage whose secret nobody has found out (`FactionCourse.known_log`);
 - his two orders against it.
 
 **The council speaks of it.** From the petition on (`concern_faction_stage`) a faction the king was told of is a concern of the month: the Chancellor's, or the Spymaster's where there is no Chancellor or the Chancellor stands in it. Whoever stands in it keeps silent, seen in it or not. The minister proposes the cheapest order against it that the crown can give: the member who costs least to buy away, else half of what it asks, else all of it.

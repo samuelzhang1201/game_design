@@ -31,7 +31,7 @@ static func action(repo: DataRepository, state: GameState, battle: Battle, code:
 	if kind == "hold" and code in battle.att.units and __nobody_attacks(repo, state, battle):
 		kind = "attack"
 		reason = Msg.make("battle.reason.must_attack")
-	if kind == "attack" and not "attack" in BattleRules.legal_actions(repo, state, battle.id, BattleRules.side_of(battle, code), code):
+	if kind == "attack" and not "attack" in BattleRules.legal_actions(repo, state, battle.id, Battle.side_of(battle, code), code):
 		kind = "hold"
 		reason = Msg.make("battle.reason.attack_barred")
 	return UnitAction.make(kind, reason)
@@ -40,7 +40,7 @@ static func action(repo: DataRepository, state: GameState, battle: Battle, code:
 static func __nobody_attacks(repo: DataRepository, state: GameState, battle: Battle) -> bool:
 	for code: String in battle.att.units + battle.def.units:
 		var tactic := of(battle, code)
-		var stance := BattleOrders.kind(battle, BattleRules.side_of(battle, code)) if tactic == "" \
+		var stance := BattleOrders.kind(battle, Battle.side_of(battle, code)) if tactic == "" \
 			else repo.battle_tactics[tactic].stance
 		if stance == "attack" and __can_strike(repo, state, battle, code):
 			return false
@@ -104,7 +104,7 @@ static func riding_out(repo: DataRepository, state: GameState, battle: Battle, f
 	for pair: LinePair in fights if battle.ground.joined_day >= 0 and not fights.is_empty() else BattleEngagement.pairs(repo, state, met):
 		if pair.kind != "line":
 			continue
-		for side: String in BattleSystem.SIDES:
+		for side: String in Battle.SIDES:
 			var foe := pair.faced(side)
 			for code in pair.fighters(side):
 				var tactic := of(met, code)

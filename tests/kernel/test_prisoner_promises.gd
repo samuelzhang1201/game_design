@@ -30,7 +30,7 @@ func before_each() -> void:
 			break
 	assert_ne(officer, "")
 	repo.balance["recruitment_eligible_permille"] = 1000
-	state.world[MilitaryPopulation.path(province, "rural_population")] = 1000
+	state.world[WorldField.people_path(province, "rural_population")] = 1000
 
 func _recruit(id: String, count: int, person := "") -> Answer:
 	return MilitaryRoster.mobilize(repo, state, "raise:" + id, [MilitaryCohort.of(id, code, province, "rural_population",
@@ -52,9 +52,9 @@ func test_partial_release_restricts_source_after_conquest_and_json() -> void:
 	_promise("source", 10, 0)
 	MapOwnership.set_owner(repo, state, province, repo.resolve_realm("raider_realm"), "Test conquest")
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
-	assert_eq(MilitaryPopulation.occupied(state, province, "rural_population"), 50)
+	assert_eq(MilitaryCohort.held_from(state, province, "rural_population"), 50)
 	assert_eq(MilitaryPopulation.available(repo, state, province, "rural_population"), 940, "1000 residents - 50 serving - 10 promised civilians")
-	assert_eq(int(WorldLedger.value_of(repo, state, MilitaryPopulation.path(province, "rural_population"))), 1000)
+	assert_eq(int(WorldFigures.value_of(repo, state, WorldField.people_path(province, "rural_population"))), 1000)
 	assert_eq(int(state.military_cohorts["source"]["released"]), 10)
 	assert_false(_recruit("too_many", 941).is_ok())
 	assert_true(_recruit("remaining", 940).is_ok())

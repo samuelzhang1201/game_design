@@ -72,7 +72,7 @@ static func taken_by_others(repo: DataRepository, state: GameState, host_code: S
 ## order. A manor with a town is the TOWN (kind "town", id the burg code, its
 ## value plus the doctrine's town_bonus); any other is kind "manor", id its cell
 ## id. Only the kinds the doctrine's target_kinds lists are candidates. value =
-## MapManors.value_of_line, whole; distance_days = ArmyRoute.march_days_between
+## ManorPrice.value_of_line, whole; distance_days = MarchForecast.march_days_between
 ## for the anchor; defence = the summed ArmyPower.power in the defend stance (the
 ## town's works, data/army/army_town_defence.csv, in it) of the player's regiments
 ## the host SEES (seen_by) that stand at the target. A target more march days away
@@ -154,7 +154,7 @@ static func gather(repo: DataRepository, state: GameState, host_code: String) ->
 				continue
 			if lines.is_empty():
 				lines = RealmEconomy.lines_of_province(repo, state, prov)
-			var base := int(round(MapManors.value_of_line(repo, state, cell, lines[cell])))
+			var base := int(round(ManorPrice.value_of_line(repo, state, cell, lines[cell])))
 			var defence := 0
 			var seen_here := defenders_of(repo, state, kind, id, seen)
 			for p: String in seen_here:
@@ -174,7 +174,7 @@ static func _days(repo: DataRepository, state: GameState, anchor: String, c: Dic
 	if anchor == "":
 		return 0
 	var to := MapManors.target_point_m(repo, String(c["kind"]), String(c["id"]))
-	return ArmyRoute.march_days_between(repo, state, anchor,
+	return MarchForecast.march_days_between(repo, state, anchor,
 		Units.position_of(repo, state, Units.row(repo, anchor, state)), MapCoords.metres_to_pack(repo, to),
 		-1, [], -1, max_days)
 

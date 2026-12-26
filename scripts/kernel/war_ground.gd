@@ -95,7 +95,7 @@ static func _for_regiment(repo: DataRepository, state: GameState, at: Vector2, c
 	out["ground"] = ArmyTerrain.ground_permille(repo, reg, at, state)
 	var step := ArmyRoute.day_march_at(repo, state, code, at)
 	out["km_day"] = float(maxi(step, 0)) / 1000.0
-	out["days"] = ArmyRoute.march_days_between(repo, state, code, Units.position_of(repo, state, reg), at) if step > 0 else 0
+	out["days"] = MarchForecast.march_days_between(repo, state, code, Units.position_of(repo, state, reg), at) if step > 0 else 0
 	var forage: Dictionary = g.get("forage", {})
 	if forage.has("province"):
 		@warning_ignore("integer_division")  # whole supplies a day
@@ -350,7 +350,7 @@ static func plan_reading(repo: DataRepository, state: GameState, arm: String, he
 	var step := ArmyRoute.day_march_at(repo, state, code, at)
 	out["regiment"] = {"code": code, "label": reg.label, "delta_m": delta,
 		"height": ArmyTerrain.height_factor(repo, delta), "ours": ours, "theirs": theirs,
-		"days": ArmyRoute.march_days_between(repo, state, code, Units.position_of(repo, state, reg), at) if step > 0 else 0}
+		"days": MarchForecast.march_days_between(repo, state, code, Units.position_of(repo, state, reg), at) if step > 0 else 0}
 	return out
 
 

@@ -279,7 +279,7 @@ static func month_inflow(repo: DataRepository, state: GameState) -> Dictionary[S
 ## Settle the month's goods into the towns (TickEngine._settle_economy, beside
 ## the purse lines that raise the two metrics by the same gold). A house keeps
 ## at most `town_house_stock_months` of its own goods in a town. A besieged
-## town (SiegeSystem.besieged) takes each pool x its open share / 1000
+## town (SiegeGround.besieged) takes each pool x its open share / 1000
 ## (SiegeBlockade.open_share); the crown's and the
 ## lord's goods its blockade keeps out land in the nearest realm town not
 ## besieged (itself when there is none), the house's are lost.
@@ -308,7 +308,7 @@ static func deposit_month(repo: DataRepository, state: GameState) -> void:
 ## The per-mille share of a town's inflow its blockade lets in: 1000 unless
 ## it is besieged (SiegeBlockade.open_share of its record).
 static func _open_share(repo: DataRepository, state: GameState, town: String) -> int:
-	if not SiegeSystem.besieged(repo, state, town):
+	if not SiegeGround.besieged(repo, state, town):
 		return 1000
 	var rec := Siege.at_town(state, town)
 	return rec.open_share() if rec != null else 1000
@@ -317,7 +317,7 @@ static func _open_share(repo: DataRepository, state: GameState, town: String) ->
 ## The nearest realm town to `town` that is not besieged; `town` with none.
 static func nearest_unbesieged(repo: DataRepository, state: GameState, town: String) -> String:
 	for t: String in nearest_first(repo, state, town):
-		if not SiegeSystem.besieged(repo, state, t):
+		if not SiegeGround.besieged(repo, state, t):
 			return t
 	return town
 

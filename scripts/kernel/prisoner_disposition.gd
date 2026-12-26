@@ -257,12 +257,12 @@ static func valuation_of(repo: DataRepository, state: GameState, terms: Prisoner
 static func purse_of(repo: DataRepository, state: GameState, realm: String) -> int:
 	if realm == repo.resolve_realm("player_realm"):
 		return Purses.available_gold(state)
-	return floori(float(WorldLedger.value_of(repo, state, __treasury(repo, realm)))) if __has_purse(repo, state, realm) else 0
+	return floori(float(WorldFigures.value_of(repo, state, __treasury(repo, realm)))) if __has_purse(repo, state, realm) else 0
 
 
 ## Whether the world holds a treasury of `realm`; a purse below nothing is one too.
 static func __has_purse(repo: DataRepository, state: GameState, realm: String) -> bool:
-	return WorldLedger.value_of(repo, state, __treasury(repo, realm)) != null
+	return WorldFigures.value_of(repo, state, __treasury(repo, realm)) != null
 
 
 static func __treasury(repo: DataRepository, realm: String) -> String:
@@ -423,12 +423,12 @@ static func prisoner_refusal(repo: DataRepository, state: GameState, batch: Pris
 		return Msg.ok()
 	var battle_id := Battle.canonical(state, batch.battle_id)
 	var battle := Battle.by_id(state, battle_id)
-	var agreed := BattleRules.agreements(battle)
+	var agreed := Battle.agreements(battle)
 	if battle == null and state.battle_records.has(str(battle_id)):
 		agreed = state.battle_records[str(battle_id)].agreements
 	var cohort: MilitaryCohort = state.military_cohorts.get(batch.source_cohort)
 	var source := cohort.unit_code if cohort != null else ""
-	if source != "" and BattleRules.binds_in(agreed, "noble_ransom", "allow", state.absolute_day(),
+	if source != "" and Battle.binds_in(agreed, "noble_ransom", "allow", state.absolute_day(),
 			[batch.holder_code], source):
 		return Msg.ok()
 	if CampLaws.received(repo, state, "ransom", batch.holder_code).value != "ransom":

@@ -34,8 +34,8 @@ func test_the_months_end_settles_the_three_pools() -> void:
 	assert_gt(military_wages, 0, "active military personnel are paid separately from ministers")
 	var people := 0
 	for code: String in MapManors.controlled_provinces(data, s):
-		people += int(roundf(float(WorldLedger.value_of(data, s, "economy.provinces.%s.rural_population" % code))))
-		people += int(roundf(float(WorldLedger.value_of(data, s, "economy.provinces.%s.urban_population" % code))))
+		people += int(roundf(float(WorldFigures.value_of(data, s, "economy.provinces.%s.rural_population" % code))))
+		people += int(roundf(float(WorldFigures.value_of(data, s, "economy.provinces.%s.urban_population" % code))))
 	var ration := int(roundf(float(people) / 1000.0 * data.bal("ration_gold_per_1000")))
 	var before := {}
 	for m in ["treasury", "strategic", "grain", "lord_gold", "lord_strategic", "lord_civil"]:
@@ -307,7 +307,7 @@ func test_the_running_day_is_the_day_shown_and_ends_at_advance_day() -> void:
 	var home: Vector2 = Units.position_of(data, s, reg)
 	var step := float(ArmyRoute.day_march_m(data, s, code))
 	ArmyRoute.set_march(data, s, code, home + Vector2(step * 0.5 / float(MapCoords.metres_per_pack_px(data)), 0.0))
-	assert_eq(ArmyRoute.days_out(data, s, code), 1, "due as the day now running ends")
+	assert_eq(MarchForecast.days_out(data, s, code), 1, "due as the day now running ends")
 	assert_eq(Units.position_of(data, s, reg), home, "nothing moves before the day ends")
 	engine.advance_day(s)
 	assert_eq(engine.day_arrivals, [code], "it arrives as day 1 ends")

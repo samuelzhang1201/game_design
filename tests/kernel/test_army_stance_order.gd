@@ -101,7 +101,7 @@ func test_the_stance_rides_by_courier_and_waits_for_the_day_to_end() -> void:
 	var receipt: Missive = s.missives.back()
 	assert_string_contains(str(receipt.facts.map(func(f: Missive.Fact) -> String: return Words.text(repo, s, f.told()))), repo.battle_stances["hold"].label,
 		"the receipt names the stance")
-	BattleSystem.settle_day(repo, s)
+	BattleDay.settle_day(repo, s)
 	assert_eq(s.regiments[code].stance, "hold", "from the next day on")
 	assert_false(s.regiments[code].holds("stance_next"))
 
@@ -111,7 +111,7 @@ func test_the_stance_rides_by_courier_and_waits_for_the_day_to_end() -> void:
 func _end_day(s: GameState) -> Array:
 	ArmyMarch.march_day(repo, s)
 	CourierArrivals.ride_day(repo, s)
-	return BattleSystem.settle_day(repo, s)
+	return BattleDay.settle_day(repo, s)
 
 
 func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
@@ -157,7 +157,7 @@ func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
 		var d_hold := BattleRounds.side_power(repo, s, [p], hold, false, [f])
 		assert_ne(d_steady, d_hold, "the stance changes the defence")
 		landed = s.couriers.is_empty()
-		var rounds: Array = BattleSystem.settle_day(repo, s).filter(func(x: Dictionary) -> bool:
+		var rounds: Array = BattleDay.settle_day(repo, s).filter(func(x: Dictionary) -> bool:
 			return String(x["kind"]) == "round")
 		assert_eq((s.battles[0].def.units as Array), [p], "the column defends")
 		assert_eq(int(rounds[0]["def_power"]), d_steady,
@@ -169,7 +169,7 @@ func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
 	ArmyMarch.march_day(repo, s)
 	CourierArrivals.ride_day(repo, s)
 	var d_next := BattleRounds.side_power(repo, s, [p], hold, false, [f])
-	var ev: Array = BattleSystem.settle_day(repo, s).filter(func(x: Dictionary) -> bool:
+	var ev: Array = BattleDay.settle_day(repo, s).filter(func(x: Dictionary) -> bool:
 		return String(x["kind"]) == "round")
 	assert_eq(int(ev[0]["def_power"]), d_next, "the day after he lands, the new stance fights")
 

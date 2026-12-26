@@ -49,7 +49,7 @@ static func __cell_at(repo: DataRepository, state: GameState, battle: Battle, co
 	if cell.is_empty():
 		return Units.at_m(repo, state, code)
 	return BattleCells.centre(repo, battle.at(), axis_of(battle),
-		BattleRules.side_of(battle, code), int(cell["line"]), int(cell["file"]), gap)
+		Battle.side_of(battle, code), int(cell["line"]), int(cell["file"]), gap)
 
 
 ## From where `code` stands to its cell on the stand-off's lines, whole metres; ZERO with no cell.
@@ -61,7 +61,7 @@ static func line_offset_m(repo: DataRepository, state: GameState, battle: Battle
 ## Which way `code` faces, whole degrees: a unit in its line faces the foe's; any other as its own
 ## record says, else toward the middle of its foes.
 static func facing(repo: DataRepository, state: GameState, battle: Battle, code: String) -> int:
-	var side := BattleRules.side_of(battle, code)
+	var side := Battle.side_of(battle, code)
 	if not BattleLines.cell_of(battle, code).is_empty() and not BattleEngagement.leaving(state, battle, code):
 		return MapCoords.facing_deg(-axis_of(battle) if side == "att" else axis_of(battle))
 	var entry := Units.record(state, code)
@@ -110,7 +110,7 @@ static func lay_out(repo: DataRepository, state: GameState, battle: Battle) -> v
 	fill(repo, state, battle)
 	if not battle.ground.joined_day >= 0:
 		var along := BattleCells.across(axis_of(battle))
-		for side: String in BattleSystem.SIDES:
+		for side: String in Battle.SIDES:
 			var across := {}
 			for code: String in battle.side(side).units:
 				across[code] = Vector2(Units.at_m(repo, state, code) - battle.at()).dot(along)
@@ -127,7 +127,7 @@ static func fill(repo: DataRepository, state: GameState, battle: Battle) -> void
 	var gap := int(repo.bal("battle_standoff_gap_m"))
 	var files := BattleCells.open_files(repo, place, axis, gap)
 	var held: Dictionary = battle.ground.reserves
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		var front := BattleCells.centre(repo, place, axis, side, BattleCells.FRONT, BattleCells.FILES[0], gap)
 		var ranked: Array = []
 		for code: String in battle.side(side).units:
@@ -158,8 +158,8 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Battle) -
 		battle.ground.standoff = true
 	lay_out(repo, state, battle)
 	var formed_day: Dictionary = battle.ground.formed_day
-	if BattleSystem.SIDES.any(func(side: String) -> bool: return BattleEngagement.side_leaves(state, battle, side)):
-		for side: String in BattleSystem.SIDES:
+	if Battle.SIDES.any(func(side: String) -> bool: return BattleEngagement.side_leaves(state, battle, side)):
+		for side: String in Battle.SIDES:
 			for code: String in battle.side(side).units:
 				formed_day.get_or_add(code, today)
 		if pursue(repo, state, battle):
@@ -167,7 +167,7 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Battle) -
 		return
 	battle.ground.deployed_day = today
 	__close_lines(repo, state, battle)
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for code: String in __sorted(battle.side(side).units):
 			if not BattleLines.cell_of(battle, code).is_empty():
 				__step(repo, state, battle, code)
@@ -193,7 +193,7 @@ static func drawn_up_day(repo: DataRepository, battle: Battle) -> int:
 	var both := -1
 	var last := -1
 	var whole := true
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		var days: Array[int] = []
 		for file: int in BattleCells.FILES:
 			var code := BattleLines.holder(battle, side, BattleCells.FRONT, file)
@@ -226,7 +226,7 @@ static func __may_join(repo: DataRepository, state: GameState, battle: Battle) -
 		if drawn < 0 or state.absolute_day() < drawn + int(repo.bal("battle_standoff_days")):
 			return false
 	var attacks := false
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		var front := false
 		for code: String in battle.ground.cells:
 			if not code in battle.side(side).units or not formed(battle, code) \
@@ -261,7 +261,7 @@ static func __stand(state: GameState, code: String, at: Vector2i) -> void:
 ## Where the foes of `code` that stand their ground are: the blocks that stop it.
 static func foes_of(repo: DataRepository, state: GameState, battle: Battle, code: String) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	for foe: String in battle.side("def" if BattleRules.side_of(battle, code) == "att" else "att").units:
+	for foe: String in battle.side("def" if Battle.side_of(battle, code) == "att" else "att").units:
 		if BattleEngagement.stands(repo, state, battle, foe):
 			out.append(Units.at_m(repo, state, foe))
 	return out
@@ -273,7 +273,7 @@ static func foes_of(repo: DataRepository, state: GameState, battle: Battle, code
 static func pursue(repo: DataRepository, state: GameState, battle: Battle) -> bool:
 	var budget := int(repo.bal("battle_deploy_step_m"))
 	var stepped := false
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for code: String in __sorted(battle.side(side).units):
 			if not BattleEngagement.chases(repo, state, battle, code):
 				continue

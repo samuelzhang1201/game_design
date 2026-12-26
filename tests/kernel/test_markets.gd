@@ -237,8 +237,8 @@ func test_the_stewards_income_counts_the_tolls() -> void:
 	for r: Dictionary in MarketSystem.routes(data, s):
 		tolls += int(r["toll"])
 	assert_gt(tolls, 0)
-	var paid := TickEngine.salaries(data, s)
-	var ration := TickEngine.ration_of(data, s)
+	var paid := RealmEconomy.salaries(data, s)
+	var ration := RealmEconomy.ration_of(data, s)
 	var report := TickEngine.new(data).advance(s)
 	assert_eq(report.income("treasury"), crown.tax - paid + tolls)
 	assert_eq(report.income("grain"), crown.civil - ration, "and the stores' the ration")

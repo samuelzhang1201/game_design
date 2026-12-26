@@ -24,7 +24,7 @@ func before_each() -> void:
 	state.ai_hosts.clear()
 	state.metrics["treasury"] = 5000
 	repo.balance["recruitment_eligible_permille"] = 1000
-	state.world[MilitaryPopulation.path(province, "rural_population")] = 1000
+	state.world[WorldField.people_path(province, "rural_population")] = 1000
 	var officers := RecruitmentSystem.available_commanders(repo, state, "heavy_infantry")
 	assert_gt(officers.size(), 0, "a commander may lead heavy infantry")
 	request = {"request_id": "raise-heavy", "mode": "new", "arm": "heavy_infantry", "total": 300,

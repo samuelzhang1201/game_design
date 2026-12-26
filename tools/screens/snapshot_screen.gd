@@ -829,7 +829,7 @@ func _ready() -> void:
 		# regiments) is overridden in memory, never written; --dev asks for it.
 		# The player's FPS row likewise: no counter in a shot.
 		_root.settings().override_unsaved(_dev, false)
-		Intel.dev_all = _dev
+		DevMode.on = _dev
 		_root.fps_counter().visible = false
 	elif screen.has_method("enter_court"):
 		screen.call("enter_court", null)
@@ -919,7 +919,7 @@ func _march3d_step(o: int) -> void:
 		_real_click(ok, ok.size * 0.5)
 		print("march3d: order=%s days=%d clock=%d aiming_after=%s couriers=%s" % [
 			ArmyRoute.order_of(session.kernel.data, session.kernel.state, code),
-			ArmyRoute.days_out(session.kernel.data, session.kernel.state, code), session.clock.speed, menu.aiming(),
+			MarchForecast.days_out(session.kernel.data, session.kernel.state, code), session.clock.speed, menu.aiming(),
 			session.kernel.state.couriers])
 
 
@@ -1500,7 +1500,7 @@ func _trace_courier_frame() -> void:
 			var stands := e.at() if e != null else Vector2i(-1, -1)
 			line += " | %s %s engine=(%d,%d) drawn=(%.0f,%.0f) days_left=%d" % [code, order,
 				stands.x, stands.y, p.x, p.y,
-				CourierSystem.days_to_arrival(session.kernel.data, session.kernel.state, code)]
+				MarchForecast.days_to_arrival(session.kernel.data, session.kernel.state, code)]
 	print(line)
 
 
@@ -1876,7 +1876,7 @@ func _war_room_step() -> void:
 			var marching := menu.marching()
 			var ok := menu.shown_confirm().confirm_button()
 			_real_click(ok, ok.size * 0.5)
-			print("war: committed %s drafts=%s" % [marching, marching.map(func(c: String) -> Dictionary: return WarDrafts.of(session.kernel.state, c).to_dict())])
+			print("war: committed %s drafts=%s" % [marching, marching.map(func(c: String) -> Dictionary: return WarDraft.of(session.kernel.state, c).to_dict())])
 			if _war_edit and not marching.is_empty():
 				_war_edit_code = String(marching[0])
 				_war_to(7)

@@ -302,7 +302,7 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 			], in_parts)
 		"DAILY_ECONOMY":
 			RealmEconomy.step_day(data, state)
-			HouseContract.step_day(data, state)
+			HouseMen.step_day(data, state)
 			ForeignCourts.step_day(data, state)
 			ArmyPay.step_day(data, state)
 			HouseLevies.step_day(data, state)
@@ -395,7 +395,7 @@ func __open_substep(state: GameState) -> void:
 	if not host_arrivals.is_empty():
 		day_ai.append_array(host_arrivals)
 		__keep_host_events(state)
-	var contacts := BattleContacts.prepare_day(data, state) if index == 0 \
+	var contacts := BattleDay.prepare_day(data, state) if index == 0 \
 		else BattleContacts.discover_contacts(data, state)
 	var paused := ArmyTasks.pause_battles(state)
 	today = DayResolution.edit_of(state)
@@ -425,7 +425,7 @@ func __fight_next(state: GameState) -> Progress:
 	var offer := _offer_battle_event(state, battle_id)
 	if offer.status == Progress.BLOCKED:
 		return offer
-	var result := BattleSystem.step_battle(data, state, battle_id)
+	var result := BattleDay.step(data, state, battle_id)
 	if not result.is_ok():
 		return result
 	today = DayResolution.edit_of(state)
@@ -451,7 +451,7 @@ func _resolve_legacy_day(state: GameState) -> Day:
 	if state.day_resolution.phase == "prepare":
 		var done := _before_battles(state)
 		__capture_day(state)
-		var contacts := BattleContacts.prepare_day(data, state)
+		var contacts := BattleDay.prepare_day(data, state)
 		var today := DayResolution.edit_of(state)
 		today.journal.works = done
 		today.journal.battles = contacts
@@ -476,7 +476,7 @@ func _resolve_legacy_day(state: GameState) -> Day:
 			var id := state.day_resolution.battle_ids[state.day_resolution.battle_index]
 			if _offer_battle_event(state, id).status == Progress.BLOCKED:
 				return Day.blocked(state.day_resolution)
-			var step := BattleSystem.step_battle(data, state, id)
+			var step := BattleDay.step(data, state, id)
 			if not step.is_ok():
 				return Day.stopped(step.error)
 			var today := DayResolution.edit_of(state)
@@ -600,7 +600,7 @@ func _after_battles(state: GameState) -> void:
 	day_supply.append_array(SupplyLines.warn_day(data, state))
 	# The month's economy is computed a bucket a day.
 	RealmEconomy.step_day(data, state)
-	HouseContract.step_day(data, state)
+	HouseMen.step_day(data, state)
 	# a foreign host across the border drops its realm's standing
 	ForeignCourts.step_day(data, state)
 	ArmyPay.step_day(data, state)
@@ -627,7 +627,7 @@ var day_supply: Array = []
 ## for the marshal's report.
 var day_conduct: Array = []
 
-## The battles' events of the last day (BattleSystem.settle_day), for the
+## The battles' events of the last day (BattleDay.settle_day), for the
 ## battle report.
 var day_battles: Array = []
 
@@ -696,7 +696,10 @@ func __month_pieces(state: GameState) -> Array[Callable]:
 			last_month_report = TickReport.new()
 			__month_goods(state, last_month_report),
 		func() -> void: __month_towns(state),
-		func() -> void: ArmySystem.settle_month(data, state),   # wounded return, morale drifts toward what the stores just refilled allow, training grows
+		func() -> void:
+			ArmyPay.settle_month(data, state)
+			ArmyPay.settle_arrears(data, state)
+			ArmySystem.settle_month(data, state),   # wounded return, morale drifts toward what the stores just refilled allow, training grows
 		func() -> void: __month_houses(state, last_month_report),
 		func() -> void: __month_laws(state, last_month_report),
 		func() -> void: __month_supply(state),
@@ -797,7 +800,7 @@ func __month_supply(state: GameState) -> void:
 	if state.tick > 0:
 		MissiveLog.add(data, state, MonthLetters.marshal(data, state, state.tick, supply_rows))
 	# The hazards take their month's toll.
-	month_hazard_news = Hazards.settle_regiments(data, state)
+	month_hazard_news = ArmySystem.settle_hazards(data, state)
 
 
 ## The tick moves; what follows belongs to the month that begins.
@@ -828,7 +831,7 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 	# After the month's opinions have moved, before the council's matter is chosen; the new
 	# tie first, since a faction holds together by its members' ties.
 	r.relationship_deltas.append_array(CourtTies.settle_month(data, state))
-	FactionSystem.settle_month(data, state)
+	FactionCourse.settle_month(data, state)
 	ChapterArcs.settle_month(data, state)
 	Bond.open_month(data, state)
 	r.concerns = ConcernScanner.today(state, data, r)
@@ -871,13 +874,13 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 	TownStores.deposit_month(data, state)
 	_set_metric(r, m, "tax_income", float(p.lord.tax + p.crown.tax), Msg.make("world.month.tax_income"))
 	# The court is the crown's: its ministers and its table.
-	var paid := salaries(data, state)
+	var paid := RealmEconomy.salaries(data, state)
 	# Loans due are paid before the ministers (ECONOMY_SYSTEM.md §8), weighed
 	# against the month's income for the church, the tolls not yet in.
 	r.metric_deltas.append_array(CrownLoans.settle_month(data, state, p.crown.tax - paid))
 	_apply(r, state, "treasury", float(-paid), Msg.make("world.month.salaries"))
-	var people := court_people(data, state)
-	var ration := ration_of(data, state)
+	var people := RealmEconomy.court_people(data, state)
+	var ration := RealmEconomy.ration_of(data, state)
 	_apply(r, state, "grain", float(-ration), Msg.make("world.month.ration"))
 	# The harvest and the buildings are the lord's own fields and walls.
 	if Calendar.season_name(state.tick + 1) == "Autumn":
@@ -896,41 +899,6 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 		if not bad.is_empty():
 			push_error("economy_check_full: %d province(s) differ from the cache: %s" % [bad.size(), str(bad[0])])
 
-## What the seated ministers draw from the treasury a month.
-static func salaries(repo: DataRepository, state: GameState) -> int:
-	var out := 0
-	for seat: String in state.council:
-		out += repo.seats[seat].salary_gold if repo.seats.has(seat) else 0
-	return out
-
-## The people of the provinces the crown controls — the mouths the court's
-## ration feeds and the harvest is counted by. Also read by the LEDGER.
-static func court_people(repo: DataRepository, state: GameState) -> int:
-	var people := 0
-	for code: String in MapManors.controlled_provinces(repo, state):
-		people += RealmEconomy.figure(repo, state, "economy.provinces.%s.rural_population" % code)
-		people += RealmEconomy.figure(repo, state, "economy.provinces.%s.urban_population" % code)
-	return people
-
-## The province the court sits in, whose grain law rations its table: the
-## realm's capital's province while the realm holds it, else the crown's
-## home province (MapManors.home_province).
-static func court_province(repo: DataRepository, state: GameState) -> String:
-	var realm := repo.resolve_realm("player_realm")
-	var capital := repo.capital_of(realm)
-	if capital != null and MapOwnership.owner_of(repo, state, capital.province_code) == realm:
-		return capital.province_code
-	return MapManors.home_province(repo, state)
-
-## The court's ration of civil goods this month, halved while the grain law
-## in force where the court sits is `ration` (`market` and `release` feed it
-## in full). Whole gold (invariant 11).
-static func ration_of(repo: DataRepository, state: GameState) -> int:
-	var ration := int(roundf(float(court_people(repo, state)) / 1000.0 * repo.bal("ration_gold_per_1000")))
-	if LawSystem.value(repo, state, "grain_ration", court_province(repo, state)) == "ration":
-		@warning_ignore("integer_division")  # whole gold (invariant 11)
-		ration = ration / 2
-	return ration
 
 func _drift(state: GameState, r: TickReport) -> void:
 	var m := state.metrics

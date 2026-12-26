@@ -76,7 +76,7 @@ class Request:
 	var arm := ""                       ## "" for a regiment that has its own
 	var unit_code := ""                 ## the regiment they join; "" for a new one
 	var source_province := ""
-	var source_population_field := ""   ## one of MilitaryPopulation.FIELDS
+	var source_population_field := ""   ## one of WorldField.PEOPLE
 	var assembly_town := ""
 	var commander_id := ""
 	var total := 0                      ## people, the commander among them

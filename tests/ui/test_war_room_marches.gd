@@ -40,7 +40,7 @@ func test_a_committed_march_pencils_a_draft_pennant() -> void:
 	screen.view().ground_clicked.emit(to, Vector2(100, 100))
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
 	await wait_process_frames(2)
-	assert_true(WarDrafts.of(session.kernel.state, code).is_march(), "the war room pencils a draft")
+	assert_true(WarDraft.of(session.kernel.state, code).is_march(), "the war room pencils a draft")
 	assert_true(WarRoom.pennant_of(session.kernel.data, session.kernel.state, code).is_empty(), "no courier rides for a draft")
 	var pennants: WarPennants = screen.view().get_node("%Pennants")
 	assert_not_null(pennants.pennant(code + "_draft"))
@@ -79,7 +79,7 @@ func test_a_real_blue_arrow_drawn_for_a_selected_piece_pencils_its_march() -> vo
 	assert_true((view.get_node("%PlanHud") as WarPlanHud).drawing(), "the pending march is drawn in blue crayon")
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
 	await wait_process_frames(2)
-	assert_true(WarDrafts.of(session.kernel.state, code).is_march(), "the war room pencils a draft")
+	assert_true(WarDraft.of(session.kernel.state, code).is_march(), "the war room pencils a draft")
 	assert_true(WarRoom.pennant_of(session.kernel.data, session.kernel.state, code).is_empty(), "no courier rides for a draft")
 	assert_not_null((view.get_node("%Pennants") as WarPennants).pennant(code + "_draft"))
 	assert_eq(session.kernel.state.war_plans.rev, 0, "an order is no mark on the paper")
@@ -128,7 +128,7 @@ func test_a_march_drawn_for_two_pencils_two_drafts_with_their_supply_town() -> v
 	panel.confirm_button().pressed.emit()
 	await wait_process_frames(2)
 	for c: String in codes:
-		var d := WarDrafts.of(session.kernel.state, c)
+		var d := WarDraft.of(session.kernel.state, c)
 		assert_true(d.is_march(), c)
 		if SupplyLines.town_of(session.kernel.state, c) != town:
 			assert_eq(d.supply_town, town, "the supply town rides on " + c)
@@ -158,8 +158,8 @@ func test_a_regiment_unticked_on_the_confirm_stays() -> void:
 	assert_eq(view.aim.code, codes[1])
 	panel.confirm_button().pressed.emit()
 	await wait_process_frames(2)
-	assert_null(WarDrafts.of(session.kernel.state, codes[0]))
-	assert_true(WarDrafts.of(session.kernel.state, codes[1]).is_march())
+	assert_null(WarDraft.of(session.kernel.state, codes[0]))
+	assert_true(WarDraft.of(session.kernel.state, codes[1]).is_march())
 
 
 ## With the confirm standing, a real press on the planned line inserts a
@@ -195,7 +195,7 @@ func test_a_drag_on_the_planned_line_bends_it_into_the_draft() -> void:
 	assert_eq(bent.size(), 1, "the menu kept the bend")
 	assert_almost_eq((bent[0] as Vector2).distance_to(view.pack_at(grab + side)), 0.0, 0.01, "where it was dropped")
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
-	assert_eq(WarDrafts.of(session.kernel.state, code).waypoints_m.size(), 1, "the draft keeps it")
+	assert_eq(WarDraft.of(session.kernel.state, code).waypoints_m.size(), 1, "the draft keeps it")
 
 
 func test_a_click_on_a_riding_pennant_offers_edit_and_a_pencilled_cancel() -> void:
@@ -223,7 +223,7 @@ func test_a_click_on_a_riding_pennant_offers_edit_and_a_pencilled_cancel() -> vo
 	var riders := session.kernel.state.couriers.size()
 	menu.id_pressed.emit(ArmyOrderMenu.HALT)
 	await wait_process_frames(2)
-	assert_eq(WarDrafts.of(session.kernel.state, code).order, WarDraft.GARRISON, "in the room Cancel march is pencilled too")
+	assert_eq(WarDraft.of(session.kernel.state, code).order, WarDraft.GARRISON, "in the room Cancel march is pencilled too")
 	assert_eq(session.kernel.state.couriers.size(), riders, "and sends no courier")
 	assert_eq(((view.get_node("%Pennants") as WarPennants).pennant(code).get_node("Slip") as Label3D).text, "halt pencilled")
 

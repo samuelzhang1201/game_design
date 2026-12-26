@@ -457,12 +457,12 @@ func test_cmd_z_strikes_a_drawn_march() -> void:
 	var code := _blue_drag_from_piece(screen)
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
 	await wait_process_frames(2)
-	assert_true(WarDrafts.of(session.kernel.state, code).is_march(), "the march is pencilled")
+	assert_true(WarDraft.of(session.kernel.state, code).is_march(), "the march is pencilled")
 	_cmd_z(screen)
-	assert_null(WarDrafts.of(session.kernel.state, code), "Cmd-Z struck the march")
+	assert_null(WarDraft.of(session.kernel.state, code), "Cmd-Z struck the march")
 	assert_eq(session.kernel.state.war_plans.strokes.size(), 1, "the front drawn earlier stands")
 	_cmd_z(screen, true)
-	assert_true(WarDrafts.of(session.kernel.state, code).is_march(), "Shift-Cmd-Z puts it back")
+	assert_true(WarDraft.of(session.kernel.state, code).is_march(), "Shift-Cmd-Z puts it back")
 
 
 func test_undo_after_a_new_campaign_does_nothing() -> void:
@@ -499,15 +499,15 @@ func test_undo_of_a_march_since_sealed_revives_nothing() -> void:
 	var code := _blue_drag_from_piece(screen)
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
 	await wait_process_frames(2)
-	assert_true(WarDrafts.of(session.kernel.state, code).is_march(), "M1 pencilled")
+	assert_true(WarDraft.of(session.kernel.state, code).is_march(), "M1 pencilled")
 	_blue_drag_from_piece(screen)   # re-drawn: M2 over M1
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
 	await wait_process_frames(2)
-	assert_true(WarDrafts.of(session.kernel.state, code).is_march(), "M2 pencilled")
+	assert_true(WarDraft.of(session.kernel.state, code).is_march(), "M2 pencilled")
 	var out: WarDrafts.Outcome = session.run(&"deploy_drafts")
 	assert_true(code in out.done, "M2 went by courier")
 	var said := _news_since(func() -> void: _cmd_z(screen))
-	assert_null(WarDrafts.of(session.kernel.state, code), "M1 is not pencilled again")
+	assert_null(WarDraft.of(session.kernel.state, code), "M1 is not pencilled again")
 	assert_true(WarDrafts.codes(session.kernel.state).is_empty(), "nothing is pencilled")
 	assert_true("That march has since been sealed or changed — nothing to undo." in said, "the news says why")
 
@@ -517,13 +517,13 @@ func test_undo_of_a_march_puts_the_earlier_draft_back() -> void:
 	var p := _land_piece(screen)
 	var code := String(p["code"])
 	session.run(&"plant_draft", [code, WarDraft.halt()])
-	var earlier := WarDrafts.of(session.kernel.state, code).clone()
+	var earlier := WarDraft.of(session.kernel.state, code).clone()
 	_blue_drag_from_piece(screen)
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
 	await wait_process_frames(2)
-	assert_true(WarDrafts.of(session.kernel.state, code).is_march())
+	assert_true(WarDraft.of(session.kernel.state, code).is_march())
 	_cmd_z(screen)
-	assert_true(WarDraft.same(WarDrafts.of(session.kernel.state, code), earlier), "the halt pencilled before is back")
+	assert_true(WarDraft.same(WarDraft.of(session.kernel.state, code), earlier), "the halt pencilled before is back")
 
 
 func test_a_ghost_goes_once_the_layer_is_current_after_an_undo() -> void:
@@ -789,7 +789,7 @@ func test_a_blue_front_with_our_piece_chosen_pencils_a_hold_draft() -> void:
 	_button(view, a + Vector2(96.0, 0.0), false)
 	await wait_process_frames(2)
 	assert_eq(session.kernel.state.war_plans.strokes.size(), before + 1, "the front was written")
-	var d := WarDrafts.of(session.kernel.state, code)
+	var d := WarDraft.of(session.kernel.state, code)
 	assert_not_null(d, "a draft was pencilled")
 	assert_not_null(d.hold, "it carries the hold")
 	assert_eq(d.hold.stance, "hold")

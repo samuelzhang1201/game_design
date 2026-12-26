@@ -28,7 +28,7 @@ static func field(repo: DataRepository, seed_value: int, att: Array, def: Array,
 		"def": __units(repo, state, state.foes, def, -1, people), "rounds": 0, "start_day": state.absolute_day(), "town": "",
 		"actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})
 	state.battles.assign([battle])
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		for code: String in battle.side(side).units:
 			BattleBreak.bring(battle, side, code)
 	BattleFormation.ensure(battle)
@@ -109,7 +109,7 @@ static func context(f: Dictionary, code: String) -> PendingRound.Context:
 
 ## The battle's day: its round event, {} when nobody fought.
 static func fight(f: Dictionary) -> Dictionary:
-	var out := BattleSystem.step_battle(f.repo, f.state, int(f.battle["id"]))
+	var out := BattleDay.step(f.repo, f.state, int(f.battle["id"]))
 	if out.status != "complete":
 		push_error("battle_drawn_up: %s" % out.error)
 	for event: Dictionary in out.events:

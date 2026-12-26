@@ -39,7 +39,7 @@ func _walled(defenders: int) -> Dictionary:
 	Play.place(repo, s, code, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
 	var id := SiegeOpening.open_units(repo, s, town, repo.resolve_realm("player_realm"), [code], "task_test")
 	_trim(s, code, 300)
-	var def: Array = SiegeSystem.defenders_of(repo, s, town)
+	var def: Array = ArmyGround.defenders_of(repo, s, town)
 	assert_false(def.is_empty(), "the town has defenders (its militia)")
 	_trim(s, def[0], defenders)
 	for i in range(1, def.size()):
@@ -65,7 +65,7 @@ func _trim(s: GameState, code: String, men: int) -> void:
 
 
 func _treasury(s: GameState) -> int:
-	return int(float(WorldLedger.value_of(repo, s, "metrics.treasury")))
+	return int(float(WorldFigures.value_of(repo, s, "metrics.treasury")))
 
 
 ## --- the data ----------------------------------------------------------------
@@ -223,14 +223,14 @@ func test_fit_guns() -> void:
 
 func test_works_permille_hand_fixture() -> void:
 	# walls infantry defend 1300: scaled = 1000 + 300 × I / 1000
-	assert_eq(SiegeTactics.works_permille(1300, 1000, false), 1300, "whole walls: the full works")
-	assert_eq(SiegeTactics.works_permille(1300, 500, false), 1150, "half the walls: half the bonus")
-	assert_eq(SiegeTactics.works_permille(1300, 0, false), 1000, "a breach: none")
+	assert_eq(ArmyTerrain.works_permille(1300, 1000, false), 1300, "whole walls: the full works")
+	assert_eq(ArmyTerrain.works_permille(1300, 500, false), 1150, "half the walls: half the bonus")
+	assert_eq(ArmyTerrain.works_permille(1300, 0, false), 1000, "a breach: none")
 	# a seat holder already has the full works: scaled / full
-	assert_eq(SiegeTactics.works_permille(1300, 1000, true), 1000, "nothing taken from whole walls")
-	assert_eq(SiegeTactics.works_permille(1300, 500, true), 884, "1150000 / 1300 = 884")
-	assert_eq(SiegeTactics.works_permille(1300, 0, true), 769, "1000000 / 1300 = 769")
-	assert_eq(SiegeTactics.works_permille(1000, 0, true), 1000, "an arm the walls do not help")
+	assert_eq(ArmyTerrain.works_permille(1300, 1000, true), 1000, "nothing taken from whole walls")
+	assert_eq(ArmyTerrain.works_permille(1300, 500, true), 884, "1150000 / 1300 = 884")
+	assert_eq(ArmyTerrain.works_permille(1300, 0, true), 769, "1000000 / 1300 = 769")
+	assert_eq(ArmyTerrain.works_permille(1000, 0, true), 1000, "an arm the walls do not help")
 
 
 func _works_factor(s: GameState, code: String) -> Dictionary:
@@ -258,9 +258,9 @@ func test_the_works_factor_follows_the_walls() -> void:
 	var bows := repo.army_town_defence["walls|archers"].defend
 	Siege.edit_of(s, f["id"]).bombarded(rec.engines_built, rec.engine_work, rec.engine_wear, 500, false)
 	var half := int(_works_factor(s, def)["permille"])
-	assert_between(half, SiegeTactics.works_permille(foot, 500, true), SiegeTactics.works_permille(bows, 500, true), "half the bonus")
+	assert_between(half, ArmyTerrain.works_permille(foot, 500, true), ArmyTerrain.works_permille(bows, 500, true), "half the bonus")
 	Siege.edit_of(s, f["id"]).bombarded(rec.engines_built, rec.engine_work, rec.engine_wear, 500, true)
 	var broken := int(_works_factor(s, def)["permille"])
-	assert_between(broken, SiegeTactics.works_permille(foot, 0, true), SiegeTactics.works_permille(bows, 0, true), "a breach: none of it")
+	assert_between(broken, ArmyTerrain.works_permille(foot, 0, true), ArmyTerrain.works_permille(bows, 0, true), "a breach: none of it")
 	assert_lt(broken, half)
 	assert_true(_works_factor(s, f["code"]).is_empty(), "the attacker gets no works")

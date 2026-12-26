@@ -140,10 +140,10 @@ static func __men_who_came(state: GameState, host: String, battle_id: int) -> Di
 static func __side_asking(repo: DataRepository, state: GameState, battle: Battle) -> String:
 	if battle.town != "" or battle.pending_round != null or battle.flight.routed_side != "":
 		return ""
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		if __standing(repo, state, battle, side).is_empty():
 			return ""
-	for side: String in BattleSystem.SIDES:
+	for side: String in Battle.SIDES:
 		var hosts := __hosts(state, battle, side)
 		if not hosts.is_empty():
 			var at_work := hosts.all(func(host: String) -> bool: return state.ai_hosts.has(host) and HostMind.of(state, host).mode in ANSWERING)

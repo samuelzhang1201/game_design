@@ -48,10 +48,6 @@ static func restore(state: GameState, drafts: Dictionary[String, WarDraft]) -> v
 			state.war_drafts[code] = drafts[code].clone()
 
 
-static func strike(state: GameState, code: String) -> bool:
-	return state.war_drafts.erase(code)
-
-
 static func any(state: GameState) -> bool:
 	return not state.war_drafts.is_empty()
 
@@ -60,11 +56,6 @@ static func codes(state: GameState) -> Array:
 	var out: Array = state.war_drafts.keys()
 	out.sort()
 	return out
-
-
-## The draft of `code`, null for none.
-static func of(state: GameState, code: String) -> WarDraft:
-	return state.war_drafts.get(code)
 
 
 ## The resolutions as they would be sealed now. The gold is MEASURED, not summed from tables:
@@ -76,7 +67,7 @@ static func review(repo: DataRepository, state: GameState, actions: ActionSystem
 	var out := Review.new()
 	var sim := StateTx.trial(state)   # a what-if: never committed
 	for code: String in codes(state):
-		var d := of(state, code)
+		var d := WarDraft.of(state, code)
 		# a march draft may carry a new load: its order runs first, the line its
 		# gold and the march's
 		var reqs := orders_of(repo, state, code, d)
@@ -98,7 +89,7 @@ static func review(repo: DataRepository, state: GameState, actions: ActionSystem
 			line.gold = int(round(chest - float(sim.metrics.get("treasury", 0.0))))
 			out.total += line.gold
 		if d.is_march():
-			line.days = CourierSystem.arrival_days(repo, state, code, d.dest_px(repo), Vector2(-1, -1), -1,
+			line.days = MarchForecast.arrival_days(repo, state, code, d.dest_px(repo), Vector2(-1, -1), -1,
 				Array(d.waypoints_px(repo)), d.carry_days)
 		out.lines.append(line)
 	return out

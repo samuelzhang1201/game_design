@@ -47,7 +47,7 @@ func _draw() -> void:
 ## A MARCH being aimed: the measuring ruler from the regiment's piece to the
 ## ground under the pointer, in the player's own realm colour and ending in an
 ## arrowhead, reading the distance and the days it will take, walked over the
-## ground and the weather on the way (ArmyRoute.march_days_between) — the
+## ground and the weather on the way (MarchForecast.march_days_between) — the
 ## card's "days out" figure. Through its waypoints it runs along the CURVE the
 ## column will walk (ArmyRoute.curve_px), each waypoint a small ring to grab
 ## (Map3DRouteEdit), and measures along it.
@@ -98,7 +98,7 @@ func _draw_aim() -> void:
 	var st := src.game.state()
 	if st != null and ArmyRoute.day_march_m(repo, st, code) > 0:
 		var ride := _courier_eta(code)
-		days = ride + ArmyRoute.march_days_between(repo, st, code,
+		days = ride + MarchForecast.march_days_between(repo, st, code,
 			Units.position_of(repo, st, reg), to_px, st.absolute_day() + ride, Array(wps))
 	var text := MapRuler.reading(total, Map3DGeometry.map_unit(ctx.repo.map_info, ctx.meta))
 	if days > 0:
