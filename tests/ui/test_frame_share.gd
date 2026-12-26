@@ -93,6 +93,19 @@ func test_one_step_a_frame_hands_something_to_the_graphics_card() -> void:
 	assert_eq(_did.count("map"), 3)
 
 
+func test_what_a_heavy_frame_finds_begins_in_the_next() -> void:
+	var late := _work("later", FrameWork.For.NOW)
+	late.from_next = true
+	FrameShare.soon(_share, late)
+	FrameShare.soon(_share, _work("now", FrameWork.For.NOW))
+	_frames(1)
+	assert_eq(_did, ["now"] as Array[String])
+	_frames(1)
+	assert_eq(_did, ["now", "later"] as Array[String])
+	FrameShare.soon(null, late)
+	assert_eq(_did.size(), 3, "who has no share waits for nothing")
+
+
 func test_without_a_share_the_work_is_done_at_once() -> void:
 	FrameShare.soon(null, _work("alone", FrameWork.For.DAY, 3))
 	assert_eq(_did.size(), 3)

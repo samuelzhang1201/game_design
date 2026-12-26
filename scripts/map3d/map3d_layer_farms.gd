@@ -54,6 +54,7 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_houses: Map3DLayerHouse
 	ctx = p_ctx
 	cam = p_cam
 	houses_layer = p_houses
+	__making.from_next = true
 	__making.distance = ctx.repo.bal("map3d_farm_view_m")
 	if not cam.camera_moved.is_connected(__on_camera_moved):
 		cam.camera_moved.connect(__on_camera_moved)

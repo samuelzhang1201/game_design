@@ -158,6 +158,7 @@ func test_the_open_fires_are_found_a_settlement_a_step() -> void:
 		__frame(layer)
 	assert_eq(layer.__open.size(), 0, "a worker reads the clear ground first")
 	ctx.clear_ground.finish()
+	__frame(layer)  # handed over in this one, begun in the next
 	for i in 4:
 		__frame(layer)
 		assert_eq(layer.__open.size(), i + 1)
@@ -177,6 +178,7 @@ func test_the_fires_found_are_said_when_the_view_goes_on() -> void:
 	layer.opened.connect(func(fires: Array[Map3DTownFires.Fire]) -> void: said.append(fires.size()))
 	__frame(layer)
 	ctx.clear_ground.finish()
+	__frame(layer)  # handed over in this one, begun in the next
 	for i in 3:
 		__frame(layer)
 	var known := layer.__open.keys()

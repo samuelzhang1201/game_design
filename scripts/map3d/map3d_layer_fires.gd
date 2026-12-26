@@ -107,6 +107,7 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_qual: Map3DQualityView,
 	qual = p_qual
 	houses_layer = p_houses
 	walls = p_walls
+	__making.from_next = true
 	__making.distance = ctx.repo.bal("map3d_house_view_m")
 	if walls != null and not walls.wall_built.is_connected(__on_wall_built):
 		walls.wall_built.connect(__on_wall_built)

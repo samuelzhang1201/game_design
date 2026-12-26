@@ -130,6 +130,7 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 	cam = p_cam
 	game = p_game
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
+	__making.from_next = true  # the frame that finds them has made the nearest whole already
 	__seating.distance = ctx.repo.bal("map3d_house_view_m")  # what no view has asked for lies beyond it
 	if not cam.camera_moved.is_connected(_on_camera_moved):
 		cam.camera_moved.connect(_on_camera_moved)
