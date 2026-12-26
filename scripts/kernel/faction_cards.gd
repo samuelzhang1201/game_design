@@ -15,8 +15,9 @@ static func card(repo: DataRepository, state: GameState, faction: String) -> Fac
 		return null
 	var rule := repo.factions[faction]
 	var title := Msg.make("card.faction", {"faction": rule.named()})
-	var page := FactCard.new("faction", faction, title, repo.resolve_realm("player_realm"), rule.label)
-	page.house = (state.characters[FactionSystem.leader_of(repo, state, faction)] as Character).family_name
+	var leader: Character = state.characters[FactionSystem.leader_of(repo, state, faction)]
+	var page := FactCard.new("faction", faction, title, repo.resolve_realm("player_realm"), leader.display_name)
+	page.house = leader.family_name
 	page.ask = Msg.make("card.ask.what_known", {"name": title})
 	if FactionSystem.stands(state, faction):
 		__say_standing(page, repo, state)

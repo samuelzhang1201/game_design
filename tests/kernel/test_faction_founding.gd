@@ -231,6 +231,15 @@ func test_every_faction_that_forms_by_itself_is_whole() -> void:
 	assert_eq(there, 4)
 
 
+## Its page wears the arms of its leader's house, or for one without a house the first letter of his name.
+func test_its_page_is_its_leaders() -> void:
+	FactionSystem.found(data, s, "crown_rights", "petition", 60, [CHAPLAIN], SPYMASTER)
+	s.factions["crown_rights"].told = "petition"
+	var page := FactionCards.card(data, s, "crown_rights")
+	assert_eq([page.house, page.initial], ["", (s.characters[SPYMASTER] as Character).display_name.left(1)])
+	assert_eq(page.actions.size(), 2, "its demand granted, or the Chaplain bought: a step of the severity has no half")
+
+
 ## Nobody stands in two factions, and the Duke's party has the first call on everybody.
 func test_whom_the_duke_draws_in_has_left_the_other() -> void:
 	FactionSystem.found(data, s, DUKES, "grumbling", 60, [])
