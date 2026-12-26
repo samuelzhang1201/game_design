@@ -8,7 +8,7 @@ balance.csv's opening_segment_max_chars.
 
 ## right
 
-你的父亲死在北方的军营里。灵柩走了十九天才回到都城。你四十岁，昨天加冕。
+你的父亲死在北方的军营里。棺木走了十九天才回到都城。你四十岁，昨天加冕。
 
 ## right
 
@@ -36,7 +36,7 @@ balance.csv's opening_segment_max_chars.
 
 ## left
 
-在北方，{empire_realm}皇帝的诏书，要先经**{neighbor_realm}的女王**过目。小城邦一座接一座归了她。你父亲就是在同她打仗时死的。
+在北方，{empire_realm}皇帝签发的文书，都要先经**{neighbor_realm}的女王**过目。小城邦一座接一座归了她。你父亲就是在同她打仗时死的。
 
 ## left
 
