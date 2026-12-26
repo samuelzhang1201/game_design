@@ -59,7 +59,6 @@ func test_loading_legacy_siege_checks_actual_deployment_without_replaying_day() 
 	if loaded != Kernel.Result.OK:
 		return
 	assert_eq(session.kernel.state.ai_hosts[host].mode, "DEPLOYING")
-	assert_eq(SiegeSystem.record_of(session.kernel.state, host).progress, 250)
 	assert_eq(SiegeSystem.record_of(session.kernel.state, host).days, 4)
 	assert_false(SiegeSystem.record_of(session.kernel.state, host).assault)
 	assert_true(SiegeSystem.record_of(session.kernel.state, host).assault_due)

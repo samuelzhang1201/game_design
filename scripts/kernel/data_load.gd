@@ -116,6 +116,10 @@ static func __load_story(repo: DataRepository, dir: String) -> bool:
 			repo.chapter_arcs.append(ArcEnding.of(line))) \
 		and DataCsv.read_lines(DataCsv.table_path(dir, "arc_beats"), func(line: CsvLine) -> void:
 			repo.arc_beats.append(ArcBeat.of(line))) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "arc_stages"), func(line: CsvLine) -> void:
+			repo.arc_stages.append(ArcStage.of(line))) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "arc_moves"), func(line: CsvLine) -> void:
+			repo.arc_moves.append(ArcAnswers.of(line))) \
 		and DataCsv.read_lines(DataCsv.table_path(dir, "chapter_cards"), func(line: CsvLine) -> void:
 			repo.chapter_cards.append(TitleCard.of(line)))
 	for event in repo.events + repo.chapter_events:

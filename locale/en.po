@@ -4722,6 +4722,42 @@ msgstr "Set or end a tribute to a foreign realm"
 msgid "data.action.workshop_rate.label"
 msgstr "Set a war workshop's rate"
 
+msgid "data.arc_stage.half_brother.1.reason"
+msgstr "the king was told that Duke Tomas has friends who talk"
+
+msgid "data.arc_stage.half_brother.2.reason"
+msgstr "the Duke's friends asked for something in the open"
+
+msgid "data.arc_stage.half_brother.3.reason"
+msgstr "the lords beside the Duke stood in the crown's way"
+
+msgid "data.arc_stage.half_brother.4.reason"
+msgstr "the king found out what was planned against him"
+
+msgid "data.arc_stage.half_brother.5.reason"
+msgstr "the king found out what was planned against him"
+
+msgid "data.arc_stage.half_brother.6.reason"
+msgstr "the Duke's party took up arms"
+
+msgid "data.arc_stage.hungry_crowd.1.reason"
+msgstr "the valley asked for grain before the harvest"
+
+msgid "data.arc_stage.hungry_crowd.2.reason"
+msgstr "the stores ran short before the harvest again"
+
+msgid "data.arc_stage.hungry_crowd.3.reason"
+msgstr "the preaching reached the market towns"
+
+msgid "data.arc_stage.spears.1.reason"
+msgstr "riders came over the western border"
+
+msgid "data.arc_stage.spears.2.reason"
+msgstr "the Spymaster counted the tents beyond the border"
+
+msgid "data.arc_stage.spears.3.reason"
+msgstr "an army crossed the western border"
+
 msgid "data.army_order.army_march.hint"
 msgstr "Then click where on the map to send it"
 
@@ -13198,6 +13234,358 @@ msgid "data.ledger_lens.war.label"
 msgstr "War"
 
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
+msgid "data.ledger_link.acquaintance.verb"
+msgstr "knows"
+
+msgid "data.ledger_link.acquaintance.verb_other"
+msgstr "knows {other}"
+
+msgid "data.ledger_link.admires.verb"
+msgstr "admires"
+
+msgid "data.ledger_link.admires.verb_other"
+msgstr "admires {other}"
+
+msgid "data.ledger_link.ally.verb"
+msgstr "allied with"
+
+msgid "data.ledger_link.ally.verb_other"
+msgstr "allied with {other}"
+
+msgid "data.ledger_link.attacks.planned_note"
+msgstr "lit by battle"
+
+msgid "data.ledger_link.attacks.verb"
+msgstr "attacks"
+
+msgid "data.ledger_link.attacks.verb_other"
+msgstr "attacks {other}"
+
+msgid "data.ledger_link.based_in.verb"
+msgstr "stands in"
+
+msgid "data.ledger_link.based_in.verb_other"
+msgstr "stands in {other}"
+
+msgid "data.ledger_link.builds.verb"
+msgstr "raise"
+
+msgid "data.ledger_link.builds.verb_other"
+msgstr "raise {other}"
+
+msgid "data.ledger_link.carries.verb"
+msgstr "carries orders to"
+
+msgid "data.ledger_link.carries.verb_other"
+msgstr "carries orders to {other}"
+
+msgid "data.ledger_link.commands.planned_note"
+msgstr "lit by battle: each regiment gets its commander"
+
+msgid "data.ledger_link.commands.verb"
+msgstr "commands"
+
+msgid "data.ledger_link.commands.verb_other"
+msgstr "commands {other}"
+
+msgid "data.ledger_link.consumes.verb"
+msgstr "eats"
+
+msgid "data.ledger_link.consumes.verb_other"
+msgstr "eats {other}"
+
+msgid "data.ledger_link.consumes_strategic.verb"
+msgstr "eats"
+
+msgid "data.ledger_link.consumes_strategic.verb_other"
+msgstr "eats {other}"
+
+msgid "data.ledger_link.contradicts.planned_note"
+msgstr "lit when accounts may differ"
+
+msgid "data.ledger_link.contradicts.verb"
+msgstr "contradicts"
+
+msgid "data.ledger_link.contradicts.verb_other"
+msgstr "contradicts {other}"
+
+msgid "data.ledger_link.converts_in.verb"
+msgstr "feeds"
+
+msgid "data.ledger_link.converts_in.verb_other"
+msgstr "feeds {other}"
+
+msgid "data.ledger_link.converts_out.verb"
+msgstr "makes"
+
+msgid "data.ledger_link.converts_out.verb_other"
+msgstr "makes {other}"
+
+msgid "data.ledger_link.describes_manor.verb"
+msgstr "tells of"
+
+msgid "data.ledger_link.describes_manor.verb_other"
+msgstr "tells of {other}"
+
+msgid "data.ledger_link.describes_province.verb"
+msgstr "tells of"
+
+msgid "data.ledger_link.describes_province.verb_other"
+msgstr "tells of {other}"
+
+msgid "data.ledger_link.describes_regiment.verb"
+msgstr "tells of"
+
+msgid "data.ledger_link.describes_regiment.verb_other"
+msgstr "tells of {other}"
+
+msgid "data.ledger_link.describes_town.verb"
+msgstr "tells of"
+
+msgid "data.ledger_link.describes_town.verb_other"
+msgstr "tells of {other}"
+
+msgid "data.ledger_link.dispatches.verb"
+msgstr "dispatches"
+
+msgid "data.ledger_link.dispatches.verb_other"
+msgstr "dispatches {other}"
+
+msgid "data.ledger_link.envoy.verb"
+msgstr "envoy to"
+
+msgid "data.ledger_link.envoy.verb_other"
+msgstr "envoy to {other}"
+
+msgid "data.ledger_link.faction_governs.planned_note"
+msgstr "lit when factions exist"
+
+msgid "data.ledger_link.faction_governs.verb"
+msgstr "governs"
+
+msgid "data.ledger_link.faction_governs.verb_other"
+msgstr "governs {other}"
+
+msgid "data.ledger_link.friend.verb"
+msgstr "friend of"
+
+msgid "data.ledger_link.friend.verb_other"
+msgstr "friend of {other}"
+
+msgid "data.ledger_link.garrisons.verb"
+msgstr "garrisons in"
+
+msgid "data.ledger_link.garrisons.verb_other"
+msgstr "garrisons in {other}"
+
+msgid "data.ledger_link.governs.verb"
+msgstr "governs"
+
+msgid "data.ledger_link.governs.verb_other"
+msgstr "governs {other}"
+
+msgid "data.ledger_link.governs_supply.verb"
+msgstr "governs"
+
+msgid "data.ledger_link.governs_supply.verb_other"
+msgstr "governs {other}"
+
+msgid "data.ledger_link.governs_trade.verb"
+msgstr "governs"
+
+msgid "data.ledger_link.governs_trade.verb_other"
+msgstr "governs {other}"
+
+msgid "data.ledger_link.governs_works.verb"
+msgstr "governs"
+
+msgid "data.ledger_link.governs_works.verb_other"
+msgstr "governs {other}"
+
+msgid "data.ledger_link.grudge.verb"
+msgstr "holds a grudge against"
+
+msgid "data.ledger_link.grudge.verb_other"
+msgstr "holds a grudge against {other}"
+
+msgid "data.ledger_link.holds.verb"
+msgstr "holds"
+
+msgid "data.ledger_link.holds.verb_other"
+msgstr "holds {other}"
+
+msgid "data.ledger_link.kin.verb"
+msgstr "kin of"
+
+msgid "data.ledger_link.kin.verb_other"
+msgstr "kin of {other}"
+
+msgid "data.ledger_link.liege.verb"
+msgstr "liege of"
+
+msgid "data.ledger_link.liege.verb_other"
+msgstr "liege of {other}"
+
+msgid "data.ledger_link.marriage.verb"
+msgstr "married to"
+
+msgid "data.ledger_link.marriage.verb_other"
+msgstr "married to {other}"
+
+msgid "data.ledger_link.member.verb"
+msgstr "belongs to"
+
+msgid "data.ledger_link.member.verb_other"
+msgstr "belongs to {other}"
+
+msgid "data.ledger_link.part_of.verb"
+msgstr "lies in"
+
+msgid "data.ledger_link.part_of.verb_other"
+msgstr "lies in {other}"
+
+msgid "data.ledger_link.patron.verb"
+msgstr "patron of"
+
+msgid "data.ledger_link.patron.verb_other"
+msgstr "patron of {other}"
+
+msgid "data.ledger_link.pays_dues.verb"
+msgstr "pays dues to"
+
+msgid "data.ledger_link.pays_dues.verb_other"
+msgstr "pays dues to {other}"
+
+msgid "data.ledger_link.puppet.verb"
+msgstr "puppet of"
+
+msgid "data.ledger_link.puppet.verb_other"
+msgstr "puppet of {other}"
+
+msgid "data.ledger_link.rations.verb"
+msgstr "feeds"
+
+msgid "data.ledger_link.rations.verb_other"
+msgstr "feeds {other}"
+
+msgid "data.ledger_link.rival.verb"
+msgstr "rival of"
+
+msgid "data.ledger_link.rival.verb_other"
+msgstr "rival of {other}"
+
+msgid "data.ledger_link.routes.verb"
+msgstr "pays tolls"
+
+msgid "data.ledger_link.routes.verb_other"
+msgstr "pays tolls {other}"
+
+msgid "data.ledger_link.sells_to.verb"
+msgstr "sells to"
+
+msgid "data.ledger_link.sells_to.verb_other"
+msgstr "sells to {other}"
+
+msgid "data.ledger_link.sits.verb"
+msgstr "sits on"
+
+msgid "data.ledger_link.sits.verb_other"
+msgstr "sits on {other}"
+
+msgid "data.ledger_link.skims.verb"
+msgstr "skims"
+
+msgid "data.ledger_link.skims.verb_other"
+msgstr "skims {other}"
+
+msgid "data.ledger_link.skims_supply.verb"
+msgstr "skims"
+
+msgid "data.ledger_link.skims_supply.verb_other"
+msgstr "skims {other}"
+
+msgid "data.ledger_link.skims_trade.verb"
+msgstr "skims"
+
+msgid "data.ledger_link.skims_trade.verb_other"
+msgstr "skims {other}"
+
+msgid "data.ledger_link.spies_on.verb"
+msgstr "rides to"
+
+msgid "data.ledger_link.spies_on.verb_other"
+msgstr "rides to {other}"
+
+msgid "data.ledger_link.stands_on.verb"
+msgstr "stands on"
+
+msgid "data.ledger_link.stands_on.verb_other"
+msgstr "stands on {other}"
+
+msgid "data.ledger_link.stocks.verb"
+msgstr "stocks"
+
+msgid "data.ledger_link.stocks.verb_other"
+msgstr "stocks {other}"
+
+msgid "data.ledger_link.supplies_out.verb"
+msgstr "supplies"
+
+msgid "data.ledger_link.supplies_out.verb_other"
+msgstr "supplies {other}"
+
+msgid "data.ledger_link.taxed.verb"
+msgstr "pays tax"
+
+msgid "data.ledger_link.taxed.verb_other"
+msgstr "pays tax {other}"
+
+msgid "data.ledger_link.trade_gold.verb"
+msgstr "buys"
+
+msgid "data.ledger_link.trade_gold.verb_other"
+msgstr "buys {other}"
+
+msgid "data.ledger_link.trades.verb"
+msgstr "trades"
+
+msgid "data.ledger_link.trades.verb_other"
+msgstr "trades {other}"
+
+msgid "data.ledger_link.trades_strategic.verb"
+msgstr "trades"
+
+msgid "data.ledger_link.trades_strategic.verb_other"
+msgstr "trades {other}"
+
+msgid "data.ledger_link.witnessed.planned_note"
+msgstr "lit when every report has its source"
+
+msgid "data.ledger_link.witnessed.verb"
+msgstr "saw"
+
+msgid "data.ledger_link.witnessed.verb_other"
+msgstr "saw {other}"
+
+msgid "data.ledger_link.works.verb"
+msgstr "work"
+
+msgid "data.ledger_link.works.verb_other"
+msgstr "work {other}"
+
+msgid "data.ledger_link.yields_civil.verb"
+msgstr "yields"
+
+msgid "data.ledger_link.yields_civil.verb_other"
+msgstr "yields {other}"
+
+msgid "data.ledger_link.yields_strategic.verb"
+msgstr "yields"
+
+msgid "data.ledger_link.yields_strategic.verb_other"
+msgstr "yields {other}"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.ledger_loop.famine.label"
 msgstr "hunger: empty stores feed unrest and the fields fall behind"
 
@@ -16631,13 +17019,13 @@ msgid "ledger.card.governs"
 msgstr "governs {flow} ({count}) — {factors}"
 
 msgid "ledger.card.link_in"
-msgstr "{prefix}{other}: {verb}"
+msgstr "{prefix}{other}: {does}"
 
 msgid "ledger.card.link_out"
-msgstr "{prefix}{verb} {other}"
+msgstr "{prefix}{does}"
 
 msgid "ledger.card.link_title"
-msgstr "{prefix}{from} {verb} {to}"
+msgstr "{prefix}{from} {does}"
 
 msgid "ledger.card.not_built"
 msgstr "{head} — not yet built"
@@ -17030,11 +17418,18 @@ msgstr "{unit} sights {realm}'s {foe_arm}, the {foe}, near {place}, {doing}: abo
 msgid "letter.battle.scout_title"
 msgstr "Our scouts report"
 
+#. Only the letters of older saves hold it; siege_sat_down is the line now.
 msgid "letter.battle.siege_begin"
 msgstr "{raider_realm}'s host has closed round {town}, against the garrison's strength of {defend}. The town gives way {gain} in a thousand a day."
 
 msgid "letter.battle.siege_begin_rebels"
 msgstr "The rebels have closed round {town}, against the garrison's strength of {defend}. The town gives way {gain} in a thousand a day."
+
+msgid "letter.battle.siege_breached"
+msgstr "{raider_realm}'s engines have broken the walls of {town}. The host can storm through the breach on any day."
+
+msgid "letter.battle.siege_breached_rebels"
+msgstr "The rebels' engines have broken the walls of {town}. They can storm through the breach on any day."
 
 msgid "letter.battle.siege_fallen"
 msgstr "{town} has fallen to {raider_realm}'s host after {days_as_days} of siege. What is left of the garrison marches out."
@@ -17047,6 +17442,12 @@ msgstr "{town} has fallen to {raider_realm}'s host after {days_as_days} of siege
 
 msgid "letter.battle.siege_fallen_slain_rebels"
 msgstr "{town} has fallen to the rebels after {days_as_days} of siege. Not one of the garrison is left standing."
+
+msgid "letter.battle.siege_ladders"
+msgstr "{raider_realm}'s host has made its ladders before {town}. It can storm the walls on any day."
+
+msgid "letter.battle.siege_ladders_rebels"
+msgstr "The rebels have made their ladders before {town}. They can storm the walls on any day."
 
 msgid "letter.battle.siege_liberated"
 msgstr "{town} is free again: {raider_realm}'s host has left it, and its manors return to their houses."
@@ -17061,16 +17462,28 @@ msgid "letter.battle.siege_lifted_rebels"
 msgstr "The siege of {town} is lifted: the rebels have drawn off."
 
 msgid "letter.battle.siege_repulsed"
-msgstr "The assault on {town} is thrown back: {raider_realm}'s host loses {lost} in a thousand of the ground they had won, and the town has given way {progress} in a thousand."
+msgstr "The storm of {town} is thrown back, and {raider_realm}'s host returns to its camps."
+
+msgid "letter.battle.siege_repulsed_ladders"
+msgstr "The storm of {town} is thrown back. {raider_realm}'s host has lost its ladders and must make new ones before it can come over the walls again."
+
+msgid "letter.battle.siege_repulsed_ladders_rebels"
+msgstr "The storm of {town} is thrown back. The rebels have lost their ladders and must make new ones before they can come over the walls again."
 
 msgid "letter.battle.siege_repulsed_rebels"
-msgstr "The assault on {town} is thrown back: the rebels lose {lost} in a thousand of the ground they had won, and the town has given way {progress} in a thousand."
+msgstr "The storm of {town} is thrown back, and the rebels return to their camps."
+
+msgid "letter.battle.siege_sat_down"
+msgstr "{raider_realm}'s host has closed round {town}, against the garrison's strength of {defend}. It holds {closed} of the {ways} ways into the town."
+
+msgid "letter.battle.siege_sat_down_rebels"
+msgstr "The rebels have closed round {town}, against the garrison's strength of {defend}. They hold {closed} of the {ways} ways into the town."
 
 msgid "letter.battle.siege_starving"
-msgstr "{town}'s stores are spent. Hunger fights for {raider_realm}'s host now, and the town gives way faster."
+msgstr "{town}'s stores are spent. {raider_realm}'s host will not wait for better odds against hungry men."
 
 msgid "letter.battle.siege_starving_rebels"
-msgstr "{town}'s stores are spent. Hunger fights for the rebels now, and the town gives way faster."
+msgstr "{town}'s stores are spent. The rebels will not wait for better odds against hungry men."
 
 msgid "letter.battle.siege_undefended"
 msgstr "No garrison holds {town} any more: {raider_realm}'s men walk in and take what they find."
@@ -18666,6 +19079,48 @@ msgstr "{raider_realm}'s raiders are stripping {place}."
 
 msgid "news.raid.spoils"
 msgstr "Spoils at {place}: {spoils} in strategic goods come into the stores."
+
+msgid "news.siege.begin"
+msgstr "{raider_realm}'s host besieges {town}."
+
+msgid "news.siege.begin_capital"
+msgstr "The capital is under siege: {raider_realm}'s host stands before {town}."
+
+msgid "news.siege.begin_capital_rebels"
+msgstr "The capital is under siege: the rebels stand before {town}."
+
+msgid "news.siege.begin_rebels"
+msgstr "The rebels besiege {town}."
+
+msgid "news.siege.fallen"
+msgstr "{town} has fallen to {raider_realm}'s host."
+
+msgid "news.siege.fallen_capital"
+msgstr "The capital has fallen: {town} is in the hands of {raider_realm}'s host."
+
+msgid "news.siege.fallen_capital_rebels"
+msgstr "The capital has fallen: {town} is in the hands of the rebels."
+
+msgid "news.siege.fallen_rebels"
+msgstr "{town} has fallen to the rebels."
+
+msgid "news.siege.liberated"
+msgstr "{town} is free again."
+
+msgid "news.siege.liberated_rebels"
+msgstr "{town} is free again."
+
+msgid "news.siege.lifted"
+msgstr "The siege of {town} is lifted."
+
+msgid "news.siege.lifted_rebels"
+msgstr "The siege of {town} is lifted."
+
+msgid "news.siege.repulsed"
+msgstr "The storm on {town} is thrown back."
+
+msgid "news.siege.repulsed_rebels"
+msgstr "The storm on {town} is thrown back."
 
 msgid "opinion.reason.audited"
 msgstr "the crown's clerks went through his books on {flow_lower}"

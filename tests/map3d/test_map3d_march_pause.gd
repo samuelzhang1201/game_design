@@ -147,3 +147,45 @@ func test_standing_pieces_rest_until_the_state_moves() -> void:
 	_run(0.5)
 	units.step(0.1)
 	assert_gt(units._walk.position_of(_code).distance_to(start), 1.0, "it marches")
+
+
+## Every day's end brings a battle snapshot. One that tells a piece nothing new leaves it at rest.
+func test_a_battle_snapshot_stirs_only_the_pieces_it_is_about() -> void:
+	var units := _near_a_regiment()._units as Map3DLayerUnits
+	for i in 3:
+		units.step(0.1)
+	assert_true(units._resting.has(_code), "it stands")
+	var at_rest := units._resting.size()
+	units.apply_battle_snapshot(BattleMapView.new())
+	assert_eq(units._resting.size(), at_rest, "no battle: nobody is asked")
+	var fights := BattleMapView.new()
+	fights.map_units[_code] = "ATTACK"
+	units.apply_battle_snapshot(fights)
+	assert_false(units._resting.has(_code))
+	assert_eq(units._resting.size(), at_rest - 1)
+	units.step(0.1)
+	units.apply_battle_snapshot(BattleMapView.new())
+	assert_false(units._resting.has(_code), "nor does it go on fighting when the battle is gone")
+
+
+## A standing piece that waits for the new day stands on: it is asked again only once it has it.
+func test_a_piece_at_rest_rests_until_its_day_comes() -> void:
+	var units := _near_a_regiment()._units as Map3DLayerUnits
+	for i in 3:
+		units.step(0.1)
+	var share: FrameShare = autofree(FrameShare.new(session.kernel.data))
+	share.steps_a_frame = 1
+	session.kernel.data.balance["frame_share_ms"] = 6.0
+	units.ctx.share = share
+	session.run(&"advance_day")
+	session.clock.set_banked(0.0)
+	units.step(0.1)
+	assert_true(units._walk.owes(_code), "the new day is not here yet")
+	assert_true(units._resting.has(_code))
+	_order_march()
+	for i in units._build.pieces.size() + 3:
+		share.share_out()
+		units.step(0.1)
+	session.kernel.data.balance["frame_share_ms"] = 0.0
+	assert_false(units._resting.has(_code), "with its day it is asked again, and marches")
+	assert_true(units._walk._days[_code].goes())

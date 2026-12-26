@@ -205,6 +205,7 @@ func apply_choice(choice_id: String, state: GameState) -> OrderOutcome.OfEvent:
 			# Pass the choice's own label as the effects' narration
 			# reason (ConversationScene._on_event_choice narrates metric effects
 			# via TemplateVoicer — see event_effects.gd).
+			ChapterArcs.before_answer(data, state)
 			var answered := OrderOutcome.OfEvent.new("EVENT_CHOICE", data.fill_realms(c.label))
 			answered.event_id = event_id
 			answered.choice_id = choice_id
@@ -214,6 +215,7 @@ func apply_choice(choice_id: String, state: GameState) -> OrderOutcome.OfEvent:
 				answered.drift = OpinionDrift.apply(data, state, c.leaning, c.named())
 				CouncilDebates.open(data, state, answered.action_code, c.named(), c.leaning, answered.drift)
 			state.pending_event = null
+			ChapterArcs.answered(data, state, event_id, choice_id)
 			__open_next(state, answered.effects)
 			return answered
 	return null

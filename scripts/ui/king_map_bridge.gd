@@ -43,14 +43,12 @@ func make(repo: DataRepository, state: GameState, dev: bool = false, kernel_revi
 		preview.army_roster = state.army_roster
 		preview.regiments = state.regiments.duplicate()
 		preview.foes = state.foes.duplicate()
-		# no kernel holds the preview: its records are its own, the live ones are never written
-		for code: String in preview.regiments:
-			preview.regiments[code] = preview.regiments[code].clone() as Regiment
-		for code: String in preview.foes:
-			preview.foes[code] = preview.foes[code].clone() as Regiment
 		var follow := king.follow_code
 		var follow_path: Array = []
 		if follow != "" and state.regiments.has(follow):
+			# the one regiment the king's day moves is the preview's own; the others are the live
+			# records, which it only reads
+			preview.regiments[follow] = state.regiments[follow].clone() as Regiment
 			follow_path = ArmyMarch.day_path_of(repo, state, follow, MarchGround.of(repo, state))
 			if not follow_path.is_empty():
 				preview.regiments[follow].x_m = Vector2i(follow_path.back()).x

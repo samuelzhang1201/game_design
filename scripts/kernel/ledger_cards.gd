@@ -156,17 +156,18 @@ static func _count_prefix(repo: DataRepository, l: LedgerLink) -> Variant:
 
 
 static func thread_entry(repo: DataRepository, state: GameState, link: LedgerLink) -> LineCard:
+	var type := Ledger.link_row(repo, link.type)
 	var title := Msg.make("ledger.card.link_title", {"prefix": _count_prefix(repo, link),
-		"from": LedgerResolvers.label_of(repo, state, link.from), "verb": link.verb,
-		"to": LedgerResolvers.label_of(repo, state, link.to)})
+		"from": LedgerResolvers.label_of(repo, state, link.from),
+		"does": type.does_to(LedgerResolvers.label_of(repo, state, link.to))})
 	var lines: Array = []
 	if link.planned:
-		lines.append(Msg.make("ledger.card.planned_link", {"milestone": Ledger.link_row(repo, link.type).milestone, "note": link.planned_note}))
+		lines.append(Msg.make("ledger.card.planned_link", {"milestone": type.milestone, "note": type.waits_for()}))
 	if link.accounts.size() > 1:
 		lines.append(Msg.make("ledger.card.accounts_head"))
 	for acc in link.accounts:
 		lines.append(_account(acc, state.absolute_day()))
-	if Ledger.link_row(repo, link.type).resolver == "court_relations":
+	if type.resolver == "court_relations":
 		var tie := Tie.edge(state, LedgerLinks.rest(link.from), LedgerLinks.rest(link.to))
 		if tie != null:
 			lines.append(Msg.make("ledger.card.tie_why", {"reason": tie.why()}))
@@ -227,8 +228,9 @@ static func place_of(repo: DataRepository, state: GameState, node_id: String) ->
 
 static func _line(repo: DataRepository, state: GameState, l: LedgerLink, node_id: String, today: int) -> Variant:
 	var other: Variant = LedgerResolvers.label_of(repo, state, l.other_end(node_id))
-	var head := Msg.make("ledger.card.link_out", {"prefix": _count_prefix(repo, l), "verb": l.verb, "other": other}) if l.leaves(node_id) \
-		else Msg.make("ledger.card.link_in", {"prefix": _count_prefix(repo, l), "verb": l.verb, "other": other})
+	var type := Ledger.link_row(repo, l.type)
+	var head := Msg.make("ledger.card.link_out", {"prefix": _count_prefix(repo, l), "does": type.does_to(other)}) if l.leaves(node_id) \
+		else Msg.make("ledger.card.link_in", {"prefix": _count_prefix(repo, l), "other": other, "does": type.does()})
 	if l.planned:
 		return Msg.make("ledger.card.not_built", {"head": head})
 	var accs := l.accounts

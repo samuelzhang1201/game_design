@@ -12,7 +12,7 @@ var wounded_share_permille := 0   ## the part of the loss that is wounded, the r
 var attacker_morale := 0
 var defender_morale := 0
 var rout := "none"                ## the side that breaks: attacker, defender or none
-var siege := ""                   ## what an assault's round does to the siege: repulsed, breach or ""
+var siege := ""                   ## what an assault's round does to the siege: breach or ""
 
 
 static func of(line: CsvLine) -> RoundTier:

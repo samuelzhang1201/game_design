@@ -286,18 +286,10 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 	# the siege: begun on arrival, worn down a day at a time
 	var begun := int(seen["siege_begin"])
 	assert_gt(begun, appear, "the main host sat down before the town after crossing")
-	var progress := 0
 	var last_day := 0
 	for e: Dictionary in seen["siege_days"]:
 		assert_gt(int(e["on"]), last_day, "one siege day a day")
 		last_day = int(e["on"])
-		assert_gt(int(e["gain"]), 0, "the siege gains, day %d" % int(e["on"]))
-		var lost := 0
-		for r: Dictionary in seen["repulsed"]:
-			if int(r["day"]) == int(e["on"]):
-				lost += int(r["lost"])
-		progress = mini(1000, maxi(0, progress - lost) + int(e["gain"]))
-		assert_eq(int(e["progress"]), progress, "accumulated, day %d" % int(e["on"]))
 	assert_gt((seen["siege_days"] as Array).size(), 1, "several days of siege")
 	# The defenders may fight in their outer camp before the gate is taken.
 	# A town label is not required for that real engagement.
@@ -438,11 +430,8 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 	assert_eq(total, int(seen["garrison_battle_dead"]),
 		"all recorded garrison deaths equal its round-by-round battle losses, across hosts")
 	assert_eq(_war_floats(s), [], "no float in the war's state")
-	var best := 0
-	for e: Dictionary in seen["siege_days"]:
-		best = maxi(best, int(e["progress"]))
-	gut.p("strong: siege d%d, assaults %d, repulsed rounds %d, best progress %d, lifted d%d, home d%d (%s), garrison dead %d (reported %d)" % [
-		int(seen["siege_begin"]), (seen["assaults"] as Array).size(), (seen["repulsed"] as Array).size(), best,
+	gut.p("strong: siege d%d, assaults %d, storms thrown back %d, lifted d%d, home d%d (%s), garrison dead %d (reported %d)" % [
+		int(seen["siege_begin"]), (seen["assaults"] as Array).size(), (seen["repulsed"] as Array).size(),
 		int(seen["lifted"]), home, s.ai_hosts[main].mode, total, int(seen["garrison_battle_dead"])])
 
 
