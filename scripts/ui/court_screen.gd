@@ -328,6 +328,7 @@ func _on_suggestion(sug: Dictionary, btn: Button) -> void:
 	var line: String = TemplateVoicer.line_for(session.kernel.data,
 		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick)
 	_log("herald", line + _promise_kept_suffix(outcome))
+	__explain()
 	if is_instance_valid(btn):  # a month closed meanwhile brought new ones
 		btn.disabled = true  # only this button - the rest are still valid orders
 
@@ -364,7 +365,14 @@ func _on_free_text_submitted(text: String) -> void:
 			if res.said != null:
 				_log(res.said.speaker, Words.text(session.kernel.data, session.kernel.state, res.said.text))
 			for line: Variant in res.done.ledger:
-				_log("Ledger", Words.text(session.kernel.data, session.kernel.state, line)))
+				_log("Ledger", Words.text(session.kernel.data, session.kernel.state, line))
+			__explain())
+
+## The ministers explain what is new to the king in the orders he has given.
+func __explain() -> void:
+	for lesson in session.take_lessons(func(_id: String) -> bool: return true):
+		_log(lesson.speaker, " ".join(Words.each(session.kernel.data, session.kernel.state,
+			ConversationBeats.lesson_lines(lesson, session.kernel.state, session.kernel.data))))
 
 func text_box() -> LineEdit:
 	return free_text

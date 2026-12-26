@@ -55,6 +55,9 @@ var handed_map: Map3DView
 ## Where the pause menu's Save / Load Game keep the campaign. A test's
 ## session points it into the run's own directory (tests/session_test.gd).
 var save_path := "user://save.json"
+## What the ministers have to explain of the king's orders (OrderLessons), oldest first, until a talk
+## has said it (take_lessons). Not saved.
+var __untold: Array[OrderLessons.Said] = []
 
 
 ## The answer to a typed order; refused where no answer came, or the month's orders are spent.
@@ -254,15 +257,29 @@ func __event(kind: StringName, payload: Variant) -> void:
 			clock.set_deciding(not (payload as Dictionary).is_empty())
 		&"day_stopped":
 			clock.hold("simulation_error")
+		&"order_explained":
+			__untold.append(payload)
 		&"reign_began":
 			clock.reset()
 			__voice.reset()
 			__prompts_this_tick = 0
+			__untold.clear()
 			__forget_debate(-1)
 			if kernel.state != null and String(payload) == "loaded" and kernel.state.resume_speed > 0:
 				# A loaded reign opens stopped; Space resumes at its saved speed.
 				clock.set_resume_speed(kernel.state.resume_speed)
 	__deliver(kind, [] if payload == null else [payload])
+
+
+## Hands over what the ministers have to explain, once: the lessons of whoever `speaks` (an id ->
+## bool) lets speak now, the oldest first.
+func take_lessons(speaks: Callable) -> Array[OrderLessons.Said]:
+	var out: Array[OrderLessons.Said] = []
+	for lesson in __untold.duplicate():
+		if speaks.call(lesson.speaker):
+			out.append(lesson)
+			__untold.erase(lesson)
+	return out
 
 
 # --- Campaign helpers -----------------------------------------------------------

@@ -6,6 +6,7 @@ extends RefCounted
 var phase := ""
 var from_tick := 0       ## its first month
 var proposes := false    ## the ministers propose orders; else they only say what is wrong
+var explains := false    ## they explain the first order of each kind (OrderLessons)
 
 
 static func of(line: CsvLine) -> PhaseRule:
@@ -13,4 +14,5 @@ static func of(line: CsvLine) -> PhaseRule:
 	out.phase = line.text("phase")
 	out.from_tick = line.whole("from_tick")
 	out.proposes = line.flag("proposes")
+	out.explains = line.flag("explains")
 	return out

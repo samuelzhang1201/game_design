@@ -105,7 +105,7 @@ The arcs of §7 can be played into Year 3 and each comes to an ending; the scene
 - **CS-1.4** Suggestions are kernel-generated `action_code`s with real params — always legal, always affordable. LLM voices them; clicking one executes with zero parse cost.
 - **CS-1.5** Scaffolding phases with settings override: **Guided** (year 1) → **Assisted** (years 2–5) → **Independent** (year 5+).
 
-*Status: CS-1.1–1.4 built (`data/council/council_seats.csv`, `data/council/founding_council.csv`, `ConcernScanner`, `SuggestionGenerator`); CS-1.5 not built, and it has no issue yet: the council offers its suggestions in the same way in every year.*
+*Status: CS-1.1–1.4 built (`data/council/council_seats.csv`, `data/council/founding_council.csv`, `ConcernScanner`, `SuggestionGenerator`); CS-1.5 built but for Independent (`COUNCIL_SYSTEM.md`, "Scaffolding decay").*
 
 ### Step 2 — Opinion drift from ideology distance
 

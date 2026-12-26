@@ -124,6 +124,7 @@ Static reads (`Units.row`, `Units.position_of`, …) stay what they are: section
 |---|---|---|
 | `reign_began` | `"new"`, `"loaded"` or `"ended"` | a campaign started, loaded, or was dropped |
 | `month_closed` | `TickReport` | a month closed |
+| `order_explained` | `OrderLessons.Said`: the `speaker`, the `changes` as messages and the `lesson`, whose line the talk words | an order carried out by `try_execute` or `apply_order` is the first of its kind while the council explains (`COUNCIL_SYSTEM.md`, "Scaffolding decay"); it comes before the order's reply |
 | `decision` | the pending decision, `{}` when none | the pending decision changed |
 | `day_stopped` | the kernel's error, a message or a String | a kernel error stopped the day; `CampaignMessages.day_stopped` words it |
 | `plans_changed` | — | a war-room plans write landed |
@@ -180,6 +181,7 @@ also checks that nothing names the old `Game` autoload).
 | `pump()` | step the kernel if anything waits and deliver what came out; `Session._process` calls it once a frame |
 | `on(kind, handler)`, `off(kind, handler)` | a handler for an event kind (section 2.4), or for `&"revision"` (no argument). A handler whose object is freed is dropped |
 | `fixture(edit := Callable())` | tests and tools: the `fixture` command, run at once |
+| `take_lessons(speaks)` | the explanations of orders no talk has said yet, handed over once, of whoever the callable lets speak. The session keeps them from `order_explained` until then |
 | `kernel` | the running `Kernel`: a view reads the state through it (`session.kernel.state`, `session.kernel.data`, section 6); the session keeps no forwards |
 
 Delivery happens only in `pump`, after a step has finished: no handler runs while the

@@ -59,6 +59,8 @@ var _report: TickReport
 ## Who the sheet's name line names (a speaker's name or code, as said lines
 ## carry it): their lines on the sheet need no name before them.
 var _sheet_speaker := ""
+## Whether a minister has explained an order on the page that is up (__explain).
+var __explained := false
 var _text_label: RichTextLabel
 var _speech_label: RichTextLabel
 var _replies_box: VBoxContainer
@@ -303,8 +305,8 @@ func __place_stage() -> void:
 	stage.offset_left = left
 	stage.offset_right = left + width - layer.size.x
 
-## The talk box's height: the one height on every page, but an event's grows
-## with what is said on it, from there to event_sheet_height, and a debate's whose
+## The talk box's height: the one height on every page, but an event's, or one on which an
+## order is explained, grows with what is said on it, from there to event_sheet_height, and a debate's whose
 ## words are still to come has that height from the start. The answers make it as
 ## tall as they all need, seen or not (_add_reply).
 func _fit_sheet() -> void:
@@ -312,7 +314,7 @@ func _fit_sheet() -> void:
 	var height := sheet_height
 	if _debate.waited_for_words():
 		height = event_sheet_height
-	elif current_beat() is ConversationBeats.OfEvent or current_beat() is ConversationBeats.OfDebate:
+	elif __explained or current_beat() is ConversationBeats.OfEvent or current_beat() is ConversationBeats.OfDebate:
 		var round_the_words: float = sheet.size.y - %SpeechScroll.size.y
 		height = clampf(ceilf(round_the_words + _speech_label.get_content_height()), sheet_height, event_sheet_height)
 	sheet.custom_minimum_size = Vector2(0.0, height)
@@ -375,6 +377,7 @@ func take_up(id: String, beats: Array[ConversationBeats.Beat]) -> void:
 	var turns_back := on_sheet != null and on_sheet.portrait_id == id and beats[0] is ConversationBeats.OfMinister
 	await seek(id)
 	if turns_back:
+		__explain(id)
 		return
 	for i in range(_beats.size() - 1, _index, -1):
 		if (_beats[i] is ConversationBeats.OfMinister and _beats[i].portrait_id == id) \
@@ -1174,6 +1177,7 @@ func _advance() -> void:
 		return
 	# A new beat opens a new exchange on the sheet; the record keeps the old.
 	_beat_start = _said
+	__explained = false
 	_sheet_speaker = b.speaker
 	_note_presenter(b)
 	# whoever speaks next is heard: a matter from someone the player had not
@@ -1216,6 +1220,7 @@ func _advance() -> void:
 		_play_minister(b as ConversationBeats.OfMinister)
 	else:
 		_continue_btn.visible = true
+		__explain()
 		_say(b.speaker, ConversationBeats.summary_lines(_report, session.kernel.state, session.kernel.data))
 	if not b is ConversationBeats.OfDebate:   # its answers come with its words
 		_reveal_replies_staggered()
@@ -1259,13 +1264,26 @@ func _play_page(page: OpeningNarration.Page) -> void:
 
 func _play_minister(minister: ConversationBeats.OfMinister) -> void:
 	_continue_btn.visible = true
-	_say(minister.speaker, minister.text)
+	if minister.is_matter:   # his offers stand under his own words
+		__explain(minister.speaker)
+		_say(minister.speaker, minister.text)
+	else:
+		_say(minister.speaker, minister.text)
+		__explain(minister.speaker)
 	for sug: Dictionary in minister.suggestions:
 		var label: Variant = TemplateVoicer.line(session.kernel.data,
 			"reply_" + String(sug["pitch_key"]), [], session.kernel.state.tick)
 		var line := _add_reply(label, _on_quick_reply.bind(sug), _option_cost(sug),
 			_costs_their_goodwill(sug))
 		line.set_meta("offer", sug)
+
+## The ministers in the room, or the one named, explain what is new to the king in the orders he has
+## given (Session.take_lessons). Whoever is elsewhere says it when the king next faces them.
+func __explain(only := "") -> void:
+	for lesson in session.take_lessons(func(id: String) -> bool: return _speaker_present(id) and only in ["", id]):
+		__explained = true
+		_say(lesson.speaker, ConversationBeats.lesson_lines(lesson, session.kernel.state, session.kernel.data))
+
 
 ## What an option costs and trades, written under it on the sheet so it is
 ## read before it is taken. The trade-off is the pitch's own words; what each purse
@@ -1430,6 +1448,7 @@ func _on_quick_reply(sug: Dictionary) -> void:
 	_say("herald", [TemplateVoicer.line(session.kernel.data,
 		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick)] \
 		+ outcome.reasons_under("promise"))
+	__explain()
 
 ## A refused offer that no longer holds leaves the sheet.
 func __drop_stale_offers() -> void:
@@ -1560,6 +1579,7 @@ func _on_free_text(text: String) -> void:
 			_say("Ledger", line)
 		if res.said == null and spoken.is_empty() and res.done.ledger.is_empty():
 			_say("herald", Msg.make("ui.talk.so_noted"))
+		__explain()
 	, facing, addressed)
 
 ## Test seam.
