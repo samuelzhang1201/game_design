@@ -70,7 +70,8 @@ func test_a_regiment_halted_behind_a_camp_on_the_road_camps_with_the_others() ->
 	siege.besiege([near, far])
 	siege.until_open()
 	siege.day()
-	var outside := Play.town_m(repo, town) + Vector2i(int(repo.bal("army_spread_reach_m")) + 1500, 0)
+	# from the north: to the south the next town's regiment is quartered
+	var outside := Play.town_m(repo, town) - Vector2i(0, int(repo.bal("army_spread_reach_m")) + 1500)
 	Play.place(repo, siege.state, far, outside, ArmySystem.ORDER_GARRISON)
 	siege.day()
 	assert_ne(siege.state.regiments[far].order, ArmySystem.ORDER_GARRISON, "nobody of the siege stands in its way: it marches")
