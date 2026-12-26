@@ -246,7 +246,7 @@ func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
 	assert_eq(s.battles.size(), 2, "two battles")
 	assert_eq(_round_events(engine.day_battles).size(), 2)
 	assert_eq(_battle_letters(s).size(), 0, "remote facts are not published immediately")
-	var couriers: Array = s.couriers.filter(func(c: Courier) -> bool: return c.kind == CourierSystem.KING_REPORT)
+	var couriers: Array = s.couriers.filter(func(c: Courier) -> bool: return c.kind == CourierKind.KING_REPORT)
 	assert_eq(couriers.size(), 2, "one physical report courier per battlefield")
 	for courier: Courier in couriers:
 		var fought := BattleSystem.battle_by_id(s, courier.first().battle_id)

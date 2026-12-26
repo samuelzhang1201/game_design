@@ -156,7 +156,7 @@ func test_a_courier_behind_the_camera_asks_for_no_redraw() -> void:
 	var v := _view()
 	var code: String = MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state) \
 		.filter(func(r: Unit) -> bool: return CourierSystem.carries_orders(r))[0]["regiment_code"]
-	session.fixture(func(st: GameState) -> void: CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
+	session.fixture(func(st: GameState) -> void: CourierSystem.dispatch(session.kernel.data, st, CourierKind.ORDINARY, code,
 		CourierOrder.new("ARMY_GARRISON")))
 	var layer := v.get_node("Viewport/World/Couriers") as Map3DLayerCouriers
 	assert_true(layer.step(0.0), "a new courier")
@@ -177,7 +177,7 @@ func test_couriers_are_not_placed_while_the_map_is_out_of_the_tree() -> void:
 	var v := _view()
 	var code: String = MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state) \
 		.filter(func(r: Unit) -> bool: return CourierSystem.carries_orders(r))[0]["regiment_code"]
-	session.fixture(func(st: GameState) -> void: CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
+	session.fixture(func(st: GameState) -> void: CourierSystem.dispatch(session.kernel.data, st, CourierKind.ORDINARY, code,
 		CourierOrder.new("ARMY_GARRISON")))
 	var layer := v.get_node("Viewport/World/Couriers") as Map3DLayerCouriers
 	layer.refresh()
@@ -204,7 +204,7 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 		if CourierSystem.carries_orders(r):
 			code = r.regiment_code
 			break
-	var c: Courier = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
+	var c: Courier = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(session.kernel.data, st, CourierKind.ORDINARY, code,
 		CourierOrder.new("ARMY_GARRISON")))
 	var layer := v.get_node("Viewport/World/Couriers") as Map3DLayerCouriers
 	var at := Vector2.ZERO

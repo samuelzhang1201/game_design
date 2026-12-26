@@ -269,6 +269,6 @@ static func __say_house(card: FactCard.Army, repo: DataRepository, state: GameSt
 		Msg.make("card.tip.army_house", {"house": family}), "army_house")
 	held.leads_to = MapCards.house_page(repo, state, family)
 	card.stats.push_front(held)
-	var summon := OrderOffer.make(HouseSummons.ACTION, {"house": family, "regiments": [code]}, Msg.make("card.order.summon"))
+	var summon := OrderOffer.make(CourierOrder.Summons.ACTION, {"house": family, "regiments": [code]}, Msg.make("card.order.summon"))
 	summon.check(ActionSystem.new(repo), state)
 	card.actions.append(summon)

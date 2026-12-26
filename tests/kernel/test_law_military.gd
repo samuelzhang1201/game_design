@@ -130,8 +130,8 @@ func test_a_unit_pays_the_mark_of_its_own_value() -> void:
 	var units := _land_units()
 	var a := String(units[0])
 	var b := String(units[1])
-	_put(s, LawSystem.UNIT_PREFIX + a, "plunder", "allow", 1)
-	_put(s, LawSystem.UNIT_PREFIX + b, "plunder", "forbid", 1)
+	_put(s, LawsHeld.UNIT_PREFIX + a, "plunder", "allow", 1)
+	_put(s, LawsHeld.UNIT_PREFIX + b, "plunder", "forbid", 1)
 	# a camped unit reads the newer of its own entry and its camp's (none here)
 	assert_eq(LawSystem.value(repo, s, "plunder", a), "allow")
 	assert_eq(LawEffects.unit_mark(repo, s, a), 2, "allow plunder: morale mark +2")
@@ -188,7 +188,7 @@ func test_pace_follows_truce_days() -> void:
 	assert_eq(LawEffects.unit_pace_permille(repo, s, code), 1000, "truce days off: the pace untouched")
 	var off := ArmyRoute.day_step_m(repo, s, code)
 	var off_km := ArmyRoute.speed_km_per_day(repo, s, code)
-	_put(s, LawSystem.UNIT_PREFIX + code, "truce_days", "on", 1)
+	_put(s, LawsHeld.UNIT_PREFIX + code, "truce_days", "on", 1)
 	assert_eq(LawEffects.unit_pace_permille(repo, s, code), 950, "truce days on: pace -50 per mille")
 	@warning_ignore("integer_division")
 	assert_eq(ArmyRoute.day_step_m(repo, s, code), off * 950 / 1000, "the day's metres are 950/1000 of off")
@@ -226,7 +226,7 @@ func test_a_realm_channel_is_scaled_by_the_share_of_men() -> void:
 	var sizes := {}
 	for i in 8:
 		sizes[units[i]] = 450
-		_put(s, LawSystem.UNIT_PREFIX + String(units[i]), "plunder", "allow", 1)
+		_put(s, LawsHeld.UNIT_PREFIX + String(units[i]), "plunder", "allow", 1)
 	for i: int in 7:
 		sizes[units[8 + i]] = 1000 if i < 6 else 400
 	_set_men(sizes)
@@ -331,11 +331,11 @@ func test_a_units_entering_a_camp_takes_the_higher_decree() -> void:
 	var camp := _a_camp()
 	var town := String(camp["town"])
 	var u := _another_unit(town)
-	_put(s, LawSystem.TOWN_PREFIX + town, "plunder", "allow", 2)
-	_put(s, LawSystem.UNIT_PREFIX + u, "plunder", "forbid", 1)
+	_put(s, LawsHeld.TOWN_PREFIX + town, "plunder", "allow", 2)
+	_put(s, LawsHeld.UNIT_PREFIX + u, "plunder", "forbid", 1)
 	_arrive(u, town)
 	assert_eq(ArmyGround.camped_by(repo, s, u), town, "it camped there")
-	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + u, "plunder").to_dict(), {"value": "allow", "decree_id": 2},
+	assert_eq(_entry(s, LawsHeld.UNIT_PREFIX + u, "plunder").to_dict(), {"value": "allow", "decree_id": 2},
 		"the camp's newer decree is its own now")
 	assert_eq(LawSystem.value(repo, s, "plunder", u), "allow")
 
@@ -344,15 +344,15 @@ func test_an_older_town_entry_does_not_beat_a_newer_unit_entry() -> void:
 	var camp := _a_camp()
 	var town := String(camp["town"])
 	var u := _another_unit(town)
-	_put(s, LawSystem.TOWN_PREFIX + town, "plunder", "forbid", 2)
-	_put(s, LawSystem.UNIT_PREFIX + u, "plunder", "allow", 3)
+	_put(s, LawsHeld.TOWN_PREFIX + town, "plunder", "forbid", 2)
+	_put(s, LawsHeld.UNIT_PREFIX + u, "plunder", "allow", 3)
 	_arrive(u, town)
 	assert_eq(ArmyGround.camped_by(repo, s, u), town)
-	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + u, "plunder").to_dict(), {"value": "allow", "decree_id": 3},
+	assert_eq(_entry(s, LawsHeld.UNIT_PREFIX + u, "plunder").to_dict(), {"value": "allow", "decree_id": 3},
 		"it keeps the newer order it carried")
 	assert_eq(LawSystem.value(repo, s, "plunder", u), "allow", "and follows it in camp")
 	assert_eq(LawSystem.value(repo, s, "plunder", String(camp["unit"])), "forbid", "the camp keeps its own")
-	assert_eq(_entry(s, LawSystem.TOWN_PREFIX + town, "plunder").to_dict(), {"value": "forbid", "decree_id": 2},
+	assert_eq(_entry(s, LawsHeld.TOWN_PREFIX + town, "plunder").to_dict(), {"value": "forbid", "decree_id": 2},
 		"only a courier writes the camp's entry")
 
 
@@ -361,28 +361,28 @@ func test_take_seat_takes_the_higher_decree() -> void:
 	var town := String(camp["town"])
 	var u := _another_unit(town)
 	_arrive(u, town)
-	_put(s, LawSystem.TOWN_PREFIX + town, "obey_command", "off", 4)
-	_put(s, LawSystem.UNIT_PREFIX + u, "obey_command", "on", 1)
+	_put(s, LawsHeld.TOWN_PREFIX + town, "obey_command", "off", 4)
+	_put(s, LawsHeld.UNIT_PREFIX + u, "obey_command", "on", 1)
 	assert_true(ArmyGround.take_seat(repo, s, u))
-	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + u, "obey_command").to_dict(), {"value": "off", "decree_id": 4})
+	assert_eq(_entry(s, LawsHeld.UNIT_PREFIX + u, "obey_command").to_dict(), {"value": "off", "decree_id": 4})
 
 
 func test_leaving_a_camp_copies_what_it_read() -> void:
 	var camp := _a_camp()
 	var town := String(camp["town"])
 	var c := String(camp["unit"])
-	_put(s, LawSystem.TOWN_PREFIX + town, "plunder", "allow", 2)
-	_put(s, LawSystem.TOWN_PREFIX + town, "truce_days", "on", 1)
-	_put(s, LawSystem.UNIT_PREFIX + c, "truce_days", "off", 3)
+	_put(s, LawsHeld.TOWN_PREFIX + town, "plunder", "allow", 2)
+	_put(s, LawsHeld.TOWN_PREFIX + town, "truce_days", "on", 1)
+	_put(s, LawsHeld.UNIT_PREFIX + c, "truce_days", "off", 3)
 	assert_eq(LawSystem.value(repo, s, "plunder", c), "allow", "in camp it reads the camp")
 	var reg := Units.row(repo, c, s)
 	var home: Vector2 = ArmyRoute.position_of(repo, s, reg)
 	ArmyRoute.set_march(repo, s, c, home + Vector2(30.0, 0.0))
 	assert_eq(ArmyRoute.order_of(repo, s, c), ArmySystem.ORDER_MARCH)
 	assert_eq(ArmyGround.camped_by(repo, s, c), "", "on the march")
-	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + c, "plunder").to_dict(), {"value": "allow", "decree_id": 2},
+	assert_eq(_entry(s, LawsHeld.UNIT_PREFIX + c, "plunder").to_dict(), {"value": "allow", "decree_id": 2},
 		"it took the camp's plunder law with it")
-	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + c, "truce_days").to_dict(), {"value": "off", "decree_id": 3},
+	assert_eq(_entry(s, LawsHeld.UNIT_PREFIX + c, "truce_days").to_dict(), {"value": "off", "decree_id": 3},
 		"and kept its own newer truce")
 	assert_eq(LawSystem.value(repo, s, "plunder", c), "allow")
 
@@ -410,7 +410,7 @@ func test_reconcile_forgets_a_lost_province_and_a_campless_town() -> void:
 		if p != province:
 			other = p
 			break
-	_put(s, LawSystem.PROVINCE_PREFIX + other, "tax_rate", "8", 1)
+	_put(s, LawsHeld.PROVINCE_PREFIX + other, "tax_rate", "8", 1)
 	# a held town with no camp at all
 	var empty := ""
 	var burgs: Array = repo.burgs.keys()
@@ -420,30 +420,30 @@ func test_reconcile_forgets_a_lost_province_and_a_campless_town() -> void:
 			empty = b
 			break
 	assert_ne(empty, "", "a held town with no camp")
-	_put(s, LawSystem.TOWN_PREFIX + empty, "plunder", "allow", 1)
-	_put(s, LawSystem.TOWN_PREFIX + town, "plunder", "allow", 1)
+	_put(s, LawsHeld.TOWN_PREFIX + empty, "plunder", "allow", 1)
+	_put(s, LawsHeld.TOWN_PREFIX + town, "plunder", "allow", 1)
 	LawSystem.reconcile(repo, s)
-	assert_false(s.law_in_force.has(LawSystem.TOWN_PREFIX + empty), "a campless town is forgotten")
-	assert_true(s.law_in_force.has(LawSystem.TOWN_PREFIX + town), "a camp keeps its entry")
-	assert_true(s.law_in_force.has(LawSystem.PROVINCE_PREFIX + other), "a held province keeps its entry")
+	assert_false(s.law_in_force.has(LawsHeld.TOWN_PREFIX + empty), "a campless town is forgotten")
+	assert_true(s.law_in_force.has(LawsHeld.TOWN_PREFIX + town), "a camp keeps its entry")
+	assert_true(s.law_in_force.has(LawsHeld.PROVINCE_PREFIX + other), "a held province keeps its entry")
 	# the province is lost, then retaken: it reads the default
 	MapOwnership.set_owner(repo, s, other, _another_kingdom(), "test: lost")
 	LawSystem.reconcile(repo, s)
-	assert_false(s.law_in_force.has(LawSystem.PROVINCE_PREFIX + other), "a lost province is forgotten")
+	assert_false(s.law_in_force.has(LawsHeld.PROVINCE_PREFIX + other), "a lost province is forgotten")
 	MapOwnership.set_owner(repo, s, other, realm, "test: retaken")
 	assert_eq(LawSystem.value(repo, s, "tax_rate", other), repo.laws["tax_rate"].default_value)
 	# the camp's town is lost: its units keep what they read, the town is forgotten
 	MapOwnership.set_owner(repo, s, province, _another_kingdom(), "test: the camp's town lost")
 	LawSystem.reconcile(repo, s)
-	assert_false(s.law_in_force.has(LawSystem.TOWN_PREFIX + town), "a lost town is forgotten")
-	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + c, "plunder").to_dict(), {"value": "allow", "decree_id": 1},
+	assert_false(s.law_in_force.has(LawsHeld.TOWN_PREFIX + town), "a lost town is forgotten")
+	assert_eq(_entry(s, LawsHeld.UNIT_PREFIX + c, "plunder").to_dict(), {"value": "allow", "decree_id": 1},
 		"its camp's units keep the law they followed")
 
 
 func test_reconcile_drops_a_gone_units_entry_and_gives_none_to_a_foreign_one() -> void:
-	_put(s, LawSystem.UNIT_PREFIX + "no_such_unit", "plunder", "allow", 1)
+	_put(s, LawsHeld.UNIT_PREFIX + "no_such_unit", "plunder", "allow", 1)
 	var own: String = _land_units()[0]
-	_put(s, LawSystem.UNIT_PREFIX + own, "plunder", "allow", 1)
+	_put(s, LawsHeld.UNIT_PREFIX + own, "plunder", "allow", 1)
 	# another kingdom's column with a state entry (as an invader's), told to
 	# camp round a held town of ours
 	var foreign := ""
@@ -466,22 +466,22 @@ func test_reconcile_drops_a_gone_units_entry_and_gives_none_to_a_foreign_one() -
 			empty = b
 			break
 	assert_ne(empty, "", "a held town with no camp of ours")
-	_put(s, LawSystem.TOWN_PREFIX + empty, "plunder", "allow", 1)
+	_put(s, LawsHeld.TOWN_PREFIX + empty, "plunder", "allow", 1)
 	Regiment.edit_of(s, foreign).camp_town = empty
 	LawSystem.reconcile(repo, s)
-	assert_false(s.law_in_force.has(LawSystem.UNIT_PREFIX + "no_such_unit"), "a gone unit's entry goes")
-	assert_true(s.law_in_force.has(LawSystem.UNIT_PREFIX + own), "the realm's unit keeps its own")
-	assert_false(s.law_in_force.has(LawSystem.UNIT_PREFIX + foreign), "another kingdom's column takes no law")
-	assert_false(s.law_in_force.has(LawSystem.TOWN_PREFIX + empty), "the campless town is forgotten")
-	_put(s, LawSystem.UNIT_PREFIX + foreign, "plunder", "allow", 1)
+	assert_false(s.law_in_force.has(LawsHeld.UNIT_PREFIX + "no_such_unit"), "a gone unit's entry goes")
+	assert_true(s.law_in_force.has(LawsHeld.UNIT_PREFIX + own), "the realm's unit keeps its own")
+	assert_false(s.law_in_force.has(LawsHeld.UNIT_PREFIX + foreign), "another kingdom's column takes no law")
+	assert_false(s.law_in_force.has(LawsHeld.TOWN_PREFIX + empty), "the campless town is forgotten")
+	_put(s, LawsHeld.UNIT_PREFIX + foreign, "plunder", "allow", 1)
 	LawSystem.reconcile(repo, s)
-	assert_false(s.law_in_force.has(LawSystem.UNIT_PREFIX + foreign), "nor keeps one it was given")
+	assert_false(s.law_in_force.has(LawsHeld.UNIT_PREFIX + foreign), "nor keeps one it was given")
 
 
 func test_a_camp_whose_units_all_carry_the_decree_is_told() -> void:
 	var camp := _a_camp()
 	var town := String(camp["town"])
-	var key := LawSystem.TOWN_PREFIX + town
+	var key := LawsHeld.TOWN_PREFIX + town
 	LawSystem.decree(repo, s, "plunder", "allow")
 	var id := s.law_decree["plunder"].decree_id
 	s.couriers = []
@@ -491,12 +491,12 @@ func test_a_camp_whose_units_all_carry_the_decree_is_told() -> void:
 		if ArmyGround.camped_by(repo, s, code) == town:
 			here.append(code)
 	for code: String in here:
-		_put(s, LawSystem.UNIT_PREFIX + code, "plunder", "allow", id)
+		_put(s, LawsHeld.UNIT_PREFIX + code, "plunder", "allow", id)
 	var d := LawSystem.delivery(repo, s, "plunder")
 	assert_false(key in d.missing, "every unit camped there carries the decree: told")
 	assert_gt(here.size(), 0, "the camp has units")
 	if here.size() > 0:
-		_put(s, LawSystem.UNIT_PREFIX + String(here[0]), "plunder", "allow", id - 1)
+		_put(s, LawsHeld.UNIT_PREFIX + String(here[0]), "plunder", "allow", id - 1)
 		assert_true(key in LawSystem.delivery(repo, s, "plunder").missing,
 			"one unit on an older decree: still missing")
 
@@ -506,7 +506,7 @@ func test_a_day_reconciles_the_laws() -> void:
 	var p := String(held[held.size() - 1])
 	MapOwnership.set_owner(repo, s, p, _another_kingdom(), "test: lost")
 	TickEngine.new(repo).advance_day(s)
-	assert_false(s.law_in_force.has(LawSystem.PROVINCE_PREFIX + p), "the day's end forgot it")
+	assert_false(s.law_in_force.has(LawsHeld.PROVINCE_PREFIX + p), "the day's end forgot it")
 
 
 # --- the screen's words ------------------------------------------------------

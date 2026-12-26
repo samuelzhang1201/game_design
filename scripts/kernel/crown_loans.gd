@@ -180,7 +180,7 @@ static func refusal(repo: DataRepository, state: GameState, lender: String, gold
 	var have := can_lend(repo, state, lender)
 	if have <= 0:
 		return Msg.make("order.refused.lender_empty", {"lender": word})
-	if not ArmySplit.is_whole_count(gold) or int(gold) <= 0:
+	if not GameState.is_whole_count(gold) or int(gold) <= 0:
 		return Msg.make("order.refused.bad_gold_amount")
 	if int(gold) > have:
 		return Msg.make("order.refused.lender_short", {"lender": word, "gold": have})
@@ -226,7 +226,7 @@ static func borrow(repo: DataRepository, state: GameState, lender: String, gold:
 ## (a loan in default is open while its tariff pays it down) and the treasury
 ## must hold all the crown owes on it.
 static func repay_refusal(_repo: DataRepository, state: GameState, id: Variant) -> Dictionary:
-	var loan := CrownLoan.of(state, int(id)) if ArmySplit.is_whole_count(id) else null
+	var loan := CrownLoan.of(state, int(id)) if GameState.is_whole_count(id) else null
 	if loan == null:
 		return Msg.make("order.refused.no_such_loan", {"loan": str(id)})
 	if BattleOrders.available_gold(state) < loan.owed():

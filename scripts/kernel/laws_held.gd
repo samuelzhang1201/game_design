@@ -5,6 +5,11 @@ extends StateRecord
 ## default (LawSystem.value). A StateRecord (docs/architecture/KERNEL_INTERNALS.md §4); its row in
 ## the save is the laws themselves, by code.
 
+## What a scope key begins with; the code of the place or unit follows.
+const PROVINCE_PREFIX := "province:"
+const TOWN_PREFIX := "town:"
+const UNIT_PREFIX := "unit:"
+
 const ALWAYS: Array[String] = ["laws"]
 
 var laws: Dictionary[String, LawVersion] = {}

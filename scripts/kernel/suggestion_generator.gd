@@ -129,7 +129,7 @@ func _law_sug(state: GameState, seat: String, law: String, step: int, value: Str
 		to = d.nearest(int(now) + step)
 	if to == now:
 		return []
-	return [_sug(seat, ActionRequest.make(LawSystem.ACTION, {"law": law, "value": to}), pitch_key)]
+	return [_sug(seat, ActionRequest.make(CourierOrder.Decree.ACTION, {"law": law, "value": to}), pitch_key)]
 
 ## A suggestion; its tradeoff is the pitch's line order.tradeoff.<pitch_key>, with `said` for its params.
 func _sug(seat: String, req: ActionRequest, pitch_key: String, said: Dictionary = {}) -> Dictionary:

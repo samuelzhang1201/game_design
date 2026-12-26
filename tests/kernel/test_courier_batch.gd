@@ -87,7 +87,7 @@ func test_the_march_batch_is_one_courier_one_fee() -> void:
 	var reg_at := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
 	assert_eq(c.aim(), reg_at, "he rides for the regiment")
 	assert_almost_eq(before - float(s.metrics["treasury"]),
-		own_costs + float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)), 0.001, "one fee")
+		own_costs + float(CourierSystem.fee_gold(repo, CourierKind.ORDINARY)), 0.001, "one fee")
 	assert_eq(int(SupplyLines.line(s, code).order_id), c.id, "the line waits on his id")
 	assert_eq(String(SupplyLines.line(s, code).state), SupplyLines.ORDERED)
 	assert_eq(CourierSystem.pending_for(s, code), c, "he is the march's courier")

@@ -93,7 +93,7 @@ func test_king_report_courier_tracks_king_and_survives_save_restore() -> void:
 	var report := CourierSystem.dispatch_king_report(repo, state, battle_id, KingReport.new(),
 		{"battle_id": battle_id, "place_x_m": battle_place.x, "place_y_m": battle_place.y})
 	assert_eq(report.at(), battle_place)
-	assert_eq(report.kind, CourierSystem.KING_REPORT)
+	assert_eq(report.kind, CourierKind.KING_REPORT)
 	var first_route: Array = report.path.duplicate(true)
 	CourierSystem.ride_day(repo, state)
 	assert_gt(state.couriers.size(), 0)
@@ -367,7 +367,7 @@ func test_order_courier_starts_at_the_saved_king_position() -> void:
 		if ArmyRoute.base_pace_km(repo, row) > 0 and not row.is_naval:
 			regiment = row.regiment_code
 			break
-	var courier := CourierSystem.dispatch(repo, state, CourierSystem.ORDINARY, regiment,
+	var courier := CourierSystem.dispatch(repo, state, CourierKind.ORDINARY, regiment,
 		CourierOrder.new("ARMY_GARRISON"))
 	assert_eq(courier.at(), current,
 		"the dispatch snapshots the king's actual position")

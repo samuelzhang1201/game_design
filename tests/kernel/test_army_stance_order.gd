@@ -61,7 +61,7 @@ func test_the_chest_must_pay_the_courier() -> void:
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var req := _stance(_mine(), "hold")
-	var needs := OrderCost.gold_of(repo, "ARMY_STANCE") + float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
+	var needs := OrderCost.gold_of(repo, "ARMY_STANCE") + float(CourierSystem.fee_gold(repo, CourierKind.ORDINARY))
 	s.metrics["treasury"] = needs - 0.5
 	assert_eq(Msg.key_of(actions.validate(req, s)), "order.refused.courier_fee")
 	s.metrics["treasury"] = needs

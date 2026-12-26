@@ -43,7 +43,7 @@ func _capital_px() -> Vector2:
 func test_a_courier_rides_from_the_capital_to_the_regiment() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _marcher()
-	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
+	var c := CourierSystem.dispatch(repo, s, CourierKind.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
 	var home := MapCoords.pack_to_metres(repo, _capital_px())
 	assert_eq(c.at(), home, "he sets out from the capital")
 	var at := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
@@ -58,7 +58,7 @@ func test_a_courier_rides_from_the_capital_to_the_regiment() -> void:
 
 func test_most_of_the_way_is_on_the_roads() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, _marcher(), CourierOrder.new("ARMY_GARRISON"))
+	var c := CourierSystem.dispatch(repo, s, CourierKind.ORDINARY, _marcher(), CourierOrder.new("ARMY_GARRISON"))
 	var kinds: Dictionary = {}
 	for p: Array in c.path:
 		kinds[String(p[2])] = true
@@ -93,16 +93,16 @@ func test_need_along_a_path_by_hand() -> void:
 	var path := [[100000, 0, "road"], [200000, 0, "offroad"]]
 	assert_eq(CourierSystem.need_along(repo, s, Vector2i(0, 0), path, 10), 300000)
 	# 160 km a day at 1000‰: 300,000 / 160,000 -> 2 days, rounded up.
-	assert_eq(CourierSystem.days_for(repo, CourierSystem.ORDINARY, 300000), 2)
-	assert_eq(CourierSystem.days_for(repo, CourierSystem.ORDINARY, 0), 1, "never less than a day")
-	assert_eq(CourierSystem.days_for(repo, CourierSystem.SECRET, 300000), 3, "750‰: 120 km a day")
+	assert_eq(CourierSystem.days_for(repo, CourierKind.ORDINARY, 300000), 2)
+	assert_eq(CourierSystem.days_for(repo, CourierKind.ORDINARY, 0), 1, "never less than a day")
+	assert_eq(CourierSystem.days_for(repo, CourierKind.SECRET, 300000), 3, "750‰: 120 km a day")
 
 
 func test_the_estimate_is_the_dispatched_couriers() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _marcher()
-	var eta := CourierSystem.eta_days(repo, s, CourierSystem.ORDINARY, code)
-	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
+	var eta := CourierSystem.eta_days(repo, s, CourierKind.ORDINARY, code)
+	var c := CourierSystem.dispatch(repo, s, CourierKind.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
 	assert_eq(CourierSystem.days_left(repo, s, c), eta)
 	assert_gt(eta, 0)
 
@@ -117,7 +117,7 @@ func test_a_fleet_takes_no_courier() -> void:
 ## "Across country" while he sits in the capital.
 func test_his_road_does_not_begin_where_he_stands() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, _marcher(), CourierOrder.new("ARMY_GARRISON"))
+	var c := CourierSystem.dispatch(repo, s, CourierKind.ORDINARY, _marcher(), CourierOrder.new("ARMY_GARRISON"))
 	var first: Array = c.path[0]
 	assert_ne(Vector2i(int(first[0]), int(first[1])), c.at(),
 		"no zero-length first leg")

@@ -62,7 +62,7 @@ func test_the_arrival_is_the_ride_and_the_march_at_the_loads_pace() -> void:
 	for row: MarchLoad in rows:
 		assert_eq(row.arrive, CourierSystem.arrival_days(repo, s, code, to, Vector2(-1, -1), -1, [],
 			row.days))
-		assert_eq(row.arrive - row.march, CourierSystem.eta_days(repo, s, CourierSystem.ORDINARY, code),
+		assert_eq(row.arrive - row.march, CourierSystem.eta_days(repo, s, CourierKind.ORDINARY, code),
 			"the ride, then the march")
 	assert_gte((rows.back() as MarchLoad).march, rows[0].march, "the heaviest train is never the quicker")
 

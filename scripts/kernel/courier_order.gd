@@ -41,13 +41,13 @@ static func of_row(row: Dictionary) -> CourierOrder:
 			order = UnitWarrant.new()
 		"ARMY_TASK":
 			order = AreaWarrant.new()
-		LawSystem.ACTION:
+		Decree.ACTION:
 			order = Decree.new()
-		HouseSummons.ACTION:
+		Summons.ACTION:
 			order = Summons.new()
 		"KING_REPORT":
 			order = Report.new()
-		PrisonerCommunications.ACTION:
+		Letter.ACTION:
 			order = Letter.new()
 		_:
 			order = CourierOrder.new()
@@ -231,6 +231,7 @@ class AreaWarrant:
 ## LAW_SET: the value a law has now, for the place or unit `scope_key`.
 class Decree:
 	extends CourierOrder
+	const ACTION := "LAW_SET"
 	const WHAT: Array[String] = ["action_code", "law", "value", "decree_id", "scope_key"]
 	var law := ""
 	var value := ""
@@ -238,7 +239,7 @@ class Decree:
 	var scope_key := ""
 
 	func _init(p_law := "", p_value := "", p_decree_id := 0, p_scope_key := "") -> void:
-		super(LawSystem.ACTION)
+		super(ACTION)
 		law = p_law
 		value = p_value
 		decree_id = p_decree_id
@@ -254,11 +255,12 @@ class Decree:
 ## HOUSE_SUMMON: the house called on. What it is asked for stands in the house's own record.
 class Summons:
 	extends CourierOrder
+	const ACTION := "HOUSE_SUMMON"
 	const WHOM: Array[String] = ["action_code", "house"]
 	var house := ""
 
 	func _init(p_house := "") -> void:
-		super(HouseSummons.ACTION)
+		super(ACTION)
 		house = p_house
 
 	func _always() -> Array[String]:
@@ -300,6 +302,9 @@ class Report:
 ## court it is for or from.
 class Letter:
 	extends CourierOrder
+	const ACTION := "PRISONER_LETTER"
+	## The phases that ride to the king.
+	const HOMEWARD: Array[String] = ["response", "offer_failure", "receipt"]
 	const ABOUT: Array[String] = ["action_code", "proposal_id", "phase"]
 	const SOMETIMES: Array[String] = ["realm"]
 	var proposal_id := ""
@@ -307,7 +312,7 @@ class Letter:
 	var realm := ""
 
 	func _init(p_proposal_id := "", p_phase := "", p_realm := "") -> void:
-		super(PrisonerCommunications.ACTION)
+		super(ACTION)
 		proposal_id = p_proposal_id
 		phase = p_phase
 		realm = p_realm
@@ -323,4 +328,4 @@ class Letter:
 
 	## Whether it rides to the king.
 	func is_homeward() -> bool:
-		return phase in PrisonerCommunications.HOMEWARD
+		return phase in HOMEWARD

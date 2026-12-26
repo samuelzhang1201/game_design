@@ -132,7 +132,7 @@ func test_the_summons_rides_and_is_answered_on_arrival() -> void:
 	assert_eq(sys.validate(req, s), Msg.ok())
 	var gold: float = s.metrics["treasury"]
 	sys.execute(req, s)
-	assert_eq(s.metrics["treasury"], gold - float(CourierSystem.fee_gold(data, CourierSystem.ORDINARY)))
+	assert_eq(s.metrics["treasury"], gold - float(CourierSystem.fee_gold(data, CourierKind.ORDINARY)))
 	assert_eq(s.couriers.size(), 1)
 	assert_eq(s.couriers[0].target, "")
 	assert_eq(s.houses["Harrow"].summons.answer, "")

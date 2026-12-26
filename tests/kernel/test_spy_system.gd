@@ -207,7 +207,7 @@ func test_send_ride_arrive_file() -> void:
 func test_a_thin_chest_cannot_send_a_spy() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var f := _foreign_manor(s)
-	s.metrics["treasury"] = float(CourierSystem.fee_gold(repo, CourierSystem.SPY)) - 0.5
+	s.metrics["treasury"] = float(CourierSystem.fee_gold(repo, CourierKind.SPY)) - 0.5
 	assert_ne(ActionSystem.new(repo).validate(ActionRequest.make("SPY_SEND", {"x": _at(f).x, "y": _at(f).y}), s), Msg.ok())
 
 

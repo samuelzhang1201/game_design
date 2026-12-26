@@ -11,11 +11,6 @@ extends RefCounted
 ## each place or unit follows), `law_cooldown`. A place with no entry follows
 ## the law's default.
 
-## The scope key of a province's entry in `law_in_force`.
-const PROVINCE_PREFIX := "province:"
-const TOWN_PREFIX := "town:"
-const UNIT_PREFIX := "unit:"
-
 
 ## Whether a decree may be sent. The laws screen words a refusal by its `key` (locale
 ## law.refusal_<key>): unchanged | cooldown | gold | no_recipient | honour_bound | invalid, "" when
@@ -145,11 +140,11 @@ static func commit_scopes(state: GameState, candidate: GameState) -> void:
 ## Organization changes inherit delivered law versions without issuing a
 ## new decree or replaying its effects. Every child's entry is independent.
 static func inherit_unit_scopes(state: GameState, source: String, children: Array) -> void:
-	var key := UNIT_PREFIX + source
+	var key := LawsHeld.UNIT_PREFIX + source
 	if not state.law_in_force.has(key):
 		return
 	for child: String in children:
-		state.law_in_force[UNIT_PREFIX + child] = state.law_in_force[key].clone()
+		state.law_in_force[LawsHeld.UNIT_PREFIX + child] = state.law_in_force[key].clone()
 
 ## The three laws that mirror a realm-wide metric: law -> metric key. The
 ## metric is the law's initial value and its display mirror.
@@ -201,7 +196,7 @@ static func value(repo: DataRepository, state: GameState, law: String, scope_cod
 		return metric_value(law, state, "")
 	var entry: LawVersion = null
 	if not d.for_camps:
-		entry = LawsHeld.at(state, PROVINCE_PREFIX + scope_code, law)
+		entry = LawsHeld.at(state, LawsHeld.PROVINCE_PREFIX + scope_code, law)
 	else:
 		# A unit camped by a held town follows the newer of the town's entry
 		# and its own (a newer decree it carried in is not forgotten); one
@@ -267,10 +262,10 @@ static func prisoner_refusal(repo: DataRepository, state: GameState, batch: Pris
 ## entry with the HIGHER decree_id of the town's and its own (the town's on a
 ## tie); its own alone out of camp. Null for neither.
 static func _camp_read(state: GameState, town: String, code: String, law: String) -> LawVersion:
-	var own := LawsHeld.at(state, UNIT_PREFIX + code, law)
+	var own := LawsHeld.at(state, LawsHeld.UNIT_PREFIX + code, law)
 	if town == "":
 		return own
-	var camp := LawsHeld.at(state, TOWN_PREFIX + town, law)
+	var camp := LawsHeld.at(state, LawsHeld.TOWN_PREFIX + town, law)
 	if camp == null or (own != null and own.decree_id > camp.decree_id):
 		return own
 	return camp
@@ -285,8 +280,8 @@ static func _take_camp(repo: DataRepository, state: GameState, code: String, tow
 		if not repo.laws[law].for_camps:
 			continue
 		var read := _camp_read(state, town, code, law)
-		if read != null and not read.same_as(LawsHeld.at(state, UNIT_PREFIX + code, law)):
-			LawsHeld.follow(state, UNIT_PREFIX + code, law, read.clone())
+		if read != null and not read.same_as(LawsHeld.at(state, LawsHeld.UNIT_PREFIX + code, law)):
+			LawsHeld.follow(state, LawsHeld.UNIT_PREFIX + code, law, read.clone())
 
 
 ## A unit has settled into a camp (ArmyGround.settle, take_seat): it takes,
@@ -341,11 +336,11 @@ static func reconcile(repo: DataRepository, state: GameState) -> void:
 	keys.sort()
 	for k in keys:
 		var key := String(k)
-		if key.begins_with(PROVINCE_PREFIX):
-			if MapOwnership.owner_of(repo, state, key.trim_prefix(PROVINCE_PREFIX)) != realm:
+		if key.begins_with(LawsHeld.PROVINCE_PREFIX):
+			if MapOwnership.owner_of(repo, state, key.trim_prefix(LawsHeld.PROVINCE_PREFIX)) != realm:
 				state.law_in_force.erase(key)
-		elif key.begins_with(TOWN_PREFIX):
-			var town := key.trim_prefix(TOWN_PREFIX)
+		elif key.begins_with(LawsHeld.TOWN_PREFIX):
+			var town := key.trim_prefix(LawsHeld.TOWN_PREFIX)
 			if camped.has(town):
 				continue
 			var codes := state.regiments.keys()
@@ -355,8 +350,8 @@ static func reconcile(repo: DataRepository, state: GameState) -> void:
 						and _realm_land(repo, state, String(c)):
 					_take_camp(repo, state, String(c), town)
 			state.law_in_force.erase(key)
-		elif key.begins_with(UNIT_PREFIX):
-			if not _realm_land(repo, state, key.trim_prefix(UNIT_PREFIX)):
+		elif key.begins_with(LawsHeld.UNIT_PREFIX):
+			if not _realm_land(repo, state, key.trim_prefix(LawsHeld.UNIT_PREFIX)):
 				state.law_in_force.erase(key)
 
 
@@ -417,17 +412,13 @@ static func seed(repo: DataRepository, state: GameState) -> void:
 		for law in repo.laws:
 			if not repo.laws[law].for_camps:
 				entry[law] = LawVersion.new(state.law_decree[law].value)
-		state.law_in_force[PROVINCE_PREFIX + code] = LawsHeld.new(entry)
+		state.law_in_force[LawsHeld.PROVINCE_PREFIX + code] = LawsHeld.new(entry)
 
 ## Seed only a state that has no laws yet (the kernel's load_campaign: a save from
 ## before the laws; its decreed values come from the metrics).
 static func ensure(repo: DataRepository, state: GameState) -> void:
 	if state.law_decree.is_empty():
 		LawSystem.seed(repo, state)
-
-
-## The order that decrees a law.
-const ACTION := "LAW_SET"
 
 
 ## A value as the law's String: a whole number (or a float that is one) its
@@ -473,21 +464,21 @@ static func _town_px(repo: DataRepository, town: String) -> Vector2:
 ## A courier's or a recipient's place in words: `province:<code>` the
 ## province's name, `town:<code>` the town's, a unit code the unit's label.
 static func place_label(repo: DataRepository, state: GameState, target: String) -> String:
-	if target.begins_with(PROVINCE_PREFIX):
-		var pcode := target.trim_prefix(PROVINCE_PREFIX)
+	if target.begins_with(LawsHeld.PROVINCE_PREFIX):
+		var pcode := target.trim_prefix(LawsHeld.PROVINCE_PREFIX)
 		return repo.province_label(pcode)
-	if target.begins_with(TOWN_PREFIX):
-		var town := target.trim_prefix(TOWN_PREFIX)
+	if target.begins_with(LawsHeld.TOWN_PREFIX):
+		var town := target.trim_prefix(LawsHeld.TOWN_PREFIX)
 		return repo.burg_label(town)
-	var code := target.trim_prefix(UNIT_PREFIX)
+	var code := target.trim_prefix(LawsHeld.UNIT_PREFIX)
 	return Units.label_of(repo, code, state, code)
 
 
 ## A place courier's end point in pack px (where his road was set to end).
 static func place_px(repo: DataRepository, target: String) -> Vector2:
-	if target.begins_with(PROVINCE_PREFIX):
-		return province_px(repo, target.trim_prefix(PROVINCE_PREFIX))
-	return _town_px(repo, target.trim_prefix(TOWN_PREFIX))
+	if target.begins_with(LawsHeld.PROVINCE_PREFIX):
+		return province_px(repo, target.trim_prefix(LawsHeld.PROVINCE_PREFIX))
+	return _town_px(repo, target.trim_prefix(LawsHeld.TOWN_PREFIX))
 
 
 ## Whether a held town has a camp: a land unit of the realm camped by it.
@@ -513,8 +504,8 @@ static func recipients(repo: DataRepository, state: GameState, law: String, only
 	var realm := repo.resolve_realm("player_realm")
 	if not d.for_camps:
 		for code: String in MapOwnership.provinces_of(repo, state, realm):
-			out.append({"scope_key": PROVINCE_PREFIX + code, "kind": "province",
-				"target": PROVINCE_PREFIX + code, "to_px": province_px(repo, code)})
+			out.append({"scope_key": LawsHeld.PROVINCE_PREFIX + code, "kind": "province",
+				"target": LawsHeld.PROVINCE_PREFIX + code, "to_px": province_px(repo, code)})
 	else:
 		var towns := {}
 		for r: Unit in MapRegiments.regiments_of(repo, realm, state):
@@ -525,10 +516,10 @@ static func recipients(repo: DataRepository, state: GameState, law: String, only
 			if town != "":
 				towns[town] = true
 			else:
-				out.append({"scope_key": UNIT_PREFIX + code, "kind": "unit", "target": code,
+				out.append({"scope_key": LawsHeld.UNIT_PREFIX + code, "kind": "unit", "target": code,
 					"to_px": ArmyRoute.position_of(repo, state, r)})
 		for town: String in towns:
-			out.append({"scope_key": TOWN_PREFIX + town, "kind": "town", "target": TOWN_PREFIX + town,
+			out.append({"scope_key": LawsHeld.TOWN_PREFIX + town, "kind": "town", "target": LawsHeld.TOWN_PREFIX + town,
 				"to_px": _town_px(repo, town)})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["scope_key"]) < String(b["scope_key"]))
 	if only_missing:
@@ -559,8 +550,8 @@ static func _ops_gold(ops: String) -> int:
 static func order_gold(repo: DataRepository, law: String, resend := false) -> int:
 	var d := def(repo, law)
 	if resend:
-		return int(OrderCost.gold_of(repo, ACTION))
-	return int(OrderCost.gold_of(repo, ACTION)) + (d.gold_cost + _ops_gold(d.cost_ops) if d != null else 0)
+		return int(OrderCost.gold_of(repo, CourierOrder.Decree.ACTION))
+	return int(OrderCost.gold_of(repo, CourierOrder.Decree.ACTION)) + (d.gold_cost + _ops_gold(d.cost_ops) if d != null else 0)
 
 
 ## Whether a decree of `value` would re-send the standing decree.
@@ -596,7 +587,7 @@ static func refusal_of(repo: DataRepository, state: GameState, law: String, val:
 	if n == 0:
 		return Refusal.make(Msg.make("order.refused.law_no_recipient"), "no_recipient")
 	var none := Refusal.new()
-	none.price = order_gold(repo, law, resend) + n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)
+	none.price = order_gold(repo, law, resend) + n * CourierSystem.fee_gold(repo, CourierKind.ORDINARY)
 	if float(state.metrics.get("treasury", 0.0)) < float(none.price):
 		return Refusal.make(Msg.make("order.refused.law_no_gold"), "gold")
 	return none
@@ -620,10 +611,10 @@ static func preview(repo: DataRepository, state: GameState, law: String, val: St
 	var resend := _resend(repo, state, law, val)
 	var to := recipients(repo, state, law, resend)
 	quote.couriers = to.size()
-	quote.fee = to.size() * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)
+	quote.fee = to.size() * CourierSystem.fee_gold(repo, CourierKind.ORDINARY)
 	quote.gold = order_gold(repo, law, resend)
 	for r: Dictionary in to:
-		quote.max_days = maxi(quote.max_days, CourierSystem.eta_days_to(repo, state, CourierSystem.ORDINARY, r["to_px"]))
+		quote.max_days = maxi(quote.max_days, CourierSystem.eta_days_to(repo, state, CourierKind.ORDINARY, r["to_px"]))
 	return quote
 
 
@@ -661,9 +652,9 @@ static func decree(repo: DataRepository, state: GameState, law: String, val: Str
 	for r: Dictionary in to:
 		var order := CourierOrder.Decree.new(law, val, id, String(r["scope_key"]))
 		if String(r["kind"]) == "unit":
-			sent.append(CourierSystem.dispatch(repo, state, CourierSystem.ORDINARY, String(r["target"]), order))
+			sent.append(CourierSystem.dispatch(repo, state, CourierKind.ORDINARY, String(r["target"]), order))
 		else:
-			sent.append(CourierSystem.dispatch_to(repo, state, CourierSystem.ORDINARY, String(r["target"]),
+			sent.append(CourierSystem.dispatch_to(repo, state, CourierKind.ORDINARY, String(r["target"]),
 				order, r["to_px"]))
 	# the chancery's letter, at once: how many ride and the longest ride
 	if not sent.is_empty():
@@ -745,15 +736,15 @@ static func deliver(repo: DataRepository, state: GameState, c: Courier) -> Dicti
 	var key := order.scope_key
 	var law := order.law
 	var ev := CourierSystem.event_of("delivered", c)
-	if key.begins_with(PROVINCE_PREFIX):
-		if MapOwnership.owner_of(repo, state, key.trim_prefix(PROVINCE_PREFIX)) != repo.resolve_realm("player_realm"):
+	if key.begins_with(LawsHeld.PROVINCE_PREFIX):
+		if MapOwnership.owner_of(repo, state, key.trim_prefix(LawsHeld.PROVINCE_PREFIX)) != repo.resolve_realm("player_realm"):
 			ev["type"] = "lost"
 			return ev
-		if FactionSystem.lays_aside(repo, state, key.trim_prefix(PROVINCE_PREFIX)):
+		if FactionSystem.lays_aside(repo, state, key.trim_prefix(LawsHeld.PROVINCE_PREFIX)):
 			ev["type"] = "laid_aside"
 			return ev
-	elif key.begins_with(TOWN_PREFIX):
-		if not has_camp(repo, state, key.trim_prefix(TOWN_PREFIX)):
+	elif key.begins_with(LawsHeld.TOWN_PREFIX):
+		if not has_camp(repo, state, key.trim_prefix(LawsHeld.TOWN_PREFIX)):
 			ev["type"] = "lost"
 			return ev
 	var version := LawVersion.new(order.value, order.decree_id)
@@ -762,13 +753,13 @@ static func deliver(repo: DataRepository, state: GameState, c: Courier) -> Dicti
 		ev["type"] = "stale"
 		return ev
 	# what the province followed until now (its entry, else the default)
-	var before := LawSystem.value(repo, state, law, key.trim_prefix(PROVINCE_PREFIX)) \
-		if key.begins_with(PROVINCE_PREFIX) else ""
+	var before := LawSystem.value(repo, state, law, key.trim_prefix(LawsHeld.PROVINCE_PREFIX)) \
+		if key.begins_with(LawsHeld.PROVINCE_PREFIX) else ""
 	LawsHeld.follow(state, key, law, version)
 	# the one-shots: paid here, once, only on a real change of value
-	if key.begins_with(PROVINCE_PREFIX):
+	if key.begins_with(LawsHeld.PROVINCE_PREFIX):
 		LawEffects.apply_lines(repo, state, LawEffects.once_lines(repo, state, law, before, version.value,
-			key.trim_prefix(PROVINCE_PREFIX)))
+			key.trim_prefix(LawsHeld.PROVINCE_PREFIX)))
 	return ev
 
 
@@ -816,7 +807,7 @@ static func untold(repo: DataRepository, state: GameState, law: String) -> Array
 
 ## Whether the scope `key` is a province whose house lays the king's decrees aside.
 static func __lays_aside(repo: DataRepository, state: GameState, key: String) -> bool:
-	return key.begins_with(PROVINCE_PREFIX) and FactionSystem.lays_aside(repo, state, key.trim_prefix(PROVINCE_PREFIX))
+	return key.begins_with(LawsHeld.PROVINCE_PREFIX) and FactionSystem.lays_aside(repo, state, key.trim_prefix(LawsHeld.PROVINCE_PREFIX))
 
 
 ## The places a courier of the standing decree of `law` set out for (an
@@ -868,8 +859,8 @@ static func _tally(repo: DataRepository, state: GameState, law: String) -> Reach
 		var kind := String(r["kind"])
 		var entry := LawsHeld.at(state, key, law)
 		var told := id == 0 or (entry != null and entry.decree_id >= id) \
-				or (kind == "town" and _camp_told(state, key.trim_prefix(TOWN_PREFIX),
-					campers.get(key.trim_prefix(TOWN_PREFIX), []), law, id))
+				or (kind == "town" and _camp_told(state, key.trim_prefix(LawsHeld.TOWN_PREFIX),
+					campers.get(key.trim_prefix(LawsHeld.TOWN_PREFIX), []), law, id))
 		out.count(kind, told)
 		if told:
 			continue

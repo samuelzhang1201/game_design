@@ -349,7 +349,7 @@ func __be_hard() -> void:
 func __decree(law: String, value: String) -> void:
 	if LawSystem.decreed(repo, __state(), law) == value or __state().tick < int(__state().law_cooldown.get(law, 0)):
 		return
-	__order(ActionRequest.make(LawSystem.ACTION, {"law": law, "value": value}))
+	__order(ActionRequest.make(CourierOrder.Decree.ACTION, {"law": law, "value": value}))
 
 
 # ---- his wars ----------------------------------------------------------
@@ -527,7 +527,7 @@ func __summon() -> void:
 		var last := HouseBook.of(__state(), family).summons
 		if last != null and __state().absolute_day() - last.sent_day <= int(repo.bal("summons_cooldown_days")):
 			continue
-		var call_up := ActionRequest.make(HouseSummons.ACTION, {"house": family})
+		var call_up := ActionRequest.make(CourierOrder.Summons.ACTION, {"house": family})
 		if __may(call_up):
 			__order(call_up)
 

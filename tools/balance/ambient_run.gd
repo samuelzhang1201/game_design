@@ -85,7 +85,7 @@ func play(seed_value: int) -> Dictionary:
 		quiet = 0 if spoke else quiet + 1
 		out["longest_quiet"] = maxi(int(out["longest_quiet"]), quiet)
 		if with_orders and month in ORDER_MONTHS:
-			player.run(&"try_execute", [ActionRequest.make(LawSystem.ACTION, {"law": "tariff_rate",
+			player.run(&"try_execute", [ActionRequest.make(CourierOrder.Decree.ACTION, {"law": "tariff_rate",
 				"value": str(4 + ORDER_MONTHS.find(month))})])
 			player.run(&"try_execute", [ActionRequest.make("BUILD_ECONOMIC", {"project": "road"})])
 	out["finished"] = true
