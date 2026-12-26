@@ -11896,19 +11896,19 @@ msgid "data.ledger_action.builds.governor_set.0.label"
 msgstr "交给"
 
 msgid "data.ledger_action.civil_goods.goods_buy.0.label"
-msgstr "买入 {gold} 金的民用物资"
+msgstr "为王室买入 {gold} 金的民用物资"
 
 msgid "data.ledger_action.civil_goods.goods_give.0.label"
-msgstr "把你自己 {gold} 金的民用物资分给百姓"
+msgstr "把{house}家族的 {gold} 金民用物资分给百姓"
 
 msgid "data.ledger_action.civil_goods.goods_sell.0.label"
-msgstr "卖出 {gold} 金的民用物资"
+msgstr "卖出王室的 {gold} 金民用物资"
 
 msgid "data.ledger_action.civil_goods.goods_sell.1.label"
-msgstr "卖出 {gold} 金的民用物资"
+msgstr "卖出王室的 {gold} 金民用物资"
 
 msgid "data.ledger_action.civil_goods.goods_sell.2.label"
-msgstr "卖出你自己 {gold} 金的民用物资"
+msgstr "卖出{house}家族的 {gold} 金民用物资"
 
 msgid "data.ledger_action.converts_out.governor_set.0.label"
 msgstr "交给"
@@ -11944,10 +11944,10 @@ msgid "data.ledger_action.manor.manor_focus.0.label"
 msgstr "在地图上显示以便更改产业…"
 
 msgid "data.ledger_action.market.goods_buy.0.label"
-msgstr "在此买入 {gold} 金的民用物资"
+msgstr "在此为王室买入 {gold} 金的民用物资"
 
 msgid "data.ledger_action.market.goods_buy.1.label"
-msgstr "在此买入 {gold} 金的战略物资"
+msgstr "在此为王室买入 {gold} 金的战略物资"
 
 msgid "data.ledger_action.province.spy_send.0.label"
 msgstr "在地图上显示以便派出密探…"
@@ -11962,10 +11962,10 @@ msgid "data.ledger_action.routes.ledger_audit.0.label"
 msgstr "查贸易过路税的账"
 
 msgid "data.ledger_action.strategic_goods.goods_buy.0.label"
-msgstr "买入 {gold} 金的战略物资"
+msgstr "为王室买入 {gold} 金的战略物资"
 
 msgid "data.ledger_action.strategic_goods.goods_sell.0.label"
-msgstr "卖出 {gold} 金的战略物资"
+msgstr "卖出王室的 {gold} 金战略物资"
 
 msgid "data.ledger_action.supplies_out.governor_set.0.label"
 msgstr "交给"
@@ -11974,13 +11974,13 @@ msgid "data.ledger_action.supplies_out.ledger_audit.0.label"
 msgstr "查补给线的账"
 
 msgid "data.ledger_action.town.goods_give.0.label"
-msgstr "把你自己 {gold} 金的民用物资送进它的军需仓"
+msgstr "把{house}家族的 {gold} 金民用物资送进{town}的军需仓"
 
 msgid "data.ledger_action.town.spy_send.0.label"
 msgstr "在地图上显示以便派出密探…"
 
 msgid "data.ledger_action.trade_gold.goods_buy.0.label"
-msgstr "买入 {gold} 金的民用物资"
+msgstr "为王室买入 {gold} 金的民用物资"
 
 msgid "data.ledger_action.trade_route.trade_route_set.0.hint"
 msgstr "停收这条商路的过路税。该国邦交下降，行会会长对王室的好感也降低。"
@@ -17565,7 +17565,7 @@ msgid "order.refused.goods_no_gold_market"
 msgstr "在{market}的市场付不起 {gold} 金的{pool}物资（{price} 金）"
 
 msgid "order.refused.goods_stock_low"
-msgstr "{pool}物资储备只有价值 {have} 金的货物"
+msgstr "王室的{pool}物资储备只有价值 {have} 金的货物"
 
 msgid "order.refused.governor_not_councillor"
 msgstr "只有议会大臣才能掌管{flow}"
@@ -17646,7 +17646,7 @@ msgid "order.refused.loan_short"
 msgstr "偿还此借款需 {gold} 金，超过国库所有"
 
 msgid "order.refused.lord_goods_low"
-msgstr "你自己的仓里只有 {have} 金的{pool}物资"
+msgstr "{house}家族的仓里只有 {have} 金的{pool}物资"
 
 msgid "order.refused.manor_abroad_not_touching"
 msgstr "{Manor}位于境外，且不与王国边境相接"

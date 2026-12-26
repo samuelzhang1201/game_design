@@ -32,8 +32,9 @@ static func refusal(repo: DataRepository, state: GameState, req: ActionRequest) 
 static func refused_amount(repo: DataRepository, state: GameState, metric: String, pool: String, gold: int) -> Dictionary:
 	var have := int(state.metrics[metric])
 	if have < gold:
-		return Msg.make("order.refused.lord_goods_low" if metric.begins_with("lord_") else "order.refused.goods_stock_low",
-			{"pool": pool, "have": have})
+		if metric.begins_with("lord_"):
+			return Msg.make("order.refused.lord_goods_low", {"house": MapManors.crown(state), "pool": pool, "have": have})
+		return Msg.make("order.refused.goods_stock_low", {"pool": pool, "have": have})
 	return GoodsFactor.refusal(repo, state, pool, gold)
 
 

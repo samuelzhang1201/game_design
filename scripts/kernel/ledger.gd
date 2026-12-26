@@ -566,13 +566,15 @@ static func actions_for(repo: DataRepository, node_id: String, state: GameState 
 	return out
 
 
-## An order's line in the menu, as a message: a sale's with what it brings today.
+## An order's line in the menu, as a message: whose goods it moves, by the name of the king's house where
+## they are his, and a sale's with what it brings today.
 static func line_of(repo: DataRepository, state: GameState, order: LedgerOrder, node_id: String) -> Variant:
+	var names := {"house": MapManors.crown(state)}
 	if order.action_code != "GOODS_SELL":
-		return order.line_on(repo, node_id)
+		return order.line_on(repo, node_id, names)
 	var request := ActionRequest.make(order.action_code, order.params_on(node_id))
 	var paid := ActionValidators.goods_trade_gold(repo, request, state) - int(OrderCost.gold_of(repo, order.action_code))
-	return order.line_on(repo, node_id, maxi(paid, 0))
+	return order.line_on(repo, node_id, names, maxi(paid, 0))
 
 
 ## What an order's line is explained by, as a message: a sale's by the factor's price and why it is low,

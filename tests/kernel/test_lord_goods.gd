@@ -92,6 +92,22 @@ func test_the_ledger_offers_all_three() -> void:
 			assert_true(sys.execute(ActionRequest.make(row.action_code, row.params_on(node)), s.copy()).ok)
 
 
+## The king is the crown and a lord: a line says whose goods it moves, and to which town.
+func test_a_line_names_whose_goods_they_are() -> void:
+	var house := "House %s's" % MapManors.crown(s)
+	var depot := TownStores.depot(data, s)
+	for node: String in ["type:civil_goods", "type:strategic_goods", "town:" + depot]:
+		for row: LedgerOrder in Ledger.actions_for(data, node, s):
+			if not row.action_code.begins_with("GOODS_"):
+				continue
+			var text := Words.text(data, s, Ledger.line_of(data, s, row, node))
+			var his := row.action_code == "GOODS_GIVE" or row.params.contains("from=lord")
+			assert_string_contains(text, house if his else "the crown")
+			assert_false(text.contains("{"), text)
+			if row.params.contains("to=town"):
+				assert_string_contains(text, data.burg_label(depot))
+
+
 func test_the_council_proposes_them() -> void:
 	s.metrics["grain"] = 0.0
 	var gen := SuggestionGenerator.new(data, sys)
