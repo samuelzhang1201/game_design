@@ -519,6 +519,29 @@ func test_pause_menu_opens_via_signal_and_restart_returns_to_menu() -> void:
 	assert_eq(r.state, GameShell.State.MENU)
 	assert_null(session.kernel.state)
 
+## The council's help: a row of the pause menu that belongs to the reign, and not to the player's
+## settings.
+func test_the_pause_menu_keeps_the_council_proposing() -> void:
+	var r := _root()
+	await wait_process_frames(2)
+	assert_null((r.current_screen as MainMenu).find_child("CouncilHelp", true, false), "there is no reign on the title")
+	r.current_screen.start_requested.emit()
+	await wait_process_frames(2)
+	session.menu_requested.emit()
+	var row := _menu_btn(r, "CouncilHelp")
+	assert_eq(row.text, "Council proposes orders: first year")
+	row.pressed.emit()
+	await wait_process_frames(2)
+	assert_eq(session.kernel.state.council_phase_kept, CouncilPhase.GUIDED)
+	assert_eq(row.text, "Council proposes orders: always")
+	TranslationServer.set_locale("zh")
+	await wait_process_frames(2)
+	assert_eq(row.text, "大臣代拟命令：一直")
+	TranslationServer.set_locale("en")
+	row.pressed.emit()
+	await wait_process_frames(2)
+	assert_eq(session.kernel.state.council_phase_kept, "")
+
 ## Save from the pause menu, restart, load: the loaded campaign resumes at
 ## court (no pending event) with the saved tick intact.
 func test_pause_menu_save_then_load_resumes_at_court() -> void:

@@ -93,6 +93,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | Letters | `mark_missive_read(id)`, `mark_missives_seen(id := -1)` | — / whether any was unseen |
 | | a letter's offered orders (`Missive.orders`): read with `MissiveBoard.orders_of`, each an `OrderOffer` checked against the state now, as a card's are; a button sends its `request` by `try_execute` | — |
 | Council | `mark_matters_heard(ids, all := false)` | — ; the ministers `ids`, or with `all` the whole council, have been heard on the month's matters (`state.heard_ids`, `heard_all`; a month's close clears them) |
+| | `keep_council_phase(phase)` | whether anything changed; the phase of the council's help the king keeps whatever the month is, `""` to let it follow the months (`CouncilPhase`, `state.council_phase_kept`); bookkeeping, not an order |
 | Chapter | `mark_card_seen(card_id)` | whether the player went on from the card (`ChapterCards`) for the first time |
 | Tests, tools | `fixture(edit: Callable)` | — ; `edit(state)` runs inside the step. `scripts/` never posts it |
 | | `hold_day_before_month_end(day_ceiling)` | whether the day rolled back (`tools/map3d/bench.gd`) |

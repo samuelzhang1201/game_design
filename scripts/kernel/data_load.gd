@@ -59,6 +59,9 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	if not DataCsv.read_lines(DataCsv.table_path(dir, "candidates"), func(line: CsvLine) -> void:
 			repo.candidates.append(SeatCandidate.of(line))):
 		return false
+	if not DataCsv.read_lines(DataCsv.table_path(dir, "council_phases"), func(line: CsvLine) -> void:
+			repo.council_phases.append(CouncilPhase.of_line(line))):
+		return false
 	if not DataCsv.read_lines(DataCsv.table_path(dir, "concerns"), func(line: CsvLine) -> void:
 			repo.concerns.append(ConcernRule.of(line))):
 		return false

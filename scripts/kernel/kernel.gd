@@ -93,7 +93,7 @@ func _init(repo: DataRepository) -> void:
 		&"reshape_plan": __reshape_plan, &"shift_plan": __shift_plan,
 		&"restyle_plan": __restyle_plan, &"restore_plans": __restore_plans,
 		&"move_to": __move_to, &"mark_missive_read": __mark_missive_read,
-		&"mark_missives_seen": __mark_missives_seen, &"mark_card_seen": __mark_card_seen, &"mark_matters_heard": __mark_matters_heard, &"hear": __hear,
+		&"mark_missives_seen": __mark_missives_seen, &"mark_card_seen": __mark_card_seen, &"mark_matters_heard": __mark_matters_heard, &"keep_council_phase": __keep_council_phase, &"hear": __hear,
 		&"apply_order": __apply_order,
 		&"hold_day_before_month_end": __hold_day_before_month_end, &"fixture": __fixture,
 		&"adopt_state": __adopt_state,
@@ -596,6 +596,14 @@ func __mark_matters_heard(ids: Array, all := false) -> void:
 		state.heard_ids.append(String(id))
 	state.heard_all = state.heard_all or all
 	__changed = true
+
+
+## The phase of the council's help the king keeps, "" to let it follow the months (CouncilPhase.keep).
+## The crown's bookkeeping, not an order. Replies whether anything changed.
+func __keep_council_phase(phase: String) -> bool:
+	var kept := state != null and CouncilPhase.keep(data, state, phase)
+	__changed = __changed or kept
+	return kept
 
 
 # --- Letters --------------------------------------------------------------------
