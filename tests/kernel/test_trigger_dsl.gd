@@ -147,3 +147,15 @@ func test_how_a_story_ended_is_read() -> void:
 	ChapterArc.edit_of(s, "spears").end("spears_turned", 23, Msg.make("data.chapter_arc.spears.3.reason"))
 	assert_true(TriggerDsl.evaluate("arc=spears:spears_turned", s, data))
 	assert_false(TriggerDsl.evaluate("arc=spears:border_lost", s, data))
+
+
+func test_one_of_several_flags_and_who_is_at_court() -> void:
+	assert_false(TriggerDsl.evaluate("flag=petition_granted|petition_split", s, data))
+	assert_true(TriggerDsl.evaluate("!flag=petition_granted|petition_split", s, data))
+	EventState.edit_of(s).flags.append("petition_split")
+	assert_true(TriggerDsl.evaluate("flag=petition_granted|petition_split", s, data))
+	assert_false(TriggerDsl.evaluate("!flag=petition_granted|petition_split", s, data))
+	assert_true(TriggerDsl.evaluate("at_court=char_lady_corina", s, data))
+	assert_false(TriggerDsl.evaluate("at_court=nobody", s, data))
+	EventEffects.apply("leave_court:char_lady_corina:gone", s, data)
+	assert_false(TriggerDsl.evaluate("at_court=char_lady_corina", s, data))
