@@ -88,6 +88,14 @@ static func revolt_drags_on(repo: DataRepository, state: GameState, days: int) -
 		Msg.make("letter.title.revolt_drags_on", {"faction": repo.factions[state.revolt.faction].named()}), facts)
 
 
+## The king lets `who` go, whom he held against a `faction` that is no more (RevoltHostage). About the faction.
+static func kin_let_go(repo: DataRepository, state: GameState, faction: String, who: String) -> Missive:
+	var facts: Array[Missive.Fact] = [
+		Missive.Said.new("let_go", Msg.make("letter.label.kin_let_go"), Msg.make("letter.text.kin_let_go", {"character": who}))]
+	return Missive.new("faction", "truth", state.absolute_day(), MapTarget.faction(faction),
+		Msg.make("letter.title.kin_let_go", {"character": who}), facts)
+
+
 ## The king's regiments that stand `beside` rebels on the day they rise (Revolts): those that `parted`
 ## from them, and to which day those rebels let them go, and those that still stand there.
 static func beside_rebels(repo: DataRepository, state: GameState, beside: Array, parted: Array[String], until: int) -> Array[Missive.Fact]:

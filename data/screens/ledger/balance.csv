@@ -77,7 +77,6 @@ ledger_link_strand_px,140,LEDGER galaxy: screen px along a link per repeat of th
 ledger_link_strand_power,1.5,LEDGER galaxy: contrast on the strand texture (above 1 thins its glow toward the core)
 ledger_link_strand_gain,1.6,LEDGER galaxy: the strand's value times the link colour
 ledger_link_strand_white,0.35,LEDGER galaxy: how far the strand's brightest glints go toward white
-ledger_dashes_per_m,0.5,LEDGER galaxy: dashes per metre along a planned link
 ledger_glow_intensity,0.9,LEDGER galaxy: the view's glow intensity
 ledger_glow_threshold,0.8,LEDGER galaxy: the view's glow HDR threshold
 ledger_label_hubs,12,LEDGER galaxy: the largest stars in view that are always named
@@ -86,9 +85,6 @@ ledger_title_px,20,LEDGER galaxy: a cluster title's font size (design px)
 ledger_ring_px,3,LEDGER galaxy: the selected star's ring width (screen px)
 ledger_light_gain,1.5,"LEDGER galaxy: how much a link's running light brightens its own colour (a mix toward white read as grey chips)"
 ledger_star_draw_scale,0.7,"LEDGER galaxy: a star is drawn at this share of its layout radius (small stars whose glow carries the size, not pearls); the layout keeps the full radius"
-ledger_star_planned_max,0.9,"LEDGER galaxy: a planned (ghost) star's radius at most (metres, before ledger_star_draw_scale): an ordinary small star's, never a pool's"
-ledger_star_planned_sat,0.75,"LEDGER galaxy: a planned star wears its own cluster's colour at this share of its saturation"
-ledger_star_planned_fade,0.5,"LEDGER galaxy: a planned star's perceived opacity (faint: not yet built)"
 ledger_label_halo_soft_px,10,"LEDGER galaxy: the soft wide halo under every name and title (design px), so a link never cuts a letter"
 ledger_label_halo_soft_alpha,0.6,"LEDGER galaxy: the soft halo's opacity"
 ledger_star_pick_min_px,8,"LEDGER galaxy: a star is picked within its drawn disc or this many design px of it, whichever is larger (a ghost star is a few px across)"

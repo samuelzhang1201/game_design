@@ -118,6 +118,10 @@ func test_the_card_says_its_terms_and_how_far_it_is() -> void:
 	var text := Words.text(repo, s, (offers.call()[0] as OrderOffer).label)
 	for part: String in [Msg.grouped(gold), str(days)]:
 		assert_string_contains(text, part)
+	assert_true((offers.call()[0] as OrderOffer).allowed())
+	s.metrics["treasury"] = gold - 1.0
+	assert_eq(String((offers.call()[0] as OrderOffer).error["key"]), "order.refused.no_gold", "before the click")
+	s.metrics["treasury"] = gold
 	__order()
 	assert_eq(offers.call(), [])
 	assert_string_contains(said.call(), str(days))

@@ -45,7 +45,6 @@ func test_every_listed_instance_stands_once_in_its_cluster() -> void:
 		if stars.has("regiment:" + code):
 			assert_eq(stars["regiment:" + code].cluster, "war")
 	assert_true(stars.has("type:gold") and stars.has("type:civil_goods"), "the pools stand as one star each")
-	assert_true(stars["type:enemy_host"].planned, "a planned type is a ghost")
 
 
 func test_no_manor_town_or_building_stands_unless_its_province_is_opened() -> void:
@@ -183,38 +182,14 @@ func test_the_intel_level_cache_matches_the_call() -> void:
 	assert_eq(cached, LedgerResolvers.intel_level(data, s, subj))
 
 
-## A planned row is drawn only
-## when at least one of its ends is a ghost (planned) type — its own type
-## sphere — and the other end is that type's pool sphere if one stands,
-## else its busiest instance. `commands` and `contradicts` touch no ghost
-## type and are never drawn.
-func test_planned_links_touch_a_ghost_end() -> void:
-	var g := Ledger.galaxy(data, s, {})
-	var stars := _stars(g)
-	var by_type := {}
-	for l in g.links:
-		if not l.planned:
-			continue
-		(by_type.get_or_add(l.type, []) as Array).append(l)
-		var from_ghost := stars[l.from].planned
-		var to_ghost := stars[l.to].planned
-		assert_true(from_ghost or to_ghost, "%s has a ghost end" % l.id)
-	assert_true((by_type.get("commands", []) as Array).is_empty(), "commands touches no ghost type")
-	assert_true((by_type.get("contradicts", []) as Array).is_empty(), "contradicts touches no ghost type")
-	var attacks: Array = by_type.get("attacks", [])
-	assert_eq(attacks.size(), 1, "enemy_host has exactly one planned link")
-	assert_eq(attacks[0].to, "type:enemy_host")
-	assert_true(attacks[0].from.begins_with("regiment:"), attacks[0].from)
-	var has_workshop := false
-	for id: String in stars:
-		if id.begins_with("workshop:"):
-			has_workshop = true
-			break
-	if has_workshop:
-		var governs: Array = by_type.get("faction_governs", [])
-		assert_eq(governs.size(), 1, "faction governs a workshop when one stands")
-		assert_eq(governs[0].from, "type:faction")
-		assert_true(governs[0].to.begins_with("workshop:"), governs[0].to)
+## The row that marks a type planned keeps it out, and nothing else does: with the row live its
+## star stands.
+func test_a_planned_type_stands_once_its_row_is_live() -> void:
+	var row := Ledger.type_row(data, "faction")
+	row.status = "planned"
+	assert_null(Ledger.galaxy(data, s, {}).star("type:faction"))
+	row.status = "live"
+	assert_not_null(Ledger.galaxy(data, s, {}).star("type:faction"))
 
 
 ## The min of three WARM
@@ -279,8 +254,6 @@ func test_the_opened_galaxys_governors_are_the_readers() -> void:
 	var g := Ledger.galaxy(data, s, opened)
 	var n := 0
 	for l in g.links:
-		if l.planned:
-			continue
 		assert_eq(l.governor, Ledger.governor(data, s, Ledger.link_row(data, l.type)), l.id)
 		n += 1
 	assert_gt(n, 0)

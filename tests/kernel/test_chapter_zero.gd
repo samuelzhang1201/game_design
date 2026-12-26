@@ -229,7 +229,8 @@ func test_effect_ops_are_known_and_of_the_right_arity() -> void:
 		"manor_work": 2, "show_manor": 2, "harvest_works": 2, "decree": 3, "learn": 4,
 		"return_court": 3, "hold": 3, "free": 3, "go_over": 5, "die": 3, "king_rides": 1, "bond": 2,
 		"faction_found": 5, "faction_join": 5, "faction_commit": 5, "faction_leave": 4, "faction_end": 3,
-		"faction_depose": 3, "revolt_open": 2, "revolt_start": 2, "revolt_end": 3}
+		"faction_depose": 3, "revolt_open": 2, "revolt_start": 2, "revolt_end": 3,
+		"revolt_go_home": 3, "revolt_march": 2}
 	for c in data.chapter_event_choices:
 		for raw: String in c.effects.split(";", false):
 			var op := raw.strip_edges()

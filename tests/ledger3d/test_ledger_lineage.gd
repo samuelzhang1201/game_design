@@ -32,7 +32,6 @@ func _picture(ids: Array, links: Array) -> LedgerPicture:
 		var link := LedgerLink.new()
 		link.type = l[2]
 		link.move(l[0], l[1])
-		link.planned = l.size() > 3
 		picture.links.append(link)
 	return picture
 
@@ -51,11 +50,10 @@ func test_the_hybrid_by_hand() -> void:
 		["x", "n", "s"], ["n", "m", "s"],                    # structure: n lit, m not
 		["n", "z", "f"],                                     # a structure neighbour's downstream: not walked
 		["v2", "v", "f"], ["v", "n", "f"],                   # its upstream v2 -> v -> n: walked
-		["x", "t1", "t"], ["t1", "t2", "t"],                 # ties: t1 full, t2 far
-		["x", "g", "f", "planned"]])
+		["x", "t1", "t"], ["t1", "t2", "t"]])                # ties: t1 full, t2 far
 	var lin := LedgerLineage.of(picture, "x", _hand(look), 2)
 	var st: Dictionary = lin["stars"]
-	for id: String in ["x", "a", "b", "c", "u", "w", "n", "v", "v2", "t1", "g"]:
+	for id: String in ["x", "a", "b", "c", "u", "w", "n", "v", "v2", "t1"]:
 		assert_eq(int(st.get(id, 0)), LedgerLineage.FULL, id + " full")
 	assert_eq(int(st.get("t2", 0)), LedgerLineage.FAR, "a tie of a tie is far")
 	assert_false(st.has("d"), "the chain never turns back mid-walk")
@@ -68,8 +66,6 @@ func test_the_hybrid_by_hand() -> void:
 	assert_false(st.has("m"), "structure past the first hop is not followed")
 	assert_eq(int(lin["links"]["t|t1|t2"]), LedgerLineage.FAR)
 	assert_eq(int(lin["links"]["f|b|c"]), LedgerLineage.FULL)
-	assert_false(LedgerLineage.of(picture, "x", _hand(look), 2, false)["stars"].has("g"),
-		"without planned links the ghost's end is left out")
 	assert_eq(LedgerLineage.of(picture, "x", _hand(look), 1)["stars"].has("t2"), false, "one tie hop: no far ties")
 	assert_true((LedgerLineage.of(picture, "nobody", _hand(look))["stars"] as Dictionary).is_empty())
 
@@ -107,18 +103,22 @@ func test_the_real_pack_anchors() -> void:
 	# the town it is fed from folds into its province in the galaxy
 	var feeder := ""
 	for l in g.links:
-		if l.to == line and _look(l) == "flow" and not l.planned:
+		if l.to == line and _look(l) == "flow":
 			feeder = l.from
 	assert_ne(feeder, "", "the line is fed from a town's star")
 	assert_eq(int(st.get(feeder, 0)), LedgerLineage.FULL, "the town it is fed from")
 	# the manors that stock a town fold into the same province: no link of their own in the galaxy
-	assert_gt(st.size(), 4, "more than its neighbours: %d" % st.size())
+	var near := {reg: true}
+	for l in g.links:
+		if l.touches(reg):
+			near[l.other_end(reg)] = true
+	assert_gt(st.size(), near.size(), "more than its neighbours")
 	# a regiment stationed in a province lights what feeds that province,
 	# never the province's other regiments
 	var fed := ""
 	for l in g.links:
 		if l.type == "based_in" and g.links.any(func(m: LedgerLink) -> bool:
-				return m.to == l.to and _look(m) == "flow" and not m.planned):
+				return m.to == l.to and _look(m) == "flow"):
 			fed = l.from
 			break
 	assert_ne(fed, "", "a regiment based in a province something flows into")
@@ -127,7 +127,7 @@ func test_the_real_pack_anchors() -> void:
 		if l.type == "based_in" and l.from == fed:
 			var prov := l.to
 			for m in g.links:
-				if m.to == prov and _look(m) == "flow" and not m.planned:
+				if m.to == prov and _look(m) == "flow":
 					assert_eq(int(fs.get(m.from, 0)), LedgerLineage.FULL, "what feeds its province: " + m.from)
 				if m.to == prov and m.type == "based_in" and m.from != fed:
 					assert_false(fs.has(m.from), "a sibling regiment stays dark: " + m.from)

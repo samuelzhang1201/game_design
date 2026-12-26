@@ -20,7 +20,7 @@ func _add_shrines() -> void:
 		"cluster": "court", "fold_to": "", "star": "instance", "hub": true}))
 	data.ledger_links.append(SuiteData.filled(LedgerLinkType.new(), {"link_id": "venerates", "from_type": "character", "to_type": "shrine", "verb": "venerates",
 		"lenses": ["court", "all"] as Array[String], "status": "live", "resolver": "static",
-		"governor_seat": "", "governor_kind": "", "milestone": "", "planned_note": "", "look": "tie"}))
+		"governor_seat": "", "governor_kind": "", "milestone": "", "look": "tie"}))
 	data.ledger_static_nodes.append(SuiteData.filled(LedgerStaticNode.new(), {"node_id": "shrine:saint_odo", "type_id": "shrine", "label": "Shrine of St Odo",
 		"note": "Pilgrims leave coin here."}))
 	data.ledger_static_nodes.append(SuiteData.filled(LedgerStaticNode.new(), {"node_id": "shrine:old_oak", "type_id": "shrine", "label": "The Old Oak",
