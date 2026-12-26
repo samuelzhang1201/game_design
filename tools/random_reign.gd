@@ -5,13 +5,15 @@ extends SceneTree
 ## was never saved, and a state that breaks a rule of tools/state_rules.gd, looked at after every order
 ## and every day. Not a CI check: run it after a change to the kernel or to what a save holds.
 ##
-##   Godot --headless --path . -s tools/random_reign.gd [-- --days 60 --orders 6 --seeds 1,2,3 --invasion 1 --months 0]
+##   Godot --headless --path . -s tools/random_reign.gd [-- --days 60 --orders 6 --seeds 1,2,3 --invasion 1 --siege 5 --months 0]
 ##   Godot --headless --path . -s tools/random_reign.gd -- --events ev_
 ##
 ## The council's events are answered at random, some of them days late. `--months 12` first plays twelve
 ## months by their ends alone, every event answered and the realm's mood thrown anew each month, so that the
 ## chapter's forks open on all sides: that takes seconds and reaches its later beats.
 ## `--invasion 1` opens on the invasion: sieges, militias and battles from the first days on.
+## `--siege 5` camps two regiments of the king's before an enemy town every five days, under his order to
+## besiege it: random marches take them away before a siege of theirs opens.
 ## `--revolt 10` has the Duke's party take up arms on that day, with its lords in it (Revolts).
 ## `--events ev_` plays no reign: it opens each event whose id begins so (`ev_`, `c0_`, `war`, `ev_18`) in a
 ## state that meets its trigger, takes every answer from the same save, and plays three days and a month's end
@@ -199,6 +201,9 @@ func __play(reign: int, days: int, orders: int) -> String:
 			random.look_round(kernel.state)
 		if day % CAPTURE_EVERY == 3:
 			__ask(kernel, &"fixture", [__capture.bind(random, day)])
+		var besiege := int(__arg("--siege", "0"))
+		if besiege > 0 and day % besiege == 0:
+			__ask(kernel, &"fixture", [__besiege.bind(random)])
 		if random.chance(ANSWER_SHARE):
 			__answer(kernel, random)
 		for i in orders:
@@ -343,6 +348,34 @@ func __mood(state: GameState, random: RandomOrders) -> void:
 		state.metrics[metric] = float(random.rng.randi_range(5, 95) if random.chance(0.5) else random.rng.randi_range(20, 60))
 	state.metrics["treasury"] = float(random.of([100, 5000, 20000, TREASURY]))
 	state.metrics["grain"] = float(random.of([50, 20000, 60000]))
+
+
+## Two of the king's regiments that fight nowhere camp before an enemy town, his order to besiege it in
+## their hands.
+func __besiege(state: GameState, random: RandomOrders) -> void:
+	var town: String = random.of(__repo.burgs.keys().filter(func(t: String) -> bool:
+		return ArmySieges.can_besiege(__repo, state, random.realm, t)))
+	var free := state.regiments.keys().filter(func(c: String) -> bool:
+		return HouseMen.is_kings(__repo, state, c) and Battle.of(state, c) == null and ArmySystem.fit_count(__repo, state, c) > 0 \
+			and not Units.is_naval(__repo, c, state) and Regiment.militia_town_of(state, c) == "")
+	if town == "" or free.size() < 2:
+		return
+	var units: Array[String] = [random.of(free)]
+	units.append(random.of(free.filter(func(c: String) -> bool: return c != units[0])))
+	units.sort()
+	var at := InvasionPlay.town_m(__repo, town)
+	var facts: Array[Missive.Fact] = [Missive.Span.new("town_people", Msg.make("letter.label.siege"), 5000, 9000)]
+	MissiveLog.add(__repo, state, Missive.new("spy", "credible", state.absolute_day(),
+		MapTargets.on_map(__repo, MapTarget.manor(int(MapEconomy.burg_cells(__repo)[town]))), Msg.make("letter.title.king_report"), facts))
+	var given := ArmyTasks.issue(__repo, state, {"kind": "siege", "unit_codes": units, "center_x_m": at.x, "center_y_m": at.y,
+		"radius_m": 1000, "known_target_id": town, "encounter_policy": ""})
+	if not given.is_ok():
+		__fault("no siege of %s: %s" % [town, given.error])
+		return
+	for i in units.size():
+		InvasionPlay.place(__repo, state, units[i], at + Vector2i(12000, 0) * (1 if i == 0 else -1), ArmySystem.ORDER_STANDBY)
+		var rider := Courier.new(state.regiments[units[i]].order_id, "", units[i])
+		CourierArrivals.deliver_one(__repo, state, rider, CourierOrder.AreaWarrant.new(given.id, given.revision))
 
 
 ## The crown takes some of a foe's men and a foe some of the crown's.
