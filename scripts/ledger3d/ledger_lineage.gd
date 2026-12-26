@@ -26,11 +26,8 @@ const FAR := 2
 
 ## {"stars": {id: FULL|FAR}, "links": {link id: FULL|FAR}} for `id` in
 ## `picture`; `look_of` maps a link to its
-## look (flow / tie / kin / structure). A planned link counts at the first
-## hop only when `with_planned` (the camera's frame leaves it out); it is
-## never walked further. Empty when `id` is not a star of the picture.
-static func of(picture: LedgerPicture, id: String, look_of: Callable, tie_hops: int = 2,
-		with_planned: bool = true) -> Dictionary:
+## look (flow / tie / kin / structure). Empty when `id` is not a star of the picture.
+static func of(picture: LedgerPicture, id: String, look_of: Callable, tie_hops: int = 2) -> Dictionary:
 	var stars := {}
 	var links := {}
 	if picture.star(id) == null:
@@ -40,10 +37,8 @@ static func of(picture: LedgerPicture, id: String, look_of: Callable, tie_hops: 
 	var ties := {}       # star -> [link] whose look is tie or kin
 	var touching: Array[LedgerLink] = []
 	for l in picture.links:
-		if l.touches(id) and (with_planned or not l.planned):
+		if l.touches(id):
 			touching.append(l)
-		if l.planned:
-			continue
 		var look := String(look_of.call(l))
 		if look == "flow":
 			_push(out_flow, l.from, l)
@@ -59,8 +54,6 @@ static func of(picture: LedgerPicture, id: String, look_of: Callable, tie_hops: 
 		links[l.id] = FULL
 		var other := l.other_end(id)
 		stars[other] = FULL
-		if l.planned:
-			continue
 		match String(look_of.call(l)):
 			"flow":
 				flow_nb[other] = true

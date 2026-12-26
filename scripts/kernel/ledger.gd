@@ -142,8 +142,9 @@ static func _check_lenses(errors: Array[String], id: String, shown_by: Array[Str
 
 # --- the picture -----------------------------------------------------------
 
-## The whole realm as ONE picture: every listed instance, every pool, every
-## planned type as a ghost, and the links that are the union of their egos —
+## The whole realm as ONE picture: every listed instance, every pool, and
+## the links that are the union of their egos. A type or link the table marks
+## planned is not in it, so no page, card, count or search knows of it —
 ## read by a worklist that expands every node it finds EXCEPT a foldable one
 ## (a manor, building or town) outside a controlled or opened province. Then
 ## the fold: each foldable node not in an opened province becomes its
@@ -178,7 +179,6 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 	for r in repo.ledger_types:
 		var tid := r.type_id
 		if r.planned():
-			nodes["type:" + tid] = _star(repo, state, "type:" + tid)
 			continue
 		if r.instances == "":
 			if r.fold_to == "":
@@ -273,27 +273,6 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 	# what each folded instance folded into (its province's star), for the
 	# LEDGER's search: a folded manor is found by opening its province
 	out.folded = fold
-	# a planned row touching at least one ghost (planned) type: its ghost end is its type sphere;
-	# its other end is that type's pool sphere if one stands, else the
-	# instance of that type with the most links in the galaxy (ties: lowest
-	# id); the row is left out if neither end can be found. `commands` and
-	# `contradicts` touch no ghost type and are never drawn.
-	var link_counts := {}
-	for lid: String in merged:
-		for end: String in [merged[lid].from, merged[lid].to]:
-			link_counts[end] = int(link_counts.get(end, 0)) + 1
-	for r in repo.ledger_links:
-		if r.live():
-			continue
-		if not _is_planned(repo, r.from_type) and not _is_planned(repo, r.to_type):
-			continue
-		var from_id := _planned_end(repo, nodes, link_counts, r.from_type)
-		var to_id := _planned_end(repo, nodes, link_counts, r.to_type)
-		if from_id == "" or to_id == "":
-			continue
-		var pl := _planned(repo, state, r)
-		pl.move(from_id, to_id)
-		merged[pl.id] = pl
 	var ids: Array = nodes.keys()
 	ids.sort()
 	for id: String in ids:
@@ -305,35 +284,6 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 	_loops(repo, state, out)
 	LedgerResolvers.end_memo()
 	return out
-
-
-## Whether the table names the type and plans it.
-static func _is_planned(repo: DataRepository, type_id: String) -> bool:
-	var type := type_row(repo, type_id)
-	return type != null and type.planned()
-
-
-## The node a planned row's `type_id` end draws as: its own ghost sphere if
-## the type itself is planned, else that type's pool sphere if one stands
-## in `nodes`, else the instance of that type with the most links (ties:
-## the lowest id) — "" when nothing of that type stands at all.
-static func _planned_end(repo: DataRepository, nodes: Dictionary, link_counts: Dictionary, type_id: String) -> String:
-	if _is_planned(repo, type_id):
-		return "type:" + type_id
-	if nodes.has("type:" + type_id):
-		return "type:" + type_id
-	var best := ""
-	var best_n := -1
-	var ids: Array = nodes.keys()
-	ids.sort()
-	for id: String in ids:
-		if id.begins_with("type:") or type_of(id) != type_id:
-			continue
-		var n := int(link_counts.get(id, 0))
-		if n > best_n:
-			best_n = n
-			best = id
-	return best
 
 
 ## Whether the worklist reads a node's own ego: a foldable node only inside a
@@ -391,17 +341,9 @@ static func _star(repo: DataRepository, state: GameState, id: String) -> LedgerP
 	s.type = type_of(id)
 	var row := type_row(repo, s.type)
 	s.label = LedgerResolvers.label_of(repo, state, id)
-	s.planned = row != null and row.planned()
 	s.cluster = row.cluster if row != null else "economy"
 	s.gauges = LedgerResolvers.gauges_of(repo, state, id)
 	return s
-
-
-static func _planned(repo: DataRepository, state: GameState, r: LedgerLinkType) -> LedgerLink:
-	var l := LedgerLink.of_type(r, "type:" + r.from_type, "type:" + r.to_type)
-	l.planned = true
-	l.governor = governor(repo, state, r)
-	return l
 
 
 ## A live link as the crown believes it. A governed flow's reader hands its
