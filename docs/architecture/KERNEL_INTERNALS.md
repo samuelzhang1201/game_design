@@ -39,6 +39,27 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   record's. A record that needs one number of a rule is handed it by its caller. A function
   that only passes a call on, a getter, an interface with one implementation or a signal does
   not take a reference away, it hides it. There is no exception (issue #1536).
+- **The rules stand in subjects, and the subjects in an order**: a rule names its own subject and
+  those before it (`tests/kernel/test_rule_subjects.gd`, whose list `SUBJECTS` says which file
+  stands where; there are no folders for them). Lowest first:
+
+  | Subject | What it is |
+  |---|---|
+  | plain | values that name no rule |
+  | land, people, realm | the map and its manors; who there is; money, laws, houses, factions, the realms abroad |
+  | force, march | units, their men, stores and pay; the ground, the way, the camps, supply |
+  | post | the couriers' ride and the letters' store. What an arriving order does stands with the orders, and each subject writes its own letters |
+  | sight | what the crown sees and knows |
+  | battle, siege, regiments | the field; towns; what a regiment does in its day |
+  | enemy | what the enemy wants. A battle or a siege is told it, and does not ask |
+  | council, orders | the story and the council's affairs; orders and their checks |
+  | letters, pages | what gathers the letters for the king; what a page shows |
+  | month | the day, the month, the campaign |
+
+  Rules of one subject may name each other. A new rule's file is put in its subject in the test. What
+  still names a later subject is the test's list `LEFT`, which only shrinks (issue #1536): what only
+  looks into the state moves to the record it reads, a call moves up to its caller, or the caller
+  hands the value in.
 - **The kernel stops at the regiment.** It keeps regiment-level state (position in
   whole metres, order, counts). Where each figure stands is the 3D map's, derived and
   never saved.
@@ -572,6 +593,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | `test_kernel_access.gd` | code outside the kernel writes its state or steps it; a war class is not `RefCounted` |
 | `tests/test_threads.gd` | a script under `scripts/` but `FrameJob` starts a thread, or what a thread works on (`FrameLabour`) holds or leads to the session, the kernel, its state or a node |
 | `test_kernel_layers.gd` | a file of the kernel names one of a higher layer (§1) |
+| `test_rule_subjects.gd` | a rule names one of a later subject (§1) and the pair is not in its sorted list `LEFT`, an entry of `LEFT` no longer occurs, or a rule's file stands in no subject or in two |
 | `test_no_private_reach.gd` | a class uses another class's `__member` |
 | `test_static_state.gd` | a `static var` under `scripts/` that is not listed with its reason (§4.1), or a listed one that is gone |
 | `tests/test_suite_memory.gd` | a finished test file is still held (`tests/pre_run.gd` frees each one as it ends, with the repository and campaign in its fields) |
