@@ -37,10 +37,10 @@ static func static_node(repo: DataRepository, id: String) -> LedgerStaticNode:
 ## length of one memo. Every caller within that memo shares the cached target.
 static func manor_subj(repo: DataRepository, cell: int) -> MapTarget:
 	if not LedgerResolvers.memo_active():
-		return MapTarget.manor(cell).on_map(repo)
+		return MapTargets.on_map(repo, MapTarget.manor(cell))
 	var subjs: Dictionary = LedgerResolvers.memo_value("manor_subj", {})
 	if not subjs.has(cell):
-		subjs[cell] = MapTarget.manor(cell).on_map(repo)
+		subjs[cell] = MapTargets.on_map(repo, MapTarget.manor(cell))
 		LedgerResolvers.memo_put("manor_subj", subjs)
 	return subjs[cell]
 
@@ -175,7 +175,7 @@ static func sits(state: GameState, id: String) -> Array[LedgerLink.Reading]:
 ## the pack seeded it in.
 static func province_now(repo: DataRepository, state: GameState, reg: Unit) -> String:
 	var at := ArmyRoute.position_of(repo, state, reg)
-	return MapTarget.point(at).province_in(repo, state)
+	return MapTargets.province_in(repo, MapTarget.point(at), state)
 
 
 ## province_now of the regiment `code`: where its record stands, or its row's place when it has
@@ -186,7 +186,7 @@ static func province_of_unit(repo: DataRepository, state: GameState, code: Strin
 		return province_now(repo, state, reg)
 	var entry := Regiment.of(state, code)
 	var at := MapCoords.metres_to_pack(repo, entry.at()) if entry != null else Vector2.ZERO
-	return MapTarget.point(at).province_in(repo, state)
+	return MapTargets.province_in(repo, MapTarget.point(at), state)
 
 
 ## Every regiment's province NOW (province_now) plus its own row, from ONE pass — a galaxy asks `based_in` once per province
@@ -217,13 +217,13 @@ static func based_in(repo: DataRepository, state: GameState, id: String) -> Arra
 		if id == "regiment:" + code or id == "province:" + here:
 			var reg: Unit = entry["reg"]
 			out.append(LedgerLink.Reading.between("regiment:" + code, "province:" + here, ArmySystem.headcount(repo, reg), "heads",
-				MapTarget.regiment(code).on_map(repo, state)))
+				MapTargets.on_map(repo, MapTarget.regiment(code), state)))
 	return out
 
 
 static func _aim_province(repo: DataRepository, state: GameState, c: Courier) -> String:
 	var px := MapCoords.metres_to_pack(repo, c.aim())
-	return MapTarget.point(px).province_in(repo, state)
+	return MapTargets.province_in(repo, MapTarget.point(px), state)
 
 
 static func couriers(repo: DataRepository, state: GameState, id: String, spy: bool) -> Array[LedgerLink.Reading]:

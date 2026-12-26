@@ -23,7 +23,7 @@
    What a click or the hover picks, and what is selected, is a `MapTarget`, the kernel's class for one thing on the map; `null` is nothing. The same class is what a card shows and what a letter is about, so a pick, a selection and a letter's subject go straight to one another.
 6. **The view wires and steps.** It loads the world, wires the parts, steps them each frame in a fixed order (`Map3DView._process`), relays the picks as its signals and takes the screens' commands. It hands out no part.
 
-The decisions about what to show stay pure functions where a test can call them without a scene: `Map3DUnits.symbol_mode`, `Map3DSituations`, `MapTarget.realm_in`, and others like them.
+The decisions about what to show stay pure functions where a test can call them without a scene: `Map3DUnits.symbol_mode`, `Map3DSituations`, `MapTargets.realm_in`, and others like them.
 
 ## Who owns what
 

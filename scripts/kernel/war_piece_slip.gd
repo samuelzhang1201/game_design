@@ -43,7 +43,7 @@ static func lines(repo: DataRepository, readings: Array, town := "") -> Array:
 		var r: Dictionary = readings[0]
 		out.append({"text": String(r["label"]), "kind": "title"})
 		out.append({"text": _strength(repo, r), "kind": "sub"})
-		out.append({"text": Msg.make("war.slip.fight", {"defend": Intel.num(int(r["defend"])), "attack": Intel.num(int(r["attack"]))}),
+		out.append({"text": Msg.make("war.slip.fight", {"defend": Msg.num(int(r["defend"])), "attack": Msg.num(int(r["attack"]))}),
 			"kind": "line"})
 		out.append({"text": _readiness(r), "kind": "line"})
 		out.append({"text": supplies_text(r), "kind": "line"})
@@ -57,12 +57,12 @@ static func lines(repo: DataRepository, readings: Array, town := "") -> Array:
 		heads += int(r["heads"])
 	var known := repo.burgs.has(town) and repo.burgs[town].label != ""
 	out.append({"text": Msg.make("war.slip.garrison_of", {"town": town}) if known else Msg.make("war.slip.garrison"), "kind": "title"})
-	out.append({"text": Msg.make("war.slip.garrison_size", {"n": readings.size(), "men": Intel.num(heads)}), "kind": "sub"})
+	out.append({"text": Msg.make("war.slip.garrison_size", {"n": readings.size(), "men": Msg.num(heads)}), "kind": "sub"})
 	for r: Dictionary in readings:
 		out.append({"text": "", "kind": "rule"})
 		out.append({"text": String(r["label"]), "kind": "rubric"})
-		out.append({"text": Msg.make("war.slip.strength_fight", {"strength": _strength(repo, r), "defend": Intel.num(int(r["defend"])),
-			"attack": Intel.num(int(r["attack"]))}), "kind": "line"})
+		out.append({"text": Msg.make("war.slip.strength_fight", {"strength": _strength(repo, r), "defend": Msg.num(int(r["defend"])),
+			"attack": Msg.num(int(r["attack"]))}), "kind": "line"})
 		out.append({"text": Msg.make("words.list", {"parts": [_readiness(r), supplies_text(r)]}), "kind": "line"})
 		var broken: Dictionary = r.get("line_broken", {})
 		if not broken.is_empty():
@@ -75,16 +75,16 @@ static func lines(repo: DataRepository, readings: Array, town := "") -> Array:
 static func supplies_text(r: Dictionary) -> Dictionary:
 	var days := int(r["days"])
 	if days >= 0:
-		return Msg.make("war.slip.supplies_days", {"supplies": Intel.num(int(r["supplies"])), "n": days})
-	return Msg.make("war.slip.supplies", {"supplies": Intel.num(int(r["supplies"]))})
+		return Msg.make("war.slip.supplies_days", {"supplies": Msg.num(int(r["supplies"])), "n": days})
+	return Msg.make("war.slip.supplies", {"supplies": Msg.num(int(r["supplies"]))})
 
 
 ## "Cavalry · 1,600 men (1,550 fit)"; a fleet counts its ships. A message.
 static func _strength(repo: DataRepository, r: Dictionary) -> Dictionary:
 	var arm := String(r["arm"])
 	var p := {"arm_label": WarFolio.arm_label(repo, arm),
-		"heads": Intel.num(int(r["heads"])),
-		"fit": Msg.make("war.slip.fit", {"fit": Intel.num(int(r["fit"]))}) if int(r["fit"]) < int(r["heads"]) else ""}
+		"heads": Msg.num(int(r["heads"])),
+		"fit": Msg.make("war.slip.fit", {"fit": Msg.num(int(r["fit"]))}) if int(r["fit"]) < int(r["heads"]) else ""}
 	return Msg.make("war.slip.ships", p) if bool(r["naval"]) else Msg.make("war.slip.men", p)
 
 

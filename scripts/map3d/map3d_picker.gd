@@ -365,7 +365,7 @@ func hover_pick(picked: MapTarget, pos: Vector2) -> void:
 		tooltip.size = tip
 		var room := cam.view_size if ctx != null else Vector2.ZERO
 		tooltip.position = (pos + TOOLTIP_OFFSET).clamp(Vector2.ZERO, (room - tip).max(Vector2.ZERO))
-	var kingdom := picked.realm_in(repo, state) if picked != null else ""
+	var kingdom := MapTargets.realm_in(repo, picked, state) if picked != null else ""
 	if kingdom == _hover_kingdom:
 		return
 	_hover_kingdom = kingdom
@@ -381,7 +381,7 @@ func __label_of(named: MapTarget, repo: DataRepository, state: GameState) -> Str
 		MapTarget.Kind.BATTLE:
 			var site := hud.battles().field(named.id)
 			return Words.say(repo, state, "ui.battle.field_at", {"place": site.place if site != null else ""})
-	return Words.text(repo, state, named.label(repo, state))
+	return Words.text(repo, state, MapTargets.label(repo, named, state))
 
 
 ## No hover: the pointer left, a drag began, or the view was hidden.

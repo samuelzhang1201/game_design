@@ -56,7 +56,7 @@ static func __title(key: String, tick: int) -> Dictionary:
 
 
 static func __home(repo: DataRepository, state: GameState) -> MapTarget:
-	return MapTarget.province(MapManors.home_province(repo, state)).on_map(repo)
+	return MapTargets.on_map(repo, MapTarget.province(MapManors.home_province(repo, state)))
 
 
 ## The houses that began to withhold their dues this month, one letter: for each, what it kept
@@ -83,7 +83,7 @@ static func dues_withheld(repo: DataRepository, state: GameState, families: Arra
 		if province == "":
 			province = MissiveWriter.house_province(repo, state, family)
 	return Missive.new("dues", "truth", state.absolute_day(),
-		MapTarget.province(province).on_map(repo),
+		MapTargets.on_map(repo, MapTarget.province(province)),
 		Msg.make("letter.title.dues"), facts, orders)
 
 
@@ -96,8 +96,8 @@ static func __withheld_said(repo: DataRepository, state: GameState, family: Stri
 			gold = int(entry.delta)
 			for_party = Msg.key_of(entry.reason) == "house.reason.withheld_for_party"
 	var month: HouseContract.Month = RealmEconomy.purses(repo, state).houses.get(family)
-	var said := {"house": family, "gold": Intel.num(gold),
-		"dues": Intel.num(maxi(month.dues if month != null else 0, gold))}
+	var said := {"house": family, "gold": Msg.num(gold),
+		"dues": Msg.num(maxi(month.dues if month != null else 0, gold))}
 	if for_party:
 		return Msg.make("letter.dues.party", said)
 	said["regard_signed"] = HouseContract.regard(repo, state, family)
@@ -109,7 +109,7 @@ static func __choice_said(repo: DataRepository, state: GameState, family: String
 	var book := HouseBook.of(state, family)
 	var press := Msg.make("letter.dues.press_empty")
 	if book.purse > 0:
-		press = Msg.make("letter.dues.press", {"gold": Intel.num(mini(book.unpaid, book.purse)),
+		press = Msg.make("letter.dues.press", {"gold": Msg.num(mini(book.unpaid, book.purse)),
 			"lost": absi(int(repo.bal("house_memory_press")))})
 	var worth := HouseContract.forgive_worth(repo, state, family)
 	return Msg.make("letter.dues.choice", {"press": press,
@@ -137,8 +137,8 @@ static func steward(repo: DataRepository, state: GameState, tick: int) -> Missiv
 			+ RealmEconomy.figure(repo, state, "economy.provinces.%s.urban_population" % code)
 		total += p.tax
 		facts.append(Missive.Said.new("province@" + code, Msg.make("letter.label.province", {"province": code}),
-			Msg.make("letter.steward.province", {"tax": Intel.num(p.tax), "strategic": Intel.num(p.strategic),
-				"civil": Intel.num(p.civil), "people": Intel.num(people)})))
+			Msg.make("letter.steward.province", {"tax": Msg.num(p.tax), "strategic": Msg.num(p.strategic),
+				"civil": Msg.num(p.civil), "people": Msg.num(people)})))
 	var owed := 0
 	for family: String in state.houses:
 		owed += HouseBook.of(state, family).unpaid
@@ -162,9 +162,9 @@ static func steward_judges(state: GameState, letter: Missive, concerns: Array) -
 	for concern: Dictionary in concerns:
 		if STEWARD_MATTERS.has(concern["told"]):
 			matters.append(Msg.make(String(STEWARD_MATTERS[concern["told"]]), {"day": concern["day"]} if concern.has("day") \
-				else {"value": Intel.num(int(concern["value"])), "line": Intel.num(int(concern["line"]))}))
+				else {"value": Msg.num(int(concern["value"])), "line": Msg.num(int(concern["line"]))}))
 	var facts := __opening(matters, Msg.make("letter.steward.well",
-		{"gold": Intel.num(int(state.metrics["treasury"])), "grain": Intel.num(int(state.metrics["grain"]))}))
+		{"gold": Msg.num(int(state.metrics["treasury"])), "grain": Msg.num(int(state.metrics["grain"]))}))
 	facts.append_array(letter.facts)
 	letter.facts = facts
 

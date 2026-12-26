@@ -67,8 +67,8 @@ func test_burg_visible_respects_capitals_and_population() -> void:
 
 func test_label_of_each_kind() -> void:
 	var repo := _tiny()
-	assert_eq(MapTarget.burg("vil").label(repo), "Village")
-	assert_eq(MapTarget.point(Vector2.ONE).label(repo), "", "a bare point has no name")
+	assert_eq(MapTargets.label(repo, MapTarget.burg("vil")), "Village")
+	assert_eq(MapTargets.label(repo, MapTarget.point(Vector2.ONE)), "", "a bare point has no name")
 
 # --- the province panel ----------------------------
 

@@ -25,7 +25,7 @@ static func level(repo: DataRepository, state: GameState, about: MapTarget) -> S
 	if about.kind == MapTarget.Kind.REGIMENT:
 		var reg := Units.row(repo, about.code, state)
 		return "full" if reg != null and reg.kingdom_code == realm else "basic"
-	var prov := about.province_in(repo, state)
+	var prov := MapTargets.province_in(repo, about, state)
 	if prov == "":
 		return "basic"
 	if prov in MapManors.controlled_provinces(repo, state):
@@ -167,15 +167,6 @@ static func magnitude(repo: DataRepository, n: int) -> Dictionary:
 	return Msg.make("intel.magnitude.many")
 
 
-static func num(n: int) -> String:
-	var s := str(absi(n))
-	var out := ""
-	while s.length() > 3:
-		out = "," + s.substr(s.length() - 3) + out
-		s = s.substr(0, s.length() - 3)
-	return ("-" if n < 0 else "") + s + out
-
-
 static func place_label(repo: DataRepository, state: GameState, px: Vector2) -> Variant:
 	var cell := MapEconomy.cell_at(repo, px)
 	if cell < 0 or not MapManors.is_manor(repo, cell):
@@ -208,7 +199,7 @@ static func _show(repo: DataRepository, key: String, v: Variant) -> Variant:
 		return wealth_word(repo, int(v))
 	if key == "stance":
 		return stance_word(String(v))
-	return num(int(v)) if v is int else String(v)
+	return Msg.num(int(v)) if v is int else String(v)
 
 
 ## The newest report carrying `key` about `about` (see `_latest`'s own
@@ -247,7 +238,7 @@ static func estimate(repo: DataRepository, state: GameState, about: MapTarget, k
 static func _latest(repo: DataRepository, state: GameState, about: MapTarget, key: String) -> Missive.Found:
 	if state == null:
 		return null
-	var prov := about.province_in(repo, state)
+	var prov := MapTargets.province_in(repo, about, state)
 	var its_cell := about.cell
 	if about.kind == MapTarget.Kind.BURG:
 		its_cell = int(MapEconomy.burg_cells(repo).get(about.code, -1))
@@ -260,7 +251,7 @@ static func _latest(repo: DataRepository, state: GameState, about: MapTarget, ke
 		if about.kind in [MapTarget.Kind.MANOR, MapTarget.Kind.BURG] and told.kind == MapTarget.Kind.MANOR \
 				and its_cell >= 0 and told.cell == its_cell:
 			return true
-		if prov == "" or told.province_in(repo, state) != prov:
+		if prov == "" or MapTargets.province_in(repo, told, state) != prov:
 			return false
 		if about.kind == MapTarget.Kind.PROVINCE and (told.kind != MapTarget.Kind.MANOR or key in PROVINCE_KEYS):
 			return true

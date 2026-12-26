@@ -60,7 +60,7 @@ class Exact:
 		return ALWAYS
 
 	func told() -> Variant:
-		return Intel.num(exact)
+		return Msg.num(exact)
 
 
 ## The true figure of a governed flow, beside what its governor claims (AuditWriter).
@@ -81,7 +81,7 @@ class Audited:
 	func told() -> Variant:
 		if claimed == exact:
 			return super()
-		return Msg.make("intel.reported", {"exact": Intel.num(exact), "claimed": Intel.num(claimed)})
+		return Msg.make("intel.reported", {"exact": Msg.num(exact), "claimed": Msg.num(claimed)})
 
 
 ## A number known only to lie between two.
@@ -104,8 +104,8 @@ class Span:
 	## With no width it is one number, and a count of nobody is "none", not "≈ 0–0".
 	func told() -> Variant:
 		if lo != hi:
-			return Msg.make("intel.span", {"lo": Intel.num(lo), "hi": Intel.num(hi)})
-		return Msg.make("intel.none") if lo == 0 else Msg.make("intel.about", {"figure": Intel.num(lo)})
+			return Msg.make("intel.span", {"lo": Msg.num(lo), "hi": Msg.num(hi)})
+		return Msg.make("intel.none") if lo == 0 else Msg.make("intel.about", {"figure": Msg.num(lo)})
 
 
 ## A fact in words: a sentence, or a message the screen words.

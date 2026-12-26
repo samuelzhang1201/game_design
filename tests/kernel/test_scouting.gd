@@ -175,7 +175,7 @@ func test_a_scout_letter_once_an_episode() -> void:
 	assert_true(text.contains("standing"), "what it is doing")
 	assert_false(text.contains("{"), "no template slot left open: " + text)
 	var about := Sight.about(repo, Sight.men_of(repo, s, foe), 1000, 0)
-	assert_true(text.contains(Intel.num(about)), "about its men")
+	assert_true(text.contains(Msg.num(about)), "about its men")
 	# the days after: no more while it stays in view
 	for d in 6:
 		_next_day()

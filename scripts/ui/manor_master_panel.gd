@@ -203,7 +203,7 @@ func _rebuild() -> void:
 		# not control shows no true people/rent/value — only what a letter has
 		# said, or nothing. The target is built fresh, per row, since a manor's
 		# own centre never moves.
-		var manor := MapTarget.manor(cell).on_map(repo)
+		var manor := MapTargets.on_map(repo, MapTarget.manor(cell))
 		var full := Intel.level(repo, state, manor) == "full"
 		var people_val := int(line.get("people", 0))
 		var people_text := str(people_val) if full else Words.text(repo, state, Intel.fact(repo, state, manor, "people", people_val)["text"])

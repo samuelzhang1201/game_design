@@ -96,7 +96,7 @@ static func _head(repo: DataRepository, state: GameState, kind: String, rest: St
 			# The route's state and its trade.
 			for r: Dictionary in MarketSystem.routes(repo, state):
 				if String(r["kingdom"]) == rest:
-					var p := {"gold": Intel.num(int(r["value"])), "deals": int(r["deals"])}
+					var p := {"gold": Msg.num(int(r["value"])), "deals": int(r["deals"])}
 					return Msg.make("ledger.card.route_open", p) if bool(r["open"]) \
 						else Msg.make("ledger.card.route_closed", p)
 			return ""
@@ -206,13 +206,13 @@ static func place_of(repo: DataRepository, state: GameState, node_id: String) ->
 	var rest := LedgerLinks.rest(node_id)
 	match node_id.get_slice(":", 0):
 		"manor":
-			return MapTarget.manor(int(rest)).on_map(repo)
+			return MapTargets.on_map(repo, MapTarget.manor(int(rest)))
 		"province", "peasants":
-			return MapTarget.province(rest).on_map(repo) if repo.provinces.has(rest) else null
+			return MapTargets.on_map(repo, MapTarget.province(rest)) if repo.provinces.has(rest) else null
 		"town":
-			return MapTarget.burg(rest).on_map(repo) if repo.burgs.has(rest) else null
+			return MapTargets.on_map(repo, MapTarget.burg(rest)) if repo.burgs.has(rest) else null
 		"regiment":
-			return null if Units.row(repo, rest, state) == null else MapTarget.regiment(rest).on_map(repo, state)
+			return null if Units.row(repo, rest, state) == null else MapTargets.on_map(repo, MapTarget.regiment(rest), state)
 	return null
 
 

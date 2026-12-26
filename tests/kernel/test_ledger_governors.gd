@@ -169,8 +169,8 @@ func test_cards_say_the_accounts_differ() -> void:
 	assert_has(lines, "Accounts differ:")
 	var card: Array = Array(Words.each(data, s, LedgerCards.entry(data, s, "supply_line:" + code, g).lines))
 	var line: String = card.filter(func(t: String) -> bool: return t.contains("accounts differ"))[0]
-	assert_string_contains(line, Intel.num(out.accounts[0].value))
-	assert_string_contains(line, Intel.num(out.accounts[1].value))
+	assert_string_contains(line, Msg.num(out.accounts[0].value))
+	assert_string_contains(line, Msg.num(out.accounts[1].value))
 
 func test_the_governs_card_reads_a_percentage() -> void:
 	var st: Character = s.characters[String(s.council["steward"])]
@@ -267,7 +267,7 @@ func test_an_audit_of_a_venal_man_stands_beside_his_word() -> void:
 	var m: Missive = s.missives[-1]
 	var fact := m.fact("workshop:%d" % cell) as Missive.Audited
 	assert_eq(fact.claimed, int(row["claimed"]), "the letter keeps his word beside the truth")
-	assert_eq(Words.text(data, s, fact.told()), "%s (he reported %s)" % [Intel.num(int(row["make"])), Intel.num(int(row["claimed"]))])
+	assert_eq(Words.text(data, s, fact.told()), "%s (he reported %s)" % [Msg.num(int(row["make"])), Msg.num(int(row["claimed"]))])
 
 ## An audit of the other flow never lends its figures to this one.
 func test_an_audit_speaks_only_for_its_own_flow() -> void:

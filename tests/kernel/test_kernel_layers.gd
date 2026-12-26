@@ -18,16 +18,14 @@ enum {TABLES, STATE, RULES}
 
 const TABLES_TOO: Array[String] = [
 	"ActionRequest", "Answer", "Calendar", "CsvLine", "DataCsv", "DataLoad", "DataRepository", "DecisionReply",
-	"DerivedCache", "MapCoords", "MapGeometry", "MapPackLoader", "Msg", "PackPlace", "StorySource", "WordedRow",
+	"DerivedCache", "MapCoords", "MapGeometry", "MapPackLoader", "MapTarget", "Msg", "OrderOffer", "PackPlace", "StorySource",
+	"WordedRow",
 ]
 const STATE_TOO: Array[String] = [
 	"ChangeLog", "Character", "Faction", "GameState", "MilitaryIndex", "Rng", "SaveLoad", "StateCache", "StateRecord",
 	"StateTx",
 ]
 const LEFT: Array[String] = [
-	"missive.gd -> Intel",
-	"missive.gd -> MapTarget",
-	"missive.gd -> OrderOffer",
 	"war_draft.gd -> ArmyStores",
 	"war_draft.gd -> SupplyLines",
 	"war_draft.gd -> Units",

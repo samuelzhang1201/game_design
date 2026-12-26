@@ -210,7 +210,7 @@ func _cut() -> Array:
 			var text := str(men)
 			if src.game.fogged(code):
 				# an enemy unit the crown sees: its men as the seers' estimate (Sighting)
-				text = "≈" + Intel.num(Sight.about(repo, men, int(repo.bal("player_sight_estimate_quality")), 0))
+				text = "≈" + Msg.num(Sight.about(repo, men, int(repo.bal("player_sight_estimate_quality")), 0))
 			points.append(ArmyCounters.Point.at(r, sp, text))
 	if points.is_empty():
 		return []

@@ -103,7 +103,7 @@ func test_with_a_regiment_both_sides_side_by_side_and_no_odds() -> void:
 	@warning_ignore("integer_division")
 	assert_eq(int(g["theirs"]), 2300 * ArmyTerrain.height_factor(repo, -delta) / 1000)
 	var texts: Array = WarGround.plan_lines(repo, r).map(func(l: Dictionary) -> String: return Words.text(repo, state, l["text"]))
-	assert_true(texts.has("Theirs %s · ours %s on this ground" % [Intel.num(int(g["theirs"])), Intel.num(int(g["ours"]))]), str(texts))
+	assert_true(texts.has("Theirs %s · ours %s on this ground" % [Msg.num(int(g["theirs"])), Msg.num(int(g["ours"]))]), str(texts))
 	for t: Variant in texts:
 		assert_false(t is String and ("%" in t or "odds" in t.to_lower() or "win" in t.to_lower()), "no odds or verdict: " + str(t))
 

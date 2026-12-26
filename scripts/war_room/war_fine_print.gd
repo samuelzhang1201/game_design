@@ -12,7 +12,7 @@ static func town_note(b: Burg) -> String:
 	var works := b.works() if b.works() != "town" else "open"
 	return Words.say(null, null, "ui.war.town_note", {"kind_lower": Msg.make("map.town_group." + b.group),
 		"works_name": Msg.make("map.town_works." + works),
-		"people": Intel.num(b.population), "metres": str(b.elevation_m)})
+		"people": Msg.num(b.population), "metres": str(b.elevation_m)})
 
 
 ## "works: artillery, coal, bronze" — a works town's three largest strategic

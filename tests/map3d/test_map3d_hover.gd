@@ -47,23 +47,23 @@ func _province_of(realm_slot: String) -> String:
 
 func test_a_settlement_names_the_kingdom_holding_its_province() -> void:
 	var code := _capital()
-	assert_eq(MapTarget.burg(code).realm_in(session.kernel.data, session.kernel.state),
+	assert_eq(MapTargets.realm_in(session.kernel.data, MapTarget.burg(code), session.kernel.state),
 		session.kernel.data.resolve_realm("player_realm"))
 
 
 func test_a_province_names_its_holder_now_not_the_packs() -> void:
 	var province := _province_of("raider_realm")
 	var pick := MapTarget.province(province)
-	assert_eq(pick.realm_in(session.kernel.data, session.kernel.state),
+	assert_eq(MapTargets.realm_in(session.kernel.data, pick, session.kernel.state),
 		session.kernel.data.resolve_realm("raider_realm"))
 	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province,
 		session.kernel.data.resolve_realm("player_realm"), "test: conquest"))
-	assert_eq(pick.realm_in(session.kernel.data, session.kernel.state),
+	assert_eq(MapTargets.realm_in(session.kernel.data, pick, session.kernel.state),
 		session.kernel.data.resolve_realm("player_realm"), "a conquest moves the hover with it")
 
 
 func test_the_sea_names_no_kingdom() -> void:
-	assert_eq(MapTarget.point(Vector2(-900, -900)).realm_in(session.kernel.data, session.kernel.state), "")
+	assert_eq(MapTargets.realm_in(session.kernel.data, MapTarget.point(Vector2(-900, -900)), session.kernel.state), "")
 
 
 # --- the view's hover ----------------------------------------------------------

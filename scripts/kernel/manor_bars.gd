@@ -112,10 +112,10 @@ static func words_of(bar: ManorBar) -> Variant:
 	if bar == null:
 		return ""
 	if not bar.estimate:
-		return Msg.make("manor.bars.exact", {"people": Intel.num(bar.people.middle()),
-			"worth": Intel.num(bar.worth.middle())})
-	var figures := {"people_lo": Intel.num(bar.people.lo), "people_hi": Intel.num(bar.people.hi)}
+		return Msg.make("manor.bars.exact", {"people": Msg.num(bar.people.middle()),
+			"worth": Msg.num(bar.worth.middle())})
+	var figures := {"people_lo": Msg.num(bar.people.lo), "people_hi": Msg.num(bar.people.hi)}
 	if bar.worth == null:
 		return Msg.make("manor.bars.estimate", figures)
-	figures.merge({"worth_lo": Intel.num(bar.worth.lo), "worth_hi": Intel.num(bar.worth.hi)})
+	figures.merge({"worth_lo": Msg.num(bar.worth.lo), "worth_hi": Msg.num(bar.worth.hi)})
 	return Msg.make("manor.bars.estimate_worth", figures)

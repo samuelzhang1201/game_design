@@ -154,7 +154,7 @@ static func levy_ended(repo: DataRepository, state: GameState, project: Recruitm
 			else Missive.Said.new("gear", Msg.make("letter.label.levy_gear_lost"), Msg.make("letter.levy.gear_lost", {"town": town})))
 	facts.append(Missive.Exact.new("gold", Msg.make("letter.label.levy_gold"), project.quote.gold))
 	return Missive.new("levy", "truth", state.absolute_day(),
-		MapTarget.burg(town).on_map(repo),
+		MapTargets.on_map(repo, MapTarget.burg(town)),
 		Msg.make("letter.title.levy_ended", {"town": town}), facts)
 
 ## The lender's letter `months` before a loan's term (CrownLoans.settle_month):
@@ -241,7 +241,7 @@ static func cut_off(repo: DataRepository, state: GameState, family: String, cut:
 		facts.append(Missive.Said.new("cut_off@" + code, Msg.make("letter.label.report"), text))
 	var first := String((cut[0] as Dictionary)["regiment"])
 	return Missive.new("cut_off", "truth", state.absolute_day(),
-		MapTarget.regiment(first).on_map(repo, state),
+		MapTargets.on_map(repo, MapTarget.regiment(first), state),
 		Msg.make("letter.title.cut_off", {"house": family}), facts)
 
 ## The marshal's letter as a house's serving regiments near the end of their
@@ -257,7 +257,7 @@ static func free_days_ending(repo: DataRepository, state: GameState, family: Str
 
 ## A letter's subject for a house: its province (house_province) at its centre.
 static func __house_subject(repo: DataRepository, state: GameState, family: String) -> MapTarget:
-	return MapTarget.province(house_province(repo, state, family)).on_map(repo)
+	return MapTargets.on_map(repo, MapTarget.province(house_province(repo, state, family)))
 
 
 ## The label of each part of a summons score (HouseSummons.score).
@@ -767,7 +767,7 @@ static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array
 			"unit": _unit_label(repo, state, unit),
 			"foe": _unit_label(repo, state, foe), "foe_arm": _arm_word(repo, state, foe), "realm": _realm_word(repo, state, foe),
 			"place": Intel.place_label(repo, state, at), "doing": doing,
-			"men": Intel.num(Sight.about(repo, Sight.men_of(repo, state, foe), q, 0))})))
+			"men": Msg.num(Sight.about(repo, Sight.men_of(repo, state, foe), q, 0))})))
 	if facts.is_empty():
 		return null
 	return Missive.new(kind, column, state.absolute_day(), MapTarget.point(first_at),

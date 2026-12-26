@@ -35,11 +35,11 @@ func _ours_uncontrolled(s: GameState) -> String:
 
 
 func _subj(code: String) -> MapTarget:
-	return MapTarget.province(code).on_map(repo)
+	return MapTargets.on_map(repo, MapTarget.province(code))
 
 
 func _manor_subj(cell: int) -> MapTarget:
-	return MapTarget.manor(cell).on_map(repo)
+	return MapTargets.on_map(repo, MapTarget.manor(cell))
 
 
 func _reach() -> float:
@@ -141,8 +141,8 @@ func test_full_knowledge_beats_a_report() -> void:
 
 
 func test_words_and_numbers() -> void:
-	assert_eq(Intel.num(2837), "2,837")
-	assert_eq(Intel.num(512), "512")
+	assert_eq(Msg.num(2837), "2,837")
+	assert_eq(Msg.num(512), "512")
 	assert_eq(Words.text(repo, null, Intel.magnitude(repo, 50)), "a handful")
 	assert_eq(Words.text(repo, null, Intel.magnitude(repo, 500)), "hundreds")
 	assert_eq(Words.text(repo, null, Intel.magnitude(repo, 2500)), "thousands")
@@ -224,8 +224,8 @@ func test_place_label_names_the_open_sea() -> void:
 ## "≈ 0–0".
 func test_an_estimate_with_no_width_reads_as_one_number() -> void:
 	assert_eq(Words.text(repo, null, Missive.Span.new("", "", 0, 0).told()), "none")
-	assert_eq(Words.text(repo, null, Missive.Span.new("", "", 1500, 1500).told()), "≈ " + Intel.num(1500))
-	assert_eq(Words.text(repo, null, Missive.Span.new("", "", 1500, 3100).told()), "≈ %s–%s" % [Intel.num(1500), Intel.num(3100)])
+	assert_eq(Words.text(repo, null, Missive.Span.new("", "", 1500, 1500).told()), "≈ " + Msg.num(1500))
+	assert_eq(Words.text(repo, null, Missive.Span.new("", "", 1500, 3100).told()), "≈ %s–%s" % [Msg.num(1500), Msg.num(3100)])
 
 
 ## A manor of a foreign province, else -1.
@@ -257,7 +257,7 @@ func test_a_point_report_answers_a_manor_query_by_distance_alone() -> void:
 	var cell := _foreign_manor_cell(s)
 	var a := _manor_subj(cell)
 	var near := MapTarget.point(Vector2(float(a.at.x) + 0.5, float(a.at.y)))
-	assert_eq(near.province_in(repo, s), a.province_in(repo, s), "the point lies in the same province")
+	assert_eq(MapTargets.province_in(repo, near, s), MapTargets.province_in(repo, a, s), "the point lies in the same province")
 	MissiveLog.add(repo, s, Missive.new("spy", "credible", 4, near, "near",
 		[Missive.Span.new("troops_foreign", "Foreign troops nearby", 100, 300)]))
 	assert_eq(Words.text(repo, s, Intel.fact(repo, s, a, "troops_foreign", 200)["text"]), "≈ 100–300")

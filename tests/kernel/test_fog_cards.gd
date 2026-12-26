@@ -71,7 +71,7 @@ func _known(card: FactCard.Land, code: String) -> FactCard.Estimate:
 
 
 func _leaks(text: String, n: int) -> bool:
-	return n >= 100 and (text.contains(str(n)) or text.contains(Intel.num(n)))
+	return n >= 100 and (text.contains(str(n)) or text.contains(Msg.num(n)))
 
 
 func test_a_foreign_manor_card_shows_no_true_figures() -> void:
@@ -172,7 +172,7 @@ func test_our_own_kingdoms_population_is_grouped() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	var pop := repo.kingdoms[realm].population
 	var lines: Array = Words.worded(repo, s, MapObjects.kingdom_lines(repo, repo.kingdoms[realm], s))
-	assert_has(lines, "Population: " + Intel.num(pop))
+	assert_has(lines, "Population: " + Msg.num(pop))
 
 
 func test_dev_mode_lifts_the_fog() -> void:

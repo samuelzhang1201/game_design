@@ -84,8 +84,8 @@ static func subject(repo: DataRepository, state: GameState, of: Array) -> MapTar
 			"town":
 				return MapTarget.burg(code)
 			"province":
-				return MapTarget.province(code).on_map(repo)
-	return MapTarget.regiment(String(of[0]).get_slice("@", 1)).on_map(repo, state)
+				return MapTargets.on_map(repo, MapTarget.province(code))
+	return MapTargets.on_map(repo, MapTarget.regiment(String(of[0]).get_slice("@", 1)), state)
 
 
 ## The supply orders that would help the regiments of a letter of `news` as they stand now, unchecked

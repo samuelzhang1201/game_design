@@ -386,7 +386,7 @@ static func line_of(_repo: DataRepository, state: GameState, g: Sighting) -> Dic
 		Sighting.SPY:
 			line = Msg.make("sighting.spy", {"ago": ago})
 	if g.men > 0:
-		line = Msg.make("sighting.with_men", {"line": line, "men": Intel.num(g.men)})
+		line = Msg.make("sighting.with_men", {"line": line, "men": Msg.num(g.men)})
 	return line
 
 
@@ -415,7 +415,7 @@ static func ghost_card(repo: DataRepository, state: GameState, key: String) -> F
 	var kingdom := reg.kingdom_code if reg != null else repo.resolve_realm("raider_realm")
 	var label: Variant = label_of(repo, state, g)
 	var kingdom_label := repo.realm_label(kingdom)
-	var men_text: Variant = Msg.make("sighting.card.about", {"men": Intel.num(g.men)}) if g.men > 0 else Intel.unclear()
+	var men_text: Variant = Msg.make("sighting.card.about", {"men": Msg.num(g.men)}) if g.men > 0 else Intel.unclear()
 	# a host's name opens with its kingdom's: the initial is the kingdom's then
 	var card := FactCard.Army.new("army", Sighting.GHOST_CODE + key, label, kingdom, kingdom_label if label is Dictionary else String(label))
 	card.subtitle = Msg.make("sighting.card.host_of" if g.kind == Sighting.KIND_HOST else "sighting.card.regiment_of", {"kingdom_label": kingdom_label})

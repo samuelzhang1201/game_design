@@ -127,7 +127,7 @@ static func lines(repo: DataRepository, r: Dictionary, raking := false) -> Array
 		return out
 	if String(r["holder"]) != "":
 		out.append({"text": repo.realm_label(r["holder"]), "kind": "sub"})
-	_add(out, Msg.make("war.ground.terrain", {"terrain": ArmyTerrain.word(String(r["terrain"])), "metres": Intel.num(int(r["metres"]))}))
+	_add(out, Msg.make("war.ground.terrain", {"terrain": ArmyTerrain.word(String(r["terrain"])), "metres": Msg.num(int(r["metres"]))}))
 	match String(r["road"]):
 		"road":
 			_add(out, Msg.make("war.ground.road"))
@@ -197,13 +197,13 @@ static func _hazard_lines(repo: DataRepository, r: Dictionary, out: Array) -> vo
 ## market and its food price against the catalogue.
 static func _economy_lines(repo: DataRepository, r: Dictionary, out: Array) -> void:
 	if int(r.get("trade", 0)) > 0:
-		_add(out, Msg.make("war.ground.trade", {"gold": Intel.num(int(r["trade"]))}))
+		_add(out, Msg.make("war.ground.trade", {"gold": Msg.num(int(r["trade"]))}))
 	var mk: Dictionary = r.get("making", {})
 	if not mk.is_empty():
 		var parts: Array = []
 		for g: Dictionary in (mk["goods"] as Array).slice(0, 3):
 			parts.append(MapEconomy.good_label(repo, String(g["good"])))   # the pack's units mean nothing to a reader: the gold below says how much
-		var p := {"items_lower": parts, "gold": Intel.num(int(mk["gold"])), "live": Intel.num(int(r.get("making_live", -1)))}
+		var p := {"items_lower": parts, "gold": Msg.num(int(mk["gold"])), "live": Msg.num(int(r.get("making_live", -1)))}
 		_add(out, Msg.make("war.ground.works_live", p) if int(r.get("making_live", -1)) >= 0 \
 			else Msg.make("war.ground.works", p))
 	var m: Dictionary = r.get("market", {})
@@ -381,8 +381,8 @@ static func plan_lines(repo: DataRepository, r: Dictionary) -> Array:
 	out.append({"text": side_label(repo, String(p["side"])), "kind": "sub"})
 	var arm_label := repo.arms[String(p["arm"])].label.to_lower()
 	var grade: Variant = ArmySystem.training_grade(repo, int(repo.bal("war_plan_training")))
-	_add(out, Msg.make("war.plan.heads", {"heads": Intel.num(int(p["heads"])), "arm_label": arm_label, "grade_lower": grade}))
-	var ground := {"terrain": ArmyTerrain.word(String(r["terrain"])), "metres": Intel.num(int(r["metres"]))}
+	_add(out, Msg.make("war.plan.heads", {"heads": Msg.num(int(p["heads"])), "arm_label": arm_label, "grade_lower": grade}))
+	var ground := {"terrain": ArmyTerrain.word(String(r["terrain"])), "metres": Msg.num(int(r["metres"]))}
 	match String(r["road"]):
 		"road":
 			_add(out, Msg.make("war.plan.ground_road", ground))
@@ -392,8 +392,8 @@ static func plan_lines(repo: DataRepository, r: Dictionary) -> Array:
 			_add(out, Msg.make("war.ground.terrain", ground))
 	if String(p["works"]) != "":
 		_add(out, Msg.make("war.plan.theirs", {"place": works_words(String(p["works"]), String(r["town"]))}))
-	_add(out, Msg.make("war.plan.defends", {"men": Intel.num(int(p["defend"])), "times": "%.2f" % (float(p["defend_f"]) / 1000.0), "terrain_lower": ArmyTerrain.word(String(r["terrain"]))}))
-	_add(out, Msg.make("war.plan.attacks", {"men": Intel.num(int(p["attack"])), "times": "%.2f" % (float(p["attack_f"]) / 1000.0)}))
+	_add(out, Msg.make("war.plan.defends", {"men": Msg.num(int(p["defend"])), "times": "%.2f" % (float(p["defend_f"]) / 1000.0), "terrain_lower": ArmyTerrain.word(String(r["terrain"]))}))
+	_add(out, Msg.make("war.plan.attacks", {"men": Msg.num(int(p["attack"])), "times": "%.2f" % (float(p["attack_f"]) / 1000.0)}))
 	_add(out, Msg.make("war.ground.weather", {"weather": Weather.describe_kind(repo, String(r["weather"]))}))
 	var g: Dictionary = r["regiment"]
 	if g.is_empty():
@@ -406,7 +406,7 @@ static func plan_lines(repo: DataRepository, r: Dictionary) -> Array:
 		_add(out, Msg.make("war.plan.level"))
 	else:
 		_add(out, Msg.make("war.plan.from_above", h) if d > 0 else Msg.make("war.plan.from_below", h))
-	_add(out, Msg.make("war.plan.theirs_ours", {"theirs": Intel.num(int(g["theirs"])), "ours": Intel.num(int(g["ours"]))}))
+	_add(out, Msg.make("war.plan.theirs_ours", {"theirs": Msg.num(int(g["theirs"])), "ours": Msg.num(int(g["ours"]))}))
 	if int(g["days"]) > 0:
 		_add(out, Msg.make("war.plan.march_days", {"n": int(g["days"])}))
 	return out

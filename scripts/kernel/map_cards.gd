@@ -52,7 +52,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> F
 	var owner := MapOwnership.owner_of(repo, state, province)
 	var culture: Culture = repo.cultures.get(b.culture_code)
 	var label := b.label
-	var about := MapTarget.burg(code).on_map(repo)
+	var about := MapTargets.on_map(repo, MapTarget.burg(code))
 	var card := FactCard.Land.new("burg", code, label, owner, label)
 	card.subtitle = Msg.make("map.within", {"inner": MapObjects.province_title(repo, province),
 		"outer": MapObjects.realm_title(repo, owner)})
@@ -128,7 +128,7 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 		return null
 	var owner := MapOwnership.owner_of(repo, state, code)
 	var label := prov.label
-	var about := MapTarget.province(code).on_map(repo)
+	var about := MapTargets.on_map(repo, MapTarget.province(code))
 	var card := FactCard.Land.new("province", code, MapObjects.province_title(repo, code), owner, label)
 	card.subtitle = MapObjects.realm_title(repo, owner)
 	card.house = MapObjects.house_name_of(repo, code)
@@ -223,7 +223,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Fac
 	var house := MapManors.owner_of(repo, state, cell)
 	var crowns := MapManors.is_crowns(repo, state, cell)
 	var burg := MapManors.burg_of(repo, cell)
-	var about := MapTarget.manor(cell).on_map(repo)
+	var about := MapTargets.on_map(repo, MapTarget.manor(cell))
 	var card := FactCard.Manor.new("manor", MapManors.code_of(repo, cell), label, owner, label)
 	card.subtitle = MapObjects.province_title(repo, province)
 	if repo.kingdoms.has(owner):
@@ -529,7 +529,7 @@ static func __pull_down_offers(repo: DataRepository, state: GameState, cell: int
 		var refund := roundf(float(paid) * repo.bal("manor_demolish_refund"))
 		specs.append(OrderOffer.make("MANOR_DEMOLISH", {"manor": code, "building": b},
 			Msg.make("card.order.demolish", {"building": b, "civil": int(refund)})))
-	OrderOffer.check_all(specs, repo, state)
+	ActionSystem.check_offers(specs, repo, state)
 	return specs
 
 ## The orders the crown could give for a manor, each checked. Buy or seize what another house holds; sell or
@@ -589,7 +589,7 @@ static func manor_actions(repo: DataRepository, state: GameState, cell: int) -> 
 		if repo.bal("manor_seize_enabled") > 0.0:
 			specs.append(OrderOffer.make("MANOR_SEIZE", {"manor": code},
 				Msg.make("card.order.seize")))
-	OrderOffer.check_all(specs, repo, state)
+	ActionSystem.check_offers(specs, repo, state)
 	return specs
 
 ## "12 — the crown 7, House Weighhouse 5": a province's manors by holder.
@@ -677,7 +677,7 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 	for who: String in __people_of(state, family):
 		if Inquiries.within_reach(repo, state, who):
 			card.actions.append(Inquiries.offer(who))
-	OrderOffer.check_all(card.actions, repo, state)
+	ActionSystem.check_offers(card.actions, repo, state)
 	return card
 
 

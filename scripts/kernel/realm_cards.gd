@@ -24,7 +24,7 @@ static func card(repo: DataRepository, state: GameState, kingdom: String) -> Fac
 		__fill_own(page, repo, state)
 	else:
 		__fill_foreign(page, repo, state)
-	OrderOffer.check_all(page.actions, repo, state)
+	ActionSystem.check_offers(page.actions, repo, state)
 	return page
 
 ## A foreign realm: its standing and band, this month's toll on the crown's

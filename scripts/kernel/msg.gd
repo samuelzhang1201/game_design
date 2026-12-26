@@ -107,3 +107,13 @@ static func legacy_text(m: Variant) -> String:
 		return String(((m as Dictionary).get("params", {}) as Dictionary).get("text", "")) \
 			if String((m as Dictionary).get("key", "")) == LEGACY else ""
 	return String(m)
+
+
+## A whole number as every text writes it: 12,500.
+static func num(n: int) -> String:
+	var s := str(absi(n))
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return ("-" if n < 0 else "") + s + out

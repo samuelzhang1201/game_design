@@ -61,7 +61,7 @@ class Account:
 
 	## A figure somebody of the crown's own gives.
 	static func figure(p_value: int, p_source: Variant, p_day: int) -> Account:
-		return Account.new(p_value, Intel.num(p_value), p_source, p_day)
+		return Account.new(p_value, Msg.num(p_value), p_source, p_day)
 
 	## The same figure told by `other` too.
 	func and_by(other: Account) -> void:
@@ -81,7 +81,7 @@ class Account:
 		if words:
 			return Account.new(IN_WORDS, worse.text, worse.source, since, worse.level)
 		var sum := TIE if value < 0 and other.value < 0 else maxi(value, 0) + maxi(other.value, 0)
-		return Account.new(sum, Intel.num(sum) if sum >= 0 else "", source, since, level)
+		return Account.new(sum, Msg.num(sum) if sum >= 0 else "", source, since, level)
 
 
 ## A line as its reader found it (LedgerResolvers.run): the truth, never shown.
