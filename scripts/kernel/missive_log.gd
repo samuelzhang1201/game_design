@@ -154,6 +154,12 @@ static func mark_read(state: GameState, id: int) -> void:
 		Missive.edit_of(state, id).opened = true
 
 
+## The line `key` as it is told of `host`: one that names the raider realm has a second wording for the
+## rebels' host, `<key>_rebels`.
+static func told_of(state: GameState, host: String, key: String) -> String:
+	return key + "_rebels" if HostMind.is_rebels(state, host) else key
+
+
 ## A letter's words, `letter.battle.<key>` with `vars`, worded by the screen (Words binds the realm
 ## slots, invariant 5): the battle, siege, raid, defeat, scouting and host-news letters' own.
 static func letter_words(key: String, vars: Dictionary) -> Dictionary:

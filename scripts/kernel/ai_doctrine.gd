@@ -15,6 +15,8 @@ var retreat_morale := 0
 var town_bonus := 0               ## gold a town is worth to it beyond its value
 var target_kinds: Array[String] = []
 var leave_after_days := 0         ## it goes home after them, 0 for never
+var muster_days := 0              ## it gathers so long at its camp, at first and whenever it has come home (EnemyMuster)
+var muster_morale := 0            ## and until its columns have this much heart
 var hold_days := 0                ## how long it stays in a town it took, 0 for good
 var garrison_permille := 0        ## the men it leaves there
 var siege_shares: Dictionary[String, int] = {}   ## a tactic of AiDoctrine.SIEGE_TACTICS -> the men it gets
@@ -33,6 +35,8 @@ static func of(line: CsvLine) -> AiDoctrine:
 	out.town_bonus = line.whole("town_bonus")
 	out.target_kinds = line.parts("target_kinds")
 	out.leave_after_days = line.whole("leave_after_days")
+	out.muster_days = line.whole("muster_days")
+	out.muster_morale = line.whole("muster_morale")
 	out.hold_days = line.whole("hold_days")
 	out.garrison_permille = line.whole("garrison_permille")
 	for tactic: String in AiDoctrine.SIEGE_TACTICS:

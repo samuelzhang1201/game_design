@@ -16,15 +16,36 @@ const SUMMONS_UNPAID_WORDS := {"half": "letter.summons.half_unpaid", "money": "l
 
 ## The marshal's letter while the crown owes its men pay (ArmyPay.settle_arrears):
 ## the gold owed, the regiments owed it and, when given, the day the houses
-## take theirs home (`home_day`, a date). About the realm's home province.
+## take theirs home (`home_day`, a date). Then what is spent for nothing: the regiments paid as in the
+## field with no enemy near (IdleRegiments), what a month of them costs there and at home, and the dearest
+## by name. About the realm's home province.
 static func pay_missed(repo: DataRepository, state: GameState, owed: int, regiments: int,
 		home_day: Dictionary) -> Missive:
 	var facts: Array[Missive.Fact] = [Missive.Exact.new("owed", Msg.make("letter.label.pay_owed"), owed),
 		Missive.Exact.new("regiments", Msg.make("letter.label.pay_regiments"), regiments)]
 	if not home_day.is_empty():
 		facts.append(Missive.Said.new("home_day", Msg.make("letter.label.pay_home_day"), home_day))
+	facts.append_array(__idle_facts(repo, state))
 	return Missive.new("pay_missed", "truth", state.absolute_day(), MapManors.home_target(repo, state),
 		Msg.make("letter.title.pay_missed"), facts)
+
+
+static func __idle_facts(repo: DataRepository, state: GameState) -> Array[Missive.Fact]:
+	var idle := IdleRegiments.of(repo, state)
+	var out: Array[Missive.Fact] = []
+	if idle.is_empty():
+		return out
+	var here := 0
+	var at_home := 0
+	for one in idle:
+		here += one.here
+		at_home += one.at_home
+	out.append(Missive.Said.new("idle", "", Msg.make("letter.pay.idle",
+		{"n": idle.size(), "here": Msg.num(here), "home": Msg.num(at_home)})))
+	for one in idle.slice(0, int(repo.bal("pay_letter_regiments"))):
+		out.append(Missive.Said.new("idle@" + one.code, Msg.make("words.regiment", {"regiment": one.code}),
+			Msg.make("letter.pay.idle_one", {"here": Msg.num(one.here), "home": Msg.num(one.at_home)})))
+	return out
 
 
 ## A house's letter as it takes home the regiments the crown left unpaid

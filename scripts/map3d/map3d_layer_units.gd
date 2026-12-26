@@ -402,7 +402,7 @@ func step(delta: float) -> bool:
 				_place(code, piece)
 				moved = moved or piece.battle.easing
 			if piece.battle.ride != null:
-				BattleGroupsView.ride_on(ctx, cam, piece, game.clock_speed(), _selected.has(code))
+				BattleGroupsView.ride_on(ctx, cam, piece, game.clock_speed())
 				_box(code, piece)
 				moved = true
 			if not settling: _sync_action(code)

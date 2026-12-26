@@ -74,14 +74,16 @@ func test_it_comes_out_of_a_secret_conspiracy_too() -> void:
 
 func test_every_answer_leaves_aymer_somewhere_and_the_offer_known() -> void:
 	for event_id: String in ["c0_33", "c0_33s", "c0_33d", "c0_33n"]:
-		for case: Array in [["home", "aymer_home", []], ["hold", "aymer_held", []], ["ask", "aymer_kings", []],
+		for case: Array in [["home", "aymer_home", []], ["hold", "held", []], ["ask", "aymer_kings", []],
 				["ask_chair", "aymer_kings", ["aymer_resentful"]]]:
 			var one := s.copy()
 			one.tick = 27
 			EventState.edit_of(one).flags.append_array(case[2])
 			__answer(one, event_id, case[0])
 			var flags := one.event_state.flags
-			for fate: String in ["aymer_home", "aymer_held", "aymer_kings"]:
+			var held := (one.characters["char_aymer"] as Character).is_held()
+			assert_eq([held, FactionSystem.at_court(one, "char_aymer")], [case[1] == "held", true], "%s %s" % [event_id, case[0]])
+			for fate: String in ["aymer_home", "aymer_kings"]:
 				assert_eq(fate in flags, fate == case[1], "%s %s: %s" % [event_id, case[0], fate])
 			assert_eq("offer_exposed" in flags, event_id != "c0_33n", event_id)
 			assert_eq("nora_defected" in flags, event_id == "c0_33n", event_id)

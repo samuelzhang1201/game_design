@@ -68,6 +68,23 @@ func test_an_older_save_s_step_19a_sentences_load_as_legacy() -> void:
 	assert_eq(Words.text(data, s, s.records["char_x"][0]), "Caught skimming the war workshops, spring of year 1 (5 gold)")
 
 
+## A save before version 13 said by a flag of the story who was held: each becomes the mark on the
+## person, and the preacher, who was in a cell, is not found about the court.
+func test_an_older_save_s_prisoners_are_marked() -> void:
+	var s := SuiteData.campaign(data, 42)
+	EventEffects.apply("leave_court:char_chancellor:the knife", s, data)
+	EventState.edit_of(s).flags.append_array(["c0_cassian_held", "chancellor_held", "aymer_held", "c0_charter"])
+	var d := s.to_dict()
+	d["version"] = 12
+	var read := GameState.from_dict(d)
+	assert_eq(read.event_state.flags, ["c0_charter"])
+	for who: String in GameState.HELD_BY_FLAG.values():
+		assert_eq((read.characters[who] as Character).is_held(), who != "char_duke_tomas", who)
+	for who: String in ["char_prophet_cassian", "char_chancellor", "char_aymer"]:
+		assert_eq(FactionSystem.at_court(read, who), who == "char_aymer", who)
+	assert_eq(SaveLoad.state_hash(GameState.from_dict(read.to_dict())), SaveLoad.state_hash(read))
+
+
 ## A record line is a message with whole-number params (the year, the gold):
 ## after a save and a load, through JSON that hands every number back as a
 ## float, the state hashes the same (invariant 7).

@@ -434,7 +434,6 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, an
 				var point: Vector3 = node.global_transform * child.build.bounds_model.get_endpoint(i)
 				round_it = round_it.expand(Vector2(point.x, point.z))
 			group.bounds_world = [round_it.position.x, round_it.position.y, round_it.size.x, round_it.size.y]
-		Map3DUnitGlow.place(repo, ctx.height_at, child, selected, k)
 		var b: Array = group.bounds_world
 		var bounds := Rect2(b[0], b[1], b[2], b[3])
 		extent.x = maxf(extent.x, maxf(absf(bounds.position.x - anchor.x), absf(bounds.end.x - anchor.x)))
@@ -460,6 +459,7 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, an
 	Map3DUnitRig.planted(piece, root.position, piece.seat.lift)
 	battle.easing = easing
 	battle.marching = marching
+	Map3DUnitGlow.place_block(repo, ctx.height_at, piece, selected)
 	Map3DUnits.show_piece(piece, not battle.groups.is_empty())
 
 
@@ -474,7 +474,7 @@ static func ride_off(rider: Map3DPiece.Rider) -> void:
 
 ## One frame of `piece`'s horse on their ride (Map3DBattleRide.stand), at the clock's `speed`; who stands is
 ## stood once.
-static func ride_on(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, speed: int, selected: bool) -> void:
+static func ride_on(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, speed: int) -> void:
 	var repo := ctx.repo
 	var ride := piece.battle.ride
 	var turn_s := repo.bal("map3d_ride_turn_s")
@@ -492,8 +492,6 @@ static func ride_on(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, 
 			continue
 		__seat_moving(ctx, child, k, i, not fig.walking or rider.still)
 		rider.still = not fig.walking
-		if not gallops:  # his glow rides with him as it lies, and is laid on the ground again where he stands
-			Map3DUnitGlow.place(repo, ctx.height_at, child, selected, k)
 
 
 ## Seats a figure that moves on every frame, where its `at` has it: by the ground under its middle, and the lie of

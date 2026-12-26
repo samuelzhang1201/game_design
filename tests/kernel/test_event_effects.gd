@@ -173,6 +173,26 @@ func test_a_decree_of_no_law_or_no_value_changes_nothing() -> void:
 	assert_eq(StateRecord.save_list(EventEffects.apply("decree:no_such_law:on; decree:grain_ration:feast", s, data)), [])
 	assert_eq(SaveLoad.state_hash(s), before)
 
+## Who is held is a mark on the person, in a cell or at court, and it is given once.
+func test_whom_the_crown_holds_and_lets_go() -> void:
+	var who := "char_aymer"
+	assert_false(TriggerDsl.evaluate("held=" + who, s, data))
+	assert_eq(StateRecord.save_list(EventEffects.apply("hold:%s:his father's sake" % who, s, data)),
+		[{"kind": "hold", "character_id": who, "reason": "his father's sake"}])
+	assert_true(TriggerDsl.evaluate("held=" + who, s, data))
+	assert_true(FactionSystem.at_court(s, who), "under the king's eye")
+	assert_eq(StateRecord.save_list(EventEffects.apply("hold:%s:again" % who, s, data)), [])
+	EventEffects.apply("leave_court:%s:to a cell" % who, s, data)
+	assert_true(GameState.from_dict(s.to_dict()).characters[who].is_held())
+	assert_eq(StateRecord.save_list(EventEffects.apply("free:%s:let go" % who, s, data)),
+		[{"kind": "free", "character_id": who, "reason": "let go"}])
+	assert_false(TriggerDsl.evaluate("held=" + who, s, data))
+	assert_eq(StateRecord.save_list(EventEffects.apply("free:%s:again" % who, s, data)), [])
+	assert_false(TriggerDsl.evaluate("held=nobody", s, data))
+	EventEffects.apply("hold:%s:taken; die:%s:a fever" % [who, who], s, data)
+	assert_false(s.characters[who].is_held(), "nobody holds the dead")
+
+
 ## The way back from `leave_court`: the court finds the person again, and no
 ## seat comes back with them. One who never left is no news.
 func test_return_court_brings_a_person_home() -> void:

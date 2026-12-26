@@ -72,8 +72,10 @@ static func __fill_own(page: FactCard, repo: DataRepository, state: GameState) -
 	page.say("owed", __gold(CrownLoans.owed_total(state)))
 	page.actions.append(borrow_action(repo, state, CrownLoans.GUILDS))
 	for occasion: String in ["knight", "other"]:
-		page.actions.append(OrderOffer.make("AID_ASK", {"occasion": occasion},
-			Msg.make("card.order.aid_ask", {"occasion": HouseContract.aid_occasion_word(occasion)})))
+		var asks := {"occasion": HouseContract.aid_occasion_word(occasion)}
+		var words := Msg.make("card.order.aid_ask", asks) if occasion != "other" \
+			else Msg.make("card.order.aid_ask_outside", asks.merged({"points_signed": HouseContract.aid_price(repo, state)}))
+		page.actions.append(OrderOffer.make("AID_ASK", {"occasion": occasion}, words))
 	for loan in state.loans:
 		page.say("loan", Msg.make("card.realm.loan", {
 			"lender": CrownLoans.lender_word(repo, state, loan.to),
