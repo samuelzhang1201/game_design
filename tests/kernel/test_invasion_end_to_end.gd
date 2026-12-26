@@ -424,9 +424,9 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 			"%s leaves combat only after physical separation, or let go by a battle nobody fights any more" % left["code"])
 	assert_true((seen["main_withdrawals"] as Array).any(func(left: Dictionary) -> bool: return left["separated"]),
 		"and some march clear of it")
-	assert_gt((seen["storm_rounds"] as Array).size(), 0, "the host storms the town")
+	assert_eq(seen["storm_rounds"], [], "its odds never reach its doctrine's storm_odds_permille, so it never storms")
 	var total := int(seen["dead"][DAYS])
-	assert_gt(total, 0, "and the garrison loses men holding it")
+	assert_gt(total, 0, "and the garrison loses men in its outer camps")
 	assert_eq(total, int(seen["garrison_battle_dead"]),
 		"all recorded garrison deaths equal its round-by-round battle losses, across hosts")
 	assert_eq(_war_floats(s), [], "no float in the war's state")
