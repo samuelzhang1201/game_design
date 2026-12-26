@@ -181,6 +181,7 @@ func test_every_concern_and_order_has_its_words() -> void:
 		pitches += gen._candidates_for({"metric": metric, "value": 1000.0, "line": 5000.0}, s)
 	s.council.erase("chancellor")
 	pitches += gen._candidates_for({"metric": ConcernScanner.EMPTY_SEATS}, s)
+	pitches += gen._candidates_for({"metric": ConcernScanner.OPEN_TOWNS}, s)
 	for sug: Dictionary in pitches:
 		for kind: String in ["pitch_", "reply_"]:
 			assert_true(words.has(kind + String(sug["pitch_key"])), kind + String(sug["pitch_key"]))
@@ -198,6 +199,7 @@ func test_every_proposal_costs_what_it_says() -> void:
 	s.council.erase("chancellor")   # and those who can be asked to an empty seat, from month 14
 	s.tick = 14
 	pitches += gen._candidates_for({"metric": ConcernScanner.EMPTY_SEATS}, s)
+	pitches += gen._candidates_for({"metric": ConcernScanner.OPEN_TOWNS}, s)
 	var bought := false
 	for sug: Dictionary in pitches:
 		var request: ActionRequest = sug["request"]

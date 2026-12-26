@@ -2378,6 +2378,9 @@ msgstr "The harvest is counted, my lord, and at this pace the stores hold {value
 msgid "council.template.concern_legitimacy.any.0.text"
 msgstr "There are whispers about the crown itself, my lord. Best answered before they harden."
 
+msgid "council.template.concern_open_towns.any.0.text"
+msgstr "They are mustering beyond the western march, and most of our towns have not a stone round them. There is time yet to raise a wall or two, and not much more than that."
+
 msgid "council.template.concern_peasant_contentment.any.0.text"
 msgstr "I have heard them in the villages, my lord. They no longer ask for much; they ask whether you know. Contentment stands at {value}."
 

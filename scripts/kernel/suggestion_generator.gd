@@ -200,6 +200,8 @@ func _candidates_for(concern: Dictionary, state: GameState, treasury_income: Var
 				+ _law_sug(state, "marshal", "envoys", 0, "on", "honour_envoys")
 		ConcernScanner.EMPTY_SEATS:
 			return __recruits(state)
+		ConcernScanner.OPEN_TOWNS:
+			return __wall_town(state)
 		"faction":
 			return _faction_sug(state, String(concern["seat"]), String(concern["faction"]))
 	return []
@@ -312,13 +314,12 @@ func __in_steps(gold: int) -> int:
 	return maxi(gold, 0) / step * step
 
 
-## A wall for the open town nearest to the raider realm's, from the month the council knows of its muster
-## (town_wall_advice_tick) and while it leaves the treasury over the line the Steward worries at.
+## A wall for the open town nearest to the raider realm's, while it leaves the treasury over the line the
+## Steward worries at.
 func __wall_town(state: GameState) -> Array:
 	var gold := int(data.bal("town_wall_gold"))
-	var town := TownWalls.most_exposed(data, state) if state.tick >= int(data.bal("town_wall_advice_tick")) \
-		and int(state.metrics["treasury"]) - gold >= ConcernScanner.line_of(state, data, "treasury") else ""
-	if town == "":
+	var town := TownWalls.most_exposed(data, state)
+	if town == "" or int(state.metrics["treasury"]) - gold < ConcernScanner.line_of(state, data, "treasury"):
 		return []
 	return [_sug("marshal", ActionRequest.make("TOWN_WALL", {"town": town}), "wall_town",
 		{"town": town, "gold": Msg.grouped(gold), "days": int(data.bal("town_wall_days"))})]
@@ -329,7 +330,7 @@ func _standing_menu(state: GameState) -> Array:
 	return [
 		_sug("marshal", ActionRequest.make("LEVY_RAISE"), "raise_levies"),
 		_sug("steward", ActionRequest.make("BUILD_ECONOMIC", {"project": "road"}), "build_road"),
-	] + __wall_town(state) + _law_sug(state, "chaplain", "church_policy", 0, "endow", "endow_church") \
+	] + _law_sug(state, "chaplain", "church_policy", 0, "endow", "endow_church") \
 		+ _law_sug(state, "chancellor", "patronage", 0, "scholars", "keep_scholars") \
 		+ _law_sug(state, "steward", "guild_charter", 0, "granted", "charter_guilds") \
 		+ _law_sug(state, "marshal", "tournaments", 0, "on", "hold_tournaments") \

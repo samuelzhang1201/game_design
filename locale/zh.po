@@ -2153,6 +2153,9 @@ msgstr "陛下，秋收已经入账。照现在的样子，到约定到期时仓
 msgid "council.template.concern_legitimacy.any.0.text"
 msgstr "陛下，有人在私下议论王室本身。最好趁流言尚未坐大就加以回应。"
 
+msgid "council.template.concern_open_towns.any.0.text"
+msgstr "他们正在西部边境外集结，而我们的城镇大多连一块城砖都没有。现在动工，还来得及筑起一两座城的墙，再晚就难说了。"
+
 msgid "council.template.concern_peasant_contentment.any.0.text"
 msgstr "陛下，我到村子里听过他们说话。他们要的已经不多了，只问您知不知道。民心只剩 {value}。"
 

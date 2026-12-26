@@ -72,6 +72,9 @@ func __place_of(req: ActionRequest) -> String:
 		"ROYAL_RELIEF":
 			if RealmCards.card(data, state, data.resolve_realm("player_realm")).actions.any(same):
 				return "the realm's page"
+		"TOWN_WALL":
+			if MapCards.burg_card(data, state, String(req.params["town"])).actions.any(same):
+				return "the town's card"
 		RealmOrders.WORKS:
 			if MapCards.province_card(data, state, __home()).actions.any(same):
 				return "the province's card"

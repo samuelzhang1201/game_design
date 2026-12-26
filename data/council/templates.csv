@@ -9,6 +9,7 @@ concern_church_opinion,,"The pulpits grow cold toward us. The church's regard st
 concern_legitimacy,,"There are whispers about the crown itself, my lord. Best answered before they harden."
 concern_faction,,"My lord, {faction} will not go quiet by itself. Every month we leave it, more is said in its name."
 concern_empty_seat,,"There is an empty chair at this table, my lord, and its papers have begun to come to the rest of us."
+concern_open_towns,,"They are mustering beyond the western march, and most of our towns have not a stone round them. There is time yet to raise a wall or two, and not much more than that."
 concern_treasury_bond,,"At this pace the purse holds {value} gold when the bond falls due, my lord. The bond asks {line}."
 concern_grain_bond,,"At this pace the stores hold {value} when the bond falls due, before the harvest is counted. The bond asks {line}."
 concern_grain_bond_counted,,"The harvest is counted, my lord, and at this pace the stores hold {value} when the bond falls due. The bond asks {line}."
