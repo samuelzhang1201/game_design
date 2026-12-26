@@ -17,7 +17,7 @@ uniform float tunic_luminance = 0.12;
 uniform float shade_max = 2.0;
 // the tunic is matte cloth: no metal, at least this rough (no satin sheen on the back)
 uniform float cloth_roughness : hint_range(0.0, 1.0) = 0.85;
-instance uniform vec4 realm_tint : source_color = vec4(1.0);
+uniform vec4 realm_tint : source_color = vec4(1.0);
 
 void vertex() {
 	POSITION = figure_front_position((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, PROJECTION_MATRIX, 0.01);

@@ -183,7 +183,7 @@ func test_defend_power_is_the_militias_power() -> void:
 	var b := repo.burgs[town]
 	var want := ArmyPower.power_of_arms(repo, elements, men, int(repo.bal("army_start_training")),
 		int(repo.bal("army_start_morale")), "defend", ArmyTerrain.terrain_at(repo, b.at),
-		TownMilitia.works_of_town(repo, town))
+		TownWalls.works_of(repo, s, town))
 	assert_gt(want, 0)
 	assert_eq(TownMilitia.defend_power(repo, s, town), want)
 	repo.town_militia.clear()

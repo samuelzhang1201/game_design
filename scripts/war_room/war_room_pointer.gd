@@ -179,7 +179,7 @@ func __bars_across(chain: Array[Vector2], shown: Vector2, pieces: Array[Rect2]) 
 		around = around.expand(bar.a).expand(bar.b)
 	var cell_px := float(MarchPath.of_pack(_repo).cell_m) / float(MapCoords.metres_per_pack_px(_repo))
 	var keep_off: Array[Rect2] = pieces.duplicate()
-	for box in WarSlopeBars.town_boxes(_repo, _view.laid_sheet(), around.grow(cell_px * 2.0)):
+	for box in WarSlopeBars.town_boxes(_repo, _view.state(), _view.laid_sheet(), around.grow(cell_px * 2.0)):
 		var on := _screen_box(box)
 		if on.size.x > 0.0:
 			keep_off.append(on)

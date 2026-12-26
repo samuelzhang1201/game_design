@@ -9,8 +9,8 @@ const BEARINGS: Array[int] = [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150
 
 ## Whether the town of `rec` can be stormed: an open town at any time, walls and a citadel by a
 ## breach or by ladders.
-static func possible(repo: DataRepository, rec: Siege) -> bool:
-	return rec.breach or SiegeTactics.ladders_ready(repo, rec)
+static func possible(repo: DataRepository, state: GameState, rec: Siege) -> bool:
+	return rec.breach or SiegeTactics.ladders_ready(repo, state, rec)
 
 
 ## Whether the leading host of record `id` storms its town tomorrow. The town can be stormed, and
@@ -18,7 +18,7 @@ static func possible(repo: DataRepository, rec: Siege) -> bool:
 ## stormed and its odds are at least the doctrine's storm_odds_permille.
 static func wanted(repo: DataRepository, state: GameState, id: String) -> bool:
 	var rec: Siege = state.sieges[id]
-	if not possible(repo, rec):
+	if not possible(repo, state, rec):
 		return false
 	if SiegeSystem.starving(repo, state, rec.town):
 		return true

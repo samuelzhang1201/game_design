@@ -417,16 +417,17 @@ func test_a_bar_over_the_start_plinth_moves_along_the_march_or_is_dropped() -> v
 
 
 func test_the_town_names_by_the_march_are_found() -> void:
+	var state := SuiteData.campaign(repo, 42)
 	var codes: Array = repo.burgs.keys()
 	codes.sort()
 	var b := repo.burgs[codes[0]]
 	var at := b.at
 	var sheet := {"rect": Rect2(at - Vector2(200, 150), Vector2(400, 300))}
-	var boxes := WarSlopeBars.town_boxes(repo, sheet, Rect2(at, Vector2.ZERO))
+	var boxes := WarSlopeBars.town_boxes(repo, state, sheet, Rect2(at, Vector2.ZERO))
 	var held := boxes.filter(func(r: Rect2) -> bool: return r.grow(0.01).has_point(at))
 	assert_eq(held.size() >= 1, true, "the town's own box holds its ring")
 	assert_lt((held[0] as Rect2).get_center().x, at.x, "the name stands west of the ring")
-	assert_eq(WarSlopeBars.town_boxes(repo, sheet, Rect2(at + Vector2(10000, 10000), Vector2.ZERO)), [], "no town near")
+	assert_eq(WarSlopeBars.town_boxes(repo, state, sheet, Rect2(at + Vector2(10000, 10000), Vector2.ZERO)), [], "no town near")
 
 
 func test_a_far_small_bar_is_held_to_the_minimum_length() -> void:
