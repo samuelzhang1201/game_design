@@ -167,6 +167,15 @@ func raise_from(o: Node) -> void:
 		if above != null:
 			move_child(above, get_child_count() - 1)
 
+## Whether something stands over the reign's screen that the player reads, answers or works in: any
+## overlay but those that always lie beside the map, a report still to open, a battle's question
+## (its window may be put away for a look at the field), or the map on its way to the table.
+func is_covered() -> bool:
+	var beside: Array[Node] = [_bottom_bar, _news_ticker, battles.strip, battles.orders]
+	return _overlays_in_order().any(func(o: Node) -> bool: return o != null and not o in beside and (o as CanvasItem).visible) \
+		or not reports.none_waiting() or not session.kernel.query(&"pending_decision").is_empty() \
+		or get_children().any(func(o: Node) -> bool: return o is TableLanding)
+
 ## One overlay as a screen switch leaves it: its switch rule (shut, hidden,
 ## the bar shown off the title — see place_overlay), then raised over the
 ## screens. A null overlay (not made yet) is skipped.
@@ -529,8 +538,21 @@ func audience_with(id: String) -> void:
 	if stage != null and not stage.authored_scene_on():
 		stage.take_up(id, beats)
 		return
+	await __open_stage(id, beats)
+
+## The event that waits before the crown, opened as a click on its presenter would; nobody's to
+## bring (its seat and the seats that present events are empty), it opens before the round table.
+func bring_event() -> void:
+	var id := ConversationBeats.event_presenter(session.kernel.state, session.kernel.data)
+	if id != "":
+		await audience_with(id)
+	else:
+		await __open_stage("", [ConversationBeats.OfEvent.of(session.kernel.state.pending_event)])
+
+## The conversation stage opened on `beats`, where `id` stands.
+func __open_stage(id: String, beats: Array[ConversationBeats.Beat]) -> void:
 	_switch_to(State.CONVERSATION)
-	stage = current_screen as ConversationScene
+	var stage := current_screen as ConversationScene
 	# the walk to another room is answered on a later frame: the talk starts there
 	await stage.seek(id, beats[0] is ConversationBeats.OfMinister)
 	if is_instance_valid(stage) and stage == current_screen:

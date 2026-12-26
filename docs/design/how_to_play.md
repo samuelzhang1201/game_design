@@ -12,7 +12,8 @@
 
 - Time runs in **days**. The top bar's clock has pause, play, `2x` and `4x`; **Space** pauses and resumes. A new or loaded reign starts paused. There is no End Turn, and an order never starts the clock.
 - The thirtieth day ends the **month**: taxes and goods are settled, ministers' concerns are scanned, and an event may come up.
-- **An event does not stop the clock.** It waits with the councillor who brings it, whose portrait beside the council's seal is marked, until you click them. No other event comes while one waits.
+- **The main story comes to you.** Each of its events opens the talk by itself, and the clock stands still until you have answered; then it goes on as it was. If you are in a battle's window, a report or another screen, the event opens as soon as you are done there.
+- **Every other event waits.** The councillor who brings it has a marked portrait beside the council's seal until you click them, and the clock runs on. No second one comes while one waits; if an event of the main story comes up first, the waiting one comes again in a later month.
 - Some things do stop it: a spy's report opening, the first contact of a battle, a decision on a battlefield, and the WAR ROOM, the LEDGER and the recruitment window while they are open. Start it again yourself, except after a battle's first contact: Continue runs it on.
 - The **news slip** between the two groups of tabs reports the month's close, building progress, couriers and who waits for you. **Log** opens its history.
 
