@@ -732,8 +732,8 @@ func test_every_ordinary_arm_retains_original_readable_scale() -> void:
 	assert_eq(node.scale.x, capped_scale, "layout spacing cannot shrink the per-figure ceiling")
 
 
-func test_glow_follows_each_figure() -> void:
-	# a selected unit's men are lit where they are drawn, on a walk too, and each has its own pick box
+func test_a_selected_block_has_one_ring() -> void:
+	# round all its men where they are drawn, on a walk too, and each man has his own pick box
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var reg: Unit = Units.regiments_of(repo, repo.resolve_realm("player_realm"), state)[0]
@@ -750,14 +750,18 @@ func test_glow_follows_each_figure() -> void:
 	var fighter: Map3DPiece = piece.battle.groups[-1].figure
 	fighter.figure.at = Map3DPiece.Stand.new(Map3DBattleGroups.stand_xz(ctx, piece, piece.battle.groups[-1]) + Vector2(3, 2), 0.0)
 	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, true)
+	assert_true(Map3DUnitGlow.shown(piece), "the block is lit")
+	var ring := piece.build.node.get_node(Map3DUnitGlow.NAME) as MeshInstance3D
+	var half: Vector2 = ring.get_instance_shader_parameter("half_m")
 	for group: Map3DPiece.Group in piece.battle.groups:
 		var node: Node3D = group.figure.build.node
-		var glow := node.get_node_or_null(Map3DUnitGlow.NAME) as Node3D
-		assert_true(glow != null and glow.visible, "slot %d is lit" % int(group["slot"]))
-		assert_almost_eq(Vector2(glow.global_position.x, glow.global_position.z).distance_to(
-			Vector2(node.global_position.x, node.global_position.z)), 0.0, 1e-3, "under its own soldier as drawn")
+		assert_null(node.get_node_or_null(Map3DUnitGlow.NAME), "slot %d has no ring of his own" % int(group["slot"]))
+		var way := ring.global_transform.affine_inverse() * node.global_position
+		assert_lt(Vector2(way.x / half.x, way.z / half.y).length(), 1.0, "slot %d stands inside it" % int(group["slot"]))
 	Map3DBattleGroups.boxes(ctx, ctx.cam, piece)
 	assert_eq((piece.battle.figure_rects as Array).size(), (piece.battle.groups as Array).size(), "one pick box per drawn soldier")
+	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, false)
+	assert_false(Map3DUnitGlow.shown(piece), "let go, it goes out")
 
 
 ## A snapshot with a red flag by the piece "own".

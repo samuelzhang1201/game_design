@@ -9,7 +9,9 @@ extends RefCounted
 ##   quiet     no order; the cheapest answers
 ##   steward   each month the council's first suggestion that answers a concern; the war below; the cheapest
 ##   builder   mills, granaries and workshops on the crown's land, and what they need first, as long as the
-##             lord's civil goods last; sells the grain above the Steward's line; the cheapest
+##             lord's civil goods last; puts on the market what the factor sells on in a month, so that his
+##             price stays up: his own goods first, to the people while they are under the chaplain's line
+##             and else for gold, then the grain above the Steward's line; the cheapest
 ##   soldier   each month a new regiment while two months of wages stay in hand; goes for every host that is
 ##             over the border and that he can beat, and rides with his army; the most aggressive
 ##   gentle    tax at LOW_TAX, the stores opened while the people are under the chaplain's line, all unpaid
@@ -19,11 +21,16 @@ extends RefCounted
 ##   random    two random orders a day (tools/random_orders.gd), random answers
 ##   mended    random until MENDED_MONTH, the steward from then on
 ##
-## Two more are the quiet king with one habit, to see what that habit alone is worth:
+## One more is the builder who sells badly, and two are the quiet king with one habit, to see what that
+## habit alone is worth:
 ##
+##   dumper    the builder, but he puts all on the market that the factor takes, each month
 ##   warden    once the main host stands in its camp, his own regiments go to the crown's town nearest to it
 ##             and stay; he calls nobody
 ##   asker     asks the houses for an aid outside custom each month
+##
+## When the marshal writes that the men are unpaid, all but the quiet king and these two give the orders his letter
+## offers: the men who stand in the field for nothing go home.
 ##
 ## The war of the steward, the gentle and the hard king: when a main host makes for a town of the crown's or
 ## holds one, he summons the houses and sends every regiment against it, if together they are stronger than the
@@ -38,8 +45,8 @@ const Policies := preload("res://tools/balance/chapter0_policies.gd")
 const RandomOrders := preload("res://tools/random_orders.gd")
 
 const KINGS: Array[String] = ["quiet", "steward", "builder", "soldier", "gentle", "hard", "random", "mended"]
-const PROBES: Array[String] = ["warden", "asker"]
-const ANSWERS := {"warden": "cheapest", "asker": "cheapest", "quiet": "cheapest", "steward": "cheapest", "builder": "cheapest", "soldier": "aggressive",
+const PROBES: Array[String] = ["dumper", "warden", "asker"]
+const ANSWERS := {"dumper": "cheapest", "warden": "cheapest", "asker": "cheapest", "quiet": "cheapest", "steward": "cheapest", "builder": "cheapest", "soldier": "aggressive",
 	"gentle": "gentle", "hard": "aggressive"}
 const FIGURES: Array[String] = ["treasury", "grain", "legitimacy", "unrest", "peasant_contentment"]
 const PURSES: Array[String] = ["lord_gold", "lord_civil", "strategic"]
@@ -212,9 +219,12 @@ func __rule(king: String) -> void:
 			__order(__random.order(s, player.kernel.engine.actions))
 		return
 	if s.day == 2:
+		if not king in ["quiet", "warden", "asker"]:
+			__heed_the_pay()
 		match king:
 			"steward": __take_advice()
-			"builder": __build()
+			"builder": __build(int(repo.bal("goods_factor_sells_on")))
+			"dumper": __build(int(repo.bal("goods_factor_room")))
 			"soldier": __raise()
 			"gentle": __be_gentle()
 			"hard": __be_hard()
@@ -283,6 +293,17 @@ func __may(request: ActionRequest) -> bool:
 	return Msg.is_ok(player.kernel.engine.actions.validate(request, __state()))
 
 
+## Gives the orders the marshal's letter on missed pay offers: the men who stand in the field for nothing go home.
+func __heed_the_pay() -> void:
+	var s := __state()
+	var letters := s.missives.filter(func(m: Missive) -> bool: return m.kind == "pay_missed" and s.absolute_day() - m.day < Calendar.DAYS_PER_TICK)
+	if letters.is_empty():
+		return
+	for offer in MissiveBoard.orders_of(repo, s, letters[-1]):
+		if Msg.is_ok(offer.error):
+			__order(offer.request)
+
+
 func __take_advice() -> void:
 	var report := player.kernel.current_report
 	if report == null:
@@ -292,15 +313,28 @@ func __take_advice() -> void:
 			return
 
 
-func __build() -> void:
+## His works, and then at most `most` of his goods and the grain he can spare to the market.
+func __build(most: int) -> void:
 	for work in WORKS:
 		while true:
 			var site := __site_for(work)
 			if site == null or not __order(site):
 				break
+	var left := mini(most, GoodsFactor.room(repo, __state(), "civil"))
+	var own := mini(int(__state().metrics["lord_civil"]), left)
+	if own > 0:
+		var gift := ActionRequest.make("GOODS_GIVE", {"gold": own, "to": LordGoods.PEOPLE})
+		var sale := ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": own, "from": ActionSystem.LORD})
+		if __are_hungry() and __order(gift) or __order(sale):
+			left -= own
 	var spare := int(__state().metrics["grain"] - ConcernScanner.line_of(__state(), repo, "grain"))
-	if spare > 0:
-		__order(ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": spare}))
+	if mini(spare, left) > 0:
+		__order(ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": mini(spare, left)}))
+
+
+## Whether the people are under the line the chaplain worries at.
+func __are_hungry() -> bool:
+	return float(__state().metrics["peasant_contentment"]) < ConcernScanner.line_of(__state(), repo, "peasant_contentment")
 
 
 ## The first of the crown's manors where `work` can be begun today, or one it needs first; null for none.
@@ -323,9 +357,8 @@ func __site_for(work: String) -> ActionRequest:
 
 func __be_gentle() -> void:
 	__decree("tax_rate", str(LOW_TAX))
-	var hungry := float(__state().metrics["peasant_contentment"]) < ConcernScanner.line_of(__state(), repo, "peasant_contentment")
 	# the stores are opened once a decree: he shuts them again so that he can open them anew
-	__decree("grain_ration", "release" if hungry else "market")
+	__decree("grain_ration", "release" if __are_hungry() else "market")
 	for family: String in HouseContract.houses(repo, __state()):
 		if HouseBook.of(__state(), family).unpaid > 0:
 			__order(ActionRequest.make("DUES_FORGIVE", {"house": family}))

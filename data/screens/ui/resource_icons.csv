@@ -4,7 +4,7 @@ grain,Civil goods,grain,"Civil goods, in gold: food, timber, cloth and wares. Th
 strategic,Strategic goods,swords,"Strategic goods, in gold: iron, horses, arms and ships. Your provinces fill them each month; the levy and the campaign spend them — the army goes as far as they stretch."
 lord_gold,Your gold,coin,"Gold in your OWN house's purse, apart from the crown's treasury. The manors your house holds fill it each month; it buys and builds manors inside the realm."
 lord_strategic,Your strategic goods,swords,"Strategic goods your own provinces make, yours to spend as their lord."
-lord_civil,Your civil goods,grain,"Civil goods your own provinces make — timber, cloth and food for building on your own manors."
+lord_civil,Your civil goods,grain,"Civil goods your own provinces make — timber, cloth and food. You build with them on your own manors, and in the LEDGER you can sell them or give them away."
 population,People,people,Everyone in the realm's towns and countryside. Levies are drawn from them.
 army,Host,swords,"The realm's soldiers under arms, by regiment."
 army_quality,Army,swords,How well drilled the levies are. Drills lapse without fresh levies.

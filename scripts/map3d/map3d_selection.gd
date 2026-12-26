@@ -207,7 +207,6 @@ func lit() -> Array: return box_lit if box_rect.has_area() else armies()
 
 ## The pieces' glow: the selection, or a held box's preview, whose units not yet
 ## selected glow at map3d_unit_glow_preview of the light (the shader's `dim`).
-## ponytail: a saved battle group's figure glows keep full light; dim them too if that reads wrong.
 func light(units: Map3DLayerUnits) -> void:
 	var chosen := armies()
 	units.set_selected(lit())
