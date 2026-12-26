@@ -153,3 +153,20 @@ func test_a_town_that_becomes_the_crowns_is_besieged_no_more() -> void:
 	assert_true(ArmyGround.defenders_of(repo, siege.state, town).filter(func(c: String) -> bool: return Units.is_foe(siege.state, c)).is_empty())
 	siege.day()
 	assert_eq(_phase(task, near), ArmyTask.Member.DONE)
+
+
+## The enemy standing by his town neither stops them on the road to their camps nor meets them there.
+func test_a_town_with_a_garrison_is_shut_in_without_a_battle() -> void:
+	siege.at_a_garrisoned_town()
+	var garrison := TownMilitia.standing_at(repo, siege.state, siege.town, repo.resolve_realm("raider_realm"))
+	siege.besiege([near, far])
+	siege.until_open()
+	var rec := siege.record()
+	assert_not_null(rec, "the first of them reached a camp")
+	if rec == null:
+		return
+	assert_eq(rec.woken, garrison)
+	for _i: int in 5:
+		siege.day()
+	assert_eq(SiegeGround.stationed(repo, siege.state, Siege.of_town(siege.state, siege.town)).size(), 2)
+	assert_eq(siege.state.battles, [])

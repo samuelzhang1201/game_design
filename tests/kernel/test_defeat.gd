@@ -73,6 +73,7 @@ func _town_and_garrison(s: GameState) -> Array:
 ## every other regiment at the depot, the main host's columns at the town, its
 ## mind SIEGE on it. Returns the town.
 func _besiege(s: GameState, host: String) -> String:
+	repo = SuiteData.open_country(repo)   # the hosts deploy round the town's point
 	var tg := _town_and_garrison(s)
 	var town := String(tg[0])
 	assert_ne(town, "", "the pack quarters a regiment in a town of its own")
@@ -88,6 +89,7 @@ func _besiege(s: GameState, host: String) -> String:
 	mind.mode = "SIEGE"
 	mind.target_kind = "town"
 	mind.target_id = town
+	EnemyHostMarch.ensure_deployments(repo, s)
 	return town
 
 
