@@ -49,11 +49,11 @@ func __enemy_town(works: String) -> String:
 	return ""
 
 
-## The crown gets a report of the people of `code`.
+## A spy's report of the people of `code`, on the manor it stands in, as SpySystem files it.
 func report(code: String) -> void:
 	var facts: Array[Missive.Fact] = [Missive.Span.new("town_people", Msg.make("letter.label.siege"), 5000, 9000)]
 	MissiveLog.add(repo, state, Missive.new("spy", "credible", state.absolute_day(),
-		MapTargets.on_map(repo, MapTarget.burg(code)), Msg.make("letter.title.king_report"), facts))
+		MapTargets.on_map(repo, MapTarget.manor(int(MapEconomy.burg_cells(repo)[code]))), Msg.make("letter.title.king_report"), facts))
 
 
 ## The order that `codes` besiege `target`.
