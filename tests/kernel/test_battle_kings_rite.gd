@@ -12,7 +12,6 @@ const HOST := "host_test"
 ## Nobody calls a champion, and the men are plain: no traits, prestige 50.
 func _field(king := true) -> Dictionary:
 	var f := Scenario.formed(true)
-	f.repo.balance["rite_open"] = 1
 	var s: GameState = f.state
 	for code: String in f.battle.att.units:
 		Regiment.edit_of(s, code).host = HOST
@@ -72,10 +71,7 @@ func test_the_step_follows_the_champions_and_waits_across_a_save() -> void:
 	assert_eq(SaveLoad.state_hash(loaded), SaveLoad.state_hash(f.state), "the answer after a load")
 
 
-func test_nobody_is_asked_while_the_step_is_shut_or_the_king_away() -> void:
-	var f := _field()
-	f.repo.balance["rite_open"] = 0
-	assert_eq(_to_rite(f), {}, "the step is shut")
+func test_nobody_is_asked_while_the_king_is_away() -> void:
 	assert_eq(_to_rite(_field(false)), {}, "a king's commander does no rite")
 
 
@@ -247,7 +243,7 @@ func test_an_honour_bound_realm_does_not_strike() -> void:
 ## has no such morning.
 func test_a_struck_host_fights_the_first_round() -> void:
 	var repo := SuiteData.with_standoff(SuiteData.loaded())
-	repo.balance.merge({"king_battle_reach_m": 10000, "rite_open": 1}, true)
+	repo.balance.merge({"king_battle_reach_m": 10000}, true)
 	for doctrine in repo.ai_doctrines.values():
 		doctrine.engage_odds_permille = 1001   # it never likes the odds
 	for choice: String in ["pass", "strike"]:

@@ -66,6 +66,13 @@ var _duel_sent := false
 var _envoys := ""
 var _envoys_read := -1  ## the frame "Go on" is clicked at, -1 for none
 const ENVOYS_READ_FRAMES := 90
+## --rite ANSWER (with --battle-king): no terms and no champion, then the king's rite by real clicks from
+## frame --duel-at on: `wait` leaves its window standing, `raise` opens the men who may be raised,
+## `raise_*` raises the first of them, and pray, banner, strike and pass are its other answers. Each window
+## stands RITE_FRAMES before its click, so that --also can shoot them all in one run.
+var _rite := ""
+var _rite_next := -1  ## the frame of the next click of the rite, -1 until its window stands
+const RITE_FRAMES := 120
 var _battle_save := ""
 var _battle_reinforce := -1  ## --battle-reinforce F: at frame F a late unit for each side (BattleStage.reinforce)
 var _battle_own := ""
@@ -462,6 +469,8 @@ func _ready() -> void:
 			_duel_fate = args[i + 1]
 		elif args[i] == "--envoys":
 			_envoys = args[i + 1]
+		elif args[i] == "--rite":
+			_rite = args[i + 1]
 		elif args[i] == "--duel-at":
 			_duel_at = int(args[i + 1])
 		elif args[i] == "--battle-skip":
@@ -1188,10 +1197,13 @@ func _process(_delta: float) -> void:
 	if _envoys_read >= 0 and _frames >= _envoys_read:
 		_envoys_read = -1
 		_click_parley("GoOn")
-	if (_duel_fate != "" or _envoys != "") and _frames >= _duel_at and _root != null \
+	if (_duel_fate != "" or _envoys != "" or _rite != "") and _frames >= _duel_at and _root != null \
 			and String(session.kernel.query(&"pending_decision").get("kind", "")) == BattleParley.KIND:
-		if String(session.kernel.query(&"pending_decision")["step"]) == BattleEnvoys.STEP:
+		var step := String(session.kernel.query(&"pending_decision")["step"])
+		if step == BattleEnvoys.STEP:
 			_answer_envoys()
+		elif _rite != "":
+			_answer_rite(step)
 		elif _duel_fate != "" and not _duel_sent and _click_parley("champion_*"):
 			_duel_sent = true
 	if _root != null and _pause_menu and _frames == 20:
@@ -2371,6 +2383,23 @@ func _answer_envoys() -> void:
 	var answer := _envoys if _envoys != "" else BattleEnvoys.REFUSE
 	if _click_parley(answer.replace(":", "_") + "*") and answer != BattleEnvoys.REFUSE:
 		_envoys_read = _frames + ENVOYS_READ_FRAMES
+
+
+## No champion, then the king's rite (--rite); once clicked the answer is done with.
+func _answer_rite(step: String) -> void:
+	if step != BattleKingsRite.STEP:
+		if not _click_parley(BattleKingsRite.PASS) and _click_parley("refuse"):   # a call is refused, and its result read
+			_envoys_read = _frames + ENVOYS_READ_FRAMES
+	elif _rite_next < 0:
+		_rite_next = _frames + RITE_FRAMES
+	elif _frames < _rite_next:
+		return
+	elif _rite.begins_with("raise") and _click_parley("raise"):
+		_rite_next = _frames + RITE_FRAMES
+		if _rite == "raise":
+			_rite = "wait"
+	elif _rite != "wait" and _click_parley(_rite):
+		_rite = "wait"
 
 
 ## A real click on the parley window's first shown button named like `pattern`; whether there was one.
