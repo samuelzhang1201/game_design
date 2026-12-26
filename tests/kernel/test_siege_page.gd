@@ -31,6 +31,19 @@ func test_a_unit_before_the_town_has_the_page_and_no_other() -> void:
 	assert_null(_page(other))
 
 
+## Before he orders a storm the king sees the odds, as far as he knows the garrison, and how many
+## days the ladders still need.
+func test_the_page_says_the_odds_and_the_ladders_days() -> void:
+	var rec := Siege.edit_of(siege.state, Siege.of_town(siege.state, siege.town))
+	rec.alloc = {"ladders": 100}
+	rec.set_ladders(TownMilitia.works_rule(siege.repo, siege.town).ladder_man_days - 250)
+	var stands := _page(siege.near).stands
+	var keys := stands.map(Msg.key_of)
+	assert_has(keys, "letter.siege.odds")
+	assert_has(keys, "letter.siege.ladders_days")
+	assert_eq(stands[keys.find("letter.siege.ladders_days")]["params"]["days"], 3)
+
+
 func test_each_figure_says_what_it_buys() -> void:
 	var rec := siege.record()
 	assert_eq(_buys("ladders", 0), Msg.make("siege.buys.nothing"))
