@@ -18833,6 +18833,12 @@ msgstr "{town}城前造成第 {count} 架攻城器械"
 msgid "siege.history.engine_worn"
 msgstr "{town}城前一架攻城器械报废：剩 {left} 架"
 
+msgid "siege.history.ladders_lost"
+msgstr "对{town}的强攻被击退，云梯尽失"
+
+msgid "siege.history.ladders_ready"
+msgstr "攻打{town}城墙的云梯已经备好"
+
 msgid "siege.host"
 msgstr "{raider_realm}的{role}军"
 

@@ -19520,6 +19520,12 @@ msgstr "siege engine {count} built before {town}"
 msgid "siege.history.engine_worn"
 msgstr "a siege engine before {town} worn out: {left} left"
 
+msgid "siege.history.ladders_lost"
+msgstr "the storm of {town} is thrown back and its ladders are lost"
+
+msgid "siege.history.ladders_ready"
+msgstr "the ladders for the walls of {town} are ready"
+
 msgid "siege.host"
 msgstr "{raider_realm}'s {role} host"
 

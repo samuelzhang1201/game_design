@@ -281,7 +281,7 @@ func test_no_yield_under_refused_quarter() -> void:
 func _crown_besieged() -> Dictionary:
 	repo = SuiteData.flat_ground(repo)
 	repo.balance["ai_retreat_supply_days"] = 0
-	repo.balance["siege_assault_days"] = 99
+	Play.storm_rest(repo, 99)
 	var s := SuiteData.campaign(repo, 7)
 	s.tick = 1
 	s.day = 10
