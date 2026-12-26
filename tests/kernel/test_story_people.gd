@@ -4,11 +4,14 @@ const StateRules := preload("res://tools/state_rules.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
 const Drawn := preload("res://tests/fixtures/battle_drawn_up.gd")
-## StoryPeople: while the story still needs a commander (`needed_until`,
-## data/army/commanders.csv) war can wound that person, never kill or take them.
+## StoryPeople: while the story still needs a commander (data/council/story_people.csv) war can wound
+## that person, never kill or take them.
 
 const SIX: Array[String] = ["char_captain_hale", "char_princess", "char_duke_tomas", "char_lady_corina", "char_lord_edgar", "char_lord_malvern"]
 const PROLOGUE_MONTHS := 36
+const AYMER := "char_aymer"
+const PARTY := "half_brother"
+const TITLES := ["Lord", "Lady", "Duke", "Queen", "Princess", "Captain", "Ser", "Father", "Master", "Guildmaster", "King"]
 
 var data: DataRepository
 var s: GameState
@@ -25,11 +28,49 @@ func test_who_is_needed_until_when() -> void:
 	six.sort()
 	assert_eq(cast, six, "the story's cast is the six the duel spares too")
 	for who: String in data.commissions:
-		assert_eq(data.commissions[who].needed_until != "", who in SIX, who)
+		assert_eq(data.story_needs.has(who), who in SIX or who == AYMER, who)
+	assert_true(FactionSystem.found(data, s, PARTY, "petition", 50, []))
 	for month: int in [1, PROLOGUE_MONTHS, PROLOGUE_MONTHS + 1]:
 		s.tick = month
 		for who: String in SIX:
 			assert_eq(StoryPeople.needed(data, s, who), month <= PROLOGUE_MONTHS or who == "char_lord_malvern", "%s, month %d" % [who, month])
+
+
+## The lords who are only in the scenes of the Duke's party are needed as long as it stands, and
+## before it is founded.
+func test_the_dukes_friends_are_needed_while_his_party_stands() -> void:
+	for month: int in [13, 14, PROLOGUE_MONTHS]:
+		var one := s.copy()
+		one.tick = month
+		assert_true(FactionSystem.found(data, one, PARTY, "petition", 50, []))
+		for who: String in ["char_lady_corina", "char_lord_edgar", AYMER]:
+			assert_true(StoryPeople.needed(data, one, who), "%s, month %d" % [who, month])
+		FactionSystem.end(data, one, PARTY, "it broke up")
+		for who: String in ["char_lady_corina", "char_lord_edgar", AYMER]:
+			assert_eq(StoryPeople.needed(data, one, who), month < 14, "%s, over in month %d" % [who, month])
+
+
+## Whoever of the realm a scene of the chapter names has a row, so that a new scene cannot
+## forget them; and a row names somebody there is.
+func test_whoever_a_scene_names_has_a_row() -> void:
+	var realm := data.resolve_realm("player_realm")
+	for who: String in data.story_needs:
+		assert_true(s.characters.has(who), who)
+	for who: String in s.characters:
+		var c: Character = s.characters[who]
+		if c.kingdom != realm or c.category in ["player", "officer"] and not who in SIX:
+			continue
+		for scene: String in data.event_scenes_authored:
+			if scene.begins_with("c0_") and String(data.event_scenes_authored[scene]).contains(__called(c)):
+				assert_true(data.story_needs.has(who), "%s is in %s" % [who, scene])
+
+
+## The name the scenes call somebody by: the given name, after any title.
+func __called(c: Character) -> String:
+	for word in c.display_name.split(" ", false):
+		if not word in TITLES:
+			return word
+	return c.display_name
 
 
 ## However many of a unit fall, as many fall as were to, and the one the story needs is not among them.
@@ -104,7 +145,7 @@ func test_they_get_away_when_their_unit_is_taken() -> void:
 ## in one of them, unless the story needs them; then the wound is all, and every other
 ## man falls.
 func test_the_rounds_of_a_lost_battle_leave_them_alive() -> void:
-	for needed: String in ["", "never"]:
+	for needed: bool in [false, true]:
 		var who := __into_battle(needed)
 		var code := __command_of(who)
 		var place := __place_of(who)
@@ -114,9 +155,9 @@ func test_the_rounds_of_a_lost_battle_leave_them_alive() -> void:
 			var out := BattleRounds.apply_round(data, s, [code], [s.foes.keys()[0]],
 				PendingRound.Toll.from_dict({"attacker_loss_permille": 700 if n < 5 else 1000, "wounded_share_permille": 0}), "a round", Callable(), "round %d" % n)
 			assert_false(out.has("error"), str(out.get("error")))
-		var spared := 0 if needed == "" else 1
+		var spared := 0 if not needed else 1
 		assert_eq(MilitaryRoster.fit(s, code), 0)
-		assert_eq([s.military_cohorts[place].dead, s.military_cohorts[place].wounded], [1 - spared, spared], "needed until '%s'" % needed)
+		assert_eq([s.military_cohorts[place].dead, s.military_cohorts[place].wounded], [1 - spared, spared], "needed: %s" % needed)
 		assert_eq(__count(code, "dead") - dead, men - spared)
 		assert_eq(StateRules.broken(data, s, false), [] as Array[String])
 
@@ -126,14 +167,14 @@ func test_the_rounds_of_a_lost_battle_leave_them_alive() -> void:
 ## the story needs them.
 func test_no_kind_of_fight_kills_them() -> void:
 	for kind: String in ["line", "storm", "pursuit"]:
-		for needed: String in ["", "never"]:
-			var said := "%s, needed until '%s'" % [kind, needed]
+		for needed: bool in [false, true]:
+			var said := "%s, needed: %s" % [kind, needed]
 			var who := __into_battle(needed)
 			var code := __command_of(who)
 			var place := __place_of(who)
 			var men := MilitaryRoster.fit(s, code)
 			var dead := __count(code, "dead")
-			var spared := 0 if needed == "" else 1
+			var spared := 0 if not needed else 1
 			Drawn.fixed_losses(data, 1000)
 			for scale: String in ["shock", "ranged", "pursuit"]:
 				data.balance["battle_context_%s_permille" % scale] = 1000   # a fight costs every man, never more
@@ -146,7 +187,7 @@ func test_no_kind_of_fight_kills_them() -> void:
 
 ## The order to surrender: its report names as taken only those who were.
 func test_a_surrender_reports_only_the_taken() -> void:
-	var who := __into_battle("never")
+	var who := __into_battle(true)
 	var place := __place_of(who)
 	var men := MilitaryRoster.living(s, __command_of(who))
 	var battle: Battle = s.battles[0]
@@ -178,7 +219,7 @@ func test_the_chapter_plays_on_in_a_save_that_holds_them_captive() -> void:
 	var path := RunDir.dir("story_people").path_join("reign.json")
 	var foe := __foe()
 	for who: String in SIX:
-		data.commissions[who].needed_until = ""
+		data.story_needs.erase(who)
 		assert_true(PrisonerSystem.capture(data, s, PrisonerSystem.Capture.new("taken " + who, 0, {foe: 1},
 			[MenMove.OfCohort.new(__place_of(who), "fit", "captured_current", 1)], "taken", {who: foe})).is_ok(), who)
 	assert_true(SaveLoad.save_game(s, path))
@@ -203,14 +244,18 @@ func test_the_chapter_plays_on_in_a_save_that_holds_them_captive() -> void:
 
 
 ## Puts a crown regiment and a raider one into a battle in `s`, and returns the crown's
-## commander there, whom the story needs until `needed`.
-func __into_battle(needed: String) -> String:
+## commander there, whom the story needs or not.
+func __into_battle(needed: bool) -> String:
 	data = SuiteData.repo()
 	s = Scenario.contact(data, 10)
 	BattleContacts.detect_contacts(data, s)
 	var crown: String = (s.battles[0].att.units + s.battles[0].def.units).filter(func(c: String) -> bool: return s.regiments.has(c))[0]
 	var who := UnitRoster.commander_of(s, crown)
-	data.commissions[who].needed_until = needed
+	data.story_needs.erase(who)
+	if needed:
+		var always := StoryNeed.new()
+		always.done_when = "never"
+		data.story_needs[who] = [always] as Array[StoryNeed]
 	return who
 
 

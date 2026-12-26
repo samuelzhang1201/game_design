@@ -467,7 +467,8 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 	if cost > 0.0:
 		_apply(state, effects, "treasury", -cost, Msg.make("outcome.paid_for", {"action_label": named}))
 	# what the opinion drift reads: the request's params, a law's with its
-	# direction (LAW_SET's signature variants, data/realm/action_signatures.csv)
+	# direction, a march's with whether it leaves the realm (the signature variants,
+	# data/realm/action_signatures.csv)
 	var sig_params := req.params
 	var decreed := {}   # LAW_SET's own such params, where the order sends a decree
 	match req.action_code:
@@ -634,6 +635,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var dest := ArmyRoute.march_end(data, reg, Vector2(float(req.params["x"]), float(req.params["y"]))) if foe == "" \
 				else MapCoords.metres_to_pack(data, Units.at_m(data, state, foe))
 			var wps := waypoints_of(req).map(func(w: Vector2) -> Vector2: return ArmyRoute.march_end(data, reg, w))
+			sig_params = {"abroad": int(MarchAbroad.leads(data, state, [dest] + wps))}
 			if CourierSystem.carries_orders(reg):
 				var m := MapCoords.pack_to_metres(data, dest)
 				var through := wps.map(func(w: Vector2) -> Vector2i: return MapCoords.pack_to_metres(data, w))
@@ -678,6 +680,8 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 				var raw: Dictionary = req.params.duplicate(true)
 				raw["id"] = String(raw.get("task_id", ""))
 				issued = ArmyTasks.issue(data, state, raw, rid)
+				var center := Vector2i(int(raw["center_x_m"]), int(raw["center_y_m"]))
+				sig_params = {"kind": raw["kind"], "abroad": int(MarchAbroad.leads(data, state, [MapCoords.metres_to_pack(data, center)]))}
 			else:
 				issued = ArmyTasks.cancel(state, String(req.params["task_id"]), rid)
 			assert(issued.is_ok())
@@ -1053,9 +1057,10 @@ func _courier_fee(state: GameState, effects: Array[Effect], c: Courier, what: Va
 ## ministers against each other (CouncilDebates), over the law itself where one was `decreed`: a
 ## decree sent again carries no value (`_decree`), and moves nobody.
 func __judge(state: GameState, code: String, params: Dictionary, decreed: Dictionary) -> Array[Change.OfOpinion]:
-	var sig := OpinionDrift.signature_for(data, code, params)
+	var row := OpinionDrift.row_for(data, code, params)
+	var sig: Dictionary = row.leaning if row != null else {}
 	var named: Variant = data.action_named(code)
-	var drift := OpinionDrift.apply(data, state, sig, named)
+	var drift := OpinionDrift.apply(data, state, sig, named, row != null and row.monthly)
 	var over: Variant = LawEffects.phrase(String(decreed["law"]), String(decreed["value"])) if decreed.has("value") else named
 	CouncilDebates.open(data, state, code, over, sig, drift)
 	return drift

@@ -1,0 +1,2 @@
+faction_id,person,goes_with,requires,notes
+half_brother,char_aymer,char_duke_tomas,!flag=aymer_held&!flag=aymer_kings,"C0-33N: he goes with his father, unless the king holds him or has won him"

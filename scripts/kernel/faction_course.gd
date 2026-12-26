@@ -7,12 +7,13 @@ extends RefCounted
 ## Power is kept in hundredths and cohesion per mille, both whole, so a stage is never decided by a rounding.
 
 
+const OPEN_REVOLT := "open_revolt"   # the stage of a faction in arms (Revolts)
 const __SETTLED_BY := ["family", "relative", "noble", "council"]   # who may be drawn in
 
 
 ## The month of every faction that stands: a leader who is dead or gone ends it;
 ## its members' commitment moves, some leave, one may be drawn in; then its stage,
-## the letter about it and the beat it brings.
+## the letter about it and the beat it brings. One in arms draws nobody in and keeps its stage.
 static func settle_month(repo: DataRepository, state: GameState) -> void:
 	var ids: Array = state.factions.keys()
 	ids.sort()
@@ -25,8 +26,9 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 			FactionSystem.end(repo, state, faction, Msg.make("faction.reason.leaderless"))
 			continue
 		__move_members(repo, state, f, leader)
-		__draw_in(repo, state, f, leader)
-		__settle_stage(repo, state, faction)
+		if not Revolt.is_raised_by(state, faction):
+			__draw_in(repo, state, f, leader)
+			__settle_stage(repo, state, faction)
 		__tell(repo, state, faction)
 		__bring(repo, state, faction)
 
@@ -145,6 +147,16 @@ static func men_of(repo: DataRepository, state: GameState, family: String) -> in
 		men += ArmySystem.living_count(repo, state, code)
 	@warning_ignore("integer_division")  # whole points
 	return men / maxi(1, int(repo.bal("faction_men_per_point")))
+
+
+## The faction takes up arms (Revolts.open): it stands at open revolt, whatever its power and its
+## cap, and the king is told. No month moves its stage or draws anybody in until the war is over.
+static func rise(repo: DataRepository, state: GameState, faction: String, reason: Variant) -> void:
+	var f := state.factions[faction]
+	FactionSystem.log_line(state, f, "stage", "", repo.faction_stages[OPEN_REVOLT].rank - repo.faction_stages[f.stage].rank, reason)
+	f.stage = OPEN_REVOLT
+	f.stage_tick = state.tick
+	__tell(repo, state, faction)
 
 
 ## One stage up once it has stood out the stage's months and has the next one's

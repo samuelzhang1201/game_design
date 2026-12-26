@@ -1,0 +1,21 @@
+person,from_tick,done_when,notes
+char_marshal,1,never,"nobody can be asked to the seat (candidates.csv), and the scenes call its holder by name"
+char_steward,1,never,as the Marshal
+char_spymaster,1,never,as the Marshal
+char_chaplain,1,never,as the Marshal
+char_chancellor,14,always,"the New Year's Council of month 13 settles who paid for the knife (C0-20K); from then on no scene has him in it, and others can be asked to his seat"
+char_queen,37,always,"C0-20, C0-22, C0-27 and the close: to the end of the chapter's third year"
+char_princess,37,always,"C0-22, the funeral, C0-33 and the revolt"
+char_duke_tomas,37,always,"every beat of his party, and his page of the close (C0-40)"
+char_captain_hale,37,always,the second wave and the revolt
+char_lady_ysolde,37,always,"the funeral (C0-31), the lament and the valley's answer (C0-38)"
+char_guildmaster_tessa,37,always,"C0-25G, the valley's answer (C0-38)"
+char_prophet_cassian,37,always,"the gap, the sermons, the valley's answer (C0-38)"
+char_lord_malvern,1,never,C0-30 takes him
+char_lady_corina,37,always,the chapter is over
+char_lady_corina,14,!faction>=half_brother:grumbling,"she is in the scenes of the Duke's party (C0-23, C0-32, C0-37) and in none after it is over"
+char_lord_edgar,37,always,the chapter is over
+char_lord_edgar,14,!faction>=half_brother:grumbling,as Lady Corina
+char_aymer,37,always,the chapter is over
+char_aymer,14,!faction>=half_brother:grumbling,"C0-33 comes while his father's party stands"
+char_bard_corvin,26,always,the lament behind the funeral of month 25 (C0-31F)
